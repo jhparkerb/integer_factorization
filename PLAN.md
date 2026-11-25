@@ -304,33 +304,41 @@ First write `ClassicalInputs.lean` with one `def` per item and the bundling stru
 M1). Each item records its consumers. Check whether a **weaker** statement suffices before
 proving the strong one.
 
-- [ ] **C0** `ClassicalInputs` structure (statement only) — `ClassicalInputs.lean` · size: S
-- [ ] **C1** P2.6(1a) PNT with error term `|π(x) − Li x| ≤ C x exp(−c√ln x)`
+- [~] **C0** `ClassicalInputs` structure (statement only) — `ClassicalInputs.lean` · size: S
+  lean: `ClassicalInputs.lean` :: `ClassicalInputs` (fields C1–C7; C8 added with T0.3)
+- [s] **C1** P2.6(1a) PNT with error term `|π(x) − Li x| ≤ C x exp(−c√ln x)`
+  lean: `PNTWithError`
   deps: — · size: XL
   Used by L3.5(2),(3), L4.3, §6 Step 3. Mathlib has only `WeakPNT` (no rate). L3.5(3) needs
   `π` on `(y/2, y]` and `∑ 1/p`, `∑ ln p / p` on `(y/2, y]` with relative error `O(1/ln y)`.
   Find the minimal form that suffices: probably `π(x) = Li(x) + O(x/ln³x)`. Check the
   PrimeNumberTheoremAnd project for importable results.
-- [ ] **C2** P2.6(1b) Brun–Titchmarsh `π(u+h) − π(u) < 2h / ln h`
+- [s] **C2** P2.6(1b) Brun–Titchmarsh `π(u+h) − π(u) < 2h / ln h`
+  lean: `BrunTitchmarsh`
   deps: — · size: L
   Used by L3.5(4b) and L3.6(3). Mathlib has `SelbergSieve.lean`. A constant worse than 2 likely
   suffices; check the slack.
-- [ ] **C3** P2.6(2) Pólya–Vinogradov `|∑ χ*| < √r ln r`
+- [s] **C3** P2.6(2) Pólya–Vinogradov `|∑ χ*| < √r ln r`
+  lean: `PolyaVinogradov`
   deps: T0.6 · size: M–L
   Used by L3.3(2). Route: Gauss-sum expansion of a primitive character, `|τ(χ)| = √r`, geometric
   sum bound. A worse constant probably suffices.
-- [ ] **C4** P2.6(3) Landau–Page (at most one exceptional real primitive character)
+- [s] **C4** P2.6(3) Landau–Page (at most one exceptional real primitive character)
+  lean: `LandauPage`
   deps: T0.6 · size: XL
   Used only in L5.1(3). Needs L-function zero-free region technology.
-- [ ] **C5** P2.6(4) multiplicative large sieve with constant `L − 1 + Q²`
+- [s] **C5** P2.6(4) multiplicative large sieve with constant `L − 1 + Q²`
+  lean: `LargeSieve`
   deps: T0.6 · size: L
   Used by L3.2. Route: additive large sieve (Gallagher or Selberg), then Gauss sums. Weaker
   constants (for example `L + Q²` times an absolute constant) likely suffice; check against L3.2's
   `120`.
-- [ ] **C6** P2.6(5)(i) Stark's lemma (Dedekind zeta has at most one near-real zero, which comes
+- [s] **C6** P2.6(5)(i) Stark's lemma (Dedekind zeta has at most one near-real zero, which comes
+  lean: `StarkLemma` (+ `DedekindZetaContinuation`, `dzeta`)
   from a quadratic subfield)
   deps: — · size: XL · used only in L5.1(3)
-- [ ] **C7** P2.6(5)(ii) effective Chebotarev (Lagarias–Odlyzko)
+- [s] **C7** P2.6(5)(ii) effective Chebotarev (Lagarias–Odlyzko)
+  lean: `EffectiveChebotarev` (cases E = K and [E:K] = 2 only; see §9)
   deps: C6 · size: XL · used only in L5.1(3)
   Mathlib has no Chebotarev. Only quadratic extensions `K(√x)/K` are needed, which may allow a
   simpler special case: Hecke L-functions of quadratic characters of `K`.
@@ -347,9 +355,11 @@ proving the strong one.
 
 - [x] **P2.2(1)** index, dual lattice and LLL bound — `Prop22.lean`, `Prop22LLL.lean` ::
   `polyForm_surjective`, `dual_char`, `dual_sup_norm_ge`, `prop22_LLL`
-- [ ] **P2.2(1′)** fundamental parallelepiped: `Vol(P_n) = N`, `sup_{z∈P_n} ‖z‖∞ ≤ n 2^{(n+1)/2} G`
+- [s] **P2.2(1′)** fundamental parallelepiped: `Vol(P_n) = N`, `sup_{z∈P_n} ‖z‖∞ ≤ n 2^{(n+1)/2} G`
+  lean: `Prop22Box.lean` :: `prop22_parallelepiped`
   deps: P2.2(1) · paper: 4016 · size: S
-- [ ] **P2.2(2)** box counts on cosets `M₀/N (1 ∓ c d₀η/W_min)`
+- [s] **P2.2(2)** box counts on cosets `M₀/N (1 ∓ c d₀η/W_min)`
+  lean: `Prop22Box.lean` :: `prop22_box`
   deps: P2.2(1′) · paper: 4016–4106 · size: M
   Sub-steps:
   * translates of `P_n` tile `ℝⁿ`, so lattice points of a coset correspond one-to-one with
@@ -361,7 +371,8 @@ proving the strong one.
 - [ ] **P2.3(1c)** Lagrange–Gauss cost `O((ln B₀)³)` time, `O(ln B₀)` space as a `Comp` program
   deps: T0.3, T0.4 · size: M
 - [x] **P2.3(2)** smooth modular-ratio splitting — `Prop23.lean` :: `prop23_2`
-- [ ] **P2.4** equidistribution of `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}` — new `Prop24.lean`
+- [s] **P2.4** equidistribution of `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}` — new `Prop24.lean`
+  lean: `Prop24.lean` :: `prop_2_4`
   deps: T0.2 · paper: 4228–4324 · size: L
   - [ ] P2.4a WLOG `|b| = C ≥ |a|` (reversal symmetry).
   - [ ] P2.4b continuous densities `q̃_k`: continuous, even, nonincreasing on `[0,∞)`, support
@@ -373,7 +384,8 @@ proving the strong one.
   - [ ] P2.4d layer-cake identity `∑ q̃_n f = ∑_R Δq̃_n(R) ∑_{|z|≤R} f(z)` and the two displayed
     bounds.
   - [ ] P2.4e summation-by-parts tail bound `∑_{R<R₀}(2R+1)Δq̃_n(R) ≤ R₀/(W₀Cⁿ)`.
-- [ ] **P2.5(1)** length valuations — `Prop25.lean`
+- [s] **P2.5(1)** length valuations — `Prop25.lean`
+  lean: `Alg/Lengths.lean` :: `prop_2_5_1`, `lenK_mul`, `lenK_one` (`lenK_inv` proved from them); defs `lenAt`, `lenK`, `monoOrder`
   deps: T0.7 · paper: 4325 · size: M
   - [ ] `l_{p,A}(x) := length_{A_p}(A_p/xA_p)` is finite and additive (short exact sequence).
     Use Mathlib `Module.length`, and possibly `RingTheory/OrderOfVanishing`, which already defines
@@ -382,6 +394,7 @@ proving the strong one.
   - [ ] for `p ∤ Δ̃`: `A_(p) = 𝒪_{K,(p)}` (index `[𝒪_K : A]² | Δ̃`), maximal ideals biject, and
     `l_{p,A} = ord_P`.
 - [~] **P2.5(2)** `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃|+4) + d` and `f̃′(θ)𝒪_K ⊆ A`
+  lean: `Alg/Lengths.lean` :: `prop_2_5_2` (statement); defs `VA`, `modSquares`
   deps: P2.5(1), T0.5 · paper: 4325–4400 · size: L
   - [x] `f̃′(θ)𝒪_K ⊆ A` — `Prop25.lean` :: `deriv_mul_ringOfIntegers_mem_adjoin`
   - [ ] `V_A → 𝔽₂^{S_Δ̃}` with kernel `V_A ∩ V_{𝒪_K}`, so
@@ -398,7 +411,8 @@ proving the strong one.
 
 ## 7. Tier 3 — Parameters (Def 2.7, Lemma 2.8, `paper.txt:673–975`)
 
-- [ ] **D2.7** parameter definitions — `Params.lean` · deps: T0.1 · size: M
+- [x] **D2.7** parameter definitions — `Params.lean` · deps: T0.1 · size: M
+  lean: `Params.lean` :: `Params`, `Params.Spec`, derived defs, `EvParams`, `θls`, `TMel`, `Mpair`, `MG` (see §9 for the window design)
   Define both the *exact-real* values (`Υ(N)`, `Λ₁/₃(N)`, …) and the *computed* dyadic values
   (`L̂₁`, `Λ̂₁/₃`, `d`, `r₀`, `Q₀`, `B`, `G`, `M`, `K_ξ`, `W`, `W_cut`, `Λ₀`, `J`, `Y_j`, `I_j`,
   `y(j)`, `u_cap`, `L_grid`, `y_{k,ℓ}`, `u₀(X*,Y_k)`, `ℓ*`, `y*`, `E_q`, `B_q`, `S_skew`, `M_bins`,
@@ -406,6 +420,7 @@ proving the strong one.
   values (`θ_ls`, `T_Mel`, `M_pair`, `M_G`). The computed values must be literally the outputs of
   `Comp` programs, or be proved equal to them.
 - [ ] **L2.8(0)** computability: fixed-point `ln`/`exp` with error bounds; all parameters in
+  lean: pending T0.3; satisfiability stated as `Params.exists_spec`
   `(ln N)^{O(1)}` time and space
   deps: D2.7, T0.3, T0.4 · paper: 862–900 · size: L
   Sub-steps:
@@ -414,20 +429,25 @@ proving the strong one.
   * range reduction for `exp` plus truncated Taylor series;
   * binary search for `Q₀` and `e_{H₀}(p)`;
   * `G^{d−J−4} > N` check.
-- [ ] **L2.8(1)** `d` odd, `d ≥ 9`, `d = (½+o(1))Υ`, `r₀ ≥ 10`, `Q₀^{r₀} ≤ √N/2`,
+- [s] **L2.8(1)** `d` odd, `d ≥ 9`, `d = (½+o(1))Υ`, `r₀ ≥ 10`, `Q₀^{r₀} ≤ √N/2`,
+  lean: `lemma_2_8_1`, `lemma_2_8_1_asymp`
   `Q₀^{2r₀} ≥ N/8`, `ln Q₀ = (⅓+o(1))Λ₂/₃`
   deps: D2.7, T0.1 · paper: 901–910 · size: M
-- [ ] **L2.8(2)** `G^{d−J−4} > N`, `W ≥ L(2/3,7.99)`, `W_cut ≥ L(2/3,6.99)`, LLL-slack inequality
+- [s] **L2.8(2)** `G^{d−J−4} > N`, `W ≥ L(2/3,7.99)`, `W_cut ≥ L(2/3,6.99)`, LLL-slack inequality
+  lean: `lemma_2_8_2`
   deps: L2.8(1) · size: S–M
-- [ ] **L2.8(3)** ladder: `4 ≤ J ≤ 1.2 ln ln N`, strict ladder,
+- [s] **L2.8(3)** ladder: `4 ≤ J ≤ 1.2 ln ln N`, strict ladder,
+  lean: `lemma_2_8_3_ladder`, `lemma_2_8_3_chain`
   `Y_j/Y_{j+1} ≥ B^{1/5}`, `E_q ≤ q/L(1/3,6.9)`, `(ln q)/ln y(j) ≤ 16/9 + 10⁻³`, the bucket
   structure of `(B, y(j)]`, chain length `≤ ⌈J/2⌉`, `E_{p_t} > 8E_{p_{t+1}}`, and
   `∑ ln(2E_{p_t}) ≤ 0.40 Λ₂/₃`
   deps: L2.8(1) · paper: 910–930 · size: M
-- [ ] **L2.8(4)** tuned grid: `#grid ≤ 12 ln N ln ln N`; ranges of `u₀`, `ℓ*`, `y*` in the three
+- [s] **L2.8(4)** tuned grid: `#grid ≤ 12 ln N ln ln N`; ranges of `u₀`, `ℓ*`, `y*` in the three
+  lean: `lemma_2_8_4` (with `Params.TunedGood`)
   cases; `|4u₀(ln y* − κ₀) − ln X*| ≤ ½`; `(8u₀ ln y*)^{u₀} ≤ L(1/3,0.25)`
   deps: L2.8(1–3) · paper: 931–975 · size: M
-- [ ] **L2.8(V)** `ParamsValid(N)` eventually holds; `K_ch + 1 ≤ L(1/3,3/5)`
+- [s] **L2.8(V)** `ParamsValid(N)` eventually holds; `K_ch + 1 ≤ L(1/3,3/5)`
+  lean: `lemma_2_8_valid`
   deps: L2.8(1–3) · size: S
 
 ---
@@ -436,7 +456,8 @@ proving the strong one.
 
 ### Tier 4 — §3 analytic machinery
 
-- [ ] **L3.1** Gevrey-2 cutoffs `ψ±` and Mellin decay — `Sec3/Gevrey.lean`
+- [s] **L3.1** Gevrey-2 cutoffs `ψ±` and Mellin decay — `Sec3/Gevrey.lean`
+  lean: `lemma_3_1` (with `GevreyCutoffCommon`)
   deps: — · paper: 989–1130 · size: L
   - [ ] L3.1a `h(s)=e^{−1/s}`: smooth, `|h^{(k)}(s)| ≤ 10ᵏ(k!)²`. Cauchy estimate on the disk
     `|z−s| ≤ s/2`; check Mathlib's `Complex.norm_iteratedDeriv_le` / Cauchy-estimate API.
@@ -446,14 +467,16 @@ proving the strong one.
   - [ ] L3.1d Mellin = Fourier: `ψ̂±(it) = 1̂_{I±}(t) ϕ̂(σt)`; inversion; `|ψ̂| ≤ 2δ₁`.
   - [ ] L3.1e `|ϕ̂(σt)| ≤ 2e⁶ exp(−√(σ|t|)/10)` (k-fold integration by parts); the three-range
     `L¹` bound `≤ 120 + 4 ln(1/η₁)` and the tail bound.
-- [ ] **L3.2** explicit hybrid large sieve — `Sec3/HybridLargeSieve.lean`
+- [s] **L3.2** explicit hybrid large sieve — `Sec3/HybridLargeSieve.lean`
+  lean: `lemma_3_2`
   deps: C5, T0.6 · paper: 1131–1236 · size: M
   Sub-steps:
   * Gallagher/Sobolev pointwise bound `|F(t₀)|² ≤ ∫_{t₀−1}^{t₀}(|F|² + 2|F||F′|)`;
   * integrate over `[−U,U]`;
   * apply C5 to `a_n n^{−it}` and to `(−i ln n) a_n n^{−it}`;
   * Cauchy–Schwarz and constant bookkeeping (`48 < 120`).
-- [ ] **L3.3** truncated Brun sieve on short intervals — `Sec3/Brun.lean`
+- [s] **L3.3** truncated Brun sieve on short intervals — `Sec3/Brun.lean`
+  lean: `lemma_3_3_1`, `lemma_3_3_2`
   deps: T0.5, C3 · paper: 1237–1333 · size: M
   - [ ] (1) coprime count. Sub-steps:
     * remove primes `> z`;
@@ -461,21 +484,26 @@ proving the strong one.
     * tail `∑_{ω(e)=m} 1/e < e^{−0.67m}`;
     * complete to `φ(q_z)/q_z`.
   - [ ] (2) character twist via C3.
-- [ ] **D3.4** hybrid smooth weight `w_{y₁,u₀}`, `w̃` — `Sec3/Weight.lean`
+- [x] **D3.4** hybrid smooth weight `w_{y₁,u₀}`, `w̃` — `Sec3/Weight.lean`
+  lean: `Sec3/Weight.lean` :: `dyadicInts`, `dyadicPrimes`, `weightReps`, `weight`, `wt`
   deps: — · paper: 1334–1352 · size: S
-- [ ] **L3.5(1)** support `((y₁/2)^{4u₀}, y₁^{4u₀}]`, values in `{1/(4u₀), 1}` when squarefree on
+- [~] **L3.5(1)** support `((y₁/2)^{4u₀}, y₁^{4u₀}]`, values in `{1/(4u₀), 1}` when squarefree on
+  lean: `lemma_3_5_1` (math part `[s]`; evaluator pending T0.3)
   `P(y₁)`, exact formula, and a polytime evaluator from the factorization
   deps: D3.4, T0.3 · paper: 1461–1478 · size: M
-- [ ] **L3.5(2)** `|X_heavy| ≤ (ln N)^83`, `|F_bad| ≤ L(1/3,1.46)`
+- [s] **L3.5(2)** `|X_heavy| ≤ (ln N)^83`, `|F_bad| ≤ L(1/3,1.46)`
+  lean: `lemma_3_5_2` (defs `Xheavy`, `Fbad`, `Pchi`, `QAP`)
   deps: L3.2, C1, L2.8 · paper: 1479–1515 · size: M
-- [ ] **L3.5(3)** density `ν`, the bounds `ZP^{4u₀−1}/(4u₀)!·[1/(10√u₀), 3/√u₀]`,
+- [s] **L3.5(3)** density `ν`, the bounds `ZP^{4u₀−1}/(4u₀)!·[1/(10√u₀), 3/√u₀]`,
+  lean: `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability` (defs `nu`, `nubar`)
   `ν ≥ ½(5u₀ ln y₁)^{−4u₀}`, continuity in `X₀`, `H`, and the tuned-ratio bound `≤ (ln N)^5`
   deps: C1, L2.8(4), T0.2 · paper: 1516–1660 · size: L
   - [ ] law `Q(p) ∝ 1/p` on `P(y₁)`: `ZP`, mean `μ₁ = ln y₁ − κ₀ + O(1/ln y₁)`, variance, and
     characteristic function `φ₁(t) = sin(κ₀t)/(κ₀t) + O((1+|t|)/ln y₁)`. Needs C1 with a rate.
   - [ ] local limit theorem for `∑ ln pᵢ` on windows of width `ln 2` (Fourier inversion);
   - [ ] continuity and comparability estimates.
-- [ ] **L3.5(4a)** Siegel-free short-interval AP asymptotic — `Sec3/APAsymptotic.lean`
+- [s] **L3.5(4a)** Siegel-free short-interval AP asymptotic — `Sec3/APAsymptotic.lean`
+  lean: `lemma_3_5_4a` (with `AP4Hyp`, `avgW`)
   deps: L3.1, L3.3, L3.5(1–3), T0.6, C1 · paper: 1661–1908 · size: XL · **high risk**
   - [ ] reduction to `m′ = m_AP/g_AP`, `z₀′`; `g_AP | m₁` forced;
   - [ ] ψ± smoothing of the interval and orthogonality decomposition `M_prin + X₁ + X₂`;
@@ -485,43 +513,54 @@ proving the strong one.
   - [ ] remaining characters `X₂`: Mellin inversion, the `P_{y₁}(χ*,it)` bounds from L3.5(2),
     and `L²` plus `C₀,m′` estimates;
   - [ ] assembly, giving relative error `e^{−27(ln ln N)²}`.
-- [ ] **L3.5(4b)** unconditional upper bound for every `m_AP`
+- [s] **L3.5(4b)** unconditional upper bound for every `m_AP`
+  lean: `lemma_3_5_4b`
   deps: L3.3(1), C2, L3.5(3) · paper: 1909–1936 · size: M
-- [ ] **L3.6(1)** `|S_bad| ≤ L(1/3,1.48)`, `|Q_exc| ≤ L(1/3,1.49)`
+- [s] **L3.6(1)** `|S_bad| ≤ L(1/3,1.48)`, `|Q_exc| ≤ L(1/3,1.49)`
+  lean: `Sec3/LatticeBox.lean` :: `lemma_3_6_1` (defs `Sbad`, `Qexc`)
   deps: L3.5(2), L2.8(4) · paper: 2036–2040 · size: S
-- [ ] **L3.6(2)** non-skewed special-q box count `E_q²/(33q) ≤ # ≤ E_q²/(31q)`, primitive count
+- [~] **L3.6(2)** non-skewed special-q box count `E_q²/(33q) ≤ # ≤ E_q²/(31q)`, primitive count
+  lean: `lemma_3_6_2` (counts `[s]`; skewness test and sampler pending T0.3)
   `6/π² · E_q²/(32q)(1+O(L(1/3,−1/2)))`, skewness test, and exact rejection sampler
   deps: P2.3(1), P2.3(1c), T0.5, T0.2 · paper: 2041–2068 · size: M
-- [ ] **L3.6(3)** bad-child rarity in APs
+- [s] **L3.6(3)** bad-child rarity in APs
+  lean: `lemma_3_6_3` (def `Params.Pbad`)
   deps: L3.5(4b), L3.6(1,2) · paper: 2069–2122 · size: M
-- [ ] **L3.6(4)** composite bad-conductor avoidance (`A_clean`) — **high risk**
+- [s] **L3.6(4)** composite bad-conductor avoidance (`A_clean`) — **high risk**
+  lean: `lemma_3_6_4` (defs `AncestorData`, `Aalg`, `A0clean`, `mAP`, `APAdmissible`, `CleanSet`, `AncestorHyp`)
   deps: L3.6(1–3), L3.5(2) · paper: 2123–2277 · size: L
   - [ ] sublattice bound and pruning to `A⁰_clean` (conditions (i), (ii), (iii′));
   - [ ] AP-admissible partners and final pruning, giving `|A_clean| ≥ (1 − e^{−34(ln ln N)²}) #prim`.
 
 ### Tier 5 — §4 polynomial ensemble and descent
 
-- [ ] **D4.1** pinned lattice `L̃_N`, box `B̃`, `B̃_core`, `B̃_mid`, Laplace law `G_Lap`, `P₀`,
+- [x] **D4.1** pinned lattice `L̃_N`, box `B̃`, `B̃_core`, `B̃_mid`, Laplace law `G_Lap`, `P₀`,
+  lean: `Sec4/Laplace.lean` :: `PolyCtx` and its defs (`f`, `InLN`, `Bt`, `Bcore`, `Bmid`, `GLap`, `Z0`, `E0`, `P0`)
   `P_Lap` — `Sec4/Laplace.lean` · deps: D2.7, T0.7 · paper: 2288–2320 · size: S
-- [ ] **L4.2(1)** algebraic and Archimedean properties
+- [s] **L4.2(1)** algebraic and Archimedean properties
+  lean: `lemma_4_2_1`
   deps: D4.1, `PinnedMod3.lean` ✅, T0.7, L2.8(2) · paper: 2378–2392 · size: S–M
   * `f(g₀,g₁) ≡ 0 (N)`;
   * irreducible over ℚ;
   * `3 ∤ f(a,b)`;
   * `c_d` range and `c_d ≡ 1 (mod 3)`;
   * `M a^d (1 − K_ξ⁻¹) ≤ f ≤ M a^d (1 + 2K_ξ⁻¹)` on `B_q`.
-- [ ] **L4.2(2)** layer-cake LLL sampler with `d_TV(P_alg, P_Lap) ≤ L(2/3,−1/2)`, polytime, cap
+- [~] **L4.2(2)** layer-cake LLL sampler with `d_TV(P_alg, P_Lap) ≤ L(2/3,−1/2)`, polytime, cap
+  lean: `lemma_4_2_2_tails` (tails `[s]`; sampler and TV bound pending T0.3)
   failure `e^{−5(ln N)²}`, and the global tails
   deps: P2.2(1,2), T0.4b, T0.2, T0.3, L2.8(2) · paper: 2393–2467 · size: L
   - [ ] dyadic layer weights `π̂`, `S̃` and the inversion sampler for each `Rᵢ`;
   - [ ] uniform sampling on `L̃_N ∩ B_R` via LLL basis plus fundamental-domain rejection (P2.2);
   - [ ] TV bound;
   - [ ] tails of `P₀` and `P_Lap` outside `B̃_core` and for `‖·‖∞ > 5W/8`.
-- [ ] **L4.2(3)** fiber tail, mod-N decoupling (a)(b), expectation transfer (c)
+- [s] **L4.2(3)** fiber tail, mod-N decoupling (a)(b), expectation transfer (c)
+  lean: `lemma_4_2_3` (with `EvalData`)
   deps: P2.2(2), L4.2(2) · paper: 2468–2564 · size: L
-- [ ] **L4.2(4)** multiplicative Laplace sub-averaging `e^{∓ε_lip}` sandwich
+- [s] **L4.2(4)** multiplicative Laplace sub-averaging `e^{∓ε_lip}` sandwich
+  lean: `lemma_4_2_4`
   deps: D4.1 · paper: 2565–2590 · size: S
-- [ ] **L4.3** level-0 rational smoothing: with probability ≥ 9/10 over `(g₀,g₁)`,
+- [s] **L4.3** level-0 rational smoothing: with probability ≥ 9/10 over `(g₀,g₁)`,
+  lean: `Sec4/Level0.lean` :: `lemma_4_3` (defs `Gbox`, `rootPrimes`, `Rq0`, `RationallyGood`, `goodRootPrimes`); rejection-sampler acceptance stated as `(G+1)² < 4|G_box|`
   `|Q₀(g₀,g₁)| ≥ ⅘|P₀|`
   deps: L3.5(1,3,4a,4b), L3.6(1,2), T0.5, T0.2 · paper: 2591–2854 · size: XL · **high risk**
   - [ ] `|G_box| ≈ (3/π²)G²` and Markov reduction to fixed `q₀` and sub-block `I`;
@@ -529,7 +568,8 @@ proving the strong one.
   - [ ] first moment on `I`;
   - [ ] second moment and Chebyshev (via L3.5(4a) along `g₁`);
   - [ ] squarefree pruning and slope-bin clustering.
-- [ ] **L4.4(1)** local second-moment concentration at algebraic nodes:
+- [s] **L4.4(1)** local second-moment concentration at algebraic nodes:
+  lean: `Sec4/Concentration.lean` :: `lemma_4_4_1` (defs `NodeData`, `NodeHyp`, `Xa`, `μnode`, `Esk`, `E2`)
   * `μ_node ≥ L(1/3,2.04)`;
   * `E[X_a] ≤ (1+e^{−26(ln ln N)²})ν₁ν₂`;
   * `Pr[Z̃_clean < μ/2] ≤ e^{−25(ln ln N)²}`;
@@ -541,7 +581,8 @@ proving the strong one.
   - [ ] upper and lower moment bounds (apply P2.4 with `C = a₁`);
   - [ ] non-admissible pairs, Chebyshev, and `E_sk`;
   - [ ] transfer from `P₀` to `P_Lap` (L4.2(3c)).
-- [ ] **L4.4(2)** level-0 algebraic roots, the analogue for `X_a^{(0)}`
+- [s] **L4.4(2)** level-0 algebraic roots, the analogue for `X_a^{(0)}`
+  lean: `lemma_4_4_2`
   deps: as L4.4(1), plus L4.3 · paper: 3080–3128 · size: M
 - [ ] **D4.5** `DescentTree` / `AlgNode` as a `Comp` program — `Sec4/DescentTree.lean`
   deps: D2.7, L3.5(1), L3.6(2), T0.3, T0.4 · paper: 3129–3214 · size: M
@@ -554,23 +595,28 @@ proving the strong one.
 
 ### Tier 6 — §5 certification and square roots
 
-- [ ] **L5.1(1)** local length away from `c_d`: `N(γ) = c_d^{d−1} f(a,b)`, and the valuation sits
+- [s] **L5.1(1)** local length away from `c_d`: `N(γ) = c_d^{d−1} f(a,b)`, and the valuation sits
+  lean: `Sec5/Certification.lean` :: `lemma_5_1_1` (with `FormField`)
   at the unique degree-1 ideal `(p, θ − c_d a b⁻¹)`
   deps: P2.5(1), T0.7 · paper: 3430–3441 · size: M
-- [ ] **L5.1(2)** `D_ι = dim H′_ι ≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d ≤ (ln N)²`;
+- [s] **L5.1(2)** `D_ι = dim H′_ι ≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d ≤ (ln N)²`;
+  lean: `lemma_5_1_2`, `lemma_5_1_2_size`
   `|Δ_{L[x]}| ≤ 4^d c_d^d |Δ̃|^{d+3}`
   deps: P2.5(2), L5.1(1), L2.8 · paper: 3442–3463 · size: M
   Includes the Hadamard bound on the Sylvester determinant, `|Δ̃| ≤ d^{3d}(2M)^{d²}`, and the
   discriminant of `K(√x)` from the `a b²` factorization.
-- [ ] **L5.1(3)** Adleman characters `χ̄_{ℓ,s}`: they are homomorphisms, they factor through
+- [~] **L5.1(3)** Adleman characters `χ̄_{ℓ,s}`: they are homomorphisms, they factor through
+  lean: `lemma_5_1_3_char`, `lemma_5_1_3_cert` (`[s]`; sampler cost pending T0.3)
   products, the sampler cost, and `Pr[dim(E₁×E₂) ≤ 2] ≥ 99/100`
   deps: L5.1(2), C4, C6, C7, T0.4 (Cantor–Zassenhaus) · paper: 3464–3530 · size: XL · **high risk**
 - [~] **L5.2** 3-adic Newton–Hensel square root — `Lemma52.lean`
   deps: P2.5(2) ✅ part, T0.7 · paper: 3531–3637 · size: M
   - [x] Newton invariants, uniqueness mod `3^{2^K}`, exact recovery of `±β` (`newton_step`,
     `newton_iterate`, `sqrt_unique_mod_pow`, `span_three_isMaximal`, `lemma52_exact`)
-  - [ ] integrality: `Γ̃ = y²` implies `y ∈ f̃′(θ)𝒪_K ⊆ ℤ[θ]` (uses `Prop25` ✅);
-  - [ ] Lagrange-interpolation coefficient bound `|b_j| ≤ 2^{B_bit}`. Needs a Cauchy root bound
+  - [s] integrality: `Γ̃ = y²` implies `y ∈ f̃′(θ)𝒪_K ⊆ ℤ[θ]` (uses `Prop25` ✅); part of
+    `lemma_5_2_bound`;
+  - [s] Lagrange-interpolation coefficient bound `|b_j| ≤ 2^{B_bit}` (with integrality) —
+    `Sec5/Certification.lean` :: `lemma_5_2_bound`. Needs a Cauchy root bound
     and `|Δ̃| ≥ 1`, so `|f̃′(θ_s)|⁻¹ ≤ (d(2M)^d)^{d−1}`;
   - [ ] the algorithm as a `Comp` program with cost `O(d³B_bit²)`, space `O(d²B_bit)`;
   - [ ] deciding "is a square": recovered candidate `β̂²` checked against `Γ̃`.
@@ -615,6 +661,15 @@ substitution (for example Pratt instead of AKS).
 | Date | Item | Issue | Resolution |
 |---|---|---|---|
 | 2026-11-25 | D5 / C8 | AKS is not formalized | Owner decision: AKS is a `ClassicalInputs` field (C8) for now. |
+| 2026-11-25 | C6, C7 | Mathlib's `dedekindZeta` is only the Dirichlet series (no continuation), and has no Artin symbols. | Added classical input `DedekindZetaContinuation` (Hecke); `dzeta K` is the chosen continuation. C7 is stated only for the two cases used in L5.1(3): `E = K` (prime ideal theorem) and `[E:K] = 2` (non-trivial class = inert primes). This is a special case of Lagarias–Odlyzko. |
+| 2026-11-25 | D2.7 | The paper's parameters come from rounded approximations. | `Params` holds the approximations and rounded integers as data. `Params.Spec` states exactly the tolerances/windows of Def. 2.7, and the other parameters are defined by the paper's formulas. Every later result has the form `EvParams Φ`: for large `N`, *every* record meeting the spec satisfies `Φ`. |
+| 2026-11-25 | L3.5(3) | "Two scales in the range of Lemma 2.8(4)" is informal. | Formalized as: both scales satisfy `Params.TunedGood` with bound `≤ 0.96`, and lie in `[B^40, N]`. |
+| 2026-11-25 | L3.6(4), L4.4 | L4.4 refers to "the set `A_clean` from Lemma 3.6(4)", which is built inside a proof. | L3.6(4) is stated as `∃ A, CleanSet A`; L4.4 holds for *every* `A` with `CleanSet A`. |
+| 2026-11-25 | L3.6(4) | "`a*_t > 4E_q`" is ambiguous for a pair. | Read as the first coordinate: `(a*_t).1 > 4E_q`. |
+| 2026-11-25 | L4.4 | The statement is symmetric in `ι`. | The side index is dropped: "special" side `S` (carrying `q`) and "other" side `O`. |
+| 2026-11-25 | L5.1(3) | `χ̄_{ℓ,s}(x)` uses `ord_𝔏` and reduction mod `𝔏`. | `FormField.charVal` writes `x ℓ^{−k} = a/b` with `a, b ∉ 𝔏` (by choice); the value is `+1` iff `ab` is a square mod `𝔏`. Well-definedness and multiplicativity are part of `lemma_5_1_3_char`. The probability `≥ 99/100` is a count over all `L_ch`-tuples. |
+| 2026-11-25 | P2.5(1) | `V_A` must be a subgroup before P2.5(1) is proved. | `lenK_mul` and `lenK_one` are split out as separate (sorried) lemmas, and `VA` is built from them. |
+| 2026-11-25 | §5 | Paper objects `K_ι, θ_ι` are attached to `f_{c̃(ι)}`. | §5 is stated for a generic `FormField` (any number field `K = ℚ(θ)` with `minpoly θ = f̃`). §6 must instantiate it, for example with `AdjoinRoot f̃`. |
 
 ---
 
@@ -624,6 +679,7 @@ substitution (for example Pratt instead of AKS).
 |---|---|---|---|
 | (initial) | — | 1 (`theorem_1_1`) | Plan created. Done: P2.2(1), P2.3(1), P2.3(2), P2.5(2)-part, L5.2-part, L5.3, Driver, PinnedMod3, IrredCount, runtime closure. |
 | 2026-11-25 | infra | 1 (`theorem_1_1`) | `git init`; `build.sh` replaced by `lakefile.toml` (Lean 4.36, local Mathlib path dependency); `scripts/status.sh` + `scripts/Audit.lean`; `External/PROVENANCE.md`; `Statement.lean` frozen (D7); decisions D2, D3, D5, D6, D8 recorded. |
+| 2026-11-25 | M1 (math part) | 48 declarations depend on `sorry` (audit) | Statements written: C0–C7, D2.7, L2.8(1–4,V), L3.1–L3.6, D4.1, L4.2(1,2-tails,3,4), L4.3, L4.4, P2.2(1′,2), P2.4, P2.5(1,2), L5.1(1,2,3), L5.2(bound). Remaining for M1: the `Comp` interface (§12, awaiting owner review), then all algorithmic statements. |
 
 ---
 
@@ -642,3 +698,55 @@ substitution (for example Pratt instead of AKS).
    Mathlib support is good here.
 4. Design the `Comp` interface (T0.3) before any algorithmic item, since C8 and all cost
    statements depend on it.
+
+---
+
+## 12. Design sketch for T0.3 (`Comp`) — awaiting owner review
+
+**Why it matters.** Every algorithmic statement (L2.8(0), the evaluator in L3.5(1), the samplers
+in L3.6(2), L4.2(2) and L5.1(3), D4.5, L4.6, the L5.2 algorithm, D6.1, T6.1–T6.4, C8) is phrased
+in this model. The compilation theorem T0.8 must then turn it into an `LVMachine` while
+preserving the `L_N[1/3, ·]` exponents.
+
+**Constraint 1: costs must be honest.** A shallow monad whose continuations are arbitrary Lean
+functions (`Comp α := … (α → Comp β) …`) lets a program do unbounded computation "for free"
+between costed steps (for example, factor `N` inside a `fun`). So programs must be written in a
+**first-order syntax** in which every operation is a costed primitive. A shallow semantics is
+only used to *reason* about those programs.
+
+**Constraint 2: the costs must be Turing-machine costs.** A random-access model is simulated by a
+multitape machine with overhead up to a factor of the space `S` per access. With
+`S ≈ L_N[1/3, 37–40]` that would ruin the `105` budget. The model must charge what a
+multitape/multistack machine actually pays.
+
+**Options.**
+
+1. **Structured stack language (recommended).**
+   * A small deep-embedded language over a fixed finite set of *stacks* of bits/symbols:
+     `push`, `pop`, `peek`, `if`, `while`, procedure call (with an explicit call stack, so
+     `Factor` can recurse), and `coin`.
+   * Its cost model is exactly `TM2` steps up to a constant factor, because `TM2` *is* a
+     multistack machine. T0.8 is then a near-direct translation into `Turing.TM2.Stmt`.
+   * Arithmetic, gcd, sorting, LLL, Gaussian elimination, etc. are written as library procedures
+     in this language, each with a proved correctness and cost lemma. Higher-level combinators
+     (streaming map/fold over a stack, copy, compare) keep the paper-level programs readable.
+   * Semantics: a fuel-indexed evaluator
+     `eval : Prog → State → (ℕ → Bool) → ℕ → Option (State × steps × maxSpace × coinsUsed)`.
+     Expected time and worst-case space are defined against `coinMeasure` exactly as in
+     `Statement.lean`.
+   * Cost: the most code to write, but T0.8 becomes mostly mechanical and every cost is
+     faithful.
+2. **Bit-cost RAM with a separate access-pattern argument.** This is easier for writing
+   algorithms. Each RAM program would need an extra proof that its memory accesses are
+   "sequential enough" for a multitape simulation with polylog overhead. That proof is per
+   program and informal-flavored. Not recommended.
+3. **Shallow free monad over costed primitives, with first-order-ness enforced by
+   convention.** Cheapest to start, but unsound as a cost model unless restricted (constraint 1),
+   and the restriction has to be re-imposed in T0.8 anyway. Not recommended.
+
+**Proposed next steps once a direction is approved:**
+* (a) Define the Option 1 syntax, evaluator and cost/space semantics, plus the generic
+  lemmas listed in T0.3 (sequencing, loops, capped rejection, restart loop / Wald,
+  step-for-step interleaving), all as statements.
+* (b) State C8 and every algorithmic item against it.
+* (c) State `theorem_1_1_of_classical` and finish M1.

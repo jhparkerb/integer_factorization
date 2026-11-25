@@ -18,6 +18,12 @@ model and the statement `Theorem_1_1`) is **frozen** (see `PLAN.md` D7).
 explicit hypotheses (never axioms). Code copied from outside projects lives only in `External/`,
 with provenance recorded in `External/PROVENANCE.md`.
 
+**Milestone M1 (statements) in progress:** all mathematical statements of §§2–5 (and the
+classical inputs) are now written in Lean with `sorry` proofs. Files: `ClassicalInputs.lean`,
+`Params.lean`, `Asymp/LNotation.lean`, `Prop22Box.lean`, `Prop24.lean`, `Alg/Lengths.lean`,
+`Sec3/*`, `Sec4/*`, `Sec5/*`. The algorithmic statements wait for the cost model (`PLAN.md`
+§12). `scripts/status.sh` lists every declaration that still depends on `sorry`.
+
 The detailed, leaf-first work plan (task IDs, dependencies, sub-steps, progress log) is in
 `PLAN.md`; keep the table below in sync with it.
 
