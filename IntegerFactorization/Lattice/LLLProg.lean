@@ -1004,6 +1004,102 @@ theorem svS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) {j0 ii0 : ℕ} (hj
           · exact hF' j' i' hi' (Or.inr ⟨rfl, h1⟩)
       · right; exact hF'
 
+theorem FoundSz.next {fr : Frame} {j0 : ℕ} {c : ℕ → Fin m → ℤ}
+    (h : FoundSz n c fr j0 j0) : FoundSz n c fr (j0 + 1) 0 := by
+  rcases h with ⟨h10, h⟩ | h
+  · left
+    refine ⟨h10, fun j' i' hi' hp => h j' i' hi' ?_⟩
+    rcases hp with hp | ⟨rfl, hp⟩
+    · rcases Nat.lt_or_ge j' j0 with h1 | h1
+      · exact Or.inl h1
+      · exact Or.inr ⟨by omega, by omega⟩
+    · omega
+  · exact Or.inr h
+
+theorem FoundSz.result {fr : Frame} {c : ℕ → Fin m → ℤ} (h : FoundSz n c fr n 0) :
+    (fr.getSc 10 = 0 ∧ findSize n c = none) ∨
+    (fr.getSc 10 = 1 ∧ ∃ fj fi : ℕ, fr.getSc 11 = fj ∧ fr.getSc 12 = fi ∧
+      findSize n c = some (fj, fi)) := by
+  rcases h with ⟨h10, h⟩ | ⟨h10, fj, fi, h11, h12, hj, hi, hv, hprev, hcol⟩
+  · exact Or.inl ⟨h10, findSize_eq_none_of fun j hj i hi => h j i hi (Or.inl hj)⟩
+  · exact Or.inr ⟨h10, fj, fi, h11, h12, findSize_eq_some_of hj hi hv hprev hcol⟩
+
+/-- Time of the inner loop of `findS`. -/
+def Tfi (n m Z : ℕ) : ℕ := Cs n m Z + (n * (Cs n m Z + (Tsv n m Z + Cs n m Z)) + Cs n m Z)
+
+/-- Time of `findS`. -/
+def TfindS (n m Z : ℕ) : ℕ :=
+  Cs n m Z + (Cs n m Z + ((n - 0) * (Cs n m Z + (Tfi n m Z + Cs n m Z)) + Cs n m Z))
+
+theorem findS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (fr0 : Frame) (h0B : Base n m Z fr0)
+    (h0T : fr0.getAr 1 = tab c n (n * n)) :
+    Spec procs P.findS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ FoundSz n c fr n 0 ∧
+        ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 8 → x ≠ 10 → x ≠ 11 → x ≠ 12 → x ≠ 15 →
+          fr.getSc x = fr0.getSc x)
+      (TfindS n m Z) (Fb n m Z) := by
+  have hZn := hZ.n_le
+  unfold P.findS TfindS
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ FoundSz n c fr 0 0 ∧
+      ∀ x, x ≠ 10 → fr.getSc x = fr0.getSc x)
+  · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+      (by simp [Expr.nodes])
+    intro fr hfr; rw [hfr]
+    refine ⟨h0B, by simp [evalE], h0B.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), rfl, Or.inl ⟨by simp [evalE], fun j' i' hi' hp => by omega⟩,
+      fun x h10 => by simp [h10]⟩
+  apply specFor 0 n (fun j0 fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 3 = j0 ∧
+      FoundSz n c fr j0 0 ∧
+      ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 8 → x ≠ 10 → x ≠ 11 → x ≠ 12 → x ≠ 15 → fr.getSc x = fr0.getSc x)
+    hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hZn
+  · rintro fr ⟨hB, har, hF, hx⟩
+    refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), har, by simp [evalE], hF.congr (by simp) (by simp) (by simp),
+      fun x h3 _ _ h10 _ _ _ => by simp [h3, hx x h10]⟩
+  · rintro t fr ⟨hB, -, h3, -, -⟩
+    exact ⟨hB, h3, by simp [evalE, hB.hn]⟩
+  · intro j0 _ hj0
+    refine (specFor (Tb := Tsv n m Z) 0 j0 (fun ii0 fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧
+        fr.getSc 3 = j0 ∧ fr.getSc 15 = ii0 ∧ FoundSz n c fr j0 ii0 ∧
+        ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 8 → x ≠ 10 → x ≠ 11 → x ≠ 12 → x ≠ 15 →
+          fr.getSc x = fr0.getSc x)
+      hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) (by omega) ?_ ?_ ?_ ?_).mono
+      (fun _ h => h) (fun _ h => h) (by unfold Tfi; gcongr; omega) le_rfl
+    · rintro fr ⟨hB, har, h3, hF, hx⟩
+      refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+        (by simp [evalE]), har, by simp [h3], by simp [evalE],
+        hF.congr (by simp) (by simp) (by simp),
+        fun x h3' h4 h8 h10 h11 h12 h15 => by simp [h15, hx x h3' h4 h8 h10 h11 h12 h15]⟩
+    · rintro t fr ⟨hB, -, h3, h15, -, -⟩
+      exact ⟨hB, h15, by simp [evalE, h3]⟩
+    · intro ii0 _ hii0
+      apply Spec.of_eq
+      rintro fr1 ⟨h1B, h1ar, h13, h115, h1F, h1x⟩
+      have h1T : fr1.getAr 1 = tab c n (n * n) := by simp only [Frame.getAr, h1ar]; exact h0T
+      refine (svS_spec hZ c hj0 hii0 fr1 h1B h1T h13 h115 h1F).mono (fun _ h => h) ?_
+        le_rfl le_rfl
+      rintro fr ⟨hB, har, hF, hx⟩
+      have h15 : fr.getSc 15 = ii0 := by
+        rw [hx 15 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num), h115]
+      have hB' := hB.setSc (x := 15) (v := (ii0 : ℤ) + 1) (by norm_num) (by norm_num)
+        (by norm_num) (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega))
+      refine ⟨hB, h15, hB', by simp [har, h1ar], ?_, by simp, ?_, ?_⟩
+      · simp only [Frame.getSc_setSc, if_neg (show (3 : ℕ) ≠ 15 by norm_num)]
+        rw [hx 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num), h13]
+      · exact hF.congr (by simp) (by simp) (by simp)
+      · intro x h3 h4 h8 h10 h11 h12 h15'
+        simp [h15', hx x h4 h8 h10 h11 h12, h1x x h3 h4 h8 h10 h11 h12 h15']
+    · rintro fr ⟨hB, har, h3, -, hF, hx⟩
+      have hB' := hB.setSc (x := 3) (v := (j0 : ℤ) + 1) (by norm_num) (by norm_num)
+        (by norm_num) (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega))
+      refine ⟨hB, h3, hB', har, by simp, (hF.next).congr (by simp) (by simp) (by simp), ?_⟩
+      intro x h3' h4 h8 h10 h11 h12 h15
+      simp [h3', hx x h3' h4 h8 h10 h11 h12 h15]
+  · rintro fr ⟨hB, har, -, hF, hx⟩
+    exact ⟨hB, har, hF, hx⟩
+
 end FS
 
 end IntegerFactorization.LLL
