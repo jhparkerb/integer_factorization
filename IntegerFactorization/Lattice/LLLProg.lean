@@ -386,4 +386,219 @@ theorem specFor {v : ℕ} {lo hi : Expr} {body : Stmt} {P Q : Frame → Prop} (L
 
 end Rules
 
+/-! ### Reading the arrays -/
+
+section Read
+
+variable {n m : ℕ}
+
+theorem encB_length (c : ℕ → Fin m → ℤ) : (encB n m c).length = n * m := by simp [encB]
+
+theorem encB_getD (c : ℕ → Fin m → ℤ) {j s : ℕ} (hj : j < n) (hs : s < m) :
+    (encB n m c).getD (j * m + s) 0 = c j ⟨s, hs⟩ := by
+  have hlt : j * m + s < n * m := by nlinarith
+  rw [List.getD_eq_getElem _ _ (by simp [encB]; exact hlt)]
+  simp only [encB, List.getElem_map, List.getElem_range]
+  have h1 : (j * m + s) % m = s := by rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hs]
+  have h2 : (j * m + s) / m = j := by
+    rw [Nat.mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hs, add_zero]
+  rw [dite_eq_left (by rw [h1]; exact hs)]
+  have e1 : (⟨(j * m + s) % m, by rw [h1]; exact hs⟩ : Fin m) = ⟨s, hs⟩ := Fin.ext h1
+  rw [e1, h2]
+
+theorem eval_Bat {fr : Frame} (c : ℕ → Fin m → ℤ) (hB0 : fr.getAr 0 = encB n m c)
+    (hm : fr.getSc 1 = m) {a b : Expr} {j s : ℕ} (ha : evalE fr a = j) (hb : evalE fr b = s)
+    (hj : j < n) (hs : s < m) : evalE fr (P.Bat a b) = c j ⟨s, hs⟩ := by
+  simp only [P.Bat, P.idx2, evalE, ha, hb, hm, hB0]
+  rw [show ((j : ℤ) * m + s).toNat = j * m + s by omega]
+  exact encB_getD c hj hs
+
+theorem eval_Tat {fr : Frame} (hn : fr.getSc 0 = n) {a b : Expr} {j i : ℕ}
+    (ha : evalE fr a = j) (hb : evalE fr b = i) :
+    evalE fr (P.Tat a b) = (fr.getAr 1).getD (j * n + i) 0 := by
+  simp only [P.Tat, P.idx2, evalE, ha, hb, hn]
+  rw [show ((j : ℤ) * n + i).toNat = j * n + i by omega]
+
+end Read
+
+/-! ### The inner product loop -/
+
+/-- Partial inner product. -/
+def psum {m : ℕ} (x y : Fin m → ℤ) (s : ℕ) : ℤ := ∑ t : Fin m, if (t : ℕ) < s then x t * y t else 0
+
+theorem psum_zero {m : ℕ} (x y : Fin m → ℤ) : psum x y 0 = 0 := by simp [psum]
+
+theorem psum_succ {m : ℕ} (x y : Fin m → ℤ) {s : ℕ} (hs : s < m) :
+    psum x y (s + 1) = psum x y s + x ⟨s, hs⟩ * y ⟨s, hs⟩ := by
+  unfold psum
+  have key : ∀ t : Fin m, (if (t : ℕ) < s + 1 then x t * y t else 0) =
+      (if (t : ℕ) < s then x t * y t else 0) + (if t = ⟨s, hs⟩ then x t * y t else 0) := by
+    intro t
+    by_cases h1 : (t : ℕ) < s
+    · have : t ≠ ⟨s, hs⟩ := fun h => by rw [h] at h1; simp at h1
+      simp [h1, this, show (t : ℕ) < s + 1 by omega]
+    · by_cases h2 : (t : ℕ) = s
+      · have : t = ⟨s, hs⟩ := Fin.ext h2
+        subst this; simp
+      · have : t ≠ ⟨s, hs⟩ := fun h => h2 (by rw [h])
+        simp [h1, this, show ¬ (t : ℕ) < s + 1 by omega]
+  rw [Finset.sum_congr rfl (fun t _ => key t), Finset.sum_add_distrib, Finset.sum_ite_eq']
+  simp
+
+theorem psum_m {m : ℕ} (x y : Fin m → ℤ) : psum x y m = ipz x y := by
+  simp [psum, ipz]
+
+section IP
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `ipS`. -/
+def Tip (n m Z : ℕ) : ℕ := Cs n m Z + (Cs n m Z + ((m - 0) * (Cs n m Z + (Cs n m Z + Cs n m Z)) +
+  Cs n m Z))
+
+theorem ipS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) {j i : ℕ} (hj : j < n) (hi : i < n)
+    (hbd : ∀ s ≤ m, |psum (c j) (c i) s| ≤ Z) (hmZ : m ≤ Z) (fr0 : Frame)
+    (h0B : Base n m Z fr0) (h0A : fr0.getAr 0 = encB n m c) (h03 : fr0.getSc 3 = j)
+    (h04 : fr0.getSc 4 = i) :
+    Spec procs P.ipS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 7 = ipz (c j) (c i) ∧
+        ∀ x, x ≠ 6 → x ≠ 7 → fr.getSc x = fr0.getSc x)
+      (Tip n m Z) (Fb n m Z) := by
+  unfold P.ipS Tip
+  apply specSeq
+  · apply specA (Q := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 7 = 0 ∧
+      ∀ x, x ≠ 6 → x ≠ 7 → fr.getSc x = fr0.getSc x) hZ (by norm_num) (by norm_num)
+      (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    rintro fr rfl
+    refine ⟨h0B, by simp [evalE], h0B.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), rfl, by simp [evalE], fun x h6 h7 => by simp [h7]⟩
+  · apply specFor 0 m (fun s fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 6 = s ∧
+        fr.getSc 7 = psum (c j) (c i) s ∧ ∀ x, x ≠ 6 → x ≠ 7 → fr.getSc x = fr0.getSc x)
+      hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hmZ
+    · rintro fr ⟨hB, har, h7, hx⟩
+      refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+        (by simp [evalE]), by simp [har], by simp [evalE], by simp [h7, psum_zero],
+        fun x h6 h7' => by simp [h6, hx x h6 h7']⟩
+    · rintro t fr ⟨hB, -, h6, -, -⟩
+      exact ⟨hB, h6, by simp [evalE, hB.hm]⟩
+    · intro t _ htm
+      apply specA hZ (by norm_num) (by norm_num) (by norm_num)
+        (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      rintro fr ⟨hB, har, h6, h7, hx⟩
+      have hA : fr.getAr 0 = encB n m c := by simp only [Frame.getAr, har]; exact h0A
+      have e1 : evalE fr (P.Bat (P.V 3) (P.V 6)) = c j ⟨t, htm⟩ :=
+        eval_Bat c hA hB.hm (by simp [evalE, hx 3 (by norm_num) (by norm_num), h03])
+          (by simp [evalE, h6]) hj htm
+      have e2 : evalE fr (P.Bat (P.V 4) (P.V 6)) = c i ⟨t, htm⟩ :=
+        eval_Bat c hA hB.hm (by simp [evalE, hx 4 (by norm_num) (by norm_num), h04])
+          (by simp [evalE, h6]) hi htm
+      have ev : evalE fr (.add (P.V 7) (.mul (P.Bat (P.V 3) (P.V 6)) (P.Bat (P.V 4) (P.V 6)))) =
+          psum (c j) (c i) (t + 1) := by
+        rw [psum_succ _ _ htm]; simp only [evalE] at e1 e2 ⊢; rw [e1, e2, h7]
+      rw [ev]
+      have hv := hbd (t + 1) htm
+      have hB1 := hB.setSc (x := 7) (by norm_num) (by norm_num) (by norm_num) hv
+      refine ⟨hB, hv, hB1, by simp [h6], ?_⟩
+      refine ⟨hB1.setSc (by norm_num) (by norm_num) (by norm_num) (by
+        rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : t + 1 ≤ Z)), by simp [har],
+        by simp, by simp, fun x h6' h7' => by simp [h6', h7', hx x h6' h7']⟩
+    · rintro fr ⟨hB, har, -, h7, hx⟩
+      exact ⟨hB, har, by rw [h7, psum_m], hx⟩
+
+end IP
+
+/-! ### The level loop -/
+
+section LV
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `lvS`. -/
+def Tlv (n m Z i : ℕ) : ℕ :=
+  Cs n m Z + (Cs n m Z + ((i - 0) * (Cs n m Z + ((Cs n m Z + Cs n m Z) + Cs n m Z)) + Cs n m Z))
+
+theorem lvS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) {j i : ℕ} (hj : j < n) (hij : i ≤ j)
+    (hbdU : ∀ l ≤ i, |Uz c l (c j) (c i)| ≤ Z) (hbdd : ∀ l ≤ i, |dz c l| ≤ Z)
+    (fr0 : Frame) (h0B : Base n m Z fr0) (h03 : fr0.getSc 3 = j) (h04 : fr0.getSc 4 = i)
+    (h07 : fr0.getSc 7 = ipz (c j) (c i))
+    (hT : ∀ l < i, (fr0.getAr 1).getD (l * n + l) 0 = dz c (l + 1) ∧
+      (fr0.getAr 1).getD (j * n + l) 0 = Uz c l (c j) (c l) ∧
+      (fr0.getAr 1).getD (i * n + l) 0 = Uz c l (c i) (c l)) :
+    Spec procs P.lvS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 7 = Uz c i (c j) (c i) ∧
+        ∀ x, x ≠ 5 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+      (Tlv n m Z i) (Fb n m Z) := by
+  have hiZ : i ≤ Z := le_trans (by nlinarith) hZ.2.2
+  unfold P.lvS Tlv
+  apply specSeq
+  · apply specA (Q := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 9 = 1 ∧
+      ∀ x, x ≠ 9 → fr.getSc x = fr0.getSc x) hZ (by norm_num) (by norm_num)
+      (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    rintro fr rfl
+    refine ⟨h0B, by simp [evalE]; have := hZ.1; omega, h0B.setSc (by norm_num) (by norm_num)
+      (by norm_num) (by simp [evalE]; have := hZ.1; omega), rfl, by simp [evalE],
+      fun x h9 => by simp [h9]⟩
+  · apply specFor 0 i (fun l fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 5 = l ∧
+        fr.getSc 7 = Uz c l (c j) (c i) ∧ fr.getSc 9 = dz c l ∧
+        ∀ x, x ≠ 5 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+      hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hiZ
+    · rintro fr ⟨hB, har, h9, hx⟩
+      refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+        (by simp [evalE]), by simp [har], by simp [evalE], ?_, ?_, ?_⟩
+      · simp [hx 7 (by norm_num), h07, Uz]
+      · simp [h9, dz]
+      · intro x h5 h7 h9'; simp [h5, hx x h9']
+    · rintro t fr ⟨hB, -, h5, -, -, hx⟩
+      exact ⟨hB, h5, by simp [evalE, hx 4 (by norm_num) (by norm_num) (by norm_num), h04]⟩
+    · intro l _ hli
+      obtain ⟨T1, T2, T3⟩ := hT l hli
+      unfold P.lvBody
+      apply specSeq
+      · apply specA (Q := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 5 = l ∧
+          fr.getSc 7 = Uz c (l + 1) (c j) (c i) ∧ fr.getSc 9 = dz c l ∧
+          ∀ x, x ≠ 5 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x) hZ (by norm_num) (by norm_num)
+          (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+        rintro fr ⟨hB, har, h5, h7, h9, hx⟩
+        have hA1 : fr.getAr 1 = fr0.getAr 1 := by simp only [Frame.getAr, har]
+        have e5 : evalE fr (P.V 5) = (l : ℤ) := by simp [evalE, h5]
+        have e3 : evalE fr (P.V 3) = (j : ℤ) := by
+          simp [evalE, hx 3 (by norm_num) (by norm_num) (by norm_num), h03]
+        have e4 : evalE fr (P.V 4) = (i : ℤ) := by
+          simp [evalE, hx 4 (by norm_num) (by norm_num) (by norm_num), h04]
+        have t1 := eval_Tat hB.hn e5 e5
+        have t2 := eval_Tat hB.hn e3 e5
+        have t3 := eval_Tat hB.hn e4 e5
+        rw [hA1] at t1 t2 t3
+        have ev : evalE fr (.div (.sub (.mul (P.Tat (P.V 5) (P.V 5)) (P.V 7))
+            (.mul (P.Tat (P.V 3) (P.V 5)) (P.Tat (P.V 4) (P.V 5)))) (P.V 9)) =
+            Uz c (l + 1) (c j) (c i) := by
+          rw [Uz_succ]
+          simp only [evalE] at t1 t2 t3 ⊢
+          rw [t1, t2, t3, T1, T2, T3, h7, h9]
+        rw [ev]
+        have hv := hbdU (l + 1) hli
+        refine ⟨hB, hv, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv, by simp [har],
+          by simp [h5], by simp, by simp [h9], fun x h5' h7' h9' => by simp [h7', hx x h5' h7' h9']⟩
+      · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+          (by simp [Expr.nodes])
+        rintro fr ⟨hB, har, h5, h7, h9, hx⟩
+        have hA1 : fr.getAr 1 = fr0.getAr 1 := by simp only [Frame.getAr, har]
+        have e5 : evalE fr (P.V 5) = (l : ℤ) := by simp [evalE, h5]
+        have t1 := eval_Tat hB.hn e5 e5
+        rw [hA1, T1] at t1
+        rw [t1]
+        have hv := hbdd (l + 1) hli
+        have hB1 := hB.setSc (x := 9) (by norm_num) (by norm_num) (by norm_num) hv
+        refine ⟨hB, hv, hB1, by simp [h5], ?_⟩
+        refine ⟨hB1.setSc (by norm_num) (by norm_num) (by norm_num) (by
+          rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : l + 1 ≤ Z)),
+          by simp [har], by simp, by simp [h7], by simp,
+          fun x h5' h7' h9' => by simp [h5', h9', hx x h5' h7' h9']⟩
+    · rintro fr ⟨hB, har, -, h7, -, hx⟩
+      exact ⟨hB, har, h7, hx⟩
+
+end LV
+
 end IntegerFactorization.LLL
