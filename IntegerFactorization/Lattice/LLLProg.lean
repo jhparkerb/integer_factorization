@@ -723,6 +723,75 @@ theorem entS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c
     · simpa using h0A
     · simp [h0T, tab_succ, tval_ji _ hi, show ¬ i ≤ j by omega, evalE]
 
+theorem ZOk.n_le {n m Z : ℕ} (hZ : ZOk n m Z) : n ≤ Z := by
+  have := hZ.2.2; rcases n with _ | n
+  · omega
+  · nlinarith
+
+/-- Time of the inner (`i`) loop of `gsS`. -/
+def Tgi (n m Z : ℕ) : ℕ := Cs n m Z + ((n - 0) * (Cs n m Z + (Tent n m Z + Cs n m Z)) + Cs n m Z)
+
+/-- Time of `gsS`. -/
+def Tgs (n m Z : ℕ) : ℕ :=
+  Cs n m Z + (Cs n m Z + ((n - 0) * (Cs n m Z + (Tgi n m Z + Cs n m Z)) + Cs n m Z))
+
+theorem gsS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c) (hmZ : m ≤ Z)
+    (fr0 : Frame) (h0B : Base n m Z fr0) (h0A : fr0.getAr 0 = encB n m c) :
+    Spec procs P.gsS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧ fr.getAr 1 = tab c n (n * n) ∧
+        ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 5 → x ≠ 6 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+      (Tgs n m Z) (Fb n m Z) := by
+  unfold P.gsS Tgs
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧
+      fr.getAr 1 = tab c n 0 ∧ ∀ x, fr.getSc x = fr0.getSc x)
+  · apply specClearT
+    rintro fr rfl
+    exact ⟨h0B, h0B.setT (by simp) (by simp), by simpa using h0A, by simp [tab], fun x => rfl⟩
+  apply specFor 0 n (fun j fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧
+      fr.getAr 1 = tab c n (j * n) ∧ fr.getSc 3 = j ∧
+      ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 5 → x ≠ 6 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+    hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hZ.n_le
+  · rintro fr ⟨hB, hA, hT, hx⟩
+    refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), by simpa using hA, by simpa using hT, by simp [evalE],
+      fun x h3 _ _ _ _ _ => by simp [h3, hx x]⟩
+  · rintro t fr ⟨hB, -, -, h3, -⟩
+    exact ⟨hB, h3, by simp [evalE, hB.hn]⟩
+  · intro j _ hj
+    apply specFor 0 n (fun i fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧
+        fr.getAr 1 = tab c n (j * n + i) ∧ fr.getSc 3 = j ∧ fr.getSc 4 = i ∧
+        ∀ x, x ≠ 3 → x ≠ 4 → x ≠ 5 → x ≠ 6 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+      hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hZ.n_le
+    · rintro fr ⟨hB, hA, hT, h3, hx⟩
+      refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+        (by simp [evalE]), by simpa using hA, by simpa using hT, by simp [h3], by simp [evalE],
+        fun x h3' h4 h5 h6 h7 h9 => by simp [h4, hx x h3' h4 h5 h6 h7 h9]⟩
+    · rintro t fr ⟨hB, -, -, -, h4, -⟩
+      exact ⟨hB, h4, by simp [evalE, hB.hn]⟩
+    · intro i _ hi
+      apply Spec.of_eq
+      rintro fr1 ⟨h1B, h1A, h1T, h13, h14, h1x⟩
+      refine (entS_spec hZ c hG hj hi hmZ fr1 h1B h1A h1T h13 h14).mono (fun _ h => h) ?_
+        le_rfl le_rfl
+      rintro fr ⟨hB, hA, hT, hx⟩
+      have hB' := hB.setSc (x := 4) (v := (i : ℤ) + 1) (by norm_num) (by norm_num) (by norm_num)
+        (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by have := hZ.n_le; omega))
+      refine ⟨hB, by rw [hx 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num), h14], hB',
+        by simpa using hA, by simpa [← add_assoc] using hT,
+        by rw [Frame.getSc_setSc, if_neg (by norm_num), hx 3 (by norm_num) (by norm_num)
+          (by norm_num) (by norm_num), h13], by simp, ?_⟩
+      intro x h3 h4 h5 h6 h7 h9
+      simp [h4, hx x h5 h6 h7 h9, h1x x h3 h4 h5 h6 h7 h9]
+    · rintro fr ⟨hB, hA, hT, h3, -, hx⟩
+      have hB' := hB.setSc (x := 3) (v := (j : ℤ) + 1) (by norm_num) (by norm_num) (by norm_num)
+        (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by have := hZ.n_le; omega))
+      refine ⟨hB, h3, hB', by simpa using hA, by simpa [Nat.succ_mul] using hT, by simp,
+        fun x h3' h4 h5 h6 h7 h9 => by simp [h3', hx x h3' h4 h5 h6 h7 h9]⟩
+  · rintro fr ⟨hB, hA, hT, -, hx⟩
+    exact ⟨hB, hA, hT, hx⟩
+
 end GS
 
 end IntegerFactorization.LLL
