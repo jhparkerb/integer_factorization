@@ -235,6 +235,14 @@ theorem Spec.of_forall {α : Type*} {s : Stmt} {P : α → Frame → Prop} {Q : 
     {T S : ℕ} (h : ∀ a, Spec procs s (P a) Q T S) : Spec procs s (fun fr => ∃ a, P a fr) Q T S := by
   intro ω pos fr ⟨a, ha⟩; exact h a ω pos fr ha
 
+theorem Spec.pure_pre {s : Stmt} {P Q : Frame → Prop} {T S : ℕ} {φ : Prop}
+    (hφ : ∀ fr, P fr → φ) (h : φ → Spec procs s P Q T S) : Spec procs s P Q T S := by
+  intro ω pos fr hfr; exact h (hφ fr hfr) ω pos fr hfr
+
+theorem Spec.of_eq {s : Stmt} {R Q : Frame → Prop} {T S : ℕ}
+    (h : ∀ fr0, R fr0 → Spec procs s (fun fr => fr = fr0) Q T S) : Spec procs s R Q T S := by
+  intro ω pos fr hfr; exact h fr hfr ω pos fr rfl
+
 theorem spec_skip {P : Frame → Prop} {S : ℕ} (h : ∀ fr, P fr → fr.size ≤ S) :
     Spec procs .skip P P (S + 1) S := by
   intro ω pos fr hfr

@@ -601,4 +601,128 @@ theorem lvS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) {j i : ℕ} (hj : 
 
 end LV
 
+/-! ### The Gram–Schmidt table -/
+
+/-- Table entry `p = j n + i`. -/
+def tval {m : ℕ} (c : ℕ → Fin m → ℤ) (n p : ℕ) : ℤ :=
+  if p % n ≤ p / n then Uz c (p % n) (c (p / n)) (c (p % n)) else 0
+
+/-- The first `k` table entries. -/
+def tab {m : ℕ} (c : ℕ → Fin m → ℤ) (n k : ℕ) : List ℤ := (List.range k).map (tval c n)
+
+theorem tab_getD {m : ℕ} (c : ℕ → Fin m → ℤ) (n : ℕ) {k p : ℕ} (hp : p < k) :
+    (tab c n k).getD p 0 = tval c n p := by
+  rw [List.getD_eq_getElem _ _ (by simp [tab]; exact hp)]; simp [tab]
+
+theorem tval_ji {m : ℕ} (c : ℕ → Fin m → ℤ) {n j i : ℕ} (hi : i < n) :
+    tval c n (j * n + i) = if i ≤ j then Uz c i (c j) (c i) else 0 := by
+  have h1 : (j * n + i) % n = i := by rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hi]
+  have h2 : (j * n + i) / n = j := by
+    rw [Nat.mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hi, add_zero]
+  simp [tval, h1, h2]
+
+theorem tab_succ {m : ℕ} (c : ℕ → Fin m → ℤ) (n k : ℕ) :
+    tab c n (k + 1) = tab c n k ++ [tval c n k] := by simp [tab, List.range_succ]
+
+theorem tab_length {m : ℕ} (c : ℕ → Fin m → ℤ) (n k : ℕ) : (tab c n k).length = k := by simp [tab]
+
+/-- The value bounds needed by the table computation. -/
+structure GSB (n m Z : ℕ) (c : ℕ → Fin m → ℤ) : Prop where
+  ps : ∀ j < n, ∀ i ≤ j, ∀ s ≤ m, |psum (c j) (c i) s| ≤ Z
+  U : ∀ j < n, ∀ i ≤ j, ∀ l ≤ i, |Uz c l (c j) (c i)| ≤ Z
+  d : ∀ l ≤ n, |dz c l| ≤ Z
+
+section GS
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `entS`. -/
+def Tent (n m Z : ℕ) : ℕ := Cs n m Z + (Tip n m Z + (Tlv n m Z n + Cs n m Z))
+
+theorem entS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c) {j i : ℕ}
+    (hj : j < n) (hi : i < n) (hmZ : m ≤ Z) (fr0 : Frame) (h0B : Base n m Z fr0)
+    (h0A : fr0.getAr 0 = encB n m c) (h0T : fr0.getAr 1 = tab c n (j * n + i))
+    (h03 : fr0.getSc 3 = j) (h04 : fr0.getSc 4 = i) :
+    Spec procs P.entS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧ fr.getAr 1 = tab c n (j * n + i + 1) ∧
+        ∀ x, x ≠ 5 → x ≠ 6 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+      (Tent n m Z) (Fb n m Z) := by
+  have hlen : j * n + i < n * n := by nlinarith
+  unfold P.entS Tent
+  apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (by rintro fr rfl; exact h0B)
+  · -- `i ≤ j`: compute the entry
+    apply Spec.pure_pre (φ := i ≤ j)
+    · rintro fr ⟨rfl, hc⟩
+      by_contra hji
+      apply hc
+      simp [evalE, h03, h04, show (j : ℤ) < i by omega]
+    intro hij
+    apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 7 = ipz (c j) (c i) ∧
+        ∀ x, x ≠ 6 → x ≠ 7 → fr.getSc x = fr0.getSc x)
+    · exact (ipS_spec hZ c hj hi (fun s hs => hG.ps j hj i hij s hs) hmZ fr0 h0B h0A h03 h04).mono
+        (fun fr h => h.1) (fun _ h => h) le_rfl le_rfl
+    apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧
+        fr.getSc 7 = Uz c i (c j) (c i) ∧
+        ∀ x, x ≠ 5 → x ≠ 6 → x ≠ 7 → x ≠ 9 → fr.getSc x = fr0.getSc x)
+    · apply Spec.of_eq
+      rintro fr1 ⟨h1B, h1ar, h17, h1x⟩
+      have hA1 : fr1.getAr 1 = tab c n (j * n + i) := by
+        simp only [Frame.getAr, h1ar]; exact h0T
+      refine (lvS_spec hZ c hj hij (fun l hl => hG.U j hj i hij l hl)
+        (fun l hl => hG.d l (by omega)) fr1 h1B
+        (by rw [h1x 3 (by norm_num) (by norm_num), h03])
+        (by rw [h1x 4 (by norm_num) (by norm_num), h04]) h17 ?_).mono (fun _ h => h) ?_
+        (by unfold Tlv; gcongr <;> omega) le_rfl
+      · intro l hl
+        rw [hA1]
+        refine ⟨?_, ?_, ?_⟩
+        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
+        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos (by omega)]
+        · rw [tab_getD _ _ (by
+            rcases Nat.lt_or_ge i j with h | h
+            · have : i * n + n ≤ j * n := by nlinarith
+              omega
+            · have : i = j := by omega
+              subst this; omega), tval_ji _ (by omega), if_pos (by omega)]
+      · rintro fr ⟨h2B, h2ar, h27, h2x⟩
+        refine ⟨h2B, by rw [h2ar, h1ar], h27, fun x h5 h6 h7 h9 => ?_⟩
+        rw [h2x x h5 h7 h9, h1x x h6 h7]
+    · apply specPushT hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      rintro fr ⟨hB, har, h7, hx⟩
+      have hT1 : fr.getAr 1 = tab c n (j * n + i) := by simp only [Frame.getAr, har]; exact h0T
+      have hv : |evalE fr (P.V 7)| ≤ Z := by simp [evalE, h7]; exact hG.U j hj i hij i le_rfl
+      refine ⟨hB, hv, by rw [hT1, tab_length]; exact hlen, ?_⟩
+      refine ⟨hB.setT (by simp [hT1, tab_length]; omega) ?_, ?_, ?_, fun x h5 h6 h7' h9 => ?_⟩
+      · intro v hv'
+        rw [List.mem_append] at hv'
+        rcases hv' with h' | h'
+        · exact hB.Tb v h'
+        · simp at h'; rw [h']; exact hv
+      · simp only [Frame.getAr_setAr]; simp only [Frame.getAr, har]; exact h0A
+      · simp [hT1, tab_succ, tval_ji _ hi, hij, evalE, h7]
+      · simp [hx x h5 h6 h7' h9]
+  · -- `i > j`: push `0`
+    apply Spec.pure_pre (φ := j < i)
+    · rintro fr ⟨rfl, hc⟩
+      by_contra hji
+      revert hc
+      simp [evalE, h03, h04, show ¬ (j : ℤ) < i by omega]
+    intro hji
+    refine (specPushT hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) ?_).mono
+      (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+    rintro fr ⟨hfr, -⟩
+    rw [hfr]
+    have hv : |evalE fr0 (P.C 0)| ≤ Z := by simp [evalE]
+    refine ⟨h0B, hv, by rw [h0T, tab_length]; exact hlen, ?_⟩
+    refine ⟨h0B.setT (by simp [h0T, tab_length]; omega) ?_, ?_, ?_, fun x _ _ _ _ => by simp⟩
+    · intro v hv'
+      rw [List.mem_append] at hv'
+      rcases hv' with h' | h'
+      · exact h0B.Tb v h'
+      · simp at h'; rw [h']; simp [evalE]
+    · simpa using h0A
+    · simp [h0T, tab_succ, tval_ji _ hi, show ¬ i ≤ j by omega, evalE]
+
+end GS
+
 end IntegerFactorization.LLL
