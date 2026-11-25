@@ -794,4 +794,216 @@ theorem gsS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c)
 
 end GS
 
+/-! ### Scanning for the first size violation -/
+
+theorem findSize_eq_some_of {n m : ℕ} {c : ℕ → Fin m → ℤ} {j i : ℕ} (hj : j < n) (hi : i < j)
+    (hv : sizeViol c j i = true) (hprev : ∀ j' < j, ∀ i' < j', sizeViol c j' i' = false)
+    (hcol : ∀ i', i < i' → i' < j → sizeViol c j i' = false) : findSize n c = some (j, i) := by
+  cases h : findSize n c with
+  | none => rw [findSize_none h j hj i hi] at hv; cases hv
+  | some p =>
+    obtain ⟨j', i'⟩ := p
+    obtain ⟨hj', hi', hv', hprev', hcol'⟩ := findSize_some h
+    have e1 : j' = j := by
+      rcases Nat.lt_trichotomy j' j with h1 | h1 | h1
+      · rw [hprev j' h1 i' hi'] at hv'; cases hv'
+      · exact h1
+      · rw [hprev' j h1 i hi] at hv; cases hv
+    subst e1
+    have e2 : i' = i := by
+      rcases Nat.lt_trichotomy i' i with h1 | h1 | h1
+      · rw [hcol' i h1 hi] at hv; cases hv
+      · exact h1
+      · rw [hcol i' h1 hi'] at hv'; cases hv'
+    rw [e2]
+
+theorem findSize_eq_none_of {n m : ℕ} {c : ℕ → Fin m → ℤ}
+    (h : ∀ j < n, ∀ i < j, sizeViol c j i = false) : findSize n c = none := by
+  cases hf : findSize n c with
+  | none => rfl
+  | some p =>
+    obtain ⟨j, i⟩ := p
+    obtain ⟨hj, hi, hv, -⟩ := findSize_some hf
+    rw [h j hj i hi] at hv; cases hv
+
+theorem sizeViol_tab {n m : ℕ} (c : ℕ → Fin m → ℤ) {j i : ℕ} (hj : j < n) (hi : i < j) :
+    sizeViol c j i = decide ((tab c n (n * n)).getD (i * n + i) 0 <
+      2 * |(tab c n (n * n)).getD (j * n + i) 0|) := by
+  rw [tab_getD _ _ (by nlinarith), tab_getD _ _ (by nlinarith), tval_ji _ (by omega),
+    tval_ji _ (by omega), if_pos le_rfl, if_pos hi.le]
+  rfl
+
+/-- Invariant of the size-violation scan after rows `< j0` and, in row `j0`, the columns
+`≥ j0 - ii0`. -/
+def FoundSz (n : ℕ) {m : ℕ} (c : ℕ → Fin m → ℤ) (fr : Frame) (j0 ii0 : ℕ) : Prop :=
+  (fr.getSc 10 = 0 ∧ ∀ j' i', i' < j' → (j' < j0 ∨ (j' = j0 ∧ j0 - ii0 ≤ i')) →
+      sizeViol c j' i' = false) ∨
+  (fr.getSc 10 = 1 ∧ ∃ fj fi : ℕ, fr.getSc 11 = fj ∧ fr.getSc 12 = fi ∧ fj < n ∧ fi < fj ∧
+      sizeViol c fj fi = true ∧ (∀ j' < fj, ∀ i' < j', sizeViol c j' i' = false) ∧
+      ∀ i', fi < i' → i' < fj → sizeViol c fj i' = false)
+
+theorem FoundSz.congr {n m : ℕ} {c : ℕ → Fin m → ℤ} {fr fr' : Frame} {j0 ii0 : ℕ}
+    (h : FoundSz n c fr j0 ii0) (h10 : fr'.getSc 10 = fr.getSc 10)
+    (h11 : fr'.getSc 11 = fr.getSc 11) (h12 : fr'.getSc 12 = fr.getSc 12) :
+    FoundSz n c fr' j0 ii0 := by
+  unfold FoundSz at *; rw [h10, h11, h12]; exact h
+
+section FS
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `svS`. -/
+def Tsv (n m Z : ℕ) : ℕ :=
+  Cs n m Z + ((Cs n m Z + (Cs n m Z + Cs n m Z)) + (Cs n m Z + (Cs n m Z + (Cs n m Z + Cs n m Z))))
+
+theorem svS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) {j0 ii0 : ℕ} (hj : j0 < n)
+    (hii : ii0 < j0) (fr0 : Frame) (h0B : Base n m Z fr0) (h0T : fr0.getAr 1 = tab c n (n * n))
+    (h03 : fr0.getSc 3 = j0) (h015 : fr0.getSc 15 = ii0) (hF : FoundSz n c fr0 j0 ii0) :
+    Spec procs P.svS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ FoundSz n c fr j0 (ii0 + 1) ∧
+        ∀ x, x ≠ 4 → x ≠ 8 → x ≠ 10 → x ≠ 11 → x ≠ 12 → fr.getSc x = fr0.getSc x)
+      (Tsv n m Z) (Fb n m Z) := by
+  set i := j0 - 1 - ii0 with hi_def
+  have hij : i < j0 := by omega
+  have hZn := hZ.n_le
+  -- the relevant table entries
+  set Tji := (tab c n (n * n)).getD (j0 * n + i) 0
+  set Tii := (tab c n (n * n)).getD (i * n + i) 0
+  have hTji : |Tji| ≤ Z := by
+    have := h0B.Tb Tji (by
+      rw [h0T]; simp only [Tji]
+      rw [List.getD_eq_getElem _ _ (by rw [tab_length]; nlinarith)]
+      exact List.getElem_mem _)
+    exact this
+  unfold P.svS Tsv
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧
+      ∀ x, x ≠ 4 → fr.getSc x = fr0.getSc x)
+  · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+      (by simp [Expr.nodes])
+    intro fr hfr
+    rw [hfr]
+    have ev : evalE fr0 (.sub (.sub (P.V 3) (P.C 1)) (P.V 15)) = (i : ℤ) := by
+      simp [evalE, h03, h015, hi_def]; omega
+    rw [ev]
+    have hv : |(i : ℤ)| ≤ Z := by
+      rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : i ≤ Z)
+    exact ⟨h0B, hv, h0B.setSc (by norm_num) (by norm_num) (by norm_num) hv, rfl, by simp,
+      fun x h4 => by simp [h4]⟩
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧
+      fr.getSc 8 = |Tji| ∧ ∀ x, x ≠ 4 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+  · unfold P.absS
+    apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧
+        fr.getSc 8 = Tji ∧ ∀ x, x ≠ 4 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+    · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+        (by simp [Expr.nodes])
+      rintro fr ⟨hB, har, h4, hx⟩
+      have hT : fr.getAr 1 = tab c n (n * n) := by simp only [Frame.getAr, har]; exact h0T
+      have ev : evalE fr (P.Tat (P.V 3) (P.V 4)) = Tji := by
+        rw [eval_Tat hB.hn (j := j0) (i := i) (by simp [evalE, hx 3 (by norm_num), h03])
+          (by simp [evalE, h4]), hT]
+      rw [ev]
+      exact ⟨hB, hTji, hB.setSc (by norm_num) (by norm_num) (by norm_num) hTji, har, by simp [h4],
+        by simp, fun x h4' h8 => by simp [h8, hx x h4']⟩
+    · apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun _ h => h.1)
+      · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+          (by simp [Expr.nodes])
+        rintro fr ⟨⟨hB, har, h4, h8, hx⟩, hc⟩
+        have hneg : Tji < 0 := by
+          by_contra h; apply hc; simp [evalE, h8]; omega
+        have ev : evalE fr (.sub (P.C 0) (P.V 8)) = |Tji| := by
+          simp [evalE, h8, abs_of_neg hneg]
+        rw [ev]
+        have hv : |(|Tji|)| ≤ Z := by rw [abs_abs]; exact hTji
+        exact ⟨hB, hv, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv, har, by simp [h4],
+          by simp, fun x h4' h8' => by simp [h8', hx x h4' h8']⟩
+      · refine (specSkip (fun fr h => h.1.1)).mono (fun _ h => h) ?_ le_rfl le_rfl
+        rintro fr ⟨⟨hB, har, h4, h8, hx⟩, hc⟩
+        have hnn : 0 ≤ Tji := by
+          by_contra h; revert hc; simp [evalE, h8]; omega
+        exact ⟨hB, har, h4, by rw [h8, abs_of_nonneg hnn], hx⟩
+  · have hcond : ∀ fr, (Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧ fr.getSc 8 = |Tji| ∧
+        ∀ x, x ≠ 4 → x ≠ 8 → fr.getSc x = fr0.getSc x) →
+        (evalE fr (.mul (.eq (P.V 10) (P.C 0)) (.lt (P.Tat (P.V 4) (P.V 4)) (.mul (P.C 2) (P.V 8))))
+          ≠ 0 ↔ fr0.getSc 10 = 0 ∧ Tii < 2 * |Tji|) := by
+      rintro fr ⟨hB, har, h4, h8, hx⟩
+      have hT : fr.getAr 1 = tab c n (n * n) := by simp only [Frame.getAr, har]; exact h0T
+      have e1 : evalE fr (P.Tat (P.V 4) (P.V 4)) = Tii := by
+        rw [eval_Tat hB.hn (j := i) (i := i) (by simp [evalE, h4]) (by simp [evalE, h4]), hT]
+      have e10 : evalE fr (P.V 10) = fr0.getSc 10 := by
+        simp [evalE, hx 10 (by norm_num) (by norm_num)]
+      have e8 : evalE fr (.mul (P.C 2) (P.V 8)) = 2 * |Tji| := by simp [evalE, h8]
+      show ((if evalE fr (P.V 10) = evalE fr (P.C 0) then 1 else 0) *
+        (if evalE fr (P.Tat (P.V 4) (P.V 4)) < evalE fr (.mul (P.C 2) (P.V 8)) then 1 else 0) : ℤ)
+          ≠ 0 ↔ _
+      simp only [e1, e10, e8, show evalE fr (P.C 0) = 0 from rfl]
+      by_cases h1 : fr0.getSc 10 = 0 <;> by_cases h2 : Tii < 2 * |Tji| <;> simp [h1, h2]
+    have hviolT : sizeViol c j0 i = decide (Tii < 2 * |Tji|) := sizeViol_tab c hj hij
+    apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun _ h => h.1)
+    · -- record the violation
+      apply Spec.pure_pre (φ := fr0.getSc 10 = 0 ∧ sizeViol c j0 i = true)
+      · rintro fr ⟨hfr, hc⟩
+        obtain ⟨h1, h2⟩ := (hcond fr hfr).1 hc
+        exact ⟨h1, by rw [hviolT]; simpa using h2⟩
+      rintro ⟨h10, hviol⟩
+      apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧
+          fr.getSc 10 = 1 ∧ ∀ x, x ≠ 4 → x ≠ 8 → x ≠ 10 → fr.getSc x = fr0.getSc x)
+      · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+          (by simp [Expr.nodes])
+        rintro fr ⟨⟨hB, har, h4, h8, hx⟩, -⟩
+        have hv1 : |evalE fr (P.C 1)| ≤ Z := by simp [evalE]; have := hZ.1; omega
+        exact ⟨hB, hv1, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv1, har, by simp [h4],
+          by simp [evalE], fun x h4' h8' h10' => by simp [h10', hx x h4' h8']⟩
+      apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 4 = i ∧
+          fr.getSc 10 = 1 ∧ fr.getSc 11 = j0 ∧
+          ∀ x, x ≠ 4 → x ≠ 8 → x ≠ 10 → x ≠ 11 → fr.getSc x = fr0.getSc x)
+      · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+          (by simp [Expr.nodes])
+        rintro fr ⟨hB, har, h4, h10', hx⟩
+        have ev : evalE fr (P.V 3) = (j0 : ℤ) := by simp [evalE, hx 3 (by norm_num), h03]
+        rw [ev]
+        have hv : |(j0 : ℤ)| ≤ Z := by
+          rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : j0 ≤ Z)
+        exact ⟨hB, hv, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv, har, by simp [h4],
+          by simp [h10'], by simp, fun x h4' h8' h10'' h11 => by simp [h11, hx x h4' h8' h10'']⟩
+      · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+          (by simp [Expr.nodes])
+        rintro fr ⟨hB, har, h4, h10', h11, hx⟩
+        have ev : evalE fr (P.V 4) = (i : ℤ) := by simp [evalE, h4]
+        rw [ev]
+        have hv : |(i : ℤ)| ≤ Z := by
+          rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : i ≤ Z)
+        refine ⟨hB, hv, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv, har, ?_,
+          fun x h4' h8' h10'' h11' h12 => by simp [h12, hx x h4' h8' h10'' h11']⟩
+        right
+        refine ⟨by simp [h10'], j0, i, by simp [h11], by simp, hj, hij, hviol, ?_, ?_⟩
+        · rcases hF with ⟨-, hF⟩ | ⟨h1, -⟩
+          · intro j' hj' i' hi'; exact hF j' i' hi' (Or.inl hj')
+          · rw [h10] at h1; cases h1
+        · rcases hF with ⟨-, hF⟩ | ⟨h1, -⟩
+          · intro i' h1 h2; exact hF j0 i' h2 (Or.inr ⟨rfl, by omega⟩)
+          · rw [h10] at h1; cases h1
+    · -- nothing to record
+      refine (specSkip (fun fr h => h.1.1)).mono (fun _ h => h) ?_ (by omega) le_rfl
+      rintro fr ⟨⟨hB, har, h4, h8, hx⟩, hc⟩
+      refine ⟨hB, har, ?_, fun x h4' h8' _ _ _ => hx x h4' h8'⟩
+      have hc' : ¬ (fr0.getSc 10 = 0 ∧ Tii < 2 * |Tji|) := by
+        rw [← hcond fr ⟨hB, har, h4, h8, hx⟩]; simpa using hc
+      have hF' := hF.congr (fr' := fr) (hx 10 (by norm_num) (by norm_num))
+        (hx 11 (by norm_num) (by norm_num)) (hx 12 (by norm_num) (by norm_num))
+      rcases hF' with ⟨h10, hF'⟩ | hF'
+      · left
+        refine ⟨h10, fun j' i' hi' hp => ?_⟩
+        rcases hp with hp | ⟨rfl, hp⟩
+        · exact hF' j' i' hi' (Or.inl hp)
+        · rcases Nat.lt_or_ge i' (j' - ii0) with h1 | h1
+          · have : i' = i := by omega
+            subst this
+            rw [hviolT]
+            rw [hx 10 (by norm_num) (by norm_num)] at h10
+            simpa using fun h => hc' ⟨h10, h⟩
+          · exact hF' j' i' hi' (Or.inr ⟨rfl, h1⟩)
+      · right; exact hF'
+
+end FS
+
 end IntegerFactorization.LLL
