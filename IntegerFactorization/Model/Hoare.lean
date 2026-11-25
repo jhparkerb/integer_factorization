@@ -319,6 +319,36 @@ theorem spec_clear {arr : ℕ} {P Q : Frame → Prop} {T S : ℕ}
   obtain ⟨h1, h2, h3⟩ := h fr hfr
   exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, h3⟩
 
+/-- The callee frame of a `call`. -/
+def calleeFrame (fr : Frame) (args arrArgs : List ℕ) : Frame :=
+  ⟨args.map fr.getSc, arrArgs.map fr.getAr⟩
+
+/-- The caller frame after a `call` returning from callee frame `o`. -/
+def retFrame (fr o : Frame) (rets arrRets : List ℕ) : Frame :=
+  (List.range arrRets.length).foldl (fun f i => f.setAr (arrRets.getD i 0) (o.getAr i))
+    ((List.range rets.length).foldl (fun f i => f.setSc (rets.getD i 0) (o.getSc i)) fr)
+
+theorem spec_call {p : ℕ} {args arrArgs rets arrRets : List ℕ} {P Q : Frame → Prop}
+    {Qc : Frame → Frame → Prop} {Tc Sc T S : ℕ}
+    (hcallee : ∀ fr, P fr → Spec procs (procs.getD p .skip)
+      (fun c => c = calleeFrame fr args arrArgs) (Qc fr) Tc Sc)
+    (hpost : ∀ fr o, P fr → Qc fr o → Q (retFrame fr o rets arrRets) ∧
+      fr.size + 1 + (calleeFrame fr args arrArgs).size + o.size + Tc ≤ T ∧
+      fr.size + Sc ≤ S ∧ (retFrame fr o rets arrRets).size ≤ S) :
+    Spec procs (.call p args arrArgs rets arrRets) P Q T S := by
+  intro ω pos fr hfr
+  obtain ⟨o, ⟨f, e⟩, hp, hq, ht, hs⟩ := hcallee fr hfr ω pos _ rfl
+  obtain ⟨h1, h2, h3, h4⟩ := hpost fr o.fr hfr hq
+  refine ⟨⟨retFrame fr o.fr rets arrRets, o.pos,
+    fr.size + 1 + (calleeFrame fr args arrArgs).size + o.fr.size + o.time,
+    max (fr.size + o.space) (retFrame fr o.fr rets arrRets).size⟩, ⟨f + 1, ?_⟩, hp, h1,
+    by simp only; omega, by simp only; omega⟩
+  simp only [exec, Option.bind_eq_bind]
+  have : exec procs ω f (procs.getD p .skip) ⟨List.map fr.getSc args, List.map fr.getAr arrArgs⟩ pos
+      = some o := e
+  rw [this]
+  rfl
+
 /-- `while` with a counted invariant: `I k` means "at most `k` more iterations". -/
 theorem spec_while {c : Expr} {body : Stmt} (I : ℕ → Frame → Prop) (Q : Frame → Prop)
     {Tb Tc S : ℕ}

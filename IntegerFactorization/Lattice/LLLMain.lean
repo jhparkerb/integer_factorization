@@ -243,8 +243,9 @@ array `0`, all of whose rows have squared length `≤ Xb n B0`. -/
 theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ B0)
     (c0 : ℕ → Fin m → ℤ) (hP : Pos n c0) (hrow : ∀ j < n, ‖bR c0 j‖ ^ 2 ≤ B0) :
     Spec procs P.lllS (fun fr => fr = ⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩)
-      (fun fr => ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
-        LLLReduced (fun i : Fin n => bR c i) ∧ ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
+      (fun fr => Base n m (ZL n m B0) fr ∧ ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧
+        latt n c = latt n c0 ∧ LLLReduced (fun i : Fin n => bR c i) ∧
+        ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
       (Tlll n m B0) (Fb n m (ZL n m B0)) := by
   unfold P.lllS Tlll
   obtain ⟨hZ, hmZ⟩ := ZL_ok n m B0 hB
@@ -337,7 +338,7 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
     have := lll_halts hI0.pos
     exact this.mono (by simp only [K, Kit, Nat.add_sub_cancel]; exact stepBound_mono n (pot_le hB hI0))
   have hw := spec_while (procs := procs) (c := .eq (P.V 2) (P.C 0)) (body := P.bodyS) I
-    (fun fr => ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
+    (fun fr => Base n m Z fr ∧ ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
         LLLReduced (fun i : Fin n => bR c i) ∧ ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
     (Tb := Tbody n m Z) (Tc := Cs n m Z) (S := Fb n m Z)
     (by
@@ -346,9 +347,9 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
       · simp [evalE, h2]
       · omega)
     (by
-      rintro k fr ⟨-, c, hA, hI, hL, h⟩ hc
+      rintro k fr ⟨hBf, c, hA, hI, hL, h⟩ hc
       rcases h with ⟨-, hs⟩ | ⟨h2, -⟩
-      · exact ⟨c, hA, hI.pos, hL, reduced_of_none hI.pos hs, fun j hj => hI.row_le hB hj⟩
+      · exact ⟨hBf, c, hA, hI.pos, hL, reduced_of_none hI.pos hs, fun j hj => hI.row_le hB hj⟩
       · simp [evalE, h2] at hc)
     (by
       intro k
@@ -377,5 +378,90 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
       have := hB'.size_le
       exact ⟨by omega, this⟩)
   exact (hw K).mono (fun _ h => h) (fun _ h => h) le_rfl le_rfl
+
+/-! ### Calling the procedure -/
+
+theorem sum_map_set_listSize (L : List (List ℤ)) {a : ℕ} (h : a < L.length) (v : List ℤ) :
+    ((L.set a v).map Frame.listSize).sum + Frame.listSize L[a] =
+      (L.map Frame.listSize).sum + Frame.listSize v := by
+  induction L generalizing a with
+  | nil => simp at h
+  | cons x L ih =>
+    cases a with
+    | zero => simp; omega
+    | succ a =>
+      simp only [List.set_cons_succ, List.map_cons, List.sum_cons, List.getElem_cons_succ]
+      have := ih (a := a) (by simpa using h)
+      omega
+
+theorem Frame.size_setAr_le (fr : Frame) {a : ℕ} (ha : a < fr.ar.length) (l : List ℤ) :
+    (fr.setAr a l).size ≤ fr.size + Frame.listSize l := by
+  unfold Frame.size Frame.setAr
+  simp only [setPad_of_lt ha]
+  have := sum_map_set_listSize fr.ar ha l
+  omega
+
+theorem initFrame_size {n m B0 : ℕ} (hB : 1 ≤ B0) (c0 : ℕ → Fin m → ℤ) (hP : Pos n c0)
+    (hrow : ∀ j < n, ‖bR c0 j‖ ^ 2 ≤ B0) :
+    (⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩ : Frame).size ≤ Fb n m (ZL n m B0) := by
+  obtain ⟨hZ, hmZ⟩ := ZL_ok n m B0 hB
+  have hZge := ZL_ge' (n := n) (m := m) hB
+  have hI0 := Inv_init hB hP hrow
+  have hentries : ∀ v ∈ encB n m c0, |v| ≤ ZL n m B0 := by
+    intro v hv
+    simp only [encB, List.mem_map, List.mem_range] at hv
+    obtain ⟨p, hp, rfl⟩ := hv
+    split_ifs with hpm
+    · have := entry_le hB hI0 (j := p / m) (Nat.div_lt_iff_lt_mul (by omega) |>.2 hp) ⟨_, hpm⟩
+      have : (XbN n B0 : ℤ) ≤ ZL n m B0 := by exact_mod_cast hZge.1
+      omega
+    · simp
+  have hb : Frame.Bits (Nat.size (ZL n m B0)) (⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩ : Frame) := by
+    refine ⟨fun z hz => bitlen_le_size ?_, fun l hl z hz => bitlen_le_size ?_⟩
+    · simp at hz
+      rcases hz with rfl | rfl
+      · rw [abs_of_nonneg (by positivity)]; exact_mod_cast hZ.n_le
+      · rw [abs_of_nonneg (by positivity)]; exact_mod_cast hmZ
+    · simp at hl; subst hl; exact hentries z hz
+  have := Frame.size_le_of_bits hb
+  refine this.trans (Nat.mul_le_mul_right _ ?_)
+  simp [encB_length]; nlinarith
+
+/-- **T0.4b, as a subroutine.** If procedure `p` is the LLL procedure, then
+`call p [xn, xm] [xB] [] [xB]` replaces array `xB` (holding `n ≥ 1` independent rows of squared
+length `≤ B0`) by an LLL-reduced basis of the same lattice, leaving everything else unchanged. -/
+theorem lllCall_spec {procs : List Stmt} {p xn xm xB : ℕ} (hp : procs.getD p .skip = P.lllS)
+    {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ B0) (c0 : ℕ → Fin m → ℤ) (hP : Pos n c0)
+    (hrow : ∀ j < n, ‖bR c0 j‖ ^ 2 ≤ B0) {Pre : Frame → Prop} {F : ℕ}
+    (hpre : ∀ fr, Pre fr → fr.getSc xn = n ∧ fr.getSc xm = m ∧ fr.getAr xB = encB n m c0 ∧
+      xB < fr.ar.length ∧ fr.size ≤ F) :
+    Spec procs (.call p [xn, xm] [xB] [] [xB]) Pre
+      (fun fr' => ∃ fr, Pre fr ∧ ∃ c, fr' = fr.setAr xB (encB n m c) ∧ Pos n c ∧
+        latt n c = latt n c0 ∧ LLLReduced (fun i : Fin n => bR c i) ∧
+        ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
+      (F + 1 + 2 * Fb n m (ZL n m B0) + Tlll n m B0) (F + Fb n m (ZL n m B0)) := by
+  apply spec_call (Tc := Tlll n m B0) (Sc := Fb n m (ZL n m B0))
+    (Qc := fun _ o => Base n m (ZL n m B0) o ∧ ∃ c, o.getAr 0 = encB n m c ∧ Pos n c ∧
+        latt n c = latt n c0 ∧ LLLReduced (fun i : Fin n => bR c i) ∧
+        ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
+  · intro fr hfr
+    obtain ⟨h1, h2, h3, -, -⟩ := hpre fr hfr
+    rw [hp]
+    refine (lllS_spec hn hB c0 hP hrow).mono (fun c hc => ?_) (fun _ h => h) le_rfl le_rfl
+    rw [hc]; simp [calleeFrame, h1, h2, h3]
+  · intro fr o hfr ⟨hBo, c, hA, hPc, hL, hR, hX⟩
+    obtain ⟨h1, h2, h3, hxB, hF⟩ := hpre fr hfr
+    have hret : retFrame fr o [] [xB] = fr.setAr xB (encB n m c) := by
+      simp [retFrame, hA]
+    have hcal : calleeFrame fr [xn, xm] [xB] = ⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩ := by
+      simp [calleeFrame, h1, h2, h3]
+    have hsz := hBo.size_le
+    have hl : Frame.listSize (encB n m c) ≤ Fb n m (ZL n m B0) := by
+      rw [← hA]; exact (Frame.listSize_getAr_le o 0).trans hsz
+    have hcs : (calleeFrame fr [xn, xm] [xB]).size ≤ Fb n m (ZL n m B0) := by
+      rw [hcal]; exact initFrame_size hB c0 hP hrow
+    refine ⟨⟨fr, hfr, c, hret, hPc, hL, hR, hX⟩, by omega, by omega, ?_⟩
+    rw [hret]
+    exact (Frame.size_setAr_le fr hxB _).trans (by omega)
 
 end IntegerFactorization.LLL
