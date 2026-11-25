@@ -9,8 +9,8 @@ Lemma 5.2 (the square root `β̂` is computed for `f̃'(θ)² Γ`). It follows f
 `conductor_mul_differentIdeal` (`𝔣 · 𝔇 = (f̃'(θ))`), since `𝔣 · 𝔇 ⊆ 𝔣`.
 
 The remaining claims of Prop. 2.5 (Jordan–Hölder length valuations on the non-maximal order
-`ℤ[θ]` and the bound `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃|+4) + d`, which uses Dirichlet's unit
-theorem, Minkowski's bound and a divisor-function count of ideals) are not formalized yet.
+`ℤ[θ]` and the bound `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃|+4) + d`) are stated in
+`Alg/Lengths.lean` (items P2.5(1), P2.5(2) of `PLAN.md`).
 -/
 
 namespace IntegerFactorization

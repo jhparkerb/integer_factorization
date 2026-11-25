@@ -1,103 +1,129 @@
 # Lean formalization: "Unconditional Integer Factorization in Time L_N[1/3, O(1)]"
 
-Source: `paper.pdf` (google-research/cogentic_research_papers/integer_factorization).
+Source: `paper.pdf` (google-research/cogentic_research_papers/integer_factorization); text in
+`paper.txt`.
+
 Toolchain: Lean 4.36.0 (`lean-toolchain`) + local Mathlib (`~/src/mathlib4`, already built),
 declared as a path dependency in `lakefile.toml`. Version control: git (branch `main`).
 
 ```
-lake build            # build the library
-scripts/status.sh     # build + audit: lists declarations using `sorry` or non-standard axioms
+lake build            # build the library (root: IntegerFactorization.lean)
+scripts/status.sh     # build + audit: lists declarations depending on `sorry` or non-standard axioms
 ```
 
-All proved results depend only on `propext`, `Classical.choice`, `Quot.sound`. The single `sorry`
-in the project is the main theorem, `theorem_1_1` in `Statement.lean`. `Statement.lean` (the machine
-model and the statement `Theorem_1_1`) is **frozen** (see `PLAN.md` D7).
+The detailed, leaf-first work plan (item IDs, dependencies, sub-steps, the sorry inventory, the
+deviations log and the progress log) is `PLAN.md`. Keep the table below in sync with it.
 
-**Current target:** `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1`, where
-`ClassicalInputs` bundles the cited classical theorems of Prop 2.6 and the AKS specification as
-explicit hypotheses (never axioms). Code copied from outside projects lives only in `External/`,
-with provenance recorded in `External/PROVENANCE.md`.
+## Status (2026-11-25)
 
-**Milestone M1 (all statements) complete (2026-11-25).** Every item of the paper is stated in
-Lean. `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1` (`Main.lean`) is *proved* from
-the program-level theorem and the compilation theorem; those, in turn, rest on the sorried
-statements of §§2–6. Algorithms are expressed in the cost model `Model/Prog.lean` (a
-frame-local RAM, `PLAN.md` §12.1), which is compiled to `LVMachine` by `Model/Compile.lean`.
-Files: `ClassicalInputs.lean`, `Params.lean`, `ParamsComp.lean`, `Asymp/LNotation.lean`,
-`Prop22Box.lean`, `Prop24.lean`, `Alg/Lengths.lean`, `Model/*`, `Sec3/*`, `Sec4/*`, `Sec5/*`,
-`Sec6/Machine.lean`, `Main.lean`. `scripts/status.sh` lists every declaration that still depends
-on `sorry` (66 at the end of M1).
+* **Target (owner decision):** `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1` with
+  no `sorry`. `ClassicalInputs` bundles the cited classical theorems of Prop 2.6, the
+  continuation of Dedekind zeta functions, and the AKS specification as explicit hypotheses,
+  never axioms. Proving those inputs is a later stretch goal.
+* **Milestone M1 (every statement written) is complete.** Every item of the paper is stated in
+  Lean. `theorem_1_1_of_classical` (`Main.lean`) is **proved** from three statements:
+  * the program-level theorem `factoring_program_exists`, itself proved from §6 Steps 1, 2, 4;
+  * the compilation theorem `Model.compile`;
+  * the asymptotic lemma `LeL13_transfer`.
 
-The detailed, leaf-first work plan (task IDs, dependencies, sub-steps, progress log) is in
-`PLAN.md`; keep the table below in sync with it.
+  All of these rest on sorried statements.
+* **Audit:** 66 declarations depend on `sorryAx`, of which 60 are direct holes. No non-standard
+  axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
+  are proved.
+* **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
+  (`PLAN.md` D7).
+* **Cost model:** algorithms are programs in `Model/Prog.lean`. This is a frame-local RAM: every
+  statement is charged its bit cost plus the current frame size; calls get fresh frames; space
+  is the sum of the frames on the stack. `Model/Compile.lean` compiles programs to `LVMachine`.
+  See `PLAN.md` §12.
+* **Outside code:** it lives only in `External/`, with provenance recorded in
+  `External/PROVENANCE.md` (none yet).
+
+## File map
+
+| File | Contents |
+|---|---|
+| `Statement.lean` | machine model `LVMachine`, `Theorem_1_1` (frozen) |
+| `Main.lean` | `theorem_1_1_of_classical`, `LeL13_transfer` |
+| `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8), `ClassicalInputs` |
+| `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure |
+| `Params.lean`, `ParamsComp.lean` | Def 2.7 / Lemma 2.8; parameter programs |
+| `Model/Prog.lean`, `Model/Compile.lean` | cost model; compilation to `LVMachine` |
+| `Prop22.lean`, `Prop22LLL.lean`, `Prop22Box.lean` | Prop 2.2 |
+| `Lattice2.lean`, `Prop23Comb.lean`, `Prop23.lean` | Prop 2.3 |
+| `Prop24.lean` | Prop 2.4 |
+| `Prop25.lean`, `Alg/Lengths.lean` | Prop 2.5 |
+| `Sec3/*.lean` | Lemmas 3.1–3.6, Def 3.4, §3 algorithms |
+| `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler |
+| `Sec5/*.lean`, `Lemma52.lean`, `Dixon.lean` | Lemmas 5.1–5.3 |
+| `Sec6/Machine.lean` | factoring program (D4.5, D6.1), Lemma 4.6, §6 Steps 1–4 |
+| `Elementary.lean`, `PinnedMod3.lean`, `IrredCount.lean`, `Driver.lean` | supporting results |
 
 ## Roadmap: status of every item in the paper
 
-Legend: ✅ fully proved · 🟡 partially proved (what is missing is listed) · ⬜ not started ·
-🔶 needs results that are not in Mathlib (listed).
+Legend:
+* ✅ fully proved;
+* 🟡 partially proved (what is missing is listed);
+* 📝 stated in Lean, proof `sorry`;
+* 🔶 classical input (a hypothesis in `ClassicalInputs`).
 
-| Paper item | Status | Lean file / main declaration | Missing |
+| Paper item | Status | Lean declarations | Missing |
 |---|---|---|---|
-| **Thm 1.1** (statement) | stated | `Statement.lean` `Theorem_1_1` | the proof (everything below + compiling the machine) |
-| Def 2.1 machine model | ✅ (definition) | `Statement.lean` `LVMachine` | — |
-| §2.1 primitives: monic irreducible test over 𝔽₃ | ✅ | Mathlib `irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime` | — |
-| §2.1 primitives: `≥ 3^d/(2d)` irreducibles | ✅ (any `d ≥ 2`) | `IrredCount.lean` `exists_many_irreducible` | — |
-| §2.1 primitives: LLL, arithmetic costs | ⬜ | — | complexity bounds of the algorithms |
-| §2.1 primitives: AKS | hypothesis | `ClassicalInputs` field C8 (planned) | deliberately left unproved for now (owner decision) |
-| **Prop 2.2(1)** index `[ℤⁿ:Λₙ] = N` | ✅ | `Prop22.lean` `polyForm_surjective` | — |
-| Prop 2.2(1) dual lattice, `‖y‖∞ ≥ 1/(4G)` | ✅ | `Prop22.lean` `dual_char`, `dual_sup_norm_ge` | — |
-| Prop 2.2(1) LLL basis `‖bⱼ‖ ≤ 2^{(n+3)/2}G` | ✅ | `Prop22LLL.lean` `prop22_LLL` | — |
-| Prop 2.2(2) box counts on cosets | ⬜ | — | tiling/volume argument |
-| **Prop 2.3(1)** reduced basis is shortest, det bounds, the algorithm | ✅ | `Lattice2.lean` `LGReduced.*`, `lagrangeGauss_spec` | bit-complexity |
-| **Prop 2.3(2)** smooth modular-ratio splitting | ✅ | `Prop23.lean` `prop23_2` (with `Prop23Comb.lean` `esymm_lower_bound`, `count_square_products`, `Lattice2.lean` `shortest_vector_eq_ratio`) | — |
-| Prop 2.4 equidistribution of linear forms | ⬜ | — | unimodal densities, discrete/continuous comparison |
-| **Prop 2.5(2)** `f̃'(θ)𝒪_K ⊆ ℤ[θ]` | ✅ | `Prop25.lean` | — |
-| Prop 2.5(1) length valuations; 2.5(2) `dim V_A/(K^×)²` bound | ⬜ | — | lengths on non-maximal orders; unit theorem + Minkowski + ideal counting (Mathlib has the first two) |
-| Prop 2.6 classical inputs | 🔶 | — | effective PNT, Brun–Titchmarsh, Pólya–Vinogradov, Landau–Page, multiplicative large sieve, Stark's lemma, effective Chebotarev (Lagarias–Odlyzko). None are in Mathlib in the required form. |
-| Def 2.7 / Lemma 2.8 parameters | 🟡 | `Asymptotics.lean` (scale `Λ`, `Λ(√N/2) ≤ 2^{-1/3}Λ(N)`) | the many asymptotic parameter inequalities |
-| Lemma 3.1 Gevrey cutoffs | ⬜ | — | smooth bump construction, Mellin/Fourier decay |
-| Lemma 3.2 hybrid large sieve | ⬜ 🔶 | — | Prop 2.6(4), Sobolev + Plancherel |
-| Lemma 3.3 truncated Brun sieve | ⬜ 🔶 | — | Bonferroni truncation, Mertens, Pólya–Vinogradov |
-| **Lemma 3.5** Siegel-free AP asymptotic | ⬜ 🔶 | — | the analytic core (local limit theorem, large sieve, Brun sieve) |
-| Lemma 3.6 lattice-box geometry | ⬜ | — | |
-| Lemma 4.2 Laplace sampler / decoupling | ⬜ | — | |
-| Lemma 4.3 Level-0 smoothing | ⬜ | — | |
-| Lemma 4.4 second-moment concentration | ⬜ | — | |
-| Def 4.5 / Lemma 4.6 descent tree, path telescoping | ⬜ | — | |
-| **Lemma 5.1** Stark–Chebotarev certification | ⬜ 🔶 | — | Prop 2.6(3),(5) |
-| **Lemma 5.2** 3-adic Newton–Hensel square root | 🟡 | `Lemma52.lean` `newton_step`, `newton_iterate`, `sqrt_unique_mod_pow`, `span_three_isMaximal`, `lemma52_exact`; `Elementary.lean` `sq_of_pow_quarter`, `four_dvd_three_pow_add_one` | Lagrange-interpolation coefficient bound `|bⱼ| ≤ 2^{B_bit}`; complexity |
+| **Thm 1.1** | 📝 | `Statement.lean` `theorem_1_1`; `Main.lean` `theorem_1_1_of_classical` (proved from the items below) | everything below |
+| Def 2.1 machine model | ✅ | `Statement.lean` `LVMachine` | — |
+| §2.1 cost model and compilation | 📝 | `Model/Prog.lean` (definitions ✅); `Model/Compile.lean` `compile` | compilation proof; generic cost lemmas |
+| §2.1 primitives: monic irreducibles over 𝔽₃ | ✅ (math) | Mathlib Rabin test; `IrredCount.lean` `exists_many_irreducible` | the sampler as a program |
+| §2.1 primitives: arithmetic, LLL, Gaussian elimination | — | — | programs + cost proofs (PLAN T0.4, T0.4b) |
+| §2.1 primitives: AKS | 🔶 | `ClassicalInputs.lean` `AKSSpec` (C8) | left unproved (owner decision) |
+| **Prop 2.2(1)** index, dual lattice, LLL bound | ✅ | `Prop22.lean`, `Prop22LLL.lean` `prop22_LLL` | — |
+| Prop 2.2(1′),(2) parallelepiped, box counts | 📝 | `Prop22Box.lean` `prop22_parallelepiped`, `prop22_box` | proofs |
+| **Prop 2.3(1)** Lagrange–Gauss | ✅ (math), 📝 (cost) | `Lattice2.lean` `lagrangeGauss_spec`; `Sec3/Algorithms.lean` `prop_2_3_1_cost` | cost proof |
+| **Prop 2.3(2)** smooth modular-ratio splitting | ✅ | `Prop23.lean` `prop23_2` | — |
+| Prop 2.4 equidistribution | 📝 | `Prop24.lean` `prop_2_4` | proof |
+| Prop 2.5(1) length valuations | 📝 | `Alg/Lengths.lean` `prop_2_5_1`, `lenK_mul`, `lenK_one` | proofs |
+| Prop 2.5(2) `#V_A/(K^×)²` bound; `f̃′(θ)𝒪_K ⊆ ℤ[θ]` | 🟡 | `Alg/Lengths.lean` `prop_2_5_2` 📝; `Prop25.lean` ✅ | dimension bound |
+| Prop 2.6 classical inputs | 🔶 | `ClassicalInputs.lean` `PNTWithError`, `BrunTitchmarsh`, `PolyaVinogradov`, `LandauPage`, `LargeSieve`, `DedekindZetaContinuation`, `StarkLemma`, `EffectiveChebotarev` | stretch goal M7 |
+| Def 2.7 parameters | ✅ (definitions) | `Params.lean` `Params`, `Params.Spec`, `EvParams` | — |
+| Lemma 2.8 | 📝 | `Params.lean` `lemma_2_8_1` … `lemma_2_8_valid`, `Params.exists_spec`; `ParamsComp.lean` `lemma_2_8_0` | proofs |
+| Lemma 3.1 Gevrey cutoffs | 📝 | `Sec3/Gevrey.lean` `lemma_3_1` | proof |
+| Lemma 3.2 hybrid large sieve | 📝 | `Sec3/HybridLargeSieve.lean` `lemma_3_2` | proof (uses C5) |
+| Lemma 3.3 truncated Brun sieve | 📝 | `Sec3/Brun.lean` `lemma_3_3_1`, `lemma_3_3_2` | proofs (uses C3) |
+| Def 3.4 hybrid smooth weight | ✅ (definition) | `Sec3/Weight.lean` `weight`, `wt` | — |
+| **Lemma 3.5** Siegel-free AP asymptotic | 📝 | `Sec3/Weight.lean` `lemma_3_5_1`; `Sec3/APAsymptotic.lean` `lemma_3_5_2` … `lemma_3_5_4b`; `Sec3/Algorithms.lean` `lemma_3_5_1_eval` | proofs |
+| Lemma 3.6 lattice-box geometry | 📝 | `Sec3/LatticeBox.lean` `lemma_3_6_1` … `lemma_3_6_4`; `Sec3/Algorithms.lean` `lemma_3_6_2_alg` | proofs |
+| Def 4.1 Laplace ensemble | ✅ (definitions) | `Sec4/Laplace.lean` `PolyCtx` | — |
+| Lemma 4.2 sampler / decoupling | 📝 | `Sec4/Laplace.lean` `lemma_4_2_1` … `lemma_4_2_4`; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` | proofs |
+| Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
+| Lemma 4.4 second-moment concentration | 📝 | `Sec4/Concentration.lean` `lemma_4_4_1`, `lemma_4_4_2` | proofs |
+| Def 4.5 / Lemma 4.6 descent tree | 📝 | `Sec6/Machine.lean` `factorProgram` (program body `sorry`), `lemma_4_6_1`, `lemma_4_6_2` | the program; proofs |
+| **Lemma 5.1** Stark–Chebotarev certification | 📝 | `Sec5/Certification.lean` `lemma_5_1_1` … `lemma_5_1_3_cert`; `Sec5/Algorithms.lean` `lemma_5_1_3_sampler` | proofs (uses C4, C6, C7) |
+| **Lemma 5.2** 3-adic Newton–Hensel square root | 🟡 | `Lemma52.lean` ✅ (Newton iteration, uniqueness, exact recovery); `Sec5/Certification.lean` `lemma_5_2_bound` 📝; `Sec5/Algorithms.lean` `lemma_5_2_alg` 📝 | coefficient bound; algorithm and cost |
 | **Lemma 5.3** Dixon fruitfulness | ✅ | `Dixon.lean` `dixon_fruitfulness`, `dixon_fruitfulness_prob` | — |
-| §1.2 congruence of squares | ✅ | `Elementary.lean` `congruence_of_squares` | — |
-| §1.2/§4 `3 ∤ f(a,b)` by pinning mod 3 | ✅ | `PinnedMod3.lean` `three_not_dvd_homog` | — |
-| Def 6.1 `Factor` with verified splitting (zero error) | ✅ | `Driver.lean` `factorWith_correct` | — |
-| §6 Step 2 workspace bound | ⬜ | — | |
-| §6 Step 3 outer-phase success `> 1/3` | ⬜ | — | assembling 4.2–4.6, 5.1–5.3 |
-| §6 Step 4 strong-induction runtime | ✅ (abstract) | `Asymptotics.lean` `strong_induction_closure`, `runtime_closure_104` | the per-phase cost bounds that feed it |
-| Compilation of the algorithm into an `LVMachine` | ⬜ | — | an explicit TM2 program and its step/space counts |
+| §1.2 congruence of squares; `3 ∤ f(a,b)` | ✅ | `Elementary.lean` `congruence_of_squares`; `PinnedMod3.lean` `three_not_dvd_homog` | — |
+| Def 6.1 the machine | 📝 | `Sec6/Machine.lean` `factorProgram` (body `sorry`); abstract zero-error driver `Driver.lean` `factorWith_correct` ✅ | the program |
+| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅ | proofs |
 
 ## What the proved parts give
 
-* **Correctness (zero error).** The output is the exact factorization whatever the splitter
-  does (`factorWith_correct`). A congruence of squares `Z ≢ ±Y` always yields a proper factor
-  (`congruence_of_squares`), and the blind Dixon step splits with probability exactly
+* **Top-level wiring.** `theorem_1_1_of_classical` and `factoring_program_exists` are proved from
+  the stated lemmas, so the statements fit together up to the frozen `Theorem_1_1`.
+* **Correctness (zero error).** The output is the exact factorization whatever the splitter does
+  (`factorWith_correct`). A congruence of squares `Z ≢ ±Y` always yields a proper factor
+  (`congruence_of_squares`). The blind Dixon step splits with probability exactly
   `1 − 2^{1−ω(N)}` (`dixon_fruitfulness_prob`).
-* **Level-0 root splitting (Prop 2.3).** The full probabilistic statement is proved: the
-  normalised Lagrange–Gauss vector of `L_{st²}` factors as `(∏_A p, ∏_B q)` with probability at
-  least `C(2r,r)/|Q_N| · (C(M,2r)/2^{ω(N)} − M^r e^{3r+1})`.
+* **Level-0 root splitting (Prop 2.3).** The full probabilistic statement is proved.
 * **Lattice tools (Props 2.2(1), 2.3(1)).** These are complete, including a verified
   Lagrange–Gauss algorithm.
-* **Algebraic square roots (Lemma 5.2).** The Newton–Hensel iteration invariants are proved.
-  So is uniqueness modulo `3^{2^K}` in `ℤ[X]/(f̃)` when `f̃ mod 3` is irreducible, together with
-  exact recovery of `±β`.
+* **Algebraic square roots (Lemma 5.2).** The Newton–Hensel invariants, uniqueness modulo
+  `3^{2^K}`, and exact recovery of `±β` are proved.
 * **Recursion arithmetic (§6 Step 4).** `L(1/3, 21.15)` overhead plus recursive calls on
   `≤ √N/2` closes at `F_{104}`.
 
 ## Main remaining obstacles, in order of size
 
-1. **The classical analytic inputs (Prop 2.6).** Effective Chebotarev and the large sieve are each
-   substantial Mathlib projects.
-2. **Section 3–4 analysis (Lemmas 3.1–3.6, 4.2–4.6).** This is about 30 pages of new, intricate
-   estimates and is the paper's genuinely novel content.
-3. **Lemma 5.1.** It depends on (1).
-4. **Complexity.** An explicit `TM2` program for the whole algorithm, with step and space
-   accounting.
+1. **The analysis of §§3–4** (Lemmas 3.1–3.6, 4.2–4.6): about 30 pages of new estimates.
+2. **The factoring program and its cost proofs.** These are the arithmetic/LLL/linear-algebra
+   primitives, `DescentTree`, `SingleSplit` and `Factor`, together with the compilation theorem.
+3. **Lemma 5.1(3)**, the certification argument built on the classical inputs.
+4. *(Stretch)* the classical inputs themselves, especially effective Chebotarev, Stark's lemma
+   and Landau–Page.
