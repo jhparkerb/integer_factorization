@@ -120,17 +120,6 @@ theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L1
   refine (Params.lll_slack hP hL).trans (le_trans (exp_le_exp.2 ?_) hWc)
   linarith
 
-/-- The conclusion of Lemma 2.8(4) for one scale `X*` with cap index `k`. -/
-def Params.TunedGood (P : Params) (X : ℚ) (k : ℕ) (bound4u : ℝ) : Prop :=
-  let u0 := (P.tuned X k).1
-  let ys := (P.tuned X k).2
-  max 10 (Ups P.N / 30) ≤ u0 ∧ u0 ≤ P.ucap ∧
-    (P.Y k : ℝ) ^ (1 - (1 : ℝ) / 1000) ≤ ys ∧ ys ≤ P.Y k ∧
-    (P.B : ℝ) ^ (0.99 : ℝ) ≤ ys ∧ ys ≤ P.Q0 ∧
-    4 * (u0 : ℝ) ≤ bound4u * Ups P.N ∧
-    |4 * u0 * (log ys - κ0) - log X| ≤ 1 / 2 ∧
-    (8 * u0 * log ys) ^ u0 ≤ L13 P.N 0.25
-
 /-- **L2.8(4)**: grid size, and the tuned parameters in the algebraic and rational cases. -/
 theorem lemma_2_8_4 : EvParams fun P =>
     ((P.J - 1) * (P.Lgrid + 1) : ℝ) ≤ 12 * log P.N * log (log P.N) ∧

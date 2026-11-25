@@ -174,4 +174,10 @@ theorem Lambda13_eq_div {x : ℝ} (hx : 1 < log x) : Lambda13 x = log x / Ups x 
   have hb := sB_pos hx
   rw [e4, e3, e1]; field_simp
 
+/-- `Υ · ln ln x = Λ_{1/3}(x)`. -/
+theorem Ups_mul_loglog {x : ℝ} (hx : 1 < log x) : Ups x * log (log x) = Lambda13 x := by
+  obtain ⟨-, e2, e3, e4, -⟩ := scales_eq hx.le
+  have hb := sB_pos hx
+  rw [e3, e2, e4]; field_simp
+
 end IntegerFactorization

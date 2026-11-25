@@ -13,7 +13,7 @@ open Real Filter
 
 /-- The "large `N`" conditions used throughout Lemma 2.8. -/
 structure LargeN (N : ℕ) : Prop where
-  U : 10 ^ 4 ≤ Ups (N : ℝ)
+  U : 10 ^ 6 ≤ Ups (N : ℝ)
   pow : 4 * (8 * Ups (N : ℝ)) ^ (4 * Ups (N : ℝ)) ≤ (N : ℝ)
   logN : 10 ^ 4 ≤ log (N : ℝ)
   lam : 10 ^ 4 ≤ Lambda13 (N : ℝ)
@@ -77,7 +77,7 @@ theorem eventually_Lambda13_ge_loglog (A : ℝ) (hA : 0 ≤ A) :
   nlinarith
 
 theorem eventually_LargeN : ∀ᶠ N : ℕ in atTop, LargeN N := by
-  filter_upwards [eventually_Ups_ge (10 ^ 4), eventually_Ups_pow_le, eventually_log_ge (10 ^ 4),
+  filter_upwards [eventually_Ups_ge (10 ^ 6), eventually_Ups_pow_le, eventually_log_ge (10 ^ 4),
     eventually_Lambda13_ge (10 ^ 4), eventually_loglog_ge 105,
     eventually_Ups_ge_loglog 200 (by norm_num),
     eventually_Lambda13_ge_loglog (10 ^ 5) (by norm_num)] with N h1 h2 h3 h4 h5 h6 h7
