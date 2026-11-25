@@ -27,6 +27,10 @@ The input `N` is placed in binary (least significant bit first) on stack `kin`; 
 * has worst-case workspace `≤ L_N[1/3, 40]`.
 
 **The main theorem is left as `sorry`.** See `FORMALIZATION.md` for the roadmap of what is and is not proved.
+
+**FROZEN.** The definitions in this file and the statement `Theorem_1_1` were reviewed and frozen
+on 2026-11-25 (see `PLAN.md` §1, D7). Do not change them without the project owner's approval.
+Add new results (e.g. `theorem_1_1_of_classical`) in other files.
 -/
 
 namespace IntegerFactorization

@@ -7,6 +7,22 @@ changes, update both files (see "Update protocol").
 
 Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 
+**Current goal (owner decision 2026-11-25):** the conditional theorem
+`theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1` (milestone M6). Discharging the
+classical inputs (M7) is a later stretch goal.
+
+### Build, audit, version control
+* Toolchain: Lean `v4.36.0` (`lean-toolchain`). Mathlib is the local checkout
+  `~/src/mathlib4`, used as a path dependency in `lakefile.toml`. Its package checkouts are
+  reused via `packagesDir`, so nothing is fetched or rebuilt.
+* Build: `lake build`.
+* Status: `scripts/status.sh` builds and then runs `scripts/Audit.lean`. The audit lists every
+  project declaration that depends on `sorryAx` or on a non-standard axiom, and is the
+  authoritative sorry count.
+* Git: commit after every completed item or coherent step, with a message naming the item IDs
+  (for example `L4.2(4): prove Laplace sub-averaging`). Never commit a broken `lake build`.
+  Commit `PLAN.md` and `FORMALIZATION.md` changes together with the Lean change they describe.
+
 ---
 
 ## 0. How to use this file
@@ -29,10 +45,9 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
    * record the Lean declaration name(s) in the item;
    * add a dated line to §10 Progress log;
    * update the matching row in `FORMALIZATION.md`;
-   * add any new file to `build.sh` `ORDER` and `IntegerFactorization.lean`.
-3. Track the sorry count with
-   `grep -c sorry IntegerFactorization/**/*.lean | awk -F: '{s+=$2} END {print s}'`
-   and record it in §10.
+   * add any new file to `IntegerFactorization.lean` (the library root);
+   * commit.
+3. Run `scripts/status.sh` and record the sorry count (the length of the `sorryAx` list) in §10.
 4. If a statement has to change (wrong constant, missing hypothesis), fix the statement, mark the
    item `[!]` until downstream users are re-checked, and log it in §9.
 
@@ -60,6 +75,7 @@ quantifiers) show up immediately instead of after months. Items are `[s]` after 
 `ClassicalInputs.lean`. Every downstream lemma that needs one takes `(hC : ClassicalInputs)`.
 The intermediate target is `theorem theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1`.
 Each field is later discharged on its own (Tier 1).
+**Status: approved.** AKS also goes into `ClassicalInputs`, as field C8 (see D5).
 *Note:* `Theorem_1_1` in `Statement.lean` does **not** encode effectivity. Ineffective versions
 of the classical inputs (for example Siegel's theorem) are therefore acceptable if they are
 easier to prove or already in Mathlib. Record any such substitution in §9.
@@ -75,6 +91,8 @@ easier to prove or already in Mathlib. Record any such substitution in §9.
   `T ↦ O(T · polylog(T + n))`, and its space overhead `O(S + n)`. Polynomial overhead such as `T²`
   would double the exponent 105, so it is not allowed. This is a long, independent track (T0.8).
 
+**Status: approved.**
+
 **D4. Asymptotics are "eventually" statements.** Use `∀ᶠ N in atTop` together with one
 library of `L_N` arithmetic (T0.1). Thresholds `N₀` are existential and need not be computed,
 because the Lean statement has no effectivity clause.
@@ -87,12 +105,46 @@ zero-error output, so there are two options:
 factorizations of `p − 1` would come from recursive `Factor` calls. This changes §6 Step 4: the
 recursion is no longer on `≤ √N/2`, so it needs a separate potential argument, with total Pratt
 tree size `O(log² N)`.
-Decide before T7.x. **Default: (a)**, which matches the paper. Re-evaluate after M4.
+**Decided (2026-11-25):** follow the paper (AKS), and leave AKS unproved for now as the
+`ClassicalInputs` field **C8** `AKS_spec`. C8 says: the deterministic AKS procedure, as a `Comp`
+program, decides primality with time `O((log n)^11)` and space `O((log n)^7)`. Option (b) stays
+available if C8 ever has to be discharged.
 
-**D6. The paper is unrefereed and treated as untrusted.** It claims a rigorous
-`L[1/3]` algorithm, which would settle a long-standing open problem. The highest-risk items are
-L3.5(4a), L3.6(4), L4.3, L4.4, L4.6(2) and L5.1(3). Stating them precisely (D1) is the cheapest
-soundness check, so do that before investing in leaves that only feed them. Log every gap in §9.
+**D6. Assume the paper is correct (owner decision).** Formalize the paper's arguments as
+written. Do **not** set out to refute any part of it without the owner's permission.
+* If a step resists formalization, first look for a repair within the paper's own framework. Small
+  fixes are fine and are logged in §9: an extra hypothesis, a slightly different constant that
+  still fits the budget, a missing case.
+* If you come to believe a statement is actually false, stop work on that item. Write the
+  evidence in §9, mark the item `[!]`, and report to the owner before going further.
+
+The hardest items, which are the most likely to need such repairs, are L3.5(4a), L3.6(4), L4.3,
+L4.4, L4.6(2) and L5.1(3).
+
+**D7. Frozen top-level statement (owner approval 2026-11-25).** `Statement.lean` (the machine
+model `LVMachine`, `coinMeasure`, `Lambda13`, `LeL13`, `encodeFactorization` and
+`Theorem_1_1`) was reviewed and is frozen. Do not edit it without the owner's approval.
+
+Review notes:
+* `TM2` with finite stack, label and state types is equivalent to multitape TMs up to a constant
+  factor in time and space.
+* One coin is injected per transition, so coins are read-once at unit cost.
+* `time = ⨅` over halting steps, so it is `⊤` if the machine never halts. `space` is the maximum
+  total stack length up to halting and includes the input stack, as in the paper.
+* Zero error is required on every halting run. Halting has probability 1 under
+  `Measure.infinitePi`.
+* `LeL13` is the paper's `limsup` notion (`∀ ε > 0`, eventually).
+* No effectivity is encoded (see D2).
+
+**D8. Code from outside projects (owner decision).** Code may be copied or adapted from
+projects other than Mathlib (for example PrimeNumberTheoremAnd). Such code:
+* lives only under `External/<Project>/`, in namespace `IntegerFactorization.External`, and does
+  not import project files;
+* is recorded in `External/PROVENANCE.md` before it is committed (source URL, commit, license,
+  files, modifications);
+* has its own `lean_lib` target in `lakefile.toml`, added when the first files arrive.
+
+Its declarations are subject to the same axiom audit.
 
 ---
 
@@ -147,8 +199,8 @@ Who consumes each `Proposition`/`Lemma`, extracted from the text:
 | M3 | Analytic core | Tier 4 (§3) is `[x]`/`[H]` |
 | M4 | Descent and certification | Tiers 5 and 6 (§§4–5) are `[x]`/`[H]` |
 | M5 | Abstract main theorem | §6 proved at `Comp` level: `ClassicalInputs →` (Comp-level Thm 1.1) |
-| M6 | Machine | T0.8 compilation done, giving `theorem_1_1_of_classical` |
-| M7 | Unconditional | all Tier 1 fields discharged, so `theorem_1_1` has no `sorry` |
+| M6 | Machine (**current goal**) | T0.8 compilation done, giving `theorem_1_1_of_classical` |
+| M7 | Unconditional (stretch) | all Tier 1 fields (C1–C8) discharged, so `theorem_1_1` has no `sorry` |
 
 Recommended parallel tracks after M1:
 * **A**, analytic: T0.5–T0.6, Tier 4.
@@ -200,7 +252,7 @@ Recommended parallel tracks after M1:
   * 𝔽₂ Gaussian elimination: nullspace vectors, rank, cost `O(R³)` (note the TM head-movement
     overhead, see D3);
   * Cantor–Zassenhaus root finding mod ℓ (used in L5.1(3));
-  * AKS (D5).
+  * AKS: called through the `ClassicalInputs` field C8 (D5), not implemented.
 - [ ] **T0.4b** LLL *algorithm* (not just the reduced-basis bound) — `Lattice/LLL.lean`
   deps: T0.3, `Prop22LLL.lean` · size: L
   `Prop22LLL.lean` proves bounds for *any* LLL-reduced basis. L4.2(2) needs an algorithm
@@ -282,6 +334,12 @@ proving the strong one.
   deps: C6 · size: XL · used only in L5.1(3)
   Mathlib has no Chebotarev. Only quadratic extensions `K(√x)/K` are needed, which may allow a
   simpler special case: Hecke L-functions of quadratic characters of `K`.
+- [ ] **C8** AKS specification `AKS_spec` (owner decision D5: unproved for now)
+  deps: T0.3 · size: XL if ever discharged
+  Used by T0.4, D6.1 and T6.1. Content: a deterministic `Comp` program `aks` such that
+  `aks n = decide (Nat.Prime n)`, with time `O((log n)^11)` and space `O((log n)^7)`.
+  This is the only field that is algorithmic rather than number-theoretic. State it once T0.3
+  fixes the `Comp` interface.
 
 ---
 
@@ -543,9 +601,9 @@ proving the strong one.
   deps: T6.1–T6.3, L4.6(1), T0.3 · paper: 3960–4014 · size: M
   Abstract closure done (`strong_induction_closure`, `runtime_closure_104`). Per-phase cost
   bounds are missing.
-- [ ] **T6.5** `theorem_1_1_of_classical` — `Statement.lean` or `Main.lean`
+- [ ] **T6.5** `theorem_1_1_of_classical` — `Main.lean` (not `Statement.lean`, which is frozen, D7)
   deps: T6.1–T6.4, T0.8 · size: M
-- [ ] **T6.6** `theorem_1_1` (unconditional) — deps: T6.5, C1–C7 · size: S
+- [ ] **T6.6** `theorem_1_1` (unconditional, stretch goal M7) — deps: T6.5, C1–C8 · size: S
 
 ---
 
@@ -556,7 +614,7 @@ substitution (for example Pratt instead of AKS).
 
 | Date | Item | Issue | Resolution |
 |---|---|---|---|
-| | | | |
+| 2026-11-25 | D5 / C8 | AKS is not formalized | Owner decision: AKS is a `ClassicalInputs` field (C8) for now. |
 
 ---
 
@@ -565,6 +623,7 @@ substitution (for example Pratt instead of AKS).
 | Date | Items changed | Sorry count | Notes |
 |---|---|---|---|
 | (initial) | — | 1 (`theorem_1_1`) | Plan created. Done: P2.2(1), P2.3(1), P2.3(2), P2.5(2)-part, L5.2-part, L5.3, Driver, PinnedMod3, IrredCount, runtime closure. |
+| 2026-11-25 | infra | 1 (`theorem_1_1`) | `git init`; `build.sh` replaced by `lakefile.toml` (Lean 4.36, local Mathlib path dependency); `scripts/status.sh` + `scripts/Audit.lean`; `External/PROVENANCE.md`; `Statement.lean` frozen (D7); decisions D2, D3, D5, D6, D8 recorded. |
 
 ---
 
@@ -581,4 +640,5 @@ substitution (for example Pratt instead of AKS).
    L2.8(1–3).
 3. The algebraic track (B): P2.5(1), then P2.5(2), then L5.1(1,2) and the L5.2 coefficient bound.
    Mathlib support is good here.
-4. Decide D3 (shape of the `Comp` monad) and D5 (AKS vs Pratt) before any algorithmic item.
+4. Design the `Comp` interface (T0.3) before any algorithmic item, since C8 and all cost
+   statements depend on it.

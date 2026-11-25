@@ -1,15 +1,22 @@
 # Lean formalization: "Unconditional Integer Factorization in Time L_N[1/3, O(1)]"
 
 Source: `paper.pdf` (google-research/cogentic_research_papers/integer_factorization).
-Toolchain: Lean 4.36.0 + local Mathlib (`~/src/mathlib4`, already built).
+Toolchain: Lean 4.36.0 (`lean-toolchain`) + local Mathlib (`~/src/mathlib4`, already built),
+declared as a path dependency in `lakefile.toml`. Version control: git (branch `main`).
 
 ```
-./build.sh            # compiles every file in dependency order into ./build (≈ 2 min)
-./build.sh Prop23     # compile selected files only
+lake build            # build the library
+scripts/status.sh     # build + audit: lists declarations using `sorry` or non-standard axioms
 ```
 
 All proved results depend only on `propext`, `Classical.choice`, `Quot.sound`. The single `sorry`
-in the project is the main theorem, `theorem_1_1` in `Statement.lean`.
+in the project is the main theorem, `theorem_1_1` in `Statement.lean`. `Statement.lean` (the machine
+model and the statement `Theorem_1_1`) is **frozen** (see `PLAN.md` D7).
+
+**Current target:** `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1`, where
+`ClassicalInputs` bundles the cited classical theorems of Prop 2.6 and the AKS specification as
+explicit hypotheses (never axioms). Code copied from outside projects lives only in `External/`,
+with provenance recorded in `External/PROVENANCE.md`.
 
 The detailed, leaf-first work plan (task IDs, dependencies, sub-steps, progress log) is in
 `PLAN.md`; keep the table below in sync with it.
@@ -25,7 +32,8 @@ Legend: ✅ fully proved · 🟡 partially proved (what is missing is listed) ·
 | Def 2.1 machine model | ✅ (definition) | `Statement.lean` `LVMachine` | — |
 | §2.1 primitives: monic irreducible test over 𝔽₃ | ✅ | Mathlib `irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime` | — |
 | §2.1 primitives: `≥ 3^d/(2d)` irreducibles | ✅ (any `d ≥ 2`) | `IrredCount.lean` `exists_many_irreducible` | — |
-| §2.1 primitives: AKS, LLL, arithmetic costs | ⬜ | — | complexity bounds of the algorithms |
+| §2.1 primitives: LLL, arithmetic costs | ⬜ | — | complexity bounds of the algorithms |
+| §2.1 primitives: AKS | hypothesis | `ClassicalInputs` field C8 (planned) | deliberately left unproved for now (owner decision) |
 | **Prop 2.2(1)** index `[ℤⁿ:Λₙ] = N` | ✅ | `Prop22.lean` `polyForm_surjective` | — |
 | Prop 2.2(1) dual lattice, `‖y‖∞ ≥ 1/(4G)` | ✅ | `Prop22.lean` `dual_char`, `dual_sup_norm_ge` | — |
 | Prop 2.2(1) LLL basis `‖bⱼ‖ ≤ 2^{(n+3)/2}G` | ✅ | `Prop22LLL.lean` `prop22_LLL` | — |
