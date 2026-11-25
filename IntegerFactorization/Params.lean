@@ -1,5 +1,6 @@
 import IntegerFactorization.Params.Part2
 import IntegerFactorization.Params.Exists
+import IntegerFactorization.Params.Cases
 
 /-!
 # Lemma 2.8 (`paper.txt:862–975`) — items L2.8(S,1–4,V) of `PLAN.md`
@@ -134,6 +135,13 @@ theorem lemma_2_8_4 : EvParams fun P =>
     (∀ q₀ : ℕ, P.Q0 < 2 * q₀ → q₀ ≤ P.Q0 → ∀ ab ∈ P.Bq q₀, ∀ g₀ g₁ : ℕ,
       P.G ≤ g₀ → g₀ ≤ 2 * P.G → P.G ≤ g₁ → g₁ ≤ 2 * P.G →
       P.TunedGood (((ab.1 * g₁ - ab.2 * g₀ : ℤ) : ℚ) / q₀) P.J 0.16) := by
-  sorry
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  exact ⟨Params.grid_size hP hL,
+    fun j q hj hq ab hab => Params.alg_case hP hL hj hq hab,
+    fun q h1 h2 ab hab => Params.root_case hP hL h1 h2 hab,
+    fun q₀ h1 h2 ab hab g₀ g₁ hg0 hg0' hg1 hg1' =>
+      Params.rat_case hP hL h1 h2 hab hg0 hg0' hg1 hg1'⟩
 
 end IntegerFactorization

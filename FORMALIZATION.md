@@ -27,7 +27,7 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 65 declarations depend on `sorryAx`, of which 59 are direct holes. No non-standard
+* **Audit:** 57 declarations depend on `sorryAx`, of which 51 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -47,7 +47,8 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
 | `Main.lean` | `theorem_1_1_of_classical` |
 | `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8), `ClassicalInputs` |
 | `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure, `LeL13` toolkit, `LeL13_transfer` |
-| `Params.lean`, `ParamsComp.lean` | Def 2.7 / Lemma 2.8; parameter programs |
+| `Params/Defs.lean`, `Params.lean`, `Params/*.lean`, `ParamsComp.lean` | Def 2.7; Lemma 2.8 and its proof (`Basic`, `Ladder`, `Part2`, `Exists`, `Tuned`, `Cases`); parameter programs |
+| `Asymp/Growth.lean` | growth of `ln N`, `ln ln N`, `Υ`, `Λ` (scale identities) |
 | `Model/Prog.lean`, `Model/Compile.lean` | cost model; compilation to `LVMachine` |
 | `Prop22.lean`, `Prop22LLL.lean`, `Prop22Box.lean` | Prop 2.2 |
 | `Lattice2.lean`, `Prop23Comb.lean`, `Prop23.lean` | Prop 2.3 |
@@ -83,8 +84,8 @@ Legend:
 | Prop 2.5(1) length valuations | 📝 | `Alg/Lengths.lean` `prop_2_5_1`, `lenK_mul`, `lenK_one` | proofs |
 | Prop 2.5(2) `#V_A/(K^×)²` bound; `f̃′(θ)𝒪_K ⊆ ℤ[θ]` | 🟡 | `Alg/Lengths.lean` `prop_2_5_2` 📝; `Prop25.lean` ✅ | dimension bound |
 | Prop 2.6 classical inputs | 🔶 | `ClassicalInputs.lean` `PNTWithError`, `BrunTitchmarsh`, `PolyaVinogradov`, `LandauPage`, `LargeSieve`, `DedekindZetaContinuation`, `StarkLemma`, `EffectiveChebotarev` | stretch goal M7 |
-| Def 2.7 parameters | ✅ (definitions) | `Params.lean` `Params`, `Params.Spec`, `EvParams` | — |
-| Lemma 2.8 | 📝 | `Params.lean` `lemma_2_8_1` … `lemma_2_8_valid`, `Params.exists_spec`; `ParamsComp.lean` `lemma_2_8_0` | proofs |
+| Def 2.7 parameters | ✅ (definitions) | `Params/Defs.lean` `Params`, `Params.Spec`, `EvParams` | — |
+| Lemma 2.8 | 🟡 | `Params.lean` `lemma_2_8_1` … `lemma_2_8_4`, `lemma_2_8_valid`, `Params.exists_spec` ✅; `ParamsComp.lean` `lemma_2_8_0` 📝 | computability (0) |
 | Lemma 3.1 Gevrey cutoffs | 📝 | `Sec3/Gevrey.lean` `lemma_3_1` | proof |
 | Lemma 3.2 hybrid large sieve | 📝 | `Sec3/HybridLargeSieve.lean` `lemma_3_2` | proof (uses C5) |
 | Lemma 3.3 truncated Brun sieve | 📝 | `Sec3/Brun.lean` `lemma_3_3_1`, `lemma_3_3_2` | proofs (uses C3) |

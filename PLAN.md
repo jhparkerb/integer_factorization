@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 65 declarations depend on `sorryAx`. 59 are direct holes (inventory in §0.4).
+* **Audit:** 57 declarations depend on `sorryAx`. 51 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -82,7 +82,6 @@ Mathlib contribution.
 | `Statement.lean` | `theorem_1_1` (frozen) | T6.6 |
 | `Model/Compile.lean` | `Model.compile` | T0.8 |
 | `ParamsComp.lean` | `lemma_2_8_0` | L2.8(0) |
-| `Params.lean` | `Params.exists_spec`, `lemma_2_8_1`, `lemma_2_8_1_asymp`, `lemma_2_8_2`, `lemma_2_8_3_ladder`, `lemma_2_8_3_chain`, `lemma_2_8_valid`, `lemma_2_8_4` | L2.8(S,1–4,V) |
 | `Prop22Box.lean` | `prop22_parallelepiped`, `prop22_box` | P2.2(1′), P2.2(2) |
 | `Prop24.lean` | `prop_2_4` | P2.4 |
 | `Alg/Lengths.lean` | `prop_2_5_1`, `lenK_mul`, `lenK_one`, `prop_2_5_2` | P2.5(1), P2.5(2) |
@@ -101,7 +100,7 @@ Mathlib contribution.
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `lemma_4_6_2`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1, L4.6, T6.1–T6.4 |
 
-Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation`, `ClassicalInputs`, `Dixon`, `Driver`,
+Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
 `Elementary`, `IrredCount`, `Lattice2`, `Lemma52`, `Model/Prog`, `PinnedMod3`, `Prop22`,
 `Prop22LLL`, `Prop23`, `Prop23Comb`, `Prop25`.
 
@@ -172,8 +171,8 @@ Review notes:
 
 | Convention | Where | Meaning |
 |---|---|---|
-| `Params`, `Params.Spec` | `Params.lean` | A parameter record. The data fields are the computed approximations and rounded integers of Def. 2.7, and `Spec` states their tolerances. Every other parameter is defined from the fields by the paper's formulas. |
-| `EvParams Φ` | `Params.lean` | `∃ N₀, ∀ P, P.Spec → N₀ ≤ P.N → Φ P`: the formal "let `N ≥ N₀`". |
+| `Params`, `Params.Spec` | `Params/Defs.lean` | A parameter record. The data fields are the computed approximations and rounded integers of Def. 2.7, and `Spec` states their tolerances. Every other parameter is defined from the fields by the paper's formulas. |
+| `EvParams Φ` | `Params/Defs.lean` | `∃ N₀, ∀ P, P.Spec → N₀ ≤ P.N → Φ P`: the formal "let `N ≥ N₀`". |
 | `ParamProgs`, `pp.toParams N`, `pp.Good K` | `ParamsComp.lean` | The programs computing the parameter data on demand, and the record they define. `Good` = `Spec` plus polylog cost. Algorithmic statements are about `P = pp.toParams N`. |
 | `PolyCtx` | `Sec4/Laplace.lean` | §4 context: `P`, `(g₀, g₁)`, `h̄`; coefficient vectors `C.Vec`, forms `C.f`, the lattice `L̃_N`, boxes, `G_Lap`, `Z₀`, `E₀`, `P₀`. |
 | `EvalData`, `NodeData`, `AncestorData` | `Sec4/*`, `Sec3/LatticeBox.lean` | Evaluation points (L4.2(3)), descent nodes (L4.4), ancestors (L3.6(4)). |
@@ -420,11 +419,10 @@ Before proving any of these, check whether a **weaker** statement suffices for i
 ## 7. Tier 3 — Parameters (Def 2.7, Lemma 2.8, `paper.txt:673–975`)
 
 - [x] **D2.7** parameter definitions
-  lean: `Params.lean` :: `κ0`, `Nalg`, `IsDyadic`, `expWin`, `Params` (data), derived defs (`Plog`, `d`, `r0`, `Q0`, `M`, `W`, `Λ0`, `ℓQ`, `ℓB`, `J`, `Y`, `InBucket`, `ycap`, `ucap`, `Lgrid`, `u0raw`, `ℓstar`, `tuned`, `Bq`, `eH0`, `xch`, `Valid`), `Params.Spec`, `EvParams`, `θls`, `TMel`, `Mpair`, `MG`
+  lean: `Params/Defs.lean` :: `κ0`, `Nalg`, `IsDyadic`, `expWin`, `Params` (data), derived defs (`Plog`, `d`, `r0`, `Q0`, `M`, `W`, `Λ0`, `ℓQ`, `ℓB`, `J`, `Y`, `InBucket`, `ycap`, `ucap`, `Lgrid`, `u0raw`, `ℓstar`, `tuned`, `Bq`, `eH0`, `xch`, `Valid`), `Params.Spec`, `EvParams`, `Params.TunedGood`, `θls`, `TMel`, `Mpair`, `MG`
   deps: T0.1 · size: M
-- [s] **L2.8(S)** Definition 2.7 is satisfiable for every `N > N_alg`
-  lean: `Params.exists_spec`
-  deps: D2.7 · size: S–M (choose exact roundings)
+- [x] **L2.8(S)** Definition 2.7 is satisfiable for every `N > N_alg`
+  lean: `Params.lean` :: `Params.exists_spec`; `Params/Exists.lean` :: `dyRound`, `Params.stage1/2/3`, `Params.stage3_spec`
 - [s] **L2.8(0)** computability in `(ln N)^{O(1)}`
   lean: `ParamsComp.lean` :: `ParamProgs`, `ParamProgs.eval`, `ParamProgs.toParams`, `ParamProgs.Good` (defs); `lemma_2_8_0` `[s]`
   deps: D2.7, T0.3, T0.4 · paper: 862–900 · size: L
@@ -433,21 +431,23 @@ Before proving any of these, check whether a **weaker** statement suffices for i
   * `ln(u/v)` via `z = (s−1)/(s+1)`;
   * range-reduced `exp`;
   * binary search for `Q₀`, `e_{H₀}(p)`.
-- [s] **L2.8(1)** `d` odd `≥ 9`, `r₀ ≥ 10`, `Q₀^{r₀} ≤ √N/2`, `Q₀^{2r₀} ≥ N/8`; `d ~ Υ/2`, `ln Q₀ ~ Λ₂/₃/3`
-  lean: `lemma_2_8_1`, `lemma_2_8_1_asymp`
-  deps: D2.7, T0.1 · paper: 901–910 · size: M
-- [s] **L2.8(2)** `G^{d−J−4} > N`, `W ≥ L(2/3,7.99)`, `W_cut ≥ L(2/3,6.99)`, LLL slack
-  lean: `lemma_2_8_2`
-  deps: L2.8(1) · size: S–M
-- [s] **L2.8(3)** ladder and descent chains
-  lean: `lemma_2_8_3_ladder`, `lemma_2_8_3_chain`
-  deps: L2.8(1) · paper: 910–930 · size: M
-- [s] **L2.8(4)** tuned grid
-  lean: `lemma_2_8_4` (with `Params.TunedGood`)
-  deps: L2.8(1–3) · paper: 931–975 · size: M
-- [s] **L2.8(V)** `ParamsValid(N)`; `K_ch + 1 ≤ L(1/3,3/5)`
-  lean: `lemma_2_8_valid`
-  deps: L2.8(1–3) · size: S
+- [x] **L2.8(1)** `d` odd `≥ 9`, `r₀ ≥ 10`, `Q₀^{r₀} ≤ √N/2`, `Q₀^{2r₀} ≥ N/8`; `d ~ Υ/2`, `ln Q₀ ~ Λ₂/₃/3`
+  lean: `Params.lean` :: `lemma_2_8_1`, `lemma_2_8_1_asymp`; `Params/Basic.lean` :: `core_2_8_1`, `logQ0_bounds`, `logQ0_near`
+- [x] **L2.8(2)** `G^{d−J−4} > N`, `W ≥ L(2/3,7.99)`, `W_cut ≥ L(2/3,6.99)`, LLL slack
+  lean: `lemma_2_8_2`; `Params/Part2.lean`
+- [x] **L2.8(3)** ladder and descent chains
+  lean: `lemma_2_8_3_ladder`, `lemma_2_8_3_chain`; `Params/Ladder.lean` (`LargeN`, `J_*`, `Y_*`, buckets, `chain`)
+- [x] **L2.8(4)** tuned grid
+  lean: `lemma_2_8_4`; `Params/Tuned.lean` :: `tunedGood_of_ratio` (generic: `Υ/7 ≤ ln X*/ln Y_k ≤ cΥ` ⇒ `TunedGood X* k (c+0.001)`); `Params/Cases.lean` :: `alg_case`, `root_case`, `rat_case`, `grid_size`
+- [x] **L2.8(V)** `ParamsValid(N)`; `K_ch + 1 ≤ L(1/3,3/5)`
+  lean: `lemma_2_8_valid`; `Params/Part2.lean`
+
+Proof conventions for Tier 3: every "for `N ≥ N₀`" is discharged through `LargeN N`
+(`Params/Ladder.lean`: `Υ ≥ 10⁶`, `ln N ≥ 10⁴`, `Λ_{1/3} ≥ 10⁴`, `ln ln N ≥ 105`,
+`Υ ≥ 200 ln ln N`, `Λ_{1/3} ≥ 10⁵(ln ln N + 1)²`, `4(8Υ)^{4Υ} ≤ N`), proved eventually true by
+`eventually_LargeN`; all estimates are explicit crude bounds, no `o(1)` bookkeeping. Growth
+identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/3}`) are in
+`Asymp/Growth.lean`.
 
 ---
 
@@ -664,12 +664,13 @@ substitution.
 | 2026-11-25 | metadata | 66 | `PLAN.md` reorganized (status header, sorry inventory, conventions, Lean wiring); `FORMALIZATION.md` roadmap refreshed. |
 
 | 2026-11-25 | T0.1 | 65 (59 direct holes) | `LeL13_transfer` proved (moved to `Asymp/LNotation.lean`), plus `polylog_le_L13`, `LeL13` closure lemmas, `Fc = L13` bridge. |
+| 2026-11-25 | L2.8(S,1,2,3,4,V) | 57 (51 direct holes) | Lemma 2.8 proved except computability L2.8(0). New files `Asymp/Growth.lean`, `Params/{Defs,Basic,Ladder,Part2,Exists,Tuned,Cases}.lean`. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
 
 1. ~~T0.1~~ (done).
-2. **Tier 3:** L2.8(1), (2), (3), (V), (4), then `Params.exists_spec`.
+2. ~~Tier 3~~ (done except L2.8(0), which belongs to the model track).
 3. **Algebraic track:** T0.7, P2.5(1), P2.5(2), L5.1(1), L5.1(2), `lemma_5_2_bound`.
 4. **Elementary leaves:** T0.5, L3.3, L3.5(1), L4.2(1), L4.2(4), P2.2(1′), P2.2(2).
 5. **Model track:** generic T0.3 lemmas, then T0.4 primitives, then T0.4b; in parallel, start

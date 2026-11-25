@@ -281,6 +281,240 @@ theorem alg_case {j q : ℕ} (hj : j < P.J) (hq : P.InBucket j q) {ab : ℤ × �
       (by rw [hX, Rat.den_intCast]; exact Nat.one_le_pow _ _ (by have := hP.four_le_N; omega))
       hk2 hkJ (by rw [hlogX2]; linarith) (by rw [hlogX2]; linarith)).mono hc hU0
 
+/-- `q ∈ (Q₀/2, Q₀]` lies above `B`, and `ln q ∈ [ln Q₀ − 1, ln Q₀]`. -/
+theorem top_range {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) :
+    P.B < q ∧ log (P.Q0 : ℝ) - 1 ≤ log (q : ℝ) ∧ log (q : ℝ) ≤ log (P.Q0 : ℝ) := by
+  obtain ⟨h160, hq1', hq2'⟩ := Q0_facts hP hL
+  obtain ⟨-, hB2, hB0⟩ := B_log hP hL
+  obtain ⟨hm, e2, -, hmU⟩ := m_facts hP hL
+  have hl := hL.lam
+  have hQ0 : (0 : ℝ) < P.Q0 := by linarith
+  have hqr : (P.Q0 : ℝ) < 2 * q := by exact_mod_cast hq1
+  have hq0 : (0 : ℝ) < q := by linarith
+  have hlq : log (P.Q0 : ℝ) - 1 ≤ log (q : ℝ) := by
+    have := log_le_log hQ0 hqr.le
+    rw [log_mul (by norm_num) hq0.ne'] at this
+    have := log_two_lt_d9; linarith
+  have hlq2 : log (q : ℝ) ≤ log (P.Q0 : ℝ) := log_le_log hq0 (by exact_mod_cast hq2)
+  refine ⟨?_, hlq, hlq2⟩
+  have hU := hL.U
+  have hUl : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Ups (P.N : ℝ) * Lambda13 (P.N : ℝ) :=
+    mul_le_mul_of_nonneg_right hU (by linarith)
+  have : log (P.B : ℝ) < log (q : ℝ) := by rw [e2] at hq1'; nlinarith
+  have := (log_lt_log_iff hB0 hq0).1 this
+  exact_mod_cast this
+
+set_option maxHeartbeats 1000000 in
+/-- **L2.8(4)**, root algebraic subcase: `q ∈ (Q₀/2, Q₀]`, `X* = M a^d`, `Y_k = Y₂`. -/
+theorem root_case {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) {ab : ℤ × ℤ}
+    (hab : ab ∈ P.Bq q) : P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46 := by
+  obtain ⟨hBq, hlq1, hlq2⟩ := top_range hP hL hq1 hq2
+  obtain ⟨ha0, ha0', hla1, hla2⟩ := a_log hP hL hBq hq2 hab
+  obtain ⟨hLM1, hLM2, hM1⟩ := M_log hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := m_facts hP hL
+  obtain ⟨hd1, hd2⟩ := d_near hP hL
+  obtain ⟨-, hq1', hq2'⟩ := Q0_facts hP hL
+  have hQn := abs_le.1 (ℓQ_near hP hL)
+  have hJ := four_le_J hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  obtain ⟨hY0, hY1, hY2⟩ := Y_log hP hL (j := 2) (by omega)
+  set L2 := log (P.Y 2 : ℝ)
+  set lq := log (q : ℝ)
+  set la := log (ab.1 : ℝ)
+  set U := Ups (P.N : ℝ)
+  set l3 := Lambda13 (P.N : ℝ)
+  set Q := (P.ℓQ : ℝ)
+  rw [e2] at hq1' hq2'
+  have hQbig : 10 ^ 4 * l3 ≤ Q := by nlinarith
+  have hp : (3 / 4 : ℝ) ^ 2 = 9 / 16 := by norm_num
+  rw [hp] at hY1 hY2
+  have hla0 : 0 ≤ la := by linarith
+  -- upper bound
+  have h1 : (P.d : ℝ) * la ≤ (U / 2 + 2) * (lq / 2 + 2 * l3 + 2) :=
+    mul_le_mul hd2 hla2 hla0 (by linarith)
+  have h3 : U * lq ≤ U * (Q + 0.01) := mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  have h4 : U * ((9 / 16) * Q - 2) ≤ U * L2 := mul_le_mul_of_nonneg_left hY1 (by linarith)
+  have h5 : 10 ^ 4 * (U * l3) ≤ U * Q := by
+    have := mul_le_mul_of_nonneg_left hQbig (show 0 ≤ U by linarith); linarith
+  have h6 : 10 ^ 6 * Q ≤ U * Q := mul_le_mul_of_nonneg_right hU (by linarith)
+  have h7 : 10 ^ 4 * U ≤ U * l3 := by nlinarith
+  have hup : log (P.M : ℝ) + P.d * la ≤ 0.45 * U * L2 := by nlinarith
+  -- lower bound
+  have hdla : (U / 2 - 2) * (lq / 2) ≤ P.d * la :=
+    mul_le_mul hd1 (by linarith) (by linarith) (by linarith)
+  have h8 : U * (Q - 1.1) ≤ U * lq := mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  have h9 : U * L2 ≤ U * ((9 / 16) * Q + 2) := mul_le_mul_of_nonneg_left hY2 (by linarith)
+  have hLMpos : 0 ≤ log (P.M : ℝ) := log_nonneg hM1
+  have hlow : U / 7 * L2 ≤ log (P.M : ℝ) + P.d * la := by nlinarith
+  -- conditions
+  have hM0 : (0 : ℝ) < P.M := by linarith
+  have hlogX2 : log (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d : ℚ) : ℝ) = log (P.M : ℝ) + P.d * la := by
+    push_cast; rw [log_mul hM0.ne' (by positivity), log_pow]
+  have hNlog : 0.45 * U * L2 ≤ log (P.N : ℝ) := by
+    rw [e1, e2]
+    have : L2 ≤ 0.2 * (U * l3) := by linarith
+    have hUL : 0 ≤ U * L2 := by nlinarith
+    nlinarith
+  have hMn : 0 < P.M := by exact_mod_cast (show (0 : ℝ) < P.M by linarith)
+  set n : ℤ := (P.M : ℤ) * ab.1 ^ P.d
+  have hn0 : 0 < n := mul_pos (by exact_mod_cast hMn) (pow_pos ha0' _)
+  have hnr : ((n : ℤ) : ℝ) = (P.M : ℝ) * (ab.1 : ℝ) ^ P.d := by simp [n]
+  have hnN : n ≤ (P.N : ℤ) ^ 2 := by
+    have h1 : ((n : ℤ) : ℝ) ≤ P.N := by
+      rw [← exp_log (by exact_mod_cast hn0 : (0 : ℝ) < n), ← exp_log hL.N_pos, hnr,
+        log_mul hM0.ne' (by positivity), log_pow]
+      exact exp_le_exp.2 (by linarith)
+    have h2 : (P.N : ℝ) ≤ (P.N : ℝ) ^ 2 := by
+      have : (1 : ℝ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
+      nlinarith
+    have : ((n : ℤ) : ℝ) ≤ (((P.N : ℤ) ^ 2 : ℤ) : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  have hX : ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) = ((n : ℤ) : ℚ) := by simp [n]
+  have hXpos : (0 : ℝ) < (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d : ℚ) : ℝ) := by
+    push_cast; positivity
+  have hL2pos : 0 < L2 := by linarith
+  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX2]; nlinarith) (by rw [hlogX2]; linarith)
+  exact (tunedGood_of_ratio hP hL (c := 0.45) (by norm_num) (by norm_num) hX2 hXN
+    (by rw [hX, Rat.num_intCast]; exact hnN)
+    (by rw [hX, Rat.den_intCast]; exact Nat.one_le_pow _ _ (by have := hP.four_le_N; omega))
+    le_rfl (by omega) (by rw [hlogX2]; linarith) (by rw [hlogX2]; linarith)).mono
+    (by norm_num) (by linarith)
+
+set_option maxHeartbeats 1000000 in
+/-- **L2.8(4)**, rational case: `X* = (a g₁ − b g₀)/q₀`, `Y_k = Y_J = B`. -/
+theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab : ℤ × ℤ}
+    (hab : ab ∈ P.Bq q₀) {g₀ g₁ : ℕ} (hg0 : P.G ≤ g₀) (hg0' : g₀ ≤ 2 * P.G) (hg1 : P.G ≤ g₁)
+    (hg1' : g₁ ≤ 2 * P.G) :
+    P.TunedGood (((ab.1 * g₁ - ab.2 * g₀ : ℤ) : ℚ) / q₀) P.J 0.16 := by
+  obtain ⟨hBq, hlq1, hlq2⟩ := top_range hP hL hq1 hq2
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := box_facts hab
+  obtain ⟨hE1, hE2, hE0⟩ := E_log hP hL hBq hq2
+  obtain ⟨hG1, hG2, hG0⟩ := G_log hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := m_facts hP hL
+  obtain ⟨-, hq1', hq2'⟩ := Q0_facts hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := B_log hP hL
+  have hJ := four_le_J hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  set U := Ups (P.N : ℝ)
+  set l3 := Lambda13 (P.N : ℝ)
+  set m := Lambda23 (P.N : ℝ)
+  set E := (P.Efun q₀ : ℝ)
+  set Gr := (P.G : ℝ)
+  set lq := log (q₀ : ℝ)
+  have hg0r : Gr ≤ g₀ := by simp only [Gr]; exact_mod_cast hg0
+  have hg0r' : (g₀ : ℝ) ≤ 2 * Gr := by simp only [Gr]; exact_mod_cast hg0'
+  have hg1r : Gr ≤ g₁ := by simp only [Gr]; exact_mod_cast hg1
+  have hg1r' : (g₁ : ℝ) ≤ 2 * Gr := by simp only [Gr]; exact_mod_cast hg1'
+  set n : ℤ := ab.1 * g₁ - ab.2 * g₀
+  have hnr : ((n : ℤ) : ℝ) = (ab.1 : ℝ) * g₁ - (ab.2 : ℝ) * g₀ := by simp [n]
+  have hb20 : (0 : ℝ) ≤ ab.2 := by linarith
+  have hnlo : E * Gr / 4 ≤ ((n : ℤ) : ℝ) := by
+    rw [hnr]
+    have h1 : 3 * E / 4 * Gr ≤ (ab.1 : ℝ) * g₁ := mul_le_mul hb1 hg1r (by linarith) (by linarith)
+    have h2 : (ab.2 : ℝ) * g₀ ≤ E / 4 * (2 * Gr) := mul_le_mul hb4 hg0r' (by positivity) (by linarith)
+    nlinarith
+  have hnhi : ((n : ℤ) : ℝ) ≤ 2 * E * Gr := by
+    rw [hnr]
+    have h1 : (ab.1 : ℝ) * g₁ ≤ E * (2 * Gr) := mul_le_mul hb2 hg1r' (by positivity) (by linarith)
+    have h2 : 0 ≤ (ab.2 : ℝ) * g₀ := by positivity
+    linarith
+  have hEG : 0 < E * Gr := by positivity
+  have hn0r : (0 : ℝ) < (n : ℤ) := by linarith
+  have hn0 : 0 < n := by exact_mod_cast hn0r
+  have hlogn1 : log E + log Gr - log 4 ≤ log ((n : ℤ) : ℝ) := by
+    have := log_le_log (by positivity) hnlo
+    rwa [log_div hEG.ne' (by norm_num), log_mul (by linarith) hG0.ne'] at this
+  have hlogn2 : log ((n : ℤ) : ℝ) ≤ log E + log Gr + log 2 := by
+    have := log_le_log hn0r hnhi
+    rw [show 2 * E * Gr = 2 * (E * Gr) by ring, log_mul (by norm_num) hEG.ne',
+      log_mul (by linarith) hG0.ne'] at this
+    linarith
+  have h4 : log (4 : ℝ) ≤ 1.4 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast; linarith
+  have h2 : log (2 : ℝ) ≤ 0.7 := by have := log_two_lt_d9; linarith
+  have hq0 : (0 : ℝ) < q₀ := lt_trans hB0 (by exact_mod_cast hBq)
+  have hXr : ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ) = ((n : ℤ) : ℝ) / q₀ := by push_cast; rfl
+  have hlogX : log ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ) = log ((n : ℤ) : ℝ) - lq := by
+    rw [hXr, log_div hn0r.ne' hq0.ne']
+  set LX := log ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ)
+  have hYJ : P.Y P.J = P.B := Y_of_ge hP hL le_rfl
+  set LB := log (P.B : ℝ)
+  rw [e2] at hq1' hq2' hG1 hG2
+  have hUl : 10 ^ 6 * l3 ≤ U * l3 := mul_le_mul_of_nonneg_right hU (by linarith)
+  have hUl2 : 10 ^ 4 * U ≤ U * l3 := by nlinarith
+  have hXhi : LX ≤ 0.158 * U * LB := by
+    have : 0.158 * U * (18 * l3 - 20) ≤ 0.158 * U * LB :=
+      mul_le_mul_of_nonneg_left hB1 (by positivity)
+    rw [hlogX]; nlinarith
+  have hXlo : U / 7 * LB ≤ LX := by
+    have : U / 7 * LB ≤ U / 7 * (18 * l3 + 20) := mul_le_mul_of_nonneg_left hB2 (by positivity)
+    rw [hlogX]; nlinarith
+  -- rational conditions
+  obtain ⟨hnum, hden⟩ := rat_div_num_den_le n q₀ hn0 (by omega)
+  have hN2 : (P.N : ℕ) ≤ P.N ^ 2 := Nat.le_self_pow (by norm_num) _
+  have hlnN : log ((n : ℤ) : ℝ) ≤ log (P.N : ℝ) := by rw [e1, e2]; nlinarith
+  have hnN : n ≤ (P.N : ℤ) ^ 2 := by
+    have h1 : ((n : ℤ) : ℝ) ≤ P.N := (log_le_log_iff hn0r hL.N_pos).1 hlnN
+    have h2 : (P.N : ℝ) ≤ (P.N : ℝ) ^ 2 := by
+      have : (1 : ℝ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
+      nlinarith
+    have : ((n : ℤ) : ℝ) ≤ (((P.N : ℤ) ^ 2 : ℤ) : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  have hXpos : (0 : ℝ) < ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ) := by rw [hXr]; positivity
+  have hLB0 : 0 < LB := by linarith
+  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by show 1 ≤ LX; nlinarith)
+    (by show LX ≤ _; rw [hlogX]; linarith)
+  have hk : log (P.Y P.J : ℝ) = LB := by rw [hYJ]
+  exact (tunedGood_of_ratio hP hL (c := 0.158) (by norm_num) (by norm_num) hX2 hXN
+    (hnum.trans hnN) (hden.trans ((hq2.trans Q0_le_N).trans hN2)) (by omega) le_rfl
+    (by rw [hk]; exact hXlo) (by rw [hk]; exact hXhi)).mono (by norm_num) (by linarith)
+
+/-- **L2.8(4)**, grid size. -/
+theorem grid_size :
+    ((P.J - 1) * (P.Lgrid + 1) : ℝ) ≤ 12 * log P.N * log (log P.N) := by
+  have hJ := J_le hP hL
+  have hJ4 := four_le_J hP hL
+  obtain ⟨hq1, hq2, -, -⟩ := crude hP hL
+  obtain ⟨hm, e2, e1, -⟩ := m_facts hP hL
+  have hΥ := abs_le.1 hP.Υh_near
+  have hU := hL.U
+  have hl := hL.lam
+  have hll := hL.loglog
+  set U := Ups (P.N : ℝ)
+  set l3 := Lambda13 (P.N : ℝ)
+  have hQ0 : (0 : ℚ) ≤ P.ℓQ := by
+    have : (0 : ℝ) ≤ P.ℓQ := le_trans (by positivity) hq1
+    exact_mod_cast this
+  have hucap : (P.ucap : ℝ) ≤ 4 * U + 5 := by
+    unfold ucap
+    have h := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ 4 * P.Υh by
+      have : (0 : ℝ) ≤ P.Υh := by linarith
+      exact_mod_cast (show (0 : ℝ) ≤ ((4 * P.Υh : ℚ) : ℝ) by push_cast; linarith))
+    have : ((⌈4 * P.Υh⌉₊ : ℚ) : ℝ) < ((4 * P.Υh + 1 : ℚ) : ℝ) := by exact_mod_cast h
+    push_cast at this; linarith
+  have hLg : (P.Lgrid : ℝ) ≤ 6 * P.ucap * P.ℓQ + 1 := by
+    unfold Lgrid
+    have h := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ 6 * P.ucap * P.ℓQ by positivity)
+    have : ((⌈6 * P.ucap * P.ℓQ⌉₊ : ℚ) : ℝ) < ((6 * P.ucap * P.ℓQ + 1 : ℚ) : ℝ) := by
+      exact_mod_cast h
+    push_cast at this; linarith
+  have hJ1 : (0 : ℝ) ≤ (P.J : ℝ) - 1 := by
+    have : (4 : ℝ) ≤ P.J := by exact_mod_cast hJ4
+    linarith
+  have hQr : (0 : ℝ) ≤ P.ℓQ := by exact_mod_cast hQ0
+  have h1 : (P.Lgrid : ℝ) + 1 ≤ 8.5 * log (P.N : ℝ) := by
+    have : 6 * (P.ucap : ℝ) * P.ℓQ ≤ 6 * (4 * U + 5) * (0.35 * U * l3) :=
+      mul_le_mul (by linarith) hq2 hQr (by positivity)
+    rw [e1, e2]; nlinarith
+  calc ((P.J : ℝ) - 1) * ((P.Lgrid : ℝ) + 1) ≤ (1.2 * log (log (P.N : ℝ))) *
+        (8.5 * log (P.N : ℝ)) := mul_le_mul (by linarith) h1 (by positivity) (by positivity)
+    _ ≤ 12 * log P.N * log (log P.N) := by
+        have : 0 ≤ log (P.N : ℝ) * log (log (P.N : ℝ)) := by
+          have := hL.logN; positivity
+        nlinarith
+
 end Cases
 
 end Params
