@@ -52,3 +52,6 @@ import IntegerFactorization.Lattice.LLLAlg
 import IntegerFactorization.Lattice.LLLStep
 import IntegerFactorization.Lattice.LLLTerm
 import IntegerFactorization.Lattice.LLLBound
+import IntegerFactorization.Model.Hoare
+import IntegerFactorization.Lattice.LLLProg
+import IntegerFactorization.Lattice.LLLMain

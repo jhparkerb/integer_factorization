@@ -184,4 +184,198 @@ theorem RedB_of_Inv (hB : 1 ≤ B0) (hI : Inv n B0 c) : RedB n m (ZL n m B0) c :
 
 end Bounds
 
+/-! ### The main loop -/
+
+theorem Stops.pred {n k : ℕ} {m : ℕ} {c c' : ℕ → Fin m → ℤ} (h : Stops n k c)
+    (hs : stepO n c = some c') : 1 ≤ k ∧ Stops n (k - 1) c' := by
+  cases k with
+  | zero => unfold Stops at h; simp [iter, hs] at h
+  | succ k =>
+    refine ⟨by omega, ?_⟩
+    unfold Stops at h ⊢
+    rwa [iter_of_some hs] at h
+
+theorem pot_le {n m B0 : ℕ} (hB : 1 ≤ B0) {c : ℕ → Fin m → ℤ} (hI : Inv n B0 c) :
+    (pot n c).toNat ≤ B0 ^ (n * n) := by
+  have h : pot n c ≤ ∏ _l ∈ Finset.range n, ((B0 ^ n : ℕ) : ℤ) := by
+    unfold pot
+    apply Finset.prod_le_prod₀
+    · intro l hl; exact (hI.pos l (by rw [Finset.mem_range] at hl; omega)).le
+    · intro l hl
+      have := dz_le hB hI (l := l) (by rw [Finset.mem_range] at hl; omega)
+      rw [abs_of_pos (hI.pos l (by rw [Finset.mem_range] at hl; omega))] at this
+      exact_mod_cast this
+  rw [Finset.prod_const, Finset.card_range] at h
+  have : pot n c ≤ ((B0 ^ (n * n) : ℕ) : ℤ) := by
+    rw [show B0 ^ (n * n) = (B0 ^ n) ^ n by rw [← pow_mul]]; push_cast at h ⊢; exact h
+  omega
+
+theorem stepBound_mono (n : ℕ) {P Q : ℕ} (h : P ≤ Q) : stepBound n P ≤ stepBound n Q := by
+  unfold stepBound
+  have := Nat.size_le_size h
+  gcongr
+
+/-- Number of iterations of the main loop. -/
+def Kit (n B0 : ℕ) : ℕ := stepBound n (B0 ^ (n * n)) + 1
+
+/-- Time of the LLL procedure. -/
+def Tlll (n m B0 : ℕ) : ℕ :=
+  Cs n m (ZL n m B0) + (Cs n m (ZL n m B0) + (Cs n m (ZL n m B0) +
+    (Kit n B0 * (Cs n m (ZL n m B0) + Tbody n m (ZL n m B0)) + Cs n m (ZL n m B0))))
+
+theorem mem_setPad {α : Type} {l : List α} {i : ℕ} {a d z : α} (h : z ∈ setPad l i a d) :
+    z ∈ l ∨ z = a ∨ z = d := by
+  unfold setPad at h
+  split_ifs at h
+  · rcases List.mem_or_eq_of_mem_set h with h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+  · simp only [List.mem_append, List.mem_replicate, List.mem_singleton] at h
+    rcases h with (h | ⟨-, h⟩) | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl h)
+
+/-- **T0.4b, program.** Started in the frame `⟨[n, m], [encB c0]⟩` (with `n ≥ 1` linearly
+independent rows of squared length `≤ B0`), the LLL procedure halts without reading coins, within
+time `Tlll n m B0` and space `Fb n m (ZL n m B0)`, with an LLL-reduced basis of the same lattice in
+array `0`, all of whose rows have squared length `≤ Xb n B0`. -/
+theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ B0)
+    (c0 : ℕ → Fin m → ℤ) (hP : Pos n c0) (hrow : ∀ j < n, ‖bR c0 j‖ ^ 2 ≤ B0) :
+    Spec procs P.lllS (fun fr => fr = ⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩)
+      (fun fr => ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
+        LLLReduced (fun i : Fin n => bR c i) ∧ ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
+      (Tlll n m B0) (Fb n m (ZL n m B0)) := by
+  unfold P.lllS Tlll
+  obtain ⟨hZ, hmZ⟩ := ZL_ok n m B0 hB
+  have hZge := ZL_ge' (n := n) (m := m) hB
+  have hGSB : ∀ c, Inv n B0 c → GSB n m (ZL n m B0) c := fun c hI => GSB_of_Inv hB hI
+  have hRB : ∀ c, Inv n B0 c → RedB n m (ZL n m B0) c := fun c hI => RedB_of_Inv hB hI
+  generalize ZL n m B0 = Z at hZ hmZ hZge hGSB hRB ⊢
+  have hI0 := Inv_init hB hP hrow
+  have hentries : ∀ v ∈ encB n m c0, |v| ≤ Z := by
+    intro v hv
+    simp only [encB, List.mem_map, List.mem_range] at hv
+    obtain ⟨p, hp, rfl⟩ := hv
+    split_ifs with hpm
+    · have := entry_le hB hI0 (j := p / m) (Nat.div_lt_iff_lt_mul (by omega) |>.2 hp) ⟨_, hpm⟩
+      have : (XbN n B0 : ℤ) ≤ Z := by exact_mod_cast hZge.1
+      omega
+    · simp
+  have hnZ : (n : ℤ) ≤ Z := by exact_mod_cast hZ.n_le
+  have hmZ' : (m : ℤ) ≤ Z := by exact_mod_cast hmZ
+  set fr0 : Frame := ⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩
+  set fr1 := fr0.setSc 16 0
+  set fr2 := fr1.setAr 1 []
+  have hbits : ∀ fr : Frame, (∀ z ∈ fr.sc, |z| ≤ Z) → (∀ l ∈ fr.ar, ∀ z ∈ l, |z| ≤ Z) →
+      fr.sc.length ≤ 17 → fr.ar = [encB n m c0] ∨ fr.ar = [encB n m c0, []] →
+      fr.size ≤ Fb n m Z := by
+    intro fr h1 h2 h3 h4
+    have hb : Frame.Bits (Nat.size Z) fr :=
+      ⟨fun z hz => bitlen_le_size (h1 z hz), fun l hl z hz => bitlen_le_size (h2 l hl z hz)⟩
+    have := Frame.size_le_of_bits hb
+    unfold Fb
+    refine this.trans (Nat.mul_le_mul_right _ ?_)
+    rcases h4 with h4 | h4 <;> rw [h4] <;> simp [encB_length] <;> nlinarith
+  have hsc1 : fr1.sc = setPad [(n : ℤ), (m : ℤ)] 16 0 0 := rfl
+  have hA2 : fr2.getAr 0 = encB n m c0 := by
+    simp only [fr2, Frame.getAr_setAr, if_neg (by norm_num : (0 : ℕ) ≠ 1)]; rfl
+  have hB2 : Base n m Z fr2 := by
+    refine ⟨by simp [fr2, fr1, fr0, Frame.setAr, Frame.setSc, length_setPad],
+      by simp [fr2, fr1, fr0, Frame.setAr, Frame.setSc, length_setPad],
+      by simp only [fr2, fr1, Frame.getSc_setAr, Frame.getSc_setSc]; rfl,
+      by simp only [fr2, fr1, Frame.getSc_setAr, Frame.getSc_setSc]; rfl, ?_,
+      by rw [hA2, encB_length], by rw [hA2]; exact hentries, by simp [fr2], by simp [fr2]⟩
+    intro x
+    simp only [fr2, Frame.getSc_setAr, fr1, Frame.getSc_setSc]
+    split_ifs
+    · simp
+    · simp only [fr0, Frame.getSc]
+      rcases x with _ | _ | x <;> simp <;> first | exact_mod_cast hnZ | exact_mod_cast hmZ' | skip
+  have hs0 : fr0.size ≤ Fb n m Z := hbits fr0 (by
+    intro z hz; simp [fr0] at hz; rcases hz with rfl | rfl
+    · rw [abs_of_nonneg (by positivity)]; exact hnZ
+    · rw [abs_of_nonneg (by positivity)]; exact hmZ') (by
+    intro l hl z hz; simp [fr0] at hl; subst hl; exact hentries z hz) (by simp [fr0])
+    (Or.inl rfl)
+  have hs1 : fr1.size ≤ Fb n m Z := hbits fr1 (by
+    intro z hz
+    rw [hsc1] at hz
+    rcases mem_setPad hz with hz | rfl | rfl
+    · simp at hz; rcases hz with rfl | rfl
+      · rw [abs_of_nonneg (by positivity)]; exact hnZ
+      · rw [abs_of_nonneg (by positivity)]; exact hmZ'
+    · simp
+    · simp) (by
+    intro l hl z hz; simp [fr1, fr0] at hl; subst hl; exact hentries z hz)
+    (by rw [hsc1, length_setPad]; simp) (Or.inl rfl)
+  have hCs := Fb_le_Cs (n := n) (m := m) (Z := Z)
+  apply specSeq (R := fun fr => fr = fr1)
+  · apply spec_assign
+    intro fr hfr; rw [hfr]
+    have hc := costE_le_of_leafB fr0 hZ.one_le (.const 0) (by simp [Expr.LeafB]) (by simp [Expr.nodes])
+    refine ⟨rfl, ?_, hs0, hs1⟩
+    have : costE fr0 (.const 0) ≤ 64 * ((wordW Z + 1) ^ 2 + Fb n m Z) := hc.trans (by gcongr)
+    simp only [P.C] at *
+    omega
+  apply specSeq (R := fun fr => fr = fr2)
+  · apply spec_clear
+    intro fr hfr; rw [hfr]
+    exact ⟨rfl, by omega, hs1⟩
+  -- the main loop
+  set K := Kit n B0
+  let I : ℕ → Frame → Prop := fun k fr => Base n m Z fr ∧ ∃ c, fr.getAr 0 = encB n m c ∧
+    Inv n B0 c ∧ latt n c = latt n c0 ∧
+    ((fr.getSc 2 = 1 ∧ stepO n c = none) ∨ (fr.getSc 2 = 0 ∧ 1 ≤ k ∧ Stops n (k - 1) c))
+  apply specSeq (R := I K)
+  · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+      (by simp [Expr.nodes])
+    intro fr hfr; rw [hfr]
+    have hv : |evalE fr2 (P.C 0)| ≤ Z := by simp [evalE]
+    refine ⟨hB2, hv, hB2.setSc (by norm_num) (by norm_num) (by norm_num) hv, c0, by simpa using hA2,
+      hI0, rfl, Or.inr ⟨by simp [evalE], by simp [K, Kit], ?_⟩⟩
+    have := lll_halts hI0.pos
+    exact this.mono (by simp only [K, Kit, Nat.add_sub_cancel]; exact stepBound_mono n (pot_le hB hI0))
+  have hw := spec_while (procs := procs) (c := .eq (P.V 2) (P.C 0)) (body := P.bodyS) I
+    (fun fr => ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
+        LLLReduced (fun i : Fin n => bR c i) ∧ ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
+    (Tb := Tbody n m Z) (Tc := Cs n m Z) (S := Fb n m Z)
+    (by
+      rintro fr ⟨-, c, -, -, -, h⟩
+      rcases h with ⟨h2, -⟩ | ⟨-, h, -⟩
+      · simp [evalE, h2]
+      · omega)
+    (by
+      rintro k fr ⟨-, c, hA, hI, hL, h⟩ hc
+      rcases h with ⟨-, hs⟩ | ⟨h2, -⟩
+      · exact ⟨c, hA, hI.pos, hL, reduced_of_none hI.pos hs, fun j hj => hI.row_le hB hj⟩
+      · simp [evalE, h2] at hc)
+    (by
+      intro k
+      apply Spec.of_eq
+      rintro fr0' ⟨⟨hB0', c, hA, hI, hL, h⟩, hc⟩
+      have hstop : Stops n k c := by
+        rcases h with ⟨h2, -⟩ | ⟨-, -, h⟩
+        · simp [evalE, h2] at hc
+        · simpa using h
+      have h2 : fr0'.getSc 2 = 0 := by
+        rcases h with ⟨h2, -⟩ | ⟨h2, -⟩
+        · simp [evalE, h2] at hc
+        · exact h2
+      refine (bodyS_spec hZ hmZ hn c (hGSB c hI) (hRB c hI) fr0' hB0' hA).mono (fun _ h => h) ?_
+        le_rfl le_rfl
+      rintro fr ⟨hB', h⟩
+      refine ⟨hB', ?_⟩
+      rcases h with ⟨hs, hA', h2'⟩ | ⟨c', hs, hA', h2'⟩
+      · exact ⟨c, hA', hI, hL, Or.inl ⟨h2', hs⟩⟩
+      · obtain ⟨hk, hstop'⟩ := hstop.pred hs
+        exact ⟨c', hA', Inv_step hB hI hs, by rw [latt_step hs, hL],
+          Or.inr ⟨by rw [h2', h2], hk, hstop'⟩⟩)
+    (by
+      rintro k fr ⟨hB', -⟩
+      have := hB'.cost hZ (.eq (P.V 2) (P.C 0)) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+      have := hB'.size_le
+      exact ⟨by omega, this⟩)
+  exact (hw K).mono (fun _ h => h) (fun _ h => h) le_rfl le_rfl
+
 end IntegerFactorization.LLL
