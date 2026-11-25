@@ -1448,4 +1448,144 @@ theorem findLS_spec (hZ : ZOk n m Z) (hn : 1 ≤ n) (c : ℕ → Fin m → ℤ)
 
 end FL
 
+/-! ### Swapping two rows -/
+
+section SW
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `swS`. -/
+def Tsw (n m Z : ℕ) : ℕ :=
+  Cs n m Z + ((m - 0) * (Cs n m Z + ((Cs n m Z + (Cs n m Z + Cs n m Z)) + Cs n m Z)) + Cs n m Z)
+
+theorem swS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {fk : ℕ} (hk : fk + 1 < n)
+    (fr0 : Frame) (h0B : Base n m Z fr0) (h0A : fr0.getAr 0 = encB n m c)
+    (h013 : fr0.getSc 13 = fk) :
+    Spec procs P.swS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m (swapRows c fk) ∧
+        fr.getAr 1 = fr0.getAr 1 ∧ ∀ x, x ≠ 6 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+      (Tsw n m Z) (Fb n m Z) := by
+  set cs : ℕ → ℕ → Fin m → ℤ := fun t row col =>
+    if (col : ℕ) < t then swapRows c fk row col else c row col
+  have cs0 : cs 0 = c := by funext row col; simp [cs]
+  have csm : cs m = swapRows c fk := by funext row col; simp [cs, col.2]
+  -- entries of the basis are bounded
+  have hbd : ∀ row < n, ∀ col : Fin m, |c row col| ≤ Z := by
+    intro row hrow col
+    apply h0B.Bb
+    have hlt : row * m + col < (encB n m c).length := by rw [encB_length]; nlinarith [col.2]
+    rw [h0A, ← encB_getD c hrow col.2, List.getD_eq_getElem _ _ hlt]
+    exact List.getElem_mem _
+  have hswap_bd : ∀ t row, row < n → ∀ col : Fin m, |cs t row col| ≤ Z := by
+    intro t row hrow col
+    simp only [cs, swapRows]
+    split_ifs
+    · apply hbd
+      rw [Equiv.swap_apply_def]; split_ifs <;> omega
+    · exact hbd row hrow col
+  unfold P.swS Tsw
+  apply specFor 0 m (fun t fr => Base n m Z fr ∧ fr.getAr 0 = encB n m (cs t) ∧
+      fr.getAr 1 = fr0.getAr 1 ∧ fr.getSc 6 = t ∧ ∀ x, x ≠ 6 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+    hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hmZ
+  · intro fr hfr; rw [hfr]
+    refine ⟨h0B, by simp [evalE], h0B.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), by rw [Frame.getAr_setSc, cs0, h0A], by simp, by simp [evalE],
+      fun x h6 _ => by simp [h6]⟩
+  · rintro t fr ⟨hB, -, -, h6, -⟩
+    exact ⟨hB, h6, by simp [evalE, hB.hm]⟩
+  · intro t _ htm
+    have e13 : ∀ fr : Frame, fr.getSc 13 = fk → evalE fr (P.V 13) = (fk : ℤ) :=
+      fun fr h => by simp [evalE, h]
+    have e13' : ∀ fr : Frame, fr.getSc 13 = fk → evalE fr (.add (P.V 13) (P.C 1)) = ((fk + 1 : ℕ) : ℤ) :=
+      fun fr h => by simp [evalE, h]
+    have e6 : ∀ fr : Frame, fr.getSc 6 = t → evalE fr (P.V 6) = (t : ℤ) := fun fr h => by simp [evalE, h]
+    set cs1 : ℕ → Fin m → ℤ := fun row col =>
+      if row = fk ∧ (col : ℕ) = t then c (fk + 1) ⟨t, htm⟩ else cs t row col
+    apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m (cs t) ∧
+        fr.getAr 1 = fr0.getAr 1 ∧ fr.getSc 6 = t ∧ fr.getSc 8 = c fk ⟨t, htm⟩ ∧
+        ∀ x, x ≠ 6 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+    · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+        (by simp [Expr.nodes])
+      rintro fr ⟨hB, hA, hT, h6, hx⟩
+      have h13 : fr.getSc 13 = fk := by rw [hx 13 (by norm_num) (by norm_num), h013]
+      rw [eval_Bat (cs t) hA hB.hm (e13 fr h13) (e6 fr h6) (by omega) htm]
+      have hv : cs t fk ⟨t, htm⟩ = c fk ⟨t, htm⟩ := by simp [cs]
+      rw [hv]
+      have hb := hbd fk (by omega) ⟨t, htm⟩
+      exact ⟨hB, hb, hB.setSc (by norm_num) (by norm_num) (by norm_num) hb, hA, hT, by simp [h6],
+        by simp, fun x h6' h8 => by simp [h8, hx x h6' h8]⟩
+    apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m cs1 ∧
+        fr.getAr 1 = fr0.getAr 1 ∧ fr.getSc 6 = t ∧ fr.getSc 8 = c fk ⟨t, htm⟩ ∧
+        ∀ x, x ≠ 6 → x ≠ 8 → fr.getSc x = fr0.getSc x)
+    · apply specSetB hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (by simp [Expr.SmallC])
+        (by simp [Expr.nodes])
+      rintro fr ⟨hB, hA, hT, h6, h8, hx⟩
+      have h13 : fr.getSc 13 = fk := by rw [hx 13 (by norm_num) (by norm_num), h013]
+      rw [eval_Bat (cs t) hA hB.hm (e13' fr h13) (e6 fr h6) (by omega) htm]
+      have hv : cs t (fk + 1) ⟨t, htm⟩ = c (fk + 1) ⟨t, htm⟩ := by simp [cs]
+      rw [hv]
+      have hidx : evalE fr (P.idx2 (P.V 13) (P.V 6) 1) = ((fk * m + t : ℕ) : ℤ) := by
+        show evalE fr (P.V 13) * evalE fr (P.V 1) + evalE fr (P.V 6) = _
+        rw [e13 fr h13, e6 fr h6, show evalE fr (P.V 1) = m from hB.hm]; push_cast; ring
+      rw [hidx, Int.toNat_natCast, hA, encB_set _ (by omega) htm]
+      have hb := hbd (fk + 1) hk ⟨t, htm⟩
+      have hB1 : Base n m Z (fr.setAr 0 (encB n m cs1)) := by
+        apply hB.setB (encB_length _)
+        intro v hv
+        simp only [encB, List.mem_map, List.mem_range] at hv
+        obtain ⟨p, hp, rfl⟩ := hv
+        split_ifs with hpm
+        · simp only [cs1]
+          split_ifs
+          · exact hb
+          · exact hswap_bd t _ (by
+              have := Nat.div_lt_iff_lt_mul (k := m) (by omega) |>.2 hp; exact this) _
+        · simp
+      exact ⟨hB, hb, by positivity, by nlinarith, hB1, by simp; rfl, by simp [hT], by simp [h6],
+        by simp [h8], fun x h6' h8' => by simp [hx x h6' h8']⟩
+    · apply specSetB hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (by simp [Expr.SmallC])
+        (by simp [Expr.nodes])
+      rintro fr ⟨hB, hA, hT, h6, h8, hx⟩
+      have h13 : fr.getSc 13 = fk := by rw [hx 13 (by norm_num) (by norm_num), h013]
+      have hidx : evalE fr (P.idx2 (.add (P.V 13) (P.C 1)) (P.V 6) 1) = (((fk + 1) * m + t : ℕ) : ℤ) := by
+        show evalE fr (.add (P.V 13) (P.C 1)) * evalE fr (P.V 1) + evalE fr (P.V 6) = _
+        rw [e13' fr h13, e6 fr h6, show evalE fr (P.V 1) = m from hB.hm]; push_cast; ring
+      have ev8 : evalE fr (P.V 8) = c fk ⟨t, htm⟩ := by simp [evalE, h8]
+      rw [hidx, ev8, Int.toNat_natCast, hA, encB_set _ hk htm]
+      have hnext : (fun row (col : Fin m) => if row = fk + 1 ∧ (col : ℕ) = t then c fk ⟨t, htm⟩
+          else cs1 row col) = cs (t + 1) := by
+        funext row col
+        simp only [cs1, cs, swapRows]
+        by_cases hc : (col : ℕ) = t
+        · have : col = ⟨t, htm⟩ := Fin.ext hc
+          subst this
+          simp only [lt_add_iff_pos_right, Nat.lt_one_iff, pos_of_gt, lt_irrefl, if_true,
+            if_false, and_true, Nat.lt_succ_self]
+          by_cases h1 : row = fk + 1
+          · subst h1; simp
+          · by_cases h2 : row = fk
+            · subst h2; simp
+            · simp [h1, h2, Equiv.swap_apply_of_ne_of_ne h2 h1]
+        · have : ((col : ℕ) < t + 1 ↔ (col : ℕ) < t) := by omega
+          simp [hc, this]
+      rw [hnext]
+      have hb := hbd fk (by omega) ⟨t, htm⟩
+      have hB1 : Base n m Z (fr.setAr 0 (encB n m (cs (t + 1)))) := by
+        apply hB.setB (encB_length _)
+        intro v hv
+        simp only [encB, List.mem_map, List.mem_range] at hv
+        obtain ⟨p, hp, rfl⟩ := hv
+        split_ifs with hpm
+        · exact hswap_bd _ _ (Nat.div_lt_iff_lt_mul (k := m) (by omega) |>.2 hp) _
+        · simp
+      refine ⟨hB, hb, by positivity, by nlinarith, hB1, by simp [h6], ?_⟩
+      refine ⟨hB1.setSc (by norm_num) (by norm_num) (by norm_num) (by
+        rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : t + 1 ≤ Z)),
+        by simp, by simp [hT], by simp, fun x h6' h8' => by simp [h6', hx x h6' h8']⟩
+  · rintro fr ⟨hB, hA, hT, -, hx⟩
+    exact ⟨hB, by rw [hA, csm], hT, hx⟩
+
+end SW
+
 end IntegerFactorization.LLL
