@@ -55,3 +55,4 @@ import IntegerFactorization.Lattice.LLLBound
 import IntegerFactorization.Model.Hoare
 import IntegerFactorization.Lattice.LLLProg
 import IntegerFactorization.Lattice.LLLMain
+import IntegerFactorization.Lattice.LLLCost
