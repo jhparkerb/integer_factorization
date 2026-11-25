@@ -99,7 +99,7 @@ Mathlib contribution.
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `lemma_4_6_2`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1, L4.6, T6.1–T6.4 |
 
 Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
-`Elementary`, `IrredCount`, `Lattice2`, `Lemma52`, `Model/Prog`, `PinnedMod3`, `Prop22`,
+`Elementary`, `IrredCount`, `Lattice2`, `Lattice/*`, `Lemma52`, `Model/Prog`, `Model/Hoare`, `PinnedMod3`, `Prop22`,
 `Prop22LLL`, `Prop23`, `Prop23Comb`, `Prop25`.
 
 ---
@@ -266,7 +266,10 @@ Parallel tracks:
   * Restart loops: `E[#phases] ≤ 1/p` (Wald).
   * Conditioning on a transcript (used in L5.3 ✅ and T6.3).
 - [~] **T0.3** Cost model and its semantics
-  lean: `Model/Prog.lean` :: `Expr`, `Stmt`, `Frame`, `evalE`, `costE`, `exec`, `Prog`, `Result`, `Prog.runFuel/Halts/run/time/space/expTime/worstSpace/prob/Computes/entry` ✅ (definitions)
+  lean: `Model/Prog.lean` :: `Expr`, `Stmt`, `Frame`, `evalE`, `costE`, `exec`, `Prog`, `Result`, `Prog.runFuel/Halts/run/time/space/expTime/worstSpace/prob/Computes/entry` ✅ (definitions);
+  `Model/Hoare.lean` ✅ :: `exec_mono` (fuel monotonicity), frame algebra (`getSc_setSc`, …, `size_le_of_bits`),
+  `Spec` (coin-free total correctness with time/space bounds) and its rules `spec_skip/assign/set/push/clear/seq/ite/while/for/call`,
+  `Spec.mono/of_eq/pure_pre`, expression costs (`costE_le`, `abs_evalE_le`, `wordW`, `costE_le_of_leafB`)
   deps: — · size: L
   Generic lemmas, stated when first needed:
   * fuel monotonicity of `exec`;
@@ -289,10 +292,21 @@ Parallel tracks:
   * 𝔽₂ Gaussian elimination, cost `O(R³)` ops (`L(90.5)` with frame charges, within budget);
   * Cantor–Zassenhaus root finding mod ℓ;
   * AKS is **not** implemented: use C8.
-- [ ] **T0.4b** LLL algorithm — `Lattice/LLL.lean`
+- [x] **T0.4b** LLL algorithm — `Lattice/*.lean`
   deps: T0.3, `Prop22LLL.lean` ✅ · size: L
-  `Prop22LLL.lean` proves bounds for *any* LLL-reduced basis. L4.2(2) needs a `Prog` that outputs
-  one, with correctness, termination (potential argument), and the `O(n⁶ (log B₀)³)` bit-cost bound.
+  lean:
+  * math: `Lattice/GSProj.lean` (projections, `dd`, `U`, fraction-free recurrence `U_succ`),
+    `Lattice/GSInt.lean` (`dd_eq_det`, Cramer integrality `dd_smul_proj_int`, computable `Uz`/`dz`, `Uz_eq`),
+    `Lattice/LLLAlg.lean` (`stepO`, `iter`, `reduced_of_none`), `Lattice/LLLStep.lean` (one-step effects, `pot_swap`,
+    `latt_reduce/swap`), `Lattice/LLLTerm.lean` (`key_reduce`, `halts_of_pot`, `lll_halts`, **`lll_correct`**),
+    `Lattice/LLLBound.lean` (run invariant `Inv`: `‖b*ₗ‖² ≤ B0`, `‖bⱼ‖² ≤ Xb`);
+  * program: `Lattice/LLLProg.lean` (`P.lllS` and the specs of all its loops), `Lattice/LLLMain.lean`
+    (**`lllS_spec`**, **`lllCall_spec`**: LLL-reduced output, same lattice, rows `‖bⱼ‖² ≤ Xb`),
+    `Lattice/LLLCost.lean` (**`Tlll_le`**: time `≤ 2^34 S^12`; **`Fb_le`**: space `≤ 256 S^4`,
+    `S = n + m + size B0 + 2`).
+  The algorithm recomputes the integral Gram–Schmidt table in each step and always treats the first
+  violation (rows ascending, columns descending; then the first Lovász violation). See §9 for the cost
+  exponent.
 - [ ] **T0.5** Elementary multiplicative NT — `NT/Elementary.lean`
   deps: — · size: M
   * `ω(n) ≤ log₂ n` and `φ(m)/m` bounds;
@@ -649,6 +663,8 @@ substitution.
 | 2026-11-25 | D4.5, D6.1 | The program is not written yet. | `factorProgram aks pp` is a sorried definition with entry points `factor`, `outerPhase`, `descent`. |
 | 2026-11-25 | T6.2, T6.4 | Exponents | Program level: time 104, space 38, as the paper's proof gives. `theorem_1_1_of_classical` turns these into 105 and 40 via `LeL13_transfer`. |
 
+| 2026-11-25 | T0.4b | Cost exponent | The paper quotes `O(n⁶ (log B₀)³)` bit operations. The program is charged the frame size on every statement and recomputes the Gram–Schmidt table in every step, so the proved bound is `2^34 S^12` (`S = n + m + size B0 + 2`). Only polynomiality is used (L4.2(2) needs `(ln N)^{O(1)}`). |
+| 2026-11-25 | T0.3, L4.2(2) | `Prog.runFuel` places the input in the scalars of the main frame, and scalars are only addressed by constants, so a `Prog` cannot read a variable-length input such as `PolyCtx.input` (length `d + 3`). | Open. Fix before proving `lemma_4_2_2_sampler` (e.g. also place the input as array `0`, or change the sampler's input encoding). The LLL procedure is usable as a subroutine via `lllCall_spec`. |
 | 2026-11-25 | L4.2(4) | The statement is false when `U = ∅` and `εtail < 0` (the lower bound becomes `−εtail ≤ 0`). | Added the hypothesis `0 ≤ εtail` (implicit in the paper; the lemma had no users). |
 ---
 
@@ -669,6 +685,7 @@ substitution.
 | 2026-11-25 | P2.2(1′) | 54 (48 direct holes) | `|det B| = N` and parallelepiped bound. |
 | 2026-11-25 | L3.5(1) (math part) | 53 (47 direct holes) | Support, size and value of `w̃` via permutation counting. |
 | 2026-11-25 | P2.5(1) (`lenK_mul`, `lenK_one`) | 47 (45 direct holes) | `VA`, `VA'`, `jointKernel`, `lenK_inv` now sorry-free. |
+| 2026-11-25 | T0.4b, T0.3 (generic lemmas) | 47 (45 direct holes) | LLL as a verified program: correctness, termination, lattice preservation, polynomial time/space (`Lattice/*.lean`); program logic `Model/Hoare.lean`. No new holes. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
@@ -677,7 +694,8 @@ substitution.
 2. ~~Tier 3~~ (done except L2.8(0), which belongs to the model track).
 3. **Algebraic track:** T0.7, P2.5(1), P2.5(2), L5.1(1), L5.1(2), `lemma_5_2_bound`.
 4. **Elementary leaves:** T0.5, L3.3, L3.5(1), L4.2(1), L4.2(4), P2.2(1′), P2.2(2).
-5. **Model track:** generic T0.3 lemmas, then T0.4 primitives, then T0.4b; in parallel, start
+5. **Model track:** ~~T0.4b~~ (done, with the T0.3 program logic `Model/Hoare.lean`); fix the
+   input-encoding issue (§9), then T0.4 primitives; in parallel, start
    T0.8.
 6. Then the analytic core (L3.1, L3.2, L3.5(2–4), L3.6), and §4.
 

@@ -50,6 +50,8 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
 | `Params/Defs.lean`, `Params.lean`, `Params/*.lean`, `ParamsComp.lean` | Def 2.7; Lemma 2.8 and its proof (`Basic`, `Ladder`, `Part2`, `Exists`, `Tuned`, `Cases`); parameter programs |
 | `Asymp/Growth.lean` | growth of `ln N`, `ln ln N`, `Υ`, `Λ` (scale identities) |
 | `Model/Prog.lean`, `Model/Compile.lean` | cost model; compilation to `LVMachine` |
+| `Model/Hoare.lean` | program logic for the cost model (`Spec` and its rules) |
+| `Lattice/*.lean` | integral Gram–Schmidt, the LLL algorithm and its verified program (T0.4b) |
 | `Prop22.lean`, `Prop22LLL.lean`, `Prop22Box.lean` | Prop 2.2 |
 | `Lattice2.lean`, `Prop23Comb.lean`, `Prop23.lean` | Prop 2.3 |
 | `Prop24.lean` | Prop 2.4 |
