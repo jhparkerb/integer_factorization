@@ -1588,4 +1588,98 @@ theorem swS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {f
 
 end SW
 
+/-! ### One step -/
+
+section Body
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of the branch after the size scan. -/
+def Tbr (n m Z : ℕ) : ℕ := Tred n m Z + TfindLS n m Z + Cs n m Z + Tsw n m Z + Cs n m Z
+
+/-- Time of one step. -/
+def Tbody (n m Z : ℕ) : ℕ := Tgs n m Z + (TfindS n m Z + (Cs n m Z + Tbr n m Z))
+
+/-- Bounds needed by the size-reduction step. -/
+def RedB (n m Z : ℕ) (c : ℕ → Fin m → ℤ) : Prop :=
+  ∀ fj fi, findSize n c = some (fj, fi) →
+    |roundQ (lam c fj fi) (dz c (fi + 1))| ≤ Z ∧
+    ∀ s : Fin m, |c fj s - roundQ (lam c fj fi) (dz c (fi + 1)) * c fi s| ≤ Z
+
+theorem bodyS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (hn : 1 ≤ n) (c : ℕ → Fin m → ℤ)
+    (hG : GSB n m Z c) (hR : RedB n m Z c) (fr0 : Frame) (h0B : Base n m Z fr0)
+    (h0A : fr0.getAr 0 = encB n m c) :
+    Spec procs P.bodyS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧
+        ((stepO n c = none ∧ fr.getAr 0 = encB n m c ∧ fr.getSc 2 = 1) ∨
+         (∃ c', stepO n c = some c' ∧ fr.getAr 0 = encB n m c' ∧ fr.getSc 2 = fr0.getSc 2)))
+      (Tbody n m Z) (Fb n m Z) := by
+  unfold P.bodyS Tbody
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧
+      fr.getAr 1 = tab c n (n * n) ∧ fr.getSc 2 = fr0.getSc 2)
+  · exact (gsS_spec hZ c hG hmZ fr0 h0B h0A).mono (fun _ h => h)
+      (fun fr ⟨hB, hA, hT, hx⟩ => ⟨hB, hA, hT, hx 2 (by norm_num) (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) (by norm_num)⟩) le_rfl le_rfl
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧
+      fr.getAr 1 = tab c n (n * n) ∧ fr.getSc 2 = fr0.getSc 2 ∧ FoundSz n c fr n 0)
+  · apply Spec.of_eq
+    rintro fr1 ⟨h1B, h1A, h1T, h12⟩
+    refine (findS_spec hZ c fr1 h1B h1T).mono (fun _ h => h) ?_ le_rfl le_rfl
+    rintro fr ⟨hB, har, hF, hx⟩
+    refine ⟨hB, by simp only [Frame.getAr, har]; exact h1A, by simp only [Frame.getAr, har]; exact h1T,
+      by rw [hx 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num), h12], hF⟩
+  apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun _ h => h.1)
+  · -- a size violation was found
+    apply Spec.of_eq
+    rintro fr2 ⟨⟨h2B, h2A, h2T, h22, h2F⟩, hc⟩
+    rcases h2F.result with ⟨h10, -⟩ | ⟨-, fj, fi, h11, h12, hfs⟩
+    · exact absurd (by simp [evalE, h10]) hc
+    obtain ⟨hfj, hfi, -⟩ := findSize_some hfs
+    obtain ⟨hr, hnew⟩ := hR fj fi hfs
+    refine (redS_spec hZ hmZ c hfj hfi fr2 h2B h2A h2T h11 h12 hr hnew).mono (fun _ h => h) ?_
+      (by unfold Tbr; omega) le_rfl
+    rintro fr ⟨hB, hA, -, hx⟩
+    refine ⟨hB, Or.inr ⟨_, by simp [stepO, hfs], hA, ?_⟩⟩
+    rw [hx 2 (by norm_num) (by norm_num), h22]
+  · -- no size violation
+    apply Spec.pure_pre (φ := findSize n c = none)
+    · rintro fr ⟨⟨hB, -, -, -, hF⟩, hc⟩
+      rcases hF.result with ⟨-, h⟩ | ⟨h10, -⟩
+      · exact h
+      · exact absurd hc (by simp [evalE, h10])
+    intro hfs
+    refine Spec.mono (specSeq (T₁ := TfindLS n m Z) (T₂ := Cs n m Z + (Tsw n m Z + Cs n m Z))
+      (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m c ∧ fr.getSc 2 = fr0.getSc 2 ∧
+        FoundLv n c fr (n - 1)) ?_ ?_) (fun _ h => h) (fun _ h => h) (by unfold Tbr; omega) le_rfl
+    · apply Spec.of_eq
+      rintro fr2 ⟨⟨h2B, h2A, h2T, h22, -⟩, -⟩
+      refine (findLS_spec hZ hn c hG.d fr2 h2B h2T).mono (fun _ h => h) ?_ le_rfl le_rfl
+      rintro fr ⟨hB, har, hF, hx⟩
+      exact ⟨hB, by simp only [Frame.getAr, har]; exact h2A,
+        by rw [hx 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num), h22], hF⟩
+    apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun _ h => h.1)
+    · apply Spec.of_eq
+      rintro fr3 ⟨⟨h3B, h3A, h32, h3F⟩, hc⟩
+      rcases h3F.result hn with ⟨h10, -⟩ | ⟨-, fk, h13, hfl⟩
+      · exact absurd (by simp [evalE, h10]) hc
+      have hk := (findLov_some hfl).1
+      refine (swS_spec hZ hmZ c hk fr3 h3B h3A h13).mono (fun _ h => h) ?_ (by omega) le_rfl
+      rintro fr ⟨hB, hA, -, hx⟩
+      refine ⟨hB, Or.inr ⟨_, by simp [stepO, hfs, hfl], hA, ?_⟩⟩
+      rw [hx 2 (by norm_num) (by norm_num), h32]
+    · refine Spec.mono (specA (x := 2) (e := P.C 1) hZ (by norm_num) (by norm_num) (by norm_num)
+        (by simp [Expr.SmallC]) (by simp [Expr.nodes]) ?_) (fun _ h => h) (fun _ h => h)
+        (by omega) le_rfl
+      rintro fr ⟨⟨hB, hA, h2, hF⟩, hc⟩
+      have hfl : findLov n c = none := by
+        rcases hF.result hn with ⟨-, h⟩ | ⟨h10, -⟩
+        · exact h
+        · exact absurd hc (by simp [evalE, h10])
+      have hv : |evalE fr (P.C 1)| ≤ Z := by simp [evalE]; have := hZ.1; omega
+      exact ⟨hB, hv, hB.setSc (by norm_num) (by norm_num) (by norm_num) hv,
+        Or.inl ⟨by simp [stepO, hfs, hfl], by simpa using hA, by simp [evalE]⟩⟩
+
+end Body
+
 end IntegerFactorization.LLL
