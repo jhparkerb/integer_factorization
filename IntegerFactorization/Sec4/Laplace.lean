@@ -99,21 +99,6 @@ noncomputable def P0 (U A : Finset C.Vec) : ℝ := C.Z0 (U ∩ A) / C.Z0 U
 
 end PolyCtx
 
-/-- **L4.2(1)** algebraic and Archimedean properties of `f_{c̃}`. -/
-theorem lemma_4_2_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
-    ∀ c ∈ C.LNBt,
-      (C.N : ℤ) ∣ C.f c C.g₀ C.g₁ ∧
-      (C.fX c).map (Int.castRingHom (ZMod 3)) = C.h0 ∧
-      Irreducible ((C.fX c).map (Int.castRingHom ℚ)) ∧
-      (∀ a b : ℤ, Int.gcd a b = 1 → ¬ (3 : ℤ) ∣ C.f c a b) ∧
-      (P.M : ℤ) + 1 ≤ C.coeff c (Fin.last _) ∧
-      (C.coeff c (Fin.last _) : ℝ) ≤ P.M * (1 + 2 / P.Kξ) ∧
-      C.coeff c (Fin.last _) % 3 = 1 ∧
-      ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ w ∈ P.Bq q,
-        P.M * (w.1 : ℝ) ^ P.d * (1 - 1 / P.Kξ) ≤ C.f c w.1 w.2 ∧
-        (C.f c w.1 w.2 : ℝ) ≤ P.M * (w.1 : ℝ) ^ P.d * (1 + 2 / P.Kξ) := by
-  sorry
-
 /-- **L4.2(2)**, global tails of `P₀` and `P_Lap`. -/
 theorem lemma_4_2_2_tails : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.P0 C.Bt (C.Bt \ C.Bcore) ≤ L13 P.N (-5 / 2) ∧

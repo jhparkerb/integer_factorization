@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 56 declarations depend on `sorryAx`. 50 are direct holes (inventory in §0.4).
+* **Audit:** 55 declarations depend on `sorryAx`. 49 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -92,7 +92,7 @@ Mathlib contribution.
 | `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4a`, `lemma_3_5_4b` | L3.5(2–4) |
 | `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3`, `lemma_3_6_4` | L3.6(1–4) |
 | `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
-| `Sec4/Laplace.lean` | `lemma_4_2_1`, `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(1–3) |
+| `Sec4/Laplace.lean` | `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(2,3) |
 | `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` | L4.2(2) |
 | `Sec4/Level0.lean` | `lemma_4_3` | L4.3 |
 | `Sec4/Concentration.lean` | `lemma_4_4_1`, `lemma_4_4_2` | L4.4 |
@@ -317,7 +317,7 @@ Parallel tracks:
   * The ring homomorphism `φ : ℤ[θ] → ℤ/N`, `θ ↦ c_d m_N`.
   * `disc f̃ = c_d^{(d−1)(d−2)} disc f`.
   * `ℤ[θ]/3 ≅ 𝔽_{3^d}` (partly in `Lemma52.lean` ✅).
-  * Gauss's lemma (irreducibility over ℚ from irreducibility mod 3).
+  * Gauss's lemma (irreducibility over ℚ from irreducibility mod 3) ✅ `Alg/GaussMod.lean`.
 - [s] **T0.8** Compilation `Prog → LVMachine`
   lean: `Model/Compile.lean` :: `encodeOut` ✅, `compile` `[s]`
   deps: T0.3 · size: XL · independent long track
@@ -525,8 +525,8 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [x] **D4.1** pinned lattice, boxes, Laplace law
   lean: `Sec4/Laplace.lean` :: `PolyCtx` (`h0`, `Hyp`, `Vec`, `cbar`, `coeff`, `f`, `fX`, `mN`, `rN`, `InLN`, `l1`, `linf`, `Bt`, `Bcore`, `Bmid`, `LNBt`, `αLap`, `GLap`, `Z0`, `E0`, `P0`)
   deps: D2.7 · paper: 2288–2320 · size: S
-- [s] **L4.2(1)** algebraic and Archimedean properties
-  lean: `lemma_4_2_1`
+- [x] **L4.2(1)** algebraic and Archimedean properties
+  lean: `Sec4/Lemma421.lean` :: `lemma_4_2_1` (helpers `fX_map_three`, `not_three_dvd_f`, `N_dvd_f`, `low_part_le`); `Alg/GaussMod.lean` :: `irreducible_rat_of_irreducible_mod`
   deps: D4.1, `PinnedMod3.lean` ✅, T0.7, L2.8(2) · paper: 2378–2392 · size: S–M
 - [s] **L4.2(2)** global tails; capped layer-cake LLL sampler with TV bound
   lean: `lemma_4_2_2_tails`; `Sec4/Sampler.lean` :: `lemma_4_2_2_sampler` (with `PolyCtx.input`, `PolyCtx.encVec`)
@@ -667,6 +667,7 @@ substitution.
 | 2026-11-25 | T0.1 | 65 (59 direct holes) | `LeL13_transfer` proved (moved to `Asymp/LNotation.lean`), plus `polylog_le_L13`, `LeL13` closure lemmas, `Fc = L13` bridge. |
 | 2026-11-25 | L2.8(S,1,2,3,4,V) | 57 (51 direct holes) | Lemma 2.8 proved except computability L2.8(0). New files `Asymp/Growth.lean`, `Params/{Defs,Basic,Ladder,Part2,Exists,Tuned,Cases}.lean`. |
 | 2026-11-25 | L4.2(4) | 56 (50 direct holes) | Laplace sub-averaging proved. |
+| 2026-11-25 | L4.2(1) | 55 (49 direct holes) | `lemma_4_2_1` moved to `Sec4/Lemma421.lean` and proved; Gauss mod-p lemma. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
