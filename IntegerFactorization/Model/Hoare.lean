@@ -295,6 +295,22 @@ theorem spec_ite {c : Expr} {s t : Stmt} {P Q : Frame → Prop} {Tc Tb S : ℕ}
     · simp only; omega
     · simp only; omega
 
+theorem spec_push {arr : ℕ} {e : Expr} {P Q : Frame → Prop} {T S : ℕ}
+    (h : ∀ fr, P fr → Q (fr.setAr arr (fr.getAr arr ++ [evalE fr e])) ∧
+      fr.size + 1 + costE fr e ≤ T ∧ fr.size ≤ S ∧
+      (fr.setAr arr (fr.getAr arr ++ [evalE fr e])).size ≤ S) :
+    Spec procs (.push arr e) P Q T S := by
+  intro ω pos fr hfr
+  obtain ⟨h1, h2, h3, h4⟩ := h fr hfr
+  exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, max_le h3 h4⟩
+
+theorem spec_clear {arr : ℕ} {P Q : Frame → Prop} {T S : ℕ}
+    (h : ∀ fr, P fr → Q (fr.setAr arr []) ∧ fr.size + 1 ≤ T ∧ fr.size ≤ S) :
+    Spec procs (.clear arr) P Q T S := by
+  intro ω pos fr hfr
+  obtain ⟨h1, h2, h3⟩ := h fr hfr
+  exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, h3⟩
+
 /-- `while` with a counted invariant: `I k` means "at most `k` more iterations". -/
 theorem spec_while {c : Expr} {body : Stmt} (I : ℕ → Frame → Prop) (Q : Frame → Prop)
     {Tb Tc S : ℕ}
@@ -395,5 +411,113 @@ theorem spec_for {v : ℕ} {lo hi : Expr} {body : Stmt} {P Q : Frame → Prop} (
       exact ⟨⟨le_rfl, h2⟩, h3, h4, h5⟩)
   have := spec_seq hinit' (hw (H - L))
   simpa [forS] using this
+
+/-! ### Generic bounds on expression values -/
+
+/-- All leaves of `e` (constants, scalars, array entries, lengths) are at most `Z` in absolute
+value. -/
+def Expr.LeafB (fr : Frame) (Z : ℕ) : Expr → Prop
+  | .const z => |z| ≤ Z
+  | .var x => |fr.getSc x| ≤ Z
+  | .len a => (fr.getAr a).length ≤ Z
+  | .get a i => i.LeafB fr Z ∧ ∀ v ∈ fr.getAr a, |v| ≤ Z
+  | .add a b | .sub a b | .mul a b | .div a b | .mod a b | .lt a b | .eq a b =>
+      a.LeafB fr Z ∧ b.LeafB fr Z
+
+theorem abs_emod_le (a b : ℤ) : |a % b| ≤ |a| + |b| := by
+  by_cases hb : b = 0
+  · subst hb; simp
+  · have h1 := Int.emod_nonneg a hb
+    have h2 := Int.emod_lt a hb
+    rw [abs_of_nonneg h1, Int.abs_eq_natAbs b]; linarith [abs_nonneg a]
+
+theorem abs_evalE_le (fr : Frame) {Z : ℕ} (hZ : 1 ≤ Z) :
+    ∀ e : Expr, e.LeafB fr Z → |evalE fr e| ≤ ((Z : ℤ) + 1) ^ e.nodes := by
+  have hZ' : (1 : ℤ) ≤ Z := by exact_mod_cast hZ
+  have key : ∀ (a b : ℕ), ((Z : ℤ) + 1) ^ a + ((Z : ℤ) + 1) ^ b ≤ ((Z : ℤ) + 1) ^ (a + b + 1) := by
+    intro a b
+    have ha : ((Z : ℤ) + 1) ^ a ≤ ((Z : ℤ) + 1) ^ (a + b) := pow_le_pow_right₀ (by omega) (by omega)
+    have hb : ((Z : ℤ) + 1) ^ b ≤ ((Z : ℤ) + 1) ^ (a + b) := pow_le_pow_right₀ (by omega) (by omega)
+    have hp : (0 : ℤ) ≤ ((Z : ℤ) + 1) ^ (a + b) := by positivity
+    rw [pow_succ]; nlinarith [mul_nonneg hp (by omega : (0 : ℤ) ≤ (Z : ℤ) - 1)]
+  intro e
+  induction e with
+  | const z => intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *; linarith
+  | var x => intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *; linarith
+  | len a =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    rw [abs_of_nonneg (by positivity)]; linarith
+  | get a i ih =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    have : |(fr.getAr a).getD (evalE fr i).toNat 0| ≤ Z := by
+      rw [List.getD_eq_getElem?_getD]
+      cases hx : (fr.getAr a)[(evalE fr i).toNat]? with
+      | none => simp
+      | some v => simp only [Option.getD_some]; exact h.2 v (List.mem_of_getElem? hx)
+    have : (1 : ℤ) ≤ ((Z : ℤ) + 1) ^ i.nodes := one_le_pow₀ (by omega)
+    rw [pow_succ]; nlinarith
+  | add a b iha ihb | sub a b iha ihb =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    have := iha h.1; have := ihb h.2
+    first
+      | exact (abs_add_le _ _).trans (by linarith [key a.nodes b.nodes])
+      | exact (abs_sub _ _).trans (by linarith [key a.nodes b.nodes])
+  | mul a b iha ihb =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    rw [abs_mul]
+    have h1 := iha h.1; have h2 := ihb h.2
+    calc |evalE fr a| * |evalE fr b| ≤ ((Z : ℤ) + 1) ^ a.nodes * ((Z : ℤ) + 1) ^ b.nodes :=
+          mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
+      _ = ((Z : ℤ) + 1) ^ (a.nodes + b.nodes) := by rw [pow_add]
+      _ ≤ _ := pow_le_pow_right₀ (by omega) (by omega)
+  | div a b iha ihb =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    have h1 := iha h.1
+    calc |evalE fr a / evalE fr b| ≤ |evalE fr a| := Int.abs_ediv_le_abs _ _
+      _ ≤ _ := h1.trans (pow_le_pow_right₀ (by omega) (by omega))
+  | mod a b iha ihb =>
+    intro h; simp only [Expr.LeafB, evalE, Expr.nodes] at *
+    have := iha h.1; have := ihb h.2
+    exact (abs_emod_le _ _).trans (by linarith [key a.nodes b.nodes])
+  | lt a b _ _ | eq a b _ _ =>
+    intro h; simp only [evalE, Expr.nodes]
+    have : (1 : ℤ) ≤ ((Z : ℤ) + 1) ^ (a.nodes + b.nodes + 1) := one_le_pow₀ (by omega)
+    split_ifs <;> simp <;> linarith
+
+/-- The word size used for expressions with at most `64` nodes and leaves bounded by `Z`. -/
+def wordW (Z : ℕ) : ℕ := Nat.size ((Z + 1) ^ 64)
+
+theorem bitlen_le_wordW {Z : ℕ} {z : ℤ} {k : ℕ} (hk : k ≤ 64) (hZ : 1 ≤ Z)
+    (h : |z| ≤ ((Z : ℤ) + 1) ^ k) : bitlen z ≤ wordW Z := by
+  unfold wordW
+  apply bitlen_le_of_abs_lt
+  have h1 : ((Z : ℤ) + 1) ^ k ≤ ((Z : ℤ) + 1) ^ 64 := pow_le_pow_right₀ (by omega) hk
+  have h2 : (((Z + 1) ^ 64 : ℕ) : ℤ) < 2 ^ Nat.size ((Z + 1) ^ 64) := by
+    exact_mod_cast Nat.lt_size_self _
+  push_cast at h2
+  linarith
+
+theorem fits_of_leafB (fr : Frame) {Z : ℕ} (hZ : 1 ≤ Z) :
+    ∀ e : Expr, e.LeafB fr Z → e.nodes ≤ 64 → e.Fits fr (wordW Z) := by
+  intro e
+  induction e with
+  | const z => intro h hn; simp only [Expr.LeafB, Expr.Fits] at *
+               exact bitlen_le_wordW (k := 1) (by omega) hZ (by simp; linarith)
+  | var x => intro h hn; simp only [Expr.LeafB, Expr.Fits] at *
+             exact bitlen_le_wordW (k := 1) (by omega) hZ (by simp; linarith)
+  | len a => intro _ _; trivial
+  | get a i ih => intro h hn; simp only [Expr.LeafB, Expr.Fits, Expr.nodes] at *; exact ih h.1 (by omega)
+  | add a b iha ihb | sub a b iha ihb | mul a b iha ihb | div a b iha ihb | mod a b iha ihb
+  | lt a b iha ihb | eq a b iha ihb =>
+    intro h hn
+    simp only [Expr.LeafB, Expr.Fits, Expr.nodes] at *
+    exact ⟨iha h.1 (by omega), ihb h.2 (by omega),
+      bitlen_le_wordW (by omega) hZ (abs_evalE_le fr hZ a h.1),
+      bitlen_le_wordW (by omega) hZ (abs_evalE_le fr hZ b h.2)⟩
+
+/-- Cost of an expression with at most `64` nodes and bounded leaves. -/
+theorem costE_le_of_leafB (fr : Frame) {Z : ℕ} (hZ : 1 ≤ Z) (e : Expr) (h : e.LeafB fr Z)
+    (hn : e.nodes ≤ 64) : costE fr e ≤ 64 * ((wordW Z + 1) ^ 2 + fr.size) :=
+  (costE_le fr _ e (fits_of_leafB fr hZ e h hn)).trans (Nat.mul_le_mul_right _ hn)
 
 end IntegerFactorization.Model
