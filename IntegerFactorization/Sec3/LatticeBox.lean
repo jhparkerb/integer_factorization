@@ -158,28 +158,37 @@ def APAdmissible (D : AncestorData) (w₁ w₂ : ℤ × ℤ) : Prop :=
 
 end Params
 
+open Classical in
+/-- The conclusion of Lemma 3.6(4) for a candidate set `Aclean` (Lemma 4.4 is stated for every
+such set). -/
+def Params.CleanSet (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (Aclean : Finset (ℤ × ℤ)) :
+    Prop :=
+  Aclean ⊆ P.A0clean g₀ g₁ D ∧
+    (1 - exp (-34 * P.llN ^ 2)) * (P.latBoxPrim D.q D.rq).card ≤ Aclean.card ∧
+    ((P.Aalg g₀ g₁ D \ Aclean).card : ℝ) ≤ 5 * L13 P.N 1.50 ∧
+    (∀ w₁ ∈ Aclean, ∃ w₂ ∈ Aclean, P.APAdmissible D w₁ w₂) ∧
+    ∀ w₂ ∈ Aclean,
+      -- (a)
+      (((Aclean.erase w₂).filter fun w₁ => ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂).card : ℝ) ≤
+        L13 P.N 1.50 ∧
+      -- (b)
+      (((Aclean.erase w₂).filter fun w₁ =>
+          ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N).card :
+          ℝ) ≤ L13 P.N (-0.14) * Aclean.card
+
+/-- Hypotheses of Lemma 3.6(4) on the special prime and the ancestors. -/
+def Params.AncestorHyp (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) : Prop :=
+  BaseHyp P g₀ g₁ ∧ D.q.Prime ∧ P.B < D.q ∧ D.q ≤ P.Q0 ∧ D.q ∉ P.Qexc ∧ D.rq < D.q ∧
+    P.NonSkewed D.q D.rq ∧ D.r ≤ (P.J + 1) / 2 ∧ Function.Injective D.astar ∧
+    (∀ t, 1 ≤ (D.astar t).1 ∧ (D.astar t).1 ≤ P.N ∧ 1 ≤ (D.astar t).2 ∧
+      (D.astar t).2 ≤ P.N ∧ Int.gcd (D.astar t).1 (D.astar t).2 = 1 ∧
+      4 * (P.Efun D.q : ℤ) < (D.astar t).1) ∧
+    (∀ t, 1 ≤ D.ystar t ∧ D.ystar t ≤ P.N ^ 2)
+
 /-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
 theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ (g₀ g₁ : ℕ) (D : AncestorData), BaseHyp P g₀ g₁ →
-      D.q.Prime → P.B < D.q → D.q ≤ P.Q0 → D.q ∉ P.Qexc → D.rq < D.q → P.NonSkewed D.q D.rq →
-      D.r ≤ (P.J + 1) / 2 →
-      Function.Injective D.astar →
-      (∀ t, 1 ≤ (D.astar t).1 ∧ (D.astar t).1 ≤ P.N ∧ 1 ≤ (D.astar t).2 ∧
-        (D.astar t).2 ≤ P.N ∧ Int.gcd (D.astar t).1 (D.astar t).2 = 1 ∧
-        4 * (P.Efun D.q : ℤ) < (D.astar t).1) →
-      (∀ t, 1 ≤ D.ystar t ∧ D.ystar t ≤ P.N ^ 2) →
-      ∃ Aclean ⊆ P.A0clean g₀ g₁ D,
-        (1 - exp (-34 * P.llN ^ 2)) * (P.latBoxPrim D.q D.rq).card ≤ Aclean.card ∧
-        ((P.Aalg g₀ g₁ D \ Aclean).card : ℝ) ≤ 5 * L13 P.N 1.50 ∧
-        (∀ w₁ ∈ Aclean, ∃ w₂ ∈ Aclean, P.APAdmissible D w₁ w₂) ∧
-        ∀ w₂ ∈ Aclean,
-          -- (a)
-          (((Aclean.erase w₂).filter fun w₁ => ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂).card : ℝ) ≤
-            L13 P.N 1.50 ∧
-          -- (b)
-          (((Aclean.erase w₂).filter fun w₁ =>
-              ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N).card :
-              ℝ) ≤ L13 P.N (-0.14) * Aclean.card := by
+    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
+      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean := by
   sorry
 
 end IntegerFactorization
