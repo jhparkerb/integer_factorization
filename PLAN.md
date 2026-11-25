@@ -750,3 +750,66 @@ multitape/multistack machine actually pays.
   step-for-step interleaving), all as statements.
 * (b) State C8 and every algorithmic item against it.
 * (c) State `theorem_1_1_of_classical` and finish M1.
+
+### 12.1 What the paper itself says about the model (owner question, 2026-11-25)
+
+**What the paper does say:**
+* Def 2.1 (`paper.txt:395`): a multitape TM with a read-once coin tape. Time = number of
+  transitions; space = cells visited.
+* The standard primitives of §2.1 (arithmetic `O(n²)`, LLL, AKS, perfect powers, sampling) are
+  quoted as black boxes with bit-operation costs. HvdH `O(n log n)` multiplication is mentioned
+  but never needed; schoolbook `O(n²)` suffices everywhere.
+* §6 Step 2 (`paper.txt:3840`) gives the memory layout informally:
+  * failed phases overwrite their scratch;
+  * every recursive `Factor` call "reuses a single recursive tape segment";
+  * `DescentTree` uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame;
+  * the relation store plus sealed array is `≤ L(1/3, 37)` bits.
+* Step-for-step interleaving with trial division is a two-thread simulation (separate tapes).
+
+**What the paper does not say:** the cost of moving the head across large arrays. It never
+discusses access patterns. Every phase is costed as if data access were free beyond the
+bit-operation count.
+
+**The budget has slack, and in one place only it does not** (§6 Step 4, `paper.txt:3960–4014`).
+
+| Term | Exponent | Room below 103.72 |
+|---|---|---|
+| recursive `Factor` calls on `x₁, y₁ ≤ √N/2` | 103.72 | none: this is the dominant term |
+| descent trees | 71.60 | ≈ 32 |
+| Gaussian elimination | 55 | ≈ 48 |
+| Lemma 5.2 | 38 | ≈ 65 |
+| Steps 1–2 | 37 | ≈ 66 |
+
+Every non-recursive phase therefore tolerates an extra multiplicative overhead of at least
+about `L(1/3, 30)`. That is more than a full scan of the phase's working memory per step:
+* the relation store is `L(37)`, accessed only `M_cap = L(21.15)` times;
+* Gaussian elimination: `R³ · R² = L(90.5)`;
+* the descent trees work in `polylog` frames.
+
+The recursive calls must be charged *without* any overhead proportional to the parent's memory.
+
+**Consequence for the design (refined option 1b, "frame-local RAM").** This is a deep-embedded
+first-order language with:
+* integer variables and arrays;
+* `coin`, `if`, `while`;
+* procedure calls, where each call gets a **fresh frame**.
+
+Cost of each primitive = the bit cost of the operation **plus the bit size of the current frame**
+(a "seek" charge). A call costs the size of the copied arguments and results plus the callee's
+own cost. Space = the sum of the frame sizes on the call stack.
+
+This model is simulated by a multitape/multistack machine with constant overhead: frames are
+laid out as a stack, and any access scans at most the current frame. The paper's layout
+("single recursive tape segment", "overwritten scratch") is exactly this.
+
+With the table above, every phase stays within budget:
+* Steps 1–2: `≤ L(54)`;
+* Step 3 bookkeeping: `L(58)`;
+* Gaussian elimination: `L(90.5)`;
+* Lemma 5.2: `≈ L(56)`;
+* descent: `≈ L(72)`.
+
+The recursive term is unchanged. Algorithms are much easier to write than in the pure stack
+language of option 1, and T0.8 stays a constant-overhead simulation.
+
+Before committing, the per-phase exponents above must be re-derived as part of T6.4.
