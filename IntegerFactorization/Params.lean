@@ -90,7 +90,10 @@ theorem lemma_2_8_3_chain : EvParams fun P =>
       ∑ t ∈ Finset.range r, log (2 * P.Efun (p t)) ≤
         8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ∧
       8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ≤ 0.40 * Lambda23 P.N := by
-  sorry
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
 /-- **L2.8(V)** `ParamsValid(N)` holds and `x_ch` has bit length `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
 theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by

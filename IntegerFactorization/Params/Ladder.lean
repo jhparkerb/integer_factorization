@@ -18,6 +18,7 @@ structure LargeN (N : ℕ) : Prop where
   logN : 10 ^ 4 ≤ log (N : ℝ)
   lam : 10 ^ 4 ≤ Lambda13 (N : ℝ)
   loglog : 105 ≤ log (log (N : ℝ))
+  Uloglog : 200 * log (log (N : ℝ)) ≤ Ups (N : ℝ)
 
 theorem eventually_Lambda13_ge (A : ℝ) : ∀ᶠ N : ℕ in atTop, A ≤ Lambda13 (N : ℝ) := by
   filter_upwards [eventually_log_ge (max (exp 1) (max A 0 ^ 3))] with N hN
@@ -28,10 +29,34 @@ theorem eventually_Lambda13_ge (A : ℝ) : ∀ᶠ N : ℕ in atTop, A ≤ Lambda
         rw [← rpow_natCast, ← rpow_mul (le_max_right _ _)]; norm_num
     _ ≤ _ := rpow_le_rpow (by positivity) h3 (by norm_num)
 
+/-- `Υ ≥ A ln ln N` eventually. -/
+theorem eventually_Ups_ge_loglog (A : ℝ) (hA : 0 ≤ A) :
+    ∀ᶠ N : ℕ in atTop, A * log (log (N : ℝ)) ≤ Ups (N : ℝ) := by
+  have h := (Real.isLittleO_pow_exp_atTop (n := 4)).bound
+    (show (0 : ℝ) < 1 / (A ^ 3 + 1) by positivity)
+  have h' := (tendsto_log_atTop.comp tendsto_log_nat).eventually h
+  filter_upwards [h', eventually_log_ge (exp 1)] with N hN he
+  simp only [Function.comp, norm_pow, norm_eq_abs, abs_exp] at hN
+  set t := log (log (N : ℝ))
+  have hl : 0 < log (N : ℝ) := lt_of_lt_of_le (exp_pos 1) he
+  have ht1 : 1 ≤ t := by rw [le_log_iff_exp_le hl]; exact he
+  have hU := Ups_pos (x := (N : ℝ)) (by linarith [exp_one_gt_d9])
+  have hcube : Ups (N : ℝ) ^ 3 = exp t / t := by
+    unfold Ups; rw [rpow_third_cube (div_nonneg hl.le (by linarith)), exp_log hl]
+  rw [abs_of_nonneg (by linarith)] at hN
+  refine (pow_le_pow_iff_left₀ (by positivity) hU.le (show 3 ≠ 0 by norm_num)).1 ?_
+  rw [hcube, le_div_iff₀ (by linarith)]
+  have h1 : (A * t) ^ 3 * t = A ^ 3 * t ^ 4 := by ring
+  rw [h1]
+  have h2 : (A ^ 3 + 1) * t ^ 4 ≤ exp t := by
+    rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)] at hN; linarith
+  nlinarith [pow_pos (by linarith : (0 : ℝ) < t) 4]
+
 theorem eventually_LargeN : ∀ᶠ N : ℕ in atTop, LargeN N := by
   filter_upwards [eventually_Ups_ge (10 ^ 4), eventually_Ups_pow_le, eventually_log_ge (10 ^ 4),
-    eventually_Lambda13_ge (10 ^ 4), eventually_loglog_ge 105] with N h1 h2 h3 h4 h5
-  exact ⟨h1, h2, h3, h4, h5⟩
+    eventually_Lambda13_ge (10 ^ 4), eventually_loglog_ge 105,
+    eventually_Ups_ge_loglog 200 (by norm_num)] with N h1 h2 h3 h4 h5 h6
+  exact ⟨h1, h2, h3, h4, h5, h6⟩
 
 namespace LargeN
 
@@ -531,6 +556,206 @@ theorem bucket_of_le_ycap {j p : ℕ} (hBp : P.B < p) (hp : p ≤ P.ycap j) :
       simpa using this
   · rw [show min (j + 2) P.J = P.J by omega, Y_of_ge hP hL le_rfl] at hp
     omega
+
+/-! ### Descent chains -/
+
+/-- Two-sided bound for `E_q`, with `K = e^{2Λ̂_{1/3}}/8`. -/
+theorem E_two_sided {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q / 2 - 1 ≤ P.Efun q ∧
+      (P.Efun q : ℝ) ≤ 2 * (exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q) + 1 := by
+  obtain ⟨-, -, hB0⟩ := B_log hP hL
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have h := expWin_bounds (hP.E_win q hBq hqQ)
+  rw [exp_add, exp_log (by positivity)] at h
+  obtain ⟨h1, h2⟩ := h
+  constructor
+  · calc _ = sqrt q / 8 * exp (2 * (P.Λ13h : ℝ)) / 2 - 1 := by ring
+      _ ≤ _ := h1
+  · calc (P.Efun q : ℝ) ≤ 2 * (sqrt q / 8 * exp (2 * (P.Λ13h : ℝ))) + 1 := h2
+      _ = _ := by ring
+
+theorem K_ge : (16 : ℝ) ≤ exp (2 * (P.Λ13h : ℝ)) / 8 := by
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hl := hL.lam
+  have := add_one_le_exp (2 * (P.Λ13h : ℝ))
+  linarith
+
+omit hP hL in
+theorem exp8_ge : (2048 : ℝ) ≤ exp 8 := by
+  have h : exp 8 = exp 1 ^ 8 := by rw [← exp_nat_mul]; norm_num
+  have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+  rw [h]
+  calc (2048 : ℝ) ≤ 2.7 ^ 8 := by norm_num
+    _ ≤ exp 1 ^ 8 := pow_le_pow_left₀ (by norm_num) he 8
+
+omit hP hL in
+theorem geom_916_le (r : ℕ) : ∑ t ∈ Finset.range r, (9 / 16 : ℝ) ^ t ≤ 16 / 7 := by
+  rw [geom_sum_eq (by norm_num)]
+  have : (0 : ℝ) ≤ (9 / 16) ^ r := by positivity
+  rw [div_le_iff_of_neg (by norm_num)]
+  linarith
+
+/-- One step of a descent chain: `E_{p'} · 8 < E_p` when `p ∈ I_j`, `p' ∈ I_{j'}`, `j' ≥ j + 2`. -/
+theorem chain_step {j j' p p' : ℕ} (hj : j < P.J) (hj' : j' < P.J) (hjj : j + 2 ≤ j')
+    (hq : P.InBucket j p) (hq' : P.InBucket j' p') : 8 * P.Efun p' < P.Efun p := by
+  obtain ⟨hBq, hqQ⟩ := bucket_range hP hL hq
+  obtain ⟨hBq', hqQ'⟩ := bucket_range hP hL hq'
+  obtain ⟨-, -, hb1, -⟩ := crude hP hL
+  have hl := hL.lam
+  have hK := K_ge hP hL
+  obtain ⟨hY1, hl1, -⟩ := Y_log hP hL (j := j + 1) (by omega)
+  obtain ⟨hY2, -, hl2⟩ := Y_log hP hL (j := j + 2) (by omega)
+  have hx := x_gt hP hL (j := j + 1) (by omega)
+  have hdiff : log (P.Y (j + 2) : ℝ) + 8 ≤ log (P.Y (j + 1) : ℝ) := by
+    rw [show j + 2 = (j + 1) + 1 by ring, pow_succ] at hl2
+    nlinarith
+  have hYY : 2048 * (P.Y (j + 2) : ℝ) ≤ P.Y (j + 1) := by
+    have := exp_le_exp.2 hdiff
+    rw [exp_add, exp_log hY2, exp_log hY1] at this
+    nlinarith [exp8_ge]
+  have hp1 : (p' : ℝ) ≤ P.Y (j + 2) := by
+    have := Y_anti hP hL hjj hj'
+    exact_mod_cast hq'.2.trans this
+  have hp0 : (P.Y (j + 1) : ℝ) < p := by exact_mod_cast hq.1
+  have hpp : 2048 * (p' : ℝ) ≤ p := by linarith
+  have hsq : 45 * sqrt (p' : ℝ) ≤ sqrt (p : ℝ) := by
+    rw [show (45 : ℝ) = sqrt (45 ^ 2) by rw [sqrt_sq (by norm_num)], ← sqrt_mul (by norm_num)]
+    exact sqrt_le_sqrt (by linarith)
+  have hs1 : 1 ≤ sqrt (p' : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]
+    exact sqrt_le_sqrt (by
+      have : 1 ≤ p' := by omega
+      exact_mod_cast this)
+  obtain ⟨hE0, -⟩ := E_two_sided hP hL hBq hqQ
+  obtain ⟨-, hE1⟩ := E_two_sided hP hL hBq' hqQ'
+  set K := exp (2 * (P.Λ13h : ℝ)) / 8
+  have h1 : K * (45 * sqrt (p' : ℝ)) ≤ K * sqrt (p : ℝ) :=
+    mul_le_mul_of_nonneg_left hsq (by linarith)
+  have h2 : 16 * 1 ≤ K * sqrt (p' : ℝ) := mul_le_mul hK hs1 (by norm_num) (by linarith)
+  have : (8 * P.Efun p' : ℝ) < P.Efun p := by nlinarith
+  exact_mod_cast this
+
+/-- One term of the chain sum: `ln(2 E_p) ≤ ½ (9/16)^t ℓ̂_Q + 2Λ_{1/3} + 5` for `p ∈ I_j`, `j ≥ 2t`. -/
+theorem chain_term {t j p : ℕ} (hj : j < P.J) (hjt : 2 * t ≤ j) (hq : P.InBucket j p) :
+    log (2 * (P.Efun p : ℝ)) ≤ P.ℓQ / 2 * (9 / 16 : ℝ) ^ t + (2 * Lambda13 (P.N : ℝ) + 5) := by
+  obtain ⟨hBq, hqQ⟩ := bucket_range hP hL hq
+  obtain ⟨-, -, hB0⟩ := B_log hP hL
+  obtain ⟨-, -, hb1, -⟩ := crude hP hL
+  have hl := hL.lam
+  have hK := K_ge hP hL
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hQ0 : (0 : ℝ) ≤ P.ℓQ := by
+    have := x_gt hP hL hj
+    have : (0 : ℝ) < (3 / 4) ^ j := by positivity
+    by_contra h; push Not at h; nlinarith
+  have hq0 : (0 : ℝ) < p := lt_trans hB0 (by exact_mod_cast hBq)
+  obtain ⟨-, -, hlY⟩ := Y_log hP hL hj
+  have hlp : log (p : ℝ) ≤ (9 / 16 : ℝ) ^ t * P.ℓQ + 2 := by
+    have h1 := (log_le_log hq0 (by exact_mod_cast hq.2)).trans hlY
+    have h2 : (3 / 4 : ℝ) ^ j ≤ (9 / 16) ^ t := by
+      rw [show (9 / 16 : ℝ) = (3 / 4) ^ 2 by norm_num, ← pow_mul]
+      exact pow_le_pow_of_le_one (by norm_num) (by norm_num) hjt
+    have := mul_le_mul_of_nonneg_right h2 hQ0
+    linarith
+  obtain ⟨-, hE1⟩ := E_two_sided hP hL hBq hqQ
+  set K := exp (2 * (P.Λ13h : ℝ)) / 8
+  have hs1 : 1 ≤ sqrt (p : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]
+    exact sqrt_le_sqrt (by
+      have : 1 ≤ p := by omega
+      exact_mod_cast this)
+  have hRHS : 0 ≤ P.ℓQ / 2 * (9 / 16 : ℝ) ^ t + (2 * Lambda13 (P.N : ℝ) + 5) := by
+    have : (0 : ℝ) ≤ P.ℓQ / 2 * (9 / 16 : ℝ) ^ t := by positivity
+    linarith
+  rcases eq_or_lt_of_le (Nat.zero_le (P.Efun p)) with h0 | h0
+  · rw [← h0]; simpa using hRHS
+  have hE0 : (0 : ℝ) < P.Efun p := by exact_mod_cast h0
+  have hK0 : 0 < K := by linarith
+  have hKs : 1 ≤ K * sqrt (p : ℝ) := by nlinarith
+  have h6 : 2 * (P.Efun p : ℝ) ≤ 6 * (K * sqrt (p : ℝ)) := by linarith
+  have hlog := log_le_log (by positivity) h6
+  have hsplit : log (6 * (K * sqrt (p : ℝ))) = log 6 + log K + log (p : ℝ) / 2 := by
+    rw [log_mul (by norm_num) (by positivity), log_mul hK0.ne' (by positivity),
+      log_sqrt hq0.le]; ring
+  rw [hsplit] at hlog
+  have hlK : log K ≤ 2 * Lambda13 (P.N : ℝ) + 2 := by
+    simp only [K]
+    rw [log_div (exp_pos _).ne' (by norm_num), log_exp]
+    have := log_nonneg (show (1 : ℝ) ≤ 8 by norm_num)
+    linarith
+  have hl6 : log (6 : ℝ) ≤ 2 := by
+    rw [log_le_iff_le_exp (by norm_num)]
+    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+    nlinarith
+  have : P.ℓQ / 2 * (9 / 16 : ℝ) ^ t = ((9 / 16 : ℝ) ^ t * P.ℓQ) / 2 := by ring
+  rw [this]
+  linarith
+
+theorem chain (r : ℕ) (p j : ℕ → ℕ)
+    (hb : ∀ t < r, j t < P.J ∧ P.InBucket (j t) (p t))
+    (hs : ∀ t, t + 1 < r → j t + 2 ≤ j (t + 1)) :
+    r ≤ (P.J + 1) / 2 ∧ ((P.J + 1) / 2 : ℕ) ≤ 0.65 * log (log P.N) ∧
+      (∀ t, t + 1 < r → 8 * P.Efun (p (t + 1)) < P.Efun (p t)) ∧
+      ∑ t ∈ Finset.range r, log (2 * P.Efun (p t)) ≤
+        8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ∧
+      8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ≤ 0.40 * Lambda23 P.N := by
+  have hJl := J_le hP hL
+  have hll := hL.loglog
+  have hl := hL.lam
+  have hUl := hL.Uloglog
+  obtain ⟨-, hq1, hq2⟩ := Q0_facts hP hL
+  obtain ⟨-, e2⟩ := hL.scales
+  have hQn := abs_le.1 (ℓQ_near hP hL)
+  -- `j_t ≥ 2t`
+  have hj2 : ∀ t < r, 2 * t ≤ j t := by
+    intro t ht
+    induction t with
+    | zero => omega
+    | succ k ih => have := hs k ht; have := ih (by omega); omega
+  have hr : r ≤ (P.J + 1) / 2 := by
+    rcases Nat.eq_zero_or_pos r with h | h
+    · omega
+    · have h1 := hj2 (r - 1) (by omega)
+      have h2 := (hb (r - 1) (by omega)).1
+      omega
+  have hJ2 : (((P.J + 1) / 2 : ℕ) : ℝ) ≤ 0.65 * log (log P.N) := by
+    have : (((P.J + 1) / 2 : ℕ) : ℝ) ≤ ((P.J + 1 : ℕ) : ℝ) / 2 := Nat.cast_div_le
+    push_cast at this; linarith
+  have hr' : (r : ℝ) ≤ 0.65 * log (log P.N) :=
+    le_trans (by exact_mod_cast hr) hJ2
+  have hΛ23 : 0 ≤ Lambda23 (P.N : ℝ) := by
+    rw [e2]; exact mul_nonneg (by linarith [hL.U]) (by linarith)
+  refine ⟨hr, hJ2, fun t ht => chain_step hP hL (hb t (by omega)).1 (hb (t + 1) ht).1 (hs t ht)
+    (hb t (by omega)).2 (hb (t + 1) ht).2, ?_, by linarith⟩
+  calc ∑ t ∈ Finset.range r, log (2 * (P.Efun (p t) : ℝ))
+      ≤ ∑ t ∈ Finset.range r, (P.ℓQ / 2 * (9 / 16 : ℝ) ^ t + (2 * Lambda13 (P.N : ℝ) + 5)) := by
+        apply Finset.sum_le_sum
+        intro t ht
+        rw [Finset.mem_range] at ht
+        exact chain_term hP hL (hb t ht).1 (hj2 t ht) (hb t ht).2
+    _ = P.ℓQ / 2 * ∑ t ∈ Finset.range r, (9 / 16 : ℝ) ^ t +
+          r * (2 * Lambda13 (P.N : ℝ) + 5) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+          nsmul_eq_mul]
+    _ ≤ P.ℓQ / 2 * (16 / 7) + r * (2 * Lambda13 (P.N : ℝ) + 5) := by
+        have hQ0 : (0 : ℝ) ≤ P.ℓQ / 2 := by
+          have hbig : (10 ^ 8 : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith [hL.U]
+          linarith
+        have := mul_le_mul_of_nonneg_left (geom_916_le r) hQ0
+        linarith
+    _ ≤ 8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N := by
+        rw [e2]
+        set l2 := log (log (P.N : ℝ))
+        set l3 := Lambda13 (P.N : ℝ)
+        have h1 : (r : ℝ) * (2 * l3 + 5) ≤ 0.65 * l2 * (2 * l3 + 5) :=
+          mul_le_mul_of_nonneg_right hr' (by positivity)
+        have h2 : 200 * l2 * l3 ≤ Ups (P.N : ℝ) * l3 :=
+          mul_le_mul_of_nonneg_right hUl (by positivity)
+        have h3 : 5 * l2 ≤ 0.001 * l2 * l3 := by nlinarith
+        have h4 : (1 : ℝ) ≤ Ups (P.N : ℝ) * l3 := by nlinarith
+        have h5 : 0.65 * l2 * (2 * l3 + 5) = 1.3 * (l2 * l3) + 0.65 * (5 * l2) := by ring
+        nlinarith
 
 end Ladder
 
