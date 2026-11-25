@@ -1102,4 +1102,144 @@ theorem findS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (fr0 : Frame) (h
 
 end FS
 
+/-! ### Updating the basis array -/
+
+theorem encB_set {n m : ℕ} (c : ℕ → Fin m → ℤ) {j s : ℕ} (hj : j < n) (hs : s < m) (v : ℤ) :
+    (encB n m c).set (j * m + s) v =
+      encB n m (fun row col => if row = j ∧ (col : ℕ) = s then v else c row col) := by
+  apply List.ext_getElem (by simp [encB])
+  intro p h1 h2
+  rw [List.getElem_set]
+  simp only [encB, List.getElem_map, List.getElem_range]
+  have hm : 0 < m := by omega
+  have hpm : p % m < m := Nat.mod_lt _ hm
+  rw [dite_eq_left hpm, dite_eq_left hpm]
+  split_ifs with h3 h4 h4
+  · rfl
+  · exfalso; apply h4
+    subst h3
+    constructor
+    · rw [Nat.mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt hs, add_zero]
+    · simp [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hs]
+  · exfalso; apply h3
+    obtain ⟨h4a, h4b⟩ := h4
+    have := Nat.div_add_mod p m
+    rw [← h4a, ← h4b]; linarith [this, Nat.mul_comm m (p / m)]
+  · rfl
+
+section Red
+
+variable {n m Z : ℕ} {procs : List Stmt}
+
+/-- Time of `redS`. -/
+def Tred (n m Z : ℕ) : ℕ :=
+  Cs n m Z + (Cs n m Z + ((m - 0) * (Cs n m Z + (Cs n m Z + Cs n m Z)) + Cs n m Z))
+
+theorem redS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {fj fi : ℕ}
+    (hfj : fj < n) (hfi : fi < fj) (fr0 : Frame) (h0B : Base n m Z fr0)
+    (h0A : fr0.getAr 0 = encB n m c) (h0T : fr0.getAr 1 = tab c n (n * n))
+    (h011 : fr0.getSc 11 = fj) (h012 : fr0.getSc 12 = fi)
+    (hr : |roundQ (lam c fj fi) (dz c (fi + 1))| ≤ Z)
+    (hnew : ∀ s : Fin m, |c fj s - roundQ (lam c fj fi) (dz c (fi + 1)) * c fi s| ≤ Z) :
+    Spec procs P.redS (fun fr => fr = fr0)
+      (fun fr => Base n m Z fr ∧
+        fr.getAr 0 = encB n m (reduce c fj fi (roundQ (lam c fj fi) (dz c (fi + 1)))) ∧
+        fr.getAr 1 = fr0.getAr 1 ∧ ∀ x, x ≠ 6 → x ≠ 14 → fr.getSc x = fr0.getSc x)
+      (Tred n m Z) (Fb n m Z) := by
+  set r := roundQ (lam c fj fi) (dz c (fi + 1))
+  unfold P.redS Tred
+  apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 14 = r ∧
+      ∀ x, x ≠ 14 → fr.getSc x = fr0.getSc x)
+  · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
+      (by simp [Expr.nodes])
+    intro fr hfr; rw [hfr]
+    have e1 : evalE fr0 (P.Tat (P.V 11) (P.V 12)) = lam c fj fi := by
+      rw [eval_Tat h0B.hn (j := fj) (i := fi) (by simp [evalE, h011]) (by simp [evalE, h012]), h0T,
+        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos hfi.le]; rfl
+    have e2 : evalE fr0 (P.Tat (P.V 12) (P.V 12)) = dz c (fi + 1) := by
+      rw [eval_Tat h0B.hn (j := fi) (i := fi) (by simp [evalE, h012]) (by simp [evalE, h012]), h0T,
+        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
+    have ev : evalE fr0 (.div (.add (.mul (P.C 2) (P.Tat (P.V 11) (P.V 12)))
+        (P.Tat (P.V 12) (P.V 12))) (.mul (P.C 2) (P.Tat (P.V 12) (P.V 12)))) = r := by
+      simp only [evalE] at e1 e2 ⊢; rw [e1, e2]; rfl
+    rw [ev]
+    exact ⟨h0B, hr, h0B.setSc (by norm_num) (by norm_num) (by norm_num) hr, rfl, by simp,
+      fun x h14 => by simp [h14]⟩
+  -- partial updates of row `fj`
+  set cs : ℕ → ℕ → Fin m → ℤ := fun t row col =>
+    if row = fj ∧ (col : ℕ) < t then c fj col - r * c fi col else c row col
+  have cs0 : cs 0 = c := by funext row col; simp [cs]
+  have csm : cs m = reduce c fj fi r := by
+    funext row col
+    simp only [cs, reduce, Function.update_apply]
+    by_cases h : row = fj
+    · subst h; simp [col.2]
+    · simp [h]
+  apply specFor 0 m (fun t fr => Base n m Z fr ∧ fr.getAr 0 = encB n m (cs t) ∧
+      fr.getAr 1 = fr0.getAr 1 ∧ fr.getSc 6 = t ∧ fr.getSc 14 = r ∧
+      ∀ x, x ≠ 6 → x ≠ 14 → fr.getSc x = fr0.getSc x)
+    hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC]) (by simp [Expr.nodes])
+    (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hmZ
+  · rintro fr ⟨hB, har, h14, hx⟩
+    refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
+      (by simp [evalE]), ?_, ?_, by simp [evalE], by simp [h14], fun x h6 h14' => by simp [h6, hx x h14']⟩
+    · rw [Frame.getAr_setSc, cs0]; simp only [Frame.getAr, har]; exact h0A
+    · rw [Frame.getAr_setSc]; simp only [Frame.getAr, har]
+  · rintro t fr ⟨hB, -, -, h6, -, -⟩
+    exact ⟨hB, h6, by simp [evalE, hB.hm]⟩
+  · intro t _ htm
+    apply specSetB hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (by simp [Expr.SmallC])
+      (by simp [Expr.nodes])
+    rintro fr ⟨hB, hA, hT, h6, h14, hx⟩
+    have e11 : evalE fr (P.V 11) = (fj : ℤ) := by simp [evalE, hx 11 (by norm_num) (by norm_num), h011]
+    have e12 : evalE fr (P.V 12) = (fi : ℤ) := by simp [evalE, hx 12 (by norm_num) (by norm_num), h012]
+    have e6 : evalE fr (P.V 6) = (t : ℤ) := by simp [evalE, h6]
+    have b1 := eval_Bat (cs t) hA hB.hm e11 e6 hfj htm
+    have b2 := eval_Bat (cs t) hA hB.hm e12 e6 (by omega) htm
+    have hidx : evalE fr (P.idx2 (P.V 11) (P.V 6) 1) = ((fj * m + t : ℕ) : ℤ) := by
+      show evalE fr (P.V 11) * evalE fr (P.V 1) + evalE fr (P.V 6) = _
+      rw [e11, e6, show evalE fr (P.V 1) = m from hB.hm]; push_cast; ring
+    have hval : evalE fr (.sub (P.Bat (P.V 11) (P.V 6)) (.mul (P.V 14) (P.Bat (P.V 12) (P.V 6)))) =
+        c fj ⟨t, htm⟩ - r * c fi ⟨t, htm⟩ := by
+      simp only [evalE] at b1 b2 ⊢
+      rw [b1, b2]
+      simp [cs, h14, show fi ≠ fj by omega]
+    rw [hval, hidx]
+    simp only [Int.toNat_natCast]
+    have hlt : fj * m + t < n * m := by nlinarith
+    have hnewB : (fr.getAr 0).set (fj * m + t) (c fj ⟨t, htm⟩ - r * c fi ⟨t, htm⟩) =
+        encB n m (cs (t + 1)) := by
+      rw [hA, encB_set _ hfj htm]
+      congr 1
+      funext row col
+      simp only [cs]
+      by_cases h1 : row = fj
+      · subst h1
+        by_cases h2 : (col : ℕ) = t
+        · have : col = ⟨t, htm⟩ := Fin.ext h2
+          subst this; simp
+        · simp [h2]; split_ifs <;> first | rfl | omega
+      · simp [h1]
+    rw [hnewB]
+    have hB1 : Base n m Z (fr.setAr 0 (encB n m (cs (t + 1)))) := by
+      apply hB.setB (encB_length _)
+      intro v hv
+      simp only [encB, List.mem_map, List.mem_range] at hv
+      obtain ⟨p, hp, rfl⟩ := hv
+      split_ifs with hpm
+      · simp only [cs]
+        split_ifs
+        · exact hnew _
+        · exact hB.Bb _ (by rw [hA]; simp only [encB, List.mem_map, List.mem_range]
+                            exact ⟨p, hp, by rw [dif_pos hpm]; simp [cs]; intro h1 h2; omega⟩)
+      · simp
+    refine ⟨hB, hnew ⟨t, htm⟩, by positivity, hlt, hB1, by simp [h6], ?_⟩
+    refine ⟨hB1.setSc (by norm_num) (by norm_num) (by norm_num) (by
+      rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : t + 1 ≤ Z)),
+      by simp, by simp [hT], by simp, by simp [h14], fun x h6' h14' => by simp [h6', hx x h6' h14']⟩
+  · rintro fr ⟨hB, hA, hT, -, -, hx⟩
+    exact ⟨hB, by rw [hA, csm], hT, hx⟩
+
+end Red
+
 end IntegerFactorization.LLL
