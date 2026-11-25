@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 55 declarations depend on `sorryAx`. 49 are direct holes (inventory in §0.4).
+* **Audit:** 54 declarations depend on `sorryAx`. 48 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -82,7 +82,7 @@ Mathlib contribution.
 | `Statement.lean` | `theorem_1_1` (frozen) | T6.6 |
 | `Model/Compile.lean` | `Model.compile` | T0.8 |
 | `ParamsComp.lean` | `lemma_2_8_0` | L2.8(0) |
-| `Prop22Box.lean` | `prop22_parallelepiped`, `prop22_box` | P2.2(1′), P2.2(2) |
+| `Prop22Box.lean` | `prop22_box` | P2.2(2) |
 | `Prop24.lean` | `prop_2_4` | P2.4 |
 | `Alg/Lengths.lean` | `prop_2_5_1`, `lenK_mul`, `lenK_one`, `prop_2_5_2` | P2.5(1), P2.5(2) |
 | `Sec3/Gevrey.lean` | `lemma_3_1` | L3.1 |
@@ -370,8 +370,8 @@ Before proving any of these, check whether a **weaker** statement suffices for i
 
 - [x] **P2.2(1)** index, dual lattice and LLL bound
   lean: `Prop22.lean` :: `polyForm_surjective`, `dual_char`, `dual_sup_norm_ge`; `Prop22LLL.lean` :: `prop22_LLL`
-- [s] **P2.2(1′)** fundamental parallelepiped: `|det B| = N`, `sup ‖z‖∞ ≤ n 2^{(n+1)/2} G`
-  lean: `Prop22Box.lean` :: `prop22_parallelepiped`
+- [x] **P2.2(1′)** fundamental parallelepiped: `|det B| = N`, `sup ‖z‖∞ ≤ n 2^{(n+1)/2} G`
+  lean: `Prop22Box.lean` :: `prop22_parallelepiped` (with `polyFormLin`, `lambda_det` via Mathlib `Submodule.natAbs_det_basis_change`)
   deps: P2.2(1) · paper: 4016 · size: S
 - [s] **P2.2(2)** box counts on cosets `M₀/N (1 ∓ c d₀η/W_min)`
   lean: `Prop22Box.lean` :: `prop22_box`
@@ -668,6 +668,7 @@ substitution.
 | 2026-11-25 | L2.8(S,1,2,3,4,V) | 57 (51 direct holes) | Lemma 2.8 proved except computability L2.8(0). New files `Asymp/Growth.lean`, `Params/{Defs,Basic,Ladder,Part2,Exists,Tuned,Cases}.lean`. |
 | 2026-11-25 | L4.2(4) | 56 (50 direct holes) | Laplace sub-averaging proved. |
 | 2026-11-25 | L4.2(1) | 55 (49 direct holes) | `lemma_4_2_1` moved to `Sec4/Lemma421.lean` and proved; Gauss mod-p lemma. |
+| 2026-11-25 | P2.2(1′) | 54 (48 direct holes) | `|det B| = N` and parallelepiped bound. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)

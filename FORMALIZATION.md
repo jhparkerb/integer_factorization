@@ -27,7 +27,7 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 55 declarations depend on `sorryAx`, of which 49 are direct holes. No non-standard
+* **Audit:** 54 declarations depend on `sorryAx`, of which 48 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -77,7 +77,7 @@ Legend:
 | §2.1 primitives: arithmetic, LLL, Gaussian elimination | — | — | programs + cost proofs (PLAN T0.4, T0.4b) |
 | §2.1 primitives: AKS | 🔶 | `ClassicalInputs.lean` `AKSSpec` (C8) | left unproved (owner decision) |
 | **Prop 2.2(1)** index, dual lattice, LLL bound | ✅ | `Prop22.lean`, `Prop22LLL.lean` `prop22_LLL` | — |
-| Prop 2.2(1′),(2) parallelepiped, box counts | 📝 | `Prop22Box.lean` `prop22_parallelepiped`, `prop22_box` | proofs |
+| Prop 2.2(1′),(2) parallelepiped, box counts | 🟡 | `Prop22Box.lean` `prop22_parallelepiped` ✅, `prop22_box` 📝 | box counts |
 | **Prop 2.3(1)** Lagrange–Gauss | ✅ (math), 📝 (cost) | `Lattice2.lean` `lagrangeGauss_spec`; `Sec3/Algorithms.lean` `prop_2_3_1_cost` | cost proof |
 | **Prop 2.3(2)** smooth modular-ratio splitting | ✅ | `Prop23.lean` `prop23_2` | — |
 | Prop 2.4 equidistribution | 📝 | `Prop24.lean` `prop_2_4` | proof |
