@@ -27,7 +27,7 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 53 declarations depend on `sorryAx`, of which 47 are direct holes. No non-standard
+* **Audit:** 47 declarations depend on `sorryAx`, of which 45 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -81,7 +81,7 @@ Legend:
 | **Prop 2.3(1)** Lagrange–Gauss | ✅ (math), 📝 (cost) | `Lattice2.lean` `lagrangeGauss_spec`; `Sec3/Algorithms.lean` `prop_2_3_1_cost` | cost proof |
 | **Prop 2.3(2)** smooth modular-ratio splitting | ✅ | `Prop23.lean` `prop23_2` | — |
 | Prop 2.4 equidistribution | 📝 | `Prop24.lean` `prop_2_4` | proof |
-| Prop 2.5(1) length valuations | 📝 | `Alg/Lengths.lean` `prop_2_5_1`, `lenK_mul`, `lenK_one` | proofs |
+| Prop 2.5(1) length valuations | 🟡 | `Alg/Lengths.lean` `lenK_mul`, `lenK_one` ✅, `prop_2_5_1` 📝 | comparison with `𝓞_K` for `p ∤ Δ̃` |
 | Prop 2.5(2) `#V_A/(K^×)²` bound; `f̃′(θ)𝒪_K ⊆ ℤ[θ]` | 🟡 | `Alg/Lengths.lean` `prop_2_5_2` 📝; `Prop25.lean` ✅ | dimension bound |
 | Prop 2.6 classical inputs | 🔶 | `ClassicalInputs.lean` `PNTWithError`, `BrunTitchmarsh`, `PolyaVinogradov`, `LandauPage`, `LargeSieve`, `DedekindZetaContinuation`, `StarkLemma`, `EffectiveChebotarev` | stretch goal M7 |
 | Def 2.7 parameters | ✅ (definitions) | `Params/Defs.lean` `Params`, `Params.Spec`, `EvParams` | — |

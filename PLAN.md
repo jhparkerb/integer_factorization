@@ -14,10 +14,9 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 53 declarations depend on `sorryAx`. 47 are direct holes (inventory in §0.4).
-  `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
-  `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
-  `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
+* **Audit:** 47 declarations depend on `sorryAx`. 45 are direct holes (inventory in §0.4).
+  `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
+  `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** leaf-first proving; see §11.
 
 ### Build, audit, version control
@@ -84,7 +83,7 @@ Mathlib contribution.
 | `ParamsComp.lean` | `lemma_2_8_0` | L2.8(0) |
 | `Prop22Box.lean` | `prop22_box` | P2.2(2) |
 | `Prop24.lean` | `prop_2_4` | P2.4 |
-| `Alg/Lengths.lean` | `prop_2_5_1`, `lenK_mul`, `lenK_one`, `prop_2_5_2` | P2.5(1), P2.5(2) |
+| `Alg/Lengths.lean` | `prop_2_5_1`, `prop_2_5_2` | P2.5(1), P2.5(2) |
 | `Sec3/Gevrey.lean` | `lemma_3_1` | L3.1 |
 | `Sec3/HybridLargeSieve.lean` | `lemma_3_2` | L3.2 |
 | `Sec3/Brun.lean` | `lemma_3_3_1`, `lemma_3_3_2` | L3.3 |
@@ -394,12 +393,12 @@ Before proving any of these, check whether a **weaker** statement suffices for i
   - [ ] P2.4c discrete-vs-continuous `|q_k(z) − q̃_k(z)| ≤ ε_k/(W₀Cᵏ)` by induction.
   - [ ] P2.4d layer-cake identity and the two displayed bounds.
   - [ ] P2.4e summation-by-parts tail bound.
-- [s] **P2.5(1)** length valuations
-  lean: `Alg/Lengths.lean` :: `prop_2_5_1`, `lenK_mul`, `lenK_one` `[s]`; `lenK_inv` (proved from them); defs `monoOrder`, `lenAt`, `lenK`, `discTilde`
+- [~] **P2.5(1)** length valuations
+  lean: `Alg/Lengths.lean` :: `lenK_mul`, `lenK_one`, `lenK_inv` ✅ (via Mathlib `Ring.ord`; helpers `Lengths.lenAt_mul`, `Lengths.lenAt_ne_top`, `Lengths.lenK_eq`, `Lengths.exists_rep`); `prop_2_5_1` `[s]`; defs `monoOrder`, `lenAt`, `lenK`, `discTilde`
+  Remaining in `prop_2_5_1`: only the `p ∤ Δ̃` comparison with `𝓞_K` (the first two parts follow from the helpers).
   deps: T0.7 · paper: 4325 · size: M
-  - [ ] finiteness and additivity of `lenAt` (short exact sequence; Mathlib `Module.length`, see
-    also `RingTheory/OrderOfVanishing`);
-  - [ ] `lenK` is well defined and multiplicative-to-additive;
+  - [x] finiteness and additivity of `lenAt` (Mathlib `Ring.ord_mul`, `Ring.ord_ne_top`);
+  - [x] `lenK` is well defined and multiplicative-to-additive;
   - [ ] for `p ∤ Δ̃`: maximal ideals of `A` over `p` biject with primes of `𝒪_K`, and the lengths
     agree.
 - [~] **P2.5(2)** `#(V_A/(K^×)²) ≤ 2^{2d log₂(|Δ̃|+4) + d}`, and `f̃′(θ)𝒪_K ⊆ A`
@@ -669,6 +668,7 @@ substitution.
 | 2026-11-25 | L4.2(1) | 55 (49 direct holes) | `lemma_4_2_1` moved to `Sec4/Lemma421.lean` and proved; Gauss mod-p lemma. |
 | 2026-11-25 | P2.2(1′) | 54 (48 direct holes) | `|det B| = N` and parallelepiped bound. |
 | 2026-11-25 | L3.5(1) (math part) | 53 (47 direct holes) | Support, size and value of `w̃` via permutation counting. |
+| 2026-11-25 | P2.5(1) (`lenK_mul`, `lenK_one`) | 47 (45 direct holes) | `VA`, `VA'`, `jointKernel`, `lenK_inv` now sorry-free. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
