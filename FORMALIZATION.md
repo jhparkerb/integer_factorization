@@ -74,9 +74,10 @@ Legend:
 |---|---|---|---|
 | **Thm 1.1** | 📝 | `Statement.lean` `theorem_1_1`; `Main.lean` `theorem_1_1_of_classical` (proved from the items below) | everything below |
 | Def 2.1 machine model | ✅ | `Statement.lean` `LVMachine` | — |
-| §2.1 cost model and compilation | 📝 | `Model/Prog.lean` (definitions ✅); `Model/Compile.lean` `compile` | compilation proof; generic cost lemmas |
+| §2.1 cost model and compilation | 📝 | `Model/Prog.lean` (definitions ✅); `Model/Hoare.lean` program logic ✅; `Model/Compile.lean` `compile` | compilation proof; remaining generic lemmas (coins, restarts); input encoding (PLAN §9) |
 | §2.1 primitives: monic irreducibles over 𝔽₃ | ✅ (math) | Mathlib Rabin test; `IrredCount.lean` `exists_many_irreducible` | the sampler as a program |
-| §2.1 primitives: arithmetic, LLL, Gaussian elimination | — | — | programs + cost proofs (PLAN T0.4, T0.4b) |
+| §2.1 primitive: LLL | ✅ | `Lattice/LLLTerm.lean` `lll_correct`; `Lattice/LLLMain.lean` `lllS_spec`, `lllCall_spec`; `Lattice/LLLCost.lean` `Tlll_le` (time `≤ 2^34 S^12`), `Fb_le` | — |
+| §2.1 primitives: arithmetic, Gaussian elimination | — | — | programs + cost proofs (PLAN T0.4) |
 | §2.1 primitives: AKS | 🔶 | `ClassicalInputs.lean` `AKSSpec` (C8) | left unproved (owner decision) |
 | **Prop 2.2(1)** index, dual lattice, LLL bound | ✅ | `Prop22.lean`, `Prop22LLL.lean` `prop22_LLL` | — |
 | Prop 2.2(1′),(2) parallelepiped, box counts | 🟡 | `Prop22Box.lean` `prop22_parallelepiped` ✅, `prop22_box` 📝 | box counts |
