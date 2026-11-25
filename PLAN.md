@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 57 declarations depend on `sorryAx`. 51 are direct holes (inventory in §0.4).
+* **Audit:** 56 declarations depend on `sorryAx`. 50 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -92,7 +92,7 @@ Mathlib contribution.
 | `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4a`, `lemma_3_5_4b` | L3.5(2–4) |
 | `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3`, `lemma_3_6_4` | L3.6(1–4) |
 | `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
-| `Sec4/Laplace.lean` | `lemma_4_2_1`, `lemma_4_2_2_tails`, `lemma_4_2_3`, `lemma_4_2_4` | L4.2(1–4) |
+| `Sec4/Laplace.lean` | `lemma_4_2_1`, `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(1–3) |
 | `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` | L4.2(2) |
 | `Sec4/Level0.lean` | `lemma_4_3` | L4.3 |
 | `Sec4/Concentration.lean` | `lemma_4_4_1`, `lemma_4_4_2` | L4.4 |
@@ -538,8 +538,8 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **L4.2(3)** fiber tail, mod-N decoupling, expectation transfer
   lean: `lemma_4_2_3` (with `EvalData`)
   deps: P2.2(2), L4.2(2) · paper: 2468–2564 · size: L
-- [s] **L4.2(4)** multiplicative Laplace sub-averaging
-  lean: `lemma_4_2_4`
+- [x] **L4.2(4)** multiplicative Laplace sub-averaging
+  lean: `lemma_4_2_4` (helpers `PolyCtx.GLap_shift_le/ge`, `PolyCtx.shift_sum_bounds`)
   deps: D4.1 · paper: 2565–2590 · size: S
 - [s] **L4.3** level-0 rational smoothing — **hard**
   lean: `Sec4/Level0.lean` :: `lemma_4_3` (defs `Gbox`, `rootPrimes`, `rrat`, `zab`, `Rq0`, `slopeBin`, `binCount`, `RationallyGood`, `goodRootPrimes`)
@@ -651,6 +651,7 @@ substitution.
 | 2026-11-25 | D4.5, D6.1 | The program is not written yet. | `factorProgram aks pp` is a sorried definition with entry points `factor`, `outerPhase`, `descent`. |
 | 2026-11-25 | T6.2, T6.4 | Exponents | Program level: time 104, space 38, as the paper's proof gives. `theorem_1_1_of_classical` turns these into 105 and 40 via `LeL13_transfer`. |
 
+| 2026-11-25 | L4.2(4) | The statement is false when `U = ∅` and `εtail < 0` (the lower bound becomes `−εtail ≤ 0`). | Added the hypothesis `0 ≤ εtail` (implicit in the paper; the lemma had no users). |
 ---
 
 ## 10. Progress log
@@ -665,6 +666,7 @@ substitution.
 
 | 2026-11-25 | T0.1 | 65 (59 direct holes) | `LeL13_transfer` proved (moved to `Asymp/LNotation.lean`), plus `polylog_le_L13`, `LeL13` closure lemmas, `Fc = L13` bridge. |
 | 2026-11-25 | L2.8(S,1,2,3,4,V) | 57 (51 direct holes) | Lemma 2.8 proved except computability L2.8(0). New files `Asymp/Growth.lean`, `Params/{Defs,Basic,Ladder,Part2,Exists,Tuned,Cases}.lean`. |
+| 2026-11-25 | L4.2(4) | 56 (50 direct holes) | Laplace sub-averaging proved. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)

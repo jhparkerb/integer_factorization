@@ -27,7 +27,7 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 57 declarations depend on `sorryAx`, of which 51 are direct holes. No non-standard
+* **Audit:** 56 declarations depend on `sorryAx`, of which 50 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -93,7 +93,7 @@ Legend:
 | **Lemma 3.5** Siegel-free AP asymptotic | 📝 | `Sec3/Weight.lean` `lemma_3_5_1`; `Sec3/APAsymptotic.lean` `lemma_3_5_2` … `lemma_3_5_4b`; `Sec3/Algorithms.lean` `lemma_3_5_1_eval` | proofs |
 | Lemma 3.6 lattice-box geometry | 📝 | `Sec3/LatticeBox.lean` `lemma_3_6_1` … `lemma_3_6_4`; `Sec3/Algorithms.lean` `lemma_3_6_2_alg` | proofs |
 | Def 4.1 Laplace ensemble | ✅ (definitions) | `Sec4/Laplace.lean` `PolyCtx` | — |
-| Lemma 4.2 sampler / decoupling | 📝 | `Sec4/Laplace.lean` `lemma_4_2_1` … `lemma_4_2_4`; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` | proofs |
+| Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Laplace.lean` `lemma_4_2_1` … `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (1)–(3), sampler |
 | Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
 | Lemma 4.4 second-moment concentration | 📝 | `Sec4/Concentration.lean` `lemma_4_4_1`, `lemma_4_4_2` | proofs |
 | Def 4.5 / Lemma 4.6 descent tree | 📝 | `Sec6/Machine.lean` `factorProgram` (program body `sorry`), `lemma_4_6_1`, `lemma_4_6_2` | the program; proofs |

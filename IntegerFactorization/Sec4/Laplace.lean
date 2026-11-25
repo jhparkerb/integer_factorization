@@ -177,13 +177,185 @@ theorem lemma_4_2_3 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
           2 * L13 P.N (-5) * C.E0 (V.slice r w) (φ ∘ V.E) + 5 * L13 P.N (-5)) := by
   sorry
 
+/-! ### Shift comparison for the Laplace weight (used by L4.2(4)) -/
+
+namespace PolyCtx
+variable (C : PolyCtx)
+
+theorem linf_le_iff {c : C.Vec} {k : ℕ} : C.linf c ≤ k ↔ ∀ i, (c i).natAbs ≤ k := by
+  unfold linf; exact Finset.sup_le_iff.trans (by simp)
+
+theorem natAbs_le_linf (c : C.Vec) (i : Fin (C.d + 1)) : (c i).natAbs ≤ C.linf c :=
+  (C.linf_le_iff).1 le_rfl i
+
+theorem mem_Bt_iff {c : C.Vec} : c ∈ C.Bt ↔ C.linf c ≤ C.P.W := by
+  rw [linf_le_iff]
+  unfold Bt
+  rw [Fintype.mem_piFinset]
+  refine forall_congr' fun i => ?_
+  rw [Finset.mem_Icc]
+  omega
+
+theorem linf_add_le (c δ : C.Vec) : C.linf (c + δ) ≤ C.linf c + C.linf δ := by
+  rw [linf_le_iff]; intro i
+  have := Int.natAbs_add_le (c i) (δ i)
+  have := C.natAbs_le_linf c i; have := C.natAbs_le_linf δ i
+  simp only [Pi.add_apply]; omega
+
+theorem linf_sub_le (c δ : C.Vec) : C.linf (c - δ) ≤ C.linf c + C.linf δ := by
+  rw [linf_le_iff]; intro i
+  have := Int.natAbs_sub_le (c i) (δ i)
+  have := C.natAbs_le_linf c i; have := C.natAbs_le_linf δ i
+  simp only [Pi.sub_apply]; omega
+
+theorem l1_le_linf (δ : C.Vec) : (C.l1 δ : ℝ) ≤ (C.d + 1) * C.linf δ := by
+  unfold l1
+  have : ∑ i, (δ i).natAbs ≤ ∑ _i : Fin (C.d + 1), C.linf δ :=
+    Finset.sum_le_sum fun i _ => C.natAbs_le_linf δ i
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at this
+  exact_mod_cast this
+
+theorem l1_add_le (c δ : C.Vec) : C.l1 c ≤ C.l1 (c + δ) + C.l1 δ := by
+  unfold l1
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum; intro i _
+  have := Int.natAbs_sub_le (c i + δ i) (δ i)
+  simp only [Pi.add_apply, add_sub_cancel_right] at this ⊢; omega
+
+theorem l1_add_le' (c δ : C.Vec) : C.l1 (c + δ) ≤ C.l1 c + C.l1 δ := by
+  unfold l1
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum; intro i _
+  exact Int.natAbs_add_le _ _
+
+theorem GLap_nonneg (c : C.Vec) : 0 ≤ C.GLap c := by
+  unfold GLap; split_ifs <;> positivity
+
+theorem αLap_nonneg : 0 ≤ C.αLap := by unfold αLap; positivity
+
+/-- Shift comparison: `G(c) ≤ e^{α ‖δ‖₁} G(c + δ)` when both lie in `B̃`. -/
+theorem GLap_shift_le {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) :
+    C.GLap c ≤ exp (C.αLap * C.l1 δ) * C.GLap (c + δ) := by
+  unfold GLap
+  rw [if_pos hc, if_pos hcδ, ← exp_add]
+  apply exp_le_exp.2
+  have h := C.l1_add_le' c δ
+  have h' : (C.l1 (c + δ) : ℝ) ≤ C.l1 c + C.l1 δ := by exact_mod_cast h
+  have := C.αLap_nonneg
+  nlinarith
+
+theorem GLap_shift_ge {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) :
+    C.GLap (c + δ) ≤ exp (C.αLap * C.l1 δ) * C.GLap c := by
+  unfold GLap
+  rw [if_pos hc, if_pos hcδ, ← exp_add]
+  apply exp_le_exp.2
+  have h := C.l1_add_le c δ
+  have h' : (C.l1 c : ℝ) ≤ C.l1 (c + δ) + C.l1 δ := by exact_mod_cast h
+  have := C.αLap_nonneg
+  nlinarith
+
+/-- One shift: `e^{-ε} Σ GΦ − Z₀(T) ≤ Σ G(c)Φ(c+δ) ≤ e^{ε} Σ GΦ + Z₀(T)`. -/
+theorem shift_sum_bounds {U : Finset C.Vec} {δ : C.Vec} {ε : ℝ} (Φ : C.Vec → ℝ)
+    (hΦ : ∀ x, Φ x ∈ Set.Icc 0 1) (hUB : ∀ c ∈ U, c ∈ C.Bt)
+    (hU1 : ∀ c ∈ U, ¬ 8 * C.linf c > 5 * C.P.W → c + δ ∈ U)
+    (hU2 : ∀ y ∈ U, ¬ 8 * C.linf y > 5 * C.P.W → y - δ ∈ U)
+    (hε : C.αLap * C.l1 δ ≤ ε) :
+    ∑ c ∈ U, C.GLap c * Φ (c + δ) ≤
+        exp ε * ∑ c ∈ U, C.GLap c * Φ c + C.Z0 (U.filter fun c => 8 * C.linf c > 5 * C.P.W) ∧
+    exp (-ε) * ∑ c ∈ U, C.GLap c * Φ c - C.Z0 (U.filter fun c => 8 * C.linf c > 5 * C.P.W) ≤
+        ∑ c ∈ U, C.GLap c * Φ (c + δ) := by
+  classical
+  set p : C.Vec → Prop := fun c => 8 * C.linf c > 5 * C.P.W
+  set T := U.filter p
+  set U' := U.filter fun c => ¬ p c
+  have hG := C.GLap_nonneg
+  have hΦ0 : ∀ x, 0 ≤ Φ x := fun x => (hΦ x).1
+  have hΦ1 : ∀ x, Φ x ≤ 1 := fun x => (hΦ x).2
+  have hexp : exp (C.αLap * C.l1 δ) ≤ exp ε := exp_le_exp.2 hε
+  have hT : ∀ Ψ : C.Vec → ℝ, (∀ x, Ψ x ∈ Set.Icc 0 1) →
+      ∑ c ∈ T, C.GLap c * Ψ c ≤ C.Z0 T := by
+    intro Ψ hΨ
+    unfold Z0
+    exact Finset.sum_le_sum fun c _ => by
+      have := hG c; have := (hΨ c).2; have := (hΨ c).1; nlinarith
+  have hsplit : ∀ Ψ : C.Vec → ℝ, ∑ c ∈ U, C.GLap c * Ψ c =
+      ∑ c ∈ T, C.GLap c * Ψ c + ∑ c ∈ U', C.GLap c * Ψ c := fun Ψ =>
+    (Finset.sum_filter_add_sum_filter_not U p _).symm
+  have hA0 : 0 ≤ ∑ c ∈ T, C.GLap c * Φ c :=
+    Finset.sum_nonneg fun c _ => mul_nonneg (hG c) (hΦ0 c)
+  constructor
+  · -- upper bound
+    have h1 : ∑ c ∈ U', C.GLap c * Φ (c + δ) ≤ exp ε * ∑ c ∈ U, C.GLap c * Φ c := by
+      calc ∑ c ∈ U', C.GLap c * Φ (c + δ)
+          ≤ ∑ c ∈ U', exp ε * (C.GLap (c + δ) * Φ (c + δ)) := by
+            apply Finset.sum_le_sum; intro c hc
+            rw [Finset.mem_filter] at hc
+            have hcB := hUB c hc.1
+            have hcδ := hUB _ (hU1 c hc.1 hc.2)
+            have hsh := C.GLap_shift_le hcB hcδ
+            have := hΦ0 (c + δ)
+            have : C.GLap c ≤ exp ε * C.GLap (c + δ) :=
+              hsh.trans (mul_le_mul_of_nonneg_right hexp (hG _))
+            nlinarith
+        _ = exp ε * ∑ y ∈ U'.map (addRightEmbedding δ), C.GLap y * Φ y := by
+            rw [Finset.mul_sum, Finset.sum_map]; rfl
+        _ ≤ exp ε * ∑ c ∈ U, C.GLap c * Φ c := by
+            apply mul_le_mul_of_nonneg_left _ (exp_pos _).le
+            apply Finset.sum_le_sum_of_subset_of_nonneg
+            · intro y hy
+              rw [Finset.mem_map] at hy
+              obtain ⟨c, hc, rfl⟩ := hy
+              rw [Finset.mem_filter] at hc
+              exact hU1 c hc.1 hc.2
+            · intro y _ _; exact mul_nonneg (hG y) (hΦ0 y)
+    have h2 := hT (fun c => Φ (c + δ)) (fun x => hΦ _)
+    rw [hsplit (fun c => Φ (c + δ))]
+    linarith
+  · -- lower bound
+    have h1 : exp (-ε) * ∑ c ∈ U', C.GLap c * Φ c ≤ ∑ c ∈ U, C.GLap c * Φ (c + δ) := by
+      calc exp (-ε) * ∑ c ∈ U', C.GLap c * Φ c
+          ≤ ∑ y ∈ U', C.GLap (y - δ) * Φ (y - δ + δ) := by
+            rw [Finset.mul_sum]
+            apply Finset.sum_le_sum; intro y hy
+            rw [Finset.mem_filter] at hy
+            have hyB := hUB y hy.1
+            have hy' := hUB _ (hU2 y hy.1 hy.2)
+            have h := C.GLap_shift_ge (c := y - δ) (δ := δ) hy' (by simpa using hyB)
+            simp only [sub_add_cancel] at h ⊢
+            have : exp (-ε) * C.GLap y ≤ C.GLap (y - δ) := by
+              rw [exp_neg, inv_mul_le_iff₀ (exp_pos _)]
+              exact h.trans (mul_le_mul_of_nonneg_right hexp (hG _))
+            have := hΦ0 y
+            nlinarith
+        _ = ∑ c ∈ U'.map (addRightEmbedding (-δ)), C.GLap c * Φ (c + δ) := by
+            rw [Finset.sum_map]; simp [sub_eq_add_neg]
+        _ ≤ ∑ c ∈ U, C.GLap c * Φ (c + δ) := by
+            apply Finset.sum_le_sum_of_subset_of_nonneg
+            · intro c hc
+              rw [Finset.mem_map] at hc
+              obtain ⟨y, hy, rfl⟩ := hc
+              rw [Finset.mem_filter] at hy
+              have := hU2 y hy.1 hy.2
+              simpa [sub_eq_add_neg] using this
+            · intro y _ _; exact mul_nonneg (hG y) (hΦ0 _)
+    have h2 := hT Φ hΦ
+    have hsp := hsplit Φ
+    have he : exp (-ε) ≤ 1 := by
+      rw [exp_le_one_iff, neg_nonpos]
+      exact le_trans (mul_nonneg C.αLap_nonneg (by positivity)) hε
+    have he0 := exp_pos (-ε)
+    have : exp (-ε) * ∑ c ∈ T, C.GLap c * Φ c ≤ C.Z0 T := by nlinarith
+    nlinarith
+
+end PolyCtx
+
 open Classical in
 /-- **L4.2(4)** multiplicative Laplace sub-averaging. The random shift `δ` has law `μ`
 (finitely supported, nonnegative, total mass `1`) on `L ∩ [−Δ, Δ]^{d+1}`. -/
 theorem lemma_4_2_4 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ (cstar : C.Vec) (L : AddSubgroup C.Vec) (εtail : ℝ) (Δ : ℕ) (μ : C.Vec →₀ ℝ),
       let U := C.Bt.filter fun c => c - cstar ∈ L
-      C.Z0 (U.filter fun c => 8 * C.linf c > 5 * P.W) ≤ εtail * C.Z0 U →
+      0 ≤ εtail → C.Z0 (U.filter fun c => 8 * C.linf c > 5 * P.W) ≤ εtail * C.Z0 U →
       (∀ δ ∈ μ.support, δ ∈ L ∧ C.linf δ ≤ Δ) → (∀ δ, 0 ≤ μ δ) → μ.sum (fun _ m => m) = 1 →
       1 ≤ Δ → 8 * Δ ≤ P.W →
       let εlip : ℝ := (P.d + 1) * P.Λ0 * Δ / P.W
@@ -191,6 +363,74 @@ theorem lemma_4_2_4 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc 0 1) →
         exp (-εlip) * C.E0 U Φ - εtail ≤ μ.sum (fun δ m => m * C.E0 U (fun c => Φ (c + δ))) ∧
         μ.sum (fun δ m => m * C.E0 U (fun c => Φ (c + δ))) ≤ exp εlip * C.E0 U Φ + εtail := by
-  sorry
+  refine ⟨0, fun P _ _ => ?_⟩
+  intro C hCP _ cstar L εtail Δ μ U hε0 htail hsupp hμ0 hμ1 hΔ1 hΔW εlip _ Φ hΦ
+  subst hCP
+  set T := C.Z0 (U.filter fun c => 8 * C.linf c > 5 * C.P.W)
+  have hW0 : (0 : ℝ) < C.P.W := by
+    have : 0 < C.P.W := by omega
+    exact_mod_cast this
+  -- per-shift bounds
+  have hper : ∀ δ ∈ μ.support,
+      ∑ c ∈ U, C.GLap c * Φ (c + δ) ≤ exp εlip * ∑ c ∈ U, C.GLap c * Φ c + T ∧
+      exp (-εlip) * ∑ c ∈ U, C.GLap c * Φ c - T ≤ ∑ c ∈ U, C.GLap c * Φ (c + δ) := by
+    intro δ hδ
+    obtain ⟨hδL, hδΔ⟩ := hsupp δ hδ
+    apply C.shift_sum_bounds Φ hΦ
+    · intro c hc; exact (Finset.mem_filter.1 hc).1
+    · intro c hc hnot
+      rw [Finset.mem_filter] at hc ⊢
+      refine ⟨C.mem_Bt_iff.2 ?_, ?_⟩
+      · have := C.linf_add_le c δ; push Not at hnot; omega
+      · rw [show c + δ - cstar = (c - cstar) + δ by abel]; exact L.add_mem hc.2 hδL
+    · intro y hy hnot
+      rw [Finset.mem_filter] at hy ⊢
+      refine ⟨C.mem_Bt_iff.2 ?_, ?_⟩
+      · have := C.linf_sub_le y δ; push Not at hnot; omega
+      · rw [show y - δ - cstar = (y - cstar) - δ by abel]; exact L.sub_mem hy.2 hδL
+    · have h1 := C.l1_le_linf δ
+      have h2 : (C.linf δ : ℝ) ≤ Δ := by exact_mod_cast hδΔ
+      have hα : C.αLap = C.P.Λ0 / C.P.W := rfl
+      simp only [εlip, hα]
+      rw [div_mul_eq_mul_div, div_le_div_iff_of_pos_right hW0]
+      have : (C.l1 δ : ℝ) ≤ (C.d + 1) * Δ := h1.trans (by gcongr)
+      have hΛ : (0 : ℝ) ≤ C.P.Λ0 := by positivity
+      calc (C.P.Λ0 : ℝ) * C.l1 δ ≤ C.P.Λ0 * ((C.d + 1) * Δ) := mul_le_mul_of_nonneg_left this hΛ
+        _ = _ := by ring
+  have hsum : ∀ K : ℝ, μ.sum (fun _ m => m * K) = K := by
+    intro K
+    unfold Finsupp.sum at hμ1 ⊢
+    rw [← Finset.sum_mul, hμ1, one_mul]
+  have hZ0 : 0 ≤ C.Z0 U := Finset.sum_nonneg fun c _ => C.GLap_nonneg c
+  rcases eq_or_lt_of_le hZ0 with hZ | hZ
+  · -- empty-weight slice: all expectations are `0`
+    have h0 : ∀ Ψ, C.E0 U Ψ = 0 := fun Ψ => by unfold PolyCtx.E0; rw [← hZ, div_zero]
+    simp only [h0, mul_zero]
+    unfold Finsupp.sum; simp only [Finset.sum_const_zero]
+    constructor <;> linarith
+  have hT : T / C.Z0 U ≤ εtail := by rw [div_le_iff₀ hZ]; exact htail
+  constructor
+  · calc exp (-εlip) * C.E0 U Φ - εtail = μ.sum (fun _ m => m * (exp (-εlip) * C.E0 U Φ - εtail)) :=
+          (hsum _).symm
+      _ ≤ _ := by
+          unfold Finsupp.sum
+          apply Finset.sum_le_sum; intro δ hδ
+          apply mul_le_mul_of_nonneg_left _ (hμ0 δ)
+          have := (hper δ hδ).2
+          unfold PolyCtx.E0
+          rw [mul_div_assoc', le_div_iff₀ hZ, sub_mul, div_mul_cancel₀ _ hZ.ne']
+          have : εtail * C.Z0 U ≥ T := htail
+          linarith
+  · calc μ.sum (fun δ m => m * C.E0 U (fun c => Φ (c + δ)))
+        ≤ μ.sum (fun _ m => m * (exp εlip * C.E0 U Φ + εtail)) := by
+          unfold Finsupp.sum
+          apply Finset.sum_le_sum; intro δ hδ
+          apply mul_le_mul_of_nonneg_left _ (hμ0 δ)
+          have := (hper δ hδ).1
+          unfold PolyCtx.E0
+          rw [mul_div_assoc', div_le_iff₀ hZ, add_mul, div_mul_cancel₀ _ hZ.ne']
+          have : εtail * C.Z0 U ≥ T := htail
+          linarith
+      _ = _ := hsum _
 
 end IntegerFactorization
