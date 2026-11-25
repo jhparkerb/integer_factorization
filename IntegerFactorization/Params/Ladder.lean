@@ -1,0 +1,539 @@
+import IntegerFactorization.Params.Basic
+
+/-!
+# Lemma 2.8(3): the descent ladder
+
+Explicit (crude) bounds for `B`, `ℓ̂_B`, `ℓ̂_Q`, the ladder length `J` and the ladder
+`Y₀ > Y₁ > ⋯ > Y_J = B`, under the "large `N`" conditions `LargeN`.
+-/
+
+namespace IntegerFactorization
+
+open Real Filter
+
+/-- The "large `N`" conditions used throughout Lemma 2.8. -/
+structure LargeN (N : ℕ) : Prop where
+  U : 10 ^ 4 ≤ Ups (N : ℝ)
+  pow : 4 * (8 * Ups (N : ℝ)) ^ (4 * Ups (N : ℝ)) ≤ (N : ℝ)
+  logN : 10 ^ 4 ≤ log (N : ℝ)
+  lam : 10 ^ 4 ≤ Lambda13 (N : ℝ)
+  loglog : 105 ≤ log (log (N : ℝ))
+
+theorem eventually_Lambda13_ge (A : ℝ) : ∀ᶠ N : ℕ in atTop, A ≤ Lambda13 (N : ℝ) := by
+  filter_upwards [eventually_log_ge (max (exp 1) (max A 0 ^ 3))] with N hN
+  have he : exp 1 ≤ log (N : ℝ) := le_trans (le_max_left _ _) hN
+  have h3 : max A 0 ^ 3 ≤ log (N : ℝ) := le_trans (le_max_right _ _) hN
+  refine le_trans (le_max_left A 0) (le_trans ?_ (rpow_third_le_Lambda13 he))
+  calc max A 0 = (max A 0 ^ 3) ^ ((1 : ℝ) / 3) := by
+        rw [← rpow_natCast, ← rpow_mul (le_max_right _ _)]; norm_num
+    _ ≤ _ := rpow_le_rpow (by positivity) h3 (by norm_num)
+
+theorem eventually_LargeN : ∀ᶠ N : ℕ in atTop, LargeN N := by
+  filter_upwards [eventually_Ups_ge (10 ^ 4), eventually_Ups_pow_le, eventually_log_ge (10 ^ 4),
+    eventually_Lambda13_ge (10 ^ 4), eventually_loglog_ge 105] with N h1 h2 h3 h4 h5
+  exact ⟨h1, h2, h3, h4, h5⟩
+
+namespace LargeN
+
+variable {N : ℕ} (hL : LargeN N)
+include hL
+
+theorem e_le_log : exp 1 ≤ log (N : ℝ) := by
+  have := exp_one_lt_d9; linarith [hL.logN]
+
+theorem one_lt_log : 1 < log (N : ℝ) := by
+  have := exp_one_gt_d9; linarith [hL.e_le_log]
+
+/-- `ℓ = Υ Λ_{2/3}` and `Λ_{2/3} = Υ Λ_{1/3}`. -/
+theorem scales : log (N : ℝ) = Ups (N : ℝ) * Lambda23 (N : ℝ) ∧
+    Lambda23 (N : ℝ) = Ups (N : ℝ) * Lambda13 (N : ℝ) := by
+  have h1 := hL.one_lt_log
+  have hU : 0 < Ups (N : ℝ) := Ups_pos h1
+  rw [Lambda23_eq_div h1, Lambda13_eq_div h1]
+  constructor <;> field_simp
+
+theorem N_pos : (0 : ℝ) < N := by
+  by_contra h; push Not at h
+  have : log (N : ℝ) ≤ 0 := by
+    rcases eq_or_lt_of_le h with h | h
+    · rw [h, log_zero]
+    · have : (N : ℝ) = 0 := le_antisymm h.le (Nat.cast_nonneg N)
+      rw [this, log_zero]
+  linarith [hL.logN]
+
+end LargeN
+
+namespace Params
+
+variable {P : Params}
+
+/-! ### Rounding windows -/
+
+theorem Plog_ge : 40 ≤ P.Plog := by
+  unfold Plog
+  have h := Nat.le_ceil (60 * P.L2h ^ 2 + 40)
+  have : (40 : ℚ) ≤ ⌈60 * P.L2h ^ 2 + 40⌉₊ := le_trans (by nlinarith [sq_nonneg P.L2h]) h
+  exact_mod_cast this
+
+/-- `η = 2^{-P_log}`. -/
+theorem eta_le : (2 : ℝ)⁻¹ ^ P.Plog ≤ 1 / 100 :=
+  le_trans (pow_le_pow_of_le_one (by norm_num) (by norm_num) Plog_ge) (by norm_num)
+
+theorem expWin_bounds {x v : ℝ} (hv : v ∈ expWin P.Plog x) :
+    exp x / 2 - 1 ≤ v ∧ v ≤ 2 * exp x + 1 := by
+  obtain ⟨h1, h2⟩ := hv
+  have := (eta_le (P := P))
+  have he := exp_pos x
+  constructor <;> nlinarith
+
+/-- Logarithm of a rounded exponential: `|ln v − x| ≤ 2` once `x ≥ 2`. -/
+theorem expWin_log {x v : ℝ} (hv : v ∈ expWin P.Plog x) (hx : 2 ≤ x) :
+    0 < v ∧ x - 2 ≤ log v ∧ log v ≤ x + 2 := by
+  obtain ⟨h1, h2⟩ := expWin_bounds hv
+  have he : exp 2 ≤ exp x := exp_le_exp.2 hx
+  have h4 : (4 : ℝ) ≤ exp 2 := by
+    have := add_one_le_exp (1 : ℝ)
+    have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+    nlinarith
+  have hv0 : 0 < v := by linarith
+  refine ⟨hv0, ?_, ?_⟩
+  · have : exp (x - 2) ≤ v := by
+      rw [exp_sub]
+      rw [div_le_iff₀ (exp_pos _)]
+      nlinarith [exp_pos x]
+    have := log_le_log (exp_pos _) this
+    rwa [log_exp] at this
+  · have : v ≤ exp (x + 2) := by
+      rw [exp_add]; nlinarith [exp_pos x]
+    have := log_le_log hv0 this
+    rwa [log_exp] at this
+
+/-- `ln̂` on integers `2 ≤ m ≤ N`. -/
+theorem Spec.lnh_nat (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
+    |(P.lnh m : ℝ) - log m| ≤ (2 : ℝ)⁻¹ ^ P.Plog := by
+  have hmN2 : m ≤ P.N ^ 2 := le_trans hm (Nat.le_self_pow (by norm_num) _)
+  have := (hP.lnh_spec (m : ℚ) (by exact_mod_cast h2) (by exact_mod_cast hmN2)
+    (by simp only [Rat.num_natCast]; exact_mod_cast hmN2)
+    (by simp only [Rat.den_natCast]; exact le_trans (by norm_num) (Nat.one_le_pow _ _
+      (lt_of_lt_of_le (by norm_num) hP.four_le_N)))).2
+  simpa using this
+
+theorem Spec.lnh_nat' (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
+    |(P.lnh m : ℝ) - log m| ≤ 1 / 100 :=
+  (hP.lnh_nat h2 hm).trans eta_le
+
+/-! ### `B`, `ℓ̂_B`, `Q₀`, `ℓ̂_Q` -/
+
+theorem Q0_le_N : P.Q0 ≤ P.N := Nat.findGreatest_le _
+
+section Scales
+variable (hP : P.Spec) (hL : LargeN P.N)
+include hP hL
+
+theorem B_log : 18 * Lambda13 (P.N : ℝ) - 20 ≤ log (P.B : ℝ) ∧
+    log (P.B : ℝ) ≤ 18 * Lambda13 (P.N : ℝ) + 20 ∧ (0 : ℝ) < P.B := by
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hl := hL.lam
+  obtain ⟨h0, h1, h2⟩ := expWin_log hP.B_win (by linarith)
+  exact ⟨by linarith, by linarith, h0⟩
+
+theorem B_ge : 2 ^ 100 ≤ P.B := by
+  obtain ⟨h1, -, h0⟩ := B_log hP hL
+  have hl := hL.lam
+  have h2 : log ((2 : ℝ) ^ 100) ≤ log (P.B : ℝ) := by
+    rw [log_pow]; have := log_two_lt_d9; push_cast; linarith
+  have := (log_le_log_iff (by positivity) h0).1 h2
+  exact_mod_cast this
+
+theorem B_le_N : P.B ≤ P.N := by
+  obtain ⟨-, h1, h0⟩ := B_log hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hl := hL.lam
+  have : log (P.B : ℝ) ≤ log (P.N : ℝ) := by
+    rw [e1, e2]
+    have : (10 ^ 8 : ℝ) * Lambda13 P.N ≤ Ups P.N * (Ups P.N * Lambda13 P.N) := by
+      have : (10 ^ 8 : ℝ) ≤ Ups P.N * Ups P.N := by nlinarith
+      nlinarith
+    linarith
+  have := (log_le_log_iff h0 hL.N_pos).1 this
+  exact_mod_cast this
+
+theorem ℓB_near : |(P.ℓB : ℝ) - log (P.B : ℝ)| ≤ 1 / 100 := by
+  have h2 : 2 ≤ P.B := le_trans (by norm_num) (B_ge hP hL)
+  have h := hP.lnh_nat' h2 (B_le_N hP hL)
+  unfold ℓB
+  rwa [max_eq_right (by exact_mod_cast h2 : (2 : ℚ) ≤ P.B)]
+
+theorem Q0_facts : 160 ≤ (P.Q0 : ℝ) ∧
+    (1 / 3 - 1 / 1000) * Lambda23 (P.N : ℝ) ≤ log (P.Q0 : ℝ) ∧
+    log (P.Q0 : ℝ) ≤ (1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ) := by
+  have hU : 40 ≤ Ups (P.N : ℝ) := le_trans (by norm_num) hL.U
+  obtain ⟨-, -, -, h160, -⟩ := logQ0_bounds hP hU hL.pow
+  have hn := logQ0_near hP hU hL.pow hL.e_le_log (ε := 1 / 1000) (by norm_num)
+    (by linarith [hL.U]) (by linarith [hL.logN])
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hΛ : 0 < Lambda23 (P.N : ℝ) := by
+    rw [e2]; exact mul_pos (by linarith [hL.U]) (by linarith [hL.lam])
+  rw [abs_le] at hn
+  obtain ⟨h1, h2⟩ := hn
+  refine ⟨h160, ?_, ?_⟩
+  · have := (le_div_iff₀ hΛ).1 (by linarith : 1 / 3 - 1 / 1000 ≤ log (P.Q0 : ℝ) / Lambda23 P.N)
+    linarith
+  · have := (div_le_iff₀ hΛ).1 (by linarith : log (P.Q0 : ℝ) / Lambda23 P.N ≤ 1 / 3 + 1 / 1000)
+    linarith
+
+theorem ℓQ_near : |(P.ℓQ : ℝ) - log (P.Q0 : ℝ)| ≤ 1 / 100 := by
+  obtain ⟨h160, -⟩ := Q0_facts hP hL
+  have h2 : 2 ≤ P.Q0 := by
+    have : (2 : ℝ) ≤ P.Q0 := by linarith
+    exact_mod_cast this
+  have h := hP.lnh_nat' h2 Q0_le_N
+  unfold ℓQ
+  rwa [max_eq_right (by exact_mod_cast h2 : (2 : ℚ) ≤ P.Q0)]
+
+/-- Crude two-sided bounds: `ℓ̂_Q ≈ Υ Λ_{1/3}/3`, `ℓ̂_B ≈ 18 Λ_{1/3}`. -/
+theorem crude : 0.3 * Ups (P.N : ℝ) * Lambda13 (P.N : ℝ) ≤ P.ℓQ ∧
+    (P.ℓQ : ℝ) ≤ 0.35 * Ups (P.N : ℝ) * Lambda13 (P.N : ℝ) ∧
+    17 * Lambda13 (P.N : ℝ) ≤ P.ℓB ∧ (P.ℓB : ℝ) ≤ 19 * Lambda13 (P.N : ℝ) := by
+  obtain ⟨-, hq1, hq2⟩ := Q0_facts hP hL
+  obtain ⟨hb1, hb2, -⟩ := B_log hP hL
+  have hQ := abs_le.1 (ℓQ_near hP hL)
+  have hB := abs_le.1 (ℓB_near hP hL)
+  obtain ⟨-, e2⟩ := hL.scales
+  rw [e2] at hq1 hq2
+  have hl := hL.lam
+  have hU := hL.U
+  have : 0 ≤ Ups (P.N : ℝ) * Lambda13 (P.N : ℝ) := by positivity
+  refine ⟨by nlinarith, by nlinarith, by linarith, by linarith⟩
+
+end Scales
+
+/-! ### The ladder length `J` -/
+
+theorem exp_028_le : exp (0.28 : ℝ) ≤ 4 / 3 := by
+  have h : exp (0.28 : ℝ) ^ 25 = exp 1 ^ 7 := by
+    rw [← exp_nat_mul, ← exp_nat_mul]; norm_num
+  have he := exp_one_lt_d9
+  have h7 : exp 1 ^ 7 ≤ (2.7182818286 : ℝ) ^ 7 := pow_le_pow_left₀ (exp_pos 1).le he.le 7
+  refine (pow_le_pow_iff_left₀ (exp_pos _).le (by norm_num) (show 25 ≠ 0 by norm_num)).1 ?_
+  rw [h]; refine h7.trans ?_; norm_num
+
+theorem Ups_le_exp_loglog {x : ℝ} (hx : exp 1 ≤ log x) :
+    Ups x ≤ exp (log (log x) / 3) := by
+  have hl : 0 < log x := by linarith [exp_pos 1]
+  have hU := Ups_pos (x := x) (by linarith [exp_one_gt_d9])
+  refine (pow_le_pow_iff_left₀ hU.le (exp_pos _).le (show 3 ≠ 0 by norm_num)).1 ?_
+  rw [← exp_nat_mul, show ((3 : ℕ) : ℝ) * (log (log x) / 3) = log (log x) by push_cast; ring,
+    exp_log hl]
+  exact Ups_cube_le hx
+
+section Ladder
+variable (hP : P.Spec) (hL : LargeN P.N)
+include hP hL
+
+/-- At `j₀ = ⌊1.2 ln ln N⌋` the ladder has already reached `ℓ̂_B + 1`. -/
+theorem ladder_ends : (3 / 4 : ℚ) ^ ⌊1.2 * log (log (P.N : ℝ))⌋₊ * P.ℓQ ≤ P.ℓB + 1 := by
+  set j0 := ⌊1.2 * log (log (P.N : ℝ))⌋₊
+  set ℓ₂ := log (log (P.N : ℝ))
+  obtain ⟨-, hq2, hb1, -⟩ := crude hP hL
+  have hll := hL.loglog
+  have hj0 : 1.2 * ℓ₂ - 1 ≤ j0 := by
+    have : 1.2 * ℓ₂ < (j0 : ℝ) + 1 := Nat.lt_floor_add_one _
+    linarith
+  have hU : Ups (P.N : ℝ) ≤ (4 / 3 : ℝ) ^ j0 := by
+    calc Ups (P.N : ℝ) ≤ exp (ℓ₂ / 3) := Ups_le_exp_loglog hL.e_le_log
+      _ ≤ exp (0.28 * j0) := exp_le_exp.2 (by nlinarith)
+      _ = exp 0.28 ^ j0 := by rw [← exp_nat_mul]; ring_nf
+      _ ≤ (4 / 3 : ℝ) ^ j0 := pow_le_pow_left₀ (exp_pos _).le exp_028_le _
+  have hpos : (0 : ℝ) < (3 / 4) ^ j0 := by positivity
+  have hprod : (3 / 4 : ℝ) ^ j0 * (4 / 3) ^ j0 = 1 := by
+    rw [← mul_pow]; norm_num
+  have hl := hL.lam
+  have key : ((3 / 4 : ℝ) ^ j0 * P.ℓQ) ≤ P.ℓB + 1 := by
+    have h1 : (3 / 4 : ℝ) ^ j0 * Ups (P.N : ℝ) ≤ 1 := by
+      calc (3 / 4 : ℝ) ^ j0 * Ups (P.N : ℝ) ≤ (3 / 4 : ℝ) ^ j0 * (4 / 3) ^ j0 :=
+            mul_le_mul_of_nonneg_left hU hpos.le
+        _ = 1 := hprod
+    have h2 : (3 / 4 : ℝ) ^ j0 * P.ℓQ ≤ 0.35 * Lambda13 (P.N : ℝ) := by
+      calc (3 / 4 : ℝ) ^ j0 * P.ℓQ ≤ (3 / 4 : ℝ) ^ j0 * (0.35 * Ups (P.N : ℝ) *
+            Lambda13 (P.N : ℝ)) := mul_le_mul_of_nonneg_left hq2 hpos.le
+        _ = 0.35 * Lambda13 (P.N : ℝ) * ((3 / 4 : ℝ) ^ j0 * Ups (P.N : ℝ)) := by ring
+        _ ≤ 0.35 * Lambda13 (P.N : ℝ) * 1 := by
+            apply mul_le_mul_of_nonneg_left h1; positivity
+        _ = _ := by ring
+    linarith
+  have : (((3 / 4 : ℚ) ^ j0 * P.ℓQ : ℚ) : ℝ) ≤ ((P.ℓB + 1 : ℚ) : ℝ) := by push_cast; exact key
+  exact_mod_cast this
+
+theorem J_exists : ∃ j : ℕ, (3 / 4 : ℚ) ^ j * P.ℓQ ≤ P.ℓB + 1 := ⟨_, ladder_ends hP hL⟩
+
+theorem J_eq : P.J = Nat.find (J_exists hP hL) := by
+  classical
+  unfold J
+  split_ifs with h
+  · congr 1
+  · exact absurd (J_exists hP hL) h
+
+theorem J_spec : (3 / 4 : ℚ) ^ P.J * P.ℓQ ≤ P.ℓB + 1 := by
+  rw [J_eq hP hL]; exact Nat.find_spec (J_exists hP hL)
+
+theorem J_min {j : ℕ} (hj : j < P.J) : P.ℓB + 1 < (3 / 4 : ℚ) ^ j * P.ℓQ := by
+  rw [J_eq hP hL] at hj
+  exact lt_of_not_ge (Nat.find_min (J_exists hP hL) hj)
+
+theorem J_le_floor : P.J ≤ ⌊1.2 * log (log (P.N : ℝ))⌋₊ := by
+  rw [J_eq hP hL]; exact Nat.find_min' (J_exists hP hL) (ladder_ends hP hL)
+
+theorem J_le : (P.J : ℝ) ≤ 1.2 * log (log (P.N : ℝ)) := by
+  have h := J_le_floor hP hL
+  have := hL.loglog
+  calc (P.J : ℝ) ≤ ⌊1.2 * log (log (P.N : ℝ))⌋₊ := by exact_mod_cast h
+    _ ≤ _ := Nat.floor_le (by linarith)
+
+theorem four_le_J : 4 ≤ P.J := by
+  by_contra h; push Not at h
+  have hs := J_spec hP hL
+  have hs' : ((3 / 4 : ℚ) ^ P.J * P.ℓQ : ℝ) ≤ P.ℓB + 1 := by exact_mod_cast hs
+  obtain ⟨hq1, -, -, hb2⟩ := crude hP hL
+  have hp : (27 / 64 : ℝ) ≤ (3 / 4) ^ P.J := by
+    calc (27 / 64 : ℝ) = (3 / 4) ^ 3 := by norm_num
+      _ ≤ (3 / 4) ^ P.J := pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  have hU := hL.U
+  have hl := hL.lam
+  have hq0 : (0 : ℝ) ≤ P.ℓQ := le_trans (by positivity) hq1
+  have : (27 / 64 : ℝ) * (0.3 * Ups (P.N : ℝ) * Lambda13 (P.N : ℝ)) ≤ (3 / 4) ^ P.J * P.ℓQ :=
+    mul_le_mul hp hq1 (by positivity) (by positivity)
+  push_cast at hs'
+  nlinarith
+
+/-! ### The ladder `Y_j` -/
+
+omit hP hL in
+theorem Y_zero : P.Y 0 = P.Q0 := by simp [Y]
+
+omit hP hL in
+theorem Y_of_pos {j : ℕ} (h0 : j ≠ 0) (hj : j < P.J) : P.Y j = P.Yfun j := by
+  simp [Y, h0, hj]
+
+theorem Y_of_ge {j : ℕ} (hj : P.J ≤ j) : P.Y j = P.B := by
+  have := four_le_J hP hL
+  have h0 : j ≠ 0 := by omega
+  simp [Y, h0, show ¬ j < P.J by omega]
+
+/-- The real ladder exponents `x_j = (3/4)^j ℓ̂_Q`. -/
+theorem x_gt {j : ℕ} (hj : j < P.J) :
+    (P.ℓB : ℝ) + 1 < (3 / 4 : ℝ) ^ j * P.ℓQ := by
+  have := J_min hP hL hj
+  have : (((P.ℓB + 1 : ℚ)) : ℝ) < (((3 / 4 : ℚ) ^ j * P.ℓQ : ℚ) : ℝ) := by exact_mod_cast this
+  push_cast at this; exact this
+
+theorem Y_log {j : ℕ} (hj : j < P.J) :
+    (0 : ℝ) < P.Y j ∧ (3 / 4 : ℝ) ^ j * P.ℓQ - 2 ≤ log (P.Y j : ℝ) ∧
+      log (P.Y j : ℝ) ≤ (3 / 4 : ℝ) ^ j * P.ℓQ + 2 := by
+  have hx := x_gt hP hL hj
+  obtain ⟨-, -, hb1, -⟩ := crude hP hL
+  have hl := hL.lam
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · rw [Y_zero]
+    obtain ⟨h160, -⟩ := Q0_facts hP hL
+    have hQ := abs_le.1 (ℓQ_near hP hL)
+    simp only [pow_zero, one_mul]
+    exact ⟨by linarith, by linarith, by linarith⟩
+  · rw [Y_of_pos (by omega) hj]
+    exact expWin_log (hP.Y_win j hj0 hj) (by linarith)
+
+theorem Y_succ_lt {j : ℕ} (hj : j + 1 < P.J) : P.Y (j + 1) < P.Y j := by
+  obtain ⟨h0, h1, -⟩ := Y_log hP hL (j := j) (by omega)
+  obtain ⟨h0', -, h2⟩ := Y_log hP hL hj
+  have hx := x_gt hP hL (j := j) (by omega)
+  obtain ⟨-, -, hb1, -⟩ := crude hP hL
+  have hl := hL.lam
+  have : log (P.Y (j + 1) : ℝ) < log (P.Y j : ℝ) := by
+    rw [pow_succ] at h2
+    nlinarith
+  have := (log_lt_log_iff h0' h0).1 this
+  exact_mod_cast this
+
+omit hP hL in
+theorem exp_099_gt : (2 : ℝ) < 0.99 * exp 0.99 := by
+  have := quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 0.99 by norm_num)
+  nlinarith
+
+theorem two_B_lt : 2 * P.B - 1 < P.Y (P.J - 1) := by
+  have hJ := four_le_J hP hL
+  have hj : P.J - 1 < P.J := by omega
+  have hx := x_gt hP hL hj
+  rw [Y_of_pos (by omega) hj]
+  have hw := (hP.Y_win (P.J - 1) (by omega) hj).1
+  have hη := eta_le (P := P)
+  have hB := abs_le.1 (ℓB_near hP hL)
+  obtain ⟨-, -, hB0⟩ := B_log hP hL
+  -- `exp x ≥ e^{0.99} B`
+  have hex : exp 0.99 * P.B ≤ exp ((3 / 4 : ℝ) ^ (P.J - 1) * P.ℓQ) := by
+    rw [← exp_log hB0, ← exp_add]; exact exp_le_exp.2 (by linarith)
+  have h2 := exp_099_gt
+  have : (2 * P.B : ℝ) < P.Yfun (P.J - 1) + 1 := by
+    have h1 : (1 - (2 : ℝ)⁻¹ ^ P.Plog) * exp ((3 / 4 : ℝ) ^ (P.J - 1) * P.ℓQ) ≥
+        0.99 * (exp 0.99 * P.B) := by
+      apply mul_le_mul (by linarith) hex (by positivity) (by linarith)
+    nlinarith
+  have hnat : 2 * P.B < P.Yfun (P.J - 1) + 1 := by exact_mod_cast this
+  have hB1 : 1 ≤ P.B := le_trans Nat.one_le_two_pow (B_ge hP hL)
+  omega
+
+theorem Y_anti {i j : ℕ} (hij : i ≤ j) (hj : j < P.J) : P.Y j ≤ P.Y i := by
+  induction j, hij using Nat.le_induction with
+  | base => exact le_rfl
+  | succ k hik ih => exact (Y_succ_lt hP hL hj).le.trans (ih (by omega))
+
+theorem B_le_Y (j : ℕ) : P.B ≤ P.Y j := by
+  have hJ := four_le_J hP hL
+  have h2 := two_B_lt hP hL
+  rcases lt_or_ge j P.J with h | h
+  · have := Y_anti hP hL (show j ≤ P.J - 1 by omega) (by omega)
+    omega
+  · rw [Y_of_ge hP hL h]
+
+theorem Y_le_Q0 (j : ℕ) : P.Y j ≤ P.Q0 := by
+  have hJ := four_le_J hP hL
+  rw [← Y_zero]
+  rcases lt_or_ge j P.J with h | h
+  · exact Y_anti hP hL (Nat.zero_le _) h
+  · rw [Y_of_ge hP hL h]
+    exact (B_le_Y hP hL (P.J - 1)).trans (Y_anti hP hL (Nat.zero_le _) (by omega))
+
+/-! ### Buckets -/
+
+theorem ycap_le {j : ℕ} (hj : j < P.J) : P.ycap j ≤ P.Y (j + 1) := by
+  unfold ycap
+  rcases lt_or_ge (min (j + 2) P.J) P.J with h | h
+  · rw [show min (j + 2) P.J = j + 2 by omega]
+    exact (Y_succ_lt hP hL (by omega)).le
+  · rw [Y_of_ge hP hL h]; exact B_le_Y hP hL _
+
+theorem B_le_ycap (j : ℕ) : P.B ≤ P.ycap j := B_le_Y hP hL _
+
+theorem bucket_range {j q : ℕ} (hq : P.InBucket j q) : P.B < q ∧ q ≤ P.Q0 :=
+  ⟨lt_of_le_of_lt (B_le_Y hP hL _) hq.1, hq.2.trans (Y_le_Q0 hP hL _)⟩
+
+theorem E_le {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    (P.Efun q : ℝ) ≤ q / L13 P.N 6.9 := by
+  set l3 := Lambda13 (P.N : ℝ)
+  have hl := hL.lam
+  have hΛ := abs_le.1 hP.Λ13h_near
+  obtain ⟨hB1, -, hB0⟩ := B_log hP hL
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlogq : 18 * l3 - 20 ≤ log (q : ℝ) :=
+    hB1.trans (log_le_log hB0 (by exact_mod_cast hBq.le))
+  set s := sqrt (q : ℝ)
+  have hs0 : 0 < s := sqrt_pos.2 hq0
+  have hss : s * s = q := mul_self_sqrt hq0.le
+  have hlogs : log s = log (q : ℝ) / 2 := by rw [log_sqrt hq0.le]
+  -- `s ≥ e^{9 l₃ − 10}`
+  have hs : exp (9 * l3 - 10) ≤ s := by
+    rw [← exp_log hs0]; exact exp_le_exp.2 (by rw [hlogs]; linarith)
+  have hE := (expWin_bounds (hP.E_win q hBq hqQ)).2
+  rw [exp_add, exp_log (by positivity)] at hE
+  have hA : exp (2 * (P.Λ13h : ℝ)) ≤ exp (2 * l3 + 2) := exp_le_exp.2 (by linarith)
+  have hA4 : (4 : ℝ) ≤ exp (2 * l3 + 2) := by
+    have := add_one_le_exp (2 * l3 + 2); linarith
+  have hkey : exp (2 * l3 + 2) / 4 + 1 ≤ exp (2.1 * l3 - 10) := by
+    have h1 : exp (2 * l3 + 2) * exp 1 ≤ exp (2.1 * l3 - 10) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+    have h2 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    nlinarith
+  have hsplit : exp (2.1 * l3 - 10) * exp (6.9 * l3) = exp (9 * l3 - 10) := by
+    rw [← exp_add]; ring_nf
+  unfold L13
+  rw [le_div_iff₀ (exp_pos _)]
+  calc (P.Efun q : ℝ) * exp (6.9 * l3)
+      ≤ (2 * (s / 8 * exp (2 * (P.Λ13h : ℝ))) + 1) * exp (6.9 * l3) :=
+        mul_le_mul_of_nonneg_right hE (exp_pos _).le
+    _ ≤ (s * (exp (2 * l3 + 2) / 4 + 1)) * exp (6.9 * l3) := by
+        apply mul_le_mul_of_nonneg_right _ (exp_pos _).le
+        have : 1 ≤ s := le_trans (one_le_exp (by linarith)) hs
+        nlinarith
+    _ ≤ (s * exp (2.1 * l3 - 10)) * exp (6.9 * l3) := by gcongr
+    _ = s * exp (9 * l3 - 10) := by rw [mul_assoc, hsplit]
+    _ ≤ s * s := mul_le_mul_of_nonneg_left hs hs0.le
+    _ = q := hss
+
+omit hP hL in
+/-- `(3/4)^j ≤ (16/9) (3/4)^J` for `j ≥ J − 2`. -/
+theorem pow_le_of_close {j J : ℕ} (hj : j ≤ J) (hJj : J ≤ j + 2) :
+    (3 / 4 : ℝ) ^ j ≤ 16 / 9 * (3 / 4) ^ J := by
+  have : (3 / 4 : ℝ) ^ J = (3 / 4) ^ j * (3 / 4) ^ (J - j) := by
+    rw [← pow_add]; congr 1; omega
+  rw [this]
+  have : (9 / 16 : ℝ) ≤ (3 / 4) ^ (J - j) := by
+    calc (9 / 16 : ℝ) = (3 / 4) ^ 2 := by norm_num
+      _ ≤ _ := pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  have h0 : (0 : ℝ) ≤ (3 / 4) ^ j := by positivity
+  nlinarith
+
+theorem log_ratio {j q : ℕ} (hj : j < P.J) (hq : P.InBucket j q) :
+    log (q : ℝ) / log (P.ycap j : ℝ) ≤ 16 / 9 + 1 / 1000 := by
+  obtain ⟨hBq, -⟩ := bucket_range hP hL hq
+  obtain ⟨hB1, -, hB0⟩ := B_log hP hL
+  obtain ⟨-, -, hb1, -⟩ := crude hP hL
+  have hl := hL.lam
+  have hB := abs_le.1 (ℓB_near hP hL)
+  obtain ⟨hY0, -, hYj⟩ := Y_log hP hL hj
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlq : log (q : ℝ) ≤ (3 / 4 : ℝ) ^ j * P.ℓQ + 2 :=
+    (log_le_log hq0 (by exact_mod_cast hq.2)).trans hYj
+  have hQ0 : (0 : ℝ) ≤ P.ℓQ := by
+    have := x_gt hP hL hj
+    have : (0 : ℝ) < (3 / 4) ^ j := by positivity
+    by_contra h; push Not at h; nlinarith
+  unfold ycap
+  rcases lt_or_ge (j + 2) P.J with h | h
+  · -- `y(j) = Y_{j+2}`
+    rw [show min (j + 2) P.J = j + 2 by omega]
+    obtain ⟨-, hY2, -⟩ := Y_log hP hL h
+    have hx := x_gt hP hL h
+    set X := (3 / 4 : ℝ) ^ (j + 2) * P.ℓQ
+    have hXj : (3 / 4 : ℝ) ^ j * P.ℓQ = 16 / 9 * X := by
+      simp only [X, pow_add]; ring
+    have hpos : 0 < log (P.Y (j + 2) : ℝ) := by linarith
+    rw [div_le_iff₀ hpos]
+    nlinarith
+  · -- `y(j) = B`
+    rw [show min (j + 2) P.J = P.J by omega, Y_of_ge hP hL le_rfl]
+    have hs := J_spec hP hL
+    have hs' : ((3 / 4 : ℚ) ^ P.J * P.ℓQ : ℝ) ≤ P.ℓB + 1 := by exact_mod_cast hs
+    push_cast at hs'
+    have hp := pow_le_of_close (J := P.J) hj.le h
+    have : (3 / 4 : ℝ) ^ j * P.ℓQ ≤ 16 / 9 * ((3 / 4) ^ P.J * P.ℓQ) := by
+      have := mul_le_mul_of_nonneg_right hp hQ0; linarith
+    have hpos : 0 < log (P.B : ℝ) := by linarith
+    rw [div_le_iff₀ hpos]
+    nlinarith
+
+/-- Integers in `(B, y(j)]` lie in buckets `I_{j'}` with `j' ≥ j + 2`. -/
+theorem bucket_of_le_ycap {j p : ℕ} (hBp : P.B < p) (hp : p ≤ P.ycap j) :
+    ∃ j', j + 2 ≤ j' ∧ j' < P.J ∧ P.InBucket j' p := by
+  have hJ := four_le_J hP hL
+  unfold ycap at hp
+  rcases lt_or_ge (j + 2) P.J with h | h
+  · rw [show min (j + 2) P.J = j + 2 by omega] at hp
+    classical
+    set j' := Nat.findGreatest (fun k => p ≤ P.Y k) (P.J - 1)
+    have h1 : j + 2 ≤ j' := Nat.le_findGreatest (by omega) hp
+    have h2 : j' ≤ P.J - 1 := Nat.findGreatest_le _
+    have h3 : p ≤ P.Y j' := Nat.findGreatest_spec (P := fun k => p ≤ P.Y k) (by omega) hp
+    refine ⟨j', h1, by omega, ?_, h3⟩
+    rcases eq_or_lt_of_le h2 with h4 | h4
+    · rw [h4, show P.J - 1 + 1 = P.J by omega, Y_of_ge hP hL le_rfl]; exact hBp
+    · have := Nat.findGreatest_is_greatest (P := fun k => p ≤ P.Y k) (Nat.lt_succ_self j')
+        (by omega)
+      simpa using this
+  · rw [show min (j + 2) P.J = P.J by omega, Y_of_ge hP hL le_rfl] at hp
+    omega
+
+end Ladder
+
+end Params
+
+end IntegerFactorization
