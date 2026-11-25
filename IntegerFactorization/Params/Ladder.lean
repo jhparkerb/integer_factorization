@@ -19,6 +19,7 @@ structure LargeN (N : ℕ) : Prop where
   lam : 10 ^ 4 ≤ Lambda13 (N : ℝ)
   loglog : 105 ≤ log (log (N : ℝ))
   Uloglog : 200 * log (log (N : ℝ)) ≤ Ups (N : ℝ)
+  lamloglog : 10 ^ 5 * (log (log (N : ℝ)) + 1) ^ 2 ≤ Lambda13 (N : ℝ)
 
 theorem eventually_Lambda13_ge (A : ℝ) : ∀ᶠ N : ℕ in atTop, A ≤ Lambda13 (N : ℝ) := by
   filter_upwards [eventually_log_ge (max (exp 1) (max A 0 ^ 3))] with N hN
@@ -52,11 +53,35 @@ theorem eventually_Ups_ge_loglog (A : ℝ) (hA : 0 ≤ A) :
     rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)] at hN; linarith
   nlinarith [pow_pos (by linarith : (0 : ℝ) < t) 4]
 
+/-- `Λ_{1/3} ≥ A (ln ln N + 1)²` eventually (`Λ_{1/3} ≥ (ln N)^{1/3} = e^{(ln ln N)/3}`). -/
+theorem eventually_Lambda13_ge_loglog (A : ℝ) (hA : 0 ≤ A) :
+    ∀ᶠ N : ℕ in atTop, A * (log (log (N : ℝ)) + 1) ^ 2 ≤ Lambda13 (N : ℝ) := by
+  have h := (Real.isLittleO_pow_exp_atTop (n := 2)).bound
+    (show (0 : ℝ) < 1 / (36 * A + 1) by positivity)
+  have ht : Tendsto (fun N : ℕ => log (log (N : ℝ)) / 3) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_nat).atTop_div_const (by norm_num)
+  filter_upwards [ht.eventually h, eventually_log_ge (exp 1)] with N hN he
+  simp only [norm_pow, norm_eq_abs, abs_exp] at hN
+  set t := log (log (N : ℝ))
+  have hl : 0 < log (N : ℝ) := lt_of_lt_of_le (exp_pos 1) he
+  have ht1 : 1 ≤ t := by rw [le_log_iff_exp_le hl]; exact he
+  rw [abs_of_nonneg (by linarith)] at hN
+  have h2 : (36 * A + 1) * (t / 3) ^ 2 ≤ exp (t / 3) := by
+    rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)] at hN; linarith
+  have h3 : exp (t / 3) ≤ Lambda13 (N : ℝ) := by
+    refine le_trans ?_ (rpow_third_le_Lambda13 he)
+    rw [rpow_def_of_pos hl]; exact exp_le_exp.2 (le_of_eq (by ring))
+  have h4 : A * (t + 1) ^ 2 ≤ 4 * A * t ^ 2 := by
+    have : (t + 1) ^ 2 ≤ 4 * t ^ 2 := by nlinarith
+    nlinarith
+  nlinarith
+
 theorem eventually_LargeN : ∀ᶠ N : ℕ in atTop, LargeN N := by
   filter_upwards [eventually_Ups_ge (10 ^ 4), eventually_Ups_pow_le, eventually_log_ge (10 ^ 4),
     eventually_Lambda13_ge (10 ^ 4), eventually_loglog_ge 105,
-    eventually_Ups_ge_loglog 200 (by norm_num)] with N h1 h2 h3 h4 h5 h6
-  exact ⟨h1, h2, h3, h4, h5, h6⟩
+    eventually_Ups_ge_loglog 200 (by norm_num),
+    eventually_Lambda13_ge_loglog (10 ^ 5) (by norm_num)] with N h1 h2 h3 h4 h5 h6 h7
+  exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
 
 namespace LargeN
 

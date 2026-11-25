@@ -1,4 +1,4 @@
-import IntegerFactorization.Params.Ladder
+import IntegerFactorization.Params.Part2
 
 /-!
 # Lemma 2.8 (`paper.txt:862–975`) — items L2.8(S,1–4,V) of `PLAN.md`
@@ -60,7 +60,17 @@ theorem lemma_2_8_2 : EvParams fun P =>
     (16 * (P.d + 1) * ⌈((P.d + 1 : ℝ) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G)⌉₊ : ℝ) ≤
       L23 P.N 3.01 ∧
     L23 P.N 3.01 ≤ P.Wcut / L23 P.N 3.9 := by
-  sorry
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  obtain ⟨hm, -, -, -⟩ := Params.m_facts hP hL
+  obtain ⟨hWc, -⟩ := Params.Wcut_bounds hP hL
+  have hW := Params.W_ge hP hL
+  have h1 : L23 P.N 7.99 ≤ P.W :=
+    le_trans (exp_le_exp.2 (by linarith)) hW
+  refine ⟨Params.N_lt_G_pow hP hL, h1, hWc, Params.lll_slack hP hL, ?_⟩
+  rw [le_div_iff₀ (show 0 < L23 (P.N : ℝ) 3.9 from exp_pos _), L23_mul]
+  exact le_trans (exp_le_exp.2 (by nlinarith)) hWc
 
 /-- **L2.8(3)**, ladder part. -/
 theorem lemma_2_8_3_ladder : EvParams fun P =>
@@ -97,7 +107,17 @@ theorem lemma_2_8_3_chain : EvParams fun P =>
 
 /-- **L2.8(V)** `ParamsValid(N)` holds and `x_ch` has bit length `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
 theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
-  sorry
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  obtain ⟨hd, hr, -, -, -⟩ := Params.core_2_8_1 hP (le_trans (by norm_num) hL.U) hL.pow
+  obtain ⟨hm, -, -, -⟩ := Params.m_facts hP hL
+  obtain ⟨hWc, h8⟩ := Params.Wcut_bounds hP hL
+  refine ⟨⟨hd, hr, Params.four_le_J hP hL, Params.B_ge hP hL, Params.two_B_lt hP hL,
+    fun j hj => Params.Y_succ_lt hP hL hj, (Params.dJ hP hL).1, Params.N_lt_G_pow hP hL, h8,
+    ?_⟩, Params.Kch_le hP hL⟩
+  refine (Params.lll_slack hP hL).trans (le_trans (exp_le_exp.2 ?_) hWc)
+  linarith
 
 /-- The conclusion of Lemma 2.8(4) for one scale `X*` with cap index `k`. -/
 def Params.TunedGood (P : Params) (X : ℚ) (k : ℕ) (bound4u : ℝ) : Prop :=

@@ -18,6 +18,7 @@ import IntegerFactorization.ClassicalInputs
 import IntegerFactorization.Params.Defs
 import IntegerFactorization.Params.Basic
 import IntegerFactorization.Params.Ladder
+import IntegerFactorization.Params.Part2
 import IntegerFactorization.Params
 import IntegerFactorization.Prop22Box
 import IntegerFactorization.Prop24
