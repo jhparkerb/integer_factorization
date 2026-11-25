@@ -31,6 +31,312 @@ def wt (y₁ u₀ : ℕ) (n : ℤ) : ℚ :=
 /-- `n` is `y`-smooth (`P⁺(|n|) ≤ y`). -/
 def IsSmooth (y : ℕ) (n : ℕ) : Prop := ∀ p ∈ n.primeFactors, p ≤ y
 
+/-! ### Counting representations (proof of L3.5(1)) -/
+
+namespace Weight
+
+variable {y u₀ n : ℕ}
+
+theorem mem_reps {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} :
+    x ∈ weightReps y u₀ n ↔ x.1 ∈ dyadicInts y ∧ (∀ i, x.2 i ∈ dyadicPrimes y) ∧
+      x.1 * ∏ i, x.2 i = n := by
+  unfold weightReps
+  rw [Finset.mem_filter, Finset.mem_product, Fintype.mem_piFinset, and_assoc]
+
+theorem mem_ints {m : ℕ} : m ∈ dyadicInts y ↔ y < 2 * m ∧ m ≤ y := by
+  unfold dyadicInts; rw [Finset.mem_Ioc]; omega
+
+theorem mem_primes {p : ℕ} : p ∈ dyadicPrimes y ↔ p.Prime ∧ y < 2 * p ∧ p ≤ y := by
+  unfold dyadicPrimes; rw [Finset.mem_filter, mem_ints]; tauto
+
+/-- An element of `I(y)` is prime, or all its prime factors are `≤ y/2`. -/
+theorem prime_or_small {m : ℕ} (hm : m ∈ dyadicInts y) :
+    m.Prime ∨ ∀ r ∈ m.primeFactors, 2 * r ≤ y := by
+  rw [mem_ints] at hm
+  by_cases h : ∀ r ∈ m.primeFactors, 2 * r ≤ y
+  · exact Or.inr h
+  · push Not at h
+    obtain ⟨r, hr, hr2⟩ := h
+    left
+    have hrp := Nat.prime_of_mem_primeFactors hr
+    obtain ⟨k, hk⟩ := Nat.dvd_of_mem_primeFactors hr
+    have hk1 : k = 1 := by
+      rcases k with _ | _ | k
+      · omega
+      · rfl
+      · exfalso; rw [hk] at hm; nlinarith
+    rw [hk, hk1, mul_one]; exact hrp
+
+/-- The list of factors of a representation. -/
+def lst (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) : List ℕ := x.1 :: List.ofFn x.2
+
+theorem lst_prod {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) :
+    (lst x).prod = n := by
+  rw [lst, List.prod_cons, List.prod_ofFn]; exact (mem_reps.1 hx).2.2
+
+theorem lst_injective : Function.Injective (lst (u₀ := u₀)) := by
+  rintro ⟨a, p⟩ ⟨b, q⟩ h
+  simp only [lst, List.cons.injEq] at h
+  obtain ⟨h1, h2⟩ := h
+  rw [h1, List.ofFn_injective h2]
+
+theorem lst_length (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) (hu : 1 ≤ u₀) :
+    (lst x).length = 4 * u₀ := by
+  simp [lst]; omega
+
+/-- `v_r(n) = v_r(m₁)` for primes `r ≤ y/2`. -/
+theorem fact_small {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) {r : ℕ}
+    (hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r := by
+  obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
+  have hm0 : x.1 ≠ 0 := by have := (mem_ints.1 h1); omega
+  have hp0 : ∀ i, x.2 i ≠ 0 := fun i => (mem_primes.1 (h2 i)).1.ne_zero
+  rw [← h3, Nat.factorization_mul hm0 (Finset.prod_ne_zero_iff.2 fun i _ => hp0 i),
+    Finsupp.add_apply, Nat.factorization_prod (fun i _ => hp0 i)]
+  rw [Finset.sum_apply']
+  have : ∀ i, (x.2 i).factorization r = 0 := by
+    intro i
+    obtain ⟨hp, hp2, -⟩ := mem_primes.1 (h2 i)
+    rw [hp.factorization, Finsupp.single_apply, if_neg]
+    omega
+  simp [this]
+
+theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
+    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) : (lst x).Perm (lst x') := by
+  obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
+  obtain ⟨h1', h2', h3'⟩ := mem_reps.1 hx'
+  have hP : ∀ i, (x.2 i).Prime := fun i => (mem_primes.1 (h2 i)).1
+  have hP' : ∀ i, (x'.2 i).Prime := fun i => (mem_primes.1 (h2' i)).1
+  have hn0 : n ≠ 0 := by
+    rw [← lst_prod hx, lst, List.prod_cons, List.prod_ofFn]
+    exact mul_ne_zero (by have := mem_ints.1 h1; omega)
+      (Finset.prod_ne_zero_iff.2 fun i _ => (hP i).ne_zero)
+  rcases prime_or_small h1 with hm | hm <;> rcases prime_or_small h1' with hm' | hm'
+  · -- both prime: both are prime factorizations of `n`
+    have e1 := Nat.primeFactorsList_unique (lst_prod hx) (by
+      intro p hp; simp only [lst, List.mem_cons, List.mem_ofFn] at hp
+      rcases hp with rfl | ⟨i, rfl⟩; exacts [hm, hP i])
+    have e2 := Nat.primeFactorsList_unique (lst_prod hx') (by
+      intro p hp; simp only [lst, List.mem_cons, List.mem_ofFn] at hp
+      rcases hp with rfl | ⟨i, rfl⟩; exacts [hm', hP' i])
+    exact e1.trans e2.symm
+  · -- `x.1` prime, `x'.1` composite: impossible
+    exfalso
+    have hm2 : 2 ≤ x'.1 := by have := mem_ints.1 h1'; omega
+    obtain ⟨r, hr⟩ := Nat.nonempty_primeFactors.2 hm2
+    have hrp := Nat.prime_of_mem_primeFactors hr
+    have hr2 := hm' r hr
+    have a1 := fact_small hx' hrp hr2
+    have a2 := fact_small hx hrp hr2
+    have : x'.1.factorization r ≠ 0 :=
+      (Nat.prime_of_mem_primeFactors hr).factorization_pos_of_dvd (by omega)
+        (Nat.dvd_of_mem_primeFactors hr) |>.ne'
+    rw [hm.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1; omega)] at a2
+    omega
+  · exfalso
+    have hm2 : 2 ≤ x.1 := by have := mem_ints.1 h1; omega
+    obtain ⟨r, hr⟩ := Nat.nonempty_primeFactors.2 hm2
+    have hrp := Nat.prime_of_mem_primeFactors hr
+    have hr2 := hm r hr
+    have a1 := fact_small hx hrp hr2
+    have a2 := fact_small hx' hrp hr2
+    have : x.1.factorization r ≠ 0 :=
+      (Nat.prime_of_mem_primeFactors hr).factorization_pos_of_dvd (by omega)
+        (Nat.dvd_of_mem_primeFactors hr) |>.ne'
+    rw [hm'.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1'; omega)] at a2
+    omega
+  · -- both composite: `m₁ = m₁'`
+    have hm0 : x.1 ≠ 0 := by have := mem_ints.1 h1; omega
+    have hm0' : x'.1 ≠ 0 := by have := mem_ints.1 h1'; omega
+    have heq : x.1 = x'.1 := by
+      apply Nat.eq_of_factorization_eq hm0 hm0'
+      intro r
+      by_cases hrp : r.Prime
+      · by_cases hr2 : 2 * r ≤ y
+        · rw [← fact_small hx hrp hr2, ← fact_small hx' hrp hr2]
+        · rw [Nat.factorization_eq_zero_of_not_dvd, Nat.factorization_eq_zero_of_not_dvd]
+          · intro hd; exact hr2 (hm' r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0'⟩))
+          · intro hd; exact hr2 (hm r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0⟩))
+      · rw [Nat.factorization_eq_zero_of_not_prime _ hrp, Nat.factorization_eq_zero_of_not_prime _ hrp]
+    have hprod : (List.ofFn x.2).prod = (List.ofFn x'.2).prod := by
+      rw [List.prod_ofFn, List.prod_ofFn]
+      have : x.1 * ∏ i, x.2 i = x.1 * ∏ i, x'.2 i := by rw [h3, heq, h3']
+      exact Nat.eq_of_mul_eq_mul_left (by omega) this
+    have e1 := Nat.primeFactorsList_unique (l := List.ofFn x.2) rfl (by
+      intro p hp; rw [List.mem_ofFn] at hp; obtain ⟨i, rfl⟩ := hp; exact hP i)
+    have e2 := Nat.primeFactorsList_unique (l := List.ofFn x'.2) rfl (by
+      intro p hp; rw [List.mem_ofFn] at hp; obtain ⟨i, rfl⟩ := hp; exact hP' i)
+    rw [hprod] at e1
+    unfold lst; rw [heq]
+    exact (e1.trans e2.symm).cons _
+
+theorem m1_eq_of_not_prime {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
+    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) (hm : ¬ x.1.Prime) : x'.1 = x.1 := by
+  have hperm := lst_perm hx hx' hy
+  obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
+  obtain ⟨h1', h2', h3'⟩ := mem_reps.1 hx'
+  have hsm := (prime_or_small h1).resolve_left hm
+  have hm0 : x.1 ≠ 0 := by have := mem_ints.1 h1; omega
+  have hm0' : x'.1 ≠ 0 := by have := mem_ints.1 h1'; omega
+  rcases prime_or_small h1' with hp' | hsm'
+  · exfalso
+    have hm2 : 2 ≤ x.1 := by have := mem_ints.1 h1; omega
+    obtain ⟨r, hr⟩ := Nat.nonempty_primeFactors.2 hm2
+    have hrp := Nat.prime_of_mem_primeFactors hr
+    have hr2 := hsm r hr
+    have a1 := fact_small hx hrp hr2
+    have a2 := fact_small hx' hrp hr2
+    have : x.1.factorization r ≠ 0 :=
+      hrp.factorization_pos_of_dvd hm0 (Nat.dvd_of_mem_primeFactors hr) |>.ne'
+    rw [hp'.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1'; omega)] at a2
+    omega
+  · apply Nat.eq_of_factorization_eq hm0' hm0
+    intro r
+    by_cases hrp : r.Prime
+    · by_cases hr2 : 2 * r ≤ y
+      · rw [← fact_small hx hrp hr2, ← fact_small hx' hrp hr2]
+      · rw [Nat.factorization_eq_zero_of_not_dvd, Nat.factorization_eq_zero_of_not_dvd]
+        · intro hd; exact hr2 (hsm r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0⟩))
+        · intro hd; exact hr2 (hsm' r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0'⟩))
+    · rw [Nat.factorization_eq_zero_of_not_prime _ hrp, Nat.factorization_eq_zero_of_not_prime _ hrp]
+
+theorem weight_le (hy : 4 ≤ y) (hu : 1 ≤ u₀) : weight y u₀ n ≤ (4 * u₀).factorial := by
+  classical
+  unfold weight
+  rcases (weightReps y u₀ n).eq_empty_or_nonempty with h | ⟨x0, hx0⟩
+  · rw [h]; simp
+  set L := lst x0
+  calc (weightReps y u₀ n).card ≤ L.permutations.toFinset.card := by
+        apply Finset.card_le_card_of_injOn lst
+        · intro x hx
+          rw [Finset.mem_coe, List.mem_toFinset, List.mem_permutations]
+          exact lst_perm hx hx0 hy
+        · intro a _ b _ h; exact lst_injective h
+    _ ≤ L.permutations.length := List.toFinset_card_le _
+    _ = (4 * u₀).factorial := by rw [List.length_permutations, lst_length _ hu]
+
+/-- A list of length `k + 1` is `a :: ofFn p`. -/
+theorem list_eq_lst (l : List ℕ) (hl : l.length = 4 * u₀) (hu : 1 ≤ u₀) :
+    lst ((l.getD 0 0, fun i : Fin (4 * u₀ - 1) => l.getD (i + 1) 0) :
+      ℕ × (Fin (4 * u₀ - 1) → ℕ)) = l := by
+  apply List.ext_getElem
+  · simp [lst]; omega
+  · intro j h1 h2
+    rcases j with _ | j
+    · simp [lst, List.getElem?_eq_getElem h2]
+    · simp [lst, List.getElem?_eq_getElem h2]
+
+theorem ofFn_getD (l : List ℕ) (hl : l.length = 4 * u₀ - 1) :
+    List.ofFn (fun i : Fin (4 * u₀ - 1) => l.getD i 0) = l := by
+  apply List.ext_getElem
+  · simp [hl]
+  · intro j h1 h2; simp [List.getElem?_eq_getElem h2]
+
+theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).Nonempty)
+    (hsq : ∀ q ∈ dyadicPrimes y, n.factorization q ≤ 1) :
+    weight y u₀ n = (4 * u₀).factorial ∨ weight y u₀ n = (4 * u₀ - 1).factorial := by
+  classical
+  obtain ⟨x0, hx0⟩ := hR
+  obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx0
+  have hP : ∀ i, x0.2 i ∈ dyadicPrimes y := h2
+  have hn0 : n ≠ 0 := by
+    rw [← h3]
+    exact mul_ne_zero (by have := mem_ints.1 h1; omega)
+      (Finset.prod_ne_zero_iff.2 fun i _ => (mem_primes.1 (h2 i)).1.ne_zero)
+  by_cases hm : x0.1.Prime
+  · -- case A: weight = (4u₀)!
+    left
+    set L := lst x0
+    have hLP : ∀ q ∈ L, q ∈ dyadicPrimes y := by
+      intro q hq; simp only [L, lst, List.mem_cons, List.mem_ofFn] at hq
+      rcases hq with rfl | ⟨i, rfl⟩
+      · exact mem_primes.2 ⟨hm, (mem_ints.1 h1).1, (mem_ints.1 h1).2⟩
+      · exact hP i
+    have hLf := Nat.primeFactorsList_unique (lst_prod hx0) (fun q hq => (mem_primes.1 (hLP q hq)).1)
+    have hnd : L.Nodup := by
+      refine hLf.nodup_iff.2 ((Nat.squarefree_iff_nodup_primeFactorsList hn0).1 ?_)
+      rw [Nat.squarefree_iff_factorization_le_one hn0]
+      intro q
+      by_cases hqp : q.Prime
+      · by_cases hq : q ∈ dyadicPrimes y
+        · exact hsq q hq
+        · rw [Nat.factorization_eq_zero_of_not_dvd]; · omega
+          intro hd
+          exact hq (hLP q (hLf.mem_iff.2 ((Nat.mem_primeFactorsList hn0).2 ⟨hqp, hd⟩)))
+      · rw [Nat.factorization_eq_zero_of_not_prime n hqp]; omega
+    have hsub : L.permutations.toFinset ⊆ (weightReps y u₀ n).image lst := by
+      intro l hl
+      rw [List.mem_toFinset, List.mem_permutations] at hl
+      have hlen : l.length = 4 * u₀ := hl.length_eq.trans (lst_length x0 hu)
+      set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (l.getD 0 0, fun i => l.getD (i + 1) 0)
+      have hxl : lst x = l := list_eq_lst l hlen hu
+      have hmemL : ∀ q ∈ lst x, q ∈ dyadicPrimes y := by
+        intro q hq; rw [hxl] at hq; exact hLP q (hl.mem_iff.1 hq)
+      refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨?_, fun i => ?_, ?_⟩, hxl⟩
+      · obtain ⟨-, a, b⟩ := mem_primes.1 (hmemL x.1 (by simp [lst]))
+        exact mem_ints.2 ⟨a, b⟩
+      · exact hmemL _ (by simp [lst])
+      · have : (lst x).prod = n := by rw [hxl, hl.prod_eq, lst_prod hx0]
+        rwa [lst, List.prod_cons, List.prod_ofFn] at this
+    have hsup : (weightReps y u₀ n).image lst ⊆ L.permutations.toFinset := by
+      intro l hl
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
+      rw [List.mem_toFinset, List.mem_permutations]; exact lst_perm hx hx0 hy
+    unfold weight
+    rw [← Finset.card_image_of_injective _ lst_injective, Finset.Subset.antisymm hsup hsub,
+      List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations,
+      lst_length _ hu]
+  · -- case B: weight = (4u₀ − 1)!
+    right
+    set L := List.ofFn x0.2
+    have hLP : ∀ q ∈ L, q ∈ dyadicPrimes y := by
+      intro q hq; rw [List.mem_ofFn] at hq; obtain ⟨i, rfl⟩ := hq; exact hP i
+    have hLf := Nat.primeFactorsList_unique (l := L) rfl (fun q hq => (mem_primes.1 (hLP q hq)).1)
+    have hQ0 : L.prod ≠ 0 := by
+      rw [List.prod_ofFn]; exact Finset.prod_ne_zero_iff.2 fun i _ => (mem_primes.1 (h2 i)).1.ne_zero
+    have hQn : L.prod ∣ n := ⟨x0.1, by rw [List.prod_ofFn, ← h3, mul_comm]⟩
+    have hnd : L.Nodup := by
+      refine hLf.nodup_iff.2 ((Nat.squarefree_iff_nodup_primeFactorsList hQ0).1 ?_)
+      rw [Nat.squarefree_iff_factorization_le_one hQ0]
+      intro q
+      by_cases hqp : q.Prime
+      · by_cases hq : q ∈ dyadicPrimes y
+        · exact ((Nat.factorization_le_iff_dvd hQ0 hn0).2 hQn q).trans (hsq q hq)
+        · rw [Nat.factorization_eq_zero_of_not_dvd]; · omega
+          intro hd
+          exact hq (hLP q (hLf.mem_iff.2 ((Nat.mem_primeFactorsList hQ0).2 ⟨hqp, hd⟩)))
+      · rw [Nat.factorization_eq_zero_of_not_prime _ hqp]; omega
+    set g : ℕ × (Fin (4 * u₀ - 1) → ℕ) → List ℕ := fun x => List.ofFn x.2
+    have hinj : Set.InjOn g (weightReps y u₀ n) := by
+      intro a ha b hb hab
+      have e1 := m1_eq_of_not_prime hx0 ha hy hm
+      have e2 := m1_eq_of_not_prime hx0 hb hy hm
+      exact Prod.ext (e1.trans e2.symm) (List.ofFn_injective hab)
+    have hsup : (weightReps y u₀ n).image g ⊆ L.permutations.toFinset := by
+      intro l hl
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
+      rw [List.mem_toFinset, List.mem_permutations]
+      have hp := lst_perm hx hx0 hy
+      have e := m1_eq_of_not_prime hx0 hx hy hm
+      simp only [lst, e] at hp
+      exact hp.cons_inv
+    have hsub : L.permutations.toFinset ⊆ (weightReps y u₀ n).image g := by
+      intro l hl
+      rw [List.mem_toFinset, List.mem_permutations] at hl
+      have hlen : l.length = 4 * u₀ - 1 := by rw [hl.length_eq]; simp [L]
+      set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (x0.1, fun i => l.getD i 0)
+      have hxl : g x = l := ofFn_getD l hlen
+      refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨h1, fun i => ?_, ?_⟩, hxl⟩
+      · apply hLP; rw [← hl.mem_iff, ← hxl]; simp [g]
+      · have : (g x).prod = L.prod := by rw [hxl, hl.prod_eq]
+        simp only [g, List.prod_ofFn] at this
+        simp only [x]; rw [this, ← h3, List.prod_ofFn]
+    unfold weight
+    rw [← Finset.card_image_of_injOn hinj, Finset.Subset.antisymm hsup hsub,
+      List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations]
+    simp [L]
+
+end Weight
+
 /-- **L3.5(1)** support and range of `w̃` (valid for all `y₁ ≥ 2^100`, `u₀ ≥ 10`). -/
 theorem lemma_3_5_1 (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u₀)
     (hn : 0 < wt y₁ u₀ n) :
@@ -38,6 +344,76 @@ theorem lemma_3_5_1 (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u�
       (∃ k : ℕ, wt y₁ u₀ n * (4 * u₀).factorial = k) ∧
       ((∀ q ∈ dyadicPrimes y₁, n.factorization q ≤ 1) →
         wt y₁ u₀ n = 1 / (4 * u₀) ∨ wt y₁ u₀ n = 1) := by
-  sorry
+  have hy4 : 4 ≤ y₁ := le_trans (by norm_num) hy
+  have hu1 : 1 ≤ u₀ := by omega
+  unfold wt at hn ⊢
+  have hn0 : (0 : ℤ) < n := by
+    by_contra h; rw [if_neg h] at hn; exact lt_irrefl _ hn
+  rw [if_pos hn0] at hn ⊢
+  simp only [Int.toNat_natCast] at hn ⊢
+  have hF : (0 : ℚ) < (4 * u₀).factorial := by exact_mod_cast Nat.factorial_pos _
+  have hw : 0 < weight y₁ u₀ n := by
+    have : (0 : ℚ) < weight y₁ u₀ n := by
+      by_contra h; push Not at h
+      have : (weight y₁ u₀ n : ℚ) / (4 * u₀).factorial ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg h hF.le
+      linarith
+    exact_mod_cast this
+  have hR : (weightReps y₁ u₀ n).Nonempty := Finset.card_pos.1 hw
+  obtain ⟨x0, hx0⟩ := hR
+  obtain ⟨h1, h2, h3⟩ := Weight.mem_reps.1 hx0
+  obtain ⟨hm1, hm2⟩ := Weight.mem_ints.1 h1
+  have hp := fun i => Weight.mem_primes.1 (h2 i)
+  have hK : 4 * u₀ = (4 * u₀ - 1) + 1 := by omega
+  refine ⟨?_, ?_, ?_, ?_, ⟨weight y₁ u₀ n, by rw [div_mul_cancel₀ _ hF.ne']⟩, ?_⟩
+  · -- smoothness
+    intro q hq
+    have hqp := Nat.prime_of_mem_primeFactors hq
+    have hqd := Nat.dvd_of_mem_primeFactors hq
+    rw [← h3] at hqd
+    rcases (Nat.Prime.dvd_mul hqp).1 hqd with h | h
+    · exact (Nat.le_of_dvd (by omega) h).trans hm2
+    · obtain ⟨i, -, hi⟩ := (Prime.dvd_finsetProd_iff hqp.prime _).1 h
+      exact (Nat.le_of_dvd (hp i).1.pos hi).trans (hp i).2.2
+  · -- lower size bound
+    have hyq : (0 : ℚ) ≤ y₁ / 2 := by positivity
+    have hlo : ((y₁ : ℚ) / 2) ^ (4 * u₀ - 1) ≤ ∏ i, (x0.2 i : ℚ) := by
+      calc ((y₁ : ℚ) / 2) ^ (4 * u₀ - 1) = ∏ _i : Fin (4 * u₀ - 1), ((y₁ : ℚ) / 2) := by
+            rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+        _ ≤ ∏ i, (x0.2 i : ℚ) := by
+            apply Finset.prod_le_prod₀ (fun _ _ => hyq)
+            intro i _
+            have : (y₁ : ℚ) < 2 * (x0.2 i) := by exact_mod_cast (hp i).2.1
+            linarith
+    have hpos : (0 : ℚ) < ∏ i, (x0.2 i : ℚ) :=
+      Finset.prod_pos fun i _ => by exact_mod_cast (hp i).1.pos
+    have hm : (y₁ : ℚ) / 2 < x0.1 := by
+      have : (y₁ : ℚ) < 2 * x0.1 := by exact_mod_cast hm1
+      linarith
+    have hn : (n : ℚ) = x0.1 * ∏ i, (x0.2 i : ℚ) := by rw [← h3]; push_cast; rfl
+    have hpw : ((y₁ : ℚ) / 2) ^ (4 * u₀) = (y₁ : ℚ) / 2 * ((y₁ : ℚ) / 2) ^ (4 * u₀ - 1) := by
+      rw [← pow_succ']; congr 1
+    rw [hn, hpw]
+    calc (y₁ : ℚ) / 2 * ((y₁ : ℚ) / 2) ^ (4 * u₀ - 1) ≤ (y₁ : ℚ) / 2 * ∏ i, (x0.2 i : ℚ) :=
+          mul_le_mul_of_nonneg_left hlo hyq
+      _ < x0.1 * ∏ i, (x0.2 i : ℚ) := mul_lt_mul_of_pos_right hm hpos
+  · -- upper size bound
+    have hpw : y₁ ^ (4 * u₀) = y₁ * y₁ ^ (4 * u₀ - 1) := by
+      rw [← pow_succ']; congr 1
+    rw [← h3, hpw]
+    apply Nat.mul_le_mul hm2
+    calc ∏ i, x0.2 i ≤ ∏ _i : Fin (4 * u₀ - 1), y₁ := Finset.prod_le_prod fun i _ => (hp i).2.2
+      _ = y₁ ^ (4 * u₀ - 1) := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  · rw [div_le_one hF]; exact_mod_cast Weight.weight_le hy4 hu1
+  · intro hsq
+    rcases Weight.wt_values hy4 hu1 ⟨x0, hx0⟩ hsq with h | h
+    · right; rw [h, div_self hF.ne']
+    · left
+      rw [h]
+      have : (4 * u₀).factorial = 4 * u₀ * (4 * u₀ - 1).factorial := by
+        rw [hK, Nat.factorial_succ]; congr 1
+      rw [this]; push_cast
+      have : (0 : ℚ) < (4 * u₀ - 1).factorial := by exact_mod_cast Nat.factorial_pos _
+      field_simp
 
 end IntegerFactorization

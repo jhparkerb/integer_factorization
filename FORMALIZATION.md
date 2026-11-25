@@ -27,7 +27,7 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 54 declarations depend on `sorryAx`, of which 48 are direct holes. No non-standard
+* **Audit:** 53 declarations depend on `sorryAx`, of which 47 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -90,7 +90,7 @@ Legend:
 | Lemma 3.2 hybrid large sieve | 📝 | `Sec3/HybridLargeSieve.lean` `lemma_3_2` | proof (uses C5) |
 | Lemma 3.3 truncated Brun sieve | 📝 | `Sec3/Brun.lean` `lemma_3_3_1`, `lemma_3_3_2` | proofs (uses C3) |
 | Def 3.4 hybrid smooth weight | ✅ (definition) | `Sec3/Weight.lean` `weight`, `wt` | — |
-| **Lemma 3.5** Siegel-free AP asymptotic | 📝 | `Sec3/Weight.lean` `lemma_3_5_1`; `Sec3/APAsymptotic.lean` `lemma_3_5_2` … `lemma_3_5_4b`; `Sec3/Algorithms.lean` `lemma_3_5_1_eval` | proofs |
+| **Lemma 3.5** Siegel-free AP asymptotic | 🟡 | `Sec3/Weight.lean` `lemma_3_5_1` ✅; `Sec3/APAsymptotic.lean` `lemma_3_5_2` … `lemma_3_5_4b`; `Sec3/Algorithms.lean` `lemma_3_5_1_eval` | proofs |
 | Lemma 3.6 lattice-box geometry | 📝 | `Sec3/LatticeBox.lean` `lemma_3_6_1` … `lemma_3_6_4`; `Sec3/Algorithms.lean` `lemma_3_6_2_alg` | proofs |
 | Def 4.1 Laplace ensemble | ✅ (definitions) | `Sec4/Laplace.lean` `PolyCtx` | — |
 | Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Lemma421.lean` `lemma_4_2_1` ✅; `Sec4/Laplace.lean` `lemma_4_2_2_tails`, `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (2),(3), sampler |

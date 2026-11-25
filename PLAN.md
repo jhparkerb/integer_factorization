@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 54 declarations depend on `sorryAx`. 48 are direct holes (inventory in §0.4).
+* **Audit:** 53 declarations depend on `sorryAx`. 47 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -88,7 +88,6 @@ Mathlib contribution.
 | `Sec3/Gevrey.lean` | `lemma_3_1` | L3.1 |
 | `Sec3/HybridLargeSieve.lean` | `lemma_3_2` | L3.2 |
 | `Sec3/Brun.lean` | `lemma_3_3_1`, `lemma_3_3_2` | L3.3 |
-| `Sec3/Weight.lean` | `lemma_3_5_1` | L3.5(1) |
 | `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4a`, `lemma_3_5_4b` | L3.5(2–4) |
 | `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3`, `lemma_3_6_4` | L3.6(1–4) |
 | `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
@@ -480,8 +479,8 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [x] **D3.4** hybrid smooth weight
   lean: `Sec3/Weight.lean` :: `dyadicInts`, `dyadicPrimes`, `weightReps`, `weight`, `wt`, `IsSmooth`
   deps: — · paper: 1334–1352 · size: S
-- [s] **L3.5(1)** support and values of `w̃`; polytime evaluator
-  lean: `Sec3/Weight.lean` :: `lemma_3_5_1`; `Sec3/Algorithms.lean` :: `lemma_3_5_1_eval` (with `decodeFactored`)
+- [~] **L3.5(1)** support and values of `w̃` ✅; polytime evaluator `[s]`
+  lean: `Sec3/Weight.lean` :: `lemma_3_5_1` ✅ (helpers `Weight.lst_perm`, `Weight.weight_le`, `Weight.wt_values`); `Sec3/Algorithms.lean` :: `lemma_3_5_1_eval` (with `decodeFactored`)
   deps: D3.4, T0.3 · paper: 1461–1478 · size: M
 - [s] **L3.5(2)** `|X_heavy| ≤ (ln N)^83`, `|F_bad| ≤ L(1/3,1.46)`
   lean: `Sec3/APAsymptotic.lean` :: `lemma_3_5_2` (defs `Params.Admissible`, `x1`, `QAP`, `ZP`, `Pchi`, `Xheavy`, `Fbad`)
@@ -669,6 +668,7 @@ substitution.
 | 2026-11-25 | L4.2(4) | 56 (50 direct holes) | Laplace sub-averaging proved. |
 | 2026-11-25 | L4.2(1) | 55 (49 direct holes) | `lemma_4_2_1` moved to `Sec4/Lemma421.lean` and proved; Gauss mod-p lemma. |
 | 2026-11-25 | P2.2(1′) | 54 (48 direct holes) | `|det B| = N` and parallelepiped bound. |
+| 2026-11-25 | L3.5(1) (math part) | 53 (47 direct holes) | Support, size and value of `w̃` via permutation counting. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
