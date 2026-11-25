@@ -1,4 +1,4 @@
-import Mathlib
+import IntegerFactorization.Model.Prog
 
 /-!
 # Classical inputs (Proposition 2.6, `paper.txt:593`) — items C0–C8 of `PLAN.md`
@@ -14,8 +14,8 @@ Deviations from the literal text of Prop 2.6 (logged in PLAN.md §9):
   the trivial extension `K/K` (prime ideal theorem) and quadratic extensions `E/K`, for which
   the non-trivial Artin class consists of the inert primes. This is a special case of the cited
   theorem.
-* C8 (the AKS specification, owner decision D5) is added once the `Comp` cost model exists
-  (T0.3).
+* C8 is the AKS specification (owner decision D5): a deterministic program in the cost model of
+  `Model/Prog.lean` deciding primality in time `O((log n)^11)` and space `O((log n)^7)`.
 -/
 
 namespace IntegerFactorization
@@ -122,7 +122,14 @@ def EffectiveChebotarev : Prop :=
           exceptionalTerm E x / 2 +
             CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
 
-/-- All classical inputs used by the paper (PLAN.md D2). Field C8 (AKS) is added with T0.3. -/
+/-- **C8** — §2.1, Agrawal–Kayal–Saxena: a deterministic primality test with time
+`O((log₂ n)^11)` and space `O((log₂ n)^7)` (input `[n]`, output `[1]` if prime, `[0]` if not). -/
+def AKSSpec (aks : Model.Prog) : Prop :=
+  ∃ C : ℝ, aks.Computes (fun x => ∃ n : ℕ, 2 ≤ n ∧ x = [(n : ℤ)])
+    (fun x => [if Nat.Prime (x.headD 0).toNat then 1 else 0])
+    (fun x => C * logb 2 (x.headD 0) ^ 11 + C) (fun x => C * logb 2 (x.headD 0) ^ 7 + C)
+
+/-- All classical inputs used by the paper (PLAN.md D2). -/
 structure ClassicalInputs : Prop where
   pnt : PNTWithError
   brunTitchmarsh : BrunTitchmarsh
@@ -132,5 +139,6 @@ structure ClassicalInputs : Prop where
   zetaCont : DedekindZetaContinuation
   stark : StarkLemma
   chebotarev : EffectiveChebotarev
+  aks : ∃ aks : Model.Prog, AKSSpec aks
 
 end IntegerFactorization
