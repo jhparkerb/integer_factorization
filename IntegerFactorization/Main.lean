@@ -13,11 +13,6 @@ namespace IntegerFactorization
 open Model MeasureTheory Real
 open scoped ENNReal
 
-/-- **T0.1** `f ≤ L_N[1/3, c]` implies `K (f + size N + 1) ≤ L_N[1/3, c + 1]`. -/
-theorem LeL13_transfer (f : ℕ → ℝ≥0∞) (c K : ℝ) (hc : 0 ≤ c) (hf : LeL13 f c) :
-    LeL13 (fun N => ENNReal.ofReal K * (f N + (Nat.size N : ℝ≥0∞) + 1)) (c + 1) := by
-  sorry
-
 /-- **T6.5** Theorem 1.1, assuming the classical inputs (including AKS, C8). -/
 theorem theorem_1_1_of_classical (hC : ClassicalInputs) : Theorem_1_1 := by
   obtain ⟨p, hcorr, htime, hspace⟩ := factoring_program_exists hC

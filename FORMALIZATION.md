@@ -24,10 +24,10 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
   Lean. `theorem_1_1_of_classical` (`Main.lean`) is **proved** from three statements:
   * the program-level theorem `factoring_program_exists`, itself proved from §6 Steps 1, 2, 4;
   * the compilation theorem `Model.compile`;
-  * the asymptotic lemma `LeL13_transfer`.
+  * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
-  All of these rest on sorried statements.
-* **Audit:** 66 declarations depend on `sorryAx`, of which 60 are direct holes. No non-standard
+  The first two rest on sorried statements.
+* **Audit:** 65 declarations depend on `sorryAx`, of which 59 are direct holes. No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -44,9 +44,9 @@ deviations log and the progress log) is `PLAN.md`. Keep the table below in sync 
 | File | Contents |
 |---|---|
 | `Statement.lean` | machine model `LVMachine`, `Theorem_1_1` (frozen) |
-| `Main.lean` | `theorem_1_1_of_classical`, `LeL13_transfer` |
+| `Main.lean` | `theorem_1_1_of_classical` |
 | `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8), `ClassicalInputs` |
-| `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure |
+| `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure, `LeL13` toolkit, `LeL13_transfer` |
 | `Params.lean`, `ParamsComp.lean` | Def 2.7 / Lemma 2.8; parameter programs |
 | `Model/Prog.lean`, `Model/Compile.lean` | cost model; compilation to `LVMachine` |
 | `Prop22.lean`, `Prop22LLL.lean`, `Prop22Box.lean` | Prop 2.2 |

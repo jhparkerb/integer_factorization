@@ -14,7 +14,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 66 declarations depend on `sorryAx`. 60 are direct holes (inventory in §0.4).
+* **Audit:** 65 declarations depend on `sorryAx`. 59 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Six are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`, `VA`, `FormField.VA'`,
   `FormField.jointKernel`, `lenK_inv`. No non-standard axioms are used.
@@ -80,7 +80,6 @@ Mathlib contribution.
 | File | Declarations with `sorry` | Items |
 |---|---|---|
 | `Statement.lean` | `theorem_1_1` (frozen) | T6.6 |
-| `Main.lean` | `LeL13_transfer` | T0.1 |
 | `Model/Compile.lean` | `Model.compile` | T0.8 |
 | `ParamsComp.lean` | `lemma_2_8_0` | L2.8(0) |
 | `Params.lean` | `Params.exists_spec`, `lemma_2_8_1`, `lemma_2_8_1_asymp`, `lemma_2_8_2`, `lemma_2_8_3_ladder`, `lemma_2_8_3_chain`, `lemma_2_8_valid`, `lemma_2_8_4` | L2.8(S,1–4,V) |
@@ -102,7 +101,7 @@ Mathlib contribution.
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `lemma_4_6_2`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1, L4.6, T6.1–T6.4 |
 
-Files without holes: `Asymptotics`, `Asymp/LNotation`, `ClassicalInputs`, `Dixon`, `Driver`,
+Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation`, `ClassicalInputs`, `Dixon`, `Driver`,
 `Elementary`, `IrredCount`, `Lattice2`, `Lemma52`, `Model/Prog`, `PinnedMod3`, `Prop22`,
 `Prop22LLL`, `Prop23`, `Prop23Comb`, `Prop25`.
 
@@ -258,17 +257,10 @@ Parallel tracks:
 
 ## 4. Tier 0 — Infrastructure
 
-- [~] **T0.1** `L_N` asymptotics library
-  lean: `Asymptotics.lean` :: `Lam`, `Fc`, `Lam_mono`, `Lam_half_sqrt_le`, `strong_induction_closure`, `runtime_closure_104` ✅; `Asymp/LNotation.lean` :: `Lambda23`, `Ups`, `L13`, `L23` ✅; `Main.lean` :: `LeL13_transfer` `[s]`
+- [x] **T0.1** `L_N` asymptotics library
+  lean: `Asymptotics.lean` :: `Lam`, `Fc`, `Lam_mono`, `Lam_half_sqrt_le`, `strong_induction_closure`, `runtime_closure_104` ✅; `Asymp/LNotation.lean` :: `Lambda23`, `Ups`, `L13`, `L23`, `polylog_le_L13`, `size_le_two_log_add_one`, `L13_mul`, `L23_mul`, `LeL13.mono/mul/max/add`, `Lam_eq_Lambda13`, `Fc_eq_L13`, `LeL13_transfer` ✅
   deps: — · size: M
-  Still needed:
-  * `LeL13_transfer`. Key fact: `log N ≤ exp(δ Λ_{1/3}(N))` eventually, via
-    `Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero`;
-  * `L(α,a)·L(α,b) = L(α,a+b)`;
-  * `(ln N)^k ≤ L(1/3,ε)` eventually;
-  * `exp((ln ln N)^2) = L(1/3,o(1))`;
-  * `LeL13` closure under `+`, `·`, `max`;
-  * the bridge `Fc ↔ L13` (`Lam` vs `Lambda13`).
+  Add further lemmas on demand (e.g. `exp((ln ln N)^2) = L(1/3,o(1))` when T6.4 needs it).
 - [ ] **T0.2** Probability toolkit — `Prob/Basic.lean` (stated on demand)
   deps: — · size: M
   * Markov, Chebyshev, union bound for finite weighted sums and for `coinMeasure`.
@@ -671,12 +663,12 @@ substitution.
 | 2026-11-25 | M1 complete | 66 (60 direct holes) | Cost model (`Model/Prog.lean`), `compile`, C8, L2.8(0), algorithmic statements, `factorProgram` (sorried), L4.6, T6.1–T6.4. `factoring_program_exists` and `theorem_1_1_of_classical` proved from these. |
 | 2026-11-25 | metadata | 66 | `PLAN.md` reorganized (status header, sorry inventory, conventions, Lean wiring); `FORMALIZATION.md` roadmap refreshed. |
 
+| 2026-11-25 | T0.1 | 65 (59 direct holes) | `LeL13_transfer` proved (moved to `Asymp/LNotation.lean`), plus `polylog_le_L13`, `LeL13` closure lemmas, `Fc = L13` bridge. |
 ---
 
 ## 11. Next steps (leaf-first, cheapest unblocking first)
 
-1. **T0.1** `LeL13_transfer` and the other `L_N` lemmas. This also removes one of the three holes
-   under `theorem_1_1_of_classical`.
+1. ~~T0.1~~ (done).
 2. **Tier 3:** L2.8(1), (2), (3), (V), (4), then `Params.exists_spec`.
 3. **Algebraic track:** T0.7, P2.5(1), P2.5(2), L5.1(1), L5.1(2), `lemma_5_2_bound`.
 4. **Elementary leaves:** T0.5, L3.3, L3.5(1), L4.2(1), L4.2(4), P2.2(1′), P2.2(2).
