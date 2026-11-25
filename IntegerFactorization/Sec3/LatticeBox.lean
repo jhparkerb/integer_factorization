@@ -5,8 +5,8 @@ import IntegerFactorization.Lattice2
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry
 (`paper.txt:1937–2277`) — items L3.6(1)–(4)
 
-The algorithmic halves of L3.6(2) (non-skewness test, exact rejection sampler) are stated with
-T0.3.
+The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is
+`lemma_3_6_2_alg` in `Sec3/Algorithms.lean`.
 -/
 
 namespace IntegerFactorization

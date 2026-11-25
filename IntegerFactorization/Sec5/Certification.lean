@@ -7,7 +7,7 @@ import IntegerFactorization.Sec3.Brun
 (`paper.txt:3372–3530`), and the coefficient bound of Lemma 5.2 (`paper.txt:3531–3570`)
 
 Items L5.1(1), L5.1(2), L5.1(3) (probabilistic part), L5.2(bound). The sampler cost of
-L5.1(3) and the algorithm of L5.2 are stated with T0.3.
+L5.1(3) and the algorithm of L5.2 are in `Sec5/Algorithms.lean`.
 
 `FormField` packages the number field `K = ℚ(θ)` of a binary form
 `f(X, Y) = ∑_{i ≤ d} cᵢ Xⁱ Y^{d−i}` with leading coefficient `c_d`, where `θ = c_d α` has monic

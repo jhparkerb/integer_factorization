@@ -5,7 +5,7 @@ import IntegerFactorization.Sec3.LatticeBox
 (`paper.txt:2288–2590`) — items D4.1, L4.2(1)–(4)
 
 The sampler half of L4.2(2) (`P_alg`, its cost and `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`) is
-stated with T0.3.
+`lemma_4_2_2_sampler` in `Sec4/Sampler.lean`.
 -/
 
 namespace IntegerFactorization

@@ -13,8 +13,8 @@ error `2^{-P_log}`. We therefore do not fix one implementation. A `Params` recor
 
 and `Params.Spec` states exactly the tolerances promised by Definition 2.7. All remaining
 parameters are *defined* from these fields, by the formulas of Definition 2.7.
-Lemma 2.8(1–4) hold for every `P` with `P.Spec`. Lemma 2.8(0) (computability, with T0.3) says a
-`Comp` program produces such a `P`.
+Lemma 2.8(1–4) hold for every `P` with `P.Spec`. Lemma 2.8(0) (computability,
+`ParamsComp.lean`) says that programs in the cost model of `Model/Prog.lean` produce such a `P`.
 
 `EvParams Φ` means "for all sufficiently large `N`, every admissible parameter record for `N`
 satisfies `Φ`". It is the form of every "Let `N ≥ N₀`" in the paper.
@@ -200,7 +200,8 @@ noncomputable def MG (N : ℝ) : ℕ := ⌈exp (30 * log (log N) ^ 2)⌉₊
 /-! ### Lemma 2.8 -/
 
 /-- **L2.8(S)** Definition 2.7 is satisfiable: for every `N > N_alg` there is an admissible
-record. (The algorithmic version, with `(ln N)^{O(1)}` cost, is L2.8(0), stated with T0.3.) -/
+record. (The algorithmic version, with `(ln N)^{O(1)}` cost, is `lemma_2_8_0` in
+`ParamsComp.lean`.) -/
 theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec := by
   sorry
 
