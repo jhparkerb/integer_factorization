@@ -28,3 +28,11 @@ import IntegerFactorization.Sec4.Laplace
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec4.Concentration
 import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Model.Prog
+import IntegerFactorization.Model.Compile
+import IntegerFactorization.ParamsComp
+import IntegerFactorization.Sec3.Algorithms
+import IntegerFactorization.Sec4.Sampler
+import IntegerFactorization.Sec5.Algorithms
+import IntegerFactorization.Sec6.Machine
+import IntegerFactorization.Main

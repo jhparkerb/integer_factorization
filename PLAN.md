@@ -194,7 +194,7 @@ Who consumes each `Proposition`/`Lemma`, extracted from the text:
 
 | ID | Milestone | Done when |
 |---|---|---|
-| M1 | Skeleton | every item below is at least `[s]`, and `theorem_1_1_of_classical` is assembled from sorried statements |
+| M1 | Skeleton — **done 2026-11-25** | every paper item is at least `[s]`, and `theorem_1_1_of_classical` is assembled from sorried statements (infrastructure items T0.2, T0.4–T0.7 and the generic T0.3 lemmas are stated on demand) |
 | M2 | Elementary core | Tiers 0 (except T0.8), 2 and 3 are `[x]` |
 | M3 | Analytic core | Tier 4 (§3) is `[x]`/`[H]` |
 | M4 | Descent and certification | Tiers 5 and 6 (§§4–5) are `[x]`/`[H]` |
@@ -213,6 +213,7 @@ Recommended parallel tracks after M1:
 ## 4. Tier 0 — Infrastructure (no paper dependencies)
 
 - [~] **T0.1** `L_N` asymptotics library — `Asymptotics.lean` (extend), new `Asymp/LNotation.lean`
+  lean: `Asymp/LNotation.lean` :: `Lambda23`, `Ups`, `L13`, `L23`; `Main.lean` :: `LeL13_transfer` `[s]`
   deps: — · size: M
   Existing: `Lam`, `Fc`, `Lam_mono`, `Lam_half_sqrt_le`, `strong_induction_closure`,
   `runtime_closure_104`. Still needed:
@@ -232,7 +233,8 @@ Recommended parallel tracks after M1:
   * Geometric restart loops: `E[#phases] ≤ 1/p` (Wald).
   * Independence of i.i.d. draws, conditioning on a fixed transcript (used in L5.3 ✅ and §6
     Step 3).
-- [ ] **T0.3** `Comp` monad and cost semantics — `Model/Comp.lean`
+- [~] **T0.3** `Comp` monad and cost semantics — `Model/Comp.lean`
+  lean: `Model/Prog.lean` :: `Expr`, `Stmt`, `Frame`, `exec`, `Prog`, `Prog.run/time/space/expTime/worstSpace/prob/Computes/entry` (option 1b, §12.1). Generic lemmas (fuel monotonicity, sequencing, restart/Wald, interleaving) to be stated when first needed
   deps: T0.2 · size: L
   * Semantics `Comp α → (ℕ → Bool) → Option (α × time × space × coinsUsed)`.
   * Expected time as a `lintegral` against `coinMeasure` (match `Statement.lean`).
@@ -287,7 +289,8 @@ Recommended parallel tracks after M1:
   * `ℤ[θ]/3 ≅ 𝔽_{3^d}` when `f mod 3` is irreducible (partly in `Lemma52.lean`).
   * Gauss's lemma: irreducibility over ℚ from irreducibility mod 3 with leading coefficient
     `≡ 1 (mod 3)`.
-- [ ] **T0.8** Compilation `Comp → LVMachine` — `Model/Compile.lean`
+- [s] **T0.8** Compilation `Comp → LVMachine` — `Model/Compile.lean`
+  lean: `Model/Compile.lean` :: `compile`, `encodeOut`
   deps: T0.3 · size: XL · independent long track (D3)
   * Encodings of ℕ, lists and arrays on `TM2` stacks.
   * Primitive instruction library with `O(1)`-state programs.
@@ -304,8 +307,8 @@ First write `ClassicalInputs.lean` with one `def` per item and the bundling stru
 M1). Each item records its consumers. Check whether a **weaker** statement suffices before
 proving the strong one.
 
-- [~] **C0** `ClassicalInputs` structure (statement only) — `ClassicalInputs.lean` · size: S
-  lean: `ClassicalInputs.lean` :: `ClassicalInputs` (fields C1–C7; C8 added with T0.3)
+- [x] **C0** `ClassicalInputs` structure (statement only) — `ClassicalInputs.lean` · size: S
+  lean: `ClassicalInputs.lean` :: `ClassicalInputs` (fields C1–C8)
 - [s] **C1** P2.6(1a) PNT with error term `|π(x) − Li x| ≤ C x exp(−c√ln x)`
   lean: `PNTWithError`
   deps: — · size: XL
@@ -342,7 +345,8 @@ proving the strong one.
   deps: C6 · size: XL · used only in L5.1(3)
   Mathlib has no Chebotarev. Only quadratic extensions `K(√x)/K` are needed, which may allow a
   simpler special case: Hecke L-functions of quadratic characters of `K`.
-- [ ] **C8** AKS specification `AKS_spec` (owner decision D5: unproved for now)
+- [s] **C8** AKS specification `AKS_spec` (owner decision D5: unproved for now)
+  lean: `ClassicalInputs.lean` :: `AKSSpec`, field `ClassicalInputs.aks`
   deps: T0.3 · size: XL if ever discharged
   Used by T0.4, D6.1 and T6.1. Content: a deterministic `Comp` program `aks` such that
   `aks n = decide (Nat.Prime n)`, with time `O((log n)^11)` and space `O((log n)^7)`.
@@ -368,7 +372,8 @@ proving the strong one.
   * counting via volume of shrunk and enlarged boxes.
 - [x] **P2.3(1)** Lagrange–Gauss reduced basis is shortest, with det bounds — `Lattice2.lean` ::
   `LGReduced.*`, `lagrangeGauss_spec`
-- [ ] **P2.3(1c)** Lagrange–Gauss cost `O((ln B₀)³)` time, `O(ln B₀)` space as a `Comp` program
+- [s] **P2.3(1c)** Lagrange–Gauss cost `O((ln B₀)³)` time, `O(ln B₀)` space as a `Comp` program
+  lean: `Sec3/Algorithms.lean` :: `prop_2_3_1_cost`
   deps: T0.3, T0.4 · size: M
 - [x] **P2.3(2)** smooth modular-ratio splitting — `Prop23.lean` :: `prop23_2`
 - [s] **P2.4** equidistribution of `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}` — new `Prop24.lean`
@@ -419,8 +424,8 @@ proving the strong one.
   `M_wed`, `H₀`, `K₀`, `E_gcd`, `e_{H₀}(p)`, `K_ch`, `x_ch`, `ParamsValid`) and the analytic-only
   values (`θ_ls`, `T_Mel`, `M_pair`, `M_G`). The computed values must be literally the outputs of
   `Comp` programs, or be proved equal to them.
-- [ ] **L2.8(0)** computability: fixed-point `ln`/`exp` with error bounds; all parameters in
-  lean: pending T0.3; satisfiability stated as `Params.exists_spec`
+- [s] **L2.8(0)** computability: fixed-point `ln`/`exp` with error bounds; all parameters in
+  lean: `ParamsComp.lean` :: `ParamProgs`, `ParamProgs.toParams`, `ParamProgs.Good`, `lemma_2_8_0`; satisfiability `Params.exists_spec`
   `(ln N)^{O(1)}` time and space
   deps: D2.7, T0.3, T0.4 · paper: 862–900 · size: L
   Sub-steps:
@@ -487,8 +492,8 @@ proving the strong one.
 - [x] **D3.4** hybrid smooth weight `w_{y₁,u₀}`, `w̃` — `Sec3/Weight.lean`
   lean: `Sec3/Weight.lean` :: `dyadicInts`, `dyadicPrimes`, `weightReps`, `weight`, `wt`
   deps: — · paper: 1334–1352 · size: S
-- [~] **L3.5(1)** support `((y₁/2)^{4u₀}, y₁^{4u₀}]`, values in `{1/(4u₀), 1}` when squarefree on
-  lean: `lemma_3_5_1` (math part `[s]`; evaluator pending T0.3)
+- [s] **L3.5(1)** support `((y₁/2)^{4u₀}, y₁^{4u₀}]`, values in `{1/(4u₀), 1}` when squarefree on
+  lean: `lemma_3_5_1` (math), `Sec3/Algorithms.lean` :: `lemma_3_5_1_eval` (evaluator) — both `[s]`
   `P(y₁)`, exact formula, and a polytime evaluator from the factorization
   deps: D3.4, T0.3 · paper: 1461–1478 · size: M
 - [s] **L3.5(2)** `|X_heavy| ≤ (ln N)^83`, `|F_bad| ≤ L(1/3,1.46)`
@@ -519,8 +524,8 @@ proving the strong one.
 - [s] **L3.6(1)** `|S_bad| ≤ L(1/3,1.48)`, `|Q_exc| ≤ L(1/3,1.49)`
   lean: `Sec3/LatticeBox.lean` :: `lemma_3_6_1` (defs `Sbad`, `Qexc`)
   deps: L3.5(2), L2.8(4) · paper: 2036–2040 · size: S
-- [~] **L3.6(2)** non-skewed special-q box count `E_q²/(33q) ≤ # ≤ E_q²/(31q)`, primitive count
-  lean: `lemma_3_6_2` (counts `[s]`; skewness test and sampler pending T0.3)
+- [s] **L3.6(2)** non-skewed special-q box count `E_q²/(33q) ≤ # ≤ E_q²/(31q)`, primitive count
+  lean: `lemma_3_6_2` (counts), `Sec3/Algorithms.lean` :: `lemma_3_6_2_alg` (test + sampler) — both `[s]`
   `6/π² · E_q²/(32q)(1+O(L(1/3,−1/2)))`, skewness test, and exact rejection sampler
   deps: P2.3(1), P2.3(1c), T0.5, T0.2 · paper: 2041–2068 · size: M
 - [s] **L3.6(3)** bad-child rarity in APs
@@ -545,8 +550,8 @@ proving the strong one.
   * `3 ∤ f(a,b)`;
   * `c_d` range and `c_d ≡ 1 (mod 3)`;
   * `M a^d (1 − K_ξ⁻¹) ≤ f ≤ M a^d (1 + 2K_ξ⁻¹)` on `B_q`.
-- [~] **L4.2(2)** layer-cake LLL sampler with `d_TV(P_alg, P_Lap) ≤ L(2/3,−1/2)`, polytime, cap
-  lean: `lemma_4_2_2_tails` (tails `[s]`; sampler and TV bound pending T0.3)
+- [s] **L4.2(2)** layer-cake LLL sampler with `d_TV(P_alg, P_Lap) ≤ L(2/3,−1/2)`, polytime, cap
+  lean: `lemma_4_2_2_tails` (tails), `Sec4/Sampler.lean` :: `lemma_4_2_2_sampler` (capped sampler + TV) — both `[s]`
   failure `e^{−5(ln N)²}`, and the global tails
   deps: P2.2(1,2), T0.4b, T0.2, T0.3, L2.8(2) · paper: 2393–2467 · size: L
   - [ ] dyadic layer weights `π̂`, `S̃` and the inversion sampler for each `Rᵢ`;
@@ -584,11 +589,14 @@ proving the strong one.
 - [s] **L4.4(2)** level-0 algebraic roots, the analogue for `X_a^{(0)}`
   lean: `lemma_4_4_2`
   deps: as L4.4(1), plus L4.3 · paper: 3080–3128 · size: M
-- [ ] **D4.5** `DescentTree` / `AlgNode` as a `Comp` program — `Sec4/DescentTree.lean`
+- [s] **D4.5** `DescentTree` / `AlgNode` as a `Comp` program — `Sec4/DescentTree.lean`
+  lean: `Sec6/Machine.lean` :: `factorProgram` (body `sorry`), entry `FactorProgram.descent`
   deps: D2.7, L3.5(1), L3.6(2), T0.3, T0.4 · paper: 3129–3214 · size: M
-- [ ] **L4.6(1)** tree size `≤ (log₂N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` and cofactors `≤ N^{1/10}`
+- [s] **L4.6(1)** tree size `≤ (log₂N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` and cofactors `≤ N^{1/10}`
+  lean: `lemma_4_6_1` (stated in cost form; see §9)
   deps: D4.5, L2.8(3), L4.2(1) · paper: 3233–3246 · size: M
-- [ ] **L4.6(2)** global descent readiness, with probability ≥ 9/10: `|Q_good| ≥ ¾|P₀|`
+- [s] **L4.6(2)** global descent readiness, with probability ≥ 9/10: `|Q_good| ≥ ¾|P₀|`
+  lean: `lemma_4_6_2`
   deps: L4.6(1), L4.2(2–4), L4.3, L4.4 · paper: 3247–3371 · size: L · **high risk**
   - [ ] leading-coefficient and derivative coprimality (shift by `3(g₁X − g₀Y)uX^{d−1}`);
   - [ ] local goodness and backward path telescoping: `(3 log₂N)^{⌈J/2⌉}·2e^{−25(ln ln N)²}`.
@@ -605,8 +613,8 @@ proving the strong one.
   deps: P2.5(2), L5.1(1), L2.8 · paper: 3442–3463 · size: M
   Includes the Hadamard bound on the Sylvester determinant, `|Δ̃| ≤ d^{3d}(2M)^{d²}`, and the
   discriminant of `K(√x)` from the `a b²` factorization.
-- [~] **L5.1(3)** Adleman characters `χ̄_{ℓ,s}`: they are homomorphisms, they factor through
-  lean: `lemma_5_1_3_char`, `lemma_5_1_3_cert` (`[s]`; sampler cost pending T0.3)
+- [s] **L5.1(3)** Adleman characters `χ̄_{ℓ,s}`: they are homomorphisms, they factor through
+  lean: `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `Sec5/Algorithms.lean` :: `lemma_5_1_3_sampler` — all `[s]`
   products, the sampler cost, and `Pr[dim(E₁×E₂) ≤ 2] ≥ 99/100`
   deps: L5.1(2), C4, C6, C7, T0.4 (Cantor–Zassenhaus) · paper: 3464–3530 · size: XL · **high risk**
 - [~] **L5.2** 3-adic Newton–Hensel square root — `Lemma52.lean`
@@ -618,21 +626,25 @@ proving the strong one.
   - [s] Lagrange-interpolation coefficient bound `|b_j| ≤ 2^{B_bit}` (with integrality) —
     `Sec5/Certification.lean` :: `lemma_5_2_bound`. Needs a Cauchy root bound
     and `|Δ̃| ≥ 1`, so `|f̃′(θ_s)|⁻¹ ≤ (d(2M)^d)^{d−1}`;
-  - [ ] the algorithm as a `Comp` program with cost `O(d³B_bit²)`, space `O(d²B_bit)`;
-  - [ ] deciding "is a square": recovered candidate `β̂²` checked against `Γ̃`.
+  - [s] the algorithm as a program with cost `O(d³B_bit²)`, space `O(d²B_bit)`, deciding
+    squareness — `Sec5/Algorithms.lean` :: `lemma_5_2_alg`.
 - [x] **L5.3** Dixon fruitfulness — `Dixon.lean` :: `dixon_fruitfulness`, `dixon_fruitfulness_prob`
 
 ### Tier 7 — §6 algorithm and main theorem
 
-- [ ] **D6.1** `Factor` / `SingleSplit` as `Comp` programs — `Sec6/Machine.lean`
+- [s] **D6.1** `Factor` / `SingleSplit` as `Comp` programs — `Sec6/Machine.lean`
+  lean: `Sec6/Machine.lean` :: `factorProgram aks pp` (body `sorry`), `FactorProgram`
   deps: D4.5, L4.2(2), L5.1(3), L5.2, T0.4, P2.3(1c) · paper: 3676–3828 · size: L
   Relate to `Driver.lean` `factorWith` ✅ (abstract splitter).
-- [ ] **T6.1** Step 1: zero-error correctness and deterministic termination within
+- [s] **T6.1** Step 1: zero-error correctness and deterministic termination within
+  lean: `step_6_1`
   `C₁ N (log₂N)³`
   deps: D6.1, `factorWith_correct` ✅, T0.3 (interleaving) · paper: 3829–3839 · size: M
-- [ ] **T6.2** Step 2: worst-case workspace `S_M(N) ≤ L_N[1/3,40]`
+- [s] **T6.2** Step 2: worst-case workspace `S_M(N) ≤ L_N[1/3,40]`
+  lean: `step_6_2` (program level, exponent 38)
   deps: D6.1, L4.6(1), L5.1(3), L5.2, T0.1 · paper: 3840–3877 · size: M
-- [ ] **T6.3** Step 3: outer-phase success probability `> 1/3`
+- [s] **T6.3** Step 3: outer-phase success probability `> 1/3`
+  lean: `step_6_3`
   deps: P2.3(2) ✅, L4.2(2), L4.3, L4.6(2), L5.1(1,3), L5.2, L5.3 ✅, T0.2, C1 · paper: 3878–3959
   · size: L
   Sub-steps:
@@ -644,10 +656,12 @@ proving the strong one.
   * kernel argument ⇒ a genuine square ⇒ L5.2 ⇒ `Y² ≡ ∏ w_m`;
   * L5.3 ⇒ split probability ≥ ½.
 - [~] **T6.4** Step 4: expected runtime `≤ L_N[1/3,105]` by strong induction
+  lean: `step_6_4` `[s]` (program level, exponent 104)
   deps: T6.1–T6.3, L4.6(1), T0.3 · paper: 3960–4014 · size: M
   Abstract closure done (`strong_induction_closure`, `runtime_closure_104`). Per-phase cost
   bounds are missing.
-- [ ] **T6.5** `theorem_1_1_of_classical` — `Main.lean` (not `Statement.lean`, which is frozen, D7)
+- [~] **T6.5** `theorem_1_1_of_classical` — `Main.lean` (not `Statement.lean`, which is frozen, D7)
+  lean: `Main.lean` :: `theorem_1_1_of_classical` — **proved** from `factoring_program_exists`, `Model.compile`, `LeL13_transfer` (all still sorried); `Sec6/Machine.lean` :: `factoring_program_exists` proved from T6.1, T6.2, T6.4, L2.8(0)
   deps: T6.1–T6.4, T0.8 · size: M
 - [ ] **T6.6** `theorem_1_1` (unconditional, stretch goal M7) — deps: T6.5, C1–C8 · size: S
 
@@ -671,6 +685,14 @@ substitution (for example Pratt instead of AKS).
 | 2026-11-25 | P2.5(1) | `V_A` must be a subgroup before P2.5(1) is proved. | `lenK_mul` and `lenK_one` are split out as separate (sorried) lemmas, and `VA` is built from them. |
 | 2026-11-25 | §5 | Paper objects `K_ι, θ_ι` are attached to `f_{c̃(ι)}`. | §5 is stated for a generic `FormField` (any number field `K = ℚ(θ)` with `minpoly θ = f̃`). §6 must instantiate it, for example with `AdjoinRoot f̃`. |
 
+| 2026-11-25 | T0.3 | Design of the cost model | Owner approved option 1b ("frame-local RAM", §12.1). Every statement is charged the current frame size. Runs that do not halt have time and space `⊤`, so a finite `worstSpace` also certifies halting on every coin sequence (paper §6 Step 1). |
+| 2026-11-25 | T0.8 | Coins: the machine reads one per transition, the program reads them on demand. | `compile` is stated in distributional form: halting probability, zero error, expected time and worst-case space, with constant overhead plus input length. If the simulation needs a polylog factor, weaken the statement (still absorbed by `L_N[1/3, ·]`). |
+| 2026-11-25 | L2.8(0), algorithms | The algorithm uses the parameters its own subroutines compute (`ln̂`, `E_q`, … on demand). | `ParamProgs` (programs) define `pp.toParams N`. Algorithmic statements are about `P = pp.toParams N`. Parameter results (`EvParams`) apply because `pp.Good` gives `Spec`. |
+| 2026-11-25 | L4.2(2) | Capped vs uncapped sampler | Only the capped sampler (the one used in §6) is stated: deterministic polylog cost, `FAIL` with probability `≤ e^{−5(ln N)²}`, TV error `L_N(2/3,−1/2) + e^{−5(ln N)²}`. |
+| 2026-11-25 | L4.6(1) | "Visits ≤ … nodes; every integer passed to Factor is ≤ N^{1/10}" refers to the inside of a run. | Stated in cost form: `E[T_DescentTree] ≤ e^{(ln ln N)²} L(1/3,2.06) ((log N)^K + sup_{m ≤ N^{1/10}} E[T_Factor(m)])`, plus the matching space bound. This is exactly what T6.4 consumes. |
+| 2026-11-25 | L4.6(2) | `P_alg` is the output law of the sampler. | Stated for every law `μ` on `L̃_N ∩ B̃` within `2 L_N(2/3,−1/2)` of `P_Lap` in TV. |
+| 2026-11-25 | D4.5, D6.1 | The program is not written yet. | `factorProgram aks pp : FactorProgram` is a sorried definition with entry points `factor`, `outerPhase`, `descent`. |
+| 2026-11-25 | T6.2 | Space exponent | The program-level statement uses 38 (the paper's Step 2 proves 38). `theorem_1_1_of_classical` turns it into 40 via `LeL13_transfer` (which costs one unit). Likewise time: 104 becomes 105. |
 ---
 
 ## 10. Progress log
@@ -680,10 +702,20 @@ substitution (for example Pratt instead of AKS).
 | (initial) | — | 1 (`theorem_1_1`) | Plan created. Done: P2.2(1), P2.3(1), P2.3(2), P2.5(2)-part, L5.2-part, L5.3, Driver, PinnedMod3, IrredCount, runtime closure. |
 | 2026-11-25 | infra | 1 (`theorem_1_1`) | `git init`; `build.sh` replaced by `lakefile.toml` (Lean 4.36, local Mathlib path dependency); `scripts/status.sh` + `scripts/Audit.lean`; `External/PROVENANCE.md`; `Statement.lean` frozen (D7); decisions D2, D3, D5, D6, D8 recorded. |
 | 2026-11-25 | M1 (math part) | 48 declarations depend on `sorry` (audit) | Statements written: C0–C7, D2.7, L2.8(1–4,V), L3.1–L3.6, D4.1, L4.2(1,2-tails,3,4), L4.3, L4.4, P2.2(1′,2), P2.4, P2.5(1,2), L5.1(1,2,3), L5.2(bound). Remaining for M1: the `Comp` interface (§12, awaiting owner review), then all algorithmic statements. |
+| 2026-11-25 | M1 complete | 66 declarations depend on `sorry`; `theorem_1_1_of_classical` depends only on `sorryAx` + standard axioms | Cost model `Model/Prog.lean` (option 1b), `compile` (T0.8), C8, L2.8(0), all algorithmic statements, `factorProgram` (sorried def), L4.6, T6.1–T6.4. `factoring_program_exists` and `theorem_1_1_of_classical` are **proved** from these statements. |
 
 ---
 
-## 11. Suggested next steps (first sprint)
+## 11. Next steps
+
+M1 is complete. Suggested order for proving (leaf-first, cheapest unblocking first):
+1. `LeL13_transfer` (T0.1) and the remaining T0.1 lemmas.
+2. Tier 3: L2.8(1–4, V), then `Params.exists_spec`.
+3. Algebraic track: P2.5(1), P2.5(2), L5.1(1), L5.1(2), `lemma_5_2_bound`.
+4. Elementary analytic leaves: L3.3, D3.4 / L3.5(1), L4.2(1), L4.2(4), P2.2(1′), P2.2(2).
+5. Cost-model infrastructure: generic T0.3 lemmas, then T0.4 primitives.
+
+### First sprint (completed)
 
 1. **M1 skeleton** for the elementary-to-mid tiers:
    * `ClassicalInputs.lean` (C0);
@@ -701,7 +733,7 @@ substitution (for example Pratt instead of AKS).
 
 ---
 
-## 12. Design sketch for T0.3 (`Comp`) — awaiting owner review
+## 12. Design sketch for T0.3 (`Comp`) — **decided: option 1b (§12.1), implemented in `Model/Prog.lean`**
 
 **Why it matters.** Every algorithmic statement (L2.8(0), the evaluator in L3.5(1), the samplers
 in L3.6(2), L4.2(2) and L5.1(3), D4.5, L4.6, the L5.2 algorithm, D6.1, T6.1–T6.4, C8) is phrased
