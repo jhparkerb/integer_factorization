@@ -46,3 +46,7 @@ import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Main
+import IntegerFactorization.Lattice.GSProj
+import IntegerFactorization.Lattice.GSInt
+import IntegerFactorization.Lattice.LLLAlg
+import IntegerFactorization.Lattice.LLLStep
