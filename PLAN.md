@@ -233,7 +233,7 @@ Recommended parallel tracks after M1:
   * Geometric restart loops: `E[#phases] ≤ 1/p` (Wald).
   * Independence of i.i.d. draws, conditioning on a fixed transcript (used in L5.3 ✅ and §6
     Step 3).
-- [~] **T0.3** `Comp` monad and cost semantics — `Model/Comp.lean`
+- [~] **T0.3** cost model (frame-local RAM) and its semantics — `Model/Prog.lean`
   lean: `Model/Prog.lean` :: `Expr`, `Stmt`, `Frame`, `exec`, `Prog`, `Prog.run/time/space/expTime/worstSpace/prob/Computes/entry` (option 1b, §12.1). Generic lemmas (fuel monotonicity, sequencing, restart/Wald, interleaving) to be stated when first needed
   deps: T0.2 · size: L
   * Semantics `Comp α → (ℕ → Bool) → Option (α × time × space × coinsUsed)`.
