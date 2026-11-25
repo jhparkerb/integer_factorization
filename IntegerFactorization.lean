@@ -21,6 +21,7 @@ import IntegerFactorization.Params.Ladder
 import IntegerFactorization.Params.Part2
 import IntegerFactorization.Params.Exists
 import IntegerFactorization.Params.Tuned
+import IntegerFactorization.Params.Cases
 import IntegerFactorization.Params
 import IntegerFactorization.Prop22Box
 import IntegerFactorization.Prop24
