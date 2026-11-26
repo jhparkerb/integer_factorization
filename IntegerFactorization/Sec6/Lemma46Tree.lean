@@ -26,8 +26,8 @@ Steps (Pass 1, D9; each sorried with its paper reference):
   nodes, `≤ log₂ N` candidate children, smoothness-cancelling bound `< 3`): one level of the
   backward telescoping costs a factor `3 log₂ N`.
 
-`tree_node_cancel` (expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth,
-proved) are in `Sec6/TreeCancel.lean`.
+`tree_node_cancel` (expanded) is in `Sec6/TreeCancel.lean`; `tree_root_cancel` (expanded) and the
+assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in `Sec6/TreeRoot.lean`.
 -/
 
 namespace IntegerFactorization
@@ -1233,22 +1233,6 @@ theorem lemma_4_6_2_tree_node_bad (hC : ClassicalInputs) : EvParams fun P => ∀
       C.E2 (C.slice v .one) (C.slice v .two)
           (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeBad v) ≤
         2 * exp (-25 * P.llN ^ 2) := by
-  sorry
-
-/-- **Tree step (one telescoping level at the root)** (`paper.txt:3348–3360`): if the children
-`k` satisfying the hypotheses of Lemma 4.4(1) have conditional (history-slice) mass `≤ K`, then
-the root level has mass `≤ 3 log₂ N · K`. Condition on `(f₁(a₀), f₂(a₀))`: the children are
-determined, nice picks give `GoodNode` children (or a child slice missing `B̃_core`),
-`Pr[accept a₀] ≤ 2X_{a₀}/μ_root` on locally good roots with `X_{a₀}` constant on the slice, at most
-`log₂ N` children, and `∑_{a₀} 2E[X_{a₀}]/μ_root ≤ 2(1 + e^{−26(ln ln N)²}) < 3` (Lemma 4.4(2)). -/
-theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      ∀ (φ : TNode → C.Vec → C.Vec → ℝ) (K : ℝ), 0 ≤ K → (∀ k c₁ c₂, 0 ≤ φ k c₁ c₂) →
-      (∀ k, C.GoodNode k →
-        C.E2 (C.slice k .one) (C.slice k .two) (fun c₁ c₂ => C.core c₁ c₂ * φ k c₁ c₂) ≤ K) →
-      C.E2 C.LNBt C.LNBt (fun c₁ c₂ =>
-          C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootStep q₀ (fun k => φ k c₁ c₂)) ≤
-        3 * logb 2 P.N * K := by
   sorry
 
 end IntegerFactorization
