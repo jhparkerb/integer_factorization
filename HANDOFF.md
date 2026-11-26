@@ -3,8 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **136** declarations depend on `sorryAx`
-  (113 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **122** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -123,6 +122,25 @@
   `nice_congr`, `Xa_congr`.
 * `cancel_clean` exists only because `lemma_3_6_4` concludes `∃ Aclean`; restating it (or adding a
   corollary) for `AcleanSet` would reduce it to "`NodeHyp` ⇒ `AncestorHyp`".
+
+## Work done in the eleventh session
+* **Numerics** (`Asymp/Numeric.lean`, new, imported by `Params/Defs.lean`): eventual comparisons
+  `eventually_const_le_L13`, `eventually_exp_loglog_sq_le_L13`, `eventually_const_mul_exp_loglog_le`,
+  `eventually_exp_loglog_le`, `eventually_polylog_L13_le(_exp_loglog)`, `eventually_const_mul_L13_le`,
+  `eventually_polylog_mul_L13_le`, `eventually_L13_le_exp_loglog_mul`,
+  `eventually_loglog_cube_mul_log_quarter_le` (`(ln ln N)³(ln N)^{1/4} = o(Λ)`), `two_exp_add_one_le`.
+  Pattern: `refine EvParams.of_eventually ?_; filter_upwards [...] with N h₁ … P hPN hP; subst hPN`.
+* Proved: `lemma_3_5_4a_step_numeric`, `lemma_3_6_4_step_numeric` (product part split off as
+  `lemma_3_6_4_numeric_prod`, uses the windows of `H₀, K₀, E_gcd` and `J ≤ 1.2 ln ln N`),
+  `lemma_4_3_step_numeric`, `lemma_4_4_1_step_numeric`, `lemma_4_4_2_step_numeric`,
+  `lemma_4_6_2_step_numeric` (+ `card_primeFactors_mul_log_two_le`, `Lambda13_le_Lambda23`),
+  `lemma_4_6_2_cancel_numeric`, `lemma_5_1_3_step_LP_numeric`, `Phase.step_6_3_rate_numeric`.
+* **`Sec6/PhaseCore.lean` is sorry-free**: `step_direct` (`scan_split_or_nonunit`), `step_dixon`
+  (`run_rel_spec`: `rel T Y` ⇒ `T ≠ ∅`, `Y` unit, `Y² = ∏_T w`; twist `twistF` of the draws in
+  `{1,…,N−1}` via `code`), `step_count` (`Sec6/Binomial.lean`: `binomial_tail`; `hit_mass`,
+  `p_le_one_of_trialRate`, `scan_ne_fail`). `step_count` was moved after the Dixon helpers.
+* Gotcha: `1.5` and `1.50` are different literals (`L13 N 1.5` vs `L13 N 1.50` do not unify);
+  `set x := …` does not rewrite hypotheses introduced later — gather `hP` facts before `set`.
 
 ## Next steps
 1. `tree_root_cancel` mirrors `tree_node_cancel` (copy the structure of `Sec6/TreeCancel.lean` with
