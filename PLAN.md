@@ -15,7 +15,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Budget.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 110 declarations depend on `sorryAx` (was 136 before the 2026-11-26 proving session); 79 direct holes, listed in §0.4. The
+* **Audit:** 110 declarations depend on `sorryAx` (was 136 before the 2026-11-26 proving session); 78 direct holes, listed in §0.4. The
   rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3) and T6.2/T6.4
   skeletons (D9), and the depth-2 expansion of `lemma_4_6_2_step_tree`.
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
@@ -90,7 +90,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 Sizes are rough Lean effort: S < 200 lines, M 200–800, L 800–3000, XL > 3000 or a research-level
 Mathlib contribution.
 
-### 0.4 Sorry inventory (direct holes, by file; regenerated 2026-11-26, 79 holes)
+### 0.4 Sorry inventory (direct holes, by file; regenerated 2026-11-26, 78 holes)
 
 | File | Declarations with `sorry` |
 |---|---|
@@ -120,7 +120,7 @@ Mathlib contribution.
 | `Sec6/Lemma46Tree.lean` | `lemma_4_6_2_tree_root_bad`, `lemma_4_6_2_tree_node_bad`, `lemma_4_6_2_tree_root_cancel` |
 | `Sec6/Machine.lean` | `lemma_4_6_1`, `step_6_1`, `step_6_3` |
 | `Sec6/Step3.lean` | `step_6_3_setup`, `step_6_3_finish` |
-| `Sec6/TreeCancel.lean` | `lemma_4_6_2_cancel_acc`, `lemma_4_6_2_cancel_kid` |
+| `Sec6/TreeCancel.lean` | `lemma_4_6_2_cancel_kid` |
 | `Statement.lean` | `theorem_1_1` |
 
 Files without holes: `Main` (proved from holes), `Sec4/Level0`, `Sec4/Concentration`, `Sec6/Dist`, `Sec6/PhaseCore`, `Sec6/Binomial`, `Asymp/Numeric`, `Sec6/Descent`, `Sec6/Phase`, `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
