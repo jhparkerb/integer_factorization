@@ -2,6 +2,8 @@ import IntegerFactorization.Sec4.Laplace
 
 /-!
 # Lemma 4.3 — Level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`) — item L4.3
+
+Definitions only; the statement and proof skeleton are in `Sec4/Lemma43.lean`.
 -/
 
 namespace IntegerFactorization
@@ -61,16 +63,5 @@ noncomputable def goodRootPrimes (g₀ g₁ : ℕ) : Finset ℕ :=
   (P.rootPrimes g₀ g₁).filter fun q => P.RationallyGood g₀ g₁ q
 
 end Params
-
-open Classical in
-/-- **L4.3** With probability `≥ 9/10` over `(g₀, g₁) ∼ Unif(G_box)`,
-`|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`; and `|G_box| > |[G,2G]²|/4` (rejection acceptance). -/
-theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card ∧
-    (9 / 10 : ℝ) * P.Gbox.card ≤
-      (P.Gbox.filter fun g =>
-        (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card).card := by
-  sorry
 
 end IntegerFactorization

@@ -15,8 +15,8 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 80 declarations depend on `sorryAx`. 71 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3, L4.6(2) and L4.4 skeletons (D9).
+* **Audit:** 90 declarations depend on `sorryAx`. 79 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3, L4.6(2), L4.4 and L4.3 skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -107,7 +107,7 @@ Mathlib contribution.
 | `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
 | `Sec4/Laplace.lean` | `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(2,3) |
 | `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` | L4.2(2) |
-| `Sec4/Level0.lean` | `lemma_4_3` | L4.3 |
+| `Sec4/Lemma43.lean` | skeleton steps `lemma_4_3_step_box`, `_step_primes`, `_step_skew`, `_step_mu`, `_step_var`, `_step_prune`, `_step_det`, `_step_bins`, `_step_numeric` | L4.3 |
 | `Sec4/Lemma442.lean` | skeleton steps `lemma_4_4_2_step_X0a`, `_step_mu`, `_step_bins`, `_step_first`, `_step_far`, `_step_adj`, `_step_esk`, `_step_numeric` | L4.4(2) |
 | `Sec4/Lemma441.lean` | skeleton steps `lemma_4_4_1_step_Xa`, `_step_mu`, `_step_first_upper`, `_step_first_lower`, `_step_adm`, `_step_close`, `_step_esk`, `_step_numeric` | L4.4(1) |
 | `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `lemma_5_2_bound` | L5.1, L5.2 |
@@ -117,7 +117,7 @@ Mathlib contribution.
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
 | `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
 
-Files without holes: `Main` (proved from holes), `Sec4/Concentration`, `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase`, `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
+Files without holes: `Main` (proved from holes), `Sec4/Level0`, `Sec4/Concentration`, `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase`, `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
 `Elementary`, `IrredCount`, `Lattice2`, `Lattice/*`, `Lemma52`, `Model/Prog`, `Model/Hoare`, `PinnedMod3`, `Prop22`,
 `Prop22LLL`, `Prop23`, `Prop23Comb`, `Prop25`.
 
@@ -602,14 +602,23 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [x] **L4.2(4)** multiplicative Laplace sub-averaging
   lean: `lemma_4_2_4` (helpers `PolyCtx.GLap_shift_le/ge`, `PolyCtx.shift_sum_bounds`)
   deps: D4.1 · paper: 2565–2590 · size: S
-- [s] **L4.3** level-0 rational smoothing — **hard**
-  lean: `Sec4/Level0.lean` :: `lemma_4_3` (defs `Gbox`, `rootPrimes`, `rrat`, `zab`, `Rq0`, `slopeBin`, `binCount`, `RationallyGood`, `goodRootPrimes`)
+- [e1] **L4.3** level-0 rational smoothing — **hard**
+  lean: `Sec4/Lemma43.lean` :: `lemma_4_3`, `lemma_4_3_local` (defs in `Sec4/Level0.lean`: `Gbox`, `rootPrimes`, `rrat`, `zab`, `Rq0`, `slopeBin`, `binCount`, `RationallyGood`, `goodRootPrimes`; in `Lemma43`: `zrat`, `nG`, `blockIdx`, `block`, `blockStart`, `subBlock`, `G0`, `halfPrimes`, `admPrimes`, `Fail`, `Eskew`, `zbar`, `tbar`, `Bstar`, `Yab`, `Wrat`, `μrat`, `Prune`, `adjSum`, `LocalSetting`)
   deps: L3.5(1,3,4a,4b), L3.6(1,2), T0.5, T0.2 · paper: 2591–2854 · size: XL
-  - [ ] `|G_box|` and Markov reduction;
-  - [ ] skewed residues and the smoothing variable;
-  - [ ] first moment;
-  - [ ] second moment and Chebyshev;
-  - [ ] squarefree pruning and slope-bin clustering.
+  Depth 1 (2026-11-26): `lemma_4_3_local` (per admissible `q₀` and sub-block `I`, failure count
+  `≤ |I|/300`) proved from 7 steps by the union bound (skew; Chebyshev on `W_rat`; Markov on
+  pruned pairs; Markov on the slope-bin sum) and `step_det`; `lemma_4_3` proved from it by
+  summing over the `M_G²` sub-blocks (`card_G0_filter`) and over admissible primes, then Markov
+  over `(g₀, g₁)` with `step_box`, `step_primes`. Generic `markov_count`.
+  - [s] `step_box` — `(G+1)² < 4|G_box|` (Möbius)
+  - [s] `step_primes` — `40|T| + 300|S∖T| < 60|P₀(g)|` (PNT, L3.6(1))
+  - [s] `step_skew` — `Pr_I[q₀ ∣ g₀g₁ or r^{rat} skewed] ≤ 10^{−5}`
+  - [s] `step_mu` — `μ_rat ≥ L_N(1/3,3.82)` (L3.5(4a),(3))
+  - [s] `step_var` — `E_I[W²] ≤ (1+10^{−5})μ²` (L3.5(4a),(4b),(3), L3.6(2) proof)
+  - [s] `step_prune` — `E_I[#pruned] ≤ 10^{−8}μ`
+  - [s] `step_det` — `|R_{q₀}| ≥ W − #pruned − log₂N` off `E_skew` (deterministic; L3.5(1), (3.2))
+  - [s] `step_bins` — `E_I[1_{G_box, ¬E_skew} ∑_{|α−β|≤1}N_αN_β] ≤ L_N(1/3,−0.185)μ²` (L3.5(4b))
+  - [s] `step_numeric`
 - [e1] **L4.4(1)** local second-moment concentration at algebraic nodes — **hard**
   lean: `Sec4/Lemma441.lean` :: `lemma_4_4_1` (defs in `Sec4/Concentration.lean`: `NodeData`, `NodeData.anc`, `NodeHyp`, `sliceS`, `sliceO`, `tuned1`, `tuned2`, `ν1`, `ν2`, `Xa`, `μnode`, `Yforb`, `Esk`, `E2`; in `Lemma441`: `US`, `UO`, `Zclean`, `NodeSetting`, `νν`, `Params.classA`, `Params.classB`)
   Depth 1 (2026-11-26): `lemma_4_4_1` proved from 8 steps. The assembly does the pair
@@ -778,6 +787,7 @@ substitution.
 | 2026-11-26 | L4.6(2) | Was stated against the sorried program and with `μ : Vec →₀ ℝ`. | Restated (no users) against the abstract `descentTree`, with `μ : Dist C.Vec` and `PolyCtx.SamplerLaw`; moved to `Sec6/Lemma46.lean`. |
 | 2026-11-26 | T6.3 | Sanity check: `step_6_3_descents` is false for `r₀ = 0` (`x₁ = y₁ = 1` is rejected), `step_6_3_finish` needs `Spec` (`y_{s,a} ≤ y(j)`). | Both stated under `EvParams`. |
 | 2026-11-26 | L4.4(1) | Skeleton: the paper proves the moment bounds under `P₀` and transfers them to `P_Lap` at the end ("preserving every stated inequality", `paper.txt:3125–3128`). | Moment steps are stated for both laws with the paper's constants; at depth 2 each splits into its `P₀` part and the transfer (L4.2(3)(c)). If the transfer loses a constant, log it here. `lemma_4_4_1` moved to `Sec4/Lemma441.lean` (statement unchanged; no users). |
+| 2026-11-26 | L4.3 | Skeleton (D9) statement choices. | `lemma_4_3` moved to `Sec4/Lemma43.lean` (statement unchanged; no users). Blocks: `blockIdx g = ⌊(g−G)M_G/(G+1)⌋`. "Non-rounding-boundary" is made precise in `Bstar`: the tuned pair of `z_{a,b}` equals `(ū, ȳ)` on all of `I` (with `z` rational, so it is defined off the lattice too). `Prune` counts only pairs with `Y_{a,b} ≠ 0` (weaker than the paper's count, enough). The paper's `≤ 1/300` per `(q₀, I)` is stated as a count (`300·#fail ≤ |I|`) and summed over sub-blocks, so unequal block sizes need no argument. `step_primes` packages "`|Q_exc| = o(Q₀/ln Q₀)`" plus the `q₀ ∣ 3Ng₀g₁` primes with the constants the Markov step needs. |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -807,6 +817,7 @@ substitution.
 | 2026-11-26 | L4.6(2) `[e1]` | 64 (57 direct holes) | `lemma_4_6_2` proved modulo 5 steps (TV transfer, leading coefficient, derivative, path telescoping, numerics); `E2` calculus, `Dist.expect_one_sub`. Sanity: steps checked for vacuity/degenerate cases (`p ≤ B` excluded, `gcd` condition added to `treeFail`, `|Q₀| = 0` handled). |
 | 2026-11-26 | L4.4(1) `[e1]` | 72 (64 direct holes) | `lemma_4_4_1` (moved to `Sec4/Lemma441.lean`) proved modulo 8 steps; pair classification, variance, Chebyshev, `E_sk` sum in Lean; `E2` calculus moved to `Sec4/Concentration.lean`. Sanity: `lap = true` steps need `Z₀(U ∩ L̃_N) > 0` (true by L4.2(3)(b)); the assembly derives it from `step_first_lower`. |
 | 2026-11-26 | L4.4(2) `[e1]` | 80 (71 direct holes) | `lemma_4_4_2` (moved to `Sec4/Lemma442.lean`, statement unchanged) proved modulo 8 steps; adjacent-bin pair count derived from `RationallyGood` (needs `step_bins`); `E0` calculus with `E0_cheb`. |
+| 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -820,7 +831,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
    the bullets under T6.3 in §8. **Done to depth 2 (abstract phase), 2026-11-26.**
 2. **L4.6(2)** global descent readiness (3247–3371). **Done to depth 1, 2026-11-26**; `step_tree` is the next level.
 3. **L4.4(1)**, then **L4.4(2)** (2946–3128). **L4.4(1), L4.4(2) done to depth 1, 2026-11-26.**
-4. **L4.3** level-0 rational smoothing (2591–2854).
+4. **L4.3** level-0 rational smoothing (2591–2854). **Done to depth 1, 2026-11-26.**
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277).
 6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908).
 7. **L5.1(3)** certification probability (3464–3530).
@@ -842,7 +853,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | L4.6(2) | 1 | 5 (`step_tv`, `step_lead`, `step_deriv`, `step_tree`, `step_numeric`) | — |
 | L4.4(1) | 1 | 8 (`step_Xa`, `step_mu`, `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_esk`, `step_numeric`) | — |
 | L4.4(2) | 1 | 8 (`step_X0a`, `step_mu`, `step_bins`, `step_first`, `step_far`, `step_adj`, `step_esk`, `step_numeric`) | — |
-| L4.3 | 0 | — | — |
+| L4.3 | 1 | 9 (`step_box`, `step_primes`, `step_skew`, `step_mu`, `step_var`, `step_prune`, `step_det`, `step_bins`, `step_numeric`) | — |
 | L3.6(4) | 0 | — | — |
 | L3.5(4a) | 0 | — | — |
 | L5.1(3) | 0 | — | — |

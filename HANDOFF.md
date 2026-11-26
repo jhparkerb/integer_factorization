@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **80** declarations depend on `sorryAx`
-  (71 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **90** declarations depend on `sorryAx`
+  (79 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -54,11 +54,21 @@
   `step_bins`: slope bins `< M_bins`). `E0` calculus (`E0_mono/add/const_mul/sum/one/cheb`).
 * `lemma_4_4_1`, `lemma_4_4_2` need `set_option maxHeartbeats 400000` (long assembly proofs).
 
+## Work done in the fourth session
+* **L4.3 depth 1** (`Sec4/Lemma43.lean`, new; `lemma_4_3` moved there from `Sec4/Level0.lean`,
+  statement unchanged): `lemma_4_3_local` (per admissible `q₀` and sub-block `I`:
+  `300·#fail ≤ |I|`) proved from 7 steps (`step_skew`, `_mu`, `_var`, `_prune`, `_det`, `_bins`,
+  `_numeric`) by a union bound with Chebyshev/Markov in counting form (`markov_count`);
+  `lemma_4_3` proved from it plus `step_box`, `step_primes` (sum over sub-blocks via
+  `Params.card_G0_filter`, then Markov over `(g₀, g₁)`).
+* Statement choices (§9 row): `Bstar` makes "off the rounding boundary" precise; `Prune` counts
+  only pairs with `Y ≠ 0`; `adjSum` is the last conjunct of `RationallyGood` (defeq).
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): L4.3, L3.6(4), L3.5(4a), L5.1(3). Then expand
+1. Continue Pass 1 (`PLAN.md` §11.1): L3.6(4), L3.5(4a), L5.1(3). Then expand
    `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
-2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 → L4.6(2) → L5.1(3) through
+2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
    exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks
    from `SplitEvent`), `step_6_3_finish` (the algebraic heart of Step 4).

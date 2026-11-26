@@ -60,7 +60,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 | `Prop24.lean` | Prop 2.4 |
 | `Prop25.lean`, `Alg/Lengths.lean` | Prop 2.5 |
 | `Sec3/*.lean` | Lemmas 3.1–3.6, Def 3.4, §3 algorithms |
-| `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler (`Sec4/Lemma441.lean`, `Sec4/Lemma442.lean`: L4.4 skeletons) |
+| `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler (`Sec4/Lemma43.lean`: L4.3 skeleton; `Sec4/Lemma441.lean`, `Sec4/Lemma442.lean`: L4.4 skeletons) |
 | `Sec5/*.lean`, `Lemma52.lean`, `Dixon.lean` | Lemmas 5.1–5.3 |
 | `Sec6/Dist.lean` | finitely supported distributions (weighted lists) for the abstract algorithms |
 | `Sec6/PhaseCore.lean` | generic outer phase: setup law + blind collector, Chebyshev/Dixon core |
@@ -107,7 +107,7 @@ Legend:
 | Lemma 3.6 lattice-box geometry | 📝 | `Sec3/LatticeBox.lean` `lemma_3_6_1` … `lemma_3_6_4`; `Sec3/Algorithms.lean` `lemma_3_6_2_alg` | proofs |
 | Def 4.1 Laplace ensemble | ✅ (definitions) | `Sec4/Laplace.lean` `PolyCtx` | — |
 | Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Lemma421.lean` `lemma_4_2_1` ✅; `Sec4/Laplace.lean` `lemma_4_2_2_tails`, `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (2),(3), sampler |
-| Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
+| Lemma 4.3 Level-0 smoothing | 🟡 | `Sec4/Lemma43.lean` `lemma_4_3` (proved modulo 9 skeleton steps: block decomposition, Markov, union bound, Chebyshev done; defs in `Sec4/Level0.lean`) | the steps |
 | Lemma 4.4 second-moment concentration | 🟡 | `Sec4/Lemma441.lean` `lemma_4_4_1` (proved modulo 8 skeleton steps: pair classification, variance and Chebyshev done); `Sec4/Lemma442.lean` `lemma_4_4_2` (proved modulo 8 skeleton steps) | the steps |
 | Def 4.5 / Lemma 4.6 descent tree | 🟡 | abstract `DescentTree` ✅ (definition, `Sec6/Descent.lean` `DescCtx.descentTree`, laws are probability distributions); `Sec6/Lemma46.lean` `lemma_4_6_2` (against the abstract tree; proved modulo 5 skeleton steps, path telescoping open); `Sec6/Machine.lean` `lemma_4_6_1` 📝 (cost, program level) | the program and its refinement; proofs |
 | **Lemma 5.1** Stark–Chebotarev certification | 📝 | `Sec5/Certification.lean` `lemma_5_1_1` … `lemma_5_1_3_cert`; `Sec5/Algorithms.lean` `lemma_5_1_3_sampler` | proofs (uses C4, C6, C7) |

@@ -1,0 +1,484 @@
+import IntegerFactorization.Sec4.Level0
+
+/-!
+# Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`), item L4.3
+
+Depth 1 (D9): `lemma_4_3` is proved from sorried skeleton steps `lemma_4_3_step_*`.
+
+* `lemma_4_3_local` (proved from the steps): for a fixed admissible root prime `q₀` and a fixed
+  sub-block `I = I^{(s₀)} × I^{(s₁)}` of `[G, 2G]²`, at most `|I|/300` pairs of `I` lie in `G_box`
+  and fail (`q₀ ∣ g₀g₁` or `q₀` not rationally good). The proof is the union bound over: skewed
+  residue (`step_skew`); `W_rat < ¾μ_rat` (Chebyshev from `step_mu`, `step_var`); more than
+  `μ_rat/8` pruned pairs (Markov from `step_prune`); the slope-bin sum too big (Markov from
+  `step_bins`). Off these events `step_det` gives `|R_{q₀}| ≥ μ_rat/2 ≥ L_N(1/3,3.80)`.
+* `lemma_4_3` (proved): summing the local bound over the `M_G²` sub-blocks and over the admissible
+  primes, then Markov's inequality over `(g₀, g₁)`, using `step_box` (`|G_box| > |G₀|/4`) and
+  `step_primes` (the inadmissible primes and the primes dividing `3Ng₀g₁` are few).
+-/
+
+namespace IntegerFactorization
+
+open Real
+
+/-- `z_{a,b} = (a g₁ − b g₀)/q₀` as a rational number. -/
+def zrat (q : ℕ) (g : ℕ × ℕ) (w : ℤ × ℤ) : ℚ := ((w.1 * g.2 - w.2 * g.1 : ℤ) : ℚ) / q
+
+namespace Params
+
+variable (P : Params)
+
+/-! ### Objects of the proof -/
+
+/-- `M_G = ⌈e^{30(ln ln N)²}⌉`, the number of blocks of `[G, 2G]`. -/
+noncomputable def nG : ℕ := MG (P.N : ℝ)
+
+/-- The block index of `g ∈ [G, 2G]`: the blocks `I^{(s)}`, `0 ≤ s < M_G`, are contiguous, of
+length `⌊(G+1)/M_G⌋` or `⌈(G+1)/M_G⌉`. -/
+noncomputable def blockIdx (g : ℕ) : ℕ := (g - P.G) * P.nG / (P.G + 1)
+
+/-- The block `I^{(s)}`. -/
+noncomputable def block (s : ℕ) : Finset ℕ :=
+  (Finset.Icc P.G (2 * P.G)).filter fun g => P.blockIdx g = s
+
+/-- The left endpoint `G + ⌈s(G+1)/M_G⌉` of `I^{(s)}`. -/
+noncomputable def blockStart (s : ℕ) : ℕ := P.G + (s * (P.G + 1) + P.nG - 1) / P.nG
+
+/-- The sub-block `I = I^{(s₀)} × I^{(s₁)}`. -/
+noncomputable def subBlock (s : ℕ × ℕ) : Finset (ℕ × ℕ) := P.block s.1 ×ˢ P.block s.2
+
+/-- `G₀ = (ℤ ∩ [G, 2G])²`. -/
+def G0 : Finset (ℕ × ℕ) := Finset.Icc P.G (2 * P.G) ×ˢ Finset.Icc P.G (2 * P.G)
+
+/-- The primes of `(Q₀/2, Q₀]`. -/
+def halfPrimes : Finset ℕ := (Finset.Ioc (P.Q0 / 2) P.Q0).filter Nat.Prime
+
+open Classical in
+/-- The primes `q₀ ∈ (Q₀/2, Q₀] \ Q_exc` with `q₀ ∤ 3N` (the primes of the Markov reduction). -/
+noncomputable def admPrimes : Finset ℕ :=
+  P.halfPrimes.filter fun q => q ∉ P.Qexc ∧ ¬ q ∣ 3 * P.N
+
+/-- The failure event at `q₀`: `(g₀, g₁) ∈ G_box` and (`q₀ ∣ g₀g₁` or `q₀ ∉ Q₀(g₀, g₁)`). -/
+def Fail (q : ℕ) (g : ℕ × ℕ) : Prop :=
+  g ∈ P.Gbox ∧ (q ∣ g.1 * g.2 ∨ q ∉ P.goodRootPrimes g.1 g.2)
+
+/-- `q₀ ∣ g₀g₁` or `r_{q₀}^{rat}` is skewed. -/
+def Eskew (q : ℕ) (g : ℕ × ℕ) : Prop := q ∣ g.1 * g.2 ∨ ¬ P.NonSkewed q (rrat g.1 g.2 q)
+
+/-- `z̄_{a,b} = (a ḡ₁ − b ḡ₀)/q₀` at the lower-left corner `(ḡ₀, ḡ₁)` of `I`. -/
+noncomputable def zbar (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : ℚ :=
+  zrat q (P.blockStart s.1, P.blockStart s.2) w
+
+/-- `(ū_{a,b}, ȳ_{a,b}) = (u₀(z̄_{a,b}, B), y*(z̄_{a,b}, B))`. -/
+noncomputable def tbar (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : ℕ × ℕ := P.tuned (P.zbar q s w) P.J
+
+open Classical in
+/-- `B*_{q₀}`: primitive `(a, b) ∈ B_{q₀}` off `B_bad-a` (no `f ∈ S_bad` divides `a`), with
+`a b⁻¹ mod q₀` non-skewed, and off the rounding boundary (the tuned pair of `z_{a,b}` is
+`(ū_{a,b}, ȳ_{a,b})` on all of `I`). -/
+noncomputable def Bstar (q : ℕ) (s : ℕ × ℕ) : Finset (ℤ × ℤ) :=
+  (P.Bq q).filter fun w => Int.gcd w.1 w.2 = 1 ∧ (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w.1) ∧
+    P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val ∧
+    ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w
+
+open Classical in
+/-- `Y_{a,b} = 1_{q₀ ∤ g₀g₁, a g₁ ≡ b g₀ (q₀)} w̃_{ȳ_{a,b}, ū_{a,b}}(z_{a,b})`. -/
+noncomputable def Yab (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (g : ℕ × ℕ) : ℝ :=
+  if ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 then
+    (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ)
+  else 0
+
+/-- `W_rat = ∑_{(a,b) ∈ B*_{q₀}} Y_{a,b}`. -/
+noncomputable def Wrat (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) : ℝ := ∑ w ∈ P.Bstar q s, P.Yab q s w g
+
+/-- `μ_rat = E_I[W_rat]`. -/
+noncomputable def μrat (q : ℕ) (s : ℕ × ℕ) : ℝ :=
+  (∑ g ∈ P.subBlock s, P.Wrat q s g) / (P.subBlock s).card
+
+open Classical in
+/-- The pruned pairs: `(a, b) ∈ B*_{q₀}` with `Y_{a,b} ≠ 0` and `p² ∣ z_{a,b}` for some
+`p ∈ P(ȳ_{a,b})`. -/
+noncomputable def Prune (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) : ℕ :=
+  ((P.Bstar q s).filter fun w => P.Yab q s w g ≠ 0 ∧
+    ∃ p ∈ dyadicPrimes (P.tbar q s w).2, (p : ℤ) ^ 2 ∣ zab g.1 g.2 q w).card
+
+/-- `∑_{|α−β| ≤ 1} N_α N_β` (the last condition of rational goodness). -/
+noncomputable def adjSum (g₀ g₁ q : ℕ) : ℝ :=
+  ∑ α ∈ Finset.range P.Mbins, ∑ β ∈ Finset.range P.Mbins,
+    (if α ≤ β + 1 ∧ β ≤ α + 1 then (P.binCount g₀ g₁ q α * P.binCount g₀ g₁ q β : ℝ) else 0)
+
+/-- Standing hypotheses of the local statement: `N` has no prime factor `≤ B`, `q₀` is
+admissible, `I` is one of the `M_G²` sub-blocks. -/
+def LocalSetting (q : ℕ) (s : ℕ × ℕ) : Prop :=
+  (∀ p, p.Prime → p ∣ P.N → P.B < p) ∧ q ∈ P.admPrimes ∧ s.1 < P.nG ∧ s.2 < P.nG
+
+end Params
+
+/-! ### Skeleton steps of Lemma 4.3 (Pass 1, D9) -/
+
+/-- **L4.3 step (box density)** (`paper.txt:2621–2628`): Möbius inversion gives
+`#{gcd(g₀,g₁) = gcd(g₀g₁,3) = 1} = (3/π²)G² + O(G ln G)`; deleting `gcd(g₀g₁,N) > 1` removes
+`≪ B^{−1/2}G²` pairs; so `|G_box| > |G₀|/4`. -/
+theorem lemma_4_3_step_box : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card := by
+  sorry
+
+/-- **L4.3 step (prime counts)** (`paper.txt:2631–2633`): `|Q_exc| ≤ L_N(1/3,1.49) = o(Q₀/ln Q₀)`
+(L3.6(1)), and at most `O(ln N / ln Q₀)` primes of `(Q₀/2, Q₀]` divide `3Ng₀g₁`, while the
+prime number theorem gives `|(Q₀/2, Q₀] ∩ ℙ| ≫ Q₀/ln Q₀`. Hence the inadmissible primes are a
+negligible part of `P₀(g₀, g₁)`. (The constants `40, 300, 60` are what the Markov step uses.) -/
+theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ g ∈ P.Gbox,
+      40 * (P.admPrimes.card : ℝ) + 300 * ((P.halfPrimes \ P.admPrimes).card : ℝ) <
+        60 * (P.rootPrimes g.1 g.2).card := by
+  sorry
+
+open Classical in
+/-- **L4.3 step (skewed residues)** (`paper.txt:2645–2652`): at most `4q₀S_skew^{−2}` residues are
+skewed; since `L_G ≫ q₀`, each residue occurs on `I` with probability `q₀^{−1+o(1)}`, so
+`Pr_I[q₀ ∣ g₀g₁ or r^{rat}_{q₀} ∉ F^{ns}_{q₀}] ≤ 3/q₀ + 5S_skew^{−2} < 10^{−5}`. -/
+theorem lemma_4_3_step_skew : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    100000 * (((P.subBlock s).filter (P.Eskew q)).card : ℝ) ≤ (P.subBlock s).card := by
+  sorry
+
+/-- **L4.3 step (first moment)** (`paper.txt:2684–2709`): along each progression of `g₁`,
+Lemma 3.5(4)(a),(3) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀`, with
+`ν_{a,b} ≥ L_N(1/3,−0.17)`; summing over `B*_{q₀}` gives `μ_rat ≥ L_N(1/3,3.82)`. -/
+theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    L13 P.N 3.82 ≤ P.μrat q s := by
+  sorry
+
+/-- **L4.3 step (second moment)** (`paper.txt:2710–2781`): diagonal, boundary fibers, interior
+fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
+`∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a` with `μ_rat` give `Var_I(W_rat) ≤ 10^{−5}μ_rat²`, i.e.
+`E_I[W_rat²] ≤ (1 + 10^{−5})μ_rat²`. -/
+theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ g ∈ P.subBlock s, P.Wrat q s g ^ 2 ≤
+      (1 + 1 / 100000) * (P.subBlock s).card * P.μrat q s ^ 2 := by
+  sorry
+
+/-- **L4.3 step (squarefree pruning)** (`paper.txt:2782–2786`): the expected number of
+`(a, b) ∈ B*_{q₀}` with `p² ∣ z_{a,b}` for some `p ∈ P(ȳ_{a,b})` is `≪ B^{−0.9}E²_{q₀}/q₀ ≪
+10^{−8}μ_rat`. -/
+theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
+    P.LocalSetting q s →
+      ∑ g ∈ P.subBlock s, (P.Prune q s g : ℝ) ≤ 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by
+  sorry
+
+/-- **L4.3 step (from `W_rat` to `R_{q₀}`)** (`paper.txt:2786–2791`), deterministic: off `E_skew`,
+every `(a, b) ∈ B*_{q₀}` with `Y_{a,b} ≠ 0` that is not pruned lies in `R_{q₀}(g₀, g₁)`, except
+at most `ω(N) ≤ log₂ N` pairs with `gcd(ag₁ − bg₀, N) > 1` (by (3.2), as `ℓ > B > E²_{q₀}/q₀`);
+and `Y_{a,b} ≤ 1` (Lemma 3.5(1)). -/
+theorem lemma_4_3_step_det : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ g ∈ P.subBlock s, g ∈ P.Gbox → ¬ P.Eskew q g →
+      P.Wrat q s g - P.Prune q s g - log P.N / log 2 ≤ (P.Rq0 g.1 g.2 q).card := by
+  sorry
+
+open Classical in
+/-- **L4.3 step (slope bins)** (`paper.txt:2794–2854`): `∑_{|α−β|≤1} N_αN_β ≤ 3∑ N_α²`, split
+`N_α` over `B_bad-a`; the bad part has `E_I ≤ L_N(1/3,−8.5)μ_rat²`; the good part, expanded
+over the `≤ 16` candidate tuned pairs (diagonal, boundary fibers, interior fibers by
+L3.5(4)(b)), gives `E_I[3∑N_α²] ≤ (ln N)^{15}M_bins^{−1}μ_rat² ≤ L_N(1/3,−0.185)μ_rat²`. -/
+theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
+    P.LocalSetting q s →
+      ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0) ≤
+        L13 P.N (-0.185) * P.μrat q s ^ 2 * (P.subBlock s).card := by
+  sorry
+
+/-- **L4.3 step (numerics)**. -/
+theorem lemma_4_3_step_numeric : EvParams fun P =>
+    2 * L13 P.N 3.80 ≤ L13 P.N 3.82 ∧ 8 * (log P.N / log 2) ≤ L13 P.N 3.82 ∧
+      40000 * L13 P.N (-0.005) ≤ 1 := by
+  sorry
+
+/-! ### Assembly -/
+
+/-- Markov's inequality in counting form. -/
+theorem markov_count {α : Type*} (I : Finset α) (p : α → Prop) [DecidablePred p] (f : α → ℝ)
+    (hf : ∀ x ∈ I, 0 ≤ f x) (t : ℝ) (ht : ∀ x ∈ I, p x → t ≤ f x) :
+    t * ((I.filter p).card : ℝ) ≤ ∑ x ∈ I, f x := by
+  calc t * ((I.filter p).card : ℝ) = ∑ x ∈ I.filter p, t := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ ∑ x ∈ I.filter p, f x :=
+        Finset.sum_le_sum fun x hx => ht x (Finset.mem_filter.1 hx).1 (Finset.mem_filter.1 hx).2
+    _ ≤ ∑ x ∈ I, f x :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun x hx _ => hf x hx
+
+namespace Params
+
+variable {P : Params}
+
+theorem adjSum_nonneg (g₀ g₁ q : ℕ) : 0 ≤ P.adjSum g₀ g₁ q :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => by split_ifs <;> positivity
+
+theorem nG_pos : 0 < P.nG := by
+  unfold nG MG; exact Nat.ceil_pos.2 (exp_pos _)
+
+theorem blockIdx_lt {g : ℕ} (hg : g ∈ Finset.Icc P.G (2 * P.G)) : P.blockIdx g < P.nG := by
+  rw [Finset.mem_Icc] at hg
+  unfold blockIdx
+  rw [Nat.div_lt_iff_lt_mul (Nat.succ_pos _)]
+  calc (g - P.G) * P.nG < (P.G + 1) * P.nG := Nat.mul_lt_mul_of_pos_right (by omega) nG_pos
+    _ = P.nG * (P.G + 1) := mul_comm _ _
+
+theorem G0_filter_block (s : ℕ × ℕ) :
+    P.G0.filter (fun g => (P.blockIdx g.1, P.blockIdx g.2) = s) = P.subBlock s := by
+  ext ⟨a, b⟩
+  simp only [G0, subBlock, block, Finset.mem_filter, Finset.mem_product, Prod.ext_iff]
+  tauto
+
+open Classical in
+/-- Counting over `G₀` is counting over the sub-blocks. -/
+theorem card_G0_filter (p : ℕ × ℕ → Prop) :
+    ((P.G0.filter p).card : ℝ) =
+      ∑ s ∈ Finset.range P.nG ×ˢ Finset.range P.nG, (((P.subBlock s).filter p).card : ℝ) := by
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => (P.blockIdx g.1, P.blockIdx g.2))
+    (t := Finset.range P.nG ×ˢ Finset.range P.nG)]
+  · push_cast
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [← G0_filter_block, Finset.filter_filter, Finset.filter_filter]
+    congr 2
+    ext g; simp only [and_comm]
+  · intro g hg
+    obtain ⟨h1, h2⟩ := Finset.mem_product.1 (Finset.mem_filter.1 hg).1
+    exact Finset.mem_product.2 ⟨Finset.mem_range.2 (blockIdx_lt h1),
+      Finset.mem_range.2 (blockIdx_lt h2)⟩
+
+end Params
+
+-- The local assembly (union bound, Chebyshev, three Markov steps) is one long proof.
+set_option maxHeartbeats 400000 in
+open Classical in
+/-- **L4.3 local statement** (`paper.txt:2633–2637`): for admissible `q₀` and a sub-block `I`,
+`Pr_I[(g₀, g₁) ∈ G_box and (q₀ ∣ g₀g₁ or q₀ ∉ Q₀(g₀, g₁))] ≤ 1/300`. -/
+theorem lemma_4_3_local (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    300 * (((P.subBlock s).filter (P.Fail q)).card : ℝ) ≤ (P.subBlock s).card := by
+  have H := ((lemma_4_3_step_skew.and (lemma_4_3_step_mu hC)).and
+    ((lemma_4_3_step_var hC).and (lemma_4_3_step_prune hC))).and
+    ((lemma_4_3_step_det.and (lemma_4_3_step_bins hC)).and lemma_4_3_step_numeric)
+  refine H.mono fun P _ ⟨⟨⟨hskew, hmu⟩, hvar, hprune⟩, ⟨hdet, hbins⟩, n1, n2, n3⟩ => ?_
+  intro q s hset
+  set I := P.subBlock s with hI
+  set μ := P.μrat q s with hμ
+  set W := P.Wrat q s with hW
+  set Lb := L13 P.N (-0.18) with hLb
+  have hμL := hmu q s hset
+  have hμpos : 0 < μ := lt_of_lt_of_le (exp_pos _) hμL
+  have hLbpos : 0 < Lb := exp_pos _
+  -- `I` is nonempty, and `∑ W = |I| μ`
+  have hIpos : (0 : ℝ) < I.card := by
+    rcases Nat.eq_zero_or_pos I.card with h | h
+    · exfalso
+      have : μ = 0 := by rw [hμ, Params.μrat, ← hI, h]; simp
+      linarith
+    · exact_mod_cast h
+  have hsumW : ∑ g ∈ I, W g = I.card * μ := by
+    rw [hμ, Params.μrat, ← hI, ← hW]; field_simp
+  -- the four bad events
+  set p1 : ℕ × ℕ → Prop := P.Eskew q
+  set p2 : ℕ × ℕ → Prop := fun g => W g < 3 / 4 * μ
+  set p3 : ℕ × ℕ → Prop := fun g => μ / 8 < P.Prune q s g
+  set p4 : ℕ × ℕ → Prop := fun g =>
+    (g ∈ P.Gbox ∧ ¬ P.Eskew q g) ∧ Lb * (μ / 2) ^ 2 < P.adjSum g.1 g.2 q
+  have hsub : I.filter (P.Fail q) ⊆
+      ((I.filter p1 ∪ I.filter p2) ∪ I.filter p3) ∪ I.filter p4 := by
+    intro g hg
+    obtain ⟨hgI, hF⟩ := Finset.mem_filter.1 hg
+    by_cases h1 : p1 g
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _
+        (Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hgI, h1⟩)))
+    by_cases h2 : p2 g
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _
+        (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hgI, h2⟩)))
+    by_cases h3 : p3 g
+    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hgI, h3⟩))
+    by_cases h4 : p4 g
+    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hgI, h4⟩)
+    exfalso
+    obtain ⟨hgG, hF⟩ := hF
+    have hsk : ¬ P.Eskew q g := h1
+    have h2 : 3 / 4 * μ ≤ W g := not_lt.1 h2
+    have h3 : (P.Prune q s g : ℝ) ≤ μ / 8 := not_lt.1 h3
+    have h4 : P.adjSum g.1 g.2 q ≤ Lb * (μ / 2) ^ 2 := not_lt.1 fun h => h4 ⟨⟨hgG, hsk⟩, h⟩
+    have hq1 : ¬ q ∣ g.1 * g.2 := fun h => hsk (Or.inl h)
+    have hq2 : P.NonSkewed q (Params.rrat g.1 g.2 q) := by
+      by_contra h; exact hsk (Or.inr h)
+    have hR := hdet q s hset g hgI hgG hsk
+    have hR' : μ / 2 ≤ ((P.Rq0 g.1 g.2 q).card : ℝ) := by
+      have : log P.N / log 2 ≤ μ / 8 := by linarith
+      linarith
+    -- `q` is rationally good
+    have hqA := hset.2.1
+    unfold Params.admPrimes Params.halfPrimes at hqA
+    obtain ⟨hqH, hqexc, hq3N⟩ := Finset.mem_filter.1 hqA
+    obtain ⟨hqrange, hqprime⟩ := Finset.mem_filter.1 hqH
+    have hroot : q ∈ P.rootPrimes g.1 g.2 := by
+      unfold Params.rootPrimes
+      refine Finset.mem_filter.2 ⟨hqrange, hqprime, fun hd => ?_⟩
+      rw [mul_assoc] at hd
+      rcases (Nat.Prime.dvd_mul hqprime).1 hd with h | h
+      · exact hq3N h
+      · exact hq1 h
+    have hgood : q ∈ P.goodRootPrimes g.1 g.2 := by
+      unfold Params.goodRootPrimes
+      refine Finset.mem_filter.2 ⟨hroot, hq2, hqexc, ?_, ?_⟩
+      · linarith
+      · have : Lb * (μ / 2) ^ 2 ≤ Lb * ((P.Rq0 g.1 g.2 q).card : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) hR' 2) hLbpos.le
+        exact h4.trans this
+    rcases hF with hF | hF
+    · exact hq1 hF
+    · exact hF hgood
+  -- counting bounds
+  have hc1 := hskew q s hset
+  have hc2 : μ ^ 2 / 16 * ((I.filter p2).card : ℝ) ≤ 1 / 100000 * I.card * μ ^ 2 := by
+    have hm := markov_count I p2 (fun g => (W g - μ) ^ 2) (fun _ _ => sq_nonneg _) (μ ^ 2 / 16)
+      (fun g _ hg => by
+        simp only [p2] at hg
+        have : μ / 4 ≤ μ - W g := by linarith
+        nlinarith)
+    have hexp : ∑ g ∈ I, (W g - μ) ^ 2 = ∑ g ∈ I, W g ^ 2 - I.card * μ ^ 2 := by
+      have : ∀ g ∈ I, (W g - μ) ^ 2 = W g ^ 2 + (-2 * μ) * W g + μ ^ 2 := fun g _ => by ring
+      rw [Finset.sum_congr rfl this, Finset.sum_add_distrib, Finset.sum_add_distrib,
+        ← Finset.mul_sum, hsumW, Finset.sum_const, nsmul_eq_mul]
+      ring
+    have hv := hvar q s hset
+    rw [hexp] at hm
+    linarith
+  have hc3 : μ / 8 * ((I.filter p3).card : ℝ) ≤ 1 / 10 ^ 8 * μ * I.card :=
+    (markov_count I p3 (fun g => (P.Prune q s g : ℝ)) (fun _ _ => by positivity) (μ / 8)
+      (fun g _ hg => hg.le)).trans (hprune q s hset)
+  have hc4 : Lb * (μ / 2) ^ 2 * ((I.filter p4).card : ℝ) ≤
+      L13 P.N (-0.185) * μ ^ 2 * I.card :=
+    (markov_count I p4 (fun g => if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0)
+      (fun g _ => by split_ifs <;> simp [Params.adjSum_nonneg])
+      (Lb * (μ / 2) ^ 2) (fun g _ hg => by rw [if_pos hg.1]; exact hg.2.le)).trans
+      (hbins q s hset)
+  -- normalize
+  have hμ2 : 0 < μ ^ 2 := by positivity
+  have hb2 : ((I.filter p2).card : ℝ) ≤ 16 / 100000 * I.card := by
+    have : μ ^ 2 * (((I.filter p2).card : ℝ) - 16 / 100000 * I.card) ≤ 0 := by nlinarith
+    nlinarith [mul_nonpos_iff.1 this]
+  have hb3 : ((I.filter p3).card : ℝ) ≤ 8 / 10 ^ 8 * I.card := by
+    have : μ * (((I.filter p3).card : ℝ) - 8 / 10 ^ 8 * I.card) ≤ 0 := by nlinarith
+    nlinarith [mul_nonpos_iff.1 this]
+  have hb4 : ((I.filter p4).card : ℝ) ≤ 1 / 10000 * I.card := by
+    have hsplit : L13 P.N (-0.185) = Lb * L13 P.N (-0.005) := by
+      rw [hLb, L13_mul]; norm_num
+    rw [hsplit] at hc4
+    have hpos : 0 < Lb * μ ^ 2 := by positivity
+    have : Lb * μ ^ 2 * (((I.filter p4).card : ℝ) - 4 * L13 P.N (-0.005) * I.card) ≤ 0 := by
+      nlinarith
+    have h' : ((I.filter p4).card : ℝ) ≤ 4 * L13 P.N (-0.005) * I.card := by
+      nlinarith [mul_nonpos_iff.1 this]
+    nlinarith
+  have hcard := (Finset.card_le_card hsub).trans
+    (((Finset.card_union_le _ _).trans (Nat.add_le_add_right ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _)) _)))
+  have hcardR : (((I.filter (P.Fail q))).card : ℝ) ≤ (I.filter p1).card + (I.filter p2).card +
+      (I.filter p3).card + (I.filter p4).card := by exact_mod_cast hcard
+  linarith
+
+-- The global assembly (sum over sub-blocks and primes, Markov) is one long proof.
+set_option maxHeartbeats 400000 in
+open Classical in
+/-- **L4.3** With probability `≥ 9/10` over `(g₀, g₁) ∼ Unif(G_box)`,
+`|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`; and `|G_box| > |[G,2G]²|/4` (rejection acceptance). -/
+theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card ∧
+    (9 / 10 : ℝ) * P.Gbox.card ≤
+      (P.Gbox.filter fun g =>
+        (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card).card := by
+  have H := (lemma_4_3_step_box.and (lemma_4_3_step_primes hC)).and (lemma_4_3_local hC)
+  refine H.mono fun P _ ⟨⟨hbox, hprimes⟩, hloc⟩ => ?_
+  intro hN
+  have hbox := hbox hN
+  refine ⟨hbox, ?_⟩
+  set T := P.admPrimes
+  set S := P.halfPrimes
+  set F : ℕ × ℕ → ℝ := fun g => ((T.filter fun q => P.Fail q g).card : ℝ) with hF
+  -- `|G₀| = (G+1)²`
+  have hG0 : (P.G0.card : ℝ) = (P.G + 1) ^ 2 := by
+    unfold Params.G0
+    rw [Finset.card_product, Nat.card_Icc]; push_cast
+    rw [show (2 * P.G + 1 - P.G : ℕ) = P.G + 1 by omega]; push_cast; ring
+  have hG0s : (P.G0.card : ℝ) =
+      ∑ s ∈ Finset.range P.nG ×ˢ Finset.range P.nG, ((P.subBlock s).card : ℝ) := by
+    have := Params.card_G0_filter (P := P) (fun _ => True)
+    simpa only [Finset.filter_true] using this
+  -- `∑_{G₀} F ≤ |T| |G₀| / 300`
+  have hsumF : ∑ g ∈ P.G0, F g ≤ T.card * P.G0.card / 300 := by
+    have h1 : ∑ g ∈ P.G0, F g = ∑ q ∈ T, ((P.G0.filter (P.Fail q)).card : ℝ) := by
+      simp only [hF, Finset.card_filter]
+      push_cast
+      exact Finset.sum_comm
+    have h2 : ∀ q ∈ T, ((P.G0.filter (P.Fail q)).card : ℝ) ≤ P.G0.card / 300 := by
+      intro q hq
+      rw [Params.card_G0_filter, hG0s, Finset.sum_div]
+      refine Finset.sum_le_sum fun s hs => ?_
+      obtain ⟨hs1, hs2⟩ := Finset.mem_product.1 hs
+      have := hloc q s ⟨hN, hq, Finset.mem_range.1 hs1, Finset.mem_range.1 hs2⟩
+      linarith
+    rw [h1]
+    calc _ ≤ ∑ q ∈ T, (P.G0.card : ℝ) / 300 := Finset.sum_le_sum h2
+      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+  -- the bad set
+  set Bd := P.Gbox.filter fun g =>
+    ¬ (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card
+  have hBd : ∀ g ∈ Bd, 2 * (T.card : ℝ) / 15 < F g ∧ F g ≤ T.card := by
+    intro g hg
+    obtain ⟨hgG, hlt⟩ := Finset.mem_filter.1 hg
+    push_neg at hlt
+    refine ⟨?_, by simp only [hF]; exact_mod_cast Finset.card_filter_le _ _⟩
+    have hsub : P.rootPrimes g.1 g.2 \ P.goodRootPrimes g.1 g.2 ⊆
+        (S \ T) ∪ T.filter fun q => P.Fail q g := by
+      intro q hq
+      obtain ⟨hq1, hq2⟩ := Finset.mem_sdiff.1 hq
+      have hqS : q ∈ S := by
+        unfold Params.rootPrimes at hq1
+        obtain ⟨hr, hp, _⟩ := Finset.mem_filter.1 hq1
+        exact Finset.mem_filter.2 ⟨hr, hp⟩
+      by_cases hqT : q ∈ T
+      · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hqT, hgG, Or.inr hq2⟩)
+      · exact Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨hqS, hqT⟩)
+    have hc := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+    have hsd := Finset.card_sdiff_add_card_eq_card (s := P.goodRootPrimes g.1 g.2)
+      (t := P.rootPrimes g.1 g.2) (Finset.filter_subset _ _)
+    have hcR : ((P.rootPrimes g.1 g.2).card : ℝ) ≤ (P.goodRootPrimes g.1 g.2).card +
+        (S \ T).card + F g := by
+      simp only [hF]; exact_mod_cast (by omega :
+        (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card + (S \ T).card +
+          (T.filter fun q => P.Fail q g).card)
+    have hp := hprimes hN g hgG
+    linarith
+  -- Markov over `(g₀, g₁)`
+  have hBd_le : (Bd.card : ℝ) ≤ P.Gbox.card / 10 := by
+    rcases Finset.eq_empty_or_nonempty Bd with h | ⟨g₀, hg₀⟩
+    · rw [h]; simp only [Finset.card_empty, Nat.cast_zero]; positivity
+    have hTpos : (0 : ℝ) < T.card := by
+      obtain ⟨h1, h2⟩ := hBd g₀ hg₀; linarith
+    have hm : 2 * (T.card : ℝ) / 15 * Bd.card ≤ ∑ g ∈ P.G0, F g := by
+      have hsubG : Bd ⊆ P.G0 := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+      calc 2 * (T.card : ℝ) / 15 * Bd.card = ∑ g ∈ Bd, 2 * (T.card : ℝ) / 15 := by
+            rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+        _ ≤ ∑ g ∈ Bd, F g := Finset.sum_le_sum fun g hg => (hBd g hg).1.le
+        _ ≤ ∑ g ∈ P.G0, F g := Finset.sum_le_sum_of_subset_of_nonneg hsubG
+            fun g _ _ => by simp only [hF]; positivity
+    have : 2 * (T.card : ℝ) / 15 * Bd.card ≤ T.card * (4 * P.Gbox.card) / 300 := by
+      refine hm.trans (hsumF.trans ?_)
+      rw [hG0]
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbox.le hTpos.le) (by norm_num)
+    have h' : (T.card : ℝ) * (2 / 15 * Bd.card - P.Gbox.card / 75) ≤ 0 := by linarith
+    have := (mul_nonpos_iff.1 h')
+    rcases this with ⟨_, h⟩ | ⟨h, _⟩
+    · linarith
+    · linarith
+  have hsplit := Finset.card_filter_add_card_filter_not (s := P.Gbox)
+    (fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card)
+  have hsplitR : ((P.Gbox.filter fun g =>
+      (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card).card : ℝ) +
+      Bd.card = P.Gbox.card := by exact_mod_cast hsplit
+  linarith
+
+end IntegerFactorization
