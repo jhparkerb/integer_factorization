@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx` (76 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **114** declarations depend on `sorryAx` (72 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -210,10 +210,25 @@
 * The repo's commit-msg hook rejects `Co-Authored-By`/`Claude-Session` lines; commits go without them.
 * Worktree agents: `cp -a <main>/.lake/build .lake/` first avoids a full rebuild.
 
+## Work done in the fifteenth session (second agent batch)
+* **L4.6(2) `tree_node_bad` depth 1** (Opus; moved to new `Sec6/TreeNode.lean`, statement unchanged; `TreeRoot`
+  now imports `TreeNode`): from L4.4(1), `cancel_clean` (`|A_alg ∖ A_clean| ≤ 5L(1.50)`), `cancel_acc` and one
+  sorried step `node_bad_timeout` (needs `lemma_3_6_2`, same shape as `root_bad_timeout`). Helpers `nodeTrial_accA`,
+  `acc_le_inv`, `NodeHyp.entry_ok`, `nodeBad_pt`, `E2_orient`, `sliceSO_core_nonempty`, `node_bad_numeric`.
+* **Shift argument** (Sonnet): `Sec6/ShiftCore.lean` (`shift_core`: lattice shift + L4.2(4) + tails of L4.2(2);
+  `shift_prob`, `shift_numeric` (`B ≤ shiftU0`), `two_Y2_lt_Q0`), `Sec6/ShiftSteps.lean` (algebra: `vecSh`,
+  `mN_mul`, `deriv_cong`, `f_shift`) ⇒ `step_lead`, `step_deriv`, `root_bad_cross` proved.
+  `n_rat` `B`-smoothness: `lemma_3_5_1` + `TunedGood` from `rat_case` (not the `ygrid` window).
+* **L4.3 `step_box` proved** (Sonnet): truncated Möbius in `Sec4/BoxCount.lean` (no `Params` dependency).
+* Read-only truth check (Sonnet) of `root_bad_timeout`, `root_bad_cross`: both true as stated.
+* Audit: **114** `sorryAx` dependents (new helpers on `lemma_4_2_2_tails`), **72** direct holes.
+* Model choice (evaluated this session; owner approved the resulting batch): Sonnet 5.5 succeeded on 4/4 well-specified tasks (statement fixed, model proof
+  or direct paper argument); use Opus where the decomposition into steps must be designed.
+* `cp -a` of `.lake/build` into a worktree did not keep timestamps usable in one case (full rebuild of the chain).
+
 ## Next steps
-1. Expand `tree_node_bad` (mirror the new `tree_root_bad` in `Sec6/TreeRoot.lean`)
-   (L4.4(1) + L3.6(4) + timeout). Then `root_bad_cross`, `step_lead`, `step_deriv` (one shift argument,
-   Lemma 4.2(2),(4)) and `root_bad_timeout` (after `lemma_3_6_2`).
+1. L4.6(2) is down to `root_bad_timeout`, `node_bad_timeout` (both need `lemma_3_6_2`, `Sec3/LatticeBox.lean`)
+   plus its upstream inputs (L4.4(1,2) steps, L4.2(2) tails). `lemma_3_6_2` unlocks both timeouts.
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
    exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks

@@ -29,7 +29,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit (2026-11-26):** 110 declarations depend on `sorryAx`, of which 76 are direct holes
+* **Audit (2026-11-26):** 114 declarations depend on `sorryAx`, of which 72 are direct holes
   (inventory in `PLAN.md` §0.4). No non-standard axioms are used. Recently closed: all
   `*_numeric` steps, the T6.3 core (`Sec6/PhaseCore.lean` sorry-free), `step_6_3_descents`,
   `step_6_3_p23_numeric`, L4.6(2) `tree_local`, `tree_root_cancel`, `step_tv`, `cancel_acc`, `cancel_count`, `cancel_clean`, and
