@@ -146,6 +146,85 @@ theorem changeLevel_eq_of_sigma_eq {R : Type*} [CommMonoidWithZero R] {n a b : �
   obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.1 h
   rw [eq_of_heq h2]
 
+theorem dyadicInts_iff {y m : ℕ} : m ∈ dyadicInts y ↔ y < 2 * m ∧ m ≤ y := by
+  simp only [dyadicInts, Finset.mem_Ioc]; omega
+
+/-- `w′(n′) = w(g n′)` for `n′` prime to `m′` when `2g < y₁`. -/
+theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 2 * g z₀ mAP < y₁)
+    (hn : Nat.Coprime n (m' z₀ mAP)) :
+    w' y₁ u₀ z₀ mAP n = weight y₁ u₀ (g z₀ mAP * n) := by
+  classical
+  unfold w' weight
+  set gg := g z₀ mAP
+  norm_cast
+  symm
+  refine Finset.card_nbij' (fun x => (x.1 / gg, x.2)) (fun x => (gg * x.1, x.2)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simp only [Finset.mem_coe, weightReps, redReps, Finset.mem_filter, Finset.mem_product,
+      Fintype.mem_piFinset, redInts, redPrimes, Finset.mem_Icc] at hx ⊢
+    obtain ⟨⟨hm, hp⟩, hprod⟩ := hx
+    rw [dyadicInts_iff] at hm
+    -- `g ∣ m₁`
+    have hcop : Nat.Coprime gg (∏ i, x.2 i) := by
+      refine Nat.Coprime.prod_right fun i _ => ?_
+      have hpi := (hp i)
+      rw [dyadicPrimes, Finset.mem_filter, dyadicInts_iff] at hpi
+      refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hpi.2).2 fun hd => ?_)
+      have := Nat.le_of_dvd hg0 hd
+      omega
+    have hgd : gg ∣ x.1 := by
+      have : gg ∣ x.1 * ∏ i, x.2 i := ⟨n, by rw [hprod]⟩
+      exact hcop.dvd_of_dvd_mul_right this
+    obtain ⟨k, hk⟩ := hgd
+    have hk' : x.1 / gg = k := by rw [hk, Nat.mul_div_cancel_left _ hg0]
+    rw [hk']
+    have hkn : k * ∏ i, x.2 i = n := by
+      have : gg * (k * ∏ i, x.2 i) = gg * n := by rw [← mul_assoc, ← hk, hprod]
+      exact Nat.eq_of_mul_eq_mul_left hg0 this
+    have hkd : k ∣ n := ⟨_, hkn.symm⟩
+    refine ⟨⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, fun i => ⟨hp i, fun hd => ?_⟩⟩, ?_, hkn⟩
+    · rcases Nat.eq_zero_or_pos k with h0 | h0
+      · rw [h0, mul_zero] at hk; omega
+      · exact h0
+    · nlinarith
+    · rw [mul_assoc, ← hk]; exact hm.1
+    · rw [← hk]; exact hm.2
+    · have hpn : x.2 i ∣ n := ⟨k * ∏ j ∈ Finset.univ.erase i, x.2 j, by
+        rw [← hkn, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]; ring⟩
+      have hpp := (Finset.mem_filter.1 (hp i)).2
+      have h1 : x.2 i ∣ Nat.gcd (x.2 i) (m' z₀ mAP) := Nat.dvd_gcd dvd_rfl hd
+      rw [Nat.Coprime.coprime_dvd_left hpn hn] at h1
+      exact hpp.one_lt.ne' (Nat.dvd_one.1 h1)
+    · exact Nat.Coprime.coprime_dvd_left hkd hn
+  · intro x hx
+    simp only [Finset.mem_coe, weightReps, redReps, Finset.mem_filter, Finset.mem_product,
+      Fintype.mem_piFinset, redInts, redPrimes, Finset.mem_Icc] at hx ⊢
+    obtain ⟨⟨⟨-, hm1, hm2⟩, hp⟩, -, hprod⟩ := hx
+    refine ⟨⟨?_, fun i => (hp i).1⟩, ?_⟩
+    · rw [dyadicInts_iff]; constructor
+      · rw [← mul_assoc]; exact hm1
+      · exact hm2
+    · rw [mul_assoc, hprod]
+  · intro x hx
+    simp only [Finset.mem_coe, weightReps, Finset.mem_filter, Finset.mem_product,
+      Fintype.mem_piFinset] at hx
+    obtain ⟨⟨hm, hp⟩, hprod⟩ := hx
+    have hcop : Nat.Coprime gg (∏ i, x.2 i) := by
+      refine Nat.Coprime.prod_right fun i _ => ?_
+      have hpi := (hp i)
+      rw [dyadicPrimes, Finset.mem_filter, dyadicInts_iff] at hpi
+      refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hpi.2).2 fun hd => ?_)
+      have := Nat.le_of_dvd hg0 hd
+      omega
+    have hgd : gg ∣ x.1 := by
+      have : gg ∣ x.1 * ∏ i, x.2 i := ⟨n, by rw [hprod]⟩
+      exact hcop.dvd_of_dvd_mul_right this
+    simp only
+    rw [Nat.mul_div_cancel' hgd]
+  · intro x _
+    simp only
+    rw [Nat.mul_div_cancel_left _ hg0]
+
 /-! ### Skeleton steps of Lemma 3.5(4)(a) (Pass 1, D9) -/
 
 /-- **L3.5(4a) step (parameters)** (`paper.txt:1661–1690`): `m_AP ≥ 1` and `X₀ > 0` (both
@@ -210,7 +289,184 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       F u₀ R * avgW y₁ u₀ z₀ mAP R =
         Sig y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) := by
-  sorry
+  refine (lemma_3_5_4a_step_params.and (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL))).mono fun P hP ⟨hpar, hL⟩ y₁ u₀ z₀ R mAP hA => ?_
+  classical
+  obtain ⟨hm0, hX0, ⟨hδ0, -⟩, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  obtain ⟨⟨hadm, -, hgy, -⟩, -, -, -, hhi⟩ := hA
+  set G := g z₀ mAP with hG
+  set M' := m' z₀ mAP with hM'
+  set Z' := z' z₀ mAP with hZ'
+  have hG0 : 0 < G := Nat.gcd_pos_of_pos_right _ hm0
+  have hGM : G * M' = mAP := Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
+  have hGZ : G * Z' = z₀ := Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)
+  have hcopZ : Nat.Coprime Z' M' := Nat.coprime_div_gcd_div_gcd hG0
+  -- `2G < y₁`
+  have hy2 : 2 * G < y₁ := by
+    obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+    have hl := hL.lam
+    have hBy := hadm.1
+    have hy : (1024 : ℝ) ≤ y₁ := by
+      refine le_trans ?_ hBy
+      rw [rpow_def_of_pos hB0]
+      have h2 : (1024 : ℝ) ≤ exp 10 := by
+        have : exp 10 = exp 1 ^ 10 := by rw [← exp_nat_mul]; norm_num
+        rw [this]
+        calc (1024 : ℝ) = 2 ^ 10 := by norm_num
+          _ ≤ exp 1 ^ 10 := pow_le_pow_left₀ (by norm_num) (by linarith [add_one_le_exp (1 : ℝ)]) _
+      exact h2.trans (exp_le_exp.2 (by linarith))
+    have hy0 : (0 : ℝ) ≤ y₁ := by linarith
+    have hsplit : (y₁ : ℝ) = (y₁ : ℝ) ^ ((3 : ℝ) / 10) * (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
+      rw [← rpow_add (by linarith)]; norm_num
+    have h7 : (128 : ℝ) ≤ (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
+      have : (1024 : ℝ) ^ ((7 : ℝ) / 10) = 128 := by
+        rw [show (1024 : ℝ) = 2 ^ (10 : ℝ) by norm_num, ← rpow_mul (by norm_num)]; norm_num
+      rw [← this]; exact rpow_le_rpow (by norm_num) hy (by norm_num)
+    have h3 : 0 < (y₁ : ℝ) ^ ((3 : ℝ) / 10) := rpow_pos_of_pos (by linarith) _
+    have hGr : (G : ℝ) ≤ (y₁ : ℝ) ^ ((3 : ℝ) / 10) := hgy
+    have : (2 * G : ℝ) < y₁ := by nlinarith
+    exact_mod_cast this
+  -- `X₀ + H = z₀ + m R`, `m R ≤ z₀`
+  have hXH : X0 z₀ R mAP + H mAP R = z₀ + mAP * R := by unfold X0 H; ring
+  have hmR : (mAP : ℝ) * R ≤ z₀ := by
+    have h1 : exp (-29 * P.llN ^ 2) ≤ 1 := by
+      rw [exp_le_one_iff]; nlinarith [sq_nonneg P.llN]
+    have h2 : H mAP R ≤ X0 z₀ R mAP := hhi.trans (mul_le_of_le_one_right hX0.le h1)
+    unfold H X0 at h2; linarith
+  have hM0 : 0 < M' := by
+    rcases Nat.eq_zero_or_pos M' with h | h
+    · rw [h, mul_zero] at hGM; omega
+    · exact h
+  have hX0' : X0 z₀ R mAP = z₀ - mAP * R := rfl
+  -- the key identity
+  have hkey : ∀ t : ℤ, (G : ℤ) * (Z' + M' * t) = z₀ + mAP * t := by
+    intro t
+    have e1 : (G : ℤ) * Z' = z₀ := by exact_mod_cast hGZ
+    have e2 : (G : ℤ) * M' = mAP := by exact_mod_cast hGM
+    rw [mul_add, e1, ← mul_assoc, e2]
+  -- positivity on the window
+  have hpos : ∀ t ∈ Finset.Icc (-(R : ℤ)) R, X0 z₀ R mAP ≤ ((z₀ + mAP * t : ℤ) : ℝ) ∧
+      ((z₀ + mAP * t : ℤ) : ℝ) ≤ X0 z₀ R mAP + H mAP R := by
+    intro t ht
+    obtain ⟨h1, h2⟩ := Finset.mem_Icc.1 ht
+    have h1' : -(R : ℝ) ≤ t := by exact_mod_cast h1
+    have h2' : (t : ℝ) ≤ R := by exact_mod_cast h2
+    have hm' : (0 : ℝ) ≤ mAP := by positivity
+    rw [hXH, hX0']; push_cast
+    constructor <;> nlinarith
+  -- LHS as a sum of weights
+  have hLHS : F u₀ R * avgW y₁ u₀ z₀ mAP R =
+      ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (weight y₁ u₀ ((z₀ : ℤ) + mAP * t).toNat : ℝ) := by
+    unfold F avgW
+    have hR : (0 : ℝ) < 2 * R + 1 := by positivity
+    rw [show (2 * (R : ℝ) + 1) * (4 * u₀).factorial * (1 / (2 * R + 1) *
+        ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt y₁ u₀ (z₀ + mAP * t) : ℝ)) =
+        ∑ t ∈ Finset.Icc (-(R : ℤ)) R, ((4 * u₀).factorial : ℝ) * (wt y₁ u₀ (z₀ + mAP * t) : ℝ) by
+      rw [Finset.mul_sum, Finset.mul_sum]; refine Finset.sum_congr rfl fun t _ => ?_
+      field_simp]
+    refine Finset.sum_congr rfl fun t ht => ?_
+    have hv : (0 : ℤ) < z₀ + mAP * t := by
+      have := (hpos t ht).1
+      have : (0 : ℝ) < ((z₀ + mAP * t : ℤ) : ℝ) := lt_of_lt_of_le hX0 this
+      exact_mod_cast this
+    unfold wt; rw [if_pos hv]
+    have hF : ((4 * u₀).factorial : ℝ) ≠ 0 := by positivity
+    push_cast
+    field_simp
+  -- RHS as a sum over the window
+  set C : ℕ → Prop := fun n => X0 z₀ R mAP ≤ (G : ℝ) * n ∧ (G : ℝ) * n ≤ X0 z₀ R mAP + H mAP R
+  have hRHS : Sig y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) =
+      ∑ n ∈ ((win z₀).filter fun n => n ≡ Z' [MOD M']).filter C, w' y₁ u₀ z₀ mAP n := by
+    unfold Sig
+    conv_rhs => rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [Set.indicator_apply]
+    have hiff : (G : ℝ) * n / X0 z₀ R mAP ∈ Set.Icc 1 (1 + δ1 z₀ R mAP) ↔ C n := by
+      simp only [Set.mem_Icc, C, δ1]
+      rw [le_div_iff₀ hX0, div_le_iff₀ hX0, one_mul, add_mul, one_mul, div_mul_cancel₀ _ hX0.ne']
+    by_cases hc : C n
+    · rw [if_pos (hiff.2 hc), if_pos hc]; simp
+    · rw [if_neg (fun h => hc (hiff.1 h)), if_neg hc]; simp
+  rw [hLHS, hRHS]
+  have hMz : (0 : ℤ) < M' := by exact_mod_cast hM0
+  have hGz : (0 : ℝ) < G := by exact_mod_cast hG0
+  -- `Z' + M' t > 0` on the window
+  have hpos' : ∀ t ∈ Finset.Icc (-(R : ℤ)) R, (0 : ℤ) < Z' + M' * t := by
+    intro t ht
+    have h1 := (hpos t ht).1
+    have h2 : (0 : ℝ) < ((G : ℤ) * (Z' + M' * t) : ℤ) := by
+      rw [hkey]; exact lt_of_lt_of_le hX0 h1
+    have h3 : (0 : ℤ) < (G : ℤ) * (Z' + M' * t) := by exact_mod_cast h2
+    exact pos_of_mul_pos_right h3 (by positivity)
+  refine Finset.sum_nbij' (fun t => (Z' + M' * t).toNat) (fun n => ((n : ℤ) - Z') / M')
+    ?_ ?_ ?_ ?_ ?_
+  · -- maps to
+    intro t ht
+    have hp := hpos' t ht
+    have hn : (((Z' + M' * t).toNat : ℕ) : ℤ) = Z' + M' * t := Int.toNat_of_nonneg hp.le
+    have hGn : (G : ℝ) * (((Z' + M' * t).toNat : ℕ) : ℝ) = ((z₀ + mAP * t : ℤ) : ℝ) := by
+      have : (G : ℤ) * (((Z' + M' * t).toNat : ℕ) : ℤ) = z₀ + mAP * t := by rw [hn]; exact hkey t
+      exact_mod_cast this
+    simp only [Finset.mem_coe, Finset.mem_filter, win, Finset.mem_Icc, C]
+    refine ⟨⟨⟨by omega, ?_⟩, ?_⟩, ?_, ?_⟩
+    · -- `n ≤ 2 z₀`
+      have h1 := (hpos t ht).2
+      rw [hXH] at h1
+      have h2 : ((G * (Z' + M' * t).toNat : ℕ) : ℝ) ≤ 2 * z₀ := by push_cast; rw [hGn]; linarith
+      have h3 : G * (Z' + M' * t).toNat ≤ 2 * z₀ := by exact_mod_cast h2
+      nlinarith
+    · -- congruence
+      rw [Nat.modEq_iff_dvd]
+      rw [hn]; exact ⟨-t, by ring⟩
+    · rw [hGn]; exact (hpos t ht).1
+    · rw [hGn]; exact (hpos t ht).2
+  · -- maps back
+    intro n hn
+    simp only [Finset.mem_coe, Finset.mem_filter, win, Finset.mem_Icc, C] at hn
+    obtain ⟨⟨-, hmod⟩, hc1, hc2⟩ := hn
+    rw [Nat.modEq_iff_dvd] at hmod
+    obtain ⟨k, hk⟩ := hmod
+    have hk' : ((n : ℤ) - Z') / M' = -k := by
+      rw [show (n : ℤ) - Z' = M' * (-k) by linarith, Int.mul_ediv_cancel_left _ hMz.ne']
+    rw [hk']
+    have hnk : (n : ℤ) = Z' + M' * (-k) := by linarith
+    have hGn : ((G : ℝ) * n) = ((z₀ + mAP * (-k) : ℤ) : ℝ) := by
+      rw [← hkey, ← hnk]; push_cast; ring
+    push_cast at hGn
+    rw [hX0'] at hc1
+    rw [hXH] at hc2
+    have hm' : (0 : ℝ) < mAP := by exact_mod_cast hm0
+    simp only [Finset.mem_coe, Finset.mem_Icc]
+    constructor
+    · have : (-(R : ℝ)) ≤ (-k : ℤ) := by push_cast; nlinarith
+      exact_mod_cast this
+    · have : ((-k : ℤ) : ℝ) ≤ R := by push_cast; nlinarith
+      exact_mod_cast this
+  · intro t ht
+    have hp := hpos' t ht
+    rw [Int.toNat_of_nonneg hp.le, add_sub_cancel_left, Int.mul_ediv_cancel_left _ hMz.ne']
+  · intro n hn
+    simp only [Finset.mem_coe, Finset.mem_filter] at hn
+    have hmod := hn.1.2
+    rw [Nat.modEq_iff_dvd] at hmod
+    obtain ⟨k, hk⟩ := hmod
+    rw [show (n : ℤ) - Z' = M' * (-k) by linarith, Int.mul_ediv_cancel_left _ hMz.ne']
+    rw [show (Z' : ℤ) + M' * (-k) = n by linarith]
+    simp
+  · intro t ht
+    have hp := hpos' t ht
+    have hn : (((Z' + M' * t).toNat : ℕ) : ℤ) = Z' + M' * t := Int.toNat_of_nonneg hp.le
+    have hcop : Nat.Coprime (Z' + M' * t).toNat M' := by
+      have hmod : (Z' + M' * t).toNat ≡ Z' [MOD M'] := by
+        rw [Nat.modEq_iff_dvd, hn]; exact ⟨-t, by ring⟩
+      unfold Nat.Coprime; rw [Nat.ModEq.gcd_eq hmod]; exact hcopZ
+    rw [w'_eq_weight hG0 hy2 hcop]
+    congr 2
+    have : ((G * (Z' + M' * t).toNat : ℕ) : ℤ) = z₀ + mAP * t := by
+      push_cast; rw [hn]; exact hkey t
+    rw [← this, Int.toNat_natCast]
+
 
 /-- **L3.5(4a) step (principal term)** (`paper.txt:1714–1756`): Lemma 3.3(1) on each
 `J_P`, the `φ(m′)` cancellation, restoring tuples with `pᵢ ∣ m′`, part (3) (`ν̄ ≈ ν`) and
