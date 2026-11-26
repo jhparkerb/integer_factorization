@@ -184,6 +184,37 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
       Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)).card := by
   sorry
 
+/-- A trial split comes from some trial; a `nonunit` output has `gcd(w_m, N) ≠ 1`. -/
+theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
+    ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)),
+      (∀ d, B.scan ω w ms acc = .split d → ∃ m, B.trial (ω m) (w m) = .split d) ∧
+      (∀ m, B.scan ω w ms acc = .nonunit m → Nat.gcd (w m).val N ≠ 1) := by
+  intro ms
+  induction ms with
+  | nil => intro acc; simp [scan]
+  | cons m ms ih =>
+    intro acc
+    constructor
+    · intro d h
+      unfold scan at h
+      split_ifs at h with h1
+      split at h
+      · rename_i d' hd; cases h; exact ⟨m, hd⟩
+      · exact (ih acc).1 d h
+      · dsimp only at h; split_ifs at h
+        · split at h <;> cases h
+        · exact (ih _).1 d h
+    · intro m' h
+      unfold scan at h
+      split_ifs at h with h1
+      · cases h; exact h1
+      split at h
+      · cases h
+      · exact (ih acc).2 m' h
+      · dsimp only at h; split_ifs at h
+        · split at h <;> cases h
+        · exact (ih _).2 m' h
+
 /-- **T6.3 step (direct splits)**: trial splits are proper (verified), and a non-unit `w_m`
 gives `1 < gcd(z_m, N) < N` since `1 ≤ z_m ≤ N − 1`. -/
 theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
@@ -191,7 +222,27 @@ theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
     (∀ d, B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d → Proper N d) ∧
     (∀ m, B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m →
       Proper N (Nat.gcd (zval z m) N)) := by
-  sorry
+  have H := B.scan_split_or_nonunit ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) []
+  refine ⟨fun d h => ?_, fun m h => ?_⟩
+  · obtain ⟨m, hm⟩ := H.1 d h
+    exact hsp _ _ _ hm
+  · have hg := H.2 m h
+    have : NeZero N := ⟨by omega⟩
+    have hz1 : 1 ≤ zval z m := by unfold zval; omega
+    have hzN : zval z m < N := by unfold zval; have := (z m).2; omega
+    refine ⟨?_, ?_, Nat.gcd_dvd_right _ _⟩
+    · have h0 : Nat.gcd (zval z m) N ≠ 0 := by
+        intro h0; rw [Nat.gcd_eq_zero_iff] at h0; omega
+      have h1 : Nat.gcd (zval z m) N ≠ 1 := by
+        intro hc
+        apply hg
+        have hu : IsUnit ((zval z m : ZMod N)) := (ZMod.isUnit_iff_coprime _ _).2 hc
+        have hu2 : IsUnit (((zval z m : ZMod N)) ^ 2) := hu.pow 2
+        rw [← ZMod.natCast_zmod_val (((zval z m : ZMod N)) ^ 2)] at hu2
+        exact (ZMod.isUnit_iff_coprime _ _).1 hu2
+      omega
+    · exact lt_of_le_of_lt (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left _ _)) hzN
+
 
 theorem outcome_split {ω : Fin M → B.Ω₁} {z : Fin M → Fin (N - 1)} {d : ℕ}
     (h : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d) : B.outcome ω z = some d := by
