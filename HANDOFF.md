@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx` (78 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx` (77 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -183,9 +183,18 @@
 * Next cheap targets (older note): L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
   `gcd(z₀′, m′) = 1`), L4.6(2) `cancel_kid`/`cancel_acc`, `tree_local` (program union bound).
 
+## Work done in the thirteenth session
+* **L4.6(2) `tree_root_cancel` proved** (`Sec6/TreeRoot.lean`, new; statement unchanged) from `lemma_4_4_2` and three
+  proved steps `lemma_4_6_2_root_cancel_acc` (every `a₀ ∈ R_{q₀}` passes all root-trial filters; new `f_range`:
+  `f_c̃(a) ∈ [1, ⌊½√N⌋]` on `B̃`), `_count` (`≤ log₂ N` children), `_kid` (child slices; `GoodNode` needs `X0a > 0`).
+  `lemma_4_6_2_step_tree` moved to `TreeRoot.lean` (text unchanged); `Lemma46.lean` imports `TreeRoot`.
+* **Bug fix (§9):** `cancel_kid`'s `GoodNode` conjunct was unprovable (`E_sk` covers primes only up to
+  `y_{s,a} < y(j)`); it now assumes `0 < X_a`, and `tree_node_cancel` restricts children to `X_a > 0`.
+  Same-class audit: no other instance.
+* Audit: **110** `sorryAx` dependents, **77** direct holes.
+
 ## Next steps
-1. `tree_root_cancel` mirrors `tree_node_cancel` (copy the structure of `Sec6/TreeCancel.lean` with
-   `E0`/L4.4(2), `Zroot`, `rootKids`). Expand `tree_node_bad`
+1. Prove `cancel_kid` (now with `X_a > 0`; mirror the proved `root_cancel_kid` in `Sec6/TreeRoot.lean`). Expand `tree_node_bad`
    (L4.4(1) + L3.6(4) + timeout); `tree_local` is a pure program lemma (union bound over `seqList`,
    `Pr` of `algNode` independent of `σ`, depth via buckets) and could be proved outright.
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
