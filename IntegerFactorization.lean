@@ -39,6 +39,7 @@ import IntegerFactorization.Sec3.Lemma354a
 import IntegerFactorization.Sec4.Laplace
 import IntegerFactorization.Alg.GaussMod
 import IntegerFactorization.Sec4.Lemma421
+import IntegerFactorization.Sec4.BoxCount
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec4.Lemma43
 import IntegerFactorization.Sec4.Concentration

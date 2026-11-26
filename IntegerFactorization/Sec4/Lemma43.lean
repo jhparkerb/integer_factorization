@@ -1,3 +1,4 @@
+import IntegerFactorization.Sec4.BoxCount
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Asymp.PrimeCount
@@ -239,7 +240,61 @@ theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ 
 `≪ B^{−1/2}G²` pairs; so `|G_box| > |G₀|/4`. -/
 theorem lemma_4_3_step_box : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP hprime
+  subst hPN
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨hG1, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hlam := hL.lamloglog
+  have hll := hL.loglog
+  set t := log (log (P.N : ℝ)) with ht
+  have hlogN := hL.logN
+  have hNpos : (0 : ℝ) < P.N := by
+    by_contra h
+    have : (P.N : ℝ) = 0 := le_antisymm (not_lt.1 h) (Nat.cast_nonneg _)
+    rw [this, log_zero] at hlogN; linarith
+  have hN0 : P.N ≠ 0 := by intro h; rw [h] at hNpos; simp at hNpos
+  have hΛ13 : 10 ^ 5 * (t + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hlam
+  have hΛ23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have hexp : exp t = log (P.N : ℝ) := exp_log (by linarith)
+  have ht1 : (105 : ℝ) ≤ t := hll
+  have hsq : (10 : ℝ) ^ 5 * (t + 1) ^ 2 ≥ 10 ^ 5 * (t + 1) * 106 := by nlinarith
+  have l800 : log 800 ≤ 799 := by
+    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 800); linarith
+  -- `800 ln N ≤ B` and `800 ln N ≤ G`
+  have hBg : 800 * log (P.N : ℝ) ≤ P.B := by
+    have : log 800 + t ≤ log (P.B : ℝ) := by nlinarith
+    calc 800 * log (P.N : ℝ) = exp (log 800 + t) := by
+          rw [exp_add, exp_log (by norm_num), hexp]
+      _ ≤ exp (log (P.B : ℝ)) := exp_le_exp.2 this
+      _ = P.B := exp_log hB0
+  have hGlog : log 800 + t ≤ log (P.G : ℝ) := by nlinarith
+  have hGg : 800 * log (P.N : ℝ) ≤ P.G := by
+    calc 800 * log (P.N : ℝ) = exp (log 800 + t) := by
+          rw [exp_add, exp_log (by norm_num), hexp]
+      _ ≤ exp (log (P.G : ℝ)) := exp_le_exp.2 hGlog
+      _ = P.G := exp_log hG0
+  have hω := BoxCount.card_primeFactors_le_log P.N hN0
+  set u := log (P.G : ℝ) with hu
+  have hu1 : (10 : ℝ) ^ 6 ≤ u := by nlinarith
+  have hGu : u ^ 2 / 2 ≤ P.G := by
+    have := Real.quadratic_le_exp_of_nonneg (x := u) (by linarith)
+    rw [hu, exp_log hG0] at this; nlinarith
+  have hG15 : 15 ≤ P.G := by
+    have : (15 : ℝ) ≤ P.G := by nlinarith
+    exact_mod_cast this
+  have hB0' : 0 < P.B := by
+    have : (0 : ℝ) < P.B := lt_of_lt_of_le (by linarith) hBg
+    exact_mod_cast this
+  have hlog2 : log ((2 * P.G : ℕ) : ℝ) ≤ 1 + u := by
+    push_cast
+    rw [log_mul (by norm_num) hG0.ne']
+    have := Real.log_two_lt_d9; linarith
+  have := BoxCount.box_final P.G P.N P.B hG15 hN0 hB0' hprime (by linarith) (by linarith)
+    (by nlinarith)
+  exact this
 
 /-- **L4.3 step (prime counts)** (`paper.txt:2631–2633`): `|Q_exc| ≤ L_N(1/3,1.49) = o(Q₀/ln Q₀)`
 (L3.6(1)), and at most `O(ln N / ln Q₀)` primes of `(Q₀/2, Q₀]` divide `3Ng₀g₁`, while the
