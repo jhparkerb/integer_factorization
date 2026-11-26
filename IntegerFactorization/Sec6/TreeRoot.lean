@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.TreeCancel
+import IntegerFactorization.Sec6.TreeNode
 import IntegerFactorization.Sec4.Lemma421
 import IntegerFactorization.Sec4.Lemma43
 
