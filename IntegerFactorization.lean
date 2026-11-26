@@ -45,6 +45,7 @@ import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec6.Machine
+import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
