@@ -301,7 +301,70 @@ theorem Params.omega_Sbad_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 L_N(1/3,3.99)`. -/
 theorem lemma_3_6_4_step_A0 : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     L13 P.N 3.99 ≤ (P.latBoxPrim D.q D.rq).card := by
-  sorry
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => 100 ≤ Lambda13 P.N ∧
+      C * L13 P.N (-1 / 2) ≤ 1 / 2 ∧ 10 ^ 7 * exp 4 * L13 P.N 3.99 ≤ L13 P.N 4) (by
+    filter_upwards [eventually_Lambda13_ge 100,
+      eventually_polylog_L13_le C 0 (ε := 1 / 2) (η := 1 / 2) (by norm_num) (by norm_num),
+      eventually_const_mul_L13_le (10 ^ 7 * exp 4) (a := 3.99) (b := 4) (by norm_num)]
+      with N hΛ hC hK P hPN _
+    subst hPN
+    refine ⟨hΛ, ?_, hK⟩
+    have e : (-1 / 2 : ℝ) = -(1 / 2) := by norm_num
+    rw [e]; simpa using hC)
+  refine ⟨max N₁ N₂, fun P hP hN g₀ g₁ D hD => ?_⟩
+  obtain ⟨hΛ, hC, hK⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨-, hqp, hBq, hqQ, -, hrq, hns, -⟩ := hD
+  obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) D.q D.rq hqp hBq hqQ hrq hns
+  have hΛh := abs_le.1 hP.Λ13h_near
+  set L := (P.Λ13h : ℝ)
+  set E := (P.Efun D.q : ℝ)
+  have hq0 : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
+  -- `E ≥ √q e^{2L}/32`
+  have hE := (Params.expWin_bounds (hP.E_win D.q hBq hqQ)).1
+  have hsq : exp (log (sqrt D.q / 8) + 2 * L) = sqrt D.q / 8 * exp (2 * L) := by
+    rw [exp_add, exp_log (by positivity)]
+  rw [hsq] at hE
+  have hsq1 : 1 ≤ sqrt (D.q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]
+    exact sqrt_le_sqrt (by exact_mod_cast hqp.one_lt.le)
+  have he2 : 32 ≤ exp (2 * L) := by
+    linarith [add_one_le_exp (2 * L)]
+  have hE' : sqrt D.q * exp (2 * L) / 32 ≤ E := by nlinarith
+  have hEsq : D.q * exp (4 * L) / 1024 ≤ E ^ 2 := by
+    have h0 : 0 ≤ sqrt D.q * exp (2 * L) / 32 := by positivity
+    have := pow_le_pow_left₀ h0 hE' 2
+    have e1 : (sqrt D.q * exp (2 * L) / 32) ^ 2 = D.q * exp (4 * L) / 1024 := by
+      rw [div_pow, mul_pow, sq_sqrt hq0.le, ← exp_nat_mul]; ring_nf
+    linarith
+  -- the count
+  set A := ((P.latBoxPrim D.q D.rq).card : ℝ)
+  set Y := 6 / π ^ 2 * E ^ 2 / (32 * D.q)
+  have hY : 0 < Y := by
+    have : 0 < E ^ 2 := lt_of_lt_of_le (by positivity) hEsq
+    positivity
+  have hAY : Y / 2 ≤ A := by
+    have h' := (abs_le.1 h).1
+    rw [le_sub_iff_add_le, le_div_iff₀ hY] at h'
+    nlinarith
+  have hpi : π ^ 2 < 10 := by nlinarith [pi_lt_d2, pi_pos]
+  have hY' : 3 * exp (4 * L) / (160 * 1024) ≤ Y := by
+    have hpi0 : 0 < π ^ 2 := by positivity
+    have e : Y = (6 * E ^ 2) / (π ^ 2 * (32 * D.q)) := by
+      simp only [Y]; field_simp
+    rw [e, le_div_iff₀ (by positivity)]
+    have : 3 * exp (4 * L) / (160 * 1024) * (π ^ 2 * (32 * D.q)) ≤
+        3 * exp (4 * L) / (160 * 1024) * (10 * (32 * D.q)) :=
+      mul_le_mul_of_nonneg_left (by nlinarith) (by positivity)
+    nlinarith
+  have hL4 : exp (-4) * L13 P.N 4 ≤ exp (4 * L) := by
+    unfold L13; rw [← exp_add, exp_le_exp]; linarith
+  have he4 : 0 < exp (4 : ℝ) := exp_pos _
+  have hK' : 10 ^ 7 * L13 P.N 3.99 ≤ exp (-4) * L13 P.N 4 := by
+    rw [exp_neg, ← div_eq_inv_mul, le_div_iff₀ he4]; linarith
+  have hL0 : 0 ≤ L13 P.N 3.99 := (exp_pos _).le
+  nlinarith
+
 
 open Classical in
 /-- **L3.6(4) step (coprimality to `N`)** (`paper.txt:2145–2146`): each prime `p ∣ N` has
