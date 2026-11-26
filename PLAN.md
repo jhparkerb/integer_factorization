@@ -13,10 +13,11 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Goal (owner decision):** `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1` with no
   `sorry` (milestone M6). Discharging the classical inputs (M7) is a later stretch goal.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
-  (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
+  (`Main.lean`) and `factoring_program_exists` (`Sec6/Budget.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 116 declarations depend on `sorryAx`. 99 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a) and L5.1(3) skeletons (D9).
+* **Audit:** 126 declarations depend on `sorryAx`. 105 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3) and T6.2/T6.4
+  skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -115,7 +116,8 @@ Mathlib contribution.
 | `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_2_bound` | L5.1, L5.2 |
 | `Sec5/Lemma513.lean` | skeleton steps `lemma_5_1_3_step_Ich_upper`, `_step_inert`, `_step_stark`, `_step_LP_numeric` | L5.1(3) |
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
-| `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1 (program), L4.6(1), T6.1–T6.4 |
+| `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_3` | D4.5/D6.1 (program), L4.6(1), T6.1, T6.3 |
+| `Sec6/Budget.lean` | skeleton steps `step_6_4_base`, `step_6_4_factor`, `step_6_4_singleSplit`, `step_6_4_phase`, `step_6_2_base`, `step_6_2_factor`, `step_6_2_singleSplit`, `step_6_2_phase` | T6.2, T6.4 |
 | `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_tree`, `_step_numeric` | L4.6(2) |
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
 | `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
@@ -252,10 +254,11 @@ P2.3(2), L4.2, L4.3, L4.6, L5.1–5.3 ─► D6.1 ─► T6.1–T6.4
 Lean wiring at the top (proved):
 ```
 lemma_2_8_0, C8 (hC.aks) ─► factorProgram aks pp
-step_6_1, step_6_2, step_6_4 ─► factoring_program_exists        (Sec6/Machine.lean)
+step_6_1, step_6_2, step_6_4 ─► factoring_program_exists        (Sec6/Budget.lean)
 factoring_program_exists, Model.compile, LeL13_transfer ─► theorem_1_1_of_classical  (Main.lean)
 ```
-`step_6_3` and `lemma_4_6_*` are consumed by the (future) proof of `step_6_4`.
+`lemma_4_6_1` is consumed by `step_6_2_rec`, `step_6_4_rec` (`Sec6/Budget.lean`); `step_6_3` by
+the step `step_6_4_singleSplit` (Wald).
 
 Who consumes each paper item:
 
@@ -737,9 +740,14 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **T6.1** Step 1: zero error and deterministic termination within `K N (log₂N)³ + K`
   lean: `step_6_1`
   deps: D6.1, `factorWith_correct` ✅, T0.3, C8 · paper: 3829–3839 · size: M
-- [s] **T6.2** Step 2: worst-case workspace `≤ L_N[1/3,38]` (program level)
-  lean: `step_6_2`
+- [e1] **T6.2** Step 2: worst-case workspace `≤ L_N[1/3,38]` (program level)
+  lean: `Sec6/Budget.lean` :: `step_6_2` (proved from `step_6_2_rec` + `LeL13_of_rec`);
+  `step_6_2_rec` (`S(N) ≤ e^{37.6Λ} + S₁ + S₂`) proved from the steps and `lemma_4_6_1`
   deps: D6.1, L4.6(1), L5.1(3), L5.2, T0.1 · paper: 3840–3877 · size: M
+  - [s] `step_6_2_base` — `S(N) < ∞` for all `N ≥ 2`
+  - [s] `step_6_2_factor` — worklist: `L(1) + C₀ + max_{N₀<N₂≤N} S_SingleSplit(N₂)`
+  - [s] `step_6_2_singleSplit` — `L(1) + S_phase(N)`
+  - [s] `step_6_2_phase` — `L(37.4) + max_{M≤√N/2} S(M) + max S_DescentTree`
 - [e2] **T6.3** Step 3: outer-phase success probability `> 1/3`
   lean: `step_6_3` (program level, `[s]`); abstract: `Sec6/Step3.lean` :: `Phase.step_6_3_abstract` (proved modulo steps), core `Sec6/PhaseCore.lean`
   deps: P2.3(2) ✅, L4.2(2), L4.3, L4.6(2), L5.1(1,3), L5.2, L5.3 ✅, T0.2, C1 · paper: 3878–3959 · size: L
@@ -763,12 +771,19 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
   - [s] `step_6_3_rate_numeric` — `2e^{−3.1Λ̂} ≤ (1 − 2r₀(ln N)^{−2}) L(1/3,−3.05)`
   - [s] `step_6_3_finish` — `FinishSpec` on good setups (parity, L5.1(1), L5.2, (6.1))
   Next: the refinement `phaseP` ≥ abstract phase − `o(1)` (needs the program), then `step_6_3`.
-- [s] **T6.4** Step 4: expected runtime `≤ L_N[1/3,104]` (program level)
-  lean: `step_6_4`; abstract closure `Asymptotics.lean` :: `strong_induction_closure`, `runtime_closure_104` ✅
+- [e1] **T6.4** Step 4: expected runtime `≤ L_N[1/3,104]` (program level)
+  lean: `Sec6/Budget.lean` :: `step_6_4` (proved from `step_6_4_rec` + `LeL13_of_rec`, closure
+  `Asymptotics.lean` :: `strong_induction_closure3` ✅, two recursion scales `√N/2` and `N^{1/10}`);
+  `step_6_4_rec` (`T(N) ≤ e^{92Λ} + e^{21.4Λ}S₁ + e^{24Λ}S₂`) proved from the steps, `lemma_4_6_1`
+  and `step_6_4_absorb` ✅
   deps: T6.1–T6.3, L4.6(1), T0.3 · paper: 3960–4014 · size: M
-  Re-derive the per-phase exponents of §12 with the frame-seek charges.
+  - [s] `step_6_4_base` — `E[T(N)] < ∞` for all `N ≥ 2` (from D9a's caps; not from `step_6_1`)
+  - [s] `step_6_4_factor` — worklist: `L(19) + 2log₂N (C₀ + max_{N₀<N₂≤N} E[T_SingleSplit(N₂)])`
+  - [s] `step_6_4_singleSplit` — Wald + T6.3: `L(1) + 6 E[T_phase(N)]`
+  - [s] `step_6_4_phase` — `L(91) + L(21.2) max_{M≤√N/2} E[T(M)] + L(21.2) max E[T_DescentTree]`
+    (frame-charged exponents of §12: Gaussian elimination `L(90.5)`)
 - [~] **T6.5** program-level theorem and `theorem_1_1_of_classical`
-  lean: `Sec6/Machine.lean` :: `factoring_program_exists` (proved from T6.1, T6.2, T6.4, L2.8(0), C8); `Main.lean` :: `theorem_1_1_of_classical` (proved from `factoring_program_exists`, `Model.compile`, `LeL13_transfer`)
+  lean: `Sec6/Budget.lean` :: `factoring_program_exists` (proved from T6.1, T6.2, T6.4, L2.8(0), C8); `Main.lean` :: `theorem_1_1_of_classical` (proved from `factoring_program_exists`, `Model.compile`, `LeL13_transfer`)
   deps: T6.1–T6.4, T0.8, T0.1 · size: done modulo deps
 - [ ] **T6.6** `theorem_1_1` (unconditional, stretch goal M7)
   deps: T6.5, C1–C8 · size: S once the deps are done
@@ -821,6 +836,7 @@ substitution.
 | 2026-11-26 | L3.6(4) | Skeleton (D9) statement choices. | `lemma_3_6_4` moved to `Sec3/Lemma364.lean` (statement unchanged; no users). `A_clean` is explicit (`AcleanSet`: `4·badCount ≤ |A⁰_clean|`). `step_ii` absorbs the union over the `2r` pairs `(t, Y)` and the two `e^{−150(ln ln N)²}` sub-deletions into one bound `e^{−38(ln ln N)²}|A₀|`. `f♭` is taken with `V = r + 1` (`fflat`), `f'' = f / gcd(f,3)` (`fpp`); `step_fpp_upper` is the general inequality `f'' ≤ f♭K₀^rE_gcd^r L_N(1/3,4.01)` (no assumption `f♭ ≤ H₀`), so the paper's contradiction is the numeric `H₀K₀^rE_gcd^r L_N(1/3,4.01) < L_N(1/3,10.6)`. The paper's final `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|` needs `4L_N(1/3,1.50) ≤ (e^{−34} − e^{−35})L_N(1/3,3.99)` (in `step_numeric`). `markov_count` moved here from `Sec4/Lemma43.lean`. |
 | 2026-11-26 | L3.5(4a) | Skeleton (D9) statement choices. | `lemma_3_5_4a` moved to `Sec3/Lemma354a.lean` (statement unchanged; no users). All sums over `n′` run over `[1, 2z₀]` (contains every support: `ψ₊` lives on `g n′/X₀ ∈ [1/2, 2]`, `X₀ ≤ z₀`). The principal character's sum is `M_ψ` without coprimality (`w′(n′) ≠ 0` forces `gcd(n′, m′) = 1`). `X₁` = nonprincipal `χ mod m′` with `(cond χ, χ*) ∈ X_heavy`, `X₂` = the rest. Lemma 3.1 enters through `CutoffPair` (its conclusion, as a predicate); steps hold for both `ψ₋`, `ψ₊`. The heavy bullet is split into `heavy_each`, `heavy_count`, `numeric`. The paper's `χ(z₀′)` is read as `χ̄(z₀′) = χ(z₀′^{−1})`. Sanity: `m_AP = 0`, `R = 0`, `X₀ ≤ 0` are excluded by the hypotheses (`step_params`; cf. REVIEW.md); `m′ = 1` is fine (`X_all = ∅`). |
 | 2026-11-26 | L5.1(3) | Skeleton (D9) statement choices. | `lemma_5_1_3_cert` moved to `Sec5/Lemma513.lean` (statement unchanged; no users). `kerSet I q` asks `χ̄ = 1` for *every* representative of `q`, so well-definedness of `χ̄` on `H′` stays inside `step_inert` (it is not needed for the assembly). `E*` is defined through `NearZero`: *some* representative `x` and *some* quadratic `L ⊇ K` containing `√x` with `ζ_L(β) = 0`, `β ∈ [1 − 20/ln x_ch, 1)` (`dzeta`); `E_exc = E* ∪ {1}` is only used through `|E_exc| ≤ 2` (no subgroup structure needed). Only the upper bound `|I_ch| ≤ (½ + e^{−19})Li(x_ch)` is used; then `(¼ − e^{−19}) ≥ ⅓(½ + e^{−19})` gives `> ⅓|I_ch|`. The Stark/C9 output is packaged as an injection `E* → Σ m : ℕ+, DirichletCharacter ℂ m`; Landau–Page is applied in the assembly with `Z = exp((ln N)²)`. `(L̂₁+1)² ≥ (ln N)²` from `Spec.L1h_near`. |
+| 2026-11-26 | T6.2, T6.4 | Skeleton (D9): exponent bookkeeping. (1) The existing closure `runtime_closure_104` has one recursion scale (`M ≤ √N/2`). Bounding the descent's `Factor` calls on `M ≤ N^{1/10}` by it gives `21.15 + 2.06 + 0.1 + 104·2^{-1/3} ≈ 105.9 > 104`: does **not** close. The paper uses the `N^{1/10}` scale (`104·10^{-1/3} < 48.28`). (2) `step_6_1` (halting only, D9a) does not give `C_time < ∞`. (3) Frame-charged costs (§12) change the non-recursive phase cost from the paper's `L(55)` to `L(90.5)`. | (1) New `strong_induction_closure3` (two scales + additive term; also serves the additive space recursion). All terms close: `92 < 104`, `21.4 + 82.55 < 104`, `24 + 48.27 < 104`; space `37.6 < 38`. (2) Separate steps `step_6_4_base`, `step_6_2_base` (finiteness from D9a's caps). (3) Phase step stated with `L(91)`. `step_6_2`, `step_6_4`, `factoring_program_exists` moved to `Sec6/Budget.lean`; `FactorProgram` gets the entry `singleSplit`. Each step is stated for one procedure; the programs' additivity of costs is inside the steps. |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -854,6 +870,7 @@ substitution.
 | 2026-11-26 | L3.5(4a) `[e1]` | 112 (96 direct holes) | `lemma_3_5_4a` (moved to `Sec3/Lemma354a.lean`) proved modulo 7 steps; reduction, sandwich (`Sig_mono`), orthogonality (`step_orth`, proved via `DirichletCharacter.sum_char_inv_mul_char_eq`), `X₁/X₂` split, assembly. |
 | 2026-11-26 | L5.1(3) `[e1]` | 116 (99 direct holes) | `lemma_5_1_3_cert` (moved to `Sec5/Lemma513.lean`) proved modulo 4 steps; Landau–Page repulsion `|E*| ≤ 1`, per-class bound, union bound by counting, numerics (`step_numeric`, proved). |
 | 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
+| 2026-11-26 | T6.2, T6.4 `[e1]` | 126 (105 direct holes) | `Sec6/Budget.lean`: `step_6_2`, `step_6_4` proved from 4 + 4 steps via `step_6_2_rec`, `step_6_4_rec` (absorption of polylog/`e^{(ln ln N)²}` factors proved), `LeL13_of_rec`; two-scale closure `strong_induction_closure3`, `Lam_rpow_tenth_le`, `exp_loglog_sq_le_L13`. |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -872,7 +889,8 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908). **Done to depth 1, 2026-11-26.**
 7. **L5.1(3)** certification probability (3464–3530). **`lemma_5_1_3_cert` done to depth 1, 2026-11-26.**
 8. **T6.2, T6.4** exponent bookkeeping: carry the per-phase exponents through, so a constant that
-   does not close shows up now.
+   does not close shows up now. **Done to depth 1, 2026-11-26** (`Sec6/Budget.lean`): all
+   exponents close; the one-scale closure `runtime_closure_104` did not suffice (§9).
 
 `factorProgram` has a sorried *body*, so T6.1–T6.4 say nothing until it exists. D4.5/D6.1 now
 exist as abstract algorithms (`Sec6/Descent.lean`, `Sec6/Phase.lean`, 2026-11-26) and T6.3 is
@@ -893,7 +911,8 @@ T0.7. T0.4 and T0.8 stay deferred.
 | L3.6(4) | 1 | 11 (`step_A0`, `step_N`, `step_i`, `step_iii`, `step_ii`, `step_clean`, `step_wedge`, `step_flat_large`, `step_fpp_lower`, `step_fpp_upper`, `step_numeric`) | — |
 | L3.5(4a) | 1 | 7 (`step_params`, `step_reduce`, `step_prin`, `step_heavy_each`, `step_heavy_count`, `step_rest`, `step_numeric`) | — |
 | L5.1(3) (cert) | 1 | 4 (`step_Ich_upper`, `step_inert`, `step_stark`, `step_LP_numeric`) | — |
-| T6.2, T6.4 | 0 | — | — |
+| T6.2 | 1 | 4 (`step_6_2_base`, `_factor`, `_singleSplit`, `_phase`) | — |
+| T6.4 | 1 | 4 (`step_6_4_base`, `_factor`, `_singleSplit`, `_phase`) | — |
 
 ### 11.3 Done under the old leaf-first order
 

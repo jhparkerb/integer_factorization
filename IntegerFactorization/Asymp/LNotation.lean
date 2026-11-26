@@ -84,6 +84,25 @@ theorem polylog_le_L13 (K : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     _ ≤ exp (δ * Lambda13 N) :=
         exp_le_exp.2 (mul_le_mul_of_nonneg_left (rpow_third_le_Lambda13 he) hδ.le)
 
+/-- **T0.1** `exp((ln ln N)²) = L_N[1/3, o(1)]` (the descent tree size of Lemma 4.6(1)). -/
+theorem exp_loglog_sq_le_L13 {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ N : ℕ in atTop, exp (log (log (N : ℝ)) ^ 2) ≤ exp (δ * Lambda13 N) := by
+  have hb := (isLittleO_pow_exp_atTop (n := 2)).bound (show 0 < δ / 9 by positivity)
+  have hy : Tendsto (fun N : ℕ => log (log (N : ℝ)) / 3) atTop atTop :=
+    (tendsto_log_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const
+      (by norm_num)
+  filter_upwards [hy.eventually hb, eventually_exp_one_le_log] with N hN he
+  simp only [norm_pow, norm_eq_abs, abs_exp, sq_abs] at hN
+  have hl : 0 < log (N : ℝ) := lt_of_lt_of_le (exp_pos 1) he
+  have hr : exp (log (log (N : ℝ)) / 3) = log (N : ℝ) ^ ((1 : ℝ) / 3) := by
+    rw [rpow_def_of_pos hl]; ring_nf
+  rw [hr] at hN
+  apply exp_le_exp.2
+  calc log (log (N : ℝ)) ^ 2 = 9 * (log (log (N : ℝ)) / 3) ^ 2 := by ring
+    _ ≤ 9 * (δ / 9 * log (N : ℝ) ^ ((1 : ℝ) / 3)) := by linarith
+    _ = δ * log (N : ℝ) ^ ((1 : ℝ) / 3) := by ring
+    _ ≤ δ * Lambda13 N := mul_le_mul_of_nonneg_left (rpow_third_le_Lambda13 he) hδ.le
+
 /-- `Nat.size N ≤ 2 log N + 1`. -/
 theorem size_le_two_log_add_one (N : ℕ) : (Nat.size N : ℝ) ≤ 2 * log (N : ℝ) + 1 := by
   rcases Nat.eq_zero_or_pos N with rfl | hN

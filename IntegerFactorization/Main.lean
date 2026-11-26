@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.Machine
+import IntegerFactorization.Sec6.Budget
 
 /-!
 # Theorem 1.1 from the classical inputs — item T6.5

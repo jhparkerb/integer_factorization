@@ -68,7 +68,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 | `Sec6/Lemma46.lean` | Lemma 4.6(2) for the abstract descent tree |
 | `Sec6/Phase.lean` | Def 6.1 Steps 1–4, abstract, as an instance of the generic phase |
 | `Sec6/Step3.lean` | T6.3 for the abstract phase (`step_6_3_abstract`) and its steps |
-| `Sec6/Machine.lean` | factoring program (program level), Lemma 4.6(1), §6 Steps 1–4 |
+| `Sec6/Machine.lean` | factoring program (program level), Lemma 4.6(1), §6 Steps 1 and 3 |
+| `Sec6/Budget.lean` | §6 Steps 2 and 4 (workspace and time budgets), `factoring_program_exists` |
 | `Elementary.lean`, `PinnedMod3.lean`, `IrredCount.lean`, `Driver.lean` | supporting results |
 
 ## Roadmap: status of every item in the paper
@@ -115,7 +116,7 @@ Legend:
 | **Lemma 5.3** Dixon fruitfulness | ✅ | `Dixon.lean` `dixon_fruitfulness`, `dixon_fruitfulness_prob` | — |
 | §1.2 congruence of squares; `3 ∤ f(a,b)` | ✅ | `Elementary.lean` `congruence_of_squares`; `PinnedMod3.lean` `three_not_dvd_homog` | — |
 | Def 6.1 the machine | 🟡 | abstract outer phase ✅ (definition, `Sec6/Phase.lean` `Phase.outerPhase`: Steps 1–4); `Sec6/Machine.lean` `factorProgram` (body `sorry`); abstract zero-error driver `Driver.lean` `factorWith_correct` ✅ | the program and its refinement |
-| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅; T6.3 (depth 2): `Sec6/Step3.lean` `Phase.step_6_3_abstract` (success `> 1/3` of the abstract phase) proved modulo the steps `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`, `step_6_3_p23_numeric` and the core steps of `Sec6/PhaseCore.lean` (`step_count`, `step_dixon`, `step_direct`) | proofs; refinement abstract phase → `phaseP` |
+| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1`, `step_6_3`; `Sec6/Budget.lean` `step_6_2`, `step_6_4` (proved from 4 + 4 per-procedure cost steps and `lemma_4_6_1`, via the two-scale closure `Asymptotics.lean` `strong_induction_closure3` ✅; all exponents close), `factoring_program_exists` (proved from them); T6.3 (depth 2): `Sec6/Step3.lean` `Phase.step_6_3_abstract` (success `> 1/3` of the abstract phase) proved modulo the steps `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`, `step_6_3_p23_numeric` and the core steps of `Sec6/PhaseCore.lean` (`step_count`, `step_dixon`, `step_direct`) | proofs; refinement abstract phase → `phaseP` |
 
 ## What the proved parts give
 

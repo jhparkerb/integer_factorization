@@ -30,6 +30,9 @@ structure FactorProgram where
   /-- One outer phase of `SingleSplit(N)` (Steps 1–5): input `[N]`, output `[d*]` (a proper
   divisor) or `[]`. -/
   outerPhase : ℕ
+  /-- `SingleSplit(N)` (parameters, `ParamsValid` test, outer-phase loop interleaved with trial
+  division): input `[N]`, output `[d*]` with `1 < d* < N`, `d* ∣ N`. -/
+  singleSplit : ℕ
   /-- `DescentTree(q₀)`: input `C.input ++ [q₀] ++ c̃⁽¹⁾ ++ c̃⁽²⁾`; output `[0]` (FAIL),
   `[1, g]` (SPLIT), or `2 :: relations`. -/
   descent : ℕ
@@ -43,6 +46,7 @@ variable (fp : FactorProgram)
 
 def factorP : Prog := fp.prog.entry fp.factor
 def phaseP : Prog := fp.prog.entry fp.outerPhase
+def singleSplitP : Prog := fp.prog.entry fp.singleSplit
 def descentP : Prog := fp.prog.entry fp.descent
 
 /-- Input of `DescentTree(q₀)`. -/
@@ -80,11 +84,6 @@ theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       encodeOut r.out = encodeFactorization N := by
   sorry
 
-/-- **T6.2** (§6 Step 2) worst-case workspace `S(N) ≤ L_N[1/3, 38]`. -/
-theorem step_6_2 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    LeL13 (fun N => ((factorProgram pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
-  sorry
-
 /-- **T6.3** (§6 Step 3) for large odd composite `N` that is not a prime power and has no prime
 factor `≤ B`, one outer phase of `SingleSplit(N)` returns a proper divisor with probability
 `> 1/3`. -/
@@ -94,21 +93,5 @@ theorem step_6_3 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Go
       (1 / 3 : ℝ≥0∞) < (factorProgram pp).phaseP.prob [(N : ℤ)]
         {o | ∃ d : ℕ, o = [(d : ℤ)] ∧ 1 < d ∧ d < N ∧ d ∣ N} := by
   sorry
-
-/-- **T6.4** (§6 Step 4) expected running time `E[T(N)] ≤ L_N[1/3, 104]`. -/
-theorem step_6_4 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    LeL13 (fun N => (factorProgram pp).factorP.expTime [(N : ℤ)]) 104 := by
-  sorry
-
-/-- **Theorem 1.1 at program level**: a zero-error factoring program, halting on every coin
-sequence, with expected time `L_N[1/3, 104]` and worst-case space `L_N[1/3, 38]`. -/
-theorem factoring_program_exists (hC : ClassicalInputs) : ∃ p : Prog,
-    (∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, p.run [(N : ℤ)] ω = some r ∧
-      encodeOut r.out = encodeFactorization N) ∧
-    LeL13 (fun N => p.expTime [(N : ℤ)]) 104 ∧
-    LeL13 (fun N => (p.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
-  obtain ⟨pp, K, hpp⟩ := lemma_2_8_0
-  exact ⟨(factorProgram pp).factorP, step_6_1 pp K hpp,
-    step_6_4 hC pp K hpp, step_6_2 pp K hpp⟩
 
 end IntegerFactorization

@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **116** declarations depend on `sorryAx`
-  (99 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **126** declarations depend on `sorryAx`
+  (105 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -91,9 +91,21 @@
   `jointKernel_subset`. Statement choices in `PLAN.md` §9 (L5.1(3) row).
 * `lemma_5_1_3_char` and the sampler were not expanded (not on the risk list).
 
+## Work done in the eighth session
+* **T6.2, T6.4 depth 1** (`Sec6/Budget.lean`, new; `step_6_2`, `step_6_4`, `factoring_program_exists`
+  moved there from `Sec6/Machine.lean`, statements unchanged; `Main.lean` imports `Budget`).
+  Proved from 4 + 4 per-procedure steps (`step_6_{2,4}_base`, `_factor`, `_singleSplit`, `_phase`)
+  and `lemma_4_6_1`, via `step_6_2_rec`/`step_6_4_rec` (proved; polylog and `e^{(ln ln N)²}`
+  absorption in `step_6_4_absorb`) and `LeL13_of_rec`. `FactorProgram` has a new entry `singleSplit`.
+* **Finding (§9):** the old one-scale closure `runtime_closure_104` does not close the descent term
+  (`≈105.9`); new `strong_induction_closure3` (scales `√N/2` and `N^{1/10}`, `Asymptotics.lean`)
+  closes all terms (`92`, `21.4 + 82.55`, `24 + 48.27 < 104`; space `37.6 < 38`). `step_6_1` does
+  not give `C_time < ∞` → separate `_base` steps. Phase step uses the frame-charged `L(91)`.
+* New helpers: `Lam_rpow_tenth_le`, `ten_rpow_neg_third_lt`, `exp_loglog_sq_le_L13` (LNotation),
+  `L13_le_L13`, `logb_rpow_le_L13`, `exp_loglog_sq_mono` (Budget).
+
 ## Next steps
-1. Pass 1 (`PLAN.md` §11.1) item 8: T6.2/T6.4 exponent bookkeeping. Then expand
-   `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
+1. Pass 1 is complete. Expand `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
@@ -128,6 +140,9 @@
   `Finset.sum_congr (by ext; simp)` instead. `Nat.Coprime.mul` does not exist: `Nat.Coprime.mul_left`.
 * `lake env lean File.lean` uses the *built* oleans of imports: after editing an imported file
   (e.g. `Dist.lean`), rebuild it first with `lake build`.
+* ENNReal ↔ real: `simp (disch := positivity) only [← ENNReal.ofReal_mul, ← ENNReal.ofReal_add]`
+  folds sums/products of `ofReal`s (positivity uses hypotheses `0 ≤ x`; unfold `L13` first or give
+  `0 ≤ L13 …` as hypotheses).
 * `PolyCtx.N` is an `abbrev` for `C.P.N`, but `omega` does not see through it: use
   `show C.P.N ≠ 0; omega`, or `simp only [PolyCtx.N] at *` before `linarith`.
 * For sums of indicators, use named defs (`PolyCtx.ind`, `F1`, `F2`, `pTerm`, `qTerm`) instead of
