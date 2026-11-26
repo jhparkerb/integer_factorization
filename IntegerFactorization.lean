@@ -55,6 +55,7 @@ import IntegerFactorization.Sec6.Budget
 import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec6.Descent
+import IntegerFactorization.Sec6.Lemma46Tree
 import IntegerFactorization.Sec6.Lemma46
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec4.NonVacuity

@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **126** declarations depend on `sorryAx`
-  (105 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **131** declarations depend on `sorryAx`
+  (109 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -104,9 +104,21 @@
 * New helpers: `Lam_rpow_tenth_le`, `ten_rpow_neg_third_lt`, `exp_loglog_sq_le_L13` (LNotation),
   `L13_le_L13`, `logb_rpow_le_L13`, `exp_loglog_sq_mono` (Budget).
 
+## Work done in the ninth session
+* **L4.6(2) `step_tree` depth 1** (`Sec6/Lemma46Tree.lean`, new; `step_tree` and `treeFail` moved
+  there from `Sec6/Lemma46.lean`, statements unchanged): proved by induction on the depth from 5
+  sorried steps (`lemma_4_6_2_tree_local`, `_tree_root_bad`, `_tree_node_bad`, `_tree_root_cancel`,
+  `_tree_node_cancel`). Relaxed tree `TNode`/`kids`/`rootKids`, failure functionals
+  `nodeBad`/`rootBad`, one-level functionals `nodeStep`/`rootStep`, depth sums `badSum`/`rootSum`,
+  history slices `PolyCtx.slice`, `GoodNode`, `PolyCtx.core`.
+* Sanity finding: relaxed children must keep `p ∤ b` (else child slices are smaller than the
+  parent's sub-slice and the cancel steps are false); §9 row.
+
 ## Next steps
-1. Pass 1 is complete. Expand `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
-   consumer of L4.4(1),(2) and L3.6(4).
+1. Expand the tree steps one level: `tree_node_cancel` (slice decomposition by `(f₁(a), f₂(a))`,
+   `acc ≤ 2X_a/μ` from the trial loop, child count, L4.4(1) first moments) and `tree_node_bad`
+   (L4.4(1) + L3.6(4) + timeout); `tree_local` is a pure program lemma (union bound over `seqList`,
+   `Pr` of `algNode` independent of `σ`, depth via buckets) and could be proved outright.
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
    exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks

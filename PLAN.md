@@ -15,9 +15,9 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Budget.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 126 declarations depend on `sorryAx`. 105 are direct holes (inventory in §0.4); the
+* **Audit:** 131 declarations depend on `sorryAx`. 109 are direct holes (inventory in §0.4); the
   rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3) and T6.2/T6.4
-  skeletons (D9).
+  skeletons (D9), and the depth-2 expansion of `lemma_4_6_2_step_tree`.
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -118,7 +118,8 @@ Mathlib contribution.
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_3` | D4.5/D6.1 (program), L4.6(1), T6.1, T6.3 |
 | `Sec6/Budget.lean` | skeleton steps `step_6_4_base`, `step_6_4_factor`, `step_6_4_singleSplit`, `step_6_4_phase`, `step_6_2_base`, `step_6_2_factor`, `step_6_2_singleSplit`, `step_6_2_phase` | T6.2, T6.4 |
-| `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_tree`, `_step_numeric` | L4.6(2) |
+| `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_numeric` | L4.6(2) |
+| `Sec6/Lemma46Tree.lean` | skeleton steps `lemma_4_6_2_tree_local`, `_tree_root_bad`, `_tree_node_bad`, `_tree_root_cancel`, `_tree_node_cancel` | L4.6(2) (`step_tree`) |
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
 | `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
 
@@ -694,8 +695,14 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
   - [s] `lemma_4_6_2_step_tv` — `E_{μ⊗μ}Φ ≤ E_{P_Lap^{⊗2}}Φ + 4L_N(2/3,−1/2)` for `Φ ∈ [0,1]` (generic)
   - [s] `lemma_4_6_2_step_lead` — `P_Lap(p ∣ c_d) ≤ 3L_N(1/3,−5)` for `p > B`, `p ∤ g₀g₁` (shift + L4.2(2),(4))
   - [s] `lemma_4_6_2_step_deriv` — `P_Lap(p ∤ c_d, p ∣ g₁^{d−1}f̃′(c_d m_N)) ≤ 3L_N(1/3,−5)`, `p ∣ N`
-  - [s] `lemma_4_6_2_step_tree` — `E_{P_Lap^{⊗2}}[treeFail q₀] ≤ ∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²}`
-    (path telescoping; consumes L4.4(1),(2), L3.6(4), L4.2(2),(4)) — the hard core, next to expand
+  - [e1] `lemma_4_6_2_step_tree` — `E_{P_Lap^{⊗2}}[treeFail q₀] ≤ ∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²}`
+    (path telescoping; consumes L4.4(1),(2), L3.6(4), L4.2(2),(4)). Depth 1 (2026-11-26,
+    `Sec6/Lemma46Tree.lean`): relaxed tree (`TNode`, `kids`, `rootKids`), `nodeBad`/`rootBad`,
+    `nodeStep`/`rootStep`, `badSum`/`rootSum`, history slices `PolyCtx.slice`, `GoodNode`;
+    proved by induction on the depth from 5 steps:
+    - [s] `tree_local` — `Pr[FAIL] ≤ ∑_{r ≤ r_max} rootSum r` (program lemma: union bound, depth)
+    - [s] `tree_root_bad`, `tree_node_bad` — `E[1_core · bad] ≤ 2e^{−25(ln ln N)²}` on history slices
+    - [s] `tree_root_cancel`, `tree_node_cancel` — one telescoping level costs `3 log₂ N`
   - [s] `lemma_4_6_2_step_numeric` — total failure `≤ 1/10`
   deps: L4.6(1), L4.2(2–4), L4.3, L4.4 · paper: 3247–3371 · size: L
   - [ ] leading-coefficient and derivative coprimality;
@@ -836,6 +843,7 @@ substitution.
 | 2026-11-26 | L3.6(4) | Skeleton (D9) statement choices. | `lemma_3_6_4` moved to `Sec3/Lemma364.lean` (statement unchanged; no users). `A_clean` is explicit (`AcleanSet`: `4·badCount ≤ |A⁰_clean|`). `step_ii` absorbs the union over the `2r` pairs `(t, Y)` and the two `e^{−150(ln ln N)²}` sub-deletions into one bound `e^{−38(ln ln N)²}|A₀|`. `f♭` is taken with `V = r + 1` (`fflat`), `f'' = f / gcd(f,3)` (`fpp`); `step_fpp_upper` is the general inequality `f'' ≤ f♭K₀^rE_gcd^r L_N(1/3,4.01)` (no assumption `f♭ ≤ H₀`), so the paper's contradiction is the numeric `H₀K₀^rE_gcd^r L_N(1/3,4.01) < L_N(1/3,10.6)`. The paper's final `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|` needs `4L_N(1/3,1.50) ≤ (e^{−34} − e^{−35})L_N(1/3,3.99)` (in `step_numeric`). `markov_count` moved here from `Sec4/Lemma43.lean`. |
 | 2026-11-26 | L3.5(4a) | Skeleton (D9) statement choices. | `lemma_3_5_4a` moved to `Sec3/Lemma354a.lean` (statement unchanged; no users). All sums over `n′` run over `[1, 2z₀]` (contains every support: `ψ₊` lives on `g n′/X₀ ∈ [1/2, 2]`, `X₀ ≤ z₀`). The principal character's sum is `M_ψ` without coprimality (`w′(n′) ≠ 0` forces `gcd(n′, m′) = 1`). `X₁` = nonprincipal `χ mod m′` with `(cond χ, χ*) ∈ X_heavy`, `X₂` = the rest. Lemma 3.1 enters through `CutoffPair` (its conclusion, as a predicate); steps hold for both `ψ₋`, `ψ₊`. The heavy bullet is split into `heavy_each`, `heavy_count`, `numeric`. The paper's `χ(z₀′)` is read as `χ̄(z₀′) = χ(z₀′^{−1})`. Sanity: `m_AP = 0`, `R = 0`, `X₀ ≤ 0` are excluded by the hypotheses (`step_params`; cf. REVIEW.md); `m′ = 1` is fine (`X_all = ∅`). |
 | 2026-11-26 | L5.1(3) | Skeleton (D9) statement choices. | `lemma_5_1_3_cert` moved to `Sec5/Lemma513.lean` (statement unchanged; no users). `kerSet I q` asks `χ̄ = 1` for *every* representative of `q`, so well-definedness of `χ̄` on `H′` stays inside `step_inert` (it is not needed for the assembly). `E*` is defined through `NearZero`: *some* representative `x` and *some* quadratic `L ⊇ K` containing `√x` with `ζ_L(β) = 0`, `β ∈ [1 − 20/ln x_ch, 1)` (`dzeta`); `E_exc = E* ∪ {1}` is only used through `|E_exc| ≤ 2` (no subgroup structure needed). Only the upper bound `|I_ch| ≤ (½ + e^{−19})Li(x_ch)` is used; then `(¼ − e^{−19}) ≥ ⅓(½ + e^{−19})` gives `> ⅓|I_ch|`. The Stark/C9 output is packaged as an injection `E* → Σ m : ℕ+, DirichletCharacter ℂ m`; Landau–Page is applied in the assembly with `Z = exp((ln N)²)`. `(L̂₁+1)² ≥ (ln N)²` from `Spec.L1h_near`. |
+| 2026-11-26 | L4.6(2) `step_tree` | Skeleton (D9) statement choices for the path telescoping. | `step_tree` moved to `Sec6/Lemma46Tree.lean` with `treeFail` (statement unchanged). The paper's chain argument is recast as a recursion on a *relaxed* tree: children without the filter `p ∤ c_{s,d}` but with `p ∤ b` (program children satisfy it automatically: `p ∣ f_s(a,b)`, `gcd(a,b) = 1`, `p ∤ c_{s,d}`; it makes `p ∣ f(r_p,1)` automatic, so `slice v s ∩ {f(a) = y_s} = slice k s`). Without `p ∤ b` the cancel steps would be false for adversarial `φ` (child slice smaller than the parent's sub-slice). `nodeBad` collects every failure mode (not locally good ⇒ 1; entry checks, trial-loop `FAIL`, non-nice pick); child gates never fail for program children, so `Nice` does not mention them. Root cross-divisibility is restricted to `p₁ ∤ b₀`, as in the paper. History slices include `q ∣ f(r_q,1)` on the special side (as `sliceS` of L4.4(1)). `GoodNode` = `NodeHyp` for some ancestor primes/buckets + both slices meet `B̃_core`. The cancel steps take any `φ ≥ 0` with `K ≥ 0`. |
 | 2026-11-26 | T6.2, T6.4 | Skeleton (D9): exponent bookkeeping. (1) The existing closure `runtime_closure_104` has one recursion scale (`M ≤ √N/2`). Bounding the descent's `Factor` calls on `M ≤ N^{1/10}` by it gives `21.15 + 2.06 + 0.1 + 104·2^{-1/3} ≈ 105.9 > 104`: does **not** close. The paper uses the `N^{1/10}` scale (`104·10^{-1/3} < 48.28`). (2) `step_6_1` (halting only, D9a) does not give `C_time < ∞`. (3) Frame-charged costs (§12) change the non-recursive phase cost from the paper's `L(55)` to `L(90.5)`. | (1) New `strong_induction_closure3` (two scales + additive term; also serves the additive space recursion). All terms close: `92 < 104`, `21.4 + 82.55 < 104`, `24 + 48.27 < 104`; space `37.6 < 38`. (2) Separate steps `step_6_4_base`, `step_6_2_base` (finiteness from D9a's caps). (3) Phase step stated with `L(91)`. `step_6_2`, `step_6_4`, `factoring_program_exists` moved to `Sec6/Budget.lean`; `FactorProgram` gets the entry `singleSplit`. Each step is stated for one procedure; the programs' additivity of costs is inside the steps. |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
@@ -871,6 +879,7 @@ substitution.
 | 2026-11-26 | L5.1(3) `[e1]` | 116 (99 direct holes) | `lemma_5_1_3_cert` (moved to `Sec5/Lemma513.lean`) proved modulo 4 steps; Landau–Page repulsion `|E*| ≤ 1`, per-class bound, union bound by counting, numerics (`step_numeric`, proved). |
 | 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
 | 2026-11-26 | T6.2, T6.4 `[e1]` | 126 (105 direct holes) | `Sec6/Budget.lean`: `step_6_2`, `step_6_4` proved from 4 + 4 steps via `step_6_2_rec`, `step_6_4_rec` (absorption of polylog/`e^{(ln ln N)²}` factors proved), `LeL13_of_rec`; two-scale closure `strong_induction_closure3`, `Lam_rpow_tenth_le`, `exp_loglog_sq_le_L13`. |
+| 2026-11-26 | L4.6(2) `step_tree` `[e1]` | 131 (109 direct holes) | `Sec6/Lemma46Tree.lean`: `lemma_4_6_2_step_tree` proved by induction on the depth from 5 steps (localization, bad root/node, two cancel steps); nonnegativity of the relaxed-tree sums. Sanity: cancel steps checked for slice refinement (led to the `p ∤ b` filter, §9). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -882,7 +891,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 1. **T6.3** outer-phase success `> 1/3` (paper 3878–3959). It consumes P2.3(2), L4.2(2), L4.3,
    L4.6(2), L5.1(1,3), L5.2 and L5.3, so it is the widest test of the M1 statements. Steps follow
    the bullets under T6.3 in §8. **Done to depth 2 (abstract phase), 2026-11-26.**
-2. **L4.6(2)** global descent readiness (3247–3371). **Done to depth 1, 2026-11-26**; `step_tree` is the next level.
+2. **L4.6(2)** global descent readiness (3247–3371). **Done to depth 1, 2026-11-26**; `step_tree` expanded to depth 2 (`Sec6/Lemma46Tree.lean`).
 3. **L4.4(1)**, then **L4.4(2)** (2946–3128). **L4.4(1), L4.4(2) done to depth 1, 2026-11-26.**
 4. **L4.3** level-0 rational smoothing (2591–2854). **Done to depth 1, 2026-11-26.**
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277). **Done to depth 1, 2026-11-26.**
@@ -904,7 +913,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | Item | Depth | Open steps | Doubtful steps (§9) |
 |---|---|---|---|
 | T6.3 | 2 (abstract phase) | 8 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`, `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`) + refinement to `phaseP` | — |
-| L4.6(2) | 1 | 5 (`step_tv`, `step_lead`, `step_deriv`, `step_tree`, `step_numeric`) | — |
+| L4.6(2) | 1 (`step_tree`: 2) | 9 (`step_tv`, `step_lead`, `step_deriv`, `step_numeric`; `tree_local`, `tree_root_bad`, `tree_node_bad`, `tree_root_cancel`, `tree_node_cancel`) | — |
 | L4.4(1) | 1 | 8 (`step_Xa`, `step_mu`, `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_esk`, `step_numeric`) | — |
 | L4.4(2) | 1 | 8 (`step_X0a`, `step_mu`, `step_bins`, `step_first`, `step_far`, `step_adj`, `step_esk`, `step_numeric`) | — |
 | L4.3 | 1 | 9 (`step_box`, `step_primes`, `step_skew`, `step_mu`, `step_var`, `step_prune`, `step_det`, `step_bins`, `step_numeric`) | — |

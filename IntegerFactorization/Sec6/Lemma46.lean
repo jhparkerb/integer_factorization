@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.Descent
+import IntegerFactorization.Sec6.Lemma46Tree
 
 /-!
 # Lemma 4.6(2) — global descent readiness (`paper.txt:3247–3371`), item L4.6(2)
@@ -36,21 +36,6 @@ def PolyCtx.DescentReady (C : PolyCtx) (c₁ c₂ : C.Vec) : Prop :=
 namespace PolyCtx
 
 variable (C : PolyCtx)
-
-open Classical in
-/-- The failure term of the path telescoping for a root prime `q₀` (`paper.txt:3355–3364`):
-`1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1} Pr[DescentTree(q₀) = FAIL]`. -/
-noncomputable def treeFail (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
-  if c₁ ∈ C.Bcore ∧ c₂ ∈ C.Bcore ∧ ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
-      Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 then
-    1 - ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail
-  else 0
-
-theorem treeFail_nonneg (q₀ : ℕ) (c₁ c₂ : C.Vec) : 0 ≤ C.treeFail q₀ c₁ c₂ := by
-  unfold treeFail
-  split_ifs
-  · linarith [Dist.prob_le_one ((DescCtx.mk C c₁ c₂).valid_descentTree q₀) DescCtx.NotFail]
-  · exact le_rfl
 
 /-- A sampler law has a nonempty support in `L̃_N ∩ B̃`, so `Z₀(L̃_N ∩ B̃) > 0`. -/
 theorem Z0_LNBt_pos {μ : Dist C.Vec} (hμ : C.SamplerLaw μ) : 0 < C.Z0 C.LNBt := by
@@ -107,20 +92,6 @@ theorem lemma_4_6_2_step_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       C.P0 C.LNBt (C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
           (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) ≤
         3 * L13 P.N (-5) := by
-  sorry
-
-/-- **L4.6(2) step (path telescoping)** (`paper.txt:3313–3364`): for `q₀ ∈ Q₀(g₀,g₁)`, on
-`B̃²_core ∩ {q₀ ∤ c_{1,d}c_{2,d}}` (and `gcd(c_{1,d}c_{2,d},N) = 1`), `DescentTree(q₀) = FAIL`
-forces a failure at some node `r ≤ r_max` of a valid chain (local goodness, timeout,
-`a* ∉ A_clean`, `E_sk`, or cross-divisibility at the root), each of conditional probability
-`≤ 2e^{−25(ln ln N)²}` by Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4); telescoping backwards
-with `≤ log₂N` candidate children and the smoothness-cancelling bound `< 3` gives
-`∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
-theorem lemma_4_6_2_step_tree (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      C.E2 C.LNBt C.LNBt (C.treeFail q₀) ≤
-        ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
-          (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
   sorry
 
 /-- **L4.6(2) step (numerics)** (`paper.txt:3361–3371`): the total failure probability
