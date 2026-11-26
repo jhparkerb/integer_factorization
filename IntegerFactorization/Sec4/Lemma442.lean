@@ -113,6 +113,49 @@ theorem Params.Rq0_facts {P : Params} {g₀ g₁ q₀ : ℕ} (hq : q₀ ∈ P.go
   obtain ⟨hlo, hhi⟩ := Finset.mem_Ioc.1 hq1
   exact ⟨h3, h2.2, by omega, hhi⟩
 
+/-- Logarithmic range of `X* = M a^d` at the root. -/
+theorem Params.root_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q₀ : ℕ}
+    (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {w : ℤ × ℤ} (hw : w ∈ P.Bq q₀) :
+    0 < ((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) ∧
+    40 * log (P.B : ℝ) ≤ log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) ∧
+    log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) ≤ log (P.N : ℝ) := by
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
+  obtain ⟨ha0, -, hla1, hla2⟩ := Params.a_log hP hL hBq hq2 hw
+  obtain ⟨hLM1, hLM2, hM1⟩ := Params.M_log hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨-, hq1', hq2'⟩ := Params.Q0_facts hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hq0 : (0 : ℝ) < q₀ := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlq : log (q₀ : ℝ) ≤ log P.Q0 := log_le_log hq0 (by exact_mod_cast hq2)
+  have hlqB : log (P.B : ℝ) ≤ log q₀ := log_le_log hB0 (by exact_mod_cast hBq.le)
+  have hpos : (0 : ℝ) < (P.M : ℝ) * (w.1 : ℝ) ^ P.d := by positivity
+  have hlog : log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) = log P.M + P.d * log (w.1 : ℝ) := by
+    push_cast
+    rw [log_mul (by linarith) (by positivity), log_pow]
+  refine ⟨by exact_mod_cast hpos, ?_, ?_⟩
+  · rw [hlog]
+    have hla : 9 * Lambda13 (P.N : ℝ) - 17 ≤ log (w.1 : ℝ) := by linarith
+    have hd : (10 ^ 6 : ℝ) / 2 - 2 ≤ P.d := by linarith
+    have hlM : 0 ≤ log (P.M : ℝ) := log_nonneg hM1
+    nlinarith
+  · rw [hlog, e1, e2]
+    have hla : log (w.1 : ℝ) ≤ (1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) +
+        2 * Lambda13 P.N + 2 := by rw [← e2]; linarith
+    have hdla : (P.d : ℝ) * log (w.1 : ℝ) ≤ (Ups (P.N : ℝ) / 2 + 2) *
+        ((1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) + 2 * Lambda13 P.N + 2) := by
+      have hlw : 0 ≤ log (w.1 : ℝ) := by linarith
+      exact mul_le_mul hd2 hla hlw (by linarith)
+    nlinarith
+
+theorem Params.TunedGood.admissible {P : Params} {X : ℚ} {k : ℕ} {b : ℝ} (hb : b ≤ 0.96)
+    (hU : 0 ≤ Ups (P.N : ℝ)) (h : P.TunedGood X k b) :
+    P.Admissible (P.tuned X k).2 (P.tuned X k).1 := by
+  obtain ⟨h1, h2, -, -, h5, h6, h7, -, h9⟩ := h
+  exact ⟨h5, h6, h1, h2, by nlinarith, h9⟩
+
 /-! ### Skeleton steps of Lemma 4.4(2) (Pass 1, D9) -/
 
 /-- **L4.4(2) step (`X_a^{(0)} ≤ 1`)**: Lemma 3.5(1). -/
@@ -162,7 +205,98 @@ theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     ∀ q₀, C.RootSetting q₀ →
       L13 P.N 2.80 ≤ C.μroot q₀ ∧
       ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w' ∈ P.Rq0 C.g₀ C.g₁ q₀, C.ν0 w ≤ (log P.N) ^ 5 * C.ν0 w' := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₂, h2⟩ := lemma_3_5_3_comparability hC.pnt
+  obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ (max N₂ N₃), fun P hP hN C hCP q₀ hR => ?_⟩
+  have hL := h3 P hP (by omega)
+  have hb := h1 P hP (by omega)
+  have hc := h2 P hP (by omega)
+  subst hCP
+  have hU := hL.U
+  -- facts per point
+  have hfacts : ∀ w ∈ C.P.Rq0 C.g₀ C.g₁ q₀,
+      C.P.TunedGood ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2 0.46 ∧
+      0 < ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) ∧
+      40 * log (C.P.B : ℝ) ≤ log (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ) ∧
+      log (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ) ≤ log (C.P.N : ℝ) ∧
+      w ∈ C.P.Bq q₀ := by
+    intro w hw
+    obtain ⟨hB, -, hq1, hq2⟩ := Params.Rq0_facts hR.2.2 hw
+    obtain ⟨x1, x2, x3⟩ := Params.root_X_range hP hL hq1 hq2 hB
+    exact ⟨Params.root_case hP hL hq1 hq2 hB, x1, x2, x3, hB⟩
+  have hν : ∀ w ∈ C.P.Rq0 C.g₀ C.g₁ q₀, L13 C.P.N (-0.97) ≤ C.ν0 w := by
+    intro w hw
+    obtain ⟨hT, hX0, -, -, -⟩ := hfacts w hw
+    have hadm := hT.admissible (by norm_num) (by linarith)
+    have hX0' : (0 : ℝ) < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.d := by exact_mod_cast hX0
+    have hz : |4 * ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).1 : ℝ) *
+        (log ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).2 : ℝ) - κ0) -
+        log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.d)| ≤ 2 := by
+      have := hT.2.2.2.2.2.2.2.1
+      push_cast at this
+      linarith
+    obtain ⟨-, -, b3, b4⟩ := hb _ _ hadm _ hX0' hz
+    exact b3.trans b4
+  have hRG := (Finset.mem_filter.1 hR.2.2).2
+  have hcard : L13 C.P.N 3.80 ≤ (C.P.Rq0 C.g₀ C.g₁ q₀).card := hRG.2.2.1
+  have hlam0 : 0 ≤ Lambda13 (C.P.N : ℝ) := by linarith [hL.lam]
+  refine ⟨?_, ?_⟩
+  · unfold PolyCtx.μroot
+    calc L13 C.P.N 2.80 ≤ L13 C.P.N 3.80 * L13 C.P.N (-0.97) := by
+          rw [L13_mul]; exact L13_mono_of_nonneg hlam0 (by norm_num)
+      _ ≤ (C.P.Rq0 C.g₀ C.g₁ q₀).card * L13 C.P.N (-0.97) :=
+          mul_le_mul_of_nonneg_right hcard (exp_pos _).le
+      _ = ∑ _w ∈ C.P.Rq0 C.g₀ C.g₁ q₀, L13 C.P.N (-0.97) := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum fun w hw => hν w hw
+  · intro w hw w' hw'
+    obtain ⟨hT, hX0, hXB, hXN, hB⟩ := hfacts w hw
+    obtain ⟨hT', hX0', hXB', hXN', hB'⟩ := hfacts w' hw'
+    obtain ⟨hB0r, -, hB0⟩ := Params.B_log hP hL
+    have hJ := Params.four_le_J hP hL
+    have hXr : ∀ X : ℚ, 0 < X → 40 * log (C.P.B : ℝ) ≤ log (X : ℝ) → (C.P.B : ℝ) ^ 40 ≤ X := by
+      intro X hX h
+      have hX' : (0 : ℝ) < X := by exact_mod_cast hX
+      rw [← exp_log hX', ← exp_log (pow_pos hB0 40), log_pow]
+      exact exp_le_exp.2 (by push_cast; linarith)
+    have hXN2 : ∀ X : ℚ, 0 < X → log (X : ℝ) ≤ log (C.P.N : ℝ) → (X : ℝ) ≤ C.P.N := by
+      intro X hX h
+      exact (log_le_log_iff (by exact_mod_cast hX) hL.N_pos).1 h
+    -- `|ln X − ln X'| ≤ Υ`
+    have hdiff : |log (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ) -
+        log (((C.P.M : ℚ) * (w'.1 : ℚ) ^ C.P.d : ℚ) : ℝ)| ≤ Ups C.P.N := by
+      obtain ⟨a1, a2, -, -⟩ := Params.box_facts hB
+      obtain ⟨a1', a2', -, -⟩ := Params.box_facts hB'
+      obtain ⟨-, hd2⟩ := Params.d_near hP hL
+      obtain ⟨-, -, hM1⟩ := Params.M_log hP hL
+      have hq := Params.Rq0_facts hR.2.2 hw
+      obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq.2.2.1 hq.2.2.2
+      obtain ⟨ha0, -, -, -⟩ := Params.a_log hP hL hBq hq.2.2.2 hB
+      obtain ⟨ha0', -, -, -⟩ := Params.a_log hP hL hBq hq.2.2.2 hB'
+      have hlog : ∀ v : ℤ × ℤ, 0 < (v.1 : ℝ) → log (((C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d : ℚ) : ℝ) =
+          log C.P.M + C.P.d * log (v.1 : ℝ) := by
+        intro v hv; push_cast; rw [log_mul (by linarith) (by positivity), log_pow]
+      rw [hlog w ha0, hlog w' ha0']
+      have hr1 : log (w.1 : ℝ) - log (w'.1 : ℝ) ≤ log (4 / 3) := by
+        rw [← log_div ha0.ne' ha0'.ne']
+        exact log_le_log (div_pos ha0 ha0') (by rw [div_le_iff₀ ha0']; linarith)
+      have hr2 : log (w'.1 : ℝ) - log (w.1 : ℝ) ≤ log (4 / 3) := by
+        rw [← log_div ha0'.ne' ha0.ne']
+        exact log_le_log (div_pos ha0' ha0) (by rw [div_le_iff₀ ha0]; linarith)
+      have h43 : log (4 / 3 : ℝ) ≤ 1 / 3 := by
+        have := log_le_sub_one_of_pos (show (0 : ℝ) < 4 / 3 by norm_num); linarith
+      have hd0 : (0 : ℝ) ≤ C.P.d := by positivity
+      rw [abs_le]; constructor <;> nlinarith
+    have := hc 2 ((C.P.M : ℚ) * (w'.1 : ℚ) ^ C.P.d) ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 0.46 0.46
+      le_rfl (by omega) (by norm_num) (by norm_num) hT' hT
+      (hXr _ hX0' hXB') (hXN2 _ hX0' hXN') (hXr _ hX0 hXB) (hXN2 _ hX0 hXN) hdiff
+    unfold PolyCtx.ν0 PolyCtx.tuned0
+    push_cast at this ⊢
+    exact this
+
 
 /-- **L4.4(2) step (slope bins)**: every `a ∈ R_{q₀}` has `a/b ∈ [3, 8)`, so its slope bin is
 `< M_bins` (`a/b = 8` would force `b = 1`). -/
