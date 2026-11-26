@@ -576,9 +576,23 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **L3.6(3)** bad-child rarity in APs
   lean: `lemma_3_6_3` (def `Params.Pbad`)
   deps: L3.5(4b), L3.6(1,2) · paper: 2069–2122 · size: M
-- [s] **L3.6(4)** composite bad-conductor avoidance — **hard**
+- [e1] **L3.6(4)** composite bad-conductor avoidance — **hard**
   lean: `Sec3/Lemma364.lean` :: `lemma_3_6_4`, `lemma_3_6_4_A0clean`, `lemma_3_6_4_flat_small`, `lemma_3_6_4_sbad_pairs` (defs in `Sec3/LatticeBox.lean`: `AncestorData`, `Aalg`, `A0clean`, `mAP`, `APAdmissible`, `CleanSet`, `AncestorHyp`; in `Lemma364`: `CondN`, `CondI`, `CondII`, `CondIII`, `fpp`, `fflat`, `badCount`, `AcleanSet`)
   deps: L3.6(1–3), L3.5(2) · paper: 2123–2277 · size: L
+  Depth 1 (2026-11-26): `lemma_3_6_4_A0clean` (five deletions), `lemma_3_6_4_flat_small`
+  (`f♭ ≤ H₀` impossible), `lemma_3_6_4_sbad_pairs` (claim (a)) and `lemma_3_6_4` (Markov by
+  double counting, partner count) proved from 11 steps.
+  - [s] `step_A0` — `|A₀| ≥ L_N(1/3,3.99)` (L3.6(2))
+  - [s] `step_N` — coprimality to `N` deletes `≤ log₂ N` points ((3.2))
+  - [s] `step_i` — (i) deletes `≤ e^{−44(ln ln N)²}|A₀|`
+  - [s] `step_iii` — (iii′) deletes `≤ e^{−78(ln ln N)²}|A₀|` (powerful numbers)
+  - [s] `step_ii` — (ii) on (iii′)-points deletes `≤ e^{−38(ln ln N)²}|A₀|` (moment + Markov)
+  - [s] `step_clean` — `|A_alg \ A⁰_clean| ≤ L_N(1/3,1.50)` (L3.6(1))
+  - [s] `step_wedge` — small wedge `≤ ½L_N(1/3,−0.14)|A⁰_clean|`
+  - [s] `step_flat_large` — pairs with `f♭ > H₀` `≤ L_N(1/3,1.50)` (CRT, (3.2))
+  - [s] `step_fpp_lower` — `f'' ≥ L_N(1/3,10.6)`
+  - [s] `step_fpp_upper` — `f'' ≤ f♭K₀^rE_gcd^r L_N(1/3,4.01)` (classes (a)–(c))
+  - [s] `step_numeric`
   - [ ] sublattice bound and pruning to `A⁰_clean`;
   - [ ] AP-admissible partners and final pruning.
 
