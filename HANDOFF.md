@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **122** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **114** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -141,6 +141,24 @@
   `p_le_one_of_trialRate`, `scan_ne_fail`). `step_count` was moved after the Dixon helpers.
 * Gotcha: `1.5` and `1.50` are different literals (`L13 N 1.5` vs `L13 N 1.50` do not unify);
   `set x := …` does not rewrite hypotheses introduced later — gather `hP` facts before `set`.
+
+## Work done in the twelfth session (continuation)
+* Audit **114** `sorryAx` dependents, **86** direct holes (was 122 / 99 at the start of this part).
+* Proved (statements unchanged):
+  * L3.6(4): `step_fpp_lower`, `step_N` and `step_clean` (both via the second half of (3.2):
+    `Params.latBoxPrim_eq_of_dvd(')`, `Bq_det_bound`, `eq_of_cross_eq_zero`, `five_Efun_sq_lt`),
+    `step_A0` (from L3.6(2)); `omega_Sbad_le`.
+  * `lemma_3_6_4_AcleanSet` (L3.6(4) for the named set `AcleanSet`; `lemma_3_6_4` is now a
+    corollary) ⇒ `lemma_4_6_2_cancel_clean` via `PolyCtx.NodeHyp.ancestorHyp`
+    (`NodeHyp.jj_chain`, `jj_lt_j`, `Params.chain_step` for disjoint boxes and `4E_q < a*`).
+  * L4.6(2): `step_tv` (`Dist.expect_eq_sum_prob`, `prob_eq_sum`, `PolyCtx.Elap`,
+    `expect_le_Elap`, `Elap_Elap_eq_E2`), `cancel_count` (`childPrimes_length_mul_log_le`,
+    `PolyCtx.f_abs_le`, `Params.M_add_le_N`).
+  * L4.4(2) `step_X0a`, `step_bins`; L4.4(1) `step_Xa` (`wt_nonneg`, `wt_le_one`,
+    `Params.TunedGood.bounds`, now in `Sec3/Weight.lean`); L4.3 `step_det` (`inLam_rrat`).
+  * L3.5(4a) `step_params`, `step_heavy_count` (`changeLevel_eq_of_sigma_eq`).
+* Next cheap targets: L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
+  `gcd(z₀′, m′) = 1`), L4.6(2) `cancel_kid`/`cancel_acc`, `tree_local` (program union bound).
 
 ## Next steps
 1. `tree_root_cancel` mirrors `tree_node_cancel` (copy the structure of `Sec6/TreeCancel.lean` with
