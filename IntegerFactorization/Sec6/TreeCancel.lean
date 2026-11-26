@@ -447,6 +447,46 @@ theorem NodeHyp.ancestorHyp {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (
 
 end PolyCtx
 
+/-! ### Acceptance probabilities of a trial loop -/
+
+/-- `Pr[trialLoop accepts a] ≤ p_a / (1 − p_skip)`. -/
+theorem trialLoop_prob_ok_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (htr : tr.Valid) (a : α)
+    (hs : tr.prob (fun o => o = .skip) < 1) :
+    (trialLoop T tr).prob (fun o => o = .ok a) ≤
+      tr.prob (fun o => o = .accept a) / (1 - tr.prob (fun o => o = .skip)) := by
+  classical
+  set s := tr.prob (fun o => o = .skip)
+  set p := tr.prob (fun o => o = .accept a)
+  have hp0 : 0 ≤ p := Dist.prob_nonneg htr.1 _
+  have hs0 : 0 ≤ s := Dist.prob_nonneg htr.1 _
+  have h1s : 0 < 1 - s := by linarith
+  induction T with
+  | zero => simp [trialLoop, Dist.prob]; positivity
+  | succ T ih =>
+    have e : (trialLoop (T + 1) tr).prob (fun o => o = .ok a) =
+        s * (trialLoop T tr).prob (fun o => o = .ok a) + p := by
+      unfold Dist.prob
+      simp only [trialLoop]
+      rw [Dist.expect_bind]
+      refine (Dist.expect_congr (ψ := fun o =>
+          (trialLoop T tr).expect (fun o => if o = .ok a then (1 : ℝ) else 0) *
+            (if o = TrialStep.skip then 1 else 0) + (if o = TrialStep.accept a then 1 else 0))
+          fun o _ => ?_).trans ?_
+      · cases o with
+        | skip => simp
+        | fail => simp
+        | split g => simp
+        | accept b =>
+          by_cases hb : b = a
+          · subst hb; simp
+          · simp [hb]
+      rw [Dist.expect_add, Dist.expect_const_mul, mul_comm]
+      rfl
+    rw [e]
+    have := mul_le_mul_of_nonneg_left ih hs0
+    calc s * (trialLoop T tr).prob (fun o => o = .ok a) + p ≤ s * (p / (1 - s)) + p := by linarith
+      _ = p / (1 - s) := by field_simp; ring
+
 /-! ### Skeleton steps (Pass 1, D9) -/
 
 /-- **Cancel step (acceptance probability)** (`paper.txt:3325–3330`): at a locally good node,
