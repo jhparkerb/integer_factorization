@@ -159,7 +159,39 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
 theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
     3 ≤ exp (log P.N ^ 2) ∧ 20 / log P.xch ≤ c / log (exp (log P.N ^ 2)) := by
-  sorry
+  have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_log_ge 2,
+    polylog_le_L13 (exp (8 / 15) * (2 + 40 / (c * log 2))) 2 (δ := 8 / 15) (by norm_num)]
+    with N hL hK P hPN hP
+  subst hPN
+  set L := log (P.N : ℝ) with hLdef
+  have hL2 : 4 ≤ L ^ 2 := by nlinarith
+  refine ⟨?_, ?_⟩
+  · linarith [add_one_le_exp (L ^ 2)]
+  rw [log_exp]
+  have hΛ := abs_le.1 hP.Λ13h_near
+  obtain ⟨hK1, -⟩ := Params.expWin_bounds hP.Kch_win
+  -- `A = exp(8/15 Λ̂) ≥ exp(−8/15) L_N(1/3, 8/15)`
+  have hA : exp (-(8 / 15)) * L13 P.N (8 / 15) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) := by
+    unfold L13; rw [← exp_add, exp_le_exp]; linarith
+  have hK' : (2 + 40 / (c * log 2)) * (L + 1) ^ 2 ≤ exp (-(8 / 15)) * L13 P.N (8 / 15) := by
+    have h := hK
+    rw [exp_neg]
+    rw [mul_assoc, ← le_inv_mul_iff₀ (exp_pos _)] at h
+    simpa [L13] using h
+  have hc1 : 0 < 40 / (c * log 2) := by positivity
+  have hsq : L ^ 2 ≤ (L + 1) ^ 2 := by nlinarith
+  have h1 : 1 ≤ (L + 1) ^ 2 := by nlinarith
+  have hKch : 20 / (c * log 2) * L ^ 2 ≤ (P.Kch : ℝ) := by
+    have : 20 / (c * log 2) * L ^ 2 = (40 / (c * log 2) * L ^ 2) / 2 := by ring
+    nlinarith [mul_le_mul_of_nonneg_left hsq hc1.le]
+  have hKpos : 0 < (P.Kch : ℝ) := lt_of_lt_of_le (by positivity) hKch
+  have hx : log (P.xch : ℝ) = P.Kch * log 2 := by
+    unfold Params.xch; push_cast; rw [log_pow]
+  rw [hx, div_le_div_iff₀ (by positivity) (by positivity)]
+  have : 20 / (c * log 2) * L ^ 2 * (c * log 2) = 20 * L ^ 2 := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_right hKch (show 0 ≤ c * log 2 by positivity)]
 
 /-- **L5.1(3) step (numerics)** (`paper.txt:3525–3528`): `2 · 2^{D} (2/3)^{L_ch} ≤
 2 (32/81)^{(ln N)²} (2/3)^{40} < 1/100`, using `(L̂₁ + 1)² ≥ (ln N)²`. -/

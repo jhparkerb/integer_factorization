@@ -109,7 +109,35 @@ theorem step_6_3_descents : EvParams fun P =>
 theorem step_6_3_rate_numeric : EvParams fun P =>
     0 ≤ 1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ∧
     2 * exp (-(3.1 * P.Λ13h)) ≤ (1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))) * L13 P.N (-3.05) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_Ups_ge 2, eventually_log_ge 100,
+    eventually_const_mul_L13_le (8 / 3 * exp 3.1) (a := -3.1) (b := -3.05) (by norm_num)]
+    with N hU hL hK P hPN hP
+  subst hPN
+  set L := log (P.N : ℝ) with hLdef
+  have hΥ := abs_le.1 hP.Υh_near
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have he : exp 1 ≤ L := by have := Real.exp_one_lt_d9; linarith
+  have hUl := Ups_le_log he
+  have hΥ0 : (0 : ℚ) ≤ P.Υh := by
+    have : (0 : ℝ) ≤ P.Υh := by linarith
+    exact_mod_cast this
+  have hr := (Params.r0_bounds hΥ0).2
+  have hL0 : 0 < L := by linarith
+  have hrp : L ^ (-(2 : ℝ)) = 1 / L ^ 2 := by
+    rw [rpow_neg hL0.le, one_div]; norm_cast
+  have ht : 2 * (P.r0 : ℝ) * L ^ (-(2 : ℝ)) ≤ 1 / 4 := by
+    rw [hrp, mul_one_div, div_le_iff₀ (by positivity)]
+    nlinarith
+  have ht0 : 0 ≤ 2 * (P.r0 : ℝ) * L ^ (-(2 : ℝ)) := by positivity
+  refine ⟨by linarith, ?_⟩
+  have h1 : exp (-(3.1 * (P.Λ13h : ℝ))) ≤ exp 3.1 * L13 P.N (-3.1) := by
+    unfold L13; rw [← exp_add, exp_le_exp]; linarith
+  have hL13 : 0 ≤ L13 P.N (-3.05) := (exp_pos _).le
+  calc 2 * exp (-(3.1 * (P.Λ13h : ℝ))) ≤ 3 / 4 * (8 / 3 * exp 3.1 * L13 P.N (-3.1)) := by
+        linarith
+    _ ≤ 3 / 4 * L13 P.N (-3.05) := by linarith
+    _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hL13
 
 /-- **T6.3 step (Step 4)** (`paper.txt:3934–3951`). On a good setup, Step 4 succeeds on any
 `R_tot` accepted relations: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1)),
