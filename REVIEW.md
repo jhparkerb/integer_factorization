@@ -76,7 +76,7 @@ sources (from memory of the standard statements; page-level verification still t
 | Input | Source | Verdict | Notes |
 |---|---|---|---|
 | C1 PNT with error | de la Vallée Poussin; Davenport ch. 18 | ✅ | `Li` from 2; `C` absorbs small `x`. |
-| C2 Brun–Titchmarsh | Montgomery–Vaughan 1973, Thm 2 | 🟡 | MV state `π(x+y) − π(x) ≤ 2y/log y` for real `x`, `y > 1`. The Lean form counts primes in `(⌊u⌋, ⌊u+h⌋]`, an integer interval of length up to `⌈h⌉`, which can exceed `h`. Probably still true (MV's sharper `2y/(log y + 5/6)` covers the extra integer), but it is not literally the cited statement. **Fix:** state it for real endpoints (`π(x+h) − π(x)` with `Nat.primeCounting ⌊·⌋₊` is the same as primes in `(x, x+h]`, so only the claim “equal to MV” needs a line of proof), or weaken to `≤ 2(h+1)/log h`. |
+| C2 Brun–Titchmarsh | Montgomery–Vaughan 1973, Thm 2 | ✅ | `π(x) = #{p ≤ x} = Nat.primeCounting ⌊x⌋₊`, and primes in `(u, u+h]` are exactly those in `(⌊u⌋, ⌊u+h⌋]` since primes are integers. So the Lean form is literally the cited statement. (A first reading wrongly flagged the floors.) |
 | C3 Pólya–Vinogradov | Montgomery–Vaughan, *Multiplicative NT I*, Thm 9.18 | ✅ | Strict `< √q log q` for primitive `χ`, `q > 1`. Spot checks `q = 3, 4, 5` are fine. |
 | C4 Landau–Page | Davenport ch. 14 | ✅ | At most one real primitive `χ` of conductor `≤ Z` with a zero `β ≥ 1 − c/log Z`. The trivial character (`r = 1`, `ζ`) has no real zero in `(0, 1)`, so it is harmless. |
 | C5 large sieve | Montgomery–Vaughan, Thm 7.13 | ✅ | `(N − 1 + Q²)` with weights `r/φ(r)`, the `r = 1` term included. |
