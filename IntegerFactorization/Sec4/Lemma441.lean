@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec4.Concentration
+import IntegerFactorization.Sec3.Lemma364
 
 /-!
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes
@@ -106,6 +107,49 @@ noncomputable def Params.classB (P : Params) (D : AncestorData) (A : Finset (ℤ
   classical exact (A.erase w₂).filter fun w₁ =>
     ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N
 
+theorem Params.TunedGood.admissible {P : Params} {X : ℚ} {k : ℕ} {b : ℝ} (hb : b ≤ 0.96)
+    (hU : 0 ≤ Ups (P.N : ℝ)) (h : P.TunedGood X k b) :
+    P.Admissible (P.tuned X k).2 (P.tuned X k).1 := by
+  obtain ⟨h1, h2, -, -, h5, h6, h7, -, h9⟩ := h
+  exact ⟨h5, h6, h1, h2, by nlinarith, h9⟩
+
+/-- Logarithmic range of `X* = M a^d` at an algebraic node. -/
+theorem Params.alg_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
+    (hBq : P.B < q) (hq2 : q ≤ P.Q0) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) :
+    0 < ((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) ∧
+    40 * log (P.B : ℝ) + log q ≤ log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) ∧
+    log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) ≤ log (P.N : ℝ) := by
+  obtain ⟨ha0, -, hla1, hla2⟩ := Params.a_log hP hL hBq hq2 hw
+  obtain ⟨hLM1, hLM2, hM1⟩ := Params.M_log hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨-, hq1', hq2'⟩ := Params.Q0_facts hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlq : log (q : ℝ) ≤ log P.Q0 := log_le_log hq0 (by exact_mod_cast hq2)
+  have hlqB : log (P.B : ℝ) ≤ log q := log_le_log hB0 (by exact_mod_cast hBq.le)
+  have hpos : (0 : ℝ) < (P.M : ℝ) * (w.1 : ℝ) ^ P.d := by positivity
+  have hlog : log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) = log P.M + P.d * log (w.1 : ℝ) := by
+    push_cast
+    rw [log_mul (by linarith) (by positivity), log_pow]
+  refine ⟨by exact_mod_cast hpos, ?_, ?_⟩
+  · rw [hlog]
+    have hd : (10 ^ 6 : ℝ) / 2 - 2 ≤ P.d := by linarith
+    have hlM : 0 ≤ log (P.M : ℝ) := log_nonneg hM1
+    have hla : log (q : ℝ) / 2 - 7 ≤ log (w.1 : ℝ) := by linarith
+    have hlq0 : 0 ≤ log (q : ℝ) := by linarith
+    nlinarith
+  · rw [hlog, e1, e2]
+    have hla : log (w.1 : ℝ) ≤ (1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) +
+        2 * Lambda13 P.N + 2 := by rw [← e2]; linarith
+    have hdla : (P.d : ℝ) * log (w.1 : ℝ) ≤ (Ups (P.N : ℝ) / 2 + 2) *
+        ((1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) + 2 * Lambda13 P.N + 2) := by
+      have hlw : 0 ≤ log (w.1 : ℝ) := by linarith
+      exact mul_le_mul hd2 hla hlw (by linarith)
+    nlinarith
+
 /-! ### Skeleton steps of Lemma 4.4(1) (Pass 1, D9) -/
 
 /-- **L4.4(1) step (`X_a ∈ [0,1]`)** (`paper.txt:2877`, statement): `X_a ≤ 1`, from Lemma 3.5(1)
@@ -144,7 +188,148 @@ theorem lemma_4_4_1_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
       L13 P.N 2.04 ≤ C.μnode D ∧
       ∀ w ∈ P.latBoxPrim D.q D.rq, ∀ w' ∈ P.latBoxPrim D.q D.rq,
         C.νν D w ≤ (log P.N) ^ 10 * C.νν D w' := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₂, h2⟩ := lemma_3_5_3_comparability hC.pnt
+  obtain ⟨N₄, h4⟩ := Params.latBoxPrim_card_ge
+  obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max (max N₁ N₄) (max N₂ N₃), fun P hP hN C hCP D A hS => ?_⟩
+  have hL := h3 P hP (by omega)
+  have hb := h1 P hP (by omega)
+  have hc := h2 P hP (by omega)
+  have hcnt := h4 P hP (by omega)
+  subst hCP
+  have hU := hL.U
+  obtain ⟨-, -, hNH, -, -, -⟩ := hS
+  obtain ⟨hj, hqp, hqb, -, hrq, hns, -⟩ := hNH
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  obtain ⟨hB0r, -, hB0⟩ := Params.B_log hP hL
+  have hJ := Params.four_le_J hP hL
+  have hq0 : (0 : ℝ) < D.q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlq0 : 0 ≤ log (D.q : ℝ) := log_nonneg (by exact_mod_cast hqp.one_lt.le)
+  set k := min (D.j + 2) C.P.J with hk
+  have hk2 : 2 ≤ k := by omega
+  have hkJ : k ≤ C.P.J := min_le_right _ _
+  -- per-point facts
+  have hpt : ∀ w ∈ C.P.latBoxPrim D.q D.rq, w ∈ C.P.Bq D.q := fun w hw =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 hw).1).1
+  have hXr : ∀ X : ℚ, 0 < X → 40 * log (C.P.B : ℝ) ≤ log (X : ℝ) → (C.P.B : ℝ) ^ 40 ≤ X := by
+    intro X hX h
+    have hX' : (0 : ℝ) < X := by exact_mod_cast hX
+    rw [← exp_log hX', ← exp_log (pow_pos hB0 40), log_pow]
+    exact exp_le_exp.2 (by push_cast; linarith)
+  have hXN2 : ∀ X : ℚ, 0 < X → log (X : ℝ) ≤ log (C.P.N : ℝ) → (X : ℝ) ≤ C.P.N := by
+    intro X hX h
+    exact (log_le_log_iff (by exact_mod_cast hX) hL.N_pos).1 h
+  -- the two scales
+  set X2 : ℤ × ℤ → ℚ := fun w => (C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d
+  set X1 : ℤ × ℤ → ℚ := fun w => X2 w / D.q
+  have hlogX1 : ∀ w, 0 < X2 w → log ((X1 w : ℚ) : ℝ) = log ((X2 w : ℚ) : ℝ) - log D.q := by
+    intro w hw
+    simp only [X1]; push_cast
+    rw [log_div (by exact_mod_cast hw.ne') hq0.ne']
+  have hrange : ∀ w ∈ C.P.latBoxPrim D.q D.rq, 0 < X2 w ∧ 0 < X1 w ∧
+      (C.P.B : ℝ) ^ 40 ≤ X2 w ∧ (X2 w : ℝ) ≤ C.P.N ∧ (C.P.B : ℝ) ^ 40 ≤ X1 w ∧
+      (X1 w : ℝ) ≤ C.P.N := by
+    intro w hw
+    obtain ⟨x0, x1, x2⟩ := Params.alg_X_range hP hL hBq hqQ (hpt w hw)
+    have hq0' : (0 : ℚ) < D.q := by exact_mod_cast hqp.pos
+    have hX1 : 0 < X1 w := div_pos x0 hq0'
+    refine ⟨x0, hX1, hXr _ x0 (by linarith), hXN2 _ x0 x2, hXr _ hX1 ?_, hXN2 _ hX1 ?_⟩
+    · rw [hlogX1 w x0]; linarith
+    · rw [hlogX1 w x0]; linarith
+  -- `|ln X(a) − ln X(a')| ≤ Υ`
+  have hdiff : ∀ w ∈ C.P.latBoxPrim D.q D.rq, ∀ w' ∈ C.P.latBoxPrim D.q D.rq,
+      |log ((X2 w : ℚ) : ℝ) - log ((X2 w' : ℚ) : ℝ)| ≤ Ups C.P.N := by
+    intro w hw w' hw'
+    have hB := hpt w hw
+    have hB' := hpt w' hw'
+    obtain ⟨a1, a2, -, -⟩ := Params.box_facts hB
+    obtain ⟨a1', a2', -, -⟩ := Params.box_facts hB'
+    obtain ⟨-, hd2⟩ := Params.d_near hP hL
+    obtain ⟨-, -, hM1⟩ := Params.M_log hP hL
+    obtain ⟨ha0, -, -, -⟩ := Params.a_log hP hL hBq hqQ hB
+    obtain ⟨ha0', -, -, -⟩ := Params.a_log hP hL hBq hqQ hB'
+    have hlog : ∀ v : ℤ × ℤ, 0 < (v.1 : ℝ) → log ((X2 v : ℚ) : ℝ) =
+        log C.P.M + C.P.d * log (v.1 : ℝ) := by
+      intro v hv; simp only [X2]; push_cast; rw [log_mul (by linarith) (by positivity), log_pow]
+    rw [hlog w ha0, hlog w' ha0']
+    have hr1 : log (w.1 : ℝ) - log (w'.1 : ℝ) ≤ log (4 / 3) := by
+      rw [← log_div ha0.ne' ha0'.ne']
+      exact log_le_log (div_pos ha0 ha0') (by rw [div_le_iff₀ ha0']; linarith)
+    have hr2 : log (w'.1 : ℝ) - log (w.1 : ℝ) ≤ log (4 / 3) := by
+      rw [← log_div ha0'.ne' ha0.ne']
+      exact log_le_log (div_pos ha0' ha0) (by rw [div_le_iff₀ ha0]; linarith)
+    have h43 : log (4 / 3 : ℝ) ≤ 1 / 3 := by
+      have := log_le_sub_one_of_pos (show (0 : ℝ) < 4 / 3 by norm_num); linarith
+    have hd0 : (0 : ℝ) ≤ C.P.d := by positivity
+    rw [abs_le]; constructor <;> nlinarith
+  have hdiff1 : ∀ w ∈ C.P.latBoxPrim D.q D.rq, ∀ w' ∈ C.P.latBoxPrim D.q D.rq,
+      |log ((X1 w : ℚ) : ℝ) - log ((X1 w' : ℚ) : ℝ)| ≤ Ups C.P.N := by
+    intro w hw w' hw'
+    rw [hlogX1 w (hrange w hw).1, hlogX1 w' (hrange w' hw').1]
+    have := hdiff w hw w' hw'
+    rwa [show log ((X2 w : ℚ) : ℝ) - log (D.q : ℝ) - (log ((X2 w' : ℚ) : ℝ) - log (D.q : ℝ)) =
+      log ((X2 w : ℚ) : ℝ) - log ((X2 w' : ℚ) : ℝ) by ring]
+  -- lower bounds `ν ≥ L_N(1/3, −0.97)`
+  have hlow : ∀ (X : ℚ), C.P.TunedGood X k 0.96 → 0 < X →
+      L13 C.P.N (-0.97) ≤ nu (X : ℝ) (C.P.tuned X k).2 (C.P.tuned X k).1 := by
+    intro X hT hX
+    have hadm := hT.admissible (by norm_num) (by linarith)
+    have hX' : (0 : ℝ) < X := by exact_mod_cast hX
+    have hz : |4 * ((C.P.tuned X k).1 : ℝ) * (log ((C.P.tuned X k).2 : ℝ) - κ0) -
+        log (X : ℝ)| ≤ 2 := by
+      have := hT.2.2.2.2.2.2.2.1; linarith
+    obtain ⟨-, -, b3, b4⟩ := hb _ _ hadm _ hX' hz
+    exact b3.trans b4
+  have hν1 : ∀ w ∈ C.P.latBoxPrim D.q D.rq, L13 C.P.N (-0.97) ≤ C.ν1 D w := by
+    intro w hw
+    have := hlow (X1 w) (Params.alg_case hP hL hj hqb (hpt w hw)).1 (hrange w hw).2.1
+    unfold PolyCtx.ν1 PolyCtx.tuned1
+    simp only [X1, X2] at this; push_cast at this ⊢; exact this
+  have hν2 : ∀ w ∈ C.P.latBoxPrim D.q D.rq, L13 C.P.N (-0.97) ≤ C.ν2 D w := by
+    intro w hw
+    have := hlow (X2 w) (Params.alg_case hP hL hj hqb (hpt w hw)).2 (hrange w hw).1
+    unfold PolyCtx.ν2 PolyCtx.tuned2
+    simp only [X2] at this; push_cast at this ⊢; exact this
+  have hlam0 : 0 ≤ Lambda13 (C.P.N : ℝ) := by linarith [hL.lam]
+  have hL97 : 0 < L13 C.P.N (-0.97) := exp_pos _
+  refine ⟨?_, ?_⟩
+  · have hcard := hcnt D.q D.rq hqp hBq hqQ hrq hns
+    unfold PolyCtx.μnode
+    calc L13 C.P.N 2.04 ≤ L13 C.P.N 3.99 * (L13 C.P.N (-0.97) * L13 C.P.N (-0.97)) := by
+          rw [L13_mul, L13_mul]; exact L13_mono_of_nonneg hlam0 (by norm_num)
+      _ ≤ (C.P.latBoxPrim D.q D.rq).card * (L13 C.P.N (-0.97) * L13 C.P.N (-0.97)) :=
+          mul_le_mul_of_nonneg_right hcard (by positivity)
+      _ = ∑ _w ∈ C.P.latBoxPrim D.q D.rq, L13 C.P.N (-0.97) * L13 C.P.N (-0.97) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum fun w hw =>
+          mul_le_mul (hν1 w hw) (hν2 w hw) hL97.le (hL97.le.trans (hν1 w hw))
+  · intro w hw w' hw'
+    obtain ⟨x2, x1, b2, n2, b1, n1⟩ := hrange w hw
+    obtain ⟨x2', x1', b2', n2', b1', n1'⟩ := hrange w' hw'
+    have c1 := hc k (X1 w') (X1 w) 0.96 0.96 hk2 hkJ le_rfl le_rfl
+      (Params.alg_case hP hL hj hqb (hpt w' hw')).1 (Params.alg_case hP hL hj hqb (hpt w hw)).1
+      b1' n1' b1 n1 (hdiff1 w hw w' hw')
+    have c2 := hc k (X2 w') (X2 w) 0.96 0.96 hk2 hkJ le_rfl le_rfl
+      (Params.alg_case hP hL hj hqb (hpt w' hw')).2 (Params.alg_case hP hL hj hqb (hpt w hw)).2
+      b2' n2' b2 n2 (hdiff w hw w' hw')
+    have e1 : C.ν1 D w ≤ (log C.P.N) ^ 5 * C.ν1 D w' := by
+      unfold PolyCtx.ν1 PolyCtx.tuned1
+      simp only [X1, X2] at c1; push_cast at c1 ⊢; exact c1
+    have e2 : C.ν2 D w ≤ (log C.P.N) ^ 5 * C.ν2 D w' := by
+      unfold PolyCtx.ν2 PolyCtx.tuned2
+      simp only [X2] at c2; push_cast at c2 ⊢; exact c2
+    have p1 := hL97.le.trans (hν1 w hw)
+    have p2 := hL97.le.trans (hν2 w hw)
+    have hl5 : 0 ≤ (log (C.P.N : ℝ)) ^ 5 := pow_nonneg (by linarith [hL.logN]) 5
+    unfold PolyCtx.νν
+    calc C.ν1 D w * C.ν2 D w ≤ ((log C.P.N) ^ 5 * C.ν1 D w') * ((log C.P.N) ^ 5 * C.ν2 D w') :=
+          mul_le_mul e1 e2 p2 (by nlinarith [hL97.le.trans (hν1 w' hw')])
+      _ = (log C.P.N) ^ 10 * (C.ν1 D w' * C.ν2 D w') := by ring
+
 
 /-- **L4.4(1) step (first moment, upper)** (`paper.txt:2942–3005`): shift parametrization by
 `P_anc`, Proposition 2.4, Lemma 3.5(4)(a),(3) and Lemma 4.2(3)(a),(4) give

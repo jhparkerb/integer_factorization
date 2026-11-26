@@ -150,12 +150,6 @@ theorem Params.root_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q₀ :
       exact mul_le_mul hd2 hla hlw (by linarith)
     nlinarith
 
-theorem Params.TunedGood.admissible {P : Params} {X : ℚ} {k : ℕ} {b : ℝ} (hb : b ≤ 0.96)
-    (hU : 0 ≤ Ups (P.N : ℝ)) (h : P.TunedGood X k b) :
-    P.Admissible (P.tuned X k).2 (P.tuned X k).1 := by
-  obtain ⟨h1, h2, -, -, h5, h6, h7, -, h9⟩ := h
-  exact ⟨h5, h6, h1, h2, by nlinarith, h9⟩
-
 /-! ### Skeleton steps of Lemma 4.4(2) (Pass 1, D9) -/
 
 /-- **L4.4(2) step (`X_a^{(0)} ≤ 1`)**: Lemma 3.5(1). -/
