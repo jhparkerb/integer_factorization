@@ -147,7 +147,53 @@ because `g_AP ≤ y₁^{3/10}` while `z₀ ≈ y₁^{4u₀}`, and `L_N(1/3,−1/
 theorem lemma_3_5_4a_step_params : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       0 < mAP ∧ 0 < X0 z₀ R mAP ∧ δ1 z₀ R mAP ∈ Set.Ioc 0 (1 / 2) ∧ η1 P ∈ Set.Ioc 0 (1 / 8) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, eventually_exp_loglog_le (a := 30) (η := 1 / 8) (by norm_num)
+    (by norm_num), eventually_exp_loglog_le (a := 29) (η := 1 / 2) (by norm_num) (by norm_num)]
+    with N hL h30 h29 P hPN hP y₁ u₀ z₀ R mAP hA
+  subst hPN
+  obtain ⟨⟨hadm, -, -, hz⟩, -, -, hlo, hhi⟩ := hA
+  obtain ⟨hBy, -, hu, -, -, -⟩ := hadm
+  have hu10 : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu
+  -- `log y₁ ≥ 1`
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hl := hL.lam
+  have hy0 : (0 : ℝ) < y₁ := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hBy
+  have hly : 1 ≤ log (y₁ : ℝ) := by
+    have h1 : log ((P.B : ℝ) ^ (0.99 : ℝ)) ≤ log y₁ := log_le_log (rpow_pos_of_pos hB0 _) hBy
+    rw [log_rpow hB0] at h1
+    nlinarith
+  have hκ := Params.κ0_bounds
+  -- `z₀ > 0`
+  have hz0 : (0 : ℝ) < z₀ := by
+    rcases Nat.eq_zero_or_pos z₀ with h | h
+    · exfalso
+      rw [h] at hz
+      simp only [Nat.cast_zero, log_zero, sub_zero] at hz
+      have := (abs_le.1 hz).2
+      nlinarith
+    · exact_mod_cast h
+  have he29 : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
+  have hLpos : 0 < L13 P.N (-1 / 5) := exp_pos _
+  have hH0 : 0 ≤ H mAP R := by unfold H; positivity
+  -- `X₀ > 0`
+  have hX : 0 < X0 z₀ R mAP := by
+    by_contra h; push Not at h
+    have h1 : H mAP R ≤ 0 := hhi.trans (mul_nonpos_of_nonpos_of_nonneg h he29.le)
+    have h2 : (mAP : ℝ) * R = 0 := by unfold H at h1 hH0; linarith
+    unfold X0 at h; linarith
+  have hHpos : 0 < H mAP R := lt_of_lt_of_le (mul_pos hX hLpos) hlo
+  have hm : 0 < mAP := by
+    rcases Nat.eq_zero_or_pos mAP with h | h
+    · rw [h] at hHpos; unfold H at hHpos; simp at hHpos
+    · exact h
+  refine ⟨hm, hX, ⟨div_pos hHpos hX, ?_⟩, ⟨exp_pos _, ?_⟩⟩
+  · unfold δ1
+    rw [div_le_iff₀ hX]
+    have : exp (-29 * P.llN ^ 2) ≤ 1 / 2 := by unfold Params.llN; exact h29
+    nlinarith
+  · unfold η1 Params.llN; exact h30
+
 
 /-- **L3.5(4a) step (reduction to `m′`)** (`paper.txt:1662–1680`): "Because `g_AP ≤ y₁^{3/10} <
 y₁/2`, every representation `n = m₁p₁⋯p_{4u₀−1}` with `g_AP ∣ n` has `gcd(g_AP, p₁⋯p_{4u₀−1}) = 1`,
