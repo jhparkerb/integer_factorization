@@ -211,4 +211,17 @@ theorem two_exp_add_one_le {x : ℝ} (hx : 0 ≤ x) : 2 * exp x + 1 ≤ exp (x +
   have h1 : 1 ≤ exp x := one_le_exp hx
   rw [exp_add]; nlinarith [three_le_exp_two]
 
+/-- `ω(N) ≤ log₂ N`, as `ω(N) log 2 ≤ log N`. -/
+theorem card_primeFactors_mul_log_two_le (N : ℕ) :
+    (N.primeFactors.card : ℝ) * log 2 ≤ log N := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  have h1 : 2 ^ N.primeFactors.card ≤ ∏ p ∈ N.primeFactors, p := by
+    simpa using Finset.pow_card_le_prod N.primeFactors id 2
+      fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
+  have h2 : ∏ p ∈ N.primeFactors, p ≤ N := Nat.le_of_dvd hN (Nat.prod_primeFactors_dvd N)
+  have h3 : ((2 : ℕ) ^ N.primeFactors.card : ℝ) ≤ N := by exact_mod_cast h1.trans h2
+  have := log_le_log (by positivity) h3
+  rwa [Nat.cast_ofNat, log_pow] at this
+
 end IntegerFactorization

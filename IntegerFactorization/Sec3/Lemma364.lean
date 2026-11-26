@@ -79,6 +79,99 @@ noncomputable def AcleanSet (g₀ g₁ : ℕ) (D : AncestorData) : Finset (ℤ �
 
 end Params
 
+/-! ### The sublattice bound (3.2), second half -/
+
+namespace Params
+
+variable {P : Params}
+
+/-- Box bound: for `w, w' ∈ B_q`, `32 |b'a − a'b| ≤ 5 E_q²`. -/
+theorem Bq_det_bound {q : ℕ} {w w' : ℤ × ℤ} (hw : w ∈ P.Bq q) (hw' : w' ∈ P.Bq q) :
+    32 * |w'.2 * w.1 - w.2 * w'.1| ≤ 5 * (P.Efun q : ℤ) ^ 2 := by
+  simp only [Bq, Finset.mem_product, Finset.mem_Icc, Int.ceil_le, Int.le_floor] at hw hw'
+  obtain ⟨⟨ha1, ha2⟩, hb1, hb2⟩ := hw
+  obtain ⟨⟨ha1', ha2'⟩, hb1', hb2'⟩ := hw'
+  have qa1 : 3 * (P.Efun q : ℚ) ≤ 4 * (w.1 : ℚ) := by linarith
+  have qa1' : 3 * (P.Efun q : ℚ) ≤ 4 * (w'.1 : ℚ) := by linarith
+  have qb1 : (P.Efun q : ℚ) ≤ 8 * (w.2 : ℚ) := by linarith
+  have qb1' : (P.Efun q : ℚ) ≤ 8 * (w'.2 : ℚ) := by linarith
+  have qb2 : 4 * (w.2 : ℚ) ≤ (P.Efun q : ℚ) := by linarith
+  have qb2' : 4 * (w'.2 : ℚ) ≤ (P.Efun q : ℚ) := by linarith
+  have za1 : 3 * (P.Efun q : ℤ) ≤ 4 * w.1 := by exact_mod_cast qa1
+  have za1' : 3 * (P.Efun q : ℤ) ≤ 4 * w'.1 := by exact_mod_cast qa1'
+  have zb1 : (P.Efun q : ℤ) ≤ 8 * w.2 := by exact_mod_cast qb1
+  have zb1' : (P.Efun q : ℤ) ≤ 8 * w'.2 := by exact_mod_cast qb1'
+  have zb2 : 4 * w.2 ≤ (P.Efun q : ℤ) := by exact_mod_cast qb2
+  have zb2' : 4 * w'.2 ≤ (P.Efun q : ℤ) := by exact_mod_cast qb2'
+  have hE : (0 : ℤ) ≤ (P.Efun q : ℤ) := by positivity
+  rw [show (32 : ℤ) * |w'.2 * w.1 - w.2 * w'.1| = |32 * (w'.2 * w.1 - w.2 * w'.1)| by
+    rw [abs_mul]; norm_num, abs_le]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left ha2 (show 0 ≤ 4 * w'.2 by linarith),
+    mul_le_mul_of_nonneg_left ha2' (show 0 ≤ 4 * w.2 by linarith)]
+
+theorem Bq_nonneg {q : ℕ} {w : ℤ × ℤ} (hw : w ∈ P.Bq q) : 0 ≤ w.1 ∧ 0 ≤ w.2 := by
+  simp only [Bq, Finset.mem_product, Finset.mem_Icc] at hw
+  exact ⟨le_trans (Int.ceil_nonneg (by positivity)) hw.1.1,
+    le_trans (Int.ceil_nonneg (by positivity)) hw.2.1⟩
+
+/-- Primitive nonnegative proportional pairs are equal. -/
+theorem eq_of_cross_eq_zero {w w' : ℤ × ℤ} (h1 : 0 ≤ w.1) (h2 : 0 ≤ w.2) (h1' : 0 ≤ w'.1)
+    (h2' : 0 ≤ w'.2) (hp : Int.gcd w.1 w.2 = 1) (hp' : Int.gcd w'.1 w'.2 = 1)
+    (h : w'.2 * w.1 - w.2 * w'.1 = 0) : w = w' := by
+  have hc : IsCoprime w.1 w.2 := Int.isCoprime_iff_gcd_eq_one.2 hp
+  have hc' : IsCoprime w'.1 w'.2 := Int.isCoprime_iff_gcd_eq_one.2 hp'
+  have e : w'.2 * w.1 = w.2 * w'.1 := by linarith
+  have d1 : w.1 ∣ w'.1 := hc.dvd_of_dvd_mul_left ⟨w'.2, by linarith⟩
+  have d2 : w'.1 ∣ w.1 := hc'.dvd_of_dvd_mul_left ⟨w.2, by linarith⟩
+  have ha : w.1 = w'.1 := Int.dvd_antisymm h1 h1' d1 d2
+  rcases eq_or_ne w.1 0 with h0 | h0
+  · have hb : w.2 = 1 := by
+      rw [h0, Int.gcd_zero_left] at hp; omega
+    have hb' : w'.2 = 1 := by
+      rw [← ha, h0, Int.gcd_zero_left] at hp'; omega
+    exact Prod.ext ha (hb.trans hb'.symm)
+  · rw [ha] at e
+    have : w'.2 = w.2 := by
+      have h0' : w'.1 ≠ 0 := ha ▸ h0
+      exact mul_right_cancel₀ h0' (by linarith)
+    exact Prod.ext ha this.symm
+
+/-- Two primitive points of `Λ_{q,r_q} ∩ B_q` on the line `m ∣ a g₁ − b g₀` coincide when
+`32 · qm > 5E_q²` (the second half of (3.2)). -/
+theorem latBoxPrim_eq_of_dvd {q rq g₀ g₁ m : ℕ} {w w' : ℤ × ℤ}
+    (hw : w ∈ P.latBoxPrim q rq) (hw' : w' ∈ P.latBoxPrim q rq)
+    (hmq : Nat.Coprime m q) (hmg : Nat.Coprime m g₁)
+    (hd : (m : ℤ) ∣ w.1 * g₁ - w.2 * g₀) (hd' : (m : ℤ) ∣ w'.1 * g₁ - w'.2 * g₀)
+    (hbig : 5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ)) : w = w' := by
+  simp only [latBoxPrim, latBox, Finset.mem_filter] at hw hw'
+  obtain ⟨⟨hB, hL⟩, hp⟩ := hw
+  obtain ⟨⟨hB', hL'⟩, hp'⟩ := hw'
+  have hdet := Bq_det_bound hB hB'
+  set δ := w'.2 * w.1 - w.2 * w'.1 with hδ
+  -- `q ∣ δ`
+  have hq : (q : ℤ) ∣ δ := by
+    obtain ⟨k, hk⟩ := hL; obtain ⟨k', hk'⟩ := hL'
+    exact ⟨w'.2 * k - w.2 * k', by rw [hδ]; linear_combination w'.2 * hk - w.2 * hk'⟩
+  -- `m ∣ δ`
+  have hm : (m : ℤ) ∣ δ := by
+    have h1 : (m : ℤ) ∣ g₁ * δ := by
+      have : (g₁ : ℤ) * δ = w'.2 * (w.1 * g₁ - w.2 * g₀) - w.2 * (w'.1 * g₁ - w'.2 * g₀) := by
+        rw [hδ]; ring
+      rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
+    exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmg)).dvd_of_dvd_mul_left h1
+  have hqm : ((q * m : ℕ) : ℤ) ∣ δ := by
+    push_cast
+    exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmq.symm)).mul_dvd hq hm
+  have hδ0 : δ = 0 := by
+    by_contra h0
+    have := Int.le_of_dvd (abs_pos.2 h0) ((dvd_abs _ _).2 hqm)
+    linarith
+  -- primitive, positive, proportional ⇒ equal
+  exact eq_of_cross_eq_zero (Bq_nonneg hB).1 (Bq_nonneg hB).2 (Bq_nonneg hB').1
+    (Bq_nonneg hB').2 hp hp' hδ0
+
+end Params
+
 /-! ### Skeleton steps of Lemma 3.6(4) (Pass 1, D9) -/
 
 /-- **L3.6(4) step (size of `A₀`)** (`paper.txt:2128`): by (2), `|A₀| ≥ E_q²/(60q) ≥
@@ -93,7 +186,92 @@ open Classical in
 theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondN g₀ g₁ w).card : ℝ) ≤
       log P.N / log 2 := by
-  sorry
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_Lambda13_ge 10] with N hΛ P hPN hP g₀ g₁ D hD
+  subst hPN
+  obtain ⟨hbase, hqp, hBq, hqQ, hqexc, -, -⟩ := hD
+  obtain ⟨hbase_nodiv, -, -, -, -, -, hcopN⟩ := hbase
+  have hΛh := abs_le.1 hP.Λ13h_near
+  set L := (P.Λ13h : ℝ) with hLdef
+  have hL1 : 1 ≤ L := by linarith
+  have hN0 : P.N ≠ 0 := by have := hP.four_le_N; omega
+  -- `q ∤ N`
+  have hqN : ¬ D.q ∣ P.N := by
+    intro h; apply hqexc
+    simp only [Params.Qexc, Finset.mem_filter, Finset.mem_Ioc]
+    exact ⟨⟨hBq, hqQ⟩, hqp, Or.inl h⟩
+  -- size: `5E² < 32 q p` for every prime `p > B`
+  have hq0 : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
+  have hE := (Params.expWin_bounds (hP.E_win D.q hBq hqQ)).2
+  have hBw := (Params.expWin_bounds hP.B_win).1
+  have hsq : exp (log (sqrt D.q / 8) + 2 * L) = sqrt D.q / 8 * exp (2 * L) := by
+    rw [exp_add, exp_log (by positivity)]
+  rw [hsq] at hE
+  have hbig : ∀ p : ℕ, P.B < p → 5 * (P.Efun D.q : ℤ) ^ 2 < 32 * (D.q * p : ℕ) := by
+    intro p hp
+    have hpB : (P.B : ℝ) + 1 ≤ p := by exact_mod_cast hp
+    have e4 : exp (4 * L) ≤ (P.B : ℝ) := by
+      have : exp (4 * L) * 2 + 2 ≤ exp (18 * L) := by
+        have h14 : exp (18 * L) = exp (4 * L) * exp (14 * L) := by rw [← exp_add]; ring_nf
+        have : 4 ≤ exp (14 * L) := by linarith [add_one_le_exp (14 * L)]
+        have : 1 ≤ exp (4 * L) := one_le_exp (by linarith)
+        nlinarith
+      linarith
+    have hsq2 : sqrt (D.q : ℝ) ^ 2 = D.q := sq_sqrt hq0.le
+    have hE0 : (0 : ℝ) ≤ P.Efun D.q := by positivity
+    have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
+    have hEsq : ((P.Efun D.q : ℝ)) ^ 2 ≤ 2 * (D.q * exp (4 * L) / 16) + 2 := by
+      have := pow_le_pow_left₀ hE0 hE 2
+      nlinarith [sq_nonneg (sqrt D.q / 8 * exp (2 * L) * 2 - 1)]
+    have h1 : (1 : ℝ) ≤ D.q * exp (4 * L) := by
+      have : (1 : ℝ) ≤ D.q := by exact_mod_cast hqp.one_lt.le
+      nlinarith [one_le_exp (show 0 ≤ 4 * L by linarith)]
+    have : (5 : ℝ) * (P.Efun D.q : ℝ) ^ 2 < 32 * (D.q * p) := by
+      have : D.q * exp (4 * L) ≤ (D.q : ℝ) * p := by
+        apply mul_le_mul_of_nonneg_left _ hq0.le; linarith
+      nlinarith
+    exact_mod_cast this
+  -- injection into the prime factors of `N`
+  set F := (P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondN g₀ g₁ w
+  have hpick : ∀ w ∈ F, ∃ p ∈ P.N.primeFactors, (p : ℤ) ∣ w.1 * g₁ - w.2 * g₀ := by
+    intro w hw
+    have hg := (Finset.mem_filter.1 hw).2
+    simp only [Params.CondN] at hg
+    obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd hg
+    have hpz : (p : ℤ) ∣ ((Int.gcd (w.1 * g₁ - w.2 * g₀) P.N : ℕ) : ℤ) :=
+      Int.natCast_dvd_natCast.2 hpg
+    have h1 : (p : ℤ) ∣ w.1 * g₁ - w.2 * g₀ := hpz.trans (Int.gcd_dvd_left _ _)
+    have h2 : p ∣ P.N := Int.natCast_dvd_natCast.1 (hpz.trans (Int.gcd_dvd_right _ _))
+    exact ⟨p, Nat.mem_primeFactors.2 ⟨hp, h2, hN0⟩, h1⟩
+  choose! pk hpk using hpick
+  have hinj : Set.InjOn pk F := by
+    intro w hw w' hw' heq
+    have hw0 := (Finset.mem_filter.1 hw).1
+    have hw0' := (Finset.mem_filter.1 hw').1
+    obtain ⟨hpm, hpd⟩ := hpk w hw
+    obtain ⟨hpm', hpd'⟩ := hpk w' hw'
+    have hpp := Nat.prime_of_mem_primeFactors hpm
+    have hpN := Nat.dvd_of_mem_primeFactors hpm
+    have hpB : P.B < pk w := hbase_nodiv _ hpp hpN
+    have hmq : Nat.Coprime (pk w) D.q :=
+      (Nat.coprime_primes hpp hqp).2 (fun h => hqN (h ▸ hpN))
+    have hmg : Nat.Coprime (pk w) g₁ := by
+      refine (Nat.Prime.coprime_iff_not_dvd hpp).2 fun h => ?_
+      have h1 : pk w ∣ Nat.gcd (g₀ * g₁) P.N := Nat.dvd_gcd (dvd_mul_of_dvd_right h g₀) hpN
+      rw [hcopN] at h1
+      exact hpp.one_lt.ne' (Nat.dvd_one.1 h1)
+    rw [heq] at hpd
+    rw [← heq] at hpd'
+    exact Params.latBoxPrim_eq_of_dvd hw0 hw0' hmq hmg (by rwa [heq]) hpd' (hbig _ hpB)
+  have hcard : F.card ≤ P.N.primeFactors.card :=
+    Finset.card_le_card_of_injOn pk (fun w hw => (hpk w hw).1) hinj
+  have hω := card_primeFactors_mul_log_two_le P.N
+  have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  rw [le_div_iff₀ hl2]
+  have : (F.card : ℝ) ≤ P.N.primeFactors.card := by exact_mod_cast hcard
+  nlinarith
+
 
 open Classical in
 /-- **L3.6(4) step (condition (i))** (`paper.txt:2147–2150`): if `a*_t/b*_t ≥ 9`, (i) holds on
