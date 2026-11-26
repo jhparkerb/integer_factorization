@@ -352,70 +352,6 @@ theorem step_6_3_smoothRate (hC : ClassicalInputs) : EvParams fun P =>
 
 end IntegerFactorization
 
-namespace IntegerFactorization
-open Real
-
-namespace DOut
-variable {α β γ : Type}
-
-/-- `FAIL`. -/
-def IsFail : DOut α → Prop
-  | .fail => True
-  | _ => False
-
-/-- Failure probability. -/
-noncomputable def pfail (d : Dist (DOut α)) : ℝ := d.prob IsFail
-
-theorem pfail_bindD_le {d : Dist (DOut α)} {f : α → Dist (DOut β)} (hd : d.Valid) {ε : ℝ}
-    (hε : 0 ≤ ε) (hf : ∀ a, pfail (f a) ≤ ε) : pfail (bindD d f) ≤ pfail d + ε := by
-  classical
-  unfold pfail Dist.prob bindD
-  rw [Dist.expect_bind]
-  have h : ∀ o : DOut α, ((match o with
-      | .fail => Dist.pure .fail
-      | .split g => Dist.pure (.split g)
-      | .ok a => f a) : Dist (DOut β)).expect (fun o => if IsFail o then (1 : ℝ) else 0) ≤
-      (if IsFail o then 1 else 0) + ε := by
-    intro o
-    cases o with
-    | fail => simp [IsFail, hε]
-    | split g => simp [IsFail, hε]
-    | ok a =>
-      have := hf a
-      unfold pfail Dist.prob at this
-      have e : ¬ IsFail (DOut.ok a : DOut α) := id
-      simp only [e, if_false, zero_add]
-      exact this
-  calc _ ≤ d.expect (fun o => (if IsFail o then (1 : ℝ) else 0) + ε) :=
-        Dist.expect_mono hd.1 fun o _ => h o
-    _ = _ := by
-        rw [Dist.expect_add]
-        have : d.expect (fun _ => ε) = ε := by
-          have := Dist.expect_const_mul d ε (fun _ => 1)
-          simp only [mul_one] at this; rw [this]; have := hd.2; unfold Dist.mass at this
-          rw [this, mul_one]
-        rw [this]
-
-theorem valid_seqList' {l : List γ} {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
-    (seqList l f).Valid := valid_seqList l hf
-
-theorem pfail_seqList_le (l : List γ) {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
-    pfail (seqList l f) ≤ (l.map fun x => pfail (f x)).sum := by
-  induction l with
-  | nil => simp [seqList, pfail, Dist.prob, IsFail]
-  | cons x xs ih =>
-    simp only [seqList, List.map_cons, List.sum_cons]
-    have h0 : ∀ y, 0 ≤ pfail (f y) := fun y => Dist.prob_nonneg (hf y).1 _
-    have hs : 0 ≤ (xs.map fun x => pfail (f x)).sum := List.sum_nonneg fun z hz => by
-      obtain ⟨y, -, rfl⟩ := List.mem_map.1 hz; exact h0 y
-    refine (pfail_bindD_le (hf x) hs fun r => ?_)
-    have h1 := pfail_bindD_le (d := seqList xs f)
-      (f := fun rs => (Dist.pure (.ok (r ++ rs)) : Dist (DOut (List β)))) (valid_seqList xs hf)
-      le_rfl (fun _ => by simp [pfail, Dist.prob, IsFail])
-    linarith
-
-end DOut
-end IntegerFactorization
 
 namespace IntegerFactorization
 open Real Phase
@@ -588,20 +524,6 @@ theorem side_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {g₀ g₁ : ℕ
 
 end IntegerFactorization
 
-namespace IntegerFactorization
-open Real Phase
-
-theorem pfail_add_notFail {X : DescCtx} (q : ℕ) :
-    DOut.pfail (X.descentTree q) = 1 - (X.descentTree q).prob DescCtx.NotFail := by
-  classical
-  have hv := X.valid_descentTree q
-  unfold DOut.pfail Dist.prob
-  rw [← Dist.expect_one_sub hv]
-  apply Dist.expect_congr
-  intro o _
-  cases o <;> simp [DOut.IsFail, DescCtx.NotFail]
-
-end IntegerFactorization
 
 namespace IntegerFactorization
 
