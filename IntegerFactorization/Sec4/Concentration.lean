@@ -4,8 +4,9 @@ import IntegerFactorization.Sec4.Level0
 # Lemma 4.4 — local second-moment concentration across all descent levels
 (`paper.txt:2855–3128`) — items L4.4(1), L4.4(2)
 
-The statement and proof skeleton of L4.4(1) are in `Sec4/Lemma441.lean`; this file has the
-definitions, the algebra of the product expectation `E2`, and L4.4(2).
+The statements and proof skeletons of L4.4(1), L4.4(2) are in `Sec4/Lemma441.lean`,
+`Sec4/Lemma442.lean`; this file has the definitions and the algebra of the product expectation
+`E2`.
 
 Notation: the paper's sides `ι` (the side carrying the special prime `q`) and `ι' = 3 − ι` are
 written `S` ("special") and `O` ("other"). The statement is symmetric in `ι`, so the index is not
@@ -209,20 +210,5 @@ def Esk0 (w : ℤ × ℤ) (c : C.Vec) : Prop :=
   ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ C.f c w.1 w.2
 
 end PolyCtx
-
-open Classical in
-/-- **L4.4(2)** level-0 rational roots, under `P_Lap` (`lap = true`) and `P₀` (`lap = false`). -/
-theorem lemma_4_4_2 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
-    C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox →
-    ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      L13 P.N 2.80 ≤ C.μroot q₀ ∧
-      ∀ lap : Bool,
-        let U := if lap then C.LNBt else C.Bt
-        (∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, C.E0 U (C.X0a w) ≤ (1 + exp (-26 * P.llN ^ 2)) * C.ν0 w) ∧
-        C.E0 U (fun c => if ∑ w ∈ P.Rq0 C.g₀ C.g₁ q₀, C.X0a w c < C.μroot q₀ / 2 then 1 else 0)
-          ≤ exp (-25 * P.llN ^ 2) ∧
-        C.E0 U (fun c => ∑ w ∈ P.Rq0 C.g₀ C.g₁ q₀, if C.Esk0 w c then C.X0a w c else 0) ≤
-          L13 P.N (-0.4) * C.μroot q₀ := by
-  sorry
 
 end IntegerFactorization
