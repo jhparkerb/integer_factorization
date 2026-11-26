@@ -534,44 +534,6 @@ theorem Params.Y_one_lt {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
   have := (log_lt_log_iff hY0 hq0).1 this
   exact_mod_cast this
 
-/-- On `Λ_{q,r_q}`, `f(a, b) ≡ b^d f(r_q, 1) (mod q)`. -/
-theorem PolyCtx.f_zmod_eq (C : PolyCtx) (c : C.Vec) {q rq : ℕ} {w : ℤ × ℤ}
-    (hw : Params.InLam q rq w) :
-    ((C.f c w.1 w.2 : ℤ) : ZMod q) = ((w.2 : ℤ) : ZMod q) ^ C.d * ((C.f c rq 1 : ℤ) : ZMod q) := by
-  have hw' : ((w.1 : ℤ) : ZMod q) = (rq : ZMod q) * (w.2 : ZMod q) := by
-    have := (ZMod.intCast_zmod_eq_zero_iff_dvd (w.1 - (rq : ℤ) * w.2) q).2 hw
-    push_cast at this; linear_combination this
-  unfold PolyCtx.f
-  push_cast
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [hw', mul_pow, one_pow, mul_one]
-  have hi : (i : ℕ) + (C.d - i) = C.d := by have := i.2; omega
-  calc ((C.coeff c i : ℤ) : ZMod q) * (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
-        ((w.2 : ℤ) : ZMod q) ^ (C.d - i)
-      = ((C.coeff c i : ℤ) : ZMod q) * ((rq : ℕ) : ZMod q) ^ (i : ℕ) *
-        (((w.2 : ℤ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (C.d - i)) := by ring
-    _ = _ := by rw [← pow_add, hi]; ring
-
-/-- `p ∣ f(a, b)`, `p ∤ b` give `p ∣ f(a b⁻¹ mod p, 1)`. -/
-theorem PolyCtx.dvd_f_childRes (C : PolyCtx) (c : C.Vec) {p : ℕ} (hp : p.Prime) {w : ℤ × ℤ}
-    (hb : ¬ (p : ℤ) ∣ w.2) (h : (p : ℤ) ∣ C.f c w.1 w.2) :
-    (p : ℤ) ∣ C.f c (DescCtx.childRes p w) 1 := by
-  have := Fact.mk hp
-  have hb0 : ((w.2 : ℤ) : ZMod p) ≠ 0 := fun h0 => hb ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 h0)
-  have hLam : Params.InLam p (DescCtx.childRes p w) w := by
-    show (p : ℤ) ∣ w.1 - (DescCtx.childRes p w : ℤ) * w.2
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    unfold DescCtx.childRes
-    rw [ZMod.natCast_zmod_val, mul_assoc, inv_mul_cancel₀ hb0, mul_one, sub_self]
-  have e := C.f_zmod_eq c hLam
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
-  rw [e] at h
-  rcases mul_eq_zero.1 h with h' | h'
-  · exact absurd h' (pow_ne_zero _ hb0)
-  · exact_mod_cast h'
-
 /-- **Root cancel step (child count)** (`paper.txt:3348–3352`): the candidate children of the root
 are primes `> B` dividing `f₁(a₀) ∈ [1, ½√N]`, so there are at most `log₂ N`. -/
 theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
