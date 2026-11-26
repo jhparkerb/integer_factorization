@@ -1,0 +1,455 @@
+import IntegerFactorization.Sec3.LatticeBox
+
+/-!
+# Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`
+(`paper.txt:1996–2032, 2123–2277`), item L3.6(4)
+
+Depth 1 (D9): `lemma_3_6_4` is proved from sorried skeleton steps `lemma_3_6_4_step_*`, one per
+claim of the paper's proof.
+
+* **Pruning to `A⁰_clean`** (`lemma_3_6_4_A0clean`, proved): `A₀ \ A⁰_clean` is covered by the
+  five deletions of the paper (coprimality to `N`, (i), (iii′), (ii) on points obeying (iii′),
+  and `A_alg \ A⁰_clean`), so `|A₀ \ A⁰_clean| ≤ e^{−35(ln ln N)²}|A₀|` with `|A₀| ≥ L_N(1/3,3.99)`.
+* **The `f♭` dichotomy** (`lemma_3_6_4_flat_small`, proved): for `f ∈ S_bad` dividing
+  `m_AP(a₁, a₂)` on `A⁰_clean`, `f'' := f/gcd(f,3)` obeys `f'' ≥ L_N(1/3,10.6)` (`step_fpp_lower`)
+  and `f'' ≤ f♭ K₀^r E_gcd^r L_N(1/3,4.01)` (`step_fpp_upper`, the classes (a)–(c)); so
+  `f♭ > H₀`, and the pairs with `f♭ > H₀` are few (`step_flat_large`).
+* **Final pruning** (`lemma_3_6_4`, proved): `A_clean` is the set of `a₁ ∈ A⁰_clean` with at most
+  `¼|A⁰_clean|` partners `a₂` failing the `S_bad` condition; Markov's inequality (by double
+  counting the ordered pairs) bounds `|A⁰_clean \ A_clean| ≤ 4L_N(1/3,1.50)`, and the partner count
+  uses the wedge bound `step_wedge`.
+-/
+
+namespace IntegerFactorization
+
+open Real
+
+/-- Markov's inequality in counting form. -/
+theorem markov_count {α : Type*} (I : Finset α) (p : α → Prop) [DecidablePred p] (f : α → ℝ)
+    (hf : ∀ x ∈ I, 0 ≤ f x) (t : ℝ) (ht : ∀ x ∈ I, p x → t ≤ f x) :
+    t * ((I.filter p).card : ℝ) ≤ ∑ x ∈ I, f x := by
+  calc t * ((I.filter p).card : ℝ) = ∑ x ∈ I.filter p, t := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ ∑ x ∈ I.filter p, f x :=
+        Finset.sum_le_sum fun x hx => ht x (Finset.mem_filter.1 hx).1 (Finset.mem_filter.1 hx).2
+    _ ≤ ∑ x ∈ I, f x :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun x hx _ => hf x hx
+
+namespace Params
+
+variable (P : Params)
+
+/-! ### Objects of the proof -/
+
+/-- `gcd(a g₁ − b g₀, N) = 1`. -/
+def CondN (g₀ g₁ : ℕ) (w : ℤ × ℤ) : Prop := Int.gcd (w.1 * g₁ - w.2 * g₀) P.N = 1
+
+/-- Condition (i) at `t`: `M_wed Δ_t(a) ≥ a*_t E_q`. -/
+def CondI (D : AncestorData) (t : Fin D.r) (w : ℤ × ℤ) : Prop :=
+  (D.astar t).1 * P.Efun D.q ≤ P.Mwed * D.Δ t w
+
+/-- Condition (ii) at `t`. -/
+def CondII (D : AncestorData) (t : Fin D.r) (w : ℤ × ℤ) : Prop :=
+  Nat.gcd (D.Δ' t w) (D.ystar t) ≤ P.Egcd ∧
+    (∏ p ∈ (Nat.gcd (D.Δ' t w) D.Ranc).primeFactors, p) ≤ P.Egcd
+
+/-- Condition (iii′) at `t`. -/
+def CondIII (D : AncestorData) (t : Fin D.r) (w : ℤ × ℤ) : Prop :=
+  (∏ p ∈ (D.Δ' t w).primeFactors.filter
+      (fun p => p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p),
+    p ^ min ((D.Δ' t w).factorization p) (P.eH0 p)) ≤ P.K0
+
+/-- `f'' = f / gcd(f, 3)`. -/
+def fpp (f : ℕ) : ℕ := f / Nat.gcd f 3
+
+/-- `f♭ = ∏_{p^α ∥ f''} p^{⌈α/V⌉}`. -/
+def fflat (V f : ℕ) : ℕ :=
+  ∏ p ∈ (fpp f).primeFactors, p ^ (((fpp f).factorization p + V - 1) / V)
+
+open Classical in
+/-- The number of `a₂ ∈ A⁰_clean \ {a₁}` such that some `f ∈ S_bad` divides `m_AP(a₁, a₂)`. -/
+noncomputable def badCount (g₀ g₁ : ℕ) (D : AncestorData) (w₁ : ℤ × ℤ) : ℕ :=
+  ((P.A0clean g₀ g₁ D).filter fun w₂ => w₂ ≠ w₁ ∧ ∃ f ∈ P.Sbad, f ∣ mAP D w₁ w₂).card
+
+open Classical in
+/-- `A_clean`: the `a₁ ∈ A⁰_clean` with `badCount(a₁) ≤ ¼|A⁰_clean|`. -/
+noncomputable def AcleanSet (g₀ g₁ : ℕ) (D : AncestorData) : Finset (ℤ × ℤ) :=
+  (P.A0clean g₀ g₁ D).filter fun w => 4 * P.badCount g₀ g₁ D w ≤ (P.A0clean g₀ g₁ D).card
+
+end Params
+
+/-! ### Skeleton steps of Lemma 3.6(4) (Pass 1, D9) -/
+
+/-- **L3.6(4) step (size of `A₀`)** (`paper.txt:2128`): by (2), `|A₀| ≥ E_q²/(60q) ≥
+L_N(1/3,3.99)`. -/
+theorem lemma_3_6_4_step_A0 : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    L13 P.N 3.99 ≤ (P.latBoxPrim D.q D.rq).card := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (coprimality to `N`)** (`paper.txt:2145–2146`): each prime `p ∣ N` has
+`p > B > H₀ > E_q²/q`, so by (3.2) it deletes at most one point; `ω(N) ≤ log₂ N`. -/
+theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    (((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondN g₀ g₁ w).card : ℝ) ≤
+      log P.N / log 2 := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (condition (i))** (`paper.txt:2147–2150`): if `a*_t/b*_t ≥ 9`, (i) holds on
+all of `B_q`; otherwise failure confines `(a, b)` to a strip of area `≤ 3E_q²/M_wed`, deleting at
+most `3rE_q²/(qM_wed) ≤ e^{−44(ln ln N)²}|A₀|` points. -/
+theorem lemma_3_6_4_step_i : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondI D t w).card : ℝ) ≤
+      exp (-44 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (condition (iii′))** (`paper.txt:2157–2165`): a failing product has a
+powerful prefix `s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)`; counting powerful integers and (3.2) give
+at most `r(120E_q²/(qK₀^{1/2}) + 3(K₀H₀)^{1/2}) ≤ e^{−78(ln ln N)²}|A₀|` points. -/
+theorem lemma_3_6_4_step_iii : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondIII D t w).card : ℝ) ≤
+      exp (-78 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (condition (ii))** (`paper.txt:2166–2195`): for `Y ∈ {y*_t, R_anc}`, large
+prime factors and high prime powers delete `≤ e^{−150(ln ln N)²}|A₀|` points each; on the
+remaining points obeying (iii′), the `m`-th moment of `S(a) = ∑_{p ∈ P_Y, p ∣ Δ_t(a)} ln p` and
+Markov's inequality delete `≤ e^{−39(ln ln N)²}|A₀|` more. Summed over the `2r` choices of
+`(t, Y)`. -/
+theorem lemma_3_6_4_step_ii : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    (((P.latBoxPrim D.q D.rq).filter fun w =>
+        (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w).card : ℝ) ≤
+      exp (-38 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
+  sorry
+
+/-- **L3.6(4) step (`A_alg \ A⁰_clean`)** (`paper.txt:2152–2156`): each prime `p` dividing some
+`f ∈ S_bad` has `p ≠ q` and `p^{e_{H₀}(p)+1} > H₀ > E_q²/q`, so by (3.2) it deletes at most one
+point per `(t, p)`: at most `r (log₂ N) |S_bad| ≤ L_N(1/3,1.50)` points (L3.6(1)). -/
+theorem lemma_3_6_4_step_clean (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+      ((P.Aalg g₀ g₁ D \ P.A0clean g₀ g₁ D).card : ℝ) ≤ L13 P.N 1.50 := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (wedge)** (`paper.txt:2199–2202`): `|b₂a₁ − a₂b₁| < E_q²/M_pair` confines
+`(a₁, b₁) ∈ B_q` to a strip `|a₁ − (a₂/b₂)b₁| < 8E_q/M_pair`, hitting at most
+`9E_q²/(qM_pair) ≤ ½L_N(1/3,−0.14)|A⁰_clean|` points. -/
+theorem lemma_3_6_4_step_wedge (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
+      ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
+          ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N).card :
+          ℝ) ≤ 1 / 2 * L13 P.N (-0.14) * (P.A0clean g₀ g₁ D).card := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (`f♭ > H₀`)** (`paper.txt:2209–2216`): with `V = {a*_0, …, a*_{r−1}, a₂}`,
+pigeonhole puts each `p^{⌈α/V⌉}` on some `|b_v a₁ − a_v b₁|`. Either some `p^β ∥ f♭` exceeds
+`H₀ > E_q²/q` (at most `V` points by (3.2)), or a prefix `f♭₀ ∈ (H₀, H₀²]` with
+`V^{ω(f♭₀)} = L_N(1/3, o(1))` maps `{p ∣ f♭₀} → V`, each a congruence modulo `f♭₀` hitting at
+most one point. Summing over `|S_bad| ≤ L_N(1/3,1.48)`. -/
+theorem lemma_3_6_4_step_flat_large (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
+      ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
+          ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ ∧ P.H0 < Params.fflat (D.r + 1) f).card : ℝ) ≤
+        L13 P.N 1.50 := by
+  sorry
+
+/-- **L3.6(4) step (lower bound on `f''`)** (`paper.txt:2204–2206`): `f ∈ F_bad(y, u₀)` has
+`f > y^{3/5} ≥ (B^{0.99})^{3/5}`, so `f'' ≥ f/3 ≥ L_N(1/3,10.6)`. -/
+theorem lemma_3_6_4_step_fpp_lower : EvParams fun P =>
+    ∀ f ∈ P.Sbad, L13 P.N 10.6 ≤ Params.fpp f := by
+  sorry
+
+/-- **L3.6(4) step (upper bound on `f''`)** (`paper.txt:2217–2241`): `f''` is prime to `q`
+(`q ∉ Q_exc`) and divides `(∏_t Δ'_t(a₁)) · |b₂a₁ − a₂b₁|/q`. The prime-power factors of
+`∏_t gcd(f'', Δ'_t(a₁))` split into (a) `γ_t(p) ≥ 2` (at most `K₀^r`, by (iii′) and
+`A⁰_clean`), (b) `γ_t(p) = 1` at `≥ 2` indices (at most `E_gcd^r`, as `p ∣ R_anc`, by (ii)),
+(c) `γ_t(p) = 1` at one index (dividing `f♭`); and `|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
+theorem lemma_3_6_4_step_fpp_upper : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D,
+      w₁ ≠ w₂ → ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ →
+        (Params.fpp f : ℝ) ≤
+          Params.fflat (D.r + 1) f * (P.K0 : ℝ) ^ D.r * (P.Egcd : ℝ) ^ D.r * L13 P.N 4.01 := by
+  sorry
+
+/-- **L3.6(4) step (numerics)**. -/
+theorem lemma_3_6_4_step_numeric : EvParams fun P =>
+    (∀ r ≤ (P.J + 1) / 2,
+      (P.H0 : ℝ) * (P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r * L13 P.N 4.01 < L13 P.N 10.6) ∧
+    log P.N / log 2 + L13 P.N 1.50 ≤ exp (-36 * P.llN ^ 2) * L13 P.N 3.99 ∧
+    exp (-44 * P.llN ^ 2) + exp (-78 * P.llN ^ 2) + exp (-38 * P.llN ^ 2) +
+      exp (-36 * P.llN ^ 2) ≤ exp (-35 * P.llN ^ 2) ∧
+    4 * L13 P.N 1.50 ≤ (exp (-34 * P.llN ^ 2) - exp (-35 * P.llN ^ 2)) * L13 P.N 3.99 ∧
+    exp (-35 * P.llN ^ 2) ≤ 1 / 2 ∧ L13 P.N (-0.14) ≤ 1 / 2 ∧
+    1 + 8 * L13 P.N 1.50 < L13 P.N 3.99 / 4 := by
+  sorry
+
+/-! ### Assembly -/
+
+namespace Params
+
+variable {P : Params}
+
+open Classical
+
+theorem mem_Aalg {g₀ g₁ : ℕ} {D : AncestorData} {w : ℤ × ℤ} :
+    w ∈ P.Aalg g₀ g₁ D ↔ w ∈ P.latBoxPrim D.q D.rq ∧ P.CondN g₀ g₁ w ∧
+      ∀ t, P.CondI D t w ∧ P.CondII D t w ∧ P.CondIII D t w := by
+  unfold Aalg CondN CondI CondII CondIII
+  simp only [Finset.mem_filter, and_assoc]
+
+theorem Aalg_subset (g₀ g₁ : ℕ) (D : AncestorData) :
+    P.Aalg g₀ g₁ D ⊆ P.latBoxPrim D.q D.rq := Finset.filter_subset _ _
+
+theorem A0clean_subset_Aalg (g₀ g₁ : ℕ) (D : AncestorData) :
+    P.A0clean g₀ g₁ D ⊆ P.Aalg g₀ g₁ D := Finset.filter_subset _ _
+
+theorem A0clean_subset (g₀ g₁ : ℕ) (D : AncestorData) :
+    P.A0clean g₀ g₁ D ⊆ P.latBoxPrim D.q D.rq :=
+  (A0clean_subset_Aalg g₀ g₁ D).trans (Aalg_subset g₀ g₁ D)
+
+theorem AcleanSet_subset (g₀ g₁ : ℕ) (D : AncestorData) :
+    P.AcleanSet g₀ g₁ D ⊆ P.A0clean g₀ g₁ D := Finset.filter_subset _ _
+
+theorem natAbs_wedge_comm (w₁ w₂ : ℤ × ℤ) :
+    (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs = (w₁.2 * w₂.1 - w₂.2 * w₁.1).natAbs := by
+  rw [← Int.natAbs_neg]; ring_nf
+
+end Params
+
+open Classical in
+/-- **L3.6(4) pruning to `A⁰_clean`** (`paper.txt:2140–2196`): summing the five deletions,
+`|A₀ \ A⁰_clean| ≤ e^{−35(ln ln N)²}|A₀|`. -/
+theorem lemma_3_6_4_A0clean (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+      L13 P.N 3.99 ≤ (P.latBoxPrim D.q D.rq).card ∧
+      (1 - exp (-35 * P.llN ^ 2)) * (P.latBoxPrim D.q D.rq).card ≤ (P.A0clean g₀ g₁ D).card := by
+  have H := ((lemma_3_6_4_step_A0.and lemma_3_6_4_step_N).and
+    (lemma_3_6_4_step_i.and lemma_3_6_4_step_iii)).and
+    ((lemma_3_6_4_step_ii.and (lemma_3_6_4_step_clean hC)).and lemma_3_6_4_step_numeric)
+  refine H.mono fun P _ ⟨⟨⟨hA0, hN⟩, hi, hiii⟩, ⟨hii, hcl⟩, _, n2, n3, _⟩ => ?_
+  intro g₀ g₁ D hD
+  set A0 := P.latBoxPrim D.q D.rq with hA0def
+  set C := P.A0clean g₀ g₁ D with hC
+  have hx := hA0 g₀ g₁ D hD
+  refine ⟨hx, ?_⟩
+  set FN := A0.filter fun w => ¬ P.CondN g₀ g₁ w
+  set FI := A0.filter fun w => ∃ t, ¬ P.CondI D t w
+  set FIII := A0.filter fun w => ∃ t, ¬ P.CondIII D t w
+  set FII := A0.filter fun w => (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w
+  have hsub : A0 \ C ⊆ ((FN ∪ FI) ∪ FIII) ∪ (FII ∪ (P.Aalg g₀ g₁ D \ C)) := by
+    intro w hw
+    obtain ⟨hwA, hwC⟩ := Finset.mem_sdiff.1 hw
+    simp only [FN, FI, FIII, FII, Finset.mem_union, Finset.mem_filter, Finset.mem_sdiff]
+    by_cases hal : w ∈ P.Aalg g₀ g₁ D
+    · exact Or.inr (Or.inr ⟨hal, hwC⟩)
+    rw [Params.mem_Aalg] at hal
+    by_cases hn : P.CondN g₀ g₁ w
+    swap; · exact Or.inl (Or.inl (Or.inl ⟨hwA, hn⟩))
+    by_cases hI : ∃ t, ¬ P.CondI D t w
+    · exact Or.inl (Or.inl (Or.inr ⟨hwA, hI⟩))
+    by_cases hIII : ∃ t, ¬ P.CondIII D t w
+    · exact Or.inl (Or.inr ⟨hwA, hIII⟩)
+    push Not at hI hIII
+    refine Or.inr (Or.inl ⟨hwA, hIII, ?_⟩)
+    by_contra hII
+    push Not at hII
+    exact hal ⟨hwA, hn, fun t => ⟨hI t, hII t, hIII t⟩⟩
+  have hcard := (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+    (Nat.add_le_add ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _)) (Finset.card_union_le _ _)))
+  have hsd := Finset.card_sdiff_add_card_eq_card (Params.A0clean_subset (P := P) g₀ g₁ D)
+  have hcardR : (A0.card : ℝ) - C.card ≤ FN.card + FI.card + FIII.card +
+      (FII.card + (P.Aalg g₀ g₁ D \ C).card) := by
+    have : (A0 \ C).card + C.card = A0.card := hsd
+    have h' : ((A0 \ C).card : ℝ) + C.card = A0.card := by exact_mod_cast this
+    have h'' : ((A0 \ C).card : ℝ) ≤ FN.card + FI.card + FIII.card +
+        (FII.card + (P.Aalg g₀ g₁ D \ C).card) := by exact_mod_cast hcard
+    linarith
+  have h1 := hN g₀ g₁ D hD
+  have h2 := hi g₀ g₁ D hD
+  have h3 := hiii g₀ g₁ D hD
+  have h4 := hii g₀ g₁ D hD
+  have h5 := hcl g₀ g₁ D hD
+  have hx0 : (0 : ℝ) ≤ A0.card := Nat.cast_nonneg _
+  have h6 : exp (-36 * P.llN ^ 2) * L13 P.N 3.99 ≤ exp (-36 * P.llN ^ 2) * A0.card :=
+    mul_le_mul_of_nonneg_left hx (exp_pos _).le
+  have h7 := mul_le_mul_of_nonneg_right n3 hx0
+  linarith
+
+open Classical in
+/-- **L3.6(4) `f♭ ≤ H₀` is impossible on `A⁰_clean`** (`paper.txt:2217–2241`). -/
+theorem lemma_3_6_4_flat_small : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+    ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D, w₁ ≠ w₂ →
+      ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ → P.H0 < Params.fflat (D.r + 1) f := by
+  have H := (lemma_3_6_4_step_fpp_lower.and lemma_3_6_4_step_fpp_upper).and
+    lemma_3_6_4_step_numeric
+  refine H.mono fun P _ ⟨⟨hlo, hup⟩, n1, _⟩ => ?_
+  intro g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
+  by_contra hle
+  push Not at hle
+  have hr : D.r ≤ (P.J + 1) / 2 := hD.2.2.2.2.2.2.2.1
+  have h1 := hup g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
+  have h2 := hlo f hf
+  have h3 := n1 D.r hr
+  have hle' : (Params.fflat (D.r + 1) f : ℝ) ≤ P.H0 := by exact_mod_cast hle
+  have h4 : (Params.fflat (D.r + 1) f : ℝ) * (P.K0 : ℝ) ^ D.r * (P.Egcd : ℝ) ^ D.r *
+      L13 P.N 4.01 ≤ (P.H0 : ℝ) * (P.K0 : ℝ) ^ D.r * (P.Egcd : ℝ) ^ D.r * L13 P.N 4.01 := by
+    have : 0 ≤ L13 P.N 4.01 := (exp_pos _).le
+    gcongr
+  linarith
+
+open Classical in
+/-- **L3.6(4)(a) on `A⁰_clean`**: for `a₂ ∈ A⁰_clean`, at most `L_N(1/3,1.50)` points
+`a₁ ∈ A⁰_clean \ {a₂}` have `m_AP(a₁, a₂)` divisible by some `f ∈ S_bad`. -/
+theorem lemma_3_6_4_sbad_pairs (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
+      ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
+          ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂).card : ℝ) ≤ L13 P.N 1.50 := by
+  have H := (lemma_3_6_4_step_flat_large hC).and lemma_3_6_4_flat_small
+  refine H.mono fun P _ ⟨hl, hs⟩ => ?_
+  intro g₀ g₁ D hD w₂ hw₂
+  refine le_trans ?_ (hl g₀ g₁ D hD w₂ hw₂)
+  exact_mod_cast Finset.card_le_card fun w₁ hw => by
+    obtain ⟨hw1, f, hf, hd⟩ := Finset.mem_filter.1 hw
+    obtain ⟨hne, hw1C⟩ := Finset.mem_erase.1 hw1
+    exact Finset.mem_filter.2 ⟨hw1, f, hf, hd, hs g₀ g₁ D hD w₁ hw1C w₂ hw₂ hne f hf hd⟩
+
+-- The final assembly (Markov by double counting, partner count) is one long proof.
+set_option maxHeartbeats 400000 in
+open Classical in
+/-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
+theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
+      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean := by
+  have H := ((lemma_3_6_4_A0clean hC).and (lemma_3_6_4_step_clean hC)).and
+    (((lemma_3_6_4_step_wedge hC).and (lemma_3_6_4_sbad_pairs hC)).and lemma_3_6_4_step_numeric)
+  refine H.mono fun P _ ⟨⟨hA, hcl⟩, ⟨hwed, hpairs⟩, _, _, _, n4, n5, n6, n7⟩ => ?_
+  intro g₀ g₁ D hD
+  obtain ⟨hx, hc⟩ := hA g₀ g₁ D hD
+  have hcl := hcl g₀ g₁ D hD
+  set A0 := P.latBoxPrim D.q D.rq with hA0
+  set C := P.A0clean g₀ g₁ D with hCdef
+  set A := P.AcleanSet g₀ g₁ D with hAdef
+  set L := L13 P.N 1.50 with hL
+  set L' := L13 P.N (-0.14) with hL'
+  set Q : ℤ × ℤ → ℤ × ℤ → Prop := fun w₁ w₂ => ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ with hQ
+  have hLpos : 0 < L := exp_pos _
+  have hL'pos : 0 < L' := exp_pos _
+  have hx0 : (0 : ℝ) ≤ A0.card := Nat.cast_nonneg _
+  have he35 : 0 < exp (-35 * P.llN ^ 2) := exp_pos _
+  -- `|C| ≥ |A₀|/2 ≥ L_N(1/3,3.99)/2`
+  have hcx : (A0.card : ℝ) / 2 ≤ C.card := by
+    have : 0 ≤ (1 / 2 - exp (-35 * P.llN ^ 2)) * (A0.card : ℝ) :=
+      mul_nonneg (by linarith) hx0
+    linarith
+  have hcpos : (0 : ℝ) < C.card := by
+    have : (0 : ℝ) < L13 P.N 3.99 := exp_pos _
+    linarith
+  -- Markov by double counting
+  set S := C.filter fun w => ¬ 4 * P.badCount g₀ g₁ D w ≤ C.card with hS
+  have hdc : ∑ w₁ ∈ C, P.badCount g₀ g₁ D w₁ =
+      ∑ w₂ ∈ C, ((C.erase w₂).filter fun w₁ => Q w₁ w₂).card := by
+    have e1 : ∀ w₁, P.badCount g₀ g₁ D w₁ =
+        ∑ w₂ ∈ C, if w₂ ≠ w₁ ∧ Q w₁ w₂ then 1 else 0 := fun w₁ => by
+      unfold Params.badCount; rw [Finset.card_filter]
+    have e2 : ∀ w₂, ((C.erase w₂).filter fun w₁ => Q w₁ w₂).card =
+        ∑ w₁ ∈ C, if w₁ ≠ w₂ ∧ Q w₁ w₂ then 1 else 0 := fun w₂ => by
+      have : (C.erase w₂).filter (fun w₁ => Q w₁ w₂) = C.filter fun w₁ => w₁ ≠ w₂ ∧ Q w₁ w₂ := by
+        ext w; simp only [Finset.mem_filter, Finset.mem_erase]; tauto
+      rw [this, Finset.card_filter]
+    simp only [e1, e2]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun w₂ _ => Finset.sum_congr rfl fun w₁ _ =>
+      if_congr (by rw [ne_comm]) rfl rfl
+  have hsumR : ∑ w₁ ∈ C, (P.badCount g₀ g₁ D w₁ : ℝ) ≤ C.card * L := by
+    have : (∑ w₁ ∈ C, (P.badCount g₀ g₁ D w₁ : ℝ)) =
+        ∑ w₂ ∈ C, (((C.erase w₂).filter fun w₁ => Q w₁ w₂).card : ℝ) := by
+      exact_mod_cast hdc
+    rw [this]
+    calc _ ≤ ∑ _w₂ ∈ C, L := Finset.sum_le_sum fun w₂ hw₂ => hpairs g₀ g₁ D hD w₂ hw₂
+      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+  have hSle : (S.card : ℝ) ≤ 4 * L := by
+    have hm := markov_count C (fun w => ¬ 4 * P.badCount g₀ g₁ D w ≤ C.card)
+      (fun w => (P.badCount g₀ g₁ D w : ℝ)) (fun _ _ => Nat.cast_nonneg _) ((C.card : ℝ) / 4)
+      (fun w _ hw => by
+        have : C.card < 4 * P.badCount g₀ g₁ D w := not_le.1 hw
+        have : (C.card : ℝ) < 4 * P.badCount g₀ g₁ D w := by exact_mod_cast this
+        linarith)
+    have h' := hm.trans hsumR
+    have : (C.card : ℝ) * ((S.card : ℝ) - 4 * L) ≤ 0 := by linarith
+    nlinarith [mul_nonpos_iff.1 this]
+  have hsplit := Finset.card_filter_add_card_filter_not (s := C)
+    (fun w => 4 * P.badCount g₀ g₁ D w ≤ C.card)
+  have hAC : (A.card : ℝ) + S.card = C.card := by exact_mod_cast hsplit
+  have hc2a : (C.card : ℝ) ≤ 2 * A.card := by linarith
+  refine ⟨A, Params.AcleanSet_subset g₀ g₁ D, ?_, ?_, ?_, ?_⟩
+  · -- `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|`
+    have hee : exp (-35 * P.llN ^ 2) ≤ exp (-34 * P.llN ^ 2) :=
+      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+    have := mul_le_mul_of_nonneg_left hx (sub_nonneg.2 hee)
+    nlinarith
+  · -- `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`
+    have hsub : P.Aalg g₀ g₁ D \ A ⊆ (P.Aalg g₀ g₁ D \ C) ∪ S := by
+      intro w hw
+      obtain ⟨hw1, hw2⟩ := Finset.mem_sdiff.1 hw
+      by_cases hwC : w ∈ C
+      · refine Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hwC, fun h => hw2 ?_⟩)
+        exact Finset.mem_filter.2 ⟨hwC, h⟩
+      · exact Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨hw1, hwC⟩)
+    have := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+    have : ((P.Aalg g₀ g₁ D \ A).card : ℝ) ≤ (P.Aalg g₀ g₁ D \ C).card + S.card := by
+      exact_mod_cast this
+    linarith
+  · -- AP-admissible partners
+    intro w₁ hw₁
+    by_contra hno
+    push Not at hno
+    have hsub : A ⊆ ({w₁} ∪ ((C.erase w₁).filter fun w₂ =>
+        ((w₁.2 * w₂.1 - w₂.2 * w₁.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N)) ∪
+        C.filter (fun w₂ => w₂ ≠ w₁ ∧ Q w₁ w₂) := by
+      intro w₂ hw₂
+      have hw₂C := Params.AcleanSet_subset g₀ g₁ D hw₂
+      have hn := hno w₂ hw₂
+      unfold Params.APAdmissible at hn
+      by_cases he : w₂ = w₁
+      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_singleton.2 he))
+      by_cases hsm : ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) <
+          (P.Efun D.q : ℝ) ^ 2 / Mpair P.N
+      · refine Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2
+          ⟨Finset.mem_erase.2 ⟨he, hw₂C⟩, ?_⟩))
+        rwa [Params.natAbs_wedge_comm] at hsm
+      · refine Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hw₂C, he, ?_⟩)
+        by_contra hq
+        exact hn ⟨Ne.symm he, not_lt.1 hsm, fun f hf hd => hq ⟨f, hf, hd⟩⟩
+    have hcard := (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+    rw [Finset.card_singleton] at hcard
+    have hw := hwed g₀ g₁ D hD w₁ (Params.AcleanSet_subset g₀ g₁ D hw₁)
+    have hb : 4 * P.badCount g₀ g₁ D w₁ ≤ C.card := (Finset.mem_filter.1 hw₁).2
+    have hb' : 4 * (P.badCount g₀ g₁ D w₁ : ℝ) ≤ C.card := by exact_mod_cast hb
+    have hcardR : (A.card : ℝ) ≤ 1 + (((C.erase w₁).filter fun w₂ =>
+        ((w₁.2 * w₂.1 - w₂.2 * w₁.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N).card : ℝ) +
+        P.badCount g₀ g₁ D w₁ := by
+      unfold Params.badCount; exact_mod_cast hcard
+    have hL'c : 1 / 2 * L' * (C.card : ℝ) ≤ 1 / 4 * C.card := by
+      have := mul_le_mul_of_nonneg_right n6 hcpos.le; linarith
+    have : (0 : ℝ) < L13 P.N 3.99 := exp_pos _
+    linarith
+  · intro w₂ hw₂
+    have hw₂C := Params.AcleanSet_subset g₀ g₁ D hw₂
+    have hsubE : A.erase w₂ ⊆ C.erase w₂ :=
+      Finset.erase_subset_erase _ (Params.AcleanSet_subset g₀ g₁ D)
+    refine ⟨?_, ?_⟩
+    · refine le_trans ?_ (hpairs g₀ g₁ D hD w₂ hw₂C)
+      exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hsubE)
+    · refine le_trans (le_trans ?_ (hwed g₀ g₁ D hD w₂ hw₂C)) ?_
+      · exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hsubE)
+      · have := mul_le_mul_of_nonneg_left hc2a hL'pos.le
+        have h' : 1 / 2 * L' * (C.card : ℝ) ≤ L' * A.card := by linarith
+        convert h' using 2
+
+end IntegerFactorization

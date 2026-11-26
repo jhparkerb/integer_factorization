@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **90** declarations depend on `sorryAx`
-  (79 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **104** declarations depend on `sorryAx`
+  (90 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -64,8 +64,18 @@
 * Statement choices (§9 row): `Bstar` makes "off the rounding boundary" precise; `Prune` counts
   only pairs with `Y ≠ 0`; `adjSum` is the last conjunct of `RationallyGood` (defeq).
 
+## Work done in the fifth session
+* **L3.6(4) depth 1** (`Sec3/Lemma364.lean`, new; `lemma_3_6_4` moved there from
+  `Sec3/LatticeBox.lean`, statement unchanged): proved from 11 sorried steps (`step_A0`, `_N`,
+  `_i`, `_iii`, `_ii`, `_clean`, `_wedge`, `_flat_large`, `_fpp_lower`, `_fpp_upper`, `_numeric`).
+  Intermediate results proved: `lemma_3_6_4_A0clean` (union of the five deletions),
+  `lemma_3_6_4_flat_small` (`f♭ ≤ H₀` impossible), `lemma_3_6_4_sbad_pairs` (claim (a)).
+  `A_clean` is the explicit `Params.AcleanSet`; Markov by double counting of ordered pairs.
+* `markov_count` moved from `Sec4/Lemma43.lean` to `Sec3/Lemma364.lean` (Lemma43 imports it).
+* Statement choices in `PLAN.md` §9 (L3.6(4) row).
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): L3.6(4), L3.5(4a), L5.1(3). Then expand
+1. Continue Pass 1 (`PLAN.md` §11.1): L3.5(4a), L5.1(3). Then expand
    `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
@@ -90,6 +100,8 @@
   terms (`t := m − μ/2`): they hit `isDefEq` timeouts. Give explicit terms (`sq_nonneg t`,
   `mul_le_mul_of_nonneg_left`), then `linarith`. Also write `18 * (a / μ)`, not `18 * a / μ`, if
   `linarith` must use a bound on `a / μ`.
+* `set` may fail to abstract a term coming from an unfolded `def` (seen with `CleanSet`'s
+  `L13 P.N (-0.14)` and `P.A0clean …`); finish with `convert h' using 2`.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
 * `lake env lean File.lean` uses the *built* oleans of imports: after editing an imported file

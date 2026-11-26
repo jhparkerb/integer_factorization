@@ -6,7 +6,8 @@ import IntegerFactorization.Lattice2
 (`paper.txt:1937–2277`) — items L3.6(1)–(4)
 
 The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is
-`lemma_3_6_2_alg` in `Sec3/Algorithms.lean`.
+`lemma_3_6_2_alg` in `Sec3/Algorithms.lean`. The statement and proof of L3.6(4) (`lemma_3_6_4`)
+are in `Sec3/Lemma364.lean`; the objects it is stated with are here.
 -/
 
 namespace IntegerFactorization
@@ -184,11 +185,5 @@ def Params.AncestorHyp (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) : Prop 
       (D.astar t).2 ≤ P.N ∧ Int.gcd (D.astar t).1 (D.astar t).2 = 1 ∧
       4 * (P.Efun D.q : ℤ) < (D.astar t).1) ∧
     (∀ t, 1 ≤ D.ystar t ∧ D.ystar t ≤ P.N ^ 2)
-
-/-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
-theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
-      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean := by
-  sorry
 
 end IntegerFactorization

@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec4.Level0
+import IntegerFactorization.Sec3.Lemma364
 
 /-!
 # Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`), item L4.3
@@ -191,18 +192,6 @@ theorem lemma_4_3_step_numeric : EvParams fun P =>
   sorry
 
 /-! ### Assembly -/
-
-/-- Markov's inequality in counting form. -/
-theorem markov_count {α : Type*} (I : Finset α) (p : α → Prop) [DecidablePred p] (f : α → ℝ)
-    (hf : ∀ x ∈ I, 0 ≤ f x) (t : ℝ) (ht : ∀ x ∈ I, p x → t ≤ f x) :
-    t * ((I.filter p).card : ℝ) ≤ ∑ x ∈ I, f x := by
-  calc t * ((I.filter p).card : ℝ) = ∑ x ∈ I.filter p, t := by
-        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-    _ ≤ ∑ x ∈ I.filter p, f x :=
-        Finset.sum_le_sum fun x hx => ht x (Finset.mem_filter.1 hx).1 (Finset.mem_filter.1 hx).2
-    _ ≤ ∑ x ∈ I, f x :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-          fun x hx _ => hf x hx
 
 namespace Params
 
