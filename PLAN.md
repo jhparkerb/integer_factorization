@@ -15,7 +15,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Budget.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 122 declarations depend on `sorryAx` (was 136 before the numerics/PhaseCore session); direct holes are listed in §0.4. The
+* **Audit:** 110 declarations depend on `sorryAx` (was 136 before the 2026-11-26 proving session); 79 direct holes, listed in §0.4. The
   rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3) and T6.2/T6.4
   skeletons (D9), and the depth-2 expansion of `lemma_4_6_2_step_tree`.
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
@@ -90,38 +90,38 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 Sizes are rough Lean effort: S < 200 lines, M 200–800, L 800–3000, XL > 3000 or a research-level
 Mathlib contribution.
 
-### 0.4 Sorry inventory (direct holes, by file → item)
+### 0.4 Sorry inventory (direct holes, by file; regenerated 2026-11-26, 79 holes)
 
-| File | Declarations with `sorry` | Items |
-|---|---|---|
-| `Statement.lean` | `theorem_1_1` (frozen) | T6.6 |
-| `Model/Compile.lean` | `Model.compile` | T0.8 |
-| `ParamsComp.lean` | `lemma_2_8_0` | L2.8(0) |
-| `Prop22Box.lean` | `prop22_box` | P2.2(2) |
-| `Prop24.lean` | `prop_2_4` | P2.4 |
-| `Alg/Lengths.lean` | `prop_2_5_1`, `prop_2_5_2` | P2.5(1), P2.5(2) |
-| `Sec3/Gevrey.lean` | `lemma_3_1` | L3.1 |
-| `Sec3/HybridLargeSieve.lean` | `lemma_3_2` | L3.2 |
-| `Sec3/Brun.lean` | `lemma_3_3_1`, `lemma_3_3_2` | L3.3 |
-| `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4b` | L3.5(2,3,4b) |
-| `Sec3/Lemma354a.lean` | skeleton steps `lemma_3_5_4a_step_params`, `_step_reduce`, `_step_prin`, `_step_heavy_each`, `_step_heavy_count`, `_step_rest` | L3.5(4a) |
-| `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3` | L3.6(1–3) |
-| `Sec3/Lemma364.lean` | skeleton steps `lemma_3_6_4_step_A0`, `_step_N`, `_step_i`, `_step_iii`, `_step_ii`, `_step_clean`, `_step_wedge`, `_step_flat_large`, `_step_fpp_lower`, `_step_fpp_upper` | L3.6(4) |
-| `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
-| `Sec4/Laplace.lean` | `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(2,3) |
-| `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` | L4.2(2) |
-| `Sec4/Lemma43.lean` | skeleton steps `lemma_4_3_step_box`, `_step_primes`, `_step_skew`, `_step_mu`, `_step_var`, `_step_prune`, `_step_det`, `_step_bins` | L4.3 |
-| `Sec4/Lemma442.lean` | skeleton steps `lemma_4_4_2_step_X0a`, `_step_mu`, `_step_bins`, `_step_first`, `_step_far`, `_step_adj`, `_step_esk` | L4.4(2) |
-| `Sec4/Lemma441.lean` | skeleton steps `lemma_4_4_1_step_Xa`, `_step_mu`, `_step_first_upper`, `_step_first_lower`, `_step_adm`, `_step_close`, `_step_esk` | L4.4(1) |
-| `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_2_bound` | L5.1, L5.2 |
-| `Sec5/Lemma513.lean` | skeleton steps `lemma_5_1_3_step_Ich_upper`, `_step_inert`, `_step_stark` | L5.1(3) |
-| `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
-| `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_3` | D4.5/D6.1 (program), L4.6(1), T6.1, T6.3 |
-| `Sec6/Budget.lean` | skeleton steps `step_6_4_base`, `step_6_4_factor`, `step_6_4_singleSplit`, `step_6_4_phase`, `step_6_2_base`, `step_6_2_factor`, `step_6_2_singleSplit`, `step_6_2_phase` | T6.2, T6.4 |
-| `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv` | L4.6(2) |
-| `Sec6/Lemma46Tree.lean` | skeleton steps `lemma_4_6_2_tree_local`, `_tree_root_bad`, `_tree_node_bad`, `_tree_root_cancel` | L4.6(2) (`step_tree`) |
-| `Sec6/TreeCancel.lean` | skeleton steps `lemma_4_6_2_cancel_acc`, `_cancel_count`, `_cancel_kid`, `_cancel_clean` | L4.6(2) (`tree_node_cancel`) |
-| `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_finish` | T6.3 |
+| File | Declarations with `sorry` |
+|---|---|
+| `Alg/Lengths.lean` | `prop_2_5_1`, `prop_2_5_2` |
+| `Model/Compile.lean` | `compile` |
+| `ParamsComp.lean` | `lemma_2_8_0` |
+| `Prop22Box.lean` | `prop22_box` |
+| `Prop24.lean` | `prop_2_4` |
+| `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4b` |
+| `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` |
+| `Sec3/Brun.lean` | `lemma_3_3_1`, `lemma_3_3_2` |
+| `Sec3/Gevrey.lean` | `lemma_3_1` |
+| `Sec3/HybridLargeSieve.lean` | `lemma_3_2` |
+| `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3` |
+| `Sec3/Lemma354a.lean` | `lemma_3_5_4a_step_prin`, `lemma_3_5_4a_step_heavy_each`, `lemma_3_5_4a_step_rest` |
+| `Sec3/Lemma364.lean` | `lemma_3_6_4_step_i`, `lemma_3_6_4_step_iii`, `lemma_3_6_4_step_ii`, `lemma_3_6_4_step_wedge`, `lemma_3_6_4_step_flat_large`, `lemma_3_6_4_step_fpp_upper` |
+| `Sec4/Laplace.lean` | `lemma_4_2_2_tails`, `lemma_4_2_3` |
+| `Sec4/Lemma43.lean` | `lemma_4_3_step_box`, `lemma_4_3_step_skew`, `lemma_4_3_step_mu`, `lemma_4_3_step_var`, `lemma_4_3_step_prune`, `lemma_4_3_step_bins` |
+| `Sec4/Lemma441.lean` | `lemma_4_4_1_step_first_upper`, `lemma_4_4_1_step_first_lower`, `lemma_4_4_1_step_adm`, `lemma_4_4_1_step_close`, `lemma_4_4_1_step_esk` |
+| `Sec4/Lemma442.lean` | `lemma_4_4_2_step_first`, `lemma_4_4_2_step_far`, `lemma_4_4_2_step_adj`, `lemma_4_4_2_step_esk` |
+| `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` |
+| `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` |
+| `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_2_bound` |
+| `Sec5/Lemma513.lean` | `lemma_5_1_3_step_Ich_upper`, `lemma_5_1_3_step_inert`, `lemma_5_1_3_step_stark` |
+| `Sec6/Budget.lean` | `step_6_4_base`, `step_6_4_factor`, `step_6_4_singleSplit`, `step_6_4_phase`, `step_6_2_base`, `step_6_2_factor`, `step_6_2_singleSplit`, `step_6_2_phase` |
+| `Sec6/Lemma46.lean` | `lemma_4_6_2_step_lead`, `lemma_4_6_2_step_deriv` |
+| `Sec6/Lemma46Tree.lean` | `lemma_4_6_2_tree_root_bad`, `lemma_4_6_2_tree_node_bad`, `lemma_4_6_2_tree_root_cancel` |
+| `Sec6/Machine.lean` | `lemma_4_6_1`, `step_6_1`, `step_6_3` |
+| `Sec6/Step3.lean` | `step_6_3_setup`, `step_6_3_finish` |
+| `Sec6/TreeCancel.lean` | `lemma_4_6_2_cancel_acc`, `lemma_4_6_2_cancel_kid` |
+| `Statement.lean` | `theorem_1_1` |
 
 Files without holes: `Main` (proved from holes), `Sec4/Level0`, `Sec4/Concentration`, `Sec6/Dist`, `Sec6/PhaseCore`, `Sec6/Binomial`, `Asymp/Numeric`, `Sec6/Descent`, `Sec6/Phase`, `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
 `Elementary`, `IrredCount`, `Lattice2`, `Lattice/*`, `Lemma52`, `Model/Prog`, `Model/Hoare`, `PinnedMod3`, `Prop22`,
@@ -887,6 +887,7 @@ substitution.
 | 2026-11-26 | L4.6(2) `step_tree` `[e1]` | 131 (109 direct holes) | `Sec6/Lemma46Tree.lean`: `lemma_4_6_2_step_tree` proved by induction on the depth from 5 steps (localization, bad root/node, two cancel steps); nonnegativity of the relaxed-tree sums. Sanity: cancel steps checked for slice refinement (led to the `p ∤ b` filter, §9). |
 | 2026-11-26 | L4.6(2) `tree_node_cancel` `[e1]` | 136 (113 direct holes) | `Sec6/TreeCancel.lean` (now also holds the `step_tree` assembly): proved from `lemma_4_4_1` and 5 steps; generic tower property `E2_tower` (fiberwise averaging), slice identification `slice_eq` from `NodeHyp`. `cancel_clean` needed because `lemma_3_6_4` is existential (its proof builds `AcleanSet`; a version naming `AcleanSet` would discharge it given `AncestorHyp` from `NodeHyp`). |
 | 2026-11-26 | numerics, T6.3 core | 122 | `Asymp/Numeric.lean` (eventual comparisons of constants, polylogs, `e^{c(ln ln N)²}`, `L_N(1/3,c)`). Proved all `*_numeric` steps except `step_6_3_p23_numeric` (L3.5(4a), L3.6(4), L4.3, L4.4(1,2), L4.6(2) incl. cancel, L5.1(3) LP range, T6.3 rate). `PhaseCore` sorry-free: `step_direct`, `step_dixon` (twist of draws in `{1,…,N−1}`, `run_rel_spec`), `step_count` (`Sec6/Binomial.lean`: binomial tail by Chebyshev; `hit_mass` from `TrialRate`; `scan_ne_fail`). |
+| 2026-11-26 | many leaves | 110 (79 direct holes) | Proved: L3.6(4) `step_N`, `step_clean`, `step_A0`, `step_fpp_lower`; `lemma_3_6_4_AcleanSet`; L4.6(2) `step_tv`, `cancel_count`, `cancel_clean`, `tree_local`; L4.4(1) `step_Xa`, `step_mu`; L4.4(2) `step_X0a`, `step_bins`, `step_mu`; L4.3 `step_det`, `step_primes`; L3.5(4a) `step_params`, `step_reduce`, `step_heavy_count`; T6.3 `step_6_3_p23_numeric`, `step_6_3_descents`. New `Asymp/PrimeCount.lean` (π(x)−π(x/2) from C1). See HANDOFF.md. |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
