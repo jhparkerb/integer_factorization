@@ -8,14 +8,14 @@ changes, update both files (see the update protocol in §0).
 
 Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 
-## Current status (2026-11-25)
+## Current status (2026-11-26)
 
 * **Goal (owner decision):** `theorem_1_1_of_classical : ClassicalInputs → Theorem_1_1` with no
   `sorry` (milestone M6). Discharging the classical inputs (M7) is a later stretch goal.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 54 declarations depend on `sorryAx`. 49 are direct holes (inventory in §0.4); the
+* **Audit:** 59 declarations depend on `sorryAx`. 53 are direct holes (inventory in §0.4); the
   rise from 47/45 is the T6.3 skeleton (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
@@ -111,11 +111,12 @@ Mathlib contribution.
 | `Sec4/Concentration.lean` | `lemma_4_4_1`, `lemma_4_4_2` | L4.4 |
 | `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `lemma_5_2_bound` | L5.1, L5.2 |
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
-| `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `lemma_4_6_2`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1, L4.6, T6.1–T6.4 |
+| `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1 (program), L4.6(1), T6.1–T6.4 |
+| `Sec6/Lemma46.lean` | `lemma_4_6_2` | L4.6(2) |
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
-| `Sec6/Step3.lean` | skeleton step `step_6_3_p23_numeric` | T6.3 |
+| `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
 
-Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
+Files without holes: `Main` (proved from holes), `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase`, `Asymptotics`, `Asymp/LNotation`, `Asymp/Growth`, `Params`, `Params/*`, `ClassicalInputs`, `Dixon`, `Driver`,
 `Elementary`, `IrredCount`, `Lattice2`, `Lattice/*`, `Lemma52`, `Model/Prog`, `Model/Hoare`, `PinnedMod3`, `Prop22`,
 `Prop22LLL`, `Prop23`, `Prop23Comb`, `Prop25`.
 
@@ -220,7 +221,10 @@ leaf-first.
 | `EvalData`, `NodeData`, `AncestorData` | `Sec4/*`, `Sec3/LatticeBox.lean` | Evaluation points (L4.2(3)), descent nodes (L4.4), ancestors (L3.6(4)). |
 | `FormField` | `Sec5/Certification.lean` | A number field `K = ℚ(θ)` attached to a binary form. §5 is stated generically for it, and §6 instantiates it. |
 | `Prog`, `Prog.run/time/space/expTime/worstSpace/prob/Computes/entry` | `Model/Prog.lean` | The cost model (D3). |
-| `FactorProgram`, `factorProgram aks pp` | `Sec6/Machine.lean` | The factoring program (body `sorry`) with entry points `factor`, `outerPhase`, `descent`. |
+| `FactorProgram`, `factorProgram pp` | `Sec6/Machine.lean` | The factoring program (body `sorry`) with entry points `factor`, `outerPhase`, `descent`. |
+| `Dist`, `Dist.expect/prob/Valid` | `Sec6/Dist.lean` | Finitely supported distributions (weighted lists); the monad of the abstract algorithms. |
+| `DescCtx`, `descentTree`, `algNode` | `Sec6/Descent.lean` | Abstract Def 4.5 (exact draws, true factorizations, fuel `J`). |
+| `Phase.Setup`, `setupLaw`, `trialLaw`, `finish`, `outerPhase` | `Sec6/Phase.lean` | Abstract Def 6.1 Steps 1–4 as a `Phase.OuterPhase`; `palg` = law of the L4.2(2) sampler. |
 
 ---
 
@@ -615,14 +619,15 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **L4.4(2)** level-0 algebraic roots
   lean: `lemma_4_4_2` (defs `tuned0`, `X0a`, `ν0`, `μroot`, `Esk0`)
   deps: as L4.4(1), plus L4.3 · paper: 3080–3128 · size: M
-- [s] **D4.5** `DescentTree` / `AlgNode` as a procedure of the factoring program
-  lean: `Sec6/Machine.lean` :: `factorProgram` (body `sorry`), entry `FactorProgram.descent`, `descentInput`, `NotFail`
+- [~] **D4.5** `DescentTree` / `AlgNode`
+  lean: abstract ✅ `Sec6/Descent.lean` :: `DescCtx.descentTree`, `algNode`, `rootTrial`, `nodeTrial`, `trialLoop` (+ `valid_descentTree`); program: `Sec6/Machine.lean` :: `factorProgram` (body `sorry`), entry `FactorProgram.descent`
   deps: D2.7, L3.5(1), L3.6(2), T0.3, T0.4 · paper: 3129–3214 · size: M
+  Missing: the program and its refinement of the abstract tree.
 - [s] **L4.6(1)** tree size and cofactor bound (cost form, §9)
   lean: `lemma_4_6_1`
   deps: D4.5, L2.8(3), L4.2(1) · paper: 3233–3246 · size: M
 - [s] **L4.6(2)** global descent readiness — **hard**
-  lean: `lemma_4_6_2` (with `PolyCtx.ftil`, `PolyCtx.cd`)
+  lean: `Sec6/Lemma46.lean` :: `lemma_4_6_2` (defs `PolyCtx.SamplerLaw`, `PolyCtx.Qgood`, `PolyCtx.DescentReady`; about the abstract `descentTree`)
   deps: L4.6(1), L4.2(2–4), L4.3, L4.4 · paper: 3247–3371 · size: L
   - [ ] leading-coefficient and derivative coprimality;
   - [ ] local goodness and backward path telescoping.
@@ -649,8 +654,8 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 
 ### Tier 7 — §6 algorithm and main theorem
 
-- [s] **D6.1** `Factor` / `SingleSplit` / outer phase
-  lean: `Sec6/Machine.lean` :: `FactorProgram`, `factorProgram aks pp` (body `sorry`), `factorP`, `phaseP`, `descentP`
+- [~] **D6.1** `Factor` / `SingleSplit` / outer phase
+  lean: abstract outer phase ✅ `Sec6/Phase.lean` :: `Phase.setupLaw` (Steps 1–2), `trialLaw` (Step 3(b–c)), `finish` (Step 4), `outerPhase` (an instance of `Phase.OuterPhase`); program: `Sec6/Machine.lean` :: `FactorProgram`, `factorProgram pp` (body `sorry`), `factorP`, `phaseP`, `descentP`
   deps: D4.5, L2.8(0), L4.2(2), L5.1(3), L5.2, T0.4, T0.4b, P2.3(1c), C8 · paper: 3676–3828 · size: L
   Subroutines come from the algorithmic lemmas (via `Classical.choose`). Relate to `Driver.lean`
   `factorWith` ✅.
@@ -660,23 +665,29 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **T6.2** Step 2: worst-case workspace `≤ L_N[1/3,38]` (program level)
   lean: `step_6_2`
   deps: D6.1, L4.6(1), L5.1(3), L5.2, T0.1 · paper: 3840–3877 · size: M
-- [e1] **T6.3** Step 3: outer-phase success probability `> 1/3`
-  lean: `step_6_3` (program level, `[s]`); abstract layer `Sec6/PhaseCore.lean`, `Sec6/Step3.lean`
+- [e2] **T6.3** Step 3: outer-phase success probability `> 1/3`
+  lean: `step_6_3` (program level, `[s]`); abstract: `Sec6/Step3.lean` :: `Phase.step_6_3_abstract` (proved modulo steps), core `Sec6/PhaseCore.lean`
   deps: P2.3(2) ✅, L4.2(2), L4.3, L4.6(2), L5.1(1,3), L5.2, L5.3 ✅, T0.2, C1 · paper: 3878–3959 · size: L
-  Pass 1 (2026-11-25). The phase is modeled abstractly (§9): setup law (Steps 1–2) + blind
-  collector `Phase.Blind` (trials see only `w = z²`, stop at `R` accepts, `finish` = Step 4).
-  - [x] `Phase.OuterPhase.phase_success` (assembly, `(3/4)(98/100)(99/100)(1/2) > 1/3`), from the
-    interface: setup bound, `SplitsProper`, `TrialRate p`, `FinishSpec`, `16R ≤ Mp`, `R ≥ 8`
+  Depth 1 (generic phase, `PhaseCore`): setup law + blind collector `Phase.Blind` (weighted trial
+  coins `ρ`; `Blind.ofDist` turns a trial law into a collector, `ofDist_trialRate` ✅).
+  - [x] `Phase.OuterPhase.phase_success` (assembly, `(3/4)(98/100)(99/100)(1/2) > 1/3`)
   - [x] `Phase.Blind.blind_success` (core: `≥ (99/100)(1/2)`), from the three steps below
   - [s] `step_count` — Chebyshev on i.i.d. hits, `Pr[#hits < R] ≤ 16/(225R) < 1/100`
   - [s] `step_dixon` — L5.3 variant for draws in `{1..N−1}` (twist of `z_{m₀}`, `m₀ ∈ T`)
   - [s] `step_direct` — trial splits verified; non-unit `w_m` gives `1 < gcd(z_m,N) < N`
+  Depth 2 (concrete phase `Phase.outerPhase`, D6.1 abstract):
+  - [x] `step_6_3_abstract` — instantiates `phase_success` with `Setup.Good`, `p = 2e^{−3.1Λ̂}`;
+    proves `R_tot ≥ 8`, `16R_tot ≤ M_cap p`, `TrialRate p` (from `smoothRate` + `descents` +
+    `rate_numeric`)
+  - [x] `step_6_3_splitsProper`
   - [x] `step_6_3_smoothRate` — P2.3(2) rate `L(1/3,−3.05)` in `TrialRate` shape, from `prop23_2`
   - [s] `step_6_3_p23_numeric` — `|Q| ≥ 16` and the P2.3(2) bound `≥ L(1/3,−3.05)` (needs C1)
-  Next level (needs the abstract D6.1): instantiate `OuterPhase` with the concrete Steps 1–4;
-  derive the setup bound (L4.3, L4.2(2), L4.6(2), L5.1(3)), `TrialRate` (smoothRate + descent
-  union bound `2r₀(ln N)^{−2} ≤ 1/4`), `FinishSpec` (parity, L5.1(1), L5.2), `16R ≤ Mp`
-  (`M_cap = ⌈8R e^{3.1Λ̂}⌉`); and the refinement `phaseP` ≥ abstract phase − `o(1)`.
+  - [s] `step_6_3_setup` — Steps 1–2 give a proper early split or a good setup w.p. `≥ (3/4)(98/100)`
+    (L4.3, L4.6(2), L5.1(3), L4.2(1), T0.7 for `CertOK`)
+  - [s] `step_6_3_descents` — on `SplitEvent(Q_good)` the trial hits w.p. `≥ 1 − 2r₀(ln N)^{−2}`
+  - [s] `step_6_3_rate_numeric` — `2e^{−3.1Λ̂} ≤ (1 − 2r₀(ln N)^{−2}) L(1/3,−3.05)`
+  - [s] `step_6_3_finish` — `FinishSpec` on good setups (parity, L5.1(1), L5.2, (6.1))
+  Next: the refinement `phaseP` ≥ abstract phase − `o(1)` (needs the program), then `step_6_3`.
 - [s] **T6.4** Step 4: expected runtime `≤ L_N[1/3,104]` (program level)
   lean: `step_6_4`; abstract closure `Asymptotics.lean` :: `strong_induction_closure`, `runtime_closure_104` ✅
   deps: T6.1–T6.3, L4.6(1), T0.3 · paper: 3960–4014 · size: M
@@ -726,6 +737,10 @@ substitution.
 | 2026-11-25 | C2 | Flagged: the Lean Brun–Titchmarsh uses floors. | Withdrawn: primes in `(u, u+h]` = primes in `(⌊u⌋, ⌊u+h⌋]`; the statement is literally Montgomery–Vaughan's. |
 | 2026-11-25 | L5.1(3) | Uses `ζ_F = ζ·L(·, χ_{D_F})` for quadratic `F` (Stark → Landau–Page), which was not among the classical inputs. | Done (owner-approved): classical input C9 `QuadraticZetaFactorization`. |
 | 2026-11-25 | L4.6(2) | Statement audit: derivative coprimality had crossed indices (`f̃₂′` at `c_{1,d} m_N`). | Fixed to `f̃′_ι(c_{ι,d} m_N)` as in the paper (p. 39). No users. |
+| 2026-11-26 | T6.3 | `Phase.Blind` drew trial coins uniformly from a finite type; the concrete trials are probabilistic programs. | Trial coins now carry a finite law `ρ`; `Blind.ofDist` realizes any trial law (coin table over `w`, product weight). `OuterPhase.setup` is a `Dist`. |
+| 2026-11-26 | D4.5, D6.1 | Abstract versions (D9). | `Sec6/Descent.lean`, `Sec6/Phase.lean`, in the monad `Dist` (`Sec6/Dist.lean`). Deviations, all to be absorbed by the program refinement: exact uniform draws and exact Bernoulli (no caps/timeouts); `Factor` and Lemma 5.2 replaced by their outputs (true factorization; a chosen `β ∈ ℤ[X]` with `f̃ ∣ β² − Γ̃`); Gaussian elimination = a fixed choice of 3 independent null vectors; `AlgNode` with fuel `J` (FAIL when exhausted; never reached under `Valid`); children visited side `ι` then `ι′`, primes increasing; Step 1 gates checked in the order `g*₁, g*′₁, g*₂, g*′₂` (first value `≠ 1` decides); `P_alg` is a parameter `palg`; Step 2's `I_ch` and Step 4's lengths/characters read field-free from `f̃` (`IchV`, `lval`, `jacobiSym`). |
+| 2026-11-26 | L4.6(2) | Was stated against the sorried program and with `μ : Vec →₀ ℝ`. | Restated (no users) against the abstract `descentTree`, with `μ : Dist C.Vec` and `PolyCtx.SamplerLaw`; moved to `Sec6/Lemma46.lean`. |
+| 2026-11-26 | T6.3 | Sanity check: `step_6_3_descents` is false for `r₀ = 0` (`x₁ = y₁ = 1` is rejected), `step_6_3_finish` needs `Spec` (`y_{s,a} ≤ y(j)`). | Both stated under `EvParams`. |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -751,6 +766,7 @@ substitution.
 | 2026-11-25 | T6.3 `[e1]` | 54 (49 direct holes) | Pass 1 skeleton of T6.3: abstract phase, assemblies `phase_success`, `blind_success`, `step_6_3_smoothRate` proved modulo 4 steps. |
 | 2026-11-25 | audit | 54 (49 direct holes) | Statement audit of all holes (REVIEW.md §5): `lemma_4_6_2` fixed. `polyCtx_exists` proved (`Sec4/NonVacuity.lean`). Cost ledger in the frame-local model (REVIEW.md §7). |
 | 2026-11-25 | C8, C9, D9a | 54 (49 direct holes) | C8 restated as the paper's TM statement + `primeTest` primitive; C9 added; `step_6_1` without the time bound (option B). |
+| 2026-11-26 | D4.5, D6.1 (abstract), T6.3 `[e2]`, L4.6(2) | 59 (53 direct holes) | `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase` (no holes); `step_6_3_abstract` proved modulo 4 new steps; `lemma_4_6_2` restated against the abstract tree. |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -761,7 +777,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 
 1. **T6.3** outer-phase success `> 1/3` (paper 3878–3959). It consumes P2.3(2), L4.2(2), L4.3,
    L4.6(2), L5.1(1,3), L5.2 and L5.3, so it is the widest test of the M1 statements. Steps follow
-   the six bullets under T6.3 in §8.
+   the bullets under T6.3 in §8. **Done to depth 2 (abstract phase), 2026-11-26.**
 2. **L4.6(2)** global descent readiness (3247–3371).
 3. **L4.4(1)**, then **L4.4(2)** (2946–3128).
 4. **L4.3** level-0 rational smoothing (2591–2854).
@@ -771,9 +787,9 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 8. **T6.2, T6.4** exponent bookkeeping: carry the per-phase exponents through, so a constant that
    does not close shows up now.
 
-Open question for Pass 1: `factorProgram` has a sorried *body*, so T6.1–T6.4 say nothing until
-it exists. Before item 8, write D4.5/D6.1 at least as an abstract (non-`Prog`) algorithm, in the
-style of `Driver.lean`, and state the step lemmas against it.
+`factorProgram` has a sorried *body*, so T6.1–T6.4 say nothing until it exists. D4.5/D6.1 now
+exist as abstract algorithms (`Sec6/Descent.lean`, `Sec6/Phase.lean`, 2026-11-26) and T6.3 is
+stated against them; L4.6(2) too. T6.2/T6.4 (item 8) need costs, so they stay program-level.
 
 Background work (only as passes need it): fix the input-encoding issue (§9), T0.2, T0.5, T0.6,
 T0.7. T0.4 and T0.8 stay deferred.
@@ -782,7 +798,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 
 | Item | Depth | Open steps | Doubtful steps (§9) |
 |---|---|---|---|
-| T6.3 | 1 | 4 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`) + next level via abstract D6.1 | — |
+| T6.3 | 2 (abstract phase) | 8 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`, `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`) + refinement to `phaseP` | — |
 | L4.6(2) | 0 | — | — |
 | L4.4(1), L4.4(2) | 0 | — | — |
 | L4.3 | 0 | — | — |

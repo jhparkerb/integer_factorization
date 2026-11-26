@@ -29,7 +29,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 54 declarations depend on `sorryAx`, of which 49 are direct holes (the rise is the
+* **Audit:** 59 declarations depend on `sorryAx`, of which 53 are direct holes (the rise is the
   breadth-first T6.3 skeleton). No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
@@ -62,8 +62,13 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 | `Sec3/*.lean` | Lemmas 3.1–3.6, Def 3.4, §3 algorithms |
 | `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler |
 | `Sec5/*.lean`, `Lemma52.lean`, `Dixon.lean` | Lemmas 5.1–5.3 |
-| `Sec6/PhaseCore.lean`, `Sec6/Step3.lean` | abstract outer phase and the T6.3 skeleton |
-| `Sec6/Machine.lean` | factoring program (D4.5, D6.1), Lemma 4.6, §6 Steps 1–4 |
+| `Sec6/Dist.lean` | finitely supported distributions (weighted lists) for the abstract algorithms |
+| `Sec6/PhaseCore.lean` | generic outer phase: setup law + blind collector, Chebyshev/Dixon core |
+| `Sec6/Descent.lean` | Def 4.5 `DescentTree`/`AlgNode`, abstract (probabilistic program) |
+| `Sec6/Lemma46.lean` | Lemma 4.6(2) for the abstract descent tree |
+| `Sec6/Phase.lean` | Def 6.1 Steps 1–4, abstract, as an instance of the generic phase |
+| `Sec6/Step3.lean` | T6.3 for the abstract phase (`step_6_3_abstract`) and its steps |
+| `Sec6/Machine.lean` | factoring program (program level), Lemma 4.6(1), §6 Steps 1–4 |
 | `Elementary.lean`, `PinnedMod3.lean`, `IrredCount.lean`, `Driver.lean` | supporting results |
 
 ## Roadmap: status of every item in the paper
@@ -104,13 +109,13 @@ Legend:
 | Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Lemma421.lean` `lemma_4_2_1` ✅; `Sec4/Laplace.lean` `lemma_4_2_2_tails`, `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (2),(3), sampler |
 | Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
 | Lemma 4.4 second-moment concentration | 📝 | `Sec4/Concentration.lean` `lemma_4_4_1`, `lemma_4_4_2` | proofs |
-| Def 4.5 / Lemma 4.6 descent tree | 📝 | `Sec6/Machine.lean` `factorProgram` (program body `sorry`), `lemma_4_6_1`, `lemma_4_6_2` | the program; proofs |
+| Def 4.5 / Lemma 4.6 descent tree | 🟡 | abstract `DescentTree` ✅ (definition, `Sec6/Descent.lean` `DescCtx.descentTree`, laws are probability distributions); `Sec6/Lemma46.lean` `lemma_4_6_2` 📝 (against the abstract tree); `Sec6/Machine.lean` `lemma_4_6_1` 📝 (cost, program level) | the program and its refinement; proofs |
 | **Lemma 5.1** Stark–Chebotarev certification | 📝 | `Sec5/Certification.lean` `lemma_5_1_1` … `lemma_5_1_3_cert`; `Sec5/Algorithms.lean` `lemma_5_1_3_sampler` | proofs (uses C4, C6, C7) |
 | **Lemma 5.2** 3-adic Newton–Hensel square root | 🟡 | `Lemma52.lean` ✅ (Newton iteration, uniqueness, exact recovery); `Sec5/Certification.lean` `lemma_5_2_bound` 📝; `Sec5/Algorithms.lean` `lemma_5_2_alg` 📝 | coefficient bound; algorithm and cost |
 | **Lemma 5.3** Dixon fruitfulness | ✅ | `Dixon.lean` `dixon_fruitfulness`, `dixon_fruitfulness_prob` | — |
 | §1.2 congruence of squares; `3 ∤ f(a,b)` | ✅ | `Elementary.lean` `congruence_of_squares`; `PinnedMod3.lean` `three_not_dvd_homog` | — |
-| Def 6.1 the machine | 📝 | `Sec6/Machine.lean` `factorProgram` (body `sorry`); abstract zero-error driver `Driver.lean` `factorWith_correct` ✅ | the program |
-| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅; T6.3 skeleton (depth 1): abstract phase `Sec6/PhaseCore.lean` `phase_success`, `blind_success` and `Sec6/Step3.lean` `step_6_3_smoothRate` proved modulo 4 steps | proofs; abstract D6.1 and the refinement to `phaseP` |
+| Def 6.1 the machine | 🟡 | abstract outer phase ✅ (definition, `Sec6/Phase.lean` `Phase.outerPhase`: Steps 1–4); `Sec6/Machine.lean` `factorProgram` (body `sorry`); abstract zero-error driver `Driver.lean` `factorWith_correct` ✅ | the program and its refinement |
+| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅; T6.3 (depth 2): `Sec6/Step3.lean` `Phase.step_6_3_abstract` (success `> 1/3` of the abstract phase) proved modulo the steps `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`, `step_6_3_p23_numeric` and the core steps of `Sec6/PhaseCore.lean` (`step_count`, `step_dixon`, `step_direct`) | proofs; refinement abstract phase → `phaseP` |
 
 ## What the proved parts give
 

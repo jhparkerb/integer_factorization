@@ -1,61 +1,57 @@
-# Handoff (2026-11-25)
+# Handoff (2026-11-26)
 
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **54** declarations depend on `sorryAx`
-  (49 direct holes); no non-standard axioms. The count *rises* under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **59** declarations depend on `sorryAx`
+  (53 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
 
-## Decisions made this session (all logged in `PLAN.md`)
-* **D9: breadth-first, risk-weighted** work order replaces leaf-first. Expand hard items into
-  sorried skeleton steps `<item>_step_<k>` (§0.2 step 1a), sanity-check each step for
-  falsity/vacuity, carry the paper's constants exactly.
-* **D5 revised (C8):** AKS is the paper's Turing-machine statement `AKSMachineSpec`; programs
-  use the primitive `Stmt.primeTest` (charged `(bits+1)^11` time, `(bits+1)^7` space);
-  `Model.compile` takes C8. The old `aks : Prog` parameters are gone.
-* **C9 added:** `QuadraticZetaFactorization` (used implicitly in L5.1(3)).
-* **D9a: halting of `SingleSplit`, option B** (revisable): at most `⌈3 ln N⌉` outer phases, then
-  trial division. `step_6_1` states only correctness and halting. Switch to option A (faithful
-  1:1 interleaving) if anything needs the paper's worst-case time bound.
-* Owner principle: **match the paper as closely as possible**; log every deviation in §9.
-
-## Work done
-* **T6.3 expanded to depth 1:** `Sec6/PhaseCore.lean` (abstract outer phase: setup law + blind
-  collector `Phase.Blind`; `phase_success` and `blind_success` proved modulo the steps
-  `step_count` (Chebyshev), `step_dixon` (L5.3 variant), `step_direct`), and `Sec6/Step3.lean`
-  (`step_6_3_smoothRate` proved from `prop23_2` modulo `step_6_3_p23_numeric`).
-* **Review of the paper (`REVIEW.md`):** exponent ledger closes; the hard chain (L3.5(4a),
-  L3.6(4), L4.2(3), L4.3, L4.4, L4.6, L5.1(3)) has been read critically with **no error found**.
-  Not yet read: proofs of P2.4, L3.1–L3.3, L3.5(3), L4.2(2), L5.2(bound).
-* **Literature check of the classical inputs (§4):** C1–C7 faithful (from memory; Stark Lemma 8
-  and Lagarias–Odlyzko Thm 1.3 still to verify page by page). C8 fixed, C9 added.
-* **Statement audit of all holes (§5):** `lemma_4_6_2` had crossed indices in the derivative
-  condition; fixed (paper p. 39).
-* **Non-vacuity (§6):** `polyCtx_exists` (`Sec4/NonVacuity.lean`) proved, no `sorry`. Only the
-  `ClassicalInputs` bundle can make the main theorem vacuous.
-* **Cost ledger in the frame-local model (§7):** constants 104/38 survive (Gaussian elimination
-  `L(90)`, phase frame `L(36)`). Design rules for `factorProgram`: factor-base root search and
-  L5.2 in sub-procedures, sparse `u_{m,p}`.
+## Work done this session
+* **`Sec6/Dist.lean`**: monad `Dist` of finitely supported distributions (weighted lists), with
+  `expect`, `prob`, `Valid`, `uniform`, `bernoulli`, `map`, `All` and their calculus. Used instead
+  of Mathlib's `PMF` (being retired in favour of `Measure`; supports not finite).
+* **`Sec6/PhaseCore.lean` refactor**: trial coins carry a finite law `ρ` (was uniform);
+  `Blind.ofDist` realizes any trial law `ZMod N → Dist (TrialOut Rel)` (coin table over `w`),
+  `ofDist_marginal`, `ofDist_trialRate` proved; `OuterPhase.setup` is a `Dist`.
+* **D4.5 abstract** (`Sec6/Descent.lean`): `DescCtx.descentTree`, `algNode`, `rootTrial`,
+  `nodeTrial`, `trialLoop`, `childGate`, step by step as in Def 4.5 (checked against the PDF,
+  pp. 38–39); validity of all laws proved (`valid_descentTree`, macro `valid_step`).
+  `PolyCtx.ftil`, `PolyCtx.cd` moved here from `Machine.lean`.
+* **L4.6(2)** restated against the abstract tree, `Sec6/Lemma46.lean` (`SamplerLaw`, `Qgood`,
+  `DescentReady`).
+* **D6.1 abstract** (`Sec6/Phase.lean`): `setupLaw` (Steps 1–2), `trialLaw` (Step 3(b–c)), field-free
+  `finish` (Step 4: signs, exponents of (6.1), parity vectors, 3 null vectors, `β` with
+  `f̃ ∣ β² − Γ̃`, `Y`), `outerPhase` as a `Phase.OuterPhase`; `Setup.Good`, `CertOK`.
+* **T6.3 at depth 2** (`Sec6/Step3.lean`): `Phase.step_6_3_abstract` (success `> 1/3`) proved
+  modulo `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`
+  (+ the older `step_6_3_p23_numeric`, `step_count`, `step_dixon`, `step_direct`).
+  `step_6_3_splitsProper` proved. Sanity check found `descents` false for `r₀ = 0` and `finish`
+  needing `Spec`; both now under `EvParams` (§9).
+* All deviations of the abstract algorithms are in `PLAN.md` §9 (2026-11-26 rows).
 
 ## Next steps
-1. Finish the T6.3 skeleton: write **D4.5 (`DescentTree`) and D6.1 (Steps 1–4) abstractly** as a
-   concrete instance of `Phase.OuterPhase`, then derive its interface hypotheses (setup bound from
-   L4.3, L4.2(2), L4.6(2), L5.1(3); `TrialRate` from `smoothRate` + the descent union bound;
-   `FinishSpec` from parity bookkeeping, L5.1(1), L5.2; `16R ≤ Mp`). L4.6(2) must then be
-   restated against the abstract `DescentTree` (currently about the sorried program).
-2. Continue Pass 1 (`PLAN.md` §11.1): L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3), T6.2/T6.4.
-3. Open, lower priority: the input-encoding issue of `Prog.runFuel` (§9; blocks the L4.2(2)
-   sampler); `FormField.Hyp` non-vacuity (needs T0.7); page-level check of Stark/LO.
+1. Continue Pass 1 (`PLAN.md` §11.1): **L4.6(2)** skeleton (now against the abstract tree),
+   then L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3).
+2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 → L4.6(2) → L5.1(3) through
+   the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
+   exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks
+   from `SplitEvent`), `step_6_3_finish` (the algebraic heart of Step 4).
+3. State the refinement: program `phaseP` ≥ abstract phase − `o(1)` (needs the program); then
+   `step_6_3` follows from `step_6_3_abstract`.
+4. Open, lower priority: input encoding of `Prog.runFuel` (§9); `FormField.Hyp` non-vacuity (T0.7);
+   page-level check of Stark/LO.
 
 ## Gotchas
-* `paper.txt` is a lossy text extraction (superscripts land on other lines). Before flagging an
-  error, check the PDF: `pdftoppm -f P -l P -r 120 -png paper.pdf /tmp/pg` and view the image.
-  One false alarm (`K_sh`) came from this.
-* Don't run `write` and `git add` in the same parallel tool batch: the commit can miss the file
-  (happened once with `REVIEW.md`).
-* Build single files with `lake build IntegerFactorization.<Module>` (`lake env lean` fails
-  on modules whose dependencies are not yet built).
+* `paper.txt` is a lossy text extraction. Before flagging an error, check the PDF:
+  `pdftoppm -f P -l P -r 110 -png paper.pdf /tmp/pg` and view the image.
+* Validity proofs of `Dist` programs: use `classical` first, then `repeat valid_step`
+  (macro in `Sec6/Descent.lean`); `apply` of `valid_ite` otherwise fails to synthesize the
+  classical `Decidable` instance. Plain `exact valid_pure _` on a big `ite` times out in `whnf`
+  (the macro uses `with_reducible`).
+* Definitions under a `variable (σ : …)` only take `σ` if they use it (`sideList`, `expC`, … do not).
+* Don't run `write` and `git add` in the same parallel tool batch.
+* Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
