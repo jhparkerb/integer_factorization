@@ -60,6 +60,103 @@ noncomputable def γK (a b : ℤ) : F.K := ((F.γ a b : 𝓞 F.K) : F.K)
 
 end FormField
 
+open Lengths in
+/-- A prime `𝔭` has length `0` at an element outside it (the element is a unit in `A_𝔭`). -/
+theorem lenAt_eq_zero_of_not_mem {K : Type} [Field K] [NumberField K] {θ : 𝓞 K} (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsPrime)
+    {x : monoOrder θ} (hx : x ∉ 𝔭) : lenAt 𝔭 h𝔭 x = 0 := by
+  haveI := h𝔭
+  -- UNCHECKED: instance args of `lenAt_eq_ord` / `Ring.ord_of_isUnit`
+  rw [Lengths.lenAt_eq_ord θ 𝔭 x]
+  exact Ring.ord_of_isUnit
+    ((IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime 𝔭) 𝔭 x).2 hx)
+
+/-- If `x g = n` in `A`, `p ∈ 𝔭 ≠ ⊤` and `p ∤ n`, then `x ∉ 𝔭`. -/
+theorem not_mem_of_mul_eq_int {A : Type*} [CommRing A] (𝔭 : Ideal A) (h𝔭 : 𝔭 ≠ ⊤) {p : ℕ}
+    (hp : p.Prime) (hpm : (p : A) ∈ 𝔭) {n : ℤ} (hn : ¬ (p : ℤ) ∣ n) (x g : A)
+    (hx : x * g = (n : A)) : x ∉ 𝔭 := by
+  intro hxm
+  have hnm : (n : A) ∈ 𝔭 := hx ▸ 𝔭.mul_mem_right g hxm
+  obtain ⟨u, v, huv⟩ := (Nat.prime_iff_prime_int.1 hp).coprime_iff_not_dvd.2 hn
+  have h1 : (1 : A) ∈ 𝔭 := by
+    have := congrArg (Int.cast : ℤ → A) huv
+    push_cast at this
+    rw [← this]
+    exact 𝔭.add_mem (𝔭.mul_mem_left _ hpm) (𝔭.mul_mem_left _ hnm)
+  exact h𝔭 ((Ideal.eq_top_iff_one _).2 h1)
+
+namespace FormField
+
+variable (F : FormField)
+
+/-- `s₀ = c_d a b⁻¹ mod p ∈ {0, …, p − 1}`. -/
+def sOf (p : ℕ) (a b : ℤ) : ℕ := ((F.cd * a : ZMod p) * (b : ZMod p)⁻¹).val
+
+/-- `𝔭₀ = (p, θ − s₀) ⊆ A`. -/
+def pOf (p : ℕ) (a b : ℤ) : Ideal (monoOrder F.θ) :=
+  Ideal.span {(p : monoOrder F.θ), F.θA - (F.sOf p a b : monoOrder F.θ)}
+
+/-- Norm of `γ(a, b)` (`paper.txt:3476–3478`, "Proof of (1)"): `N(γ) = ∏_k (c_d a − b θ_k)
+= b^d f̃(c_d a / b) = c_d^{d−1} f(a, b)`; for `b = 0` it is `(c_d a)^d = c_d^{d-1} f(a, 0)`. -/
+theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
+    Algebra.norm ℤ (F.γ a b : 𝓞 F.K) = F.cd ^ (F.d - 1) * F.fab a b := by
+  sorry
+
+/-- Cofactor: `γ(a, b) g = c_d^{d−1} f(a, b)` in `A` for some `g ∈ A`. Reason: with `F(U, V) =
+U^d + ∑ cᵢ c_d^{d−1−i} Uⁱ V^{d−i}` we have `F(c_d a, b) = c_d^{d−1} f(a, b)`, and
+`F(c_d a, b) − F(bX, b) = (c_d a − bX) g(X)` in `ℤ[X]` while `F(bX, b) = b^d f̃(X) = 0` in `A`. -/
+theorem γ_cofactor (hF : F.Hyp) (a b : ℤ) :
+    ∃ g : monoOrder F.θ, F.γ a b * g = ((F.cd ^ (F.d - 1) * F.fab a b : ℤ) : monoOrder F.θ) := by
+  sorry
+
+/-- `p ∣ f(a, b)`, `p ∤ c_d`, `gcd(a, b) = 1` force `p ∤ b` (`f(a, b) ≡ c_d a^d mod b`). -/
+theorem not_dvd_b (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
+    (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) : ¬ (p : ℤ) ∣ b := by
+  intro hpb
+  have hpp : Prime (p : ℤ) := Nat.prime_iff_prime_int.1 hp
+  have hsum : (p : ℤ) ∣ ∑ i ∈ Finset.range F.d, F.c i * a ^ i * b ^ (F.d - i) := by
+    apply Finset.dvd_sum
+    intro i hi
+    have hi' : i < F.d := Finset.mem_range.1 hi
+    exact Dvd.dvd.mul_left (dvd_pow hpb (by omega)) _
+  have hlast : (p : ℤ) ∣ F.c F.d * a ^ F.d := by
+    have h := hpf
+    unfold FormField.fab at h
+    rw [Finset.sum_range_succ] at h
+    simp only [Nat.sub_self, pow_zero, mul_one] at h
+    exact (dvd_add_right hsum).1 h
+  rcases hpp.dvd_or_dvd hlast with h | h
+  · exact hpc h
+  · have hpa : (p : ℤ) ∣ a := hpp.dvd_of_dvd_pow h
+    -- UNCHECKED: exact form of `Int.dvd_gcd` and the cast `↑(Int.gcd a b)`
+    have h2 := Int.dvd_gcd hpa hpb
+    rw [hab] at h2
+    have h3 : p ∣ 1 := by exact_mod_cast h2
+    exact hp.one_lt.ne' (Nat.dvd_one.1 h3)
+
+/-- `𝔭₀ = (p, θ − s₀)` is a maximal ideal of `A` with `A/𝔭₀ ≅ 𝔽_p` (`paper.txt:3479–3481`);
+needs `f̃(s₀) ≡ 0 (mod p)`, i.e. `b^d f̃(s₀) ≡ c_d^{d−1} f(a, b) ≡ 0`. -/
+theorem pOf_isMaximal (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
+    (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) : (F.pOf p a b).IsMaximal := by
+  sorry
+
+/-- Any maximal `𝔭 ∋ p` of `A` containing `γ(a, b)` equals `𝔭₀`: `b` is invertible mod `p`, so
+`θ − s₀ ∈ 𝔭`, hence `𝔭₀ ⊆ 𝔭`, and `𝔭₀` is maximal (`paper.txt:3475–3481`). -/
+theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
+    (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b)
+    (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal) (hpm : (p : monoOrder F.θ) ∈ 𝔭)
+    (hne : 𝔭 ≠ F.pOf p a b) : F.γ a b ∉ 𝔭 := by
+  sorry
+
+/-- The length at `𝔭₀`: `[A_{𝔭₀} : γ A_{𝔭₀}] = p^{v_p(c_d^{d−1} f(a,b))} = p^{v_p(f(a,b))}`, and the
+residue field is `𝔽_p`, so the length is `v_p(f(a, b))` (`paper.txt:3481–3483`). `f(a, b) ≠ 0`
+since `f̃` is irreducible of degree `≥ 3` (no rational root). -/
+theorem len_pOf (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
+    (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) (h₀ : (F.pOf p a b).IsMaximal) :
+    lenAt (F.pOf p a b) h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b) := by
+  sorry
+
+end FormField
+
 /-- **L5.1(1)** norm and local lengths of `γ(a, b)` away from `c_d`. -/
 theorem lemma_5_1_1 (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
     Algebra.norm ℤ (F.γ a b : 𝓞 F.K) = F.cd ^ (F.d - 1) * F.fab a b ∧
@@ -74,11 +171,44 @@ theorem lemma_5_1_1 (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b 
           lenAt 𝔭₀ h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b) ∧
           ∀ (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal), (p : monoOrder F.θ) ∈ 𝔭 → 𝔭 ≠ 𝔭₀ →
             lenAt 𝔭 h𝔭.isPrime (F.γ a b) = 0) := by
-  sorry
+  refine ⟨F.norm_γ hF a b, fun p hp hpc => ⟨?_, ?_⟩⟩
+  · intro hpf 𝔭 h𝔭 hpm
+    obtain ⟨g, hg⟩ := F.γ_cofactor hF a b
+    have hpp : Prime (p : ℤ) := Nat.prime_iff_prime_int.1 hp
+    have hn : ¬ (p : ℤ) ∣ F.cd ^ (F.d - 1) * F.fab a b := fun h =>
+      (hpp.dvd_or_dvd h).elim (fun h' => hpc (hpp.dvd_of_dvd_pow h')) hpf
+    exact lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
+      (not_mem_of_mul_eq_int 𝔭 h𝔭.ne_top hp hpm hn _ g hg)
+  · intro hpf
+    refine ⟨F.not_dvd_b a b hab hp hpc hpf, ?_⟩
+    intro s₀ 𝔭₀
+    -- UNCHECKED: `s₀`, `𝔭₀` are let-variables defeq to `F.sOf p a b`, `F.pOf p a b`
+    exact ⟨F.pOf_isMaximal hF a b hab hp hpc hpf, F.len_pOf hF a b hab hp hpc hpf _,
+      fun 𝔭 h𝔭 hpm hne => lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
+        (F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔭 h𝔭 hpm hne)⟩
 
 /-- The enlarged obstruction group `V′_A = V_A^{(c_d)}` and `H′ = V′_A/(K^×)²`. -/
 abbrev FormField.VA' (F : FormField) (hF : F.Hyp) : Subgroup F.Kˣ :=
   VA F.θ hF.1 F.cd.toNat
+
+/-- L5.1(2), dimension (`paper.txt:3425–3427`, proof `3433–3441`): the map `x ↦ (l_𝔭(x) mod 2)_{𝔭 ∋ p, p ∣ c_d}`
+`V′_A → 𝔽₂^{≤ d ω(c_d)}` has kernel `V_A`, so `D ≤ dim V_A/(K^×)² + d log₂ c_d`; then Prop 2.5(2). -/
+theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
+    Finite (modSquares (F.VA' hF)) ∧
+    (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤
+      2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd) := by
+  sorry
+
+/-- L5.1(2), discriminant (`paper.txt:3441–3452`): `x O_K = 𝔞 𝔟²` with `𝔞` squarefree dividing
+`c_d Δ̃` (Prop 2.5(1)), Minkowski to move `𝔟` to an integral `𝔠` of norm `≤ |Δ̃|^{1/2}`, then
+`D_{L/K} ∣ 4 𝔞 𝔠²`, so `|Δ_L| ≤ |Δ_K|² N(4𝔞𝔠²) ≤ 4^d c_d^d |Δ̃|^{d+3}`. -/
+theorem relDisc_bound (F : FormField) (hF : F.Hyp) :
+    ∀ x ∈ F.VA' hF, x ∉ sqSub F.Kˣ →
+      ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
+        (∃ y : L, y ^ 2 = algebraMap F.K L x) →
+        Module.finrank ℚ L = 2 * F.d ∧
+        (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) := by
+  sorry
 
 /-- **L5.1(2)** `D = dim H′ ≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, and every non-square
 `x ∈ V′_A` gives a quadratic extension `L = K(√x)` with `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}`. -/
@@ -90,14 +220,52 @@ theorem lemma_5_1_2 (F : FormField) (hF : F.Hyp) :
       ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
         (∃ y : L, y ^ 2 = algebraMap F.K L x) →
         Module.finrank ℚ L = 2 * F.d ∧
-        (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) := by
+        (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) :=
+  ⟨(VA'_card_bound F hF).1, (VA'_card_bound F hF).2, relDisc_bound F hF⟩
+
+/-- Hadamard bound (`paper.txt:3436–3440`): `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)| ≤ d^{3d} (2M)^{d²}`
+when all `|cᵢ| ≤ 2M`. -/
+theorem discTilde_abs_le (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
+    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
+    |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
+  sorry
+
+/-- Parameter arithmetic (`paper.txt:3440–3441`): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
+≍ (ln N)^{5/3} (ln ln N)^{-2/3} < (ln N)²`. -/
+theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
+    2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) + 4) + P.d +
+      P.d * logb 2 (2 * (P.M : ℝ)) ≤ log P.N ^ 2 := by
   sorry
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
 theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) →
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤ 2 ^ (log P.N ^ 2) := by
-  sorry
+  obtain ⟨N₀, h⟩ := size_numeric
+  refine ⟨N₀, fun P hP hN F hF hd hc => ?_⟩
+  obtain ⟨hM, hnum⟩ := h P hP hN
+  have hcard := (VA'_card_bound F hF).2
+  have hdisc := discTilde_abs_le F hF P.M hM hc
+  have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
+  -- UNCHECKED: `linarith`/`positivity`/`rw [hd] at hsum` matching of casts and rpow atoms
+  have hcdZ : F.cd ≤ 2 * (P.M : ℤ) := (le_abs_self (F.c F.d)).trans (hc F.d le_rfl)
+  have hcdle : (F.cd : ℝ) ≤ 2 * (P.M : ℝ) := by exact_mod_cast hcdZ
+  have h2 : logb 2 (F.cd : ℝ) ≤ logb 2 (2 * (P.M : ℝ)) :=
+    Real.logb_le_logb_of_le one_lt_two (by linarith) hcdle
+  have h1 : logb 2 (|(discTilde F.θ : ℝ)| + 4) ≤
+      logb 2 ((F.d : ℝ) ^ (3 * F.d) * (2 * (P.M : ℝ)) ^ (F.d ^ 2) + 4) :=
+    Real.logb_le_logb_of_le one_lt_two (by positivity) (by linarith)
+  have hdpos : (0 : ℝ) ≤ F.d := Nat.cast_nonneg _
+  have e1 := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 2 * F.d)
+  have e2 := mul_le_mul_of_nonneg_left h2 hdpos
+  have hexp : 2 * (F.d : ℝ) * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd ≤
+      log P.N ^ 2 := by
+    have hsum : 2 * (F.d : ℝ) * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd ≤
+        2 * (F.d : ℝ) * logb 2 ((F.d : ℝ) ^ (3 * F.d) * (2 * (P.M : ℝ)) ^ (F.d ^ 2) + 4) + F.d +
+          F.d * logb 2 (2 * (P.M : ℝ)) := by linarith
+    rw [hd] at hsum
+    exact hsum.trans hnum
+  exact hcard.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp)
 
 /-! ### Adleman quadratic characters -/
 
@@ -151,6 +319,92 @@ theorem lemma_5_1_3_char (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s 
 
 -- **L5.1(3)**, certification: `lemma_5_1_3_cert` is in `Sec5/Lemma513.lean`.
 
+namespace FormField
+
+variable (F : FormField)
+
+theorem ftil_degree_lt : (∑ i ∈ Finset.range F.d,
+    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
+  rw [Finset.sum_range]
+  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
+
+theorem ftil_monic : F.ftil.Monic := by
+  unfold FormField.ftil
+  -- UNCHECKED: `monic_X_pow_add` argument form
+  exact monic_X_pow_add (F.ftil_degree_lt)
+
+theorem ftil_degree : F.ftil.degree = F.d := by
+  unfold FormField.ftil
+  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt), degree_X_pow]
+
+/-- Integrality (`paper.txt:3556–3558`): `(y/f̃′(θ))² ∈ A ⊆ 𝓞_K`, so `y/f̃′(θ) ∈ 𝓞_K` and
+`y ∈ f̃′(θ) 𝓞_K ⊆ ℤ[θ]`. -/
+theorem exists_mem_of_sq (hF : F.Hyp) {Mfac : ℕ} (ab : Fin Mfac → ℤ × ℤ) (y : F.K)
+    (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
+      ∏ ν, F.γK (ab ν).1 (ab ν).2) :
+    ∃ g : monoOrder F.θ, ((g : 𝓞 F.K) : F.K) = y := by
+  classical
+  set D : 𝓞 F.K := aeval F.θ (derivative F.ftil) with hD
+  by_cases hD0 : D = 0
+  · refine ⟨0, ?_⟩
+    have h0 : ((D : 𝓞 F.K) : F.K) = 0 := by rw [hD0]; simp
+    rw [h0] at hy
+    have h2 : y ^ 2 = 0 := by simpa using hy
+    have hy0 : y = 0 := (pow_eq_zero_iff two_ne_zero).1 h2
+    simp [hy0]
+  · have hDK : ((D : 𝓞 F.K) : F.K) ≠ 0 := fun h => hD0 (RingOfIntegers.coe_eq_zero_iff.1 h)
+    set z : F.K := y / ((D : 𝓞 F.K) : F.K) with hz
+    -- UNCHECKED: `RingOfIntegers.coe_eq_zero_iff` stated with `algebraMap`; `⟨z, hint⟩ : 𝓞 K`; `push_cast` for `coe_mul`; `hF.1` vs `algebraMap` form in `deriv_mul_ringOfIntegers_mem_adjoin`
+    have hz2 : z ^ 2 = ∏ ν, F.γK (ab ν).1 (ab ν).2 := by
+      rw [hz, div_pow, hy]; field_simp
+    have hint : IsIntegral ℤ z := by
+      refine IsIntegral.of_pow (n := 2) (by norm_num) ?_
+      rw [hz2]
+      exact IsIntegral.prod _ fun ν _ => RingOfIntegers.isIntegral_coe _
+    let z' : 𝓞 F.K := ⟨z, hint⟩
+    have hmem := deriv_mul_ringOfIntegers_mem_adjoin F.K F.θ hF.1 z'
+    rw [hF.2.2.2.2.2] at hmem
+    refine ⟨⟨D * z', hmem⟩, ?_⟩
+    show (((D * z' : 𝓞 F.K)) : F.K) = y
+    have : (((D * z' : 𝓞 F.K)) : F.K) = ((D : 𝓞 F.K) : F.K) * z := by push_cast; rfl
+    rw [this, hz]; field_simp
+
+/-- Every `g ∈ ℤ[θ]` is `β(θ)` with `β ∈ ℤ[X]`, `deg β < d` (reduce modulo the monic `f̃`). -/
+theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
+    ∃ β : ℤ[X], β.degree < F.d ∧ aeval F.θ β = (g : 𝓞 F.K) := by
+  have hmem : (g : 𝓞 F.K) ∈ (aeval F.θ : ℤ[X] →ₐ[ℤ] 𝓞 F.K).range := by
+    rw [← Algebra.adjoin_singleton_eq_range_aeval]; exact g.2
+  obtain ⟨p, hp⟩ := hmem
+  have hroot : aeval F.θ F.ftil = 0 := by
+    rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
+  refine ⟨p %ₘ F.ftil, ?_, ?_⟩
+  · have := degree_modByMonic_lt p F.ftil_monic
+    rwa [F.ftil_degree] at this
+  · rw [aeval_modByMonic_eq_self_of_root F.ftil_monic hroot]; exact hp
+
+/-- `B_bit = ⌈4d³ log₂(2dM) + M_fac log₂(2N) + d log₂(2M)⌉`. -/
+noncomputable def Bbit (d M N Mfac : ℕ) : ℕ :=
+  ⌈4 * (d : ℝ) ^ 3 * logb 2 (2 * d * M) + Mfac * logb 2 (2 * N) + d * logb 2 (2 * M)⌉₊
+
+/-- Lagrange interpolation bound (`paper.txt:3558–3566`): the reduced `β` with `β(θ) = y`,
+`y² = f̃′(θ)² ∏ γ(a_ν, b_ν)`, has `|b_j| ≤ 2^{B_bit}`. Roots satisfy `|θ_s| ≤ (2M)^d`,
+`|f̃′(θ_s)| ≤ d (2M)^{d²}`, `|f̃′(θ_s)|⁻¹ ≤ (d(2M)^{d²})^{d−1}` (as `∏ |f̃′(θ_s)| = |Δ̃| ≥ 1`),
+`|β(θ_s)| ≤ d (2M)^{d²} (2N (2M)^d)^{M_fac/2}`, and
+`β = ∑_s β(θ_s) f̃′(θ_s)⁻¹ ∏_{t ≠ s} (X − θ_t)`. -/
+theorem coeff_bound_reduced (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
+    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
+    (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ)
+    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
+      Int.gcd (ab ν).1 (ab ν).2 = 1)
+    (y : F.K)
+    (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
+      ∏ ν, F.γK (ab ν).1 (ab ν).2)
+    (β : ℤ[X]) (hβ : β.degree < F.d) (hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K)) :
+    ∀ j, |β.coeff j| ≤ 2 ^ Bbit F.d M N Mfac := by
+  sorry
+
+end FormField
+
 /-- **L5.2(bound)** integrality and the Lagrange-interpolation coefficient bound: if
 `Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)` is a square in `K`, its square roots are `β(θ)` with
 `β ∈ ℤ[X]`, `deg β < d`, `|b_j| ≤ 2^{B_bit}`,
@@ -167,6 +421,11 @@ theorem lemma_5_2_bound (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
       F.d * logb 2 (2 * M)⌉₊
     ∃ β : ℤ[X], β.degree < F.d ∧ (∀ j, |β.coeff j| ≤ 2 ^ Bbit) ∧
       y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by
-  sorry
+  intro Bbit
+  -- UNCHECKED: `Bbit` (let) is defeq to `FormField.Bbit F.d M N Mfac` for the final `exact`
+  obtain ⟨g, hg⟩ := F.exists_mem_of_sq hF ab y hy
+  obtain ⟨β, hβdeg, hβ⟩ := F.exists_reduced hF g
+  have hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by rw [hβ]; exact hg.symm
+  exact ⟨β, hβdeg, F.coeff_bound_reduced hF N M hM hc Mfac ab hab y hy β hβdeg hβy, hβy⟩
 
 end IntegerFactorization
