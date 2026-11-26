@@ -487,6 +487,574 @@ theorem trialLoop_prob_ok_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (h
     calc s * (trialLoop T tr).prob (fun o => o = .ok a) + p ≤ s * (p / (1 - s)) + p := by linarith
       _ = p / (1 - s) := by field_simp; ring
 
+end IntegerFactorization
+
+/-! ### Acceptance probabilities at an algebraic node (used by `cancel_acc`) -/
+
+namespace IntegerFactorization
+open Real
+
+namespace DescCtx
+variable (X : DescCtx)
+
+open Classical in
+/-- One trial of `AlgNode` after the uniform draw `w`. -/
+noncomputable def nodeF (ι : Side) (j q rq : ℕ) (H : List HEntry) (w : ℤ × ℤ) :
+    Dist (TrialStep (ℤ × ℤ)) :=
+  if Int.gcd w.1 w.2 ≠ 1 then Dist.pure .skip else
+  if 1 < Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N ∧
+      Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N < X.C.P.N then
+    Dist.pure (.split (Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N)) else
+  if Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N = X.C.P.N then Dist.pure .skip else
+  if ¬ ((∀ t, 1 ≤ (ancData q rq H).Δ t w ∧ (ancData q rq H).Δ t w ≤ X.C.P.sqrtHalf) ∧
+      w ∈ X.C.P.Aalg X.C.g₀ X.C.g₁ (ancData q rq H)) then Dist.pure .skip else
+  if ¬ (q : ℤ) ∣ X.fs ι w then Dist.pure .skip else
+  if ¬ (1 ≤ X.fs ι w / q ∧ X.fs ι w / q ≤ X.C.P.sqrtHalf ∧ 1 ≤ X.fs ι.other w ∧
+      X.fs ι.other w ≤ X.C.P.sqrtHalf) then Dist.pure .skip else
+  if (X.tunedNode j q w).1.2 < 2 ^ 100 ∨ (X.tunedNode j q w).2.2 < 2 ^ 100 then Dist.pure .skip else
+  Dist.map (fun b => if b then .accept w else .skip)
+    (coin ((wt (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q) : ℝ) *
+      (wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w) : ℝ)))
+
+theorem valid_nodeF (ι : Side) (j q rq : ℕ) (H : List HEntry) (w : ℤ × ℤ) :
+    (X.nodeF ι j q rq H w).Valid := by
+  classical
+  unfold nodeF; repeat valid_step
+
+open Classical in
+theorem nodeTrial_eq (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    X.nodeTrial ι j q rq H = if ¬ (X.C.P.latBox q rq).Nonempty then Dist.pure .fail else
+      Dist.bind (Dist.uniform (X.C.P.latBox q rq)) (X.nodeF ι j q rq H) := by
+  rfl
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+namespace DescCtx
+variable (X : DescCtx)
+
+theorem coin_map_prob (p : ℝ) (w : ℤ × ℤ) :
+    (Dist.map (fun b => if b then TrialStep.accept w else .skip) (coin p)).prob
+      (fun o => o = .accept w) = max 0 (min 1 p) := by
+  simp [Dist.prob, coin, Dist.bernoulli, Dist.map, Dist.expect]
+
+theorem prob_accept_pure {o : TrialStep (ℤ × ℤ)} (w : ℤ × ℤ) (h : ∀ b, o ≠ .accept b) :
+    (Dist.pure o).prob (fun o' => o' = .accept w) = 0 := by
+  simp [Dist.prob, h w]
+
+/-- The acceptance probability of `w` after drawing `w` is at most `p_acc(w)`, and equals the
+clamped `p_acc(w)` once all filters pass. -/
+theorem nodeF_accept_le (ι : Side) (j q rq : ℕ) (H : List HEntry) (w : ℤ × ℤ) :
+    (X.nodeF ι j q rq H w).prob (fun o => o = .accept w) ≤
+      (wt (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q) : ℝ) *
+      (wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w) : ℝ) := by
+  classical
+  have h0 : (0 : ℝ) ≤ (wt (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q) : ℝ) *
+      (wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w) : ℝ) :=
+    mul_nonneg (by exact_mod_cast wt_nonneg _ _ _) (by exact_mod_cast wt_nonneg _ _ _)
+  unfold nodeF
+  split_ifs
+  all_goals first
+    | (rw [prob_accept_pure w (fun b h => by cases h)]; exact h0)
+    | (rw [coin_map_prob]; exact max_le h0 (min_le_right _ _))
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+namespace DescCtx
+variable (X : DescCtx)
+
+theorem nodeF_only (ι : Side) (j q rq : ℕ) (H : List HEntry) (a : ℤ × ℤ) :
+    (X.nodeF ι j q rq H a).All fun o => ∀ b, o = .accept b → b = a := by
+  classical
+  unfold nodeF
+  split_ifs
+  all_goals first
+    | exact Dist.all_pure (by intro b hb; cases hb)
+    | exact Dist.all_map fun t => by cases t <;> simp
+
+theorem prob_zero_of_all {α : Type} {d : Dist α} {Q R : α → Prop} (h : d.All R)
+    (hQR : ∀ o, R o → ¬ Q o) : d.prob Q = 0 := by
+  classical
+  unfold Dist.prob
+  rw [Dist.expect_congr (ψ := fun _ => 0) fun o ⟨wt, ho⟩ => by
+    rw [if_neg (hQR o (h _ ho))]]
+  simp [Dist.expect]
+
+theorem nodeTrial_prob_accept (ι : Side) (j q rq : ℕ) (H : List HEntry) {w : ℤ × ℤ}
+    (hw : w ∈ X.C.P.latBox q rq) :
+    (X.nodeTrial ι j q rq H).prob (fun o => o = .accept w) =
+      (X.nodeF ι j q rq H w).prob (fun o => o = .accept w) / (X.C.P.latBox q rq).card := by
+  classical
+  rw [nodeTrial_eq, if_neg (not_not.2 ⟨w, hw⟩)]
+  unfold Dist.prob
+  rw [Dist.expect_bind, Dist.expect_uniform]
+  congr 1
+  rw [Finset.sum_eq_single w]
+  · intro a _ haw
+    have := prob_zero_of_all (X.nodeF_only ι j q rq H a) (Q := fun o => o = .accept w)
+      (fun o h ho => haw (h w ho).symm)
+    unfold Dist.prob at this; exact this
+  · intro h; exact absurd hw h
+
+theorem expect_finset_sum {α ι : Type} (d : Dist α) (S : Finset ι) (φ : ι → α → ℝ) :
+    d.expect (fun o => ∑ a ∈ S, φ a o) = ∑ a ∈ S, d.expect (φ a) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [Dist.expect]
+  | insert x S hx ih =>
+    simp only [Finset.sum_insert hx]
+    rw [Dist.expect_add, ih]
+
+theorem prob_skip_add_accept_le {α : Type} (d : Dist (TrialStep α)) (hd : d.Valid)
+    (S : Finset α) :
+    d.prob (fun o => o = .skip) + ∑ a ∈ S, d.prob (fun o => o = .accept a) ≤ 1 := by
+  classical
+  have e : d.prob (fun o => o = .skip) + ∑ a ∈ S, d.prob (fun o => o = .accept a) =
+      d.expect (fun o => (if o = .skip then 1 else 0) + ∑ a ∈ S, if o = .accept a then 1 else 0) := by
+    unfold Dist.prob
+    rw [Dist.expect_add, expect_finset_sum]
+  rw [e]
+  apply Dist.expect_le_mass hd
+  intro o _
+  cases o with
+  | skip => simp
+  | fail => simp
+  | split g => simp
+  | accept b =>
+    simp only [reduceCtorEq, if_false, zero_add, TrialStep.accept.injEq]
+    rw [Finset.sum_ite_eq]
+    split_ifs <;> norm_num
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+namespace DescCtx
+variable (X : DescCtx)
+
+theorem acc_arith {acc pw s sp xw B Z μ : ℝ} (hB : 0 < B) (hμ : 0 < μ) (hZ : μ / 2 ≤ Z)
+    (hxw : 0 ≤ xw) (hpw : pw ≤ xw / B) (hsum : Z / B ≤ sp) (hsk : s + sp ≤ 1)
+    (hacc : s < 1 → acc ≤ pw / (1 - s)) : acc ≤ 2 * xw / μ := by
+  have hZpos : 0 < Z := lt_of_lt_of_le (half_pos hμ) hZ
+  have hZB : 0 < Z / B := div_pos hZpos hB
+  have h1s : Z / B ≤ 1 - s := by linarith
+  have hs1 : s < 1 := by linarith
+  have h1 := hacc hs1
+  have h2 : pw / (1 - s) ≤ (xw / B) / (Z / B) :=
+    div_le_div₀ (div_nonneg hxw hB.le) hpw hZB h1s
+  have h3 : (xw / B) / (Z / B) = xw / Z := by field_simp
+  have h4 : xw / Z ≤ xw / (μ / 2) := div_le_div_of_nonneg_left hxw (half_pos hμ) hZ
+  have h5 : xw / (μ / 2) = 2 * xw / μ := by field_simp
+  linarith
+
+theorem acc_le_core (v : TNode) (w : ℤ × ℤ) (hw : w ∈ X.aclean v)
+    (hsub : X.aclean v ⊆ X.C.P.latBox v.q v.rq) (hμ : 0 < X.C.μnode (X.nd v)) (hLG : X.LocGood v)
+    (hX0 : ∀ a, 0 ≤ X.C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other))
+    (hle : (X.nodeF v.ι (X.C.P.bucket v.q) v.q v.rq v.H w).prob (fun o => o = .accept w) ≤
+      X.C.Xa (X.nd v) w (X.vec v.ι) (X.vec v.ι.other))
+    (hpass : ∀ a ∈ X.aclean v, X.C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) ≤
+      (X.nodeF v.ι (X.C.P.bucket v.q) v.q v.rq v.H a).prob (fun o => o = .accept a)) :
+    X.acc v w ≤ 2 * X.C.Xa (X.nd v) w (X.vec v.ι) (X.vec v.ι.other) / X.C.μnode (X.nd v) := by
+  classical
+  have hTv := X.valid_nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H
+  have hwb : w ∈ X.C.P.latBox v.q v.rq := hsub hw
+  have hB : (0 : ℝ) < (X.C.P.latBox v.q v.rq).card := by
+    exact_mod_cast Finset.card_pos.2 ⟨w, hwb⟩
+  have hsum : (∑ a ∈ X.aclean v, X.C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)) /
+      (X.C.P.latBox v.q v.rq).card ≤
+      ∑ a ∈ X.aclean v, (X.nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H).prob
+        (fun o => o = .accept a) := by
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun a ha => ?_
+    rw [X.nodeTrial_prob_accept _ _ _ _ _ (hsub ha)]
+    exact div_le_div_of_nonneg_right (hpass a ha) hB.le
+  have hpw : (X.nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H).prob (fun o => o = .accept w) ≤
+      X.C.Xa (X.nd v) w (X.vec v.ι) (X.vec v.ι.other) / (X.C.P.latBox v.q v.rq).card := by
+    rw [X.nodeTrial_prob_accept _ _ _ _ _ hwb]; exact div_le_div_of_nonneg_right hle hB.le
+  refine acc_arith hB hμ hLG (hX0 w) hpw hsum (prob_skip_add_accept_le _ hTv _) fun hs1 => ?_
+  unfold acc trialOut
+  exact trialLoop_prob_ok_le (X.C.P.Ttry v.q 2) _ hTv w hs1
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+namespace DescCtx
+variable (X : DescCtx)
+
+theorem nodeF_accept_eq (ι : Side) (j q rq : ℕ) (H : List HEntry) (w : ℤ × ℤ)
+    (h1 : Int.gcd w.1 w.2 = 1) (h2 : Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N = 1)
+    (hN : 1 < X.C.P.N)
+    (h4 : (∀ t, 1 ≤ (ancData q rq H).Δ t w ∧ (ancData q rq H).Δ t w ≤ X.C.P.sqrtHalf) ∧
+      w ∈ X.C.P.Aalg X.C.g₀ X.C.g₁ (ancData q rq H))
+    (h5 : (q : ℤ) ∣ X.fs ι w)
+    (h6 : 1 ≤ X.fs ι w / q ∧ X.fs ι w / q ≤ X.C.P.sqrtHalf ∧ 1 ≤ X.fs ι.other w ∧
+      X.fs ι.other w ≤ X.C.P.sqrtHalf)
+    (h7 : ¬ ((X.tunedNode j q w).1.2 < 2 ^ 100 ∨ (X.tunedNode j q w).2.2 < 2 ^ 100)) :
+    (X.nodeF ι j q rq H w).prob (fun o => o = .accept w) =
+      max 0 (min 1 ((wt (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q) : ℝ) *
+        (wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w) : ℝ))) := by
+  classical
+  unfold nodeF
+  rw [if_neg (not_not.2 h1), h2, if_neg (by omega), if_neg (by omega), if_neg (not_not.2 h4),
+    if_neg (not_not.2 h5), if_neg (not_not.2 h6), if_neg h7]
+  exact coin_map_prob _ _
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+/-- `a ≡ r b (mod q)` and `q ∣ f(r, 1)` give `q ∣ f(a, b)`. -/
+theorem PolyCtx.dvd_f_of_inLam (C : PolyCtx) (c : C.Vec) {q rq : ℕ} {w : ℤ × ℤ}
+    (hw : Params.InLam q rq w) (hf : (q : ℤ) ∣ C.f c rq 1) : (q : ℤ) ∣ C.f c w.1 w.2 := by
+  have hw' : ((w.1 : ℤ) : ZMod q) = (rq : ZMod q) * (w.2 : ZMod q) := by
+    have := (ZMod.intCast_zmod_eq_zero_iff_dvd (w.1 - (rq : ℤ) * w.2) q).2 hw
+    push_cast at this; linear_combination this
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at hf ⊢
+  unfold PolyCtx.f at hf ⊢
+  push_cast at hf ⊢
+  have e : ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod q) * ((w.1 : ℤ) : ZMod q) ^ (i : ℕ) *
+      ((w.2 : ℤ) : ZMod q) ^ (C.d - i) =
+      ((w.2 : ℤ) : ZMod q) ^ C.d * ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod q) *
+        ((rq : ℕ) : ZMod q) ^ (i : ℕ) * (1 : ZMod q) ^ (C.d - i) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hw', mul_pow, one_pow, mul_one]
+    have hi : (i : ℕ) + (C.d - i) = C.d := by have := i.2; omega
+    calc ((C.coeff c i : ℤ) : ZMod q) * (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
+          ((w.2 : ℤ) : ZMod q) ^ (C.d - i)
+        = ((C.coeff c i : ℤ) : ZMod q) * ((rq : ℕ) : ZMod q) ^ (i : ℕ) *
+          (((w.2 : ℤ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (C.d - i)) := by ring
+      _ = _ := by rw [← pow_add, hi]; ring
+  rw [e]
+  have hf' : ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod q) * ((rq : ℕ) : ZMod q) ^ (i : ℕ) *
+      (1 : ZMod q) ^ (C.d - i) = 0 := by simpa using hf
+  rw [hf', mul_zero]
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+theorem DescCtx.ancData_eq_anc (X : DescCtx) (v : TNode)
+    (h : ∀ t : Fin v.H.length, 0 ≤ (v.H[t]).2.1 ∧ 0 ≤ (v.H[t]).2.2) :
+    ancData v.q v.rq v.H = (X.nd v).anc := by
+  unfold ancData DescCtx.nd TNode.toND NodeData.anc
+  congr 1
+  funext t
+  obtain ⟨h1, h2⟩ := h t
+  rw [Int.toNat_mul h1 h2]
+  cases v.ι <;> simp [DescCtx.hy, Side.other, mul_comm]
+
+/-- `16 Q₀⁴ ≤ N`. -/
+theorem Params.Q0_four_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) : 16 * P.Q0 ^ 4 ≤ P.N := by
+  have h4 := Params.Q0_spec (P := P) hP.four_le_N
+  have hr : 3 ≤ P.r0 := by
+    have hΥ := abs_le.1 hP.Υh_near; have := hL.U
+    have := (Params.r0_bounds (P := P) (by
+      have : (0 : ℝ) ≤ P.Υh := by linarith
+      exact_mod_cast this)).1
+    have : (3 : ℝ) ≤ P.r0 := by linarith
+    exact_mod_cast this
+  obtain ⟨h160, -, -⟩ := Params.Q0_facts hP hL
+  have hQ2 : 2 ≤ P.Q0 := by
+    have : (2 : ℝ) ≤ P.Q0 := by linarith
+    exact_mod_cast this
+  have : P.Q0 ^ 6 ≤ P.Q0 ^ (2 * P.r0) := Nat.pow_le_pow_right (by omega) (by omega)
+  have h6 : 4 * P.Q0 ^ 4 ≤ P.Q0 ^ 6 := by
+    have : P.Q0 ^ 6 = P.Q0 ^ 2 * P.Q0 ^ 4 := by ring
+    rw [this]
+    exact Nat.mul_le_mul_right _ (by nlinarith)
+  omega
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+theorem Params.tuned_pow_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {X : ℚ} {k : ℕ} {b : ℝ}
+    (hb : b ≤ 0.96) (hT : P.TunedGood X k b) (hX0 : (0 : ℝ) < X)
+    (hX : log (X : ℝ) ≤ log P.N / 4) :
+    (P.tuned X k).2 ^ (4 * (P.tuned X k).1) ≤ P.sqrtHalf := by
+  obtain ⟨hy100, hu10⟩ := hT.bounds hP hL
+  obtain ⟨-, -, -, -, -, -, h4u, hz, -⟩ := hT
+  set y := (P.tuned X k).2
+  set u := (P.tuned X k).1
+  have hy0 : (0 : ℝ) < y := by
+    have : (0 : ℕ) < y := lt_of_lt_of_le (by positivity) hy100
+    exact_mod_cast this
+  have hκ := Params.κ0_bounds
+  have hlogN := hL.logN
+  have hU := hL.U
+  have hUl : Ups (P.N : ℝ) ^ 3 ≤ log P.N := Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
+  have hU100 : Ups (P.N : ℝ) ≤ log P.N / 100 := by
+    have h1 : (100 : ℝ) ≤ Ups (P.N : ℝ) ^ 2 := by nlinarith
+    have h2 : 100 * Ups (P.N : ℝ) ≤ Ups (P.N : ℝ) ^ 3 := by
+      have := mul_le_mul_of_nonneg_right h1 (show (0 : ℝ) ≤ Ups P.N by linarith)
+      nlinarith
+    linarith
+  set Y : ℝ := (y : ℝ) ^ (4 * u)
+  have hY1 : 1 ≤ Y := one_le_pow₀ (by exact_mod_cast (show 1 ≤ y by omega))
+  have hlY : log Y ≤ 0.3 * log P.N - log 3 := by
+    have e : log Y = 4 * u * log y := by simp only [Y]; rw [log_pow]; push_cast; ring
+    have hz' := (abs_le.1 hz).2
+    have hl3 : log (3 : ℝ) ≤ 2 := by
+      have := log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
+    have hu0 : (0 : ℝ) ≤ u := by positivity
+    have hb' : 4 * (u : ℝ) ≤ 0.96 * Ups P.N := by
+      have : 0 ≤ Ups (P.N : ℝ) := by linarith
+      nlinarith
+    nlinarith
+  have hY3 : 3 * Y ≤ exp (0.3 * log P.N) := by
+    have := exp_le_exp.2 hlY
+    rw [exp_log (by linarith), exp_sub, exp_log (by norm_num)] at this
+    linarith [show exp (0.3 * log (P.N : ℝ)) / 3 * 3 = exp (0.3 * log P.N) by ring]
+  have hsq : (2 * Y + 1) ^ 2 ≤ P.N := by
+    have h1 : (2 * Y + 1) ^ 2 ≤ (3 * Y) ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
+    have h2 : (3 * Y) ^ 2 ≤ exp (0.3 * log P.N) ^ 2 := pow_le_pow_left₀ (by linarith) hY3 2
+    have h3 : exp (0.3 * log (P.N : ℝ)) ^ 2 ≤ P.N := by
+      rw [← exp_nat_mul, ← exp_log hL.N_pos]
+      apply exp_le_exp.2
+      rw [log_exp]; push_cast; nlinarith
+    linarith
+  have hYn : ((y ^ (4 * u) : ℕ) : ℝ) = Y := by simp [Y]
+  have hnat : (2 * y ^ (4 * u) + 1) * (2 * y ^ (4 * u) + 1) ≤ P.N := by
+    have : ((2 * y ^ (4 * u) + 1 : ℕ) : ℝ) ^ 2 ≤ P.N := by push_cast; rw [← hYn] at hsq; simpa using hsq
+    rw [← sq]; exact_mod_cast this
+  have := Nat.le_sqrt.2 hnat
+  unfold Params.sqrtHalf
+  omega
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+theorem Params.alg_X_quarter {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
+    (hBq : P.B < q) (hq2 : q ≤ P.Q0) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) :
+    log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) ≤ log (P.N : ℝ) / 4 := by
+  obtain ⟨ha0, -, hla1, hla2⟩ := Params.a_log hP hL hBq hq2 hw
+  obtain ⟨hLM1, hLM2, hM1⟩ := Params.M_log hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨-, hq1', hq2'⟩ := Params.Q0_facts hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlq : log (q : ℝ) ≤ log P.Q0 := log_le_log hq0 (by exact_mod_cast hq2)
+  have hlqB : log (P.B : ℝ) ≤ log q := log_le_log hB0 (by exact_mod_cast hBq.le)
+  have hlog : log (((P.M : ℚ) * (w.1 : ℚ) ^ P.d : ℚ) : ℝ) = log P.M + P.d * log (w.1 : ℝ) := by
+    push_cast
+    rw [log_mul (by linarith) (by positivity), log_pow]
+  rw [hlog, e1, e2]
+  have hla : log (w.1 : ℝ) ≤ (1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) +
+      2 * Lambda13 P.N + 2 := by rw [← e2]; linarith
+  have hdla : (P.d : ℝ) * log (w.1 : ℝ) ≤ (Ups (P.N : ℝ) / 2 + 2) *
+      ((1 / 6 + 1 / 1000) * (Ups (P.N : ℝ) * Lambda13 P.N) + 2 * Lambda13 P.N + 2) := by
+    have hlw : 0 ≤ log (w.1 : ℝ) := by linarith
+    exact mul_le_mul hd2 hla hlw (by linarith)
+  nlinarith
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+set_option maxHeartbeats 1000000 in
+theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
+    {c c' : C.Vec} (v : TNode) {pp jj : Fin v.H.length → ℕ} (hNH : C.NodeHyp (v.toND C.P pp jj))
+    (hc : c ∈ C.slice v .one) (hc' : c' ∈ C.slice v .two) {a : ℤ × ℤ}
+    (ha : a ∈ (DescCtx.mk C c c').aclean v)
+    (hXa : 0 < C.Xa ((DescCtx.mk C c c').nd v) a ((DescCtx.mk C c c').vec v.ι)
+      ((DescCtx.mk C c c').vec v.ι.other)) :
+    C.Xa ((DescCtx.mk C c c').nd v) a ((DescCtx.mk C c c').vec v.ι)
+      ((DescCtx.mk C c c').vec v.ι.other) ≤
+    ((DescCtx.mk C c c').nodeF v.ι (C.P.bucket v.q) v.q v.rq v.H a).prob
+      (fun o => o = .accept a) := by
+  classical
+  set X := DescCtx.mk C c c' with hX
+  obtain ⟨hj, hqp, hqb, -, -, -, -, hall, -, -, -⟩ := hNH
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  change C.P.B < v.q at hBq
+  change v.q ≤ C.P.Q0 at hqQ
+  -- entries of the history are positive
+  have hpos : ∀ t : Fin v.H.length, 0 ≤ (v.H[t]).2.1 ∧ 0 ≤ (v.H[t]).2.2 := by
+    intro t
+    obtain ⟨-, -, -, -, -, h1, -, h3, -, -⟩ := hall t
+    change 1 ≤ (DescCtx.hy v.ι v.H[t]).toNat at h1
+    change 1 ≤ (DescCtx.hy v.ι.other v.H[t]).toNat at h3
+    have key : ∀ x : ℤ, 1 ≤ x.toNat → 0 ≤ x := fun x h => by omega
+    have k1 := key _ h1
+    have k3 := key _ h3
+    cases hι : v.ι
+    · rw [hι] at k1 k3; exact ⟨k1, k3⟩
+    · rw [hι] at k1 k3; exact ⟨k3, k1⟩
+  have hanc := X.ancData_eq_anc v hpos
+  -- `a ∈ A_alg`, `a ∈ Λ ∩ B_q` primitive
+  have haA0 : a ∈ C.P.A0clean C.g₀ C.g₁ (X.nd v).anc := Params.AcleanSet_subset _ _ _ ha
+  have haAlg : a ∈ C.P.Aalg C.g₀ C.g₁ (X.nd v).anc := (Finset.mem_filter.1 haA0).1
+  have haLBP := (Finset.mem_filter.1 haAlg).1
+  have hAcond := (Finset.mem_filter.1 haAlg).2
+  have hgcd : Int.gcd a.1 a.2 = 1 := (Finset.mem_filter.1 haLBP).2
+  have haLB := (Finset.mem_filter.1 haLBP).1
+  have haB : a ∈ C.P.Bq v.q := (Finset.mem_filter.1 haLB).1
+  have haL : Params.InLam v.q v.rq a := (Finset.mem_filter.1 haLB).2
+  have h2 : Int.gcd (a.1 * C.g₁ - a.2 * C.g₀) C.P.N = 1 := hAcond.1
+  have h4A : a ∈ C.P.Aalg C.g₀ C.g₁ (ancData v.q v.rq v.H) := by rw [hanc]; exact haAlg
+  obtain ⟨ha0, -, -, -⟩ := Params.a_log hP hL hBq hqQ haB
+  obtain ⟨ab1, ab2, ab3, ab4⟩ := Params.box_facts haB
+  have hEq : (C.P.Efun v.q : ℝ) ≤ C.P.Q0 := by
+    have h1 := Params.E_le hP hL hBq hqQ
+    have h2 : (1 : ℝ) ≤ L13 C.P.N 6.9 := one_le_exp (by nlinarith [hL.lam])
+    have h3 : (v.q : ℝ) / L13 C.P.N 6.9 ≤ v.q := div_le_self (by positivity) h2
+    have h4 : (v.q : ℝ) ≤ C.P.Q0 := by exact_mod_cast hqQ
+    linarith
+  have hQ4 := Params.Q0_four_le hP hL
+  have hsq : 2 * (C.P.Q0 * C.P.Q0) ≤ C.P.sqrtHalf := by
+    have : (4 * (C.P.Q0 * C.P.Q0)) * (4 * (C.P.Q0 * C.P.Q0)) ≤ C.P.N := by nlinarith
+    have := Nat.le_sqrt.2 this
+    unfold Params.sqrtHalf; omega
+  -- `Δ` bounds
+  have hΔ : ∀ t, 1 ≤ (ancData v.q v.rq v.H).Δ t a ∧ (ancData v.q v.rq v.H).Δ t a ≤ C.P.sqrtHalf := by
+    intro t
+    obtain ⟨hjj, hpb, hstar, -, -, -, -, -, -, -⟩ := hall t
+    obtain ⟨hBp, hpQ⟩ := Params.bucket_range hP hL hpb
+    obtain ⟨hs0, -, -, -⟩ := Params.a_log hP hL hBp hpQ hstar
+    obtain ⟨sb1, sb2, sb3, sb4⟩ := Params.box_facts hstar
+    have hEp : (C.P.Efun (v.toND C.P pp jj |>.p t) : ℝ) ≤ C.P.Q0 := by
+      have h1 := Params.E_le hP hL hBp hpQ
+      have h2 : (1 : ℝ) ≤ L13 C.P.N 6.9 := one_le_exp (by nlinarith [hL.lam])
+      have h3 : ((v.toND C.P pp jj).p t : ℝ) / L13 C.P.N 6.9 ≤ (v.toND C.P pp jj).p t :=
+        div_le_self (by positivity) h2
+      have h4 : ((v.toND C.P pp jj).p t : ℝ) ≤ C.P.Q0 := by exact_mod_cast hpQ
+      linarith
+    have hcondI := (hAcond.2 t).1
+    constructor
+    · -- `1 ≤ Δ` from condition (i)
+      by_contra h0
+      have h00 : (X.nd v).anc.Δ t a = 0 := by
+        have : (ancData v.q v.rq v.H).Δ t a = 0 := by omega
+        exact this
+      simp only [h00, Nat.cast_zero, mul_zero] at hcondI
+      have hE1 : (1 : ℤ) ≤ C.P.Efun (X.nd v).anc.q := by
+        have : (0 : ℝ) < C.P.Efun v.q := by linarith
+        have : 0 < C.P.Efun v.q := by exact_mod_cast this
+        exact_mod_cast this
+      have hs1 : (1 : ℤ) ≤ ((X.nd v).anc.astar t).1 := by
+        have : (0 : ℝ) < ((v.toND C.P pp jj).astar t).1 := hs0
+        have : (0 : ℤ) < ((v.toND C.P pp jj).astar t).1 := by exact_mod_cast this
+        exact this
+      nlinarith
+    · -- `Δ ≤ 2Q₀²`
+      have hb : ((X.nd v).anc.Δ t a : ℝ) ≤ 2 * (C.P.Q0 * C.P.Q0) := by
+        show ((((v.toND C.P pp jj).astar t).2 * a.1 - ((v.toND C.P pp jj).astar t).1 * a.2).natAbs : ℝ)
+          ≤ 2 * (C.P.Q0 * C.P.Q0)
+        rw [Nat.cast_natAbs, Int.cast_abs]
+        push_cast
+        have hQ0 : (0 : ℝ) ≤ C.P.Q0 := by positivity
+        rw [abs_le]; constructor <;> nlinarith
+      have : (X.nd v).anc.Δ t a ≤ 2 * (C.P.Q0 * C.P.Q0) := by exact_mod_cast hb
+      exact this.trans hsq
+  -- `q ∣ f_ι(a)`
+  have h5 : (v.q : ℤ) ∣ X.fs v.ι a := by
+    cases hι : v.ι
+    · have := (Finset.mem_filter.1 hc).2.2 hι.symm
+      exact C.dvd_f_of_inLam c haL this
+    · have := (Finset.mem_filter.1 hc').2.2 hι.symm
+      exact C.dvd_f_of_inLam c' haL this
+  -- tuned pairs
+  obtain ⟨hT1, hT2⟩ := Params.alg_case hP hL hj hqb haB
+  obtain ⟨hy1, hu1⟩ := hT1.bounds hP hL
+  obtain ⟨hy2, hu2⟩ := hT2.bounds hP hL
+  obtain ⟨x2pos, -, -⟩ := Params.alg_X_range hP hL hBq hqQ haB
+  have hX2q := Params.alg_X_quarter hP hL hBq hqQ haB
+  have hq0 : (0 : ℝ) < v.q := by
+    have : 0 < v.q := by have := hBq; omega
+    exact_mod_cast this
+  have hX1pos : (0 : ℝ) < (((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d / v.q : ℚ) : ℝ) := by
+    have : (0 : ℝ) < (((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d : ℚ) : ℝ) := by exact_mod_cast x2pos
+    push_cast at this ⊢; exact div_pos this hq0
+  have hX1q : log ((((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d / v.q : ℚ) : ℝ)) ≤ log C.P.N / 4 := by
+    have hq1 : (1 : ℝ) ≤ v.q := by
+      have : 1 ≤ v.q := by have := hBq; omega
+      exact_mod_cast this
+    have e : ((((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d / v.q : ℚ) : ℝ)) =
+        ((((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d : ℚ) : ℝ)) / v.q := by push_cast; ring
+    rw [e, log_div (by exact_mod_cast x2pos.ne') hq0.ne']
+    have := log_nonneg hq1
+    linarith
+  have hp1 := Params.tuned_pow_le hP hL (by norm_num) hT1 hX1pos hX1q
+  have hX2pos : (0 : ℝ) < (((C.P.M : ℚ) * (a.1 : ℚ) ^ C.P.d : ℚ) : ℝ) := by exact_mod_cast x2pos
+  have hp2 := Params.tuned_pow_le hP hL (by norm_num) hT2 hX2pos hX2q
+  -- the two weights are positive
+  set w1 := wt (C.tuned1 (X.nd v) a).2 (C.tuned1 (X.nd v) a).1 (C.f (X.vec v.ι) a.1 a.2 / v.q)
+  set w2 := wt (C.tuned2 (X.nd v) a).2 (C.tuned2 (X.nd v) a).1 (C.f (X.vec v.ι.other) a.1 a.2)
+  have hw1 : (0 : ℚ) ≤ w1 := wt_nonneg _ _ _
+  have hw2 : (0 : ℚ) ≤ w2 := wt_nonneg _ _ _
+  have hXe : C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) = (w1 : ℝ) * (w2 : ℝ) := rfl
+  rw [hXe] at hXa ⊢
+  have hw1' : (0 : ℝ) < w1 := by
+    rcases (show (0 : ℝ) ≤ w1 by exact_mod_cast hw1).lt_or_eq with h | h
+    · exact h
+    · rw [← h, zero_mul] at hXa; exact absurd hXa (lt_irrefl 0)
+  have hw2' : (0 : ℝ) < w2 := by
+    rcases (show (0 : ℝ) ≤ w2 by exact_mod_cast hw2).lt_or_eq with h | h
+    · exact h
+    · rw [← h, mul_zero] at hXa; exact absurd hXa (lt_irrefl 0)
+  -- the range of a positive weight
+  have hrange : ∀ (y u : ℕ) (n : ℤ), 2 ^ 100 ≤ y → 10 ≤ u → (0 : ℝ) < (wt y u n : ℝ) →
+      y ^ (4 * u) ≤ C.P.sqrtHalf → 1 ≤ n ∧ n ≤ C.P.sqrtHalf := by
+    intro y u n hy hu hpos hyu
+    have hpos' : 0 < wt y u n := by exact_mod_cast hpos
+    have hn : 0 < n := by
+      by_contra h; unfold wt at hpos'; rw [if_neg h] at hpos'; exact lt_irrefl _ hpos'
+    have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
+    rw [e] at hpos'
+    have hle := (lemma_3_5_1 y u n.toNat hy hu hpos').2.2.1
+    refine ⟨by omega, ?_⟩
+    rw [e]; exact_mod_cast hle.trans hyu
+  obtain ⟨c1lo, c1hi⟩ := hrange _ _ _ hy1 hu1 hw1' hp1
+  obtain ⟨c2lo, c2hi⟩ := hrange _ _ _ hy2 hu2 hw2' hp2
+  have hN1 : 1 < C.P.N := by have := hP.four_le_N; omega
+  have h7 : ¬ ((X.tunedNode (C.P.bucket v.q) v.q a).1.2 < 2 ^ 100 ∨
+      (X.tunedNode (C.P.bucket v.q) v.q a).2.2 < 2 ^ 100) := by
+    push Not; exact ⟨hy1, hy2⟩
+  rw [X.nodeF_accept_eq v.ι (C.P.bucket v.q) v.q v.rq v.H a hgcd h2 hN1 ⟨hΔ, h4A⟩ h5
+    ⟨c1lo, c1hi, c2lo, c2hi⟩ h7]
+  have hy1' : 2 ^ 100 ≤ (C.tuned1 (X.nd v) a).2 := hy1
+  have hu1' : 10 ≤ (C.tuned1 (X.nd v) a).1 := hu1
+  have hy2' : 2 ^ 100 ≤ (C.tuned2 (X.nd v) a).2 := hy2
+  have hu2' : 10 ≤ (C.tuned2 (X.nd v) a).1 := hu2
+  have hle1 : (w1 : ℝ) * (w2 : ℝ) ≤ 1 := by
+    have a1 : w1 ≤ 1 := wt_le_one hy1' hu1' _
+    have a2 : w2 ≤ 1 := wt_le_one hy2' hu2' _
+    have a1' : (w1 : ℝ) ≤ 1 := ((Rat.cast_le (K := ℝ)).2 a1).trans_eq Rat.cast_one
+    have a2' : (w2 : ℝ) ≤ 1 := ((Rat.cast_le (K := ℝ)).2 a2).trans_eq Rat.cast_one
+    exact mul_le_one₀ a1' hw2'.le a2'
+  show (w1 : ℝ) * (w2 : ℝ) ≤ max 0 (min 1 ((w1 : ℝ) * (w2 : ℝ)))
+  rw [min_eq_right hle1, max_eq_right hXa.le]
+
+end IntegerFactorization
+
+
+namespace IntegerFactorization
+
+open Real
+
 /-! ### Skeleton steps (Pass 1, D9) -/
 
 /-- **Cancel step (acceptance probability)** (`paper.txt:3325–3330`): at a locally good node,
@@ -494,14 +1062,78 @@ for `a ∈ A_clean`, `Pr[AlgNode accepts a] ≤ X_a / Z̃_alg ≤ X_a / Z̃_clea
 draws `a` uniformly from `Λ_{q,r_q} ∩ B_q` and accepts with probability `X_a` exactly when `a`
 passes the filters; on the slices every `a ∈ A_clean` passes them (`q ∣ f_ι(a)` from
 `q ∣ f(r_q,1)`, the range guards for `N ≥ N₀`, `A_clean ⊆ A_alg`). -/
-theorem lemma_4_6_2_cancel_acc : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       ∀ w ∈ (DescCtx.mk C c c').aclean v,
         (DescCtx.mk C c c').acc v w ≤
           2 * C.Xa ((DescCtx.mk C c c').nd v) w ((DescCtx.mk C c c').vec v.ι)
             ((DescCtx.mk C c c').vec v.ι.other) / C.μnode ((DescCtx.mk C c c').nd v) := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN C hCP _ _ v hv c hc c' hc' hLG w hw => ?_⟩
+  have hL := h2 P hP (le_trans (le_max_right _ _) hN)
+  have hb := h1 P hP (le_trans (le_max_left _ _) hN)
+  subst hCP
+  set X := DescCtx.mk C c c' with hX
+  obtain ⟨⟨pp, jj, hNH⟩, -, -⟩ := hv
+  have hNH' := hNH
+  obtain ⟨hj, hqp, hqb, -, -, -, -, -, -, -, -⟩ := hNH'
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  change C.P.B < v.q at hBq
+  change v.q ≤ C.P.Q0 at hqQ
+  have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
+  have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
+    (Finset.mem_filter.1 (hsubP ha)).1
+  -- `μ_node > 0`
+  have hμ : 0 < C.μnode (X.nd v) := by
+    have hwP := hsubP hw
+    have hwB : w ∈ C.P.Bq v.q := (Finset.mem_filter.1 (Finset.mem_filter.1 hwP).1).1
+    obtain ⟨hT1, hT2⟩ := Params.alg_case hP hL hj hqb hwB
+    obtain ⟨x2pos, -, -⟩ := Params.alg_X_range hP hL hBq hqQ hwB
+    have hq0 : (0 : ℝ) < v.q := by
+      have : 0 < v.q := by have := hBq; omega
+      exact_mod_cast this
+    have hlow : ∀ (Y : ℚ) (k : ℕ), C.P.TunedGood Y k 0.96 → 0 < Y →
+        0 < nu (Y : ℝ) (C.P.tuned Y k).2 (C.P.tuned Y k).1 := by
+      intro Y k hT hY
+      have hadm := hT.admissible (by norm_num) (by linarith [hL.U])
+      have hY' : (0 : ℝ) < Y := by exact_mod_cast hY
+      have hz : |4 * ((C.P.tuned Y k).1 : ℝ) * (log ((C.P.tuned Y k).2 : ℝ) - κ0) -
+          log (Y : ℝ)| ≤ 2 := by
+        have := hT.2.2.2.2.2.2.2.1; linarith
+      obtain ⟨-, -, b3, b4⟩ := hb _ _ hadm _ hY' hz
+      exact lt_of_lt_of_le (exp_pos _) (b3.trans b4)
+    have hX1 : (0 : ℚ) < (C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q := by
+      have : (0 : ℚ) < v.q := by exact_mod_cast hq0
+      exact div_pos x2pos this
+    have n1 := hlow _ _ hT1 hX1
+    have n2 := hlow _ _ hT2 x2pos
+    have hterm : 0 < C.ν1 (X.nd v) w * C.ν2 (X.nd v) w := by
+      have e1 : C.ν1 (X.nd v) w = nu (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q : ℚ) : ℝ)
+          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q) (min (C.P.bucket v.q + 2) C.P.J)).2
+          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q) (min (C.P.bucket v.q + 2) C.P.J)).1 := by
+        unfold PolyCtx.ν1 PolyCtx.tuned1; push_cast; rfl
+      have e2 : C.ν2 (X.nd v) w = nu (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ)
+          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) (min (C.P.bucket v.q + 2) C.P.J)).2
+          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) (min (C.P.bucket v.q + 2) C.P.J)).1 := by
+        unfold PolyCtx.ν2 PolyCtx.tuned2; push_cast; rfl
+      rw [e1, e2]; exact mul_pos n1 n2
+    unfold PolyCtx.μnode
+    refine lt_of_lt_of_le hterm ?_
+    exact Finset.single_le_sum (f := fun a => C.ν1 (X.nd v) a * C.ν2 (X.nd v) a)
+      (fun a _ => mul_nonneg (PolyCtx.nu_nonneg _ _ _) (PolyCtx.nu_nonneg _ _ _)) hwP
+  refine X.acc_le_core v w hw hsub hμ hLG (fun a => C.Xa_nonneg _ _ _ _) ?_ ?_
+  · exact (X.nodeF_accept_le v.ι (C.P.bucket v.q) v.q v.rq v.H w).trans (le_of_eq rfl)
+  · intro a ha
+    rcases (C.Xa_nonneg (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)).lt_or_eq with hpos | h0
+    · exact DescCtx.pass_of_aclean hP hL v hNH hc hc' ha hpos
+    · rw [← h0]; exact Dist.prob_nonneg (X.valid_nodeF _ _ _ _ _ _).1 _
 
 /-- **Cancel step (child count)** (`paper.txt:3348–3352`): the candidate children are primes
 `> B` dividing `C_ι, C_{ι′} ∈ [1, N^{1/10}]`, so there are at most `2 log_B N^{1/10} ≤ log₂ N`. -/
@@ -719,7 +1351,7 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
       C.E2 (C.slice v .one) (C.slice v .two) (fun c₁ c₂ =>
           C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeStep (fun k => φ k c₁ c₂) v) ≤
         3 * logb 2 P.N * K := by
-  have H := (lemma_4_6_2_cancel_acc.and lemma_4_6_2_cancel_count).and
+  have H := ((lemma_4_6_2_cancel_acc hC).and lemma_4_6_2_cancel_count).and
     ((lemma_4_6_2_cancel_kid.and (lemma_4_6_2_cancel_clean hC)).and
       ((lemma_4_4_1 hC).and (lemma_4_6_2_cancel_numeric.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
