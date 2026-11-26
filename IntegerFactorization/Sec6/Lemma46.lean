@@ -61,6 +61,112 @@ theorem Params.rootPrimes_gt_B : EvParams fun P => ∀ g₀ g₁, ∀ q ∈ P.ro
   obtain ⟨hq1, hq2⟩ := Finset.mem_Ioc.1 hq1
   exact (Params.top_range hP hL (by omega) hq2).1
 
+/-! ### Total-variation transfer (used by `step_tv`) -/
+
+namespace Dist
+variable {α : Type} [DecidableEq α]
+
+/-- Expectation as a sum of point masses over a finset containing the support. -/
+theorem expect_eq_sum_prob (d : Dist α) (s : Finset α) (hs : ∀ a, d.Supp a → a ∈ s)
+    (φ : α → ℝ) : d.expect φ = ∑ c ∈ s, d.prob (· = c) * φ c := by
+  classical
+  obtain ⟨l⟩ := d
+  induction l with
+  | nil => simp [expect, prob]
+  | cons x l ih =>
+    have hx : x.2 ∈ s := hs x.2 ⟨x.1, List.mem_cons_self⟩
+    have ih' := ih (fun a ⟨w, hw⟩ => hs a ⟨w, List.mem_cons_of_mem _ hw⟩)
+    simp only [expect, prob, List.map_cons, List.sum_cons] at ih' ⊢
+    rw [ih']
+    simp only [add_mul, Finset.sum_add_distrib]
+    congr 1
+    rw [Finset.sum_eq_single x.2]
+    · simp
+    · intro b _ hb; simp [Ne.symm hb]
+    · intro h; exact absurd hx h
+
+theorem prob_eq_sum (d : Dist α) (s : Finset α) (hs : ∀ a, d.Supp a → a ∈ s)
+    (S : Finset α) (hS : S ⊆ s) : d.prob (· ∈ S) = ∑ c ∈ S, d.prob (· = c) := by
+  classical
+  have h := expect_eq_sum_prob d s hs (fun a => if a ∈ S then 1 else 0)
+  have e : d.prob (· ∈ S) = d.expect (fun a => if a ∈ S then 1 else 0) := by
+    unfold prob; congr 1; funext a; simp only []; congr
+  rw [e, h, ← Finset.sum_subset hS (f := fun c => d.prob (· = c) * if c ∈ S then 1 else 0)]
+  · exact Finset.sum_congr rfl fun c hc => by simp [hc]
+  · intro c _ hc; simp [hc]
+
+end Dist
+
+namespace PolyCtx
+variable (C : PolyCtx)
+
+/-- `E_{P_Lap}[f]`. -/
+noncomputable def Elap (f : C.Vec → ℝ) : ℝ := (∑ c ∈ C.LNBt, C.GLap c * f c) / C.Z0 C.LNBt
+
+theorem expect_le_Elap {μ : Dist C.Vec} (hμ : C.SamplerLaw μ) (f : C.Vec → ℝ)
+    (hf : ∀ c, f c ∈ Set.Icc (0 : ℝ) 1) :
+    μ.expect f ≤ C.Elap f + 2 * L23 C.N (-1 / 2) := by
+  classical
+  obtain ⟨hv, hsupp, htv⟩ := hμ
+  have hZ : 0 < C.Z0 C.LNBt := C.Z0_LNBt_pos ⟨hv, hsupp, htv⟩
+  set m : C.Vec → ℝ := fun c => μ.prob (· = c)
+  set n : C.Vec → ℝ := fun c => C.GLap c / C.Z0 C.LNBt
+  set Sp := C.LNBt.filter fun c => n c < m c
+  have hE : μ.expect f = ∑ c ∈ C.LNBt, m c * f c := Dist.expect_eq_sum_prob μ _ hsupp f
+  have hL : C.Elap f = ∑ c ∈ C.LNBt, n c * f c := by
+    unfold Elap; rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun c _ => by simp only [n]; ring
+  have hmS : μ.prob (· ∈ Sp) = ∑ c ∈ Sp, m c :=
+    Dist.prob_eq_sum μ _ hsupp Sp (Finset.filter_subset _ _)
+  have hnS : C.P0 C.LNBt Sp = ∑ c ∈ Sp, n c := by
+    unfold P0 Z0
+    rw [Finset.inter_eq_right.2 (Finset.filter_subset _ _), Finset.sum_div]
+    rfl
+  have htv' := htv Sp (Finset.filter_subset _ _)
+  rw [hmS, hnS] at htv'
+  have hdiff : ∑ c ∈ C.LNBt, (m c - n c) * f c ≤ ∑ c ∈ Sp, (m c - n c) := by
+    rw [← Finset.sum_filter_add_sum_filter_not C.LNBt (fun c => n c < m c)]
+    have h1 : ∑ c ∈ C.LNBt.filter (fun c => n c < m c), (m c - n c) * f c ≤
+        ∑ c ∈ Sp, (m c - n c) :=
+      Finset.sum_le_sum fun c hc => by
+        have := (Finset.mem_filter.1 hc).2
+        nlinarith [(hf c).1, (hf c).2]
+    have h2 : ∑ c ∈ C.LNBt.filter (fun c => ¬ n c < m c), (m c - n c) * f c ≤ 0 :=
+      Finset.sum_nonpos fun c hc => by
+        have := (Finset.mem_filter.1 hc).2
+        push Not at this
+        nlinarith [(hf c).1]
+    linarith
+  have : μ.expect f - C.Elap f = ∑ c ∈ C.LNBt, (m c - n c) * f c := by
+    rw [hE, hL, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun c _ => by ring
+  have hS : ∑ c ∈ Sp, (m c - n c) = ∑ c ∈ Sp, m c - ∑ c ∈ Sp, n c := Finset.sum_sub_distrib _ _
+  linarith [(abs_le.1 htv').2]
+
+theorem Elap_mem (f : C.Vec → ℝ) (hf : ∀ c, f c ∈ Set.Icc (0 : ℝ) 1) (hZ : 0 < C.Z0 C.LNBt) :
+    C.Elap f ∈ Set.Icc (0 : ℝ) 1 := by
+  unfold Elap
+  constructor
+  · exact div_nonneg (Finset.sum_nonneg fun c _ => mul_nonneg (C.GLap_nonneg c) (hf c).1) hZ.le
+  · rw [div_le_one hZ]
+    exact Finset.sum_le_sum fun c _ => by
+      have := C.GLap_nonneg c; nlinarith [(hf c).2]
+
+theorem Elap_Elap_eq_E2 (Φ : C.Vec → C.Vec → ℝ) :
+    C.Elap (fun c₁ => C.Elap (fun c₂ => Φ c₁ c₂)) = C.E2 C.LNBt C.LNBt Φ := by
+  unfold Elap E2
+  beta_reduce
+  rw [← div_div]
+  congr 1
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [mul_div_assoc', Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun c' _ => by ring
+
+end PolyCtx
+
+
 /-! ### Skeleton steps of Lemma 4.6(2) (Pass 1, D9) -/
 
 /-- **L4.6(2) step (TV transfer)** (`paper.txt:3291–3292`): "Since
@@ -72,7 +178,23 @@ theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw 
     (Φ : C.Vec → C.Vec → ℝ) (hΦ : ∀ x y, Φ x y ∈ Set.Icc 0 1) :
     μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤
       C.E2 C.LNBt C.LNBt Φ + 4 * L23 C.N (-1 / 2) := by
-  sorry
+  have hZ := C.Z0_LNBt_pos hμ
+  set ε := 2 * L23 C.N (-1 / 2)
+  set g : C.Vec → ℝ := fun c₁ => C.Elap (fun c₂ => Φ c₁ c₂)
+  have hg : ∀ c, g c ∈ Set.Icc (0 : ℝ) 1 := fun c => C.Elap_mem _ (fun c₂ => hΦ c c₂) hZ
+  have h1 : μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤ μ.expect (fun c₁ => g c₁ + ε) :=
+    Dist.expect_mono hμ.1.1 fun c₁ _ => C.expect_le_Elap hμ _ (fun c₂ => hΦ c₁ c₂)
+  have h2 : μ.expect (fun c₁ => g c₁ + ε) = μ.expect g + ε := by
+    rw [Dist.expect_add]
+    have : μ.expect (fun _ => ε) = ε * μ.mass := by
+      have := Dist.expect_const_mul μ ε (fun _ => 1)
+      simpa [Dist.mass] using this
+    rw [this, hμ.1.2, mul_one]
+  have h3 := C.expect_le_Elap hμ g hg
+  rw [show C.Elap g = C.E2 C.LNBt C.LNBt Φ from C.Elap_Elap_eq_E2 Φ] at h3
+  have hε : ε = 2 * L23 C.N (-1 / 2) := rfl
+  linarith
+
 
 /-- **L4.6(2) step (leading coefficient)** (`paper.txt:3293–3300`): for a prime `p > B` with
 `p ∤ g₀ g₁` (all `p ∣ N` and all `q₀ ∈ Q₀(g₀,g₁)`), shifting `f_{c̃}` by
