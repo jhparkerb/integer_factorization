@@ -15,7 +15,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Budget.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 131 declarations depend on `sorryAx`. 109 are direct holes (inventory in §0.4); the
+* **Audit:** 136 declarations depend on `sorryAx`. 113 are direct holes (inventory in §0.4); the
   rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3) and T6.2/T6.4
   skeletons (D9), and the depth-2 expansion of `lemma_4_6_2_step_tree`.
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
@@ -119,7 +119,8 @@ Mathlib contribution.
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_3` | D4.5/D6.1 (program), L4.6(1), T6.1, T6.3 |
 | `Sec6/Budget.lean` | skeleton steps `step_6_4_base`, `step_6_4_factor`, `step_6_4_singleSplit`, `step_6_4_phase`, `step_6_2_base`, `step_6_2_factor`, `step_6_2_singleSplit`, `step_6_2_phase` | T6.2, T6.4 |
 | `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_numeric` | L4.6(2) |
-| `Sec6/Lemma46Tree.lean` | skeleton steps `lemma_4_6_2_tree_local`, `_tree_root_bad`, `_tree_node_bad`, `_tree_root_cancel`, `_tree_node_cancel` | L4.6(2) (`step_tree`) |
+| `Sec6/Lemma46Tree.lean` | skeleton steps `lemma_4_6_2_tree_local`, `_tree_root_bad`, `_tree_node_bad`, `_tree_root_cancel` | L4.6(2) (`step_tree`) |
+| `Sec6/TreeCancel.lean` | skeleton steps `lemma_4_6_2_cancel_acc`, `_cancel_count`, `_cancel_kid`, `_cancel_clean`, `_cancel_numeric` | L4.6(2) (`tree_node_cancel`) |
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
 | `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
 
@@ -702,7 +703,12 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
     proved by induction on the depth from 5 steps:
     - [s] `tree_local` — `Pr[FAIL] ≤ ∑_{r ≤ r_max} rootSum r` (program lemma: union bound, depth)
     - [s] `tree_root_bad`, `tree_node_bad` — `E[1_core · bad] ≤ 2e^{−25(ln ln N)²}` on history slices
-    - [s] `tree_root_cancel`, `tree_node_cancel` — one telescoping level costs `3 log₂ N`
+    - [s] `tree_root_cancel` — one telescoping level at the root costs `3 log₂ N`
+    - [e1] `tree_node_cancel` — same at a node; `Sec6/TreeCancel.lean`, proved from L4.4(1) and 5 steps
+      (`cancel_acc`: `Pr[accept a] ≤ 2X_a/μ`; `cancel_count`: `≤ log₂N` children; `cancel_kid`: child
+      slices = parent slices cut by `f(a) = y`, children `GoodNode`; `cancel_clean`: `A_clean` clean
+      (L3.6(4)); `cancel_numeric`). Proved: `E2_tower` (conditioning on `(f(a), f'(a))`),
+      `E2_swap`, `E2_list_sum`, `slice_eq` (history slices = L4.4(1) slices), `kids_congr`, `nice_congr`.
   - [s] `lemma_4_6_2_step_numeric` — total failure `≤ 1/10`
   deps: L4.6(1), L4.2(2–4), L4.3, L4.4 · paper: 3247–3371 · size: L
   - [ ] leading-coefficient and derivative coprimality;
@@ -880,6 +886,7 @@ substitution.
 | 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
 | 2026-11-26 | T6.2, T6.4 `[e1]` | 126 (105 direct holes) | `Sec6/Budget.lean`: `step_6_2`, `step_6_4` proved from 4 + 4 steps via `step_6_2_rec`, `step_6_4_rec` (absorption of polylog/`e^{(ln ln N)²}` factors proved), `LeL13_of_rec`; two-scale closure `strong_induction_closure3`, `Lam_rpow_tenth_le`, `exp_loglog_sq_le_L13`. |
 | 2026-11-26 | L4.6(2) `step_tree` `[e1]` | 131 (109 direct holes) | `Sec6/Lemma46Tree.lean`: `lemma_4_6_2_step_tree` proved by induction on the depth from 5 steps (localization, bad root/node, two cancel steps); nonnegativity of the relaxed-tree sums. Sanity: cancel steps checked for slice refinement (led to the `p ∤ b` filter, §9). |
+| 2026-11-26 | L4.6(2) `tree_node_cancel` `[e1]` | 136 (113 direct holes) | `Sec6/TreeCancel.lean` (now also holds the `step_tree` assembly): proved from `lemma_4_4_1` and 5 steps; generic tower property `E2_tower` (fiberwise averaging), slice identification `slice_eq` from `NodeHyp`. `cancel_clean` needed because `lemma_3_6_4` is existential (its proof builds `AcleanSet`; a version naming `AcleanSet` would discharge it given `AncestorHyp` from `NodeHyp`). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -913,7 +920,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | Item | Depth | Open steps | Doubtful steps (§9) |
 |---|---|---|---|
 | T6.3 | 2 (abstract phase) | 8 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`, `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`) + refinement to `phaseP` | — |
-| L4.6(2) | 1 (`step_tree`: 2) | 9 (`step_tv`, `step_lead`, `step_deriv`, `step_numeric`; `tree_local`, `tree_root_bad`, `tree_node_bad`, `tree_root_cancel`, `tree_node_cancel`) | — |
+| L4.6(2) | 1 (`step_tree`: 2, `tree_node_cancel`: 3) | 13 (`step_tv`, `step_lead`, `step_deriv`, `step_numeric`; `tree_local`, `tree_root_bad`, `tree_node_bad`, `tree_root_cancel`; `cancel_acc`, `cancel_count`, `cancel_kid`, `cancel_clean`, `cancel_numeric`) | — |
 | L4.4(1) | 1 | 8 (`step_Xa`, `step_mu`, `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_esk`, `step_numeric`) | — |
 | L4.4(2) | 1 | 8 (`step_X0a`, `step_mu`, `step_bins`, `step_first`, `step_far`, `step_adj`, `step_esk`, `step_numeric`) | — |
 | L4.3 | 1 | 9 (`step_box`, `step_primes`, `step_skew`, `step_mu`, `step_var`, `step_prune`, `step_det`, `step_bins`, `step_numeric`) | — |

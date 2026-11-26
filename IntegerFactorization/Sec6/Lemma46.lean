@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.Lemma46Tree
+import IntegerFactorization.Sec6.TreeCancel
 
 /-!
 # Lemma 4.6(2) — global descent readiness (`paper.txt:3247–3371`), item L4.6(2)

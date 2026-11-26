@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **131** declarations depend on `sorryAx`
-  (109 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **136** declarations depend on `sorryAx`
+  (113 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -114,9 +114,19 @@
 * Sanity finding: relaxed children must keep `p ∤ b` (else child slices are smaller than the
   parent's sub-slice and the cancel steps are false); §9 row.
 
+## Work done in the tenth session
+* **`tree_node_cancel` depth 1** (`Sec6/TreeCancel.lean`, new; it also holds the `step_tree`
+  assembly now, so `Lemma46.lean` imports `TreeCancel`): proved from `lemma_4_4_1` and 5 steps
+  (`lemma_4_6_2_cancel_acc`, `_count`, `_kid`, `_clean`, `_numeric`). Proved helpers: generic tower
+  property (`sum_eq_sum_fiber_avg`, `sum_tower_le`, `PolyCtx.E2_tower`), `E2_swap`, `E2_list_sum`,
+  `PolyCtx.slice_eq` (history slices = `sliceS/sliceO ∩ L̃_N` under `NodeHyp`), `kids_congr`,
+  `nice_congr`, `Xa_congr`.
+* `cancel_clean` exists only because `lemma_3_6_4` concludes `∃ Aclean`; restating it (or adding a
+  corollary) for `AcleanSet` would reduce it to "`NodeHyp` ⇒ `AncestorHyp`".
+
 ## Next steps
-1. Expand the tree steps one level: `tree_node_cancel` (slice decomposition by `(f₁(a), f₂(a))`,
-   `acc ≤ 2X_a/μ` from the trial loop, child count, L4.4(1) first moments) and `tree_node_bad`
+1. `tree_root_cancel` mirrors `tree_node_cancel` (copy the structure of `Sec6/TreeCancel.lean` with
+   `E0`/L4.4(2), `Zroot`, `rootKids`). Expand `tree_node_bad`
    (L4.4(1) + L3.6(4) + timeout); `tree_local` is a pure program lemma (union bound over `seqList`,
    `Pr` of `algNode` independent of `σ`, depth via buckets) and could be proved outright.
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
@@ -145,6 +155,10 @@
   `L13 P.N (-0.14)` and `P.A0clean …`); finish with `convert h' using 2`.
 * Big assembly proofs: put pure counting/arithmetic into separate lemmas (`count_final`);
   `set` over goals containing big filters timed out (`whnf`) in the main proof.
+* `rw [h] at h'` where `h : v.ι = .one` does not touch `v.toND …` (no syntactic `v.ι`), so
+  `cases hι : v.ι` + rewriting hypotheses is safe; `hsl ▸ h` fails when `h`'s type mentions a
+  `set` variable — use `have : … := by rw [← hsl]; exact h`.
+* `DescCtx.kids_congr rfl …` needs explicit `(X := …) (X' := …)`, else `rfl` unifies `X = X'`.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
 * Characters mod `m′`: `DirichletCharacter.fintype` needs `import Mathlib.NumberTheory.DirichletCharacter.Orthogonality`.

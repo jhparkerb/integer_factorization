@@ -26,7 +26,8 @@ Steps (Pass 1, D9; each sorried with its paper reference):
   nodes, `≤ log₂ N` candidate children, smoothness-cancelling bound `< 3`): one level of the
   backward telescoping costs a factor `3 log₂ N`.
 
-The assembly `lemma_4_6_2_step_tree` (induction on the depth) is proved.
+`tree_node_cancel` (expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth,
+proved) are in `Sec6/TreeCancel.lean`.
 -/
 
 namespace IntegerFactorization
@@ -338,95 +339,5 @@ theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => 
           C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootStep q₀ (fun k => φ k c₁ c₂)) ≤
         3 * logb 2 P.N * K := by
   sorry
-
-/-- **Tree step (one telescoping level at a node)** (`paper.txt:3348–3360`): as
-`lemma_4_6_2_tree_root_cancel`, at a node satisfying the hypotheses of Lemma 4.4(1), using
-`Pr[accept a] ≤ X_a/Z̃_alg ≤ 2X_a/μ_node` on locally good nodes, at most `log₂ N` children on
-the two sides together (primes `> B` of two integers `≤ √N/2`), and Lemma 4.4(1) for the first
-moments. The slices refine exactly: for an accepted `a` (primitive, `a ∈ Λ_{q,r_q}`, `q ∣ y_ι`)
-and a child `k`, `slice v s ∩ {f(a) = y_s} = slice k s` (`q ∣ f(r_q,1)` and `p ∣ f(r_p,1)` follow
-from `q ∤ b`, `p ∤ b`). -/
-theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
-      ∀ (φ : TNode → C.Vec → C.Vec → ℝ) (K : ℝ), 0 ≤ K → (∀ k c₁ c₂, 0 ≤ φ k c₁ c₂) →
-      (∀ k, C.GoodNode k →
-        C.E2 (C.slice k .one) (C.slice k .two) (fun c₁ c₂ => C.core c₁ c₂ * φ k c₁ c₂) ≤ K) →
-      C.E2 (C.slice v .one) (C.slice v .two) (fun c₁ c₂ =>
-          C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeStep (fun k => φ k c₁ c₂) v) ≤
-        3 * logb 2 P.N * K := by
-  sorry
-
-/-! ### Assembly -/
-
-/-- **L4.6(2) step (path telescoping)** (`paper.txt:3313–3364`): for `q₀ ∈ Q₀(g₀,g₁)`, on
-`B̃²_core ∩ {q₀ ∤ c_{1,d}c_{2,d}}` (and `gcd(c_{1,d}c_{2,d},N) = 1`), `DescentTree(q₀) = FAIL`
-forces a failure at some node `r ≤ r_max` of a valid chain (local goodness, timeout,
-`a* ∉ A_clean`, `E_sk`, or cross-divisibility at the root), each of conditional probability
-`≤ 2e^{−25(ln ln N)²}` by Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4); telescoping backwards
-with `≤ log₂N` candidate children and the smoothness-cancelling bound `< 3` gives
-`∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
-theorem lemma_4_6_2_step_tree (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      C.E2 C.LNBt C.LNBt (C.treeFail q₀) ≤
-        ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
-          (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
-  have H := (lemma_4_6_2_tree_local.and (lemma_4_6_2_tree_root_bad hC)).and
-    (((lemma_4_6_2_tree_node_bad hC).and (lemma_4_6_2_tree_root_cancel hC)).and
-      ((lemma_4_6_2_tree_node_cancel hC).and
-        (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
-  refine H.mono fun P _ ⟨⟨hloc, hrb⟩, ⟨hnb, hrc⟩, hnc, hN⟩ => ?_
-  intro C hCP hHyp hg q₀ hq₀
-  subst hCP
-  set K0 := 2 * exp (-25 * C.P.llN ^ 2) with hK0
-  set L := 3 * logb 2 (C.P.N : ℝ) with hL
-  have hK0n : 0 ≤ K0 := by positivity
-  have hLn : 0 ≤ L := mul_nonneg (by norm_num)
-    (Real.logb_nonneg one_lt_two (by exact_mod_cast (by omega : 1 ≤ C.P.N)))
-  -- depth induction below a good node
-  have claim : ∀ r, ∀ v, C.GoodNode v →
-      C.E2 (C.slice v .one) (C.slice v .two)
-        (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).badSum r v) ≤ L ^ r * K0 := by
-    intro r
-    induction r with
-    | zero =>
-      intro v hv
-      simpa [DescCtx.badSum] using hnb C rfl hHyp hg v hv
-    | succ r ih =>
-      intro v hv
-      have := hnc C rfl hHyp hg v hv (fun k c₁ c₂ => (DescCtx.mk C c₁ c₂).badSum r k)
-        (L ^ r * K0) (by positivity) (fun k c₁ c₂ => DescCtx.badSum_nonneg _ r k) ih
-      simp only [DescCtx.badSum]
-      calc _ ≤ L * (L ^ r * K0) := this
-        _ = L ^ (r + 1) * K0 := by ring
-  have hroot : ∀ r, C.E2 C.LNBt C.LNBt
-      (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) ≤ L ^ r * K0 := by
-    intro r
-    cases r with
-    | zero => simpa [DescCtx.rootSum] using hrb C rfl hHyp hg q₀ hq₀
-    | succ r =>
-      have := hrc C rfl hHyp hg q₀ hq₀ (fun k c₁ c₂ => (DescCtx.mk C c₁ c₂).badSum r k)
-        (L ^ r * K0) (by positivity) (fun k c₁ c₂ => DescCtx.badSum_nonneg _ r k) (claim r)
-      simp only [DescCtx.rootSum]
-      calc _ ≤ L * (L ^ r * K0) := this
-        _ = L ^ (r + 1) * K0 := by ring
-  calc C.E2 C.LNBt C.LNBt (C.treeFail q₀)
-      ≤ C.E2 C.LNBt C.LNBt (fun c₁ c₂ => ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2),
-          C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) := by
-        refine C.E2_mono fun c₁ h₁ c₂ h₂ => ?_
-        unfold PolyCtx.treeFail
-        split_ifs with hc
-        · obtain ⟨hb₁, hb₂, hq, hgcd⟩ := hc
-          have hcore : C.core c₁ c₂ = 1 := by unfold PolyCtx.core; simp [hb₁, hb₂]
-          simp only [hcore, one_mul]
-          exact hloc C rfl hHyp hg q₀ hq₀ c₁ h₁ c₂ h₂ hq hgcd
-        · exact Finset.sum_nonneg fun r _ =>
-            mul_nonneg (C.core_nonneg c₁ c₂) (DescCtx.rootSum_nonneg _ q₀ r)
-    _ = ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2), C.E2 C.LNBt C.LNBt
-          (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) :=
-        C.E2_sum _ _ _ (fun r c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r)
-    _ ≤ _ := Finset.sum_le_sum fun r _ => by
-        have := hroot r
-        simp only [hL, hK0] at this
-        exact this
 
 end IntegerFactorization
