@@ -45,6 +45,8 @@ import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec6.Machine
+import IntegerFactorization.Sec6.PhaseCore
+import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
 import IntegerFactorization.Lattice.GSProj
 import IntegerFactorization.Lattice.GSInt

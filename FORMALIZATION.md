@@ -29,7 +29,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 47 declarations depend on `sorryAx`, of which 45 are direct holes. No non-standard
+* **Audit:** 54 declarations depend on `sorryAx`, of which 49 are direct holes (the rise is the
+  breadth-first T6.3 skeleton). No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -61,6 +62,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 | `Sec3/*.lean` | Lemmas 3.1–3.6, Def 3.4, §3 algorithms |
 | `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler |
 | `Sec5/*.lean`, `Lemma52.lean`, `Dixon.lean` | Lemmas 5.1–5.3 |
+| `Sec6/PhaseCore.lean`, `Sec6/Step3.lean` | abstract outer phase and the T6.3 skeleton |
 | `Sec6/Machine.lean` | factoring program (D4.5, D6.1), Lemma 4.6, §6 Steps 1–4 |
 | `Elementary.lean`, `PinnedMod3.lean`, `IrredCount.lean`, `Driver.lean` | supporting results |
 
@@ -107,7 +109,7 @@ Legend:
 | **Lemma 5.3** Dixon fruitfulness | ✅ | `Dixon.lean` `dixon_fruitfulness`, `dixon_fruitfulness_prob` | — |
 | §1.2 congruence of squares; `3 ∤ f(a,b)` | ✅ | `Elementary.lean` `congruence_of_squares`; `PinnedMod3.lean` `three_not_dvd_homog` | — |
 | Def 6.1 the machine | 📝 | `Sec6/Machine.lean` `factorProgram` (body `sorry`); abstract zero-error driver `Driver.lean` `factorWith_correct` ✅ | the program |
-| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅ | proofs |
+| §6 Steps 1–4 | 📝 | `Sec6/Machine.lean` `step_6_1` … `step_6_4`; `factoring_program_exists` (proved from them); abstract runtime closure `Asymptotics.lean` `runtime_closure_104` ✅; T6.3 skeleton (depth 1): abstract phase `Sec6/PhaseCore.lean` `phase_success`, `blind_success` and `Sec6/Step3.lean` `step_6_3_smoothRate` proved modulo 4 steps | proofs; abstract D6.1 and the refinement to `phaseP` |
 
 ## What the proved parts give
 
