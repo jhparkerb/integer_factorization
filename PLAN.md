@@ -148,9 +148,12 @@ acceptable if easier. Record any such substitution in §9.
 **D4. Asymptotics are "eventually" statements.** Results about parameters use `EvParams`
 (§1.1). Thresholds `N₀` are existential.
 
-**D5. Primality: AKS, unproved.** AKS is the `ClassicalInputs` field **C8**
-`aks : ∃ aks, AKSSpec aks`. `AKSSpec` says: a deterministic `Prog` decides primality in time
-`O((log n)^11)` and space `O((log n)^7)`. Fallback, if C8 ever has to be discharged:
+**D5. Primality: AKS, unproved (revised 2026-11-25 to match the paper).** AKS is the
+`ClassicalInputs` field **C8** `aks : ∃ M : LVMachine, AKSMachineSpec M`: a deterministic
+multitape machine decides primality in `O((log n)^11)` transitions and `O((log n)^7)` space, as
+the paper states (§2.1). Programs use the primitive statement `primeTest` of `Model/Prog.lean`,
+charged exactly the paper's cost (`(bitlen+1)^11` time, `(bitlen+1)^7` extra space);
+`Model.compile` takes C8 as a hypothesis to implement it. Fallback, if C8 ever has to be discharged:
 Miller–Rabin as a filter plus Pratt certificates (changes the §6 Step 4 induction).
 
 **D6. Assume the paper is correct.** Formalize the arguments as written. Do **not** set out to
@@ -176,6 +179,15 @@ Review notes:
   `Measure.infinitePi`.
 * `LeL13` is the paper's `limsup` notion.
 * No effectivity is encoded.
+
+**D9a. Halting of `SingleSplit` (owner decision 2026-11-25: option B, revisable).** The paper
+interleaves the randomized outer phases 1:1 with trial division on a Turing machine. Our language
+has no threads, so `SingleSplit` runs at most `⌈3 ln N⌉` outer phases and then falls back to
+trial division. Every stated result and constant is unchanged (extra expected cost
+`≤ (2/3)^{3 ln N} N log³N = o(1)`); `step_6_1` no longer states the unused `O(N log³N)` worst-case
+time. **Switch to option A** (faithful lockstep, via a step-function/coroutine encoding of the
+randomized computation) if any later step turns out to need the paper's worst-case time bound or
+the exact interleaving (for example, a reviewer requirement or the compilation theorem).
 
 **D8. Code from outside projects.** It is allowed, but it lives only under `External/<Project>/`
 (namespace `IntegerFactorization.External`, no imports of project files). It is recorded in
@@ -710,11 +722,11 @@ substitution.
 | 2026-11-25 | T6.3, D6.1 | `step_6_3` is about `factorProgram`, whose body is `sorry`, so it cannot be expanded. | Abstract layer: the outer phase as an experiment (`Sec6/PhaseCore.lean`), parametric in its subroutines, with interface hypotheses. The abstract phase draws exact uniforms; capped draws and their `o(1)` timeouts go to the refinement step `phaseP` ≥ abstract (to be stated). |
 | 2026-11-25 | T6.3 | Sanity check: `rootPrimes g₀ g₁ = ∅` when `g₀ g₁ = 0` (every `q` divides 0). | `step_6_3_p23_numeric`/`smoothRate` assume `g ∈ Gbox`. |
 | 2026-11-25 | D6 | Owner permission to review the paper critically before further formalization. | Review in `REVIEW.md`: (1) audit of the exponent ledger, (2) critical read of L3.5(4a) → L3.6(4) → L4.3 → L4.4 → L4.6(2). Lean work on the instantiation of T6.3 paused until the review is done. |
-| 2026-11-25 | C8 / D5 | `AKSSpec` (time `O(log¹¹)`, space `O(log⁷)`) is a Turing-machine figure; in the frame-local cost model every statement pays the frame size (`≥ r log n = log⁶ n` for AKS), so it is likely unsatisfiable, which would make `ClassicalInputs` false and `theorem_1_1_of_classical` vacuous (REVIEW.md §4). | `[!]` Owner: match the paper. Proposed: C8 = a Turing machine (`Statement.lean` model, no coins) deciding primality in `O(log¹¹)`/`O(log⁷)` (the literature claim); a `primeTest` primitive in `Model/Prog.lean` charged the paper's cost; `Model.compile` uses C8 to implement it. Awaiting go-ahead. |
+| 2026-11-25 | C8 / D5 | `AKSSpec` (time `O(log¹¹)`, space `O(log⁷)` in the frame-local cost model) was very likely unsatisfiable (REVIEW.md §4). | Done (owner-approved): C8 is now `AKSMachineSpec` (the paper's Turing-machine statement); new primitive `Stmt.primeTest`; `Model.compile` takes C8; the `aks` parameters of `factorProgram`, L4.6, L5.1(3) sampler and T6.1–T6.4 are gone. |
 | 2026-11-25 | C2 | Flagged: the Lean Brun–Titchmarsh uses floors. | Withdrawn: primes in `(u, u+h]` = primes in `(⌊u⌋, ⌊u+h⌋]`; the statement is literally Montgomery–Vaughan's. |
-| 2026-11-25 | L5.1(3) | Uses `ζ_F = ζ·L(·, χ_{D_F})` for quadratic `F` (Stark → Landau–Page), which is not among the classical inputs. | Proposed: add as C9 or schedule a proof. Awaiting owner decision. |
+| 2026-11-25 | L5.1(3) | Uses `ζ_F = ζ·L(·, χ_{D_F})` for quadratic `F` (Stark → Landau–Page), which was not among the classical inputs. | Done (owner-approved): classical input C9 `QuadraticZetaFactorization`. |
 | 2026-11-25 | L4.6(2) | Statement audit: derivative coprimality had crossed indices (`f̃₂′` at `c_{1,d} m_N`). | Fixed to `f̃′_ι(c_{ι,d} m_N)` as in the paper (p. 39). No users. |
-| 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device; in the frame-local model it neither fits the language (no threads) nor gives `O(N log³N)` (statements cost up to `L(1/3,36)`). Halting on every `ω` is still required (T6.2). | `[!]` Options in REVIEW.md §7 (faithful coroutine encoding, or phase cap `⌈3 ln N⌉` + trial-division fallback). `step_6_1`'s time bound is unused. Awaiting owner decision. |
+| 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
 ## 10. Progress log
@@ -738,6 +750,7 @@ substitution.
 | 2026-11-25 | plan | 47 (45 direct holes) | Work order changed to breadth-first (D9); Pass 1 defined in §11. |
 | 2026-11-25 | T6.3 `[e1]` | 54 (49 direct holes) | Pass 1 skeleton of T6.3: abstract phase, assemblies `phase_success`, `blind_success`, `step_6_3_smoothRate` proved modulo 4 steps. |
 | 2026-11-25 | audit | 54 (49 direct holes) | Statement audit of all holes (REVIEW.md §5): `lemma_4_6_2` fixed. `polyCtx_exists` proved (`Sec4/NonVacuity.lean`). Cost ledger in the frame-local model (REVIEW.md §7). |
+| 2026-11-25 | C8, C9, D9a | 54 (49 direct holes) | C8 restated as the paper's TM statement + `primeTest` primitive; C9 added; `step_6_1` without the time bound (option B). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)

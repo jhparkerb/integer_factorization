@@ -9,8 +9,9 @@ import IntegerFactorization.Model.Compile
 (`paper.txt:3129–3371`, `3670–4014`) — items D4.5, L4.6(1), L4.6(2), D6.1, T6.1–T6.4
 
 The factoring program is one `Prog` whose procedure table contains `Factor`, `SingleSplit`, the
-outer phase of `SingleSplit`, and `DescentTree` (with `AlgNode`). Its subroutines are AKS (`aks`,
-classical input C8) and the parameter programs `pp` (L2.8(0)). The remaining subroutines come
+outer phase of `SingleSplit`, and `DescentTree` (with `AlgNode`). Primality tests use the primitive
+`primeTest` (AKS, classical input C8 via `Model.compile`); the parameters come from the programs
+`pp` (L2.8(0)). The remaining subroutines come
 from the algorithmic lemmas. **The program itself is not yet written** (`sorry`): items D4.5 and
 D6.1.
 -/
@@ -33,7 +34,7 @@ structure FactorProgram where
   descent : ℕ
 
 /-- **D4.5 + D6.1** The program (to be written). -/
-noncomputable def factorProgram (aks : Prog) (pp : ParamProgs) : FactorProgram := sorry
+noncomputable def factorProgram (pp : ParamProgs) : FactorProgram := sorry
 
 namespace FactorProgram
 
@@ -63,8 +64,8 @@ def PolyCtx.cd (C : PolyCtx) (c : C.Vec) : ℤ := C.coeff c (Fin.last _)
 /-- **L4.6(1)** deterministic tree size and cofactor bound, in cost form: the expected cost of
 `DescentTree` is at most `exp((ln ln N)²) L_N(1/3, 2.06)` times the cost of a call of `Factor`
 on an integer `≤ N^{1/10}` (plus `(ln N)^K`). Its space is `(ln N)^K` plus that of one such call. -/
-theorem lemma_4_6_1 (aks : Prog) (pp : ParamProgs) (K : ℝ) (haks : AKSSpec aks) (hpp : pp.Good K) :
-    let fp := factorProgram aks pp
+theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    let fp := factorProgram pp
     ∃ K' : ℝ, EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ (q₀ : ℕ) (c₁ c₂ : C.Vec), c₁ ∈ C.LNBt → c₂ ∈ C.LNBt →
         let x := FactorProgram.descentInput C q₀ c₁ c₂
@@ -82,9 +83,8 @@ open Classical in
 `≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
 `|Q_good| ≥ (3/4)|P₀(g₀,g₁)|`, where `Q_good` is the set of `q₀ ∈ Q₀(g₀,g₁)` with
 `q₀ ∤ c_{1,d} c_{2,d}` and `Pr_ω[DescentTree(q₀) ≠ FAIL] ≥ 1 − (ln N)^{−2}`. -/
-theorem lemma_4_6_2 (hC : ClassicalInputs) (aks : Prog) (pp : ParamProgs) (K : ℝ)
-    (haks : AKSSpec aks) (hpp : pp.Good K) :
-    let fp := factorProgram aks pp
+theorem lemma_4_6_2 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    let fp := factorProgram pp
     EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
       (C.g₀, C.g₁) ∈ P.Gbox →
       4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
@@ -105,33 +105,34 @@ theorem lemma_4_6_2 (hC : ClassicalInputs) (aks : Prog) (pp : ParamProgs) (K : �
           if Good c₁ c₂ then μ c₁ * μ c₂ else 0 := by
   sorry
 
-/-- **T6.1** (§6 Step 1) zero-error correctness and deterministic termination: on every coin
-sequence, `Factor(N)` halts within `K N (log₂ N)³ + K` steps with the exact factorization. -/
-theorem step_6_1 (aks : Prog) (pp : ParamProgs) (K : ℝ) (haks : AKSSpec aks) (hpp : pp.Good K) :
-    ∃ K' : ℝ, ∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, (factorProgram aks pp).factorP.run [(N : ℤ)] ω = some r ∧
-      encodeOut r.out = encodeFactorization N ∧ (r.time : ℝ) ≤ K' * N * logb 2 N ^ 3 + K' := by
+/-- **T6.1** (§6 Step 1) zero-error correctness and termination: on every coin sequence,
+`Factor(N)` halts with the exact factorization. (The paper also bounds the worst-case time by
+`C₁ N (log₂ N)³` via 1:1 interleaving with trial division on a Turing machine; that bound is not
+used and is not stated here. Termination on every coin sequence comes from the phase cap with
+trial-division fallback, `PLAN.md` D6.1 option B.) -/
+theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    ∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, (factorProgram pp).factorP.run [(N : ℤ)] ω = some r ∧
+      encodeOut r.out = encodeFactorization N := by
   sorry
 
 /-- **T6.2** (§6 Step 2) worst-case workspace `S(N) ≤ L_N[1/3, 38]`. -/
-theorem step_6_2 (aks : Prog) (pp : ParamProgs) (K : ℝ) (haks : AKSSpec aks) (hpp : pp.Good K) :
-    LeL13 (fun N => ((factorProgram aks pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
+theorem step_6_2 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    LeL13 (fun N => ((factorProgram pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
   sorry
 
 /-- **T6.3** (§6 Step 3) for large odd composite `N` that is not a prime power and has no prime
 factor `≤ B`, one outer phase of `SingleSplit(N)` returns a proper divisor with probability
 `> 1/3`. -/
-theorem step_6_3 (hC : ClassicalInputs) (aks : Prog) (pp : ParamProgs) (K : ℝ)
-    (haks : AKSSpec aks) (hpp : pp.Good K) :
+theorem step_6_3 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
       (∀ p, p.Prime → p ∣ N → (pp.toParams N).B < p) →
-      (1 / 3 : ℝ≥0∞) < (factorProgram aks pp).phaseP.prob [(N : ℤ)]
+      (1 / 3 : ℝ≥0∞) < (factorProgram pp).phaseP.prob [(N : ℤ)]
         {o | ∃ d : ℕ, o = [(d : ℤ)] ∧ 1 < d ∧ d < N ∧ d ∣ N} := by
   sorry
 
 /-- **T6.4** (§6 Step 4) expected running time `E[T(N)] ≤ L_N[1/3, 104]`. -/
-theorem step_6_4 (hC : ClassicalInputs) (aks : Prog) (pp : ParamProgs) (K : ℝ)
-    (haks : AKSSpec aks) (hpp : pp.Good K) :
-    LeL13 (fun N => (factorProgram aks pp).factorP.expTime [(N : ℤ)]) 104 := by
+theorem step_6_4 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    LeL13 (fun N => (factorProgram pp).factorP.expTime [(N : ℤ)]) 104 := by
   sorry
 
 /-- **Theorem 1.1 at program level**: a zero-error factoring program, halting on every coin
@@ -141,12 +142,8 @@ theorem factoring_program_exists (hC : ClassicalInputs) : ∃ p : Prog,
       encodeOut r.out = encodeFactorization N) ∧
     LeL13 (fun N => p.expTime [(N : ℤ)]) 104 ∧
     LeL13 (fun N => (p.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
-  obtain ⟨aks, haks⟩ := hC.aks
   obtain ⟨pp, K, hpp⟩ := lemma_2_8_0
-  obtain ⟨K', h1⟩ := step_6_1 aks pp K haks hpp
-  exact ⟨(factorProgram aks pp).factorP, fun N hN ω => by
-      obtain ⟨r, hr, he, -⟩ := h1 N hN ω
-      exact ⟨r, hr, he⟩,
-    step_6_4 hC aks pp K haks hpp, step_6_2 aks pp K haks hpp⟩
+  exact ⟨(factorProgram pp).factorP, step_6_1 pp K hpp,
+    step_6_4 hC pp K hpp, step_6_2 pp K hpp⟩
 
 end IntegerFactorization

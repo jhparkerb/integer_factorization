@@ -16,7 +16,7 @@ open scoped ENNReal
 /-- **T6.5** Theorem 1.1, assuming the classical inputs (including AKS, C8). -/
 theorem theorem_1_1_of_classical (hC : ClassicalInputs) : Theorem_1_1 := by
   obtain ⟨p, hcorr, htime, hspace⟩ := factoring_program_exists hC
-  obtain ⟨M, C, -, hM⟩ := compile p
+  obtain ⟨M, C, -, hM⟩ := compile hC.aks p
   refine ⟨M, fun N hN => ?_, fun N hN ω t ht => ?_, ?_, ?_⟩
   · -- halting with probability one
     have hempty : {ω | p.run [(N : ℤ)] ω = none} = ∅ := by

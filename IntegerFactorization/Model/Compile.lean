@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Prog
+import IntegerFactorization.ClassicalInputs
 
 /-!
 # Compilation of frame-local RAM programs to `LVMachine`s (T0.8) — statement
@@ -14,6 +14,8 @@ statement is about laws, so no pointwise coupling of `ω` is asserted.)
 
 namespace IntegerFactorization.Model
 
+open IntegerFactorization
+
 open MeasureTheory
 open scoped ENNReal
 
@@ -21,8 +23,9 @@ open scoped ENNReal
 def encodeOut (l : List ℤ) : List OutSym :=
   (l.map fun z => encodeNat z.toNat ++ [OutSym.sep]).flatten
 
-/-- **T0.8** compilation theorem. -/
-theorem compile (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+/-- **T0.8** compilation theorem. The primitive `primeTest` is implemented with the AKS machine
+of classical input C8. -/
+theorem compile (hA : ∃ M : LVMachine, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
     -- halting probability
     coinMeasure {ω | M.time N ω = ⊤} = coinMeasure {ω | p.run [N] ω = none} ∧
     -- outputs: every halting machine run outputs an encoding of some halting program output

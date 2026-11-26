@@ -14,8 +14,11 @@ Deviations from the literal text of Prop 2.6 (logged in PLAN.md §9):
   the trivial extension `K/K` (prime ideal theorem) and quadratic extensions `E/K`, for which
   the non-trivial Artin class consists of the inert primes. This is a special case of the cited
   theorem.
-* C8 is the AKS specification (owner decision D5): a deterministic program in the cost model of
-  `Model/Prog.lean` deciding primality in time `O((log n)^11)` and space `O((log n)^7)`.
+* C8 is the AKS theorem as the paper states it (owner decision D5, revised 2026-11-25): a
+  deterministic multitape machine deciding primality in `O((log n)^11)` time and `O((log n)^7)`
+  space. (An earlier version asked for these bounds in the frame-local cost model, where they
+  are very likely unattainable.)
+* C9 (quadratic Dedekind zeta factorization) is used implicitly by the paper in Lemma 5.1(3).
 -/
 
 namespace IntegerFactorization
@@ -122,12 +125,26 @@ def EffectiveChebotarev : Prop :=
           exceptionalTerm E x / 2 +
             CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
 
-/-- **C8** — §2.1, Agrawal–Kayal–Saxena: a deterministic primality test with time
-`O((log₂ n)^11)` and space `O((log₂ n)^7)` (input `[n]`, output `[1]` if prime, `[0]` if not). -/
-def AKSSpec (aks : Model.Prog) : Prop :=
-  ∃ C : ℝ, aks.Computes (fun x => ∃ n : ℕ, 2 ≤ n ∧ x = [(n : ℤ)])
-    (fun x => [if Nat.Prime (x.headD 0).toNat then 1 else 0])
-    (fun x => C * logb 2 (x.headD 0) ^ 11 + C) (fun x => C * logb 2 (x.headD 0) ^ 7 + C)
+/-- **C8** — §2.1, Agrawal–Kayal–Saxena, as stated in the paper: a deterministic multitape
+machine (the model of `Statement.lean`; it ignores its coins) that decides primality of
+`n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space, writing `1` (prime) or `0`
+(composite) on its output stack. The cost model `Model/Prog.lean` uses it as the primitive
+`primeTest`, and the compilation theorem `Model.compile` implements that primitive with it. -/
+def AKSMachineSpec (M : LVMachine) : Prop :=
+  ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ ω : ℕ → Bool, ∃ t : ℕ,
+    M.Halted (M.cfg n ω t) ∧ (t : ℝ) ≤ C * logb 2 n ^ 11 + C ∧
+    M.output (M.cfg n ω t) = (if n.Prime then [OutSym.one] else [OutSym.zero]) ∧
+    M.space n ω ≤ ((⌊C * logb 2 n ^ 7 + C⌋₊ : ℕ) : ℕ∞)
+
+/-- **C9** — the Dedekind zeta function of a quadratic field `F` factors as
+`ζ_F(s) = ζ(s) L(s, χ_F)`, where `χ_F` is a real primitive Dirichlet character of conductor
+`|D_F|`. Used implicitly by the paper in Lemma 5.1(3), to pass from Stark's lemma
+(`ζ_F(β₀) = 0`) to Landau–Page (a real zero of `L(s, χ)`). -/
+def QuadraticZetaFactorization : Prop :=
+  ∀ (F : Type) [Field F] [NumberField F], Module.finrank ℚ F = 2 →
+    ∃ (m : ℕ) (_ : NeZero m), m = (discr F).natAbs ∧
+      ∃ χ : DirichletCharacter ℂ m, χ.IsPrimitive ∧ χ ^ 2 = 1 ∧ χ ≠ 1 ∧
+        ∀ s : ℂ, s ≠ 1 → dzeta F s = riemannZeta s * χ.LFunction s
 
 /-- All classical inputs used by the paper (PLAN.md D2). -/
 structure ClassicalInputs : Prop where
@@ -139,6 +156,7 @@ structure ClassicalInputs : Prop where
   zetaCont : DedekindZetaContinuation
   stark : StarkLemma
   chebotarev : EffectiveChebotarev
-  aks : ∃ aks : Model.Prog, AKSSpec aks
+  aks : ∃ M : LVMachine, AKSMachineSpec M
+  quadZeta : QuadraticZetaFactorization
 
 end IntegerFactorization

@@ -48,7 +48,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 |---|---|
 | `Statement.lean` | machine model `LVMachine`, `Theorem_1_1` (frozen) |
 | `Main.lean` | `theorem_1_1_of_classical` |
-| `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8), `ClassicalInputs` |
+| `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8, as a Turing machine), quadratic zeta factorization (C9), `ClassicalInputs` |
 | `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure, `LeL13` toolkit, `LeL13_transfer` |
 | `Params/Defs.lean`, `Params.lean`, `Params/*.lean`, `ParamsComp.lean` | Def 2.7; Lemma 2.8 and its proof (`Basic`, `Ladder`, `Part2`, `Exists`, `Tuned`, `Cases`); parameter programs |
 | `Asymp/Growth.lean` | growth of `ln N`, `ln ln N`, `Υ`, `Λ` (scale identities) |
@@ -82,7 +82,8 @@ Legend:
 | §2.1 primitives: monic irreducibles over 𝔽₃ | ✅ (math) | Mathlib Rabin test; `IrredCount.lean` `exists_many_irreducible` | the sampler as a program |
 | §2.1 primitive: LLL | ✅ | `Lattice/LLLTerm.lean` `lll_correct`; `Lattice/LLLMain.lean` `lllS_spec`, `lllCall_spec`; `Lattice/LLLCost.lean` `Tlll_le` (time `≤ 2^34 S^12`), `Fb_le` | — |
 | §2.1 primitives: arithmetic, Gaussian elimination | — | — | programs + cost proofs (PLAN T0.4) |
-| §2.1 primitives: AKS | 🔶 | `ClassicalInputs.lean` `AKSSpec` (C8) | left unproved (owner decision) |
+| §2.1 primitives: AKS | 🔶 | `ClassicalInputs.lean` `AKSMachineSpec` (C8, the paper's TM statement); primitive `Stmt.primeTest` in `Model/Prog.lean` | left unproved (owner decision) |
+| quadratic zeta factorization (implicit in L5.1(3)) | 🔶 | `ClassicalInputs.lean` `QuadraticZetaFactorization` (C9) | left unproved |
 | **Prop 2.2(1)** index, dual lattice, LLL bound | ✅ | `Prop22.lean`, `Prop22LLL.lean` `prop22_LLL` | — |
 | Prop 2.2(1′),(2) parallelepiped, box counts | 🟡 | `Prop22Box.lean` `prop22_parallelepiped` ✅, `prop22_box` 📝 | box counts |
 | **Prop 2.3(1)** Lagrange–Gauss | ✅ (math), 📝 (cost) | `Lattice2.lean` `lagrangeGauss_spec`; `Sec3/Algorithms.lean` `prop_2_3_1_cost` | cost proof |

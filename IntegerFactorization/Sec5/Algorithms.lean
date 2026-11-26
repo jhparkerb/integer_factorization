@@ -13,11 +13,11 @@ open Model Real Polynomial NumberField
 /-- Input encoding of a `FormField`: `[c₀, …, c_d]`. -/
 def FormField.input (F : FormField) : List ℤ := (List.range (F.d + 1)).map F.c
 
-/-- **L5.1(3)** (sampler) Using a primality test `aks`, there is a capped sampler for
+/-- **L5.1(3)** (sampler) Using the primitive `primeTest` (AKS), there is a capped sampler for
 `Unif(I_ch(ι))` (input `[N, K_ch] ++ [c₀, …, c_d]`, output `[ℓ, s]` or `FAIL = []`) with
 expected time `≤ L_N(1/3, 7)` and worst-case space `≤ L_N(1/3, 4)`. Its output is uniform on
 `I_ch` off a failure probability `≤ L_N(1/3, −1)`. -/
-theorem lemma_5_1_3_sampler (aks : Prog) (haks : AKSSpec aks) :
+theorem lemma_5_1_3_sampler :
     ∃ samp : Prog, EvParams fun P => ∀ (F : FormField) (hF : F.Hyp), F.d = P.d →
       (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) → Int.gcd F.cd P.N = 1 →
       let x : List ℤ := (P.N : ℤ) :: (P.Kch : ℤ) :: F.input

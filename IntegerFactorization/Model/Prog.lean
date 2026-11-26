@@ -18,6 +18,9 @@ overhead (T0.8, `Model/Compile.lean`).
   frame** (the "seek" charge). A call is additionally charged the size of what it copies. The
   costs of the callee are charged as they occur, without any charge for the caller's frame.
 * **Space.** The sum of the sizes of the frames on the call stack (maximum over the run).
+* **Primality.** `primeTest` is a primitive charged the paper's AKS cost (time `O(log¹¹)`,
+  space `O(log⁷)`, paper §2.1); its implementation is supplied to the compilation theorem by the
+  classical input C8.
 * **Coins.** Coins are read sequentially from `ω : ℕ → Bool`, one per `coin` statement.
 
 Semantics is a fuel-indexed evaluator. `Prog.run` uses the least sufficient fuel (`none` = the
@@ -67,6 +70,12 @@ inductive Stmt
   the values of `args` and whose arrays are copies of `arrArgs`. Afterwards caller scalar
   `rets[i]` receives callee scalar `i`, and caller array `arrRets[i]` receives callee array `i`. -/
   | call (p : ℕ) (args arrArgs rets arrRets : List ℕ)
+  /-- `primeTest x e`: deterministic primality certification (AKS, paper §2.1), a primitive of
+  the paper's machine model. Sets scalar `x` to `1` if the value `v` of `e` is a prime and to
+  `0` otherwise. Charged the paper's cost: time `(bitlen v + 1)^11` and extra workspace
+  `(bitlen v + 1)^7` (classical input C8 supplies a Turing machine within these bounds up to a
+  constant, used by the compilation theorem). -/
+  | primeTest (x : ℕ) (e : Expr)
 
 /-- An activation frame. -/
 structure Frame where
@@ -164,6 +173,11 @@ def exec (procs : List Stmt) (ω : ℕ → Bool) : ℕ → Stmt → Frame → �
           pure ⟨o₂.fr, o₂.pos, seek + costE fr c + o₁.time + o₂.time,
             max fr.size (max o₁.space o₂.space)⟩
         else some ⟨fr, pos, seek + costE fr c, fr.size⟩
+    | .primeTest x e =>
+        let v := evalE fr e
+        let fr' := fr.setSc x (if v.toNat.Prime ∧ 0 ≤ v then 1 else 0)
+        some ⟨fr', pos, seek + costE fr e + (bitlen v + 1) ^ 11,
+          max (fr.size + (bitlen v + 1) ^ 7) fr'.size⟩
     | .call p args arrArgs rets arrRets => do
         let callee : Frame := ⟨args.map fr.getSc, arrArgs.map fr.getAr⟩
         let o ← exec procs ω fuel (procs.getD p .skip) callee pos
