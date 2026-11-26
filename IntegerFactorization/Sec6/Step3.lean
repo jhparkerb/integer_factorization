@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Params
+import IntegerFactorization.Sec4.Lemma43
 
 /-!
 # §6 Step 3, concrete steps (item T6.3, Pass 1 skeleton, D9)
@@ -16,6 +17,78 @@ namespace IntegerFactorization
 
 open Real Finset
 
+/-- If every prime factor of `N ≠ 0` exceeds `B ≥ 1`, then `ω(N) ln B ≤ ln N`. -/
+theorem card_primeFactors_mul_log_le {N B : ℕ} (hN : N ≠ 0) (hB : 1 ≤ B)
+    (h : ∀ p, p.Prime → p ∣ N → B < p) : (N.primeFactors.card : ℝ) * log B ≤ log N := by
+  have h1 : B ^ N.primeFactors.card ≤ ∏ p ∈ N.primeFactors, p :=
+    Finset.pow_card_le_prod _ _ _ fun p hp =>
+      (h p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)).le
+  have h2 : ∏ p ∈ N.primeFactors, p ≤ N := Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (Nat.prod_primeFactors_dvd N)
+  have h3 : ((B ^ N.primeFactors.card : ℕ) : ℝ) ≤ N := by exact_mod_cast h1.trans h2
+  have hB0 : (0 : ℝ) < B := by exact_mod_cast hB
+  have := log_le_log (by positivity) h3
+  rwa [Nat.cast_pow, log_pow] at this
+
+/-- `|Q_N| · 2^{ω(N)} ≤ N` for odd `N`. -/
+theorem card_sqSub_mul_le {N : ℕ} [NeZero N] (hN : Odd N) :
+    Nat.card (sqSub (ZMod N)ˣ) * 2 ^ N.primeFactors.card ≤ N := by
+  classical
+  have h := Subgroup.card_ker_mul_card_range (powMonoidHom 2 : (ZMod N)ˣ →* (ZMod N)ˣ)
+  have hker : Nat.card (powMonoidHom 2 : (ZMod N)ˣ →* (ZMod N)ˣ).ker = 2 ^ N.primeFactors.card := by
+    rw [← card_muTwo hN, ← Nat.card_eq_finsetCard]
+    apply Nat.card_congr
+    exact Equiv.subtypeEquivRight fun x => by simp [muTwo, MonoidHom.mem_ker]
+  have hU : Nat.card (ZMod N)ˣ ≤ N := by
+    rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]; exact Nat.totient_le N
+  unfold sqSub
+  rw [mul_comm, ← hker, h]
+  exact hU
+
+
+/-- The real-number core of the T6.3 smoothness-rate numerics. -/
+theorem p23_real_ineq (U x lQ lm lk k r ω lN lB l2 : ℝ)
+    (hk : k = 2 * r) (hr1 : 1 ≤ r) (hr2 : r ≤ 3 / 2 * U + 5 / 2) (hU : 10 ^ 6 ≤ U)
+    (hx : 300 ≤ x) (hUx : 200 * x ≤ U) (hlN : lN = U * U * U * x)
+    (h8 : lN - 3 - k < k * lQ) (h9 : lQ - 2 - x + lk ≤ lm) (hlk : lk ≤ k)
+    (hω : ω * lB ≤ lN) (hlB : 100 ≤ lB) (hω0 : 0 ≤ ω) (hl2 : 0 < l2) (hl2' : l2 < 0.7) :
+    -3.05 * (U * x) ≤ k * (lm - l2 - lk) - l2 - lN ∧
+    l2 + ω * l2 + r * lm + 3 * r + 1 ≤ k * (lm - l2 - lk) := by
+  have hk0 : 0 ≤ k := by linarith
+  have hr0 : 0 ≤ r := by linarith
+  have e1 : k * (lQ - 2 - x + lk) ≤ k * lm := mul_le_mul_of_nonneg_left h9 hk0
+  have e2 : r * (lQ - 2 - x + lk) ≤ r * lm := mul_le_mul_of_nonneg_left h9 hr0
+  constructor
+  · -- `k(4 + x) + 4 ≤ 3.05 U x`
+    have hk3 : k ≤ 3 * U + 5 := by linarith
+    have e3 : k * (4 + x) ≤ (3 * U + 5) * (4 + x) := mul_le_mul_of_nonneg_right hk3 (by linarith)
+    have e4 : 12 * U + 5 * x + 24 ≤ 0.05 * (U * x) := by nlinarith
+    nlinarith
+  · subst hk
+    have hωl : ω * l2 ≤ lN / 100 := by nlinarith
+    have hrl : r * lk ≤ r * (2 * r) := mul_le_mul_of_nonneg_left hlk hr0
+    have hrl2 : r * l2 ≤ 0.7 * r := by nlinarith
+    have hr2U : r ≤ 2 * U := by linarith
+    have hrx : r * x ≤ 2 * U * (U / 200) := mul_le_mul hr2U (by linarith) (by linarith) (by linarith)
+    have hrr : r * r ≤ 2 * U * (2 * U) := mul_le_mul hr2U hr2U hr0 (by linarith)
+    have hU3 : 300 * (U * U * U) ≤ lN := by
+      rw [hlN]; have : 0 ≤ U * U * U := by positivity
+      nlinarith
+    have hUU : 9 * (U * U) + 20 * U + 10 ≤ 0.4 * (U * U * U) := by nlinarith
+    have hkQ : lN - 3 - 2 * r < 2 * (r * lQ) := by linarith
+    have hgoal : 2 * r * (lm - l2 - lk) = 2 * (r * lm) - 2 * (r * l2) - 2 * (r * lk) := by ring
+    rw [hgoal]
+    nlinarith
+
+theorem p23_m20 (Q lQ lN : ℝ) (hQ : 100 * (lN + 1) ^ 2 ≤ Q) (hlQ1 : 1 ≤ lQ) (hlQN : lQ ≤ lN) :
+    20 * lN ≤ Q / (5 * lQ) := by
+  rw [le_div_iff₀ (by linarith)]
+  have h1 : 20 * lN * (5 * lQ) ≤ 100 * lN * lN := by nlinarith
+  nlinarith
+
+theorem p23_A2 (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m / (2 * k) ≤ (m - k) / k := by
+  rw [div_le_div_iff₀ (by positivity) hk0]; nlinarith
+
+set_option maxHeartbeats 1000000 in
 /-- **T6.3 step (P2.3(2) numerics)** (`paper.txt:3906–3925`). For a set `Q` of `m` root primes
 with `(3/4)|P₀(g₀,g₁)| ≤ m ≤ |P₀(g₀,g₁)|`: `m ≥ 16` (PNT, C1), and the lower bound of
 Proposition 2.3(2) with `r = r₀`, `s = 1` is `≥ L_N(1/3, −3.05)`:
@@ -29,7 +102,208 @@ theorem step_6_3_p23_numeric (hC : ClassicalInputs) : EvParams fun P =>
       L13 P.N (-3.05) ≤ ((Nat.choose (2 * P.r0) P.r0 : ℝ) / Nat.card (sqSub (ZMod P.N)ˣ)) *
         ((m.choose (2 * P.r0) : ℝ) / 2 ^ P.N.primeFactors.card -
           (m : ℝ) ^ P.r0 * exp (3 * P.r0 + 1)) := by
-  sorry
+  obtain ⟨N₁, h1⟩ := Params.rootPrimes_card_ge hC.pnt
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N ∧
+      300 ≤ log (log (P.N : ℝ)) ∧ 100 * (log (P.N : ℝ) + 1) ^ 2 * L13 P.N 0 ≤ L13 P.N 2) (by
+    filter_upwards [eventually_LargeN, eventually_loglog_ge 300,
+      eventually_polylog_mul_L13_le 100 2 (a := 0) (b := 2) (by norm_num)]
+      with N hL hll hK P hPN _
+    subst hPN; exact ⟨hL, hll, hK⟩)
+  refine ⟨max N₁ N₂, fun P hP hN hodd _ _ hB g hg m hm1 hm2 => ?_⟩
+  obtain ⟨hL, hll, hK⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨hroot, hQL⟩ := h1 P hP (le_trans (le_max_left _ _) hN) g hg
+  have hL0 : L13 P.N 0 = 1 := by simp [L13]
+  rw [hL0, mul_one] at hK
+  have hlogN := hL.logN
+  have hN0 : (0 : ℝ) < P.N := hL.N_pos
+  set lN := log (P.N : ℝ) with hlN
+  set x := log (log (P.N : ℝ)) with hx
+  have hQ0pos : (0 : ℝ) < P.Q0 := lt_of_lt_of_le (exp_pos _) hQL
+  have hQN : log (P.Q0 : ℝ) ≤ lN := log_le_log hQ0pos (by exact_mod_cast Params.Q0_le_N)
+  obtain ⟨h160, -, -⟩ := Params.Q0_facts hP hL
+  have hlQ1 : 1 ≤ log (P.Q0 : ℝ) := by
+    rw [le_log_iff_exp_le hQ0pos]; linarith [Real.exp_one_lt_d9]
+  -- `m ≥ Q₀ / (5 ln Q₀)`
+  have hm : (P.Q0 : ℝ) / (5 * log P.Q0) ≤ m := by
+    have h1 : (3 : ℝ) * (P.rootPrimes g.1 g.2).card ≤ 4 * m := by exact_mod_cast hm1
+    have h20 : 3 * lN + 3 ≤ (P.Q0 : ℝ) / (20 * log P.Q0) := by
+      rw [le_div_iff₀ (by positivity)]
+      have : (3 * lN + 3) * (20 * log P.Q0) ≤ 60 * (lN + 1) ^ 2 := by nlinarith
+      nlinarith
+    have e : (P.Q0 : ℝ) / (3 * log P.Q0) * (3 / 4) - (P.Q0 : ℝ) / (5 * log P.Q0) =
+        (P.Q0 : ℝ) / (20 * log P.Q0) := by field_simp; ring
+    nlinarith
+  -- parameters `r`, `k = 2r`
+  have hΥ := abs_le.1 hP.Υh_near
+  have hU := hL.U
+  have hUl := Ups_le_log (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
+  have hUx := hL.Uloglog
+  have hΛ := Ups_mul_loglog hL.one_lt_log
+  obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hlam := hL.lam
+  have hΥ0 : (0 : ℚ) ≤ P.Υh := by
+    have : (0 : ℝ) ≤ P.Υh := by linarith
+    exact_mod_cast this
+  obtain ⟨hr1, hr2⟩ := Params.r0_bounds hΥ0
+  set r := P.r0 with hrdef
+  have hr : (r : ℝ) ≤ 3 / 2 * Ups P.N + 5 / 2 := by linarith
+  have hr0 : (1 : ℝ) ≤ r := by linarith
+  have hrN : 1 ≤ r := by exact_mod_cast hr0
+  set k := 2 * r with hkdef
+  have hk : (k : ℝ) = 2 * r := by simp [hkdef]
+  have hk1 : (1 : ℝ) ≤ k := by rw [hk]; linarith
+  -- `k ln Q₀ ≤ ln N − ln 4 < k ln(Q₀ + 1)`
+  have hspec := Params.Q0_spec (P := P) hP.four_le_N
+  have hsucc := Params.Q0_succ (P := P) hrN
+  have hl4 : log (4 : ℝ) ≤ 3 := by
+    have := log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num); linarith
+  have hl4' : 0 < log (4 : ℝ) := log_pos (by norm_num)
+  have hkQ : k * log (P.Q0 : ℝ) + log 4 ≤ lN := by
+    have h : ((4 * P.Q0 ^ k : ℕ) : ℝ) ≤ P.N := by exact_mod_cast hspec
+    push_cast at h
+    have := log_le_log (by positivity) h
+    rw [log_mul (by norm_num) (by positivity), log_pow] at this
+    linarith
+  have hkQ1 : lN < log 4 + k * log ((P.Q0 : ℝ) + 1) := by
+    have h : (P.N : ℝ) < ((4 * (P.Q0 + 1) ^ k : ℕ) : ℝ) := by exact_mod_cast hsucc
+    push_cast at h
+    have := log_lt_log hN0 h
+    rwa [log_mul (by norm_num) (by positivity), log_pow] at this
+  have hQ1 : log ((P.Q0 : ℝ) + 1) ≤ log P.Q0 + 1 := by
+    have : (P.Q0 : ℝ) + 1 ≤ P.Q0 * exp 1 := by
+      have := add_one_le_exp (1 : ℝ); nlinarith
+    have := log_le_log (by positivity) this
+    rwa [log_mul hQ0pos.ne' (exp_pos _).ne', log_exp] at this
+  -- `ln ln Q₀ ≤ ln ln N − ln k`
+  have hllQ : log (log (P.Q0 : ℝ)) ≤ x - log k := by
+    have h1 : log (P.Q0 : ℝ) ≤ lN / k := by rw [le_div_iff₀ (by linarith)]; nlinarith
+    have := log_le_log (by linarith) h1
+    rwa [log_div (by linarith) (by linarith)] at this
+  -- `ln m ≥ ln Q₀ − ln 5 − x + ln k`
+  have hl5 : log (5 : ℝ) ≤ 2 := by
+    have : (5 : ℝ) ≤ exp 2 := by
+      have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have e : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+      have := mul_le_mul he he (by norm_num) (by positivity)
+      rw [e]; linarith
+    calc log (5 : ℝ) ≤ log (exp 2) := log_le_log (by norm_num) this
+      _ = 2 := log_exp 2
+  have hmpos : (0 : ℝ) < m := lt_of_lt_of_le (by positivity) hm
+  have hlm : log (P.Q0 : ℝ) - 2 - x + log k ≤ log m := by
+    have := log_le_log (by positivity) hm
+    rw [log_div hQ0pos.ne' (by positivity), log_mul (by norm_num) (by linarith)] at this
+    linarith
+  -- sizes
+  have hlN1 : 1 ≤ lN := by linarith
+  have hUlN : Ups (P.N : ℝ) ≤ lN := hUl
+  have hk3 : (k : ℝ) ≤ 3 * Ups P.N + 5 := by rw [hk]; linarith
+  have hm20 : 20 * lN ≤ m := by
+    have := p23_m20 (P.Q0 : ℝ) (log P.Q0) lN (by linarith) hlQ1 hQN
+    linarith
+  have hm2k : 2 * (k : ℝ) ≤ m := by linarith
+  refine ⟨by exact_mod_cast (show (16 : ℝ) ≤ m by linarith), ?_⟩
+  -- `T = ((m − k)/k)^k ≤ C(m, k)`
+  set A : ℝ := ((m : ℝ) - k) / k with hAdef
+  have hk0 : (0 : ℝ) < k := by linarith
+  have hA2 : (m : ℝ) / (2 * k) ≤ A := p23_A2 m k hk0 hm2k
+  have hApos : 0 < A := lt_of_lt_of_le (by positivity) hA2
+  have hchoose : A ^ k ≤ (m.choose k : ℝ) := by
+    have h1 := Nat.pow_le_choose (α := ℝ) k m
+    have h2 : (k.factorial : ℝ) ≤ (k : ℝ) ^ k := by exact_mod_cast Nat.factorial_le_pow k
+    have h3 : (m : ℝ) - k ≤ ((m + 1 - k : ℕ) : ℝ) := by
+      have : k ≤ m + 1 := by
+        have : (k : ℝ) ≤ m + 1 := by linarith
+        exact_mod_cast this
+      push_cast [this]; linarith
+    have hmk : (0 : ℝ) ≤ (m : ℝ) - k := by linarith
+    calc A ^ k = ((m : ℝ) - k) ^ k / (k : ℝ) ^ k := by rw [hAdef, div_pow]
+      _ ≤ ((m + 1 - k : ℕ) : ℝ) ^ k / (k.factorial : ℝ) := by
+          apply div_le_div₀ (by positivity) (pow_le_pow_left₀ hmk h3 k)
+            (by exact_mod_cast Nat.factorial_pos k) h2
+      _ ≤ _ := h1
+  have hlogT : k * (log m - log 2 - log k) ≤ log (A ^ k) := by
+    rw [log_pow]
+    have := log_le_log (by positivity) hA2
+    rw [log_div (by positivity) (by positivity), log_mul (by norm_num) (by positivity)] at this
+    exact mul_le_mul_of_nonneg_left (by linarith) hk0.le
+  -- the real inequalities
+  have hω := card_primeFactors_mul_log_le (N := P.N) (B := P.B) (by have := hP.four_le_N; omega)
+    (le_trans (by norm_num) (Params.B_ge hP hL)) hB
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  have hl2' : log (2 : ℝ) < 0.7 := by have := log_two_lt_d9; linarith
+  have hlk : log (k : ℝ) ≤ k := by have := log_le_sub_one_of_pos hk0; linarith
+  have h8 : lN - 3 - k < k * log (P.Q0 : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hQ1 hk0.le
+    have e : (k : ℝ) * (log (P.Q0 : ℝ) + 1) = k * log P.Q0 + k := by ring
+    linarith
+  have hlNe : lN = Ups (P.N : ℝ) * Ups P.N * Ups P.N * x := by
+    rw [hlN, e1, e2, ← hΛ]; ring
+  have hlB : (100 : ℝ) ≤ log P.B := by linarith
+  have hω0 : (0 : ℝ) ≤ P.N.primeFactors.card := Nat.cast_nonneg _
+  have hU6 : (10 : ℝ) ^ 6 ≤ Ups P.N := hU
+  obtain ⟨hE, hCc⟩ := p23_real_ineq (Ups P.N) x (log P.Q0) (log m) (log k) k r
+    P.N.primeFactors.card lN (log P.B) (log 2) hk hr0 hr hU6 hll hUx hlNe h8 hlm hlk hω
+    hlB hω0 hl2 hl2'
+  -- exponentiate
+  have : NeZero P.N := ⟨by have := hP.four_le_N; omega⟩
+  set W : ℝ := (2 : ℝ) ^ P.N.primeFactors.card with hWdef
+  set QN : ℝ := (Nat.card (sqSub (ZMod P.N)ˣ) : ℝ) with hQNdef
+  have hW : W = exp (P.N.primeFactors.card * log 2) := by
+    rw [hWdef, exp_nat_mul, exp_log (by norm_num)]
+  have hWpos : 0 < W := by positivity
+  have hQW : QN * W ≤ P.N := by
+    have := card_sqSub_mul_le (N := P.N) hodd
+    rw [hQNdef, hWdef]; exact_mod_cast this
+  have hQN1 : 1 ≤ QN := by
+    rw [hQNdef]
+    have : 0 < Nat.card (sqSub (ZMod P.N)ˣ) := Nat.card_pos
+    exact_mod_cast this
+  have hAk : 0 < A ^ k := pow_pos hApos k
+  have hC' : 2 * W * ((m : ℝ) ^ r * exp (3 * r + 1)) ≤ A ^ k := by
+    have hm_r : (m : ℝ) ^ r = exp (r * log m) := by rw [exp_nat_mul, exp_log hmpos]
+    have e : exp (log 2 + P.N.primeFactors.card * log 2 + r * log m + (3 * r + 1)) =
+        2 * W * ((m : ℝ) ^ r * exp (3 * r + 1)) := by
+      rw [exp_add (log 2 + P.N.primeFactors.card * log 2 + r * log m) (3 * r + 1),
+        exp_add (log 2 + P.N.primeFactors.card * log 2) (r * log m),
+        exp_add (log 2) (P.N.primeFactors.card * log 2), exp_log (by norm_num), ← hW, ← hm_r]
+      ring
+    rw [← e]
+    rw [← exp_log hAk]
+    exact exp_le_exp.2 (by linarith)
+  have hE' : L13 P.N (-3.05) ≤ A ^ k / (2 * P.N) := by
+    have e : A ^ k / (2 * P.N) = exp (log (A ^ k) - log 2 - lN) := by
+      rw [exp_sub, exp_sub, exp_log hAk, exp_log (by norm_num), hlN, exp_log hN0]; ring
+    rw [e]
+    unfold L13
+    rw [← hΛ]
+    exact exp_le_exp.2 (by linarith)
+  have hc1 : (1 : ℝ) ≤ (Nat.choose k r : ℝ) := by
+    have : 0 < Nat.choose k r := Nat.choose_pos (by omega)
+    exact_mod_cast this
+  have hbr : A ^ k / (2 * W) ≤ (m.choose k : ℝ) / W - (m : ℝ) ^ r * exp (3 * r + 1) := by
+    have h2W : (0 : ℝ) < 2 * W := mul_pos two_pos hWpos
+    have e : 2 * W * ((m : ℝ) ^ r * exp (3 * r + 1)) = (m : ℝ) ^ r * exp (3 * r + 1) * (2 * W) := by
+      ring
+    have h1 : (m : ℝ) ^ r * exp (3 * r + 1) ≤ A ^ k / (2 * W) :=
+      (le_div_iff₀ h2W).2 (e ▸ hC')
+    have h2 : A ^ k / W ≤ (m.choose k : ℝ) / W := div_le_div_of_nonneg_right hchoose hWpos.le
+    have h3 : A ^ k / W = 2 * (A ^ k / (2 * W)) := by ring
+    have h4 := sub_le_sub_right h2 ((m : ℝ) ^ r * exp (3 * r + 1))
+    calc A ^ k / (2 * W) = A ^ k / W - A ^ k / (2 * W) := by rw [h3]; ring
+      _ ≤ A ^ k / W - (m : ℝ) ^ r * exp (3 * r + 1) := sub_le_sub_left h1 _
+      _ ≤ _ := h4
+  have hQpos : 0 < QN := lt_of_lt_of_le one_pos hQN1
+  calc L13 P.N (-3.05) ≤ A ^ k / (2 * P.N) := hE'
+    _ ≤ A ^ k / (2 * (QN * W)) := div_le_div_of_nonneg_left hAk.le
+        (mul_pos two_pos (mul_pos hQpos hWpos)) (mul_le_mul_of_nonneg_left hQW zero_le_two)
+    _ = 1 / QN * (A ^ k / (2 * W)) := by ring
+    _ ≤ (Nat.choose k r : ℝ) / QN * (A ^ k / (2 * W)) := by
+        exact mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hc1 hQpos.le)
+          (div_nonneg hAk.le (mul_pos two_pos hWpos).le)
+    _ ≤ _ := by
+        exact mul_le_mul_of_nonneg_left hbr (div_nonneg (le_trans zero_le_one hc1) hQpos.le)
+
 
 /-- **T6.3 step (smooth rate)** (`paper.txt:3906–3925`). For a good base pair and any
 `Q ⊆ P₀(g₀,g₁)` with `|Q| ≥ (3/4)|P₀(g₀,g₁)|` (e.g. `Q_good` of L4.6(2)), a uniform
