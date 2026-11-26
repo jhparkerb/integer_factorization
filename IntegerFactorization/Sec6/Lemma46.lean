@@ -31,6 +31,416 @@ def PolyCtx.DescentReady (C : PolyCtx) (c₁ c₂ : C.Vec) : Prop :=
     Int.gcd (C.g₁ ^ (C.d - 1) * (derivative (C.ftil c₂)).eval (C.cd c₂ * C.mN)) C.N = 1 ∧
     3 * (C.P.rootPrimes C.g₀ C.g₁).card ≤ 4 * (C.Qgood c₁ c₂).card
 
+/-! ### Algebra of the product Laplace expectation `E2` -/
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+open Classical in
+/-- The failure term of the path telescoping for a root prime `q₀` (`paper.txt:3355–3364`):
+`1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1} Pr[DescentTree(q₀) = FAIL]`. -/
+noncomputable def treeFail (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
+  if c₁ ∈ C.Bcore ∧ c₂ ∈ C.Bcore ∧ ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
+      Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 then
+    1 - ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail
+  else 0
+
+theorem treeFail_nonneg (q₀ : ℕ) (c₁ c₂ : C.Vec) : 0 ≤ C.treeFail q₀ c₁ c₂ := by
+  unfold treeFail
+  split_ifs
+  · linarith [Dist.prob_le_one ((DescCtx.mk C c₁ c₂).valid_descentTree q₀) DescCtx.NotFail]
+  · exact le_rfl
+
+theorem Z0_nonneg (U : Finset C.Vec) : 0 ≤ C.Z0 U :=
+  Finset.sum_nonneg fun c _ => C.GLap_nonneg c
+
+theorem E2_mono {U U' : Finset C.Vec} {Φ Ψ : C.Vec → C.Vec → ℝ}
+    (h : ∀ c ∈ U, ∀ c' ∈ U', Φ c c' ≤ Ψ c c') : C.E2 U U' Φ ≤ C.E2 U U' Ψ := by
+  unfold E2
+  apply div_le_div_of_nonneg_right _ (mul_nonneg (C.Z0_nonneg U) (C.Z0_nonneg U'))
+  refine Finset.sum_le_sum fun c hc => Finset.sum_le_sum fun c' hc' => ?_
+  exact mul_le_mul_of_nonneg_left (h c hc c' hc') (mul_nonneg (C.GLap_nonneg c) (C.GLap_nonneg c'))
+
+theorem E2_add (U U' : Finset C.Vec) (Φ Ψ : C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => Φ c c' + Ψ c c') = C.E2 U U' Φ + C.E2 U U' Ψ := by
+  unfold E2
+  simp only [mul_add, Finset.sum_add_distrib, add_div]
+
+theorem E2_const_mul (U U' : Finset C.Vec) (a : ℝ) (Φ : C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => a * Φ c c') = a * C.E2 U U' Φ := by
+  unfold E2
+  rw [mul_div_assoc', Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun c' _ => by ring
+
+theorem E2_sum {ι : Type} (s : Finset ι) (U U' : Finset C.Vec) (Φ : ι → C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => ∑ i ∈ s, Φ i c c') = ∑ i ∈ s, C.E2 U U' (Φ i) := by
+  unfold E2
+  rw [← Finset.sum_div]
+  congr 1
+  simp only [Finset.mul_sum]
+  calc _ = ∑ c ∈ U, ∑ i ∈ s, ∑ c' ∈ U', C.GLap c * C.GLap c' * Φ i c c' :=
+        Finset.sum_congr rfl fun c _ => Finset.sum_comm
+    _ = _ := Finset.sum_comm
+
+theorem E2_left {U U' : Finset C.Vec} (h : C.Z0 U' ≠ 0) (φ : C.Vec → ℝ) :
+    C.E2 U U' (fun c _ => φ c) = C.E0 U φ := by
+  unfold E2 E0
+  have : ∀ c, ∑ c' ∈ U', C.GLap c * C.GLap c' * φ c = C.GLap c * φ c * C.Z0 U' := by
+    intro c
+    unfold Z0
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c' _ => by ring
+  simp only [this]
+  rw [← Finset.sum_mul, mul_comm (C.Z0 U), ← div_div, mul_div_assoc, div_self h, mul_one]
+
+theorem E2_right {U U' : Finset C.Vec} (h : C.Z0 U ≠ 0) (φ : C.Vec → ℝ) :
+    C.E2 U U' (fun _ c' => φ c') = C.E0 U' φ := by
+  unfold E2 E0
+  have : ∑ c ∈ U, ∑ c' ∈ U', C.GLap c * C.GLap c' * φ c' =
+      C.Z0 U * ∑ c' ∈ U', C.GLap c' * φ c' := by
+    unfold Z0
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c' _ => by ring
+  rw [this, mul_div_mul_left _ _ h]
+
+open Classical in
+theorem E0_ind (U A : Finset C.Vec) :
+    C.E0 U (fun c => if c ∈ A then 1 else 0) = C.P0 U A := by
+  unfold E0 P0 Z0
+  congr 1
+  rw [← Finset.filter_mem_eq_inter, Finset.sum_filter]
+  exact Finset.sum_congr rfl fun c _ => by by_cases h : c ∈ A <;> simp [h]
+
+open Classical in
+/-- `E_{P_Lap^{⊗2}}[1_A(c̃⁽¹⁾) + 1_A(c̃⁽²⁾)] = 2 P_Lap(A)`. -/
+theorem E2_pair {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (A : Finset C.Vec) :
+    C.E2 U U (fun c c' => (if c ∈ A then 1 else 0) + (if c' ∈ A then 1 else 0)) =
+      2 * C.P0 U A := by
+  rw [C.E2_add, C.E2_left h, C.E2_right h, C.E0_ind]
+  ring
+
+theorem GLap_pos {c : C.Vec} (hc : c ∈ C.Bt) : 0 < C.GLap c := by
+  unfold GLap; rw [if_pos hc]; positivity
+
+theorem LNBt_subset : C.LNBt ⊆ C.Bt := by
+  classical
+  intro c hc
+  unfold LNBt at hc
+  exact (Finset.mem_filter.1 (by convert hc)).1
+
+/-- A sampler law has a nonempty support in `L̃_N ∩ B̃`, so `Z₀(L̃_N ∩ B̃) > 0`. -/
+theorem Z0_LNBt_pos {μ : Dist C.Vec} (hμ : C.SamplerLaw μ) : 0 < C.Z0 C.LNBt := by
+  obtain ⟨⟨_, hm⟩, hsupp, _⟩ := hμ
+  obtain ⟨l⟩ := μ
+  cases l with
+  | nil => simp [Dist.mass, Dist.expect] at hm
+  | cons x l =>
+    have hx : x.2 ∈ C.LNBt := hsupp x.2 ⟨x.1, List.mem_cons_self⟩
+    exact Finset.sum_pos' (fun c hc => C.GLap_nonneg c)
+      ⟨x.2, hx, C.GLap_pos (C.LNBt_subset hx)⟩
+
+end PolyCtx
+
+/-- Root primes lie above `B` (`q₀ > Q₀/2 > B`). -/
+theorem Params.rootPrimes_gt_B : EvParams fun P => ∀ g₀ g₁, ∀ q ∈ P.rootPrimes g₀ g₁, P.B < q := by
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro g₀ g₁ q hq
+  unfold Params.rootPrimes at hq
+  obtain ⟨hq1, -⟩ := Finset.mem_filter.1 hq
+  obtain ⟨hq1, hq2⟩ := Finset.mem_Ioc.1 hq1
+  exact (Params.top_range hP hL (by omega) hq2).1
+
+/-! ### Skeleton steps of Lemma 4.6(2) (Pass 1, D9) -/
+
+/-- **L4.6(2) step (TV transfer)** (`paper.txt:3291–3292`): "Since
+`d_TV(P_alg^{⊗2}, P_Lap^{⊗2}) ≤ 2L_N(2/3,−1/2)`, we work under `P_Lap^{⊗2}`." For a sampler law
+(TV `≤ 2L_N(2/3,−1/2)` per coordinate, as allowed by `SamplerLaw`) the product expectation of a
+`[0,1]`-valued function moves by at most `4 L_N(2/3,−1/2)`. (Generic; layer-cake plus a hybrid
+argument.) -/
+theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw μ)
+    (Φ : C.Vec → C.Vec → ℝ) (hΦ : ∀ x y, Φ x y ∈ Set.Icc 0 1) :
+    μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤
+      C.E2 C.LNBt C.LNBt Φ + 4 * L23 C.N (-1 / 2) := by
+  sorry
+
+/-- **L4.6(2) step (leading coefficient)** (`paper.txt:3293–3300`): for a prime `p > B` with
+`p ∤ g₀ g₁` (all `p ∣ N` and all `q₀ ∈ Q₀(g₀,g₁)`), shifting `f_{c̃}` by
+`3(g₁X − g₀Y)uX^{d−1}`, `u ∼ Unif([−U₀,U₀])`, preserves `L̃_N` and moves `c_d` by `3g₁u`;
+Lemma 4.2(2),(4) give `P_Lap(p ∣ c_{ι,d}) ≤ e^{1/16}(2/B + L_N(1/3,−5)) ≤ 3L_N(1/3,−5)`. -/
+theorem lemma_4_6_2_step_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → P.B < p → ¬ p ∣ C.g₀ * C.g₁ →
+      C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.cd c) ≤ 3 * L13 P.N (-5) := by
+  sorry
+
+/-- **L4.6(2) step (derivative)** (`paper.txt:3300–3311`): for a prime `p ∣ N`,
+`g₁^{d−1} f̃′_ι(c_{ι,d} m_N) ≡ c_{ι,d}^{d−2} ∂f_ι/∂X(g₀,g₁) (mod N)`; the shift
+`3(g₁X − g₀Y)uY^{d−1}` fixes `c_{ι,d}` and moves `∂f_ι/∂X(g₀,g₁)` by `3g₁^d u`, so
+`P_Lap(p ∤ c_{ι,d}, p ∣ g₁^{d−1} f̃′_ι(c_{ι,d} m_N)) ≤ 3L_N(1/3,−5)`. -/
+theorem lemma_4_6_2_step_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → p ∣ P.N →
+      C.P0 C.LNBt (C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
+          (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) ≤
+        3 * L13 P.N (-5) := by
+  sorry
+
+/-- **L4.6(2) step (path telescoping)** (`paper.txt:3313–3364`): for `q₀ ∈ Q₀(g₀,g₁)`, on
+`B̃²_core ∩ {q₀ ∤ c_{1,d}c_{2,d}}` (and `gcd(c_{1,d}c_{2,d},N) = 1`), `DescentTree(q₀) = FAIL`
+forces a failure at some node `r ≤ r_max` of a valid chain (local goodness, timeout,
+`a* ∉ A_clean`, `E_sk`, or cross-divisibility at the root), each of conditional probability
+`≤ 2e^{−25(ln ln N)²}` by Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4); telescoping backwards
+with `≤ log₂N` candidate children and the smoothness-cancelling bound `< 3` gives
+`∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
+theorem lemma_4_6_2_step_tree (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
+      C.E2 C.LNBt C.LNBt (C.treeFail q₀) ≤
+        ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
+          (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
+  sorry
+
+/-- **L4.6(2) step (numerics)** (`paper.txt:3361–3371`): the total failure probability
+(TV transfer, `¬B̃²_core`, the `gcd` events over the `ω(N)` primes `p ∣ N`, and Markov at level
+`|Q₀|/16` applied to `E[1_{B̃²_core}|Q₀ \ Q_good|] ≤ |Q₀|(6L_N(1/3,−5) + (ln N)² ∑ …)`) is
+`≤ 1/10`. Uses `∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²} ≤ e^{−23(ln ln N)²} ≪ (ln N)^{−6}`
+and `ω(N) ≤ log₂ N`. -/
+theorem lemma_4_6_2_step_numeric : EvParams fun P =>
+    4 * L23 P.N (-1 / 2) + 2 * L13 P.N (-5 / 2) + 12 * P.N.primeFactors.card * L13 P.N (-5) +
+      16 * (6 * L13 P.N (-5) + (log P.N) ^ 2 *
+        ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
+          (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2))) ≤ 1 / 10 := by
+  sorry
+
+/-! ### Assembly -/
+
+theorem exists_prime_of_gcd_ne_one {x : ℤ} {N : ℕ} (hN : N ≠ 0) (h : Int.gcd x N ≠ 1) :
+    ∃ p, p ∈ N.primeFactors ∧ (p : ℤ) ∣ x := by
+  obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd h
+  have hg : Int.gcd x N ∣ N := by
+    have := Int.gcd_dvd_right x (N : ℤ)
+    exact_mod_cast this
+  refine ⟨p, Nat.mem_primeFactors.2 ⟨hp, hpg.trans hg, hN⟩, ?_⟩
+  exact (Int.natCast_dvd_natCast.2 hpg).trans (Int.gcd_dvd_left x N)
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+open Classical in
+/-- Indicator `1_A(c̃)`. -/
+noncomputable def ind (A : Finset C.Vec) (c : C.Vec) : ℝ := if c ∈ A then 1 else 0
+
+/-- `{c̃ ∈ B̃ : p ∣ c_d}`. -/
+noncomputable def F1 (p : ℕ) : Finset C.Vec := by
+  classical exact C.Bt.filter fun c => (p : ℤ) ∣ C.cd c
+
+/-- `{c̃ ∈ B̃ : p ∤ c_d, p ∣ g₁^{d−1} f̃′(c_d m_N)}`. -/
+noncomputable def F2 (p : ℕ) : Finset C.Vec := by
+  classical exact C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
+    (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)
+
+theorem ind_nonneg (A : Finset C.Vec) (c : C.Vec) : 0 ≤ C.ind A c := by
+  unfold ind; split_ifs <;> norm_num
+
+theorem ind_of_mem {A : Finset C.Vec} {c : C.Vec} (h : c ∈ A) : C.ind A c = 1 := by
+  unfold ind; rw [if_pos h]
+
+theorem mem_F1 {p : ℕ} {c : C.Vec} : c ∈ C.F1 p ↔ c ∈ C.Bt ∧ (p : ℤ) ∣ C.cd c := by
+  unfold F1; exact Finset.mem_filter
+
+theorem mem_F2 {p : ℕ} {c : C.Vec} : c ∈ C.F2 p ↔ c ∈ C.Bt ∧ ¬ (p : ℤ) ∣ C.cd c ∧
+    (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN) := by
+  unfold F2; exact Finset.mem_filter
+
+/-- The `gcd` term for a prime `p ∣ N`. -/
+noncomputable def pTerm (p : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
+  (C.ind (C.F1 p) c₁ + C.ind (C.F1 p) c₂) + (C.ind (C.F2 p) c₁ + C.ind (C.F2 p) c₂)
+
+/-- The term of a root prime `q₀` in the Markov bound. -/
+noncomputable def qTerm (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
+  (C.ind (C.F1 q₀) c₁ + C.ind (C.F1 q₀) c₂) + log C.N ^ 2 * C.treeFail q₀ c₁ c₂
+
+theorem pTerm_nonneg (p : ℕ) (c₁ c₂ : C.Vec) : 0 ≤ C.pTerm p c₁ c₂ := by
+  unfold pTerm
+  have := C.ind_nonneg (C.F1 p) c₁; have := C.ind_nonneg (C.F1 p) c₂
+  have := C.ind_nonneg (C.F2 p) c₁; have := C.ind_nonneg (C.F2 p) c₂
+  linarith
+
+theorem qTerm_nonneg (q₀ : ℕ) (c₁ c₂ : C.Vec) : 0 ≤ C.qTerm q₀ c₁ c₂ := by
+  unfold qTerm
+  have := C.ind_nonneg (C.F1 q₀) c₁; have := C.ind_nonneg (C.F1 q₀) c₂
+  have := C.treeFail_nonneg q₀ c₁ c₂
+  have : 0 ≤ log C.N ^ 2 * C.treeFail q₀ c₁ c₂ := by positivity
+  linarith
+
+/-- The pointwise union bound behind the assembly of Lemma 4.6(2). -/
+noncomputable def badBound (c₁ c₂ : C.Vec) : ℝ :=
+  ((C.ind (C.Bt \ C.Bcore) c₁ + C.ind (C.Bt \ C.Bcore) c₂) +
+    ∑ p ∈ C.N.primeFactors, C.pTerm p c₁ c₂) +
+    16 / (C.P.goodRootPrimes C.g₀ C.g₁).card *
+      ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁, C.qTerm q₀ c₁ c₂
+
+theorem badBound_nonneg (c₁ c₂ : C.Vec) : 0 ≤ C.badBound c₁ c₂ := by
+  unfold badBound
+  have := C.ind_nonneg (C.Bt \ C.Bcore) c₁; have := C.ind_nonneg (C.Bt \ C.Bcore) c₂
+  have := Finset.sum_nonneg fun p (_ : p ∈ C.N.primeFactors) => C.pTerm_nonneg p c₁ c₂
+  have : 0 ≤ 16 / ((C.P.goodRootPrimes C.g₀ C.g₁).card : ℝ) *
+      ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁, C.qTerm q₀ c₁ c₂ :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun q₀ _ => C.qTerm_nonneg q₀ c₁ c₂)
+  linarith
+
+theorem E2_pair_ind {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (A : Finset C.Vec) :
+    C.E2 U U (fun c c' => C.ind A c + C.ind A c') = 2 * C.P0 U A := by
+  unfold ind; exact C.E2_pair h A
+
+theorem E2_pTerm {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (p : ℕ) :
+    C.E2 U U (C.pTerm p) = 2 * C.P0 U (C.F1 p) + 2 * C.P0 U (C.F2 p) := by
+  show C.E2 U U (fun c₁ c₂ => C.pTerm p c₁ c₂) = _
+  simp only [pTerm]
+  rw [C.E2_add, C.E2_pair_ind h, C.E2_pair_ind h]
+
+theorem E2_qTerm {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (q₀ : ℕ) :
+    C.E2 U U (C.qTerm q₀) = 2 * C.P0 U (C.F1 q₀) + log C.N ^ 2 * C.E2 U U (C.treeFail q₀) := by
+  show C.E2 U U (fun c₁ c₂ => C.qTerm q₀ c₁ c₂) = _
+  simp only [qTerm]
+  rw [C.E2_add, C.E2_pair_ind h, C.E2_const_mul]
+
+theorem E2_badBound {U : Finset C.Vec} (h : C.Z0 U ≠ 0) :
+    C.E2 U U C.badBound = (2 * C.P0 U (C.Bt \ C.Bcore) +
+      ∑ p ∈ C.N.primeFactors, (2 * C.P0 U (C.F1 p) + 2 * C.P0 U (C.F2 p))) +
+      16 / (C.P.goodRootPrimes C.g₀ C.g₁).card * ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁,
+        (2 * C.P0 U (C.F1 q₀) + log C.N ^ 2 * C.E2 U U (C.treeFail q₀)) := by
+  show C.E2 U U (fun c₁ c₂ => C.badBound c₁ c₂) = _
+  simp only [badBound]
+  rw [C.E2_add, C.E2_add, C.E2_pair_ind h, C.E2_const_mul, C.E2_sum, C.E2_sum]
+  simp only [C.E2_pTerm h, C.E2_qTerm h]
+
+open Classical in
+theorem bad_le_badBound (hN : C.N ≠ 0) (hlog : 0 < log C.N)
+    (hQ : 4 * (C.P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (C.P.goodRootPrimes C.g₀ C.g₁).card)
+    {c₁ c₂ : C.Vec} (h₁ : c₁ ∈ C.LNBt) (h₂ : c₂ ∈ C.LNBt) :
+    (if C.DescentReady c₁ c₂ then 0 else 1) ≤ C.badBound c₁ c₂ := by
+  have hB₁ := C.LNBt_subset h₁
+  have hB₂ := C.LNBt_subset h₂
+  by_cases hR : C.DescentReady c₁ c₂
+  · rw [if_pos hR]; exact C.badBound_nonneg c₁ c₂
+  rw [if_neg hR]
+  have hA1 := C.ind_nonneg (C.Bt \ C.Bcore) c₁
+  have hA2 := C.ind_nonneg (C.Bt \ C.Bcore) c₂
+  have hS1 := Finset.sum_nonneg fun p (_ : p ∈ C.N.primeFactors) => C.pTerm_nonneg p c₁ c₂
+  have hS2 : 0 ≤ 16 / ((C.P.goodRootPrimes C.g₀ C.g₁).card : ℝ) *
+      ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁, C.qTerm q₀ c₁ c₂ :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun q₀ _ => C.qTerm_nonneg q₀ c₁ c₂)
+  unfold badBound
+  -- core
+  by_cases hcore : c₁ ∈ C.Bcore ∧ c₂ ∈ C.Bcore
+  swap
+  · rcases not_and_or.1 hcore with h | h
+    · rw [C.ind_of_mem (Finset.mem_sdiff.2 ⟨hB₁, h⟩)]; linarith
+    · rw [C.ind_of_mem (Finset.mem_sdiff.2 ⟨hB₂, h⟩)]; linarith
+  -- gcd conditions
+  by_cases hg : Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 ∧
+      Int.gcd (C.g₁ ^ (C.d - 1) * (derivative (C.ftil c₁)).eval (C.cd c₁ * C.mN)) C.N = 1 ∧
+      Int.gcd (C.g₁ ^ (C.d - 1) * (derivative (C.ftil c₂)).eval (C.cd c₂ * C.mN)) C.N = 1
+  swap
+  · suffices h : ∃ p ∈ C.N.primeFactors, 1 ≤ C.pTerm p c₁ c₂ by
+      obtain ⟨p, hp, h1⟩ := h
+      have := Finset.single_le_sum (fun p _ => C.pTerm_nonneg p c₁ c₂) hp
+      linarith
+    have i11 := fun p => C.ind_nonneg (C.F1 p) c₁
+    have i12 := fun p => C.ind_nonneg (C.F1 p) c₂
+    have i21 := fun p => C.ind_nonneg (C.F2 p) c₁
+    have i22 := fun p => C.ind_nonneg (C.F2 p) c₂
+    unfold pTerm
+    rcases not_and_or.1 hg with h | h
+    · obtain ⟨p, hp, hpx⟩ := exists_prime_of_gcd_ne_one hN h
+      refine ⟨p, hp, ?_⟩
+      have hpp := (Nat.mem_primeFactors.1 hp).1
+      rcases (Int.prime_iff_natAbs_prime.2 (by simpa using hpp)).dvd_or_dvd hpx with h' | h'
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₁, h'⟩)]
+        linarith [i12 p, i21 p, i22 p]
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₂, h'⟩)]
+        linarith [i11 p, i21 p, i22 p]
+    rcases not_and_or.1 h with h | h
+    · obtain ⟨p, hp, hpx⟩ := exists_prime_of_gcd_ne_one hN h
+      refine ⟨p, hp, ?_⟩
+      by_cases hc : (p : ℤ) ∣ C.cd c₁
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₁, hc⟩)]
+        linarith [i12 p, i21 p, i22 p]
+      · rw [C.ind_of_mem (C.mem_F2.2 ⟨hB₁, hc, hpx⟩)]
+        linarith [i11 p, i12 p, i22 p]
+    · obtain ⟨p, hp, hpx⟩ := exists_prime_of_gcd_ne_one hN h
+      refine ⟨p, hp, ?_⟩
+      by_cases hc : (p : ℤ) ∣ C.cd c₂
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₂, hc⟩)]
+        linarith [i11 p, i21 p, i22 p]
+      · rw [C.ind_of_mem (C.mem_F2.2 ⟨hB₂, hc, hpx⟩)]
+        linarith [i11 p, i12 p, i21 p]
+  -- the count of `Q_good` is too small: Markov term
+  set Q := C.P.goodRootPrimes C.g₀ C.g₁ with hQdef
+  have hsub : C.Qgood c₁ c₂ ⊆ Q := Finset.filter_subset _ _
+  have hcnt : Q.card < 16 * (Q \ C.Qgood c₁ c₂).card := by
+    have hR' : ¬ 3 * (C.P.rootPrimes C.g₀ C.g₁).card ≤ 4 * (C.Qgood c₁ c₂).card :=
+      fun h => hR ⟨hg.1, hg.2.1, hg.2.2, h⟩
+    rw [Finset.card_sdiff_of_subset hsub]
+    have := Finset.card_le_card hsub
+    omega
+  have hQpos : (0 : ℝ) < Q.card := by
+    have := Finset.card_le_card (Finset.sdiff_subset : Q \ C.Qgood c₁ c₂ ⊆ Q)
+    have : 0 < Q.card := by omega
+    exact_mod_cast this
+  have hone : ∀ q₀ ∈ Q \ C.Qgood c₁ c₂, 1 ≤ C.qTerm q₀ c₁ c₂ := by
+    intro q₀ hq
+    obtain ⟨hq₀, hng⟩ := Finset.mem_sdiff.1 hq
+    have hng' : ¬ (¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
+        1 - (log C.N) ^ (-(2 : ℝ)) ≤ ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail) :=
+      fun h => hng (by unfold Qgood; exact Finset.mem_filter.2 ⟨hq₀, h⟩)
+    have hz1 := C.ind_nonneg (C.F1 q₀) c₁
+    have hz2 := C.ind_nonneg (C.F1 q₀) c₂
+    have htf := C.treeFail_nonneg q₀ c₁ c₂
+    have htf2 : 0 ≤ log C.N ^ 2 * C.treeFail q₀ c₁ c₂ := by positivity
+    unfold qTerm
+    by_cases hdv : (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂
+    · have hqp : q₀.Prime := by
+        have := (Finset.mem_filter.1 hq₀).1
+        unfold Params.rootPrimes at this
+        exact (Finset.mem_filter.1 this).2.1
+      rcases (Int.prime_iff_natAbs_prime.2 (by simpa using hqp)).dvd_or_dvd hdv with h' | h'
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₁, h'⟩)]; linarith
+      · rw [C.ind_of_mem (C.mem_F1.2 ⟨hB₂, h'⟩)]; linarith
+    · have hlt : ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail <
+          1 - (log C.N) ^ (-(2 : ℝ)) := by
+        by_contra h; exact hng' ⟨hdv, not_lt.1 h⟩
+      have htf' : C.treeFail q₀ c₁ c₂ =
+          1 - ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail := by
+        unfold treeFail; rw [if_pos ⟨hcore.1, hcore.2, hdv, hg.1⟩]
+      have hrp : (log C.N) ^ (-(2 : ℝ)) = ((log C.N) ^ 2)⁻¹ := by
+        rw [Real.rpow_neg hlog.le]; norm_cast
+      rw [hrp] at hlt
+      have hl2 : 0 < log C.N ^ 2 := by positivity
+      have h3 : ((log C.N) ^ 2)⁻¹ < C.treeFail q₀ c₁ c₂ := by rw [htf']; linarith
+      have := mul_lt_mul_of_pos_left h3 hl2
+      rw [mul_inv_cancel₀ hl2.ne'] at this
+      linarith
+  have hsum : ((Q \ C.Qgood c₁ c₂).card : ℝ) ≤ ∑ q₀ ∈ Q, C.qTerm q₀ c₁ c₂ := by
+    calc ((Q \ C.Qgood c₁ c₂).card : ℝ) = ∑ _q₀ ∈ Q \ C.Qgood c₁ c₂, (1 : ℝ) := by simp
+      _ ≤ ∑ q₀ ∈ Q \ C.Qgood c₁ c₂, C.qTerm q₀ c₁ c₂ := Finset.sum_le_sum hone
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
+          fun q₀ _ _ => C.qTerm_nonneg q₀ c₁ c₂
+  have hcntR : (Q.card : ℝ) < 16 * (Q \ C.Qgood c₁ c₂).card := by exact_mod_cast hcnt
+  have : 1 ≤ 16 / (Q.card : ℝ) * ∑ q₀ ∈ Q, C.qTerm q₀ c₁ c₂ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hQpos]
+    linarith
+  linarith
+
+end PolyCtx
+
 /-- **L4.6(2)** global descent readiness: if `|Q₀(g₀,g₁)| ≥ (4/5)|P₀(g₀,g₁)|` and `μ` is a law on
 `L̃_N ∩ B̃` within `2 L_N(2/3, −1/2)` of `P_Lap` in total variation, then with `μ ⊗ μ`-probability
 `≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
@@ -41,6 +451,85 @@ theorem lemma_4_6_2 (hC : ClassicalInputs) :
       4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
       ∀ μ : Dist C.Vec, C.SamplerLaw μ →
         (9 / 10 : ℝ) ≤ μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReady c₁ c₂ := by
-  sorry
+  classical
+  have H := (lemma_4_2_2_tails.and lemma_4_6_2_step_lead).and
+    ((lemma_4_6_2_step_deriv.and (lemma_4_6_2_step_tree hC)).and
+      (lemma_4_6_2_step_numeric.and (Params.rootPrimes_gt_B.and
+        (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
+  refine H.mono fun P _ ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6, h7⟩ => ?_
+  intro C hCP hHyp hg hQ μ hμ
+  subst hCP
+  set S := ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2),
+    (3 * logb 2 C.N) ^ r * (2 * exp (-25 * C.P.llN ^ 2)) with hS
+  have hZ := (C.Z0_LNBt_pos hμ).ne'
+  have hNne : C.N ≠ 0 := by show C.P.N ≠ 0; omega
+  have hlog : 0 < log C.N := Real.log_pos (by exact_mod_cast (by show 1 < C.P.N; omega))
+  -- the bound under `P_Lap ⊗ P_Lap`
+  have hL5 : 0 ≤ L13 C.N (-5) := (exp_pos _).le
+  have hlead : ∀ p, p.Prime → C.P.B < p → ¬ p ∣ C.g₀ * C.g₁ →
+      C.P0 C.LNBt (C.F1 p) ≤ 3 * L13 C.N (-5) := fun p hp hBp hpg => by
+    have := h2 C rfl hHyp hg p hp hBp hpg
+    unfold PolyCtx.F1; convert this
+  have hderiv : ∀ p ∈ C.N.primeFactors, C.P0 C.LNBt (C.F2 p) ≤ 3 * L13 C.N (-5) := fun p hp => by
+    have := h3 C rfl hHyp hg p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)
+    unfold PolyCtx.F2; convert this
+  have hpN : ∀ p ∈ C.N.primeFactors, C.P.B < p ∧ ¬ p ∣ C.g₀ * C.g₁ := fun p hp => by
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have hpd := Nat.dvd_of_mem_primeFactors hp
+    refine ⟨hHyp.1.1 p hpp hpd, fun h => ?_⟩
+    have hcop := hHyp.1.2.2.2.2.2.2
+    exact hpp.one_lt.ne' ((Nat.Coprime.coprime_dvd_left h hcop).eq_one_of_dvd hpd)
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun r _ => mul_nonneg (pow_nonneg (mul_nonneg
+    (by norm_num) (Real.logb_nonneg one_lt_two (by exact_mod_cast (by show 1 ≤ C.P.N; omega)))) _)
+    (by positivity)
+  have hK : 0 ≤ 6 * L13 C.N (-5) + log C.N ^ 2 * S := by positivity
+  have hE : C.E2 C.LNBt C.LNBt (fun c₁ c₂ => if C.DescentReady c₁ c₂ then 0 else 1) ≤
+      2 * L13 C.N (-5 / 2) + 12 * C.N.primeFactors.card * L13 C.N (-5) +
+        16 * (6 * L13 C.N (-5) + log C.N ^ 2 * S) := by
+    refine (C.E2_mono fun c hc c' hc' => C.bad_le_badBound hNne hlog hQ hc hc').trans ?_
+    rw [C.E2_badBound hZ]
+    have hA := (h1 C rfl hHyp).2.1
+    have hsp : ∑ p ∈ C.N.primeFactors, (2 * C.P0 C.LNBt (C.F1 p) + 2 * C.P0 C.LNBt (C.F2 p)) ≤
+        12 * C.N.primeFactors.card * L13 C.N (-5) := by
+      calc _ ≤ ∑ p ∈ C.N.primeFactors, (12 * L13 C.N (-5)) := Finset.sum_le_sum fun p hp => by
+              have := hlead p (Nat.prime_of_mem_primeFactors hp) (hpN p hp).1 (hpN p hp).2
+              have := hderiv p hp; linarith
+        _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+    set Q := C.P.goodRootPrimes C.g₀ C.g₁ with hQdef
+    have hterm : ∀ q₀ ∈ Q, 2 * C.P0 C.LNBt (C.F1 q₀) + log C.N ^ 2 * C.E2 C.LNBt C.LNBt
+        (C.treeFail q₀) ≤ 6 * L13 C.N (-5) + log C.N ^ 2 * S := fun q₀ hq₀ => by
+      have hr : q₀ ∈ C.P.rootPrimes C.g₀ C.g₁ := (Finset.mem_filter.1 hq₀).1
+      have hr' := hr
+      unfold Params.rootPrimes at hr'
+      obtain ⟨-, hqp, hqd⟩ := Finset.mem_filter.1 hr'
+      have h1' := hlead q₀ hqp (h6 _ _ q₀ hr) fun h =>
+        hqd (h.trans ⟨3 * C.P.N, by ring⟩)
+      have h2' := h4 C rfl hHyp hg q₀ hq₀
+      have := mul_le_mul_of_nonneg_left h2' (sq_nonneg (log (C.N : ℝ)))
+      linarith
+    have hsq : 16 / (Q.card : ℝ) * ∑ q₀ ∈ Q, (2 * C.P0 C.LNBt (C.F1 q₀) +
+        log C.N ^ 2 * C.E2 C.LNBt C.LNBt (C.treeFail q₀)) ≤
+        16 * (6 * L13 C.N (-5) + log C.N ^ 2 * S) := by
+      have hsum := Finset.sum_le_sum hterm
+      rw [Finset.sum_const, nsmul_eq_mul] at hsum
+      rcases Nat.eq_zero_or_pos Q.card with h0 | hpos
+      · rw [h0]; simp only [Nat.cast_zero, div_zero, zero_mul]; positivity
+      · have hc : (0 : ℝ) < Q.card := by exact_mod_cast hpos
+        calc _ ≤ 16 / (Q.card : ℝ) * (Q.card * (6 * L13 C.N (-5) + log C.N ^ 2 * S)) :=
+              mul_le_mul_of_nonneg_left hsum (by positivity)
+          _ = _ := by field_simp
+    linarith
+  have htv := lemma_4_6_2_step_tv C μ hμ (fun c₁ c₂ => if C.DescentReady c₁ c₂ then 0 else 1)
+    (fun x y => by constructor <;> split_ifs <;> norm_num)
+  have hprob : (μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReady c₁ c₂) =
+      1 - μ.expect (fun c₁ => μ.expect fun c₂ => if C.DescentReady c₁ c₂ then 0 else 1) := by
+    rw [← Dist.expect_one_sub hμ.1]
+    congr 1; funext c₁
+    unfold Dist.prob; rw [← Dist.expect_one_sub hμ.1]
+    congr 1; funext c₂; split_ifs <;> norm_num
+  rw [hprob]
+  have h5' := h5
+  simp only [PolyCtx.N] at *
+  linarith
 
 end IntegerFactorization

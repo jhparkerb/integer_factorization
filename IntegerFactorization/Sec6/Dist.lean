@@ -256,6 +256,13 @@ theorem prob_mono {d : Dist α} (hd : ∀ x ∈ d.atoms, 0 ≤ x.1) {P Q : α �
   · simp [hP, h a ha hP]
   · simp only [hP, ite_false]; split_ifs <;> norm_num
 
+theorem expect_one_sub {d : Dist α} (hd : d.Valid) (φ : α → ℝ) :
+    d.expect (fun a => 1 - φ a) = 1 - d.expect φ := by
+  have hm : d.expect (fun _ => (1 : ℝ)) = 1 := hd.2
+  calc d.expect (fun a => 1 - φ a) = d.expect (fun a => 1 + (-1) * φ a) := by
+        congr 1; funext a; ring
+    _ = 1 - d.expect φ := by rw [expect_add, expect_const_mul, hm]; ring
+
 end Dist
 
 end IntegerFactorization

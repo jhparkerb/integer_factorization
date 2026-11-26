@@ -29,8 +29,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 59 declarations depend on `sorryAx`, of which 53 are direct holes (the rise is the
-  breadth-first T6.3 skeleton). No non-standard
+* **Audit:** 64 declarations depend on `sorryAx`, of which 57 are direct holes (the rise is the
+  breadth-first T6.3 and L4.6(2) skeletons). No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -109,7 +109,7 @@ Legend:
 | Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Lemma421.lean` `lemma_4_2_1` ✅; `Sec4/Laplace.lean` `lemma_4_2_2_tails`, `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (2),(3), sampler |
 | Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
 | Lemma 4.4 second-moment concentration | 📝 | `Sec4/Concentration.lean` `lemma_4_4_1`, `lemma_4_4_2` | proofs |
-| Def 4.5 / Lemma 4.6 descent tree | 🟡 | abstract `DescentTree` ✅ (definition, `Sec6/Descent.lean` `DescCtx.descentTree`, laws are probability distributions); `Sec6/Lemma46.lean` `lemma_4_6_2` 📝 (against the abstract tree); `Sec6/Machine.lean` `lemma_4_6_1` 📝 (cost, program level) | the program and its refinement; proofs |
+| Def 4.5 / Lemma 4.6 descent tree | 🟡 | abstract `DescentTree` ✅ (definition, `Sec6/Descent.lean` `DescCtx.descentTree`, laws are probability distributions); `Sec6/Lemma46.lean` `lemma_4_6_2` (against the abstract tree; proved modulo 5 skeleton steps, path telescoping open); `Sec6/Machine.lean` `lemma_4_6_1` 📝 (cost, program level) | the program and its refinement; proofs |
 | **Lemma 5.1** Stark–Chebotarev certification | 📝 | `Sec5/Certification.lean` `lemma_5_1_1` … `lemma_5_1_3_cert`; `Sec5/Algorithms.lean` `lemma_5_1_3_sampler` | proofs (uses C4, C6, C7) |
 | **Lemma 5.2** 3-adic Newton–Hensel square root | 🟡 | `Lemma52.lean` ✅ (Newton iteration, uniqueness, exact recovery); `Sec5/Certification.lean` `lemma_5_2_bound` 📝; `Sec5/Algorithms.lean` `lemma_5_2_alg` 📝 | coefficient bound; algorithm and cost |
 | **Lemma 5.3** Dixon fruitfulness | ✅ | `Dixon.lean` `dixon_fruitfulness`, `dixon_fruitfulness_prob` | — |

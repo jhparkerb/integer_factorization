@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **59** declarations depend on `sorryAx`
-  (53 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **64** declarations depend on `sorryAx`
+  (57 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -32,9 +32,16 @@
   needing `Spec`; both now under `EvParams` (§9).
 * All deviations of the abstract algorithms are in `PLAN.md` §9 (2026-11-26 rows).
 
+## Work done in the follow-up session
+* **L4.6(2) depth 1** (`Sec6/Lemma46.lean`): `lemma_4_6_2` proved from 5 sorried steps
+  (`lemma_4_6_2_step_tv`, `_lead`, `_deriv`, `_tree`, `_numeric`) via the pointwise union bound
+  `PolyCtx.bad_le_badBound` and an `E2` (product Laplace expectation) calculus. Helper
+  `Params.rootPrimes_gt_B` proved; `Dist.expect_one_sub` added.
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): **L4.6(2)** skeleton (now against the abstract tree),
-   then L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3).
+1. Continue Pass 1 (`PLAN.md` §11.1): L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3). Then expand
+   `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
+   consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
    exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks

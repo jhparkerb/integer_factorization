@@ -15,8 +15,8 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 59 declarations depend on `sorryAx`. 53 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3 skeleton (D9).
+* **Audit:** 64 declarations depend on `sorryAx`. 57 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3 and L4.6(2) skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -112,7 +112,7 @@ Mathlib contribution.
 | `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `lemma_5_2_bound` | L5.1, L5.2 |
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1 (program), L4.6(1), T6.1–T6.4 |
-| `Sec6/Lemma46.lean` | `lemma_4_6_2` | L4.6(2) |
+| `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_tree`, `_step_numeric` | L4.6(2) |
 | `Sec6/PhaseCore.lean` | skeleton steps `Phase.Blind.step_count`, `step_dixon`, `step_direct` | T6.3 |
 | `Sec6/Step3.lean` | skeleton steps `step_6_3_p23_numeric`, `Phase.step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish` | T6.3 |
 
@@ -626,8 +626,17 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **L4.6(1)** tree size and cofactor bound (cost form, §9)
   lean: `lemma_4_6_1`
   deps: D4.5, L2.8(3), L4.2(1) · paper: 3233–3246 · size: M
-- [s] **L4.6(2)** global descent readiness — **hard**
+- [e1] **L4.6(2)** global descent readiness — **hard**
   lean: `Sec6/Lemma46.lean` :: `lemma_4_6_2` (defs `PolyCtx.SamplerLaw`, `PolyCtx.Qgood`, `PolyCtx.DescentReady`; about the abstract `descentTree`)
+  Depth 1 (2026-11-26): `lemma_4_6_2` proved from 5 steps via the pointwise union bound
+  `bad_le_badBound` (¬core, `gcd` events over `p ∣ N`, Markov at `|Q₀|/16`) and the `E2` calculus
+  (`E2_mono/add/const_mul/sum/left/right`, `E2_badBound`); helper `Params.rootPrimes_gt_B` ✅.
+  - [s] `lemma_4_6_2_step_tv` — `E_{μ⊗μ}Φ ≤ E_{P_Lap^{⊗2}}Φ + 4L_N(2/3,−1/2)` for `Φ ∈ [0,1]` (generic)
+  - [s] `lemma_4_6_2_step_lead` — `P_Lap(p ∣ c_d) ≤ 3L_N(1/3,−5)` for `p > B`, `p ∤ g₀g₁` (shift + L4.2(2),(4))
+  - [s] `lemma_4_6_2_step_deriv` — `P_Lap(p ∤ c_d, p ∣ g₁^{d−1}f̃′(c_d m_N)) ≤ 3L_N(1/3,−5)`, `p ∣ N`
+  - [s] `lemma_4_6_2_step_tree` — `E_{P_Lap^{⊗2}}[treeFail q₀] ≤ ∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²}`
+    (path telescoping; consumes L4.4(1),(2), L3.6(4), L4.2(2),(4)) — the hard core, next to expand
+  - [s] `lemma_4_6_2_step_numeric` — total failure `≤ 1/10`
   deps: L4.6(1), L4.2(2–4), L4.3, L4.4 · paper: 3247–3371 · size: L
   - [ ] leading-coefficient and derivative coprimality;
   - [ ] local goodness and backward path telescoping.
@@ -767,6 +776,7 @@ substitution.
 | 2026-11-25 | audit | 54 (49 direct holes) | Statement audit of all holes (REVIEW.md §5): `lemma_4_6_2` fixed. `polyCtx_exists` proved (`Sec4/NonVacuity.lean`). Cost ledger in the frame-local model (REVIEW.md §7). |
 | 2026-11-25 | C8, C9, D9a | 54 (49 direct holes) | C8 restated as the paper's TM statement + `primeTest` primitive; C9 added; `step_6_1` without the time bound (option B). |
 | 2026-11-26 | D4.5, D6.1 (abstract), T6.3 `[e2]`, L4.6(2) | 59 (53 direct holes) | `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase` (no holes); `step_6_3_abstract` proved modulo 4 new steps; `lemma_4_6_2` restated against the abstract tree. |
+| 2026-11-26 | L4.6(2) `[e1]` | 64 (57 direct holes) | `lemma_4_6_2` proved modulo 5 steps (TV transfer, leading coefficient, derivative, path telescoping, numerics); `E2` calculus, `Dist.expect_one_sub`. Sanity: steps checked for vacuity/degenerate cases (`p ≤ B` excluded, `gcd` condition added to `treeFail`, `|Q₀| = 0` handled). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -778,7 +788,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 1. **T6.3** outer-phase success `> 1/3` (paper 3878–3959). It consumes P2.3(2), L4.2(2), L4.3,
    L4.6(2), L5.1(1,3), L5.2 and L5.3, so it is the widest test of the M1 statements. Steps follow
    the bullets under T6.3 in §8. **Done to depth 2 (abstract phase), 2026-11-26.**
-2. **L4.6(2)** global descent readiness (3247–3371).
+2. **L4.6(2)** global descent readiness (3247–3371). **Done to depth 1, 2026-11-26**; `step_tree` is the next level.
 3. **L4.4(1)**, then **L4.4(2)** (2946–3128).
 4. **L4.3** level-0 rational smoothing (2591–2854).
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277).
@@ -799,7 +809,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | Item | Depth | Open steps | Doubtful steps (§9) |
 |---|---|---|---|
 | T6.3 | 2 (abstract phase) | 8 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`, `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`) + refinement to `phaseP` | — |
-| L4.6(2) | 0 | — | — |
+| L4.6(2) | 1 | 5 (`step_tv`, `step_lead`, `step_deriv`, `step_tree`, `step_numeric`) | — |
 | L4.4(1), L4.4(2) | 0 | — | — |
 | L4.3 | 0 | — | — |
 | L3.6(4) | 0 | — | — |
