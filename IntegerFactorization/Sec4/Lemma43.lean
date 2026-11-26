@@ -934,12 +934,244 @@ theorem lemma_4_3_step_skew : EvParams fun P => ∀ q s, P.LocalSetting q s →
   have := mul_le_mul_of_nonneg_left hc hI
   linarith
 
+/-! ### First moment and pruning: sub-steps (depth 2) -/
+
+namespace Params
+
+variable (P : Params)
+
+open Classical in
+/-- Indicator that `g` is counted for the prime `p` in the pruning of `(a, b)`:
+`Y_{a,b}(g) ≠ 0` and `p² ∣ z_{a,b}`. -/
+noncomputable def pruneInd (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (p : ℕ) (g : ℕ × ℕ) : ℝ :=
+  if P.Yab q s w g ≠ 0 ∧ (p : ℤ) ^ 2 ∣ zab g.1 g.2 q w then 1 else 0
+
+theorem pruneInd_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (p : ℕ) (g : ℕ × ℕ) :
+    0 ≤ P.pruneInd q s w p g := by
+  unfold pruneInd
+  split_ifs <;> norm_num
+
+/-- The pruned count is at most the sum of the indicators over `(a, b)` and `p ∈ P(ȳ_{a,b})`
+(union bound over `p`). -/
+theorem prune_le_sum (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) :
+    (P.Prune q s g : ℝ) ≤
+      ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2, P.pruneInd q s w p g := by
+  classical
+  unfold Params.Prune
+  rw [Finset.card_filter]
+  push_cast
+  refine Finset.sum_le_sum fun w hw => ?_
+  by_cases h : P.Yab q s w g ≠ 0 ∧
+      ∃ p ∈ dyadicPrimes (P.tbar q s w).2, (p : ℤ) ^ 2 ∣ zab g.1 g.2 q w
+  · rw [if_pos h]
+    obtain ⟨h0, p, hp, hd⟩ := h
+    have h1 : P.pruneInd q s w p g = 1 := by
+      unfold pruneInd; rw [if_pos ⟨h0, hd⟩]
+    calc (1 : ℝ) = P.pruneInd q s w p g := h1.symm
+      _ ≤ ∑ p ∈ dyadicPrimes (P.tbar q s w).2, P.pruneInd q s w p g :=
+        Finset.single_le_sum (f := fun p => P.pruneInd q s w p g)
+          (fun p _ => P.pruneInd_nonneg q s w p g) hp
+  · rw [if_neg h]
+    exact Finset.sum_nonneg fun p _ => P.pruneInd_nonneg q s w p g
+
+end Params
+
+/-- **L4.3 sub-step (`|B*_{q₀}|`)** (`paper.txt:2655–2678`): `B*_{q₀}` is `B_{q₀}`
+(`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues
+(`≤ 84 S_skew^{-2}E²`, from (3.2)), `B_{bad-a}` (`≤ L_N(1/3,−9.1)E²`) and the rounding-boundary
+pairs (`O(M_G^{-1}E²)`). So `|B*| = (1 − o(1))(6/π²)E²/32 ≥ E²/100`. -/
+-- UNCHECKED statement: the constant `1/100` (true density `6/(32π²) ≈ 0.019`, so
+-- `1/100` has room) and that all the removed sets are as small as the paper claims.
+theorem mu_step_card (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (P.Efun q : ℝ) ^ 2 / 100 ≤ ((P.Bstar q s).card : ℝ) := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (first moment, one pair)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`,
+the valid `g₁ ∈ I^{(s₁)}` for fixed `g₀` form a progression `g₁min + q₀ s` with modulus
+`a ≤ E_{q₀} ≤ Q_AP`, free of `S_bad`, and span `H ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln N)²}]`;
+`gcd(g₀, a) > B^{1/4}` has probability `≤ L_N(1/3,−0.44) ≪ ν`; then Lemma 3.5(4)(a) and
+Lemma 3.5(3) (`nu` continuity) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀
+≥ ν_{a,b}/(2q₀)`. -/
+-- UNCHECKED statement: `zbar` cast to `ℝ` as the first argument of `nu`; order `(y*, u₀) = (.2, .1)`
+-- of `tbar` as in `Yab`; exact fibre/average bookkeeping (via `lemma_3_5_4a`, `lemma_3_5_3_continuity`).
+theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s,
+      nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / (2 * q) ≤
+        (∑ g ∈ P.subBlock s, P.Yab q s w g) / (P.subBlock s).card := by
+  sorry
+
+/-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (`paper.txt:2661–2664`): `ν_{a,b} ≥ L_N(1/3,−0.17)`
+by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
+-- UNCHECKED statement: the exponent `−0.17` (Lemma 3.5(3) as formalised gives `L13(−0.97)` from its
+-- 3rd/4th conjunct; the paper's `−0.17` needs the first conjunct `ZP^{4u₀−1}/(4u₀)!`); if this is
+-- not derivable, the constant `3.82` in `lemma_4_3_step_mu` is the thing to re-check.
+theorem mu_step_nu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s,
+      L13 P.N (-0.17) ≤
+        nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 := by
+  sorry
+
+/-- Numerics: `E²/100 · L_N(1/3,−0.17)/(2q) ≥ L_N(1/3, 3.82)`, since `E² ≥ q e^{4Λ−12}`. -/
+theorem mu_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q.Prime)
+    (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    L13 P.N 3.82 ≤ (P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q)) := by
+  obtain ⟨hE, -, h1000⟩ := Params.E_log hP hL hBq hqQ
+  have hlam := hL.lam
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
+  unfold L13
+  generalize Lambda13 (P.N : ℝ) = Λ at hlam hE ⊢
+  have hE0 : (0 : ℝ) < P.Efun q := by linarith
+  -- UNCHECKED: name/direction of `Real.le_log_iff_exp_le`
+  have hEe : exp (log (q : ℝ) / 2 + 2 * Λ - 6) ≤ P.Efun q := (Real.le_log_iff_exp_le hE0).1 hE
+  have hE2 : (q : ℝ) * exp (4 * Λ - 12) ≤ (P.Efun q : ℝ) ^ 2 := by
+    have h := pow_le_pow_left₀ (exp_pos _).le hEe 2
+    have e : exp (log (q : ℝ) / 2 + 2 * Λ - 6) ^ 2 = q * exp (4 * Λ - 12) := by
+      rw [← exp_nat_mul]
+      have : ((2 : ℕ) : ℝ) * (log (q : ℝ) / 2 + 2 * Λ - 6) = log q + (4 * Λ - 12) := by
+        push_cast; ring
+      rw [this, exp_add, exp_log hq0]
+    rwa [e] at h
+  have hexp : (200 : ℝ) ≤ exp (0.01 * Λ - 12) := by
+    have h2 : (45 : ℝ) ≤ exp ((0.01 * Λ - 12) / 2) := by
+      have := add_one_le_exp ((0.01 * Λ - 12) / 2)
+      linarith
+    calc (200 : ℝ) ≤ 45 * 45 := by norm_num
+      _ ≤ exp ((0.01 * Λ - 12) / 2) * exp ((0.01 * Λ - 12) / 2) :=
+        mul_le_mul h2 h2 (by norm_num) (exp_pos _).le
+      _ = exp (0.01 * Λ - 12) := by rw [← exp_add]; congr 1; ring
+  have hkey : 200 * exp (3.82 * Λ) ≤ exp (4 * Λ - 12) * exp (-0.17 * Λ) := by
+    have e : exp (4 * Λ - 12) * exp (-0.17 * Λ) = exp (3.82 * Λ) * exp (0.01 * Λ - 12) := by
+      rw [← exp_add, ← exp_add]; congr 1; ring
+    rw [e]
+    have := mul_le_mul_of_nonneg_left hexp (exp_pos (3.82 * Λ)).le
+    linarith
+  rw [← mul_div_assoc, le_div_iff₀ (by linarith)]
+  have hb := exp_pos (-0.17 * Λ)
+  have h5 : (q : ℝ) * exp (4 * Λ - 12) * exp (-0.17 * Λ) ≤
+      (P.Efun q : ℝ) ^ 2 * exp (-0.17 * Λ) := mul_le_mul_of_nonneg_right hE2 hb.le
+  have h6 := mul_le_mul_of_nonneg_left hkey hq0.le
+  nlinarith [h5, h6]
+
+/-- `mu_numeric` for all admissible primes. -/
+theorem mu_numeric_ev : EvParams fun P => ∀ q ∈ P.admPrimes,
+    L13 P.N 3.82 ≤ (P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q)) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP q hq
+  subst hPN
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hq
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hq
+  have hqtop : P.Q0 < 2 * q := by omega
+  exact mu_numeric hP hL hqp (Params.top_range hP hL hqtop hq2).1 hq2
+
+/-- **L4.3 (first moment, assembled)**: `μ_rat = ∑_{(a,b) ∈ B*} E_I[Y_{a,b}]
+≥ |B*| · L_N(1/3,−0.17)/(2q₀) ≥ (E²/100) · L_N(1/3,−0.17)/(2q₀)`. -/
+theorem mu_lower_E (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q)) ≤ P.μrat q s := by
+  have H := (mu_step_card hC).and ((mu_step_exp hC).and (mu_step_nu hC))
+  refine H.mono fun P _ ⟨hcard, hexp, hnu⟩ => ?_
+  intro q s hs
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have h1 : ∀ w ∈ P.Bstar q s, L13 P.N (-0.17) / (2 * q) ≤
+      (∑ g ∈ P.subBlock s, P.Yab q s w g) / (P.subBlock s).card := fun w hw =>
+    (div_le_div_of_nonneg_right (hnu q s hs w hw) (by linarith)).trans (hexp q s hs w hw)
+  have h2 := Finset.card_nsmul_le_sum (P.Bstar q s) _ _ h1
+  rw [nsmul_eq_mul] at h2
+  have hnn : 0 ≤ L13 P.N (-0.17) / (2 * q) := by unfold L13; positivity
+  have h3 := mul_le_mul_of_nonneg_right (hcard q s hs) hnn
+  have h4 : P.μrat q s =
+      ∑ w ∈ P.Bstar q s, (∑ g ∈ P.subBlock s, P.Yab q s w g) / (P.subBlock s).card := by
+    unfold Params.μrat Params.Wrat
+    rw [Finset.sum_comm, Finset.sum_div]
+  rw [h4]
+  exact h3.trans h2
+
+open Classical in
+/-- **L4.3 sub-step (pruning, one pair and one prime)** (`paper.txt:2782–2784`): for
+`(a, b) ∈ B*_{q₀}` and `p ∈ P(ȳ_{a,b})`, the probability over `I` that `q₀ ∣ ag₁ − bg₀` and
+`p² ∣ z_{a,b}` is `≤ 21/(p q₀)` if `p ∣ a` and `≤ 21/(p² q₀)` if `p ∤ a` (progression of `g₁`
+modulo `q₀`, then modulo `p²` resp. `p`, with the span `H ≥ q₀p²`). -/
+-- UNCHECKED statement: constant 21 and the case split are read off the garbled paper line
+-- (`21_{p|a}/(p q0) + 21_{p∤a}/(p² q0)`); the page image (p. 34) confirms this shape.
+theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∀ p ∈ dyadicPrimes (P.tbar q s w).2,
+      ∑ g ∈ P.subBlock s, P.pruneInd q s w p g ≤
+        (P.subBlock s).card * (21 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (pruning, sum over pairs and primes)** (`paper.txt:2784–2785`): since
+`p > ȳ_{a,b}/2 ≥ B^{0.99}/2` (`TunedGood`), `ω(a) ≤ ln N` and `|B*| ≤ E²`, the double sum is
+`≪ B^{−0.9}E²/q₀`. -/
+-- UNCHECKED statement: needs `ȳ_{a,b} ≥ B^{0.99}` for `(a,b) ∈ B*` (from `Params.rat_case` +
+-- `TunedGood`) and that the implied constant (polylog) is absorbed by `B^{0.09}`.
+theorem prune_step_sum (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
+      (21 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) ≤
+        (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) := by
+  sorry
+
+/-- Numerics: `E²/q · B^{−0.9} ≤ 10^{−8} · (E²/100 · L_N(1/3,−0.17)/(2q))`. -/
+theorem prune_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q.Prime)
+    (hBq : P.B < q) :
+    (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) ≤
+      1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q))) := by
+  obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
+  have hlam := hL.lam
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
+  have hBr : (P.B : ℝ) ^ (-0.9 : ℝ) ≤ L13 P.N (-0.17) / (2 * 10 ^ 10) := by
+    rw [Real.rpow_def_of_pos hB0, le_div_iff₀ (by norm_num)]
+    unfold L13
+    generalize Lambda13 (P.N : ℝ) = Λ at hlam hlogB ⊢
+    have h1 : exp (log (P.B : ℝ) * (-0.9)) ≤ exp (-16.2 * Λ + 18) :=
+      exp_le_exp.2 (by linarith)
+    have h2 : (2 * 10 ^ 10 : ℝ) ≤ exp (16.03 * Λ - 18) := by
+      have hy : (80000 : ℝ) ≤ (16.03 * Λ - 18) / 2 := by linarith
+      have hq2 := Real.quadratic_le_exp_of_nonneg (show 0 ≤ (16.03 * Λ - 18) / 2 by linarith)
+      have hsq := mul_self_le_mul_self (by norm_num : (0 : ℝ) ≤ 80000) hy
+      have h3 : (150000 : ℝ) ≤ exp ((16.03 * Λ - 18) / 2) := by nlinarith [hy, hsq, hq2]
+      calc (2 * 10 ^ 10 : ℝ) ≤ 150000 * 150000 := by norm_num
+        _ ≤ exp ((16.03 * Λ - 18) / 2) * exp ((16.03 * Λ - 18) / 2) :=
+          mul_le_mul h3 h3 (by norm_num) (exp_pos _).le
+        _ = exp (16.03 * Λ - 18) := by rw [← exp_add]; congr 1; ring
+    have e : exp (-0.17 * Λ) = exp (-16.2 * Λ + 18) * exp (16.03 * Λ - 18) := by
+      rw [← exp_add]; congr 1; ring
+    rw [e]
+    calc exp (log (P.B : ℝ) * (-0.9)) * (2 * 10 ^ 10)
+        ≤ exp (-16.2 * Λ + 18) * (2 * 10 ^ 10) := mul_le_mul_of_nonneg_right h1 (by norm_num)
+      _ ≤ exp (-16.2 * Λ + 18) * exp (16.03 * Λ - 18) :=
+        mul_le_mul_of_nonneg_left h2 (exp_pos _).le
+  have hE0 : 0 ≤ (P.Efun q : ℝ) ^ 2 / q := by positivity
+  calc (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ)
+      ≤ (P.Efun q : ℝ) ^ 2 / q * (L13 P.N (-0.17) / (2 * 10 ^ 10)) :=
+        mul_le_mul_of_nonneg_left hBr hE0
+    _ = 1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q))) := by
+        -- UNCHECKED: `field_simp; ring` closes this identity
+        field_simp
+        ring
+
+/-- `prune_numeric` for all admissible primes. -/
+theorem prune_numeric_ev : EvParams fun P => ∀ q ∈ P.admPrimes,
+    (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) ≤
+      1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q))) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP q hq
+  subst hPN
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hq
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hq
+  have hqtop : P.Q0 < 2 * q := by omega
+  exact prune_numeric hP hL hqp (Params.top_range hP hL hqtop hq2).1
+
 /-- **L4.3 step (first moment)** (`paper.txt:2684–2709`): along each progression of `g₁`,
 Lemma 3.5(4)(a),(3) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀`, with
 `ν_{a,b} ≥ L_N(1/3,−0.17)`; summing over `B*_{q₀}` gives `μ_rat ≥ L_N(1/3,3.82)`. -/
 theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     L13 P.N 3.82 ≤ P.μrat q s := by
-  sorry
+  have H := (mu_lower_E hC).and mu_numeric_ev
+  refine H.mono fun P _ ⟨hlow, hnum⟩ => ?_
+  intro q s hs
+  exact (hnum q hs.2.1).trans (hlow q s hs)
 
 /-- **L4.3 step (second moment)** (`paper.txt:2710–2781`): diagonal, boundary fibers, interior
 fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
@@ -956,7 +1188,33 @@ theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
 theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     P.LocalSetting q s →
       ∑ g ∈ P.subBlock s, (P.Prune q s g : ℝ) ≤ 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by
-  sorry
+  have H := ((prune_step_pair hC).and (prune_step_sum hC)).and
+    ((mu_lower_E hC).and prune_numeric_ev)
+  refine H.mono fun P _ ⟨⟨hpair, hsum⟩, hlow, hnum⟩ => ?_
+  intro q s hs
+  have hI0 : (0 : ℝ) ≤ (P.subBlock s).card := Nat.cast_nonneg _
+  calc ∑ g ∈ P.subBlock s, (P.Prune q s g : ℝ)
+      ≤ ∑ g ∈ P.subBlock s, ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
+          P.pruneInd q s w p g := Finset.sum_le_sum fun g _ => P.prune_le_sum q s g
+    _ = ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
+          ∑ g ∈ P.subBlock s, P.pruneInd q s w p g :=
+        Finset.sum_comm.trans (Finset.sum_congr rfl fun w _ => Finset.sum_comm)
+    _ ≤ ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2, ((P.subBlock s).card *
+          (21 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2))) :=
+        Finset.sum_le_sum fun w hw => Finset.sum_le_sum fun p hp => hpair q s hs w hw p hp
+    _ = (P.subBlock s).card * ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
+          (21 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun w _ => by rw [Finset.mul_sum]
+    _ ≤ (P.subBlock s).card * ((P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ)) :=
+        mul_le_mul_of_nonneg_left (hsum q s hs) hI0
+    _ ≤ (P.subBlock s).card * (1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 *
+          (L13 P.N (-0.17) / (2 * q)))) :=
+        mul_le_mul_of_nonneg_left (hnum q hs.2.1) hI0
+    _ ≤ (P.subBlock s).card * (1 / 10 ^ 8 * P.μrat q s) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (hlow q s hs) (by norm_num)) hI0
+    _ = 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by ring
 
 /-- **L4.3 step (from `W_rat` to `R_{q₀}`)** (`paper.txt:2786–2791`), deterministic: off `E_skew`,
 every `(a, b) ∈ B*_{q₀}` with `Y_{a,b} ≠ 0` that is not pruned lies in `R_{q₀}(g₀, g₁)`, except
