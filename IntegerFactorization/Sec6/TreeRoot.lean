@@ -15,6 +15,13 @@ proved steps:
   `X_{a₀}^{(0)} > 0` a child whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1)
   (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child prime).
 
+`lemma_4_6_2_tree_root_bad` (moved here from `Sec6/Lemma46Tree.lean`, statement unchanged) is proved
+from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments), `root_cancel_acc`, the proved
+helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
+cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
+`root_bad_numeric`, and two sorried steps `root_bad_timeout` (`≤ e^{−4(ln N)²}`) and
+`root_bad_cross` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
+
 The assembly `lemma_4_6_2_step_tree` moved here from `Sec6/TreeCancel.lean` (statement unchanged).
 -/
 
@@ -898,6 +905,381 @@ theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => 
     _ = 2 * (1 + e) * (Lg * K) := by rw [hνsum]; field_simp
     _ ≤ 3 * (Lg * K) := mul_le_mul_of_nonneg_right hnum (mul_nonneg hLg0 hK)
     _ = 3 * logb 2 C.P.N * K := by ring
+
+/-! ### The bad root (`tree_root_bad`) -/
+
+namespace DescCtx
+variable (X : DescCtx)
+
+/-- An accepted root pair lies in `R_{q₀}`: the filters of the root trial are those of `R_{q₀}`
+(`gcd(a₀, b₀) = 1`, `gcd(a₀g₁ − b₀g₀, N) = 1` since `1 < g* < N` splits and `g* = N` skips,
+`w̃(n_rat) > 0`, `n_rat` squarefree on `P(y*)`). -/
+theorem rootTrial_accR (hN : X.C.P.N ≠ 0) (q₀ : ℕ) :
+    (X.rootTrial q₀).All fun o => ∀ x, o = .accept x → x.1 ∈ X.C.P.Rq0 X.C.g₀ X.C.g₁ q₀ := by
+  classical
+  unfold rootTrial
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure (by intro a ha; cases ha)) fun _ => ?_
+  refine Dist.all_bind_supp fun w hw => ?_
+  have hw' := Dist.supp_uniform hw
+  split_ifs with h1 h2 h3 h4 h5 h6
+  all_goals first
+    | exact Dist.all_pure (by intro a ha; cases ha)
+    | skip
+  refine Dist.all_map fun b => ?_
+  cases b
+  · intro a ha; cases ha
+  · intro a ha; cases ha
+    have hpos : 0 < Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N :=
+      Int.gcd_pos_of_ne_zero_right _ (by exact_mod_cast hN)
+    have hle : Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N ≤ X.C.P.N :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (Nat.gcd_dvd_right _ _)
+    have hg1 : Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N = 1 := by omega
+    exact Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨hw', not_not.1 h1⟩, hg1, h6⟩
+
+/-- `Pr[the root accepts a₀] = 0` for `a₀ ∉ R_{q₀}`. -/
+theorem accRoot_eq_zero (hN : X.C.P.N ≠ 0) (q₀ : ℕ) {w : ℤ × ℤ}
+    (hw : w ∉ X.C.P.Rq0 X.C.g₀ X.C.g₁ q₀) : X.accRoot q₀ w = 0 := by
+  unfold accRoot rootOut
+  exact prob_zero_of_all (all_trialLoop_ok _ (X.rootTrial_accR hN q₀))
+    fun o ho ⟨n, hn⟩ => hw (ho _ hn)
+
+end DescCtx
+
+namespace PolyCtx
+variable (C : PolyCtx)
+
+/-- The primes `p ∈ (B, Y₂]` with `p ∤ b₀` dividing `f_{c̃}(a₀)`. -/
+noncomputable def crossP (w : ℤ × ℤ) (c : C.Vec) : Finset ℕ :=
+  (Finset.Ioc C.P.B (C.P.Y 2)).filter fun p =>
+    p.Prime ∧ (p : ℤ) ∣ C.f c w.1 w.2 ∧ ¬ (p : ℤ) ∣ w.2
+
+/-- `{c̃ ∈ B̃ : p ∣ f_{c̃}(a₀)}`. -/
+noncomputable def divF (p : ℕ) (w : ℤ × ℤ) : Finset C.Vec :=
+  C.Bt.filter fun c => (p : ℤ) ∣ C.f c w.1 w.2
+
+/-- The number of cross-divisibility primes at `a₀`: `p ∈ (B, Y₂]`, `p ∤ b₀`,
+`p ∣ f_{c̃⁽¹⁾}(a₀)` and `p ∣ f_{c̃⁽²⁾}(a₀)`. -/
+noncomputable def crossInd (w : ℤ × ℤ) (c c' : C.Vec) : ℝ :=
+  ∑ p ∈ Finset.Ioc C.P.B (C.P.Y 2),
+    (if p ∈ C.crossP w c then 1 else 0) * (if c' ∈ C.divF p w then 1 else 0)
+
+theorem crossInd_nonneg (w : ℤ × ℤ) (c c' : C.Vec) : 0 ≤ C.crossInd w c c' :=
+  Finset.sum_nonneg fun _ _ => mul_nonneg (by split_ifs <;> norm_num) (by split_ifs <;> norm_num)
+
+theorem one_le_crossInd {w : ℤ × ℤ} {c c' : C.Vec} (hc' : c' ∈ C.Bt) {p : ℕ} (hp : p.Prime)
+    (hB : C.P.B < p) (hY : p ≤ C.P.Y 2) (hb : ¬ (p : ℤ) ∣ w.2) (h1 : (p : ℤ) ∣ C.f c w.1 w.2)
+    (h2 : (p : ℤ) ∣ C.f c' w.1 w.2) : 1 ≤ C.crossInd w c c' := by
+  have hmem : p ∈ Finset.Ioc C.P.B (C.P.Y 2) := Finset.mem_Ioc.2 ⟨hB, hY⟩
+  have hterm : (if p ∈ C.crossP w c then (1 : ℝ) else 0) * (if c' ∈ C.divF p w then 1 else 0)
+      = 1 := by
+    have hm1 : p ∈ C.crossP w c := Finset.mem_filter.2 ⟨hmem, hp, h1, hb⟩
+    have hm2 : c' ∈ C.divF p w := Finset.mem_filter.2 ⟨hc', h2⟩
+    rw [if_pos hm1, if_pos hm2, one_mul]
+  calc (1 : ℝ) = _ := hterm.symm
+    _ ≤ C.crossInd w c c' :=
+      Finset.single_le_sum (f := fun p => (if p ∈ C.crossP w c then (1 : ℝ) else 0) *
+          (if c' ∈ C.divF p w then 1 else 0))
+        (fun _ _ => mul_nonneg (by split_ifs <;> norm_num) (by split_ifs <;> norm_num)) hmem
+
+/-- At most `log₂ N` cross-divisibility candidates: they are distinct primes dividing
+`f_{c̃}(a₀) ∈ [1, ½√N]`. -/
+theorem crossP_card_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hC : C.Hyp) {q₀ : ℕ}
+    (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
+    {c : C.Vec} (hc : c ∈ C.Bt) : ((C.crossP w c).card : ℝ) ≤ logb 2 C.P.N := by
+  obtain ⟨haB, -, hq1, hq2⟩ := Params.Rq0_facts hq hw
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
+  obtain ⟨f1, f2⟩ := C.f_range hP hL hC hBq hq2 haB hc
+  set n := (C.f c w.1 w.2).natAbs with hn
+  have hnf : (n : ℤ) = C.f c w.1 w.2 := Int.natAbs_of_nonneg (by omega)
+  have hn0 : n ≠ 0 := by omega
+  have hsub : C.crossP w c ⊆ n.primeFactors := by
+    intro p hp
+    obtain ⟨-, hpp, hpd, -⟩ := Finset.mem_filter.1 hp
+    exact Nat.mem_primeFactors.2 ⟨hpp, Int.natCast_dvd.1 hpd, hn0⟩
+  have h1 : 2 ^ (C.crossP w c).card ≤ ∏ p ∈ C.crossP w c, p :=
+    Finset.pow_card_le_prod _ _ _ fun p hp => (Finset.mem_filter.1 hp).2.1.two_le
+  have h2 : ∏ p ∈ C.crossP w c, p ≤ n :=
+    Nat.le_of_dvd (Nat.pos_of_ne_zero hn0)
+      ((Finset.prod_dvd_prod_of_subset _ _ _ hsub).trans (Nat.prod_primeFactors_dvd n))
+  have hsN : C.P.sqrtHalf ≤ C.P.N := by
+    unfold Params.sqrtHalf; exact (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  have hnN : n ≤ C.P.N := by omega
+  have h3 : (2 : ℝ) ^ (C.crossP w c).card ≤ C.P.N := by exact_mod_cast (h1.trans h2).trans hnN
+  rw [logb, le_div_iff₀ (log_pos one_lt_two)]
+  have := Real.log_le_log (by positivity) h3
+  rwa [Real.log_pow] at this
+
+/-- `E[X_{a₀}^{(0)}(c̃⁽¹⁾) · #cross(a₀)] ≤ ε · Lg · E[X_{a₀}^{(0)}]` when each
+`P(p ∣ f_{c̃⁽²⁾}(a₀)) ≤ ε` and there are at most `Lg` candidates (independence of `c̃⁽¹⁾, c̃⁽²⁾`). -/
+theorem E2_X0a_crossInd_le (U : Finset C.Vec) (w : ℤ × ℤ) {ε Lg : ℝ} (hε : 0 ≤ ε)
+    (hcr : ∀ p : ℕ, p.Prime → C.P.B < p → p ≤ C.P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
+      C.P0 U (C.divF p w) ≤ ε)
+    (hcard : ∀ c ∈ U, ((C.crossP w c).card : ℝ) ≤ Lg) :
+    C.E2 U U (fun c c' => C.X0a w c * C.crossInd w c c') ≤ ε * Lg * C.E0 U (C.X0a w) := by
+  classical
+  have hX0 : ∀ c, 0 ≤ C.X0a w c := fun c => Rat.cast_nonneg.2 (wt_nonneg _ _ _)
+  set I := Finset.Ioc C.P.B (C.P.Y 2) with hI
+  let φ : ℕ → C.Vec → ℝ := fun p c => C.X0a w c * (if p ∈ C.crossP w c then 1 else 0)
+  have hφ0 : ∀ p c, 0 ≤ φ p c := fun p c =>
+    mul_nonneg (hX0 c) (by split_ifs <;> norm_num)
+  have e1 : (fun c c' => C.X0a w c * C.crossInd w c c') =
+      fun c c' => ∑ p ∈ I, φ p c * (if c' ∈ C.divF p w then 1 else 0) := by
+    funext c c'
+    unfold crossInd
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun p _ => by simp only [φ]; ring
+  rw [e1, C.E2_sum]
+  have e2 : ∀ p, C.E2 U U (fun c c' => φ p c * (if c' ∈ C.divF p w then 1 else 0)) =
+      C.E0 U (φ p) * C.P0 U (C.divF p w) := by
+    intro p; rw [C.E2_mul, C.E0_ind]
+  simp only [e2]
+  have hcnt : ∀ c, ∑ p ∈ I, (if p ∈ C.crossP w c then (1 : ℝ) else 0) = (C.crossP w c).card := by
+    intro c
+    rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (show C.crossP w c ⊆ I from Finset.filter_subset _ _),
+      Finset.sum_const,
+      nsmul_eq_mul, mul_one]
+  calc ∑ p ∈ I, C.E0 U (φ p) * C.P0 U (C.divF p w) ≤ ∑ p ∈ I, C.E0 U (φ p) * ε := by
+        refine Finset.sum_le_sum fun p hp => ?_
+        by_cases hpp : p.Prime ∧ ¬ (p : ℤ) ∣ w.2
+        · obtain ⟨h1, h2⟩ := Finset.mem_Ioc.1 hp
+          exact mul_le_mul_of_nonneg_left (hcr p hpp.1 h1 h2 hpp.2)
+            (C.E0_nonneg fun c _ => hφ0 p c)
+        · have : φ p = fun _ => 0 := by
+            funext c; simp only [φ]; rw [if_neg, mul_zero]; intro hm
+            obtain ⟨-, h1, -, h3⟩ := Finset.mem_filter.1 hm; exact hpp ⟨h1, h3⟩
+          rw [this, C.E0_zero_fun, zero_mul, zero_mul]
+    _ = ε * C.E0 U (fun c => C.X0a w c * ((C.crossP w c).card : ℝ)) := by
+        rw [← Finset.sum_mul, mul_comm]
+        congr 1
+        rw [← C.E0_sum]
+        congr 1; funext c
+        simp only [φ]; rw [← Finset.mul_sum, hcnt]
+    _ ≤ ε * (Lg * C.E0 U (C.X0a w)) := by
+        refine mul_le_mul_of_nonneg_left ?_ hε
+        rw [← C.E0_const_mul]
+        exact C.E0_mono fun c hc => by
+          rw [mul_comm Lg]; exact mul_le_mul_of_nonneg_left (hcard c hc) (hX0 c)
+    _ = _ := by ring
+
+end PolyCtx
+
+open Classical in
+/-- Pointwise bound for the bad root: `1_{B̃²_core} rootBad ≤ 1_{Z^{(0)} < μ/2} + T₀ +
+∑_{a₀ ∈ R_{q₀}} (2/μ)(X_{a₀}1_{E_sk^{(0)}(a₀)} + X_{a₀} · #cross(a₀))`. -/
+theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' ∈ C.Bt) {T : ℝ}
+    (hμ : 0 < C.μroot q₀) (hT0 : 0 ≤ T) (hns : C.P.NonSkewed q₀ (Params.rrat C.g₀ C.g₁ q₀))
+    (hT : (DescCtx.mk C c c').LocGoodRoot q₀ →
+      ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ T)
+    (hacc : (DescCtx.mk C c c').LocGoodRoot q₀ → ∀ w ∈ C.P.Rq0 C.g₀ C.g₁ q₀,
+      (DescCtx.mk C c c').accRoot q₀ w ≤ 2 * C.X0a w c / C.μroot q₀)
+    (hzero : ∀ w ∉ C.P.Rq0 C.g₀ C.g₁ q₀, (DescCtx.mk C c c').accRoot q₀ w = 0) :
+    C.core c c' * (DescCtx.mk C c c').rootBad q₀ ≤
+      ((if C.Zroot q₀ c < C.μroot q₀ / 2 then 1 else 0) + T) +
+        ∑ w ∈ C.P.Rq0 C.g₀ C.g₁ q₀, (2 / C.μroot q₀ * (if C.Esk0 w c then C.X0a w c else 0) +
+          2 / C.μroot q₀ * (C.X0a w c * C.crossInd w c c')) := by
+  set X := DescCtx.mk C c c' with hX
+  set R := C.P.Rq0 C.g₀ C.g₁ q₀ with hR
+  set μ := C.μroot q₀ with hμd
+  have hX0 : ∀ w, 0 ≤ C.X0a w c := fun w => Rat.cast_nonneg.2 (wt_nonneg _ _ _)
+  have hterm0 : ∀ w, 0 ≤ 2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+      2 / μ * (C.X0a w c * C.crossInd w c c') := fun w =>
+    add_nonneg (mul_nonneg (by positivity) (by split_ifs; exacts [hX0 w, le_rfl]))
+      (mul_nonneg (by positivity) (mul_nonneg (hX0 w) (C.crossInd_nonneg w c c')))
+  have hS0 := Finset.sum_nonneg fun w (_ : w ∈ R) => hterm0 w
+  have hcore1 : C.core c c' ≤ 1 := by unfold PolyCtx.core; split_ifs <;> norm_num
+  refine (mul_le_of_le_one_left (X.rootBad_nonneg q₀) hcore1).trans ?_
+  unfold DescCtx.rootBad
+  by_cases hLG : X.LocGoodRoot q₀
+  swap
+  · rw [if_neg hLG, if_pos (not_le.1 hLG)]; linarith
+  rw [if_pos hLG, if_pos hns, zero_add, if_neg (not_lt.2 hLG), zero_add]
+  have hbox : ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
+      X.accRoot q₀ w * (if X.NiceRoot q₀ w then 0 else 1) ≤
+      ∑ w ∈ R, (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+          2 / μ * (C.X0a w c * C.crossInd w c c')) := by
+    calc _ ≤ ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
+          (if w ∈ R then 2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+            2 / μ * (C.X0a w c * C.crossInd w c c') else 0) :=
+          Finset.sum_le_sum fun w _ => by
+            by_cases hwR : w ∈ R
+            · rw [if_pos hwR]
+              by_cases hN : X.NiceRoot q₀ w
+              · rw [if_pos hN, mul_zero]; exact hterm0 w
+              · rw [if_neg hN, mul_one]
+                have ha : X.accRoot q₀ w ≤ 2 / μ * C.X0a w c := by
+                  have := hacc hLG w hwR
+                  calc X.accRoot q₀ w ≤ 2 * C.X0a w c / μ := this
+                    _ = _ := by ring
+                have hc0 : 0 ≤ 2 / μ * (C.X0a w c * C.crossInd w c c') :=
+                  mul_nonneg (by positivity) (mul_nonneg (hX0 w) (C.crossInd_nonneg w c c'))
+                by_cases hE : C.Esk0 w c
+                · rw [if_pos hE]; linarith
+                · have hex : ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.Y 2 ∧ ¬ (p : ℤ) ∣ w.2 ∧
+                      (p : ℤ) ∣ C.f c w.1 w.2 ∧ (p : ℤ) ∣ C.f c' w.1 w.2 := by
+                    by_contra hno
+                    exact hN ⟨hwR, hE, fun p hp hB hY hb hpq =>
+                      hno ⟨p, hp, hB, hY, hb, hpq.1, hpq.2⟩⟩
+                  obtain ⟨p, hp, hB, hY, hb, h1, h2⟩ := hex
+                  have h1c := C.one_le_crossInd hc' hp hB hY hb h1 h2
+                  rw [if_neg hE, mul_zero, zero_add]
+                  calc X.accRoot q₀ w ≤ 2 / μ * C.X0a w c := ha
+                    _ ≤ 2 / μ * (C.X0a w c * C.crossInd w c c') :=
+                      mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (hX0 w) h1c)
+                        (by positivity)
+            · rw [if_neg hwR, hzero w hwR, zero_mul]
+      _ = ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀) ∩ R,
+          (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+            2 / μ * (C.X0a w c * C.crossInd w c c')) := Finset.sum_ite_mem _ _ _
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right
+          fun w _ _ => hterm0 w
+  linarith [hT hLG]
+
+/-- **Root bad step (timeout)** (`paper.txt:3139–3147`, `3286–3300`, at the root): on a locally good
+root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
+≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
+(Lemma 4.4(2)); `T_{try,0} = ⌈8(L̂₁+1)³⌈E_{q₀}²/(31q₀)⌉/exp(2.75Λ̂_{1/3})⌉` independent trials all
+fail with probability `≤ e^{−4(ln N)²}`. -/
+theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
+      (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
+      ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
+  sorry
+
+/-- **Root bad step (cross-divisibility)** (`paper.txt:3333–3336`, with `3255–3260`): for
+`a₀ = (a₀, b₀) ∈ R_{q₀}` and a prime `p₁ ∈ (B, Y₂]` with `p₁ ∤ b₀`,
+`P_Lap(p₁ ∣ f_{c̃}(a₀)) ≤ 3L_N(1/3,−5)`. The shift `3(g₁X − g₀Y)uY^{d−1}` preserves `L̃_N` and
+moves `f_{c̃}(a₀)` by `3q₀n_{rat}ub₀^{d−1}`, and `p₁ ∤ 3q₀n_{rat}b₀` (`p₁ ≤ Y₂ < q₀`, `n_{rat}` is
+`B`-smooth); Lemma 4.2(2),(4) give `≤ e^{1/16}(2/B + L_N(1/3,−5)) ≤ 3L_N(1/3,−5)`. -/
+theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
+      ∀ p : ℕ, p.Prime → P.B < p → p ≤ P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
+        C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.f c w.1 w.2) ≤ 3 * L13 P.N (-5) := by
+  sorry
+
+/-- **Root bad step (numerics)** (`paper.txt:3353–3355`): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
+2L_N(1/3,−0.4) + 9 log₂N · L_N(1/3,−5) ≤ 2e^{−25(ln ln N)²}`. -/
+theorem lemma_4_6_2_root_bad_numeric : EvParams fun P =>
+    exp (-25 * P.llN ^ 2) + exp (-4 * log P.N ^ 2) + 2 * L13 P.N (-0.4) +
+      9 * logb 2 P.N * L13 P.N (-5) ≤ 2 * exp (-25 * P.llN ^ 2) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_polylog_L13_le_exp_loglog 2 0 26 (ε := 0.4) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 18 1 26 (ε := 5) (by norm_num),
+    eventually_const_mul_exp_loglog_le 3 (a := 26) (b := 25) (by norm_num),
+    eventually_loglog_ge 20, eventually_log_ge 1] with N h1 h2 h3 h4 h5 P hPN _
+  subst hPN; unfold Params.llN
+  set x := log (log (P.N : ℝ)) with hx
+  simp only [pow_zero, mul_one, pow_one] at h1 h2
+  have hlx : exp x = log (P.N : ℝ) := exp_log (by linarith)
+  have hq := Real.quadratic_le_exp_of_nonneg (show 0 ≤ x by linarith)
+  have he : 10 * x ≤ exp x := by nlinarith
+  have he2 : (10 * x) ^ 2 ≤ exp x ^ 2 := pow_le_pow_left₀ (by linarith) he 2
+  have hT : exp (-4 * log (P.N : ℝ) ^ 2) ≤ exp (-26 * x ^ 2) := by
+    apply exp_le_exp.2
+    rw [← hlx]
+    nlinarith
+  have hlg : logb 2 (P.N : ℝ) ≤ 2 * (log P.N + 1) := by
+    rw [logb, div_le_iff₀ (log_pos one_lt_two)]
+    have := log_two_gt_d9
+    nlinarith
+  have hL5 : 0 ≤ L13 (P.N : ℝ) (-5) := (exp_pos _).le
+  have : 9 * logb 2 (P.N : ℝ) * L13 P.N (-5) ≤ 18 * (log P.N + 1) * L13 P.N (-5) := by
+    nlinarith
+  linarith
+
+/-- **Tree step (bad root)** (`paper.txt:3333–3336`, `3353–3355`): under `P_Lap^{⊗2}`,
+`E[1_{B̃²_core} rootBad] ≤ 2e^{−25(ln ln N)²}`: not locally good `≤ e^{−25(ln ln N)²}`
+(Lemma 4.4(2)); `q₀` is non-skewed (rationally good); timeout `≤ e^{−4(ln N)²}`; accepted
+`a₀ ∈ R_{q₀}` (the trial's filters); `Pr[accept a₀] ≤ 2X_{a₀}/μ_root` and Lemma 4.4(2) give
+`E_sk^{(0)}` mass `≤ 2L_N(1/3,−0.4)`; cross-divisibility `≤ 3L_N(1/3,−5)` per `p₁ ∤ b₀`
+(Lemma 4.2(2),(4), shift `3(g₁X − g₀Y)uY^{d−1}`). -/
+theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
+      C.E2 C.LNBt C.LNBt (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootBad q₀) ≤
+        2 * exp (-25 * P.llN ^ 2) := by
+  classical
+  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  have H := ((lemma_4_6_2_root_cancel_acc.and lemma_4_6_2_root_bad_timeout).and
+    (lemma_4_6_2_root_bad_cross.and (lemma_4_4_2 hC))).and
+    ((lemma_4_6_2_root_bad_numeric.and lemma_4_6_2_cancel_numeric).and
+      (hLN.and (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
+  refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcross, h442⟩, ⟨hnum, hnum2⟩, hL, hN3⟩ => ?_
+  intro C hCP hHyp hg q₀ hq₀
+  subst hCP
+  set U := C.LNBt with hU
+  set R := C.P.Rq0 C.g₀ C.g₁ q₀ with hR
+  obtain ⟨hμ, hmom⟩ := h442 C rfl hHyp hg q₀ hq₀
+  obtain ⟨hfirst, hloc, hesk⟩ := hmom true
+  simp only [ite_true] at hfirst hloc hesk
+  have hμpos : 0 < C.μroot q₀ := lt_of_lt_of_le (exp_pos _) hμ
+  have hN0 : C.P.N ≠ 0 := by omega
+  have hns : C.P.NonSkewed q₀ (Params.rrat C.g₀ C.g₁ q₀) := (Finset.mem_filter.1 hq₀).2.1
+  have he25 : 0 ≤ exp (-25 * C.P.llN ^ 2) := (exp_pos _).le
+  by_cases hZ : C.Z0 U = 0
+  · rw [C.E2_of_Z0_eq_zero (Or.inl hZ)]; linarith
+  set T := exp (-4 * log (C.P.N : ℝ) ^ 2) with hT
+  set Lg := logb 2 (C.P.N : ℝ) with hLg
+  set μ := C.μroot q₀ with hμd
+  have hLg0 : 0 ≤ Lg := Real.logb_nonneg one_lt_two (by exact_mod_cast (by omega : 1 ≤ C.P.N))
+  have hL5 : 0 ≤ L13 (C.P.N : ℝ) (-5) := (exp_pos _).le
+  -- Step 1: pointwise bound
+  have hpt : ∀ c ∈ U, ∀ c' ∈ U, C.core c c' * (DescCtx.mk C c c').rootBad q₀ ≤
+      ((if C.Zroot q₀ c < μ / 2 then 1 else 0) + T) +
+        ∑ w ∈ R, (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+          2 / μ * (C.X0a w c * C.crossInd w c c')) := fun c hc c' hc' =>
+    DescCtx.rootBad_pt (C.LNBt_subset hc') hμpos (exp_pos _).le hns
+      (fun hLG => htime C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμ)
+      (fun hLG => hacc C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμpos)
+      (fun w hw => (DescCtx.mk C c c').accRoot_eq_zero hN0 q₀ hw)
+  refine (C.E2_mono hpt).trans ?_
+  rw [C.E2_add, C.E2_add, C.E2_sum]
+  -- local goodness
+  have hA : C.E2 U U (fun c _ => if C.Zroot q₀ c < μ / 2 then (1 : ℝ) else 0) ≤
+      exp (-25 * C.P.llN ^ 2) := by
+    rw [C.E2_left hZ (fun c => if C.Zroot q₀ c < μ / 2 then (1 : ℝ) else 0)]
+    exact hloc
+  -- timeout
+  have hTe : C.E2 U U (fun _ _ => T) = T := by
+    have := C.E2_const_mul U U T (fun _ _ => 1)
+    simp only [mul_one] at this
+    rw [this, C.E2_one hZ hZ, mul_one]
+  -- the sum over `R_{q₀}`
+  have hterm : ∀ w ∈ R, C.E2 U U (fun c c' => 2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
+        2 / μ * (C.X0a w c * C.crossInd w c c')) =
+      2 / μ * C.E0 U (fun c => if C.Esk0 w c then C.X0a w c else 0) +
+        2 / μ * C.E2 U U (fun c c' => C.X0a w c * C.crossInd w c c') := by
+    intro w _
+    rw [C.E2_add, C.E2_const_mul, C.E2_const_mul,
+      C.E2_left hZ (fun c => if C.Esk0 w c then C.X0a w c else 0)]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+  have hS1 : ∑ w ∈ R, 2 / μ * C.E0 U (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
+      2 * L13 C.P.N (-0.4) := by
+    have e := C.E0_sum R U (fun w c => if C.Esk0 w c then C.X0a w c else 0)
+    calc _ = 2 / μ * C.E0 U (fun c => ∑ w ∈ R, if C.Esk0 w c then C.X0a w c else 0) := by
+          rw [← Finset.mul_sum, e]
+      _ ≤ 2 / μ * (L13 C.P.N (-0.4) * μ) := mul_le_mul_of_nonneg_left hesk (by positivity)
+      _ = _ := by field_simp
+  set e := exp (-26 * C.P.llN ^ 2) with he
+  have hS2 : ∑ w ∈ R, 2 / μ * C.E2 U U (fun c c' => C.X0a w c * C.crossInd w c c') ≤
+      2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) := by
+    calc _ ≤ ∑ w ∈ R, 2 / μ * (3 * L13 C.P.N (-5) * Lg * ((1 + e) * C.ν0 w)) :=
+          Finset.sum_le_sum fun w hw => mul_le_mul_of_nonneg_left
+            ((C.E2_X0a_crossInd_le U w (by positivity)
+              (fun p hp hB hY hb => hcross C rfl hHyp hg q₀ hq₀ w hw p hp hB hY hb)
+              (fun c hc => C.crossP_card_le hP hL hHyp hq₀ hw (C.LNBt_subset hc))).trans
+              (mul_le_mul_of_nonneg_left (hfirst w hw) (by positivity))) (by positivity)
+      _ = 2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) / μ * ∑ w ∈ R, C.ν0 w := by
+          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun w _ => by ring
+      _ = _ := by
+          have hνsum : ∑ w ∈ R, C.ν0 w = μ := rfl
+          rw [hνsum]; field_simp
+  have hS3 : 2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) ≤ 9 * Lg * L13 C.P.N (-5) := by
+    have : 0 ≤ 3 * L13 C.P.N (-5) * Lg := by positivity
+    nlinarith
+  rw [hTe]
+  linarith
 
 /-! ### Assembly of the path telescoping -/
 

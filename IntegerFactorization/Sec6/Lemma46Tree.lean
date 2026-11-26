@@ -26,8 +26,8 @@ Steps (Pass 1, D9; each sorried with its paper reference):
   nodes, `≤ log₂ N` candidate children, smoothness-cancelling bound `< 3`): one level of the
   backward telescoping costs a factor `3 log₂ N`.
 
-`tree_node_cancel` (expanded) is in `Sec6/TreeCancel.lean`; `tree_root_cancel` (expanded) and the
-assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in `Sec6/TreeRoot.lean`.
+`tree_node_cancel` (expanded) is in `Sec6/TreeCancel.lean`; `tree_root_cancel`, `tree_root_bad` (both
+expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in `Sec6/TreeRoot.lean`.
 -/
 
 namespace IntegerFactorization
@@ -1209,18 +1209,6 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     rw [Finset.sum_range_succ']; ring
   rw [h6, e0]
   linarith
-
-/-- **Tree step (bad root)** (`paper.txt:3333–3336`, `3353–3355`): under `P_Lap^{⊗2}`,
-`E[1_{B̃²_core} rootBad] ≤ 2e^{−25(ln ln N)²}`: not locally good `≤ e^{−25(ln ln N)²}`
-(Lemma 4.4(2)); `q₀` is non-skewed (rationally good); timeout `≤ e^{−4(ln N)²}`; accepted
-`a₀ ∈ R_{q₀}` (the trial's filters); `Pr[accept a₀] ≤ 2X_{a₀}/μ_root` and Lemma 4.4(2) give
-`E_sk^{(0)}` mass `≤ 2L_N(1/3,−0.4)`; cross-divisibility `≤ 3L_N(1/3,−5)` per `p₁ ∤ b₀`
-(Lemma 4.2(2),(4), shift `3(g₁X − g₀Y)uY^{d−1}`). -/
-theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      C.E2 C.LNBt C.LNBt (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootBad q₀) ≤
-        2 * exp (-25 * P.llN ^ 2) := by
-  sorry
 
 /-- **Tree step (bad node)** (`paper.txt:3319–3337`, `3353–3355`): at a node satisfying the
 hypotheses of Lemma 4.4(1), conditioned on its history slices,
