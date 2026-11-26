@@ -2,6 +2,7 @@ import IntegerFactorization.Dixon
 import IntegerFactorization.Prop23
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec6.Dist
+import IntegerFactorization.Sec6.Binomial
 
 /-!
 # §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3, Pass 1 skeleton, D9)
@@ -160,17 +161,6 @@ def Informative (x : (Fin M → B.Ω₁) × (Fin M → Fin (N - 1))) : Prop :=
   match B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) with
   | .fail => False
   | _ => True
-
-/-- **T6.3 step 3 (count)** (`paper.txt:3893–3906`). Trial indices are i.i.d.; index `m` hits
-when `z_m` is not a unit, or `z_m` is a unit and the trial hits (probability `≥ p` since `z_m²` is
-then distributed as `t²`, `t ∼ Unif(G_N)`). If `16 R ≤ M p` and `R ≥ 8`, Chebyshev gives
-`Pr[#hits < R] ≤ 16/(15² R) < 1/100`; when `#hits ≥ R` the run is informative (the first hit
-that is not an accept ends it, and otherwise `R` accepts reach `finish`). -/
-theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
-    (hrate : B.TrialRate p) (hfin : B.FinishSpec) (hM : 16 * (B.R : ℝ) ≤ M * p) :
-    (99 / 100 : ℝ) * (N - 1) ^ M ≤ ∑ ω : Fin M → B.Ω₁, B.W ω *
-      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card := by
-  sorry
 
 theorem isUnit_of_gcd_val {N : ℕ} [NeZero N] {x : ZMod N} (h : Nat.gcd x.val N = 1) :
     IsUnit x := by
@@ -457,6 +447,213 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
   show A.card ≤ 2 * (A.filter fun z => Proper N (Nat.gcd (Z z - Y).val N)).card
   omega
 
+
+open Classical in
+/-- A trial index hits: a non-unit `w`, or a hit of the trial. -/
+def IdxHit (ω₁ : B.Ω₁) (w : ZMod N) : Prop :=
+  Nat.gcd w.val N ≠ 1 ∨ B.Hit (B.trial ω₁ w)
+
+open Classical in
+theorem scan_ne_fail [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
+    ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)),
+      (∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2) →
+      acc.length < B.R → B.R ≤ acc.length + (ms.filter fun m => B.IdxHit (ω m) (w m)).length →
+      B.scan ω w ms acc ≠ .fail := by
+  intro ms
+  induction ms with
+  | nil => intro acc _ h1 h2; simp at h2; omega
+  | cons m ms ih =>
+    intro acc hval hlt hcnt
+    unfold scan
+    split_ifs with h1
+    · simp
+    have hu : IsUnit (w m) := isUnit_of_gcd_val (not_not.1 h1)
+    split
+    · simp
+    · rename_i hr
+      refine ih acc hval hlt ?_
+      have : ¬ B.IdxHit (ω m) (w m) := by
+        simp only [IdxHit, hr, Hit, TrialOut.IsHit]; tauto
+      simpa [List.filter_cons, this] using hcnt
+    · rename_i r hr
+      have hval' : ∀ x ∈ acc ++ [(m, r)], IsUnit (w x.1) ∧
+          ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2 := by
+        intro x hx
+        rcases List.mem_append.1 hx with hx | hx
+        · exact hval x hx
+        · simp at hx; subst hx; exact ⟨hu, _, hr⟩
+      dsimp only
+      split_ifs with hlen
+      · obtain ⟨T, Y, hf, -⟩ := hfin ((acc ++ [(m, r)]).map fun x => (w x.1, x.2))
+          (by simp at hlen ⊢; omega) (by
+            intro x hx
+            obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+            exact hval' y hy)
+        rw [hf]; simp
+      · have hh : B.IdxHit (ω m) (w m) := Or.inr (by simp [Hit, hr, TrialOut.IsHit])
+        refine ih _ hval' ?_ ?_
+        · simp at hlen ⊢; omega
+        · simp [hh] at hcnt ⊢; omega
+
+open Classical in
+theorem p_le_one_of_trialRate [NeZero N] {p : ℝ} (hrate : B.TrialRate p) : p ≤ 1 := by
+  have hpos : (0 : ℝ) < Fintype.card (ZMod N)ˣ := by exact_mod_cast Fintype.card_pos
+  have hle : ∑ t : (ZMod N)ˣ, ∑ ω₁, B.ρ ω₁ *
+      (if B.Hit (B.trial ω₁ ((t ^ 2 : (ZMod N)ˣ) : ZMod N)) then (1 : ℝ) else 0) ≤
+      Fintype.card (ZMod N)ˣ := by
+    calc _ ≤ ∑ t : (ZMod N)ˣ, ∑ ω₁, B.ρ ω₁ := by
+          refine sum_le_sum fun t _ => sum_le_sum fun ω₁ _ => ?_
+          have := B.ρ_nonneg ω₁
+          split_ifs <;> linarith
+      _ = Fintype.card (ZMod N)ˣ := by simp [B.ρ_sum]
+  have := hrate.trans hle
+  unfold TrialRate at hrate
+  nlinarith
+
+open Classical in
+/-- The per-index hit mass is `≥ p`. -/
+theorem hit_mass [NeZero N] (hN : 1 < N) {p : ℝ} (hrate : B.TrialRate p) :
+    p ≤ ∑ a : B.Ω₁ × Fin (N - 1),
+      if B.IdxHit a.1 ((((a.2 : ℕ) + 1 : ℕ) : ZMod N) ^ 2) then B.ρ a.1 / ((N : ℝ) - 1) else 0 := by
+  have hp1 := B.p_le_one_of_trialRate hrate
+  have : Fact (1 < N) := ⟨hN⟩
+  have hN1 : (0 : ℝ) < (N : ℝ) - 1 := by
+    have : (1 : ℝ) < N := by exact_mod_cast hN
+    linarith
+  set zv : Fin (N - 1) → ZMod N := fun z => (((z : ℕ) + 1 : ℕ) : ZMod N) with hzv
+  set G : Fin (N - 1) → ℝ := fun z => ∑ ω₁, if B.IdxHit ω₁ (zv z ^ 2) then B.ρ ω₁ else 0
+  have hsum : (∑ a : B.Ω₁ × Fin (N - 1),
+      if B.IdxHit a.1 (zv a.2 ^ 2) then B.ρ a.1 / ((N : ℝ) - 1) else 0) =
+      (∑ z, G z) / ((N : ℝ) - 1) := by
+    rw [Fintype.sum_prod_type, sum_comm, sum_div]
+    refine sum_congr rfl fun z _ => ?_
+    rw [sum_div]; exact sum_congr rfl fun ω₁ _ => by split_ifs <;> simp
+  show p ≤ ∑ a : B.Ω₁ × Fin (N - 1),
+      if B.IdxHit a.1 (zv a.2 ^ 2) then B.ρ a.1 / ((N : ℝ) - 1) else 0
+  rw [hsum, le_div_iff₀ hN1]
+  set U := univ.filter fun z : Fin (N - 1) => IsUnit (zv z) with hU
+  -- units ↔ `U`
+  have hcode : ∀ t : (ZMod N)ˣ, zv (code hN t) = t := fun t => zval_code hN t.ne_zero
+  have hbij : ∀ (K : ZMod N → ℝ), ∑ t : (ZMod N)ˣ, K t = ∑ z ∈ U, K (zv z) := by
+    intro K
+    refine sum_bij' (fun t _ => code hN t) (fun z hz => (mem_filter.1 hz).2.unit)
+      (fun t _ => ?_) (fun z _ => mem_univ _) (fun t _ => ?_) (fun z hz => ?_) (fun t _ => ?_)
+    · simp only [hU, mem_filter, mem_univ, true_and]; rw [hcode]; exact t.isUnit
+    · ext; simp [hcode]
+    · simp only [IsUnit.unit_spec]; exact code_zval hN z
+    · rw [hcode]
+  have hUcard : (U.card : ℝ) = Fintype.card (ZMod N)ˣ := by
+    have := hbij (fun _ => 1)
+    simp only [sum_const, card_univ, nsmul_eq_mul, mul_one] at this; exact this.symm
+  have hcompl : (U.card : ℝ) + (univ.filter fun z => ¬ IsUnit (zv z)).card = (N : ℝ) - 1 := by
+    have := card_filter_add_card_filter_not (s := (univ : Finset (Fin (N - 1))))
+      (fun z => IsUnit (zv z))
+    rw [card_univ, Fintype.card_fin] at this
+    have h' : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    have h3 : ((U.card + (univ.filter fun z => ¬ IsUnit (zv z)).card : ℕ) : ℝ) =
+        ((N - 1 : ℕ) : ℝ) := by exact_mod_cast this
+    push_cast at h3; linarith
+  -- `G ≥ 1` off `U`, `G ≥ H` on `U`
+  have hGnon : ∀ z, ¬ IsUnit (zv z) → G z = 1 := by
+    intro z hz
+    have : ∀ ω₁, B.IdxHit ω₁ (zv z ^ 2) := by
+      intro ω₁; left; intro h
+      exact hz ((isUnit_pow_iff (by norm_num)).1 (isUnit_of_gcd_val h))
+    simp only [G, this, ↓reduceIte, B.ρ_sum]
+  have hGu : ∀ z, IsUnit (zv z) → ∑ ω₁, B.ρ ω₁ *
+      (if B.Hit (B.trial ω₁ (zv z ^ 2)) then (1 : ℝ) else 0) ≤ G z := by
+    intro z _
+    refine sum_le_sum fun ω₁ _ => ?_
+    have := B.ρ_nonneg ω₁
+    by_cases h : B.Hit (B.trial ω₁ (zv z ^ 2))
+    · have : B.IdxHit ω₁ (zv z ^ 2) := Or.inr h
+      simp [h, this]
+    · simp only [h, ↓reduceIte, mul_zero]; split_ifs <;> linarith
+  have hrate' := hrate
+  unfold TrialRate at hrate'
+  simp only [Units.val_pow_eq_pow_val] at hrate'
+  rw [hbij (fun w => ∑ ω₁, B.ρ ω₁ * (if B.Hit (B.trial ω₁ (w ^ 2)) then (1 : ℝ) else 0))]
+    at hrate'
+  · rw [← hUcard] at hrate'
+    have hsplit := sum_filter_add_sum_filter_not (univ : Finset (Fin (N - 1)))
+      (fun z => IsUnit (zv z)) G
+    have h1 : ∑ z ∈ U, ∑ ω₁, B.ρ ω₁ * (if B.Hit (B.trial ω₁ (zv z ^ 2)) then (1 : ℝ) else 0)
+        ≤ ∑ z ∈ U, G z := sum_le_sum fun z hz => hGu z (mem_filter.1 hz).2
+    have h2 : ∑ z ∈ univ.filter (fun z => ¬ IsUnit (zv z)), G z =
+        (univ.filter fun z => ¬ IsUnit (zv z)).card := by
+      rw [sum_congr rfl fun z hz => hGnon z (mem_filter.1 hz).2]; simp
+    have hp0 : 0 ≤ ((univ.filter fun z => ¬ IsUnit (zv z)).card : ℝ) := by positivity
+    rw [← hcompl]
+    nlinarith
+
+theorem card_filter_univ_eq_length {M : ℕ} (p : Fin M → Prop) [DecidablePred p] :
+    (univ.filter p).card = ((List.finRange M).filter fun m => decide (p m)).length := by
+  rw [← List.toFinset_card_of_nodup ((List.nodup_finRange M).filter _)]
+  congr 1; ext; simp
+
+/-- **T6.3 step 3 (count)** (`paper.txt:3893–3906`). Trial indices are i.i.d.; index `m` hits
+when `z_m` is not a unit, or `z_m` is a unit and the trial hits (probability `≥ p` since `z_m²` is
+then distributed as `t²`, `t ∼ Unif(G_N)`). If `16 R ≤ M p` and `R ≥ 8`, Chebyshev gives
+`Pr[#hits < R] ≤ 16/(15² R) < 1/100`; when `#hits ≥ R` the run is informative (the first hit
+that is not an accept ends it, and otherwise `R` accepts reach `finish`). -/
+theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
+    (hrate : B.TrialRate p) (hfin : B.FinishSpec) (hM : 16 * (B.R : ℝ) ≤ M * p) :
+    (99 / 100 : ℝ) * (N - 1) ^ M ≤ ∑ ω : Fin M → B.Ω₁, B.W ω *
+      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card := by
+  have hN1 : (0 : ℝ) < (N : ℝ) - 1 := by
+    have : (1 : ℝ) < N := by exact_mod_cast hN
+    linarith
+  have hcastN : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+  set π : B.Ω₁ × Fin (N - 1) → ℝ := fun a => B.ρ a.1 / ((N : ℝ) - 1) with hπ
+  set E : B.Ω₁ × Fin (N - 1) → Prop :=
+    fun a => B.IdxHit a.1 ((((a.2 : ℕ) + 1 : ℕ) : ZMod N) ^ 2) with hE
+  have hπ0 : ∀ a, 0 ≤ π a := fun a => div_nonneg (B.ρ_nonneg _) hN1.le
+  have hπ1 : ∑ a, π a = 1 := by
+    rw [Fintype.sum_prod_type]
+    simp only [hπ, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hcastN]
+    have : ∀ ω₁, ((N : ℝ) - 1) * (B.ρ ω₁ / ((N : ℝ) - 1)) = B.ρ ω₁ := fun ω₁ => by
+      field_simp
+    simp only [this, B.ρ_sum]
+  have hq : p ≤ ∑ a, if E a then π a else 0 := B.hit_mass hN hrate
+  have hbt := binomial_tail π hπ0 hπ1 E p hq M B.R hR hM
+  -- `R` hits make the run informative
+  have hinf : ∀ (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)),
+      B.R ≤ (univ.filter fun i => E (ω i, z i)).card → B.Informative (ω, z) := by
+    intro ω z h
+    have hne := B.scan_ne_fail hfin ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) []
+      (by simp) (by simp; omega) (by
+        simp only [List.length_nil, zero_add]
+        rw [← card_filter_univ_eq_length]; exact h)
+    unfold Informative
+    simp only
+    revert hne
+    unfold run
+    cases B.scan ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) [] <;> simp
+  -- transfer
+  have hle : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
+      (if B.R ≤ (univ.filter fun i => E (x i)).card then (1 : ℝ) else 0) ≤
+      ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
+      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) := by
+    refine sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hπ0 _)
+    split_ifs with h1 h2 <;> norm_num
+    exact h2 (hinf _ _ h1)
+  have heq : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
+      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) =
+      (∑ ω : Fin M → B.Ω₁, B.W ω *
+        (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card) /
+        ((N : ℝ) - 1) ^ M := by
+    rw [← Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow (Fin M) (fun _ => B.Ω₁)
+      (fun _ => Fin (N - 1))).symm _ _ (fun _ => rfl)]
+    rw [Fintype.sum_prod_type, sum_div]
+    refine sum_congr rfl fun ω _ => ?_
+    rw [card_filter, Nat.cast_sum, mul_sum, sum_div]
+    refine sum_congr rfl fun z _ => ?_
+    simp only [hπ, Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, prod_div_distrib,
+      prod_const, card_univ, Fintype.card_fin, W]
+    by_cases h : B.Informative (ω, z) <;> simp [h]
+  have hpow : (0 : ℝ) < ((N : ℝ) - 1) ^ M := pow_pos hN1 M
+  rw [heq, le_div_iff₀ hpow] at hle
+  linarith [mul_le_mul_of_nonneg_right hbt hpow.le]
 
 /-- A trial split comes from some trial; a `nonunit` output has `gcd(w_m, N) ≠ 1`. -/
 theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
