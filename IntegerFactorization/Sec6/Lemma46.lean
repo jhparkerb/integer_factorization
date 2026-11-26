@@ -94,6 +94,91 @@ theorem lemma_4_6_2_step_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
         3 * L13 P.N (-5) := by
   sorry
 
+/-- `ω(N) ≤ log₂ N`, as `ω(N) log 2 ≤ log N`. -/
+theorem card_primeFactors_mul_log_two_le (N : ℕ) :
+    (N.primeFactors.card : ℝ) * log 2 ≤ log N := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  have h1 : 2 ^ N.primeFactors.card ≤ ∏ p ∈ N.primeFactors, p := by
+    simpa using Finset.pow_card_le_prod N.primeFactors id 2
+      fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
+  have h2 : ∏ p ∈ N.primeFactors, p ≤ N := Nat.le_of_dvd hN (Nat.prod_primeFactors_dvd N)
+  have h3 : ((2 : ℕ) ^ N.primeFactors.card : ℝ) ≤ N := by exact_mod_cast h1.trans h2
+  have := log_le_log (by positivity) h3
+  rwa [Nat.cast_ofNat, log_pow] at this
+
+/-- `Λ_{1/3}(x) ≤ Λ_{2/3}(x)` once `Υ(x) ≥ 1`. -/
+theorem Lambda13_le_Lambda23 {x : ℝ} (hx : 1 < log x) (hU : 1 ≤ Ups x) :
+    Lambda13 x ≤ Lambda23 x := by
+  rw [Lambda13_eq_div hx, Lambda23_eq_div hx]
+  apply div_le_div_of_nonneg_left (by linarith) (by linarith)
+  nlinarith
+
+theorem six_le_exp_two : (6 : ℝ) ≤ exp 2 := by
+  have h := Real.exp_one_gt_d9
+  have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+  nlinarith
+
+/-- The sum of the L4.6(2) numerics. -/
+theorem lemma_4_6_2_numeric_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    16 * ((log P.N) ^ 2 * ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
+      (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2))) ≤ 1 / 80 := by
+  have hJ := Params.J_le hP hL
+  have hlogN := hL.logN
+  have hloglog := hL.loglog
+  unfold Params.llN
+  set x := log (log (P.N : ℝ)) with hx
+  have hlx : log (P.N : ℝ) = exp x := (exp_log (by linarith)).symm
+  set M := (P.J - 1) / 2 + 2 with hM
+  have hM' : (M : ℝ) ≤ 0.6 * x + 2 := by
+    have : 2 * M ≤ P.J + 4 := by omega
+    have : (2 * M : ℝ) ≤ P.J + 4 := by exact_mod_cast this
+    linarith
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+  have hb : 3 * logb 2 (P.N : ℝ) ≤ exp (x + 2) := by
+    rw [logb, hlx, exp_add]
+    have : 3 * (exp x / log 2) ≤ 6 * exp x := by
+      rw [mul_div_assoc', div_le_iff₀ (by linarith)]; nlinarith [exp_pos x]
+    nlinarith [six_le_exp_two, exp_pos x]
+  have hb1 : 1 ≤ 3 * logb 2 (P.N : ℝ) := by
+    have : 1 ≤ log (P.N : ℝ) / log 2 :=
+      (one_le_div (log_pos (by norm_num))).2 (by linarith [log_two_lt_d9])
+    rw [logb]; linarith
+  set c := 2 * exp (-25 * x ^ 2) with hc
+  have hc0 : 0 ≤ c := by positivity
+  have hx0 : 0 ≤ x := by linarith
+  have hterm : ∀ r ∈ Finset.range M, (3 * logb 2 (P.N : ℝ)) ^ r * c ≤ exp ((x + 2) * M) * c := by
+    intro r hr
+    have hr : (r : ℝ) ≤ M := by exact_mod_cast (Finset.mem_range.1 hr).le
+    apply mul_le_mul_of_nonneg_right _ hc0
+    calc (3 * logb 2 (P.N : ℝ)) ^ r ≤ exp (x + 2) ^ r := pow_le_pow_left₀ (by linarith) hb r
+      _ = exp (r * (x + 2)) := by rw [← exp_nat_mul]
+      _ ≤ exp ((x + 2) * M) := exp_le_exp.2 (by nlinarith)
+  have hsum := Finset.sum_le_card_nsmul _ _ _ hterm
+  rw [Finset.card_range, nsmul_eq_mul] at hsum
+  have hMe : (M : ℝ) ≤ exp x := by linarith [add_one_le_exp x]
+  have hM0 : (0 : ℝ) ≤ M := by positivity
+  have hexp : exp ((x + 2) * M) ≤ exp ((x + 2) * (0.6 * x + 2)) :=
+    exp_le_exp.2 (mul_le_mul_of_nonneg_left hM' (by linarith))
+  have hfin : log (P.N : ℝ) ^ 2 * ((M : ℝ) * (exp ((x + 2) * M) * c)) ≤ 2 * exp (-x ^ 2) := by
+    rw [hlx, hc]
+    calc exp x ^ 2 * ((M : ℝ) * (exp ((x + 2) * M) * (2 * exp (-25 * x ^ 2))))
+        ≤ exp x ^ 2 * (exp x * (exp ((x + 2) * (0.6 * x + 2)) * (2 * exp (-25 * x ^ 2)))) := by
+          gcongr
+      _ = 2 * exp (3 * x + (x + 2) * (0.6 * x + 2) - 25 * x ^ 2) := by
+          rw [show 3 * x + (x + 2) * (0.6 * x + 2) - 25 * x ^ 2 =
+            x + x + x + (x + 2) * (0.6 * x + 2) + (-25 * x ^ 2) by ring]
+          simp only [exp_add]; ring
+      _ ≤ 2 * exp (-x ^ 2) := by
+          gcongr; nlinarith
+  have hx2 : 2560 ≤ exp (x ^ 2) := by nlinarith [add_one_le_exp (x ^ 2)]
+  have hneg : exp (-x ^ 2) ≤ 1 / 2560 := by
+    rw [exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]; linarith
+  have hS : ∑ r ∈ Finset.range M, (3 * logb 2 (P.N : ℝ)) ^ r * c ≤
+      (M : ℝ) * (exp ((x + 2) * M) * c) := hsum
+  have hl0 : 0 ≤ log (P.N : ℝ) ^ 2 := sq_nonneg _
+  nlinarith [mul_le_mul_of_nonneg_left hS hl0]
+
 /-- **L4.6(2) step (numerics)** (`paper.txt:3361–3371`): the total failure probability
 (TV transfer, `¬B̃²_core`, the `gcd` events over the `ω(N)` primes `p ∣ N`, and Markov at level
 `|Q₀|/16` applied to `E[1_{B̃²_core}|Q₀ \ Q_good|] ≤ |Q₀|(6L_N(1/3,−5) + (ln N)² ∑ …)`) is
@@ -104,7 +189,32 @@ theorem lemma_4_6_2_step_numeric : EvParams fun P =>
       16 * (6 * L13 P.N (-5) + (log P.N) ^ 2 *
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
           (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2))) ≤ 1 / 10 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN,
+    eventually_polylog_L13_le 1 0 (ε := 1 / 2) (η := 1 / 160) (by norm_num) (by norm_num),
+    eventually_polylog_L13_le 2 0 (ε := 5 / 2) (η := 1 / 40) (by norm_num) (by norm_num),
+    eventually_polylog_L13_le 24 1 (ε := 5) (η := 1 / 40) (by norm_num) (by norm_num),
+    eventually_polylog_L13_le 96 0 (ε := 5) (η := 1 / 80) (by norm_num) (by norm_num)]
+    with N hL h1 h2 h3 h4 P hPN hP
+  subst hPN
+  have hS := lemma_4_6_2_numeric_sum hP hL
+  simp only [pow_zero, mul_one, one_mul, pow_one] at h1 h2 h3 h4
+  have hl1 : 1 < log (P.N : ℝ) := by linarith [hL.logN]
+  have h23 : L23 P.N (-1 / 2) ≤ L13 P.N (-1 / 2) := by
+    unfold L23 L13
+    rw [exp_le_exp]
+    have := Lambda13_le_Lambda23 hl1 (by linarith [hL.U])
+    linarith
+  have hω := card_primeFactors_mul_log_two_le P.N
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+  have hω' : (P.N.primeFactors.card : ℝ) ≤ 2 * (log P.N + 1) := by
+    have h0 : (0 : ℝ) ≤ P.N.primeFactors.card := by positivity
+    nlinarith
+  have hL5 : 0 ≤ L13 P.N (-5) := (exp_pos _).le
+  have : 12 * (P.N.primeFactors.card : ℝ) * L13 P.N (-5) ≤ 24 * (log P.N + 1) * L13 P.N (-5) := by
+    nlinarith [mul_le_mul_of_nonneg_right hω' hL5]
+  linarith
+
 
 /-! ### Assembly -/
 
