@@ -101,12 +101,59 @@ noncomputable def Params.adjPartners (P : Params) (g₀ g₁ q₀ : ℕ) (w₂ :
     Finset (ℤ × ℤ) :=
   ((P.Rq0 g₀ g₁ q₀).erase w₂).filter fun w₁ => AdjBins (P.slopeBin w₁) (P.slopeBin w₂)
 
+/-- Points of `R_{q₀}` lie in `B_{q₀}`, and `q₀` is in the top range. -/
+theorem Params.Rq0_facts {P : Params} {g₀ g₁ q₀ : ℕ} (hq : q₀ ∈ P.goodRootPrimes g₀ g₁)
+    {w : ℤ × ℤ} (hw : w ∈ P.Rq0 g₀ g₁ q₀) :
+    w ∈ P.Bq q₀ ∧ Int.gcd w.1 w.2 = 1 ∧ P.Q0 < 2 * q₀ ∧ q₀ ≤ P.Q0 := by
+  classical
+  have h1 := (Finset.mem_filter.1 hw).1
+  have h2 := Finset.mem_filter.1 h1
+  have h3 := (Finset.mem_filter.1 h2.1).1
+  have hq1 := (Finset.mem_filter.1 (Finset.mem_filter.1 hq).1).1
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Ioc.1 hq1
+  exact ⟨h3, h2.2, by omega, hhi⟩
+
 /-! ### Skeleton steps of Lemma 4.4(2) (Pass 1, D9) -/
 
 /-- **L4.4(2) step (`X_a^{(0)} ≤ 1`)**: Lemma 3.5(1). -/
 theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ c, C.X0a w c ≤ 1 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP q₀ hR w hw c
+  subst hPN; subst hCP
+  obtain ⟨hB, -, hq1, hq2⟩ := Params.Rq0_facts hR.2.2 hw
+  have hT := Params.root_case hP hL hq1 hq2 hB
+  obtain ⟨hu, -, -, -, hyB, -⟩ := hT
+  set y := (C.tuned0 w).2 with hy
+  set u := (C.tuned0 w).1 with hu'
+  have hu10 : 10 ≤ u := by
+    have : (10 : ℝ) ≤ u := le_trans (le_max_left _ _) hu
+    exact_mod_cast this
+  have hy100 : 2 ^ 100 ≤ y := by
+    obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+    have hl := hL.lam
+    have h1 : (2 : ℝ) ^ 100 ≤ (C.P.B : ℝ) ^ (0.99 : ℝ) := by
+      rw [rpow_def_of_pos hB0]
+      have h2 : (2 : ℝ) ^ 100 ≤ exp 100 := by
+        rw [show (100 : ℝ) = ((100 : ℕ) : ℝ) by norm_num, ← exp_one_pow]
+        exact pow_le_pow_left₀ (by norm_num) (by linarith [add_one_le_exp (1 : ℝ)]) _
+      exact h2.trans (exp_le_exp.2 (by clear h2; linarith))
+    have h3 : (2 : ℝ) ^ 100 ≤ (y : ℝ) := h1.trans hyB
+    have h4 : (((2 : ℕ) ^ 100 : ℕ) : ℝ) = (2 : ℝ) ^ 100 := by push_cast; ring
+    rw [← h4] at h3
+    exact Nat.cast_le.1 h3
+  unfold PolyCtx.X0a
+  set n := C.f c w.1 w.2
+  have hq : wt y u n ≤ 1 := by
+    rcases le_or_gt (wt y u n) 0 with h0 | h0
+    · linarith
+    have hn : 0 < n := by
+      by_contra h; unfold wt at h0; rw [if_neg h] at h0; exact lt_irrefl _ h0
+    have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
+    rw [e] at h0 ⊢
+    exact (lemma_3_5_1 y u n.toNat hy100 hu10 h0).2.2.2.1
+  exact_mod_cast hq
+
 
 /-- **L4.4(2) step (`μ_root`)** (`paper.txt:3080–3083`): "`|R_{q₀}| ≥ L_N(1/3,3.80)` and
 `ν₂(a) ≥ L_N(1/3,−0.47)` (Lemmas 2.8(4) and 3.5(3)) give `μ_root(q₀) ≥ L_N(1/3,3.30) > L_N(1/3,2.80)`,
@@ -121,7 +168,60 @@ theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
 `< M_bins` (`a/b = 8` would force `b = 1`). -/
 theorem lemma_4_4_2_step_bins : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, P.slopeBin w < P.Mbins := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP q₀ hR w hw
+  subst hPN; subst hCP
+  obtain ⟨hB, hg, hq1, hq2⟩ := Params.Rq0_facts hR.2.2 hw
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hl := hL.lam
+  -- `M_bins ≥ 1`
+  have hMb : 1 ≤ C.P.Mbins := by
+    have h := (Params.expWin_bounds hP.Mbins_win).1
+    have : (4 : ℝ) ≤ exp (19 / 100 * (C.P.Λ13h : ℝ)) := by
+      linarith [add_one_le_exp (19 / 100 * (C.P.Λ13h : ℝ))]
+    have : (1 : ℝ) ≤ C.P.Mbins := by linarith
+    exact_mod_cast this
+  -- `E > 8`
+  have hE : (8 : ℝ) < C.P.Efun q₀ := by
+    obtain ⟨hE0, -⟩ := Params.E_two_sided hP hL hBq hq2
+    have hK := Params.K_ge hP hL
+    have hq4 : (4 : ℝ) ≤ q₀ := by
+      have := Params.B_ge hP hL
+      have : 4 ≤ q₀ := by omega
+      exact_mod_cast this
+    have hs : (2 : ℝ) ≤ sqrt q₀ := by
+      rw [show (2 : ℝ) = sqrt 4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]]
+      exact sqrt_le_sqrt hq4
+    nlinarith
+  -- box: `3E ≤ 4a`, `a ≤ E`, `E ≤ 8b`
+  simp only [Params.Bq, Finset.mem_product, Finset.mem_Icc, Int.ceil_le] at hB
+  obtain ⟨⟨ha1, ha2⟩, hb1, -⟩ := hB
+  have qa2 : ((w.1 : ℤ) : ℝ) ≤ C.P.Efun q₀ := by exact_mod_cast ha2
+  have qb1 : (C.P.Efun q₀ : ℝ) ≤ 8 * w.2 := by
+    have : ((C.P.Efun q₀ : ℚ)) ≤ 8 * (w.2 : ℚ) := by linarith
+    exact_mod_cast this
+  have hb0 : (0 : ℝ) < w.2 := by linarith
+  -- `a < 8b`
+  have hlt : (w.1 : ℝ) < 8 * w.2 := by
+    rcases lt_or_eq_of_le (qa2.trans qb1) with h | h
+    · exact h
+    exfalso
+    have hz : w.1 = 8 * w.2 := by exact_mod_cast h
+    have hb1' : w.2 = 1 := by
+      have : Int.gcd (8 * w.2) w.2 = 1 := hz ▸ hg
+      rw [Int.gcd_mul_left_left] at this
+      have h0 : (0 : ℤ) ≤ w.2 := by exact_mod_cast hb0.le
+      omega
+    rw [hb1'] at qb1
+    push_cast at qb1
+    linarith
+  unfold Params.slopeBin
+  rw [Nat.floor_lt' (by omega)]
+  have hMb' : (1 : ℝ) ≤ C.P.Mbins := by exact_mod_cast hMb
+  have : (w.1 : ℝ) / w.2 - 3 < 5 := by rw [div_sub' (by linarith), div_lt_iff₀ hb0]; linarith
+  nlinarith
+
 
 /-- **L4.4(2) step (first moment)** (`paper.txt:3083–3086`): shifting `c̃⁽¹⁾` by
 `3∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`), Lemma 3.5(4)(a) gives
