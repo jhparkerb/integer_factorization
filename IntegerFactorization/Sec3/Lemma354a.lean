@@ -139,6 +139,13 @@ def AP4aHyp (P : Params) (y₁ u₀ z₀ R mAP : ℕ) : Prop :=
   AP4Hyp P y₁ u₀ z₀ mAP ∧ mAP ≤ QAP y₁ u₀ ∧ (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) ∧
     X0 z₀ R mAP * L13 P.N (-1 / 5) ≤ H mAP R ∧ H mAP R ≤ X0 z₀ R mAP * exp (-29 * P.llN ^ 2)
 
+theorem changeLevel_eq_of_sigma_eq {R : Type*} [CommMonoidWithZero R] {n a b : ℕ} (ha : a ∣ n)
+    (hb : b ∣ n) (ψ : DirichletCharacter R a) (ψ' : DirichletCharacter R b)
+    (h : (⟨a, ψ⟩ : Σ r : ℕ, DirichletCharacter R r) = ⟨b, ψ'⟩) :
+    DirichletCharacter.changeLevel ha ψ = DirichletCharacter.changeLevel hb ψ' := by
+  obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.1 h
+  rw [eq_of_heq h2]
+
 /-! ### Skeleton steps of Lemma 3.5(4)(a) (Pass 1, D9) -/
 
 /-- **L3.5(4a) step (parameters)** (`paper.txt:1661–1690`): `m_AP ≥ 1` and `X₀ > 0` (both
@@ -231,7 +238,18 @@ by part (2) (a character mod `m′` is determined by its primitive character). -
 theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       ((X1 P.N y₁ z₀ mAP).card : ℝ) ≤ (log P.N) ^ 83 := by
-  sorry
+  refine (lemma_3_5_2 hC.largeSieve hC.pnt).mono fun P _ h y₁ u₀ z₀ R mAP hA => ?_
+  classical
+  refine le_trans ?_ (h y₁ u₀ hA.1.1).1
+  have hinj : Set.InjOn (fun χ : DirichletCharacter ℂ (m' z₀ mAP) =>
+      (⟨χ.conductor, χ.primitiveCharacter⟩ : Σ r : ℕ, DirichletCharacter ℂ r))
+      (X1 P.N y₁ z₀ mAP : Set (DirichletCharacter ℂ (m' z₀ mAP))) := by
+    intro χ _ χ' _ he
+    rw [← χ.changeLevel_primitiveCharacter, ← χ'.changeLevel_primitiveCharacter]
+    exact changeLevel_eq_of_sigma_eq _ _ _ _ he
+  have := Finset.card_le_card_of_injOn _ (fun χ hχ => (Finset.mem_filter.1 hχ).2) hinj
+  exact_mod_cast this
+
 
 /-- **L3.5(4a) step (remaining characters)** (`paper.txt:1783–1844`): Mellin inversion
 (Lemma 3.1(2)), the tail `|t| > T_Mel`, the pointwise bound `|C₁,m′(χ, it)| ≤ θ_ls|P(y₁)|^{u₀}`
