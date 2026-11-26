@@ -247,6 +247,103 @@ theorem slice_eq (v : TNode) (p jj : Fin v.H.length → ℕ) (hD : C.NodeHyp (v.
 
 end PolyCtx
 
+/-! ### Size of the candidate children (used by `cancel_count`) -/
+
+namespace DescCtx
+
+/-- `|childPrimes(n, lo, hi, c)| · ln lo ≤ ln |n|`. -/
+theorem childPrimes_length_mul_log_le (n : ℤ) (lo hi : ℕ) (c : ℤ) (hlo : 1 ≤ lo) :
+    ((childPrimes n lo hi c).length : ℝ) * log lo ≤ log |(n : ℝ)| := by
+  classical
+  unfold childPrimes
+  rw [Finset.length_sort]
+  set S := (Finset.Ioc lo hi).filter fun p : ℕ =>
+    p.Prime ∧ (p : ℤ) ∣ n ∧ ¬ (p : ℤ) ∣ c ∧ Odd (n.natAbs.factorization p)
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : S = ∅ := by
+      ext p; simp [S]
+    simp [this]
+  have hdvd : ∏ p ∈ S, p ∣ n.natAbs := by
+    refine Finset.prod_primes_dvd _ (fun p hp => (Finset.mem_filter.1 hp).2.1.prime) ?_
+    intro p hp
+    exact Int.natCast_dvd.1 (Finset.mem_filter.1 hp).2.2.1
+  have hle : lo ^ S.card ≤ ∏ p ∈ S, p := by
+    rw [← Finset.prod_const]
+    exact Finset.prod_le_prod' fun p hp =>
+      (Finset.mem_Ioc.1 (Finset.mem_filter.1 hp).1).1.le
+  have h2 : lo ^ S.card ≤ n.natAbs := hle.trans (Nat.le_of_dvd (Int.natAbs_pos.2 hn) hdvd)
+  have h3 : ((lo : ℝ)) ^ S.card ≤ |(n : ℝ)| := by
+    rw [← Int.cast_abs, Int.abs_eq_natAbs]; exact_mod_cast h2
+  have hlo' : (0 : ℝ) < lo := by exact_mod_cast hlo
+  have := log_le_log (by positivity) h3
+  rwa [log_pow] at this
+
+end DescCtx
+
+namespace PolyCtx
+variable (C : PolyCtx)
+
+theorem f_abs_le (c : C.Vec) (a b : ℤ) (K E : ℝ) (hK : ∀ i, |(C.coeff c i : ℝ)| ≤ K)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (haE : (a : ℝ) ≤ E) (hbE : (b : ℝ) ≤ E) :
+    |(C.f c a b : ℝ)| ≤ (C.d + 1) * K * E ^ C.d := by
+  unfold f
+  push_cast
+  have hK0 : 0 ≤ K := le_trans (abs_nonneg _) (hK 0)
+  have ha' : (0 : ℝ) ≤ a := by exact_mod_cast ha
+  have hb' : (0 : ℝ) ≤ b := by exact_mod_cast hb
+  calc |∑ i : Fin (C.d + 1), (C.coeff c i : ℝ) * (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)|
+      ≤ ∑ i : Fin (C.d + 1), |(C.coeff c i : ℝ) * (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i : Fin (C.d + 1), K * E ^ C.d := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        rw [abs_mul, abs_mul, abs_pow, abs_pow, abs_of_nonneg ha', abs_of_nonneg hb']
+        have hi : (i : ℕ) + (C.d - i) = C.d := by have := i.2; omega
+        have : (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i) ≤ E ^ C.d := by
+          calc (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i) ≤ E ^ (i : ℕ) * E ^ (C.d - i) := ?_
+            _ = E ^ C.d := by rw [← pow_add, hi]
+          exact mul_le_mul (pow_le_pow_left₀ ha' haE _) (pow_le_pow_left₀ hb' hbE _)
+            (by positivity) (pow_nonneg (ha'.trans haE) _)
+        calc |(C.coeff c i : ℝ)| * (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)
+            = |(C.coeff c i : ℝ)| * ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)) := by ring
+          _ ≤ K * E ^ C.d := mul_le_mul (hK i) this (by positivity) hK0
+    _ = (C.d + 1) * K * E ^ C.d := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; push_cast; ring
+
+end PolyCtx
+theorem Params.M_add_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.M : ℝ) + 6 * P.W + 3 ≤ P.N := by
+  have hW : P.W ≤ P.M := Nat.div_le_self _ _
+  have hW' : (P.W : ℝ) ≤ P.M := by exact_mod_cast hW
+  have hMp := (Params.expWin_bounds hP.Mpre_win).2
+  have hM : (P.M : ℝ) = 3 * P.Mpre := by unfold Params.M; push_cast; ring
+  have hΛ := abs_le.1 hP.Λ23h_near
+  have h1 := hL.one_lt_log
+  have hU := hL.U
+  have hlog := hL.logN
+  have h23 : Lambda23 (P.N : ℝ) ≤ log P.N / 10 ^ 6 := by
+    rw [Lambda23_eq_div h1]
+    exact div_le_div_of_nonneg_left (by linarith) (by norm_num) hU
+  set x := 8 * (P.Λ23h : ℝ)
+  have hx : x + 13 ≤ log (P.N : ℝ) := by
+    have : x ≤ 8 * (log P.N / 10 ^ 6) + 8 := by simp only [x]; linarith
+    linarith
+  have hUl := Ups_le_log (le_trans (by linarith [Real.exp_one_lt_d9]) hlog)
+  have h23' : 1 ≤ Lambda23 (P.N : ℝ) := by
+    rw [Lambda23_eq_div h1, le_div_iff₀ (by linarith)]; linarith
+  have hex : 1 ≤ exp x := one_le_exp (by simp only [x]; linarith)
+  have he13 : (66 : ℝ) ≤ exp 13 := by
+    have := add_one_le_exp (13 : ℝ)
+    have h2 : exp 13 = exp 6.5 * exp 6.5 := by rw [← exp_add]; norm_num
+    have h4 : exp 6.5 = exp 3.25 * exp 3.25 := by rw [← exp_add]; norm_num
+    have h5 : (4.25 : ℝ) ≤ exp 3.25 := by linarith [add_one_le_exp (3.25 : ℝ)]
+    have h3 : (18 : ℝ) ≤ exp 6.5 := by rw [h4]; nlinarith
+    nlinarith
+  have hN : exp (x + 13) ≤ P.N := by
+    calc exp (x + 13) ≤ exp (log P.N) := exp_le_exp.2 hx
+      _ = P.N := exp_log (by linarith [hL.N_pos])
+  rw [exp_add] at hN
+  nlinarith
+
 /-! ### Skeleton steps (Pass 1, D9) -/
 
 /-- **Cancel step (acceptance probability)** (`paper.txt:3325–3330`): at a locally good node,
@@ -269,7 +366,157 @@ theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P �
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, ∀ w ∈ (DescCtx.mk C c c').aclean v,
         (((DescCtx.mk C c c').kids v w).length : ℝ) ≤ logb 2 P.N := by
-  sorry
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP hC _ v hv c hc c' hc' w hw
+  subst hPN; subst hCP
+  set P := C.P
+  set X := DescCtx.mk C c c'
+  obtain ⟨⟨pp, jj, hNH⟩, -, -⟩ := hv
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hNH.2.2.1
+  change P.B < v.q at hBq
+  change v.q ≤ P.Q0 at hqQ
+  -- `w ∈ B_q`
+  have hwB : w ∈ P.Bq v.q := by
+    have h1 := (Finset.mem_filter.1 hw).1
+    have h2 := (Finset.mem_filter.1 h1).1
+    have h3 := (Finset.mem_filter.1 h2).1
+    exact (Finset.mem_filter.1 (Finset.mem_filter.1 h3).1).1
+  obtain ⟨hw1, hw2⟩ := Params.Bq_nonneg hwB
+  have hlogN := hL.logN
+  have hN0 : (0 : ℝ) < P.N := hL.N_pos
+  have hN1 : (1 : ℝ) ≤ P.N := by
+    have := hL.N_pos
+    have h4 : 4 ≤ P.N := hP.four_le_N
+    exact_mod_cast (show 1 ≤ P.N by omega)
+  -- `E_q ≤ N`
+  have hEN : (P.Efun v.q : ℝ) ≤ P.N := by
+    have h1 := Params.E_le hP hL hBq hqQ
+    have h2 : (1 : ℝ) ≤ L13 P.N 6.9 := one_le_exp (by nlinarith [hL.lam])
+    have h3 : (v.q : ℝ) / L13 P.N 6.9 ≤ v.q := div_le_self (by positivity) h2
+    have h4 : (v.q : ℝ) ≤ P.N := by exact_mod_cast hqQ.trans Params.Q0_le_N
+    linarith
+  have hwE : (w.1 : ℝ) ≤ P.Efun v.q ∧ (w.2 : ℝ) ≤ P.Efun v.q := by
+    simp only [Params.Bq, Finset.mem_product, Finset.mem_Icc] at hwB
+    obtain ⟨⟨-, h1⟩, -, h2⟩ := hwB
+    have h2' : w.2 ≤ (P.Efun v.q : ℤ) := by
+      have : ((⌊(P.Efun v.q : ℚ) / 4⌋ : ℤ) : ℚ) ≤ (P.Efun v.q : ℚ) / 4 := Int.floor_le _
+      have h5 : ((⌊(P.Efun v.q : ℚ) / 4⌋ : ℤ) : ℚ) ≤ ((P.Efun v.q : ℤ) : ℚ) := by
+        push_cast; linarith [(show (0 : ℚ) ≤ P.Efun v.q by positivity)]
+      exact h2.trans (by exact_mod_cast h5)
+    exact ⟨by exact_mod_cast h1, by exact_mod_cast h2'⟩
+  -- coefficient bound
+  have hK := Params.M_add_le_N hP hL
+  have hcoef : ∀ (e : C.Vec), e ∈ C.Bt → ∀ i, |(C.coeff e i : ℝ)| ≤ P.N := by
+    intro e he i
+    have hei : |(e i : ℝ)| ≤ P.W := by
+      have := Fintype.mem_piFinset.1 he i
+      rw [Finset.mem_Icc] at this
+      rw [abs_le]; constructor
+      · have : (-(P.W : ℤ) : ℝ) ≤ e i := by exact_mod_cast this.1
+        push_cast at this; linarith
+      · exact_mod_cast this.2
+    have hcb : |(C.cbar i : ℝ)| ≤ P.M + 3 * P.W + 3 := by
+      unfold PolyCtx.cbar
+      split_ifs
+      · have h3 := hC.2.2.1 i
+        have : (C.hbar i : ℝ) < 3 := by exact_mod_cast h3
+        push_cast
+        rw [abs_of_nonneg (by positivity)]
+        have : (0 : ℝ) ≤ P.M + 3 * P.W := by positivity
+        linarith
+      · push_cast; rw [abs_of_nonneg (by positivity)]; linarith
+    unfold PolyCtx.coeff
+    push_cast
+    calc |(C.cbar i : ℝ) + 3 * e i| ≤ |(C.cbar i : ℝ)| + |3 * (e i : ℝ)| := abs_add_le _ _
+      _ ≤ P.M + 3 * P.W + 3 + 3 * P.W := by
+          rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3)]; linarith
+      _ ≤ P.N := by linarith
+  -- `d + 1 ≤ N`
+  have hΥ := abs_le.1 hP.Υh_near
+  have hUl := Ups_le_log (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
+  have hΥ0 : (0 : ℚ) ≤ P.Υh := by
+    have : (0 : ℝ) ≤ P.Υh := by linarith [hL.U]
+    exact_mod_cast this
+  have hd := (Params.d_bounds hΥ0).2
+  have hlN : log (P.N : ℝ) ≤ P.N - 1 := log_le_sub_one_of_pos hN0
+  have hdN : (C.d : ℝ) + 1 ≤ P.N := by
+    have : (C.d : ℝ) = P.d := rfl
+    linarith
+  -- values
+  have hfs : ∀ s : Side, |(X.fs s w : ℝ)| ≤ (P.N : ℝ) ^ (C.d + 2) := by
+    intro s
+    have hvec : X.vec s ∈ C.Bt := by
+      cases s
+      · exact (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1
+      · exact (Finset.mem_filter.1 (Finset.mem_filter.1 hc').1).1
+    have := C.f_abs_le (X.vec s) w.1 w.2 P.N (P.Efun v.q) (hcoef _ hvec) hw1 hw2 hwE.1 hwE.2
+    calc |(X.fs s w : ℝ)| ≤ (C.d + 1) * P.N * (P.Efun v.q : ℝ) ^ C.d := this
+      _ ≤ P.N * P.N * (P.N : ℝ) ^ C.d := by gcongr
+      _ = (P.N : ℝ) ^ (C.d + 2) := by ring
+  have hlog : ∀ x : ℝ, |x| ≤ (P.N : ℝ) ^ (C.d + 2) → log |x| ≤ (C.d + 2) * log P.N := by
+    intro x hx
+    rcases eq_or_ne x 0 with rfl | hx0
+    · simp; positivity
+    have := log_le_log (abs_pos.2 hx0) hx
+    rw [log_pow] at this; push_cast at this; exact this
+  have hCs : ∀ s : Side, log |((X.Cside v.ι v.q w s : ℤ) : ℝ)| ≤ (C.d + 2) * log P.N := by
+    intro s
+    refine hlog _ (le_trans ?_ (hfs s))
+    unfold DescCtx.Cside
+    split_ifs with hs
+    · subst hs
+      rw [← Int.cast_abs, ← Int.cast_abs, Int.abs_eq_natAbs, Int.abs_eq_natAbs]
+      exact_mod_cast Int.natAbs_ediv_le_natAbs _ _
+    · exact le_rfl
+  -- `B` and `d`
+  have hB1 : 1 ≤ P.B := le_trans (by norm_num) (Params.B_ge hP hL)
+  have hBlog := (Params.B_log hP hL).1
+  have hUΛ : Ups (P.N : ℝ) ≤ Lambda13 P.N := by
+    rw [← Ups_mul_loglog hL.one_lt_log]
+    have : (1 : ℝ) ≤ log (log P.N) := by linarith [hL.loglog]
+    nlinarith [hL.U]
+  have hl2 : log (2 : ℝ) < 0.7 := by have := log_two_lt_d9; linarith
+  have hl2' : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  have hdB : 2 * ((C.d : ℝ) + 2) * log 2 ≤ log P.B := by
+    have : (C.d : ℝ) = P.d := rfl
+    nlinarith [hL.lam]
+  have hlogB : 0 < log (P.B : ℝ) := by nlinarith
+  -- the children
+  have hcp : ∀ s : Side, (((DescCtx.childPrimes (X.Cside v.ι v.q w s) P.B
+      (P.ycap (P.bucket v.q)) 1).filter fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2).length : ℝ) * log P.B ≤
+      (C.d + 2) * log P.N := by
+    intro s
+    have h1 := DescCtx.childPrimes_length_mul_log_le (X.Cside v.ι v.q w s) P.B
+      (P.ycap (P.bucket v.q)) 1 hB1
+    have h2 : (((DescCtx.childPrimes (X.Cside v.ι v.q w s) P.B
+      (P.ycap (P.bucket v.q)) 1).filter fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2).length : ℝ) ≤
+        (DescCtx.childPrimes (X.Cside v.ι v.q w s) P.B (P.ycap (P.bucket v.q)) 1).length := by
+      exact_mod_cast List.length_filter_le _ _
+    calc _ ≤ ((DescCtx.childPrimes (X.Cside v.ι v.q w s) P.B (P.ycap (P.bucket v.q)) 1).length
+          : ℝ) * log P.B := mul_le_mul_of_nonneg_right h2 hlogB.le
+      _ ≤ _ := h1.trans (hCs s)
+  have hlogb : logb 2 (P.N : ℝ) = log P.N / log 2 := rfl
+  rw [hlogb, le_div_iff₀ hl2']
+  unfold DescCtx.kids
+  split_ifs
+  · simp only [List.length_append, List.length_map]
+    push_cast
+    have h1 := hcp v.ι
+    have h2 := hcp v.ι.other
+    set a := (((DescCtx.childPrimes (X.Cside v.ι v.q w v.ι) P.B
+      (P.ycap (P.bucket v.q)) 1).filter fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2).length : ℝ)
+    set b := (((DescCtx.childPrimes (X.Cside v.ι v.q w v.ι.other) P.B
+      (P.ycap (P.bucket v.q)) 1).filter fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2).length : ℝ)
+    have hab : (a + b) * log P.B ≤ 2 * ((C.d : ℝ) + 2) * log P.N := by nlinarith
+    have hlN0 : 0 ≤ log (P.N : ℝ) := by linarith
+    have hab0 : 0 ≤ a + b := by positivity
+    -- `(a + b) log 2 · log B ≤ 2(d+2) log 2 · log N ≤ log B · log N`
+    have : (a + b) * log 2 * log P.B ≤ log P.N * log P.B := by
+      nlinarith [mul_le_mul_of_nonneg_right hdB hlN0]
+    exact le_of_mul_le_mul_right this hlogB
+  · simp; positivity
+
 
 /-- **Cancel step (children)** (`paper.txt:3336–3352`): for a nice pick `a ∈ A_clean` and a
 candidate child `k`, the child's slices are the parent's slices cut by `f(a) = y`
