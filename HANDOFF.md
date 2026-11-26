@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **114** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **112** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -157,7 +157,16 @@
   * L4.4(2) `step_X0a`, `step_bins`; L4.4(1) `step_Xa` (`wt_nonneg`, `wt_le_one`,
     `Params.TunedGood.bounds`, now in `Sec3/Weight.lean`); L4.3 `step_det` (`inLam_rrat`).
   * L3.5(4a) `step_params`, `step_heavy_count` (`changeLevel_eq_of_sigma_eq`).
-* Next cheap targets: L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
+* Later in the session (audit **112**, **81** direct holes): L3.5(4a) `step_reduce`
+  (`w'_eq_weight`, AP window ↔ residue class bijection); L4.4(2) `step_mu`, L4.4(1) `step_mu`
+  (from L3.5(3) bounds/comparability, `latBoxPrim_card_ge`, `alg_X_range`, `root_X_range`,
+  `TunedGood.admissible`); L4.3 `step_primes` and T6.3 `step_6_3_p23_numeric` (new
+  `Asymp/PrimeCount.lean`: `primeCounting_half_ge` from C1, `card_Ioc_filter_prime`;
+  `Params.rootPrimes_card_ge`, `card_sqSub_mul_le`, `card_primeFactors_mul_log_le`,
+  pure real core `p23_real_ineq`). Gotcha: in long proofs with many `set`s, `linarith` /
+  `positivity` / `field_simp` can time out in `isDefEq`; use term-mode lemmas
+  (`mul_pos`, `div_le_div_of_nonneg_left`, ...) or move arithmetic to a standalone lemma.
+* Next cheap targets (older note): L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
   `gcd(z₀′, m′) = 1`), L4.6(2) `cancel_kid`/`cancel_acc`, `tree_local` (program union bound).
 
 ## Next steps
