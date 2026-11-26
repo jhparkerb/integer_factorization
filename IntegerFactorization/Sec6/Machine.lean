@@ -3,6 +3,7 @@ import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Model.Compile
+import IntegerFactorization.Sec6.Descent
 
 /-!
 # Definition 4.5, Lemma 4.6, Definition 6.1 and the proof of Theorem 1.1 at program level
@@ -53,14 +54,6 @@ def NotFail : Set (List ℤ) := {o | o.headD 0 ≠ 0}
 
 end FactorProgram
 
-/-- `f̃_{c̃}(X) = X^d + ∑_{i<d} cᵢ c_d^{d−1−i} Xⁱ`. -/
-noncomputable def PolyCtx.ftil (C : PolyCtx) (c : C.Vec) : ℤ[X] :=
-  X ^ C.d + ∑ i : Fin (C.d + 1), if (i : ℕ) < C.d then
-    Polynomial.C (C.coeff c i * C.coeff c (Fin.last _) ^ (C.d - 1 - i)) * X ^ (i : ℕ) else 0
-
-/-- `c_{ι,d}`. -/
-def PolyCtx.cd (C : PolyCtx) (c : C.Vec) : ℤ := C.coeff c (Fin.last _)
-
 /-- **L4.6(1)** deterministic tree size and cofactor bound, in cost form: the expected cost of
 `DescentTree` is at most `exp((ln ln N)²) L_N(1/3, 2.06)` times the cost of a call of `Factor`
 on an integer `≤ N^{1/10}` (plus `(ln N)^K`). Its space is `(ln N)^K` plus that of one such call. -/
@@ -75,34 +68,6 @@ theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
         (fp.descentP.worstSpace x : ℝ≥0∞) ≤
           ENNReal.ofReal ((logb 2 P.N) ^ K') + ⨆ (m : ℕ) (_ : S m),
             (fp.factorP.worstSpace [(m : ℤ)] : ℝ≥0∞) := by
-  sorry
-
-open Classical in
-/-- **L4.6(2)** global descent readiness: if `|Q₀(g₀,g₁)| ≥ (4/5)|P₀(g₀,g₁)|` and `μ` is any law on
-`L̃_N ∩ B̃` within `2 L_N(2/3, −1/2)` of `P_Lap` in total variation, then with `μ ⊗ μ`-probability
-`≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
-`|Q_good| ≥ (3/4)|P₀(g₀,g₁)|`, where `Q_good` is the set of `q₀ ∈ Q₀(g₀,g₁)` with
-`q₀ ∤ c_{1,d} c_{2,d}` and `Pr_ω[DescentTree(q₀) ≠ FAIL] ≥ 1 − (ln N)^{−2}`. -/
-theorem lemma_4_6_2 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    let fp := factorProgram pp
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
-      (C.g₀, C.g₁) ∈ P.Gbox →
-      4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
-      ∀ μ : C.Vec →₀ ℝ, (∀ c, 0 ≤ μ c) → (∀ c ∈ μ.support, c ∈ C.LNBt) →
-        μ.sum (fun _ m => m) = 1 →
-        (∀ S ⊆ C.LNBt, |∑ c ∈ S, μ c - C.P0 C.LNBt S| ≤ 2 * L23 P.N (-1 / 2)) →
-        let Good : C.Vec → C.Vec → Prop := fun c₁ c₂ =>
-          Int.gcd (C.cd c₁ * C.cd c₂) P.N = 1 ∧
-          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₁)).eval (C.cd c₁ * C.mN)) P.N = 1 ∧
-          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₂)).eval (C.cd c₂ * C.mN)) P.N = 1 ∧
-          3 * (P.rootPrimes C.g₀ C.g₁).card ≤ 4 *
-            ((P.goodRootPrimes C.g₀ C.g₁).filter fun (q₀ : ℕ) =>
-              ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
-              1 - (log P.N) ^ (-(2 : ℝ)) ≤
-                (fp.descentP.prob (FactorProgram.descentInput C q₀ c₁ c₂)
-                  FactorProgram.NotFail).toReal).card
-        (9 / 10 : ℝ) ≤ ∑ c₁ ∈ μ.support, ∑ c₂ ∈ μ.support,
-          if Good c₁ c₂ then μ c₁ * μ c₂ else 0 := by
   sorry
 
 /-- **T6.1** (§6 Step 1) zero-error correctness and termination: on every coin sequence,

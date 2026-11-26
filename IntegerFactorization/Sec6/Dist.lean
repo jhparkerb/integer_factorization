@@ -196,6 +196,43 @@ theorem valid_map (f : α → β) {d : Dist α} (hd : d.Valid) : (map f d).Valid
     rintro _ ⟨x, hx, rfl⟩; exact hd.1 x hx
   · unfold mass; rw [expect_map]; exact hd.2
 
+theorem valid_bind_all {d : Dist α} {f : α → Dist β} (hd : d.Valid) (hf : ∀ a, (f a).Valid) :
+    (bind d f).Valid := valid_bind hd fun a _ => hf a
+
+theorem valid_ite {c : Prop} [Decidable c] {a b : Dist α} (ha : c → a.Valid) (hb : ¬ c → b.Valid) :
+    (if c then a else b).Valid := by
+  split_ifs with h
+  · exact ha h
+  · exact hb h
+
+/-! ### Properties of all atoms -/
+
+/-- Every atom of `d` satisfies `Q`. -/
+def All (d : Dist α) (Q : α → Prop) : Prop := ∀ x ∈ d.atoms, Q x.2
+
+theorem all_pure {a : α} {Q : α → Prop} (h : Q a) : (pure a).All Q := by
+  simp [All, pure, h]
+
+theorem all_bind {d : Dist α} {f : α → Dist β} {Q : β → Prop} (h : ∀ a, (f a).All Q) :
+    (bind d f).All Q := by
+  intro z hz
+  simp only [bind, List.mem_flatMap, List.mem_map] at hz
+  obtain ⟨x, _, y, hy, rfl⟩ := hz
+  exact h x.2 y hy
+
+theorem all_map {d : Dist α} {f : α → β} {Q : β → Prop} (h : ∀ a, Q (f a)) :
+    (map f d).All Q := by
+  intro z hz
+  simp only [map, List.mem_map] at hz
+  obtain ⟨x, _, rfl⟩ := hz
+  exact h x.2
+
+theorem all_ite {c : Prop} [Decidable c] {a b : Dist α} {Q : α → Prop} (ha : c → a.All Q)
+    (hb : ¬ c → b.All Q) : (if c then a else b).All Q := by
+  split_ifs with h
+  · exact ha h
+  · exact hb h
+
 /-! ### Probabilities -/
 
 theorem prob_nonneg {d : Dist α} (hd : ∀ x ∈ d.atoms, 0 ≤ x.1) (P : α → Prop) :

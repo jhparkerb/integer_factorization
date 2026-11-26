@@ -47,6 +47,9 @@ import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.PhaseCore
+import IntegerFactorization.Sec6.Descent
+import IntegerFactorization.Sec6.Lemma46
+import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
