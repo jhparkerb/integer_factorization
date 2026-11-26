@@ -710,6 +710,9 @@ substitution.
 | 2026-11-25 | T6.3, D6.1 | `step_6_3` is about `factorProgram`, whose body is `sorry`, so it cannot be expanded. | Abstract layer: the outer phase as an experiment (`Sec6/PhaseCore.lean`), parametric in its subroutines, with interface hypotheses. The abstract phase draws exact uniforms; capped draws and their `o(1)` timeouts go to the refinement step `phaseP` ≥ abstract (to be stated). |
 | 2026-11-25 | T6.3 | Sanity check: `rootPrimes g₀ g₁ = ∅` when `g₀ g₁ = 0` (every `q` divides 0). | `step_6_3_p23_numeric`/`smoothRate` assume `g ∈ Gbox`. |
 | 2026-11-25 | D6 | Owner permission to review the paper critically before further formalization. | Review in `REVIEW.md`: (1) audit of the exponent ledger, (2) critical read of L3.5(4a) → L3.6(4) → L4.3 → L4.4 → L4.6(2). Lean work on the instantiation of T6.3 paused until the review is done. |
+| 2026-11-25 | C8 / D5 | `AKSSpec` (time `O(log¹¹)`, space `O(log⁷)`) is a Turing-machine figure; in the frame-local cost model every statement pays the frame size (`≥ r log n = log⁶ n` for AKS), so it is likely unsatisfiable, which would make `ClassicalInputs` false and `theorem_1_1_of_classical` vacuous (REVIEW.md §4). | `[!]` Proposed: existential exponents `(k_t, k_s)` with `k_t, k_s ≤ 60`; restate `lemma_5_1_3_sampler` budgets accordingly. Awaiting owner decision. |
+| 2026-11-25 | C2 | The Lean Brun–Titchmarsh counts primes in `(⌊u⌋, ⌊u+h⌋]`, not literally Montgomery–Vaughan's statement. | `[!]` Restate or add a derivation note (REVIEW.md §4). |
+| 2026-11-25 | L5.1(3) | Uses `ζ_F = ζ·L(·, χ_{D_F})` for quadratic `F` (Stark → Landau–Page), which is not among the classical inputs. | Proposed: add as C9 or schedule a proof. Awaiting owner decision. |
 ---
 
 ## 10. Progress log

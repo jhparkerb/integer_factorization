@@ -66,3 +66,43 @@ calls on `√N`-size numbers instead of a sieve, not a weakness of the descent.
   bookkeeping, not in the architecture. Formalization can resume; the analytic core (L3.5(4a),
   L3.6(4), L4.4) is where a residual error would most likely surface, so it should be
   expanded early (D9).
+
+## 4. Literature check of the classical inputs (`ClassicalInputs.lean`, C0′–C8)
+
+Purpose: every field is a hypothesis of `theorem_1_1_of_classical`. If one is false, the
+bundle is unsatisfiable and the main theorem becomes vacuous. Checked against the cited
+sources (from memory of the standard statements; page-level verification still to do).
+
+| Input | Source | Verdict | Notes |
+|---|---|---|---|
+| C1 PNT with error | de la Vallée Poussin; Davenport ch. 18 | ✅ | `Li` from 2; `C` absorbs small `x`. |
+| C2 Brun–Titchmarsh | Montgomery–Vaughan 1973, Thm 2 | 🟡 | MV state `π(x+y) − π(x) ≤ 2y/log y` for real `x`, `y > 1`. The Lean form counts primes in `(⌊u⌋, ⌊u+h⌋]`, an integer interval of length up to `⌈h⌉`, which can exceed `h`. Probably still true (MV's sharper `2y/(log y + 5/6)` covers the extra integer), but it is not literally the cited statement. **Fix:** state it for real endpoints (`π(x+h) − π(x)` with `Nat.primeCounting ⌊·⌋₊` is the same as primes in `(x, x+h]`, so only the claim “equal to MV” needs a line of proof), or weaken to `≤ 2(h+1)/log h`. |
+| C3 Pólya–Vinogradov | Montgomery–Vaughan, *Multiplicative NT I*, Thm 9.18 | ✅ | Strict `< √q log q` for primitive `χ`, `q > 1`. Spot checks `q = 3, 4, 5` are fine. |
+| C4 Landau–Page | Davenport ch. 14 | ✅ | At most one real primitive `χ` of conductor `≤ Z` with a zero `β ≥ 1 − c/log Z`. The trivial character (`r = 1`, `ζ`) has no real zero in `(0, 1)`, so it is harmless. |
+| C5 large sieve | Montgomery–Vaughan, Thm 7.13 | ✅ | `(N − 1 + Q²)` with weights `r/φ(r)`, the `r = 1` term included. |
+| C0′ Hecke continuation | classical | ✅ | Continuation is unique, so `dzeta` is well-defined. |
+| C6 Stark | Stark 1974, Lemmas 3 and 8 | ✅ | (a)/(b) Lemma 3: at most one zero in the box, real and simple, `n_E > 1`. (c) Lemma 8 for general `E` uses the normal closure (degree `≤ n!`); the existential `c_St` makes the Lean form weaker than any explicit version, which is safe. Check the exact form of Lemma 8 when verifying page-level. |
+| C7 effective Chebotarev | Lagarias–Odlyzko 1977, Thm 1.3 | ✅ | Range `log x ≥ 10 n_L (log d_L)²`; error `Li(x^{β₀})|C|/|G| + c₁x exp(−c₂ n_L^{−1/2} √log x)`. Both special cases (`E = K`; quadratic `E/K` with inert primes) match. |
+| **C8 AKS** | AKS 2004 + errata | ❌ **likely unsatisfiable as stated** | `AKSSpec` asks for time `O((log n)^11)` and space `O((log n)^7)` **in our frame-local cost model**, where every statement is charged the size of the current frame. AKS keeps polynomials of `r` coefficients (`r ≤ log⁵ n`), so the frame holds `≥ r log n = log⁶ n` bits. Even one linear pass over a polynomial costs `r · log⁶ n = log¹¹ n`, and AKS does `≈ √r log n · log n ≈ log^{4.5} n` polynomial exponentiation steps, each needing at least such a pass. That is `≥ log^{15} n` before schoolbook multiplication. The paper's `log¹¹` is a Turing-machine figure with fast multiplication; it does not transfer to our model. If no `Prog` meets `AKSSpec`, `ClassicalInputs` is false and `theorem_1_1_of_classical` is vacuous. |
+
+### Missing inputs (used by the paper but not in the bundle)
+
+* **Quadratic Dedekind zeta factorization.** L5.1(3) passes from Stark's conclusion
+  `ζ_F(β) = 0` (`F` quadratic) to Landau–Page, which is about `L(β, χ_D)` for a real primitive
+  character of conductor `|D_F|`. This needs `ζ_F = ζ · L(·, χ_{D_F})` and the identification of
+  the Kronecker character of `F` as a real primitive Dirichlet character of conductor `|D_F|`.
+  This is classical but not in Mathlib (as far as I know) and not in `ClassicalInputs`. Either
+  add it as an input (C9) or plan to prove it.
+* Everything else the proofs use (Minkowski bound, Dedekind–Kummer, Hadamard, Gauss's lemma,
+  Mertens-type bounds) is in Mathlib or elementary.
+
+### Budget slack for weakening C8
+
+The exponents of AKS matter in two places:
+* L5.1(3) sampler: each AKS test on `ℓ ≈ x_ch` costs `(log x_ch)^{k_t} = L(1/3, (8/15)k_t)`;
+* the budgets: Steps 1–2 must stay `≤ L(1/3, 37)` within the `L(1/3, 103.75)` phase cost
+  (slack `≈ 66`), space `≤ L(1/3, 38)`.
+
+So any `k_t ≤ 60`, `k_s ≤ 60` keeps the main theorem's constants (`105`, `40`). The statement of
+`lemma_5_1_3_sampler` (`L(1/3, 7)` time, `L(1/3, 4)` space) would become
+`L(1/3, (8/15)k_t + 1)` and `L(1/3, (8/15)k_s + 1)`.
