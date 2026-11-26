@@ -203,7 +203,7 @@ Lemma 4.2(2),(4) give `P_Lap(p ∣ c_{ι,d}) ≤ e^{1/16}(2/B + L_N(1/3,−5)) �
 theorem lemma_4_6_2_step_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → P.B < p → ¬ p ∣ C.g₀ * C.g₁ →
       C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.cd c) ≤ 3 * L13 P.N (-5) := by
-  sorry
+  exact shiftSteps_lead
 
 /-- **L4.6(2) step (derivative)** (`paper.txt:3300–3311`): for a prime `p ∣ N`,
 `g₁^{d−1} f̃′_ι(c_{ι,d} m_N) ≡ c_{ι,d}^{d−2} ∂f_ι/∂X(g₀,g₁) (mod N)`; the shift
@@ -214,7 +214,7 @@ theorem lemma_4_6_2_step_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       C.P0 C.LNBt (C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
           (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) ≤
         3 * L13 P.N (-5) := by
-  sorry
+  exact shiftSteps_deriv
 
 /-- `Λ_{1/3}(x) ≤ Λ_{2/3}(x)` once `Υ(x) ≥ 1`. -/
 theorem Lambda13_le_Lambda23 {x : ℝ} (hx : 1 < log x) (hU : 1 ≤ Ups x) :

@@ -58,6 +58,8 @@ import IntegerFactorization.Sec6.Budget
 import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec6.Descent
+import IntegerFactorization.Sec6.ShiftCore
+import IntegerFactorization.Sec6.ShiftSteps
 import IntegerFactorization.Sec6.Lemma46Tree
 import IntegerFactorization.Sec6.TreeCancel
 import IntegerFactorization.Sec6.TreeNode

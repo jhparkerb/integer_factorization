@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.TreeNode
 import IntegerFactorization.Sec4.Lemma421
 import IntegerFactorization.Sec4.Lemma43
+import IntegerFactorization.Sec6.ShiftSteps
 
 /-!
 # Lemma 4.6(2), one telescoping level at the root (`paper.txt:3313–3360`) — `tree_root_cancel`
@@ -1155,7 +1156,83 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       ∀ p : ℕ, p.Prime → P.B < p → p ≤ P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
         C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.f c w.1 w.2) ≤ 3 * L13 P.N (-5) := by
-  sorry
+  classical
+  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine (shift_prob.and (shift_basic.and (two_Y2_lt_Q0.and hLN))).mono
+    fun P hP ⟨hsp, ⟨hd2, hN0, hB⟩, hY2, hL⟩ => ?_
+  intro C hCP hHyp hg q₀ hq₀ w hw p hp hBp hpY hpb
+  subst hCP
+  obtain ⟨-, hg0, -, hg1, hcop⟩ := C.g_facts hHyp
+  obtain ⟨hg0', hg0'', hg1', hg1'', -⟩ := C.g_facts hHyp
+  have hCN : C.N ≠ 0 := hN0
+  have hd2' : 2 ≤ C.d := hd2
+  obtain ⟨haB, hgcd, hq1, hq2⟩ := Params.Rq0_facts hq₀ hw
+  have hR := Finset.mem_filter.1 hw
+  have hlat : w ∈ C.P.latBoxPrim q₀ (Params.rrat C.g₀ C.g₁ q₀) := hR.1
+  obtain ⟨hgN, hwt, hsf⟩ := hR.2
+  have hInL : Params.InLam q₀ (Params.rrat C.g₀ C.g₁ q₀) w :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 hlat).1).2
+  have hqr := (Finset.mem_filter.1 hq₀).1
+  obtain ⟨-, hqp, hqd⟩ := Finset.mem_filter.1 hqr
+  have hqg1 : ¬ q₀ ∣ C.g₁ := fun h => hqd (dvd_mul_of_dvd_right h _)
+  have hdvd := dvd_of_inLam_rrat hqp hqg1 hInL
+  set n : ℤ := w.1 * C.g₁ - w.2 * C.g₀ with hn
+  set z : ℤ := n / q₀ with hz
+  have hzz : z = Params.zab C.g₀ C.g₁ q₀ w := rfl
+  have hnz : n = q₀ * z := (Int.mul_ediv_cancel' hdvd).symm
+  have hz1 : 0 < z := by
+    by_contra h; rw [← hzz] at hwt; unfold wt at hwt; rw [if_neg h] at hwt
+    exact lt_irrefl _ hwt
+  -- `p ∤ z` since `z` is `B`-smooth
+  have hzq : ((z : ℤ) : ℚ) = ((n : ℤ) : ℚ) / q₀ := by
+    rw [hz, Int.cast_div hdvd (by exact_mod_cast hqp.ne_zero)]; push_cast; rfl
+  have hTr := Params.rat_case hP hL hq1 hq2 haB hg0' hg0'' hg1' hg1''
+  rw [← hzq] at hTr
+  obtain ⟨hy100, hu10⟩ := hTr.bounds hP hL
+  obtain ⟨-, -, -, hysY, -⟩ := hTr
+  have hYJ : C.P.Y C.P.J = C.P.B := Params.Y_of_ge hP hL le_rfl
+  have hpz : ¬ (p : ℤ) ∣ z := by
+    intro h
+    have e : ((z.toNat : ℕ) : ℤ) = z := Int.toNat_of_nonneg hz1.le
+    have hwt' : 0 < wt (C.P.tuned ((z : ℤ) : ℚ) C.P.J).2 (C.P.tuned ((z : ℤ) : ℚ) C.P.J).1
+        ((z.toNat : ℕ) : ℤ) := by rw [e]; exact hwt
+    have hS := (lemma_3_5_1 _ _ z.toNat hy100 hu10 hwt').1
+    have hdz : p ∣ z.toNat := by
+      have : (p : ℤ) ∣ ((z.toNat : ℕ) : ℤ) := by rw [e]; exact h
+      exact Int.natCast_dvd_natCast.1 this
+    have hpm : p ∈ z.toNat.primeFactors :=
+      Nat.mem_primeFactors.2 ⟨hp, hdz, by omega⟩
+    have := hS p hpm
+    omega
+  have hpq : ¬ (p : ℤ) ∣ (q₀ : ℤ) := by
+    intro h
+    have := (Nat.prime_dvd_prime_iff_eq hp hqp).1 (Int.natCast_dvd_natCast.1 h)
+    omega
+  have hn' : ¬ (p : ℤ) ∣ n := by rw [hnz]; exact not_dvd_mul_int hp hpq hpz
+  have hk : ¬ (p : ℤ) ∣ 3 * (w.2 ^ (C.d - 1) * n) :=
+    not_dvd_mul_int hp (not_dvd_three hB hBp) (not_dvd_mul_int hp (not_dvd_pow_int hp hpb _) hn')
+  have hm := C.mN_mul hCN hcop
+  let i1 : Fin (C.d + 1) := ⟨1, by omega⟩
+  let i0 : Fin (C.d + 1) := ⟨0, by omega⟩
+  have hij : i1 ≠ i0 := by simp [i1, i0, Fin.ext_iff]
+  refine hsp C rfl hHyp (C.vecSh i1 i0) (fun c => (p : ℤ) ∣ C.f c w.1 w.2) p ?_
+    (C.linf_vecSh_le hij (by omega) (by omega)) hBp ?_
+  · rw [C.latHom_vecSh, ← hm]
+    simp [i1, i0]
+  · intro c
+    have hfe : ∀ u ∈ Finset.Icc (-(C.P.shiftU0 : ℤ)) C.P.shiftU0,
+        ((p : ℤ) ∣ C.f (c + u • C.vecSh i1 i0) w.1 w.2) ↔
+          (p : ℤ) ∣ C.f c w.1 w.2 + (3 * (w.2 ^ (C.d - 1) * n)) * u := by
+      intro u _
+      have : C.f (c + u • C.vecSh i1 i0) w.1 w.2 =
+          C.f c w.1 w.2 + (3 * (w.2 ^ (C.d - 1) * n)) * u := by
+        rw [C.f_shift hd2' c u]; simp only [hn]; ring
+      rw [this]
+    have := card_dvd_le p hp (3 * (w.2 ^ (C.d - 1) * n)) (C.f c w.1 w.2) hk C.P.shiftU0
+    rw [Finset.filter_congr hfe]
+    exact this
 
 /-- **Root bad step (numerics)** (`paper.txt:3353–3355`): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 2L_N(1/3,−0.4) + 9 log₂N · L_N(1/3,−5) ≤ 2e^{−25(ln ln N)²}`. -/
