@@ -15,8 +15,8 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 104 declarations depend on `sorryAx`. 90 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3 and L3.6(4) skeletons (D9).
+* **Audit:** 112 declarations depend on `sorryAx`. 96 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4) and L3.5(4a) skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -102,7 +102,8 @@ Mathlib contribution.
 | `Sec3/Gevrey.lean` | `lemma_3_1` | L3.1 |
 | `Sec3/HybridLargeSieve.lean` | `lemma_3_2` | L3.2 |
 | `Sec3/Brun.lean` | `lemma_3_3_1`, `lemma_3_3_2` | L3.3 |
-| `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4a`, `lemma_3_5_4b` | L3.5(2–4) |
+| `Sec3/APAsymptotic.lean` | `lemma_3_5_2`, `lemma_3_5_3_bounds`, `lemma_3_5_3_continuity`, `lemma_3_5_3_comparability`, `lemma_3_5_4b` | L3.5(2,3,4b) |
+| `Sec3/Lemma354a.lean` | skeleton steps `lemma_3_5_4a_step_params`, `_step_reduce`, `_step_prin`, `_step_heavy_each`, `_step_heavy_count`, `_step_rest`, `_step_numeric` | L3.5(4a) |
 | `Sec3/LatticeBox.lean` | `lemma_3_6_1`, `lemma_3_6_2`, `lemma_3_6_3` | L3.6(1–3) |
 | `Sec3/Lemma364.lean` | skeleton steps `lemma_3_6_4_step_A0`, `_step_N`, `_step_i`, `_step_iii`, `_step_ii`, `_step_clean`, `_step_wedge`, `_step_flat_large`, `_step_fpp_lower`, `_step_fpp_upper`, `_step_numeric` | L3.6(4) |
 | `Sec3/Algorithms.lean` | `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` | P2.3(1c), L3.5(1), L3.6(2) |
@@ -555,15 +556,19 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
     rate);
   - [ ] local limit theorem for `∑ ln pᵢ` (Fourier inversion);
   - [ ] continuity and comparability.
-- [s] **L3.5(4a)** Siegel-free short-interval AP asymptotic — **hard**
-  lean: `lemma_3_5_4a` (with `AP4Hyp`, `avgW`)
-  deps: L3.1, L3.3, L3.5(1–3), T0.6, C1, C3, C5 · paper: 1661–1908 · size: XL
-  - [ ] reduction to `m′ = m_AP/g_AP`;
-  - [ ] ψ± smoothing and orthogonality decomposition `M_prin + X₁ + X₂`;
-  - [ ] principal term via L3.3(1), the `φ(m′)` cancellation;
-  - [ ] heavy characters via L3.3(2);
-  - [ ] remaining characters via Mellin inversion and L3.5(2);
-  - [ ] assembly.
+- [e1] **L3.5(4a)** Siegel-free short-interval AP asymptotic — **hard**
+  lean: `Sec3/Lemma354a.lean` :: `lemma_3_5_4a`, `lemma_3_5_4a_step_orth` ✅, `AP4a.Sig_mono` ✅ (defs `AP4Hyp`, `avgW` in `APAsymptotic`; in `Lemma354a`: `AP4aHyp`, namespace `AP4a`: `g`, `m'`, `z'`, `H`, `X0`, `δ1`, `η1`, `F`, `D`, `redReps`, `w'`, `Sig`, `Mψ`, `Sχ`, `charSum`, `Xall`, `X1`, `X2`, `CutoffPair`)
+  deps: L3.1, L3.3, L3.5(1–3), T0.6, C1, C3, C5 · paper: 1661–1846 · size: XL
+  Depth 1 (2026-11-26): sandwich `Σ₋ ≤ Σ ≤ Σ₊`, orthogonality (`step_orth`, proved), split
+  `X₁ ∪ X₂`, and the `¼ + ¼ + ¼` assembly proved from 7 steps.
+  - [s] `step_params` — `m_AP ≥ 1`, `X₀ > 0`, `δ₁ ∈ (0,1/2]`, `η₁ ∈ (0,1/8]`
+  - [s] `step_reduce` — `(2R+1)(4u₀)!·avgW = Σ_{1_{[1,1+δ₁]}}` (reduction to `m′`, `g_AP ∣ m₁`)
+  - [x] `step_orth` — `Σ_ψ = φ(m′)^{−1}(M_ψ + ∑_{χ≠χ₀} χ(z₀′)^{−1}S_ψ(χ))` (proved)
+  - [s] `step_prin` — `|M±/D − ν(z₀)| ≤ ¼e^{−27(ln ln N)²}ν` (L3.3(1), L3.5(3), L3.1(1))
+  - [s] `step_heavy_each` — `|S±(χ)|/D ≤ e^{−34(ln ln N)²}ν` for `χ ∈ X₁` (L3.3(2), partial summation)
+  - [s] `step_heavy_count` — `|X₁| ≤ (ln N)^83` (L3.5(2))
+  - [s] `step_rest` — `|∑_{X₂}|/D ≤ ¼e^{−27(ln ln N)²}ν` (Mellin, `θ_ls`, `L²` count, L3.5(2),(3))
+  - [s] `step_numeric` — `(ln N)^83e^{−34(ln ln N)²} ≤ ¼e^{−27(ln ln N)²}`
 - [s] **L3.5(4b)** unconditional upper bound for every `m_AP`
   lean: `lemma_3_5_4b`
   deps: L3.3(1), C2, L3.5(3) · paper: 1909–1936 · size: M
@@ -804,6 +809,7 @@ substitution.
 | 2026-11-26 | L4.4(1) | Skeleton: the paper proves the moment bounds under `P₀` and transfers them to `P_Lap` at the end ("preserving every stated inequality", `paper.txt:3125–3128`). | Moment steps are stated for both laws with the paper's constants; at depth 2 each splits into its `P₀` part and the transfer (L4.2(3)(c)). If the transfer loses a constant, log it here. `lemma_4_4_1` moved to `Sec4/Lemma441.lean` (statement unchanged; no users). |
 | 2026-11-26 | L4.3 | Skeleton (D9) statement choices. | `lemma_4_3` moved to `Sec4/Lemma43.lean` (statement unchanged; no users). Blocks: `blockIdx g = ⌊(g−G)M_G/(G+1)⌋`. "Non-rounding-boundary" is made precise in `Bstar`: the tuned pair of `z_{a,b}` equals `(ū, ȳ)` on all of `I` (with `z` rational, so it is defined off the lattice too). `Prune` counts only pairs with `Y_{a,b} ≠ 0` (weaker than the paper's count, enough). The paper's `≤ 1/300` per `(q₀, I)` is stated as a count (`300·#fail ≤ |I|`) and summed over sub-blocks, so unequal block sizes need no argument. `step_primes` packages "`|Q_exc| = o(Q₀/ln Q₀)`" plus the `q₀ ∣ 3Ng₀g₁` primes with the constants the Markov step needs. |
 | 2026-11-26 | L3.6(4) | Skeleton (D9) statement choices. | `lemma_3_6_4` moved to `Sec3/Lemma364.lean` (statement unchanged; no users). `A_clean` is explicit (`AcleanSet`: `4·badCount ≤ |A⁰_clean|`). `step_ii` absorbs the union over the `2r` pairs `(t, Y)` and the two `e^{−150(ln ln N)²}` sub-deletions into one bound `e^{−38(ln ln N)²}|A₀|`. `f♭` is taken with `V = r + 1` (`fflat`), `f'' = f / gcd(f,3)` (`fpp`); `step_fpp_upper` is the general inequality `f'' ≤ f♭K₀^rE_gcd^r L_N(1/3,4.01)` (no assumption `f♭ ≤ H₀`), so the paper's contradiction is the numeric `H₀K₀^rE_gcd^r L_N(1/3,4.01) < L_N(1/3,10.6)`. The paper's final `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|` needs `4L_N(1/3,1.50) ≤ (e^{−34} − e^{−35})L_N(1/3,3.99)` (in `step_numeric`). `markov_count` moved here from `Sec4/Lemma43.lean`. |
+| 2026-11-26 | L3.5(4a) | Skeleton (D9) statement choices. | `lemma_3_5_4a` moved to `Sec3/Lemma354a.lean` (statement unchanged; no users). All sums over `n′` run over `[1, 2z₀]` (contains every support: `ψ₊` lives on `g n′/X₀ ∈ [1/2, 2]`, `X₀ ≤ z₀`). The principal character's sum is `M_ψ` without coprimality (`w′(n′) ≠ 0` forces `gcd(n′, m′) = 1`). `X₁` = nonprincipal `χ mod m′` with `(cond χ, χ*) ∈ X_heavy`, `X₂` = the rest. Lemma 3.1 enters through `CutoffPair` (its conclusion, as a predicate); steps hold for both `ψ₋`, `ψ₊`. The heavy bullet is split into `heavy_each`, `heavy_count`, `numeric`. The paper's `χ(z₀′)` is read as `χ̄(z₀′) = χ(z₀′^{−1})`. Sanity: `m_AP = 0`, `R = 0`, `X₀ ≤ 0` are excluded by the hypotheses (`step_params`; cf. REVIEW.md); `m′ = 1` is fine (`X_all = ∅`). |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -834,6 +840,7 @@ substitution.
 | 2026-11-26 | L4.4(1) `[e1]` | 72 (64 direct holes) | `lemma_4_4_1` (moved to `Sec4/Lemma441.lean`) proved modulo 8 steps; pair classification, variance, Chebyshev, `E_sk` sum in Lean; `E2` calculus moved to `Sec4/Concentration.lean`. Sanity: `lap = true` steps need `Z₀(U ∩ L̃_N) > 0` (true by L4.2(3)(b)); the assembly derives it from `step_first_lower`. |
 | 2026-11-26 | L4.4(2) `[e1]` | 80 (71 direct holes) | `lemma_4_4_2` (moved to `Sec4/Lemma442.lean`, statement unchanged) proved modulo 8 steps; adjacent-bin pair count derived from `RationallyGood` (needs `step_bins`); `E0` calculus with `E0_cheb`. |
 | 2026-11-26 | L3.6(4) `[e1]` | 104 (90 direct holes) | `lemma_3_6_4` (moved to `Sec3/Lemma364.lean`) proved modulo 11 steps; union of the five deletions (`lemma_3_6_4_A0clean`), the `f♭` dichotomy (`flat_small`, `sbad_pairs`), Markov by double counting of ordered pairs, partner count. |
+| 2026-11-26 | L3.5(4a) `[e1]` | 112 (96 direct holes) | `lemma_3_5_4a` (moved to `Sec3/Lemma354a.lean`) proved modulo 7 steps; reduction, sandwich (`Sig_mono`), orthogonality (`step_orth`, proved via `DirichletCharacter.sum_char_inv_mul_char_eq`), `X₁/X₂` split, assembly. |
 | 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
 ---
 
@@ -850,7 +857,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 3. **L4.4(1)**, then **L4.4(2)** (2946–3128). **L4.4(1), L4.4(2) done to depth 1, 2026-11-26.**
 4. **L4.3** level-0 rational smoothing (2591–2854). **Done to depth 1, 2026-11-26.**
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277). **Done to depth 1, 2026-11-26.**
-6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908).
+6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908). **Done to depth 1, 2026-11-26.**
 7. **L5.1(3)** certification probability (3464–3530).
 8. **T6.2, T6.4** exponent bookkeeping: carry the per-phase exponents through, so a constant that
    does not close shows up now.
@@ -872,7 +879,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | L4.4(2) | 1 | 8 (`step_X0a`, `step_mu`, `step_bins`, `step_first`, `step_far`, `step_adj`, `step_esk`, `step_numeric`) | — |
 | L4.3 | 1 | 9 (`step_box`, `step_primes`, `step_skew`, `step_mu`, `step_var`, `step_prune`, `step_det`, `step_bins`, `step_numeric`) | — |
 | L3.6(4) | 1 | 11 (`step_A0`, `step_N`, `step_i`, `step_iii`, `step_ii`, `step_clean`, `step_wedge`, `step_flat_large`, `step_fpp_lower`, `step_fpp_upper`, `step_numeric`) | — |
-| L3.5(4a) | 0 | — | — |
+| L3.5(4a) | 1 | 7 (`step_params`, `step_reduce`, `step_prin`, `step_heavy_each`, `step_heavy_count`, `step_rest`, `step_numeric`) | — |
 | L5.1(3) | 0 | — | — |
 | T6.2, T6.4 | 0 | — | — |
 

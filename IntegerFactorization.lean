@@ -33,6 +33,7 @@ import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Sec3.LatticeBox
 import IntegerFactorization.Sec3.Lemma364
+import IntegerFactorization.Sec3.Lemma354a
 import IntegerFactorization.Sec4.Laplace
 import IntegerFactorization.Alg.GaussMod
 import IntegerFactorization.Sec4.Lemma421

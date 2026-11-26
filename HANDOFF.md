@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **104** declarations depend on `sorryAx`
-  (90 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **112** declarations depend on `sorryAx`
+  (96 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -74,8 +74,17 @@
 * `markov_count` moved from `Sec4/Lemma43.lean` to `Sec3/Lemma364.lean` (Lemma43 imports it).
 * Statement choices in `PLAN.md` §9 (L3.6(4) row).
 
+## Work done in the sixth session
+* **L3.5(4a) depth 1** (`Sec3/Lemma354a.lean`, new; `lemma_3_5_4a` moved there from
+  `Sec3/APAsymptotic.lean`, statement unchanged): proved from 7 sorried steps (`step_params`,
+  `_reduce`, `_prin`, `_heavy_each`, `_heavy_count`, `_rest`, `_numeric`). Proved here: the
+  sandwich `Σ₋ ≤ Σ ≤ Σ₊` (`AP4a.Sig_mono`), orthogonality mod `m′` (`lemma_3_5_4a_step_orth`, via
+  Mathlib's `DirichletCharacter.sum_char_inv_mul_char_eq`), the split `X_all = X₁ ∪ X₂`, and the
+  `¼ + ¼ + ¼` assembly. Lemma 3.1 enters through `AP4a.CutoffPair` (its conclusion as a predicate).
+* Statement choices in `PLAN.md` §9 (L3.5(4a) row).
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): L3.5(4a), L5.1(3). Then expand
+1. Continue Pass 1 (`PLAN.md` §11.1): L5.1(3). Then expand
    `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
@@ -104,6 +113,9 @@
   `L13 P.N (-0.14)` and `P.A0clean …`); finish with `convert h' using 2`.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
+* Characters mod `m′`: `DirichletCharacter.fintype` needs `import Mathlib.NumberTheory.DirichletCharacter.Orthogonality`.
+  `Finset.filter_ne'` may fail to rewrite through a classical `Decidable` instance; use
+  `Finset.sum_congr (by ext; simp)` instead. `Nat.Coprime.mul` does not exist: `Nat.Coprime.mul_left`.
 * `lake env lean File.lean` uses the *built* oleans of imports: after editing an imported file
   (e.g. `Dist.lean`), rebuild it first with `lake build`.
 * `PolyCtx.N` is an `abbrev` for `C.P.N`, but `omega` does not see through it: use

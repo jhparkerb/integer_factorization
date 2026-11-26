@@ -119,15 +119,7 @@ def AP4Hyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
   P.Admissible y₁ u₀ ∧ (omega mAP : ℝ) ≤ 2 * log P.N ∧
     (Nat.gcd z₀ mAP : ℝ) ≤ (y₁ : ℝ) ^ ((3 : ℝ) / 10) ∧ |4 * u₀ * (log y₁ - κ0) - log z₀| ≤ 2
 
-/-- **L3.5(4)(a)** Siegel-free short-interval AP asymptotic. -/
-theorem lemma_3_5_4a (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
-      mAP ≤ QAP y₁ u₀ → (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) →
-      let H : ℝ := 2 * mAP * R
-      let X₀ : ℝ := (z₀ : ℝ) - mAP * R
-      X₀ * L13 P.N (-1 / 5) ≤ H → H ≤ X₀ * exp (-29 * P.llN ^ 2) →
-      |avgW y₁ u₀ z₀ mAP R - nu z₀ y₁ u₀| ≤ exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  sorry
+/- **L3.5(4)(a)** `lemma_3_5_4a` is in `Sec3/Lemma354a.lean`. -/
 
 /-- **L3.5(4)(b)** unconditional upper bound, for every modulus. -/
 theorem lemma_3_5_4b (hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
