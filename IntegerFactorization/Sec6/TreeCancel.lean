@@ -7,8 +7,8 @@ import IntegerFactorization.Sec6.Lemma46Tree
 steps:
 * `cancel_acc`: on a locally good node, `Pr[accept a] ≤ X_a / Z̃_clean ≤ 2X_a/μ_node`;
 * `cancel_count`: at most `log₂ N` candidate children;
-* `cancel_kid`: child slices are the parent's slices cut by `f(a) = y`, and a child whose slices
-  meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1);
+* `cancel_kid`: child slices are the parent's slices cut by `f(a) = y`, and if `X_a > 0`, a child
+  whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1);
 * `cancel_clean`: `A_clean` is a clean set (Lemma 3.6(4));
 plus `cancel_numeric` (`2(1 + e^{−26(ln ln N)²}) ≤ 3`).
 
@@ -1296,15 +1296,19 @@ theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P �
 /-- **Cancel step (children)** (`paper.txt:3336–3352`): for a nice pick `a ∈ A_clean` and a
 candidate child `k`, the child's slices are the parent's slices cut by `f(a) = y`
 (`q ∣ f(r_q,1)` and `p ∣ f(r_p,1)` follow from `q ∤ b`, `p ∤ b`, `a ∈ Λ_{q,r_q}`), and if they
-meet `B̃_core`, the child satisfies the hypotheses of Lemma 4.4(1) ("every candidate child is
-valid": `E_sk(a)` excludes the forbidden primes, skewed and exceptional primes). -/
+meet `B̃_core` and `X_a > 0`, the child satisfies the hypotheses of Lemma 4.4(1) ("every candidate
+child is valid": `E_sk(a)` excludes the forbidden primes, skewed and exceptional primes up to
+`y_{s,a}`; `X_a > 0` makes `C_s` `y_{s,a}`-smooth, so every child prime is `≤ y_{s,a}`; without it,
+children in `(y_{s,a}, y(j)]` escape `E_sk`, since `y_{s,a} < y(j)`). -/
 theorem lemma_4_6_2_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, ∀ w ∈ (DescCtx.mk C c c').aclean v,
       (DescCtx.mk C c c').Nice v w → ∀ k ∈ (DescCtx.mk C c c').kids v w,
         C.slice k .one = (C.slice v .one).filter (fun d => C.f d w.1 w.2 = C.f c w.1 w.2) ∧
         C.slice k .two = (C.slice v .two).filter (fun d => C.f d w.1 w.2 = C.f c' w.1 w.2) ∧
-        ((C.slice k .one ∩ C.Bcore).Nonempty → (C.slice k .two ∩ C.Bcore).Nonempty →
+        (0 < C.Xa ((DescCtx.mk C c c').nd v) w ((DescCtx.mk C c c').vec v.ι)
+            ((DescCtx.mk C c c').vec v.ι.other) →
+          (C.slice k .one ∩ C.Bcore).Nonempty → (C.slice k .two ∩ C.Bcore).Nonempty →
           C.GoodNode k) := by
   sorry
 
@@ -1395,7 +1399,7 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
   let Xw : ℤ × ℤ → C.Vec → C.Vec → ℝ := fun w c c' =>
     C.Xa D w ((DescCtx.mk C c c').vec v.ι) ((DescCtx.mk C c c').vec v.ι.other)
   let Ψ : ℤ × ℤ → C.Vec → C.Vec → ℝ := fun w c c' =>
-    if (DescCtx.mk C c c').Nice v w then
+    if (DescCtx.mk C c c').Nice v w ∧ 0 < Xw w c c' then
       (((DescCtx.mk C c c').kids v w).map fun k => C.core c c' * φ k c c').sum else 0
   have hXw0 : ∀ w c c', 0 ≤ Xw w c c' := fun w c c' => C.Xa_nonneg D w _ _
   have hΨ0 : ∀ w c c', 0 ≤ Ψ w c c' := fun w c c' => by
@@ -1443,18 +1447,28 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
               rw [if_pos hN, if_pos hwA]
               have ha := hacc C rfl hHyp hg v hv c hc c' hc' hLG w hwA
               have hS0 := DescCtx.list_sum_map_nonneg (fun k => hφ k c c') (X.kids v w)
-              have hΨw : Ψ w c c' = C.core c c' * ((X.kids v w).map fun k => φ k c c').sum := by
-                simp only [Ψ, ← hX, if_pos hN, List.sum_map_mul_left]
-              rw [hΨw]
               have hcs := mul_nonneg (C.core_nonneg c c') hS0
-              have ha' : X.acc v w ≤ 2 / μ * Xw w c c' := by
-                calc X.acc v w ≤ 2 * Xw w c c' / μ := ha
-                  _ = 2 / μ * Xw w c c' := by ring
-              calc C.core c c' * (X.acc v w * ((X.kids v w).map fun k => φ k c c').sum)
-                  = X.acc v w * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) := by ring
-                _ ≤ 2 / μ * Xw w c c' * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) :=
-                    mul_le_mul_of_nonneg_right ha' hcs
-                _ = _ := by ring
+              by_cases hXp : 0 < Xw w c c'
+              · have hΨw : Ψ w c c' = C.core c c' * ((X.kids v w).map fun k => φ k c c').sum := by
+                  simp only [Ψ, ← hX, if_pos (And.intro hN hXp), List.sum_map_mul_left]
+                rw [hΨw]
+                have ha' : X.acc v w ≤ 2 / μ * Xw w c c' := by
+                  calc X.acc v w ≤ 2 * Xw w c c' / μ := ha
+                    _ = 2 / μ * Xw w c c' := by ring
+                calc C.core c c' * (X.acc v w * ((X.kids v w).map fun k => φ k c c').sum)
+                    = X.acc v w * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) := by
+                      ring
+                  _ ≤ 2 / μ * Xw w c c' * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) :=
+                      mul_le_mul_of_nonneg_right ha' hcs
+                  _ = _ := by ring
+              · -- `X_a = 0`: `a` is never accepted
+                have h0 : Xw w c c' = 0 := le_antisymm (not_lt.1 hXp) (hXw0 w c c')
+                have hle : X.acc v w ≤ 0 := by
+                  calc X.acc v w ≤ 2 * Xw w c c' / μ := ha
+                    _ = 0 := by rw [h0, mul_zero, zero_div]
+                have hacc0 : X.acc v w = 0 := le_antisymm hle (X.acc_nonneg v w)
+                rw [hacc0, zero_mul, mul_zero]
+                exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
             · rw [if_neg hN, mul_zero, mul_zero]
               split_ifs
               · exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
@@ -1482,22 +1496,29 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
         cases s
         · exact (Finset.mem_filter.1 hd).2
         · exact (Finset.mem_filter.1 hd').2
-      by_cases hN : X.Nice v w
+      have hcond : ∀ d ∈ F1, ∀ d' ∈ F2,
+          ((DescCtx.mk C d d').Nice v w ∧ 0 < Xw w d d') ↔ (X.Nice v w ∧ 0 < Xw w c c') := by
+        intro d hd d' hd'
+        have hn := DescCtx.nice_congr (X := DescCtx.mk C d d') (X' := X) rfl v w (hfs d hd d' hd')
+        have hs : ∀ s, C.f ((DescCtx.mk C d d').vec s) w.1 w.2 =
+            C.f ((DescCtx.mk C c c').vec s) w.1 w.2 := fun s => hfs d hd d' hd' s
+        have hx : Xw w d d' = Xw w c c' := C.Xa_congr D w (hs _) (hs _)
+        rw [hn, hx]
+      by_cases hN : X.Nice v w ∧ 0 < Xw w c c'
       · have hle : C.E2 F1 F2 (Ψ w) ≤ C.E2 F1 F2 (fun d d' =>
             ((X.kids v w).map fun k => C.core d d' * φ k d d').sum) := by
           refine C.E2_mono fun d hd d' hd' => le_of_eq ?_
           have hk := DescCtx.kids_congr (X := DescCtx.mk C d d') (X' := X) rfl v w (hfs d hd d' hd')
-          have hn := DescCtx.nice_congr (X := DescCtx.mk C d d') (X' := X) rfl v w (hfs d hd d' hd')
-          simp only [Ψ, hk, if_pos (hn.2 hN)]
+          simp only [Ψ, hk, if_pos ((hcond d hd d' hd').2 hN)]
         refine hle.trans ?_
         rw [C.E2_list_sum]
         have hk : ∀ k ∈ X.kids v w,
             C.E2 F1 F2 (fun d d' => C.core d d' * φ k d d') ≤ K := by
           intro k hk
-          obtain ⟨e1, e2, hgk⟩ := hkid C rfl hHyp hg v hv c hc c' hc' w hw hN k hk
+          obtain ⟨e1, e2, hgk⟩ := hkid C rfl hHyp hg v hv c hc c' hc' w hw hN.1 k hk
           by_cases hn1 : (C.slice k .one ∩ C.Bcore).Nonempty
           · by_cases hn2 : (C.slice k .two ∩ C.Bcore).Nonempty
-            · have := hgood k (hgk hn1 hn2)
+            · have := hgood k (hgk hN.2 hn1 hn2)
               rw [e1, e2] at this; exact this
             · refine (C.E2_mono fun d _ d' hd' => ?_).trans (le_of_eq (C.E2_zero_fun F1 F2)) |>.trans hK
               have : d' ∉ C.Bcore := fun hb => hn2 ⟨d', Finset.mem_inter.2 ⟨e2 ▸ hd', hb⟩⟩
@@ -1520,8 +1541,9 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
           _ ≤ Lg * K := mul_le_mul_of_nonneg_right hlen hK
       · refine (C.E2_mono fun d hd d' hd' => ?_).trans
           ((le_of_eq (C.E2_zero_fun F1 F2)).trans (mul_nonneg hLg0 hK))
-        have hn := DescCtx.nice_congr (X := DescCtx.mk C d d') (X' := X) rfl v w (hfs d hd d' hd')
-        simp only [Ψ, if_neg (fun h => hN (hn.1 h)), le_refl]
+        have hn : ¬ ((DescCtx.mk C d d').Nice v w ∧ 0 < Xw w d d') :=
+          fun h => hN ((hcond d hd d' hd').1 h)
+        simp only [Ψ, if_neg hn, le_refl]
   -- assembly
   have hνsum := C.sum_νν_le hclean
   have hνnn : ∀ w, 0 ≤ C.νν D w := fun w => C.νν_nonneg D w
