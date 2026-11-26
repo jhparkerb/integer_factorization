@@ -252,7 +252,7 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
   have hcp : (Algebra.leftMulMatrix pb.basis (F.θ : F.K)).charpoly = minpoly ℚ (F.θ : F.K) :=
     charpoly_leftMulMatrix pb
   have hmin : minpoly ℚ (F.θ : F.K) = F.ftil.map (algebraMap ℤ ℚ) := by
-    have hint' : IsIntegral ℤ (F.θ : F.K) := F.θ.isIntegral_coe
+    have hint' : IsIntegral ℤ (F.θ : F.K) := RingOfIntegers.isIntegral_coe F.θ
     rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint']
     have h2 : minpoly ℤ (F.θ : F.K) = minpoly ℤ F.θ :=
       minpoly.algebraMap_eq (IsFractionRing.injective (𝓞 F.K) F.K) F.θ
@@ -272,11 +272,13 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
     rw [← e0]
     simp [Matrix.det_smul, hn]
   · have hbQ : ((b : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hb
+    have hbt : (b : ℚ) * (((F.cd * a : ℤ) : ℚ) / b) = ((F.cd * a : ℤ) : ℚ) := by
+      field_simp
     have hfac : ((F.cd * a : ℤ) : ℚ) • (1 : Matrix (Fin pb.dim) (Fin pb.dim) ℚ) -
         (b : ℚ) • Algebra.leftMulMatrix pb.basis (F.θ : F.K) =
         (b : ℚ) • ((((F.cd * a : ℤ) : ℚ) / b) • (1 : Matrix (Fin pb.dim) (Fin pb.dim) ℚ) -
           Algebra.leftMulMatrix pb.basis (F.θ : F.K)) := by
-      rw [smul_sub, smul_smul, mul_div_cancel₀ _ hbQ]
+      rw [smul_sub, smul_smul, hbt]
     rw [hfac, Matrix.det_smul, Fintype.card_fin]
     have hdet : (((((F.cd * a : ℤ) : ℚ) / b) • (1 : Matrix (Fin pb.dim) (Fin pb.dim) ℚ) -
           Algebra.leftMulMatrix pb.basis (F.θ : F.K))).det =
@@ -286,11 +288,9 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
     rw [hdet, F.ftil_eval₂, hn]
     have h1 := F.hom_ident F.d (fun i => (algebraMap ℤ ℚ) (F.c i * F.cd ^ (F.d - 1 - i)))
       ((((F.cd * a : ℤ) : ℚ) / b)) (b : ℚ)
-    have hbt : (b : ℚ) * (((F.cd * a : ℤ) : ℚ) / b) = ((F.cd * a : ℤ) : ℚ) := by
-      field_simp
     rw [hbt] at h1
     rw [h1]
-    simp only [eq_intCast] at *
+    simp only [eq_intCast]
     push_cast at e1 ⊢
     linear_combination e1
 
