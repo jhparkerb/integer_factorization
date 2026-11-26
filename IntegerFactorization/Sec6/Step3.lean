@@ -350,6 +350,263 @@ theorem step_6_3_smoothRate (hC : ClassicalInputs) : EvParams fun P =>
     _ ≤ _ := h23
     _ ≤ _ := by simp only [one_mul]; exact le_of_eq (by congr)
 
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real
+
+namespace DOut
+variable {α β γ : Type}
+
+/-- `FAIL`. -/
+def IsFail : DOut α → Prop
+  | .fail => True
+  | _ => False
+
+/-- Failure probability. -/
+noncomputable def pfail (d : Dist (DOut α)) : ℝ := d.prob IsFail
+
+theorem pfail_bindD_le {d : Dist (DOut α)} {f : α → Dist (DOut β)} (hd : d.Valid) {ε : ℝ}
+    (hε : 0 ≤ ε) (hf : ∀ a, pfail (f a) ≤ ε) : pfail (bindD d f) ≤ pfail d + ε := by
+  classical
+  unfold pfail Dist.prob bindD
+  rw [Dist.expect_bind]
+  have h : ∀ o : DOut α, ((match o with
+      | .fail => Dist.pure .fail
+      | .split g => Dist.pure (.split g)
+      | .ok a => f a) : Dist (DOut β)).expect (fun o => if IsFail o then (1 : ℝ) else 0) ≤
+      (if IsFail o then 1 else 0) + ε := by
+    intro o
+    cases o with
+    | fail => simp [IsFail, hε]
+    | split g => simp [IsFail, hε]
+    | ok a =>
+      have := hf a
+      unfold pfail Dist.prob at this
+      have e : ¬ IsFail (DOut.ok a : DOut α) := id
+      simp only [e, if_false, zero_add]
+      exact this
+  calc _ ≤ d.expect (fun o => (if IsFail o then (1 : ℝ) else 0) + ε) :=
+        Dist.expect_mono hd.1 fun o _ => h o
+    _ = _ := by
+        rw [Dist.expect_add]
+        have : d.expect (fun _ => ε) = ε := by
+          have := Dist.expect_const_mul d ε (fun _ => 1)
+          simp only [mul_one] at this; rw [this]; have := hd.2; unfold Dist.mass at this
+          rw [this, mul_one]
+        rw [this]
+
+theorem valid_seqList' {l : List γ} {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
+    (seqList l f).Valid := valid_seqList l hf
+
+theorem pfail_seqList_le (l : List γ) {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
+    pfail (seqList l f) ≤ (l.map fun x => pfail (f x)).sum := by
+  induction l with
+  | nil => simp [seqList, pfail, Dist.prob, IsFail]
+  | cons x xs ih =>
+    simp only [seqList, List.map_cons, List.sum_cons]
+    have h0 : ∀ y, 0 ≤ pfail (f y) := fun y => Dist.prob_nonneg (hf y).1 _
+    have hs : 0 ≤ (xs.map fun x => pfail (f x)).sum := List.sum_nonneg fun z hz => by
+      obtain ⟨y, -, rfl⟩ := List.mem_map.1 hz; exact h0 y
+    refine (pfail_bindD_le (hf x) hs fun r => ?_)
+    have h1 := pfail_bindD_le (d := seqList xs f)
+      (f := fun rs => (Dist.pure (.ok (r ++ rs)) : Dist (DOut (List β)))) (valid_seqList xs hf)
+      le_rfl (fun _ => by simp [pfail, Dist.prob, IsFail])
+    linarith
+
+end DOut
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+/-- Every `SPLIT` output is a proper divisor of `N`. -/
+def SplitOK (N : ℕ) {α : Type} : DOut α → Prop
+  | .split d => Proper N d
+  | _ => True
+
+def TSplitOK (N : ℕ) {α : Type} : TrialStep α → Prop
+  | .split d => Proper N d
+  | _ => True
+
+theorem DOut.all_bindD {α β : Type} {N : ℕ} {d : Dist (DOut α)} {f : α → Dist (DOut β)}
+    (hd : d.All (SplitOK N)) (hf : ∀ a, (f a).All (SplitOK N)) : (DOut.bindD d f).All (SplitOK N) := by
+  intro z hz
+  unfold DOut.bindD Dist.bind at hz
+  simp only [List.mem_flatMap, List.mem_map] at hz
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  have := hd x hx
+  revert hy this
+  cases x.2 with
+  | fail => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+  | split g => intro hy h; simp [Dist.pure] at hy; subst hy; exact h
+  | ok a => intro hy _; exact hf a y hy
+
+theorem DOut.all_seqList {β γ : Type} {N : ℕ} (l : List γ) {f : γ → Dist (DOut (List β))}
+    (hf : ∀ x, (f x).All (SplitOK N)) : (DOut.seqList l f).All (SplitOK N) := by
+  induction l with
+  | nil => exact Dist.all_pure trivial
+  | cons x xs ih =>
+    exact DOut.all_bindD (hf x) fun _ => DOut.all_bindD ih fun _ => Dist.all_pure trivial
+
+theorem all_trialLoop {α : Type} {N : ℕ} (T : ℕ) {tr : Dist (TrialStep α)}
+    (h : tr.All (TSplitOK N)) : (trialLoop T tr).All (SplitOK N) := by
+  induction T with
+  | zero => exact Dist.all_pure trivial
+  | succ T ih =>
+    intro z hz
+    unfold trialLoop Dist.bind at hz
+    simp only [List.mem_flatMap, List.mem_map] at hz
+    obtain ⟨x, hx, y, hy, rfl⟩ := hz
+    have := h x hx
+    revert hy this
+    cases x.2 with
+    | skip => intro hy _; exact ih y hy
+    | fail => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+    | split g => intro hy h; simp [Dist.pure] at hy; subst hy; exact h
+    | accept a => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+
+theorem proper_of_gcd {N : ℕ} {g : ℕ} (h : 1 < g ∧ g < N) (hd : g ∣ N) : Proper N g :=
+  ⟨h.1, h.2, hd⟩
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+macro "all_step" : tactic => `(tactic| first
+  | (apply Dist.all_ite <;> intro _)
+  | (apply DOut.all_bindD; rotate_left; intro _)
+  | (apply Dist.all_bind; intro _)
+  | (apply all_trialLoop)
+  | (apply DOut.all_seqList; intro _)
+  | (exact Dist.all_map fun b => by cases b <;> trivial)
+  | (exact Dist.all_pure trivial)
+  | (exact Dist.all_pure (proper_of_gcd ‹_› (Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _))))
+  | (exact Dist.all_pure (proper_of_gcd ‹_› (Nat.gcd_dvd_right _ _)))
+  | dsimp only)
+
+namespace DescCtx
+variable (X : DescCtx)
+
+theorem all_nodeTrial (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    (X.nodeTrial ι j q rq H).All (TSplitOK X.C.N) := by
+  classical
+  unfold nodeTrial
+  repeat all_step
+
+theorem all_rootTrial (q₀ : ℕ) : (X.rootTrial q₀).All (TSplitOK X.C.N) := by
+  classical
+  unfold rootTrial
+  repeat all_step
+
+theorem all_childGate {β : Type} (p : ℕ) (w : ℤ × ℤ) {call : Dist (DOut β)}
+    (h : call.All (SplitOK X.C.N)) : (X.childGate p w call).All (SplitOK X.C.N) := by
+  classical
+  unfold childGate
+  repeat all_step
+  exact h
+
+theorem all_algNode (fuel : ℕ) : ∀ ι q rq H σ, (X.algNode fuel ι q rq H σ).All (SplitOK X.C.N) := by
+  induction fuel with
+  | zero => intro _ _ _ _ _; exact Dist.all_pure trivial
+  | succ fuel ih =>
+    intro ι q rq H σ
+    classical
+    unfold algNode
+    repeat all_step
+    all_goals first
+      | exact X.all_nodeTrial _ _ _ _ _
+      | exact ih _ _ _ _ _
+      | exact X.all_childGate _ _ (ih _ _ _ _ _)
+
+theorem all_descentTree (q₀ : ℕ) : (X.descentTree q₀).All (SplitOK X.C.N) := by
+  classical
+  unfold descentTree
+  repeat all_step
+  all_goals first
+    | exact X.all_rootTrial _
+    | exact X.all_algNode _ _ _ _ _ _
+    | exact X.all_childGate _ _ (X.all_algNode _ _ _ _ _ _)
+
+end DescCtx
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+theorem side_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {g₀ g₁ : ℕ} {A : Finset ℕ}
+    (hA : A ⊆ P.rootPrimes g₀ g₁) (hcard : A.card = P.r0) :
+    Int.gcd ((∏ p ∈ A, p : ℕ) : ℤ) P.N = 1 ∧ 2 ≤ ((∏ p ∈ A, p : ℕ) : ℤ) ∧
+      ((∏ p ∈ A, p : ℕ) : ℤ) ≤ P.sqrtHalf ∧ Squarefree (∏ p ∈ A, p) ∧
+      (∏ p ∈ A, p).primeFactors = A := by
+  have hmem : ∀ p ∈ A, p.Prime ∧ p ≤ P.Q0 ∧ ¬ p ∣ 3 * P.N * g₀ * g₁ := by
+    intro p hp
+    have := hA hp
+    simp only [Params.rootPrimes, Finset.mem_filter, Finset.mem_Ioc] at this
+    exact ⟨this.2.1, this.1.2, this.2.2⟩
+  have hprimes : ∀ p ∈ A, p.Prime := fun p hp => (hmem p hp).1
+  have hpf : (∏ p ∈ A, p).primeFactors = A := Nat.primeFactors_prod hprimes
+  refine ⟨?_, ?_, ?_, ?_, hpf⟩
+  · -- coprime to `N`
+    have hc : Nat.Coprime (∏ p ∈ A, p) P.N := by
+      refine Nat.Coprime.prod_left fun p hp => (Nat.Prime.coprime_iff_not_dvd (hmem p hp).1).2 ?_
+      intro h; apply (hmem p hp).2.2
+      exact Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_left h 3) _) _
+    rw [Int.gcd_natCast_natCast]; exact hc
+  · -- `≥ 2`
+    have hr : 1 ≤ P.r0 := by
+      have hΥ := abs_le.1 hP.Υh_near
+      have hU := hL.U
+      have hΥ0 : (0 : ℚ) ≤ P.Υh := by
+        have : (0 : ℝ) ≤ P.Υh := by linarith
+        exact_mod_cast this
+      have := (Params.r0_bounds hΥ0).1
+      have : (1 : ℝ) ≤ P.r0 := by linarith
+      exact_mod_cast this
+    have hne : A.Nonempty := Finset.card_pos.1 (by omega)
+    obtain ⟨p0, hp0⟩ := hne
+    have h1 : p0 ∣ ∏ p ∈ A, p := Finset.dvd_prod_of_mem _ hp0
+    have h2 : 0 < ∏ p ∈ A, p := Finset.prod_pos fun p hp => (hprimes p hp).pos
+    have h3 := Nat.le_of_dvd h2 h1
+    have h4 := (hprimes p0 hp0).two_le
+    exact_mod_cast (show 2 ≤ ∏ p ∈ A, p by omega)
+  · -- `≤ ⌊√N⌋/2`
+    have hle : ∏ p ∈ A, p ≤ P.Q0 ^ P.r0 := by
+      rw [← hcard]; exact Finset.prod_le_pow_card A _ _ fun p hp => (hmem p hp).2.1
+    have h4 := Params.Q0_spec (P := P) hP.four_le_N
+    have hsq : (2 * ∏ p ∈ A, p) * (2 * ∏ p ∈ A, p) ≤ P.N := by
+      calc (2 * ∏ p ∈ A, p) * (2 * ∏ p ∈ A, p) = 4 * (∏ p ∈ A, p) ^ 2 := by ring
+        _ ≤ 4 * (P.Q0 ^ P.r0) ^ 2 := Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left hle 2)
+        _ = 4 * P.Q0 ^ (2 * P.r0) := by rw [← pow_mul, mul_comm P.r0 2]
+        _ ≤ P.N := h4
+    have : 2 * ∏ p ∈ A, p ≤ Nat.sqrt P.N := Nat.le_sqrt.2 hsq
+    unfold Params.sqrtHalf
+    exact_mod_cast (show ∏ p ∈ A, p ≤ Nat.sqrt P.N / 2 by omega)
+  · have := Nat.squarefree_prod_primeFactors (∏ p ∈ A, p)
+    rwa [hpf] at this
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+theorem pfail_add_notFail {X : DescCtx} (q : ℕ) :
+    DOut.pfail (X.descentTree q) = 1 - (X.descentTree q).prob DescCtx.NotFail := by
+  classical
+  have hv := X.valid_descentTree q
+  unfold DOut.pfail Dist.prob
+  rw [← Dist.expect_one_sub hv]
+  apply Dist.expect_congr
+  intro o _
+  cases o <;> simp [DOut.IsFail, DescCtx.NotFail]
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+
+open Real Finset
+
 /-! ### T6.3 for the abstract outer phase (Definition 6.1) -/
 
 namespace Phase
@@ -376,7 +633,102 @@ theorem step_6_3_descents : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ σ : Setup P, σ.Good → ∀ w : ZMod P.N,
       SplitEvent P.N (σ.C.Qgood σ.c₁ σ.c₂) P.r0 w →
       1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ≤ (trialLaw σ w).prob TrialOut.IsHit := by
-  sorry
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP _ σ hσ w hsplit
+  subst hPN
+  obtain ⟨A, B, hA, hB, hAB, hAc, hBc, hlg⟩ := hsplit
+  have hsubQ : ∀ q ∈ σ.C.Qgood σ.c₁ σ.c₂, q ∈ P.rootPrimes σ.C.g₀ σ.C.g₁ := by
+    intro q hq
+    have := (Finset.mem_filter.1 hq).1
+    have h2 := (Finset.mem_filter.1 this).1
+    rw [σ.hP] at h2; exact h2
+  have hA' : A ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ := fun q hq => hsubQ q (hA hq)
+  have hB' : B ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ := fun q hq => hsubQ q (hB hq)
+  obtain ⟨gA, twoA, leA, sqA, pfA⟩ := side_facts hP hL hA' hAc
+  obtain ⟨gB, twoB, leB, sqB, pfB⟩ := side_facts hP hL hB' hBc
+  unfold trialLaw
+  dsimp only
+  rw [hlg]
+  dsimp only
+  rw [gA, gB, if_neg (by omega), if_neg (by omega), if_neg (by push Not; exact ⟨twoA, leA, twoB, leB, rfl, rfl⟩)]
+  simp only [Int.toNat_natCast, pfA, pfB]
+  rw [if_neg]
+  swap
+  · push Not
+    refine ⟨sqA, sqB, hAc, hBc, hA', hB', hAB, fun q hq => ?_⟩
+    rcases Finset.mem_union.1 hq with hq | hq
+    · exact (Finset.mem_filter.1 (hA hq)).2.1
+    · exact (Finset.mem_filter.1 (hB hq)).2.1
+  set L := A.sort (· ≤ ·) ++ B.sort (· ≤ ·) with hLdef
+  set f : ℕ → Dist (DOut (List (ℕ × DescRel))) := fun q =>
+    DOut.bindD (σ.X.descentTree q) fun t => Dist.pure (.ok [(q, t)]) with hfdef
+  have hfv : ∀ q, (f q).Valid := fun q =>
+    DOut.valid_bindD (σ.X.valid_descentTree q) fun _ => Dist.valid_pure _
+  have hSv : (DOut.seqList L f).Valid := DOut.valid_seqList L hfv
+  have hN : σ.X.C.N = P.N := by
+    show σ.C.P.N = P.N; rw [σ.hP]
+  have hall : (DOut.seqList L f).All (SplitOK P.N) := by
+    rw [← hN]
+    exact DOut.all_seqList L fun q =>
+      DOut.all_bindD (σ.X.all_descentTree q) fun _ => Dist.all_pure trivial
+  -- the hit probability is `1 − Pr[FAIL]`
+  have hprob : (Dist.map (fun r => match r with
+      | .fail => TrialOut.reject
+      | .split d => if Proper P.N d then .split d else .reject
+      | .ok l => TrialOut.accept (⟨A, B, l⟩ : PRel)) (DOut.seqList L f)).prob TrialOut.IsHit =
+      1 - DOut.pfail (DOut.seqList L f) := by
+    unfold Dist.prob DOut.pfail Dist.prob
+    rw [Dist.expect_map, ← Dist.expect_one_sub hSv]
+    apply Dist.expect_congr
+    intro o ho
+    obtain ⟨wt, hw⟩ := ho
+    have hok := hall _ hw
+    simp only [Function.comp]
+    cases o with
+    | fail => simp [TrialOut.IsHit, DOut.IsFail]
+    | split d =>
+      have hd : Proper P.N d := hok
+      simp [TrialOut.IsHit, DOut.IsFail, hd]
+    | ok l => simp [TrialOut.IsHit, DOut.IsFail]
+  refine le_trans ?_ (le_of_eq (Eq.trans hprob.symm (by congr 1)))
+  -- union bound
+  set ε : ℝ := (log P.N) ^ (-(2 : ℝ)) with hε
+  have hε0 : 0 ≤ ε := by positivity
+  have hq : ∀ q ∈ L, DOut.pfail (f q) ≤ ε := by
+    intro q hqL
+    have hqAB : q ∈ A ∪ B := by
+      rcases List.mem_append.1 hqL with h | h
+      · exact Finset.mem_union_left _ ((Finset.mem_sort _).1 h)
+      · exact Finset.mem_union_right _ ((Finset.mem_sort _).1 h)
+    have hqQ : q ∈ σ.C.Qgood σ.c₁ σ.c₂ := by
+      rcases Finset.mem_union.1 hqAB with h | h
+      · exact hA h
+      · exact hB h
+    have hgood := (Finset.mem_filter.1 hqQ).2.2
+    have h1 := DOut.pfail_bindD_le (d := σ.X.descentTree q)
+      (f := fun t => (Dist.pure (.ok [(q, t)]) : Dist (DOut (List (ℕ × DescRel)))))
+      (σ.X.valid_descentTree q) le_rfl (fun _ => by simp [DOut.pfail, Dist.prob, DOut.IsFail])
+    rw [pfail_add_notFail] at h1
+    have : σ.C.N = P.N := by show σ.C.P.N = P.N; rw [σ.hP]
+    rw [this] at hgood
+    show DOut.pfail (f q) ≤ ε
+    simp only [hfdef]
+    have e : σ.X = DescCtx.mk σ.C σ.c₁ σ.c₂ := rfl
+    rw [e] at h1 ⊢
+    linarith
+  have hsum := DOut.pfail_seqList_le L hfv
+  have hsum2 : (L.map fun q => DOut.pfail (f q)).sum ≤ L.length * ε := by
+    have := List.sum_le_card_nsmul (L.map fun q => DOut.pfail (f q)) ε (by
+      intro y hy
+      obtain ⟨q, hq', rfl⟩ := List.mem_map.1 hy
+      exact hq q hq')
+    simpa using this
+  have hlen : (L.length : ℝ) = 2 * P.r0 := by
+    rw [hLdef, List.length_append, Finset.length_sort, Finset.length_sort, hAc, hBc]; push_cast; ring
+  rw [hlen] at hsum2
+  linarith
+
 
 /-- **T6.3 step (rate numerics)** (`paper.txt:3929–3931`):
 `(1 − 2r₀(ln N)^{−2}) L_N(1/3, −3.05) ≥ (3/4) L_N(1/3, −3.05) ≥ 2 exp(−3.1 Λ̂_{1/3})`. -/
