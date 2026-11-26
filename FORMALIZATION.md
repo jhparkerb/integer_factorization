@@ -11,8 +11,10 @@ lake build            # build the library (root: IntegerFactorization.lean)
 scripts/status.sh     # build + audit: lists declarations depending on `sorry` or non-standard axioms
 ```
 
-The detailed, leaf-first work plan (item IDs, dependencies, sub-steps, the sorry inventory, the
+The detailed work plan (item IDs, dependencies, sub-steps, the sorry inventory, the
 deviations log and the progress log) is `PLAN.md`. Keep the table below in sync with it.
+Work proceeds **breadth-first, risk-weighted** (`PLAN.md` D9): the hard items are expanded into
+Lean proof skeletons, one level per pass, before the leaves are finished.
 
 ## Status (2026-11-25)
 

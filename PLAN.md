@@ -1,7 +1,8 @@
 # Formalization Plan: "Unconditional Integer Factorization in Time L_N[1/3, O(1)]"
 
-This is the **working plan** for finishing the Lean formalization of `paper.pdf`, ordered
-**leaf-first**: tiers are listed bottom-up, and every item names the items it depends on.
+This is the **working plan** for finishing the Lean formalization of `paper.pdf`. Tiers are
+listed bottom-up, and every item names the items it depends on. The **work order** is
+**breadth-first, risk-weighted** (D9, §11), not leaf-first.
 `FORMALIZATION.md` is the public summary. This file is the to-do list. When an item's status
 changes, update both files (see the update protocol in §0).
 
@@ -17,7 +18,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Audit:** 47 declarations depend on `sorryAx`. 45 are direct holes (inventory in §0.4).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
-* **Next:** leaf-first proving; see §11.
+* **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
 
 ### Build, audit, version control
 * Toolchain: Lean `v4.36.0` (`lean-toolchain`). Mathlib is the local checkout
@@ -43,6 +44,7 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 | `[x]` | done: no `sorry` (the audit does not list it) |
 | `[~]` | partially done (the note says what is missing) |
 | `[s]` | statement written in Lean (compiles, proof is `sorry`) |
+| `[e1]`, `[e2]`, … | expanded to depth 1, 2, …: the proof is written in Lean down to sorried *skeleton steps* (D9); the steps are listed under the item |
 | `[ ]` | not started |
 | `[H]` | done modulo the explicit `ClassicalInputs` hypothesis only (D2) |
 | `[!]` | blocked, or the paper's argument looks wrong (log it in §9) |
@@ -50,6 +52,18 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 ### 0.2 Update protocol
 1. Before starting an item, check its `deps`. Work against the sorried statements of
    dependencies; do not wait for their proofs.
+1a. **Expanding an item (D9).** Write the paper's proof in Lean as a chain of sorried skeleton
+   steps, each covering at most about one paragraph or displayed chain of the paper:
+   * name steps `<item>_step_<k>` (for example `lemma_4_3_step_2`), in the item's file or a
+     `<File>/Skel.lean` sibling; the docstring cites `paper.txt:NNNN` and quotes the claim;
+   * carry the paper's constants exactly; if they do not close, log it in §9 (D6) instead of
+     adjusting silently;
+   * the item's own proof must be sorry-free modulo its steps and its deps' statements;
+   * sanity-check each step statement before moving on: try to prove trivial or degenerate cases,
+     look for vacuity (unsatisfiable hypotheses) and for falsity (empty sets, sign conventions,
+     `ℕ` subtraction, division by zero); a sorried false step makes everything above it vacuous;
+   * list the steps under the item in §8, mark the item `[eK]`, and record the step count in §11's
+     coverage table. Skeleton steps go in the §0.4 inventory under their item.
 2. Do not change a statement's meaning silently. If a statement has to change (wrong constant,
    missing hypothesis), fix it, check every user (grep the declaration name), mark the item `[!]`
    until they are re-checked, and log it in §9.
@@ -106,8 +120,8 @@ Files without holes: `Main` (proved from holes), `Asymptotics`, `Asymp/LNotation
 
 ## 1. Strategic decisions (all approved by the owner)
 
-**D1. State everything first.** Done (M1). From now on, prove leaves against the existing
-statements. Statements are changed only by the protocol in §0.2.
+**D1. State everything first.** Done (M1). From now on, work against the existing statements
+in the order of D9. Statements are changed only by the protocol in §0.2.
 
 **D2. Classical inputs are hypotheses, never `axiom`s.** `ClassicalInputs.lean` defines one
 `Prop` per cited theorem and `structure ClassicalInputs : Prop` bundling them (C1–C8). A lemma
@@ -164,6 +178,21 @@ Review notes:
 (namespace `IntegerFactorization.External`, no imports of project files). It is recorded in
 `External/PROVENANCE.md` *before* it is committed. A `lean_lib` target is added to
 `lakefile.toml` when the first files arrive. It is subject to the same audit.
+
+**D9. Breadth-first, risk-weighted work order (owner decision, 2026-11-25).** This replaces
+leaf-first.
+* *Why.* The risk is concentrated in the new §§3–5 estimates, not in the leaves. Sorried
+  statements are only validated by being *used*: L4.2(4) turned out false as stated, and the
+  input-encoding gap surfaced only once LLL was done. Errors in constants show up only when they
+  are carried through the proofs.
+* *How.* Work in passes. In each pass, expand the selected items one level (§0.2 step 1a). Pick
+  the next items by risk, not by cheapness: hard items, items whose argument looked thin in the
+  last pass, and consumers of statements nobody has used yet. Leaf proofs (T0.4, T0.5, T0.8, …)
+  continue only when a pass needs them, or as background work.
+* *Progress metric.* The sorry count is expected to **rise**. Track the coverage table in §11
+  (expansion depth per item, open steps, steps flagged as doubtful), not the audit count.
+* This is still formalizing the paper as written (D6). A step that looks false is handled by D6:
+  stop, log in §9, mark `[!]`, report.
 
 ### 1.1 Conventions used by the statements
 
@@ -666,6 +695,7 @@ substitution.
 | 2026-11-25 | T0.4b | Cost exponent | The paper quotes `O(n⁶ (log B₀)³)` bit operations. The program is charged the frame size on every statement and recomputes the Gram–Schmidt table in every step, so the proved bound is `2^34 S^12` (`S = n + m + size B0 + 2`). Only polynomiality is used (L4.2(2) needs `(ln N)^{O(1)}`). |
 | 2026-11-25 | T0.3, L4.2(2) | `Prog.runFuel` places the input in the scalars of the main frame, and scalars are only addressed by constants, so a `Prog` cannot read a variable-length input such as `PolyCtx.input` (length `d + 3`). | Open. Fix before proving `lemma_4_2_2_sampler` (e.g. also place the input as array `0`, or change the sampler's input encoding). The LLL procedure is usable as a subroutine via `lllCall_spec`. |
 | 2026-11-25 | L4.2(4) | The statement is false when `U = ∅` and `εtail < 0` (the lower bound becomes `−εtail ≤ 0`). | Added the hypothesis `0 ≤ εtail` (implicit in the paper; the lemma had no users). |
+| 2026-11-25 | D1, D9 | Work order | Owner decision: switch from leaf-first to breadth-first, risk-weighted expansion (D9, §0.2 step 1a, §11). |
 ---
 
 ## 10. Progress log
@@ -686,18 +716,51 @@ substitution.
 | 2026-11-25 | L3.5(1) (math part) | 53 (47 direct holes) | Support, size and value of `w̃` via permutation counting. |
 | 2026-11-25 | P2.5(1) (`lenK_mul`, `lenK_one`) | 47 (45 direct holes) | `VA`, `VA'`, `jointKernel`, `lenK_inv` now sorry-free. |
 | 2026-11-25 | T0.4b, T0.3 (generic lemmas) | 47 (45 direct holes) | LLL as a verified program: correctness, termination, lattice preservation, polynomial time/space (`Lattice/*.lean`); program logic `Model/Hoare.lean`. No new holes. |
+| 2026-11-25 | plan | 47 (45 direct holes) | Work order changed to breadth-first (D9); Pass 1 defined in §11. |
 ---
 
-## 11. Next steps (leaf-first, cheapest unblocking first)
+## 11. Next steps (breadth-first, risk-weighted; D9)
 
-1. ~~T0.1~~ (done).
-2. ~~Tier 3~~ (done except L2.8(0), which belongs to the model track).
-3. **Algebraic track:** T0.7, P2.5(1), P2.5(2), L5.1(1), L5.1(2), `lemma_5_2_bound`.
-4. **Elementary leaves:** T0.5, L3.3, L3.5(1), L4.2(1), L4.2(4), P2.2(1′), P2.2(2).
-5. **Model track:** ~~T0.4b~~ (done, with the T0.3 program logic `Model/Hoare.lean`); fix the
-   input-encoding issue (§9), then T0.4 primitives; in parallel, start
-   T0.8.
-6. Then the analytic core (L3.1, L3.2, L3.5(2–4), L3.6), and §4.
+### 11.1 Pass 1: one-level skeletons of the risky items
+
+Top-down, so each item's skeleton checks the statements it consumes before those are expanded:
+
+1. **T6.3** outer-phase success `> 1/3` (paper 3878–3959). It consumes P2.3(2), L4.2(2), L4.3,
+   L4.6(2), L5.1(1,3), L5.2 and L5.3, so it is the widest test of the M1 statements. Steps follow
+   the six bullets under T6.3 in §8.
+2. **L4.6(2)** global descent readiness (3247–3371).
+3. **L4.4(1)**, then **L4.4(2)** (2946–3128).
+4. **L4.3** level-0 rational smoothing (2591–2854).
+5. **L3.6(4)** composite bad-conductor avoidance (2123–2277).
+6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908).
+7. **L5.1(3)** certification probability (3464–3530).
+8. **T6.2, T6.4** exponent bookkeeping: carry the per-phase exponents through, so a constant that
+   does not close shows up now.
+
+Open question for Pass 1: `factorProgram` has a sorried *body*, so T6.1–T6.4 say nothing until
+it exists. Before item 8, write D4.5/D6.1 at least as an abstract (non-`Prog`) algorithm, in the
+style of `Driver.lean`, and state the step lemmas against it.
+
+Background work (only as passes need it): fix the input-encoding issue (§9), T0.2, T0.5, T0.6,
+T0.7. T0.4 and T0.8 stay deferred.
+
+### 11.2 Coverage table
+
+| Item | Depth | Open steps | Doubtful steps (§9) |
+|---|---|---|---|
+| T6.3 | 0 | — | — |
+| L4.6(2) | 0 | — | — |
+| L4.4(1), L4.4(2) | 0 | — | — |
+| L4.3 | 0 | — | — |
+| L3.6(4) | 0 | — | — |
+| L3.5(4a) | 0 | — | — |
+| L5.1(3) | 0 | — | — |
+| T6.2, T6.4 | 0 | — | — |
+
+### 11.3 Done under the old leaf-first order
+
+T0.1; Tier 3 except L2.8(0); T0.4b with the T0.3 program logic; L4.2(1), L4.2(4), P2.2(1′),
+L3.5(1) (math part), P2.5(1) (`lenK_mul`, `lenK_one`).
 
 ---
 
