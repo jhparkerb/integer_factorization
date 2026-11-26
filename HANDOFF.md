@@ -174,6 +174,12 @@
   `descentTree_eq` (definitional unfoldings, keep unification cheap), `pfail_kids_le`,
   `DescCtx.depth`, `algNode_pfail` (induction on the fuel)). The `DOut.pfail` block moved from
   `Step3.lean` to `Lemma46Tree.lean`.
+* Then L4.6(2) `cancel_acc` (statement now with `hC`, §9): `trialLoop_prob_ok_le`, `nodeF` /
+  `nodeTrial_eq` (definitional), `nodeF_accept_le/eq`, `nodeTrial_prob_accept`,
+  `prob_skip_add_accept_le`, `acc_le_core` + pure `acc_arith`, `pass_of_aclean` (all filters of
+  the trial pass on `A_clean` when `X_a > 0`: `ancData_eq_anc`, `dvd_f_of_inLam`, `Q0_four_le`,
+  `tuned_pow_le`, `alg_X_quarter`). Gotcha: unification of `X.acc v w` with a `trialLoop`
+  term can try to evaluate `Ttry` — `unfold acc trialOut` first.
 * Next cheap targets (older note): L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
   `gcd(z₀′, m′) = 1`), L4.6(2) `cancel_kid`/`cancel_acc`, `tree_local` (program union bound).
 
