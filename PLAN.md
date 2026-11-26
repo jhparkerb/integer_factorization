@@ -713,6 +713,8 @@ substitution.
 | 2026-11-25 | C8 / D5 | `AKSSpec` (time `O(log¹¹)`, space `O(log⁷)`) is a Turing-machine figure; in the frame-local cost model every statement pays the frame size (`≥ r log n = log⁶ n` for AKS), so it is likely unsatisfiable, which would make `ClassicalInputs` false and `theorem_1_1_of_classical` vacuous (REVIEW.md §4). | `[!]` Owner: match the paper. Proposed: C8 = a Turing machine (`Statement.lean` model, no coins) deciding primality in `O(log¹¹)`/`O(log⁷)` (the literature claim); a `primeTest` primitive in `Model/Prog.lean` charged the paper's cost; `Model.compile` uses C8 to implement it. Awaiting go-ahead. |
 | 2026-11-25 | C2 | Flagged: the Lean Brun–Titchmarsh uses floors. | Withdrawn: primes in `(u, u+h]` = primes in `(⌊u⌋, ⌊u+h⌋]`; the statement is literally Montgomery–Vaughan's. |
 | 2026-11-25 | L5.1(3) | Uses `ζ_F = ζ·L(·, χ_{D_F})` for quadratic `F` (Stark → Landau–Page), which is not among the classical inputs. | Proposed: add as C9 or schedule a proof. Awaiting owner decision. |
+| 2026-11-25 | L4.6(2) | Statement audit: derivative coprimality had crossed indices (`f̃₂′` at `c_{1,d} m_N`). | Fixed to `f̃′_ι(c_{ι,d} m_N)` as in the paper (p. 39). No users. |
+| 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device; in the frame-local model it neither fits the language (no threads) nor gives `O(N log³N)` (statements cost up to `L(1/3,36)`). Halting on every `ω` is still required (T6.2). | `[!]` Options in REVIEW.md §7 (faithful coroutine encoding, or phase cap `⌈3 ln N⌉` + trial-division fallback). `step_6_1`'s time bound is unused. Awaiting owner decision. |
 ---
 
 ## 10. Progress log
@@ -735,6 +737,7 @@ substitution.
 | 2026-11-25 | T0.4b, T0.3 (generic lemmas) | 47 (45 direct holes) | LLL as a verified program: correctness, termination, lattice preservation, polynomial time/space (`Lattice/*.lean`); program logic `Model/Hoare.lean`. No new holes. |
 | 2026-11-25 | plan | 47 (45 direct holes) | Work order changed to breadth-first (D9); Pass 1 defined in §11. |
 | 2026-11-25 | T6.3 `[e1]` | 54 (49 direct holes) | Pass 1 skeleton of T6.3: abstract phase, assemblies `phase_success`, `blind_success`, `step_6_3_smoothRate` proved modulo 4 steps. |
+| 2026-11-25 | audit | 54 (49 direct holes) | Statement audit of all holes (REVIEW.md §5): `lemma_4_6_2` fixed. `polyCtx_exists` proved (`Sec4/NonVacuity.lean`). Cost ledger in the frame-local model (REVIEW.md §7). |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)

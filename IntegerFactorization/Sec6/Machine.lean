@@ -93,8 +93,8 @@ theorem lemma_4_6_2 (hC : ClassicalInputs) (aks : Prog) (pp : ParamProgs) (K : �
         (∀ S ⊆ C.LNBt, |∑ c ∈ S, μ c - C.P0 C.LNBt S| ≤ 2 * L23 P.N (-1 / 2)) →
         let Good : C.Vec → C.Vec → Prop := fun c₁ c₂ =>
           Int.gcd (C.cd c₁ * C.cd c₂) P.N = 1 ∧
-          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₂)).eval (C.cd c₁ * C.mN)) P.N = 1 ∧
-          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₁)).eval (C.cd c₂ * C.mN)) P.N = 1 ∧
+          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₁)).eval (C.cd c₁ * C.mN)) P.N = 1 ∧
+          Int.gcd (C.g₁ ^ (P.d - 1) * (derivative (C.ftil c₂)).eval (C.cd c₂ * C.mN)) P.N = 1 ∧
           3 * (P.rootPrimes C.g₀ C.g₁).card ≤ 4 *
             ((P.goodRootPrimes C.g₀ C.g₁).filter fun (q₀ : ℕ) =>
               ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧

@@ -106,3 +106,69 @@ The exponents of AKS matter in two places:
 So any `k_t ≤ 60`, `k_s ≤ 60` keeps the main theorem's constants (`105`, `40`). The statement of
 `lemma_5_1_3_sampler` (`L(1/3, 7)` time, `L(1/3, 4)` space) would become
 `L(1/3, (8/15)k_t + 1)` and `L(1/3, (8/15)k_s + 1)`.
+
+## 5. Statement audit (all sorried statements vs the paper)
+
+Every sorried declaration was compared line by line with the paper's statement and checked for
+degenerate cases (`m_AP = 0`, `R = 0`, empty sets, `g₀g₁ = 0`).
+
+| Result | Items |
+|---|---|
+| **Wrong, fixed** | `lemma_4_6_2`: the derivative coprimality conditions had the indices crossed (`f̃₂′` evaluated at `c_{1,d} m_N`). The paper (p. 39) has `gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1` for each `ι`, which is what the proof uses (`≡ c_{ι,d}^{d−2} ∂f_ι/∂X(g₀,g₁)`). No users, so no other changes. |
+| **Faithful, but not achievable in our cost model** | `step_6_1`: time `≤ K N (log₂N)³ + K` on *every* coin sequence. The paper gets this from 1:1 interleaving of transitions on a TM. In our model a statement of the randomized thread can cost `L(1/3, 36)` (frame size), so 1:1 interleaving of statements gives `N·L(1/3, 36)`, not `N log³N`. The bound is discarded by `factoring_program_exists` (only correctness and halting are used). See §7. |
+| **Harmless deviations** | `slopeBin`: a pair with `a/b = 8` exactly falls outside the bins, which only weakens the clustering hypothesis. `NodeHyp` does not ask the ancestors' `p_t` to be prime; the proof only uses the bucket sizes, so the lemma remains true and slightly stronger. |
+| **Degenerate cases checked, fine** | L3.5(4a,4b) and L3.6(3) with `m_AP = 0` or `R = 0` are excluded by `gcd(z₀, m_AP) ≤ y₁^{3/10}` together with `z₀ ≈ y₁^{4u₀}`. L3.3 with `α = β` holds. L4.2(3) with `R = 0` is trivial. |
+| **Faithful** | L3.1, L3.2, L3.3(1,2), L3.5(2), L3.5(3) (three parts), L3.5(4a), L3.5(4b), L3.6(1)–(4) (incl. `A_alg`, `A⁰_clean`, `m_AP`, `CleanSet`), L3.6(2) algorithmic, P2.3(1c) cost, L3.5(1) evaluator, L4.2(2) tails and sampler, L4.2(3), L4.3, L4.4(1), L4.4(2), L4.6(1), L5.1(1), L5.1(2) (both parts), L5.1(3) (char, cert, sampler), L5.2 (bound, algorithm), P2.2(2), P2.4, P2.5(1), P2.5(2), L2.8(0) / `ParamProgs.Good`, `Model.compile`, T6.2–T6.4, and the T6.3 skeleton. |
+
+## 6. Non-vacuity
+
+* **Where vacuity can hurt.** Intermediate lemmas with unsatisfiable hypotheses would not make
+  the final theorem vacuous: their consumers have to establish those hypotheses for actual runs,
+  and that proof would fail. The only hypotheses that can make `theorem_1_1_of_classical`
+  vacuous are those of the final chain: the `ClassicalInputs` bundle (and `EvParams`, which is
+  fine by `Params.exists_spec`). So C8 (§4) is the one real vacuity risk found.
+* **Proved:** `polyCtx_exists` (`Sec4/NonVacuity.lean`, no `sorry`). For every large `N`
+  without prime factors `≤ B` there is a `PolyCtx` with `C.Hyp` and `(g₀,g₁) ∈ G_box`. The
+  witness is `g₀ = 2^a`, `g₁ = 5^b t` (`t ≤ 28`, coprime to 6), and `h₀` any irreducible of
+  degree `d` over `𝔽₃`. This makes the standing hypothesis of L4.2–L4.6 satisfiable.
+* **Not yet:** `FormField.Hyp` (needs T0.7, the `AdjoinRoot` number field); `NodeHyp`,
+  `AncestorHyp` (need prime counts from C1). Per the first bullet these are lower risk.
+
+## 7. Exponent ledger in the frame-local cost model
+
+Model: each statement costs its bit cost plus the current frame size; calls get fresh frames;
+the caller's frame is not charged during a call; space is the sum of frames on the stack.
+Exponents are `L_N(1/3, ·)`.
+
+| Item | Paper | Our model | Notes |
+|---|---|---|---|
+| phase frame size (factor bases, characters, relations, sparse `u_{m,p}`, parity matrix `D_row × R_tot`) | — | `L(36)` | the matrix dominates |
+| Step 1 (samplers, gcds) | polylog | polylog | fresh frames |
+| Step 2 factor base | `L(36.5)` | `L(36)` | root search in a sub-procedure (per-prime frame); only the `|F_ι| = L(18)` appends pay the `L(18)` frame. Naive in-frame search would cost `L(54)`, still `< 103` |
+| Step 2 characters | `L(8)` | depends on C8 | §4 |
+| Step 3 phase-frame overhead | — | `L(21.15 + 36) = L(57.2)` | polylog statements per trial in the `L(36)` frame |
+| Step 3 `Factor(x₁), Factor(y₁)` | `L(103.72)` | `L(103.72)` | calls copy `O(log N)` bits; caller frame not charged. **The tight margin `103.72 < 104` is unaffected.** |
+| Step 3 descent | `L(71.6)` | `L(71.6)` | descent frames hold `≤ ⌈J/2⌉` ancestors |
+| Step 4 Gaussian elimination | `L(55)` | `L(90)` | `R³` unpacked entry updates × `L(36)` frame; no bitwise XOR in the language. Fits under `103.72`. |
+| Step 4 Lemma 5.2 (`B_bit = L(18)`) | `L(38)` | `L(36+)` | in a sub-procedure with an `L(18)` frame |
+| Step 4 `Y`, Step 5 | `L(19)` | `L(54)` | `π(B)` modexps in the `L(36)` frame |
+| **phase total** | `L(103.75)` | `L(103.72 + o(1))` | dominated by the recursive calls, as in the paper |
+| **space** | `L(38)` | `L(36 + o(1))` | phase frame `L(36)` + nested frames `L_{√N}(36) = L(28.6)` + … |
+
+Conclusions:
+* **The main constants survive.** The time `104` (→ `105`) and the space `38` (→ `40`) hold in
+  our model. The frame charges are additive overheads of at most `L(90)`, far below the
+  `L(103.72)` recursion term.
+* **Design constraints for writing `factorProgram`.** Keep the factor-base root search and
+  Lemma 5.2 in sub-procedures; store the `u_{m,p}` sparsely.
+* **Problem: interleaving (T6.1).** The paper runs the randomized thread and trial division in
+  1:1 lockstep on a TM to (a) halt on every coin sequence and (b) get `O(N log³N)` worst time.
+  Our language has no threads. Faithful lockstep needs a coroutine or a step-function encoding
+  of the whole randomized computation, including recursive calls. (b) is not achievable with
+  statement-level lockstep anyway (§5). (a) is essential: non-halting runs have space `⊤`, so
+  T6.2 needs halting on every `ω`.
+  * Option A: implement faithful interleaving (heavy).
+  * Option B: cap `SingleSplit` at `⌈3 ln N⌉` outer phases, then fall back to trial division.
+    Halting on every `ω` is immediate. The expected extra cost is
+    `≤ (2/3)^{3 ln N} N log³N = o(1)`, so the constants are unchanged. This is a deviation in the
+    mechanism, not in any stated result. Drop the unused `K N log³N` bound from `step_6_1`.
