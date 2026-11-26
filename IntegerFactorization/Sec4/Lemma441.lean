@@ -150,6 +150,60 @@ theorem Params.alg_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ
       exact mul_le_mul hd2 hla hlw (by linarith)
     nlinarith
 
+/-! ### Assembly -/
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- `iv p v = v` if `p`, else `0`. -/
+noncomputable def iv (p : Prop) (v : ℝ) : ℝ := by classical exact if p then v else 0
+
+theorem iv_of {p : Prop} (h : p) (v : ℝ) : iv p v = v := by unfold iv; simp [h]
+
+theorem iv_nonneg (p : Prop) {v : ℝ} (hv : 0 ≤ v) : 0 ≤ iv p v := by
+  unfold iv; split_ifs <;> simp [hv]
+
+theorem sum_iv_mem {α : Type*} [DecidableEq α] (A S : Finset α) (v : ℝ) :
+    ∑ a ∈ A, iv (a ∈ S) v = (A ∩ S).card * v := by
+  unfold iv
+  rw [← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_ite_mem]
+  exact Finset.sum_congr rfl fun a _ => by congr 1
+
+theorem cancel_aux {a L K μ e c : ℝ} (hc : c ≠ 0) :
+    (a * c) * (L * (K * μ / c) * e) = a * L * K * μ * e := by
+  field_simp
+
+theorem Xa_nonneg (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec) : 0 ≤ C.Xa D w cS cO := by
+  have h : ∀ y u n, (0 : ℝ) ≤ (wt y u n : ℝ) := fun y u n => by
+    unfold wt; split_ifs <;> positivity
+  unfold Xa; exact mul_nonneg (h _ _ _) (h _ _ _)
+
+theorem nu_nonneg (X : ℝ) (y u : ℕ) : 0 ≤ nu X y u := by
+  unfold nu
+  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
+  split_ifs <;> positivity
+
+theorem νν_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.νν D w :=
+  mul_nonneg (nu_nonneg _ _ _) (nu_nonneg _ _ _)
+
+theorem A_subset_latBoxPrim {D : NodeData} {A : Finset (ℤ × ℤ)}
+    (h : C.P.CleanSet C.g₀ C.g₁ D.anc A) : A ⊆ C.P.latBoxPrim D.q D.rq := by
+  classical
+  intro w hw
+  have h1 := h.1 hw
+  unfold Params.A0clean at h1
+  have h2 := (Finset.mem_filter.1 h1).1
+  unfold Params.Aalg at h2
+  exact (Finset.mem_filter.1 h2).1
+
+theorem sum_νν_le {D : NodeData} {A : Finset (ℤ × ℤ)} (h : C.P.CleanSet C.g₀ C.g₁ D.anc A) :
+    ∑ w ∈ A, C.νν D w ≤ C.μnode D :=
+  Finset.sum_le_sum_of_subset_of_nonneg (C.A_subset_latBoxPrim h)
+    fun w _ _ => C.νν_nonneg D w
+
+end PolyCtx
+
 /-! ### Skeleton steps of Lemma 4.4(1) (Pass 1, D9) -/
 
 /-- **L4.4(1) step (`X_a ∈ [0,1]`)** (`paper.txt:2877`, statement): `X_a ≤ 1`, from Lemma 3.5(1)
@@ -413,60 +467,6 @@ theorem lemma_4_4_1_step_numeric : EvParams fun P =>
     refine le_trans ?_ h5
     nlinarith [mul_le_mul_of_nonneg_left hp hL]
   nlinarith
-
-/-! ### Assembly -/
-
-namespace PolyCtx
-
-variable (C : PolyCtx)
-
-/-- `iv p v = v` if `p`, else `0`. -/
-noncomputable def iv (p : Prop) (v : ℝ) : ℝ := by classical exact if p then v else 0
-
-theorem iv_of {p : Prop} (h : p) (v : ℝ) : iv p v = v := by unfold iv; simp [h]
-
-theorem iv_nonneg (p : Prop) {v : ℝ} (hv : 0 ≤ v) : 0 ≤ iv p v := by
-  unfold iv; split_ifs <;> simp [hv]
-
-theorem sum_iv_mem {α : Type*} [DecidableEq α] (A S : Finset α) (v : ℝ) :
-    ∑ a ∈ A, iv (a ∈ S) v = (A ∩ S).card * v := by
-  unfold iv
-  rw [← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_ite_mem]
-  exact Finset.sum_congr rfl fun a _ => by congr 1
-
-theorem cancel_aux {a L K μ e c : ℝ} (hc : c ≠ 0) :
-    (a * c) * (L * (K * μ / c) * e) = a * L * K * μ * e := by
-  field_simp
-
-theorem Xa_nonneg (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec) : 0 ≤ C.Xa D w cS cO := by
-  have h : ∀ y u n, (0 : ℝ) ≤ (wt y u n : ℝ) := fun y u n => by
-    unfold wt; split_ifs <;> positivity
-  unfold Xa; exact mul_nonneg (h _ _ _) (h _ _ _)
-
-theorem nu_nonneg (X : ℝ) (y u : ℕ) : 0 ≤ nu X y u := by
-  unfold nu
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
-  split_ifs <;> positivity
-
-theorem νν_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.νν D w :=
-  mul_nonneg (nu_nonneg _ _ _) (nu_nonneg _ _ _)
-
-theorem A_subset_latBoxPrim {D : NodeData} {A : Finset (ℤ × ℤ)}
-    (h : C.P.CleanSet C.g₀ C.g₁ D.anc A) : A ⊆ C.P.latBoxPrim D.q D.rq := by
-  classical
-  intro w hw
-  have h1 := h.1 hw
-  unfold Params.A0clean at h1
-  have h2 := (Finset.mem_filter.1 h1).1
-  unfold Params.Aalg at h2
-  exact (Finset.mem_filter.1 h2).1
-
-theorem sum_νν_le {D : NodeData} {A : Finset (ℤ × ℤ)} (h : C.P.CleanSet C.g₀ C.g₁ D.anc A) :
-    ∑ w ∈ A, C.νν D w ≤ C.μnode D :=
-  Finset.sum_le_sum_of_subset_of_nonneg (C.A_subset_latBoxPrim h)
-    fun w _ _ => C.νν_nonneg D w
-
-end PolyCtx
 
 -- The assembly (pair classification, variance, Chebyshev) is one long proof.
 set_option maxHeartbeats 400000 in
