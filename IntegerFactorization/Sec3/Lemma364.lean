@@ -967,9 +967,9 @@ theorem lemma_3_6_4_sbad_pairs (hC : ClassicalInputs) : EvParams fun P =>
 set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
-theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
+theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
-      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean := by
+      P.CleanSet g₀ g₁ D (P.AcleanSet g₀ g₁ D) := by
   have H := ((lemma_3_6_4_A0clean hC).and (lemma_3_6_4_step_clean hC)).and
     (((lemma_3_6_4_step_wedge hC).and (lemma_3_6_4_sbad_pairs hC)).and lemma_3_6_4_step_numeric)
   refine H.mono fun P _ ⟨⟨hA, hcl⟩, ⟨hwed, hpairs⟩, _, _, _, n4, n5, n6, n7⟩ => ?_
@@ -1031,7 +1031,7 @@ theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
     (fun w => 4 * P.badCount g₀ g₁ D w ≤ C.card)
   have hAC : (A.card : ℝ) + S.card = C.card := by exact_mod_cast hsplit
   have hc2a : (C.card : ℝ) ≤ 2 * A.card := by linarith
-  refine ⟨A, Params.AcleanSet_subset g₀ g₁ D, ?_, ?_, ?_, ?_⟩
+  refine ⟨Params.AcleanSet_subset g₀ g₁ D, ?_, ?_, ?_, ?_⟩
   · -- `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|`
     have hee : exp (-35 * P.llN ^ 2) ≤ exp (-34 * P.llN ^ 2) :=
       exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
@@ -1096,5 +1096,11 @@ theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
       · have := mul_le_mul_of_nonneg_left hc2a hL'pos.le
         have h' : 1 / 2 * L' * (C.card : ℝ) ≤ L' * A.card := by linarith
         convert h' using 2
+
+/-- **L3.6(4)** (existential form). -/
+theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
+      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean :=
+  (lemma_3_6_4_AcleanSet hC).mono fun _ _ h g₀ g₁ D hD => ⟨_, h g₀ g₁ D hD⟩
 
 end IntegerFactorization

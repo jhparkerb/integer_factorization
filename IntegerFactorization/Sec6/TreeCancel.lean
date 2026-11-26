@@ -344,6 +344,109 @@ theorem Params.M_add_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   rw [exp_add] at hN
   nlinarith
 
+/-! ### From `NodeHyp` to the hypotheses of Lemma 3.6(4) -/
+
+namespace PolyCtx
+variable (C : PolyCtx)
+
+/-- Buckets along a node's history increase by `≥ 2` per step. -/
+theorem NodeHyp.jj_chain {D : NodeData} (hD : C.NodeHyp D) :
+    ∀ t₁ t₂ : Fin D.r, t₁ < t₂ → D.jj t₁ + 2 ≤ D.jj t₂ := by
+  have hstep := hD.2.2.2.2.2.2.2.2.1
+  have key : ∀ k : ℕ, ∀ t₁ t₂ : Fin D.r, (t₂ : ℕ) = t₁ + k + 1 → D.jj t₁ + 2 ≤ D.jj t₂ := by
+    intro k
+    induction k with
+    | zero => intro t₁ t₂ h; exact hstep t₁ t₂ (by omega)
+    | succ k ih =>
+      intro t₁ t₂ h
+      have hlt : (t₁ : ℕ) + k + 1 < D.r := by have := t₂.2; omega
+      have h1 := ih t₁ ⟨t₁ + k + 1, hlt⟩ rfl
+      have h2 := hstep ⟨t₁ + k + 1, hlt⟩ t₂ (by simp; omega)
+      omega
+  intro t₁ t₂ h
+  exact key (t₂ - t₁ - 1) t₁ t₂ (by have : (t₁ : ℕ) < t₂ := h; omega)
+
+theorem NodeHyp.jj_lt_j {D : NodeData} (hD : C.NodeHyp D) : ∀ t : Fin D.r, D.jj t + 2 ≤ D.j := by
+  have hlast := hD.2.2.2.2.2.2.2.2.2.1
+  intro t
+  have hr : 0 < D.r := by have := t.2; omega
+  set l : Fin D.r := ⟨D.r - 1, by omega⟩
+  have hl := hlast l (by simp [l]; omega)
+  rcases eq_or_lt_of_le (show (t : ℕ) ≤ l by simp [l]; omega) with h | h
+  · rw [show t = l from Fin.ext h]; exact hl
+  · have := NodeHyp.jj_chain C hD t l h; omega
+
+/-- A node satisfying the hypotheses of Lemma 4.4(1) satisfies those of Lemma 3.6(4). -/
+theorem NodeHyp.ancestorHyp {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC : C.Hyp)
+    (hD : C.NodeHyp D) : C.P.AncestorHyp C.g₀ C.g₁ D.anc := by
+  have hch := NodeHyp.jj_chain C hD
+  have hjj := NodeHyp.jj_lt_j C hD
+  obtain ⟨hj, hqp, hqb, hqexc, hrq, hns, hr, hall, -, -, -⟩ := hD
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  -- `8 E_q < E_{p_t}` and `8 E_{p_{t'}} < E_{p_t}` for `t < t'`
+  have hEq : ∀ t, 8 * C.P.Efun D.q < C.P.Efun (D.p t) := fun t =>
+    Params.chain_step hP hL (hall t).1 hj (hjj t) (hall t).2.1 hqb
+  have hEt : ∀ t t' : Fin D.r, t < t' → 8 * C.P.Efun (D.p t') < C.P.Efun (D.p t) := fun t t' h =>
+    Params.chain_step hP hL (hall t).1 (hall t').1 (hch t t' h) (hall t).2.1 (hall t').2.1
+  -- box facts
+  have hbox : ∀ t, 3 * (C.P.Efun (D.p t) : ℤ) ≤ 4 * (D.astar t).1 ∧
+      (D.astar t).1 ≤ C.P.Efun (D.p t) ∧ (C.P.Efun (D.p t) : ℤ) ≤ 8 * (D.astar t).2 ∧
+      4 * (D.astar t).2 ≤ C.P.Efun (D.p t) := by
+    intro t
+    have hB := (hall t).2.2.1
+    simp only [Params.Bq, Finset.mem_product, Finset.mem_Icc, Int.ceil_le, Int.le_floor] at hB
+    obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hB
+    have q1 : 3 * (C.P.Efun (D.p t) : ℚ) ≤ 4 * ((D.astar t).1 : ℚ) := by linarith
+    have q3 : (C.P.Efun (D.p t) : ℚ) ≤ 8 * ((D.astar t).2 : ℚ) := by linarith
+    have q4 : 4 * ((D.astar t).2 : ℚ) ≤ (C.P.Efun (D.p t) : ℚ) := by linarith
+    exact ⟨by exact_mod_cast q1, h2, by exact_mod_cast q3, by exact_mod_cast q4⟩
+  have hEN : ∀ t, (C.P.Efun (D.p t) : ℤ) ≤ C.P.N := by
+    intro t
+    obtain ⟨hB', hQ'⟩ := Params.bucket_range hP hL (hall t).2.1
+    have h1 := Params.E_le hP hL hB' hQ'
+    have h2 : (1 : ℝ) ≤ L13 C.P.N 6.9 := one_le_exp (by nlinarith [hL.lam])
+    have h3 : (D.p t : ℝ) / L13 C.P.N 6.9 ≤ D.p t := div_le_self (by positivity) h2
+    have h4 : (D.p t : ℝ) ≤ C.P.N := by exact_mod_cast hQ'.trans Params.Q0_le_N
+    have : (C.P.Efun (D.p t) : ℝ) ≤ C.P.N := by linarith
+    exact_mod_cast this
+  refine ⟨hC.1, hqp, hBq, hqQ, hqexc, hrq, hns, hr, ?_, ?_, ?_⟩
+  · -- injectivity: the boxes of different steps are disjoint
+    intro t t' h
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · have := hEt t t' hlt
+      obtain ⟨a1, -, -, -⟩ := hbox t
+      obtain ⟨-, a2, -, -⟩ := hbox t'
+      have e : (D.astar t).1 = (D.astar t').1 := by
+        show (D.anc.astar t).1 = (D.anc.astar t').1; rw [h]
+      have : (8 : ℤ) * C.P.Efun (D.p t') < C.P.Efun (D.p t) := by exact_mod_cast this
+      have hE0 : (0 : ℤ) ≤ C.P.Efun (D.p t') := by positivity
+      omega
+    · have := hEt t' t hlt
+      obtain ⟨a1, -, -, -⟩ := hbox t'
+      obtain ⟨-, a2, -, -⟩ := hbox t
+      have e : (D.astar t).1 = (D.astar t').1 := by
+        show (D.anc.astar t).1 = (D.anc.astar t').1; rw [h]
+      have : (8 : ℤ) * C.P.Efun (D.p t) < C.P.Efun (D.p t') := by exact_mod_cast this
+      have hE0 : (0 : ℤ) ≤ C.P.Efun (D.p t) := by positivity
+      omega
+  · intro t
+    obtain ⟨a1, a2, b1, b2⟩ := hbox t
+    have h8 : (8 : ℤ) * C.P.Efun D.q < C.P.Efun (D.p t) := by exact_mod_cast hEq t
+    have hq0 : (0 : ℤ) ≤ C.P.Efun D.q := by positivity
+    have hN := hEN t
+    change 1 ≤ (D.astar t).1 ∧ (D.astar t).1 ≤ (C.P.N : ℤ) ∧ 1 ≤ (D.astar t).2 ∧
+      (D.astar t).2 ≤ (C.P.N : ℤ) ∧ Int.gcd (D.astar t).1 (D.astar t).2 = 1 ∧
+      4 * (C.P.Efun D.q : ℤ) < (D.astar t).1
+    refine ⟨by omega, by omega, by omega, by omega, (hall t).2.2.2.1, by omega⟩
+  · intro t
+    obtain ⟨-, -, -, -, -, h1, h2, h3, h4, -⟩ := hall t
+    show 1 ≤ D.yS t * D.yO t ∧ D.yS t * D.yO t ≤ C.P.N ^ 2
+    exact ⟨Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega)),
+      by rw [sq]; exact Nat.mul_le_mul h2 h4⟩
+
+end PolyCtx
+
 /-! ### Skeleton steps (Pass 1, D9) -/
 
 /-- **Cancel step (acceptance probability)** (`paper.txt:3325–3330`): at a locally good node,
@@ -539,7 +642,17 @@ theorem lemma_4_6_2_cancel_clean (hC : ClassicalInputs) : EvParams fun P => ∀ 
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       P.CleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc
         (P.AcleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc) := by
-  sorry
+  obtain ⟨N₁, h1⟩ := lemma_3_6_4_AcleanSet hC
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN C hCP hC' _ v hv => ?_⟩
+  subst hCP
+  have hL := h2 C.P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨⟨pp, jj, hNH⟩, -, -⟩ := hv
+  have hA := PolyCtx.NodeHyp.ancestorHyp C hP hL hC' hNH
+  exact h1 C.P hP (le_trans (le_max_left _ _) hN) C.g₀ C.g₁ _ hA
+
 
 /-- **Cancel step (numerics)**: `2(1 + e^{−26(ln ln N)²}) ≤ 3`. -/
 theorem lemma_4_6_2_cancel_numeric : EvParams fun P => 2 * (1 + exp (-26 * P.llN ^ 2)) ≤ 3 := by
