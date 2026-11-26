@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec3.Lemma364
+import IntegerFactorization.Asymp.PrimeCount
 
 /-!
 # Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`), item L4.3
@@ -129,6 +130,34 @@ theorem inLam_rrat {q g₀ g₁ : ℕ} (hq : q.Prime) (hg : ¬ q ∣ g₁) {w : 
   field_simp
   linear_combination this
 
+/-- `ln(2G) ≤ ln N / 2`. -/
+theorem Params.two_G_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    log (2 * (P.G : ℝ) + 1) ≤ log P.N / 2 := by
+  have hGw := (Params.expWin_bounds hP.G_win).2
+  have hΛ := abs_le.1 hP.Λ23h_near
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  set x := 3 * (P.Λ23h : ℝ)
+  have hx0 : 0 ≤ x := by simp only [x]; nlinarith
+  have hb : 2 * (P.G : ℝ) + 1 ≤ exp (x + 3) := by
+    have h1 : 1 ≤ exp x := one_le_exp hx0
+    rw [exp_add]
+    have : (7 : ℝ) ≤ exp 3 := by
+      have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have h2 : exp 3 = exp 1 ^ 3 := by rw [← exp_nat_mul]; norm_num
+      rw [h2]
+      calc (7 : ℝ) ≤ 2.7 ^ 3 := by norm_num
+        _ ≤ exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) he 3
+    nlinarith
+  have hpos : (0 : ℝ) < 2 * P.G + 1 := by positivity
+  calc log (2 * (P.G : ℝ) + 1) ≤ x + 3 := by
+        rw [← log_exp (x + 3)]; exact log_le_log hpos hb
+    _ ≤ log P.N / 2 := by
+        simp only [x]
+        rw [e1]
+        nlinarith
+
 /-! ### Skeleton steps of Lemma 4.3 (Pass 1, D9) -/
 
 /-- **L4.3 step (box density)** (`paper.txt:2621–2628`): Möbius inversion gives
@@ -146,7 +175,138 @@ theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ g ∈ P.Gbox,
       40 * (P.admPrimes.card : ℝ) + 300 * ((P.halfPrimes \ P.admPrimes).card : ℝ) <
         60 * (P.rootPrimes g.1 g.2).card := by
-  sorry
+  classical
+  obtain ⟨x₀, hx₀⟩ := Filter.eventually_atTop.1 (primeCounting_half_ge hC.pnt)
+  obtain ⟨N₁, h1⟩ := lemma_3_6_1 hC.largeSieve hC.pnt
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N ∧
+      max x₀ 1 ≤ L13 P.N 2 ∧
+      90 * (log (P.N : ℝ) + 1) ^ 1 * L13 P.N 1.49 ≤ L13 P.N 2 / 2 ∧
+      1000 * (log (P.N : ℝ) + 1) ^ 2 * L13 P.N 0 ≤ L13 P.N 2 / 2) (by
+    filter_upwards [eventually_LargeN, eventually_const_le_L13 (max x₀ 1) (δ := 2) (by norm_num),
+      eventually_polylog_mul_L13_le 180 1 (a := 1.49) (b := 2) (by norm_num),
+      eventually_polylog_mul_L13_le 2000 2 (a := 0) (b := 2) (by norm_num)]
+      with N hL hx hK1 hK2 P hPN _
+    subst hPN
+    exact ⟨hL, hx, by linarith, by linarith⟩)
+  refine ⟨max N₁ N₂, fun P hP hN hNB g hg => ?_⟩
+  obtain ⟨hL, hx, hK1, hK2⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨-, hQexc, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hNB
+  simp only [pow_one] at hK1
+  have hlogN := hL.logN
+  have hN0 : (0 : ℝ) < P.N := hL.N_pos
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+  -- `|H| ≥ L(2)/(3 ln N)`
+  set H := P.halfPrimes
+  obtain ⟨h160, hq1, hq2⟩ := Params.Q0_facts hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
+  have hQ0L : L13 P.N 2 ≤ P.Q0 := by
+    rw [← exp_log hQ0pos]; unfold L13; apply exp_le_exp.2
+    have hU := hL.U
+    have hl := hL.lam
+    rw [e2] at hq1; nlinarith
+  have hQ0N : log (P.Q0 : ℝ) ≤ log P.N :=
+    log_le_log hQ0pos (by exact_mod_cast Params.Q0_le_N)
+  have hlQ0 : 0 < log (P.Q0 : ℝ) := log_pos (by linarith)
+  have hHcard : (P.Q0 : ℝ) / (3 * log P.Q0) ≤ H.card := by
+    have := hx₀ (P.Q0 : ℝ) (le_trans (le_max_left _ _) (hx.trans hQ0L))
+    have e : (H.card : ℝ) = (Nat.primeCounting P.Q0 : ℝ) - Nat.primeCounting (P.Q0 / 2) := by
+      simp only [H, Params.halfPrimes]
+      rw [card_Ioc_filter_prime (Nat.div_le_self _ _),
+        Nat.cast_sub (Nat.monotone_primeCounting (Nat.div_le_self _ _))]
+    rw [e]
+    have f1 : ⌊(P.Q0 : ℝ)⌋₊ = P.Q0 := Nat.floor_natCast _
+    have f2 : ⌊(P.Q0 : ℝ) / 2⌋₊ = P.Q0 / 2 := by
+      rw [show ((P.Q0 : ℝ) / 2) = ((P.Q0 : ℝ) / ((2 : ℕ) : ℝ)) by norm_num, Nat.floor_div_eq_div]
+    rwa [f1, f2] at this
+  have hHbig : L13 P.N 2 / (3 * log P.N) ≤ H.card := by
+    refine le_trans ?_ hHcard
+    exact div_le_div₀ (by linarith) hQ0L (by positivity) (by linarith)
+  -- the three counting facts
+  have hN3 : 3 * P.N ≠ 0 := by have := hP.four_le_N; omega
+  have hadm : (P.admPrimes.card : ℝ) ≤ H.card := by
+    exact_mod_cast Finset.card_filter_le _ _
+  have hsub1 : H \ P.admPrimes ⊆ P.Qexc ∪ (3 * P.N).primeFactors := by
+    intro q hq
+    obtain ⟨hqH, hqa⟩ := Finset.mem_sdiff.1 hq
+    have hqp := (Finset.mem_filter.1 hqH).2
+    by_cases h3 : q ∣ 3 * P.N
+    · exact Finset.mem_union_right _ (Nat.mem_primeFactors.2 ⟨hqp, h3, hN3⟩)
+    · refine Finset.mem_union_left _ ?_
+      by_contra hQ
+      exact hqa (Finset.mem_filter.2 ⟨hqH, hQ, h3⟩)
+  have hg0 : g.1 ≠ 0 ∧ g.2 ≠ 0 := by
+    have hc := (Finset.mem_filter.1 hg).2.2
+    have h4 := hP.four_le_N
+    constructor
+    · intro h; rw [h, zero_mul, Nat.coprime_zero_left] at hc; omega
+    · intro h; rw [h, mul_zero, Nat.coprime_zero_left] at hc; omega
+  have hX0 : 3 * P.N * g.1 * g.2 ≠ 0 :=
+    Nat.mul_ne_zero (Nat.mul_ne_zero hN3 hg0.1) hg0.2
+  have hsub2 : H ⊆ P.rootPrimes g.1 g.2 ∪ (3 * P.N * g.1 * g.2).primeFactors := by
+    intro q hqH
+    have hqp := (Finset.mem_filter.1 hqH).2
+    by_cases h3 : q ∣ 3 * P.N * g.1 * g.2
+    · exact Finset.mem_union_right _ (Nat.mem_primeFactors.2 ⟨hqp, h3, hX0⟩)
+    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hqH).1, hqp, h3⟩)
+  have c1 : ((H \ P.admPrimes).card : ℝ) ≤ P.Qexc.card + (3 * P.N).primeFactors.card := by
+    exact_mod_cast (Finset.card_le_card hsub1).trans (Finset.card_union_le _ _)
+  have c2 : (H.card : ℝ) ≤ (P.rootPrimes g.1 g.2).card + (3 * P.N * g.1 * g.2).primeFactors.card := by
+    exact_mod_cast (Finset.card_le_card hsub2).trans (Finset.card_union_le _ _)
+  -- sizes of the prime-factor sets
+  have hl3 : log (3 : ℝ) ≤ 2 := by
+    have := log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
+  have w1 : ((3 * P.N).primeFactors.card : ℝ) ≤ 2 * log P.N + 4 := by
+    have h := card_primeFactors_mul_log_two_le (3 * P.N)
+    push_cast at h
+    rw [log_mul (by norm_num) hN0.ne'] at h
+    have h0 : (0 : ℝ) ≤ ((3 * P.N).primeFactors.card : ℝ) := by positivity
+    nlinarith
+  have w2 : ((3 * P.N * g.1 * g.2).primeFactors.card : ℝ) ≤ 4 * log P.N + 4 := by
+    have h := card_primeFactors_mul_log_two_le (3 * P.N * g.1 * g.2)
+    have hgmem := (Finset.mem_filter.1 hg).1
+    simp only [Finset.mem_product, Finset.mem_Icc] at hgmem
+    have hG2 := Params.two_G_le hP hL
+    have hg1 : (g.1 : ℝ) ≤ 2 * P.G + 1 := by exact_mod_cast (show g.1 ≤ 2 * P.G + 1 by omega)
+    have hg2 : (g.2 : ℝ) ≤ 2 * P.G + 1 := by exact_mod_cast (show g.2 ≤ 2 * P.G + 1 by omega)
+    have hg1' : (0 : ℝ) < g.1 := by exact_mod_cast Nat.pos_of_ne_zero hg0.1
+    have hg2' : (0 : ℝ) < g.2 := by exact_mod_cast Nat.pos_of_ne_zero hg0.2
+    push_cast at h
+    rw [log_mul (by positivity) hg2'.ne', log_mul (by positivity) hg1'.ne',
+      log_mul (by norm_num) hN0.ne'] at h
+    have l1 := log_le_log hg1' hg1
+    have l2 := log_le_log hg2' hg2
+    have h0 : (0 : ℝ) ≤ ((3 * P.N * g.1 * g.2).primeFactors.card : ℝ) := by positivity
+    nlinarith
+  have hL0 : L13 P.N 0 = 1 := by simp [L13]
+  rw [hL0, mul_one] at hK2
+  have hlN : 0 < log (P.N : ℝ) := by linarith
+  have hH3 : L13 P.N 2 ≤ 3 * log P.N * H.card := by
+    rw [div_le_iff₀ (by positivity)] at hHbig; linarith
+  have hLpos : 0 ≤ L13 P.N 1.49 := (exp_pos _).le
+  have key : 300 * L13 P.N 1.49 + 840 * log P.N + 1440 < 20 * H.card := by
+    set A := log (P.N : ℝ)
+    set L := L13 P.N 1.49
+    have t1 : 3 * A * (300 * L + 840 * A + 1440) = 900 * (A * L) + 2520 * A ^ 2 + 4320 * A := by
+      ring
+    have t2 : 900 * (A * L) ≤ 1800 * ((A + 1) * L) := by
+      have e : 1800 * ((A + 1) * L) - 900 * (A * L) = (900 * A + 1800) * L := by ring
+      have := mul_nonneg (show (0 : ℝ) ≤ 900 * A + 1800 by linarith) hLpos
+      linarith
+    have t3 : 2520 * A ^ 2 + 4320 * A < 20000 * (A + 1) ^ 2 := by
+      have e : 20000 * (A + 1) ^ 2 - (2520 * A ^ 2 + 4320 * A) =
+          17480 * A ^ 2 + 35680 * A + 20000 := by ring
+      have : 0 ≤ 17480 * A ^ 2 + 35680 * A := by positivity
+      linarith
+    have t4 : 1800 * ((A + 1) * L) + 20000 * (A + 1) ^ 2 ≤ 20 * L13 P.N 2 := by
+      have e : 90 * (A + 1) * L = 90 * ((A + 1) * L) := by ring
+      rw [e] at hK1; linarith
+    have a1 : 3 * A * (300 * L + 840 * A + 1440) < 3 * A * (20 * H.card) := by
+      have e : 3 * A * (20 * (H.card : ℝ)) = 20 * (3 * A * H.card) := by ring
+      rw [t1, e]; linarith
+    exact lt_of_mul_lt_mul_left a1 (by positivity)
+  linarith
+
 
 open Classical in
 /-- **L4.3 step (skewed residues)** (`paper.txt:2645–2652`): at most `4q₀S_skew^{−2}` residues are
