@@ -120,3 +120,95 @@ theorem eventually_polylog_mul_L13_le (K : ℝ) (k : ℕ) {a b : ℝ} (hab : a <
     _ = L13 N b := by rw [L13_mul]; ring_nf
 
 end IntegerFactorization
+
+namespace IntegerFactorization
+
+open Real Filter
+
+/-- Eventually `C (ln ln N + 2)³ ((ln N + 1)^{1/4} + 1) ≤ Λ_{1/3}(N)`. -/
+theorem eventually_loglog_cube_mul_log_quarter_le (C : ℝ) (hC : 0 < C) :
+    ∀ᶠ N : ℕ in atTop, C * (log (log (N : ℝ)) + 2) ^ 3 * ((log (N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 1)
+      ≤ Lambda13 N := by
+  have hb := (isLittleO_pow_exp_atTop (n := 3)).bound
+    (show (0 : ℝ) < 1 / (24 * 1728 * C) by positivity)
+  have hy : Tendsto (fun N : ℕ => log (log (N : ℝ)) / 12) atTop atTop :=
+    (tendsto_log_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const
+      (by norm_num)
+  filter_upwards [hy.eventually hb, eventually_exp_one_le_log, eventually_loglog_ge 2]
+    with N hN he hy2
+  simp only [norm_pow, norm_eq_abs, abs_exp] at hN
+  set t := log (N : ℝ)
+  set y := log t
+  have ht : 0 < t := lt_of_lt_of_le (exp_pos 1) he
+  have ht1 : 1 ≤ t := le_trans (by linarith [add_one_le_exp (1 : ℝ)]) he
+  have hy0 : 0 ≤ y := by linarith
+  rw [abs_of_nonneg (by positivity)] at hN
+  -- `24 C y³ ≤ t^{1/12}`
+  have hexp : exp (y / 12) = t ^ ((1 : ℝ) / 12) := by
+    rw [rpow_def_of_pos ht]; ring_nf; rfl
+  have h1 : 24 * C * y ^ 3 ≤ t ^ ((1 : ℝ) / 12) := by
+    rw [← hexp]
+    have : y ^ 3 = 1728 * (y / 12) ^ 3 := by ring
+    rw [this]
+    have h2 := hN
+    rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)] at h2
+    nlinarith
+  -- `(t+1)^{1/4} ≤ 2 t^{1/4}`
+  have hq : (t + 1) ^ ((1 : ℝ) / 4) ≤ 2 * t ^ ((1 : ℝ) / 4) := by
+    calc (t + 1) ^ ((1 : ℝ) / 4) ≤ (2 * t) ^ ((1 : ℝ) / 4) :=
+          rpow_le_rpow (by linarith) (by linarith) (by norm_num)
+      _ = 2 ^ ((1 : ℝ) / 4) * t ^ ((1 : ℝ) / 4) := mul_rpow (by norm_num) ht.le
+      _ ≤ 2 * t ^ ((1 : ℝ) / 4) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          calc (2 : ℝ) ^ ((1 : ℝ) / 4) ≤ 2 ^ (1 : ℝ) :=
+                rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+            _ = 2 := rpow_one 2
+  have hq1 : 1 ≤ t ^ ((1 : ℝ) / 4) := one_le_rpow ht1 (by norm_num)
+  have hy2' : (y + 2) ^ 3 ≤ 8 * y ^ 3 := by
+    have : y + 2 ≤ 2 * y := by linarith
+    calc (y + 2) ^ 3 ≤ (2 * y) ^ 3 := pow_le_pow_left₀ (by linarith) this 3
+      _ = 8 * y ^ 3 := by ring
+  have hsplit : t ^ ((1 : ℝ) / 4) * t ^ ((1 : ℝ) / 12) = t ^ ((1 : ℝ) / 3) := by
+    rw [← rpow_add ht]; norm_num
+  have hpos : 0 ≤ C * (y + 2) ^ 3 := by positivity
+  calc C * (y + 2) ^ 3 * ((t + 1) ^ ((1 : ℝ) / 4) + 1)
+      ≤ C * (y + 2) ^ 3 * (3 * t ^ ((1 : ℝ) / 4)) :=
+        mul_le_mul_of_nonneg_left (by linarith) hpos
+    _ ≤ C * (8 * y ^ 3) * (3 * t ^ ((1 : ℝ) / 4)) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        exact mul_le_mul_of_nonneg_left hy2' hC.le
+    _ = (24 * C * y ^ 3) * t ^ ((1 : ℝ) / 4) := by ring
+    _ ≤ t ^ ((1 : ℝ) / 12) * t ^ ((1 : ℝ) / 4) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = t ^ ((1 : ℝ) / 3) := by rw [mul_comm, hsplit]
+    _ ≤ Lambda13 N := rpow_third_le_Lambda13 he
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+
+open Real Filter
+
+/-- Eventually `L_N(1/3, a) ≤ e^{−c (ln ln N)²} L_N(1/3, b)` for `a < b`. -/
+theorem eventually_L13_le_exp_loglog_mul (c : ℝ) {a b : ℝ} (hab : a < b) :
+    ∀ᶠ N : ℕ in atTop, L13 N a ≤ exp (-c * log (log (N : ℝ)) ^ 2) * L13 N b := by
+  filter_upwards [eventually_exp_loglog_sq_le_L13 c (show 0 < b - a by linarith)] with N h
+  have : L13 N a * exp (c * log (log (N : ℝ)) ^ 2) ≤ L13 N b := by
+    calc L13 N a * exp (c * log (log (N : ℝ)) ^ 2) ≤ L13 N a * L13 N (b - a) :=
+          mul_le_mul_of_nonneg_left h (exp_pos _).le
+      _ = L13 N b := by rw [L13_mul]; ring_nf
+  calc L13 N a = (L13 N a * exp (c * log (log (N : ℝ)) ^ 2)) *
+        exp (-c * log (log (N : ℝ)) ^ 2) := by
+        rw [mul_assoc, ← exp_add]; ring_nf; simp
+    _ ≤ L13 N b * exp (-c * log (log (N : ℝ)) ^ 2) :=
+        mul_le_mul_of_nonneg_right this (exp_pos _).le
+    _ = _ := mul_comm _ _
+
+theorem three_le_exp_two : (3 : ℝ) ≤ exp 2 := by linarith [add_one_le_exp (2 : ℝ)]
+
+/-- `2e^x + 1 ≤ e^{x+2}` for `x ≥ 0`. -/
+theorem two_exp_add_one_le {x : ℝ} (hx : 0 ≤ x) : 2 * exp x + 1 ≤ exp (x + 2) := by
+  have h1 : 1 ≤ exp x := one_le_exp hx
+  rw [exp_add]; nlinarith [three_le_exp_two]
+
+end IntegerFactorization

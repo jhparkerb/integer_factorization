@@ -175,6 +175,80 @@ theorem lemma_3_6_4_step_fpp_upper : EvParams fun P =>
           Params.fflat (D.r + 1) f * (P.K0 : ℝ) ^ D.r * (P.Egcd : ℝ) ^ D.r * L13 P.N 4.01 := by
   sorry
 
+/-- Part of the L3.6(4) numerics: `H₀ K₀^r E_gcd^r L_N(1/3, 4.01) < L_N(1/3, 10.6)`. -/
+theorem lemma_3_6_4_numeric_prod {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    (hcube : 165 * (log (log (P.N : ℝ)) + 2) ^ 3 * ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 1)
+      ≤ Lambda13 P.N)
+    (hK : 6 * exp 6.2 * L13 P.N 9.21 ≤ L13 P.N 10.6) :
+    ∀ r ≤ (P.J + 1) / 2,
+      (P.H0 : ℝ) * (P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r * L13 P.N 4.01 < L13 P.N 10.6 := by
+  intro r hr
+  have hJ := Params.J_le hP hL
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hL2 := abs_le.1 hP.L2h_near
+  have hL1 := abs_le.1 hP.L1h_near
+  have hLq := abs_le.1 hP.L1qh_err
+  have hlogN := hL.logN
+  have hloglog := hL.loglog
+  have hlam := hL.lam
+  have hη : (2 : ℝ)⁻¹ ^ 20 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hH := (Params.expWin_bounds hP.H0_win).2
+  have hK0 := (Params.expWin_bounds hP.K0_win).2
+  have hEg := (Params.expWin_bounds hP.Egcd_win).2
+  set x := log (log (P.N : ℝ)) with hx
+  set Λ := Lambda13 (P.N : ℝ) with hΛdef
+  set E := (log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) with hEdef
+  have hx0 : 0 ≤ x := by linarith
+  have hE0 : 0 ≤ E := by positivity
+  have hr' : (r : ℝ) ≤ x + 2 := by
+    have : 2 * r ≤ P.J + 1 := by omega
+    have : (2 * r : ℝ) ≤ P.J + 1 := by exact_mod_cast this
+    linarith
+  have hL1h0 : (0 : ℝ) ≤ P.L1h := by linarith
+  have hq : (P.L1h : ℝ) ^ ((1 : ℝ) / 4) ≤ E :=
+    rpow_le_rpow hL1h0 (by linarith) (by norm_num)
+  have hq0 : (1 : ℝ) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) := one_le_rpow (by linarith) (by norm_num)
+  have hH' : (P.H0 : ℝ) ≤ exp (21 / 5 * Λ + 6.2) := by
+    refine hH.trans ((two_exp_add_one_le ?_).trans (exp_le_exp.2 ?_))
+    · linarith
+    · linarith
+  have hK0' : (P.K0 : ℝ) ≤ exp (160 * (x + 1) ^ 2 + 2) := by
+    refine hK0.trans ((two_exp_add_one_le (by positivity)).trans (exp_le_exp.2 ?_))
+    have : (P.L2h : ℝ) ^ 2 ≤ (x + 1) ^ 2 :=
+      pow_le_pow_left₀ (by linarith) (by linarith) 2
+    linarith
+  have hEg' : (P.Egcd : ℝ) ≤ exp (E + 3) := by
+    refine hEg.trans ((two_exp_add_one_le ?_).trans (exp_le_exp.2 ?_))
+    · linarith
+    · linarith
+  have hb : 160 * (x + 1) ^ 2 + E + 5 ≤ 165 * (x + 2) ^ 2 * (E + 1) := by
+    nlinarith [mul_nonneg (sq_nonneg (x + 2)) hE0]
+  have hb0 : 0 ≤ 160 * (x + 1) ^ 2 + E + 5 := by positivity
+  have hexp : (r : ℝ) * (160 * (x + 1) ^ 2 + E + 5) ≤ Λ :=
+    calc (r : ℝ) * (160 * (x + 1) ^ 2 + E + 5)
+        ≤ (x + 2) * (165 * (x + 2) ^ 2 * (E + 1)) := mul_le_mul hr' hb hb0 (by linarith)
+      _ = 165 * (x + 2) ^ 3 * (E + 1) := by ring
+      _ ≤ Λ := hcube
+  have hprod : (P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r ≤ exp Λ := by
+    rw [← mul_pow]
+    calc ((P.K0 : ℝ) * P.Egcd) ^ r ≤ (exp (160 * (x + 1) ^ 2 + 2) * exp (E + 3)) ^ r :=
+          pow_le_pow_left₀ (by positivity) (mul_le_mul hK0' hEg' (by positivity)
+            (by positivity)) r
+      _ = exp (r * (160 * (x + 1) ^ 2 + E + 5)) := by
+          rw [← exp_add, ← exp_nat_mul]; ring_nf
+      _ ≤ exp Λ := exp_le_exp.2 hexp
+  have hpos : 0 < exp (6.2 : ℝ) * L13 P.N 9.21 := by unfold L13; positivity
+  have hL401 : 0 ≤ L13 P.N 4.01 := by unfold L13; positivity
+  have hmain : (P.H0 : ℝ) * ((P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r) * L13 P.N 4.01 ≤
+      exp (21 / 5 * Λ + 6.2) * exp Λ * L13 P.N 4.01 := by
+    apply mul_le_mul_of_nonneg_right _ hL401
+    exact mul_le_mul hH' hprod (by positivity) (by positivity)
+  have heq : exp (21 / 5 * Λ + 6.2) * exp Λ * L13 P.N 4.01 = exp (6.2 : ℝ) * L13 P.N 9.21 := by
+    unfold L13; rw [← exp_add, ← exp_add, ← exp_add, hΛdef]; ring_nf
+  rw [show (P.H0 : ℝ) * (P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r * L13 P.N 4.01 =
+    (P.H0 : ℝ) * ((P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r) * L13 P.N 4.01 by ring]
+  linarith
+
 /-- **L3.6(4) step (numerics)**. -/
 theorem lemma_3_6_4_step_numeric : EvParams fun P =>
     (∀ r ≤ (P.J + 1) / 2,
@@ -185,7 +259,44 @@ theorem lemma_3_6_4_step_numeric : EvParams fun P =>
     4 * L13 P.N 1.50 ≤ (exp (-34 * P.llN ^ 2) - exp (-35 * P.llN ^ 2)) * L13 P.N 3.99 ∧
     exp (-35 * P.llN ^ 2) ≤ 1 / 2 ∧ L13 P.N (-0.14) ≤ 1 / 2 ∧
     1 + 8 * L13 P.N 1.50 < L13 P.N 3.99 / 4 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, eventually_loglog_cube_mul_log_quarter_le 165 (by norm_num),
+    eventually_const_mul_L13_le (6 * exp 6.2) (a := 9.21) (b := 10.6) (by norm_num),
+    eventually_L13_le_exp_loglog_mul 36 (a := 3.5) (b := 3.99) (by norm_num),
+    eventually_L13_le_exp_loglog_mul 34 (a := 3.5) (b := 3.99) (by norm_num),
+    polylog_le_L13 (1 / log 2) 1 (δ := 1.50) (by norm_num),
+    eventually_const_mul_L13_le 8 (a := 1.50) (b := 3.5) (by norm_num),
+    eventually_const_mul_L13_le 40 (a := 1.50) (b := 3.99) (by norm_num),
+    eventually_const_mul_exp_loglog_le 4 (a := 36) (b := 35) (by norm_num),
+    eventually_const_mul_exp_loglog_le 2 (a := 35) (b := 34) (by norm_num),
+    eventually_exp_loglog_le (a := 35) (η := 1 / 2) (by norm_num) (by norm_num),
+    eventually_polylog_L13_le 1 0 (ε := 0.14) (η := 1 / 2) (by norm_num) (by norm_num)]
+    with N hL hcube hK h36 h34 hlog h8 h40 h4e h2e h5 h6 P hPN hP
+  subst hPN
+  have hLam0 : 0 ≤ Lambda13 (P.N : ℝ) := by linarith [hL.lam]
+  have hloglog := hL.loglog
+  set x := log (log (P.N : ℝ)) with hx
+  have hx2 : 0 ≤ x ^ 2 := sq_nonneg x
+  have hL15 : 1 ≤ L13 P.N 1.50 := one_le_exp (mul_nonneg (by norm_num) hLam0)
+  unfold Params.llN
+  refine ⟨?_, ?_, ?_, ?_, h5, by simpa using h6, ?_⟩
+  · exact lemma_3_6_4_numeric_prod hP hL hcube hK
+  · have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+    have : log (P.N : ℝ) / log 2 ≤ L13 P.N 1.50 := by
+      refine le_trans ?_ (hlog : _ ≤ L13 P.N 1.50)
+      rw [div_eq_mul_inv, mul_comm, one_div]
+      exact mul_le_mul_of_nonneg_left (by simp) (by positivity)
+    linarith
+  · have e1 : exp (-44 * x ^ 2) ≤ exp (-36 * x ^ 2) := exp_le_exp.2 (by nlinarith)
+    have e2 : exp (-78 * x ^ 2) ≤ exp (-36 * x ^ 2) := exp_le_exp.2 (by nlinarith)
+    have e3 : exp (-38 * x ^ 2) ≤ exp (-36 * x ^ 2) := exp_le_exp.2 (by nlinarith)
+    linarith
+  · have h0 : 0 ≤ L13 P.N 3.99 := (exp_pos _).le
+    have : exp (-34 * x ^ 2) * L13 P.N 3.99 ≤
+        2 * ((exp (-34 * x ^ 2) - exp (-35 * x ^ 2)) * L13 P.N 3.99) := by
+      nlinarith [mul_le_mul_of_nonneg_right h2e h0]
+    linarith
+  · linarith
 
 /-! ### Assembly -/
 
