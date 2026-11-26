@@ -114,6 +114,21 @@ def LocalSetting (q : ℕ) (s : ℕ × ℕ) : Prop :=
 
 end Params
 
+/-- `q ∣ a g₁ − b g₀` puts `(a, b)` on `Λ_{q, r^{rat}}`. -/
+theorem inLam_rrat {q g₀ g₁ : ℕ} (hq : q.Prime) (hg : ¬ q ∣ g₁) {w : ℤ × ℤ}
+    (h : (q : ℤ) ∣ w.1 * g₁ - w.2 * g₀) : Params.InLam q (Params.rrat g₀ g₁ q) w := by
+  have := Fact.mk hq
+  show (q : ℤ) ∣ w.1 - (Params.rrat g₀ g₁ q : ℤ) * w.2
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
+  push_cast at h ⊢
+  have hg1 : (g₁ : ZMod q) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]; exact hg
+  unfold Params.rrat
+  rw [ZMod.natCast_zmod_val]
+  have : (w.1 : ZMod q) * g₁ = w.2 * g₀ := by linear_combination h
+  field_simp
+  linear_combination this
+
 /-! ### Skeleton steps of Lemma 4.3 (Pass 1, D9) -/
 
 /-- **L4.3 step (box density)** (`paper.txt:2621–2628`): Möbius inversion gives
@@ -172,7 +187,161 @@ and `Y_{a,b} ≤ 1` (Lemma 3.5(1)). -/
 theorem lemma_4_3_step_det : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ g ∈ P.subBlock s, g ∈ P.Gbox → ¬ P.Eskew q g →
       P.Wrat q s g - P.Prune q s g - log P.N / log 2 ≤ (P.Rq0 g.1 g.2 q).card := by
-  sorry
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP q s hLS g hgs hgB hsk
+  subst hPN
+  obtain ⟨hNB, hadm, -, -⟩ := hLS
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, hqexc, hq3N⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  have hgB' := hgB
+  simp only [Params.Gbox, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hgB'
+  obtain ⟨⟨⟨hg0, hg0'⟩, hg1, hg1'⟩, hcop, hcopN⟩ := hgB'
+  have hqg : ¬ q ∣ g.1 * g.2 := fun h => hsk (Or.inl h)
+  have hqg1 : ¬ q ∣ g.2 := fun h => hqg (dvd_mul_of_dvd_right h _)
+  have hqN : ¬ q ∣ P.N := fun h => hq3N (dvd_mul_of_dvd_right h _)
+  -- the tuned pair of `z_{a,b}` is good
+  have htb : ∀ w ∈ P.Bstar q s, P.tbar q s w = P.tuned (zrat q g w) P.J ∧
+      2 ^ 100 ≤ (P.tbar q s w).2 ∧ 10 ≤ (P.tbar q s w).1 := by
+    intro w hw
+    have hw' := Finset.mem_filter.1 hw
+    have e := (hw'.2.2.2.2 g hgs).symm
+    have hT := Params.rat_case hP hL hqtop hq2 hw'.1 hg0 hg0' hg1 hg1'
+    have hb := hT.bounds hP hL
+    rw [e]
+    exact ⟨rfl, hb⟩
+  have hY : ∀ w ∈ P.Bstar q s, 0 ≤ P.Yab q s w g ∧ P.Yab q s w g ≤ 1 := by
+    intro w hw
+    obtain ⟨-, hy, hu⟩ := htb w hw
+    unfold Params.Yab
+    split_ifs
+    · exact ⟨(Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _),
+        ((Rat.cast_le (K := ℝ)).2 (wt_le_one hy hu _)).trans_eq Rat.cast_one⟩
+    · exact ⟨le_rfl, zero_le_one⟩
+  set T := (P.Bstar q s).filter fun w => P.Yab q s w g ≠ 0 with hT
+  -- `W_rat ≤ |T|`
+  have hWT : P.Wrat q s g ≤ T.card := by
+    unfold Params.Wrat
+    rw [← Finset.sum_filter_ne_zero]
+    calc ∑ w ∈ T, P.Yab q s w g ≤ ∑ _w ∈ T, (1 : ℝ) :=
+          Finset.sum_le_sum fun w hw => (hY w (Finset.mem_filter.1 hw).1).2
+      _ = T.card := by simp
+  -- the three parts of `T`
+  set PrS := (P.Bstar q s).filter fun w => P.Yab q s w g ≠ 0 ∧
+    ∃ p ∈ dyadicPrimes (P.tbar q s w).2, (p : ℤ) ^ 2 ∣ Params.zab g.1 g.2 q w
+  set BadN := T.filter fun w => Int.gcd (w.1 * g.2 - w.2 * g.1) P.N ≠ 1
+  -- facts for points of `T`
+  have hTfacts : ∀ w ∈ T, w ∈ P.latBoxPrim q (Params.rrat g.1 g.2 q) ∧
+      (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 ∧ 0 < wt (P.tbar q s w).2 (P.tbar q s w).1 (Params.zab g.1 g.2 q w) := by
+    intro w hw
+    obtain ⟨hwB, hY0⟩ := Finset.mem_filter.1 hw
+    have hwB' := Finset.mem_filter.1 hwB
+    unfold Params.Yab at hY0
+    split_ifs at hY0 with hc
+    · have hpos : 0 < wt (P.tbar q s w).2 (P.tbar q s w).1 (Params.zab g.1 g.2 q w) := by
+        rcases (wt_nonneg (P.tbar q s w).2 (P.tbar q s w).1 (Params.zab g.1 g.2 q w)).lt_or_eq with h | h
+        · exact h
+        · exfalso; apply hY0; rw [← h]; simp
+      refine ⟨?_, hc.2, hpos⟩
+      simp only [Params.latBoxPrim, Params.latBox, Finset.mem_filter]
+      exact ⟨⟨hwB'.1, inLam_rrat hqp hqg1 hc.2⟩, hwB'.2.1⟩
+    · exact absurd rfl hY0
+  have hsub : T ⊆ P.Rq0 g.1 g.2 q ∪ PrS ∪ BadN := by
+    intro w hw
+    by_cases hb : w ∈ BadN
+    · exact Finset.mem_union_right _ hb
+    by_cases hp : w ∈ PrS
+    · exact Finset.mem_union_left _ (Finset.mem_union_right _ hp)
+    refine Finset.mem_union_left _ (Finset.mem_union_left _ ?_)
+    obtain ⟨hlat, hdvd, hpos⟩ := hTfacts w hw
+    have hgcd : Int.gcd (w.1 * g.2 - w.2 * g.1) P.N = 1 := by
+      by_contra h; exact hb (Finset.mem_filter.2 ⟨hw, h⟩)
+    -- the tuned pair of `z` is `tbar`
+    have hzq : ((Params.zab g.1 g.2 q w : ℤ) : ℚ) = zrat q g w := by
+      unfold Params.zab zrat
+      rw [Int.cast_div hdvd (by exact_mod_cast hqp.ne_zero)]; push_cast; rfl
+    have htz : P.tuned ((Params.zab g.1 g.2 q w : ℤ) : ℚ) P.J = P.tbar q s w := by
+      rw [hzq]; exact ((htb w (Finset.mem_filter.1 hw).1).1).symm
+    simp only [Params.Rq0, Finset.mem_filter]
+    refine ⟨hlat, hgcd, ?_, ?_⟩
+    · rw [htz]; exact hpos
+    · intro p hpd
+      rw [htz] at hpd
+      by_contra hf
+      push Not at hf
+      have hz0 : 0 < Params.zab g.1 g.2 q w := by
+        by_contra h; unfold wt at hpos; rw [if_neg h] at hpos; exact lt_irrefl _ hpos
+      have hpp : p.Prime := (Finset.mem_filter.1 hpd).2
+      have hd : p ^ 2 ∣ (Params.zab g.1 g.2 q w).toNat :=
+        (hpp.pow_dvd_iff_le_factorization (by omega)).2 (by omega)
+      have hd' : (p : ℤ) ^ 2 ∣ Params.zab g.1 g.2 q w := by
+        have : ((p ^ 2 : ℕ) : ℤ) ∣ ((Params.zab g.1 g.2 q w).toNat : ℤ) := Int.natCast_dvd_natCast.2 hd
+        rwa [Int.toNat_of_nonneg hz0.le, Nat.cast_pow] at this
+      exact hp (Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hw).1, (Finset.mem_filter.1 hw).2,
+        p, hpd, hd'⟩)
+  -- `|BadN| ≤ ω(N)` by (3.2)
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hlam := hL.lam
+  have hL1 : (1 : ℝ) ≤ P.Λ13h := by linarith
+  have hN0 : P.N ≠ 0 := by have := hP.four_le_N; omega
+  have he4 : exp (4 * (P.Λ13h : ℝ)) ≤ P.B := by
+    have hBw := (Params.expWin_bounds hP.B_win).1
+    have : exp (4 * (P.Λ13h : ℝ)) * 2 + 2 ≤ exp (18 * (P.Λ13h : ℝ)) := by
+      have h14 : exp (18 * (P.Λ13h : ℝ)) = exp (4 * (P.Λ13h : ℝ)) * exp (14 * (P.Λ13h : ℝ)) := by
+        rw [← exp_add]; ring_nf
+      have : 4 ≤ exp (14 * (P.Λ13h : ℝ)) := by linarith [add_one_le_exp (14 * (P.Λ13h : ℝ))]
+      have : 1 ≤ exp (4 * (P.Λ13h : ℝ)) := one_le_exp (by linarith)
+      nlinarith
+    linarith
+  have hpick : ∀ w ∈ BadN, ∃ p ∈ P.N.primeFactors, (p : ℤ) ∣ w.1 * g.2 - w.2 * g.1 := by
+    intro w hw
+    have hg := (Finset.mem_filter.1 hw).2
+    obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd hg
+    have hpz : (p : ℤ) ∣ ((Int.gcd (w.1 * g.2 - w.2 * g.1) P.N : ℕ) : ℤ) :=
+      Int.natCast_dvd_natCast.2 hpg
+    have h1 : (p : ℤ) ∣ w.1 * g.2 - w.2 * g.1 := hpz.trans (Int.gcd_dvd_left _ _)
+    have h2 : p ∣ P.N := Int.natCast_dvd_natCast.1 (hpz.trans (Int.gcd_dvd_right _ _))
+    exact ⟨p, Nat.mem_primeFactors.2 ⟨hp, h2, hN0⟩, h1⟩
+  choose! pk hpk using hpick
+  have hinj : Set.InjOn pk (BadN : Set (ℤ × ℤ)) := by
+    intro w hw w' hw' heq
+    have hw0 := (hTfacts w (Finset.mem_filter.1 hw).1).1
+    have hw0' := (hTfacts w' (Finset.mem_filter.1 hw').1).1
+    obtain ⟨hpm, hpd⟩ := hpk w hw
+    obtain ⟨-, hpd'⟩ := hpk w' hw'
+    have hpp := Nat.prime_of_mem_primeFactors hpm
+    have hpN := Nat.dvd_of_mem_primeFactors hpm
+    have hpB : P.B < pk w := hNB _ hpp hpN
+    have hmq : Nat.Coprime (pk w) q :=
+      (Nat.coprime_primes hpp hqp).2 (fun h => hqN (h ▸ hpN))
+    have hmg : Nat.Coprime (pk w) g.2 := by
+      refine (Nat.Prime.coprime_iff_not_dvd hpp).2 fun h => ?_
+      have h1 : pk w ∣ Nat.gcd (g.1 * g.2) (3 * P.N) :=
+        Nat.dvd_gcd (dvd_mul_of_dvd_right h g.1) (dvd_mul_of_dvd_right hpN 3)
+      rw [hcopN] at h1
+      exact hpp.one_lt.ne' (Nat.dvd_one.1 h1)
+    rw [heq] at hpd
+    rw [← heq] at hpd'
+    have hbig := Params.five_Efun_sq_lt hP hL1 hqp hBq hq2
+      (m := pk w) (le_trans he4 (by exact_mod_cast hpB.le))
+    exact Params.latBoxPrim_eq_of_dvd hw0 hw0' hmq hmg (by rwa [heq]) hpd' hbig
+  have hcardB : BadN.card ≤ P.N.primeFactors.card :=
+    Finset.card_le_card_of_injOn pk (fun w hw => (hpk w hw).1) hinj
+  have hω := card_primeFactors_mul_log_two_le P.N
+  have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  have hB' : (BadN.card : ℝ) ≤ log P.N / log 2 := by
+    rw [le_div_iff₀ hl2]
+    have : (BadN.card : ℝ) ≤ P.N.primeFactors.card := by exact_mod_cast hcardB
+    nlinarith
+  -- assembly
+  have hcard := (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+    (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+  have hcard' : (T.card : ℝ) ≤ (P.Rq0 g.1 g.2 q).card + P.Prune q s g + BadN.card := by
+    unfold Params.Prune; exact_mod_cast hcard
+  linarith
+
 
 open Classical in
 /-- **L4.3 step (slope bins)** (`paper.txt:2794–2854`): `∑_{|α−β|≤1} N_αN_β ≤ 3∑ N_α²`, split

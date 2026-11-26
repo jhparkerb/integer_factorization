@@ -106,40 +106,6 @@ noncomputable def Params.classB (P : Params) (D : AncestorData) (A : Finset (ℤ
   classical exact (A.erase w₂).filter fun w₁ =>
     ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N
 
-/-! ### `w̃ ∈ [0, 1]` for good tuned pairs -/
-
-theorem wt_nonneg (y u : ℕ) (n : ℤ) : 0 ≤ wt y u n := by
-  unfold wt; split_ifs <;> positivity
-
-theorem wt_le_one {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) : wt y u n ≤ 1 := by
-  rcases le_or_gt (wt y u n) 0 with h0 | h0
-  · linarith
-  have hn : 0 < n := by
-    by_contra h; unfold wt at h0; rw [if_neg h] at h0; exact lt_irrefl _ h0
-  have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
-  rw [e] at h0 ⊢
-  exact (lemma_3_5_1 y u n.toNat hy hu h0).2.2.2.1
-
-/-- The tuned smoothness bound of a good tuned pair is `≥ 2^100`, its `u₀ ≥ 10`. -/
-theorem Params.TunedGood.bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {X : ℚ} {k : ℕ}
-    {b : ℝ} (h : P.TunedGood X k b) : 2 ^ 100 ≤ (P.tuned X k).2 ∧ 10 ≤ (P.tuned X k).1 := by
-  obtain ⟨hu, -, -, -, hyB, -⟩ := h
-  constructor
-  · obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
-    have hl := hL.lam
-    have h1 : (2 : ℝ) ^ 100 ≤ (P.B : ℝ) ^ (0.99 : ℝ) := by
-      rw [rpow_def_of_pos hB0]
-      have h2 : (2 : ℝ) ^ 100 ≤ exp 100 := by
-        rw [show (100 : ℝ) = ((100 : ℕ) : ℝ) by norm_num, ← exp_one_pow]
-        exact pow_le_pow_left₀ (by norm_num) (by linarith [add_one_le_exp (1 : ℝ)]) _
-      exact h2.trans (exp_le_exp.2 (by clear h2; linarith))
-    have h3 : (2 : ℝ) ^ 100 ≤ ((P.tuned X k).2 : ℝ) := h1.trans hyB
-    have h4 : (((2 : ℕ) ^ 100 : ℕ) : ℝ) = (2 : ℝ) ^ 100 := by push_cast; ring
-    rw [← h4] at h3
-    exact Nat.cast_le.1 h3
-  · have : (10 : ℝ) ≤ (P.tuned X k).1 := le_trans (le_max_left _ _) hu
-    exact_mod_cast this
-
 /-! ### Skeleton steps of Lemma 4.4(1) (Pass 1, D9) -/
 
 /-- **L4.4(1) step (`X_a ∈ [0,1]`)** (`paper.txt:2877`, statement): `X_a ≤ 1`, from Lemma 3.5(1)
