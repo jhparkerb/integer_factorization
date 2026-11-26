@@ -709,6 +709,7 @@ substitution.
 | 2026-11-25 | D1, D9 | Work order | Owner decision: switch from leaf-first to breadth-first, risk-weighted expansion (D9, §0.2 step 1a, §11). |
 | 2026-11-25 | T6.3, D6.1 | `step_6_3` is about `factorProgram`, whose body is `sorry`, so it cannot be expanded. | Abstract layer: the outer phase as an experiment (`Sec6/PhaseCore.lean`), parametric in its subroutines, with interface hypotheses. The abstract phase draws exact uniforms; capped draws and their `o(1)` timeouts go to the refinement step `phaseP` ≥ abstract (to be stated). |
 | 2026-11-25 | T6.3 | Sanity check: `rootPrimes g₀ g₁ = ∅` when `g₀ g₁ = 0` (every `q` divides 0). | `step_6_3_p23_numeric`/`smoothRate` assume `g ∈ Gbox`. |
+| 2026-11-25 | D6 | Owner permission to review the paper critically before further formalization. | Review in `REVIEW.md`: (1) audit of the exponent ledger, (2) critical read of L3.5(4a) → L3.6(4) → L4.3 → L4.4 → L4.6(2). Lean work on the instantiation of T6.3 paused until the review is done. |
 ---
 
 ## 10. Progress log
