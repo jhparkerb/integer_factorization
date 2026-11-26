@@ -37,6 +37,8 @@
   (`lemma_4_6_2_step_tv`, `_lead`, `_deriv`, `_tree`, `_numeric`) via the pointwise union bound
   `PolyCtx.bad_le_badBound` and an `E2` (product Laplace expectation) calculus. Helper
   `Params.rootPrimes_gt_B` proved; `Dist.expect_one_sub` added.
+* Statement choices: `treeFail` also requires `gcd(c_{1,d}c_{2,d}, N) = 1` (weaker step than the
+  paper's, harmless for the assembly); `step_lead` is stated for primes `p > B`, `p ∤ g₀g₁`.
 
 ## Next steps
 1. Continue Pass 1 (`PLAN.md` §11.1): L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3). Then expand
@@ -62,3 +64,11 @@
 * Don't run `write` and `git add` in the same parallel tool batch.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
+* `lake env lean File.lean` uses the *built* oleans of imports: after editing an imported file
+  (e.g. `Dist.lean`), rebuild it first with `lake build`.
+* `PolyCtx.N` is an `abbrev` for `C.P.N`, but `omega` does not see through it: use
+  `show C.P.N ≠ 0; omega`, or `simp only [PolyCtx.N] at *` before `linarith`.
+* For sums of indicators, use named defs (`PolyCtx.ind`, `F1`, `F2`, `pTerm`, `qTerm`) instead of
+  inline `if`s; otherwise `split_ifs` splits the wrong conditions and elaboration times out.
+* `EvParams` facts needing the parameter ladder: `EvParams.of_eventually` +
+  `filter_upwards [eventually_LargeN] with N hL P hPN hP` (see `Params.rootPrimes_gt_B`).
