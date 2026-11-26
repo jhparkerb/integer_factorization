@@ -296,7 +296,10 @@ theorem lemma_4_6_2_cancel_clean (hC : ClassicalInputs) : EvParams fun P => ∀ 
 
 /-- **Cancel step (numerics)**: `2(1 + e^{−26(ln ln N)²}) ≤ 3`. -/
 theorem lemma_4_6_2_cancel_numeric : EvParams fun P => 2 * (1 + exp (-26 * P.llN ^ 2)) ≤ 3 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_exp_loglog_le (a := 26) (η := 1 / 2) (by norm_num) (by norm_num)]
+    with N h P hPN _
+  subst hPN; unfold Params.llN; linarith
 
 /-! ### Assembly -/
 

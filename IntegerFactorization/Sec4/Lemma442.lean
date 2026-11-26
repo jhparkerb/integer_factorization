@@ -170,7 +170,25 @@ theorem lemma_4_4_2_step_numeric : EvParams fun P =>
     288 * exp (-27 * P.llN ^ 2) + 18 * L13 P.N (-2.80) +
       36 * ((log P.N) ^ 14 * L13 P.N (-0.18)) ≤ exp (-25 * P.llN ^ 2) ∧
     L13 P.N (-0.90) ≤ L13 P.N (-0.4) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_exp_loglog_le (a := 26) (η := 1 / 6) (by norm_num) (by norm_num),
+    eventually_const_mul_exp_loglog_le 288 (a := 27) (b := 26) (by norm_num),
+    eventually_const_mul_exp_loglog_le 3 (a := 26) (b := 25) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 18 0 26 (ε := 2.80) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 36 14 26 (ε := 0.18) (by norm_num),
+    eventually_L13_mono (a := -0.90) (b := -0.4) (by norm_num), eventually_log_ge 0]
+    with N h0 h1 h2 h3 h5 h6 h7 P hPN _
+  subst hPN; unfold Params.llN
+  refine ⟨h0, ?_, h6⟩
+  simp only [pow_zero, mul_one] at h3
+  have hp : log (P.N : ℝ) ^ 14 ≤ (log (P.N : ℝ) + 1) ^ 14 :=
+    pow_le_pow_left₀ h7 (by linarith) 14
+  have hL : 0 ≤ L13 P.N (-0.18) := (exp_pos _).le
+  have h5' : 36 * (log (P.N : ℝ) ^ 14 * L13 P.N (-0.18)) ≤
+      exp (-26 * log (log (P.N : ℝ)) ^ 2) := by
+    refine le_trans ?_ h5
+    nlinarith [mul_le_mul_of_nonneg_right hp hL]
+  nlinarith
 
 /-! ### Assembly -/
 

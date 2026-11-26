@@ -1,4 +1,4 @@
-import IntegerFactorization.Asymp.Growth
+import IntegerFactorization.Asymp.Numeric
 
 /-!
 # Parameters: Definition 2.7 and Lemma 2.8 (`paper.txt:673–975`) — items D2.7, L2.8 of `PLAN.md`

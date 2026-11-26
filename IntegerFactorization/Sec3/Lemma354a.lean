@@ -203,7 +203,18 @@ theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
 ¼e^{−27(ln ln N)²}`. -/
 theorem lemma_3_5_4a_step_numeric : EvParams fun P =>
     (log P.N) ^ 83 * exp (-34 * P.llN ^ 2) ≤ (1 / 4) * exp (-27 * P.llN ^ 2) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_loglog_ge 20, eventually_log_ge 1] with N h h1 P hPN _
+  subst hPN; unfold Params.llN
+  set x := log (log (P.N : ℝ))
+  have hl : log (P.N : ℝ) = exp x := (exp_log (by linarith)).symm
+  rw [hl, ← exp_nat_mul, ← exp_add]
+  have h4 : exp (-27 * x ^ 2) * exp (-4) ≤ (1 / 4) * exp (-27 * x ^ 2) := by
+    rw [mul_comm]; apply mul_le_mul_of_nonneg_right _ (exp_pos _).le
+    have := add_one_le_exp (4 : ℝ)
+    rw [exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]; norm_num; linarith
+  refine le_trans ?_ h4
+  rw [← exp_add, exp_le_exp]; push_cast; nlinarith
 
 /-! ### Assembly -/
 

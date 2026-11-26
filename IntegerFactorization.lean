@@ -14,6 +14,7 @@ import IntegerFactorization.Lemma52
 import IntegerFactorization.Prop22LLL
 import IntegerFactorization.Asymp.LNotation
 import IntegerFactorization.Asymp.Growth
+import IntegerFactorization.Asymp.Numeric
 import IntegerFactorization.ClassicalInputs
 import IntegerFactorization.Params.Defs
 import IntegerFactorization.Params.Basic

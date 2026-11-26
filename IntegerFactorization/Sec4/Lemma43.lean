@@ -189,7 +189,18 @@ theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
 theorem lemma_4_3_step_numeric : EvParams fun P =>
     2 * L13 P.N 3.80 ≤ L13 P.N 3.82 ∧ 8 * (log P.N / log 2) ≤ L13 P.N 3.82 ∧
       40000 * L13 P.N (-0.005) ≤ 1 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_const_mul_L13_le 2 (a := 3.80) (b := 3.82) (by norm_num),
+    polylog_le_L13 (8 / log 2) 1 (δ := 3.82) (by norm_num),
+    eventually_polylog_L13_le 40000 0 (ε := 0.005) (η := 1) (by norm_num) (by norm_num),
+    eventually_log_ge 0] with N h1 h2 h3 h4 P hPN _
+  subst hPN
+  refine ⟨h1, ?_, by simpa using h3⟩
+  have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
+  calc 8 * (log (P.N : ℝ) / log 2) = 8 / log 2 * log (P.N : ℝ) := by ring
+    _ ≤ 8 / log 2 * (log (P.N : ℝ) + 1) ^ 1 :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    _ ≤ L13 P.N 3.82 := h2
 
 /-! ### Assembly -/
 

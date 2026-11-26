@@ -184,7 +184,28 @@ theorem lemma_4_4_1_step_numeric : EvParams fun P =>
     900 * exp (-27 * P.llN ^ 2) + 18 * ((3 + L13 P.N 1.50) * L13 P.N (-2.04) +
       L13 P.N (-0.06) * (log P.N) ^ 10) ≤ exp (-25 * P.llN ^ 2) ∧
     L13 P.N (-0.80) ≤ L13 P.N (-0.4) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_exp_loglog_le (a := 27) (η := 1 / 72) (by norm_num) (by norm_num),
+    eventually_const_mul_exp_loglog_le 900 (a := 27) (b := 26) (by norm_num),
+    eventually_const_mul_exp_loglog_le 4 (a := 26) (b := 25) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 54 0 26 (ε := 2.04) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 18 0 26 (ε := 0.54) (by norm_num),
+    eventually_polylog_L13_le_exp_loglog 18 10 26 (ε := 0.06) (by norm_num),
+    eventually_L13_mono (a := -0.80) (b := -0.4) (by norm_num), eventually_log_ge 0]
+    with N h0 h1 h2 h3 h4 h5 h6 h7 P hPN _
+  subst hPN; unfold Params.llN
+  refine ⟨by linarith, ?_, h6⟩
+  simp only [pow_zero, mul_one] at h3 h4
+  have hm : L13 P.N 1.50 * L13 P.N (-2.04) = L13 P.N (-0.54) := by
+    rw [L13_mul]; norm_num
+  have hp : log (P.N : ℝ) ^ 10 ≤ (log (P.N : ℝ) + 1) ^ 10 :=
+    pow_le_pow_left₀ h7 (by linarith) 10
+  have hL : 0 ≤ L13 P.N (-0.06) := (exp_pos _).le
+  have h5' : 18 * (L13 P.N (-0.06) * log (P.N : ℝ) ^ 10) ≤
+      exp (-26 * log (log (P.N : ℝ)) ^ 2) := by
+    refine le_trans ?_ h5
+    nlinarith [mul_le_mul_of_nonneg_left hp hL]
+  nlinarith
 
 /-! ### Assembly -/
 
