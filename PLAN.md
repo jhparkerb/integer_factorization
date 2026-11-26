@@ -15,8 +15,8 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 112 declarations depend on `sorryAx`. 96 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4) and L3.5(4a) skeletons (D9).
+* **Audit:** 116 declarations depend on `sorryAx`. 99 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3, L4.6(2), L4.4, L4.3, L3.6(4), L3.5(4a) and L5.1(3) skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -112,7 +112,8 @@ Mathlib contribution.
 | `Sec4/Lemma43.lean` | skeleton steps `lemma_4_3_step_box`, `_step_primes`, `_step_skew`, `_step_mu`, `_step_var`, `_step_prune`, `_step_det`, `_step_bins`, `_step_numeric` | L4.3 |
 | `Sec4/Lemma442.lean` | skeleton steps `lemma_4_4_2_step_X0a`, `_step_mu`, `_step_bins`, `_step_first`, `_step_far`, `_step_adj`, `_step_esk`, `_step_numeric` | L4.4(2) |
 | `Sec4/Lemma441.lean` | skeleton steps `lemma_4_4_1_step_Xa`, `_step_mu`, `_step_first_upper`, `_step_first_lower`, `_step_adm`, `_step_close`, `_step_esk`, `_step_numeric` | L4.4(1) |
-| `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `lemma_5_2_bound` | L5.1, L5.2 |
+| `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_2_bound` | L5.1, L5.2 |
+| `Sec5/Lemma513.lean` | skeleton steps `lemma_5_1_3_step_Ich_upper`, `_step_inert`, `_step_stark`, `_step_LP_numeric` | L5.1(3) |
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1 (program), L4.6(1), T6.1–T6.4 |
 | `Sec6/Lemma46.lean` | skeleton steps `lemma_4_6_2_step_tv`, `_step_lead`, `_step_deriv`, `_step_tree`, `_step_numeric` | L4.6(2) |
@@ -705,9 +706,18 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
 - [s] **L5.1(2)** `#H′ ≤ 2^{2d log₂(|Δ̃|+4) + d + d log₂ c_d}`, `≤ 2^{(ln N)²}`; discriminant of `K(√x)`
   lean: `lemma_5_1_2`, `lemma_5_1_2_size` (def `FormField.VA'`)
   deps: P2.5(2), L5.1(1), L2.8 · paper: 3442–3463 · size: M
-- [s] **L5.1(3)** Adleman characters, certification probability `≥ 99/100`, sampler — **hard**
-  lean: `lemma_5_1_3_char`, `lemma_5_1_3_cert` (defs `charIdeal`, `charVal`, `Ich`, `jointKernel`); `Sec5/Algorithms.lean` :: `lemma_5_1_3_sampler`
-  deps: L5.1(2), C4, C6, C7, C8, T0.4 (Cantor–Zassenhaus) · paper: 3464–3530 · size: XL
+- [e1] **L5.1(3)** Adleman characters, certification probability `≥ 99/100`, sampler — **hard**
+  lean: `lemma_5_1_3_char` (defs `charIdeal`, `charVal`, `Ich`, `jointKernel`); `Sec5/Lemma513.lean` :: `lemma_5_1_3_cert` (defs `CertHyp`, namespace `Cert`: `kerSet`, `NearZero`, `Estar`, `Eexc`, `Lch`); `Sec5/Algorithms.lean` :: `lemma_5_1_3_sampler`
+  deps: L5.1(2), C4, C6, C7, C8, C9, T0.4 (Cantor–Zassenhaus) · paper: 3464–3530 · size: XL
+  Depth 1 (2026-11-26, `lemma_5_1_3_cert` only): `|E*| ≤ 1` from Landau–Page (`card_Eexc_le`),
+  per-class bound `3|kerSet q| ≤ 2|I_ch|` (`kerSet_card`), union bound in counting form
+  (`card_bad_le`, `count_final`), `E_ι ⊆ E_ι^exc` off failure (`jointKernel_subset`), assembly;
+  consumes `lemma_5_1_2` (finiteness) and `lemma_5_1_2_size`.
+  - [s] `step_Ich_upper` — `|I_ch| ≤ (½ + e^{−19}) Li(x_ch)` (Stark, C7(a) on `K/K`, `d` odd)
+  - [s] `step_inert` — `q ∉ E_exc ⇒ #{χ̄(q) ≠ 1} ≥ (¼ − e^{−19}) Li(x_ch)` (inert ⇔ `χ̄ = −1`, C7(b))
+  - [s] `step_stark` — injective `E* → ` real primitive characters of conductor `≤ exp((ln N)²)` with a zero `≥ 1 − 20/ln x_ch` (C6, C9, L5.1(2))
+  - [s] `step_LP_numeric` — `20/ln x_ch ≤ c/ln Z_Q`, `Z_Q ≥ 3`
+  - [x] `step_numeric` — `2·2^{(ln N)²}(2/3)^{L_ch} ≤ 1/100` (proved)
 - [~] **L5.2** 3-adic Newton–Hensel square root
   lean: `Lemma52.lean` ✅ (`newton_step`, `newton_iterate`, `sqrt_unique_mod_pow`, `span_three_isMaximal`, `lemma52_exact`); `Sec5/Certification.lean` :: `lemma_5_2_bound` `[s]`; `Sec5/Algorithms.lean` :: `lemma_5_2_alg` `[s]` (def `FormField.Γtil`)
   deps: P2.5(2), T0.7, T0.3 · paper: 3531–3637 · size: M
@@ -810,6 +820,7 @@ substitution.
 | 2026-11-26 | L4.3 | Skeleton (D9) statement choices. | `lemma_4_3` moved to `Sec4/Lemma43.lean` (statement unchanged; no users). Blocks: `blockIdx g = ⌊(g−G)M_G/(G+1)⌋`. "Non-rounding-boundary" is made precise in `Bstar`: the tuned pair of `z_{a,b}` equals `(ū, ȳ)` on all of `I` (with `z` rational, so it is defined off the lattice too). `Prune` counts only pairs with `Y_{a,b} ≠ 0` (weaker than the paper's count, enough). The paper's `≤ 1/300` per `(q₀, I)` is stated as a count (`300·#fail ≤ |I|`) and summed over sub-blocks, so unequal block sizes need no argument. `step_primes` packages "`|Q_exc| = o(Q₀/ln Q₀)`" plus the `q₀ ∣ 3Ng₀g₁` primes with the constants the Markov step needs. |
 | 2026-11-26 | L3.6(4) | Skeleton (D9) statement choices. | `lemma_3_6_4` moved to `Sec3/Lemma364.lean` (statement unchanged; no users). `A_clean` is explicit (`AcleanSet`: `4·badCount ≤ |A⁰_clean|`). `step_ii` absorbs the union over the `2r` pairs `(t, Y)` and the two `e^{−150(ln ln N)²}` sub-deletions into one bound `e^{−38(ln ln N)²}|A₀|`. `f♭` is taken with `V = r + 1` (`fflat`), `f'' = f / gcd(f,3)` (`fpp`); `step_fpp_upper` is the general inequality `f'' ≤ f♭K₀^rE_gcd^r L_N(1/3,4.01)` (no assumption `f♭ ≤ H₀`), so the paper's contradiction is the numeric `H₀K₀^rE_gcd^r L_N(1/3,4.01) < L_N(1/3,10.6)`. The paper's final `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|` needs `4L_N(1/3,1.50) ≤ (e^{−34} − e^{−35})L_N(1/3,3.99)` (in `step_numeric`). `markov_count` moved here from `Sec4/Lemma43.lean`. |
 | 2026-11-26 | L3.5(4a) | Skeleton (D9) statement choices. | `lemma_3_5_4a` moved to `Sec3/Lemma354a.lean` (statement unchanged; no users). All sums over `n′` run over `[1, 2z₀]` (contains every support: `ψ₊` lives on `g n′/X₀ ∈ [1/2, 2]`, `X₀ ≤ z₀`). The principal character's sum is `M_ψ` without coprimality (`w′(n′) ≠ 0` forces `gcd(n′, m′) = 1`). `X₁` = nonprincipal `χ mod m′` with `(cond χ, χ*) ∈ X_heavy`, `X₂` = the rest. Lemma 3.1 enters through `CutoffPair` (its conclusion, as a predicate); steps hold for both `ψ₋`, `ψ₊`. The heavy bullet is split into `heavy_each`, `heavy_count`, `numeric`. The paper's `χ(z₀′)` is read as `χ̄(z₀′) = χ(z₀′^{−1})`. Sanity: `m_AP = 0`, `R = 0`, `X₀ ≤ 0` are excluded by the hypotheses (`step_params`; cf. REVIEW.md); `m′ = 1` is fine (`X_all = ∅`). |
+| 2026-11-26 | L5.1(3) | Skeleton (D9) statement choices. | `lemma_5_1_3_cert` moved to `Sec5/Lemma513.lean` (statement unchanged; no users). `kerSet I q` asks `χ̄ = 1` for *every* representative of `q`, so well-definedness of `χ̄` on `H′` stays inside `step_inert` (it is not needed for the assembly). `E*` is defined through `NearZero`: *some* representative `x` and *some* quadratic `L ⊇ K` containing `√x` with `ζ_L(β) = 0`, `β ∈ [1 − 20/ln x_ch, 1)` (`dzeta`); `E_exc = E* ∪ {1}` is only used through `|E_exc| ≤ 2` (no subgroup structure needed). Only the upper bound `|I_ch| ≤ (½ + e^{−19})Li(x_ch)` is used; then `(¼ − e^{−19}) ≥ ⅓(½ + e^{−19})` gives `> ⅓|I_ch|`. The Stark/C9 output is packaged as an injection `E* → Σ m : ℕ+, DirichletCharacter ℂ m`; Landau–Page is applied in the assembly with `Z = exp((ln N)²)`. `(L̂₁+1)² ≥ (ln N)²` from `Spec.L1h_near`. |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -841,6 +852,7 @@ substitution.
 | 2026-11-26 | L4.4(2) `[e1]` | 80 (71 direct holes) | `lemma_4_4_2` (moved to `Sec4/Lemma442.lean`, statement unchanged) proved modulo 8 steps; adjacent-bin pair count derived from `RationallyGood` (needs `step_bins`); `E0` calculus with `E0_cheb`. |
 | 2026-11-26 | L3.6(4) `[e1]` | 104 (90 direct holes) | `lemma_3_6_4` (moved to `Sec3/Lemma364.lean`) proved modulo 11 steps; union of the five deletions (`lemma_3_6_4_A0clean`), the `f♭` dichotomy (`flat_small`, `sbad_pairs`), Markov by double counting of ordered pairs, partner count. |
 | 2026-11-26 | L3.5(4a) `[e1]` | 112 (96 direct holes) | `lemma_3_5_4a` (moved to `Sec3/Lemma354a.lean`) proved modulo 7 steps; reduction, sandwich (`Sig_mono`), orthogonality (`step_orth`, proved via `DirichletCharacter.sum_char_inv_mul_char_eq`), `X₁/X₂` split, assembly. |
+| 2026-11-26 | L5.1(3) `[e1]` | 116 (99 direct holes) | `lemma_5_1_3_cert` (moved to `Sec5/Lemma513.lean`) proved modulo 4 steps; Landau–Page repulsion `|E*| ≤ 1`, per-class bound, union bound by counting, numerics (`step_numeric`, proved). |
 | 2026-11-26 | L4.3 `[e1]` | 90 (79 direct holes) | `lemma_4_3` (moved to `Sec4/Lemma43.lean`) proved via `lemma_4_3_local` modulo 9 steps; block decomposition, three Markov steps, Chebyshev, union bound, global Markov in Lean. Sanity: `step_det` checked against `Rq0` membership (lattice condition from `q₀ ∣ ag₁ − bg₀`, tuned pair from `Bstar`, squarefreeness from `Prune`). |
 ---
 
@@ -858,7 +870,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
 4. **L4.3** level-0 rational smoothing (2591–2854). **Done to depth 1, 2026-11-26.**
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277). **Done to depth 1, 2026-11-26.**
 6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908). **Done to depth 1, 2026-11-26.**
-7. **L5.1(3)** certification probability (3464–3530).
+7. **L5.1(3)** certification probability (3464–3530). **`lemma_5_1_3_cert` done to depth 1, 2026-11-26.**
 8. **T6.2, T6.4** exponent bookkeeping: carry the per-phase exponents through, so a constant that
    does not close shows up now.
 
@@ -880,7 +892,7 @@ T0.7. T0.4 and T0.8 stay deferred.
 | L4.3 | 1 | 9 (`step_box`, `step_primes`, `step_skew`, `step_mu`, `step_var`, `step_prune`, `step_det`, `step_bins`, `step_numeric`) | — |
 | L3.6(4) | 1 | 11 (`step_A0`, `step_N`, `step_i`, `step_iii`, `step_ii`, `step_clean`, `step_wedge`, `step_flat_large`, `step_fpp_lower`, `step_fpp_upper`, `step_numeric`) | — |
 | L3.5(4a) | 1 | 7 (`step_params`, `step_reduce`, `step_prin`, `step_heavy_each`, `step_heavy_count`, `step_rest`, `step_numeric`) | — |
-| L5.1(3) | 0 | — | — |
+| L5.1(3) (cert) | 1 | 4 (`step_Ich_upper`, `step_inert`, `step_stark`, `step_LP_numeric`) | — |
 | T6.2, T6.4 | 0 | — | — |
 
 ### 11.3 Done under the old leaf-first order

@@ -149,22 +149,7 @@ theorem lemma_5_1_3_char (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s 
         ∏ ν, jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
   sorry
 
-open Classical in
-/-- **L5.1(3)**, certification: drawing `L_ch = 4⌈(L̂₁+1)²⌉ + 40` i.i.d. uniform pairs from each
-`I_ch(ι)`, the joint kernel satisfies `dim_{𝔽₂}(E₁ × E₂) ≤ 2` (i.e. `|E₁||E₂| ≤ 4`) with
-probability `≥ 99/100`. -/
-theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
-      (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
-      Int.gcd F₁.cd P.N = 1 → Int.gcd F₂.cd P.N = 1 →
-      let Lch := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
-      let I₁ := F₁.Ich P.N P.xch
-      let I₂ := F₂.Ich P.N P.xch
-      (99 / 100 : ℝ) * (I₁.card ^ Lch * I₂.card ^ Lch) ≤
-        ((Fintype.piFinset fun _ : Fin Lch => I₁) ×ˢ (Fintype.piFinset fun _ : Fin Lch => I₂)
-          |>.filter fun ls =>
-            Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card := by
-  sorry
+-- **L5.1(3)**, certification: `lemma_5_1_3_cert` is in `Sec5/Lemma513.lean`.
 
 /-- **L5.2(bound)** integrality and the Lagrange-interpolation coefficient bound: if
 `Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)` is a square in `K`, its square roots are `β(θ)` with

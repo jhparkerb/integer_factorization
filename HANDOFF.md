@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **112** declarations depend on `sorryAx`
-  (96 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **116** declarations depend on `sorryAx`
+  (99 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -83,8 +83,16 @@
   `¼ + ¼ + ¼` assembly. Lemma 3.1 enters through `AP4a.CutoffPair` (its conclusion as a predicate).
 * Statement choices in `PLAN.md` §9 (L3.5(4a) row).
 
+## Work done in the seventh session
+* **L5.1(3) cert depth 1** (`Sec5/Lemma513.lean`, new; `lemma_5_1_3_cert` moved there from
+  `Sec5/Certification.lean`, statement unchanged): proved from 4 sorried steps (`step_Ich_upper`,
+  `_inert`, `_stark`, `_LP_numeric`); `step_numeric` proved. Proved here: `|E_exc| ≤ 2` from
+  Landau–Page (`Cert.card_Eexc_le`), `kerSet_card`, union bound `card_bad_le`, `count_final`,
+  `jointKernel_subset`. Statement choices in `PLAN.md` §9 (L5.1(3) row).
+* `lemma_5_1_3_char` and the sampler were not expanded (not on the risk list).
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): L5.1(3). Then expand
+1. Pass 1 (`PLAN.md` §11.1) item 8: T6.2/T6.4 exponent bookkeeping. Then expand
    `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
@@ -111,6 +119,8 @@
   `linarith` must use a bound on `a / μ`.
 * `set` may fail to abstract a term coming from an unfolded `def` (seen with `CleanSet`'s
   `L13 P.N (-0.14)` and `P.A0clean …`); finish with `convert h' using 2`.
+* Big assembly proofs: put pure counting/arithmetic into separate lemmas (`count_final`);
+  `set` over goals containing big filters timed out (`whnf`) in the main proof.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
 * Characters mod `m′`: `DirichletCharacter.fintype` needs `import Mathlib.NumberTheory.DirichletCharacter.Orthogonality`.

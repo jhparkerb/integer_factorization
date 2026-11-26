@@ -1,0 +1,380 @@
+import IntegerFactorization.Sec5.Certification
+
+/-!
+# Lemma 5.1(3), certification probability (`paper.txt:3464–3530`), item L5.1(3)
+
+Depth 1 (D9): `lemma_5_1_3_cert` is proved from sorried skeleton steps `lemma_5_1_3_step_*`.
+
+Notation (`paper.txt:3497–3530`), for one field `F = K_ι` with `H′ = V′_A/(K^×)²`:
+* `kerSet I q = {(ℓ, s) ∈ I : χ̄_{ℓ,s}(q) = 1}` (for every representative of `q`);
+* `NearZero x`: some quadratic extension `L = K(√x)` has `ζ_L(β) = 0` for a real
+  `β ∈ [1 − 20/ln x_ch, 1)`;
+* `E* = {q ≠ 1 : some representative is NearZero}`, `E_exc = E* ∪ {1}`.
+
+Steps:
+* `step_Ich_upper`: `|I_ch| ≤ (½ + e^{−19}) Li(x_ch)` (Stark + Chebotarev on `K/K`; `d` odd).
+* `step_inert`: for `q ∉ E_exc`, `#{χ̄_{ℓ,s}(q) = −1} ≥ (¼ − e^{−19}) Li(x_ch)` (`χ̄ = −1` iff `𝔏`
+  inert in `K(√x)/K`; Chebotarev on `L/K` without exceptional term).
+* `step_stark`: each `q ∈ E*` yields a real primitive character `χ_q` of conductor
+  `|D_q| ≤ Z_Q = exp((ln N)²)` with a real zero `≥ 1 − 20/ln x_ch`, injectively in `q`
+  (Stark → quadratic subfield `F_q`, `L_q = K F_q`, C9).
+* `step_LP_numeric`: `20/ln x_ch ≤ c/ln Z_Q` for each fixed `c > 0`.
+* `step_numeric` (proved): `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
+
+Proved here: `|E*| ≤ 1` from Landau–Page (`card_Eexc_le`), the per-class bound
+`3|kerSet q| ≤ 2|I|` (`kerSet_card`), the union bound in counting form (`card_bad_le`), the
+inclusion `E_ι ⊆ E_ι^exc` off the failure event, and the assembly.
+-/
+
+namespace IntegerFactorization
+
+open Real NumberField
+
+namespace Cert
+
+variable (F : FormField) (hF : F.Hyp)
+
+open Classical in
+/-- `kerSet I q = {(ℓ, s) ∈ I : χ̄_{ℓ,s}(x) = 1 for every representative `x` of `q`}`. -/
+noncomputable def kerSet (I : Finset (ℕ × ℕ)) (q : modSquares (F.VA' hF)) : Finset (ℕ × ℕ) :=
+  I.filter fun ls => ∀ x : F.VA' hF, (QuotientGroup.mk x : modSquares (F.VA' hF)) = q →
+    F.charVal ls.1 ls.2 ((x : F.Kˣ) : F.K) = 1
+
+open Classical in
+theorem mem_kerSet {I : Finset (ℕ × ℕ)} {q : modSquares (F.VA' hF)} {ls : ℕ × ℕ} :
+    ls ∈ kerSet F hF I q ↔ ls ∈ I ∧ ∀ x : F.VA' hF,
+      (QuotientGroup.mk x : modSquares (F.VA' hF)) = q → F.charVal ls.1 ls.2 ((x : F.Kˣ) : F.K) = 1 := by
+  unfold kerSet; exact Finset.mem_filter
+
+theorem kerSet_subset (I : Finset (ℕ × ℕ)) (q : modSquares (F.VA' hF)) : kerSet F hF I q ⊆ I :=
+  fun _ h => ((mem_kerSet F hF).1 h).1
+
+/-- Some quadratic extension `L = K(√x)` has a real zero of `ζ_L` in `[1 − 20/ln x_ch, 1)`. -/
+def NearZero (xch : ℕ) (x : F.K) : Prop :=
+  ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
+    Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L x) ∧
+    ∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ dzeta L β = 0
+
+/-- `E* = {q ∈ H′ ∖ {1} : some representative of `q` is `NearZero`}`. -/
+def Estar (xch : ℕ) : Set (modSquares (F.VA' hF)) :=
+  {q | q ≠ 1 ∧ ∃ x : F.VA' hF, (QuotientGroup.mk x : modSquares (F.VA' hF)) = q ∧
+    NearZero F xch ((x : F.Kˣ) : F.K)}
+
+/-- `E_exc = E* ∪ {1}`. -/
+def Eexc (xch : ℕ) : Set (modSquares (F.VA' hF)) := insert 1 (Estar F hF xch)
+
+/-- `L_ch = 4⌈(L̂₁ + 1)²⌉ + 40`. -/
+noncomputable def Lch (P : Params) : ℕ := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
+
+/-- The final count (`paper.txt:3525–3529`): off the two failure events `B₁ × A₂`, `A₁ × B₂`,
+whose masses are bounded by the union bound, at least `99/100` of `A₁ × A₂` is good. -/
+theorem count_final {α β : Type*} [DecidableEq α] [DecidableEq β] (A₁ B₁ : Finset α)
+    (A₂ B₂ : Finset β) (G : Finset (α × β)) (hG : (A₁ ×ˢ A₂) \ (B₁ ×ˢ A₂ ∪ A₁ ×ˢ B₂) ⊆ G)
+    (n : ℕ) {a₁ a₂ s₁ s₂ : ℕ} {X : ℝ} (hA₁ : A₁.card = a₁ ^ n) (hA₂ : A₂.card = a₂ ^ n)
+    (hB₁ : B₁.card * 3 ^ n ≤ s₁ * 2 ^ n * a₁ ^ n) (hB₂ : B₂.card * 3 ^ n ≤ s₂ * 2 ^ n * a₂ ^ n)
+    (hs₁ : (s₁ : ℝ) ≤ X) (hs₂ : (s₂ : ℝ) ≤ X) (hnum : 2 * X * (2 / 3 : ℝ) ^ n ≤ 1 / 100) :
+    (99 / 100 : ℝ) * ((a₁ : ℝ) ^ n * (a₂ : ℝ) ^ n) ≤ G.card := by
+  set U := B₁ ×ˢ A₂ ∪ A₁ ×ˢ B₂
+  have h1 := Finset.card_le_card hG
+  have h2 := Finset.card_sdiff_add_card_inter (A₁ ×ˢ A₂) U
+  have h4 := Finset.card_le_card (Finset.inter_subset_right (s₁ := A₁ ×ˢ A₂) (s₂ := U))
+  have h3 : U.card ≤ B₁.card * A₂.card + A₁.card * B₂.card := by
+    have := Finset.card_union_le (B₁ ×ˢ A₂) (A₁ ×ˢ B₂)
+    rwa [Finset.card_product, Finset.card_product] at this
+  rw [Finset.card_product] at h2
+  have hN : A₁.card * A₂.card ≤ G.card + (B₁.card * A₂.card + A₁.card * B₂.card) := by omega
+  rw [hA₁, hA₂] at hN
+  have hR : (a₁ : ℝ) ^ n * (a₂ : ℝ) ^ n ≤
+      G.card + ((B₁.card : ℝ) * (a₂ : ℝ) ^ n + (a₁ : ℝ) ^ n * B₂.card) := by exact_mod_cast hN
+  have h3n : (0 : ℝ) < 3 ^ n := by positivity
+  have hX : 0 ≤ X := le_trans (Nat.cast_nonneg _) hs₁
+  have hq : (2 / 3 : ℝ) ^ n = 2 ^ n / 3 ^ n := div_pow _ _ _
+  have e₁ : (B₁.card : ℝ) ≤ X * (2 / 3 : ℝ) ^ n * (a₁ : ℝ) ^ n := by
+    have : (B₁.card : ℝ) * 3 ^ n ≤ s₁ * 2 ^ n * (a₁ : ℝ) ^ n := by exact_mod_cast hB₁
+    calc (B₁.card : ℝ) ≤ s₁ * 2 ^ n * (a₁ : ℝ) ^ n / 3 ^ n := by rwa [le_div_iff₀ h3n]
+      _ = s₁ * (2 ^ n / 3 ^ n * (a₁ : ℝ) ^ n) := by ring
+      _ ≤ X * (2 ^ n / 3 ^ n * (a₁ : ℝ) ^ n) := mul_le_mul_of_nonneg_right hs₁ (by positivity)
+      _ = _ := by rw [hq]; ring
+  have e₂ : (B₂.card : ℝ) ≤ X * (2 / 3 : ℝ) ^ n * (a₂ : ℝ) ^ n := by
+    have : (B₂.card : ℝ) * 3 ^ n ≤ s₂ * 2 ^ n * (a₂ : ℝ) ^ n := by exact_mod_cast hB₂
+    calc (B₂.card : ℝ) ≤ s₂ * 2 ^ n * (a₂ : ℝ) ^ n / 3 ^ n := by rwa [le_div_iff₀ h3n]
+      _ = s₂ * (2 ^ n / 3 ^ n * (a₂ : ℝ) ^ n) := by ring
+      _ ≤ X * (2 ^ n / 3 ^ n * (a₂ : ℝ) ^ n) := mul_le_mul_of_nonneg_right hs₂ (by positivity)
+      _ = _ := by rw [hq]; ring
+  set T := (a₁ : ℝ) ^ n * (a₂ : ℝ) ^ n
+  have hT : 0 ≤ T := by positivity
+  have f₁ : (B₁.card : ℝ) * (a₂ : ℝ) ^ n ≤ X * (2 / 3 : ℝ) ^ n * T := by
+    calc _ ≤ X * (2 / 3 : ℝ) ^ n * (a₁ : ℝ) ^ n * (a₂ : ℝ) ^ n :=
+          mul_le_mul_of_nonneg_right e₁ (by positivity)
+      _ = _ := by ring
+  have f₂ : (a₁ : ℝ) ^ n * B₂.card ≤ X * (2 / 3 : ℝ) ^ n * T := by
+    calc _ ≤ (a₁ : ℝ) ^ n * (X * (2 / 3 : ℝ) ^ n * (a₂ : ℝ) ^ n) :=
+          mul_le_mul_of_nonneg_left e₂ (by positivity)
+      _ = _ := by ring
+  have hf := mul_le_mul_of_nonneg_right hnum hT
+  nlinarith
+
+end Cert
+
+/-- The hypotheses of Lemma 5.1(3) on one field. -/
+def CertHyp (P : Params) (F : FormField) : Prop :=
+  F.d = P.d ∧ (∀ i ≤ P.d, |F.c i| ≤ 2 * (P.M : ℤ)) ∧ Int.gcd F.cd P.N = 1
+
+open Cert
+
+/-! ### Skeleton steps of Lemma 5.1(3) (Pass 1, D9) -/
+
+/-- **L5.1(3) step (size of `I_ch`)** (`paper.txt:3500–3506`): "Because `d` is odd, `K_ι` has no
+quadratic subfield; hence Stark's lemma and effective Chebotarev applied to `K_ι/K_ι` yield
+`|I_ch(ι)| = (½ + o(1)) Li(x_ch)`" (degree-1 primes `(ℓ, θ − s)`; ideals of degree `≥ 2` or
+dividing `2NΔ̃` contribute `O(d x_ch^{1/2})`). Only the upper bound is used. -/
+theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
+      ((F.Ich P.N P.xch).card : ℝ) ≤ (1 / 2 + exp (-19)) * Li P.xch := by
+  sorry
+
+/-- **L5.1(3) step (inert primes)** (`paper.txt:3489–3492`, `3517–3523`): for `[x] ∉ E_exc`,
+`χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in `L_{[x]} = K(√x_𝔏)/K`; every real zero of `ζ_{L_{[x]}}`
+is `< 1 − 20/ln x_ch`, so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`, and effective Chebotarev on
+`L_{[x]}/K` gives `#{(ℓ, s) ∈ I_ch : χ̄_{ℓ,s}([x]) = −1} ≥ (¼ − e^{−19}) Li(x_ch)`. -/
+theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ q, q ∉ Eexc F hF P.xch →
+      (1 / 4 - exp (-19)) * Li P.xch ≤
+        ((F.Ich P.N P.xch \ kerSet F hF (F.Ich P.N P.xch) q).card : ℝ) := by
+  sorry
+
+/-- **L5.1(3) step (Stark)** (`paper.txt:3507–3514`): each `[x] ∈ E*` gives, by Stark's lemma
+(`c_St (2d)! ln|Δ_L| ≪ ln x_ch/20`, L5.1(2)), a quadratic subfield `F_{[x]} ⊂ L_{[x]}` with
+`ζ_{F_{[x]}}(β) = 0`; since `d` is odd, `L_{[x]} = K F_{[x]}`, so distinct classes have distinct
+fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q = exp((ln N)²)`. By C9, `β` is
+a zero of `L(s, χ_{D_{[x]}})`. -/
+theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (F : FormField) (hF : F.Hyp), CertHyp P F →
+      ∃ φ : Estar F hF P.xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ), Function.Injective φ ∧
+        ∀ q, ((φ q).1 : ℝ) ≤ exp (log P.N ^ 2) ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
+          ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
+  sorry
+
+/-- **L5.1(3) step (Landau–Page range)** (`paper.txt:3514`): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
+fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
+theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
+    3 ≤ exp (log P.N ^ 2) ∧ 20 / log P.xch ≤ c / log (exp (log P.N ^ 2)) := by
+  sorry
+
+/-- **L5.1(3) step (numerics)** (`paper.txt:3525–3528`): `2 · 2^{D} (2/3)^{L_ch} ≤
+2 (32/81)^{(ln N)²} (2/3)^{40} < 1/100`, using `(L̂₁ + 1)² ≥ (ln N)²`. -/
+theorem lemma_5_1_3_step_numeric : EvParams fun P =>
+    2 * (2 : ℝ) ^ (log P.N ^ 2) * (2 / 3 : ℝ) ^ Lch P ≤ 1 / 100 := by
+  refine ⟨1, fun P hP hN => ?_⟩
+  set a := log (P.N : ℝ) ^ 2 with ha
+  have hlog : 0 ≤ log (P.N : ℝ) := log_nonneg (by exact_mod_cast hN)
+  have ha0 : 0 ≤ a := by positivity
+  have hL := hP.L1h_near
+  have hsq : a ≤ ((P.L1h : ℝ) + 1) ^ 2 := by
+    rw [ha]; apply pow_le_pow_left₀ hlog; linarith [(abs_le.1 hL).1]
+  have hn : 4 * a + 40 ≤ (Lch P : ℝ) := by
+    unfold Lch; push_cast
+    have := Nat.le_ceil ((P.L1h + 1) ^ 2)
+    have h' : (((P.L1h + 1) ^ 2 : ℚ) : ℝ) ≤ ((⌈(P.L1h + 1) ^ 2⌉₊ : ℕ) : ℝ) := by exact_mod_cast this
+    push_cast at h'; linarith
+  have h23 : (2 / 3 : ℝ) ^ Lch P ≤ (2 / 3 : ℝ) ^ (4 * a + 40) := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) hn
+  have hsplit : (2 : ℝ) ^ a * (2 / 3 : ℝ) ^ (4 * a + 40) =
+      (2 * (2 / 3 : ℝ) ^ (4 : ℝ)) ^ a * (2 / 3 : ℝ) ^ (40 : ℕ) := by
+    rw [Real.rpow_add (by norm_num), Real.mul_rpow (by norm_num) (by positivity),
+      ← Real.rpow_mul (by norm_num), mul_comm (4 : ℝ) a,
+      show (40 : ℝ) = ((40 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    ring
+  have hb : (2 * (2 / 3 : ℝ) ^ (4 : ℝ)) ^ a ≤ 1 := by
+    apply Real.rpow_le_one (by positivity) _ ha0
+    rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; norm_num
+  have h2a : 0 ≤ (2 : ℝ) ^ a := by positivity
+  calc 2 * (2 : ℝ) ^ a * (2 / 3 : ℝ) ^ Lch P ≤ 2 * ((2 : ℝ) ^ a * (2 / 3 : ℝ) ^ (4 * a + 40)) := by
+        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h23 h2a) (by norm_num)
+    _ ≤ 2 * (1 * (2 / 3 : ℝ) ^ (40 : ℕ)) := by
+        rw [hsplit]; exact mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_right hb (by positivity)) (by norm_num)
+    _ ≤ 1 / 100 := by norm_num
+
+/-! ### Assembly -/
+
+namespace Cert
+
+variable {F : FormField} {hF : F.Hyp}
+
+/-- `|E*| ≤ 1`, hence `|E_exc| ≤ 2` (`paper.txt:3514–3516`): Landau–Page repulsion. -/
+theorem card_Eexc_le [Finite (modSquares (F.VA' hF))] (xch : ℕ) (Z : ℝ) (cLP : ℝ)
+    (hLP : ∀ (r₁ r₂ : ℕ) [NeZero r₁] [NeZero r₂]
+      (χ₁ : DirichletCharacter ℂ r₁) (χ₂ : DirichletCharacter ℂ r₂),
+      χ₁.IsPrimitive → χ₂.IsPrimitive → χ₁ ^ 2 = 1 → χ₂ ^ 2 = 1 →
+      (r₁ : ℝ) ≤ Z → (r₂ : ℝ) ≤ Z →
+      HasRealZeroNearOne χ₁ cLP Z → HasRealZeroNearOne χ₂ cLP Z → r₁ = r₂ ∧ HEq χ₁ χ₂)
+    (hnum : 20 / log xch ≤ cLP / log Z)
+    (φ : Estar F hF xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ)) (hinj : Function.Injective φ)
+    (hφ : ∀ q, ((φ q).1 : ℝ) ≤ Z ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
+      ∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0) :
+    Nat.card (Eexc F hF xch) ≤ 2 := by
+  have hsub : (Estar F hF xch).Subsingleton := by
+    intro q₁ h₁ q₂ h₂
+    have hz : ∀ q, HasRealZeroNearOne (φ q).2 cLP Z := fun q => by
+      obtain ⟨-, -, -, β, hβ, hβ1, hL⟩ := hφ q
+      exact ⟨β, by linarith, hβ1, hL⟩
+    obtain ⟨hr, hχ⟩ := hLP _ _ (φ ⟨q₁, h₁⟩).2 (φ ⟨q₂, h₂⟩).2 (hφ _).2.1 (hφ _).2.1
+      (hφ _).2.2.1 (hφ _).2.2.1 (hφ _).1 (hφ _).1 (hz _) (hz _)
+    have : φ ⟨q₁, h₁⟩ = φ ⟨q₂, h₂⟩ := Sigma.ext (PNat.coe_injective hr) hχ
+    exact congrArg Subtype.val (hinj this)
+  have hfin : (Estar F hF xch).Finite := Set.toFinite _
+  calc Nat.card (Eexc F hF xch) ≤ Nat.card (Estar F hF xch) + 1 := by
+        unfold Eexc; rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+        exact Set.ncard_insert_le _ _
+    _ ≤ 1 + 1 := by
+        gcongr
+        rw [Nat.card_coe_set_eq]; exact Set.ncard_le_one_iff_subsingleton.2 hsub
+    _ = 2 := rfl
+
+/-- Per-class bound `3|kerSet q| ≤ 2|I|` for `q ∉ E_exc` (`paper.txt:3523`, `> ⅓|I_ch|`). -/
+theorem kerSet_card {I : Finset (ℕ × ℕ)} (q : modSquares (F.VA' hF)) (Li₀ : ℝ)
+    (hup : (I.card : ℝ) ≤ (1 / 2 + exp (-19)) * Li₀)
+    (hin : (1 / 4 - exp (-19)) * Li₀ ≤ ((I \ kerSet F hF I q).card : ℝ)) :
+    3 * (kerSet F hF I q).card ≤ 2 * I.card := by
+  have he : exp (-19 : ℝ) ≤ 1 / 16 := by
+    have := Real.add_one_le_exp (19 : ℝ)
+    rw [Real.exp_neg]
+    rw [inv_le_comm₀ (exp_pos _) (by norm_num)]; linarith
+  have hsub : kerSet F hF I q ⊆ I := kerSet_subset F hF I q
+  have hc := Finset.card_sdiff_add_card_eq_card hsub
+  have hLi : 0 ≤ Li₀ := by
+    by_contra h; push Not at h
+    have : (1 / 2 + exp (-19)) * Li₀ < 0 := mul_neg_of_pos_of_neg (by positivity) h
+    linarith [(Nat.cast_nonneg I.card : (0 : ℝ) ≤ _)]
+  have hc' : ((I \ kerSet F hF I q).card : ℝ) + (kerSet F hF I q).card = I.card := by
+    exact_mod_cast hc
+  have : (3 * (kerSet F hF I q).card : ℝ) ≤ 2 * I.card := by
+    nlinarith [mul_le_mul_of_nonneg_right he hLi]
+  exact_mod_cast this
+
+/-- Union bound in counting form (`paper.txt:3525`): the tuples in `Iⁿ` all of whose entries lie in
+`K q` for some `q ∈ S`, with `3|K q| ≤ 2|I|`, number at most `|S| 2ⁿ |I|ⁿ / 3ⁿ`. -/
+theorem card_bad_le {α H : Type*} [DecidableEq α] (I : Finset α) (n : ℕ) (S : Finset H)
+    (K : H → Finset α) (hK : ∀ q ∈ S, 3 * (K q).card ≤ 2 * I.card)  :
+    ((Fintype.piFinset fun _ : Fin n => I).filter
+      fun t => ∃ q ∈ S, ∀ j, t j ∈ K q).card * 3 ^ n ≤ S.card * 2 ^ n * I.card ^ n := by
+  classical
+  have hsub : ((Fintype.piFinset fun _ : Fin n => I).filter fun t => ∃ q ∈ S, ∀ j, t j ∈ K q) ⊆
+      S.biUnion fun q => Fintype.piFinset fun _ : Fin n => K q := by
+    intro t ht
+    obtain ⟨-, q, hq, ht⟩ := Finset.mem_filter.1 ht
+    exact Finset.mem_biUnion.2 ⟨q, hq, Fintype.mem_piFinset.2 ht⟩
+  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+  calc _ ≤ (∑ q ∈ S, (Fintype.piFinset fun _ : Fin n => K q).card) * 3 ^ n :=
+        Nat.mul_le_mul_right _ h1
+    _ = ∑ q ∈ S, ((K q).card * 3) ^ n := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun q _ => ?_
+        rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_pow]
+    _ ≤ ∑ _q ∈ S, (2 * I.card) ^ n := Finset.sum_le_sum fun q hq =>
+        Nat.pow_le_pow_left (by linarith [hK q hq]) _
+    _ = _ := by rw [Finset.sum_const, smul_eq_mul, mul_pow, mul_assoc]
+
+/-- Off the failure event, the joint kernel lies in `E_exc` (`paper.txt:3529`). -/
+theorem jointKernel_subset {n : ℕ} (I : Finset (ℕ × ℕ)) (ls : Fin n → ℕ × ℕ)
+    (hls : ∀ j, ls j ∈ I) (E : Set (modSquares (F.VA' hF)))
+    (hgood : ¬ ∃ q, q ∉ E ∧ ∀ j, ls j ∈ kerSet F hF I q) :
+    F.jointKernel hF ls ⊆ E := by
+  intro q hq
+  by_contra hqE
+  refine hgood ⟨q, hqE, fun j => ?_⟩
+  exact (mem_kerSet F hF).2 ⟨hls j, fun x hx => hq x hx j⟩
+
+end Cert
+
+/-- **L5.1(3)**, certification (statement as in `Sec5/Certification.lean` before the move). -/
+theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
+      (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
+      Int.gcd F₁.cd P.N = 1 → Int.gcd F₂.cd P.N = 1 →
+      let Lch := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
+      let I₁ := F₁.Ich P.N P.xch
+      let I₂ := F₂.Ich P.N P.xch
+      (99 / 100 : ℝ) * (I₁.card ^ Lch * I₂.card ^ Lch) ≤
+        ((Fintype.piFinset fun _ : Fin Lch => I₁) ×ˢ (Fintype.piFinset fun _ : Fin Lch => I₂)
+          |>.filter fun ls =>
+            Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card := by
+  classical
+  obtain ⟨cLP, hcLP, -, hLP⟩ := hC.landauPage
+  have HH := (((lemma_5_1_3_step_Ich_upper hC).and (lemma_5_1_3_step_inert hC)).and
+    ((lemma_5_1_3_step_stark hC).and (lemma_5_1_3_step_LP_numeric cLP hcLP))).and
+    (lemma_5_1_2_size.and lemma_5_1_3_step_numeric)
+  refine HH.mono fun P _ hP => ?_
+  obtain ⟨⟨⟨hup, hin⟩, ⟨hst, hZ3, hLPn⟩⟩, ⟨hsize, hnum⟩⟩ := hP
+  intro F₁ F₂ h₁ h₂ hd₁ hd₂ hc hg₁ hg₂ n I₁ I₂
+  change (99 / 100 : ℝ) * (I₁.card ^ Lch P * I₂.card ^ Lch P) ≤
+    ((Fintype.piFinset fun _ : Fin (Lch P) => I₁) ×ˢ (Fintype.piFinset fun _ : Fin (Lch P) => I₂)
+      |>.filter fun ls =>
+        Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card
+  clear n
+  set n := Lch P with hn
+  have hH₁ : CertHyp P F₁ := ⟨hd₁, fun i hi => (hc i hi).1, hg₁⟩
+  have hH₂ : CertHyp P F₂ := ⟨hd₂, fun i hi => (hc i hi).2, hg₂⟩
+  -- per field: finiteness, size of `H′`, `|E_exc| ≤ 2`, `3|kerSet q| ≤ 2|I|` off `E_exc`
+  have field : ∀ (F : FormField) (hF : F.Hyp), CertHyp P F →
+      Finite (modSquares (F.VA' hF)) ∧
+      (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤ 2 ^ (log P.N ^ 2) ∧
+      Nat.card (Eexc F hF P.xch) ≤ 2 ∧
+      ∀ q, q ∉ Eexc F hF P.xch →
+        3 * (kerSet F hF (F.Ich P.N P.xch) q).card ≤ 2 * (F.Ich P.N P.xch).card := by
+    intro F hF hH
+    have hfin := (lemma_5_1_2 F hF).1
+    refine ⟨hfin, hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi)), ?_, fun q hq =>
+      kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩
+    obtain ⟨φ, hinj, hφ⟩ := hst F hF hH
+    exact card_Eexc_le P.xch (exp (log P.N ^ 2)) cLP (fun r₁ r₂ _ _ χ₁ χ₂ => hLP _ hZ3 r₁ r₂ χ₁ χ₂) hLPn φ hinj hφ
+  obtain ⟨hfin₁, hcard₁, hE₁, hK₁⟩ := field F₁ h₁ hH₁
+  obtain ⟨hfin₂, hcard₂, hE₂, hK₂⟩ := field F₂ h₂ hH₂
+  let _ := Fintype.ofFinite (modSquares (F₁.VA' h₁))
+  let _ := Fintype.ofFinite (modSquares (F₂.VA' h₂))
+  -- the bad classes and the failure events
+  set S₁ := (Finset.univ : Finset (modSquares (F₁.VA' h₁))).filter (· ∉ Eexc F₁ h₁ P.xch)
+  set S₂ := (Finset.univ : Finset (modSquares (F₂.VA' h₂))).filter (· ∉ Eexc F₂ h₂ P.xch)
+  set A₁ := Fintype.piFinset fun _ : Fin n => I₁
+  set A₂ := Fintype.piFinset fun _ : Fin n => I₂
+  set B₁ := A₁.filter fun t => ∃ q ∈ S₁, ∀ j, t j ∈ kerSet F₁ h₁ I₁ q
+  set B₂ := A₂.filter fun t => ∃ q ∈ S₂, ∀ j, t j ∈ kerSet F₂ h₂ I₂ q
+  have hA₁c : A₁.card = I₁.card ^ n := by simp [A₁, Fintype.card_piFinset]
+  have hA₂c : A₂.card = I₂.card ^ n := by simp [A₂, Fintype.card_piFinset]
+  have hS₁ : (S₁.card : ℝ) ≤ 2 ^ (log P.N ^ 2) :=
+    le_trans (by exact_mod_cast (Finset.card_le_univ S₁).trans_eq Fintype.card_eq_nat_card)
+      hcard₁
+  have hS₂ : (S₂.card : ℝ) ≤ 2 ^ (log P.N ^ 2) :=
+    le_trans (by exact_mod_cast (Finset.card_le_univ S₂).trans_eq Fintype.card_eq_nat_card)
+      hcard₂
+  have hB₁ := card_bad_le I₁ n S₁ (kerSet F₁ h₁ I₁)
+    (fun q hq => hK₁ q (Finset.mem_filter.1 hq).2) 
+  have hB₂ := card_bad_le I₂ n S₂ (kerSet F₂ h₂ I₂)
+    (fun q hq => hK₂ q (Finset.mem_filter.1 hq).2) 
+  -- off `B₁ × A₂ ∪ A₁ × B₂`, the kernel bound holds
+  have side : ∀ (F : FormField) (hF : F.Hyp) (I : Finset (ℕ × ℕ)) (t : Fin n → ℕ × ℕ)
+      [Finite (modSquares (F.VA' hF))], (∀ j, t j ∈ I) →
+      Nat.card (Eexc F hF P.xch) ≤ 2 →
+      (¬ ∃ q, q ∉ Eexc F hF P.xch ∧ ∀ j, t j ∈ kerSet F hF I q) →
+      Nat.card (F.jointKernel hF t) ≤ 2 := by
+    intro F hF I t _ ht hE hno
+    exact (Nat.card_mono (Set.toFinite _) (jointKernel_subset I t ht _ hno)).trans hE
+  refine count_final A₁ B₁ A₂ B₂ _ ?_ n hA₁c hA₂c hB₁ hB₂ hS₁ hS₂ hnum
+  intro ls hls
+  obtain ⟨hA, hnot⟩ := Finset.mem_sdiff.1 hls
+  obtain ⟨hA₁, hA₂⟩ := Finset.mem_product.1 hA
+  refine Finset.mem_filter.2 ⟨hA, ?_⟩
+  have k₁ : Nat.card (F₁.jointKernel h₁ ls.1) ≤ 2 := by
+    refine side F₁ h₁ I₁ ls.1 (Fintype.mem_piFinset.1 hA₁) hE₁ ?_
+    rintro ⟨q, hq, hall⟩
+    exact hnot (Finset.mem_union_left _ (Finset.mem_product.2 ⟨Finset.mem_filter.2
+      ⟨hA₁, q, Finset.mem_filter.2 ⟨Finset.mem_univ _, hq⟩, hall⟩, hA₂⟩))
+  have k₂ : Nat.card (F₂.jointKernel h₂ ls.2) ≤ 2 := by
+    refine side F₂ h₂ I₂ ls.2 (Fintype.mem_piFinset.1 hA₂) hE₂ ?_
+    rintro ⟨q, hq, hall⟩
+    exact hnot (Finset.mem_union_right _ (Finset.mem_product.2 ⟨hA₁, Finset.mem_filter.2
+      ⟨hA₂, q, Finset.mem_filter.2 ⟨Finset.mem_univ _, hq⟩, hall⟩⟩))
+  calc _ ≤ 2 * 2 := Nat.mul_le_mul k₁ k₂
+    _ = 4 := rfl
