@@ -1136,6 +1136,16 @@ theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' �
           fun w _ _ => hterm0 w
   linarith [hT hLG]
 
+/-- A trial of the root step after the uniform draw never returns `FAIL`. -/
+theorem DescCtx.rootF_nofail (X : DescCtx) (q₀ : ℕ) (a : ℤ × ℤ) :
+    (X.rootF q₀ a).All fun o => o ≠ .fail := by
+  classical
+  unfold DescCtx.rootF
+  split_ifs
+  all_goals first
+    | exact Dist.all_pure (by intro h; cases h)
+    | exact Dist.all_map fun t => by cases t <;> simp
+
 /-- **Root bad step (timeout)** (`paper.txt:3139–3147`, `3286–3300`, at the root): on a locally good
 root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
 ≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
@@ -1145,7 +1155,73 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
       ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
-  sorry
+  classical
+  obtain ⟨C0, h362⟩ := lemma_3_6_2
+  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
+  intro C hCP hC q₀ hq c hc c' hc' hLG hμ
+  subst hCP
+  set X := DescCtx.mk C c c' with hX
+  set box := C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀) with hbox
+  set R := C.P.Rq0 C.g₀ C.g₁ q₀ with hR
+  obtain ⟨hqr, hrg⟩ := Finset.mem_filter.1 hq
+  obtain ⟨hqI, hqp, -⟩ := Finset.mem_filter.1 hqr
+  have hqI' := Finset.mem_Ioc.1 hqI
+  have hq1 : C.P.Q0 < 2 * q₀ := by omega
+  have hq2 : q₀ ≤ C.P.Q0 := hqI'.2
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
+  haveI : NeZero q₀ := ⟨hqp.ne_zero⟩
+  have hrlt : Params.rrat C.g₀ C.g₁ q₀ < q₀ := by
+    unfold Params.rrat; exact ZMod.val_lt _
+  have hcard : (box.card : ℝ) ≤ (C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀) :=
+    (h36 q₀ _ hqp hBq hq2 hrlt hrg.1).2.1  -- UNCHECKED: hrg.1 on the def RationallyGood
+  have hRsub : R ⊆ box := fun a ha => (Finset.mem_filter.1 (Finset.mem_filter.1 ha).1).1
+  have hμpos : 0 < C.μroot q₀ := lt_of_lt_of_le (exp_pos _) hμ
+  have hZ : C.μroot q₀ / 2 ≤ ∑ a ∈ R, C.X0a a c := hLG
+  have hRne : R.Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty] at h
+    rw [h, Finset.sum_empty] at hZ
+    linarith
+  have hne : box.Nonempty := hRne.mono hRsub
+  have hB : (0 : ℝ) < box.card := by exact_mod_cast Finset.card_pos.2 hne
+  have hKpos : 0 < (⌈(C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) := by
+    have h1 : 0 < (C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀) := lt_of_lt_of_le hB hcard
+    exact_mod_cast Nat.ceil_pos.2 h1
+  have hBK : (box.card : ℝ) ≤ (⌈(C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) :=
+    hcard.trans (Nat.le_ceil _)
+  have hTv := X.valid_rootTrial q₀
+  have hfail : (X.rootTrial q₀).prob (fun o => o = .fail) = 0 := by
+    rw [DescCtx.rootTrial_eq, if_neg (not_not.2 hne)]
+    unfold Dist.prob
+    rw [Dist.expect_bind, Dist.expect_uniform]
+    have hz : ∀ a ∈ box,
+        (X.rootF q₀ a).expect (fun o => if o = .fail then (1 : ℝ) else 0) = 0 := by
+      intro a _
+      have := DescCtx.prob_zero_of_all (X.rootF_nofail q₀ a)
+        (Q := fun o => o = .fail) (fun o h ho => h ho)
+      unfold Dist.prob at this; exact this
+    rw [Finset.sum_eq_zero hz, zero_div]
+  have hsum : (∑ a ∈ R, C.X0a a c) / box.card ≤
+      ∑ a ∈ R, (X.rootTrial q₀).prob (fun o => ∃ x, o = .accept x ∧ x.1 = a) := by
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun a ha => le_of_eq ?_
+    rw [X.rootTrial_prob_accept q₀ (hRsub ha), DescCtx.root_pass hP hL hC hq hc hc' ha]
+  have hsk := prob_skip_add_acceptKey_le _ hTv Prod.fst R
+  have hL2 : L13 (C.P.N : ℝ) 2.80 / 2 ≤ ∑ a ∈ R, C.X0a a c := by linarith
+  have hchain : L13 (C.P.N : ℝ) 2.80 / 2 / (⌈(C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) ≤
+      (∑ a ∈ R, C.X0a a c) / box.card :=
+    (div_le_div_of_nonneg_left (div_nonneg (exp_pos _).le (by norm_num)) hB hBK).trans
+      (div_le_div_of_nonneg_right hL2 hB.le)
+  have hs : (X.rootTrial q₀).prob (fun o => o = .skip) ≤
+      1 - L13 (C.P.N : ℝ) 2.80 / 2 / (⌈(C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) := by
+    linarith
+  unfold DescCtx.rootOut
+  refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
+  exact timeout_final hP hL q₀ (by norm_num) (by norm_num) (by norm_num) hKpos
+    (Dist.prob_nonneg hTv.1 _) hs
 
 /-- **Root bad step (cross-divisibility)** (`paper.txt:3333–3336`, with `3255–3260`): for
 `a₀ = (a₀, b₀) ∈ R_{q₀}` and a prime `p₁ ∈ (B, Y₂]` with `p₁ ∤ b₀`,

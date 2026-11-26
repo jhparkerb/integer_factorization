@@ -250,6 +250,111 @@ theorem sliceSO_core_nonempty (v : TNode) (p jj : Fin v.H.length → ℕ)
 
 end PolyCtx
 
+/-! ### Timeout helpers (shared by the node and the root) -/
+
+/-- `Pr[trialLoop = FAIL] ≤ s^T` if a trial never returns `FAIL` and skips with probability `≤ s`. -/
+theorem trialLoop_prob_fail_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (htr : tr.Valid)
+    (hf : tr.prob (fun o => o = .fail) = 0) (s : ℝ)
+    (hs : tr.prob (fun o => o = .skip) ≤ s) :
+    (trialLoop T tr).prob (fun o => o = .fail) ≤ s ^ T := by
+  classical
+  have hk0 : 0 ≤ tr.prob (fun o => o = .skip) := Dist.prob_nonneg htr.1 _
+  have hs0 : 0 ≤ s := hk0.trans hs
+  induction T with
+  | zero => simp [trialLoop, Dist.prob]  -- UNCHECKED: closes 1 ≤ s^0 (pure .fail)
+  | succ T ih =>
+    have e : (trialLoop (T + 1) tr).prob (fun o => o = .fail) =
+        tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail) +
+          tr.prob (fun o => o = .fail) := by
+      unfold Dist.prob
+      simp only [trialLoop]
+      rw [Dist.expect_bind]
+      refine (Dist.expect_congr (ψ := fun o =>
+          (trialLoop T tr).expect (fun o => if o = DOut.fail then (1 : ℝ) else 0) *
+            (if o = TrialStep.skip then 1 else 0) + (if o = TrialStep.fail then 1 else 0))
+          fun o _ => ?_).trans ?_
+      · cases o with
+        | skip => simp
+        | fail => simp
+        | split g => simp
+        | accept b => simp
+      rw [Dist.expect_add, Dist.expect_const_mul, mul_comm]
+      rfl
+    rw [e, hf, add_zero]
+    calc tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail)
+        ≤ tr.prob (fun o => o = .skip) * s ^ T := mul_le_mul_of_nonneg_left ih hk0
+      _ ≤ s * s ^ T := mul_le_mul_of_nonneg_right hs (pow_nonneg hs0 T)
+      _ = s ^ (T + 1) := (pow_succ' s T).symm
+
+/-- Arithmetic of the timeout: `(1 − p)^T ≤ e^{−pT}` with `p = L/(2K)` and
+`T ≥ 8 (L̂₁+1)³ K / E`, `E ≤ L`, `(ln N)² ≤ (L̂₁+1)³`. -/
+theorem timeout_core {T : ℕ} {K L sk E x Lh : ℝ} (hK : 0 < K) (hE : 0 < E)
+    (hEL : E ≤ L) (hxL : x ≤ Lh) (hx0 : 0 ≤ x)
+    (hT : 8 * Lh * K / E ≤ (T : ℝ)) (hsk0 : 0 ≤ sk) (hsk : sk ≤ 1 - L / 2 / K) :
+    sk ^ T ≤ exp (-4 * x) := by
+  have hL : 0 < L := lt_of_lt_of_le hE hEL
+  have hE' : E ≠ 0 := hE.ne'
+  have hK' : K ≠ 0 := hK.ne'
+  have hp0 : 0 < L / 2 / K := by positivity
+  set p := L / 2 / K with hp
+  have h1 : sk ^ T ≤ (1 - p) ^ T := pow_le_pow_left₀ hsk0 hsk T
+  have h2 : 1 - p ≤ exp (-p) := by have := Real.add_one_le_exp (-p); linarith
+  have h3 : (1 - p) ^ T ≤ exp (-p) ^ T := pow_le_pow_left₀ (by linarith) h2 T
+  have h4 : exp (-p) ^ T = exp (-(p * T)) := by
+    rw [← Real.exp_nat_mul]; congr 1; ring
+  have h5 : 4 * x ≤ p * T := by
+    have hLh0 : 0 ≤ Lh := hx0.trans hxL
+    have h6 : p * (8 * Lh * K / E) = 4 * Lh * (L / E) := by rw [hp]; field_simp; ring
+    have h7 : 1 ≤ L / E := (one_le_div hE).2 hEL
+    calc 4 * x ≤ 4 * Lh := by linarith
+      _ ≤ 4 * Lh * (L / E) := le_mul_of_one_le_right (mul_nonneg (by norm_num) hLh0) h7
+      _ = p * (8 * Lh * K / E) := h6.symm
+      _ ≤ p * T := mul_le_mul_of_nonneg_left hT hp0.le
+  calc sk ^ T ≤ exp (-(p * T)) := h1.trans (h3.trans h4.le)
+    _ ≤ exp (-4 * x) := exp_le_exp.2 (by linarith)
+
+/-- `(ln N)² ≤ (L̂₁ + 1)³`. -/
+theorem timeout_L1h {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    log (P.N : ℝ) ^ 2 ≤ ((P.L1h : ℝ) + 1) ^ 3 := by
+  have h1 := (abs_le.1 hP.L1h_near).1
+  have h2 : (10 : ℝ) ^ 4 ≤ log (P.N : ℝ) := hL.logN
+  norm_num at h2
+  have h3 : log (P.N : ℝ) ≤ (P.L1h : ℝ) + 1 := by linarith
+  have h4 : 1 ≤ log (P.N : ℝ) := by linarith
+  calc log (P.N : ℝ) ^ 2 ≤ log (P.N : ℝ) ^ 3 := pow_le_pow_right₀ h4 (by norm_num)
+    _ ≤ _ := pow_le_pow_left₀ (by linarith) h3 3
+
+/-- The trial loop's failure probability from the per-trial skip bound `s₀ ≤ 1 − L_N(1/3,κ)/2/K`,
+`K = ⌈E_q²/(31q)⌉`, `T = T_try(q, κ')`, `κ' < κ`. -/
+theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ) {κ κ' s₀ : ℝ}
+    (hκ0 : 0 ≤ κ') (hκκ : κ' ≤ κ) (hκ : κ' ≤ (κ - κ') * 10 ^ 4)
+    (hK : 0 < (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) (hs0 : 0 ≤ s₀)
+    (hsk : s₀ ≤ 1 - L13 (P.N : ℝ) κ / 2 / (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) :
+    s₀ ^ P.Ttry q κ' ≤ exp (-4 * log (P.N : ℝ) ^ 2) := by
+  have hΛ : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
+  have hle : κ' * (P.Λ13h : ℝ) ≤ κ * Lambda13 (P.N : ℝ) := by
+    have h1 : (P.Λ13h : ℝ) ≤ Lambda13 (P.N : ℝ) + 1 := by
+      linarith [(abs_le.1 hP.Λ13h_near).2]
+    have h2 := mul_le_mul_of_nonneg_left h1 hκ0
+    have h3 : (κ - κ') * 10 ^ 4 ≤ (κ - κ') * Lambda13 (P.N : ℝ) :=
+      mul_le_mul_of_nonneg_left hΛ (by linarith)
+    linarith
+  have hE : exp (κ' * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) κ := exp_le_exp.2 hle
+  refine timeout_core (T := P.Ttry q κ') hK (exp_pos _) hE (timeout_L1h hP hL)
+    (sq_nonneg _) ?_ hs0 hsk  -- UNCHECKED: unification of x, Lh, T with the goal
+  unfold Params.Ttry
+  exact Nat.le_ceil _
+
+/-- A trial of `AlgNode` after the uniform draw never returns `FAIL`. -/
+theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List HEntry)
+    (a : ℤ × ℤ) : (X.nodeF ι j q rq H a).All fun o => o ≠ .fail := by
+  classical
+  unfold DescCtx.nodeF
+  split_ifs
+  all_goals first
+    | exact Dist.all_pure (by intro h; cases h)
+    | exact Dist.all_map fun t => by cases t <;> simp
+
 /-- **Node bad step (timeout)** (`paper.txt:3288–3300`): at a node satisfying the hypotheses of
 Lemma 4.4(1), on its history slices and locally good, each trial accepts with probability
 `≥ ∑_{a ∈ A_clean} X_a/|Λ_{q,r_q} ∩ B_q| ≥ (μ_node/2)/⌈E_q²/(31q)⌉` (every `a ∈ A_clean` with
@@ -262,7 +367,89 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
       ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
-  sorry
+  classical
+  obtain ⟨C0, h362⟩ := lemma_3_6_2
+  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
+  intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
+  subst hCP
+  obtain ⟨⟨pp, jj, hD⟩, hS1, hS2⟩ := hv
+  set X := DescCtx.mk C c c' with hX
+  have hD2 := hD
+  obtain ⟨-, hqp, hqb, -, hrq, hns, -⟩ := hD2
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hqp' : v.q.Prime := hqp
+  have hBq' : C.P.B < v.q := hBq
+  have hqQ' : v.q ≤ C.P.Q0 := hqQ
+  have hrq' : v.rq < v.q := hrq
+  have hns' : C.P.NonSkewed v.q v.rq := hns
+  have hbox : ((C.P.latBox v.q v.rq).card : ℝ) ≤ (C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q) :=
+    (h36 v.q v.rq hqp' hBq' hqQ' hrq' hns').2.1
+  have hμpos : 0 < C.μnode (X.nd v) := lt_of_lt_of_le (exp_pos _) hμ
+  have hZ : C.μnode (X.nd v) / 2 ≤
+      ∑ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) := hLG
+  have hAne : (X.aclean v).Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty] at h
+    rw [h, Finset.sum_empty] at hZ
+    linarith
+  have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
+  have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
+    (Finset.mem_filter.1 (hsubP ha)).1
+  have hne : (C.P.latBox v.q v.rq).Nonempty := hAne.mono hsub
+  have hB : (0 : ℝ) < (C.P.latBox v.q v.rq).card := by
+    exact_mod_cast Finset.card_pos.2 hne
+  have hKpos : 0 < (⌈(C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
+    have h1 : 0 < (C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q) := lt_of_lt_of_le hB hbox
+    exact_mod_cast Nat.ceil_pos.2 h1
+  have hBK : ((C.P.latBox v.q v.rq).card : ℝ) ≤
+      (⌈(C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := hbox.trans (Nat.le_ceil _)
+  have hpass : ∀ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) ≤
+      (X.nodeF v.ι (C.P.bucket v.q) v.q v.rq v.H a).prob (fun o => o = .accept a) := by
+    intro a ha
+    rcases (C.Xa_nonneg (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)).lt_or_eq with hp | h0
+    · exact DescCtx.pass_of_aclean hP hL v hD hc hc' ha hp
+    · rw [← h0]; exact Dist.prob_nonneg (X.valid_nodeF _ _ _ _ _ _).1 _
+  have hTv := X.valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
+  -- a trial never returns FAIL on a nonempty box
+  have hfail : (X.nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H).prob (fun o => o = .fail) = 0 := by
+    rw [DescCtx.nodeTrial_eq, if_neg (not_not.2 hne)]
+    unfold Dist.prob
+    rw [Dist.expect_bind, Dist.expect_uniform]
+    have hz : ∀ a ∈ C.P.latBox v.q v.rq,
+        (X.nodeF v.ι (C.P.bucket v.q) v.q v.rq v.H a).expect
+          (fun o => if o = .fail then (1 : ℝ) else 0) = 0 := by
+      intro a _
+      have := DescCtx.prob_zero_of_all (X.nodeF_nofail v.ι (C.P.bucket v.q) v.q v.rq v.H a)
+        (Q := fun o => o = .fail) (fun o h ho => h ho)
+      unfold Dist.prob at this; exact this
+    rw [Finset.sum_eq_zero hz, zero_div]
+  have hsum : (∑ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)) /
+      (C.P.latBox v.q v.rq).card ≤
+      ∑ a ∈ X.aclean v, (X.nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H).prob
+        (fun o => o = .accept a) := by
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun a ha => ?_
+    rw [X.nodeTrial_prob_accept _ _ _ _ _ (hsub ha)]
+    exact div_le_div_of_nonneg_right (hpass a ha) hB.le
+  have hsk := DescCtx.prob_skip_add_accept_le _ hTv (X.aclean v)
+  have hL2 : L13 (C.P.N : ℝ) 2.04 / 2 ≤
+      ∑ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) := by linarith
+  have hchain : L13 (C.P.N : ℝ) 2.04 / 2 / (⌈(C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) ≤
+      (∑ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)) /
+        (C.P.latBox v.q v.rq).card :=
+    (div_le_div_of_nonneg_left (div_nonneg (exp_pos _).le (by norm_num)) hB hBK).trans
+      (div_le_div_of_nonneg_right hL2 hB.le)
+  have hs : (X.nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H).prob (fun o => o = .skip) ≤
+      1 - L13 (C.P.N : ℝ) 2.04 / 2 / (⌈(C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
+    linarith
+  unfold DescCtx.trialOut
+  refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
+  exact timeout_final hP hL v.q (by norm_num) (by norm_num) (by norm_num) hKpos
+    (Dist.prob_nonneg hTv.1 _) hs
 
 /-- **Node bad step (numerics)** (`paper.txt:3353–3355`): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 10L_N(1/3,1.50)/L_N(1/3,2.04) + 2L_N(1/3,−0.4) ≤ 2e^{−25(ln ln N)²}`. -/
