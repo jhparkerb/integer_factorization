@@ -54,12 +54,237 @@ def BaseHyp (P : Params) (g₀ g₁ : ℕ) : Prop :=
   (∀ p, p.Prime → p ∣ P.N → P.B < p) ∧ P.G ≤ g₀ ∧ g₀ ≤ 2 * P.G ∧ P.G ≤ g₁ ∧ g₁ ≤ 2 * P.G ∧
     Nat.Coprime g₀ g₁ ∧ Nat.Coprime (g₀ * g₁) P.N
 
+/-! ### Proof of L3.6(1) -/
+
+/-- `ω(n) ≤ 2 ln N` for `1 ≤ n ≤ N` (`2^{ω(n)} ≤ ∏_{p ∣ n} p ≤ n ≤ N`, `ln 2 > 1/2`). -/
+theorem omega_le_two_log {n N : ℕ} (hn : 0 < n) (hnN : n ≤ N) :
+    (n.primeFactors.card : ℝ) ≤ 2 * log N := by
+  have h1 : 2 ^ n.primeFactors.card ≤ ∏ p ∈ n.primeFactors, p :=
+    Finset.pow_card_le_prod _ _ _ fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
+  have h2 : ∏ p ∈ n.primeFactors, p ≤ n := Nat.le_of_dvd hn (Nat.prod_primeFactors_dvd n)
+  have h3 : (2 : ℝ) ^ n.primeFactors.card ≤ N := by exact_mod_cast h1.trans (h2.trans hnN)
+  have h4 : (n.primeFactors.card : ℝ) * log 2 ≤ log N := by
+    rw [← Real.log_pow]; exact Real.log_le_log (by positivity) h3
+  have h5 := Real.log_two_gt_d9
+  have h6 : (0 : ℝ) ≤ n.primeFactors.card := Nat.cast_nonneg _
+  have h7 := mul_le_mul_of_nonneg_left h5.le h6
+  linarith
+
+/-- Every admissible `(y₁, u₀)` has `Q_AP(y₁, u₀) ≤ N` (indeed `x₁ = y₁^{u₀} ≤ Q₀^{r₀} ≤ √N/2`,
+using `u₀ ≤ 0.24 Υ ≤ r₀`). -/
+theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
+    (hA : P.Admissible y u) : QAP y u ≤ P.N := by
+  obtain ⟨hB, hyQ, -, -, h4u, -⟩ := hA
+  have hU6 : (1000000 : ℝ) ≤ Ups (P.N : ℝ) := le_trans (by norm_num) hL.U
+  have hU40 : (40 : ℝ) ≤ Ups (P.N : ℝ) := by linarith
+  obtain ⟨hr1, -, -, hQ160, -, -, -⟩ := Params.logQ0_bounds hP hU40 hL.pow
+  obtain ⟨-, -, -, hQr, -⟩ := Params.core_2_8_1 hP hU40 hL.pow
+  have hB1 : (1 : ℝ) ≤ P.B := by
+    have : 2 ^ 100 ≤ P.B := Params.B_ge hP hL
+    exact_mod_cast le_trans Nat.one_le_two_pow this
+  have hy1 : (1 : ℝ) ≤ y := le_trans (Real.one_le_rpow hB1 (by norm_num)) hB
+  have hy0 : 0 < y := by
+    have : (0 : ℝ) < y := by linarith
+    exact_mod_cast this
+  have hyQ' : (y : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
+  have hQ1 : (1 : ℝ) ≤ P.Q0 := by linarith
+  have hu : (u : ℝ) ≤ P.r0 := by linarith
+  have hur : u ≤ P.r0 := by exact_mod_cast hu
+  have hxle : ((y ^ u : ℕ) : ℝ) ≤ sqrt P.N / 2 := by
+    push_cast
+    calc (y : ℝ) ^ u ≤ (P.Q0 : ℝ) ^ u := pow_le_pow_left₀ (by linarith) hyQ' u
+      _ ≤ (P.Q0 : ℝ) ^ P.r0 := pow_le_pow_right₀ hQ1 hur
+      _ ≤ _ := hQr
+  have hN1 : (1 : ℝ) ≤ P.N := by
+    have : 1 ≤ P.N := le_trans (by norm_num) hP.four_le_N
+    exact_mod_cast this
+  have hsq : sqrt (P.N : ℝ) ≤ P.N := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+  have hx1 : (1 : ℝ) ≤ ((y ^ u : ℕ) : ℝ) := by exact_mod_cast Nat.one_le_pow _ _ hy0
+  have hfl : (QAP y u : ℝ) ≤ ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * (y : ℝ) ^ (-(1 : ℝ) / 16) := by
+    unfold QAP x1
+    exact Nat.floor_le (by positivity)
+  have hy16 : (y : ℝ) ^ (-(1 : ℝ) / 16) ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos hy1 (by norm_num)
+  have hsX : ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) = sqrt ((y ^ u : ℕ) : ℝ) :=
+    (Real.sqrt_eq_rpow _).symm
+  have hQ : (QAP y u : ℝ) ≤ P.N := by
+    calc (QAP y u : ℝ) ≤ ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * (y : ℝ) ^ (-(1 : ℝ) / 16) := hfl
+      _ ≤ ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * 1 :=
+          mul_le_mul_of_nonneg_left hy16 (by positivity)
+      _ = sqrt ((y ^ u : ℕ) : ℝ) := by rw [mul_one, hsX]
+      _ ≤ ((y ^ u : ℕ) : ℝ) := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+      _ ≤ sqrt P.N / 2 := hxle
+      _ ≤ P.N := by linarith
+  exact_mod_cast hQ
+
+/-- Every element of `S_bad` lies in `[1, N]`. -/
+theorem Sbad_mem_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {f : ℕ}
+    (hf : f ∈ P.Sbad) : 0 < f ∧ f ≤ P.N := by
+  unfold Params.Sbad at hf
+  simp only [Finset.mem_biUnion, Finset.mem_filter] at hf
+  obtain ⟨k, -, ℓ, -, u, ⟨-, hA⟩, hfF⟩ := hf
+  unfold Fbad at hfF
+  rw [Finset.mem_filter, Finset.mem_Ioc] at hfF
+  exact ⟨lt_of_le_of_lt (Nat.zero_le _) hfF.1.1, hfF.1.2.trans (QAP_le_N hP hL hA)⟩
+
+/-- `|S_bad| ≤ (J − 1)(L_grid + 1)(u_cap + 1) · M` when `|F_bad(y,u)| ≤ M` for admissible pairs. -/
+theorem Sbad_card_le (P : Params) (M : ℕ)
+    (hM : ∀ y u : ℕ, P.Admissible y u → (Fbad P.N y u).card ≤ M) :
+    P.Sbad.card ≤ (P.J - 1) * ((P.Lgrid + 1) * ((P.ucap + 1) * M)) := by
+  unfold Params.Sbad
+  refine le_trans (Finset.card_biUnion_le_card_mul _ _ ((P.Lgrid + 1) * ((P.ucap + 1) * M))
+    (fun k _ => ?_)) ?_
+  · refine le_trans (Finset.card_biUnion_le_card_mul _ _ ((P.ucap + 1) * M) (fun ℓ _ => ?_)) ?_
+    · refine le_trans (Finset.card_biUnion_le_card_mul _ _ M (fun u hu => ?_)) ?_
+      · exact hM _ _ (Finset.mem_filter.1 hu).2
+      · exact Nat.mul_le_mul_right M ((Finset.card_filter_le _ _).trans (Finset.card_range _).le)
+    · exact Nat.mul_le_mul_right _ (Finset.card_range _).le
+  · rw [Nat.card_Icc]
+    exact Nat.mul_le_mul_right _ (by omega)
+
+/-- L3.6(1) for a fixed parameter record, given the three eventual facts. -/
+theorem sbad_qexc_bounds (P : Params) (hP : P.Spec) (hL : LargeN P.N)
+    (hFb : ∀ y u : ℕ, P.Admissible y u → ((Fbad P.N y u).card : ℝ) ≤ L13 P.N 1.46)
+    (h72 : 72 * (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.02 * Lambda13 P.N))
+    (h4 : 4 * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N)) :
+    (P.Sbad.card : ℝ) ≤ L13 P.N 1.48 ∧ (P.Qexc.card : ℝ) ≤ L13 P.N 1.49 ∧
+    ∀ q, q.Prime → P.B < q → q ≤ P.Q0 → q ∉ P.Qexc →
+      ¬ q ∣ 3 * P.N ∧ ∀ f ∈ P.Sbad, ¬ q ∣ f := by
+  have hL4 : (10000 : ℝ) ≤ log (P.N : ℝ) := le_trans (by norm_num) hL.logN
+  have hL0 : (0 : ℝ) < log (P.N : ℝ) := by linarith
+  have hlogN_ll : log (log (P.N : ℝ)) ≤ log (P.N : ℝ) := by
+    have := Real.log_le_sub_one_of_pos hL0; linarith
+  have hll0 : 0 ≤ log (log (P.N : ℝ)) := Real.log_nonneg (by linarith)
+  have hUle : Ups (P.N : ℝ) ≤ log (P.N : ℝ) := Ups_le_log hL.e_le_log
+  have hU6 : (1000000 : ℝ) ≤ Ups (P.N : ℝ) := le_trans (by norm_num) hL.U
+  have hlam : (10000 : ℝ) ≤ Lambda13 (P.N : ℝ) := le_trans (by norm_num) hL.lam
+  have hJ4 : 4 ≤ P.J := Params.four_le_J hP hL
+  have hgrid := Params.grid_size hP hL
+  have hΥ := abs_le.1 hP.Υh_near
+  have hucap : (P.ucap : ℝ) ≤ 4 * Ups (P.N : ℝ) + 5 := by
+    unfold Params.ucap
+    have h := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ 4 * P.Υh by
+      have : (0 : ℝ) ≤ P.Υh := by linarith
+      exact_mod_cast (show (0 : ℝ) ≤ ((4 * P.Υh : ℚ) : ℝ) by push_cast; linarith))
+    have : ((⌈4 * P.Υh⌉₊ : ℚ) : ℝ) < ((4 * P.Υh + 1 : ℚ) : ℝ) := by exact_mod_cast h
+    push_cast at this; linarith
+  have hS1 : (1 : ℝ) ≤ L13 P.N 1.48 := by
+    unfold L13; exact one_le_exp (mul_nonneg (by norm_num) (by linarith))
+  -- the bound on `|S_bad|`
+  have hSb : (P.Sbad.card : ℝ) ≤ L13 P.N 1.48 := by
+    have hM : ∀ y u : ℕ, P.Admissible y u → (Fbad P.N y u).card ≤ ⌊L13 P.N 1.46⌋₊ :=
+      fun y u hA => Nat.le_floor (hFb y u hA)
+    have h1 := Sbad_card_le P _ hM
+    have hJ1 : 1 ≤ P.J := by omega
+    have h2 : (P.Sbad.card : ℝ) ≤ ((P.J : ℝ) - 1) *
+        (((P.Lgrid : ℝ) + 1) * (((P.ucap : ℝ) + 1) * (⌊L13 P.N 1.46⌋₊ : ℝ))) := by
+      have := (Nat.cast_le (α := ℝ)).2 h1
+      push_cast [Nat.cast_sub hJ1] at this
+      exact this
+    have hM0 : (⌊L13 P.N 1.46⌋₊ : ℝ) ≤ L13 P.N 1.46 := Nat.floor_le (exp_pos _).le
+    have hLg0 : (0 : ℝ) ≤ (P.Lgrid : ℝ) + 1 := by positivity
+    have huc0 : (0 : ℝ) ≤ (P.ucap : ℝ) + 1 := by positivity
+    have hX0 : (0 : ℝ) ≤ 12 * log (P.N : ℝ) * log (log (P.N : ℝ)) :=
+      mul_nonneg (mul_nonneg (by norm_num) hL0.le) hll0
+    have hu : (P.ucap : ℝ) + 1 ≤ 4 * log (P.N : ℝ) + 6 := by linarith
+    have h3 : ((P.J : ℝ) - 1) * (((P.Lgrid : ℝ) + 1) * (((P.ucap : ℝ) + 1) *
+          (⌊L13 P.N 1.46⌋₊ : ℝ))) ≤
+        (12 * log (P.N : ℝ) * log (log (P.N : ℝ))) * (4 * log (P.N : ℝ) + 6) *
+          L13 P.N 1.46 := by
+      have e1 : ((P.J : ℝ) - 1) * (((P.Lgrid : ℝ) + 1) * (((P.ucap : ℝ) + 1) *
+          (⌊L13 P.N 1.46⌋₊ : ℝ))) =
+          (((P.J : ℝ) - 1) * ((P.Lgrid : ℝ) + 1)) * ((P.ucap : ℝ) + 1) *
+            (⌊L13 P.N 1.46⌋₊ : ℝ) := by ring
+      rw [e1]
+      exact mul_le_mul (mul_le_mul hgrid hu huc0 hX0) hM0 (Nat.cast_nonneg _)
+        (mul_nonneg hX0 (by linarith))
+    have h5 : (12 * log (P.N : ℝ) * log (log (P.N : ℝ))) * (4 * log (P.N : ℝ) + 6) ≤
+        72 * (log (P.N : ℝ) + 1) ^ 3 := by
+      have h6 : 12 * log (P.N : ℝ) * log (log (P.N : ℝ)) ≤
+          12 * log (P.N : ℝ) * log (P.N : ℝ) :=
+        mul_le_mul_of_nonneg_left hlogN_ll (by linarith)
+      nlinarith [mul_le_mul_of_nonneg_right h6 (show (0 : ℝ) ≤ 4 * log (P.N : ℝ) + 6 by linarith),
+        pow_pos hL0 2, pow_pos hL0 3]
+    calc (P.Sbad.card : ℝ) ≤ _ := h2
+      _ ≤ _ := h3
+      _ ≤ (72 * (log (P.N : ℝ) + 1) ^ 3) * L13 P.N 1.46 :=
+          mul_le_mul_of_nonneg_right h5 (exp_pos _).le
+      _ ≤ exp (0.02 * Lambda13 P.N) * L13 P.N 1.46 :=
+          mul_le_mul_of_nonneg_right h72 (exp_pos _).le
+      _ = L13 P.N 1.48 := by
+          rw [show exp (0.02 * Lambda13 (P.N : ℝ)) = L13 P.N 0.02 from rfl, L13_mul]; norm_num
+  have hN0 : P.N ≠ 0 := by have := hP.four_le_N; omega
+  -- the bound on `|Q_exc|`
+  have hQb : (P.Qexc.card : ℝ) ≤ L13 P.N 1.49 := by
+    have hsub : P.Qexc ⊆ P.N.primeFactors ∪ P.Sbad.biUnion (fun f => f.primeFactors) := by
+      intro q hq
+      unfold Params.Qexc at hq
+      rw [Finset.mem_filter] at hq
+      obtain ⟨-, hqp, hq2⟩ := hq
+      rw [Finset.mem_union, Finset.mem_biUnion]
+      rcases hq2 with hq2 | ⟨f, hf, hqf⟩
+      · exact Or.inl (Nat.mem_primeFactors.2 ⟨hqp, hq2, hN0⟩)
+      · exact Or.inr ⟨f, hf, Nat.mem_primeFactors.2 ⟨hqp, hqf, (Sbad_mem_bounds hP hL hf).1.ne'⟩⟩
+    have hc : P.Qexc.card ≤ P.N.primeFactors.card + ∑ f ∈ P.Sbad, f.primeFactors.card :=
+      (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+        (Nat.add_le_add_left Finset.card_biUnion_le _))
+    have hcR : (P.Qexc.card : ℝ) ≤
+        (P.N.primeFactors.card : ℝ) + ∑ f ∈ P.Sbad, (f.primeFactors.card : ℝ) := by
+      exact_mod_cast hc
+    have hωN : (P.N.primeFactors.card : ℝ) ≤ 2 * log P.N :=
+      omega_le_two_log (Nat.pos_of_ne_zero hN0) le_rfl
+    have hsum : ∑ f ∈ P.Sbad, (f.primeFactors.card : ℝ) ≤ P.Sbad.card * (2 * log (P.N : ℝ)) := by
+      calc ∑ f ∈ P.Sbad, (f.primeFactors.card : ℝ) ≤ ∑ f ∈ P.Sbad, (2 * log (P.N : ℝ)) :=
+            Finset.sum_le_sum fun f hf => omega_le_two_log (Sbad_mem_bounds hP hL hf).1
+              (Sbad_mem_bounds hP hL hf).2
+        _ = P.Sbad.card * (2 * log (P.N : ℝ)) := by rw [Finset.sum_const, nsmul_eq_mul]
+    have h4' : 4 * (log (P.N : ℝ) + 1) ≤ exp (0.01 * Lambda13 P.N) := by
+      rw [pow_one] at h4; exact h4
+    calc (P.Qexc.card : ℝ) ≤ 2 * log (P.N : ℝ) + P.Sbad.card * (2 * log (P.N : ℝ)) := by
+          linarith
+      _ ≤ 2 * log (P.N : ℝ) + L13 P.N 1.48 * (2 * log (P.N : ℝ)) := by
+          have := mul_le_mul_of_nonneg_right hSb (show (0 : ℝ) ≤ 2 * log (P.N : ℝ) by linarith)
+          linarith
+      _ ≤ 4 * (log (P.N : ℝ) + 1) * L13 P.N 1.48 := by
+          nlinarith [mul_le_mul_of_nonneg_left hS1 hL0.le]
+      _ ≤ exp (0.01 * Lambda13 P.N) * L13 P.N 1.48 := mul_le_mul_of_nonneg_right h4' (by linarith)
+      _ = L13 P.N 1.49 := by
+          rw [show exp (0.01 * Lambda13 (P.N : ℝ)) = L13 P.N 0.01 from rfl, L13_mul]; norm_num
+  refine ⟨hSb, hQb, ?_⟩
+  intro q hq hBq hqQ hqn
+  have hB3 : 3 < P.B := by
+    have : 2 ^ 100 ≤ P.B := Params.B_ge hP hL
+    exact lt_of_lt_of_le (by norm_num) this
+  have hnQ : (q ∣ P.N ∨ ∃ f ∈ P.Sbad, q ∣ f) → False := fun h =>
+    hqn (by
+      unfold Params.Qexc
+      exact Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨hBq, hqQ⟩, hq, h⟩)
+  constructor
+  · intro h
+    rcases (Nat.Prime.dvd_mul hq).1 h with h3 | hN
+    · have := Nat.le_of_dvd (by norm_num) h3
+      omega
+    · exact hnQ (Or.inl hN)
+  · intro f hf hqf
+    exact hnQ (Or.inr ⟨f, hf, hqf⟩)
+
 /-- **L3.6(1)** exceptional set sizes. -/
 theorem lemma_3_6_1 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     (P.Sbad.card : ℝ) ≤ L13 P.N 1.48 ∧ (P.Qexc.card : ℝ) ≤ L13 P.N 1.49 ∧
     ∀ q, q.Prime → P.B < q → q ≤ P.Q0 → q ∉ P.Qexc → ¬ q ∣ 3 * P.N ∧ ∀ f ∈ P.Sbad, ¬ q ∣ f := by
-  sorry
+  have hF := lemma_3_5_2_fbad hLS hPNT
+  have h2 : EvParams fun P : Params => LargeN P.N ∧
+      72 * (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.02 * Lambda13 P.N) ∧
+      4 * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N) := by
+    apply EvParams.of_eventually
+    filter_upwards [eventually_LargeN, polylog_le_L13 72 3 (show (0 : ℝ) < 0.02 by norm_num),
+      polylog_le_L13 4 1 (show (0 : ℝ) < 0.01 by norm_num)] with N hL h72 h4 P hPN hP
+    subst hPN
+    exact ⟨hL, h72, h4⟩
+  refine (hF.and h2).mono ?_
+  rintro P hP ⟨hFb, hL, h72, h4⟩ -
+  exact sbad_qexc_bounds P hP hL hFb h72 h4
 
 /-- **L3.6(2)** non-skewed special-q box counts. -/
 theorem lemma_3_6_2 : ∃ C : ℝ, EvParams fun P =>
