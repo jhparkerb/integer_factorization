@@ -161,7 +161,58 @@ theorem lemma_3_6_4_step_flat_large (hC : ClassicalInputs) : EvParams fun P =>
 `f > y^{3/5} ≥ (B^{0.99})^{3/5}`, so `f'' ≥ f/3 ≥ L_N(1/3,10.6)`. -/
 theorem lemma_3_6_4_step_fpp_lower : EvParams fun P =>
     ∀ f ∈ P.Sbad, L13 P.N 10.6 ≤ Params.fpp f := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_Lambda13_ge 1000,
+    eventually_const_mul_L13_le 4 (a := 10.6) (b := 10.62) (by norm_num),
+    eventually_const_mul_L13_le 2 (a := 17.9) (b := 17.95) (by norm_num),
+    eventually_const_mul_L13_le (2 * exp 18) (a := 17.95) (b := 18) (by norm_num)]
+    with N hΛ h3 h2 h18 P hPN hP f hf
+  subst hPN
+  simp only [Params.Sbad, Finset.mem_biUnion, Finset.mem_filter, Fbad, Finset.mem_Ioc] at hf
+  obtain ⟨k, -, ℓ, -, u₀, ⟨-, hadm⟩, ⟨hlo, -⟩, -⟩ := hf
+  set y := P.ygrid k ℓ
+  have hBy : (P.B : ℝ) ^ (0.99 : ℝ) ≤ y := hadm.1
+  set Λ := Lambda13 (P.N : ℝ) with hΛdef
+  have hΛh := abs_le.1 hP.Λ13h_near
+  obtain ⟨hB1, -⟩ := Params.expWin_bounds hP.B_win
+  have hL : ∀ c, L13 P.N c = exp (c * Λ) := fun c => rfl
+  have hB : L13 P.N 17.9 ≤ P.B := by
+    have e1 : exp 18 * (exp (18 * (P.Λ13h : ℝ))) ≥ L13 P.N 18 := by
+      rw [hL, ← exp_add, ge_iff_le, exp_le_exp]; linarith
+    have e2 : 1 ≤ L13 P.N 17.9 := one_le_exp (by positivity)
+    have he : 0 < exp (18 : ℝ) := exp_pos _
+    have e3 : 2 * L13 P.N 17.95 ≤ exp (18 * (P.Λ13h : ℝ)) := by
+      have := h18.trans e1.le
+      rw [mul_comm 2 (exp 18), mul_assoc] at this
+      exact le_of_mul_le_mul_left this he
+    linarith
+  have hL0 : 0 ≤ L13 P.N 17.9 := (exp_pos _).le
+  have hy : L13 P.N 10.62 ≤ (y : ℝ) ^ ((3 : ℝ) / 5) := by
+    have h1 : L13 P.N 17.9 ^ (0.99 : ℝ) ≤ y :=
+      (rpow_le_rpow hL0 hB (by norm_num)).trans hBy
+    have h2' : (L13 P.N 17.9 ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 5) ≤ (y : ℝ) ^ ((3 : ℝ) / 5) :=
+      rpow_le_rpow (by positivity) h1 (by norm_num)
+    refine le_trans ?_ h2'
+    rw [hL, hL, ← exp_mul, ← exp_mul, exp_le_exp]
+    nlinarith
+  have hf1 : (y : ℝ) ^ ((3 : ℝ) / 5) < f := by
+    have := Nat.lt_floor_add_one ((y : ℝ) ^ ((3 : ℝ) / 5))
+    have h' : ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ + 1 : ℕ) : ℝ) ≤ f := by exact_mod_cast hlo
+    push_cast at h'; linarith
+  have hfpp : (f : ℝ) ≤ 3 * Params.fpp f + 2 := by
+    have hg : Nat.gcd f 3 ≤ 3 := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right _ _)
+    have h1 : f / 3 ≤ Params.fpp f := by
+      unfold Params.fpp
+      rcases Nat.eq_zero_or_pos (Nat.gcd f 3) with h0 | h0
+      · rw [Nat.gcd_eq_zero_iff] at h0; omega
+      exact Nat.div_le_div_left hg h0
+    have h2 : f ≤ 3 * (f / 3) + 2 := by omega
+    have : f ≤ 3 * Params.fpp f + 2 := by omega
+    exact_mod_cast this
+  have hL2 : 2 ≤ L13 P.N 10.6 := by
+    rw [hL]; linarith [add_one_le_exp (10.6 * Λ)]
+  linarith
+
 
 /-- **L3.6(4) step (upper bound on `f''`)** (`paper.txt:2217–2241`): `f''` is prime to `q`
 (`q ∉ Q_exc`) and divides `(∏_t Δ'_t(a₁)) · |b₂a₁ − a₂b₁|/q`. The prime-power factors of
