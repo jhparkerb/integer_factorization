@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx` (77 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx` (76 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -193,10 +193,27 @@
   Same-class audit: no other instance.
 * Audit: **110** `sorryAx` dependents, **77** direct holes.
 
+## Work done in the fourteenth session (agents in worktrees, cherry-picked)
+* **L4.6(2) `cancel_kid` proved** (Opus; statement unchanged): `PolyCtx.NodeHyp.child` (pure: `NodeHyp`
+  passes to a child), `Xa_pos_range` (factored out of `pass_of_aclean`), `dvd_f_rq_of_inLam`,
+  `Params.Q0_mul_sqrtHalf_le`, `NodeHyp.two_mul_r_le`, `getElem_snoc_cases`, `Side.other_other`.
+  `f_zmod_eq`, `dvd_f_childRes` moved from `TreeRoot.lean` to `TreeCancel.lean`. `TreeCancel.lean` is sorry-free.
+  Observation: the kids guard `bucket q + 3 ≤ J` is not needed for the child's `r ≤ (J+1)/2`.
+* **L4.6(2) `tree_root_bad` depth 1** (Opus; moved to `Sec6/TreeRoot.lean`, statement unchanged): proved from
+  `lemma_4_4_2`, `root_cancel_acc`, `cancel_numeric` and 2 sorried steps `root_bad_timeout` (needs `lemma_3_6_2`),
+  `root_bad_cross` (same shape as `step_lead`; relies on `n_rat` being `B`-smooth). Helpers: `rootTrial_accR`,
+  `accRoot_eq_zero`, `crossP`/`divF`/`crossInd`, `crossP_card_le`, `E2_X0a_crossInd_le`, `rootBad_pt`,
+  `root_bad_numeric`.
+* **L4.3 `step_skew` proved** (Sonnet 5.5, first trial: correct, sorry-free, ~24 min): `Params.skew_card`
+  (≤ 9q/S² skewed residues), `card_class_le`, `block_diam`, `block_card_ge`, `eskew_card_le`, `skew_numerics`.
+* Audit: **110** `sorryAx` dependents, **76** direct holes (the §0.4 count excludes the def `factorProgram`).
+* The repo's commit-msg hook rejects `Co-Authored-By`/`Claude-Session` lines; commits go without them.
+* Worktree agents: `cp -a <main>/.lake/build .lake/` first avoids a full rebuild.
+
 ## Next steps
-1. Prove `cancel_kid` (now with `X_a > 0`; mirror the proved `root_cancel_kid` in `Sec6/TreeRoot.lean`). Expand `tree_node_bad`
-   (L4.4(1) + L3.6(4) + timeout); `tree_local` is a pure program lemma (union bound over `seqList`,
-   `Pr` of `algNode` independent of `σ`, depth via buckets) and could be proved outright.
+1. Expand `tree_node_bad` (mirror the new `tree_root_bad` in `Sec6/TreeRoot.lean`)
+   (L4.4(1) + L3.6(4) + timeout). Then `root_bad_cross`, `step_lead`, `step_deriv` (one shift argument,
+   Lemma 4.2(2),(4)) and `root_bad_timeout` (after `lemma_3_6_2`).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 (now `lemma_4_3`, depth 1) → L4.6(2) → L5.1(3) through
    the nested `Dist.bind`s of `setupLaw`; needs a T0.7 step "a `FormField` matching `(C, c)`
    exists" for `CertOK`), `step_6_3_descents` (union bound over `DOut.seqList`; Step 3(b) checks
