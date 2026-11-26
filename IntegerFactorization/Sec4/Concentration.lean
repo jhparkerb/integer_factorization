@@ -4,6 +4,9 @@ import IntegerFactorization.Sec4.Level0
 # Lemma 4.4 — local second-moment concentration across all descent levels
 (`paper.txt:2855–3128`) — items L4.4(1), L4.4(2)
 
+The statement and proof skeleton of L4.4(1) are in `Sec4/Lemma441.lean`; this file has the
+definitions, the algebra of the product expectation `E2`, and L4.4(2).
+
 Notation: the paper's sides `ι` (the side carrying the special prime `q`) and `ι' = 3 − ι` are
 written `S` ("special") and `O` ("other"). The statement is symmetric in `ι`, so the index is not
 kept.
@@ -98,30 +101,91 @@ def Esk (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec) : Prop :=
 noncomputable def E2 (U U' : Finset C.Vec) (Φ : C.Vec → C.Vec → ℝ) : ℝ :=
   (∑ c ∈ U, ∑ c' ∈ U', C.GLap c * C.GLap c' * Φ c c') / (C.Z0 U * C.Z0 U')
 
-end PolyCtx
+/-! ### Algebra of the product expectation `E2` -/
+
+theorem Z0_nonneg (U : Finset C.Vec) : 0 ≤ C.Z0 U :=
+  Finset.sum_nonneg fun c _ => C.GLap_nonneg c
+
+theorem E2_mono {U U' : Finset C.Vec} {Φ Ψ : C.Vec → C.Vec → ℝ}
+    (h : ∀ c ∈ U, ∀ c' ∈ U', Φ c c' ≤ Ψ c c') : C.E2 U U' Φ ≤ C.E2 U U' Ψ := by
+  unfold E2
+  apply div_le_div_of_nonneg_right _ (mul_nonneg (C.Z0_nonneg U) (C.Z0_nonneg U'))
+  refine Finset.sum_le_sum fun c hc => Finset.sum_le_sum fun c' hc' => ?_
+  exact mul_le_mul_of_nonneg_left (h c hc c' hc') (mul_nonneg (C.GLap_nonneg c) (C.GLap_nonneg c'))
+
+theorem E2_add (U U' : Finset C.Vec) (Φ Ψ : C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => Φ c c' + Ψ c c') = C.E2 U U' Φ + C.E2 U U' Ψ := by
+  unfold E2
+  simp only [mul_add, Finset.sum_add_distrib, add_div]
+
+theorem E2_const_mul (U U' : Finset C.Vec) (a : ℝ) (Φ : C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => a * Φ c c') = a * C.E2 U U' Φ := by
+  unfold E2
+  rw [mul_div_assoc', Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun c' _ => by ring
+
+theorem E2_sum {ι : Type} (s : Finset ι) (U U' : Finset C.Vec) (Φ : ι → C.Vec → C.Vec → ℝ) :
+    C.E2 U U' (fun c c' => ∑ i ∈ s, Φ i c c') = ∑ i ∈ s, C.E2 U U' (Φ i) := by
+  unfold E2
+  rw [← Finset.sum_div]
+  congr 1
+  simp only [Finset.mul_sum]
+  calc _ = ∑ c ∈ U, ∑ i ∈ s, ∑ c' ∈ U', C.GLap c * C.GLap c' * Φ i c c' :=
+        Finset.sum_congr rfl fun c _ => Finset.sum_comm
+    _ = _ := Finset.sum_comm
+
+theorem E2_left {U U' : Finset C.Vec} (h : C.Z0 U' ≠ 0) (φ : C.Vec → ℝ) :
+    C.E2 U U' (fun c _ => φ c) = C.E0 U φ := by
+  unfold E2 E0
+  have : ∀ c, ∑ c' ∈ U', C.GLap c * C.GLap c' * φ c = C.GLap c * φ c * C.Z0 U' := by
+    intro c
+    unfold Z0
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c' _ => by ring
+  simp only [this]
+  rw [← Finset.sum_mul, mul_comm (C.Z0 U), ← div_div, mul_div_assoc, div_self h, mul_one]
+
+theorem E2_right {U U' : Finset C.Vec} (h : C.Z0 U ≠ 0) (φ : C.Vec → ℝ) :
+    C.E2 U U' (fun _ c' => φ c') = C.E0 U' φ := by
+  unfold E2 E0
+  have : ∑ c ∈ U, ∑ c' ∈ U', C.GLap c * C.GLap c' * φ c' =
+      C.Z0 U * ∑ c' ∈ U', C.GLap c' * φ c' := by
+    unfold Z0
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c' _ => by ring
+  rw [this, mul_div_mul_left _ _ h]
 
 open Classical in
-/-- **L4.4(1)** local second-moment concentration at algebraic nodes, under
-`P_Lap(·|U_S ∩ L̃_N) ⊗ P_Lap(·|U_O ∩ L̃_N)` (`lap = true`) and under `P₀(·|U_S) ⊗ P₀(·|U_O)`
-(`lap = false`), for every set `A_clean` with the properties of Lemma 3.6(4). -/
-theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
-    C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox →
-    ∀ D : NodeData, C.NodeHyp D →
-      (C.sliceS D ∩ C.Bcore).Nonempty → (C.sliceO D ∩ C.Bcore).Nonempty →
-      ∀ Aclean, P.CleanSet C.g₀ C.g₁ D.anc Aclean →
-      L13 P.N 2.04 ≤ C.μnode D ∧
-      ∀ lap : Bool,
-        let US := if lap then C.sliceS D ∩ C.LNBt else C.sliceS D
-        let UO := if lap then C.sliceO D ∩ C.LNBt else C.sliceO D
-        (∀ w ∈ Aclean, C.E2 US UO (C.Xa D w) ≤
-          (1 + exp (-26 * P.llN ^ 2)) * C.ν1 D w * C.ν2 D w) ∧
-        C.E2 US UO (fun cS cO =>
-            if ∑ w ∈ Aclean, C.Xa D w cS cO < C.μnode D / 2 then 1 else 0) ≤
-          exp (-25 * P.llN ^ 2) ∧
-        C.E2 US UO (fun cS cO =>
-            ∑ w ∈ Aclean, if C.Esk D w cS cO then C.Xa D w cS cO else 0) ≤
-          L13 P.N (-0.4) * C.μnode D := by
-  sorry
+theorem E0_ind (U A : Finset C.Vec) :
+    C.E0 U (fun c => if c ∈ A then 1 else 0) = C.P0 U A := by
+  unfold E0 P0 Z0
+  congr 1
+  rw [← Finset.filter_mem_eq_inter, Finset.sum_filter]
+  exact Finset.sum_congr rfl fun c _ => by by_cases h : c ∈ A <;> simp [h]
+
+open Classical in
+/-- `E_{P_Lap^{⊗2}}[1_A(c̃⁽¹⁾) + 1_A(c̃⁽²⁾)] = 2 P_Lap(A)`. -/
+theorem E2_pair {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (A : Finset C.Vec) :
+    C.E2 U U (fun c c' => (if c ∈ A then 1 else 0) + (if c' ∈ A then 1 else 0)) =
+      2 * C.P0 U A := by
+  rw [C.E2_add, C.E2_left h, C.E2_right h, C.E0_ind]
+  ring
+
+theorem GLap_pos {c : C.Vec} (hc : c ∈ C.Bt) : 0 < C.GLap c := by
+  unfold GLap; rw [if_pos hc]; positivity
+
+theorem LNBt_subset : C.LNBt ⊆ C.Bt := by
+  classical
+  intro c hc
+  unfold LNBt at hc
+  exact (Finset.mem_filter.1 (by convert hc)).1
+
+end PolyCtx
 
 namespace PolyCtx
 

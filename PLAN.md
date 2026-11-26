@@ -15,8 +15,8 @@ Paper line references (`paper.txt:NNNN`) point into `paper.txt`.
 * **Milestone M1 (every statement written) is complete.** `theorem_1_1_of_classical`
   (`Main.lean`) and `factoring_program_exists` (`Sec6/Machine.lean`) are *proved* from the
   sorried statements. The wiring from the leaves to the frozen `Theorem_1_1` typechecks.
-* **Audit:** 64 declarations depend on `sorryAx`. 57 are direct holes (inventory in §0.4); the
-  rise from 47/45 is the T6.3 and L4.6(2) skeletons (D9).
+* **Audit:** 72 declarations depend on `sorryAx`. 64 are direct holes (inventory in §0.4); the
+  rise from 47/45 is the T6.3, L4.6(2) and L4.4(1) skeletons (D9).
   `theorem_1_1` is the frozen top-level `sorry`. Two are proved but depend on holes:
   `theorem_1_1_of_classical`, `factoring_program_exists`. No non-standard axioms are used.
 * **Next:** breadth-first expansion (D9): skeleton Pass 1 over the hard items; see §11.
@@ -108,7 +108,8 @@ Mathlib contribution.
 | `Sec4/Laplace.lean` | `lemma_4_2_2_tails`, `lemma_4_2_3` | L4.2(2,3) |
 | `Sec4/Sampler.lean` | `lemma_4_2_2_sampler` | L4.2(2) |
 | `Sec4/Level0.lean` | `lemma_4_3` | L4.3 |
-| `Sec4/Concentration.lean` | `lemma_4_4_1`, `lemma_4_4_2` | L4.4 |
+| `Sec4/Concentration.lean` | `lemma_4_4_2` | L4.4(2) |
+| `Sec4/Lemma441.lean` | skeleton steps `lemma_4_4_1_step_Xa`, `_step_mu`, `_step_first_upper`, `_step_first_lower`, `_step_adm`, `_step_close`, `_step_esk`, `_step_numeric` | L4.4(1) |
 | `Sec5/Certification.lean` | `lemma_5_1_1`, `lemma_5_1_2`, `lemma_5_1_2_size`, `lemma_5_1_3_char`, `lemma_5_1_3_cert`, `lemma_5_2_bound` | L5.1, L5.2 |
 | `Sec5/Algorithms.lean` | `lemma_5_1_3_sampler`, `lemma_5_2_alg` | L5.1(3), L5.2 |
 | `Sec6/Machine.lean` | `factorProgram` (definition), `lemma_4_6_1`, `step_6_1`, `step_6_2`, `step_6_3`, `step_6_4` | D4.5/D6.1 (program), L4.6(1), T6.1–T6.4 |
@@ -609,8 +610,23 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
   - [ ] first moment;
   - [ ] second moment and Chebyshev;
   - [ ] squarefree pruning and slope-bin clustering.
-- [s] **L4.4(1)** local second-moment concentration at algebraic nodes — **hard**
-  lean: `Sec4/Concentration.lean` :: `lemma_4_4_1` (defs `NodeData`, `NodeData.anc`, `NodeHyp`, `sliceS`, `sliceO`, `tuned1`, `tuned2`, `ν1`, `ν2`, `Xa`, `μnode`, `Yforb`, `Esk`, `E2`)
+- [e1] **L4.4(1)** local second-moment concentration at algebraic nodes — **hard**
+  lean: `Sec4/Lemma441.lean` :: `lemma_4_4_1` (defs in `Sec4/Concentration.lean`: `NodeData`, `NodeData.anc`, `NodeHyp`, `sliceS`, `sliceO`, `tuned1`, `tuned2`, `ν1`, `ν2`, `Xa`, `μnode`, `Yforb`, `Esk`, `E2`; in `Lemma441`: `US`, `UO`, `Zclean`, `NodeSetting`, `νν`, `Params.classA`, `Params.classB`)
+  Depth 1 (2026-11-26): `lemma_4_4_1` proved from 8 steps. The assembly does the pair
+  classification of `A_clean²` (diagonal, `E_q`, class (ii) counted by L3.6(4)(a), class (iii)
+  counted by L3.6(4)(b), AP-admissible), the variance bound and Chebyshev (`E2_cheb`), and the
+  `E_sk` summation. Moment steps are stated under both laws (`lap`); the `P₀ → P_Lap` transfer
+  (`paper.txt:3125–3128`) is inside each step (split at depth 2). New `E2` calculus:
+  `E2_nonneg`, `E2_one`, `E2_cheb`, `E2_mul`, `E2_of_Z0_eq_zero`; the older lemmas moved from
+  `Sec6/Lemma46.lean` to `Sec4/Concentration.lean`.
+  - [s] `step_Xa` — `X_a ≤ 1` (L3.5(1))
+  - [s] `step_mu` — `μ_node ≥ L_N(1/3,2.04)`; `ν₁ν₂` comparable within `(ln N)^{10}` on `Λ_{q,r_q} ∩ B_q`
+  - [s] `step_first_upper` — `E[X_a] ≤ (1+e^{−26(ln ln N)²})ν₁ν₂` (shift, P2.4, L3.5(4a),(3), L4.2(3a),(4))
+  - [s] `step_first_lower` — `E[Z̃_clean] ≥ (1 − 12e^{−27(ln ln N)²})μ_node`
+  - [s] `step_adm` — `∃ E_q`, `|E_q| ≤ 1`, AP-admissible pairs off `E_q`: `E[X₁X₂] ≤ (1+25e^{−27(ln ln N)²})E[X₁]E[X₂]`
+  - [s] `step_close` — class (iii): `E[X₁X₂] ≤ L_N(1/3,0.08)ν₁ν₂(a₁)E[X₂]` (L3.5(4b))
+  - [s] `step_esk` — `E[X_a 1_{E_sk}] ≤ L_N(1/3,−0.80)ν₁ν₂` (L3.6(3))
+  - [s] `step_numeric` — Chebyshev constants: `900e^{−27(ln ln N)²} + 18((3+L(1.50))L(−2.04) + L(−0.06)(ln N)^{10}) ≤ e^{−25(ln ln N)²}`
   deps: P2.4, L3.5(3,4a,4b), L3.6(2–4), L4.2(1,3,4), L2.8(3) · paper: 2946–3079 · size: XL
   - [ ] shift parametrization by `P_anc`;
   - [ ] moment bounds via P2.4;
@@ -750,6 +766,7 @@ substitution.
 | 2026-11-26 | D4.5, D6.1 | Abstract versions (D9). | `Sec6/Descent.lean`, `Sec6/Phase.lean`, in the monad `Dist` (`Sec6/Dist.lean`). Deviations, all to be absorbed by the program refinement: exact uniform draws and exact Bernoulli (no caps/timeouts); `Factor` and Lemma 5.2 replaced by their outputs (true factorization; a chosen `β ∈ ℤ[X]` with `f̃ ∣ β² − Γ̃`); Gaussian elimination = a fixed choice of 3 independent null vectors; `AlgNode` with fuel `J` (FAIL when exhausted; never reached under `Valid`); children visited side `ι` then `ι′`, primes increasing; Step 1 gates checked in the order `g*₁, g*′₁, g*₂, g*′₂` (first value `≠ 1` decides); `P_alg` is a parameter `palg`; Step 2's `I_ch` and Step 4's lengths/characters read field-free from `f̃` (`IchV`, `lval`, `jacobiSym`). |
 | 2026-11-26 | L4.6(2) | Was stated against the sorried program and with `μ : Vec →₀ ℝ`. | Restated (no users) against the abstract `descentTree`, with `μ : Dist C.Vec` and `PolyCtx.SamplerLaw`; moved to `Sec6/Lemma46.lean`. |
 | 2026-11-26 | T6.3 | Sanity check: `step_6_3_descents` is false for `r₀ = 0` (`x₁ = y₁ = 1` is rejected), `step_6_3_finish` needs `Spec` (`y_{s,a} ≤ y(j)`). | Both stated under `EvParams`. |
+| 2026-11-26 | L4.4(1) | Skeleton: the paper proves the moment bounds under `P₀` and transfers them to `P_Lap` at the end ("preserving every stated inequality", `paper.txt:3125–3128`). | Moment steps are stated for both laws with the paper's constants; at depth 2 each splits into its `P₀` part and the transfer (L4.2(3)(c)). If the transfer loses a constant, log it here. `lemma_4_4_1` moved to `Sec4/Lemma441.lean` (statement unchanged; no users). |
 | 2026-11-25 | T6.1, D6.1 | 1:1 interleaving of the randomized thread with trial division is a TM device that does not fit the frame-local language and does not give `O(N log³N)` there. | Done (owner decision, option B, D9a): phase cap `⌈3 ln N⌉` + trial-division fallback; `step_6_1` states correctness and halting only. Revisit (option A) if needed. |
 ---
 
@@ -777,6 +794,7 @@ substitution.
 | 2026-11-25 | C8, C9, D9a | 54 (49 direct holes) | C8 restated as the paper's TM statement + `primeTest` primitive; C9 added; `step_6_1` without the time bound (option B). |
 | 2026-11-26 | D4.5, D6.1 (abstract), T6.3 `[e2]`, L4.6(2) | 59 (53 direct holes) | `Sec6/Dist`, `Sec6/Descent`, `Sec6/Phase` (no holes); `step_6_3_abstract` proved modulo 4 new steps; `lemma_4_6_2` restated against the abstract tree. |
 | 2026-11-26 | L4.6(2) `[e1]` | 64 (57 direct holes) | `lemma_4_6_2` proved modulo 5 steps (TV transfer, leading coefficient, derivative, path telescoping, numerics); `E2` calculus, `Dist.expect_one_sub`. Sanity: steps checked for vacuity/degenerate cases (`p ≤ B` excluded, `gcd` condition added to `treeFail`, `|Q₀| = 0` handled). |
+| 2026-11-26 | L4.4(1) `[e1]` | 72 (64 direct holes) | `lemma_4_4_1` (moved to `Sec4/Lemma441.lean`) proved modulo 8 steps; pair classification, variance, Chebyshev, `E_sk` sum in Lean; `E2` calculus moved to `Sec4/Concentration.lean`. Sanity: `lap = true` steps need `Z₀(U ∩ L̃_N) > 0` (true by L4.2(3)(b)); the assembly derives it from `step_first_lower`. |
 ---
 
 ## 11. Next steps (breadth-first, risk-weighted; D9)
@@ -789,7 +807,7 @@ Top-down, so each item's skeleton checks the statements it consumes before those
    L4.6(2), L5.1(1,3), L5.2 and L5.3, so it is the widest test of the M1 statements. Steps follow
    the bullets under T6.3 in §8. **Done to depth 2 (abstract phase), 2026-11-26.**
 2. **L4.6(2)** global descent readiness (3247–3371). **Done to depth 1, 2026-11-26**; `step_tree` is the next level.
-3. **L4.4(1)**, then **L4.4(2)** (2946–3128).
+3. **L4.4(1)**, then **L4.4(2)** (2946–3128). **L4.4(1) done to depth 1, 2026-11-26.**
 4. **L4.3** level-0 rational smoothing (2591–2854).
 5. **L3.6(4)** composite bad-conductor avoidance (2123–2277).
 6. **L3.5(4a)** Siegel-free AP asymptotic (1661–1908).
@@ -810,7 +828,8 @@ T0.7. T0.4 and T0.8 stay deferred.
 |---|---|---|---|
 | T6.3 | 2 (abstract phase) | 8 (`step_count`, `step_dixon`, `step_direct`, `step_6_3_p23_numeric`, `step_6_3_setup`, `step_6_3_descents`, `step_6_3_rate_numeric`, `step_6_3_finish`) + refinement to `phaseP` | — |
 | L4.6(2) | 1 | 5 (`step_tv`, `step_lead`, `step_deriv`, `step_tree`, `step_numeric`) | — |
-| L4.4(1), L4.4(2) | 0 | — | — |
+| L4.4(1) | 1 | 8 (`step_Xa`, `step_mu`, `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_esk`, `step_numeric`) | — |
+| L4.4(2) | 0 | — | — |
 | L4.3 | 0 | — | — |
 | L3.6(4) | 0 | — | — |
 | L3.5(4a) | 0 | — | — |

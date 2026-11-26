@@ -3,8 +3,8 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **64** declarations depend on `sorryAx`
-  (57 direct holes); no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **72** declarations depend on `sorryAx`
+  (64 direct holes); no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -40,8 +40,20 @@
 * Statement choices: `treeFail` also requires `gcd(c_{1,d}c_{2,d}, N) = 1` (weaker step than the
   paper's, harmless for the assembly); `step_lead` is stated for primes `p > B`, `p ∤ g₀g₁`.
 
+## Work done in the third session
+* **L4.4(1) depth 1** (`Sec4/Lemma441.lean`, new; `lemma_4_4_1` moved there from
+  `Sec4/Concentration.lean`, statement unchanged): proved from 8 sorried steps (`step_Xa`,
+  `_mu`, `_first_upper`, `_first_lower`, `_adm`, `_close`, `_esk`, `_numeric`). The assembly
+  classifies pairs of `A_clean²` (diagonal / `E_q` / class (ii) via L3.6(4)(a) / class (iii) via
+  L3.6(4)(b) / AP-admissible), bounds the variance, applies Chebyshev (`E2_cheb`), sums `E_sk`.
+* Moment steps are stated for both laws (`lap`), with the `P₀ → P_Lap` transfer inside (§9 row).
+* The generic `E2` calculus moved from `Sec6/Lemma46.lean` to `Sec4/Concentration.lean`; new
+  `E2_nonneg`, `E2_one`, `E2_cheb`, `E2_mul` (product law factorizes), `E2_of_Z0_eq_zero`.
+* `lemma_4_4_1` needs `set_option maxHeartbeats 400000` (one long assembly proof).
+
 ## Next steps
-1. Continue Pass 1 (`PLAN.md` §11.1): L4.4, L4.3, L3.6(4), L3.5(4a), L5.1(3). Then expand
+1. Continue Pass 1 (`PLAN.md` §11.1): L4.4(2) (same pattern as L4.4(1); reuse `E0`-versions of
+   the Chebyshev lemma), L4.3, L3.6(4), L3.5(4a), L5.1(3). Then expand
    `lemma_4_6_2_step_tree` (path telescoping, `paper.txt:3313–3364`) one level: it is the main
    consumer of L4.4(1),(2) and L3.6(4).
 2. Expand the new T6.3 steps one level: `step_6_3_setup` (chain L4.3 → L4.6(2) → L5.1(3) through
@@ -62,6 +74,10 @@
   (the macro uses `with_reducible`).
 * Definitions under a `variable (σ : …)` only take `σ` if they use it (`sideList`, `expC`, … do not).
 * Don't run `write` and `git add` in the same parallel tool batch.
+* Inside long proofs, avoid `positivity`/`nlinarith` on goals with `set` variables that hide big
+  terms (`t := m − μ/2`): they hit `isDefEq` timeouts. Give explicit terms (`sq_nonneg t`,
+  `mul_le_mul_of_nonneg_left`), then `linarith`. Also write `18 * (a / μ)`, not `18 * a / μ`, if
+  `linarith` must use a bound on `a / μ`.
 * Build single files with `lake build IntegerFactorization.<Module>`.
 * New files must be imported from `IntegerFactorization.lean`.
 * `lake env lean File.lean` uses the *built* oleans of imports: after editing an imported file

@@ -37,6 +37,7 @@ import IntegerFactorization.Alg.GaussMod
 import IntegerFactorization.Sec4.Lemma421
 import IntegerFactorization.Sec4.Level0
 import IntegerFactorization.Sec4.Concentration
+import IntegerFactorization.Sec4.Lemma441
 import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Model.Prog
 import IntegerFactorization.Model.Compile

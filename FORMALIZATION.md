@@ -29,8 +29,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
   The first two rest on sorried statements.
-* **Audit:** 64 declarations depend on `sorryAx`, of which 57 are direct holes (the rise is the
-  breadth-first T6.3 and L4.6(2) skeletons). No non-standard
+* **Audit:** 72 declarations depend on `sorryAx`, of which 64 are direct holes (the rise is the
+  breadth-first T6.3, L4.6(2) and L4.4(1) skeletons). No non-standard
   axioms are used. `theorem_1_1` (`Statement.lean`) remains `sorry` until all classical inputs
   are proved.
 * **Frozen:** `Statement.lean` (the machine model and `Theorem_1_1`) was reviewed and is frozen
@@ -60,7 +60,7 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 | `Prop24.lean` | Prop 2.4 |
 | `Prop25.lean`, `Alg/Lengths.lean` | Prop 2.5 |
 | `Sec3/*.lean` | Lemmas 3.1–3.6, Def 3.4, §3 algorithms |
-| `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler |
+| `Sec4/*.lean` | Def 4.1, Lemmas 4.2–4.4, sampler (`Sec4/Lemma441.lean`: L4.4(1) skeleton) |
 | `Sec5/*.lean`, `Lemma52.lean`, `Dixon.lean` | Lemmas 5.1–5.3 |
 | `Sec6/Dist.lean` | finitely supported distributions (weighted lists) for the abstract algorithms |
 | `Sec6/PhaseCore.lean` | generic outer phase: setup law + blind collector, Chebyshev/Dixon core |
@@ -108,7 +108,7 @@ Legend:
 | Def 4.1 Laplace ensemble | ✅ (definitions) | `Sec4/Laplace.lean` `PolyCtx` | — |
 | Lemma 4.2 sampler / decoupling | 🟡 | `Sec4/Lemma421.lean` `lemma_4_2_1` ✅; `Sec4/Laplace.lean` `lemma_4_2_2_tails`, `lemma_4_2_3` 📝, `lemma_4_2_4` ✅; `Sec4/Sampler.lean` `lemma_4_2_2_sampler` 📝 | (2),(3), sampler |
 | Lemma 4.3 Level-0 smoothing | 📝 | `Sec4/Level0.lean` `lemma_4_3` | proof |
-| Lemma 4.4 second-moment concentration | 📝 | `Sec4/Concentration.lean` `lemma_4_4_1`, `lemma_4_4_2` | proofs |
+| Lemma 4.4 second-moment concentration | 🟡 | `Sec4/Lemma441.lean` `lemma_4_4_1` (proved modulo 8 skeleton steps: pair classification, variance and Chebyshev done); `Sec4/Concentration.lean` `lemma_4_4_2` 📝 | the steps; L4.4(2) |
 | Def 4.5 / Lemma 4.6 descent tree | 🟡 | abstract `DescentTree` ✅ (definition, `Sec6/Descent.lean` `DescCtx.descentTree`, laws are probability distributions); `Sec6/Lemma46.lean` `lemma_4_6_2` (against the abstract tree; proved modulo 5 skeleton steps, path telescoping open); `Sec6/Machine.lean` `lemma_4_6_1` 📝 (cost, program level) | the program and its refinement; proofs |
 | **Lemma 5.1** Stark–Chebotarev certification | 📝 | `Sec5/Certification.lean` `lemma_5_1_1` … `lemma_5_1_3_cert`; `Sec5/Algorithms.lean` `lemma_5_1_3_sampler` | proofs (uses C4, C6, C7) |
 | **Lemma 5.2** 3-adic Newton–Hensel square root | 🟡 | `Lemma52.lean` ✅ (Newton iteration, uniqueness, exact recovery); `Sec5/Certification.lean` `lemma_5_2_bound` 📝; `Sec5/Algorithms.lean` `lemma_5_2_alg` 📝 | coefficient bound; algorithm and cost |
