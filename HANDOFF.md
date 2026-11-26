@@ -3,7 +3,7 @@
 ## Where things are
 * **Branch `breadth-first`** (checked out). `main` and tag `leaf-first-end` point at `f758b4e`, the
   last commit before the switch to the breadth-first work order.
-* `lake build` is clean. `scripts/status.sh`: **112** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
+* `lake build` is clean. `scripts/status.sh`: **110** declarations depend on `sorryAx`; no non-standard axioms. The count rises under breadth-first by design;
   track progress in `PLAN.md` §11.2 (coverage table), not the sorry count.
 * Read first: `PLAN.md` (decisions §1, issues log §9, progress §10, next steps §11),
   `REVIEW.md` (critical review of the paper), `FORMALIZATION.md` (public summary).
@@ -166,6 +166,14 @@
   pure real core `p23_real_ineq`). Gotcha: in long proofs with many `set`s, `linarith` /
   `positivity` / `field_simp` can time out in `isDefEq`; use term-mode lemmas
   (`mul_pos`, `div_le_div_of_nonneg_left`, ...) or move arithmetic to a standalone lemma.
+* Then (audit **110**, **79** direct holes): T6.3 `step_6_3_descents` (`DOut.pfail`,
+  `pfail_bindD_le`, `pfail_seqList_le`, `SplitOK`/`all_descentTree`: descent splits are proper,
+  `side_facts`), and L4.6(2) `tree_local` (in `Sec6/Lemma46Tree.lean`: `DOut.okVal`,
+  `pfail_bindD`, `expect_ok_eq_sum/le/le_key`, `nodeTrial_acc`, `rootTrial_acc`,
+  `Params.bucket_eq`, `PolyCtx.not_dvd_snd`, `nodeCont`/`algNode_succ`/`rootCont`/
+  `descentTree_eq` (definitional unfoldings, keep unification cheap), `pfail_kids_le`,
+  `DescCtx.depth`, `algNode_pfail` (induction on the fuel)). The `DOut.pfail` block moved from
+  `Step3.lean` to `Lemma46Tree.lean`.
 * Next cheap targets (older note): L3.5(4a) `step_reduce` (bijection `weightReps` ↔ `redReps`, needs
   `gcd(z₀′, m′) = 1`), L4.6(2) `cancel_kid`/`cancel_acc`, `tree_local` (program union bound).
 
