@@ -172,6 +172,149 @@ theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.
       (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card := by
   sorry
 
+theorem isUnit_of_gcd_val {N : ℕ} [NeZero N] {x : ZMod N} (h : Nat.gcd x.val N = 1) :
+    IsUnit x := by
+  have := (ZMod.isUnit_iff_coprime x.val N).2 h
+  rwa [ZMod.natCast_zmod_val] at this
+
+theorem rel_spec_of_list [NeZero N] (hfin : B.FinishSpec) (w : Fin M → ZMod N)
+    (acc : List (Fin M × B.Rel)) (d : Fin M × B.Rel) (hlen : acc.length = B.R)
+    (hnd : (acc.map Prod.fst).Nodup)
+    (hval : ∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2)
+    {T' : Finset ℕ} {Y : ZMod N}
+    (hf : B.finish (acc.map fun x => (w x.1, x.2)) = some (T', Y)) :
+    let T := (T'.filter (· < acc.length)).image fun i => (acc.getD i d).1
+    T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) := by
+  intro T
+  obtain ⟨T'', Y'', hf', hne, hlt, hY, hsq⟩ := hfin (acc.map fun x => (w x.1, x.2))
+    (by simp [hlen]) (by
+      intro x hx
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+      exact hval y hy)
+  rw [hf] at hf'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hf')
+  have hfilt : T'.filter (· < acc.length) = T' := by
+    rw [filter_true_of_mem]; intro i hi; rw [hlen]; exact hlt i hi
+  have hT : T = T'.image fun i => (acc.getD i d).1 := by simp only [T, hfilt]
+  have hget : ∀ i (hi : i ∈ T'), (acc.getD i d) = acc[i]'(hlen ▸ hlt i hi) := by
+    intro i hi; rw [List.getD_eq_getElem]
+  refine ⟨?_, hY, ?_, ?_⟩
+  · rw [hT]; exact hne.image _
+  · rw [hT, prod_image]
+    · refine hsq.trans (prod_congr rfl fun i hi => ?_)
+      have hi' : i < acc.length := hlen ▸ hlt i hi
+      rw [List.getD_eq_getElem _ _ (by simpa using hi'), hget i hi]
+      simp
+    · intro i hi j hj hij
+      have hi' : i < acc.length := hlen ▸ hlt i hi
+      have hj' : j < acc.length := hlen ▸ hlt j hj
+      simp only at hij
+      rw [hget i hi, hget j hj] at hij
+      have := (List.Nodup.getElem_inj_iff hnd (i := i) (j := j)
+        (hi := by simpa using hi') (hj := by simpa using hj')).1 (by simpa using hij)
+      exact this
+  · intro m hm
+    rw [hT] at hm
+    obtain ⟨i, hi, rfl⟩ := mem_image.1 hm
+    rw [hget i hi]
+    exact (hval _ (List.getElem_mem _)).1
+
+theorem scan_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
+    ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)), ms.Nodup →
+      (∀ m ∈ ms, m ∉ acc.map Prod.fst) → (acc.map Prod.fst).Nodup →
+      (∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2) →
+      ∀ T Y, B.scan ω w ms acc = .rel T Y →
+        T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) := by
+  intro ms
+  induction ms with
+  | nil => intro acc _ _ _ _ T Y h; simp [scan] at h
+  | cons m ms ih =>
+    intro acc hnd hdis hacc hval T Y h
+    have hnd' := (List.nodup_cons.1 hnd)
+    unfold scan at h
+    split_ifs at h with h1
+    have hu : IsUnit (w m) := isUnit_of_gcd_val (not_not.1 h1)
+    split at h
+    · cases h
+    · exact ih acc hnd'.2 (fun m' hm' => hdis m' (List.mem_cons_of_mem _ hm')) hacc hval T Y h
+    · rename_i r hr
+      have hacc' : ((acc ++ [(m, r)]).map Prod.fst).Nodup := by
+        rw [List.map_append, List.nodup_append]
+        refine ⟨hacc, by simp, ?_⟩
+        intro a ha b hb
+        simp at hb; subst hb
+        intro hab; subst hab
+        exact hdis a (List.mem_cons_self) ha
+      have hval' : ∀ x ∈ acc ++ [(m, r)], IsUnit (w x.1) ∧
+          ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2 := by
+        intro x hx
+        rcases List.mem_append.1 hx with hx | hx
+        · exact hval x hx
+        · simp at hx; subst hx; exact ⟨hu, _, hr⟩
+      dsimp only at h
+      split_ifs at h with hlen
+      · split at h
+        · rename_i T' Y' hf
+          cases h
+          exact B.rel_spec_of_list hfin w _ _ hlen hacc' hval' hf
+        · cases h
+      · refine ih _ hnd'.2 ?_ hacc' hval' T Y h
+        intro m' hm' hmem
+        rw [List.map_append, List.mem_append] at hmem
+        rcases hmem with hmem | hmem
+        · exact hdis m' (List.mem_cons_of_mem _ hm') hmem
+        · simp at hmem; subst hmem; exact hnd'.1 hm'
+
+theorem run_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N)
+    {T : Finset (Fin M)} {Y : ZMod N} (h : B.run ω w = .rel T Y) :
+    T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) :=
+  B.scan_rel_spec hfin ω w _ [] (List.nodup_finRange M) (by simp) (by simp) (by simp) T Y h
+
+/-- Encode a nonzero residue as a draw in `{1, …, N−1}`. -/
+def code (hN : 1 < N) (u : ZMod N) : Fin (N - 1) :=
+  ⟨u.val - 1, by have : NeZero N := ⟨by omega⟩; have := ZMod.val_lt u; omega⟩
+
+theorem zval_code (hN : 1 < N) {u : ZMod N} (hu : u ≠ 0) :
+    (((code hN u : ℕ) + 1 : ℕ) : ZMod N) = u := by
+  have : NeZero N := ⟨by omega⟩
+  have h0 : u.val ≠ 0 := by rwa [Ne, ZMod.val_eq_zero]
+  simp only [code]
+  rw [show u.val - 1 + 1 = u.val by omega, ZMod.natCast_zmod_val]
+
+theorem code_zval (hN : 1 < N) (k : Fin (N - 1)) : code hN (((k : ℕ) + 1 : ℕ) : ZMod N) = k := by
+  have : NeZero N := ⟨by omega⟩
+  ext
+  simp only [code]
+  rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by have := k.2; omega)]
+  omega
+
+/-- Multiply draw `m₀` by `η`. -/
+def twistF (hN : 1 < N) (m₀ : Fin M) (η : ZMod N) (z : Fin M → Fin (N - 1)) :
+    Fin M → Fin (N - 1) :=
+  Function.update z m₀ (code hN (η * (zval z m₀ : ZMod N)))
+
+theorem zval_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (z : Fin M → Fin (N - 1))
+    (hne : η * (zval z m₀ : ZMod N) ≠ 0) (m : Fin M) :
+    ((zval (twistF hN m₀ η z) m : ℕ) : ZMod N) =
+      if m = m₀ then η * (zval z m₀ : ZMod N) else (zval z m : ZMod N) := by
+  by_cases h : m = m₀
+  · subst h; simp only [↓reduceIte, zval, twistF, Function.update_self]
+    exact zval_code hN hne
+  · simp [zval, twistF, h]
+
+theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 1)
+    (z : Fin M → Fin (N - 1)) (hne : η * (zval z m₀ : ZMod N) ≠ 0) :
+    twistF hN m₀ η (twistF hN m₀ η z) = z := by
+  funext m
+  by_cases h : m = m₀
+  · subst h
+    have e := zval_twistF hN m z hne m
+    simp only [↓reduceIte] at e
+    simp only [twistF, Function.update_self] at e ⊢
+    rw [e, ← mul_assoc, ← sq, hη, one_mul]
+    exact code_zval hN (z m)
+  · simp [twistF, h]
+
 /-- **T6.3 step 5 (Dixon)** (`paper.txt:3946–3951`), a variant of `dixon_fruitfulness_prob`
 for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which
 the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper
@@ -182,7 +325,138 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
       B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y
     A.card ≤ 2 * (A.filter fun z =>
       Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)).card := by
-  sorry
+  classical
+  intro A
+  have h1 : 1 < N := by
+    by_contra h
+    interval_cases N <;> simp at hk
+  have : NeZero N := ⟨by omega⟩
+  have : Fact (1 < N) := ⟨h1⟩
+  rcases A.eq_empty_or_nonempty with hA | ⟨z₀, hz₀⟩
+  · rw [hA]; simp
+  have hspec : ∀ z ∈ A, T.Nonempty ∧ IsUnit Y ∧
+      Y ^ 2 = ∏ m ∈ T, ((zval z m : ZMod N)) ^ 2 ∧ ∀ m ∈ T, IsUnit ((zval z m : ZMod N)) := by
+    intro z hz
+    obtain ⟨a, b, c, d⟩ := B.run_rel_spec hfin ω _ (mem_filter.1 hz).2
+    exact ⟨a, b, c, fun m hm => (isUnit_pow_iff (by norm_num)).1 (d m hm)⟩
+  obtain ⟨m₀, hm₀⟩ := (hspec z₀ hz₀).1
+  have hY : IsUnit Y := (hspec z₀ hz₀).2.1
+  set Yi : ZMod N := ((hY.unit⁻¹ : (ZMod N)ˣ) : ZMod N) with hYi
+  have hYYi : Y * Yi = 1 := by rw [hYi]; exact hY.mul_val_inv
+  set Z : (Fin M → Fin (N - 1)) → ZMod N := fun z => ∏ m ∈ T, (zval z m : ZMod N) with hZ
+  set ε : (Fin M → Fin (N - 1)) → ZMod N := fun z => Z z * Yi with hε
+  set S : Finset (ZMod N) := univ.filter fun x => x ^ 2 = 1 with hSdef
+  have hScard : S.card = 2 ^ N.primeFactors.card := by
+    rw [← card_sqrt_one N hN, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hZsq : ∀ z ∈ A, Z z ^ 2 = Y ^ 2 := by
+    intro z hz; rw [(hspec z hz).2.2.1, hZ]; simp only; rw [prod_pow]
+  have hεS : ∀ z ∈ A, ε z ∈ S := by
+    intro z hz
+    simp only [hSdef, mem_filter, mem_univ, true_and, hε]
+    rw [mul_pow, hZsq z hz, ← mul_pow, hYYi, one_pow]
+  have hηu : ∀ η ∈ S, IsUnit η := fun η hη =>
+    IsUnit.of_mul_eq_one η (by rw [← sq]; exact (mem_filter.1 hη).2)
+  have hne : ∀ η ∈ S, ∀ z ∈ A, η * (zval z m₀ : ZMod N) ≠ 0 := fun η hη z hz =>
+    ((hηu η hη).mul ((hspec z hz).2.2.2 m₀ hm₀)).ne_zero
+  have hsqtw : ∀ η ∈ S, ∀ z ∈ A, (fun m => ((zval (twistF h1 m₀ η z) m : ZMod N)) ^ 2) =
+      fun m => ((zval z m : ZMod N)) ^ 2 := by
+    intro η hη z hz; funext m
+    rw [zval_twistF h1 m₀ z (hne η hη z hz)]
+    split_ifs with h
+    · subst h; rw [mul_pow, (mem_filter.1 hη).2, one_mul]
+    · rfl
+  have hAtw : ∀ η ∈ S, ∀ z ∈ A, twistF h1 m₀ η z ∈ A := by
+    intro η hη z hz
+    simp only [A, mem_filter, mem_univ, true_and] at hz ⊢
+    rw [hsqtw η hη z (by simpa [A] using hz)]; exact hz
+  have hεtw : ∀ η ∈ S, ∀ z ∈ A, ε (twistF h1 m₀ η z) = η * ε z := by
+    intro η hη z hz
+    simp only [hε, hZ]
+    rw [prod_congr rfl fun m _ => zval_twistF h1 m₀ z (hne η hη z hz) m,
+      ← mul_prod_erase T _ hm₀, ← mul_prod_erase T (fun m => (zval z m : ZMod N)) hm₀]
+    simp only [↓reduceIte]
+    rw [prod_congr rfl fun m hm => ite_eq_right_iff.2 fun h => absurd h (ne_of_mem_erase hm)]
+    ring
+  -- all fibres over `S` have the same size
+  set c := (A.filter fun z => ε z = 1).card with hc
+  have hfib : ∀ η ∈ S, (A.filter fun z => ε z = η).card = c := by
+    intro η hη
+    have hη2 : η * η = 1 := by rw [← sq]; exact (mem_filter.1 hη).2
+    symm
+    apply card_nbij' (twistF h1 m₀ η) (twistF h1 m₀ η)
+    · intro z hz
+      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
+      exact ⟨hAtw η hη z hz.1, by rw [hεtw η hη z hz.1, hz.2, mul_one]⟩
+    · intro z hz
+      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
+      exact ⟨hAtw η hη z hz.1, by rw [hεtw η hη z hz.1, hz.2, hη2]⟩
+    · intro z hz
+      simp only [coe_filter, Set.mem_ofPred_eq] at hz
+      exact twistF_twistF h1 m₀ (mem_filter.1 hη).2 z (hne η hη z hz.1)
+    · intro z hz
+      simp only [coe_filter, Set.mem_ofPred_eq] at hz
+      exact twistF_twistF h1 m₀ (mem_filter.1 hη).2 z (hne η hη z hz.1)
+  have hAcard : A.card = S.card * c := by
+    rw [card_eq_sum_card_fiberwise (f := ε) (t := S) (fun z hz => hεS z hz)]
+    exact sum_const_nat hfib
+  -- non-splitting ↔ `ε ∈ {1, −1}`
+  have h1S : (1 : ZMod N) ∈ S := by simp [hSdef]
+  have hm1S : (-1 : ZMod N) ∈ S := by simp [hSdef]
+  have hne1 : (-1 : ZMod N) ≠ 1 := neg_one_ne_one_of_odd hN h1
+  have hsplit : ∀ z ∈ A, Proper N (Nat.gcd (Z z - Y).val N) ↔ ¬ (ε z = 1 ∨ ε z = -1) := by
+    intro z hz
+    have hZu : IsUnit (Z z) := by
+      have := (isUnit_pow_iff (n := 2) (by norm_num)).2 hY
+      rw [← hZsq z hz] at this
+      exact (isUnit_pow_iff (by norm_num)).1 this
+    have hsq : ((hZu.unit : (ZMod N)ˣ) : ZMod N) ^ 2 = ((hY.unit : (ZMod N)ˣ) : ZMod N) ^ 2 := by
+      simp only [IsUnit.unit_spec]; exact hZsq z hz
+    have key := split_iff hN h1 hY.unit hZu.unit hsq
+    simp only [IsUnit.unit_spec] at key
+    have hP : Proper N (Nat.gcd (Z z - Y).val N) ↔ Splits N (Z z) Y :=
+      ⟨fun h => ⟨h.1, h.2.1⟩, fun h => ⟨h.1, h.2, Nat.gcd_dvd_right _ _⟩⟩
+    rw [hP, key]
+    have e1 : hZu.unit = hY.unit ↔ ε z = 1 := by
+      rw [Units.ext_iff]; simp only [IsUnit.unit_spec, hε]
+      constructor
+      · intro h; rw [h, hYYi]
+      · intro h
+        calc Z z = Z z * Yi * Y := by rw [mul_assoc, mul_comm Yi, hYYi, mul_one]
+          _ = Y := by rw [h, one_mul]
+    have e2 : hZu.unit = -hY.unit ↔ ε z = -1 := by
+      rw [Units.ext_iff]; simp only [IsUnit.unit_spec, Units.val_neg, hε]
+      constructor
+      · intro h; rw [h, neg_mul, hYYi]
+      · intro h
+        calc Z z = Z z * Yi * Y := by rw [mul_assoc, mul_comm Yi, hYYi, mul_one]
+          _ = -Y := by rw [h, neg_one_mul]
+    rw [ne_eq, ne_eq, e1, e2]; tauto
+  have hbad : (A.filter fun z => ¬ Proper N (Nat.gcd (Z z - Y).val N)).card = 2 * c := by
+    have : (A.filter fun z => ¬ Proper N (Nat.gcd (Z z - Y).val N)) =
+        (A.filter fun z => ε z = 1) ∪ (A.filter fun z => ε z = -1) := by
+      ext z
+      simp only [mem_filter, mem_union]
+      constructor
+      · rintro ⟨hz, h⟩
+        have := (not_congr (hsplit z hz)).1 h
+        push Not at this
+        tauto
+      · rintro (⟨hz, h⟩ | ⟨hz, h⟩)
+        · exact ⟨hz, fun hp => (hsplit z hz).1 hp (Or.inl h)⟩
+        · exact ⟨hz, fun hp => (hsplit z hz).1 hp (Or.inr h)⟩
+    rw [this, card_union_of_disjoint, hfib (-1) hm1S]
+    · ring
+    · rw [disjoint_filter]; intro z _ h h'; rw [h] at h'; exact hne1 h'.symm
+  have hsum := card_filter_add_card_filter_not (s := A)
+    (fun z => Proper N (Nat.gcd (Z z - Y).val N))
+  have h4 : 4 ≤ S.card := by
+    rw [hScard]
+    calc 4 = 2 ^ 2 := by norm_num
+      _ ≤ _ := Nat.pow_le_pow_right (by norm_num) hk
+  have : 4 * c ≤ A.card := by rw [hAcard]; exact Nat.mul_le_mul_right c h4
+  show A.card ≤ 2 * (A.filter fun z => Proper N (Nat.gcd (Z z - Y).val N)).card
+  omega
+
 
 /-- A trial split comes from some trial; a `nonunit` output has `gcd(w_m, N) ≠ 1`. -/
 theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
