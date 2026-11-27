@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec3.LatticeBox
 import IntegerFactorization.Model.Prog
 import IntegerFactorization.Sec3.LGProg
+import IntegerFactorization.Sec3.WeightProg
 
 /-!
 # Algorithmic statements for §2–§3: Lagrange–Gauss cost (P2.3(1c)), evaluation of `w̃`
@@ -59,11 +60,6 @@ theorem prop_2_3_1_cost : ∃ (lg : Prog) (K : ℝ),
     have hs' : (r.space : ℝ) ≤ 96 * (Nat.size n : ℝ) + 178 := by exact_mod_cast hs
     nlinarith
 
-/-- The integer `n = ∏ pᵢ^{eᵢ}` encoded by `[p₁, e₁, …, p_k, e_k]`. -/
-def decodeFactored : List ℤ → ℕ
-  | p :: e :: rest => p.toNat ^ e.toNat * decodeFactored rest
-  | _ => 1
-
 /-- **L3.5(1)** (computability), **frame form (round 3b).** Given `y₁, u₀` and the prime
 factorization of `n`, the reduced fraction `w̃_{y₁,u₀}(n)` is computable in time and space
 polynomial in the input length. The fixed parameters `y₁, u₀` go in the frame **scalars**; the
@@ -77,7 +73,12 @@ theorem lemma_3_5_1_eval : ∃ (ev : Prog) (K : ℝ),
         r.out = (let w := wt y₁ u₀ (decodeFactored fac); [w.num, w.den]) ∧
         (r.time : ℝ) ≤ K * ((xlog.map fun z => (bitlen z : ℝ)).sum + (u₀ : ℝ) + 2) ^ K ∧
         (r.space : ℝ) ≤ K * ((xlog.map fun z => (bitlen z : ℝ)).sum + (u₀ : ℝ) + 2) ^ K := by
-  sorry
+  obtain ⟨ev, K, hev⟩ := wt_prog
+  refine ⟨ev, K, ?_⟩
+  intro y₁ u₀ fac hy hu he hp hn xlog ω
+  obtain ⟨r, hr, hout, ht, hs⟩ := hev y₁ u₀ fac hy hu he hp hn ω
+  refine ⟨r, hr, ?_, ht, hs⟩
+  rw [hout, weight_formula y₁ u₀ _ hy hu hn]
 
 open Classical in
 /-- **L3.6(2)** (algorithmic), **frame form (round 3b).** The non-skewness test runs in
