@@ -2445,7 +2445,6 @@ theorem mul_le_exp_aux {A t : ℝ} (hA : 0 ≤ A) (ht : 2 * A ≤ t) : A * t ≤
   have := Real.quadratic_le_exp_of_nonneg h0
   nlinarith [mul_nonneg h0 (sub_nonneg.2 ht)]
 
-set_option maxHeartbeats 1000000 in
 /-- **Arithmetic of the box (PDF p. 36)**: `W₀ = ⌊e^{−32(ln ln N)²} W/((d+1)Λ₀ (1+‖G‖₁))⌋`
 with `‖G‖₁ ≤ ∏_t(2a*_t)·(2E_q) ≤ L_N(2/3, 0.75)` (Lemma 2.8(3), `ev_prod_bound`) and
 `W ≥ e^{7.995Λ_{2/3}}` (Lemma 2.8(2)) give `W₀ ≥ L_N(2/3, 7.1)`, hence the three inequalities; and
@@ -2490,12 +2489,17 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   set Lb := Lambda23 (C.P.N : ℝ) with hLbdef
   set Lm := Lambda13 (C.P.N : ℝ) with hLmdef
   set U := Ups (C.P.N : ℝ) with hUdef
-  have hLmLb : 10 ^ 6 * Lm ≤ Lb := by rw [e2]; nlinarith
-  have hULb : U ≤ Lb := by rw [e2]; nlinarith
-  have hLb0 : 0 ≤ Lb := by linarith
+  have hLmLb : 10 ^ 6 * Lm ≤ Lb := by
+    rw [e2]
+    nlinarith only [mul_nonneg (sub_nonneg.2 hU) (by linarith only [hl] : (0 : ℝ) ≤ Lm)]
+  have hULb : U ≤ Lb := by
+    rw [e2]
+    nlinarith only [mul_nonneg (sub_nonneg.2 (by linarith only [hl] : (1 : ℝ) ≤ Lm))
+      (by linarith only [hU] : (0 : ℝ) ≤ U)]
+  have hLb0 : 0 ≤ Lb := by linarith only [hm]
   have hll32 : 32 * C.P.llN ^ 2 ≤ 0.001 * Lb := by
-    have : C.P.llN ^ 2 ≤ (C.P.llN + 1) ^ 2 := by nlinarith
-    nlinarith
+    have : C.P.llN ^ 2 ≤ (C.P.llN + 1) ^ 2 := by nlinarith only [hll0]
+    nlinarith only [this, hll, hLmLb, sq_nonneg C.P.llN, hll0]
   -- `‖G‖₁`
   have hbox := (C.ev_anc_facts hP hL hNH').2.2
   have hAt : ∀ t : Fin D.r, |(D.astar t).2| + |(D.astar t).1| ≤ 2 * (D.astar t).1 := by
@@ -2519,60 +2523,61 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     simp [Fin.append_left, Fin.append_right]
   rw [hheq] at hprodev
   have hGLint : ((D.GL1 w₂ C.d : ℕ) : ℤ) ≤
-      1 + (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) := by linarith
+      1 + (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) := by linarith only [hGL, hprodZ]
   have hGLr : (D.GL1 w₂ C.d : ℝ) ≤ 1 + L23 C.P.N 0.75 := by
     have h1 : (((D.GL1 w₂ C.d : ℕ) : ℤ) : ℝ) ≤
         1 + ((((∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) : ℤ)) : ℝ) := by
       exact_mod_cast hGLint
     have h2 : (((D.GL1 w₂ C.d : ℕ) : ℤ) : ℝ) = ((D.GL1 w₂ C.d : ℕ) : ℝ) := by simp
-    linarith
-  have hexp1 : (1 : ℝ) ≤ exp (0.75 * Lb) := one_le_exp (by linarith)
+    linarith only [h1, h2, hprodev]
+  have hexp1 : (1 : ℝ) ≤ exp (0.75 * Lb) := one_le_exp (by linarith only [hLb0])
   have hG2 : (D.GL1 w₂ C.d : ℝ) ≤ 2 * exp (0.75 * Lb) := by
     have : L23 C.P.N 0.75 = exp (0.75 * Lb) := rfl
-    linarith
+    linarith only [this, hGLr, hexp1]
   have hG1 : (1 : ℝ) ≤ (D.GL1 w₂ C.d : ℝ) := by
     have : 1 ≤ D.GL1 w₂ C.d := by unfold NodeData.GL1; omega
     exact_mod_cast this
   -- `Λ₀`
   have hΛ0one : (1 : ℝ) ≤ C.P.Λ0 := by
-    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith [hΛh.1]
+    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith only [hΛh.1, hl]
     have h4 : (0 : ℚ) < C.P.Λ13h := by exact_mod_cast h3
     have : 1 ≤ C.P.Λ0 := by
       unfold Params.Λ0
       apply Nat.one_le_iff_ne_zero.2
       intro h
       have := Nat.ceil_eq_zero.1 h
-      linarith
+      linarith only [this, h4]
     exact_mod_cast this
   have hΛ0le : (C.P.Λ0 : ℝ) ≤ 33 * Lm := by
     have h0q : (0 : ℚ) ≤ 32 * C.P.Λ13h := by
-      have h3 : (0 : ℝ) ≤ ((C.P.Λ13h : ℚ) : ℝ) := by linarith [hΛh.1]
+      have h3 : (0 : ℝ) ≤ ((C.P.Λ13h : ℚ) : ℝ) := by linarith only [hΛh.1, hl]
       have h4 : (0 : ℚ) ≤ C.P.Λ13h := by exact_mod_cast h3
-      linarith
+      linarith only [h4]
     have h5 := Nat.ceil_lt_add_one h0q
     have h6 : (C.P.Λ0 : ℝ) ≤ 32 * ((C.P.Λ13h : ℚ) : ℝ) + 1 := by
       unfold Params.Λ0
       exact_mod_cast h5.le
-    linarith [hΛh.2]
+    linarith only [h6, hΛh.2, hl]
   have hden0 : (0 : ℝ) < ((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ) :=
-    mul_pos (mul_pos (by positivity) (by linarith)) (by linarith)
+    mul_pos (mul_pos (by positivity) (by linarith only [hΛ0one])) (by linarith only [hG1])
   have h66 : 66 * Lb ≤ exp (0.01 * Lb) := by
-    have := mul_le_exp_aux (A := 6600) (t := 0.01 * Lb) (by norm_num) (by linarith)
-    linarith
+    have := mul_le_exp_aux (A := 6600) (t := 0.01 * Lb) (by norm_num) (by linarith only [hm])
+    linarith only [this]
   have hdenle : ((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ) ≤ exp (0.761 * Lb) := by
     have h1 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ 33 * Lb := by
-      have e : ((C.P.d : ℝ) + 1) ≤ U := by linarith
+      have e : ((C.P.d : ℝ) + 1) ≤ U := by linarith only [hd2, hU]
       calc ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ U * (33 * Lm) :=
-            mul_le_mul e hΛ0le (by positivity) (by linarith)
+            mul_le_mul e hΛ0le (by positivity) (by linarith only [hU])
         _ = 33 * Lb := by rw [e2]; ring
     calc ((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)
-        ≤ (33 * Lb) * (2 * exp (0.75 * Lb)) := mul_le_mul h1 hG2 (by linarith) (by linarith)
+        ≤ (33 * Lb) * (2 * exp (0.75 * Lb)) := mul_le_mul h1 hG2 (by linarith only [hG1])
+          (by linarith only [hLb0])
       _ = (66 * Lb) * exp (0.75 * Lb) := by ring
       _ ≤ exp (0.01 * Lb) * exp (0.75 * Lb) := mul_le_mul_of_nonneg_right h66 (exp_pos _).le
       _ = exp (0.76 * Lb) := by rw [← exp_add]; congr 1; ring
-      _ ≤ exp (0.761 * Lb) := exp_le_exp.2 (by linarith)
+      _ ≤ exp (0.761 * Lb) := exp_le_exp.2 (by linarith only [hLb0])
   have hnumge : exp (7.994 * Lb) ≤ exp (-32 * C.P.llN ^ 2) * C.P.W := by
-    have hs : exp (-0.001 * Lb) ≤ exp (-32 * C.P.llN ^ 2) := exp_le_exp.2 (by linarith)
+    have hs : exp (-0.001 * Lb) ≤ exp (-32 * C.P.llN ^ 2) := exp_le_exp.2 (by linarith only [hll32])
     calc exp (7.994 * Lb) = exp (-0.001 * Lb) * exp (7.995 * Lb) := by
           rw [← exp_add]; congr 1; ring
       _ ≤ _ := mul_le_mul hs hW (exp_pos _).le (exp_pos _).le
@@ -2590,21 +2595,21 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       have e1 : exp (7.233 * Lb) = exp (7.2 * Lb) * exp (0.033 * Lb) := by
         rw [← exp_add]; congr 1; ring
       have e2' : 2 ≤ exp (0.033 * Lb) := by
-        have := add_one_le_exp (0.033 * Lb); linarith
-      have e3 : 1 ≤ exp (7.2 * Lb) := one_le_exp (by linarith)
+        have := add_one_le_exp (0.033 * Lb); linarith only [this, hm]
+      have e3 : 1 ≤ exp (7.2 * Lb) := one_le_exp (by linarith only [hLb0])
       rw [e1]
       have := mul_le_mul_of_nonneg_left e2' (exp_pos (7.2 * Lb)).le
       linarith only [this, e3]
     unfold PolyCtx.boxW0
-    linarith
+    linarith only [hfl, h2, hx]
   have hW0pos : (0 : ℝ) < (C.boxW0 D w₂ : ℝ) := lt_of_lt_of_le (exp_pos _) hW0
   -- sizes of `n` and `max(|a|,|b|)`
   have hEle : (C.P.Efun D.q : ℝ) ≤ exp (0.17 * Lb) := by
     have hq0 : (0 : ℝ) < D.q := by exact_mod_cast (by omega : 0 < D.q)
     have hlq : log (D.q : ℝ) ≤ log (C.P.Q0 : ℝ) := log_le_log hq0 (by exact_mod_cast hqQ)
-    have hE0 : (0 : ℝ) < C.P.Efun D.q := by linarith
+    have hE0 : (0 : ℝ) < C.P.Efun D.q := by exact_mod_cast hEq1
     calc (C.P.Efun D.q : ℝ) = exp (log (C.P.Efun D.q : ℝ)) := (exp_log hE0).symm
-      _ ≤ exp (0.17 * Lb) := exp_le_exp.2 (by linarith)
+      _ ≤ exp (0.17 * Lb) := exp_le_exp.2 (by linarith only [hE2', hlq, hq2, hLmLb, hm])
   have hmmE : max |w₁.1| |w₁.2| ≤ (C.P.Efun D.q : ℤ) :=
     max_le (abs_le.2 ⟨by omega, by omega⟩) (abs_le.2 ⟨by omega, by omega⟩)
   have hmmR : ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ≤ exp (0.17 * Lb) :=
@@ -2614,37 +2619,38 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   have hnle : C.boxN D ≤ C.d := by omega
   have hnR : (C.boxN D : ℝ) ≤ Lb := by
     have h1 : (C.boxN D : ℝ) ≤ (C.P.d : ℝ) := by exact_mod_cast hnle
-    linarith
+    linarith only [h1, hd2, hULb, hm]
   have hn0 : (0 : ℝ) ≤ (C.boxN D : ℝ) := Nat.cast_nonneg _
-  have hexp1' : exp (0.001 * Lb) ≤ exp (7.2 * Lb) := exp_le_exp.2 (by linarith)
+  have hexp1' : exp (0.001 * Lb) ≤ exp (7.2 * Lb) := exp_le_exp.2 (by linarith only [hLb0])
   -- the four claims
   have k1 : exp (32 * C.P.llN ^ 2) ≤ (C.boxW0 D w₂ : ℝ) :=
-    le_trans (exp_le_exp.2 (by linarith)) (hexp1'.trans hW0)
+    le_trans (exp_le_exp.2 (by linarith only [hll32])) (hexp1'.trans hW0)
   have k2 : (4 : ℝ) * (C.boxN D : ℝ) * ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ≤ C.boxW0 D w₂ := by
     have h4 : 4 * Lb ≤ exp (0.01 * Lb) := by
-      have := mul_le_exp_aux (A := 400) (t := 0.01 * Lb) (by norm_num) (by linarith)
-      linarith
+      have := mul_le_exp_aux (A := 400) (t := 0.01 * Lb) (by norm_num) (by linarith only [hm])
+      linarith only [this]
     have hnm := mul_le_mul hnR hmmR hm0 hLb0
     calc (4 : ℝ) * (C.boxN D : ℝ) * ((max |w₁.1| |w₁.2| : ℤ) : ℝ)
-        ≤ 4 * Lb * exp (0.17 * Lb) := by linarith [hnm]
+        ≤ 4 * Lb * exp (0.17 * Lb) := by linarith only [hnm]
       _ ≤ exp (0.01 * Lb) * exp (0.17 * Lb) := mul_le_mul_of_nonneg_right h4 (exp_pos _).le
       _ = exp (0.18 * Lb) := by rw [← exp_add]; congr 1; ring
-      _ ≤ exp (7.2 * Lb) := exp_le_exp.2 (by linarith)
+      _ ≤ exp (7.2 * Lb) := exp_le_exp.2 (by linarith only [hLb0])
       _ ≤ _ := hW0
   have k3 : 9 * (C.boxN D : ℝ) * ((C.boxN D : ℝ) + 1) * ((max |w₁.1| |w₁.2| : ℤ) : ℝ) /
       C.boxW0 D w₂ ≤ L23 C.P.N (-7) := by
     rw [div_le_iff₀ hW0pos]
     have h5 : 5 * Lb ≤ exp (0.005 * Lb) := by
-      have := mul_le_exp_aux (A := 1000) (t := 0.005 * Lb) (by norm_num) (by linarith)
-      linarith
+      have := mul_le_exp_aux (A := 1000) (t := 0.005 * Lb) (by norm_num) (by linarith only [hm])
+      linarith only [this]
     have hLsq : 18 * Lb ^ 2 ≤ exp (0.01 * Lb) :=
       calc 18 * Lb ^ 2 ≤ (5 * Lb) * (5 * Lb) := by nlinarith only [sq_nonneg Lb]
-        _ ≤ exp (0.005 * Lb) * exp (0.005 * Lb) := mul_le_mul h5 h5 (by linarith) (exp_pos _).le
+        _ ≤ exp (0.005 * Lb) * exp (0.005 * Lb) :=
+          mul_le_mul h5 h5 (by linarith only [hLb0]) (exp_pos _).le
         _ = exp (0.01 * Lb) := by rw [← exp_add]; congr 1; ring
     have hnn : 9 * (C.boxN D : ℝ) * ((C.boxN D : ℝ) + 1) ≤ 18 * Lb ^ 2 := by
       have h1 := mul_le_mul hnR hnR hn0 hLb0
-      have h2 : Lb ≤ Lb ^ 2 := by nlinarith
-      nlinarith
+      have h2 : Lb ≤ Lb ^ 2 := by nlinarith only [hm, hLb0, mul_nonneg hLb0 (sub_nonneg.2 hm)]
+      nlinarith only [h1, hnR, h2]
     have hL7 : exp (0.2 * Lb) ≤ L23 C.P.N (-7) * (C.boxW0 D w₂ : ℝ) :=
       calc exp (0.2 * Lb) = exp (-7 * Lb) * exp (7.2 * Lb) := by
             rw [← exp_add]; congr 1; ring
@@ -2655,7 +2661,7 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           mul_le_mul hnn hmmR hm0 (by positivity)
       _ ≤ exp (0.01 * Lb) * exp (0.17 * Lb) := mul_le_mul_of_nonneg_right hLsq (exp_pos _).le
       _ = exp (0.18 * Lb) := by rw [← exp_add]; congr 1; ring
-      _ ≤ exp (0.2 * Lb) := exp_le_exp.2 (by linarith)
+      _ ≤ exp (0.2 * Lb) := exp_le_exp.2 (by linarith only [hLb0])
       _ ≤ _ := hL7
   have k4 : C.boxRmin D w₁ w₂ ≤ C.boxRn D w₁ w₂ := by
     have key : ∃ i ∈ Finset.range (C.boxN D + 1),
@@ -2675,7 +2681,8 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       have := congrArg (fun z : ℤ => (z : ℝ)) hT
       simp only [Int.cast_natCast, Int.cast_pow] at this
       exact this
-    have hexp0 : exp (-32 * C.P.llN ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+    have hexp0 : exp (-32 * C.P.llN ^ 2) ≤ 1 :=
+      exp_le_one_iff.2 (by nlinarith only [sq_nonneg C.P.llN])
     unfold PolyCtx.boxRmin PolyCtx.boxRn
     refine (Nat.floor_le_of_le ?_).trans (Nat.mul_le_mul_left _
       (Finset.single_le_sum (f := fun i => (|w₁.1| ^ i * |w₁.2| ^ (C.boxN D - i)).toNat)
@@ -2686,21 +2693,23 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ^ C.boxN D
         ≤ 1 * (C.boxW0 D w₂ : ℝ) * ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ^ C.boxN D := by
           have : 0 ≤ ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ^ C.boxN D := pow_nonneg hm0 _
-          nlinarith [mul_nonneg hW0pos.le this]
+          nlinarith only [mul_nonneg (sub_nonneg.2 hexp0) (mul_nonneg hW0pos.le this)]
       _ = _ := by ring
   have k5 : exp (33 * C.P.llN ^ 2) ≤ (C.boxW0 D w₂ : ℝ) :=
-    (exp_le_exp.2 (by linarith [hll32, hLb0])).trans hW0
+    (exp_le_exp.2 (by linarith only [hll32, hLb0])).trans hW0
   have k6 : exp (-33 * C.P.llN ^ 2) * (C.P.W : ℝ) /
       (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) ≤ (C.boxW0 D w₂ : ℝ) := by
     have hfl := Nat.lt_floor_add_one (exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
       (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)))
     have h2x : 2 ≤ exp (7.233 * Lb) := by
-      have := add_one_le_exp (7.233 * Lb); linarith
+      have := add_one_le_exp (7.233 * Lb); linarith only [this, hm]
     have hx2 : 2 ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
         (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) := h2x.trans hx
     have e1 : exp (-C.P.llN ^ 2) ≤ 1 / 2 := by
       rw [exp_neg]
-      have h2 : 2 ≤ exp (C.P.llN ^ 2) := by nlinarith [add_one_le_exp (C.P.llN ^ 2)]
+      have h2 : 2 ≤ exp (C.P.llN ^ 2) := by
+        nlinarith only [add_one_le_exp (C.P.llN ^ 2), hll0,
+          mul_nonneg (sub_nonneg.2 hll0) (sub_nonneg.2 hll0)]
       calc (exp (C.P.llN ^ 2))⁻¹ ≤ (2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h2
         _ = 1 / 2 := by norm_num
     have e2 : exp (-33 * C.P.llN ^ 2) * (C.P.W : ℝ) /
@@ -2714,9 +2723,9 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     unfold PolyCtx.boxW0
     have :=
         mul_le_mul_of_nonneg_right e1
-        (by linarith : (0 : ℝ) ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+        (by positivity : (0 : ℝ) ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
         (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)))
-    linarith
+    linarith only [this, hfl, hx2]
   refine ⟨k1, ?_, k3, k4, k5, k6⟩
   exact_mod_cast k2
 
@@ -3196,7 +3205,6 @@ theorem Params.Egcd_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   refine hEg.trans ((two_exp_add_one_le (by linarith)).trans (exp_le_exp.2 ?_))
   linarith
 
-set_option maxHeartbeats 1000000 in
 /-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
 the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
 hypothesis).
@@ -3378,7 +3386,8 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
       rwa [Int.natCast_natAbs]
     have h3 : w₂.1 * w₁.1 ≤ (C.P.Efun D.q : ℤ) * (C.P.Efun D.q : ℤ) :=
       mul_le_mul c2 a2 (by omega) (by omega)
-    have h4 : (D.q : ℤ) * (crZ.natAbs : ℤ) ≤ (C.P.Efun D.q : ℤ) ^ 2 := by nlinarith
+    have h4 : (D.q : ℤ) * (crZ.natAbs : ℤ) ≤ (C.P.Efun D.q : ℤ) ^ 2 := by
+      nlinarith only [h2, h3]
     exact_mod_cast h4
   have hEq : (C.P.Efun D.q : ℝ) ^ 2 ≤ D.q * exp (4 * Lambda13 (C.P.N : ℝ) + 4) := by
     have hE0 : (0 : ℝ) < C.P.Efun D.q := by
@@ -3388,12 +3397,12 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
     calc (C.P.Efun D.q : ℝ) ^ 2 = exp (log (C.P.Efun D.q : ℝ)) ^ 2 := by rw [exp_log hE0]
       _ = exp (2 * log (C.P.Efun D.q : ℝ)) := by rw [← exp_nat_mul]; norm_num
       _ ≤ exp (log (D.q : ℝ) + (4 * Lambda13 (C.P.N : ℝ) + 4)) :=
-          exp_le_exp.2 (by linarith)
+          exp_le_exp.2 (by linarith only [hE2'])
       _ = _ := by rw [exp_add, exp_log hq0r]
   have hBle : (crZ.natAbs : ℝ) ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) := by
     have hq0r : (0 : ℝ) < D.q := by exact_mod_cast hqpos
     have := hcrabs.trans hEq
-    nlinarith
+    exact le_of_mul_le_mul_left this hq0r
   have hEgcd := Params.Egcd_le hP hL
   have hJ := Params.J_le hP hL
   have hJ4 := Params.four_le_J hP hL
@@ -3412,16 +3421,19 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
       _ ≤ exp (0.03 * Lambda13 (C.P.N : ℝ)) := by
           refine exp_le_exp.2 ?_
           have h1 : (D.r : ℝ) * (Ep + 3) ≤ (log (log (C.P.N : ℝ)) + 2) * (Ep + 3) :=
-            mul_le_mul_of_nonneg_right hrle (by linarith)
-          have hx : 1 ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 := by nlinarith
+            mul_le_mul_of_nonneg_right hrle (by linarith only [hEp0])
+          have hx : 1 ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 := by nlinarith only [hll]
           have h2 : (log (log (C.P.N : ℝ)) + 2) * (Ep + 3) ≤
               3 * ((log (log (C.P.N : ℝ)) + 2) ^ 3 * (Ep + 1)) := by
-            nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2)
-              (by linarith : (0 : ℝ) ≤ Ep + 1),
-              mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2)
-                (by linarith : (0 : ℝ) ≤ Ep + 1))
-                    (by linarith : (0 : ℝ) ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 - 1)]
-          nlinarith
+            nlinarith only [mul_nonneg
+              (by linarith only [hll] : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2) hEp0,
+              mul_nonneg (mul_nonneg
+                (by linarith only [hll] : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2)
+                (by linarith only [hEp0] : (0 : ℝ) ≤ Ep + 1))
+                    (by linarith only [hx] : (0 : ℝ) ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 - 1)]
+          linarith only [h1, h2, hcube,
+            mul_nonneg (pow_nonneg (by linarith only [hll] :
+              (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2) 3) (by linarith only [hEp0] : (0 : ℝ) ≤ Ep + 1)]
   have hfin : ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := by
     have h1 : ((g : ℕ) : ℝ) ≤ (crZ.natAbs : ℝ) * (C.P.Egcd : ℝ) ^ D.r := by exact_mod_cast hgB
     calc ((g : ℕ) : ℝ) ≤ _ := h1
@@ -3430,10 +3442,10 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
       _ = _ := by rw [← exp_add]; congr 1; ring
   refine le_min ?_ ?_
   · calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
-      _ ≤ exp (log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
+      _ ≤ exp (log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith only [hL.lam, hBlog])
       _ = _ := exp_log hB0
   · calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
-      _ ≤ exp (0.297 * log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
+      _ ≤ exp (0.297 * log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith only [hL.lam, hBlog])
       _ = _ := hBy
       _ ≤ _ := hy3
 
@@ -3502,7 +3514,6 @@ theorem lam_abs_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.N
 
 end PolyCtx
 
-set_option maxHeartbeats 1000000 in
 theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A,
       3 * ((C.lam D w₁ w₂).natAbs : ℝ) * (C.boxRn D w₁ w₂ : ℝ) ≤
@@ -3532,17 +3543,18 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   have hKge := Params.Kξ_ge_exp hP hL
   have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
     have h1 : (2 : ℝ) ≤ exp (29.9 * C.P.llN ^ 2) := by
-      nlinarith [add_one_le_exp (29.9 * C.P.llN ^ 2)]
-    linarith
-  have hK0r : (0 : ℝ) < C.P.Kξ := by linarith
+      nlinarith only [add_one_le_exp (29.9 * C.P.llN ^ 2), hll,
+        mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
+    linarith only [hKge, h1]
+  have hK0r : (0 : ℝ) < C.P.Kξ := by linarith only [hK2]
   have hW := Params.W_ge hP hL
   have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by
-    obtain ⟨hm, -⟩ := Params.m_facts hP hL; linarith)) hW
+    obtain ⟨hm, -⟩ := Params.m_facts hP hL; linarith only [hm])) hW
   have hWM : (6 * C.P.Kξ * C.P.W : ℝ) ≤ C.P.M := by
     have := Nat.div_mul_le_self C.P.M (6 * C.P.Kξ)
     have : (C.P.W * (6 * C.P.Kξ) : ℕ) ≤ C.P.M := this
     have : ((C.P.W * (6 * C.P.Kξ) : ℕ) : ℝ) ≤ C.P.M := by exact_mod_cast this
-    push_cast at this; linarith
+    push_cast at this; linarith only [this]
   have ha0 : (0 : ℝ) ≤ (w₁.1 : ℝ) := by exact_mod_cast (by omega : 0 ≤ w₁.1)
   have hb0 : (0 : ℝ) ≤ (w₁.2 : ℝ) := by exact_mod_cast (by omega : 0 ≤ w₁.2)
   have hba : (w₁.2 : ℝ) ≤ w₁.1 := by exact_mod_cast (by omega : w₁.2 ≤ w₁.1)
@@ -3589,27 +3601,27 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     exact_mod_cast hlam
   have hP1R : (∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ) + 1 ≤ (D.GL1 w₂ C.d : ℝ) := by
     have h1 : (((∏ t : Fin D.r, (D.astar t).1) * w₂.1 + 1 : ℤ) : ℝ) ≤
-        (((D.GL1 w₂ C.d : ℕ) : ℤ) : ℝ) := by exact_mod_cast (by linarith : _ ≤ _)
+        (((D.GL1 w₂ C.d : ℕ) : ℤ) : ℝ) := by exact_mod_cast (by linarith only [hGL] : _ ≤ _)
     push_cast at h1
-    linarith
+    linarith only [h1]
   -- `W₀ · GL1 ≤ e^{-32} W / ((d+1) Λ₀)`
   have hΛ0one : (1 : ℝ) ≤ C.P.Λ0 := by
     obtain ⟨h1a, -⟩ := abs_le.1 hP.Λ13h_near
     have hl := hL.lam
-    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith
+    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith only [h1a, hl]
     have h4 : (0 : ℚ) < C.P.Λ13h := by exact_mod_cast h3
     have : 1 ≤ C.P.Λ0 := by
       unfold Params.Λ0
       apply Nat.one_le_iff_ne_zero.2
       intro h
       have := Nat.ceil_eq_zero.1 h
-      linarith
+      linarith only [this, h4]
     exact_mod_cast this
   have hG1 : (1 : ℝ) ≤ (D.GL1 w₂ C.d : ℝ) := by
     have : 1 ≤ D.GL1 w₂ C.d := by unfold NodeData.GL1; omega
     exact_mod_cast this
   have hden0 : (0 : ℝ) < ((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ) :=
-    mul_pos (mul_pos (by positivity) (by linarith)) (by linarith)
+    mul_pos (mul_pos (by positivity) (by linarith only [hΛ0one])) (by linarith only [hG1])
   have hW0le : (C.boxW0 D w₂ : ℝ) * (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) ≤
       exp (-32 * C.P.llN ^ 2) * C.P.W := by
     have h1 : (C.boxW0 D w₂ : ℝ) ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
@@ -3619,7 +3631,7 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   have hn1d : (C.boxN D : ℝ) + 1 ≤ (C.P.d : ℝ) + 1 := by
     have : C.boxN D ≤ C.d := by omega
     have h : (C.boxN D : ℝ) ≤ (C.P.d : ℝ) := by exact_mod_cast this
-    linarith
+    linarith only [h]
   -- the final chain
   have hpowd : (w₁.1 : ℝ) ^ D.r * (w₁.1 : ℝ) * (w₁.1 : ℝ) ^ C.boxN D = (w₁.1 : ℝ) ^ C.P.d := by
     have hnd' : C.P.d = D.r + 1 + C.boxN D := hnd
@@ -3640,14 +3652,14 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         3 * ((∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ)) * ((w₁.1 : ℝ) ^ D.r * (w₁.1 : ℝ) *
           (w₁.1 : ℝ) ^ C.boxN D) * (((C.boxN D : ℝ) + 1) * (C.boxW0 D w₂ : ℝ)) := by ring
     rw [e, hpowd] at h1
-    nlinarith [h1]
+    linarith only [h1]
   have hfinal1 : 9 * ((∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ)) * (w₁.1 : ℝ) ^ C.P.d *
       (((C.boxN D : ℝ) + 1) * (C.boxW0 D w₂ : ℝ)) ≤
       9 * exp (-32 * C.P.llN ^ 2) * C.P.W * (w₁.1 : ℝ) ^ C.P.d := by
     have h1 : (∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ) ≤ (D.GL1 w₂ C.d : ℝ) := by
-      linarith
+      linarith only [hP1R]
     have hd1 : (0 : ℝ) ≤ (C.boxW0 D w₂ : ℝ) * (D.GL1 w₂ C.d : ℝ) :=
-      mul_nonneg hW0nn (by linarith)
+      mul_nonneg hW0nn (by linarith only [hG1])
     have hd0 : (0 : ℝ) ≤ (C.P.d : ℝ) + 1 := by positivity
     have hW0GL : ((C.boxN D : ℝ) + 1) * (C.boxW0 D w₂ : ℝ) * (D.GL1 w₂ C.d : ℝ) ≤
         exp (-32 * C.P.llN ^ 2) * C.P.W := by
@@ -3656,8 +3668,8 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         _ ≤ ((C.P.d : ℝ) + 1) * ((C.boxW0 D w₂ : ℝ) * (D.GL1 w₂ C.d : ℝ)) :=
             mul_le_mul_of_nonneg_right hn1d hd1
         _ ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.boxW0 D w₂ : ℝ) * (D.GL1 w₂ C.d : ℝ)) := by
-            nlinarith [mul_nonneg hd0 hd1, mul_nonneg (mul_nonneg hd0 hd1)
-                (by linarith : (0 : ℝ) ≤ C.P.Λ0 - 1)]
+            nlinarith only [mul_nonneg (mul_nonneg hd0 hd1)
+                (by linarith only [hΛ0one] : (0 : ℝ) ≤ C.P.Λ0 - 1)]
         _ = (C.boxW0 D w₂ : ℝ) * (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) := by ring
         _ ≤ _ := hW0le
     have hZ : (0 : ℝ) ≤ ((C.boxN D : ℝ) + 1) * (C.boxW0 D w₂ : ℝ) := by positivity
@@ -3672,14 +3684,16 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       _ ≤ 9 * (w₁.1 : ℝ) ^ C.P.d * (exp (-32 * C.P.llN ^ 2) * C.P.W) :=
           mul_le_mul_of_nonneg_left hW0GL (by positivity)
       _ = _ := by ring
-  have hK1 : (1 : ℝ) ≤ C.P.Kξ := by linarith
+  have hK1 : (1 : ℝ) ≤ C.P.Kξ := by linarith only [hK2]
   have hMpos : (0 : ℝ) ≤ C.P.M := by positivity
   have h12 : (1 : ℝ) / C.P.Kξ ≤ 1 / 2 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hK2
   have hMa : 3 * (C.P.W : ℝ) ≤ (C.P.M : ℝ) * (1 - 1 / C.P.Kξ) := by
     have hW0' : (0 : ℝ) ≤ C.P.W := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right hK1 hW0']
+    nlinarith only [mul_le_mul_of_nonneg_right hK1 hW0', hWM, h12, hMpos,
+      mul_nonneg hMpos (sub_nonneg.2 h12)]
   have he3 : (3 : ℝ) ≤ exp (3 * C.P.llN ^ 2) := by
-    nlinarith [add_one_le_exp (3 * C.P.llN ^ 2)]
+    nlinarith only [add_one_le_exp (3 * C.P.llN ^ 2), hll,
+      mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
   have he29 : exp (-29 * C.P.llN ^ 2) = exp (-32 * C.P.llN ^ 2) * exp (3 * C.P.llN ^ 2) := by
     rw [← exp_add]; congr 1; ring
   have hex0 : 0 < exp (-32 * C.P.llN ^ 2) := exp_pos _
@@ -3687,12 +3701,11 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 - 1 / C.P.Kξ)) := by
     have h1 := mul_le_mul_of_nonneg_right hMa hadn
     have h2 : 3 * exp (-32 * C.P.llN ^ 2) ≤ exp (-29 * C.P.llN ^ 2) := by
-      rw [he29]; nlinarith
+      rw [he29]; linarith only [mul_le_mul_of_nonneg_left he3 hex0.le]
     have h3 := mul_le_mul h2 h1 (by positivity) (exp_pos _).le
-    nlinarith [h3]
+    linarith only [h3]
   exact hstep.trans (hfinal1.trans hlast)
 
-set_option maxHeartbeats 1000000 in
 /-- The parameter product of the lower window bound:
 `8 K_ξ M_wed^r M_pair (d+1)Λ₀ 2^{r+2} e^{65 (ln ln N)²} ≤ e^{Λ_{1/3}/5}` for `r ≤ (J+1)/2`. -/
 theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r ≤ (P.J + 1) / 2 →
@@ -3706,19 +3719,23 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
   have hll : (105 : ℝ) ≤ P.llN := hL.loglog
   have hllN : P.llN = log (log (P.N : ℝ)) := rfl
   have hE0 : (0 : ℝ) ≤ (log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) :=
-    rpow_nonneg (by have := hL.logN; linarith) _
+    rpow_nonneg (by have := hL.logN; linarith only [this]) _
   have hy3 : 10000 * (P.llN + 2) ^ 3 ≤ Lambda13 (P.N : ℝ) := by
     rw [hllN]
-    nlinarith [hcube, mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 10000)
+    nlinarith only [hcube, mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 10000)
         (pow_nonneg
         (by have h' := hll; rw [hllN] at h'; linarith only [h'] : (0 : ℝ) ≤ log (log (P.N : ℝ)) + 2)
         3)) hE0]
   set y := P.llN + 2 with hy
-  have hy0 : (107 : ℝ) ≤ y := by linarith
-  have hy2 : y ^ 2 ≤ y ^ 3 := by nlinarith
-  have hy1 : y ≤ y ^ 2 := by nlinarith
+  have hy0 : (107 : ℝ) ≤ y := by linarith only [hll, hy]
+  have hy2 : y ^ 2 ≤ y ^ 3 := by
+    nlinarith only [mul_nonneg (sq_nonneg y)
+      (sub_nonneg.2 (le_trans (by norm_num) hy0 : (1 : ℝ) ≤ y))]
+  have hy1 : y ≤ y ^ 2 := by nlinarith only [hy0]
   have hLm : 10000 * y ^ 3 ≤ Lambda13 (P.N : ℝ) := hy3
-  have hLm0 : 10 ^ 8 ≤ Lambda13 (P.N : ℝ) := by nlinarith
+  have hLm0 : 10 ^ 8 ≤ Lambda13 (P.N : ℝ) := by
+    nlinarith only [hLm, hy0, mul_le_mul_of_nonneg_right hy0 (sq_nonneg y),
+      mul_le_mul_of_nonneg_right hy0 (le_trans (by norm_num) hy0 : (0 : ℝ) ≤ y)]
   -- `r ≤ y`
   have hJ := Params.J_le hP hL
   have hrJ : (r : ℝ) ≤ y := by
@@ -3732,9 +3749,9 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
   have hKe : (P.Kξ : ℝ) ≤ exp (2 + 30 * y ^ 2) := by
     refine hK.trans ?_
     have h3 : (3 : ℝ) ≤ exp 2 := by
-      have := add_one_le_exp (2 : ℝ); linarith
+      have := add_one_le_exp (2 : ℝ); linarith only [this]
     have : exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) ≤ exp (30 * y ^ 2) :=
-      exp_le_exp.2 (by rw [hy, hllN]; nlinarith)
+      exp_le_exp.2 (by rw [hy, hllN]; nlinarith only [hll, hllN])
     calc 3 * exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) ≤ exp 2 * exp (30 * y ^ 2) :=
           mul_le_mul h3 this (exp_pos _).le (exp_pos _).le
       _ = _ := by rw [← exp_add]
@@ -3743,13 +3760,14 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
   have hL2 := abs_le.1 hP.L2h_near
   have hMwe : (P.Mwed : ℝ) ≤ exp (2 + 45 * y ^ 2) := by
     have h1 : (P.L2h : ℝ) ^ 2 ≤ y ^ 2 := by
-      rw [hy, hllN]; apply pow_le_pow_left₀ (by linarith) (by linarith)
-    have h2 : exp (45 * (P.L2h : ℝ) ^ 2) ≤ exp (45 * y ^ 2) := exp_le_exp.2 (by linarith)
+      rw [hy, hllN]
+      apply pow_le_pow_left₀ (by linarith only [hL2.1, hll, hllN]) (by linarith only [hL2.2, hllN])
+    have h2 : exp (45 * (P.L2h : ℝ) ^ 2) ≤ exp (45 * y ^ 2) := exp_le_exp.2 (by linarith only [h1])
     have h3 : (3 : ℝ) ≤ exp 2 := by
-      have := add_one_le_exp (2 : ℝ); linarith
+      have := add_one_le_exp (2 : ℝ); linarith only [this]
     have h4 := one_le_exp (show (0 : ℝ) ≤ 45 * (P.L2h : ℝ) ^ 2 by positivity)
     calc (P.Mwed : ℝ) ≤ 2 * exp (45 * (P.L2h : ℝ) ^ 2) + 1 := hMw
-      _ ≤ 3 * exp (45 * y ^ 2) := by nlinarith
+      _ ≤ 3 * exp (45 * y ^ 2) := by linarith only [h2, h4]
       _ ≤ exp 2 * exp (45 * y ^ 2) := mul_le_mul_of_nonneg_right h3 (exp_pos _).le
       _ = _ := by rw [← exp_add]
   have hMwr : (P.Mwed : ℝ) ^ r ≤ exp (y * (2 + 45 * y ^ 2)) := by
@@ -3762,43 +3780,45 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
     unfold Mpair
     have h1 := Nat.ceil_lt_add_one (exp_pos ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))).le
     have h2 := one_le_exp (show (0 : ℝ) ≤ 3 / 20 * Lambda13 (P.N : ℝ) by positivity)
-    have h3 : (2 : ℝ) ≤ exp 1 := by have := add_one_le_exp (1 : ℝ); linarith
+    have h3 : (2 : ℝ) ≤ exp 1 := by have := add_one_le_exp (1 : ℝ); linarith only [this]
     have : exp (0.15 * Lambda13 (P.N : ℝ) + 1) =
         exp ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ)) * exp 1 := by
       rw [← exp_add]; congr 1; ring
     rw [this]
     show ((⌈exp ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))⌉₊ : ℕ) : ℝ) ≤ _
-    nlinarith [mul_le_mul_of_nonneg_left h3 (exp_pos ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))).le]
+    linarith only [h1, h2,
+      mul_le_mul_of_nonneg_left h3 (exp_pos ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))).le]
   -- `(d+1) Λ₀`
   have hΛh := abs_le.1 hP.Λ13h_near
   have hΛ0 : (P.Λ0 : ℝ) ≤ 33 * Lambda13 (P.N : ℝ) := by
     have h0q : (0 : ℚ) ≤ 32 * P.Λ13h := by
-      have h3 : (0 : ℝ) ≤ ((P.Λ13h : ℚ) : ℝ) := by linarith [hΛh.1]
+      have h3 : (0 : ℝ) ≤ ((P.Λ13h : ℚ) : ℝ) := by linarith only [hΛh.1, hLm0]
       have h4 : (0 : ℚ) ≤ P.Λ13h := by exact_mod_cast h3
-      linarith
+      linarith only [h4]
     have h5 := Nat.ceil_lt_add_one h0q
     have h6 : (P.Λ0 : ℝ) ≤ 32 * ((P.Λ13h : ℚ) : ℝ) + 1 := by
       unfold Params.Λ0
       exact_mod_cast h5.le
-    linarith [hΛh.2]
+    linarith only [h6, hΛh.2, hLm0]
   obtain ⟨-, hd2⟩ := Params.d_near hP hL
-  have hN1 : 1 < log (P.N : ℝ) := by have := hL.logN; linarith
+  have hN1 : 1 < log (P.N : ℝ) := by have := hL.logN; linarith only [this]
   have hUL : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
     rw [Lm_eq_Ups_ll hN1]
     have h1 := Ups_pos hN1
-    have h2 : (1 : ℝ) ≤ log (log (P.N : ℝ)) := by linarith [hll, hllN]
-    nlinarith
+    have h2 : (1 : ℝ) ≤ log (log (P.N : ℝ)) := by linarith only [hll, hllN]
+    nlinarith only [h1, h2, mul_nonneg h1.le (sub_nonneg.2 h2)]
   have hdL : ((P.d : ℝ) + 1) * P.Λ0 ≤ exp (0.01 * Lambda13 (P.N : ℝ) + 4) := by
     have hU6 := hL.U
-    have hd1 : (P.d : ℝ) + 1 ≤ Lambda13 (P.N : ℝ) := by linarith
+    have hd1 : (P.d : ℝ) + 1 ≤ Lambda13 (P.N : ℝ) := by linarith only [hd2, hUL, hU6]
     have h5 : 400 * (0.005 * Lambda13 (P.N : ℝ)) ≤ exp (0.005 * Lambda13 (P.N : ℝ)) :=
-      mul_le_exp_aux (by norm_num) (by linarith)
+      mul_le_exp_aux (by norm_num) (by linarith only [hLm0])
     have h33 : (33 : ℝ) ≤ exp 4 := exp_four_ge
     have h6 : Lambda13 (P.N : ℝ) * Lambda13 (P.N : ℝ) ≤
         exp (0.005 * Lambda13 (P.N : ℝ)) * exp (0.005 * Lambda13 (P.N : ℝ)) :=
-      mul_le_mul (by linarith) (by linarith) (by linarith) (exp_pos _).le
+      mul_le_mul (by linarith only [h5, hLm0]) (by linarith only [h5, hLm0])
+        (by linarith only [hLm0]) (exp_pos _).le
     calc ((P.d : ℝ) + 1) * P.Λ0 ≤ Lambda13 (P.N : ℝ) * (33 * Lambda13 (P.N : ℝ)) :=
-          mul_le_mul hd1 hΛ0 (Nat.cast_nonneg _) (by linarith)
+          mul_le_mul hd1 hΛ0 (Nat.cast_nonneg _) (by linarith only [hLm0])
       _ = 33 * (Lambda13 (P.N : ℝ) * Lambda13 (P.N : ℝ)) := by ring
       _ ≤ exp 4 * (exp (0.005 * Lambda13 (P.N : ℝ)) * exp (0.005 * Lambda13 (P.N : ℝ))) :=
           mul_le_mul h33 h6 (by positivity) (exp_pos _).le
@@ -3806,12 +3826,12 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
   -- `2^{r+2}`
   have h2r : (2 : ℝ) ^ (r + 2) ≤ exp (y + 2) := by
     calc (2 : ℝ) ^ (r + 2) ≤ exp 1 ^ (r + 2) :=
-          pow_le_pow_left₀ (by norm_num) (by have := add_one_le_exp (1 : ℝ); linarith) _
+          pow_le_pow_left₀ (by norm_num) (by have := add_one_le_exp (1 : ℝ); linarith only [this]) _
       _ = exp (((r + 2 : ℕ) : ℝ) * 1) := by rw [← exp_nat_mul]
-      _ ≤ _ := exp_le_exp.2 (by push_cast; linarith)
+      _ ≤ _ := exp_le_exp.2 (by push_cast; linarith only [hrJ])
   have h8 : (8 : ℝ) ≤ exp 3 := exp_three_ge
   have h65 : exp (65 * P.llN ^ 2) ≤ exp (65 * y ^ 2) :=
-    exp_le_exp.2 (by rw [hy]; nlinarith)
+    exp_le_exp.2 (by rw [hy]; nlinarith only [hll])
   have hpos1 : 0 ≤ (P.Mwed : ℝ) ^ r := by positivity
   calc 8 * (P.Kξ : ℝ) * ((P.Mwed : ℝ) ^ r * (Mpair P.N : ℝ) * (((P.d : ℝ) + 1) * P.Λ0) *
         2 ^ (r + 2)) * exp (65 * P.llN ^ 2)
@@ -3822,9 +3842,8 @@ theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r
     _ = exp (3 + (2 + 30 * y ^ 2) + (y * (2 + 45 * y ^ 2) + (0.15 * Lambda13 (P.N : ℝ) + 1) +
         (0.01 * Lambda13 (P.N : ℝ) + 4) + (y + 2)) + 65 * y ^ 2) := by
         simp only [← exp_add]
-    _ ≤ exp (Lambda13 (P.N : ℝ) / 5) := exp_le_exp.2 (by nlinarith [hy0, hy1, hy2, hLm])
+    _ ≤ exp (Lambda13 (P.N : ℝ) / 5) := exp_le_exp.2 (by nlinarith only [hy0, hy1, hy2, hLm])
 
-set_option maxHeartbeats 1000000 in
 theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, ∀ Mq eL : ℝ, 0 < Mq → 0 < eL →
       (P.Efun D.q : ℝ) ^ 2 ≤ ((w₂.2 * w₁.1 - w₂.1 * w₁.2).natAbs : ℝ) * Mq →
@@ -3910,7 +3929,7 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
         ((C.P.Mwed : ℝ) ^ D.r * Mq) := by
     rw [hmO]
     have h1 := mul_le_mul hprodR hcrR (by positivity) (by positivity)
-    nlinarith [h1]
+    linarith only [h1]
   -- (f2) `R_min`
   have hmax : max |w₁.1| |w₁.2| = w₁.1 := by
     rw [abs_of_nonneg (by omega : 0 ≤ w₁.1), abs_of_nonneg (by omega : 0 ≤ w₁.2)]
@@ -3922,10 +3941,12 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
       mul_le_mul_of_nonneg_left hpar5 (exp_pos _).le
     have h2 : exp (-32 * C.P.llN ^ 2) * exp (33 * C.P.llN ^ 2) = exp (C.P.llN ^ 2) := by
       rw [← exp_add]; congr 1; ring
-    have h3 : 2 ≤ exp (C.P.llN ^ 2) := by nlinarith [add_one_le_exp (C.P.llN ^ 2)]
+    have h3 : 2 ≤ exp (C.P.llN ^ 2) := by
+      nlinarith only [add_one_le_exp (C.P.llN ^ 2), hll,
+        mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
     have h4 : 1 ≤ (w₁.1 : ℝ) ^ C.boxN D := one_le_pow₀ haR
     have h5 : 0 ≤ exp (-32 * C.P.llN ^ 2) * (C.boxW0 D w₂ : ℝ) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left h4 h5]
+    linarith only [h1, h2, h3, mul_le_mul_of_nonneg_left h4 h5]
   have hRm : exp (-32 * C.P.llN ^ 2) * (C.boxW0 D w₂ : ℝ) * (w₁.1 : ℝ) ^ C.boxN D ≤
       2 * (C.boxRmin D w₁ w₂ : ℝ) := by
     have hfl := Nat.lt_floor_add_one (exp (-32 * C.P.llN ^ 2) * (C.boxW0 D w₂ : ℝ) *
@@ -3933,7 +3954,7 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
     rw [hmax] at hfl
     unfold PolyCtx.boxRmin
     rw [hmax]
-    linarith
+    linarith only [hfl, hxge]
   -- (f4) `GL ≤ 2^{r+2} P₁ a₂`
   have hGL := D.GL1_le w₂ C.d (by omega)
   have hAt : ∀ t : Fin D.r, |(D.astar t).2| + |(D.astar t).1| ≤ 2 * (D.astar t).1 := by
@@ -3955,7 +3976,7 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
       ((∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ)) := by
     have h1 : ((D.GL1 w₂ C.d : ℕ) : ℤ) ≤
         1 + (2 ^ D.r * ∏ t : Fin D.r, (D.astar t).1) * (2 * w₂.1) :=
-      hGL.trans (by linarith)
+      hGL.trans (by linarith only [hprodAt])
     have h2 : (D.GL1 w₂ C.d : ℝ) ≤ 1 + (2 ^ D.r * ∏ t : Fin D.r, ((D.astar t).1 : ℝ)) *
         (2 * (w₂.1 : ℝ)) := by
       have := (Int.cast_le (R := ℝ)).2 h1
@@ -3963,23 +3984,25 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
       exact this
     have h3 : (1 : ℝ) ≤ (∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ) := by
       have : (1 : ℝ) ≤ (w₂.1 : ℝ) := by exact_mod_cast (by omega : 1 ≤ w₂.1)
-      nlinarith
+      nlinarith only [hPr1, this, mul_nonneg (sub_nonneg.2 hPr1) (sub_nonneg.2 this)]
     have h4 : (1 : ℝ) ≤ 2 ^ D.r := one_le_pow₀ (by norm_num)
     calc (D.GL1 w₂ C.d : ℝ) ≤ _ := h2
       _ ≤ 2 ^ (D.r + 2) * ((∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (w₂.1 : ℝ)) := by
-          rw [pow_add]; nlinarith
+          rw [pow_add]
+          nlinarith only [h3, h4, mul_le_mul h4 h3 zero_le_one (by positivity : (0 : ℝ) ≤ 2 ^ D.r)]
   -- `M ≤ 12 K_ξ W`
   have hW := Params.W_ge hP hL
   have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by
-    obtain ⟨hm, -⟩ := Params.m_facts hP hL; linarith)) hW
+    obtain ⟨hm, -⟩ := Params.m_facts hP hL; linarith only [hm])) hW
   have hKge := Params.Kξ_ge_exp hP hL
   have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
     have h1 : (2 : ℝ) ≤ exp (29.9 * C.P.llN ^ 2) := by
-      nlinarith [add_one_le_exp (29.9 * C.P.llN ^ 2)]
-    linarith
+      nlinarith only [add_one_le_exp (29.9 * C.P.llN ^ 2), hll,
+        mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
+    linarith only [hKge, h1]
   have hKpos : 0 < C.P.Kξ := by
     have : (2 : ℝ) ≤ C.P.Kξ := hK2
-    exact_mod_cast (by linarith : (0 : ℝ) < C.P.Kξ)
+    exact_mod_cast (by linarith only [hK2] : (0 : ℝ) < C.P.Kξ)
   have hM12 : (C.P.M : ℝ) ≤ 12 * C.P.Kξ * C.P.W := by
     have h1 := Nat.lt_mul_div_succ C.P.M (by omega : 0 < 6 * C.P.Kξ)
     have h2 : (C.P.M : ℝ) < ((6 * C.P.Kξ : ℕ) : ℝ) * (((C.P.M / (6 * C.P.Kξ) : ℕ) : ℝ) + 1) := by
@@ -3987,26 +4010,26 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
     have e : C.P.W = C.P.M / (6 * C.P.Kξ) := rfl
     rw [← e] at h2
     push_cast at h2
-    nlinarith
+    nlinarith only [h2, mul_nonneg (by linarith only [hK2] : (0 : ℝ) ≤ C.P.Kξ) (sub_nonneg.2 hW1)]
   -- the positive pieces
   have hddpos : (0 : ℝ) < ((C.P.d : ℝ) + 1) * C.P.Λ0 := by
     obtain ⟨h1a, -⟩ := abs_le.1 hP.Λ13h_near
     have hl := hL.lam
-    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith
+    have h3 : (0 : ℝ) < ((C.P.Λ13h : ℚ) : ℝ) := by linarith only [h1a, hl]
     have h4 : (0 : ℚ) < C.P.Λ13h := by exact_mod_cast h3
     have : 1 ≤ C.P.Λ0 := by
       unfold Params.Λ0
       apply Nat.one_le_iff_ne_zero.2
       intro h
       have := Nat.ceil_eq_zero.1 h
-      linarith
+      linarith only [this, h4]
     have h5 : (1 : ℝ) ≤ C.P.Λ0 := by exact_mod_cast this
     positivity
   have hG1 : (1 : ℝ) ≤ (D.GL1 w₂ C.d : ℝ) := by
     have : 1 ≤ D.GL1 w₂ C.d := by unfold NodeData.GL1; omega
     exact_mod_cast this
   have hdenpos : (0 : ℝ) < ((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ) :=
-    mul_pos hddpos (by linarith)
+    mul_pos hddpos (by linarith only [hG1])
   -- final chain
   set Pr : ℝ := ∏ t : Fin D.r, ((D.astar t).1 : ℝ) with hPr
   set E : ℝ := (C.P.Efun D.q : ℝ) with hEdef
@@ -4023,18 +4046,18 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
   have haE : a ≤ E := by simp only [hadef, hEdef]; exact_mod_cast a2h
   have ha2E : a2 ≤ E := by simp only [ha2def, hEdef]; exact_mod_cast c2
   have ha2one : 1 ≤ a2 := by simp only [ha2def]; exact_mod_cast (by omega : 1 ≤ w₂.1)
-  have ha0 : 0 ≤ a := by linarith
-  have hE0 : 0 ≤ E := by linarith
-  have hPrpos : 0 < Pr := by linarith
+  have ha0 : 0 ≤ a := by linarith only [haR]
+  have hE0 : 0 ≤ E := by linarith only [haR, haE]
+  have hPrpos : 0 < Pr := by linarith only [hPr1]
   have hMw0 : 0 < Mw := by
     have h1 := Params.Mwed_ge hP hL
     have h2 : 0 < exp ((89 / 2) * log (log (C.P.N : ℝ)) ^ 2) / 4 := by positivity
-    simp only [hMwdef]; linarith
+    simp only [hMwdef]; linarith only [h1, h2]
   have hMp0 : 0 < Mp := hMpos
   have hdd0 : 0 < dd := hddpos
   have hZZ : 0 < Mw ^ D.r * Mp := by positivity
   have hKp : 0 < Mw ^ D.r * Mp * dd * 2 ^ (D.r + 2) := by positivity
-  have hK0 : 0 < Kx := by linarith
+  have hK0 : 0 < Kx := by linarith only [hK2]
   set e32 : ℝ := exp (-32 * C.P.llN ^ 2) with he32
   set e33 : ℝ := exp (-33 * C.P.llN ^ 2) with he33
   have he32p : 0 < e32 := exp_pos _
@@ -4081,7 +4104,7 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
   have hW0le : e33 * W / (dd * GLv) ≤ W0 := hpar6
   have hstepb : 24 * Kx * W * a ^ C.P.d * eL ≤ mO * (e32 * W0 * a ^ C.boxN D) := by
     have h1 : 24 * Kx * W * a ^ C.P.d * eL ≤ mO * (e32 * e33) * a ^ C.boxN D * W / (dd * GLv) :=
-      (le_div_iff₀ (mul_pos hdd0 (by linarith))).2 hmain
+      (le_div_iff₀ (mul_pos hdd0 (by linarith only [hG1]))).2 hmain
     refine h1.trans ?_
     have h2 : mO * (e32 * e33) * a ^ C.boxN D * W / (dd * GLv) =
         mO * (e32 * a ^ C.boxN D * (e33 * W / (dd * GLv))) := by
@@ -4093,7 +4116,7 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
   have hMa : (C.P.M : ℝ) * a ^ C.P.d * (1 + 2 / Kx) ≤ 24 * Kx * W * a ^ C.P.d := by
     have h1 : 1 + 2 / Kx ≤ 2 := by
       have : 2 / Kx ≤ 1 := by rw [div_le_one hK0]; exact hK2
-      linarith
+      linarith only [this]
     have h2 : (C.P.M : ℝ) * (1 + 2 / Kx) ≤ 24 * Kx * W := by
       have hM0 : (0 : ℝ) ≤ C.P.M := Nat.cast_nonneg _
       nlinarith only [mul_le_mul_of_nonneg_left h1 hM0, hM12]
@@ -4105,7 +4128,6 @@ theorem lemma_4_4_1_window_low_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P 
   nlinarith only [hfin, hstepb, hRm']
 
 
-set_option maxHeartbeats 1000000 in
 theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
       (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d * (1 + 2 / P.Kξ) * L13 P.N (-1 / 5) ≤
@@ -4143,7 +4165,6 @@ theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           gcongr
       _ = exp (-65 * C.P.llN ^ 2) := by rw [e2]; ring
 
-set_option maxHeartbeats 1000000 in
 /-- **The AP data at a point of the slice** (PDF p. 36): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
@@ -4206,20 +4227,22 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
   have hKge := Params.Kξ_ge_exp hP hL
   have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
     have h1 : (2 : ℝ) ≤ exp (29.9 * C.P.llN ^ 2) := by
-      nlinarith [add_one_le_exp (29.9 * C.P.llN ^ 2)]
-    linarith
-  have hK0 : (0 : ℝ) < C.P.Kξ := by linarith
+      nlinarith only [add_one_le_exp (29.9 * C.P.llN ^ 2), hll,
+        mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
+    linarith only [hKge, h1]
+  have hK0 : (0 : ℝ) < C.P.Kξ := by linarith only [hK2]
   have hEq1 := C.ev_Efun_pos hP hL hBq1 hqQ
   have ha0 : (0 : ℝ) < (w₁.1 : ℝ) := by exact_mod_cast (by omega : 0 < w₁.1)
   obtain ⟨hMlo, -, -⟩ := Params.M_log hP hL
   obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL
   have hMpos : (0 : ℝ) < C.P.M := by
     rcases Nat.eq_zero_or_pos C.P.M with h | h
-    · rw [h] at hMlo; simp at hMlo; linarith
+    · rw [h] at hMlo; simp at hMlo; linarith only [hMlo, hm8]
     · exact_mod_cast h
   have hMa0 : (0 : ℝ) < (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d := mul_pos hMpos (pow_pos ha0 _)
   have h1K : 1 / (C.P.Kξ : ℝ) ≤ 1 / 2 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hK2
-  have hFpos : (0 : ℝ) < (C.f c w₁.1 w₁.2 : ℝ) := by nlinarith [hFlo]
+  have hFpos : (0 : ℝ) < (C.f c w₁.1 w₁.2 : ℝ) := by
+    nlinarith only [hFlo, hMa0, h1K, mul_nonneg hMa0.le (sub_nonneg.2 h1K)]
   -- `Q_n`
   obtain ⟨Qn, hFQ, hlamQ, hQn, hXQ⟩ : ∃ Qn : ℕ, (Qn : ℤ) * C.Z0c D w₁ s c = C.f c w₁.1 w₁.2 ∧
       (Qn : ℤ) * C.lamS D w₁ w₂ s = C.lam D w₁ w₂ ∧ (Qn = D.q ∨ Qn = 1) ∧
@@ -4243,13 +4266,13 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
   have hZR : (C.Z0c D w₁ s c : ℝ) * Qn = (C.f c w₁.1 w₁.2 : ℝ) := by
     have := congrArg (fun z : ℤ => (z : ℝ)) hFQ
     simp only [Int.cast_mul, Int.cast_natCast] at this
-    linarith
+    linarith only [this]
   -- (1) positivity
   have hZpos : 0 < C.Z0c D w₁ s c := by
     have : (0 : ℝ) < (C.Z0c D w₁ s c : ℝ) := by
       by_contra h
       push Not at h
-      nlinarith [mul_nonpos_of_nonpos_of_nonneg h hQpos.le]
+      nlinarith only [mul_nonpos_of_nonpos_of_nonneg h hQpos.le, hZR, hFpos]
     exact_mod_cast this
   have hz0Z : (((C.Z0c D w₁ s c).toNat : ℕ) : ℤ) = C.Z0c D w₁ s c :=
     Int.toNat_of_nonneg hZpos.le
@@ -4261,8 +4284,9 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
     have h1 : exp (-29 * C.P.llN ^ 2) * exp (29.9 * C.P.llN ^ 2) = exp (0.9 * C.P.llN ^ 2) := by
       rw [← exp_add]; congr 1; ring
     have h2 : (2 : ℝ) ≤ exp (0.9 * C.P.llN ^ 2) := by
-      nlinarith [add_one_le_exp (0.9 * C.P.llN ^ 2)]
-    nlinarith [mul_le_mul_of_nonneg_left hKge (exp_pos (-29 * C.P.llN ^ 2)).le]
+      nlinarith only [add_one_le_exp (0.9 * C.P.llN ^ 2), hll,
+        mul_nonneg (sub_nonneg.2 hll) (sub_nonneg.2 hll)]
+    linarith only [h1, h2, mul_le_mul_of_nonneg_left hKge (exp_pos (-29 * C.P.llN ^ 2)).le]
   have hclose : |(((C.Z0c D w₁ s c).toNat : ℕ) : ℝ) - C.Xs D w₁ s| ≤
       exp (-29 * C.P.llN ^ 2) * C.Xs D w₁ s := by
     rw [hz0R]
@@ -4275,7 +4299,7 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
       have e2 : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 + 2 / C.P.Kξ) =
           C.P.M * (w₁.1 : ℝ) ^ C.P.d + 2 / C.P.Kξ * (C.P.M * (w₁.1 : ℝ) ^ C.P.d) := by ring
       have h0 : 0 ≤ 1 / (C.P.Kξ : ℝ) := by positivity
-      constructor <;> nlinarith [mul_le_mul_of_nonneg_right
+      constructor <;> nlinarith only [hFlo, hFhi, e1, e2, mul_le_mul_of_nonneg_right
         (show 1 / (C.P.Kξ : ℝ) ≤ 2 / C.P.Kξ by
           rw [div_le_div_iff_of_pos_right hK0]; norm_num) hMa0.le]
     have key : |(C.Z0c D w₁ s c : ℝ) - C.Xs D w₁ s| * Qn ≤
@@ -4313,7 +4337,8 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
         rcases hQn with h | h
         · rw [h]; exact hq1
         · simp [h]
-      nlinarith [Nat.cast_nonneg (α := ℝ) (C.mAPs D w₁ w₂ s)]
+      nlinarith only [this, Nat.cast_nonneg (α := ℝ) (C.mAPs D w₁ w₂ s),
+        mul_nonneg (Nat.cast_nonneg (α := ℝ) (C.mAPs D w₁ w₂ s)) (sub_nonneg.2 this)]
     exact this.trans hlamle
   have hj : D.j < C.P.J := hNH'.1
   refine ⟨hZpos, hclose, ?_, ?_⟩
@@ -4343,7 +4368,7 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
       nlinarith only [h1, mul_le_mul_of_nonneg_right he200 hXs0.le, hXs0]
     have hlogdiff : |log ((C.Z0c D w₁ s c : ℝ)) - log (C.Xs D w₁ s)| ≤ 1 / 100 := by
       have h1 := abs_log_sub_le (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2) hz_half
-        (by linarith : C.Xs D w₁ s / 2 ≤ C.Xs D w₁ s)
+        (by linarith only [hXs0] : C.Xs D w₁ s / 2 ≤ C.Xs D w₁ s)
       refine h1.trans ?_
       rw [hz0R] at hclose
       rw [div_le_iff₀ (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2)]
@@ -4408,7 +4433,7 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
         rw [this]
         exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
       have hmAP : Params.mAP D.anc w₁ w₂ = (C.lam D w₁ w₂).natAbs := by
-        have hcr' : w₂.2 * w₁.1 - w₁.2 * w₂.1 = D.q * crZ := by linarith
+        have hcr' : w₂.2 * w₁.1 - w₁.2 * w₂.1 = D.q * crZ := by linarith only [hcr]
         have hcr2 : (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs = D.q * crZ.natAbs := by
           rw [hcr', Int.natAbs_mul, Int.natAbs_natCast]
         have hmA : Params.mAP D.anc w₁ w₂ = 3 * D.q * (∏ t : Fin D.r, D.anc.Δ t w₁) *
@@ -4482,7 +4507,6 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
       have h4 : exp (-29 * C.P.llN ^ 2) ≤ 1 := by linarith only [he200]
       nlinarith only [h3, mul_nonneg (sub_nonneg.2 h4) (mul_nonneg hmO0 hR0)]
 
-set_option maxHeartbeats 1000000 in
 /-- **The AP data at a point of the slice, AP-admissible pairs** (PDF p. 36): `ap_pt_gen` with
 `e_L = L_N(1/3, −1/5)` (`window_low`) and the `S_bad` hypothesis from admissibility. -/
 theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
@@ -4660,7 +4684,6 @@ theorem not_dvd_three (hP : C.P.Spec) (hL : LargeN C.P.N) {q : ℕ} (hBq : C.P.B
 
 end PolyCtx
 
-set_option maxHeartbeats 1000000 in
 /-- **Arithmetic of the one-parameter shift** (PDF p. 36): `W₀′ ≥ L_N(2/3, 6.8)`, so
 `1/(2W₀′+1)`, `1/q ≤ L_N(1/3,−5)/2`, `ε_lip ≤ 1/16`; and `E_q < q` (Lemma 2.8). -/
 theorem lemma_4_4_1_bad_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
@@ -4875,7 +4898,6 @@ theorem lemma_4_4_1_bad_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     have h2 : (C.P.Efun D.q : ℝ) < D.q := by linarith
     exact_mod_cast h2
 
-set_option maxHeartbeats 1000000 in
 open Classical in
 /-- **`P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` are small** (PDF pp. 36–37): outside a
 set `E_q ⊆ A_clean` of size `≤ 1` (the `a` with `q² ∣ Δ_{t₀}(a)`), shifting `f_{c̃}` by
@@ -4996,15 +5018,19 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     have hE0 : (0 : ℤ) ≤ C.P.Efun D.q := by positivity
     have hEE : (C.P.Efun D.q : ℤ) * C.P.Efun D.q < (D.q : ℤ) ^ 2 := by
       have := hEq
-      nlinarith
-    have p1 : 4 * (w.1 * w'.2) ≤ (C.P.Efun D.q : ℤ) * C.P.Efun D.q := by nlinarith
-    have p2 : 4 * (w'.1 * w.2) ≤ (C.P.Efun D.q : ℤ) * C.P.Efun D.q := by nlinarith
-    have p3 : 0 ≤ w.1 * w'.2 := by nlinarith
-    have p4 : 0 ≤ w'.1 * w.2 := by nlinarith
+      nlinarith only [this, hE0]
+    have p1 : 4 * (w.1 * w'.2) ≤ (C.P.Efun D.q : ℤ) * C.P.Efun D.q := by
+      nlinarith only [mul_nonneg (sub_nonneg.2 a1E) (by linarith only [b2] : (0 : ℤ) ≤ 4 * w'.2),
+        mul_nonneg (sub_nonneg.2 b2E) hE0]
+    have p2 : 4 * (w'.1 * w.2) ≤ (C.P.Efun D.q : ℤ) * C.P.Efun D.q := by
+      nlinarith only [mul_nonneg (sub_nonneg.2 a2E) (by linarith only [b1] : (0 : ℤ) ≤ 4 * w.2),
+        mul_nonneg (sub_nonneg.2 b1E) hE0]
+    have p3 : 0 ≤ w.1 * w'.2 := mul_nonneg (by omega) (by omega)
+    have p4 : 0 ≤ w'.1 * w.2 := mul_nonneg (by omega) (by omega)
     have habs : |Dd| < (D.q : ℤ) ^ 2 := by
-      rw [abs_lt]; constructor <;> rw [hDd] <;> nlinarith
+      rw [abs_lt]; constructor <;> rw [hDd] <;> linarith only [p1, p2, p3, p4, hEE]
     have hD0 : Dd = 0 := Int.eq_zero_of_abs_lt_dvd dD habs
-    have heq : w.1 * w'.2 = w'.1 * w.2 := by rw [hDd] at hD0; linarith
+    have heq : w.1 * w'.2 = w'.1 * w.2 := by rw [hDd] at hD0; linarith only [hD0]
     have hc1 : IsCoprime w.1 w.2 := Int.isCoprime_iff_gcd_eq_one.2 g1
     have hc2 : IsCoprime w'.1 w'.2 := Int.isCoprime_iff_gcd_eq_one.2 g2
     have k1 : w.1 ∣ w'.1 := hc1.dvd_of_dvd_mul_right ⟨w'.2, by rw [← heq]⟩
@@ -5012,10 +5038,10 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     have ha : w.1 = w'.1 := Int.dvd_antisymm (by omega) (by omega) k1 k2
     have hb : w.2 = w'.2 := by
       rw [← ha] at heq
-      have : w.1 * (w'.2 - w.2) = 0 := by linarith
+      have : w.1 * (w'.2 - w.2) = 0 := by linarith only [heq]
       rcases mul_eq_zero.1 this with h | h
       · omega
-      · linarith
+      · linarith only [h]
     exact Prod.ext ha hb
   · intro w hw s
     obtain ⟨hwA, hwE⟩ := Finset.mem_sdiff.1 hw
@@ -5067,7 +5093,7 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
             exact Nat.mul_le_mul hμ hx0'
       have hΔ1 : 1 ≤ D.q * W' * G := Nat.mul_pos (Nat.mul_pos hqp.pos hW1) hG1
       have hlip : ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((D.q * W' * G : ℕ) : ℝ) / C.P.W ≤ 1 / 2 := by
-        linarith [hlipb]
+        linarith only [hlipb]
       set S := (C.sl D s).filter fun c => (D.q : ℤ) ∣ C.Z0c D w s c with hSdef
       set Φ : C.Vec → ℝ := fun c => if c ∈ S then 1 else 0 with hΦdef
       have hΦ : ∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1 := by
@@ -5128,9 +5154,9 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         have h5 : X * (2 * (W' : ℝ) + 1) = (2 * (W' : ℝ) + 1) / D.q + 1 := by
           rw [hXdef]; field_simp
         have h6 : 2 * (W' : ℝ) / D.q ≤ (2 * (W' : ℝ) + 1) / D.q :=
-          div_le_div_of_nonneg_right (by linarith) hqR.le
+          div_le_div_of_nonneg_right (by linarith only []) hqR.le
         rw [h5]
-        linarith
+        linarith only [h1, h2, h3, h4, h6]
       have hZ : C.Z0 (C.sl D s) ≠ 0 := hZpos.ne'
       have hUB : C.E0 (C.sl D s) (C.boxAvg 0 W'
           (fun x : Fin (0 + 1) → ℤ => (μ * x 0) • C.v0 D) Φ) ≤ X := by
@@ -5149,22 +5175,23 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       have hX : X ≤ L13 C.P.N (-5) := by
         rw [hXdef]
         have e1 : 1 / (D.q : ℝ) ≤ L13 C.P.N (-5) / 2 := by
-          rw [div_le_div_iff₀ hqR (by norm_num)]; linarith
+          rw [div_le_div_iff₀ hqR (by norm_num)]; linarith only [hqL]
         have e2 : 1 / (2 * (W' : ℝ) + 1) ≤ L13 C.P.N (-5) / 2 := by
-          rw [div_le_div_iff₀ hWR (by norm_num)]; linarith
-        linarith
+          rw [div_le_div_iff₀ hWR (by norm_num)]; linarith only [hWL]
+        linarith only [e1, e2]
       have hE0 : 0 ≤ C.E0 (C.sl D s) Φ := C.E0_nonneg fun c _ => (hΦ c).1
       have hexp : exp ε ≤ 9 / 8 := by
-        have := exp_le_one_add_two hε0 (by linarith)
-        linarith
-      have hlo' : exp (-ε) * C.E0 (C.sl D s) Φ ≤ 2 * L13 C.P.N (-5) := by linarith
+        have := exp_le_one_add_two hε0 (by linarith only [hlip])
+        linarith only [this, hlipb]
+      have hlo' : exp (-ε) * C.E0 (C.sl D s) Φ ≤ 2 * L13 C.P.N (-5) := by
+        linarith only [hlo, hUB, hX, hε5]
       have hEbound : C.E0 (C.sl D s) Φ ≤ 3 * L13 C.P.N (-5) := by
         have h1 : C.E0 (C.sl D s) Φ = exp ε * (exp (-ε) * C.E0 (C.sl D s) Φ) := by
           rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
         rw [h1]
         calc exp ε * (exp (-ε) * C.E0 (C.sl D s) Φ) ≤ 9 / 8 * (2 * L13 C.P.N (-5)) :=
               mul_le_mul hexp hlo' (mul_nonneg (exp_pos _).le hE0) (by norm_num)
-          _ ≤ 3 * L13 C.P.N (-5) := by linarith
+          _ ≤ 3 * L13 C.P.N (-5) := by linarith only [hε5]
       rw [hEΦ, div_le_iff₀ hZpos] at hEbound
       exact hEbound
     -- the three cases
@@ -8841,7 +8868,6 @@ theorem lemma_4_4_1_adm_numeric : EvParams fun P =>
   · nlinarith only [hl1, mul_nonneg hε0 (mul_nonneg hs1 ho1), hε0]
   · nlinarith only [hl2, mul_nonneg hε0 (mul_nonneg hs2 ho2), hε0]
 
-set_option maxHeartbeats 1000000 in
 /-- **L4.4(1) step (first moment, upper)** (PDF pp. 35–36): shift parametrization by
 `P_anc`, Proposition 2.4, Lemma 3.5(4)(a),(3) and Lemma 4.2(3)(a),(4) give
 `E_{U_S}[U_a] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a)` and the same for `V_a` on `U_O`; the product law
@@ -9365,7 +9391,6 @@ theorem PolyCtx.card_clean_le (C : PolyCtx) (D : NodeData) (A : Finset (ℤ × �
     _ ≤ C.μnode D * L13 C.P.N 1.94 := mul_le_mul_of_nonneg_right h1 (exp_pos _).le
 
 -- The assembly (pair classification, variance, Chebyshev) is one long proof.
-set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L4.4(1)** local second-moment concentration at algebraic nodes, under
 `P_Lap(·|U_S ∩ L̃_N) ⊗ P_Lap(·|U_O ∩ L̃_N)` (`lap = true`) and under `P₀(·|U_S) ⊗ P₀(·|U_O)`
@@ -9418,13 +9443,14 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
   have he0 : ∀ w, 0 ≤ e w := fun w => C.E2_nonneg fun _ _ _ _ => hX0 w _ _
   have hup' := hup C rfl D A hset lap
   have hμpos : 0 < C.μnode D := lt_of_lt_of_le (exp_pos _) hμ
-  have he26 : exp (-26 * C.P.llN ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith [sq_nonneg C.P.llN])
+  have he26 : exp (-26 * C.P.llN ^ 2) ≤ 1 :=
+    exp_le_one_iff.2 (by nlinarith only [sq_nonneg C.P.llN])
   have hνsum := C.sum_νν_le hA
   -- `|A_clean| ≤ μ L_N(1/3,1.94)`
   have hAcard : (A.card : ℝ) ≤ C.μnode D * L13 C.P.N 1.94 :=
     C.card_clean_le D A (hnu C rfl D A hset).2.1 (C.A_subset_latBoxPrim hA)
   -- conclusion 1
-  refine ⟨fun w hw => by have := hup' w hw; unfold PolyCtx.νν at this; linarith, ?_, ?_⟩
+  refine ⟨fun w hw => by have := hup' w hw; unfold PolyCtx.νν at this; linarith only [this], ?_, ?_⟩
   swap
   · -- conclusion 3 (`E_sk`)
     rw [C.E2_sum]
@@ -9455,17 +9481,18 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
           Finset.sum_le_sum fun w hw => hup' w hw
       _ = (1 + exp (-26 * C.P.llN ^ 2)) * ∑ w ∈ A, C.νν D w := by rw [Finset.mul_sum]
       _ ≤ 2 * C.μnode D := by
-          have := Finset.sum_nonneg fun w (_ : w ∈ A) => C.νν_nonneg D w
-          nlinarith
-  have hm_lo : 5 / 6 * C.μnode D ≤ m := by nlinarith
+          have h0 := Finset.sum_nonneg fun w (_ : w ∈ A) => C.νν_nonneg D w
+          linarith only [mul_nonneg (sub_nonneg.2 he26) h0, h0, hνsum]
+  have hm_lo : 5 / 6 * C.μnode D ≤ m := by
+    nlinarith only [hlow', n1, hμpos, mul_nonneg (sub_nonneg.2 n1) hμpos.le]
   have hZ : C.Z0 U ≠ 0 ∧ C.Z0 U' ≠ 0 := by
     by_contra h
     rw [← not_or, not_not] at h
     have : m = 0 := C.E2_of_Z0_eq_zero h _
-    linarith
+    linarith only [this, hm_lo, hμpos]
   set t := m - C.μnode D / 2 with ht_def
-  have ht : C.μnode D / 3 ≤ t := by linarith
-  have htpos : 0 < t := by linarith
+  have ht : C.μnode D / 3 ≤ t := by linarith only [hm_lo, ht_def]
+  have htpos : 0 < t := by linarith only [ht, hμpos]
   have hev : (fun cS cO => if ∑ w ∈ A, C.Xa D w cS cO < C.μnode D / 2 then (1 : ℝ) else 0) =
       fun cS cO => if C.Zclean D A cS cO < m - t then 1 else 0 := by
     funext cS cO; unfold PolyCtx.Zclean; congr 2; ring
@@ -9510,15 +9537,15 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       C.E2_mono fun cS _ cO _ => mul_le_of_le_one_left (hX0 w₂ cS cO) (hX1 w₁ hw₁ cS cO)
     simp only [hB]
     by_cases h12 : w₂ ∈ ({w₁} : Finset (ℤ × ℤ))
-    · rw [PolyCtx.iv_of h12]; linarith
+    · rw [PolyCtx.iv_of h12]; linarith only [hle1, t0, t2, t3, t4, t5, t6]
     by_cases h1 : w₁ ∈ Eq
-    · rw [PolyCtx.iv_of h1]; linarith
+    · rw [PolyCtx.iv_of h1]; linarith only [hle2, t0, t1, t3, t4, t5, t6]
     by_cases h2 : w₂ ∈ Eq
-    · rw [PolyCtx.iv_of h2]; linarith
+    · rw [PolyCtx.iv_of h2]; linarith only [hle1, t0, t1, t2, t4, t5, t6]
     have hne : w₁ ≠ w₂ := fun h => h12 (by rw [h, Finset.mem_singleton])
     by_cases had : C.P.APAdmissible D.anc w₁ w₂
     · have := hadm' lap w₁ (Finset.mem_sdiff.2 ⟨hw₁, h1⟩) w₂ (Finset.mem_sdiff.2 ⟨hw₂, h2⟩) had
-      linarith
+      linarith only [this, t1, t2, t3, t4, t5, t6]
     unfold Params.APAdmissible at had
     by_cases hdet : (C.P.Efun D.anc.q : ℝ) ^ 2 / Mpair C.P.N ≤
         (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs
@@ -9527,13 +9554,13 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       have hmem : w₁ ∈ C.P.classA D.anc A w₂ := by
         unfold Params.classA
         exact Finset.mem_filter.2 ⟨Finset.mem_erase.2 ⟨hne, hw₁⟩, hf⟩
-      rw [PolyCtx.iv_of hmem]; linarith
+      rw [PolyCtx.iv_of hmem]; linarith only [hle2, t0, t1, t2, t3, t5, t6]
     · have hmem : w₁ ∈ C.P.classB D.anc A w₂ := by
         unfold Params.classB
         exact Finset.mem_filter.2 ⟨Finset.mem_erase.2 ⟨hne, hw₁⟩, not_le.1 hdet⟩
       rw [PolyCtx.iv_of hmem, PolyCtx.iv_of hmem]
       have := hclose C rfl D A hset lap w₂ hw₂ w₁ hmem
-      linarith
+      linarith only [this, t0, t1, t2, t3, t4]
   -- counting facts
   set A0 := C.P.latBoxPrim D.anc.q D.anc.rq
   set K10 := (log (C.P.N : ℝ)) ^ 10
@@ -9544,7 +9571,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       rw [Finset.not_nonempty_iff_eq_empty] at h
       have : C.μnode D = 0 := by unfold PolyCtx.μnode; rw [show D.q = D.anc.q from rfl,
         show D.rq = D.anc.rq from rfl]; simp only [A0] at h; rw [h, Finset.sum_empty]
-      linarith
+      linarith only [this, hμpos]
     exact_mod_cast this.card_pos
   have hνmax : ∀ w ∈ A, C.νν D w ≤ K10 * C.μnode D / A0.card := by
     intro w hw
@@ -9552,7 +9579,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
     have h := Finset.sum_le_sum fun w' (hw' : w' ∈ A0) => hcmp w (hAA0 hw) w' hw'
     rw [Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum] at h
     have : C.μnode D = ∑ w' ∈ A0, C.νν D w' := rfl
-    rw [this]; linarith
+    rw [this]; linarith only [h]
   have hcardA : (A.card : ℝ) ≤ A0.card := by exact_mod_cast Finset.card_le_card hAA0
   have hEq1 : ((A ∩ Eq).card : ℝ) ≤ 1 := by
     have := Finset.card_le_card (Finset.inter_subset_right : A ∩ Eq ⊆ Eq)
@@ -9580,7 +9607,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       exact Finset.mem_filter.2 (Finset.mem_filter.1 this)
     exact_mod_cast Finset.card_le_card this
   -- the six sums
-  have hm0 : 0 ≤ m := by linarith
+  have hm0 : 0 ≤ m := by linarith only [hm_lo, hμpos]
   have s0 : ∑ w₁ ∈ A, ∑ w₂ ∈ A, (1 + 25 * x) * e w₁ * e w₂ = (1 + 25 * x) * m ^ 2 := by
     rw [hm_eq, sq, Finset.sum_mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w₁ _ => ?_
@@ -9593,15 +9620,15 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
     have : ((A ∩ {w₁}).card : ℝ) ≤ 1 := by
       have := Finset.card_le_card (Finset.inter_subset_right : A ∩ {w₁} ⊆ {w₁})
       rw [Finset.card_singleton] at this; exact_mod_cast this
-    nlinarith [he0 w₁]
+    nlinarith only [mul_nonneg (sub_nonneg.2 this) (he0 w₁)]
   have s2 : ∑ w₁ ∈ A, ∑ w₂ ∈ A, PolyCtx.iv (w₁ ∈ Eq) (e w₂) ≤ m := by
     rw [Finset.sum_comm, hm_eq]
     refine Finset.sum_le_sum fun w₂ _ => ?_
-    rw [PolyCtx.sum_iv_mem]; nlinarith [he0 w₂]
+    rw [PolyCtx.sum_iv_mem]; nlinarith only [mul_nonneg (sub_nonneg.2 hEq1) (he0 w₂)]
   have s3 : ∑ w₁ ∈ A, ∑ w₂ ∈ A, PolyCtx.iv (w₂ ∈ Eq) (e w₁) ≤ m := by
     rw [hm_eq]
     refine Finset.sum_le_sum fun w₁ _ => ?_
-    rw [PolyCtx.sum_iv_mem]; nlinarith [he0 w₁]
+    rw [PolyCtx.sum_iv_mem]; nlinarith only [mul_nonneg (sub_nonneg.2 hEq1) (he0 w₁)]
   have s4 : ∑ w₁ ∈ A, ∑ w₂ ∈ A, PolyCtx.iv (w₁ ∈ C.P.classA D.anc A w₂) (e w₂) ≤
       L13 C.P.N 1.50 * m := by
     rw [Finset.sum_comm, hm_eq, Finset.mul_sum]
@@ -9614,7 +9641,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
     rw [Finset.sum_comm, hm_eq, Finset.mul_sum]
     refine Finset.sum_le_sum fun w₂ hw₂ => ?_
     have hK : 0 ≤ K10 * C.μnode D / A0.card := by
-      have := C.νν_nonneg D w₂; have := hνmax w₂ hw₂; linarith
+      have h1 := C.νν_nonneg D w₂; have h2 := hνmax w₂ hw₂; linarith only [h1, h2]
     calc ∑ w₁ ∈ A, PolyCtx.iv (w₁ ∈ C.P.classB D.anc A w₂) (L8 * C.νν D w₁ * e w₂)
         ≤ ∑ w₁ ∈ A, PolyCtx.iv (w₁ ∈ C.P.classB D.anc A w₂)
             (L8 * (K10 * C.μnode D / A0.card) * e w₂) := by
@@ -9659,7 +9686,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       L13 C.P.N 1.50 * m + L13 C.P.N (-0.06) * K10 * C.μnode D * m +
       100 * L13 C.P.N (-1.12) * C.μnode D ^ 2 := by
     simp only [hB, Finset.sum_add_distrib]
-    linarith
+    linarith only [s0, s1, s2, s3, s4, s5, s6]
   have hE2 : C.E2 U U' (fun cS cO => C.Zclean D A cS cO ^ 2) ≤ ∑ w₁ ∈ A, ∑ w₂ ∈ A, B w₁ w₂ := by
     rw [hZ2]
     exact Finset.sum_le_sum fun w₁ hw₁ => Finset.sum_le_sum fun w₂ hw₂ => hpair w₁ hw₁ w₂ hw₂
@@ -9678,7 +9705,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
       have h := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm0 hm_up 2)
         (by positivity : 0 ≤ 25 * x)
       have : (2 * μ) ^ 2 = 4 * μ ^ 2 := by ring
-      rw [this] at h; linarith
+      rw [this] at h; linarith only [h]
     have h2 := mul_le_mul_of_nonneg_left hm_up (by positivity : 0 ≤ 3 + L15)
     have h3 := mul_le_mul_of_nonneg_left hm_up (by positivity : 0 ≤ L06 * K10 * μ)
     have e3 : L06 * K10 * μ * (2 * μ) = 2 * (L06 * K10) * μ ^ 2 := by ring
@@ -9688,7 +9715,7 @@ theorem lemma_4_4_1 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
         100 * L13 C.P.N (-1.12) * μ ^ 2 - m ^ 2 =
         25 * x * m ^ 2 + (3 + L15) * m + L06 * K10 * μ * m + 100 * L13 C.P.N (-1.12) * μ ^ 2 := by
       ring
-    linarith
+    linarith only [hE2, hsumB, e1, h1, h2, h3, hV]
   have hL112 : 0 ≤ L13 C.P.N (-1.12) := (exp_pos _).le
   have hV0 : 0 ≤ V := by positivity
   have hμ3 : 0 < μ / 3 := div_pos hμpos (by norm_num)
