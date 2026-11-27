@@ -1086,4 +1086,98 @@ theorem lgS_spec (hS : 2 ≤ S₀) {a b c d : ℤ} (he : Ent S₀ (a, b) (c, d))
 
 end Pass
 
+/-! ### From `Spec` to `runFr` -/
+
+theorem spec_runFr {p : Prog} {P Q : Frame → Prop} {T S : ℕ}
+    (h : Spec p.procs (p.procs.getD p.main .skip) P Q T S) {fr : Frame} (hP : P fr)
+    (ω : ℕ → Bool) :
+    ∃ r, p.runFr fr ω = some r ∧ ∃ fr' : Frame, r.out = fr'.getAr 0 ∧ Q fr' ∧ r.time ≤ T ∧
+      r.space ≤ S := by
+  obtain ⟨o, ⟨f, he⟩, -, hq, ht, hs⟩ := h ω 0 fr hP
+  generalize hs0 : p.procs.getD p.main .skip = s0 at he
+  have key : ∀ fuel, p.runFuelFr fr ω fuel = (exec p.procs ω fuel s0 fr 0).map
+      (fun o => (⟨o.fr.getAr 0, o.time, o.space⟩ : Result)) := by
+    intro fuel; rw [← hs0]; rfl
+  have hH : p.HaltsFr fr ω := ⟨f, by rw [key, he]; rfl⟩
+  have hr : p.runFr fr ω = p.runFuelFr fr ω (Nat.find hH) := by
+    simp [Prog.runFr, hH]
+  obtain ⟨o0, ho0⟩ : ∃ o0, exec p.procs ω (Nat.find hH) s0 fr 0 = some o0 := by
+    have := Nat.find_spec hH
+    rw [key] at this
+    cases hx : exec p.procs ω (Nat.find hH) s0 fr 0 with
+    | none => simp [hx] at this
+    | some o0 => exact ⟨o0, rfl⟩
+  have hoo : o0 = o := by
+    have h1 := exec_mono p.procs ω _ ho0
+      (Nat.find_min' hH (by rw [key, he]; rfl) : Nat.find hH ≤ f)
+    rw [he] at h1
+    exact (Option.some.inj h1).symm
+  subst hoo
+  refine ⟨⟨o0.fr.getAr 0, o0.time, o0.space⟩, ?_, o0.fr, rfl, hq, ht, hs⟩
+  rw [hr, key, ho0]
+  rfl
+
+/-! ### Real bounds -/
+
+theorem size_Zb_le (S₀ : ℕ) : Nat.size (Zb S₀) ≤ 6 * Nat.size S₀ + 10 := by
+  rw [Nat.size_le]
+  have h1 : S₀ < 2 ^ Nat.size S₀ := Nat.lt_size_self S₀
+  have h2 : S₀ ^ 6 < (2 ^ Nat.size S₀) ^ 6 := Nat.pow_lt_pow_left h1 (by norm_num)
+  have h3 : (2 ^ Nat.size S₀) ^ 6 = 2 ^ (6 * Nat.size S₀) := by rw [← pow_mul]; ring_nf
+  rw [h3] at h2
+  have h4 : 2 ^ (6 * Nat.size S₀ + 10) = 1024 * 2 ^ (6 * Nat.size S₀) := by
+    rw [pow_add]; ring
+  unfold Zb
+  rw [h4]
+  omega
+
+theorem wordW_Zb_le (S₀ : ℕ) : wordW (Zb S₀) ≤ 64 * (6 * Nat.size S₀ + 10) + 1 := by
+  unfold wordW
+  have hz : Zb S₀ + 1 ≤ 2 ^ (6 * Nat.size S₀ + 10) := Nat.size_le.1 (size_Zb_le S₀)
+  have : (Zb S₀ + 1) ^ 64 ≤ 2 ^ (64 * (6 * Nat.size S₀ + 10)) := by
+    calc (Zb S₀ + 1) ^ 64 ≤ (2 ^ (6 * Nat.size S₀ + 10)) ^ 64 := Nat.pow_le_pow_left hz 64
+      _ = _ := by rw [← pow_mul]; ring_nf
+  have h2 : (Zb S₀ + 1) ^ 64 < 2 ^ (64 * (6 * Nat.size S₀ + 10) + 1) :=
+    this.trans_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  exact Nat.size_le.2 h2
+
+theorem Cs_le {S₀ : ℕ} (hS : 2 ≤ S₀) : Cs (Zb S₀) ≤ 10 ^ 8 * Nat.size S₀ ^ 2 := by
+  have hL : 2 ≤ Nat.size S₀ := by
+    have : 2 ≤ Nat.size S₀ := Nat.lt_size.2 (by simpa using hS)
+    exact this
+  set L := Nat.size S₀
+  have h1 := size_Zb_le S₀
+  have h2 := wordW_Zb_le S₀
+  unfold Cs Fb
+  set W := wordW (Zb S₀)
+  have hF : Nat.size (Zb S₀) ≤ 6 * L + 10 := h1
+  have hW : W ≤ 384 * L + 641 := by omega
+  have hq : (W + 1) ^ 2 ≤ (384 * L + 642) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+  nlinarith
+
+theorem Tlg_le {S₀ : ℕ} (hS : 2 ≤ S₀) : Tlg S₀ ≤ 10 ^ 11 * Nat.size S₀ ^ 3 := by
+  have hL : 2 ≤ Nat.size S₀ := Nat.lt_size.2 (by simpa using hS)
+  set L := Nat.size S₀
+  have hC := Cs_le hS
+  have hK : K0 S₀ ≤ 4 * L + 3 := by
+    unfold K0
+    have : Nat.size (2 * S₀ ^ 2) ≤ 2 * L + 1 := by
+      rw [Nat.size_le]
+      have h1 : S₀ < 2 ^ L := Nat.lt_size_self S₀
+      have h2 : S₀ ^ 2 < (2 ^ L) ^ 2 := Nat.pow_lt_pow_left h1 (by norm_num)
+      have h3 : (2 ^ L) ^ 2 = 2 ^ (2 * L) := by rw [← pow_mul]; ring_nf
+      rw [h3] at h2
+      have h4 : 2 ^ (2 * L + 1) = 2 * 2 ^ (2 * L) := by rw [pow_succ]; ring
+      rw [h4]; omega
+    omega
+  have : Tlg S₀ ≤ Cs (Zb S₀) * (54 + 48 * L) := by
+    unfold Tlg Tmid Tbody
+    nlinarith [Nat.zero_le (Cs (Zb S₀)), Nat.mul_le_mul_left (Cs (Zb S₀)) hK]
+  calc Tlg S₀ ≤ Cs (Zb S₀) * (54 + 48 * L) := this
+    _ ≤ (10 ^ 8 * L ^ 2) * (54 + 48 * L) := Nat.mul_le_mul_right _ hC
+    _ ≤ _ := by nlinarith [pow_pos (by omega : 0 < L) 3]
+
+theorem Fb_le (S₀ : ℕ) : Fb (Zb S₀) ≤ 96 * Nat.size S₀ + 178 := by
+  unfold Fb; have := size_Zb_le S₀; omega
+
 end IntegerFactorization.LG
