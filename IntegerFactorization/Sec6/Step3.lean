@@ -1055,14 +1055,37 @@ theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C
   rw [Fin.coe_castSucc] at this
   rw [this]
 
-/-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃` with
-`gcd(c_d, N) = 1`: `f̃` is irreducible (Lemma 4.2(1), `fX` irreducible, rescaled), `d` is odd `≥ 3`,
-`c_d ≥ M + 1 ≥ 1`; so `K = ℚ[X]/(f̃)`, `θ = X` (integral, `f̃` monic) is a `FormField` with
-`minpoly_ℤ θ = f̃` (Gauss), `Matches C c F`. -/
+/-- **Generic number-field construction** (T0.7): the coefficient vector `c̃` of a degree-`d`
+polynomial `f_{c̃}` irreducible over `ℚ` (`d` odd `≥ 3`, `c_d ≥ 1`) is matched by a `FormField`:
+`K = ℚ[X]/(f)`, `α = X`, `θ = c_d α` is integral (root of the monic `f̃(X) = c_d^{d−1} f(X/c_d)`),
+`ℚ(θ) = K` has degree `d`, and `minpoly_ℤ θ = f̃` (`minpoly_ℚ θ ∣ f̃` are monic of degree `d`;
+Gauss). -/
+theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
+    (hirr : Irreducible ((C.fX c).map (Int.castRingHom ℚ))) (hodd : Odd C.d) (hd3 : 3 ≤ C.d)
+    (hcd : 1 ≤ C.cd c) : ∃ F : FormField, F.Hyp ∧ Matches C c F := by
+  sorry
+
+/-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃`:
+`f_{c̃}` is irreducible over `ℚ` (Lemma 4.2(1)), `d` is odd `≥ 3`, `c_d ≥ M + 1 ≥ 1`. -/
 theorem step_6_3_form_exists : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt,
       Int.gcd (C.cd c) C.N = 1 → ∃ F : FormField, F.Hyp ∧ Matches C c F := by
-  sorry
+  obtain ⟨N₁, h1⟩ := lemma_4_2_1
+  obtain ⟨N₂, h2⟩ := shift_basic
+  refine ⟨max N₁ N₂, fun P hP hN hB C hCP hC c hc _ => ?_⟩
+  subst hCP
+  obtain ⟨-, -, hirr, -, hMcd, -⟩ := h1 C.P hP (by omega) C rfl hC c hc
+  obtain ⟨hd2, -, -⟩ := h2 C.P hP (by omega)
+  have hodd : Odd C.d := Params.d_odd (P := C.P)
+  have hd3 : 3 ≤ C.d := by
+    obtain ⟨k, hk⟩ := hodd
+    show 3 ≤ C.P.d
+    have : C.d = C.P.d := rfl
+    omega
+  have hcd : 1 ≤ C.cd c := by
+    have : (0 : ℤ) ≤ C.P.M := Int.natCast_nonneg _
+    unfold PolyCtx.cd; omega
+  exact exists_formField_of_irred C c hirr hodd hd3 hcd
 
 /-- **T6.3 step (coefficient bound)** (Lemma 4.2(1), `paper.txt:3484`): the coefficients of
 `f_{c̃}` for `c̃ ∈ B̃` satisfy `|c_i| ≤ 2M` (`c_i = c̄_i + 3 c̃_i`, `c̄_i < 3`, `|c̃_i| ≤ W ≪ M`,
