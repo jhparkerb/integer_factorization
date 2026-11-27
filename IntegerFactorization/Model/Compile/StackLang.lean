@@ -1,0 +1,298 @@
+import Mathlib.Data.Nat.Nth
+import IntegerFactorization.Model.TM2Machine
+import IntegerFactorization.Model.Compile.Resample
+
+/-!
+# `SM`: structured multi-stack programs, and their compilation to `LVMachine` (skeleton)
+
+The intermediate language of the compilation theorem (design note `docs/design/compile.md`, §3).
+An `SM.Program` has finitely many stacks over one finite alphabet, a finite register, and a
+table of procedures written with `seq`/`ite`/`while`/`call` over the primitive stack operations.
+Its big-step semantics `SM.Run` reads coins on demand, exactly like `Model.exec`, and counts
+
+* time: one unit per executed constructor (two for a `call`: the call and the return);
+* space: the total length of all stacks plus the depth of the call stack (maximum over the run).
+
+`SM.Program.toLV` compiles a program to an `LVMachine` in continuation-passing style: a label is
+the list of statements still to run in the current procedure; return labels live on one extra
+control stack. One `SM` time unit is exactly one machine transition, so `toLV_sim_run` is an
+exact simulation. The machine uses the coin of the transition at which it executes a `coin`
+statement; `coinTime` enumerates those transitions and `resample` is the coin sequence the
+`SM` program sees.
+
+This layer isolates everything about labels, `goto` and coin timing. All subroutines of
+`Model.compile` (arithmetic, frame access, the AKS machine) are written and verified against
+`SM.Run` only.
+-/
+
+namespace IntegerFactorization.Model
+
+open Turing
+
+namespace SM
+
+/-- Statements over stacks `K`, alphabet `Γ` and register type `σ`. -/
+inductive Stmt (K Γ σ : Type) : Type
+  /-- update the register -/
+  | op (f : σ → σ)
+  /-- push a symbol computed from the register -/
+  | push (k : K) (f : σ → Γ)
+  /-- pop (`none` on an empty stack, which stays empty) into the register -/
+  | pop (k : K) (f : σ → Option Γ → σ)
+  /-- read the next coin into the register -/
+  | coin (f : σ → Bool → σ)
+  | seq (a b : Stmt K Γ σ)
+  | ite (c : σ → Bool) (a b : Stmt K Γ σ)
+  | while (c : σ → Bool) (b : Stmt K Γ σ)
+  /-- call procedure `i` of the program (no arguments: all state is on the stacks) -/
+  | call (i : ℕ)
+
+/-- A configuration: register and stacks (head of the list = top). -/
+structure Cfg (K Γ σ : Type) where
+  reg : σ
+  stk : K → List Γ
+
+variable {K Γ σ : Type}
+
+/-- Total length of the stacks. -/
+def Cfg.size [Fintype K] (c : Cfg K Γ σ) : ℕ := ∑ k, (c.stk k).length
+
+/-- Big-step semantics: `Run procs ω s c pos c' pos' t sp` says that `s` started in `c` with the
+coins `ω pos, ω (pos + 1), …` halts in `c'` having read the coins before `pos'`, in time `t` and
+space `sp`. -/
+inductive Run [Fintype K] [DecidableEq K] (procs : List (Stmt K Γ σ)) (ω : ℕ → Bool) :
+    Stmt K Γ σ → Cfg K Γ σ → ℕ → Cfg K Γ σ → ℕ → ℕ → ℕ → Prop
+  | op (f : σ → σ) (c : Cfg K Γ σ) (pos : ℕ) :
+      Run procs ω (.op f) c pos ⟨f c.reg, c.stk⟩ pos 1 c.size
+  | push (k : K) (f : σ → Γ) (c : Cfg K Γ σ) (pos : ℕ) :
+      Run procs ω (.push k f) c pos ⟨c.reg, Function.update c.stk k (f c.reg :: c.stk k)⟩ pos 1
+        (c.size + 1)
+  | pop (k : K) (f : σ → Option Γ → σ) (c : Cfg K Γ σ) (pos : ℕ) :
+      Run procs ω (.pop k f) c pos
+        ⟨f c.reg (c.stk k).head?, Function.update c.stk k (c.stk k).tail⟩ pos 1 c.size
+  | coin (f : σ → Bool → σ) (c : Cfg K Γ σ) (pos : ℕ) :
+      Run procs ω (.coin f) c pos ⟨f c.reg (ω pos), c.stk⟩ (pos + 1) 1 c.size
+  | seq {a b : Stmt K Γ σ} {c c₁ c₂ : Cfg K Γ σ} {p p₁ p₂ t₁ t₂ s₁ s₂ : ℕ} :
+      Run procs ω a c p c₁ p₁ t₁ s₁ → Run procs ω b c₁ p₁ c₂ p₂ t₂ s₂ →
+      Run procs ω (.seq a b) c p c₂ p₂ (t₁ + t₂ + 1) (max s₁ s₂)
+  | iteT {cnd : σ → Bool} {a b : Stmt K Γ σ} {c c' : Cfg K Γ σ} {p p' t s : ℕ} :
+      cnd c.reg = true → Run procs ω a c p c' p' t s →
+      Run procs ω (.ite cnd a b) c p c' p' (t + 1) s
+  | iteF {cnd : σ → Bool} {a b : Stmt K Γ σ} {c c' : Cfg K Γ σ} {p p' t s : ℕ} :
+      cnd c.reg = false → Run procs ω b c p c' p' t s →
+      Run procs ω (.ite cnd a b) c p c' p' (t + 1) s
+  | whileF {cnd : σ → Bool} {b : Stmt K Γ σ} {c : Cfg K Γ σ} {p : ℕ} :
+      cnd c.reg = false → Run procs ω (.while cnd b) c p c p 1 c.size
+  | whileT {cnd : σ → Bool} {b : Stmt K Γ σ} {c c₁ c₂ : Cfg K Γ σ} {p p₁ p₂ t₁ t₂ s₁ s₂ : ℕ} :
+      cnd c.reg = true → Run procs ω b c p c₁ p₁ t₁ s₁ →
+      Run procs ω (.while cnd b) c₁ p₁ c₂ p₂ t₂ s₂ →
+      Run procs ω (.while cnd b) c p c₂ p₂ (t₁ + t₂ + 1) (max s₁ s₂)
+  | call {i : ℕ} {c c' : Cfg K Γ σ} {p p' t s : ℕ} :
+      Run procs ω (procs.getD i (.op id)) c p c' p' t s →
+      Run procs ω (.call i) c p c' p' (t + 2) (s + 1)
+
+section RunFacts
+
+variable [Fintype K] [DecidableEq K] {procs : List (Stmt K Γ σ)} {ω : ℕ → Bool}
+  {s : Stmt K Γ σ} {c c' : Cfg K Γ σ} {pos pos' t sp : ℕ}
+
+/-- Stacks grow by at most one cell per time unit, and the space bounds both end points. -/
+theorem Run.size_le (h : Run procs ω s c pos c' pos' t sp) :
+    c'.size ≤ c.size + t ∧ c.size ≤ sp ∧ c'.size ≤ sp := by
+  sorry
+
+/-- Every run takes at least one time unit and reads its coins in order. -/
+theorem Run.time_pos (h : Run procs ω s c pos c' pos' t sp) : 1 ≤ t ∧ pos ≤ pos' := by
+  sorry
+
+/-- A run depends on the coin sequence only through the coins it reads. -/
+theorem Run.congr (h : Run procs ω s c pos c' pos' t sp) {ω' : ℕ → Bool}
+    (hω : ∀ i, pos ≤ i → i < pos' → ω' i = ω i) : Run procs ω' s c pos c' pos' t sp := by
+  sorry
+
+end RunFacts
+
+/-- A program: procedures, entry point, input/output stacks and their encodings. -/
+structure Program where
+  K : Type
+  [decK : DecidableEq K]
+  [finK : Fintype K]
+  Γ : Type
+  [finΓ : Fintype Γ]
+  σ : Type
+  [finσ : Fintype σ]
+  [inhσ : Inhabited σ]
+  procs : List (Stmt K Γ σ)
+  main : ℕ
+  /-- Input stack and the encoding of input bits. -/
+  kin : K
+  inEnc : Bool → Γ
+  /-- Output stack and the decoding of its symbols. -/
+  kout : K
+  outDec : Γ → OutSym
+
+namespace Program
+
+variable (P : Program)
+
+attribute [instance] Program.decK Program.finK Program.finΓ Program.finσ Program.inhσ
+
+/-- The statements of `P`. -/
+abbrev St := Stmt P.K P.Γ P.σ
+
+/-- Body of procedure `i` (a no-op if `i` is out of range). -/
+def body (i : ℕ) : P.St := P.procs.getD i (.op id)
+
+/-- Initial configuration on input `N`: the bits of `N`, least significant on top, on `kin`. -/
+def initCfg (N : ℕ) : Cfg P.K P.Γ P.σ :=
+  ⟨default, fun k => if k = P.kin then (Nat.bits N).map P.inEnc else []⟩
+
+open Classical in
+/-- The continuations reachable while running `s` with continuation `r`. -/
+noncomputable def reachK : P.St → List P.St → Finset (List P.St)
+  | .seq a b, r => insert (.seq a b :: r) (reachK a (b :: r) ∪ reachK b r)
+  | .ite c a b, r => insert (.ite c a b :: r) (reachK a r ∪ reachK b r)
+  | .while c b, r => insert (.while c b :: r) (reachK b (.while c b :: r))
+  | .op f, r => {.op f :: r}
+  | .push k f, r => {.push k f :: r}
+  | .pop k f, r => {.pop k f :: r}
+  | .coin f, r => {.coin f :: r}
+  | .call i, r => {.call i :: r}
+
+open Classical in
+/-- All continuations of the program: the labels of the compiled machine. -/
+noncomputable def conts : Finset (List P.St) :=
+  insert [] ((Finset.range (P.procs.length + 1)).biUnion fun i => P.reachK (P.body i) [])
+
+/-- Labels: continuations (statements still to run in the current procedure). -/
+abbrev Lbl := {k : List P.St // k ∈ P.conts}
+
+open Classical in
+/-- The label of a continuation (junk outside `conts`). -/
+noncomputable def lbl (k : List P.St) : P.Lbl :=
+  if h : k ∈ P.conts then ⟨k, h⟩ else ⟨[], Finset.mem_insert_self _ _⟩
+
+noncomputable instance : Inhabited P.Lbl := ⟨P.lbl [P.body P.main]⟩
+
+/-- Stack alphabets of the machine: the control stack `none` holds return labels. -/
+def Γ' : Option P.K → Type
+  | none => P.Lbl
+  | some _ => P.Γ
+
+noncomputable instance : ∀ o, Fintype (P.Γ' o)
+  | none => inferInstanceAs (Fintype P.Lbl)
+  | some _ => P.finΓ
+
+/-- Internal state of the machine: the coin of the transition, the register, and the return
+label just popped. -/
+abbrev σ' := Bool × P.σ × Option P.Lbl
+
+/-- The machine program. -/
+noncomputable def prog (l : P.Lbl) : TM2.Stmt P.Γ' P.Lbl P.σ' :=
+  match l.1 with
+  | [] => .pop none (fun v x => (v.1, v.2.1, x))
+      (.branch (fun v => v.2.2.isSome) (.goto fun v => v.2.2.getD default) .halt)
+  | .op f :: r => .load (fun v => (v.1, f v.2.1, v.2.2)) (.goto fun _ => P.lbl r)
+  | .push k f :: r => .push (some k) (fun v => f v.2.1) (.goto fun _ => P.lbl r)
+  | .pop k f :: r => .pop (some k) (fun v x => (v.1, f v.2.1 x, v.2.2)) (.goto fun _ => P.lbl r)
+  | .coin f :: r => .load (fun v => (v.1, f v.2.1 v.1, v.2.2)) (.goto fun _ => P.lbl r)
+  | .seq a b :: r => .goto fun _ => P.lbl (a :: b :: r)
+  | .ite c a b :: r =>
+      .branch (fun v => c v.2.1) (.goto fun _ => P.lbl (a :: r)) (.goto fun _ => P.lbl (b :: r))
+  | .while c b :: r =>
+      .branch (fun v => c v.2.1) (.goto fun _ => P.lbl (b :: .while c b :: r))
+        (.goto fun _ => P.lbl r)
+  | .call i :: r => .push none (fun _ => P.lbl r) (.goto fun _ => P.lbl [P.body i])
+
+/-- The compiled machine. It starts at the label `[body main]` with an empty control stack and
+halts when a procedure ends with nothing to return to. -/
+noncomputable def toLV : LVMachine where
+  K := Option P.K
+  Γ := P.Γ'
+  Λ := P.Lbl
+  σ := P.σ'
+  prog := P.prog
+  setCoin v b := (b, v.2)
+  kin := some P.kin
+  inEnc := P.inEnc
+  kout := some P.kout
+  outDec := P.outDec
+
+/-- The transition out of this label uses its coin (or the machine has halted, so that there are
+infinitely many such times on a halting run). -/
+def IsCoinLbl : Option P.Lbl → Prop
+  | none => True
+  | some l => ∃ f r, l.1 = .coin f :: r
+
+open Classical in
+/-- Time of the `j`-th coin-reading transition of the machine on `(N, ω)`. -/
+noncomputable def coinTime (N : ℕ) (ω : ℕ → Bool) (j : ℕ) : ℕ :=
+  Nat.nth (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) j
+
+/-- The coins the machine uses on `(N, ω)`: the coin sequence its `SM` program sees. -/
+noncomputable def resample (N : ℕ) (ω : ℕ → Bool) : ℕ → Bool := select (P.coinTime N) ω
+
+open Classical in
+/-- The machine at time `t` is about to run the continuation `k`, with register and stacks as in
+`c`, control stack `ctl`, having used `pos` coins. -/
+def Match (N : ℕ) (ω : ℕ → Bool) (c : Cfg P.K P.Γ P.σ) (ctl : List P.Lbl) (pos : ℕ)
+    (k : List P.St) (t : ℕ) : Prop :=
+  (P.toLV.cfg N ω t).l = some (P.lbl k) ∧
+  (P.toLV.cfg N ω t).var.2.1 = c.reg ∧
+  (∀ a : P.K, (P.toLV.cfg N ω t).stk (some a) = c.stk a) ∧
+  (P.toLV.cfg N ω t).stk none = ctl ∧
+  Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) t = pos
+
+/-- Continuations are closed under the steps of `prog`: whenever `s :: r` is a label, so are the
+labels `prog` jumps to from it. (Used to see that `lbl` never produces junk.) -/
+theorem conts_closed {s : P.St} {r : List P.St} (h : s :: r ∈ P.conts) :
+    r ∈ P.conts ∧
+    (∀ a b, s = .seq a b → a :: b :: r ∈ P.conts) ∧
+    (∀ c a b, s = .ite c a b → a :: r ∈ P.conts ∧ b :: r ∈ P.conts) ∧
+    (∀ c b, s = .while c b → b :: s :: r ∈ P.conts) ∧
+    (∀ i, [P.body i] ∈ P.conts) := by
+  sorry
+
+/-- **Simulation invariant** (exact, one transition per time unit). If the `SM` statement `s`
+runs from `c` to `c'` on the resampled coins, and the machine at time `t₀` is about to run
+`s :: r` in a state matching `c`, then at time `t₀ + T` it is about to run `r` in a state
+matching `c'`, with the same control stack; in between it has not halted and its stacks have
+total length at most `S + |ctl|`. Proof: induction on the derivation of `Run`; the `coin` case
+is `Nat.nth_count`. -/
+theorem toLV_sim_run (N : ℕ) (ω : ℕ → Bool) {s : P.St} {c c' : Cfg P.K P.Γ P.σ}
+    {pos pos' T S : ℕ} (h : Run P.procs (P.resample N ω) s c pos c' pos' T S)
+    (r : List P.St) (ctl : List P.Lbl) (t₀ : ℕ) (hs : s :: r ∈ P.conts)
+    (hm : P.Match N ω c ctl pos (s :: r) t₀) :
+    P.Match N ω c' ctl pos' r (t₀ + T) ∧
+    ∀ t, t₀ ≤ t → t ≤ t₀ + T →
+      P.toLV.cfgSpace (P.toLV.cfg N ω t) ≤ S + ctl.length ∧
+      (t < t₀ + T → (P.toLV.cfg N ω t).l ≠ none) := by
+  sorry
+
+/-- **`SM` → `LVMachine`.** If the entry procedure of `P` halts on the resampled coins of
+`(N, ω)` in time `T` and space `S`, then the machine halts at time `T + 1` within space `S`, and
+every halted configuration holds the final stacks of the `SM` run. -/
+theorem toLV_sim (N : ℕ) (ω : ℕ → Bool) {c' : Cfg P.K P.Γ P.σ} {pos' T S : ℕ}
+    (h : Run P.procs (P.resample N ω) (P.body P.main) (P.initCfg N) 0 c' pos' T S) :
+    P.toLV.time N ω = (T + 1 : ℕ) ∧ P.toLV.space N ω ≤ (S : ℕ∞) ∧
+    ∀ t, P.toLV.Halted (P.toLV.cfg N ω t) →
+      ∀ a : P.K, (P.toLV.cfg N ω t).stk (some a) = c'.stk a := by
+  sorry
+
+/-- The machine configuration at time `t` depends only on the coins before `t`. -/
+theorem toLV_cfg_congr (N : ℕ) {ω ω' : ℕ → Bool} (t : ℕ) (h : ∀ i < t, ω i = ω' i) :
+    P.toLV.cfg N ω t = P.toLV.cfg N ω' t := by
+  sorry
+
+/-- If the machine halts on every coin sequence, its coin-reading times are a selection rule
+(strictly increasing because after halting every time counts; predictable by
+`toLV_cfg_congr`). -/
+theorem coinTime_selection (N : ℕ) (h : ∀ ω, P.toLV.time N ω ≠ ⊤) :
+    Selection (P.coinTime N) := by
+  sorry
+
+end Program
+
+end SM
+
+end IntegerFactorization.Model

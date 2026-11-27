@@ -214,11 +214,20 @@ theorem costE_le (fr : Frame) (W : ℕ) :
       have hb := costE_le fr W b h2
       have : max (bitlen (evalE fr a)) (bitlen (evalE fr b)) ≤ W := max_le h3 h4
       nlinarith
-  | .mul a b, h | .div a b, h | .mod a b, h => by
+  | .mul a b, h => by
       simp only [costE, Expr.nodes, Expr.Fits] at *
       obtain ⟨h1, h2, h3, h4⟩ := h
       have ha := costE_le fr W a h1
       have hb := costE_le fr W b h2
+      have : (bitlen (evalE fr a) + 1) * (bitlen (evalE fr b) + 1) ≤ (W + 1) ^ 2 := by
+        rw [sq]; exact Nat.mul_le_mul (by omega) (by omega)
+      nlinarith
+  | .div a b, h | .mod a b, h => by
+      simp only [costE, Expr.nodes, Expr.Fits] at *
+      obtain ⟨h1, h2, h3, h4⟩ := h
+      have ha := costE_le fr W a h1
+      have hb := costE_le fr W b h2
+      have := divCost_le_mulCost (bitlen (evalE fr a)) (bitlen (evalE fr b))
       have : (bitlen (evalE fr a) + 1) * (bitlen (evalE fr b) + 1) ≤ (W + 1) ^ 2 := by
         rw [sq]; exact Nat.mul_le_mul (by omega) (by omega)
       nlinarith
