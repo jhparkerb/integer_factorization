@@ -2,6 +2,8 @@ import IntegerFactorization.Model.Hoare
 import IntegerFactorization.Model.Prob
 import IntegerFactorization.Model.Compile.Resample
 import IntegerFactorization.Model.RunMeasure
+import IntegerFactorization.Model.RunDecomp
+import IntegerFactorization.Model.DistSum
 
 /-!
 # The `LawSpec` bridge from `Prog` to `Dist` (T0.2 / P2)
@@ -108,10 +110,6 @@ theorem LawSpec.congr_execRun {procs procs' : List Stmt} {s s' : Stmt} {fr fr' :
   · simp only [ht]; exact h.halts_ae
   · simp only [ht]; exact h.time_le
   · simp only [hs]; exact h.space_le
-
-/-- The cast `ℕ → ℝ≥0∞` commutes with `max`. -/
-theorem natCast_max (a b : ℕ) : ((max a b : ℕ) : ℝ≥0∞) = max (a : ℝ≥0∞) (b : ℝ≥0∞) :=
-  Monotone.map_max Nat.mono_cast
 
 /-- A statement whose fuel-`f+1` runs are the relabelled fuel-`f+k` runs of another statement has
 the relabelled canonical run. (`k = 0` for `ite`, `k = 1` for the `while` unfolding.) -/

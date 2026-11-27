@@ -178,6 +178,10 @@ theorem execRun_seq_eq_some (procs : List Stmt) (ω : ℕ → Bool) (s t : Stmt)
     refine execRun_eq_of_exec (f := max f₁ f₂ + 1) ?_
     simp [exec, e1, e2]
 
+/-- The cast `ℕ → ℝ≥0∞` commutes with `max`. -/
+theorem natCast_max (a b : ℕ) : ((max a b : ℕ) : ℝ≥0∞) = max (a : ℝ≥0∞) (b : ℝ≥0∞) :=
+  Monotone.map_max Nat.mono_cast
+
 /-! ### Measurability of run events -/
 
 theorem measurable_coinShift (n : ℕ) : Measurable (coinShift n) :=
@@ -279,5 +283,86 @@ theorem lintegral_prefix_shift (n : ℕ) (E : Set (ℕ → Bool))
     rw [← Measure.map_apply (measurable_coinShift n) hG, coinMeasure_coinShift]
   rw [← lintegral_map hf (measurable_coinShift n), hmap, lintegral_smul_measure]
   rfl
+
+theorem measurableSet_run_none (procs : List Stmt) (s : Stmt) (fr : Frame) (pos : ℕ) :
+    MeasurableSet {ω : ℕ → Bool | execRun procs ω s fr pos = none} := by
+  have : {ω : ℕ → Bool | execRun procs ω s fr pos = none} =
+      {ω : ℕ → Bool | ∃ o, execRun procs ω s fr pos = some o ∧ True}ᶜ := by
+    ext ω
+    cases h : execRun procs ω s fr pos <;> simp [h]
+  rw [this]
+  exact (measurableSet_run procs s fr pos fun _ => True).compl
+
+/-- The running time (`⊤` if the run does not halt) is a measurable function. -/
+theorem measurable_outTime (procs : List Stmt) (s : Stmt) (fr : Frame) (pos : ℕ) :
+    Measurable fun ω => (outTime procs ω s fr pos : ℝ≥0∞) := by
+  refine measurable_of_Iic fun r => ?_
+  by_cases hr : (⊤ : ℝ≥0∞) ≤ r
+  · have : (fun ω => (outTime procs ω s fr pos : ℝ≥0∞)) ⁻¹' Set.Iic r = Set.univ := by
+      ext ω; simp [le_trans le_top hr]
+    rw [this]; exact MeasurableSet.univ
+  · have : (fun ω => (outTime procs ω s fr pos : ℝ≥0∞)) ⁻¹' Set.Iic r =
+        {ω : ℕ → Bool | ∃ o, execRun procs ω s fr pos = some o ∧ (o.time : ℝ≥0∞) ≤ r} := by
+      ext ω
+      simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_ofPred_eq, outTime]
+      cases h : execRun procs ω s fr pos <;> simp [hr]
+    rw [this]
+    exact measurableSet_run procs s fr pos _
+
+theorem outTime_eq_top_iff (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (fr : Frame)
+    (pos : ℕ) : outTime procs ω s fr pos = ⊤ ↔ execRun procs ω s fr pos = none := by
+  unfold outTime
+  cases h : execRun procs ω s fr pos <;> simp
+
+/-- Time of a sequence, pointwise. -/
+theorem outTime_seq (procs : List Stmt) (ω : ℕ → Bool) (s t : Stmt) (fr : Frame) :
+    (outTime procs ω (.seq s t) fr 0 : ℝ≥0∞) =
+      match execRun procs ω s fr 0 with
+      | none => ⊤
+      | some o₁ => (o₁.time : ℝ≥0∞) +
+          (outTime procs (coinShift o₁.pos ω) t o₁.fr 0 : ℝ≥0∞) := by
+  rcases h1 : execRun procs ω s fr 0 with _ | o₁
+  · have : execRun procs ω (.seq s t) fr 0 = none := by
+      by_contra hne
+      obtain ⟨o, ho⟩ := Option.ne_none_iff_exists'.1 hne
+      obtain ⟨o₁, o₂, h1', -⟩ := (execRun_seq_eq_some procs ω s t fr o).1 ho
+      rw [h1] at h1'; exact absurd h1' (by simp)
+    simp [outTime, this]
+  · rcases h2 : execRun procs (coinShift o₁.pos ω) t o₁.fr 0 with _ | o₂
+    · have : execRun procs ω (.seq s t) fr 0 = none := by
+        by_contra hne
+        obtain ⟨o, ho⟩ := Option.ne_none_iff_exists'.1 hne
+        obtain ⟨o₁', o₂', h1', h2', -⟩ := (execRun_seq_eq_some procs ω s t fr o).1 ho
+        rw [h1] at h1'
+        obtain rfl := Option.some.inj h1'
+        rw [h2] at h2'; exact absurd h2' (by simp)
+      simp [outTime, this, h2]
+    · have := (execRun_seq_eq_some procs ω s t fr ⟨o₂.fr, o₂.pos + o₁.pos, o₁.time + o₂.time,
+        max o₁.space o₂.space⟩).2 ⟨o₁, o₂, h1, h2, rfl⟩
+      simp [outTime, this, h2]
+
+/-- Space of a sequence, pointwise (as an upper bound). -/
+theorem outSpace_seq_le (procs : List Stmt) (ω : ℕ → Bool) (s t : Stmt) (fr : Frame) :
+    (outSpace procs ω (.seq s t) fr 0 : ℝ≥0∞) ≤
+      match execRun procs ω s fr 0 with
+      | none => ⊤
+      | some o₁ => max (outSpace procs ω s fr 0 : ℝ≥0∞)
+          (outSpace procs (coinShift o₁.pos ω) t o₁.fr 0 : ℝ≥0∞) := by
+  rcases h1 : execRun procs ω s fr 0 with _ | o₁
+  · exact le_top
+  · rcases h2 : execRun procs (coinShift o₁.pos ω) t o₁.fr 0 with _ | o₂
+    · have : execRun procs ω (.seq s t) fr 0 = none := by
+        by_contra hne
+        obtain ⟨o, ho⟩ := Option.ne_none_iff_exists'.1 hne
+        obtain ⟨o₁', o₂', h1', h2', -⟩ := (execRun_seq_eq_some procs ω s t fr o).1 ho
+        rw [h1] at h1'
+        obtain rfl := Option.some.inj h1'
+        rw [h2] at h2'; exact absurd h2' (by simp)
+      simp [outSpace, this, h2]
+    · have := (execRun_seq_eq_some procs ω s t fr ⟨o₂.fr, o₂.pos + o₁.pos, o₁.time + o₂.time,
+        max o₁.space o₂.space⟩).2 ⟨o₁, o₂, h1, h2, rfl⟩
+      simp only [outSpace, this, h1, h2, ENat.toENNReal_coe]
+      rw [← natCast_max]
+
 
 end IntegerFactorization.Model
