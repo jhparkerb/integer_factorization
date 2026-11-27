@@ -801,9 +801,9 @@ theorem lemma_3_5_3_Lbound : EvParams fun P =>
   have hll0 : 0 ≤ log (log (P.N : ℝ)) := by linarith [hL.loglog]
   have hlogN0 : 0 < log (P.N : ℝ) := by linarith
   have hB2 : (1 : ℝ) < P.B := by
-    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast Params.B_ge hP hL
-    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
-    linarith
+    obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+    have : 0 < log (P.B : ℝ) := by linarith
+    exact (Real.log_pos_iff hB0.le).1 this
   have hy1 : (1 : ℝ) < y :=
     lt_of_lt_of_le (Real.one_lt_rpow hB2 (by norm_num)) hB
   have hylog : 0 < log (y : ℝ) := Real.log_pos hy1
