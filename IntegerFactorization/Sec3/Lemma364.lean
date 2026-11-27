@@ -1023,10 +1023,10 @@ theorem powerful_decomp {s : ℕ} (hs : 0 < s) (h : PowerfulNat s) :
     refine Finsupp.le_def.2 fun p => ?_
     by_cases hp : p.Prime
     · by_cases hpa : p ∣ a
-      · exact le_trans (Nat.Squarefree.factorization_le_one p hsqf)
+      · exact le_trans (hsqf.natFactorization_le_one p)
           (hp.factorization_pos_of_dvd hb (hpb p hp hpa))
       · rw [Nat.factorization_eq_zero_of_not_dvd hpa]; exact Nat.zero_le _
-    · rw [Nat.factorization_eq_zero_of_non_prime _ hp]; exact Nat.zero_le _
+    · rw [Nat.factorization_eq_zero_of_not_prime _ hp]; exact Nat.zero_le _
   obtain ⟨c, hc⟩ := hadvb
   have hc0 : c ≠ 0 := by rintro rfl; simp at hc; exact hb hc
   exact ⟨a, c, Nat.pos_of_ne_zero ha, Nat.pos_of_ne_zero hc0, by rw [← hab, hc]; ring⟩
@@ -1035,7 +1035,7 @@ theorem key_ineq {x y : ℝ} (hx : 0 < x) (hxy : x < y) (h : y ^ 2 = x ^ 2 + 1) 
     1 / (y ^ 2 * y) ≤ 2 / x - 2 / y := by
   have hy : 0 < y := lt_trans hx hxy
   have e : 2 / x - 2 / y - 1 / (y ^ 2 * y) = (2 * y ^ 3 - 2 * x * y ^ 2 - x) / (x * y ^ 3) := by
-    field_simp; ring
+    field_simp
   have h1 : (2 * y ^ 3 - 2 * x * y ^ 2 - x) * (x + y) = 2 * y ^ 2 - x ^ 2 - x * y := by
     linear_combination (2 * y ^ 2) * h
   have h2 : 0 ≤ 2 * y ^ 2 - x ^ 2 - x * y := by
