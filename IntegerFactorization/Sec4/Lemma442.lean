@@ -972,7 +972,22 @@ theorem PolyCtx.avgShift_esk (C : PolyCtx) (v : C.Vec) (T : ℕ) (w : ℤ × ℤ
 /-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
 theorem lemma_4_4_2_Z0_ne : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ lap : Bool,
     C.Z0 (C.U0 lap) ≠ 0 := by
-  sorry
+  refine LN_mass.mono fun P _ h => ?_
+  intro C hCP hHyp lap
+  have hpos : 0 < C.Z0 C.Bt := by
+    unfold PolyCtx.Z0
+    exact Finset.sum_pos' (fun c _ => C.GLap_nonneg c)
+      ⟨0, C.zero_mem_Bt, C.GLap_pos C.zero_mem_Bt⟩
+  cases lap
+  · have hU0 : C.U0 false = C.Bt := by simp [PolyCtx.U0]
+    rw [hU0]
+    exact hpos.ne'
+  · have hU0 : C.U0 true = C.LNBt := by simp [PolyCtx.U0]
+    rw [hU0]
+    intro h0
+    have hle := h C hCP hHyp
+    rw [h0, mul_zero] at hle
+    linarith
 
 /-- **Direction for the first moment** (`paper.txt:3083–3086`): the vector
 `v = ∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`) lies in `ker latHom`, has `∑ vᵢ aⁱ b^{d−i} = 1`, and for every
