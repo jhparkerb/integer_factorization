@@ -2576,16 +2576,51 @@ end FinishY2
 end IntegerFactorization
 
 
+
 namespace IntegerFactorization
 open Real Phase Finset Polynomial
 
-section FinishY3
+section ParityEven
 
 variable {P : Params}
 
-/-- **Step 4 parity bookkeeping**: if `x = ∑ λ_s x⁽ˢ⁾` is a combination of null vectors of the
-parity matrix, the exponent sums `Ẽ_1, Ẽ_2, Ẽ_g, Ũ_p` over `T_x` are even (the first
-`3 + π(B)` coordinates of `v_m` are `(e_{m,1}, e_{m,2}, e_{m,g}, (u_{m,p})_p) mod 2`). -/
+theorem getD_append4 {α : Type*} (A f1 f2 c1 c2 : List α) (d : α) (n : ℕ) (h : n < A.length) :
+    ((((A ++ f1) ++ f2) ++ c1) ++ c2).getD n d = A.getD n d := by
+  rw [List.getD_append, List.getD_append, List.getD_append, List.getD_append _ _ _ _ h]
+  all_goals (simp only [List.length_append]; omega)
+
+/-- The first `3 + π(B)` coordinates of the parity vector. -/
+theorem parity_getD_pre (σ : Setup P) (r : PRel) (n : ℕ) (hn : n < 3 + (primesB (P := P)).length) :
+    (parity σ r).getD n 0 =
+      (([(expC r .one : ZMod 2), (expC r .two : ZMod 2), (expG r : ZMod 2)] ++
+        (primesB (P := P)).map fun p => (expU r p : ZMod 2)).getD n 0) := by
+  unfold parity
+  exact getD_append4 _ _ _ _ _ _ _ (by simp only [List.length_append, List.length_cons,
+    List.length_nil, List.length_map]; omega)
+
+theorem sum_sel_aux {M : Type*} [AddCommMonoid M] (n : ℕ) (p : Fin n → Prop) [DecidablePred p]
+    (g : Fin n → M) (l : List (Fin n)) :
+    ((l.filter fun r => decide (p r)).map g).sum = (l.map fun r => if p r then g r else 0).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih => by_cases h : p a <;> simp [List.filter_cons, h, ih]
+
+theorem sum_sel (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (f : PRel → ℤ) :
+    ((((rsOf L x).map f).sum : ℤ) : ZMod 2) = ∑ r, x r * ((f (L[r]).2 : ℤ) : ZMod 2) := by
+  classical
+  unfold rsOf
+  rw [List.map_map, Int.cast_list_sum, List.map_map]
+  have h1 : (((List.finRange L.length).filter fun r => decide (x r = 1)).map
+      ((fun a : ℤ => (a : ZMod 2)) ∘ f ∘ fun r => (L[r]).2)).sum =
+      ∑ r : Fin L.length, if x r = 1 then ((f (L[r]).2 : ℤ) : ZMod 2) else 0 := by
+    rw [sum_sel_aux L.length (fun r => x r = 1) (fun r => ((f (L[r]).2 : ℤ) : ZMod 2)),
+      Fin.sum_univ_def]
+    rfl
+  rw [h1]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  have : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
+  rcases this (x r) with h | h <;> simp [h]
+
 theorem parity_even (σ : Setup P) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (hker : ∀ s, ∑ r, xs s r • Vmat σ L r = 0)
     (lam : Fin 3 → ZMod 2) :
@@ -2593,13 +2628,141 @@ theorem parity_even (σ : Setup P) (L : List (ZMod P.N × PRel))
     2 ∣ ((rsOf L (xvec xs lam)).map fun r => expC r .two).sum ∧
     2 ∣ ((rsOf L (xvec xs lam)).map expG).sum ∧
     ∀ p ∈ primesB (P := P), 2 ∣ ((rsOf L (xvec xs lam)).map fun r => expU r p).sum := by
-  sorry
+  classical
+  have hkx : ∀ i : Fin (Drow σ), ∑ r, xvec xs lam r * Vmat σ L r i = 0 := by
+    intro i
+    have hs : ∀ s, ∑ r, xs s r * Vmat σ L r i = 0 := fun s => by
+      have := congrFun (hker s) i
+      simpa [Finset.sum_apply] using this
+    calc ∑ r, xvec xs lam r * Vmat σ L r i
+        = ∑ r, ∑ s, lam s * (xs s r * Vmat σ L r i) := by
+          refine Finset.sum_congr rfl fun r _ => ?_
+          simp only [xvec, Finset.sum_mul, mul_assoc]
+      _ = ∑ s, lam s * ∑ r, xs s r * Vmat σ L r i := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun s _ => ?_
+          rw [Finset.mul_sum]
+      _ = 0 := by simp [hs]
+  have key : ∀ (i : Fin (Drow σ)) (f : PRel → ℤ),
+      (∀ r : Fin L.length, Vmat σ L r i = ((f (L[r]).2 : ℤ) : ZMod 2)) →
+      2 ∣ ((rsOf L (xvec xs lam)).map f).sum := by
+    intro i f hV
+    have h0 := hkx i
+    simp only [hV] at h0
+    rw [← sum_sel L (xvec xs lam) f] at h0
+    have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 h0
+    simpa using this
+  have hD : 3 + (primesB (P := P)).length ≤ Drow σ := by unfold Drow; omega
+  refine ⟨key ⟨0, by omega⟩ _ fun r => ?_, key ⟨1, by omega⟩ _ fun r => ?_,
+    key ⟨2, by omega⟩ expG fun r => ?_, fun p hp => ?_⟩
+  · unfold Vmat
+    dsimp only
+    rw [parity_getD_pre σ _ 0 (by omega)]
+    simp
+  · unfold Vmat
+    dsimp only
+    rw [parity_getD_pre σ _ 1 (by omega)]
+    simp
+  · unfold Vmat
+    dsimp only
+    rw [parity_getD_pre σ _ 2 (by omega)]
+    simp
+  · obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hp
+    refine key ⟨3 + k, by omega⟩ _ fun r => ?_
+    unfold Vmat
+    dsimp only
+    rw [parity_getD_pre σ _ (3 + k) (by omega), List.getD_append_right _ _ _ _ (by simp)]
+    simp [hk]
+
+end ParityEven
+
+end IntegerFactorization
+
+
+namespace IntegerFactorization
+open Real Phase Finset Polynomial
+
+section FtilRoot
+
+theorem ftil_eval_cast (C : PolyCtx) (c : C.Vec) (hd : 1 ≤ C.d) :
+    (((C.ftil c).eval (C.cd c * (C.mN : ℤ)) : ℤ) : ZMod C.P.N) =
+      ((C.cd c : ℤ) : ZMod C.P.N) ^ (C.d - 1) *
+        ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
+          ((C.mN : ℕ) : ZMod C.P.N) ^ (i : ℕ) := by
+  unfold PolyCtx.ftil PolyCtx.cd
+  simp only [eval_add, eval_pow, eval_X, eval_finset_sum, apply_ite (Polynomial.eval _),
+    eval_zero, eval_mul, eval_C]
+  push_cast
+  rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
+  simp only [Fin.coe_castSucc, Fin.is_lt, if_true, Fin.val_last, lt_irrefl, if_false, add_zero]
+  set cd : ZMod C.P.N := ((C.coeff c (Fin.last C.d) : ℤ) : ZMod C.P.N) with hcd
+  set M : ZMod C.P.N := ((C.mN : ℕ) : ZMod C.P.N) with hM
+  have hsum : ∑ i : Fin C.d, ((C.coeff c i.castSucc : ℤ) : ZMod C.P.N) * cd ^ (C.d - 1 - (i : ℕ)) *
+      (cd * M) ^ (i : ℕ) = cd ^ (C.d - 1) * ∑ i : Fin C.d,
+        ((C.coeff c i.castSucc : ℤ) : ZMod C.P.N) * M ^ (i : ℕ) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have : cd ^ (C.d - 1) = cd ^ (C.d - 1 - (i : ℕ)) * cd ^ (i : ℕ) := by
+      rw [← pow_add]; congr 1; have := i.2; omega
+    rw [this, mul_pow]; ring
+  have hd' : cd ^ C.d = cd ^ (C.d - 1) * cd := by
+    rw [← pow_succ]; congr 1; omega
+  rw [hsum, mul_pow, hd']
+  ring
 
 /-- `f̃_ι(c_{ι,d} m_N) ≡ 0 (mod N)`: `f̃(c_d X) = c_d^{d−1} f(X, 1)` and `f_{c̃}(g₀, g₁) ≡ 0
 (mod N)` (Lemma 4.2(1)) with `m_N = g₀ g₁⁻¹`. -/
 theorem ftil_root_zmod : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt,
     (((C.ftil c).eval (C.cd c * (C.mN : ℤ)) : ℤ) : ZMod P.N) = 0 := by
-  sorry
+  obtain ⟨N₁, h1⟩ := lemma_4_2_1
+  obtain ⟨N₂, h2⟩ := shift_basic
+  refine ⟨max N₁ N₂, fun P hP hN C hCP hC c hc => ?_⟩
+  subst hCP
+  obtain ⟨hd2, hN0, -⟩ := h2 C.P hP (by omega)
+  haveI : NeZero C.P.N := ⟨hN0⟩
+  haveI : Fact (1 < C.P.N) := ⟨by have := hP.four_le_N; omega⟩
+  have hdiv := (h1 C.P hP (by omega) C rfl hC c hc).1
+  have hz : ((C.f c C.g₀ C.g₁ : ℤ) : ZMod C.P.N) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 hdiv
+  have hcop : Nat.Coprime C.g₁ C.P.N :=
+    Nat.Coprime.coprime_dvd_left (dvd_mul_left _ _) hC.1.2.2.2.2.2.2
+  have hg : IsUnit ((C.g₁ : ℕ) : ZMod C.P.N) := by
+    rw [ZMod.isUnit_iff_coprime]; exact hcop
+  have hm := mN_mul hg
+  rw [ftil_eval_cast C c (by omega)]
+  -- `f(g₀, g₁) = g₁^d · ∑ c_i m^i`
+  have hf : ((C.f c C.g₀ C.g₁ : ℤ) : ZMod C.P.N) = ((C.g₁ : ℕ) : ZMod C.P.N) ^ C.d *
+      ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
+        ((C.mN : ℕ) : ZMod C.P.N) ^ (i : ℕ) := by
+    unfold PolyCtx.f
+    push_cast
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← hm, mul_pow]
+    have : ((C.g₁ : ℕ) : ZMod C.P.N) ^ C.d =
+        ((C.g₁ : ℕ) : ZMod C.P.N) ^ (i : ℕ) * ((C.g₁ : ℕ) : ZMod C.P.N) ^ (C.d - i) := by
+      rw [← pow_add]; congr 1; have := i.2; omega
+    rw [this]; ring
+  rw [hf] at hz
+  have hS : ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
+      ((C.mN : ℕ) : ZMod C.P.N) ^ (i : ℕ) = 0 := by
+    rcases mul_eq_zero.1 hz with h | h
+    · exact absurd h (hg.pow _).ne_zero
+    · exact h
+  rw [hS, mul_zero]
+
+end FtilRoot
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase Finset Polynomial
+
+section FinishY3
+
+variable {P : Params}
+
+
 
 /-- **T6.3 step (finish, `Y`)**: the returned `Y` passes the check of Step 4. -/
 theorem step_6_3_finish_Y : EvParams fun P =>
