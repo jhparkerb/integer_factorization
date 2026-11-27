@@ -260,7 +260,8 @@ theorem spec_assign {x : ℕ} {e : Expr} {P Q : Frame → Prop} {T S : ℕ}
 theorem spec_set {arr : ℕ} {i e : Expr} {P Q : Frame → Prop} {T S : ℕ}
     (h : ∀ fr, P fr →
       Q (fr.setAr arr (setPad (fr.getAr arr) (evalE fr i).toNat (evalE fr e) 0)) ∧
-      fr.size + 1 + costE fr i + costE fr e + Frame.listSize (fr.getAr arr) ≤ T ∧
+      fr.size + 1 + costE fr i + costE fr e + Frame.listSize (fr.getAr arr) +
+        ((evalE fr i).toNat + 1 - (fr.getAr arr).length) ≤ T ∧
       fr.size ≤ S ∧
       (fr.setAr arr (setPad (fr.getAr arr) (evalE fr i).toNat (evalE fr e) 0)).size ≤ S) :
     Spec procs (.set arr i e) P Q T S := by
