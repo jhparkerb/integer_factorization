@@ -1084,7 +1084,7 @@ theorem fX_natDegree (C : PolyCtx) (c : C.Vec) (hcd : 1 ≤ C.cd c) :
     rw [this]; omega
 
 /-- `f̃(c_d r)` in terms of `c_d r^d + ∑_{i<d} c_i r^i` (`f̃(c_d X) = c_d^{d−1} f(X, 1)`). -/
-theorem FormField.aeval_ftil_scaled (F : FormField) {R : Type*} [CommRing R] (hd : 1 ≤ F.d)
+theorem _root_.IntegerFactorization.FormField.aeval_ftil_scaled (F : FormField) {R : Type*} [CommRing R] (hd : 1 ≤ F.d)
     (r : R) :
     Polynomial.aeval ((F.cd : R) * r) F.ftil =
       (F.cd : R) ^ (F.d - 1) *
