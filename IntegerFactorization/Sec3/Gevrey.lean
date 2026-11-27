@@ -44,6 +44,28 @@ def GoodBump (φ : ℝ → ℝ) : Prop :=
 (paper.txt:1019). -/
 noncomputable def phi0 (x : ℝ) : ℝ := expNegInvGlue (1 + x) * expNegInvGlue (1 - x)
 
+theorem norm_two_pi_I_mul (w : ℝ) : ‖2 * π * Complex.I * (w : ℂ)‖ = 2 * π * |w| := by
+  simp only [norm_mul, Complex.norm_I, Complex.norm_real, Complex.norm_ofNat, Real.norm_eq_abs,
+    abs_of_pos pi_pos, mul_one]
+
+theorem iteratedDeriv_ofReal {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (n : ℕ) :
+    iteratedDeriv n (fun x => (φ x : ℂ)) = fun x => ((iteratedDeriv n φ x : ℝ) : ℂ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDeriv_succ, ih, iteratedDeriv_succ]
+    funext x
+    exact ((hφ.differentiable_iteratedDeriv n (by exact_mod_cast WithTop.coe_lt_top _)
+      x).hasDerivAt.ofReal_comp).deriv
+
+theorem iteratedDeriv_eq_zero_of_notMem {φ : ℝ → ℝ} (hsupp : ∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0)
+    (n : ℕ) {x : ℝ} (hx : x ∉ Icc (-1 : ℝ) 1) : iteratedDeriv n φ x = 0 := by
+  have hts : tsupport φ ⊆ Icc (-1) 1 := closure_minimal (fun y hy => Ioo_subset_Icc_self
+    (by by_contra h; exact hy (hsupp y h))) isClosed_Icc
+  have : iteratedFDeriv ℝ n φ x = 0 := by
+    by_contra h; exact hx (hts (support_iteratedFDeriv_subset n (Function.mem_support.2 h)))
+  rw [iteratedDeriv_eq_iteratedFDeriv, this]; rfl
+
 /-- Cauchy estimate `|h^{(k)}(s)| ≤ 10^k (k!)²` (paper.txt:1006–1018, PDF p. 15). -/
 theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
     |iteratedDeriv k expNegInvGlue s| ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
@@ -96,7 +118,28 @@ theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
     (hsupp : ∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0) (k : ℕ) {M : ℝ}
     (hM : ∀ x, |iteratedDeriv k φ x| ≤ M) (w : ℝ) :
     (2 * π * |w|) ^ k * ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 2 * M := by
-  sorry
+  set g : ℝ → ℂ := fun x => (φ x : ℂ) with hgdef
+  have hg : ContDiff ℝ ∞ g := Complex.ofRealCLM.contDiff.comp hφ
+  have hD := iteratedDeriv_ofReal hφ
+  have hzero := fun n x hx => iteratedDeriv_eq_zero_of_notMem hsupp n (x := x) hx
+  have hint : ∀ n : ℕ, Integrable (iteratedDeriv n g) := fun n => by
+    rw [hD]
+    exact ((hφ.continuous_iteratedDeriv n (by exact_mod_cast le_top)).integrable_of_hasCompactSupport
+      (HasCompactSupport.intro isCompact_Icc fun x hx => hzero n x hx)).ofReal
+  have hF := congrFun (Real.fourier_iteratedDeriv (N := ⊤) (n := k) hg (fun n _ => hint n)
+    le_top) w
+  have hn : ‖(2 * π * Complex.I * w) ^ k • 𝓕 g w‖ = (2 * π * |w|) ^ k * ‖𝓕 g w‖ := by
+    rw [norm_smul, norm_pow, norm_two_pi_I_mul]
+  rw [← hn, ← hF]
+  calc ‖𝓕 (iteratedDeriv k g) w‖ ≤ ∫ x, ‖iteratedDeriv k g x‖ := norm_fourier_le_integral_norm _ _
+    _ = ∫ x in Icc (-1 : ℝ) 1, ‖iteratedDeriv k g x‖ :=
+      (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
+        rw [hD]; simp [hzero k x hx]).symm
+    _ ≤ ∫ x in Icc (-1 : ℝ) 1, M :=
+      setIntegral_mono_on (hint k).norm.integrableOn
+        (continuousOn_const.integrableOn_compact isCompact_Icc) measurableSet_Icc
+        fun x _ => by rw [hD]; simpa using hM x
+    _ = 2 * M := by simp [Real.volume_Icc]; norm_num
 
 /-- The choice `k = ⌊√(τ/(20e²))⌋`: `20^k (k!)² ≤ e² exp(-√τ/10) τ^k`
 (paper.txt:1045–1052, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/
@@ -369,10 +412,6 @@ theorem norm_cexp_sub_le_two (a b w : ℝ) :
       ≤ 2 := by
   refine (norm_sub_le _ _).trans ?_
   rw [Complex.norm_exp_ofReal_mul_I, Complex.norm_exp_ofReal_mul_I]; norm_num
-
-theorem norm_two_pi_I_mul (w : ℝ) : ‖2 * π * Complex.I * (w : ℂ)‖ = 2 * π * |w| := by
-  simp only [norm_mul, Complex.norm_I, Complex.norm_real, Complex.norm_ofNat, Real.norm_eq_abs,
-    abs_of_pos pi_pos, mul_one]
 
 /-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
 (paper.txt:1036–1038). -/
