@@ -742,47 +742,6 @@ theorem ell_range : EvParams fun P =>
   have := (Real.log_lt_log_iff (by positivity) hxpos).1 hlogM
   linarith
 
-/-- **Chebotarev for `K/K`** (PDF p. 42, "Because `d` is odd, `K_ι` has no quadratic subfield;
-hence Stark's lemma and effective Chebotarev (2.6(5)) applied to `K_ι/K_ι` yield
-`|I_ch| = (½ + o(1)) Li(x_ch)`"): the prime ideal counts at `x_ch` and `x_ch/2` are within
-`δ Li(x_ch)` of `Li`. Needs `x_ch/2 ≥ exp(10 d (ln |Δ_K|)²)`, Stark (no real zero of `ζ_K` within
-`1 − 1/(c_St d! ln |Δ_K|)` of `1`, since `K` has no quadratic subfield) and
-`c_St d! ln|Δ_K| ≪ ln x_ch`, error term `x exp(−c d^{-1/2} √ln x) ≪ Li x`. [SKELETON.] -/
-theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
-    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
-      |cntK F.K P.xch - Li P.xch| ≤ δ * Li P.xch ∧
-      |cntK F.K ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2)| ≤ δ * Li P.xch := by
-  sorry
-
-/-- **Inert bridge** (PDF p. 42, "Proof of (3)": `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in
-`L_{[x]}/K_ι`): for `q ≠ 1` with representative `x₀` (a non-square), `L = K(√x₀)`; the inert primes
-`𝔭` of norm in `(x/2, x]` are, up to `badCount`, the `(ℓ, s) ∈ I_ch` with `χ̄_{ℓ,s}(x₀) = −1`,
-which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x₀ ∈ V′_A`, P2.5(1)),
-`ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. [SKELETON.] -/
-theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
-    (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
-    (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
-    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
-      Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
-      cntInert F.K L xch - cntInert F.K L ((xch : ℝ) / 2) ≤
-        ((F.Ich N xch \ kerSet F hF (F.Ich N xch) q).card : ℝ) + badCount F N xch := by
-  sorry
-
-/-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
-so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
-quadratic `L = K(√x₀)`, `x₀ ∈ V′_A` non-square (so `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}` by L5.1(2)),
-without real zeros in `[1 − 20/ln x_ch, 1)`, the inert counts at `x_ch` and `x_ch/2` are within
-`(e^{−20}/2 + δ) Li(x_ch)` of `Li/2`. [SKELETON.] -/
-theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
-    ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ (x₀ : F.Kˣ), x₀ ∈ F.VA' hF → x₀ ∉ sqSub F.Kˣ →
-      ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
-        (∃ y : L, y ^ 2 = algebraMap F.K L (x₀ : F.K)) →
-        (∀ β : ℝ, 1 - 20 / log P.xch ≤ β → β < 1 → dzeta L β ≠ 0) →
-        |cntInert F.K L P.xch - Li P.xch / 2| ≤ (exp (-20) / 2 + δ) * Li P.xch ∧
-        |cntInert F.K L ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2) / 2| ≤
-          (exp (-20) / 2 + δ) * Li P.xch := by
-  sorry
-
 /-- `K_ch ≥ exp(8Λ_{1/3}/15)/8` for large `N`. -/
 theorem Kch_ge_exp : EvParams fun P => exp (8 / 15 * Lambda13 P.N) / 8 ≤ P.Kch := by
   refine EvParams.of_eventually ?_
@@ -921,6 +880,47 @@ theorem logD_bounds (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL 
     nlinarith
   refine ⟨by positivity, ?_⟩
   nlinarith
+
+/-- **Chebotarev for `K/K`** (PDF p. 42, "Because `d` is odd, `K_ι` has no quadratic subfield;
+hence Stark's lemma and effective Chebotarev (2.6(5)) applied to `K_ι/K_ι` yield
+`|I_ch| = (½ + o(1)) Li(x_ch)`"): the prime ideal counts at `x_ch` and `x_ch/2` are within
+`δ Li(x_ch)` of `Li`. Needs `x_ch/2 ≥ exp(10 d (ln |Δ_K|)²)`, Stark (no real zero of `ζ_K` within
+`1 − 1/(c_St d! ln |Δ_K|)` of `1`, since `K` has no quadratic subfield) and
+`c_St d! ln|Δ_K| ≪ ln x_ch`, error term `x exp(−c d^{-1/2} √ln x) ≪ Li x`. [SKELETON.] -/
+theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
+    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
+      |cntK F.K P.xch - Li P.xch| ≤ δ * Li P.xch ∧
+      |cntK F.K ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2)| ≤ δ * Li P.xch := by
+  sorry
+
+/-- **Inert bridge** (PDF p. 42, "Proof of (3)": `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in
+`L_{[x]}/K_ι`): for `q ≠ 1` with representative `x₀` (a non-square), `L = K(√x₀)`; the inert primes
+`𝔭` of norm in `(x/2, x]` are, up to `badCount`, the `(ℓ, s) ∈ I_ch` with `χ̄_{ℓ,s}(x₀) = −1`,
+which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x₀ ∈ V′_A`, P2.5(1)),
+`ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. [SKELETON.] -/
+theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
+    (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
+    (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
+      Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
+      cntInert F.K L xch - cntInert F.K L ((xch : ℝ) / 2) ≤
+        ((F.Ich N xch \ kerSet F hF (F.Ich N xch) q).card : ℝ) + badCount F N xch := by
+  sorry
+
+/-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
+so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
+quadratic `L = K(√x₀)`, `x₀ ∈ V′_A` non-square (so `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}` by L5.1(2)),
+without real zeros in `[1 − 20/ln x_ch, 1)`, the inert counts at `x_ch` and `x_ch/2` are within
+`(e^{−20}/2 + δ) Li(x_ch)` of `Li/2`. [SKELETON.] -/
+theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
+    ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ (x₀ : F.Kˣ), x₀ ∈ F.VA' hF → x₀ ∉ sqSub F.Kˣ →
+      ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
+        (∃ y : L, y ^ 2 = algebraMap F.K L (x₀ : F.K)) →
+        (∀ β : ℝ, 1 - 20 / log P.xch ≤ β → β < 1 → dzeta L β ≠ 0) →
+        |cntInert F.K L P.xch - Li P.xch / 2| ≤ (exp (-20) / 2 + δ) * Li P.xch ∧
+        |cntInert F.K L ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2) / 2| ≤
+          (exp (-20) / 2 + δ) * Li P.xch := by
+  sorry
 
 /-- **Stark numerics** (PDF p. 42, "`c_St (2d)! ln|Δ_L| = L_N(1/3, 1/3 + o(1)) ≪ (1/20) ln x_ch`
 (since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
