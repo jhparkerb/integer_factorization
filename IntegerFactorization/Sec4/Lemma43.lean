@@ -2203,7 +2203,7 @@ theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPri
   exact (hP.lnh_spec (zrat q g w) hzQ hzQN (hnum.trans hnN) hdenN).2
 
 /-- Lattice-point count of a logarithmic strip `|θ − ln z̄_{a,b}| ≤ δ` in the box `B_q`. -/
-theorem strip_count {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0 g1 : ℕ}
+theorem strip_count_log {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0 g1 : ℕ}
     (hG : (0 : ℝ) < P.G) (hg0 : g0 ≤ 2 * P.G) (hg1 : P.G ≤ g1) (hg1' : g1 ≤ 2 * P.G)
     (θ δ : ℝ) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2) :
     (((P.Bq q).filter fun w : ℤ × ℤ =>
@@ -2620,7 +2620,7 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     have h3 : ∑ θ ∈ P.thresholds P.J, (((P.Bq q).filter fun w : ℤ × ℤ =>
         |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤ δ).card : ℝ) ≤
         ∑ _θ ∈ P.thresholds P.J, (((P.Efun q : ℝ) / 8 + 1) * (12 * P.Efun q * δ + 1)) :=
-      Finset.sum_le_sum fun θ _ => Params.strip_count hqp.pos hEpos hG0 hbs0' hbs1 hbs1' (θ : ℝ) δ hδ0 hδhalf
+      Finset.sum_le_sum fun θ _ => Params.strip_count_log hqp.pos hEpos hG0 hbs0' hbs1 hbs1' (θ : ℝ) δ hδ0 hδhalf
     rw [Finset.sum_const, nsmul_eq_mul] at h3
     refine (h1.trans (h2.trans h3)).trans ?_
     rw [hδ]
@@ -4650,7 +4650,7 @@ theorem adjSum_le (g₀ g₁ q : ℕ) :
 end Params
 
 /-- Converse of `inLam_rrat`: `(a, b) ∈ Λ_{q, r^{rat}}` gives `q ∣ a g₁ − b g₀`. -/
-theorem dvd_of_inLam_rrat {q g₀ g₁ : ℕ} (hq : q.Prime) (hg : ¬ q ∣ g₁) {w : ℤ × ℤ}
+theorem lam_rrat_dvd {q g₀ g₁ : ℕ} (hq : q.Prime) (hg : ¬ q ∣ g₁) {w : ℤ × ℤ}
     (h : Params.InLam q (Params.rrat g₀ g₁ q) w) : (q : ℤ) ∣ w.1 * g₁ - w.2 * g₀ := by
   have := Fact.mk hq
   have h' : (q : ℤ) ∣ w.1 - (Params.rrat g₀ g₁ q : ℤ) * w.2 := h
@@ -4724,7 +4724,7 @@ theorem binBad_sq_le (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {g : ℕ × ℕ} 
     intro w hw
     obtain ⟨h1, h2⟩ := hTR w hw
     obtain ⟨hB, hLam, -⟩ := Params.mem_latBoxPrim h1
-    exact Finset.mem_filter.2 ⟨hB, h2, dvd_of_inLam_rrat hqp hg2 hLam⟩
+    exact Finset.mem_filter.2 ⟨hB, h2, lam_rrat_dvd hqp hg2 hLam⟩
   have hK : (T.card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 / (31 * q) :=
     (Nat.cast_le.2 (Finset.card_le_card hTlat)).trans
       (latBox_two_sided hP hL hqp hBq hq2 hns).2
