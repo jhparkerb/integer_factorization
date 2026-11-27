@@ -221,13 +221,106 @@ lemma stepG_fourier {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharact
     rw [hcg n]
     exact (Continuous.integrableOn_Ioc (by fun_prop)).indicator measurableSet_Icc
 
+/-- Bessel on `(a, b]` for one shift: `∑_{k ∈ F} |ĝ(s + 2πk/(b−a))|² ≤ (b−a) ∫_a^b |g|²`. -/
+lemma bessel_one {a b : ℝ} (hab : a < b) (g : ℝ → ℂ)
+    (hg : MemLp g 2 (volume.restrict (Set.Ioc a b)))
+    (Φ : ℝ → ℂ) (hΦ : ∀ t, Φ t = ∫ η in a..b, g η * Complex.exp (-(η * t * Complex.I)))
+    (s : ℝ) (F : Finset ℤ) :
+    ∑ k ∈ F, ‖Φ (s + k * (2 * π / (b - a)))‖ ^ 2 ≤ (b - a) * ∫ η in a..b, ‖g η‖ ^ 2 := by
+  have hP : 0 < b - a := sub_pos.mpr hab
+  have := Fact.mk hP
+  set h : ℝ → ℂ := fun η => g η * Complex.exp (-(η * s * Complex.I)) with hh
+  have hnorm : ∀ η, ‖h η‖ = ‖g η‖ := by
+    intro η
+    rw [hh, norm_mul, Complex.norm_exp]
+    simp
+  have hL2 : MemLp h 2 (volume.restrict (Set.Ioc a b)) :=
+    hg.of_le (hg.aestronglyMeasurable.mul (by fun_prop : Continuous fun η : ℝ =>
+      Complex.exp (-(η * s * Complex.I))).aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun η => (hnorm η).le)
+  have hsum := hasSum_sq_fourierCoeffOn hab hL2
+  have hcoeff : ∀ k : ℤ,
+      Φ (s + k * (2 * π / (b - a))) = ((b - a : ℝ) : ℂ) * fourierCoeffOn hab h k := by
+    intro k
+    rw [fourierCoeffOn_eq_integral h k hab, hΦ, Complex.real_smul, ← mul_assoc,
+      ← Complex.ofReal_mul, mul_one_div_cancel hP.ne', Complex.ofReal_one, one_mul]
+    refine intervalIntegral.integral_congr fun η _ => ?_
+    simp only [hh, smul_eq_mul]
+    rw [fourier_coe_apply, mul_left_comm, ← Complex.exp_add]
+    congr 2
+    have : ((b - a : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hP.ne'
+    push_cast
+    field_simp
+    ring
+  have hP2 : ∀ k : ℤ, ‖Φ (s + k * (2 * π / (b - a)))‖ ^ 2 =
+      (b - a) ^ 2 * ‖fourierCoeffOn hab h k‖ ^ 2 := by
+    intro k
+    rw [hcoeff, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hP, mul_pow]
+  have hint : ∫ η in a..b, ‖h η‖ ^ 2 = ∫ η in a..b, ‖g η‖ ^ 2 := by simp_rw [hnorm]
+  calc ∑ k ∈ F, ‖Φ (s + k * (2 * π / (b - a)))‖ ^ 2
+      = (b - a) ^ 2 * ∑ k ∈ F, ‖fourierCoeffOn hab h k‖ ^ 2 := by
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => hP2 k
+    _ ≤ (b - a) ^ 2 * ((b - a)⁻¹ • ∫ η in a..b, ‖h η‖ ^ 2) := by
+        gcongr
+        exact sum_le_hasSum F (fun _ _ => by positivity) hsum
+    _ = (b - a) * ∫ η in a..b, ‖g η‖ ^ 2 := by
+        rw [hint, smul_eq_mul]; field_simp
+
 /-- Bessel/Parseval on `(a, b]`, averaged over shifts: if `Φ = ĝ` with `g ∈ L²(a, b]` then
 `∫_{-U}^{U} |Φ|² ≤ 2π ∫_a^b |g|²` (replaces Plancherel, PDF p. 16). -/
 lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ) (hg : MemLp g 2 (volume.restrict (Set.Ioc a b)))
     (Φ : ℝ → ℂ) (hΦc : Continuous Φ)
     (hΦ : ∀ t, Φ t = ∫ η in a..b, g η * Complex.exp (-(η * t * Complex.I))) (U : ℝ) :
     ∫ t in (-U)..U, ‖Φ t‖ ^ 2 ≤ 2 * π * ∫ η in a..b, ‖g η‖ ^ 2 := by
-  sorry
+  have hP : 0 < b - a := sub_pos.mpr hab
+  set w : ℝ := 2 * π / (b - a) with hw
+  have hw0 : 0 < w := by positivity
+  set I : ℝ := ∫ η in a..b, ‖g η‖ ^ 2 with hI
+  have hI0 : 0 ≤ I := intervalIntegral.integral_nonneg hab.le fun _ _ => by positivity
+  set φ : ℝ → ℝ := fun t => ‖Φ t‖ ^ 2 with hφ
+  have hφc : Continuous φ := hΦc.norm.pow 2
+  have hφ0 : ∀ t, 0 ≤ φ t := fun t => by positivity
+  rcases le_or_gt U 0 with hU | hU
+  · rw [intervalIntegral.integral_symm]
+    have : 0 ≤ ∫ t in U..(-U), φ t := intervalIntegral.integral_nonneg (by linarith) fun t _ => hφ0 t
+    have : 0 ≤ 2 * π * I := by positivity
+    linarith
+  set N : ℕ := ⌈2 * U / w⌉₊ with hN
+  have hNw : 2 * U ≤ N * w := by
+    rw [← div_le_iff₀ hw0]; exact Nat.le_ceil _
+  set c : ℕ → ℝ := fun k => -U + k * w with hc
+  -- per-shift Bessel, indexed by `range N`
+  have hB : ∀ s, ∑ k ∈ Finset.range N, φ (s + c k) ≤ (b - a) * I := by
+    intro s
+    have := bessel_one hab g hg Φ hΦ (s - U) ((Finset.range N).map Nat.castEmbedding)
+    rw [Finset.sum_map] at this
+    refine le_of_eq_of_le (Finset.sum_congr rfl fun k _ => ?_) this
+    simp only [hφ, hc, Nat.castEmbedding_apply, Int.cast_natCast]
+    congr 3
+    ring
+  calc ∫ t in (-U)..U, φ t ≤ ∫ t in (c 0)..(c N), φ t := by
+        refine intervalIntegral.integral_mono_interval (by simp [hc]) (by linarith)
+          (by simp only [hc]; linarith) (Filter.Eventually.of_forall hφ0)
+          (hφc.intervalIntegrable _ _)
+    _ = ∑ k ∈ Finset.range N, ∫ t in (c k)..(c (k + 1)), φ t :=
+        (intervalIntegral.sum_integral_adjacent_intervals fun k _ =>
+          hφc.intervalIntegrable _ _).symm
+    _ = ∑ k ∈ Finset.range N, ∫ s in (0 : ℝ)..w, φ (s + c k) := by
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [intervalIntegral.integral_comp_add_right]
+        congr 1
+        · simp
+        · simp only [hc]; push_cast; ring
+    _ = ∫ s in (0 : ℝ)..w, ∑ k ∈ Finset.range N, φ (s + c k) :=
+        (intervalIntegral.integral_finsetSum fun k _ =>
+          (hφc.comp (continuous_id.add continuous_const)).intervalIntegrable _ _).symm
+    _ ≤ ∫ s in (0 : ℝ)..w, (b - a) * I := by
+        refine intervalIntegral.integral_mono_on hw0.le ?_ intervalIntegrable_const
+          fun s _ => hB s
+        exact (continuous_finsetSum _ fun k _ =>
+          hφc.comp (continuous_id.add continuous_const)).intervalIntegrable _ _
+    _ = 2 * π * I := by
+        rw [intervalIntegral.integral_const, smul_eq_mul, hw, sub_zero]; field_simp
 
 /-- `stepG` is in `L²` on any `(a, b]`. -/
 lemma stepG_memLp (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (a b : ℝ) :
