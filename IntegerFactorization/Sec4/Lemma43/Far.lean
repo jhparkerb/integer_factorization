@@ -1337,11 +1337,10 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
 
 open Classical in
 /-- **L4.3 depth-3 leaf (sharp first moment)** (PDF p. 33): `E_I[Y_{a,b}] =
-(1 + O(e^{−27(ln ln N)²})) ν_{a,b}/q₀`, so `∑_{B*} ν_{a,b}/q₀ ≤ (1 + O(e^{−27(ln ln N)²})) μ_rat`
+(1 + O(e^{−27(ln ln N)²})) ν_{a,b}/q₀`, so `(1 − 6e^{−27(ln ln N)²}) ∑_{B*} ν_{a,b}/q₀ ≤ μ_rat`
 (the sharpening of `mu_step_exp`, which has the constant `1/2`). -/
--- UNCHECKED statement.
-theorem far_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∑ w ∈ P.Bstar q s, P.nuB q s w / q ≤ (1 + exp (-26 * P.llN ^ 2)) * P.μrat q s := by
+theorem far_total_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (1 - 6 * exp (-27 * P.llN ^ 2)) * ∑ w ∈ P.Bstar q s, P.nuB q s w / q ≤ P.μrat q s := by
   classical
   have H := (mu_exp_fibre_sharp hC).and Params.evLargeN
   refine H.mono fun P hP ⟨hfib, hL⟩ => ?_
@@ -1413,6 +1412,30 @@ theorem far_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     have h : ((P.subBlock s).card : ℝ) * ((1 - 6 * ε) * S) ≤ (P.subBlock s).card * P.μrat q s := by
       linarith
     exact le_of_mul_le_mul_left h hIr
+  exact hmain
+
+open Classical in
+/-- **L4.3 depth-3 leaf (first moment, `1 + e^{−26(ln ln N)²}` form)**: `∑_{B*} ν_{a,b}/q₀ ≤
+(1 + e^{−26(ln ln N)²}) μ_rat` (from `far_total_sharp`; `e^{−27 t²} ≤ e^{−26 t²}/200`). -/
+theorem far_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, P.nuB q s w / q ≤ (1 + exp (-26 * P.llN ^ 2)) * P.μrat q s := by
+  classical
+  refine ((far_total_sharp hC).and Params.evLargeN).mono fun P hP ⟨hsh, hL⟩ => ?_
+  intro q s hs
+  have hmain := hsh q s hs
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [hL.llN_sq])
+  have hε26 : ε ≤ exp (-26 * P.llN ^ 2) / 200 := by
+    have h1 : exp (-27 * P.llN ^ 2) = exp (-26 * P.llN ^ 2) * exp (-(P.llN ^ 2)) := by
+      rw [← exp_add]; congr 1; ring
+    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [hL.llN_sq])
+    have h3 := mul_le_mul_of_nonneg_left h2 (exp_pos (-26 * P.llN ^ 2)).le
+    rw [hε, h1]; linarith
+  set S := ∑ w ∈ P.Bstar q s, P.nuB q s w / q with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun w _ => div_nonneg (P.nuB_nonneg q s w) hq0.le
   have he0 : 0 < exp (-26 * P.llN ^ 2) := exp_pos _
   have he1 : exp (-26 * P.llN ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
   have hεe := mul_le_mul_of_nonneg_left he1 hε0.le
