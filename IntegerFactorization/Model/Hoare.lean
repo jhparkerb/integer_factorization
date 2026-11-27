@@ -335,11 +335,12 @@ theorem spec_push {arr : ℕ} {e : Expr} {P Q : Frame → Prop} {T S : ℕ}
   exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, max_le h3 h4⟩
 
 theorem spec_clear {arr : ℕ} {P Q : Frame → Prop} {T S : ℕ}
-    (h : ∀ fr, P fr → Q (fr.setAr arr []) ∧ fr.size + 1 ≤ T ∧ fr.size ≤ S) :
+    (h : ∀ fr, P fr → Q (fr.setAr arr []) ∧ fr.size + 1 ≤ T ∧ fr.size ≤ S ∧
+      (fr.setAr arr []).size ≤ S) :
     Spec procs (.clear arr) P Q T S := by
   intro ω pos fr hfr
-  obtain ⟨h1, h2, h3⟩ := h fr hfr
-  exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, h3⟩
+  obtain ⟨h1, h2, h3, h4⟩ := h fr hfr
+  exact ⟨_, ⟨1, by simp [exec]; rfl⟩, rfl, h1, h2, max_le h3 h4⟩
 
 /-- The callee frame of a `call`. -/
 def calleeFrame (fr : Frame) (args arrArgs : List ℕ) : Frame :=

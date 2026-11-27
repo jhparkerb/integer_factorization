@@ -334,7 +334,8 @@ theorem specClearT {P Q : Frame → Prop}
   intro fr hfr
   obtain ⟨hB, hQ⟩ := h fr hfr
   have := hB.size_le
-  exact ⟨hQ, by unfold Cs; omega, this⟩
+  have hB' : Base n m Z (fr.setAr 1 []) := hB.setT (by simp) (by simp)
+  exact ⟨hQ, by unfold Cs; omega, this, hB'.size_le⟩
 
 theorem specSkip {P : Frame → Prop} (h : ∀ fr, P fr → Base n m Z fr) :
     Spec procs .skip P P (Cs n m Z) (Fb n m Z) :=

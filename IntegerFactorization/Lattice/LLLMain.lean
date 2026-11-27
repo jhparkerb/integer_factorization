@@ -323,7 +323,7 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
   apply specSeq (R := fun fr => fr = fr2)
   · apply spec_clear
     intro fr hfr; rw [hfr]
-    exact ⟨rfl, by omega, hs1⟩
+    exact ⟨rfl, by omega, hs1, hB2.size_le⟩
   -- the main loop
   set K := Kit n B0
   let I : ℕ → Frame → Prop := fun k fr => Base n m Z fr ∧ ∃ c, fr.getAr 0 = encB n m c ∧
