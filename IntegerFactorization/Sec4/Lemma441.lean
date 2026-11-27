@@ -807,6 +807,21 @@ theorem E2_transfer_gen {S0 S1 O0 O1 : Finset C.Vec} {ε : ℝ} (hε0 : 0 ≤ ε
 
 end PolyCtx
 
+/-- **L4.4(1) (depth 2, evaluation data)**: the data `V` of Lemma 4.2(3) for the node: evaluation points
+`a*_t` (`t < r`), then `a₁, a₂` (a single point if `a₁ = a₂`), the special prime `(q, r_q)` on the `S`
+side (none on the `O` side), the fiber values `y*_{t,s}`, such that `V.slice r w` is the conditioning
+set `U_s`, it meets `B̃_core` (`NodeSetting`), and `V.Hyp` holds. The hypotheses `V.Hyp` are:
+`R ≤ (J+1)/2 + 3`; pairwise non-proportionality (`R_anc ≠ 0` since `q ∤ R_anc`, `Δ_t(a) > 0` from
+`A_alg` (i), `a₁ ≠ a₂` primitive); `gcd = 1`, `3b ≤ a`, `b ≥ 1` (`B_q`); `∏ 2a ≤ L_N(2/3, 0.80)`
+(`∏_t(2a*_t)(2E_q)² ≤ L_N(2/3,0.75)`, Lemma 2.8(3)); coprimality to `N` (`NodeHyp`, `A_alg`);
+`q` prime in `(B, Q₀]`, `q ∤ 3N`, `r_q < q`. -/
+theorem lemma_4_4_1_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, ∀ s : Bool,
+      ∃ (V : EvalData C) (r : ℕ) (w : Fin V.R → ℤ) (i j : Fin V.R), V.Hyp ∧ r ≤ V.R ∧
+        V.slice r w = C.sl D s ∧ (V.slice r w ∩ C.Bcore).Nonempty ∧
+        ∀ c, V.E c i = C.f c w₁.1 w₁.2 ∧ V.E c j = C.f c w₂.1 w₂.2 := by
+  sorry
+
 /-- **L4.4(1) (depth 2, one-sided transfer)** (`paper.txt:3125–3128`, Lemma 4.2(3)(c)): for any `[0,1]`-valued function of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ A_clean` (`a₁ = a₂` allowed), on either side, `|E_{P_Lap(·|U∩L̃_N)} − E_{P₀(·|U)}| ≤ 2εE_{P₀} + 5ε`, `ε = L_N(1/3,−5)`. This is Lemma 4.2(3)(c) with evaluation points `a*_t`, `a₁`, `a₂` (`r ≤ (J+1)/2` plus two) and the special-prime condition; its `V.Hyp` needs Lemma 2.8(3) (size of `∏ 2a*_t · (2E_q)²`), non-proportionality and coprimality. -/
 theorem lemma_4_4_1_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, ∀ g : ℤ → ℤ → ℝ,
@@ -819,7 +834,26 @@ theorem lemma_4_4_1_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
           C.E0 (C.UO D false) (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2))| ≤
         2 * L13 P.N (-5) * C.E0 (C.UO D false) (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)) +
           5 * L13 P.N (-5) := by
-  sorry
+  refine (lemma_4_4_1_evalData.and lemma_4_2_3).mono ?_
+  rintro P hP ⟨hev, h423⟩ C hCP D A hset w₁ hw₁ w₂ hw₂ g hg
+  have key : ∀ s : Bool,
+      |C.E0 (C.sl D s ∩ C.LNBt) (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)) -
+          C.E0 (C.sl D s) (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2))| ≤
+        2 * L13 P.N (-5) * C.E0 (C.sl D s) (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)) +
+          5 * L13 P.N (-5) := by
+    intro s
+    obtain ⟨V, r, w, i, j, hVH, hr, hsl, hne, hE⟩ := hev C hCP D A hset w₁ hw₁ w₂ hw₂ s
+    have h := (h423 C hCP hset.1 V hVH w).2.2 r hr hne (fun x => g (x i) (x j))
+      (fun x => hg _ _)
+    have hφ : (fun x : Fin V.R → ℤ => g (x i) (x j)) ∘ V.E =
+        fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2) := by
+      funext c
+      show g (V.E c i) (V.E c j) = g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)
+      rw [(hE c).1, (hE c).2]
+    rw [hφ, hsl] at h
+    exact h
+  exact ⟨by simpa [PolyCtx.US, PolyCtx.sl] using key true,
+    by simpa [PolyCtx.UO, PolyCtx.sl] using key false⟩
 
 /-- **L4.4(1) (depth 2, transfer `P₀ → P_Lap`)**: for any `[0,1]`-valued function of `f_{c̃}(a₁), f_{c̃}(a₂)` on both sides, `|E_{Lap⊗Lap} − E_{P₀⊗P₀}| ≤ 6εE_{P₀⊗P₀} + 15ε` (`(1 ± 2ε)² ≥ 1 ± 6ε`, `5ε(1+2ε) + 5ε ≤ 15ε`, `ε ≤ 1/2`), from `lemma_4_4_1_transfer0` applied to one side at a time. -/
 theorem lemma_4_4_1_transfer : EvParams fun P => ∀ C : PolyCtx, C.P = P →
