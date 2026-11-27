@@ -5,6 +5,7 @@ import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.IrredCount
 import IntegerFactorization.Sec6.TreeBal
 import IntegerFactorization.Sec6.IdealPar
+import IntegerFactorization.Sec6.ProgLaw
 
 /-!
 # §6 Step 3, concrete steps (item T6.3, skeleton)
@@ -4107,15 +4108,14 @@ theorem two_le_card_primeFactors {N : ℕ} (h1 : 1 < N) (hpp : ¬ IsPrimePow N) 
   have : N.primeFactors.card ≠ 1 := fun h => hpp (isPrimePow_iff_card_primeFactors_eq_one.2 h)
   omega
 
-/-- **T6.3, abstract** (PDF pp. 47–48): for large odd composite `N` that is not a prime
-power and has no prime factor `≤ B`, one abstract outer phase (Definition 6.1, for any sampler law
-satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Proved from
-`phase_success` modulo the steps above. -/
-theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
+/-- **T6.3, abstract, at `0.36`** (PDF pp. 47–48): the same as `step_6_3_abstract`, with the
+conclusion read off at `0.36 ≤ success` (`0.99·0.5·0.75·0.98 = 0.3638`) via the generic
+`IntegerFactorization.step_6_3_abstract` (`Sec6/ProgLaw.lean`). -/
+theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (1 / 3 : ℝ) < (outerPhase P palg hpalg).success := by
+      (0.36 : ℝ) ≤ (outerPhase P palg hpalg).success := by
   classical
   obtain ⟨N₁, h1⟩ := step_6_3_setup hC
   obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
@@ -4134,7 +4134,8 @@ theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
     hB palg hpalg hS
   obtain ⟨hε0, hεp⟩ := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
   have hsm := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) hodd hnp hpp hB
-  refine (outerPhase P palg hpalg).phase_success hodd hN1 hk Setup.Good hset ?_
+  refine _root_.IntegerFactorization.step_6_3_abstract (outerPhase P palg hpalg) hodd hN1 hk
+    Setup.Good hset ?_
   intro σ hσ
   set p : ℝ := 2 * exp (-(3.1 * P.Λ13h)) with hp
   refine ⟨p, by positivity, ?_, step_6_3_splitsProper palg hpalg σ, ?_,
@@ -4191,6 +4192,19 @@ theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
     calc 16 * (Rtot σ : ℝ) = 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) * p := by
           rw [hp]; linear_combination (-16 * (Rtot σ : ℝ)) * he
       _ ≤ (Mcap σ : ℝ) * p := mul_le_mul_of_nonneg_right hM (by positivity)
+
+/-- **T6.3, abstract** (PDF pp. 47–48): for large odd composite `N` that is not a prime
+power and has no prime factor `≤ B`, one abstract outer phase (Definition 6.1, for any sampler law
+satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Derived from
+`step_6_3_abstract_036`. -/
+theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
+    Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
+      (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
+      (1 / 3 : ℝ) < (outerPhase P palg hpalg).success := by
+  obtain ⟨N₀, h⟩ := step_6_3_abstract_036 hC
+  exact ⟨N₀, fun P hP hN hodd hnp hpp hB _ palg hpalg hS =>
+    lt_of_lt_of_le (by norm_num) (h P hP hN hodd hnp hpp hB palg hpalg hS)⟩
 
 end Phase
 
