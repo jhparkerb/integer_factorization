@@ -370,12 +370,6 @@ theorem fiber_pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (
         refine mul_le_mul_of_nonneg_left (h2.trans (h3 ▸ h5)) (by positivity)
     _ = 2 * A ^ n := mul_comm _ _
 
-theorem fiber_exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
-  have := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
-  refine this.trans ?_
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith only [h0, h1]
-
 /-- The final algebra of (b). -/
 theorem fiber_decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
     (hL : 0 < L) (hL1 : L ≤ 1) (hZ : 0 ≤ Z) (hZX : 0 ≤ ZX)

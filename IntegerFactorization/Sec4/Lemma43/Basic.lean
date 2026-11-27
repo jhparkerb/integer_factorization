@@ -1807,12 +1807,6 @@ theorem exp_le_inv_1e5 {x : ℝ} (hx : x ≤ -100000) : exp x ≤ 1 / 100000 := 
   have h5 := mul_le_mul_of_nonneg_right h3 h4.le
   linarith
 
-theorem exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
-  have := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
-  refine this.trans ?_
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith [mul_nonneg h0 (show (0 : ℝ) ≤ 1 / 2 - x by linarith)]
-
 theorem toNat_cast_le {n : ℤ} {r : ℝ} (h : (n : ℝ) ≤ r) (hr : 0 ≤ r) :
     ((n.toNat : ℕ) : ℝ) ≤ r := by
   rcases le_or_gt 0 n with h0 | h0

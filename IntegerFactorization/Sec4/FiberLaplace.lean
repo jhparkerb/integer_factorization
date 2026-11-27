@@ -452,7 +452,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hε0 : 0 ≤ ε := by have := C.αLap_nonneg; positivity
   have hE1 : 1 ≤ exp ε := one_le_exp hε0
   have hE : exp ε ≤ 1 + L / 4 := by
-    have := fiber_exp_le_one_add_two hε0 (by linarith)
+    have := exp_le_one_add_two hε0 (by linarith)
     linarith
   set a := exp (-(15 * (C.P.Λ0 : ℝ) / 16)) with hadef
   set δ := exp (-(3 * (C.P.Λ0 : ℝ) / 16)) with hδdef
