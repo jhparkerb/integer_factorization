@@ -1059,6 +1059,21 @@ theorem blockStart_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P
     omega
   omega
 
+/-- `E_q < q` for `B < q ≤ Q₀` (from `E_q ≤ q / L_N(1/3, 6.9)`). -/
+theorem Efun_lt (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    (P.Efun q : ℝ) < q := by
+  obtain ⟨-, -, hE0⟩ := E_log hP hL hBq hqQ
+  have hEq := E_le hP hL hBq hqQ
+  have hlam := hL.lam
+  have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
+    unfold L13
+    have := add_one_le_exp (6.9 * Lambda13 (P.N : ℝ))
+    linarith
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  rw [le_div_iff₀ (by linarith)] at hEq
+  have := mul_lt_mul_of_pos_left hL1 hEpos
+  linarith
+
 end Params
 
 open Classical in
@@ -1129,6 +1144,151 @@ theorem prune_le_sum (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) :
 
 end Params
 
+open Classical in
+/-- **L4.3 sub-step (`|B*|`, primitive and non-skewed part)**: the primitive `(a, b) ∈ B_{q₀}`
+with `a b⁻¹ mod q₀` non-skewed number at least `E²/55`. Proof: they are the disjoint union over
+the non-skewed residues `r` of the primitive points of `Λ_{q₀,r} ∩ B_{q₀}`, each of size
+`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²` residues are
+skewed (`skew_card`); and `6/(32π²) > 1/55`. -/
+theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (P.Efun q : ℝ) ^ 2 / 55 ≤ (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+      P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ 1 / 100) (by
+    filter_upwards [eventually_LargeN,
+      eventually_polylog_L13_le C 0 (ε := 1 / 2) (η := 1 / 100) (by norm_num) (by norm_num)]
+      with N hL hC P hPN _
+    subst hPN
+    refine ⟨hL, ?_⟩
+    have e : (-1 / 2 : ℝ) = -(1 / 2) := by norm_num
+    rw [e]; simpa using hC)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs => ?_⟩
+  obtain ⟨hL, hC⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨-, hadm, -, -⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  have hEq := Params.Efun_lt hP hL hBq hq2
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  haveI : Fact q.Prime := ⟨hqp⟩
+  -- the non-skewed residues
+  set NS := (Finset.range q).filter fun r => P.NonSkewed q r with hNS
+  have hval : ∀ r : ℕ, r < q → ∀ w ∈ P.latBoxPrim q r,
+      w ∈ P.Bq q ∧ Int.gcd w.1 w.2 = 1 ∧ ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val = r := by
+    intro r hr w hw
+    simp only [Params.latBoxPrim, Params.latBox, Finset.mem_filter] at hw
+    obtain ⟨⟨hwB, hlam⟩, hg⟩ := hw
+    obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hwB
+    have hb0 : (0 : ℤ) < w.2 := by
+      have : (0 : ℝ) < w.2 := by linarith
+      exact_mod_cast this
+    have hbq : w.2 < (q : ℤ) := by
+      have : (w.2 : ℝ) < q := by linarith
+      exact_mod_cast this
+    have hb : (w.2 : ZMod q) ≠ 0 := by
+      intro h
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd w.2 q).1 h
+      exact absurd (Int.le_of_dvd hb0 this) (not_le.2 hbq)
+    have ha : (w.1 : ZMod q) = (r : ZMod q) * (w.2 : ZMod q) := by
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd (w.1 - (r : ℤ) * w.2) q).2 hlam
+      push_cast at this
+      exact sub_eq_zero.1 this
+    refine ⟨hwB, hg, ?_⟩
+    rw [ha, mul_inv_cancel_right₀ hb]
+    exact ZMod.val_natCast_of_lt hr
+  -- per residue
+  set Y : ℝ := 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q) with hY
+  have hY0 : 0 ≤ Y := by positivity
+  have hr : ∀ r ∈ NS, (99 / 100) * Y ≤ ((P.latBoxPrim q r).card : ℝ) := by
+    intro r hrm
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    have hrq : r < q := Finset.mem_range.1 hrr
+    obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
+    have hYpos : 0 < Y := by
+      rw [hY]
+      exact div_pos (mul_pos (div_pos (by norm_num) (by positivity)) (pow_pos hEpos 2))
+        (mul_pos (by norm_num) hq0)
+    have h' := (abs_le.1 h).1
+    have hdiv : 1 - 1 / 100 ≤ ((P.latBoxPrim q r).card : ℝ) / Y := by linarith
+    rw [le_div_iff₀ hYpos] at hdiv
+    linarith
+  have hdisj : (NS : Set ℕ).PairwiseDisjoint (fun r => P.latBoxPrim q r) := by
+    intro r hrm r' hrm' hne
+    refine Finset.disjoint_left.2 fun w h1 h2 => hne ?_
+    have hrq := Finset.mem_range.1 (Finset.mem_filter.1 hrm).1
+    have hrq' := Finset.mem_range.1 (Finset.mem_filter.1 hrm').1
+    exact (hval r hrq w h1).2.2.symm.trans (hval r' hrq' w h2).2.2
+  have hsub : NS.biUnion (fun r => P.latBoxPrim q r) ⊆
+      (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val := by
+    intro w hw
+    obtain ⟨r, hrm, hwr⟩ := Finset.mem_biUnion.1 hw
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    obtain ⟨hwB, hg, hv⟩ := hval r (Finset.mem_range.1 hrr) w hwr
+    exact Finset.mem_filter.2 ⟨hwB, hg, by rw [hv]; exact hns⟩
+  have hcardU : (NS.biUnion (fun r => P.latBoxPrim q r)).card =
+      ∑ r ∈ NS, (P.latBoxPrim q r).card := Finset.card_biUnion hdisj
+  have hsum : (NS.card : ℝ) * ((99 / 100) * Y) ≤ ∑ r ∈ NS, ((P.latBoxPrim q r).card : ℝ) := by
+    have := Finset.card_nsmul_le_sum NS (fun r => ((P.latBoxPrim q r).card : ℝ)) ((99 / 100) * Y) hr
+    rwa [nsmul_eq_mul] at this
+  -- the number of non-skewed residues
+  have hsk := Params.skew_card (P := P) (q := q) (by omega) hqp
+  have hcnt : NS.card + ((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card = q := by
+    rw [hNS, Finset.card_filter_add_card_filter_not, Finset.card_range]
+  have hcnt' : (NS.card : ℝ) + (((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card : ℝ)
+      = q := by exact_mod_cast hcnt
+  have hS' : (2000 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
+  have hS2 : (q : ℝ) / (P.Sskew : ℝ) ^ 2 ≤ q / 2000 ^ 2 :=
+    div_le_div_of_nonneg_left hq0.le (by norm_num) (pow_le_pow_left₀ (by norm_num) hS' 2)
+  have hNSge : (99999 / 100000) * (q : ℝ) ≤ NS.card := by linarith
+  -- numerics
+  have hpi : π ^ 2 < 10 := by nlinarith [pi_lt_d2, pi_pos]
+  have hc : (0.6 : ℝ) ≤ 6 / π ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]; nlinarith
+  have hqY : (q : ℝ) * Y = 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / 32 := by
+    have hqne : (q : ℝ) ≠ 0 := hq0.ne'
+    rw [hY]; field_simp
+  have hTcard : ((NS.biUnion (fun r => P.latBoxPrim q r)).card : ℝ) ≤
+      (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card hsub
+  rw [hcardU] at hTcard
+  push_cast at hTcard
+  have h3 : (99999 / 100000) * (q : ℝ) * ((99 / 100) * Y) ≤ (NS.card : ℝ) * ((99 / 100) * Y) :=
+    mul_le_mul_of_nonneg_right hNSge (mul_nonneg (by norm_num) hY0)
+  have h4 : 0.6 * (P.Efun q : ℝ) ^ 2 ≤ 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 :=
+    mul_le_mul_of_nonneg_right hc (sq_nonneg _)
+  have h5 : (99999 / 100000) * (q : ℝ) * ((99 / 100) * Y) =
+      (99999 / 100000) * (99 / 100) * ((q : ℝ) * Y) := by ring
+  rw [hqY] at h5
+  nlinarith [sq_nonneg (P.Efun q : ℝ)]
+
+open Classical in
+/-- **L4.3 sub-step (`B_{bad-a}`)** (`paper.txt:2655–2678`): the pairs of `B_{q₀}` whose first
+coordinate is divisible by some `f ∈ S_bad` number at most `L_N(1/3,−9.1)E² ≤ E²/1000`
+(`|S_bad| ≤ L_N(1/3,1.48)` by L3.6(1); every `f ∈ S_bad` exceeds `y^{3/5} − 1 ≥ B^{0.59} − 1`). -/
+theorem mu_card_bada (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (((P.Bq q).filter fun w : ℤ × ℤ => ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (rounding boundary)** (`paper.txt:2678`): the pairs `(a, b) ∈ B_{q₀}` whose
+tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
+`O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
+`u₀(·, B)` and `ℓ*(·, B)` are separated, so only a strip of `≪ M_G^{-1}E²` pairs meets one.) -/
+theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (((P.Bq q).filter fun w : ℤ × ℤ =>
+        ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+  sorry
+
 /-- **L4.3 sub-step (`|B*_{q₀}|`)** (`paper.txt:2655–2678`): `B*_{q₀}` is `B_{q₀}`
 (`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues
 (`≤ 84 S_skew^{-2}E²`, from (3.2)), `B_{bad-a}` (`≤ L_N(1/3,−9.1)E²`) and the rounding-boundary
@@ -1137,7 +1297,34 @@ pairs (`O(M_G^{-1}E²)`). So `|B*| = (1 − o(1))(6/π²)E²/32 ≥ E²/100`. -/
 -- `1/100` has room) and that all the removed sets are as small as the paper claims.
 theorem mu_step_card (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 100 ≤ ((P.Bstar q s).card : ℝ) := by
-  sorry
+  classical
+  have H := (mu_card_primskew.and (mu_card_bada hC)).and mu_card_round
+  refine H.mono fun P _ ⟨⟨hps, hbd⟩, hrd⟩ => ?_
+  intro q s hs
+  have h1 := hps q s hs
+  have h2 := hbd q s hs
+  have h3 := hrd q s hs
+  set S := (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+      P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val with hS
+  set Bd := (P.Bq q).filter fun w : ℤ × ℤ => ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 with hBd
+  set Rd := (P.Bq q).filter fun w : ℤ × ℤ =>
+    ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w with hRd
+  have hsub : S ⊆ (P.Bstar q s ∪ Bd) ∪ Rd := by
+    intro w hw
+    obtain ⟨hwB, hg, hns⟩ := Finset.mem_filter.1 hw
+    by_cases hr : ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w
+    · by_cases hb : ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hwB, hb⟩))
+      · refine Finset.mem_union_left _ (Finset.mem_union_left _
+          (Finset.mem_filter.2 ⟨hwB, hg, ?_, hns, hr⟩))
+        intro f hf hd
+        exact hb ⟨f, hf, hd⟩
+    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hwB, hr⟩)
+  have hc : S.card ≤ (P.Bstar q s).card + Bd.card + Rd.card :=
+    (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+  have hc' : (S.card : ℝ) ≤ (P.Bstar q s).card + Bd.card + Rd.card := by exact_mod_cast hc
+  nlinarith [sq_nonneg (P.Efun q : ℝ)]
 
 open Classical in
 /-- **L4.3 sub-step (first moment, one pair)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`,
