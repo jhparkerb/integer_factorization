@@ -6354,6 +6354,141 @@ theorem strip_card_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
         mul_le_mul_of_nonneg_left hDr hL185.le
 
 open Classical in
+/-- `2 E T_min + 1 ≤ L_N(1/3,−0.185) · ⌊(G+1)/M_G⌋`: the boundary shifts are tiny compared with a block. -/
+theorem ET_le_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) :
+    2 * ((P.Efun q * P.Tmin q : ℕ) : ℝ) + 1 ≤ L13 P.N (-0.185) * (((P.G + 1) / P.nG : ℕ) : ℝ) := by
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hs1 : s.1 < P.nG := hs.2.2.1
+  have hn := P.nG_pos
+  set D := (P.G + 1) / P.nG with hD
+  have hDA : D ≤ (P.block s.1).card := P.block_card_ge hs1
+  have hQ3 : P.Q0 ^ 3 ≤ D := Params.Q0_cube_le hP hL
+  have hqD3 : q * q * q ≤ D :=
+    le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2) (le_trans (le_of_eq (by ring)) hQ3)
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  set ET := P.Efun q * P.Tmin q with hET
+  -- the real estimate for `E T_min`
+  have hTmin : (P.Tmin q : ℝ) ≤ L13 P.N (-0.19) * P.G / P.Efun q + 1 := by
+    unfold Params.Tmin
+    exact (Nat.ceil_lt_add_one (by positivity)).le
+  obtain ⟨hGlo, hGhi, hG0⟩ := Params.G_log hP hL
+  have hETR : (ET : ℝ) ≤ L13 P.N (-0.19) * P.G + P.Efun q := by
+    have h1 := mul_le_mul_of_nonneg_left hTmin hEpos.le
+    have e : (P.Efun q : ℝ) * (L13 P.N (-0.19) * P.G / P.Efun q + 1) =
+        L13 P.N (-0.19) * P.G + P.Efun q := by field_simp
+    rw [hET]; push_cast
+    linarith
+  -- `G ≤ 2 nG D`
+  have hD1 : P.G + 1 < P.nG * (D + 1) := Nat.lt_mul_div_succ _ P.nG_pos
+  have hDge1 : 1 ≤ D := by
+    have : 1 ≤ q * q * q := Nat.one_le_iff_ne_zero.2 (by positivity)
+    omega
+  have hGnd : (P.G : ℝ) ≤ 2 * P.nG * D := by
+    have h1 : (P.G : ℝ) + 1 < P.nG * (D + 1) := by exact_mod_cast hD1
+    have h2 : (1 : ℝ) ≤ D := by exact_mod_cast hDge1
+    have h3 : (0 : ℝ) ≤ P.nG := Nat.cast_nonneg _
+    nlinarith
+  -- numerics
+  have hlam2 : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
+  have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
+  have hΛ0 : 0 < Lambda13 (P.N : ℝ) := by linarith [hL.lam]
+  have hnG : 8 * (P.nG : ℝ) ≤ exp (0.005 * Lambda13 (P.N : ℝ)) := by
+    have h1 := P.nG_le
+    have h2 : (8 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ), exp_one_gt_d9]
+    have h3 : exp 3 * exp (30 * P.llN ^ 2 + 1) ≤ exp (0.005 * Lambda13 (P.N : ℝ)) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by nlinarith)
+    have := mul_le_mul h2 h1 (Nat.cast_nonneg _) (exp_pos _).le
+    linarith
+  have hL19 : L13 P.N (-0.19) * exp (0.005 * Lambda13 (P.N : ℝ)) = L13 P.N (-0.185) := by
+    unfold L13; rw [← exp_add]; congr 1; ring
+  have hL185 : 0 < L13 P.N (-0.185) := by unfold L13; positivity
+  have hL190 : 0 < L13 P.N (-0.19) := by unfold L13; positivity
+  -- first part
+  have hA1 : 4 * (P.nG : ℝ) * L13 P.N (-0.19) ≤ L13 P.N (-0.185) / 2 := by
+    have := mul_le_mul_of_nonneg_right hnG hL190.le
+    nlinarith
+  have hDr : (D : ℝ) ≤ (P.block s.1).card := by exact_mod_cast hDA
+  have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg _
+  have hA2 : 2 * (L13 P.N (-0.19) * P.G) ≤ L13 P.N (-0.185) / 2 * D := by
+    have h1 := mul_le_mul_of_nonneg_left hGnd hL190.le
+    have h2 := mul_le_mul_of_nonneg_right hA1 hD0
+    nlinarith
+  -- second part: `3 q ≤ L_{-0.185} D / 2`
+  obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
+  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
+    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
+      _ = (P.B : ℝ) := exp_log hB0'
+      _ ≤ q := by exact_mod_cast hBq.le
+  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
+    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
+    rw [← exp_add] at this
+    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
+        36 * Lambda13 (P.N : ℝ) - 40 := by ring
+    rwa [e] at this
+  have hqq : 6 ≤ L13 P.N (-0.185) * ((q : ℝ) * q) := by
+    unfold L13
+    have h1 : exp 2 ≤ exp (-0.185 * Lambda13 (P.N : ℝ) + (36 * Lambda13 (P.N : ℝ) - 40)) :=
+      exp_le_exp.2 (by nlinarith [hL.lam])
+    rw [exp_add] at h1
+    have h2 := mul_le_mul_of_nonneg_left hq2e (exp_pos (-0.185 * Lambda13 (P.N : ℝ))).le
+    have h3 : (6 : ℝ) ≤ exp 2 := by
+      have := add_one_le_exp (2 : ℝ); nlinarith [exp_one_gt_d9, Real.add_one_le_exp (1 : ℝ)]
+    linarith
+  have hB2 : 6 * (q : ℝ) ≤ L13 P.N (-0.185) * D := by
+    have h1 : (q : ℝ) * q * q ≤ D := by exact_mod_cast hqD3
+    have h2 := mul_le_mul_of_nonneg_right hqq hq0.le
+    have h3 := mul_le_mul_of_nonneg_left h1 hL185.le
+    nlinarith
+  have hE1 : (P.Efun q : ℝ) ≤ q := hEq.le
+  have hE1000 : (1000 : ℝ) ≤ P.Efun q := hE0
+  -- assemble
+  have hfin : 2 * (ET : ℝ) + 1 ≤ L13 P.N (-0.185) * D := by
+    have : 2 * (ET : ℝ) + 1 ≤ 2 * (L13 P.N (-0.19) * P.G) + 3 * q := by nlinarith
+    nlinarith
+  simpa using hfin
+
+namespace Params
+
+variable {P : Params}
+
+/-- `I^{(s)} = [blockStart s, blockStart (s+1))`: membership from the two inequalities. -/
+theorem block_mem_of_between {s x : ℕ} (hs : s < P.nG) (h1 : P.blockStart s ≤ x)
+    (h2 : x < P.blockStart (s + 1)) : x ∈ P.block s := by
+  have hn := P.nG_pos
+  unfold blockStart at h1 h2
+  set k0 := (s * (P.G + 1) + P.nG - 1) / P.nG with hk0
+  set k1 := ((s + 1) * (P.G + 1) + P.nG - 1) / P.nG with hk1
+  have hdm0 := Nat.div_add_mod (s * (P.G + 1) + P.nG - 1) P.nG
+  have hml0 := Nat.mod_lt (s * (P.G + 1) + P.nG - 1) hn
+  rw [← hk0] at hdm0
+  have hdm1 := Nat.div_mul_le_self ((s + 1) * (P.G + 1) + P.nG - 1) P.nG
+  rw [← hk1] at hdm1
+  have hA : s * (P.G + 1) ≤ k0 * P.nG := by rw [mul_comm k0]; omega
+  have hk0x : k0 ≤ x - P.G := by omega
+  have hk1x : (x - P.G) + 1 ≤ k1 := by omega
+  have hx1 : s * (P.G + 1) ≤ (x - P.G) * P.nG :=
+    hA.trans (Nat.mul_le_mul_right _ hk0x)
+  have hx2 : ((x - P.G) + 1) * P.nG ≤ k1 * P.nG := Nat.mul_le_mul_right _ hk1x
+  have hx3 : (x - P.G) * P.nG < (s + 1) * (P.G + 1) := by
+    have e : ((x - P.G) + 1) * P.nG = (x - P.G) * P.nG + P.nG := by ring
+    omega
+  have hs1 : (s + 1) * (P.G + 1) ≤ P.nG * (P.G + 1) :=
+    Nat.mul_le_mul_right _ (by omega)
+  have hx4 : x - P.G < P.G + 1 := by
+    refine Nat.lt_of_mul_lt_mul_right (a := P.nG) ?_
+    calc (x - P.G) * P.nG < (s + 1) * (P.G + 1) := hx3
+      _ ≤ P.nG * (P.G + 1) := hs1
+      _ = (P.G + 1) * P.nG := by ring
+  unfold block
+  refine Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨by omega, by omega⟩, ?_⟩
+  unfold blockIdx
+  exact Nat.div_eq_of_lt_le hx1 hx3
+
+end Params
+
+open Classical in
 /-- **Trivial column bound**: `∑_{g₁} Y_{a,b}(g₀, g₁) ≤ 2|I^{(s₁)}|/q₀` (`Y ≤ 1` and the valid `g₁`
 form one residue class mod `q₀`). -/
 theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
