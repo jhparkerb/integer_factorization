@@ -71,7 +71,62 @@ lemma sobolev_sup (F F' : ℝ → ℂ) (hF : ∀ t, HasDerivAt F (F' t) t) (hF' 
     (T lam : ℝ) (hlam : 1 ≤ lam) (t₀ : ℝ) (ht₀ : t₀ ∈ Set.Icc (-T) T) :
     ‖F t₀‖ ^ 2 ≤ 2 * lam * (∫ t in (-(T + 1))..(T + 1), ‖F t‖ ^ 2) +
       lam⁻¹ * ∫ t in (-(T + 1))..(T + 1), ‖F' t‖ ^ 2 := by
-  sorry
+  have hF0 : Continuous F := continuous_iff_continuousAt.mpr fun t => (hF t).continuousAt
+  have hlam0 : 0 < lam := by linarith
+  set G' : ℝ → ℝ := fun t => 2 * inner ℝ (F t) (F' t) with hG'
+  have hG'c : Continuous G' := continuous_const.mul (hF0.inner hF')
+  set h : ℝ → ℝ := fun t => ‖F t‖ ^ 2 + (t - t₀ + 1) * G' t with hh
+  have hH : ∀ t, HasDerivAt (fun t => (t - t₀ + 1) * ‖F t‖ ^ 2) (h t) t := by
+    intro t
+    have := (((hasDerivAt_id t).sub_const t₀).add_const 1).fun_mul (hF t).norm_sq
+    convert this using 1
+    · rfl
+    · show ‖F t‖ ^ 2 + (t - t₀ + 1) * (2 * inner ℝ (F t) (F' t)) = _
+      simp
+  have hhc : Continuous h := (hF0.norm.pow 2).add ((by fun_prop : Continuous fun t : ℝ =>
+    t - t₀ + 1).mul hG'c)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := t₀ - 1) (b := t₀)
+    (fun t _ => hH t) (hhc.intervalIntegrable _ _)
+  have hval : ‖F t₀‖ ^ 2 = ∫ t in (t₀ - 1)..t₀, h t := by rw [hftc]; simp
+  set k : ℝ → ℝ := fun t => 2 * lam * ‖F t‖ ^ 2 + lam⁻¹ * ‖F' t‖ ^ 2 with hk
+  have hkc : Continuous k :=
+    (continuous_const.mul (hF0.norm.pow 2)).add (continuous_const.mul (hF'.norm.pow 2))
+  have hpt : ∀ t ∈ Set.Icc (t₀ - 1) t₀, h t ≤ k t := by
+    intro t ht
+    have hw0 : 0 ≤ t - t₀ + 1 := by linarith [ht.1]
+    have hw1 : t - t₀ + 1 ≤ 1 := by linarith [ht.2]
+    have hin : |G' t| ≤ 2 * (‖F t‖ * ‖F' t‖) := by
+      rw [hG', abs_mul, abs_two]
+      gcongr
+      exact abs_real_inner_le_norm _ _
+    have hamgm : 2 * (‖F t‖ * ‖F' t‖) ≤ lam * ‖F t‖ ^ 2 + lam⁻¹ * ‖F' t‖ ^ 2 := by
+      have h1 : 0 ≤ (lam * ‖F t‖ - ‖F' t‖) ^ 2 := sq_nonneg _
+      have h2 : lam * (2 * (‖F t‖ * ‖F' t‖)) ≤ lam * (lam * ‖F t‖ ^ 2 + lam⁻¹ * ‖F' t‖ ^ 2) := by
+        rw [mul_add, ← mul_assoc lam lam⁻¹, mul_inv_cancel₀ hlam0.ne']
+        nlinarith
+      exact le_of_mul_le_mul_left h2 hlam0
+    have hwG : (t - t₀ + 1) * G' t ≤ |G' t| := by
+      calc (t - t₀ + 1) * G' t ≤ (t - t₀ + 1) * |G' t| := by gcongr; exact le_abs_self _
+        _ ≤ 1 * |G' t| := by gcongr
+        _ = |G' t| := one_mul _
+    have hF2 : ‖F t‖ ^ 2 ≤ lam * ‖F t‖ ^ 2 := le_mul_of_one_le_left (by positivity) hlam
+    simp only [hh, hk]
+    linarith
+  have hab : -(T + 1) ≤ t₀ - 1 := by linarith [ht₀.1]
+  have hknn : ∀ t, 0 ≤ k t := fun t => by simp only [hk]; positivity
+  calc ‖F t₀‖ ^ 2 = ∫ t in (t₀ - 1)..t₀, h t := hval
+    _ ≤ ∫ t in (t₀ - 1)..t₀, k t :=
+        intervalIntegral.integral_mono_on (by linarith) (hhc.intervalIntegrable _ _)
+          (hkc.intervalIntegrable _ _) hpt
+    _ ≤ ∫ t in (-(T + 1))..(T + 1), k t :=
+        intervalIntegral.integral_mono_interval hab (by linarith) (by linarith [ht₀.2])
+          (Filter.Eventually.of_forall hknn) (hkc.intervalIntegrable _ _)
+    _ = _ := by
+        simp only [hk]
+        rw [intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_const_mul]
+        · exact (continuous_const.mul (hF0.norm.pow 2)).intervalIntegrable _ _
+        · exact (continuous_const.mul (hF'.norm.pow 2)).intervalIntegrable _ _
 
 /-- `sinc x ≥ 15/16` for `|x| ≤ 1/2` (paper: `|K̂_U| ≥ 9/10`, PDF p. 16). -/
 lemma sinc_lower {x : ℝ} (hx : |x| ≤ 1 / 2) : 15 / 16 ≤ sinc x := by
