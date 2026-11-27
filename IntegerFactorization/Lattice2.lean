@@ -62,11 +62,6 @@ theorem nsq_comb (x₁ x₂ : ℤ) (v₁ v₂ : ℤ × ℤ) :
 theorem lagrange_identity (v w : ℤ × ℤ) : det2 v w ^ 2 = nsq v * nsq w - ip v w ^ 2 := by
   simp only [det2, nsq, ip]; ring
 
-/-- Cauchy–Schwarz on `ℤ²`. -/
-theorem ip_sq_le (v w : ℤ × ℤ) : ip v w ^ 2 ≤ nsq v * nsq w := by
-  have := lagrange_identity v w
-  nlinarith [sq_nonneg (det2 v w)]
-
 /-! ### Part (1) -/
 
 /-- A Lagrange–Gauss reduced pair. -/

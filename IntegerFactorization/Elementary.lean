@@ -26,36 +26,6 @@ namespace IntegerFactorization
 
 /-! ### Congruence of squares -/
 
-/-- If `Z² ≡ Y² (mod N)` but `Z ≢ ±Y (mod N)`, then `gcd(Z - Y, N)` is a proper divisor of `N`. -/
-theorem congruence_of_squares (N : ℕ) (Z Y : ℤ)
-    (hsq : (N : ℤ) ∣ Z ^ 2 - Y ^ 2) (hm : ¬ (N : ℤ) ∣ Z - Y) (hp : ¬ (N : ℤ) ∣ Z + Y) :
-    1 < Int.gcd (Z - Y) N ∧ Int.gcd (Z - Y) N < N := by
-  have hN0 : N ≠ 0 := by
-    rintro rfl
-    simp only [Nat.cast_zero, zero_dvd_iff] at hsq hm hp
-    have : (Z - Y) * (Z + Y) = 0 := by ring_nf; linarith
-    rcases mul_eq_zero.1 this with h | h <;> contradiction
-  set g := Int.gcd (Z - Y) N with hg
-  have hgN : (g : ℤ) ∣ N := Int.gcd_dvd_right _ _
-  have hgle : g ≤ N := Nat.le_of_dvd (Nat.pos_of_ne_zero hN0) (by exact_mod_cast hgN)
-  refine ⟨?_, lt_of_le_of_ne hgle ?_⟩
-  · by_contra h1
-    have hg1 : g = 1 ∨ g = 0 := by omega
-    rcases hg1 with h1 | h0
-    · -- `N` coprime to `Z - Y`, so `N ∣ Z + Y`.
-      apply hp
-      have hcop : IsCoprime (N : ℤ) (Z - Y) := by
-        rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_comm]; exact h1
-      exact hcop.dvd_of_dvd_mul_left (by
-        have : Z ^ 2 - Y ^ 2 = (Z - Y) * (Z + Y) := by ring
-        rwa [this] at hsq)
-    · simp [hg, Int.gcd_eq_zero_iff] at h0
-      exact hN0 h0.2
-  · intro hEq
-    apply hm
-    have : (g : ℤ) ∣ Z - Y := Int.gcd_dvd_left _ _
-    rwa [hEq] at this
-
 /-! ### Lagrange–Gauss reduced bases (Proposition 2.3(1)) -/
 
 /-- Inner-product form of the inequality in Proposition 2.3(1): if `a = ‖v₁‖²`, `b = ‖v₂‖²`,
@@ -116,11 +86,5 @@ theorem sq_of_pow_quarter {F : Type*} [Field F] [Fintype F]
   rw [pow_succ, ← sq, ← pow_mul]
   have hq1 : 2 * ((q - 1) / 2) = q - 1 := by omega
   rw [hq1, FiniteField.pow_card_sub_one_eq_one b hb, one_mul, sq]
-
-/-- `3^d ≡ 3 (mod 4)` for odd `d`, so the residue field `𝔽_{3^d}` satisfies the hypothesis
-of `sq_of_pow_quarter`. -/
-theorem three_pow_odd_mod_four {d : ℕ} (hd : Odd d) : 3 ^ d % 4 = 3 := by
-  have := four_dvd_three_pow_add_one hd
-  omega
 
 end IntegerFactorization

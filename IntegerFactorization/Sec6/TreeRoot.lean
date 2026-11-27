@@ -122,10 +122,6 @@ noncomputable def rootF (q₀ : ℕ) (w : ℤ × ℤ) : Dist (TrialStep ((ℤ ×
   Dist.map (fun b => if b then .accept (w, (w.1 * X.C.g₁ - w.2 * X.C.g₀) / q₀) else .skip)
     (coin (wt (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w) : ℝ))
 
-theorem valid_rootF (q₀ : ℕ) (w : ℤ × ℤ) : (X.rootF q₀ w).Valid := by
-  classical
-  unfold rootF; repeat valid_step
-
 open Classical in
 theorem rootTrial_eq (q₀ : ℕ) :
     X.rootTrial q₀ =

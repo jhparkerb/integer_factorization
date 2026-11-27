@@ -1025,10 +1025,6 @@ theorem tapeRep_snoc (k : M.K) (P : List (M.Γ k)) (a : M.Γ k) :
           List.getElem?_eq_none (show P.length ≤ x.toNat by omega)]
     · simp [h0]
 
-theorem outDecS_some (k : M.K) (hk : k = M.kout) (a : M.Γ k) :
-    outDecS M (some ⟨k, a⟩) = some (M.outDec (hk ▸ a)) := by
-  simp [outDecS, hk]
-
 theorem outDecS_kout (a : M.Γ M.kout) : outDecS M (some ⟨M.kout, a⟩) = some (M.outDec a) := by
   simp [outDecS]
 

@@ -144,28 +144,12 @@ theorem expect_le_mass {d : Dist α} (hd : d.Valid) {φ : α → ℝ} {c : ℝ}
   calc d.expect φ ≤ d.expect (fun _ => c * 1) := by simpa using this
     _ = c := by rw [expect_const_mul, hm, mul_one]
 
-theorem le_expect_of_mass {d : Dist α} (hd : d.Valid) {φ : α → ℝ} {c : ℝ}
-    (h : ∀ a, d.Supp a → c ≤ φ a) : c ≤ d.expect φ := by
-  have := expect_mono hd.1 (φ := fun _ => c * 1) (by simpa using h)
-  have hm := hd.2
-  unfold mass at hm
-  rwa [expect_const_mul, hm, mul_one] at this
-
 /-! ### Validity -/
 
 theorem valid_pure (a : α) : (pure a).Valid := by
   refine ⟨?_, ?_⟩
   · simp [pure]
   · simp [mass]
-
-theorem supp_bind {d : Dist α} {f : α → Dist β} {b : β} (h : (bind d f).Supp b) :
-    ∃ a, d.Supp a ∧ (f a).Supp b := by
-  obtain ⟨w, hw⟩ := h
-  simp only [bind, List.mem_flatMap, List.mem_map] at hw
-  obtain ⟨x, hx, y, hy, hxy⟩ := hw
-  refine ⟨x.2, ⟨x.1, hx⟩, y.1, ?_⟩
-  have : y.2 = b := (Prod.ext_iff.1 hxy).2
-  rw [← this]; exact hy
 
 theorem valid_bind {d : Dist α} {f : α → Dist β} (hd : d.Valid)
     (hf : ∀ a, d.Supp a → (f a).Valid) : (bind d f).Valid := by
@@ -256,16 +240,6 @@ theorem prob_le_one {d : Dist α} (hd : d.Valid) (P : α → Prop) : d.prob P �
   classical
   unfold prob
   exact expect_le_mass hd fun a _ => by split_ifs <;> norm_num
-
-theorem prob_mono {d : Dist α} (hd : ∀ x ∈ d.atoms, 0 ≤ x.1) {P Q : α → Prop}
-    (h : ∀ a, d.Supp a → P a → Q a) : d.prob P ≤ d.prob Q := by
-  classical
-  unfold prob
-  apply expect_mono hd
-  intro a ha
-  by_cases hP : P a
-  · simp [hP, h a ha hP]
-  · simp only [hP, ite_false]; split_ifs <;> norm_num
 
 theorem expect_one_sub {d : Dist α} (hd : d.Valid) (φ : α → ℝ) :
     d.expect (fun a => 1 - φ a) = 1 - d.expect φ := by

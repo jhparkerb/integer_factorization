@@ -64,15 +64,4 @@ theorem factorWith_spec (split : ℕ → ℕ) (n : ℕ) (hn : 0 < n) :
     · exact hmp
     · exact ih1' p h
 
-/-- Zero error: for *any* splitting routine, sorting the output of `factorWith` gives exactly
-the prime factorization of `n` (with multiplicity). -/
-theorem factorWith_correct (split : ℕ → ℕ) (n : ℕ) (hn : 0 < n) :
-    (factorWith split n).mergeSort (· ≤ ·) = n.primeFactorsList := by
-  obtain ⟨hprod, hprime⟩ := factorWith_spec split n hn
-  have hperm : (factorWith split n).Perm n.primeFactorsList := by
-    have := Nat.primeFactorsList_unique hprod hprime
-    exact this
-  exact ((List.mergeSort_perm _ _).trans hperm).eq_of_sortedLE List.sortedLE_mergeSort
-    (Nat.primeFactorsList_sorted n)
-
 end IntegerFactorization

@@ -333,9 +333,6 @@ theorem pfail_bindD_le {d : Dist (DOut α)} {f : α → Dist (DOut β)} (hd : d.
           rw [this, mul_one]
         rw [this]
 
-theorem valid_seqList' {l : List γ} {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
-    (seqList l f).Valid := valid_seqList l hf
-
 theorem pfail_seqList_le (l : List γ) {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
     pfail (seqList l f) ≤ (l.map fun x => pfail (f x)).sum := by
   induction l with
@@ -600,9 +597,6 @@ variable (X : DescCtx)
 
 theorem pfail_le_one {β : Type} {d : Dist (DOut β)} (hd : d.Valid) : DOut.pfail d ≤ 1 :=
   Dist.prob_le_one hd _
-
-theorem pfail_nonneg {β : Type} {d : Dist (DOut β)} (hd : d.Valid) : 0 ≤ DOut.pfail d :=
-  Dist.prob_nonneg hd.1 _
 
 open Classical in
 theorem nodeBad_ge (v : TNode) (h : X.LocGood v) :

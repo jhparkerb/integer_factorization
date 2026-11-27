@@ -146,9 +146,6 @@ theorem listSize_getAr_le (fr : Frame) (a : ℕ) : listSize (fr.getAr a) ≤ fr.
     have : 1 ≤ listSize fr.sc := by have := length_le_listSize fr.sc; omega
     unfold listSize at this; omega
 
-theorem one_le_size (fr : Frame) : 1 ≤ fr.size := by
-  unfold size; have := length_le_listSize fr.sc; omega
-
 /-- All values of a frame have at most `W` bits. -/
 def Bits (W : ℕ) (fr : Frame) : Prop :=
   (∀ z ∈ fr.sc, bitlen z ≤ W) ∧ ∀ l ∈ fr.ar, ∀ z ∈ l, bitlen z ≤ W

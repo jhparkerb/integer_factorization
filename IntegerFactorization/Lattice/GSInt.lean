@@ -107,9 +107,6 @@ def ipz (x y : Fin m → ℤ) : ℤ := ∑ s, x s * y s
 theorem inner_toE (x y : Fin m → ℤ) : ⟪toE x, toE y⟫ = (ipz x y : ℝ) := by
   simp [toE, ipz, PiLp.inner_apply, mul_comm]
 
-theorem toE_add (x y : Fin m → ℤ) : toE (x + y) = toE x + toE y := by
-  ext s; simp [toE]
-
 theorem toE_sub (x y : Fin m → ℤ) : toE (x - y) = toE x - toE y := by
   ext s; simp [toE]
 

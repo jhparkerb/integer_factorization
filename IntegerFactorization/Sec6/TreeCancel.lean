@@ -161,11 +161,6 @@ end PolyCtx
 
 namespace DescCtx
 
-theorem fs_mk (C : PolyCtx) (c c' : C.Vec) (w : ℤ × ℤ) :
-    (DescCtx.mk C c c').fs .one w = C.f c w.1 w.2 ∧ (DescCtx.mk C c c').fs .two w =
-        C.f c' w.1 w.2 :=
-  ⟨rfl, rfl⟩
-
 theorem kids_congr {X X' : DescCtx} (hC : X.C = X'.C) (v : TNode) (w : ℤ × ℤ)
     (h : ∀ s, X.fs s w = X'.fs s w) : X.kids v w = X'.kids v w := by
   obtain ⟨C, c₁, c₂⟩ := X
