@@ -975,17 +975,18 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
     (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
   classical
   have hgate := gate_none_of_ready (P := P) (g₀ := g₀) (g₁ := g₁) (hb := hb) c₁ c₂ hr
-  have hGood : ∀ ch₁ ch₂, E (ch₁, ch₂) →
+  have hGood : ∀ ch₁ ch₂, (∀ j, ch₁ j ∈ IchV (mkC P g₀ g₁ hb) c₁) →
+      (∀ j, ch₂ j ∈ IchV (mkC P g₀ g₁ hb) c₂) → E (ch₁, ch₂) →
       (⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).Good := by
-    intro ch₁ ch₂ hE'
+    intro ch₁ ch₂ hm₁ hm₂ hE'
     unfold Setup.Good
-    exact ⟨hHyp, hg, h₁, h₂, hr, hE ch₁ ch₂ hE'⟩
+    exact ⟨hHyp, hg, h₁, h₂, hr, hE ch₁ ch₂ hE', hm₁, hm₂⟩
   unfold innerLaw
   simp only [hgate]
   rw [if_neg (fun h => h.elim (fun h => h ne₁) (fun h => h ne₂))]
   simp only [Dist.expect_bind, Dist.expect_uniform, Dist.expect_pure]
-  generalize IchV (mkC P g₀ g₁ hb) c₁ = I₁ at ne₁ hcert ⊢
-  generalize IchV (mkC P g₀ g₁ hb) c₂ = I₂ at ne₂ hcert ⊢
+  generalize IchV (mkC P g₀ g₁ hb) c₁ = I₁ at ne₁ hcert hGood ⊢
+  generalize IchV (mkC P g₀ g₁ hb) c₂ = I₂ at ne₂ hcert hGood ⊢
   have ca₁ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₁).card : ℝ) = (I₁.card : ℝ) ^ Lch P := by
     rw [Fintype.card_piFinset]; simp
   have ca₂ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) = (I₂.card : ℝ) ^ Lch P := by
@@ -994,12 +995,13 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
     rw [ca₁]; exact pow_pos (by exact_mod_cast ne₁.card_pos) _
   have hB : (0 : ℝ) < ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) := by
     rw [ca₂]; exact pow_pos (by exact_mod_cast ne₂.card_pos) _
-  have hpt : ∀ ch₁ ch₂, (if E (ch₁, ch₂) then (1 : ℝ) else 0) ≤
+  have hpt : ∀ ch₁ ch₂, (∀ j, ch₁ j ∈ I₁) → (∀ j, ch₂ j ∈ I₂) →
+      (if E (ch₁, ch₂) then (1 : ℝ) else 0) ≤
       goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
-    intro ch₁ ch₂
+    intro ch₁ ch₂ hm₁ hm₂
     by_cases h : E (ch₁, ch₂)
     · rw [if_pos h]; simp only [goodVal]
-      exact le_of_eq (if_pos (hGood ch₁ ch₂ h)).symm
+      exact le_of_eq (if_pos (hGood ch₁ ch₂ hm₁ hm₂ h)).symm
     · rw [if_neg h]; exact goodVal_nonneg P _
   have hsum : ((((Fintype.piFinset fun _ : Fin (Lch P) => I₁) ×ˢ
       (Fintype.piFinset fun _ : Fin (Lch P) => I₂)).filter E).card : ℝ) ≤
@@ -1008,7 +1010,8 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
           goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
     simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
       Finset.sum_product]
-    exact Finset.sum_le_sum fun ch₁ _ => Finset.sum_le_sum fun ch₂ _ => hpt ch₁ ch₂
+    exact Finset.sum_le_sum fun ch₁ h₁' => Finset.sum_le_sum fun ch₂ h₂' =>
+      hpt ch₁ ch₂ (Fintype.mem_piFinset.1 h₁') (Fintype.mem_piFinset.1 h₂')
   rw [← Finset.sum_div, div_div, le_div_iff₀ (mul_pos hB hA), ca₁, ca₂]
   linarith
 
@@ -1055,6 +1058,56 @@ theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C
   rw [Fin.coe_castSucc] at this
   rw [this]
 
+/-- The coefficients of `f_{c̃}(X, 1)`. -/
+theorem fX_coeff (C : PolyCtx) (c : C.Vec) (j : ℕ) :
+    (C.fX c).coeff j = if h : j < C.d + 1 then C.coeff c ⟨j, h⟩ else 0 := by
+  unfold PolyCtx.fX
+  rw [Polynomial.finset_sum_coeff]
+  simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+  split_ifs with h
+  · rw [Finset.sum_eq_single ⟨j, h⟩]
+    · simp
+    · intro i _ hi
+      have : j ≠ (i : ℕ) := fun e => hi (Fin.ext e.symm)
+      simp [this]
+    · intro h'; exact absurd (Finset.mem_univ _) h'
+  · apply Finset.sum_eq_zero
+    intro i _
+    have : j ≠ (i : ℕ) := fun e => h (e ▸ i.2)
+    simp [this]
+
+/-- `deg f_{c̃} = d` when `c_d ≥ 1`. -/
+theorem fX_natDegree (C : PolyCtx) (c : C.Vec) (hcd : 1 ≤ C.cd c) :
+    (C.fX c).natDegree = C.d := by
+  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj => ?_
+    rw [fX_coeff, dif_neg (show ¬ j < C.d + 1 by omega)]
+  · rw [fX_coeff, dif_pos (show C.d < C.d + 1 by omega)]
+    have : C.coeff c ⟨C.d, by omega⟩ = C.cd c := rfl
+    rw [this]; omega
+
+/-- `f̃(c_d r)` in terms of `c_d r^d + ∑_{i<d} c_i r^i` (`f̃(c_d X) = c_d^{d−1} f(X, 1)`). -/
+theorem _root_.IntegerFactorization.FormField.aeval_ftil_scaled (F : FormField) {R : Type*} [CommRing R] (hd : 1 ≤ F.d)
+    (r : R) :
+    Polynomial.aeval ((F.cd : R) * r) F.ftil =
+      (F.cd : R) ^ (F.d - 1) *
+        ((F.cd : R) * r ^ F.d + ∑ i ∈ Finset.range F.d, (F.c i : R) * r ^ i) := by
+  rw [Polynomial.aeval_def, F.ftil_eval₂]
+  simp only [eq_intCast, Int.cast_mul, Int.cast_pow]
+  have hsum : ∑ i ∈ Finset.range F.d,
+      (F.c i : R) * (F.cd : R) ^ (F.d - 1 - i) * ((F.cd : R) * r) ^ i =
+      (F.cd : R) ^ (F.d - 1) * ∑ i ∈ Finset.range F.d, (F.c i : R) * r ^ i := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' := Finset.mem_range.1 hi
+    have : (F.cd : R) ^ (F.d - 1) = (F.cd : R) ^ (F.d - 1 - i) * (F.cd : R) ^ i := by
+      rw [← pow_add]; congr 1; omega
+    rw [mul_pow, this]; ring
+  have hd' : (F.cd : R) ^ F.d = (F.cd : R) ^ (F.d - 1) * (F.cd : R) := by
+    rw [← pow_succ]; congr 1; omega
+  rw [mul_pow, hd']
+  linear_combination hsum
+
 /-- **Generic number-field construction** (T0.7): the coefficient vector `c̃` of a degree-`d`
 polynomial `f_{c̃}` irreducible over `ℚ` (`d` odd `≥ 3`, `c_d ≥ 1`) is matched by a `FormField`:
 `K = ℚ[X]/(f)`, `α = X`, `θ = c_d α` is integral (root of the monic `f̃(X) = c_d^{d−1} f(X/c_d)`),
@@ -1063,7 +1116,138 @@ Gauss). -/
 theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     (hirr : Irreducible ((C.fX c).map (Int.castRingHom ℚ))) (hodd : Odd C.d) (hd3 : 3 ≤ C.d)
     (hcd : 1 ≤ C.cd c) : ∃ F : FormField, F.Hyp ∧ Matches C c F := by
-  sorry
+  classical
+  set fQ : Polynomial ℚ := (C.fX c).map (Int.castRingHom ℚ) with hfQ
+  haveI : Fact (Irreducible fQ) := ⟨hirr⟩
+  have hf0 : fQ ≠ 0 := hirr.ne_zero
+  have hdegQ : fQ.natDegree = C.d := by
+    rw [hfQ, Polynomial.natDegree_map_eq_of_injective (Int.castRingHom ℚ).injective_int]
+    exact fX_natDegree C c hcd
+  -- (`AdjoinRoot`'s `ℚ`-algebra structure and `DivisionRing.toRatAlgebra` are only propositionally
+  -- equal; `convert` bridges them with `Subsingleton (Algebra ℚ _)`.)
+  haveI hfinite : Module.Finite ℚ (AdjoinRoot fQ) := (AdjoinRoot.powerBasis hf0).finite
+  haveI : NumberField (AdjoinRoot fQ) :=
+    { to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ (AdjoinRoot fQ)).injective
+      to_finiteDimensional := by convert hfinite }
+  set r : AdjoinRoot fQ := AdjoinRoot.root fQ with hr
+  -- the coefficient function of the form field
+  obtain ⟨cF, hcF, hcF0⟩ : ∃ cF : ℕ → ℤ, (∀ i : Fin (C.d + 1), cF i = C.coeff c i) ∧
+      ∀ i, C.d < i → cF i = 0 :=
+    ⟨fun i => if h : i < C.d + 1 then C.coeff c ⟨i, h⟩ else 0, fun i => dif_pos i.2,
+      fun i hi => dif_neg (by omega)⟩
+  have hcFd : cF C.d = C.cd c := hcF (Fin.last _)
+  -- `r` is a root of `f_c̃`
+  have hr0 : Polynomial.aeval r (C.fX c) = 0 := by
+    have h1 : Polynomial.aeval r fQ = 0 := by
+      rw [hr, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+    have h2 := Polynomial.aeval_map_algebraMap ℚ r (C.fX c)
+    rw [← h2, algebraMap_int_eq]
+    exact h1
+  have hlc : (C.fX c).leadingCoeff = C.cd c := by
+    rw [Polynomial.leadingCoeff, fX_natDegree C c hcd, fX_coeff,
+      dif_pos (show C.d < C.d + 1 by omega)]
+    rfl
+  have hint0 : IsIntegral ℤ ((C.fX c).leadingCoeff • r) :=
+    isIntegral_leadingCoeff_smul (C.fX c) r hr0
+  -- `θ = c_d r`
+  let θ : NumberField.RingOfIntegers (AdjoinRoot fQ) := ⟨(C.fX c).leadingCoeff • r, hint0⟩
+  have hθK : ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      ((C.cd c : ℤ) : AdjoinRoot fQ) * r := by
+    show (C.fX c).leadingCoeff • r = _
+    rw [hlc, zsmul_eq_mul]
+  have hcd0 : ((C.cd c : ℤ) : AdjoinRoot fQ) ≠ 0 := Int.cast_ne_zero.2 (by omega)
+  -- generation
+  have hadj : Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ)} = ⊤ := by
+    rw [eq_top_iff, ← AdjoinRoot.adjoinRoot_eq_top (f := fQ)]
+    refine Algebra.adjoin_le ?_
+    rw [Set.singleton_subset_iff]
+    have hmem : algebraMap ℚ (AdjoinRoot fQ) (((C.cd c : ℤ) : ℚ)⁻¹) *
+        ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) ∈
+        Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ)} :=
+      Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin rfl)
+    have heq : algebraMap ℚ (AdjoinRoot fQ) (((C.cd c : ℤ) : ℚ)⁻¹) *
+        ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) = r := by
+      rw [hθK, map_inv₀, map_intCast, inv_mul_cancel_left₀ hcd0]
+    have hrmem : r ∈ Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+        AdjoinRoot fQ)} := by
+      rw [← heq]; exact hmem
+    exact hrmem
+  -- degree
+  have hfin : Module.finrank ℚ (AdjoinRoot fQ) = C.d := by
+    rw [(AdjoinRoot.powerBasis hf0).finrank, AdjoinRoot.powerBasis_dim hf0, hdegQ]
+  -- the monic polynomial `f̃` (of any form field with these coefficients)
+  let F0 : FormField := { K := AdjoinRoot fQ, θ := 0, c := cF, d := C.d }
+  have hd1 : 1 ≤ F0.d := by show 1 ≤ C.d; omega
+  have haeval : Polynomial.aeval r (C.fX c) =
+      ∑ i ∈ Finset.range C.d, ((cF i : ℤ) : AdjoinRoot fQ) * r ^ i +
+        ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ C.d := by
+    unfold PolyCtx.fX
+    rw [map_sum]
+    have hterm : ∀ i : Fin (C.d + 1),
+        Polynomial.aeval r (Polynomial.C (C.coeff c i) * Polynomial.X ^ (i : ℕ)) =
+          ((C.coeff c i : ℤ) : AdjoinRoot fQ) * r ^ (i : ℕ) := fun i => by simp
+    simp only [hterm]
+    rw [Fin.sum_univ_castSucc, Finset.sum_range]
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Fin.coe_castSucc, ← hcF (Fin.castSucc i), Fin.coe_castSucc]
+    · rw [Fin.val_last] <;> rfl
+  have h3 : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
+      ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := by
+    have := hr0
+    rw [haeval] at this
+    show ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ C.d +
+      ∑ i ∈ Finset.range C.d, ((cF i : ℤ) : AdjoinRoot fQ) * r ^ i = 0
+    linear_combination this
+  have key : Polynomial.aeval (((C.cd c : ℤ) : AdjoinRoot fQ) * r) F0.ftil = 0 := by
+    have h := F0.aeval_ftil_scaled (R := AdjoinRoot fQ) hd1 r
+    have hFcd0 : F0.cd = C.cd c := hcFd
+    rw [hFcd0] at h
+    rw [h]
+    have h3' : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
+        ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := h3
+    rw [h3', mul_zero]
+  have hroot : Polynomial.aeval ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) F0.ftil = 0 := by
+    rw [hθK]; exact key
+  -- the minimal polynomial
+  have hintQ : IsIntegral ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) := IsIntegral.of_finite ℚ _
+  let pb : PowerBasis ℚ (AdjoinRoot fQ) := PowerBasis.ofAdjoinEqTop hintQ hadj
+  have hpbdim : pb.dim = C.d := by rw [← pb.finrank]; exact hfin
+  have hmQ : (minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ)).natDegree = C.d := by
+    have h := PowerBasis.natDegree_minpoly pb
+    have hg : pb.gen = ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) := rfl
+    rw [hg] at h
+    rw [h, hpbdim]
+  have hftQ : (F0.ftil.map (algebraMap ℤ ℚ)).Monic := F0.ftil_monic.map _
+  have hftQdeg : (F0.ftil.map (algebraMap ℤ ℚ)).natDegree = C.d := by
+    rw [Polynomial.natDegree_map_eq_of_injective (algebraMap ℤ ℚ).injective_int]
+    exact Polynomial.natDegree_eq_of_degree_eq_some F0.ftil_degree
+  have hdvd : minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) ∣
+      F0.ftil.map (algebraMap ℤ ℚ) := by
+    apply minpoly.dvd
+    rw [Polynomial.aeval_map_algebraMap]
+    exact hroot
+  have hminQ : minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      F0.ftil.map (algebraMap ℤ ℚ) :=
+    (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hintQ) hftQ hdvd
+      (hftQdeg.trans hmQ.symm).le).symm
+  have hint' : IsIntegral ℤ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) := NumberField.RingOfIntegers.isIntegral_coe θ
+  have h2 : minpoly ℤ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      minpoly ℤ θ :=
+    minpoly.algebraMap_eq (IsFractionRing.injective (NumberField.RingOfIntegers (AdjoinRoot fQ))
+      (AdjoinRoot fQ)) θ
+  have hmin : minpoly ℤ θ = F0.ftil := by
+    apply Polynomial.map_injective (algebraMap ℤ ℚ) (algebraMap ℤ ℚ).injective_int
+    rw [← hminQ, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint', h2]
+  refine ⟨{ K := AdjoinRoot fQ, θ := θ, c := cF, d := C.d },
+    ⟨by convert hadj, by convert hfin, hodd, hd3, ?_, hmin⟩, ⟨rfl, hcF, hcF0⟩⟩
+  show 1 ≤ cF C.d
+  rw [hcFd]; exact hcd
 
 /-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃`:
 `f_{c̃}` is irreducible over `ℚ` (Lemma 4.2(1)), `d` is odd `≥ 3`, `c_d ≥ M + 1 ≥ 1`. -/
@@ -2852,6 +3036,354 @@ end FinishY3
 
 end IntegerFactorization
 
+namespace IntegerFactorization
+open Real Phase Finset Polynomial
+
+section FinishCand
+
+variable {P : Params}
+
+theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by revert a; decide
+
+theorem add_ne_zero_of_ne (a b : Fin 3 → ZMod 2) (h : a ≠ b) : a + b ≠ 0 := by
+  intro h0
+  apply h
+  funext i
+  have key : ∀ u v : ZMod 2, u + v = 0 → u = v := by decide
+  exact key _ _ (congrFun h0 i)
+
+theorem mem_lambdas_of_ne_zero (μ : Fin 3 → ZMod 2) (h : μ ≠ 0) : μ ∈ lambdas := by
+  have h3 : ∀ a b c : ZMod 2, (![a, b, c] : Fin 3 → ZMod 2) ≠ 0 →
+      (![a, b, c] : Fin 3 → ZMod 2) ∈ lambdas := by decide
+  have hμ : μ = ![μ 0, μ 1, μ 2] := by
+    funext i; fin_cases i <;> rfl
+  rw [hμ] at h ⊢
+  exact h3 _ _ _ h
+
+theorem xvec_add {R : ℕ} (xs : Fin 3 → Fin R → ZMod 2) (a b : Fin 3 → ZMod 2) :
+    xvec xs (a + b) = xvec xs a + xvec xs b := by
+  funext r
+  simp [xvec, add_mul, Finset.sum_add_distrib]
+
+/-- The componentwise form of the kernel condition for `x = ∑_s λ_s x⁽ˢ⁾`. -/
+theorem kernel_xvec (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (hker : ∀ s, ∑ r, xs s r • Vmat σ L r = 0)
+    (lam : Fin 3 → ZMod 2) : ∀ i : Fin (Drow σ), ∑ r, xvec xs lam r * Vmat σ L r i = 0 := by
+  intro i
+  have hs : ∀ s, ∑ r, xs s r * Vmat σ L r i = 0 := fun s => by
+    have := congrFun (hker s) i
+    simpa [Finset.sum_apply] using this
+  calc ∑ r, xvec xs lam r * Vmat σ L r i
+      = ∑ r, ∑ s, lam s * (xs s r * Vmat σ L r i) := by
+        refine Finset.sum_congr rfl fun r _ => ?_
+        simp only [xvec, Finset.sum_mul, mul_assoc]
+    _ = ∑ s, lam s * ∑ r, xs s r * Vmat σ L r i := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun s _ => ?_
+        rw [Finset.mul_sum]
+    _ = 0 := by simp [hs]
+
+theorem prod_flatMap_map {α β M : Type*} [CommMonoid M] (l : List α) (f : α → List β)
+    (g : β → M) : ((l.flatMap f).map g).prod = (l.map fun a => ((f a).map g).prod).prod := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [List.flatMap_cons, List.map_append, List.prod_append, ih]
+
+/-- `∏_{m ∈ T_x} f(rel_m)` as a product over the selected positions. -/
+theorem prod_rsOf {M : Type*} [CommMonoid M] (L : List (ZMod P.N × PRel))
+    (x : Fin L.length → ZMod 2) (f : PRel → M) :
+    ((rsOf L x).map f).prod = ∏ r ∈ univ.filter (fun r => x r = 1), f (L[r]).2 := by
+  classical
+  unfold rsOf
+  rw [List.map_map]
+  convert (prod_filter_finRange L.length (fun r => x r = 1) (fun r => f (L[r]).2)).symm
+
+/-- Symmetric difference of the selected sets: `∏_{S_{x+y}} g · (∏_{S_x ∩ S_y} g)² =
+∏_{S_x} g · ∏_{S_y} g`. -/
+theorem prod_symm_diff {R : ℕ} {K : Type*} [CommMonoid K] (g : Fin R → K)
+    (x y : Fin R → ZMod 2) :
+    (∏ r ∈ univ.filter (fun r => (x + y) r = 1), g r) *
+        (∏ r ∈ univ.filter (fun r => x r = 1 ∧ y r = 1), g r) ^ 2 =
+      (∏ r ∈ univ.filter (fun r => x r = 1), g r) * ∏ r ∈ univ.filter (fun r => y r = 1), g r := by
+  classical
+  simp only [Finset.prod_filter]
+  rw [← Finset.prod_pow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun r _ => ?_
+  have h11 : (1 : ZMod 2) + 1 = 0 := by decide
+  rcases zmod2_cases (x r) with hx | hx <;> rcases zmod2_cases (y r) with hy | hy <;>
+    simp [hx, hy, h11, sq]
+
+/-- `Γ_{m,ι} = ∏_ν γ(a_ν, b_ν)^{σ_ν} ∈ K_ι` of an accepted relation (Step 3(c)). -/
+noncomputable def gamR (F : FormField) (r : PRel) (ι : Side) : F.K :=
+  ((sideList r ι).map fun y => F.γK y.1.1 y.1.2 ^ y.2).prod
+
+/-- `Γ_{T_x,ι} = ∏_{m ∈ T_x} Γ_{m,ι}`. -/
+noncomputable def gamX (F : FormField) (L : List (ZMod P.N × PRel))
+    (x : Fin L.length → ZMod 2) (ι : Side) : F.K :=
+  ∏ r ∈ univ.filter (fun r => x r = 1), gamR F (L[r]).2 ι
+
+theorem gamX_mul (F : FormField) (L : List (ZMod P.N × PRel)) (x y : Fin L.length → ZMod 2)
+    (ι : Side) : ∃ h : F.K, gamX F L (x + y) ι * h ^ 2 = gamX F L x ι * gamX F L y ι :=
+  ⟨∏ r ∈ univ.filter (fun r => x r = 1 ∧ y r = 1), gamR F (L[r]).2 ι,
+    prod_symm_diff (fun r => gamR F (L[r]).2 ι) x y⟩
+
+theorem gamX_eq_flat (F : FormField) (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2)
+    (ι : Side) : gamX F L x ι =
+      (((rsOf L x).flatMap fun r => sideList r ι).map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod := by
+  unfold gamX
+  rw [← prod_rsOf L x (fun r => gamR F r ι), prod_flatMap_map]
+  rfl
+
+/-- If `K` is the quotient `V / (K^×)²`, equal classes differ by a square. -/
+theorem sq_of_mk_eq {K : Type} [Field K] (V : Subgroup Kˣ) (g g' : Kˣ) (hg : g ∈ V)
+    (hg' : g' ∈ V)
+    (h : (QuotientGroup.mk (⟨g, hg⟩ : V) : V ⧸ (sqSub Kˣ).subgroupOf V) =
+      QuotientGroup.mk ⟨g', hg'⟩) :
+    ∃ u : Kˣ, (g' : K) = (g : K) * (u : K) ^ 2 := by
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf] at h
+  obtain ⟨u, hu⟩ := h
+  refine ⟨u, ?_⟩
+  have hu' : u ^ 2 = g⁻¹ * g' := by simpa using hu
+  have : g' = g * u ^ 2 := by rw [hu']; group
+  rw [this]; simp
+
+/-- **Pigeonhole** (`dim(E₁ × E₂) ≤ 2`): if `a ↦ Γ(a)` takes values in `E₁ × E₂ ⊆ H′₁ × H′₂`
+(`|E₁||E₂| ≤ 4`) and is multiplicative up to squares, a nonzero `μ ∈ 𝔽₂³` has both `Γ(μ)`
+squares. -/
+theorem pigeon_sq {K₁ K₂ : Type} [Field K₁] [Field K₂]
+    (V₁ : Subgroup K₁ˣ) (V₂ : Subgroup K₂ˣ)
+    (E₁ : Set (V₁ ⧸ (sqSub K₁ˣ).subgroupOf V₁)) (E₂ : Set (V₂ ⧸ (sqSub K₂ˣ).subgroupOf V₂))
+    (hE₁ : E₁.Finite) (hE₂ : E₂.Finite) (hcard : Nat.card E₁ * Nat.card E₂ ≤ 4)
+    (G₁ : (Fin 3 → ZMod 2) → K₁) (G₂ : (Fin 3 → ZMod 2) → K₂)
+    (mul₁ : ∀ a b, ∃ h : K₁, G₁ (a + b) * h ^ 2 = G₁ a * G₁ b)
+    (mul₂ : ∀ a b, ∃ h : K₂, G₂ (a + b) * h ^ 2 = G₂ a * G₂ b)
+    (mem₁ : ∀ a, ∃ (g : K₁ˣ) (hg : g ∈ V₁), (g : K₁) = G₁ a ∧
+      (QuotientGroup.mk (⟨g, hg⟩ : V₁) : V₁ ⧸ (sqSub K₁ˣ).subgroupOf V₁) ∈ E₁)
+    (mem₂ : ∀ a, ∃ (g : K₂ˣ) (hg : g ∈ V₂), (g : K₂) = G₂ a ∧
+      (QuotientGroup.mk (⟨g, hg⟩ : V₂) : V₂ ⧸ (sqSub K₂ˣ).subgroupOf V₂) ∈ E₂) :
+    ∃ μ : Fin 3 → ZMod 2, μ ≠ 0 ∧ (∃ y : K₁, y ^ 2 = G₁ μ) ∧ ∃ y : K₂, y ^ 2 = G₂ μ := by
+  classical
+  choose g₁ hg₁ hgG₁ hmem₁ using mem₁
+  choose g₂ hg₂ hgG₂ hmem₂ using mem₂
+  let f : (Fin 3 → ZMod 2) → (V₁ ⧸ (sqSub K₁ˣ).subgroupOf V₁) × (V₂ ⧸ (sqSub K₂ˣ).subgroupOf V₂) :=
+    fun a => (QuotientGroup.mk ⟨g₁ a, hg₁ a⟩, QuotientGroup.mk ⟨g₂ a, hg₂ a⟩)
+  have hcardt : (hE₁.toFinset ×ˢ hE₂.toFinset).card <
+      (Finset.univ : Finset (Fin 3 → ZMod 2)).card := by
+    rw [Finset.card_product, ← Nat.card_eq_card_finite_toFinset hE₁,
+      ← Nat.card_eq_card_finite_toFinset hE₂]
+    have h8 : (Finset.univ : Finset (Fin 3 → ZMod 2)).card = 8 := by
+      simp [Finset.card_univ, Fintype.card_fun, ZMod.card]
+    omega
+  obtain ⟨a, -, b, -, hab, hfab⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcardt
+    (f := f) (fun a _ => Finset.mem_product.2
+      ⟨hE₁.mem_toFinset.2 (hmem₁ a), hE₂.mem_toFinset.2 (hmem₂ a)⟩)
+  have h1 : (QuotientGroup.mk ⟨g₁ a, hg₁ a⟩ : V₁ ⧸ (sqSub K₁ˣ).subgroupOf V₁) =
+      QuotientGroup.mk ⟨g₁ b, hg₁ b⟩ := congrArg Prod.fst hfab
+  have h2 : (QuotientGroup.mk ⟨g₂ a, hg₂ a⟩ : V₂ ⧸ (sqSub K₂ˣ).subgroupOf V₂) =
+      QuotientGroup.mk ⟨g₂ b, hg₂ b⟩ := congrArg Prod.snd hfab
+  refine ⟨a + b, add_ne_zero_of_ne a b hab, ?_, ?_⟩
+  · obtain ⟨u, hu⟩ := sq_of_mk_eq V₁ _ _ (hg₁ a) (hg₁ b) h1
+    obtain ⟨h, hh⟩ := mul₁ a b
+    have hga : G₁ a ≠ 0 := by rw [← hgG₁ a]; exact (g₁ a).ne_zero
+    have hgb0 : G₁ b ≠ 0 := by rw [← hgG₁ b]; exact (g₁ b).ne_zero
+    have hgb : G₁ b = G₁ a * (u : K₁) ^ 2 := by rw [← hgG₁ b, ← hgG₁ a]; exact hu
+    have hh0 : h ≠ 0 := by
+      rintro rfl
+      rw [zero_pow two_ne_zero, mul_zero] at hh
+      exact mul_ne_zero hga hgb0 hh.symm
+    rw [hgb] at hh
+    have hsq : G₁ (a + b) = (G₁ a * u) ^ 2 / h ^ 2 := by
+      rw [eq_div_iff (pow_ne_zero 2 hh0)]
+      linear_combination hh
+    exact ⟨G₁ a * u / h, by rw [hsq, div_pow]⟩
+  · obtain ⟨u, hu⟩ := sq_of_mk_eq V₂ _ _ (hg₂ a) (hg₂ b) h2
+    obtain ⟨h, hh⟩ := mul₂ a b
+    have hga : G₂ a ≠ 0 := by rw [← hgG₂ a]; exact (g₂ a).ne_zero
+    have hgb0 : G₂ b ≠ 0 := by rw [← hgG₂ b]; exact (g₂ b).ne_zero
+    have hgb : G₂ b = G₂ a * (u : K₂) ^ 2 := by rw [← hgG₂ b, ← hgG₂ a]; exact hu
+    have hh0 : h ≠ 0 := by
+      rintro rfl
+      rw [zero_pow two_ne_zero, mul_zero] at hh
+      exact mul_ne_zero hga hgb0 hh.symm
+    rw [hgb] at hh
+    have hsq : G₂ (a + b) = (G₂ a * u) ^ 2 / h ^ 2 := by
+      rw [eq_div_iff (pow_ne_zero 2 hh0)]
+      linear_combination hh
+    exact ⟨G₂ a * u / h, by rw [hsq, div_pow]⟩
+
+end FinishCand
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase Finset Polynomial
+
+section FinishCand2
+
+variable {P : Params}
+
+theorem γK_eq (F : FormField) (a b : ℤ) :
+    F.γK a b = ((F.cd * a : ℤ) : F.K) - (b : F.K) * (F.θ : F.K) := by
+  unfold FormField.γK FormField.γ FormField.θA
+  simp
+
+theorem aeval_foldr (F : FormField) (t : F.K) (ents : List ((ℤ × ℤ) × ℤ)) :
+    Polynomial.aeval t (ents.foldr (fun x acc =>
+        (Polynomial.C (F.cd * x.1.1) - Polynomial.C x.1.2 * Polynomial.X) * acc) (1 : ℤ[X])) =
+      (ents.map fun e : (ℤ × ℤ) × ℤ => ((F.cd * e.1.1 : ℤ) : F.K) - (e.1.2 : F.K) * t).prod := by
+  induction ents with
+  | nil => simp
+  | cons e es ih => simp [List.foldr_cons, ih]
+
+/-- A polynomial vanishing at `θ ∈ K` is `0` in `A = ℤ[θ]`. -/
+theorem ψ_eq_zero_of_aeval (F : FormField) (q : ℤ[X])
+    (h : Polynomial.aeval (F.θ : F.K) q = 0) : F.ψ q = 0 := by
+  have h1 : ((F.ψ q : monoOrder F.θ) : NumberField.RingOfIntegers F.K) = aeval F.θ q :=
+    (Polynomial.aeval_algHom_apply (monoOrder F.θ).val F.θA q).symm
+  have h3 := Polynomial.aeval_algebraMap_apply F.K F.θ q
+  have h2 : (aeval F.θ q : NumberField.RingOfIntegers F.K) = 0 := by
+    apply (IsFractionRing.injective (NumberField.RingOfIntegers F.K) F.K)
+    rw [map_zero]
+    exact h3.symm.trans h
+  exact Subtype.ext (h1.trans h2)
+
+/-- Splitting off the squares: for `γ_e ≠ 0` and signs `±1`,
+`∏ γ_e = (∏ γ_e^{σ_e}) (∏_{σ_e = −1} γ_e)²`. -/
+theorem prod_sq_split {K : Type*} [Field K] (ents : List ((ℤ × ℤ) × ℤ))
+    (γ : (ℤ × ℤ) × ℤ → K) (hne : ∀ e ∈ ents, γ e ≠ 0) (hs : ∀ e ∈ ents, e.2 = 1 ∨ e.2 = -1) :
+    (ents.map γ).prod = (ents.map fun e => γ e ^ e.2).prod *
+      ((ents.filter fun e => e.2 = -1).map γ).prod ^ 2 := by
+  induction ents with
+  | nil => simp
+  | cons e es ih =>
+    have ih' := ih (fun e he => hne e (List.mem_cons_of_mem _ he))
+      (fun e he => hs e (List.mem_cons_of_mem _ he))
+    have hne' := hne e List.mem_cons_self
+    rcases hs e List.mem_cons_self with h | h
+    · have hf : (e :: es).filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) =
+          es.filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) := by
+        simp [List.filter_cons, h]
+      rw [hf]
+      simp only [List.map_cons, List.prod_cons, h, zpow_one]
+      rw [ih']; ring
+    · have hf : (e :: es).filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) =
+          e :: es.filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) := by
+        simp [List.filter_cons, h]
+      rw [hf]
+      simp only [List.map_cons, List.prod_cons, h, zpow_neg, zpow_one]
+      rw [ih']
+      field_simp
+      ring
+
+theorem natDegree_lt_of_degree_lt' {β : ℤ[X]} {d : ℕ} (hd : 0 < d) (h : β.degree < d) :
+    β.natDegree < d := by
+  by_cases hb : β = 0
+  · subst hb; simpa using hd
+  · exact (Polynomial.natDegree_lt_iff_degree_lt hb).2 h
+
+/-- **Lemma 5.2, integrality (algebraic part)**: if `Γ_{T_x,ι} ∈ (K_ι^×)²` (with signs `±1`),
+then Lemma 5.2's square root `β` of `Γ̃` modulo `f̃` exists. -/
+theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.Hyp)
+    (hM : Matches σ.C (σ.X.vec ι) F) (rs : List PRel)
+    (hsign : ∀ r ∈ rs, ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1)
+    (y₀ : F.K) (hy₀ : y₀ ^ 2 =
+      (((rs.flatMap fun r => sideList r ι).map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod)) :
+    (sqrtPoly σ ι (Γpoly σ ι rs)).isSome := by
+  classical
+  set ents : List ((ℤ × ℤ) × ℤ) := rs.flatMap fun r => sideList r ι with hents
+  have hs : ∀ e ∈ ents, e.2 = 1 ∨ e.2 = -1 := by
+    intro e he
+    obtain ⟨r, hr, he⟩ := List.mem_flatMap.1 he
+    exact hsign r hr e he
+  obtain ⟨D, hD⟩ : ∃ D : F.K, D =
+      ((aeval F.θ (derivative F.ftil) : NumberField.RingOfIntegers F.K) : F.K) := ⟨_, rfl⟩
+  have key : ∃ y : F.K, y ^ 2 = D ^ 2 * (ents.map fun e => F.γK e.1.1 e.1.2).prod := by
+    by_cases h0 : ∃ e ∈ ents, F.γK e.1.1 e.1.2 = 0
+    · refine ⟨0, ?_⟩
+      obtain ⟨e, he, he0⟩ := h0
+      have : (ents.map fun e => F.γK e.1.1 e.1.2).prod = 0 :=
+        List.prod_eq_zero (List.mem_map.2 ⟨e, he, he0⟩)
+      rw [this, mul_zero]; simp
+    · push_neg at h0
+      have hsplit := prod_sq_split ents (fun e => F.γK e.1.1 e.1.2) h0 hs
+      refine ⟨D * y₀ * ((ents.filter fun e => e.2 = -1).map fun e => F.γK e.1.1 e.1.2).prod, ?_⟩
+      linear_combination
+        (D * ((ents.filter fun e => e.2 = -1).map fun e => F.γK e.1.1 e.1.2).prod) ^ 2 * hy₀ -
+          D ^ 2 * hsplit
+  obtain ⟨y, hy⟩ := key
+  have hprod : ∏ ν : Fin ents.length, F.γK (ents.get ν).1.1 (ents.get ν).1.2 =
+      (ents.map fun e => F.γK e.1.1 e.1.2).prod := by
+    rw [← Fin.prod_ofFn]
+    congr 1
+    apply List.ext_getElem <;> simp
+  obtain ⟨g, hg⟩ := F.exists_mem_of_sq hF (fun ν : Fin ents.length => (ents.get ν).1) y
+    (by simpa only [hprod, hD] using hy)
+  obtain ⟨β, hβdeg, hβ⟩ := F.exists_reduced hF g
+  have hβy : Polynomial.aeval (F.θ : F.K) β = y := by
+    calc Polynomial.aeval (F.θ : F.K) β
+        = ((aeval F.θ β : NumberField.RingOfIntegers F.K) : F.K) :=
+          Polynomial.aeval_algebraMap_apply F.K F.θ β
+      _ = (((g : NumberField.RingOfIntegers F.K)) : F.K) := by rw [hβ]
+      _ = y := hg
+  have hDθ : Polynomial.aeval (F.θ : F.K) (derivative F.ftil) = D := by
+    rw [hD]; exact Polynomial.aeval_algebraMap_apply F.K F.θ (derivative F.ftil)
+  have hdP : F.d = P.d := by
+    rw [hM.1]; exact congrArg Params.d σ.hP
+  have hd3 : 3 ≤ F.d := hF.2.2.2.1
+  have hnat : β.natDegree < P.d := by
+    rw [← hdP]
+    exact natDegree_lt_of_degree_lt' (by omega) hβdeg
+  have hdvd : F.ftil ∣ β ^ 2 - ((derivative F.ftil) ^ 2 * ents.foldr (fun x acc =>
+      (Polynomial.C (F.cd * x.1.1) - Polynomial.C x.1.2 * Polynomial.X) * acc) 1) := by
+    apply F.ftil_dvd_of_ψ hF
+    apply ψ_eq_zero_of_aeval
+    have hmap : (ents.map fun e : (ℤ × ℤ) × ℤ =>
+        ((F.cd * e.1.1 : ℤ) : F.K) - (e.1.2 : F.K) * (F.θ : F.K)) =
+        ents.map fun e => F.γK e.1.1 e.1.2 :=
+      List.map_congr_left fun e _ => (γK_eq F _ _).symm
+    rw [map_sub, map_pow, map_mul, map_pow, aeval_foldr, hmap, hβy, hDθ, hy, sub_self]
+  have hft : σ.C.ftil (σ.X.vec ι) = F.ftil := hM.ftil_eq.symm
+  have hcd : cdS σ ι = F.cd := hM.cd_eq.symm
+  have hex : ∃ β : ℤ[X], β.natDegree < P.d ∧
+      σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γpoly σ ι rs := by
+    refine ⟨β, hnat, ?_⟩
+    unfold Γpoly
+    rw [hft, hcd]
+    exact hdvd
+  unfold sqrtPoly
+  rw [dif_pos hex] <;> rfl
+
+/-- **T6.3 step (length bookkeeping, Lemma 5.1(1))** (`paper.txt:3934–3948`). For a good setup,
+accepted relations and a `0/1` vector `x` in the kernel of the parity matrix, the product
+`Γ_{T_x,ι} = ∏_{m ∈ T_x} ∏_ν γ_ι(a_ν, b_ν)^{σ_ν}` of side `ι` (a nonzero element of the form
+field `F` matched by `c̃⁽ι⁾`) lies in the enlarged group `V′_A` — the lengths at the primes of
+degree `> 1` vanish and the lengths at the factor-base primes are even by the parity
+coordinates (Lemma 5.1(1)), the remaining primes `> B` cancel along each descent tree (each
+spawned child cancels the odd valuation of its parent), and the primes dividing `c_d` are
+excluded from `V′_A` — and its class lies in the joint kernel `E_ι` of the characters of the
+setup (the character coordinates of the parity vector, with `χ̄_{ℓ,s}(γ(a,b)) = ((c_d a − b s)/ℓ)`,
+Lemma 5.1(3) `lemma_5_1_3_char`).
+
+NOT YET PROVED. Needs facts that the current tree invariant `TreeInv` does not record (see the
+report in the commit message): `gcd(a, b) = 1` and `f_ι(a, b) ≠ 0` for every node pair; the
+structure of the visited-node list (which child primes `q ∈ (B, y(j)]` of a node cancel
+against which node of the other side), the smoothness `p ≤ Q₀ ∨ p ∣ c_d` of the prime factors of
+`f_ι(a, b)` (for `lemma_5_1_3_char`), and `Q₀ < ℓ`, `c_d < ℓ` for `(ℓ, s) ∈ I_ch`. -/
+theorem step_6_3_finish_bookkeeping : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+      ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
+        ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
+          ∃ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι ∧
+            (QuotientGroup.mk (⟨g, hg⟩ : F.VA' hF) : modSquares (F.VA' hF)) ∈
+              F.jointKernel hF (chars σ ι) := by
+  sorry
+
+end FinishCand2
+
+end IntegerFactorization
+
+
 /-- **T6.3 step (finish, candidates)** (`paper.txt:3934–3948`). On a good setup and `R_tot`
 accepted relations with three independent null vectors `x⁽¹⁾, x⁽²⁾, x⁽³⁾`, some nonzero `λ`
 gives `β̂₁, β̂₂`: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1), the
@@ -2866,7 +3398,49 @@ theorem step_6_3_finish_cand : EvParams fun P =>
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
         ∃ lam ∈ lambdas, (candOf σ L xs lam).isSome := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := tuned_root_facts
+  obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping
+  refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hlen hacc xs hli hker => ?_⟩
+  have hN0 : 0 < P.N := by have := hP.four_le_N; omega
+  haveI : NeZero P.N := ⟨by omega⟩
+  have hU := unitsOK_of_good hB hσ
+  have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
+  have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
+  have hBK := h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ L hacc
+  obtain ⟨F₁, F₂, hF₁, hF₂, hM₁, hM₂, hcard⟩ := hσ.2.2.2.2.2.1
+  -- the signs of the entries of the accepted relations are `±1`
+  have hsel : ∀ z ∈ L, IsUnit z.1 ∧ RelInv σ z.1 z.2 := fun z hz => by
+    obtain ⟨hu, hs⟩ := hacc z hz
+    exact ⟨hu, accepted_inv hN0 σ hGb hT z.1 z.2 hs⟩
+  have hsign : ∀ (x : Fin L.length → ZMod 2), ∀ r ∈ rsOf L x, ∀ ι, ∀ y ∈ sideList r ι,
+      y.2 = 1 ∨ y.2 = -1 := by
+    intro x r hr ι y hy
+    rw [rsOf_eq_selL] at hr
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hr
+    exact (relInv_units_signs σ hU (hsel z (mem_selL hz)).2 ι y hy).2
+  -- `Γ_{T_x,ι}`, `x = ∑ λ_s x⁽ˢ⁾`, lies in `V′_A` with class in `E_ι`
+  have hmk1 := fun a => hBK .one F₁ hF₁ hM₁ (xvec xs a) (kernel_xvec σ L xs hker a)
+  have hmk2 := fun a => hBK .two F₂ hF₂ hM₂ (xvec xs a) (kernel_xvec σ L xs hker a)
+  haveI hfin1 := (VA'_card_bound F₁ hF₁).1
+  haveI hfin2 := (VA'_card_bound F₂ hF₂).1
+  -- pigeonhole: `|E₁||E₂| ≤ 4 < 8 = |𝔽₂³|`
+  obtain ⟨μ, hμ0, ⟨y₁, hy₁⟩, ⟨y₂, hy₂⟩⟩ := pigeon_sq (F₁.VA' hF₁) (F₂.VA' hF₂)
+    (F₁.jointKernel hF₁ σ.ch₁) (F₂.jointKernel hF₂ σ.ch₂)
+    (Set.toFinite _) (Set.toFinite _) hcard
+    (fun a => gamX F₁ L (xvec xs a) .one) (fun a => gamX F₂ L (xvec xs a) .two)
+    (fun a b => by simpa only [xvec_add] using gamX_mul F₁ L (xvec xs a) (xvec xs b) .one)
+    (fun a b => by simpa only [xvec_add] using gamX_mul F₂ L (xvec xs a) (xvec xs b) .two)
+    hmk1 hmk2
+  refine ⟨μ, mem_lambdas_of_ne_zero μ hμ0, ?_⟩
+  -- Lemma 5.2: square roots `β̂₁, β̂₂`
+  have hs1 := sqrtPoly_some_of_sq σ .one F₁ hF₁ hM₁ (rsOf L (xvec xs μ))
+    (fun r hr => hsign _ r hr .one) y₁ (hy₁.trans (gamX_eq_flat F₁ L (xvec xs μ) .one))
+  have hs2 := sqrtPoly_some_of_sq σ .two F₂ hF₂ hM₂ (rsOf L (xvec xs μ))
+    (fun r hr => hsign _ r hr .two) y₂ (hy₂.trans (gamX_eq_flat F₂ L (xvec xs μ) .two))
+  obtain ⟨β₁, hβ₁⟩ := Option.isSome_iff_exists.1 hs1
+  obtain ⟨β₂, hβ₂⟩ := Option.isSome_iff_exists.1 hs2
+  simp [candOf, hβ₁, hβ₂]
 
 
 /-- **T6.3 step (Step 4)** (`paper.txt:3934–3951`). On a good setup, Step 4 succeeds on any
