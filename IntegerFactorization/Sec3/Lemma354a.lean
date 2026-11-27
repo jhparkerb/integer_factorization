@@ -4466,7 +4466,7 @@ theorem conj_chi {m : ℕ} (χ : DirichletCharacter ℂ m) {B : ZMod m} (hB : Is
     have := χ.unit_norm_eq_one hB.unit
     rwa [IsUnit.unit_spec] at this
   have h2 : χ B⁻¹ * χ B = 1 := by
-    rw [← map_mul, ZMod.inv_mul_eq_one_of_isUnit hB, map_one]
+    rw [← map_mul, ZMod.inv_mul_of_unit B hB, map_one]
   have h3 : χ B ≠ 0 := by
     intro h
     rw [h, mul_zero] at h2
