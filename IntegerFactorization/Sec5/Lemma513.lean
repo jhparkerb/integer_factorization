@@ -1200,6 +1200,7 @@ theorem nonsq_of_ne_one (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF))
 theorem inert_charVal_ne_one (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
     (h : (ℓ, s) ∈ F.Ich N xch) (hx : (6 : ℝ) ≤ xch) (x₀ : F.Kˣ)
     (L : Type) [Field L] [NumberField L] [Algebra F.K L] (hfr : Module.finrank F.K L = 2)
+    (hnsq : ∀ w : F.K, w ^ 2 ≠ (x₀ : F.K))
     (y : L) (hy : y ^ 2 = algebraMap F.K L (x₀ : F.K))
     (hinert : ((F.charIdeal ℓ s).map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime) :
     F.charVal ℓ s (x₀ : F.K) ≠ 1 := by
@@ -1244,7 +1245,24 @@ theorem inert_charVal_ne_one (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp)
       rw [hxeq, hk, mul_pow, zpow_neg]
       push_cast
       field_simp
-    have hno := (inert_iff_nonsquare hC Q.𝔏 h2𝔏 (a * b) hab hfr z hz2).1 hinert'
+    have hns : ¬ ∃ w : F.K, w ^ 2 = ((a * b : 𝓞 F.K) : F.K) := by
+      rintro ⟨w, hw⟩
+      have ht : (b : F.K) * (ℓ : F.K) ^ (-j) ≠ 0 := mul_ne_zero hb0 (zpow_ne_zero _ hl)
+      have hsq : (z - algebraMap F.K L w) * (z + algebraMap F.K L w) = 0 := by
+        have : z ^ 2 = algebraMap F.K L w ^ 2 := by rw [hz2, ← hw, map_pow]
+        linear_combination this
+      have hyz : y = z * algebraMap F.K L ((b : F.K) * (ℓ : F.K) ^ (-j))⁻¹ := by
+        rw [hz, mul_assoc, ← map_mul, mul_inv_cancel₀ ht, map_one, mul_one]
+      rcases mul_eq_zero.1 hsq with h0 | h0
+      · have hzw : z = algebraMap F.K L w := sub_eq_zero.1 h0
+        refine hnsq (w * ((b : F.K) * (ℓ : F.K) ^ (-j))⁻¹) ?_
+        apply (algebraMap F.K L).injective
+        rw [map_pow, map_mul, ← hzw, ← hyz, hy]
+      · have hzw : z = -algebraMap F.K L w := eq_neg_of_add_eq_zero_left h0
+        refine hnsq (-w * ((b : F.K) * (ℓ : F.K) ^ (-j))⁻¹) ?_
+        apply (algebraMap F.K L).injective
+        rw [map_pow, map_mul, map_neg, ← hzw, ← hyz, hy]
+    have hno := (inert_iff_nonsquare hC Q.𝔏 h2𝔏 (a * b) hab hns hfr z hz2).1 hinert'
     have hqc := Q.qc_cond ⟨ha, hb, hxk⟩
     rw [if_neg hno] at hqc
     rw [← hqc]; norm_num
@@ -1287,7 +1305,7 @@ theorem inert_bridge (hC : ClassicalInputs)
   obtain ⟨hmem, hin⟩ := Finset.mem_filter.1 hls
   refine Finset.mem_sdiff.2 ⟨hmem, fun hk => ?_⟩
   have h1 := ((mem_kerSet F hF).1 hk).2 x₀ hx₀
-  exact inert_charVal_ne_one hC F hF hmem hx (x₀ : F.Kˣ) L hfr y hy hin h1
+  exact inert_charVal_ne_one hC F hF hmem hx (x₀ : F.Kˣ) L hfr hnsq y hy hin h1
 
 /-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
 so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a

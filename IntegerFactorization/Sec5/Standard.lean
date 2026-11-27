@@ -68,12 +68,14 @@ variable {L : Type} [Field L] [NumberField L] [Algebra K L]
 -- `2` (`z² = u`), `𝔭` is inert in `L` iff `u` is a non-square modulo `𝔭`: `𝓞_K[z]` has index
 -- prime to `𝔭` in `𝓞_L`, and `X² − u` is irreducible mod `𝔭` iff `u` is a non-square
 -- (Neukirch, ANT, I (8.3); Marcus, Number Fields, Thm 27; Cohen, GTM 138, Thm 4.8.13).
-/-- `𝔭` (odd, `u ∉ 𝔭`) is inert in `K(√u)` iff `u` is a non-square mod `𝔭`. -/
+/-- `𝔭` (odd, `u ∉ 𝔭`, `u` a non-square in `K`) is inert in `K(√u)` iff `u` is a non-square
+mod `𝔭`. -/
 theorem inert_iff_nonsquare (hC : ClassicalInputs)
     (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal] (_h2 : (2 : 𝓞 K) ∉ 𝔭) (u : 𝓞 K)
-    (_hu : u ∉ 𝔭) (_hfr : Module.finrank K L = 2) (z : L) (_hz : z ^ 2 = algebraMap K L (u : K)) :
+    (_hu : u ∉ 𝔭) (_hns : ¬ ∃ w : K, w ^ 2 = (u : K)) (_hfr : Module.finrank K L = 2) (z : L)
+    (_hz : z ^ 2 = algebraMap K L (u : K)) :
     (𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime ↔ ¬ ∃ w : 𝓞 K, w ^ 2 - u ∈ 𝔭 := by
-  exact hC.inertIffNonsquare 𝔭 _h2 u _hu _hfr z _hz
+  exact hC.inertIffNonsquare 𝔭 _h2 u _hu _hns _hfr z _hz
 
 -- Source: an odd prime `𝔭` and `z² = π w` with `π ∈ 𝔭 ∖ 𝔭²`, `w ∉ 𝔭` (so `ord_𝔭(z²) = 1`
 -- is odd) ramify in `K(z)`: `X² − πw` is Eisenstein at `𝔭`, so `𝔭𝓞_L = 𝔓²` is not prime
