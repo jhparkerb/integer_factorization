@@ -3905,6 +3905,132 @@ theorem lemma_4_4_1_window_up : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     nlinarith [h3]
   exact hstep.trans (hfinal1.trans hlast)
 
+/-- The parameter product of the lower window bound: `8 K_ξ M_wed^r M_pair (d+1)Λ₀ 2^{r+2} e^{65 (ln ln N)²}
+≤ e^{Λ_{1/3}/5}` for `r ≤ (J+1)/2`. -/
+theorem lemma_4_4_1_window_num : EvParams fun P => LargeN P.N ∧ ∀ r : ℕ, r ≤ (P.J + 1) / 2 →
+    8 * (P.Kξ : ℝ) * ((P.Mwed : ℝ) ^ r * (Mpair P.N : ℝ) * (((P.d : ℝ) + 1) * P.Λ0) *
+      2 ^ (r + 2)) * exp (65 * P.llN ^ 2) ≤ exp (Lambda13 (P.N : ℝ) / 5) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN,
+    eventually_loglog_cube_mul_log_quarter_le 10000 (by norm_num)] with N hL hcube P hPN hP
+  subst hPN
+  refine ⟨hL, fun r hr => ?_⟩
+  have hll : (105 : ℝ) ≤ P.llN := hL.loglog
+  have hllN : P.llN = log (log (P.N : ℝ)) := rfl
+  have hE0 : (0 : ℝ) ≤ (log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) := by
+    have := hL.logN; positivity
+  have hy3 : 10000 * (P.llN + 2) ^ 3 ≤ Lambda13 (P.N : ℝ) := by
+    rw [hllN]
+    nlinarith [hcube, mul_nonneg (by positivity : (0 : ℝ) ≤ 10000 * (log (log (P.N : ℝ)) + 2) ^ 3) hE0]
+  set y := P.llN + 2 with hy
+  have hy0 : (107 : ℝ) ≤ y := by linarith
+  have hy2 : y ^ 2 ≤ y ^ 3 := by nlinarith
+  have hy1 : y ≤ y ^ 2 := by nlinarith
+  have hLm : 10000 * y ^ 3 ≤ Lambda13 (P.N : ℝ) := hy3
+  have hLm0 : 10 ^ 8 ≤ Lambda13 (P.N : ℝ) := by nlinarith
+  -- `r ≤ y`
+  have hJ := Params.J_le hP hL
+  have hrJ : (r : ℝ) ≤ y := by
+    have : r ≤ P.J := by omega
+    have h1 : (r : ℝ) ≤ P.J := by exact_mod_cast this
+    rw [hy, hllN]; linarith
+  -- `K_ξ`
+  have hK := Params.Kξ_le hP hL
+  have hKe : (P.Kξ : ℝ) ≤ exp (2 + 30 * y ^ 2) := by
+    refine hK.trans ?_
+    have h3 : (3 : ℝ) ≤ exp 2 := by
+      have := add_one_le_exp (2 : ℝ); linarith
+    have : exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) ≤ exp (30 * y ^ 2) :=
+      exp_le_exp.2 (by rw [hy, hllN]; nlinarith)
+    calc 3 * exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) ≤ exp 2 * exp (30 * y ^ 2) :=
+          mul_le_mul h3 this (exp_pos _).le (exp_pos _).le
+      _ = _ := by rw [← exp_add]
+  -- `M_wed`
+  have hMw := (Params.expWin_bounds hP.Mwed_win).2
+  have hL2 := abs_le.1 hP.L2h_near
+  have hMwe : (P.Mwed : ℝ) ≤ exp (2 + 45 * y ^ 2) := by
+    have h1 : (P.L2h : ℝ) ^ 2 ≤ y ^ 2 := by
+      rw [hy, hllN]; apply pow_le_pow_left₀ (by linarith) (by linarith)
+    have h2 : exp (45 * (P.L2h : ℝ) ^ 2) ≤ exp (45 * y ^ 2) := exp_le_exp.2 (by linarith)
+    have h3 : (3 : ℝ) ≤ exp 2 := by
+      have := add_one_le_exp (2 : ℝ); linarith
+    have h4 := one_le_exp (show (0 : ℝ) ≤ 45 * (P.L2h : ℝ) ^ 2 by positivity)
+    calc (P.Mwed : ℝ) ≤ 2 * exp (45 * (P.L2h : ℝ) ^ 2) + 1 := hMw
+      _ ≤ 3 * exp (45 * y ^ 2) := by nlinarith
+      _ ≤ exp 2 * exp (45 * y ^ 2) := mul_le_mul_of_nonneg_right h3 (exp_pos _).le
+      _ = _ := by rw [← exp_add]
+  have hMwr : (P.Mwed : ℝ) ^ r ≤ exp (y * (2 + 45 * y ^ 2)) := by
+    calc (P.Mwed : ℝ) ^ r ≤ exp (2 + 45 * y ^ 2) ^ r :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hMwe _
+      _ = exp ((r : ℝ) * (2 + 45 * y ^ 2)) := by rw [← exp_nat_mul]
+      _ ≤ _ := exp_le_exp.2 (mul_le_mul_of_nonneg_right hrJ (by positivity))
+  -- `M_pair`
+  have hMp : (Mpair P.N : ℝ) ≤ exp (0.15 * Lambda13 (P.N : ℝ) + 1) := by
+    unfold Mpair
+    have h1 := Nat.ceil_lt_add_one (exp_pos ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))).le
+    have h2 := one_le_exp (show (0 : ℝ) ≤ 3 / 20 * Lambda13 (P.N : ℝ) by positivity)
+    have h3 : (2 : ℝ) ≤ exp 1 := by have := add_one_le_exp (1 : ℝ); linarith
+    have : exp (0.15 * Lambda13 (P.N : ℝ) + 1) = exp ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ)) * exp 1 := by
+      rw [← exp_add]; congr 1; ring
+    rw [this]
+    show ((⌈exp ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))⌉₊ : ℕ) : ℝ) ≤ _
+    nlinarith [mul_le_mul_of_nonneg_left h3 (exp_pos ((3 : ℝ) / 20 * Lambda13 (P.N : ℝ))).le]
+  -- `(d+1) Λ₀`
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hΛ0 : (P.Λ0 : ℝ) ≤ 33 * Lambda13 (P.N : ℝ) := by
+    have h0q : (0 : ℚ) ≤ 32 * P.Λ13h := by
+      have h3 : (0 : ℝ) ≤ ((P.Λ13h : ℚ) : ℝ) := by linarith [hΛh.1]
+      have h4 : (0 : ℚ) ≤ P.Λ13h := by exact_mod_cast h3
+      linarith
+    have h5 := Nat.ceil_lt_add_one h0q
+    have h6 : (P.Λ0 : ℝ) ≤ 32 * ((P.Λ13h : ℚ) : ℝ) + 1 := by
+      unfold Params.Λ0
+      exact_mod_cast h5.le
+    linarith [hΛh.2]
+  obtain ⟨-, hd2⟩ := Params.d_near hP hL
+  have hN1 : 1 < log (P.N : ℝ) := by have := hL.logN; linarith
+  have hUL : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    rw [Lm_eq_Ups_ll hN1]
+    have h1 := Ups_pos hN1
+    have h2 : (1 : ℝ) ≤ log (log (P.N : ℝ)) := by linarith [hll, hllN]
+    nlinarith
+  have hdL : ((P.d : ℝ) + 1) * P.Λ0 ≤ exp (0.01 * Lambda13 (P.N : ℝ) + 4) := by
+    have hU6 := hL.U
+    have hd1 : (P.d : ℝ) + 1 ≤ Lambda13 (P.N : ℝ) := by linarith
+    have h5 : 400 * (0.005 * Lambda13 (P.N : ℝ)) ≤ exp (0.005 * Lambda13 (P.N : ℝ)) :=
+      mul_le_exp_aux (by norm_num) (by linarith)
+    have h33 : (33 : ℝ) ≤ exp 4 := by
+      have := add_one_le_exp (4 : ℝ); linarith
+    have h6 : Lambda13 (P.N : ℝ) * Lambda13 (P.N : ℝ) ≤
+        exp (0.005 * Lambda13 (P.N : ℝ)) * exp (0.005 * Lambda13 (P.N : ℝ)) :=
+      mul_le_mul (by linarith) (by linarith) (by linarith) (exp_pos _).le
+    calc ((P.d : ℝ) + 1) * P.Λ0 ≤ Lambda13 (P.N : ℝ) * (33 * Lambda13 (P.N : ℝ)) :=
+          mul_le_mul hd1 hΛ0 (Nat.cast_nonneg _) (by linarith)
+      _ = 33 * (Lambda13 (P.N : ℝ) * Lambda13 (P.N : ℝ)) := by ring
+      _ ≤ exp 4 * (exp (0.005 * Lambda13 (P.N : ℝ)) * exp (0.005 * Lambda13 (P.N : ℝ))) :=
+          mul_le_mul h33 h6 (by positivity) (exp_pos _).le
+      _ = _ := by rw [← exp_add, ← exp_add]; congr 1; ring
+  -- `2^{r+2}`
+  have h2r : (2 : ℝ) ^ (r + 2) ≤ exp (y + 2) := by
+    calc (2 : ℝ) ^ (r + 2) ≤ exp 1 ^ (r + 2) :=
+          pow_le_pow_left₀ (by norm_num) (by have := add_one_le_exp (1 : ℝ); linarith) _
+      _ = exp (((r + 2 : ℕ) : ℝ) * 1) := by rw [← exp_nat_mul]
+      _ ≤ _ := exp_le_exp.2 (by push_cast; linarith)
+  have h8 : (8 : ℝ) ≤ exp 3 := by have := add_one_le_exp (3 : ℝ); linarith
+  have h65 : exp (65 * P.llN ^ 2) ≤ exp (65 * y ^ 2) :=
+    exp_le_exp.2 (by rw [hy]; nlinarith)
+  have hpos1 : 0 ≤ (P.Mwed : ℝ) ^ r := by positivity
+  calc 8 * (P.Kξ : ℝ) * ((P.Mwed : ℝ) ^ r * (Mpair P.N : ℝ) * (((P.d : ℝ) + 1) * P.Λ0) *
+        2 ^ (r + 2)) * exp (65 * P.llN ^ 2)
+      ≤ exp 3 * exp (2 + 30 * y ^ 2) * (exp (y * (2 + 45 * y ^ 2)) *
+        exp (0.15 * Lambda13 (P.N : ℝ) + 1) * exp (0.01 * Lambda13 (P.N : ℝ) + 4) *
+        exp (y + 2)) * exp (65 * y ^ 2) := by
+        gcongr
+    _ = exp (3 + (2 + 30 * y ^ 2) + (y * (2 + 45 * y ^ 2) + (0.15 * Lambda13 (P.N : ℝ) + 1) +
+        (0.01 * Lambda13 (P.N : ℝ) + 4) + (y + 2)) + 65 * y ^ 2) := by
+        simp only [← exp_add]
+    _ ≤ exp (Lambda13 (P.N : ℝ) / 5) := exp_le_exp.2 (by nlinarith [hy0, hy1, hy2, hLm])
+
 /-- **The AP data at a point of the slice** (`paper.txt:2959–2990`): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
