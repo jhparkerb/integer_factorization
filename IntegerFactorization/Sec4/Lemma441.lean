@@ -926,7 +926,7 @@ theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C
   obtain ⟨-, -, -, hsum, hsum2⟩ := Params.chain hP hL D.r p' j' hb hs
   have hA : (∏ i : Fin D.r, (2 * (((D.astar i).1 : ℤ) : ℝ))) ≤
       ∏ i : Fin D.r, (2 * (C.P.Efun (D.p i) : ℝ)) := by
-    refine Finset.prod_le_prod (fun i _ => ?_) (fun i _ => ?_)
+    refine Finset.prod_le_prod₀ (fun i _ => ?_) (fun i _ => ?_)
     · obtain ⟨b1, -, -, -⟩ := hbox i
       have : (0 : ℤ) ≤ (D.astar i).1 := by omega
       have : (0 : ℝ) ≤ (((D.astar i).1 : ℤ) : ℝ) := by exact_mod_cast this
@@ -950,7 +950,7 @@ theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C
     linarith
   have hq2 : (∏ i : Fin e, (2 * (((ext i).1 : ℤ) : ℝ))) ≤ (2 * (C.P.Efun D.q : ℝ)) ^ 2 := by
     calc (∏ i : Fin e, (2 * (((ext i).1 : ℤ) : ℝ))) ≤ ∏ _i : Fin e, (2 * (C.P.Efun D.q : ℝ)) := by
-          refine Finset.prod_le_prod (fun i _ => ?_) (fun i _ => ?_)
+          refine Finset.prod_le_prod₀ (fun i _ => ?_) (fun i _ => ?_)
           · have : (0 : ℝ) ≤ (((ext i).1 : ℤ) : ℝ) := by
               exact_mod_cast (by have := (hext i).1; omega : (0 : ℤ) ≤ (ext i).1)
             linarith
@@ -1678,10 +1678,10 @@ theorem Ghat_natDegree (D : NodeData) (w₂ : ℤ × ℤ) : (D.Ghat w₂).natDeg
       Polynomial.C (D.astar t).1)).natDegree ≤ D.r := by
     refine (Polynomial.natDegree_prod_le (s := Finset.univ) (f := fun t : Fin D.r =>
       Polynomial.C (D.astar t).2 * Polynomial.X - Polynomial.C (D.astar t).1)).trans ?_
-    calc ∑ t : Fin D.r, (Polynomial.C (D.astar t).2 * Polynomial.X -
+    have hs : ∑ t : Fin D.r, (Polynomial.C (D.astar t).2 * Polynomial.X -
           Polynomial.C (D.astar t).1).natDegree ≤ ∑ _t : Fin D.r, 1 :=
-          Finset.sum_le_sum fun t _ => hlin _ _
-      _ = D.r := by simp
+      Finset.sum_le_sum fun (t : Fin D.r) _ => hlin (D.astar t).2 (D.astar t).1
+    exact hs.trans (by simp)
   have h2 := hlin w₂.2 w₂.1
   omega
 
@@ -1716,7 +1716,8 @@ theorem bx_Ghat_eval (D : NodeData) (w₂ : ℤ × ℤ) (a b : ℤ) (hb : b ≠ 
   have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
   simp only [NodeData.Ghat, Polynomial.map_mul, Polynomial.map_prod, Polynomial.map_sub,
     Polynomial.map_C, Polynomial.map_X, Polynomial.eval_mul, Polynomial.eval_prod,
-    Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X, eq_intCast]
+    Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X]
+  simp only [eq_intCast]
   have hprod : (b : ℚ) ^ D.r * ∏ t : Fin D.r, (((D.astar t).2 : ℚ) * ((a : ℚ) / b) -
       ((D.astar t).1 : ℚ)) = ∏ t : Fin D.r, ((((D.astar t).2 * a - (D.astar t).1 * b : ℤ)) : ℚ) := by
     calc (b : ℚ) ^ D.r * ∏ t : Fin D.r, (((D.astar t).2 : ℚ) * ((a : ℚ) / b) -
@@ -1745,8 +1746,9 @@ theorem bx_Hhat_eval (n : ℕ) (x : Fin (n + 1) → ℤ) (a b : ℤ) (hb : b ≠
       (((∑ k : Fin (n + 1), x k * (a ^ (k : ℕ) * (-b) ^ (n - (k : ℕ))) : ℤ)) : ℚ) := by
   have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
   simp only [NodeData.Hhat, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
-    Polynomial.map_pow, Polynomial.map_X, Polynomial.eval_finset_sum, Polynomial.eval_mul,
-    Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, eq_intCast]
+    Polynomial.map_pow, Polynomial.map_X, Polynomial.eval_finsetSum, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
+  simp only [eq_intCast]
   push_cast
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
@@ -1791,7 +1793,7 @@ theorem bx_GH_coeff (D : NodeData) (w₂ : ℤ × ℤ) (n : ℕ) (x : Fin (n + 1
       ∑ k : Fin (n + 1), if (k : ℕ) ≤ i then
         (D.Ghat w₂).coeff (i - (k : ℕ)) * (x k * (-1) ^ (n - (k : ℕ))) else 0 := by
   unfold NodeData.Hhat
-  rw [Finset.mul_sum, Polynomial.finset_sum_coeff]
+  rw [Finset.mul_sum, Polynomial.finsetSum_coeff]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← mul_assoc, Polynomial.coeff_mul_X_pow']
   by_cases h : (k : ℕ) ≤ i
@@ -1983,7 +1985,7 @@ noncomputable def boxδ (D : NodeData) (w₂ : ℤ × ℤ) (n : ℕ) (x : Fin (n
   fun i => (D.Ghat w₂ * NodeData.Hhat n x).coeff (i : ℕ)
 
 /-- `Λ = 3 P_anc(a₁,b₁)(b₂a₁ − a₂b₁)`: `f_{c̃+δ(x)}(a₁) = f_{c̃}(a₁) + Λ S_n(x)`. -/
-def lam (D : NodeData) (w₁ w₂ : ℤ × ℤ) : ℤ :=
+def lam (C : PolyCtx) (D : NodeData) (w₁ w₂ : ℤ × ℤ) : ℤ :=
   3 * (∏ t : Fin D.r, ((D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2)) *
     (w₂.2 * w₁.1 - w₂.1 * w₁.2)
 
@@ -2151,16 +2153,6 @@ theorem bx_lo_alg {x ν s εP : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0 
   have h5 : (1 - 11 / 10 * x) * (ν * (εP + s)) ≤ ν * (εP + s) := by
     nlinarith [mul_nonneg hx0 (mul_nonneg hν0 (add_nonneg hε0 hs0))]
   nlinarith [h1, h2, h3, h5, ht, hε]
-
-theorem exp_le_one_add_two {t : ℝ} (h0 : 0 ≤ t) (h : t ≤ 1 / 2) : exp t ≤ 1 + 2 * t := by
-  have h1 : 1 - t ≤ exp (-t) := by linarith [add_one_le_exp (-t)]
-  have h2 : exp t * exp (-t) = 1 := by rw [← exp_add]; simp
-  have h3 : 0 < exp t := exp_pos t
-  have h4 : exp t * (1 - t) ≤ 1 := by
-    calc exp t * (1 - t) ≤ exp t * exp (-t) := mul_le_mul_of_nonneg_left h1 h3.le
-      _ = 1 := h2
-  nlinarith [mul_nonneg h3.le (mul_nonneg h0 (sub_nonneg.2 h)),
-    mul_le_mul_of_nonneg_right h4 (show (0 : ℝ) ≤ 1 + 2 * t by linarith)]
 
 /-- Assembly of the upper bound: `E_U[Φ] ≤ (1+4x)ν` from the box mixture. -/
 theorem bx_asm_up {E M ν x ε el : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0 : 0 ≤ ν)
@@ -2752,7 +2744,7 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   have hGL := D.GL1_le w₂ C.d (by omega)
   have hprodZ : (∏ t : Fin D.r, (|(D.astar t).2| + |(D.astar t).1|)) * (|w₂.2| + |w₂.1|) ≤
       (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) := by
-    refine mul_le_mul (Finset.prod_le_prod (fun t _ => by positivity) (fun t _ => hAt t)) ?_
+    refine mul_le_mul (Finset.prod_le_prod₀ (fun t _ => by positivity) (fun t _ => hAt t)) ?_
       (by positivity) (Finset.prod_nonneg fun t _ => by obtain ⟨b1, b2, b3, b4⟩ := hbox t; omega)
     rw [abs_of_nonneg (show 0 ≤ w₂.2 by omega), abs_of_nonneg (show 0 ≤ w₂.1 by omega)]
     omega
@@ -3309,7 +3301,7 @@ theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     have hEr : (C.P.Efun D.q : ℤ) ^ D.r ≤ P1 := by
       rw [hP1]
       calc (C.P.Efun D.q : ℤ) ^ D.r = ∏ _t : Fin D.r, (C.P.Efun D.q : ℤ) := by simp
-        _ ≤ _ := Finset.prod_le_prod (fun t _ => by positivity) (fun t _ => by
+        _ ≤ _ := Finset.prod_le_prod₀ (fun t _ => by positivity) (fun t _ => by
           obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t; omega)
     have hpow : w₁.1 ^ D.r ≤ P1 :=
       (pow_le_pow_left₀ (by omega) a2 _).trans hEr
@@ -3317,7 +3309,7 @@ theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         P1 * w₁.1 ^ D.r := by
       rw [hP1]
       calc _ ≤ ∏ t : Fin D.r, ((D.astar t).1 * w₁.1) :=
-            Finset.prod_le_prod (fun t _ => abs_nonneg _) (fun t _ => by
+            Finset.prod_le_prod₀ (fun t _ => abs_nonneg _) (fun t _ => by
               obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t
               exact Delta_le (by omega) (by omega) (by omega) (by omega))
         _ = _ := by rw [Finset.prod_mul_distrib]; simp
@@ -3390,7 +3382,7 @@ theorem nat_gcd_prod_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (x : ι �
   | empty => simp
   | insert j s hj ih =>
     rw [Finset.prod_insert hj, Finset.prod_insert hj]
-    have h1 := Nat.gcd_mul_dvd_mul_gcd g (x j) (∏ i ∈ s, x i)
+    have h1 := gcd_mul_dvd_mul_gcd g (x j) (∏ i ∈ s, x i)
     have hpos : 0 < Nat.gcd g (x j) * Nat.gcd g (∏ i ∈ s, x i) :=
       Nat.mul_pos (Nat.gcd_pos_of_pos_left _ hg) (Nat.gcd_pos_of_pos_left _ hg)
     exact (Nat.le_of_dvd hpos h1).trans (Nat.mul_le_mul_left _ ih)
@@ -3400,7 +3392,7 @@ theorem nat_le_of_dvd_prod_mul {ι : Type*} [DecidableEq ι] (s : Finset ι) (x 
     (hg : 0 < g) (hB : 0 < B) (h : g ∣ (∏ i ∈ s, x i) * B) :
     g ≤ B * ∏ i ∈ s, Nat.gcd g (x i) := by
   have h1 : Nat.gcd g ((∏ i ∈ s, x i) * B) = g := Nat.gcd_eq_left h
-  have h2 := Nat.gcd_mul_dvd_mul_gcd g (∏ i ∈ s, x i) B
+  have h2 := gcd_mul_dvd_mul_gcd g (∏ i ∈ s, x i) B
   rw [h1] at h2
   have hpos : 0 < Nat.gcd g (∏ i ∈ s, x i) * Nat.gcd g B :=
     Nat.mul_pos (Nat.gcd_pos_of_pos_left _ hg) (Nat.gcd_pos_of_pos_left _ hg)
@@ -3702,7 +3694,7 @@ theorem lam_abs_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.N
   have hΔprod : (∏ t : Fin D.r, |(D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2|) ≤
       (∏ t : Fin D.r, (D.astar t).1) * w₁.1 ^ D.r := by
     calc _ ≤ ∏ t : Fin D.r, ((D.astar t).1 * w₁.1) :=
-          Finset.prod_le_prod (fun t _ => abs_nonneg _) (fun t _ => by
+          Finset.prod_le_prod₀ (fun t _ => abs_nonneg _) (fun t _ => by
             obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t
             exact Delta_le (by omega) (by omega) (by omega) (by omega))
       _ = _ := by rw [Finset.prod_mul_distrib]; simp
@@ -4078,7 +4070,7 @@ theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
         = ∏ t : Fin D.r, ((D.astar t).1 * (C.P.Efun D.q : ℤ)) := by
           rw [Finset.prod_mul_distrib]; simp
       _ ≤ ∏ t : Fin D.r, ((C.P.Mwed : ℤ) * ((D.anc.Δ t w₁ : ℕ) : ℤ)) :=
-          Finset.prod_le_prod (fun t _ => mul_nonneg (hP1nn t) (by positivity))
+          Finset.prod_le_prod₀ (fun t _ => mul_nonneg (hP1nn t) (by positivity))
             (fun t _ => hΔint t)
       _ = _ := by rw [Finset.prod_mul_distrib]; simp
   have hprodR : (∏ t : Fin D.r, ((D.astar t).1 : ℝ)) * (C.P.Efun D.q : ℝ) ^ D.r ≤
@@ -4153,7 +4145,7 @@ theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     have e : (∏ t : Fin D.r, 2 * (D.astar t).1) = 2 ^ D.r * ∏ t : Fin D.r, (D.astar t).1 := by
       rw [Finset.prod_mul_distrib]; simp
     rw [← e]
-    refine mul_le_mul (Finset.prod_le_prod (fun t _ => by positivity) (fun t _ => hAt t)) ?_
+    refine mul_le_mul (Finset.prod_le_prod₀ (fun t _ => by positivity) (fun t _ => hAt t)) ?_
       (by positivity) (Finset.prod_nonneg fun t _ => by have := hP1nn t; omega)
     rw [abs_of_nonneg (show 0 ≤ w₂.2 by omega), abs_of_nonneg (show 0 ≤ w₂.1 by omega)]
     omega
@@ -4836,7 +4828,7 @@ theorem lemma_4_4_1_bad_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   rw [h10, mul_one] at hGL
   have hprodZ : (∏ t : Fin D.r, (|(D.astar t).2| + |(D.astar t).1|)) ≤
       ∏ t : Fin D.r, 2 * (D.astar t).1 :=
-    Finset.prod_le_prod (fun t _ => by positivity) (fun t _ => hAt t)
+    Finset.prod_le_prod₀ (fun t _ => by positivity) (fun t _ => hAt t)
   have hprodev := C.ev_prod_bound hP hL hNH' (e := 0) (by norm_num) (fun i => i.elim0)
     (fun i => i.elim0)
   have hheq : (∏ s : Fin (D.r + 0), 2 * (Fin.append D.astar (fun i : Fin 0 => i.elim0) s).1 : ℤ) =
