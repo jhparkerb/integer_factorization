@@ -2,6 +2,7 @@ import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.APCount
+import IntegerFactorization.Sec3.PrimeSums
 import IntegerFactorization.Sec3.LocalLimit
 import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Asymp.PrimeCount
@@ -1948,29 +1949,6 @@ theorem lemma_3_5_3_continuity (hPNT : PNTWithError) : EvParams fun P =>
       ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩
 
 /-! ### `Z_P(y) = ln 2/ln y + O(1/ln² y)` from PNT by Abel summation (UNCHECKED) -/
-
-theorem primeCounting_eq_sum (N : ℕ) :
-    ∑ k ∈ Finset.Icc 0 N, (if k.Prime then (1 : ℝ) else 0) = (Nat.primeCounting N : ℝ) := by
-  classical
-  have h : (Finset.Icc 0 N).filter Nat.Prime = Nat.primesLE N := by
-    ext k
-    simp [Nat.primesLE_eq_filter_range, Finset.mem_Icc, Finset.mem_range, Nat.lt_succ_iff]
-  rw [Finset.sum_boole, h, Nat.primesLE_card_eq_primeCounting]
-
-theorem Li_hasDerivAt {t : ℝ} (ht : 2 ≤ t) : HasDerivAt Li (1 / log t) t := by
-  have hcont : ContinuousOn (fun t : ℝ => 1 / log t) (Set.Ioi 1) := by
-    apply ContinuousOn.div continuousOn_const
-    · exact continuousOn_log.mono fun s hs => by
-        have : (1 : ℝ) < s := hs
-        exact ne_of_gt (by linarith)
-    · intro s hs
-      exact (log_pos hs).ne'
-  have ht1 : t ∈ Set.Ioi (1 : ℝ) := by
-    show (1 : ℝ) < t; linarith
-  show HasDerivAt (fun x => ∫ s in (2 : ℝ)..x, 1 / log s) (1 / log t) t
-  exact intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_inv_log le_rfl ht)
-    (hcont.stronglyMeasurableAtFilter isOpen_Ioi t ht1)
-    (hcont.continuousAt (Ioi_mem_nhds (by linarith)))
 
 theorem Li_identity {a b : ℝ} (ha : 3 ≤ a) (hab : a ≤ b) :
     Li b / b - Li a / a + ∫ t in a..b, Li t / t ^ 2 = log (log b) - log (log a) := by

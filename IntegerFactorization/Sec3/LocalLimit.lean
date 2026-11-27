@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec3.Weight
+import IntegerFactorization.Sec3.PrimeChar
 import IntegerFactorization.ClassicalInputs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -15,9 +16,6 @@ namespace IntegerFactorization
 
 open Real
 
-/-- `Z_P(y) = ∑_{p ∈ P(y)} 1/p` (the same number as `ZP y`, defined later). -/
-noncomputable def Zsum (y : ℕ) : ℝ := ∑ p ∈ dyadicPrimes y, (1 : ℝ) / p
-
 /-- `Q^{⊗m}[ |p₁⋯p_m| : |∑ ln pᵢ − x*| ≤ κ₀ ]` for the law `Q(p) = (Z_P(y) p)⁻¹` on `P(y)`. -/
 noncomputable def Qwin (y m : ℕ) (xs : ℝ) : ℝ :=
   ∑ q ∈ Fintype.piFinset (fun _ : Fin m => dyadicPrimes y),
@@ -32,22 +30,6 @@ noncomputable def Pwin (A : Finset ℕ) (w v : ℕ → ℝ) (m : ℕ) (xs : ℝ)
 
 theorem Qwin_eq_Pwin (y m : ℕ) (xs : ℝ) :
     Qwin y m xs = Pwin (dyadicPrimes y) (fun p => 1 / (Zsum y * p)) (fun p => log p) m xs := rfl
-
-/-- **Paper-specific input** (PDF p. 20: "By the prime number theorem and Abel summation, ...").
-For the law `w(p) = 1/(Z_P(y) p)` on `P(y)` with mean `μ₁ = E ln p`:
-`μ₁ = ln y − κ₀ + O(1/ln y)`, `σ₁² = (ln 2)²/12 (1 + O(1/ln y))`, and
-`φ₁(t) = E e^{it(ln p − μ₁)} = sin(κ₀ t)/(κ₀ t) + O((1+|t|)/ln y)` for all real `t`. -/
-theorem prime_char (hPNT : PNTWithError) :
-    ∃ C Y₀ : ℝ, ∀ y : ℕ, Y₀ ≤ y → 0 < Zsum y ∧
-      |(∑ p ∈ dyadicPrimes y, (1 / (Zsum y * p)) * log p) - (log y - κ0)| ≤ C / log y ∧
-      |(∑ p ∈ dyadicPrimes y, (1 / (Zsum y * p)) *
-          (log p - ∑ r ∈ dyadicPrimes y, (1 / (Zsum y * r)) * log r) ^ 2) - (log 2) ^ 2 / 12|
-        ≤ C / log y ∧
-      ∀ t : ℝ, ‖(∑ p ∈ dyadicPrimes y, (1 / (Zsum y * p) : ℝ) *
-          Complex.exp (Complex.I * (t * (log p - ∑ r ∈ dyadicPrimes y,
-            (1 / (Zsum y * r)) * log r) : ℝ))) - (Real.sinc (κ0 * t) : ℝ)‖
-        ≤ C * (1 + |t|) / log y := by
-  sorry
 
 /-- **Abstract uniform local limit bound** (PDF p. 20, the four-range tent-function Fourier
 argument; Petrov, *Sums of independent random variables*, Ch. VII, or Feller II, XV.5, in a
