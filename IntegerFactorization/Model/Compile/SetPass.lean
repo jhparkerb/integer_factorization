@@ -511,6 +511,156 @@ theorem advLoop_sp (tail : List (Sym A)) : ∀ (n : ℕ) (bl : List ℤ) (c : MC
     · simp only [max_le_iff]
       exact ⟨le_rfl, by omega⟩
 
+/-! ### Preparing `set`: the value on `W 3`, the index as a counter on `W 2` -/
+
+/-- The value `v` goes to `W 3` (reversed); the bits of `i` become the counter on `W 2` (empty
+if `i` is negative); `W 1` is used with a sentinel. -/
+def setPrep : Code A :=
+  .seq (moveThrough .E (.W 3) isTerm)
+    (.seq (pushList (.W 1) [.endF])
+      (.seq (moveUntil .E (.W 1) isTerm)
+        (.seq (.pop .E fun r y => r.setBuf 0 y)
+          (.seq (.ite (fun r => isNegB (r.buf 0)) (dropUntil (.W 1) isEndF)
+              (moveUntil (.W 1) (.W 2) isEndF))
+            (.pop (.W 1) fun r _ => r)))))
+
+theorem setPrep_sp (ctx : List (Sym A)) (fr : Frame) (v i : ℤ) (c : MCfg A)
+    (h : RepE A ctx fr [v, i] c) :
+    Sp A setPrep c
+      (fun c' => c'.stk .R = encFrame A fr ∧ c'.stk (.W 0) = [] ∧ c'.stk (.W 1) = [] ∧
+        c'.stk (.W 2) = (Nat.bits i.toNat).map (bitSym A) ∧
+        c'.stk (.W 3) = (encInt A v).reverse ∧ c'.stk .E = [] ∧
+        (∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .W 1 → k ≠ .W 2 → k ≠ .W 3 → k ≠ .E →
+          c'.stk k = c.stk k) ∧
+        c'.size + (encInt A i).length = c.size + (Nat.bits i.toNat).length)
+      (6 * bitlen v + 10 * bitlen i + 70) (c.size + 2) := by
+  have hEW3 : (Stk.E : Stk A) ≠ .W 3 := by simp
+  have hEW1 : (Stk.E : Stk A) ≠ .W 1 := by simp
+  have hW1W2 : (Stk.W 1 : Stk A) ≠ .W 2 := by simp
+  have hE : c.stk .E = encInt A v ++ encInt A i := by simpa using h.2.2.1
+  have hW1 : c.stk (.W 1) = [] := h.2.2.2.1 1
+  have hW2 : c.stk (.W 2) = [] := h.2.2.2.1 2
+  have hW3 : c.stk (.W 3) = [] := h.2.2.2.1 3
+  obtain ⟨ysv, sv, hysv, hysv1, hsv1⟩ := scalarBlk.blk (A := A) v
+  set bsi := (Nat.bits i.natAbs).map (bitSym A) with hbsi
+  have hbl : ysv.length = bitlen v := by
+    have := congrArg List.length hysv; simp [length_encInt] at this; omega
+  have hbi : bsi.length = bitlen i := by simp [hbsi, length_bits_natAbs]
+  have hEi : encInt A i = bsi ++ [signSym i] := by rw [encInt_eq]
+  have hcE : c.stk .E = ysv ++ sv :: encInt A i := by rw [hE, hysv]; simp
+  have hm1 := moveThrough_sp (.E : Stk A) (.W 3) hEW3 isTerm ysv hysv1 sv hsv1 _ c hcE
+  unfold setPrep
+  refine Sp.seq' (T₁ := 6 * ysv.length + 9) (S₁ := c.size)
+    (T₂ := 3 + (5 * bsi.length + 10 + (1 + (5 * bsi.length + 11 + 1 + 1) + 1) + 1) + 1)
+    (S₂ := c.size + 2) (hm1.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b⟩ => ?_)
+    (by omega) (by simp only [max_le_iff]; omega)
+  have hE1 : c₁.stk .E = bsi ++ [signSym i] := by rw [h1a]; simp [hEi]
+  have hW31 : c₁.stk (.W 3) = (encInt A v).reverse := by rw [h1a]; simp [hW3, hysv]
+  have hW11 : c₁.stk (.W 1) = [] := by rw [h1a]; simpa using hW1
+  have ho1 : ∀ k, k ≠ .E → k ≠ .W 3 → c₁.stk k = c.stk k := by
+    intro k a1 a2; rw [h1a]; simp [Function.update_apply, a1, a2]
+  refine Sp.seq' (T₁ := 2 * [(Sym.endF : Sym A)].length + 1) (S₁ := c₁.size + 1)
+    (T₂ := 5 * bsi.length + 10 + (1 + (5 * bsi.length + 11 + 1 + 1) + 1) + 1)
+    (S₂ := c.size + 2) (pushList_sp (.W 1 : Stk A) [.endF] c₁) (fun c₂ ⟨h2a, h2b⟩ => ?_)
+    (by simp) (by simp only [max_le_iff, List.length_singleton]; omega)
+  have h2b' : c₂.size = c₁.size + 1 := by simpa using h2b
+  have hE2 : c₂.stk .E = bsi ++ [signSym i] := by rw [h2a]; simpa using hE1
+  have hW12 : c₂.stk (.W 1) = [.endF] := by rw [h2a]; simp [hW11]
+  have hm3 := moveUntil_sp (.E : Stk A) (.W 1) hEW1 isTerm bsi
+    (fun y hy => by obtain ⟨b, _, rfl⟩ := List.mem_map.1 hy; simp) (signSym i) (by simp) [] c₂
+    (by rw [hE2])
+  refine Sp.seq' (T₁ := 5 * bsi.length + 10) (S₁ := c₂.size)
+    (T₂ := 1 + (5 * bsi.length + 11 + 1 + 1) + 1) (S₂ := c.size + 2)
+    (hm3.mono (fun c' h => h) le_rfl le_rfl) (fun c₃ ⟨h3a, h3b⟩ => ?_) (by omega)
+    (by simp only [max_le_iff]; omega)
+  have hE3 : c₃.stk .E = [signSym i] := by rw [h3a]; simp
+  have hW13 : c₃.stk (.W 1) = bsi.reverse ++ [.endF] := by rw [h3a]; simp [hW12]
+  have hW23 : c₃.stk (.W 2) = [] := by
+    rw [h3a, h2a]; simp [Function.update_apply, ho1 (.W 2) (by simp) (by simp), hW2]
+  have ho3 : ∀ k, k ≠ .E → k ≠ .W 1 → k ≠ .W 3 → c₃.stk k = c.stk k := by
+    intro k a1 a2 a3
+    rw [h3a, h2a]; simp [Function.update_apply, a1, a2, ho1 k a1 a3]
+  have hW33 : c₃.stk (.W 3) = (encInt A v).reverse := by
+    rw [h3a, h2a]; simp [Function.update_apply, hW31]
+  have hs3 : c₃.size = c.size + 1 := by omega
+  have hp4 := popBuf_sp (.E : Stk A) c₃ (signSym i) [] hE3
+  refine Sp.seq' (T₁ := 1) (S₁ := c₃.size) (T₂ := 5 * bsi.length + 11 + 1 + 1)
+    (S₂ := c.size + 2) (hp4.mono (fun c' h => h) le_rfl le_rfl) (fun c₄ ⟨h4a, h4b, h4c⟩ => ?_)
+    (by omega) (by simp only [max_le_iff]; omega)
+  have hW14 : c₄.stk (.W 1) = bsi.reverse ++ [.endF] := by rw [h4a]; simpa using hW13
+  have hE4 : c₄.stk .E = [] := by rw [h4a]; simp
+  have hW24 : c₄.stk (.W 2) = [] := by rw [h4a]; simpa using hW23
+  have hW34 : c₄.stk (.W 3) = (encInt A v).reverse := by rw [h4a]; simpa using hW33
+  have ho4 : ∀ k, k ≠ .E → k ≠ .W 1 → k ≠ .W 3 → c₄.stk k = c.stk k := by
+    intro k a1 a2 a3; rw [h4a, Function.update_of_ne a1, ho3 k a1 a2 a3]
+  have hbuf : isNegB (c₄.reg.buf 0) = decide (i < 0) := by
+    rw [h4b]; unfold signSym; by_cases hz : i < 0 <;> simp [hz, isNegB, Reg.setBuf]
+  have hbs : ∀ y ∈ bsi.reverse, isEndF y = false := by
+    intro y hy
+    obtain ⟨b, _, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hy)
+    cases b <;> simp [bitSym, isEndF]
+  have hs4 : c₄.size = c.size := by omega
+  have hite : Sp A (.ite (fun r => isNegB (r.buf 0)) (dropUntil (.W 1) isEndF)
+      (moveUntil (.W 1) (.W 2) isEndF)) c₄
+      (fun c₅ => c₅.stk (.W 1) = [.endF] ∧ c₅.stk (.W 2) = (Nat.bits i.toNat).map (bitSym A) ∧
+        c₅.stk .E = [] ∧ c₅.stk (.W 3) = (encInt A v).reverse ∧
+        (∀ k, k ≠ .E → k ≠ .W 1 → k ≠ .W 2 → k ≠ .W 3 → c₅.stk k = c.stk k) ∧
+        c₅.size + (if i < 0 then bsi.length else 0) = c.size) (5 * bsi.length + 10 + 1)
+      (c.size + 2) := by
+    refine Sp.ite (T := 5 * bsi.length + 10) (S := c.size + 2) (fun hf => ?_) (fun hf => ?_)
+    · have hneg : i < 0 := by simpa [hbuf] using hf
+      have hd := dropUntil_sp (.W 1 : Stk A) isEndF bsi.reverse hbs .endF (by simp [isEndF]) []
+        c₄ (by rw [hW14])
+      refine hd.mono (fun c₅ ⟨h5a, h5b⟩ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩) (by simp) (by omega)
+      · rw [h5a]; simp
+      · rw [h5a]; simp [Function.update_apply, hW24, show i.toNat = 0 by omega, Nat.zero_bits]
+      · rw [h5a]; simp [hE4]
+      · rw [h5a]; simp [Function.update_apply, hW34]
+      · intro k a1 a2 a3 a4; rw [h5a]; simp [Function.update_apply, a1, a2, ho4 k a1 a2 a4]
+      · simp [hneg] at h5b ⊢; omega
+    · have hpos : ¬ i < 0 := by simpa [hbuf] using hf
+      have hm := moveUntil_sp (.W 1 : Stk A) (.W 2) hW1W2 isEndF bsi.reverse hbs .endF
+        (by simp [isEndF]) [] c₄ (by rw [hW14])
+      refine hm.mono (fun c₅ ⟨h5a, h5b⟩ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩) (by simp) (by omega)
+      · rw [h5a]; simp
+      · rw [h5a]; simp [Function.update_apply, hW24, hbsi, show i.toNat = i.natAbs by omega]
+      · rw [h5a]; simp [hE4]
+      · rw [h5a]; simp [Function.update_apply, hW34]
+      · intro k a1 a2 a3 a4; rw [h5a]; simp [Function.update_apply, a1, a2, a3, ho4 k a1 a2 a4]
+      · simp [hpos]; omega
+  refine Sp.seq' (T₁ := 5 * bsi.length + 11) (S₁ := c.size + 2) (T₂ := 1) (S₂ := c.size + 2)
+    hite (fun c₅ ⟨h5a, h5b, h5c, h5d, h5e, h5f⟩ => ?_) (by omega)
+    (by simp only [max_le_iff]; omega)
+  have hp6 := Sp.pop (.W 1 : Stk A) (fun r _ => r) c₅
+  have e6 : (c₅.stk (.W 1)).tail = [] := by rw [h5a]; rfl
+  refine hp6.mono (fun c₆ hc₆ => ?_) le_rfl (by split_ifs at h5f <;> omega)
+  have h6a : c₆.stk = Function.update c₅.stk (.W 1) [] := by rw [hc₆]; simp [e6]
+  have h6c : c₆.size + 1 = c₅.size := by
+    have := size_pop c₅ c₅.reg (.W 1) .endF [] h5a
+    rw [hc₆]; simpa [e6] using this
+  have hlenI : (encInt A i).length = bsi.length + 1 := by rw [hEi]; simp
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [h6a]; simp [Function.update_apply, h5e .R (by simp) (by simp) (by simp) (by simp),
+      ho1 .R (by simp) (by simp)]
+    exact h.1
+  · rw [h6a]; simp [Function.update_apply, h5e (.W 0) (by simp) (by simp) (by simp) (by simp),
+      ho1 (.W 0) (by simp) (by simp)]
+    exact h.2.2.2.1 0
+  · rw [h6a]; simp
+  · rw [h6a]; simp [Function.update_apply, h5b]
+  · rw [h6a]; simp [Function.update_apply, h5d]
+  · rw [h6a]; simp [Function.update_apply, h5c]
+  · intro k a1 a2 a3 a4 a5 a6
+    rw [h6a]; simp [Function.update_apply, a3, a4, a5, a6, h5e k a6 a3 a4 a5]
+  · by_cases hneg : i < 0
+    · simp [hneg] at h5f h6c
+      have : Nat.bits i.toNat = [] := by rw [show i.toNat = 0 by omega]; simp [Nat.zero_bits]
+      rw [this]; simp; omega
+    · simp [hneg] at h5f h6c
+      have : (Nat.bits i.toNat).length = bsi.length := by
+        rw [show i.toNat = i.natAbs by omega]; simp [hbsi]
+      omega
+
 end Compile
 
 end IntegerFactorization.Model
