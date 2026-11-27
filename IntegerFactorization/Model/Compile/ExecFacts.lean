@@ -280,16 +280,74 @@ theorem exists_bitlen_evalE_le (e : Expr) :
 
 /-! ### Structural facts about `exec` -/
 
+/-- The structural facts about one `exec` run, proved together by induction on the fuel. -/
+theorem exec_facts (procs : List Stmt) (ω : ℕ → Bool) : ∀ (fuel : ℕ) (s : Stmt) (fr : Frame)
+    (pos : ℕ) (o : Outcome), exec procs ω fuel s fr pos = some o →
+    1 ≤ o.time ∧ fr.size ≤ o.space ∧ o.fr.size ≤ o.space ∧ pos ≤ o.pos ∧
+      o.pos ≤ pos + o.time ∧ o.pos < pos + 2 ^ fuel := by
+  intro fuel
+  induction fuel with
+  | zero => intro s fr pos o h; simp [exec] at h
+  | succ f ih =>
+    intro s fr pos o h
+    have h2 : 1 ≤ 2 ^ f := Nat.one_le_two_pow
+    have h3 : (2 : ℕ) ^ (f + 1) = 2 * 2 ^ f := by rw [pow_succ]; ring
+    rw [h3]
+    cases s with
+    | skip => simp only [exec, Option.some.injEq] at h; subst h; simp
+    | assign x e => simp only [exec, Option.some.injEq] at h; subst h; simp; omega
+    | set arr i e => simp only [exec, Option.some.injEq] at h; subst h; simp; omega
+    | push arr e => simp only [exec, Option.some.injEq] at h; subst h; simp; omega
+    | pop arr => simp only [exec, Option.some.injEq] at h; subst h; simp
+    | clear arr => simp only [exec, Option.some.injEq] at h; subst h; simp
+    | coin x => simp only [exec, Option.some.injEq] at h; subst h; simp; omega
+    | primeTest x e =>
+      simp only [exec, Option.some.injEq] at h; subst h; simp; omega
+    | seq s t =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h
+      obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h
+      have a1 := ih _ _ _ _ h₁
+      have a2 := ih _ _ _ _ h₂
+      simp only; omega
+    | ite c s t =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h
+      obtain ⟨o₁, h₁, rfl⟩ := h
+      have a1 := ih _ _ _ _ h₁
+      simp only; omega
+    | «while» c body =>
+      simp only [exec] at h
+      split_ifs at h with hc
+      · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+          Option.pure_def] at h
+        obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h
+        have a1 := ih _ _ _ _ h₁
+        have a2 := ih _ _ _ _ h₂
+        simp only; omega
+      · simp only [Option.some.injEq] at h; subst h; simp; omega
+    | call p args arrArgs rets arrRets =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h
+      obtain ⟨o₁, h₁, rfl⟩ := h
+      have a1 := ih _ _ _ _ h₁
+      simp only; omega
+
 variable {procs : List Stmt} {ω : ℕ → Bool} {fuel : ℕ} {s : Stmt} {fr : Frame} {pos : ℕ}
   {o : Outcome}
 
 /-- Every statement execution is charged at least one unit. -/
-theorem exec_time_pos (h : exec procs ω fuel s fr pos = some o) : 1 ≤ o.time := by
-  sorry
+theorem exec_time_pos (h : exec procs ω fuel s fr pos = some o) : 1 ≤ o.time :=
+  (exec_facts procs ω fuel s fr pos o h).1
 
 /-- The space of a run is at least the size of the frame it starts in. -/
-theorem exec_size_le_space (h : exec procs ω fuel s fr pos = some o) : fr.size ≤ o.space := by
-  sorry
+theorem exec_size_le_space (h : exec procs ω fuel s fr pos = some o) : fr.size ≤ o.space :=
+  (exec_facts procs ω fuel s fr pos o h).2.1
+
+/-- The space of a run is at least the size of the frame it ends in. -/
+theorem exec_fr_size_le_space (h : exec procs ω fuel s fr pos = some o) :
+    o.fr.size ≤ o.space :=
+  (exec_facts procs ω fuel s fr pos o h).2.2.1
 
 /-- The statements `exec` can reach from `s` without a call: `s` and its sub-statements. -/
 def Stmt.subs : Stmt → List Stmt
@@ -303,28 +361,66 @@ procedure). A finite list: constants that depend on the statement are bounded ov
 def Prog.stmts (p : Prog) : List Stmt := .skip :: p.procs.flatMap Stmt.subs
 
 /-- The space of a run is at least the size of the frame it ends in, up to a constant of the
-program. The constant is needed only for `pop`/`clear` of an array index beyond the current
-array table: `exec` reports `fr.size` for them although the padded table is larger (see the
-design note, §1.3; with that fixed the constant is `0`). -/
+program. Since `pop`/`clear` now report `max fr.size fr'.size` (design note, §1.3), the constant
+is `0` and the statement hypothesis is not needed. -/
 theorem Prog.exists_size_le_space (p : Prog) : ∃ K : ℕ,
     ∀ (ω : ℕ → Bool) (fuel : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ) (o : Outcome),
-      s ∈ p.stmts → exec p.procs ω fuel s fr pos = some o → o.fr.size ≤ o.space + K := by
-  sorry
+      s ∈ p.stmts → exec p.procs ω fuel s fr pos = some o → o.fr.size ≤ o.space + K :=
+  ⟨0, fun _ _ _ _ _ _ _ h => exec_fr_size_le_space h⟩
 
 /-- Coins are read in order, and each coin read costs at least one time unit. -/
 theorem exec_pos_le (h : exec procs ω fuel s fr pos = some o) :
-    pos ≤ o.pos ∧ o.pos ≤ pos + o.time := by
-  sorry
+    pos ≤ o.pos ∧ o.pos ≤ pos + o.time :=
+  ⟨(exec_facts procs ω fuel s fr pos o h).2.2.2.1, (exec_facts procs ω fuel s fr pos o h).2.2.2.2.1⟩
+
+/-- A run with fuel `fuel` reads fewer than `2 ^ fuel` coins. -/
+theorem exec_pos_lt (h : exec procs ω fuel s fr pos = some o) : o.pos < pos + 2 ^ fuel :=
+  (exec_facts procs ω fuel s fr pos o h).2.2.2.2.2
 
 /-- A run depends on the coin sequence only through the coins it reads. -/
 theorem exec_congr (h : exec procs ω fuel s fr pos = some o) {ω' : ℕ → Bool}
     (hω : ∀ i, pos ≤ i → i < o.pos → ω' i = ω i) :
     exec procs ω' fuel s fr pos = some o := by
-  sorry
-
-/-- A run with fuel `fuel` reads fewer than `2 ^ fuel` coins. -/
-theorem exec_pos_lt (h : exec procs ω fuel s fr pos = some o) : o.pos < pos + 2 ^ fuel := by
-  sorry
+  induction fuel generalizing s fr pos o with
+  | zero => simp [exec] at h
+  | succ f ih =>
+    cases s with
+    | skip | assign x e | set arr i e | push arr e | pop arr | clear arr | primeTest x e =>
+      simpa [exec] using h
+    | coin x =>
+      simp only [exec, Option.some.injEq] at h
+      subst h
+      have := hω pos le_rfl (by simp)
+      simp [exec, this]
+    | seq s t =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h ⊢
+      obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h
+      have p1 := (exec_pos_le h₁).1
+      have p2 := (exec_pos_le h₂).1
+      refine ⟨o₁, ih h₁ (fun i hi hlt => hω i hi (by simp only; omega)), o₂,
+        ih h₂ (fun i hi hlt => hω i (by omega) hlt), rfl⟩
+    | ite c s t =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h ⊢
+      obtain ⟨o₁, h₁, rfl⟩ := h
+      exact ⟨o₁, ih h₁ (fun i hi hlt => hω i hi hlt), rfl⟩
+    | «while» c body =>
+      simp only [exec] at h ⊢
+      split_ifs at h ⊢ with hc
+      · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+          Option.pure_def] at h ⊢
+        obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h
+        have p1 := (exec_pos_le h₁).1
+        have p2 := (exec_pos_le h₂).1
+        refine ⟨o₁, ih h₁ (fun i hi hlt => hω i hi (by simp only; omega)), o₂,
+          ih h₂ (fun i hi hlt => hω i (by omega) hlt), rfl⟩
+      · exact h
+    | call p args arrArgs rets arrRets =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at h ⊢
+      obtain ⟨o₁, h₁, rfl⟩ := h
+      exact ⟨o₁, ih h₁ (fun i hi hlt => hω i hi hlt), rfl⟩
 
 namespace Prog
 
@@ -333,20 +429,79 @@ variable (p : Prog) (input : List ℤ)
 /-- `run` agrees with `runFuel` at any sufficient fuel. -/
 theorem run_eq_runFuel {ω : ℕ → Bool} {fuel : ℕ} (h : (p.runFuel input ω fuel).isSome) :
     p.run input ω = p.runFuel input ω fuel := by
-  sorry
+  have hH : p.Halts input ω := ⟨fuel, h⟩
+  unfold run
+  split_ifs
+  have hf := Nat.find_spec hH
+  have hle : Nat.find hH ≤ fuel := Nat.find_min' hH h
+  unfold runFuel at hf ⊢
+  obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 hf
+  rw [Option.map_eq_some_iff] at ho
+  obtain ⟨o', ho', rfl⟩ := ho
+  rw [ho', exec_mono p.procs ω _ ho' hle]
+
+theorem runFuel_exec {ω : ℕ → Bool} {fuel : ℕ} (h : (p.runFuel input ω fuel).isSome) :
+    ∃ o, exec p.procs ω fuel (p.procs.getD p.main .skip) ⟨input, []⟩ 0 = some o := by
+  unfold runFuel at h
+  cases hx : exec p.procs ω fuel (p.procs.getD p.main .skip) ⟨input, []⟩ 0 with
+  | none => rw [hx] at h; simp at h
+  | some o => exact ⟨o, rfl⟩
+
+theorem runFuel_mono {ω : ℕ → Bool} {fuel fuel' : ℕ} (h : (p.runFuel input ω fuel).isSome)
+    (hle : fuel ≤ fuel') : (p.runFuel input ω fuel').isSome := by
+  obtain ⟨o, ho⟩ := runFuel_exec p input h
+  simp only [runFuel, exec_mono p.procs ω fuel ho hle, Option.map_some, Option.isSome_some]
+
+theorem run_isSome (h : ∀ ω, (p.run input ω).isSome) (ω' : ℕ → Bool) :
+    ∃ F, (p.runFuel input ω' F).isSome := by
+  have := h ω'
+  unfold run at this
+  split_ifs at this with hH
+  · exact hH
+  · simp at this
 
 /-- **König's lemma for `Prog`.** If the program halts on every coin sequence, one fuel suffices
 for all of them. (Compactness of `ℕ → Bool`: the sets `{ω | (runFuel ω F).isSome}` are open by
 `exec_congr`/`exec_pos_lt`, increasing in `F` by `exec_mono`, and cover the space.) -/
 theorem exists_uniform_fuel (h : ∀ ω, (p.run input ω).isSome) :
     ∃ F : ℕ, ∀ ω, (p.runFuel input ω F).isSome := by
-  sorry
+  let U : ℕ → Set (ℕ → Bool) := fun F => {ω | (p.runFuel input ω F).isSome}
+  have hopen : ∀ F, IsOpen (U F) := by
+    intro F
+    rw [isOpen_iff_mem_nhds]
+    intro ω hω
+    obtain ⟨o, ho⟩ := runFuel_exec p input hω
+    have hO : IsOpen {ω' : ℕ → Bool | ∀ i < o.pos, ω' i = ω i} := by
+      have : {ω' : ℕ → Bool | ∀ i < o.pos, ω' i = ω i} =
+          ⋂ i ∈ Finset.range o.pos, (fun ω' : ℕ → Bool => ω' i) ⁻¹' {ω i} := by
+        ext ω'; simp
+      rw [this]
+      exact isOpen_biInter_finset fun i _ => (isOpen_discrete _).preimage (continuous_apply i)
+    filter_upwards [hO.mem_nhds (fun i _ => rfl)] with ω' h'
+    have := exec_congr ho (ω' := ω') (fun i _ hi => h' i hi)
+    simp only [U, runFuel, this, Option.map_some, Set.mem_ofPred_eq, Option.isSome_some]
+  have hcover : (Set.univ : Set (ℕ → Bool)) ⊆ ⋃ F, U F := by
+    intro ω _
+    obtain ⟨F, hF⟩ := run_isSome p input h ω
+    exact Set.mem_iUnion.2 ⟨F, hF⟩
+  have hdir : Directed (· ⊆ ·) U := by
+    intro F₁ F₂
+    exact ⟨max F₁ F₂, fun ω hω => runFuel_mono p input hω (le_max_left _ _),
+      fun ω hω => runFuel_mono p input hω (le_max_right _ _)⟩
+  obtain ⟨F, hF⟩ := isCompact_univ.elim_directed_cover U hopen hcover hdir
+  exact ⟨F, fun ω => hF (Set.mem_univ ω)⟩
 
 /-- If the program halts on every coin sequence, its run depends only on a bounded prefix of the
 coins. -/
 theorem exists_run_congr_prefix (h : ∀ ω, (p.run input ω).isSome) :
     ∃ B : ℕ, ∀ ω ω' : ℕ → Bool, (∀ i < B, ω i = ω' i) → p.run input ω = p.run input ω' := by
-  sorry
+  obtain ⟨F, hF⟩ := exists_uniform_fuel p input h
+  refine ⟨2 ^ F, fun ω ω' hωω' => ?_⟩
+  obtain ⟨o, ho⟩ := runFuel_exec p input (hF ω)
+  have hlt := exec_pos_lt ho
+  have ho' := exec_congr ho (ω' := ω') (fun i _ hi => (hωω' i (by omega)).symm)
+  rw [run_eq_runFuel p input (hF ω), run_eq_runFuel p input (hF ω')]
+  simp only [runFuel, ho, ho', Option.map_some]
 
 end Prog
 
