@@ -913,6 +913,40 @@ theorem skew_numerics (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.ha
   have hqQ : q ≤ P.Q0 := hqI.2
   exact hqQ.trans (le_trans (Nat.le_self_pow (by norm_num) _) (Q0_cube_le hP hL))
 
+/-- `E_q < q` for `B < q ≤ Q₀` (from `E_q ≤ q / L_N(1/3, 6.9)`). -/
+theorem Efun_lt (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    (P.Efun q : ℝ) < q := by
+  obtain ⟨-, -, hE0⟩ := E_log hP hL hBq hqQ
+  have hEq := E_le hP hL hBq hqQ
+  have hlam := hL.lam
+  have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
+    unfold L13
+    have := add_one_le_exp (6.9 * Lambda13 (P.N : ℝ))
+    linarith
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  rw [le_div_iff₀ (by linarith)] at hEq
+  have := mul_lt_mul_of_pos_left hL1 hEpos
+  linarith
+
+/-- The numerical context of an admissible prime `q₀`: membership in `halfPrimes`, primality,
+`Q₀/2 < q ≤ Q₀`, `B < q`, the logarithmic range of `q` and of `E_q`, `E_q < q`, `0 < E_q`,
+`0 < q`. Every second-moment lemma over a local setting starts from this. -/
+theorem adm_ctx (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hadm : q ∈ P.admPrimes) :
+    q ∈ P.halfPrimes ∧ q.Prime ∧ P.Q0 / 2 < q ∧ q ≤ P.Q0 ∧ P.Q0 < 2 * q ∧ P.B < q ∧
+    log (P.Q0 : ℝ) - 1 ≤ log (q : ℝ) ∧ log (q : ℝ) ≤ log (P.Q0 : ℝ) ∧
+    log (q : ℝ) / 2 + 2 * Lambda13 (P.N : ℝ) - 6 ≤ log (P.Efun q : ℝ) ∧
+    log (P.Efun q : ℝ) ≤ log (q : ℝ) / 2 + 2 * Lambda13 (P.N : ℝ) + 2 ∧
+    (1000 : ℝ) ≤ P.Efun q ∧ (P.Efun q : ℝ) < q ∧ (0 : ℝ) < P.Efun q ∧ (0 : ℝ) < q := by
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  have hqI := Finset.mem_Ioc.1 (Finset.mem_filter.1 hq').1
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, hlq1, hlq2⟩ := top_range hP hL hqtop hqI.2
+  obtain ⟨hE1, hE2, hE0⟩ := E_log hP hL hBq hqI.2
+  have hEq := Efun_lt hP hL hBq hqI.2
+  exact ⟨hq', hqp, hqI.1, hqI.2, hqtop, hBq, hlq1, hlq2, hE1, hE2, hE0, hEq,
+    by linarith, by exact_mod_cast hqp.pos⟩
+
 /-- For `(a, b) ∈ B*_{q₀}`: `B^{0.99} ≤ ȳ_{a,b} ≤ Q₀` (`TunedGood` of the rational case at any
 point of the sub-block). -/
 theorem tbar_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
@@ -1018,21 +1052,6 @@ theorem blockStart_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P
     have e2 : P.nG * (P.G + 1) = P.nG * P.G + P.nG := by ring
     omega
   omega
-
-/-- `E_q < q` for `B < q ≤ Q₀` (from `E_q ≤ q / L_N(1/3, 6.9)`). -/
-theorem Efun_lt (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
-    (P.Efun q : ℝ) < q := by
-  obtain ⟨-, -, hE0⟩ := E_log hP hL hBq hqQ
-  have hEq := E_le hP hL hBq hqQ
-  have hlam := hL.lam
-  have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
-    unfold L13
-    have := add_one_le_exp (6.9 * Lambda13 (P.N : ℝ))
-    linarith
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  rw [le_div_iff₀ (by linarith)] at hEq
-  have := mul_lt_mul_of_pos_left hL1 hEpos
-  linarith
 
 /-- The sub-block of a local setting is nonempty and lies in `[G, 2G]²`. -/
 theorem exists_mem_subBlock (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
@@ -3822,13 +3841,6 @@ theorem mu_lower_E (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   rw [h4]
   exact h3.trans h2
 
-theorem dvd_of_isCoprime_mul {M a n : ℤ} (h : IsCoprime M a) (hd : M ∣ a * n) : M ∣ n := by
-  obtain ⟨u, v, huv⟩ := h
-  have e : n = M * (u * n) + v * (a * n) := by linear_combination (-n) * huv
-  have h2 : M ∣ M * (u * n) + v * (a * n) :=
-    dvd_add (dvd_mul_right _ _) (dvd_mul_of_dvd_right hd v)
-  rwa [← e] at h2
-
 /-- A subset of a set of diameter `≤ D` whose elements are pairwise congruent mod `M` has at
 most `D/M + 1` elements. -/
 theorem card_le_of_dvd {A F : Finset ℕ} {D M : ℕ} (hM : 0 < M)
@@ -3885,7 +3897,7 @@ theorem fiber_card_le {B : Finset ℕ} {D M : ℕ} (hM : 0 < M)
     have := dvd_sub h1 h2
     have e : a * (y : ℤ) - b * x - (a * y' - b * x) = a * ((y : ℤ) - y') := by ring
     rwa [e] at this
-  exact dvd_of_isCoprime_mul hc h3
+  exact hc.dvd_of_dvd_mul_left h3
 
 /-- Pure counting for the pruning step: the pairs `(g₀, g₁) ∈ A × B` (blocks of diameter `≤ D`)
 with `q p² ∣ a g₁ − b g₀` number at most `2 |A||B|/(q p)` if `p ∣ a` and `2 |A||B|/(q p²)`
