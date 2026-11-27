@@ -226,6 +226,67 @@ theorem lenAt_eq_length_quot (γ : A) (𝔭 : Ideal A) [h𝔭 : 𝔭.IsMaximal] 
     _ = Module.length A (A ⧸ J) :=
         (Module.length_eq_of_surjective (S := A) Ideal.Quotient.mk_surjective).symm
 
+/-- The length at `𝔭` of `γ` is the exponent of `p` in `|A/γA|`, when `𝔭` is the only maximal
+ideal over `p` containing `γ` and `|A/𝔭| = p`. -/
+theorem len_eq_of_card (γ : A) (𝔭 : Ideal A) [h𝔭 : 𝔭.IsMaximal] {p : ℕ} (hp : p.Prime)
+    (hcard : Nat.card (A ⧸ 𝔭) = p) (hγ : γ ∈ 𝔭) [Finite (A ⧸ Ideal.span {γ})]
+    (H : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → γ ∈ 𝔪 → 𝔪 ≠ 𝔭 → (p : A) ∉ 𝔪) :
+    ∃ ℓ c : ℕ, lenAt 𝔭 h𝔭.isPrime γ = ℓ ∧ Nat.card (A ⧸ Ideal.span {γ}) = p ^ ℓ * c ∧
+      ¬ p ∣ c := by
+  classical
+  set R := A ⧸ Ideal.span {γ} with hR
+  let π : A →+* R := Ideal.Quotient.mk _
+  have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective
+  have hker : RingHom.ker π = Ideal.span {γ} := Ideal.mk_ker
+  set 𝔮 : Ideal R := 𝔭.map π with h𝔮def
+  have h𝔮 : 𝔮.IsMaximal := by
+    rcases Ideal.map_eq_top_or_isMaximal_of_surjective π hπ h𝔭 with h | h
+    · exfalso
+      have h2 := Ideal.comap_map_of_surjective π hπ 𝔭
+      rw [h, Ideal.comap_top, ← RingHom.ker_eq_comap_bot, hker,
+        sup_eq_left.2 ((Ideal.span_singleton_le_iff_mem _).2 hγ)] at h2
+      exact h𝔭.ne_top h2.symm
+    · exact h
+  obtain ⟨n, hn⟩ := local_decomp 𝔮
+  obtain ⟨⟨s, hs𝔮, hsy⟩, c, hcR, hcp⟩ := hn n le_rfl
+  have hc : ¬ p ∣ c := by
+    refine hcp p hp (fun I hI hne => ?_)
+    refine not_dvd_card_quot_pow I hp (fun hpI => ?_) n
+    have hm := Ideal.comap_isMaximal_of_surjective π hπ (K := I)
+    refine H (I.comap π) hm ?_ ?_ ?_
+    · rw [Ideal.mem_comap]
+      have : π γ = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span rfl)
+      rw [this]; exact I.zero_mem
+    · intro heq
+      apply hne
+      rw [← Ideal.map_comap_of_surjective π hπ I, heq]
+    · rw [Ideal.mem_comap]
+      simpa using hpI
+  obtain ⟨s', rfl⟩ := hπ s
+  have hs' : s' ∉ 𝔭 := fun h => hs𝔮 (Ideal.mem_map_of_mem π h)
+  have hsy' : ∀ w ∈ 𝔭 ^ n, s' ^ n * w ∈ Ideal.span {γ} := by
+    intro w hw
+    rw [← hker, RingHom.mem_ker, map_mul, map_pow]
+    refine hsy _ ?_
+    rw [h𝔮def, ← Ideal.map_pow]
+    exact Ideal.mem_map_of_mem π hw
+  set J : Ideal A := Ideal.span {γ} ⊔ 𝔭 ^ n with hJ
+  have hlen := lenAt_eq_length_quot γ 𝔭 n s' hs' hsy'
+  have hTfin : Finite (A ⧸ J) := Finite.of_surjective
+    (Ideal.Quotient.factor (show Ideal.span {γ} ≤ J from le_sup_left))
+    (Ideal.Quotient.factor_surjective _)
+  obtain ⟨ℓ, hℓ, hcardT⟩ := card_eq_pow_length 𝔭 hcard n _ (A ⧸ J) rfl (by
+    intro r hr x
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [Algebra.smul_def]
+    have : algebraMap A (A ⧸ J) r = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_sup_right hr)
+    rw [this, zero_mul])
+  have hcardRT : Nat.card (R ⧸ 𝔮 ^ n) = Nat.card (A ⧸ J) := by
+    rw [h𝔮def, ← Ideal.map_pow]
+    exact Nat.card_congr (DoubleQuot.quotQuotEquivQuotSup (Ideal.span {γ}) (𝔭 ^ n)).toEquiv
+  exact ⟨ℓ, c, by rw [hlen, hℓ], by rw [hcR, hcardRT, hcardT], hc⟩
+
 end Main
 
 end IntegerFactorization
