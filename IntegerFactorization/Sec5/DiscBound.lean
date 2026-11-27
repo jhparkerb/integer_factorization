@@ -142,4 +142,32 @@ theorem sum_weights (d : ℕ) (hd : 1 ≤ d) :
   simp only [Nat.add_sub_cancel] at h4 ⊢
   nlinarith only [h4]
 
+/-- `(√(2d−1) d)^{2d−1} ≤ 2^d d^{3d}`. -/
+theorem sqrt_pow_le (d : ℕ) (hd : 1 ≤ d) :
+    (√((d + (d - 1) : ℕ) : ℝ) * d) ^ (d + (d - 1)) ≤ 2 ^ d * (d : ℝ) ^ (3 * d) := by
+  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  have hn : ((e + 1 + e : ℕ) : ℝ) ≤ 2 * ((e + 1 : ℕ) : ℝ) := by push_cast; linarith only
+  have hn1 : (1 : ℝ) ≤ ((e + 1 + e : ℕ) : ℝ) := by
+    have : 1 ≤ e + 1 + e := by omega
+    exact_mod_cast this
+  have hd1 : (1 : ℝ) ≤ ((e + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos e
+  set n : ℝ := ((e + 1 + e : ℕ) : ℝ) with hnd
+  set D : ℝ := ((e + 1 : ℕ) : ℝ) with hDd
+  have hsq : √n ^ 2 = n := Real.sq_sqrt (by linarith only [hn1])
+  have hsn : √n ≤ n := by
+    calc √n ≤ √n * √n := le_mul_of_one_le_right (Real.sqrt_nonneg _)
+          (by rw [Real.one_le_sqrt]; exact hn1)
+      _ = n := Real.mul_self_sqrt (by linarith only [hn1])
+  have hnpow : (e + 1 + e) = 2 * e + 1 := by omega
+  rw [mul_pow, hnpow, pow_succ, pow_mul, hsq]
+  have h1 : n ^ e * √n ≤ (2 * D) ^ (e + 1) := by
+    calc n ^ e * √n ≤ n ^ e * n := by gcongr
+      _ = n ^ (e + 1) := (pow_succ _ _).symm
+      _ ≤ (2 * D) ^ (e + 1) := by gcongr
+  have h2 : D ^ (2 * e + 1) ≤ D ^ (2 * (e + 1)) := pow_le_pow_right₀ hd1 (by omega)
+  calc n ^ e * √n * D ^ (2 * e + 1) ≤ (2 * D) ^ (e + 1) * D ^ (2 * (e + 1)) := by gcongr
+    _ = 2 ^ (e + 1) * D ^ (3 * (e + 1)) := by
+      rw [mul_pow, mul_assoc, ← pow_add]; congr 2; omega
+
 end IntegerFactorization
