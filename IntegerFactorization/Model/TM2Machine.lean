@@ -1248,6 +1248,64 @@ theorem sim_claim (N : ℕ) (ω : ℕ → Bool) :
     · rw [hiter, hcfg]; exact hP3
 -- END claim
 
+-- BEGIN halt
+
+/-- The halting run: when `M` first halts at `T`, `K` copies the output and halts at `τ*`. -/
+theorem halt_claim (N : ℕ) (ω : ℕ → Bool) (T B : ℕ) (hn : (Nat.bits N).length ≤ B)
+    (hB : ∀ s ≤ T, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤ B)
+    (hl : ∀ s < T, (M.cfg N ω s).l ≠ none) (hT : (M.cfg N ω T).l = none) :
+    ∃ τ', τ' ≤ (2 * (Nat.bits N).length + 1) + (Dmax M + 1) * T + 2 +
+        ((M.cfg N ω T).stk M.kout).length ∧
+      (∀ t < τ', ((Fn M ω)^[t] ((toKTM M).initCfg N)).q ≠ QS.halt ∧
+        HeadOK M B ((Fn M ω)^[t] ((toKTM M).initCfg N)).head) ∧
+      ((Fn M ω)^[τ'] ((toKTM M).initCfg N)).q = QS.halt ∧
+      ((Fn M ω)^[τ'] ((toKTM M).initCfg N)).tape (outI M) =
+        tapeRep M M.kout ((M.cfg N ω T).stk M.kout) 0 := by
+  obtain ⟨τ, h1, h2, h3, h4, h5, h6⟩ := sim_claim M N ω T B hn hB hl
+  set c := (Fn M ω)^[τ] ((toKTM M).initCfg N) with hc
+  set S := (M.cfg N ω T).stk with hS
+  have hSB : ∀ k, (S k).length ≤ B := fun k => by
+    have := hB T le_rfl k
+    show ((M.cfg N ω T).stk k).length ≤ B
+    omega
+  have hne : c.q ≠ QS.halt := (h3 τ le_rfl).1
+  have hH : HeadOK M B c.head := (h3 τ le_rfl).2
+  rw [hT] at h4
+  have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op0 M .copy false (fun i => c.tape i (c.head i)) := by
+    rw [h4]; simp only [delta]
+  obtain ⟨ht, g1, g2, g3, g4⟩ := noop_step hne (by exact nofun) hH hd
+  have hci : CopyInv M N S 0 (Fn M ω c) := by
+    obtain ⟨r1, r2, r3, r4, r5⟩ := h6
+    refine ⟨g1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro k; rw [g2]; exact (r1 k).2
+    · intro k _; rw [g3]; exact (r1 k).1
+    · rw [g3, (r1 M.kout).1]; simp
+    · rw [g3, r2]; simp
+    · rw [g2, r3]; simp only [List.take_zero]; funext x; rw [tapeRep_nil]
+    · rw [g3, r4]
+    · rw [g2, r5]
+  obtain ⟨n, hn', ht', hcn⟩ := copy_loop M N ω B S hSB hn (S M.kout).length 0 (Fn M ω c)
+    (by omega) hci
+  obtain ⟨f1, -, f2, -, f3⟩ := copy_final M N ω B S hSB hn _ hcn
+  have hiter : (Fn M ω)^[τ + (1 + n) + 1] ((toKTM M).initCfg N) =
+      Fn M ω ((Fn M ω)^[n] (Fn M ω c)) := by
+    rw [show τ + (1 + n) + 1 = 1 + (n + 1 + τ) by ring, Function.iterate_add_apply,
+      Function.iterate_add_apply, Function.iterate_add_apply]
+    rfl
+  have hiter2 : (Fn M ω)^[τ + (1 + n)] ((toKTM M).initCfg N) = (Fn M ω)^[n] (Fn M ω c) := by
+    rw [show τ + (1 + n) = n + 1 + τ by ring, Function.iterate_add_apply,
+      Function.iterate_add_apply]
+    rfl
+  have hTr : Tr M ω B ((toKTM M).initCfg N) (τ + (1 + n)) :=
+    Tr_add M h3 (Tr_add M ht (by simpa using ht'))
+  refine ⟨τ + (1 + n) + 1, by omega, ?_, ?_, ?_⟩
+  · intro t ht2
+    exact hTr t (by omega)
+  · rw [hiter]; exact f2
+  · rw [hiter]; exact f3
+-- END halt
+
 end Sim
 
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
