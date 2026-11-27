@@ -100,7 +100,10 @@ theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 `Factor(N)` halts with the exact factorization. (The paper also bounds the worst-case time by
 `C₁ N (log₂ N)³` via 1:1 interleaving with trial division on a Turing machine; that bound is not
 used and is not stated here. Termination on every coin sequence comes from the phase cap with
-trial-division fallback.) -/
+trial-division fallback.)
+
+Deviation (owner-accepted 2026-11-28): the program's phase cap is `⌈3 L̂₁⌉`, `L̂₁` the parameter
+word's computable approximation of `ln N`, not D9a's `⌈3 ln N⌉`; see `docs/DEVIATIONS-draft.md`. -/
 theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, (factorProgram pp).factorP.run [(N : ℤ)] ω = some r ∧
       encodeOut r.out = encodeFactorization N := by
