@@ -604,7 +604,14 @@ theorem latBox_two_sided {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q rq : �
 `#{primitive points of Λ ∩ B_q} = Σ_{e ≤ E_q} μ(e) |Λ ∩ e⁻¹B_q|` (`gcd(e, q) = 1` since `E_q < q`),
 each term by `box_count_bounds` with error `O(ρ E_q / (e q) + ρ² / q)`, and
 `Σ_{e ≤ E} μ(e)/e² = 6/π² + O(1/E)`; the total relative error is
-`O(L_N(1/3, −1.49) · ln N + 1/E_q) ≤ C · L_N(1/3, −1/2)`. -/
+`O(L_N(1/3, −1.49) · ln N + 1/E_q) ≤ C · L_N(1/3, −1/2)`.
+
+Plan found while attempting this (simpler than the paper's `E₁` split): for `e` prime to `q` (all
+`e ≤ E_q < q`), a point of `Λ ∩ e⁻¹B_q` is a nonzero lattice vector of norm² `< 2E_q²/e²`, so
+non-skewness forces `e² q < 2 E_q² S²`; hence `N(e) = 0` for `e > g* = √2 E_q S/√q ≈ L_N(1/3, 2.5)`.
+For `e ≤ g*` use `latBox_tile_bounds` (enlarging the box to width `2ρ` when `E/(4e) < 2ρ`, which
+costs `O(ρ²/q) = O(S²)` per `e`), so `∑_{e ≤ g*} error ≤ O(S² g*) ≈ (E²/q) L_N(1/3, −1/2)`, and
+`∑_{e ≤ g*} μ(e)/e² = 6/π² + O(1/g*)`. The Möbius identity is `BoxCount.moeb_sum`. -/
 theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       |((P.latBoxPrim q rq).card : ℝ) / (6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q)) - 1| ≤
