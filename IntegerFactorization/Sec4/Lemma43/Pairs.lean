@@ -1158,18 +1158,6 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
   rw [hsum, hcast, hnu]
   linarith
 
-open Classical in
-/-- **L4.3 depth-3 leaf (uniform comparison along one lattice)** (PDF pp. 33–34): for
-`(a, b) ∈ B*` (so `r = a b⁻¹` is non-skewed), `∑_{a' ∈ Λ_{q₀,r} ∩ B*} ν_{a'} ≤
-(1 + O(e^{−27(ln ln N)²})) μ_rat` (sub-boxes, Möbius over `gcd`, jump thresholds). -/
--- UNCHECKED statement.
-theorem far_lattice (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∀ w ∈ P.Bstar q s,
-      ∑ w' ∈ (P.Bstar q s).filter (fun w' : ℤ × ℤ => (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1),
-        P.nuB q s w' ≤ (1 + exp (-26 * P.llN ^ 2)) * P.μrat q s := by
-  sorry
-
-
 
 namespace Params
 
