@@ -78,6 +78,10 @@ import IntegerFactorization.Lattice.LLLStep
 import IntegerFactorization.Lattice.LLLTerm
 import IntegerFactorization.Lattice.LLLBound
 import IntegerFactorization.Model.Hoare
+import IntegerFactorization.Model.Prob
+import IntegerFactorization.Model.ProbHoare
+import IntegerFactorization.Model.Linking
+import IntegerFactorization.Sec6.ProgLaw
 import IntegerFactorization.Lattice.LLLProg
 import IntegerFactorization.Lattice.LLLMain
 import IntegerFactorization.Lattice.LLLCost

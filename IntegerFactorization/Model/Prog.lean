@@ -252,6 +252,62 @@ def Computes (dom : List ℤ → Prop) (f : List ℤ → List ℤ) (T S : List �
 /-- `p` with procedure `i` as the entry point (to state properties of subroutines). -/
 def entry (i : ℕ) : Prog := { p with main := i }
 
+/-! ### Running from an initial frame (variable-length inputs)
+
+`runFuel`/`run` place the input in the *scalars* of the main frame, where expressions can only
+read it by constant index — so a `Prog` cannot loop over a variable-length input (the hazard noted
+in the program-level review). `runFr` fixes this additively: it starts the main procedure from an
+arbitrary initial `Frame`, so a variable-length input can be supplied in an array (e.g. array `0`)
+and iterated over with `.get`/`.len`. The output convention is unchanged (the main frame's final
+array `0`). All of `time`/`space`/`expTime`/`worstSpace`/`prob` have frame-started analogues, and
+`run_eq_runFr` records that the old entry point is the special case `⟨input, []⟩`. -/
+
+/-- Run from an initial frame `fr` with a fixed fuel. -/
+def runFuelFr (fr : Frame) (ω : ℕ → Bool) (fuel : ℕ) : Option Result :=
+  (exec p.procs ω fuel (p.procs.getD p.main .skip) fr 0).map
+    fun o => ⟨o.fr.getAr 0, o.time, o.space⟩
+
+/-- The run from frame `fr` halts (some fuel suffices). -/
+def HaltsFr (fr : Frame) (ω : ℕ → Bool) : Prop := ∃ fuel, (p.runFuelFr fr ω fuel).isSome
+
+open Classical in
+/-- The result of the run from `fr` (least sufficient fuel), or `none` if it does not halt. -/
+noncomputable def runFr (fr : Frame) (ω : ℕ → Bool) : Option Result :=
+  if h : p.HaltsFr fr ω then p.runFuelFr fr ω (Nat.find h) else none
+
+/-- Running time from `fr`, `∈ ℕ ∪ {⊤}`. -/
+noncomputable def timeFr (fr : Frame) (ω : ℕ → Bool) : ℕ∞ :=
+  match p.runFr fr ω with
+  | some r => r.time
+  | none => ⊤
+
+/-- Space from `fr`, `∈ ℕ ∪ {⊤}`. -/
+noncomputable def spaceFr (fr : Frame) (ω : ℕ → Bool) : ℕ∞ :=
+  match p.runFr fr ω with
+  | some r => r.space
+  | none => ⊤
+
+/-- Expected running time from `fr`. -/
+noncomputable def expTimeFr (fr : Frame) : ℝ≥0∞ :=
+  ∫⁻ ω, (p.timeFr fr ω : ℝ≥0∞) ∂coinMeasure
+
+/-- Worst-case space from `fr` over all coin sequences. -/
+noncomputable def worstSpaceFr (fr : Frame) : ℕ∞ := ⨆ ω, p.spaceFr fr ω
+
+/-- Probability that the run from `fr` halts with an output in `S`. -/
+noncomputable def probFr (fr : Frame) (S : Set (List ℤ)) : ℝ≥0∞ :=
+  coinMeasure {ω | ∃ r, p.runFr fr ω = some r ∧ r.out ∈ S}
+
+@[simp] theorem runFuelFr_input (input : List ℤ) (ω : ℕ → Bool) (fuel : ℕ) :
+    p.runFuelFr ⟨input, []⟩ ω fuel = p.runFuel input ω fuel := rfl
+
+@[simp] theorem runFr_input (input : List ℤ) (ω : ℕ → Bool) :
+    p.runFr ⟨input, []⟩ ω = p.run input ω := rfl
+
+/-- The scalar-started run is the frame-started run from `⟨input, []⟩`. -/
+@[simp] theorem time_eq_timeFr (input : List ℤ) (ω : ℕ → Bool) :
+    p.time input ω = p.timeFr ⟨input, []⟩ ω := rfl
+
 end Prog
 
 end IntegerFactorization.Model
