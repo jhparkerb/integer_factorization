@@ -164,12 +164,56 @@ theorem exists_unit_of_clMap (x : VO K) (h : clMap x = 1) :
     ∃ (u : (𝓞 K)ˣ) (z : Kˣ), (x : Kˣ) = Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K) u * z ^ 2 := by
   sorry
 
+/-- `x^k = x^{k mod 2} (x^{⌊k/2⌋})²`. -/
+theorem zpow_split {G : Type*} [CommGroup G] (x : G) (k : ℤ) :
+    x ^ k = x ^ (k % 2).toNat * (x ^ (k / 2)) ^ 2 := by
+  have h0 : 0 ≤ k % 2 := Int.emod_nonneg _ (by norm_num)
+  rw [← zpow_natCast, Int.toNat_of_nonneg h0, ← zpow_natCast (x ^ (k / 2)), ← zpow_mul,
+    ← zpow_add]
+  congr 1
+  push_cast
+  omega
+
 variable (K) in
 /-- `dim_{𝔽₂} 𝓞_K^×/(𝓞_K^×)² = r₁ + r₂ ≤ d` (Dirichlet), as a covering of `𝓞_K^×` by `≤ 2^d`
 square classes (`paper.txt:4350`). -/
 theorem units_cover : ∃ T : Finset (𝓞 K)ˣ, T.card ≤ 2 ^ Module.finrank ℚ K ∧
     ∀ u : (𝓞 K)ˣ, ∃ t ∈ T, ∃ w : (𝓞 K)ˣ, u = t * w ^ 2 := by
-  sorry
+  classical
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Units.torsion K)
+  let F : Fin 2 × (Fin (Units.rank K) → Fin 2) → (𝓞 K)ˣ := fun ab =>
+    ((g : (𝓞 K)ˣ) ^ (ab.1 : ℕ)) * ∏ i, Units.fundSystem K i ^ (ab.2 i : ℕ)
+  refine ⟨Finset.univ.image F, ?_, ?_⟩
+  · refine Finset.card_image_le.trans ?_
+    rw [Finset.card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,
+      ← pow_succ']
+    apply Nat.pow_le_pow_right (by norm_num)
+    have h1 := InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces K
+    have h2 := InfinitePlace.card_add_two_mul_card_eq_rank K
+    have h3 : 0 < Fintype.card (InfinitePlace K) := Fintype.card_pos
+    simp only [Units.rank]
+    omega
+  · intro u
+    obtain ⟨⟨ζ, e⟩, hu, -⟩ := Units.exist_unique_eq_mul_prod (K := K) u
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hg ζ)
+    have hk2 : ∀ m : ℤ, (m % 2).toNat < 2 := fun m => by
+      have := Int.emod_lt_of_pos m (by norm_num : (0:ℤ) < 2)
+      have := Int.emod_nonneg m (by norm_num : (2:ℤ) ≠ 0)
+      omega
+    refine ⟨F (⟨(k % 2).toNat, hk2 k⟩, fun i => ⟨(e i % 2).toNat, hk2 (e i)⟩),
+      Finset.mem_image_of_mem _ (Finset.mem_univ _),
+      (g : (𝓞 K)ˣ) ^ (k / 2) * ∏ i, Units.fundSystem K i ^ (e i / 2), ?_⟩
+    rw [hu]
+    simp only [F]
+    rw [← hk, Subgroup.coe_zpow, zpow_split (g : (𝓞 K)ˣ) k]
+    have hprod : ∏ i, Units.fundSystem K i ^ e i =
+        (∏ i, Units.fundSystem K i ^ (e i % 2).toNat) *
+          (∏ i, Units.fundSystem K i ^ (e i / 2)) ^ 2 := by
+      rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
+      exact Finset.prod_congr rfl fun i _ => zpow_split _ _
+    rw [hprod]
+    simp only [mul_pow]
+    exact mul_mul_mul_comm _ _ _ _
 
 /-! ### Class number (`paper.txt:4350–4365`) -/
 
