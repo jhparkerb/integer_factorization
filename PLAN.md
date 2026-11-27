@@ -96,6 +96,7 @@ Mathlib contribution.
 |---|---|
 | `Alg/Lengths.lean` | `prop_2_5_1`, `prop_2_5_2` |
 | `Model/Compile.lean` | `compile` |
+| `Model/TM2Machine.lean` | `tm2_to_ktm` |
 | `ParamsComp.lean` | `lemma_2_8_0` |
 | `Prop22Box.lean` | `prop22_box` |
 | `Prop24.lean` | `prop_2_4` |
@@ -148,15 +149,16 @@ acceptable if easier. Record any such substitution in §9.
   defined against `coinMeasure` as in `Statement.lean`. All algorithmic statements are about
   `Prog`s.
 * **Level B (`Model/Compile.lean`):** one compilation theorem `Model.compile` from `Prog` to
-  `LVMachine`, transferring halting probability, zero error, expected time and worst-case space
-  with constant overhead plus input length. It is a long, independent track (T0.8). If the
+  `LVMachine` (TM2), then `Model.tm2_to_ktm` to the statement model `KTM`, transferring halting
+  probability, zero error, expected time and worst-case space with constant overhead plus input
+  length. It is a long, independent track (T0.8). If the
   simulation needs a polylog factor, weaken the statement; `LeL13_transfer` absorbs it.
 
 **D4. Asymptotics are "eventually" statements.** Results about parameters use `EvParams`
 (§1.1). Thresholds `N₀` are existential.
 
 **D5. Primality: AKS, unproved (revised 2026-11-25 to match the paper).** AKS is the
-`ClassicalInputs` field **C8** `aks : ∃ M : LVMachine, AKSMachineSpec M`: a deterministic
+`ClassicalInputs` field **C8** `aks : ∃ M : KTM, AKSMachineSpec M`: a deterministic
 multitape machine decides primality in `O((log n)^11)` transitions and `O((log n)^7)` space, as
 the paper states (§2.1). Programs use the primitive statement `primeTest` of `Model/Prog.lean`,
 charged exactly the paper's cost (`(bitlen+1)^11` time, `(bitlen+1)^7` extra space);
@@ -172,16 +174,26 @@ refute any part without the owner's permission.
 
 The hardest items are L3.5(4a), L3.6(4), L4.3, L4.4, L4.6(2) and L5.1(3).
 
-**D7. Frozen top-level statement.** `Statement.lean` (`LVMachine`, `coinMeasure`, `Lambda13`,
+**D7. Frozen top-level statement.** `Statement.lean` (`KTM`, `coinMeasure`, `Lambda13`,
 `LeL13`, `encodeFactorization`, `Theorem_1_1`) was reviewed and frozen on 2026-11-25. Do not edit
 it without the owner's approval.
 
+**Statement model changed (2026-11-27, owner-approved).** The machine model of `Theorem_1_1` is
+now `KTM`, a probabilistic `k`-tape Turing machine, replacing `LVMachine` (Mathlib `TM2` with one
+coin injected per transition). `LVMachine` moved unchanged to `Model/TM2Machine.lean` and stays
+the target of `Model.compile`; the sorried `Model.tm2_to_ktm` transfers TM2 runs to `KTM`
+(pointwise in `ω`; time `≤ C (T + |N| + 1)`, space `≤ C (S + 1)`). C8 (`AKSMachineSpec`) is
+restated on `KTM`.
+
 Review notes:
-* `TM2` with finite stack, label and state types is equivalent to multitape TMs up to a constant
-  factor in time and space.
-* One coin is injected per transition, so coins are read-once at unit cost.
-* `time = ⨅` over halting steps, so it is `⊤` if the machine never halts. `space` is the maximum
-  total stack length up to halting and includes the input stack, as in the paper.
+* `KTM`: finite state type with `start`/`halt`, finite alphabet with blank `default`, `k` tapes
+  `ℤ → Γ` with heads in `ℤ` moving L/R/stay, and a one-way read-only coin tape holding `ω`
+  (Def 2.1, PDF p. 7). Deterministic given `(N, ω)`.
+* Input: `Nat.bits N` via `inEnc` in cells `0, 1, …` of tape `kin`. Output (`Outputs`): cells
+  `0, …, |w|-1` of tape `kout` decode (`outDec : Γ → Option OutSym`) to `w`, cell `|w|` to `none`.
+* `time = ⨅` over halting steps, so it is `⊤` if the machine never halts. `space` is the number
+  of distinct cells visited on the `k` tapes up to halting; it includes the input tape and
+  excludes the coin tape, as in Def 2.1.
 * Zero error is required on every halting run. Halting has probability 1 under
   `Measure.infinitePi`.
 * `LeL13` is the paper's `limsup` notion.
@@ -255,7 +267,7 @@ Lean wiring at the top (proved):
 ```
 lemma_2_8_0, C8 (hC.aks) ─► factorProgram aks pp
 step_6_1, step_6_2, step_6_4 ─► factoring_program_exists        (Sec6/Budget.lean)
-factoring_program_exists, Model.compile, LeL13_transfer ─► theorem_1_1_of_classical  (Main.lean)
+factoring_program_exists, Model.compile, Model.tm2_to_ktm, LeL13_transfer ─► theorem_1_1_of_classical  (Main.lean)
 ```
 `lemma_4_6_1` is consumed by `step_6_2_rec`, `step_6_4_rec` (`Sec6/Budget.lean`); `step_6_3` by
 the step `step_6_4_singleSplit` (Wald).
@@ -296,7 +308,7 @@ Who consumes each paper item:
 | M3 | Analytic core | Tier 4 (§3) is `[x]`/`[H]` |
 | M4 | Descent and certification | Tiers 5 and 6 (§§4–5) are `[x]`/`[H]` |
 | M5 | Program-level theorem | `factorProgram` written, all subroutine statements and T6.1–T6.4 proved, so `factoring_program_exists` is `[H]` |
-| M6 | Machine (**current goal**) | `Model.compile` and `LeL13_transfer` proved, so `theorem_1_1_of_classical` is `[H]` |
+| M6 | Machine (**current goal**) | `Model.compile`, `Model.tm2_to_ktm` and `LeL13_transfer` proved, so `theorem_1_1_of_classical` is `[H]` |
 | M7 | Unconditional (stretch) | all classical inputs C1–C8 discharged, so `theorem_1_1` is proved |
 
 Parallel tracks:
@@ -393,6 +405,8 @@ Parallel tracks:
   * Coin injection via `setCoin`. The program reads coins on demand, so prove the statement in
     distributional form (the coin read at each `coin` statement is still i.i.d. fair).
   * Output via `encodeOut`.
+  * Then `Model.tm2_to_ktm` (`Model/TM2Machine.lean`, `[s]`) transfers the `LVMachine` to the
+    statement model `KTM`: one tape per stack, coin head advanced once per simulated transition.
 
 ---
 
@@ -800,7 +814,7 @@ identities (`ln N = Υ Λ_{2/3}`, `Λ_{2/3} = Υ Λ_{1/3}`, `Υ ln ln N = Λ_{1/
   - [s] `step_6_4_phase` — `L(91) + L(21.2) max_{M≤√N/2} E[T(M)] + L(21.2) max E[T_DescentTree]`
     (frame-charged exponents of §12: Gaussian elimination `L(90.5)`)
 - [~] **T6.5** program-level theorem and `theorem_1_1_of_classical`
-  lean: `Sec6/Budget.lean` :: `factoring_program_exists` (proved from T6.1, T6.2, T6.4, L2.8(0), C8); `Main.lean` :: `theorem_1_1_of_classical` (proved from `factoring_program_exists`, `Model.compile`, `LeL13_transfer`)
+  lean: `Sec6/Budget.lean` :: `factoring_program_exists` (proved from T6.1, T6.2, T6.4, L2.8(0), C8); `Main.lean` :: `theorem_1_1_of_classical` (proved from `factoring_program_exists`, `Model.compile`, `Model.tm2_to_ktm`, `LeL13_transfer`)
   deps: T6.1–T6.4, T0.8, T0.1 · size: done modulo deps
 - [ ] **T6.6** `theorem_1_1` (unconditional, stretch goal M7)
   deps: T6.5, C1–C8 · size: S once the deps are done

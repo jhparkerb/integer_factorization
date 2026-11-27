@@ -1,4 +1,5 @@
 import IntegerFactorization.ClassicalInputs
+import IntegerFactorization.Model.TM2Machine
 
 /-!
 # Compilation of frame-local RAM programs to `LVMachine`s (T0.8) — statement
@@ -24,8 +25,9 @@ def encodeOut (l : List ℤ) : List OutSym :=
   (l.map fun z => encodeNat z.toNat ++ [OutSym.sep]).flatten
 
 /-- **T0.8** compilation theorem. The primitive `primeTest` is implemented with the AKS machine
-of classical input C8. -/
-theorem compile (hA : ∃ M : LVMachine, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+of classical input C8 (a `KTM`, simulated on stacks: one tape is two stacks). The result is
+transferred to the `KTM` model of `Statement.lean` by `tm2_to_ktm`. -/
+theorem compile (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
     -- halting probability
     coinMeasure {ω | M.time N ω = ⊤} = coinMeasure {ω | p.run [N] ω = none} ∧
     -- outputs: every halting machine run outputs an encoding of some halting program output

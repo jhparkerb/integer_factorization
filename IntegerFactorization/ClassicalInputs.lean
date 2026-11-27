@@ -127,10 +127,10 @@ def EffectiveChebotarev : Prop :=
             CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
 
 /-- **C8** — deterministic primality certification, as the paper states it in §2.1 (PDF
-pp. 7–8): a deterministic multitape machine (the model of `Statement.lean` with a coin
-injection `setCoin` that leaves the state unchanged, so the run does not depend on the coins)
-that decides primality of `n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space,
-writing `1` (prime) or `0` (composite) on its output stack.
+pp. 7–8): a deterministic multitape Turing machine (a `KTM` of `Statement.lean` whose transitions
+ignore the coin under the coin head, so the run does not depend on the coins) that decides
+primality of `n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space, writing `1`
+(prime) or `0` (composite) on its output tape.
 
 This is not a verbatim theorem of the literature but a corollary derived from it, exactly as in
 the paper: Agrawal–Kayal–Saxena, *PRIMES is in P*, Ann. of Math. 160 (2004), Theorem 5.1 (the
@@ -141,11 +141,11 @@ multiplication on a multitape Turing machine (so that residues modulo `(X^r − 
 
 The cost model `Model/Prog.lean` uses it as the primitive `primeTest`, and the compilation
 theorem `Model.compile` implements that primitive with it. -/
-def AKSMachineSpec (M : LVMachine) : Prop :=
-  (∀ s b, M.setCoin s b = s) ∧
+def AKSMachineSpec (M : KTM) : Prop :=
+  (∀ q a, M.δ q a true = M.δ q a false) ∧
   ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ ω : ℕ → Bool, ∃ t : ℕ,
     M.Halted (M.cfg n ω t) ∧ (t : ℝ) ≤ C * logb 2 n ^ 11 + C ∧
-    M.output (M.cfg n ω t) = (if n.Prime then [OutSym.one] else [OutSym.zero]) ∧
+    M.Outputs (M.cfg n ω t) (if n.Prime then [OutSym.one] else [OutSym.zero]) ∧
     M.space n ω ≤ ((⌊C * logb 2 n ^ 7 + C⌋₊ : ℕ) : ℕ∞)
 
 /-- **C9** — the Dedekind zeta function of a quadratic field `F` factors as
@@ -170,7 +170,7 @@ structure ClassicalInputs : Prop where
   zetaCont : DedekindZetaContinuation
   stark : StarkLemma
   chebotarev : EffectiveChebotarev
-  aks : ∃ M : LVMachine, AKSMachineSpec M
+  aks : ∃ M : KTM, AKSMachineSpec M
   quadZeta : QuadraticZetaFactorization
 
 end IntegerFactorization

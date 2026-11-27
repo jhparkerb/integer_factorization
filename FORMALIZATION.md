@@ -25,10 +25,11 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 * **Milestone M1 (every statement written) is complete.** Every item of the paper is stated in
   Lean. `theorem_1_1_of_classical` (`Main.lean`) is **proved** from three statements:
   * the program-level theorem `factoring_program_exists`, itself proved from §6 Steps 1, 2, 4;
-  * the compilation theorem `Model.compile`;
+  * the compilation theorem `Model.compile` (programs → `LVMachine`, a TM2 machine);
+  * the simulation `Model.tm2_to_ktm` (`LVMachine` → the statement model `KTM`);
   * the asymptotic lemma `LeL13_transfer` (✅ proved, T0.1).
 
-  The first two rest on sorried statements.
+  The first three rest on sorried statements.
 * **Audit (2026-11-26):** 114 declarations depend on `sorryAx`, of which 72 are direct holes
   (inventory in `PLAN.md` §0.4). No non-standard axioms are used. Recently closed: all
   `*_numeric` steps, the T6.3 core (`Sec6/PhaseCore.lean` sorry-free), `step_6_3_descents`,
@@ -38,7 +39,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
   (`PLAN.md` D7).
 * **Cost model:** algorithms are programs in `Model/Prog.lean`. This is a frame-local RAM: every
   statement is charged its bit cost plus the current frame size; calls get fresh frames; space
-  is the sum of the frames on the stack. `Model/Compile.lean` compiles programs to `LVMachine`.
+  is the sum of the frames on the stack. `Model/Compile.lean` compiles programs to `LVMachine` (TM2);
+  `Model/TM2Machine.lean` `tm2_to_ktm` transfers these to the statement model `KTM`.
   See `PLAN.md` §12.
 * **Outside code:** it lives only in `External/`, with provenance recorded in
   `External/PROVENANCE.md` (none yet).
@@ -47,7 +49,8 @@ Lean proof skeletons, one level per pass, before the leaves are finished.
 
 | File | Contents |
 |---|---|
-| `Statement.lean` | machine model `LVMachine`, `Theorem_1_1` (frozen) |
+| `Statement.lean` | machine model `KTM` (k-tape probabilistic TM), `Theorem_1_1` (frozen) |
+| `Model/TM2Machine.lean` | `LVMachine` (TM2 with coin injection); `tm2_to_ktm` (sorried) |
 | `Main.lean` | `theorem_1_1_of_classical` |
 | `ClassicalInputs.lean` | Prop 2.6 inputs C1–C7, zeta continuation, AKS (C8, as a Turing machine), quadratic zeta factorization (C9), `ClassicalInputs` |
 | `Asymptotics.lean`, `Asymp/LNotation.lean` | `L_N` scales, runtime closure, `LeL13` toolkit, `LeL13_transfer` |
@@ -84,7 +87,7 @@ Legend:
 | Paper item | Status | Lean declarations | Missing |
 |---|---|---|---|
 | **Thm 1.1** | 📝 | `Statement.lean` `theorem_1_1`; `Main.lean` `theorem_1_1_of_classical` (proved from the items below) | everything below |
-| Def 2.1 machine model | ✅ | `Statement.lean` `LVMachine` | — |
+| Def 2.1 machine model | ✅ | `Statement.lean` `KTM`; `Model/TM2Machine.lean` `tm2_to_ktm` 📝 | TM2 → KTM simulation proof |
 | §2.1 cost model and compilation | 📝 | `Model/Prog.lean` (definitions ✅); `Model/Hoare.lean` program logic ✅; `Model/Compile.lean` `compile` | compilation proof; remaining generic lemmas (coins, restarts); input encoding (PLAN §9) |
 | §2.1 primitives: monic irreducibles over 𝔽₃ | ✅ (math) | Mathlib Rabin test; `IrredCount.lean` `exists_many_irreducible` | the sampler as a program |
 | §2.1 primitive: LLL | ✅ | `Lattice/LLLTerm.lean` `lll_correct`; `Lattice/LLLMain.lean` `lllS_spec`, `lllCall_spec`; `Lattice/LLLCost.lean` `Tlll_le` (time `≤ 2^34 S^12`), `Fb_le` | — |

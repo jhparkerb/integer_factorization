@@ -49,6 +49,7 @@ import IntegerFactorization.Sec4.Lemma442
 import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Model.Prog
+import IntegerFactorization.Model.TM2Machine
 import IntegerFactorization.Model.Compile
 import IntegerFactorization.ParamsComp
 import IntegerFactorization.Sec3.Algorithms

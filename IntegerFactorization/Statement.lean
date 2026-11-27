@@ -3,20 +3,26 @@ import Mathlib
 /-!
 # Statement of Theorem 1.1
 
-We formalize the computational model of Definition 2.1 and the statement of Theorem 1.1.
+We formalize the computational model of Definition 2.1 (PDF p. 7) and the statement of
+Theorem 1.1 (PDF p. 2).
 
 ## Model
 
-A *Las Vegas multi-stack machine* is a Mathlib `Turing.TM2` program with **finite** stack
-index type, stack alphabets, labels and internal-state type (so each step performs `O(1)` work),
-together with a coin-injection map `setCoin : σ → Bool → σ`: before each transition the
-`t`-th fair coin `ω t` is written into the internal state. This realises a read-once random-bit
-tape at unit cost per bit. A multitape Turing machine and a multi-stack machine simulate each
-other with constant-factor time and space overhead (one tape = two stacks), so `L_N[1/3, c]`
-bounds transfer between the models up to `c ↦ c + o(1)`.
+A `KTM` is a probabilistic `k`-tape Turing machine: finitely many states, a finite tape alphabet
+with a blank, and `k` two-way infinite tapes (cells indexed by `ℤ`), each with its own head that
+moves one cell left, one cell right, or stays. In addition there is a read-only, one-way coin
+tape holding the fair coin flips `ω ∈ {0,1}^ℕ`: its head starts at cell `0` and may only move
+right. Given `(N, ω)` the run is deterministic. One transition reads the symbols under all heads
+and the coin under the coin head, then changes state, writes on the `k` tapes, moves the `k`
+heads, and possibly advances the coin head. The machine stops on entering the state `halt`.
 
-The input `N` is placed in binary (least significant bit first) on stack `kin`; the output stack
-`kout` must contain, on halting, the canonical encoding of the prime factorization of `N`.
+The input `N` is written in binary (least significant bit first, `Nat.bits`) in cells `0, 1, …`
+of the tape `kin`; every other cell is blank. On halting, the output is read from cell `0` of the
+tape `kout` up to the first cell that does not decode to an output symbol (`Outputs`).
+
+* time `T_M(N; ω)`: the number of transitions before halting (`⊤` if the machine never halts);
+* space `S_M(N; ω)`: the number of distinct cells visited on the `k` tapes (input, work and
+  output) up to halting. As in Def 2.1, the coin tape is not counted.
 
 ## Statement
 
@@ -37,13 +43,14 @@ constant and finite threshold is effectively computable). `Theorem_1_1` asserts 
 existence of the machine and the asymptotic bounds.
 
 **FROZEN.** The definitions in this file and the statement `Theorem_1_1` were reviewed and frozen
-on 2026-11-25. Do not change them without the project owner's approval.
+on 2026-11-25; the machine model was replaced by `KTM` with the owner's approval on 2026-11-27.
+Do not change them without the project owner's approval.
 Add new results (e.g. `theorem_1_1_of_classical`) in other files.
 -/
 
 namespace IntegerFactorization
 
-open MeasureTheory Filter Real Turing
+open MeasureTheory Filter Real
 open scoped ENNReal NNReal
 
 /-! ### Output encoding -/
@@ -65,68 +72,97 @@ def encodeFactorization (N : ℕ) : List OutSym :=
 
 /-! ### Machines -/
 
-/-- A uniform Las Vegas multi-stack (= multitape) machine with a read-once fair-coin source. -/
-structure LVMachine where
-  K : Type
-  [decK : DecidableEq K]
-  [finK : Fintype K]
-  Γ : K → Type
-  [finΓ : ∀ k, Fintype (Γ k)]
-  Λ : Type
-  [finΛ : Fintype Λ]
-  [inhΛ : Inhabited Λ]
-  σ : Type
-  [finσ : Fintype σ]
-  [inhσ : Inhabited σ]
-  /-- The program. -/
-  prog : Λ → TM2.Stmt Γ Λ σ
-  /-- Inject the next fair coin into the internal state. -/
-  setCoin : σ → Bool → σ
-  /-- Input stack and its encoding of bits. -/
-  kin : K
-  inEnc : Bool → Γ kin
-  /-- Output stack and its decoding. -/
-  kout : K
-  outDec : Γ kout → OutSym
+/-- A head move. -/
+inductive Move
+  | left | right | stay
 
-namespace LVMachine
+/-- The displacement of a head move. -/
+def Move.delta : Move → ℤ
+  | .left => -1
+  | .right => 1
+  | .stay => 0
 
-variable (M : LVMachine)
+/-- A uniform probabilistic `k`-tape Turing machine with a one-way read-only coin tape. -/
+structure KTM where
+  /-- Number of tapes (input, work and output; the coin tape is extra). -/
+  k : ℕ
+  /-- Tape alphabet; `default` is the blank. -/
+  Γ : Type
+  [finΓ : Fintype Γ]
+  [inhΓ : Inhabited Γ]
+  /-- States. -/
+  Q : Type
+  [finQ : Fintype Q]
+  [decQ : DecidableEq Q]
+  start : Q
+  halt : Q
+  /-- Transition: from the state, the symbols under the `k` heads and the coin under the coin
+  head, give the new state, the symbols to write, the head moves, and whether to advance the coin
+  head. -/
+  δ : Q → (Fin k → Γ) → Bool → Q × (Fin k → Γ) × (Fin k → Move) × Bool
+  /-- Input tape and the encoding of input bits. -/
+  kin : Fin k
+  inEnc : Bool → Γ
+  /-- Output tape and the decoding of output symbols (`none`: end of output). -/
+  kout : Fin k
+  outDec : Γ → Option OutSym
 
-attribute [instance] LVMachine.decK LVMachine.finK LVMachine.inhΛ LVMachine.inhσ
+namespace KTM
 
-/-- Initial configuration on input `N`. -/
-def initCfg (N : ℕ) : TM2.Cfg M.Γ M.Λ M.σ :=
-  TM2.init M.kin ((Nat.bits N).map M.inEnc)
+variable (M : KTM)
+
+attribute [instance] KTM.finΓ KTM.inhΓ KTM.finQ KTM.decQ
+
+/-- A configuration: state, tape contents, head positions, and the coin-head position. -/
+structure Cfg where
+  q : M.Q
+  tape : Fin M.k → ℤ → M.Γ
+  head : Fin M.k → ℤ
+  coin : ℕ
+
+/-- Initial configuration on input `N`: the bits of `N` in cells `0, 1, …` of tape `kin`,
+everything else blank, all heads at cell `0`. -/
+def initCfg (N : ℕ) : M.Cfg where
+  q := M.start
+  tape i p := if i = M.kin ∧ 0 ≤ p then ((Nat.bits N).map M.inEnc).getD p.toNat default
+    else default
+  head _ := 0
+  coin := 0
+
+/-- One transition, reading the coin `ω c.coin`. -/
+def step (ω : ℕ → Bool) (c : M.Cfg) : M.Cfg :=
+  let (q, w, m, adv) := M.δ c.q (fun i => c.tape i (c.head i)) (ω c.coin)
+  { q := q
+    tape := fun i => Function.update (c.tape i) (c.head i) (w i)
+    head := fun i => c.head i + (m i).delta
+    coin := if adv then c.coin + 1 else c.coin }
+
+def Halted (c : M.Cfg) : Prop := c.q = M.halt
 
 /-- Configuration after `t` transitions with coin sequence `ω`
 (a halted configuration stays put). -/
-def cfg (N : ℕ) (ω : ℕ → Bool) : ℕ → TM2.Cfg M.Γ M.Λ M.σ
+def cfg (N : ℕ) (ω : ℕ → Bool) : ℕ → M.Cfg
   | 0 => M.initCfg N
-  | t + 1 =>
-    let c := cfg N ω t
-    (TM2.step M.prog { c with var := M.setCoin c.var (ω t) }).getD c
-
-def Halted (c : TM2.Cfg M.Γ M.Λ M.σ) : Prop := c.l = none
+  | t + 1 => let c := cfg N ω t; if c.q = M.halt then c else M.step ω c
 
 /-- Running time `T_M(N; ω) ∈ ℕ ∪ {∞}`: the number of transitions before halting. -/
 noncomputable def time (N : ℕ) (ω : ℕ → Bool) : ℕ∞ :=
   ⨅ (t : ℕ) (_ : M.Halted (M.cfg N ω t)), (t : ℕ∞)
 
-/-- Space used by a configuration: total length of all stacks. -/
-def cfgSpace (c : TM2.Cfg M.Γ M.Λ M.σ) : ℕ := ∑ k, (c.stk k).length
-
-/-- Workspace `S_M(N; ω)`: maximum space over all configurations visited before halting. -/
+/-- Workspace `S_M(N; ω)`: the number of distinct cells visited, summed over the `k` tapes
+(the coin tape is not counted), up to halting. -/
 noncomputable def space (N : ℕ) (ω : ℕ → Bool) : ℕ∞ :=
-  ⨆ (t : ℕ) (_ : (t : ℕ∞) ≤ M.time N ω), (M.cfgSpace (M.cfg N ω t) : ℕ∞)
+  ∑ i, {p : ℤ | ∃ t : ℕ, (t : ℕ∞) ≤ M.time N ω ∧ (M.cfg N ω t).head i = p}.encard
 
 /-- Worst-case deterministic workspace `S_M(N) = sup_ω S_M(N; ω)`. -/
 noncomputable def worstSpace (N : ℕ) : ℕ∞ := ⨆ ω, M.space N ω
 
-/-- The output read off the output stack. -/
-def output (c : TM2.Cfg M.Γ M.Λ M.σ) : List OutSym := (c.stk M.kout).map M.outDec
+/-- The output tape holds the word `w`: cells `0, …, |w| - 1` of tape `kout` decode to `w`,
+and cell `|w|` decodes to `none`. -/
+def Outputs (c : M.Cfg) (w : List OutSym) : Prop :=
+  ∀ j ≤ w.length, M.outDec (c.tape M.kout j) = w[j]?
 
-end LVMachine
+end KTM
 
 /-- The law of the fair coin sequence `ω ∈ {0,1}^ℕ`. -/
 noncomputable def coinMeasure : Measure (ℕ → Bool) :=
@@ -149,11 +185,12 @@ def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
 `L_N[1/3, 105]` and `L_N[1/3, 40]` (`LeL13`). Proved from the classical inputs as
 `theorem_1_1_of_classical` (`Main.lean`). -/
 def Theorem_1_1 : Prop :=
-  ∃ M : LVMachine,
+  ∃ M : KTM,
     -- (1) halts with probability one
     (∀ N ≥ 2, coinMeasure {ω | M.time N ω = ⊤} = 0) ∧
     -- (1) zero error: every halting execution outputs the exact factorization
-    (∀ N ≥ 2, ∀ ω t, M.Halted (M.cfg N ω t) → M.output (M.cfg N ω t) = encodeFactorization N) ∧
+    (∀ N ≥ 2, ∀ ω t, M.Halted (M.cfg N ω t) →
+      M.Outputs (M.cfg N ω t) (encodeFactorization N)) ∧
     -- (2) expected time `≤ L_N[1/3, 105]`
     LeL13 (fun N => ∫⁻ ω, (M.time N ω : ℝ≥0∞) ∂coinMeasure) 105 ∧
     -- (2) worst-case workspace `≤ L_N[1/3, 40]`

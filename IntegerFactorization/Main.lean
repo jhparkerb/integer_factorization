@@ -4,8 +4,9 @@ import IntegerFactorization.Sec6.Budget
 # Theorem 1.1 from the classical inputs — item T6.5
 
 `theorem_1_1_of_classical` combines the program-level theorem (`factoring_program_exists`) with
-the compilation theorem (`Model.compile`). The only analytic ingredient is `LeL13_transfer`
-(T0.1): a constant factor and the input length cost one unit of exponent.
+the compilation theorem (`Model.compile`) and the TM2 → KTM simulation (`Model.tm2_to_ktm`). The
+only analytic ingredient is `LeL13_transfer` (T0.1): a constant factor and the input length cost
+one unit of exponent.
 -/
 
 namespace IntegerFactorization
@@ -16,35 +17,66 @@ open scoped ENNReal
 /-- **T6.5** Theorem 1.1, assuming the classical inputs (including AKS, C8). -/
 theorem theorem_1_1_of_classical (hC : ClassicalInputs) : Theorem_1_1 := by
   obtain ⟨p, hcorr, htime, hspace⟩ := factoring_program_exists hC
-  obtain ⟨M, C, -, hM⟩ := compile hC.aks p
-  refine ⟨M, fun N hN => ?_, fun N hN ω t ht => ?_, ?_, ?_⟩
+  obtain ⟨M, C, hC0, hM⟩ := compile hC.aks p
+  obtain ⟨K, D, hK⟩ := tm2_to_ktm M
+  -- the two constant overheads combine into `D (C + 1)`
+  have key : ∀ a e s : ℝ≥0∞, a ≤ ENNReal.ofReal C * (e + s + 1) →
+      (D : ℝ≥0∞) * (a + s + 1) ≤ ENNReal.ofReal (D * (C + 1)) * (e + s + 1) := by
+    intro a e s ha
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg D), ENNReal.ofReal_natCast,
+      ENNReal.ofReal_add hC0.le zero_le_one, ENNReal.ofReal_one, mul_assoc, add_mul, one_mul,
+      add_assoc a]
+    gcongr
+    exact le_add_self
+  have : IsProbabilityMeasure coinMeasure := by unfold coinMeasure; infer_instance
+  refine ⟨K, fun N hN => ?_, fun N hN ω t ht => ?_, ?_, ?_⟩
   · -- halting with probability one
     have hempty : {ω | p.run [(N : ℤ)] ω = none} = ∅ := by
       ext ω
       simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
       obtain ⟨r, hr, -⟩ := hcorr N hN ω
       rw [hr]; exact Option.some_ne_none r
-    rw [(hM N hN).1, hempty, measure_empty]
+    have hset : {ω | K.time N ω = ⊤} = {ω | M.time N ω = ⊤} := Set.ext fun ω => (hK N ω).1
+    rw [hset, (hM N hN).1, hempty, measure_empty]
   · -- zero error
-    obtain ⟨ω', r, hr, hout⟩ := (hM N hN).2.1 ω t ht
+    obtain ⟨s, hs, hout⟩ := (hK N ω).2.1 t ht
+    obtain ⟨ω', r, hr, hout'⟩ := (hM N hN).2.1 ω s hs
     obtain ⟨r', hr', he⟩ := hcorr N hN ω'
     rw [hr] at hr'
     cases hr'
-    rw [hout, he]
+    rwa [hout', he] at hout
   · -- expected time
-    have h := LeL13_transfer _ 104 C (by norm_num) htime
+    have h := LeL13_transfer _ 104 (D * (C + 1)) (by norm_num) htime
     intro ε hε
     filter_upwards [h ε hε, Filter.eventually_ge_atTop 2] with N hN h2
-    calc _ ≤ _ := (hM N h2).2.2.1
+    calc ∫⁻ ω, (K.time N ω : ℝ≥0∞) ∂coinMeasure
+        ≤ ∫⁻ ω, (D : ℝ≥0∞) * ((M.time N ω : ℝ≥0∞) + Nat.size N + 1) ∂coinMeasure := by
+          refine lintegral_mono fun ω => ?_
+          have := ENat.toENNReal_le.mpr (hK N ω).2.2.1
+          push_cast at this
+          exact this
+      _ = (D : ℝ≥0∞) * (∫⁻ ω, (M.time N ω : ℝ≥0∞) ∂coinMeasure + Nat.size N + 1) := by
+          rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top D),
+            lintegral_add_right _ measurable_const, lintegral_add_right _ measurable_const,
+            lintegral_const, lintegral_const, measure_univ, mul_one, mul_one]
+      _ ≤ _ := key _ _ _ (hM N h2).2.2.1
       _ ≤ _ := hN
       _ = _ := by norm_num
   · -- worst-case space
-    have h := LeL13_transfer _ 38 C (by norm_num) hspace
+    have h := LeL13_transfer _ 38 (D * (C + 1)) (by norm_num) hspace
     intro ε hε
-    have hε' : 0 < ε + 1 := by linarith
     filter_upwards [h ε hε, Filter.eventually_ge_atTop 16] with N hN h16
     have h2 : 2 ≤ N := by omega
-    calc _ ≤ _ := (hM N h2).2.2.2
+    have hKM : K.worstSpace N ≤ D * (M.worstSpace N + 1) :=
+      iSup_le fun ω => (hK N ω).2.2.2.trans (by gcongr; exact le_iSup (M.space N ·) ω)
+    calc (K.worstSpace N : ℝ≥0∞)
+        ≤ (D : ℝ≥0∞) * ((M.worstSpace N : ℝ≥0∞) + Nat.size N + 1) := by
+          have := ENat.toENNReal_le.mpr hKM
+          push_cast at this
+          refine this.trans ?_
+          gcongr
+          exact le_add_right le_rfl
+      _ ≤ _ := key _ _ _ (hM N h2).2.2.2
       _ ≤ _ := hN
       _ ≤ ENNReal.ofReal (exp ((40 + ε) * Lambda13 N)) := by
         apply ENNReal.ofReal_le_ofReal
