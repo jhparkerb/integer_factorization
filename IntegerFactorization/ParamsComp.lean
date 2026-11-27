@@ -100,7 +100,8 @@ theorem ParamProgs.toParams_eq (pp : ParamProgs) (N : ℕ) (I : Params) (hN : I.
       lnh := (pp.toParams N).lnh
       Yfun := (pp.toParams N).Yfun
       ygrid := (pp.toParams N).ygrid
-      Efun := (pp.toParams N).Efun } := by
+      Efun := (pp.toParams N).Efun
+      Tfun := (pp.toParams N).Tfun } := by
   unfold ParamProgs.toParams
   simp only [hs]
   subst hN
@@ -117,8 +118,9 @@ theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
   obtain ⟨p3, K3, h3⟩ := ParamsComp.exists_Yf
   obtain ⟨p4, K4, h4⟩ := ParamsComp.exists_yg
   obtain ⟨p5, K5, h5⟩ := ParamsComp.exists_Ef
-  let pp : ParamProgs := { scalars := p1, lnh := p2, Yf := p3, yg := p4, Ef := p5 }
-  let Km : ℝ := max K1 (max K2 (max K3 (max K4 K5)))
+  obtain ⟨p6, K6, h6⟩ := ParamsComp.exists_Tf
+  let pp : ParamProgs := { scalars := p1, lnh := p2, Yf := p3, yg := p4, Ef := p5, Tf := p6 }
+  let Km : ℝ := max K1 (max K2 (max K3 (max K4 (max K5 K6))))
   refine ⟨pp, Km, ?_⟩
   intro N hN
   obtain ⟨c1, e1⟩ := h1 N hN
@@ -126,6 +128,7 @@ theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
   obtain ⟨c3, e3⟩ := h3 N hN
   obtain ⟨c4, e4⟩ := h4 N hN
   obtain ⟨c5, e5⟩ := h5 N hN
+  obtain ⟨c6, e6⟩ := h6 N hN
   have hspec := ParamsComp.idealParams_spec N hN
   have hlog : (1 : ℝ) ≤ logb 2 N := by
     have h2N : (2 : ℝ) ≤ N := by
@@ -161,16 +164,28 @@ theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
     · rw [Rat.den_natCast]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
   have hlQ := hl _ (hdomN I.Q0 hQ0N)
   have hlB := hl _ (hdomN I.B hBN)
-  have hD := ParamsComp.transfer_derived I Q.lnh Q.Yfun Q.ygrid Q.Efun hlQ hlB
+  have hD := ParamsComp.transfer_derived I Q.lnh Q.Yfun Q.ygrid Q.Efun Q.Tfun hlQ hlB
   rw [← hP] at hD
   obtain ⟨hQ0, hB, -, hJ, hLg⟩ := hD
   have hY : ∀ j, 1 ≤ j → j < I.J → Q.Yfun j = I.Yfun j := fun j h1 h2 => e3 j h1 h2
   have hg : ∀ k ℓ, 2 ≤ k → k ≤ I.J → ℓ ≤ I.Lgrid → Q.ygrid k ℓ = I.ygrid k ℓ :=
     fun k ℓ h1 h2 h3 => e4 k ℓ h1 h2 h3
   have hE : ∀ q, I.B < q → q ≤ I.Q0 → Q.Efun q = I.Efun q := fun q h1 h2 => e5 q h1 h2
+  have hT6 : ∀ q κ, I.B < q → q ≤ I.Q0 → (κ = 2 ∨ κ = 2.75) → Q.Tfun q κ = I.Tfun q κ := by
+    intro q κ h1 h2 hκ
+    have hf : (if κ = 2.75 then (0 : ℤ) else 1) = 0 ∨ (if κ = 2.75 then (0 : ℤ) else 1) = 1 := by
+      by_cases h : κ = 2.75 <;> simp [h]
+    have := e6 q h1 h2 _ hf
+    have hκ' : (if (if κ = 2.75 then (0 : ℤ) else 1) = 0 then (2.75 : ℝ) else 2) = κ := by
+      rcases hκ with rfl | rfl
+      · have : ¬ ((2 : ℝ) = 2.75) := by norm_num
+        simp [this]
+      · simp
+    rw [hκ'] at this
+    exact this
   have hS : Q.Spec := by
     rw [hP]
-    exact ParamsComp.spec_transfer I hspec _ _ _ _ hl hlQ hlB hY hg hE
+    exact ParamsComp.spec_transfer I hspec _ _ _ _ _ hl hlQ hlB hY hg hE hT6
   have hT : ∀ K, K ≤ Km → ∀ x : List ℤ, ParamsComp.TB N K x ≤ (logb 2 (N : ℝ)) ^ Km :=
     fun K hK x => hmono K hK
   have hK1 : K1 ≤ Km := le_max_left _ _
@@ -180,11 +195,14 @@ theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
   have hK4 : K4 ≤ Km :=
     (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _)))
   have hK5 : K5 ≤ Km :=
+    (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans
+      ((le_max_right _ _).trans (le_max_right _ _))))
+  have hK6 : K6 ≤ Km :=
     (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans
-      (le_max_right _ _)))
+      ((le_max_right _ _).trans (le_max_right _ _))))
   dsimp only
   refine ⟨hS, c1.mono_TS (fun x _ => hT K1 hK1 x) (fun x _ => hT K1 hK1 x),
-    c2.mono_TS (fun x _ => hT K2 hK2 x) (fun x _ => hT K2 hK2 x), ?_, ?_, ?_⟩
+    c2.mono_TS (fun x _ => hT K2 hK2 x) (fun x _ => hT K2 hK2 x), ?_, ?_, ?_, ?_⟩
   · refine (c3.mono_TS (fun x _ => hT K3 hK3 x) (fun x _ => hT K3 hK3 x)).dom_congr ?_
     rintro x ⟨j, h1, h2, rfl⟩
     exact ⟨j, h1, hJ ▸ h2, rfl⟩
@@ -194,5 +212,8 @@ theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
   · refine (c5.mono_TS (fun x _ => hT K5 hK5 x) (fun x _ => hT K5 hK5 x)).dom_congr ?_
     rintro x ⟨q, h1, h2, rfl⟩
     exact ⟨q, hB ▸ h1, hQ0 ▸ h2, rfl⟩
+  · refine (c6.mono_TS (fun x _ => hT K6 hK6 x) (fun x _ => hT K6 hK6 x)).dom_congr ?_
+    rintro x ⟨q, f, h1, h2, hf, rfl⟩
+    exact ⟨q, f, hB ▸ h1, hQ0 ▸ h2, hf, rfl⟩
 
 end IntegerFactorization

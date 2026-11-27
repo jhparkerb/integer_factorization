@@ -384,7 +384,7 @@ theorem lnFxRaw_err (p' : ℕ) {num den : ℕ} (hn : 0 < num) (hd : 0 < den) :
         rw [hraw]; push_cast; split_ifs <;> push_cast <;> ring
       rw [hrw]
       by_cases hA0 : 0 ≤ A
-      · rw [if_pos hA0]
+      · simp only [hA0, ↓reduceIte]
         have hAn : (A.toNat : ℝ) = A := by exact_mod_cast Int.toNat_of_nonneg hA0
         have h3 : 3 * A.toNat ≤ B.toNat := by
           have : |A| = A := abs_of_nonneg hA0
@@ -398,7 +398,7 @@ theorem lnFxRaw_err (p' : ℕ) {num den : ℕ} (hn : 0 < num) (hd : 0 < den) :
         rw [e, abs_mul, abs_two]
         have : (6 * p' + 2 : ℝ) / 2 ^ p' = 2 * ((3 * p' + 1) / 2 ^ p') := by ring
         rw [this]; linarith
-      · rw [if_neg hA0]
+      · simp only [hA0, ↓reduceIte]
         push Not at hA0
         have hAn : ((-A).toNat : ℝ) = -A := by
           have : ((-A).toNat : ℤ) = -A := Int.toNat_of_nonneg (by omega)
@@ -538,12 +538,25 @@ def mulExpFx (P u v a b : ℕ) (neg : Bool) : ℕ :=
   if neg then (u * 2 ^ q + v * ns.2 * 2 ^ ns.1 - 1) / (v * ns.2 * 2 ^ ns.1)
   else (u * 2 ^ ns.1 * ns.2 + v * 2 ^ q - 1) / (v * 2 ^ q)
 
-/-- **`exp` error.** For `u, v, b > 0`, `a ≥ 0`: `mulExpFx` lies in the window of
-`(u/v) exp(± a/b)`. -/
+/-- **`exp` error, fine form.** For `u, v, b > 0`: `mulExpFx` is the ceiling of a value `V'` within
+relative `2^{-P}` of `(u/v) exp(± a/b)`. -/
+theorem mulExpFx_fine (P : ℕ) {u v a b : ℕ} (hu : 0 < u) (hv : 0 < v) (hb : 0 < b) (neg : Bool) :
+    ∃ V' : ℝ, |V' - (u : ℝ) / v * exp ((if neg then -1 else 1) * ((a : ℝ) / b))| ≤
+      (2 : ℝ)⁻¹ ^ P * ((u : ℝ) / v * exp ((if neg then -1 else 1) * ((a : ℝ) / b))) ∧
+      V' ≤ (mulExpFx P u v a b neg : ℝ) ∧ (mulExpFx P u v a b neg : ℝ) < V' + 1 := by
+  sorry
+
+/-- **`exp` error.** For `u, v, b > 0`: `mulExpFx` lies in the window of `(u/v) exp(± a/b)`. -/
 theorem mulExpFx_mem (P : ℕ) {u v a b : ℕ} (hu : 0 < u) (hv : 0 < v) (hb : 0 < b) (neg : Bool) :
     (mulExpFx P u v a b neg : ℝ) ∈
       expWin P (log ((u : ℝ) / v) + (if neg then -1 else 1) * ((a : ℝ) / b)) := by
-  sorry
+  obtain ⟨V', h1, h2, h3⟩ := mulExpFx_fine P hu hv hb neg
+  have hpos : (0 : ℝ) < (u : ℝ) / v := by positivity
+  rw [expWin, Set.mem_Icc, exp_add, exp_log hpos]
+  rw [abs_le] at h1
+  generalize (u : ℝ) / v * exp ((if neg then -1 else 1) * ((a : ℝ) / b)) = X at h1 ⊢
+  generalize (2 : ℝ)⁻¹ ^ P = η at h1 ⊢
+  constructor <;> nlinarith [h1.1, h1.2]
 
 theorem mulExpFx_zero (P v a b : ℕ) (neg : Bool) : mulExpFx P 0 v a b neg = 0 := by
   have key : ∀ X : ℕ, (X - 1) / X = 0 := fun X => by
@@ -556,10 +569,11 @@ theorem mulExpFx_zero (P v a b : ℕ) (neg : Bool) : mulExpFx P 0 v a b neg = 0 
 def mulExpQ (P : ℕ) (c x : ℚ) : ℕ :=
   mulExpFx P c.num.toNat c.den x.num.natAbs x.den (decide (x < 0))
 
-theorem mulExpQ_mem (P : ℕ) {c : ℚ} (hc : 0 < c) (x : ℚ) :
-    (mulExpQ P c x : ℝ) ∈ expWin P (log (c : ℝ) + (x : ℝ)) := by
+theorem mulExpQ_fine (P : ℕ) {c : ℚ} (hc : 0 < c) (x : ℚ) :
+    ∃ V' : ℝ, |V' - (c : ℝ) * exp (x : ℝ)| ≤ (2 : ℝ)⁻¹ ^ P * ((c : ℝ) * exp (x : ℝ)) ∧
+      V' ≤ (mulExpQ P c x : ℝ) ∧ (mulExpQ P c x : ℝ) < V' + 1 := by
   have hn : 0 < c.num := Rat.num_pos.2 hc
-  have h := mulExpFx_mem P (u := c.num.toNat) (v := c.den) (a := x.num.natAbs) (b := x.den)
+  have h := mulExpFx_fine P (u := c.num.toNat) (v := c.den) (a := x.num.natAbs) (b := x.den)
     (by omega) c.den_pos x.den_pos (decide (x < 0))
   have hc' : ((c.num.toNat : ℕ) : ℝ) / (c.den : ℝ) = (c : ℝ) := by
     have : ((c.num.toNat : ℕ) : ℤ) = c.num := Int.toNat_of_nonneg hn.le
@@ -585,5 +599,15 @@ theorem mulExpQ_mem (P : ℕ) {c : ℚ} (hc : 0 < c) (x : ℚ) :
       simp [hx, h2]
   rw [hc', hx'] at h
   exact h
+
+theorem mulExpQ_mem (P : ℕ) {c : ℚ} (hc : 0 < c) (x : ℚ) :
+    (mulExpQ P c x : ℝ) ∈ expWin P (log (c : ℝ) + (x : ℝ)) := by
+  obtain ⟨V', h1, h2, h3⟩ := mulExpQ_fine P hc x
+  have hpos : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc
+  rw [expWin, Set.mem_Icc, exp_add, exp_log hpos]
+  rw [abs_le] at h1
+  generalize (c : ℝ) * exp (x : ℝ) = X at h1 ⊢
+  generalize (2 : ℝ)⁻¹ ^ P = η at h1 ⊢
+  constructor <;> nlinarith [h1.1, h1.2]
 
 end IntegerFactorization.ParamsComp

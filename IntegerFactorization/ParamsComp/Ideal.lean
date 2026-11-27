@@ -51,7 +51,9 @@ def stage1 (N : ℕ) : Params :=
     H0 := mulExpQ Plog 1 (21 / 5 * Λ13h)
     K0 := mulExpQ Plog 1 (160 * L2h ^ 2)
     Egcd := mulExpQ Plog 1 L1qh
-    Kch := mulExpQ Plog 1 (8 / 15 * Λ13h) }
+    Kch := mulExpQ Plog 1 (8 / 15 * Λ13h)
+    Mcf := mulExpQ Plog 16 (31 / 10 * Λ13h)
+    Tfun := fun _ _ => 0 }
 
 /-- The rational `√q / 8` to `2^{-(P+10)}` relative accuracy, from below. -/
 def sqrtEight (P q : ℕ) : ℚ := (Nat.sqrt (q * 4 ^ (P + 10)) : ℚ) / (8 * 2 ^ (P + 10))
@@ -65,9 +67,22 @@ noncomputable def stage2 (N : ℕ) : Params :=
     Efun := fun q => 8 * mulExpQ (P.Plog + 2) (sqrtEight P.Plog q) (2 * P.Λ13h) }
 
 /-- Stage 3 (the grid), cf. `Params.stage3`. -/
-noncomputable def idealParams (N : ℕ) : Params :=
+noncomputable def stage3 (N : ℕ) : Params :=
   let P := stage2 N
   { P with ygrid := fun k ℓ => mulExpQ P.Plog (P.Y k : ℚ) (-(ℓ : ℚ) / (10 * P.ucap)) }
+
+/-- `⌈m / n⌉` in integers. -/
+def ceilDiv (m n : ℕ) : ℕ := (m + n - 1) / n
+
+/-- `T_try(q, κ)` to within the window `[⌈x⌉, 2⌈x⌉]`: `⌈(3/2) x⌉` (`κ = 2.75` or `2`). -/
+noncomputable def TtryFx (P : Params) (q : ℕ) (κ : ℝ) : ℕ :=
+  mulExpQ P.Plog (3 / 2 * 8 * (P.L1h + 1) ^ 3 * (ceilDiv (P.Efun q ^ 2) (31 * q) : ℚ))
+    (-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h)
+
+/-- Stage 4 (`T_try`), cf. `Params.stage4`. -/
+noncomputable def idealParams (N : ℕ) : Params :=
+  let P := stage3 N
+  { P with Tfun := fun q κ => TtryFx P q κ }
 
 /-! ### Window lemmas from `mulExpQ_mem` -/
 
@@ -234,12 +249,89 @@ theorem r30_err (X : ℕ) : |((r30 X : ℚ) : ℝ) - (X : ℝ) / 2 ^ 64| ≤ (2 
     have : (0 : ℝ) ≤ 1 / 2 ^ 30 := by positivity
     linarith
 
+theorem ceil_div_nat (m n : ℕ) (hn : 0 < n) : ⌈(m : ℝ) / n⌉₊ = ceilDiv m n := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  apply le_antisymm
+  · rw [Nat.ceil_le, div_le_iff₀ hn']
+    have h1 : m ≤ ceilDiv m n * n := by
+      unfold ceilDiv
+      have := Nat.div_add_mod (m + n - 1) n
+      have := Nat.mod_lt (m + n - 1) hn
+      nlinarith [Nat.mul_comm n ((m + n - 1) / n), Nat.sub_add_cancel (by omega : 1 ≤ m + n)]
+    exact_mod_cast h1
+  · have h := Nat.le_ceil ((m : ℝ) / n)
+    rw [div_le_iff₀ hn'] at h
+    have h' : m ≤ ⌈(m : ℝ) / n⌉₊ * n := by exact_mod_cast h
+    unfold ceilDiv
+    have : (m + n - 1) / n < ⌈(m : ℝ) / n⌉₊ + 1 := by
+      rw [Nat.div_lt_iff_lt_mul hn]
+      have e : (⌈(m : ℝ) / n⌉₊ + 1) * n = ⌈(m : ℝ) / n⌉₊ * n + n := by ring
+      omega
+    omega
+
+theorem TtryFx_win (P : Params) (hL : 0 ≤ P.L1h) (hP : 7 ≤ P.Plog) (q : ℕ) (hq : 0 < q) (κ : ℝ)
+    (hκ : κ = 2 ∨ κ = 2.75) :
+    P.TtryLo q κ ≤ TtryFx P q κ ∧ TtryFx P q κ ≤ 2 * P.TtryLo q κ := by
+  set Eq : ℕ := ceilDiv (P.Efun q ^ 2) (31 * q) with hEq
+  have hceil : (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) = Eq := by
+    have := ceil_div_nat (P.Efun q ^ 2) (31 * q) (by omega)
+    rw [hEq, ← this]; push_cast; rfl
+  have hx : (((-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h : ℚ)) : ℝ) = -(κ * P.Λ13h) := by
+    rcases hκ with rfl | rfl
+    · have : ¬ ((2 : ℝ) = 2.75) := by norm_num
+      simp [this]
+    · simp; norm_num
+  set c : ℚ := 3 / 2 * 8 * (P.L1h + 1) ^ 3 * (Eq : ℚ) with hc
+  set V : ℝ := 8 * ((P.L1h : ℝ) + 1) ^ 3 * (Eq : ℝ) / exp (κ * P.Λ13h) with hV
+  have hTL : P.TtryLo q κ = ⌈V⌉₊ := by
+    unfold Params.TtryLo; rw [hceil]
+  have hFx : TtryFx P q κ = mulExpQ P.Plog c (-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h) :=
+    rfl
+  rw [hTL, hFx]
+  have hV0 : 0 ≤ V := by
+    have : (0 : ℝ) ≤ P.L1h := by exact_mod_cast hL
+    rw [hV]; positivity
+  have hW : (c : ℝ) * exp (((-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h : ℚ)) : ℝ) =
+      3 / 2 * V := by
+    rw [hx, hc, hV, exp_neg]; push_cast; field_simp
+  have hη : (2 : ℝ)⁻¹ ^ P.Plog ≤ 1 / 100 := by
+    have : (2 : ℝ)⁻¹ ^ P.Plog ≤ (2 : ℝ)⁻¹ ^ 7 :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) hP
+    have h7 : (2 : ℝ)⁻¹ ^ 7 = 1 / 128 := by norm_num
+    linarith
+  have hη0 : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ P.Plog := by positivity
+  rcases (show (0 : ℚ) ≤ c by
+      rw [hc]; have : (0 : ℚ) ≤ P.L1h := hL; positivity).eq_or_lt with h0 | hpos
+  · -- c = 0
+    have hc0 : c = 0 := h0.symm
+    have hV00 : V = 0 := by
+      have : (c : ℝ) * exp (((-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h : ℚ)) : ℝ) = 0 := by
+        rw [hc0]; simp
+      rw [hW] at this; linarith
+    have hz : mulExpQ P.Plog c (-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h) = 0 := by
+      unfold mulExpQ; rw [hc0]; simpa using mulExpFx_zero P.Plog _ _ _ _
+    rw [hz, hV00]; simp
+  · obtain ⟨V', h1, h2, h3⟩ := mulExpQ_fine P.Plog hpos
+      (-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h)
+    rw [hW, abs_le] at h1
+    obtain ⟨hl, hu⟩ := h1
+    set F : ℕ := mulExpQ P.Plog c (-(if κ = 2.75 then (11 / 4 : ℚ) else 2) * P.Λ13h) with hF
+    constructor
+    · rw [Nat.ceil_le]; nlinarith
+    · by_contra hcon
+      push Not at hcon
+      have h5 : (2 * ⌈V⌉₊ + 1 : ℕ) ≤ F := by omega
+      have h6 : ((2 * ⌈V⌉₊ + 1 : ℕ) : ℝ) ≤ F := by exact_mod_cast h5
+      have h7 := Nat.le_ceil V
+      push_cast at h6
+      nlinarith
+
 /-- **The ideal record satisfies `Params.Spec`** (Definition 2.7 with windowed approximations). -/
 theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
   have win1 : ∀ (P : ℕ) (x : ℚ) (y : ℝ), (x : ℝ) = y → (mulExpQ P 1 x : ℝ) ∈ expWin P y :=
     fun P x y h => h ▸ mulExpQ_one_mem P x
-  have hPge : 1 ≤ (idealParams N).Plog := by
-    show 1 ≤ ⌈60 * (r30 (LLfx N)) ^ 2 + 40⌉₊
+  have hPge : 7 ≤ (idealParams N).Plog := by
+    show 7 ≤ ⌈60 * (r30 (LLfx N)) ^ 2 + 40⌉₊
     refine Nat.succ_le_of_lt (Nat.lt_ceil.2 ?_)
     have : (0 : ℚ) ≤ 60 * (r30 (LLfx N)) ^ 2 := by positivity
     push_cast; linarith
@@ -265,7 +357,8 @@ theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
     H0_win := win1 _ _ _ (by push_cast; rfl)
     K0_win := win1 _ _ _ (by push_cast; rfl)
     Egcd_win := win1 _ _ _ rfl
-    Kch_win := win1 _ _ _ (by push_cast; rfl) }
+    Kch_win := win1 _ _ _ (by push_cast; rfl)
+    Mcf_win := ?_, Ttry_win := ?_ }
   · have a := r30_err (Lfx N)
     have b := Lfx_err hN
     show |((r30 (Lfx N) : ℚ) : ℝ) - log N| ≤ _
@@ -337,6 +430,14 @@ theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
     have := E_mem (idealParams N).Plog q (by omega) (2 * (idealParams N).Λ13h)
     push_cast at this
     exact this
+  · have := mulExpQ_mem (idealParams N).Plog (c := 16) (by norm_num)
+      (31 / 10 * (idealParams N).Λ13h)
+    have e : log ((16 : ℚ) : ℝ) + ((31 / 10 * (idealParams N).Λ13h : ℚ) : ℝ) =
+        log 16 + 3.1 * ((idealParams N).Λ13h : ℝ) := by push_cast; norm_num
+    rw [e] at this
+    exact this
+  · intro q h1 _ κ hκ
+    exact TtryFx_win (idealParams N) (r30_nonneg _) hPge q (by omega) κ hκ
 
 /-- `B ≤ N`: `exp(18 Λ̂_{1/3})` is far below `N` (`Λ_{1/3} ≤ 0.012 ln N` for `ln N ≥ 6931`).
 Needed so that `ℓ_B = ln̂(max 2 B)` lies in the domain of the `ln̂` program. -/

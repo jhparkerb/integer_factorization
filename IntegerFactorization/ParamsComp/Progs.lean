@@ -25,7 +25,7 @@ def scalarList (P : Params) : List ℤ :=
   [P.L1h.num, P.L1h.den, P.L2h.num, P.L2h.den, P.Λ13h.num, P.Λ13h.den, P.Λ23h.num, P.Λ23h.den,
     P.Υh.num, P.Υh.den, P.L1qh.num, P.L1qh.den, P.κ0h.num, P.κ0h.den] ++
   ([P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0, P.Egcd,
-    P.Kch] : List ℕ).map (fun n : ℕ => (n : ℤ))
+    P.Kch, P.Mcf] : List ℕ).map (fun n : ℕ => (n : ℤ))
 
 /-- Time/space bound. -/
 noncomputable def TB (N : ℕ) (K : ℝ) : List ℤ → ℝ := fun _ => (logb 2 N) ^ K
@@ -67,6 +67,15 @@ theorem exists_Ef : ∃ (p : Prog) (K : ℝ), ∀ N : ℕ, Nalg < N →
       x = [(N : ℤ), q]) (evalP p) (TB N K) (TB N K) ∧
     ∀ q : ℕ, (idealParams N).B < q → q ≤ (idealParams N).Q0 →
       ((evalP p [(N : ℤ), q]).getD 0 0).toNat = (idealParams N).Efun q := by
+  sorry
+
+/-- **Program for `T_try`** (input `[N, q, f]`, `f = 0` for `κ = 2.75`, `1` for `κ = 2`). -/
+theorem exists_Tf : ∃ (p : Prog) (K : ℝ), ∀ N : ℕ, Nalg < N →
+    p.Computes (fun x => ∃ q : ℕ, ∃ f : ℤ, (idealParams N).B < q ∧ q ≤ (idealParams N).Q0 ∧
+      (f = 0 ∨ f = 1) ∧ x = [(N : ℤ), q, f]) (evalP p) (TB N K) (TB N K) ∧
+    ∀ q : ℕ, (idealParams N).B < q → q ≤ (idealParams N).Q0 → ∀ f : ℤ, (f = 0 ∨ f = 1) →
+      ((evalP p [(N : ℤ), q, f]).getD 0 0).toNat =
+        (idealParams N).Tfun q (if f = 0 then 2.75 else 2) := by
   sorry
 
 end IntegerFactorization.ParamsComp
