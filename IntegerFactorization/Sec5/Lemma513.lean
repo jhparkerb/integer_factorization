@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Sec5.LiFacts
 
 /-!
 # Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)
@@ -119,6 +120,120 @@ def CertHyp (P : Params) (F : FormField) : Prop :=
   F.d = P.d ∧ (∀ i ≤ P.d, |F.c i| ≤ 2 * (P.M : ℤ)) ∧ Int.gcd F.cd P.N = 1
 
 open Cert
+
+/-! ### Counting infrastructure for the four steps -/
+
+/-- `#{𝔭 : N𝔭 ≤ y}`, the prime ideal counting function of `K`. -/
+noncomputable def cntK (K : Type) [Field K] [NumberField K] (y : ℝ) : ℝ :=
+  (primeIdealCount K y (fun _ => True) : ℝ)
+
+/-- `#{𝔭 : N𝔭 ≤ y, 𝔭 inert in L}` for a quadratic extension `L/K`. -/
+noncomputable def cntInert (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L]
+    [Algebra K L] (y : ℝ) : ℝ :=
+  (primeIdealCount K y (fun 𝔭 => (𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime) : ℝ)
+
+/-- The number of primes `𝔭` of `K` of norm in `(x/2, x]` that are not of the form `(ℓ, θ − s)`
+with `(ℓ, s) ∈ I_ch`: those of residue degree `≥ 2` (`≤ d √x`) and those over `ℓ ∣ 2NΔ̃`
+(`≤ d ω(2NΔ̃)`). -/
+noncomputable def badCount (F : FormField) (N xch : ℕ) : ℝ :=
+  F.d * √(xch : ℝ) + F.d * ((2 * (N : ℤ) * discTilde F.θ).natAbs.primeFactors.card : ℝ)
+
+/-- **Counting, upper half** (PDF p. 42, "(ℓ, s) ↔ degree-one primes `(ℓ, θ − s)`"):
+`ℓ ∤ Δ̃` and Dedekind–Kummer give an injection `I_ch → {𝔭 : x/2 < N𝔭 ≤ x}`,
+`(ℓ, s) ↦ (ℓ, θ − s)`, `N𝔏 = ℓ`. [SKELETON: Dedekind–Kummer bookkeeping.] -/
+theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
+    ((F.Ich N xch).card : ℝ) ≤ cntK F.K xch - cntK F.K ((xch : ℝ) / 2) := by
+  sorry
+
+/-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
+`(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
+`N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). [SKELETON.] -/
+theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
+    cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
+  sorry
+
+/-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ (ln N)`-polylog,
+`ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ (ln N)^{O(1)}`, while `x_ch ≥ L_N(1/3, 8/15)`-scale. [SKELETON.] -/
+theorem badCount_small : EvParams fun P =>
+    ∀ F : FormField, CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
+  sorry
+
+/-- `x_ch → ∞`. (`K_ch ≥ ½ exp(8Λ̂/15) − 1`, `x_ch = 2^{K_ch}`.) [SKELETON.] -/
+theorem xch_large (X : ℝ) : EvParams fun P => X ≤ (P.xch : ℝ) := by
+  sorry
+
+/-- `ℓ > x_ch/2 ≫ max(Q₀, 2M)`: `c_d ≤ 2M < x_ch/2` and `x_ch ≥ 6`. [SKELETON.] -/
+theorem ell_range : EvParams fun P =>
+    (6 : ℝ) ≤ P.xch ∧ 2 * (P.M : ℝ) < P.xch / 2 := by
+  sorry
+
+/-- **Chebotarev for `K/K`** (PDF p. 42, "Because `d` is odd, `K_ι` has no quadratic subfield;
+hence Stark's lemma and effective Chebotarev (2.6(5)) applied to `K_ι/K_ι` yield
+`|I_ch| = (½ + o(1)) Li(x_ch)`"): the prime ideal counts at `x_ch` and `x_ch/2` are within
+`δ Li(x_ch)` of `Li`. Needs `x_ch/2 ≥ exp(10 d (ln |Δ_K|)²)`, Stark (no real zero of `ζ_K` within
+`1 − 1/(c_St d! ln |Δ_K|)` of `1`, since `K` has no quadratic subfield) and
+`c_St d! ln|Δ_K| ≪ ln x_ch`, error term `x exp(−c d^{-1/2} √ln x) ≪ Li x`. [SKELETON.] -/
+theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
+    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
+      |cntK F.K P.xch - Li P.xch| ≤ δ * Li P.xch ∧
+      |cntK F.K ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2)| ≤ δ * Li P.xch := by
+  sorry
+
+/-- **Inert bridge** (PDF p. 42, "Proof of (3)": `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in
+`L_{[x]}/K_ι`): for `q ≠ 1` with representative `x₀` (a non-square), `L = K(√x₀)`; the inert primes
+`𝔭` of norm in `(x/2, x]` are, up to `badCount`, the `(ℓ, s) ∈ I_ch` with `χ̄_{ℓ,s}(x₀) = −1`,
+which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x₀ ∈ V′_A`, P2.5(1)),
+`ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. [SKELETON.] -/
+theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
+    (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
+    (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
+      Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
+      cntInert F.K L xch - cntInert F.K L ((xch : ℝ) / 2) ≤
+        ((F.Ich N xch \ kerSet F hF (F.Ich N xch) q).card : ℝ) + badCount F N xch := by
+  sorry
+
+/-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
+so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
+quadratic `L = K(√x₀)`, `x₀ ∈ V′_A` non-square (so `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}` by L5.1(2)),
+without real zeros in `[1 − 20/ln x_ch, 1)`, the inert counts at `x_ch` and `x_ch/2` are within
+`(e^{−20}/2 + δ) Li(x_ch)` of `Li/2`. [SKELETON.] -/
+theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
+    ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ (x₀ : F.Kˣ), x₀ ∈ F.VA' hF → x₀ ∉ sqSub F.Kˣ →
+      ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
+        (∃ y : L, y ^ 2 = algebraMap F.K L (x₀ : F.K)) →
+        (∀ β : ℝ, 1 - 20 / log P.xch ≤ β → β < 1 → dzeta L β ≠ 0) →
+        |cntInert F.K L P.xch - Li P.xch / 2| ≤ (exp (-20) / 2 + δ) * Li P.xch ∧
+        |cntInert F.K L ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2) / 2| ≤
+          (exp (-20) / 2 + δ) * Li P.xch := by
+  sorry
+
+/-- **Stark numerics** (PDF p. 42, "`c_St (2d)! ln|Δ_L| = L_N(1/3, 1/3 + o(1)) ≪ (1/20) ln x_ch`
+(since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
+bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`. -/
+theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
+    ∀ F : FormField, CertHyp P F →
+      max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
+        log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log P.xch ∧
+      log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ F.d * log P.N ^ 2 := by
+  sorry
+
+/-- **Stark → quadratic subfield → Landau–Page datum** (PDF p. 42: "each `[x] ∈ E*` produces a
+quadratic subfield `F_{[x]} ⊂ L_{[x]}` with `ζ_{F_{[x]}}(β_{[x]}) = 0`. Because `d` is odd,
+`K ∩ F_{[x]} = ℚ` and `L_{[x]} = K F_{[x]}`, so distinct classes `[x] ∈ E*` determine distinct
+fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q`"; by C9, `β` is a zero of
+`L(s, χ_{D})`), conditional on the numerics of `stark_numeric`.
+[SKELETON: C6, C9, tower discriminant, `ζ(β) ≠ 0` on `(0, 1)`, Kummer theory.] -/
+theorem stark_alg (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ)
+    (Zq : ℝ) (cSt : ℝ) (_hcSt : 0 < cSt)
+    (hnum : max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
+        log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log xch ∧
+      log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤
+        F.d * log N ^ 2) (hZ : Zq = exp (log N ^ 2)) :
+    ∃ φ : Estar F hF xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ), Function.Injective φ ∧
+      ∀ q, ((φ q).1 : ℝ) ≤ Zq ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
+        ∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
+  sorry
 
 /-! ### Skeleton steps of Lemma 5.1(3) -/
 
