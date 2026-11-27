@@ -1549,4 +1549,25 @@ theorem out_spec :
 
 end Out
 
+/-! ### The whole program -/
+
+/-- The evaluator. -/
+def mainS : Stmt := .seq initS (.seq outerS outS)
+
+/-- The evaluator program. -/
+def evProg : Prog := ⟨[mainS], 0⟩
+
+/-- Total time bound. -/
+def Ttot (cx : Ctx) : ℕ :=
+  4 * Cs cx.Z cx.La + ((Cs cx.Z cx.La + (cx.K * (Cs cx.Z cx.La + (Tbody cx + Cs cx.Z cx.La)) +
+    Cs cx.Z cx.La)) + 5 * Cs cx.Z cx.La)
+
+theorem main_spec (cx : Ctx) :
+    Spec evProg.procs (evProg.procs.getD evProg.main .skip)
+      (fun fr => fr = ⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩) (Pf cx.Z cx.La (Tgt cx))
+      (Ttot cx) (Fb cx.Z cx.La) := by
+  have := specSq (init_spec (procs := evProg.procs) cx)
+    (specSq (outer_spec (procs := evProg.procs) cx) (out_spec (procs := evProg.procs) cx))
+  exact this.mono (fun _ h => h) (fun _ h => h) (by unfold Ttot; omega) le_rfl
+
 end IntegerFactorization.WP
