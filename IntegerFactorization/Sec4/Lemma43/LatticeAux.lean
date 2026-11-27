@@ -232,6 +232,125 @@ end Params
 
 /-! ### `ν` on `B_{q₀}` -/
 
+/-- The cell width: `1 ≤ h`, `16 h M_G ≤ E ≤ 32 h M_G`. -/
+theorem Params.cellW_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) :
+    1 ≤ P.cellW q ∧ 16 * (P.cellW q : ℝ) * P.nG ≤ P.Efun q ∧
+      (P.Efun q : ℝ) ≤ 32 * (P.cellW q : ℝ) * P.nG := by
+  obtain ⟨-, hqp, -, -, -, -, -, -, hE1, -, -, -, hEpos, -⟩ := Params.adm_ctx hP hL hs.2.1
+  have hlam2 : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
+  have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
+  have hEexp : exp (1000 * P.llN ^ 2) ≤ (P.Efun q : ℝ) := by
+    rw [← Real.le_log_iff_exp_le hEpos]
+    have hlq0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg (by exact_mod_cast hqp.one_lt.le)
+    nlinarith only [hlq0, hE1, hlam2, sq_nonneg P.llN, ht105]
+  have hnG := Params.nG_le (P := P)
+  have hn0 : 0 < P.nG := Params.nG_pos
+  have h32 : 32 * (P.nG : ℝ) ≤ P.Efun q := by
+    refine le_trans ?_ hEexp
+    have h4 : (32 : ℝ) ≤ exp 4 := by
+      have := Real.add_one_le_exp (4 : ℝ)
+      have h2 : (2 : ℝ) ^ 5 ≤ exp 4 := by
+        calc (2 : ℝ) ^ 5 ≤ exp (4 / 5) ^ 5 := by
+              refine pow_le_pow_left₀ (by norm_num) ?_ 5
+              have := Real.add_one_le_exp (4 / 5 : ℝ)
+              have h3 : (2 : ℝ) ≤ 4 / 5 + 1 + (4 / 5) ^ 2 / 2 := by norm_num
+              have h5 := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 4 / 5 by norm_num)
+              linarith
+          _ = exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+      linarith
+    calc 32 * (P.nG : ℝ) ≤ exp 4 * exp (30 * P.llN ^ 2 + 1) :=
+          mul_le_mul h4 hnG (Nat.cast_nonneg _) (exp_pos _).le
+      _ = exp (30 * P.llN ^ 2 + 5) := by rw [← exp_add]; congr 1; ring
+      _ ≤ exp (1000 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have h32n : 2 * (16 * P.nG) ≤ P.Efun q := by
+    have : ((2 * (16 * P.nG) : ℕ) : ℝ) ≤ P.Efun q := by push_cast; linarith
+    exact_mod_cast this
+  have hn : 0 < 16 * P.nG := by omega
+  have hW1 : 1 ≤ P.cellW q := (Nat.le_div_iff_mul_le hn).2 (by omega)
+  have hW2 : P.cellW q * (16 * P.nG) ≤ P.Efun q := Nat.div_mul_le_self _ _
+  have hW3 : P.Efun q < P.cellW q * (16 * P.nG) + 16 * P.nG := Nat.lt_div_mul_add hn
+  have hW4 : P.Efun q ≤ 32 * P.cellW q * P.nG := by nlinarith
+  refine ⟨hW1, ?_, ?_⟩
+  · have : ((P.cellW q * (16 * P.nG) : ℕ) : ℝ) ≤ P.Efun q := by exact_mod_cast hW2
+    push_cast at this; linarith
+  · have : (P.Efun q : ℝ) ≤ ((32 * P.cellW q * P.nG : ℕ) : ℝ) := by exact_mod_cast hW4
+    push_cast at this; linarith
+
+/-- Two points of one cell differ by less than `h` in each coordinate. -/
+theorem Params.cell_close {P : Params} {q : ℕ} (hW : 1 ≤ P.cellW q) {w w' : ℤ × ℤ}
+    (h : P.cellIdx q w = P.cellIdx q w') :
+    |w.1 - w'.1| < (P.cellW q : ℤ) ∧ |w.2 - w'.2| < (P.cellW q : ℤ) := by
+  have hW' : (0 : ℤ) < P.cellW q := by exact_mod_cast hW
+  have key : ∀ x x' lo : ℤ, (x - lo) / (P.cellW q : ℤ) = (x' - lo) / (P.cellW q : ℤ) →
+      |x - x'| < P.cellW q := by
+    intro x x' lo hx
+    have a1 := Int.ediv_mul_le (x - lo) hW'.ne'
+    have a2 := Int.lt_ediv_add_one_mul_self (x - lo) hW'
+    have b1 := Int.ediv_mul_le (x' - lo) hW'.ne'
+    have b2 := Int.lt_ediv_add_one_mul_self (x' - lo) hW'
+    rw [hx] at a1 a2
+    have e : ((x' - lo) / (P.cellW q : ℤ) + 1) * (P.cellW q : ℤ) =
+        (x' - lo) / (P.cellW q : ℤ) * (P.cellW q : ℤ) + P.cellW q := by ring
+    rw [abs_lt]; constructor <;> linarith
+  have h1 := congrArg Prod.fst h
+  have h2 := congrArg Prod.snd h
+  exact ⟨key _ _ _ h1, key _ _ _ h2⟩
+
+/-- On a cell, `z̄` moves by at most `e^{−30(ln ln N)²} · E G/(4q)` (`16 h ≤ E/M_G`). -/
+theorem Params.zbar_cell_close {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
+    {s : ℕ × ℕ} (hs : P.LocalSetting q s) {w w' : ℤ × ℤ} (hc : P.cellIdx q w = P.cellIdx q w') :
+    |((P.zbar q s w : ℚ) : ℝ) - ((P.zbar q s w' : ℚ) : ℝ)| ≤
+      exp (-30 * P.llN ^ 2) * ((P.Efun q : ℝ) * P.G / (4 * q)) := by
+  obtain ⟨hNB, hadm, hs1, hs2⟩ := hs
+  obtain ⟨hq', hqp, -, -, -, -, -, -, -, -, -, -, hEpos, hq0⟩ := Params.adm_ctx hP hL hadm
+  obtain ⟨-, hg0'⟩ := Params.blockStart_range hP hL hq' hs1
+  obtain ⟨-, hg1'⟩ := Params.blockStart_range hP hL hq' hs2
+  obtain ⟨hW1, hW2, -⟩ := Params.cellW_facts hP hL ⟨hNB, hadm, hs1, hs2⟩
+  obtain ⟨c1, c2⟩ := Params.cell_close hW1 hc
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hnG := Params.nG_ge (P := P)
+  set h := (P.cellW q : ℝ) with hh
+  have d1 : |(w.1 : ℝ) - w'.1| ≤ h := by
+    have : ((|w.1 - w'.1| : ℤ) : ℝ) ≤ ((P.cellW q : ℤ) : ℝ) := by exact_mod_cast c1.le
+    push_cast at this; exact this
+  have d2 : |(w.2 : ℝ) - w'.2| ≤ h := by
+    have : ((|w.2 - w'.2| : ℤ) : ℝ) ≤ ((P.cellW q : ℤ) : ℝ) := by exact_mod_cast c2.le
+    push_cast at this; exact this
+  set g0 : ℝ := (P.blockStart s.1 : ℝ) with hg0d
+  set g1 : ℝ := (P.blockStart s.2 : ℝ) with hg1d
+  have hg0r : g0 ≤ 2 * P.G := by rw [hg0d]; exact_mod_cast hg0'
+  have hg1r : g1 ≤ 2 * P.G := by rw [hg1d]; exact_mod_cast hg1'
+  have hg00 : 0 ≤ g0 := Nat.cast_nonneg _
+  have hg10 : 0 ≤ g1 := Nat.cast_nonneg _
+  have hz : ((P.zbar q s w : ℚ) : ℝ) - ((P.zbar q s w' : ℚ) : ℝ) =
+      (((w.1 : ℝ) - w'.1) * g1 - ((w.2 : ℝ) - w'.2) * g0) / q := by
+    rw [Params.zbar, Params.zbar, Params.zrat_real, Params.zrat_real]
+    ring
+  have hnum : |((w.1 : ℝ) - w'.1) * g1 - ((w.2 : ℝ) - w'.2) * g0| ≤ 4 * h * P.G := by
+    refine (abs_sub _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg hg00, abs_of_nonneg hg10]
+    have a1 := mul_le_mul d1 hg1r hg10 (by positivity)
+    have a2 := mul_le_mul d2 hg0r hg00 (by positivity)
+    linarith
+  rw [hz, abs_div, abs_of_pos hq0]
+  have hW2' : 16 * h * exp (30 * P.llN ^ 2) ≤ P.Efun q :=
+    le_trans (mul_le_mul_of_nonneg_left hnG (by positivity)) hW2
+  have e1 : exp (-30 * P.llN ^ 2) * exp (30 * P.llN ^ 2) = 1 := by
+    rw [← exp_add]; simp
+  have hkey : 4 * h * P.G ≤ exp (-30 * P.llN ^ 2) * ((P.Efun q : ℝ) * P.G / 4) := by
+    have := mul_le_mul_of_nonneg_left hW2' (mul_nonneg (exp_pos (-30 * P.llN ^ 2)).le hG0.le)
+    have e2 : exp (-30 * P.llN ^ 2) * (P.G : ℝ) * (16 * h * exp (30 * P.llN ^ 2)) =
+        16 * h * P.G * (exp (-30 * P.llN ^ 2) * exp (30 * P.llN ^ 2)) := by ring
+    rw [e2, e1] at this
+    nlinarith
+  calc |((w.1 : ℝ) - w'.1) * g1 - ((w.2 : ℝ) - w'.2) * g0| / q ≤ 4 * h * P.G / q :=
+        div_le_div_of_nonneg_right hnum hq0.le
+    _ ≤ exp (-30 * P.llN ^ 2) * ((P.Efun q : ℝ) * P.G / 4) / q :=
+        div_le_div_of_nonneg_right hkey hq0.le
+    _ = exp (-30 * P.llN ^ 2) * ((P.Efun q : ℝ) * P.G / (4 * q)) := by
+        field_simp
+
 /-- **`ν` comparability on all of `B_{q₀}`** (PDF p. 33, Lemma 3.5(3)): for `(a,b), (a',b') ∈
 B_{q₀}`, `ν_{a,b} ≤ (ln N)^5 ν_{a',b'}`. The proof of `nu_comp` uses only `(a,b) ∈ B_{q₀}`
 (via `zbar_facts`). -/
@@ -294,7 +413,35 @@ across each `S`"): two points of one cell with the same tuned pair have `z̄` wi
 theorem nuB_cell_cont (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.cellIdx q w = P.cellIdx q w' → P.tbar q s w = P.tbar q s w' →
       P.nuB q s w ≤ (1 + exp (-28 * P.llN ^ 2)) * P.nuB q s w' := by
-  sorry
+  have H := (lemma_3_5_3_continuity_nu hC.pnt).and Params.evLargeN
+  refine H.mono fun P hP ⟨hcont, hL⟩ => ?_
+  intro q s hs w hw w' hw' hc ht
+  obtain ⟨hT', -, -, hlow', -, -⟩ := zbar_facts hP hL hs hw'
+  obtain ⟨hu1, hu2, -, -, hy3, hy4, hu4, hlog, hpow⟩ := hT'
+  have hU := hL.U
+  have hu4' : 4 * ((P.tbar q s w').1 : ℝ) ≤ 0.16 * Ups P.N := hu4
+  have hAdm : P.Admissible (P.tbar q s w').2 (P.tbar q s w').1 :=
+    ⟨hy3, hy4, hu1, hu2, by linarith, hpow⟩
+  obtain ⟨hqp, -, -, -, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hm : (0 : ℝ) < (P.Efun q : ℝ) * P.G / (4 * q) :=
+    div_pos (mul_pos (by linarith) hG0) (by linarith)
+  have hX0 : (0 : ℝ) < ((P.zbar q s w' : ℚ) : ℝ) := lt_of_lt_of_le hm hlow'
+  have hlog' : |4 * ((P.tbar q s w').1 : ℝ) * (log ((P.tbar q s w').2 : ℝ) - κ0) -
+      log ((P.zbar q s w' : ℚ) : ℝ)| ≤ 2 := le_trans hlog (by norm_num)
+  have hclose := Params.zbar_cell_close hP hL hs hc
+  have h3029 : exp (-30 * P.llN ^ 2) ≤ exp (-29 * P.llN ^ 2) :=
+    exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+  have hclose' : |((P.zbar q s w : ℚ) : ℝ) - ((P.zbar q s w' : ℚ) : ℝ)| ≤
+      exp (-29 * P.llN ^ 2) * ((P.zbar q s w' : ℚ) : ℝ) :=
+    hclose.trans (mul_le_mul h3029 hlow' hm.le (exp_pos _).le)
+  have h := hcont _ _ hAdm _ hX0 hlog' _ hclose'
+  have h' := (abs_le.1 h).2
+  show nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 ≤
+    (1 + exp (-28 * P.llN ^ 2)) * nu ((P.zbar q s w' : ℚ) : ℝ) (P.tbar q s w').2 (P.tbar q s w').1
+  rw [ht]
+  linarith
 
 /-- **Jump-threshold cells** (PDF p. 34, "off the `O(M_G)` jump-threshold sub-boxes"): the points
 of `B_{q₀}` sharing a cell with a point of another tuned pair lie within `11 e^{−29(ln ln N)²}`
@@ -304,7 +451,207 @@ theorem bad_cell_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ =>
         ∃ w' ∈ P.Bq q, P.cellIdx q w' = P.cellIdx q w ∧ P.tbar q s w' ≠ P.tbar q s w).card : ℝ) ≤
       (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
-  sorry
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP q s hs
+  subst hPN
+  have hs0 := hs
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  have hqI := Finset.mem_Ioc.1 (Finset.mem_filter.1 hq').1
+  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, hlq1, hlq2⟩ := Params.top_range hP hL hqtop hqI.2
+  obtain ⟨hE1, hE2, hE0⟩ := Params.E_log hP hL hBq hqI.2
+  have hEq := Params.Efun_lt hP hL hBq hqI.2
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  obtain ⟨hGlo, hGhi, hG0⟩ := Params.G_log hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
+  have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
+  have hlam2 : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
+  have hlam := hL.lam
+  have hlogN := hL.logN
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := hL.llN_sq
+  obtain ⟨hbs0, hbs0'⟩ := Params.blockStart_range hP hL hq' hs1
+  obtain ⟨hbs1, hbs1'⟩ := Params.blockStart_range hP hL hq' hs2
+  -- the small parameters
+  have hε : (2 : ℝ)⁻¹ ^ P.Plog ≤ exp (-29 * P.llN ^ 2) := by
+    refine (Params.eta_le_exp P.Plog).trans (exp_le_exp.2 ?_)
+    have hPl : (60 : ℝ) * (P.L2h : ℝ) ^ 2 + 40 ≤ P.Plog := by
+      have h := Nat.le_ceil (60 * P.L2h ^ 2 + 40)
+      have : ((60 * P.L2h ^ 2 + 40 : ℚ) : ℝ) ≤ ((⌈60 * P.L2h ^ 2 + 40⌉₊ : ℚ) : ℝ) := by
+        exact_mod_cast h
+      push_cast at this; exact this
+    have hL2' : P.llN - 1 ≤ P.L2h := by
+      have := (abs_le.1 hP.L2h_near).1
+      unfold Params.llN; linarith
+    have h3 : (P.llN - 1) ^ 2 ≤ (P.L2h : ℝ) ^ 2 := pow_le_pow_left₀ (by linarith) hL2' 2
+    nlinarith
+  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = 21 * exp (-29 * P.llN ^ 2) := ⟨_, rfl⟩
+  have hδhalf : δ ≤ 1 / 2 := by
+    have := exp_le_inv_1e5 (show -29 * P.llN ^ 2 ≤ -100000 by nlinarith)
+    rw [hδ]; linarith
+  have hδ0 : (0 : ℝ) ≤ δ := by rw [hδ]; exact mul_nonneg (by norm_num) (exp_pos _).le
+  have hexp3029 : exp (-30 * P.llN ^ 2) ≤ exp (-29 * P.llN ^ 2) :=
+    exp_le_exp.2 (by linarith only [sq_nonneg P.llN])
+  -- every `ln̂ Y_J` is large
+  have hY : (1 / 2 : ℚ) < P.lnh (P.Y P.J) := by
+    obtain ⟨hy1, -, hy3, -, -⟩ := Params.Yk_facts hP hL (k := P.J)
+    have h4 := Params.eta_le (P := P)
+    have hr : (1 / 2 : ℝ) < (P.lnh (P.Y P.J) : ℝ) := by
+      have := (abs_le.1 hy3).1
+      linarith
+    have hr' : ((1 / 2 : ℚ) : ℝ) < (P.lnh (P.Y P.J) : ℝ) := by push_cast; exact hr
+    exact Rat.cast_lt.1 hr'
+  have hbadthr : ∀ w ∈ P.Bq q,
+      (∃ w' ∈ P.Bq q, P.cellIdx q w' = P.cellIdx q w ∧ P.tbar q s w' ≠ P.tbar q s w) →
+      ∃ θ ∈ P.thresholds P.J, |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 -
+        (w.2 : ℝ) * P.blockStart s.1) / q)| ≤ δ := by
+    rintro w hwB ⟨w', hw'B, hc, hne⟩
+    have hTX : P.TunedGood (zrat q (P.blockStart s.1, P.blockStart s.2) w) P.J 0.16 :=
+      Params.rat_case hP hL hqtop hqI.2 hwB hbs0 hbs0' hbs1 hbs1'
+    have hTg : P.TunedGood (zrat q (P.blockStart s.1, P.blockStart s.2) w') P.J 0.16 :=
+      Params.rat_case hP hL hqtop hqI.2 hw'B hbs0 hbs0' hbs1 hbs1'
+    obtain ⟨hux1, hux2, -, -, hyx3, hyx4, -, -, -⟩ := hTX
+    obtain ⟨hug1, hug2, -, -, hyg3, hyg4, -, -, -⟩ := hTg
+    have hB99 : (0 : ℝ) < (P.B : ℝ) ^ (0.99 : ℝ) := Real.rpow_pos_of_pos hB0 _
+    have hpx : 0 < (P.tuned (zrat q (P.blockStart s.1, P.blockStart s.2) w) P.J).2 := by
+      have := lt_of_lt_of_le hB99 hyx3; exact_mod_cast this
+    have hpg : 0 < (P.tuned (zrat q (P.blockStart s.1, P.blockStart s.2) w') P.J).2 := by
+      have := lt_of_lt_of_le hB99 hyg3; exact_mod_cast this
+    obtain ⟨θ, hθmem, hθ⟩ := Params.tuned_threshold hY hpx hpg hux2 hug2
+      (fun h => hne h.symm)
+    refine ⟨θ, hθmem, ?_⟩
+    obtain ⟨hlowb, hupb, herrb⟩ := Params.lnh_zrat hP hL hq' hwB (g := (P.blockStart s.1,
+        P.blockStart s.2)) hbs0 hbs0' hbs1 hbs1'
+    obtain ⟨hlowg, hupg, herrg⟩ := Params.lnh_zrat hP hL hq' hw'B (g := (P.blockStart s.1,
+        P.blockStart s.2)) hbs0 hbs0' hbs1 hbs1'
+    set gc : ℕ × ℕ := (P.blockStart s.1, P.blockStart s.2) with hgc
+    have hθR : |(θ : ℝ) - (P.lnh (zrat q gc w) : ℝ)| ≤
+        2 * |(P.lnh (zrat q gc w) : ℝ) - (P.lnh (zrat q gc w') : ℝ)| := by
+      exact_mod_cast hθ
+    set zb : ℝ := ((zrat q gc w : ℚ) : ℝ) with hzb
+    set zg : ℝ := ((zrat q gc w' : ℚ) : ℝ) with hzg
+    have hm : (0 : ℝ) < (P.Efun q : ℝ) * P.G / (4 * q) :=
+      div_pos (mul_pos hEpos hG0) (by linarith)
+    have hzbr : zb = ((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q :=
+      Params.zrat_real q gc w
+    have hclose : |zb - zg| ≤ exp (-30 * P.llN ^ 2) * ((P.Efun q : ℝ) * P.G / (4 * q)) :=
+      Params.zbar_cell_close hP hL hs0 hc.symm
+    have hlogd : |Real.log zb - Real.log zg| ≤ 8 * exp (-30 * P.llN ^ 2) := by
+      refine (abs_log_sub_le hm hlowb hlowg).trans ?_
+      rw [div_le_iff₀ hm]
+      have := (exp_pos (-30 * P.llN ^ 2)).le
+      nlinarith
+    have hz1 := abs_sub_le (θ : ℝ) (P.lnh (zrat q gc w) : ℝ) (Real.log zb)
+    have hz2 := abs_sub_le (P.lnh (zrat q gc w) : ℝ) (Real.log zb) (P.lnh (zrat q gc w') : ℝ)
+    have hz3 := abs_sub_le (Real.log zb) (Real.log zg) (P.lnh (zrat q gc w') : ℝ)
+    have hz4 : |Real.log zg - (P.lnh (zrat q gc w') : ℝ)| =
+        |(P.lnh (zrat q gc w') : ℝ) - Real.log zg| := abs_sub_comm _ _
+    have hz5 : |(P.lnh (zrat q gc w) : ℝ) - Real.log zb| ≤ (2 : ℝ)⁻¹ ^ P.Plog := herrb
+    have hz6 : |(P.lnh (zrat q gc w') : ℝ) - Real.log zg| ≤ (2 : ℝ)⁻¹ ^ P.Plog := herrg
+    have hfin : |(θ : ℝ) - Real.log zb| ≤ δ := by
+      linarith
+    rw [hzbr] at hfin
+    exact hfin
+  -- the number of thresholds
+  have hT := Params.thresholds_card (P := P) P.J
+  have hℓN : (0 : ℝ) < log (P.N : ℝ) := by linarith
+  have hJ4 : (4 : ℝ) ≤ P.J := by exact_mod_cast Params.four_le_J hP hL
+  have hgs : ((P.J : ℝ) - 1) * ((P.Lgrid : ℝ) + 1) ≤ 12 * log (P.N : ℝ) * P.llN :=
+    Params.grid_size hP hL
+  have hLg : (P.Lgrid : ℝ) + 1 ≤ 4 * log (P.N : ℝ) * P.llN := by
+    have h1 := mul_le_mul_of_nonneg_right (show (3 : ℝ) ≤ (P.J : ℝ) - 1 by linarith)
+      (show (0 : ℝ) ≤ (P.Lgrid : ℝ) + 1 by positivity)
+    linarith
+  obtain ⟨-, hQlo, hQhi⟩ := Params.Q0_facts hP hL
+  obtain ⟨hm23, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hucap : (P.ucap : ℝ) ≤ P.Lgrid := by
+    have h1 : (6 * (P.ucap : ℚ) * P.ℓQ : ℚ) ≤ (P.Lgrid : ℚ) := Nat.le_ceil _
+    have h2 : ((6 * (P.ucap : ℚ) * P.ℓQ : ℚ) : ℝ) ≤ (P.Lgrid : ℝ) := by exact_mod_cast h1
+    push_cast at h2
+    have hℓQ : (1 : ℝ) ≤ P.ℓQ := by
+      have := (abs_le.1 (Params.ℓQ_near hP hL)).1
+      linarith
+    have h3 := mul_le_mul_of_nonneg_left hℓQ (show (0 : ℝ) ≤ 6 * (P.ucap : ℝ) by positivity)
+    have h4 : (0 : ℝ) ≤ P.ucap := Nat.cast_nonneg _
+    linarith
+  have hTle : ((P.thresholds P.J).card : ℝ) ≤ exp (5 * P.llN) := by
+    have h1 : ((P.thresholds P.J).card : ℝ) ≤ (P.ucap : ℝ) * ((P.Lgrid : ℝ) + 2) := by
+      exact_mod_cast hT
+    have hL0 : (0 : ℝ) ≤ P.Lgrid := Nat.cast_nonneg _
+    have h2 : (P.ucap : ℝ) * ((P.Lgrid : ℝ) + 2) ≤ ((P.Lgrid : ℝ) + 2) * ((P.Lgrid : ℝ) + 2) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+    have e : log (P.N : ℝ) = exp P.llN := (exp_log hℓN).symm
+    have hte : P.llN ≤ exp P.llN := by linarith only [add_one_le_exp P.llN]
+    have h4 : log (P.N : ℝ) * P.llN ≤ exp (2 * P.llN) := by
+      rw [e]
+      calc exp P.llN * P.llN ≤ exp P.llN * exp P.llN :=
+            mul_le_mul_of_nonneg_left hte (exp_pos _).le
+        _ = exp (2 * P.llN) := by rw [← exp_add]; congr 1; ring
+    have hlt1 : (0 : ℝ) ≤ log (P.N : ℝ) * P.llN := mul_nonneg hℓN.le (by linarith only [ht105])
+    have hlt2 : (1 : ℝ) ≤ log (P.N : ℝ) * P.llN := by
+      have h1 : (1 : ℝ) ≤ log (P.N : ℝ) := by linarith
+      have := mul_le_mul h1 ht105 (by norm_num) (by linarith)
+      linarith only [this]
+    have h3 : (P.Lgrid : ℝ) + 2 ≤ 5 * (log (P.N : ℝ) * P.llN) := by
+      linarith only [hLg, hlt2]
+    have h5 : ((P.Lgrid : ℝ) + 2) * ((P.Lgrid : ℝ) + 2) ≤
+        (5 * (log (P.N : ℝ) * P.llN)) * (5 * (log (P.N : ℝ) * P.llN)) :=
+      mul_self_le_mul_self (by linarith) h3
+    have h6 : (log (P.N : ℝ) * P.llN) * (log (P.N : ℝ) * P.llN) ≤
+        exp (2 * P.llN) * exp (2 * P.llN) := mul_self_le_mul_self hlt1 h4
+    have h7 : exp (2 * P.llN) * exp (2 * P.llN) = exp (4 * P.llN) := by
+      rw [← exp_add]; congr 1; ring
+    have h8 : (25 : ℝ) ≤ exp P.llN := by linarith [add_one_le_exp P.llN]
+    have h9 : exp (5 * P.llN) = exp P.llN * exp (4 * P.llN) := by
+      rw [← exp_add]; congr 1; ring
+    have h10 := mul_le_mul_of_nonneg_right h8 (exp_pos (4 * P.llN)).le
+    linarith only [h1, h2, h5, h6, h7, h9, h10]
+  have hEexp : exp (5 * P.llN + 1000) ≤ (P.Efun q : ℝ) := by
+    rw [← Real.le_log_iff_exp_le hEpos]
+    have hlq0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg (by exact_mod_cast hqp.one_lt.le)
+    nlinarith only [hlq0, hE1, hlam2, sq_nonneg P.llN, ht105, sq_nonneg P.llN, hL.llN_ge,
+        hL.lam, hL.lamloglog]
+  -- the union bound
+  have hEexp2 : exp (1000 * P.llN ^ 2) ≤ (P.Efun q : ℝ) := by
+    rw [← Real.le_log_iff_exp_le hEpos]
+    have hlq0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg (by exact_mod_cast hqp.one_lt.le)
+    nlinarith only [hlq0, hE1, hlam2, sq_nonneg P.llN, ht105]
+  have hmain : ∀ Bad : Finset (ℤ × ℤ), Bad ⊆ (P.thresholds P.J).biUnion
+      (fun θ : ℚ => (P.Bq q).filter fun w : ℤ × ℤ =>
+        |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤ δ) →
+      (Bad.card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
+    intro Bad hB
+    have h1 : (Bad.card : ℝ) ≤ (((P.thresholds P.J).biUnion
+      (fun θ : ℚ => (P.Bq q).filter fun w : ℤ × ℤ =>
+        |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤
+            δ)).card : ℝ) := by
+      exact_mod_cast Finset.card_le_card hB
+    have h2 : ((((P.thresholds P.J).biUnion
+      (fun θ : ℚ => (P.Bq q).filter fun w : ℤ × ℤ =>
+        |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤
+            δ)).card : ℕ) : ℝ) ≤
+        ∑ θ ∈ P.thresholds P.J, (((P.Bq q).filter fun w : ℤ × ℤ =>
+        |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤
+            δ).card : ℝ) := by
+      exact_mod_cast Finset.card_biUnion_le
+    have h3 : ∑ θ ∈ P.thresholds P.J, (((P.Bq q).filter fun w : ℤ × ℤ =>
+        |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤
+            δ).card : ℝ) ≤
+        ∑ _θ ∈ P.thresholds P.J, (((P.Efun q : ℝ) / 8 + 1) * (12 * P.Efun q * δ + 1)) :=
+      Finset.sum_le_sum fun θ _ => Params.strip_count_log hqp.pos hEpos hG0 hbs0' hbs1 hbs1'
+        (θ : ℝ) δ hδ0 hδhalf
+    rw [Finset.sum_const, nsmul_eq_mul] at h3
+    refine (h1.trans (h2.trans h3)).trans ?_
+    rw [hδ]
+    exact mcr_numeric_sharp hE0 (Nat.cast_nonneg _) hTle hEexp2 ht105
+  refine hmain _ ?_
+  intro w hw
+  obtain ⟨hwB, hnot⟩ := Finset.mem_filter.1 hw
+  obtain ⟨θ, hθ, hθd⟩ := hbadthr w hwB hnot
+  exact Finset.mem_biUnion.2 ⟨θ, hθ, Finset.mem_filter.2 ⟨hwB, hθd⟩⟩
 
 /-- **Primitive lattice points of one cell** (PDF p. 34, the display "area comparison gives"):
 for non-skewed `r`, `#(Λ_{q₀,r} ∩ S, prim) ≤ #(S, prim)/q₀ + cellErr` (`rect_prim_est` for
