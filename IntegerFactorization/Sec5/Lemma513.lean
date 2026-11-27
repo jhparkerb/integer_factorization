@@ -123,6 +123,39 @@ open Cert
 
 /-! ### Counting infrastructure for the four steps -/
 
+namespace QuadData
+
+variable {K : Type} [Field K] [NumberField K] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] (Q : QuadData K ℓ)
+
+theorem isPrime_𝔏 : Q.𝔏.IsPrime := by
+  rw [← Q.ker]; exact RingHom.ker_isPrime Q.π
+
+theorem ne_bot_𝔏 : Q.𝔏 ≠ ⊥ := by
+  intro h
+  have := Q.ℓ_mem
+  rw [h, Ideal.mem_bot] at this
+  exact hℓ.out.ne_zero (by exact_mod_cast this)
+
+/-- `N𝔏 = ℓ` for a degree-one prime. -/
+theorem absNorm_𝔏 : Ideal.absNorm Q.𝔏 = ℓ := by
+  rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have : Nat.card (𝓞 K ⧸ Q.𝔏) = Nat.card (ZMod ℓ) := by
+    rw [← Q.ker]; exact Nat.card_congr (RingHom.quotientKerEquivOfSurjective Q.surj).toEquiv
+  rw [this, Nat.card_zmod]
+
+end QuadData
+
+/-- Dedekind–Kummer data for `(ℓ, s) ∈ I_ch` (`ℓ ∤ Δ̃`, `ℓ ∣ f̃(s)`). -/
+theorem Ich_quad (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ} (h : (ℓ, s) ∈ F.Ich N xch) :
+    ∃ Q : QuadData F.K ℓ, Q.𝔏 = F.charIdeal ℓ s ∧ Q.π F.θ = (s : ZMod ℓ) ∧ ℓ.Prime ∧
+      xch / 2 < ℓ ∧ ℓ ≤ xch ∧ s < ℓ := by
+  simp only [FormField.Ich, Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc] at h
+  obtain ⟨⟨⟨h1, h2⟩, -⟩, hlt, hp, hnd, hs⟩ := h
+  have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
+  have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
+  obtain ⟨Q, hQ, hQπ⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
+  exact ⟨Q, hQ, hQπ, hp, h1, h2, hlt⟩
+
 /-- `K_ch ≥ K (ln N + 1)` for large `N` (`K_ch ≈ exp(8Λ̂_{1/3}/15)` dominates polylogs). -/
 theorem Kch_ge_polylog (K : ℝ) : ∀ᶠ N : ℕ in Filter.atTop, ∀ P : Params, P.N = N → P.Spec →
     K * (log (N : ℝ) + 1) ≤ P.Kch := by
@@ -179,7 +212,76 @@ noncomputable def badCount (F : FormField) (N xch : ℕ) : ℝ :=
 `(ℓ, s) ↦ (ℓ, θ − s)`, `N𝔏 = ℓ`. [SKELETON: Dedekind–Kummer bookkeeping.] -/
 theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
     ((F.Ich N xch).card : ℝ) ≤ cntK F.K xch - cntK F.K ((xch : ℝ) / 2) := by
-  sorry
+  classical
+  set x : ℝ := (xch : ℝ) with hx
+  have hx0 : 0 ≤ x := Nat.cast_nonneg _
+  set A : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x} with hA
+  set B : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x / 2} with hB
+  have hcnt : ∀ y : ℝ, cntK F.K y =
+      ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ y}).ncard := by
+    intro y
+    unfold cntK primeIdealCount
+    rw [← Nat.card_coe_set_eq]
+    congr 1
+    exact Nat.card_congr (Equiv.subtypeEquivRight (fun 𝔭 => by simp))
+  have hfin : ∀ y : ℝ, ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧
+      (Ideal.absNorm 𝔭 : ℝ) ≤ y}).Finite := by
+    intro y
+    refine (Ring.HasFiniteQuotients.finite_absNorm_le (S := 𝓞 F.K) ⌊y⌋₊).subset ?_
+    intro 𝔭 h𝔭
+    exact Nat.le_floor h𝔭.2.2
+  have hAfin : A.Finite := hfin x
+  have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.trans (by linarith)⟩
+  rw [hcnt, hcnt]
+  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_diff hBA (hAfin.subset hBA)
+  have hle := Set.ncard_le_ncard hBA hAfin
+  have hcast : ((A \ B).ncard : ℝ) = A.ncard - B.ncard := by
+    rw [hdiff, Nat.cast_sub hle]
+  have hinj : (F.Ich N xch : Set (ℕ × ℕ)).ncard ≤ (A \ B).ncard := by
+    refine Set.ncard_le_ncard_of_injOn (fun ls => F.charIdeal ls.1 ls.2) ?_ ?_ (hAfin.subset
+      Set.sdiff_subset)
+    · intro ls hls
+      obtain ⟨Q, hQ, -, hp, h1, h2, -⟩ := Ich_quad F hF (N := N) (xch := xch) (ℓ := ls.1)
+        (s := ls.2) hls
+      have : Fact ls.1.Prime := ⟨hp⟩
+      have hn := Q.absNorm_𝔏
+      show F.charIdeal ls.1 ls.2 ∈ A \ B
+      rw [← hQ]
+      refine ⟨⟨Q.isPrime_𝔏, Q.ne_bot_𝔏, ?_⟩, ?_⟩
+      · rw [hn, hx]; exact_mod_cast h2
+      · rintro ⟨-, -, hle⟩
+        rw [hn] at hle
+        have : 2 * ls.1 ≤ xch := by
+          have : (2 * ls.1 : ℝ) ≤ xch := by linarith
+          exact_mod_cast this
+        omega
+    · intro ls₁ h1 ls₂ h2 heq
+      obtain ⟨l1, s1⟩ := ls₁
+      obtain ⟨l2, s2⟩ := ls₂
+      have h1' : (l1, s1) ∈ F.Ich N xch := h1
+      have h2' : (l2, s2) ∈ F.Ich N xch := h2
+      obtain ⟨Q₁, hQ₁, hπ₁, hp₁, -, -, hs₁⟩ := Ich_quad F hF h1'
+      obtain ⟨Q₂, hQ₂, -, hp₂, -, -, hs₂⟩ := Ich_quad F hF h2'
+      have : Fact l1.Prime := ⟨hp₁⟩
+      have : Fact l2.Prime := ⟨hp₂⟩
+      have heq' : F.charIdeal l1 s1 = F.charIdeal l2 s2 := heq
+      have hl : l1 = l2 := by
+        have e1 := Q₁.absNorm_𝔏
+        have e2 := Q₂.absNorm_𝔏
+        rw [hQ₁, heq', ← hQ₂] at e1
+        omega
+      subst hl
+      have hmem : F.θ - (s2 : 𝓞 F.K) ∈ Q₁.𝔏 := by
+        rw [hQ₁, heq']
+        exact Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+      rw [Q₁.mem_iff, map_sub, hπ₁, map_natCast, sub_eq_zero] at hmem
+      have : s1 % l1 = s2 % l1 := (ZMod.natCast_eq_natCast_iff' s1 s2 l1).1 hmem
+      rw [Nat.mod_eq_of_lt hs₁, Nat.mod_eq_of_lt hs₂] at this
+      rw [this]
+  have := Set.ncard_coe_finset (F.Ich N xch)
+  rw [this] at hinj
+  have : ((F.Ich N xch).card : ℝ) ≤ ((A \ B).ncard : ℝ) := by exact_mod_cast hinj
+  linarith
 
 /-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
