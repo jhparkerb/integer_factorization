@@ -1319,16 +1319,9 @@ theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
   refine ⟨max N₁ N₂, fun P hP hN q s hs => ?_⟩
   obtain ⟨hL, hC⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
   obtain ⟨-, hadm, -, -⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   haveI : Fact q.Prime := ⟨hqp⟩
   -- the non-skewed residues
   set NS := (Finset.range q).filter fun r => P.NonSkewed q r with hNS
@@ -1439,18 +1432,13 @@ theorem mu_card_bada_L13 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.L
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)
   obtain ⟨hNB, hadm, -, -⟩ := hs
   obtain ⟨hSb, -, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hNB
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  obtain ⟨-, hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, -, hEpos, -⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
   have hlam := hL.lam
   have hB1 : (1 : ℝ) ≤ P.B := by
     have h2 : ((2 ^ 100 : ℕ) : ℝ) ≤ P.B := Nat.cast_le.2 (Params.B_ge hP hL)
     have h1 : (1 : ℝ) < ((2 ^ 100 : ℕ) : ℝ) := Nat.one_lt_cast.2 (Nat.one_lt_two_pow (by norm_num))
     linarith
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
   -- every `f ∈ S_bad` is at least `B^{0.59}`
   have hf : ∀ f ∈ P.Sbad, (P.B : ℝ) ^ (0.59 : ℝ) ≤ f := by
     intro f hf
@@ -2661,18 +2649,10 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have h4a := h1 P hP hN1
   have hcont := h2 P hP hN2
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, hlq1, hlq2, hE1, hE2, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, hlq1, hlq2⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨hE1, hE2, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hw' := Finset.mem_filter.1 hw
   obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
   obtain ⟨hwgcd, hwS, -, hwtune⟩ := hw'.2
@@ -3187,17 +3167,10 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   filter_upwards [eventually_LargeN] with N hL P hPN hP q s hs w hw
   subst hPN
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, hlq1, hlq2, hE1', hE2', hE0, hEq, hEpos,
+      -⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, hlq1, hlq2⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨hE1', hE2', hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
   have hw' := Finset.mem_filter.1 hw
   obtain ⟨hb1, hb2, -, -⟩ := Params.box_facts hw'.1
   have hw1pos : 0 < w.1 := by
@@ -3488,18 +3461,10 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hg0m : g0 ∈ P.block s.1 := hA'sub hg0
   have hs0 := hs
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hw' := Finset.mem_filter.1 hw
   obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
   -- sizes of the block
@@ -4044,12 +4009,8 @@ theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   subst hPN
   obtain ⟨hy, hyQ⟩ := Params.tbar_range hP hL hs hw
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, -, -, -⟩ := Params.adm_ctx hP hL hadm
   have hQ3 := Params.Q0_cube_le hP hL
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
   have hpp : p.Prime := (Weight.mem_primes.1 hpP).1
   have hpy : p ≤ (P.tbar q s w).2 := (Weight.mem_primes.1 hpP).2.2
   have hpQ : p ≤ P.Q0 := hpy.trans hyQ
@@ -4060,7 +4021,6 @@ theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   -- `0 < a < q₀`, so `q₀ ∤ a`
   have hw' := Finset.mem_filter.1 hw
   obtain ⟨hb1, hb2, -, -⟩ := Params.box_facts hw'.1
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
   have hEq := Params.E_le hP hL hBq hq2
   have hlam := hL.lam
   have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
@@ -4196,17 +4156,11 @@ theorem prune_step_sum (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   subst hPN
   rw [pow_one, one_mul] at hK
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, hE2, hE0, -, -, hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, -, hqD⟩ := Params.skew_numerics hP hL hq'
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
   obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
-  obtain ⟨-, hE2, hE0⟩ := Params.E_log hP hL hBq hq2
   have hlam := hL.lam
   have hlogN := hL.logN
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hLpos : 0 < log (P.N : ℝ) := by linarith
   -- a point `g` of the sub-block
   have hD : 0 < (P.G + 1) / P.nG := lt_of_lt_of_le hqp.pos hqD
@@ -4419,13 +4373,7 @@ theorem localSetting_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ
     (hs : P.LocalSetting q s) :
     q.Prime ∧ q ≤ P.Q0 ∧ P.B < q ∧ (P.Efun q : ℝ) < q ∧ (1000 : ℝ) ≤ P.Efun q := by
   obtain ⟨-, hadm, -, -⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, -, -, -⟩ := Params.adm_ctx hP hL hadm
   exact ⟨hqp, hq2, hBq, Params.Efun_lt hP hL hBq hq2, hE0⟩
 
 /-- Facts about `z̄_{a,b}` for `(a, b) ∈ B_q` in a local setting: it is tuned-good (rational case),
@@ -4438,13 +4386,9 @@ theorem zbar_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     ((P.zbar q s w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q ∧
     ((P.zbar q s w).num ≤ (P.N : ℤ) ^ 2 ∧ (P.zbar q s w).den ≤ P.N ^ 2) := by
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, -, -⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨hg0, hg0'⟩ := Params.blockStart_range hP hL hq' hs1
   obtain ⟨hg1, hg1'⟩ := Params.blockStart_range hP hL hq' hs2
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
   have hT : P.TunedGood (P.zbar q s w) P.J 0.16 :=
     Params.rat_case hP hL hqtop hq2 hw hg0 hg0' hg1 hg1'
   obtain ⟨hlow, hup, -⟩ := Params.lnh_zrat hP hL hq' hw
@@ -4454,9 +4398,6 @@ theorem zbar_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
   have hlow' : (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((P.zbar q s w : ℚ) : ℝ) := hlow
   have hup' : ((P.zbar q s w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q := hup
   have hnd' : (P.zbar q s w).num ≤ (P.N : ℤ) ^ 2 ∧ (P.zbar q s w).den ≤ P.N ^ 2 := hnd
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
   obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
@@ -5757,18 +5698,10 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hL := h3 P hP (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN))
   have hs0 := hs
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hw' := Finset.mem_filter.1 hw
   obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
   -- sizes of the block
@@ -8684,17 +8617,9 @@ theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
   have hBd := h1 P hP hN1 q s hs
   have hμ := h2 P hP hN2 q s hs
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
-  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
-  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
-  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
-  have hEq := Params.Efun_lt hP hL hBq hq2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have ha : 0 < L13 P.N (-0.17) := by unfold L13; exact exp_pos _
   have hLb : 0 ≤ L13 P.N (-9.1) := by unfold L13; exact (exp_pos _).le
   have hLm : 0 ≤ L13 P.N (-8.5) := by unfold L13; exact (exp_pos _).le
