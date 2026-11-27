@@ -2372,7 +2372,8 @@ theorem condII_fail_card_le : EvParams fun P =>
     rw [Real.log_pow] at h1
     have h2 : ((D.ystar t).primeFactors.card : ℝ) ≤ W := by
       push_cast at h1
-      nlinarith
+      nlinarith [mul_le_mul_of_nonneg_right (show (4 : ℝ) ≤ log (P.N : ℝ) by linarith)
+        (show (0 : ℝ) ≤ log (P.N : ℝ) by linarith)]
     exact_mod_cast h2
   have hr : (D.r : ℝ) ≤ log (log (P.N : ℝ)) := by
     have hJ := Params.J_le hP hL
