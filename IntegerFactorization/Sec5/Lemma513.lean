@@ -1174,7 +1174,149 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
         |cntInert F.K L P.xch - Li P.xch / 2| ≤ (exp (-20) / 2 + δ) * Li P.xch ∧
         |cntInert F.K L ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2) / 2| ≤
           (exp (-20) / 2 + δ) * Li P.xch := by
-  sorry
+  obtain ⟨cLO, hcLO, CLO, hCLO, -, hK⟩ := hC.chebotarev
+  set ε : ℝ := δ / 2 with hε
+  have hε0 : 0 < ε := by positivity
+  obtain ⟨Y₀, hY⟩ := Li_exp20 hε0
+  obtain ⟨T₀, hT⟩ := err_small CLO cLO ε hcLO hε0
+  have hev : EvParams fun P => LargeN P.N ∧
+      max (2 * Y₀) (max 8 (2 * exp T₀)) ≤ (P.xch : ℝ) := by
+    refine EvParams.and (EvParams.of_eventually ?_)
+      (xch_large (max (2 * Y₀) (max 8 (2 * exp T₀))))
+    filter_upwards [eventually_LargeN] with N hL P hPN hP
+    subst hPN; exact hL
+  refine (hev.and (size_numeric.and ((logx_polylog 256 8).and
+    (logx_polylog 180 5)))).mono fun P hP hQ F hF hH x₀ hx₀ hnsq L _ _ _ hfr hy hnz => ?_
+  obtain ⟨⟨hL, hx⟩, hsz, h8, h5⟩ := hQ
+  set t := log (P.N : ℝ) with ht
+  set x : ℝ := (P.xch : ℝ) with hxdef
+  have ht0 : 0 ≤ t := by linarith [hL.logN]
+  have hx8 : 8 ≤ x := ((le_max_left _ _).trans (le_max_right _ _)).trans hx
+  have hxY : 2 * Y₀ ≤ x := (le_max_left _ _).trans hx
+  have hxT : 2 * exp T₀ ≤ x := ((le_max_right _ _).trans (le_max_right _ _)).trans hx
+  have hx0 : 0 < x := by linarith
+  have hd : F.d = P.d := hH.1
+  have hd3 : (3 : ℕ) ≤ F.d := hF.2.2.2.1
+  have hdU : (F.d : ℝ) ≤ t := by
+    have hdn := Params.d_near hP hL
+    have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9, hL.logN])
+    have := hL.U
+    rw [hd]; linarith
+  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 F hF
+  obtain ⟨hfrQ, hdiscL⟩ := hrel (x₀ : F.Kˣ) hx₀ hnsq L hfr hy
+  have hΔt : (1 : ℝ) ≤ |(discTilde F.θ : ℝ)| := by
+    have : (1 : ℤ) ≤ |discTilde F.θ| := Int.one_le_abs (discTilde_ne_zero F hF)
+    exact_mod_cast this
+  have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
+  have hDbig : 1 ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) := by
+    have h1 : (1 : ℝ) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d :=
+      one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (one_le_pow₀ hcd1)
+    exact one_le_mul_of_one_le_of_one_le h1 (one_le_pow₀ hΔt)
+  obtain ⟨-, hlogD⟩ := logD_bounds F hF hP hL hsz hH
+  have hΔ2 : 2 < |(discr L : ℝ)| := by
+    have := NumberField.abs_discr_gt_two (K := L) (by rw [hfrQ]; omega)
+    exact_mod_cast this
+  have hlogΔ : log |(discr L : ℝ)| ≤ 3 * t ^ 2 :=
+    (Real.log_le_log (by linarith) hdiscL).trans hlogD
+  have hLΔ : 1 / 2 < log |(discr L : ℝ)| := by
+    have := Real.log_lt_log (by norm_num) hΔ2
+    linarith [half_lt_log2]
+  have key : ∀ y : ℝ, x / 2 ≤ y → y ≤ x →
+      |(primeIdealCount F.K y (fun 𝔭 => (𝔭.map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime) : ℝ) -
+        Li y / 2| ≤ (exp (-20) / 2 + δ) * Li x := by
+    intro y hy1 hy2
+    have hy0 : 0 < y := by linarith
+    have hlog : log x / 2 ≤ log y := by
+      have h1 : log (x / 2) ≤ log y := Real.log_le_log (by linarith) hy1
+      rw [Real.log_div hx0.ne' (by norm_num)] at h1
+      have : Real.log 8 ≤ log x := Real.log_le_log (by norm_num) hx8
+      have h8' : Real.log 8 = 3 * log 2 := by
+        rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]; norm_num
+      linarith [half_lt_log2]
+    have hTy : T₀ ≤ log y := by
+      rw [Real.le_log_iff_exp_le hy0]; linarith
+    have hm1 : (1 : ℝ) ≤ (Module.finrank ℚ L : ℝ) := by
+      rw [hfrQ]; exact_mod_cast (by omega : 1 ≤ 2 * F.d)
+    have hmT : (Module.finrank ℚ L : ℝ) ≤ (log y) ^ ((1 : ℝ) / 8) := by
+      have h1 : (2 * (t + 1)) ^ 8 ≤ log y := by
+        have : (2 * (t + 1)) ^ 8 = 256 * (t + 1) ^ 8 := by ring
+        linarith
+      have h2 : (Module.finrank ℚ L : ℝ) ≤ 2 * (t + 1) := by
+        rw [hfrQ]; push_cast; linarith
+      have h3 : 2 * (t + 1) = ((2 * (t + 1)) ^ 8) ^ ((1 : ℝ) / 8) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]; norm_num
+      calc (Module.finrank ℚ L : ℝ) ≤ 2 * (t + 1) := h2
+        _ = ((2 * (t + 1)) ^ 8) ^ ((1 : ℝ) / 8) := h3
+        _ ≤ (log y) ^ ((1 : ℝ) / 8) :=
+            Real.rpow_le_rpow (by positivity) h1 (by norm_num)
+    have hexp : exp (10 * (Module.finrank ℚ L : ℝ) * (log |(discr L : ℝ)|) ^ 2) ≤ y := by
+      have : 10 * (Module.finrank ℚ L : ℝ) * (log |(discr L : ℝ)|) ^ 2 ≤ log y := by
+        have hL0 : 0 ≤ log |(discr L : ℝ)| := by linarith
+        have h1 : (log |(discr L : ℝ)|) ^ 2 ≤ (3 * t ^ 2) ^ 2 :=
+          pow_le_pow_left₀ hL0 hlogΔ 2
+        have h0 : (Module.finrank ℚ L : ℝ) ≤ 2 * t := by
+          rw [hfrQ]; push_cast; linarith
+        have h2 : 10 * (Module.finrank ℚ L : ℝ) * (log |(discr L : ℝ)|) ^ 2 ≤
+            10 * (2 * t) * (3 * t ^ 2) ^ 2 := by
+          have : (Module.finrank ℚ L : ℝ) * (log |(discr L : ℝ)|) ^ 2 ≤
+              (2 * t) * (3 * t ^ 2) ^ 2 :=
+            mul_le_mul h0 h1 (by positivity) (by positivity)
+          linarith
+        have h3 : 10 * (2 * t) * (3 * t ^ 2) ^ 2 ≤ 180 * (t + 1) ^ 5 := by
+          have e : 10 * (2 * t) * (3 * t ^ 2) ^ 2 = 180 * t ^ 5 := by ring
+          rw [e]
+          have : t ^ 5 ≤ (t + 1) ^ 5 := pow_le_pow_left₀ ht0 (by linarith) 5
+          linarith
+        linarith
+      rw [← Real.exp_log hy0]; exact exp_le_exp.2 this
+    have hch := hK F.K L hfr y hexp
+    have herr := hT y (Module.finrank ℚ L : ℝ) hy0 hm1 hTy hmT
+    have hLix : Li y ≤ Li x := Li_mono (by linarith) hy2
+    have hLi0 : 0 ≤ Li y := Li_nonneg (by linarith)
+    have hLx0 : 0 ≤ Li x := by linarith
+    have hexc : exceptionalTerm L y ≤ (exp (-20) + ε) * Li x := by
+      apply exceptionalTerm_le L (mul_nonneg (by positivity) hLx0)
+      intro β hb hb1 hz
+      have hb' : 1 - 1 / (4 * log |(discr L : ℝ)|) ≤ β := by
+        have := hb.1; simpa [starkBox] using this
+      have hβ2 : 1 / 2 ≤ β := by
+        have : 1 / (4 * log |(discr L : ℝ)|) ≤ 1 / 2 := by
+          rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
+        linarith
+      have hβx : β < 1 - 20 / log (P.xch : ℝ) := by
+        by_contra hcon
+        exact hnz β (not_lt.1 hcon) hb1 hz
+      have hlogx : 0 < log x := by
+        have := Real.log_pos (show (1 : ℝ) < x by linarith); exact this
+      have hxe : x ^ β ≤ x * exp (-20) := by
+        have h1 : x ^ β ≤ x ^ (1 - 20 / log x) :=
+          Real.rpow_le_rpow_of_exponent_le (by linarith) hβx.le
+        have h2 : x ^ (1 - 20 / log x) = x * exp (-20) := by
+          rw [Real.rpow_def_of_pos hx0, show log x * (1 - 20 / log x) = log x + (-20) by
+            field_simp; ring, Real.exp_add, Real.exp_log hx0]
+        linarith
+      have hyx : y ^ β ≤ x ^ β := Real.rpow_le_rpow hy0.le hy2 (by linarith)
+      have hs : 2 ≤ y ^ β := by
+        have h1 : √y ≤ y ^ β := by
+          rw [Real.sqrt_eq_rpow]
+          exact Real.rpow_le_rpow_of_exponent_le (by linarith) hβ2
+        have h2 : (2 : ℝ) ≤ √y := Real.le_sqrt_of_sq_le (by linarith)
+        linarith
+      calc Li (y ^ β) ≤ Li (x * exp (-20)) := Li_mono hs (hyx.trans hxe)
+        _ ≤ (exp (-20) + ε) * Li x := hY x (by linarith)
+    have hLy : Li y / 2 ≤ Li x / 2 := by linarith
+    have herr' : CLO * y * exp (-cLO * (Module.finrank ℚ L : ℝ) ^ (-(1 : ℝ) / 2) * √(log y)) ≤
+        ε * Li x := herr.trans (mul_le_mul_of_nonneg_left hLix hε0.le)
+    calc _ ≤ exceptionalTerm L y / 2 + CLO * y *
+          exp (-cLO * (Module.finrank ℚ L : ℝ) ^ (-(1 : ℝ) / 2) * √(log y)) := hch
+      _ ≤ (exp (-20) + ε) * Li x / 2 + ε * Li x := by linarith
+      _ ≤ (exp (-20) / 2 + δ) * Li x := by
+        have : 0 ≤ Li x := hLx0
+        rw [hε]; nlinarith
+  have hLi2 : Li (x / 2) ≤ Li x := Li_mono (by linarith) (by linarith)
+  refine ⟨key x (by linarith) le_rfl, ?_⟩
+  have := key (x / 2) le_rfl (by linarith)
+  exact this
 
 /-- **Stark numerics** (PDF p. 42, "`c_St (2d)! ln|Δ_L| = L_N(1/3, 1/3 + o(1)) ≪ (1/20) ln x_ch`
 (since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
