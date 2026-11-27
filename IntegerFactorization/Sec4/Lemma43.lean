@@ -4406,6 +4406,46 @@ theorem small_partner_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ
 
 /-! ### Depth-3 leaves for the second moment -/
 
+/-! ### Shift averaging along a direction (for the pair bounds) -/
+
+/-- **Shift averaging.** If `ρ` is invariant under the translations `h ↦ h − t v` (`t < T`) and
+`S + {0, …, T−1}·v ⊆ E`, then `∑_{g ∈ S} ρ f ≤ T⁻¹ ∑_{h ∈ E} ρ(h) ∑_{t<T} f(h − t v)`: each of the
+`T` shifts of `S` is a subset of `E`, and `ρ` is unchanged along the shifts. -/
+theorem shift_avg (S E : Finset (ℤ × ℤ)) (v : ℤ × ℤ) (T : ℕ) (hT : 0 < T)
+    (ρ f : ℤ × ℤ → ℝ) (hρ : ∀ h, ∀ t : ℕ, t < T → ρ (h - t • v) = ρ h)
+    (hρ0 : ∀ h, 0 ≤ ρ h) (hf0 : ∀ h, 0 ≤ f h)
+    (hSE : ∀ g ∈ S, ∀ t : ℕ, t < T → g + t • v ∈ E) :
+    ∑ g ∈ S, ρ g * f g ≤ (1 / (T : ℝ)) * ∑ h ∈ E, ρ h * ∑ t ∈ Finset.range T, f (h - t • v) := by
+  classical
+  have key : ∀ t : ℕ, t < T →
+      ∑ g ∈ S, ρ g * f g ≤ ∑ h ∈ E, ρ h * f (h - t • v) := by
+    intro t ht
+    have hinj : Function.Injective (fun g : ℤ × ℤ => g + t • v) := fun x y h => by
+      simpa using h
+    have h1 : ∑ g ∈ S, ρ g * f g = ∑ h ∈ S.image (fun g => g + t • v), ρ h * f (h - t • v) := by
+      rw [Finset.sum_image (fun x _ y _ h => hinj h)]
+      refine Finset.sum_congr rfl fun g _ => ?_
+      have e : g + t • v - t • v = g := by simp
+      rw [e, ← hρ (g + t • v) t ht, e]
+    rw [h1]
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun h _ _ => mul_nonneg (hρ0 h) (hf0 _))
+    intro h hh
+    obtain ⟨g, hg, rfl⟩ := Finset.mem_image.1 hh
+    exact hSE g hg t ht
+  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
+  have hsum : (T : ℝ) * ∑ g ∈ S, ρ g * f g ≤
+      ∑ t ∈ Finset.range T, ∑ h ∈ E, ρ h * f (h - t • v) := by
+    calc (T : ℝ) * ∑ g ∈ S, ρ g * f g = ∑ _t ∈ Finset.range T, ∑ g ∈ S, ρ g * f g := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum fun t ht => key t (Finset.mem_range.1 ht)
+  have hswap : ∑ t ∈ Finset.range T, ∑ h ∈ E, ρ h * f (h - t • v) =
+      ∑ h ∈ E, ρ h * ∑ t ∈ Finset.range T, f (h - t • v) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun h _ => (Finset.mul_sum _ _ _).symm
+  rw [hswap] at hsum
+  rw [one_div, ← div_eq_inv_mul, le_div_iff₀ hTpos]
+  linarith
+
 open Classical in
 /-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (`paper.txt:2729–2733`): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, on the interior fibres
