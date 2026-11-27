@@ -1061,6 +1061,179 @@ theorem step_6_3_rate_numeric : EvParams fun P =>
     _ ≤ 3 / 4 * L13 P.N (-3.05) := by linarith
     _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hL13
 
+/-! #### Helpers for `step_6_3_finish`: the structure of `finish` (Step 4) -/
+
+section FinishHelpers
+
+variable {P : Params}
+
+/-- The parity matrix `[v_{m₁}, …, v_{m_R}]` of a list of accepted pairs. -/
+def Vmat (σ : Setup P) (L : List (ZMod P.N × PRel)) : Fin L.length → Fin (Drow σ) → ZMod 2 :=
+  fun r i => (parity σ (L[r]).2).getD i 0
+
+/-- `x = ∑_s λ_s x⁽ˢ⁾`. -/
+def xvec {R : ℕ} (xs : Fin 3 → Fin R → ZMod 2) (lam : Fin 3 → ZMod 2) : Fin R → ZMod 2 :=
+  fun r => ∑ s, lam s * xs s r
+
+open Classical in
+/-- `T_x = {m_r : x_r = 1}`, as a set of positions. -/
+def Tset {R : ℕ} (x : Fin R → ZMod 2) : Finset ℕ :=
+  (univ.filter fun r : Fin R => x r = 1).map Fin.valEmbedding
+
+open Classical in
+/-- The relations in `T_x`. -/
+def rsOf (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) : List PRel :=
+  (List.finRange L.length).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
+
+open Classical in
+/-- The outcome of Step 4 for one `λ`: `(T_x, Y)` if Lemma 5.2 gives `β̂₁, β̂₂`. -/
+noncomputable def candOf (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) :
+    Option (Finset ℕ × ZMod P.N) :=
+  match sqrtPoly σ .one (Γpoly σ .one (rsOf L (xvec xs lam))),
+      sqrtPoly σ .two (Γpoly σ .two (rsOf L (xvec xs lam))) with
+  | some β₁, some β₂ =>
+    some (Tset (xvec xs lam),
+      Yval σ (rsOf L (xvec xs lam)) fun ι => match ι with | .one => β₁ | .two => β₂)
+  | _, _ => none
+
+open Classical in
+theorem finish_eq (σ : Setup P) (L : List (ZMod P.N × PRel)) :
+    finish σ L = match kernel3 σ (Vmat σ L) with
+      | none => none
+      | some xs => match (lambdas.filterMap (candOf σ L xs)).head? with
+        | none => none
+        | some (T, Y) =>
+          if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none :=
+  rfl
+
+theorem kernel3_spec {σ : Setup P} {R : ℕ} {V : Fin R → Fin (Drow σ) → ZMod 2}
+    {xs : Fin 3 → Fin R → ZMod 2} (h : kernel3 σ V = some xs) :
+    LinearIndependent (ZMod 2) xs ∧ ∀ s, ∑ r, xs s r • V r = 0 := by
+  unfold kernel3 at h
+  split_ifs at h with hex
+  · obtain rfl := Option.some.inj h
+    exact hex.choose_spec
+  · cases h
+
+/-- Three independent null vectors exist once `R ≥ D + 3` (`R_tot = D_row + 3`). -/
+theorem exists_kernel3 {R D : ℕ} (V : Fin R → Fin D → ZMod 2) (h : D + 3 ≤ R) :
+    ∃ x : Fin 3 → Fin R → ZMod 2, LinearIndependent (ZMod 2) x ∧ ∀ s, ∑ r, x s r • V r = 0 := by
+  classical
+  let f : (Fin R → ZMod 2) →ₗ[ZMod 2] (Fin D → ZMod 2) := Fintype.linearCombination (ZMod 2) V
+  have hf : ∀ x, f x = ∑ r, x r • V r := fun x => Fintype.linearCombination_apply _ _ _
+  have h1 := LinearMap.finrank_range_add_finrank_ker f
+  have h2 : Module.finrank (ZMod 2) (LinearMap.range f) ≤ D := by
+    calc _ ≤ Module.finrank (ZMod 2) (Fin D → ZMod 2) := Submodule.finrank_le _
+      _ = D := by simp
+  have h3 : Module.finrank (ZMod 2) (Fin R → ZMod 2) = R := by simp
+  have h4 : 3 ≤ Module.finrank (ZMod 2) (LinearMap.ker f) := by omega
+  let b := Module.finBasis (ZMod 2) (LinearMap.ker f)
+  let e : Fin 3 → Fin (Module.finrank (ZMod 2) (LinearMap.ker f)) := Fin.castLE h4
+  refine ⟨fun s => ((b (e s) : LinearMap.ker f) : Fin R → ZMod 2), ?_, fun s => ?_⟩
+  · have hli : LinearIndependent (ZMod 2) (fun s => b (e s)) :=
+      b.linearIndependent.comp e (Fin.castLE_injective h4)
+    exact hli.map' (LinearMap.ker f).subtype (Submodule.ker_subtype _)
+  · have := LinearMap.mem_ker.1 (b (e s)).2
+    rwa [hf] at this
+
+/-- A nonzero `λ` gives a nonzero `x` when the `x⁽ˢ⁾` are independent, so `T_x ≠ ∅`. -/
+theorem exists_xvec_eq_one {R : ℕ} {xs : Fin 3 → Fin R → ZMod 2}
+    (hli : LinearIndependent (ZMod 2) xs) {lam : Fin 3 → ZMod 2} (hlam : lam ∈ lambdas) :
+    ∃ r, xvec xs lam r = 1 := by
+  by_contra hcon
+  push_neg at hcon
+  have h0 : ∀ r, xvec xs lam r = 0 := fun r => by
+    have h := hcon r
+    generalize xvec xs lam r = a at h ⊢
+    revert a; decide
+  have hsum : ∑ s, lam s • xs s = 0 := by
+    funext r
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    exact h0 r
+  have hz := Fintype.linearIndependent_iff.1 hli lam hsum
+  have hne : ∃ s, lam s ≠ 0 := by
+    simp only [lambdas, List.mem_cons, List.not_mem_nil, or_false] at hlam
+    rcases hlam with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  obtain ⟨s, hs⟩ := hne
+  exact hs (hz s)
+
+theorem mem_Tset {R : ℕ} {x : Fin R → ZMod 2} {i : ℕ} :
+    i ∈ Tset x ↔ ∃ r : Fin R, x r = 1 ∧ (r : ℕ) = i := by
+  classical
+  simp [Tset]
+
+theorem candOf_fst {σ : Setup P} {L : List (ZMod P.N × PRel)}
+    {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
+    (h : candOf σ L xs lam = some (T, Y)) : T = Tset (xvec xs lam) := by
+  classical
+  unfold candOf at h
+  split at h
+  · exact (Prod.mk.inj (Option.some.inj h)).1.symm
+  · cases h
+
+/-- Properties of `finish` that follow from its definition. -/
+theorem finish_spec_of_some (σ : Setup P) (L : List (ZMod P.N × PRel)) {T : Finset ℕ}
+    {Y : ZMod P.N} (h : finish σ L = some (T, Y)) :
+    T.Nonempty ∧ (∀ i ∈ T, i < L.length) ∧ IsUnit Y ∧
+      Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
+  classical
+  rw [finish_eq] at h
+  split at h
+  · cases h
+  · rename_i xs hk
+    split at h
+    · cases h
+    · rename_i T' Y' hh
+      split_ifs at h with hc
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+      obtain ⟨lam, hlam, hcand⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hh)
+      have hT := candOf_fst hcand
+      refine ⟨?_, ?_, hc.1, hc.2⟩
+      · obtain ⟨r, hr⟩ := exists_xvec_eq_one (kernel3_spec hk).1 hlam
+        exact ⟨r, hT ▸ mem_Tset.2 ⟨r, hr, rfl⟩⟩
+      · intro i hi
+        obtain ⟨r, -, rfl⟩ := mem_Tset.1 (hT ▸ hi)
+        exact r.2
+
+/-- The data of an accepted list: units `w_m` with `accept rel_m` in the support of the trial. -/
+def AccList (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
+  ∀ x ∈ L, IsUnit x.1 ∧ (trialLaw σ x.1).Supp (.accept x.2)
+
+end FinishHelpers
+
+/-- **T6.3 step (finish, candidates)** (`paper.txt:3934–3948`). On a good setup and `R_tot`
+accepted relations with three independent null vectors `x⁽¹⁾, x⁽²⁾, x⁽³⁾`, some nonzero `λ`
+gives `β̂₁, β̂₂`: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1), the
+degree-`>1` ideals contribute `0`, each spawned child cancels the odd valuation), `λ ↦
+([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2` (`CertOK`), so some
+`λ ≠ 0` has image `0`, `Γ_{T_x,ι} ∈ (K_ι^×)²`, and Lemma 5.2 (`lemma_5_2_bound`) returns `β̂_ι`
+(`β̂² ≡ Γ̃ (mod f̃)`, `deg β̂ < d`; the tuned bounds `y_{s,a} ≤ y(j)`, `y_r ≤ B` of Lemma 2.8(4)
+enter through `P.Spec`). -/
+theorem step_6_3_finish_cand : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
+      ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
+        (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
+        ∃ lam ∈ lambdas, (candOf σ L xs lam).isSome := by
+  sorry
+
+/-- **T6.3 step (finish, `Y`)** (`paper.txt:3948–3951`, (6.1)). For every `λ` for which Step 4 got
+`β̂₁, β̂₂`, the returned `Y` passes the check: the exponents `Ẽ_s, Ũ_p` are even (they are sums of
+parity coordinates of the null vectors), every inverted factor is coprime to `N`
+(`DescentReady`, the node checks, `p ≤ B <` all prime factors of `N`), applying
+`φ_ι : θ_ι ↦ c_{ι,d} m_N` to `β̂_ι² ≡ Γ̃_{x,ι} (mod f̃_ι)` and to the relations (6.1) of the
+accepted trials (the descent trees satisfy (6.1), `AccList`) gives `Y² ≡ ∏_{T_x} w_m (mod N)`,
+and `Y` is a unit since the `w_m` are. -/
+theorem step_6_3_finish_Y : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
+      ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
+        (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
+        ∀ lam ∈ lambdas, ∀ T Y, candOf σ L xs lam = some (T, Y) →
+          IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
+  sorry
+
 /-- **T6.3 step (Step 4)** (`paper.txt:3934–3951`). On a good setup, Step 4 succeeds on any
 `R_tot` accepted relations: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1)),
 `λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
@@ -1070,7 +1243,46 @@ theorem step_6_3_finish : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
       (σ : Setup P), σ.Good → ((outerPhase P palg hpalg).blind σ).FinishSpec := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := step_6_3_finish_cand
+  obtain ⟨N₂, h2⟩ := step_6_3_finish_Y
+  refine ⟨max N₁ N₂, fun P hP hN hB _ palg hpalg σ hσ => ?_⟩
+  have hc := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ
+  have hy := h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ
+  intro L hlen hacc
+  have hlen' : L.length = Rtot σ := hlen
+  have hacc' : AccList σ L := by
+    intro x hx
+    obtain ⟨hu, ω₁, hω⟩ := hacc x hx
+    refine ⟨hu, ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).1, ?_⟩
+    have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
+    rw [← hω']
+    exact List.getElem_mem _
+  -- three independent null vectors exist, since `R_tot = D_row + 3`
+  have hex := exists_kernel3 (Vmat σ L) (by rw [hlen']; simp [Rtot])
+  have hk : kernel3 σ (Vmat σ L) = some hex.choose := by
+    unfold kernel3; rw [dif_pos hex]
+  obtain ⟨hli, hker⟩ := hex.choose_spec
+  -- some `λ` has both square roots
+  obtain ⟨lam, hlam, hsome⟩ := hc L hlen' hacc' hex.choose hli hker
+  obtain ⟨⟨T, Y⟩, hTY⟩ := Option.isSome_iff_exists.1 hsome
+  have hmem : (T, Y) ∈ lambdas.filterMap (candOf σ L hex.choose) :=
+    List.mem_filterMap.2 ⟨lam, hlam, hTY⟩
+  -- the first such `λ` is the one `finish` uses
+  obtain ⟨⟨T', Y'⟩, hhead⟩ : ∃ c, (lambdas.filterMap (candOf σ L hex.choose)).head? = some c := by
+    cases hl : lambdas.filterMap (candOf σ L hex.choose) with
+    | nil => rw [hl] at hmem; exact absurd hmem List.not_mem_nil
+    | cons c l => exact ⟨c, rfl⟩
+  obtain ⟨lam', hlam', hT'⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hhead)
+  have hcheck := hy L hlen' hacc' hex.choose hli hker lam' hlam' T' Y' hT'
+  have hfin : finish σ L = some (T', Y') := by
+    rw [finish_eq, hk]
+    dsimp only
+    rw [hhead]
+    dsimp only
+    exact if_pos hcheck
+  obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some σ L hfin
+  exact ⟨T', Y', hfin, hne, fun i hi => by have := hlt i hi; rw [hlen'] at this; exact this, hu, hsq⟩
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
