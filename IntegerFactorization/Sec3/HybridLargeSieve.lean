@@ -1,17 +1,209 @@
 import IntegerFactorization.ClassicalInputs
+import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Lemma 3.2 — explicit hybrid large sieve (`paper.txt:1131–1236`) — item L3.2
+
+Proof (PDF p. 16), with one change of route: the paper's Plancherel identity on `ℝ` for the
+step function `g` is replaced by Parseval for Fourier series on an interval `(a, b]` containing
+the support of `g` (`hasSum_sq_fourierCoeffOn`), averaged over the shifts `t ↦ t + 2πk/(b-a)`.
+This gives the same bound `∫_{-U}^{U} |ĝ|² ≤ 2π ∫ |g|²`. We obtain the constant `45 < 120`.
+
+* `sobolev_sup` — (3.1).
+* `hasDerivAt_hybridSum` — `A'(χ, it) = A_{(-i ln n) a_n}(χ, it)`.
+* `mean_value` — `∑_r ∑*_χ ∫_{-U}^{U} |A(χ,it)|² dt ≤ 15 (X + Q²U) ∑ |a_n|²` for `U ≥ 4`, from
+  `stepG_fourier` (`ĝ = A · δ sinc(tδ/2)`, `δ = 1/U`), `sinc_lower`, `bessel_shift`,
+  `stepG_LS` (Prop 2.6(4) pointwise in `η`) and `stepG_int`.
 -/
 
 namespace IntegerFactorization
 
-open Real
+open Real MeasureTheory
 
 /-- `A(χ, it) = ∑_{n ≤ X} a_n χ(n) n^{−it}`. -/
 noncomputable def hybridSum {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharacter ℂ r) (t : ℝ) :
     ℂ :=
   ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t))
+
+/-- The step function `g(η) = ∑_{n ≤ X} c_n 1[|ln n − η| ≤ δ/2]` (paper: `∑_{|ln n−ξ| ≤ 1/(2U)} c_n`,
+PDF p. 16). -/
+noncomputable def stepG (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (η : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 X, (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => c n) η
+
+/-- Finite sums of interval-integrable real functions, in pointwise form. -/
+lemma iiSum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {A B : ℝ}
+    (h : ∀ i ∈ s, IntervalIntegrable (f i) volume A B) :
+    IntervalIntegrable (fun x => ∑ i ∈ s, f i x) volume A B := by
+  have := IntervalIntegrable.sum s h
+  convert this using 1
+  ext x; simp
+
+/-- `d/dt A(χ, it) = ∑ (−i ln n) a_n χ(n) n^{−it}` (PDF p. 16, `A′`). -/
+lemma hasDerivAt_hybridSum {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharacter ℂ r) (t : ℝ) :
+    HasDerivAt (hybridSum X a χ)
+      (hybridSum X (fun n => -(Complex.I * (Real.log n : ℂ)) * a n) χ t) t := by
+  sorry
+
+/-- **(3.1)** Sobolev: for `F ∈ C¹`, `λ ≥ 1`, `|t₀| ≤ T`,
+`|F(t₀)|² ≤ 2λ ∫_{-U}^{U} |F|² + λ⁻¹ ∫_{-U}^{U} |F′|²`, `U = T + 1` (PDF p. 16). -/
+lemma sobolev_sup (F F' : ℝ → ℂ) (hF : ∀ t, HasDerivAt F (F' t) t) (hF' : Continuous F')
+    (T lam : ℝ) (hlam : 1 ≤ lam) (t₀ : ℝ) (ht₀ : t₀ ∈ Set.Icc (-T) T) :
+    ‖F t₀‖ ^ 2 ≤ 2 * lam * (∫ t in (-(T + 1))..(T + 1), ‖F t‖ ^ 2) +
+      lam⁻¹ * ∫ t in (-(T + 1))..(T + 1), ‖F' t‖ ^ 2 := by
+  sorry
+
+/-- `sinc x ≥ 15/16` for `|x| ≤ 1/2` (paper: `|K̂_U| ≥ 9/10`, PDF p. 16). -/
+lemma sinc_lower {x : ℝ} (hx : |x| ≤ 1 / 2) : 15 / 16 ≤ sinc x := by
+  sorry
+
+/-- `ĝ(t) = ∫ g(η) e^{−iηt} dη = A(χ, it) · δ sinc(tδ/2)` for `c_n = a_n χ(n)`
+(paper: `K̂_U(t) ∑ c_n n^{−it}` is the Fourier transform of `∑ c_n K_U(ξ − ln n)`, PDF p. 16). -/
+lemma stepG_fourier {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharacter ℂ r) {δ : ℝ} (hδ : 0 < δ)
+    (t : ℝ) :
+    ∫ η in (-(δ / 2))..(log X + δ / 2),
+        stepG X δ (fun n => a n * χ (n : ZMod r)) η * Complex.exp (-(η * t * Complex.I)) =
+      hybridSum X a χ t * (δ * sinc (t * δ / 2) : ℝ) := by
+  sorry
+
+/-- Bessel/Parseval on `(a, b]`, averaged over shifts: if `Φ = ĝ` with `g ∈ L²(a, b]` then
+`∫_{-U}^{U} |Φ|² ≤ 2π ∫_a^b |g|²` (replaces Plancherel, PDF p. 16). -/
+lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ) (hg : MemLp g 2 (volume.restrict (Set.Ioc a b)))
+    (Φ : ℝ → ℂ) (hΦc : Continuous Φ)
+    (hΦ : ∀ t, Φ t = ∫ η in a..b, g η * Complex.exp (-(η * t * Complex.I))) (U : ℝ) :
+    ∫ t in (-U)..U, ‖Φ t‖ ^ 2 ≤ 2 * π * ∫ η in a..b, ‖g η‖ ^ 2 := by
+  sorry
+
+/-- `stepG` is in `L²` on any `(a, b]`. -/
+lemma stepG_memLp (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (a b : ℝ) :
+    MemLp (stepG X δ c) 2 (volume.restrict (Set.Ioc a b)) := by
+  sorry
+
+/-- Prop 2.6(4) pointwise in `η`: the `n` with `|ln n − η| ≤ δ/2` form an interval of
+`L ≤ x(e^δ − 1) + 1` integers, `x = e^{η−δ/2} ≤ X`, and `e^δ − 1 ≤ 2δ` (PDF p. 16). -/
+lemma stepG_LS (hLS : LargeSieve) (Q X : ℕ) (hQ : 1 ≤ Q) {δ : ℝ} (hδ : 0 < δ) (hδ' : δ ≤ 1 / 4)
+    (a : ℕ → ℂ) (η : ℝ) :
+    ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ‖stepG X δ (fun n => a n * χ (n : ZMod r)) η‖ ^ 2 ≤
+      (2 * δ * X + (Q : ℝ) ^ 2) *
+        ∑ n ∈ Finset.Icc 1 X,
+          ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η := by
+  sorry
+
+/-- `∫_{-δ/2}^{ln X + δ/2} ∑_n |a_n|² 1[|ln n − η| ≤ δ/2] dη = δ ∑ |a_n|²`. -/
+lemma stepG_int (X : ℕ) {δ : ℝ} (hδ : 0 < δ) (a : ℕ → ℂ) :
+    ∫ η in (-(δ / 2))..(log X + δ / 2), ∑ n ∈ Finset.Icc 1 X,
+        ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η =
+      δ * ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 := by
+  sorry
+
+/-- Mean-value form (the `L²`-integral sum, PDF p. 16; the paper gets `16`):
+`∑_r ∑*_χ ∫_{-U}^{U} |A(χ,it)|² dt ≤ 15 (X + Q²U) ∑ |a_n|²` for `U ≥ 4`. -/
+lemma mean_value (hLS : LargeSieve) (Q X : ℕ) (U : ℝ) (a : ℕ → ℂ) (hQ : 1 ≤ Q) (hU : 4 ≤ U) :
+    ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ∫ t in (-U)..U, ‖hybridSum X a χ t‖ ^ 2 ≤
+      15 * (X + (Q : ℝ) ^ 2 * U) * ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 := by
+  have hU0 : 0 < U := by linarith
+  set δ : ℝ := 1 / U with hδ_def
+  have hδ : 0 < δ := by positivity
+  have hδ' : δ ≤ 1 / 4 := by
+    rw [hδ_def]; exact one_div_le_one_div_of_le (by norm_num) hU
+  have hδU : δ * U = 1 := by rw [hδ_def]; field_simp
+  have hlogX : 0 ≤ log (X : ℝ) := Real.log_natCast_nonneg X
+  set A : ℝ := -(δ / 2) with hA
+  set B : ℝ := log X + δ / 2 with hB
+  have hAB : A < B := by rw [hA, hB]; linarith
+  set S : ℝ := ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun n _ => by positivity
+  set ind : ℝ → ℝ := fun η => ∑ n ∈ Finset.Icc 1 X,
+    ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η
+    with hind
+  -- the `L²` norm of `g_χ`
+  set G : (r : ℕ) → DirichletCharacter ℂ r → ℝ → ℝ :=
+    fun r χ η => ‖stepG X δ (fun n => a n * χ (n : ZMod r)) η‖ ^ 2 with hG
+  have hGi : ∀ r (χ : DirichletCharacter ℂ r), IntervalIntegrable (G r χ) volume A B := by
+    intro r χ
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hAB.le]
+    exact (stepG_memLp X δ _ A B).integrable_norm_pow two_ne_zero
+  -- per character: `∫|A|² ≤ (256/225) U² · 2π ∫ |g|²`
+  have hchar : ∀ r (χ : DirichletCharacter ℂ r),
+      ∫ t in (-U)..U, ‖hybridSum X a χ t‖ ^ 2 ≤
+        256 / 225 * U ^ 2 * (2 * π * ∫ η in A..B, G r χ η) := by
+    intro r χ
+    set Φ : ℝ → ℂ := fun t => hybridSum X a χ t * (δ * sinc (t * δ / 2) : ℝ) with hΦ
+    have hFc : Continuous (hybridSum X a χ) :=
+      continuous_iff_continuousAt.mpr fun t => (hasDerivAt_hybridSum X a χ t).continuousAt
+    have hΦc : Continuous Φ := by
+      refine hFc.mul (Complex.continuous_ofReal.comp ?_)
+      exact continuous_const.mul (continuous_sinc.comp (by fun_prop))
+    have hpt : ∀ t ∈ Set.Icc (-U) U,
+        ‖hybridSum X a χ t‖ ^ 2 ≤ 256 / 225 * U ^ 2 * ‖Φ t‖ ^ 2 := by
+      intro t ht
+      have hx : |t * δ / 2| ≤ 1 / 2 := by
+        rw [abs_div, abs_mul, abs_of_pos hδ, abs_two]
+        have : |t| ≤ U := abs_le.mpr ⟨ht.1, ht.2⟩
+        rw [div_le_div_iff_of_pos_right two_pos]
+        calc |t| * δ ≤ U * δ := by gcongr
+          _ = 1 := by rw [mul_comm]; exact hδU
+      have hs := sinc_lower hx
+      have hs0 : 0 ≤ δ * sinc (t * δ / 2) := by positivity
+      have hnorm : ‖Φ t‖ = ‖hybridSum X a χ t‖ * (δ * sinc (t * δ / 2)) := by
+        rw [hΦ, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hs0]
+      rw [hnorm, mul_pow, mul_pow]
+      have h1 : 1 ≤ 256 / 225 * U ^ 2 * (δ ^ 2 * sinc (t * δ / 2) ^ 2) := by
+        have : U ^ 2 * δ ^ 2 = 1 := by rw [← mul_pow, mul_comm, hδU, one_pow]
+        have h2 : (15 / 16) ^ 2 ≤ sinc (t * δ / 2) ^ 2 := by gcongr
+        nlinarith
+      nlinarith [sq_nonneg ‖hybridSum X a χ t‖]
+    calc ∫ t in (-U)..U, ‖hybridSum X a χ t‖ ^ 2
+        ≤ ∫ t in (-U)..U, 256 / 225 * U ^ 2 * ‖Φ t‖ ^ 2 := by
+          refine intervalIntegral.integral_mono_on (by linarith) ?_ ?_ hpt
+          · exact (hFc.norm.pow 2).intervalIntegrable _ _
+          · exact (continuous_const.mul (hΦc.norm.pow 2)).intervalIntegrable _ _
+      _ = 256 / 225 * U ^ 2 * ∫ t in (-U)..U, ‖Φ t‖ ^ 2 := intervalIntegral.integral_const_mul _ _
+      _ ≤ 256 / 225 * U ^ 2 * (2 * π * ∫ η in A..B, G r χ η) := by
+          gcongr
+          exact bessel_shift hAB _ (stepG_memLp X δ _ A B) Φ hΦc
+            (fun t => (stepG_fourier X a χ hδ t).symm) U
+  -- sum over characters, then the large sieve pointwise in `η`
+  have hsumG : ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ∫ η in A..B, G r χ η ≤
+      (2 * δ * X + (Q : ℝ) ^ 2) * (δ * S) := by
+    have hindi : IntervalIntegrable ind volume A B := by
+      refine iiSum _ fun n _ => ?_
+      refine IntervalIntegrable.const_mul ?_ _
+      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hAB.le]
+      exact (integrableOn_const (C := (1 : ℝ)) (s := Set.Ioc A B) (μ := volume)
+        measure_Ioc_lt_top.ne).indicator
+        measurableSet_Icc
+    calc ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ∫ η in A..B, G r χ η
+        = ∫ η in A..B, ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, G r χ η := by
+          rw [intervalIntegral.integral_finsetSum]
+          · refine Finset.sum_congr rfl fun r _ => ?_
+            rw [intervalIntegral.integral_finsetSum fun χ _ => hGi r χ]
+          · exact fun r _ => iiSum _ fun χ _ => hGi r χ
+      _ ≤ ∫ η in A..B, (2 * δ * X + (Q : ℝ) ^ 2) * ind η := by
+          refine intervalIntegral.integral_mono_on hAB.le ?_ (hindi.const_mul _) ?_
+          · exact iiSum _ fun r _ => iiSum _ fun χ _ => hGi r χ
+          · intro η _
+            exact stepG_LS hLS Q X hQ hδ hδ' a η
+      _ = (2 * δ * X + (Q : ℝ) ^ 2) * (δ * S) := by
+          rw [intervalIntegral.integral_const_mul, hind, stepG_int X hδ a]
+  calc ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ∫ t in (-U)..U, ‖hybridSum X a χ t‖ ^ 2
+      ≤ ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+          256 / 225 * U ^ 2 * (2 * π * ∫ η in A..B, G r χ η) :=
+        Finset.sum_le_sum fun r _ => Finset.sum_le_sum fun χ _ => hchar r χ
+    _ = 256 / 225 * U ^ 2 * (2 * π) *
+          ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ∫ η in A..B, G r χ η := by
+        simp only [Finset.mul_sum]; ring_nf
+    _ ≤ 256 / 225 * U ^ 2 * (2 * π) * ((2 * δ * X + (Q : ℝ) ^ 2) * (δ * S)) := by
+        gcongr
+    _ = 512 * π / 225 * (2 * X + (Q : ℝ) ^ 2 * U) * S := by
+        rw [hδ_def]; field_simp; ring
+    _ ≤ 15 * (X + (Q : ℝ) ^ 2 * U) * S := by
+        have hπ := Real.pi_lt_d2
+        have : (0 : ℝ) ≤ (Q : ℝ) ^ 2 * U := by positivity
+        have hX0 : (0 : ℝ) ≤ X := Nat.cast_nonneg X
+        gcongr ?_ * S
+        nlinarith
 
 /-- **L3.2** `∑_{r ≤ Q} ∑*_χ sup_{|t| ≤ T} |A(χ,it)|² ≤ 120 ln(eX)(X + Q²(T+1)) ∑|a_n|²`. -/
 theorem lemma_3_2 (hLS : LargeSieve) (Q X : ℕ) (T : ℝ) (a : ℕ → ℂ)
@@ -20,6 +212,59 @@ theorem lemma_3_2 (hLS : LargeSieve) (Q X : ℕ) (T : ℝ) (a : ℕ → ℂ)
         sSup ((fun t => ‖hybridSum X a χ t‖ ^ 2) '' Set.Icc (-T) T) ≤
       120 * log (exp 1 * X) * (X + (Q : ℝ) ^ 2 * (T + 1)) *
         ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 := by
-  sorry
+  set lam := log (exp 1 * X) with hlam_def
+  have hX0 : (0 : ℝ) < X := by exact_mod_cast (by omega : 0 < X)
+  have hlam : lam = 1 + log X := by
+    rw [hlam_def, Real.log_mul (exp_pos 1).ne' hX0.ne', Real.log_exp]
+  have hlogX : 0 ≤ log (X : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ X))
+  have hlam1 : 1 ≤ lam := by rw [hlam]; linarith
+  have hlam0 : 0 < lam := by linarith
+  set a' : ℕ → ℂ := fun n => -(Complex.I * (Real.log n : ℂ)) * a n with ha'
+  set W : ℝ := X + (Q : ℝ) ^ 2 * (T + 1) with hW
+  set S : ℝ := ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun n _ => by positivity
+  have hW0 : 0 ≤ W := by positivity
+  -- `|a'_n|² ≤ λ² |a_n|²`
+  have hS' : ∑ n ∈ Finset.Icc 1 X, ‖a' n‖ ^ 2 ≤ lam ^ 2 * S := by
+    rw [hS, Finset.mul_sum]
+    refine Finset.sum_le_sum fun n hn => ?_
+    obtain ⟨hn1, hnX⟩ := Finset.mem_Icc.mp hn
+    have hl0 : 0 ≤ log (n : ℝ) := Real.log_nonneg (by exact_mod_cast hn1)
+    have hlX : log (n : ℝ) ≤ log X :=
+      Real.log_le_log (by exact_mod_cast hn1) (by exact_mod_cast hnX)
+    have hnorm : ‖a' n‖ = log (n : ℝ) * ‖a n‖ := by
+      simp only [ha', norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
+        Real.norm_eq_abs, abs_of_nonneg hl0]
+    rw [hnorm, mul_pow]
+    gcongr
+    rw [hlam]; linarith
+  -- Sobolev for each character
+  have hsup : ∀ r ∈ Finset.Icc 1 Q, ∀ χ ∈ primChars r,
+      sSup ((fun t => ‖hybridSum X a χ t‖ ^ 2) '' Set.Icc (-T) T) ≤
+        2 * lam * (∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a χ t‖ ^ 2) +
+          lam⁻¹ * ∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a' χ t‖ ^ 2 := by
+    intro r _ χ _
+    refine csSup_le ((Set.nonempty_Icc.mpr (by linarith)).image _) ?_
+    rintro _ ⟨t₀, ht₀, rfl⟩
+    exact sobolev_sup _ _ (fun t => hasDerivAt_hybridSum X a χ t)
+      (continuous_iff_continuousAt.mpr fun t =>
+        (hasDerivAt_hybridSum X a' χ t).continuousAt) T lam hlam1 t₀ ht₀
+  have hU : (4 : ℝ) ≤ T + 1 := by linarith
+  have h0 := mean_value hLS Q X (T + 1) a hQ hU
+  have h1 := mean_value hLS Q X (T + 1) a' hQ hU
+  calc _ ≤ ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+        (2 * lam * (∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a χ t‖ ^ 2) +
+          lam⁻¹ * ∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a' χ t‖ ^ 2) :=
+        Finset.sum_le_sum fun r hr => Finset.sum_le_sum fun χ hχ => hsup r hr χ hχ
+    _ = 2 * lam * (∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+            ∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a χ t‖ ^ 2) +
+          lam⁻¹ * (∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+            ∫ t in (-(T + 1))..(T + 1), ‖hybridSum X a' χ t‖ ^ 2) := by
+        simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    _ ≤ 2 * lam * (15 * W * S) + lam⁻¹ * (15 * W * (lam ^ 2 * S)) := by
+        gcongr
+        exact h1.trans (by gcongr)
+    _ = 45 * lam * W * S := by field_simp; ring
+    _ ≤ 120 * lam * W * S := by gcongr; norm_num
 
 end IntegerFactorization
