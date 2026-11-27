@@ -356,7 +356,165 @@ theorem lawSpec_seq_tight {procs : List Stmt} {s t : Stmt} {fr : Frame}
     (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
     (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) (Tt a) St) :
     LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + d.lexpect Tt) (max Ss St) := by
-  sorry
+  classical
+  have hd : d.Valid := Dist.valid_of_valid_map hs.valid
+  have hL0 : ∀ x ∈ d.atoms, 0 ≤ x.1 := hd.1
+  have hTF : ∀ x ∈ d.atoms, LawSpec procs t (projf x.2) projt (k x.2) (Tt x.2) St :=
+    fun x hx => ht x.2 ⟨x.1, hx⟩
+  let 𝔽 : Finset Frame := (d.atoms.map fun x => projf x.2).toFinset
+  have h𝔽 : ∀ F ∈ 𝔽, ∃ x ∈ d.atoms, projf x.2 = F := by
+    intro F hF
+    simpa [𝔽] using hF
+  have h𝔽' : ∀ x ∈ d.atoms, projf x.2 ∈ 𝔽 := fun x hx => by
+    simp only [𝔽, List.mem_toFinset, List.mem_map]
+    exact ⟨x, hx, rfl⟩
+  have hrunF : ∀ ω o₁, execRun procs ω s fr 0 = some o₁ → ∃ x ∈ d.atoms, projf x.2 = o₁.fr := by
+    intro ω o₁ h
+    obtain ⟨w, hw⟩ := hs.supp_of_run h
+    simp only [Dist.map, List.mem_map] at hw
+    obtain ⟨x, hx, hx2⟩ := hw
+    exact ⟨x, hx, (Prod.mk.inj hx2).2⟩
+  have hmem : ∀ ω o₁, execRun procs ω s fr 0 = some o₁ → o₁.fr ∈ 𝔽 := fun ω o₁ h => by
+    obtain ⟨x, hx, hxe⟩ := hrunF ω o₁ h
+    rw [← hxe]; exact h𝔽' x hx
+  -- the events "s ends in `F` after reading exactly `n` coins"
+  let E : Frame → ℕ → Set (ℕ → Bool) := fun F n =>
+    {ω | ∃ o₁, execRun procs ω s fr 0 = some o₁ ∧ o₁.fr = F ∧ o₁.pos = n}
+  have hdec1 : ∀ F n ω ω', (∀ i < n, ω i = ω' i) → ω ∈ E F n → ω' ∈ E F n := by
+    rintro F n ω ω' h ⟨o₁, ho, hF, hn⟩
+    obtain ⟨f, hf⟩ := exists_exec_of_execRun ho
+    exact ⟨o₁, execRun_eq_of_exec (f := f)
+      (exec_congr hf fun i _ hlt => (h i (hn ▸ hlt)).symm), hF, hn⟩
+  have hdec : ∀ F n ω ω', (∀ i < n, ω i = ω' i) → (ω ∈ E F n ↔ ω' ∈ E F n) :=
+    fun F n ω ω' h => ⟨hdec1 F n ω ω' h, hdec1 F n ω' ω fun i hi => (h i hi).symm⟩
+  have hdis : ∀ F n F' n', (F ≠ F' ∨ n ≠ n') → Disjoint (E F n) (E F' n') := by
+    intro F n F' n' hne
+    refine Set.disjoint_left.2 fun ω h h' => ?_
+    obtain ⟨o₁, ho, hF, hn⟩ := h
+    obtain ⟨o₁', ho', hF', hn'⟩ := h'
+    rw [ho] at ho'
+    obtain rfl := Option.some.inj ho'
+    rcases hne with hne | hne
+    · exact hne (hF.symm.trans hF')
+    · exact hne (hn.symm.trans hn')
+  have hmE : ∀ F n, MeasurableSet (E F n) := fun F n => measurableSet_of_prefix _ n (hdec F n)
+  have hEunion : ∀ F, ∑' n, coinMeasure (E F n) =
+      ENNReal.ofReal ((d.map projf).prob (fun a => a = F)) := by
+    intro F
+    rw [← measure_iUnion (fun n n' hnn' => hdis F n F n' (Or.inr hnn')) (hmE F),
+      ← hs.prob_eq (fun a => a = F)]
+    congr 1
+    ext ω
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, E]
+    constructor
+    · rintro ⟨n, o₁, h1, h2, h3⟩
+      exact ⟨o₁, h1, h2⟩
+    · rintro ⟨o₁, h1, h2⟩
+      exact ⟨o₁.pos, o₁, h1, h2, rfl⟩
+  have hprobF : ∀ F, ENNReal.ofReal ((d.map projf).prob (fun a => a = F)) =
+      (d.atoms.map fun x => if projf x.2 = F then ENNReal.ofReal x.1 else 0).sum :=
+    fun F => Dist.ofReal_prob_map_eq d hL0 projf F
+  have hmeasG : ∀ (P : β → Prop) F,
+      MeasurableSet {ω' : ℕ → Bool | ∃ o₂, execRun procs ω' t F 0 = some o₂ ∧ P (projt o₂)} :=
+    fun P F => measurableSet_run procs t F 0 _
+  refine ⟨Dist.valid_bind hd fun a ha => (ht a ha).valid, fun P => ?_, ?_, ?_, ?_⟩
+  · -- law
+    have hev : {ω | ∃ o, execRun procs ω (.seq s t) fr 0 = some o ∧ P (projt o)} =
+        ⋃ F ∈ 𝔽, ⋃ n, E F n ∩ coinShift n ⁻¹'
+          {ω' | ∃ o₂, execRun procs ω' t F 0 = some o₂ ∧ P (projt o₂)} := by
+      ext ω
+      simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq, E,
+        exists_prop]
+      constructor
+      · rintro ⟨o, ho, hP⟩
+        obtain ⟨o₁, o₂, h1, h2, rfl⟩ := (execRun_seq_eq_some procs ω s t fr o).1 ho
+        refine ⟨o₁.fr, hmem ω o₁ h1, o₁.pos, ⟨o₁, h1, rfl, rfl⟩, o₂, h2, ?_⟩
+        rwa [← hproj ⟨o₂.fr, o₂.pos + o₁.pos, o₁.time + o₂.time, max o₁.space o₂.space⟩ o₂ rfl]
+      · rintro ⟨F, hF, n, ⟨o₁, h1, rfl, rfl⟩, o₂, h2, hP⟩
+        refine ⟨_, (execRun_seq_eq_some procs ω s t fr _).2 ⟨o₁, o₂, h1, h2, rfl⟩, ?_⟩
+        rwa [hproj ⟨o₂.fr, o₂.pos + o₁.pos, o₁.time + o₂.time, max o₁.space o₂.space⟩ o₂ rfl]
+    rw [hev, measure_decomp 𝔽 E hdec hdis _ (hmeasG P)]
+    simp only [hEunion, hprobF]
+    rw [Dist.fiber_sum_eq d.atoms projf 𝔽
+      (fun F => coinMeasure {ω' | ∃ o₂, execRun procs ω' t F 0 = some o₂ ∧ P (projt o₂)}) h𝔽']
+    have hpr : (d.bind k).prob P = d.expect fun a => (k a).prob P := Dist.expect_bind d k _
+    rw [hpr, Dist.ofReal_expect_eq d hL0 _
+      (fun x hx => Dist.prob_nonneg (hTF x hx).valid.1 P)]
+    congr 1
+    refine List.map_congr_left fun x hx => ?_
+    rw [← (hTF x hx).prob_eq P]
+  · -- halts a.e.
+    have hN : ∀ F ∈ 𝔽, coinMeasure {ω' | execRun procs ω' t F 0 = none} = 0 := by
+      intro F hF
+      obtain ⟨x, hx, rfl⟩ := h𝔽 F hF
+      have := (hTF x hx).halts_ae
+      simpa only [outTime_eq_top_iff] using this
+    have hS0 : coinMeasure {ω | execRun procs ω s fr 0 = none} = 0 := by
+      have := hs.halts_ae
+      simpa only [outTime_eq_top_iff] using this
+    have hsub : {ω | outTime procs ω (.seq s t) fr 0 = ⊤} ⊆
+        {ω | execRun procs ω s fr 0 = none} ∪ ⋃ F ∈ 𝔽, ⋃ n, E F n ∩ coinShift n ⁻¹'
+          {ω' | execRun procs ω' t F 0 = none} := by
+      intro ω hω
+      simp only [Set.mem_ofPred_eq, outTime_eq_top_iff] at hω
+      rcases h1 : execRun procs ω s fr 0 with _ | o₁
+      · exact Or.inl h1
+      · refine Or.inr ?_
+        simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq, E,
+          exists_prop]
+        refine ⟨o₁.fr, hmem ω o₁ h1, o₁.pos, ⟨o₁, h1, rfl, rfl⟩, ?_⟩
+        by_contra hne
+        obtain ⟨o₂, ho₂⟩ := Option.ne_none_iff_exists'.1 hne
+        have := (execRun_seq_eq_some procs ω s t fr _).2 ⟨o₁, o₂, h1, ho₂, rfl⟩
+        rw [hω] at this
+        exact absurd this (by simp)
+    refine measure_mono_null hsub (measure_union_null hS0 ?_)
+    rw [measure_decomp 𝔽 E hdec hdis _ (fun F => measurableSet_run_none procs t F 0)]
+    exact Finset.sum_eq_zero fun F hF => by rw [hN F hF, mul_zero]
+  · -- expected time
+    set g : Frame → (ℕ → Bool) → ℝ≥0∞ := fun F ω' => (outTime procs ω' t F 0 : ℝ≥0∞) with hg
+    have hgm : ∀ F, Measurable (g F) := fun F => measurable_outTime procs t F 0
+    set Y : (ℕ → Bool) → ℝ≥0∞ := fun ω =>
+      ∑ F ∈ 𝔽, ∑' n, (E F n).indicator (fun ω => g F (coinShift n ω)) ω with hY
+    have hYm : Measurable Y := Finset.measurable_sum _ fun F _ =>
+      Measurable.tsum fun n => ((hgm F).comp (measurable_coinShift n)).indicator (hmE F n)
+    have hpt : ∀ ω, (outTime procs ω (.seq s t) fr 0 : ℝ≥0∞) =
+        (outTime procs ω s fr 0 : ℝ≥0∞) + Y ω := by
+      intro ω
+      rw [outTime_seq]
+      rcases h1 : execRun procs ω s fr 0 with _ | o₁
+      · have : (outTime procs ω s fr 0 : ℝ≥0∞) = ⊤ := by simp [outTime, h1]
+        simp [this]
+      · have hω : ω ∈ E o₁.fr o₁.pos := ⟨o₁, h1, rfl, rfl⟩
+        have hYω : Y ω = g o₁.fr (coinShift o₁.pos ω) :=
+          sum_indicator_eq 𝔽 E hdis g (hmem ω o₁ h1) hω
+        simp [outTime, h1, hYω, hg]
+    calc ∫⁻ ω, (outTime procs ω (.seq s t) fr 0 : ℝ≥0∞) ∂coinMeasure
+        = ∫⁻ ω, ((outTime procs ω s fr 0 : ℝ≥0∞) + Y ω) ∂coinMeasure := by simp only [hpt]
+      _ = (∫⁻ ω, (outTime procs ω s fr 0 : ℝ≥0∞) ∂coinMeasure) + ∫⁻ ω, Y ω ∂coinMeasure :=
+          lintegral_add_right _ hYm
+      _ ≤ Ts + d.lexpect Tt := by
+        refine add_le_add hs.time_le ?_
+        rw [hY, lintegral_decomp 𝔽 E hdec g hgm]
+        simp only [hEunion, hprobF]
+        rw [Dist.fiber_sum_eq d.atoms projf 𝔽 (fun F => ∫⁻ ω, g F ω ∂coinMeasure) h𝔽']
+        unfold Dist.lexpect
+        refine List.sum_le_sum fun x hx => ?_
+        exact mul_le_mul' le_rfl (hTF x hx).time_le
+  · -- space
+    refine iSup_le fun ω => ?_
+    refine (outSpace_seq_le procs ω s t fr).trans ?_
+    have h0 : (outSpace procs ω s fr 0 : ℝ≥0∞) ≤ Ss :=
+      (le_iSup (fun ω => (outSpace procs ω s fr 0 : ℝ≥0∞)) ω).trans hs.space_le
+    rcases h1 : execRun procs ω s fr 0 with _ | o₁
+    · have : (outSpace procs ω s fr 0 : ℝ≥0∞) = ⊤ := by simp [outSpace, h1]
+      rw [this] at h0
+      exact le_max_of_le_left h0
+    · obtain ⟨x, hx, hxe⟩ := hrunF ω o₁ h1
+      have h2 := (le_iSup (fun ω' => (outSpace procs ω' t (projf x.2) 0 : ℝ≥0∞))
+        (coinShift o₁.pos ω)).trans (hTF x hx).space_le
+      rw [hxe] at h2
+      exact max_le_max h0 h2
 
 /-- `seq` with a uniform time bound for the second statement: **derived** from
 `lawSpec_seq_tight` (the average of a bound that holds on the support of a probability
