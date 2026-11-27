@@ -14,7 +14,7 @@ import IntegerFactorization.Sec5.FormField
 # Classical inputs (Proposition 2.6, PDF pp. 10–11, and AKS, §2.1, PDF pp. 7–8)
 
 Every cited classical theorem is stated here as a `Prop` and bundled in `ClassicalInputs`
-(items C0′ and C1–C9 below). Downstream results take `(hC : ClassicalInputs)` as a hypothesis;
+(items C0′ and C1–C17 below). Downstream results take `(hC : ClassicalInputs)` as a hypothesis;
 **nothing here is an axiom**. Each field is to be discharged separately.
 
 Deviations from the literal text of Prop 2.6:
@@ -66,10 +66,13 @@ def BrunTitchmarsh : Prop :=
 /-- **C3** — Prop. 2.6(2), Pólya–Vinogradov: for a primitive Dirichlet character `χ` of conductor
 `r > 1`, any `M₁ ∈ ℤ` and `L ≥ 1`, `‖∑_{M₁ < n ≤ M₁+L} χ(n)‖ < √r ln r` (strict).
 
-Citation: H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical
-Theory*, Cambridge Stud. Adv. Math. 97, CUP, 2007, Theorem 9.18 (a secondary source also calls
-the Pólya–Vinogradov inequality Thm 9.18 of this book; the exact strict form `< √r ln r` was
-not verified). See also Davenport, *Multiplicative Number Theory*, Ch. 23 (unverified). -/
+Citation (explicit form): H. Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74,
+Springer, 2000, Ch. 23 (primitive characters) and C. Pomerance, "Remarks on the
+Pólya–Vinogradov inequality", *Integers* 11 (2011), no. 4, 531–542, doi:10.1515/integ.2011.039
+(bibliographic data verified online; the exact strict constant-1 form `< √r ln r` was not
+verified in either source: citation unverified). Note: the paper cites Montgomery–Vaughan,
+*Multiplicative Number Theory I*, CUP 2007, Thm 9.18, which gives only the `≪ √r ln r` form, not
+this explicit one. -/
 def PolyaVinogradov : Prop :=
   ∀ (r : ℕ) (χ : DirichletCharacter ℂ r), 1 < r → χ.IsPrimitive →
     ∀ (M₁ : ℤ) (L : ℕ), 1 ≤ L →
@@ -134,22 +137,19 @@ def starkBox (E : Type) [Field E] [NumberField E] : Set ℂ :=
   {s | 1 - 1 / (4 * log |(discr E : ℝ)|) ≤ s.re ∧ |s.im| ≤ 1 / (4 * log |(discr E : ℝ)|)}
 
 /-- **C6** — Prop. 2.6(5)(i), Stark's lemma: there is an absolute `c_St > 0` such that for every
-number field `E` of degree `> 1`, `ζ_E` has at most one zero in the box `{Re s ≥ 1 − 1/(4 ln d_E),
-|Im s| ≤ 1/(4 ln d_E)}`; such a zero is real and simple; and if a real zero `β₀` satisfies
+number field `E` of degree `> 1`, if a real zero `β₀ < 1` of `ζ_E` in the box
+`{Re s ≥ 1 − 1/(4 ln d_E), |Im s| ≤ 1/(4 ln d_E)}` satisfies
 `β₀ ≥ 1 − 1/(c_St [E:ℚ]! ln d_E)` then `ζ_F(β₀) = 0` for a quadratic subfield `F ⊆ E`.
+(Stark's Lemma 3, that the box has at most one zero, which is real and simple, is not used by
+the formalization and is not part of this statement.)
 
 Citation: H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
 (1974), no. 2, 135–152 (publication data verified, doi:10.1007/BF01405166). The quadratic
 subfield statement is Lemma 8 there (verified via a secondary source, which gives the explicit
-form `1 − 1/(8 n_k! g_k) ≤ β`); the at-most-one/real/simple statement is Lemma 3 (as cited in
-the paper; unverified). -/
+form `1 − 1/(8 n_k! g_k) ≤ β`). -/
 def StarkLemma : Prop :=
   ∃ cSt > (0 : ℝ), ∀ (E : Type) [Field E] [NumberField E], 1 < Module.finrank ℚ E →
-    -- at most one zero in Stark's box,
-    ({s | s ∈ starkBox E ∧ s ≠ 1 ∧ dzeta E s = 0} : Set ℂ).Subsingleton ∧
-    -- which is real and simple,
-    (∀ s, s ∈ starkBox E → s ≠ 1 → dzeta E s = 0 → s.im = 0 ∧ deriv (dzeta E) s ≠ 0) ∧
-    -- and comes from a quadratic subfield if it is very close to `1`.
+    -- a zero of `ζ_E` in the box very close to `1` comes from a quadratic subfield.
     (∀ β : ℝ, (β : ℂ) ∈ starkBox E → β < 1 → dzeta E β = 0 →
       1 - 1 / (cSt * (Module.finrank ℚ E).factorial * log |(discr E : ℝ)|) ≤ β →
       ∃ F : IntermediateField ℚ E, Module.finrank ℚ F = 2 ∧ dzeta F β = 0)
@@ -343,16 +343,17 @@ def DiscIndexFormula : Prop :=
         (Submodule.span ℤ (Set.range b)).toAddSubgroup : ℕ) : ℚ) ^ 2 * Algebra.discr ℚ b
 
 /-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
-`ζ_K` (C0′) and the quadratic factorization of `ζ_F` (C9) that it uses implicitly, and the AKS
-primality test of §2.1 (C8). -/
+`ζ_K` (C0′), the further inputs C8–C16 (AKS primality test of §2.1 (C8), the quadratic
+factorization of `ζ_F` (C9), and the rest, see the fields below) and the discriminant-index
+formula (C17, `discIndex`). -/
 structure ClassicalInputs : Prop where
   /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (Davenport, MNT, Ch. 18). -/
   pnt : PNTWithError
   /-- C2, Prop. 2.6(1): `π(u+h) − π(u) < 2h/ln h` (Montgomery–Vaughan,
   Mathematika 20 (1973), 119–134, Thm 2). -/
   brunTitchmarsh : BrunTitchmarsh
-  /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Montgomery–Vaughan, MNT I,
-  Thm 9.18). -/
+  /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Davenport Ch. 23; Pomerance 2011;
+  the paper cites Montgomery–Vaughan Thm 9.18, only a `≪` form). -/
   polyaVinogradov : PolyaVinogradov
   /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14). -/
   landauPage : LandauPage

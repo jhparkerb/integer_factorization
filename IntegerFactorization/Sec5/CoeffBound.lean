@@ -2,6 +2,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Analysis.Polynomial.CauchyBound
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import IntegerFactorization.Sec5.FormField
+import IntegerFactorization.Sec5.DiscBound
 
 /-!
 # Lagrange-interpolation coefficient bound (Lemma 5.2, PDF p. 43)
@@ -101,18 +102,9 @@ open NumberField
 
 variable (F : FormField)
 
-theorem cb_ftil_degree_lt : (∑ i ∈ Finset.range F.d,
-    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
-  rw [Finset.sum_range]
-  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
-
-theorem cb_ftil_monic : F.ftil.Monic := by
-  unfold FormField.ftil
-  exact monic_X_pow_add (F.cb_ftil_degree_lt)
-
 theorem cb_ftil_degree : F.ftil.degree = F.d := by
   unfold FormField.ftil
-  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.cb_ftil_degree_lt),
+  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt),
     degree_X_pow]
 
 theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
@@ -152,7 +144,7 @@ theorem cb_nodal (hF : F.Hyp) :
       F.ftil.map (Int.castRingHom ℂ) := by
   have hcard : (Finset.univ : Finset (F.K →+* ℂ)).card = F.d := by
     rw [Finset.card_univ, NumberField.Embeddings.card F.K ℂ]; exact hF.2.1
-  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.ftil_monic.map _
   have hdeg : (F.ftil.map (Int.castRingHom ℂ)).degree = F.d := by
     rw [degree_map_eq_of_injective (RingHom.injective_int _), F.cb_ftil_degree]
   have hn : (Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K))).Monic := by
@@ -192,7 +184,7 @@ theorem cb_coeff_abs_le {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| �
 /-- Cauchy bound on the roots: `‖θ_σ‖ ≤ 1 + (2M)^d`. -/
 theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
     (σ : F.K →+* ℂ) : ‖σ (F.θ : F.K)‖ ≤ 1 + (2 * (M : ℝ)) ^ F.d := by
-  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.ftil_monic.map _
   have hroot : (F.ftil.map (Int.castRingHom ℂ)).IsRoot (σ (F.θ : F.K)) := by
     have hr : aeval F.θ F.ftil = 0 := by
       rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ

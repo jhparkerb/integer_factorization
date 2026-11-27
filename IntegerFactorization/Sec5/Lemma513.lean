@@ -1131,7 +1131,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hexc : exceptionalTerm F.K y ≤ ε * Li y := by
       apply exceptionalTerm_le F.K (mul_nonneg hε0.le hLi0)
       intro β hb hb1 hz
-      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => (hSt E h).2.2) hodd
+      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => hSt E h) hodd
         (by rw [hfd]; omega) β hb hb1 hz
       rw [hfd] at hβ
       have hb' : 1 - 1 / (4 * log |(discr F.K : ℝ)|) ≤ β := by
@@ -1858,7 +1858,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
   refine (stark_numeric hC cSt).mono fun P _ hP F hF hH => ?_
   exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
-    (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
+    (fun E _ _ h => hSt3 E h) (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
