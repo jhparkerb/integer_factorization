@@ -2033,6 +2033,7 @@ theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
   · positivity
   · exact le_rfl
 
+open Classical in
 /-- **L3.6(3)** bad-child rarity in arithmetic progressions. -/
 theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
@@ -2078,7 +2079,7 @@ theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
   have hA0 : 0 ≤ (3 * ((u' : ℝ) + 1) * log (y₁ : ℝ)) ^ u' :=
     pow_nonneg (mul_nonneg (by positivity) hlogy) _
   have hν := nu_nonneg (z₀ : ℝ) y₁ u₀
-  have hΣ0 : 0 ≤ ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p :=
+  have hS0' : 0 ≤ ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p :=
     Finset.sum_nonneg fun p _ => by positivity
   have hlog3 : (log (P.N : ℝ)) ^ 3 ≤ exp (0.01 * Lambda13 P.N) :=
     calc (log (P.N : ℝ)) ^ 3 ≤ (log (P.N : ℝ) + 1) ^ 3 :=
@@ -2087,7 +2088,7 @@ theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
       _ ≤ _ := hpoly
   have hX : (log (P.N : ℝ)) ^ 3 * ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤ L13 P.N (-0.93) :=
     calc (log (P.N : ℝ)) ^ 3 * ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p
-        ≤ exp (0.01 * Lambda13 P.N) * L13 P.N (-0.94) := mul_le_mul hlog3 hr hΣ0 (exp_pos _).le
+        ≤ exp (0.01 * Lambda13 P.N) * L13 P.N (-0.94) := mul_le_mul hlog3 hr hS0' (exp_pos _).le
       _ = L13 P.N (-0.93) := by
           rw [show exp (0.01 * Lambda13 (P.N : ℝ)) = L13 P.N 0.01 from rfl, L13_mul]; norm_num
   calc (3 * ((u' : ℝ) + 1) * log (y₁ : ℝ)) ^ u' * (log (P.N : ℝ)) ^ 3 *
