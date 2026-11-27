@@ -201,4 +201,119 @@ theorem caseB_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
         congr 1
         rw [← Finset.mul_sum, ← Finset.mul_sum]
 
+/-- If a prime of `S` divides `n`, every representation has it as a tail prime (A) or dividing
+`x.1` (B). -/
+theorem weight_le_cases {y u₀ n : ℕ} (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
+    (h : ∃ p ∈ S, p ∣ n) :
+    ((weightReps y u₀ n).card : ℝ) ≤
+      ∑ i : Fin (4 * u₀ - 1), (((weightReps y u₀ n).filter fun x => x.2 i ∈ S).card : ℝ) +
+      ∑ p ∈ S, (((weightReps y u₀ n).filter fun x => p ∣ x.1).card : ℝ) := by
+  classical
+  have hsub : weightReps y u₀ n ⊆
+      (Finset.univ.biUnion fun i : Fin (4 * u₀ - 1) =>
+        (weightReps y u₀ n).filter fun x => x.2 i ∈ S) ∪
+      (S.biUnion fun p => (weightReps y u₀ n).filter fun x => p ∣ x.1) := by
+    intro x hx
+    obtain ⟨p, hpS, hpn⟩ := h
+    obtain ⟨h1, h2, h3⟩ := Weight.mem_reps.1 hx
+    rw [← h3] at hpn
+    rw [Finset.mem_union, Finset.mem_biUnion, Finset.mem_biUnion]
+    rcases (hS p hpS).dvd_mul.1 hpn with hd | hd
+    · exact Or.inr ⟨p, hpS, Finset.mem_filter.2 ⟨hx, hd⟩⟩
+    · obtain ⟨i, -, hi⟩ := (hS p hpS).prime.exists_mem_finset_dvd hd
+      have hip : (x.2 i).Prime := (Weight.mem_primes.1 (h2 i)).1
+      have : p = x.2 i := (Nat.prime_dvd_prime_iff_eq (hS p hpS) hip).1 hi
+      exact Or.inl ⟨i, Finset.mem_univ _, Finset.mem_filter.2 ⟨hx, this ▸ hpS⟩⟩
+  have h1 := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+  have h2 := h1.trans (add_le_add Finset.card_biUnion_le Finset.card_biUnion_le)
+  exact_mod_cast h2
+
+/-- The cast of `wt` for positive arguments. -/
+theorem wt_cast {y u₀ : ℕ} {N : ℤ} (hN : 0 < N) :
+    ((wt y u₀ N : ℚ) : ℝ) = (weight y u₀ N.toNat : ℝ) / (4 * u₀).factorial := by
+  unfold wt
+  rw [if_pos hN]
+  push_cast
+  rfl
+
+/-- **The count of L3.6(3)**: the `S`-restricted window sum of `w̃`, before the numerical
+assembly (PDF p. 26, Cases (A) and (B)). -/
+theorem core_sum {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.gcd z₀ mAP < y)
+    (hm : 1 ≤ mAP) (hR : 1 ≤ R) (hH : (2 * mAP * R : ℝ) ≤ z₀ / 2)
+    (hw : 6 * mAP * (z₀ / (2 * mAP * R : ℝ)) ≤ ((y : ℝ) / 2) ^ u')
+    (hu' : u' ≤ 2 * u₀) (hu₀ : 1 ≤ u₀) (S : Finset ℕ)
+    (hS : ∀ p ∈ S, p.Prime ∧ Nat.gcd z₀ mAP < p ∧ p ≤ y) :
+    ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+        (if ∃ p ∈ S, (p : ℤ) ∣ z₀ + mAP * t then (wt y u₀ (z₀ + mAP * t) : ℝ) else 0) ≤
+      (u' + 1).factorial / ((4 * u₀).factorial : ℝ) * (3 * R * (∑ p ∈ S, (1 : ℝ) / p) *
+        ((4 * u₀ - 1 : ℕ) * ZP y ^ (4 * u₀ - 1 - u' - 1) + ZP y ^ (4 * u₀ - 1 - u'))) := by
+  classical
+  have hz4 : 4 * mAP * R ≤ z₀ := by
+    have : (4 * mAP * R : ℝ) ≤ z₀ := by linarith
+    exact_mod_cast this
+  have hK : u' ≤ 4 * u₀ - 1 := by omega
+  have hTex : ∀ i : Fin (4 * u₀ - 1), ∃ T : Finset (Fin (4 * u₀ - 1)),
+      i ∈ T ∧ T.card = 4 * u₀ - 1 - u' := by
+    intro i
+    obtain ⟨T, h1, -, h3⟩ := Finset.exists_subsuperset_card_eq
+      (s := {i}) (t := Finset.univ) (n := 4 * u₀ - 1 - u') (Finset.subset_univ _)
+      (by simp; omega) (by simp)
+    exact ⟨T, h1 (Finset.mem_singleton_self i), h3⟩
+  choose Ti hTi1 hTi2 using hTex
+  obtain ⟨T0, -, hT0⟩ := Finset.exists_subset_card_eq
+    (s := (Finset.univ : Finset (Fin (4 * u₀ - 1))))
+    (n := 4 * u₀ - 1 - u') (by simp)
+  have hpt : ∀ t ∈ Finset.Icc (-(R : ℤ)) R,
+      (if ∃ p ∈ S, (p : ℤ) ∣ z₀ + mAP * t then (wt y u₀ (z₀ + mAP * t) : ℝ) else 0) ≤
+      1 / ((4 * u₀).factorial : ℝ) *
+        (∑ i : Fin (4 * u₀ - 1),
+          (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => x.2 i ∈ S).card : ℝ) +
+        ∑ p ∈ S, (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter
+          fun x => p ∣ x.1).card : ℝ)) := by
+    intro t ht
+    have hN := N_bounds hz4 ht
+    have hz0 : (0 : ℤ) < z₀ := by
+      have : (0 : ℤ) < 4 * mAP * R := by
+        have : (1 : ℤ) ≤ mAP := by exact_mod_cast hm
+        have : (1 : ℤ) ≤ R := by exact_mod_cast hR
+        positivity
+      have : (4 * mAP * R : ℤ) ≤ z₀ := by exact_mod_cast hz4
+      linarith
+    have hNpos : (0 : ℤ) < (z₀ : ℤ) + mAP * t := by linarith [hN.1]
+    have hfac : (0 : ℝ) < ((4 * u₀).factorial : ℝ) := by positivity
+    split_ifs with hc
+    · rw [wt_cast hNpos, show ∀ a : ℝ, a / ((4 * u₀).factorial : ℝ) =
+          1 / ((4 * u₀).factorial : ℝ) * a
+        from fun a => by ring]
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      have hc' : ∃ p ∈ S, p ∣ ((z₀ : ℤ) + mAP * t).toNat := by
+        obtain ⟨p, hp, hd⟩ := hc
+        refine ⟨p, hp, ?_⟩
+        have := Int.natCast_dvd_natCast (m := p) (n := ((z₀ : ℤ) + mAP * t).toNat)
+        rw [Int.toNat_of_nonneg hNpos.le] at this
+        exact this.1 hd
+      exact weight_le_cases S (fun p hp => (hS p hp).1) hc'
+    · positivity
+  refine (Finset.sum_le_sum hpt).trans ?_
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_comm (s := Finset.Icc (-(R : ℤ)) R)]
+  have hA : ∑ i : Fin (4 * u₀ - 1), ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+      (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => x.2 i ∈ S).card : ℝ) ≤
+      (4 * u₀ - 1 : ℕ) * ((u' + 1).factorial * (3 * R * (ZP y ^ (4 * u₀ - 1 - u' - 1) *
+        ∑ p ∈ S, (1 : ℝ) / p))) := by
+    calc _ ≤ ∑ _i : Fin (4 * u₀ - 1), ((u' + 1).factorial : ℝ) *
+          (3 * R * (ZP y ^ (4 * u₀ - 1 - u' - 1) * ∑ p ∈ S, (1 : ℝ) / p)) := by
+          refine Finset.sum_le_sum fun i _ => ?_
+          have := caseA_bound hy hgy hm hR hH hw hK S i (Ti i) (hTi1 i) (hTi2 i)
+          rwa [hTi2 i] at this
+      _ = _ := by simp
+  have hB := caseB_bound hy hgy hm hR hH hw hK S hS T0 hT0
+  rw [hT0] at hB
+  have hfac : (0 : ℝ) < ((4 * u₀).factorial : ℝ) := by positivity
+  calc 1 / ((4 * u₀).factorial : ℝ) * _ ≤ 1 / ((4 * u₀).factorial : ℝ) *
+        ((4 * u₀ - 1 : ℕ) * ((u' + 1).factorial * (3 * R * (ZP y ^ (4 * u₀ - 1 - u' - 1) *
+          ∑ p ∈ S, (1 : ℝ) / p))) +
+        (u' + 1).factorial * (3 * R * (ZP y ^ (4 * u₀ - 1 - u') * ∑ p ∈ S, (1 : ℝ) / p))) :=
+        mul_le_mul_of_nonneg_left (add_le_add hA hB) (by positivity)
+    _ = _ := by field_simp
+
 end IntegerFactorization
