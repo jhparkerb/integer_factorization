@@ -78,6 +78,55 @@ theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n �
   rw [hq] at h1
   rw [Int.abs_eq_natAbs, h1, Int.toNat_of_nonneg hN.le]
 
+/-- **P2.2(1′)**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL basis `B`:
+`sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
+theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
+    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
+    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
+    (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
+    (B : Fin n → Fin n → ℤ)
+    (hspan : ∀ h : Fin n → ℤ, S h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
+    (hli : LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+      EuclideanSpace ℝ (Fin n))))
+    (hLLL : LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+      EuclideanSpace ℝ (Fin n)))) :
+    ∀ θ : Fin n → ℝ, (∀ j, -(1 / 2) ≤ θ j ∧ θ j < 1 / 2) → ∀ s,
+      |∑ j, θ j * (B j s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * (q1 * G) := by
+  intro θ hθ s
+  have hGr : (1 : ℝ) ≤ G := by exact_mod_cast hG
+  set K : ℝ := 2 ^ (((n : ℝ) + 1) / 2)
+  have hK : K ^ 2 = 2 ^ (n + 1) := by
+    simp only [K]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+    rw [show (((n : ℝ) + 1) / 2 * ((2 : ℕ) : ℝ)) = ((n + 1 : ℕ) : ℝ) by push_cast; ring,
+      Real.rpow_natCast]
+  have hK0 : 0 < K := by positivity
+  have hq1r : (0 : ℝ) < q1 := by exact_mod_cast hq1
+  have hrow : ∀ j, |(B j s : ℝ)| ≤ 2 * K * (q1 * G) := by
+    intro j
+    have h := prop22_LLL_gen N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN S hsub B hspan hli
+      hLLL j
+    set b : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (fun s => (B j s : ℝ))
+    have hbs : |(B j s : ℝ)| ≤ ‖b‖ := by
+      have := PiLp.norm_apply_le b s; simpa [b] using this
+    have h2 : ‖b‖ ^ 2 ≤ (2 * K * (q1 * G)) ^ 2 := by
+      refine h.trans (le_of_eq ?_)
+      rw [show (2 * K * ((q1 : ℝ) * G)) ^ 2 = 4 * K ^ 2 * (q1 * G) ^ 2 by ring, hK]
+      have : (2 : ℝ) ^ (n - 1) * 16 = 2 ^ 2 * 2 ^ (n + 1) := by
+        rw [← pow_add, show (16 : ℝ) = 2 ^ 4 by norm_num, ← pow_add]; congr 1; omega
+      linear_combination ((q1 : ℝ) * G) ^ 2 * this
+    have : ‖b‖ ≤ 2 * K * (q1 * G) := by
+      refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h2
+    linarith
+  calc |∑ j, θ j * (B j s : ℝ)| ≤ ∑ j, |θ j * (B j s : ℝ)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _j : Fin n, (1 / 2) * (2 * K * (q1 * G)) := by
+        apply Finset.sum_le_sum; intro j _
+        rw [abs_mul]
+        have : |θ j| ≤ 1 / 2 := abs_le.2 ⟨(hθ j).1, (hθ j).2.le⟩
+        exact mul_le_mul this (hrow j) (abs_nonneg _) (by norm_num)
+    _ = n * K * (q1 * G) := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+
 /-- **P2.2(1′)** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of `prop22_LLL`),
 `Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
 theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
@@ -105,38 +154,9 @@ theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤
       exact_mod_cast this) i
     exact_mod_cast this
   refine ⟨lambda_det N m hN (by omega) B hmem hspan hind, ?_⟩
-  intro θ hθ s
-  have hGr : (1 : ℝ) ≤ G := by exact_mod_cast hG
-  set K : ℝ := 2 ^ (((n : ℝ) + 1) / 2)
-  have hK : K ^ 2 = 2 ^ (n + 1) := by
-    simp only [K]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    rw [show (((n : ℝ) + 1) / 2 * ((2 : ℕ) : ℝ)) = ((n + 1 : ℕ) : ℝ) by push_cast; ring,
-      Real.rpow_natCast]
-  have hK0 : 0 < K := by positivity
-  have hrow : ∀ j, |(B j s : ℝ)| ≤ 2 * K * G := by
-    intro j
-    have h := prop22_LLL N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN B hspan hli hLLL j
-    set b : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (fun s => (B j s : ℝ))
-    have hbs : |(B j s : ℝ)| ≤ ‖b‖ := by
-      have := PiLp.norm_apply_le b s; simpa [b] using this
-    have h2 : ‖b‖ ^ 2 ≤ (2 * K * G) ^ 2 := by
-      refine h.trans (le_of_eq ?_)
-      rw [show (2 * K * (G : ℝ)) ^ 2 = 4 * K ^ 2 * G ^ 2 by ring, hK]
-      have : (2 : ℝ) ^ (n - 1) * 16 = 2 ^ 2 * 2 ^ (n + 1) := by
-        rw [← pow_add, show (16 : ℝ) = 2 ^ 4 by norm_num, ← pow_add]; congr 1; omega
-      linear_combination (G : ℝ) ^ 2 * this
-    have : ‖b‖ ≤ 2 * K * G := by
-      refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h2
-    linarith
-  calc |∑ j, θ j * (B j s : ℝ)| ≤ ∑ j, |θ j * (B j s : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _j : Fin n, (1 / 2) * (2 * K * G) := by
-        apply Finset.sum_le_sum; intro j _
-        rw [abs_mul]
-        have : |θ j| ≤ 1 / 2 := abs_le.2 ⟨(hθ j).1, (hθ j).2.le⟩
-        exact mul_le_mul this (hrow j) (abs_nonneg _) (by norm_num)
-    _ = n * K * G := by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+  have := prop22_bound_gen N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN (InLambda N m)
+    (fun h hh => by simpa using hh) B hspan hli hLLL
+  simpa using this
 
 /-! ### Tiling of `ℝⁿ` by translates of the fundamental parallelepiped -/
 
