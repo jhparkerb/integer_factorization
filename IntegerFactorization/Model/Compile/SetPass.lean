@@ -1,0 +1,353 @@
+import IntegerFactorization.Model.Compile.AtBlock
+
+/-!
+# `set`: amortised binary counter decrement
+
+The index `i` is copied onto `W 2` as a little-endian bit list without leading zeros. One
+decrement pops the leading zeros (turning them into ones on `W 3`), clears the next one, and
+moves `W 3` back; if that one was the most significant bit it is dropped, so the counter stays
+normalized and `W 2` is empty exactly when the counter is zero. The cost of a decrement is its
+number of leading zeros plus a constant; the number of zeros is the potential.
+-/
+
+namespace IntegerFactorization.Model
+
+open SM
+
+namespace Compile
+
+variable {A : KTM}
+
+/-! ### Pure counter arithmetic -/
+
+/-- Decrement of a nonzero normalized little-endian bit list. -/
+def decr : List Bool → List Bool
+  | [] => []
+  | false :: bs => true :: decr bs
+  | true :: bs => if bs = [] then [] else false :: bs
+
+/-- The number of leading zeros. -/
+def dlead : List Bool → ℕ
+  | [] => 0
+  | false :: bs => dlead bs + 1
+  | true :: _ => 0
+
+/-- The modified prefix of a decrement. -/
+def decrPfx (bs : List Bool) : List Bool :=
+  List.replicate (dlead bs) true ++ (if bs.drop (dlead bs + 1) = [] then [] else [false])
+
+/-- The untouched suffix of a decrement. -/
+def decrRest (bs : List Bool) : List Bool := bs.drop (dlead bs + 1)
+
+theorem decrRest_cons_false (bs : List Bool) : decrRest (false :: bs) = decrRest bs := by
+  simp [decrRest, dlead]
+
+theorem decrPfx_cons_false (bs : List Bool) : decrPfx (false :: bs) = true :: decrPfx bs := by
+  simp [decrPfx, dlead, List.replicate_succ]
+
+theorem decrRest_cons_true (bs : List Bool) : decrRest (true :: bs) = bs := by
+  simp [decrRest, dlead]
+
+theorem decrPfx_cons_true (bs : List Bool) :
+    decrPfx (true :: bs) = if bs = [] then [] else [false] := by
+  simp [decrPfx, dlead]
+
+theorem decr_eq (bs : List Bool) : decr bs = decrPfx bs ++ decrRest bs := by
+  induction bs with
+  | nil => simp [decr, decrPfx, decrRest, dlead]
+  | cons b bs ih =>
+    cases b
+    · simp only [decr, ih, decrPfx, decrRest, dlead] at *
+      simp [List.replicate_succ, List.drop_succ_cons]
+    · cases bs <;> simp [decr, decrPfx, decrRest, dlead]
+
+theorem count_decr (bs : List Bool) :
+    (decr bs).count false + dlead bs ≤ bs.count false + 1 := by
+  induction bs with
+  | nil => simp [decr, dlead]
+  | cons b bs ih =>
+    cases b
+    · simp only [decr, dlead, List.count_cons] at *
+      simp
+      omega
+    · cases bs <;> simp [decr, dlead]
+
+theorem bits_pred (n : ℕ) (hn : 0 < n) : Nat.bits (n - 1) = decr (Nat.bits n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+    · have hm : 0 < m := by omega
+      rw [Nat.bit0_bits m (by omega), decr, show 2 * m - 1 = 2 * (m - 1) + 1 by omega,
+        Nat.bit1_bits, ih m (by omega) hm]
+    · rcases Nat.eq_zero_or_pos m with rfl | hm
+      · simp [Nat.zero_bits, Nat.one_bits, decr]
+      · have hne : Nat.bits m ≠ [] := by
+          intro h
+          have : 0 < (Nat.bits m).length := by
+            rw [Nat.size_eq_bits_len]; exact Nat.size_pos.2 hm
+          rw [h] at this; simp at this
+        rw [Nat.bit1_bits, decr, if_neg hne, show 2 * m + 1 - 1 = 2 * m by omega,
+          Nat.bit0_bits m (by omega)]
+
+/-! ### The decrement on the stacks -/
+
+/-- Set `flag 2` to whether the stack `k` is nonempty (the stack is unchanged). -/
+def peekNE (k : Stk A) : Code A :=
+  .seq (.pop k fun r y => r.setBuf 0 y)
+    (.seq (.ite (fun r => (r.buf 0).isSome) (.push k fun r => (r.buf 0).getD .b0) (.op id))
+      (.op fun r => r.setFlag 2 (r.buf 0).isSome))
+
+theorem peekNE_sp (k : Stk A) (c : MCfg A) :
+    Sp A (peekNE k) c (fun c' => c'.stk = c.stk ∧ c'.reg.flag 2 = decide (c.stk k ≠ []) ∧
+      c'.size = c.size ∧ (∀ j : Fin 8, j ≠ 2 → c'.reg.flag j = c.reg.flag j)) 6 c.size := by
+  unfold peekNE
+  by_cases hne : c.stk k = []
+  · have h1 := popBuf_nil_sp k c hne
+    refine Sp.seq' (T₁ := 1) (S₁ := c.size) (T₂ := 1 + 1 + 1 + 1) (S₂ := c.size)
+      (h1.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b, h1c⟩ => ?_) (by omega)
+      (by simp)
+    have hi : Sp A (.ite (fun r => (r.buf 0).isSome) (.push k fun r => (r.buf 0).getD .b0)
+        (.op id)) c₁ (fun c₂ => c₂ = c₁) (1 + 1) c.size := by
+      refine (Sp.ite (T := 1) (S := c.size) (fun hf => ?_) (fun _ => ?_)).mono
+        (fun c' h => h) le_rfl le_rfl
+      · simp [h1b, Reg.setBuf] at hf
+      · exact (Sp.op id c₁).mono (fun c' hc' => by subst hc'; rfl) le_rfl (by omega)
+    refine Sp.seq' (T₁ := 1 + 1) (S₁ := c.size) (T₂ := 1) (S₂ := c.size) hi
+      (fun c₂ hc₂ => ?_) (by omega) (by simp)
+    subst hc₂
+    refine (Sp.op _ c₂).mono (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    refine ⟨h1a, ?_, h1c, ?_⟩
+    · simp [Reg.setFlag, h1b, Reg.setBuf, hne]
+    · intro j hj
+      simp [Reg.setFlag, Function.update_of_ne hj, h1b, Reg.setBuf]
+  · obtain ⟨x, rest, hs⟩ : ∃ x rest, c.stk k = x :: rest := by
+      cases h' : c.stk k with
+      | nil => exact absurd h' hne
+      | cons x rest => exact ⟨x, rest, rfl⟩
+    have h1 := popBuf_sp k c x rest hs
+    refine Sp.seq' (T₁ := 1) (S₁ := c.size) (T₂ := 1 + 1 + 1 + 1) (S₂ := c.size)
+      (h1.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b, h1c⟩ => ?_) (by omega)
+      (by simp)
+    have hi : Sp A (.ite (fun r => (r.buf 0).isSome) (.push k fun r => (r.buf 0).getD .b0)
+        (.op id)) c₁ (fun c₂ => c₂.stk = c.stk ∧ c₂.reg = c₁.reg ∧ c₂.size = c.size)
+        (1 + 1) c.size := by
+      refine (Sp.ite (T := 1) (S := c.size) (fun _ => ?_) (fun hf => ?_)).mono
+        (fun c' h => h) le_rfl le_rfl
+      · refine (Sp.push' k (fun r => (r.buf 0).getD .b0) c₁ c.size (by omega)).mono
+          (fun c' hc' => ?_) le_rfl le_rfl
+        subst hc'
+        have := size_push c₁ c₁.reg k ((c₁.reg.buf 0).getD .b0)
+        refine ⟨?_, rfl, by omega⟩
+        simp [h1a, h1b, hs, Reg.setBuf]
+      · simp [h1b, Reg.setBuf] at hf
+    refine Sp.seq' (T₁ := 1 + 1) (S₁ := c.size) (T₂ := 1) (S₂ := c.size) hi
+      (fun c₂ ⟨h2a, h2b, h2c⟩ => ?_) (by omega) (by simp)
+    refine (Sp.op _ c₂).mono (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    refine ⟨h2a, ?_, h2c, ?_⟩
+    · simp [Reg.setFlag, h2b, h1b, Reg.setBuf, hne]
+    · intro j hj
+      simp [Reg.setFlag, Function.update_of_ne hj, h2b, h1b, Reg.setBuf]
+
+/-- One step of a decrement: pop a counter bit; a zero becomes a one on `W 3` and the borrow
+continues; a one ends the loop and becomes a zero unless it was the last bit. -/
+def decrBody : Code A :=
+  .seq (.pop (.W 2) fun r y => r.setBuf 0 y)
+    (.ite (fun r => isB1 (r.buf 0))
+      (.seq (.op fun r => r.setFlag 1 false)
+        (.seq (peekNE (.W 2))
+          (.ite (fun r => r.flag 2) (.push (.W 3) fun _ => .b0) (.op id))))
+      (.push (.W 3) fun _ => .b1))
+
+/-- The borrow loop. -/
+def decrLoop : Code A := .while (fun r => r.flag 1) decrBody
+
+theorem decrBody_zero (c : MCfg A) (rest : List (Sym A)) (hs : c.stk (.W 2) = .b0 :: rest) :
+    Sp A decrBody c
+      (fun c' => c'.stk = Function.update (Function.update c.stk (.W 2) rest) (.W 3)
+          (.b1 :: c.stk (.W 3)) ∧ c'.reg.flag 1 = c.reg.flag 1 ∧ c'.size = c.size)
+      4 c.size := by
+  have h1 := popBuf_sp (.W 2 : Stk A) c .b0 rest hs
+  unfold decrBody
+  refine Sp.seq' (T₁ := 1) (T₂ := 1 + 1) (S₁ := c.size) (S₂ := c.size)
+    (h1.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b, h1c⟩ => ?_) (by omega)
+    (by simp)
+  refine (Sp.ite (T := 1) (S := c.size) (fun hf => ?_) (fun _ => ?_)).mono (fun c' h => h)
+    le_rfl le_rfl
+  · simp [h1b, isB1, Reg.setBuf] at hf
+  · refine (Sp.push' (.W 3) (fun _ => .b1) c₁ c.size (by omega)).mono (fun c' hc' => ?_)
+      le_rfl le_rfl
+    subst hc'
+    have := size_push c₁ c₁.reg (.W 3) .b1
+    refine ⟨?_, ?_, by omega⟩
+    · simp [h1a, Function.update_apply]
+    · simp [h1b, Reg.setBuf]
+
+theorem decrBody_one (c : MCfg A) (rest : List (Sym A)) (hs : c.stk (.W 2) = .b1 :: rest) :
+    Sp A decrBody c
+      (fun c' => c'.stk = Function.update (Function.update c.stk (.W 2) rest) (.W 3)
+          (if rest = [] then c.stk (.W 3) else .b0 :: c.stk (.W 3)) ∧
+        c'.reg.flag 1 = false ∧ c'.size + (if rest = [] then 1 else 0) = c.size)
+      16 c.size := by
+  have h1 := popBuf_sp (.W 2 : Stk A) c .b1 rest hs
+  unfold decrBody
+  refine Sp.seq' (T₁ := 1) (T₂ := 14) (S₁ := c.size) (S₂ := c.size)
+    (h1.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b, h1c⟩ => ?_) (by omega)
+    (by simp)
+  refine (Sp.ite (T := 13) (S := c.size) (fun _ => ?_) (fun hf => ?_)).mono (fun c' h => h)
+    le_rfl le_rfl
+  · -- the borrow ends here
+    refine Sp.seq' (T₁ := 1) (T₂ := 11) (S₁ := c.size) (S₂ := c.size)
+      ((Sp.op _ c₁).mono (fun c' hc' => hc') le_rfl (by omega)) (fun c₂ hc₂ => ?_) (by omega)
+      (by simp)
+    subst hc₂
+    have hsz : (⟨(fun r : Reg A => r.setFlag 1 false) c₁.reg, c₁.stk⟩ : MCfg A).size = c₁.size :=
+      rfl
+    refine Sp.seq' (T₁ := 6) (T₂ := 4) (S₁ := c.size) (S₂ := c.size)
+      ((peekNE_sp (.W 2) _).mono (fun c' h => h) le_rfl (by rw [hsz]; omega))
+      (fun c₃ ⟨h3a, h3b, h3c, h3d⟩ => ?_) (by omega) (by simp)
+    have hc₃stk : c₃.stk = Function.update c.stk (.W 2) rest := by rw [h3a]; exact h1a
+    have hf1 : c₃.reg.flag 1 = false := by
+      rw [h3d 1 (by decide)]; simp [Reg.setFlag]
+    have hs3 : c₃.size + 1 = c.size := by
+      rw [h3c]; exact h1c
+    have hfl : c₃.reg.flag 2 = decide (rest ≠ []) := by rw [h3b]; simp [h1a]
+    by_cases hr : rest = []
+    · refine (Sp.ite (T := 1) (S := c.size) (fun hf => ?_) (fun _ => ?_)).mono (fun c' h => h)
+        (by omega) le_rfl
+      · exfalso
+        have hf' : c₃.reg.flag 2 = true := hf
+        rw [hfl] at hf'
+        simp [hr] at hf'
+      · refine (Sp.op id c₃).mono (fun c' hc' => ?_) le_rfl (by omega)
+        subst hc'
+        refine ⟨?_, hf1, by simp only [hr, if_true]; change c₃.size + 1 = c.size; omega⟩
+        simp only [hc₃stk, hr, if_true]
+        exact (Function.update_eq_self_iff.2 (by simp [Function.update_apply])).symm
+    · refine (Sp.ite (T := 1) (S := c.size) (fun _ => ?_) (fun hf => ?_)).mono (fun c' h => h)
+        (by omega) le_rfl
+      · refine (Sp.push' (.W 3) (fun _ => .b0) c₃ c.size (by omega)).mono (fun c' hc' => ?_)
+          le_rfl le_rfl
+        subst hc'
+        have := size_push c₃ c₃.reg (.W 3) .b0
+        refine ⟨?_, hf1, by simp [hr]; omega⟩
+        simp [hc₃stk, hr, Function.update_apply]
+      · exfalso
+        have hf' : c₃.reg.flag 2 = false := by simpa using hf
+        rw [hfl] at hf'
+        simp [hr] at hf'
+  · simp [h1b, isB1, Reg.setBuf] at hf
+
+theorem decrLoop_sp : ∀ (bs : List Bool), (∃ pre, bs = pre ++ [true]) →
+    ∀ (acc : List (Sym A)) (c : MCfg A),
+    c.stk (.W 2) = bs.map (bitSym A) → c.stk (.W 3) = acc → c.reg.flag 1 = true →
+    Sp A decrLoop c
+      (fun c' => c'.stk (.W 2) = (decrRest bs).map (bitSym A) ∧
+        c'.stk (.W 3) = ((decrPfx bs).reverse.map (bitSym A)) ++ acc ∧
+        (∀ k, k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+        c'.size + (if decrRest bs = [] then 1 else 0) = c.size)
+      (20 * dlead bs + 24) c.size := by
+  intro bs
+  induction bs with
+  | nil =>
+    rintro ⟨pre, hpre⟩
+    simp at hpre
+  | cons b bs ih =>
+    intro hn acc c h2 h3 hf
+    cases b
+    · -- a zero: borrow
+      have hn' : ∃ pre, bs = pre ++ [true] := by
+        obtain ⟨pre, hpre⟩ := hn
+        rcases pre with _ | ⟨p, pre⟩
+        · simp at hpre
+        · exact ⟨pre, (by simpa using hpre : p = false ∧ bs = pre ++ [true]).2⟩
+      have h2' : c.stk (.W 2) = .b0 :: bs.map (bitSym A) := by simpa [bitSym] using h2
+      have hb := decrBody_zero c _ h2'
+      have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk (.W 2)
+          (bs.map (bitSym A))) (.W 3) (.b1 :: c.stk (.W 3)) ∧ c₁.reg.flag 1 = c.reg.flag 1 ∧
+          c₁.size = c.size) →
+          Sp A decrLoop c₁ (fun c' => c'.stk (.W 2) = (decrRest (false :: bs)).map (bitSym A) ∧
+            c'.stk (.W 3) = ((decrPfx (false :: bs)).reverse.map (bitSym A)) ++ acc ∧
+            (∀ k, k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+            c'.size + (if decrRest (false :: bs) = [] then 1 else 0) = c.size)
+            (20 * dlead bs + 24) c.size := by
+        rintro c₁ ⟨h1a, h1b, h1c⟩
+        have := ih hn' (.b1 :: acc) c₁ (by simp [h1a]) (by simp [h1a, h3])
+          (by rw [h1b]; exact hf)
+        refine this.mono (fun c' ⟨ha, hb', hc', hd⟩ => ⟨?_, ?_, ?_, ?_⟩) (by omega) (by omega)
+        · rw [decrRest_cons_false]; exact ha
+        · rw [hb', decrPfx_cons_false]; simp [bitSym]
+        · intro k a1 a2
+          rw [hc' k a1 a2, h1a]; simp [Function.update_apply, a1, a2]
+        · rw [decrRest_cons_false]; split_ifs at hd ⊢ <;> omega
+      exact (Sp.whileT (cnd := fun r => r.flag 1) hf hb hl).mono (fun c' h => h)
+        (by simp [dlead]; omega) (by simp)
+    · -- a one: the borrow ends
+      have h2' : c.stk (.W 2) = .b1 :: bs.map (bitSym A) := by simpa [bitSym] using h2
+      have hb := decrBody_one c _ h2'
+      have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk (.W 2)
+          (bs.map (bitSym A))) (.W 3) (if bs.map (bitSym A) = [] then c.stk (.W 3)
+            else .b0 :: c.stk (.W 3)) ∧ c₁.reg.flag 1 = false ∧
+          c₁.size + (if bs.map (bitSym A) = [] then 1 else 0) = c.size) →
+          Sp A decrLoop c₁ (fun c' => c'.stk (.W 2) = (decrRest (true :: bs)).map (bitSym A) ∧
+            c'.stk (.W 3) = ((decrPfx (true :: bs)).reverse.map (bitSym A)) ++ acc ∧
+            (∀ k, k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+            c'.size + (if decrRest (true :: bs) = [] then 1 else 0) = c.size) 1 c.size := by
+        rintro c₁ ⟨h1a, h1b, h1c⟩
+        refine (Sp.whileF (cnd := fun r => r.flag 1) (body := _) (c := c₁)
+          (by simp [h1b])).mono (fun c' hc' => ?_) le_rfl (by omega)
+        subst hc'
+        have hmap : bs.map (bitSym A) = [] ↔ bs = [] := by simp
+        refine ⟨?_, ?_, ?_, ?_⟩
+        · rw [decrRest_cons_true, h1a]; simp
+        · rw [decrPfx_cons_true, h1a]
+          by_cases hbs : bs = []
+          · simp [hbs, h3]
+          · simp [hbs, h3, bitSym]
+        · intro k a1 a2; simp [h1a, Function.update_apply, a1, a2]
+        · rw [decrRest_cons_true]
+          simp only [hmap] at h1c
+          exact h1c
+      exact (Sp.whileT (cnd := fun r => r.flag 1) hf hb hl).mono (fun c' h => h)
+        (by simp [dlead]) (by simp)
+
+/-- Decrement the counter on `W 2` (`W 3` is empty before and after). -/
+def decrCode : Code A :=
+  .seq (.op fun r => r.setFlag 1 true) (.seq decrLoop (moveAll (.W 3) (.W 2)))
+
+theorem decrCode_sp (bs : List Bool) (hn : ∃ pre, bs = pre ++ [true]) (c : MCfg A)
+    (h2 : c.stk (.W 2) = bs.map (bitSym A)) (h3 : c.stk (.W 3) = []) :
+    Sp A decrCode c
+      (fun c' => c'.stk (.W 2) = (decr bs).map (bitSym A) ∧ c'.stk (.W 3) = [] ∧
+        (∀ k, k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+        c'.size + (if decrRest bs = [] then 1 else 0) = c.size)
+      (25 * dlead bs + 50) c.size := by
+  have hne : (Stk.W 3 : Stk A) ≠ .W 2 := by simp
+  unfold decrCode
+  have hc₁ : (⟨(fun r : Reg A => r.setFlag 1 true) c.reg, c.stk⟩ : MCfg A).reg.flag 1 = true := by
+    show (c.reg.setFlag 1 true).flag 1 = true
+    simp
+  have hl := decrLoop_sp bs hn [] (⟨(fun r : Reg A => r.setFlag 1 true) c.reg, c.stk⟩ : MCfg A)
+    h2 h3 hc₁
+  have hsz : (⟨(fun r : Reg A => r.setFlag 1 true) c.reg, c.stk⟩ : MCfg A).size = c.size := rfl
+  rw [hsz] at hl
+  refine Sp.seq' (T₁ := 1) (S₁ := c.size) (T₂ := 20 * dlead bs + 24 + (5 * (dlead bs + 1) + 8) + 1)
+    (S₂ := c.size) (Sp.op _ c |>.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ hc₁' => ?_)
+    (by omega) (by simp)
+  subst hc₁'
+  refine Sp.seq' (T₁ := 20 * dlead bs + 24) (S₁ := c.size) (T₂ := 5 * (dlead bs + 1) + 8)
+    (S₂ := c.size) hl (fun c₂ ⟨h2a, h2b, h2c, h2d⟩ => ?_) (by omega) (by simp)
+  have hm := moveAll_sp (.W 3 : Stk A) (.W 2) hne _ c₂ rfl
+  have hlen : (c₂.stk (.W 3)).length ≤ dlead bs + 1 := by
+    rw [h2b]; simp [decrPfx]; split_ifs <;> simp <;> omega
+  refine hm.mono (fun c₃ ⟨h3a, h3b⟩ => ⟨?_, ?_, ?_, ?_⟩) (by omega) (by omega)
+  · rw [h3a, decr_eq]; simp [h2a, h2b]
+  · rw [h3a]; simp
+  · intro k a1 a2
+    rw [h3a, Function.update_of_ne a1, Function.update_of_ne a2, h2c k a1 a2]
+  · omega
+
+end Compile
+
+end IntegerFactorization.Model
