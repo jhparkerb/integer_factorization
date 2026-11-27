@@ -402,13 +402,31 @@ theorem lenK_eq_ordO (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (hpv : (p : 𝓞 K) ∈ v.asIdeal) (hmax : (v.asIdeal.comap (monoOrder θ).val).IsMaximal)
     {x : K} (hx : x ≠ 0) :
     lenK θ _ hmax.isPrime x = ordO v x := by
-  sorry
+  obtain ⟨a, b, ha, hb, rfl⟩ := exists_rep θ hθ hx
+  have := hmax.isPrime
+  rw [lenK_eq θ _ ha hb rfl]
+  obtain ⟨_, hlen⟩ := (prop_2_5_1 θ hθ).2.2 p hp hd
+  have ha' : (a : 𝓞 K) ≠ 0 := fun h => ha (Subtype.ext h)
+  have hb' : (b : 𝓞 K) ≠ 0 := fun h => hb (Subtype.ext h)
+  have hK : ∀ z : 𝓞 K, z ≠ 0 → (z : K) ≠ 0 := fun z hz h => hz (by exact_mod_cast h)
+  rw [hlen v.asIdeal v.isPrime v.ne_bot hpv a ha, hlen v.asIdeal v.isPrime v.ne_bot hpv b hb]
+  have e1 := ord_eq_ordO v ha'
+  have e2 := ord_eq_ordO v hb'
+  change ((Ring.ord _ _).toNat : ℤ) - ((Ring.ord _ _).toNat : ℤ) = _
+  rw [e1, e2]
+  have hm := ordO_mul v (div_ne_zero (hK _ ha') (hK _ hb')) (hK _ hb')
+  rw [div_mul_cancel₀ _ (hK _ hb')] at hm
+  omega
 
 /-- Elements of `V_A` have even `ord_𝔓` at every `𝔓` over a prime `p ∤ Δ̃`. -/
 theorem even_ordO_of_mem_VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {x : Kˣ} (hx : x ∈ VA θ hθ 1) (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) (hp : p.Prime)
     (hd : ¬ (p : ℤ) ∣ discTilde θ) (hpv : (p : 𝓞 K) ∈ v.asIdeal) : Even (ordO v (x : K)) := by
-  sorry
+  obtain ⟨⟨hmaps, -, -⟩, -⟩ := (prop_2_5_1 θ hθ).2.2 p hp hd
+  have hmax : (v.asIdeal.comap (monoOrder θ).val).IsMaximal :=
+    (hmaps ⟨v.isPrime, v.ne_bot, hpv⟩).1
+  have h := hx _ hmax (fun q hq _ h1 => hq.one_lt.ne' (Nat.eq_one_of_dvd_one h1))
+  rwa [lenK_eq_ordO θ hθ v p hp hd hpv hmax x.ne_zero] at h
 
 /-- `S_Δ̃ = {𝔓 : 𝔓 ∣ Δ̃ 𝓞_K}`. -/
 def Sbad (θ : 𝓞 K) : Set (HeightOneSpectrum (𝓞 K)) :=
@@ -418,7 +436,22 @@ def Sbad (θ : 𝓞 K) : Set (HeightOneSpectrum (𝓞 K)) :=
 theorem Sbad_card (θ : 𝓞 K) (hD : discTilde θ ≠ 0) :
     (Sbad θ).Finite ∧
     (Sbad θ).ncard ≤ Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card := by
-  sorry
+  have hsub : Sbad θ = ⋃ p ∈ (discTilde θ).natAbs.primeFactors,
+      {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal} := by
+    ext v
+    simp only [Sbad, Set.mem_ofPred_eq, Set.mem_iUnion, Nat.mem_primeFactors, exists_prop]
+    constructor
+    · rintro ⟨p, hp, hpd, hpv⟩
+      exact ⟨p, ⟨hp, Int.natCast_dvd.mp hpd, Int.natAbs_ne_zero.mpr hD⟩, hpv⟩
+    · rintro ⟨p, ⟨hp, hpd, -⟩, hpv⟩
+      exact ⟨p, hp, Int.natCast_dvd.mpr hpd, hpv⟩
+  rw [hsub]
+  refine ⟨Set.Finite.biUnion (Finset.finite_toSet _) fun p hp =>
+    (ncard_primes_over_le p (Nat.prime_of_mem_primeFactors hp)).1, ?_⟩
+  refine (Finset.set_ncard_biUnion_le _ _).trans ?_
+  rw [mul_comm]
+  exact Finset.sum_le_card_nsmul _ _ _ fun p hp =>
+    (ncard_primes_over_le p (Nat.prime_of_mem_primeFactors hp)).2
 
 /-- `x ↦ (ord_𝔓(x) mod 2)_{𝔓 ∈ S_Δ̃}`. -/
 noncomputable def parMap (θ : 𝓞 K) : Kˣ →* Multiplicative (Sbad θ → ZMod 2) where
