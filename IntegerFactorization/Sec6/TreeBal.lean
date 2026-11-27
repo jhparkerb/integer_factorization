@@ -316,6 +316,111 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
         hpC (mem_childPrimes.1 hm).2.2.1
       rw [hlvv, if_neg (fun h => hkid h.2.1)]
 
+/-! #### Acceptance data of the trials -/
+
+/-- What an accepted `AlgNode` trial records. -/
+structure NodeAcc (ι : Side) (j q rq : ℕ) (w : ℤ × ℤ) : Prop where
+  mem : w ∈ X.C.P.latBox q rq
+  cop : Int.gcd w.1 w.2 = 1
+  dvd : (q : ℤ) ∣ X.fs ι w
+  rng : 1 ≤ X.fs ι w / q ∧ 1 ≤ X.fs ι.other w
+  y1 : 2 ^ 100 ≤ (X.tunedNode j q w).1.2
+  y2 : 2 ^ 100 ≤ (X.tunedNode j q w).2.2
+  wt1 : 0 < wt (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q)
+  wt2 : 0 < wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w)
+
+theorem inv_nodeTrial2 (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    (X.nodeTrial ι j q rq H).All (TAcc (X.NodeAcc ι j q rq)) := by
+  classical
+  unfold nodeTrial
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h6 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h7 => ?_
+  refine Dist.all_map_coin _ _ (fun hp => ?_)
+  rcases mul_pos_iff.1 hp with ⟨ha, hb⟩ | ⟨ha, -⟩
+  · obtain ⟨-, -, hc1, hc2⟩ := not_not.1 h6
+    have h7' := not_or.1 h7
+    exact ⟨hw, not_not.1 h1, not_not.1 h5, ⟨(not_not.1 h6).1, (not_not.1 h6).2.2.1⟩,
+      not_lt.1 h7'.1, not_lt.1 h7'.2, Rat.cast_pos.1 ha, Rat.cast_pos.1 hb⟩
+  · exact absurd ha (not_lt.2 (Rat.cast_nonneg.2 (wt_nonneg _ _ _)))
+
+/-- What an accepted root trial records. -/
+structure RootAcc2 (q₀ : ℕ) (w : ℤ × ℤ) : Prop where
+  mem : w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
+  cop : Int.gcd w.1 w.2 = 1
+  rng : 1 ≤ X.fs .one w
+  y : 2 ^ 100 ≤ (X.C.tuned0 w).2
+  wt : 0 < wt (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w)
+
+theorem inv_rootTrial2 (q₀ : ℕ) :
+    (X.rootTrial q₀).All (TAcc (fun x : (ℤ × ℤ) × ℤ => X.RootAcc2 q₀ x.1)) := by
+  classical
+  unfold rootTrial
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h6 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_map_coin _ _ (fun hp => ?_)
+  have h6' := not_or.1 h6
+  exact ⟨hw, not_not.1 h1, (not_not.1 h5).2.2.1, not_lt.1 h6'.2, Rat.cast_pos.1 hp⟩
+
+/-! #### Smoothness from the weight -/
+
+theorem smooth_of_wt {y u : ℕ} {n : ℤ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (hn : 0 < n)
+    (hw : 0 < wt y u n) : ∀ p ∈ n.natAbs.primeFactors, p ≤ y := by
+  have hw' : 0 < wt y u (n.toNat : ℤ) := by rwa [Int.toNat_of_nonneg hn.le]
+  have hsm := (lemma_3_5_1 y u n.toNat hy hu hw').1
+  intro p hp
+  have : n.natAbs = n.toNat := by omega
+  rw [this] at hp
+  exact hsm p hp
+
+theorem not_dvd_snd_of_lam {q : ℕ} (hq : q.Prime) {rq : ℕ} {w : ℤ × ℤ}
+    (hlam : (q : ℤ) ∣ w.1 - (rq : ℤ) * w.2) (hcop : Int.gcd w.1 w.2 = 1) :
+    ¬ (q : ℤ) ∣ w.2 := by
+  intro hb
+  have h1 : (q : ℤ) ∣ w.1 := by
+    have := dvd_add hlam (Dvd.dvd.mul_left hb (rq : ℤ))
+    simpa using this
+  have h2 := Int.dvd_gcd h1 hb
+  rw [hcop] at h2
+  have h3 : q ∣ 1 := by exact_mod_cast h2
+  exact hq.one_lt.ne' (Nat.dvd_one.1 h3)
+
+theorem Side.ne_other (ι : Side) : ι ≠ ι.other := by cases ι <;> simp [Side.other]
+
+theorem Side.eq_other_of_ne {s ι : Side} (h : s ≠ ι) : s = ι.other := by
+  cases s <;> cases ι <;> simp_all [Side.other]
+
+theorem kids_sum (ι s : Side) (cps₁ cps₂ : List ℕ) (h₁ : cps₁.Nodup) (h₂ : cps₂.Nodup) (p : ℕ)
+    (φ : Side → ℕ → Prop) :
+    ((((cps₁.map fun p' => (ι, p')) ++ (cps₂.map fun p' => (ι.other, p'))).map
+        fun k : Side × ℕ => if s = k.1 ∧ p = k.2 ∧ φ k.1 k.2 then 1 else 0).sum) =
+      if s = ι then (if True ∧ p ∈ cps₁ ∧ φ ι p then 1 else 0)
+      else (if True ∧ p ∈ cps₂ ∧ φ ι.other p then 1 else 0) := by
+  classical
+  simp only [List.map_append, List.sum_append, List.map_map, Function.comp_def]
+  rw [sum_indicator_nodup cps₁ h₁ p (φ ι) (s = ι),
+    sum_indicator_nodup cps₂ h₂ p (φ ι.other) (s = ι.other)]
+  by_cases hs : s = ι
+  · subst hs
+    have := Side.ne_other s
+    simp [this]
+  · have hs' := Side.eq_other_of_ne hs
+    simp [hs, hs']
+
 end DescCtx
 
 end IntegerFactorization
