@@ -81,14 +81,14 @@ theorem ev_posE (e : Expr) : evalE (enc ρ A) (posE e) = ((evalE (enc ρ A) e).t
 theorem ev_pE {fac : List ℤ} {v j : ℕ} (hv : v < NR) (hρ : ρ v = j) :
     evalE (enc ρ fac) (pE v) = pz fac j := by
   have hg : (enc ρ fac).getSc v = ρ v := by rw [getSc_enc, ite_eq_left hv]
-  simp only [pE, evalE, V, hg, hρ, getAr_enc, if_true]
+  simp only [pE, evalE, V, hg, hρ, getAr_enc, ite_true]
   have : (2 * (j : ℤ)).toNat = 2 * j := by omega
   simp [this, pz]
 
 theorem ev_eE {fac : List ℤ} {v j : ℕ} (hv : v < NR) (hρ : ρ v = j) :
     evalE (enc ρ fac) (eE v) = ez fac j := by
   have hg : (enc ρ fac).getSc v = ρ v := by rw [getSc_enc, ite_eq_left hv]
-  simp only [eE, evalE, V, hg, hρ, getAr_enc, if_true]
+  simp only [eE, evalE, V, hg, hρ, getAr_enc, ite_true]
   have : (2 * (j : ℤ) + 1).toNat = 2 * j + 1 := by omega
   simp [this, ez]
 
