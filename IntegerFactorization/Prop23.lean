@@ -15,7 +15,6 @@ import Mathlib.Tactic.ENatToNat
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
-import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Lattice2
 import IntegerFactorization.Prop23Comb
 import IntegerFactorization.Dixon
