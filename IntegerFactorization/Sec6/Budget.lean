@@ -136,7 +136,39 @@ obligation (`sorry`) behind `step_6_4_base`/`step_6_2_base`. -/
 theorem expTime_worstSpace_lt_top_of_halts {p : Prog} {x : List ℤ}
     (h : ∀ ω, (p.run x ω).isSome) :
     p.expTime x < ⊤ ∧ (p.worstSpace x : ℝ≥0∞) < ⊤ := by
-  sorry
+  classical
+  obtain ⟨B, hB⟩ := Model.Prog.exists_run_congr_prefix p x h
+  let ext : (Fin B → Bool) → (ℕ → Bool) := fun f i => if hi : i < B then f ⟨i, hi⟩ else false
+  have hext : ∀ ω : ℕ → Bool, p.run x ω = p.run x (ext fun i => ω i) := fun ω =>
+    hB _ _ fun i hi => by simp [ext, hi]
+  let T : ℕ∞ := Finset.univ.sup fun f => p.time x (ext f)
+  let S : ℕ∞ := Finset.univ.sup fun f => p.space x (ext f)
+  have hfin : ∀ ω, (p.run x ω).isSome := h
+  have hT : T < ⊤ := by
+    refine (Finset.sup_lt_iff (by simp)).2 fun f _ => ?_
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hfin (ext f))
+    simp [Model.Prog.time, hr]
+  have hS : S < ⊤ := by
+    refine (Finset.sup_lt_iff (by simp)).2 fun f _ => ?_
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hfin (ext f))
+    simp [Model.Prog.space, hr]
+  have htime : ∀ ω, p.time x ω ≤ T := fun ω => by
+    have : p.time x ω = p.time x (ext fun i => ω i) := by simp only [Model.Prog.time, hext ω]
+    rw [this]
+    exact Finset.le_sup (f := fun f => p.time x (ext f)) (b := fun i => ω i) (Finset.mem_univ _)
+  have hspace : ∀ ω, p.space x ω ≤ S := fun ω => by
+    have : p.space x ω = p.space x (ext fun i => ω i) := by simp only [Model.Prog.space, hext ω]
+    rw [this]
+    exact Finset.le_sup (f := fun f => p.space x (ext f)) (b := fun i => ω i) (Finset.mem_univ _)
+  have : MeasureTheory.IsProbabilityMeasure coinMeasure := by unfold coinMeasure; infer_instance
+  refine ⟨?_, ?_⟩
+  · calc p.expTime x ≤ ∫⁻ _, (T : ℝ≥0∞) ∂coinMeasure :=
+          MeasureTheory.lintegral_mono fun ω => ENat.toENNReal_le.2 (htime ω)
+      _ = T := by simp
+      _ < ⊤ := by exact_mod_cast hT
+  · have : p.worstSpace x ≤ S := iSup_le hspace
+    have h2 : p.worstSpace x < ⊤ := lt_of_le_of_lt this hS
+    exact_mod_cast h2
 
 /-! ### T6.4 skeleton steps -/
 
