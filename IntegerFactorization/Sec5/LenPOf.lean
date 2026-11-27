@@ -93,8 +93,8 @@ theorem local_decomp (𝔮 : Ideal R) [h𝔮 : 𝔮.IsMaximal] :
         ∀ q : ℕ, q.Prime → (∀ I : Ideal R, I.IsMaximal → I ≠ 𝔮 → ¬ q ∣ Nat.card (R ⧸ I ^ n)) →
           ¬ q ∣ c := by
   classical
-  haveI := finite_maxSpec (R := R)
-  haveI := Fintype.ofFinite (MaximalSpectrum R)
+  have := finite_maxSpec (R := R)
+  have := Fintype.ofFinite (MaximalSpectrum R)
   obtain ⟨n0, hn0⟩ := isNilpotent_nilradical (R := R)
   refine ⟨n0, fun n hn => ?_⟩
   have hnil : nilradical R ^ n = ⊥ := by
@@ -137,5 +137,28 @@ theorem local_decomp (𝔮 : Ideal R) [h𝔮 : 𝔮.IsMaximal] :
     · intro q hq hI hdvd
       obtain ⟨I, -, hdI⟩ := hq.prime.exists_mem_finset_dvd hdvd
       exact hI I.1.asIdeal I.1.isMaximal (fun h => I.2 (MaximalSpectrum.ext h)) hdI
+
+/-- If `p ∉ I` for a maximal `I` of a finite ring, then `p ∤ |R/Iⁿ|` (`p` acts bijectively). -/
+theorem not_dvd_card_quot_pow (I : Ideal R) [I.IsMaximal] {p : ℕ} (hp : p.Prime)
+    (hpI : (p : R) ∉ I) (n : ℕ) : ¬ p ∣ Nat.card (R ⧸ I ^ n) := by
+  intro hdvd
+  have : Finite (R ⧸ I ^ n) := Finite.of_surjective _ Ideal.Quotient.mk_surjective
+  have : Fintype (R ⧸ I ^ n) := Fintype.ofFinite _
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card p (by rwa [Nat.card_eq_fintype_card] at hdvd)
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [addOrderOf_zero] at hx
+    exact hp.one_lt.ne hx
+  have h1 : (p : R ⧸ I ^ n) * x = 0 := by
+    rw [← nsmul_eq_mul, ← hx]; exact addOrderOf_nsmul_eq_zero x
+  have hu : IsUnit (Ideal.Quotient.mk (I ^ n) (p : R)) :=
+    Ideal.Quotient.isUnit_mk_pow_of_notMem I hpI
+  apply hx0
+  obtain ⟨u, hu⟩ := hu
+  have h2 : (Ideal.Quotient.mk (I ^ n) (p : R)) * x = 0 := by simpa using h1
+  rw [← hu] at h2
+  have h3 := congrArg (fun z => ((↑u⁻¹ : (R ⧸ I ^ n)ˣ) : R ⧸ I ^ n) * z) h2
+  simpa [← mul_assoc] using h3
 
 end Decomp
