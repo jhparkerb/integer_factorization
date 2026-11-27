@@ -136,11 +136,24 @@ theorem length_encInt (z : ℤ) : (encInt A z).length = bitlen z + 1 := by
 
 /-- The encoding of a list has exactly `Frame.listSize` cells. -/
 theorem length_encList (l : List ℤ) : (encList A l).length = Frame.listSize l := by
-  sorry
+  unfold encList Frame.listSize
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.flatten_cons, List.length_append, List.length_cons,
+      List.sum_cons, length_encInt] at ih ⊢
+    omega
 
 /-- The encoding of a frame has exactly `Frame.size + 1` cells. -/
 theorem length_encFrame (fr : Frame) : (encFrame A fr).length = fr.size + 1 := by
-  sorry
+  have h : ∀ L : List (List ℤ),
+      ((L.map (encList A)).flatten).length = (L.map Frame.listSize).sum := by
+    intro L
+    induction L with
+    | nil => simp
+    | cons a L ih => simp [length_encList, ih]
+  unfold encFrame Frame.size
+  simp only [List.length_append, length_encList, h, List.length_cons, List.length_nil]
 
 /-! ### The invariant -/
 
@@ -354,7 +367,12 @@ theorem exists_ktmCode : ∃ (code : Code A) (C : ℕ),
 (`AKSMachineSpec`: `C · (log₂ n)^11 + C` transitions, `C · (log₂ n)^7 + C` cells), since
 `log₂ n ≤ bitlen n`. -/
 theorem logb_le_bitlen (n : ℕ) (hn : 2 ≤ n) : Real.logb 2 n ≤ (bitlen (n : ℤ) : ℝ) := by
-  sorry
+  have hpos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  rw [Real.logb_le_iff_le_rpow (by norm_num) hpos, Real.rpow_natCast]
+  have h := Nat.lt_size_self n
+  have : bitlen (n : ℤ) = Nat.size n := by simp [bitlen]
+  rw [this]
+  exact_mod_cast h.le
 
 /-- **`primeTest`.** Replace the top `v` of the evaluation stack by `1` if `v` is a prime and
 `0` otherwise, at the charge of `exec`: time `O((bitlen v + 1)^11)`, extra space
