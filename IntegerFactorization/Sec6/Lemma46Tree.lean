@@ -1040,9 +1040,9 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       1 - ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail ≤
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2), (DescCtx.mk C c₁ c₂).rootSum q₀ r := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _
+  subst hCP
   set X := DescCtx.mk C c₁ c₂ with hX
   have hJ := Params.four_le_J hP hL
   set R := (C.P.J - 1) / 2 + 1 with hR

@@ -207,9 +207,7 @@ end PolyCtx
 /-! ### The two coefficient steps -/
 
 theorem shift_basic : EvParams fun P => 2 ≤ P.d ∧ P.N ≠ 0 ∧ 2 ^ 100 ≤ P.B := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   refine ⟨?_, by have := hP.four_le_N; omega, Params.B_ge hP hL⟩
   have h1 := (Params.d_near hP hL).1
   have hU := hL.U

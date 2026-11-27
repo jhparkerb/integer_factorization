@@ -248,9 +248,7 @@ theorem lemma_4_2_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ w ∈ P.Bq q,
         P.M * (w.1 : ℝ) ^ P.d * (1 - 1 / P.Kξ) ≤ C.f c w.1 w.2 ∧
         (C.f c w.1 w.2 : ℝ) ≤ P.M * (w.1 : ℝ) ^ P.d * (1 + 2 / P.Kξ) := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   intro C hCP hC c hcL
   subst hCP
   classical

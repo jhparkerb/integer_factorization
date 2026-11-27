@@ -1320,9 +1320,7 @@ theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C 
             ((DescCtx.mk C c c').vec v.ι.other) / C.μnode ((DescCtx.mk C c c').nd v) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
-  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP _ _ v hv c hc c' hc' hLG w hw => ?_⟩
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)
   have hb := h1 P hP (le_trans (le_max_left _ _) hN)
@@ -1391,9 +1389,9 @@ theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P �
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, ∀ w ∈ (DescCtx.mk C c c').aclean v,
         (((DescCtx.mk C c c').kids v w).length : ℝ) ≤ logb 2 P.N := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP hC _ v hv c hc c' hc' w hw
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP hC _ v hv c hc c' hc' w hw
+  subst hCP
   set P := C.P
   set X := DescCtx.mk C c c'
   obtain ⟨⟨pp, jj, hNH⟩, -, -⟩ := hv
@@ -1560,9 +1558,9 @@ theorem lemma_4_6_2_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           (C.slice k .one ∩ C.Bcore).Nonempty → (C.slice k .two ∩ C.Bcore).Nonempty →
           C.GoodNode k) := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP hC hG v hv c hc c' hc' w hw hN k hk
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP hC hG v hv c hc c' hc' w hw hN k hk
+  subst hCP
   set X := DescCtx.mk C c c' with hX
   obtain ⟨⟨pp, jj, hNH⟩, -, -⟩ := hv
   have hj : C.P.bucket v.q < C.P.J := hNH.1
@@ -1730,9 +1728,7 @@ theorem lemma_4_6_2_cancel_clean (hC : ClassicalInputs) : EvParams fun P => ∀ 
       P.CleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc
         (P.AcleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc) := by
   obtain ⟨N₁, h1⟩ := lemma_3_6_4_AcleanSet hC
-  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP hC' _ v hv => ?_⟩
   subst hCP
   have hL := h2 C.P hP (le_trans (le_max_right _ _) hN)

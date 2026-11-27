@@ -509,15 +509,15 @@ theorem inv_nodeTrial (hN : 0 < X.C.P.N) (ι : Side) (j q rq : ℕ) (H : List HE
   classical
   unfold nodeTrial
   dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w _ => ?_
+  refine Dist.all_guard trivial fun _ => Dist.all_bind_uniform fun w _ => ?_
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h3 => ?_
+  refine Dist.all_guard trivial fun h4 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
   exact Dist.all_map fun b => by
     cases b
     · trivial
@@ -533,9 +533,9 @@ theorem inv_algNode (hN : 0 < X.C.P.N) (fuel : ℕ) : ∀ ι q rq H σ, (σ = 1 
     classical
     unfold algNode
     dsimp only
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
     refine DOut.all_bindD' (Q := X.NodeG)
       (all_trialLoop' _ (X.inv_nodeTrial hN _ _ _ _ _)) fun w hw => ?_
     try dsimp only
@@ -613,14 +613,14 @@ theorem inv_rootTrial (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 : �
   classical
   unfold rootTrial
   dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  refine Dist.all_guard trivial fun _ => Dist.all_bind_uniform fun w hw => ?_
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h7 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h3 => ?_
+  refine Dist.all_guard trivial fun h4 => ?_
+  refine Dist.all_guard trivial fun h5 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h7 => ?_
   exact Dist.all_map fun b => by
     cases b
     · trivial
@@ -635,7 +635,7 @@ theorem inv_descentTree (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 :
   classical
   unfold descentTree
   dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
   refine DOut.all_bindD' (Q := X.RootAcc q₀)
     (all_trialLoop' _ (X.inv_rootTrial hN q₀ hq hg1 hT)) fun x hx => ?_
   try dsimp only
@@ -1191,9 +1191,7 @@ theorem step_6_3_form_exists : EvParams fun P =>
 `c_d ≤ M(1 + 2/K_ξ)`). -/
 theorem step_6_3_form_bounds : EvParams fun P =>
     ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ) := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   intro C hCP hC c hc i
   subst hCP
   classical
@@ -1472,9 +1470,8 @@ theorem step_6_3_descents : EvParams fun P =>
       SplitEvent P.N (σ.C.Qgood σ.c₁ σ.c₂) P.r0 w →
       1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ≤ (trialLaw σ w).prob TrialOut.IsHit := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP _ σ hσ w hsplit
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro _ σ hσ w hsplit
   obtain ⟨A, B, hA, hB, hAB, hAc, hBc, hlg⟩ := hsplit
   have hsubQ : ∀ q ∈ σ.C.Qgood σ.c₁ σ.c₂, q ∈ P.rootPrimes σ.C.g₀ σ.C.g₁ := by
     intro q hq
@@ -2244,13 +2241,6 @@ section Rel61e
 
 variable {P : Params}
 
-theorem Dist.all_map' {α β : Type} {d : Dist α} {f : α → β} {R : α → Prop} {Q : β → Prop}
-    (hd : d.All R) (h : ∀ a, R a → Q (f a)) : (Dist.map f d).All Q := by
-  intro z hz
-  simp only [Dist.map, List.mem_map] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  exact h x.2 (hd x hx)
-
 theorem all_seqList_trees (X : DescCtx) (L : List ℕ)
     (hL : ∀ q ∈ L, (X.descentTree q).All (OkAll (X.TreeInv q))) :
     (DOut.seqList L fun q => DOut.bindD (X.descentTree q) fun t => Dist.pure (.ok [(q, t)])).All
@@ -2342,15 +2332,15 @@ theorem inv_trialLaw [NeZero P.N] (hN : 0 < P.N) (σ : Setup P)
   subst hP
   unfold trialLaw
   dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h3 => ?_
+  refine Dist.all_guard trivial fun h4 => ?_
   obtain ⟨hv1, -, hv2, -, -, -⟩ := not_not.1 h3
   obtain ⟨hsq1, hsq2, -, -, hAsub, hBsub, hdis, -⟩ := not_not.1 h4
   have hv := lgOut_inLz (C.P.N : ℤ) (w.val : ℤ) (by exact_mod_cast hN)
   have hrel := w_rel w _ hv (by omega) (by omega)
-  refine Dist.all_map' (R := OkAll fun l =>
+  refine Dist.all_map_of (R := OkAll fun l =>
       l.map Prod.fst = (lgOut C.P.N (w.val : ℤ)).1.toNat.primeFactors.sort (· ≤ ·) ++
         (lgOut C.P.N (w.val : ℤ)).2.toNat.primeFactors.sort (· ≤ ·) ∧
       ∀ x ∈ l, (DescCtx.mk C c₁ c₂).TreeInv x.1 x.2)

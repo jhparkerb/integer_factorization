@@ -97,9 +97,9 @@ theorem inv_childGate {β : Type} {R : β → Prop} (p : ℕ) (w : ℤ × ℤ) {
   classical
   unfold childGate
   dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
   exact h
 
 end DescCtx

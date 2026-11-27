@@ -52,9 +52,7 @@ end PolyCtx
 
 /-- Root primes lie above `B` (`q₀ > Q₀/2 > B`). -/
 theorem Params.rootPrimes_gt_B : EvParams fun P => ∀ g₀ g₁, ∀ q ∈ P.rootPrimes g₀ g₁, P.B < q := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   intro g₀ g₁ q hq
   unfold Params.rootPrimes at hq
   obtain ⟨hq1, -⟩ := Finset.mem_filter.1 hq

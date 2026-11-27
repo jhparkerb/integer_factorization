@@ -228,6 +228,11 @@ theorem all_ite {c : Prop} [Decidable c] {a b : Dist α} {Q : α → Prop} (ha :
   · exact ha h
   · exact hb h
 
+/-- A guard `if c then pure x else b`: the pure branch satisfies `Q`, the other under `¬ c`. -/
+theorem all_guard {c : Prop} [Decidable c] {x : α} {b : Dist α} {Q : α → Prop} (hx : Q x)
+    (hb : ¬ c → b.All Q) : (if c then Dist.pure x else b).All Q :=
+  all_ite (fun _ => all_pure hx) hb
+
 /-! ### Probabilities -/
 
 theorem prob_nonneg {d : Dist α} (hd : ∀ x ∈ d.atoms, 0 ≤ x.1) (P : α → Prop) :

@@ -56,9 +56,7 @@ theorem lemma_2_8_2 : EvParams fun P =>
     (16 * (P.d + 1) * ⌈((P.d + 1 : ℝ) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G)⌉₊ : ℝ) ≤
       L23 P.N 3.01 ∧
     L23 P.N 3.01 ≤ P.Wcut / L23 P.N 3.9 := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   obtain ⟨hm, -, -, -⟩ := Params.m_facts hP hL
   obtain ⟨hWc, -⟩ := Params.Wcut_bounds hP hL
   have hW := Params.W_ge hP hL
@@ -76,9 +74,7 @@ theorem lemma_2_8_3_ladder : EvParams fun P =>
       P.ycap j ≤ P.Y (j + 1) ∧ P.B ≤ P.ycap j ∧ (P.Efun q : ℝ) ≤ q / L13 P.N 6.9 ∧
       log q / log (P.ycap j) ≤ 16 / 9 + 1 / 1000) ∧
     (∀ j p, j < P.J → P.B < p → p ≤ P.ycap j → ∃ j', j + 2 ≤ j' ∧ j' < P.J ∧ P.InBucket j' p) := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   refine ⟨Params.four_le_J hP hL, Params.J_le hP hL, Params.two_B_lt hP hL,
     fun j hj => Params.Y_succ_lt hP hL hj, fun j q hj hq => ?_,
     fun j p _ hBp hp => Params.bucket_of_le_ycap hP hL hBp hp⟩
@@ -96,16 +92,12 @@ theorem lemma_2_8_3_chain : EvParams fun P =>
       ∑ t ∈ Finset.range r, log (2 * P.Efun (p t)) ≤
         8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ∧
       8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ≤ 0.40 * Lambda23 P.N := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
 /-- **L2.8(V)** `ParamsValid(N)` holds and `x_ch` has bit length `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
 theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   obtain ⟨hd, hr, -, -, -⟩ := Params.core_2_8_1 hP (le_trans (by norm_num) hL.U) hL.pow
   obtain ⟨hm, -, -, -⟩ := Params.m_facts hP hL
   obtain ⟨hWc, h8⟩ := Params.Wcut_bounds hP hL
@@ -129,9 +121,7 @@ theorem lemma_2_8_4 : EvParams fun P =>
     (∀ q₀ : ℕ, P.Q0 < 2 * q₀ → q₀ ≤ P.Q0 → ∀ ab ∈ P.Bq q₀, ∀ g₀ g₁ : ℕ,
       P.G ≤ g₀ → g₀ ≤ 2 * P.G → P.G ≤ g₁ → g₁ ≤ 2 * P.G →
       P.TunedGood (((ab.1 * g₁ - ab.2 * g₀ : ℤ) : ℚ) / q₀) P.J 0.16) := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   exact ⟨Params.grid_size hP hL,
     fun j q hj hq ab hab => Params.alg_case hP hL hj hq hab,
     fun q h1 h2 ab hab => Params.root_case hP hL h1 h2 hab,
