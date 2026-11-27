@@ -544,15 +544,213 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
           (exp (-20) / 2 + δ) * Li P.xch := by
   sorry
 
+/-- `K_ch ≥ exp(8Λ_{1/3}/15)/8` for large `N`. -/
+theorem Kch_ge_exp : EvParams fun P => exp (8 / 15 * Lambda13 P.N) / 8 ≤ P.Kch := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  have hΛ := abs_le.1 hP.Λ13h_near
+  obtain ⟨hKch, -⟩ := Params.expWin_bounds hP.Kch_win
+  have hA : exp (-(8 / 15)) * exp (8 / 15 * Lambda13 P.N) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) := by
+    rw [← exp_add, exp_le_exp]; linarith
+  have h1 : 7 / 15 ≤ exp (-(8 / 15) : ℝ) := by linarith [add_one_le_exp (-(8 / 15) : ℝ)]
+  have hE : 10 ≤ exp (8 / 15 * Lambda13 P.N) := by
+    have := hL.lam
+    linarith [add_one_le_exp (8 / 15 * Lambda13 P.N)]
+  have h2 := mul_le_mul_of_nonneg_right h1 (exp_pos (8 / 15 * Lambda13 P.N)).le
+  linarith
+
+/-- `(2d)! ≤ exp(0.35 Λ_{1/3})`. -/
+theorem factorial_two_d_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    ((2 * P.d).factorial : ℝ) ≤ exp (0.35 * Lambda13 P.N) := by
+  set t := log (P.N : ℝ) with ht
+  have ht4 : 10 ^ 4 ≤ t := hL.logN
+  have hdn := Params.d_near hP hL
+  have hU := hL.U
+  have hU3 := Ups_cube_le (x := (P.N : ℝ)) (by linarith [exp_one_lt_d9])
+  have hUpos : 0 < Ups (P.N : ℝ) := by linarith
+  have hll : 105 ≤ log t := hL.loglog
+  have hmul := Ups_mul_loglog (x := (P.N : ℝ)) (by linarith)
+  have h2d : ((2 * P.d : ℕ) : ℝ) ≤ Ups (P.N : ℝ) + 4 := by push_cast; linarith
+  have h2d0 : (0 : ℝ) < ((2 * P.d : ℕ) : ℝ) := by
+    push_cast; linarith
+  have hlogU : log (Ups (P.N : ℝ)) ≤ log t / 3 := by
+    have : 3 * log (Ups (P.N : ℝ)) ≤ log t := by
+      have := Real.log_le_log (by positivity) hU3
+      rw [Real.log_pow] at this; push_cast at this; linarith
+    linarith
+  have hlog2d : log ((2 * P.d : ℕ) : ℝ) ≤ log t / 3 + 1 / 100 := by
+    have h1 : ((2 * P.d : ℕ) : ℝ) ≤ Ups (P.N : ℝ) * (1 + 1 / 100) := by nlinarith
+    have := Real.log_le_log h2d0 h1
+    rw [Real.log_mul hUpos.ne' (by norm_num)] at this
+    have h3 : log (1 + 1 / 100 : ℝ) ≤ 1 / 100 := by
+      have := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 1 + 1 / 100); linarith
+    linarith
+  have hfac : ((2 * P.d).factorial : ℝ) ≤ ((2 * P.d : ℕ) : ℝ) ^ (2 * P.d) := by
+    exact_mod_cast Nat.factorial_le_pow (2 * P.d)
+  have hpow : ((2 * P.d : ℕ) : ℝ) ^ (2 * P.d) =
+      exp (((2 * P.d : ℕ) : ℝ) * log ((2 * P.d : ℕ) : ℝ)) := by
+    rw [← Real.rpow_natCast, Real.rpow_def_of_pos h2d0]; ring_nf
+  refine hfac.trans (hpow.trans_le (exp_le_exp.2 ?_))
+  have hlogt : 0 ≤ log t / 3 + 1 / 100 := by linarith
+  have h4 : ((2 * P.d : ℕ) : ℝ) * log ((2 * P.d : ℕ) : ℝ) ≤
+      (Ups (P.N : ℝ) + 4) * (log t / 3 + 1 / 100) :=
+    mul_le_mul h2d hlog2d (by
+      have := Real.log_nonneg (show (1:ℝ) ≤ ((2 * P.d : ℕ) : ℝ) by
+        push_cast; linarith)
+      exact this) (by linarith)
+  have h5 : (Ups (P.N : ℝ) + 4) * (log t / 3 + 1 / 100) ≤ 0.35 * (Ups (P.N : ℝ) * log t) := by
+    nlinarith
+  rw [← hmul]; linarith
+
+
+/-- `ln D ∈ [0, 3 (ln N)²]` for `D = 4^d c_d^d |Δ̃|^{d+3}`. -/
+theorem logD_bounds (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    (hsz : 1 ≤ P.M ∧ 2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2)
+      + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤ log P.N ^ 2) (hH : CertHyp P F) :
+    0 ≤ log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ∧
+    log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ 3 * log P.N ^ 2 := by
+  obtain ⟨hM1, hsz⟩ := hsz
+  set t := log (P.N : ℝ) with ht
+  have ht4 : 10 ^ 4 ≤ t := hL.logN
+  have hd : F.d = P.d := hH.1
+  have hdn := Params.d_near hP hL
+  have hU := hL.U
+  have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9])
+  have hdt : (P.d : ℝ) ≤ t := by linarith
+  have hd3 : (3 : ℝ) ≤ P.d := by
+    have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
+    exact_mod_cast this
+  have hΔ := discTilde_abs_le F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  rw [hd] at hΔ
+  set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
+  have hM1' : (1 : ℝ) ≤ P.M := by exact_mod_cast hM1
+  have hX0 : 0 ≤ X := by positivity
+  have hlb : 0 ≤ logb 2 (2 * (P.M : ℝ)) := Real.logb_nonneg (by norm_num) (by linarith)
+  have hl4 : 0 ≤ logb 2 (X + 4) := Real.logb_nonneg (by norm_num) (by linarith)
+  have hl2 : log 2 < 1 := by linarith [Real.log_two_lt_d9]
+  have hl20 : 0 < log 2 := Real.log_pos (by norm_num)
+  -- `d logb(X+4) ≤ t²/2`, `d logb(2M) ≤ t²`
+  have hA : 2 * (P.d : ℝ) * logb 2 (X + 4) ≤ t ^ 2 := by
+    have := mul_nonneg (by linarith : (0:ℝ) ≤ P.d) hlb; linarith
+  have hB : (P.d : ℝ) * logb 2 (2 * (P.M : ℝ)) ≤ t ^ 2 := by
+    have := mul_nonneg (by linarith : (0:ℝ) ≤ 2 * P.d) hl4
+    linarith
+  have hlogX : (P.d : ℝ) * log (X + 4) ≤ t ^ 2 / 2 * log 2 := by
+    have e : log (X + 4) = logb 2 (X + 4) * log 2 := by rw [Real.logb]; field_simp
+    rw [e]
+    have := mul_le_mul_of_nonneg_right hA hl20.le
+    nlinarith
+  have hlogM : (P.d : ℝ) * log (2 * (P.M : ℝ)) ≤ t ^ 2 * log 2 := by
+    have e : log (2 * (P.M : ℝ)) = logb 2 (2 * (P.M : ℝ)) * log 2 := by
+      rw [Real.logb]; field_simp
+    rw [e, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hB hl20.le
+  have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
+  have hcd2 : (F.cd : ℝ) ≤ 2 * P.M := by
+    have h1 : F.cd ≤ 2 * (P.M : ℤ) := (le_abs_self _).trans (hH.2.1 F.d hd.le)
+    exact_mod_cast h1
+  rw [hd]
+  by_cases hD0 : discTilde F.θ = 0
+  · rw [hD0]; simp
+    positivity
+  have hΔ1 : (1 : ℝ) ≤ |(discTilde F.θ : ℝ)| := by
+    have : (1 : ℤ) ≤ |discTilde F.θ| := Int.one_le_abs hD0
+    exact_mod_cast this
+  have hpos : 0 < (4 : ℝ) ^ P.d * (F.cd : ℝ) ^ P.d * |(discTilde F.θ : ℝ)| ^ (P.d + 3) := by
+    positivity
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+    Real.log_pow, Real.log_pow, Real.log_pow]
+  push_cast
+  have hlc : log (F.cd : ℝ) ≤ log (2 * (P.M : ℝ)) := Real.log_le_log (by linarith) hcd2
+  have hld : log |(discTilde F.θ : ℝ)| ≤ log (X + 4) :=
+    Real.log_le_log (by linarith) (by linarith)
+  have hlc0 : 0 ≤ log (F.cd : ℝ) := Real.log_nonneg hcd1
+  have hld0 : 0 ≤ log |(discTilde F.θ : ℝ)| := Real.log_nonneg hΔ1
+  have hl4' : log (4 : ℝ) ≤ 2 := by
+    have : log (4 : ℝ) = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
+    linarith
+  have hl40 : 0 ≤ log (4 : ℝ) := Real.log_nonneg (by norm_num)
+  have h1 : (P.d : ℝ) * log 4 ≤ t ^ 2 := by nlinarith
+  have h2 : (P.d : ℝ) * log (F.cd : ℝ) ≤ t ^ 2 * log 2 :=
+    (mul_le_mul_of_nonneg_left hlc (by linarith)).trans hlogM
+  have h3 : ((P.d : ℝ) + 3) * log |(discTilde F.θ : ℝ)| ≤ t ^ 2 * log 2 := by
+    have h4 : ((P.d : ℝ) + 3) * log |(discTilde F.θ : ℝ)| ≤ 2 * P.d * log (X + 4) :=
+      (mul_le_mul_of_nonneg_right (by linarith) hld0).trans
+        (mul_le_mul_of_nonneg_left hld (by linarith))
+    nlinarith
+  refine ⟨by positivity, ?_⟩
+  nlinarith
+
 /-- **Stark numerics** (PDF p. 42, "`c_St (2d)! ln|Δ_L| = L_N(1/3, 1/3 + o(1)) ≪ (1/20) ln x_ch`
 (since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
-bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`. -/
+bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`.
+Generalised (2026-11-27, hypothesis `F.Hyp` added) — false without it (`Δ̃` unconstrained);
+the only use has `F.Hyp` in scope. -/
 theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
-    ∀ F : FormField, CertHyp P F →
+    ∀ F : FormField, F.Hyp → CertHyp P F →
       max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
         log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log P.xch ∧
-      log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ F.d * log P.N ^ 2 := by
-  sorry
+      log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤
+        F.d * log P.N ^ 2 := by
+  set c : ℝ := max cSt 1 with hc
+  have hc1 : 1 ≤ c := le_max_right _ _
+  have hev : EvParams fun P => LargeN P.N ∧
+      3840 * c * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (1 / 10 * Lambda13 P.N) := by
+    refine EvParams.of_eventually ?_
+    filter_upwards [eventually_LargeN, polylog_le_L13 (3840 * c) 2 (δ := 1 / 10) (by norm_num)]
+      with N hL hK P hPN hP
+    subst hPN
+    exact ⟨hL, hK⟩
+  refine (size_numeric.and (Kch_ge_exp.and hev)).mono fun P hP hQ F hF hH => ?_
+  obtain ⟨hsz, hKe, hL, hpoly⟩ := hQ
+  have hb := logD_bounds F hF hP hL hsz hH
+  have hd : F.d = P.d := hH.1
+  have hd3 : (3 : ℝ) ≤ P.d := by
+    have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
+    exact_mod_cast this
+  set t := log (P.N : ℝ) with ht
+  have ht0 : 0 ≤ t := by linarith [hL.logN]
+  rw [hd] at hb ⊢
+  obtain ⟨hb0, hb1⟩ := hb
+  refine ⟨?_, ?_⟩
+  swap
+  · nlinarith [sq_nonneg t]
+  have hlx : P.Kch / 2 ≤ log (P.xch : ℝ) := by
+    unfold Params.xch
+    push_cast
+    rw [Real.log_pow]
+    have := half_lt_log2
+    nlinarith [(Nat.cast_nonneg P.Kch : (0 : ℝ) ≤ P.Kch)]
+  have hfac := factorial_two_d_le hP hL
+  have hf1 : (1 : ℝ) ≤ ((2 * P.d).factorial : ℝ) := Nat.one_le_cast.2 (Nat.factorial_pos _)
+  have hmax : max 80 (20 * cSt * ((2 * P.d).factorial : ℝ)) ≤ 80 * c * (2 * P.d).factorial := by
+    refine max_le ?_ ?_
+    · nlinarith
+    · have : cSt ≤ c := le_max_left _ _
+      nlinarith
+  have hΛ0 : 0 ≤ Lambda13 (P.N : ℝ) := by linarith [hL.lam]
+  have hexp : exp (0.35 * Lambda13 P.N) * exp (1 / 10 * Lambda13 P.N) ≤
+      exp (8 / 15 * Lambda13 P.N) := by
+    rw [← exp_add, exp_le_exp]; linarith
+  have hcp : 0 ≤ (240 : ℝ) * c := by linarith
+  have hp1 : 240 * c * t ^ 2 ≤ exp (1 / 10 * Lambda13 P.N) / 16 := by
+    have : t ^ 2 ≤ (t + 1) ^ 2 := by nlinarith
+    nlinarith
+  have hfpos : (0 : ℝ) ≤ ((2 * P.d).factorial : ℝ) := by positivity
+  have h1 : 240 * c * t ^ 2 * ((2 * P.d).factorial : ℝ) ≤
+      exp (1 / 10 * Lambda13 P.N) / 16 * exp (0.35 * Lambda13 P.N) :=
+    mul_le_mul hp1 hfac hfpos (by positivity)
+  have hmm : max 80 (20 * cSt * ((2 * P.d).factorial : ℝ)) * log
+      (4 ^ P.d * (F.cd : ℝ) ^ P.d * |(discTilde F.θ : ℝ)| ^ (P.d + 3)) ≤
+      80 * c * (2 * P.d).factorial * (3 * t ^ 2) :=
+    mul_le_mul hmax hb1 hb0 (by positivity)
+  have h2 : 80 * c * ((2 * P.d).factorial : ℝ) * (3 * t ^ 2) =
+      240 * c * t ^ 2 * ((2 * P.d).factorial : ℝ) := by ring
+  have h3 : exp (1 / 10 * Lambda13 P.N) / 16 * exp (0.35 * Lambda13 P.N) ≤
+      exp (8 / 15 * Lambda13 P.N) / 16 := by linarith
+  linarith
 
 /-- **Stark → quadratic subfield → Landau–Page datum** (PDF p. 42: "each `[x] ∈ E*` produces a
 quadratic subfield `F_{[x]} ⊂ L_{[x]}` with `ζ_{F_{[x]}}(β_{[x]}) = 0`. Because `d` is odd,
@@ -698,7 +896,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
           ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
   obtain ⟨cSt, hcSt, -⟩ := hC.stark
   refine (stark_numeric cSt).mono fun P _ hP F hF hH => ?_
-  exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt (hP F hH) rfl
+  exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
