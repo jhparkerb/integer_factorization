@@ -975,17 +975,18 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
     (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
   classical
   have hgate := gate_none_of_ready (P := P) (g₀ := g₀) (g₁ := g₁) (hb := hb) c₁ c₂ hr
-  have hGood : ∀ ch₁ ch₂, E (ch₁, ch₂) →
+  have hGood : ∀ ch₁ ch₂, (∀ j, ch₁ j ∈ IchV (mkC P g₀ g₁ hb) c₁) →
+      (∀ j, ch₂ j ∈ IchV (mkC P g₀ g₁ hb) c₂) → E (ch₁, ch₂) →
       (⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).Good := by
-    intro ch₁ ch₂ hE'
+    intro ch₁ ch₂ hm₁ hm₂ hE'
     unfold Setup.Good
-    exact ⟨hHyp, hg, h₁, h₂, hr, hE ch₁ ch₂ hE'⟩
+    exact ⟨hHyp, hg, h₁, h₂, hr, hE ch₁ ch₂ hE', hm₁, hm₂⟩
   unfold innerLaw
   simp only [hgate]
   rw [if_neg (fun h => h.elim (fun h => h ne₁) (fun h => h ne₂))]
   simp only [Dist.expect_bind, Dist.expect_uniform, Dist.expect_pure]
-  generalize IchV (mkC P g₀ g₁ hb) c₁ = I₁ at ne₁ hcert ⊢
-  generalize IchV (mkC P g₀ g₁ hb) c₂ = I₂ at ne₂ hcert ⊢
+  generalize IchV (mkC P g₀ g₁ hb) c₁ = I₁ at ne₁ hcert hGood ⊢
+  generalize IchV (mkC P g₀ g₁ hb) c₂ = I₂ at ne₂ hcert hGood ⊢
   have ca₁ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₁).card : ℝ) = (I₁.card : ℝ) ^ Lch P := by
     rw [Fintype.card_piFinset]; simp
   have ca₂ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) = (I₂.card : ℝ) ^ Lch P := by
@@ -994,12 +995,13 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
     rw [ca₁]; exact pow_pos (by exact_mod_cast ne₁.card_pos) _
   have hB : (0 : ℝ) < ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) := by
     rw [ca₂]; exact pow_pos (by exact_mod_cast ne₂.card_pos) _
-  have hpt : ∀ ch₁ ch₂, (if E (ch₁, ch₂) then (1 : ℝ) else 0) ≤
+  have hpt : ∀ ch₁ ch₂, (∀ j, ch₁ j ∈ I₁) → (∀ j, ch₂ j ∈ I₂) →
+      (if E (ch₁, ch₂) then (1 : ℝ) else 0) ≤
       goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
-    intro ch₁ ch₂
+    intro ch₁ ch₂ hm₁ hm₂
     by_cases h : E (ch₁, ch₂)
     · rw [if_pos h]; simp only [goodVal]
-      exact le_of_eq (if_pos (hGood ch₁ ch₂ h)).symm
+      exact le_of_eq (if_pos (hGood ch₁ ch₂ hm₁ hm₂ h)).symm
     · rw [if_neg h]; exact goodVal_nonneg P _
   have hsum : ((((Fintype.piFinset fun _ : Fin (Lch P) => I₁) ×ˢ
       (Fintype.piFinset fun _ : Fin (Lch P) => I₂)).filter E).card : ℝ) ≤
@@ -1008,7 +1010,8 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
           goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
     simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
       Finset.sum_product]
-    exact Finset.sum_le_sum fun ch₁ _ => Finset.sum_le_sum fun ch₂ _ => hpt ch₁ ch₂
+    exact Finset.sum_le_sum fun ch₁ h₁' => Finset.sum_le_sum fun ch₂ h₂' =>
+      hpt ch₁ ch₂ (Fintype.mem_piFinset.1 h₁') (Fintype.mem_piFinset.1 h₂')
   rw [← Finset.sum_div, div_div, le_div_iff₀ (mul_pos hB hA), ca₁, ca₂]
   linarith
 
