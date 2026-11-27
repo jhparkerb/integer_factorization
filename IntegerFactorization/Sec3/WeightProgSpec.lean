@@ -1,0 +1,316 @@
+import IntegerFactorization.Sec3.WeightProgCtx
+
+/-!
+# The evaluator program for `w̃_{y₁,u₀}(n)` and its component specifications
+
+Registers: `0 y₁`, `1 u₀`, `2 i` (outer counter), `3 j` (inner counter), `4 pᵢ`, `5 E`
+(exponent of `pᵢ` in `n`), `6 first`, `7 c`, `8 F`, `9 m`, `10 t`, `11 g`, `12 inP`, `13 K`.
+-/
+
+namespace IntegerFactorization.WP
+
+open Finset WS Model
+open scoped Nat
+
+abbrev V (x : ℕ) : Expr := .var x
+abbrev C (z : ℤ) : Expr := .const z
+
+/-- `e⁺ = max e 0`. -/
+def posE (e : Expr) : Expr := .mul (.lt (C 0) e) e
+/-- `fac[2 v]`. -/
+def pE (v : ℕ) : Expr := .get 0 (.mul (C 2) (V v))
+/-- `fac[2 v + 1]`. -/
+def eE (v : ℕ) : Expr := .get 0 (.add (.mul (C 2) (V v)) (C 1))
+
+/-- Body of the inner loop: accumulate the exponent of `pᵢ` and detect an earlier occurrence. -/
+def innerBody : Stmt :=
+  .ite (.eq (pE 3) (V 4))
+    (.seq (.assign 5 (.add (V 5) (posE (eE 3)))) (.ite (.lt (V 3) (V 2)) (.assign 6 (C 0)) .skip))
+    .skip
+
+/-- The inner loop. -/
+def innerS : Stmt := forS 3 (C 0) (V 13) innerBody
+
+section Pred
+
+variable (cx : Ctx)
+
+/-- The static registers. -/
+def Stat (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 13 = cx.K
+
+/-- The invariant of the register `m`. -/
+def Minv (m : ℤ) (S : Finset ℕ) : Prop :=
+  1 ≤ m ∧ (m = (MS cx.y cx.n S : ℤ) ∨ ((cx.y : ℤ) < m ∧ (cx.y : ℤ) < (MS cx.y cx.n S : ℤ)))
+
+/-- The accumulators after the primes of `S`. -/
+def Acc (ρ : ℕ → ℤ) (S : Finset ℕ) : Prop :=
+  ρ 7 = (cS cx.y cx.n S : ℤ) ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ) ∧ Minv cx (ρ 9) S
+
+/-- Partial sum of the exponents of `pᵢ` over the first `s` pairs. -/
+def sumN (t s : ℕ) : ℕ := ∑ j ∈ range s, if pl cx.fac j = pl cx.fac t then el cx.fac j else 0
+
+/-- `1` unless an earlier pair (`j < t`) among the first `s` has the prime `pₜ`. -/
+def flagTo (t s : ℕ) : ℤ := if ∃ j < s, j < t ∧ pl cx.fac j = pl cx.fac t then 0 else 1
+
+/-- Invariant of the inner loop after `s` pairs. -/
+def PhiIn (t : ℕ) (S : Finset ℕ) (s : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧ ρ 4 = pz cx.fac t ∧ ρ 5 = (sumN cx t s : ℤ) ∧
+    ρ 6 = flagTo cx t s
+
+end Pred
+
+/-! ### Evaluation of the expressions -/
+
+section Eval
+
+variable {ρ : ℕ → ℤ} {A : List ℤ}
+
+theorem ev_var {x : ℕ} (hx : x < NR) : evalE (enc ρ A) (V x) = ρ x := by
+  simp [evalE, getSc_enc, hx]
+
+theorem ev_const (z : ℤ) : evalE (enc ρ A) (C z) = z := rfl
+
+theorem ev_posE (e : Expr) : evalE (enc ρ A) (posE e) = ((evalE (enc ρ A) e).toNat : ℤ) := by
+  simp only [posE, evalE]
+  by_cases h : 0 < evalE (enc ρ A) e
+  · simp [h, Int.toNat_of_nonneg h.le]
+  · push Not at h
+    simp [Int.toNat_of_nonpos h, not_lt.2 h]
+
+theorem ev_pE {fac : List ℤ} {v j : ℕ} (hv : v < NR) (hρ : ρ v = j) :
+    evalE (enc ρ fac) (pE v) = pz fac j := by
+  have hg : (enc ρ fac).getSc v = ρ v := by rw [getSc_enc, ite_eq_left hv]
+  simp only [pE, evalE, V, hg, hρ, getAr_enc, if_true]
+  have : (2 * (j : ℤ)).toNat = 2 * j := by omega
+  simp [this, pz]
+
+theorem ev_eE {fac : List ℤ} {v j : ℕ} (hv : v < NR) (hρ : ρ v = j) :
+    evalE (enc ρ fac) (eE v) = ez fac j := by
+  have hg : (enc ρ fac).getSc v = ρ v := by rw [getSc_enc, ite_eq_left hv]
+  simp only [eE, evalE, V, hg, hρ, getAr_enc, if_true]
+  have : (2 * (j : ℤ) + 1).toNat = 2 * j + 1 := by omega
+  simp [this, ez]
+
+end Eval
+
+/-! ### The inner loop -/
+
+section Inner
+
+variable (cx : Ctx) {procs : List Stmt}
+
+theorem sumN_succ (t s : ℕ) :
+    sumN cx t (s + 1) = sumN cx t s + if pl cx.fac s = pl cx.fac t then el cx.fac s else 0 := by
+  unfold sumN; rw [sum_range_succ]
+
+theorem sumN_le (t s : ℕ) (hs : s ≤ cx.K) : sumN cx t s ≤ ∑ j ∈ range cx.K, el cx.fac j := by
+  unfold sumN
+  calc ∑ j ∈ range s, (if pl cx.fac j = pl cx.fac t then el cx.fac j else 0)
+      ≤ ∑ j ∈ range s, el cx.fac j := Finset.sum_le_sum fun j _ => by split_ifs <;> simp
+    _ ≤ ∑ j ∈ range cx.K, el cx.fac j :=
+        Finset.sum_le_sum_of_subset (Finset.range_mono hs)
+
+theorem sumN_Z (t s : ℕ) (hs : s ≤ cx.K) : (sumN cx t s : ℤ) ≤ cx.Z :=
+  le_trans (by exact_mod_cast sumN_le cx t s hs) cx.sumel_Z
+
+theorem pz_eq_iff {s t : ℕ} (hs : s < cx.K) (ht : t < cx.K) :
+    pz cx.fac s = pz cx.fac t ↔ pl cx.fac s = pl cx.fac t := by
+  rw [← cx.pl_cast hs, ← cx.pl_cast ht]; exact_mod_cast Iff.rfl
+
+theorem flagTo_succ (t s : ℕ) :
+    flagTo cx t (s + 1) = if pl cx.fac s = pl cx.fac t ∧ s < t then 0 else flagTo cx t s := by
+  unfold flagTo
+  by_cases h : pl cx.fac s = pl cx.fac t ∧ s < t
+  · rw [ite_eq_left h, ite_eq_left]; exact ⟨s, Nat.lt_succ_self _, h.2, h.1⟩
+  · rw [ite_eq_right h]
+    by_cases h2 : ∃ j < s, j < t ∧ pl cx.fac j = pl cx.fac t
+    · rw [ite_eq_left h2, ite_eq_left]; obtain ⟨j, hj, h⟩ := h2; exact ⟨j, by omega, h⟩
+    · rw [ite_eq_right h2, ite_eq_right]
+      rintro ⟨j, hj, hj2, hj3⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+      · exact h2 ⟨j, hj, hj2, hj3⟩
+      · exact h ⟨hj3, hj2⟩
+
+/-- The middle assertion of the then-branch (after `5 := 5 + e⁺`). -/
+def PmIn (t : ℕ) (S : Finset ℕ) (s : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  ρ 3 = s ∧ Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧ ρ 4 = pz cx.fac t ∧
+    ρ 5 = (sumN cx t (s + 1) : ℤ) ∧ ρ 6 = flagTo cx t s ∧ pl cx.fac s = pl cx.fac t
+
+/-- The target assertion of the inner body. -/
+def PsiIn (t : ℕ) (S : Finset ℕ) (s : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  ρ 3 = s ∧ PhiIn cx t S (s + 1) ρ A
+
+theorem inner_cond (t s : ℕ) (ht : t < cx.K) (hs : s < cx.K) (S : Finset ℕ) (ρ : ℕ → ℤ)
+    (A : List ℤ) (h : ρ 3 = s ∧ PhiIn cx t S s ρ A) :
+    evalE (enc ρ A) (.eq (pE 3) (V 4)) = if pl cx.fac s = pl cx.fac t then 1 else 0 := by
+  obtain ⟨h3, ⟨hA, h0, h1, h13⟩, h2, hAcc, h4, h5, h6⟩ := h
+  subst hA
+  rw [show evalE (enc ρ cx.fac) (.eq (pE 3) (V 4)) =
+    if evalE (enc ρ cx.fac) (pE 3) = evalE (enc ρ cx.fac) (V 4) then 1 else 0 from rfl]
+  rw [ev_pE (by decide : 3 < NR) h3, ev_var (by decide : 4 < NR), h4]
+  by_cases h : pl cx.fac s = pl cx.fac t
+  · rw [ite_eq_left ((pz_eq_iff cx hs ht).2 h), ite_eq_left h]
+  · rw [ite_eq_right (fun h' => h ((pz_eq_iff cx hs ht).1 h')), ite_eq_right h]
+
+theorem inner_assign5 (t s : ℕ) (ht : t < cx.K) (hs : s < cx.K) (S : Finset ℕ) :
+    Spec procs (.assign 5 (.add (V 5) (posE (eE 3))))
+      (Pf cx.Z cx.La fun ρ A => (ρ 3 = s ∧ PhiIn cx t S s ρ A) ∧
+        evalE (enc ρ A) (.eq (pE 3) (V 4)) ≠ 0) (Pf cx.Z cx.La (PmIn cx t S s))
+      (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  refine specAs cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small, posE, eE])
+    (by simp [Expr.nodes, posE, eE]) ?_
+  rintro ρ A hb ⟨hΦ, hne⟩
+  have hc := inner_cond cx t s ht hs S ρ A hΦ
+  obtain ⟨h3, ⟨hA, h0, h1, h13⟩, h2, hAcc, h4, h5, h6⟩ := hΦ
+  have hpl : pl cx.fac s = pl cx.fac t := by
+    by_contra h; rw [hc, ite_eq_right h] at hne; exact hne rfl
+  subst hA
+  have hev : evalE (enc ρ cx.fac) (.add (V 5) (posE (eE 3))) = (sumN cx t (s + 1) : ℤ) := by
+    rw [show evalE (enc ρ cx.fac) (.add (V 5) (posE (eE 3))) =
+      evalE (enc ρ cx.fac) (V 5) + evalE (enc ρ cx.fac) (posE (eE 3)) from rfl,
+      ev_var (by decide : 5 < NR), ev_posE, ev_eE (by decide : 3 < NR) h3, h5, sumN_succ,
+      ite_eq_left hpl]
+    simp [el]
+  rw [hev]
+  refine ⟨?_, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; exact sumN_Z cx t (s + 1) (by omega)
+  · unfold PmIn Stat Acc
+    simp only [Function.update_apply]
+    simp [h3, h0, h1, h13, h2, h4, h6, hpl, hAcc.1, hAcc.2.1, hAcc.2.2]
+
+theorem inner_setflag (t s : ℕ) (S : Finset ℕ) :
+    Spec procs (.ite (.lt (V 3) (V 2)) (.assign 6 (C 0)) .skip) (Pf cx.Z cx.La (PmIn cx t S s))
+      (Pf cx.Z cx.La (PsiIn cx t S s)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  have hΨ : ∀ (ρ : ℕ → ℤ) (A : List ℤ), (ρ 3 = s ∧ Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+      ρ 4 = pz cx.fac t ∧
+      ρ 5 = (sumN cx t (s + 1) : ℤ)) → ρ 6 = flagTo cx t (s + 1) → PsiIn cx t S s ρ A := by
+    rintro ρ A ⟨h3, hst, h2, hAcc, h4, h5⟩ h6'
+    exact ⟨h3, hst, h2, hAcc, h4, h5, h6'⟩
+  have hlt : ∀ (ρ : ℕ → ℤ) (A : List ℤ), PmIn cx t S s ρ A →
+      evalE (enc ρ A) (.lt (V 3) (V 2)) = if s < t then 1 else 0 := by
+    rintro ρ A ⟨h3, hst, h2, -⟩
+    rw [show evalE (enc ρ A) (.lt (V 3) (V 2)) =
+      if evalE (enc ρ A) (V 3) < evalE (enc ρ A) (V 2) then 1 else 0 from rfl,
+      ev_var (by decide : 3 < NR), ev_var (by decide : 2 < NR), h3, h2]
+    by_cases h : s < t
+    · rw [ite_eq_left (by exact_mod_cast h), ite_eq_left h]
+    · rw [ite_eq_right (by exact_mod_cast h), ite_eq_right h]
+  have := specIt (procs := procs) (Z := cx.Z) (La := cx.La) (Φ := PmIn cx t S s)
+    (Ψ := PsiIn cx t S s) (c := .lt (V 3) (V 2)) (s := .assign 6 (C 0)) (t := .skip)
+    (Tb := Cs cx.Z cx.La) hZ hL (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_ ?_
+  · exact this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+  · refine specAs hZ hL (by decide) (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_
+    rintro ρ A hb ⟨hPm, hne⟩
+    have hlt' := hlt ρ A hPm
+    obtain ⟨h3, hst, h2, hAcc, h4, h5, h6, hpl⟩ := hPm
+    have hst' : s < t := by
+      by_contra h; rw [hlt', ite_eq_right h] at hne; exact hne rfl
+    have hev : evalE (enc ρ A) (C 0) = 0 := rfl
+    rw [hev]
+    refine ⟨by rw [abs_zero]; positivity, hΨ _ _ ?_ ?_⟩
+    · unfold Stat Acc
+      simp only [Function.update_apply]
+      unfold Stat at hst
+      unfold Acc at hAcc
+      simp [h3, h2, h4, h5, hpl, hst.1, hst.2.1, hst.2.2.1, hst.2.2.2, hAcc.1, hAcc.2.1,
+        hAcc.2.2]
+    · simp [flagTo_succ, hpl, hst']
+  · have hsk := spec_skip (procs := procs) (P := Pf cx.Z cx.La fun ρ A => PmIn cx t S s ρ A ∧
+      evalE (enc ρ A) (.lt (V 3) (V 2)) = 0) (S := Fb cx.Z cx.La) (by
+        rintro fr ⟨ρ, A, rfl, hb, -⟩; exact size_enc_le hb)
+    refine hsk.mono (fun _ h => h) ?_ (by omega) le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, hPm, hz⟩
+    refine ⟨ρ, A, rfl, hb, hΨ ρ A
+      (by obtain ⟨a, b, c, d, e, f, -⟩ := hPm; exact ⟨a, b, c, d, e, f⟩) ?_⟩
+    have hlt' := hlt ρ A hPm
+    have hst' : ¬ s < t := by
+      by_contra h; rw [hlt', ite_eq_left h] at hz; exact one_ne_zero hz
+    rw [flagTo_succ]
+    have hpl := hPm.2.2.2.2.2.2.2
+    simp only [hst', and_false, ite_eq_right, not_false_eq_true]
+    exact hPm.2.2.2.2.2.2.1
+
+theorem innerBody_spec (t s : ℕ) (ht : t < cx.K) (hs : s < cx.K) (S : Finset ℕ) :
+    Spec procs innerBody (Pf cx.Z cx.La fun ρ A => ρ 3 = s ∧ PhiIn cx t S s ρ A)
+      (Pf cx.Z cx.La fun ρ A => ρ 3 = s ∧ PhiIn cx t S (s + 1) ρ A)
+      (4 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  have hthen := specSq (inner_assign5 (procs := procs) cx t s ht hs S)
+    (inner_setflag (procs := procs) cx t s S)
+  have := specIt (procs := procs) (Z := cx.Z) (La := cx.La)
+    (Φ := fun ρ A => ρ 3 = s ∧ PhiIn cx t S s ρ A) (Ψ := PsiIn cx t S s)
+    (c := .eq (pE 3) (V 4)) (s := .seq (.assign 5 (.add (V 5) (posE (eE 3))))
+      (.ite (.lt (V 3) (V 2)) (.assign 6 (C 0)) .skip)) (t := .skip) (Tb := 3 * Cs cx.Z cx.La)
+    cx.Z_ge cx.La_le (by simp [Small, LG.Small, pE]) (by simp [Expr.nodes, pE])
+    (hthen.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl) ?_
+  · unfold innerBody
+    exact this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+  · have hsk := spec_skip (procs := procs) (P := Pf cx.Z cx.La fun ρ A =>
+      (ρ 3 = s ∧ PhiIn cx t S s ρ A) ∧ evalE (enc ρ A) (.eq (pE 3) (V 4)) = 0)
+      (S := Fb cx.Z cx.La) (by rintro fr ⟨ρ, A, rfl, hb, -⟩; exact size_enc_le hb)
+    refine hsk.mono (fun _ h => h) ?_ (by omega) le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, hΦ, hz⟩
+    refine ⟨ρ, A, rfl, hb, ?_⟩
+    have hc := inner_cond cx t s ht hs S ρ A hΦ
+    have hpl : pl cx.fac s ≠ pl cx.fac t := by
+      intro h; rw [hc, ite_eq_left h] at hz; exact one_ne_zero hz
+    obtain ⟨h3, hst, h2, hAcc, h4, h5, h6⟩ := hΦ
+    refine ⟨h3, hst, h2, hAcc, h4, ?_, ?_⟩
+    · rw [h5, sumN_succ, ite_eq_right hpl]; simp
+    · rw [h6, flagTo_succ, ite_eq_right (fun h => hpl h.1)]
+
+theorem sumN_K (t : ℕ) (ht : t < cx.K) :
+    sumN cx t cx.K = cx.n.factorization (pl cx.fac t) := by
+  unfold sumN Ctx.n
+  rw [fact_eq cx.hev cx.hP]
+  rfl
+
+theorem flagTo_K (t : ℕ) (ht : t < cx.K) :
+    flagTo cx t cx.K = if pl cx.fac t ∈ (range t).image (pl cx.fac) then 0 else 1 := by
+  unfold flagTo
+  by_cases h : pl cx.fac t ∈ (range t).image (pl cx.fac)
+  · obtain ⟨j, hj, hjt⟩ := Finset.mem_image.1 h
+    rw [ite_eq_left h, ite_eq_left]
+    exact ⟨j, by have := mem_range.1 hj; omega, mem_range.1 hj, hjt⟩
+  · rw [ite_eq_right h, ite_eq_right]
+    rintro ⟨j, -, hj, hjt⟩
+    exact h (Finset.mem_image.2 ⟨j, mem_range.2 hj, hjt⟩)
+
+theorem PhiIn_upd (t : ℕ) (S : Finset ℕ) (s : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) (z : ℤ)
+    (h : PhiIn cx t S s ρ A) : PhiIn cx t S s (Function.update ρ 3 z) A := by
+  obtain ⟨⟨hA, h0, h1, h13⟩, h2, hAcc, h4, h5, h6⟩ := h
+  unfold PhiIn Stat Acc
+  simp only [Function.update_apply]
+  unfold Acc at hAcc
+  simp [hA, h0, h1, h13, h2, h4, h5, h6, hAcc.1, hAcc.2.1, hAcc.2.2]
+
+theorem K_succ_Z : cx.K + 1 ≤ cx.Z := by
+  have h1 : cx.K < 2 ^ cx.B := lt_of_le_of_lt cx.K_le cx.B_lt
+  have h2 : 2 ^ cx.B ≤ cx.Z := by
+    unfold Ctx.Z; exact Nat.pow_le_pow_right (by norm_num) (by have := cx.N0_le; omega)
+  omega
+
+/-- The inner loop computes the exponent of `pₜ` and whether `pₜ` occurs earlier. -/
+theorem inner_spec (t : ℕ) (ht : t < cx.K) (S : Finset ℕ) :
+    Spec procs innerS (Pf cx.Z cx.La (PhiIn cx t S 0))
+      (Pf cx.Z cx.La fun ρ A => ρ 3 = cx.K ∧ PhiIn cx t S cx.K ρ A)
+      (Cs cx.Z cx.La + (cx.K * (Cs cx.Z cx.La + (4 * Cs cx.Z cx.La + Cs cx.Z cx.La)) +
+        Cs cx.Z cx.La)) (Fb cx.Z cx.La) := by
+  have := specFor (procs := procs) (Z := cx.Z) (La := cx.La) (v := 3) (hi := V 13)
+    (body := innerBody) 0 cx.K (Nat.zero_le _) (by norm_num) cx.Z_ge cx.La_le (by decide)
+    (K_succ_Z cx) (PhiIn cx t S) ?_ (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_
+    (Tb := 4 * Cs cx.Z cx.La) ?_
+  · simpa [innerS] using this
+  · intro s ρ A z h; exact PhiIn_upd cx t S s ρ A z h
+  · intro s ρ A hb h
+    rw [ev_var (by decide : 13 < NR), h.1.2.2.2]
+  · intro s _ hs; exact innerBody_spec cx t s ht hs S
+
+end Inner
+
+
+end IntegerFactorization.WP

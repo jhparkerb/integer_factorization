@@ -97,23 +97,26 @@ theorem cS_insert (hq : q ∉ S) :
     cS y n (insert q S) = cS y n S + if inP y q then n.factorization q else 0 := by
   unfold cS
   by_cases h : inP y q
-  · rw [Finset.filter_insert, if_pos h, Finset.sum_insert (by simp [hq]), add_comm, if_pos h]
-  · rw [Finset.filter_insert, if_neg h, if_neg h, add_zero]
+  · rw [Finset.filter_insert, ite_eq_left h, Finset.sum_insert (by simp [hq]), add_comm,
+      ite_eq_left h]
+  · rw [Finset.filter_insert, ite_eq_right h, ite_eq_right h, add_zero]
 
 theorem FS_insert (hq : q ∉ S) :
     FS y u n (insert q S) =
       FS y u n S * if inP y q ∧ n.factorization q ≤ 4 * u then (n.factorization q)! else 1 := by
   unfold FS
   by_cases h : inP y q ∧ n.factorization q ≤ 4 * u
-  · rw [Finset.filter_insert, if_pos h, Finset.prod_insert (by simp [hq]), mul_comm, if_pos h]
-  · rw [Finset.filter_insert, if_neg h, if_neg h, mul_one]
+  · rw [Finset.filter_insert, ite_eq_left h, Finset.prod_insert (by simp [hq]), mul_comm,
+      ite_eq_left h]
+  · rw [Finset.filter_insert, ite_eq_right h, ite_eq_right h, mul_one]
 
 theorem MS_insert (hq : q ∉ S) :
     MS y n (insert q S) = MS y n S * if ¬ inP y q then q ^ n.factorization q else 1 := by
   unfold MS
   by_cases h : ¬ inP y q
-  · rw [Finset.filter_insert, if_pos h, Finset.prod_insert (by simp [hq]), mul_comm, if_pos h]
-  · rw [Finset.filter_insert, if_neg h, if_neg h, mul_one]
+  · rw [Finset.filter_insert, ite_eq_left h, Finset.prod_insert (by simp [hq]), mul_comm,
+      ite_eq_left h]
+  · rw [Finset.filter_insert, ite_eq_right h, ite_eq_right h, mul_one]
 
 theorem cS_final : cS y n n.primeFactors = ∑ q ∈ pPart y n, n.factorization q := rfl
 
