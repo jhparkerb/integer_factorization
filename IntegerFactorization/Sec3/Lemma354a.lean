@@ -3495,7 +3495,7 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [hc']
       rw [hsum]
-      have hK := Kwin_chi hC.polyaVinogradov hg hm'pos (h := min hw t) hℓw0 hz16 hℓ0
+      have hK := Kwin_chi hC.polyaVinogradov (y₁ := y₁) hg hm'pos (h := min hw t) hℓw0 hz16 hℓ0
         χ.primitiveCharacter (by omega) χ.primitiveCharacter_isPrimitive hrdvd
       have hL1 : max 0 (min (min hw t) ((y₁ : ℝ) / g z₀ mAP) -
           max ℓw ((y₁ : ℝ) / (2 * g z₀ mAP))) ≤ hw - ℓw := by
