@@ -42,6 +42,9 @@ private lemma fairBool_map_not : fairBool.map (fun x : Bool => !x) = fairBool :=
 
 private lemma coinMeasure_eq : coinMeasure = Measure.infinitePi fun _ : ℕ => fairBool := rfl
 
+instance : IsProbabilityMeasure coinMeasure := by
+  unfold coinMeasure; infer_instance
+
 /-- A selection rule: strictly increasing times, each determined by the earlier coins. -/
 structure Selection (τ : (ℕ → Bool) → ℕ → ℕ) : Prop where
   /-- The selected times are strictly increasing. -/
@@ -114,6 +117,13 @@ theorem coinMeasure_inter_coord (E : Set (ℕ → Bool)) (k : ℕ) (b : Bool)
     rw [one_div]; exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)
   rw [← h3, ← two_mul, ← mul_assoc, h4, one_mul]
 
+/-- A single coin is fair. -/
+theorem coinMeasure_coord (k : ℕ) (b : Bool) :
+    coinMeasure {ω : ℕ → Bool | ω k = b} = 1 / 2 := by
+  have h := coinMeasure_inter_coord Set.univ k b (fun _ => by simp)
+  rw [Set.univ_inter, measure_univ, mul_one] at h
+  exact h
+
 /-- A set decided by the first `n` coins is measurable. -/
 theorem measurableSet_of_prefix (E : Set (ℕ → Bool)) (n : ℕ)
     (hE : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) → (ω ∈ E ↔ ω' ∈ E)) : MeasurableSet E := by
@@ -145,9 +155,6 @@ theorem coinMeasure_prefix (n : ℕ) (b : Fin n → Bool) :
       simp [Finset.mem_range.1 hi, fairBool_singleton]
   · intro i _
     split_ifs <;> simp
-
-instance : IsProbabilityMeasure coinMeasure := by
-  unfold coinMeasure; infer_instance
 
 /-- The coin sequence that starts with the prefix `b` and continues with `false`. -/
 private def extendPrefix (n : ℕ) (b : Fin n → Bool) : ℕ → Bool :=

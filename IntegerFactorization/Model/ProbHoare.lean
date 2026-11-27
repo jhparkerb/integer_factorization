@@ -169,14 +169,56 @@ theorem LawSpec.map {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome 
 
 /-! ### Realization rules (mirror the `Dist` monad) -/
 
-/-- `coin x` realizes `Dist.bernoulli (1/2)` on the drawn bit. **Round-1 typing fix.** The round-1
-statement projected to `o.fr.getSc x = 1 : Prop` while naming the law `Dist.map (· = true) …`, which
-elaborates to `Dist Prop` — an unusable `α`. The intended law is the `Bool`-valued Bernoulli and the
-projection is the decidable drawn bit `decide (o.fr.getSc x = 1) : Bool`. -/
-theorem lawSpec_coin (procs : List Stmt) (x : ℕ) (fr : Frame) :
-    LawSpec procs (.coin x) fr (fun o => decide (o.fr.getSc x = 1))
-      (Dist.bernoulli (1 / 2)) (fr.size + 1) (max fr.size (fr.setSc x 1).size) := by
-  sorry
+/-- Setting a list cell to `0` never makes the list larger than setting it to `1`. -/
+theorem listSize_setPad_zero_le (l : List ℤ) (i : ℕ) :
+    Frame.listSize (setPad l i 0 0) ≤ Frame.listSize (setPad l i 1 0) := by
+  have b1 : bitlen (1 : ℤ) = 1 := by decide
+  have b0 : bitlen (0 : ℤ) = 0 := rfl
+  by_cases h : i < l.length
+  · simp only [setPad, h, ↓reduceIte, List.set_eq_take_append_cons_drop]
+    simp [Frame.listSize, b0, b1]
+  · simp [setPad, h, Frame.listSize, b0, b1]
+
+/-- The frame with scalar `x` set to the bit `0` is no larger than with the bit `1`. -/
+theorem size_setSc_zero_le (fr : Frame) (x : ℕ) :
+    (fr.setSc x 0).size ≤ (fr.setSc x 1).size := by
+  simp only [Frame.size, Frame.setSc]
+  have := listSize_setPad_zero_le fr.sc x
+  omega
+
+/-- The law of a function of the first coin. -/
+theorem coinMeasure_coin0 (Q : Bool → Prop) [DecidablePred Q] :
+    coinMeasure {ω : ℕ → Bool | Q (ω 0)} =
+      ENNReal.ofReal
+        ((1 / 2) * (if Q true then 1 else 0) + (1 / 2) * (if Q false then 1 else 0)) := by
+  by_cases h1 : Q true <;> by_cases h0 : Q false
+  · have : {ω : ℕ → Bool | Q (ω 0)} = Set.univ := by
+      ext ω; simp only [Set.mem_ofPred_eq]; cases h : ω 0 <;> simp [h1, h0]
+    rw [this, measure_univ]
+    simp [h1, h0]
+    rw [← ENNReal.ofReal_one]; congr 1; norm_num
+  · have : {ω : ℕ → Bool | Q (ω 0)} = {ω | ω 0 = true} := by
+      ext ω; simp only [Set.mem_ofPred_eq]; cases h : ω 0 <;> simp [h1, h0]
+    rw [this, coinMeasure_coord]
+    simp [h1, h0]
+  · have : {ω : ℕ → Bool | Q (ω 0)} = {ω | ω 0 = false} := by
+      ext ω; simp only [Set.mem_ofPred_eq]; cases h : ω 0 <;> simp [h1, h0]
+    rw [this, coinMeasure_coord]
+    simp [h1, h0]
+  · have : {ω : ℕ → Bool | Q (ω 0)} = ∅ := by
+      ext ω; simp only [Set.mem_ofPred_eq]; cases h : ω 0 <;> simp [h1, h0]
+    rw [this, measure_empty]
+    simp [h1, h0]
+/-- The cast `ℕ → ℝ≥0∞` commutes with `max`. -/
+theorem natCast_max (a b : ℕ) : ((max a b : ℕ) : ℝ≥0∞) = max (a : ℝ≥0∞) (b : ℝ≥0∞) :=
+  Monotone.map_max Nat.mono_cast
+
+/-- The canonical run of `coin x`. -/
+theorem execRun_coin (procs : List Stmt) (ω : ℕ → Bool) (x : ℕ) (fr : Frame) (pos : ℕ) :
+    execRun procs ω (.coin x) fr pos =
+      some ⟨fr.setSc x (if ω pos then 1 else 0), pos + 1, fr.size + 1,
+        max fr.size (fr.setSc x (if ω pos then 1 else 0)).size⟩ :=
+  execRun_eq_of_exec (f := 1) (by simp [exec])
 
 /-- A deterministic (coin-free) statement whose run is the *same* outcome `o₀` on every coin stream
 realizes a point mass. **Round-1 redundancy fix.** The round-1 version additionally took a full
@@ -189,7 +231,25 @@ theorem lawSpec_of_spec {procs : List Stmt} {s : Stmt} {fr0 : Frame} {proj : Out
     (o₀ : Outcome) (ho : ∀ ω, execRun procs ω s fr0 0 = some o₀) {T S : ℝ≥0∞}
     (hT : (o₀.time : ℝ≥0∞) ≤ T) (hS : (o₀.space : ℝ≥0∞) ≤ S) :
     LawSpec procs s fr0 proj (Dist.pure (proj o₀)) T S := by
-  sorry
+  classical
+  have hTo : ∀ ω, outTime procs ω s fr0 0 = (o₀.time : ℕ∞) := fun ω => by simp [outTime, ho ω]
+  have hSo : ∀ ω, outSpace procs ω s fr0 0 = (o₀.space : ℕ∞) := fun ω => by simp [outSpace, ho ω]
+  refine ⟨Dist.valid_pure _, fun P => ?_, ?_, ?_, ?_⟩
+  · by_cases hP : P (proj o₀)
+    · have : {ω : ℕ → Bool | ∃ o, execRun procs ω s fr0 0 = some o ∧ P (proj o)} = Set.univ := by
+        ext ω; simp [ho ω, hP]
+      rw [this, measure_univ]
+      simp [Dist.prob, Dist.expect, Dist.pure, hP]
+    · have : {ω : ℕ → Bool | ∃ o, execRun procs ω s fr0 0 = some o ∧ P (proj o)} = ∅ := by
+        ext ω; simp [ho ω, hP]
+      rw [this, measure_empty]
+      simp [Dist.prob, Dist.expect, Dist.pure, hP]
+  · simp [hTo]
+  · simp only [hTo]
+    rw [lintegral_const, measure_univ, mul_one]
+    simpa using hT
+  · simp only [hSo]
+    simpa using hS
 
 /-- `coin x`, frame form: the final frame is `fr` with scalar `x` set to the drawn bit. This is
 the form that feeds `lawSpec_seq` (whose first premise is a law on final frames); `lawSpec_coin`
@@ -199,7 +259,46 @@ theorem lawSpec_coin_fr (procs : List Stmt) (x : ℕ) (fr : Frame) :
     LawSpec procs (.coin x) fr (fun o => o.fr)
       ((Dist.bernoulli (1 / 2)).map fun b => fr.setSc x (if b then 1 else 0))
       (fr.size + 1) (max fr.size (fr.setSc x 1).size) := by
-  sorry
+  classical
+  have hrun := fun ω => execRun_coin procs ω x fr 0
+  refine ⟨(Dist.valid_map _ (Dist.valid_bernoulli (by norm_num) (by norm_num))), fun P => ?_, ?_,
+    ?_, ?_⟩
+  · simp only [hrun, Option.some.injEq, exists_eq_left']
+    have hd : ((Dist.bernoulli (1 / 2)).map fun b => fr.setSc x (if b then 1 else 0)).prob P =
+        (1 / 2) * (if P (fr.setSc x 1) then 1 else 0) +
+          (1 / 2) * (if P (fr.setSc x 0) then 1 else 0) := by
+      simp [Dist.prob, Dist.expect, Dist.map, Dist.bernoulli]
+      norm_num
+    rw [hd]
+    refine (coinMeasure_coin0 (fun b => P (fr.setSc x (if b then 1 else 0)))).trans ?_
+    simp
+  · simp [outTime, hrun]
+  · simp only [outTime, hrun]
+    rw [lintegral_const, measure_univ, mul_one]
+    simp
+  · refine iSup_le fun ω => ?_
+    simp only [outSpace, hrun]
+    cases hb : ω 0
+    · simp only [Bool.false_eq_true, ↓reduceIte, ENat.toENNReal_coe]
+      rw [← natCast_max]
+      exact Nat.cast_le.2 (max_le_max le_rfl (size_setSc_zero_le fr x))
+    · simp only [↓reduceIte, ENat.toENNReal_coe]
+      rw [← natCast_max]
+
+/-- `coin x` realizes `Dist.bernoulli (1/2)` on the drawn bit. **Round-1 typing fix.** The round-1
+statement projected to `o.fr.getSc x = 1 : Prop` while naming the law `Dist.map (· = true) …`, which
+elaborates to `Dist Prop` — an unusable `α`. The intended law is the `Bool`-valued Bernoulli and the
+projection is the decidable drawn bit `decide (o.fr.getSc x = 1) : Bool`. -/
+theorem lawSpec_coin (procs : List Stmt) (x : ℕ) (fr : Frame) :
+    LawSpec procs (.coin x) fr (fun o => decide (o.fr.getSc x = 1))
+      (Dist.bernoulli (1 / 2)) (fr.size + 1) (max fr.size (fr.setSc x 1).size) := by
+  have h := (lawSpec_coin_fr procs x fr).map (fun f : Frame => decide (f.getSc x = 1))
+  rw [Dist.map_map] at h
+  have hid : ((fun f : Frame => decide (f.getSc x = 1)) ∘
+      fun b : Bool => fr.setSc x (if b then 1 else 0)) = fun b => b := by
+    funext b; cases b <;> simp
+  rw [hid, Dist.map_id'] at h
+  exact h
 
 /-- A statement whose fuel-`f` run is the same outcome `o₀` on every coin stream realizes the point
 mass at `proj o₀`, with exactly its time and space. (`lawSpec_of_spec` through
