@@ -8693,13 +8693,13 @@ theorem far_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
-  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by nlinarith)
+  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   -- the sharp ratio `ε ≤ e^{−26 t²}/200`
   have hε26 : ε ≤ exp (-26 * P.llN ^ 2) / 200 := by
     have h1 : exp (-27 * P.llN ^ 2) = exp (-26 * P.llN ^ 2) * exp (-(P.llN ^ 2)) := by
       rw [← exp_add]; congr 1; ring
-    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
     have h3 := mul_le_mul_of_nonneg_left h2 (exp_pos (-26 * P.llN ^ 2)).le
     rw [hε, h1]; linarith
   have hfibre : ∀ w ∈ P.Bstar q s, (1 - 6 * ε) * ((P.subBlock s).card * (P.nuB q s w / q)) ≤
