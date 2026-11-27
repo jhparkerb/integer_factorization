@@ -755,7 +755,8 @@ theorem lemma_4_4_2_shift_upper : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     exp_le_exp.2 (by nlinarith [sq_nonneg C.P.llN])
   have hhalf : exp (-31 * C.P.llN ^ 2) ≤ 1 / 2 := by linarith
   have h1 := (hgen C rfl hHyp n W₀ Δ sh hlin hΔ1 h8 (hlip.trans hhalf) Φ hΦ).1
-  have h2 := C.E0_good_le C.Bcore subset_rfl (fun c _ hc => hAB c hc) (C.avgBox_le_one n W₀ sh hΦ) hB0
+  have h2 := C.E0_good_le C.Bcore subset_rfl (fun c _ hc => hAB c hc) (C.avgBox_le_one n W₀ sh hΦ)
+      hB0
   have h3 := htail C rfl hHyp
   have he0 : 0 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 * (Δ : ℝ) / C.P.W := by positivity
   have hexp := exp_le_one_add he0 hlip hhalf

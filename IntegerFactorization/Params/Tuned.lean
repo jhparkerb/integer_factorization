@@ -134,7 +134,8 @@ theorem Yk_facts {k : ℕ} :
   have hY0 : (0 : ℝ) < P.Y k := by exact_mod_cast (show 0 < P.Y k by omega)
   have hlB : log (P.B : ℝ) ≤ log (P.Y k : ℝ) := log_le_log hB0 (by exact_mod_cast hBY)
   have hlQ : log (P.Y k : ℝ) ≤ log (P.Q0 : ℝ) := log_le_log hY0 (by exact_mod_cast hYQ)
-  refine ⟨by linarith only [hB1, hl, hlB], by linarith only [hq2, hlQ], hP.lnh_nat (by omega) (hYQ.trans Q0_le_N), by linarith only [hQn, hlQ], h4⟩
+  refine ⟨by linarith only [hB1, hl, hlB], by linarith only [hq2, hlQ], hP.lnh_nat
+      (by omega) (hYQ.trans Q0_le_N), by linarith only [hQn, hlQ], h4⟩
 
 omit hP in
 /-- `a^n ≤ L(1/3, 1/4)` when `0 ≤ a ≤ ln N` and `n ≤ 0.24 Υ`. -/
@@ -235,7 +236,8 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
       rw [hLXv]; have : v + 1 ≠ 0 := by linarith only [hU, hvlo, hκ]
       field_simp; ring
     have h3 : (Lk' - 1 / 2) / (v + 1) ≤ 29 * Lk' / U := by
-      rw [div_le_div_iff₀ (by linarith only [hU, hvlo, hκ]) (by linarith only [hU, hκ])]; nlinarith only [hc, hU, hl, hηU, hηdef, hη0, hLk1, hLk'a, hlo, hLX'a, hvlo, hLXv, hc0, hκ]
+      rw [div_le_div_iff₀ (by linarith only [hU, hvlo, hκ]) (by linarith only [hU, hκ])];
+          nlinarith only [hc, hU, hl, hηU, hηdef, hη0, hLk1, hLk'a, hlo, hLX'a, hvlo, hLXv, hc0, hκ]
     linarith only [hη, hηdef, hκ, hκh, h1, h2, h3]
   -- `u_cap`
   have hΥ := abs_le.1 hP.Υh_near
@@ -266,7 +268,8 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
   have hℓL : ℓs ≤ P.Lgrid := by
     have h1 : 10 * Δ ≤ 6 * P.ℓQ := by
       have : 29 * Lk' / U ≤ 0.001 * P.ℓQ := by
-        rw [div_le_iff₀ (by linarith only [hU, hκ])]; nlinarith only [hU, hl, hηU, hηdef, hLk1, hLkQ, hLk'a, hc0, hc, hη0]
+        rw [div_le_iff₀ (by linarith only [hU, hκ])]; nlinarith only [hU, hl, hηU, hηdef, hLk1,
+            hLkQ, hLk'a, hc0, hc, hη0]
       linarith only [hl, hLk1, hLkQ, hκ, hΔhi, this]
     have h2 : 10 * (P.ucap : ℝ) * Δ ≤ 6 * P.ucap * P.ℓQ := by nlinarith only [h1]
     have : (ℓs : ℝ) ≤ P.Lgrid := by linarith only [hℓle, hLgrid, h2]
@@ -297,7 +300,8 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
     rw [this, div_lt_div_iff_of_pos_right h10, hLr]; linarith only [hℓgt]
   have hPl := Plog_le_lam hP hL
   have h21 : 29 * Lk' / U ≤ 0.0001 * Lk := by
-    rw [div_le_iff₀ (by linarith only [hU, hκ])]; nlinarith only [hU, hl, hηU, hηdef, hLk1, hLk'a, hη0]
+    rw [div_le_iff₀ (by linarith only [hU, hκ])]; nlinarith only [hU, hl, hηU, hηdef, hLk1, hLk'a,
+        hη0]
   have hx : (P.Plog : ℝ) ≤ Lk - t := by linarith only [hl, hLk1, hκ, hΔhi, ht1, hPl, h21]
   obtain ⟨hys0, hysl⟩ := expWin_log_fine hyw hx
   have hysla := abs_le.1 hysl
@@ -310,14 +314,17 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
   have hucapt : 1 / (10 * (P.ucap : ℝ)) ≤ 0.001 := by
     rw [div_le_iff₀ (by positivity)]; nlinarith only [hU, hκ, hucap]
   have hlys_hi : lys ≤ Lk - 0.08 := by linarith only [hη, hηdef, hΔlo, ht1, ht2, hysla, hucapt]
-  have hlys_lo : 0.999 * Lk ≤ lys := by linarith only [hl, hη, hηdef, hLk1, hΔhi, ht1, ht2, h21, hysla, hucapt]
+  have hlys_lo : 0.999 * Lk ≤ lys := by linarith only [hl, hη, hηdef, hLk1, hΔhi, ht1, ht2, h21,
+      hysla, hucapt]
   have hY0 : (0 : ℝ) < P.Y k := by exact_mod_cast (show 0 < P.Y k by omega)
   have hys_le : ys ≤ P.Y k := by
     have : (ys : ℝ) ≤ P.Y k := by
-      rw [← exp_log hys0, ← exp_log hY0]; exact exp_le_exp.2 (by linarith only [hη, hηdef, hΔlo, ht1, ht2, hysla, hucapt])
+      rw [← exp_log hys0, ← exp_log hY0]; exact exp_le_exp.2 (by linarith only [hη, hηdef, hΔlo,
+          ht1, ht2, hysla, hucapt])
     exact_mod_cast this
   have hYpow : (P.Y k : ℝ) ^ (1 - (1 : ℝ) / 1000) ≤ ys := by
-    rw [rpow_def_of_pos hY0, ← exp_log hys0]; exact exp_le_exp.2 (by linarith only [hl, hη, hηdef, hLk1, hΔhi, ht1, ht2, h21, hysla, hucapt])
+    rw [rpow_def_of_pos hY0, ← exp_log hys0]; exact exp_le_exp.2 (by linarith only [hl, hη, hηdef,
+        hLk1, hΔhi, ht1, ht2, h21, hysla, hucapt])
   have hBY : (P.B : ℝ) ≤ P.Y k := by exact_mod_cast B_le_Y hP hL k
   have hB1 : (1 : ℝ) ≤ P.B := by
     have := B_ge hP hL
@@ -338,7 +345,8 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
     field_simp
     ring
   have hzU : (z : ℝ) ≤ U := by linarith only [hU, hz2, hvhi, hcU, ht1, ht2, hucapt]
-  have hzη : (z : ℝ) * η ≤ 1 / 10 ^ 6 := by nlinarith only [hc, hU, hηU, hz2, hvhi, hc0, ht1, ht2, hucapt, hz1, hvlo]
+  have hzη : (z : ℝ) * η ≤ 1 / 10 ^ 6 := by nlinarith only [hc, hU, hηU, hz2, hvhi, hc0, ht1, ht2,
+      hucapt, hz1, hvlo]
   have p1 : |(z : ℝ) * (Lk - Lk')| ≤ z * η := by
     rw [abs_mul, abs_of_pos hz0, abs_sub_comm]
     exact mul_le_mul_of_nonneg_left hLk' hz0.le
@@ -353,20 +361,24 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
     have : f ≤ 1 / (10 * P.ucap) := by simp only [f]; linarith only [ht2]
     calc (z : ℝ) * f ≤ z * (1 / (10 * P.ucap)) := mul_le_mul_of_nonneg_left this hz0.le
       _ = z / (10 * P.ucap) := by ring
-      _ ≤ 1 / 10 := by rw [div_le_iff₀ (by positivity)]; linarith only [hU, hz2, hvhi, hucap, hcU, ht1, ht2, hucapt]
+      _ ≤ 1 / 10 := by rw [div_le_iff₀ (by positivity)]; linarith only [hU, hz2, hvhi, hucap, hcU,
+          ht1, ht2, hucapt]
   have hzf0 : 0 ≤ (z : ℝ) * f := mul_nonneg hz0.le hf0
   have hp1 := abs_le.1 p1
   have hp2 := abs_le.1 p2
   have hp3 := abs_le.1 p3
   have habs : |4 * (z : ℝ) * (lys - κ0) - LX| ≤ 1 / 2 := by
-    rw [hkey, abs_le]; constructor <;> nlinarith only [hη, hLX'a, ht1, ht2, hucapt, hzη, hzf0, hp1, hp2, hp3, hf1]
+    rw [hkey, abs_le]; constructor <;> nlinarith only [hη, hLX'a, ht1, ht2, hucapt, hzη, hzf0, hp1,
+        hp2, hp3, hf1]
   -- `(8 u₀ ln y*)^{u₀} ≤ L(1/3, 1/4)`
   have hlys0 : 0 ≤ lys := by linarith only [hl, hLk1, ht1, ht2, hucapt, hlys_lo]
   have hm0 : 0 ≤ Lambda23 (P.N : ℝ) := by linarith only [hU, hmU, ht1, ht2, hucapt]
-  have hz24 : (z : ℝ) ≤ 0.23775 * U := by nlinarith only [hc, hU, hz2, hvhi, hu0r, hc0, ht1, ht2, hucapt]
+  have hz24 : (z : ℝ) ≤ 0.23775 * U := by nlinarith only [hc, hU, hz2, hvhi, hu0r, hc0, ht1, ht2,
+      hucapt]
   have hprod : 8 * (z : ℝ) * lys ≤ log (P.N : ℝ) := by
     have : (z : ℝ) * lys ≤ (0.23775 * U) * ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) :=
-      mul_le_mul hz24 (by linarith only [hη, hηdef, hLk2, hΔlo, ht1, ht2, hucapt, hysla]) hlys0 (by linarith only [hU, ht1, ht2, hucapt])
+      mul_le_mul hz24 (by linarith only [hη, hηdef, hLk2, hΔlo, ht1, ht2, hucapt, hysla]) hlys0
+          (by linarith only [hU, ht1, ht2, hucapt])
     rw [e1]; nlinarith only [hc, hU, hl, e2, this, hc0, ht1, ht2, hucapt, hLk1, hLk2]
   have hpow : (8 * ((z.toNat : ℕ) : ℝ) * lys) ^ z.toNat ≤ L13 P.N 0.25 := by
     rw [hu0r]
@@ -376,7 +388,8 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
   rw [htuned]
   dsimp only
   refine ⟨?_, ?_, hYpow, hys_le, hBpow, hys_le.trans (Y_le_Q0 hP hL k), ?_, ?_, hpow⟩
-  · rw [hu0r]; exact max_le (by linarith only [hU, hz1, hvlo, ht1, ht2, hucapt]) (by linarith only [hU, hz1, hvlo, ht1, ht2, hucapt])
+  · rw [hu0r]; exact max_le (by linarith only [hU, hz1, hvlo, ht1, ht2, hucapt])
+      (by linarith only [hU, hz1, hvlo, ht1, ht2, hucapt])
   · have : ((z.toNat : ℕ) : ℝ) ≤ P.ucap := by rw [hu0r]; exact hzu
     exact_mod_cast this
   · rw [hu0r]; exact hzhi
