@@ -2605,9 +2605,7 @@ theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
 at most `1`. This needs `lnh_spec` for `X*`, i.e. `2 ≤ X*`, `num, den ≤ N²`; the statement of
-`lemma_3_5_3_comparability` does NOT assume the numerator/denominator bounds, and without them
-`lnh X*` is unconstrained, so `|u₀′ − u₀| ≤ 1` (hence the comparability statement) cannot be
-derived (see `lemma_3_5_3_comparability'`). -/
+`lemma_3_5_3_comparability` assumes the numerator/denominator bounds for this reason. -/
 theorem tuned_u0_close : EvParams fun P =>
     ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
       P.TunedGood X k b → P.TunedGood X' k b' →
@@ -2640,11 +2638,19 @@ theorem tuned_u0_close : EvParams fun P =>
   rw [hu, hu', e X h0, e X' h0']
   exact haux
 
-/-- **L3.5(3)** comparability with the (missing) numerator/denominator hypotheses on `X*`, `X*′`
-(needed for `lnh_spec`); proved from the sandwich bounds and the leaves `comparability_core`,
-`tuned_u0_close` (UNCHECKED). The callers (`Sec4/Lemma441.lean`, `Sec4/Lemma442.lean`) use
-`X* = M w^d / q`-type rationals, for which `rat_div_num_den_le` supplies these bounds. -/
-theorem lemma_3_5_3_comparability' (hPNT : PNTWithError) : EvParams fun P =>
+/-- **L3.5(3)** comparability of tuned densities: for a fixed cap `Y_k` and two scales
+`X*, X*' ∈ [B^40, N]` with `|ln X*' − ln X*| ≤ Υ(N)`,
+`ν(X*'; y*', u₀')/ν(X*; y*, u₀) ≤ (ln N)^5`.
+
+Relation to the paper (PDF §3.5, proof of Lemma 3.5(3), "For comparability at a fixed `Y_k` when
+`|ln X*' − ln X*| ≤ Υ(N)`"): the paper tacitly takes `X*, X*'` to be scales to which
+Definition 2.7(3) applies, which is what gives `|u₀' − u₀| ≤ 1`. In Lean, Definition 2.7(3) is
+`lnh_spec`, valid only for `2 ≤ X`, `num X, den X ≤ N²` (the range of the paper's Lemma 2.8(4)
+rationals `M w^d / q`). So the numerator/denominator hypotheses `X.num ≤ N² ∧ X.den ≤ N²` (for
+both `X`, `X'`) are the explicit form of that tacit restriction; without them `lnh X` is
+unconstrained and the statement is not provable. Proved from the sandwich bounds and the
+leaves `comparability_core` and `tuned_u0_close`. -/
+theorem lemma_3_5_3_comparability (hPNT : PNTWithError) : EvParams fun P =>
     ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
       P.TunedGood X k b → P.TunedGood X' k b' →
       (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
@@ -2696,23 +2702,6 @@ theorem lemma_3_5_3_comparability' (hPNT : PNTWithError) : EvParams fun P =>
     _ ≤ (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 :=
         mul_le_mul_of_nonneg_left hs (pow_nonneg hlogN 5)
 
-
-/-- **L3.5(3)** comparability of tuned densities: for a fixed cap `Y_k` and two scales
-`X*, X*' ∈ [B^40, N]` in the range of Lemma 2.8(4) with `|ln X*' − ln X*| ≤ Υ(N)`,
-`ν(X*'; y*', u₀')/ν(X*; y*, u₀) ≤ (ln N)^5`.
-
-NOT PROVABLE AS STATED (flagged): `|u₀' − u₀| ≤ 1` (Definition 2.7(3)) needs `lnh_spec` for `X*`,
-`X*'`, i.e. `2 ≤ X*`, `num, den ≤ N²`, which the statement does not assume; for a general rational
-`X*`, `lnh X*` is unconstrained. `lemma_3_5_3_comparability'` above is the version with those
-hypotheses added, proved modulo the leaves `comparability_core` and `tuned_u0_close`. -/
-theorem lemma_3_5_3_comparability (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
-      P.TunedGood X k b → P.TunedGood X' k b' →
-      (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
-      |log X' - log X| ≤ Ups P.N →
-      nu X' (P.tuned X' k).2 (P.tuned X' k).1 ≤
-        (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 := by
-  sorry
 
 /-- Common hypotheses of Lemma 3.5(4). -/
 def AP4Hyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
