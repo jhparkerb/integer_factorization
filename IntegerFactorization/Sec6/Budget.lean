@@ -160,7 +160,7 @@ theorem expTime_worstSpace_lt_top_of_halts {p : Prog} {x : List ℤ}
     have : p.space x ω = p.space x (ext fun i => ω i) := by simp only [Model.Prog.space, hext ω]
     rw [this]
     exact Finset.le_sup (f := fun f => p.space x (ext f)) (b := fun i => ω i) (Finset.mem_univ _)
-  haveI : MeasureTheory.IsProbabilityMeasure coinMeasure := by unfold coinMeasure; infer_instance
+  have : MeasureTheory.IsProbabilityMeasure coinMeasure := by unfold coinMeasure; infer_instance
   refine ⟨?_, ?_⟩
   · calc p.expTime x ≤ ∫⁻ _, (T : ℝ≥0∞) ∂coinMeasure :=
           MeasureTheory.lintegral_mono fun ω => ENat.toENNReal_le.2 (htime ω)

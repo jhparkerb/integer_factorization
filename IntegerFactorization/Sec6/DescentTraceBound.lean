@@ -221,7 +221,7 @@ theorem childPrimes_length_le (n : ℤ) (lo hi : ℕ) (c : ℤ) :
 theorem two_pow_card_primeFactors_le {n : ℕ} (hn : 0 < n) : 2 ^ n.primeFactors.card ≤ n := by
   calc 2 ^ n.primeFactors.card = ∏ _p ∈ n.primeFactors, 2 := by simp
     _ ≤ ∏ p ∈ n.primeFactors, p :=
-        Finset.prod_le_prod' fun p hp => (Nat.mem_primeFactors.1 hp).1.two_le
+        Finset.prod_le_prod fun p hp => (Nat.mem_primeFactors.1 hp).1.two_le
     _ ≤ n := Nat.le_of_dvd hn (Nat.prod_primeFactors_dvd n)
 
 theorem children_count_le {A B' : ℤ} (hA : 1 ≤ A) (hB : 1 ≤ B') {N : ℕ}
