@@ -1551,8 +1551,8 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
   have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
   obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
-  have hApos : 0 < A.card := (Finset.mem_product.1 hgs).1 |> fun h => Finset.card_pos.2 ⟨_, h⟩
-  have hBpos : 0 < B1.card := (Finset.mem_product.1 hgs).2 |> fun h => Finset.card_pos.2 ⟨_, h⟩
+  have hApos : 0 < A.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).1⟩
+  have hBpos : 0 < B1.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).2⟩
   have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hAr : (0 : ℝ) < A.card := by exact_mod_cast hApos
@@ -1575,11 +1575,17 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   have hA'r : (9 / 10) * (A.card : ℝ) ≤ A'.card := by
     have : (9 : ℝ) * A.card ≤ 10 * A'.card := by exact_mod_cast hA'card
     linarith
-  rw [hsumP, hI, div_le_div_iff₀ (by positivity) (mul_pos hAr hBr)]
-  have hk : 0 ≤ (9 / 10) * (B1.card : ℝ) * (ν / q) := by positivity
+  rw [hsumP, hI, div_le_div_iff₀ (by linarith) (mul_pos hAr hBr)]
+  set Σ0 := ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) with hΣ0
+  have hk : 0 ≤ (9 / 10) * (B1.card : ℝ) * (ν / q) := by
+    have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+    positivity
   have h2' := mul_le_mul_of_nonneg_right hA'r hk
-  have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
-  nlinarith [mul_pos hAr hBr, mul_nonneg this hAr.le, mul_nonneg (mul_nonneg this hAr.le) hBr.le]
+  have hS : (81 / 100) * ((A.card : ℝ) * B1.card * (ν / q)) ≤ Σ0 := by nlinarith
+  have h5 := mul_le_mul_of_nonneg_right hS hq0.le
+  have e : (A.card : ℝ) * B1.card * (ν / q) * q = A.card * B1.card * ν := by field_simp
+  have hpos := mul_nonneg (mul_nonneg hAr.le hBr.le) hν0
+  nlinarith
 
 /-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (`paper.txt:2661–2664`): `ν_{a,b} ≥ L_N(1/3,−0.17)`
 by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
