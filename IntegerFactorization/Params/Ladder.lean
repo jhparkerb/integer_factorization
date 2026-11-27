@@ -83,6 +83,12 @@ theorem eventually_LargeN : ∀ᶠ N : ℕ in atTop, LargeN N := by
     eventually_Lambda13_ge_loglog (10 ^ 5) (by norm_num)] with N h1 h2 h3 h4 h5 h6 h7
   exact ⟨h1, h2, h3, h4, h5, h6, h7⟩
 
+/-- Being `LargeN` is an eventual property of every parameter record. -/
+theorem Params.evLargeN : EvParams fun P => LargeN P.N :=
+  EvParams.of_eventually (by
+    filter_upwards [eventually_LargeN] with N h P hPN _
+    subst hPN; exact h)
+
 namespace LargeN
 
 variable {N : ℕ} (hL : LargeN N)
@@ -110,6 +116,23 @@ theorem N_pos : (0 : ℝ) < N := by
     · have : (N : ℝ) = 0 := le_antisymm h.le (Nat.cast_nonneg N)
       rw [this, log_zero]
   linarith [hL.logN]
+
+end LargeN
+
+namespace LargeN
+
+variable {P : Params} (hL : LargeN P.N)
+include hL
+
+/-- `105 ≤ ln ln N`, in terms of `P.llN`. -/
+theorem llN_ge : (105 : ℝ) ≤ P.llN := hL.loglog
+
+/-- `(ln ln N)² ≥ 11025`. -/
+theorem llN_sq : (11025 : ℝ) ≤ P.llN ^ 2 := by
+  have := hL.llN_ge; nlinarith only [this]
+
+/-- `10⁵ (ln ln N + 1)² ≤ Λ_{1/3}`, in terms of `P.llN`. -/
+theorem lamll : (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
 
 end LargeN
 
@@ -521,7 +544,7 @@ theorem E_le {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
     have h1 : exp (2 * l3 + 2) * exp 2 ≤ exp (2.1 * l3 - 10) := by
       rw [← exp_add]; exact exp_le_exp.2 (by linarith)
     have h2 : (4 : ℝ) ≤ exp 2 := by
-      have h3 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have h3 := e_ge_27
       have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
       nlinarith
     nlinarith
@@ -648,7 +671,7 @@ theorem K_ge : (16 : ℝ) ≤ exp (2 * (P.Λ13h : ℝ)) / 8 := by
 omit hP hL in
 theorem exp8_ge : (2048 : ℝ) ≤ exp 8 := by
   have h : exp 8 = exp 1 ^ 8 := by rw [← exp_nat_mul]; norm_num
-  have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+  have he := e_ge_27
   rw [h]
   calc (2048 : ℝ) ≤ 2.7 ^ 8 := by norm_num
     _ ≤ exp 1 ^ 8 := pow_le_pow_left₀ (by norm_num) he 8
@@ -751,7 +774,7 @@ theorem chain_term {t j p : ℕ} (hj : j < P.J) (hjt : 2 * t ≤ j) (hq : P.InBu
     linarith
   have hl6 : log (6 : ℝ) ≤ 2 := by
     rw [log_le_iff_le_exp (by norm_num)]
-    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have h2 := e_ge_27
     have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
     nlinarith
   have : P.ℓQ / 2 * (9 / 16 : ℝ) ^ t = ((9 / 16 : ℝ) ^ t * P.ℓQ) / 2 := by ring

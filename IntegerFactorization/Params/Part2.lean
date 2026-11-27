@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Order.Floor.Semifield
 import IntegerFactorization.Params.Ladder
 
 /-!
@@ -15,11 +16,8 @@ namespace Params
 variable {P : Params}
 
 /-- `(a / b : ℕ) > a / b − 1`. -/
-theorem nat_div_gt (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b - 1 < ((a / b : ℕ) : ℝ) := by
-  have h := Nat.lt_div_mul_add (a := a) hb
-  have h' : (a : ℝ) < ((a / b : ℕ) : ℝ) * b + b := by exact_mod_cast h
-  have hb' : (0 : ℝ) < b := by exact_mod_cast hb
-  rw [sub_lt_iff_lt_add, div_lt_iff₀ hb']; linarith
+theorem nat_div_gt (a b : ℕ) (_hb : 0 < b) : (a : ℝ) / b - 1 < ((a / b : ℕ) : ℝ) := by
+  rw [← Nat.floor_div_eq_div (K := ℝ)]; exact Nat.sub_one_lt_floor _
 
 section Part2
 variable (hP : P.Spec) (hL : LargeN P.N)
@@ -119,7 +117,7 @@ theorem W_ge : exp (7.995 * Lambda23 (P.N : ℝ)) ≤ P.W := by
   have hsplit : exp (8 * m - 8) = exp (7.995 * m) * exp c * exp (0.005 * m - c - 8) := by
     rw [← exp_add, ← exp_add]; ring_nf
   have h4 : (36 : ℝ) ≤ exp (0.005 * m - c - 8) := by
-    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have h2 := e_ge_27
     have : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
     have : (36 : ℝ) ≤ exp 4 := by rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
     exact this.trans (exp_le_exp.2 (by linarith))
@@ -206,7 +204,7 @@ theorem lll_slack :
     have := one_le_exp (show 0 ≤ 2 * U + 3 * m + 5 by positivity)
     linarith
   have h32 : (32 : ℝ) ≤ exp 4 := by
-    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have h2 := e_ge_27
     have : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
     rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
   unfold L23
@@ -230,7 +228,7 @@ theorem Kch_le : (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
   have h2 : exp (8 / 15 * l3 + 1) * exp 2 ≤ exp (3 / 5 * l3) := by
     rw [← exp_add]; exact exp_le_exp.2 (by linarith)
   have h3 : (4 : ℝ) ≤ exp 2 := by
-    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have h2 := e_ge_27
     have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
     nlinarith
   have h4 := exp_pos (8 / 15 * l3 + 1)

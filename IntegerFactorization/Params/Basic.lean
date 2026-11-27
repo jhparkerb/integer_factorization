@@ -29,6 +29,14 @@ theorem EvParams.mono {Φ Ψ : Params → Prop} (h : EvParams Φ)
   obtain ⟨N₀, h⟩ := h
   exact ⟨N₀, fun P hP hN => hΦΨ P hP (h P hP hN)⟩
 
+/-! ### Numeric constants -/
+
+theorem e_ge_2 : (2 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
+
+theorem e_ge_27 : (2.7 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
+
+theorem half_lt_log2 : (1 / 2 : ℝ) < log 2 := by linarith only [log_two_gt_d9]
+
 namespace Params
 
 variable {P : Params}
@@ -176,7 +184,7 @@ theorem logQ0_bounds (hP : P.Spec) (hU : 40 ≤ Ups P.N)
     push_cast at this; linarith
   have h8 : log (8 : ℝ) ≤ 3 := by
     rw [log_le_iff_le_exp (by norm_num)]
-    have h2 : (2 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have h2 := e_ge_2
     have : exp 3 = exp 1 ^ 3 := by rw [← exp_nat_mul]; norm_num
     rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 3]
   have h4 : 0 ≤ log (4 : ℝ) := log_nonneg (by norm_num)

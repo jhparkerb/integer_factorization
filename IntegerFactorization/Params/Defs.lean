@@ -96,6 +96,8 @@ def W : ℕ := P.M / (6 * P.Kξ)
 def Λ0 : ℕ := ⌈32 * P.Λ13h⌉₊
 def ℓQ : ℚ := P.lnh (max 2 P.Q0)
 def ℓB : ℚ := P.lnh (max 2 P.B)
+/-- `ln ln N`. -/
+noncomputable def llN : ℝ := log (log P.N)
 
 open Classical in
 /-- `J = min{j : (3/4)^j ℓ̂_Q ≤ ℓ̂_B + 1}`. -/
