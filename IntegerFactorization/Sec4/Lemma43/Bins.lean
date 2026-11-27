@@ -1,5 +1,5 @@
 import IntegerFactorization.Sec4.Lemma43.Main
-import IntegerFactorization.Sec4.Lemma43.CandSpec
+import IntegerFactorization.Sec4.Lemma43.CandFibre
 import IntegerFactorization.Sec4.Lemma43.CandPair
 
 /-!

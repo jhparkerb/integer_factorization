@@ -7,7 +7,7 @@ import IntegerFactorization.Sec4.Lemma43.CandDefs
 for arbitrary candidate tuned pairs `c₁ ∈ C_{a,b}`, `c₂ ∈ C_{a',b'}` (PDF p. 33: Lemma 3.5(4)(b)
 with `u' = 2` along the lines `g − t σ (a', b')`, then shift averaging).
 
-* `cand_facts`: a candidate `c = tuned(z_{a,b}(g'), B)`, `g' ∈ I`, is admissible and satisfies the
+* `cp_cand_facts`: a candidate `c = tuned(z_{a,b}(g'), B)`, `g' ∈ I`, is admissible, satisfies the
   logarithmic condition `|4u(ln y − κ₀) − ln z̄_{a,b}| ≤ 1` at the corner `z̄_{a,b}` (L2.8(4) at
   `g'` and `|z_{a,b}(g') − z̄_{a,b}| ≤ 2 e^{−30(ln ln N)²} E G/q₀`).
 * `cp_AP_small`: `pair_AP_small` with the candidate in place of `(ū_{a,b}, ȳ_{a,b})`.
@@ -95,7 +95,7 @@ theorem cp_zrat_close {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
 /-- **Candidate facts** (L2.8(4) at a point of `I`, PDF p. 33): for `(a, b) ∈ B_{q₀}` and a
 candidate `c = (u, y) ∈ C_{a,b}`, `(y, u)` is admissible, `y ≥ 2¹⁰⁰`, `u ≥ 10`,
 `4u ≤ 0.16 Υ`, and `|4u(ln y − κ₀) − ln z̄_{a,b}| ≤ 1`. -/
-theorem cand_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+theorem cp_cand_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
     (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {c : ℕ × ℕ}
     (hc : c ∈ P.candSet q s w) :
     P.Admissible c.2 c.1 ∧ 2 ^ 100 ≤ c.2 ∧ 10 ≤ c.1 ∧ 4 * (c.1 : ℝ) ≤ 0.16 * Ups P.N ∧
@@ -475,7 +475,7 @@ theorem cp_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
   obtain ⟨-, -, -, hzlow, hzup, -⟩ := zbar_facts hP hL hs hw
-  obtain ⟨hAdm, hybd, hubd, -, hlog⟩ := cand_facts hP hL hs hw hc
+  obtain ⟨hAdm, hybd, hubd, -, hlog⟩ := cp_cand_facts hP hL hs hw hc
   obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
   -- the cross determinant
   obtain ⟨δ, hδ⟩ := hcr
@@ -993,7 +993,7 @@ theorem cand_pair_interior (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   have hX : 0 ≤ ν * ((P.subBlock s).card * (ν' / q)) :=
     mul_nonneg hν0 (mul_nonneg hIr (div_nonneg hν'0 hq0.le))
   -- the constant `2 C (ln N)⁴ ≤ (ln N)⁸`
-  obtain ⟨hAdm, hybd, -, hu4, -⟩ := cand_facts hP hL hs hw hc₁
+  obtain ⟨hAdm, hybd, -, hu4, -⟩ := cp_cand_facts hP hL hs hw hc₁
   have hy4 : c₁.2 ≤ P.Q0 := hAdm.2.1
   have hUps : (10 : ℝ) ^ 6 ≤ Ups (P.N : ℝ) := hL.U
   have hlogN := hL.logN
