@@ -2221,7 +2221,8 @@ theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPri
   have hup : (w.1 : ℝ) * g.2 - (w.2 : ℝ) * g.1 ≤ (P.Efun q : ℝ) * (2 * P.G) := by linarith
   have hlow' : (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((zrat q g w : ℚ) : ℝ) := by
     rw [hzr, div_le_div_iff₀ (by linarith) hq0]
-    linarith
+    have := mul_le_mul_of_nonneg_right hlow hq0.le
+    linarith only [this]
   have hup' : ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q := by
     rw [hzr]
     exact div_le_div_of_nonneg_right (by linarith) hq0.le
@@ -2324,7 +2325,7 @@ theorem strip_count_log {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0
     linarith
   have hdiff : (q : ℝ) * (exp (θ + δ) - exp (θ - δ)) ≤ 12 * P.Efun q * P.G * δ := by
     have e1 : exp (θ + δ) = exp θ * exp δ := exp_add _ _
-    have e2 : exp (θ - δ) = exp θ * exp (-δ) := by rw [← exp_add]; congr 1; ring
+    have e2 : exp (θ - δ) = exp θ * exp (-δ) := by rw [← exp_add]; congr 1 <;> ring
     have h1 := exp_le_one_add_two hδ0 hδ1
     have h2 := one_sub_le_exp_neg δ
     have h3 : exp (θ + δ) - exp (θ - δ) ≤ exp θ * (3 * δ) := by
@@ -2380,7 +2381,7 @@ theorem strip_count_log {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0
         ⌊((b : ℝ) * g0 + q * exp (θ + δ)) / g1⌋).image (fun a : ℤ => (a, b)))).card : ℕ) : ℝ) := by
         exact_mod_cast Finset.card_le_card hcover
     _ ≤ ∑ b ∈ Finset.Icc ⌈(P.Efun q : ℚ) / 8⌉ ⌊(P.Efun q : ℚ) / 4⌋,
-          (((Finset.Icc ⌈((b : ℝ) * g0 + q * exp (θ - δ)) / g1⌉
+          ((((Finset.Icc ⌈((b : ℝ) * g0 + q * exp (θ - δ)) / g1⌉
           ⌊((b : ℝ) * g0 + q * exp (θ + δ)) / g1⌋).image (fun a : ℤ => (a, b))).card : ℕ) : ℝ) := by
         exact_mod_cast Finset.card_biUnion_le
     _ ≤ ∑ _b ∈ Finset.Icc ⌈(P.Efun q : ℚ) / 8⌉ ⌊(P.Efun q : ℚ) / 4⌋,
@@ -2438,6 +2439,7 @@ theorem mcr_numeric {E T t : ℝ} (hE : 1000 ≤ E) (hT0 : 0 ≤ T) (hTe : T ≤
 end Params
 
 open Classical in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (rounding boundary)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
 tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
 `O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
@@ -2466,7 +2468,7 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
   have hlam2 : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
   have hlam := hL.lam
   have hlogN := hL.logN
-  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
   obtain ⟨hbs0, hbs0'⟩ := Params.blockStart_range hP hL hq' hs1
   obtain ⟨hbs1, hbs1'⟩ := Params.blockStart_range hP hL hq' hs2
   -- the small parameters
@@ -2508,7 +2510,8 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     have h4 : (D : ℝ) * (exp (-30 * P.llN ^ 2) * exp (30 * P.llN ^ 2)) = D := by
       rw [h1, mul_one]
     linarith
-  have hexp3029 : exp (-30 * P.llN ^ 2) ≤ exp (-29 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have hexp3029 : exp (-30 * P.llN ^ 2) ≤ exp (-29 * P.llN ^ 2) :=
+    exp_le_exp.2 (by linarith only [sq_nonneg P.llN])
   -- every `ln̂ Y_J` is large
   have hY : (1 / 2 : ℚ) < P.lnh (P.Y P.J) := by
     obtain ⟨hy1, -, hy3, -, -⟩ := Params.Yk_facts hP hL (k := P.J)
@@ -2516,7 +2519,8 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     have hr : (1 / 2 : ℝ) < (P.lnh (P.Y P.J) : ℝ) := by
       have := (abs_le.1 hy3).1
       linarith
-    exact_mod_cast hr
+    have hr' : ((1 / 2 : ℚ) : ℝ) < (P.lnh (P.Y P.J) : ℝ) := by push_cast; exact hr
+    exact Rat.cast_lt.1 hr'
   -- bad pairs lie near thresholds
   have hbadthr : ∀ w ∈ P.Bq q,
       (¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w) →
@@ -2638,29 +2642,31 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     have h2 : (P.ucap : ℝ) * ((P.Lgrid : ℝ) + 2) ≤ ((P.Lgrid : ℝ) + 2) * ((P.Lgrid : ℝ) + 2) :=
       mul_le_mul_of_nonneg_right (by linarith) (by linarith)
     have e : log (P.N : ℝ) = exp P.llN := (exp_log hℓN).symm
-    have hte : P.llN ≤ exp P.llN := by linarith [add_one_le_exp P.llN]
+    have hte : P.llN ≤ exp P.llN := by linarith only [add_one_le_exp P.llN]
     have h4 : log (P.N : ℝ) * P.llN ≤ exp (2 * P.llN) := by
       rw [e]
       calc exp P.llN * P.llN ≤ exp P.llN * exp P.llN :=
             mul_le_mul_of_nonneg_left hte (exp_pos _).le
-        _ = exp (2 * P.llN) := by rw [← exp_add]; ring_nf
-    have hlt1 : (0 : ℝ) ≤ log (P.N : ℝ) * P.llN := mul_nonneg hℓN.le (by linarith)
+        _ = exp (2 * P.llN) := by rw [← exp_add]; congr 1; ring
+    have hlt1 : (0 : ℝ) ≤ log (P.N : ℝ) * P.llN := mul_nonneg hℓN.le (by linarith only [ht105])
     have hlt2 : (1 : ℝ) ≤ log (P.N : ℝ) * P.llN := by
-      have : (1 : ℝ) ≤ log (P.N : ℝ) := by linarith
-      nlinarith
-    have h3 : (P.Lgrid : ℝ) + 2 ≤ 5 * (log (P.N : ℝ) * P.llN) := by nlinarith
+      have h1 : (1 : ℝ) ≤ log (P.N : ℝ) := by linarith
+      have := mul_le_mul h1 ht105 (by norm_num) (by linarith)
+      linarith only [this]
+    have h3 : (P.Lgrid : ℝ) + 2 ≤ 5 * (log (P.N : ℝ) * P.llN) := by
+      linarith only [hLg, hlt2]
     have h5 : ((P.Lgrid : ℝ) + 2) * ((P.Lgrid : ℝ) + 2) ≤
         (5 * (log (P.N : ℝ) * P.llN)) * (5 * (log (P.N : ℝ) * P.llN)) :=
       mul_self_le_mul_self (by linarith) h3
     have h6 : (log (P.N : ℝ) * P.llN) * (log (P.N : ℝ) * P.llN) ≤
         exp (2 * P.llN) * exp (2 * P.llN) := mul_self_le_mul_self hlt1 h4
     have h7 : exp (2 * P.llN) * exp (2 * P.llN) = exp (4 * P.llN) := by
-      rw [← exp_add]; ring_nf
+      rw [← exp_add]; congr 1; ring
     have h8 : (25 : ℝ) ≤ exp P.llN := by linarith [add_one_le_exp P.llN]
     have h9 : exp (5 * P.llN) = exp P.llN * exp (4 * P.llN) := by
-      rw [← exp_add]; ring_nf
+      rw [← exp_add]; congr 1; ring
     have h10 := mul_le_mul_of_nonneg_right h8 (exp_pos (4 * P.llN)).le
-    nlinarith
+    linarith only [h1, h2, h5, h6, h7, h9, h10]
   have hEexp : exp (5 * P.llN + 1000) ≤ (P.Efun q : ℝ) := by
     rw [← Real.le_log_iff_exp_le hEpos]
     have hlq0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg (by exact_mod_cast hqp.one_lt.le)
@@ -2688,7 +2694,7 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     rw [Finset.sum_const, nsmul_eq_mul] at h3
     refine (h1.trans (h2.trans h3)).trans ?_
     rw [hδ]
-    exact mcr_numeric hE0 (Nat.cast_nonneg _) hTle hEexp ht105
+    exact Params.mcr_numeric hE0 (Nat.cast_nonneg _) hTle hEexp ht105
   refine hmain _ ?_
   intro w hw
   obtain ⟨hwB, hnot⟩ := Finset.mem_filter.1 hw
