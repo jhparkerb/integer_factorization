@@ -82,6 +82,177 @@ end LVMachine
 
 namespace Model
 
+open Classical
+
+attribute [local instance] LVMachine.finΓ LVMachine.finΛ LVMachine.finσ
+
+namespace Sim
+
+variable (M : LVMachine)
+
+/-- Tape symbols: blank, or a stack symbol tagged with its stack. -/
+abbrev Sig := Option (Σ k, M.Γ k)
+
+/-- The finite set of statements occurring in the program. -/
+noncomputable def stmtSet : Finset (TM2.Stmt M.Γ M.Λ M.σ) :=
+  Finset.univ.biUnion fun l => TM2.stmts₁ (M.prog l)
+
+/-- States of the simulating machine. -/
+inductive QS
+  /-- about to start a `TM2` step at the label (reads the coin) -/
+  | fetch : Option M.Λ → M.σ → QS
+  /-- executing a sub-statement; the flag is the phase of a `push` -/
+  | run : {s // s ∈ stmtSet M} → M.σ → Bool → QS
+  /-- copying the output stack to the output tape -/
+  | copy : QS
+  | halt : QS
+
+noncomputable instance : Fintype (QS M) :=
+  Fintype.ofEquiv (Option M.Λ × M.σ ⊕ ({s // s ∈ stmtSet M} × M.σ × Bool) ⊕ Unit ⊕ Unit)
+    { toFun := fun
+        | .inl (l, v) => .fetch l v
+        | .inr (.inl (s, v, b)) => .run s v b
+        | .inr (.inr (.inl _)) => .copy
+        | .inr (.inr (.inr _)) => .halt
+      invFun := fun
+        | .fetch l v => .inl (l, v)
+        | .run s v b => .inr (.inl (s, v, b))
+        | .copy => .inr (.inr (.inl ()))
+        | .halt => .inr (.inr (.inr ()))
+      left_inv := by rintro (⟨l, v⟩ | ⟨s, v, b⟩ | ⟨⟩ | ⟨⟩) <;> rfl
+      right_inv := by rintro (l | s | _ | _) <;> rfl }
+
+/-- Enter a statement (junk if it is not in the program). -/
+noncomputable def mkQ (q : TM2.Stmt M.Γ M.Λ M.σ) (v : M.σ) : QS M :=
+  if h : q ∈ stmtSet M then .run ⟨q, h⟩ v false else .fetch none v
+
+/-- The tape of stack `k` (list `L`, top at cell `p`, growing upwards towards `p + |L| - 1`). -/
+def tapeRep (k : M.K) (L : List (M.Γ k)) (p : ℤ) : ℤ → Sig M :=
+  fun x => if p ≤ x then (L[(x - p).toNat]?).map (fun a => ⟨k, a⟩) else none
+
+/-- Decode a tape symbol as a symbol of stack `k`. -/
+def decS (k : M.K) : Sig M → Option (M.Γ k)
+  | some ⟨j, a⟩ => if h : j = k then some (h ▸ a) else none
+  | none => none
+
+/-- Decode a tape symbol as an output symbol. -/
+def outDecS : Sig M → Option OutSym
+  | some ⟨j, a⟩ => if h : j = M.kout then some (M.outDec (h ▸ a)) else none
+  | none => none
+
+/-- Tape index of stack `k`. -/
+noncomputable def idx (k : M.K) : Fin (Fintype.card M.K + 1) := (Fintype.equivFin M.K k).castSucc
+
+/-- The output tape. -/
+noncomputable def outI : Fin (Fintype.card M.K + 1) := Fin.last _
+
+/-- single-tape operation -/
+def op1 {n : ℕ} (q : QS M) (i : Fin n) (a : Sig M) (m : Move) (adv : Bool) (syms : Fin n → Sig M) :
+    QS M × (Fin n → Sig M) × (Fin n → Move) × Bool :=
+  (q, Function.update syms i a, fun j => if j = i then m else .stay, adv)
+
+/-- operation not touching any tape -/
+def op0 {n : ℕ} (q : QS M) (adv : Bool) (syms : Fin n → Sig M) :
+    QS M × (Fin n → Sig M) × (Fin n → Move) × Bool :=
+  (q, syms, fun _ => .stay, adv)
+
+/-- The transition function. -/
+noncomputable def delta : QS M → (Fin (Fintype.card M.K + 1) → Sig M) → Bool →
+    QS M × (Fin (Fintype.card M.K + 1) → Sig M) × (Fin (Fintype.card M.K + 1) → Move) × Bool
+  | .fetch none v, syms, _ => op0 M .copy false syms
+  | .fetch (some l) v, syms, b => op0 M (mkQ M (M.prog l) (M.setCoin v b)) true syms
+  | .run ⟨.push k f q, _⟩ v false, syms, _ =>
+      op1 M (.run ⟨.push k f q, ‹_›⟩ v true) (idx M k) (syms (idx M k)) .left false syms
+  | .run ⟨.push k f q, _⟩ v true, syms, _ =>
+      op1 M (mkQ M q v) (idx M k) (some ⟨k, f v⟩) .stay false syms
+  | .run ⟨.peek k f q, _⟩ v _, syms, _ =>
+      op0 M (mkQ M q (f v (decS M k (syms (idx M k))))) false syms
+  | .run ⟨.pop k f q, _⟩ v _, syms, _ =>
+      if syms (idx M k) = none then
+        op0 M (mkQ M q (f v (decS M k (syms (idx M k))))) false syms
+      else op1 M (mkQ M q (f v (decS M k (syms (idx M k))))) (idx M k) none .right false syms
+  | .run ⟨.load f q, _⟩ v _, syms, _ => op0 M (mkQ M q (f v)) false syms
+  | .run ⟨.branch f q₁ q₂, _⟩ v _, syms, _ => op0 M (mkQ M (cond (f v) q₁ q₂) v) false syms
+  | .run ⟨.goto f, _⟩ v _, syms, _ => op0 M (.fetch (some (f v)) v) false syms
+  | .run ⟨.halt, _⟩ v _, syms, _ => op0 M (.fetch none v) false syms
+  | .copy, syms, _ =>
+      if syms (idx M M.kout) = none then op0 M .halt false syms
+      else (.copy, Function.update syms (outI M) (syms (idx M M.kout)),
+        fun j => if j = idx M M.kout ∨ j = outI M then .right else .stay, false)
+  | .halt, syms, _ => op0 M .halt false syms
+
+/-- The simulating machine. -/
+noncomputable def toKTM : KTM where
+  k := Fintype.card M.K + 1
+  Γ := Sig M
+  Q := QS M
+  decQ := Classical.decEq _
+  start := .fetch (some default) default
+  halt := .halt
+  δ := delta M
+  kin := idx M M.kin
+  inEnc b := some ⟨M.kin, M.inEnc b⟩
+  kout := outI M
+  outDec := outDecS M
+
+abbrev KC := (toKTM M).Cfg
+
+/-- One transition, except that the halted state stays put (as in `KTM.cfg`). -/
+noncomputable def Fn (ω : ℕ → Bool) (c : KC M) : KC M :=
+  if c.q = QS.halt then c else (toKTM M).step ω c
+
+theorem cfg_eq_iter (N : ℕ) (ω : ℕ → Bool) (t : ℕ) :
+    (toKTM M).cfg N ω t = (Fn M ω)^[t] ((toKTM M).initCfg N) := by
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [Function.iterate_succ_apply', ← ih]; rfl
+
+section fields
+variable {M} {ω : ℕ → Bool} {c : KC M} {q' : QS M} {w : Fin (Fintype.card M.K + 1) → Sig M}
+  {m : Fin (Fintype.card M.K + 1) → Move} {adv : Bool}
+
+theorem Fn_fields (hq : c.q ≠ QS.halt)
+    (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) = (q', w, m, adv)) :
+    (Fn M ω c).q = q' ∧ (∀ i, (Fn M ω c).tape i = Function.update (c.tape i) (c.head i) (w i)) ∧
+    (∀ i, (Fn M ω c).head i = c.head i + (m i).delta) ∧
+    (Fn M ω c).coin = if adv then c.coin + 1 else c.coin := by
+  unfold Fn
+  rw [if_neg hq]
+  have h2 : (toKTM M).δ c.q (fun i => c.tape i (c.head i)) (ω c.coin) = (q', w, m, adv) := hd
+  refine ⟨?_, fun _ => ?_, fun _ => ?_, ?_⟩ <;> simp [KTM.step, h2]
+
+theorem Fn_op0 (hq : c.q ≠ QS.halt)
+    (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op0 M q' adv (fun i => c.tape i (c.head i))) :
+    (Fn M ω c).q = q' ∧ (Fn M ω c).tape = c.tape ∧ (Fn M ω c).head = c.head ∧
+    (Fn M ω c).coin = if adv then c.coin + 1 else c.coin := by
+  obtain ⟨h1, h2, h3, h4⟩ := Fn_fields hq hd
+  refine ⟨h1, funext fun i => ?_, funext fun i => ?_, h4⟩
+  · rw [h2]; exact Function.update_eq_self _ _
+  · rw [h3]; simp [Move.delta]
+
+theorem Fn_op1 {i : Fin (Fintype.card M.K + 1)} {a : Sig M} {mv : Move} (hq : c.q ≠ QS.halt)
+    (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op1 M q' i a mv adv (fun i => c.tape i (c.head i))) :
+    (Fn M ω c).q = q' ∧
+    (Fn M ω c).tape = Function.update c.tape i (Function.update (c.tape i) (c.head i) a) ∧
+    (Fn M ω c).head = Function.update c.head i (c.head i + mv.delta) ∧
+    (Fn M ω c).coin = if adv then c.coin + 1 else c.coin := by
+  obtain ⟨h1, h2, h3, h4⟩ := Fn_fields hq hd
+  refine ⟨h1, funext fun j => ?_, funext fun j => ?_, h4⟩
+  · rw [h2]
+    by_cases hj : j = i
+    · subst hj; simp [op1, Function.update_self]
+    · simp [op1, hj]
+  · rw [h3]
+    by_cases hj : j = i
+    · subst hj; simp [op1, Function.update_self]
+    · simp [op1, hj, Move.delta]
+
+end fields
+
+end Sim
+
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
 simulated by a `KTM` `K` that, on every input `N` and coin sequence `ω`,
 * halts iff `M` halts;
