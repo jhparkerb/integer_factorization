@@ -3116,6 +3116,242 @@ theorem Delta_le {a b a' b' : ℤ} (hb : 0 ≤ b) (h : 3 * b ≤ a) (hb' : 0 ≤
   constructor <;> nlinarith [mul_nonneg ha ha', mul_nonneg hb' ha, mul_nonneg ha' hb,
     mul_le_mul_of_nonneg_left h ha', mul_le_mul_of_nonneg_left h' ha]
 
+/-- `Z ≥ M a^d/(2q)` has `ln Z ≥ 13.1 Λ_{2/3}`. -/
+theorem Params.log_Z_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
+    (hqQ : q ≤ P.Q0) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {Z : ℝ}
+    (hZ : (P.M : ℝ) * (w.1 : ℝ) ^ P.d / (2 * q) ≤ Z) : 13.1 * Lambda23 (P.N : ℝ) ≤ log Z := by
+  obtain ⟨ha0, -, hla1, -⟩ := Params.a_log hP hL hBq hqQ hw
+  obtain ⟨hLM1, -, -⟩ := Params.M_log hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, -, hq2⟩ := Params.Q0_facts hP hL
+  obtain ⟨hm, e2, -, hmU⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hMpos : (0 : ℝ) < P.M := by
+    rcases Nat.eq_zero_or_pos P.M with h | h
+    · rw [h] at hLM1; simp at hLM1; linarith
+    · exact_mod_cast h
+  have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
+  have hlqB : log (P.B : ℝ) ≤ log q := log_le_log hB0 (by exact_mod_cast hBq.le)
+  have hlqQ : log (q : ℝ) ≤ log (P.Q0 : ℝ) := log_le_log hq0 (by exact_mod_cast hqQ)
+  have hZpos : 0 < Z := lt_of_lt_of_le
+    (div_pos (mul_pos hMpos (pow_pos ha0 _)) (by linarith)) hZ
+  have hlogZ : log ((P.M : ℝ) * (w.1 : ℝ) ^ P.d / (2 * q)) =
+      log P.M + P.d * log (w.1 : ℝ) - (log 2 + log q) := by
+    rw [log_div (mul_pos hMpos (pow_pos ha0 _)).ne' (mul_pos (by norm_num) hq0).ne', log_mul hMpos.ne'
+      (pow_pos ha0 _).ne', log_pow, log_mul (by norm_num) hq0.ne']
+  have hlz := log_le_log (div_pos (mul_pos hMpos (pow_pos ha0 _)) (by linarith)) hZ
+  rw [hlogZ] at hlz
+  have hlog2 : log (2 : ℝ) ≤ 1 := by have := log_two_lt_d9; linarith
+  have hla : 11 * Lambda13 (P.N : ℝ) - 17 ≤ log (w.1 : ℝ) := by linarith
+  have hdpos : (0 : ℝ) ≤ P.d := by positivity
+  have hLmLb : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have h11 : (0 : ℝ) ≤ 11 * Lambda13 (P.N : ℝ) - 17 := by linarith
+  have hp1 : (Ups (P.N : ℝ) / 2 - 2) * (11 * Lambda13 (P.N : ℝ) - 17) ≤
+      P.d * (11 * Lambda13 (P.N : ℝ) - 17) := mul_le_mul_of_nonneg_right hd1 h11
+  have hp2 : (P.d : ℝ) * (11 * Lambda13 (P.N : ℝ) - 17) ≤ P.d * log (w.1 : ℝ) :=
+    mul_le_mul_of_nonneg_left hla hdpos
+  nlinarith
+
+theorem Params.m_le_QAP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u z0 m : ℕ}
+    (hadm : P.Admissible y u)
+    (hlog : |4 * (u : ℝ) * (log y - κ0) - log (z0 : ℝ)| ≤ 1 / 2)
+    (hz : 13.1 * Lambda23 (P.N : ℝ) ≤ log (z0 : ℝ)) (hm0 : 0 < m)
+    (hm : (m : ℝ) ≤ exp (1.6 * Lambda23 (P.N : ℝ))) : m ≤ QAP y u := by
+  obtain ⟨hB, hy4, hu1, hu2, -, -⟩ := hadm
+  obtain ⟨-, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, -, hq2⟩ := Params.Q0_facts hP hL
+  obtain ⟨hmm, -, -, -⟩ := Params.m_facts hP hL
+  have hyb0 : (0 : ℝ) < y := lt_of_lt_of_le (Real.rpow_pos_of_pos hB0 _) hB
+  have hκ : 0 ≤ κ0 := by
+    unfold κ0; exact div_nonneg (Real.log_nonneg (by norm_num)) (by norm_num)
+  have hu0 : (0 : ℝ) ≤ u := Nat.cast_nonneg _
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast hm0
+  unfold QAP x1
+  apply Nat.le_floor
+  have hxpos : (0 : ℝ) < ((y ^ u : ℕ) : ℝ) := by
+    have : 0 < y := by exact_mod_cast hyb0
+    exact_mod_cast pow_pos this _
+  have hrhs : 0 < ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * (y : ℝ) ^ (-(1 : ℝ) / 16) :=
+    mul_pos (Real.rpow_pos_of_pos hxpos _) (Real.rpow_pos_of_pos hyb0 _)
+  rw [← Real.log_le_log_iff hmpos hrhs, Real.log_mul (Real.rpow_pos_of_pos hxpos _).ne'
+    (Real.rpow_pos_of_pos hyb0 _).ne', Real.log_rpow hxpos, Real.log_rpow hyb0]
+  have hlogx : Real.log ((y ^ u : ℕ) : ℝ) = u * Real.log y := by
+    push_cast; exact Real.log_pow _ _
+  rw [hlogx]
+  have hlm : log (m : ℝ) ≤ 1.6 * Lambda23 (P.N : ℝ) := (log_le_iff_le_exp hmpos).2 hm
+  have hly : log (y : ℝ) ≤ log (P.Q0 : ℝ) := log_le_log hyb0 (by exact_mod_cast hy4)
+  have hukap : 0 ≤ (u : ℝ) * κ0 := mul_nonneg hu0 hκ
+  obtain ⟨hl1, hl2⟩ := abs_le.1 hlog
+  nlinarith
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- `∏_t(2a*_t) · 2a ≤ L_N(2/3, 0.75)` for `a` the first coordinate of a point of `B_q`. -/
+theorem anc_prod_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.NodeHyp D)
+    {w : ℤ × ℤ} (hw : w ∈ C.P.Bq D.q) :
+    ((((∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w.1) : ℤ)) : ℝ) ≤ L23 C.P.N 0.75 := by
+  obtain ⟨-, -, hqb, -, -, -, -, -⟩ := hNH
+  obtain ⟨hBq1, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hEq1 := C.ev_Efun_pos hP hL hBq1 hqQ
+  obtain ⟨c1, c2, c3, c4⟩ := C.ev_box_ints hw
+  have hprodev := C.ev_prod_bound hP hL hNH (e := 1) (by norm_num) (fun _ => w)
+    (fun _ => ⟨by show 1 ≤ w.1; omega, c2⟩)
+  have hheq : (∏ s : Fin (D.r + 1), 2 * (Fin.append D.astar (fun _ : Fin 1 => w) s).1 : ℤ) =
+      (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w.1) := by
+    rw [Fin.prod_univ_add]
+    simp [Fin.append_left, Fin.append_right]
+  rw [hheq] at hprodev
+  exact hprodev
+
+end PolyCtx
+
+theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
+    C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
+      0 < (C.lam D w₁ w₂).natAbs ∧
+      ((C.lam D w₁ w₂).natAbs : ℝ) ≤ exp (1.6 * Lambda23 (P.N : ℝ)) ∧
+      (D.q : ℤ) ∣ C.lam D w₁ w₂ := by
+  classical
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂ hadm
+  subst hPN; subst hCP
+  obtain ⟨-, -, hNH, -, -, hcl⟩ := hset
+  have hNH' := hNH
+  obtain ⟨-, hqp, hqb, -, -, -, hr, -⟩ := hNH
+  obtain ⟨hBq1, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hE1 := C.ev_Efun_pos hP hL hBq1 hqQ
+  obtain ⟨hEq8, -, hbox⟩ := C.ev_anc_facts hP hL hNH'
+  obtain ⟨hm, e2, -, -⟩ := Params.m_facts hP hL
+  have hmem : ∀ w ∈ A, w ∈ C.P.latBoxPrim D.q D.rq := fun w hw => C.A_subset_latBoxPrim hcl hw
+  have hBqA : ∀ w ∈ A, w ∈ C.P.Bq D.q := fun w hw =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).1
+  obtain ⟨a1, a2, a3, a4⟩ := C.ev_box_ints (hBqA w₁ hw₁)
+  obtain ⟨c1, c2, c3, c4⟩ := C.ev_box_ints (hBqA w₂ hw₂)
+  have hΔ : ∀ w ∈ A, ∀ t : Fin D.r, 0 < D.anc.Δ t w := by
+    intro w hw t
+    have h1 := hcl.1 hw
+    unfold Params.A0clean at h1
+    have h2 := (Finset.mem_filter.1 h1).1
+    unfold Params.Aalg at h2
+    have h4 := (((Finset.mem_filter.1 h2).2).2 t).1
+    by_contra h0
+    have h00 : D.anc.Δ t w = 0 := by omega
+    rw [h00] at h4
+    obtain ⟨b1, b2, b3, b4⟩ := hbox t
+    have := hEq8 t
+    have hpos : (0 : ℤ) < (D.astar t).1 := by omega
+    have hEpos : (0 : ℤ) < (C.P.Efun D.q : ℤ) := by omega
+    have := mul_pos hpos hEpos
+    simp at h4
+    nlinarith
+  have hcross0 : w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 := by
+    intro h0
+    have h1 := hadm.2.1
+    have h2 : (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs = 0 := by
+      have : w₂.2 * w₁.1 - w₁.2 * w₂.1 = 0 := by linarith
+      rw [this]; rfl
+    rw [h2] at h1
+    have hMp : (0 : ℝ) < (Mpair C.P.N : ℝ) := by
+      unfold Mpair; exact_mod_cast Nat.ceil_pos.2 (exp_pos _)
+    have hEr : (1 : ℝ) ≤ C.P.Efun D.q := by exact_mod_cast hE1
+    have : (0 : ℝ) < (C.P.Efun D.q : ℝ) ^ 2 / Mpair C.P.N := by positivity
+    push_cast at h1
+    linarith
+  have hlam0 : C.lam D w₁ w₂ ≠ 0 := by
+    unfold PolyCtx.lam
+    refine mul_ne_zero (mul_ne_zero (by norm_num) ?_) hcross0
+    refine Finset.prod_ne_zero_iff.2 fun t _ => ?_
+    have := hΔ w₁ hw₁ t
+    unfold AncestorData.Δ at this
+    exact Int.natAbs_pos.1 this
+  refine ⟨Int.natAbs_pos.2 hlam0, ?_, ?_⟩
+  · -- size
+    obtain ⟨P1, hP1⟩ : ∃ P1 : ℤ, P1 = ∏ t : Fin D.r, (D.astar t).1 := ⟨_, rfl⟩
+    have hP1pos : 0 ≤ P1 := by
+      rw [hP1]
+      exact Finset.prod_nonneg fun t _ => by
+        obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t; omega
+    have hEr : (C.P.Efun D.q : ℤ) ^ D.r ≤ P1 := by
+      rw [hP1]
+      calc (C.P.Efun D.q : ℤ) ^ D.r = ∏ _t : Fin D.r, (C.P.Efun D.q : ℤ) := by simp
+        _ ≤ _ := Finset.prod_le_prod (fun t _ => by positivity) (fun t _ => by
+          obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t; omega)
+    have hpow : w₁.1 ^ D.r ≤ P1 :=
+      (pow_le_pow_left₀ (by omega) a2 _).trans hEr
+    have hΔprod : (∏ t : Fin D.r, |(D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2|) ≤
+        P1 * w₁.1 ^ D.r := by
+      rw [hP1]
+      calc _ ≤ ∏ t : Fin D.r, ((D.astar t).1 * w₁.1) :=
+            Finset.prod_le_prod (fun t _ => abs_nonneg _) (fun t _ => by
+              obtain ⟨b1, b2, b3, b4⟩ := hbox t; have := hEq8 t
+              exact Delta_le (by omega) (by omega) (by omega) (by omega))
+        _ = _ := by rw [Finset.prod_mul_distrib]; simp
+    have hcross : |w₂.2 * w₁.1 - w₂.1 * w₁.2| ≤ w₂.1 * w₁.1 :=
+      Delta_le (a := w₁.1) (b := w₁.2) (a' := w₂.1) (b' := w₂.2) (by omega) (by omega)
+        (by omega) (by omega)
+    have hlamabs : |C.lam D w₁ w₂| = 3 * (∏ t : Fin D.r,
+        |(D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2|) * |w₂.2 * w₁.1 - w₂.1 * w₁.2| := by
+      unfold PolyCtx.lam
+      rw [abs_mul, abs_mul, Finset.abs_prod]
+      norm_num
+    have hprodnn : 0 ≤ ∏ t : Fin D.r, |(D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2| :=
+      Finset.prod_nonneg fun _ _ => abs_nonneg _
+    have hstep1 : |C.lam D w₁ w₂| ≤ 3 * (P1 * w₁.1 ^ D.r) * (w₂.1 * w₁.1) := by
+      rw [hlamabs]
+      exact mul_le_mul (mul_le_mul_of_nonneg_left hΔprod (by norm_num)) hcross (abs_nonneg _)
+        (by positivity)
+    have ha1' : w₁.1 ≤ 2 * w₂.1 := by omega
+    have hstep2 : 3 * (P1 * w₁.1 ^ D.r) * (w₂.1 * w₁.1) ≤ 6 * (P1 * w₂.1) ^ 2 := by
+      have h1 : 3 * (P1 * w₁.1 ^ D.r) ≤ 3 * (P1 * P1) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hP1pos) (by norm_num)
+      have h2 : w₂.1 * w₁.1 ≤ w₂.1 * (2 * w₂.1) :=
+        mul_le_mul_of_nonneg_left ha1' (by omega)
+      have h3 := mul_le_mul h1 h2 (by nlinarith) (by positivity)
+      nlinarith [h3]
+    have hX : P1 * w₂.1 ≤ (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) := by
+      have e : (∏ t : Fin D.r, 2 * (D.astar t).1) = 2 ^ D.r * P1 := by
+        rw [hP1, Finset.prod_mul_distrib]; simp
+      rw [e]
+      have h2r : (1 : ℤ) ≤ 2 ^ D.r := one_le_pow₀ (by norm_num)
+      have : 0 ≤ P1 * w₂.1 := mul_nonneg hP1pos (by omega)
+      nlinarith
+    have hXr := C.anc_prod_le hP hL hNH' (hBqA w₂ hw₂)
+    have hXZ : (((P1 * w₂.1 : ℤ)) : ℝ) ≤ exp (0.75 * Lambda23 (C.P.N : ℝ)) := by
+      have : (((P1 * w₂.1 : ℤ)) : ℝ) ≤ ((((∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) : ℤ)) : ℝ) :=
+        by exact_mod_cast hX
+      exact this.trans hXr
+    have hXnn : (0 : ℝ) ≤ (((P1 * w₂.1 : ℤ)) : ℝ) := by
+      have : 0 ≤ P1 * w₂.1 := mul_nonneg hP1pos (by omega)
+      exact_mod_cast this
+    have hlamZ : (|C.lam D w₁ w₂| : ℤ) ≤ 6 * (P1 * w₂.1) ^ 2 := hstep1.trans hstep2
+    have hlamR : ((C.lam D w₁ w₂).natAbs : ℝ) ≤ 6 * ((((P1 * w₂.1 : ℤ)) : ℝ)) ^ 2 := by
+      have h1 : ((C.lam D w₁ w₂).natAbs : ℝ) = ((|C.lam D w₁ w₂| : ℤ) : ℝ) := by
+        rw [← Int.natCast_natAbs, Int.cast_natCast]
+      rw [h1]
+      exact_mod_cast hlamZ
+    have h6 : (6 : ℝ) ≤ exp (0.1 * Lambda23 (C.P.N : ℝ)) := by
+      have := add_one_le_exp (0.1 * Lambda23 (C.P.N : ℝ)); linarith
+    calc ((C.lam D w₁ w₂).natAbs : ℝ) ≤ 6 * ((((P1 * w₂.1 : ℤ)) : ℝ)) ^ 2 := hlamR
+      _ ≤ 6 * (exp (0.75 * Lambda23 (C.P.N : ℝ))) ^ 2 := by gcongr
+      _ = 6 * exp (1.5 * Lambda23 (C.P.N : ℝ)) := by
+          rw [← exp_nat_mul]; congr 2; push_cast; ring
+      _ ≤ exp (0.1 * Lambda23 (C.P.N : ℝ)) * exp (1.5 * Lambda23 (C.P.N : ℝ)) :=
+          mul_le_mul_of_nonneg_right h6 (exp_pos _).le
+      _ = exp (1.6 * Lambda23 (C.P.N : ℝ)) := by rw [← exp_add]; congr 1; ring
+  · unfold PolyCtx.lam
+    refine dvd_mul_of_dvd_right ?_ _
+    have hlatw : ∀ w ∈ A, (D.q : ℤ) ∣ w.1 - (D.rq : ℤ) * w.2 := fun w hw =>
+      (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).2
+    have h1 := hlatw w₁ hw₁
+    have h2 := hlatw w₂ hw₂
+    have : w₂.2 * w₁.1 - w₂.1 * w₁.2 =
+        w₂.2 * (w₁.1 - (D.rq : ℤ) * w₁.2) - w₁.2 * (w₂.1 - (D.rq : ℤ) * w₂.2) := by ring
+    rw [this]
+    exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
+
 /-- **The AP data at a point of the slice** (`paper.txt:2959–2990`): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
