@@ -447,7 +447,53 @@ theorem exists_initCode : ∃ (code : Code A) (C : ℕ),
     ∀ (N : ℕ) (c : MCfg A),
       c.stk = (fun k => if k = .inp then (Nat.bits N).map (bitSym A) else []) →
       Sp A code c (Rep A [] ⟨[(N : ℤ)], []⟩) (C * (Nat.size N + 1)) (C * (Nat.size N + 1)) := by
-  sorry
+  have hWI : (Stk.inp : Stk A) ≠ .W 0 := by simp
+  have hWR : (Stk.W 0 : Stk A) ≠ .R := by simp
+  refine ⟨.seq (pushList .R [.pos, .endL, .endF])
+    (.seq (moveAll .inp (.W 0)) (moveAll (.W 0) .R)), 40, fun N c hc => ?_⟩
+  set n := (Nat.bits N).length with hn
+  have hn2 : n = Nat.size N := hn.trans (Nat.size_eq_bits_len N)
+  have hcs : c.size = n := by
+    unfold SM.Cfg.size
+    rw [hc]
+    have : ∀ x : Stk A, ((if x = Stk.inp then (Nat.bits N).map (bitSym A) else []) :
+        List (Sym A)).length = if x = .inp then (Nat.bits N).length else 0 := by
+      intro x; split_ifs <;> simp
+    simp [this, hn]
+  have hinp : c.stk .inp = (Nat.bits N).map (bitSym A) := by rw [hc]; simp
+  have hp := pushList_sp .R ([.pos, .endL, .endF] : List (Sym A)) c
+  have key : Sp A (.seq (pushList .R [.pos, .endL, .endF])
+      (.seq (moveAll .inp (.W 0)) (moveAll (.W 0) .R))) c (Rep A [] ⟨[(N : ℤ)], []⟩)
+      (7 + (5 * n + 8 + (5 * n + 8) + 1) + 1)
+      (max (c.size + 3) (max (c.size + 3) (c.size + 3))) := by
+    refine Sp.seq (T₁ := 7) (S₁ := c.size + 3) (T₂ := 5 * n + 8 + (5 * n + 8) + 1)
+      (S₂ := max (c.size + 3) (c.size + 3)) (hp.mono (fun c' h => h) (by simp) (by simp))
+      (fun c₁ ⟨h1a, h1b⟩ => ?_) |>.mono (fun c' h => h) le_rfl le_rfl
+    have h1b' : c₁.size = c.size + 3 := by simpa using h1b
+    have hI1 : c₁.stk .inp = (Nat.bits N).map (bitSym A) := by
+      rw [h1a]; simp [hinp]
+    have h2 := moveAll_sp (.inp : Stk A) (.W 0) hWI _ c₁ hI1
+    refine Sp.seq (T₁ := 5 * n + 8) (S₁ := c₁.size) (T₂ := 5 * n + 8)
+      (S₂ := c.size + 3) (h2.mono (fun c' h => h) (by simp [hn]) le_rfl)
+      (fun c₂ ⟨h2a, h2b⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by omega)
+    have hW2 : c₂.stk (.W 0) = ((Nat.bits N).map (bitSym A)).reverse := by
+      rw [h2a, h1a]; simp [hc]
+    have h3 := moveAll_sp (.W 0) (.R : Stk A) hWR _ c₂ rfl
+    refine (h3.mono (fun c₃ ⟨h3a, h3b⟩ => ?_) (by rw [hW2]; simp [hn]) (by omega))
+    have hR2 : c₂.stk .R = [.pos, .endL, .endF] := by rw [h2a, h1a]; simp [hc]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [h3a]
+      simp [hW2, hR2, encFrame, encList, encInt, signSym]
+    · simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+    · intro i
+      by_cases hi : i = 0
+      · subst hi; simp [h3a]
+      · simp [h3a, h2a, h1a, hc, hi]
+    · intro i; simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+  exact key.mono (fun c' h => h) (by omega) (by omega)
 
 /-- **Output phase.** Write `encodeOut` of array `0` of the final main frame on the output
 stack (first symbol on top), in `O(fr.size + 1)` time and space. -/
