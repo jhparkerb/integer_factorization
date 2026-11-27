@@ -236,6 +236,47 @@ lemma stepG_memLp (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (a b : ℝ) :
   refine memLp_finsetSum _ fun n _ => ?_
   exact memLp_indicator_const 2 measurableSet_Icc.nullMeasurableSet _ (Or.inr (by finiteness))
 
+/-- For `n ≥ 1`: `|ln n − η| ≤ δ/2 ↔ e^{η−δ/2} ≤ n ≤ e^{η+δ/2}`. -/
+lemma mem_seg_iff {n : ℕ} (hn : 1 ≤ n) (δ η : ℝ) :
+    η ∈ Set.Icc (log n - δ / 2) (log n + δ / 2) ↔
+      exp (η - δ / 2) ≤ n ∧ (n : ℝ) ≤ exp (η + δ / 2) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  rw [Set.mem_Icc, ← Real.le_log_iff_exp_le hn0, ← Real.log_le_iff_le_exp hn0]
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+
+/-- The integers in `[⌈x⌉, ⌊y⌋]`, cut to `[1, X]`, are the `n ∈ [1, X]` with `x ≤ n ≤ y`. -/
+lemma sum_Ioc_eq_sum_filter {E : Type*} [AddCommMonoid E] (X : ℕ) (x y : ℝ) (g : ℤ → E)
+    (f : ℕ → E) (hg : ∀ m : ℤ, g m = if 1 ≤ m ∧ m ≤ X then f m.toNat else 0)
+    (M₁ M₂ : ℤ) (hM₁ : M₁ = ⌈x⌉ - 1) (hM₂ : M₂ = ⌊y⌋) :
+    ∑ m ∈ Finset.Ioc M₁ M₂, g m =
+      ∑ n ∈ (Finset.Icc 1 X).filter (fun n : ℕ => x ≤ n ∧ (n : ℝ) ≤ y), f n := by
+  simp_rw [hg]
+  rw [← Finset.sum_filter]
+  have hset : (Finset.Ioc M₁ M₂).filter (fun m : ℤ => 1 ≤ m ∧ m ≤ X) =
+      ((Finset.Icc 1 X).filter (fun n : ℕ => x ≤ n ∧ (n : ℝ) ≤ y)).map Nat.castEmbedding := by
+    ext m
+    simp only [Finset.mem_filter, Finset.mem_Ioc, Finset.mem_map, Finset.mem_Icc,
+      Nat.castEmbedding_apply]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+      refine ⟨m.toNat, ⟨⟨by omega, by omega⟩, ?_, ?_⟩, by omega⟩
+      · have : ⌈x⌉ ≤ m := by omega
+        have h := Int.ceil_le.mp this
+        have hm : ((m.toNat : ℕ) : ℝ) = (m : ℝ) := by
+          rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+        rw [hm]; exact h
+      · have : m ≤ ⌊y⌋ := by omega
+        have h := Int.le_floor.mp this
+        have hm : ((m.toNat : ℕ) : ℝ) = (m : ℝ) := by
+          rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+        rw [hm]; exact h
+    · rintro ⟨n, ⟨⟨h1, h2⟩, h3, h4⟩, rfl⟩
+      have c1 : ⌈x⌉ ≤ (n : ℤ) := Int.ceil_le.mpr (by exact_mod_cast h3)
+      have c2 : (n : ℤ) ≤ ⌊y⌋ := Int.le_floor.mpr (by exact_mod_cast h4)
+      refine ⟨⟨by omega, by omega⟩, by omega, by omega⟩
+  rw [hset, Finset.sum_map]
+  rfl
+
 /-- Prop 2.6(4) pointwise in `η`: the `n` with `|ln n − η| ≤ δ/2` form an interval of
 `L ≤ x(e^δ − 1) + 1` integers, `x = e^{η−δ/2} ≤ X`, and `e^δ − 1 ≤ 2δ` (PDF p. 16). -/
 lemma stepG_LS (hLS : LargeSieve) (Q X : ℕ) (hQ : 1 ≤ Q) {δ : ℝ} (hδ : 0 < δ) (hδ' : δ ≤ 1 / 4)
@@ -244,7 +285,93 @@ lemma stepG_LS (hLS : LargeSieve) (Q X : ℕ) (hQ : 1 ≤ Q) {δ : ℝ} (hδ : 0
       (2 * δ * X + (Q : ℝ) ^ 2) *
         ∑ n ∈ Finset.Icc 1 X,
           ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η := by
-  sorry
+  classical
+  set x := exp (η - δ / 2) with hx
+  set y := exp (η + δ / 2) with hy
+  set Sη := (Finset.Icc 1 X).filter (fun n : ℕ => x ≤ n ∧ (n : ℝ) ≤ y) with hSη
+  -- rewrite both sides as sums over `Sη`
+  have hstep : ∀ c : ℕ → ℂ, stepG X δ c η = ∑ n ∈ Sη, c n := by
+    intro c
+    rw [stepG, hSη, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun n hn => ?_
+    rw [Set.indicator_apply]
+    exact if_congr (mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η) rfl rfl
+  have hrhs : ∑ n ∈ Finset.Icc 1 X,
+      ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η =
+        ∑ n ∈ Sη, ‖a n‖ ^ 2 := by
+    rw [hSη, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun n hn => ?_
+    rw [Set.indicator_apply]
+    by_cases h : η ∈ Set.Icc (log n - δ / 2) (log n + δ / 2)
+    · rw [ite_eq_left h, ite_eq_left ((mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η).mp h), mul_one]
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h ((mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η).mpr h')),
+        mul_zero]
+  simp_rw [hstep]
+  rw [hrhs]
+  rcases Finset.eq_empty_or_nonempty Sη with hE | ⟨n₀, hn₀⟩
+  · simp [hE]
+  obtain ⟨hn₀I, hxn, hny⟩ := Finset.mem_filter.mp hn₀
+  have hn₀X : (n₀ : ℝ) ≤ X := by exact_mod_cast (Finset.mem_Icc.mp hn₀I).2
+  set M₁ : ℤ := ⌈x⌉ - 1 with hM₁
+  set M₂ : ℤ := ⌊y⌋ with hM₂
+  have c1 : ⌈x⌉ ≤ (n₀ : ℤ) := Int.ceil_le.mpr (by exact_mod_cast hxn)
+  have c2 : (n₀ : ℤ) ≤ ⌊y⌋ := Int.le_floor.mpr (by exact_mod_cast hny)
+  set L : ℕ := (M₂ - M₁).toNat with hL
+  have hLz : (L : ℤ) = M₂ - M₁ := Int.toNat_of_nonneg (by omega)
+  have hL1 : 1 ≤ L := by omega
+  have hML : M₁ + L = M₂ := by omega
+  set a' : ℤ → ℂ := fun m => if 1 ≤ m ∧ m ≤ X then a m.toNat else 0 with ha'
+  have hLS' := hLS Q M₁ L a' hQ hL1
+  rw [hML] at hLS'
+  have hchar : ∀ r (χ : DirichletCharacter ℂ r),
+      ∑ m ∈ Finset.Ioc M₁ M₂, a' m * χ (m : ZMod r) = ∑ n ∈ Sη, a n * χ (n : ZMod r) := by
+    intro r χ
+    refine sum_Ioc_eq_sum_filter X x y _ _ (fun m => ?_) M₁ M₂ hM₁ hM₂
+    simp only [ha']
+    split_ifs with h
+    · congr 2
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+    · simp
+  have hnorm : ∑ m ∈ Finset.Ioc M₁ M₂, ‖a' m‖ ^ 2 = ∑ n ∈ Sη, ‖a n‖ ^ 2 := by
+    refine sum_Ioc_eq_sum_filter X x y _ _ (fun m => ?_) M₁ M₂ hM₁ hM₂
+    simp only [ha']
+    split_ifs <;> simp
+  simp_rw [hchar, hnorm] at hLS'
+  -- `L − 1 ≤ y − x ≤ 2δx ≤ 2δX`
+  have hLreal : (L : ℝ) - 1 ≤ 2 * δ * X := by
+    have hLr : (L : ℝ) - 1 = (⌊y⌋ : ℝ) - ⌈x⌉ := by
+      have : ((L : ℤ) : ℝ) = ((M₂ - M₁ : ℤ) : ℝ) := by rw [hLz]
+      push_cast at this
+      rw [this, hM₁, hM₂]; push_cast; ring
+    have hyx : y = x * exp δ := by
+      rw [hx, hy, ← Real.exp_add]; ring_nf
+    have hexp : exp δ - 1 ≤ 2 * δ := by
+      have := Real.abs_exp_sub_one_le (x := δ) (by rw [abs_of_pos hδ]; linarith)
+      rw [abs_of_pos hδ] at this
+      exact (le_abs_self _).trans this
+    have hx0 : 0 < x := Real.exp_pos _
+    calc (L : ℝ) - 1 = (⌊y⌋ : ℝ) - ⌈x⌉ := hLr
+      _ ≤ y - x := by linarith [Int.floor_le y, Int.le_ceil x]
+      _ = x * (exp δ - 1) := by rw [hyx]; ring
+      _ ≤ x * (2 * δ) := by gcongr
+      _ ≤ X * (2 * δ) := by gcongr; linarith
+      _ = 2 * δ * X := by ring
+  -- `r/φ(r) ≥ 1`
+  have hphi : ∀ r ∈ Finset.Icc 1 Q,
+      ∑ χ ∈ primChars r, ‖∑ n ∈ Sη, a n * χ (n : ZMod r)‖ ^ 2 ≤
+        (r : ℝ) / Nat.totient r * ∑ χ ∈ primChars r, ‖∑ n ∈ Sη, a n * χ (n : ZMod r)‖ ^ 2 := by
+    intro r hr
+    have hr1 : 1 ≤ r := (Finset.mem_Icc.mp hr).1
+    have hφ0 : (0 : ℝ) < Nat.totient r := by exact_mod_cast Nat.totient_pos.mpr (by omega)
+    have hφ : (Nat.totient r : ℝ) ≤ r := by exact_mod_cast Nat.totient_le r
+    refine le_mul_of_one_le_left (Finset.sum_nonneg fun _ _ => by positivity) ?_
+    rw [one_le_div hφ0]; exact hφ
+  have hS0 : 0 ≤ ∑ n ∈ Sη, ‖a n‖ ^ 2 := Finset.sum_nonneg fun _ _ => by positivity
+  calc ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r, ‖∑ n ∈ Sη, a n * χ (n : ZMod r)‖ ^ 2
+      ≤ ∑ r ∈ Finset.Icc 1 Q, (r : ℝ) / Nat.totient r *
+          ∑ χ ∈ primChars r, ‖∑ n ∈ Sη, a n * χ (n : ZMod r)‖ ^ 2 := Finset.sum_le_sum hphi
+    _ ≤ ((L : ℝ) - 1 + (Q : ℝ) ^ 2) * ∑ n ∈ Sη, ‖a n‖ ^ 2 := hLS'
+    _ ≤ (2 * δ * X + (Q : ℝ) ^ 2) * ∑ n ∈ Sη, ‖a n‖ ^ 2 := by gcongr
 
 /-- `∫_{-δ/2}^{ln X + δ/2} ∑_n |a_n|² 1[|ln n − η| ≤ δ/2] dη = δ ∑ |a_n|²`. -/
 lemma stepG_int (X : ℕ) {δ : ℝ} (hδ : 0 < δ) (a : ℕ → ℂ) :
