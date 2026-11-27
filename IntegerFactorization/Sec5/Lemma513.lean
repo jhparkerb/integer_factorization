@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Sec5.LiFacts
 import IntegerFactorization.Sec5.ChebAnalytic
+import IntegerFactorization.Sec5.QuadSubfield
 
 /-!
 # Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)
@@ -210,7 +211,7 @@ noncomputable def badCount (F : FormField) (N xch : ℕ) : ℝ :=
 
 /-- **Counting, upper half** (PDF p. 42, "(ℓ, s) ↔ degree-one primes `(ℓ, θ − s)`"):
 `ℓ ∤ Δ̃` and Dedekind–Kummer give an injection `I_ch → {𝔭 : x/2 < N𝔭 ≤ x}`,
-`(ℓ, s) ↦ (ℓ, θ − s)`, `N𝔏 = ℓ`. [SKELETON: Dedekind–Kummer bookkeeping.] -/
+`(ℓ, s) ↦ (ℓ, θ − s)`, `N𝔏 = ℓ`. -/
 theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
     ((F.Ich N xch).card : ℝ) ≤ cntK F.K xch - cntK F.K ((xch : ℝ) / 2) := by
   classical
@@ -413,7 +414,7 @@ theorem discTilde_ne_zero (F : FormField) (hF : F.Hyp) : discTilde F.θ ≠ 0 :=
 
 /-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
-`N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). [SKELETON.] -/
+`N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). -/
 theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
     cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
   classical
@@ -690,7 +691,7 @@ theorem badCount_small : EvParams fun P =>
     _ ≤ exp (-22) * (s ^ 3 / 8) := mul_le_mul_of_nonneg_left hfin hpos.le
     _ ≤ _ := mul_le_mul_of_nonneg_left hLi hpos.le
 
-/-- `x_ch → ∞`. (`K_ch ≥ ½ exp(8Λ̂/15) − 1`, `x_ch = 2^{K_ch}`.) [SKELETON.] -/
+/-- `x_ch → ∞`. (`K_ch ≥ ½ exp(8Λ̂/15) − 1`, `x_ch = 2^{K_ch}`.) -/
 theorem xch_large (X : ℝ) : EvParams fun P => X ≤ (P.xch : ℝ) := by
   refine EvParams.of_eventually ?_
   filter_upwards [Kch_ge_polylog (max X 1)] with N hK P hPN hP
@@ -706,7 +707,7 @@ theorem xch_large (X : ℝ) : EvParams fun P => X ≤ (P.xch : ℝ) := by
     exact_mod_cast (Nat.lt_two_pow_self).le
   linarith
 
-/-- `ℓ > x_ch/2 ≫ max(Q₀, 2M)`: `c_d ≤ 2M < x_ch/2` and `x_ch ≥ 6`. [SKELETON.] -/
+/-- `ℓ > x_ch/2 ≫ max(Q₀, 2M)`: `c_d ≤ 2M < x_ch/2` and `x_ch ≥ 6`. -/
 theorem ell_range : EvParams fun P =>
     (6 : ℝ) ≤ P.xch ∧ 2 * (P.M : ℝ) < P.xch / 2 := by
   refine EvParams.of_eventually ?_
@@ -976,7 +977,7 @@ hence Stark's lemma and effective Chebotarev (2.6(5)) applied to `K_ι/K_ι` yie
 `|I_ch| = (½ + o(1)) Li(x_ch)`"): the prime ideal counts at `x_ch` and `x_ch/2` are within
 `δ Li(x_ch)` of `Li`. Needs `x_ch/2 ≥ exp(10 d (ln |Δ_K|)²)`, Stark (no real zero of `ζ_K` within
 `1 − 1/(c_St d! ln |Δ_K|)` of `1`, since `K` has no quadratic subfield) and
-`c_St d! ln|Δ_K| ≪ ln x_ch`, error term `x exp(−c d^{-1/2} √ln x) ≪ Li x`. [SKELETON.] -/
+`c_St d! ln|Δ_K| ≪ ln x_ch`, error term `x exp(−c d^{-1/2} √ln x) ≪ Li x`. -/
 theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       |cntK F.K P.xch - Li P.xch| ≤ δ * Li P.xch ∧
@@ -1165,7 +1166,7 @@ theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (
 so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
 quadratic `L = K(√x₀)`, `x₀ ∈ V′_A` non-square (so `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}` by L5.1(2)),
 without real zeros in `[1 − 20/ln x_ch, 1)`, the inert counts at `x_ch` and `x_ch/2` are within
-`(e^{−20}/2 + δ) Li(x_ch)` of `Li/2`. [SKELETON.] -/
+`(e^{−20}/2 + δ) Li(x_ch)` of `Li/2`. -/
 theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams fun P =>
     ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ (x₀ : F.Kˣ), x₀ ∈ F.VA' hF → x₀ ∉ sqSub F.Kˣ →
       ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
@@ -1387,14 +1388,194 @@ theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
       exp (8 / 15 * Lambda13 P.N) / 16 := by linarith
   linarith
 
+/-- Per-class datum of the Stark step: the real primitive character `χ` (conductor `m`) attached
+to the quadratic subfield `F' ⊂ L = K(√x₀)` of a representative `x₀` of `q`. -/
+def QData (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (m : ℕ+)
+    (χ : DirichletCharacter ℂ (m : ℕ)) : Prop :=
+  ∃ (x₀ : F.VA' hF) (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
+    (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q ∧ Module.finrank F.K L = 2 ∧
+    (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
+    ∃ F' : IntermediateField ℚ L, Module.finrank ℚ F' = 2 ∧
+      ∀ s : ℂ, s ≠ 1 → dzeta F' s = riemannZeta s * χ.LFunction s
+
+/-- A representative of a class `q ≠ 1` is not a square in `K`. -/
+theorem nonsq_of_ne_one (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (hq : q ≠ 1)
+    (x : F.VA' hF) (hx : (QuotientGroup.mk x : modSquares (F.VA' hF)) = q) :
+    ∀ z : F.K, z ^ 2 ≠ ((x : F.Kˣ) : F.K) := by
+  intro z hz
+  apply hq
+  rw [← hx]
+  refine (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 ?_)
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    have : ((x : F.Kˣ) : F.K) = 0 := by rw [← hz]; ring
+    exact (x : F.Kˣ).ne_zero this
+  rw [mem_sqSub]
+  exact ⟨Units.mk0 z hz0, Units.ext (by simpa using hz)⟩
+
+/-- Injectivity: the datum `(m, χ)` determines `q ≠ 1` (Kummer theory; `d` odd). -/
+theorem qdata_inj (hZ : DedekindZetaContinuation) (F : FormField) (hF : F.Hyp)
+    (q q' : modSquares (F.VA' hF)) (hq : q ≠ 1) (hq' : q' ≠ 1) (m : ℕ+)
+    (χ : DirichletCharacter ℂ (m : ℕ)) (h : QData F hF q m χ) (h' : QData F hF q' m χ) :
+    q = q' := by
+  obtain ⟨x₁, L₁, _, _, _, hx₁, hfr₁, ⟨y₁, hy₁⟩, F₁, hF₁, hz₁⟩ := h
+  obtain ⟨x₂, L₂, _, _, _, hx₂, hfr₂, ⟨y₂, hy₂⟩, F₂, hF₂, hz₂⟩ := h'
+  have hodd : Odd (Module.finrank ℚ F.K) := by rw [hF.2.1]; exact hF.2.2.1
+  have hn₁ := nonsq_of_ne_one F hF q hq x₁ hx₁
+  have hn₂ := nonsq_of_ne_one F hF q' hq' x₂ hx₂
+  -- isomorphism of the quadratic subfields
+  obtain ⟨σ⟩ := quad_iso_of_dzeta_eq hZ hF₁ hF₂ (fun s hs => by
+    rw [hz₁ s hs, hz₂ s hs])
+  obtain ⟨a, haQ, r, har⟩ := quad_elt (E := ↥F₁) hF₁
+  have hst₁ : IsScalarTower ℚ F.K L₁ := IsScalarTower.of_algebraMap_eq (fun q => by
+    simp [eq_ratCast])
+  have hst₂ : IsScalarTower ℚ F.K L₂ := IsScalarTower.of_algebraMap_eq (fun q => by
+    simp [eq_ratCast])
+  have ha₁ : (F₁.val a) ^ 2 = algebraMap ℚ L₁ r := by
+    rw [← map_pow, har]; simp
+  have haQ₁ : ∀ q : ℚ, F₁.val a ≠ algebraMap ℚ L₁ q := by
+    intro q hq
+    apply haQ q
+    refine F₁.val.injective ?_
+    simpa using hq
+  have hσa : (F₂.val (σ a)) ^ 2 = algebraMap ℚ L₂ r := by
+    rw [← map_pow, ← map_pow, har]; simp
+  have hσQ : ∀ q : ℚ, F₂.val (σ a) ≠ algebraMap ℚ L₂ q := by
+    intro q hq
+    apply haQ q
+    apply σ.injective
+    refine F₂.val.injective ?_
+    simpa using hq
+  obtain ⟨v₁, hv₁⟩ := sq_class_of_quad hodd hfr₁ _ hn₁ y₁ hy₁ (F₁.val a) r ha₁ haQ₁
+  obtain ⟨v₂, hv₂⟩ := sq_class_of_quad hodd hfr₂ _ hn₂ y₂ hy₂ _ r hσa hσQ
+  have hx₁0 : ((x₁ : F.Kˣ) : F.K) ≠ 0 := (x₁ : F.Kˣ).ne_zero
+  have hx₂0 : ((x₂ : F.Kˣ) : F.K) ≠ 0 := (x₂ : F.Kˣ).ne_zero
+  have hv₁0 : v₁ ≠ 0 := by rintro rfl; apply hx₁0; rw [hv₁]; ring
+  have hv₂0 : v₂ ≠ 0 := by rintro rfl; apply hx₂0; rw [hv₂]; ring
+  rw [← hx₁, ← hx₂, QuotientGroup.eq]
+  refine Subgroup.mem_subgroupOf.2 ?_
+  rw [mem_sqSub]
+  refine ⟨Units.mk0 (v₂ / v₁) (div_ne_zero hv₂0 hv₁0), Units.ext ?_⟩
+  simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Subgroup.coe_mul, Subgroup.coe_inv,
+    Units.val_mul, Units.val_inv_eq_inv_val]
+  rw [hv₁, hv₂]
+  have hr : algebraMap ℚ F.K r ≠ 0 := by
+    intro h0; apply hx₁0; rw [hv₁, h0]; ring
+  field_simp
+
+/-- Stark's third clause for the constant `cSt`. -/
+def StarkThird (cSt : ℝ) : Prop :=
+  ∀ (E : Type) [Field E] [NumberField E], 1 < Module.finrank ℚ E →
+    ∀ β : ℝ, (β : ℂ) ∈ starkBox E → β < 1 → dzeta E β = 0 →
+      1 - 1 / (cSt * (Module.finrank ℚ E).factorial * log |(discr E : ℝ)|) ≤ β →
+      ∃ F : IntermediateField ℚ E, Module.finrank ℚ F = 2 ∧ dzeta F β = 0
+
+theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ)
+    (Zq : ℝ) (cSt : ℝ) (hcSt : 0 < cSt) (hSt : StarkThird cSt)
+    (hnum : max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
+        log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log xch ∧
+      log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤
+        F.d * log N ^ 2) (hZ : Zq = exp (log N ^ 2))
+    (q : modSquares (F.VA' hF)) (hq : q ∈ Estar F hF xch) :
+    ∃ (m : ℕ+) (χ : DirichletCharacter ℂ (m : ℕ)), (m : ℝ) ≤ Zq ∧ χ.IsPrimitive ∧ χ ^ 2 = 1 ∧
+      (∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ χ.LFunction β = 0) ∧ QData F hF q m χ := by
+  obtain ⟨hq1, x, hxq, L, iF, iN, iA, hfr, ⟨y, hy⟩, β, hβ1, hβ2, hz⟩ := hq
+  have hnsq := nonsq_of_ne_one F hF q hq1 x hxq
+  have hnsq' : (x : F.Kˣ) ∉ sqSub F.Kˣ := by
+    intro h
+    obtain ⟨z, hz⟩ := mem_sqSub.1 h
+    exact hnsq (z : F.K) (by rw [← hz]; simp)
+  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 F hF
+  obtain ⟨hfrQ, hdiscL⟩ := hrel (x : F.Kˣ) x.2 hnsq' L hfr ⟨y, hy⟩
+  set D : ℝ := 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) with hD
+  obtain ⟨hnum1, hnum2⟩ := hnum
+  have hd3 : 3 ≤ F.d := hF.2.2.2.1
+  have hΔ2 : 2 < |(discr L : ℝ)| := by
+    have := NumberField.abs_discr_gt_two (K := L) (by rw [hfrQ]; omega)
+    exact_mod_cast this
+  have hD0 : 0 < D := by linarith
+  have hlΔ : log |(discr L : ℝ)| ≤ log D := Real.log_le_log (by linarith) hdiscL
+  have hlΔ0 : 0 < log |(discr L : ℝ)| := Real.log_pos (by linarith)
+  have hmaxA : (80 : ℝ) ≤ max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) := le_max_left _ _
+  have hmaxB : 20 * cSt * ((2 * F.d).factorial : ℝ) ≤
+      max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) := le_max_right _ _
+  set A : ℝ := max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) with hA
+  have hlD0 : 0 < log D := lt_of_lt_of_le hlΔ0 hlΔ
+  have hx80 : 80 * log |(discr L : ℝ)| ≤ log xch := by
+    have h1 : 80 * log |(discr L : ℝ)| ≤ A * log D :=
+      mul_le_mul hmaxA hlΔ hlΔ0.le (by linarith)
+    linarith
+  have hxcS : 20 * cSt * ((2 * F.d).factorial : ℝ) * log |(discr L : ℝ)| ≤ log xch := by
+    have h1 : 20 * cSt * ((2 * F.d).factorial : ℝ) * log |(discr L : ℝ)| ≤ A * log D :=
+      mul_le_mul hmaxB hlΔ hlΔ0.le (by linarith)
+    linarith
+  have hlx : 80 * log 2 < log (xch : ℝ) := by
+    have := Real.log_lt_log (by norm_num : (0:ℝ) < 2) hΔ2
+    linarith
+  have hlogx : 20 < log (xch : ℝ) := by linarith [half_lt_log2]
+  have hβ0 : 0 < β := by
+    have : 20 / log (xch : ℝ) < 1 := by rw [div_lt_one (by linarith)]; exact hlogx
+    linarith
+  -- Stark
+  have hbox : (β : ℂ) ∈ starkBox L := by
+    refine ⟨?_, by simp; positivity⟩
+    simp only [Complex.ofReal_re]
+    have : 20 / log (xch : ℝ) ≤ 1 / (4 * log |(discr L : ℝ)|) := by
+      rw [div_le_div_iff₀ (by linarith) (by positivity)]; linarith
+    linarith
+  have hthird : 1 - 1 / (cSt * (Module.finrank ℚ L).factorial * log |(discr L : ℝ)|) ≤ β := by
+    rw [hfrQ]
+    have hcpos : 0 < cSt * ((2 * F.d).factorial : ℝ) * log |(discr L : ℝ)| := by positivity
+    have : 20 / log (xch : ℝ) ≤ 1 / (cSt * ((2 * F.d).factorial : ℝ) * log |(discr L : ℝ)|) := by
+      rw [div_le_div_iff₀ (by linarith) hcpos]; nlinarith
+    linarith
+  obtain ⟨F', hF'2, hF'z⟩ := hSt L (by rw [hfrQ]; omega) β hbox hβ2 hz hthird
+  have hC9 := hC.quadZeta F' hF'2
+  obtain ⟨m, hm0, hmdisc, χ, hprim, hsq, hne, hfac⟩ := hC9
+  have hβne : (β : ℂ) ≠ 1 := by
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hLz : χ.LFunction β = 0 := by
+    have := hfac β hβne
+    rw [hF'z] at this
+    rcases mul_eq_zero.1 this.symm with h | h
+    · exact absurd h (riemannZeta_ne_zero_of_mem_Ioo hβ0 hβ2)
+    · exact h
+  -- the conductor
+  have hfin : Module.finrank F' L = F.d := by
+    have := Module.finrank_mul_finrank ℚ F' L
+    rw [hF'2, hfrQ] at this
+    omega
+  have hdisc' := abs_discr_pow_le F'
+  rw [hfin] at hdisc'
+  have hmR : (m : ℝ) = |((discr F' : ℤ) : ℝ)| := by
+    rw [hmdisc]; push_cast; simp
+  have hDe : D ≤ exp (F.d * log N ^ 2) := by
+    calc D = exp (log D) := (Real.exp_log hD0).symm
+      _ ≤ _ := exp_le_exp.2 hnum2
+  have hZd : (m : ℝ) ^ F.d ≤ Zq ^ F.d := by
+    calc (m : ℝ) ^ F.d ≤ |(discr L : ℝ)| := by rw [hmR]; exact hdisc'
+      _ ≤ D := hdiscL
+      _ ≤ exp (F.d * log N ^ 2) := hDe
+      _ = Zq ^ F.d := by
+        rw [hZ, ← Real.exp_nat_mul]
+  have hmZ : (m : ℝ) ≤ Zq := by
+    have hZ0 : 0 ≤ Zq := by rw [hZ]; exact (exp_pos _).le
+    exact (pow_le_pow_iff_left₀ (Nat.cast_nonneg _) hZ0 (by omega)).1 hZd
+  refine ⟨⟨m, Nat.pos_of_ne_zero (NeZero.ne m)⟩, χ, hmZ, hprim, hsq, ⟨β, hβ1, hβ2, hLz⟩, ?_⟩
+  exact ⟨x, L, iF, iN, iA, hxq, hfr, ⟨y, hy⟩, F', hF'2, hfac⟩
+
 /-- **Stark → quadratic subfield → Landau–Page datum** (PDF p. 42: "each `[x] ∈ E*` produces a
 quadratic subfield `F_{[x]} ⊂ L_{[x]}` with `ζ_{F_{[x]}}(β_{[x]}) = 0`. Because `d` is odd,
 `K ∩ F_{[x]} = ℚ` and `L_{[x]} = K F_{[x]}`, so distinct classes `[x] ∈ E*` determine distinct
 fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q`"; by C9, `β` is a zero of
 `L(s, χ_{D})`), conditional on the numerics of `stark_numeric`.
-[SKELETON: C6, C9, tower discriminant, `ζ(β) ≠ 0` on `(0, 1)`, Kummer theory.] -/
+Proved from C6, C9 and the STANDARD facts of `Standard.lean` (`ζ(β) ≠ 0` on `(0, 1)`, tower
+discriminant, quadratic fields determined by `ζ`) plus Kummer theory (`QuadSubfield.lean`).
+Generalised (2026-11-27, hypothesis `hSt : StarkThird cSt` added) — the original statement left
+`cSt` an arbitrary positive constant, for which the claim is false (take `cSt` tiny); `cSt` must be
+Stark's constant (the only use takes it from `hC.stark`). -/
 theorem stark_alg (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ)
-    (Zq : ℝ) (cSt : ℝ) (_hcSt : 0 < cSt)
+    (Zq : ℝ) (cSt : ℝ) (hcSt : 0 < cSt) (hSt : StarkThird cSt)
     (hnum : max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
         log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log xch ∧
       log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤
@@ -1402,7 +1583,21 @@ theorem stark_alg (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : �
     ∃ φ : Estar F hF xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ), Function.Injective φ ∧
       ∀ q, ((φ q).1 : ℝ) ≤ Zq ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
         ∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
-  sorry
+  have hex : ∀ q : Estar F hF xch, ∃ p : Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ),
+      ((p.1 : ℕ) : ℝ) ≤ Zq ∧ p.2.IsPrimitive ∧ p.2 ^ 2 = 1 ∧
+      (∃ β : ℝ, 1 - 20 / log xch ≤ β ∧ β < 1 ∧ p.2.LFunction β = 0) ∧
+      QData F hF q.1 p.1 p.2 := by
+    intro q
+    obtain ⟨m, χ, h1, h2, h3, h4, h5⟩ := qdata_exists hC F hF N xch Zq cSt hcSt hSt hnum hZ q.1 q.2
+    exact ⟨⟨m, χ⟩, h1, h2, h3, h4, h5⟩
+  choose φ hφ using hex
+  refine ⟨φ, ?_, fun q => ⟨(hφ q).1, (hφ q).2.1, (hφ q).2.2.1, (hφ q).2.2.2.1⟩⟩
+  intro q q' h
+  apply Subtype.ext
+  have hq := (hφ q).2.2.2.2
+  have hq' := (hφ q').2.2.2.2
+  rw [← h] at hq'
+  exact qdata_inj hC.zetaCont F hF q.1 q'.1 q.2.1 q'.2.1 _ _ hq hq'
 
 /-! ### Skeleton steps of Lemma 5.1(3) -/
 
@@ -1529,9 +1724,10 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
       ∃ φ : Estar F hF P.xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ), Function.Injective φ ∧
         ∀ q, ((φ q).1 : ℝ) ≤ exp (log P.N ^ 2) ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
           ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
-  obtain ⟨cSt, hcSt, -⟩ := hC.stark
+  obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
   refine (stark_numeric cSt).mono fun P _ hP F hF hH => ?_
-  exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt (hP F hF hH) rfl
+  exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
+    (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/

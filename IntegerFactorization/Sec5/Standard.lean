@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec5.QuadChar
 import IntegerFactorization.Alg.Lengths
+import IntegerFactorization.ClassicalInputs
 
 /-!
 # Standard facts used in §5 that Mathlib lacks
@@ -25,6 +26,35 @@ theorem dedekindKummer (θ : 𝓞 K) (_hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤
     (_hℓ : ℓ.Prime) (_hnd : ¬ (ℓ : ℤ) ∣ discTilde θ)
     (_hs : (ℓ : ℤ) ∣ (minpoly ℤ θ).eval (s : ℤ)) :
     ∃ Q : QuadData K ℓ, Q.𝔏 = Ideal.span {(ℓ : 𝓞 K), θ - (s : 𝓞 K)} ∧ Q.π θ = (s : ZMod ℓ) := by
+  sorry
+
+-- STANDARD: `ζ(β) ≠ 0` for real `β ∈ (0, 1)` (indeed `ζ(β) < 0`): from the alternating series
+-- `(1 − 2^{1−β}) ζ(β) = ∑ (−1)^{n−1} n^{−β} > 0` (Titchmarsh, *The theory of the Riemann
+-- zeta-function*, §2.2; Edwards, *Riemann's zeta function*, §1.8). Not in Mathlib (which has
+-- non-vanishing only for `1 ≤ Re s`).
+/-- The Riemann zeta function has no real zero in `(0, 1)`. -/
+theorem riemannZeta_ne_zero_of_mem_Ioo {β : ℝ} (h0 : 0 < β) (h1 : β < 1) :
+    riemannZeta (β : ℂ) ≠ 0 := by
+  sorry
+
+-- STANDARD: discriminant tower formula `Δ_L = Δ_F^{[L:F]} · N_{F/ℚ}(𝔡_{L/F})` with
+-- `N(𝔡_{L/F})` a positive integer (Neukirch, ANT, III, Cor. 2.10; Marcus, Number Fields,
+-- Ch. 2, Ex. 11), so `|Δ_F|^{[L:F]} ≤ |Δ_L|`.
+/-- `|Δ_F|^{[L:F]} ≤ |Δ_L|` for a subfield `F ⊆ L` of a number field. -/
+theorem abs_discr_pow_le {L : Type} [Field L] [NumberField L] (F : IntermediateField ℚ L) :
+    |((discr F : ℤ) : ℝ)| ^ Module.finrank F L ≤ |((discr L : ℤ) : ℝ)| := by
+  sorry
+
+-- STANDARD: a quadratic number field is determined (up to isomorphism) by its Dedekind zeta
+-- function: `ζ_{F₁} = ζ_{F₂}` forces `ℚ(√D₁) ≅ ℚ(√D₂)`, since both have the same set of split
+-- primes (Gassmann/Perlis/Bauer; for quadratic fields `ζ_F = ζ · L(·, χ_D)`, and `χ_D`, a real
+-- primitive character, determines the fundamental discriminant `D`; Neukirch, ANT, VII, §5 and
+-- VII (13.8)). `dzeta` is the chosen continuation, meaningful under `DedekindZetaContinuation`.
+/-- Quadratic number fields with the same Dedekind zeta function are isomorphic. -/
+theorem quad_iso_of_dzeta_eq (_hZ : DedekindZetaContinuation) {F₁ F₂ : Type} [Field F₁]
+    [NumberField F₁] [Field F₂] [NumberField F₂] (_h₁ : Module.finrank ℚ F₁ = 2)
+    (_h₂ : Module.finrank ℚ F₂ = 2) (_h : ∀ s : ℂ, s ≠ 1 → dzeta F₁ s = dzeta F₂ s) :
+    Nonempty (F₁ ≃ₐ[ℚ] F₂) := by
   sorry
 
 end IntegerFactorization
