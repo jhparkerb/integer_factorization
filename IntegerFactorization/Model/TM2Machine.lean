@@ -154,6 +154,31 @@ noncomputable def outI : Fin (Fintype.card M.K + 2) := Fin.natAdd (Fintype.card 
 /-- The read-only input tape. -/
 noncomputable def inI : Fin (Fintype.card M.K + 2) := Fin.natAdd (Fintype.card M.K) 0
 
+theorem inI_ne_outI : inI M ≠ outI M := by
+  simp [inI, outI, Fin.ext_iff]
+
+theorem idx_ne_inI (k : M.K) : idx M k ≠ inI M := by
+  simp only [idx, inI, ne_eq, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd]
+  have := (Fintype.equivFin M.K k).2
+  omega
+
+theorem idx_ne_outI (k : M.K) : idx M k ≠ outI M := by
+  simp only [idx, outI, ne_eq, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd]
+  have := (Fintype.equivFin M.K k).2
+  omega
+
+theorem idx_inj {k k' : M.K} (h : idx M k = idx M k') : k = k' := by
+  simpa [idx] using h
+
+theorem fin_cases' (i : Fin (Fintype.card M.K + 2)) :
+    (∃ k, i = idx M k) ∨ i = inI M ∨ i = outI M := by
+  induction i using Fin.addCases with
+  | left j => exact Or.inl ⟨(Fintype.equivFin M.K).symm j, by simp [idx]⟩
+  | right j =>
+    fin_cases j
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr rfl)
+
 /-- single-tape operation -/
 def op1 {n : ℕ} (q : QS M) (i : Fin n) (a : Sig M) (m : Move) (adv : Bool) (syms : Fin n → Sig M) :
     QS M × (Fin n → Sig M) × (Fin n → Move) × Bool :=
@@ -196,7 +221,7 @@ noncomputable def delta : QS M → (Fin (Fintype.card M.K + 2) → Sig M) → Bo
   | .halt, syms, _ => op0 M .halt false syms
 
 /-- The simulating machine. -/
-noncomputable def toKTM : KTM where
+@[reducible] noncomputable def toKTM : KTM where
   k := Fintype.card M.K + 2
   Γ := Sig M
   Q := QS M
@@ -208,6 +233,7 @@ noncomputable def toKTM : KTM where
   inEnc b := some ⟨M.kin, M.inEnc b⟩
   kout := outI M
   outDec := outDecS M
+  kin_ne_kout := inI_ne_outI M
 
 abbrev KC := (toKTM M).Cfg
 
@@ -227,13 +253,13 @@ variable {M} {ω : ℕ → Bool} {c : KC M} {q' : QS M} {w : Fin (Fintype.card M
 
 theorem Fn_fields (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) = (q', w, m, adv)) :
-    (Fn M ω c).q = q' ∧ (∀ i, (Fn M ω c).tape i = Function.update (c.tape i) (c.head i) (w i)) ∧
+    (Fn M ω c).q = q' ∧ (∀ i, (Fn M ω c).tape i =
+      if i = inI M then c.tape i else Function.update (c.tape i) (c.head i) (w i)) ∧
     (∀ i, (Fn M ω c).head i = c.head i + (m i).delta) ∧
     (Fn M ω c).coin = if adv then c.coin + 1 else c.coin := by
   unfold Fn
   rw [if_neg hq]
-  have h2 : (toKTM M).δ c.q (fun i => c.tape i (c.head i)) (ω c.coin) = (q', w, m, adv) := hd
-  refine ⟨?_, fun _ => ?_, fun _ => ?_, ?_⟩ <;> simp [KTM.step, h2]
+  refine ⟨?_, fun _ => ?_, fun _ => ?_, ?_⟩ <;> simp only [KTM.step, hd] <;> try rfl
 
 theorem Fn_op0 (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
@@ -242,10 +268,10 @@ theorem Fn_op0 (hq : c.q ≠ QS.halt)
     (Fn M ω c).coin = if adv then c.coin + 1 else c.coin := by
   obtain ⟨h1, h2, h3, h4⟩ := Fn_fields hq hd
   refine ⟨h1, funext fun i => ?_, funext fun i => ?_, h4⟩
-  · rw [h2]; exact Function.update_eq_self _ _
+  · rw [h2]; split_ifs <;> first | rfl | exact Function.update_eq_self _ _
   · rw [h3]; simp [Move.delta]
 
-theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hq : c.q ≠ QS.halt)
+theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hi : i ≠ inI M) (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
       op1 M q' i a mv adv (fun i => c.tape i (c.head i))) :
     (Fn M ω c).q = q' ∧
@@ -256,8 +282,10 @@ theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hq : c.
   refine ⟨h1, funext fun j => ?_, funext fun j => ?_, h4⟩
   · rw [h2]
     by_cases hj : j = i
-    · subst hj; simp [op1, Function.update_self]
-    · simp [op1, hj]
+    · subst hj; simp [op1, hi]
+    · by_cases hj' : j = inI M
+      · subst hj'; rw [if_pos rfl]; exact (Function.update_of_ne hj _ _).symm
+      · simp [op1, hj, hj']
   · rw [h3]
     by_cases hj : j = i
     · subst hj; simp [op1, Function.update_self]
