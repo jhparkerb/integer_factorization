@@ -3494,8 +3494,8 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [hc']
       rw [hsum]
-      have hK := Kwin_chi hC.polyaVinogradov hg hm'pos hℓw0 hz16 hℓ0 χ.primitiveCharacter
-        (by omega) χ.primitiveCharacter_isPrimitive hrdvd
+      have hK := Kwin_chi hC.polyaVinogradov hg hm'pos (h := min hw t) hℓw0 hz16 hℓ0
+        χ.primitiveCharacter (by omega) χ.primitiveCharacter_isPrimitive hrdvd
       have hL1 : max 0 (min (min hw t) ((y₁ : ℝ) / g z₀ mAP) -
           max ℓw ((y₁ : ℝ) / (2 * g z₀ mAP))) ≤ hw - ℓw := by
         refine max_le hww ?_
@@ -3563,7 +3563,8 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
         push_cast at hle
         nlinarith [mul_lt_mul_of_pos_left hk2 hPnR, hbig]
       rw [hψ0]; simp
-    rw [Finset.sum_eq_zero hzero, norm_zero]
+    rw [Finset.sum_eq_zero hzero]
+    simp
 
 /-- **L3.5(4a) step (one heavy character, sum over tuples)** (`paper.txt:1775–1781`): summing
 `heavyBound` over `p ∈ P_{m′}(y₁)^{4u₀−1}` and dividing by `D = (2R+1)(4u₀)! φ(m′)`, with
