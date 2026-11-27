@@ -140,7 +140,11 @@ end RS
 open RS in
 /-- **`SingleSplit(N)`** (Def. 6.1 with owner decision D9a), convention (A), input `[N]`, output
 `[d*]`. If `ParamsValid(N)`: at most `⌈3 L̂₁⌉` outer phases, stopping at the first verified
-proper divisor; then (or if `ParamsValid(N)` fails) trial division by `3, 5, …, N − 2`. -/
+proper divisor; then (or if `ParamsValid(N)` fails) trial division by `3, 5, …, N − 2`.
+
+**Deviation (owner-accepted 2026-11-28):** the phase cap is `⌈3 L̂₁⌉`, `L̂₁` the computable
+approximation of `ln N` in the parameter word (`PW.phaseCap`), not D9a's `⌈3 ln N⌉`. See
+`docs/DEVIATIONS-draft.md`. -/
 def singleSplitS (L : LibIx) : Stmt :=
   seqs [
     .clear 0, callA L.params [N] prm,
@@ -832,14 +836,21 @@ def nodeTrialS (L : LibIx) : Stmt :=
         .ite (btw (C 1) (V g) (V N)) (.assign res (C 3))
         (when (neE (V g) (V N)) (seqs [
           .clear facs,
+          -- paper order: range and `M_wed` checks on every `Δ_t` first (leaf mode 0) ...
+          .clear aIn, .push aIn (C 0), .push aIn (V N), .push aIn (V g0), .push aIn (V g1),
+          .push aIn (V q), .push aIn (V rq), .push aIn (V a), .push aIn (V b), .push aIn (V r),
+          appendA aIn H i,
+          callB L.aalg aIn tmp,
+          when (.eq (ix tmp (C 0)) (C 1)) (seqs [
+          -- ... then `FactorPos(Δ′_t)`, then the rest of `A_alg` (leaf mode 1).
           forS t (C 0) (V r) (seqs [
             assignAbs dl (.sub (.mul (h (C 1)) (V a)) (.mul (h (C 0)) (V b))),
             .assign dp (V dl),
             when (andE (neE (V dp) (C 0)) (.lt (C 1) (V q)))
               (.while (.eq (.mod (V dp) (V q)) (C 0)) (.assign dp (.div (V dp) (V q)))),
             callA Idx.factorPos [dp] tmp, .push facs (.len tmp), appendA facs tmp i]),
-          .clear aIn, .push aIn (V N), .push aIn (V g0), .push aIn (V g1), .push aIn (V q),
-          .push aIn (V rq), .push aIn (V a), .push aIn (V b), .push aIn (V r),
+          .clear aIn, .push aIn (C 1), .push aIn (V N), .push aIn (V g0), .push aIn (V g1),
+          .push aIn (V q), .push aIn (V rq), .push aIn (V a), .push aIn (V b), .push aIn (V r),
           appendA aIn H i, appendA aIn facs i,
           callB L.aalg aIn tmp,
           when (.eq (ix tmp (C 0)) (C 1)) (seqs [
@@ -858,7 +869,7 @@ def nodeTrialS (L : LibIx) : Stmt :=
                   .assign num (.mul (V num1) (V num2)), .assign den (.mul (V den1) (V den2)),
                   callA Idx.bern [num, den, dcap] tmp,
                   .ite (.eq (.len tmp) (C 0)) (.assign res (C 2))
-                    (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])])])]))])])]
+                    (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])])])])]))])])]
 
 open RN in
 /-- After `AlgNode` accepts `a`: if `j + 3 ≤ J`, the children `p′ ∈ (B, y(j)]` of `C_ι` (side `ι`,

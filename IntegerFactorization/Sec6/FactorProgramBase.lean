@@ -228,10 +228,12 @@ structure FactorLib where
   /-- (B) `y₁ :: u₀ :: fac ↦ [num, den]` of `w̃_{y₁,u₀}(n)`, `n = decodeFactored fac`
   (`lemma_3_5_1_eval`). -/
   wt : Prog
-  /-- (B) `[N, g₀, g₁, q, r_q, a, b, r] ++ H ++ F ↦ [1]` iff `1 ≤ Δ_t ≤ ⌊½√N⌋` for all `t` and
-  `(a, b) ∈ A_alg(g₀, g₁; D)` (`Params.Aalg`), where `H` is the history (four entries
-  `a*, b*, y*₁, y*₂` per ancestor) and `F` the factorizations of the `Δ′_t`, each preceded by its
-  length. -/
+  /-- (B) mode `0`: `0 :: [N, g₀, g₁, q, r_q, a, b, r] ++ H ↦ [1]` iff `1 ≤ Δ_t ≤ ⌊½√N⌋` and
+  `a*_t E_q ≤ M_wed Δ_t` (condition (i)) for all `t` (the checks the paper makes BEFORE calling
+  `Factor` on `Δ′_t`). Mode `1`: `1 :: [N, g₀, g₁, q, r_q, a, b, r] ++ H ++ F ↦ [1]` iff the
+  range check and `(a, b) ∈ A_alg(g₀, g₁; D)` (`Params.Aalg`), where `H` is the history (four
+  entries `a*, b*, y*₁, y*₂` per ancestor) and `F` the factorizations of the `Δ′_t`, each
+  preceded by its length. -/
   aalg : Prog
   /-- (B) setup word `++` relation word `↦` the parity vector `v_m` (`Phase.parity`). -/
   parityRow : Prog

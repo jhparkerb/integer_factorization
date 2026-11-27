@@ -21,10 +21,11 @@ quantities of the lemma are not functions of its outcome. This file adds them as
 
 The `FactorPos` calls are placed where Definition 4.5 makes them: at the root, `n_rat` and
 `n_alg` in every trial that reaches the range check, and `n′_alg` once after the accepting trial;
-at an algebraic node, `Δ′_t` for the ancestors `t` and then `C_ι`, `C_ι′` in every trial that
-reaches the corresponding range check. (For the `Δ′_t` the abstract trial checks all `t` at once,
-so the trace logs `Δ′_t` for every ancestor `t`; a sequential implementation that stops at the
-first failing `t` makes a subset of these calls.)
+at an algebraic node, `Δ′_t` for the ancestors `t` in every trial that passes the range and
+`M_wed` checks on all `Δ_t` (the checks come BEFORE the `Factor` calls, as in the paper), and
+then `C_ι`, `C_ι′` in every trial that reaches the corresponding range check. (For the `Δ′_t`
+the abstract trial checks all `t` at once, so the trace logs `Δ′_t` for every ancestor `t`; a
+sequential implementation that stops at the first failing `t` makes a subset of these calls.)
 
 Erasing the trace gives back `descentTree` (`descentTreeT_erase`), and the two halves of
 Lemma 4.6(1) are `Dist.All` statements over the atoms of `descentTreeT`.
@@ -126,7 +127,10 @@ noncomputable def childGateT {β : Type} (p : ℕ) (w : ℤ × ℤ) (call : Dist
   else call
 
 open Classical in
-/-- `nodeTrial` with traces: `FactorPos(Δ′_t)` for the ancestors, then `FactorPos(C_ι)`,
+/-- `nodeTrial` with traces: the range check `1 ≤ Δ_t ≤ ⌊½√N⌋` and the `M_wed`
+check (i) `a*_t E_q ≤ M_wed Δ_t` come first (paper §4.5, PDF pp. 37–38); `FactorPos(Δ′_t)` is run
+for the ancestors only once they pass; the remaining conditions of `A_alg` ((ii), (iii′), which
+need the factorization of `Δ′_t`) follow; then `FactorPos(C_ι)`,
 `FactorPos(C_ι′)` once their range check has passed. -/
 noncomputable def nodeTrialT (ι : Side) (j q rq : ℕ) (H : List HEntry) :
     DistT (TrialStep (ℤ × ℤ)) :=
@@ -139,9 +143,11 @@ noncomputable def nodeTrialT (ι : Side) (j q rq : ℕ) (H : List HEntry) :
     if 1 < g ∧ g < P.N then DistT.ret (.split g) else
     if g = P.N then DistT.ret .skip else
     let D := ancData q rq H
-    DistT.log (DTrace.fposList ((List.finRange D.r).map fun t => (D.Δ' t w : ℤ))) <|
-    if ¬ ((∀ t, 1 ≤ D.Δ t w ∧ D.Δ t w ≤ P.sqrtHalf) ∧ w ∈ P.Aalg X.C.g₀ X.C.g₁ D) then
+    if ¬ (∀ t, (1 ≤ D.Δ t w ∧ D.Δ t w ≤ P.sqrtHalf) ∧
+        (D.astar t).1 * P.Efun D.q ≤ P.Mwed * D.Δ t w) then
       DistT.ret .skip else
+    DistT.log (DTrace.fposList ((List.finRange D.r).map fun t => (D.Δ' t w : ℤ))) <|
+    if ¬ w ∈ P.Aalg X.C.g₀ X.C.g₁ D then DistT.ret .skip else
     if ¬ (q : ℤ) ∣ X.fs ι w then DistT.ret .skip else
     let Cι := X.fs ι w / q
     let Cι' := X.fs ι.other w
