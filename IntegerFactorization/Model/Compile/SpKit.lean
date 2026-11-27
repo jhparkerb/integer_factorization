@@ -773,6 +773,31 @@ theorem RepE.ofTri {ctx : List (Sym A)} {fr fr' : Frame} {es es' : List ℤ} {c 
   · rw [t4 .out (by simp) (by simp) (by simp), h6]
   · rw [t4 .inp (by simp) (by simp) (by simp), h7]
 
+theorem tri_RW {c c₁ : MCfg A} {a b : List (Sym A)}
+    (hc : c₁.stk = Function.update (Function.update c.stk .R a) (.W 0) b) :
+    Tri c c₁ a b (c.stk .E) := by
+  refine ⟨by simp [hc], by simp [hc], by simp [hc], fun k h1 h2 h3 => ?_⟩
+  rw [hc]; simp [Function.update_of_ne h1, Function.update_of_ne h2]
+
+theorem Tri.setR {c c₁ c₂ : MCfg A} {r w e : List (Sym A)} (h : Tri c c₁ r w e)
+    {a : List (Sym A)} (hc : c₂.stk = Function.update c₁.stk .R a) : Tri c c₂ a w e := by
+  refine ⟨by simp [hc], by simp [hc, h.2.1], by simp [hc, h.2.2.1], fun k h1 h2 h3 => ?_⟩
+  rw [hc, Function.update_of_ne h1]; exact h.2.2.2 k h1 h2 h3
+
+theorem Tri.moveEW {c c₁ c₂ : MCfg A} {r w e : List (Sym A)} (h : Tri c c₁ r w e)
+    {e' w' : List (Sym A)}
+    (hc : c₂.stk = Function.update (Function.update c₁.stk .E e') (.W 0) w') :
+    Tri c c₂ r w' e' := by
+  refine ⟨by simp [hc, h.1], by simp [hc], by simp [hc], fun k h1 h2 h3 => ?_⟩
+  rw [hc, Function.update_of_ne h2, Function.update_of_ne h3]; exact h.2.2.2 k h1 h2 h3
+
+theorem Tri.moveWR {c c₁ c₂ : MCfg A} {r w e : List (Sym A)} (h : Tri c c₁ r w e)
+    {w' r' : List (Sym A)}
+    (hc : c₂.stk = Function.update (Function.update c₁.stk (.W 0) w') .R r') :
+    Tri c c₂ r' w' e := by
+  refine ⟨by simp [hc], by simp [hc], by simp [hc, h.2.2.1], fun k h1 h2 h3 => ?_⟩
+  rw [hc, Function.update_of_ne h1, Function.update_of_ne h2]; exact h.2.2.2 k h1 h2 h3
+
 end Compile
 
 end IntegerFactorization.Model

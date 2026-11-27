@@ -1,6 +1,7 @@
 import IntegerFactorization.Model.Compile.Basic
 import IntegerFactorization.Model.Compile.SpKit
 import IntegerFactorization.Model.Compile.PassKit
+import IntegerFactorization.Model.Compile.FramePass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -97,7 +98,7 @@ theorem exists_storeScCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (Rep A ctx (fr.setSc x v))
         (C * (fr.size + bitlen v + 1)) (ctx.length + C * (fr.size + bitlen v + 1)) := by
-  sorry
+  exact exists_storeSc_bound x
 
 /-- `set`: pop the value `v` and the index `i`, and store `v` at index `i` of array `arr`,
 padding with zeros; each padding cell costs one unit (the padding charge of `exec`). -/
@@ -150,7 +151,57 @@ theorem exists_coinCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
       ∃ c' t s, Run procs ω code c pos c' (pos + 1) t s ∧
         Rep A ctx (fr.setSc x (if ω pos then 1 else 0)) c' ∧
         t ≤ C * (fr.size + 1) ∧ s ≤ ctx.length + C * (fr.size + 1) := by
-  sorry
+  obtain ⟨cs, C₀, hS⟩ := exists_storeScCode A x
+  let wr : Code A := .seq (.ite (fun r => r.flag 0) (pushList .E (encInt A 1))
+    (pushList .E (encInt A 0))) cs
+  refine ⟨.seq (.coin fun r b => r.setFlag 0 b) wr, 2 * C₀ + 9, ?_⟩
+  intro procs ω pos ctx fr c h
+  set b := ω pos with hb
+  set c₁ : MCfg A := ⟨c.reg.setFlag 0 b, c.stk⟩ with hc₁
+  have hR1 : RepE A ctx fr [] c₁ := h
+  have hcs : c.size = ctx.length + (fr.size + 1) := by
+    have := h.size_eq; have h2 := length_encFrame A fr; simp at this; omega
+  have hc1s : c₁.size = c.size := rfl
+  have hbv : bitlen (if b then (1 : ℤ) else 0) ≤ 1 := by split_ifs <;> simp [bitlen]
+  have hrest : Sp A wr c₁ (Rep A ctx (fr.setSc x (if b then 1 else 0)))
+      (7 + C₀ * (fr.size + 2)) (ctx.length + (C₀ + 3) * (fr.size + 2)) := by
+    have hp : ∀ v : ℤ, (v = 0 ∨ v = 1) → Sp A (pushList .E (encInt A v)) c₁
+        (RepE A ctx fr [v]) 5 (c₁.size + 2) := by
+      intro v hv
+      have hl : (encInt A v).length ≤ 2 := by
+        rcases hv with rfl | rfl <;> simp [encInt, bitSym]
+      refine (pushList_sp .E (encInt A v) c₁).mono (fun c' ⟨h1, _⟩ => ?_) (by omega)
+        (by omega)
+      refine hR1.setE h1 ?_
+      obtain ⟨_, _, h3, _⟩ := hR1
+      simp [h3]
+    have hI : Sp A (.ite (fun r => r.flag 0) (pushList .E (encInt A 1))
+        (pushList .E (encInt A 0))) c₁ (RepE A ctx fr [if b then 1 else 0]) (5 + 1)
+        (c₁.size + 2) := by
+      refine Sp.ite ?_ ?_
+      · intro hf
+        have : b = true := by simpa [hc₁] using hf
+        simp only [this, ite_true]; exact hp 1 (Or.inr rfl)
+      · intro hf
+        have : b = false := by simpa [hc₁] using hf
+        simp only [this]; exact hp 0 (Or.inl rfl)
+    have hw : ∀ c₂, RepE A ctx fr [if b then 1 else 0] c₂ →
+        Sp A cs c₂ (Rep A ctx (fr.setSc x (if b then 1 else 0)))
+          (C₀ * (fr.size + 2)) (ctx.length + (C₀ + 3) * (fr.size + 2)) := by
+      intro c₂ h2
+      refine (hS ctx fr _ c₂ h2).mono (fun c' h => h) ?_ ?_
+      · nlinarith [Nat.zero_le C₀]
+      · nlinarith [Nat.zero_le C₀]
+    exact (Sp.seq (T₁ := 5 + 1) (T₂ := C₀ * (fr.size + 2)) (S₂ := ctx.length + (C₀ + 3) *
+      (fr.size + 2)) hI hw).mono (fun c' h => h) (by omega) (by
+        rw [max_le_iff]; constructor <;> nlinarith [Nat.zero_le C₀])
+  obtain ⟨c₂, t, sp, hr, hq, ht, hsp⟩ := hrest procs ω (pos + 1)
+  refine ⟨c₂, 1 + t + 1, max c.size sp, Run.seq (Run.coin _ c pos) hr, hq, ?_, ?_⟩
+  · nlinarith
+  · rw [max_le_iff]
+    constructor
+    · nlinarith [Nat.zero_le C₀]
+    · nlinarith [Nat.zero_le C₀]
 
 /-! ### Calls -/
 
