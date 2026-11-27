@@ -249,4 +249,431 @@ theorem specSeq {s t : Stmt} {P R Q : Frame → Prop} {T₁ T₂ : ℕ}
 
 end Rules
 
+/-! ### The program -/
+
+abbrev V (x : ℕ) : Expr := .var x
+abbrev C (z : ℤ) : Expr := .const z
+
+/-- `x_a² + x_b²`. -/
+def nsqE (a b : ℕ) : Expr := .add (.mul (V a) (V a)) (.mul (V b) (V b))
+
+/-- Swap the two vectors. -/
+def swapS : Stmt :=
+  .seq (.assign 11 (V 0)) (.seq (.assign 0 (V 2)) (.seq (.assign 2 (V 11))
+    (.seq (.assign 11 (V 1)) (.seq (.assign 1 (V 3)) (.assign 3 (V 11))))))
+
+/-- Initialisation: order the two vectors by norm. -/
+def initS : Stmt :=
+  .seq (.assign 4 (nsqE 0 1)) (.seq (.assign 5 (nsqE 2 3))
+    (.seq (.ite (.lt (V 5) (V 4)) swapS .skip) (.assign 10 (C 0))))
+
+/-- Compute the size reduction `w₂ - k w₁` and its norm. -/
+def passS : Stmt :=
+  .seq (.assign 4 (nsqE 0 1)) (.seq (.assign 6 (.add (.mul (V 0) (V 2)) (.mul (V 1) (V 3))))
+    (.seq (.assign 7 (.div (.add (.mul (C 2) (V 6)) (V 4)) (.mul (C 2) (V 4))))
+      (.seq (.assign 8 (.sub (V 2) (.mul (V 7) (V 0))))
+        (.seq (.assign 9 (.sub (V 3) (.mul (V 7) (V 1)))) (.assign 5 (nsqE 8 9))))))
+
+/-- Stop test: `n₁ ≤ nn` or `nn = 0`. -/
+def stopC : Expr := .add (.lt (V 4) (.add (V 5) (C 1))) (.eq (V 5) (C 0))
+
+/-- One pass of the loop. -/
+def bodyS : Stmt :=
+  .seq passS (.ite stopC
+    (.seq (.assign 2 (V 8)) (.seq (.assign 3 (V 9)) (.assign 10 (C 1))))
+    (.seq (.assign 2 (V 0)) (.seq (.assign 3 (V 1))
+      (.seq (.assign 0 (V 8)) (.assign 1 (V 9))))))
+
+/-- Output the pair. -/
+def outS : Stmt :=
+  .seq (.clear 0) (.seq (.push 0 (V 0)) (.seq (.push 0 (V 1))
+    (.seq (.push 0 (V 2)) (.push 0 (V 3)))))
+
+/-- The whole procedure: scalars `[x₁, y₁, x₂, y₂]`; output `[v₁.1, v₁.2, v₂.1, v₂.2]` in
+array `0`. -/
+def lgS : Stmt :=
+  .seq (.assign 11 (C 0)) (.seq (.clear 0) (.seq initS (.seq (.while (.eq (V 10) (C 0)) bodyS)
+    outS)))
+
+/-- The program. -/
+def lgProg : Prog := ⟨[lgS], 0⟩
+
+/-! ### Invariants -/
+
+/-- Registers `0..3` hold `w₁, w₂`. -/
+def Reg (r : R) (w₁ w₂ : ℤ × ℤ) : Prop :=
+  r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₂.1 ∧ r.r3 = w₂.2
+
+/-- Loop state: `w₁ ≠ 0`, `‖w₁‖² ≤ ‖w₂‖² ≤ 2 S₀²`. -/
+def Live (S₀ : ℕ) (w₁ w₂ : ℤ × ℤ) : Prop :=
+  w₁ ≠ 0 ∧ nsq w₁ ≤ nsq w₂ ∧ nsq w₂ ≤ 2 * (S₀ : ℤ) ^ 2
+
+/-- Value bound for all registers. -/
+def Zb (S₀ : ℕ) : ℕ := 1000 * S₀ ^ 6
+
+theorem abs_le_of_nsq {S₀ : ℕ} {w : ℤ × ℤ} (h : nsq w ≤ 2 * (S₀ : ℤ) ^ 2) :
+    |w.1| ≤ 2 * S₀ ∧ |w.2| ≤ 2 * S₀ := by
+  have h1 : 0 ≤ w.1 ^ 2 := sq_nonneg _
+  have h2 : 0 ≤ w.2 ^ 2 := sq_nonneg _
+  unfold nsq at h
+  constructor <;> apply abs_le_of_sq_le_sq _ (by positivity) <;> nlinarith
+
+theorem abs_ip_le (w₁ w₂ : ℤ × ℤ) : |ip w₁ w₂| ≤ nsq w₁ + nsq w₂ := by
+  unfold ip nsq
+  rw [abs_le]
+  constructor <;> nlinarith [sq_nonneg (w₁.1 + w₂.1), sq_nonneg (w₁.1 - w₂.1),
+    sq_nonneg (w₁.2 + w₂.2), sq_nonneg (w₁.2 - w₂.2)]
+
+theorem abs_round_le {S₀ : ℕ} {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    |roundDiv (ip w₁ w₂) (nsq w₁)| ≤ 10 * (S₀ : ℤ) ^ 2 := by
+  have h1 := abs_ip_le w₁ w₂
+  have h2 := hl.2.1
+  have h3 := hl.2.2
+  have hn := nsq_nonneg w₁
+  unfold roundDiv
+  refine (Int.abs_ediv_le_abs _ _).trans ?_
+  have := abs_add_le (2 * ip w₁ w₂) (nsq w₁)
+  rw [abs_mul, abs_two, abs_of_nonneg hn] at this
+  nlinarith
+
+theorem abs_red_le {S₀ : ℕ} (hS : 1 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    |(sizeReduce w₁ w₂).1| ≤ 22 * (S₀ : ℤ) ^ 3 ∧ |(sizeReduce w₁ w₂).2| ≤ 22 * (S₀ : ℤ) ^ 3 := by
+  have hk := abs_round_le hl
+  have e1 := abs_le_of_nsq (w := w₁) (by have := hl.2.1; have := hl.2.2; linarith)
+  have e2 := abs_le_of_nsq hl.2.2
+  have hS' : (1 : ℤ) ≤ S₀ := by exact_mod_cast hS
+  have p2 : (S₀ : ℤ) ≤ (S₀ : ℤ) ^ 3 := by nlinarith
+  simp only [sizeReduce, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  constructor
+  · calc |w₂.1 - roundDiv (ip w₁ w₂) (nsq w₁) * w₁.1|
+        ≤ |w₂.1| + |roundDiv (ip w₁ w₂) (nsq w₁)| * |w₁.1| := by
+          refine (abs_sub _ _).trans ?_; rw [abs_mul]
+      _ ≤ 2 * S₀ + 10 * (S₀ : ℤ) ^ 2 * (2 * S₀) := by
+          exact add_le_add e2.1 (mul_le_mul hk e1.1 (abs_nonneg _) (by positivity))
+      _ ≤ _ := by nlinarith
+  · calc |w₂.2 - roundDiv (ip w₁ w₂) (nsq w₁) * w₁.2|
+        ≤ |w₂.2| + |roundDiv (ip w₁ w₂) (nsq w₁)| * |w₁.2| := by
+          refine (abs_sub _ _).trans ?_; rw [abs_mul]
+      _ ≤ 2 * S₀ + 10 * (S₀ : ℤ) ^ 2 * (2 * S₀) := by
+          exact add_le_add e2.2 (mul_le_mul hk e1.2 (abs_nonneg _) (by positivity))
+      _ ≤ _ := by nlinarith
+
+theorem nsq_red_le {S₀ : ℕ} (hS : 1 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    nsq (sizeReduce w₁ w₂) ≤ 968 * (S₀ : ℤ) ^ 6 := by
+  obtain ⟨h1, h2⟩ := abs_red_le hS hl
+  unfold nsq
+  have a1 := sq_le_sq' (abs_le.1 h1).1 (abs_le.1 h1).2
+  have a2 := sq_le_sq' (abs_le.1 h2).1 (abs_le.1 h2).2
+  nlinarith
+
+/-! ### Register-level rules -/
+
+/-- Frames `enc r []` with bounded registers satisfying `Φ`. -/
+def Pr (Z : ℕ) (Φ : R → Prop) : Frame → Prop := fun fr => ∃ r, fr = enc r [] ∧ Bd Z r [] ∧ Φ r
+
+section RegRules
+
+variable {Z : ℕ} {procs : List Stmt}
+
+theorem specAR {Φ Ψ : R → Prop} {x : ℕ} {e : Expr} (hZ : 4 ≤ Z) (hx : x < 12) (hc : Small e)
+    (hn : e.nodes ≤ 64)
+    (h : ∀ r, Bd Z r [] → Φ r → |evalE (enc r []) e| ≤ Z ∧
+      Ψ (r.set x (evalE (enc r []) e))) :
+    Spec procs (.assign x e) (Pr Z Φ) (Pr Z Ψ) (Cs Z) (Fb Z) := by
+  apply specA hZ hx hc hn
+  rintro fr ⟨r, rfl, hb, hr⟩
+  obtain ⟨hv, hΨ⟩ := h r hb hr
+  exact ⟨⟨r, [], rfl, hb⟩, hv, r.set x _, by rw [setSc_enc r [] hx], hb.set x hv, hΨ⟩
+
+theorem specIteR {Φ Ψ : R → Prop} {c : Expr} {s t : Stmt} {Tb : ℕ} (hZ : 4 ≤ Z)
+    (hc : Small c) (hn : c.nodes ≤ 64)
+    (hs : Spec procs s (Pr Z fun r => Φ r ∧ evalE (enc r []) c ≠ 0) (Pr Z Ψ) Tb (Fb Z))
+    (ht : Spec procs t (Pr Z fun r => Φ r ∧ evalE (enc r []) c = 0) (Pr Z Ψ) Tb (Fb Z)) :
+    Spec procs (.ite c s t) (Pr Z Φ) (Pr Z Ψ) (Cs Z + Tb) (Fb Z) := by
+  apply specIte hZ hc hn (fun fr ⟨r, hfr, hb, _⟩ => ⟨r, [], hfr, hb⟩)
+  · refine hs.mono ?_ (fun _ h => h) le_rfl le_rfl
+    rintro fr ⟨⟨r, rfl, hb, hr⟩, hne⟩
+    exact ⟨r, rfl, hb, hr, hne⟩
+  · refine ht.mono ?_ (fun _ h => h) le_rfl le_rfl
+    rintro fr ⟨⟨r, rfl, hb, hr⟩, hne⟩
+    exact ⟨r, rfl, hb, hr, hne⟩
+
+end RegRules
+
+/-! ### One pass -/
+
+section Pass
+
+variable {S₀ : ℕ} {procs : List Stmt}
+
+theorem Zb_ge (hS : 2 ≤ S₀) : 4 ≤ Zb S₀ := by
+  unfold Zb
+  have : 1 ≤ S₀ ^ 6 := Nat.one_le_pow _ _ (by omega)
+  omega
+
+theorem Zb_ge_pow (hS : 2 ≤ S₀) {m : ℕ} (hm : m ≤ 6) : S₀ ^ m ≤ Zb S₀ := by
+  unfold Zb
+  have : S₀ ^ m ≤ S₀ ^ 6 := Nat.pow_le_pow_right (by omega) hm
+  omega
+
+/-- After `passS`: registers `4..9` hold the pass data. -/
+def PassOut (w₁ w₂ : ℤ × ℤ) (r : R) : Prop :=
+  Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r5 = nsq (sizeReduce w₁ w₂) ∧
+    r.r8 = (sizeReduce w₁ w₂).1 ∧ r.r9 = (sizeReduce w₁ w₂).2
+
+theorem Zb_int (S₀ : ℕ) : ((Zb S₀ : ℕ) : ℤ) = 1000 * (S₀ : ℤ) ^ 6 := by
+  unfold Zb; push_cast; ring
+
+theorem live_bd (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    |nsq w₁| ≤ Zb S₀ ∧ |ip w₁ w₂| ≤ Zb S₀ ∧ |roundDiv (ip w₁ w₂) (nsq w₁)| ≤ Zb S₀ ∧
+    |(sizeReduce w₁ w₂).1| ≤ Zb S₀ ∧ |(sizeReduce w₁ w₂).2| ≤ Zb S₀ ∧
+    |nsq (sizeReduce w₁ w₂)| ≤ Zb S₀ := by
+  have hS1 : (2 : ℤ) ≤ S₀ := by exact_mod_cast hS
+  have p2 : (S₀ : ℤ) ^ 2 ≤ (S₀ : ℤ) ^ 6 := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have p3 : (S₀ : ℤ) ^ 3 ≤ (S₀ : ℤ) ^ 6 := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have p0 : (0 : ℤ) ≤ (S₀ : ℤ) ^ 2 := by positivity
+  have hk := abs_round_le hl
+  obtain ⟨hr1, hr2⟩ := abs_red_le (by omega) hl
+  have hn := nsq_red_le (by omega) hl
+  have hn1 := nsq_nonneg w₁
+  have hn2 := nsq_nonneg (sizeReduce w₁ w₂)
+  have hip := abs_ip_le w₁ w₂
+  have h12 := hl.2.1
+  have h22 := hl.2.2
+  rw [Zb_int]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [abs_of_nonneg hn1]; linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · rw [abs_of_nonneg hn2]; linarith
+
+theorem passS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    Spec procs passS (Pr (Zb S₀) fun r => Reg r w₁ w₂ ∧ r.r10 = 0)
+      (Pr (Zb S₀) (PassOut w₁ w₂)) (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) +
+        (Cs (Zb S₀) + Cs (Zb S₀)))))) (Fb (Zb S₀)) := by
+  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := live_bd hS hl
+  have hZ := Zb_ge hS
+  unfold passS
+  have s1 := specAR (procs := procs) (Z := Zb S₀) (x := 4) (e := nsqE 0 1)
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0)
+    (Ψ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁) hZ (by norm_num)
+    (by simp [nsqE, Small]) (by simp [nsqE, Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10⟩
+      have e : evalE (enc r []) (nsqE 0 1) = nsq w₁ := by
+        simp [nsqE, evalE, getSc_enc, R.get, h0, h1, nsq, sq]
+      rw [e]
+      refine ⟨b1, ?_⟩
+      simp [R.set, Reg, h0, h1, h2, h3, h10])
+  have s2 := specAR (procs := procs) (Z := Zb S₀) (x := 6)
+    (e := .add (.mul (V 0) (V 2)) (.mul (V 1) (V 3)))
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁)
+    (Ψ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10, h4⟩
+      have e : evalE (enc r []) (.add (.mul (V 0) (V 2)) (.mul (V 1) (V 3))) = ip w₁ w₂ := by
+        simp [evalE, getSc_enc, R.get, h0, h1, h2, h3, ip]
+      rw [e]
+      refine ⟨b2, ?_⟩
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4])
+  have s3 := specAR (procs := procs) (Z := Zb S₀) (x := 7)
+    (e := .div (.add (.mul (C 2) (V 6)) (V 4)) (.mul (C 2) (V 4)))
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂)
+    (Ψ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁)) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10, h4, h6⟩
+      have e : evalE (enc r []) (.div (.add (.mul (C 2) (V 6)) (V 4)) (.mul (C 2) (V 4))) =
+          roundDiv (ip w₁ w₂) (nsq w₁) := by
+        simp [evalE, getSc_enc, R.get, h4, h6, roundDiv]
+      rw [e]
+      refine ⟨b3, ?_⟩
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6])
+  have s4 := specAR (procs := procs) (Z := Zb S₀) (x := 8) (e := .sub (V 2) (.mul (V 7) (V 0)))
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁))
+    (Ψ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10, h4, h6, h7⟩
+      have e : evalE (enc r []) (.sub (V 2) (.mul (V 7) (V 0))) = (sizeReduce w₁ w₂).1 := by
+        simp [evalE, getSc_enc, R.get, h0, h2, h7, sizeReduce]
+      rw [e]
+      refine ⟨b4, ?_⟩
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7, e])
+  have s5 := specAR (procs := procs) (Z := Zb S₀) (x := 9) (e := .sub (V 3) (.mul (V 7) (V 1)))
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1)
+    (Ψ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10, h4, h6, h7, h8⟩
+      have e : evalE (enc r []) (.sub (V 3) (.mul (V 7) (V 1))) = (sizeReduce w₁ w₂).2 := by
+        simp [evalE, getSc_enc, R.get, h1, h3, h7, sizeReduce]
+      rw [e]
+      refine ⟨b5, ?_⟩
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7, h8, e])
+  have s6 := specAR (procs := procs) (Z := Zb S₀) (x := 5) (e := nsqE 8 9)
+    (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
+      r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2)
+    (Ψ := PassOut w₁ w₂) hZ (by norm_num)
+    (by simp [nsqE, Small]) (by simp [nsqE, Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3⟩, h10, h4, h6, h7, h8, h9⟩
+      have e : evalE (enc r []) (nsqE 8 9) = nsq (sizeReduce w₁ w₂) := by
+        simp [nsqE, evalE, getSc_enc, R.get, h8, h9, nsq, sq]
+      rw [e]
+      refine ⟨b6, ?_⟩
+      simp [R.set, PassOut, Reg, h0, h1, h2, h3, h10, h4, h8, h9])
+  exact specSeq s1 (specSeq s2 (specSeq s3 (specSeq s4 (specSeq s5 s6))))
+
+/-- After a pass: the loop stops (with `w₂ := red`) or continues with `(red, w₁)`. -/
+def Post (w₁ w₂ : ℤ × ℤ) (r : R) : Prop :=
+  (¬ LgCont w₁ w₂ ∧ r.r10 = 1 ∧ Reg r w₁ (sizeReduce w₁ w₂)) ∨
+  (LgCont w₁ w₂ ∧ r.r10 = 0 ∧ Reg r (sizeReduce w₁ w₂) w₁)
+
+theorem stop_val {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) {r : R} (h4 : r.r4 = nsq w₁)
+    (h5 : r.r5 = nsq (sizeReduce w₁ w₂)) :
+    evalE (enc r []) stopC ≠ 0 ↔ ¬ LgCont w₁ w₂ := by
+  have hp := nsq_pos_of_ne hw
+  have hz : nsq (sizeReduce w₁ w₂) = 0 ↔ sizeReduce w₁ w₂ = 0 := nsq_eq_zero
+  simp only [stopC, evalE, getSc_enc, R.get, h4, h5, LgCont]
+  by_cases a : nsq w₁ ≤ nsq (sizeReduce w₁ w₂)
+  · have : nsq w₁ < nsq (sizeReduce w₁ w₂) + 1 := by omega
+    have hnz : nsq (sizeReduce w₁ w₂) ≠ 0 := by omega
+    simp [this, a, hnz]
+  · push Not at a
+    have : ¬ nsq w₁ < nsq (sizeReduce w₁ w₂) + 1 := by omega
+    by_cases b : sizeReduce w₁ w₂ = 0
+    · have e0 : nsq (sizeReduce w₁ w₂) = 0 := hz.2 b
+      rw [e0]
+      simp [b]
+      split_ifs <;> omega
+    · have : nsq (sizeReduce w₁ w₂) ≠ 0 := fun h => b (hz.1 h)
+      simp [*]
+
+theorem live_entry (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    |w₁.1| ≤ Zb S₀ ∧ |w₁.2| ≤ Zb S₀ := by
+  obtain ⟨e1, e2⟩ := abs_le_of_nsq (w := w₁) (hl.2.1.trans hl.2.2)
+  have h1 : (S₀ : ℤ) ≤ (S₀ : ℤ) ^ 6 := by
+    have : (2 : ℤ) ≤ S₀ := by exact_mod_cast hS
+    calc (S₀ : ℤ) = (S₀ : ℤ) ^ 1 := (pow_one _).symm
+      _ ≤ _ := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have h2 : (0 : ℤ) ≤ (S₀ : ℤ) := by positivity
+  rw [Zb_int]
+  constructor <;> nlinarith
+
+theorem stopBranch_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    Spec procs (.seq (.assign 2 (V 8)) (.seq (.assign 3 (V 9)) (.assign 10 (C 1))))
+      (Pr (Zb S₀) fun r => PassOut w₁ w₂ r ∧ evalE (enc r []) stopC ≠ 0)
+      (Pr (Zb S₀) (Post w₁ w₂)) (Cs (Zb S₀) + (Cs (Zb S₀) + Cs (Zb S₀))) (Fb (Zb S₀)) := by
+  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := live_bd hS hl
+  have hZ := Zb_ge hS
+  have hZ1 : (1 : ℤ) ≤ Zb S₀ := by exact_mod_cast (by omega : 1 ≤ Zb S₀)
+  have s1 := specAR (procs := procs) (Z := Zb S₀) (x := 2) (e := V 8)
+    (Φ := fun r => PassOut w₁ w₂ r ∧ evalE (enc r []) stopC ≠ 0)
+    (Ψ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ ¬ LgCont w₁ w₂) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨⟨h0, h1, h2, h3⟩, h10, h4, h5, h8, h9⟩, hc⟩
+      have hn := (stop_val hl.1 h4 h5).1 hc
+      simp only [evalE, getSc_enc, R.get, h8]
+      refine ⟨b4, ?_⟩
+      simp [R.set, h0, h1, h9, h10, hn])
+  have s2 := specAR (procs := procs) (Z := Zb S₀) (x := 3) (e := V 9)
+    (Φ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ ¬ LgCont w₁ w₂)
+    (Ψ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = (sizeReduce w₁ w₂).1 ∧
+      r.r3 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ ¬ LgCont w₁ w₂) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h9, h10⟩, hn⟩
+      simp only [evalE, getSc_enc, R.get, h9]
+      refine ⟨b5, ?_⟩
+      simp [R.set, h0, h1, h2, h9, h10, hn])
+  have s3 := specAR (procs := procs) (Z := Zb S₀) (x := 10) (e := C 1)
+    (Φ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = (sizeReduce w₁ w₂).1 ∧
+      r.r3 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ ¬ LgCont w₁ w₂)
+    (Ψ := Post w₁ w₂) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3, h10⟩, hn⟩
+      simp only [evalE]
+      refine ⟨by simpa using hZ1, ?_⟩
+      left
+      simp [R.set, Reg, h0, h1, h2, h3, hn])
+  exact specSeq s1 (specSeq s2 s3)
+
+theorem contBranch_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    Spec procs (.seq (.assign 2 (V 0)) (.seq (.assign 3 (V 1))
+      (.seq (.assign 0 (V 8)) (.assign 1 (V 9)))))
+      (Pr (Zb S₀) fun r => PassOut w₁ w₂ r ∧ evalE (enc r []) stopC = 0)
+      (Pr (Zb S₀) (Post w₁ w₂))
+      (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + Cs (Zb S₀)))) (Fb (Zb S₀)) := by
+  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := live_bd hS hl
+  obtain ⟨e1, e2⟩ := live_entry hS hl
+  have hZ := Zb_ge hS
+  have s1 := specAR (procs := procs) (Z := Zb S₀) (x := 2) (e := V 0)
+    (Φ := fun r => PassOut w₁ w₂ r ∧ evalE (enc r []) stopC = 0)
+    (Ψ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r8 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂) hZ (by norm_num)
+    (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨⟨h0, h1, h2, h3⟩, h10, h4, h5, h8, h9⟩, hc⟩
+      have hn : LgCont w₁ w₂ := by
+        by_contra hnc
+        exact (stop_val hl.1 h4 h5).2 hnc hc
+      simp only [evalE, getSc_enc, R.get, h0]
+      refine ⟨e1, ?_⟩
+      simp [R.set, h0, h1, h8, h9, h10, hn])
+  have s2 := specAR (procs := procs) (Z := Zb S₀) (x := 3) (e := V 1)
+    (Φ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r8 = (sizeReduce w₁ w₂).1 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂)
+    (Ψ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r3 = w₁.2 ∧
+      r.r8 = (sizeReduce w₁ w₂).1 ∧ r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂)
+    hZ (by norm_num) (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h8, h9, h10⟩, hn⟩
+      simp only [evalE, getSc_enc, R.get, h1]
+      refine ⟨e2, ?_⟩
+      simp [R.set, h0, h1, h2, h8, h9, h10, hn])
+  have s3 := specAR (procs := procs) (Z := Zb S₀) (x := 0) (e := V 8)
+    (Φ := fun r => (r.r0 = w₁.1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r3 = w₁.2 ∧
+      r.r8 = (sizeReduce w₁ w₂).1 ∧ r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂)
+    (Ψ := fun r => (r.r0 = (sizeReduce w₁ w₂).1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r3 = w₁.2 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂)
+    hZ (by norm_num) (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3, h8, h9, h10⟩, hn⟩
+      simp only [evalE, getSc_enc, R.get, h8]
+      refine ⟨b4, ?_⟩
+      simp [R.set, h1, h2, h3, h9, h10, hn])
+  have s4 := specAR (procs := procs) (Z := Zb S₀) (x := 1) (e := V 9)
+    (Φ := fun r => (r.r0 = (sizeReduce w₁ w₂).1 ∧ r.r1 = w₁.2 ∧ r.r2 = w₁.1 ∧ r.r3 = w₁.2 ∧
+      r.r9 = (sizeReduce w₁ w₂).2 ∧ r.r10 = 0) ∧ LgCont w₁ w₂)
+    (Ψ := Post w₁ w₂)
+    hZ (by norm_num) (by simp [Small]) (by simp [Expr.nodes]) (by
+      rintro r hb ⟨⟨h0, h1, h2, h3, h9, h10⟩, hn⟩
+      simp only [evalE, getSc_enc, R.get, h9]
+      refine ⟨b5, ?_⟩
+      right
+      simp [R.set, Reg, h0, h2, h3, h9, h10, hn])
+  exact specSeq s1 (specSeq s2 (specSeq s3 s4))
+
+/-- Time of one pass. -/
+def Tbody (Z : ℕ) : ℕ := 11 * Cs Z
+
+theorem bodyS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w₁ w₂) :
+    Spec procs bodyS (Pr (Zb S₀) fun r => Reg r w₁ w₂ ∧ r.r10 = 0)
+      (Pr (Zb S₀) (Post w₁ w₂)) (Tbody (Zb S₀)) (Fb (Zb S₀)) := by
+  have hZ := Zb_ge hS
+  have hite := specIteR (procs := procs) (Z := Zb S₀) (Φ := PassOut w₁ w₂) (Ψ := Post w₁ w₂)
+    (c := stopC) (s := .seq (.assign 2 (V 8)) (.seq (.assign 3 (V 9)) (.assign 10 (C 1))))
+    (t := .seq (.assign 2 (V 0)) (.seq (.assign 3 (V 1))
+      (.seq (.assign 0 (V 8)) (.assign 1 (V 9))))) (Tb := 4 * Cs (Zb S₀)) hZ
+    (by simp [stopC, Small]) (by simp [stopC, Expr.nodes])
+    ((stopBranch_spec hS hl).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl)
+    ((contBranch_spec hS hl).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl)
+  have := specSeq (passS_spec hS hl) hite
+  exact this.mono (fun _ h => h) (fun _ h => h) (by unfold Tbody; omega) le_rfl
+
+end Pass
+
 end IntegerFactorization.LG
