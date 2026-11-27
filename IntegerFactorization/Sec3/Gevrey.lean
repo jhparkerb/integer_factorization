@@ -54,10 +54,6 @@ theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
     |iteratedDeriv k phi0 x| ≤ 20 ^ k * (k.factorial : ℝ) ^ 2 := by
   sorry
 
-/-- `I₀ = ∫ ϕ₀ ≥ ∫_{-1/2}^{1/2} (e^{-2})² = e^{-4}` (paper.txt:1025). -/
-theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
-  sorry
-
 theorem phi0_contDiff : ContDiff ℝ ∞ phi0 := by
   exact (expNegInvGlue.contDiff.comp (contDiff_const.add contDiff_id)).mul
     (expNegInvGlue.contDiff.comp (contDiff_const.sub contDiff_id))
@@ -70,6 +66,29 @@ theorem phi0_eq_zero (x : ℝ) (hx : x ∉ Ioo (-1 : ℝ) 1) : phi0 x = 0 := by
   rcases hx with hx | hx
   · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 + x ≤ 0 by linarith)]
   · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 - x ≤ 0 by linarith)]
+
+/-- `I₀ = ∫ ϕ₀ ≥ ∫_{-1/2}^{1/2} (e^{-2})² = e^{-4}` (paper.txt:1025). -/
+theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
+  have hc : Continuous phi0 := phi0_contDiff.continuous
+  have hcs : HasCompactSupport phi0 := HasCompactSupport.intro isCompact_Icc fun x hx =>
+    phi0_eq_zero x fun h => hx (Ioo_subset_Icc_self h)
+  have hi : Integrable phi0 := hc.integrable_of_hasCompactSupport hcs
+  have hlow : ∀ x ∈ Icc (-1 / 2 : ℝ) (1 / 2), exp (-4) ≤ phi0 x := by
+    intro x hx
+    have h2 : expNegInvGlue (1 / 2) = exp (-2) := by
+      simp only [expNegInvGlue, show ¬ ((1 / 2 : ℝ) ≤ 0) by norm_num, if_false]
+      norm_num
+    have hA : exp (-2) ≤ expNegInvGlue (1 + x) := h2 ▸ expNegInvGlue.monotone (by linarith [hx.1])
+    have hB : exp (-2) ≤ expNegInvGlue (1 - x) := h2 ▸ expNegInvGlue.monotone (by linarith [hx.2])
+    have : exp (-4) = exp (-2) * exp (-2) := by rw [← Real.exp_add]; norm_num
+    rw [this, phi0]
+    exact mul_le_mul hA hB (exp_pos _).le (expNegInvGlue.nonneg _)
+  calc exp (-4) = ∫ x in (-1 / 2 : ℝ)..(1 / 2), exp (-4) := by simp; norm_num
+    _ ≤ ∫ x in (-1 / 2 : ℝ)..(1 / 2), phi0 x :=
+      intervalIntegral.integral_mono_on (by norm_num) intervalIntegrable_const
+        (hc.intervalIntegrable _ _) hlow
+    _ = ∫ x in Ioc (-1 / 2 : ℝ) (1 / 2), phi0 x := intervalIntegral.integral_of_le (by norm_num)
+    _ ≤ ∫ x, phi0 x := setIntegral_le_integral hi (ae_of_all _ phi0_nonneg)
 
 /-- `k`-fold integration by parts: if `φ` is smooth, vanishes off `(-1, 1)` and `|φ^{(k)}| ≤ M`,
 then `(2π|w|)^k ‖𝓕 φ w‖ ≤ 2M` (paper.txt:1045–1050). -/
@@ -211,11 +230,35 @@ theorem psiFun_eq_one (hφ : GoodBump φ) {σ a b u : ℝ} (hσ : 0 < σ)
   apply Gfun_eq_one hφ hσ
   constructor <;> linarith [hu.1, hu.2]
 
+theorem Gfun_continuous (hφ : GoodBump φ) (σ a b : ℝ) : Continuous (Gfun φ σ a b) := by
+  have hc := (cdf_contDiff hφ).continuous
+  exact (hc.comp ((continuous_id.sub continuous_const).div_const σ)).sub
+    (hc.comp ((continuous_id.sub continuous_const).div_const σ))
+
+theorem Gfun_hasCompactSupport (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) :
+    HasCompactSupport (fun v => (Gfun φ σ a b v : ℂ)) :=
+  HasCompactSupport.intro (isCompact_Icc (a := a - σ) (b := b + σ)) fun v hv => by
+    rw [Gfun_eq_zero hφ hσ hab (fun h => hv (Ioo_subset_Icc_self h))]; simp
+
+theorem Gfun_integrable (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) :
+    Integrable (fun v => (Gfun φ σ a b v : ℂ)) :=
+  (Complex.continuous_ofReal.comp (Gfun_continuous hφ σ a b)).integrable_of_hasCompactSupport
+    (Gfun_hasCompactSupport hφ hσ hab)
+
+theorem two_pi_abs_sigma_mul {σ : ℝ} (hσ : 0 < σ) (t : ℝ) :
+    2 * π * |σ * (t / (2 * π))| = σ * |t| := by
+  rw [abs_mul, abs_div, abs_of_pos hσ, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+  field_simp
+
 /-! ### Analytic properties of `ψ` (paper.txt:1036–1080, PDF pp. 15–16) -/
 
 theorem psiFun_contDiffOn (hφ : GoodBump φ) (σ a b : ℝ) :
     ContDiffOn ℝ ∞ (psiFun φ σ a b) (Ioi 0) := by
-  sorry
+  have hl : ContDiffOn ℝ ∞ Real.log (Ioi 0) :=
+    Real.contDiffOn_log.mono fun x hx => ne_of_gt (show (0 : ℝ) < x from hx)
+  have h : ∀ c : ℝ, ContDiffOn ℝ ∞ (fun u => cdf φ ((-Real.log u - c) / σ)) (Ioi 0) := fun c =>
+    (cdf_contDiff hφ).comp_contDiffOn ((hl.neg.sub contDiffOn_const).div_const σ)
+  exact (h (-b)).sub (h (-a))
 
 /-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
 (paper.txt:1036–1038). -/
@@ -255,20 +298,41 @@ theorem GoodBump.norm_fourier_le_one (hφ : GoodBump φ) (w : ℝ) :
 
 theorem continuous_mellin_psiFun (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) :
     Continuous (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)) := by
-  sorry
+  rw [show (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)) =
+    fun t => 𝓕 (fun v => (Gfun φ σ (-b) (-a) v : ℂ)) (t / (2 * π)) from
+    funext fun t => mellin_psiFun φ σ a b t]
+  exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    (innerSL ℝ).continuous₂ (Gfun_integrable hφ hσ (neg_le_neg hab))).comp
+    (continuous_id.div_const _)
 
 /-- `|ψ̂(it)| ≤ |I| min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
 theorem mellin_psiFun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (t : ℝ) :
     ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
       (b - a) * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
-  sorry
+  rw [mellin_psiFun]
+  have h := fourier_Gfun_le hφ hσ (neg_le_neg hab) (t / (2 * π))
+  rw [show -a - -b = b - a by ring] at h
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ (by linarith))
+  refine le_min (hφ.norm_fourier_le_one _) ((hφ.2.2.2.2 _).trans_eq ?_)
+  rw [two_pi_abs_sigma_mul hσ]
 
 /-- `|ψ̂(it)| ≤ (2/|t|) min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
 theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {t : ℝ}
     (ht : t ≠ 0) :
     ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
       2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
-  sorry
+  rw [mellin_psiFun]
+  have hw : t / (2 * π) ≠ 0 := div_ne_zero ht (by positivity)
+  have h := fourier_Gfun_le' hφ (a := -b) (b := -a) hσ hw
+  have hpi : π * |t / (2 * π)| = |t| / 2 := by
+    rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]; field_simp
+  rw [hpi] at h
+  refine h.trans ?_
+  rw [show ‖𝓕 (fun x => (φ x : ℂ)) (σ * (t / (2 * π)))‖ / (|t| / 2) =
+      2 / |t| * ‖𝓕 (fun x => (φ x : ℂ)) (σ * (t / (2 * π)))‖ by rw [div_div_eq_mul_div]; ring]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  refine le_min (hφ.norm_fourier_le_one _) ((hφ.2.2.2.2 _).trans_eq ?_)
+  rw [two_pi_abs_sigma_mul hσ]
 
 /-- Mellin (= Fourier) inversion, pointwise since `ψ` is smooth (paper.txt:1041–1042). -/
 theorem psiFun_inversion (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
