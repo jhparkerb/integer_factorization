@@ -2506,7 +2506,7 @@ theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
 moves `f(a₁)` by `m₂·S_{d−1}(q)`, `m₂ = 3|b₂a₁ − a₂b₁|` (`pairM`), which is free of `S_bad`
 (`q₀ ∉ Q_exc`, `|b₂a₁ − a₂b₁|/q₀ ≤ L_N(1/3,4.01) < y_{2,a₁}`); `H/X₀ ≥ L_N(1/3,−0.195)` on `R ≥ R_min`.
 
-**FALSE AS STATED (found while proving `dir_one`/`dir_esk`; not provable).** `q₀ ∣ pairM w₁ w₂`
+**Corrected statement** (the original per-core claim was false for the cores below). `q₀ ∣ pairM w₁ w₂`
 (both points lie in `Λ_{q₀,r}`, so `q₀ ∣ a₁b₂ − a₂b₁`), but `AP4aHyp` asks `gcd(z₀, m_AP) ≤ y^{3/10}`
 for *every* core `c̃`, and some core has `q₀ ∣ z₀ = f_{c̃}(a₁)` (take `c̃ = k e_d`, `|k| ≤ W/4`,
 `3k a₁ᵈ ≡ −f₀(a₁) (mod q₀)`; `q₀ ∤ 3a₁` and `W/4 > Q₀`), where `gcd ≥ q₀ > Q₀^{3/10} ≥ y^{3/10}`.
@@ -2519,32 +2519,38 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
         ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) →
         ∃ W₀ Δ Rmin : ℕ,
           C.BoxGeom (C.d - 1) w₁.1 (-w₁.2) W₀ Rmin Δ (C.pairSh w₁ w₂ (C.d - 1)) ∧
-          ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
-            (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
-              AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂)) ∧
-            |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
-              exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) := by
+          ∀ c ∈ C.Bcore,
+            (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
+              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+                AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂)) ∧
+              |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+                exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d)) ∧
+            ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2 →
+              ∀ v ∈ boxZ (C.d - 1) W₀, C.X0a w₁ (c + C.pairSh w₁ w₂ (C.d - 1) v) = 0) := by
   sorry
 
 /-- **Box geometry for adjacent pairs** (`paper.txt:3093–3096`): as above, with the hypotheses of
 Lemma 3.5(4)(b) for `u′ = 2` (`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`), for all `R ∈ [R_min, R_n]`.
 
-**FALSE AS STATED**, same reason as `lemma_4_4_2_dir_far` (`AP4Hyp` contains
+**Corrected statement**, same reason as `lemma_4_4_2_dir_far` (`AP4Hyp` contains
 `gcd(z₀, m₂) ≤ y^{3/10}`, false for the cores with `q₀ ∣ f_{c̃}(a₁)`); same fix. -/
 theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ →
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         ∃ W₀ Δ Rmin : ℕ,
           C.BoxGeom (C.d - 1) w₁.1 (-w₁.2) W₀ Rmin Δ (C.pairSh w₁ w₂ (C.d - 1)) ∧
-          ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
-            AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 (pairM w₁ w₂) ∧
-            (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
-              1 ≤ R ∧
-              6 * (pairM w₁ w₂) * ((z0 : ℝ) / (2 * (pairM w₁ w₂) * R : ℝ)) ≤
-                (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
-              (2 * (pairM w₁ w₂) * R : ℝ) ≤ z0 / 2) ∧
-            |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
-              exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) := by
+          ∀ c ∈ C.Bcore,
+            (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
+              AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 (pairM w₁ w₂) ∧
+              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+                1 ≤ R ∧
+                6 * (pairM w₁ w₂) * ((z0 : ℝ) / (2 * (pairM w₁ w₂) * R : ℝ)) ≤
+                  (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
+                (2 * (pairM w₁ w₂) * R : ℝ) ≤ z0 / 2) ∧
+              |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+                exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d)) ∧
+            ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2 →
+              ∀ v ∈ boxZ (C.d - 1) W₀, C.X0a w₁ (c + C.pairSh w₁ w₂ (C.d - 1) v) = 0) := by
   sorry
 
 open Classical in
@@ -3026,6 +3032,14 @@ theorem lemma_4_4_2_step_first (hC : ClassicalInputs) : EvParams fun P => ∀ C 
   have k3 := mul_nonneg (exp_pos (-27 * P.llN ^ 2)).le hν0
   constructor <;> linarith
 
+theorem PolyCtx.avgBox_pair_zero (C : PolyCtx) (n W₀ : ℕ) (sh : (Fin (n + 1) → ℤ) → C.Vec)
+    (w₁ w₂ : ℤ × ℤ) (c : C.Vec) (h : ∀ v ∈ boxZ n W₀, C.X0a w₁ (c + sh v) = 0) :
+    C.avgBox n W₀ sh (fun c => C.X0a w₁ c * C.X0a w₂ c) c = 0 := by
+  unfold PolyCtx.avgBox boxEf
+  rw [Finset.sum_eq_zero (fun v hv => by
+    show C.X0a w₁ (c + sh v) * C.X0a w₂ (c + sh v) = 0
+    rw [h v hv, zero_mul]), zero_div]
+
 /-- `P₀` bound for non-adjacent pairs (`paper.txt:3087–3093`): shifting by `σ(b₂X − a₂Y)·Q` fixes `f(a₂)`
 and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 + 3x)ν₂(a₁)E[X_{a₂}]`. -/
 theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -3064,7 +3078,11 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
       (1 + 6 / 5 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w₁ * C.X0a w₂ c +
         boxEta (C.d - 1) w₁.1 (-w₁.2) W₀ := by
     intro c hc
-    obtain ⟨z0, hz0, hwin, hzz⟩ := hgood c hc
+    by_cases hdv : (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2
+    · rw [C.avgBox_pair_zero (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ c
+        ((hgood c hc).2 hdv)]
+      exact add_nonneg (mul_nonneg (mul_nonneg (by linarith) hν1) (C.X0a_nonneg _ _)) hη0
+    obtain ⟨z0, hz0, hwin, hzz⟩ := (hgood c hc).1 hdv
     rw [C.avgBox_pair (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ (pairM w₁ w₂) z0 c hz0
       (fun v _ => C.pairSh_S1 (C.d - 1) hd w₁ w₂ v) (fun v _ => C.pairSh_S2 (C.d - 1) hd w₁ w₂ v)]
     have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
@@ -3279,7 +3297,12 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
       9720 * log (C.P.N : ℝ) ^ 3 * C.ν0 w₁ * C.X0a w₂ c +
         boxEta (C.d - 1) w₁.1 (-w₁.2) W₀ := by
     intro c hc
-    obtain ⟨z0, hz0, hAP, hwin, hzz⟩ := hgood c hc
+    by_cases hdv : (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2
+    · rw [C.avgBox_pair_zero (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ c
+        ((hgood c hc).2 hdv)]
+      exact add_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hlN0 3)) hν1)
+        (C.X0a_nonneg _ _)) hη0
+    obtain ⟨z0, hz0, hAP, hwin, hzz⟩ := (hgood c hc).1 hdv
     rw [C.avgBox_pair (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ (pairM w₁ w₂) z0 c hz0
       (fun v _ => C.pairSh_S1 (C.d - 1) hd w₁ w₂ v) (fun v _ => C.pairSh_S2 (C.d - 1) hd w₁ w₂ v)]
     have hnz := hnu C rfl q₀ hR w₁ hw₁R z0 hzz
