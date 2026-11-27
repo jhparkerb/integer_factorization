@@ -812,7 +812,7 @@ theorem char_core (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
   obtain ⟨-, -, hp, hnd, hs⟩ := hls
   have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
   have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
-  obtain ⟨Q, hQ, hQπ⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
+  obtain ⟨Q, hQ, hQπ, -⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
   haveI : Fact ℓ.Prime := ⟨hp⟩
   have hQ' : Q.𝔏 = F.charIdeal ℓ s := hQ
   rw [← hQ']

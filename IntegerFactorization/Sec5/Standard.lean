@@ -18,14 +18,16 @@ variable {K : Type} [Field K] [NumberField K]
 -- STANDARD: Dedekind–Kummer theorem (Neukirch, ANT, I.8.3; Cohen, GTM 138, Thm 4.8.13;
 -- Marcus, Number Fields, Thm 27) for the index-prime case `ℓ ∤ disc(minpoly θ)`, which implies
 -- `ℓ ∤ [𝓞_K : ℤ[θ]]`.
-/-- Let `θ ∈ 𝓞_K` generate `K`, `ℓ` a prime with `ℓ ∤ disc(minpoly_ℤ θ)` and `s` an integer with
+/-- (`ℓ ∉ 𝔏²` says `ℓ` is a uniformizer at `𝔏`, i.e. `𝔏` is unramified.)
+Let `θ ∈ 𝓞_K` generate `K`, `ℓ` a prime with `ℓ ∤ disc(minpoly_ℤ θ)` and `s` an integer with
 `ℓ ∣ minpoly_ℤ θ (s)`. Then `𝔏 = (ℓ, θ − s)` is a prime of `𝓞_K` of residue degree one
 (`𝓞_K/𝔏 ≅ 𝔽_ℓ` via `π` with `π θ = s`), and `ℓ` is a uniformizer at `𝔏` (`ord_𝔏(ℓ) = 1`:
 `ℓ 𝓞_K = 𝔏 · 𝔞` with `𝔞 ⊄ 𝔏`), i.e. every `x ∈ K^×` is `ℓ^k a/b` with `a, b ∈ 𝓞_K ∖ 𝔏`. -/
 theorem dedekindKummer (θ : 𝓞 K) (_hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (ℓ s : ℕ)
     (_hℓ : ℓ.Prime) (_hnd : ¬ (ℓ : ℤ) ∣ discTilde θ)
     (_hs : (ℓ : ℤ) ∣ (minpoly ℤ θ).eval (s : ℤ)) :
-    ∃ Q : QuadData K ℓ, Q.𝔏 = Ideal.span {(ℓ : 𝓞 K), θ - (s : 𝓞 K)} ∧ Q.π θ = (s : ZMod ℓ) := by
+    ∃ Q : QuadData K ℓ, Q.𝔏 = Ideal.span {(ℓ : 𝓞 K), θ - (s : 𝓞 K)} ∧ Q.π θ = (s : ZMod ℓ) ∧
+      (ℓ : 𝓞 K) ∉ Q.𝔏 ^ 2 := by
   sorry
 
 -- STANDARD: `ζ(β) ≠ 0` for real `β ∈ (0, 1)` (indeed `ζ(β) < 0`): from the alternating series
@@ -55,6 +57,28 @@ theorem quad_iso_of_dzeta_eq (_hZ : DedekindZetaContinuation) {F₁ F₂ : Type}
     [NumberField F₁] [Field F₂] [NumberField F₂] (_h₁ : Module.finrank ℚ F₁ = 2)
     (_h₂ : Module.finrank ℚ F₂ = 2) (_h : ∀ s : ℂ, s ≠ 1 → dzeta F₁ s = dzeta F₂ s) :
     Nonempty (F₁ ≃ₐ[ℚ] F₂) := by
+  sorry
+
+variable {L : Type} [Field L] [NumberField L] [Algebra K L]
+
+-- STANDARD: quadratic Dedekind–Kummer, unramified case. For `𝔭 ∤ 2u` and `L = K(√u)` of degree
+-- `2` (`z² = u`), `𝔭` is inert in `L` iff `u` is a non-square modulo `𝔭`: `𝓞_K[z]` has index
+-- prime to `𝔭` in `𝓞_L`, and `X² − u` is irreducible mod `𝔭` iff `u` is a non-square
+-- (Neukirch, ANT, I (8.3); Marcus, Number Fields, Thm 27; Cohen, GTM 138, Thm 4.8.13).
+/-- `𝔭` (odd, `u ∉ 𝔭`) is inert in `K(√u)` iff `u` is a non-square mod `𝔭`. -/
+theorem inert_iff_nonsquare (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal] (_h2 : (2 : 𝓞 K) ∉ 𝔭) (u : 𝓞 K)
+    (_hu : u ∉ 𝔭) (_hfr : Module.finrank K L = 2) (z : L) (_hz : z ^ 2 = algebraMap K L (u : K)) :
+    (𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime ↔ ¬ ∃ w : 𝓞 K, w ^ 2 - u ∈ 𝔭 := by
+  sorry
+
+-- STANDARD: an odd prime `𝔭` and `z² = π w` with `π ∈ 𝔭 ∖ 𝔭²`, `w ∉ 𝔭` (so `ord_𝔭(z²) = 1`
+-- is odd) ramify in `K(z)`: `X² − πw` is Eisenstein at `𝔭`, so `𝔭𝓞_L = 𝔓²` is not prime
+-- (Neukirch, ANT, I (8.3); Marcus, Number Fields, Ch. 3, Thm 21).
+/-- A prime `𝔭 ∌ 2` with `ord_𝔭 (z²)` odd is not inert in `K(z)`. -/
+theorem not_inert_of_odd_ord (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal] (_h2 : (2 : 𝓞 K) ∉ 𝔭)
+    (π w : 𝓞 K) (_hπ : π ∈ 𝔭) (_hπ2 : π ∉ 𝔭 ^ 2) (_hw : w ∉ 𝔭)
+    (_hfr : Module.finrank K L = 2) (z : L) (_hz : z ^ 2 = algebraMap K L ((π * w : 𝓞 K) : K)) :
+    ¬ (𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime := by
   sorry
 
 end IntegerFactorization

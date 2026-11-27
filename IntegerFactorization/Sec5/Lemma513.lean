@@ -150,13 +150,13 @@ end QuadData
 /-- Dedekind–Kummer data for `(ℓ, s) ∈ I_ch` (`ℓ ∤ Δ̃`, `ℓ ∣ f̃(s)`). -/
 theorem Ich_quad (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ} (h : (ℓ, s) ∈ F.Ich N xch) :
     ∃ Q : QuadData F.K ℓ, Q.𝔏 = F.charIdeal ℓ s ∧ Q.π F.θ = (s : ZMod ℓ) ∧ ℓ.Prime ∧
-      xch / 2 < ℓ ∧ ℓ ≤ xch ∧ s < ℓ := by
+      xch / 2 < ℓ ∧ ℓ ≤ xch ∧ s < ℓ ∧ (ℓ : 𝓞 F.K) ∉ Q.𝔏 ^ 2 := by
   simp only [FormField.Ich, Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc] at h
   obtain ⟨⟨⟨h1, h2⟩, -⟩, hlt, hp, hnd, hs⟩ := h
   have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
   have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
-  obtain ⟨Q, hQ, hQπ⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
-  exact ⟨Q, hQ, hQπ, hp, h1, h2, hlt⟩
+  obtain ⟨Q, hQ, hQπ, hQ2⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
+  exact ⟨Q, hQ, hQπ, hp, h1, h2, hlt, hQ2⟩
 
 /-- `K_ch ≥ K (ln N + 1)` for large `N` (`K_ch ≈ exp(8Λ̂_{1/3}/15)` dominates polylogs). -/
 theorem Kch_ge_polylog (K : ℝ) : ∀ᶠ N : ℕ in Filter.atTop, ∀ P : Params, P.N = N → P.Spec →
@@ -262,8 +262,8 @@ theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
       obtain ⟨l2, s2⟩ := ls₂
       have h1' : (l1, s1) ∈ F.Ich N xch := h1
       have h2' : (l2, s2) ∈ F.Ich N xch := h2
-      obtain ⟨Q₁, hQ₁, hπ₁, hp₁, -, -, hs₁⟩ := Ich_quad F hF h1'
-      obtain ⟨Q₂, hQ₂, -, hp₂, -, -, hs₂⟩ := Ich_quad F hF h2'
+      obtain ⟨Q₁, hQ₁, hπ₁, hp₁, -, -, hs₁, -⟩ := Ich_quad F hF h1'
+      obtain ⟨Q₂, hQ₂, -, hp₂, -, -, hs₂, -⟩ := Ich_quad F hF h2'
       have : Fact l1.Prime := ⟨hp₁⟩
       have : Fact l2.Prime := ⟨hp₂⟩
       have heq' : F.charIdeal l1 s1 = F.charIdeal l2 s2 := heq
@@ -412,31 +412,36 @@ theorem discTilde_ne_zero (F : FormField) (hF : F.Hyp) : discTilde F.θ ≠ 0 :=
   rw [h, abs_zero, abs_nonpos_iff] at this
   exact NumberField.discr_ne_zero _ this
 
-/-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
+open Classical in
+/-- **Counting, lower half**, with a predicate `P` on the primes (PDF p. 42): a prime `𝔭`
+with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
 `N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). -/
-theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
-    cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
+theorem cnt_diff_le (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0)
+    (P : Ideal (𝓞 F.K) → Prop) :
+    (primeIdealCount F.K xch P : ℝ) - (primeIdealCount F.K ((xch : ℝ) / 2) P : ℝ) ≤
+      ((F.Ich N xch).filter fun ls : ℕ × ℕ => P (F.charIdeal ls.1 ls.2)).card +
+        badCount F N xch := by
   classical
   set x : ℝ := (xch : ℝ) with hx
   have hx0 : 0 ≤ x := Nat.cast_nonneg _
-  set A : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x} with hA
-  set B : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x / 2} with hB
-  have hcnt : ∀ y : ℝ, cntK F.K y =
-      ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ y}).ncard := by
+  set A : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x ∧ P 𝔭} with hA
+  set B : Set (Ideal (𝓞 F.K)) :=
+    {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x / 2 ∧ P 𝔭} with hB
+  have hcnt : ∀ y : ℝ, (primeIdealCount F.K y P) =
+      ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ y ∧ P 𝔭}).ncard := by
     intro y
-    unfold cntK primeIdealCount
+    unfold primeIdealCount
     rw [← Nat.card_coe_set_eq]
     congr 1
-    exact Nat.card_congr (Equiv.subtypeEquivRight (fun 𝔭 => by simp))
   have hfin : ∀ y : ℝ, ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧
-      (Ideal.absNorm 𝔭 : ℝ) ≤ y}).Finite := by
+      (Ideal.absNorm 𝔭 : ℝ) ≤ y ∧ P 𝔭}).Finite := by
     intro y
     refine (Ring.HasFiniteQuotients.finite_absNorm_le (S := 𝓞 F.K) ⌊y⌋₊).subset ?_
     intro 𝔭 h𝔭
-    exact Nat.le_floor h𝔭.2.2
+    exact Nat.le_floor h𝔭.2.2.1
   have hAfin : A.Finite := hfin x
-  have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.trans (by linarith)⟩
+  have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.1.trans (by linarith), h.2.2.2⟩
   rw [hcnt, hcnt]
   have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_diff hBA (hAfin.subset hBA)
   have hle := Set.ncard_le_ncard hBA hAfin
@@ -454,11 +459,13 @@ theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 
   set ps₂ : Finset ℕ := m.primeFactors with hps₂
   set U₁ := {𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps₁, (p : 𝓞 F.K) ∈ 𝔭} with hU₁
   set U₂ := {𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps₂, (p : 𝓞 F.K) ∈ 𝔭} with hU₂
-  set T := (fun ls : ℕ × ℕ => F.charIdeal ls.1 ls.2) '' (F.Ich N xch : Set (ℕ × ℕ)) with hT
+  set T := (fun ls : ℕ × ℕ => F.charIdeal ls.1 ls.2) ''
+    (((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2) : Finset (ℕ × ℕ)) : Set (ℕ × ℕ))
+    with hT
   have hcover : A \ B ⊆ T ∪ U₁ ∪ U₂ := by
-    rintro 𝔭 ⟨⟨hp, hne, hle⟩, hnB⟩
+    rintro 𝔭 ⟨⟨hp, hne, hle, hP⟩, hnB⟩
     have hgt : x / 2 < (Ideal.absNorm 𝔭 : ℝ) := by
-      by_contra h; exact hnB ⟨hp, hne, not_lt.1 h⟩
+      by_contra h; exact hnB ⟨hp, hne, not_lt.1 h, hP⟩
     obtain ⟨p, k, hpp, hk, hpm, hnk⟩ := prime_pow_norm 𝔭 hp hne
     rcases Nat.lt_or_ge 1 k with hk2 | hk1
     · left; right
@@ -492,23 +499,29 @@ theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 
             rw [le_div_iff₀ (by norm_num)]; exact_mod_cast Nat.div_mul_le_self xch 2
           have : ((xch / 2 : ℕ) : ℝ) < p := lt_of_le_of_lt this hpx
           exact_mod_cast this
-        simp only [FormField.Ich, Finset.coe_filter, Finset.mem_product, Finset.mem_Ioc,
-          Finset.mem_range, Set.mem_setOf_eq]
-        exact ⟨⟨⟨hpg, hpl⟩, by omega⟩, hs, hpp, hd, hdv⟩
+        have hmemI : (p, s) ∈ F.Ich N xch := by
+          simp only [FormField.Ich, Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc,
+            Finset.mem_range]
+          exact ⟨⟨⟨hpg, hpl⟩, by omega⟩, hs, hpp, hd, hdv⟩
+        simp only [Finset.coe_filter, Set.mem_setOf_eq]
+        exact ⟨hmemI, by rw [hq]; exact hP⟩
   obtain ⟨hU₁f, hU₁c⟩ := ncard_primes_over_finset (K := F.K) ps₁
     (fun p hp => (Finset.mem_filter.1 hp).2)
   obtain ⟨hU₂f, hU₂c⟩ := ncard_primes_over_finset (K := F.K) ps₂
     (fun p hp => Nat.prime_of_mem_primeFactors hp)
-  have hTf : T.Finite := (F.Ich N xch).finite_toSet.image _
+  have hTf : T.Finite :=
+    (((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2) : Finset (ℕ × ℕ)) :
+    Set (ℕ × ℕ)).toFinite.image _
   have hfd : Module.finrank ℚ F.K = F.d := hF.2.1
   rw [hfd] at hU₁c hU₂c
   have hc1 : (A \ B).ncard ≤ (T ∪ U₁ ∪ U₂).ncard :=
     Set.ncard_le_ncard hcover ((hTf.union hU₁f).union hU₂f)
   have hc2 := (Set.ncard_union_le (T ∪ U₁) U₂).trans
     (Nat.add_le_add_right (Set.ncard_union_le T U₁) _)
-  have hc3 : T.ncard ≤ (F.Ich N xch).card := by
+  have hc3 : T.ncard ≤ ((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2)).card := by
     have := Set.ncard_image_le (f := fun ls : ℕ × ℕ => F.charIdeal ls.1 ls.2)
-      (F.Ich N xch).finite_toSet
+      (((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2) : Finset (ℕ × ℕ)) :
+        Set (ℕ × ℕ)).toFinite
     rwa [Set.ncard_coe_finset] at this
   have hps₁c : ps₁.card ≤ n₁ := by
     have : ps₁.card ≤ (Finset.Icc 2 n₁).card := Finset.card_filter_le _ _
@@ -524,8 +537,11 @@ theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 
     have : (U₂.ncard : ℝ) ≤ (ps₂.card : ℝ) * F.d := by exact_mod_cast hU₂c
     rw [hps₂] at this
     linarith
-  have hsum : ((A \ B).ncard : ℝ) ≤ (F.Ich N xch).card + U₁.ncard + U₂.ncard := by
-    have : (A \ B).ncard ≤ (F.Ich N xch).card + U₁.ncard + U₂.ncard := by omega
+  have hsum : ((A \ B).ncard : ℝ) ≤
+      ((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2)).card + U₁.ncard + U₂.ncard := by
+    have : (A \ B).ncard ≤
+      ((F.Ich N xch).filter fun ls => P (F.charIdeal ls.1 ls.2)).card + U₁.ncard + U₂.ncard := by
+      omega
     exact_mod_cast this
   unfold badCount
   rw [← hm]
@@ -549,6 +565,19 @@ theorem exp_twelve_ge {t : ℝ} (ht : 10 ≤ t) : 64 * exp 22 * t ≤ exp (12 * 
   rw [e]
   have hp : 64 * t ≤ exp t * exp (11 * t - 22) := by nlinarith
   nlinarith [exp_pos 22]
+
+open Classical in
+/-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
+`(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
+`N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). -/
+theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
+    cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
+  have h := cnt_diff_le F hF N xch hN (fun _ => True)
+  unfold cntK
+  refine h.trans ?_
+  gcongr
+  intro ls hls
+  simpa using hls
 
 /-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ ln N`,
 `ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ 6 (ln N)²` (Hadamard, `size_numeric`), while `ln x_ch ≥ 50 (ln N + 1)`.

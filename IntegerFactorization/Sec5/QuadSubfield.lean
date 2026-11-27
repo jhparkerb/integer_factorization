@@ -1,6 +1,8 @@
 import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Basic
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 
 /-!
 # A quadratic subfield of `K(√x)` determines `x` modulo squares (L5.1(3), PDF p. 42)
@@ -161,5 +163,26 @@ theorem quad_elt (h : Module.finrank ℚ E = 2) :
     linear_combination 4 * hb2
 
 end
+
+/-- `K(√x)` for a non-square `x ∈ K`, as a number field of degree `2` over `K`. -/
+theorem exists_sqrt_ext (K : Type) [Field K] [NumberField K] (x : K) (hx : ∀ z : K, z ^ 2 ≠ x) :
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K L),
+      Module.finrank K L = 2 ∧ ∃ y : L, y ^ 2 = algebraMap K L x := by
+  have hirr : Irreducible ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x) :=
+    irreducible_X_pow_sub_C_of_prime Nat.prime_two hx
+  have : Fact (Irreducible ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x)) := ⟨hirr⟩
+  have hmon : ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x).Monic :=
+    Polynomial.monic_X_pow_sub_C x (by norm_num)
+  have hfin : Module.Finite K (AdjoinRoot ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x)) :=
+    (AdjoinRoot.powerBasis hmon.ne_zero).finite
+  have : NumberField (AdjoinRoot ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x)) :=
+    NumberField.of_module_finite K _
+  refine ⟨AdjoinRoot ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x), inferInstance,
+    inferInstance, inferInstance, ?_, AdjoinRoot.root _, ?_⟩
+  · rw [(AdjoinRoot.powerBasis hmon.ne_zero).finrank]
+    simp [AdjoinRoot.powerBasis_dim]
+  · have := AdjoinRoot.eval₂_root ((Polynomial.X : Polynomial K) ^ 2 - Polynomial.C x)
+    simp at this
+    rw [AdjoinRoot.algebraMap_eq]; linear_combination this
 
 end IntegerFactorization
