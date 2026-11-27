@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec3.LatticeBox
+import IntegerFactorization.Prop22Box
 
 /-!
 # Definition 4.1 and Lemma 4.2 — the mod-3-pinned discrete Laplace ensemble
@@ -475,36 +476,998 @@ theorem Bcore_subset_Bmid : C.Bcore ⊆ C.Bmid := by
 
 end PolyCtx
 
-/-! #### L4.2(2): analytic steps (sorried) -/
+/-! #### Chernoff machinery for the tails of `P₀` -/
 
-/-- Markov bound for `P₀`: `P₀(‖c̃‖₁ > 0.24 W) ≤ L_N(1/3, −3.5)` (`paper.txt:2437–2440`). -/
+/-- Sum over `[-W, W]` of a function of `|x|`. -/
+theorem sum_Icc_natAbs (f : ℕ → ℝ) (W : ℕ) :
+    ∑ x ∈ Finset.Icc (-(W : ℤ)) W, f x.natAbs = 2 * ∑ k ∈ Finset.range (W + 1), f k - f 0 := by
+  induction W with
+  | zero => simp <;> ring
+  | succ W ih =>
+    have hset : Finset.Icc (-((W + 1 : ℕ) : ℤ)) ((W + 1 : ℕ) : ℤ) =
+        insert (-((W + 1 : ℕ) : ℤ)) (insert ((W + 1 : ℕ) : ℤ) (Finset.Icc (-(W : ℤ)) W)) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have e1 : ((W + 1 : ℕ) : ℤ).natAbs = W + 1 := by omega
+    have e2 : (-((W + 1 : ℕ) : ℤ)).natAbs = W + 1 := by omega
+    rw [hset, Finset.sum_insert, Finset.sum_insert, ih, Finset.sum_range_succ _ (W + 1), e1, e2]
+    · ring
+    all_goals (simp only [Finset.mem_insert, Finset.mem_Icc]; omega)
+
+theorem sum_exp_Icc (a : ℝ) (W : ℕ) :
+    ∑ x ∈ Finset.Icc (-(W : ℤ)) W, exp (-a * (x.natAbs : ℝ)) =
+      2 * ∑ k ∈ Finset.range (W + 1), exp (-a) ^ k - 1 := by
+  refine (sum_Icc_natAbs (fun k : ℕ => exp (-a * (k : ℝ))) W).trans ?_
+  have h : ∀ k : ℕ, exp (-a * (k : ℝ)) = exp (-a) ^ k := fun k => by
+    rw [mul_comm, Real.exp_nat_mul]
+  simp only [h, Nat.cast_zero, mul_zero, exp_zero, pow_zero]
+
+theorem geom_upper {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (W : ℕ) :
+    (∑ x ∈ Finset.Icc (-(W : ℤ)) W, exp (-a * (x.natAbs : ℝ))) * a ≤ 4 := by
+  rw [sum_exp_Icc]
+  have hr0 : 0 ≤ exp (-a) := (exp_pos _).le
+  have hr1 : exp (-a) ≤ 1 / (1 + a) := by
+    rw [exp_neg, inv_eq_one_div]
+    exact one_div_le_one_div_of_le (by linarith) (by linarith [add_one_le_exp a])
+  have hr1' : exp (-a) * (1 + a) ≤ 1 := by rwa [le_div_iff₀ (by linarith)] at hr1
+  have hrle : exp (-a) ≤ 1 := by nlinarith [mul_nonneg hr0 ha.le]
+  have h1r : a / 2 ≤ 1 - exp (-a) := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hrle) (sub_nonneg.2 ha1)]
+  have hs0 : 0 ≤ ∑ k ∈ Finset.range (W + 1), exp (-a) ^ k :=
+    Finset.sum_nonneg fun k _ => pow_nonneg hr0 k
+  have hgeom := geom_sum_mul_neg (exp (-a)) (W + 1)
+  have hpow : 0 ≤ exp (-a) ^ (W + 1) := pow_nonneg hr0 _
+  have hs1 : (∑ k ∈ Finset.range (W + 1), exp (-a) ^ k) * (1 - exp (-a)) ≤ 1 := by
+    rw [hgeom]; linarith
+  have hs2 : (∑ k ∈ Finset.range (W + 1), exp (-a) ^ k) * (a / 2) ≤ 1 :=
+    (mul_le_mul_of_nonneg_left h1r hs0).trans hs1
+  nlinarith
+
+theorem geom_lower {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1 / 10) (W : ℕ)
+    (hW : exp (-(a * W)) ≤ 1 / 20) :
+    9 / 5 ≤ (∑ x ∈ Finset.Icc (-(W : ℤ)) W, exp (-a * (x.natAbs : ℝ))) * a := by
+  rw [sum_exp_Icc]
+  have hr0 : 0 ≤ exp (-a) := (exp_pos _).le
+  have hr : 1 - a ≤ exp (-a) := by have := add_one_le_exp (-a); linarith
+  have hr1 : exp (-a) < 1 := exp_lt_one (by linarith)
+  have hpow : exp (-a) ^ (W + 1) ≤ 1 / 20 := by
+    have h1 : exp (-a) ^ (W + 1) ≤ exp (-a) ^ W := pow_le_pow_of_le_one hr0 hr1.le (Nat.le_succ W)
+    have h2 : exp (-a) ^ W = exp (-(a * W)) := by
+      rw [← Real.exp_nat_mul]; congr 1; ring
+    linarith
+  have hs0 : 0 ≤ ∑ k ∈ Finset.range (W + 1), exp (-a) ^ k :=
+    Finset.sum_nonneg fun k _ => pow_nonneg hr0 k
+  have hgeom := geom_sum_mul_neg (exp (-a)) (W + 1)
+  have hs1 : 19 / 20 ≤ (∑ k ∈ Finset.range (W + 1), exp (-a) ^ k) * (1 - exp (-a)) := by
+    rw [hgeom]; linarith
+  have hs2 : (∑ k ∈ Finset.range (W + 1), exp (-a) ^ k) * (1 - exp (-a)) ≤
+      (∑ k ∈ Finset.range (W + 1), exp (-a) ^ k) * a :=
+    mul_le_mul_of_nonneg_left (by linarith) hs0
+  nlinarith
+
+theorem ratio_le {T Sf α γ K : ℝ} (hα : 0 < α) (hγ : 0 < γ) (hK0 : 0 ≤ K)
+    (hT : T * γ ≤ 4) (hS : 9 / 5 ≤ Sf * α) (hK : 20 * α ≤ 9 * K * γ) : T ≤ K * Sf := by
+  have h1 : T * γ * α ≤ 4 * α := mul_le_mul_of_nonneg_right hT hα.le
+  have h2 : K * γ * (9 / 5) ≤ K * γ * (Sf * α) :=
+    mul_le_mul_of_nonneg_left hS (mul_nonneg hK0 hγ.le)
+  have h3 : T * (γ * α) ≤ (K * Sf) * (γ * α) := by nlinarith
+  exact le_of_mul_le_mul_right h3 (mul_pos hγ hα)
+
+theorem exp_neg_le_of {x : ℝ} (hx : 19 ≤ x) : exp (-x) ≤ 1 / 20 := by
+  rw [exp_neg, inv_eq_one_div]
+  exact one_div_le_one_div_of_le (by norm_num) (by linarith [add_one_le_exp x])
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+theorem GLap_of_mem {c : C.Vec} (hc : c ∈ C.Bt) : C.GLap c = exp (-C.αLap * C.l1 c) := by
+  unfold GLap; rw [if_pos hc]
+
+theorem sum_Bt_exp (b : ℝ) : ∑ c ∈ C.Bt, exp (-b * (C.l1 c : ℝ)) =
+    (∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W, exp (-b * (x.natAbs : ℝ))) ^ (C.d + 1) := by
+  have h : ∀ c : C.Vec, exp (-b * (C.l1 c : ℝ)) = ∏ i, exp (-b * ((c i).natAbs : ℝ)) := by
+    intro c; unfold l1
+    rw [Nat.cast_sum, Finset.mul_sum, Real.exp_sum]
+  calc ∑ c ∈ C.Bt, exp (-b * (C.l1 c : ℝ))
+      = ∑ c ∈ C.Bt, ∏ i, exp (-b * ((c i).natAbs : ℝ)) := Finset.sum_congr rfl fun c _ => h c
+    _ = ∏ i : Fin (C.d + 1), ∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W, exp (-b * (x.natAbs : ℝ)) :=
+        (Finset.prod_univ_sum (fun _ => Finset.Icc (-(C.P.W : ℤ)) C.P.W)
+          fun _ x => exp (-b * (x.natAbs : ℝ))).symm
+    _ = _ := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+theorem Z0_Bt_eq : C.Z0 C.Bt =
+    (∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W, exp (-C.αLap * (x.natAbs : ℝ))) ^ (C.d + 1) := by
+  unfold PolyCtx.Z0
+  rw [← C.sum_Bt_exp C.αLap]
+  exact Finset.sum_congr rfl fun c hc => C.GLap_of_mem hc
+
+theorem Z0_le_chernoff {S : Finset C.Vec} (hS : S ⊆ C.Bt) {β t : ℝ} (hβ : 0 ≤ β)
+    (ht : ∀ c ∈ S, t ≤ (C.l1 c : ℝ)) :
+    C.Z0 S ≤ exp (-β * t) *
+      (∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W,
+        exp (-(C.αLap - β) * (x.natAbs : ℝ))) ^ (C.d + 1) := by
+  rw [← C.sum_Bt_exp (C.αLap - β)]
+  calc C.Z0 S = ∑ c ∈ S, C.GLap c := rfl
+    _ ≤ ∑ c ∈ S, exp (-β * t) * exp (-(C.αLap - β) * (C.l1 c : ℝ)) := by
+        refine Finset.sum_le_sum fun c hc => ?_
+        rw [C.GLap_of_mem (hS hc), ← exp_add]
+        apply exp_le_exp.2
+        have := mul_nonneg hβ (sub_nonneg.2 (ht c hc))
+        nlinarith
+    _ ≤ ∑ c ∈ C.Bt, exp (-β * t) * exp (-(C.αLap - β) * (C.l1 c : ℝ)) :=
+        Finset.sum_le_sum_of_subset_of_nonneg hS fun c _ _ => by positivity
+    _ = _ := by rw [← Finset.mul_sum]
+
+theorem Z0_tail_final {S : Finset C.Vec} (hS : S ⊆ C.Bt) {β t K : ℝ} (hβ0 : 0 ≤ β)
+    (hβα : β < C.αLap) (ht : ∀ c ∈ S, t ≤ (C.l1 c : ℝ)) (hK0 : 0 ≤ K)
+    (hK : 20 * C.αLap ≤ 9 * K * (C.αLap - β)) (hα1 : C.αLap ≤ 1 / 10)
+    (hW : exp (-(C.αLap * C.P.W)) ≤ 1 / 20) :
+    C.Z0 S ≤ exp (-β * t) * K ^ (C.d + 1) * C.Z0 C.Bt := by
+  have hα0 : 0 < C.αLap := by linarith
+  have hγ : 0 < C.αLap - β := by linarith
+  have hT := geom_upper hγ (by linarith) C.P.W
+  have hSf := geom_lower hα0 hα1 C.P.W hW
+  have hTK := ratio_le hα0 hγ hK0 hT hSf hK
+  have hT0 : 0 ≤ ∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W,
+      exp (-(C.αLap - β) * (x.natAbs : ℝ)) := Finset.sum_nonneg fun _ _ => (exp_pos _).le
+  calc C.Z0 S ≤ _ := C.Z0_le_chernoff hS hβ0 ht
+    _ ≤ exp (-β * t) * (K * ∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W,
+          exp (-C.αLap * (x.natAbs : ℝ))) ^ (C.d + 1) :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hT0 hTK _) (exp_pos _).le
+    _ = exp (-β * t) * K ^ (C.d + 1) * C.Z0 C.Bt := by
+        rw [C.Z0_Bt_eq, mul_pow, mul_assoc]
+
+end PolyCtx
+
+/-- Numerical facts about `W`, `Λ₀`, `d` for large `N`. -/
+theorem tail_params : EvParams fun P => 0 < (P.W : ℝ) ∧ 32 * (Lambda13 P.N - 1) ≤ (P.Λ0 : ℝ) ∧
+    10 * (P.Λ0 : ℝ) ≤ P.W ∧ (P.d : ℝ) + 1 ≤ Lambda13 P.N / 200 + 3 ∧
+    (10 : ℝ) ^ 4 ≤ Lambda13 P.N := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  have hl := hL.lam
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hlo : 32 * (P.Λ13h : ℝ) ≤ (P.Λ0 : ℝ) := by
+    unfold Params.Λ0; exact_mod_cast Nat.le_ceil (32 * P.Λ13h)
+  have hnn : (0 : ℚ) ≤ 32 * P.Λ13h := by
+    have : (0 : ℝ) ≤ 32 * (P.Λ13h : ℝ) := by linarith [hΛ.1, hΛ.2]
+    exact_mod_cast this
+  have hhi : (P.Λ0 : ℝ) < 32 * (P.Λ13h : ℝ) + 1 := by
+    unfold Params.Λ0; exact_mod_cast Nat.ceil_lt_add_one hnn
+  obtain ⟨hm, e2, -, -⟩ := Params.m_facts hP hL
+  have hW := Params.W_ge hP hL
+  have hU := hL.U
+  have hΛ23 : (10 : ℝ) ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+    rw [e2]; nlinarith
+  have hexp : Lambda23 (P.N : ℝ) ≤ exp (7.995 * Lambda23 (P.N : ℝ)) := by
+    have := add_one_le_exp (7.995 * Lambda23 (P.N : ℝ)); nlinarith [hm]
+  have hWbig : (10 : ℝ) ^ 6 * Lambda13 (P.N : ℝ) ≤ (P.W : ℝ) := by linarith
+  obtain ⟨-, hd⟩ := Params.d_near hP hL
+  have hlog : 1 < log (P.N : ℝ) := by linarith [hL.logN]
+  have hUL := Ups_mul_loglog hlog
+  have hll := hL.loglog
+  have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith
+  have h105 : 105 * Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    nlinarith [mul_le_mul_of_nonneg_left hll hU0]
+  refine ⟨by linarith, by linarith, by linarith, by linarith, hl⟩
+
+/-- **L4.2(2)**, Markov bound for `P₀`: `P₀(‖c̃‖₁ > 0.24 W) ≤ L_N(1/3, −3.5)`
+(`paper.txt:2437–2440`). -/
 theorem tail_P0_l1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) ≤ L13 P.N (-7 / 2) * C.Z0 C.Bt := by
-  sorry
+  obtain ⟨N₀, hN₀⟩ := tail_params
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  obtain ⟨hW0, hΛlo, hWΛ, hd, hl⟩ := hN₀ P hP hN
+  intro C hCP _
+  subst hCP
+  have hΛ0 : 0 < (C.P.Λ0 : ℝ) := by linarith
+  have hα0 : 0 < C.αLap := div_pos hΛ0 hW0
+  have hαW : C.αLap * C.P.W = C.P.Λ0 := by unfold PolyCtx.αLap; exact div_mul_cancel₀ _ hW0.ne'
+  have hα1 : C.αLap ≤ 1 / 10 := by
+    unfold PolyCtx.αLap; rw [div_le_iff₀ hW0]; linarith
+  have hd' : ((C.d : ℕ) : ℝ) + 1 ≤ Lambda13 (C.P.N : ℝ) / 200 + 3 := hd
+  have hexpW : exp (-(C.αLap * C.P.W)) ≤ 1 / 20 := by
+    rw [hαW]; exact exp_neg_le_of (by linarith)
+  have hfin := C.Z0_tail_final (S := C.Bt.filter fun c => 24 * C.P.W < 100 * C.l1 c)
+    (Finset.filter_subset _ _) (β := C.αLap / 2) (t := 6 / 25 * C.P.W) (K := 5)
+    (by linarith) (by linarith) (fun c hc => by
+      have h := (Finset.mem_filter.1 hc).2
+      have h' : (24 : ℝ) * C.P.W < 100 * (C.l1 c : ℝ) := by exact_mod_cast h
+      linarith) (by norm_num) (by linarith) hα1 hexpW
+  refine hfin.trans (mul_le_mul_of_nonneg_right ?_ (C.Z0_nonneg _))
+  have h7 : (7 : ℝ) ≤ exp 2 := by
+    have h := Real.exp_one_gt_d9
+    have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+    nlinarith
+  have h5n : (5 : ℝ) ^ (C.d + 1) ≤ exp ((C.d + 1 : ℕ) * 2) := by
+    rw [Real.exp_nat_mul]
+    exact pow_le_pow_left₀ (by norm_num) (by linarith) _
+  have hA : -(C.αLap / 2) * (6 / 25 * (C.P.W : ℝ)) = -(3 / 25) * C.P.Λ0 := by
+    rw [← hαW]; ring
+  rw [hA]
+  calc exp (-(3 / 25) * C.P.Λ0) * 5 ^ (C.d + 1)
+      ≤ exp (-(3 / 25) * C.P.Λ0) * exp ((C.d + 1 : ℕ) * 2) :=
+        mul_le_mul_of_nonneg_left h5n (exp_pos _).le
+    _ = exp (-(3 / 25) * C.P.Λ0 + (C.d + 1 : ℕ) * 2) := (exp_add _ _).symm
+    _ ≤ L13 C.P.N (-7 / 2) := by
+        unfold L13
+        apply exp_le_exp.2
+        push_cast
+        nlinarith
 
-/-- `P₀(‖c̃‖_∞ > W/2) ≤ L_N(1/3, −15)` (`paper.txt:2440–2441`). -/
+/-- **L4.2(2)**, `P₀(‖c̃‖_∞ > W/2) ≤ L_N(1/3, −15)` (`paper.txt:2440–2441`). -/
 theorem tail_P0_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) ≤ L13 P.N (-15) * C.Z0 C.Bt := by
+  obtain ⟨N₀, hN₀⟩ := tail_params
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  obtain ⟨hW0, hΛlo, hWΛ, hd, hl⟩ := hN₀ P hP hN
+  intro C hCP _
+  subst hCP
+  have hΛ0 : 0 < (C.P.Λ0 : ℝ) := by linarith
+  have hα0 : 0 < C.αLap := div_pos hΛ0 hW0
+  have hαW : C.αLap * C.P.W = C.P.Λ0 := by unfold PolyCtx.αLap; exact div_mul_cancel₀ _ hW0.ne'
+  have hα1 : C.αLap ≤ 1 / 10 := by
+    unfold PolyCtx.αLap; rw [div_le_iff₀ hW0]; linarith
+  have hd' : ((C.d : ℕ) : ℝ) + 1 ≤ Lambda13 (C.P.N : ℝ) / 200 + 3 := hd
+  have hexpW : exp (-(C.αLap * C.P.W)) ≤ 1 / 20 := by
+    rw [hαW]; exact exp_neg_le_of (by linarith)
+  have hfin := C.Z0_tail_final (S := C.Bt.filter fun c => C.P.W < 2 * C.linf c)
+    (Finset.filter_subset _ _) (β := 31 / 32 * C.αLap) (t := 1 / 2 * C.P.W) (K := 72)
+    (by linarith) (by linarith) (fun c hc => by
+      have h := (Finset.mem_filter.1 hc).2
+      have h' : (C.P.W : ℝ) < 2 * (C.linf c : ℝ) := by exact_mod_cast h
+      have h'' : (C.linf c : ℝ) ≤ C.l1 c := by exact_mod_cast C.linf_le_l1 c
+      linarith) (by norm_num) (by linarith) hα1 hexpW
+  refine hfin.trans (mul_le_mul_of_nonneg_right ?_ (C.Z0_nonneg _))
+  have h72 : (72 : ℝ) ≤ exp 5 := by
+    have h := Real.exp_one_gt_d9
+    have : exp 5 = exp 1 ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+    rw [this]
+    calc (72 : ℝ) ≤ 2.7 ^ 5 := by norm_num
+      _ ≤ _ := pow_le_pow_left₀ (by norm_num) (by linarith) 5
+  have h72n : (72 : ℝ) ^ (C.d + 1) ≤ exp ((C.d + 1 : ℕ) * 5) := by
+    rw [Real.exp_nat_mul]
+    exact pow_le_pow_left₀ (by norm_num) h72 _
+  have hA : -(31 / 32 * C.αLap) * (1 / 2 * (C.P.W : ℝ)) = -(31 / 64) * C.P.Λ0 := by
+    rw [← hαW]; ring
+  rw [hA]
+  calc exp (-(31 / 64) * C.P.Λ0) * 72 ^ (C.d + 1)
+      ≤ exp (-(31 / 64) * C.P.Λ0) * exp ((C.d + 1 : ℕ) * 5) :=
+        mul_le_mul_of_nonneg_left h72n (exp_pos _).le
+    _ = exp (-(31 / 64) * C.P.Λ0 + (C.d + 1 : ℕ) * 5) := (exp_add _ _).symm
+    _ ≤ L13 C.P.N (-15) := by
+        unfold L13
+        apply exp_le_exp.2
+        push_cast
+        nlinarith
+
+/-! #### Averaging over the `N` cosets of `Λ` by short shifts -/
+
+theorem exp_le_six_fifths {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 10) : exp x ≤ 6 / 5 := by
+  have h := add_one_le_exp (-x)
+  have h2 : exp x * exp (-x) = 1 := by rw [← exp_add]; simp
+  have h3 : 0 < exp x := exp_pos x
+  have h4 : exp x * (9 / 10) ≤ exp x * exp (-x) :=
+    mul_le_mul_of_nonneg_left (by linarith) h3.le
+  linarith
+
+open Classical in
+/-- Averaging (upper bound): the weight of a set `X` inside one class `r0` is at most `E/N` times
+the weight of an ambient set `Y`, when `X - v_t ⊆ Y` for coset representatives `v_t`. -/
+theorem avg_upper {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α →+ ZMod N)
+    (w : α → ℝ) (hw0 : ∀ c, 0 ≤ w c) (r0 : ZMod N) (v : ZMod N → α)
+    (hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
+    (hE : ∀ c t, w c ≤ E * w (c - v t))
+    (X Y : Finset α) (hX : ∀ c ∈ X, poly c = r0) (hXY : ∀ c ∈ X, ∀ t, c - v t ∈ Y) :
+    (N : ℝ) * ∑ c ∈ X, w c ≤ E * ∑ y ∈ Y, w y := by
+  have h1 : ∀ t : ZMod N, ∑ c ∈ X, w c ≤ E * ∑ y ∈ Y.filter (fun y => poly y = t), w y := by
+    intro t
+    calc ∑ c ∈ X, w c ≤ ∑ c ∈ X, E * w (c - v t) := Finset.sum_le_sum fun c _ => hE c t
+      _ = E * ∑ c ∈ X, w (c - v t) := by rw [Finset.mul_sum]
+      _ = E * ∑ y ∈ X.image (fun c => c - v t), w y := by
+          rw [Finset.sum_image (fun a _ b _ h => by simpa using h)]
+      _ ≤ E * ∑ y ∈ Y.filter (fun y => poly y = t), w y := by
+          refine mul_le_mul_of_nonneg_left ?_ hE0
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro y hy
+            obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hy
+            refine Finset.mem_filter.2 ⟨hXY c hc t, ?_⟩
+            rw [map_sub, hX c hc, hv t]; ring
+          · intro y _ _; exact hw0 y
+  calc (N : ℝ) * ∑ c ∈ X, w c = ∑ t : ZMod N, ∑ c ∈ X, w c := by
+        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+    _ ≤ ∑ t : ZMod N, E * ∑ y ∈ Y.filter (fun y => poly y = t), w y :=
+        Finset.sum_le_sum fun t _ => h1 t
+    _ = E * ∑ y ∈ Y, w y := by
+        rw [← Finset.mul_sum, Finset.sum_fiberwise Y (fun y => poly y) w]
+
+open Classical in
+/-- Averaging (lower bound): the weight of `Y` is at most `N E` times the weight of the class `X`,
+when `y + v_{poly y} ∈ X` for all `y ∈ Y`. -/
+theorem avg_lower {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α →+ ZMod N)
+    (w : α → ℝ) (hw0 : ∀ c, 0 ≤ w c) (r0 : ZMod N) (v : ZMod N → α)
+    (hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
+    (hE : ∀ y t, w y ≤ E * w (y + v t))
+    (X Y : Finset α) (hYX : ∀ y ∈ Y, y + v (poly y) ∈ X) :
+    ∑ y ∈ Y, w y ≤ (N : ℝ) * E * ∑ c ∈ X, w c := by
+  have h1 : ∀ t : ZMod N, ∑ y ∈ Y.filter (fun y => poly y = t), w y ≤ E * ∑ c ∈ X, w c := by
+    intro t
+    calc ∑ y ∈ Y.filter (fun y => poly y = t), w y
+        ≤ ∑ y ∈ Y.filter (fun y => poly y = t), E * w (y + v t) :=
+          Finset.sum_le_sum fun y _ => hE y t
+      _ = E * ∑ y ∈ Y.filter (fun y => poly y = t), w (y + v t) := by rw [Finset.mul_sum]
+      _ = E * ∑ c ∈ (Y.filter (fun y => poly y = t)).image (fun y => y + v t), w c := by
+          rw [Finset.sum_image (fun a _ b _ h => by simpa using h)]
+      _ ≤ E * ∑ c ∈ X, w c := by
+          refine mul_le_mul_of_nonneg_left ?_ hE0
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro c hc
+            obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hc
+            obtain ⟨hyY, hyt⟩ := Finset.mem_filter.1 hy
+            have := hYX y hyY
+            rwa [hyt] at this
+          · intro y _ _; exact hw0 y
+  calc ∑ y ∈ Y, w y = ∑ t : ZMod N, ∑ y ∈ Y.filter (fun y => poly y = t), w y :=
+        (Finset.sum_fiberwise Y (fun y => poly y) w).symm
+    _ ≤ ∑ t : ZMod N, E * ∑ c ∈ X, w c := Finset.sum_le_sum fun t _ => h1 t
+    _ = (N : ℝ) * E * ∑ c ∈ X, w c := by
+        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; ring
+
+/-! #### Short coset representatives of `Λ_N` (Prop 2.2(1′)) -/
+
+/-- Existence of a `(3/4)`-LLL-reduced basis of `Λₙ = {h : N ∣ ∑ hₛ mˢ}` (LLL run on the standard
+basis `(N,0,…,0)`, `(−mⁱ mod N, 0,…,1,…,0)`; `Lattice/LLLTerm.lean :: lll_correct`). -/
+theorem exists_LLL_basis (N m : ℤ) (n : ℕ) (hN : 0 < N) (hn : 2 ≤ n) :
+    ∃ B : Fin n → Fin n → ℤ, (∀ i, InLambda N m (B i)) ∧
+      (∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s) ∧
+      LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) ∧
+      LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) := by
   sorry
 
-/-- `Z₀(L̃_N ∩ B̃) = (1 + o(1)) Z₀(B̃)/N` (tiling by `c̃ + P_{d+1}`; `paper.txt:2441–2446`),
-weakened to a factor `2`. -/
+/-- Every residue class mod `N` has a representative of sup norm `≤ n 2^{(n+1)/2} G`. -/
+theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G)
+    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
+    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N) (t : ℤ) :
+    ∃ v : Fin n → ℤ, N ∣ (∑ s, v s * m ^ (s : ℕ)) - t ∧
+      ∀ s, |(v s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
+  obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_LLL_basis N m n hN hn
+  obtain ⟨hdet, hbound⟩ := prop22_parallelepiped N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN B
+    hmem hspan hli hLLL
+  have hn0 : 0 < n := by omega
+  obtain ⟨z, hzdef⟩ : ∃ z : Fin n → ℤ, z = Pi.single (⟨0, hn0⟩ : Fin n) t := ⟨_, rfl⟩
+  have hz : ∑ s, z s * m ^ (s : ℕ) = t := by
+    rw [hzdef, Finset.sum_eq_single (⟨0, hn0⟩ : Fin n)]
+    · simp
+    · intro b _ hb; simp [hb]
+    · simp
+  have hdetZ : (Matrix.of B).det ≠ 0 := by
+    intro h; rw [h] at hdet; simp at hdet; omega
+  obtain ⟨M, hM⟩ : ∃ M : Matrix (Fin n) (Fin n) ℝ, M = (Matrix.of B).map (Int.cast : ℤ → ℝ) :=
+    ⟨_, rfl⟩
+  have hMjs : ∀ j s, M j s = (B j s : ℝ) := fun j s => by rw [hM]; rfl
+  have hMdet : IsUnit M.det := by
+    have : M.det = ((Matrix.of B).det : ℝ) := by
+      rw [hM]; exact (RingHom.map_det (Int.castRingHom ℝ) (Matrix.of B)).symm
+    rw [this]; exact isUnit_iff_ne_zero.2 (by exact_mod_cast hdetZ)
+  obtain ⟨x, hxdef⟩ : ∃ x : Fin n → ℝ, x = Matrix.vecMul (fun s => (z s : ℝ)) M⁻¹ := ⟨_, rfl⟩
+  have hx : ∀ s, ∑ j, x j * (B j s : ℝ) = (z s : ℝ) := by
+    intro s
+    have h1 : Matrix.vecMul x M = fun s => (z s : ℝ) := by
+      rw [hxdef, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ hMdet, Matrix.vecMul_one]
+    have := congrFun h1 s
+    simp only [Matrix.vecMul, dotProduct, hMjs] at this
+    exact this
+  obtain ⟨k, hkdef⟩ : ∃ k : Fin n → ℤ, k = fun j => ⌊x j + 1 / 2⌋ := ⟨_, rfl⟩
+  obtain ⟨v, hvdef⟩ : ∃ v : Fin n → ℤ, v = fun s => z s - ∑ j, k j * B j s := ⟨_, rfl⟩
+  have hv : ∀ s, (v s : ℝ) = ∑ j, (x j - k j) * (B j s : ℝ) := by
+    intro s
+    have e : (∑ j, (x j - k j) * (B j s : ℝ)) = ∑ j, x j * (B j s : ℝ) - ∑ j, (k j : ℝ) * B j s := by
+      rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun j _ => by ring
+    rw [e, hx s, hvdef]; push_cast; ring
+  refine ⟨v, ?_, fun s => ?_⟩
+  · have e1 : ∑ s, v s * m ^ (s : ℕ) = (∑ s, z s * m ^ (s : ℕ)) -
+        ∑ j, k j * ∑ s, B j s * m ^ (s : ℕ) := by
+      calc ∑ s, v s * m ^ (s : ℕ)
+          = ∑ s, (z s * m ^ (s : ℕ) - ∑ j, k j * (B j s * m ^ (s : ℕ))) :=
+            Finset.sum_congr rfl fun s _ => by
+              rw [hvdef]; simp only [sub_mul, Finset.sum_mul]
+              congr 1; exact Finset.sum_congr rfl fun j _ => by ring
+        _ = ∑ s, z s * m ^ (s : ℕ) - ∑ s, ∑ j, k j * (B j s * m ^ (s : ℕ)) :=
+            Finset.sum_sub_distrib _ _
+        _ = ∑ s, z s * m ^ (s : ℕ) - ∑ j, ∑ s, k j * (B j s * m ^ (s : ℕ)) := by
+            rw [Finset.sum_comm]
+        _ = _ := by
+            congr 1; exact Finset.sum_congr rfl fun j _ => by rw [Finset.mul_sum]
+    have e2 : (∑ s, v s * m ^ (s : ℕ)) - t = -∑ j, k j * ∑ s, B j s * m ^ (s : ℕ) := by
+      rw [e1, hz]; ring
+    rw [e2]
+    exact dvd_neg.2 (Finset.dvd_sum fun j _ => Dvd.dvd.mul_left (hmem j) _)
+  · rw [hv s]
+    refine hbound (fun j => x j - k j) (fun j => ⟨?_, ?_⟩) s
+    · have := Int.floor_le (x j + 1 / 2)
+      rw [hkdef]; simp only; linarith
+    · have := Int.lt_floor_add_one (x j + 1 / 2)
+      rw [hkdef]; simp only; linarith
+
+/-! #### The cosets of `Λ` inside `ℤ^{d+1}` -/
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- `c̃ ↦ ∑ c̃ᵢ m_Nⁱ mod N`; `c̃ ∈ L̃_N` iff its value is `r_N`. -/
+def polyHom : C.Vec →+ ZMod C.N where
+  toFun c := ((∑ i, c i * (C.mN : ℤ) ^ (i : ℕ) : ℤ) : ZMod C.N)
+  map_zero' := by simp
+  map_add' c c' := by
+    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, Int.cast_add]
+
+theorem InLN_iff (c : C.Vec) : C.InLN c ↔ C.polyHom c = (C.rN : ZMod C.N) := Iff.rfl
+
+/-- The weight `exp(-α ‖c̃‖₁)` without the box indicator. -/
+noncomputable def wLap (c : C.Vec) : ℝ := exp (-C.αLap * (C.l1 c : ℝ))
+
+theorem wLap_nonneg (c : C.Vec) : 0 ≤ C.wLap c := (exp_pos _).le
+
+theorem Z0_eq_sum_w {U : Finset C.Vec} (hU : U ⊆ C.Bt) : C.Z0 U = ∑ c ∈ U, C.wLap c :=
+  Finset.sum_congr rfl fun c hc => C.GLap_of_mem (hU hc)
+
+theorem l1_le_of_bound {v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    (C.l1 v : ℝ) ≤ (C.d + 1) * η := by
+  unfold l1
+  push_cast
+  calc ∑ i, ((v i).natAbs : ℝ) ≤ ∑ _i : Fin (C.d + 1), η := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        have := hv i
+        rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at this
+    _ = (C.d + 1) * η := by simp
+
+theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c - v) := by
+  unfold wLap
+  rw [← exp_add]
+  apply exp_le_exp.2
+  have h1 := C.l1_add_le' (c - v) v
+  rw [sub_add_cancel] at h1
+  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v) + C.l1 v := by exact_mod_cast h1
+  have h2 := C.l1_le_of_bound hv
+  have := C.αLap_nonneg
+  nlinarith
+
+theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c + v) := by
+  unfold wLap
+  rw [← exp_add]
+  apply exp_le_exp.2
+  have h1 := C.l1_add_le c v
+  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c + v) + C.l1 v := by exact_mod_cast h1
+  have h2 := C.l1_le_of_bound hv
+  have := C.αLap_nonneg
+  nlinarith
+
+end PolyCtx
+
+/-- `η = (d+1) 2^{(d+2)/2} G`, the sup-norm bound of Prop 2.2(1′) for `n = d + 1`. -/
+noncomputable def Params.etaR (P : Params) : ℝ :=
+  ((P.d + 1 : ℕ) : ℝ) * 2 ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) * (P.G : ℝ)
+
+theorem Params.etaR_nonneg (P : Params) : 0 ≤ P.etaR := by unfold Params.etaR; positivity
+
+/-- Size of `η` relative to `W` (`G ≈ e^{3Λ₂/₃}`, `W ≥ e^{7.995 Λ₂/₃}`). -/
+theorem eta_params : EvParams fun P => LargeN P.N ∧ 10 ≤ Lambda13 P.N ∧
+    P.etaR ≤ P.W / 1000 ∧ (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ P.W / 10 := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  have hl := hL.lam
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hlo : 32 * (P.Λ13h : ℝ) ≤ (P.Λ0 : ℝ) := by
+    unfold Params.Λ0; exact_mod_cast Nat.le_ceil (32 * P.Λ13h)
+  have hnn : (0 : ℚ) ≤ 32 * P.Λ13h := by
+    have : (0 : ℝ) ≤ 32 * (P.Λ13h : ℝ) := by linarith [hΛ.1, hΛ.2]
+    exact_mod_cast this
+  have hhi : (P.Λ0 : ℝ) < 32 * (P.Λ13h : ℝ) + 1 := by
+    unfold Params.Λ0; exact_mod_cast Nat.ceil_lt_add_one hnn
+  obtain ⟨hm, e2, -, -⟩ := Params.m_facts hP hL
+  have hW := Params.W_ge hP hL
+  have hU := hL.U
+  obtain ⟨hG1, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨-, hd⟩ := Params.d_near hP hL
+  have hΛ23 : (10 : ℝ) ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+    rw [e2]; nlinarith
+  have hlog : 1 < log (P.N : ℝ) := by linarith [hL.logN]
+  have hUL := Ups_mul_loglog hlog
+  have hll := hL.loglog
+  have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith
+  have h105 : 105 * Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    nlinarith [mul_le_mul_of_nonneg_left hll hU0]
+  set ℓ := Lambda23 (P.N : ℝ) with hℓ
+  have hΛ0ℓ : (P.Λ0 : ℝ) ≤ ℓ := by linarith
+  have hnℓ : ((P.d + 1 : ℕ) : ℝ) ≤ ℓ := by push_cast; linarith
+  have hGe : (P.G : ℝ) ≤ exp (3 * ℓ + 5) := by
+    have := (Real.log_le_iff_le_exp hG0).1 (by linarith : log (P.G : ℝ) ≤ 3 * ℓ + 5)
+    exact this
+  have hn0 : (0 : ℝ) ≤ ((P.d + 1 : ℕ) : ℝ) := by positivity
+  have hΛ00 : (0 : ℝ) ≤ P.Λ0 := by positivity
+  have h2pow : (2 : ℝ) ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) ≤ exp (ℓ + 1) := by
+    rw [Real.rpow_def_of_pos (by norm_num)]
+    apply exp_le_exp.2
+    have := Real.log_two_lt_d9
+    have h0 : 0 ≤ (((P.d + 1 : ℕ) : ℝ) + 1) / 2 := by positivity
+    nlinarith
+  have hexpℓ : ℓ ≤ exp ℓ := by linarith [add_one_le_exp ℓ]
+  have hA : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * ((P.d + 1 : ℕ) : ℝ) ≤ exp (3 * ℓ) := by
+    have h1 : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) ≤ exp ℓ * exp ℓ :=
+      mul_le_mul (hΛ0ℓ.trans hexpℓ) (hnℓ.trans hexpℓ) hn0 (exp_pos _).le
+    have h2 := mul_le_mul h1 (hnℓ.trans hexpℓ) hn0 (by positivity)
+    calc _ ≤ exp ℓ * exp ℓ * exp ℓ := h2
+      _ = exp (3 * ℓ) := by rw [← exp_add, ← exp_add]; ring_nf
+  have hprod : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ exp (7 * ℓ + 6) := by
+    have e : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR =
+        ((P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * ((P.d + 1 : ℕ) : ℝ)) *
+          2 ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) * (P.G : ℝ) := by
+      unfold Params.etaR; ring
+    rw [e]
+    have h3 := mul_le_mul hA h2pow (by positivity) (exp_pos _).le
+    have h4 := mul_le_mul h3 hGe (by positivity) (by positivity)
+    calc _ ≤ exp (3 * ℓ) * exp (ℓ + 1) * exp (3 * ℓ + 5) := h4
+      _ = exp (7 * ℓ + 6) := by rw [← exp_add, ← exp_add]; ring_nf
+  have hbig : 10 * exp (7 * ℓ + 6) ≤ exp (7.995 * ℓ) := by
+    have h1 : (10 : ℝ) ≤ exp (0.995 * ℓ - 6) := by
+      have := add_one_le_exp (0.995 * ℓ - 6); nlinarith [hΛ23, hl]
+    calc 10 * exp (7 * ℓ + 6) ≤ exp (0.995 * ℓ - 6) * exp (7 * ℓ + 6) :=
+          mul_le_mul_of_nonneg_right h1 (exp_pos _).le
+      _ = exp (7.995 * ℓ) := by rw [← exp_add]; ring_nf
+  have hmain : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ P.W / 10 := by linarith
+  have hΛ100 : (100 : ℝ) ≤ P.Λ0 := by linarith
+  have hn1 : (1 : ℝ) ≤ ((P.d + 1 : ℕ) : ℝ) := by
+    have : (1 : ℕ) ≤ P.d + 1 := by omega
+    exact_mod_cast this
+  have hη0 := P.etaR_nonneg
+  have hη : P.etaR ≤ P.W / 1000 := by
+    have : 100 * P.etaR ≤ (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR := by
+      have := mul_le_mul hΛ100 hn1 (by norm_num) hΛ00
+      nlinarith
+    linarith
+  exact ⟨hL, by linarith, hη, hmain⟩
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1′) for `Λ_{d+1}`). -/
+theorem short_rep_C (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
+    ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
+  obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH
+  have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
+  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hG1 : 1 ≤ C.P.G := by exact_mod_cast hG0
+  have hJ := Params.four_le_J hP hL
+  obtain ⟨hJd, -⟩ := Params.dJ hP hL
+  have hd2 : 2 ≤ C.d + 1 := by
+    have : C.d = C.P.d := rfl
+    omega
+  have hg1N : Nat.Coprime C.g₁ C.P.N := Nat.Coprime.coprime_dvd_left (dvd_mul_left _ _) hcopN
+  have hm : (C.P.N : ℤ) ∣ (C.g₁ : ℤ) * C.mN - C.g₀ := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    have h1 : ((C.mN : ℕ) : ZMod C.N) = (C.g₀ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹ := by
+      unfold mN; exact ZMod.natCast_zmod_val _
+    have h2 : (C.g₁ : ZMod C.N) * ((C.g₀ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹) = C.g₀ := by
+      rw [mul_left_comm, ZMod.coe_mul_inv_eq_one C.g₁ hg1N, mul_one]
+    rw [h1, h2, sub_self]
+  have hdd : C.d = C.P.d := rfl
+  have hbig : (C.P.N : ℤ) < 2 * (C.g₁ : ℤ) ^ (C.d + 1 - 1) := by
+    have h1 := Params.N_lt_G_pow hP hL
+    have h2 : C.P.G ^ (C.P.d - C.P.J - 4) ≤ C.g₁ ^ C.d :=
+      (Nat.pow_le_pow_right hG1 (by omega)).trans (Nat.pow_le_pow_left hGg1 _)
+    have h3 : C.P.N < C.g₁ ^ C.d := lt_of_lt_of_le h1 h2
+    have h4 : C.d + 1 - 1 = C.d := by omega
+    rw [h4]
+    have h5 : (C.P.N : ℤ) < (C.g₁ : ℤ) ^ C.d := by exact_mod_cast h3
+    nlinarith [pow_nonneg (Int.natCast_nonneg C.g₁) C.d]
+  obtain ⟨v, hdvd, hb⟩ := short_rep (n := C.d + 1) (C.P.N : ℤ) (C.P.G : ℤ) C.g₀ C.g₁ (C.mN : ℤ)
+    hd2 (by exact_mod_cast hG1)
+    ⟨by exact_mod_cast le_trans hG1 hGg0, by exact_mod_cast hg0G⟩
+    ⟨by exact_mod_cast le_trans hG1 hGg1, by exact_mod_cast hg1G⟩
+    (Nat.isCoprime_iff_coprime.2 hcop01) hm hbig (by exact_mod_cast hNpos) (t.val : ℤ)
+  refine ⟨v, ?_, fun i => ?_⟩
+  · show ((∑ i, v i * (C.mN : ℤ) ^ (i : ℕ) : ℤ) : ZMod C.N) = t
+    have := (ZMod.intCast_eq_intCast_iff_dvd_sub ((t.val : ℤ))
+      (∑ i, v i * (C.mN : ℤ) ^ (i : ℕ)) C.P.N).2 hdvd
+    rw [← this, Int.cast_natCast]
+    exact ZMod.natCast_zmod_val t
+  · have := hb i
+    unfold Params.etaR
+    simpa using this
+
+end PolyCtx
+
+/-- `Z₀(B̃) ≤ 2 N Z₀(L̃_N ∩ B̃)`: averaging over the `N` cosets of `Λ` by short shifts
+(`paper.txt:2441–2446`). -/
 theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 C.Bt ≤ 2 * P.N * C.Z0 C.LNBt := by
-  sorry
+  obtain ⟨N₀, hN₀⟩ := (eta_params.and tail_P0_linf).and tail_params
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  obtain ⟨⟨⟨hL, hl10, hη, hη2⟩, htail⟩, ⟨hW0, hΛlo, hWΛ, hd, hl⟩⟩ := hN₀ P hP hN
+  intro C hCP hH
+  subst hCP
+  classical
+  have htail := htail C rfl hH
+  have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
+  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
+  choose v hv hvb using fun t : ZMod C.N => C.short_rep_C hP hL hH ((C.rN : ZMod C.N) - t)
+  have hη0 := C.P.etaR_nonneg
+  have hΛ0pos : (0 : ℝ) < C.P.Λ0 := by linarith
+  have hE1 : C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) ≤ 1 / 10 := by
+    unfold PolyCtx.αLap
+    rw [div_mul_eq_mul_div, div_le_iff₀ hW0]
+    push_cast at hη2
+    nlinarith
+  have hE0' : 0 ≤ C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) := by
+    have := C.αLap_nonneg
+    positivity
+  have hE6 := exp_le_six_fifths hE0' hE1
+  have hEnn : 0 ≤ exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) := (exp_pos _).le
+  set Y : Finset C.Vec := C.Bt.filter fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W with hY
+  have hYsub : Y ⊆ C.Bt := Finset.filter_subset _ _
+  have hYX : ∀ y ∈ Y, y + v (C.polyHom y) ∈ C.LNBt := by
+    intro y hy
+    obtain ⟨hyB, hyW⟩ := Finset.mem_filter.1 hy
+    have hvb' := hvb (C.polyHom y)
+    refine Finset.mem_filter.2 ⟨C.mem_Bt_iff.2 (C.linf_le_iff.2 fun i => ?_), ?_⟩
+    · have h1 : (((y + v (C.polyHom y)) i).natAbs : ℝ) ≤
+          (y i).natAbs + (v (C.polyHom y) i).natAbs := by
+        simp only [Pi.add_apply]
+        exact_mod_cast Int.natAbs_add_le _ _
+      have h2 : ((y i).natAbs : ℝ) ≤ C.linf y := by exact_mod_cast C.natAbs_le_linf y i
+      have h3 : ((v (C.polyHom y) i).natAbs : ℝ) ≤ C.P.etaR := by
+        have := hvb' i
+        rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at this
+      exact_mod_cast (show (((y + v (C.polyHom y)) i).natAbs : ℝ) ≤ C.P.W by linarith)
+    · rw [PolyCtx.InLN_iff, map_add, hv]; ring
+  have hmain := avg_lower C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
+    (fun y t => C.wLap_shift_ge (hvb t)) C.LNBt Y hYX
+  have hLsub : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
+  rw [← C.Z0_eq_sum_w hYsub, ← C.Z0_eq_sum_w hLsub] at hmain
+  -- the part of `B̃` outside `Y`
+  have hsub : C.Bt \ Y ⊆ C.Bt.filter fun c => C.P.W < 2 * C.linf c := by
+    intro c hc
+    obtain ⟨hcB, hcY⟩ := Finset.mem_sdiff.1 hc
+    refine Finset.mem_filter.2 ⟨hcB, ?_⟩
+    have : ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) := fun h => hcY (Finset.mem_filter.2 ⟨hcB, h⟩)
+    have h2 : (C.P.W : ℝ) < 2 * (C.linf c : ℝ) := by
+      push_neg at this
+      have : (0 : ℝ) ≤ C.linf c := by positivity
+      linarith
+    exact_mod_cast h2
+  have hsplit : C.Z0 (C.Bt \ Y) + C.Z0 Y = C.Z0 C.Bt := Finset.sum_sdiff hYsub
+  have hX := C.Z0_Bt_pos
+  have hb1 : C.Z0 (C.Bt \ Y) ≤ C.Z0 C.Bt / 8 :=
+    (C.Z0_mono hsub).trans (htail.trans (by
+      have := L13_small (x := (C.P.N : ℝ)) (b := -15) hl10 (by norm_num)
+      nlinarith))
+  have hL0 := C.Z0_nonneg C.LNBt
+  have hE' : (C.P.N : ℝ) * exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) * C.Z0 C.LNBt ≤
+      (C.P.N : ℝ) * (6 / 5) * C.Z0 C.LNBt :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hE6 hNr.le) hL0
+  nlinarith
 
-/-- Tile comparison for the `ℓ¹`-tail set: `N Z₀(L̃_N ∩ {‖·‖₁ > W/4}) ≤ 2 Z₀(B̃ ∩ {‖·‖₁ > 0.24W})
-+ L_N(1/3, −30) Z₀(B̃)` (`paper.txt:2441–2446`). -/
+/-! #### Chernoff bound on a larger cube, and the tile comparison for the tails -/
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- The cube `[-R, R]^{d+1}`. -/
+def box (R : ℕ) : Finset C.Vec := Fintype.piFinset fun _ => Finset.Icc (-(R : ℤ)) R
+
+theorem sum_box_exp (R : ℕ) (b : ℝ) : ∑ c ∈ C.box R, exp (-b * (C.l1 c : ℝ)) =
+    (∑ x ∈ Finset.Icc (-(R : ℤ)) R, exp (-b * (x.natAbs : ℝ))) ^ (C.d + 1) := by
+  have h : ∀ c : C.Vec, exp (-b * (C.l1 c : ℝ)) = ∏ i, exp (-b * ((c i).natAbs : ℝ)) := by
+    intro c; unfold l1
+    rw [Nat.cast_sum, Finset.mul_sum, Real.exp_sum]
+  calc ∑ c ∈ C.box R, exp (-b * (C.l1 c : ℝ))
+      = ∑ c ∈ C.box R, ∏ i, exp (-b * ((c i).natAbs : ℝ)) := Finset.sum_congr rfl fun c _ => h c
+    _ = ∏ i : Fin (C.d + 1), ∑ x ∈ Finset.Icc (-(R : ℤ)) R, exp (-b * (x.natAbs : ℝ)) :=
+        (Finset.prod_univ_sum (fun _ => Finset.Icc (-(R : ℤ)) R)
+          fun _ x => exp (-b * (x.natAbs : ℝ))).symm
+    _ = _ := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+theorem wsum_le_chernoff (R : ℕ) {S : Finset C.Vec} (hS : S ⊆ C.box R) {β t : ℝ} (hβ : 0 ≤ β)
+    (ht : ∀ c ∈ S, t ≤ (C.l1 c : ℝ)) :
+    ∑ c ∈ S, C.wLap c ≤ exp (-β * t) *
+      (∑ x ∈ Finset.Icc (-(R : ℤ)) R,
+        exp (-(C.αLap - β) * (x.natAbs : ℝ))) ^ (C.d + 1) := by
+  rw [← C.sum_box_exp R (C.αLap - β)]
+  calc ∑ c ∈ S, C.wLap c
+      ≤ ∑ c ∈ S, exp (-β * t) * exp (-(C.αLap - β) * (C.l1 c : ℝ)) := by
+        refine Finset.sum_le_sum fun c hc => ?_
+        unfold wLap
+        rw [← exp_add]
+        apply exp_le_exp.2
+        have := mul_nonneg hβ (sub_nonneg.2 (ht c hc))
+        nlinarith
+    _ ≤ ∑ c ∈ C.box R, exp (-β * t) * exp (-(C.αLap - β) * (C.l1 c : ℝ)) :=
+        Finset.sum_le_sum_of_subset_of_nonneg hS fun c _ _ => by positivity
+    _ = _ := by rw [← Finset.mul_sum]
+
+theorem wsum_tail_final (R : ℕ) {S : Finset C.Vec} (hS : S ⊆ C.box R) {β t K : ℝ}
+    (hβ0 : 0 ≤ β) (hβα : β < C.αLap) (ht : ∀ c ∈ S, t ≤ (C.l1 c : ℝ)) (hK0 : 0 ≤ K)
+    (hK : 20 * C.αLap ≤ 9 * K * (C.αLap - β)) (hα1 : C.αLap ≤ 1 / 10)
+    (hW : exp (-(C.αLap * C.P.W)) ≤ 1 / 20) :
+    ∑ c ∈ S, C.wLap c ≤ exp (-β * t) * K ^ (C.d + 1) * C.Z0 C.Bt := by
+  have hα0 : 0 < C.αLap := by linarith
+  have hγ : 0 < C.αLap - β := by linarith
+  have hT := geom_upper hγ (by linarith) R
+  have hSf := geom_lower hα0 hα1 C.P.W hW
+  have hTK := ratio_le hα0 hγ hK0 hT hSf hK
+  have hT0 : 0 ≤ ∑ x ∈ Finset.Icc (-(R : ℤ)) R, exp (-(C.αLap - β) * (x.natAbs : ℝ)) :=
+    Finset.sum_nonneg fun _ _ => (exp_pos _).le
+  calc ∑ c ∈ S, C.wLap c ≤ _ := C.wsum_le_chernoff R hS hβ0 ht
+    _ ≤ exp (-β * t) * (K * ∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W,
+          exp (-C.αLap * (x.natAbs : ℝ))) ^ (C.d + 1) :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hT0 hTK _) (exp_pos _).le
+    _ = exp (-β * t) * K ^ (C.d + 1) * C.Z0 C.Bt := by
+        rw [C.Z0_Bt_eq, mul_pow, mul_assoc]
+
+end PolyCtx
+
+/-- The tile comparison for the `ℓ¹`- and `ℓ^∞`-tail sets of `P_Lap` (`paper.txt:2441–2447`):
+averaging over the `N` cosets of `Λ` by short shifts, with the boundary layer
+`{‖c̃‖_∞ > W − η}` handled on the larger cube `[−W−η, W+η]^{d+1}`. -/
+theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    (P.N * C.Z0 (C.LNBt.filter fun c => P.W < 4 * C.l1 c) ≤
+      2 * C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) + L13 P.N (-30) * C.Z0 C.Bt) ∧
+    (P.N * C.Z0 (C.LNBt.filter fun c => 8 * C.linf c > 5 * P.W) ≤
+      2 * C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) + L13 P.N (-30) * C.Z0 C.Bt) := by
+  obtain ⟨N₀, hN₀⟩ := eta_params.and tail_params
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  obtain ⟨⟨hL, hl10, hη, hη2⟩, ⟨hW0, hΛlo, hWΛ, hd, hl⟩⟩ := hN₀ P hP hN
+  intro C hCP hH
+  subst hCP
+  classical
+  have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
+  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
+  choose v hv hvb using fun t : ZMod C.N => C.short_rep_C hP hL hH ((C.rN : ZMod C.N) - t)
+  have hη0 := C.P.etaR_nonneg
+  have hΛ0pos : (0 : ℝ) < C.P.Λ0 := by linarith
+  have hα0 : 0 < C.αLap := div_pos hΛ0pos hW0
+  have hαW : C.αLap * C.P.W = C.P.Λ0 := by
+    unfold PolyCtx.αLap; exact div_mul_cancel₀ _ hW0.ne'
+  have hα1 : C.αLap ≤ 1 / 10 := by
+    unfold PolyCtx.αLap; rw [div_le_iff₀ hW0]; linarith
+  have hexpW : exp (-(C.αLap * C.P.W)) ≤ 1 / 20 := by
+    rw [hαW]; exact exp_neg_le_of (by linarith)
+  have hd' : ((C.d : ℕ) : ℝ) + 1 ≤ Lambda13 (C.P.N : ℝ) / 200 + 3 := hd
+  have hE1 : C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) ≤ 1 / 10 := by
+    unfold PolyCtx.αLap
+    rw [div_mul_eq_mul_div, div_le_iff₀ hW0]
+    push_cast at hη2
+    nlinarith
+  have hd0 : (0 : ℝ) ≤ C.d := by positivity
+  have hαη : C.αLap * C.P.etaR ≤ 1 / 10 := by
+    nlinarith [mul_nonneg (mul_nonneg C.αLap_nonneg hd0) hη0]
+  have hnη : ((C.d : ℝ) + 1) * C.P.etaR ≤ C.P.W / 1000 := by
+    push_cast at hη2
+    have h1 : 100 * (((C.d : ℝ) + 1) * C.P.etaR) ≤
+        (C.P.Λ0 : ℝ) * (((C.d : ℝ) + 1) * C.P.etaR) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    nlinarith
+  have hE0' : 0 ≤ C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) := by
+    have := C.αLap_nonneg
+    positivity
+  have hE6 := exp_le_six_fifths hE0' hE1
+  have hEnn : 0 ≤ exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) := (exp_pos _).le
+  have hLsub : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
+  -- natural-number version of `η`
+  have hηN : C.P.etaR ≤ (⌈C.P.etaR⌉₊ : ℝ) := Nat.le_ceil _
+  have hηN1 : ((⌈C.P.etaR⌉₊ : ℕ) : ℝ) < C.P.etaR + 1 := Nat.ceil_lt_add_one hη0
+  set ηN : ℕ := ⌈C.P.etaR⌉₊ with hηNdef
+  have hvN : ∀ t i, (v t i).natAbs ≤ ηN := by
+    intro t i
+    have h := hvb t i
+    rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at h
+    exact_mod_cast h.trans hηN
+  have hvR : ∀ t i, ((v t i).natAbs : ℝ) ≤ C.P.etaR := by
+    intro t i
+    have h := hvb t i
+    rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at h
+  -- shifted points stay in `B̃` when `‖c̃‖_∞ + η ≤ W`
+  have hshift_mem : ∀ (c : C.Vec) (t : ZMod C.N), c ∈ C.Bt → (C.linf c : ℝ) + C.P.etaR ≤ C.P.W →
+      c - v t ∈ C.Bt := by
+    intro c t hcB hcW
+    refine C.mem_Bt_iff.2 (C.linf_le_iff.2 fun i => ?_)
+    have h1 : (((c - v t) i).natAbs : ℝ) ≤ (c i).natAbs + (v t i).natAbs := by
+      simp only [Pi.sub_apply]
+      exact_mod_cast Int.natAbs_sub_le _ _
+    have h2 : ((c i).natAbs : ℝ) ≤ C.linf c := by exact_mod_cast C.natAbs_le_linf c i
+    have h3 := hvR t i
+    exact_mod_cast (show (((c - v t) i).natAbs : ℝ) ≤ C.P.W by linarith)
+  have hlinf_v : ∀ t, C.linf (v t) ≤ ηN := fun t => C.linf_le_iff.2 (hvN t)
+  -- boundary layer: `N Σ_{L̃_N \ Y} w ≤ L_N(1/3, -31) Z₀(B̃)`
+  have hbd : (C.P.N : ℝ) * C.Z0 (C.LNBt.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W)) ≤
+      L13 C.P.N (-30) * C.Z0 C.Bt := by
+    set X2 := C.LNBt.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) with hX2
+    set Y2 := (C.box (C.P.W + ηN)).filter fun c => C.P.W < C.linf c + 2 * ηN with hY2
+    have hX2B : X2 ⊆ C.Bt := (Finset.filter_subset _ _).trans hLsub
+    have hmain := avg_upper C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
+      (fun c t => C.wLap_shift_le (hvb t)) X2 Y2
+      (fun c hc => (C.InLN_iff c).1 (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).2)
+      (by
+        intro c hc t
+        obtain ⟨hcL, hcnot⟩ := Finset.mem_filter.1 hc
+        obtain ⟨hcB, -⟩ := Finset.mem_filter.1 hcL
+        refine Finset.mem_filter.2 ⟨?_, ?_⟩
+        · refine Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2 ?_
+          have hci : (c i).natAbs ≤ C.P.W := C.linf_le_iff.1 (C.mem_Bt_iff.1 hcB) i
+          have hvi := hvN t i
+          simp only [Pi.sub_apply]
+          omega
+        · have h1 : C.linf c ≤ C.linf (c - v t) + C.linf (v t) := by
+            have := C.linf_add_le (c - v t) (v t)
+            rwa [sub_add_cancel] at this
+          have h2 : C.P.W < C.linf c + ηN := by
+            have h3 : (C.P.W : ℝ) < C.linf c + ηN := by
+              push_neg at hcnot; linarith
+            exact_mod_cast h3
+          have := hlinf_v t
+          omega)
+    rw [← C.Z0_eq_sum_w hX2B] at hmain
+    have hY2sub : Y2 ⊆ C.box (C.P.W + ηN) := Finset.filter_subset _ _
+    have hbound := C.wsum_tail_final (C.P.W + ηN) hY2sub (β := 63 / 64 * C.αLap)
+      (t := (C.P.W : ℝ) - 2 * ηN) (K := 143) (by linarith) (by linarith) (fun c hc => by
+        have h1 := (Finset.mem_filter.1 hc).2
+        have h2 : (C.P.W : ℝ) < C.linf c + 2 * ηN := by exact_mod_cast h1
+        have h3 : (C.linf c : ℝ) ≤ C.l1 c := by exact_mod_cast C.linf_le_l1 c
+        linarith) (by norm_num) (by linarith) hα1 hexpW
+    have h143 : (143 : ℝ) ≤ exp 5 := by
+      have h := Real.exp_one_gt_d9
+      have : exp 5 = exp 1 ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+      rw [this]
+      calc (143 : ℝ) ≤ 2.7 ^ 5 := by norm_num
+        _ ≤ _ := pow_le_pow_left₀ (by norm_num) (by linarith) 5
+    have h143n : (143 : ℝ) ^ (C.d + 1) ≤ exp ((C.d + 1 : ℕ) * 5) := by
+      rw [Real.exp_nat_mul]
+      exact pow_le_pow_left₀ (by norm_num) h143 _
+    have hA : -(63 / 64 * C.αLap) * ((C.P.W : ℝ) - 2 * ηN) =
+        -(63 / 64) * C.P.Λ0 + 63 / 32 * (C.αLap * ηN) := by
+      rw [← hαW]; ring
+    have hαηN : C.αLap * ηN ≤ 1 / 5 := by
+      nlinarith [mul_le_mul_of_nonneg_left hηN1.le hα0.le]
+    have hexp : exp (-(63 / 64 * C.αLap) * ((C.P.W : ℝ) - 2 * ηN)) * 143 ^ (C.d + 1) ≤
+        L13 C.P.N (-31) := by
+      rw [hA]
+      calc exp (-(63 / 64) * C.P.Λ0 + 63 / 32 * (C.αLap * ηN)) * 143 ^ (C.d + 1)
+          ≤ exp (-(63 / 64) * C.P.Λ0 + 63 / 32 * (C.αLap * ηN)) * exp ((C.d + 1 : ℕ) * 5) :=
+            mul_le_mul_of_nonneg_left h143n (exp_pos _).le
+        _ = exp (-(63 / 64) * C.P.Λ0 + 63 / 32 * (C.αLap * ηN) + (C.d + 1 : ℕ) * 5) :=
+            (exp_add _ _).symm
+        _ ≤ L13 C.P.N (-31) := by
+            unfold L13
+            apply exp_le_exp.2
+            push_cast
+            nlinarith
+    have h31 : L13 C.P.N (-31) ≤ L13 C.P.N (-30) / 8 := L13_le_frac hl10 (by norm_num)
+    have hL30 : 0 ≤ L13 C.P.N (-30) := (L13_pos _ _).le
+    have hZB := C.Z0_Bt_pos
+    have hexp' : exp (-(63 / 64 * C.αLap) * ((C.P.W : ℝ) - 2 * ηN)) * 143 ^ (C.d + 1) * C.Z0 C.Bt ≤
+        L13 C.P.N (-30) / 8 * C.Z0 C.Bt :=
+      mul_le_mul_of_nonneg_right (hexp.trans h31) hZB.le
+    have hE' : (C.P.N : ℝ) * C.Z0 X2 ≤ 6 / 5 * (L13 C.P.N (-30) / 8 * C.Z0 C.Bt) := by
+      calc (C.P.N : ℝ) * C.Z0 X2 ≤ exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) *
+            ∑ y ∈ Y2, C.wLap y := hmain
+        _ ≤ 6 / 5 * ∑ y ∈ Y2, C.wLap y :=
+            mul_le_mul_of_nonneg_right hE6 (Finset.sum_nonneg fun y _ => C.wLap_nonneg y)
+        _ ≤ 6 / 5 * (L13 C.P.N (-30) / 8 * C.Z0 C.Bt) :=
+            mul_le_mul_of_nonneg_left (hbound.trans hexp') (by norm_num)
+    have : 0 ≤ L13 C.P.N (-30) * C.Z0 C.Bt := mul_nonneg hL30 hZB.le
+    nlinarith
+  -- the good part: shifts stay inside `B̃`
+  refine ⟨?_, ?_⟩
+  · set X := C.LNBt.filter fun c => C.P.W < 4 * C.l1 c with hX
+    set X1 := X.filter fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W with hX1
+    set Xb := X.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) with hXb
+    set Y1 := C.Bt.filter fun c => 24 * C.P.W < 100 * C.l1 c with hY1
+    have hXB : X ⊆ C.Bt := (Finset.filter_subset _ _).trans hLsub
+    have hX1B : X1 ⊆ C.Bt := (Finset.filter_subset _ _).trans hXB
+    have hY1B : Y1 ⊆ C.Bt := Finset.filter_subset _ _
+    have hmain := avg_upper C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
+      (fun c t => C.wLap_shift_le (hvb t)) X1 Y1
+      (fun c hc => (C.InLN_iff c).1 (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
+      (by
+        intro c hc t
+        obtain ⟨hcX, hcW⟩ := Finset.mem_filter.1 hc
+        obtain ⟨hcL, hc4⟩ := Finset.mem_filter.1 hcX
+        obtain ⟨hcB, -⟩ := Finset.mem_filter.1 hcL
+        refine Finset.mem_filter.2 ⟨hshift_mem c t hcB hcW, ?_⟩
+        have h1 := C.l1_add_le' (c - v t) (v t)
+        rw [sub_add_cancel] at h1
+        have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v t) + C.l1 (v t) := by exact_mod_cast h1
+        have h2 := C.l1_le_of_bound (hvb t)
+        have h4 : (C.P.W : ℝ) < 4 * C.l1 c := by exact_mod_cast hc4
+        have : (24 : ℝ) * C.P.W < 100 * (C.l1 (c - v t) : ℝ) := by
+          linarith
+        exact_mod_cast this)
+    rw [← C.Z0_eq_sum_w hX1B, ← C.Z0_eq_sum_w hY1B] at hmain
+    have hsplit : C.Z0 X = C.Z0 X1 + C.Z0 Xb :=
+      (Finset.sum_filter_add_sum_filter_not X (fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W)
+        C.GLap).symm
+    have hXbsub : Xb ⊆ C.LNBt.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) := by
+      intro c hc
+      obtain ⟨hcX, hcn⟩ := Finset.mem_filter.1 hc
+      exact Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hcX).1, hcn⟩
+    have hZ1 : 0 ≤ C.Z0 Y1 := C.Z0_nonneg _
+    have hZb := C.Z0_mono hXbsub
+    have hE' : (C.P.N : ℝ) * C.Z0 X1 ≤ 6 / 5 * C.Z0 Y1 :=
+      hmain.trans (mul_le_mul_of_nonneg_right hE6 hZ1)
+    rw [hsplit, mul_add]
+    linarith [mul_le_mul_of_nonneg_left hZb hNr.le]
+  · set X := C.LNBt.filter fun c => 8 * C.linf c > 5 * C.P.W with hX
+    set X1 := X.filter fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W with hX1
+    set Xb := X.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) with hXb
+    set Y1 := C.Bt.filter fun c => C.P.W < 2 * C.linf c with hY1
+    have hXB : X ⊆ C.Bt := (Finset.filter_subset _ _).trans hLsub
+    have hX1B : X1 ⊆ C.Bt := (Finset.filter_subset _ _).trans hXB
+    have hY1B : Y1 ⊆ C.Bt := Finset.filter_subset _ _
+    have hmain := avg_upper C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
+      (fun c t => C.wLap_shift_le (hvb t)) X1 Y1
+      (fun c hc => (C.InLN_iff c).1 (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
+      (by
+        intro c hc t
+        obtain ⟨hcX, hcW⟩ := Finset.mem_filter.1 hc
+        obtain ⟨hcL, hc8⟩ := Finset.mem_filter.1 hcX
+        obtain ⟨hcB, -⟩ := Finset.mem_filter.1 hcL
+        refine Finset.mem_filter.2 ⟨hshift_mem c t hcB hcW, ?_⟩
+        have h1 : C.linf c ≤ C.linf (c - v t) + C.linf (v t) := by
+          have := C.linf_add_le (c - v t) (v t)
+          rwa [sub_add_cancel] at this
+        have h2 := hlinf_v t
+        have hWbig : (8 : ℝ) * C.P.etaR + 8 ≤ C.P.W := by
+          have : (1000 : ℝ) ≤ C.P.W := by linarith
+          linarith
+        have h3 : (C.linf c : ℝ) ≤ C.linf (c - v t) + ηN := by
+          have : (C.linf c : ℝ) ≤ (C.linf (c - v t) : ℝ) + (C.linf (v t) : ℝ) := by
+            exact_mod_cast h1
+          have h4 : (C.linf (v t) : ℝ) ≤ ηN := by exact_mod_cast h2
+          linarith
+        have h8 : (5 : ℝ) * C.P.W < 8 * C.linf c := by exact_mod_cast hc8
+        have : (C.P.W : ℝ) < 2 * (C.linf (c - v t) : ℝ) := by linarith
+        exact_mod_cast this)
+    rw [← C.Z0_eq_sum_w hX1B, ← C.Z0_eq_sum_w hY1B] at hmain
+    have hsplit : C.Z0 X = C.Z0 X1 + C.Z0 Xb :=
+      (Finset.sum_filter_add_sum_filter_not X (fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W)
+        C.GLap).symm
+    have hXbsub : Xb ⊆ C.LNBt.filter fun c => ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) := by
+      intro c hc
+      obtain ⟨hcX, hcn⟩ := Finset.mem_filter.1 hc
+      exact Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hcX).1, hcn⟩
+    have hZ1 : 0 ≤ C.Z0 Y1 := C.Z0_nonneg _
+    have hZb := C.Z0_mono hXbsub
+    have hE' : (C.P.N : ℝ) * C.Z0 X1 ≤ 6 / 5 * C.Z0 Y1 :=
+      hmain.trans (mul_le_mul_of_nonneg_right hE6 hZ1)
+    rw [hsplit, mul_add]
+    linarith [mul_le_mul_of_nonneg_left hZb hNr.le]
+
+/-- Tile comparison for the `ℓ¹`-tail set (`paper.txt:2441–2446`). -/
 theorem LN_tail_l1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     P.N * C.Z0 (C.LNBt.filter fun c => P.W < 4 * C.l1 c) ≤
-      2 * C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) + L13 P.N (-30) * C.Z0 C.Bt := by
-  sorry
+      2 * C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) + L13 P.N (-30) * C.Z0 C.Bt :=
+  LN_tails_all.mono fun _ _ h C hCP hH => (h C hCP hH).1
 
 /-- Tile comparison for the `ℓ^∞`-tail set (`paper.txt:2446–2447`). -/
 theorem LN_tail_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     P.N * C.Z0 (C.LNBt.filter fun c => 8 * C.linf c > 5 * P.W) ≤
-      2 * C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) + L13 P.N (-30) * C.Z0 C.Bt := by
-  sorry
+      2 * C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) + L13 P.N (-30) * C.Z0 C.Bt :=
+  LN_tails_all.mono fun _ _ h C hCP hH => (h C hCP hH).2
+
+/-! #### L4.2(2): analytic steps (sorried) -/
 
 /-- **L4.2(2)**, global tails of `P₀` and `P_Lap`. -/
 theorem lemma_4_2_2_tails : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
