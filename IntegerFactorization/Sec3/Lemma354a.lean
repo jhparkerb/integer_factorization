@@ -703,15 +703,6 @@ open MeasureTheory
 /-- `ψ̂(it) = ∫₀^∞ ψ(u) u^{it−1} du`. -/
 noncomputable def mel (ψ : ℝ → ℝ) (t : ℝ) : ℂ := mellin (fun u => (ψ u : ℂ)) (Complex.I * t)
 
-theorem natCast_prod_cpow {ι : Type*} (s : Finset ι) (f : ι → ℕ) (r : ℂ) :
-    ((∏ i ∈ s, f i : ℕ) : ℂ) ^ r = ∏ i ∈ s, ((f i : ℕ) : ℂ) ^ r := by
-  classical
-  refine Finset.induction_on s ?_ ?_
-  · simp
-  · intro a s ha ih
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul,
-      Complex.natCast_mul_natCast_cpow, ih]
-
 theorem chi_natCast_prod {m : ℕ} (χ : DirichletCharacter ℂ m) {ι : Type*} (s : Finset ι)
     (f : ι → ℕ) : χ ((∏ i ∈ s, f i : ℕ) : ZMod m) = ∏ i ∈ s, χ ((f i : ℕ) : ZMod m) := by
   classical
