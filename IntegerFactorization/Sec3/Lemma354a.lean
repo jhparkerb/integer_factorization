@@ -3258,8 +3258,10 @@ theorem lemma_3_5_4a_step_prin (hC : ClassicalInputs) : EvParams fun P =>
   have hc := (hcont y₁ u₀ hA.1.1 (z₀ : ℝ) hz0 hA.1.2.2.2 (X0 z₀ R mAP) (H mAP R)
     (by
       rw [abs_le]
+      have hH2' : H mAP R = 2 * (mAP * R) := by unfold H; ring
       unfold X0 at hXe hhi ⊢
-      constructor <;> nlinarith [mul_nonneg he0.le hz0.le])
+      constructor <;> linarith only [hhi, hH2', hmR, mul_nonneg hmR he0.le,
+        mul_nonneg he0.le hz0.le])
     hHpos (by linarith)).2
   have hν0 : 0 ≤ nu z₀ y₁ u₀ := nu_nonneg _ _ _
   have h1 := abs_le.1 (hedge y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ)
@@ -3947,7 +3949,7 @@ theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
             (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
-      simp only [Nat.cast_mul, MulChar.map_mul]
+      simp only [Nat.cast_mul, map_mul]
       ring
     rw [hfac, norm_mul]
     calc _ ≤ 1 * ‖∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), χ (k : ZMod (m' z₀ mAP)) *
