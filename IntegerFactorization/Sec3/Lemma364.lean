@@ -28,13 +28,10 @@ open Real
 theorem markov_count {α : Type*} (I : Finset α) (p : α → Prop) [DecidablePred p] (f : α → ℝ)
     (hf : ∀ x ∈ I, 0 ≤ f x) (t : ℝ) (ht : ∀ x ∈ I, p x → t ≤ f x) :
     t * ((I.filter p).card : ℝ) ≤ ∑ x ∈ I, f x := by
-  calc t * ((I.filter p).card : ℝ) = ∑ x ∈ I.filter p, t := by
-        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-    _ ≤ ∑ x ∈ I.filter p, f x :=
-        Finset.sum_le_sum fun x hx => ht x (Finset.mem_filter.1 hx).1 (Finset.mem_filter.1 hx).2
-    _ ≤ ∑ x ∈ I, f x :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-          fun x hx _ => hf x hx
+  rw [mul_comm, ← nsmul_eq_mul]
+  exact (Finset.card_nsmul_le_sum _ _ t fun x hx =>
+    ht x (Finset.mem_filter.1 hx).1 (Finset.mem_filter.1 hx).2).trans
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun x hx _ => hf x hx)
 
 namespace Params
 
@@ -136,29 +133,20 @@ theorem eq_of_cross_eq_zero {w w' : ℤ × ℤ} (h1 : 0 ≤ w.1) (h2 : 0 ≤ w.2
       exact mul_right_cancel₀ h0' (by linarith)
     exact Prod.ext ha this.symm
 
-/-- Two primitive points of `Λ_{q,r_q} ∩ B_q` on the line `m ∣ a g₁ − b g₀` coincide when
-`32 · qm > 5E_q²` (the second half of (3.2)). -/
-theorem latBoxPrim_eq_of_dvd {q rq g₀ g₁ m : ℕ} {w w' : ℤ × ℤ}
+/-- Core of (3.2): two primitive points of `Λ_{q,r_q} ∩ B_q` whose cross product is divisible
+by `m` coincide when `32 · qm > 5E_q²`. -/
+theorem latBoxPrim_eq_of_cross_dvd {q rq m : ℕ} {w w' : ℤ × ℤ}
     (hw : w ∈ P.latBoxPrim q rq) (hw' : w' ∈ P.latBoxPrim q rq)
-    (hmq : Nat.Coprime m q) (hmg : Nat.Coprime m g₁)
-    (hd : (m : ℤ) ∣ w.1 * g₁ - w.2 * g₀) (hd' : (m : ℤ) ∣ w'.1 * g₁ - w'.2 * g₀)
+    (hmq : Nat.Coprime m q) (hm : (m : ℤ) ∣ w'.2 * w.1 - w.2 * w'.1)
     (hbig : 5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ)) : w = w' := by
   simp only [latBoxPrim, latBox, Finset.mem_filter] at hw hw'
   obtain ⟨⟨hB, hL⟩, hp⟩ := hw
   obtain ⟨⟨hB', hL'⟩, hp'⟩ := hw'
   have hdet := Bq_det_bound hB hB'
   set δ := w'.2 * w.1 - w.2 * w'.1 with hδ
-  -- `q ∣ δ`
   have hq : (q : ℤ) ∣ δ := by
     obtain ⟨k, hk⟩ := hL; obtain ⟨k', hk'⟩ := hL'
     exact ⟨w'.2 * k - w.2 * k', by rw [hδ]; linear_combination w'.2 * hk - w.2 * hk'⟩
-  -- `m ∣ δ`
-  have hm : (m : ℤ) ∣ δ := by
-    have h1 : (m : ℤ) ∣ g₁ * δ := by
-      have : (g₁ : ℤ) * δ = w'.2 * (w.1 * g₁ - w.2 * g₀) - w.2 * (w'.1 * g₁ - w'.2 * g₀) := by
-        rw [hδ]; ring
-      rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
-    exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmg)).dvd_of_dvd_mul_left h1
   have hqm : ((q * m : ℕ) : ℤ) ∣ δ := by
     push_cast
     exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmq.symm)).mul_dvd hq hm
@@ -170,43 +158,40 @@ theorem latBoxPrim_eq_of_dvd {q rq g₀ g₁ m : ℕ} {w w' : ℤ × ℤ}
   exact eq_of_cross_eq_zero (Bq_nonneg hB).1 (Bq_nonneg hB).2 (Bq_nonneg hB').1
     (Bq_nonneg hB').2 hp hp' hδ0
 
+/-- Two primitive points of `Λ_{q,r_q} ∩ B_q` on the line `m ∣ a g₁ − b g₀` coincide when
+`32 · qm > 5E_q²` (the second half of (3.2)). -/
+theorem latBoxPrim_eq_of_dvd {q rq g₀ g₁ m : ℕ} {w w' : ℤ × ℤ}
+    (hw : w ∈ P.latBoxPrim q rq) (hw' : w' ∈ P.latBoxPrim q rq)
+    (hmq : Nat.Coprime m q) (hmg : Nat.Coprime m g₁)
+    (hd : (m : ℤ) ∣ w.1 * g₁ - w.2 * g₀) (hd' : (m : ℤ) ∣ w'.1 * g₁ - w'.2 * g₀)
+    (hbig : 5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ)) : w = w' := by
+  refine P.latBoxPrim_eq_of_cross_dvd hw hw' hmq ?_ hbig
+  have h1 : (m : ℤ) ∣ g₁ * (w'.2 * w.1 - w.2 * w'.1) := by
+    have : (g₁ : ℤ) * (w'.2 * w.1 - w.2 * w'.1) =
+        w'.2 * (w.1 * g₁ - w.2 * g₀) - w.2 * (w'.1 * g₁ - w'.2 * g₀) := by ring
+    rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
+  exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmg)).dvd_of_dvd_mul_left h1
+
 /-- (3.2) with a general line `m ∣ u a − v b`, `gcd(u, v) = 1`. -/
 theorem latBoxPrim_eq_of_dvd' {q rq m : ℕ} {u v : ℤ} {w w' : ℤ × ℤ}
     (hw : w ∈ P.latBoxPrim q rq) (hw' : w' ∈ P.latBoxPrim q rq)
     (hmq : Nat.Coprime m q) (huv : IsCoprime u v)
     (hd : (m : ℤ) ∣ u * w.1 - v * w.2) (hd' : (m : ℤ) ∣ u * w'.1 - v * w'.2)
     (hbig : 5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ)) : w = w' := by
-  simp only [latBoxPrim, latBox, Finset.mem_filter] at hw hw'
-  obtain ⟨⟨hB, hL⟩, hp⟩ := hw
-  obtain ⟨⟨hB', hL'⟩, hp'⟩ := hw'
-  have hdet := Bq_det_bound hB hB'
-  set δ := w'.2 * w.1 - w.2 * w'.1 with hδ
-  have hq : (q : ℤ) ∣ δ := by
-    obtain ⟨k, hk⟩ := hL; obtain ⟨k', hk'⟩ := hL'
-    exact ⟨w'.2 * k - w.2 * k', by rw [hδ]; linear_combination w'.2 * hk - w.2 * hk'⟩
-  have hm : (m : ℤ) ∣ δ := by
-    have hu : (m : ℤ) ∣ u * δ := by
-      have : u * δ = w'.2 * (u * w.1 - v * w.2) - w.2 * (u * w'.1 - v * w'.2) := by
-        rw [hδ]; ring
-      rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
-    have hv : (m : ℤ) ∣ v * δ := by
-      have : v * δ = w'.1 * (u * w.1 - v * w.2) - w.1 * (u * w'.1 - v * w'.2) := by
-        rw [hδ]; ring
-      rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
-    obtain ⟨x, y, hxy⟩ := huv
-    have : δ = x * (u * δ) + y * (v * δ) := by
-      calc δ = (x * u + y * v) * δ := by rw [hxy, one_mul]
-        _ = _ := by ring
-    rw [this]; exact dvd_add (dvd_mul_of_dvd_right hu _) (dvd_mul_of_dvd_right hv _)
-  have hqm : ((q * m : ℕ) : ℤ) ∣ δ := by
-    push_cast
-    exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmq.symm)).mul_dvd hq hm
-  have hδ0 : δ = 0 := by
-    by_contra h0
-    have := Int.le_of_dvd (abs_pos.2 h0) ((dvd_abs _ _).2 hqm)
-    linarith
-  exact eq_of_cross_eq_zero (Bq_nonneg hB).1 (Bq_nonneg hB).2 (Bq_nonneg hB').1
-    (Bq_nonneg hB').2 hp hp' hδ0
+  refine P.latBoxPrim_eq_of_cross_dvd hw hw' hmq ?_ hbig
+  have hu : (m : ℤ) ∣ u * (w'.2 * w.1 - w.2 * w'.1) := by
+    have : u * (w'.2 * w.1 - w.2 * w'.1) =
+        w'.2 * (u * w.1 - v * w.2) - w.2 * (u * w'.1 - v * w'.2) := by ring
+    rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
+  have hv : (m : ℤ) ∣ v * (w'.2 * w.1 - w.2 * w'.1) := by
+    have : v * (w'.2 * w.1 - w.2 * w'.1) =
+        w'.1 * (u * w.1 - v * w.2) - w.1 * (u * w'.1 - v * w'.2) := by ring
+    rw [this]; exact dvd_sub (dvd_mul_of_dvd_right hd _) (dvd_mul_of_dvd_right hd' _)
+  obtain ⟨x, y, hxy⟩ := huv
+  have : w'.2 * w.1 - w.2 * w'.1 =
+      x * (u * (w'.2 * w.1 - w.2 * w'.1)) + y * (v * (w'.2 * w.1 - w.2 * w'.1)) := by
+    linear_combination (-(w'.2 * w.1 - w.2 * w'.1)) * hxy
+  rw [this]; exact dvd_add (dvd_mul_of_dvd_right hu _) (dvd_mul_of_dvd_right hv _)
 
 /-- `5E_q² < 32 q m` once `m ≥ e^{4Λ̂}`. -/
 theorem five_Efun_sq_lt (hP : P.Spec) (hL1 : 1 ≤ (P.Λ13h : ℝ)) {q m : ℕ} (hq : q.Prime)
@@ -924,22 +909,32 @@ end Params
 
 /-! ### Union bounds over `t < r` -/
 
+/-- Core union bound: if `{w ∈ A | q w}` is covered by the `p f`-fibres over `I`, each of size
+`≤ c`, then it has at most `|I| · c` elements. -/
+theorem card_filter_le_of_cover {α β : Type*} [DecidableEq α] (A : Finset α) (I : Finset β)
+    (q : α → Prop) (p : β → α → Prop) [DecidablePred q] [∀ f, DecidablePred (p f)] (c : ℝ)
+    (hcov : ∀ w ∈ A, q w → ∃ f ∈ I, p f w)
+    (h : ∀ f ∈ I, (((A.filter (p f)).card : ℕ) : ℝ) ≤ c) :
+    (((A.filter q).card : ℕ) : ℝ) ≤ I.card * c := by
+  have hsub : A.filter q ⊆ I.biUnion (fun f => A.filter (p f)) := by
+    intro w hw
+    obtain ⟨hwA, hq⟩ := Finset.mem_filter.1 hw
+    obtain ⟨f, hf, hp⟩ := hcov w hwA hq
+    exact Finset.mem_biUnion.2 ⟨f, hf, Finset.mem_filter.2 ⟨hwA, hp⟩⟩
+  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+  have h1' : (((A.filter q).card : ℕ) : ℝ) ≤ ∑ f ∈ I, (((A.filter (p f)).card : ℕ) : ℝ) := by
+    exact_mod_cast h1
+  calc _ ≤ _ := h1'
+    _ ≤ ∑ f ∈ I, c := Finset.sum_le_sum h
+    _ = I.card * c := by simp
+
 /-- Union bound: `#{w ∈ A : ∃ t, p t w} ≤ r · c` if each `t` deletes at most `c`. -/
 theorem card_filter_exists_le {α : Type*} [DecidableEq α] (A : Finset α) (r : ℕ)
     (p : Fin r → α → Prop) [∀ t, DecidablePred (p t)] [DecidablePred fun w => ∃ t, p t w]
     (c : ℝ) (h : ∀ t, (((A.filter (p t)).card : ℕ) : ℝ) ≤ c) :
     (((A.filter fun w => ∃ t, p t w).card : ℕ) : ℝ) ≤ r * c := by
-  have hsub : A.filter (fun w => ∃ t, p t w) ⊆
-      Finset.univ.biUnion (fun t : Fin r => A.filter (p t)) := by
-    intro w hw
-    obtain ⟨hwA, t, ht⟩ := Finset.mem_filter.1 hw
-    exact Finset.mem_biUnion.2 ⟨t, Finset.mem_univ _, Finset.mem_filter.2 ⟨hwA, ht⟩⟩
-  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-  have h1' : (((A.filter fun w => ∃ t, p t w).card : ℕ) : ℝ) ≤
-      ∑ t : Fin r, (((A.filter (p t)).card : ℕ) : ℝ) := by exact_mod_cast h1
-  calc _ ≤ ∑ t : Fin r, (((A.filter (p t)).card : ℕ) : ℝ) := h1'
-    _ ≤ ∑ t : Fin r, c := Finset.sum_le_sum fun t _ => h t
-    _ = r * c := by simp
+  simpa using card_filter_le_of_cover A Finset.univ _ p c
+    (fun w _ hw => by obtain ⟨t, ht⟩ := hw; exact ⟨t, Finset.mem_univ _, ht⟩) fun t _ => h t
 
 /-- Guarded union bound: `#{w ∈ A : g w ∧ ∃ t, p t w} ≤ r · c`. -/
 theorem card_filter_guard_exists_le {α : Type*} [DecidableEq α] (A : Finset α) (r : ℕ)
@@ -947,22 +942,9 @@ theorem card_filter_guard_exists_le {α : Type*} [DecidableEq α] (A : Finset α
     [DecidablePred fun w => g w ∧ ∃ t, p t w] [∀ t, DecidablePred fun w => g w ∧ p t w]
     (c : ℝ) (h : ∀ t, (((A.filter fun w => g w ∧ p t w).card : ℕ) : ℝ) ≤ c) :
     (((A.filter fun w => g w ∧ ∃ t, p t w).card : ℕ) : ℝ) ≤ r * c := by
-  have hsub : A.filter (fun w => g w ∧ ∃ t, p t w) ⊆
-      Finset.univ.biUnion (fun t : Fin r => A.filter fun w => g w ∧ p t w) := by
-    intro w hw
-    obtain ⟨hwA, hg, t, ht⟩ := Finset.mem_filter.1 hw
-    exact Finset.mem_biUnion.2 ⟨t, Finset.mem_univ _, Finset.mem_filter.2 ⟨hwA, hg, ht⟩⟩
-  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-  have h1' : (((A.filter fun w => g w ∧ ∃ t, p t w).card : ℕ) : ℝ) ≤
-      ∑ t : Fin r, (((A.filter fun w => g w ∧ p t w).card : ℕ) : ℝ) := by exact_mod_cast h1
-  calc _ ≤ ∑ t : Fin r, (((A.filter fun w => g w ∧ p t w).card : ℕ) : ℝ) := h1'
-    _ ≤ ∑ t : Fin r, c := Finset.sum_le_sum fun t _ => h t
-    _ = r * c := by simp
-
-theorem cast_natAbs_real (x : ℤ) : ((x.natAbs : ℕ) : ℝ) = |(x : ℝ)| := by
-  have h : ((x.natAbs : ℕ) : ℤ) = |x| := Int.natCast_natAbs x
-  have := congrArg (fun z : ℤ => (z : ℝ)) h
-  simpa using this
+  simpa using card_filter_le_of_cover A Finset.univ _ (fun t w => g w ∧ p t w) c
+    (fun w _ hw => by obtain ⟨hg, t, ht⟩ := hw; exact ⟨t, Finset.mem_univ _, hg, ht⟩)
+    fun t _ => h t
 
 /-! ### Skeleton sub-lemmas for steps (iii), (ii), `f♭`, and `f''` (Pass 2) -/
 
@@ -970,17 +952,8 @@ theorem cast_natAbs_real (x : ℤ) : ((x.natAbs : ℕ) : ℝ) = |(x : ℝ)| := b
 theorem card_filter_exists_mem_le {α β : Type*} [DecidableEq α] (A : Finset α) (I : Finset β)
     (p : β → α → Prop) [∀ f, DecidablePred (p f)] [DecidablePred fun w => ∃ f ∈ I, p f w]
     (c : ℝ) (h : ∀ f ∈ I, (((A.filter (p f)).card : ℕ) : ℝ) ≤ c) :
-    (((A.filter fun w => ∃ f ∈ I, p f w).card : ℕ) : ℝ) ≤ I.card * c := by
-  have hsub : A.filter (fun w => ∃ f ∈ I, p f w) ⊆ I.biUnion (fun f => A.filter (p f)) := by
-    intro w hw
-    obtain ⟨hwA, f, hf, hp⟩ := Finset.mem_filter.1 hw
-    exact Finset.mem_biUnion.2 ⟨f, hf, Finset.mem_filter.2 ⟨hwA, hp⟩⟩
-  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-  have h1' : (((A.filter fun w => ∃ f ∈ I, p f w).card : ℕ) : ℝ) ≤
-      ∑ f ∈ I, (((A.filter (p f)).card : ℕ) : ℝ) := by exact_mod_cast h1
-  calc _ ≤ _ := h1'
-    _ ≤ ∑ f ∈ I, c := Finset.sum_le_sum h
-    _ = I.card * c := by simp
+    (((A.filter fun w => ∃ f ∈ I, p f w).card : ℕ) : ℝ) ≤ I.card * c :=
+  card_filter_le_of_cover A I _ p c (fun _ _ hw => hw) h
 
 /-- `E_q²/q ≤ 110 |A₀|` from the lower bound on `|A₀|`. -/
 theorem Eq_div_q_le {E q A : ℝ} (hq : 0 < q) (hAE : E ^ 2 / (110 * q) ≤ A) :
@@ -2830,13 +2803,6 @@ theorem lemma_3_6_4_step_ii_proof : EvParams fun P => ∀ g₀ g₁ D, P.Ancesto
     mul_nonneg (exp_pos _).le hA
   nlinarith [mul_le_mul_of_nonneg_right h4r h39]
 
-/-- `gcd(k, m n) ∣ gcd(k, m) gcd(k, n)` for naturals. -/
-theorem nat_gcd_mul_dvd (k m n : ℕ) : Nat.gcd k (m * n) ∣ Nat.gcd k m * Nat.gcd k n := by
-  have h := gcd_mul_dvd_mul_gcd k m n
-  first
-    | exact h
-    | simpa only [gcd_eq_nat_gcd] using h
-
 /-- `gcd(n, ∏ x_i) ∣ ∏ gcd(n, x_i)`. -/
 theorem gcd_prod_dvd_prod_gcd {ι : Type*} (s : Finset ι) (n : ℕ) (x : ι → ℕ) :
     Nat.gcd n (∏ i ∈ s, x i) ∣ ∏ i ∈ s, Nat.gcd n (x i) := by
@@ -2845,7 +2811,7 @@ theorem gcd_prod_dvd_prod_gcd {ι : Type*} (s : Finset ι) (n : ℕ) (x : ι →
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact (nat_gcd_mul_dvd n (x a) (∏ i ∈ s, x i)).trans (mul_dvd_mul_left _ ih)
+    exact (gcd_mul_dvd_mul_gcd n (x a) (∏ i ∈ s, x i)).trans (mul_dvd_mul_left _ ih)
 
 /-- Two indices `t₁ < t₂` with a prime `p` dividing both `Δ_{t₁}(a)` and `Δ_{t₂}(a)` for a
 primitive `a`: `p ∣ b*_{t₁} a*_{t₂} − a*_{t₁} b*_{t₂}`, hence `p ∣ R_anc`
@@ -3212,7 +3178,7 @@ theorem fpp_core_aux (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.A
       Nat.dvd_gcd dvd_rfl hFP'C
     have h2 : Nat.gcd (Params.fpp f) ((∏ t, D.Δ' t w₁) * C) ∣
         Nat.gcd (Params.fpp f) (∏ t, D.Δ' t w₁) * Nat.gcd (Params.fpp f) C :=
-      nat_gcd_mul_dvd _ _ _
+      gcd_mul_dvd_mul_gcd _ _ _
     have h3 : Nat.gcd (Params.fpp f) (∏ t, D.Δ' t w₁) * Nat.gcd (Params.fpp f) C ∣
         (∏ t, Nat.gcd (Params.fpp f) (D.Δ' t w₁)) * C :=
       mul_dvd_mul (gcd_prod_dvd_prod_gcd _ _ _) (Nat.gcd_dvd_right _ _)
@@ -3762,7 +3728,7 @@ theorem Params.cross_div_q_le : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.
     exact_mod_cast hdet
   have hc1 : (((w'.2 * w.1 - w.2 * w'.1).natAbs / q : ℕ) : ℝ) ≤
       ((w'.2 * w.1 - w.2 * w'.1).natAbs : ℝ) / q := Nat.cast_div_le
-  rw [cast_natAbs_real] at hc1
+  rw [Nat.cast_natAbs, Int.cast_abs] at hc1
   push_cast at hc1
   -- `E² ≤ q e^{4Λ̂}/8 + 2`
   set L := (P.Λ13h : ℝ) with hLdef
@@ -4362,7 +4328,7 @@ theorem lemma_3_6_4_step_wedge (hC : ClassicalInputs) : EvParams fun P =>
     (fun w hw => hCsub (Finset.mem_erase.1 (Finset.mem_filter.1 hw).1).2)
     (hCsub hw₂) ((P.Efun D.q : ℝ) ^ 2 / Mpair P.N) (by positivity) (fun w hw => by
       have h := (Finset.mem_filter.1 hw).2
-      rw [cast_natAbs_real] at h
+      rw [Nat.cast_natAbs, Int.cast_abs] at h
       push_cast at h
       exact h)
   refine hcount.trans ?_
