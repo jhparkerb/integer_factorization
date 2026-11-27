@@ -421,6 +421,32 @@ theorem dropRound_sp (h : BlkSpec enc stop mark d ins) (bl : List α) (M : Sym A
     · simp [hys]; omega
     · simp [hys]; omega
 
+theorem ensureBlk_sp (h : BlkSpec enc stop mark d ins) (bl : List α) (M : Sym A)
+    (hM : mark M = true) (tail : List (Sym A)) (c : MCfg A)
+    (hR : c.stk .R = (bl.map enc).flatten ++ M :: tail) :
+    Sp A (ensureTop .R mark ins) c
+      (fun c' => c'.stk = Function.update c.stk .R
+          (enc (bl.headD d) ++ ((bl.tail.map enc).flatten ++ M :: tail)) ∧
+        c'.size = c.size + (if bl = [] then 1 else 0)) 6 (c.size + (if bl = [] then 1 else 0)) := by
+  cases bl with
+  | nil =>
+    simp only [List.map_nil, List.flatten_nil, List.nil_append] at hR
+    have he := ensureTop_sp .R mark ins c M tail hR
+    simp only [hM, ite_true] at he
+    refine he.mono (fun c' ⟨h1, h2⟩ => ⟨?_, ?_⟩) le_rfl (by simp)
+    · rw [h1]; simp [h.hins]
+    · simpa using h2
+  | cons a bl' =>
+    obtain ⟨x, xs, hx⟩ : ∃ x xs, enc a = x :: xs := List.exists_cons_of_ne_nil (h.ne_nil a)
+    have hxmark : mark x = false := h.nomark a x (by simp [hx])
+    have hR' : c.stk .R = x :: (xs ++ ((bl'.map enc).flatten ++ M :: tail)) := by
+      rw [hR]; simp [hx]
+    have he := ensureTop_sp .R mark ins c x _ hR'
+    simp only [hxmark, Bool.false_eq_true, ite_false, Nat.add_zero] at he
+    refine he.mono (fun c' ⟨h1, h2⟩ => ⟨?_, by simpa using h2⟩) le_rfl (by simp)
+    rw [h1]
+    simp only [List.headD_cons, List.tail_cons, hx, List.cons_append]
+
 end Pos
 
 end Compile

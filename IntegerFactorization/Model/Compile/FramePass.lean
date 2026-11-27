@@ -28,8 +28,8 @@ theorem scalarBlk : BlkSpec (encInt A) isTerm isEndL (0 : ℤ) (.pos : Sym A) wh
     · simp [signSym] at hy; subst hy; split_ifs <;> simp [isEndL]
   hins := encInt_zero
 
-theorem setPad_eq_padtake (l : List ℤ) (x : ℕ) (v : ℤ) :
-    setPad l x v 0 = padtake l 0 x ++ v :: l.drop (x + 1) := by
+theorem setPad_eq_padtake {α : Type} (l : List α) (x : ℕ) (v d : α) :
+    setPad l x v d = padtake l d x ++ v :: l.drop (x + 1) := by
   unfold setPad padtake
   split_ifs with hx
   · have h1 : x - l.length = 0 := by omega
