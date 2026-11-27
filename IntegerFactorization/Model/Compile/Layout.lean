@@ -3,6 +3,12 @@ import IntegerFactorization.Model.Compile.SpKit
 import IntegerFactorization.Model.Compile.PassKit
 import IntegerFactorization.Model.Compile.FramePass
 import IntegerFactorization.Model.Compile.ArrayPass
+import IntegerFactorization.Model.Compile.PopPass
+import IntegerFactorization.Model.Compile.OutPass
+import IntegerFactorization.Model.Compile.SkipPass
+import IntegerFactorization.Model.Compile.CallPass
+import IntegerFactorization.Model.Compile.AtBlock
+import IntegerFactorization.Model.Compile.SetPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -63,7 +69,7 @@ theorem exists_varCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (fr.getSc x :: es))
         (C * (fr.size + 1)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  exact exists_var_bound x
 
 /-- Replace the index `i` on top of the evaluation stack by entry `i` of array `arr`: one pass
 over the frame, counting down a copy of `i` (amortised `O(1)` per entry passed). -/
@@ -79,7 +85,7 @@ theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (((fr.getAr arr).length : ℤ) :: es))
         (C * (fr.size + 1)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  exact exists_len_bound arr
 
 /-- **Expressions.** Evaluation of `e` pushes its value, in time `O(fr.size + 1 + costE fr e)`
 (one seek per leaf, and the number of leaves is a constant of the program) and `O(fr.size + 1)`
@@ -262,7 +268,7 @@ theorem exists_setArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
         (C * (fr.size + bitlen i + bitlen v + (i.toNat + 1 - (fr.getAr arr).length) + 1))
         (ctx.length +
           C * (fr.size + bitlen i + bitlen v + (i.toNat + 1 - (fr.getAr arr).length) + 1)) := by
-  sorry
+  exact exists_setArr_bound arr
 
 /-- `push`: pop the value `v` and append it to array `arr`. -/
 theorem exists_pushArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -276,7 +282,7 @@ theorem exists_popArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (c : MCfg A), Rep A ctx fr c →
       Sp A code c (Rep A ctx (fr.setAr arr (fr.getAr arr).dropLast))
         (C * (fr.size + 1)) (ctx.length + C * (fr.size + 1)) := by
-  sorry
+  exact exists_popArr_bound arr
 
 /-- `clear`: empty array `arr`. -/
 theorem exists_clearArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -366,7 +372,7 @@ theorem exists_callPreCode (args arrArgs : List ℕ) : ∃ (code : Code A) (C : 
       Sp A code c (Rep A ((encFrame A fr).reverse ++ ctx) (calleeFrame fr args arrArgs))
         (C * (fr.size + (calleeFrame fr args arrArgs).size + 1))
         (ctx.length + C * (fr.size + (calleeFrame fr args arrArgs).size + 1)) := by
-  sorry
+  exact exists_callPre_bound args arrArgs
 
 /-- After a call: extract the results from the callee's final frame `ofr`, discard it, move the
 caller frame back from `L`, and store the results. -/
@@ -501,7 +507,7 @@ theorem exists_outCode : ∃ (code : Code A) (C : ℕ),
     ∀ (fr : Frame) (c : MCfg A), Rep A [] fr c →
       Sp A code c (fun c' => c'.stk .out = (encodeOut (fr.getAr 0)).map Sym.o)
         (C * (fr.size + 1)) (C * (fr.size + 1)) := by
-  sorry
+  exact exists_out_bound
 
 end Compile
 
