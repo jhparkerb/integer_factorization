@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.FactorProgramProcs
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
+import IntegerFactorization.Sec6.Leaf.PerfPow
 
 /-!
 # Specifications of the leaf subroutines of the factoring program (items D4.5, D6.1)
@@ -150,7 +151,9 @@ theorem params_spec (pp : ParamProgs) : ∃ prog : Prog,
 
 /-- **Leaf `ttry`** (convention (A)). `[N, q, κ] ↦ [T_try(q)]` (`Params.Ttry`) with exponent
 `2.75` for `κ = 0` (root) and `2` for `κ = 1` (algebraic node), for `B < q ≤ Q₀` (the range on
-which `E_q` is specified), in `(log₂ N)^{O(1)}` time and space. -/
+which `E_q` is specified), in `(log₂ N)^{O(1)}` time and space. `Params.Ttry` is the windowed
+value `P.Tfun` (any value in `[TtryLo, 2·TtryLo]`, `Spec.Ttry_win`), computed by `pp.Tf`
+(`ParamProgs.Good`); the exact ceiling `TtryLo` is not computed. -/
 theorem ttry_spec (pp : ParamProgs) : ∃ prog : Prog,
     (∀ x ω, prog.HaltsFr ⟨x, []⟩ ω) ∧
     ∀ K, pp.Good K → ∃ K' : ℝ, ∀ N : ℕ, Nalg < N →
@@ -186,7 +189,10 @@ theorem perfPow_spec : ∃ (prog : Prog) (K : ℝ),
     ∀ n : ℕ, 2 ≤ n → ∃ m k : ℕ, m ^ k = n ∧ (∀ a b : ℕ, 2 ≤ b → a ^ b ≠ m) ∧
       prog.DetFr ⟨[(n : ℤ)], []⟩ [(m : ℤ), (k : ℤ)]
         (K * (logb 2 n) ^ 4 + K) (K * logb 2 n + K) := by
-  sorry
+  obtain ⟨K, hK⟩ := Leaf.PerfPow.perfPow_main
+  refine ⟨Leaf.PerfPow.prog, K, Leaf.PerfPow.prog_halts, fun n hn => ?_⟩
+  obtain ⟨m, k, h1, h2, h3⟩ := hK n hn
+  exact ⟨m, k, h1, h2, h3⟩
 
 /-- **Leaf `irrF3`** (convention (A), sampler; §2.1, Definition 6.1 Step 1). `[N] ↦` the
 coefficients `[h̄₀, …, h̄_{d−1}]` of a monic irreducible `h₀ ∈ 𝔽₃[X]` of degree `d`, uniform
@@ -287,7 +293,8 @@ theorem aalg_spec (pp : ParamProgs) : ∃ prog : Prog,
 /-! ### Definition 6.1, Steps 2–4 -/
 
 /-- **Leaf `dims`** (convention (B); Definition 6.1 Steps 2–3). Setup word
-`↦ [D_row, R_tot, M_cap]` (`Phase.Drow`, `Phase.Rtot`, `Phase.Mcap`): the primes `p ≤ B` and the
+`↦ [D_row, R_tot, M_cap]` (`Phase.Drow`, `Phase.Rtot`, `Phase.Mcap = R_tot · Mcf`, `Mcf` the
+windowed `Spec.Mcf_win` value from `pp.scalars`, index 26): the primes `p ≤ B` and the
 roots of `f̃_ι mod p` are enumerated and counted, `O(B²)` evaluations (paper, Theorem 1.1
 Step 4: `O(d B² (ln N)²)`), in space polynomial in the input length. -/
 theorem dims_spec (pp : ParamProgs) : ∃ prog : Prog,

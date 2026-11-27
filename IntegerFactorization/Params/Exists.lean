@@ -72,7 +72,9 @@ noncomputable def Params.stage1 (N : ℕ) : Params :=
     H0 := ⌈exp (21 / 5 * (Λ13h : ℝ))⌉₊
     K0 := ⌈exp (160 * (L2h : ℝ) ^ 2)⌉₊
     Egcd := ⌈exp (dyRound 30 ((L1h : ℝ) ^ ((1 : ℝ) / 4)) : ℝ)⌉₊
-    Kch := ⌈exp (8 / 15 * (Λ13h : ℝ))⌉₊ }
+    Kch := ⌈exp (8 / 15 * (Λ13h : ℝ))⌉₊
+    Mcf := ⌈exp (log 16 + 3.1 * (Λ13h : ℝ))⌉₊
+    Tfun := fun _ _ => 0 }
 
 /-- Stage 2: add `Yfun`, `W_cut`, `E_q`. -/
 noncomputable def Params.stage2 (N : ℕ) : Params :=
@@ -87,7 +89,12 @@ noncomputable def Params.stage3 (N : ℕ) : Params :=
   let P := Params.stage2 N
   { P with ygrid := fun k ℓ => ⌊exp (log (P.Y k) - ℓ / (10 * P.ucap))⌋₊ }
 
-theorem Params.stage3_spec (N : ℕ) (hN : Nalg < N) : (Params.stage3 N).Spec where
+/-- Stage 4: add the windowed `T_try` (the exact value, the lower end of its window). -/
+noncomputable def Params.stage4 (N : ℕ) : Params :=
+  let P := Params.stage3 N
+  { P with Tfun := fun q κ => P.TtryLo q κ }
+
+theorem Params.stage4_spec (N : ℕ) (hN : Nalg < N) : (Params.stage4 N).Spec where
   N_gt := hN
   dyadic := ⟨dyRound_dyadic _ _, dyRound_dyadic _ _, dyRound_dyadic _ _, dyRound_dyadic _ _,
     dyRound_dyadic _ _⟩
@@ -114,5 +121,7 @@ theorem Params.stage3_spec (N : ℕ) (hN : Nalg < N) : (Params.stage3 N).Spec wh
   K0_win := ceil_exp_mem _ _
   Egcd_win := ceil_exp_mem _ _
   Kch_win := ceil_exp_mem _ _
+  Mcf_win := ceil_exp_mem _ _
+  Ttry_win := fun _ _ _ _ _ => ⟨le_rfl, Nat.le_mul_of_pos_left _ (by norm_num)⟩
 
 end IntegerFactorization

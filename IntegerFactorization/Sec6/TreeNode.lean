@@ -328,7 +328,8 @@ theorem timeout_L1h {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 
 /-- The trial loop's failure probability from the per-trial skip bound `s₀ ≤ 1 − L_N(1/3,κ)/2/K`,
 `K = ⌈E_q²/(31q)⌉`, `T = T_try(q, κ')`, `κ' < κ`. -/
-theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ) {κ κ' s₀ : ℝ}
+theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ)
+    (hBq : P.B < q) (hqQ : q ≤ P.Q0) {κ κ' s₀ : ℝ} (hκT : κ' = 2 ∨ κ' = 2.75)
     (hκ0 : 0 ≤ κ') (hκκ : κ' ≤ κ) (hκ : κ' ≤ (κ - κ') * 10 ^ 4)
     (hK : 0 < (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) (hs0 : 0 ≤ s₀)
     (hsk : s₀ ≤ 1 - L13 (P.N : ℝ) κ / 2 / (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) :
@@ -344,8 +345,10 @@ theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ) {κ
   have hE : exp (κ' * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) κ := exp_le_exp.2 hle
   refine timeout_core (T := P.Ttry q κ') hK (exp_pos _) hE (timeout_L1h hP hL)
     (sq_nonneg _) ?_ hs0 hsk  -- UNCHECKED: unification of x, Lh, T with the goal
-  unfold Params.Ttry
-  exact Nat.le_ceil _
+  have hW := ((hP.Ttry_win q hBq hqQ κ' hκT).1 : P.TtryLo q κ' ≤ P.Ttry q κ')
+  have hLo : (8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) /
+      exp (κ' * P.Λ13h)) ≤ (P.TtryLo q κ' : ℝ) := Nat.le_ceil _
+  exact hLo.trans (by exact_mod_cast hW)
 
 /-- A trial of `AlgNode` after the uniform draw never returns `FAIL`. -/
 theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List HEntry)
@@ -448,7 +451,7 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
     linarith
   unfold DescCtx.trialOut
   refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
-  exact timeout_final hP hL v.q (by norm_num) (by norm_num) (by norm_num) hKpos
+  exact timeout_final hP hL v.q hBq hqQ (Or.inl rfl) (by norm_num) (by norm_num) (by norm_num) hKpos
     (Dist.prob_nonneg hTv.1 _) hs
 
 /-- **Node bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +

@@ -4122,11 +4122,14 @@ theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₃, h3⟩ := step_6_3_smoothRate hC
   obtain ⟨N₄, h4⟩ := step_6_3_descents
   obtain ⟨N₅, h5⟩ := step_6_3_finish hC
-  refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max N₄ N₅),
+  obtain ⟨N₆, h6⟩ := Params.evLargeN
+  refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max (max N₄ N₅) N₆),
     fun P hP hN' hodd hnp hpp hB _ palg hpalg hS => ?_⟩
   have hN := le_trans (le_max_left _ _) hN'
-  have hdesc := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN')) hB
-  have hfin := h5 P hP (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN')) hB
+  have hY := le_trans (le_max_right _ _) hN'
+  have hL : LargeN P.N := h6 P hP (le_trans (le_max_right _ _) hY)
+  have hdesc := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_left _ _) hY)) hB
+  have hfin := h5 P hP (le_trans (le_max_right _ _) (le_trans (le_max_left _ _) hY)) hB
   have hN4 : 4 ≤ P.N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
   have hN1 : 1 < P.N := by omega
   have hk := two_le_card_primeFactors hN1 hpp
@@ -4185,7 +4188,11 @@ theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
       _ ≤ _ := hsum
   · -- `16 R_tot ≤ M_cap p`
     change 16 * (Rtot σ : ℝ) ≤ (Mcap σ : ℝ) * p
-    have hM : 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) ≤ Mcap σ := Nat.le_ceil _
+    have hΛ0 : (0 : ℝ) ≤ P.Λ13h := by
+      have h1 := (abs_le.1 hP.Λ13h_near).1
+      have h2 : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
+      linarith only [h1, h2]
+    have hM : 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) ≤ Mcap σ := Mcap_ge σ hP hΛ0
     have he : exp (3.1 * (P.Λ13h : ℝ)) * exp (-(3.1 * P.Λ13h)) = 1 := by
       rw [← exp_add]; simp
     have hpos : 0 ≤ exp (-(3.1 * (P.Λ13h : ℝ))) := (exp_pos _).le

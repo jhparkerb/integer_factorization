@@ -212,8 +212,24 @@ noncomputable def Drow : ℕ :=
 /-- `R_tot = D_row + 3`. -/
 noncomputable def Rtot : ℕ := Drow σ + 3
 
-/-- `M_cap = ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉`. -/
-noncomputable def Mcap : ℕ := ⌈8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h)⌉₊
+/-- `M_cap = R_tot · Mcf`, `Mcf ≈ 16 exp(3.1 Λ̂_{1/3})` computed to the window `Spec.Mcf_win`
+(owner-approved change 2026-11-27); this is `≥ ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉` (`Mcap_ge`). -/
+noncomputable def Mcap : ℕ := Rtot σ * P.Mcf
+
+/-- The window lower bound: `8 R_tot exp(3.1 Λ̂_{1/3}) ≤ M_cap` (for `Λ̂_{1/3} ≥ 0`). -/
+theorem Mcap_ge (hP : P.Spec) (hΛ : 0 ≤ (P.Λ13h : ℝ)) :
+    8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) ≤ Mcap σ := by
+  obtain ⟨h1, -⟩ := hP.Mcf_win
+  have hη := Params.eta_le (P := P)
+  have hE : 1 ≤ exp (3.1 * (P.Λ13h : ℝ)) := one_le_exp (by positivity)
+  have h16 : exp (log 16 + 3.1 * (P.Λ13h : ℝ)) = 16 * exp (3.1 * P.Λ13h) := by
+    rw [exp_add, exp_log (by norm_num)]
+  rw [h16] at h1
+  have hM : 8 * exp (3.1 * (P.Λ13h : ℝ)) ≤ P.Mcf := by nlinarith only [h1, hη, hE]
+  have hR : (0 : ℝ) ≤ Rtot σ := Nat.cast_nonneg _
+  unfold Mcap
+  push_cast
+  nlinarith only [mul_le_mul_of_nonneg_left hM hR]
 
 open Classical in
 /-- Three linearly independent right-null-space vectors of the parity matrix (Gaussian
