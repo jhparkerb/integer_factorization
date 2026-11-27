@@ -1,6 +1,8 @@
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import IntegerFactorization.Sec3.Weight
+import IntegerFactorization.Sec3.APCount
+import IntegerFactorization.Sec3.LocalLimit
 import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Asymp.PrimeCount
 import IntegerFactorization.Sec3.HybridLargeSieve
@@ -770,15 +772,57 @@ theorem lemma_3_5_2 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
   ((lemma_3_5_2_xheavy hLS hPNT).and (lemma_3_5_2_fbad hLS hPNT)).mono fun P _ h y₁ u₀ hA =>
     ⟨h.1 y₁ u₀ hA, h.2 y₁ u₀ hA⟩
 
-/-- **L3.5(3)** two-sided local-limit bound `ν ≍ u₀^{-1/2} Z_P^{4u₀-1}/(4u₀)!`
-(the paper's "Proof of (3): local limit bounds": tent-function Fourier lower bound, Berry–Esseen
-type upper bound; inputs: `PNTWithError`). -/
-theorem lemma_3_5_3_sandwich (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
-      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
-      1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
-      nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial := by
-  sorry
+theorem ZP_eq_Zsum (y : ℕ) : ZP y = Zsum y := rfl
+
+/-- The window condition of `ν` is the window condition of `Q`: with `x* = ln(X₀/y) + κ₀`,
+`X₀/y ≤ P ≤ 2X₀/y ⇔ |ln P − x*| ≤ κ₀`. -/
+theorem window_iff {X y P : ℝ} (hX : 0 < X) (hy : 0 < y) (hP : 0 < P) :
+    (X / y ≤ P ∧ P ≤ 2 * X / y) ↔ |log P - (log (X / y) + κ0)| ≤ κ0 := by
+  have hXy : 0 < X / y := div_pos hX hy
+  have h2 : 2 * κ0 = log 2 := by unfold κ0; ring
+  have e : 2 * X / y = 2 * (X / y) := by ring
+  rw [e, abs_le, ← Real.log_le_log_iff hXy hP,
+    ← Real.log_le_log_iff hP (by positivity : 0 < 2 * (X / y)),
+    Real.log_mul (by norm_num) hXy.ne']
+  constructor
+  · rintro ⟨a, b⟩; constructor <;> linarith
+  · rintro ⟨a, b⟩; constructor <;> linarith
+
+/-- `ν = Z_P^m/(4u₀)! · Q[|S − x*| ≤ κ₀]` (PDF p. 20), `m = 4u₀ − 1`. -/
+theorem nu_eq_Qwin {X : ℝ} {u : ℕ} (yn : ℕ) (hX : 0 < X) (hy : 0 < (yn : ℝ))
+    (hZ : 0 < ZP yn) :
+    nu X yn u = ZP yn ^ (4 * u - 1) / ((4 * u).factorial : ℝ) *
+      Qwin yn (4 * u - 1) (log (X / yn) + κ0) := by
+  classical
+  unfold nu Qwin
+  simp only [← ZP_eq_Zsum]
+  conv_rhs => rw [show ∀ a b c : ℝ, a / c * b = 1 / c * (a * b) from fun a b c => by ring]
+  congr 1
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  have hqp : ∀ i, q i ∈ dyadicPrimes yn := Fintype.mem_piFinset.1 hq
+  have hq0 : ∀ i, (0 : ℝ) < q i := fun i => by
+    exact_mod_cast (Weight.mem_primes.1 (hqp i)).1.pos
+  have hP0 : (0 : ℝ) < ((∏ i, q i : ℕ) : ℝ) := by
+    rw [Nat.cast_prod]; exact Finset.prod_pos fun i _ => hq0 i
+  have hprod : (∏ i, 1 / (ZP yn * (q i : ℝ))) =
+      1 / (ZP yn ^ (4 * u - 1) * ((∏ i, q i : ℕ) : ℝ)) := by
+    rw [Nat.cast_prod]
+    simp only [one_div, mul_inv, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+      Fintype.card_fin, Finset.prod_inv_distrib]
+    rw [inv_pow]
+  have hlog : ∑ i, log (q i : ℝ) = log ((∏ i, q i : ℕ) : ℝ) := by
+    rw [Nat.cast_prod, Real.log_prod]
+    exact fun i _ => (hq0 i).ne'
+  rw [hprod, hlog]
+  have hiff := window_iff (X := X) (y := (yn : ℝ)) (P := ((∏ i, q i : ℕ) : ℝ)) hX hy hP0
+  have hZ' : ZP yn ^ (4 * u - 1) ≠ 0 := by
+    exact pow_ne_zero _ hZ.ne'
+  by_cases hc : X / yn ≤ ((∏ i, q i : ℕ) : ℝ) ∧ ((∏ i, q i : ℕ) : ℝ) ≤ 2 * X / yn
+  · rw [if_pos hc, if_pos (hiff.1 hc)]
+    field_simp
+  · rw [if_neg hc, if_neg (fun h => hc (hiff.2 h))]
+    simp
 
 /-- **L3.5(3)** `L_N(1/3,-0.97) ≤ ½ (5 u₀ ln y₁)^{-4u₀}`. Proof: `y₁ ≤ Q₀` and
 `2 r₀ ln Q₀ ≤ ln N`, `2 r₀ ≥ 3Υ − 3` give `5 u₀ ln y₁ ≤ ln N` (using `4u₀ ≤ 0.96 Υ`), hence
@@ -880,6 +924,83 @@ theorem ZP_lower (hPNT : PNTWithError) :
     _ ≤ ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) :=
         mul_le_mul_of_nonneg_right hx (by positivity)
     _ ≤ ZP y := hsum
+
+/-- **L3.5(3)** two-sided local-limit bound `ν ≍ u₀^{-1/2} Z_P^{4u₀-1}/(4u₀)!`
+(the paper's "Proof of (3): local limit bounds"; `ν = Z_P^m/(4u₀)! · Q[|S − x*| ≤ κ₀]` and the
+local limit bound `prime_LLT` for `Q`). -/
+theorem lemma_3_5_3_sandwich (hPNT : PNTWithError) : EvParams fun P =>
+    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+      1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
+      nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial := by
+  obtain ⟨M₀, ρ, Y₀, hρ, hLLT⟩ := prime_LLT hPNT
+  obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
+  refine (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max (max Y₀ y₀) 1) ≤ Lambda13 (P.N : ℝ) ∧
+      1 / ρ ≤ log (log (P.N : ℝ)) ∧ 30 * ((M₀ : ℝ) + 1) ≤ Ups (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max (max Y₀ y₀) 1)),
+        eventually_loglog_ge (1 / ρ), eventually_Ups_ge (30 * ((M₀ : ℝ) + 1))]
+        with N hL hΛ hll hU P hPN _
+      subst hPN; exact ⟨hL, hΛ, hll, hU⟩)).mono ?_
+  rintro P hP ⟨hL, hΛ, hll, hU⟩ y u hA X hX hs
+  obtain ⟨hexp, h2y, hu10, -⟩ := Params.Admissible.facts hP hL hA
+  have hy0 : (0 : ℝ) < y := lt_of_lt_of_le (by positivity) h2y
+  have hΛy : Lambda13 (P.N : ℝ) ≤ log (y : ℝ) := (Real.le_log_iff_exp_le hy0).2 hexp
+  have hymax : max (max Y₀ y₀) 1 ≤ (y : ℝ) := by
+    have hm : (0 : ℝ) < max (max Y₀ y₀) 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc max (max Y₀ y₀) 1 = exp (log (max (max Y₀ y₀) 1)) := (exp_log hm).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y := hexp
+  have hY₀ : Y₀ ≤ y := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hymax
+  have hy₀y : y₀ ≤ y := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hymax
+  have hLy : 0 < log (y : ℝ) := by linarith [hL.lam]
+  have hZ : 0 < ZP y := lt_of_lt_of_le (by have := hLy; positivity) (hy₀ y hy₀y)
+  have hu1 : (1 : ℝ) ≤ u := by linarith
+  have hmcast : (((4 * u - 1 : ℕ)) : ℝ) = 4 * (u : ℝ) - 1 := by
+    have hu1n : 1 ≤ u := by exact_mod_cast hu1
+    rw [Nat.cast_sub (by omega)]; push_cast; ring
+  have hmge : M₀ ≤ 4 * u - 1 := by
+    have h30 : (Ups (P.N : ℝ)) / 30 ≤ u := le_trans (le_max_right _ _) hA.2.2.1
+    have : (M₀ : ℝ) + 1 ≤ u := by linarith
+    have : M₀ + 1 ≤ u := by exact_mod_cast this
+    omega
+  have hmρ : ((4 * u - 1 : ℕ) : ℝ) ≤ ρ * log y := by
+    have hΛ' := Ups_mul_loglog (show 1 < log (P.N : ℝ) by linarith [hL.logN])
+    have h1 : 1 ≤ ρ * log (log (P.N : ℝ)) := by
+      rw [div_le_iff₀ hρ] at hll; linarith
+    have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith [hL.U]
+    rw [hmcast]
+    calc 4 * (u : ℝ) - 1 ≤ 0.96 * Ups (P.N : ℝ) := by linarith [hA.2.2.2.2.1]
+      _ ≤ Ups (P.N : ℝ) * (ρ * log (log (P.N : ℝ))) := by
+        have := mul_le_mul_of_nonneg_left h1 hU0
+        linarith only [this, hU0]
+      _ = ρ * Lambda13 (P.N : ℝ) := by rw [← hΛ']; ring
+      _ ≤ ρ * log y := mul_le_mul_of_nonneg_left hΛy hρ.le
+  have hxs : |log (X / y) + κ0 - ((4 * u - 1 : ℕ) : ℝ) * (log (y : ℝ) - κ0)| ≤ 2 := by
+    rw [hmcast, Real.log_div hX.ne' hy0.ne']
+    rw [abs_sub_comm] at hs
+    convert hs using 2
+    ring
+  obtain ⟨hlo, hhi⟩ := hLLT y (4 * u - 1) hY₀ hmge hmρ _ hxs
+  have hsq : sqrt (((4 * u - 1 : ℕ) : ℝ) + 1) = 2 * sqrt u := by
+    rw [hmcast, show 4 * (u : ℝ) - 1 + 1 = 2 ^ 2 * u by ring, Real.sqrt_mul (by positivity),
+      Real.sqrt_sq (by norm_num)]
+  rw [hsq] at hlo hhi
+  have hnu := nu_eq_Qwin (u := u) y hX hy0 hZ
+  have hF : (0 : ℝ) < ((4 * u).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have hZm : 0 < ZP y ^ (4 * u - 1) := pow_pos hZ _
+  have hs0 : (0 : ℝ) < sqrt u := Real.sqrt_pos.2 (by linarith)
+  rw [hnu]
+  have hc : 0 ≤ ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) := by positivity
+  constructor
+  · calc 1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)
+        = ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) * (1 / (5 * (2 * sqrt (u : ℝ)))) := by
+          ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hlo hc
+  · calc ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) * Qwin y (4 * u - 1) (log (X / y) + κ0)
+        ≤ ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) * (6 / (2 * sqrt (u : ℝ))) :=
+          mul_le_mul_of_nonneg_left hhi hc
+      _ = 3 / sqrt (u : ℝ) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) := by ring
 
 /-- **Leaf (Stirling, PDF p. 20)**: `(4u)! ≤ 6 √u (4u/e)^{4u}`
 (from `n! ≤ e √n (n/e)^n`, `n = 4u`, `2e < 6`). -/
@@ -2471,6 +2592,7 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
   have hF' : (0 : ℝ) < ((4 * u').factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
   have hcast : ∀ w : ℕ, 1 ≤ w → ((4 * w - 1 : ℕ) : ℝ) = 4 * (w : ℝ) - 1 := by
     intro w hw
+    have hu1n : 1 ≤ u := by exact_mod_cast hu1
     rw [Nat.cast_sub (by omega)]; push_cast; ring
   have hq1' : 0 < 3 / sqrt (u' : ℝ) := div_pos (by norm_num) hsu'
   have hq2' : 0 < ZP y' ^ (4 * u' - 1) := pow_pos hZpos' _
@@ -2710,7 +2832,79 @@ def AP4Hyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
 
 /- **L3.5(4)(a)** `lemma_3_5_4a` is in `Sec3/Lemma354a.lean`. -/
 
-/-- **L3.5(4)(b)** unconditional upper bound, for every modulus. -/
+/-- Elementary consequences of the hypotheses of L3.5(4)(b). -/
+theorem ap4b_prelim {y u z m R u' : ℕ} (hy0 : (0 : ℝ) < y) (hl : 100 * log 2 ≤ log (y : ℝ))
+    (hy1 : 1 ≤ log (y : ℝ))
+    (hu : 10 ≤ u) (hgcd : (Nat.gcd z m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10))
+    (habs : |4 * u * (log y - κ0) - log z| ≤ 2) (hR : 1 ≤ R)
+    (hcap : 6 * (m : ℝ) * (z / (2 * m * R)) ≤ ((y : ℝ) / 2) ^ (u' + 1))
+    (hHz : 2 * (m : ℝ) * R ≤ z / 2) :
+    0 < z ∧ 1 ≤ m ∧ (∀ p : ℕ, p.Prime → y < 2 * p → ¬ (p ∣ m ∧ p ∣ z)) ∧ 4 * m * R ≤ z ∧
+      3 * (z : ℝ) ≤ R * ((y : ℝ) / 2) ^ (u' + 1) := by
+  have hκ : κ0 < 1 / 2 := by
+    unfold κ0; linarith [Real.log_two_lt_d9]
+  have hu' : (10 : ℝ) ≤ u := by exact_mod_cast hu
+  have hbig : 40 * (log y - 1 / 2) ≤ 4 * u * (log y - κ0) := by
+    have : 0 ≤ log (y : ℝ) - κ0 := by linarith
+    nlinarith only [mul_nonneg (sub_nonneg.2 hu') this, hκ]
+  have hz : 0 < z := by
+    rcases Nat.eq_zero_or_pos z with h | h
+    · exfalso
+      rw [h] at habs
+      simp only [Nat.cast_zero, Real.log_zero, sub_zero] at habs
+      have := (abs_le.1 habs).2
+      linarith
+    · exact h
+  have hzr : (0 : ℝ) < z := by exact_mod_cast hz
+  have hm : 1 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with h | h
+    · exfalso
+      rw [h, Nat.gcd_zero_right] at hgcd
+      have hlz : log (z : ℝ) ≤ (3 / 10) * log y := by
+        have := Real.log_le_log hzr hgcd
+        rwa [Real.log_rpow hy0] at this
+      have := (abs_le.1 habs).2
+      linarith
+    · exact h
+  have hY : (y : ℝ) ^ ((3 : ℝ) / 10) ≤ y / 2 := by
+    have h1 : (2 : ℝ) ≤ (y : ℝ) ^ ((7 : ℝ) / 10) := by
+      rw [Real.rpow_def_of_pos hy0]
+      calc (2 : ℝ) = exp (log 2) := (Real.exp_log (by norm_num)).symm
+        _ ≤ _ := Real.exp_le_exp.2 (by nlinarith [Real.log_pos (by norm_num : (1 : ℝ) < 2)])
+    have h2 : (y : ℝ) = (y : ℝ) ^ ((3 : ℝ) / 10) * (y : ℝ) ^ ((7 : ℝ) / 10) := by
+      rw [← Real.rpow_add hy0]; norm_num
+    have h3 : (0 : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) := by positivity
+    nlinarith only [h1, h2, h3]
+  have hp : ∀ p : ℕ, p.Prime → y < 2 * p → ¬ (p ∣ m ∧ p ∣ z) := by
+    rintro p hp hyp ⟨h1, h2⟩
+    have hle : p ≤ Nat.gcd z m := Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hz)
+      (Nat.dvd_gcd h2 h1)
+    have h3 : (p : ℝ) ≤ y / 2 := by
+      calc (p : ℝ) ≤ (Nat.gcd z m : ℝ) := by exact_mod_cast hle
+        _ ≤ _ := hgcd.trans hY
+    have h4 : (y : ℝ) < 2 * p := by exact_mod_cast hyp
+    linarith
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hm
+  have hRr : (0 : ℝ) < R := by exact_mod_cast hR
+  refine ⟨hz, hm, hp, ?_, ?_⟩
+  · have : (4 : ℝ) * m * R ≤ z := by linarith
+    exact_mod_cast this
+  · have e : 6 * (m : ℝ) * (z / (2 * m * R)) = 3 * z / R := by field_simp; ring
+    rw [e, div_le_iff₀ hRr] at hcap
+    linarith
+
+theorem fact_succ_le_pow (u' : ℕ) :
+    ((u' + 1).factorial : ℝ) ≤ ((u' : ℝ) + 1) * ((u' : ℝ) + 1) ^ u' := by
+  rw [Nat.factorial_succ]
+  have h : (u'.factorial : ℝ) ≤ ((u' : ℝ) + 1) ^ u' := by
+    have := (Nat.factorial_le_pow u').trans (Nat.pow_le_pow_left (Nat.le_succ u') u')
+    exact_mod_cast this
+  push_cast
+  exact mul_le_mul_of_nonneg_left h (by positivity)
+
+/-- **L3.5(4)(b)** unconditional upper bound, for every modulus (PDF p. 23). The hypothesis
+`hBT` is not needed by this argument (the paper's proof only counts integers in a residue
+class). -/
 theorem lemma_3_5_4b (hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP u' : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
       1 ≤ u' → u' ≤ 2 * u₀ → 1 ≤ R →
@@ -2718,6 +2912,109 @@ theorem lemma_3_5_4b (hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun
       6 * mAP * (z₀ / H) ≤ ((y₁ : ℝ) / 2) ^ (u' + 1) → H ≤ z₀ / 2 →
       avgW y₁ u₀ z₀ mAP R ≤
         20 * sqrt u₀ * (u' + 1) * (3 * (u' + 1) * log y₁) ^ u' * nu z₀ y₁ u₀ := by
-  sorry
+  obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
+  refine ((lemma_3_5_3_sandwich hPNT).and (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
+        with N hL hΛ P hPN _
+      subst hPN; exact ⟨hL, hΛ⟩))).mono ?_
+  rintro P hP ⟨hS, hL, hΛ⟩ y u z R m u' hH hu1 hu2 hR H hcap hHz
+  obtain ⟨hA, hom, hg, habs⟩ := hH
+  obtain ⟨hexp, h2y, hu10, -⟩ := Params.Admissible.facts hP hL hA
+  have hy0 : (0 : ℝ) < y := lt_of_lt_of_le (by positivity) h2y
+  have hΛy : Lambda13 (P.N : ℝ) ≤ log (y : ℝ) := (Real.le_log_iff_exp_le hy0).2 hexp
+  have hLy : 1 ≤ log (y : ℝ) := by linarith [hL.lam]
+  have hy₀y : y₀ ≤ (y : ℝ) := by
+    have hm : (0 : ℝ) < max y₀ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc y₀ ≤ max y₀ 1 := le_max_left _ _
+      _ = exp (log (max y₀ 1)) := (exp_log hm).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y := hexp
+  have hZ := hy₀ y hy₀y
+  have hl : 100 * log 2 ≤ log (y : ℝ) := by
+    have := Real.log_le_log (by positivity) h2y
+    rwa [Real.log_pow, Nat.cast_ofNat] at this
+  have hu10' : 10 ≤ u := by exact_mod_cast hu10
+  obtain ⟨hz, hm, hp, hH4, hcap3⟩ := ap4b_prelim hy0 hl hLy hu10' hg habs hR hcap hHz
+  have hu' : u' ≤ 4 * u - 1 := by omega
+  have hy4 : 4 ≤ y := by
+    have : (4 : ℝ) ≤ y := le_trans (by norm_num) h2y
+    exact_mod_cast this
+  have hsum := APCount.sum_weight_AP y u u' m z R hy4 hu' hm hz hp hH4 hcap3
+  rw [sum_inv_tuples] at hsum
+  have hzr : (0 : ℝ) < z := by exact_mod_cast hz
+  have hν := (hS y u hA z hzr habs).1
+  set Zp := ZP y with hZp
+  set L := log (y : ℝ) with hL'
+  set k := 4 * u - 1 - u' with hk
+  have hF : (0 : ℝ) < ((4 * u).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have hZ0 : 0 ≤ Zp := ZP_nonneg y
+  have hZpos : 0 < 1 / (3 * L) := by positivity
+  have hW : ∀ t ∈ Finset.Icc (-(R : ℤ)) R, ((wt y u ((z : ℤ) + m * t) : ℚ) : ℝ) ≤
+      ((weight y u ((z : ℤ) + m * t).toNat : ℕ) : ℝ) / ((4 * u).factorial : ℝ) := by
+    intro t _
+    unfold wt
+    split_ifs with h
+    · push_cast; exact le_refl _
+    · push_cast; positivity
+  have havg : avgW y u z m R ≤ 1 / (2 * R + 1 : ℝ) * (((u' + 1).factorial : ℝ) * (4 * R) *
+      Zp ^ k / ((4 * u).factorial : ℝ)) := by
+    unfold avgW
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    calc ∑ t ∈ Finset.Icc (-(R : ℤ)) R, ((wt y u ((z : ℤ) + m * t) : ℚ) : ℝ)
+        ≤ ∑ t ∈ Finset.Icc (-(R : ℤ)) R, ((weight y u ((z : ℤ) + m * t).toNat : ℕ) : ℝ) /
+            ((4 * u).factorial : ℝ) := Finset.sum_le_sum hW
+      _ = (∑ t ∈ Finset.Icc (-(R : ℤ)) R, ((weight y u ((z : ℤ) + m * t).toNat : ℕ) : ℝ)) /
+            ((4 * u).factorial : ℝ) := by rw [Finset.sum_div]
+      _ ≤ _ := div_le_div_of_nonneg_right hsum hF.le
+  have hRr : (1 : ℝ) ≤ R := by exact_mod_cast hR
+  have hfac1 : 1 / (2 * (R : ℝ) + 1) * (4 * R) ≤ 2 := by
+    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]; linarith
+  have hpw : Zp ^ (4 * u - 1) = Zp ^ k * Zp ^ u' := by rw [← pow_add]; congr 1; omega
+  have hZpow : (1 / (3 * L)) ^ u' ≤ Zp ^ u' := pow_le_pow_left₀ hZpos.le hZ u'
+  have hpow1 : Zp ^ k ≤ Zp ^ (4 * u - 1) * (3 * L) ^ u' := by
+    have h3 : (0 : ℝ) < (3 * L) ^ u' := by positivity
+    have e : (1 / (3 * L)) ^ u' * (3 * L) ^ u' = 1 := by
+      rw [← mul_pow]; field_simp; simp
+    calc Zp ^ k = Zp ^ k * ((1 / (3 * L)) ^ u' * (3 * L) ^ u') := by rw [e, mul_one]
+      _ = (Zp ^ k * (1 / (3 * L)) ^ u') * (3 * L) ^ u' := by ring
+      _ ≤ (Zp ^ k * Zp ^ u') * (3 * L) ^ u' :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hZpow (by positivity)) h3.le
+      _ = _ := by rw [hpw]
+  have hs : (0 : ℝ) < sqrt u := Real.sqrt_pos.2 (by exact_mod_cast (by omega : 0 < u))
+  have hν' : Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ) ≤ 10 * sqrt u * nu z y u := by
+    have e : 1 / (10 * sqrt (u : ℝ)) * Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ) =
+        (1 / (10 * sqrt (u : ℝ))) * (Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) :=
+      mul_div_assoc _ _ _
+    rw [e] at hν
+    have h10 : 0 < 10 * sqrt (u : ℝ) := by positivity
+    calc Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ)
+        = (10 * sqrt u) * ((1 / (10 * sqrt (u : ℝ))) *
+            (Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ))) := by field_simp
+      _ ≤ (10 * sqrt u) * nu z y u := mul_le_mul_of_nonneg_left hν h10.le
+      _ = _ := by ring
+  have hν0 : 0 ≤ nu z y u := le_trans (by positivity) hν
+  have hfs := fact_succ_le_pow u'
+  have hL0 : 0 < L := by linarith
+  calc avgW y u z m R ≤ 1 / (2 * R + 1 : ℝ) * (((u' + 1).factorial : ℝ) * (4 * R) *
+      Zp ^ k / ((4 * u).factorial : ℝ)) := havg
+    _ = (1 / (2 * (R : ℝ) + 1) * (4 * R)) * (((u' + 1).factorial : ℝ) * Zp ^ k /
+        ((4 * u).factorial : ℝ)) := by ring
+    _ ≤ 2 * (((u' + 1).factorial : ℝ) * Zp ^ k / ((4 * u).factorial : ℝ)) :=
+        mul_le_mul_of_nonneg_right hfac1 (by positivity)
+    _ ≤ 2 * (((u' + 1).factorial : ℝ) * (Zp ^ (4 * u - 1) * (3 * L) ^ u') /
+        ((4 * u).factorial : ℝ)) := by
+        gcongr
+    _ = 2 * (((u' + 1).factorial : ℝ) * (3 * L) ^ u') *
+        (Zp ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) := by ring
+    _ ≤ 2 * (((u' + 1).factorial : ℝ) * (3 * L) ^ u') * (10 * sqrt u * nu z y u) :=
+        mul_le_mul_of_nonneg_left hν' (by positivity)
+    _ ≤ 2 * ((((u' : ℝ) + 1) * ((u' : ℝ) + 1) ^ u') * (3 * L) ^ u') *
+        (10 * sqrt u * nu z y u) := by
+        gcongr
+    _ = 20 * sqrt u * (u' + 1) * (3 * (u' + 1) * L) ^ u' * nu z y u := by
+        have e : (3 * ((u' : ℝ) + 1) * L) ^ u' = ((u' : ℝ) + 1) ^ u' * (3 * L) ^ u' := by
+          rw [← mul_pow]; congr 1; ring
+        rw [e]; ring
 
 end IntegerFactorization
