@@ -283,12 +283,251 @@ theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
   have : ((F.Ich N xch).card : ℝ) ≤ ((A \ B).ncard : ℝ) := by exact_mod_cast hinj
   linarith
 
+theorem prime_pow_norm {K : Type} [Field K] [NumberField K] (𝔭 : Ideal (𝓞 K))
+    (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) :
+    ∃ p n : ℕ, p.Prime ∧ 1 ≤ n ∧ (p : 𝓞 K) ∈ 𝔭 ∧ Ideal.absNorm 𝔭 = p ^ n := by
+  classical
+  have hn0 : Ideal.absNorm 𝔭 ≠ 0 := fun h => hne (Ideal.absNorm_eq_zero_iff.mp h)
+  have hmem : ((Ideal.absNorm 𝔭 : ℕ) : 𝓞 K) ∈ 𝔭 := Ideal.absNorm_mem _
+  rw [← Nat.prod_primeFactorsList hn0, Nat.cast_list_prod] at hmem
+  obtain ⟨x, hx, hxv⟩ := (hp.multiset_prod_mem_iff_exists_mem
+    (↑(List.map (Nat.cast : ℕ → 𝓞 K) (Ideal.absNorm 𝔭).primeFactorsList))).mp
+    (by rwa [Multiset.prod_coe])
+  obtain ⟨p, hpm, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hx)
+  have hpp : p.Prime := Nat.prime_of_mem_primeFactorsList hpm
+  have : 𝔭.IsMaximal := hp.isMaximal hne
+  let : Field (𝓞 K ⧸ 𝔭) := Ideal.Quotient.field 𝔭
+  have : Finite (𝓞 K ⧸ 𝔭) := Nat.finite_of_card_ne_zero (by
+    rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply] at hn0)
+  let : Fintype (𝓞 K ⧸ 𝔭) := Fintype.ofFinite _
+  have hc : CharP (𝓞 K ⧸ 𝔭) p := by
+    rw [CharP.charP_iff_prime_eq_zero hpp]
+    rw [← map_natCast (Ideal.Quotient.mk 𝔭), Ideal.Quotient.eq_zero_iff_mem]; exact hxv
+  obtain ⟨n, -, hn⟩ := FiniteField.card (𝓞 K ⧸ 𝔭) p
+  refine ⟨p, n, hpp, n.pos, hxv, ?_⟩
+  rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, ← hn, Nat.card_eq_fintype_card]
+
+
+theorem ncard_primes_over_finset {K : Type} [Field K] [NumberField K] (ps : Finset ℕ)
+    (hps : ∀ p ∈ ps, p.Prime) :
+    {𝔭 : Ideal (𝓞 K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps, (p : 𝓞 K) ∈ 𝔭}.Finite ∧
+    {𝔭 : Ideal (𝓞 K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps, (p : 𝓞 K) ∈ 𝔭}.ncard ≤
+      ps.card * Module.finrank ℚ K := by
+  set T : ℕ → Set (Ideal (𝓞 K)) := fun p => {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (p : 𝓞 K) ∈ 𝔭} with hT
+  have hTe : ∀ p, p.Prime → T p = (fun v : IsDedekindDomain.HeightOneSpectrum (𝓞 K) => v.asIdeal) ''
+      {v | (p : 𝓞 K) ∈ v.asIdeal} := by
+    intro p _
+    ext 𝔭
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨⟨𝔭, h1, h2⟩, h3, rfl⟩
+    · rintro ⟨v, hv, rfl⟩
+      exact ⟨v.isPrime, v.ne_bot, hv⟩
+  have hTf : ∀ p ∈ ps, (T p).Finite ∧ (T p).ncard ≤ Module.finrank ℚ K := by
+    intro p hp
+    obtain ⟨h1, h2⟩ := ClassBound.ncard_primes_over_le (K := K) p (hps p hp)
+    rw [hTe p (hps p hp)]
+    refine ⟨h1.image _, ?_⟩
+    rw [Set.ncard_image_of_injective _ (fun a b h => IsDedekindDomain.HeightOneSpectrum.ext h)]
+    exact h2
+  have hU : {𝔭 : Ideal (𝓞 K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps, (p : 𝓞 K) ∈ 𝔭} =
+      ⋃ p ∈ ps, T p := by
+    ext 𝔭; simp only [hT, Set.mem_setOf_eq, Set.mem_iUnion]
+    constructor
+    · rintro ⟨h1, h2, p, hp, h3⟩; exact ⟨p, hp, h1, h2, h3⟩
+    · rintro ⟨p, hp, h1, h2, h3⟩; exact ⟨h1, h2, p, hp, h3⟩
+  rw [hU]
+  refine ⟨ps.finite_toSet.biUnion fun p hp => (hTf p hp).1, ?_⟩
+  calc _ ≤ ∑ p ∈ ps, (T p).ncard := Finset.set_ncard_biUnion_le ps T
+    _ ≤ ∑ _p ∈ ps, Module.finrank ℚ K := Finset.sum_le_sum fun p hp => (hTf p hp).2
+    _ = _ := by rw [Finset.sum_const, smul_eq_mul]
+
+
+/-- A degree-one prime `𝔭` over `p ∤ Δ̃` is `(p, θ − s)` with `p ∣ f̃(s)`. -/
+theorem prime_eq_charIdeal (F : FormField) (hF : F.Hyp) (𝔭 : Ideal (𝓞 F.K)) (hp : 𝔭.IsPrime)
+    (hne : 𝔭 ≠ ⊥) (p : ℕ) (hpp : p.Prime) (hmem : (p : 𝓞 F.K) ∈ 𝔭)
+    (hn : Ideal.absNorm 𝔭 = p) (hnd : ¬ (p : ℤ) ∣ discTilde F.θ) :
+    ∃ s : ℕ, s < p ∧ (p : ℤ) ∣ F.ftil.eval (s : ℤ) ∧ F.charIdeal p s = 𝔭 := by
+  classical
+  have : Fact p.Prime := ⟨hpp⟩
+  have hn0 : Ideal.absNorm 𝔭 ≠ 0 := fun h => hne (Ideal.absNorm_eq_zero_iff.mp h)
+  have hmax : 𝔭.IsMaximal := hp.isMaximal hne
+  let : Field (𝓞 F.K ⧸ 𝔭) := Ideal.Quotient.field 𝔭
+  have : Finite (𝓞 F.K ⧸ 𝔭) := Nat.finite_of_card_ne_zero (by
+    rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply] at hn0)
+  have hc : CharP (𝓞 F.K ⧸ 𝔭) p := by
+    rw [CharP.charP_iff_prime_eq_zero hpp]
+    rw [← map_natCast (Ideal.Quotient.mk 𝔭), Ideal.Quotient.eq_zero_iff_mem]; exact hmem
+  have hcard : Nat.card (𝓞 F.K ⧸ 𝔭) = p := by
+    rw [← hn, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  let φ : ZMod p →+* (𝓞 F.K ⧸ 𝔭) := ZMod.castHom (dvd_refl p) _
+  have hinj : Function.Injective φ := ZMod.castHom_injective _
+  have hbij : Function.Bijective φ :=
+    hinj.bijective_of_nat_card_le (by rw [hcard, Nat.card_zmod])
+  obtain ⟨s', hs'⟩ := hbij.2 (Ideal.Quotient.mk 𝔭 F.θ)
+  set s := s'.val with hs
+  have hslt : s < p := ZMod.val_lt s'
+  have hφs : φ (s : ZMod p) = (s : 𝓞 F.K ⧸ 𝔭) := map_natCast φ s
+  have hss : (s : ZMod p) = s' := ZMod.natCast_zmod_val s'
+  have hθs : Ideal.Quotient.mk 𝔭 F.θ = ((s : 𝓞 F.K) : 𝓞 F.K ⧸ 𝔭) := by
+    rw [← hs', ← hss, hφs]; simp
+  have hθmem : F.θ - (s : 𝓞 F.K) ∈ 𝔭 := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, hθs]; simp
+  -- `p ∣ f̃(s)`
+  have hdvd : (p : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by
+    have h1 : Polynomial.aeval (Ideal.Quotient.mkₐ ℤ 𝔭 F.θ) (minpoly ℤ F.θ) = 0 := by
+      rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
+    have h2 : Ideal.Quotient.mkₐ ℤ 𝔭 F.θ = algebraMap ℤ (𝓞 F.K ⧸ 𝔭) (s : ℤ) := by
+      rw [Ideal.Quotient.mkₐ_eq_mk, hθs]; simp
+    rw [h2, Polynomial.aeval_algebraMap_apply] at h1
+    have h3 : algebraMap ℤ (𝓞 F.K ⧸ 𝔭) ((minpoly ℤ F.θ).eval (s : ℤ)) = 0 := by
+      rw [← h1]; congr 1
+    have h4 : φ (((minpoly ℤ F.θ).eval (s : ℤ) : ℤ) : ZMod p) = 0 := by
+      rw [map_intCast]; simpa using h3
+    rw [hinj.eq_iff' (map_zero φ), ZMod.intCast_zmod_eq_zero_iff_dvd] at h4
+    exact h4
+  have hdvd' : (p : ℤ) ∣ F.ftil.eval (s : ℤ) := by rw [← hF.2.2.2.2.2]; exact hdvd
+  obtain ⟨Q, hQ, -⟩ := dedekindKummer F.θ hF.1 p s hpp hnd hdvd
+  refine ⟨s, hslt, hdvd', ?_⟩
+  have hle : F.charIdeal p s ≤ 𝔭 := by
+    unfold FormField.charIdeal
+    rw [Ideal.span_le]
+    intro z hz
+    rcases hz with rfl | rfl
+    · exact hmem
+    · exact hθmem
+  have hQmax : (F.charIdeal p s).IsMaximal := by
+    have hQ' : F.charIdeal p s = Q.𝔏 := hQ.symm
+    rw [hQ']
+    exact (Q.isPrime_𝔏).isMaximal Q.ne_bot_𝔏
+  exact hQmax.eq_of_le hp.ne_top hle
+
+
+theorem discTilde_ne_zero (F : FormField) (hF : F.Hyp) : discTilde F.θ ≠ 0 := by
+  intro h
+  have := ClassBound.abs_discr_le F.θ hF.1
+  unfold discTilde at h
+  rw [h, abs_zero, abs_nonpos_iff] at this
+  exact NumberField.discr_ne_zero _ this
+
 /-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
 `N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). [SKELETON.] -/
 theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
     cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
-  sorry
+  classical
+  set x : ℝ := (xch : ℝ) with hx
+  have hx0 : 0 ≤ x := Nat.cast_nonneg _
+  set A : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x} with hA
+  set B : Set (Ideal (𝓞 F.K)) := {𝔭 | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x / 2} with hB
+  have hcnt : ∀ y : ℝ, cntK F.K y =
+      ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ y}).ncard := by
+    intro y
+    unfold cntK primeIdealCount
+    rw [← Nat.card_coe_set_eq]
+    congr 1
+    exact Nat.card_congr (Equiv.subtypeEquivRight (fun 𝔭 => by simp))
+  have hfin : ∀ y : ℝ, ({𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧
+      (Ideal.absNorm 𝔭 : ℝ) ≤ y}).Finite := by
+    intro y
+    refine (Ring.HasFiniteQuotients.finite_absNorm_le (S := 𝓞 F.K) ⌊y⌋₊).subset ?_
+    intro 𝔭 h𝔭
+    exact Nat.le_floor h𝔭.2.2
+  have hAfin : A.Finite := hfin x
+  have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.trans (by linarith)⟩
+  rw [hcnt, hcnt]
+  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_diff hBA (hAfin.subset hBA)
+  have hle := Set.ncard_le_ncard hBA hAfin
+  have hcast : ((A \ B).ncard : ℝ) = A.ncard - B.ncard := by
+    rw [hdiff, Nat.cast_sub hle]
+  rw [← hcast]
+  -- the covering
+  set m : ℕ := (2 * (N : ℤ) * discTilde F.θ).natAbs with hm
+  have hm0 : m ≠ 0 := by
+    rw [hm]
+    have := discTilde_ne_zero F hF
+    simp [hN, this]
+  set n₁ : ℕ := ⌊√x⌋₊ with hn₁
+  set ps₁ : Finset ℕ := (Finset.Icc 2 n₁).filter Nat.Prime with hps₁
+  set ps₂ : Finset ℕ := m.primeFactors with hps₂
+  set U₁ := {𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps₁, (p : 𝓞 F.K) ∈ 𝔭} with hU₁
+  set U₂ := {𝔭 : Ideal (𝓞 F.K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps₂, (p : 𝓞 F.K) ∈ 𝔭} with hU₂
+  set T := (fun ls : ℕ × ℕ => F.charIdeal ls.1 ls.2) '' (F.Ich N xch : Set (ℕ × ℕ)) with hT
+  have hcover : A \ B ⊆ T ∪ U₁ ∪ U₂ := by
+    rintro 𝔭 ⟨⟨hp, hne, hle⟩, hnB⟩
+    have hgt : x / 2 < (Ideal.absNorm 𝔭 : ℝ) := by
+      by_contra h; exact hnB ⟨hp, hne, not_lt.1 h⟩
+    obtain ⟨p, k, hpp, hk, hpm, hnk⟩ := prime_pow_norm 𝔭 hp hne
+    rcases Nat.lt_or_ge 1 k with hk2 | hk1
+    · left; right
+      refine ⟨hp, hne, p, ?_, hpm⟩
+      rw [hps₁, Finset.mem_filter, Finset.mem_Icc]
+      refine ⟨⟨hpp.two_le, ?_⟩, hpp⟩
+      rw [hn₁]
+      apply Nat.le_floor
+      apply Real.le_sqrt_of_sq_le
+      have h1 : (p : ℝ) ^ 2 ≤ (p : ℝ) ^ k :=
+        pow_le_pow_right₀ (by exact_mod_cast hpp.one_lt.le) hk2
+      have h2 : (Ideal.absNorm 𝔭 : ℝ) = (p : ℝ) ^ k := by rw [hnk]; push_cast; ring
+      linarith
+    · have hk' : k = 1 := le_antisymm hk1 hk
+      subst hk'
+      rw [pow_one] at hnk
+      by_cases hd : (p : ℤ) ∣ 2 * (N : ℤ) * discTilde F.θ
+      · right
+        refine ⟨hp, hne, p, ?_, hpm⟩
+        rw [hps₂, hm, Nat.mem_primeFactors]
+        exact ⟨hpp, Int.natCast_dvd.1 hd, hm0⟩
+      · left; left
+        have hnd : ¬ (p : ℤ) ∣ discTilde F.θ := fun h => hd (Dvd.dvd.mul_left h _)
+        obtain ⟨s, hs, hdv, hq⟩ := prime_eq_charIdeal F hF 𝔭 hp hne p hpp hpm hnk hnd
+        refine ⟨(p, s), ?_, hq⟩
+        have hpx : x / 2 < p := by rw [hnk] at hgt; exact_mod_cast hgt
+        have hpx' : (p : ℝ) ≤ x := by rw [hnk] at hle; exact_mod_cast hle
+        have hpl : p ≤ xch := Nat.cast_le.1 hpx'
+        have hpg : xch / 2 < p := by
+          have : ((xch / 2 : ℕ) : ℝ) ≤ (xch : ℝ) / 2 := by
+            rw [le_div_iff₀ (by norm_num)]; exact_mod_cast Nat.div_mul_le_self xch 2
+          have : ((xch / 2 : ℕ) : ℝ) < p := lt_of_le_of_lt this hpx
+          exact_mod_cast this
+        simp only [FormField.Ich, Finset.coe_filter, Finset.mem_product, Finset.mem_Ioc,
+          Finset.mem_range, Set.mem_setOf_eq]
+        exact ⟨⟨⟨hpg, hpl⟩, by omega⟩, hs, hpp, hd, hdv⟩
+  obtain ⟨hU₁f, hU₁c⟩ := ncard_primes_over_finset (K := F.K) ps₁
+    (fun p hp => (Finset.mem_filter.1 hp).2)
+  obtain ⟨hU₂f, hU₂c⟩ := ncard_primes_over_finset (K := F.K) ps₂
+    (fun p hp => Nat.prime_of_mem_primeFactors hp)
+  have hTf : T.Finite := (F.Ich N xch).finite_toSet.image _
+  have hfd : Module.finrank ℚ F.K = F.d := hF.2.1
+  rw [hfd] at hU₁c hU₂c
+  have hc1 : (A \ B).ncard ≤ (T ∪ U₁ ∪ U₂).ncard :=
+    Set.ncard_le_ncard hcover ((hTf.union hU₁f).union hU₂f)
+  have hc2 := (Set.ncard_union_le (T ∪ U₁) U₂).trans
+    (Nat.add_le_add_right (Set.ncard_union_le T U₁) _)
+  have hc3 : T.ncard ≤ (F.Ich N xch).card := by
+    have := Set.ncard_image_le (f := fun ls : ℕ × ℕ => F.charIdeal ls.1 ls.2)
+      (F.Ich N xch).finite_toSet
+    rwa [Set.ncard_coe_finset] at this
+  have hps₁c : ps₁.card ≤ n₁ := by
+    have : ps₁.card ≤ (Finset.Icc 2 n₁).card := Finset.card_filter_le _ _
+    simp only [Nat.card_Icc] at this
+    omega
+  have hn₁x : (n₁ : ℝ) ≤ √x := Nat.floor_le (Real.sqrt_nonneg _)
+  have hps₁r : (ps₁.card : ℝ) ≤ √x := (Nat.cast_le.2 hps₁c).trans hn₁x
+  have hd0 : (0 : ℝ) ≤ F.d := Nat.cast_nonneg _
+  have e1 : ((U₁.ncard : ℕ) : ℝ) ≤ F.d * √x := by
+    have : (U₁.ncard : ℝ) ≤ (ps₁.card : ℝ) * F.d := by exact_mod_cast hU₁c
+    nlinarith
+  have e2 : ((U₂.ncard : ℕ) : ℝ) ≤ F.d * (m.primeFactors.card : ℝ) := by
+    have : (U₂.ncard : ℝ) ≤ (ps₂.card : ℝ) * F.d := by exact_mod_cast hU₂c
+    rw [hps₂] at this
+    linarith
+  have hsum : ((A \ B).ncard : ℝ) ≤ (F.Ich N xch).card + U₁.ncard + U₂.ncard := by
+    have : (A \ B).ncard ≤ (F.Ich N xch).card + U₁.ncard + U₂.ncard := by omega
+    exact_mod_cast this
+  unfold badCount
+  rw [← hm]
+  linarith
 
 theorem card_primeFactors_mul_log_le {m : ℕ} (hm : m ≠ 0) :
     (m.primeFactors.card : ℝ) * log 2 ≤ log m := by
