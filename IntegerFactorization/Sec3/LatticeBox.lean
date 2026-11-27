@@ -104,7 +104,7 @@ theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
   have hN1 : (1 : ℝ) ≤ P.N := by
     have : 1 ≤ P.N := le_trans (by norm_num) hP.four_le_N
     exact_mod_cast this
-  have hsq : sqrt (P.N : ℝ) ≤ P.N := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+  have hsq : sqrt (P.N : ℝ) ≤ P.N := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith only [hN1]⟩
   have hx1 : (1 : ℝ) ≤ ((y ^ u : ℕ) : ℝ) := by exact_mod_cast Nat.one_le_pow _ _ hy0
   have hfl : (QAP y u : ℝ) ≤ ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * (y : ℝ) ^ (-(1 : ℝ) / 16) := by
     unfold QAP x1
@@ -118,7 +118,7 @@ theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
       _ ≤ ((y ^ u : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * 1 :=
           mul_le_mul_of_nonneg_left hy16 (by positivity)
       _ = sqrt ((y ^ u : ℕ) : ℝ) := by rw [mul_one, hsX]
-      _ ≤ ((y ^ u : ℕ) : ℝ) := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+      _ ≤ ((y ^ u : ℕ) : ℝ) := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith only [hx1]⟩
       _ ≤ sqrt P.N / 2 := hxle
       _ ≤ P.N := by linarith
   exact_mod_cast hQ
@@ -211,8 +211,8 @@ theorem sbad_qexc_bounds (P : Params) (hP : P.Spec) (hL : LargeN P.N)
       have h6 : 12 * log (P.N : ℝ) * log (log (P.N : ℝ)) ≤
           12 * log (P.N : ℝ) * log (P.N : ℝ) :=
         mul_le_mul_of_nonneg_left hlogN_ll (by linarith)
-      nlinarith [mul_le_mul_of_nonneg_right h6 (show (0 : ℝ) ≤ 4 * log (P.N : ℝ) + 6 by linarith),
-        pow_pos hL0 2, pow_pos hL0 3]
+      linarith only [mul_le_mul_of_nonneg_right h6 (show (0 : ℝ) ≤ 4 * log (P.N : ℝ) + 6 by linarith),
+        pow_pos hL0 2, pow_pos hL0 3, hL0]
     calc (P.Sbad.card : ℝ) ≤ _ := h2
       _ ≤ _ := h3
       _ ≤ (72 * (log (P.N : ℝ) + 1) ^ 3) * L13 P.N 1.46 :=
@@ -254,7 +254,7 @@ theorem sbad_qexc_bounds (P : Params) (hP : P.Spec) (hL : LargeN P.N)
           have := mul_le_mul_of_nonneg_right hSb (show (0 : ℝ) ≤ 2 * log (P.N : ℝ) by linarith)
           linarith
       _ ≤ 4 * (log (P.N : ℝ) + 1) * L13 P.N 1.48 := by
-          nlinarith [mul_le_mul_of_nonneg_left hS1 hL0.le]
+          linarith only [mul_le_mul_of_nonneg_left hS1 hL0.le, hS1]
       _ ≤ exp (0.01 * Lambda13 P.N) * L13 P.N 1.48 := mul_le_mul_of_nonneg_right h4' (by linarith)
       _ = L13 P.N 1.49 := by
           rw [show exp (0.01 * Lambda13 (P.N : ℝ)) = L13 P.N 0.01 from rfl, L13_mul]; norm_num
@@ -609,10 +609,10 @@ theorem latBox_two_sided {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q rq : �
   constructor
   · rw [div_le_iff₀ (by linarith)]
     have := (div_le_iff₀ hq0).1 klow
-    nlinarith [sq_nonneg (P.Efun q : ℝ)]
+    linarith only [this, hXY, sq_nonneg (P.Efun q : ℝ)]
   · rw [le_div_iff₀ (by linarith)]
     have := (le_div_iff₀ hq0).1 kup
-    nlinarith [sq_nonneg (P.Efun q : ℝ)]
+    linarith only [this, hUU, sq_nonneg (P.Efun q : ℝ)]
 
 /-! #### Primitive count: Möbius inversion with the non-skewness cut-off -/
 
@@ -1020,7 +1020,7 @@ theorem scaled_count_estimate {q rq e : ℕ} (hq : 0 < q) (he : 0 < e) (hcop : N
     have h2 : X * Y / q - (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q ≤ (X * Y - 4 * ρ * (X + Y)) / q := by
       rw [← sub_div]
       refine div_le_div_of_nonneg_right ?_ hq0.le
-      nlinarith [mul_nonneg hρ0 (add_nonneg hX0 hY0), sq_nonneg ρ]
+      linarith only [mul_nonneg hρ0 (add_nonneg hX0 hY0), sq_nonneg ρ]
     linarith
   · have h2 : (X + 5 * ρ) * (Y + 5 * ρ) / q =
         X * Y / q + (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q := by ring
@@ -1083,9 +1083,8 @@ theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (h
       (P.Sskew : ℝ) ^ 2) := mul_le_mul_of_nonneg_left hq1 (by positivity)
   have h6 := mul_le_mul_of_nonneg_right (add_le_add hsq1 hsq2) hS2.le
   have hE2 : 0 ≤ (P.Efun q : ℝ) ^ 2 * (P.Sskew : ℝ) ^ 2 := by positivity
-  nlinarith
+  linarith only [h5, h6, hE2]
 
-set_option maxHeartbeats 1000000 in
 /-- Pure-real numerics for the primitive count. -/
 theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ1 : Λ - 1 ≤ Λh)
     (hΛ2 : Λh ≤ Λ + 1) (hK : K = exp (2 * Λh) / 8) (hs1 : 1 ≤ s) (hS1 : 1 ≤ S)
@@ -1099,7 +1098,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
   have hu0 : 0 < u := by rw [hu]; exact exp_pos _
   have hKpos : 0 < K := by linarith
   have hs0 : 0 < s := by linarith
-  have hEr : K / 4 ≤ Er := by nlinarith [mul_nonneg hKpos.le (sub_nonneg.2 hs1)]
+  have hEr : K / 4 ≤ Er := by linarith only [mul_nonneg hKpos.le (sub_nonneg.2 hs1), hEK]
   have hErpos : 0 < Er := by linarith
   have hsK : s * K ≤ 4 * Er := by linarith
   have hTpos : 0 < T := by linarith
@@ -1137,7 +1136,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
     calc S ^ 3 ≤ exp 7 * exp (-Λ / 2 + 2 * Λh) := h1.trans (h2.le.trans h3)
       _ ≤ 2187 * exp (-Λ / 2 + 2 * Λh) := mul_le_mul_of_nonneg_right h4 (exp_pos _).le
   have hρK : ρ * K ≤ 8 * S * Er := by
-    rw [hρ]; nlinarith [mul_le_mul_of_nonneg_left hsK (by linarith : (0 : ℝ) ≤ 2 * S)]
+    rw [hρ]; linarith only [mul_le_mul_of_nonneg_left hsK (by linarith : (0 : ℝ) ≤ 2 * S)]
   -- t1
   have ht1 : 1.875 * ρ * Er * (1 + lE) ≤ 120 * u * Er ^ 2 := by
     have : 1.875 * ρ * Er * (1 + lE) * K ≤ 120 * u * Er ^ 2 * K := by
@@ -1145,7 +1144,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
         mul_le_mul_of_nonneg_right hρK (mul_nonneg hErpos.le hlE0)
       have a2 : S * (1 + lE) * Er ^ 2 ≤ 8 * u * K * Er ^ 2 :=
         mul_le_mul_of_nonneg_right hS1K (by positivity)
-      nlinarith
+      linarith only [a1, a2]
     exact le_of_mul_le_mul_right this hKpos
   -- t2
   have ht2 : ρ ^ 2 * T ≤ 559872 * u * Er ^ 2 := by
@@ -1156,7 +1155,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
         _ ≤ ρ ^ 2 * (2 * Er * S) := mul_le_mul_of_nonneg_left this (by positivity)
         _ = 8 * s ^ 2 * S ^ 3 * Er := by rw [hρ]; ring
     have b2 : ρ ^ 2 * T ≤ 8 * s * S ^ 3 * Er := by
-      have : ρ ^ 2 * T * s ≤ (8 * s * S ^ 3 * Er) * s := by nlinarith
+      have : ρ ^ 2 * T * s ≤ (8 * s * S ^ 3 * Er) * s := by linarith only [b1]
       exact le_of_mul_le_mul_right this hs0
     have b3 : ρ ^ 2 * T * K ≤ 32 * S ^ 3 * Er ^ 2 := by
       calc ρ ^ 2 * T * K ≤ 8 * s * S ^ 3 * Er * K :=
@@ -1168,14 +1167,14 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
       calc ρ ^ 2 * T * K ≤ 32 * S ^ 3 * Er ^ 2 := b3
         _ ≤ 32 * (8 * 2187 * u * K) * Er ^ 2 := by
             have := mul_le_mul_of_nonneg_left hS3K (by norm_num : (0 : ℝ) ≤ 32)
-            nlinarith [mul_le_mul_of_nonneg_right this (sq_nonneg Er)]
+            linarith only [mul_le_mul_of_nonneg_right this (sq_nonneg Er)]
         _ = 559872 * u * Er ^ 2 * K := by ring
     exact le_of_mul_le_mul_right b4 hKpos
   -- t3
   have ht3 : Er ^ 2 / (16 * T) ≤ 36 * u * Er ^ 2 := by
     rw [div_le_iff₀ (by linarith)]
     have : 2 * K ≤ 16 * T := by linarith
-    nlinarith [sq_nonneg Er, mul_le_mul_of_nonneg_right hKu (sq_nonneg Er),
+    linarith only [mul_le_mul_of_nonneg_right hKu (sq_nonneg Er),
       mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 36 * u * Er ^ 2)]
   -- t4
   have ht4 : Er ≤ 288 * u * Er ^ 2 := by
@@ -1184,10 +1183,9 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
     have h1 := mul_le_mul_of_nonneg_left hKu hErpos.le
     have h2 := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 72 * u)
     linarith
-  nlinarith [ht1, ht2, ht3, ht4, mul_nonneg hu0.le (sq_nonneg Er)]
+  linarith only [ht1, ht2, ht3, ht4, mul_nonneg hu0.le (sq_nonneg Er)]
 
 
-set_option maxHeartbeats 1000000 in
 open Classical in
 /-- **L3.6(2)**, third claim, for one fixed parameter record (relative error
 `10¹⁰ L_N(1/3,−1/2)`). -/
@@ -1575,7 +1573,7 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
       · simp [hw2]
     have ht2 : (1 : ℝ) ≤ (t : ℝ) ^ 2 := by
       have := Int.one_le_abs ht0
-      have h' : (1 : ℤ) ≤ t ^ 2 := by nlinarith [sq_abs t]
+      have h' : (1 : ℤ) ≤ t ^ 2 := by nlinarith only [sq_abs t, this]
       exact_mod_cast h'
     have hn : (nsq w : ℝ) = ((a : ℝ) ^ 2 + (b : ℝ) ^ 2) * (t : ℝ) ^ 2 := by
       have e1 : (w.1 : ℝ) = a * t := by exact_mod_cast ht
@@ -1584,15 +1582,14 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
       rw [this, e1, e2]; ring
     have hab2 : 0 ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by positivity
     have h5 : (a : ℝ) ^ 2 + (b : ℝ) ^ 2 ≤ nsq w := by
-      rw [hn]; nlinarith [mul_le_mul_of_nonneg_left ht2 hab2]
+      rw [hn]; linarith only [mul_le_mul_of_nonneg_left ht2 hab2]
     have h6 : (nsq w : ℝ) ≤ (P.Sskew : ℝ) ^ 2 * nsq w := by
       have h0 : (0 : ℝ) ≤ nsq w := by rw [hn]; positivity
-      have hSS : (1 : ℝ) ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith
+      have hSS : (1 : ℝ) ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith only [hS1]
       exact le_mul_of_one_le_left h0 hSS
     have h7 : (p : ℝ) ≤ y₁ := by exact_mod_cast hpy
     linarith
 
-set_option maxHeartbeats 1000000 in
 open Classical in
 /-- Skewed primes in a dyadic block. -/
 theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ} (ha : 1 ≤ a)
@@ -1677,9 +1674,11 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
       rw [hx, le_div_iff₀ hS0]
       calc |z| * P.Sskew = sqrt ((|z| * P.Sskew) ^ 2) := (Real.sqrt_sq (by positivity)).symm
         _ ≤ sqrt ((2 : ℝ) ^ (i + 1)) := Real.sqrt_le_sqrt (by
-            rw [mul_pow, sq_abs]; nlinarith)
-    have hw1 : |(w.1 : ℝ)| ≤ x := hxw _ (by nlinarith [sq_nonneg (w.2 : ℝ)])
-    have hw2 : |(w.2 : ℝ)| ≤ x := hxw _ (by nlinarith [sq_nonneg (w.1 : ℝ)])
+            rw [mul_pow, sq_abs]; linarith only [hz])
+    have hw1 : |(w.1 : ℝ)| ≤ x := hxw _ (by
+      linarith only [hSn, mul_nonneg (sq_nonneg (P.Sskew : ℝ)) (sq_nonneg (w.2 : ℝ))])
+    have hw2 : |(w.2 : ℝ)| ≤ x := hxw _ (by
+      linarith only [hSn, mul_nonneg (sq_nonneg (P.Sskew : ℝ)) (sq_nonneg (w.1 : ℝ))])
     have hmem : ∀ z : ℤ, |(z : ℝ)| ≤ x → z ∈ Finset.Icc (-R) R := by
       intro z hz
       obtain ⟨h1, h2⟩ := abs_le.1 hz
@@ -1693,7 +1692,7 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
     have hnsqN : (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 < P.N := by
       have : (1 : ℝ) * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) ≤
           (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) :=
-        mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
+        mul_le_mul_of_nonneg_right (by nlinarith only [hS1]) (by positivity)
       have hwn2 : (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) < p := by
         rw [← hnsq]; exact hwn
       linarith
@@ -1703,7 +1702,7 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
       have h2 : (P.N : ℝ) ^ 2 < (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 :=
         pow_lt_pow_left₀ h (by linarith) (by norm_num)
       have h3 : (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 ≤ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) := by
-        nlinarith [sq_nonneg (|(w.1 : ℝ)| - |(w.2 : ℝ)|), sq_abs (w.1 : ℝ), sq_abs (w.2 : ℝ)]
+        linarith only [sq_nonneg (|(w.1 : ℝ)| - |(w.2 : ℝ)|), sq_abs (w.1 : ℝ), sq_abs (w.2 : ℝ)]
       have h4 := mul_le_mul_of_nonneg_left hN4 (by positivity : (0 : ℝ) ≤ P.N)
       linarith [hnsqN, h4, h2, h3]
     have hDle : ((w.1 * b - a * w.2).natAbs : ℝ) ≤ (P.N : ℝ) ^ 2 := by
@@ -1909,7 +1908,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   have hJL : (P.J : ℝ) ≤ 1.2 * log (P.N : ℝ) := by linarith
   have hJ2 : (P.J : ℝ) ^ 2 + 2 * P.J ≤ 4 * log (P.N : ℝ) ^ 2 := by
     have := pow_le_pow_left₀ hJ0 hJL 2
-    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
+    linarith only [this, hJL, hL1, mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
       (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) - 1)]
   have hYpos : (0 : ℝ) < Yforb := by exact_mod_cast (by omega : 0 < Yforb)
   have hωY : (Yforb.primeFactors.card : ℝ) ≤ 8 * log (P.N : ℝ) ^ 3 := by
@@ -1920,7 +1919,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
         _ = (((P.J ^ 2 + 2 * P.J : ℕ)) : ℝ) * log (P.N : ℝ) := Real.log_pow _ _
         _ = _ := by push_cast; ring
     have h3 := mul_le_mul_of_nonneg_right hJ2 (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
-    nlinarith
+    linarith only [h1, h2, h3]
   have hcardE2 : ((P.Pexc b Yforb y₁).card : ℝ) ≤ 11 * exp (1.49 * Lambda13 (P.N : ℝ)) := by
     have hq : (P.Qexc.card : ℝ) ≤ exp (1.49 * Lambda13 (P.N : ℝ)) := hQb
     have hp3' : (log (P.N : ℝ)) ^ 3 ≤ exp (0.01 * Lambda13 (P.N : ℝ)) := by
@@ -1929,7 +1928,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     have hex : exp (0.01 * Lambda13 (P.N : ℝ)) ≤ exp (1.49 * Lambda13 (P.N : ℝ)) :=
       Real.exp_le_exp.2 (by linarith)
     have h1 : log (P.N : ℝ) ≤ log (P.N : ℝ) ^ 3 := by
-      nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
+      linarith only [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
         (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) - 1)) (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) + 1)]
     linarith
   obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
