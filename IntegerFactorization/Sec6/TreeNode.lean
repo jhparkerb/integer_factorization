@@ -282,7 +282,6 @@ theorem trialLoop_prob_fail_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) 
         | split g => simp
         | accept b => simp
       rw [Dist.expect_add, Dist.expect_const_mul, mul_comm]
-      rfl
     rw [e, hf, add_zero]
     calc tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail)
         ≤ tr.prob (fun o => o = .skip) * s ^ T := mul_le_mul_of_nonneg_left ih hk0
