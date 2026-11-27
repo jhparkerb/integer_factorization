@@ -42,6 +42,25 @@ theorem lgIter_of_not_cont {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) (h : ¬ Lg
       by_contra h2; exact h ⟨not_le.1 h1, h2⟩
     simp [hw, this]
 
+theorem aux_of_cont {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) (h : LgCont w₁ w₂) :
+    lagrangeGaussAux w₁ w₂ = lagrangeGaussAux (sizeReduce w₁ w₂) w₁ := by
+  rw [lagrangeGaussAux.eq_1]
+  simp [hw, not_le.2 h.1, h.2]
+
+theorem aux_of_not_cont {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) (h : ¬ LgCont w₁ w₂) :
+    lagrangeGaussAux w₁ w₂ = (w₁, sizeReduce w₁ w₂) := by
+  rw [lagrangeGaussAux.eq_1]
+  by_cases h1 : nsq w₁ ≤ nsq (sizeReduce w₁ w₂)
+  · simp [hw, h1]
+  · have : sizeReduce w₁ w₂ = 0 := by
+      by_contra h2; exact h ⟨not_le.1 h1, h2⟩
+    simp [hw, h1, this]
+
+theorem lgIter_pos {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) : 1 ≤ lgIter w₁ w₂ := by
+  by_cases h : LgCont w₁ w₂
+  · rw [lgIter_of_cont hw h]; omega
+  · rw [lgIter_of_not_cont hw h]
+
 theorem nsq_pos_of_ne {w : ℤ × ℤ} (hw : w ≠ 0) : 0 < nsq w :=
   lt_of_le_of_ne (nsq_nonneg _) (fun h => hw (nsq_eq_zero.1 h.symm))
 

@@ -674,6 +674,75 @@ theorem bodyS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w�
   have := specSeq (passS_spec hS hl) hite
   exact this.mono (fun _ h => h) (fun _ h => h) (by unfold Tbody; omega) le_rfl
 
+/-! ### The loop -/
+
+/-- Loop condition. -/
+def condL : Expr := .eq (V 10) (C 0)
+
+/-- Loop invariant: at most `k` more passes. -/
+def LI (S₀ : ℕ) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) (k : ℕ) : Frame → Prop :=
+  Pr (Zb S₀) fun r =>
+    (r.r10 = 0 ∧ ∃ w₁ w₂, Reg r w₁ w₂ ∧ Live S₀ w₁ w₂ ∧ lagrangeGaussAux w₁ w₂ = R₀ ∧
+      lgIter w₁ w₂ ≤ k) ∨ (r.r10 = 1 ∧ Reg r R₀.1 R₀.2)
+
+theorem condL_val (r : R) : evalE (enc r []) condL = if r.r10 = 0 then 1 else 0 := by
+  simp [condL, evalE, getSc_enc, R.get]
+
+theorem loopBody (hS : 2 ≤ S₀) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) (k : ℕ) :
+    Spec procs bodyS (fun fr => LI S₀ R₀ (k + 1) fr ∧ evalE fr condL ≠ 0) (LI S₀ R₀ k)
+      (Tbody (Zb S₀)) (Fb (Zb S₀)) := by
+  have key : ∀ w : (ℤ × ℤ) × (ℤ × ℤ),
+      Spec procs bodyS (fun fr => (Live S₀ w.1 w.2 ∧ lagrangeGaussAux w.1 w.2 = R₀ ∧
+        lgIter w.1 w.2 ≤ k + 1) ∧ Pr (Zb S₀) (fun r => Reg r w.1 w.2 ∧ r.r10 = 0) fr)
+        (LI S₀ R₀ k) (Tbody (Zb S₀)) (Fb (Zb S₀)) := by
+    intro w
+    refine Spec.pure_pre (φ := Live S₀ w.1 w.2 ∧ lagrangeGaussAux w.1 w.2 = R₀ ∧
+      lgIter w.1 w.2 ≤ k + 1) (fun fr h => h.1) (fun ⟨hl, haux, hit⟩ => ?_)
+    refine (bodyS_spec hS hl).mono (fun fr h => h.2) ?_ le_rfl le_rfl
+    rintro fr ⟨r, rfl, hb, hp⟩
+    refine ⟨r, rfl, hb, ?_⟩
+    rcases hp with ⟨hnc, h10, hreg⟩ | ⟨hc, h10, hreg⟩
+    · right
+      refine ⟨h10, ?_⟩
+      rw [aux_of_not_cont hl.1 hnc] at haux
+      rw [← haux]; exact hreg
+    · left
+      refine ⟨h10, sizeReduce w.1 w.2, w.1, hreg, ⟨hc.2, hc.1.le, hl.2.1.trans hl.2.2⟩, ?_, ?_⟩
+      · rw [aux_of_cont hl.1 hc] at haux; exact haux
+      · rw [lgIter_of_cont hl.1 hc] at hit; omega
+  have := Spec.of_forall key
+  refine this.mono ?_ (fun _ h => h) le_rfl le_rfl
+  rintro fr ⟨⟨r, rfl, hb, hr⟩, hne⟩
+  rw [condL_val] at hne
+  rcases hr with ⟨h10, w₁, w₂, hreg, hl, haux, hit⟩ | ⟨h10, _⟩
+  · exact ⟨(w₁, w₂), ⟨hl, haux, hit⟩, r, rfl, hb, hreg, h10⟩
+  · simp [h10] at hne
+
+theorem loop_spec (hS : 2 ≤ S₀) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) (k : ℕ) :
+    Spec procs (.while condL bodyS) (LI S₀ R₀ k)
+      (Pr (Zb S₀) fun r => r.r10 = 1 ∧ Reg r R₀.1 R₀.2)
+      (k * (Cs (Zb S₀) + Tbody (Zb S₀)) + Cs (Zb S₀)) (Fb (Zb S₀)) := by
+  have hZ := Zb_ge hS
+  apply spec_while (LI S₀ R₀) _ (Tb := Tbody (Zb S₀)) (Tc := Cs (Zb S₀)) (S := Fb (Zb S₀))
+    _ _ (loopBody hS R₀) _ k
+  · rintro fr ⟨r, rfl, hb, hr⟩
+    rw [condL_val]
+    rcases hr with ⟨h10, w₁, w₂, hreg, hl, haux, hit⟩ | ⟨h10, _⟩
+    · have := lgIter_pos (w₂ := w₂) hl.1
+      omega
+    · simp [h10]
+  · rintro k fr ⟨r, rfl, hb, hr⟩ hc
+    rw [condL_val] at hc
+    rcases hr with ⟨h10, w₁, w₂, hreg, hl, haux, hit⟩ | ⟨h10, hreg⟩
+    · simp [h10] at hc
+    · exact ⟨r, rfl, hb, h10, hreg⟩
+  · intro k fr hfr
+    obtain ⟨r, rfl, hb, -⟩ := hfr
+    have hok : Ok (Zb S₀) (enc r []) := ⟨r, [], rfl, hb⟩
+    have := hok.cost hZ condL (by simp [condL, Small]) (by simp [condL, Expr.nodes])
+    have := hok.size_le
+    exact ⟨by have := Fb_le_Cs (Zb S₀); omega, hok.size_le⟩
+
 end Pass
 
 end IntegerFactorization.LG
