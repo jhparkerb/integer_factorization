@@ -3353,6 +3353,278 @@ theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     rw [this]
     exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
 
+theorem nat_gcd_prod_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (x : ι → ℕ) (g : ℕ)
+    (hg : 0 < g) : Nat.gcd g (∏ i ∈ s, x i) ≤ ∏ i ∈ s, Nat.gcd g (x i) := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.prod_insert hj]
+    have h1 := Nat.gcd_mul_dvd_mul_gcd g (x j) (∏ i ∈ s, x i)
+    have hpos : 0 < Nat.gcd g (x j) * Nat.gcd g (∏ i ∈ s, x i) :=
+      Nat.mul_pos (Nat.gcd_pos_of_pos_left _ hg) (Nat.gcd_pos_of_pos_left _ hg)
+    exact (Nat.le_of_dvd hpos h1).trans (Nat.mul_le_mul_left _ ih)
+
+/-- `g ∣ A * B` gives `g ≤ B · ∏ gcd(g, x_t)` when `A = ∏ x_t`. -/
+theorem nat_le_of_dvd_prod_mul {ι : Type*} [DecidableEq ι] (s : Finset ι) (x : ι → ℕ) {g B : ℕ}
+    (hg : 0 < g) (hB : 0 < B) (h : g ∣ (∏ i ∈ s, x i) * B) :
+    g ≤ B * ∏ i ∈ s, Nat.gcd g (x i) := by
+  have h1 : Nat.gcd g ((∏ i ∈ s, x i) * B) = g := Nat.gcd_eq_left h
+  have h2 := Nat.gcd_mul_dvd_mul_gcd g (∏ i ∈ s, x i) B
+  rw [h1] at h2
+  have hpos : 0 < Nat.gcd g (∏ i ∈ s, x i) * Nat.gcd g B :=
+    Nat.mul_pos (Nat.gcd_pos_of_pos_left _ hg) (Nat.gcd_pos_of_pos_left _ hg)
+  have h3 := Nat.le_of_dvd hpos h2
+  have h4 : Nat.gcd g B ≤ B := Nat.le_of_dvd hB (Nat.gcd_dvd_right _ _)
+  have h5 := nat_gcd_prod_le s x g hg
+  calc g ≤ Nat.gcd g (∏ i ∈ s, x i) * Nat.gcd g B := h3
+    _ ≤ (∏ i ∈ s, Nat.gcd g (x i)) * B := Nat.mul_le_mul h5 h4
+    _ = _ := by ring
+
+theorem Params.Egcd_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.Egcd : ℝ) ≤ exp ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 3) := by
+  have hEg := (Params.expWin_bounds hP.Egcd_win).2
+  have hLq := abs_le.1 hP.L1qh_err
+  have hL1 := abs_le.1 hP.L1h_near
+  have hη : (2 : ℝ)⁻¹ ^ 20 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hlogN := hL.logN
+  have hL1h0 : (0 : ℝ) ≤ P.L1h := by linarith
+  have hq : (P.L1h : ℝ) ^ ((1 : ℝ) / 4) ≤ (log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) :=
+    rpow_le_rpow hL1h0 (by linarith) (by norm_num)
+  have hq0 : (1 : ℝ) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) :=
+    one_le_rpow (by linarith) (by norm_num)
+  refine hEg.trans ((two_exp_add_one_le (by linarith)).trans (exp_le_exp.2 ?_))
+  linarith
+
+theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ → ∀ s : Bool,
+      ∀ c ∈ C.sl D s, 0 < C.Z0c D w₁ s c →
+      ¬ ((D.q : ℤ) ∣ C.Z0c D w₁ s c ∧ (D.q : ℤ) ∣ (C.mAPs D w₁ w₂ s : ℤ)) →
+      ((Nat.gcd (C.Z0c D w₁ s c).toNat (C.mAPs D w₁ w₂ s) : ℕ) : ℝ) ≤
+        ((C.tn D w₁ s).2 : ℝ) ^ ((3 : ℝ) / 10) := by
+  classical
+  have H := lemma_4_4_1_lam_size.and ((lemma_4_4_1_nu hC).and (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ 165 * (log (log (P.N : ℝ)) + 2) ^ 3 *
+        ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN,
+        eventually_loglog_cube_mul_log_quarter_le 165 (by norm_num)] with N hL hc P hPN _
+      subst hPN; exact ⟨hL, hc⟩)))
+  refine H.mono ?_
+  rintro P hP ⟨hls, hnu, hL, hcube⟩ C hCP D A hset w₁ hw₁ w₂ hw₂ hadm s c hc hZpos hbad
+  subst hCP
+  obtain ⟨hlampos, -, hqlam⟩ := hls C rfl D A hset w₁ hw₁ w₂ hw₂ hadm
+  obtain ⟨-, -, hnu3⟩ := hnu C rfl D A hset
+  obtain ⟨hHyp, -, hNH, -, -, hcl⟩ := hset
+  have hNH' := hNH
+  obtain ⟨-, hqp, hqb, -, -, -, hr, hall, -⟩ := hNH
+  obtain ⟨hBq1, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hE1 := C.ev_Efun_pos hP hL hBq1 hqQ
+  obtain ⟨hEq8, -, hbox⟩ := C.ev_anc_facts hP hL hNH'
+  have hmem : ∀ w ∈ A, w ∈ C.P.latBoxPrim D.q D.rq := fun w hw => C.A_subset_latBoxPrim hcl hw
+  have hBqA : ∀ w ∈ A, w ∈ C.P.Bq D.q := fun w hw =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).1
+  have hg1 : Int.gcd w₁.1 w₁.2 = 1 := (Finset.mem_filter.1 (hmem w₁ hw₁)).2
+  obtain ⟨a1, a2, a3, a4⟩ := C.ev_box_ints (hBqA w₁ hw₁)
+  obtain ⟨c1, c2, c3, c4⟩ := C.ev_box_ints (hBqA w₂ hw₂)
+  have hqpos : 0 < D.q := hqp.pos
+  -- `Q_n`, `F`
+  obtain ⟨Qn, hFQ, hlamQ, -⟩ : ∃ Qn : ℕ, (Qn : ℤ) * C.Z0c D w₁ s c = C.f c w₁.1 w₁.2 ∧
+      (Qn : ℤ) * C.lamS D w₁ w₂ s = C.lam D w₁ w₂ ∧ (Qn = D.q ∨ Qn = 1) := by
+    cases s
+    · exact ⟨1, by simp [PolyCtx.Z0c], by simp [PolyCtx.lamS], Or.inr rfl⟩
+    · refine ⟨D.q, ?_, ?_, Or.inl rfl⟩
+      · have := C.sl_dvd D hc (hmem w₁ hw₁)
+        simp only [PolyCtx.Z0c, if_true]
+        exact Int.mul_ediv_cancel' this
+      · simp only [PolyCtx.lamS, if_true]
+        exact Int.mul_ediv_cancel' hqlam
+  have hz0Z : (((C.Z0c D w₁ s c).toNat : ℕ) : ℤ) = C.Z0c D w₁ s c :=
+    Int.toNat_of_nonneg hZpos.le
+  have hz0pos : 0 < (C.Z0c D w₁ s c).toNat := by omega
+  obtain ⟨g, hg⟩ : ∃ g, g = Nat.gcd (C.Z0c D w₁ s c).toNat (C.mAPs D w₁ w₂ s) := ⟨_, rfl⟩
+  rw [← hg]
+  have hgpos : 0 < g := by rw [hg]; exact Nat.gcd_pos_of_pos_left _ hz0pos
+  have hgz : (g : ℤ) ∣ C.Z0c D w₁ s c := by
+    rw [← hz0Z, hg]; exact Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_left _ _)
+  have hgm : g ∣ C.mAPs D w₁ w₂ s := by rw [hg]; exact Nat.gcd_dvd_right _ _
+  have hgF : (g : ℤ) ∣ C.f c w₁.1 w₁.2 := by rw [← hFQ]; exact Dvd.dvd.mul_left hgz _
+  have hq_g : ¬ D.q ∣ g := fun h =>
+    hbad ⟨dvd_trans (Int.natCast_dvd_natCast.2 h) hgz,
+      Int.natCast_dvd_natCast.2 (dvd_trans h hgm)⟩
+  have h3_g : ¬ 3 ∣ g := by
+    intro h
+    have hd : 2 ≤ C.d := by have := (Params.dJ hP hL).1; show 2 ≤ C.P.d; omega
+    refine C.not_three_dvd_f hHyp hd c hg1 ?_
+    have : ((3 : ℕ) : ℤ) ∣ (g : ℤ) := Int.natCast_dvd_natCast.2 h
+    exact dvd_trans (by exact_mod_cast this) hgF
+  -- divisibility of `∏ Δ · cr`
+  have hcross_dvd : (D.q : ℤ) ∣ w₂.2 * w₁.1 - w₂.1 * w₁.2 := by
+    have hlatw : ∀ w ∈ A, (D.q : ℤ) ∣ w.1 - (D.rq : ℤ) * w.2 := fun w hw =>
+      (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).2
+    have h1 := hlatw w₁ hw₁
+    have h2 := hlatw w₂ hw₂
+    have : w₂.2 * w₁.1 - w₂.1 * w₁.2 =
+        w₂.2 * (w₁.1 - (D.rq : ℤ) * w₁.2) - w₁.2 * (w₂.1 - (D.rq : ℤ) * w₂.2) := by ring
+    rw [this]
+    exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
+  obtain ⟨crZ, hcr⟩ := hcross_dvd
+  obtain ⟨ProdZ, hProdZ⟩ : ∃ ProdZ : ℤ, ProdZ = ∏ t : Fin D.r,
+      ((D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2) := ⟨_, rfl⟩
+  have hlam_eq : C.lam D w₁ w₂ = 3 * (D.q * (ProdZ * crZ)) := by
+    unfold PolyCtx.lam
+    rw [← hProdZ, hcr]; ring
+  have hglamS : (g : ℤ) ∣ C.lamS D w₁ w₂ s := Int.natCast_dvd.2 hgm
+  have hglam : (g : ℤ) ∣ C.lam D w₁ w₂ := by
+    rw [← hlamQ]; exact Dvd.dvd.mul_left hglamS _
+  have hc3 : IsCoprime (g : ℤ) 3 := by
+    have : Nat.Coprime g 3 := ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2 h3_g).symm
+    exact_mod_cast Nat.isCoprime_iff_coprime.2 this
+  have hcq : IsCoprime (g : ℤ) (D.q : ℤ) :=
+    Nat.isCoprime_iff_coprime.2 ((Nat.Prime.coprime_iff_not_dvd hqp).2 hq_g).symm
+  have hgPC : (g : ℤ) ∣ ProdZ * crZ := by
+    rw [hlam_eq] at hglam
+    exact hcq.dvd_of_dvd_mul_left (hc3.dvd_of_dvd_mul_left hglam)
+  have hcr0 : crZ ≠ 0 := by
+    intro h0
+    have : C.lam D w₁ w₂ = 0 := by rw [hlam_eq, h0]; ring
+    rw [this] at hlampos
+    simp at hlampos
+  have hgNat : g ∣ (∏ t : Fin D.r, D.anc.Δ t w₁) * crZ.natAbs := by
+    have h1 := Int.natCast_dvd.1 hgPC
+    rw [Int.natAbs_mul, hProdZ, Int.natAbs_prod] at h1
+    exact h1
+  have hBpos : 0 < crZ.natAbs := Int.natAbs_pos.2 hcr0
+  have hgle := nat_le_of_dvd_prod_mul (Finset.univ : Finset (Fin D.r)) (fun t => D.anc.Δ t w₁)
+    hgpos hBpos hgNat
+  -- each gcd is at most `E_gcd`
+  have hAalg : ∀ t : Fin D.r, Nat.gcd (D.anc.Δ' t w₁) (D.anc.ystar t) ≤ C.P.Egcd := by
+    intro t
+    have h1 := hcl.1 hw₁
+    unfold Params.A0clean at h1
+    have h2 := (Finset.mem_filter.1 h1).1
+    unfold Params.Aalg at h2
+    exact (((Finset.mem_filter.1 h2).2).2 t).2.1
+  have hyv : ∀ t : Fin D.r, (C.f c (D.astar t).1 (D.astar t).2).natAbs ∣ D.anc.ystar t := by
+    intro t
+    cases s
+    · have hc' : c ∈ C.sliceO D := hc
+      have := (Finset.mem_filter.1 hc').2 t
+      rw [this, Int.natAbs_natCast]
+      exact Dvd.intro_left _ rfl
+    · have hc' : c ∈ C.sliceS D := hc
+      have := ((Finset.mem_filter.1 hc').2.1) t
+      rw [this, Int.natAbs_natCast]
+      exact Dvd.intro _ rfl
+  have hgcdt : ∀ t : Fin D.r, Nat.gcd g (D.anc.Δ t w₁) ≤ C.P.Egcd := by
+    intro t
+    obtain ⟨h, hh⟩ : ∃ h, h = Nat.gcd g (D.anc.Δ t w₁) := ⟨_, rfl⟩
+    rw [← hh]
+    have hhg : h ∣ g := by rw [hh]; exact Nat.gcd_dvd_left _ _
+    have hhΔ : h ∣ D.anc.Δ t w₁ := by rw [hh]; exact Nat.gcd_dvd_right _ _
+    have hhF : (h : ℤ) ∣ C.f c w₁.1 w₁.2 :=
+      dvd_trans (Int.natCast_dvd_natCast.2 hhg) hgF
+    have hhΔZ : (h : ℤ) ∣ (D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2 :=
+      Int.natCast_dvd.2 hhΔ
+    have hab : IsCoprime w₁.1 w₁.2 := Int.isCoprime_iff_gcd_eq_one.2 hg1
+    have hhy := C.f_dvd_anc c hab hhF hhΔZ
+    have hhy' : h ∣ D.anc.ystar t :=
+      dvd_trans (Int.natCast_dvd.1 hhy) (hyv t)
+    have hqh : ¬ D.q ∣ h := fun hq => hq_g (dvd_trans hq hhg)
+    have hcop : Nat.Coprime h (D.q ^ ((D.anc.Δ t w₁).factorization D.q)) :=
+      Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hqp).2 hqh).symm
+    have hΔdec : D.q ^ ((D.anc.Δ t w₁).factorization D.q) * D.anc.Δ' t w₁ = D.anc.Δ t w₁ :=
+      Nat.ordProj_mul_ordCompl_eq_self _ _
+    have hhΔ' : h ∣ D.anc.Δ' t w₁ := by
+      rw [← hΔdec] at hhΔ
+      exact Nat.Coprime.dvd_of_dvd_mul_left hcop hhΔ
+    have hyspos : 0 < D.anc.ystar t := by
+      have h1 := (hall t).2.2.2.2.2.1
+      have h2 := (hall t).2.2.2.2.2.2.2.1
+      show 0 < D.yS t * D.yO t
+      exact Nat.mul_pos (by omega) (by omega)
+    have hdg : h ∣ Nat.gcd (D.anc.Δ' t w₁) (D.anc.ystar t) := Nat.dvd_gcd hhΔ' hhy'
+    exact (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right _ hyspos) hdg).trans (hAalg t)
+  have hprodle : ∏ t : Fin D.r, Nat.gcd g (D.anc.Δ t w₁) ≤ C.P.Egcd ^ D.r := by
+    calc _ ≤ ∏ _t : Fin D.r, C.P.Egcd := Finset.prod_le_prod' (fun t _ => hgcdt t)
+      _ = _ := by simp
+  have hgB : g ≤ crZ.natAbs * C.P.Egcd ^ D.r :=
+    hgle.trans (Nat.mul_le_mul_left _ hprodle)
+  -- numerics
+  obtain ⟨hBlog, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, hE2', -⟩ := Params.E_log hP hL hBq1 hqQ
+  have hadm1 := (hnu3 w₁ (hmem w₁ hw₁) s).1
+  have hyB : (C.P.B : ℝ) ^ (0.99 : ℝ) ≤ ((C.tn D w₁ s).2 : ℝ) := hadm1.1
+  have hy3 : ((C.P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 10) ≤
+      ((C.tn D w₁ s).2 : ℝ) ^ ((3 : ℝ) / 10) :=
+    rpow_le_rpow (rpow_nonneg hB0.le _) hyB (by norm_num)
+  have hBy : exp (0.297 * log (C.P.B : ℝ)) =
+      ((C.P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 10) := by
+    rw [← rpow_mul hB0.le, rpow_def_of_pos hB0]; congr 1; ring
+  -- `|cr| ≤ E²/q`
+  have hcrabs : (D.q : ℝ) * (crZ.natAbs : ℝ) ≤ (C.P.Efun D.q : ℝ) ^ 2 := by
+    have h1 : |w₂.2 * w₁.1 - w₂.1 * w₁.2| ≤ w₂.1 * w₁.1 :=
+      Delta_le (a := w₁.1) (b := w₁.2) (a' := w₂.1) (b' := w₂.2) (by omega) (by omega)
+        (by omega) (by omega)
+    rw [hcr, abs_mul] at h1
+    have h2 : (D.q : ℤ) * (crZ.natAbs : ℤ) ≤ w₂.1 * w₁.1 := by
+      have : |(D.q : ℤ)| = D.q := abs_of_nonneg (by positivity)
+      rw [this] at h1
+      rwa [Int.natCast_natAbs]
+    have h3 : w₂.1 * w₁.1 ≤ (C.P.Efun D.q : ℤ) * (C.P.Efun D.q : ℤ) :=
+      mul_le_mul c2 a2 (by omega) (by omega)
+    have h4 : (D.q : ℤ) * (crZ.natAbs : ℤ) ≤ (C.P.Efun D.q : ℤ) ^ 2 := by nlinarith
+    exact_mod_cast h4
+  have hEq : (C.P.Efun D.q : ℝ) ^ 2 ≤ D.q * exp (4 * Lambda13 (C.P.N : ℝ) + 4) := by
+    have hE0 : (0 : ℝ) < C.P.Efun D.q := by
+      have : (0 : ℝ) < ((C.P.Efun D.q : ℕ) : ℝ) := by exact_mod_cast hE1
+      exact this
+    have hq0r : (0 : ℝ) < D.q := by exact_mod_cast hqpos
+    calc (C.P.Efun D.q : ℝ) ^ 2 = exp (log (C.P.Efun D.q : ℝ)) ^ 2 := by rw [exp_log hE0]
+      _ = exp (2 * log (C.P.Efun D.q : ℝ)) := by rw [← exp_nat_mul]; norm_num
+      _ ≤ exp (log (D.q : ℝ) + (4 * Lambda13 (C.P.N : ℝ) + 4)) :=
+          exp_le_exp.2 (by linarith)
+      _ = _ := by rw [exp_add, exp_log hq0r]
+  have hBle : (crZ.natAbs : ℝ) ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) := by
+    have hq0r : (0 : ℝ) < D.q := by exact_mod_cast hqpos
+    have := hcrabs.trans hEq
+    nlinarith
+  have hEgcd := Params.Egcd_le hP hL
+  have hJ := Params.J_le hP hL
+  have hJ4 := Params.four_le_J hP hL
+  have hll : (105 : ℝ) ≤ log (log (C.P.N : ℝ)) := hL.loglog
+  have hrle : (D.r : ℝ) ≤ log (log (C.P.N : ℝ)) + 2 := by
+    have : D.r ≤ C.P.J := by omega
+    have h1 : (D.r : ℝ) ≤ C.P.J := by exact_mod_cast this
+    linarith
+  have hEgr : (C.P.Egcd : ℝ) ^ D.r ≤ exp (0.03 * Lambda13 (C.P.N : ℝ)) := by
+    obtain ⟨Ep, hEp⟩ : ∃ Ep : ℝ, Ep = (log (C.P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) := ⟨_, rfl⟩
+    rw [← hEp] at hEgcd hcube
+    have hEp0 : 0 ≤ Ep := by rw [hEp]; positivity
+    have hE0 : (0 : ℝ) ≤ C.P.Egcd := Nat.cast_nonneg _
+    calc (C.P.Egcd : ℝ) ^ D.r ≤ exp (Ep + 3) ^ D.r := pow_le_pow_left₀ hE0 hEgcd _
+      _ = exp ((D.r : ℝ) * (Ep + 3)) := by rw [← exp_nat_mul]
+      _ ≤ exp (0.03 * Lambda13 (C.P.N : ℝ)) := by
+          refine exp_le_exp.2 ?_
+          have h1 : (D.r : ℝ) * (Ep + 3) ≤ (log (log (C.P.N : ℝ)) + 2) * (Ep + 3) :=
+            mul_le_mul_of_nonneg_right hrle (by linarith)
+          have hx : 1 ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 := by nlinarith
+          have h2 : (log (log (C.P.N : ℝ)) + 2) * (Ep + 3) ≤
+              3 * ((log (log (C.P.N : ℝ)) + 2) ^ 3 * (Ep + 1)) := by
+            nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2)
+              (by linarith : (0 : ℝ) ≤ Ep + 1),
+              mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ log (log (C.P.N : ℝ)) + 2)
+                (by linarith : (0 : ℝ) ≤ Ep + 1)) (by linarith : (0 : ℝ) ≤ (log (log (C.P.N : ℝ)) + 2) ^ 2 - 1)]
+          nlinarith
+  have hfin : ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := by
+    have h1 : ((g : ℕ) : ℝ) ≤ (crZ.natAbs : ℝ) * (C.P.Egcd : ℝ) ^ D.r := by exact_mod_cast hgB
+    calc ((g : ℕ) : ℝ) ≤ _ := h1
+      _ ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) * exp (0.03 * Lambda13 (C.P.N : ℝ)) :=
+          mul_le_mul hBle hEgr (by positivity) (exp_pos _).le
+      _ = _ := by rw [← exp_add]; congr 1; ring
+  calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
+    _ ≤ exp (0.297 * log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
+    _ = _ := hBy
+    _ ≤ _ := hy3
+
 /-- **The AP data at a point of the slice** (`paper.txt:2959–2990`): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
