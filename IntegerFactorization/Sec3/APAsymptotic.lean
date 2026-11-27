@@ -1295,7 +1295,7 @@ theorem eventually_Lambda13_ge_loglog4 (K : ℝ) :
     exact this
   nlinarith
 
-/-- Prime counts in a short window `[α, α+h]`, `h ≤ 4(exp (-29 * P.llN ^ 2))y`, `(exp (-29 * P.llN ^ 2)) = e^{-29 (ln ln N)²}`
+/-- Prime counts in a short window `[α, α+h]`, `h ≤ 4δy`, `δ = exp (-29 * P.llN ^ 2) = e^{-29 (ln ln N)²}`
 (PNT with the de la Vallée Poussin error term; `ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)^4`). -/
 theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y u, P.Admissible y u → ∀ α h : ℝ, 0 ≤ h → h ≤ 4 * exp (-29 * P.llN ^ 2) * y →
