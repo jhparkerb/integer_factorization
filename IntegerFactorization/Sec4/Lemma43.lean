@@ -5612,6 +5612,7 @@ theorem sum_divisors_inv_sqrt_le (a : ℕ) (ha : 0 < a) :
         linarith
 
 open Classical in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): outside a proportion
 `≤ e^{−27(ln ln N)²}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
 condition uses `#{g : gcd(g, a) > T} ≤ ∑_{d ∣ a, d > T} (D/d + 1)` with `1/d ≤ d^{-1/2}T^{-1/2}`,
@@ -5902,6 +5903,7 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
   nlinarith [mul_le_mul_of_nonneg_right hle h0]
 
 open Classical in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (first moment, one fibre, sharp)**: as `mu_exp_fibre` with relative loss
 `5 e^{−27(ln ln N)²}` (`fibre_window_sharp`, and `2q₀ ≤ e^{−27(ln ln N)²} |I^{(s₁)}|` as `q₀ > B`). -/
 theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -6001,11 +6003,11 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by
-    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-    exact exp_le_inv_1e5 (by nlinarith)
+    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+    exact exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   set K : ℝ := ((P.block s.2).card : ℝ) with hK
-  have hKq3 : (q : ℝ) * q * q ≤ K := by exact_mod_cast (hq3.trans hcardD)
-  have hKle : K ≤ q * (2 * (R : ℝ) + 1) + 2 * q := by exact_mod_cast hcardle
+  have hKq3 : (q : ℝ) * q * q ≤ K := by rw [hK]; exact_mod_cast (hq3.trans hcardD)
+  have hKle : K ≤ q * (2 * (R : ℝ) + 1) + 2 * q := by rw [hK]; exact_mod_cast hcardle
   -- `q > B`, so `ε q² ≥ 2`
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
   have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
