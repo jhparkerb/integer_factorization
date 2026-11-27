@@ -547,7 +547,7 @@ theorem cnt_diff_le (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0)
   rw [← hm]
   linarith
 
-theorem card_primeFactors_mul_log_le {m : ℕ} (hm : m ≠ 0) :
+theorem primeFactors_card_mul_log_two_le {m : ℕ} (hm : m ≠ 0) :
     (m.primeFactors.card : ℝ) * log 2 ≤ log m := by
   have h1 : 2 ^ m.primeFactors.card ≤ ∏ p ∈ m.primeFactors, p :=
     Finset.pow_card_le_prod _ _ _ fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
@@ -632,7 +632,7 @@ theorem badCount_small : EvParams fun P =>
     set m := (2 * (P.N : ℤ) * discTilde F.θ).natAbs with hm
     by_cases hm0 : m = 0
     · rw [hm0]; simp; positivity
-    have h1 := card_primeFactors_mul_log_le hm0
+    have h1 := primeFactors_card_mul_log_two_le hm0
     have hNpos : (0:ℝ) < P.N := Nat.cast_pos.2 (lt_of_le_of_lt (Nat.zero_le _) hP.N_gt)
     have hmR : (m : ℝ) ≤ 2 * P.N * (X + 4) := by
       have : (m : ℝ) = 2 * P.N * |(discTilde F.θ : ℝ)| := by
