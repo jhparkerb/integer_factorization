@@ -1306,6 +1306,270 @@ theorem halt_claim (N : ℕ) (ω : ℕ → Bool) (T B : ℕ) (hn : (Nat.bits N).
   · rw [hiter]; exact f3
 -- END halt
 
+-- BEGIN asm
+
+/-! ### Assembly -/
+
+theorem time_eq_top_iff {P : ℕ → Prop} :
+    (⨅ (t : ℕ) (_ : P t), (t : ℕ∞)) = ⊤ ↔ ∀ t, ¬ P t := by
+  simp only [iInf_eq_top]
+  constructor
+  · intro h t ht; exact absurd (h t ht) (ENat.coe_ne_top t)
+  · intro h t ht; exact absurd ht (h t)
+
+theorem time_eq {P : ℕ → Prop} {T : ℕ} (hT : P T) (hmin : ∀ s < T, ¬ P s) :
+    (⨅ (t : ℕ) (_ : P t), (t : ℕ∞)) = T := by
+  apply le_antisymm
+  · exact iInf₂_le T hT
+  · refine le_iInf₂ fun t ht => ?_
+    have : T ≤ t := by
+      by_contra h
+      exact hmin t (by omega) ht
+    exact_mod_cast this
+
+theorem Kcfg_succ (N : ℕ) (ω : ℕ → Bool) (t : ℕ) :
+    (toKTM M).cfg N ω (t + 1) = Fn M ω ((toKTM M).cfg N ω t) := by
+  rw [cfg_eq_iter, cfg_eq_iter, Function.iterate_succ_apply']
+
+theorem Kcfg_halt (N : ℕ) (ω : ℕ → Bool) {a : ℕ} (h : ((toKTM M).cfg N ω a).q = QS.halt)
+    (j : ℕ) : (toKTM M).cfg N ω (a + j) = (toKTM M).cfg N ω a := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, Kcfg_succ, ih]
+    unfold Fn
+    rw [if_pos h]
+
+theorem space_le (N : ℕ) (ω : ℕ → Bool) (B : ℕ)
+    (h : ∀ t : ℕ, (t : ℕ∞) < (toKTM M).time N ω →
+      HeadOK M B ((toKTM M).cfg N ω t).head) :
+    (toKTM M).space N ω ≤ ((Fintype.card M.K + 2) * (2 * B + 1) : ℕ) := by
+  unfold KTM.space
+  have hi : ∀ i : Fin (toKTM M).k,
+      {p : ℤ | ∃ t : ℕ, (t : ℕ∞) < (toKTM M).time N ω ∧ ((toKTM M).cfg N ω t).head i = p}.encard
+        ≤ ((2 * B + 1 : ℕ) : ℕ∞) := by
+    intro i
+    have hsub : {p : ℤ | ∃ t : ℕ, (t : ℕ∞) < (toKTM M).time N ω ∧
+        ((toKTM M).cfg N ω t).head i = p} ⊆ ((Finset.Icc (-(B : ℤ)) B : Finset ℤ) : Set ℤ) := by
+      rintro p ⟨t, ht, rfl⟩
+      have := h t ht i
+      rw [abs_le] at this
+      simp only [Finset.coe_Icc, Set.mem_Icc]
+      exact this
+    refine (Set.encard_le_encard hsub).trans ?_
+    rw [Set.encard_coe_eq_coe_finsetCard]
+    simp only [Int.card_Icc]
+    have : ((B : ℤ) + 1 - -(B : ℤ)).toNat = 2 * B + 1 := by omega
+    rw [this]
+  calc _ ≤ ∑ _i : Fin (toKTM M).k, ((2 * B + 1 : ℕ) : ℕ∞) := Finset.sum_le_sum fun i _ => hi i
+    _ = _ := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      push_cast
+      rfl
+-- END asm
+
+-- BEGIN asm2
+
+/-- The constant of the simulation. -/
+noncomputable def Cc : ℕ := (Fintype.card M.K + 2) * (2 * Dmax M + 3)
+
+theorem Cc_pos : 0 < Cc M := by
+  unfold Cc; positivity
+
+theorem len_le_cfgSpace (c : TM2.Cfg M.Γ M.Λ M.σ) (k : M.K) :
+    (c.stk k).length ≤ M.cfgSpace c :=
+  Finset.single_le_sum (f := fun k => (c.stk k).length) (fun _ _ => Nat.zero_le _)
+    (Finset.mem_univ k)
+
+theorem Ktime_of_claim (N : ℕ) (ω : ℕ → Bool) {B τ' : ℕ}
+    (hnh : ∀ t < τ', ((Fn M ω)^[t] ((toKTM M).initCfg N)).q ≠ QS.halt ∧
+        HeadOK M B ((Fn M ω)^[t] ((toKTM M).initCfg N)).head)
+    (hq : ((Fn M ω)^[τ'] ((toKTM M).initCfg N)).q = QS.halt) :
+    (toKTM M).time N ω = τ' := by
+  unfold KTM.time
+  refine time_eq (P := fun t => (toKTM M).Halted ((toKTM M).cfg N ω t)) ?_ ?_
+  · show ((toKTM M).cfg N ω τ').q = QS.halt
+    rw [cfg_eq_iter]; exact hq
+  · intro s hs h
+    apply (hnh s hs).1
+    have : ((toKTM M).cfg N ω s).q = QS.halt := h
+    rwa [cfg_eq_iter] at this
+
+theorem space_final (N : ℕ) (ω : ℕ → Bool) (S : ℕ)
+    (h : ∀ t : ℕ, (t : ℕ∞) < (toKTM M).time N ω →
+      HeadOK M (S + Dmax M) ((toKTM M).cfg N ω t).head) :
+    (toKTM M).space N ω ≤ (Cc M : ℕ∞) * ((S : ℕ∞) + 1) := by
+  refine (space_le M N ω (S + Dmax M) h).trans ?_
+  have : (Fintype.card M.K + 2) * (2 * (S + Dmax M) + 1) ≤ Cc M * (S + 1) := by
+    unfold Cc
+    have h1 : 2 * (S + Dmax M) + 1 ≤ (2 * Dmax M + 3) * (S + 1) := by nlinarith
+    calc _ ≤ (Fintype.card M.K + 2) * ((2 * Dmax M + 3) * (S + 1)) :=
+          Nat.mul_le_mul_left _ h1
+      _ = _ := by ring
+  exact_mod_cast this
+
+theorem main_halt (N : ℕ) (ω : ℕ → Bool) (T : ℕ) (hT : (M.cfg N ω T).l = none)
+    (hmin : ∀ s < T, (M.cfg N ω s).l ≠ none) :
+    ((toKTM M).time N ω = ⊤ ↔ M.time N ω = ⊤) ∧
+    (∀ t, (toKTM M).Halted ((toKTM M).cfg N ω t) →
+      ∃ s, M.Halted (M.cfg N ω s) ∧
+        (toKTM M).Outputs ((toKTM M).cfg N ω t) (M.output (M.cfg N ω s))) ∧
+    (toKTM M).time N ω ≤ (Cc M : ℕ∞) * (M.time N ω + (Nat.size N : ℕ∞) + 1) ∧
+    (toKTM M).space N ω ≤ (Cc M : ℕ∞) * (M.space N ω + 1) := by
+  have hMtime : M.time N ω = T := by
+    unfold LVMachine.time
+    exact time_eq (P := fun t => M.Halted (M.cfg N ω t)) hT (fun s hs h => hmin s hs h)
+  have hn0 : (Nat.bits N).length = Nat.size N := Nat.size_eq_bits_len N ▸ rfl
+  -- a first claim, with a generous bound
+  have hB0 : ∀ s ≤ T, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤
+      (Nat.bits N).length + Dmax M * T + Dmax M := by
+    intro s hs k
+    have := len_cfg_le M N ω s k
+    have : Dmax M * s ≤ Dmax M * T := Nat.mul_le_mul_left _ hs
+    omega
+  obtain ⟨τ', hτ, hnh, hq, htape⟩ := halt_claim M N ω T _ (by omega) hB0 hmin hT
+  have hKt := Ktime_of_claim M N ω hnh hq
+  have hKhalt : ((toKTM M).cfg N ω τ').q = QS.halt := by rw [cfg_eq_iter]; exact hq
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [hKt, hMtime]; simp
+  · intro t ht
+    have hge : τ' ≤ t := by
+      by_contra hlt
+      apply (hnh t (by omega)).1
+      have : ((toKTM M).cfg N ω t).q = QS.halt := ht
+      rwa [cfg_eq_iter] at this
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hge
+    refine ⟨T, hT, ?_⟩
+    rw [Kcfg_halt M N ω hKhalt j]
+    intro j' hj'
+    have hgoal : ((toKTM M).cfg N ω τ').tape (outI M) = tapeRep M M.kout
+        ((M.cfg N ω T).stk M.kout) 0 := by rw [cfg_eq_iter]; exact htape
+    show outDecS M (((toKTM M).cfg N ω τ').tape (outI M) (j' : ℤ)) = _
+    rw [hgoal]
+    unfold tapeRep
+    simp only [Nat.cast_nonneg, if_true, sub_zero, Int.toNat_natCast, LVMachine.output,
+      List.getElem?_map]
+    cases ((M.cfg N ω T).stk M.kout)[j']? with
+    | none => rfl
+    | some a => simp [outDecS_kout]
+  · rw [hKt, hMtime, ← hn0]
+    have hL := len_cfg_le M N ω T M.kout
+    have key : τ' ≤ Cc M * (T + (Nat.bits N).length + 1) := by
+      have hC : 2 * Dmax M + 3 ≤ Cc M := by
+        unfold Cc
+        have : 2 ≤ Fintype.card M.K + 2 := by omega
+        nlinarith
+      have : τ' ≤ (2 * Dmax M + 3) * (T + (Nat.bits N).length + 1) := by nlinarith
+      exact this.trans (Nat.mul_le_mul_right _ hC)
+    exact_mod_cast key
+  · by_cases hS : M.space N ω = ⊤
+    · rw [hS, top_add, ENat.mul_top (by exact_mod_cast (Cc_pos M).ne')]
+      exact le_top
+    · obtain ⟨S, hS'⟩ := ENat.ne_top_iff_exists.mp hS
+      have hSb : ∀ s : ℕ, (s : ℕ∞) ≤ M.time N ω → M.cfgSpace (M.cfg N ω s) ≤ S := by
+        intro s hs
+        have : (M.cfgSpace (M.cfg N ω s) : ℕ∞) ≤ M.space N ω :=
+          le_iSup₂ (f := fun (t : ℕ) (_ : (t : ℕ∞) ≤ M.time N ω) =>
+            (M.cfgSpace (M.cfg N ω t) : ℕ∞)) s hs
+        rw [← hS'] at this
+        exact_mod_cast this
+      have hn : (Nat.bits N).length ≤ S + Dmax M := by
+        have h0 := hSb 0 (by simp)
+        have h1 := len_le_cfgSpace M (M.cfg N ω 0) M.kin
+        have h2 : (Nat.bits N).length ≤ ((M.cfg N ω 0).stk M.kin).length := by
+          show _ ≤ ((M.initCfg N).stk M.kin).length
+          simp [LVMachine.initCfg, TM2.init]
+        omega
+      have hB : ∀ s ≤ T, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤ S + Dmax M := by
+        intro s hs k
+        have := hSb s (by rw [hMtime]; exact_mod_cast hs)
+        have := len_le_cfgSpace M (M.cfg N ω s) k
+        omega
+      obtain ⟨τ'', -, hnh', hq', -⟩ := halt_claim M N ω T _ hn hB hmin hT
+      have hKt' := Ktime_of_claim M N ω hnh' hq'
+      rw [← hS']
+      refine space_final M N ω S fun t ht => ?_
+      rw [hKt'] at ht
+      rw [cfg_eq_iter]
+      exact (hnh' t (by exact_mod_cast ht)).2
+
+theorem main_nohalt (N : ℕ) (ω : ℕ → Bool) (hall : ∀ s, (M.cfg N ω s).l ≠ none) :
+    ((toKTM M).time N ω = ⊤ ↔ M.time N ω = ⊤) ∧
+    (∀ t, (toKTM M).Halted ((toKTM M).cfg N ω t) →
+      ∃ s, M.Halted (M.cfg N ω s) ∧
+        (toKTM M).Outputs ((toKTM M).cfg N ω t) (M.output (M.cfg N ω s))) ∧
+    (toKTM M).time N ω ≤ (Cc M : ℕ∞) * (M.time N ω + (Nat.size N : ℕ∞) + 1) ∧
+    (toKTM M).space N ω ≤ (Cc M : ℕ∞) * (M.space N ω + 1) := by
+  have hMtime : M.time N ω = ⊤ := by
+    unfold LVMachine.time
+    exact time_eq_top_iff.mpr (fun t ht => hall t ht)
+  have hhead : ∀ (t B : ℕ), (Nat.bits N).length ≤ B →
+      (∀ s ≤ t, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤ B) →
+      ((toKTM M).cfg N ω t).q ≠ QS.halt ∧ HeadOK M B ((toKTM M).cfg N ω t).head := by
+    intro t B hn hB
+    obtain ⟨τ, h1, -, h3, -⟩ := sim_claim M N ω t B hn hB (fun s _ => hall s)
+    rw [cfg_eq_iter]
+    exact h3 t h1
+  have hKt : (toKTM M).time N ω = ⊤ := by
+    unfold KTM.time
+    refine time_eq_top_iff.mpr fun t ht => ?_
+    have hB0 : ∀ s ≤ t, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤
+        (Nat.bits N).length + Dmax M * t + Dmax M := by
+      intro s hs k
+      have := len_cfg_le M N ω s k
+      have : Dmax M * s ≤ Dmax M * t := Nat.mul_le_mul_left _ hs
+      omega
+    exact (hhead t _ (by omega) hB0).1 ht
+  refine ⟨by rw [hKt, hMtime], ?_, ?_, ?_⟩
+  · intro t ht
+    exfalso
+    have hB0 : ∀ s ≤ t, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤
+        (Nat.bits N).length + Dmax M * t + Dmax M := by
+      intro s hs k
+      have := len_cfg_le M N ω s k
+      have : Dmax M * s ≤ Dmax M * t := Nat.mul_le_mul_left _ hs
+      omega
+    exact (hhead t _ (by omega) hB0).1 ht
+  · rw [hKt, hMtime, top_add, top_add, ENat.mul_top (by exact_mod_cast (Cc_pos M).ne')]
+  · by_cases hS : M.space N ω = ⊤
+    · rw [hS, top_add, ENat.mul_top (by exact_mod_cast (Cc_pos M).ne')]
+      exact le_top
+    · obtain ⟨S, hS'⟩ := ENat.ne_top_iff_exists.mp hS
+      have hSb : ∀ s : ℕ, M.cfgSpace (M.cfg N ω s) ≤ S := by
+        intro s
+        have : (M.cfgSpace (M.cfg N ω s) : ℕ∞) ≤ M.space N ω :=
+          le_iSup₂ (f := fun (t : ℕ) (_ : (t : ℕ∞) ≤ M.time N ω) =>
+            (M.cfgSpace (M.cfg N ω t) : ℕ∞)) s (by rw [hMtime]; exact le_top)
+        rw [← hS'] at this
+        exact_mod_cast this
+      have hn : (Nat.bits N).length ≤ S + Dmax M := by
+        have h0 := hSb 0
+        have h1 := len_le_cfgSpace M (M.cfg N ω 0) M.kin
+        have h2 : (Nat.bits N).length ≤ ((M.cfg N ω 0).stk M.kin).length := by
+          show _ ≤ ((M.initCfg N).stk M.kin).length
+          simp [LVMachine.initCfg, TM2.init]
+        omega
+      rw [← hS']
+      refine space_final M N ω S fun t _ => ?_
+      refine (hhead t _ hn fun s _ k => ?_).2
+      have := hSb s
+      have := len_le_cfgSpace M (M.cfg N ω s) k
+      omega
+
+theorem tm2_to_ktm_aux (M : LVMachine) : ∃ (K : KTM) (C : ℕ), ∀ (N : ℕ) (ω : ℕ → Bool),
+    (K.time N ω = ⊤ ↔ M.time N ω = ⊤) ∧
+    (∀ t, K.Halted (K.cfg N ω t) →
+      ∃ s, M.Halted (M.cfg N ω s) ∧ K.Outputs (K.cfg N ω t) (M.output (M.cfg N ω s))) ∧
+    K.time N ω ≤ C * (M.time N ω + Nat.size N + 1) ∧
+    K.space N ω ≤ C * (M.space N ω + 1) := by
+  refine ⟨toKTM M, Cc M, fun N ω => ?_⟩
+  by_cases hex : ∃ T, (M.cfg N ω T).l = none
+  · classical
+    exact main_halt M N ω (Nat.find hex) (Nat.find_spec hex) (fun s hs => Nat.find_min hex hs)
+  · push_neg at hex
+    exact main_nohalt M N ω hex
+-- END asm2
+
 end Sim
 
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
@@ -1322,15 +1586,14 @@ costs `O(T_M + |N|)` transitions, since the output stack may be the input stack;
 input-length term `|N| = Nat.size N` in the time bound. The input of `K` is most significant bit
 first on a read-only tape; with the stack bottom at cell `0` this is the cell order of `M`'s input
 stack, so `K` starts by copying it, in `O(|N|)` transitions and cells.
-
-Open: the proof is `sorry`. -/
+ -/
 theorem tm2_to_ktm (M : LVMachine) : ∃ (K : KTM) (C : ℕ), ∀ (N : ℕ) (ω : ℕ → Bool),
     (K.time N ω = ⊤ ↔ M.time N ω = ⊤) ∧
     (∀ t, K.Halted (K.cfg N ω t) →
       ∃ s, M.Halted (M.cfg N ω s) ∧ K.Outputs (K.cfg N ω t) (M.output (M.cfg N ω s))) ∧
     K.time N ω ≤ C * (M.time N ω + Nat.size N + 1) ∧
-    K.space N ω ≤ C * (M.space N ω + 1) := by
-  sorry
+    K.space N ω ≤ C * (M.space N ω + 1) :=
+  Sim.tm2_to_ktm_aux M
 
 end Model
 
