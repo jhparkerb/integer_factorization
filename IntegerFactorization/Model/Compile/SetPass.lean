@@ -348,6 +348,169 @@ theorem decrCode_sp (bs : List Bool) (hn : ∃ pre, bs = pre ++ [true]) (c : MCf
     rw [h3a, Function.update_of_ne a1, Function.update_of_ne a2, h2c k a1 a2]
   · omega
 
+theorem bits_norm (n : ℕ) (hn : 0 < n) : ∃ pre, Nat.bits n = pre ++ [true] := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+    · have hm : 0 < m := by omega
+      obtain ⟨pre, hpre⟩ := ih m (by omega) hm
+      exact ⟨false :: pre, by rw [Nat.bit0_bits m (by omega), hpre]; rfl⟩
+    · rcases Nat.eq_zero_or_pos m with rfl | hm
+      · exact ⟨[], by simp [Nat.one_bits]⟩
+      · obtain ⟨pre, hpre⟩ := ih m (by omega) hm
+        exact ⟨true :: pre, by rw [Nat.bit1_bits, hpre]; rfl⟩
+
+theorem padtake_cons {α : Type} (bl : List α) (d : α) (m : ℕ) :
+    padtake bl d (m + 1) = bl.headD d :: padtake bl.tail d m := by
+  cases bl with
+  | nil => simp [padtake, List.replicate_succ]
+  | cons a bl => simp [padtake]
+
+/-- One round of the position loop: decrement the counter, move one entry. -/
+def advBody : Code A :=
+  .seq decrCode (.seq (posRound isTerm isEndL .pos) (peekNE (.W 2)))
+
+/-- Move `n` entries (padding) while the counter on `W 2` is nonzero. -/
+def advLoop : Code A := .while (fun r => r.flag 2) advBody
+
+theorem length_decr (bs : List Bool) (hn : ∃ pre, bs = pre ++ [true]) :
+    (decr bs).length + (if decrRest bs = [] then 1 else 0) = bs.length := by
+  have hlt : dlead bs < bs.length := by
+    obtain ⟨pre, rfl⟩ := hn
+    induction pre with
+    | nil => simp [dlead]
+    | cons b pre ih =>
+      cases b
+      · simp only [List.cons_append, dlead, List.length_cons]
+        have := ih; omega
+      · simp [dlead]
+  rw [decr_eq]
+  by_cases h : bs.length ≤ dlead bs + 1
+  · have hr : decrRest bs = [] := List.drop_eq_nil_of_le h
+    simp [decrPfx, hr, h]
+    omega
+  · have hr : decrRest bs ≠ [] := fun h0 => h (List.drop_eq_nil_iff.1 h0)
+    have hl : (decrRest bs).length = bs.length - (dlead bs + 1) := by simp [decrRest]
+    have hpl : (decrPfx bs).length = dlead bs + 1 := by
+      simp [decrPfx, h]
+    simp [hr, hpl, hl]
+    omega
+
+theorem advLoop_sp (tail : List (Sym A)) : ∀ (n : ℕ) (bl : List ℤ) (c : MCfg A)
+    (w0 : List (Sym A)), c.stk .R = (bl.map (encInt A)).flatten ++ .endL :: tail →
+    c.stk (.W 0) = w0 → c.stk (.W 2) = (Nat.bits n).map (bitSym A) → c.stk (.W 3) = [] →
+    c.reg.flag 2 = decide (n ≠ 0) →
+    Sp A advLoop c
+      (fun c' => c'.stk .R = ((bl.drop n).map (encInt A)).flatten ++ .endL :: tail ∧
+        c'.stk (.W 0) = (((padtake bl 0 n).map (encInt A)).flatten).reverse ++ w0 ∧
+        c'.stk (.W 2) = [] ∧ c'.stk (.W 3) = [] ∧
+        (∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+        c'.size + (Nat.bits n).length = c.size + (n - bl.length))
+      (25 * (Nat.bits n).count false + 6 * (((padtake bl 0 n).map (encInt A)).flatten).length +
+        100 * n + 1) (c.size + n) := by
+  intro n
+  induction n with
+  | zero =>
+    intro bl c w0 hR hW0 hW2 hW3 hf
+    refine (Sp.whileF (cnd := fun r => r.flag 2) (body := _) (c := c)
+      (by simpa using hf)).mono (fun c' hc' => ?_) (by simp [padtake]) (by simp)
+    subst hc'
+    refine ⟨by simpa using hR, by simpa [padtake] using hW0, by simpa [Nat.zero_bits] using hW2,
+      hW3, fun k _ _ _ _ => rfl, by simp [Nat.zero_bits]⟩
+  | succ m ih =>
+    intro bl c w0 hR hW0 hW2 hW3 hf
+    have hRW : (Stk.R : Stk A) ≠ .W 0 := by simp
+    have hbn := bits_norm (m + 1) (by omega)
+    have hcnt := count_decr (Nat.bits (m + 1))
+    have hdc : decr (Nat.bits (m + 1)) = Nat.bits m := by
+      have := bits_pred (m + 1) (by omega)
+      simpa using this.symm
+    have hlen := length_decr (Nat.bits (m + 1)) hbn
+    rw [hdc] at hcnt hlen
+    have hdec := decrCode_sp (Nat.bits (m + 1)) hbn c hW2 hW3
+    have hbody : Sp A advBody c
+        (fun c₃ => c₃.stk .R = (bl.tail.map (encInt A)).flatten ++ .endL :: tail ∧
+          c₃.stk (.W 0) = (encInt A (bl.headD 0)).reverse ++ w0 ∧
+          c₃.stk (.W 2) = (Nat.bits m).map (bitSym A) ∧ c₃.stk (.W 3) = [] ∧
+          (∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .W 2 → k ≠ .W 3 → c₃.stk k = c.stk k) ∧
+          c₃.size + (Nat.bits (m + 1)).length = c.size + (Nat.bits m).length +
+            (if bl = [] then 1 else 0) ∧
+          c₃.reg.flag 2 = decide (m ≠ 0))
+        (25 * dlead (Nat.bits (m + 1)) + 50 + (6 * (encInt A (bl.headD 0)).length + 10 + 6 + 1) + 1)
+        (c.size + (m + 1)) := by
+      unfold advBody
+      refine Sp.seq' (T₁ := 25 * dlead (Nat.bits (m + 1)) + 50) (S₁ := c.size)
+        (T₂ := 6 * (encInt A (bl.headD 0)).length + 10 + 6 + 1) (S₂ := c.size + (m + 1))
+        (hdec.mono (fun c' h => h) le_rfl le_rfl) (fun c₁ ⟨h1a, h1b, h1c, h1d⟩ => ?_)
+        le_rfl (by simp only [max_le_iff]; omega)
+      have hR1 : c₁.stk .R = (bl.map (encInt A)).flatten ++ .endL :: tail := by
+        rw [h1c .R (by simp) (by simp)]; exact hR
+      have hpr := posRound_sp scalarBlk bl (.endL : Sym A) (by simp [isEndL]) tail c₁ hR1
+      refine Sp.seq' (T₁ := 6 * (encInt A (bl.headD 0)).length + 10) (S₁ := c₁.size +
+        (if bl = [] then 1 else 0)) (T₂ := 6) (S₂ := c.size + (m + 1))
+        (hpr.mono (fun c' h => h) le_rfl le_rfl) (fun c₂ ⟨h2a, h2b⟩ => ?_) le_rfl
+        (by simp only [max_le_iff]; split_ifs <;> omega)
+      refine (peekNE_sp (.W 2) c₂).mono (fun c₃ ⟨h3a, h3b, h3c, h3d⟩ => ?_) le_rfl
+        (by split_ifs at h2b <;> omega)
+      have hW0c : c₁.stk (.W 0) = w0 := by rw [h1c (.W 0) (by simp) (by simp)]; exact hW0
+      have hc2W2 : c₂.stk (.W 2) = (Nat.bits m).map (bitSym A) := by
+        rw [h2a]; simp [h1a, hdc]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [h3a, h2a]; simp
+      · rw [h3a, h2a]; simp [hW0c]
+      · rw [h3a]; exact hc2W2
+      · rw [h3a, h2a]; simp [h1b]
+      · intro k a1 a2 a3 a4
+        rw [h3a, h2a]
+        simp [Function.update_apply, a1, a2, h1c k a3 a4]
+      · rw [h3c]; split_ifs at h1d hlen h2b ⊢ <;> omega
+      · rw [h3b, hc2W2]
+        have : (Nat.bits m).map (bitSym A) = [] ↔ m = 0 := by
+          simp only [List.map_eq_nil_iff]
+          constructor
+          · intro h
+            by_contra hm
+            have : 0 < (Nat.bits m).length := by
+              rw [Nat.size_eq_bits_len]; exact Nat.size_pos.2 (by omega)
+            rw [h] at this; simp at this
+          · rintro rfl; simp [Nat.zero_bits]
+        simp [this]
+    have hdt : bl.tail.drop m = bl.drop (m + 1) := by cases bl <;> simp
+    have hl : ∀ c₃ : MCfg A, (c₃.stk .R = (bl.tail.map (encInt A)).flatten ++ .endL :: tail ∧
+        c₃.stk (.W 0) = (encInt A (bl.headD 0)).reverse ++ w0 ∧
+        c₃.stk (.W 2) = (Nat.bits m).map (bitSym A) ∧ c₃.stk (.W 3) = [] ∧
+        (∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .W 2 → k ≠ .W 3 → c₃.stk k = c.stk k) ∧
+        c₃.size + (Nat.bits (m + 1)).length = c.size + (Nat.bits m).length +
+          (if bl = [] then 1 else 0) ∧ c₃.reg.flag 2 = decide (m ≠ 0)) →
+        Sp A advLoop c₃
+          (fun c' => c'.stk .R = ((bl.drop (m + 1)).map (encInt A)).flatten ++ .endL :: tail ∧
+            c'.stk (.W 0) = (((padtake bl 0 (m + 1)).map (encInt A)).flatten).reverse ++ w0 ∧
+            c'.stk (.W 2) = [] ∧ c'.stk (.W 3) = [] ∧
+            (∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .W 2 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+            c'.size + (Nat.bits (m + 1)).length = c.size + (m + 1 - bl.length))
+          (25 * (Nat.bits m).count false +
+            6 * (((padtake bl.tail 0 m).map (encInt A)).flatten).length + 100 * m + 1)
+          (c.size + (m + 1)) := by
+      rintro c₃ ⟨h3R, h3W0, h3W2, h3W3, h3o, h3s, h3f⟩
+      have hih := ih bl.tail c₃ ((encInt A (bl.headD 0)).reverse ++ w0) h3R h3W0 h3W2 h3W3 h3f
+      refine hih.mono (fun c' ⟨ha, hb, hc, hd, he, hf'⟩ => ⟨?_, ?_, hc, hd, ?_, ?_⟩)
+        le_rfl (by split_ifs at h3s hlen <;> omega)
+      · rw [← hdt]; exact ha
+      · rw [hb, padtake_cons]; simp [List.reverse_append]
+      · intro k a1 a2 a3 a4; rw [he k a1 a2 a3 a4, h3o k a1 a2 a3 a4]
+      · rcases hbl : bl with _ | ⟨x, bl'⟩
+        · rw [hbl] at h3s hf'; simp at h3s hf' ⊢; omega
+        · rw [hbl] at h3s hf'; simp at h3s hf' ⊢; omega
+    have hpt : (((padtake bl 0 (m + 1)).map (encInt A)).flatten).length =
+        (encInt A (bl.headD 0)).length +
+          (((padtake bl.tail 0 m).map (encInt A)).flatten).length := by
+      rw [padtake_cons]; simp
+    refine (Sp.whileT (cnd := fun r => r.flag 2) (by simpa using hf) hbody hl).mono
+      (fun c' h => h) ?_ ?_
+    · rw [hpt]; omega
+    · simp only [max_le_iff]
+      exact ⟨le_rfl, by omega⟩
+
 end Compile
 
 end IntegerFactorization.Model
