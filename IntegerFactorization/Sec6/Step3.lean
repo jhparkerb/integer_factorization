@@ -3266,22 +3266,35 @@ theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.H
   unfold sqrtPoly
   rw [dif_pos hex] <;> rfl
 
-/-- **T6.3 step (length bookkeeping, Lemma 5.1(1))** (`paper.txt:3934–3948`). For a good setup,
-accepted relations and a `0/1` vector `x` in the kernel of the parity matrix, the product
-`Γ_{T_x,ι} = ∏_{m ∈ T_x} ∏_ν γ_ι(a_ν, b_ν)^{σ_ν}` of side `ι` (a nonzero element of the form
-field `F` matched by `c̃⁽ι⁾`) lies in the enlarged group `V′_A` — the lengths at the primes of
-degree `> 1` vanish and the lengths at the factor-base primes are even by the parity
-coordinates (Lemma 5.1(1)), the remaining primes `> B` cancel along each descent tree (each
-spawned child cancels the odd valuation of its parent), and the primes dividing `c_d` are
-excluded from `V′_A` — and its class lies in the joint kernel `E_ι` of the characters of the
-setup (the character coordinates of the parity vector, with `χ̄_{ℓ,s}(γ(a,b)) = ((c_d a − b s)/ℓ)`,
-Lemma 5.1(3) `lemma_5_1_3_char`).
+/-- **T6.3 step (length bookkeeping, Lemma 5.1(1))**, part 1 (`paper.txt:3934–3948`). For a good
+setup, accepted relations and a `0/1` vector `x` in the kernel of the parity matrix, the product
+`Γ_{T_x,ι} = ∏_{m ∈ T_x} ∏_ν γ_ι(a_ν, b_ν)^{σ_ν}` of side `ι` is a unit of the form field `F`
+matched by `c̃⁽ι⁾` and lies in the enlarged group `V′_A`: the lengths at primes of degree `> 1`
+vanish and the lengths at the factor-base primes `p ≤ B` are even by the parity coordinates
+(Lemma 5.1(1)); at primes `p > B`, `p ∤ c_d`, each spawned child cancels the odd valuation of its
+parent (`TreePost`, `Sec6/TreeBal.lean`); the primes dividing `c_d` are excluded from `V′_A`. -/
+theorem step_6_3_finish_VA : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+      ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
+        ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
+          ∃ (g : F.Kˣ), g ∈ F.VA' hF ∧ (g : F.K) = gamX F L x ι := by
+  sorry
 
-NOT YET PROVED. Needs facts that the current tree invariant `TreeInv` does not record (see the
-report in the commit message): `gcd(a, b) = 1` and `f_ι(a, b) ≠ 0` for every node pair; the
-structure of the visited-node list (which child primes `q ∈ (B, y(j)]` of a node cancel
-against which node of the other side), the smoothness `p ≤ Q₀ ∨ p ∣ c_d` of the prime factors of
-`f_ι(a, b)` (for `lemma_5_1_3_char`), and `Q₀ < ℓ`, `c_d < ℓ` for `(ℓ, s) ∈ I_ch`. -/
+/-- **T6.3 step (length bookkeeping, Lemma 5.1(3))**, part 2: the class of `Γ_{T_x,ι}` lies in
+the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
+(`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
+which is `1` by the character coordinates of the parity vector. -/
+theorem step_6_3_finish_char : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+      ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
+        ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
+          ∀ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι →
+            (QuotientGroup.mk (⟨g, hg⟩ : F.VA' hF) : modSquares (F.VA' hF)) ∈
+              F.jointKernel hF (chars σ ι) := by
+  sorry
+
 theorem step_6_3_finish_bookkeeping : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
@@ -3290,7 +3303,12 @@ theorem step_6_3_finish_bookkeeping : EvParams fun P =>
           ∃ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι ∧
             (QuotientGroup.mk (⟨g, hg⟩ : F.VA' hF) : modSquares (F.VA' hF)) ∈
               F.jointKernel hF (chars σ ι) := by
-  sorry
+  obtain ⟨N₁, h1⟩ := step_6_3_finish_VA
+  obtain ⟨N₂, h2⟩ := step_6_3_finish_char
+  refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hacc ι F hF hM x hx => ?_⟩
+  obtain ⟨g, hg, hgx⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ L hacc ι F hF hM x hx
+  exact ⟨g, hg, hgx, h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ L hacc ι F hF hM x hx g hg
+    hgx⟩
 
 end FinishCand2
 
