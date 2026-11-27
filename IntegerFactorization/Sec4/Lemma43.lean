@@ -5893,13 +5893,12 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
     ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
       (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
-  refine ((fibre_good_g0_tiny hC).and Params.evLargeN).mono fun P hP => ?_
-  obtain ⟨hT, hL⟩ := hP
+  refine ((fibre_good_g0_tiny hC).and Params.evLargeN).mono fun P hP ⟨hT, hL⟩ => ?_
   intro q s hs w hw
   obtain ⟨A', hsub, hcard, hg⟩ := hT q s hs w hw
   refine ⟨A', hsub, ?_, hg⟩
   have hle : exp (-Lambda13 (P.N : ℝ)) ≤ exp (-27 * P.llN ^ 2) :=
-    exp_le_exp.2 (by nlinarith [hL.lamloglog, hL.loglog])
+    exp_le_exp.2 (by nlinarith [(show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog)])
   have h0 : (0 : ℝ) ≤ ((P.block s.1).card : ℝ) := Nat.cast_nonneg _
   nlinarith [mul_le_mul_of_nonneg_right hle h0]
 
