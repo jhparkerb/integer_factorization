@@ -1,4 +1,8 @@
 import IntegerFactorization.Asymp.LNotation
+import Mathlib.Analysis.MellinInversion
+import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.Analysis.Complex.Liouville
 
 /-!
 # Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (`paper.txt:989–1130`) — item L3.1
@@ -7,6 +11,7 @@ import IntegerFactorization.Asymp.LNotation
 namespace IntegerFactorization
 
 open Real MeasureTheory Set
+open scoped FourierTransform ContDiff
 
 /-- Properties shared by `ψ₋` and `ψ₊` in Lemma 3.1 (smoothness, range, total variation, and the
 Mellin bounds of part (2)). `ψ̂(it) = ∫₀^∞ ψ(u) u^{it−1} du` is `mellin ψ (I t)`. -/
@@ -23,6 +28,249 @@ def GevreyCutoffCommon (δ₁ η₁ : ℝ) (ψ : ℝ → ℝ) : Prop :=
       ∫ t in {t : ℝ | T < |t|}, ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖ ≤
         10 ^ 6 * δ₁ / σ * (1 + sqrt (σ * T)) * exp (-sqrt (σ * T) / 10)
 
+namespace Gevrey
+
+/-! ### The Gevrey-2 bump `φ` (paper.txt:1006–1027, PDF p. 15) -/
+
+/-- A normalized smooth bump on `[-1, 1]` with Gevrey-2 Fourier decay. The paper's
+`φ̂(τ) = ∫ φ(x) e^{iτx} dx` is Mathlib's `𝓕 φ (-τ / (2π))`, so the paper's bound
+`|φ̂(τ)| ≤ 2e⁶ exp(-√|τ|/10)` (paper.txt:1045–1052, for `|τ| ≥ 2000`; for smaller `|τ|` it
+follows from `|φ̂| ≤ 1`) reads `‖𝓕 φ w‖ ≤ 2e⁶ exp(-√(2π|w|)/10)`. -/
+def GoodBump (φ : ℝ → ℝ) : Prop :=
+  ContDiff ℝ ∞ φ ∧ (∀ x, 0 ≤ φ x) ∧ (∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0) ∧ ∫ x, φ x = 1 ∧
+    ∀ w : ℝ, ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 2 * exp 6 * exp (-sqrt (2 * π * |w|) / 10)
+
+/-- `ϕ₀(x) = h(1+x) h(1-x)` with `h(s) = e^{-1/s}` for `s > 0`, `h = 0` on `s ≤ 0`
+(paper.txt:1019). -/
+noncomputable def phi0 (x : ℝ) : ℝ := expNegInvGlue (1 + x) * expNegInvGlue (1 - x)
+
+/-- Cauchy estimate `|h^{(k)}(s)| ≤ 10^k (k!)²` (paper.txt:1006–1018, PDF p. 15). -/
+theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
+    |iteratedDeriv k expNegInvGlue s| ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
+  sorry
+
+/-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (paper.txt:1019–1024). -/
+theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
+    |iteratedDeriv k phi0 x| ≤ 20 ^ k * (k.factorial : ℝ) ^ 2 := by
+  sorry
+
+/-- `I₀ = ∫ ϕ₀ ≥ ∫_{-1/2}^{1/2} (e^{-2})² = e^{-4}` (paper.txt:1025). -/
+theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
+  sorry
+
+theorem phi0_contDiff : ContDiff ℝ ∞ phi0 := by
+  sorry
+
+theorem phi0_nonneg (x : ℝ) : 0 ≤ phi0 x := by
+  sorry
+
+theorem phi0_eq_zero (x : ℝ) (hx : x ∉ Ioo (-1 : ℝ) 1) : phi0 x = 0 := by
+  sorry
+
+/-- `k`-fold integration by parts: if `φ` is smooth, vanishes off `(-1, 1)` and `|φ^{(k)}| ≤ M`,
+then `(2π|w|)^k ‖𝓕 φ w‖ ≤ 2M` (paper.txt:1045–1050). -/
+theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hsupp : ∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0) (k : ℕ) {M : ℝ}
+    (hM : ∀ x, |iteratedDeriv k φ x| ≤ M) (w : ℝ) :
+    (2 * π * |w|) ^ k * ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 2 * M := by
+  sorry
+
+/-- The choice `k = ⌊√(τ/(20e²))⌋`: `20^k (k!)² ≤ e² exp(-√τ/10) τ^k`
+(paper.txt:1045–1052, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/
+theorem gevrey_opt (τ : ℝ) (hτ : 0 < τ) :
+    ∃ k : ℕ, 20 ^ k * (k.factorial : ℝ) ^ 2 ≤ exp 2 * exp (-sqrt τ / 10) * τ ^ k := by
+  sorry
+
+/-- The normalized bump `φ = I₀⁻¹ ϕ₀` is a `GoodBump` (paper.txt:1025–1027, 1045–1052). -/
+theorem exists_goodBump : ∃ φ, GoodBump φ := by
+  sorry
+
+/-! ### The cutoffs `G_±` and `ψ_±` (paper.txt:1028–1040, PDF p. 15) -/
+
+/-- `Φ(x) = ∫_{-1}^x φ`, so that `Φ((v - c)/σ) = ∫_{-∞}^{v - c} ρ_σ` with `ρ_σ = σ⁻¹ φ(·/σ)`. -/
+noncomputable def cdf (φ : ℝ → ℝ) (x : ℝ) : ℝ := ∫ y in (-1 : ℝ)..x, φ y
+
+/-- `G(v) = (1_{[a,b]} ∗ ρ_σ)(v) = Φ((v - a)/σ) - Φ((v - b)/σ)` (paper.txt:1031). -/
+noncomputable def Gfun (φ : ℝ → ℝ) (σ a b v : ℝ) : ℝ := cdf φ ((v - a) / σ) - cdf φ ((v - b) / σ)
+
+/-- The cutoff `ψ` of `ln u` to `[a, b]` (transition width `2σ`), written as `G_{[-b,-a]}(-ln u)`
+so that `ψ(e^{-v}) = G_{[-b,-a]}(v)`, the form of Mathlib's `mellin_eq_fourier`. The paper's
+`ψ_± = G_±(ln u)` with `I_- = [σ, δ' - σ]`, `I_+ = [-σ, δ' + σ]` (paper.txt:1031) are
+`psiFun φ σ σ (δ' - σ)` and `psiFun φ σ (-σ) (δ' + σ)`; for an even `φ` the two forms agree. -/
+noncomputable def psiFun (φ : ℝ → ℝ) (σ a b u : ℝ) : ℝ := Gfun φ σ (-b) (-a) (-Real.log u)
+
+section
+variable {φ : ℝ → ℝ}
+
+theorem cdf_eq_zero (hφ : GoodBump φ) {x : ℝ} (hx : x ≤ -1) : cdf φ x = 0 := by
+  sorry
+
+theorem cdf_eq_one (hφ : GoodBump φ) {x : ℝ} (hx : 1 ≤ x) : cdf φ x = 1 := by
+  sorry
+
+theorem cdf_mono (hφ : GoodBump φ) : Monotone (cdf φ) := by
+  sorry
+
+theorem cdf_mem_Icc (hφ : GoodBump φ) (x : ℝ) : cdf φ x ∈ Icc 0 1 := by
+  sorry
+
+theorem cdf_hasDerivAt (hφ : GoodBump φ) (x : ℝ) : HasDerivAt (cdf φ) (φ x) x := by
+  sorry
+
+theorem cdf_contDiff (hφ : GoodBump φ) : ContDiff ℝ ∞ (cdf φ) := by
+  sorry
+
+theorem Gfun_mem_Icc (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (v : ℝ) :
+    Gfun φ σ a b v ∈ Icc 0 1 := by
+  sorry
+
+theorem Gfun_eq_zero (hφ : GoodBump φ) {σ a b v : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
+    (hv : v ∉ Ioo (a - σ) (b + σ)) : Gfun φ σ a b v = 0 := by
+  sorry
+
+theorem Gfun_eq_one (hφ : GoodBump φ) {σ a b v : ℝ} (hσ : 0 < σ)
+    (hv : v ∈ Icc (a + σ) (b - σ)) : Gfun φ σ a b v = 1 := by
+  sorry
+
+theorem psiFun_mem_Icc (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (u : ℝ) :
+    psiFun φ σ a b u ∈ Icc 0 1 :=
+  Gfun_mem_Icc hφ hσ (by linarith) _
+
+theorem psiFun_eq_zero (hφ : GoodBump φ) {σ a b u : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
+    (hu : Real.log u ∉ Ioo (a - σ) (b + σ)) : psiFun φ σ a b u = 0 := by
+  sorry
+
+theorem psiFun_eq_one (hφ : GoodBump φ) {σ a b u : ℝ} (hσ : 0 < σ)
+    (hu : Real.log u ∈ Icc (a + σ) (b - σ)) : psiFun φ σ a b u = 1 := by
+  sorry
+
+/-! ### Analytic properties of `ψ` (paper.txt:1036–1080, PDF pp. 15–16) -/
+
+theorem psiFun_contDiffOn (hφ : GoodBump φ) (σ a b : ℝ) :
+    ContDiffOn ℝ ∞ (psiFun φ σ a b) (Ioi 0) := by
+  sorry
+
+/-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
+(paper.txt:1036–1038). -/
+theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2 * σ < b) :
+    ∫ u in Ioi (0 : ℝ), |deriv (psiFun φ σ a b) u| = 2 := by
+  sorry
+
+/-- Substituting `u = e^{-v}`: `ψ̂(it) = 𝓕 G_{[-b,-a]} (t / 2π)` (paper.txt:1041). -/
+theorem mellin_psiFun (φ : ℝ → ℝ) (σ a b t : ℝ) :
+    mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t) =
+      𝓕 (fun v => (Gfun φ σ (-b) (-a) v : ℂ)) (t / (2 * π)) := by
+  sorry
+
+/-- `|𝓕 G(w)| ≤ |I| |φ̂(σ w)|`: from `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)`
+(paper.txt:1041–1044). -/
+theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
+    ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ := by
+  sorry
+
+/-- `|𝓕 G(w)| ≤ |φ̂(σ w)| / (π |w|)` (the `2/|t|` bound of paper.txt:1042). -/
+theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) {w : ℝ} (hw : w ≠ 0) :
+    ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ / (π * |w|) := by
+  sorry
+
+theorem GoodBump.norm_fourier_le_one (hφ : GoodBump φ) (w : ℝ) :
+    ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 1 := by
+  sorry
+
+theorem continuous_mellin_psiFun (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) :
+    Continuous (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)) := by
+  sorry
+
+/-- `|ψ̂(it)| ≤ |I| min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
+theorem mellin_psiFun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (t : ℝ) :
+    ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
+      (b - a) * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
+  sorry
+
+/-- `|ψ̂(it)| ≤ (2/|t|) min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
+theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {t : ℝ}
+    (ht : t ≠ 0) :
+    ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
+      2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
+  sorry
+
+/-- Mellin (= Fourier) inversion, pointwise since `ψ` is smooth (paper.txt:1041–1042). -/
+theorem psiFun_inversion (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
+    (hint : Integrable (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)))
+    {u : ℝ} (hu : 0 < u) :
+    (psiFun φ σ a b u : ℂ) = (1 / (2 * π)) * ∫ t : ℝ,
+      mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t) * (u : ℂ) ^ (-(Complex.I * t)) := by
+  sorry
+
+end
+
+/-! ### The numerical integrals (paper.txt:1052–1080, PDF pp. 15–16) -/
+
+section numeric
+variable {δ₁ η₁ σ : ℝ} {f : ℝ → ℝ}
+
+theorem numeric_integrable (hσ : 0 < σ) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
+    (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10))) :
+    Integrable f := by
+  sorry
+
+/-- Three ranges `|t| ≤ 1/δ₁`, `1/δ₁ < |t| ≤ 2000/σ`, `|t| > 2000/σ` give
+`4 + 4 ln(4000/η₁) + 80 < 120 + 4 ln(1/η₁)` (paper.txt:1054–1066). -/
+theorem numeric_total (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8))
+    (hσ : σ = η₁ * δ₁ / 2) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
+    (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)))
+    (h2 : ∀ t, t ≠ 0 → f t ≤ 2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10))) :
+    ∫ t, f t ≤ 120 + 4 * log (1 / η₁) := by
+  sorry
+
+/-- `∫_{|t|>T} |ψ̂| ≤ 8e⁶δ₁ (200/σ)(1 + √(σT)/10) e^{-√(σT)/10}` (paper.txt:1067–1080). -/
+theorem numeric_tail (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8))
+    (hσ : σ = η₁ * δ₁ / 2) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
+    (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)))
+    (T : ℝ) (hT : 2000 / σ ≤ T) :
+    ∫ t in {t : ℝ | T < |t|}, f t ≤
+      10 ^ 6 * δ₁ / σ * (1 + sqrt (σ * T)) * exp (-sqrt (σ * T) / 10) := by
+  sorry
+
+end numeric
+
+/-- Each of `ψ_±` satisfies the common properties, given `|I_±| = b - a ≤ 2δ₁` and `b - a > 2σ`. -/
+theorem psiFun_common {φ : ℝ → ℝ} (hφ : GoodBump φ) {δ₁ η₁ a b : ℝ} (hδ : δ₁ ∈ Ioc 0 (1 / 2))
+    (hη : η₁ ∈ Ioc 0 (1 / 8)) (hab : a + 2 * (η₁ * δ₁ / 2) < b) (hlen : b - a ≤ 2 * δ₁) :
+    GevreyCutoffCommon δ₁ η₁ (psiFun φ (η₁ * δ₁ / 2) a b) := by
+  have hσ : 0 < η₁ * δ₁ / 2 := by have := hδ.1; have := hη.1; positivity
+  have hab' : a ≤ b := by linarith
+  set σ := η₁ * δ₁ / 2 with hσdef
+  set ψ := psiFun φ σ a b
+  set f : ℝ → ℝ := fun t => ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖ with hfdef
+  have hfc : Continuous f := (continuous_mellin_psiFun hφ hσ hab').norm
+  have h0 : ∀ t, 0 ≤ f t := fun t => norm_nonneg _
+  have hm0 : ∀ t : ℝ, 0 ≤ min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := fun t =>
+    le_min zero_le_one (by positivity)
+  have h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := fun t =>
+    (mellin_psiFun_le hφ hσ hab' t).trans (mul_le_mul_of_nonneg_right hlen (hm0 t))
+  have h2 : ∀ t, t ≠ 0 → f t ≤ 2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) :=
+    fun t ht => mellin_psiFun_le' hφ hσ hab' ht
+  have hfi : Integrable f := numeric_integrable hσ hfc h0 h1
+  have hint : Integrable (fun t : ℝ => mellin (fun u => (ψ u : ℂ)) (Complex.I * t)) :=
+    (integrable_norm_iff (continuous_mellin_psiFun hφ hσ hab').aestronglyMeasurable).1 hfi
+  refine ⟨psiFun_contDiffOn hφ σ a b, fun u _ => psiFun_mem_Icc hφ hσ hab' u,
+    psiFun_tv hφ hσ hab, fun t => ?_, fun u hu => psiFun_inversion hφ hσ hab' hint hu,
+    numeric_total hδ hη rfl hfc h0 h1 h2, fun T hT => numeric_tail hδ hη rfl hfc h0 h1 T hT⟩
+  calc f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := h1 t
+    _ ≤ 2 * δ₁ := mul_le_of_le_one_right (by linarith [hδ.1]) (min_le_left _ _)
+
+/-- For `u > 0`: `ln u ∈ [c, d] ↔ u ∈ [e^c, e^d]`. -/
+theorem log_mem_Icc_iff {u c d : ℝ} (hu : 0 < u) :
+    Real.log u ∈ Icc c d ↔ u ∈ Icc (exp c) (exp d) := by
+  simp only [mem_Icc, Real.le_log_iff_exp_le hu, Real.log_le_iff_le_exp hu]
+
+theorem log_mem_Ioo_iff {u c d : ℝ} (hu : 0 < u) :
+    Real.log u ∈ Ioo c d ↔ u ∈ Ioo (exp c) (exp d) := by
+  simp only [mem_Ioo, Real.lt_log_iff_exp_lt hu, Real.log_lt_iff_lt_exp hu]
+
+end Gevrey
+
 /-- **L3.1** Gevrey-2 cutoffs `ψ₋ ≤ 1_{[1,1+δ₁]} ≤ ψ₊`. -/
 theorem lemma_3_1 (δ₁ η₁ : ℝ) (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8)) :
     ∃ ψm ψp : ℝ → ℝ,
@@ -35,6 +283,102 @@ theorem lemma_3_1 (δ₁ η₁ : ℝ) (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η�
       (∀ u, 0 < u → 0 ≤ ψp u - ψm u ∧
         ψp u - ψm u ≤ (Icc (exp (-(η₁ * δ₁))) (exp (η₁ * δ₁))).indicator 1 u +
           (Icc ((1 + δ₁) * exp (-(η₁ * δ₁))) ((1 + δ₁) * exp (η₁ * δ₁))).indicator 1 u) := by
-  sorry
+  open Gevrey in
+  obtain ⟨φ, hφ⟩ := Gevrey.exists_goodBump
+  have hδ0 := hδ.1; have hδ1 := hδ.2; have hη0 := hη.1; have hη1 := hη.2
+  set e := η₁ * δ₁ with he
+  have he0 : 0 < e := by positivity
+  have he1 : e ≤ δ₁ / 8 := by rw [he]; nlinarith
+  set σ := e / 2 with hσdef
+  have hσ : 0 < σ := by positivity
+  set δ' := Real.log (1 + δ₁) with hδ'def
+  have h1δ : 0 < 1 + δ₁ := by linarith
+  have hexpδ' : exp δ' = 1 + δ₁ := Real.exp_log h1δ
+  have hδ'le : δ' ≤ δ₁ := by have := Real.log_le_sub_one_of_pos h1δ; linarith
+  have hδ'ge : 2 * δ₁ / 3 ≤ δ' := by
+    have h := Real.one_sub_inv_le_log_of_pos h1δ
+    have h' : 2 * δ₁ / 3 ≤ 1 - (1 + δ₁)⁻¹ := by
+      rw [show 1 - (1 + δ₁)⁻¹ = δ₁ / (1 + δ₁) by field_simp; ring, le_div_iff₀ h1δ]
+      nlinarith
+    linarith
+  have hm_ab : σ ≤ δ' - σ := by rw [hσdef]; linarith
+  have hp_ab : -σ ≤ δ' + σ := by rw [hσdef]; linarith
+  set ψm := Gevrey.psiFun φ σ σ (δ' - σ) with hψm
+  set ψp := Gevrey.psiFun φ σ (-σ) (δ' + σ) with hψp
+  have hmI : ∀ u, ψm u ∈ Icc 0 1 := Gevrey.psiFun_mem_Icc hφ hσ hm_ab
+  have hpI : ∀ u, ψp u ∈ Icc 0 1 := Gevrey.psiFun_mem_Icc hφ hσ hp_ab
+  have hm0 : ∀ u, ψm u ≠ 0 → Real.log u ∈ Ioo 0 δ' := by
+    intro u h; by_contra hc; apply h; apply Gevrey.psiFun_eq_zero hφ hσ hm_ab
+    rwa [show σ - σ = 0 by ring, show δ' - σ + σ = δ' by ring]
+  have hm1 : ∀ u, Real.log u ∈ Icc e (δ' - e) → ψm u = 1 := by
+    intro u h; apply Gevrey.psiFun_eq_one hφ hσ
+    rwa [show σ + σ = e by rw [hσdef]; ring, show δ' - σ - σ = δ' - e by rw [hσdef]; ring]
+  have hp0 : ∀ u, ψp u ≠ 0 → Real.log u ∈ Ioo (-e) (δ' + e) := by
+    intro u h; by_contra hc; apply h; apply Gevrey.psiFun_eq_zero hφ hσ hp_ab
+    rwa [show -σ - σ = -e by rw [hσdef]; ring, show δ' + σ + σ = δ' + e by rw [hσdef]; ring]
+  have hp1 : ∀ u, Real.log u ∈ Icc 0 δ' → ψp u = 1 := by
+    intro u h; apply Gevrey.psiFun_eq_one hφ hσ
+    rwa [show -σ + σ = 0 by ring, show δ' + σ - σ = δ' by ring]
+  have hexp_add : exp (δ' + e) = (1 + δ₁) * exp e := by rw [Real.exp_add, hexpδ']
+  have hexp_sub : exp (δ' - e) = (1 + δ₁) * exp (-e) := by
+    rw [sub_eq_add_neg, Real.exp_add, hexpδ']
+  have hind : ∀ (s : Set ℝ) (u : ℝ), 0 ≤ s.indicator (1 : ℝ → ℝ) u := fun s u =>
+    Set.indicator_nonneg (fun _ _ => zero_le_one) u
+  refine ⟨ψm, ψp, Gevrey.psiFun_common hφ hδ hη (by rw [hσdef]; linarith) (by linarith),
+    Gevrey.psiFun_common hφ hδ hη (by rw [hσdef]; linarith) (by rw [hσdef]; linarith),
+    ?_, ?_, ?_, ?_, ?_⟩
+  · intro u hu
+    constructor
+    · by_cases h : u ∈ Icc 1 (1 + δ₁)
+      · rw [indicator_of_mem h, Pi.one_apply]; exact (hmI u).2
+      · rw [indicator_of_notMem h]
+        by_contra hlt; push Not at hlt
+        have := (log_mem_Ioo_iff hu).1 (hm0 u hlt.ne')
+        rw [Real.exp_zero, hexpδ'] at this
+        exact h (Ioo_subset_Icc_self this)
+    · by_cases h : u ∈ Icc 1 (1 + δ₁)
+      · rw [indicator_of_mem h, Pi.one_apply, hp1 u ?_]
+        rw [log_mem_Icc_iff hu, Real.exp_zero, hexpδ']; exact h
+      · rw [indicator_of_notMem h]; exact (hpI u).1
+  · intro u hu h
+    have := (log_mem_Ioo_iff hu).1 (hm0 u h)
+    rw [Real.exp_zero, hexpδ'] at this
+    exact Ioo_subset_Icc_self this
+  · intro u hu h
+    have := (log_mem_Ioo_iff hu).1 (hp0 u h)
+    rw [hexp_add] at this
+    exact Ioo_subset_Icc_self this
+  · apply Icc_subset_Icc
+    · have := Real.add_one_le_exp (-e); linarith
+    · have h := Real.abs_exp_sub_one_sub_id_le (x := e) (by rw [abs_of_pos he0]; linarith)
+      have h' := (abs_le.1 h).2
+      nlinarith
+  · intro u hu
+    constructor
+    · by_cases h : Real.log u ∈ Ioo 0 δ'
+      · rw [hp1 u (Ioo_subset_Icc_self h)]; linarith [(hmI u).2]
+      · have : ψm u = 0 := by by_contra hne; exact h (hm0 u hne)
+        rw [this]; linarith [(hpI u).1]
+    · by_cases h1 : Real.log u ∈ Icc (-e) e
+      · have hu1 := (log_mem_Icc_iff hu).1 h1
+        rw [indicator_of_mem hu1, Pi.one_apply]
+        linarith [(hpI u).2, (hmI u).1, hind (Icc ((1 + δ₁) * exp (-e)) ((1 + δ₁) * exp e)) u]
+      by_cases h2 : Real.log u ∈ Icc (δ' - e) (δ' + e)
+      · have hu2 := (log_mem_Icc_iff hu).1 h2
+        rw [hexp_add, hexp_sub] at hu2
+        rw [indicator_of_mem hu2, Pi.one_apply]
+        linarith [(hpI u).2, (hmI u).1, hind (Icc (exp (-e)) (exp e)) u]
+      have hle : ψp u - ψm u ≤ 0 := by
+        by_cases h3 : Real.log u ∈ Icc e (δ' - e)
+        · rw [hm1 u h3]; linarith [(hpI u).2]
+        · have : ψp u = 0 := by
+            by_contra hne
+            have h4 := hp0 u hne
+            simp only [mem_Icc, mem_Ioo, not_and_or, not_le] at h1 h2 h3 h4
+            rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3 <;>
+              linarith [h4.1, h4.2]
+          rw [this]; linarith [(hmI u).1]
+      linarith [hind (Icc (exp (-e)) (exp e)) u,
+        hind (Icc ((1 + δ₁) * exp (-e)) ((1 + δ₁) * exp e)) u]
 
 end IntegerFactorization
