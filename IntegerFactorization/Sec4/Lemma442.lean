@@ -798,11 +798,11 @@ theorem lemma_4_4_2_shift_box : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
   have hUBt : ∀ inst : DecidablePred (fun c : C.Vec => c - 0 ∈ (⊤ : AddSubgroup C.Vec)),
       @Finset.filter _ (fun c : C.Vec => c - 0 ∈ (⊤ : AddSubgroup C.Vec)) inst C.Bt = C.Bt := by
     intro inst; ext c; simp
-  have htailBt : C.Z0 (C.Bt.filter fun c => 8 * C.linf c > 5 * C.P.W) ≤ ε * C.Z0 C.Bt :=
-    C.tail_core subset_rfl (htails C rfl hHyp).1
   have key := h4 C rfl hHyp 0 ⊤ ε Δ μ
   dsimp only at key
-  obtain ⟨hlow, hup⟩ := key hε0 (by rw [hUBt]; exact htailBt) hsupp hnn hmass hΔ1 hΔW hlip Φ hΦ
+  obtain ⟨hlow, hup⟩ := key hε0
+    (by rw [hUBt]; convert C.tail_core subset_rfl (htails C rfl hHyp).1 using 2)
+    hsupp hnn hmass hΔ1 hΔW hlip Φ hΦ
   rw [hUBt] at hlow hup
   have hsumE : ∀ Ψ : (Fin (n + 1) → ℤ) → C.Vec → ℝ,
       ∑ v ∈ boxZ n W₀, C.E0 C.Bt (Ψ v) = C.E0 C.Bt (fun c => ∑ v ∈ boxZ n W₀, Ψ v c) :=
