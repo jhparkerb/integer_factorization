@@ -1177,11 +1177,92 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
   have hδL : δ * Li (x / 2) ≤ δ * Li x := mul_le_mul_of_nonneg_left hLi2 hδ.le
   exact (show |cntK F.K (x / 2) - Li (x / 2)| ≤ δ * Li (x / 2) from this).trans hδL
 
+/-- A representative of a class `q ≠ 1` is not a square in `K`. -/
+theorem nonsq_of_ne_one (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (hq : q ≠ 1)
+    (x : F.VA' hF) (hx : (QuotientGroup.mk x : modSquares (F.VA' hF)) = q) :
+    ∀ z : F.K, z ^ 2 ≠ ((x : F.Kˣ) : F.K) := by
+  intro z hz
+  apply hq
+  rw [← hx]
+  refine (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 ?_)
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    have : ((x : F.Kˣ) : F.K) = 0 := by rw [← hz]; ring
+    exact (x : F.Kˣ).ne_zero this
+  rw [mem_sqSub]
+  exact ⟨Units.mk0 z hz0, Units.ext (by simpa using hz)⟩
+
+/-- If `𝔏 = (ℓ, θ − s)`, `(ℓ, s) ∈ I_ch`, is inert in `L = K(√x₀)`, then `χ̄_{ℓ,s}(x₀) ≠ 1`. -/
+theorem inert_charVal_ne_one (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
+    (h : (ℓ, s) ∈ F.Ich N xch) (hx : (6 : ℝ) ≤ xch) (x₀ : F.Kˣ)
+    (L : Type) [Field L] [NumberField L] [Algebra F.K L] (hfr : Module.finrank F.K L = 2)
+    (y : L) (hy : y ^ 2 = algebraMap F.K L (x₀ : F.K))
+    (hinert : ((F.charIdeal ℓ s).map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime) :
+    F.charVal ℓ s (x₀ : F.K) ≠ 1 := by
+  obtain ⟨Q, hQ, -, hp, h1, h2, -, hQ2⟩ := Ich_quad F hF h
+  have : Fact ℓ.Prime := ⟨hp⟩
+  have hℓ4 : 4 ≤ ℓ := by
+    have : (3 : ℝ) ≤ ((xch / 2 : ℕ) : ℝ) := by
+      have : 6 ≤ xch := by exact_mod_cast hx
+      exact_mod_cast (by omega : 3 ≤ xch / 2)
+    have h3 : 3 ≤ xch / 2 := by exact_mod_cast this
+    omega
+  have hmax : Q.𝔏.IsMaximal := Q.isPrime_𝔏.isMaximal Q.ne_bot_𝔏
+  have h2𝔏 : (2 : 𝓞 F.K) ∉ Q.𝔏 := by
+    rw [Q.mem_iff]
+    intro h0
+    simp only [map_ofNat] at h0
+    have : ((2 : ℕ) : ZMod ℓ) = 0 := by exact_mod_cast h0
+    rw [ZMod.natCast_eq_zero_iff] at this
+    have := Nat.le_of_dvd (by norm_num) this
+    omega
+  have hinert' : (Q.𝔏.map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime := by rw [hQ]; exact hinert
+  have hx0 : (x₀ : F.K) ≠ 0 := x₀.ne_zero
+  obtain ⟨k, a, b, hrep⟩ := Q.rep (x₀ : F.K) hx0
+  have hq : F.charVal ℓ s (x₀ : F.K) = qchar ℓ Q.𝔏 (x₀ : F.K) := by
+    unfold FormField.charVal; rw [hQ]
+  rw [hq, Q.qchar_eq hrep]
+  obtain ⟨ha, hb, hxk⟩ := hrep
+  have hl : (ℓ : F.K) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
+  have hb0 : (b : F.K) ≠ 0 := by exact_mod_cast Q.ne_zero_of_not_mem hb
+  have hab : a * b ∉ Q.𝔏 := fun hm => (Q.isPrime_𝔏.mem_or_mem hm).elim ha hb
+  have hxeq : (x₀ : F.K) = (a : F.K) / b * (ℓ : F.K) ^ k := by
+    rw [← hxk, mul_assoc, ← zpow_add₀ hl]; simp
+  rcases Int.even_or_odd' k with ⟨j, hj | hj⟩
+  · -- even: `z² = a b`
+    set z : L := y * algebraMap F.K L ((b : F.K) * (ℓ : F.K) ^ (-j)) with hz
+    have hz2 : z ^ 2 = algebraMap F.K L (((a * b : 𝓞 F.K)) : F.K) := by
+      rw [hz, mul_pow, hy, ← map_pow, ← map_mul]
+      congr 1
+      have ht : (ℓ : F.K) ^ j ≠ 0 := zpow_ne_zero _ hl
+      have hk : (ℓ : F.K) ^ k = (ℓ : F.K) ^ j * (ℓ : F.K) ^ j := by
+        rw [hj, two_mul, zpow_add₀ hl]
+      rw [hxeq, hk, mul_pow, zpow_neg]
+      push_cast
+      field_simp
+    have hno := (inert_iff_nonsquare Q.𝔏 h2𝔏 (a * b) hab hfr z hz2).1 hinert'
+    have hqc := Q.qc_cond ⟨ha, hb, hxk⟩
+    rw [if_neg hno] at hqc
+    rw [← hqc]; norm_num
+  · -- odd: `z² = ℓ a b`
+    set z : L := y * algebraMap F.K L ((b : F.K) * (ℓ : F.K) ^ (-j)) with hz
+    have hz2 : z ^ 2 = algebraMap F.K L ((((ℓ : 𝓞 F.K) * (a * b) : 𝓞 F.K)) : F.K) := by
+      rw [hz, mul_pow, hy, ← map_pow, ← map_mul]
+      congr 1
+      have ht : (ℓ : F.K) ^ j ≠ 0 := zpow_ne_zero _ hl
+      have hk : (ℓ : F.K) ^ k = (ℓ : F.K) ^ j * (ℓ : F.K) ^ j * (ℓ : F.K) := by
+        rw [hj, zpow_add₀ hl, zpow_one, two_mul, zpow_add₀ hl]
+      rw [hxeq, hk, mul_pow, zpow_neg]
+      push_cast
+      field_simp
+    exact absurd hinert' (not_inert_of_odd_ord Q.𝔏 h2𝔏 (ℓ : 𝓞 F.K) (a * b) Q.ℓ_mem hQ2
+      hab hfr z hz2)
+
 /-- **Inert bridge** (PDF p. 42, "Proof of (3)": `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in
 `L_{[x]}/K_ι`): for `q ≠ 1` with representative `x₀` (a non-square), `L = K(√x₀)`; the inert primes
 `𝔭` of norm in `(x/2, x]` are, up to `badCount`, the `(ℓ, s) ∈ I_ch` with `χ̄_{ℓ,s}(x₀) = −1`,
 which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x₀ ∈ V′_A`, P2.5(1)),
-`ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. [SKELETON.] -/
+`ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. -/
 theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
     (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
     (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
@@ -1189,7 +1270,19 @@ theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (
       Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
       cntInert F.K L xch - cntInert F.K L ((xch : ℝ) / 2) ≤
         ((F.Ich N xch \ kerSet F hF (F.Ich N xch) q).card : ℝ) + badCount F N xch := by
-  sorry
+  classical
+  have hnsq := nonsq_of_ne_one F hF q hq x₀ hx₀
+  obtain ⟨L, iF, iN, iA, hfr, y, hy⟩ := exists_sqrt_ext F.K _ hnsq
+  refine ⟨L, iF, iN, iA, hfr, ⟨y, hy⟩, ?_⟩
+  have h := cnt_diff_le F hF N xch hN (fun 𝔭 => (𝔭.map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime)
+  unfold cntInert
+  refine h.trans ?_
+  gcongr
+  intro ls hls
+  obtain ⟨hmem, hin⟩ := Finset.mem_filter.1 hls
+  refine Finset.mem_sdiff.2 ⟨hmem, fun hk => ?_⟩
+  have h1 := ((mem_kerSet F hF).1 hk).2 x₀ hx₀
+  exact inert_charVal_ne_one F hF hmem hx (x₀ : F.Kˣ) L hfr y hy hin h1
 
 /-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
 so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
@@ -1426,21 +1519,6 @@ def QData (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (m : ℕ+)
     (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
     ∃ F' : IntermediateField ℚ L, Module.finrank ℚ F' = 2 ∧
       ∀ s : ℂ, s ≠ 1 → dzeta F' s = riemannZeta s * χ.LFunction s
-
-/-- A representative of a class `q ≠ 1` is not a square in `K`. -/
-theorem nonsq_of_ne_one (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (hq : q ≠ 1)
-    (x : F.VA' hF) (hx : (QuotientGroup.mk x : modSquares (F.VA' hF)) = q) :
-    ∀ z : F.K, z ^ 2 ≠ ((x : F.Kˣ) : F.K) := by
-  intro z hz
-  apply hq
-  rw [← hx]
-  refine (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 ?_)
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    have : ((x : F.Kˣ) : F.K) = 0 := by rw [← hz]; ring
-    exact (x : F.Kˣ).ne_zero this
-  rw [mem_sqSub]
-  exact ⟨Units.mk0 z hz0, Units.ext (by simpa using hz)⟩
 
 /-- Injectivity: the datum `(m, χ)` determines `q ≠ 1` (Kummer theory; `d` odd). -/
 theorem qdata_inj (hZ : DedekindZetaContinuation) (F : FormField) (hF : F.Hyp)
