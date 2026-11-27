@@ -413,7 +413,7 @@ theorem len_pOf (hC : ClassicalInputs)
     (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) (h₀ : (F.pOf p a b).IsMaximal) :
     lenAt (F.pOf p a b) h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b) := by
-  exact hC.lenPOf F hF a b hab hp hpc hpf h₀
+  sorry
 
 end FormField
 
@@ -603,7 +603,7 @@ when all `|cᵢ| ≤ 2M`. -/
 theorem discTilde_abs_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
     |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
-  exact hC.discTildeAbsLe F hF M hM hc
+  sorry
 
 /-- Parameter arithmetic (PDF p. 42): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
 ≍ (ln N)^{5/3} (ln ln N)^{-2/3} < (ln N)²`. -/
@@ -992,7 +992,7 @@ theorem coeff_bound_reduced (hC : ClassicalInputs) (hF : F.Hyp) (N M : ℕ) (hM 
       ∏ ν, F.γK (ab ν).1 (ab ν).2)
     (β : ℤ[X]) (hβ : β.degree < F.d) (hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K)) :
     ∀ j, |β.coeff j| ≤ 2 ^ Bbit F.d M N Mfac := by
-  exact hC.coeffBoundReduced F hF N M hM hc Mfac ab hab y hy β hβ hβy
+  sorry
 
 end FormField
 

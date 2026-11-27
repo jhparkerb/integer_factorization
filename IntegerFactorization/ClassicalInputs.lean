@@ -329,43 +329,20 @@ def AbsDiscrLeOfSq : Prop :=
     |((discr L : ℤ) : ℝ)| ≤
       |((discr K : ℤ) : ℝ)| ^ 2 * |((Algebra.norm ℤ ((4 : 𝓞 K) * h) : ℤ) : ℝ)|
 
-/-- **C17** — `|A/γA| = |N(γ)|` in an order, in the form used in Lemma 5.1(3): for a form
-`f` with `F.Hyp`, coprime `(a, b)` and a prime `p ∤ c_d` dividing `f(a, b)` such that
-`𝔭₀ = (p, θ − s₀)` is maximal in `A = ℤ[θ]`, the length of `A_{𝔭₀}/γ(a,b)` is `v_p(f(a, b))`.
+/-- **C17** — index formula for discriminants of full lattices: if `H ⊆ G` are full `ℤ`-lattices
+in a number field `K` (the `ℤ`-spans of two `ℚ`-bases `b'`, `b` of `K`), then
+`disc(H) = [G : H]² disc(G)`, where `disc` is the discriminant of the trace form
+(`Algebra.discr ℚ` of the basis; it does not depend on the choice of `ℤ`-basis of the lattice).
 
-Citation: Marcus, *Number Fields*, Ch. 2, Exercise 27(c) (verified in the text: for free
-abelian groups `H ⊆ G` of rank `n`, `disc(H) = |G/H|² disc(G)`), applied to `H = γA ⊆ G = A`
-where `disc(γA) = N_{K/ℚ}(γ)² disc(A)`, gives `|A/γA| = |N(γ)|`; the length at `𝔭₀` is then
-the `p`-part (`A/γA` has `p`-part supported at the primes over `p`). The step from this to
-`v_p(f(a, b))` is not a textbook citation. -/
-def LenPOf : Prop :=
-  ∀ (F : FormField), F.Hyp → ∀ (a b : ℤ), Int.gcd a b = 1 → ∀ {p : ℕ}, p.Prime →
-    ¬ (p : ℤ) ∣ F.cd → (p : ℤ) ∣ F.fab a b → ∀ (h₀ : (F.pOf p a b).IsMaximal),
-    lenAt (F.pOf p a b) h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b)
-
-/-- **C18** — Hadamard bound on the discriminant: `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)|
-≤ d^{3d} (2M)^{d²}` when all `|cᵢ| ≤ 2M`.
-
-Citation: Hadamard's inequality applied to the Sylvester matrix of `f` and `f′`; no precise
-reference verified (citation unverified). -/
-def DiscTildeAbsLe : Prop :=
-  ∀ (F : FormField), F.Hyp → ∀ (M : ℕ), 1 ≤ M → (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) →
-    |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2)
-
-/-- **C19** — Lagrange interpolation coefficient bound (Lemma 5.2): the reduced `β` with
-`β(θ) = y`, `y² = f̃′(θ)² ∏ γ(a_ν, b_ν)`, has `|b_j| ≤ 2^{B_bit}`.
-
-Citation: elementary (Lagrange interpolation `β = ∑_s β(θ_s) f̃′(θ_s)⁻¹ ∏_{t ≠ s} (X − θ_t)`
-with Cauchy-type root bounds); no textbook reference (citation unverified). -/
-def CoeffBoundReduced : Prop :=
-  ∀ (F : FormField), F.Hyp → ∀ (N M : ℕ), 1 ≤ M → (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) →
-    ∀ (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ),
-    (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
-      Int.gcd (ab ν).1 (ab ν).2 = 1) →
-    ∀ (y : F.K), y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
-      ∏ ν, F.γK (ab ν).1 (ab ν).2 →
-    ∀ (β : ℤ[X]), β.degree < F.d → y = ((aeval F.θ β : 𝓞 F.K) : F.K) →
-    ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N Mfac
+Citation: Marcus, *Number Fields*, Ch. 2, Exercise 27(c) (verified in the text: for free abelian
+groups `H ⊆ G` of rank `n`, `disc(H) = [G : H]² disc(G)`). This is used (Lemma 5.1(3), PDF
+p. 42) with `G = A = ℤ[θ]` and `H = γA`, giving `|A/γA| = |N(γ)|`. -/
+def DiscIndexFormula : Prop :=
+  ∀ (K : Type) [Field K] [NumberField K] (b b' : Module.Basis (Fin (Module.finrank ℚ K)) ℚ K),
+    Submodule.span ℤ (Set.range b') ≤ Submodule.span ℤ (Set.range b) →
+    Algebra.discr ℚ b' =
+      ((AddSubgroup.relIndex (Submodule.span ℤ (Set.range b')).toAddSubgroup
+        (Submodule.span ℤ (Set.range b)).toAddSubgroup : ℕ) : ℚ) ^ 2 * Algebra.discr ℚ b
 
 /-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
 `ζ_K` (C0′) and the quadratic factorization of `ζ_F` (C9) that it uses implicitly, and the AKS
@@ -411,11 +388,7 @@ structure ClassicalInputs : Prop where
   notInertOfOddOrd : NotInertOfOddOrd
   /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Marcus Ch. 2, Ex. 23; Neukirch III.2.9–2.10). -/
   absDiscrLeOfSq : AbsDiscrLeOfSq
-  /-- C17: `|A/γA| = |N(γ)|` in an order (Marcus Ch. 2, Ex. 27(c)). -/
-  lenPOf : LenPOf
-  /-- C18: Hadamard bound on `Δ̃` (citation unverified). -/
-  discTildeAbsLe : DiscTildeAbsLe
-  /-- C19: Lagrange interpolation coefficient bound (citation unverified). -/
-  coeffBoundReduced : CoeffBoundReduced
+  /-- C17: `disc(H) = [G : H]² disc(G)` for full lattices `H ⊆ G` (Marcus Ch. 2, Ex. 27(c)). -/
+  discIndex : DiscIndexFormula
 
 end IntegerFactorization
