@@ -736,7 +736,7 @@ namespace FormField
 variable (F : FormField)
 
 /-- `γ(a, b) ≠ 0` for coprime `(a, b)` (else `θ = c_d a / b ∈ ℚ`, or `c_d a = 0`). -/
-theorem γ_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
+theorem γ_coe_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
     ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) ≠ 0 := by
   intro h
   have hK : ((F.cd * a : ℤ) : F.K) = (b : F.K) * (F.θ : F.K) := by
@@ -779,7 +779,7 @@ theorem fab_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) : F.fab a b
   intro h0
   have hn := F.norm_γ hF a b
   rw [h0, mul_zero] at hn
-  exact F.γ_ne_zero hF a b hab (Algebra.norm_eq_zero_iff.1 hn)
+  exact F.γ_coe_ne_zero hF a b hab (Algebra.norm_eq_zero_iff.1 hn)
 
 theorem πγ {ℓ s : ℕ} (Q : QuadData F.K ℓ) (hQπ : Q.π F.θ = (s : ZMod ℓ)) (a b : ℤ) :
     Q.π ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) = ((F.cd * a - b * s : ℤ) : ZMod ℓ) := by
@@ -848,7 +848,7 @@ theorem char_core (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
         jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
       intro ν
       have hγK : F.γK (ab ν).1 (ab ν).2 ≠ 0 := fun h =>
-        F.γ_ne_zero hF _ _ (hgcd ν) (RingOfIntegers.coe_eq_zero_iff.1 h)
+        F.γ_coe_ne_zero hF _ _ (hgcd ν) (RingOfIntegers.coe_eq_zero_iff.1 h)
       have h0 : qchar ℓ Q.𝔏 (F.γK (ab ν).1 (ab ν).2) =
           jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
         unfold FormField.γK
@@ -858,7 +858,8 @@ theorem char_core (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
       · rw [h, zpow_one]; exact h0
       · rw [h, zpow_neg_one, Q.qchar_inv hγK]; exact h0
     rw [Q.qchar_prod Finset.univ (fun ν => F.γK (ab ν).1 (ab ν).2 ^ σ ν) fun ν _ =>
-      zpow_ne_zero _ (fun h => F.γ_ne_zero hF _ _ (hgcd ν) (RingOfIntegers.coe_eq_zero_iff.1 h))]
+      zpow_ne_zero _ (fun h => F.γ_coe_ne_zero hF _ _ (hgcd ν)
+        (RingOfIntegers.coe_eq_zero_iff.1 h))]
     exact Finset.prod_congr rfl fun ν _ => hval ν
 
 
