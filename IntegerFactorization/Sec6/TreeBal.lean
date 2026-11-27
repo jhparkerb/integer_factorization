@@ -625,6 +625,149 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
         simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
         exact h3
 
+/-! #### The root -/
+
+/-- Entries of the root pair: only side `1` is recorded. -/
+structure EntryOK1 (w : ℤ × ℤ) : Prop where
+  cop : Int.gcd w.1 w.2 = 1
+  pos : 0 < X.fs .one w
+  smooth : ∀ p ∈ (X.fs .one w).natAbs.primeFactors, p ≤ X.C.P.Q0
+
+open Classical in
+/-- The postcondition of `DescentTree(q₀)`. -/
+def TreePost (r : DescRel) : Prop :=
+  X.EntryOK1 r.a0 ∧ (∀ nd ∈ r.nodes, X.EntryOK nd.a) ∧
+  ∀ (s : Side) (p : ℕ) (t : ℤ), p.Prime → X.C.P.B < p → ¬ (p : ℤ) ∣ X.cds s →
+    ((if s = .one then X.lv s p t r.a0 else 0) + (r.nodes.map fun nd => X.lv s p t nd.a).sum) % 2
+      = 0
+
+open Classical in
+theorem bal_root (w : ℤ × ℤ) (yc B : ℕ) (hpos : 0 < X.fs .one w)
+    (hsm : ∀ p ∈ (X.fs .one w).natAbs.primeFactors, p ≤ yc)
+    (p : ℕ) (t : ℤ) (hp : p.Prime) (hpB : B < p) (hpc : ¬ (p : ℤ) ∣ X.cds .one) :
+    (X.lv .one p t w +
+      (if p ∈ childPrimes (X.fs .one w) B yc (X.cds .one) ∧
+        ((t : ℤ) : ZMod p) = ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
+        then 1 else 0)) % 2 = 0 := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have hcast : ((childRes p w : ℕ) : ZMod p) = (w.1 : ZMod p) * (w.2 : ZMod p)⁻¹ :=
+    ZMod.natCast_zmod_val _
+  have hne : (X.fs .one w).natAbs ≠ 0 := by omega
+  have hψφ' : (((t : ℤ) : ZMod p) = ((X.cds .one : ℤ) : ZMod p) * (((w.1 : ℤ) : ZMod p) *
+      ((w.2 : ℤ) : ZMod p)⁻¹)) ↔ (((t : ℤ) : ZMod p) =
+      ((X.cds .one : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹) := by
+    rw [mul_assoc]
+  by_cases hpC : (p : ℤ) ∣ X.fs .one w
+  · have h1 : p ∣ (X.fs .one w).natAbs := Int.natCast_dvd.1 hpC
+    have hmem : p ∈ (X.fs .one w).natAbs.primeFactors := Nat.mem_primeFactors.2 ⟨hp, h1, hne⟩
+    have hpy : p ≤ yc := hsm p hmem
+    by_cases hψ : ((t : ℤ) : ZMod p) =
+        ((X.cds .one : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹
+    · have hφ : ((t : ℤ) : ZMod p) =
+          ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p) := by
+        rw [hcast]; exact hψφ'.2 hψ
+      have hlvv : X.lv .one p t w = (X.fs .one w).natAbs.factorization p := by
+        simp only [lv]; rw [if_pos ⟨hpC, hψ⟩]
+      rw [hlvv]
+      rcases Nat.even_or_odd ((X.fs .one w).natAbs.factorization p) with he | ho
+      · have hm : p ∉ childPrimes (X.fs .one w) B yc (X.cds .one) := by
+          intro hm
+          obtain ⟨-, -, -, -, ho⟩ := mem_childPrimes.1 hm
+          exact (Nat.not_even_iff_odd.2 ho) he
+        rw [if_neg (fun h => hm h.1)]
+        obtain ⟨k, hk⟩ := he
+        omega
+      · have hm : p ∈ childPrimes (X.fs .one w) B yc (X.cds .one) :=
+          mem_childPrimes.2 ⟨Finset.mem_Ioc.2 ⟨hpB, hpy⟩, hp, hpC, hpc, ho⟩
+        rw [if_pos ⟨hm, hφ⟩]
+        obtain ⟨k, hk⟩ := ho
+        omega
+    · have hlvv : X.lv .one p t w = 0 := by
+        simp only [lv]; rw [if_neg (fun h => hψ h.2)]
+      have hφ : ¬ (((t : ℤ) : ZMod p) =
+          ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)) := by
+        rw [hcast]; exact fun h => hψ (hψφ'.1 h)
+      rw [hlvv, if_neg (fun h => hφ h.2)]
+  · have hlvv : X.lv .one p t w = 0 := by
+      simp only [lv]
+      rw [if_neg]
+      rintro ⟨hd, -⟩
+      exact hpC hd
+    have hkid : p ∉ childPrimes (X.fs .one w) B yc (X.cds .one) := fun hm =>
+      hpC (mem_childPrimes.1 hm).2.2.1
+    rw [hlvv, if_neg (fun h => hkid h.1)]
+
+theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hT : ∀ j q : ℕ, j < X.C.P.J → X.C.P.InBucket j q → ∀ ab ∈ X.C.P.Bq q,
+      X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d / q) (min (j + 2) X.C.P.J) 0.96 ∧
+      X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) (min (j + 2) X.C.P.J) 0.96)
+    (hTr : ∀ q : ℕ, X.C.P.Q0 < 2 * q → q ≤ X.C.P.Q0 → ∀ ab ∈ X.C.P.Bq q,
+      X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) 2 0.46)
+    (q₀ : ℕ) (hq₀ : q₀ ∈ X.C.P.rootPrimes X.C.g₀ X.C.g₁) :
+    (X.descentTree q₀).All (OkAll X.TreePost) := by
+  classical
+  unfold descentTree
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine DOut.all_bindD' (Q := fun x : (ℤ × ℤ) × ℤ => X.RootAcc2 q₀ x.1)
+    (all_trialLoop' _ (X.inv_rootTrial2 q₀)) fun x hx => ?_
+  dsimp only
+  obtain ⟨hwBq, -⟩ := Finset.mem_filter.1 hx.mem
+  have hq₀' : X.C.P.Q0 < 2 * q₀ ∧ q₀ ≤ X.C.P.Q0 := by
+    unfold Params.rootPrimes at hq₀
+    obtain ⟨hmem, -⟩ := Finset.mem_filter.1 hq₀
+    obtain ⟨h1, h2⟩ := Finset.mem_Ioc.1 hmem
+    exact ⟨by omega, h2⟩
+  obtain ⟨hu, -, -, hyY, -, hyQ, -⟩ := hTr q₀ hq₀'.1 hq₀'.2 x.1 hwBq
+  have hu' : 10 ≤ (X.C.tuned0 x.1).1 := by
+    have : (10 : ℝ) ≤ ((X.C.tuned0 x.1).1 : ℝ) := le_trans (le_max_left _ _) hu
+    exact_mod_cast this
+  have hpos : 0 < X.fs .one x.1 := lt_of_lt_of_le one_pos hx.rng
+  have hsm : ∀ p ∈ (X.fs .one x.1).natAbs.primeFactors, p ≤ X.C.P.Y 2 :=
+    fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyY
+  have hY2Q : X.C.P.Y 2 ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL 2
+  have hEntry : X.EntryOK1 x.1 :=
+    ⟨hx.cop, hpos, fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyQ⟩
+  have hIH : ∀ p ∈ childPrimes (X.fs .one x.1) X.C.P.B (X.C.P.Y 2) (X.cds .one),
+      (X.childGate p x.1 (X.algNode X.C.P.J .one p (childRes p x.1)
+        [(x.1, X.fs .one x.1, X.fs .two x.1)] 1)).All
+        (OkAll (X.NodePost .one p (childRes p x.1))) := by
+    intro p hp
+    have hp' := mem_childPrimes.1 hp
+    exact X.inv_childGate _ _ (X.inv_algNode2 hP hL hT _ _ _ _ _ hp'.2.1
+      (Finset.mem_Ioc.1 hp'.1).1 (le_trans (Finset.mem_Ioc.1 hp'.1).2 hY2Q))
+  refine DOut.all_bindD' (Dist.all_and_ok
+    (DOut.all_seqList' (R := fun y : NodeRec => X.EntryOK y.a) _ fun k hk =>
+      Dist.all_mono_ok (hIH k hk) fun r hr => hr.1)
+    (DOut.all_seqList_par (I := Side × ℕ × ℤ) _
+      (fun i => i.2.1.Prime ∧ X.C.P.B < i.2.1 ∧ ¬ ((i.2.1 : ℕ) : ℤ) ∣ X.cds i.1)
+      (fun i nd => X.lv i.1 i.2.1 i.2.2 nd.a)
+      (fun k i => if i.1 = .one ∧ i.2.1 = k ∧ ((i.2.2 : ℤ) : ZMod i.2.1) =
+        ((X.cds i.1 : ℤ) : ZMod i.2.1) * ((childRes k x.1 : ℕ) : ZMod i.2.1) then 1 else 0)
+      fun k hk => Dist.all_mono_ok (hIH k hk) fun r hr i hi => by
+        rw [hr.2 i.1 i.2.1 i.2.2 hi.1 hi.2.1 hi.2.2]
+        try dsimp only
+        split_ifs <;> rfl)) fun rs hrs => Dist.all_pure ?_
+  show X.TreePost ⟨x.1, x.2, rs⟩
+  refine ⟨hEntry, hrs.1, ?_⟩
+  intro s p t hp hpB hpc
+  have h1 := hrs.2 (s, p, t) ⟨hp, hpB, hpc⟩
+  dsimp only at h1 ⊢
+  rw [sum_indicator_nodup (childPrimes (X.fs .one x.1) X.C.P.B (X.C.P.Y 2) (X.cds .one))
+    (childPrimes_nodup _ _ _ _) p
+    (fun b => ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes b x.1 : ℕ) : ZMod p))
+    (s = .one)] at h1
+  by_cases hs : s = .one
+  · subst hs
+    have h3 := X.bal_root x.1 (X.C.P.Y 2) X.C.P.B hpos hsm p t hp hpB hpc
+    rw [if_pos rfl]
+    simp only [true_and, if_true] at h1 ⊢
+    omega
+  · rw [if_neg hs]
+    simp only [hs, false_and, if_false] at h1 ⊢
+    omega
+
 end DescCtx
 
 end IntegerFactorization
