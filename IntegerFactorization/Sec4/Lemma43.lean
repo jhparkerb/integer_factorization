@@ -4705,7 +4705,84 @@ open Classical in
 -- UNCHECKED statement.
 theorem far_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Bstar q s, P.nuB q s w / q ≤ (1 + exp (-26 * P.llN ^ 2)) * P.μrat q s := by
-  sorry
+  classical
+  have H := (mu_exp_fibre_sharp hC).and Params.evLargeN
+  refine H.mono fun P hP ⟨hfib, hL⟩ => ?_
+  intro q s hs
+  obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
+  have hApos : 0 < (P.block s.1).card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).1⟩
+  have hBpos : 0 < (P.block s.2).card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).2⟩
+  have hIpos : 0 < (P.subBlock s).card := Finset.card_pos.2 ⟨g', hgs⟩
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hAr : (0 : ℝ) < (P.block s.1).card := by exact_mod_cast hApos
+  have hBr : (0 : ℝ) < (P.block s.2).card := by exact_mod_cast hBpos
+  have hIr : (0 : ℝ) < (P.subBlock s).card := by exact_mod_cast hIpos
+  have hI : ((P.subBlock s).card : ℝ) = (P.block s.1).card * (P.block s.2).card := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by nlinarith)
+  -- the sharp ratio `ε ≤ e^{−26 t²}/200`
+  have hε26 : ε ≤ exp (-26 * P.llN ^ 2) / 200 := by
+    have h1 : exp (-27 * P.llN ^ 2) = exp (-26 * P.llN ^ 2) * exp (-(P.llN ^ 2)) := by
+      rw [← exp_add]; congr 1; ring
+    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+    have h3 := mul_le_mul_of_nonneg_left h2 (exp_pos (-26 * P.llN ^ 2)).le
+    rw [hε, h1]; linarith
+  have hfibre : ∀ w ∈ P.Bstar q s, (1 - 6 * ε) * ((P.subBlock s).card * (P.nuB q s w / q)) ≤
+      ∑ g ∈ P.subBlock s, P.Yab q s w g := by
+    intro w hw
+    obtain ⟨A', hA'sub, hA'card, hf⟩ := hfib q s hs w hw
+    have hnn : ∀ g0 ∈ P.block s.1, 0 ≤ ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := fun g0 _ =>
+      Finset.sum_nonneg fun g1 _ => (Params.Yab_mem hP hL hs hw (g0, g1)).1
+    have hsumP : ∑ g ∈ P.subBlock s, P.Yab q s w g =
+        ∑ g0 ∈ P.block s.1, ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
+      unfold Params.subBlock; rw [Finset.sum_product]
+    set ν := P.nuB q s w with hν
+    have hν0 : 0 ≤ ν := P.nuB_nonneg q s w
+    set c : ℝ := (1 - 5 * ε) * ((P.block s.2).card : ℝ) * (ν / q) with hc
+    have hc0 : 0 ≤ c := by
+      have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+      have h5 : 0 ≤ 1 - 5 * ε := by linarith
+      exact mul_nonneg (mul_nonneg h5 hBr.le) this
+    have hge : (A'.card : ℝ) * c ≤ ∑ g0 ∈ P.block s.1, ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
+      calc (A'.card : ℝ) * c = ∑ _g0 ∈ A', c := by rw [Finset.sum_const, nsmul_eq_mul]
+        _ ≤ ∑ g0 ∈ A', ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := Finset.sum_le_sum (hf)
+        _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hA'sub fun g0 hg0 _ => hnn g0 hg0
+    have h2 := mul_le_mul_of_nonneg_right hA'card hc0
+    rw [hsumP]
+    rw [hI]
+    have hν' : 0 ≤ (P.block s.1).card * (P.block s.2).card * (ν / q) := by
+      have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+      positivity
+    have hε2 : 0 ≤ ε * ε * ((P.block s.1).card * (P.block s.2).card * (ν / q)) :=
+      mul_nonneg (mul_nonneg hε0.le hε0.le) hν'
+    have e : (1 - ε) * ((P.block s.1).card : ℝ) * c =
+        (1 - 6 * ε + 5 * ε * ε) * ((P.block s.1).card * (P.block s.2).card * (ν / q)) := by
+      rw [hc]; ring
+    nlinarith
+  have hsum := Finset.sum_le_sum hfibre
+  rw [← Finset.mul_sum] at hsum
+  have hrot : ∑ w ∈ P.Bstar q s, ((P.subBlock s).card * (P.nuB q s w / q)) =
+      (P.subBlock s).card * ∑ w ∈ P.Bstar q s, P.nuB q s w / q := by rw [Finset.mul_sum]
+  have hY := sum_Yab_eq P q s hIpos
+  rw [hrot, hY] at hsum
+  set S := ∑ w ∈ P.Bstar q s, P.nuB q s w / q with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun w _ => div_nonneg (P.nuB_nonneg q s w) hq0.le
+  have hmain : (1 - 6 * ε) * S ≤ P.μrat q s := by
+    have h : ((P.subBlock s).card : ℝ) * ((1 - 6 * ε) * S) ≤ (P.subBlock s).card * P.μrat q s := by
+      linarith
+    exact le_of_mul_le_mul_left h hIr
+  have he0 : 0 < exp (-26 * P.llN ^ 2) := exp_pos _
+  have he1 : exp (-26 * P.llN ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+  have hεe := mul_le_mul_of_nonneg_left he1 hε0.le
+  have hk : 1 ≤ (1 + exp (-26 * P.llN ^ 2)) * (1 - 6 * ε) := by nlinarith
+  calc S ≤ S * ((1 + exp (-26 * P.llN ^ 2)) * (1 - 6 * ε)) := le_mul_of_one_le_right hS0 hk
+    _ = (1 + exp (-26 * P.llN ^ 2)) * ((1 - 6 * ε) * S) := by ring
+    _ ≤ (1 + exp (-26 * P.llN ^ 2)) * P.μrat q s :=
+        mul_le_mul_of_nonneg_left hmain (by linarith)
 
 /-! ### Depth-3 assemblies -/
 
