@@ -1,6 +1,8 @@
-import IntegerFactorization.ClassicalInputs
-import IntegerFactorization.Model.Compile.ExecFacts
-import IntegerFactorization.Model.Compile.StackLang
+import IntegerFactorization.Model.Compile.Basic
+import IntegerFactorization.Model.Compile.SpKit
+import IntegerFactorization.Model.Compile.PassKit
+import IntegerFactorization.Model.Compile.FramePass
+import IntegerFactorization.Model.Compile.ArrayPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -27,161 +29,9 @@ namespace IntegerFactorization.Model
 
 open SM
 
-/-- `[p₁, e₁, p₂, e₂, …] ↦ p₁ # e₁ # p₂ # e₂ # ⋯` (the output convention of a factoring
-program; `encodeFactorization` of `Statement.lean` has this shape). -/
-def encodeOut (l : List ℤ) : List OutSym :=
-  (l.map fun z => encodeNat z.toNat ++ [OutSym.sep]).flatten
-
 namespace Compile
 
 variable (A : KTM)
-
-/-! ### Alphabet, stacks, register -/
-
-/-- Stack symbols. -/
-inductive Sym : Type
-  /-- binary digits (also the encoding of input bits) -/
-  | b0 | b1
-  /-- end of a non-negative / negative integer -/
-  | pos | neg
-  /-- end of a list of integers; end of a frame -/
-  | endL | endF
-  /-- an output symbol (only on the output stack) -/
-  | o (x : OutSym)
-  /-- a tape cell of the AKS machine; the flag marks cell `0` of its tape -/
-  | aks (g : A.Γ) (origin : Bool)
-
-/-- Stacks. -/
-inductive Stk : Type
-  | inp | out
-  /-- saved caller frames (left of the head) -/
-  | L
-  /-- the current frame (from the head rightwards) -/
-  | R
-  /-- evaluation stack -/
-  | E
-  /-- work stacks -/
-  | W (i : Fin 4)
-  /-- left and right halves of tape `i` of the AKS machine -/
-  | aL (i : Fin A.k) | aR (i : Fin A.k)
-  deriving DecidableEq
-
-/-- The register: flags, two symbol buffers, and the state and scanned symbols of the AKS
-machine. (Whoever writes the subroutines may add fields; only `flag 0`, the result of a
-condition, and `q` are mentioned in the statements below.) -/
-structure Reg : Type where
-  flag : Fin 8 → Bool
-  buf : Fin 2 → Option (Sym A)
-  q : A.Q
-  rd : Fin A.k → A.Γ
-
-noncomputable instance : Fintype (Sym A) := by
-  classical
-  exact Fintype.ofSurjective
-    (fun x : Fin 6 ⊕ Fin 3 ⊕ A.Γ × Bool => match x with
-      | .inl 0 => Sym.b0 | .inl 1 => .b1 | .inl 2 => .pos | .inl 3 => .neg | .inl 4 => .endL
-      | .inl 5 => .endF
-      | .inr (.inl 0) => .o .zero | .inr (.inl 1) => .o .one | .inr (.inl 2) => .o .sep
-      | .inr (.inr (g, b)) => .aks g b)
-    (by
-      rintro (_ | _ | _ | _ | _ | _ | ⟨_ | _ | _⟩ | ⟨g, b⟩)
-      exacts [⟨.inl 0, rfl⟩, ⟨.inl 1, rfl⟩, ⟨.inl 2, rfl⟩, ⟨.inl 3, rfl⟩, ⟨.inl 4, rfl⟩,
-        ⟨.inl 5, rfl⟩, ⟨.inr (.inl 0), rfl⟩, ⟨.inr (.inl 1), rfl⟩, ⟨.inr (.inl 2), rfl⟩,
-        ⟨.inr (.inr (g, b)), rfl⟩])
-
-noncomputable instance : Fintype (Stk A) := by
-  classical
-  exact Fintype.ofSurjective
-    (fun x : Fin 5 ⊕ Fin 4 ⊕ Fin A.k ⊕ Fin A.k => match x with
-      | .inl 0 => Stk.inp | .inl 1 => .out | .inl 2 => .L | .inl 3 => .R | .inl 4 => .E
-      | .inr (.inl i) => .W i | .inr (.inr (.inl i)) => .aL i | .inr (.inr (.inr i)) => .aR i)
-    (by
-      rintro (_ | _ | _ | _ | _ | i | i | i)
-      exacts [⟨.inl 0, rfl⟩, ⟨.inl 1, rfl⟩, ⟨.inl 2, rfl⟩, ⟨.inl 3, rfl⟩, ⟨.inl 4, rfl⟩,
-        ⟨.inr (.inl i), rfl⟩, ⟨.inr (.inr (.inl i)), rfl⟩, ⟨.inr (.inr (.inr i)), rfl⟩])
-
-noncomputable instance : Fintype (Reg A) := by
-  classical
-  exact Fintype.ofSurjective
-    (fun x : (Fin 8 → Bool) × (Fin 2 → Option (Sym A)) × A.Q × (Fin A.k → A.Γ) =>
-      (⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ : Reg A))
-    (fun r => ⟨(r.flag, r.buf, r.q, r.rd), rfl⟩)
-
-instance : Inhabited (Reg A) := ⟨⟨fun _ => false, fun _ => none, A.start, fun _ => default⟩⟩
-
-/-- Code of the compiled machine. -/
-abbrev Code := SM.Stmt (Stk A) (Sym A) (Reg A)
-
-/-- Configurations of the compiled machine. -/
-abbrev MCfg := SM.Cfg (Stk A) (Sym A) (Reg A)
-
-/-! ### Encodings -/
-
-/-- A bit as a stack symbol. -/
-def bitSym (b : Bool) : Sym A := if b then .b1 else .b0
-
-/-- An integer: magnitude in binary, least significant bit first, then the sign. -/
-def encInt (z : ℤ) : List (Sym A) :=
-  (Nat.bits z.natAbs).map (bitSym A) ++ [if z < 0 then .neg else .pos]
-
-/-- A list of integers. -/
-def encList (l : List ℤ) : List (Sym A) := (l.map (encInt A)).flatten ++ [.endL]
-
-/-- A frame: the scalars, then each array. -/
-def encFrame (fr : Frame) : List (Sym A) :=
-  encList A fr.sc ++ (fr.ar.map (encList A)).flatten ++ [.endF]
-
-theorem length_encInt (z : ℤ) : (encInt A z).length = bitlen z + 1 := by
-  simp [encInt, bitlen, Nat.size_eq_bits_len]
-
-/-- The encoding of a list has exactly `Frame.listSize` cells. -/
-theorem length_encList (l : List ℤ) : (encList A l).length = Frame.listSize l := by
-  sorry
-
-/-- The encoding of a frame has exactly `Frame.size + 1` cells. -/
-theorem length_encFrame (fr : Frame) : (encFrame A fr).length = fr.size + 1 := by
-  sorry
-
-/-! ### The invariant -/
-
-/-- `R` holds the frame `fr`, `L` holds `ctx` (the saved frames of the callers), `E` holds the
-integers `es` (top first), all other stacks are empty. -/
-def RepE (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A) : Prop :=
-  c.stk .R = encFrame A fr ∧ c.stk .L = ctx ∧ c.stk .E = (es.map (encInt A)).flatten ∧
-  (∀ i, c.stk (.W i) = []) ∧ (∀ i, c.stk (.aL i) = [] ∧ c.stk (.aR i) = []) ∧
-  c.stk .out = [] ∧ c.stk .inp = []
-
-/-- The invariant between statements: `RepE` with an empty evaluation stack. -/
-def Rep (ctx : List (Sym A)) (fr : Frame) (c : MCfg A) : Prop := RepE A ctx fr [] c
-
-/-- Coin-free, call-free specification of a piece of code from one configuration: it halts in a
-configuration satisfying `Q` within time `T` and space `S`, for every procedure table and coin
-sequence, without reading coins. -/
-def Sp (code : Code A) (c : MCfg A) (Q : MCfg A → Prop) (T S : ℕ) : Prop :=
-  ∀ (procs : List (Code A)) (ω : ℕ → Bool) (pos : ℕ),
-    ∃ c' t s, Run procs ω code c pos c' pos t s ∧ Q c' ∧ t ≤ T ∧ s ≤ S
-
-/-! ### Arithmetic on the evaluation stack -/
-
-/-- The binary operations of `Expr`. -/
-inductive BinOp
-  | add | sub | mul | div | mod | lt | eq
-
-/-- Value of a binary operation (as in `evalE`). -/
-def BinOp.eval : BinOp → ℤ → ℤ → ℤ
-  | .add, a, b => a + b
-  | .sub, a, b => a - b
-  | .mul, a, b => a * b
-  | .div, a, b => a / b
-  | .mod, a, b => a % b
-  | .lt, a, b => if a < b then 1 else 0
-  | .eq, a, b => if a = b then 1 else 0
-
-/-- Charge of a binary operation on operands of `la` and `lb` bits (as in `costE`). -/
-def BinOp.cost : BinOp → ℕ → ℕ → ℕ
-  | .add, la, lb | .sub, la, lb | .lt, la, lb | .eq, la, lb => linCost la lb
-  | .mul, la, lb => mulCost la lb
-  | .div, la, lb | .mod, la, lb => divCost la lb
 
 /-- **Schoolbook arithmetic.** Each binary operation replaces the two top entries `b`, `a` of
 the evaluation stack by `a ∘ b`, in time `O(BinOp.cost)` and `O(|a| + |b|)` extra space:
@@ -201,7 +51,12 @@ theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
 theorem exists_constCode (z : ℤ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (z :: es)) C (c.size + C) := by
-  sorry
+  refine ⟨pushList .E (encInt A z), 2 * (bitlen z + 1) + 1, fun ctx fr es c h => ?_⟩
+  refine (pushList_sp .E (encInt A z) c).mono (fun c' ⟨h1, _⟩ => ?_) (by rw [length_encInt])
+    (by rw [length_encInt]; omega)
+  refine h.setE h1 ?_
+  obtain ⟨_, _, h3, _⟩ := h
+  simp [h3]
 
 /-- Push scalar `x`: one pass over the frame (the seek charge) and back. -/
 theorem exists_varCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -230,11 +85,164 @@ theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
 (one seek per leaf, and the number of leaves is a constant of the program) and `O(fr.size + 1)`
 extra space (`exists_bitlen_evalE_le`). Induction on `e` from the four lemmas above and
 `exists_binopCode`. -/
+theorem exists_evalBinop (op : BinOp) (a b : Expr)
+    (ha : ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (evalE fr a :: es))
+          (C * (fr.size + 1 + costE fr a)) (c.size + C * (fr.size + 1)))
+    (hb : ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (evalE fr b :: es))
+          (C * (fr.size + 1 + costE fr b)) (c.size + C * (fr.size + 1))) :
+    ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (op.eval (evalE fr a) (evalE fr b) :: es))
+          (C * (fr.size + 1 + costE fr a + costE fr b +
+            op.cost (bitlen (evalE fr a)) (bitlen (evalE fr b))))
+          (c.size + C * (fr.size + 1)) := by
+  obtain ⟨ca, Ca, ha⟩ := ha
+  obtain ⟨cb, Cb, hb⟩ := hb
+  obtain ⟨cop, Cop, hop⟩ := exists_binopCode A op
+  obtain ⟨ka, hka⟩ := exists_bitlen_evalE_le a
+  obtain ⟨kb, hkb⟩ := exists_bitlen_evalE_le b
+  refine ⟨.seq ca (.seq cb cop), Ca + Cb + Cop + Cb * ka + Cop * ka + Cop * kb + ka + kb + 4,
+    fun ctx fr es c h => ?_⟩
+  set X := fr.size + 1 with hX
+  set va := evalE fr a with hva
+  set vb := evalE fr b with hvb
+  set Ka := ka * X with hKa
+  have hua : bitlen va ≤ ka * X := hka fr
+  have hub : bitlen vb ≤ kb * X := hkb fr
+  have hXpos : 1 ≤ X := by omega
+  set C := Ca + Cb + Cop + Cb * ka + Cop * ka + Cop * kb + ka + kb + 4 with hC
+  have hS : ∀ n : ℕ, n ≤ C * X → c.size + n ≤ c.size + C * X := fun n hn => by omega
+  have h1 := ha ctx fr es c h
+  rw [← hX] at h1
+  have key : Sp A (.seq ca (.seq cb cop)) c (RepE A ctx fr (op.eval va vb :: es))
+      (Ca * (X + costE fr a) + (Cb * (X + costE fr b) +
+        Cop * op.cost (bitlen va) (bitlen vb) + 1) + 1) (c.size + C * X) := by
+    refine Sp.seq (T₁ := Ca * (X + costE fr a)) (S₁ := c.size + C * X)
+      (S₂ := c.size + C * X) (h1.mono (fun c' h => h) le_rfl (hS _ (by
+        have : Ca ≤ C := by omega
+        nlinarith [Nat.mul_le_mul_right X this]))) (fun c₁ h₁ => ?_) |>.mono
+      (fun c' h => h) le_rfl (by simp)
+    have hs1 := h.size_push h₁
+    rw [← hva] at hs1
+    have h2 := hb ctx fr (va :: es) c₁ h₁
+    rw [← hX] at h2
+    refine Sp.seq (T₁ := Cb * (X + costE fr b)) (S₁ := c.size + C * X)
+      (T₂ := Cop * op.cost (bitlen va) (bitlen vb)) (S₂ := c.size + C * X)
+      (h2.mono (fun c' h => h) le_rfl (by
+        have h3 : Cb * X + bitlen va + 1 + c.size ≤ c.size + C * X := by
+          have : (Cb + ka + 1) * X ≤ C * X := Nat.mul_le_mul_right X (by omega)
+          nlinarith
+        omega)) (fun c₂ h₂ => ?_) |>.mono (fun c' h => h) le_rfl (by simp)
+    have hs2 := h₁.size_push h₂
+    rw [← hvb] at hs2
+    have h3 := hop ctx fr es va vb c₂ h₂
+    refine h3.mono (fun c' h => h) le_rfl ?_
+    have hcoef : (ka + kb + 2 + Cop * ka + Cop * kb + Cop) * X ≤ C * X :=
+      Nat.mul_le_mul_right X (by omega)
+    have e1 : Cop * (bitlen va + bitlen vb + 1) ≤ Cop * (ka * X + kb * X + X) :=
+      Nat.mul_le_mul_left Cop (by omega)
+    nlinarith
+  refine key.mono (fun c' h => h) ?_ le_rfl
+  have hCa : Ca ≤ C := by omega
+  have hCb : Cb ≤ C := by omega
+  have hCop : Cop ≤ C := by omega
+  set Y := X + costE fr a + costE fr b + op.cost (bitlen va) (bitlen vb) with hY
+  have e1 : Ca * (X + costE fr a) ≤ Ca * Y := Nat.mul_le_mul_left Ca (by omega)
+  have e2 : Cb * (X + costE fr b) ≤ Cb * Y := Nat.mul_le_mul_left Cb (by omega)
+  have e3 : Cop * op.cost (bitlen va) (bitlen vb) ≤ Cop * Y := Nat.mul_le_mul_left Cop (by omega)
+  have e4 : (Ca + Cb + Cop + 2) * Y ≤ C * Y := Nat.mul_le_mul_right Y (by omega)
+  nlinarith
+
 theorem exists_evalCode (e : Expr) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (evalE fr e :: es))
         (C * (fr.size + 1 + costE fr e)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  induction e with
+  | const z =>
+    obtain ⟨cc, Cc, hc⟩ := exists_constCode A z
+    refine ⟨cc, Cc, fun ctx fr es c h => (hc ctx fr es c h).mono (fun c' h => h) ?_ ?_⟩
+    · exact Nat.le_mul_of_pos_right _ (by omega)
+    · nlinarith [Nat.zero_le (Cc * fr.size)]
+  | var x =>
+    obtain ⟨cv, Cv, hv⟩ := exists_varCode A x
+    refine ⟨cv, Cv, fun ctx fr es c h => (hv ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by omega)
+  | len arr =>
+    obtain ⟨cv, Cv, hv⟩ := exists_lenCode A arr
+    refine ⟨cv, Cv, fun ctx fr es c h => (hv ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE]; omega)
+  | add a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .add a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | sub a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .sub a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | lt a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .lt a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | eq a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .eq a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | mul a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .mul a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, mulCost]; omega)
+  | div a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .div a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost]; omega)
+  | mod a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .mod a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost]; omega)
+  | get arr i ih =>
+    obtain ⟨ci, Ci, hi⟩ := ih
+    obtain ⟨cg, Cg, hg⟩ := exists_getCode A arr
+    obtain ⟨ki, hki⟩ := exists_bitlen_evalE_le i
+    refine ⟨.seq ci cg, Ci + Cg * (ki + 1) + ki + 3, fun ctx fr es c h => ?_⟩
+    set X := fr.size + 1 with hX
+    set vi := evalE fr i with hvi
+    have hb : bitlen vi ≤ costE fr i := bitlen_evalE_le_costE fr i
+    have hu : bitlen vi ≤ ki * X := hki fr
+    have hXpos : 1 ≤ X := by omega
+    set C := Ci + Cg * (ki + 1) + ki + 3 with hC
+    have h1 := hi ctx fr es c h
+    rw [← hX] at h1
+    have key : Sp A (.seq ci cg) c
+        (RepE A ctx fr ((fr.getAr arr).getD vi.toNat 0 :: es))
+        (Ci * (X + costE fr i) + Cg * (fr.size + bitlen vi + 1) + 1) (c.size + C * X) := by
+      refine Sp.seq (T₁ := Ci * (X + costE fr i)) (T₂ := Cg * (fr.size + bitlen vi + 1))
+        (S₁ := c.size + C * X) (S₂ := c.size + C * X)
+        (h1.mono (fun c' h => h) le_rfl (by
+          have : Ci ≤ C := by omega
+          nlinarith [Nat.mul_le_mul_right X this])) (fun c₁ h₁ => ?_) |>.mono
+        (fun c' h => h) le_rfl (by simp)
+      have hs1 := h.size_push h₁
+      rw [← hvi] at hs1
+      refine (hg ctx fr es vi c₁ h₁).mono (fun c' h => h) le_rfl ?_
+      have e1 : Cg * (fr.size + bitlen vi + 1) ≤ Cg * (X + ki * X) :=
+        Nat.mul_le_mul_left Cg (by omega)
+      have e2 : (ki + 1 + Cg * (ki + 1)) * X ≤ C * X := Nat.mul_le_mul_right X (by omega)
+      nlinarith
+    refine key.mono (fun c' h => h) ?_ le_rfl
+    have hY : X + costE fr i ≤ X + costE fr (.get arr i) := by simp only [costE]; omega
+    have e1 : Ci * (X + costE fr i) ≤ Ci * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_left Ci hY
+    have e2 : Cg * (fr.size + bitlen vi + 1) ≤ Cg * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_left Cg (by simp only [costE] at hY ⊢; omega)
+    have hCg : Cg ≤ Cg * (ki + 1) := Nat.le_mul_of_pos_right _ (by omega)
+    have e3 : (Ci + Cg + 1) * (X + costE fr (.get arr i)) ≤ C * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_right _ (by omega)
+    have e4 : 1 ≤ X + costE fr (.get arr i) := by omega
+    nlinarith
 
 /-! ### Writing the frame -/
 
@@ -244,7 +252,7 @@ theorem exists_storeScCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (Rep A ctx (fr.setSc x v))
         (C * (fr.size + bitlen v + 1)) (ctx.length + C * (fr.size + bitlen v + 1)) := by
-  sorry
+  exact exists_storeSc_bound x
 
 /-- `set`: pop the value `v` and the index `i`, and store `v` at index `i` of array `arr`,
 padding with zeros; each padding cell costs one unit (the padding charge of `exec`). -/
@@ -261,7 +269,7 @@ theorem exists_pushArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (Rep A ctx (fr.setAr arr (fr.getAr arr ++ [v])))
         (C * (fr.size + bitlen v + 1)) (ctx.length + C * (fr.size + bitlen v + 1)) := by
-  sorry
+  exact exists_pushArr_bound arr
 
 /-- `pop`: drop the last entry of array `arr`. -/
 theorem exists_popArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -275,14 +283,19 @@ theorem exists_clearArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (c : MCfg A), Rep A ctx fr c →
       Sp A code c (Rep A ctx (fr.setAr arr []))
         (C * (fr.size + 1)) (ctx.length + C * (fr.size + 1)) := by
-  sorry
+  exact exists_clearArr_bound arr
 
 /-- Pop the value of a condition into `flag 0`. -/
 theorem exists_flagCode : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (fun c' => Rep A ctx fr c' ∧ c'.reg.flag 0 = decide (v ≠ 0))
         (C * (bitlen v + 1)) c.size := by
-  sorry
+  refine ⟨popFlag, 18, fun ctx fr v c h => ?_⟩
+  have hE : c.stk .E = encInt A v := by
+    obtain ⟨_, _, h3, _⟩ := h
+    simpa using h3
+  refine (popFlag_sp c v hE).mono (fun c' ⟨h1, h2⟩ => ⟨h.setE h1 rfl, h2⟩) (by omega) le_rfl
+
 
 /-- `coin x`: read one coin and store it in scalar `x`. This is the only code that reads a
 coin, and it reads exactly one. -/
@@ -292,7 +305,57 @@ theorem exists_coinCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
       ∃ c' t s, Run procs ω code c pos c' (pos + 1) t s ∧
         Rep A ctx (fr.setSc x (if ω pos then 1 else 0)) c' ∧
         t ≤ C * (fr.size + 1) ∧ s ≤ ctx.length + C * (fr.size + 1) := by
-  sorry
+  obtain ⟨cs, C₀, hS⟩ := exists_storeScCode A x
+  let wr : Code A := .seq (.ite (fun r => r.flag 0) (pushList .E (encInt A 1))
+    (pushList .E (encInt A 0))) cs
+  refine ⟨.seq (.coin fun r b => r.setFlag 0 b) wr, 2 * C₀ + 9, ?_⟩
+  intro procs ω pos ctx fr c h
+  set b := ω pos with hb
+  set c₁ : MCfg A := ⟨c.reg.setFlag 0 b, c.stk⟩ with hc₁
+  have hR1 : RepE A ctx fr [] c₁ := h
+  have hcs : c.size = ctx.length + (fr.size + 1) := by
+    have := h.size_eq; have h2 := length_encFrame A fr; simp at this; omega
+  have hc1s : c₁.size = c.size := rfl
+  have hbv : bitlen (if b then (1 : ℤ) else 0) ≤ 1 := by split_ifs <;> simp [bitlen]
+  have hrest : Sp A wr c₁ (Rep A ctx (fr.setSc x (if b then 1 else 0)))
+      (7 + C₀ * (fr.size + 2)) (ctx.length + (C₀ + 3) * (fr.size + 2)) := by
+    have hp : ∀ v : ℤ, (v = 0 ∨ v = 1) → Sp A (pushList .E (encInt A v)) c₁
+        (RepE A ctx fr [v]) 5 (c₁.size + 2) := by
+      intro v hv
+      have hl : (encInt A v).length ≤ 2 := by
+        rcases hv with rfl | rfl <;> simp [encInt, bitSym]
+      refine (pushList_sp .E (encInt A v) c₁).mono (fun c' ⟨h1, _⟩ => ?_) (by omega)
+        (by omega)
+      refine hR1.setE h1 ?_
+      obtain ⟨_, _, h3, _⟩ := hR1
+      simp [h3]
+    have hI : Sp A (.ite (fun r => r.flag 0) (pushList .E (encInt A 1))
+        (pushList .E (encInt A 0))) c₁ (RepE A ctx fr [if b then 1 else 0]) (5 + 1)
+        (c₁.size + 2) := by
+      refine Sp.ite ?_ ?_
+      · intro hf
+        have : b = true := by simpa [hc₁] using hf
+        simp only [this, ite_true]; exact hp 1 (Or.inr rfl)
+      · intro hf
+        have : b = false := by simpa [hc₁] using hf
+        simp only [this]; exact hp 0 (Or.inl rfl)
+    have hw : ∀ c₂, RepE A ctx fr [if b then 1 else 0] c₂ →
+        Sp A cs c₂ (Rep A ctx (fr.setSc x (if b then 1 else 0)))
+          (C₀ * (fr.size + 2)) (ctx.length + (C₀ + 3) * (fr.size + 2)) := by
+      intro c₂ h2
+      refine (hS ctx fr _ c₂ h2).mono (fun c' h => h) ?_ ?_
+      · nlinarith [Nat.zero_le C₀]
+      · nlinarith [Nat.zero_le C₀]
+    exact (Sp.seq (T₁ := 5 + 1) (T₂ := C₀ * (fr.size + 2)) (S₂ := ctx.length + (C₀ + 3) *
+      (fr.size + 2)) hI hw).mono (fun c' h => h) (by omega) (by
+        rw [max_le_iff]; constructor <;> nlinarith [Nat.zero_le C₀])
+  obtain ⟨c₂, t, sp, hr, hq, ht, hsp⟩ := hrest procs ω (pos + 1)
+  refine ⟨c₂, 1 + t + 1, max c.size sp, Run.seq (Run.coin _ c pos) hr, hq, ?_, ?_⟩
+  · nlinarith
+  · rw [max_le_iff]
+    constructor
+    · nlinarith [Nat.zero_le C₀]
+    · nlinarith [Nat.zero_le C₀]
 
 /-! ### Calls -/
 
@@ -354,7 +417,12 @@ theorem exists_ktmCode : ∃ (code : Code A) (C : ℕ),
 (`AKSMachineSpec`: `C · (log₂ n)^11 + C` transitions, `C · (log₂ n)^7 + C` cells), since
 `log₂ n ≤ bitlen n`. -/
 theorem logb_le_bitlen (n : ℕ) (hn : 2 ≤ n) : Real.logb 2 n ≤ (bitlen (n : ℤ) : ℝ) := by
-  sorry
+  have hpos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  rw [Real.logb_le_iff_le_rpow (by norm_num) hpos, Real.rpow_natCast]
+  have h := Nat.lt_size_self n
+  have : bitlen (n : ℤ) = Nat.size n := by simp [bitlen]
+  rw [this]
+  exact_mod_cast h.le
 
 /-- **`primeTest`.** Replace the top `v` of the evaluation stack by `1` if `v` is a prime and
 `0` otherwise, at the charge of `exec`: time `O((bitlen v + 1)^11)`, extra space
@@ -379,7 +447,53 @@ theorem exists_initCode : ∃ (code : Code A) (C : ℕ),
     ∀ (N : ℕ) (c : MCfg A),
       c.stk = (fun k => if k = .inp then (Nat.bits N).map (bitSym A) else []) →
       Sp A code c (Rep A [] ⟨[(N : ℤ)], []⟩) (C * (Nat.size N + 1)) (C * (Nat.size N + 1)) := by
-  sorry
+  have hWI : (Stk.inp : Stk A) ≠ .W 0 := by simp
+  have hWR : (Stk.W 0 : Stk A) ≠ .R := by simp
+  refine ⟨.seq (pushList .R [.pos, .endL, .endF])
+    (.seq (moveAll .inp (.W 0)) (moveAll (.W 0) .R)), 40, fun N c hc => ?_⟩
+  set n := (Nat.bits N).length with hn
+  have hn2 : n = Nat.size N := hn.trans (Nat.size_eq_bits_len N)
+  have hcs : c.size = n := by
+    unfold SM.Cfg.size
+    rw [hc]
+    have : ∀ x : Stk A, ((if x = Stk.inp then (Nat.bits N).map (bitSym A) else []) :
+        List (Sym A)).length = if x = .inp then (Nat.bits N).length else 0 := by
+      intro x; split_ifs <;> simp
+    simp [this, hn]
+  have hinp : c.stk .inp = (Nat.bits N).map (bitSym A) := by rw [hc]; simp
+  have hp := pushList_sp .R ([.pos, .endL, .endF] : List (Sym A)) c
+  have key : Sp A (.seq (pushList .R [.pos, .endL, .endF])
+      (.seq (moveAll .inp (.W 0)) (moveAll (.W 0) .R))) c (Rep A [] ⟨[(N : ℤ)], []⟩)
+      (7 + (5 * n + 8 + (5 * n + 8) + 1) + 1)
+      (max (c.size + 3) (max (c.size + 3) (c.size + 3))) := by
+    refine Sp.seq (T₁ := 7) (S₁ := c.size + 3) (T₂ := 5 * n + 8 + (5 * n + 8) + 1)
+      (S₂ := max (c.size + 3) (c.size + 3)) (hp.mono (fun c' h => h) (by simp) (by simp))
+      (fun c₁ ⟨h1a, h1b⟩ => ?_) |>.mono (fun c' h => h) le_rfl le_rfl
+    have h1b' : c₁.size = c.size + 3 := by simpa using h1b
+    have hI1 : c₁.stk .inp = (Nat.bits N).map (bitSym A) := by
+      rw [h1a]; simp [hinp]
+    have h2 := moveAll_sp (.inp : Stk A) (.W 0) hWI _ c₁ hI1
+    refine Sp.seq (T₁ := 5 * n + 8) (S₁ := c₁.size) (T₂ := 5 * n + 8)
+      (S₂ := c.size + 3) (h2.mono (fun c' h => h) (by simp [hn]) le_rfl)
+      (fun c₂ ⟨h2a, h2b⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by omega)
+    have hW2 : c₂.stk (.W 0) = ((Nat.bits N).map (bitSym A)).reverse := by
+      rw [h2a, h1a]; simp [hc]
+    have h3 := moveAll_sp (.W 0) (.R : Stk A) hWR _ c₂ rfl
+    refine (h3.mono (fun c₃ ⟨h3a, h3b⟩ => ?_) (by rw [hW2]; simp [hn]) (by omega))
+    have hR2 : c₂.stk .R = [.pos, .endL, .endF] := by rw [h2a, h1a]; simp [hc]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [h3a]
+      simp [hW2, hR2, encFrame, encList, encInt, signSym]
+    · simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+    · intro i
+      by_cases hi : i = 0
+      · subst hi; simp [h3a]
+      · simp [h3a, h2a, h1a, hc, hi]
+    · intro i; simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+    · simp [h3a, h2a, h1a, hc]
+  exact key.mono (fun c' h => h) (by omega) (by omega)
 
 /-- **Output phase.** Write `encodeOut` of array `0` of the final main frame on the output
 stack (first symbol on top), in `O(fr.size + 1)` time and space. -/
