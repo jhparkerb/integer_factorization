@@ -469,7 +469,34 @@ theorem ZP_lower (hPNT : PNTWithError) :
 (from `n! ≤ e √n (n/e)^n`, `n = 4u`, `2e < 6`). -/
 theorem factorial_four_le (u : ℕ) (hu : 1 ≤ u) :
     ((4 * u).factorial : ℝ) ≤ 6 * sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := by
-  sorry
+  -- `n! ≤ e √n (n/e)^n` from `stirlingSeq` antitone (UNCHECKED)
+  obtain ⟨m, hm⟩ : ∃ m, 4 * u = m + 1 := ⟨4 * u - 1, by omega⟩
+  have h : Stirling.stirlingSeq (m + 1) ≤ Stirling.stirlingSeq 1 :=
+    Stirling.stirlingSeq'_antitone (Nat.zero_le m)
+  rw [Stirling.stirlingSeq_one] at h
+  unfold Stirling.stirlingSeq at h
+  rw [← hm] at h
+  have hu0 : (0 : ℝ) < ((4 * u : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 4 * u)
+  have hcast : ((4 * u : ℕ) : ℝ) = 4 * (u : ℝ) := by push_cast; ring
+  rw [hcast] at h hu0
+  have hs2 : 0 < sqrt (2 : ℝ) := by positivity
+  have hq : 0 < sqrt (2 * (4 * (u : ℝ))) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := by positivity
+  rw [div_le_div_iff₀ hq hs2] at h
+  have hsq : sqrt (2 * (4 * (u : ℝ))) = sqrt 2 * (2 * sqrt (u : ℝ)) := by
+    rw [Real.sqrt_mul (by norm_num), Real.sqrt_mul (by norm_num)]
+    have : sqrt (4 : ℝ) = 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
+    rw [this]
+  rw [hsq] at h
+  have hc : 0 ≤ (4 * (u : ℝ) / exp 1) ^ (4 * u) := by positivity
+  have hsu : 0 ≤ sqrt (u : ℝ) := Real.sqrt_nonneg _
+  have h2 : ((4 * u).factorial : ℝ) * sqrt 2 ≤ (exp 1 * (2 * sqrt (u : ℝ)) *
+      (4 * (u : ℝ) / exp 1) ^ (4 * u)) * sqrt 2 := by nlinarith [h]
+  have h3 := le_of_mul_le_mul_right h2 hs2
+  refine h3.trans ?_
+  have he := Real.exp_one_lt_d9
+  have : 0 ≤ sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := mul_nonneg hsu hc
+  nlinarith
 
 /-- Pure arithmetic of the lower bound: `(1/10√u) Z^{4u-1}/(4u)! ≤ ν`, `Z ≥ 0.68/L`,
 `(4u)! ≤ 6√u (4u/e)^{4u}`, `u ≥ 10`, `L ≥ 1` give `½ (5uL)^{-4u} ≤ ν`. -/
