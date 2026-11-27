@@ -513,7 +513,7 @@ theorem inv_nodeTrial (hN : 0 < X.C.P.N) (ι : Side) (j q rq : ℕ) (H : List HE
   unfold nodeTrial
   dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w _ => ?_
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
@@ -541,7 +541,7 @@ theorem inv_algNode (hN : 0 < X.C.P.N) (fuel : ℕ) : ∀ ι q rq H σ, (σ = 1 
     refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
     refine DOut.all_bindD' (Q := X.NodeG)
       (all_trialLoop' _ (X.inv_nodeTrial hN _ _ _ _ _)) fun w hw => ?_
-    dsimp only
+    try dsimp only
     refine Dist.all_ite (fun _ => ?_) fun _ => Dist.all_pure ?_
     · refine DOut.all_bindD'
         (Q := fun r => ∀ y ∈ r, X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1))
@@ -582,7 +582,7 @@ theorem rootAcc_of (hN : 0 < X.C.P.N) {q₀ : ℕ} (hq : q₀.Prime) (hg1 : ¬ q
     have hz : ((w.1 - (Params.rrat X.C.g₀ X.C.g₁ q₀ : ℤ) * w.2 : ℤ) : ZMod q₀) = 0 :=
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 hwL
     have hg1' : (X.C.g₁ : ZMod q₀) ≠ 0 := by
-      rwa [Ne, ZMod.natCast_zmod_eq_zero_iff_dvd]
+      rwa [Ne, ZMod.natCast_eq_zero_iff]
     have e : ((Params.rrat X.C.g₀ X.C.g₁ q₀ : ℕ) : ZMod q₀) * (X.C.g₁ : ZMod q₀) = X.C.g₀ := by
       simp [Params.rrat, ZMod.natCast_zmod_val, mul_assoc, inv_mul_cancel₀ hg1']
     have key : ((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ZMod q₀) = 0 := by
@@ -599,8 +599,8 @@ theorem rootAcc_of (hN : 0 < X.C.P.N) {q₀ : ℕ} (hq : q₀.Prime) (hg1 : ¬ q
   obtain ⟨hy1, hu1, hyB⟩ := hT w hwB
   rw [← hcast] at hy1 hu1 hyB
   have hwt := (not_not.1 h7).1
-  rw [← Int.toNat_of_nonneg hpos.le] at hwt
-  have hsm := (lemma_3_5_1 _ _ _ hy1 hu1 hwt).1
+  have hsm := (lemma_3_5_1 _ _ ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).toNat hy1 hu1
+    (by rwa [Int.toNat_of_nonneg hpos.le])).1
   unfold RootAcc
   refine ⟨hrel, hpos, fun p hp => ?_, int_gcd_eq_one_of hN h3 h4⟩
   · rw [show ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).natAbs =
@@ -617,7 +617,7 @@ theorem inv_rootTrial (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 : �
   unfold rootTrial
   dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
@@ -641,11 +641,11 @@ theorem inv_descentTree (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 :
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine DOut.all_bindD' (Q := X.RootAcc q₀)
     (all_trialLoop' _ (X.inv_rootTrial hN q₀ hq hg1 hT)) fun x hx => ?_
-  dsimp only
+  try dsimp only
   refine DOut.all_bindD'
     (Q := fun r => ∀ y ∈ r, X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1))
     (DOut.all_seqList' _ fun k _ => ?_) fun rs hrs => Dist.all_pure ?_
-  · exact X.inv_childGate _ _ (X.inv_algNode hN _ _ _ _ _ (Or.inl rfl))
+  · exact X.inv_childGate _ _ (X.inv_algNode hN _ _ _ _ _ _ (Or.inl rfl))
   · obtain ⟨h1, h2, h3, h4⟩ := hx
     show X.TreeInv q₀ ⟨x.1, x.2, rs⟩
     exact ⟨h1, h2, h3, h4, fun nd h => (hrs nd h).1, fun nd h => (hrs nd h).2⟩
@@ -979,7 +979,7 @@ theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C
 theorem fX_coeff (C : PolyCtx) (c : C.Vec) (j : ℕ) :
     (C.fX c).coeff j = if h : j < C.d + 1 then C.coeff c ⟨j, h⟩ else 0 := by
   unfold PolyCtx.fX
-  rw [Polynomial.finset_sum_coeff]
+  rw [Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
   split_ifs with h
   · rw [Finset.sum_eq_single ⟨j, h⟩]
@@ -1057,7 +1057,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
   -- `r` is a root of `f_c̃`
   have hr0 : Polynomial.aeval r (C.fX c) = 0 := by
     have h1 : Polynomial.aeval r fQ = 0 := by
-      rw [hr, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+      rw [Polynomial.aeval_def]; exact AdjoinRoot.eval₂_root fQ
     have h2 := Polynomial.aeval_map_algebraMap ℚ r (C.fX c)
     rw [← h2, algebraMap_int_eq]
     exact h1
@@ -1077,7 +1077,8 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
   -- generation
   have hadj : Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
       AdjoinRoot fQ)} = ⊤ := by
-    rw [eq_top_iff, ← AdjoinRoot.adjoinRoot_eq_top (f := fQ)]
+    rw [eq_top_iff]
+    refine (AdjoinRoot.adjoinRoot_eq_top (f := fQ)).symm.le.trans ?_
     refine Algebra.adjoin_le ?_
     rw [Set.singleton_subset_iff]
     have hmem : algebraMap ℚ (AdjoinRoot fQ) (((C.cd c : ℤ) : ℚ)⁻¹) *
@@ -1110,7 +1111,6 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     congr 1
     · refine Finset.sum_congr rfl fun i _ => ?_
       rw [Fin.coe_castSucc, ← hcF (Fin.castSucc i), Fin.coe_castSucc]
-    · rw [Fin.val_last] <;> rfl
   have h3 : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
       ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := by
     have := hr0
@@ -1122,7 +1122,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     have h := F0.aeval_ftil_scaled (R := AdjoinRoot fQ) hd1 r
     have hFcd0 : F0.cd = C.cd c := hcFd
     rw [hFcd0] at h
-    rw [h]
+    refine h.trans ?_
     have h3' : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
         ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := h3
     rw [h3', mul_zero]
@@ -1199,6 +1199,7 @@ theorem step_6_3_form_bounds : EvParams fun P =>
   subst hPN
   intro C hCP hC c hc i
   subst hCP
+  classical
   have hcB : c ∈ C.Bt := (Finset.mem_filter.1 hc).1
   -- `K_ξ ≥ 2`
   have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
@@ -1207,7 +1208,7 @@ theorem step_6_3_form_bounds : EvParams fun P =>
     have hll := hL.loglog
     have hp : (2⁻¹ : ℝ) ^ 25 ≤ 1 := by norm_num
     have h1 : (1 : ℝ) ≤ C.P.L2h := by linarith
-    have h30 : 1 ≤ 30 * (C.P.L2h : ℝ) ^ 2 := by nlinarith
+    have h30 : 30 ≤ 30 * (C.P.L2h : ℝ) ^ 2 := by nlinarith only [h1]
     have := Real.add_one_le_exp (30 * (C.P.L2h : ℝ) ^ 2)
     linarith
   have hKn : 2 ≤ C.P.Kξ := by exact_mod_cast hK2
@@ -1381,7 +1382,7 @@ theorem midLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P)
         (Dist.expect_const_mul _ _ _).symm
     _ ≤ _ := by
       refine Dist.expect_mono hμv.1 fun c₁ hc₁ => ?_
-      dsimp only
+      try dsimp only
       unfold Dist.prob
       rw [← Dist.expect_const_mul]
       refine Dist.expect_mono hμv.1 fun c₂ hc₂ => ?_
@@ -1614,7 +1615,8 @@ section FinishHelpers
 variable {P : Params}
 
 /-- The parity matrix `[v_{m₁}, …, v_{m_R}]` of a list of accepted pairs. -/
-def Vmat (σ : Setup P) (L : List (ZMod P.N × PRel)) : Fin L.length → Fin (Drow σ) → ZMod 2 :=
+noncomputable def Vmat (σ : Setup P) (L : List (ZMod P.N × PRel)) :
+    Fin L.length → Fin (Drow σ) → ZMod 2 :=
   fun r i => (parity σ (L[r]).2).getD i 0
 
 /-- `x = ∑_s λ_s x⁽ˢ⁾`. -/
@@ -1650,8 +1652,14 @@ theorem finish_eq (σ : Setup P) (L : List (ZMod P.N × PRel)) :
       | some xs => match (lambdas.filterMap (candOf σ L xs)).head? with
         | none => none
         | some (T, Y) =>
-          if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none :=
-  rfl
+          if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none := by
+  unfold finish candOf Tset rsOf xvec Vmat
+  dsimp only
+  generalize kernel3 σ _ = k
+  rcases k with _ | xs
+  · rfl
+  · dsimp only
+    rfl
 
 theorem kernel3_spec {σ : Setup P} {R : ℕ} {V : Fin R → Fin (Drow σ) → ZMod 2}
     {xs : Fin 3 → Fin R → ZMod 2} (h : kernel3 σ V = some xs) :
@@ -1660,7 +1668,6 @@ theorem kernel3_spec {σ : Setup P} {R : ℕ} {V : Fin R → Fin (Drow σ) → Z
   split_ifs at h with hex
   · obtain rfl := Option.some.inj h
     exact hex.choose_spec
-  · cases h
 
 /-- Three independent null vectors exist once `R ≥ D + 3` (`R_tot = D_row + 3`). -/
 theorem exists_kernel3 {R D : ℕ} (V : Fin R → Fin D → ZMod 2) (h : D + 3 ≤ R) :
@@ -1748,6 +1755,10 @@ def AccList (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
 
 end FinishHelpers
 
+end Phase
+
+end IntegerFactorization
+
 
 /-! ### Relation (6.1): the algebra of accepted descent outputs -/
 
@@ -1767,8 +1778,10 @@ theorem zpowN_eq {x : ZMod N} (hx : IsUnit x) (e : ℤ) :
     rw [zpow_natCast, Units.val_pow_eq_pow_val, hx.unit_spec]
   · have he : e = -(((-e).toNat : ℕ) : ℤ) := by omega
     conv_rhs => rw [he]
-    rw [zpow_neg, zpow_natCast, ← ZMod.inv_coe_unit, Units.val_pow_eq_pow_val, hx.unit_spec,
-      inv_pow]
+    rw [zpow_neg, zpow_natCast, ← ZMod.inv_coe_unit, Units.val_pow_eq_pow_val, hx.unit_spec]
+    obtain ⟨u, rfl⟩ := hx
+    rw [← Units.val_pow_eq_pow_val, ZMod.inv_coe_unit, ZMod.inv_coe_unit,
+      ← Units.val_pow_eq_pow_val, inv_pow]
 
 theorem isUnit_zpowN {x : ZMod N} (hx : IsUnit x) (e : ℤ) : IsUnit (zpowN x e) := by
   rw [zpowN_eq hx]; exact Units.isUnit _
@@ -1808,12 +1821,14 @@ theorem zpowN_list_prod {l : List ℕ} {v : ℕ → ℕ} (hl : ∀ p ∈ l, IsUn
     zpowN ((l.map fun p => ((p : ℕ) : ZMod N) ^ v p).prod) e =
       (l.map fun p => zpowN ((p : ℕ) : ZMod N) ((v p : ℤ) * e)).prod := by
   induction l with
-  | nil => simpa using zpowN_zero (x := (1 : ZMod N)) isUnit_one
+  | nil =>
+    simp only [List.map_nil, List.prod_nil]
+    rw [zpowN_eq isUnit_one]; simp
   | cons a l ih =>
     have ha := hl a List.mem_cons_self
     have hl' : ∀ p ∈ l, IsUnit ((p : ℕ) : ZMod N) := fun p hp => hl p (List.mem_cons_of_mem _ hp)
     have hrest : IsUnit ((l.map fun p => ((p : ℕ) : ZMod N) ^ v p).prod) := by
-      refine (List.prod_induction _ IsUnit (fun _ _ => IsUnit.mul) isUnit_one ?_)
+      refine (List.prod_induction IsUnit (fun _ _ => IsUnit.mul) isUnit_one ?_)
       intro x hx
       obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
       exact (hl' p hp).pow _
@@ -1848,7 +1863,7 @@ noncomputable def Rhs (σ : Setup P) (r : PRel) : ZMod P.N :=
   zpowN ((cdS σ .one : ℤ) : ZMod P.N) (expC r .one) *
   zpowN ((cdS σ .two : ℤ) : ZMod P.N) (expC r .two) *
   zpowN ((σ.C.g₁ : ℤ) : ZMod P.N) (expG r) *
-  ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) (expU r p)).prod *
+  ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU r p)).prod *
   ([Side.one, Side.two].map fun ι =>
     ((sideList r ι).map fun y => zpowN (γv σ ι y.1) y.2).prod).prod
 
@@ -1857,7 +1872,7 @@ theorem isUnit_of_gcd_one {N : ℕ} (x : ℤ) (h : Int.gcd x N = 1) : IsUnit ((x
   have := congrArg (Int.cast : ℤ → ZMod N) huv
   push_cast at this
   rw [ZMod.natCast_self, mul_zero, add_zero] at this
-  exact isUnit_of_mul_eq_one _ (u : ZMod N) (by rw [mul_comm]; exact this)
+  exact IsUnit.of_mul_eq_one (u : ZMod N) (by rw [mul_comm]; exact this)
 
 theorem unitsOK_of_good (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Setup P} (hσ : σ.Good) :
     UnitsOK σ := by
@@ -1896,11 +1911,13 @@ theorem rhs_cons (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (x : ℕ ×
     (ts : List (ℕ × DescRel)) :
     Rhs σ ⟨A, B, x :: ts⟩ = Rhs σ ⟨A, B, [x]⟩ * Rhs σ ⟨A, B, ts⟩ := by
   unfold Rhs
-  rw [expC_cons, expC_cons, expG_cons, zpowN_add hU.cd1, zpowN_add hU.cd2, zpowN_add hU.g1]
-  have hp : ((primesB (P := P)).map fun p =>
+  rw [expC_cons A B x ts .one, expC_cons A B x ts .two, expG_cons A B x ts, zpowN_add hU.cd1,
+    zpowN_add hU.cd2, zpowN_add hU.g1]
+  have hp : ((primesB (P := P)).map fun p : ℕ =>
         zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, x :: ts⟩ p)).prod =
-      ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, [x]⟩ p)).prod *
-      ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, ts⟩ p)).prod := by
+      ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, [x]⟩ p)).prod *
+      ((primesB (P := P)).map fun p : ℕ =>
+        zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, ts⟩ p)).prod := by
     rw [← List.prod_map_mul]
     refine congrArg List.prod (List.map_congr_left fun p hp => ?_)
     rw [expU_cons, zpowN_add (hU.primes p hp)]
@@ -1917,14 +1934,16 @@ theorem rhs_nil (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) : Rhs σ ⟨
   unfold Rhs
   have hp : ∀ p ∈ (primesB (P := P)), zpowN ((p : ℤ) : ZMod P.N) 0 = 1 := fun p hp =>
     zpowN_zero (hU.primes p hp)
-  have hpr : ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, []⟩ p)).prod
+  have hpr : ((primesB (P := P)).map fun p : ℕ =>
+      zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, []⟩ p)).prod
       = 1 := by
     rw [List.prod_eq_one]
     intro x hx
     obtain ⟨p, hp', rfl⟩ := List.mem_map.1 hx
     simpa [expU] using hp p hp'
+  have hg : zpowN ((σ.C.g₁ : ℕ) : ZMod P.N) 0 = 1 := zpowN_zero (by simpa using hU.g1)
   rw [hpr]
-  simp [expC, expG, sideList, zpowN_zero hU.cd1, zpowN_zero hU.cd2, zpowN_zero hU.g1]
+  simp [expC, expG, sideList, zpowN_zero hU.cd1, zpowN_zero hU.cd2, hg]
 
 end Rel61
 
@@ -2000,7 +2019,7 @@ theorem nodes_one (σ : Setup P) (hU : UnitsOK σ) (ε : ℤ) (ns : List NodeRec
             zpowN ((nd.a.1 - nd.a.2 * (σ.C.mN : ℤ) : ℤ) : ZMod P.N) (-s)) := by ring
       _ = 1 := by rw [a, b', c]; ring
   · have hs2 : nd.side = Side.two := by cases h : nd.side <;> simp_all
-    simp only [hs, hs2, if_false, if_true]
+    simp only [hs, hs2, if_false, if_true, show ¬ (Side.two = Side.one) from by decide]
     have a := zpowN_mul_neg hU.cd1 s
     have b := zpowN_mul_neg hU.cd2 s
     have c := zpowN_mul_neg hnu s
@@ -2070,7 +2089,13 @@ theorem root_alg {N : ℕ} {Q G U Nn C : ZMod N} (hQ : IsUnit Q) (hG : IsUnit G)
   rw [← Units.val_mul, ← Units.val_mul, ← Units.val_mul, ← Units.val_mul]
   congr 1
   rw [hq, mul_zpow, mul_zpow, inv_zpow, zpow_neg, zpow_neg]
-  group
+  generalize hG.unit ^ ε = g
+  generalize hU.unit ^ ε = u
+  generalize hNn.unit ^ ε = n
+  generalize hC.unit ^ ε = c
+  rw [show c⁻¹ * g * n⁻¹ * (c * u) = (c⁻¹ * c) * (g * u * n⁻¹) by
+    simp only [mul_comm, mul_left_comm, mul_assoc]]
+  simp
 
 /-- Equation (6.1) for one tree: `q^{σ₀} = Rhs ⟨A, B, [(q, t)]⟩`, where `σ₀ = ±1` is the sign of
 `q`. -/
@@ -2089,6 +2114,7 @@ theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset �
   have hqn : ((q : ℕ) : ZMod C.P.N) * ((t.nrat : ℤ) : ZMod C.P.N) =
       ((C.g₁ : ℕ) : ZMod C.P.N) * ((t.a0.1 - t.a0.2 * (C.mN : ℤ) : ℤ) : ZMod C.P.N) := by
     have := congrArg (Int.cast : ℤ → ZMod C.P.N) hrel
+    dsimp only [Setup.X] at this
     push_cast at this ⊢
     linear_combination (-1 : ZMod C.P.N) * this + (t.a0.2 : ZMod C.P.N) * hm
   have hnr : IsUnit ((t.nrat : ℤ) : ZMod C.P.N) := by
@@ -2106,10 +2132,10 @@ theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset �
     rw [hnat, Int.cast_natCast]
     conv_lhs => rw [nat_eq_prod_primesB (P := C.P) (n := t.nrat.natAbs) (by omega) hsm]
     push_cast
-    rfl
+    simp [List.map_map, Function.comp_def, Int.natAbs_abs]
   have hpU : ∀ p ∈ primesB (P := C.P), IsUnit ((p : ℕ) : ZMod C.P.N) := fun p hp => by
     simpa using hU.primes p hp
-  have hpp : ((primesB (P := C.P)).map fun p => zpowN ((p : ℤ) : ZMod C.P.N)
+  have hpp : ((primesB (P := C.P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod C.P.N)
         (-(if q ∈ A then (1 : ℤ) else -1) * (t.nrat.natAbs.factorization p : ℤ))).prod =
       zpowN ((t.nrat : ℤ) : ZMod C.P.N) (-(if q ∈ A then (1 : ℤ) else -1)) := by
     rw [hpr, zpowN_list_prod hpU]
@@ -2128,6 +2154,7 @@ theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset �
     List.prod_append, List.nil_append, zero_add]
   rw [zpowN_add hU.cd1, hpp, hγ, hroot]
   generalize (if q ∈ A then (1 : ℤ) else -1) = ε at hnodes ⊢
+  simp only [List.map_map, Function.comp_def]
   linear_combination (-(zpowN ((cdS ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ Side.one : ℤ) : ZMod C.P.N) (-ε) *
     zpowN ((C.g₁ : ℕ) : ZMod C.P.N) ε * zpowN ((t.nrat : ℤ) : ZMod C.P.N) (-ε) *
     zpowN (((cdS ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ Side.one : ℤ) : ZMod C.P.N) *
@@ -2315,7 +2342,7 @@ theorem inv_trialLaw [NeZero P.N] (hN : 0 < P.N) (σ : Setup P)
       2 ^ 100 ≤ (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).2 ∧
       10 ≤ (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).1 ∧
       (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).2 ≤ P.B)
-    (w : ZMod P.N) : (trialLaw σ w).All (TAcc (RelInv σ w)) := by
+    (w : ZMod P.N) : (trialLaw σ w).All (OutAcc (RelInv σ w)) := by
   classical
   obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP
@@ -2327,20 +2354,20 @@ theorem inv_trialLaw [NeZero P.N] (hN : 0 < P.N) (σ : Setup P)
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
   obtain ⟨hv1, -, hv2, -, -, -⟩ := not_not.1 h3
   obtain ⟨hsq1, hsq2, -, -, hAsub, hBsub, hdis, -⟩ := not_not.1 h4
-  have hv := lgOut_inLz (P.N : ℤ) (w.val : ℤ) (by exact_mod_cast hN)
+  have hv := lgOut_inLz (C.P.N : ℤ) (w.val : ℤ) (by exact_mod_cast hN)
   have hrel := w_rel w _ hv (by omega) (by omega)
   refine Dist.all_map' (R := OkAll fun l =>
-      l.map Prod.fst = (lgOut P.N (w.val : ℤ)).1.toNat.primeFactors.sort (· ≤ ·) ++
-        (lgOut P.N (w.val : ℤ)).2.toNat.primeFactors.sort (· ≤ ·) ∧
+      l.map Prod.fst = (lgOut C.P.N (w.val : ℤ)).1.toNat.primeFactors.sort (· ≤ ·) ++
+        (lgOut C.P.N (w.val : ℤ)).2.toNat.primeFactors.sort (· ≤ ·) ∧
       ∀ x ∈ l, (DescCtx.mk C c₁ c₂).TreeInv x.1 x.2)
     (all_seqList_trees (DescCtx.mk C c₁ c₂) _ ?_) ?_
   · intro q hq
-    have hqm : q ∈ (lgOut P.N (w.val : ℤ)).1.toNat.primeFactors ∪
-        (lgOut P.N (w.val : ℤ)).2.toNat.primeFactors := by
+    have hqm : q ∈ (lgOut C.P.N (w.val : ℤ)).1.toNat.primeFactors ∪
+        (lgOut C.P.N (w.val : ℤ)).2.toNat.primeFactors := by
       rcases List.mem_append.1 hq with h | h
       · exact Finset.mem_union_left _ ((Finset.mem_sort _).1 h)
       · exact Finset.mem_union_right _ ((Finset.mem_sort _).1 h)
-    have hqr : q ∈ P.rootPrimes C.g₀ C.g₁ := by
+    have hqr : q ∈ C.P.rootPrimes C.g₀ C.g₁ := by
       rcases Finset.mem_union.1 hqm with h | h
       · exact hAsub h
       · exact hBsub h
@@ -2379,7 +2406,7 @@ noncomputable def Agg (σ : Setup P) (rs : List PRel) : ZMod P.N :=
   zpowN ((cdS σ .one : ℤ) : ZMod P.N) ((rs.map fun r => expC r .one).sum) *
   zpowN ((cdS σ .two : ℤ) : ZMod P.N) ((rs.map fun r => expC r .two).sum) *
   zpowN ((σ.C.g₁ : ℤ) : ZMod P.N) ((rs.map expG).sum) *
-  ((primesB (P := P)).map fun p =>
+  ((primesB (P := P)).map fun p : ℕ =>
     zpowN ((p : ℤ) : ZMod P.N) ((rs.map fun r => expU r p).sum)).prod *
   ([Side.one, Side.two].map fun ι =>
     (((rs.flatMap fun r => sideList r ι)).map fun y => zpowN (γv σ ι y.1) y.2).prod).prod
@@ -2390,10 +2417,10 @@ theorem agg_cons (σ : Setup P) (hU : UnitsOK σ) (r : PRel) (rs : List PRel) :
   simp only [List.map_cons, List.sum_cons, List.flatMap_cons, List.map_append, List.prod_append,
     zpowN_add hU.cd1, zpowN_add hU.cd2, zpowN_add hU.g1, List.prod_cons, List.prod_nil,
     List.map_nil, mul_one]
-  have hp : ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N)
+  have hp : ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N)
         (expU r p + (rs.map fun r => expU r p).sum)).prod =
-      ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) (expU r p)).prod *
-      ((primesB (P := P)).map fun p =>
+      ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU r p)).prod *
+      ((primesB (P := P)).map fun p : ℕ =>
         zpowN ((p : ℤ) : ZMod P.N) ((rs.map fun r => expU r p).sum)).prod := by
     rw [← List.prod_map_mul]
     refine congrArg List.prod (List.map_congr_left fun p hp => ?_)
@@ -2406,7 +2433,7 @@ theorem agg_nil (σ : Setup P) (hU : UnitsOK σ) : Agg σ [] = 1 := by
   unfold Agg
   simp only [List.map_nil, List.sum_nil, List.flatMap_nil, List.prod_nil, List.map_cons,
     List.prod_cons, mul_one, zpowN_zero hU.cd1, zpowN_zero hU.cd2, zpowN_zero hU.g1]
-  have hp : ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N) 0).prod = 1 := by
+  have hp : ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) 0).prod = 1 := by
     rw [List.prod_eq_one]
     intro x hx
     obtain ⟨p, hp', rfl⟩ := List.mem_map.1 hx
@@ -2433,7 +2460,8 @@ theorem list_sign_sq {N : ℕ} (fl : List ((ℤ × ℤ) × ℤ)) (γ : ℤ × �
     rcases hs with hs | hs
     · have h1 : ¬ (y.2 = -1) := by omega
       simp only [List.map_cons, List.prod_cons, List.filter_cons, h1, decide_false,
-        Bool.false_eq_true, if_false, hs, zpowN_one hu]
+        Bool.false_eq_true, if_false, hs, zpowN_one hu, decide_eq_true_eq,
+        show ¬ ((1 : ℤ) = -1) from by decide]
       rw [← ih']; ring
     · simp only [List.map_cons, List.prod_cons, List.filter_cons, hs, decide_true, if_true]
       have hz : zpowN (γ y.1) (-1) = (γ y.1)⁻¹ := by
@@ -2526,9 +2554,9 @@ theorem Yval_sq [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (rs : List PRel)
   unfold Yval Agg
   dsimp only
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-  have hP : (((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N)
+  have hP : (((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N)
         ((rs.map fun r => expU r p).sum / 2)).prod) ^ 2 =
-      ((primesB (P := P)).map fun p => zpowN ((p : ℤ) : ZMod P.N)
+      ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N)
         ((rs.map fun r => expU r p).sum)).prod := by
     rw [sq, ← List.prod_map_mul]
     refine congrArg List.prod (List.map_congr_left fun p hp => ?_)
@@ -2538,6 +2566,7 @@ theorem Yval_sq [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (rs : List PRel)
   have h3 := hsq1 _ hU.g1 _ hEg
   have hb1 := hB Side.one
   have hb2 := hB Side.two
+  simp only [γv] at hb1 hb2 ⊢
   rw [← h1, ← h2, ← h3, ← hP, ← hb1, ← hb2]
   ring
 
@@ -2617,7 +2646,6 @@ theorem sqrtPoly_spec {σ : Setup P} {ι : Side} {Γ β : ℤ[X]} (h : sqrtPoly 
   split_ifs at h with hex
   · obtain rfl := Option.some.inj h
     exact hex.choose_spec.2
-  · cases h
 
 theorem candOf_spec {σ : Setup P} {L : List (ZMod P.N × PRel)}
     {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
@@ -2672,10 +2700,12 @@ theorem relInv_units_signs [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) {w : ZM
     rw [γv_eq]
     exact hcd.mul (unit_u hg1 a (isUnit_of_gcd_one _ hz))
   rcases List.mem_append.1 hy with h | h
-  · split_ifs at h with hι
-    · rcases List.mem_singleton.1 h with rfl
+  · by_cases hι : ι = Side.one
+    · rw [if_pos hι] at h
+      rcases List.mem_singleton.1 h with rfl
       exact ⟨hunit _ hI.unit0, hs0⟩
-    · exact absurd h List.not_mem_nil
+    · rw [if_neg hι] at h
+      exact absurd h List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 h
     refine ⟨hunit _ (hI.nodeG nd hnd), ?_⟩
     have hσ := hI.nodeσ nd hnd
@@ -2745,9 +2775,9 @@ theorem sum_sel (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (f :
   have h1 : (((List.finRange L.length).filter fun r => decide (x r = 1)).map
       ((fun a : ℤ => (a : ZMod 2)) ∘ f ∘ fun r => (L[r]).2)).sum =
       ∑ r : Fin L.length, if x r = 1 then ((f (L[r]).2 : ℤ) : ZMod 2) else 0 := by
+    simp only [Function.comp_def]
     rw [sum_sel_aux L.length (fun r => x r = 1) (fun r => ((f (L[r]).2 : ℤ) : ZMod 2)),
       Fin.sum_univ_def]
-    rfl
   rw [h1]
   refine Finset.sum_congr rfl fun r _ => ?_
   have : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
@@ -2822,7 +2852,7 @@ theorem ftil_eval_cast (C : PolyCtx) (c : C.Vec) (hd : 1 ≤ C.d) :
         ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
           ((C.mN : ℕ) : ZMod C.P.N) ^ (i : ℕ) := by
   unfold PolyCtx.ftil PolyCtx.cd
-  simp only [eval_add, eval_pow, eval_X, eval_finset_sum, apply_ite (Polynomial.eval _),
+  simp only [eval_add, eval_pow, eval_X, eval_finsetSum, apply_ite (Polynomial.eval _),
     eval_zero, eval_mul, eval_C]
   push_cast
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
@@ -2838,7 +2868,7 @@ theorem ftil_eval_cast (C : PolyCtx) (c : C.Vec) (hd : 1 ≤ C.d) :
       rw [← pow_add]; congr 1; have := i.2; omega
     rw [this, mul_pow]; ring
   have hd' : cd ^ C.d = cd ^ (C.d - 1) * cd := by
-    rw [← pow_succ]; congr 1; omega
+    rw [← pow_succ]; congr 1 <;> omega
   rw [hsum, mul_pow, hd']
   ring
 
@@ -2861,7 +2891,7 @@ theorem ftil_root_zmod : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp �
   have hg : IsUnit ((C.g₁ : ℕ) : ZMod C.P.N) := by
     rw [ZMod.isUnit_iff_coprime]; exact hcop
   have hm := mN_mul hg
-  rw [ftil_eval_cast C c (by omega)]
+  rw [ftil_eval_cast C c (by have h := hd2; show 1 ≤ C.P.d; omega)]
   -- `f(g₀, g₁) = g₁^d · ∑ c_i m^i`
   have hf : ((C.f c C.g₀ C.g₁ : ℤ) : ZMod C.P.N) = ((C.g₁ : ℕ) : ZMod C.P.N) ^ C.d *
       ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
@@ -2878,9 +2908,7 @@ theorem ftil_root_zmod : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp �
   rw [hf] at hz
   have hS : ∑ i : Fin (C.d + 1), ((C.coeff c i : ℤ) : ZMod C.P.N) *
       ((C.mN : ℕ) : ZMod C.P.N) ^ (i : ℕ) = 0 := by
-    rcases mul_eq_zero.1 hz with h | h
-    · exact absurd h (hg.pow _).ne_zero
-    · exact h
+    exact ((hg.pow _).mul_right_eq_zero).1 hz
   rw [hS, mul_zero]
 
 end FtilRoot
@@ -2950,12 +2978,12 @@ theorem step_6_3_finish_Y : EvParams fun P =>
   have hY2 : Y ^ 2 = ((selL L (xvec xs lam)).map Prod.fst).prod := by
     rw [hYeq, hsq, ← rhs_list_prod σ hU, hRhs]
   have hunitprod : IsUnit ((selL L (xvec xs lam)).map Prod.fst).prod := by
-    refine List.prod_induction _ IsUnit (fun _ _ => IsUnit.mul) isUnit_one ?_
+    refine List.prod_induction IsUnit (fun _ _ => IsUnit.mul) isUnit_one ?_
     intro a ha
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 ha
     exact (hsel z hz).1
   refine ⟨?_, ?_⟩
-  · exact (IsUnit.pow_iff (two_ne_zero)).1 (hY2 ▸ hunitprod)
+  · exact (isUnit_pow_iff (two_ne_zero)).1 (hY2 ▸ hunitprod)
   · rw [hTeq, prod_Tset]; exact hY2
 
 end FinishY3
@@ -3023,6 +3051,7 @@ theorem prod_rsOf {M : Type*} [CommMonoid M] (L : List (ZMod P.N × PRel))
   unfold rsOf
   rw [List.map_map]
   convert (prod_filter_finRange L.length (fun r => x r = 1) (fun r => f (L[r]).2)).symm
+  all_goals rfl
 
 /-- Symmetric difference of the selected sets: `∏_{S_{x+y}} g · (∏_{S_x ∩ S_y} g)² =
 ∏_{S_x} g · ∏_{S_y} g`. -/
@@ -3159,7 +3188,9 @@ theorem aeval_foldr (F : FormField) (t : F.K) (ents : List ((ℤ × ℤ) × ℤ)
       (ents.map fun e : (ℤ × ℤ) × ℤ => ((F.cd * e.1.1 : ℤ) : F.K) - (e.1.2 : F.K) * t).prod := by
   induction ents with
   | nil => simp
-  | cons e es ih => simp [List.foldr_cons, ih]
+  | cons e es ih =>
+    rw [List.foldr_cons, map_mul, ih]
+    simp [List.map_cons, List.prod_cons]
 
 /-- A polynomial vanishing at `θ ∈ K` is `0` in `A = ℤ[θ]`. -/
 theorem ψ_eq_zero_of_aeval (F : FormField) (q : ℤ[X])
@@ -3199,7 +3230,6 @@ theorem prod_sq_split {K : Type*} [Field K] (ents : List ((ℤ × ℤ) × ℤ))
       simp only [List.map_cons, List.prod_cons, h, zpow_neg, zpow_one]
       rw [ih']
       field_simp
-      ring
 
 theorem natDegree_lt_of_degree_lt' {β : ℤ[X]} {d : ℕ} (hd : 0 < d) (h : β.degree < d) :
     β.natDegree < d := by
@@ -3279,7 +3309,7 @@ theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.H
   unfold sqrtPoly
   rw [dif_pos hex] <;> rfl
 
-theorem Matches.fab_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F)
+theorem Phase.Matches.fab_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F)
     (a b : ℤ) : F.fab a b = C.f c a b := by
   obtain ⟨hd, hc, -⟩ := h
   unfold FormField.fab PolyCtx.f
@@ -3355,11 +3385,13 @@ theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (�
   obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
   obtain ⟨h1, h2, -⟩ := h x hx
   rcases List.mem_append.1 hy with hy | hy
-  · split_ifs at hy with hι
-    · rcases List.mem_singleton.1 hy with rfl
+  · by_cases hι : ι = Side.one
+    · rw [if_pos hι] at hy
+      rcases List.mem_singleton.1 hy with rfl
       subst hι
       exact ⟨h1.cop, h1.pos⟩
-    · exact absurd hy List.not_mem_nil
+    · rw [if_neg hι] at hy
+      exact absurd hy List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     exact ⟨(h2 nd hnd).cop, (h2 nd hnd).pos ι⟩
 
@@ -3383,7 +3415,7 @@ theorem parity_fb (σ : Setup P) (ι : Side) (k : ℕ) (hk : k < (factorBase σ 
       rw [List.getD_append, List.getD_append, List.getD_append, getD_append_k (k := k)]
       · simp [List.getD_eq_getElem?_getD, hk]
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
-        List.length_map, List.length_ofFn]; omega)
+        List.length_map, List.length_ofFn]; try omega)
   | two =>
     refine ⟨3 + (primesB (P := P)).length + (factorBase σ .one).length + k, ?_, fun r => ?_⟩
     · unfold Drow; omega
@@ -3391,7 +3423,7 @@ theorem parity_fb (σ : Setup P) (ι : Side) (k : ℕ) (hk : k < (factorBase σ 
       rw [List.getD_append, List.getD_append, getD_append_k (k := k)]
       · simp [List.getD_eq_getElem?_getD, hk]
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
-        List.length_map, List.length_ofFn]; omega)
+        List.length_map, List.length_ofFn]; try omega)
 
 theorem accepted_inv2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N)
     (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
@@ -3477,7 +3509,7 @@ theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
           obtain ⟨z', hz', rfl⟩ := hrs r hr
           have hcdι : σ.X.cds ι = F.cd := hM.cd_eq.symm
           have hpc' : ¬ (p : ℤ) ∣ σ.X.cds ι := by rw [hcdι]; exact hpc
-          exact relation_even σ (hsel σ L hacc z' hz').1 ι p (t : ℤ) hp hpB hpc'
+          exact relation_even σ (hsel z' hz').1 ι p (t : ℤ) hp hpB hpc'
         · -- a factor-base prime: the parity coordinate
           have hpB' : p ≤ P.B := not_lt.1 hpB
           have hftil : (p : ℤ) ∣ (σ.C.ftil (σ.X.vec ι)).eval (t : ℤ) := by
@@ -3503,7 +3535,9 @@ theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
           have hfc : ∀ r', ((f r' : ℤ) : ZMod 2) =
               ((sideList r' ι).map fun y => (lval σ ι (p, t) y.1 : ZMod 2)).sum := by
             intro r'
-            simp only [hf, Int.cast_natCast, Nat.cast_list_sum, List.map_map, Function.comp_def]
+            simp only [hf, Int.cast_natCast]
+            push_cast
+            try simp [List.map_map, Function.comp_def]
           have h1 := sum_sel L x f
           simp only [hfc] at h1
           rw [h0] at h1
@@ -3577,8 +3611,9 @@ theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     · unfold parity
       rw [List.getD_append, getD_append_k (k := j)]
       · simp [List.getD_eq_getElem?_getD, chars]
+        try congr
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
-        List.length_map, List.length_ofFn]; have := j.2; omega)
+        List.length_map, List.length_ofFn]; try (have := j.2; omega))
   | two =>
     refine ⟨3 + (primesB (P := P)).length + (factorBase σ .one).length +
       (factorBase σ .two).length + Lch P + j, ?_, fun r => ?_⟩
@@ -3586,8 +3621,9 @@ theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     · unfold parity
       rw [getD_append_k (k := j)]
       · simp [List.getD_eq_getElem?_getD, chars]
+        try congr
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
-        List.length_map, List.length_ofFn]; have := j.2; omega)
+        List.length_map, List.length_ofFn]; try (have := j.2; omega))
 
 theorem prod_fin_get {α M : Type*} [CommMonoid M] (l : List α) (f : α → M) :
     ∏ ν : Fin l.length, f (l.get ν) = (l.map f).prod := by
@@ -3614,7 +3650,9 @@ theorem prod_pm (l : List ℤ) (h : ∀ x ∈ l, x = 1 ∨ x = -1) :
     rw [List.prod_cons, ih', List.map_cons, List.sum_cons]
     rcases h a List.mem_cons_self with ha | ha
     · simp [ha]
-    · simp [ha, pow_succ]
+    · simp only [ha, if_true, neg_mul, one_mul]
+      rw [add_comm, pow_succ]
+      ring
 
 theorem prod_zero_of_mem {l : List ℤ} (h : (0 : ℤ) ∈ l) : l.prod = 0 := List.prod_eq_zero h
 
@@ -3782,10 +3820,6 @@ theorem finish_char_core [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
   rw [hcg, hy1, mul_one] at hm
   exact hm.symm
 
-/-- **T6.3 step (length bookkeeping, Lemma 5.1(3))**, part 2: the class of `Γ_{T_x,ι}` lies in
-the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
-(`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
-which is `1` by the character coordinates of the parity vector. -/
 /-- **Parameters** (`x_ch` is large): `Q₀ < x_ch/2` and `2M < x_ch/2`, so that every `ℓ ∈ I_ch`
 exceeds `Q₀` and `c_d ≤ 2M` (`x_ch = 2^{K_ch}`, `K_ch ≈ L_N(1/3, 8/15)`). Asymptotic arithmetic
 on the parameter windows, not yet proved. -/
@@ -3809,7 +3843,7 @@ theorem step_6_3_xch_bounds : EvParams fun P =>
     nlinarith [mul_nonneg (show (0 : ℝ) ≤ Ups (P.N : ℝ) - 1 by linarith)
         (show (0 : ℝ) ≤ Λ by linarith)]
   -- `K_ch ≥ 500 L`
-  have hK : exp (8 / 15 * (P.Λ13h : ℝ)) / 2 - 1 ≤ P.Kch := (expWin_bounds hP.Kch_win).1
+  have hK : exp (8 / 15 * (P.Λ13h : ℝ)) / 2 - 1 ≤ P.Kch := (Params.expWin_bounds hP.Kch_win).1
   have hexp : exp (1 / 2 * Lambda13 (P.N : ℝ)) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) :=
     exp_le_exp.2 (by linarith)
   have hKL : 500 * L ≤ P.Kch := by
@@ -3832,7 +3866,7 @@ theorem step_6_3_xch_bounds : EvParams fun P =>
     have := exp_pos (8 * L + 12)
     nlinarith
   have hE1 : 1 ≤ exp (8 * L + 12) := one_le_exp (by linarith)
-  have hdiv := nat_div_gt P.xch 2 (by norm_num)
+  have hdiv := Params.nat_div_gt P.xch 2 (by norm_num)
   have hQr : (P.Q0 : ℝ) ≤ exp (8 * L + 12) := by
     rw [← exp_log (show (0 : ℝ) < P.Q0 by linarith)]
     exact exp_le_exp.2 (by linarith)
@@ -3852,14 +3886,20 @@ theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r
   obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
   obtain ⟨h1, h2, -⟩ := h x hx
   rcases List.mem_append.1 hy with hy | hy
-  · split_ifs at hy with hι
-    · rcases List.mem_singleton.1 hy with rfl
+  · by_cases hι : ι = Side.one
+    · rw [if_pos hι] at hy
+      rcases List.mem_singleton.1 hy with rfl
       subst hι
       exact h1.smooth
-    · exact absurd hy List.not_mem_nil
+    · rw [if_neg hι] at hy
+      exact absurd hy List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     exact (h2 nd hnd).smooth ι
 
+/-- **T6.3 step (length bookkeeping, Lemma 5.1(3))**, part 2: the class of `Γ_{T_x,ι}` lies in
+the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
+(`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
+which is `1` by the character coordinates of the parity vector. -/
 theorem step_6_3_finish_char : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
@@ -3923,6 +3963,11 @@ theorem step_6_3_finish_bookkeeping : EvParams fun P =>
 end FinishCand2
 
 end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Finset
+
+namespace Phase
 
 
 /-- **T6.3 step (finish, candidates)** (PDF p. 48). On a good setup and `R_tot`
@@ -4009,7 +4054,7 @@ theorem step_6_3_finish : EvParams fun P =>
     rw [← hω']
     exact List.getElem_mem _
   -- three independent null vectors exist, since `R_tot = D_row + 3`
-  have hex := exists_kernel3 (Vmat σ L) (by rw [hlen']; simp [Rtot])
+  have hex := exists_kernel3 (Vmat σ L) (by have h := hlen'.ge; exact h)
   have hk : kernel3 σ (Vmat σ L) = some hex.choose := by
     unfold kernel3; rw [dif_pos hex]
   obtain ⟨hli, hker⟩ := hex.choose_spec
@@ -4026,14 +4071,14 @@ theorem step_6_3_finish : EvParams fun P =>
   obtain ⟨lam', hlam', hT'⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hhead)
   have hcheck := hy L hlen' hacc' hex.choose hli hker lam' hlam' T' Y' hT'
   have hfin : finish σ L = some (T', Y') := by
-    rw [finish_eq, hk]
+    rw [finish_eq σ L, hk]
     dsimp only
     rw [hhead]
     dsimp only
     exact if_pos hcheck
   obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some σ L hfin
   exact ⟨T', Y', hfin, hne, fun i hi => by
-    have := hlt i hi; rw [hlen'] at this; exact this, hu, hsq⟩
+    exact lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
