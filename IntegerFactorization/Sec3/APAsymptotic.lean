@@ -180,12 +180,12 @@ theorem Params.Admissible.five_u_log_le {P : Params} (hP : P.Spec) (hL : LargeN 
 /-- `π(y) − π(y/2) ≥ y/(3 ln y)` gives `|P(y)| ≥ y/(3 ln y)` eventually. -/
 theorem dyadic_card_ge (hPNT : PNTWithError) :
     ∃ y₀ : ℝ, ∀ y : ℕ, y₀ ≤ y → (y : ℝ) / (3 * log y) ≤ ((dyadicPrimes y).card : ℝ) := by
-  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (primeCounting_half_ge hPNT)
+  obtain ⟨x₀, hx₀⟩ := Filter.eventually_atTop.1 (primeCounting_half_ge hPNT)
   refine ⟨max x₀ 4, fun y hy => ?_⟩
   have hx := hx₀ (y : ℝ) (le_trans (le_max_left _ _) hy)
   have hf1 : ⌊(y : ℝ)⌋₊ = y := Nat.floor_natCast y
   have hf2 : ⌊(y : ℝ) / 2⌋₊ = y / 2 := by
-    rw [show ((y : ℝ) / 2) = (y : ℝ) / ((2 : ℕ) : ℝ) by norm_num, Nat.floor_div_nat,
+    rw [show ((y : ℝ) / 2) = (y : ℝ) / ((2 : ℕ) : ℝ) by norm_num, Nat.floor_div_natCast,
       Nat.floor_natCast]
   rw [hf1, hf2] at hx
   have hcard : (dyadicPrimes y).card = Nat.primeCounting y - Nat.primeCounting (y / 2) := by
@@ -233,8 +233,7 @@ theorem prod_mem_Icc (y u : ℕ) (v : Fin u → ℕ) (hv : v ∈ Fintype.piFinse
   rw [Finset.mem_Icc]
   refine ⟨Finset.prod_pos fun i _ => (Weight.mem_primes.1 (hv i)).1.pos, ?_⟩
   calc ∏ i, v i ≤ ∏ _i : Fin u, y :=
-        Finset.prod_le_prod (fun i _ => Nat.zero_le _)
-          (fun i _ => (Weight.mem_primes.1 (hv i)).2.2)
+        Finset.prod_le_prod (fun i _ => (Weight.mem_primes.1 (hv i)).2.2)
     _ = y ^ u := by simp
 
 theorem tupCount_sum (y u : ℕ) :
@@ -423,12 +422,13 @@ theorem xheavy_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P 
       mul_nonneg (by positivity) (by linarith)
     positivity
   have hlog0 : 0 ≤ log (exp 1 * (y : ℝ) ^ 2) :=
-    Real.log_nonneg (by nlinarith [Real.add_one_le_exp (1 : ℝ)])
+    Real.log_nonneg (one_le_mul_of_one_le_of_one_le (by linarith [Real.add_one_le_exp (1 : ℝ)])
+      (one_le_pow₀ hy1))
   have hyPc : (y : ℝ) ≤ 3 * (log (y : ℝ)) * Pc := by
     rw [div_le_iff₀ (by linarith : 0 < 3 * (log (y : ℝ)))] at hPc; linarith
   have hy2' : (y : ℝ) ^ 2 ≤ 9 * (log (y : ℝ)) ^ 2 * Pc ^ 2 := by
     have := pow_le_pow_left₀ hy0.le hyPc 2
-    nlinarith
+    exact this.trans (le_of_eq (by ring))
   have hPc0 : 0 ≤ Pc := by rw [hPcdef]; positivity
   have h1 : 120 * log (exp 1 * (y : ℝ) ^ 2) *
       ((y : ℝ) ^ 2 + ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1)) ≤
@@ -444,10 +444,11 @@ theorem xheavy_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P 
     _ = 1440 * (log (y : ℝ)) * (y : ℝ) ^ 2 * Pc ^ 2 := by ring
     _ ≤ 1440 * (log (y : ℝ)) * (9 * (log (y : ℝ)) ^ 2 * Pc ^ 2) * Pc ^ 2 := by
         have : 0 ≤ 1440 * (log (y : ℝ)) * Pc ^ 2 := by positivity
-        nlinarith
+        have h := mul_le_mul_of_nonneg_left hy2' this
+        linarith
     _ ≤ 20000 * (log (y : ℝ)) ^ 3 * Pc ^ 4 := by
         have : 0 ≤ (log (y : ℝ)) ^ 3 * Pc ^ 4 := by positivity
-        nlinarith
+        linarith
 
 theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
@@ -525,7 +526,7 @@ theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
   have hlog0 : 0 ≤ log (exp 1 * (y : ℝ) ^ u) := by
     apply Real.log_nonneg
     have : (1 : ℝ) ≤ (y : ℝ) ^ u := one_le_pow₀ hy1
-    nlinarith [Real.add_one_le_exp (1 : ℝ)]
+    exact one_le_mul_of_one_le_of_one_le (by linarith [Real.add_one_le_exp (1 : ℝ)]) this
   have hyPc : (y : ℝ) ≤ 3 * (log (y : ℝ)) * Pc := by
     rw [div_le_iff₀ (by linarith : 0 < 3 * (log (y : ℝ)))] at hPc; linarith
   have hyu : (y : ℝ) ^ u ≤ (3 * (log (y : ℝ))) ^ u * Pc ^ u := by
