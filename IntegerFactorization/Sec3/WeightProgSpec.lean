@@ -313,4 +313,112 @@ theorem inner_spec (t : ℕ) (ht : t < cx.K) (S : Finset ℕ) :
 end Inner
 
 
+/-! ### The factorial loop -/
+
+/-- `g := 1; for s := 1 to E: g := g * s; F := F * g`. -/
+def facS : Stmt :=
+  .seq (.assign 11 (C 1)) (.seq (forS 10 (C 1) (.add (V 5) (C 1)) (.assign 11 (.mul (V 11) (V 10))))
+    (.assign 8 (.mul (V 8) (V 11))))
+
+section Fac
+
+variable (cx : Ctx) {procs : List Stmt}
+
+theorem u4_Z : 4 * cx.u + 2 ≤ cx.Z := by
+  have h1 : cx.u < 2 ^ cx.B := cx.hu
+  have h2 : 2 ^ (cx.B + 2) ≤ cx.Z := by
+    unfold Ctx.Z; exact Nat.pow_le_pow_right (by norm_num) (by have := cx.N0_le; omega)
+  have h3 : 2 ^ (cx.B + 2) = 4 * 2 ^ cx.B := by rw [pow_add]; ring
+  omega
+
+theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F : ℕ)
+    (hR : ∀ ρ x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ → R (Function.update ρ x z)) :
+    Spec procs (forS 10 (C 1) (.add (V 5) (C 1)) (.assign 11 (.mul (V 11) (V 10))))
+      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1)
+      (Pf cx.Z cx.La fun ρ A => ρ 10 = ((E + 1 : ℕ) : ℤ) ∧
+        R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
+      (Cs cx.Z cx.La + (E * (Cs cx.Z cx.La + (Cs cx.Z cx.La + Cs cx.Z cx.La)) +
+        Cs cx.Z cx.La)) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have := specFor (procs := procs) (Z := cx.Z) (La := cx.La) (v := 10)
+    (hi := .add (V 5) (C 1)) (body := .assign 11 (.mul (V 11) (V 10))) 1 (E + 1) (by omega)
+    (by norm_num) hZ hL (by decide) (by have := u4_Z cx; omega)
+    (fun s ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = (((s - 1)! : ℕ) : ℤ)) ?_
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_ (Tb := Cs cx.Z cx.La) ?_
+  · refine this.mono ?_ ?_ le_rfl le_rfl
+    · rintro fr ⟨ρ, A, rfl, hb, h1, h2, h3, h4⟩
+      exact ⟨ρ, A, rfl, hb, h1, h2, h3, by simpa using h4⟩
+    · rintro fr ⟨ρ, A, rfl, hb, h1, h2, h3, h4, h5⟩
+      exact ⟨ρ, A, rfl, hb, by simpa using h1, h2, h3, h4, by simpa using h5⟩
+  · rintro s ρ A z ⟨h1, h2, h3, h4⟩
+    refine ⟨hR ρ 10 z (by simp) h1, ?_, ?_, ?_⟩ <;> simpa [Function.update_apply] using ‹_›
+  · rintro s ρ A hb ⟨h1, h2, h3, h4⟩
+    rw [show evalE (enc ρ A) (.add (V 5) (C 1)) = evalE (enc ρ A) (V 5) + 1 from rfl,
+      ev_var (by decide : 5 < NR), h2]; push_cast; rfl
+  · intro s hs1 hsE
+    refine specAs hZ hL (by decide) (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_
+    rintro ρ A hb ⟨h10, h1, h2, h3, h4⟩
+    have hev : evalE (enc ρ A) (.mul (V 11) (V 10)) = ((s ! : ℕ) : ℤ) := by
+      rw [show evalE (enc ρ A) (.mul (V 11) (V 10)) =
+        evalE (enc ρ A) (V 11) * evalE (enc ρ A) (V 10) from rfl,
+        ev_var (by decide : 11 < NR), ev_var (by decide : 10 < NR), h4, h10]
+      obtain ⟨k, rfl⟩ : ∃ k, s = k + 1 := ⟨s - 1, by omega⟩
+      simp [Nat.factorial_succ]; ring
+    rw [hev]
+    have hsE' : s ≤ E := by omega
+    refine ⟨?_, ?_⟩
+    · rw [abs_of_nonneg (by positivity)]
+      exact (by exact_mod_cast Nat.factorial_le hsE' : ((s ! : ℕ) : ℤ) ≤ ((E ! : ℕ) : ℤ)).trans
+        (cx.fact_Z E hE)
+    · refine ⟨by simpa [Function.update_apply] using h10, hR ρ 11 _ (by simp) h1, ?_, ?_, ?_⟩
+      · simpa [Function.update_apply] using h2
+      · simpa [Function.update_apply] using h3
+      · simp
+
+/-- Time of the factorial block. -/
+def Tfac (cx : Ctx) : ℕ := 4 * Cs cx.Z cx.La + 12 * cx.u * Cs cx.Z cx.La
+
+theorem fac_spec (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F : ℕ)
+    (hF : ((F * E ! : ℕ) : ℤ) ≤ cx.Z)
+    (hR : ∀ ρ x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ → R (Function.update ρ x z)) :
+    Spec procs facS (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F)
+      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) (Tfac cx)
+      (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 11) (e := C 1)
+    (Φ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F)
+    (Ψ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1) hZ hL (by decide)
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨h1, h2, h3⟩
+      have : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [this]
+      exact ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z),
+        hR ρ 11 _ (by simp) h1, by simpa [Function.update_apply] using h2,
+        by simpa [Function.update_apply] using h3, by simp⟩)
+  have h2 := fac_loop (procs := procs) cx E hE R F hR
+  have h3 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 8) (e := .mul (V 8) (V 11))
+    (Φ := fun ρ A => ρ 10 = ((E + 1 : ℕ) : ℤ) ∧
+        R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
+    (Ψ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) hZ hL (by decide)
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨h10, h1, h2, h3, h4⟩
+      have : evalE (enc ρ A) (.mul (V 8) (V 11)) = ((F * E ! : ℕ) : ℤ) := by
+        rw [show evalE (enc ρ A) (.mul (V 8) (V 11)) =
+          evalE (enc ρ A) (V 8) * evalE (enc ρ A) (V 11) from rfl,
+          ev_var (by decide : 8 < NR), ev_var (by decide : 11 < NR), h3, h4]
+        push_cast; rfl
+      rw [this]
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact hF, hR ρ 8 _ (by simp) h1,
+        by simpa [Function.update_apply] using h2, by simp⟩)
+  have := specSq h1 (specSq h2 h3)
+  refine (this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl)
+  unfold Tfac
+  have : E * (Cs cx.Z cx.La + (Cs cx.Z cx.La + Cs cx.Z cx.La)) ≤
+      4 * cx.u * (3 * Cs cx.Z cx.La) := Nat.mul_le_mul hE (by omega)
+  nlinarith
+
+end Fac
+
 end IntegerFactorization.WP
