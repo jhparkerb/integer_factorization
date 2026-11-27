@@ -948,12 +948,284 @@ theorem cell_count_le : EvParams fun P => ∀ q s, P.LocalSetting q s →
   exact cell_count_arith hq0 (by linarith) hxh (by linarith) hyh (by positivity) (by positivity)
     hL0 hT0 (by linarith) eq1 eq2
 
+/-- There are at most `(E/h)²` cells. -/
+theorem Params.cell_image_card (P : Params) (q : ℕ) (hW : 0 < P.cellW q)
+    (hEh : 16 * (P.cellW q : ℝ) ≤ P.Efun q) :
+    (((P.Bq q).image (P.cellIdx q)).card : ℝ) ≤ ((P.Efun q : ℝ) / P.cellW q) ^ 2 := by
+  have hW' : (0 : ℤ) < P.cellW q := by exact_mod_cast hW
+  have hWr : (0 : ℝ) < P.cellW q := by exact_mod_cast hW
+  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := bq_bounds (P.Efun q)
+  have hE16 : (16 : ℝ) ≤ P.Efun q := by
+    have : (1 : ℝ) ≤ P.cellW q := by exact_mod_cast hW
+    linarith
+  set m₁ := ((P.Efun q : ℤ) - bqA0 (P.Efun q)) / (P.cellW q : ℤ) with hm₁
+  set m₂ := (bqB1 (P.Efun q) - bqB0 (P.Efun q)) / (P.cellW q : ℤ) with hm₂
+  have hd1 : (0 : ℤ) ≤ (P.Efun q : ℤ) - bqA0 (P.Efun q) := by
+    have : (0 : ℝ) ≤ ((P.Efun q : ℤ) : ℝ) - bqA0 (P.Efun q) := by push_cast; linarith
+    exact_mod_cast this
+  have hd2 : (0 : ℤ) ≤ bqB1 (P.Efun q) - bqB0 (P.Efun q) := by
+    have : (0 : ℝ) ≤ (bqB1 (P.Efun q) : ℝ) - bqB0 (P.Efun q) := by linarith
+    exact_mod_cast this
+  have hm₁0 : 0 ≤ m₁ := Int.ediv_nonneg hd1 hW'.le
+  have hm₂0 : 0 ≤ m₂ := Int.ediv_nonneg hd2 hW'.le
+  have hsub : (P.Bq q).image (P.cellIdx q) ⊆ Finset.Icc 0 m₁ ×ˢ Finset.Icc 0 m₂ := by
+    intro i hi
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hi
+    have hw' : w ∈ Finset.Icc (bqA0 (P.Efun q)) (P.Efun q : ℤ) ×ˢ
+        Finset.Icc (bqB0 (P.Efun q)) (bqB1 (P.Efun q)) := hw
+    simp only [Finset.mem_product, Finset.mem_Icc] at hw'
+    simp only [Params.cellIdx, Finset.mem_product, Finset.mem_Icc]
+    refine ⟨⟨Int.ediv_nonneg (by omega) hW'.le, Int.ediv_le_ediv hW' (by omega)⟩,
+      ⟨Int.ediv_nonneg (by omega) hW'.le, Int.ediv_le_ediv hW' (by omega)⟩⟩
+  have hcard := Finset.card_le_card hsub
+  rw [Finset.card_product, Int.card_Icc, Int.card_Icc] at hcard
+  have hcr : (((P.Bq q).image (P.cellIdx q)).card : ℝ) ≤ ((m₁ : ℝ) + 1) * ((m₂ : ℝ) + 1) := by
+    have h1 : ((m₁ + 1 - 0).toNat : ℝ) = (m₁ : ℝ) + 1 := by
+      rw [sub_zero]; exact_mod_cast Int.toNat_of_nonneg (by omega)
+    have h2 : ((m₂ + 1 - 0).toNat : ℝ) = (m₂ : ℝ) + 1 := by
+      rw [sub_zero]; exact_mod_cast Int.toNat_of_nonneg (by omega)
+    have := (Nat.cast_le (α := ℝ)).2 hcard
+    push_cast at this
+    rw [h1, h2] at this
+    exact this
+  have hm₁h : (m₁ : ℝ) * P.cellW q ≤ P.Efun q / 4 := by
+    have := Int.ediv_mul_le ((P.Efun q : ℤ) - bqA0 (P.Efun q)) hW'.ne'
+    have h' : ((m₁ * (P.cellW q : ℤ) : ℤ) : ℝ) ≤ (((P.Efun q : ℤ) - bqA0 (P.Efun q) : ℤ) : ℝ) := by
+      exact_mod_cast this
+    push_cast at h'
+    linarith
+  have hm₂h : (m₂ : ℝ) * P.cellW q ≤ P.Efun q / 4 := by
+    have := Int.ediv_mul_le (bqB1 (P.Efun q) - bqB0 (P.Efun q)) hW'.ne'
+    have h' : ((m₂ * (P.cellW q : ℤ) : ℤ) : ℝ) ≤ ((bqB1 (P.Efun q) - bqB0 (P.Efun q) : ℤ) : ℝ) := by
+      exact_mod_cast this
+    push_cast at h'
+    linarith
+  set u := (P.Efun q : ℝ) / P.cellW q with hu
+  have hu16 : 16 ≤ u := by rw [hu, le_div_iff₀ hWr]; linarith
+  have hm₁u : (m₁ : ℝ) ≤ u / 4 := by
+    rw [hu, div_div, le_div_iff₀ (by positivity)]; linarith
+  have hm₂u : (m₂ : ℝ) ≤ u / 4 := by
+    rw [hu, div_div, le_div_iff₀ (by positivity)]; linarith
+  have hm₁0' : (0 : ℝ) ≤ m₁ := by exact_mod_cast hm₁0
+  have hm₂0' : (0 : ℝ) ≤ m₂ := by exact_mod_cast hm₂0
+  refine hcr.trans ?_
+  nlinarith [mul_le_mul hm₁u hm₂u hm₂0' (by linarith)]
+
+/-- The arithmetic of `cell_err_total`: with `u = E/h ≤ 32 M_G`, `2K√q ≤ E`, `K ≤ T, E`,
+`T√q ≤ 2ES`, the `(E/h)²` cells cost `≤ 210000 S³ M_G² L E²/K`. -/
+theorem cell_err_arith {E h q sq S nG L T K : ℝ} (hh : 0 < h) (hq : sq ^ 2 = q)
+    (hsq : 1 ≤ sq) (hS : 1 ≤ S) (hnG : 1 ≤ nG) (hL : 1 ≤ L) (hK : 1 ≤ K) (hKT : K ≤ T)
+    (hKE : K ≤ E) (hEh : E ≤ 32 * h * nG) (hTq : T * sq ≤ 2 * E * S) (hEK : 2 * K * sq ≤ E) :
+    (E / h) ^ 2 * (10 * (2 * sq * S) * h * L + 25 * (2 * sq * S) ^ 2 * T + 2 * h ^ 2 / T +
+      (10 * (2 * S) * h * L + 25 * (2 * S) ^ 2 * E + 2 * h ^ 2 / E)) ≤
+      E ^ 2 / K * (210000 * S ^ 3 * nG ^ 2 * L) := by
+  have hK0 : 0 < K := by linarith
+  have hE0 : 0 < E := by linarith
+  have hT0 : 0 < T := by linarith
+  set u := E / h with hu
+  have hEu : E = u * h := by rw [hu]; field_simp
+  have hu0 : 0 < u := div_pos hE0 hh
+  have hu32 : u ≤ 32 * nG := by rw [hu, div_le_iff₀ hh]; linarith
+  have hS0 : 0 < S := by linarith
+  -- `√q ≤ E/(2K)` and `E ≤ E²/K`
+  have hsqE : sq ≤ E / (2 * K) := by rw [le_div_iff₀ (by positivity)]; linarith only [hEK]
+  have hEE : E ≤ E ^ 2 / K := by
+    rw [le_div_iff₀ hK0]; nlinarith only [mul_le_mul_of_nonneg_left hKE hE0.le]
+  have hE2K : 0 ≤ E ^ 2 / K := by positivity
+  -- (a)
+  have ta : u ^ 2 * (10 * (2 * sq * S) * h * L) ≤ E ^ 2 / K * (320 * S * L * nG) := by
+    have e : u ^ 2 * (10 * (2 * sq * S) * h * L) = 20 * S * L * u * (sq * E) := by
+      rw [hEu]; ring
+    have h1 : sq * E ≤ E ^ 2 / (2 * K) := by
+      calc sq * E ≤ E / (2 * K) * E := mul_le_mul_of_nonneg_right hsqE hE0.le
+        _ = E ^ 2 / (2 * K) := by ring
+    have h2 : 20 * S * L * u ≤ 20 * S * L * (32 * nG) :=
+      mul_le_mul_of_nonneg_left hu32 (by positivity)
+    rw [e]
+    calc 20 * S * L * u * (sq * E) ≤ 20 * S * L * (32 * nG) * (E ^ 2 / (2 * K)) :=
+          mul_le_mul h2 h1 (by positivity) (by positivity)
+      _ = E ^ 2 / K * (320 * S * L * nG) := by first | (field_simp; done) | (field_simp; ring)
+  -- (b)
+  have tb : u ^ 2 * (25 * (2 * sq * S) ^ 2 * T) ≤ E ^ 2 / K * (102400 * nG ^ 2 * S ^ 3) := by
+    have e : u ^ 2 * (25 * (2 * sq * S) ^ 2 * T) = 100 * S ^ 2 * u ^ 2 * (sq * (T * sq)) := by
+      ring
+    have h1 : sq * (T * sq) ≤ E ^ 2 / K * S := by
+      calc sq * (T * sq) ≤ E / (2 * K) * (2 * E * S) :=
+            mul_le_mul hsqE hTq (by positivity) (by positivity)
+        _ = E ^ 2 / K * S := by first | (field_simp; done) | (field_simp; ring)
+    have h2 : u ^ 2 ≤ (32 * nG) ^ 2 := pow_le_pow_left₀ hu0.le hu32 2
+    rw [e]
+    calc 100 * S ^ 2 * u ^ 2 * (sq * (T * sq)) ≤ 100 * S ^ 2 * (32 * nG) ^ 2 * (E ^ 2 / K * S) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) h1 (by positivity)
+            (by positivity)
+      _ = E ^ 2 / K * (102400 * nG ^ 2 * S ^ 3) := by ring
+  -- (c)
+  have tc : u ^ 2 * (2 * h ^ 2 / T) ≤ E ^ 2 / K * 2 := by
+    have e : u ^ 2 * (2 * h ^ 2 / T) = 2 * E ^ 2 / T := by rw [hEu]; field_simp
+    rw [e]
+    calc 2 * E ^ 2 / T ≤ 2 * E ^ 2 / K := div_le_div_of_nonneg_left (by positivity) hK0 hKT
+      _ = E ^ 2 / K * 2 := by ring
+  -- (d)
+  have td : u ^ 2 * (10 * (2 * S) * h * L) ≤ E ^ 2 / K * (640 * S * L * nG) := by
+    have e : u ^ 2 * (10 * (2 * S) * h * L) = 20 * S * L * u * E := by rw [hEu]; ring
+    have h2 : 20 * S * L * u ≤ 20 * S * L * (32 * nG) :=
+      mul_le_mul_of_nonneg_left hu32 (by positivity)
+    rw [e]
+    calc 20 * S * L * u * E ≤ 20 * S * L * (32 * nG) * (E ^ 2 / K) :=
+          mul_le_mul h2 hEE hE0.le (by positivity)
+      _ = E ^ 2 / K * (640 * S * L * nG) := by ring
+  -- (e)
+  have te : u ^ 2 * (25 * (2 * S) ^ 2 * E) ≤ E ^ 2 / K * (102400 * nG ^ 2 * S ^ 2) := by
+    have h2 : u ^ 2 ≤ (32 * nG) ^ 2 := pow_le_pow_left₀ hu0.le hu32 2
+    calc u ^ 2 * (25 * (2 * S) ^ 2 * E) = 100 * S ^ 2 * u ^ 2 * E := by ring
+      _ ≤ 100 * S ^ 2 * (32 * nG) ^ 2 * (E ^ 2 / K) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) hEE hE0.le (by positivity)
+      _ = E ^ 2 / K * (102400 * nG ^ 2 * S ^ 2) := by ring
+  -- (f)
+  have tf : u ^ 2 * (2 * h ^ 2 / E) ≤ E ^ 2 / K * 2 := by
+    have e : u ^ 2 * (2 * h ^ 2 / E) = 2 * E := by rw [hEu]; field_simp
+    rw [e]; linarith only [hEE]
+  -- total
+  have hS2 : (1 : ℝ) ≤ S ^ 2 := one_le_pow₀ hS
+  have a1 : S ≤ S ^ 3 := by nlinarith only [hS2, hS]
+  have hS3 : S ^ 2 ≤ S ^ 3 := by nlinarith only [hS, hS2]
+  have hn2 : nG ≤ nG ^ 2 := by nlinarith only [hnG]
+  have k1 : S * L * nG ≤ S ^ 3 * nG ^ 2 * L := by
+    have a2 := mul_le_mul a1 hn2 (by linarith) (by positivity)
+    have a3 := mul_le_mul_of_nonneg_right a2 (by linarith : (0 : ℝ) ≤ L)
+    linarith only [a3]
+  have k4 : S ^ 3 * nG ^ 2 ≤ S ^ 3 * nG ^ 2 * L := le_mul_of_one_le_right (by positivity) hL
+  have k2 : nG ^ 2 * S ^ 2 ≤ S ^ 3 * nG ^ 2 * L := by
+    have a4 : nG ^ 2 * S ^ 2 ≤ nG ^ 2 * S ^ 3 := mul_le_mul_of_nonneg_left hS3 (by positivity)
+    linarith only [a4, k4]
+  have k3 : (1 : ℝ) ≤ S ^ 3 * nG ^ 2 * L := by
+    have b1 : (1 : ℝ) ≤ S ^ 3 := one_le_pow₀ hS
+    have b2 : (1 : ℝ) ≤ nG ^ 2 := one_le_pow₀ hnG
+    have b3 := mul_le_mul b1 b2 (by norm_num) (by positivity)
+    linarith only [b3, k4]
+  have hsum : 320 * S * L * nG + 102400 * nG ^ 2 * S ^ 3 + 2 + 640 * S * L * nG +
+      102400 * nG ^ 2 * S ^ 2 + 2 ≤ 210000 * S ^ 3 * nG ^ 2 * L := by
+    linarith only [k1, k2, k3, k4]
+  have hfin := mul_le_mul_of_nonneg_left hsum hE2K
+  rw [mul_add, mul_add, mul_add, mul_add, mul_add]
+  linarith only [ta, tb, tc, td, te, tf, hfin]
+
+/-- The numerics of `cell_err_total`: `210000 S³ M_G² L ≤ e^{−28(ln ln N)²} K`. -/
+theorem cell_err_numeric {S nG L Λ Λh t : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ exp (Λh / 2 + 2))
+    (hn0 : 0 ≤ nG) (hnG : nG ≤ exp (30 * t ^ 2 + 1)) (hL0 : 0 ≤ L) (hL : L ≤ exp (0.01 * Λ))
+    (hΛh : Λ - 1 ≤ Λh) (hΛ : 10 ^ 5 * (t + 1) ^ 2 ≤ Λ) (ht : 105 ≤ t) :
+    210000 * S ^ 3 * nG ^ 2 * L ≤ exp (-28 * t ^ 2) * (exp (2 * Λh) / 8) := by
+  have h1 : S ^ 3 ≤ exp (3 * (Λh / 2 + 2)) := by
+    rw [show (3 : ℝ) * (Λh / 2 + 2) = ((3 : ℕ) : ℝ) * (Λh / 2 + 2) by norm_num, exp_nat_mul]
+    exact pow_le_pow_left₀ hS0 hS 3
+  have h2 : nG ^ 2 ≤ exp (2 * (30 * t ^ 2 + 1)) := by
+    rw [show (2 : ℝ) * (30 * t ^ 2 + 1) = ((2 : ℕ) : ℝ) * (30 * t ^ 2 + 1) by norm_num,
+      exp_nat_mul]
+    exact pow_le_pow_left₀ hn0 hnG 2
+  have he := Real.exp_one_gt_d9
+  have h13 : (210000 : ℝ) ≤ exp 13 := by
+    have h2' : exp 1 ^ 13 = exp 13 := by rw [← exp_nat_mul]; norm_num
+    have h3 : (2.7 : ℝ) ^ 13 ≤ exp 1 ^ 13 := pow_le_pow_left₀ (by norm_num) (by linarith) 13
+    have h4 : (210000 : ℝ) ≤ 2.7 ^ 13 := by norm_num
+    linarith
+  have h8 : (8 : ℝ) ≤ exp 3 := by
+    have h2' : exp 1 ^ 3 = exp 3 := by rw [← exp_nat_mul]; norm_num
+    have h3 : (2.7 : ℝ) ^ 3 ≤ exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) (by linarith) 3
+    have h4 : (8 : ℝ) ≤ 2.7 ^ 3 := by norm_num
+    linarith
+  have hA : 210000 * S ^ 3 * nG ^ 2 * L ≤
+      exp 13 * exp (3 * (Λh / 2 + 2)) * exp (2 * (30 * t ^ 2 + 1)) * exp (0.01 * Λ) := by
+    have b1 := mul_le_mul h13 h1 (by positivity) (exp_pos _).le
+    have b2 := mul_le_mul b1 h2 (by positivity) (by positivity)
+    exact mul_le_mul b2 hL hL0 (by positivity)
+  have e1 : exp 13 * exp (3 * (Λh / 2 + 2)) * exp (2 * (30 * t ^ 2 + 1)) * exp (0.01 * Λ) =
+      exp (1.5 * Λh + 60 * t ^ 2 + 0.01 * Λ + 21) := by
+    rw [← exp_add, ← exp_add, ← exp_add]; congr 1; ring
+  have e2 : exp (-28 * t ^ 2) * (exp (2 * Λh) / 8) = exp (-28 * t ^ 2 + 2 * Λh) / 8 := by
+    rw [exp_add]; ring
+  rw [e1] at hA
+  rw [e2, le_div_iff₀ (by norm_num : (0 : ℝ) < 8)]
+  have hB : exp (1.5 * Λh + 60 * t ^ 2 + 0.01 * Λ + 21) * exp 3 ≤ exp (-28 * t ^ 2 + 2 * Λh) := by
+    rw [← exp_add]
+    refine exp_le_exp.2 ?_
+    nlinarith
+  have hC := mul_le_mul_of_nonneg_left h8 (exp_pos (1.5 * Λh + 60 * t ^ 2 + 0.01 * Λ + 21)).le
+  nlinarith
+
 /-- **Total cell error** (PDF p. 34, `O(L_N(1/3,−0.49))` relative error per sub-box): the
 `≤ (E/h)²` cells contribute `#cells · cellErr ≤ E² e^{−28(ln ln N)²}/q₀`. -/
 theorem cell_err_total : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).image (P.cellIdx q)).card : ℝ) * P.cellErr q ≤
       (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) / q := by
-  sorry
+  have H : EvParams fun P : Params =>
+      LargeN P.N ∧ (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N) := by
+    apply EvParams.of_eventually
+    filter_upwards [eventually_LargeN, polylog_le_L13 1 1 (show (0 : ℝ) < 0.01 by norm_num)]
+      with N hL hpoly P hPN _
+    subst hPN
+    rw [one_mul] at hpoly
+    exact ⟨hL, hpoly⟩
+  refine H.mono fun P hP ⟨hL, hpoly⟩ => ?_
+  intro q s hs
+  rw [pow_one] at hpoly
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hqp.one_lt.le
+  obtain ⟨hW1, hW2, hW3⟩ := Params.cellW_facts hP hL hs
+  obtain ⟨hT1, hTE, -, hKT, hTq⟩ := Params.cutT_facts hP hL hs
+  obtain ⟨hElo, -⟩ := Params.E_two_sided hP hL hBq hq2
+  have hK := Params.K_ge hP hL
+  obtain ⟨hS1, hSlog⟩ := Sskew_facts hP hL
+  obtain ⟨hΛ1, hΛ2⟩ := abs_le.1 hP.Λ13h_near
+  have hWr : (1 : ℝ) ≤ P.cellW q := by exact_mod_cast hW1
+  have hnG1 : (1 : ℝ) ≤ P.nG := by exact_mod_cast Params.nG_pos (P := P)
+  have hsq1 : 1 ≤ sqrt (q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq1
+  have hsq2 : sqrt (q : ℝ) ^ 2 = q := Real.sq_sqrt hq0.le
+  have hTEr : (P.cutT q : ℝ) ≤ P.Efun q := by exact_mod_cast hTE
+  have hlogE : 0 ≤ log (P.Efun q : ℝ) := Real.log_nonneg (by linarith)
+  have hEK : 2 * (exp (2 * (P.Λ13h : ℝ)) / 8) * sqrt (q : ℝ) ≤ P.Efun q := by nlinarith
+  have hEh : 16 * (P.cellW q : ℝ) ≤ P.Efun q := by nlinarith
+  have hI := P.cell_image_card q (by omega) hEh
+  have harith := cell_err_arith (E := (P.Efun q : ℝ)) (h := (P.cellW q : ℝ)) (q := (q : ℝ))
+    (sq := sqrt (q : ℝ)) (S := (P.Sskew : ℝ)) (nG := (P.nG : ℝ)) (L := 1 + log (P.Efun q : ℝ))
+    (T := (P.cutT q : ℝ)) (K := exp (2 * (P.Λ13h : ℝ)) / 8) (by linarith) hsq2 hsq1 hS1 hnG1
+    (by linarith) (by linarith) hKT (hKT.trans hTEr) hW3 hTq hEK
+  -- `L ≤ e^{0.01 Λ}`
+  have hEN : (P.Efun q : ℝ) ≤ P.N := by
+    have : (q : ℝ) ≤ P.N := by exact_mod_cast hq2.trans (Params.Q0_le_N (P := P))
+    linarith
+  have hLb : 1 + log (P.Efun q : ℝ) ≤ exp (0.01 * Lambda13 P.N) := by
+    have := Real.log_le_log (by linarith) hEN
+    linarith
+  have hS0 : (0 : ℝ) < P.Sskew := by linarith
+  have hSexp : (P.Sskew : ℝ) ≤ exp ((P.Λ13h : ℝ) / 2 + 2) := by
+    calc (P.Sskew : ℝ) = exp (log (P.Sskew : ℝ)) := (Real.exp_log hS0).symm
+      _ ≤ _ := Real.exp_le_exp.2 hSlog
+  have hnum := cell_err_numeric hS0.le hSexp (by linarith) (Params.nG_le (P := P)) (by linarith)
+    hLb (by linarith) hL.lamloglog hL.loglog
+  have herr0 := P.cellErr_nonneg (q := q) (by linarith)
+  unfold Params.cellErr at herr0 ⊢
+  set X := 10 * (2 * sqrt q * P.Sskew) * P.cellW q * (1 + log (P.Efun q)) +
+      25 * (2 * sqrt q * P.Sskew) ^ 2 * P.cutT q + 2 * (P.cellW q : ℝ) ^ 2 / P.cutT q +
+    (10 * (2 * (P.Sskew : ℝ)) * P.cellW q * (1 + log (P.Efun q)) +
+      25 * (2 * (P.Sskew : ℝ)) ^ 2 * P.Efun q + 2 * (P.cellW q : ℝ) ^ 2 / P.Efun q) with hX
+  have hX0 : 0 ≤ X := by
+    have := mul_nonneg herr0 hq0.le
+    rwa [div_mul_cancel₀ _ hq0.ne'] at this
+  have hE2K : 0 ≤ (P.Efun q : ℝ) ^ 2 / (exp (2 * (P.Λ13h : ℝ)) / 8) := by positivity
+  have k1 : (((P.Bq q).image (P.cellIdx q)).card : ℝ) * X ≤
+      ((P.Efun q : ℝ) / P.cellW q) ^ 2 * X := mul_le_mul_of_nonneg_right hI hX0
+  have k2 : ((P.Efun q : ℝ) / P.cellW q) ^ 2 * X ≤ (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
+    refine harith.trans ?_
+    have := mul_le_mul_of_nonneg_left hnum hE2K
+    have e : (P.Efun q : ℝ) ^ 2 / (exp (2 * (P.Λ13h : ℝ)) / 8) *
+        (exp (-28 * P.llN ^ 2) * (exp (2 * (P.Λ13h : ℝ)) / 8)) =
+        (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
+      field_simp
+    linarith
+  rw [mul_div_assoc']
+  exact div_le_div_of_nonneg_right (k1.trans k2) hq0.le
 
 /-- **Skewed primitive pairs of the box** (PDF p. 33, "each skewed `r` holds at most
 `1 + 20E²/q₀` primitive pairs ... totaling `≤ 84 S_skew^{-2} E²`"): proved here by subtraction,
