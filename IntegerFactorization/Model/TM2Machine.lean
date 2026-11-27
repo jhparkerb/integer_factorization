@@ -692,7 +692,60 @@ theorem run_stmt (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).leng
       · simpa [TM2.stepAux, hL] using h1'
       · rw [h2', h4]; simp
       · simpa [TM2.stepAux, hL] using h3'
-  | push k f q ih => sorry
+  | push k f q ih =>
+    intro hs v S c hq hr hB
+    have hq' : q ∈ stmtSet M := sub_mem M hs (by
+      simp only [TM2.stmts₁]; exact Finset.mem_insert_of_mem TM2.stmts₁_self)
+    have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+    have hH : HeadOK M B c.head :=
+      HeadOK_of_Rep M hr (fun k => by have := hB k; omega) hn
+    have hBk := hB k
+    simp only [cost] at hBk
+    have hd1 : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+        op1 M (.run ⟨.push k f q, hs⟩ v true) (idx M k) (c.tape (idx M k) (c.head (idx M k)))
+          .left false (fun i => c.tape i (c.head i)) := by
+      rw [hq]; simp only [delta]
+    have hx1 : |c.head (idx M k) + Move.left.delta| ≤ B := by
+      rw [(hr.1 k).1]; simp only [Move.delta]
+      have : (-((S k).length : ℤ)) + -1 = -(((S k).length + 1 : ℕ) : ℤ) := by push_cast; ring
+      rw [this, abs_neg]; exact_mod_cast (by omega : (S k).length + 1 ≤ B)
+    obtain ⟨ht1, g1, g2, g3, g4⟩ := op1_step (idx_ne_inI M k) hne (by exact nofun) hH hx1 hd1
+    have hH1 : HeadOK M B (Fn M ω c).head := by rw [g3]; exact HeadOK_update M hH _ hx1
+    have hne1 : (Fn M ω c).q ≠ QS.halt := by rw [g1]; exact nofun
+    have hd2 : delta M (Fn M ω c).q (fun i => (Fn M ω c).tape i ((Fn M ω c).head i))
+        (ω (Fn M ω c).coin) =
+        op1 M (.run ⟨q, hq'⟩ v false) (idx M k) (some ⟨k, f v⟩) .stay false
+          (fun i => (Fn M ω c).tape i ((Fn M ω c).head i)) := by
+      rw [g1]; simp only [delta]; rw [mkQ_of_mem M hq']
+    have hx2 : |(Fn M ω c).head (idx M k) + Move.stay.delta| ≤ B := by
+      simp only [Move.delta, add_zero]; exact hH1 _
+    obtain ⟨ht2, k1, k2, k3, k4⟩ :=
+      op1_step (idx_ne_inI M k) hne1 (by exact nofun) hH1 hx2 hd2
+    have hc1tape : (Fn M ω c).tape = c.tape := by
+      rw [g2]; simp
+    have hc1head : (Fn M ω c).head (idx M k) = -(((S k).length + 1 : ℕ) : ℤ) := by
+      rw [g3, (hr.1 k).1]; simp only [Move.delta, Function.update_self]; push_cast; ring
+    have hr2 : Rep M N (Function.update S k (f v :: S k)) (Fn M ω (Fn M ω c)) := by
+      refine Rep_update M hr k (f v :: S k) ?_ ?_
+      · rw [k2, hc1tape, hc1head, (hr.1 k).2]
+        have e : (-(((f v :: S k).length : ℕ) : ℤ)) = -((S k).length : ℤ) - 1 := by
+          simp only [List.length_cons]; push_cast; ring
+        have e2 : -(((S k).length + 1 : ℕ) : ℤ) = -((S k).length : ℤ) - 1 := by push_cast; ring
+        rw [e, e2, tapeRep_push]
+      · rw [k3, g3]
+        simp only [Move.delta, add_zero, Function.update_idem, Function.update_self]
+        rw [(hr.1 k).1]; simp only [List.length_cons]; push_cast; ring_nf
+    obtain ⟨n', hn', ht', h1', h2', h3'⟩ := ih hq' v (Function.update S k (f v :: S k))
+      (Fn M ω (Fn M ω c)) k1 hr2 (fun k' => by
+        by_cases h : k' = k
+        · subst h; simp; omega
+        · rw [Function.update_of_ne h]; have := hB k'; simp only [cost] at this; omega)
+    refine chain (P := Post M N (.push k f q) v S c) ht1 (m := cost M q + 1) (by simp [cost]) ?_
+    refine chain (P := Post M N (.push k f q) v S c) ht2 (m := cost M q) (by omega)
+      ⟨n', hn', ht', ?_, ?_, ?_⟩
+    · simpa [TM2.stepAux] using h1'
+    · rw [h2', k4, g4]; simp
+    · simpa [TM2.stepAux] using h3'
 -- END run
 
 end Sim
