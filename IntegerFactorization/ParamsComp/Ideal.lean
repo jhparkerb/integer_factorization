@@ -134,4 +134,9 @@ end scalars
 theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
   sorry
 
+/-- `B ≤ N`: `exp(18 Λ̂_{1/3})` is far below `N` (`Λ_{1/3} ≤ 0.012 ln N` for `ln N ≥ 6931`).
+Needed so that `ℓ_B = ln̂(max 2 B)` lies in the domain of the `ln̂` program. -/
+theorem idealParams_B_le (N : ℕ) (hN : Nalg < N) : (idealParams N).B ≤ N := by
+  sorry
+
 end IntegerFactorization.ParamsComp

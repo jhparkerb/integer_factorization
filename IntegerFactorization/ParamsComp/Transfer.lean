@@ -15,7 +15,23 @@ open Real
 def LnDom (N : ℕ) (x : ℚ) : Prop :=
   2 ≤ x ∧ x ≤ (N : ℚ) ^ 2 ∧ x.num ≤ (N : ℤ) ^ 2 ∧ x.den ≤ N ^ 2
 
-theorem spec_transfer (I : Params) (hI : I.Spec) (l : ℚ → ℚ) (Y' : ℕ → ℕ) (g' : ℕ → ℕ → ℕ)
+/-- The derived quantities of the modified record agree with those of `I`. -/
+theorem transfer_derived (I : Params) (l : ℚ → ℚ) (Y' : ℕ → ℕ) (g' : ℕ → ℕ → ℕ) (E' : ℕ → ℕ)
+    (hlQ : l (max 2 (I.Q0 : ℚ)) = I.lnh (max 2 (I.Q0 : ℚ)))
+    (hlB : l (max 2 (I.B : ℚ)) = I.lnh (max 2 (I.B : ℚ))) :
+    let P : Params := { I with lnh := l, Yfun := Y', ygrid := g', Efun := E' }
+    P.Q0 = I.Q0 ∧ P.B = I.B ∧ P.ℓQ = I.ℓQ ∧ P.J = I.J ∧ P.Lgrid = I.Lgrid := by
+  intro P
+  have hQ0 : P.Q0 = I.Q0 := rfl
+  have hlQ' : P.ℓQ = I.ℓQ := by
+    unfold Params.ℓQ; rw [hQ0]; exact hlQ
+  have hlB' : P.ℓB = I.ℓB := by
+    unfold Params.ℓB; exact hlB
+  refine ⟨hQ0, rfl, hlQ', ?_, ?_⟩
+  · unfold Params.J; rw [hlQ', hlB']
+  · unfold Params.Lgrid; rw [hlQ']; rfl
+
+theorem spec_transfer(I : Params) (hI : I.Spec) (l : ℚ → ℚ) (Y' : ℕ → ℕ) (g' : ℕ → ℕ → ℕ)
     (E' : ℕ → ℕ)
     (hl : ∀ x, LnDom I.N x → l x = I.lnh x)
     (hlQ : l (max 2 (I.Q0 : ℚ)) = I.lnh (max 2 (I.Q0 : ℚ)))

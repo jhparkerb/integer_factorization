@@ -1,6 +1,8 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import IntegerFactorization.Params
 import IntegerFactorization.Model.Prog
+import IntegerFactorization.ParamsComp.Progs
+import IntegerFactorization.ParamsComp.Transfer
 
 /-!
 # Lemma 2.8, computability part (PDF pp. 12–13) — item L2.8(0)
@@ -70,9 +72,120 @@ def Good (pp : ParamProgs) (K : ℝ) : Prop :=
 
 end ParamProgs
 
+section assemble
+
+open ParamsComp
+
+theorem Model.Prog.Computes.mono_TS {p : Prog} {dom : List ℤ → Prop} {f : List ℤ → List ℤ}
+    {T S T' S' : List ℤ → ℝ} (h : p.Computes dom f T S) (hT : ∀ x, dom x → T x ≤ T' x)
+    (hS : ∀ x, dom x → S x ≤ S' x) : p.Computes dom f T' S' := by
+  intro x hx ω
+  obtain ⟨r, h1, h2, h3, h4⟩ := h x hx ω
+  exact ⟨r, h1, h2, h3.trans (hT x hx), h4.trans (hS x hx)⟩
+
+theorem Model.Prog.Computes.dom_congr {p : Prog} {dom dom' : List ℤ → Prop} {f : List ℤ → List ℤ}
+    {T S : List ℤ → ℝ} (h : p.Computes dom f T S) (hd : ∀ x, dom' x → dom x) :
+    p.Computes dom' f T S := fun x hx ω => h x (hd x hx) ω
+
+theorem ParamProgs.toParams_eq (pp : ParamProgs) (N : ℕ) (I : Params) (hN : I.N = N)
+    (hs : ParamProgs.eval pp.scalars [(N : ℤ)] = scalarList I) :
+    pp.toParams N = { I with
+      lnh := (pp.toParams N).lnh
+      Yfun := (pp.toParams N).Yfun
+      ygrid := (pp.toParams N).ygrid
+      Efun := (pp.toParams N).Efun } := by
+  unfold ParamProgs.toParams
+  simp only [hs]
+  subst hN
+  cases I
+  simp [scalarList, ParamProgs.rat, Rat.num_div_den]
+
+end assemble
+
 /-- **L2.8(0)** All algorithmic quantities of Definition 2.7 are computable in `(ln N)^{O(1)}`
 time and space. -/
 theorem lemma_2_8_0 : ∃ (pp : ParamProgs) (K : ℝ), pp.Good K := by
-  sorry
+  obtain ⟨p1, K1, h1⟩ := ParamsComp.exists_scalars
+  obtain ⟨p2, K2, h2⟩ := ParamsComp.exists_lnh
+  obtain ⟨p3, K3, h3⟩ := ParamsComp.exists_Yf
+  obtain ⟨p4, K4, h4⟩ := ParamsComp.exists_yg
+  obtain ⟨p5, K5, h5⟩ := ParamsComp.exists_Ef
+  let pp : ParamProgs := { scalars := p1, lnh := p2, Yf := p3, yg := p4, Ef := p5 }
+  let Km : ℝ := max K1 (max K2 (max K3 (max K4 K5)))
+  refine ⟨pp, Km, ?_⟩
+  intro N hN
+  obtain ⟨c1, e1⟩ := h1 N hN
+  obtain ⟨c2, e2⟩ := h2 N hN
+  obtain ⟨c3, e3⟩ := h3 N hN
+  obtain ⟨c4, e4⟩ := h4 N hN
+  obtain ⟨c5, e5⟩ := h5 N hN
+  have hspec := ParamsComp.idealParams_spec N hN
+  have hlog : (1 : ℝ) ≤ logb 2 N := by
+    have h2N : (2 : ℝ) ≤ N := by
+      have : 2 ≤ N := by
+        have : 2 ^ 10000 ≤ N := hN.le
+        exact le_trans (Nat.one_lt_two_pow (by norm_num : 10000 ≠ 0)) this
+      exact_mod_cast this
+    have := Real.logb_le_logb_of_le (by norm_num : (1 : ℝ) < 2) (by norm_num) h2N
+    simpa using this
+  have hmono : ∀ K, K ≤ Km → (logb 2 (N : ℝ)) ^ K ≤ (logb 2 (N : ℝ)) ^ Km :=
+    fun K hK => Real.rpow_le_rpow_of_exponent_le hlog hK
+  set I := ParamsComp.idealParams N with hI
+  have hP := ParamProgs.toParams_eq pp N I rfl e1
+  set Q := pp.toParams N with hQdef
+  have hl : ∀ x, ParamsComp.LnDom N x → Q.lnh x = I.lnh x := by
+    rintro x ⟨a, b, c, d⟩
+    exact e2 x a b c d
+  have hQ0N : I.Q0 ≤ N := Nat.findGreatest_le _
+  have hBN : I.B ≤ N := ParamsComp.idealParams_B_le N hN
+  have hN2 : 2 ≤ N := by
+    have : 2 ^ 10000 ≤ N := hN.le
+    exact le_trans (Nat.one_lt_two_pow (by norm_num : 10000 ≠ 0)) this
+  have hdomN : ∀ m : ℕ, m ≤ N → ParamsComp.LnDom N (max 2 (m : ℚ)) := by
+    intro m hm
+    have hk : max 2 (m : ℚ) = ((max 2 m : ℕ) : ℚ) := by push_cast; rfl
+    have hkN : max 2 m ≤ N := max_le hN2 hm
+    have hkN2 : max 2 m ≤ N ^ 2 := hkN.trans (Nat.le_self_pow (by norm_num) N)
+    rw [hk]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · exact_mod_cast le_max_left 2 m
+    · exact_mod_cast hkN2
+    · rw [Rat.num_natCast]; exact_mod_cast hkN2
+    · rw [Rat.den_natCast]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
+  have hlQ := hl _ (hdomN I.Q0 hQ0N)
+  have hlB := hl _ (hdomN I.B hBN)
+  have hD := ParamsComp.transfer_derived I Q.lnh Q.Yfun Q.ygrid Q.Efun hlQ hlB
+  rw [← hP] at hD
+  obtain ⟨hQ0, hB, -, hJ, hLg⟩ := hD
+  have hY : ∀ j, 1 ≤ j → j < I.J → Q.Yfun j = I.Yfun j := fun j h1 h2 => e3 j h1 h2
+  have hg : ∀ k ℓ, 2 ≤ k → k ≤ I.J → ℓ ≤ I.Lgrid → Q.ygrid k ℓ = I.ygrid k ℓ :=
+    fun k ℓ h1 h2 h3 => e4 k ℓ h1 h2 h3
+  have hE : ∀ q, I.B < q → q ≤ I.Q0 → Q.Efun q = I.Efun q := fun q h1 h2 => e5 q h1 h2
+  have hS : Q.Spec := by
+    rw [hP]
+    exact ParamsComp.spec_transfer I hspec _ _ _ _ hl hlQ hlB hY hg hE
+  have hT : ∀ K, K ≤ Km → ∀ x : List ℤ, ParamsComp.TB N K x ≤ (logb 2 (N : ℝ)) ^ Km :=
+    fun K hK x => hmono K hK
+  have hK1 : K1 ≤ Km := le_max_left _ _
+  have hK2 : K2 ≤ Km := (le_max_left _ _).trans (le_max_right _ _)
+  have hK3 : K3 ≤ Km :=
+    (le_max_left _ _).trans ((le_max_right _ _).trans (le_max_right _ _))
+  have hK4 : K4 ≤ Km :=
+    (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _)))
+  have hK5 : K5 ≤ Km :=
+    (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans
+      (le_max_right _ _)))
+  dsimp only
+  refine ⟨hS, c1.mono_TS (fun x _ => hT K1 hK1 x) (fun x _ => hT K1 hK1 x),
+    c2.mono_TS (fun x _ => hT K2 hK2 x) (fun x _ => hT K2 hK2 x), ?_, ?_, ?_⟩
+  · refine (c3.mono_TS (fun x _ => hT K3 hK3 x) (fun x _ => hT K3 hK3 x)).dom_congr ?_
+    rintro x ⟨j, h1, h2, rfl⟩
+    exact ⟨j, h1, hJ ▸ h2, rfl⟩
+  · refine (c4.mono_TS (fun x _ => hT K4 hK4 x) (fun x _ => hT K4 hK4 x)).dom_congr ?_
+    rintro x ⟨k, ℓ, h1, h2, h3, rfl⟩
+    exact ⟨k, ℓ, h1, hJ ▸ h2, hLg ▸ h3, rfl⟩
+  · refine (c5.mono_TS (fun x _ => hT K5 hK5 x) (fun x _ => hT K5 hK5 x)).dom_congr ?_
+    rintro x ⟨q, h1, h2, rfl⟩
+    exact ⟨q, hB ▸ h1, hQ0 ▸ h2, rfl⟩
 
 end IntegerFactorization
