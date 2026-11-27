@@ -64,6 +64,35 @@ theorem LawSpec.mono {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome
     (hS : S ≤ S') : LawSpec procs s fr proj d T' S' :=
   ⟨h.valid, h.prob_eq, h.halts_ae, h.time_le.trans hT, h.space_le.trans hS⟩
 
+/-- A law-realizing statement's run outcomes lie in the support of the law: every outcome
+that occurs for some coin sequence is an atom of `d` (it occurs on a cylinder of positive
+measure). -/
+theorem LawSpec.supp_of_run {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
+    {d : Dist α} {T S : ℝ≥0∞} (h : LawSpec procs s fr proj d T S) {ω : ℕ → Bool} {o : Outcome}
+    (ho : execRun procs ω s fr 0 = some o) : d.Supp (proj o) := by
+  classical
+  obtain ⟨f, hf⟩ := exists_exec_of_execRun ho
+  have hsub : {ω' : ℕ → Bool | ∀ j : Fin o.pos, ω' j = ω j} ⊆
+      {ω' | ∃ o', execRun procs ω' s fr 0 = some o' ∧ proj o' = proj o} := by
+    intro ω' hω'
+    refine ⟨o, execRun_eq_of_exec (f := f) (exec_congr hf fun i _ hlt => ?_), rfl⟩
+    exact hω' ⟨i, hlt⟩
+  have hpos : 0 < coinMeasure {ω' : ℕ → Bool | ∀ j : Fin o.pos, ω' j = ω j} := by
+    rw [coinMeasure_prefix o.pos fun j => ω j]
+    exact ENNReal.pow_pos (by norm_num) _
+  have h1 := h.prob_eq (fun a => a = proj o)
+  have h2 : 0 < ENNReal.ofReal (d.prob fun a => a = proj o) := by
+    rw [← h1]; exact lt_of_lt_of_le hpos (measure_mono hsub)
+  by_contra hns
+  have : d.prob (fun a => a = proj o) = 0 := by
+    unfold Dist.prob Dist.expect
+    refine List.sum_eq_zero fun a ha => ?_
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
+    have : x.2 ≠ proj o := fun he => hns ⟨x.1, he ▸ hx⟩
+    simp [this]
+  rw [this] at h2
+  simp at h2
+
 /-- `LawSpec` only depends on the canonical run: a statement/frame/table with the same canonical
 runs (for every coin stream, from coin index `0`) has the same `LawSpec`. -/
 theorem LawSpec.congr_execRun {procs procs' : List Stmt} {s s' : Stmt} {fr fr' : Frame}
@@ -380,7 +409,101 @@ theorem lawSpec_call {procs : List Stmt} {p : ℕ} {args arrArgs rets arrRets : 
       (fun o => proj o.fr) (dc.map fun c => proj (retFrame fr c rets arrRets))
       (fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo + Tc)
       (max (fr.size + Sc) Fr) := by
-  sorry
+  classical
+  have hrun : ∀ ω, execRun procs ω (.call p args arrArgs rets arrRets) fr 0 =
+      (execRun procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0).map
+        fun o => ⟨retFrame fr o.fr rets arrRets, o.pos,
+          fr.size + 1 + (calleeFrame fr args arrArgs).size + o.fr.size + o.time,
+          max (fr.size + o.space) (retFrame fr o.fr rets arrRets).size⟩ :=
+    fun ω => execRun_map_of_fuel 0 _ fun f => by
+      simp only [exec, Nat.add_zero]
+      rcases hh : exec procs ω f (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 with
+        _ | o <;> simp only [calleeFrame, retFrame] at hh ⊢ <;> rw [hh] <;> rfl
+  have hT : ∀ ω, outTime procs ω (.call p args arrArgs rets arrRets) fr 0 = ⊤ ↔
+      outTime procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 = ⊤ := fun ω => by
+    simp only [outTime, hrun ω]
+    cases execRun procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 <;> simp
+  refine ⟨Dist.valid_map _ hcallee.valid, fun P => ?_, ?_, ?_, ?_⟩
+  · have := hcallee.prob_eq fun c => P (proj (retFrame fr c rets arrRets))
+    rw [show (dc.map fun c => proj (retFrame fr c rets arrRets)).prob P =
+      dc.prob fun c => P (proj (retFrame fr c rets arrRets)) by
+        simp [Dist.prob, Function.comp_def], ← this]
+    congr 1
+    ext ω
+    simp only [hrun ω, Set.mem_ofPred_eq]
+    cases execRun procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 <;> simp
+  · have := hcallee.halts_ae
+    convert this using 2
+    ext ω
+    exact hT ω
+  · -- time
+    have hbad : coinMeasure {ω | ∃ o, execRun procs ω (procs.getD p .skip)
+        (calleeFrame fr args arrArgs) 0 = some o ∧ ¬ o.fr.size ≤ Fo} = 0 := by
+      rw [hcallee.prob_eq fun c : Frame => ¬ c.size ≤ Fo]
+      have : dc.prob (fun c : Frame => ¬ c.size ≤ Fo) = 0 := by
+        unfold Dist.prob Dist.expect
+        refine List.sum_eq_zero fun a ha => ?_
+        obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
+        simp [hFo x hx]
+      rw [this]; simp
+    have hpt : ∀ᵐ ω ∂coinMeasure,
+        (outTime procs ω (.call p args arrArgs rets arrRets) fr 0 : ℝ≥0∞) ≤
+          ((fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo : ℕ) : ℝ≥0∞) +
+            (outTime procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 : ℝ≥0∞) := by
+      have hae : ∀ᵐ ω ∂coinMeasure, ω ∉ {ω | ∃ o, execRun procs ω (procs.getD p .skip)
+          (calleeFrame fr args arrArgs) 0 = some o ∧ ¬ o.fr.size ≤ Fo} :=
+        measure_eq_zero_iff_ae_notMem.1 hbad
+      filter_upwards [hae] with ω hω
+      simp only [outTime, hrun ω]
+      cases hh : execRun procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 with
+      | none => simp
+      | some o =>
+        have hs : o.fr.size ≤ Fo := by
+          by_contra hn
+          exact hω ⟨o, hh, hn⟩
+        simp only [Option.map_some, ENat.toENNReal_coe]
+        rw [← Nat.cast_add]
+        exact_mod_cast (by omega : fr.size + 1 + (calleeFrame fr args arrArgs).size + o.fr.size +
+          o.time ≤ fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo + o.time)
+    calc ∫⁻ ω, (outTime procs ω (.call p args arrArgs rets arrRets) fr 0 : ℝ≥0∞) ∂coinMeasure
+        ≤ ∫⁻ ω, (((fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo : ℕ) : ℝ≥0∞) +
+            (outTime procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 : ℝ≥0∞))
+            ∂coinMeasure := lintegral_mono_ae hpt
+      _ = ((fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo : ℕ) : ℝ≥0∞) +
+          ∫⁻ ω, (outTime procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 : ℝ≥0∞)
+            ∂coinMeasure := by
+        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+      _ ≤ _ := by
+        push_cast
+        calc _ ≤ ((fr.size : ℝ≥0∞) + 1 + (calleeFrame fr args arrArgs).size + Fo) + Tc :=
+              add_le_add le_rfl hcallee.time_le
+          _ = _ := rfl
+  · -- space
+    refine iSup_le fun ω => ?_
+    simp only [outSpace, hrun ω]
+    cases hh : execRun procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 with
+    | none =>
+      have h1 : (outSpace procs ω (procs.getD p .skip) (calleeFrame fr args arrArgs) 0 : ℝ≥0∞)
+          ≤ Sc := (le_iSup (fun ω => (outSpace procs ω (procs.getD p .skip)
+            (calleeFrame fr args arrArgs) 0 : ℝ≥0∞)) ω).trans hcallee.space_le
+      simp only [outSpace, hh] at h1
+      simp only [Option.map_none, ENat.toENNReal_top]
+      have : Sc = ⊤ := top_le_iff.1 (by simpa using h1)
+      rw [this]; simp
+    | some o =>
+      have h1 : (o.space : ℝ≥0∞) ≤ Sc := by
+        have := (le_iSup (fun ω => (outSpace procs ω (procs.getD p .skip)
+          (calleeFrame fr args arrArgs) 0 : ℝ≥0∞)) ω).trans hcallee.space_le
+        simp only [outSpace, hh, ENat.toENNReal_coe] at this
+        exact this
+      have h2 : (retFrame fr o.fr rets arrRets).size ≤ Fr := by
+        obtain ⟨w, hw⟩ := hcallee.supp_of_run hh
+        exact hFr _ hw
+      simp only [Option.map_some, ENat.toENNReal_coe]
+      rw [natCast_max]
+      refine max_le_max ?_ (Nat.cast_le.2 h2)
+      push_cast
+      exact add_le_add le_rfl h1
 
 /-! ### `while` rules
 
