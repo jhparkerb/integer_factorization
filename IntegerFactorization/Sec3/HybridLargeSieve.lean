@@ -89,6 +89,46 @@ lemma sinc_lower {x : ℝ} (hx : |x| ≤ 1 / 2) : 15 / 16 ≤ sinc x := by
     nlinarith
   linarith
 
+/-- `∫_{L−δ/2}^{L+δ/2} e^{−iηt} dη = e^{−iLt} δ sinc(tδ/2)`. -/
+lemma integral_exp_seg (L δ t : ℝ) :
+    ∫ η in (L - δ / 2)..(L + δ / 2), Complex.exp (-(η * t * Complex.I)) =
+      Complex.exp (-(L * t * Complex.I)) * (δ * sinc (t * δ / 2) : ℝ) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rcases eq_or_ne δ 0 with rfl | hδ
+  · simp
+  have hc : (-(t * Complex.I) : ℂ) ≠ 0 := by
+    simp [Complex.ofReal_ne_zero.mpr ht, Complex.I_ne_zero]
+  have hfun : (fun η : ℝ => Complex.exp (-(η * t * Complex.I))) =
+      fun η : ℝ => Complex.exp (-(t * Complex.I) * η) := by
+    funext η; ring_nf
+  rw [hfun, integral_exp_mul_complex hc, sinc_of_ne_zero (by positivity)]
+  set u : ℝ := t * δ / 2 with hu
+  have hu' : (u : ℂ) = t * δ / 2 := by rw [hu]; push_cast; ring
+  have e1 : -((t : ℂ) * Complex.I) * ((L + δ / 2 : ℝ) : ℂ) =
+      -(L * t * Complex.I) + (-(u : ℂ) * Complex.I) := by rw [hu']; push_cast; ring
+  have e2 : -((t : ℂ) * Complex.I) * ((L - δ / 2 : ℝ) : ℂ) =
+      -(L * t * Complex.I) + ((u : ℂ) * Complex.I) := by rw [hu']; push_cast; ring
+  rw [e1, e2, Complex.exp_add, Complex.exp_add]
+  have hs : ((δ * (sin u / u) : ℝ) : ℂ) =
+      δ * ((Complex.exp (-(u : ℂ) * Complex.I) - Complex.exp ((u : ℂ) * Complex.I)) *
+        Complex.I / 2) / u := by
+    rw [← Complex.sin, ← Complex.ofReal_sin]; push_cast; ring
+  rw [hs, hu']
+  generalize Complex.exp (-(u : ℂ) * Complex.I) = E₁
+  generalize Complex.exp ((u : ℂ) * Complex.I) = E₂
+  have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht
+  have hδ' : (δ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hδ
+  field_simp
+  ring_nf
+  rw [Complex.I_sq]
+  ring
+
+/-- `σ.indicator (const c) η * f η = σ.indicator (c * f) η`. -/
+lemma indicator_const_mul (σ : Set ℝ) (c : ℂ) (f : ℝ → ℂ) (η : ℝ) :
+    σ.indicator (fun _ => c) η * f η = σ.indicator (fun η => c * f η) η := by
+  by_cases h : η ∈ σ <;> simp [h]
+
 /-- `ĝ(t) = ∫ g(η) e^{−iηt} dη = A(χ, it) · δ sinc(tδ/2)` for `c_n = a_n χ(n)`
 (paper: `K̂_U(t) ∑ c_n n^{−it}` is the Fourier transform of `∑ c_n K_U(ξ − ln n)`, PDF p. 16). -/
 lemma stepG_fourier {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharacter ℂ r) {δ : ℝ} (hδ : 0 < δ)
@@ -96,7 +136,35 @@ lemma stepG_fourier {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharact
     ∫ η in (-(δ / 2))..(log X + δ / 2),
         stepG X δ (fun n => a n * χ (n : ZMod r)) η * Complex.exp (-(η * t * Complex.I)) =
       hybridSum X a χ t * (δ * sinc (t * δ / 2) : ℝ) := by
-  sorry
+  have hlogX : 0 ≤ log (X : ℝ) := Real.log_natCast_nonneg X
+  have hAB : -(δ / 2) ≤ log X + δ / 2 := by linarith
+  have hcg : ∀ n : ℕ, (fun x : ℝ => (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator
+        (fun _ => a n * χ (n : ZMod r)) x * Complex.exp (-(x * t * Complex.I))) =
+      (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator
+        (fun x : ℝ => a n * χ (n : ZMod r) * Complex.exp (-(x * t * Complex.I))) := fun n =>
+    funext fun x => indicator_const_mul _ _ (fun x : ℝ => Complex.exp (-(x * t * Complex.I))) x
+  unfold stepG hybridSum
+  simp_rw [Finset.sum_mul]
+  rw [intervalIntegral.integral_finsetSum]
+  · refine Finset.sum_congr rfl fun n hn => ?_
+    obtain ⟨hn1, hnX⟩ := Finset.mem_Icc.mp hn
+    have hl0 : 0 ≤ log (n : ℝ) := Real.log_natCast_nonneg n
+    have hlX : log (n : ℝ) ≤ log X :=
+      Real.log_le_log (by exact_mod_cast hn1) (by exact_mod_cast hnX)
+    have hle : log (n : ℝ) - δ / 2 ≤ log n + δ / 2 := by linarith
+    rw [hcg n]
+    rw [intervalIntegral.integral_of_le hAB, ← integral_Icc_eq_integral_Ioc,
+      setIntegral_indicator measurableSet_Icc,
+      Set.inter_eq_right.mpr (Set.Icc_subset_Icc (by linarith) (by linarith)),
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hle,
+      intervalIntegral.integral_const_mul, integral_exp_seg]
+    have hn0 : (n : ℂ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
+    rw [Complex.cpow_def_of_ne_zero hn0, ← Complex.natCast_log]
+    ring_nf
+  · intro n _
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hAB]
+    rw [hcg n]
+    exact (Continuous.integrableOn_Ioc (by fun_prop)).indicator measurableSet_Icc
 
 /-- Bessel/Parseval on `(a, b]`, averaged over shifts: if `Φ = ĝ` with `g ∈ L²(a, b]` then
 `∫_{-U}^{U} |Φ|² ≤ 2π ∫_a^b |g|²` (replaces Plancherel, PDF p. 16). -/
