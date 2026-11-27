@@ -10,6 +10,7 @@ import IntegerFactorization.Model.Compile.CallPass
 import IntegerFactorization.Model.Compile.AtBlock
 import IntegerFactorization.Model.Compile.SetPass
 import IntegerFactorization.Model.Compile.CallPost2
+import IntegerFactorization.Model.Compile.GetPass2
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -99,7 +100,7 @@ theorem exists_getCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
       RepE A ctx fr (i :: es) c →
       Sp A code c (RepE A ctx fr ((fr.getAr arr).getD i.toNat 0 :: es))
         (C * (fr.size + bitlen i + 1)) (c.size + C * (fr.size + bitlen i + 1)) := by
-  sorry
+  exact exists_get_bound arr
 
 /-- Push the length of array `arr`: one pass over the frame with a binary counter. -/
 theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
