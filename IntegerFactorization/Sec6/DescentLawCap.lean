@@ -47,10 +47,12 @@ def QOK (P : Params) (q rq : ℕ) : Prop := q.Prime ∧ P.B < q ∧ q ≤ P.Q0 �
 
 /-- `cp` has all timeout probabilities in `[0, 1]`, those of the box draws at most `δ` at nodes
 `(q, r_q)` with `QOK` and non-skewed (where the proposal accepts with probability `≥ 1/825`), and
-those of the coins at most `δ`. -/
+those of the coins at most `δ` (for `den ≥ 1`: at `den = 0` the program's coin never
+terminates; Generalised (2026-11-27, `1 ≤ den →` added) — the original was false at `den = 0`,
+which is never used). -/
 def Caps.Good (P : Params) (cp : Caps) (δ : ℝ) : Prop :=
   (∀ q rq, 0 ≤ cp.box q rq ∧ cp.box q rq ≤ 1) ∧ (∀ den, 0 ≤ cp.bern den ∧ cp.bern den ≤ 1) ∧
-  (∀ q rq, QOK P q rq → P.NonSkewed q rq → cp.box q rq ≤ δ) ∧ ∀ den, cp.bern den ≤ δ
+  (∀ q rq, QOK P q rq → P.NonSkewed q rq → cp.box q rq ≤ δ) ∧ ∀ den, 1 ≤ den → cp.bern den ≤ δ
 
 namespace DescCtx
 

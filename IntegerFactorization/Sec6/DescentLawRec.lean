@@ -102,13 +102,17 @@ theorem valid_descentTreeCap (cp : Caps) (h1 : ∀ q rq, 0 ≤ cp.box q rq ∧ c
 
 /-! ### One trial -/
 
+theorem den_ok (a : ℚ) : 1 ≤ a.den := Rat.den_pos a
+
+theorem den_mul_ok (a b : ℚ) : 1 ≤ a.den * b.den := Nat.mul_pos (Rat.den_pos a) (Rat.den_pos b)
+
 theorem close_nodeTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {ι : Side}
     {j q rq : ℕ} {H : List HEntry} (hq : QOK X.C.P q rq) (hns : X.C.P.NonSkewed q rq) :
     Close (X.nodeTrialCap cp ι j q rq H) (X.nodeTrial ι j q rq H) (2 * δ) := by
   classical
   have h1 := hcp.1
   have h2 := hcp.2.1
-  have hδ : 0 ≤ δ := (h2 0).1.trans (hcp.2.2.2 0)
+  have hδ : 0 ≤ δ := (h2 1).1.trans (hcp.2.2.2 1 le_rfl)
   have hbox := hcp.2.2.1 q rq hq hns
   unfold nodeTrialCap nodeTrial
   dsimp only
@@ -127,9 +131,9 @@ theorem close_nodeTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {ι :
       refine close_ite_gen (fun _ => close_mono (close_refl _) hδ) (fun _ => ?_)
       refine close_ite_gen (fun _ => close_mono (close_refl _) hδ) (fun _ => ?_)
       exact close_mono (close_bindCap_map (valid_coin _) (h2 _).1 (h2 _).2
-        (Dist.valid_pure _) _) (hcp.2.2.2 _)
+        (Dist.valid_pure _) _) (hcp.2.2.2 _ (by first | exact den_mul_ok _ _ | exact den_ok _))
   · simp only [hb, not_false_eq_true, ite_true]
-    exact close_mono (close_refl _) (by linarith [(h2 0).1.trans (hcp.2.2.2 0)])
+    exact close_mono (close_refl _) (by linarith [(h2 1).1.trans (hcp.2.2.2 1 le_rfl)])
 
 theorem close_rootTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {q₀ : ℕ}
     (hq : QOK X.C.P q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))
@@ -138,7 +142,7 @@ theorem close_rootTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {q₀
   classical
   have h1 := hcp.1
   have h2 := hcp.2.1
-  have hδ : 0 ≤ δ := (h2 0).1.trans (hcp.2.2.2 0)
+  have hδ : 0 ≤ δ := (h2 1).1.trans (hcp.2.2.2 1 le_rfl)
   have hbox := hcp.2.2.1 _ _ hq hns
   unfold rootTrialCap rootTrial
   dsimp only
@@ -156,9 +160,9 @@ theorem close_rootTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {q₀
       refine close_ite_gen (fun _ => close_mono (close_refl _) hδ) (fun _ => ?_)
       refine close_ite_gen (fun _ => close_mono (close_refl _) hδ) (fun _ => ?_)
       exact close_mono (close_bindCap_map (valid_coin _) (h2 _).1 (h2 _).2
-        (Dist.valid_pure _) _) (hcp.2.2.2 _)
+        (Dist.valid_pure _) _) (hcp.2.2.2 _ (by first | exact den_mul_ok _ _ | exact den_ok _))
   · simp only [hb, not_false_eq_true, ite_true]
-    exact close_mono (close_refl _) (by linarith [(h2 0).1.trans (hcp.2.2.2 0)])
+    exact close_mono (close_refl _) (by linarith [(h2 1).1.trans (hcp.2.2.2 1 le_rfl)])
 
 /-! ### The recursion -/
 
@@ -277,7 +281,7 @@ theorem close_algNodeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ Tm K
   classical
   have h1 := hD.good.1
   have h2 := hD.good.2.1
-  have hδ : 0 ≤ δ := (h2 0).1.trans (hD.good.2.2.2 0)
+  have hδ : 0 ≤ δ := (h2 1).1.trans (hD.good.2.2.2 1 le_rfl)
   intro fuel
   induction fuel with
   | zero =>
@@ -326,7 +330,7 @@ theorem close_descentTreeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ 
   classical
   have h1 := hD.good.1
   have h2 := hD.good.2.1
-  have hδ : 0 ≤ δ := (h2 0).1.trans (hD.good.2.2.2 0)
+  have hδ : 0 ≤ δ := (h2 1).1.trans (hD.good.2.2.2 1 le_rfl)
   have hE := capErr_nonneg hT hK hδ X.C.P.J
   have hF : 0 ≤ Tm * (2 * δ) + Km * capErr Tm Km δ X.C.P.J :=
     add_nonneg (mul_nonneg hT (by linarith)) (mul_nonneg hK hE)
