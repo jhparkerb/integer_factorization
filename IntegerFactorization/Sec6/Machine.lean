@@ -56,23 +56,34 @@ def descentInput (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) : List ℤ :=
 /-- `DescentTree(q₀)` does not fail. -/
 def NotFail : Set (List ℤ) := {o | o.headD 0 ≠ 0}
 
+/-- Start frame of the `DescentTree` entry point: the variable-length descent input word is placed
+in **array `0`** (so the procedure can iterate over it via `runFr`/`.get`/`.len`), with no scalars.
+This is the frame convention the program laws (`Sec6/ProgLaw.lean`) already use; `descTime`/
+`descSpace`/`lemma_4_6_1` are stated against it (owner decision, round 3b). -/
+def descentFrame (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) : Frame :=
+  ⟨[], [descentInput C q₀ c₁ c₂]⟩
+
 end FactorProgram
 
-/-- **L4.6(1)**, cost half, for a good root prime `q₀ ∈ Q₀(g₀, g₁)` (hypothesis added in
-round 3a, owner decision). Deterministic tree size and cofactor bound, in cost form: the
-expected cost of
-`DescentTree` is at most `exp((ln ln N)²) L_N(1/3, 2.06)` times the cost of a call of `Factor`
-on an integer `≤ N^{1/10}` (plus `(ln N)^K`). Its space is `(ln N)^K` plus that of one such call. -/
+/-- **L4.6(1)**, cost half, for a root prime `q₀ ∈ P₀(g₀, g₁)` (`rootPrimes`; owner decision,
+round 3b — the phase calls `DescentTree` on every `q₀ ∈ A_m ∪ B_m ⊆ P₀(g₀, g₁)`, so the cost bound
+must hold there, and the paper's tree-size proof uses only `q₀ ≤ Q₀`, not rational goodness).
+Deterministic tree size and cofactor bound, in cost form: the expected cost of `DescentTree` is at
+most `exp((ln ln N)²) L_N(1/3, 2.06)` times the cost of a call of `Factor` on an integer
+`≤ N^{1/10}` (plus `(ln N)^K`). Its space is `(ln N)^K` plus that of one such call.
+
+The descent is entered from `descentFrame` (variable-length data in array `0`), so the costs are the
+frame-started `expTimeFr`/`worstSpaceFr`; `⟨[], [x]⟩` is `descentFrame C q₀ c₁ c₂` unfolded. -/
 theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     let fp := factorProgram pp
     ∃ K' : ℝ, EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ (q₀ : ℕ) (c₁ c₂ : C.Vec), c₁ ∈ C.LNBt → c₂ ∈ C.LNBt →
-        q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ →
+        q₀ ∈ P.rootPrimes C.g₀ C.g₁ →
         let x := FactorProgram.descentInput C q₀ c₁ c₂
         let S : ℕ → Prop := fun m => 2 ≤ m ∧ (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10)
-        fp.descentP.expTime x ≤ ENNReal.ofReal (exp (P.llN ^ 2) * L13 P.N 2.06) *
+        fp.descentP.expTimeFr ⟨[], [x]⟩ ≤ ENNReal.ofReal (exp (P.llN ^ 2) * L13 P.N 2.06) *
           (ENNReal.ofReal ((logb 2 P.N) ^ K') + ⨆ (m : ℕ) (_ : S m), fp.factorP.expTime [(m : ℤ)]) ∧
-        (fp.descentP.worstSpace x : ℝ≥0∞) ≤
+        (fp.descentP.worstSpaceFr ⟨[], [x]⟩ : ℝ≥0∞) ≤
           ENNReal.ofReal ((logb 2 P.N) ^ K') + ⨆ (m : ℕ) (_ : S m),
             (fp.factorP.worstSpace [(m : ℤ)] : ℝ≥0∞) := by
   sorry

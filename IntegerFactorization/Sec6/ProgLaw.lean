@@ -41,7 +41,36 @@ theorem step_6_3_abstract {N : ℕ} [NeZero N] (Φ : OuterPhase N) (hN : Odd N) 
     (hgood : ∀ σ, Good σ → ∃ p : ℝ, 0 < p ∧ 8 ≤ (Φ.blind σ).R ∧ (Φ.blind σ).SplitsProper ∧
       (Φ.blind σ).TrialRate p ∧ (Φ.blind σ).FinishSpec ∧ 16 * ((Φ.blind σ).R : ℝ) ≤ Φ.M σ * p) :
     (0.36 : ℝ) ≤ Φ.success := by
-  sorry
+  classical
+  -- Same chain as `OuterPhase.phase_success`, but reading off the raw lower bound
+  -- `0.99·0.5·0.75·0.98 = 0.3638… ≥ 0.36` rather than discarding it to `1/3 < success`.
+  have hval : ∀ x : SetupOut Φ.S,
+      (99 / 100 * (1 / 2) : ℝ) * Φ.goodValue Good x ≤ Φ.value x := by
+    intro x
+    cases x with
+    | early d => simp only [OuterPhase.goodValue, OuterPhase.value]; split_ifs <;> norm_num
+    | restart => simp [OuterPhase.goodValue, OuterPhase.value]
+    | ok σ =>
+      simp only [OuterPhase.goodValue, OuterPhase.value]
+      split_ifs with hg
+      · obtain ⟨p, hp, hR, hsp, hrate, hfin, hM⟩ := hgood σ hg
+        have := (Φ.blind σ).blind_success hN h1 hk p hp hR hsp hrate hfin hM
+        linarith
+      · rw [mul_zero]
+        unfold Blind.success
+        refine Finset.sum_nonneg fun ω _ =>
+          mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg (by positivity) ?_)
+        have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast h1.le
+        have : (0 : ℝ) ≤ (N : ℝ) - 1 := by linarith
+        positivity
+  have key : (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) ≤ Φ.success := by
+    rw [← Dist.expect_const_mul]
+    exact Dist.expect_mono Φ.setup_valid.1 fun x _ => hval x
+  have hm : (99 / 100 * (1 / 2) : ℝ) * (3 / 4 * (98 / 100)) ≤
+      (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) :=
+    mul_le_mul_of_nonneg_left hsetup (by norm_num)
+  have hnum : (0.36 : ℝ) ≤ (99 / 100 * (1 / 2) : ℝ) * (3 / 4 * (98 / 100)) := by norm_num
+  linarith
 
 /-- The `0.36 → 1/3` transport at the program level. If the program's output law `d` is
 `Prob.Close` (within `ε ≤ 0.02`) to an abstract law `dAbs` with `0.36 ≤ dAbs.prob Proper`, then
@@ -57,43 +86,11 @@ theorem step_6_3_abstract_survives {α : Type} {d dAbs : Dist α} {ε : ℝ} (Pr
     (fun a => if Proper a then (1 : ℝ) else 0) hb hclose (by simpa [Dist.prob] using habs) hε
   simpa [Dist.prob] using this
 
-/-! ### Samplers restated with `runFr` (variable-length input in an array) -/
+/-! ### Samplers restated with `runFr`
 
-open Classical in
-/-- **L5.1(3)** (sampler), restated with `runFr` and `ℝ≥0∞` cost bounds. The input word
-`x = [N, K_ch, c₀, …, c_d]` is supplied as array `0` of the start frame (so the sampler can iterate
-over it, which `run`'s scalar-only input forbids). Expected time `≤ L_N(1/3, 7)`, worst-case space
-`≤ L_N(1/3, 4)` as `ℝ≥0∞`, with halting on every coin sequence and the same output law. -/
-theorem lemma_5_1_3_sampler_fr :
-    ∃ samp : Prog, EvParams fun P => ∀ (F : FormField) (_ : F.Hyp), F.d = P.d →
-      (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) → Int.gcd F.cd P.N = 1 →
-      let x : List ℤ := (P.N : ℤ) :: (P.Kch : ℤ) :: F.input
-      let fr : Frame := ⟨[], [x]⟩
-      let I := F.Ich P.N P.xch
-      (∀ ω, samp.HaltsFr fr ω) ∧
-      (∀ ω r, samp.runFr fr ω = some r → r.out = [] ∨ ∃ ls ∈ I, r.out = [(ls.1 : ℤ), (ls.2 : ℤ)]) ∧
-      (samp.probFr fr {[]}).toReal ≤ L13 P.N (-1) ∧
-      (∀ ls ∈ I, (samp.probFr fr {[(ls.1 : ℤ), (ls.2 : ℤ)]}).toReal * I.card =
-          1 - (samp.probFr fr {[]}).toReal) ∧
-      samp.expTimeFr fr ≤ ENNReal.ofReal (L13 P.N 7) ∧
-      (samp.worstSpaceFr fr : ℝ≥0∞) ≤ ENNReal.ofReal (L13 P.N 4) := by
-  sorry
-
-open Classical in
-/-- **L4.2(2)** (sampler), restated with `runFr`. Input `C.input` in array `0`; the output law is
-within `L_N(2/3, −1/2) + e^{−5(ln N)²}` of `P_Lap` in total variation (`Prob.Close`), with the
-`[]`-failure mass `≤ e^{−5(ln N)²}`. -/
-theorem lemma_4_2_2_sampler_fr (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    ∃ (samp : Prog) (K' : ℝ) (N₀ : ℕ), ∀ C : PolyCtx, C.P = pp.toParams C.N → N₀ ≤ C.N → C.Hyp →
-      let fr : Frame := ⟨[], [C.input]⟩
-      (∀ ω, samp.HaltsFr fr ω) ∧
-      samp.expTimeFr fr ≤ ENNReal.ofReal ((logb 2 C.N) ^ K') ∧
-      (samp.worstSpaceFr fr : ℝ≥0∞) ≤ ENNReal.ofReal ((logb 2 C.N) ^ K') ∧
-      (samp.probFr fr {[]}).toReal ≤ exp (-5 * log C.N ^ 2) ∧
-      ∀ S ⊆ C.LNBt,
-        |(samp.probFr fr (C.encVec '' S)).toReal - C.P0 C.LNBt S| ≤
-          L23 C.N (-1 / 2) + exp (-5 * log C.N ^ 2) := by
-  sorry
+**Moved (round 3b):** the `runFr` samplers are now the *main* statements, in `Sec5/Algorithms.lean`
+(`lemma_5_1_3_sampler`, `ℝ≥0∞` costs + halting) and `Sec4/Sampler.lean` (`lemma_4_2_2_sampler`). The
+round-1 `_fr` duplicates that lived here are deleted. -/
 
 /-! ### `DescIn` with the `q₀ ∈ Q₀(g₀,g₁)` restriction -/
 
@@ -104,7 +101,7 @@ remains for the program-law layer (ProgLaw does not import Budget) and is defini
 `FactorProgram.DescIn`. -/
 def DescIn' (P : Params) (x : List ℤ) : Prop :=
   ∃ (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec), C.P = P ∧ C.Hyp ∧ c₁ ∈ C.LNBt ∧ c₂ ∈ C.LNBt ∧
-    q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ ∧ x = FactorProgram.descentInput C q₀ c₁ c₂
+    q₀ ∈ P.rootPrimes C.g₀ C.g₁ ∧ x = FactorProgram.descentInput C q₀ c₁ c₂
 
 /-! ### Lemma 4.6(1) split -/
 
@@ -122,10 +119,10 @@ theorem lemma_4_6_1_split (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     let fp := factorProgram pp
     ∃ K' : ℝ, EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ (q₀ : ℕ) (c₁ c₂ : C.Vec), c₁ ∈ C.LNBt → c₂ ∈ C.LNBt →
-        q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ →
-        let x := FactorProgram.descentInput C q₀ c₁ c₂
+        q₀ ∈ P.rootPrimes C.g₀ C.g₁ →
         let S : ℕ → Prop := fun m => 2 ≤ m ∧ (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10)
-        fp.descentP.expTime x ≤ ENNReal.ofReal (descentNodeBound P) *
+        fp.descentP.expTimeFr (FactorProgram.descentFrame C q₀ c₁ c₂) ≤
+          ENNReal.ofReal (descentNodeBound P) *
           (ENNReal.ofReal ((logb 2 P.N) ^ K') + ⨆ (m : ℕ) (_ : S m), fp.factorP.expTime [(m : ℤ)])
           := by
   sorry
@@ -185,10 +182,6 @@ times out with probability `≤ 2^{−10(ln N)²}` and a call makes at most
 `exp((ln ln N)²) · L_N(1/3, 2.06) · (ln N)^{O(1)}` draws. -/
 noncomputable def descentCapLoss (N : ℕ) : ℝ := exp (-(log N) ^ 2)
 
-/-- The start frame of the `DescentTree` entry point: the input word in array `0`. -/
-def descentFrame (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) : Frame :=
-  ⟨[], [FactorProgram.descentInput C q₀ c₁ c₂]⟩
-
 open Model in
 /-- **`DescentTree` program law.** For large `N`, on every descent input the phase can produce
 (`C.Hyp`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, `q₀ ∈ P₀(g₀, g₁)`), running `DescentTree(q₀)` realizes a law `d` on
@@ -201,7 +194,7 @@ theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
         ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞),
           LawSpec (factorProgram pp).descentP.procs
             ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
-            (descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0) d T S ∧
+            (FactorProgram.descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0) d T S ∧
           Prob.Close d (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut)
             (descentCapLoss P.N) := by
   sorry
