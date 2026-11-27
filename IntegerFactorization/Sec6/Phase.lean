@@ -38,9 +38,6 @@ namespace Phase
 
 /-! ### Parameters of Definition 6.1 -/
 
-/-- `L_ch = 4⌈(L̂₁+1)²⌉ + 40`. -/
-noncomputable def Lch (P : Params) : ℕ := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
-
 /-- Monic irreducible `h₀ ∈ 𝔽₃[X]` of degree `d`, as coefficient vectors `(h̄₀, …, h̄_{d−1})`. -/
 noncomputable def irrF3 (d : ℕ) : Finset (Fin d → Fin 3) := by
   classical exact univ.filter fun h =>

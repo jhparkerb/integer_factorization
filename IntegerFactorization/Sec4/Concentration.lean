@@ -174,12 +174,6 @@ theorem E2_pair {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (A : Finset C.Vec) :
   rw [C.E2_add, C.E2_left h, C.E2_right h, C.E0_ind]
   ring
 
-theorem LNBt_subset : C.LNBt ⊆ C.Bt := by
-  classical
-  intro c hc
-  unfold LNBt at hc
-  exact (Finset.mem_filter.1 (by convert hc)).1
-
 end PolyCtx
 
 namespace PolyCtx

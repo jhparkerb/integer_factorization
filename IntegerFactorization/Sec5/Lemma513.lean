@@ -64,9 +64,6 @@ def Estar (xch : ℕ) : Set (modSquares (F.VA' hF)) :=
 /-- `E_exc = E* ∪ {1}`. -/
 def Eexc (xch : ℕ) : Set (modSquares (F.VA' hF)) := insert 1 (Estar F hF xch)
 
-/-- `L_ch = 4⌈(L̂₁ + 1)²⌉ + 40`. -/
-noncomputable def Lch (P : Params) : ℕ := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
-
 /-- The final count (PDF p. 43): off the two failure events `B₁ × A₂`, `A₁ × B₂`,
 whose masses are bounded by the union bound, at least `99/100` of `A₁ × A₂` is good. -/
 theorem count_final {α β : Type*} [DecidableEq α] [DecidableEq β] (A₁ B₁ : Finset α)

@@ -32,6 +32,9 @@ structure FormField where
 
 attribute [instance] FormField.instField FormField.instNF
 
+/-- `L_ch = 4⌈(L̂₁ + 1)²⌉ + 40`. -/
+noncomputable def Lch (P : Params) : ℕ := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
+
 namespace FormField
 
 variable (F : FormField)
