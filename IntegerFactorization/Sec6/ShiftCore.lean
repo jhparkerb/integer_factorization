@@ -24,7 +24,7 @@ noncomputable def latHom : C.Vec →+ ZMod C.N where
   map_zero' := by simp
   map_add' a b := by simp [add_mul, Finset.sum_add_distrib]
 
-theorem InLN_iff (c : C.Vec) : C.InLN c ↔ C.latHom c = (C.rN : ZMod C.N) := by
+theorem InLN_iff_latHom (c : C.Vec) : C.InLN c ↔ C.latHom c = (C.rN : ZMod C.N) := by
   unfold InLN latHom
   simp
 
@@ -44,23 +44,18 @@ theorem LNBt_eq : C.LNBt = C.Bt.filter fun c => c - C.cstar ∈ C.latHom.ker := 
   unfold LNBt
   apply Finset.filter_congr
   intro c _
-  rw [C.InLN_iff, AddMonoidHom.mem_ker, map_sub, C.latHom_cstar, sub_eq_zero]
+  rw [C.InLN_iff_latHom, AddMonoidHom.mem_ker, map_sub, C.latHom_cstar, sub_eq_zero]
 
 open Classical in
 open Classical in
 theorem LNBt_eq' (inst : DecidablePred fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) :
     @Finset.filter _ (fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) inst C.Bt = C.LNBt := by
   ext c
-  simp only [LNBt, Finset.mem_filter, InLN_iff, AddMonoidHom.mem_ker, map_sub, latHom_cstar,
+  simp only [LNBt, Finset.mem_filter, InLN_iff_latHom, AddMonoidHom.mem_ker, map_sub, latHom_cstar,
     sub_eq_zero]
 
 open Classical in
 theorem LNBt_subset : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
-
-theorem Z0_mono {U V : Finset C.Vec} (h : U ⊆ V) : C.Z0 U ≤ C.Z0 V :=
-  Finset.sum_le_sum_of_subset_of_nonneg h fun c _ _ => C.GLap_nonneg c
-
-theorem Z0_nonneg (U : Finset C.Vec) : 0 ≤ C.Z0 U := Finset.sum_nonneg fun c _ => C.GLap_nonneg c
 
 theorem E0_le_of_le {U : Finset C.Vec} (g : C.Vec → ℝ) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ c ∈ U, g c ≤ K) : C.E0 U g ≤ K := by
