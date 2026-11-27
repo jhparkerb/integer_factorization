@@ -1347,7 +1347,7 @@ theorem b442_boxRn_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3
   have h3' : 3 * (β : ℝ) ≤ a := by exact_mod_cast h3
   have hW0 : (0 : ℝ) ≤ W₀ := Nat.cast_nonneg _
   constructor
-  · apply mul_le_mul_of_nonneg_left _ hW0
+  · refine mul_le_mul_of_nonneg_left ?_ hW0
     have := Finset.single_le_sum (f := fun i => (a : ℝ) ^ i * (β : ℝ) ^ (n - i))
       (fun i _ => mul_nonneg (pow_nonneg ha0 _) (pow_nonneg hβ0 _))
       (Finset.mem_range.2 (Nat.lt_succ_self n))
