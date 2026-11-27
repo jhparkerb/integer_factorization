@@ -2,12 +2,336 @@ import Mathlib
 
 /-!
 # Proposition 2.4 — equidistribution of discrete homogeneous linear forms
-(`paper.txt:525–565`, proof `4228–4324`) — item P2.4
+(`paper.txt:525–565`, proof `4228–4324`, PDF pp. 51–52) — item P2.4
+
+Proof plan (paper's proof, mirrored): we peel off the coordinate `i = 0`, so
+`S_{k+1}(t, v) = t·(−b)^{k+1} + a·S_k(v)`, and we assume `|b| ≤ |a| = C` (the paper assumes
+`|b| = C` and peels the last coordinate; reversing `i ↔ n − i` swaps the two, `body_symm`).
+* `dens k` is the density `q̃_k` (recursive convolution formula), `pmf k` the point masses `q_k`.
+* "First": `dens_nonneg`, `dens_even`, `dens_antitoneOn`, `dens_eq_zero`, `dens_zero_le`,
+  `dens_continuous`; density property `density_set` (from `lintegral_S`).
+* "Second": `pmf_dens_err` (`|q_k(z) − q̃_k(z)| ≤ ε_k/(W C^k)`), from `pmf_succ`, `dens_tform`,
+  `ap_sum` (the AP of solutions), `riemann_unimodal`; numerics `eps_le`.
+* "Third": `Ef_eq`, `abel_even`, `final_numeric`, `sum_parts_le`.
 -/
 
 namespace IntegerFactorization
 
 open Finset MeasureTheory Set
+
+/-- The conclusion of P2.4 (verbatim the body of `prop_2_4`). -/
+def P24Body (n : ℕ) (a b : ℤ) (W₀ : ℕ) : Prop :=
+    let C : ℤ := max |a| |b|
+    let coef : Fin (n + 1) → ℤ := fun i => a ^ (i : ℕ) * (-b) ^ (n - i)
+    let Rn : ℕ := W₀ * ∑ i ∈ range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat
+    let box : Finset (Fin (n + 1) → ℤ) := Fintype.piFinset fun _ => Icc (-(W₀ : ℤ)) W₀
+    let Ef : (ℤ → ℝ) → ℝ := fun f =>
+      (∑ w ∈ box, f (∑ i, w i * coef i)) / ((2 * W₀ + 1 : ℝ) ^ (n + 1))
+    ∃ q : ℝ → ℝ,
+      (∀ s : Set ℝ, MeasurableSet s →
+        (volume {u : Fin (n + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W₀ : ℝ)) W₀) ∧
+          ∑ i, u i * coef i ∈ s}).toReal / (2 * W₀ : ℝ) ^ (n + 1) = ∫ x in s, q x) ∧
+      Continuous q ∧ (∀ x : ℝ, q (-x) = q x) ∧ AntitoneOn q (Set.Ici 0) ∧
+      (∀ x : ℝ, Rn < |x| → q x = 0) ∧ (∀ x : ℝ, q x ≤ q 0) ∧ q 0 ≤ 1 / (2 * W₀ * (C : ℝ) ^ n) ∧
+      (∀ f : ℤ → ℝ, (∀ z, f z ∈ Set.Icc 0 1) →
+        |Ef f - ∑ R ∈ range (Rn + 1), (q R - q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, f z| ≤
+          9 * n * (n + 1) * C / W₀) ∧
+      |∑ R ∈ range (Rn + 1), (2 * R + 1) * (q R - q (R + 1)) - 1| ≤ 9 * n * (n + 1) * C / W₀ ∧
+      ∀ R₀ : ℕ, 1 ≤ R₀ →
+        ∑ R ∈ range R₀, (2 * R + 1) * (q R - q (R + 1)) ≤ R₀ / (W₀ * (C : ℝ) ^ n)
+
+namespace P24
+
+/-- `coef a b k i = aⁱ(−b)^{k−i}` (`paper.txt:529`). -/
+def coef (a b : ℤ) (k : ℕ) (i : Fin (k + 1)) : ℤ := a ^ (i : ℕ) * (-b) ^ (k - i)
+
+/-- `S_k(w) = ∑ wᵢ aⁱ(−b)^{k−i}`. -/
+def S (a b : ℤ) (k : ℕ) (w : Fin (k + 1) → ℤ) : ℤ := ∑ i, w i * coef a b k i
+
+/-- The box `([−W, W] ∩ ℤ)^{k+1}`. -/
+def box (W k : ℕ) : Finset (Fin (k + 1) → ℤ) := Fintype.piFinset fun _ => Icc (-(W : ℤ)) W
+
+/-- `q_k(z) = Pr_w[S_k(w) = z]`. -/
+noncomputable def pmf (a b : ℤ) (W k : ℕ) (z : ℤ) : ℝ :=
+  (((box W k).filter (fun w => S a b k w = z)).card : ℝ) / ((2 * W + 1 : ℝ) ^ (k + 1))
+
+/-- The density `q̃_k` of `∑ Uᵢ aⁱ(−b)^{k−i}`: `q̃_0 = (2W)⁻¹ 1_{[−W,W]}`, and `q̃_{k+1}` is the
+convolution of the density `u ↦ q̃_k(u/a)/|a|` of `a·S_k` with the uniform density on
+`[−|b|^{k+1}W, |b|^{k+1}W]` of `(−b)^{k+1} U` (`paper.txt:4232–4240`). -/
+noncomputable def dens (a b : ℤ) (W : ℕ) : ℕ → ℝ → ℝ
+  | 0, x => if |x| ≤ W then 1 / (2 * W) else 0
+  | k + 1, x => 1 / (2 * W * |(b : ℝ)| ^ (k + 1) * |(a : ℝ)|) *
+      ∫ u in (x - |(b : ℝ)| ^ (k + 1) * W)..(x + |(b : ℝ)| ^ (k + 1) * W), dens a b W k (u / a)
+
+/-- `R_k = W ∑ |a|ⁱ|b|^{k−i}`. -/
+def Rk (a b : ℤ) (W k : ℕ) : ℕ := W * ∑ i ∈ range (k + 1), (|a| ^ i * |b| ^ (k - i)).toNat
+
+/-- `ε_0 = 1/(4W)`, `ε_{k+1} = (1 + C/(2W)) ε_k + 2C/W` (`paper.txt:4244–4262`). -/
+noncomputable def eps (C W : ℝ) : ℕ → ℝ
+  | 0 => 1 / (4 * W)
+  | k + 1 => (1 + C / (2 * W)) * eps C W k + 2 * C / W
+
+/-- The uniform (unnormalized) measure on the box `[−W, W]^{k+1}`. -/
+noncomputable def boxMeasure (W k : ℕ) : Measure (Fin (k + 1) → ℝ) :=
+  Measure.pi fun _ => volume.restrict (Icc (-(W : ℝ)) W)
+
+/-! ### First part: shape of `q̃_k` -/
+
+lemma dens_nonneg (a b : ℤ) (W k : ℕ) (x : ℝ) : 0 ≤ dens a b W k x := by
+  sorry
+
+lemma dens_even (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k (-x) = dens a b W k x := by
+  sorry
+
+/-- Even unimodal densities are closed under convolution with a centred uniform density
+(`paper.txt:4236–4238`, direct version). -/
+lemma dens_antitoneOn (a b : ℤ) (W k : ℕ) : AntitoneOn (dens a b W k) (Ici 0) := by
+  sorry
+
+lemma dens_le_zero (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k x ≤ dens a b W k 0 := by
+  rcases le_total 0 x with hx | hx
+  · exact dens_antitoneOn a b W k (mem_Ici.2 le_rfl) (mem_Ici.2 hx) hx
+  · rw [← dens_even]
+    exact dens_antitoneOn a b W k (mem_Ici.2 le_rfl) (mem_Ici.2 (neg_nonneg.2 hx))
+      (neg_nonneg.2 hx)
+
+/-- `‖q̃_k‖_∞ ≤ (2W|a|^k)⁻¹` (`paper.txt:4238`). -/
+lemma dens_zero_le (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) :
+    dens a b W k 0 ≤ 1 / (2 * W * |(a : ℝ)| ^ k) := by
+  sorry
+
+/-- Support in `[−R_k, R_k]`. -/
+lemma dens_eq_zero (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (x : ℝ) (hx : (Rk a b W k : ℝ) < |x|) :
+    dens a b W k x = 0 := by
+  sorry
+
+lemma dens_continuous (a b : ℤ) (W k : ℕ) (hk : 1 ≤ k) : Continuous (dens a b W k) := by
+  sorry
+
+/-- The convolution formula in the paper's variable `t`:
+`q̃_{k+1}(x) = (2W|a|)⁻¹ ∫_{−W}^{W} q̃_k((x − (−b)^{k+1} t)/a) dt`. -/
+lemma dens_tform (a b : ℤ) (W k : ℕ) (hb : b ≠ 0) (x : ℝ) :
+    dens a b W (k + 1) x = 1 / (2 * W * |(a : ℝ)|) *
+      ∫ t in (-(W : ℝ))..W, dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a) := by
+  sorry
+
+/-- Density property in integral form, by induction with Tonelli. -/
+lemma lintegral_S (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W)
+    (f : ℝ → ENNReal) (hf : Measurable f) :
+    ∫⁻ u, f (∑ i, u i * (coef a b k i : ℝ)) ∂(boxMeasure W k) =
+      ENNReal.ofReal ((2 * W : ℝ) ^ (k + 1)) * ∫⁻ x, f x * ENNReal.ofReal (dens a b W k x) := by
+  sorry
+
+/-- `q̃_k` is the density of `∑ Uᵢ aⁱ(−b)^{k−i}`. -/
+lemma density_set (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W)
+    (s : Set ℝ) (hs : MeasurableSet s) :
+    (volume {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧
+        ∑ i, u i * (coef a b k i : ℝ) ∈ s}).toReal / (2 * W : ℝ) ^ (k + 1) =
+      ∫ x in s, dens a b W k x := by
+  sorry
+
+/-! ### Second part: `|q_k − q̃_k| ≤ ε_k/(W C^k)` -/
+
+lemma pmf_zero (a b : ℤ) (W : ℕ) (z : ℤ) :
+    pmf a b W 0 z = if |z| ≤ W then 1 / (2 * W + 1) else 0 := by
+  sorry
+
+/-- `q_{k+1}(z) = (2W+1)⁻¹ ∑_{t ∈ [−W,W], a ∣ z − (−b)^{k+1}t} q_k((z − (−b)^{k+1}t)/a)`. -/
+lemma pmf_succ (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (z : ℤ) :
+    pmf a b W (k + 1) z = (∑ t ∈ Icc (-(W : ℤ)) W,
+      if a ∣ z - (-b) ^ (k + 1) * t then pmf a b W k ((z - (-b) ^ (k + 1) * t) / a) else 0) /
+        (2 * W + 1) := by
+  sorry
+
+/-- The solutions `t ∈ [−W, W]` of `ct ≡ z (mod |a|)` (`gcd(c, a) = 1`) form an arithmetic
+progression `t₀ + m|a|`, `m < M`, with `t₀ + W < |a|` and `W − t_{M−1} < |a|`
+(`paper.txt:4248–4252`). -/
+lemma ap_sum (a c z : ℤ) (W : ℕ) (ha : a ≠ 0) (hac : IsCoprime c a) (hW : |a| ≤ W)
+    (F : ℤ → ℝ) :
+    ∃ t₀ : ℤ, ∃ M : ℕ, 1 ≤ M ∧ -(W : ℤ) ≤ t₀ ∧ t₀ < -W + |a| ∧
+      W - |a| < t₀ + (M - 1) * |a| ∧ t₀ + (M - 1) * |a| ≤ W ∧
+      ∑ t ∈ Icc (-(W : ℤ)) W, (if a ∣ z - c * t then F t else 0) =
+        ∑ m ∈ range M, F (t₀ + m * |a|) := by
+  sorry
+
+/-- Riemann sums of a unimodal function on an arithmetic progression of step `C`
+(`paper.txt:4254–4258`). Proof idea: `g = g(min(·,p)) + g(max(·,p)) − g(p)`, and a monotone
+function with values in `[0, G]` has Riemann error in `[−2CG, 2CG]`. -/
+lemma riemann_unimodal (g : ℝ → ℝ) (G C W t₀ p : ℝ) (M : ℕ) (hC : 0 < C) (hM : 1 ≤ M)
+    (hg0 : ∀ t, 0 ≤ g t) (hgG : ∀ t, g t ≤ G) (hmono : MonotoneOn g (Iic p))
+    (hanti : AntitoneOn g (Ici p)) (h1 : -W ≤ t₀) (h2 : t₀ ≤ -W + C)
+    (h3 : W - C ≤ t₀ + ((M : ℝ) - 1) * C) (h4 : t₀ + ((M : ℝ) - 1) * C ≤ W) :
+    |(∫ t in (-W)..W, g t) - C * ∑ m ∈ range M, g (t₀ + m * C)| ≤ 5 * C * G := by
+  sorry
+
+/-- The induction of "Second" (`paper.txt:4244–4262`). -/
+lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b| ≤ |a|)
+    (hab : IsCoprime a b) (hW : 4 * |a| ≤ W) (k : ℕ) (z : ℤ) :
+    |pmf a b W k z - dens a b W k z| ≤ eps |(a : ℝ)| W k / (W * |(a : ℝ)| ^ k) := by
+  sorry
+
+/-- `ε_n ≤ 4nC/W` (`paper.txt:4262`). -/
+lemma eps_le (C W : ℝ) (n : ℕ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W) :
+    eps C W n ≤ 4 * n * C / W := by
+  sorry
+
+/-! ### Third part: layer cake and summation by parts -/
+
+lemma S_abs_le (a b : ℤ) (W k : ℕ) (w : Fin (k + 1) → ℤ) (hw : w ∈ box W k) :
+    |S a b k w| ≤ Rk a b W k := by
+  sorry
+
+lemma Ef_eq (a b : ℤ) (W n : ℕ) (f : ℤ → ℝ) :
+    (∑ w ∈ box W n, f (S a b n w)) / ((2 * W + 1 : ℝ) ^ (n + 1)) =
+      ∑ z ∈ Icc (-(Rk a b W n : ℤ)) (Rk a b W n), pmf a b W n z * f z := by
+  sorry
+
+/-- Layer-cake identity (Abel summation) for an even weight (`paper.txt:4264–4266`). -/
+lemma abel_even (Q : ℕ → ℝ) (F : ℤ → ℝ) (N : ℕ) :
+    ∑ z ∈ Icc (-(N : ℤ)) N, Q z.natAbs * F z =
+      ∑ R ∈ range (N + 1), (Q R - Q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, F z +
+        Q (N + 1) * ∑ z ∈ Icc (-(N : ℤ)) N, F z := by
+  sorry
+
+/-- Summation by parts (`paper.txt:4270–4276`). -/
+lemma sum_parts_le (Q : ℕ → ℝ) (hQ : Antitone Q) (h0 : ∀ R, 0 ≤ Q R) (R₀ : ℕ) (h : 1 ≤ R₀) :
+    ∑ R ∈ range R₀, (2 * (R : ℝ) + 1) * (Q R - Q (R + 1)) ≤ (2 * R₀ - 1) * Q 0 := by
+  sorry
+
+lemma Rk_le (a b : ℤ) (W k : ℕ) (hba : |b| ≤ |a|) :
+    (Rk a b W k : ℝ) ≤ (k + 1) * W * |(a : ℝ)| ^ k := by
+  sorry
+
+/-- `(2R_n + 1)·4n/(W²C^{n−1}) ≤ 9n(n+1)C/W` (`paper.txt:4266–4268`). -/
+lemma final_numeric (n : ℕ) (C W Rn : ℝ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W)
+    (hR : Rn ≤ (n + 1) * W * C ^ n) :
+    (2 * Rn + 1) * (4 * n * C / W / (W * C ^ n)) ≤ 9 * n * (n + 1) * C / W := by
+  sorry
+
+/-! ### Assembly -/
+
+/-- P2.4 under `|b| ≤ |a|`. -/
+theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (hb : b ≠ 0)
+    (hab : Int.gcd a b = 1) (hW : 4 * n * max |a| |b| ≤ W₀) (hba : |b| ≤ |a|) :
+    P24Body n a b W₀ := by
+  unfold P24Body
+  intro C coef Rn box Ef
+  have hC : C = |a| := max_eq_left hba
+  have ha1 : (1 : ℝ) ≤ |(a : ℝ)| := by
+    rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs ha
+  have hCa : (C : ℝ) = |(a : ℝ)| := by rw [hC, Int.cast_abs]
+  have hW' : 4 * n * |a| ≤ (W₀ : ℤ) := by rwa [max_eq_left hba] at hW
+  have hWa : 4 * |a| ≤ (W₀ : ℤ) := by
+    have : (4 : ℤ) * |a| ≤ 4 * n * |a| := by
+      have := abs_pos.2 ha; nlinarith [show (1 : ℤ) ≤ n by exact_mod_cast hn]
+    exact this.trans hW'
+  have hWR : 4 * n * |(a : ℝ)| ≤ W₀ := by rw [← Int.cast_abs]; exact_mod_cast hW'
+  have hW0 : 0 < W₀ := by
+    have : (0 : ℤ) < W₀ := lt_of_lt_of_le (by have := abs_pos.2 ha; linarith) hWa
+    exact_mod_cast this
+  have hW0R : (0 : ℝ) < W₀ := by exact_mod_cast hW0
+  have hcop : IsCoprime a b := Int.isCoprime_iff_gcd_eq_one.2 hab
+  set q := dens a b W₀ n with hq
+  have hRn : Rn = Rk a b W₀ n := rfl
+  -- `q` at integers is `Q ∘ natAbs`
+  set Q : ℕ → ℝ := fun m => q m with hQ
+  have hQz : ∀ z : ℤ, Q z.natAbs = q z := by
+    intro z
+    simp only [hQ]
+    rw [show ((z.natAbs : ℕ) : ℝ) = |(z : ℝ)| by
+      rw [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs]]
+    rcases le_total 0 (z : ℝ) with h | h
+    · rw [abs_of_nonneg h]
+    · rw [abs_of_nonpos h, hq, dens_even]
+  have hQ0 : Q (Rn + 1) = 0 := by
+    simp only [hQ]
+    apply dens_eq_zero a b W₀ n ha
+    show (Rk a b W₀ n : ℝ) < |((Rk a b W₀ n + 1 : ℕ) : ℝ)|
+    rw [abs_of_nonneg (by positivity)]; push_cast; linarith
+  have habel : ∀ F : ℤ → ℝ, ∑ R ∈ range (Rn + 1), (q R - q (R + 1)) *
+      ∑ z ∈ Icc (-(R : ℤ)) R, F z = ∑ z ∈ Icc (-(Rn : ℤ)) Rn, q z * F z := by
+    intro F
+    have := abel_even Q F Rn
+    rw [hQ0, zero_mul, add_zero] at this
+    simp only [hQ, Nat.cast_add, Nat.cast_one] at this
+    rw [← this]
+    exact sum_congr rfl fun z _ => by rw [← hQz]
+  -- the error bound with `f ∈ [0,1]`
+  have herr : ∀ f : ℤ → ℝ, (∀ z, f z ∈ Set.Icc 0 1) →
+      |Ef f - ∑ R ∈ range (Rn + 1), (q R - q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, f z| ≤
+        9 * n * (n + 1) * C / W₀ := by
+    intro f hf
+    have hEf : Ef f = ∑ z ∈ Icc (-(Rn : ℤ)) Rn, pmf a b W₀ n z * f z := Ef_eq a b W₀ n f
+    rw [hEf, habel, ← sum_sub_distrib]
+    have hpt : ∀ z, |pmf a b W₀ n z - q z| ≤ 4 * n * |(a : ℝ)| / W₀ / (W₀ * |(a : ℝ)| ^ n) := by
+      intro z
+      refine (pmf_dens_err a b W₀ ha hb hba hcop hWa n z).trans ?_
+      gcongr
+      exact eps_le _ _ n hn ha1 hWR
+    calc |∑ z ∈ Icc (-(Rn : ℤ)) Rn, (pmf a b W₀ n z * f z - q z * f z)|
+        ≤ ∑ z ∈ Icc (-(Rn : ℤ)) Rn, |pmf a b W₀ n z * f z - q z * f z| := abs_sum_le_sum_abs _ _
+      _ ≤ ∑ z ∈ Icc (-(Rn : ℤ)) Rn, 4 * n * |(a : ℝ)| / W₀ / (W₀ * |(a : ℝ)| ^ n) := by
+          refine sum_le_sum fun z _ => ?_
+          rw [← sub_mul, abs_mul]
+          have h1 := hf z
+          rw [abs_of_nonneg h1.1]
+          exact (mul_le_of_le_one_right (abs_nonneg _) h1.2).trans (hpt z)
+      _ = (2 * Rn + 1) * (4 * n * |(a : ℝ)| / W₀ / (W₀ * |(a : ℝ)| ^ n)) := by
+          rw [sum_const, Int.card_Icc, nsmul_eq_mul]
+          congr 1
+          rw [show (Rn : ℤ) + 1 - -(Rn : ℤ) = ((2 * Rn + 1 : ℕ) : ℤ) by push_cast; ring,
+            Int.toNat_natCast]
+          push_cast; ring
+      _ ≤ 9 * n * (n + 1) * C / W₀ := by
+          rw [hCa]
+          exact final_numeric n _ _ _ hn ha1 hWR (Rk_le a b W₀ n hba)
+  refine ⟨q, fun s hs => density_set a b W₀ n ha hb hW0 s hs, dens_continuous a b W₀ n hn,
+    dens_even a b W₀ n, dens_antitoneOn a b W₀ n, fun x hx => dens_eq_zero a b W₀ n ha x hx,
+    dens_le_zero a b W₀ n, ?_, herr, ?_, ?_⟩
+  · rw [hCa]; exact dens_zero_le a b W₀ n ha
+  · have h1 := herr (fun _ => 1) (fun _ => ⟨zero_le_one, le_rfl⟩)
+    have hE1 : Ef (fun _ => 1) = 1 := by
+      show (∑ w ∈ box, (1 : ℝ)) / ((2 * W₀ + 1 : ℝ) ^ (n + 1)) = 1
+      rw [sum_const, nsmul_eq_mul, mul_one, Fintype.card_piFinset, prod_const, Finset.card_univ,
+        Fintype.card_fin, Int.card_Icc,
+        show (W₀ : ℤ) + 1 - -(W₀ : ℤ) = ((2 * W₀ + 1 : ℕ) : ℤ) by push_cast; ring,
+        Int.toNat_natCast]
+      have : (0 : ℝ) < (2 * W₀ + 1) ^ (n + 1) := by positivity
+      push_cast
+      exact div_self this.ne'
+    rw [hE1] at h1
+    have hs : ∑ R ∈ range (Rn + 1), (2 * (R : ℝ) + 1) * (q R - q (R + 1)) =
+        ∑ R ∈ range (Rn + 1), (q R - q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, (1 : ℝ) := by
+      refine sum_congr rfl fun R _ => ?_
+      rw [sum_const, Int.card_Icc,
+        show (R : ℤ) + 1 - -(R : ℤ) = ((2 * R + 1 : ℕ) : ℤ) by push_cast; ring,
+        Int.toNat_natCast, nsmul_eq_mul, mul_one]
+      push_cast; ring
+    rw [hs, abs_sub_comm]; exact h1
+  · intro R₀ hR₀
+    have hanti : Antitone Q := fun x y hxy =>
+      dens_antitoneOn a b W₀ n (mem_Ici.2 (Nat.cast_nonneg x)) (mem_Ici.2 (Nat.cast_nonneg y))
+        (Nat.cast_le.2 hxy)
+    have h := sum_parts_le Q hanti (fun R => dens_nonneg _ _ _ _ _) R₀ hR₀
+    simp only [hQ, Nat.cast_add, Nat.cast_one, Nat.cast_zero] at h
+    refine h.trans ?_
+    have hq0 := dens_zero_le a b W₀ n ha
+    rw [← hq] at hq0
+    have hR : (1 : ℝ) ≤ R₀ := by exact_mod_cast hR₀
+    have hpos : 0 < (W₀ : ℝ) * (C : ℝ) ^ n := by rw [hCa]; positivity
+    calc (2 * (R₀ : ℝ) - 1) * q 0 ≤ (2 * R₀ - 1) * (1 / (2 * W₀ * |(a : ℝ)| ^ n)) :=
+          mul_le_mul_of_nonneg_left hq0 (by linarith)
+      _ ≤ R₀ / (W₀ * (C : ℝ) ^ n) := by
+          rw [hCa] at hpos ⊢
+          rw [mul_one_div, div_le_div_iff₀ (by positivity) hpos]
+          nlinarith
+
+/-- Reversing `i ↔ n − i` swaps `(a, −b)` with `(−b, a)` (`paper.txt:4228`). -/
+theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W₀) :
+    P24Body n a b W₀ := by
+  sorry
+
+end P24
 
 /-- **P2.4** For `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}`, `w ∼ Unif([−W₀,W₀]^{n+1} ∩ ℤ^{n+1})`, the density
 `q̃_n` of the continuous analogue is continuous, even, nonincreasing on `[0,∞)`, supported on
@@ -34,6 +358,12 @@ theorem prop_2_4 (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0
       |∑ R ∈ range (Rn + 1), (2 * R + 1) * (q R - q (R + 1)) - 1| ≤ 9 * n * (n + 1) * C / W₀ ∧
       ∀ R₀ : ℕ, 1 ≤ R₀ →
         ∑ R ∈ range R₀, (2 * R + 1) * (q R - q (R + 1)) ≤ R₀ / (W₀ * (C : ℝ) ^ n) := by
-  sorry
+  show P24Body n a b W₀
+  rcases le_total |b| |a| with h | h
+  · exact P24.core n a b W₀ hn ha hb hab hW h
+  · refine P24.body_symm n a b W₀ (P24.core n (-b) (-a) W₀ hn (neg_ne_zero.2 hb)
+      (neg_ne_zero.2 ha) ?_ ?_ (by simpa using h))
+    · rw [Int.gcd_neg, Int.neg_gcd, Int.gcd_comm, hab]
+    · simpa [abs_neg, max_comm] using hW
 
 end IntegerFactorization
