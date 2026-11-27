@@ -52,7 +52,7 @@ def kLoop : Stmt := forS 3 (C 2) (.add (V 1) (C 2)) kBody
 def restS : Stmt := .seq (.push 0 (V 0)) (.seq (.push 0 (C 1)) (.seq bLoop kLoop))
 
 /-- The procedure. -/
-def mainS : Stmt := .seq (.assign 11 (C 0)) (.seq (.clear 0) restS)
+def mainS : Stmt := .seq (.seq (.assign 11 (C 0)) (.clear 0)) restS
 
 /-- The program. -/
 def prog : Prog := ⟨[mainS], 0⟩
@@ -392,7 +392,7 @@ theorem tLoop_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z) (hh
 /-- The recorded output: `[m, kk]`, the largest exponent `kk < t` with an exact root. -/
 def Ainv (n : ℤ) (nn t : ℕ) (A : List ℤ) : Prop :=
   ∃ (m : ℤ) (kk : ℕ), A = [m, kk] ∧ 1 ≤ kk ∧
-    (1 ≤ n → m ^ kk = n ∧ ∀ k' a : ℕ, 2 ≤ k' → k' < t → a ^ k' = nn → k' ≤ kk)
+    (1 ≤ n → 0 ≤ m ∧ m ^ kk = n ∧ ∀ k' a : ℕ, 2 ≤ k' → k' < t → a ^ k' = nn → k' ≤ kk)
 
 theorem hh_facts {bb t : ℕ} (hbb : 1 ≤ bb) (ht2 : 2 ≤ t) (htb : t ≤ bb + 1) :
     1 ≤ (bb + t - 1) / t ∧ (bb + t - 1) / t ≤ bb ∧ bb ≤ (bb + t - 1) / t * t ∧
@@ -545,7 +545,7 @@ theorem step_rec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hnn : (nn : ℤ) = n) (hn1 : 1 
       · refine ⟨hF, ⟨xs, t, ?_, by omega, ?_⟩⟩
         · simp [evalE, getSc_enc hb.zero, hA, h6, hF.2.2.1]
         · intro _
-          refine ⟨?_, ?_⟩
+          refine ⟨by positivity, ?_, ?_⟩
           · rw [← hnn]; exact_mod_cast h1
           · intro k' a _ hk' ha; omega
   · refine (specSkipR (N := N) (Lo := 2) (Z := Z) (procs := procs)
@@ -558,10 +558,10 @@ theorem step_rec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hnn : (nn : ℤ) = n) (hn1 : 1 
       intro h; apply hq
       rw [h8, h6, hF.1, ← hnn]; exact_mod_cast h
     obtain ⟨m, kk, hAm, hkk, hm⟩ := hA
-    refine ⟨r, A, rfl, hb, hF, m, kk, hAm, hkk, fun hn => ⟨(hm hn).1, ?_⟩⟩
+    refine ⟨r, A, rfl, hb, hF, m, kk, hAm, hkk, fun hn => ⟨(hm hn).1, (hm hn).2.1, ?_⟩⟩
     intro k' a hk2 hk' ha
     rcases Nat.lt_succ_iff_lt_or_eq.1 hk' with hl | he'
-    · exact (hm hn).2 k' a hk2 hl ha
+    · exact (hm hn).2.2 k' a hk2 hl ha
     · subst he'; exact (root_unique h1 h2 hne ha).elim
 
 /-- The test of one exponent `t ∈ [2, b + 1]`. -/
@@ -713,6 +713,187 @@ theorem bLoop_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z)
       · simpa using h2
     exact spec_seq ha hb2 |>.mono (fun _ h => h) (fun _ h => h) le_rfl (by simp)
 
+/-- The loop over the exponents `2 ≤ t ≤ b + 1`. -/
+theorem kLoop_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z)
+    (hbb : bb = Nat.size n.toNat) :
+    Spec procs kLoop (Pr N 2 Z fun r A => r 0 = n ∧ r 1 = bb ∧ A = [n, 1])
+      (fun fr => Ainv n n.toNat (bb + 2) (fr.getAr 0))
+      (Cs N 2 Z + ((bb + 2 - 2) * (Cs N 2 Z + (Cs N 2 Z * (40 * bb + 40) + Cs N 2 Z)) +
+        Cs N 2 Z)) (Fb N 2 Z) := by
+  have hbZ : 2 * bb + 4 ≤ Z := (two_bb_le bb).trans hZb
+  refine specForR (v := 3) (lo := C 2) (hi := .add (V 1) (C 2)) 2 (bb + 2) (KInv n n.toNat bb)
+    hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes]) (by simp [Expr.SmallK])
+    (by simp [Expr.nodes]) (by omega) (by omega) ?_ ?_ ?_ ?_
+  · rintro fr ⟨r, A, rfl, hb, h0, h1, hA⟩
+    refine ⟨r, A, rfl, hb, by simp [evalE], by simpa using h0, by simpa using h1, by simp, ?_⟩
+    refine ⟨n, 1, hA, le_rfl, fun h1 => ⟨by omega, pow_one _, ?_⟩⟩
+    intro k' a hk2 hk'; omega
+  · rintro t r A hb ⟨h0, h1, h3, hA⟩
+    refine ⟨h3, ?_⟩
+    simp [evalE, getSc_enc hb.zero, h1]
+  · intro t ht2 htb
+    have hbb1 : 1 ≤ bb := by omega
+    have hn0 : 0 < n.toNat := by
+      have := Nat.size_pos.1 (by omega : 0 < Nat.size n.toNat)
+      exact this
+    have hnn : ((n.toNat : ℕ) : ℤ) = n := Int.toNat_of_nonneg (by omega)
+    have hnb : n.toNat < 2 ^ bb := by rw [hbb]; exact Nat.lt_size_self _
+    exact kBody_spec hZ hN hnn hn0 hnb hZb ht2 (by omega)
+  · rintro r A hb ⟨h0, h1, h3, hA⟩
+    show Ainv n n.toNat (bb + 2) ((enc N r A).getAr 0)
+    rw [getAr_enc]; simpa using hA
+
+/-! ### Initialisation from the input frame -/
+
+/-- The registers of the input frame `⟨x, []⟩`, with register `11` cleared. -/
+def r0 (x : List ℤ) (i : ℕ) : ℤ := if i = 11 then 0 else x.getD i 0
+
+theorem sc_init (x : List ℤ) {N : ℕ} (hN : N = max 12 x.length) :
+    setPad x 11 0 0 = (List.range N).map (r0 x) := by
+  apply List.ext_getElem
+  · simp [length_setPad, hN, max_comm]
+  · intro j h1 h2
+    have h3 := getD_setPad x 11 0 0 j
+    rw [List.getElem?_eq_getElem h1] at h3
+    simp only [Option.getD_some] at h3
+    rw [h3]
+    simp only [List.getElem_map, List.getElem_range, r0, List.getD_eq_getElem?_getD]
+
+theorem bd_init (x : List ℤ) {N Z : ℕ} (hN : N = max 12 x.length) (hxZ : ∀ z ∈ x, |z| ≤ Z) :
+    Bd N 2 Z (r0 x) [] where
+  zero := by
+    intro i hi
+    have : x.length ≤ i := by omega
+    have hne : i ≠ 11 := by omega
+    simp only [r0, if_neg hne]
+    exact List.getD_eq_default _ _ this
+  sb := by
+    intro i
+    simp only [r0]
+    split_ifs
+    · simp
+    · by_cases hi : i < x.length
+      · rw [List.getD_eq_getElem _ _ hi]; exact hxZ _ (List.getElem_mem hi)
+      · rw [List.getD_eq_default _ _ (by omega)]; simp
+  Al := by simp
+  Ab := by simp
+
+theorem size_sc_le {N Z : ℕ} (fr : Frame) (har : fr.ar = []) (hsl : fr.sc.length ≤ N)
+    (hsb : ∀ z ∈ fr.sc, |z| ≤ Z) : fr.size ≤ Fb N 2 Z := by
+  have h := Frame.listSize_le fr.sc (Nat.size Z) (fun z hz => bitlen_le_size' (hsb z hz))
+  unfold Frame.size Fb
+  rw [har]
+  simp only [List.map_nil, List.sum_nil, Nat.add_zero]
+  calc Frame.listSize fr.sc ≤ fr.sc.length * (Nat.size Z + 1) + 1 := h
+    _ ≤ (N + 2 + 2) * (Nat.size Z + 1) := by nlinarith
+
+theorem init_spec (x : List ℤ) {N Z : ℕ} (hN : N = max 12 x.length) (hxZ : ∀ z ∈ x, |z| ≤ Z) :
+    Spec procs (.seq (.assign 11 (C 0)) (.clear 0)) (fun fr => fr = ⟨x, []⟩)
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = []) (Cs N 2 Z + Cs N 2 Z) (Fb N 2 Z) := by
+  have hb := bd_init x hN hxZ
+  have hsc := sc_init x hN
+  have hf1 : (⟨x, []⟩ : Frame).setSc 11 0 = ⟨(List.range N).map (r0 x), []⟩ := by
+    simp [Frame.setSc, hsc]
+  have hsz1 : ((⟨x, []⟩ : Frame).setSc 11 0).size ≤ Fb N 2 Z := by
+    rw [hf1]
+    apply size_sc_le _ rfl (by simp [hN])
+    intro z hz
+    obtain ⟨i, -, rfl⟩ := List.mem_map.1 hz
+    exact hb.sb i
+  have h1 : Spec procs (.assign 11 (C 0)) (fun fr => fr = ⟨x, []⟩)
+      (fun fr => fr = ⟨(List.range N).map (r0 x), []⟩) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply spec_assign
+    rintro fr rfl
+    have hs0 : (⟨x, []⟩ : Frame).size ≤ Fb N 2 Z := by
+      apply size_sc_le _ rfl (by simp [hN])
+      exact hxZ
+    refine ⟨by simpa [evalE] using hf1, ?_, hs0, by simpa [evalE] using hsz1⟩
+    have : costE (⟨x, []⟩ : Frame) (C 0) = 1 := by simp [costE, bitlen]
+    rw [this]
+    unfold Cs
+    omega
+  have h2 : Spec procs (.clear 0) (fun fr => fr = ⟨(List.range N).map (r0 x), []⟩)
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = []) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply spec_clear
+    rintro fr rfl
+    have hs0 : (⟨(List.range N).map (r0 x), []⟩ : Frame).size ≤ Fb N 2 Z := by
+      rw [← hf1]; exact hsz1
+    refine ⟨⟨r0 x, [], by simp [Frame.setAr, setPad, enc], hb, by simp [r0], rfl⟩, ?_, hs0, ?_⟩
+    · unfold Cs; omega
+    · have : (⟨(List.range N).map (r0 x), []⟩ : Frame).setAr 0 [] = enc N (r0 x) [] := by
+        simp [Frame.setAr, setPad, enc]
+      rw [this]; exact hb.reg.size_le
+  have := spec_seq h1 h2
+  rwa [max_self] at this
+
+theorem main_spec (x : List ℤ) {N Z bb : ℕ} (hN : N = max 12 x.length)
+    (hxZ : ∀ z ∈ x, |z| ≤ Z) (hZb : 4 ^ (bb + 1) ≤ Z)
+    (hbb : bb = Nat.size (x.getD 0 0).toNat) :
+    Spec procs mainS (fun fr => fr = ⟨x, []⟩)
+      (fun fr => Ainv (x.getD 0 0) (x.getD 0 0).toNat (bb + 2) (fr.getAr 0))
+      (Cs N 2 Z * (100 * (bb + 1) ^ 2)) (Fb N 2 Z) := by
+  have hZ : ZOk 2 Z := by
+    have := two_bb_le bb
+    exact ⟨by omega, by omega⟩
+  have hN12 : 12 ≤ N := by omega
+  have hp1 : Spec procs (.push 0 (V 0))
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = [])
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = [x.getD 0 0]) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply specPushR hZ (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+    rintro r A hb ⟨h0, hA⟩
+    have : evalE (enc N r A) (V 0) = x.getD 0 0 := by simp [evalE, getSc_enc hb.zero, h0]
+    rw [this]
+    refine ⟨by rw [← h0]; exact hb.sb 0, by simp [hA], h0, by simp [hA]⟩
+  have hp2 : Spec procs (.push 0 (C 1))
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = [x.getD 0 0])
+      (Pr N 2 Z fun r A => r 0 = x.getD 0 0 ∧ A = [x.getD 0 0, 1]) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply specPushR hZ (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+    rintro r A hb ⟨h0, hA⟩
+    refine ⟨by have := hZ.1; simp [evalE]; omega, by simp [hA], h0, by simp [hA, evalE]⟩
+  have hb := bLoop_spec (procs := procs) (n := x.getD 0 0) hZ hN12 hZb hbb
+  have hk := kLoop_spec (procs := procs) (n := x.getD 0 0) hZ hN12 hZb hbb
+  have hall := spec_seq (init_spec (procs := procs) x hN hxZ)
+    (spec_seq hp1 (spec_seq hp2 (spec_seq hb hk)))
+  simp only [max_self] at hall
+  refine hall.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl
+  generalize Cs N 2 Z = X
+  simp only [Nat.add_sub_cancel]
+  nlinarith [Nat.zero_le (X * bb), Nat.zero_le (X * bb * bb), Nat.zero_le X]
+
 end BitSteps
+
+/-! ### The final statement -/
+
+section Final
+
+open Real
+
+theorem size_four_pow (bb : ℕ) : Nat.size (4 ^ (bb + 1)) = 2 * bb + 3 := by
+  rw [← two_pow_four bb, Nat.size_pow]
+
+theorem wordW_four_pow (bb : ℕ) : wordW (4 ^ (bb + 1)) ≤ 64 * (2 * bb + 3) + 1 := by
+  unfold wordW
+  have h1 : 4 ^ (bb + 1) + 1 ≤ 2 ^ (2 * bb + 3) := by
+    rw [← two_pow_four bb]
+    have : 2 ^ (2 * bb + 3) = 2 * 2 ^ (2 * bb + 2) := by rw [pow_succ]; ring
+    have := Nat.one_le_two_pow (n := 2 * bb + 2)
+    omega
+  have h2 : (4 ^ (bb + 1) + 1) ^ 64 ≤ 2 ^ (64 * (2 * bb + 3)) := by
+    calc (4 ^ (bb + 1) + 1) ^ 64 ≤ (2 ^ (2 * bb + 3)) ^ 64 := Nat.pow_le_pow_left h1 64
+      _ = _ := by rw [← pow_mul, mul_comm]
+  exact Nat.size_le.2 (h2.trans_lt (Nat.pow_lt_pow_right (by norm_num) (by omega)))
+
+theorem Cs_four_pow (bb : ℕ) : Cs 12 2 (4 ^ (bb + 1)) ≤ 10 ^ 8 * (bb + 1) ^ 2 := by
+  have h1 := wordW_four_pow bb
+  unfold Cs Fb
+  rw [size_four_pow]
+  set W := wordW (4 ^ (bb + 1))
+  have hq : (W + 1) ^ 2 ≤ (200 * (bb + 1)) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+  nlinarith [Nat.zero_le bb]
+
+theorem Fb_four_pow (bb : ℕ) : Fb 12 2 (4 ^ (bb + 1)) = 32 * bb + 64 := by
+  unfold Fb; rw [size_four_pow]; ring
+
+end Final
 
 end IntegerFactorization.Leaf.PerfPow
