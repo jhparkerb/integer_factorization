@@ -94,7 +94,76 @@ theorem mulExpQ_nat_mem (P m : ℕ) (x : ℚ) (hx : x ≤ 0) :
 /-- `E_q`: the `√q` is replaced by `sqrtEight`. -/
 theorem E_mem (P q : ℕ) (hq : 0 < q) (x : ℚ) :
     (mulExpQ (P + 2) (sqrtEight P q) x : ℝ) ∈ expWin P (log (sqrt q / 8) + (x : ℝ)) := by
-  sorry
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have hw1 : (1 : ℝ) ≤ sqrt q := by simpa using Real.sqrt_le_sqrt hq1
+  have h2k : (0 : ℝ) < 2 ^ (P + 10) := by positivity
+  have hsq : sqrt ((q * 4 ^ (P + 10) : ℕ) : ℝ) = sqrt q * 2 ^ (P + 10) := by
+    have : ((q * 4 ^ (P + 10) : ℕ) : ℝ) = q * (2 ^ (P + 10)) ^ 2 := by
+      push_cast; rw [← pow_mul, mul_comm (P + 10) 2, pow_mul]; norm_num
+    rw [this, Real.sqrt_mul (by positivity), Real.sqrt_sq h2k.le]
+  have hs1 := Real.nat_sqrt_le_real_sqrt (a := q * 4 ^ (P + 10))
+  have hs2 := Real.real_sqrt_lt_nat_sqrt_succ (a := q * 4 ^ (P + 10))
+  rw [hsq] at hs1 hs2
+  set s : ℝ := ((Nat.sqrt (q * 4 ^ (P + 10)) : ℕ) : ℝ) with hs
+  have hcq : ((sqrtEight P q : ℚ) : ℝ) = s / (8 * 2 ^ (P + 10)) := by
+    unfold sqrtEight; push_cast; rfl
+  have hcpos : (0 : ℝ) < s / (8 * 2 ^ (P + 10)) := by
+    have : (0 : ℝ) < s := by
+      have : 0 < Nat.sqrt (q * 4 ^ (P + 10)) :=
+        Nat.sqrt_pos.2 (Nat.mul_pos hq (by positivity))
+      rw [hs]; exact_mod_cast this
+    positivity
+  have hcQ : (0 : ℚ) < sqrtEight P q := by
+    have : (0 : ℝ) < ((sqrtEight P q : ℚ) : ℝ) := by rw [hcq]; exact hcpos
+    exact_mod_cast this
+  have hm := mulExpQ_mem (P + 2) hcQ x
+  set c : ℝ := s / (8 * 2 ^ (P + 10)) with hc
+  have hmem := hm
+  rw [hcq] at hmem
+  have hup : c ≤ sqrt q / 8 := by
+    rw [hc, div_le_iff₀ (by positivity)]; nlinarith
+  have hlo : sqrt q / 8 * (1 - (2 : ℝ)⁻¹ ^ (P + 10)) ≤ c := by
+    rw [hc, le_div_iff₀ (by positivity)]
+    have : (2 : ℝ)⁻¹ ^ (P + 10) * 2 ^ (P + 10) = 1 := by
+      rw [← mul_pow]; norm_num
+    have e : sqrt q / 8 * (1 - (2 : ℝ)⁻¹ ^ (P + 10)) * (8 * 2 ^ (P + 10)) =
+        sqrt q * 2 ^ (P + 10) - sqrt q * ((2 : ℝ)⁻¹ ^ (P + 10) * 2 ^ (P + 10)) := by ring
+    rw [e, this]; linarith
+  have hηe : (2 : ℝ)⁻¹ ^ (P + 2) + (2 : ℝ)⁻¹ ^ (P + 10) ≤ (2 : ℝ)⁻¹ ^ P := by
+    have h1 : (2 : ℝ)⁻¹ ^ (P + 2) = (2 : ℝ)⁻¹ ^ P / 4 := by rw [pow_add]; norm_num; ring
+    have h2 : (2 : ℝ)⁻¹ ^ (P + 10) ≤ (2 : ℝ)⁻¹ ^ P / 4 := by
+      rw [pow_add]
+      have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ P := by positivity
+      nlinarith [this]
+    have h0 : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ P := by positivity
+    linarith
+  have hex := exp_pos (x : ℝ)
+  have hlogc : exp (log c + (x : ℝ)) = c * exp x := by
+    rw [exp_add, exp_log (by simpa [hc] using hcpos)]
+  have hV : exp (log (sqrt q / 8) + (x : ℝ)) = sqrt q / 8 * exp x := by
+    rw [exp_add, exp_log (by positivity)]
+  simp only [expWin, Set.mem_Icc] at hmem ⊢
+  rw [hlogc] at hmem
+  rw [hV]
+  have η0 : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ P := by positivity
+  have η1 : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (P + 2) := by positivity
+  have η2 : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (P + 10) := by positivity
+  have η3 : (2 : ℝ)⁻¹ ^ (P + 10) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have η4 : (2 : ℝ)⁻¹ ^ (P + 2) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  obtain ⟨hl, hu⟩ := hmem
+  set F : ℝ := ((mulExpQ (P + 2) (sqrtEight P q) x : ℕ) : ℝ) with hF
+  set V : ℝ := sqrt q / 8 * exp x with hVdef
+  have hV0 : 0 < V := by positivity
+  have hcv : c * exp x ≤ V := by rw [hVdef]; exact mul_le_mul_of_nonneg_right hup hex.le
+  have hcv2 : V * (1 - (2 : ℝ)⁻¹ ^ (P + 10)) ≤ c * exp x := by
+    rw [hVdef]
+    calc sqrt q / 8 * exp x * (1 - (2 : ℝ)⁻¹ ^ (P + 10))
+        = (sqrt q / 8 * (1 - (2 : ℝ)⁻¹ ^ (P + 10))) * exp x := by ring
+      _ ≤ c * exp x := mul_le_mul_of_nonneg_right hlo hex.le
+  constructor
+  · nlinarith [mul_nonneg η1 (sub_nonneg.2 hcv), mul_nonneg η1 η2, mul_nonneg hV0.le η1,
+      mul_nonneg hV0.le η2, mul_nonneg η1 hV0.le]
+  · nlinarith [mul_nonneg η1 (sub_nonneg.2 hcv), mul_nonneg hV0.le η0, mul_nonneg hV0.le η1]
 
 /-! ### Error bounds of the scalars (real analysis) -/
 
@@ -129,6 +198,41 @@ theorem L1q_err :
   sorry
 
 end scalars
+
+theorem r30_dyadic (X : ℕ) : IsDyadic 30 (r30 X) := by
+  unfold IsDyadic r30
+  rw [div_mul_cancel₀ _ (by positivity)]
+  exact Rat.den_natCast _
+
+theorem r30_nonneg (X : ℕ) : 0 ≤ r30 X := by unfold r30; positivity
+
+theorem r30_err (X : ℕ) : |((r30 X : ℚ) : ℝ) - (X : ℝ) / 2 ^ 64| ≤ (2 : ℝ)⁻¹ ^ 30 := by
+  have h1 : ((X / 2 ^ 34 : ℕ) : ℝ) ≤ (X : ℝ) / 2 ^ 34 := by
+    calc ((X / 2 ^ 34 : ℕ) : ℝ) ≤ (X : ℝ) / ((2 ^ 34 : ℕ) : ℝ) := Nat.cast_div_le
+      _ = (X : ℝ) / 2 ^ 34 := by norm_num
+  have h2 : (X : ℝ) / 2 ^ 34 < ((X / 2 ^ 34 : ℕ) : ℝ) + 1 := by
+    have := Nat.lt_div_mul_add (a := X) (b := 2 ^ 34) (by norm_num)
+    have h : (X : ℝ) < ((X / 2 ^ 34 : ℕ) : ℝ) * 2 ^ 34 + 2 ^ 34 := by exact_mod_cast this
+    rw [div_lt_iff₀ (by positivity)]; nlinarith
+  have e : ((r30 X : ℚ) : ℝ) = ((X / 2 ^ 34 : ℕ) : ℝ) / 2 ^ 30 := by unfold r30; push_cast; ring
+  rw [e, abs_le]
+  have hp : (2 : ℝ)⁻¹ ^ 30 = 1 / 2 ^ 30 := by rw [inv_pow]; simp
+  rw [hp]
+  constructor
+  · have : (X : ℝ) / 2 ^ 64 = ((X : ℝ) / 2 ^ 34) / 2 ^ 30 := by ring
+    rw [this]
+    have : ((X : ℝ) / 2 ^ 34) / 2 ^ 30 < (((X / 2 ^ 34 : ℕ) : ℝ) + 1) / 2 ^ 30 :=
+      div_lt_div_of_pos_right h2 (by positivity)
+    have h3 : (((X / 2 ^ 34 : ℕ) : ℝ) + 1) / 2 ^ 30 =
+        ((X / 2 ^ 34 : ℕ) : ℝ) / 2 ^ 30 + 1 / 2 ^ 30 := by
+      ring
+    linarith
+  · have : (X : ℝ) / 2 ^ 64 = ((X : ℝ) / 2 ^ 34) / 2 ^ 30 := by ring
+    rw [this]
+    have : ((X / 2 ^ 34 : ℕ) : ℝ) / 2 ^ 30 ≤ ((X : ℝ) / 2 ^ 34) / 2 ^ 30 :=
+      div_le_div_of_nonneg_right h1 (by positivity)
+    have : (0 : ℝ) ≤ 1 / 2 ^ 30 := by positivity
+    linarith
 
 /-- **The ideal record satisfies `Params.Spec`** (Definition 2.7 with windowed approximations). -/
 theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
