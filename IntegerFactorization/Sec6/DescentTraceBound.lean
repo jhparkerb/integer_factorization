@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.DescentTrace
+import IntegerFactorization.Sec6.DescentTraceBase
 
 /-!
 # Lemma 4.6(1): the trace bookkeeping
