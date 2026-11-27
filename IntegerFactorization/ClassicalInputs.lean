@@ -285,12 +285,9 @@ def QuadIsoOfDzetaEq : Prop :=
     (∀ s : ℂ, s ≠ 1 → dzeta F₁ s = dzeta F₂ s) → Nonempty (F₁ ≃ₐ[ℚ] F₂)
 
 /-- **C14** — quadratic Dedekind–Kummer, unramified case. For an odd prime `𝔭` of `𝓞_K`,
-`u ∈ 𝓞_K ∖ 𝔭` and `L = K(z)`, `z² = u`, of degree `2`, `𝔭` is inert in `L` iff `u` is a
-non-square modulo `𝔭`.
-
-WARNING (to be fixed by the owner): as stated there is no hypothesis that `u` is a non-square in
-`K`, so `z` may lie in `K`; then (e.g. `K = ℚ`, `L = ℚ(i)`, `u = 1`, `𝔭 = (3)`) the statement is
-false. The standard theorem needs `K(z) = L`, i.e. `u` a non-square of `K`.
+`u ∈ 𝓞_K ∖ 𝔭` not a square in `K`, and `L = K(z)`, `z² = u`, of degree `2`, `𝔭` is inert in `L`
+iff `u` is a non-square modulo `𝔭`. (The hypothesis that `u` is a non-square in `K` is what makes
+`L = K(z)`; without it `z ∈ K` is possible and the statement fails, e.g. `K = ℚ`, `u = 1`.)
 
 Citation: Marcus, *Number Fields*, Ch. 3, Theorem 27 (verified; `X² − u` irreducible mod `𝔭`
 iff `u` is a non-square, and `𝓞_K[z]` has index prime to `𝔭` since `disc = 4u` is a `𝔭`-unit);
@@ -298,6 +295,7 @@ Neukirch, Ch. I, Prop. 8.3 (number unverified); Cohen, GTM 138, Thm 4.8.13 (unve
 def InertIffNonsquare : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal], (2 : 𝓞 K) ∉ 𝔭 → ∀ (u : 𝓞 K), u ∉ 𝔭 →
+    (¬ ∃ w : K, w ^ 2 = (u : K)) →
     Module.finrank K L = 2 → ∀ z : L, z ^ 2 = algebraMap K L (u : K) →
     ((𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime ↔ ¬ ∃ w : 𝓞 K, w ^ 2 - u ∈ 𝔭)
 
@@ -404,8 +402,8 @@ structure ClassicalInputs : Prop where
   absDiscrPowLe : AbsDiscrPowLe
   /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus Thm 43, Cor. 5). -/
   quadIsoOfDzetaEq : QuadIsoOfDzetaEq
-  /-- C14: inert iff non-square mod `𝔭` (Marcus Ch. 3, Thm 27); see the WARNING on
-  `InertIffNonsquare`. -/
+  /-- C14: for `u` a non-square in `K`, inert iff `u` non-square mod `𝔭` (Marcus Ch. 3,
+  Thm 27). -/
   inertIffNonsquare : InertIffNonsquare
   /-- C15: odd valuation implies not inert (Marcus Ch. 3, Thm 21 + Eisenstein). -/
   notInertOfOddOrd : NotInertOfOddOrd
