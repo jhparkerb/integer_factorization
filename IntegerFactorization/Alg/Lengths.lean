@@ -1,5 +1,6 @@
 import IntegerFactorization.Prop23
 import IntegerFactorization.Prop25
+import IntegerFactorization.Alg.ClassBound
 
 /-!
 # Proposition 2.5 — monogenic length valuations and square-obstruction dimension
@@ -389,6 +390,62 @@ def VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (c : ℕ) : Sub
 /-- `V/(K^×)²` for a subgroup `V ≤ K^×` containing the squares. -/
 abbrev modSquares (V : Subgroup Kˣ) : Type := V ⧸ (sqSub Kˣ).subgroupOf V
 
+/-! ### P2.5(2) assembly (`paper.txt:4336–4390`, PDF pp. 52–53) -/
+
+namespace Lengths
+
+open ClassBound IsDedekindDomain
+
+/-- For `𝔓 = v` over `p ∤ Δ̃`, `l_{𝔓∩A}` on `K^×` is `ord_𝔓` (P2.5(1) and `ord_eq_ordO`). -/
+theorem lenK_eq_ordO (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) (hp : p.Prime) (hd : ¬ (p : ℤ) ∣ discTilde θ)
+    (hpv : (p : 𝓞 K) ∈ v.asIdeal) (hmax : (v.asIdeal.comap (monoOrder θ).val).IsMaximal)
+    {x : K} (hx : x ≠ 0) :
+    lenK θ _ hmax.isPrime x = ordO v x := by
+  sorry
+
+/-- Elements of `V_A` have even `ord_𝔓` at every `𝔓` over a prime `p ∤ Δ̃`. -/
+theorem even_ordO_of_mem_VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    {x : Kˣ} (hx : x ∈ VA θ hθ 1) (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) (hp : p.Prime)
+    (hd : ¬ (p : ℤ) ∣ discTilde θ) (hpv : (p : 𝓞 K) ∈ v.asIdeal) : Even (ordO v (x : K)) := by
+  sorry
+
+/-- `S_Δ̃ = {𝔓 : 𝔓 ∣ Δ̃ 𝓞_K}`. -/
+def Sbad (θ : 𝓞 K) : Set (HeightOneSpectrum (𝓞 K)) :=
+  {v | ∃ p : ℕ, p.Prime ∧ (p : ℤ) ∣ discTilde θ ∧ (p : 𝓞 K) ∈ v.asIdeal}
+
+/-- `|S_Δ̃| ≤ d ω(|Δ̃|)` (`paper.txt:4340`). -/
+theorem Sbad_card (θ : 𝓞 K) (hD : discTilde θ ≠ 0) :
+    (Sbad θ).Finite ∧
+    (Sbad θ).ncard ≤ Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card := by
+  sorry
+
+/-- `x ↦ (ord_𝔓(x) mod 2)_{𝔓 ∈ S_Δ̃}`. -/
+noncomputable def parMap (θ : 𝓞 K) : Kˣ →* Multiplicative (Sbad θ → ZMod 2) where
+  toFun x := Multiplicative.ofAdd fun v => ((ordO v.1 (x : K) : ℤ) : ZMod 2)
+  map_one' := by
+    ext v; simp [ordO, FractionalIdeal.count_one]
+  map_mul' x y := by
+    ext v
+    rw [toAdd_mul, Units.val_mul]
+    simp only [toAdd_ofAdd, Pi.add_apply]
+    rw [ordO_mul v.1 x.ne_zero y.ne_zero, Int.cast_add]
+
+/-- The final numeric step: `2^{d ω} · h_K · 2^d ≤ 2^{2d log₂(|Δ̃|+4)+d}` given
+`2^ω ≤ |Δ̃|` and `h_K ≤ √|Δ̃|^{d+1}`. -/
+theorem final_arith (d ω : ℕ) (hd : 1 ≤ d) (D h : ℝ) (hD : 1 ≤ D) (hω : (2 : ℝ) ^ ω ≤ D)
+    (hh : h ≤ √D ^ (d + 1)) (hh0 : 0 ≤ h) :
+    (2 : ℝ) ^ (d * ω) * h * 2 ^ d ≤ 2 ^ (2 * d * Real.logb 2 (D + 4) + d) := by
+  sorry
+
+/-- `2^{ω(n)} ≤ n`. -/
+theorem two_pow_card_primeFactors_le {n : ℕ} (hn : n ≠ 0) : 2 ^ n.primeFactors.card ≤ n := by
+  sorry
+
+end Lengths
+
+open ClassBound
+
 /-- **P2.5(2)** `(K^×)² ⊆ V_A` and `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃| + 4) + d`, stated as
 `#(V_A/(K^×)²) ≤ 2^{2d log₂(|Δ̃|+4) + d}`. -/
 theorem prop_2_5_2 (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
@@ -396,6 +453,119 @@ theorem prop_2_5_2 (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     (Nat.card (modSquares (VA θ hθ 1)) : ℝ) ≤
       2 ^ (2 * Module.finrank ℚ K * Real.logb 2 (|(discTilde θ : ℝ)| + 4) +
         Module.finrank ℚ K) := by
-  sorry
+  classical
+  have hsq : sqSub Kˣ ≤ VA θ hθ 1 := by
+    intro x hx 𝔭 h𝔭 _
+    obtain ⟨z, rfl⟩ := mem_sqSub.mp hx
+    rw [Units.val_pow_eq_pow_val, pow_two, lenK_mul θ hθ 𝔭 h𝔭 _ _ z.ne_zero z.ne_zero]
+    exact ⟨_, rfl⟩
+  refine ⟨hsq, ?_⟩
+  have hDK := abs_discr_le θ hθ
+  have hD0 : discTilde θ ≠ 0 := by
+    intro h
+    unfold discTilde at h
+    rw [h, abs_zero, abs_nonpos_iff] at hDK
+    exact NumberField.discr_ne_zero K hDK
+  obtain ⟨hSfin, hScard⟩ := Sbad_card θ hD0
+  haveI : Finite (Sbad θ) := hSfin.to_subtype
+  set sq := sqSub Kˣ with hsq_def
+  set VA1 := VA θ hθ 1 with hVA1
+  set W1 : Subgroup Kˣ := VA1 ⊓ (parMap θ).ker with hW1
+  set W2 : Subgroup Kˣ := (clMap (K := K)).ker.map (VO K).subtype with hW2
+  have hsqW2 : sq ≤ W2 := by
+    intro x hx
+    obtain ⟨z, rfl⟩ := mem_sqSub.mp hx
+    exact ⟨⟨z ^ 2, sq_mem_VO z⟩, clMap_sq z, rfl⟩
+  have hW2VO : W2 ≤ VO K := Subgroup.map_subtype_le _
+  have hsqW1 : sq ≤ W1 := by
+    intro x hx
+    refine ⟨hsq hx, ?_⟩
+    obtain ⟨z, rfl⟩ := mem_sqSub.mp hx
+    change parMap θ (z ^ 2) = 1
+    ext v
+    show (((ordO v.1 ((z ^ 2 : Kˣ) : K)) : ℤ) : ZMod 2) = 0
+    rw [Units.val_pow_eq_pow_val, pow_two, ordO_mul v.1 z.ne_zero z.ne_zero, ← two_mul,
+      Int.cast_mul]
+    exact mul_eq_zero_of_left (by decide) _
+  have hW1VO : W1 ≤ VO K := by
+    rintro x ⟨hxA, hxk⟩ v
+    by_cases hv : v ∈ Sbad θ
+    · have h0 := congrFun (congrArg Multiplicative.toAdd (MonoidHom.mem_ker.mp hxk)) ⟨v, hv⟩
+      simp only [parMap, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, toAdd_one,
+        Pi.zero_apply] at h0
+      exact even_iff_two_dvd.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
+    · obtain ⟨p, hp, hpv⟩ := exists_prime_mem v
+      exact even_ordO_of_mem_VA θ hθ hxA v p hp (fun h => hv ⟨p, hp, h, hpv⟩) hpv
+  -- `[W₂ : (K^×)²] ≤ 2^d`
+  obtain ⟨T, hTcard, hT⟩ := units_cover K
+  obtain ⟨hcov0, hcov⟩ := relIndex_le_of_cover hsqW2
+    (T.image (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K))) (by
+      rintro g ⟨⟨g', hg'⟩, hker, rfl⟩
+      obtain ⟨u, z, hz⟩ := exists_unit_of_clMap ⟨g', hg'⟩ hker
+      obtain ⟨t, ht, w, rfl⟩ := hT u
+      refine ⟨Units.map _ t, Finset.mem_image_of_mem _ ht, mem_sqSub.mpr
+        ⟨Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K) w * z, ?_⟩⟩
+      simp only [Subgroup.coe_subtype] at hz ⊢
+      rw [hz, map_mul, map_pow]
+      rw [mul_pow]; group)
+  -- `[V_𝓞 : W₂] ≤ h_K`
+  obtain ⟨hcl0, hcl⟩ := relIndex_ker_le (VO K) (clMap (K := K))
+  -- `[V_A : W₁] ≤ 2^{|S|}`
+  obtain ⟨hpar0, hpar⟩ := relIndex_ker_le VA1 ((parMap θ).comp VA1.subtype)
+  have hW1eq : (((parMap θ).comp VA1.subtype).ker).map VA1.subtype = W1 := by
+    ext x
+    simp only [Subgroup.mem_map, MonoidHom.mem_ker, MonoidHom.coe_comp, Subgroup.coe_subtype,
+      Function.comp_apply, hW1, Subgroup.mem_inf]
+    constructor
+    · rintro ⟨y, hy, rfl⟩; exact ⟨y.2, hy⟩
+    · rintro ⟨h1, h2⟩; exact ⟨⟨x, h1⟩, h2, rfl⟩
+  rw [hW1eq] at hpar0 hpar
+  have hVO : sq.relIndex (VO K) = sq.relIndex W2 * W2.relIndex (VO K) :=
+    (Subgroup.relIndex_mul_relIndex sq W2 (VO K) hsqW2 hW2VO).symm
+  have hVO0 : sq.relIndex (VO K) ≠ 0 := by rw [hVO]; exact mul_ne_zero hcov0 hcl0
+  have hW1le : sq.relIndex W1 ≤ sq.relIndex (VO K) := Subgroup.relIndex_le_of_le_right hW1VO hVO0
+  have hW10 : sq.relIndex W1 ≠ 0 := fun h => hVO0 (Subgroup.relIndex_eq_zero_of_le_right hW1VO h)
+  have hVA : sq.relIndex VA1 = sq.relIndex W1 * W1.relIndex VA1 :=
+    (Subgroup.relIndex_mul_relIndex sq W1 VA1 hsqW1 inf_le_left).symm
+  have hcard : Nat.card (modSquares VA1) = sq.relIndex VA1 := rfl
+  have hc0 : Nat.card (modSquares VA1) ≠ 0 := by
+    rw [hcard, hVA]; exact mul_ne_zero hW10 hpar0
+  refine ⟨Nat.finite_of_card_ne_zero hc0, ?_⟩
+  -- numeric bounds
+  have hClass : Nat.card (ClassGroup (𝓞 K)) = classNumber K := Nat.card_eq_fintype_card
+  have hMcard : Nat.card (Multiplicative (Sbad θ → ZMod 2)) = 2 ^ (Sbad θ).ncard := by
+    show Nat.card (Sbad θ → ZMod 2) = _
+    rw [Nat.card_fun, Nat.card_zmod, Nat.card_coe_set_eq]
+  have hTc : (T.image (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K))).card ≤
+      2 ^ Module.finrank ℚ K := (Finset.card_image_le).trans hTcard
+  have hnat : Nat.card (modSquares VA1) ≤
+      2 ^ (Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card) * classNumber K *
+        2 ^ Module.finrank ℚ K := by
+    rw [hcard, hVA]
+    calc sq.relIndex W1 * W1.relIndex VA1
+        ≤ (2 ^ Module.finrank ℚ K * classNumber K) *
+            2 ^ (Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card) := by
+          apply Nat.mul_le_mul
+          · refine hW1le.trans ?_
+            rw [hVO]
+            exact Nat.mul_le_mul (hcov.trans hTc) (hClass ▸ hcl)
+          · refine hpar.trans ?_
+            rw [hMcard]
+            exact Nat.pow_le_pow_right (by norm_num) hScard
+      _ = _ := by ring
+  have hd1 : 1 ≤ Module.finrank ℚ K := Module.finrank_pos
+  have hDabs : (1 : ℝ) ≤ |(discTilde θ : ℝ)| := by
+    rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hD0
+  have hω : (2 : ℝ) ^ (discTilde θ).natAbs.primeFactors.card ≤ |(discTilde θ : ℝ)| := by
+    rw [← Int.cast_abs, Int.abs_eq_natAbs]
+    exact_mod_cast two_pow_card_primeFactors_le (Int.natAbs_ne_zero.mpr hD0)
+  have hh : (classNumber K : ℝ) ≤ √|(discTilde θ : ℝ)| ^ (Module.finrank ℚ K + 1) := by
+    refine (classNumber_le K).trans (pow_le_pow_left₀ (Real.sqrt_nonneg _)
+      (Real.sqrt_le_sqrt ?_) _)
+    rw [← Int.cast_abs, ← Int.cast_abs]; exact_mod_cast hDK
+  calc (Nat.card (modSquares VA1) : ℝ)
+      ≤ (2 : ℝ) ^ (Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card) *
+          classNumber K * 2 ^ Module.finrank ℚ K := by exact_mod_cast hnat
+    _ ≤ _ := final_arith _ _ hd1 _ _ hDabs hω hh (Nat.cast_nonneg _)
 
 end IntegerFactorization
