@@ -1,0 +1,321 @@
+import IntegerFactorization.Sec6.Phase
+import IntegerFactorization.Params
+import IntegerFactorization.Sec3.Weight
+
+/-!
+# Tree invariants for the length bookkeeping of Step 4 (Lemma 5.1(1))
+
+Structure of the visited-node list of `DescentTree` (`Sec6/Descent.lean`):
+
+* every node pair `a = (a, b)` is primitive, `f_s(a) ≥ 1` on both sides, and the prime factors of
+  `f_s(a)` are `≤ Q₀` (`DescCtx.EntryOK`);
+* **parity balance** (the "each spawned child cancels the odd valuation" of `paper.txt:3934–3948`):
+  writing `lv_s(p, t, a) = v_p(f_s(a))` if `p ∣ f_s(a)` and `t ≡ c_{s,d} a b⁻¹ (mod p)` (the
+  degree-1 prime `𝔭₀ = (p, θ_s − t)` of `γ_s(a)`, Lemma 5.1(1)), and `0` otherwise, the output list
+  `l` of `AlgNode(ι, q, r_q)` satisfies, for every `p > B` prime with `p ∤ c_{s,d}`,
+  `∑_{nd ∈ l} lv_s(p, t, nd.a) ≡ [s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q] (mod 2)`;
+  the output of `DescentTree` is balanced to `0`.
+
+The invariants hold on every atom of positive mass (`coin` has no `true` atom of mass `0`).
+-/
+
+namespace IntegerFactorization
+
+open Real Phase
+
+/-! ### Generic lemmas -/
+
+theorem DOut.all_seqList_par {β γ I : Type} (l : List γ) {f : γ → Dist (DOut (List β))}
+    (H : I → Prop) (g : I → β → ℕ) (c : γ → I → ℕ)
+    (hf : ∀ x ∈ l, (f x).All (OkAll fun r => ∀ i, H i → ((r.map (g i)).sum) % 2 = c x i % 2)) :
+    (DOut.seqList l f).All
+      (OkAll fun r => ∀ i, H i → ((r.map (g i)).sum) % 2 = (l.map fun x => c x i).sum % 2) := by
+  induction l with
+  | nil =>
+    refine Dist.all_pure ?_
+    intro i _
+    simp
+  | cons x xs ih =>
+    refine DOut.all_bindD' (hf x List.mem_cons_self) fun r hr =>
+      DOut.all_bindD' (ih fun y hy => hf y (List.mem_cons_of_mem _ hy)) fun rs hrs =>
+        Dist.all_pure ?_
+    intro i hi
+    have h1 := hr i hi
+    have h2 := hrs i hi
+    show ((r ++ rs).map (g i)).sum % 2 = ((x :: xs).map fun x => c x i).sum % 2
+    rw [List.map_append, List.sum_append, List.map_cons, List.sum_cons]
+    omega
+
+theorem sum_indicator_nodup (l : List ℕ) (hl : l.Nodup) (p : ℕ) (φ : ℕ → Prop) (e : Prop) :
+    (l.map fun p' => if e ∧ p = p' ∧ φ p' then 1 else 0).sum =
+      if e ∧ p ∈ l ∧ φ p then 1 else 0 := by
+  classical
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have ih' := ih (List.nodup_cons.1 hl).2
+    have hal : a ∉ l := (List.nodup_cons.1 hl).1
+    rw [List.map_cons, List.sum_cons, ih']
+    by_cases he : e
+    · by_cases hpa : p = a
+      · subst hpa
+        simp [he, hal]
+      · simp [he, hpa, List.mem_cons]
+    · simp [he]
+
+theorem Dist.all_map_coin {α : Type} (p : ℝ) (w : α) {Q : α → Prop} (h : 0 < p → Q w) :
+    (Dist.map (fun b => if b then TrialStep.accept w else TrialStep.skip) (coin p)).All
+      (TAcc Q) := by
+  intro z hz
+  simp only [Dist.map, List.mem_map] at hz
+  obtain ⟨x, hx, rfl⟩ := hz
+  unfold coin at hx
+  split_ifs at hx with hp
+  · simp only [Dist.bernoulli, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl
+    · simpa [TAcc] using h hp
+    · simp [TAcc]
+  · simp only [Dist.pure, List.mem_singleton] at hx
+    subst hx
+    simp [TAcc]
+
+/-! ### Parameters: buckets -/
+
+namespace Params
+
+variable {P : Params}
+
+theorem ycap_le_Y (hP : P.Spec) (hL : LargeN P.N) {j : ℕ} (hj : j < P.J) :
+    P.ycap j ≤ P.Y (j + 1) := by
+  unfold Params.ycap
+  by_cases h : j + 2 ≤ P.J
+  · rw [min_eq_left h]
+    by_cases h2 : j + 2 < P.J
+    · exact (Params.Y_succ_lt hP hL (j := j + 1) h2).le
+    · have hJ : j + 2 = P.J := by omega
+      have e1 : P.Y (j + 2) = P.B := by rw [hJ]; exact Params.Y_of_ge hP hL le_rfl
+      have h3 := Params.two_B_lt hP hL
+      have h4 : P.J - 1 = j + 1 := by omega
+      rw [h4] at h3
+      have hB1 : 1 ≤ P.B := le_trans Nat.one_le_two_pow (Params.B_ge hP hL)
+      omega
+  · rw [min_eq_right (show P.J ≤ j + 2 by omega)]
+    have : P.J = j + 1 := by omega
+    exact le_of_eq (congrArg P.Y this)
+
+theorem exists_bucket (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
+    (hQ : q ≤ P.Q0) : ∃ j, j < P.J ∧ P.InBucket j q := by
+  classical
+  have hJ4 := Params.four_le_J hP hL
+  have hYJ : P.Y P.J = P.B := Params.Y_of_ge hP hL le_rfl
+  have hex : ∃ k, P.Y k < q := ⟨P.J, by rw [hYJ]; exact hBq⟩
+  obtain ⟨k, hk1, hkmin⟩ : ∃ k, P.Y k < q ∧ ∀ m < k, ¬ P.Y m < q :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun m hm => Nat.find_min hex hm⟩
+  have hkJ : k ≤ P.J := by
+    by_contra h
+    exact hkmin P.J (by omega) (by rw [hYJ]; exact hBq)
+  have hk0 : k ≠ 0 := by
+    intro h0
+    rw [h0, Params.Y_zero] at hk1
+    omega
+  refine ⟨k - 1, by omega, ?_, ?_⟩
+  · have : k - 1 + 1 = k := by omega
+    rw [this]; exact hk1
+  · exact not_lt.1 (hkmin (k - 1) (by omega))
+
+end Params
+
+/-! ### The invariants -/
+
+namespace DescCtx
+
+variable (X : DescCtx)
+
+open Classical in
+/-- `lv_s(p, t, a)`: the length at the prime `(p, θ_s − t)` of `γ_s(a)` (Lemma 5.1(1)). -/
+noncomputable def lv (s : Side) (p : ℕ) (t : ℤ) (w : ℤ × ℤ) : ℕ :=
+  if (p : ℤ) ∣ X.fs s w ∧
+      ((t : ℤ) : ZMod p) =
+        ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹
+  then (X.fs s w).natAbs.factorization p else 0
+
+/-- What the entries of a visited pair satisfy. -/
+structure EntryOK (w : ℤ × ℤ) : Prop where
+  cop : Int.gcd w.1 w.2 = 1
+  pos : ∀ s, 0 < X.fs s w
+  smooth : ∀ s, ∀ p ∈ (X.fs s w).natAbs.primeFactors, p ≤ X.C.P.Q0
+
+open Classical in
+/-- Pure arithmetic of one visited node: with the kids of `AlgNode` (primes of `C_s` in
+`(B, y(j)]` with odd valuation, `p ∤ c_{s,d}`), the length at `(s, p, t)` of the node plus the
+spawned children's claims is `≡ [s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q] (mod 2)`. -/
+theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.Prime) (hqy : yc < q)
+    (hdvd : (q : ℤ) ∣ X.fs ι w) (hqb : ¬ (q : ℤ) ∣ w.2)
+    (hlam : (q : ℤ) ∣ w.1 - (rq : ℤ) * w.2)
+    (hCpos : ∀ s, 0 < X.Cside ι q w s)
+    (hsm : ∀ s, ∀ p ∈ (X.Cside ι q w s).natAbs.primeFactors, p ≤ yc)
+    (act : Prop) (hact : ¬ act → yc ≤ B)
+    (s : Side) (p : ℕ) (t : ℤ) (hp : p.Prime) (hpB : B < p) (hpc : ¬ (p : ℤ) ∣ X.cds s) :
+    (X.lv s p t w +
+      (if act ∧ p ∈ childPrimes (X.Cside ι q w s) B yc (X.cds s) ∧
+        ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
+        then 1 else 0)) % 2 =
+      if s = ι ∧ p = q ∧ ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
+        then 1 else 0 := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have hcast : ((childRes p w : ℕ) : ZMod p) = (w.1 : ZMod p) * (w.2 : ZMod p)⁻¹ :=
+    ZMod.natCast_zmod_val _
+  have hCne : ∀ s, (X.Cside ι q w s).natAbs ≠ 0 := fun s => by
+    have := hCpos s; omega
+  have hfsι : X.fs ι w = (q : ℤ) * X.Cside ι q w ι := by
+    simp only [Cside, if_true]
+    exact (Int.mul_ediv_cancel' hdvd).symm
+  have hfs : ∀ s, s ≠ ι → X.fs s w = X.Cside ι q w s := fun s hs => by
+    simp [Cside, hs]
+  have hq0 : q ≠ 0 := hq.ne_zero
+  have hfac : ∀ s, (X.fs s w).natAbs.factorization p =
+      (if s = ι ∧ p = q then 1 else 0) + (X.Cside ι q w s).natAbs.factorization p := by
+    intro s
+    by_cases hs : s = ι
+    · have hfsq : X.fs s w = (q : ℤ) * X.Cside ι q w s := by rw [hs]; exact hfsι
+      rw [hfsq, Int.natAbs_mul, Int.natAbs_natCast,
+        Nat.factorization_mul hq0 (hCne s), Finsupp.add_apply, hq.factorization,
+        Finsupp.single_apply]
+      by_cases hpq : p = q
+      · rw [if_pos hpq.symm, if_pos ⟨hs, hpq⟩]
+      · rw [if_neg (fun h => hpq h.symm), if_neg (fun h => hpq h.2)]
+    · rw [hfs s hs, if_neg (fun h => hs h.1), zero_add]
+  have hdvdfs : ∀ s, (p : ℤ) ∣ X.fs s w ↔
+      ((s = ι ∧ p = q) ∨ (p : ℤ) ∣ X.Cside ι q w s) := by
+    intro s
+    by_cases hs : s = ι
+    · have hfsq : X.fs s w = (q : ℤ) * X.Cside ι q w s := by rw [hs]; exact hfsι
+      rw [hfsq]
+      constructor
+      · intro h
+        rcases (Int.Prime.dvd_mul' hp h : (p : ℤ) ∣ q ∨ (p : ℤ) ∣ X.Cside ι q w s) with h1 | h2
+        · left
+          exact ⟨hs, (Nat.prime_dvd_prime_iff_eq hp hq).1 (by exact_mod_cast h1)⟩
+        · right; exact h2
+      · rintro (⟨-, hpq⟩ | h)
+        · rw [hpq]; exact dvd_mul_right _ _
+        · exact Dvd.dvd.mul_left h _
+    · rw [hfs s hs]
+      constructor
+      · intro h; exact Or.inr h
+      · rintro (h | h)
+        · exact absurd h.1 hs
+        · exact h
+  by_cases hspec : s = ι ∧ p = q
+  · -- the special prime of the node
+    obtain ⟨hs, hpq⟩ := hspec
+    subst hpq
+    subst hs
+    have hnC : ¬ (p : ℤ) ∣ X.Cside s p w s := by
+      intro h
+      have h1 : p ∣ (X.Cside s p w s).natAbs := Int.natCast_dvd.1 h
+      have h2 : p ∈ (X.Cside s p w s).natAbs.primeFactors :=
+        Nat.mem_primeFactors.2 ⟨hp, h1, hCne s⟩
+      have := hsm s p h2
+      omega
+    have hef : (X.fs s w).natAbs.factorization p = 1 := by
+      rw [hfac s]
+      have : (X.Cside s p w s).natAbs.factorization p = 0 :=
+        Nat.factorization_eq_zero_of_not_dvd (fun h => hnC (Int.natCast_dvd.2 h))
+      simp [this]
+    have hkid : p ∉ childPrimes (X.Cside s p w s) B yc (X.cds s) := by
+      intro h
+      have := (mem_childPrimes.1 h).1
+      rw [Finset.mem_Ioc] at this
+      omega
+    have hwb : ((w.2 : ℤ) : ZMod p) ≠ 0 := by
+      rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+      exact hqb
+    have hw1 : ((w.1 : ℤ) : ZMod p) = (rq : ZMod p) * ((w.2 : ℤ) : ZMod p) := by
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 hlam
+      push_cast at this
+      linear_combination this
+    have hcalc : ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹ =
+        ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p) := by
+      rw [hw1]; field_simp
+    have hlvv : X.lv s p t w =
+        if ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p) then 1 else 0 := by
+      simp only [lv, hef, hcalc]
+      by_cases hc : ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
+      · rw [if_pos ⟨hdvd, hc⟩, if_pos hc]
+      · rw [if_neg (fun h => hc h.2), if_neg hc]
+    have hk0 : (if True ∧ p ∈ childPrimes (X.Cside s p w s) B yc (X.cds s) ∧
+        ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
+        then 1 else 0) = 0 := if_neg (fun h => hkid h.2.1)
+    have hk1 : (if act ∧ p ∈ childPrimes (X.Cside s p w s) B yc (X.cds s) ∧
+        ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
+        then 1 else 0) = 0 := if_neg (fun h => hkid h.2.1)
+    rw [hlvv, hk1, add_zero]
+    by_cases hc : ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
+    · rw [if_pos hc, if_pos ⟨rfl, rfl, hc⟩]
+    · rw [if_neg hc, if_neg (fun h => hc h.2.2)]
+  · -- a prime different from the special prime
+    have hrhs : (if s = ι ∧ p = q ∧ ((t : ℤ) : ZMod p) =
+        ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p) then 1 else 0) = 0 := by
+      rw [if_neg]
+      rintro ⟨h1, h2, -⟩
+      exact hspec ⟨h1, h2⟩
+    rw [hrhs]
+    have hef : (X.fs s w).natAbs.factorization p = (X.Cside ι q w s).natAbs.factorization p := by
+      rw [hfac s, if_neg hspec, zero_add]
+    have hψφ' : (((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (((w.1 : ℤ) : ZMod p) *
+        ((w.2 : ℤ) : ZMod p)⁻¹)) ↔ (((t : ℤ) : ZMod p) =
+        ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹) := by
+      rw [mul_assoc]
+    by_cases hpC : (p : ℤ) ∣ X.Cside ι q w s
+    · have h1 : p ∣ (X.Cside ι q w s).natAbs := Int.natCast_dvd.1 hpC
+      have hmem : p ∈ (X.Cside ι q w s).natAbs.primeFactors :=
+        Nat.mem_primeFactors.2 ⟨hp, h1, hCne s⟩
+      have hpy : p ≤ yc := hsm s p hmem
+      have hact' : act := by
+        by_contra hna
+        have := hact hna
+        omega
+      have hdv : (p : ℤ) ∣ X.fs s w := (hdvdfs s).2 (Or.inr hpC)
+      by_cases hψ : ((t : ℤ) : ZMod p) =
+          ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹
+      · have hφ : ((t : ℤ) : ZMod p) =
+            ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p) := by
+          rw [hcast]; exact hψφ'.2 hψ
+        have hlvv : X.lv s p t w = (X.Cside ι q w s).natAbs.factorization p := by
+          simp only [lv, hef]; rw [if_pos ⟨hdv, hψ⟩]
+        rw [hlvv]
+        rcases Nat.even_or_odd ((X.Cside ι q w s).natAbs.factorization p) with he | ho
+        · have hm : p ∉ childPrimes (X.Cside ι q w s) B yc (X.cds s) := by
+            intro hm
+            obtain ⟨-, -, -, -, ho⟩ := mem_childPrimes.1 hm
+            exact (Nat.not_even_iff_odd.2 ho) he
+          rw [if_neg (fun h => hm h.2.1)]
+          obtain ⟨k, hk⟩ := he
+          omega
+        · have hm : p ∈ childPrimes (X.Cside ι q w s) B yc (X.cds s) :=
+            mem_childPrimes.2 ⟨Finset.mem_Ioc.2 ⟨hpB, hpy⟩, hp, hpC, hpc, ho⟩
+          rw [if_pos ⟨hact', hm, hφ⟩]
+          obtain ⟨k, hk⟩ := ho
+          omega
+      · have hlvv : X.lv s p t w = 0 := by
+          simp only [lv]; rw [if_neg (fun h => hψ h.2)]
+        have hφ : ¬ (((t : ℤ) : ZMod p) =
+            ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)) := by
+          rw [hcast]; exact fun h => hψ (hψφ'.1 h)
+        rw [hlvv, if_neg (fun h => hφ h.2.2)]
+    · have hlvv : X.lv s p t w = 0 := by
+        simp only [lv]
+        rw [if_neg]
+        rintro ⟨hd, -⟩
+        rcases (hdvdfs s).1 hd with h | h
+        · exact hspec h
+        · exact hpC h
+      have hkid : p ∉ childPrimes (X.Cside ι q w s) B yc (X.cds s) := fun hm =>
+        hpC (mem_childPrimes.1 hm).2.2.1
+      rw [hlvv, if_neg (fun h => hkid h.2.1)]
+
+end DescCtx
+
+end IntegerFactorization
