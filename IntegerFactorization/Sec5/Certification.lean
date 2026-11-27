@@ -1,5 +1,6 @@
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Params
+import IntegerFactorization.Prop25
 import IntegerFactorization.Sec3.Brun
 
 /-!
@@ -480,7 +481,8 @@ theorem lemma_5_1_1 (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b 
     refine ⟨F.not_dvd_b a b hab hp hpc hpf, ?_⟩
     intro s₀ 𝔭₀
     -- UNCHECKED: `s₀`, `𝔭₀` are let-variables defeq to `F.sOf p a b`, `F.pOf p a b`
-    exact ⟨F.pOf_isMaximal hF a b hab hp hpc hpf, F.len_pOf hF a b hab hp hpc hpf _,
+    have h₀ := F.pOf_isMaximal hF a b hab hp hpc hpf
+    exact ⟨h₀, F.len_pOf hF a b hab hp hpc hpf h₀,
       fun 𝔭 h𝔭 hpm hne => lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
         (F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔭 h𝔭 hpm hne)⟩
 
@@ -648,8 +650,9 @@ theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, 
     have hsum : 2 * (F.d : ℝ) * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd ≤
         2 * (F.d : ℝ) * logb 2 ((F.d : ℝ) ^ (3 * F.d) * (2 * (P.M : ℝ)) ^ (F.d ^ 2) + 4) + F.d +
           F.d * logb 2 (2 * (P.M : ℝ)) := by linarith
-    rw [hd] at hsum
-    exact hsum.trans hnum
+    refine hsum.trans ?_
+    rw [hd]
+    exact hnum
   exact hcard.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp)
 
 /-! ### Adleman quadratic characters -/
@@ -765,7 +768,7 @@ theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
   refine ⟨p %ₘ F.ftil, ?_, ?_⟩
   · have := degree_modByMonic_lt p F.ftil_monic
     rwa [F.ftil_degree] at this
-  · rw [aeval_modByMonic_eq_self_of_root F.ftil_monic hroot]; exact hp
+  · rw [aeval_modByMonic_eq_self_of_root hroot]; exact hp
 
 /-- `B_bit = ⌈4d³ log₂(2dM) + M_fac log₂(2N) + d log₂(2M)⌉`. -/
 noncomputable def Bbit (d M N Mfac : ℕ) : ℕ :=
