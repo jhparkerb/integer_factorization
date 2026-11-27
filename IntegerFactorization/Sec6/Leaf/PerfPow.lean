@@ -666,17 +666,18 @@ theorem bLoop_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z)
   · rintro r A hb ⟨h0, hA, hj, h1, h2⟩
     have hc : evalE (enc N r A) (.lt (V 2) (.add (V 0) (C 1))) =
         if r 2 < r 0 + 1 then 1 else 0 := by simp [evalE, getSc_enc hb.zero]
-    rw [hc, if_neg, ]
-    rw [h0, h2]
-    simp only [Nat.sub_zero, not_lt]
-    exact Int.add_one_le_iff.2 hnb
+    have hn' : ¬ (r 2 < r 0 + 1) := by
+      rw [h0, h2]
+      simp only [Nat.sub_zero, not_lt]
+      exact Int.add_one_le_iff.2 hnb
+    rw [hc, ite_eq_right hn']
   · rintro k r A hb ⟨h0, hA, hj, h1, h2⟩ he
     have hc : evalE (enc N r A) (.lt (V 2) (.add (V 0) (C 1))) =
         if r 2 < r 0 + 1 then 1 else 0 := by simp [evalE, getSc_enc hb.zero]
     have hk : k = 0 := by
       by_contra hk
       have := hlt k hj hk
-      rw [hc, h0, h2, if_pos this] at he
+      rw [hc, h0, h2, ite_eq_left this] at he
       exact one_ne_zero he
     subst hk
     exact ⟨r, A, rfl, hb, h0, by simpa using h1, hA⟩
@@ -766,7 +767,7 @@ theorem bd_init (x : List ℤ) {N Z : ℕ} (hN : N = max 12 x.length) (hxZ : ∀
     intro i hi
     have : x.length ≤ i := by omega
     have hne : i ≠ 11 := by omega
-    simp only [r0, if_neg hne]
+    simp only [r0, ite_eq_right hne]
     exact List.getD_eq_default _ _ this
   sb := by
     intro i

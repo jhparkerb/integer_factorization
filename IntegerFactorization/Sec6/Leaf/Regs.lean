@@ -191,7 +191,7 @@ theorem Bd.reg (h : Bd N Lo Z r A) : Reg N Lo Z (enc N r A) where
   arl := by simp [enc]
   sb := by intro x; rw [getSc_enc h.zero]; exact h.sb x
   Al := by rw [getAr_enc]; simpa using h.Al
-  Ab := by intro v hv; rw [getAr_enc] at hv; simp only [if_true] at hv; exact h.Ab v hv
+  Ab := by intro v hv; rw [getAr_enc] at hv; simp only [ite_true] at hv; exact h.Ab v hv
 
 /-- Frames of the form `enc N r A` with bounds and a property `Φ`. -/
 def Pr (N Lo Z : ℕ) (Φ : (ℕ → ℤ) → List ℤ → Prop) : Frame → Prop :=
