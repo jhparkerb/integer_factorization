@@ -7558,6 +7558,7 @@ theorem far_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
   exact mul_le_mul_of_nonneg_right hcoef hX
 
 open Classical in
+set_option maxHeartbeats 4000000 in
 /-- **Short interior fibre, one line** (the per-point input of `small_pair`): for `(a,b) ≠ (a',b') ∈ B*`
 on one lattice with `D = |ab' − a'b|/q₀ < D_min`, and a valid `g ∈ I`, the `w̃`-sum of `z_{a,b}` along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ 2·20√u·3·(9 ln y)² T ν_{a,b}`: Lemma 3.5(4)(b)
@@ -7636,7 +7637,10 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       exact hcop2.dvd_of_dvd_mul_right this
     have hae : w.1 = w'.1 := Int.dvd_antisymm n1 n2 hd1 hd2
     have hbe : w.2 = w'.2 := by
-      have : w'.1 * w.2 = w'.1 * w'.2 := by rw [← hae]; linarith
+      have : w'.1 * w.2 = w'.1 * w'.2 := by
+        have h := hc0
+        rw [hae] at h
+        linarith
       exact mul_left_cancel₀ p2'.ne' this
     exact Prod.ext hae.symm hbe.symm
   set D : ℕ := δ.natAbs with hDdef
@@ -7679,7 +7683,8 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hdr : (d : ℝ) * P.nG ≤ P.G + 1 := by exact_mod_cast hdn
   have hG1 : (1 : ℝ) ≤ P.G := by
     have : 1 ≤ P.G := by
-      have h1 : 1 ≤ q * q * q := Nat.one_le_iff_ne_zero.2 (by have := hqp.pos; positivity)
+      have h1 : 2 ≤ q * q * q :=
+        le_trans hqp.two_le (Nat.le_mul_of_pos_left _ (Nat.mul_pos hqp.pos hqp.pos))
       have h2 : d ≤ P.G + 1 := le_trans (Nat.le_mul_of_pos_right _ P.nG_pos) hdn
       omega
     exact_mod_cast this
@@ -7699,7 +7704,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     nlinarith [mul_le_mul_of_nonneg_right (show (P.G : ℝ) + 1 ≤ 2 * P.G by linarith)
       (exp_pos (-30 * P.llN ^ 2)).le]
   -- numerics with large exponents
-  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
   have hexp1 : ∀ x : ℝ, 1000 ≤ x → 1000 ≤ exp x := fun x hx => by
     linarith [add_one_le_exp x]
   have he30 : exp (-30 * P.llN ^ 2) ≤ e29 / 512 := by
@@ -7759,14 +7764,14 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     rw [div_le_iff₀ hq0]
     have e : 2 * (P.nG : ℝ) * ((P.Efun q : ℝ) * d / q) * q = 2 * P.nG * ((P.Efun q : ℝ) * d) := by
       field_simp
-    rw [e]; nlinarith
+    rw [e]; linarith only [h]
   have hzup' : ((P.zbar q s w : ℚ) : ℝ) ≤ 2 * X := by
     have : 2 * (P.Efun q : ℝ) * P.G / q = 2 * X := by rw [hX]; ring
     linarith
   -- `E ≤ e29 G / 1000`
   have hEG : 1000 * (P.Efun q : ℝ) ≤ e29 * P.G := by
     have h1 : exp 2001 ≤ exp (-29 * P.llN ^ 2 + (36 * Lambda13 (P.N : ℝ) - 40)) :=
-      exp_le_exp.2 (by nlinarith)
+      exp_le_exp.2 (by linarith only [hlam2, ht105, sq_nonneg P.llN])
     have h2 : (2001 : ℝ) ≤ exp 2001 := by
       have := add_one_le_exp (2001 : ℝ); linarith
     rw [exp_add, ← he29] at h1
@@ -7777,12 +7782,13 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       exact_mod_cast this
     have h4 : (q : ℝ) ≤ q * q := by
       have : (1 : ℝ) ≤ q := by exact_mod_cast hqp.one_lt.le
-      nlinarith
+      exact le_mul_of_one_le_left hq0.le this
     have h5 := mul_le_mul_of_nonneg_right h3 hq0.le
     have h6 := mul_le_mul_of_nonneg_left hGq he29p.le
     have h7 : (P.Efun q : ℝ) ≤ q := hEq.le
-    have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith)
-    linarith
+    have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith only [sq_nonneg P.llN])
+    have h8 := mul_le_mul_of_nonneg_left hG1 he29p.le
+    linarith only [h5, h6, h7, h8]
   -- the point `g` and the value `z`
   obtain ⟨hg1, hg2⟩ := Finset.mem_product.1 hg
   have hg1b : P.blockStart s.1 ≤ g.1 ∧ g.1 ≤ P.blockStart s.1 + d := P.blockStart_le_of_mem hg1
@@ -7816,7 +7822,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     have h4 : 0 ≤ (w.2 : ℝ) * ((g.1 : ℝ) - P.blockStart s.1) :=
       mul_nonneg (by linarith) (by linarith [hg1r.1])
     have h5 : |(q : ℝ) * ((z : ℝ) - zb)| ≤ P.Efun q * d := by
-      rw [hq', abs_le]; constructor <;> nlinarith
+      rw [hq', abs_le]; constructor <;> linarith only [h1, h2, h3, h4]
     rw [abs_mul, abs_of_pos hq0] at h5
     have h6 : (P.Efun q : ℝ) * d ≤ (P.Efun q : ℝ) * (2 * P.G * exp (-30 * P.llN ^ 2)) :=
       mul_le_mul_of_nonneg_left hdup hEpos.le
@@ -7861,7 +7867,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     have h2 : (P.Tmin q / 2 : ℝ) * ((P.Efun q : ℝ) ^ 2 / 4) ≤
         (L13 P.N (-0.19) * d / P.Efun q + 1) * ((P.Efun q : ℝ) ^ 2 / 8) := by
       have := mul_le_mul_of_nonneg_right hTr1 (show (0 : ℝ) ≤ (P.Efun q : ℝ) ^ 2 / 8 by positivity)
-      nlinarith
+      linarith only [this]
     have h3 : (L13 P.N (-0.19) * d / P.Efun q + 1) * ((P.Efun q : ℝ) ^ 2 / 8) =
         L13 P.N (-0.19) * d * P.Efun q / 8 + (P.Efun q : ℝ) ^ 2 / 8 := by
       field_simp
@@ -7869,7 +7875,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       have h0 : L13 P.N (-0.19) * d ≤ e29 / 64 * (2 * P.G) :=
         mul_le_mul hL190 hd2G (Nat.cast_nonneg _) (by positivity)
       have := mul_le_mul_of_nonneg_right h0 hEpos.le
-      nlinarith
+      linarith only [this]
     have h5 : (P.Efun q : ℝ) ^ 2 / 8 ≤ (P.Efun q : ℝ) * (e29 * P.G) / 8000 := by
       have := mul_le_mul_of_nonneg_left hEG hEpos.le
       nlinarith
@@ -7881,30 +7887,34 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   set zcZ : ℤ := z - R * δ' with hzcZ
   have hzcR : ((zcZ : ℤ) : ℝ) = (z : ℝ) - R * (δ' : ℝ) := by rw [hzcZ]; push_cast; ring
   have hδ'D : |(δ' : ℝ)| = D := by
-    rw [← Int.cast_abs, ← Nat.cast_natAbs, hδ'abs]; simp
+    rw [← Int.cast_abs, ← Nat.cast_natAbs, hδ'abs]
   have hzcz : |((zcZ : ℤ) : ℝ) - z| ≤ R * D := by
     rw [hzcR]
     have : (z : ℝ) - R * δ' - z = -(R * δ') := by ring
     rw [this, abs_neg, abs_mul, abs_of_nonneg hR0, hδ'D]
   have hzcb : |((zcZ : ℤ) : ℝ) - zb| ≤ e29 * X / 64 := by
     have h1 := abs_sub_le (((zcZ : ℤ) : ℝ)) (z : ℝ) zb
-    have h2 : 2 * X * exp (-30 * P.llN ^ 2) ≤ e29 * X / 256 := by nlinarith [mul_le_mul_of_nonneg_left he30 hXpos.le]
-    linarith
-  have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith)
+    have h2 : 2 * X * exp (-30 * P.llN ^ 2) ≤ e29 * X / 256 := by
+      linarith only [mul_le_mul_of_nonneg_left he30 hXpos.le]
+    linarith only [h1, hzcz, hzz, hRD, h2, mul_pos he29p hXpos]
+  have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith only [sq_nonneg P.llN])
   obtain ⟨hzc1, hzc2⟩ := abs_le.1 hzcb
-  have hzcpos : X / 8 ≤ ((zcZ : ℤ) : ℝ) := by nlinarith [mul_le_mul_of_nonneg_right he1 hXpos.le]
-  have hzcup : ((zcZ : ℤ) : ℝ) ≤ 3 * X := by nlinarith [mul_le_mul_of_nonneg_right he1 hXpos.le]
+  have hzcpos : X / 8 ≤ ((zcZ : ℤ) : ℝ) := by
+    linarith only [hzc1, hzlow', mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
+  have hzcup : ((zcZ : ℤ) : ℝ) ≤ 3 * X := by
+    linarith only [hzc2, hzup', mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
   have hzc0 : 0 ≤ zcZ := by
-    have : (0 : ℝ) ≤ ((zcZ : ℤ) : ℝ) := by linarith
+    have : (0 : ℝ) ≤ ((zcZ : ℤ) : ℝ) := by linarith only [hzcpos, hXpos]
     exact_mod_cast this
   set z0 : ℕ := zcZ.toNat with hz0
   have hz0Z : (z0 : ℤ) = zcZ := Int.toNat_of_nonneg hzc0
   have hz0R : (z0 : ℝ) = ((zcZ : ℤ) : ℝ) := by rw [← hz0Z]; simp
-  have hz0pos : (0 : ℝ) < z0 := by rw [hz0R]; linarith
+  have hz0pos : (0 : ℝ) < z0 := by rw [hz0R]; linarith only [hzcpos, hXpos]
   have hdist : |zb - z0| ≤ e29 * z0 := by
     rw [hz0R, abs_sub_comm]
-    have : e29 * X / 64 ≤ e29 * ((zcZ : ℤ) : ℝ) := by nlinarith [mul_le_mul_of_nonneg_left hzcpos he29p.le]
-    linarith
+    have : e29 * X / 64 ≤ e29 * ((zcZ : ℤ) : ℝ) := by
+      linarith only [mul_le_mul_of_nonneg_left hzcpos he29p.le, mul_pos he29p hXpos]
+    linarith only [hzcb, this]
   -- the tuned pair
   have htb : P.tbar q s w = P.tuned (P.zbar q s w) P.J := rfl
   obtain ⟨hu1, hu2, -, -, hy3, hy4, hu4, hlog, hpow⟩ := hT
@@ -7920,14 +7930,15 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hu10 : (10 : ℝ) ≤ u := by exact_mod_cast hubd
   -- logarithmic condition at the centre
   have hlogc : |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤ 1 := by
-    have hzbX : X / 8 ≤ zb := by linarith
+    have hzbX : X / 8 ≤ zb := by linarith only [hzlow', hXpos]
     have hz0X : X / 8 ≤ (z0 : ℝ) := by rw [hz0R]; exact hzcpos
     have h1 := abs_log_sub_le (by positivity : (0 : ℝ) < X / 8) hzbX hz0X
     have h2 : |zb - (z0 : ℝ)| ≤ e29 * X / 64 := by rw [hz0R, abs_sub_comm]; exact hzcb
     have h3 : |zb - (z0 : ℝ)| / (X / 8) ≤ 1 / 2 := by
       rw [div_le_iff₀ (by positivity)]
-      have : e29 * X / 64 ≤ 1 / 2 * (X / 8) := by nlinarith [mul_le_mul_of_nonneg_right he1 hXpos.le]
-      linarith
+      have : e29 * X / 64 ≤ 1 / 2 * (X / 8) := by
+        linarith only [mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
+      linarith only [h2, this]
     have h4 : |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤
         |4 * (u : ℝ) * (Real.log y - κ0) - Real.log zb| + |Real.log zb - Real.log z0| := by
       have := abs_add_le (4 * (u : ℝ) * (Real.log y - κ0) - Real.log zb)
@@ -7935,12 +7946,14 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       have e : 4 * (u : ℝ) * (Real.log y - κ0) - Real.log zb + (Real.log zb - Real.log z0) =
           4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0 := by ring
       rwa [e] at this
-    linarith
+    linarith only [h4, hlog, h1, h3]
   -- `D` is small
   have hDN : D ≤ P.N := by
     have h1 : (D : ℝ) ≤ q := by
       have h7 : (P.Efun q : ℝ) ≤ q := hEq.le
-      nlinarith
+      have h8 := pow_le_pow_left₀ hEpos.le h7 2
+      refine le_of_mul_le_mul_right ?_ hq0
+      linarith only [hDup, h8, sq_nonneg (q : ℝ)]
     have h2 : D ≤ q := by exact_mod_cast h1
     exact h2.trans (hq2.trans Params.Q0_le_N)
   have hωD : (omega D : ℝ) ≤ 2 * Real.log P.N := omega_le_two_log hDpos hDN
@@ -7956,9 +7969,10 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
         have : Real.log q / 2 + 2 * Lambda13 (P.N : ℝ) + 2 + (Real.log q / 2 + 2 * Lambda13 (P.N : ℝ) + 2)
             = Real.log q + (4 * Lambda13 (P.N : ℝ) + 4) := by ring
         rw [this, exp_add, exp_log hq0]
-      linarith
-    have h3 : (D : ℝ) * q ≤ q * exp (4 * Lambda13 (P.N : ℝ) + 4) := by nlinarith
-    have h4 : (D : ℝ) * q ≤ exp (4 * Lambda13 (P.N : ℝ) + 4) * q := by linarith
+      linarith only [h1, h2]
+    have h3 : (D : ℝ) * q ≤ q * exp (4 * Lambda13 (P.N : ℝ) + 4) := by
+      linarith only [hDup, hE2, mul_pos hq0 (exp_pos (4 * Lambda13 (P.N : ℝ) + 4))]
+    have h4 : (D : ℝ) * q ≤ exp (4 * Lambda13 (P.N : ℝ) + 4) * q := by linarith only [h3]
     exact le_of_mul_le_mul_right h4 hq0
   have hqBe : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (P.B : ℝ) :=
     (exp_le_exp.2 hBl1).trans (le_of_eq (exp_log hB0))
@@ -7966,17 +7980,17 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     refine hDexp.trans ?_
     calc exp (4 * Lambda13 (P.N : ℝ) + 4)
         ≤ exp ((18 * Lambda13 (P.N : ℝ) - 20) * (0.99 * (3 / 10))) :=
-          exp_le_exp.2 (by nlinarith)
+          exp_le_exp.2 (by linarith only [hL.lam])
       _ = (exp (18 * Lambda13 (P.N : ℝ) - 20)) ^ (0.99 * (3 / 10) : ℝ) := by
           rw [← Real.exp_mul]
       _ ≤ (P.B : ℝ) ^ (0.99 * (3 / 10) : ℝ) :=
           Real.rpow_le_rpow (exp_pos _).le hqBe (by norm_num)
       _ = ((P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 10) := by
-          rw [← Real.rpow_mul hB0.le]; norm_num
+          rw [← Real.rpow_mul hB0.le] <;> norm_num
       _ ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=
           Real.rpow_le_rpow (Real.rpow_nonneg hB0.le _) hy3 (by norm_num)
   have hgcd : (Nat.gcd z0 D : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=
-    le_trans (by exact_mod_cast Nat.gcd_le_right (m := z0) _ hDpos) hDy
+    le_trans (by exact_mod_cast Nat.le_of_dvd hDpos (Nat.gcd_dvd_right z0 D)) hDy
   have hyy0 : (0 : ℝ) < y := by linarith
   have hQAP : D ≤ QAP y u := by
     unfold QAP x1
@@ -8001,12 +8015,15 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hLq : 8 ≤ L13 P.N (-0.19) * exp (36 * Lambda13 (P.N : ℝ) - 40) := by
     unfold L13; rw [← exp_add]
     have := add_one_le_exp (-0.19 * Lambda13 (P.N : ℝ) + (36 * Lambda13 (P.N : ℝ) - 40))
-    nlinarith
+    linarith only [this, hL.lam]
   have hGq : (q : ℝ) * q * q ≤ P.G + 1 := by
     have : q * q * q ≤ P.G + 1 := hqd3.trans (le_trans (Nat.le_mul_of_pos_right _ P.nG_pos) hdn)
     exact_mod_cast this
   have hq1r : (2 : ℝ) ≤ q := by exact_mod_cast hqp.two_le
-  have hqqq : (8 : ℝ) ≤ (q : ℝ) * q * q := by nlinarith
+  have hqqq : (8 : ℝ) ≤ (q : ℝ) * q * q := by
+    have h2 : (4 : ℝ) ≤ q * q := by nlinarith only [hq1r]
+    have := mul_le_mul h2 hq1r (by norm_num) (by positivity)
+    linarith only [this]
   have hG2 : (q : ℝ) * q * q / 2 ≤ P.G := by linarith
   have hLG : 4 * (P.Efun q : ℝ) ≤ L13 P.N (-0.19) * d := by
     have hqdr : (q : ℝ) * q * q ≤ d := by exact_mod_cast hqd3
@@ -8015,9 +8032,9 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       hLq.trans (mul_le_mul_of_nonneg_left hq2e hL19pos.le)
     have h4 := mul_le_mul_of_nonneg_right h3 hq0.le
     have h7 : (P.Efun q : ℝ) ≤ q := hEq.le
-    nlinarith
+    linarith only [h1, h4, h7, hq0]
   have hT4 : (4 : ℝ) ≤ L13 P.N (-0.19) * d / P.Efun q := by
-    rw [le_div_iff₀ hEpos]; linarith
+    rw [le_div_iff₀ hEpos]; linarith only [hLG]
   have hTmin4 : (4 : ℝ) ≤ P.Tmin q := hT4.trans hTr0
   have hDT : (D : ℝ) * P.Tmin q ≤ e29 * X / 64 := by
     have h1 : (D : ℝ) * P.Tmin q * q ≤
@@ -8031,13 +8048,14 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       have h0 : L13 P.N (-0.19) * d ≤ e29 / 64 * (2 * P.G) :=
         mul_le_mul hL190 hd2G (Nat.cast_nonneg _) (by positivity)
       have := mul_le_mul_of_nonneg_right h0 hEpos.le
-      nlinarith
+      linarith only [this]
     have h5 : (P.Efun q : ℝ) ^ 2 / 4 ≤ (P.Efun q : ℝ) * (e29 * P.G) / 4000 := by
       have := mul_le_mul_of_nonneg_left hEG hEpos.le
-      nlinarith
+      linarith only [this]
     have h6 : (D : ℝ) * P.Tmin q * q ≤ e29 * X / 64 * q := by
       have hEGX : (P.Efun q : ℝ) * P.G = X * q := hEq'
-      nlinarith
+      have h7 : e29 * ((P.Efun q : ℝ) * P.G) = e29 * (X * q) := by rw [hEGX]
+      linarith only [h1, h3, h4, h5, h7, mul_nonneg he29p.le (mul_nonneg hEpos.le hG0.le)]
     exact le_of_mul_le_mul_right h6 hq0
   have hTminN : 4 ≤ P.Tmin q := by exact_mod_cast hTmin4
   have hR1 : 1 ≤ R := by omega
@@ -8045,10 +8063,10 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hHz : 2 * (D : ℝ) * R ≤ (z0 : ℝ) / 2 := by
     have h1 : 2 * (D : ℝ) * R ≤ D * P.Tmin q := by
       have := mul_le_mul_of_nonneg_left hRle hDposr.le
-      nlinarith
+      linarith only [this]
     have h2 : (z0 : ℝ) ≥ X / 8 := by rw [hz0R]; exact hzcpos
-    nlinarith [mul_le_mul_of_nonneg_right he1 hXpos.le]
-  have hRT : (P.Tmin q : ℝ) / 4 ≤ R := by linarith
+    linarith only [h1, hDT, h2, mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
+  have hRT : (P.Tmin q : ℝ) / 4 ≤ R := by linarith only [hRge, hTmin4]
   -- `E²/q ≤ e^{4Λ+4}`
   have hE2q : (P.Efun q : ℝ) ^ 2 ≤ q * exp (4 * Lambda13 (P.N : ℝ) + 4) := by
     have hEle : (P.Efun q : ℝ) ≤ exp (Real.log q / 2 + 2 * Lambda13 (P.N : ℝ) + 2) :=
@@ -8064,7 +8082,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     linarith
   have hy17 : exp (17 * Lambda13 (P.N : ℝ)) ≤ (y : ℝ) := by
     calc exp (17 * Lambda13 (P.N : ℝ)) ≤ exp ((18 * Lambda13 (P.N : ℝ) - 20) * 0.99) :=
-          exp_le_exp.2 (by nlinarith)
+          exp_le_exp.2 (by linarith only [hL.lam])
       _ = (exp (18 * Lambda13 (P.N : ℝ) - 20)) ^ (0.99 : ℝ) := by rw [← Real.exp_mul]
       _ ≤ (P.B : ℝ) ^ (0.99 : ℝ) := Real.rpow_le_rpow (exp_pos _).le hqBe (by norm_num)
       _ ≤ (y : ℝ) := hy3
@@ -8075,52 +8093,59 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
         exp (17 * Lambda13 (P.N : ℝ)) * L13 P.N (-0.19) := by
       unfold L13
       rw [← exp_add, ← exp_add, ← exp_add]
-      exact exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+      exact exp_le_exp.2 (by linarith only [sq_nonneg P.llN, hL.lam, (show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog)])
     have h3 := mul_le_mul h1 hnGb (Nat.cast_nonneg _) (exp_pos _).le
     have h4 := mul_le_mul_of_nonneg_right h3 (exp_pos (4 * Lambda13 (P.N : ℝ) + 4)).le
     have h5 := mul_le_mul_of_nonneg_right hy17 hL19pos.le
-    nlinarith
+    linarith only [h2, h4, h5]
   have h3z : 3 * (z0 : ℝ) ≤ y * R := by
     have hEE : (P.Efun q : ℝ) * R ≥ L13 P.N (-0.19) * d / 4 := by
       have h1 : L13 P.N (-0.19) * d ≤ P.Tmin q * P.Efun q := by
         have := mul_le_mul_of_nonneg_right hTr0 hEpos.le
         have e : L13 P.N (-0.19) * d / P.Efun q * P.Efun q = L13 P.N (-0.19) * d := by field_simp
-        linarith
-      nlinarith
+        linarith only [this, e, hTr0]
+      have := mul_le_mul_of_nonneg_left hRT hEpos.le
+      linarith only [h1, this]
     have h2 : 3 * (z0 : ℝ) * P.Efun q ≤ y * R * P.Efun q := by
       have hz3 : (z0 : ℝ) ≤ 3 * X := by rw [hz0R]; exact hzcup
-      have h4 : 3 * (z0 : ℝ) * P.Efun q ≤ 9 * X * P.Efun q := by nlinarith
+      have h4 : 3 * (z0 : ℝ) * P.Efun q ≤ 9 * X * P.Efun q := by
+        have := mul_le_mul_of_nonneg_right hz3 hEpos.le
+        linarith only [this]
       have h5 : 9 * X * P.Efun q ≤ 18 * P.nG * d * (P.Efun q ^ 2 / q) := by
         have hXE : X * P.Efun q = (P.Efun q : ℝ) ^ 2 * P.G / q := by rw [hX]; ring
         have : (P.Efun q : ℝ) ^ 2 * P.G / q ≤ 2 * P.nG * d * ((P.Efun q : ℝ) ^ 2 / q) := by
           rw [← mul_div_assoc, div_le_div_iff_of_pos_right hq0]
           have := mul_le_mul_of_nonneg_left hGnd (sq_nonneg (P.Efun q : ℝ))
-          nlinarith
-        nlinarith
+          linarith only [this]
+        linarith only [hXE, this]
       have h6 : (P.Efun q : ℝ) ^ 2 / q ≤ exp (4 * Lambda13 (P.N : ℝ) + 4) := by
-        rw [div_le_iff₀ hq0]; linarith
+        rw [div_le_iff₀ hq0]; linarith only [hE2q]
       have h7 : 18 * (P.nG : ℝ) * d * ((P.Efun q : ℝ) ^ 2 / q) ≤
           18 * P.nG * d * exp (4 * Lambda13 (P.N : ℝ) + 4) :=
         mul_le_mul_of_nonneg_left h6 (by positivity)
       have h8 : 18 * (P.nG : ℝ) * d * exp (4 * Lambda13 (P.N : ℝ) + 4) ≤
           y * (L13 P.N (-0.19) * d / 4) := by
         have := mul_le_mul_of_nonneg_right hbigA (Nat.cast_nonneg (α := ℝ) d)
-        nlinarith
+        linarith only [this]
       have h9 : (y : ℝ) * (L13 P.N (-0.19) * d / 4) ≤ y * (R * P.Efun q) := by
-        have hy0 : (0 : ℝ) ≤ y := by linarith
-        exact mul_le_mul_of_nonneg_left (by linarith) hy0
-      nlinarith
+        have hy0 : (0 : ℝ) ≤ y := Nat.cast_nonneg _
+        exact mul_le_mul_of_nonneg_left (by linarith only [hEE]) hy0
+      linarith only [h4, h5, h7, h8, h9]
     exact le_of_mul_le_mul_right h2 hEpos
   have hy3' : (y : ℝ) ≤ ((y : ℝ) / 2) ^ (2 + 1) := by
     have hy100 : (2 : ℝ) ^ 100 ≤ y := by exact_mod_cast hybd
-    have : (8 : ℝ) ≤ (y : ℝ) ^ 2 := by nlinarith [pow_pos (show (0 : ℝ) < 2 by norm_num) 100]
+    have h8 : (8 : ℝ) ≤ y := le_trans (by norm_num) hy100
+    have : (8 : ℝ) ≤ (y : ℝ) ^ 2 := by nlinarith only [h8]
     have e : ((y : ℝ) / 2) ^ (2 + 1) = (y : ℝ) * ((y : ℝ) ^ 2 / 8) := by ring
-    rw [e]; nlinarith
+    have hy0 : (0 : ℝ) ≤ y := Nat.cast_nonneg _
+    have := mul_le_mul_of_nonneg_left this hy0
+    rw [e]; linarith only [this]
   have h6c : 6 * (D : ℝ) * ((z0 : ℝ) / (2 * D * R)) ≤ ((y : ℝ) / 2) ^ (2 + 1) := by
     have e : 6 * (D : ℝ) * ((z0 : ℝ) / (2 * D * R)) = 3 * z0 / R := by
       field_simp; ring
     rw [e, div_le_iff₀ hRpos]
-    linarith
+    have := mul_le_mul_of_nonneg_right hy3' hRpos.le
+    linarith only [h3z, this]
   -- Lemma 3.5(4)(b)
   have hAP4 : AP4Hyp P y u z0 D := ⟨hAdm, hωD, hgcd, le_trans hlogc (by norm_num)⟩
   have hbk := hap y u z0 R D 2 hAP4 (by norm_num) (by omega) hR1
@@ -8131,12 +8156,12 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     push_cast; ring
   rw [hK4] at key
   have hcn := hcont y u hAdm (z0 : ℝ) hz0pos (le_trans hlogc (by norm_num)) zb hdist
-  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg43 _ _ _
   have hνb : 0 ≤ nu zb y u := nu_nonneg43 _ _ _
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
-  have hν0le : nu (z0 : ℝ) y u ≤ 2 * nu zb y u := by linarith
+  have hν0le : nu (z0 : ℝ) y u ≤ 2 * nu zb y u := by linarith only [hc1, hc2, f2, hν0, hνb]
   have hK40 : 0 ≤ 20 * Real.sqrt u * 3 * (9 * Real.log y) ^ 2 := by positivity
   have hS : ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt y u ((z0 : ℤ) + D * t) : ℝ) =
       (2 * (R : ℝ) + 1) * avgW y u z0 D R := by
@@ -8170,6 +8195,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
 
 
 open Classical in
+set_option maxHeartbeats 4000000 in
 /-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (PDF p. 33): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, Lemma 3.5(4)(b) with `u' = 2` along
 the lines `(g₀ + a₂ t, g₁ + b₂ t)` gives `E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (ln N)⁴ ν_{a₁}ν_{a₂}/q₀`
@@ -8311,7 +8337,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
           calc P.Yab q s w g * P.Yab q s w' g = P.Yab q s w' g * P.Yab q s w g := mul_comm _ _
             _ ≤ ρz (ι g) * fz (ι g) :=
               mul_le_mul (hYρ g) (hYf g) (Params.Yab_mem hP hL hs0 hw g).1 (hρ0 _)
-      _ = ∑ h ∈ S, ρz h * fz h := (Finset.sum_image (fun x _ y _ h => hιinj h)).symm
+      _ = ∑ h ∈ S, ρz h * fz h := (Finset.sum_image (f := fun h => ρz h * fz h) (fun x _ y _ h => hιinj h)).symm
   -- the data for `pair_shift`
   set v : ℤ × ℤ := (w'.1, w'.2) with hv
   have hρm : ∀ h : ℤ × ℤ, ∀ t : ℕ, t < T → ρz (h - t • v) = ρz h := by
@@ -8416,10 +8442,10 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     exact ⟨g', hg', rfl⟩
   have hAPlow : ∀ h ∈ Elow, ρz h ≠ 0 →
       ∑ t ∈ Finset.range T, fz (h - t • v) ≤ C * (T : ℝ) * ν := by
-    intro h hh hne
+    intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_left _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP q s hs0 w hw w' hw' hcr hne hDm 1 (Or.inl rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' - t • v)
@@ -8431,10 +8457,10 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
       _ ≤ _ := h1
   have hAPhigh : ∀ h ∈ Ehigh, ρz h ≠ 0 →
       ∑ t ∈ Finset.range T, fz (h + t • v) ≤ C * (T : ℝ) * ν := by
-    intro h hh hne
+    intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_right _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP q s hs0 w hw w' hw' hcr hne hDm (-1) (Or.inr rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' + t • v)
@@ -8516,12 +8542,12 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   -- numerics
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
-  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by nlinarith)
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   have hε26 : ε ≤ exp (-26 * P.llN ^ 2) / 200 := by
     have h1 : exp (-27 * P.llN ^ 2) = exp (-26 * P.llN ^ 2) * exp (-(P.llN ^ 2)) := by
       rw [← exp_add]; congr 1; ring
-    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+    have h2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
     have h3 := mul_le_mul_of_nonneg_left h2 (exp_pos (-26 * P.llN ^ 2)).le
     rw [hε, h1]; linarith
   set ν' : ℝ := P.nuB q s w' with hν'
@@ -8529,7 +8555,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   have hν'low : L13 P.N (-0.17) ≤ ν' := hnu q s hs0 w' hw'
   set K : ℝ := ((P.block s.2).card : ℝ) with hK
   have hK0 : 0 ≤ K := Nat.cast_nonneg _
-  have hdK : (P.LG : ℝ) ≤ K := by exact_mod_cast P.block_card_ge hs2
+  have hdK : (P.LG : ℝ) ≤ K := by rw [hK]; exact_mod_cast P.block_card_ge hs2
   have hETR : 2 * (ET : ℝ) ≤ (201 / 100) * L13 P.N (-0.19) * (P.LG : ℝ) := by
     have h := ET_le_d hP hL hs0
     rw [← hET] at h
@@ -8542,7 +8568,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     rw [hε, ← exp_add]
     have h1 : exp (-0.19 * Lambda13 (P.N : ℝ)) * exp 5 ≤
         exp (-27 * P.llN ^ 2 + -0.17 * Lambda13 (P.N : ℝ)) := by
-      rw [← exp_add]; exact exp_le_exp.2 (by nlinarith [hL.lamloglog])
+      rw [← exp_add]; exact exp_le_exp.2 (by nlinarith [(show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog)])
     have h2 : (6 : ℝ) ≤ exp 5 := by have := add_one_le_exp (5 : ℝ); linarith
     have := mul_le_mul_of_nonneg_left h2 (exp_pos (-0.19 * Lambda13 (P.N : ℝ))).le
     linarith [exp_pos (-0.19 * Lambda13 (P.N : ℝ))]
@@ -8565,7 +8591,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
       have hx : ε * L13 P.N (-0.17) * exp (36 * Lambda13 (P.N : ℝ) - 40) =
           exp (-27 * P.llN ^ 2 + -0.17 * Lambda13 (P.N : ℝ) + (36 * Lambda13 (P.N : ℝ) - 40)) := by
         unfold L13; rw [hε, exp_add, exp_add]
-      rw [hx]; exact exp_le_exp.2 (by nlinarith [hL.lamloglog])
+      rw [hx]; exact exp_le_exp.2 (by nlinarith [(show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog)])
     have h3 := add_one_le_exp (1 : ℝ)
     linarith
   have hqd3 : (q : ℝ) * q * q ≤ (P.LG : ℝ) := by
@@ -8630,9 +8656,9 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   have hUc : Ups (P.N : ℝ) ^ 3 ≤ Real.log (P.N : ℝ) :=
     Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
   have hU0 : (0 : ℝ) ≤ Ups (P.N : ℝ) := by linarith
-  have hU1 : (1 : ℝ) ≤ Ups (P.N : ℝ) ^ 2 := by nlinarith
+  have hU1 : (1 : ℝ) ≤ Ups (P.N : ℝ) ^ 2 := by have := hL.U; nlinarith only [this]
   have hUU : Ups (P.N : ℝ) ≤ Ups (P.N : ℝ) ^ 3 := by
-    nlinarith [mul_le_mul_of_nonneg_left hU1 hU0]
+    linarith only [mul_le_mul_of_nonneg_left hU1 hU0]
   have hu_log : (((P.tbar q s w).1 : ℕ) : ℝ) ≤ Real.log (P.N : ℝ) := by
     linarith
   have hy0 : (0 : ℝ) < (((P.tbar q s w).2 : ℕ) : ℝ) := by
@@ -8645,11 +8671,11 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     have : (P.tbar q s w).2 ≤ P.N := hy4.trans Params.Q0_le_N
     exact_mod_cast this
   have hu0' : (0 : ℝ) ≤ (((P.tbar q s w).1 : ℕ) : ℝ) := Nat.cast_nonneg _
-  have hylog0 : 0 ≤ Real.log (((P.tbar q s w).2 : ℕ) : ℝ) := Real.log_nonneg (by linarith)
+  have hylog0 : 0 ≤ Real.log (((P.tbar q s w).2 : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast le_trans Nat.one_le_two_pow hybd)
   set Lg := Real.log (P.N : ℝ) with hLg
   set r := Real.sqrt Lg with hrdef
   have hr : (100 : ℝ) ≤ r := by
-    have h1 : Real.sqrt (100 ^ 2) ≤ Real.sqrt Lg := Real.sqrt_le_sqrt (by nlinarith [hlogN])
+    have h1 : Real.sqrt (100 ^ 2) ≤ Real.sqrt Lg := Real.sqrt_le_sqrt (by norm_num; linarith only [hlogN])
     rwa [Real.sqrt_sq (by norm_num)] at h1
   have hsq : r * r = Lg := Real.mul_self_sqrt (by linarith)
   have hsu : Real.sqrt (((P.tbar q s w).1 : ℕ) : ℝ) ≤ r := Real.sqrt_le_sqrt hu_log
@@ -8664,7 +8690,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
       ring
     rw [h1]
     have h2 := mul_le_mul hsu hlog2 (sq_nonneg _) (Real.sqrt_nonneg _)
-    nlinarith
+    linarith only [h2]
   have hcoef : C * (1 + 9 * ε) ≤ Lg ^ 4 := by
     have hr0 : 0 ≤ r := by linarith
     have a : (100 : ℝ) * 100 ≤ r * r := mul_le_mul hr hr (by norm_num) hr0
