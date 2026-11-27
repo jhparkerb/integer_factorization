@@ -2914,17 +2914,19 @@ of the block, has `z = z₀ + a t` (`|t| ≤ R`), where `z₀ = z_c + aR`. Lemma
 `f ∤ a` for `f ∈ S_bad`, window `H/X₀ ∈ [L_N(1/3,−1/5), e^{−29(ln ln N)²}]`, and `|z₀ − z̄| ≪
 M_G^{-1} z̄`), giving the average of `w̃_{ȳ,ū}` over the window within `e^{−27(ln ln N)²}` of
 `ν(z₀)`, and `ν(z₀)` is within `e^{−28(ln ln N)²}` of `ν(z̄)` by L3.5(3) continuity. -/
-theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ g0 ∈ P.block s.1, ¬ q ∣ g0 →
       ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) →
       ∀ c R m z0 : ℕ, w.1 = (m : ℤ) → (q : ℤ) ∣ w.1 * c - w.2 * g0 →
       (∀ k ≤ 2 * R, c + q * k ∈ P.block s.2) →
       (z0 : ℤ) = Params.zab g0 c q w + m * R →
       (P.block s.2).card ≤ q * (2 * R + 1) + 2 * q →
-      (99 / 100) * (2 * (R : ℝ) + 1) *
-          nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 ≤
-        ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
-          (wt (P.tbar q s w).2 (P.tbar q s w).1 ((z0 : ℤ) + m * t) : ℝ) := by
+      |∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+          (wt (P.tbar q s w).2 (P.tbar q s w).1 ((z0 : ℤ) + m * t) : ℝ) -
+        (2 * (R : ℝ) + 1) *
+          nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1| ≤
+        4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) *
+          nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
   obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
@@ -3285,16 +3287,21 @@ theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
       linarith
   have hcn := hcont yb ub hAdm (z0 : ℝ) hz0pos (le_trans hlog' (by norm_num)) _ hdist
   -- numerics
-  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
   have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
   have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg43 _ _ _
   have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg43 _ _ _
   obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
-  have f1 := mul_le_mul_of_nonneg_right e27 hν0
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
-  have hfin : 99 / 100 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub ≤ avgW yb ub z0 m R := by
-    linarith
+  have hν0le : nu (z0 : ℝ) yb ub ≤ 2 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by linarith
+  have g1 := mul_le_mul_of_nonneg_left hν0le he27nn
+  have g2 := mul_le_mul_of_nonneg_right he28le27 hν0
+  have hfin : |avgW yb ub z0 m R - nu ((P.zbar q s w : ℚ) : ℝ) yb ub| ≤
+      4 * exp (-27 * P.llN ^ 2) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by
+    rw [abs_le]
+    constructor <;> nlinarith
   have hS : ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt yb ub ((z0 : ℤ) + m * t) : ℝ) =
       (2 * (R : ℝ) + 1) * avgW yb ub z0 m R := by
     unfold avgW
@@ -3304,9 +3311,42 @@ theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   rw [htb]
   dsimp only
   rw [hS]
-  calc 99 / 100 * (2 * (R : ℝ) + 1) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub
-      = (2 * (R : ℝ) + 1) * (99 / 100 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub) := by ring
-    _ ≤ (2 * (R : ℝ) + 1) * avgW yb ub z0 m R := mul_le_mul_of_nonneg_left hfin hR1.le
+  have e : (2 * (R : ℝ) + 1) * avgW yb ub z0 m R -
+      (2 * (R : ℝ) + 1) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub =
+      (2 * (R : ℝ) + 1) * (avgW yb ub z0 m R - nu ((P.zbar q s w : ℚ) : ℝ) yb ub) := by ring
+  rw [e, abs_mul, abs_of_pos hR1]
+  calc (2 * (R : ℝ) + 1) * |avgW yb ub z0 m R - nu ((P.zbar q s w : ℚ) : ℝ) yb ub|
+      ≤ (2 * (R : ℝ) + 1) * (4 * exp (-27 * P.llN ^ 2) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub) :=
+        mul_le_mul_of_nonneg_left hfin hR1.le
+    _ = 4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub) := by
+        ring
+
+open Classical in
+/-- The original (one-sided, constant `99/100`) form of `fibre_window_sharp`. -/
+theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∀ g0 ∈ P.block s.1, ¬ q ∣ g0 →
+      ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) →
+      ∀ c R m z0 : ℕ, w.1 = (m : ℤ) → (q : ℤ) ∣ w.1 * c - w.2 * g0 →
+      (∀ k ≤ 2 * R, c + q * k ∈ P.block s.2) →
+      (z0 : ℤ) = Params.zab g0 c q w + m * R →
+      (P.block s.2).card ≤ q * (2 * R + 1) + 2 * q →
+      (99 / 100) * (2 * (R : ℝ) + 1) *
+          nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 ≤
+        ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+          (wt (P.tbar q s w).2 (P.tbar q s w).1 ((z0 : ℤ) + m * t) : ℝ) := by
+  refine ((fibre_window_sharp hC).and Params.evLargeN).mono fun P hP => ?_
+  obtain ⟨hsh, hL⟩ := hP
+  intro q s hs w hw g0 hg0 hq hgcd c R m z0 hm hc hmem hz hcard
+  have h := hsh q s hs w hw g0 hg0 hq hgcd c R m z0 hm hc hmem hz hcard
+  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
+  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 100000 := exp_le_inv_1e5 (by nlinarith)
+  have hν0 := nu_nonneg43 ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1
+  have hR1 : (0 : ℝ) < 2 * R + 1 := by positivity
+  have hX : 0 ≤ (2 * (R : ℝ) + 1) *
+      nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 := mul_nonneg hR1.le hν0
+  have h1 := mul_le_mul_of_nonneg_right e27 hX
+  have h2 := (abs_le.1 h).1
+  nlinarith
 
 open Classical in
 /-- **L4.3 sub-step (first moment, one fibre)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`
