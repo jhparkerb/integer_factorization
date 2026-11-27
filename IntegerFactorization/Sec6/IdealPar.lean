@@ -147,7 +147,8 @@ theorem γK_ne_zero (hF : F.Hyp) (a b : ℤ) (hf : F.fab a b ≠ 0) : F.γK a b 
   simpa [FormField.γK] using h0
 
 /-- Length of `γ(a, b)` at a maximal `𝔭 ∋ p` (Lemma 5.1(1)). -/
-theorem lenK_γ (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) (hf : F.fab a b ≠ 0) {p : ℕ}
+theorem lenK_γ (hC : ClassicalInputs)
+    (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) (hf : F.fab a b ≠ 0) {p : ℕ}
     (hp : p.Prime) (hpc : ¬ (p : ℤ) ∣ F.cd) (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal)
     (hpm : (p : monoOrder F.θ) ∈ 𝔭) :
     lenK F.θ 𝔭 h𝔭.isPrime (F.γK a b) =
@@ -155,7 +156,7 @@ theorem lenK_γ (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) (hf : F.fab a b
   have hγ0 := F.γ_ne_zero hF a b hf
   have hl : lenK F.θ 𝔭 h𝔭.isPrime (F.γK a b) =
       ((lenAt 𝔭 h𝔭.isPrime (F.γ a b)).toNat : ℤ) := lenK_coe F.θ 𝔭 h𝔭.isPrime hγ0
-  have h511 := (lemma_5_1_1 F hF a b hab).2 p hp hpc
+  have h511 := (lemma_5_1_1 hC F hF a b hab).2 p hp hpc
   by_cases hdvd : (p : ℤ) ∣ F.fab a b
   · obtain ⟨hnb, h₀, hlen, hother⟩ := h511.2 hdvd
     by_cases hE : 𝔭 = F.pOf p a b
@@ -174,7 +175,8 @@ theorem lenK_γ (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) (hf : F.fab a b
 
 /-- **Ideal-level parity**: for a maximal `𝔭 ∋ p` (`p ∤ c_d`), the length of `Γ` is either even or
 `≡ ∑_ν lvF(p, t, a_ν, b_ν) (mod 2)` for a class `t < p` with `f̃(t) ≡ 0 (mod p)`. -/
-theorem lenK_parity (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (hpc : ¬ (p : ℤ) ∣ F.cd)
+theorem lenK_parity (hC : ClassicalInputs)
+    (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (hpc : ¬ (p : ℤ) ∣ F.cd)
     (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal) (hpm : (p : monoOrder F.θ) ∈ 𝔭)
     (ents : List ((ℤ × ℤ) × ℤ)) (hcop : ∀ e ∈ ents, Int.gcd e.1.1 e.1.2 = 1)
     (hpos : ∀ e ∈ ents, 0 < F.fab e.1.1 e.1.2) (hsg : ∀ e ∈ ents, e.2 = 1 ∨ e.2 = -1) :
@@ -193,7 +195,7 @@ theorem lenK_parity (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (hpc : ¬ (p : ℤ) �
   have hlen : ∀ e ∈ ents, lenK F.θ 𝔭 h𝔭.isPrime (F.γK e.1.1 e.1.2) =
       if (p : ℤ) ∣ F.fab e.1.1 e.1.2 ∧ 𝔭 = F.pOf p e.1.1 e.1.2 then
         (padicValInt p (F.fab e.1.1 e.1.2) : ℤ) else 0 :=
-    fun e he => F.lenK_γ hF _ _ (hcop e he) (hne e he) hp hpc 𝔭 h𝔭 hpm
+    fun e he => F.lenK_γ hC hF _ _ (hcop e he) (hne e he) hp hpc 𝔭 h𝔭 hpm
   -- sign does not matter modulo 2
   have hpar : ∀ (c : ℤ) (e : (ℤ × ℤ) × ℤ), (e.2 = 1 ∨ e.2 = -1) → Even (e.2 * c - c) := by
     intro c e he
