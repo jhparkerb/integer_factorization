@@ -947,6 +947,22 @@ theorem adm_ctx (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hadm : q ∈ P.admPri
   exact ⟨hq', hqp, hqI.1, hqI.2, hqtop, hBq, hlq1, hlq2, hE1, hE2, hE0, hEq,
     by linarith, by exact_mod_cast hqp.pos⟩
 
+/-- `B < q` gives `e^{18Λ−20} ≤ q` and `e^{36Λ−40} ≤ q²`. -/
+theorem q_ge_exp (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q) :
+    exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) ∧
+      exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
+  obtain ⟨hBl1, -, hB0⟩ := B_log hP hL
+  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
+    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
+      _ = (P.B : ℝ) := exp_log hB0
+      _ ≤ q := by exact_mod_cast hBq.le
+  refine ⟨hqB, ?_⟩
+  have := mul_le_mul hqB hqB (exp_pos _).le (le_trans (exp_pos _).le hqB)
+  rw [← exp_add] at this
+  have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
+      36 * Lambda13 (P.N : ℝ) - 40 := by ring
+  rwa [e] at this
+
 /-- For `(a, b) ∈ B*_{q₀}`: `B^{0.99} ≤ ȳ_{a,b} ≤ Q₀` (`TunedGood` of the rational case at any
 point of the sub-block). -/
 theorem tbar_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
@@ -3217,10 +3233,7 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     exact Finset.filter_congr fun x _ => (ZMod.natCast_eq_zero_iff x q).symm
   set ε := exp (-Lambda13 (P.N : ℝ)) with hε
   have hε0 : 0 < ε := exp_pos _
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hB1
-      _ = (P.B : ℝ) := exp_log hB0
-      _ ≤ q := by exact_mod_cast hBq.le
+  obtain ⟨hqB, -⟩ := Params.q_ge_exp hP hL hBq
   have hq0r : (0 : ℝ) < q := by exact_mod_cast hq0nat
   have hεq : 4 ≤ ε * q := by
     have h1 : ε * exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ ε * q :=
@@ -3538,16 +3551,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   -- `q > B`, so `ε q² ≥ 2`
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
   have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0'
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   have hεq : 2 ≤ ε * ((q : ℝ) * q) := by
     have h1 : ε * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ ε * ((q : ℝ) * q) :=
       mul_le_mul_of_nonneg_left hq2e hε0.le
@@ -5038,16 +5042,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
   -- sizes of the block and of `q`
   have hs0 := hs
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   set d := (P.G + 1) / P.nG with hd
   have hQ3 : P.Q0 ^ 3 ≤ d := Params.Q0_cube_le hP hL
   have hqd3 : q * q * q ≤ d :=
@@ -5551,16 +5546,7 @@ theorem ET_le_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ 
     rw [hET]; push_cast
     linarith
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0'
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   have hL190 : 0 < L13 P.N (-0.19) := by unfold L13; positivity
   have hLq : 1000 ≤ L13 P.N (-0.19) * exp (36 * Lambda13 (P.N : ℝ) - 40) := by
     unfold L13; rw [← exp_add]
@@ -5846,16 +5832,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   -- `q` is huge
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
   have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0'
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   have hεq2 : 2 ≤ ε * ((q : ℝ) * q) := by
     have h1 : ε * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ ε * ((q : ℝ) * q) :=
       mul_le_mul_of_nonneg_left hq2e hε0.le
@@ -6611,16 +6588,7 @@ theorem pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     have := mul_le_mul_of_nonneg_left h2 (exp_pos (-0.19 * Lambda13 (P.N : ℝ))).le
     linarith [exp_pos (-0.19 * Lambda13 (P.N : ℝ))]
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0'
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   have hf2 : 2 ≤ ε * L13 P.N (-0.17) * ((q : ℝ) * q) := by
     have h1 : ε * L13 P.N (-0.17) * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤
         ε * L13 P.N (-0.17) * ((q : ℝ) * q) :=
@@ -6846,16 +6814,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   -- sizes of the block and of `q`
   have hs0 := hs
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
-  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
-    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
-      _ = (P.B : ℝ) := exp_log hB0
-      _ ≤ q := by exact_mod_cast hBq.le
-  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
-    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
-    rw [← exp_add] at this
-    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
-        36 * Lambda13 (P.N : ℝ) - 40 := by ring
-    rwa [e] at this
+  obtain ⟨hqB, hq2e⟩ := Params.q_ge_exp hP hL hBq
   set d := (P.G + 1) / P.nG with hd
   have hQ3 : P.Q0 ^ 3 ≤ d := Params.Q0_cube_le hP hL
   have hqd3 : q * q * q ≤ d :=
