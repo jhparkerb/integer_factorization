@@ -7,6 +7,7 @@ import IntegerFactorization.Model.Compile.PopPass
 import IntegerFactorization.Model.Compile.OutPass
 import IntegerFactorization.Model.Compile.SkipPass
 import IntegerFactorization.Model.Compile.CallPass
+import IntegerFactorization.Model.Compile.AtBlock
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -83,7 +84,7 @@ theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (((fr.getAr arr).length : ℤ) :: es))
         (C * (fr.size + 1)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  exact exists_len_bound arr
 
 /-- **Expressions.** Evaluation of `e` pushes its value, in time `O(fr.size + 1 + costE fr e)`
 (one seek per leaf, and the number of leaves is a constant of the program) and `O(fr.size + 1)`
