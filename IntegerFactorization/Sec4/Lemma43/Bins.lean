@@ -560,6 +560,235 @@ theorem bins_good_diag (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   have h3 := hd q s hq
   linarith
 
+open Classical in
+/-- Lattice points in a real rectangle: `≤ (w + 8ρ)(h + 8ρ)/q` (`latBox_tile_bounds` on an
+integer rectangle enlarged to widths `≥ 2ρ`). -/
+theorem rect_count_le {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    {ρ : ℝ} (hρ1 : 1 ≤ ρ) (hρ : (nsq v₂ : ℝ) ≤ ρ ^ 2) {x₀ x₁ y₀ y₁ : ℝ}
+    (hx : x₀ ≤ x₁) (hy : y₀ ≤ y₁) :
+    (((Finset.Icc ⌈x₀⌉ ⌊x₁⌋ ×ˢ Finset.Icc ⌈y₀⌉ ⌊y₁⌋).filter (Params.InLam q rq)).card : ℝ) ≤
+      (x₁ - x₀ + 8 * ρ) * (y₁ - y₀ + 8 * ρ) / q := by
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hρ0 : 0 ≤ ρ := by linarith
+  set m : ℤ := ⌈2 * ρ⌉ with hm
+  have hm1 : 2 * ρ ≤ (m : ℝ) := Int.le_ceil _
+  have hm2 : (m : ℝ) < 2 * ρ + 1 := Int.ceil_lt_add_one _
+  have e1 := Int.ceil_lt_add_one x₀
+  have e2 := Int.le_ceil x₀
+  have e3 := Int.floor_le x₁
+  have e4 := Int.lt_floor_add_one x₁
+  have f1 := Int.ceil_lt_add_one y₀
+  have f2 := Int.le_ceil y₀
+  have f3 := Int.floor_le y₁
+  have f4 := Int.lt_floor_add_one y₁
+  have hwa : 2 * ρ ≤ ((⌊x₁⌋ + m : ℤ) : ℝ) - ((⌈x₀⌉ - m : ℤ) : ℝ) := by
+    push_cast; linarith
+  have hwb : 2 * ρ ≤ ((⌊y₁⌋ + m : ℤ) : ℝ) - ((⌈y₀⌉ - m : ℤ) : ℝ) := by
+    push_cast; linarith
+  have h := (latBox_tile_bounds hq hb hρ0 hρ hwa hwb).2
+  refine le_trans (Nat.cast_le.2 (Finset.card_le_card ?_)) (h.trans ?_)
+  · intro p hp
+    obtain ⟨hp1, hp2⟩ := Finset.mem_filter.1 hp
+    obtain ⟨ha, hb'⟩ := Finset.mem_product.1 hp1
+    obtain ⟨ha1, ha2⟩ := Finset.mem_Icc.1 ha
+    obtain ⟨hb1, hb2⟩ := Finset.mem_Icc.1 hb'
+    refine Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨Finset.mem_Icc.2 ⟨?_, ?_⟩,
+      Finset.mem_Icc.2 ⟨?_, ?_⟩⟩, hp2⟩
+    · have : (0 : ℤ) ≤ m := by
+        have : (0 : ℝ) ≤ m := by linarith
+        exact_mod_cast this
+      omega
+    · have : (0 : ℤ) ≤ m := by
+        have : (0 : ℝ) ≤ m := by linarith
+        exact_mod_cast this
+      omega
+    · have : (0 : ℤ) ≤ m := by
+        have : (0 : ℝ) ≤ m := by linarith
+        exact_mod_cast this
+      omega
+    · have : (0 : ℤ) ≤ m := by
+        have : (0 : ℝ) ≤ m := by linarith
+        exact_mod_cast this
+      omega
+  · push_cast
+    have hA : 0 ≤ ((⌊x₁⌋ : ℝ) + m - ((⌈x₀⌉ : ℝ) - m)) + 2 * ρ := by linarith
+    have hB : 0 ≤ ((⌊y₁⌋ : ℝ) + m - ((⌈y₀⌉ : ℝ) - m)) + 2 * ρ := by linarith
+    refine div_le_div_of_nonneg_right (mul_le_mul ?_ ?_ hB (by linarith)) hq0.le
+    · linarith
+    · linarith
+/-- A point of height `b ∈ [E/8, E/4]` lies in one of the `K` equal horizontal strips. -/
+theorem strip_index {E K : ℝ} {n : ℕ} (hn : 0 < n) (hK : K = n) (hE : 0 < E) {b : ℝ}
+    (h1 : E / 8 ≤ b) (h2 : b ≤ E / 4) :
+    ∃ j : ℕ, j < n ∧ E / 8 + j * (E / (8 * K)) ≤ b ∧ b ≤ E / 8 + (j + 1) * (E / (8 * K)) := by
+  have hK0 : 0 < K := by rw [hK]; exact_mod_cast hn
+  have hpos : 0 < E / (8 * K) := by positivity
+  set hh := E / (8 * K) with hhdef
+  have hh0 : 0 < hh := hpos
+  have hKh : (n : ℝ) * hh = E / 8 := by rw [hhdef, ← hK]; field_simp
+  have h0 : 0 ≤ (b - E / 8) / hh := div_nonneg (by linarith) hh0.le
+  set jr := ⌊(b - E / 8) / hh⌋₊ with hjr
+  have hj1 : (jr : ℝ) ≤ (b - E / 8) / hh := Nat.floor_le h0
+  have hj2 : (b - E / 8) / hh < jr + 1 := Nat.lt_floor_add_one _
+  rw [le_div_iff₀ hh0] at hj1
+  rw [div_lt_iff₀ hh0] at hj2
+  by_cases hc : jr < n
+  · exact ⟨jr, hc, by linarith, by linarith⟩
+  · refine ⟨n - 1, by omega, ?_, ?_⟩
+    · have : ((n - 1 : ℕ) : ℝ) ≤ jr := by exact_mod_cast (by omega : n - 1 ≤ jr)
+      have := mul_le_mul_of_nonneg_right this hh0.le
+      linarith
+    · have : ((n - 1 : ℕ) : ℝ) + 1 = n := by
+        have : 1 ≤ n := hn
+        rw [Nat.cast_sub this]; push_cast; ring
+      rw [this]; linarith
+
+/-- Slope-bin membership in real terms: `s b ≤ a < (s + δ) b`. -/
+theorem bin_bounds {M : ℕ} (hM : 0 < M) {a b : ℝ} (hb : 0 < b) (h3 : 3 ≤ a / b) {α : ℕ}
+    (h : ⌊(a / b - 3) * M / 5⌋₊ = α) :
+    (3 + 5 * α / M) * b ≤ a ∧ a < (3 + 5 * α / M + 5 / M) * b := by
+  have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
+  have hx : 0 ≤ (a / b - 3) * M / 5 := by
+    have : 0 ≤ a / b - 3 := by linarith
+    positivity
+  obtain ⟨h1, h2⟩ := (Nat.floor_eq_iff hx).1 h
+  have e1 : (α : ℝ) * 5 / M ≤ a / b - 3 := by
+    rw [div_le_iff₀ hM0]; linarith
+  have e2 : a / b - 3 < ((α : ℝ) + 1) * 5 / M := by
+    rw [lt_div_iff₀ hM0]; linarith
+  have e3 : 3 + 5 * (α : ℝ) / M ≤ a / b := by
+    have : 5 * (α : ℝ) / M = α * 5 / M := by ring
+    linarith
+  have e4 : a / b < 3 + 5 * (α : ℝ) / M + 5 / M := by
+    have : ((α : ℝ) + 1) * 5 / M = 5 * α / M + 5 / M := by ring
+    linarith
+  constructor
+  · have := (le_div_iff₀ hb).1 e3; linarith
+  · have := (div_lt_iff₀ hb).1 e4; linarith
+/-- The final arithmetic of `sector_count_le`: `50 M (5E/(4M) + 8E/(400M) + 8ρ)(E/(400M) + 8ρ)
+≤ E²/M` when `ρ M ≤ E/4901`. -/
+theorem sector_arith {E M ρ : ℝ} (hE : 0 < E) (hM : 1 ≤ M) (hρ0 : 0 ≤ ρ)
+    (hρM : ρ * M ≤ E / 4901) :
+    50 * M * (5 / M * (E / 4) + 8 * (E / (8 * (50 * M))) + 8 * ρ) *
+        (E / (8 * (50 * M)) + 8 * ρ) ≤ E ^ 2 / M := by
+  have hM0 : 0 < M := by linarith
+  set t := ρ * M with ht
+  have ht0 : 0 ≤ t := mul_nonneg hρ0 hM0.le
+  have e : 50 * M * (5 / M * (E / 4) + 8 * (E / (8 * (50 * M))) + 8 * ρ) *
+        (E / (8 * (50 * M)) + 8 * ρ) = 50 * (1.27 * E + 8 * t) * (E / 400 + 8 * t) / M := by
+    rw [ht]; field_simp; ring
+  rw [e, div_le_div_iff_of_pos_right hM0]
+  nlinarith [mul_nonneg ht0 hE.le, mul_nonneg ht0 (sub_nonneg.2 hρM), sq_nonneg E,
+    mul_nonneg hE.le (sub_nonneg.2 hρM)]
+
+open Classical in
+/-- **Sector count**: the lattice points of `Λ_{q,r}` in the box `B_q` with a given slope bin
+(a sector of area `≤ 0.12E²/M`) number at most `E²/(qM)`; covered by `50M` thin horizontal strips
+(`rect_count_le`). -/
+theorem sector_count_le {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    {ρ : ℝ} (hρ1 : 1 ≤ ρ) (hρ : (nsq v₂ : ℝ) ≤ ρ ^ 2) {E : ℝ} (hE : 0 < E) {M : ℕ}
+    (hM : 1 ≤ M) (hρM : ρ * M ≤ E / 4901) (T : Finset (ℤ × ℤ)) {α : ℕ}
+    (hT : ∀ w ∈ T, Params.InLam q rq w ∧ 3 * E / 4 ≤ w.1 ∧ (w.1 : ℝ) ≤ E ∧ E / 8 ≤ w.2 ∧
+      (w.2 : ℝ) ≤ E / 4 ∧ ⌊((w.1 : ℝ) / w.2 - 3) * M / 5⌋₊ = α) :
+    (T.card : ℝ) ≤ E ^ 2 / (q * M) := by
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
+  have hρ0 : 0 ≤ ρ := by linarith
+  rcases T.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩
+  · simp only [Finset.card_empty, Nat.cast_zero]; positivity
+  set n : ℕ := 50 * M with hn
+  have hn0 : 0 < n := by omega
+  set K : ℝ := (n : ℝ) with hK
+  have hK0 : 0 < K := by rw [hK]; exact_mod_cast hn0
+  set hh : ℝ := E / (8 * K) with hhdef
+  have hh0 : 0 < hh := by positivity
+  set s : ℝ := 3 + 5 * α / M with hs
+  set δ : ℝ := 5 / M with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hs3 : 3 ≤ s := by
+    have : 0 ≤ 5 * (α : ℝ) / M := by positivity
+    rw [hs]; linarith
+  -- `s ≤ 8` from a point of `T`
+  have hs8 : s ≤ 8 := by
+    obtain ⟨-, a1, a2, a3, a4, a5⟩ := hT w₀ hw₀
+    have hb0 : 0 < (w₀.2 : ℝ) := by linarith
+    have h3 : 3 ≤ (w₀.1 : ℝ) / w₀.2 := by
+      rw [le_div_iff₀ hb0]; linarith
+    have := (bin_bounds hM hb0 h3 a5).1
+    nlinarith
+  -- strips
+  set β : ℕ → ℝ := fun j => E / 8 + j * hh with hβ
+  set R : ℕ → Finset (ℤ × ℤ) := fun j =>
+    (Finset.Icc ⌈s * β j⌉ ⌊(s + δ) * β (j + 1)⌋ ×ˢ Finset.Icc ⌈β j⌉ ⌊β (j + 1)⌋).filter
+      (Params.InLam q rq) with hR
+  have hcover : T ⊆ (Finset.range n).biUnion R := by
+    intro w hw
+    obtain ⟨hl, a1, a2, a3, a4, a5⟩ := hT w hw
+    have hb0 : 0 < (w.2 : ℝ) := by linarith
+    have h3 : 3 ≤ (w.1 : ℝ) / w.2 := by
+      rw [le_div_iff₀ hb0]; linarith
+    obtain ⟨c1, c2⟩ := bin_bounds hM hb0 h3 a5
+    obtain ⟨j, hj, d1, d2⟩ := strip_index hn0 hK hE a3 a4
+    refine Finset.mem_biUnion.2 ⟨j, Finset.mem_range.2 hj, Finset.mem_filter.2 ⟨?_, hl⟩⟩
+    have hβj : β j ≤ w.2 := d1
+    have hβj1 : (w.2 : ℝ) ≤ β (j + 1) := by simp only [hβ]; push_cast; exact d2
+    have hβ0 : 0 ≤ β j := by simp only [hβ]; positivity
+    refine Finset.mem_product.2 ⟨Finset.mem_Icc.2 ⟨?_, ?_⟩, Finset.mem_Icc.2 ⟨?_, ?_⟩⟩
+    · exact Int.ceil_le.2 (le_trans (mul_le_mul_of_nonneg_left hβj (by linarith)) c1)
+    · refine Int.le_floor.2 ?_
+      have := mul_le_mul_of_nonneg_left hβj1 (show 0 ≤ s + δ by linarith)
+      linarith
+    · exact Int.ceil_le.2 hβj
+    · exact Int.le_floor.2 hβj1
+  have hRb : ∀ j ∈ Finset.range n, ((R j).card : ℝ) ≤
+      (5 / M * (E / 4) + 8 * hh + 8 * ρ) * (hh + 8 * ρ) / q := by
+    intro j hj
+    have hj' : j + 1 ≤ n := Finset.mem_range.1 hj
+    have hβj1 : β (j + 1) ≤ E / 4 := by
+      have : ((j + 1 : ℕ) : ℝ) ≤ K := by rw [hK]; exact_mod_cast hj'
+      have h2 : ((j + 1 : ℕ) : ℝ) * hh ≤ K * hh := mul_le_mul_of_nonneg_right this hh0.le
+      have h3 : K * hh = E / 8 := by rw [hhdef]; field_simp
+      simp only [hβ]; linarith
+    have hβj0 : 0 ≤ β j := by simp only [hβ]; positivity
+    have hβstep : β (j + 1) - β j = hh := by simp only [hβ]; push_cast; ring
+    have hx : s * β j ≤ (s + δ) * β (j + 1) := by
+      have : β j ≤ β (j + 1) := by linarith
+      nlinarith
+    have hy : β j ≤ β (j + 1) := by linarith
+    have h := rect_count_le hq hb hρ1 hρ hx hy
+    refine h.trans ?_
+    refine div_le_div_of_nonneg_right ?_ hq0.le
+    have hβj10 : 0 ≤ β (j + 1) := by linarith
+    have w1 : (s + δ) * β (j + 1) - s * β j + 8 * ρ ≤ 5 / M * (E / 4) + 8 * hh + 8 * ρ := by
+      have e : (s + δ) * β (j + 1) - s * β j = δ * β (j + 1) + s * hh := by
+        rw [← hβstep]; ring
+      rw [e]
+      have a1 : δ * β (j + 1) ≤ δ * (E / 4) := mul_le_mul_of_nonneg_left hβj1 hδ0.le
+      have a2 : s * hh ≤ 8 * hh := mul_le_mul_of_nonneg_right hs8 hh0.le
+      rw [hδ] at a1
+      linarith
+    have w2 : β (j + 1) - β j + 8 * ρ = hh + 8 * ρ := by rw [hβstep]
+    rw [w2]
+    exact mul_le_mul w1 le_rfl (by positivity) (by positivity)
+  calc (T.card : ℝ) ≤ (((Finset.range n).biUnion R).card : ℝ) :=
+        Nat.cast_le.2 (Finset.card_le_card hcover)
+    _ ≤ ∑ j ∈ Finset.range n, ((R j).card : ℝ) := by
+        exact_mod_cast Finset.card_biUnion_le
+    _ ≤ n * ((5 / M * (E / 4) + 8 * hh + 8 * ρ) * (hh + 8 * ρ) / q) := by
+        refine (Finset.sum_le_sum hRb).trans ?_
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    _ ≤ E ^ 2 / (q * M) := by
+        have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast hM
+        have hnM : (n : ℝ) = 50 * M := by rw [hn]; push_cast; ring
+        have hhE : hh = E / (8 * (50 * M)) := by rw [hhdef, hK, hnM]
+        have key := sector_arith hE hM1 hρ0 hρM
+        rw [hhE, hnM]
+        have e : (50 * (M : ℝ)) * ((5 / M * (E / 4) + 8 * (E / (8 * (50 * M))) + 8 * ρ) *
+            (E / (8 * (50 * M)) + 8 * ρ) / q) =
+            (50 * M * (5 / M * (E / 4) + 8 * (E / (8 * (50 * M))) + 8 * ρ) *
+              (E / (8 * (50 * M)) + 8 * ρ)) / q := by ring
+        rw [e]
+        calc _ ≤ (E ^ 2 / M) / q := div_le_div_of_nonneg_right key hq0.le
+          _ = E ^ 2 / (q * M) := by field_simp
 /-- `lattice_bin_count` (PDF p. 34, "each slope bin `K_α` contains at most `E²/(q₀M_bins)` points
 of `Λ_{q₀,r} ∩ B_{q₀}` for every `r ∈ F^ns`"): the sector `{a/b ∈ [3 + 5α/M, 3 + 5(α+1)/M)}`
 has area `≤ 0.12 E²/M_bins`, and the tiling bound `latBox_tile_bounds` on `O(1)` thin strips adds
@@ -568,7 +797,50 @@ theorem lattice_bin_count : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.B < 
     rq < q → P.NonSkewed q rq → ∀ α : ℕ,
       (((P.latBox q rq).filter fun w => P.slopeBin w = α).card : ℝ) ≤
         (P.Efun q : ℝ) ^ 2 / (q * P.Mbins) := by
-  sorry
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro q rq hqp hBq hqQ hrq hns α
+  have hq0' : 0 < q := hqp.pos
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq0'
+  obtain ⟨-, -, hE1000⟩ := Params.E_log hP hL hBq hqQ
+  have hE0 : (0 : ℝ) < P.Efun q := by
+    have : (1000 : ℝ) ≤ P.Efun q := by exact_mod_cast hE1000
+    linarith
+  obtain ⟨hS1, -⟩ := Sskew_facts hP hL
+  have hρE := rho_le_E hP hL hBq hqQ
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ, ρ = 2 * sqrt (q : ℝ) * P.Sskew := ⟨_, rfl⟩
+  rw [← hρ] at hρE
+  have hsq1 : 1 ≤ sqrt (q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]
+    exact Real.sqrt_le_sqrt (by exact_mod_cast hq0')
+  have hρ1 : 1 ≤ ρ := by rw [hρ]; nlinarith
+  obtain ⟨v₁, v₂, hb⟩ := exists_redBasis q rq hq0'
+  have hv2 : (nsq v₂ : ℝ) ≤ ρ ^ 2 := by
+    have := hb.nsq_v₂_le (P := P) hq0' hS1 hns
+    calc (nsq v₂ : ℝ) ≤ 4 * q * (P.Sskew : ℝ) ^ 2 := this
+      _ = ρ ^ 2 := by rw [hρ, mul_pow, mul_pow, Real.sq_sqrt hq0.le]; norm_num
+  obtain ⟨hM1, hM2⟩ := Mbins_bounds hP hL
+  have hl : (10000 : ℝ) ≤ Lambda13 (P.N : ℝ) := le_trans (by norm_num) hL.lam
+  have hρM : ρ * P.Mbins ≤ (P.Efun q : ℝ) / 4901 := by
+    have h1 : L13 P.N (-1.49) * exp (Lambda13 (P.N : ℝ)) = exp (-(0.49 * Lambda13 (P.N : ℝ))) := by
+      unfold L13; rw [← exp_add]; congr 1; ring
+    have h2 : (4901 : ℝ) ≤ exp (0.49 * Lambda13 (P.N : ℝ)) := by
+      have := Real.add_one_le_exp (0.49 * Lambda13 (P.N : ℝ)); linarith
+    have h3 : exp (-(0.49 * Lambda13 (P.N : ℝ))) ≤ 1 / 4901 := by
+      rw [Real.exp_neg, one_div]
+      exact inv_anti₀ (by norm_num) h2
+    have h4 : ρ * P.Mbins ≤ ((P.Efun q : ℝ) * L13 P.N (-1.49)) * exp (Lambda13 (P.N : ℝ)) :=
+      mul_le_mul hρE hM2 (Nat.cast_nonneg _)
+        (mul_nonneg hE0.le (exp_pos _).le)
+    calc ρ * P.Mbins ≤ ((P.Efun q : ℝ) * L13 P.N (-1.49)) * exp (Lambda13 (P.N : ℝ)) := h4
+      _ = (P.Efun q : ℝ) * exp (-(0.49 * Lambda13 (P.N : ℝ))) := by rw [mul_assoc, h1]
+      _ ≤ (P.Efun q : ℝ) * (1 / 4901) := mul_le_mul_of_nonneg_left h3 hE0.le
+      _ = (P.Efun q : ℝ) / 4901 := by ring
+  refine sector_count_le hq0' hb hρ1 hv2 hE0 (by exact_mod_cast hM1) hρM _ (α := α) ?_
+  intro w hw
+  obtain ⟨hw1, hw2⟩ := Finset.mem_filter.1 hw
+  obtain ⟨hwB, hlam⟩ := Finset.mem_filter.1 hw1
+  obtain ⟨b1, b2, b3, b4⟩ := Params.box_facts hwB
+  exact ⟨hlam, b1, b2, b3, b4, hw2⟩
 
 open Classical in
 /-- **Off-diagonal, reduction** (PDF pp. 34–35): `∑_α N_{α,good}(N_{α,good}−1)` counts ordered
