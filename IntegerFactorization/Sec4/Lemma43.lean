@@ -3447,11 +3447,11 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
   have hν0le : nu (z0 : ℝ) yb ub ≤ 2 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by linarith
   have g1 := mul_le_mul_of_nonneg_left hν0le he27nn
-  have g2 := mul_le_mul_of_nonneg_right he28le27 hν0
+  have g2 := mul_le_mul_of_nonneg_right he28le hν0
   have hfin : |avgW yb ub z0 m R - nu ((P.zbar q s w : ℚ) : ℝ) yb ub| ≤
       4 * exp (-27 * P.llN ^ 2) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by
     rw [abs_le]
-    constructor <;> nlinarith
+    constructor <;> linarith only [hk1, hk2, hc1, hc2, g1, g2]
   have hS : ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt yb ub ((z0 : ℤ) + m * t) : ℝ) =
       (2 * (R : ℝ) + 1) * avgW yb ub z0 m R := by
     unfold avgW
@@ -3484,12 +3484,11 @@ theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
           nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 ≤
         ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
           (wt (P.tbar q s w).2 (P.tbar q s w).1 ((z0 : ℤ) + m * t) : ℝ) := by
-  refine ((fibre_window_sharp hC).and Params.evLargeN).mono fun P hP => ?_
-  obtain ⟨hsh, hL⟩ := hP
+  refine ((fibre_window_sharp hC).and Params.evLargeN).mono fun P hP ⟨hsh, hL⟩ => ?_
   intro q s hs w hw g0 hg0 hq hgcd c R m z0 hm hc hmem hz hcard
   have h := hsh q s hs w hw g0 hg0 hq hgcd c R m z0 hm hc hmem hz hcard
-  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 100000 := exp_le_inv_1e5 (by nlinarith)
+  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   have hν0 := nu_nonneg43 ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1
   have hR1 : (0 : ℝ) < 2 * R + 1 := by positivity
   have hX : 0 ≤ (2 * (R : ℝ) + 1) *
