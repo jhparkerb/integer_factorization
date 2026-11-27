@@ -20,16 +20,24 @@ The input `N` is placed in binary (least significant bit first) on stack `kin`; 
 
 ## Statement
 
-`theorem_1_1` asserts the existence of one such machine which, for every `N ≥ 2`,
+`Theorem_1_1` asserts the existence of one such machine which, for every `N ≥ 2`,
 * halts with probability `1`,
 * on every halting run outputs exactly the factorization of `N` (zero error),
-* has expected running time `≤ L_N[1/3, 105]` (in the `limsup` sense),
+* has expected running time `≤ L_N[1/3, 105]`,
 * has worst-case workspace `≤ L_N[1/3, 40]`.
 
-**The main theorem is left as `sorry`.** See `FORMALIZATION.md` for the roadmap of what is and is not proved.
+Both bounds are in the paper's square-bracket sense (abstract, PDF p. 1): `T(N) ≤ L_N[α, c]`
+means `limsup_{N→∞} ln max(1, T(N)) / ((ln N)^α (ln ln N)^{1-α}) ≤ c`; see `LeL13`.
+
+This file only states the theorem. It is proved, from the classical inputs of Proposition 2.6
+and §2.1 taken as hypotheses, as `theorem_1_1_of_classical` in `Main.lean`.
+
+**Not formalized:** the effectivity of the constants (paper Remark 1.2(a), PDF p. 2: every implied
+constant and finite threshold is effectively computable). `Theorem_1_1` asserts only the
+existence of the machine and the asymptotic bounds.
 
 **FROZEN.** The definitions in this file and the statement `Theorem_1_1` were reviewed and frozen
-on 2026-11-25 (see `PLAN.md` §1, D7). Do not change them without the project owner's approval.
+on 2026-11-25. Do not change them without the project owner's approval.
 Add new results (e.g. `theorem_1_1_of_classical`) in other files.
 -/
 
@@ -128,12 +136,18 @@ noncomputable def coinMeasure : Measure (ℕ → Bool) :=
 /-- `Λ_{1/3}(N) = (ln N)^{1/3} (ln ln N)^{2/3}`. -/
 noncomputable def Lambda13 (x : ℝ) : ℝ := (log x) ^ ((1 : ℝ) / 3) * (log (log x)) ^ ((2 : ℝ) / 3)
 
-/-- `f(N) ≤ L_N[1/3, c]`, i.e. `limsup_{N→∞} ln max(1, f N) / Λ_{1/3}(N) ≤ c`, phrased as:
-for every `ε > 0`, eventually `f N ≤ exp((c + ε) Λ_{1/3}(N))`. -/
+/-- `f(N) ≤ L_N[1/3, c]` in the paper's square-bracket notation (abstract, PDF p. 1), which is a
+`limsup` bound: `limsup_{N→∞} ln max(1, f N) / Λ_{1/3}(N) ≤ c`. It is phrased here as: for every
+`ε > 0`, eventually `f N ≤ exp((c + ε) Λ_{1/3}(N))`. For `c ≥ 0` (the case of Theorem 1.1:
+`c = 105` and `c = 40`) the two are equivalent. For `c < 0` they are not: the `limsup` form is
+then never satisfied (`ln max(1, ·) ≥ 0`), while this form holds whenever `f N` tends to `0`
+fast enough. -/
 def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
   ∀ ε > 0, ∀ᶠ N : ℕ in atTop, f N ≤ ENNReal.ofReal (exp ((c + ε) * Lambda13 N))
 
-/-- **Theorem 1.1** (claimed in the paper; *not proved here*). -/
+/-- **Theorem 1.1** (PDF p. 2). The time and space clauses are the paper's `limsup` bounds
+`L_N[1/3, 105]` and `L_N[1/3, 40]` (`LeL13`). Proved from the classical inputs as
+`theorem_1_1_of_classical` (`Main.lean`). -/
 def Theorem_1_1 : Prop :=
   ∃ M : LVMachine,
     -- (1) halts with probability one
@@ -144,8 +158,5 @@ def Theorem_1_1 : Prop :=
     LeL13 (fun N => ∫⁻ ω, (M.time N ω : ℝ≥0∞) ∂coinMeasure) 105 ∧
     -- (2) worst-case workspace `≤ L_N[1/3, 40]`
     LeL13 (fun N => (M.worstSpace N : ℝ≥0∞)) 40
-
-theorem theorem_1_1 : Theorem_1_1 := by
-  sorry
 
 end IntegerFactorization
