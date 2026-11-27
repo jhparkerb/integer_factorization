@@ -3018,6 +3018,9 @@ theorem Params.APAdmissible.cross_ne {P : Params} {D : AncestorData} {w₁ w₂ 
   push_cast at h1
   exact absurd h1 (not_le.2 this)
 
+/-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
+the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
+hypothesis). -/
 theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 →
       0 < (C.lam D w₁ w₂).natAbs ∧
@@ -3194,6 +3197,9 @@ theorem Params.Egcd_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   linarith
 
 set_option maxHeartbeats 1000000 in
+/-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
+the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
+hypothesis). -/
 theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 → ∀ s : Bool,
       ∀ c ∈ C.sl D s, 0 < C.Z0c D w₁ s c →
@@ -5512,7 +5518,10 @@ end PolyCtx
 open Classical in
 /-- **The box mixture on the slice** (Lemma 4.2(4) with the tail of Lemma 4.2(3)(a)): for every
 `[0,1]`-valued `Φ`, `E_{U_s}[box average of Φ]` is within `e^{±ε_lip}` and the additive error
-`L_N(1/3,−5)` of `E_{U_s}[Φ]`, `ε_lip ≤ e^{−32(ln ln N)²}`. -/
+`L_N(1/3,−5)` of `E_{U_s}[Φ]`, `ε_lip ≤ e^{−32(ln ln N)²}`.
+
+Generalised (2026-11-27, the unused `hC` and `w₁` arguments and the admissibility
+hypothesis removed) — deviates from the original statement; can be undone. -/
 theorem lemma_4_4_1_slice_mix : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₂ ∈ A, ∀ s : Bool,
       ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) →
