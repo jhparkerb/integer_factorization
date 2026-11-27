@@ -290,11 +290,165 @@ theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 
     cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
   sorry
 
-/-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ (ln N)`-polylog,
-`ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ (ln N)^{O(1)}`, while `x_ch ≥ L_N(1/3, 8/15)`-scale. [SKELETON.] -/
+theorem card_primeFactors_mul_log_le {m : ℕ} (hm : m ≠ 0) :
+    (m.primeFactors.card : ℝ) * log 2 ≤ log m := by
+  have h1 : 2 ^ m.primeFactors.card ≤ ∏ p ∈ m.primeFactors, p :=
+    Finset.pow_card_le_prod _ _ _ fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
+  have h2 : ∏ p ∈ m.primeFactors, p ≤ m := Nat.le_of_dvd (Nat.pos_of_ne_zero hm)
+    (Nat.prod_primeFactors_dvd m)
+  have h3 : (2 : ℝ) ^ m.primeFactors.card ≤ m := by exact_mod_cast h1.trans h2
+  have := Real.log_le_log (by positivity) h3
+  rwa [Real.log_pow] at this
+
+theorem exp_twelve_ge {t : ℝ} (ht : 10 ≤ t) : 64 * exp 22 * t ≤ exp (12 * t) := by
+  have h1 : t + 1 ≤ exp t := add_one_le_exp t
+  have h2 : 11 * t - 21 ≤ exp (11 * t - 22) := by linarith [add_one_le_exp (11 * t - 22)]
+  have e : exp (12 * t) = exp 22 * (exp t * exp (11 * t - 22)) := by
+    rw [← exp_add, ← exp_add]; congr 1; ring
+  rw [e]
+  have hp : 64 * t ≤ exp t * exp (11 * t - 22) := by nlinarith
+  nlinarith [exp_pos 22]
+
+/-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ ln N`,
+`ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ 6 (ln N)²` (Hadamard, `size_numeric`), while `ln x_ch ≥ 50 (ln N + 1)`.
+Generalised (2026-11-27, hypothesis `F.Hyp` added) — the statement without it is false (`Δ̃` is
+unconstrained for an arbitrary `θ`); both uses have `F.Hyp` in scope. -/
 theorem badCount_small : EvParams fun P =>
-    ∀ F : FormField, CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
-  sorry
+    ∀ F : FormField, F.Hyp → CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
+  have hev : EvParams fun P => LargeN P.N ∧ 100 * (log (P.N : ℝ) + 1) ≤ P.Kch := by
+    refine EvParams.of_eventually ?_
+    filter_upwards [eventually_LargeN, Kch_ge_polylog 100] with N hL hK P hPN hP
+    subst hPN
+    exact ⟨hL, hK P rfl hP⟩
+  refine (size_numeric.and hev).mono fun P hP hQ F hF hH => ?_
+  obtain ⟨⟨hM1, hsz⟩, hL, hK⟩ := hQ
+  set t := log (P.N : ℝ) with ht
+  have ht4 : 10 ^ 4 ≤ t := hL.logN
+  have hd : F.d = P.d := hH.1
+  have hdn := Params.d_near hP hL
+  have hU := hL.U
+  have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9])
+  have hdt : (P.d : ℝ) ≤ t := by linarith
+  have hd1 : (1 : ℝ) ≤ P.d := by
+    have : (1:ℕ) ≤ P.d := by
+      rw [← hd]; exact (by have := hF.2.2.2.1; omega)
+    exact_mod_cast this
+  -- the discriminant
+  have hΔ := discTilde_abs_le F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  rw [hd] at hΔ
+  set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
+  have hlb : 0 ≤ logb 2 (2 * (P.M : ℝ)) :=
+    Real.logb_nonneg (by norm_num) (by have : (1:ℝ) ≤ P.M := by exact_mod_cast hM1
+                                       linarith)
+  have hlog4 : logb 2 (X + 4) ≤ t ^ 2 := by
+    have : 2 * (P.d : ℝ) * logb 2 (X + 4) ≤ t ^ 2 := by
+      have := mul_nonneg (by linarith : (0:ℝ) ≤ P.d) hlb
+      linarith
+    nlinarith [Real.logb_nonneg (b := 2) (by norm_num) (by
+      have : (0:ℝ) ≤ X := by positivity
+      linarith : (1:ℝ) ≤ X + 4)]
+  have hl2 : log 2 < 1 := by linarith [Real.log_two_lt_d9]
+  have hl2' : 1 / 2 < log 2 := half_lt_log2
+  have hXlog : log (X + 4) ≤ t ^ 2 := by
+    have : log (X + 4) = logb 2 (X + 4) * log 2 := by
+      rw [Real.logb]; field_simp
+    rw [this]
+    have h0 := Real.logb_nonneg (b := 2) (by norm_num) (by
+      have : (0:ℝ) ≤ X := by positivity
+      linarith : (1:ℝ) ≤ X + 4)
+    nlinarith
+  -- omega bound
+  have hω : (((2 * (P.N : ℤ) * discTilde F.θ).natAbs.primeFactors.card : ℕ) : ℝ) ≤ 6 * t ^ 2 := by
+    set m := (2 * (P.N : ℤ) * discTilde F.θ).natAbs with hm
+    by_cases hm0 : m = 0
+    · rw [hm0]; simp; positivity
+    have h1 := card_primeFactors_mul_log_le hm0
+    have hNpos : (0:ℝ) < P.N := Nat.cast_pos.2 (lt_of_le_of_lt (Nat.zero_le _) hP.N_gt)
+    have hmR : (m : ℝ) ≤ 2 * P.N * (X + 4) := by
+      have : (m : ℝ) = 2 * P.N * |(discTilde F.θ : ℝ)| := by
+        rw [hm, Nat.cast_natAbs, Int.cast_abs]; push_cast
+        rw [abs_mul, abs_mul]; simp
+      rw [this]
+      have := abs_nonneg (discTilde F.θ : ℝ)
+      nlinarith
+    have hmpos : (0:ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm0
+    have h2 : log m ≤ log 2 + t + log (X + 4) := by
+      rw [← Real.log_mul (by norm_num) hNpos.ne', ← Real.log_mul (by positivity) (by
+        have : (0:ℝ) ≤ X := by positivity
+        linarith)]
+      exact Real.log_le_log hmpos hmR
+    have ht1 : (1:ℝ) ≤ t := by linarith
+    nlinarith
+  -- the size of `x`
+  have hxpos : (0 : ℝ) < P.xch := by unfold Params.xch; positivity
+  set x : ℝ := (P.xch : ℝ) with hxdef
+  have hT : 50 * (t + 1) ≤ log x := by
+    have hKch : 100 * (t + 1) ≤ (P.Kch : ℝ) := hK
+    have : (P.Kch : ℝ) / 2 ≤ log x := by
+      rw [hxdef]; unfold Params.xch
+      push_cast
+      rw [Real.log_pow]
+      have := half_lt_log2
+      nlinarith [(Nat.cast_nonneg P.Kch : (0 : ℝ) ≤ P.Kch)]
+    linarith
+  set T := log x with hTdef
+  set s := exp (T / 4) with hs_def
+  have hxs : x = s ^ 4 := by
+    have : s ^ 4 = exp T := by
+      rw [hs_def, ← exp_nat_mul]; congr 1; push_cast; ring
+    rw [this, hTdef, exp_log hxpos]
+  have hsqrt : √x = s ^ 2 := by
+    rw [hxs, show s ^ 4 = (s ^ 2) ^ 2 by ring]; exact Real.sqrt_sq (by positivity)
+  have hs12 : exp (12 * t) ≤ s := exp_le_exp.2 (by linarith)
+  have hs : 64 * exp 22 * t ≤ s := (exp_twelve_ge (by linarith)).trans hs12
+  have he22 : 1 ≤ exp 22 := one_le_exp (by norm_num)
+  have ht0 : 0 ≤ t := by linarith
+  have hts : t ≤ s := by nlinarith
+  have hs2 : 2 ≤ s := by nlinarith
+  have hTs : T ≤ 4 * s := by
+    have : log s = T / 4 := by rw [hs_def, log_exp]
+    have := Real.log_le_sub_one_of_pos (by linarith : 0 < s)
+    linarith
+  have hTpos : 0 < T := by linarith
+  have hx4 : 4 ≤ x := by
+    have := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 2) hs2 4
+    rw [hxs]; norm_num at this; linarith
+  have hLi : s ^ 3 / 8 ≤ Li x := by
+    have h1 := Li_seg_ge (le_refl (2 : ℝ)) (show (2 : ℝ) ≤ x by linarith)
+    rw [Li_two] at h1
+    have h2 : s ^ 3 / 8 ≤ (x - 2) / T := by
+      rw [le_div_iff₀ hTpos]
+      have : s ^ 3 / 8 * T ≤ s ^ 3 / 8 * (4 * s) :=
+        mul_le_mul_of_nonneg_left hTs (by positivity)
+      have h4 : s ^ 3 / 8 * (4 * s) = x / 2 := by rw [hxs]; ring
+      linarith
+    linarith
+  unfold badCount
+  rw [hd, hsqrt]
+  have hbd : (P.d : ℝ) * s ^ 2 + P.d * (((2 * (P.N : ℤ) * discTilde F.θ).natAbs.primeFactors.card
+      : ℕ) : ℝ) ≤ 7 * t * s ^ 2 := by
+    have h1 : (P.d : ℝ) * s ^ 2 ≤ t * s ^ 2 := mul_le_mul_of_nonneg_right hdt (by positivity)
+    have h2 : (P.d : ℝ) * (((2 * (P.N : ℤ) * discTilde F.θ).natAbs.primeFactors.card : ℕ) : ℝ)
+        ≤ t * (6 * t ^ 2) := mul_le_mul hdt hω (Nat.cast_nonneg _) ht0
+    have h3 : t * (6 * t ^ 2) ≤ 6 * (t * s ^ 2) := by
+      have h5 : t ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ ht0 hts 2
+      have h6 : t * t ^ 2 ≤ t * s ^ 2 := mul_le_mul_of_nonneg_left h5 ht0
+      have e : t * (6 * t ^ 2) = 6 * (t * t ^ 2) := by ring
+      linarith
+    linarith
+  have he : exp (-22 : ℝ) * exp 22 = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  have hfin : exp 22 * (7 * t * s ^ 2) ≤ s ^ 3 / 8 := by
+    have h7 : exp 22 * t ≤ s / 64 := by linarith
+    have h8 := mul_le_mul_of_nonneg_right h7 (by positivity : (0:ℝ) ≤ s ^ 2)
+    have e : exp 22 * (7 * t * s ^ 2) = 7 * (exp 22 * t * s ^ 2) := by ring
+    have e2 : s / 64 * s ^ 2 = s ^ 3 / 64 := by ring
+    have : 0 ≤ s ^ 3 := by positivity
+    linarith
+  have hpos := exp_pos (-22 : ℝ)
+  calc _ ≤ 7 * t * s ^ 2 := hbd
+    _ = exp (-22) * (exp 22 * (7 * t * s ^ 2)) := by rw [← mul_assoc, he, one_mul]
+    _ ≤ exp (-22) * (s ^ 3 / 8) := mul_le_mul_of_nonneg_left hfin hpos.le
+    _ ≤ _ := mul_le_mul_of_nonneg_left hLi hpos.le
 
 /-- `x_ch → ∞`. (`K_ch ≥ ½ exp(8Λ̂/15) − 1`, `x_ch = 2^{K_ch}`.) [SKELETON.] -/
 theorem xch_large (X : ℝ) : EvParams fun P => X ≤ (P.xch : ℝ) := by
@@ -470,7 +624,7 @@ theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
   have hLpos : 0 < Li (P.xch : ℝ) := Li_pos_of_three_le (by linarith)
   have hc1 := abs_le.1 c1
   have hc2 := abs_le.1 c2
-  have hb := hbad F hH
+  have hb := hbad F hF hH
   have e19 := exp_neg19_le
   have e22 : exp (-22 : ℝ) ≤ exp (-19) := exp_le_exp.2 (by norm_num)
   have hA : exp (-19) * Li (P.xch : ℝ) ≤ 1 / 16 * Li (P.xch : ℝ) :=
@@ -517,7 +671,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨hL1, hL2⟩ := hCL F hF hH (x₀ : F.Kˣ) x₀.2 hnsq L hfr hy hno
   have hd := abs_le.1 (hX _ hxX)
   have hLpos : 0 < Li (P.xch : ℝ) := Li_pos_of_three_le (by linarith)
-  have hb := hbad F hH
+  have hb := hbad F hF hH
   have hl1 := abs_le.1 hL1
   have hl2 := abs_le.1 hL2
   have hE19 : exp (-19 : ℝ) = exp (-20) * exp 1 := by rw [← exp_add]; norm_num
