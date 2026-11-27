@@ -4,7 +4,7 @@ import IntegerFactorization.Alg.ClassBound
 
 /-!
 # Proposition 2.5 — monogenic length valuations and square-obstruction dimension
-(`paper.txt:566–592`, proof `4325–4400`) — items P2.5(1), P2.5(2)
+(PDF pp. 9–10, proof pp. 52–53) — items P2.5(1), P2.5(2)
 
 Setting: `K` is a number field, `θ ∈ 𝓞_K` generates `K`, and `A = ℤ[θ] ⊆ 𝓞_K`. The
 conductor inclusion `f̃′(θ)𝓞_K ⊆ A` is `deriv_mul_ringOfIntegers_mem_adjoin` (`Prop25.lean`).
@@ -195,7 +195,7 @@ theorem lenK_inv (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (𝔭
   rw [mul_inv_cancel₀ hx, lenK_one θ hθ 𝔭 h𝔭] at h
   omega
 
-/-! ### P2.5(1) at primes `p ∤ Δ̃`: comparison with `𝓞_K` (`paper.txt:4330–4333`, PDF p. 52) -/
+/-! ### P2.5(1) at primes `p ∤ Δ̃`: comparison with `𝓞_K` (PDF p. 52) -/
 
 namespace Lengths
 
@@ -251,7 +251,7 @@ theorem le_of_comap_eq (θ : 𝓞 K) (s : monoOrder θ) (hs : ∀ y : 𝓞 K, (s
 
 omit [NumberField K] in
 /-- With a conductor element `s ∉ 𝔓`, `𝓞_{K,𝔓}` is the localization of `A` at `𝔓 ∩ A`
-(`A_{(p)} = 𝓞_{K,(p)}`, `paper.txt:4332`). -/
+(`A_{(p)} = 𝓞_{K,(p)}`, PDF p. 52). -/
 theorem isLocalization_atPrime (θ : 𝓞 K) (s : monoOrder θ)
     (hs : ∀ y : 𝓞 K, (s : 𝓞 K) * y ∈ monoOrder θ)
     (𝔓 : Ideal (𝓞 K)) [h𝔓 : 𝔓.IsPrime] (hs𝔓 : (s : 𝓞 K) ∉ 𝔓) :
@@ -390,7 +390,7 @@ def VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (c : ℕ) : Sub
 /-- `V/(K^×)²` for a subgroup `V ≤ K^×` containing the squares. -/
 abbrev modSquares (V : Subgroup Kˣ) : Type := V ⧸ (sqSub Kˣ).subgroupOf V
 
-/-! ### P2.5(2) assembly (`paper.txt:4336–4390`, PDF pp. 52–53) -/
+/-! ### P2.5(2) assembly (PDF pp. 52–53) -/
 
 namespace Lengths
 
@@ -432,7 +432,7 @@ theorem even_ordO_of_mem_VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} =
 def Sbad (θ : 𝓞 K) : Set (HeightOneSpectrum (𝓞 K)) :=
   {v | ∃ p : ℕ, p.Prime ∧ (p : ℤ) ∣ discTilde θ ∧ (p : 𝓞 K) ∈ v.asIdeal}
 
-/-- `|S_Δ̃| ≤ d ω(|Δ̃|)` (`paper.txt:4340`). -/
+/-- `|S_Δ̃| ≤ d ω(|Δ̃|)` (PDF p. 52). -/
 theorem Sbad_card (θ : 𝓞 K) (hD : discTilde θ ≠ 0) :
     (Sbad θ).Finite ∧
     (Sbad θ).ncard ≤ Module.finrank ℚ K * (discTilde θ).natAbs.primeFactors.card := by

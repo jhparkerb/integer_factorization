@@ -1,13 +1,13 @@
 import IntegerFactorization.Model.Prog
 
 /-!
-# Classical inputs (Proposition 2.6, `paper.txt:593`) — items C0–C8 of `PLAN.md`
+# Classical inputs (Proposition 2.6, PDF pp. 10–11, and AKS, §2.1, PDF pp. 7–8)
 
-Every cited classical theorem is stated here as a `Prop` and bundled in `ClassicalInputs`.
-Downstream results take `(hC : ClassicalInputs)` as a hypothesis; **nothing here is an axiom**
-(PLAN.md, D2). Each field is to be discharged separately (Tier 1, milestone M7).
+Every cited classical theorem is stated here as a `Prop` and bundled in `ClassicalInputs`
+(items C0′ and C1–C9 below). Downstream results take `(hC : ClassicalInputs)` as a hypothesis;
+**nothing here is an axiom**. Each field is to be discharged separately.
 
-Deviations from the literal text of Prop 2.6 (logged in PLAN.md §9):
+Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical
   input `DedekindZetaContinuation` (Hecke) and use the chosen continuation `dzeta`.
 * Effective Chebotarev (2.6(5)(ii)) is stated only for the two cases used in Lemma 5.1(3):
@@ -36,7 +36,9 @@ def PNTWithError : Prop :=
   ∃ c > (0 : ℝ), ∃ C ≥ (1 : ℝ), ∀ x : ℝ, 2 ≤ x →
     |(Nat.primeCounting ⌊x⌋₊ : ℝ) - Li x| ≤ C * x * exp (-c * sqrt (log x))
 
-/-- **C2** — Prop 2.6(1), Brun–Titchmarsh (Montgomery–Vaughan). -/
+/-- **C2** — Prop 2.6(1) (PDF p. 10), Brun–Titchmarsh (Montgomery–Vaughan): for all real
+`u ≥ 1` and `h > 1`, `π(u + h) − π(u) < 2h / ln h`, with the paper's strict inequality.
+(`π(x) = π(⌊x⌋)` for real `x ≥ 0`.) -/
 def BrunTitchmarsh : Prop :=
   ∀ u h : ℝ, 1 ≤ u → 1 < h →
     (Nat.primeCounting ⌊u + h⌋₊ : ℝ) - Nat.primeCounting ⌊u⌋₊ < 2 * h / log h
@@ -156,7 +158,9 @@ def QuadraticZetaFactorization : Prop :=
       ∃ χ : DirichletCharacter ℂ m, χ.IsPrimitive ∧ χ ^ 2 = 1 ∧ χ ≠ 1 ∧
         ∀ s : ℂ, s ≠ 1 → dzeta F s = riemannZeta s * χ.LFunction s
 
-/-- All classical inputs used by the paper (PLAN.md D2). -/
+/-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
+`ζ_K` (C0′) and the quadratic factorization of `ζ_F` (C9) that it uses implicitly, and the AKS
+primality test of §2.1 (C8). -/
 structure ClassicalInputs : Prop where
   pnt : PNTWithError
   brunTitchmarsh : BrunTitchmarsh

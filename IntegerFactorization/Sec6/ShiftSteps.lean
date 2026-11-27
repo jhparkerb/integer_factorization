@@ -2,7 +2,7 @@ import IntegerFactorization.Sec6.ShiftCore
 import IntegerFactorization.Sec6.Descent
 
 /-!
-# Algebra of the shifts of Lemma 4.6(2) (`paper.txt:3255–3260`, `3293–3311`)
+# Algebra of the shifts of Lemma 4.6(2) (PDF pp. 39–40)
 
 The vectors `vecSh i j = g₁ eᵢ − g₀ eⱼ` lie in `ker latHom` (`g₁ m_N ≡ g₀`), and
 `c ↦ c + u·vecSh` moves `c_d` (`i = d`, `j = d−1`), resp. `∂f/∂X(g₀,g₁)` and `f(a,b)`

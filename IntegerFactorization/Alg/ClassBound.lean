@@ -2,7 +2,7 @@ import Mathlib
 import IntegerFactorization.Prop25
 
 /-!
-# Number-field inputs for P2.5(2) (`paper.txt:4336–4390`, PDF pp. 52–53)
+# Number-field inputs for P2.5(2) (PDF pp. 52–53)
 
 * `ordO v x`: the `v`-adic valuation of `x ∈ K` (count of `v` in `x 𝓞_K`), and its agreement with
   the Jordan–Hölder length of `𝓞_{K,v}/(x)` (`ord_eq_ordO`).
@@ -73,7 +73,7 @@ theorem ordO_mul (v : HeightOneSpectrum (𝓞 K)) {x y : K} (hx : x ≠ 0) (hy :
     (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hy)
 
 /-- The Jordan–Hölder length of `𝓞_{K,v}/(a)` is `ord_v(a)` ("every localization `𝓞_{K,𝔓}` is a
-DVR whose Jordan–Hölder length equals `ord_𝔓`", `paper.txt:4333`). -/
+DVR whose Jordan–Hölder length equals `ord_𝔓`", PDF p. 52). -/
 theorem ord_eq_ordO (v : HeightOneSpectrum (𝓞 K)) {a : 𝓞 K} (ha : a ≠ 0) :
     ((Ring.ord (Localization.AtPrime v.asIdeal) (algebraMap (𝓞 K) _ a)).toNat : ℤ) =
       ordO v (a : K) := by
@@ -152,7 +152,7 @@ theorem exists_prime_mem (v : HeightOneSpectrum (𝓞 K)) :
   exact ⟨p, Nat.prime_of_mem_primeFactorsList hp, hxv⟩
 
 set_option linter.deprecated false in
-/-- At most `d` primes of `𝓞_K` lie over a rational prime `p` (`paper.txt:4341`). -/
+/-- At most `d` primes of `𝓞_K` lie over a rational prime `p` (PDF p. 52). -/
 theorem ncard_primes_over_le (p : ℕ) (hp : p.Prime) :
     {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}.Finite ∧
     {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}.ncard ≤ Module.finrank ℚ K := by
@@ -185,7 +185,7 @@ theorem ncard_primes_over_le (p : ℕ) (hp : p.Prime) :
     _ = F.card := Set.ncard_coe_finset _
     _ ≤ _ := hcard
 
-/-! ### `V_{𝓞_K}` and the class map (`paper.txt:4343–4349`) -/
+/-! ### `V_{𝓞_K}` and the class map (PDF p. 52) -/
 
 variable (K) in
 /-- `V_{𝓞_K} = {x ∈ K^× : ord_𝔓(x) even ∀ 𝔓}`. -/
@@ -333,7 +333,7 @@ theorem zpow_split {G : Type*} [CommGroup G] (x : G) (k : ℤ) :
 
 variable (K) in
 /-- `dim_{𝔽₂} 𝓞_K^×/(𝓞_K^×)² = r₁ + r₂ ≤ d` (Dirichlet), as a covering of `𝓞_K^×` by `≤ 2^d`
-square classes (`paper.txt:4350`). -/
+square classes (PDF p. 52). -/
 theorem units_cover : ∃ T : Finset (𝓞 K)ˣ, T.card ≤ 2 ^ Module.finrank ℚ K ∧
     ∀ u : (𝓞 K)ˣ, ∃ t ∈ T, ∃ w : (𝓞 K)ˣ, u = t * w ^ 2 := by
   classical
@@ -372,7 +372,7 @@ theorem units_cover : ∃ T : Finset (𝓞 K)ˣ, T.card ≤ 2 ^ Module.finrank �
     simp only [mul_pow]
     exact mul_mul_mul_comm _ _ _ _
 
-/-! ### Class number (`paper.txt:4350–4365`) -/
+/-! ### Class number (PDF p. 52) -/
 
 /-- `2^d (d+1)! ≤ (d+1)^{d+1}` (Bernoulli: `(1 + 1/(d+1))^{d+1} ≥ 2`). -/
 theorem two_pow_mul_factorial_le (d : ℕ) :

@@ -3,7 +3,7 @@ import IntegerFactorization.Prop22Box
 
 /-!
 # Definition 4.1 and Lemma 4.2 — the mod-3-pinned discrete Laplace ensemble
-(`paper.txt:2288–2590`) — items D4.1, L4.2(1)–(4)
+(PDF pp. 28–32) — items D4.1, L4.2(1)–(4)
 
 The sampler half of L4.2(2) (`P_alg`, its cost and `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`) is
 `lemma_4_2_2_sampler` in `Sec4/Sampler.lean`.
@@ -653,7 +653,7 @@ theorem tail_params : EvParams fun P => 0 < (P.W : ℝ) ∧ 32 * (Lambda13 P.N -
   refine ⟨by linarith, by linarith, by linarith, by linarith, hl⟩
 
 /-- **L4.2(2)**, Markov bound for `P₀`: `P₀(‖c̃‖₁ > 0.24 W) ≤ L_N(1/3, −3.5)`
-(`paper.txt:2437–2440`). -/
+(PDF p. 30). -/
 theorem tail_P0_l1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) ≤ L13 P.N (-7 / 2) * C.Z0 C.Bt := by
   obtain ⟨N₀, hN₀⟩ := tail_params
@@ -696,7 +696,7 @@ theorem tail_P0_l1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         push_cast
         nlinarith
 
-/-- **L4.2(2)**, `P₀(‖c̃‖_∞ > W/2) ≤ L_N(1/3, −15)` (`paper.txt:2440–2441`). -/
+/-- **L4.2(2)**, `P₀(‖c̃‖_∞ > W/2) ≤ L_N(1/3, −15)` (PDF p. 30). -/
 theorem tail_P0_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) ≤ L13 P.N (-15) * C.Z0 C.Bt := by
   obtain ⟨N₀, hN₀⟩ := tail_params
@@ -1090,7 +1090,7 @@ theorem short_rep_C (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C
 end PolyCtx
 
 /-- `Z₀(B̃) ≤ 2 N Z₀(L̃_N ∩ B̃)`: averaging over the `N` cosets of `Λ` by short shifts
-(`paper.txt:2441–2446`). -/
+(PDF p. 30). -/
 theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 C.Bt ≤ 2 * P.N * C.Z0 C.LNBt := by
   obtain ⟨N₀, hN₀⟩ := (eta_params.and tail_P0_linf).and tail_params
@@ -1220,7 +1220,7 @@ theorem wsum_tail_final (R : ℕ) {S : Finset C.Vec} (hS : S ⊆ C.box R) {β t 
 
 end PolyCtx
 
-/-- The tile comparison for the `ℓ¹`- and `ℓ^∞`-tail sets of `P_Lap` (`paper.txt:2441–2447`):
+/-- The tile comparison for the `ℓ¹`- and `ℓ^∞`-tail sets of `P_Lap` (PDF p. 30):
 averaging over the `N` cosets of `Λ` by short shifts, with the boundary layer
 `{‖c̃‖_∞ > W − η}` handled on the larger cube `[−W−η, W+η]^{d+1}`. -/
 theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
@@ -1457,13 +1457,13 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     rw [hsplit, mul_add]
     linarith [mul_le_mul_of_nonneg_left hZb hNr.le]
 
-/-- Tile comparison for the `ℓ¹`-tail set (`paper.txt:2441–2446`). -/
+/-- Tile comparison for the `ℓ¹`-tail set (PDF p. 30). -/
 theorem LN_tail_l1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     P.N * C.Z0 (C.LNBt.filter fun c => P.W < 4 * C.l1 c) ≤
       2 * C.Z0 (C.Bt.filter fun c => 24 * P.W < 100 * C.l1 c) + L13 P.N (-30) * C.Z0 C.Bt :=
   LN_tails_all.mono fun _ _ h C hCP hH => (h C hCP hH).1
 
-/-- Tile comparison for the `ℓ^∞`-tail set (`paper.txt:2446–2447`). -/
+/-- Tile comparison for the `ℓ^∞`-tail set (PDF p. 30). -/
 theorem LN_tail_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     P.N * C.Z0 (C.LNBt.filter fun c => 8 * C.linf c > 5 * P.W) ≤
       2 * C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) + L13 P.N (-30) * C.Z0 C.Bt :=
@@ -1561,7 +1561,7 @@ def good (x : Fin V.R → ℤ) : Prop := (V.slice V.R x ∩ C.Bmid).Nonempty
 end EvalData
 
 /-- **L4.2(3)(a)**, first part, for every initial segment of the evaluation points
-(`paper.txt:2517–2524`; the hypotheses of `EvalData.Hyp` are monotone in `R`). -/
+(PDF p. 31; the hypotheses of `EvalData.Hyp` are monotone in `R`). -/
 theorem fiber_tail_mid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ V : EvalData C, V.Hyp → ∀ r : ℕ, r ≤ V.R → ∀ w : Fin V.R → ℤ,
       (V.slice r w ∩ C.Bcore).Nonempty →
@@ -1569,7 +1569,7 @@ theorem fiber_tail_mid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp �
   sorry
 
 /-- **L4.2(3)(b)**, for every initial segment of the evaluation points
-(`paper.txt:2525–2538`). -/
+(PDF p. 31). -/
 theorem fiber_decouple : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ V : EvalData C, V.Hyp → ∀ r : ℕ, r ≤ V.R → ∀ w : Fin V.R → ℤ,
       (V.slice r w ∩ C.Bmid).Nonempty →
@@ -1668,7 +1668,7 @@ theorem real_core {E Z S ZL SL Zg Zb ZLg ZLb Sg Sb SLg SLb n ε : ℝ}
       exact le_of_mul_le_mul_left h7 hn
     linarith
 
-/-- The abstract fiber-transfer estimate (`paper.txt:2539–2551`). -/
+/-- The abstract fiber-transfer estimate (PDF p. 31). -/
 theorem fiber_transfer_abstract {β : Type*} (T : Finset β) (A L ψ : β → ℝ) (good : β → Prop)
     [DecidablePred good] (n ε : ℝ) (hn : 0 < n) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 5)
     (hA : ∀ x ∈ T, 0 ≤ A x) (hL : ∀ x ∈ T, 0 ≤ L x)

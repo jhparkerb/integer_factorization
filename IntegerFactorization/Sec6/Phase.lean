@@ -3,7 +3,7 @@ import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec5.Certification
 
 /-!
-# Definition 6.1 — one outer phase of `SingleSplit`, abstract version (`paper.txt:3676–3828`),
+# Definition 6.1 — one outer phase of `SingleSplit`, abstract version (PDF pp. 44–46),
 item D6.1
 
 Steps 1–4 of the outer phase written as an instance of `Phase.OuterPhase` (`Sec6/PhaseCore.lean`):
@@ -19,7 +19,7 @@ Steps 1–4 of the outer phase written as an instance of `Phase.OuterPhase` (`Se
   null-space vectors, the 3-adic square roots (as the existence of `β ∈ ℤ[X]` with
   `β² ≡ Γ̃ (mod f̃)`), and `Y`. Step 5 is the generic `gcd(∏_T z − Y, N)` of `PhaseCore`.
 
-Modelling choices (logged in `PLAN.md` §9):
+Modelling choices (deviations from the paper's text):
 * exact uniform draws, no timeouts (the capped draws are the refinement step's `o(1)`);
 * `P_alg` is a parameter `palg` (the output law of the Lemma 4.2(2) sampler);
 * `Factor` (zero-error) and the Lemma 5.2 algorithm are replaced by their outputs: the true
@@ -346,7 +346,7 @@ def Setup.CertOK {P : Params} (σ : Setup P) : Prop :=
     Matches σ.C σ.c₁ F₁ ∧ Matches σ.C σ.c₂ F₂ ∧
     Nat.card (F₁.jointKernel h₁ σ.ch₁) * Nat.card (F₂.jointKernel h₂ σ.ch₂) ≤ 4
 
-/-- A good setup (`paper.txt:3884–3891`): Steps 1–2 produced `(g₀, g₁, f₁, f₂)` with
+/-- A good setup (PDF p. 47): Steps 1–2 produced `(g₀, g₁, f₁, f₂)` with
 `(g₀, g₁) ∈ G_box`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, the conclusion of Lemma 4.6(2), and characters with
 `dim(E₁ × E₂) ≤ 2`. The characters are drawn from `I_ch(ι)` (last two conjuncts; without them
 `CertOK` is about junk characters, e.g. `ℓ = 1`, and the Jacobi-symbol parity coordinates of

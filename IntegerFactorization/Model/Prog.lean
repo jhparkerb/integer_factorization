@@ -1,7 +1,7 @@
 import IntegerFactorization.Statement
 
 /-!
-# The frame-local RAM cost model (T0.3, `PLAN.md` §12, option 1b)
+# The frame-local RAM cost model (cost model for §2.1 and Definition 2.1)
 
 A small deep-embedded first-order language. Every algorithm of the paper is written in it.
 Its cost semantics is designed to be simulated by a multitape/multistack machine with constant

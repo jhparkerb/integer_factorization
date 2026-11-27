@@ -7,7 +7,7 @@ import IntegerFactorization.Prop24
 `F(w) = f(S_n(w))` (`boxS`), Proposition 2.4 turns it into a convex combination of window
 averages `winAvg f R = (2R+1)^{-1} ∑_{|z| ≤ R} f(z)`, `R ≤ R_n`; `box_window` is the
 resulting two-sided bound when the window averages are controlled for `R ∈ [R_min, R_n]`
-(`paper.txt:2993–3003`: "splitting at `R_min`").
+(PDF p. 36: "splitting at `R_min`").
 -/
 
 namespace IntegerFactorization

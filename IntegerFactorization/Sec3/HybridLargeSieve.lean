@@ -4,7 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
-# Lemma 3.2 — explicit hybrid large sieve (`paper.txt:1131–1236`) — item L3.2
+# Lemma 3.2 — explicit hybrid large sieve (PDF pp. 16–17) — item L3.2
 
 Proof (PDF p. 16), with one change of route: the paper's Plancherel identity on `ℝ` for the
 step function `g` is replaced by Parseval for Fourier series on an interval `(a, b]` containing

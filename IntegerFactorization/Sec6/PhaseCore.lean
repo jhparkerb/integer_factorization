@@ -5,10 +5,10 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.Binomial
 
 /-!
-# §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3, Pass 1 skeleton, D9)
+# §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3, skeleton)
 
 `factorProgram` is not written yet, so T6.3 is first proved for an **abstract outer phase**
-(`PLAN.md` §9, D9): an ordinary Lean model of Definition 6.1 Steps 1–5 in which
+an ordinary Lean model of Definition 6.1 Steps 1–5 in which
 
 * Steps 1–2 (setup: base pair, `h₀`, `c̃⁽¹⁾, c̃⁽²⁾`, factor bases, characters) are a law `setup` on
   `early d | restart | ok σ`;
@@ -18,11 +18,11 @@ import IntegerFactorization.Sec6.Binomial
 * Steps 4–5 are `finish`, which from the `R` accepted `(w, rel)` pairs computes a nonempty subset
   `T` of positions and `Y` with `Y² = ∏_{i∈T} w_i`; then `gcd(∏_{T} z − Y, N)` is returned.
 
-`blind_success` is the Chebyshev + Dixon core of the paper's Step 3 (`paper.txt:3878–3959`).
+`blind_success` is the Chebyshev + Dixon core of the paper's Step 3 (PDF pp. 47–48).
 `phase_success` multiplies in the setup probability. The interface hypotheses (`TrialRate`,
 `FinishSpec`, the setup bound) are what the concrete Steps 1–4 must provide (next pass).
 
-Deviation (logged in `PLAN.md` §9): the abstract phase draws exact uniforms; the capped draws of
+Deviation from the paper: the abstract phase draws exact uniforms; the capped draws of
 the program and their `o(1)` timeouts are handled by the refinement step, not here.
 -/
 
@@ -151,7 +151,7 @@ def FinishSpec : Prop :=
     ∃ T Y, B.finish L = some (T, Y) ∧ T.Nonempty ∧ (∀ i ∈ T, i < B.R) ∧ IsUnit Y ∧
       Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1
 
-/-! ### Skeleton steps of the core (`paper.txt:3893–3955`) -/
+/-! ### Skeleton steps of the core (PDF pp. 47–48) -/
 
 open Classical
 
@@ -305,7 +305,7 @@ theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 
     exact code_zval hN (z m)
   · simp [twistF, h]
 
-/-- **T6.3 step 5 (Dixon)** (`paper.txt:3946–3951`), a variant of `dixon_fruitfulness_prob`
+/-- **T6.3 step 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness_prob`
 for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which
 the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper
 `gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w`. -/
@@ -591,7 +591,7 @@ theorem card_filter_univ_eq_length {M : ℕ} (p : Fin M → Prop) [DecidablePred
   rw [← List.toFinset_card_of_nodup ((List.nodup_finRange M).filter _)]
   congr 1; ext; simp
 
-/-- **T6.3 step 3 (count)** (`paper.txt:3893–3906`). Trial indices are i.i.d.; index `m` hits
+/-- **T6.3 step 3 (count)** (PDF p. 47). Trial indices are i.i.d.; index `m` hits
 when `z_m` is not a unit, or `z_m` is a unit and the trial hits (probability `≥ p` since `z_m²` is
 then distributed as `t²`, `t ∼ Unif(G_N)`). If `16 R ≤ M p` and `R ≥ 8`, Chebyshev gives
 `Pr[#hits < R] ≤ 16/(15² R) < 1/100`; when `#hits ≥ R` the run is informative (the first hit
@@ -950,7 +950,7 @@ noncomputable def goodValue (Good : Φ.S → Prop) : SetupOut Φ.S → ℝ
   | .restart => 0
   | .ok σ => if Good σ then 1 else 0
 
-/-- **T6.3 assembly** (`paper.txt:3952–3955`): if Steps 1–2 end in a proper early split or a good
+/-- **T6.3 assembly** (PDF p. 48): if Steps 1–2 end in a proper early split or a good
 setup with probability `≥ (3/4)(98/100)`, and every good setup satisfies the core's hypotheses,
 the phase splits with probability `> 1/3`. -/
 theorem phase_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)

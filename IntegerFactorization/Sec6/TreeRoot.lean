@@ -4,7 +4,7 @@ import IntegerFactorization.Sec4.Lemma43
 import IntegerFactorization.Sec6.ShiftSteps
 
 /-!
-# Lemma 4.6(2), one telescoping level at the root (`paper.txt:3313–3360`) — `tree_root_cancel`
+# Lemma 4.6(2), one telescoping level at the root (PDF p. 40) — `tree_root_cancel`
 
 `lemma_4_6_2_tree_root_cancel` is proved from Lemma 4.4(2) (first moments, `μ_root > 0`) and three
 proved steps:
@@ -482,7 +482,7 @@ theorem DescCtx.root_pass {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC 
 
 /-! ### Root cancel steps -/
 
-/-- **Root cancel step (acceptance probability)** (`paper.txt:3325–3330`, at the root): on a locally
+/-- **Root cancel step (acceptance probability)** (PDF p. 40, at the root): on a locally
 good root, for `a₀ ∈ R_{q₀}`, `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`. Each trial
 draws `a₀` uniformly from `Λ_{q₀,r^{rat}} ∩ B_{q₀}`; every `a₀ ∈ R_{q₀}` passes the filters and is then
 accepted with probability `X_{a₀}^{(0)}` (`root_pass`). -/
@@ -542,7 +542,7 @@ theorem Params.Y_one_lt {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
   have := (log_lt_log_iff hY0 hq0).1 this
   exact_mod_cast this
 
-/-- **Root cancel step (child count)** (`paper.txt:3348–3352`): the candidate children of the root
+/-- **Root cancel step (child count)** (PDF p. 40): the candidate children of the root
 are primes `> B` dividing `f₁(a₀) ∈ [1, ½√N]`, so there are at most `log₂ N`. -/
 theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' : C.Vec, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
@@ -583,7 +583,7 @@ theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P =
         mul_le_mul_of_nonneg_left hlB hl0
     _ ≤ log C.P.N := h1.trans hlogf
 
-/-- **Root cancel step (children)** (`paper.txt:3336–3352`, at the root): for a candidate child `k` of
+/-- **Root cancel step (children)** (PDF p. 40, at the root): for a candidate child `k` of
 `a₀`, the child's slices are `L̃_N ∩ B̃` cut by `f(a₀) = y` (`p₁ ∣ f(r_{p₁},1)` follows from
 `p₁ ∣ f₁(a₀)`, `p₁ ∤ b₀`); for a nice pick with `X_{a₀}^{(0)} > 0` a child whose slices meet `B̃_core`
 satisfies the hypotheses of Lemma 4.4(1) (ancestor `q₀ ∈ I₀`; `X_{a₀}^{(0)} > 0` makes `f₁(a₀)`
@@ -727,7 +727,7 @@ theorem PolyCtx.X0a_congr (C : PolyCtx) {c d : C.Vec} (w : ℤ × ℤ)
 
 /-! ### Assembly -/
 
-/-- **Tree step (one telescoping level at the root)** (`paper.txt:3348–3360`): if the children
+/-- **Tree step (one telescoping level at the root)** (PDF p. 40): if the children
 `k` satisfying the hypotheses of Lemma 4.4(1) have conditional (history-slice) mass `≤ K`, then
 the root level has mass `≤ 3 log₂ N · K`. Condition on `(f₁(a₀), f₂(a₀))`: the children are
 determined, nice picks give `GoodNode` children (or a child slice missing `B̃_core`),
@@ -1146,7 +1146,7 @@ theorem DescCtx.rootF_nofail (X : DescCtx) (q₀ : ℕ) (a : ℤ × ℤ) :
     | exact Dist.all_pure (by intro h; cases h)
     | exact Dist.all_map fun t => by cases t <;> simp
 
-/-- **Root bad step (timeout)** (`paper.txt:3139–3147`, `3286–3300`, at the root): on a locally good
+/-- **Root bad step (timeout)** (PDF pp. 38, 40, at the root): on a locally good
 root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
 ≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
 (Lemma 4.4(2)); `T_{try,0} = ⌈8(L̂₁+1)³⌈E_{q₀}²/(31q₀)⌉/exp(2.75Λ̂_{1/3})⌉` independent trials all
@@ -1223,7 +1223,7 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
   exact timeout_final hP hL q₀ (by norm_num) (by norm_num) (by norm_num) hKpos
     (Dist.prob_nonneg hTv.1 _) hs
 
-/-- **Root bad step (cross-divisibility)** (`paper.txt:3333–3336`, with `3255–3260`): for
+/-- **Root bad step (cross-divisibility)** (PDF p. 40, with p. 39): for
 `a₀ = (a₀, b₀) ∈ R_{q₀}` and a prime `p₁ ∈ (B, Y₂]` with `p₁ ∤ b₀`,
 `P_Lap(p₁ ∣ f_{c̃}(a₀)) ≤ 3L_N(1/3,−5)`. The shift `3(g₁X − g₀Y)uY^{d−1}` preserves `L̃_N` and
 moves `f_{c̃}(a₀)` by `3q₀n_{rat}ub₀^{d−1}`, and `p₁ ∤ 3q₀n_{rat}b₀` (`p₁ ≤ Y₂ < q₀`, `n_{rat}` is
@@ -1310,7 +1310,7 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
     rw [Finset.filter_congr hfe]
     exact this
 
-/-- **Root bad step (numerics)** (`paper.txt:3353–3355`): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
+/-- **Root bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 2L_N(1/3,−0.4) + 9 log₂N · L_N(1/3,−5) ≤ 2e^{−25(ln ln N)²}`. -/
 theorem lemma_4_6_2_root_bad_numeric : EvParams fun P =>
     exp (-25 * P.llN ^ 2) + exp (-4 * log P.N ^ 2) + 2 * L13 P.N (-0.4) +
@@ -1340,7 +1340,7 @@ theorem lemma_4_6_2_root_bad_numeric : EvParams fun P =>
     nlinarith
   linarith
 
-/-- **Tree step (bad root)** (`paper.txt:3333–3336`, `3353–3355`): under `P_Lap^{⊗2}`,
+/-- **Tree step (bad root)** (PDF p. 40): under `P_Lap^{⊗2}`,
 `E[1_{B̃²_core} rootBad] ≤ 2e^{−25(ln ln N)²}`: not locally good `≤ e^{−25(ln ln N)²}`
 (Lemma 4.4(2)); `q₀` is non-skewed (rationally good); timeout `≤ e^{−4(ln N)²}`; accepted
 `a₀ ∈ R_{q₀}` (the trial's filters); `Pr[accept a₀] ≤ 2X_{a₀}/μ_root` and Lemma 4.4(2) give
@@ -1436,7 +1436,7 @@ theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀
 
 /-! ### Assembly of the path telescoping -/
 
-/-- **L4.6(2) step (path telescoping)** (`paper.txt:3313–3364`): for `q₀ ∈ Q₀(g₀,g₁)`, on
+/-- **L4.6(2) step (path telescoping)** (PDF pp. 40–41): for `q₀ ∈ Q₀(g₀,g₁)`, on
 `B̃²_core ∩ {q₀ ∤ c_{1,d}c_{2,d}}` (and `gcd(c_{1,d}c_{2,d},N) = 1`), `DescentTree(q₀) = FAIL`
 forces a failure at some node `r ≤ r_max` of a valid chain (local goodness, timeout,
 `a* ∉ A_clean`, `E_sk`, or cross-divisibility at the root), each of conditional probability

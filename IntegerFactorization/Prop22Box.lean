@@ -3,7 +3,7 @@ import IntegerFactorization.Lattice.LLLTerm
 
 /-!
 # Proposition 2.2(1′) and 2.2(2) — fundamental parallelepiped and box counts on cosets
-(`paper.txt:480–501`, proof `4016–4106`) — items P2.2(1′), P2.2(2)
+(PDF pp. 8–9, proof pp. 49–50) — items P2.2(1′), P2.2(2)
 -/
 
 namespace IntegerFactorization

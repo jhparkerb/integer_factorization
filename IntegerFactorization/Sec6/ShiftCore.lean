@@ -2,7 +2,7 @@ import IntegerFactorization.Sec4.Laplace
 import IntegerFactorization.Params
 
 /-!
-# Shift argument of Lemma 4.6(2) (`paper.txt:3255–3260`, `3293–3311`, `3333–3336`)
+# Shift argument of Lemma 4.6(2) (PDF pp. 39–40)
 
 Common core of `step_lead`, `step_deriv` and `root_bad_cross`: if a vector `v ∈ L̃_N`-direction
 (`∑ vᵢ m_Nⁱ ≡ 0`) is such that the shifts `c ↦ c + u v`, `|u| ≤ U₀`, hit a predicate at most `K`
@@ -257,7 +257,7 @@ theorem card_dvd_le (p : ℕ) (hp : p.Prime) (k a : ℤ) (hk : ¬ (p : ℤ) ∣ 
 
 /-! ### Parameter numerics for the shift: `U₀ = ⌊W/(32(d+1)Λ₀G)⌋ ≥ B` -/
 
-/-- `U₀ = ⌊W/(32(d+1)Λ₀G)⌋` (`paper.txt:3293`). -/
+/-- `U₀ = ⌊W/(32(d+1)Λ₀G)⌋` (PDF p. 40). -/
 def Params.shiftU0 (P : Params) : ℕ := P.W / (32 * (P.d + 1) * P.Λ0 * P.G)
 
 theorem exp_nine_ge : (512 : ℝ) ≤ exp 9 := by

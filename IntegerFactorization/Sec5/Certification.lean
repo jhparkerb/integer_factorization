@@ -5,7 +5,7 @@ import IntegerFactorization.Sec3.Brun
 
 /-!
 # Lemma 5.1 — enlarged obstruction group and Stark–Chebotarev certification
-(`paper.txt:3372–3530`), and the coefficient bound of Lemma 5.2 (`paper.txt:3531–3570`)
+(PDF pp. 41–43), and the coefficient bound of Lemma 5.2 (PDF p. 43)
 
 Items L5.1(1), L5.1(2), L5.1(3) (probabilistic part), L5.2(bound). The sampler cost of
 L5.1(3) and the algorithm of L5.2 are in `Sec5/Algorithms.lean`.
@@ -233,7 +233,7 @@ theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
     exact hMmax.ne_top h2.symm
   · exact h
 
-/-- Norm of `γ(a, b)` (`paper.txt:3476–3478`, "Proof of (1)"): `N(γ) = ∏_k (c_d a − b θ_k)
+/-- Norm of `γ(a, b)` (PDF p. 42, "Proof of (1)"): `N(γ) = ∏_k (c_d a − b θ_k)
 = b^d f̃(c_d a / b) = c_d^{d−1} f(a, b)`; for `b = 0` it is `(c_d a)^d = c_d^{d-1} f(a, 0)`. -/
 theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
     Algebra.norm ℤ (F.γ a b : 𝓞 F.K) = F.cd ^ (F.d - 1) * F.fab a b := by
@@ -387,7 +387,7 @@ theorem sOf_root (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp 
     simpa using this
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 h3
 
-/-- `𝔭₀ = (p, θ − s₀)` is a maximal ideal of `A` with `A/𝔭₀ ≅ 𝔽_p` (`paper.txt:3479–3481`);
+/-- `𝔭₀ = (p, θ − s₀)` is a maximal ideal of `A` with `A/𝔭₀ ≅ 𝔽_p` (PDF p. 42);
 needs `f̃(s₀) ≡ 0 (mod p)`, i.e. `b^d f̃(s₀) ≡ c_d^{d−1} f(a, b) ≡ 0`. -/
 theorem pOf_isMaximal (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) : (F.pOf p a b).IsMaximal := by
@@ -395,7 +395,7 @@ theorem pOf_isMaximal (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ}
   exact F.span_isMaximal hF hp _ (F.sOf_root hF a b hab hp hpc hpf)
 
 /-- Any maximal `𝔭 ∋ p` of `A` containing `γ(a, b)` equals `𝔭₀`: `b` is invertible mod `p`, so
-`θ − s₀ ∈ 𝔭`, hence `𝔭₀ ⊆ 𝔭`, and `𝔭₀` is maximal (`paper.txt:3475–3481`). -/
+`θ − s₀ ∈ 𝔭`, hence `𝔭₀ ⊆ 𝔭`, and `𝔭₀` is maximal (PDF p. 42). -/
 theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b)
     (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal) (hpm : (p : monoOrder F.θ) ∈ 𝔭)
@@ -446,7 +446,7 @@ theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : �
   exact (hmax.eq_of_le h𝔭.ne_top hle).symm
 
 /-- The length at `𝔭₀`: `[A_{𝔭₀} : γ A_{𝔭₀}] = p^{v_p(c_d^{d−1} f(a,b))} = p^{v_p(f(a,b))}`, and the
-residue field is `𝔽_p`, so the length is `v_p(f(a, b))` (`paper.txt:3481–3483`). `f(a, b) ≠ 0`
+residue field is `𝔽_p`, so the length is `v_p(f(a, b))` (PDF p. 42). `f(a, b) ≠ 0`
 since `f̃` is irreducible of degree `≥ 3` (no rational root). -/
 theorem len_pOf (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) (h₀ : (F.pOf p a b).IsMaximal) :
@@ -490,7 +490,7 @@ theorem lemma_5_1_1 (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b 
 abbrev FormField.VA' (F : FormField) (hF : F.Hyp) : Subgroup F.Kˣ :=
   VA F.θ hF.1 F.cd.toNat
 
-/-- L5.1(2), dimension (`paper.txt:3425–3427`, proof `3433–3441`): the map `x ↦ (l_𝔭(x) mod 2)_{𝔭 ∋ p, p ∣ c_d}`
+/-- L5.1(2), dimension (PDF p. 41, proof p. 42): the map `x ↦ (l_𝔭(x) mod 2)_{𝔭 ∋ p, p ∣ c_d}`
 `V′_A → 𝔽₂^{≤ d ω(c_d)}` has kernel `V_A`, so `D ≤ dim V_A/(K^×)² + d log₂ c_d`; then Prop 2.5(2). -/
 theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
     Finite (modSquares (F.VA' hF)) ∧
@@ -498,7 +498,7 @@ theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
       2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd) := by
   sorry
 
-/-- L5.1(2), discriminant (`paper.txt:3441–3452`): `x O_K = 𝔞 𝔟²` with `𝔞` squarefree dividing
+/-- L5.1(2), discriminant (PDF p. 42): `x O_K = 𝔞 𝔟²` with `𝔞` squarefree dividing
 `c_d Δ̃` (Prop 2.5(1)), Minkowski to move `𝔟` to an integral `𝔠` of norm `≤ |Δ̃|^{1/2}`, then
 `D_{L/K} ∣ 4 𝔞 𝔠²`, so `|Δ_L| ≤ |Δ_K|² N(4𝔞𝔠²) ≤ 4^d c_d^d |Δ̃|^{d+3}`. -/
 theorem relDisc_bound (F : FormField) (hF : F.Hyp) :
@@ -522,14 +522,14 @@ theorem lemma_5_1_2 (F : FormField) (hF : F.Hyp) :
         (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) :=
   ⟨(VA'_card_bound F hF).1, (VA'_card_bound F hF).2, relDisc_bound F hF⟩
 
-/-- Hadamard bound (`paper.txt:3436–3440`): `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)| ≤ d^{3d} (2M)^{d²}`
+/-- Hadamard bound (PDF p. 42): `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)| ≤ d^{3d} (2M)^{d²}`
 when all `|cᵢ| ≤ 2M`. -/
 theorem discTilde_abs_le (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
     |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
   sorry
 
-/-- Parameter arithmetic (`paper.txt:3440–3441`): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
+/-- Parameter arithmetic (PDF p. 42): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
 ≍ (ln N)^{5/3} (ln ln N)^{-2/3} < (ln N)²`. -/
 theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) + 4) + P.d +
@@ -725,7 +725,7 @@ theorem ftil_degree : F.ftil.degree = F.d := by
   unfold FormField.ftil
   rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt), degree_X_pow]
 
-/-- Integrality (`paper.txt:3556–3558`): `(y/f̃′(θ))² ∈ A ⊆ 𝓞_K`, so `y/f̃′(θ) ∈ 𝓞_K` and
+/-- Integrality (PDF p. 43): `(y/f̃′(θ))² ∈ A ⊆ 𝓞_K`, so `y/f̃′(θ) ∈ 𝓞_K` and
 `y ∈ f̃′(θ) 𝓞_K ⊆ ℤ[θ]`. -/
 theorem exists_mem_of_sq (hF : F.Hyp) {Mfac : ℕ} (ab : Fin Mfac → ℤ × ℤ) (y : F.K)
     (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
@@ -774,7 +774,7 @@ theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
 noncomputable def Bbit (d M N Mfac : ℕ) : ℕ :=
   ⌈4 * (d : ℝ) ^ 3 * logb 2 (2 * d * M) + Mfac * logb 2 (2 * N) + d * logb 2 (2 * M)⌉₊
 
-/-- Lagrange interpolation bound (`paper.txt:3558–3566`): the reduced `β` with `β(θ) = y`,
+/-- Lagrange interpolation bound (PDF p. 43): the reduced `β` with `β(θ) = y`,
 `y² = f̃′(θ)² ∏ γ(a_ν, b_ν)`, has `|b_j| ≤ 2^{B_bit}`. Roots satisfy `|θ_s| ≤ (2M)^d`,
 `|f̃′(θ_s)| ≤ d (2M)^{d²}`, `|f̃′(θ_s)|⁻¹ ≤ (d(2M)^{d²})^{d−1}` (as `∏ |f̃′(θ_s)| = |Δ̃| ≥ 1`),
 `|β(θ_s)| ≤ d (2M)^{d²} (2N (2M)^d)^{M_fac/2}`, and

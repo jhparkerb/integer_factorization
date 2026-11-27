@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec6.TreeCancel
 
 /-!
-# Lemma 4.6(2), the bad node (`paper.txt:3286–3337`, `3353–3355`) — `tree_node_bad`
+# Lemma 4.6(2), the bad node (PDF p. 40) — `tree_node_bad`
 
 `lemma_4_6_2_tree_node_bad` (moved here from `Sec6/Lemma46Tree.lean`, statement unchanged) is proved
 from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass), `cancel_clean`
@@ -355,7 +355,7 @@ theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List 
     | exact Dist.all_pure (by intro h; cases h)
     | exact Dist.all_map fun t => by cases t <;> simp
 
-/-- **Node bad step (timeout)** (`paper.txt:3288–3300`): at a node satisfying the hypotheses of
+/-- **Node bad step (timeout)** (PDF p. 40): at a node satisfying the hypotheses of
 Lemma 4.4(1), on its history slices and locally good, each trial accepts with probability
 `≥ ∑_{a ∈ A_clean} X_a/|Λ_{q,r_q} ∩ B_q| ≥ (μ_node/2)/⌈E_q²/(31q)⌉` (every `a ∈ A_clean` with
 `X_a > 0` passes the filters, `pass_of_aclean`; `|Λ_{q,r_q} ∩ B_q| ≤ E_q²/(31q)` by Lemma 3.6(2),
@@ -451,7 +451,7 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
   exact timeout_final hP hL v.q (by norm_num) (by norm_num) (by norm_num) hKpos
     (Dist.prob_nonneg hTv.1 _) hs
 
-/-- **Node bad step (numerics)** (`paper.txt:3353–3355`): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
+/-- **Node bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 10L_N(1/3,1.50)/L_N(1/3,2.04) + 2L_N(1/3,−0.4) ≤ 2e^{−25(ln ln N)²}`. -/
 theorem lemma_4_6_2_node_bad_numeric : EvParams fun P =>
     exp (-25 * P.llN ^ 2) + exp (-4 * log P.N ^ 2) + 10 * L13 P.N 1.50 / L13 P.N 2.04 +
@@ -484,7 +484,7 @@ theorem lemma_4_6_2_node_bad_numeric : EvParams fun P =>
     linarith
   linarith
 
-/-- **Tree step (bad node)** (`paper.txt:3319–3337`, `3353–3355`): at a node satisfying the
+/-- **Tree step (bad node)** (PDF p. 40): at a node satisfying the
 hypotheses of Lemma 4.4(1), conditioned on its history slices,
 `E[1_{B̃²_core} nodeBad] ≤ e^{−25(ln ln N)²} + e^{−4(ln N)²} + L_N(1/3,−0.50) + 2L_N(1/3,−0.4)
 ≤ 2e^{−25(ln ln N)²}`: entry checks pass (`NodeHyp`), local goodness and `E_sk` by Lemma 4.4(1),

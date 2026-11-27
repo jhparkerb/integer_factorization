@@ -2,7 +2,7 @@ import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Asymp.LNotation
 
 /-!
-# §6 Steps 2 and 4: workspace and expected-time budgets (`paper.txt:3840–3877`, `3960–4014`) —
+# §6 Steps 2 and 4: workspace and expected-time budgets (PDF pp. 47–49) —
 items T6.2, T6.4 (depth 1)
 
 Both bounds are proved by strong induction (`strong_induction_closure3`, two recursion scales:
@@ -19,7 +19,7 @@ per-procedure cost statements are the skeleton steps:
 
 and the same for space (`step_6_2_*`), with `L(37.4)` for the phase workspace.
 
-**Exponents with the frame-seek charges (§12).** The paper's Step 4 has `L(55)` for Gaussian
+**Exponents with the frame-seek charges of the cost model `Model/Prog.lean`.** The paper's Step 4 has `L(55)` for Gaussian
 elimination; in the frame-local RAM every statement is also charged the current frame size
 (`R_tot² ≈ L(36.2)` bits for the matrix), giving `L(90.5)`; Step 3 bookkeeping costs
 `M_cap · L(37) = L(58)`. Hence `91` for the non-recursive part of a phase. The coefficient `21.2`
@@ -138,7 +138,7 @@ theorem step_6_4_singleSplit (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) 
   sorry
 
 /-- **T6.4 step (one outer phase).** Steps 1–2 `L(54)`, Step 3 bookkeeping `L(58)`, Gaussian
-elimination `L(90.5)`, Lemma 5.2 `L(56)`, `Y, Z, gcd` `L(19)` (frame-charged, §12): total `L(91)`.
+elimination `L(90.5)`, Lemma 5.2 `L(56)`, `Y, Z, gcd` `L(19)` (frame-charged): total `L(91)`.
 At most `2 M_cap ≤ L(21.2)` calls of `Factor` on integers `≤ √N/2` (Step 3(b)) and at most
 `2 r₀ M_cap ≤ L(21.2)` calls of `DescentTree` (Step 3(c)). Uniform over the coin outcomes of
 Steps 1–2 since `M_cap` is bounded uniformly. -/

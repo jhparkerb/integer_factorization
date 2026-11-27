@@ -7,7 +7,7 @@ import Mathlib.Analysis.PSeries
 
 /-!
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry
-(`paper.txt:1937–2277`) — items L3.6(1)–(4)
+(PDF pp. 24–28) — items L3.6(1)–(4)
 
 The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is
 `lemma_3_6_2_alg` in `Sec3/Algorithms.lean`. The statement and proof of L3.6(4) (`lemma_3_6_4`)
@@ -372,7 +372,7 @@ theorem abs_comp_le {v : ℤ × ℤ} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (h : (nsq v : 
     abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (v.1 : ℝ)]) hρ0⟩
 
 open Classical in
-/-- **Tiling argument** (`paper.txt` proof of (2)), from the `n`-dimensional version
+/-- **Tiling argument** (the paper's proof of (2)), from the `n`-dimensional version
 `box_count_bounds` of `Prop22Box.lean` with `n = 2`, `N = q`, `m = −r_q`: if `(v₁, v₂)` is a
 reduced basis of `Λ_{q,r_q}` and `‖v₂‖ ≤ ρ`, then (tiles of diameter `≤ ρ` about each point)
 `(a₁−a₀−2ρ)(b₁−b₀−2ρ)/q ≤ |Λ ∩ box| ≤ (a₁−a₀+2ρ)(b₁−b₀+2ρ)/q` when both widths are `≥ 2ρ`. -/
@@ -1408,7 +1408,7 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   rw [h2]
   linarith only [h1, h3, h4]
 
-/-- **L3.6(2)**, third claim (primitive count, Möbius inversion; `paper.txt` proof of (2)). -/
+/-- **L3.6(2)**, third claim (primitive count, Möbius inversion; the paper's proof of (2)). -/
 theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       |((P.latBoxPrim q rq).card : ℝ) / (6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q)) - 1| ≤
@@ -1983,7 +1983,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   linarith
 
 /-- **L3.6(3), core**: the proof of L3.5(4)(b) with an excluded set `S` of primes `p ∈ (B, y₁]`
-(`paper.txt` proof of (3), Cases (A) and (B), final line): the average of `w̃` over the `t` with a
+(the paper's proof of (3), Cases (A) and (B), final line): the average of `w̃` over the `t` with a
 prime of `S` dividing `z₀ + m_AP t` is at most
 `(3(u'+1) ln y₁)^{u'} · 80 u₀ (2 ln y₁)^{3/2} · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
 (eventually larger) polylogarithmic factor `(ln N)³`. -/
@@ -2001,7 +2001,7 @@ theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
   sorry
 
 /-- **L3.6(3), reciprocal sum**: `∑_{p ∈ P_bad(a, Y_forb; y₁)} 1/p ≤ L_N(1/3, −0.94)`
-(`paper.txt` proof of (3), first paragraph; uses `lemma_3_6_1` for `|Q_exc|`). -/
+(the paper's proof of (3), first paragraph; uses `lemma_3_6_1` for `|Q_exc|`). -/
 theorem lemma_3_6_3_recip (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (y₁ u₀ : ℕ) (a b : ℤ) (Yforb : ℕ), P.Admissible y₁ u₀ →

@@ -3,7 +3,7 @@ import IntegerFactorization.Alg.GaussMod
 import IntegerFactorization.Params.Cases
 
 /-!
-# Lemma 4.2(1): algebraic and Archimedean properties of `f_{c̃}` (`paper.txt:2378–2392`)
+# Lemma 4.2(1): algebraic and Archimedean properties of `f_{c̃}` (PDF pp. 29–30)
 -/
 
 namespace IntegerFactorization

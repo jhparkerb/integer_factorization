@@ -7,7 +7,7 @@ import IntegerFactorization.Sec6.Descent
 
 /-!
 # Definition 4.5, Lemma 4.6, Definition 6.1 and the proof of Theorem 1.1 at program level
-(`paper.txt:3129–3371`, `3670–4014`) — items D4.5, L4.6(1), L4.6(2), D6.1, T6.1–T6.4
+(PDF pp. 38–41, 44–49) — items D4.5, L4.6(1), L4.6(2), D6.1, T6.1–T6.4
 
 The factoring program is one `Prog` whose procedure table contains `Factor`, `SingleSplit`, the
 outer phase of `SingleSplit`, and `DescentTree` (with `AlgNode`). Primality tests use the primitive
@@ -78,7 +78,7 @@ theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 `Factor(N)` halts with the exact factorization. (The paper also bounds the worst-case time by
 `C₁ N (log₂ N)³` via 1:1 interleaving with trial division on a Turing machine; that bound is not
 used and is not stated here. Termination on every coin sequence comes from the phase cap with
-trial-division fallback, `PLAN.md` D6.1 option B.) -/
+trial-division fallback.) -/
 theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, (factorProgram pp).factorP.run [(N : ℤ)] ω = some r ∧
       encodeOut r.out = encodeFactorization N := by

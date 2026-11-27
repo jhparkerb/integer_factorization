@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec6.Lemma46Tree
 
 /-!
-# Lemma 4.6(2), one telescoping level at a node (`paper.txt:3319–3360`) — `tree_node_cancel`
+# Lemma 4.6(2), one telescoping level at a node (PDF p. 40) — `tree_node_cancel`
 
 `lemma_4_6_2_tree_node_cancel` is proved from Lemma 4.4(1) (first moments, `μ_node > 0`) and four
 steps:
@@ -1298,9 +1298,9 @@ namespace IntegerFactorization
 
 open Real
 
-/-! ### Skeleton steps (Pass 1, D9) -/
+/-! ### Skeleton steps -/
 
-/-- **Cancel step (acceptance probability)** (`paper.txt:3325–3330`): at a locally good node,
+/-- **Cancel step (acceptance probability)** (PDF p. 40): at a locally good node,
 for `a ∈ A_clean`, `Pr[AlgNode accepts a] ≤ X_a / Z̃_alg ≤ X_a / Z̃_clean ≤ 2X_a/μ_node`. Each trial
 draws `a` uniformly from `Λ_{q,r_q} ∩ B_q` and accepts with probability `X_a` exactly when `a`
 passes the filters; on the slices every `a ∈ A_clean` passes them (`q ∣ f_ι(a)` from
@@ -1378,7 +1378,7 @@ theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     · exact DescCtx.pass_of_aclean hP hL v hNH hc hc' ha hpos
     · rw [← h0]; exact Dist.prob_nonneg (X.valid_nodeF _ _ _ _ _ _).1 _
 
-/-- **Cancel step (child count)** (`paper.txt:3348–3352`): the candidate children are primes
+/-- **Cancel step (child count)** (PDF p. 40): the candidate children are primes
 `> B` dividing `C_ι, C_{ι′} ∈ [1, N^{1/10}]`, so there are at most `2 log_B N^{1/10} ≤ log₂ N`. -/
 theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
@@ -1536,7 +1536,7 @@ theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   · simp; positivity
 
 
-/-- **Cancel step (children)** (`paper.txt:3336–3352`): for a nice pick `a ∈ A_clean` and a
+/-- **Cancel step (children)** (PDF p. 40): for a nice pick `a ∈ A_clean` and a
 candidate child `k`, the child's slices are the parent's slices cut by `f(a) = y`
 (`q ∣ f(r_q,1)` and `p ∣ f(r_p,1)` follow from `q ∤ b`, `p ∤ b`, `a ∈ Λ_{q,r_q}`), and if they
 meet `B̃_core` and `X_a > 0`, the child satisfies the hypotheses of Lemma 4.4(1) ("every candidate
@@ -1745,7 +1745,7 @@ theorem lemma_4_6_2_cancel_numeric : EvParams fun P => 2 * (1 + exp (-26 * P.llN
 /-! ### Assembly -/
 
 open Classical in
-/-- **Tree step (one telescoping level at a node)** (`paper.txt:3348–3360`): as
+/-- **Tree step (one telescoping level at a node)** (PDF p. 40): as
 `lemma_4_6_2_tree_root_cancel`, at a node satisfying the hypotheses of Lemma 4.4(1), using
 `Pr[accept a] ≤ X_a/Z̃_alg ≤ 2X_a/μ_node` on locally good nodes, at most `log₂ N` children on
 the two sides together (primes `> B` of two integers `≤ √N/2`), and Lemma 4.4(1) for the first

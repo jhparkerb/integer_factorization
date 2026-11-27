@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec4.Laplace
 
 /-!
-# Lemma 4.3 — Level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`) — item L4.3
+# Lemma 4.3 — Level-0 rational base-`(g₀, g₁)` smoothing (PDF pp. 32–35) — item L4.3
 
 Definitions only; the statement and proof skeleton are in `Sec4/Lemma43.lean`.
 -/

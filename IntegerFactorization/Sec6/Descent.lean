@@ -2,14 +2,14 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec4.Concentration
 
 /-!
-# Definition 4.5 — `DescentTree` and `AlgNode`, abstract version (`paper.txt:3129–3214`), item D4.5
+# Definition 4.5 — `DescentTree` and `AlgNode`, abstract version (PDF pp. 38–39), item D4.5
 
 The bounded-budget randomized descent tree, written as a probabilistic program in the monad
 `Dist` (`Sec6/Dist.lean`), step by step as in Definition 4.5. It is the object of Lemma 4.6(2)
 and of the abstract outer phase (`Sec6/Phase.lean`); the `Prog` implementation in
 `factorProgram` is to be proved a refinement of it.
 
-Modelling choices (logged in `PLAN.md` §9):
+Modelling choices (deviations from the paper's text):
 * **Exact draws.** `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` is an exact uniform draw (`FAIL` if the set is
   empty); the paper's cap of `⌈10⁴(L̂₁+1)³⌉` proposals and of `⌈10(L̂₁+1)²⌉` attempts per
   elementary draw only adds a timeout probability `o(1)` that belongs to the refinement step.

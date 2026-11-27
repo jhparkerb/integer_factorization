@@ -3,11 +3,11 @@ import IntegerFactorization.Sec3.Gevrey
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 
 /-!
-# Lemma 3.5(4)(a) — Siegel-free short-interval AP asymptotic (`paper.txt:1661–1846`), item L3.5(4a)
+# Lemma 3.5(4)(a) — Siegel-free short-interval AP asymptotic (PDF pp. 21–23), item L3.5(4a)
 
-Depth 1 (D9): `lemma_3_5_4a` is proved from sorried skeleton steps `lemma_3_5_4a_step_*`.
+Depth 1: `lemma_3_5_4a` is proved from sorried skeleton steps `lemma_3_5_4a_step_*`.
 
-Notation (`paper.txt:1661–1690`): `g = g_AP = gcd(z₀, m_AP)`, `m′ = m_AP/g`, `z₀′ = z₀/g`,
+Notation (PDF p. 21): `g = g_AP = gcd(z₀, m_AP)`, `m′ = m_AP/g`, `z₀′ = z₀/g`,
 `H = 2m_AP R`, `X₀ = z₀ − m_AP R`, `δ₁ = H/X₀`, `η₁ = e^{−30(ln ln N)²}`; `w′ = c′₀,m′ ∗ c₁,m′^{∗3}`
 counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁ ∈ I′ = (y₁/2g, y₁/g]`,
 `gcd(m′₁, m′) = 1` and `pᵢ ∈ P_{m′}(y₁) = {p ∈ P(y₁) : p ∤ m′}`.
@@ -158,11 +158,11 @@ noncomputable def Apoly (y₁ z₀ mAP : ℕ) (χ : DirichletCharacter ℂ (m' z
 noncomputable def Qpoly (y₁ z₀ mAP : ℕ) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (t : ℝ) : ℂ :=
   ∑ p ∈ redPrimes y₁ (m' z₀ mAP), χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^ (-(Complex.I * t))
 
-/-- `z^{2ℓ₀}` with `z = ⌈e^{40(ln ln N)²}⌉`, `ℓ₀ = ⌈35(ln ln N)²⌉` (`paper.txt:1706`). -/
+/-- `z^{2ℓ₀}` with `z = ⌈e^{40(ln ln N)²}⌉`, `ℓ₀ = ⌈35(ln ln N)²⌉` (PDF p. 22). -/
 noncomputable def zc (P : Params) : ℝ :=
   ((⌈exp (40 * P.llN ^ 2)⌉₊ : ℕ) : ℝ) ^ (2 * ⌈35 * P.llN ^ 2⌉₊)
 
-/-- The per-tuple bound of the heavy-character step (`paper.txt:1771–1777`), for a tuple with
+/-- The per-tuple bound of the heavy-character step (PDF p. 22), for a tuple with
 product `Pn` and a character of conductor `r`:
 `1_{Pn ≤ 4X₀/y₁} (9e^{−35(ln ln N)²} H/(g Pn) + 6 z^{2ℓ₀} √r ln r)`. -/
 noncomputable def heavyBound (P : Params) (y₁ z₀ R mAP r Pn : ℕ) : ℝ :=
@@ -171,7 +171,7 @@ noncomputable def heavyBound (P : Params) (y₁ z₀ R mAP r Pn : ℕ) : ℝ :=
   else 0
 
 /-- `ν̄` summed only over the tuples `P_{m}(y₁)^{4u₀−1}` (the first display of the principal
-term, `paper.txt:1722`). -/
+term, PDF p. 22). -/
 noncomputable def nubarRed (X₀ H : ℝ) (y₁ u₀ m : ℕ) : ℝ :=
   1 / ((4 * u₀).factorial * H) * ∑ p ∈ redTuples y₁ u₀ m,
     max 0 (min (X₀ + H) (y₁ * (∏ i, p i : ℕ)) - max X₀ (y₁ * (∏ i, p i : ℕ) / 2)) /
@@ -186,7 +186,7 @@ noncomputable def mtail (T : ℝ) (ψ : ℝ → ℝ) : ℝ :=
   ∫ t in {t : ℝ | T < |t|}, ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖
 
 /-- The bound `K` on `∑_{χ ∈ X₂} |A(χ,it)| |Q(χ,it)|^{4u₀−1}` for `|t| ≤ T_Mel`
-(`paper.txt:1851–1893`): `|A| ≤ y₁/g`, `|Q|^{u₀−1} ≤ |P|^{u₀−1}`, `|Q|^{u₀} ≤ 2θ_ls |P|^{u₀}`,
+(PDF p. 23): `|A| ≤ y₁/g`, `|Q|^{u₀−1} ≤ |P|^{u₀−1}`, `|Q|^{u₀} ≤ 2θ_ls |P|^{u₀}`,
 and the `L²` bound `∑_χ |Q|^{2u₀} ≤ φ(m′) · 2(3u₀ ln y₁)^{u₀} |P|^{2u₀}/m′`. -/
 noncomputable def restK (P : Params) (y₁ u₀ z₀ mAP : ℕ) : ℝ :=
   ((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) *
@@ -258,7 +258,7 @@ theorem norm_Apoly_le (y₁ z₀ mAP : ℕ) (hg : 0 < g z₀ mAP) (χ : Dirichle
         exact_mod_cast h1
     _ ≤ _ := Nat.cast_div_le
 
-/-- Pointwise-in-`t` combination (`paper.txt:1884–1893`): `|A| ≤ y₁/g`, `|Q| ≤ |P|`,
+/-- Pointwise-in-`t` combination (PDF p. 23): `|A| ≤ y₁/g`, `|Q| ≤ |P|`,
 `|Q|^{u₀} ≤ B` on `X` and `∑_X |Q|^{2u₀} ≤ L` give the bound `K` for `∑_X |A||Q|^{4u₀−1}`. -/
 theorem sum_tbound {y₁ u₀ z₀ mAP : ℕ} (hu : 1 ≤ u₀) (hg : 0 < g z₀ mAP)
     (X : Finset (DirichletCharacter ℂ (m' z₀ mAP))) (t B : ℝ) (hB : 0 ≤ B)
@@ -304,7 +304,7 @@ theorem sum_tbound {y₁ u₀ z₀ mAP : ℕ} (hu : 1 ≤ u₀) (hg : 0 < g z₀
     _ ≤ _ := mul_le_mul_of_nonneg_left hL
           (mul_nonneg (mul_nonneg hα0 (pow_nonneg hπ0 _)) hB)
 
-/-- **`S^ψ(χ)` as a sum over prime tuples** (`paper.txt:1662–1680`): unfolding `w′` as the number
+/-- **`S^ψ(χ)` as a sum over prime tuples** (PDF p. 21): unfolding `w′` as the number
 of representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}`, for `ψ` supported on `(0, 2]`. -/
 theorem Sχ_eq_tuples (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP)
     (hXz : X0 z₀ R mAP ≤ z₀) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (ψ : ℝ → ℝ)
@@ -1096,7 +1096,7 @@ theorem AP4aHyp.X0_ge_half {P : Params} (hL : LargeN P.N) {y₁ u₀ z₀ R mAP 
   have h2 : X0 z₀ R mAP = z₀ - mAP * R := rfl
   linarith
 
-/-- `2R + 1 ≥ 4 e^{34 (ln ln N)²}` (the paper's `R ≥ y₁^{20}`, `paper.txt:1700`). -/
+/-- `2R + 1 ≥ 4 e^{34 (ln ln N)²}` (the paper's `R ≥ y₁^{20}`, PDF p. 22). -/
 theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
     (hA : AP4aHyp P y₁ u₀ z₀ R mAP) (hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) :
     4 * exp (34 * P.llN ^ 2) ≤ 2 * (R : ℝ) + 1 := by
@@ -1151,9 +1151,9 @@ theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z�
       _ = _ := by ring
   exact le_of_mul_le_mul_right hmain (exp_pos _)
 
-/-! ### Skeleton steps of Lemma 3.5(4)(a) (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 3.5(4)(a) -/
 
-/-- **L3.5(4a) step (parameters)** (`paper.txt:1661–1690`): `m_AP ≥ 1` and `X₀ > 0` (both
+/-- **L3.5(4a) step (parameters)** (PDF p. 21): `m_AP ≥ 1` and `X₀ > 0` (both
 because `g_AP ≤ y₁^{3/10}` while `z₀ ≈ y₁^{4u₀}`, and `L_N(1/3,−1/5) < e^{−29(ln ln N)²}`), and
 `δ₁ ∈ (0, 1/2]`, `η₁ ∈ (0, 1/8]`, so Lemma 3.1 applies. -/
 theorem lemma_3_5_4a_step_params : EvParams fun P =>
@@ -1207,7 +1207,7 @@ theorem lemma_3_5_4a_step_params : EvParams fun P =>
   · unfold η1 Params.llN; exact h30
 
 
-/-- **L3.5(4a) step (reduction to `m′`)** (`paper.txt:1662–1680`): "Because `g_AP ≤ y₁^{3/10} <
+/-- **L3.5(4a) step (reduction to `m′`)** (PDF p. 21): "Because `g_AP ≤ y₁^{3/10} <
 y₁/2`, every representation `n = m₁p₁⋯p_{4u₀−1}` with `g_AP ∣ n` has `gcd(g_AP, p₁⋯p_{4u₀−1}) = 1`,
 forcing `g_AP ∣ m₁`", so
 `Σ := ∑_{t=−R}^{R} w(z₀ + m_AP t) = ∑_{n′ ≡ z₀′ (m′)} w′(n′) 1_{[1,1+δ₁]}(g_AP n′/X₀)`. -/
@@ -1768,7 +1768,7 @@ theorem lnN_le_exp {P : Params} (hL : LargeN P.N) :
       _ = exp (7 + log (log (P.N : ℝ))) := (exp_add _ _).symm
       _ ≤ exp (P.llN ^ 2) := exp_le_exp.2 (by linarith)
 
-/-- Facts on `z = ⌈e^{40(ln ln N)²}⌉` and `ℓ₀ = ⌈35(ln ln N)²⌉` (`paper.txt:1706`). -/
+/-- Facts on `z = ⌈e^{40(ln ln N)²}⌉` and `ℓ₀ = ⌈35(ln ln N)²⌉` (PDF p. 22). -/
 theorem z_facts {P : Params} (hL : LargeN P.N) :
     16 ≤ ((⌈exp (40 * P.llN ^ 2)⌉₊ : ℕ) : ℝ) ∧
     8 * log (log ((⌈exp (40 * P.llN ^ 2)⌉₊ : ℕ) : ℝ)) ≤ ((⌈35 * P.llN ^ 2⌉₊ : ℕ) : ℝ) ∧
@@ -2288,7 +2288,7 @@ theorem lemma_3_5_4a_step_card_err (hC : ClassicalInputs) : EvParams fun P =>
     linarith [h3, h4, h5]
   exact hpart2
 
-/-- **L3.5(4a) step (principal term, Brun part)** (`paper.txt:1714–1735`): for the indicator
+/-- **L3.5(4a) step (principal term, Brun part)** (PDF p. 22): for the indicator
 `1_{[1,1+δ₁]}` (so `M_prin = ∑_{X₀ ≤ g n′ ≤ X₀+H} w′(n′)`), Lemma 3.3(1) on each `J_P`, the
 `φ(m′)` cancellation `(g m′)^{-1} = 2R/H`, `φ(m′) ≤ 3 ln N`, `y₁ H ≤ y₁^{-0.68} …` and the
 count of `P` with `J_P ≠ ∅` give
@@ -2541,7 +2541,7 @@ theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
   linarith [hsum, hE1S, hN, hνD]
 
 
-/-- **L3.5(4a) step (principal term, restored tuples)** (`paper.txt:1738–1741`): restoring the
+/-- **L3.5(4a) step (principal term, restored tuples)** (PDF p. 22): restoring the
 tuples with some `pᵢ ∣ m′` adds at most `(4u₀−1) 2^{ω(m′)} y₁^{-1} Z_P^{4u₀−2}/(4u₀)! ≪
 y₁^{-1/2} ν(z₀)` (part (3)). -/
 theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun P =>
@@ -2757,7 +2757,7 @@ theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun
     _ ≤ (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ :=
         mul_le_mul_of_nonneg_left hν' (by positivity)
 
-/-- **L3.5(4a) step (principal term, the factor `2R/(2R+1)`)** (`paper.txt:1700–1702`):
+/-- **L3.5(4a) step (principal term, the factor `2R/(2R+1)`)** (PDF p. 22):
 `(2R+1)^{-1} ≤ y₁^{-20}` (as `R ≥ y₁^{20}`) and `ν̄ ≤ 2ν` (part (3)). -/
 theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
@@ -2808,7 +2808,7 @@ theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams 
         mul_le_mul_of_nonneg_right hinv (by positivity)
     _ = (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by ring
 
-/-- **L3.5(4a) step (principal term, restoring tuples)** (`paper.txt:1736–1741`): `2R/(2R+1) =
+/-- **L3.5(4a) step (principal term, restoring tuples)** (PDF p. 22): `2R/(2R+1) =
 1 − O(y₁^{-20})` and the restored tuples. Proved from `_gap` and `_factor`. -/
 theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
@@ -2839,7 +2839,7 @@ theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =
   rw [hc, abs_le]
   constructor <;> nlinarith [har, har0, hg, hf, hle, hE]
 
-/-- **L3.5(4a) step (principal term, edges)** (`paper.txt:1744–1752`): Lemma 3.1(1) bounds
+/-- **L3.5(4a) step (principal term, edges)** (PDF p. 22): Lemma 3.1(1) bounds
 `|M±_prin − M_prin|` by the sum of `w′(n′)` over two intervals `g n′ ∈ [X₀ e^{−η₁δ₁}, X₀ e^{η₁δ₁}]`,
 `[(X₀+H)e^{−η₁δ₁}, (X₀+H)e^{η₁δ₁}]` of length `≤ 6η₁H`; Lemma 3.3(1) as above gives
 `≤ (240 √u₀ η₁ + O(y₁^{-0.65})) ν(z₀) ≤ e^{−29(ln ln N)²} ν(z₀)` after division by `D`. -/
@@ -3230,7 +3230,7 @@ theorem lemma_3_5_4a_step_prin_numeric : EvParams fun P =>
   have := exp_pos (-27 * y)
   linarith
 
-/-- **L3.5(4a) step (principal term)** (`paper.txt:1714–1756`): Lemma 3.3(1) on each
+/-- **L3.5(4a) step (principal term)** (PDF p. 22): Lemma 3.3(1) on each
 `J_P`, the `φ(m′)` cancellation, restoring tuples with `pᵢ ∣ m′`, part (3) (`ν̄ ≈ ν`) and
 Lemma 3.1(1) for `ψ± − 1` give
 `|M±_prin/((2R+1)(4u₀)! φ(m′)) − ν(z₀)| ≤ ¼e^{−27(ln ln N)²} ν(z₀)`. -/
@@ -3272,7 +3272,7 @@ theorem lemma_3_5_4a_step_prin (hC : ClassicalInputs) : EvParams fun P =>
   rw [abs_le]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2]
 
-/-- **L3.5(4a) step (one heavy character, one tuple)** (`paper.txt:1757–1775`): for `χ ∈ X₁`
+/-- **L3.5(4a) step (one heavy character, one tuple)** (PDF p. 22): for `χ ∈ X₁`
 induced by `χ*` mod `r` (`2 ≤ r ≤ y₁^{3/5}`, `r ∣ m′`) and a fixed tuple `p ∈ P_{m′}(y₁)^{4u₀−1}`
 with product `P`, the inner sum `∑_{m′₁ ∈ I′, (m′₁,m′)=1} χ*(m′₁) ψ±(g P m′₁/X₀)` is supported on an
 interval of length `≤ 2H/(gP)` and nonempty only for `P ≤ 4X₀/y₁`; Riemann–Stieltjes partial
@@ -3567,7 +3567,7 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
     rw [Finset.sum_eq_zero hzero]
     simp
 
-/-- **L3.5(4a) step (one heavy character, sum over tuples)** (`paper.txt:1775–1781`): summing
+/-- **L3.5(4a) step (one heavy character, sum over tuples)** (PDF p. 22): summing
 `heavyBound` over `p ∈ P_{m′}(y₁)^{4u₀−1}` and dividing by `D = (2R+1)(4u₀)! φ(m′)`, with
 `H/(g(2R+1)) ≤ m′`, `m′/φ(m′) ≤ 3 ln N`, `∑_p 1/P ≤ Z_P^{4u₀−1} ≤ 10√u₀ (4u₀)! ν(z₀)` (part (3)),
 `|P(y₁)|^{4u₀−1} y₁/(X₀ (4u₀)! ν) ≤ L_N(1/3, 0.005)` and
@@ -3920,7 +3920,7 @@ theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
   rw [div_le_iff₀ hD]
   linarith [hsum, hpart1, hpart2]
 
-/-- **L3.5(4a) step (one heavy character)** (`paper.txt:1757–1781`): for `χ ∈ X₁`, partial
+/-- **L3.5(4a) step (one heavy character)** (PDF p. 22): for `χ ∈ X₁`, partial
 summation in `m′₁` against Lemma 3.3(2) (Pólya–Vinogradov, conductor `r ≤ y₁^{3/5}`) gives
 `|S±(χ)|/((2R+1)(4u₀)! φ(m′)) ≤ e^{−34(ln ln N)²} ν(z₀)`. -/
 theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
@@ -3962,7 +3962,7 @@ theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
   rw [div_le_iff₀ hD0] at hs ⊢
   exact hnorm.trans hs
 
-/-- **L3.5(4a) step (number of heavy characters)** (`paper.txt:1706–1708`): `|X₁| ≤ (ln N)^83`
+/-- **L3.5(4a) step (number of heavy characters)** (PDF p. 22): `|X₁| ≤ (ln N)^83`
 by part (2) (a character mod `m′` is determined by its primitive character). -/
 theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
@@ -3980,7 +3980,7 @@ theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
   exact_mod_cast this
 
 
-/-- **L3.5(4a) step (remaining characters, Mellin inversion)** (`paper.txt:1783–1802`): Lemma 3.1(2)
+/-- **L3.5(4a) step (remaining characters, Mellin inversion)** (PDF p. 22): Lemma 3.1(2)
 (Mellin inversion, `S±(χ) = (1/2π)∫ ψ̂±(it) (X₀/g)^{it} A(χ,it) Q(χ,it)^{4u₀−1} dt`, the
 Dirichlet series being a finite sum), the bound `|ψ̂±(it)(X₀/g)^{it}| = |ψ̂±(it)|`, and the
 trivial bounds `|A| ≤ y₁/g`, `|Q| ≤ |P(y₁)|` on the tail `|t| > T_Mel`, give: if `K` bounds
@@ -4206,7 +4206,7 @@ theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
     calc _ ≤ _ := hfinal
       _ = _ := by rw [hC]; ring
 
-/-- **L3.5(4a) step (remaining characters, pointwise bound)** (`paper.txt:1840–1853`): for `χ ∈ X₂`
+/-- **L3.5(4a) step (remaining characters, pointwise bound)** (PDF p. 23): for `χ ∈ X₂`
 induced by `χ*` mod `r` (`r ∣ m′ ∣ m_AP`, so `r ≤ Q_AP`) and `|t| ≤ T_Mel`: if `r ≤ y₁^{3/5}` then
 `χ* ∉ X_heavy(y₁)` gives `|P_{y₁}(χ*,it)| ≤ (ln N)^{−20}|P(y₁)|`; if `r > y₁^{3/5}` then
 `r ∉ F_bad` gives `|P_{y₁}(χ*,it)|^{u₀} ≤ θ_ls |P(y₁)|^{u₀}`; removing the `≤ 2 ln N` primes `p ∣ m′`
@@ -4596,7 +4596,7 @@ theorem sum_norm_pow_le (m : ℕ) [NeZero m] (S : Finset ℕ) (hS : ∀ p ∈ S,
 
 end AP4a
 
-/-- **L3.5(4a) step (remaining characters, `L²` count)** (`paper.txt:1855–1880`): orthogonality
+/-- **L3.5(4a) step (remaining characters, `L²` count)** (PDF p. 23): orthogonality
 `φ(m′)^{-1}∑_χ |Q(χ,it)|^{2u₀} ≤ ∑_{n₁} c₁(n₁) ∑_{n₂ ≡ n₁ (m′)} c₁(n₂)`, and for fixed `n₁` and
 `(p_{k+1},…,p_{u₀})` the prefix `p₁⋯p_k ≤ y₁^k` lies in one residue class mod `m′`
 (`k = ⌈ln m′/ln(y₁/2)⌉ ≤ u₀`, `m′ < y₁^{u₀/2}`), at most `2y₁^k/m′` integers with `≤ k!`
@@ -4833,7 +4833,7 @@ theorem rest_num2 {Λ a u ly lnN s sq : ℝ} (hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ �
 
 end AP4a
 
-/-- **L3.5(4a) step (remaining characters, numerics)** (`paper.txt:1810–1836`, `1893–1899`):
+/-- **L3.5(4a) step (remaining characters, numerics)** (PDF pp. 22–23):
 with `‖ψ̂±‖₁ ≤ 120 + 4 ln(1/η₁) ≤ 130(ln ln N)²` and the tail bound of Lemma 3.1(2)
 (`T_Mel ≥ 2000/σ`, `σ = η₁δ₁/2 ≥ L_N(1/3,−0.21)`, `exp(−√(σT_Mel)/10) ≪ N^{−100}`), the bound
 `y₁|P(y₁)|^{4u₀−1}/(X₀(4u₀)! ν(z₀)) ≤ L_N(1/3, 0.005)` from part (3), `δ₁ ≥ L_N(1/3,−1/5)`,
@@ -5152,7 +5152,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
           rw [hDd]; ring
   linarith [hT1, hT2]
 
-/-- **L3.5(4a) step (remaining characters)** (`paper.txt:1783–1844`): Mellin inversion
+/-- **L3.5(4a) step (remaining characters)** (PDF pp. 22–23): Mellin inversion
 (Lemma 3.1(2)), the tail `|t| > T_Mel`, the pointwise bound `|C₁,m′(χ, it)| ≤ θ_ls|P(y₁)|^{u₀}`
 (off `X_heavy` and `F_bad`), the `L²` count of `k`-fold prime products in a residue class, and
 part (3) give `|∑_{χ ∈ X₂} χ̄(z₀′)S±(χ)|/((2R+1)(4u₀)! φ(m′)) ≤ L_N(1/3,−0.14) ν(z₀) ≤
@@ -5180,7 +5180,7 @@ theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
   rw [div_le_iff₀ (D_pos u₀ z₀ R mAP hm)]
   exact hK.trans (hnum y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ)
 
-/-- **L3.5(4a) step (numerics)** (`paper.txt:1781`): `(ln N)^83 e^{−34(ln ln N)²} ≤
+/-- **L3.5(4a) step (numerics)** (PDF p. 22): `(ln N)^83 e^{−34(ln ln N)²} ≤
 ¼e^{−27(ln ln N)²}`. -/
 theorem lemma_3_5_4a_step_numeric : EvParams fun P =>
     (log P.N) ^ 83 * exp (-34 * P.llN ^ 2) ≤ (1 / 4) * exp (-27 * P.llN ^ 2) := by
@@ -5203,7 +5203,7 @@ namespace AP4a
 
 theorem w'_nonneg (y₁ u₀ z₀ mAP n : ℕ) : 0 ≤ w' y₁ u₀ z₀ mAP n := Nat.cast_nonneg _
 
-/-- The sandwich `Σ₋ ≤ Σ ≤ Σ₊` (`paper.txt:1700`): `Σ_ψ` is monotone in `ψ` on `(0, ∞)`. -/
+/-- The sandwich `Σ₋ ≤ Σ ≤ Σ₊` (PDF p. 22): `Σ_ψ` is monotone in `ψ` on `(0, ∞)`. -/
 theorem Sig_mono (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) {ψ₁ ψ₂ : ℝ → ℝ}
     (h : ∀ u, 0 < u → ψ₁ u ≤ ψ₂ u) : Sig y₁ u₀ z₀ R mAP ψ₁ ≤ Sig y₁ u₀ z₀ R mAP ψ₂ := by
   unfold Sig
@@ -5242,7 +5242,7 @@ theorem charSum_split (N : ℝ) (y₁ u₀ z₀ R mAP : ℕ) (ψ : ℝ → ℝ) 
 
 end AP4a
 
-/-- **L3.5(4a) step (orthogonality)** (`paper.txt:1700–1709`): "By Dirichlet character
+/-- **L3.5(4a) step (orthogonality)** (PDF p. 22): "By Dirichlet character
 orthogonality modulo `m′`, `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ∈ X₁} χ̄(z₀′)S±(χ) +
 ∑_{χ ∈ X₂} χ̄(z₀′)S±(χ))`" (here for any weight `ψ`, all nonprincipal `χ` at once). -/
 theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ : ℝ → ℝ) :

@@ -2,7 +2,7 @@ import Mathlib
 
 /-!
 # Proposition 2.4 — equidistribution of discrete homogeneous linear forms
-(`paper.txt:525–565`, proof `4228–4324`, PDF pp. 51–52) — item P2.4
+(PDF p. 9, proof pp. 51–52) — item P2.4
 
 Proof plan (paper's proof, mirrored): we peel off the coordinate `i = 0`, so
 `S_{k+1}(t, v) = t·(−b)^{k+1} + a·S_k(v)`, and we assume `|b| ≤ |a| = C` (the paper assumes
@@ -42,7 +42,7 @@ def P24Body (n : ℕ) (a b : ℤ) (W₀ : ℕ) : Prop :=
 
 namespace P24
 
-/-- `coef a b k i = aⁱ(−b)^{k−i}` (`paper.txt:529`). -/
+/-- `coef a b k i = aⁱ(−b)^{k−i}` (PDF p. 9). -/
 def coef (a b : ℤ) (k : ℕ) (i : Fin (k + 1)) : ℤ := a ^ (i : ℕ) * (-b) ^ (k - i)
 
 /-- `S_k(w) = ∑ wᵢ aⁱ(−b)^{k−i}`. -/
@@ -57,7 +57,7 @@ noncomputable def pmf (a b : ℤ) (W k : ℕ) (z : ℤ) : ℝ :=
 
 /-- The density `q̃_k` of `∑ Uᵢ aⁱ(−b)^{k−i}`: `q̃_0 = (2W)⁻¹ 1_{[−W,W]}`, and `q̃_{k+1}` is the
 convolution of the density `u ↦ q̃_k(u/a)/|a|` of `a·S_k` with the uniform density on
-`[−|b|^{k+1}W, |b|^{k+1}W]` of `(−b)^{k+1} U` (`paper.txt:4232–4240`). -/
+`[−|b|^{k+1}W, |b|^{k+1}W]` of `(−b)^{k+1} U` (PDF p. 51). -/
 noncomputable def dens (a b : ℤ) (W : ℕ) : ℕ → ℝ → ℝ
   | 0, x => if |x| ≤ W then 1 / (2 * W) else 0
   | k + 1, x => 1 / (2 * W * |(b : ℝ)| ^ (k + 1) * |(a : ℝ)|) *
@@ -66,7 +66,7 @@ noncomputable def dens (a b : ℤ) (W : ℕ) : ℕ → ℝ → ℝ
 /-- `R_k = W ∑ |a|ⁱ|b|^{k−i}`. -/
 def Rk (a b : ℤ) (W k : ℕ) : ℕ := W * ∑ i ∈ range (k + 1), (|a| ^ i * |b| ^ (k - i)).toNat
 
-/-- `ε_0 = 1/(4W)`, `ε_{k+1} = (1 + C/(2W)) ε_k + 2C/W` (`paper.txt:4244–4262`). -/
+/-- `ε_0 = 1/(4W)`, `ε_{k+1} = (1 + C/(2W)) ε_k + 2C/W` (PDF pp. 51–52). -/
 noncomputable def eps (C W : ℝ) : ℕ → ℝ
   | 0 => 1 / (4 * W)
   | k + 1 => (1 + C / (2 * W)) * eps C W k + 2 * C / W
@@ -99,7 +99,7 @@ lemma dens_even (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k (-x) = dens a b
     simp only [h] at e
     rw [e]; congr 1 <;> ring
 
-/-- `‖q̃_k‖_∞ ≤ (2W|a|^k)⁻¹` (`paper.txt:4238`). -/
+/-- `‖q̃_k‖_∞ ≤ (2W|a|^k)⁻¹` (PDF p. 51). -/
 lemma dens_le_bound (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (x : ℝ) :
     dens a b W k x ≤ 1 / (2 * W * |(a : ℝ)| ^ k) := by
   induction k generalizing x with
@@ -178,7 +178,7 @@ lemma dens_continuous (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hk : 1 ≤ k) :
   exact dens_succ_continuous a b W j ha (dens_measurable a b W j ha)
 
 /-- Even unimodal densities are closed under convolution with a centred uniform density
-(`paper.txt:4236–4238`, direct version). -/
+(PDF p. 51, direct version). -/
 lemma dens_antitoneOn (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) : AntitoneOn (dens a b W k) (Ici 0) := by
   induction k with
   | zero =>
@@ -485,7 +485,7 @@ lemma pmf_zero (a b : ℤ) (W : ℕ) (z : ℤ) :
 
 /-- The solutions `t ∈ [−W, W]` of `ct ≡ z (mod |a|)` (`gcd(c, a) = 1`) form an arithmetic
 progression `t₀ + m|a|`, `m < M`, with `t₀ + W < |a|` and `W − t_{M−1} < |a|`
-(`paper.txt:4248–4252`). -/
+(PDF p. 52). -/
 lemma ap_sum (a c z : ℤ) (W : ℕ) (ha : a ≠ 0) (hac : IsCoprime c a) (hW : |a| ≤ W)
     (F : ℤ → ℝ) :
     ∃ t₀ : ℤ, ∃ M : ℕ, 1 ≤ M ∧ -(W : ℤ) ≤ t₀ ∧ t₀ < -W + |a| ∧
@@ -628,7 +628,7 @@ lemma riemann_mono (h : ℝ → ℝ) (G C W t₀ : ℝ) (N : ℕ) (hC : 0 < C) (
   constructor <;> linarith
 
 /-- Riemann sums of a unimodal function on an arithmetic progression of step `C`
-(`paper.txt:4254–4258`). Proof: `g = g(min(·,p)) − (g(p) − g(max(·,p)))`, a difference of two
+(PDF p. 52). Proof: `g = g(min(·,p)) − (g(p) − g(max(·,p)))`, a difference of two
 monotone functions with values in `[0, G]`, each with Riemann error in `[−CG, 2CG]`. -/
 lemma riemann_unimodal (g : ℝ → ℝ) (G C W t₀ p : ℝ) (M : ℕ) (hC : 0 < C) (hM : 1 ≤ M)
     (hg0 : ∀ t, 0 ≤ g t) (hgG : ∀ t, g t ≤ G) (hmono : MonotoneOn g (Iic p))
@@ -695,7 +695,7 @@ lemma one_add_pow_le (x : ℝ) (n : ℕ) (hx : 0 ≤ x) (hx2 : x ≤ 1) (hnx : n
   have h3 : 0 ≤ (1 + x) ^ n := by positivity
   nlinarith [mul_le_mul_of_nonneg_left h1 h3]
 
-/-- `ε_n ≤ 4nC/W` (`paper.txt:4262`). -/
+/-- `ε_n ≤ 4nC/W` (PDF p. 52). -/
 lemma eps_le (C W : ℝ) (n : ℕ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W) :
     eps C W n ≤ 4 * n * C / W := by
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
@@ -815,7 +815,7 @@ lemma Ef_eq (a b : ℤ) (W n : ℕ) (f : ℤ → ℝ) :
     fun w hw => by rw [(Finset.mem_filter.1 hw).2]
   rw [sum_congr rfl h, sum_const, nsmul_eq_mul, pmf]; ring
 
-/-- The numerics of one induction step of "Second" (`paper.txt:4254–4262`). -/
+/-- The numerics of one induction step of "Second" (PDF p. 52). -/
 lemma step_numeric (W C P M Gb ε Gs Es I : ℝ) (hC : 1 ≤ C) (hWC : 4 * C ≤ W) (hP : 0 < P)
     (hM0 : 0 ≤ M) (hM : M * C ≤ 2 * W + C) (hε : 0 ≤ ε) (hGb : Gb = 1 / (2 * W * P))
     (hGs0 : 0 ≤ Gs) (hGs : Gs ≤ M * Gb) (hEs : |Es| ≤ M * (ε / (W * P)))
@@ -879,7 +879,7 @@ lemma step_numeric (W C P M Gb ε Gs Es I : ℝ) (hC : 1 ≤ C) (hWC : 4 * C ≤
     linarith
   linarith
 
-/-- The induction of "Second" (`paper.txt:4244–4262`). -/
+/-- The induction of "Second" (PDF pp. 51–52). -/
 lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b| ≤ |a|)
     (hab : IsCoprime a b) (hW : 4 * |a| ≤ W) (k : ℕ) (z : ℤ) :
     |pmf a b W k z - dens a b W k z| ≤ eps |(a : ℝ)| W k / (W * |(a : ℝ)| ^ k) := by
@@ -1011,7 +1011,7 @@ lemma sumIcc_succ (F : ℤ → ℝ) (N : ℕ) :
   rw [show -(N : ℤ) - 1 = -((N : ℤ) + 1) by ring]; ring
 
 
-/-- Layer-cake identity (Abel summation) for an even weight (`paper.txt:4264–4266`). -/
+/-- Layer-cake identity (Abel summation) for an even weight (PDF p. 52). -/
 lemma abel_even (Q : ℕ → ℝ) (F : ℤ → ℝ) (N : ℕ) :
     ∑ z ∈ Icc (-(N : ℤ)) N, Q z.natAbs * F z =
       ∑ R ∈ range (N + 1), (Q R - Q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, F z +
@@ -1024,7 +1024,7 @@ lemma abel_even (Q : ℕ → ℝ) (F : ℤ → ℝ) (N : ℕ) :
     have h2 : (-((N : ℤ) + 1)).natAbs = N + 1 := by omega
     simp only [h1, h2]; ring
 
-/-- Summation by parts (`paper.txt:4270–4276`). -/
+/-- Summation by parts (PDF p. 52). -/
 lemma sum_parts_le (Q : ℕ → ℝ) (hQ : Antitone Q) (h0 : ∀ R, 0 ≤ Q R) (R₀ : ℕ) (h : 1 ≤ R₀) :
     ∑ R ∈ range R₀, (2 * (R : ℝ) + 1) * (Q R - Q (R + 1)) ≤ (2 * R₀ - 1) * Q 0 := by
   suffices H : ∀ R₀, 1 ≤ R₀ → ∑ R ∈ range R₀, (2 * (R : ℝ) + 1) * (Q R - Q (R + 1)) +
@@ -1061,7 +1061,7 @@ lemma Rk_le (a b : ℤ) (W k : ℕ) (hba : |b| ≤ |a|) :
     _ = (k + 1) * W * |(a : ℝ)| ^ k := by
       rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
 
-/-- `(2R_n + 1)·4n/(W²C^{n−1}) ≤ 9n(n+1)C/W` (`paper.txt:4266–4268`). -/
+/-- `(2R_n + 1)·4n/(W²C^{n−1}) ≤ 9n(n+1)C/W` (PDF p. 52). -/
 lemma final_numeric (n : ℕ) (C W Rn : ℝ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W)
     (hR : Rn ≤ (n + 1) * W * C ^ n) :
     (2 * Rn + 1) * (4 * n * C / W / (W * C ^ n)) ≤ 9 * n * (n + 1) * C / W := by
@@ -1197,7 +1197,7 @@ theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (h
           rw [mul_one_div, div_le_div_iff₀ (by positivity) hpos]
           nlinarith
 
-/-- Reversing `i ↔ n − i` swaps `(a, −b)` with `(−b, a)` (`paper.txt:4228`). -/
+/-- Reversing `i ↔ n − i` swaps `(a, −b)` with `(−b, a)` (PDF p. 51). -/
 theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W₀) :
     P24Body n a b W₀ := by
   have hC : max |-b| |-a| = max |a| |b| := by rw [abs_neg, abs_neg, max_comm]

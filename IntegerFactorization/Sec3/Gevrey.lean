@@ -7,7 +7,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
-# Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (`paper.txt:989–1130`) — item L3.1
+# Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (PDF pp. 15–16) — item L3.1
 -/
 
 namespace IntegerFactorization
@@ -32,18 +32,18 @@ def GevreyCutoffCommon (δ₁ η₁ : ℝ) (ψ : ℝ → ℝ) : Prop :=
 
 namespace Gevrey
 
-/-! ### The Gevrey-2 bump `φ` (paper.txt:1006–1027, PDF p. 15) -/
+/-! ### The Gevrey-2 bump `φ` (PDF p. 15) -/
 
 /-- A normalized smooth bump on `[-1, 1]` with Gevrey-2 Fourier decay. The paper's
 `φ̂(τ) = ∫ φ(x) e^{iτx} dx` is Mathlib's `𝓕 φ (-τ / (2π))`, so the paper's bound
-`|φ̂(τ)| ≤ 2e⁶ exp(-√|τ|/10)` (paper.txt:1045–1052, for `|τ| ≥ 2000`; for smaller `|τ|` it
+`|φ̂(τ)| ≤ 2e⁶ exp(-√|τ|/10)` (PDF p. 15, for `|τ| ≥ 2000`; for smaller `|τ|` it
 follows from `|φ̂| ≤ 1`) reads `‖𝓕 φ w‖ ≤ 2e⁶ exp(-√(2π|w|)/10)`. -/
 def GoodBump (φ : ℝ → ℝ) : Prop :=
   ContDiff ℝ ∞ φ ∧ (∀ x, 0 ≤ φ x) ∧ (∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0) ∧ ∫ x, φ x = 1 ∧
     ∀ w : ℝ, ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 2 * exp 6 * exp (-sqrt (2 * π * |w|) / 10)
 
 /-- `ϕ₀(x) = h(1+x) h(1-x)` with `h(s) = e^{-1/s}` for `s > 0`, `h = 0` on `s ≤ 0`
-(paper.txt:1019). -/
+(PDF p. 15). -/
 noncomputable def phi0 (x : ℝ) : ℝ := expNegInvGlue (1 + x) * expNegInvGlue (1 - x)
 
 theorem norm_two_pi_I_mul (w : ℝ) : ‖2 * π * Complex.I * (w : ℂ)‖ = 2 * π * |w| := by
@@ -112,7 +112,7 @@ theorem glue_iteratedDeriv_eq_re (k : ℕ) : ∀ t : ℝ, 0 < t →
     rw [iteratedDeriv_succ, hev.deriv_eq, hd.real_of_complex.deriv, ← iteratedDeriv_succ]
 
 /-- On the circle `|z - s| = s/2`: `Re(1/z) ≥ 1/(5s)`, so `|F(z)| ≤ e^{-1/(5s)}`
-(paper.txt:1008–1012). -/
+(PDF p. 15). -/
 theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ Metric.sphere (s : ℂ) (s / 2)) :
     ‖glueC z‖ ≤ exp (-(1 / (5 * s))) := by
   rw [mem_sphere_iff_norm] at hz
@@ -132,7 +132,7 @@ theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ Met
   rw [glueC, Complex.norm_exp, Complex.neg_re, Complex.inv_re]
   exact Real.exp_le_exp.2 (by linarith)
 
-/-- Cauchy's estimate on the disk `|z - s| ≤ s/2` (paper.txt:1013–1018). -/
+/-- Cauchy's estimate on the disk `|z - s| ≤ s/2` (PDF p. 15). -/
 theorem norm_iteratedDeriv_glueC_le (k : ℕ) {s : ℝ} (hs : 0 < s) :
     ‖iteratedDeriv k glueC (s : ℂ)‖ ≤ k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k := by
   have hR : 0 < s / 2 := by positivity
@@ -169,7 +169,7 @@ theorem glue_arith (k : ℕ) {s : ℝ} (hs : 0 < s) :
     _ = 10 ^ k * (k.factorial : ℝ) ^ 2 * (s / 2) ^ k := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one, ← h10]; ring
 
-/-- Cauchy estimate `|h^{(k)}(s)| ≤ 10^k (k!)²` (paper.txt:1006–1018, PDF p. 15). -/
+/-- Cauchy estimate `|h^{(k)}(s)| ≤ 10^k (k!)²` (PDF p. 15). -/
 theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
     |iteratedDeriv k expNegInvGlue s| ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
   rcases le_or_gt s 0 with hs | hs
@@ -178,7 +178,7 @@ theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
     exact (Complex.abs_re_le_norm _).trans
       ((norm_iteratedDeriv_glueC_le k hs).trans (glue_arith k hs))
 
-/-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (paper.txt:1019–1024). -/
+/-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (PDF p. 15). -/
 theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
     |iteratedDeriv k phi0 x| ≤ 20 ^ k * (k.factorial : ℝ) ^ 2 := by
   have hf1 : ContDiff ℝ ∞ (fun x => expNegInvGlue (1 + x)) :=
@@ -252,7 +252,7 @@ theorem phi0_eq_zero (x : ℝ) (hx : x ∉ Ioo (-1 : ℝ) 1) : phi0 x = 0 := by
   · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 + x ≤ 0 by linarith)]
   · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 - x ≤ 0 by linarith)]
 
-/-- `I₀ = ∫ ϕ₀ ≥ ∫_{-1/2}^{1/2} (e^{-2})² = e^{-4}` (paper.txt:1025). -/
+/-- `I₀ = ∫ ϕ₀ ≥ ∫_{-1/2}^{1/2} (e^{-2})² = e^{-4}` (PDF p. 15). -/
 theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
   have hc : Continuous phi0 := phi0_contDiff.continuous
   have hcs : HasCompactSupport phi0 := HasCompactSupport.intro isCompact_Icc fun x hx =>
@@ -276,7 +276,7 @@ theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
     _ ≤ ∫ x, phi0 x := setIntegral_le_integral hi (ae_of_all _ phi0_nonneg)
 
 /-- `k`-fold integration by parts: if `φ` is smooth, vanishes off `(-1, 1)` and `|φ^{(k)}| ≤ M`,
-then `(2π|w|)^k ‖𝓕 φ w‖ ≤ 2M` (paper.txt:1045–1050). -/
+then `(2π|w|)^k ‖𝓕 φ w‖ ≤ 2M` (PDF p. 15). -/
 theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
     (hsupp : ∀ x, x ∉ Ioo (-1 : ℝ) 1 → φ x = 0) (k : ℕ) {M : ℝ}
     (hM : ∀ x, |iteratedDeriv k φ x| ≤ M) (w : ℝ) :
@@ -305,7 +305,7 @@ theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
     _ = 2 * M := by simp [Real.volume_Icc]; norm_num
 
 /-- The choice `k = ⌊√(τ/(20e²))⌋`: `20^k (k!)² ≤ e² exp(-√τ/10) τ^k`
-(paper.txt:1045–1052, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/
+(PDF p. 15, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/
 theorem gevrey_opt (τ : ℝ) (hτ : 0 < τ) :
     ∃ k : ℕ, 20 ^ k * (k.factorial : ℝ) ^ 2 ≤ exp 2 * exp (-sqrt τ / 10) * τ ^ k := by
   set e := exp 1 with he
@@ -343,7 +343,7 @@ theorem gevrey_opt (τ : ℝ) (hτ : 0 < τ) :
     _ ≤ τ ^ k * (exp 2 * exp (-sqrt τ / 10)) := by gcongr
     _ = exp 2 * exp (-sqrt τ / 10) * τ ^ k := by ring
 
-/-- The normalized bump `φ = I₀⁻¹ ϕ₀` is a `GoodBump` (paper.txt:1025–1027, 1045–1052). -/
+/-- The normalized bump `φ = I₀⁻¹ ϕ₀` is a `GoodBump` (PDF p. 15). -/
 theorem exists_goodBump : ∃ φ, GoodBump φ := by
   set I0 := ∫ x, phi0 x with hI0
   have hI0pos : 0 < I0 := lt_of_lt_of_le (exp_pos _) phi0_integral_ge
@@ -380,17 +380,17 @@ theorem exists_goodBump : ∃ φ, GoodBump φ := by
       _ ≤ 2 * (exp 4 * (exp 2 * exp (-sqrt τ / 10) * τ ^ k)) := by gcongr
       _ = τ ^ k * (2 * exp 6 * exp (-sqrt τ / 10)) := by rw [← h46]; ring
 
-/-! ### The cutoffs `G_±` and `ψ_±` (paper.txt:1028–1040, PDF p. 15) -/
+/-! ### The cutoffs `G_±` and `ψ_±` (PDF p. 15) -/
 
 /-- `Φ(x) = ∫_{-1}^x φ`, so that `Φ((v - c)/σ) = ∫_{-∞}^{v - c} ρ_σ` with `ρ_σ = σ⁻¹ φ(·/σ)`. -/
 noncomputable def cdf (φ : ℝ → ℝ) (x : ℝ) : ℝ := ∫ y in (-1 : ℝ)..x, φ y
 
-/-- `G(v) = (1_{[a,b]} ∗ ρ_σ)(v) = Φ((v - a)/σ) - Φ((v - b)/σ)` (paper.txt:1031). -/
+/-- `G(v) = (1_{[a,b]} ∗ ρ_σ)(v) = Φ((v - a)/σ) - Φ((v - b)/σ)` (PDF p. 15). -/
 noncomputable def Gfun (φ : ℝ → ℝ) (σ a b v : ℝ) : ℝ := cdf φ ((v - a) / σ) - cdf φ ((v - b) / σ)
 
 /-- The cutoff `ψ` of `ln u` to `[a, b]` (transition width `2σ`), written as `G_{[-b,-a]}(-ln u)`
 so that `ψ(e^{-v}) = G_{[-b,-a]}(v)`, the form of Mathlib's `mellin_eq_fourier`. The paper's
-`ψ_± = G_±(ln u)` with `I_- = [σ, δ' - σ]`, `I_+ = [-σ, δ' + σ]` (paper.txt:1031) are
+`ψ_± = G_±(ln u)` with `I_- = [σ, δ' - σ]`, `I_+ = [-σ, δ' + σ]` (PDF p. 15) are
 `psiFun φ σ σ (δ' - σ)` and `psiFun φ σ (-σ) (δ' + σ)`; for an even `φ` the two forms agree. -/
 noncomputable def psiFun (φ : ℝ → ℝ) (σ a b u : ℝ) : ℝ := Gfun φ σ (-b) (-a) (-Real.log u)
 
@@ -498,7 +498,7 @@ theorem two_pi_abs_sigma_mul {σ : ℝ} (hσ : 0 < σ) (t : ℝ) :
   rw [abs_mul, abs_div, abs_of_pos hσ, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
   field_simp
 
-/-! ### Analytic properties of `ψ` (paper.txt:1036–1080, PDF pp. 15–16) -/
+/-! ### Analytic properties of `ψ` (PDF pp. 15–16) -/
 
 theorem psiFun_contDiffOn (hφ : GoodBump φ) (σ a b : ℝ) :
     ContDiffOn ℝ ∞ (psiFun φ σ a b) (Ioi 0) := by
@@ -508,7 +508,7 @@ theorem psiFun_contDiffOn (hφ : GoodBump φ) (σ a b : ℝ) :
     (cdf_contDiff hφ).comp_contDiffOn ((hl.neg.sub contDiffOn_const).div_const σ)
   exact (h (-b)).sub (h (-a))
 
-/-- Substituting `u = e^{-v}`: `ψ̂(it) = 𝓕 G_{[-b,-a]} (t / 2π)` (paper.txt:1041). -/
+/-- Substituting `u = e^{-v}`: `ψ̂(it) = 𝓕 G_{[-b,-a]} (t / 2π)` (PDF p. 15). -/
 theorem mellin_psiFun (φ : ℝ → ℝ) (σ a b t : ℝ) :
     mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t) =
       𝓕 (fun v => (Gfun φ σ (-b) (-a) v : ℂ)) (t / (2 * π)) := by
@@ -566,7 +566,7 @@ theorem Gfun_hasDerivAt (hφ : GoodBump φ) {σ : ℝ} (hσ : 0 < σ) (a b v : �
     convert h1 using 1; field_simp
   exact (h a).sub (h b)
 
-/-- `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)` (paper.txt:1041). -/
+/-- `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)` (PDF p. 15). -/
 theorem fourier_Gfun_eq (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
     (2 * π * Complex.I * w) * 𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w =
       (Complex.exp (↑(-2 * π * a * w) * Complex.I) -
@@ -610,7 +610,7 @@ theorem norm_cexp_sub_le_two (a b w : ℝ) :
   rw [Complex.norm_exp_ofReal_mul_I, Complex.norm_exp_ofReal_mul_I]; norm_num
 
 /-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
-(paper.txt:1036–1038). -/
+(PDF p. 15). -/
 theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2 * σ < b) :
     ∫ u in Ioi (0 : ℝ), |deriv (psiFun φ σ a b) u| = 2 := by
   set D : ℝ → ℝ := fun v => φ ((v - -b) / σ) / σ - φ ((v - -a) / σ) / σ with hD
@@ -648,7 +648,7 @@ theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2
   norm_num
 
 /-- `|𝓕 G(w)| ≤ |I| |φ̂(σ w)|`: from `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)`
-(paper.txt:1041–1044). -/
+(PDF p. 15). -/
 theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
     ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ := by
   have hcont : ∀ {f : ℝ → ℂ}, Integrable f → Continuous (𝓕 f) := fun hf =>
@@ -677,7 +677,7 @@ theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab :
   rw [(dense_compl_singleton (0 : ℝ)).closure_eq] at hcl
   exact hcl (mem_univ w)
 
-/-- `|𝓕 G(w)| ≤ |φ̂(σ w)| / (π |w|)` (the `2/|t|` bound of paper.txt:1042). -/
+/-- `|𝓕 G(w)| ≤ |φ̂(σ w)| / (π |w|)` (the `2/|t|` bound of PDF p. 15). -/
 theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {w : ℝ}
     (hw : w ≠ 0) :
     ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ / (π * |w|) := by
@@ -704,7 +704,7 @@ theorem continuous_mellin_psiFun (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < �
     (innerSL ℝ).continuous₂ (Gfun_integrable hφ hσ (neg_le_neg hab))).comp
     (continuous_id.div_const _)
 
-/-- `|ψ̂(it)| ≤ |I| min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
+/-- `|ψ̂(it)| ≤ |I| min(1, 2e⁶ exp(-√(σ|t|)/10))` (PDF p. 15). -/
 theorem mellin_psiFun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (t : ℝ) :
     ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
       (b - a) * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
@@ -715,7 +715,7 @@ theorem mellin_psiFun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab 
   refine le_min (hφ.norm_fourier_le_one _) ((hφ.2.2.2.2 _).trans_eq ?_)
   rw [two_pi_abs_sigma_mul hσ]
 
-/-- `|ψ̂(it)| ≤ (2/|t|) min(1, 2e⁶ exp(-√(σ|t|)/10))` (paper.txt:1042–1052). -/
+/-- `|ψ̂(it)| ≤ (2/|t|) min(1, 2e⁶ exp(-√(σ|t|)/10))` (PDF p. 15). -/
 theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {t : ℝ}
     (ht : t ≠ 0) :
     ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
@@ -733,7 +733,7 @@ theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab
   refine le_min (hφ.norm_fourier_le_one _) ((hφ.2.2.2.2 _).trans_eq ?_)
   rw [two_pi_abs_sigma_mul hσ]
 
-/-- Mellin (= Fourier) inversion, pointwise since `ψ` is smooth (paper.txt:1041–1042). -/
+/-- Mellin (= Fourier) inversion, pointwise since `ψ` is smooth (PDF p. 15). -/
 theorem psiFun_inversion (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
     (hint : Integrable (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)))
     {u : ℝ} (hu : 0 < u) :
@@ -773,7 +773,7 @@ theorem psiFun_inversion (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab 
 
 end
 
-/-! ### The numerical integrals (paper.txt:1052–1080, PDF pp. 15–16) -/
+/-! ### The numerical integrals (PDF pp. 15–16) -/
 
 section numeric
 variable {δ₁ η₁ σ : ℝ} {f : ℝ → ℝ}
@@ -805,7 +805,7 @@ theorem tendsto_expSqrt_anti {a : ℝ} (ha : 0 < a) :
   simp only [Function.comp_apply, pow_one, neg_mul]
   ring
 
-/-- `∫_T^∞ e^{-a√t} dt = 2(1 + a√T)/a² · e^{-a√T}` (paper.txt:1067–1070). -/
+/-- `∫_T^∞ e^{-a√t} dt = 2(1 + a√T)/a² · e^{-a√T}` (PDF p. 15). -/
 theorem integral_expSqrt {a T : ℝ} (ha : 0 < a) (hT : 0 ≤ T) :
     IntegrableOn (fun x => exp (-a * sqrt x)) (Ioi T) ∧
       ∫ x in Ioi T, exp (-a * sqrt x) = 2 * (1 + a * sqrt T) / a ^ 2 * exp (-a * sqrt T) := by
@@ -859,7 +859,7 @@ theorem setIntegral_Ioc_two_div {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) :
     integral_one_div_of_pos hA (lt_of_lt_of_le hA hAB)]
 
 /-- The numerical constant of the three-range split: with `y = √20`,
-`2(2 + 2(ln 4000 + L) + (2/5)e⁶(1 + y)e^{-y}) ≤ 120 + 4L` (paper.txt:1060–1066). -/
+`2(2 + 2(ln 4000 + L) + (2/5)e⁶(1 + y)e^{-y}) ≤ 120 + 4L` (PDF p. 15). -/
 theorem total_arith {y L : ℝ} (hy0 : 0 ≤ y) (hy2 : y ^ 2 = 20) :
     2 * (2 + (2 * (log 4000 + L) + 2 * exp 6 * (1 + y) * exp (-y) / 5)) ≤ 120 + 4 * L := by
   have hy4 : 4 ≤ y := by nlinarith
@@ -882,7 +882,7 @@ theorem total_arith {y L : ℝ} (hy0 : 0 ≤ y) (hy2 : y ^ 2 = 20) :
   nlinarith
 
 /-- Three ranges `|t| ≤ 1/δ₁`, `1/δ₁ < |t| ≤ 2000/σ`, `|t| > 2000/σ` give
-`4 + 4 ln(4000/η₁) + 80 < 120 + 4 ln(1/η₁)` (paper.txt:1054–1066). -/
+`4 + 4 ln(4000/η₁) + 80 < 120 + 4 ln(1/η₁)` (PDF p. 15). -/
 theorem numeric_total (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8))
     (hσ : σ = η₁ * δ₁ / 2) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
     (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)))
@@ -991,7 +991,7 @@ theorem numeric_total (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 
         rw [i1, i2, i3, neg_mul, ← hy, hval, hlog]
     _ ≤ 120 + 4 * log (1 / η₁) := total_arith hy0 hy2
 
-/-- `∫_{|t|>T} |ψ̂| ≤ 8e⁶δ₁ (200/σ)(1 + √(σT)/10) e^{-√(σT)/10}` (paper.txt:1067–1080). -/
+/-- `∫_{|t|>T} |ψ̂| ≤ 8e⁶δ₁ (200/σ)(1 + √(σT)/10) e^{-√(σT)/10}` (PDF p. 15). -/
 theorem numeric_tail (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8))
     (hσ : σ = η₁ * δ₁ / 2) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
     (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)))

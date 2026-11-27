@@ -2,7 +2,7 @@ import IntegerFactorization.Sec4.Laplace
 import IntegerFactorization.ParamsComp
 
 /-!
-# Lemma 4.2(2), algorithmic part — the layer-cake LLL sampler (`paper.txt:2336–2467`)
+# Lemma 4.2(2), algorithmic part — the layer-cake LLL sampler (PDF pp. 29–30)
 
 Item L4.2(2) (sampler). Stated for the capped sampler used by the machine (Definition 6.1,
 Step 1). The output law is within `L_N(2/3, −1/2) + e^{−5(ln N)²}` of `P_Lap` in total variation.

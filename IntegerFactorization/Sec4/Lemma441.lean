@@ -5,16 +5,16 @@ import IntegerFactorization.Sec4.Lemma43
 
 /-!
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes
-(`paper.txt:2855–2933, 2946–3079, 3125–3128`), item L4.4(1)
+(PDF pp. 35–38), item L4.4(1)
 
-Depth 1 (D9): `lemma_4_4_1` is proved from sorried skeleton steps `lemma_4_4_1_step_*`, one per
+Depth 1: `lemma_4_4_1` is proved from sorried skeleton steps `lemma_4_4_1_step_*`, one per
 claim of the paper's proof. The assembly does the parts the paper leaves implicit: the
 classification of pairs of `A_clean²`, the variance bound and Chebyshev's inequality, and the
 summation of the `E_sk` bound.
 
 Each moment step is stated under both laws (`lap = true`: `P_Lap(·|U ∩ L̃_N)`; `lap = false`:
 `P₀(·|U)`). The paper proves them under `P₀` and transfers them to `P_Lap` in its last paragraph
-(`paper.txt:3125–3128`, Lemma 4.2(3)(c)), "preserving every stated inequality"; at depth 2 each
+(PDF p. 38, Lemma 4.2(3)(c)), "preserving every stated inequality"; at depth 2 each
 step splits into its `P₀` part and the transfer.
 -/
 
@@ -206,9 +206,9 @@ theorem sum_νν_le {D : NodeData} {A : Finset (ℤ × ℤ)} (h : C.P.CleanSet C
 
 end PolyCtx
 
-/-! ### Skeleton steps of Lemma 4.4(1) (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 4.4(1) -/
 
-/-- **L4.4(1) step (`X_a ∈ [0,1]`)** (`paper.txt:2877`, statement): `X_a ≤ 1`, from Lemma 3.5(1)
+/-- **L4.4(1) step (`X_a ∈ [0,1]`)** (PDF p. 35, statement): `X_a ≤ 1`, from Lemma 3.5(1)
 (`w̃ ≤ 1` for admissible tuned parameters; the sentinel `(10, 0)` gives `w̃ = 0`). -/
 theorem lemma_4_4_1_step_Xa : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w ∈ A, ∀ cS cO, C.Xa D w cS cO ≤ 1 := by
@@ -236,7 +236,7 @@ theorem lemma_4_4_1_step_Xa : EvParams fun P => ∀ C : PolyCtx, C.P = P →
   nlinarith
 
 
-/-- **L4.4(1) step (`μ_node`)** (`paper.txt:2936–2939`): "`d ln(4/3) < Υ(N)` across `B_q`, so
+/-- **L4.4(1) step (`μ_node`)** (PDF p. 35): "`d ln(4/3) < Υ(N)` across `B_q`, so
 Lemma 3.5(3) shows `ν₁(a)ν₂(a) ≥ L_N(1/3,−1.94)` and all values of `ν₁(a)ν₂(a)` agree within
 `(ln N)^{10}`; Lemma 3.6(2) then gives `μ_node(q) ≥ L_N(1/3,2.04)`." -/
 theorem lemma_4_4_1_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
@@ -392,7 +392,7 @@ theorem lemma_4_4_1_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
 Each of `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_esk` is split as
 in the paper into its `P₀` part (a moment bound under `P₀(·|U_S) ⊗ P₀(·|U_O)`, proved one side at a
 time where the paper does so; `lemma_4_4_1_P0_*`) and the transfer to `P_Lap`
-(`paper.txt:3125–3128`). For `[0,1]`-valued functions of the four values `f_{c̃}(a₁), f_{c̃}(a₂)`
+(PDF p. 38). For `[0,1]`-valued functions of the four values `f_{c̃}(a₁), f_{c̃}(a₂)`
 (both sides) the transfer is the single sorried `lemma_4_4_1_transfer` (Lemma 4.2(3)(c) applied
 side by side), with error `6ε μ + 15ε`, `ε = L_N(1/3,−5)`; the steps `first_upper`,
 `first_lower`, `adm` are then assembled by real-number algebra. For `close` and `esk` (whose
@@ -1272,7 +1272,7 @@ theorem lemma_4_4_1_tail : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D 
   rw [hsl'] at h1 h2
   exact ⟨hpos, h1, h2⟩
 
-/-- **L4.4(1) (depth 2, one-sided transfer)** (`paper.txt:3125–3128`, Lemma 4.2(3)(c)): for any `[0,1]`-valued function of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ A_clean` (`a₁ = a₂` allowed), on either side, `|E_{P_Lap(·|U∩L̃_N)} − E_{P₀(·|U)}| ≤ 2εE_{P₀} + 5ε`, `ε = L_N(1/3,−5)`. This is Lemma 4.2(3)(c) with evaluation points `a*_t`, `a₁`, `a₂` (`r ≤ (J+1)/2` plus two) and the special-prime condition; its `V.Hyp` needs Lemma 2.8(3) (size of `∏ 2a*_t · (2E_q)²`), non-proportionality and coprimality. -/
+/-- **L4.4(1) (depth 2, one-sided transfer)** (PDF p. 38, Lemma 4.2(3)(c)): for any `[0,1]`-valued function of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ A_clean` (`a₁ = a₂` allowed), on either side, `|E_{P_Lap(·|U∩L̃_N)} − E_{P₀(·|U)}| ≤ 2εE_{P₀} + 5ε`, `ε = L_N(1/3,−5)`. This is Lemma 4.2(3)(c) with evaluation points `a*_t`, `a₁`, `a₂` (`r ≤ (J+1)/2` plus two) and the special-prime condition; its `V.Hyp` needs Lemma 2.8(3) (size of `∏ 2a*_t · (2E_q)²`), non-proportionality and coprimality. -/
 theorem lemma_4_4_1_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, ∀ g : ℤ → ℤ → ℝ,
       (∀ m n, g m n ∈ Set.Icc (0 : ℝ) 1) →
@@ -1331,7 +1331,7 @@ theorem lemma_4_4_1_transfer : EvParams fun P => ∀ C : PolyCtx, C.P = P →
 /-! ### The box average (redesign of the shift bridges)
 
 The paper shifts `f_{c̃}` by `3 P_anc (b₂X − a₂Y) ∑ w_s X^s(−Y)^{n−s}` with `w` uniform in the box
-`[−W₀, W₀]^{n+1}` (`paper.txt:2959`). Proposition 2.4 turns the box sum into a mixture of window
+`[−W₀, W₀]^{n+1}` (PDF p. 36). Proposition 2.4 turns the box sum into a mixture of window
 sums (`prop_2_4`), and Lemma 4.2(4) (`lemma_4_2_4`, for a finitely supported measure on a subgroup
 `L`) turns the box average of `Φ(c̃ + δ(w))` into `E_{P₀(·|U)}[Φ]`. The names of this section carry the
 prefix `bx` (they do not clash with the `E0` calculus of `Lemma442.lean`). -/
@@ -2383,7 +2383,7 @@ theorem bx_pt_abs (y u n W₀ Rmin Rn : ℕ) (a b Z lS : ℤ) (mA : ℕ) (q : �
       have h2 := bx_lo_alg hx0 hx hν0 hν2 hs0 hs hεP0 hεP
       exact h2.trans h1
 
-/-- **Pointwise bound for the box average** (the `P₀` computation of `paper.txt:2959–3004` at one
+/-- **Pointwise bound for the box average** (the `P₀` computation of PDF p. 36 at one
 `c̃`): the box average of `g_s(f_{c̃+δ(x)}(a₁))` is at most `(1+2x)ν`, and at least `(1−2x)ν` unless
 `q ∣ z₀`; `x = e^{−27(ln ln N)²}`. -/
 theorem bx_pt (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (c : C.Vec)
@@ -2691,7 +2691,7 @@ theorem mul_le_exp_aux {A t : ℝ} (hA : 0 ≤ A) (ht : 2 * A ≤ t) : A * t ≤
   have := Real.quadratic_le_exp_of_nonneg h0
   nlinarith [mul_nonneg h0 (sub_nonneg.2 ht)]
 
-/-- **Arithmetic of the box (`paper.txt:2959`)**: `W₀ = ⌊e^{−32(ln ln N)²} W/((d+1)Λ₀ (1+‖G‖₁))⌋`
+/-- **Arithmetic of the box (PDF p. 36)**: `W₀ = ⌊e^{−32(ln ln N)²} W/((d+1)Λ₀ (1+‖G‖₁))⌋`
 with `‖G‖₁ ≤ ∏_t(2a*_t)·(2E_q) ≤ L_N(2/3, 0.75)` (Lemma 2.8(3), `ev_prod_bound`) and
 `W ≥ e^{7.995Λ_{2/3}}` (Lemma 2.8(2)) give `W₀ ≥ L_N(2/3, 7.1)`, hence the three inequalities; and
 `R_min ≤ R_n` since `R_n ≥ W₀ Cⁿ` (the term `i = n` or `i = 0` of the sum). -/
@@ -4327,7 +4327,7 @@ theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     mul_le_mul_of_nonneg_left hRm hmO0
   nlinarith [hfin, hstepb, hRm']
 
-/-- **The AP data at a point of the slice** (`paper.txt:2959–2990`): for `c̃ ∈ U_s ∩ B̃_mid`,
+/-- **The AP data at a point of the slice** (PDF p. 36): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
 otherwise `g_AP = gcd(z₀, m_AP) ≤ L_N(1/3, 4.02) ≤ min(B, y_{s,a₁}^{3/10})`, `ω(m_AP) ≤ 2 ln N`,
@@ -4646,7 +4646,7 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
       have h4 : exp (-29 * C.P.llN ^ 2) ≤ 1 := by linarith
       nlinarith [mul_nonneg hmO0 hR0, mul_nonneg (mul_nonneg hmO0 hR0) (exp_pos (-29 * C.P.llN ^ 2)).le]
 
-/-! #### The one-parameter shift of `lemma_4_4_1_bad_prob` (`paper.txt:3013–3031`)
+/-! #### The one-parameter shift of `lemma_4_4_1_bad_prob` (PDF pp. 36–37)
 
 The shift is `m · v₀`, where `F_{v₀}(X, Y) = P_anc(X, Y) (−Y)^{n+1}` (`n + 1 = d − r`): it vanishes at
 the ancestors, so it preserves `U_O`, and a multiple `q v₀` (or `v₀` itself when `q ∣ P_anc(r_q, 1)`)
@@ -4787,7 +4787,7 @@ noncomputable def badW0 (D : NodeData) : ℕ :=
 
 end PolyCtx
 
-/-- **Arithmetic of the one-parameter shift** (`paper.txt:3016–3018`): `W₀′ ≥ L_N(2/3, 6.8)`, so
+/-- **Arithmetic of the one-parameter shift** (PDF p. 36): `W₀′ ≥ L_N(2/3, 6.8)`, so
 `1/(2W₀′+1)`, `1/q ≤ L_N(1/3,−5)/2`, `ε_lip ≤ 1/16`; and `E_q < q` (Lemma 2.8). -/
 theorem lemma_4_4_1_bad_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A →
@@ -5000,7 +5000,7 @@ theorem lemma_4_4_1_bad_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     exact_mod_cast h2
 
 open Classical in
-/-- **`P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` are small** (`paper.txt:3007–3031`): outside a
+/-- **`P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` are small** (PDF pp. 36–37): outside a
 set `E_q ⊆ A_clean` of size `≤ 1` (the `a` with `q² ∣ Δ_{t₀}(a)`), shifting `f_{c̃}` by
 `3 q^{1−s} P_anc(X,Y) w₀ Y^{d−r}` (`|w₀| ≤ W₀′`, preserves `U_s`, `ε_lip ≤ 1/16`), Lemma 4.2(3)(a),(4)
 give `P₀(q ∣ z₀) ≤ e^{1/16}(B^{-1}·… + L_N(1/3,−5)) ≤ 3 L_N(1/3,−5)`. -/
@@ -5398,7 +5398,7 @@ theorem bx_Q_alg {W Y R e x : ℝ} (hW : 0 < W) (hY : 0 < Y) (hR : R ≤ e * (W 
   · rw [div_le_iff₀ hT]
     nlinarith
 
-/-- **L4.4(1) shift, one point and an AP-admissible partner** (`paper.txt:2959–3004`, redesigned:
+/-- **L4.4(1) shift, one point and an AP-admissible partner** (PDF p. 36, redesigned:
 the shift is by `δ(x) = 3 P_anc(X,Y)(b₂X − a₂Y) ∑ x_s X^s(−Y)^{n−s}`, `x ∼ Unif([−W₀,W₀]^{n+1})`,
 and Proposition 2.4 turns the box sum into the windows of Lemma 3.5(4)(a)). The conclusion has
 three parts: the shift is legitimate (`δ(x) ∈ L_s` preserves the slice, `‖δ(x)‖_∞ ≤ Δ`,
@@ -5774,7 +5774,7 @@ theorem lemma_4_4_1_P0_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
       hE0 (by linarith) hM
 
 open Classical in
-/-- **L4.4(1) shift, AP-admissible pair** (`paper.txt:2994–3004`): for an AP-admissible pair
+/-- **L4.4(1) shift, AP-admissible pair** (PDF p. 36): for an AP-admissible pair
 `(a₁, a₂)` the shift fixes `f(a₂)`, so `U_{a₁}(c̃ + δ)U_{a₂}(c̃ + δ) = U_{a₁}(c̃ + δ)U_{a₂}(c̃)`, and
 the pointwise bound for `a₁` (`shift_one`) with Lemma 4.2(4) gives
 `E_{U_s}[·_{a₁}·_{a₂}] ≤ (1 + 4e^{−27(ln ln N)²}) ν_s(a₁) E_{U_s}[·_{a₂}] + 3L_N(1/3,−5)`
@@ -5886,7 +5886,7 @@ theorem lemma_4_4_1_P0_pair_side (hC : ClassicalInputs) : EvParams fun P => ∀ 
             C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) + 3 * L13 P.N (-5) :=
   lemma_4_4_1_shift_pair hC
 
-/-- **L4.4(1) `P₀` part (first moment, upper, `U_S` side)** (`paper.txt:2946–3005`): shift by
+/-- **L4.4(1) `P₀` part (first moment, upper, `U_S` side)** (PDF p. 36): shift by
 `3P_anc(X,Y)(b₂X − a₂Y)∑ w_s X^s(−Y)^{n−s}` for an AP-admissible partner `a₂`, Proposition 2.4,
 Lemma 3.5(4)(a),(3), Lemma 4.2(3)(a),(4): `E_{U_S}[U_a] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a)`. -/
 theorem lemma_4_4_1_P0_upper_S (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -5899,7 +5899,7 @@ theorem lemma_4_4_1_P0_upper_S (hC : ClassicalInputs) : EvParams fun P => ∀ C 
   exact (hb w hw true).1
 
 /-- **L4.4(1) `P₀` part (first moment, upper, `U_O` side)**: as above for `V_a` on `U_O`
-(`paper.txt:3004`, "and identically for `V` on `U_{ι'}`"). -/
+(PDF p. 36, "and identically for `V` on `U_{ι'}`"). -/
 theorem lemma_4_4_1_P0_upper_O (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E0 (C.sliceO D) (fun c => C.gV D w (C.f c w.1 w.2)) ≤
@@ -5909,7 +5909,7 @@ theorem lemma_4_4_1_P0_upper_O (hC : ClassicalInputs) : EvParams fun P => ∀ C 
   obtain ⟨Eq, -, -, hb⟩ := h C hCP D A hset
   exact (hb w hw false).1
 
-/-- **L4.4(1) `P₀` part (first moment, lower)** (`paper.txt:3007–3031`): there is `E_q ⊆ A_clean`,
+/-- **L4.4(1) `P₀` part (first moment, lower)** (PDF pp. 36–37): there is `E_q ⊆ A_clean`,
 `|E_q| ≤ 1`, such that for `a ∈ A_clean \ E_q`, `P₀(q² ∣ f(a) | U_S) ≤ 3L_N(1/3,−5)` and
 `P₀(q ∣ f(a) | U_O) ≤ 3L_N(1/3,−5) ≤ L_N(1/3,−4)ν_s(a) ≪ e^{−27(ln ln N)²}ν_s(a)`, whence
 `E_{U_S}[U_a] ≥ (1 − 3e^{−27(ln ln N)²})ν₁(a)` and likewise
@@ -5928,7 +5928,7 @@ theorem lemma_4_4_1_P0_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   obtain ⟨hwA, hwE⟩ := Finset.mem_sdiff.1 hw
   exact ⟨(hb w hwA true).2 hwE, (hb w hwA false).2 hwE⟩
 
-/-- **L4.4(1) `P₀` part (AP-admissible pairs, one side at a time)** (`paper.txt:2994–3004`): for an
+/-- **L4.4(1) `P₀` part (AP-admissible pairs, one side at a time)** (PDF p. 36): for an
 AP-admissible pair `(a₁, a₂)` (`m₁`, `m₂` have no divisor in `S_bad`),
 `E_{U_S}[U_{a₁}U_{a₂}] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a₁)E_{U_S}[U_{a₂}] + 2L_N(1/3,−5)` and the same
 for `V` on `U_O` with `ν₂(a₁)`. -/
@@ -5944,7 +5944,7 @@ theorem lemma_4_4_1_P0_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
   intro P hP h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm
   exact ⟨h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm true, h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm false⟩
 
-/-- **Close pairs, one side** (`paper.txt:3046–3058`): Lemma 3.5(4)(b) with
+/-- **Close pairs, one side** (PDF p. 37): Lemma 3.5(4)(b) with
 `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 3` along the box shift of `a₂` gives, for `0 < |b₂a₁ − a₂b₁| <
 E_q²/M_pair`, `E_{U_s}[·_{a₁}·_{a₂}] ≤ L_N(1/3,0.04) ν_s(a₁) E_{U_s}[·_{a₂}]` (the two sides
 multiply to the paper's `L_N(1/3,0.08)`). Arithmetic bridge, not proved. -/
@@ -5954,7 +5954,7 @@ theorem lemma_4_4_1_close_side (hC : ClassicalInputs) : EvParams fun P => ∀ C 
         L13 P.N 0.04 * C.νs D w₁ s * C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) := by
   sorry
 
-/-- **L4.4(1) `P₀` part (close pairs, class (iii))** (`paper.txt:3046–3058`): Lemma 3.5(4)(b) with
+/-- **L4.4(1) `P₀` part (close pairs, class (iii))** (PDF p. 37): Lemma 3.5(4)(b) with
 `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 3`, for `0 < |b₂a₁ − a₂b₁| < E_q²/M_pair`. -/
 theorem lemma_4_4_1_P0_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₂ ∈ A, ∀ w₁ ∈ P.classB D.anc A w₂,
@@ -5985,7 +5985,7 @@ theorem lemma_4_4_1_P0_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         unfold PolyCtx.νν
         rw [this]; ring
 
-/-- **L4.4(1) transfer for the close-pair bound** (`paper.txt:3125–3128`, "preserving every stated
+/-- **L4.4(1) transfer for the close-pair bound** (PDF p. 38, "preserving every stated
 inequality"): the bound `E[X_{a₁}X_{a₂}] ≤ L_N(1/3,0.08)ν₁ν₂(a₁)E[X_{a₂}]` passes from
 `P₀ ⊗ P₀` to `P_Lap ⊗ P_Lap`. (Fiberwise in the value `f(a₂)` and the ancestor values, Lemma
 4.2(3)(c) transfers the conditional expectation of `X_{a₁}`; the generic additive-error
@@ -5999,7 +5999,7 @@ theorem lemma_4_4_1_close_transfer (hC : ClassicalInputs) : EvParams fun P => �
   sorry
 
 open Classical in
-/-- **L4.4(1) `P₀` part (`E_sk`)** (`paper.txt:3062–3070`): `a₁ ≥ (3/4)E_q > √y(j)`,
+/-- **L4.4(1) `P₀` part (`E_sk`)** (PDF p. 37): `a₁ ≥ (3/4)E_q > √y(j)`,
 `Y_forb(a₁)Y_cross ≤ N^{J²+2J}`, and Lemma 3.6(3) along the shift of an AP-admissible partner
 with `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 4`. -/
 theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -6010,7 +6010,7 @@ theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
   sorry
 
 open Classical in
-/-- **L4.4(1) transfer for the `E_sk` bound** (`paper.txt:3125–3128`): `P₀ → P_Lap`, "preserving
+/-- **L4.4(1) transfer for the `E_sk` bound** (PDF p. 38): `P₀ → P_Lap`, "preserving
 every stated inequality" (Lemma 4.2(3)(c); the error `≪ L_N(1/3,−3)ν₁ν₂` is absorbed since the
 `P₀` argument has room in the constant). -/
 theorem lemma_4_4_1_esk_transfer (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -6275,7 +6275,7 @@ theorem lemma_4_4_1_adm_numeric : EvParams fun P =>
   · nlinarith [mul_nonneg hε0 (mul_nonneg hs1 ho1)]
   · nlinarith [mul_nonneg hε0 (mul_nonneg hs2 ho2)]
 
-/-- **L4.4(1) step (first moment, upper)** (`paper.txt:2942–3005`): shift parametrization by
+/-- **L4.4(1) step (first moment, upper)** (PDF pp. 35–36): shift parametrization by
 `P_anc`, Proposition 2.4, Lemma 3.5(4)(a),(3) and Lemma 4.2(3)(a),(4) give
 `E_{U_S}[U_a] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a)` and the same for `V_a` on `U_O`; the product law
 and the transfer give `E[X_a] ≤ (1 + e^{−26(ln ln N)²})ν₁(a)ν₂(a)`. -/
@@ -6333,7 +6333,7 @@ theorem lemma_4_4_1_step_first_upper (hC : ClassicalInputs) : EvParams fun P => 
         add_le_add_right (mul_le_mul_of_nonneg_left hP0 (by linarith)) _
       _ ≤ _ := by linarith [hN]
 
-/-- **L4.4(1) step (first moment, lower)** (`paper.txt:3007–3031`): control of
+/-- **L4.4(1) step (first moment, lower)** (PDF pp. 36–37): control of
 `P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` by the shift `3q^{1−s}P_anc w₀ Y^{d−r}` gives
 `E[X_{a₁}] = (1 + O(e^{−27(ln ln N)²}))ν₁ν₂` outside `E_q`; with `|A⁰ \ A_clean| ≤ e^{−34(ln ln N)²}|A⁰|`
 and `(ln N)^{10}` comparability, `E[Z̃_clean] ≥ (1 − 12e^{−27(ln ln N)²})μ_node(q)`. -/
@@ -6502,7 +6502,7 @@ theorem lemma_4_4_1_step_first_lower (hC : ClassicalInputs) : EvParams fun P => 
     (add_nonneg (mul_nonneg hK0 (exp_pos _).le) (mul_nonneg hK0 (exp_pos _).le))
     (exp_pos _).le hsm hμ0.le hSν hCbound (hsum_eq.symm.le.trans hZ)
 
-/-- **L4.4(1) step (AP-admissible pairs)** (`paper.txt:3007–3035`): there is `E_q ⊆ A_clean`,
+/-- **L4.4(1) step (AP-admissible pairs)** (PDF pp. 36–37): there is `E_q ⊆ A_clean`,
 `|E_q| ≤ 1` (the `a₁` with `q² ∣ Δ_{t₀}(a₁)`), such that every AP-admissible pair
 `(a₁, a₂) ∈ (A_clean \ E_q)²` obeys `E[X_{a₁}X_{a₂}] ≤ (1 + 25e^{−27(ln ln N)²})E[X_{a₁}]E[X_{a₂}]`
 (upper moment bound `E[U_{a₁}U_{a₂}] ≤ (1+4e^{−27(ln ln N)²})ν₁(a₁)E[U_{a₂}] + 2L_N(1/3,−5)` plus the
@@ -6581,7 +6581,7 @@ theorem lemma_4_4_1_step_adm (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   exact hnum _ _ _ _ _ _ _ _ _ _ _ _ _ s1nn s2nn o1nn o2nn s12nn o12nn
     n11 n21 n12 n22 l11 l21 l12 l22 hpS hpO b12 b1 b2
 
-/-- **L4.4(1) step (close pairs, class (iii))** (`paper.txt:3046–3058`): for
+/-- **L4.4(1) step (close pairs, class (iii))** (PDF p. 37): for
 `0 < |b₂a₁ − a₂b₁| < E_q²/M_pair`, Lemma 3.5(4)(b) with `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 3`
 gives `E[X_{a₁}X_{a₂}] ≤ L_N(1/3,0.08) ν₁(a₁)ν₂(a₁) E[X_{a₂}]`. -/
 theorem lemma_4_4_1_step_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -6599,7 +6599,7 @@ theorem lemma_4_4_1_step_close (hC : ClassicalInputs) : EvParams fun P => ∀ C 
   · exact htr C rfl D A hset w₂ hw₂ w₁ hw₁ h
 
 open Classical in
-/-- **L4.4(1) step (`E_sk`)** (`paper.txt:3062–3070`): `a₁ ≥ (3/4)E_q > √y(j)`,
+/-- **L4.4(1) step (`E_sk`)** (PDF p. 37): `a₁ ≥ (3/4)E_q > √y(j)`,
 `Y_forb(a₁)Y_cross ≤ N^{J²+2J}`, and Lemma 3.6(3) along the shift of an AP-admissible partner
 bound `E[X_{a₁} 1_{E_sk(a₁)}] ≤ L_N(1/3,−0.80) ν₁(a₁)ν₂(a₁)`. -/
 theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -6617,7 +6617,7 @@ theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   · exact h
   · exact htr C rfl D A hset w hw h
 
-/-- **L4.4(1) step (numerics)** (`paper.txt:3031–3061`): the constants of the variance bound
+/-- **L4.4(1) step (numerics)** (PDF p. 37): the constants of the variance bound
 `Var(Z̃_clean) ≤ 30e^{−27(ln ln N)²}μ_node²` and of Chebyshev's inequality close. In the assembly:
 `Pr[Z̃ < μ/2] ≤ 900e^{−27(ln ln N)²} + 18(3 + L_N(1/3,1.50))/μ + 18L_N(1/3,−0.06)(ln N)^{10}`. -/
 theorem lemma_4_4_1_step_numeric : EvParams fun P =>

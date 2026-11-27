@@ -10,7 +10,7 @@ Structure of the visited-node list of `DescentTree` (`Sec6/Descent.lean`):
 
 * every node pair `a = (a, b)` is primitive, `f_s(a) ≥ 1` on both sides, and the prime factors of
   `f_s(a)` are `≤ Q₀` (`DescCtx.EntryOK`);
-* **parity balance** (the "each spawned child cancels the odd valuation" of `paper.txt:3934–3948`):
+* **parity balance** (the "each spawned child cancels the odd valuation" of PDF p. 48):
   writing `lv_s(p, t, a) = v_p(f_s(a))` if `p ∣ f_s(a)` and `t ≡ c_{s,d} a b⁻¹ (mod p)` (the
   degree-1 prime `𝔭₀ = (p, θ_s − t)` of `γ_s(a)`, Lemma 5.1(1)), and `0` otherwise, the output list
   `l` of `AlgNode(ι, q, r_q)` satisfies, for every `p > B` prime with `p ∤ c_{s,d}`,

@@ -7,12 +7,12 @@ import IntegerFactorization.Sec6.TreeBal
 import IntegerFactorization.Sec6.IdealPar
 
 /-!
-# §6 Step 3, concrete steps (item T6.3, Pass 1 skeleton, D9)
+# §6 Step 3, concrete steps (item T6.3, skeleton)
 
 Steps of the paper's Step 3 that are stated directly in terms of the paper's objects, in the
 form consumed by the abstract core `Phase.OuterPhase.phase_success` (`Sec6/PhaseCore.lean`).
 
-* `step_6_3_smoothRate` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (`paper.txt:3906–3925`),
+* `step_6_3_smoothRate` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (PDF pp. 47–48),
   in the shape of `Phase.Blind.TrialRate`. Proved from `prop23_2` and the numerical step
   `step_6_3_p23_numeric`.
 -/
@@ -93,7 +93,7 @@ theorem p23_A2 (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m / (2 * k) ≤ (m 
   rw [div_le_div_iff₀ (by positivity) hk0]; nlinarith
 
 set_option maxHeartbeats 1000000 in
-/-- **T6.3 step (P2.3(2) numerics)** (`paper.txt:3906–3925`). For a set `Q` of `m` root primes
+/-- **T6.3 step (P2.3(2) numerics)** (PDF pp. 47–48). For a set `Q` of `m` root primes
 with `(3/4)|P₀(g₀,g₁)| ≤ m ≤ |P₀(g₀,g₁)|`: `m ≥ 16` (PNT, C1), and the lower bound of
 Proposition 2.3(2) with `r = r₀`, `s = 1` is `≥ L_N(1/3, −3.05)`:
 `C(2r₀,r₀)/|Q_N| · (C(m,2r₀)/2^{ω(N)} − m^{r₀} e^{3r₀+1})
@@ -309,7 +309,7 @@ theorem step_6_3_p23_numeric (hC : ClassicalInputs) : EvParams fun P =>
         exact mul_le_mul_of_nonneg_left hbr (div_nonneg (le_trans zero_le_one hc1) hQpos.le)
 
 
-/-- **T6.3 step (smooth rate)** (`paper.txt:3906–3925`). For a good base pair and any
+/-- **T6.3 step (smooth rate)** (PDF pp. 47–48). For a good base pair and any
 `Q ⊆ P₀(g₀,g₁)` with `|Q| ≥ (3/4)|P₀(g₀,g₁)|` (e.g. `Q_good` of L4.6(2)), a uniform
 `t ∈ G_N` gives `SplitEvent N Q r₀ (t²)` with probability `≥ L_N(1/3, −3.05)`. -/
 theorem step_6_3_smoothRate (hC : ClassicalInputs) : EvParams fun P =>
@@ -1163,7 +1163,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
   show 1 ≤ cF C.d
   rw [hcFd]; exact hcd
 
-/-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃`:
+/-- **T6.3 step (form field, existence)** (T0.7; PDF p. 47). For `c̃ ∈ L̃_N ∩ B̃`:
 `f_{c̃}` is irreducible over `ℚ` (Lemma 4.2(1)), `d` is odd `≥ 3`, `c_d ≥ M + 1 ≥ 1`. -/
 theorem step_6_3_form_exists : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt,
@@ -1185,7 +1185,7 @@ theorem step_6_3_form_exists : EvParams fun P =>
     unfold PolyCtx.cd; omega
   exact exists_formField_of_irred C c hirr hodd hd3 hcd
 
-/-- **T6.3 step (coefficient bound)** (Lemma 4.2(1), `paper.txt:3484`): the coefficients of
+/-- **T6.3 step (coefficient bound)** (Lemma 4.2(1), PDF p. 42): the coefficients of
 `f_{c̃}` for `c̃ ∈ B̃` satisfy `|c_i| ≤ 2M` (`c_i = c̄_i + 3 c̃_i`, `c̄_i < 3`, `|c̃_i| ≤ W ≪ M`,
 `c_d ≤ M(1 + 2/K_ξ)`). -/
 theorem step_6_3_form_bounds : EvParams fun P =>
@@ -1232,7 +1232,7 @@ theorem step_6_3_form_bounds : EvParams fun P =>
     rw [C.coeff_last c]
     constructor <;> omega
 
-/-- **T6.3 step (form field)** (`paper.txt:3884–3891`): `FormStmt`, from existence, the
+/-- **T6.3 step (form field)** (PDF p. 47): `FormStmt`, from existence, the
 coefficient bounds, and the nonemptiness of `I_ch`. -/
 theorem step_6_3_setup_form (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
@@ -1388,7 +1388,7 @@ theorem midLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P)
 
 
 open Classical in
-/-- **T6.3 step (setup)** (`paper.txt:3884–3891`). Steps 1–2 end in a proper early split or a
+/-- **T6.3 step (setup)** (PDF p. 47). Steps 1–2 end in a proper early split or a
 good setup with probability `≥ (3/4)(98/100)`: Lemma 4.3 (`9/10` over `G_box`), Lemma 4.6(2)
 (`9/10` over `P_alg ⊗ P_alg`), Lemma 5.1(3) (`99/100` over the characters, `≥ 98/100` after the
 `o(1)` losses), the irreducibility of `h₀` and `f̃_ι` (Lemma 4.2(1)), and the support of `P_alg`. -/
@@ -1457,7 +1457,7 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
     hφ (fun g _ => expect_goodVal_nonneg (valid_gLaw P hpalg g)) hcnt
   linarith
 
-/-- **T6.3 step (descents)** (`paper.txt:3925–3929`). On a good setup, if `w` gives the splitting
+/-- **T6.3 step (descents)** (PDF p. 48). On a good setup, if `w` gives the splitting
 event for `Q_good` (`x₁ = ∏_A q₀`, `y₁ = ∏_B q₀`, `A, B ⊆ Q_good` disjoint `r₀`-sets), the trial
 hits (accepts, or returns a verified split) unless one of the `2r₀` descent trees fails: union
 bound, `≥ 1 − 2r₀ (ln N)^{−2}`. (The checks of Step 3(b) pass: `r₀ ≥ 1`, `4x₁² ≤ N`, and the
@@ -1563,7 +1563,7 @@ theorem step_6_3_descents : EvParams fun P =>
   linarith
 
 
-/-- **T6.3 step (rate numerics)** (`paper.txt:3929–3931`):
+/-- **T6.3 step (rate numerics)** (PDF p. 48):
 `(1 − 2r₀(ln N)^{−2}) L_N(1/3, −3.05) ≥ (3/4) L_N(1/3, −3.05) ≥ 2 exp(−3.1 Λ̂_{1/3})`. -/
 theorem step_6_3_rate_numeric : EvParams fun P =>
     0 ≤ 1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ∧
@@ -3518,7 +3518,7 @@ theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
   show (Units.mk0 _ hne : F.Kˣ) ∈ VA F.θ hF.1 F.cd.toNat
   exact hmem
 
-/-- **T6.3 step (length bookkeeping, Lemma 5.1(1))**, part 1 (`paper.txt:3934–3948`). For a good
+/-- **T6.3 step (length bookkeeping, Lemma 5.1(1))**, part 1 (PDF p. 48). For a good
 setup, accepted relations and a `0/1` vector `x` in the kernel of the parity matrix, the product
 `Γ_{T_x,ι} = ∏_{m ∈ T_x} ∏_ν γ_ι(a_ν, b_ν)^{σ_ν}` of side `ι` is a unit of the form field `F`
 matched by `c̃⁽ι⁾` and lies in the enlarged group `V′_A`: the lengths at primes of degree `> 1`
@@ -3911,7 +3911,7 @@ end FinishCand2
 end IntegerFactorization
 
 
-/-- **T6.3 step (finish, candidates)** (`paper.txt:3934–3948`). On a good setup and `R_tot`
+/-- **T6.3 step (finish, candidates)** (PDF p. 48). On a good setup and `R_tot`
 accepted relations with three independent null vectors `x⁽¹⁾, x⁽²⁾, x⁽³⁾`, some nonzero `λ`
 gives `β̂₁, β̂₂`: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1), the
 degree-`>1` ideals contribute `0`, each spawned child cancels the odd valuation), `λ ↦
@@ -3970,7 +3970,7 @@ theorem step_6_3_finish_cand : EvParams fun P =>
   simp [candOf, hβ₁, hβ₂]
 
 
-/-- **T6.3 step (Step 4)** (`paper.txt:3934–3951`). On a good setup, Step 4 succeeds on any
+/-- **T6.3 step (Step 4)** (PDF p. 48). On a good setup, Step 4 succeeds on any
 `R_tot` accepted relations: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1)),
 `λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
 gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y² = ∏_{T_x} w_m`.
@@ -4057,7 +4057,7 @@ theorem two_le_card_primeFactors {N : ℕ} (h1 : 1 < N) (hpp : ¬ IsPrimePow N) 
   have : N.primeFactors.card ≠ 1 := fun h => hpp (isPrimePow_iff_card_primeFactors_eq_one.2 h)
   omega
 
-/-- **T6.3, abstract** (`paper.txt:3878–3959`): for large odd composite `N` that is not a prime
+/-- **T6.3, abstract** (PDF pp. 47–48): for large odd composite `N` that is not a prime
 power and has no prime factor `≤ B`, one abstract outer phase (Definition 6.1, for any sampler law
 satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Proved from
 `phase_success` modulo the steps above. -/

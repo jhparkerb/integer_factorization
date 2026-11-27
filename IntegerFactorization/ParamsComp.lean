@@ -2,7 +2,7 @@ import IntegerFactorization.Params
 import IntegerFactorization.Model.Prog
 
 /-!
-# Lemma 2.8, computability part (`paper.txt:809–900`) — item L2.8(0)
+# Lemma 2.8, computability part (PDF pp. 12–13) — item L2.8(0)
 
 The parameters used by the algorithm are those produced by a fixed family of programs
 (`ParamProgs`). The functions `ln̂`, `Y_j`, `y_{k,ℓ}`, `E_q` are evaluated on demand, as in the

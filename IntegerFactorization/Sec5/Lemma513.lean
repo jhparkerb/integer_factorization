@@ -1,11 +1,11 @@
 import IntegerFactorization.Sec5.Certification
 
 /-!
-# Lemma 5.1(3), certification probability (`paper.txt:3464–3530`), item L5.1(3)
+# Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)
 
-Depth 1 (D9): `lemma_5_1_3_cert` is proved from sorried skeleton steps `lemma_5_1_3_step_*`.
+Depth 1: `lemma_5_1_3_cert` is proved from sorried skeleton steps `lemma_5_1_3_step_*`.
 
-Notation (`paper.txt:3497–3530`), for one field `F = K_ι` with `H′ = V′_A/(K^×)²`:
+Notation (PDF pp. 42–43), for one field `F = K_ι` with `H′ = V′_A/(K^×)²`:
 * `kerSet I q = {(ℓ, s) ∈ I : χ̄_{ℓ,s}(q) = 1}` (for every representative of `q`);
 * `NearZero x`: some quadratic extension `L = K(√x)` has `ζ_L(β) = 0` for a real
   `β ∈ [1 − 20/ln x_ch, 1)`;
@@ -66,7 +66,7 @@ def Eexc (xch : ℕ) : Set (modSquares (F.VA' hF)) := insert 1 (Estar F hF xch)
 /-- `L_ch = 4⌈(L̂₁ + 1)²⌉ + 40`. -/
 noncomputable def Lch (P : Params) : ℕ := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
 
-/-- The final count (`paper.txt:3525–3529`): off the two failure events `B₁ × A₂`, `A₁ × B₂`,
+/-- The final count (PDF p. 43): off the two failure events `B₁ × A₂`, `A₁ × B₂`,
 whose masses are bounded by the union bound, at least `99/100` of `A₁ × A₂` is good. -/
 theorem count_final {α β : Type*} [DecidableEq α] [DecidableEq β] (A₁ B₁ : Finset α)
     (A₂ B₂ : Finset β) (G : Finset (α × β)) (hG : (A₁ ×ˢ A₂) \ (B₁ ×ˢ A₂ ∪ A₁ ×ˢ B₂) ⊆ G)
@@ -122,9 +122,9 @@ def CertHyp (P : Params) (F : FormField) : Prop :=
 
 open Cert
 
-/-! ### Skeleton steps of Lemma 5.1(3) (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 5.1(3) -/
 
-/-- **L5.1(3) step (size of `I_ch`)** (`paper.txt:3500–3506`): "Because `d` is odd, `K_ι` has no
+/-- **L5.1(3) step (size of `I_ch`)** (PDF p. 42): "Because `d` is odd, `K_ι` has no
 quadratic subfield; hence Stark's lemma and effective Chebotarev applied to `K_ι/K_ι` yield
 `|I_ch(ι)| = (½ + o(1)) Li(x_ch)`" (degree-1 primes `(ℓ, θ − s)`; ideals of degree `≥ 2` or
 dividing `2NΔ̃` contribute `O(d x_ch^{1/2})`). Only the upper bound is used. -/
@@ -133,14 +133,14 @@ theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
       ((F.Ich P.N P.xch).card : ℝ) ≤ (1 / 2 + exp (-19)) * Li P.xch := by
   sorry
 
-/-- **L5.1(3) step (`I_ch` nonempty)** (`paper.txt:3500–3506`): the lower half of
+/-- **L5.1(3) step (`I_ch` nonempty)** (PDF p. 42): the lower half of
 `|I_ch(ι)| = (½ + o(1)) Li(x_ch)` (same Chebotarev/Stark application as `…_Ich_upper`), used by
 Step 2 of Definition 6.1 (an empty `I_ch` restarts the phase). -/
 theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
   sorry
 
-/-- **L5.1(3) step (inert primes)** (`paper.txt:3489–3492`, `3517–3523`): for `[x] ∉ E_exc`,
+/-- **L5.1(3) step (inert primes)** (PDF pp. 42–43): for `[x] ∉ E_exc`,
 `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in `L_{[x]} = K(√x_𝔏)/K`; every real zero of `ζ_{L_{[x]}}`
 is `< 1 − 20/ln x_ch`, so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`, and effective Chebotarev on
 `L_{[x]}/K` gives `#{(ℓ, s) ∈ I_ch : χ̄_{ℓ,s}([x]) = −1} ≥ (¼ − e^{−19}) Li(x_ch)`. -/
@@ -150,7 +150,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
         ((F.Ich P.N P.xch \ kerSet F hF (F.Ich P.N P.xch) q).card : ℝ) := by
   sorry
 
-/-- **L5.1(3) step (Stark)** (`paper.txt:3507–3514`): each `[x] ∈ E*` gives, by Stark's lemma
+/-- **L5.1(3) step (Stark)** (PDF pp. 42–43): each `[x] ∈ E*` gives, by Stark's lemma
 (`c_St (2d)! ln|Δ_L| ≪ ln x_ch/20`, L5.1(2)), a quadratic subfield `F_{[x]} ⊂ L_{[x]}` with
 `ζ_{F_{[x]}}(β) = 0`; since `d` is odd, `L_{[x]} = K F_{[x]}`, so distinct classes have distinct
 fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q = exp((ln N)²)`. By C9, `β` is
@@ -162,7 +162,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
           ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
   sorry
 
-/-- **L5.1(3) step (Landau–Page range)** (`paper.txt:3514`): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
+/-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
 theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
     3 ≤ exp (log P.N ^ 2) ∧ 20 / log P.xch ≤ c / log (exp (log P.N ^ 2)) := by
@@ -200,7 +200,7 @@ theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
   have : 20 / (c * log 2) * L ^ 2 * (c * log 2) = 20 * L ^ 2 := by field_simp
   nlinarith [mul_le_mul_of_nonneg_right hKch (show 0 ≤ c * log 2 by positivity)]
 
-/-- **L5.1(3) step (numerics)** (`paper.txt:3525–3528`): `2 · 2^{D} (2/3)^{L_ch} ≤
+/-- **L5.1(3) step (numerics)** (PDF p. 43): `2 · 2^{D} (2/3)^{L_ch} ≤
 2 (32/81)^{(ln N)²} (2/3)^{40} < 1/100`, using `(L̂₁ + 1)² ≥ (ln N)²`. -/
 theorem lemma_5_1_3_step_numeric : EvParams fun P =>
     2 * (2 : ℝ) ^ (log P.N ^ 2) * (2 / 3 : ℝ) ^ Lch P ≤ 1 / 100 := by
@@ -242,7 +242,7 @@ namespace Cert
 
 variable {F : FormField} {hF : F.Hyp}
 
-/-- `|E*| ≤ 1`, hence `|E_exc| ≤ 2` (`paper.txt:3514–3516`): Landau–Page repulsion. -/
+/-- `|E*| ≤ 1`, hence `|E_exc| ≤ 2` (PDF p. 43): Landau–Page repulsion. -/
 theorem card_Eexc_le [Finite (modSquares (F.VA' hF))] (xch : ℕ) (Z : ℝ) (cLP : ℝ)
     (hLP : ∀ (r₁ r₂ : ℕ) [NeZero r₁] [NeZero r₂]
       (χ₁ : DirichletCharacter ℂ r₁) (χ₂ : DirichletCharacter ℂ r₂),
@@ -272,7 +272,7 @@ theorem card_Eexc_le [Finite (modSquares (F.VA' hF))] (xch : ℕ) (Z : ℝ) (cLP
         rw [Nat.card_coe_set_eq]; exact Set.ncard_le_one_iff_subsingleton.2 hsub
     _ = 2 := rfl
 
-/-- Per-class bound `3|kerSet q| ≤ 2|I|` for `q ∉ E_exc` (`paper.txt:3523`, `> ⅓|I_ch|`). -/
+/-- Per-class bound `3|kerSet q| ≤ 2|I|` for `q ∉ E_exc` (PDF p. 43, `> ⅓|I_ch|`). -/
 theorem kerSet_card {I : Finset (ℕ × ℕ)} (q : modSquares (F.VA' hF)) (Li₀ : ℝ)
     (hup : (I.card : ℝ) ≤ (1 / 2 + exp (-19)) * Li₀)
     (hin : (1 / 4 - exp (-19)) * Li₀ ≤ ((I \ kerSet F hF I q).card : ℝ)) :
@@ -293,7 +293,7 @@ theorem kerSet_card {I : Finset (ℕ × ℕ)} (q : modSquares (F.VA' hF)) (Li₀
     nlinarith [mul_le_mul_of_nonneg_right he hLi]
   exact_mod_cast this
 
-/-- Union bound in counting form (`paper.txt:3525`): the tuples in `Iⁿ` all of whose entries lie in
+/-- Union bound in counting form (PDF p. 43): the tuples in `Iⁿ` all of whose entries lie in
 `K q` for some `q ∈ S`, with `3|K q| ≤ 2|I|`, number at most `|S| 2ⁿ |I|ⁿ / 3ⁿ`. -/
 theorem card_bad_le {α H : Type*} [DecidableEq α] (I : Finset α) (n : ℕ) (S : Finset H)
     (K : H → Finset α) (hK : ∀ q ∈ S, 3 * (K q).card ≤ 2 * I.card)  :
@@ -316,7 +316,7 @@ theorem card_bad_le {α H : Type*} [DecidableEq α] (I : Finset α) (n : ℕ) (S
         Nat.pow_le_pow_left (by linarith [hK q hq]) _
     _ = _ := by rw [Finset.sum_const, smul_eq_mul, mul_pow, mul_assoc]
 
-/-- Off the failure event, the joint kernel lies in `E_exc` (`paper.txt:3529`). -/
+/-- Off the failure event, the joint kernel lies in `E_exc` (PDF p. 43). -/
 theorem jointKernel_subset {n : ℕ} (I : Finset (ℕ × ℕ)) (ls : Fin n → ℕ × ℕ)
     (hls : ∀ j, ls j ∈ I) (E : Set (modSquares (F.VA' hF)))
     (hgood : ¬ ∃ q, q ∉ E ∧ ∀ j, ls j ∈ kerSet F hF I q) :

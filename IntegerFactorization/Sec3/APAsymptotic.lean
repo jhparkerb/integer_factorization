@@ -5,7 +5,7 @@ import IntegerFactorization.Sec3.HybridLargeSieve
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval
-AP asymptotic for `w̃_{y₁,u₀}` (`paper.txt:1353–1936`) — items L3.5(2), L3.5(3), L3.5(4a), L3.5(4b)
+AP asymptotic for `w̃_{y₁,u₀}` (PDF pp. 18–24) — items L3.5(2), L3.5(3), L3.5(4a), L3.5(4b)
 -/
 
 namespace IntegerFactorization
@@ -319,7 +319,7 @@ theorem QT_le {y Q T Λ : ℝ} (hy : 1 ≤ y) (hQ0 : 0 ≤ Q) {a b e : ℝ} (hQ 
     _ = y ^ (2 * a + b) := (Real.rpow_add hy0 _ _).symm
     _ ≤ y ^ e := Real.rpow_le_rpow_of_exponent_le hy habc
 
-/-- General second-moment bound from Lemma 3.2 (`paper.txt:1479–1507`). -/
+/-- General second-moment bound from Lemma 3.2 (PDF p. 19). -/
 theorem moment_general (hLS : LargeSieve) (y u Q : ℕ) (T : ℝ) (hQ : 1 ≤ Q) (hX : 2 ≤ y ^ u)
     (hT : 3 ≤ T) :
     ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
@@ -554,7 +554,7 @@ theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     _ = 240 * log (P.N : ℝ) * (3 * (u : ℝ) * (log (y : ℝ))) ^ u * Pc ^ (2 * u) := by
         rw [e1, e2]; ring
 
-/-- **L3.5(2)**, first half (`paper.txt` proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
+/-- **L3.5(2)**, first half (the paper's proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
 (`LargeSieve`) with `Q = ⌊y₁^{3/5}⌋`, `X = y₁²`, `T = T_Mel`, the fourth-moment bound
 `≤ 6000 (ln y₁)³ |P(y₁)|⁴ ≤ (ln N)³ |P(y₁)|⁴` (leaf `xheavy_moment`), and Chebyshev (proved
 here; UNCHECKED, never compiled). -/
@@ -661,7 +661,7 @@ theorem mem_Fbad {N : ℝ} {y u : ℕ} {r : ℕ} :
   unfold Fbad
   rw [Finset.mem_filter]
 
-/-- **L3.5(2)**, second half (`paper.txt` proof of (2)): `|F_bad| ≤ L_N(1/3, 1.46)`, via Lemma 3.2
+/-- **L3.5(2)**, second half (the paper's proof of (2)): `|F_bad| ≤ L_N(1/3, 1.46)`, via Lemma 3.2
 with `Q = Q_AP`, `X = x₁`, second moment `≤ 240 (ln N)(3u₀ ln y₁)^{u₀} |P(y₁)|^{2u₀}`
 (leaf `fbad_moment`), `θ_ls⁻² = L_N(1/3,1.20)` and Chebyshev (proved here; UNCHECKED). -/
 theorem lemma_3_5_2_fbad (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
@@ -771,7 +771,7 @@ theorem lemma_3_5_2 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ⟨h.1 y₁ u₀ hA, h.2 y₁ u₀ hA⟩
 
 /-- **L3.5(3)** two-sided local-limit bound `ν ≍ u₀^{-1/2} Z_P^{4u₀-1}/(4u₀)!`
-(`paper.txt` "Proof of (3): local limit bounds": tent-function Fourier lower bound, Berry–Esseen
+(the paper's "Proof of (3): local limit bounds": tent-function Fourier lower bound, Berry–Esseen
 type upper bound; inputs: `PNTWithError`). -/
 theorem lemma_3_5_3_sandwich (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
@@ -881,7 +881,7 @@ theorem ZP_lower (hPNT : PNTWithError) :
         mul_le_mul_of_nonneg_right hx (by positivity)
     _ ≤ ZP y := hsum
 
-/-- **Leaf (Stirling, `paper.txt:1590`)**: `(4u)! ≤ 6 √u (4u/e)^{4u}`
+/-- **Leaf (Stirling, PDF p. 20)**: `(4u)! ≤ 6 √u (4u/e)^{4u}`
 (from `n! ≤ e √n (n/e)^n`, `n = 4u`, `2e < 6`). -/
 theorem factorial_four_le (u : ℕ) (hu : 1 ≤ u) :
     ((4 * u).factorial : ℝ) ≤ 6 * sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := by
@@ -1009,7 +1009,7 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
     _ = 1 / (10 * sqrt (u : ℝ)) * Z ^ (n - 1) / (n.factorial : ℝ) := by ring
     _ ≤ ν := hν
 
-/-- **L3.5(3)** `ν ≥ ½ (5 u₀ ln y₁)^{-4u₀}` (`paper.txt` local-limit lower bound combined with
+/-- **L3.5(3)** `ν ≥ ½ (5 u₀ ln y₁)^{-4u₀}` (the paper's local-limit lower bound combined with
 `Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`;
 UNCHECKED). -/
 theorem lemma_3_5_3_lower (hPNT : PNTWithError) : EvParams fun P =>
@@ -1065,7 +1065,7 @@ theorem cond_iff {y : ℝ} (hy : 0 < y) (X s : ℝ) :
   rw [div_le_iff₀ hy, le_div_iff₀ hy, mul_comm s y]
 
 /-- The window indicators for `X` and `X'` differ only when `t` lies in
-`[min X X', max X X']` or `[2 min X X', 2 max X X']` (`paper.txt:1594–1600`). -/
+`[min X X', max X X']` or `[2 min X X', 2 max X X']` (PDF p. 20). -/
 theorem ind_diff (X X' t : ℝ) :
     |(if X' ≤ t ∧ t ≤ 2 * X' then (1 : ℝ) else 0) - (if X ≤ t ∧ t ≤ 2 * X then (1 : ℝ) else 0)| ≤
       (if min X X' ≤ t ∧ t ≤ max X X' then (1 : ℝ) else 0) +
@@ -1537,7 +1537,7 @@ theorem sum_inv_tuples (y m : ℕ) :
   refine Finset.sum_congr rfl fun q _ => ?_
   simp [Finset.prod_inv_distrib]
 
-/-- Peeling the first prime off the tuple (`paper.txt:1598–1612`): if every one-prime window sum is
+/-- Peeling the first prime off the tuple (PDF pp. 20–21): if every one-prime window sum is
 `≤ c Z_P`, the `n`-fold tuple sum is `≤ c Z_P^n`. -/
 theorem tuple_mass_aux (y : ℕ) (c A B : ℝ) (hZ : 0 ≤ ZP y)
     (hW : ∀ P' : ℕ, 1 ≤ P' →
@@ -1588,7 +1588,7 @@ theorem tuple_mass_aux (y : ℕ) (c A B : ℝ) (hZ : 0 ≤ ZP y)
       _ = c * ZP y * ZP y ^ m := by rw [← Finset.mul_sum, sum_inv_tuples]
       _ = c * ZP y ^ (m + 1) := by ring
 
-/-- **L3.5(3) leaf, proved** (`paper.txt:1598–1612`): the `Q`-mass of tuples with
+/-- **L3.5(3) leaf, proved** (PDF pp. 20–21): the `Q`-mass of tuples with
 `y₁ ∏ pᵢ ∈ [A, B]`, `B ≤ A(1 + 4δ)`, is `≤ 30 δ Z_P^{4u₀−1}`. -/
 theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ A B : ℝ, 0 < A → A ≤ B →
@@ -1711,7 +1711,7 @@ theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 �
   rw [le_div_iff₀ (mul_pos (by norm_num) hs0)]
   nlinarith [hkey]
 
-/-- **L3.5(3)** continuity of `ν` (`paper.txt` ~1590–1640: shifting `X₀` by a factor
+/-- **L3.5(3)** continuity of `ν` (PDF pp. 20–21: shifting `X₀` by a factor
 `1 ± e^{-29 (ln ln N)²}` changes the window `[X₀/y₁, 2X₀/y₁]` only on a set of relative `Q`-mass
 `≪ e^{-28.5 (ln ln N)²}` by the local limit bound). Proved from the sandwich bound, the leaf
 `tuple_window_mass`, and the pointwise lemma `pt_nu` (UNCHECKED). -/
@@ -2374,7 +2374,7 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
   linarith [hP1, hP2, hq1, hq2, e1, e2, hP3, hP4, hP5, hlogaa, h3, h10, h6, hlogu, hlogu'0,
     hl4, hl2pi, hll]
 
-/-- The `Z_P`/Stirling comparison (`paper.txt:1622–1640`). -/
+/-- The `Z_P`/Stirling comparison (PDF p. 21). -/
 theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
     ∀ (k : ℕ) (y u y' u' : ℕ), 2 ≤ k → k ≤ P.J → P.Admissible y u → P.Admissible y' u' →
       (P.Y k : ℝ) ^ (1 - (1 : ℝ) / 1000) ≤ y → (y : ℝ) ≤ P.Y k →

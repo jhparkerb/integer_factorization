@@ -4,9 +4,9 @@ import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Asymp.PrimeCount
 
 /-!
-# Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (`paper.txt:2591–2854`), item L4.3
+# Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (PDF pp. 32–35), item L4.3
 
-Depth 1 (D9): `lemma_4_3` is proved from sorried skeleton steps `lemma_4_3_step_*`.
+Depth 1: `lemma_4_3` is proved from sorried skeleton steps `lemma_4_3_step_*`.
 
 * `lemma_4_3_local` (proved from the steps): for a fixed admissible root prime `q₀` and a fixed
   sub-block `I = I^{(s₀)} × I^{(s₁)}` of `[G, 2G]²`, at most `|I|/300` pairs of `I` lie in `G_box`
@@ -233,9 +233,9 @@ theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ 
     nlinarith
   linarith
 
-/-! ### Skeleton steps of Lemma 4.3 (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 4.3 -/
 
-/-- **L4.3 step (box density)** (`paper.txt:2621–2628`): Möbius inversion gives
+/-- **L4.3 step (box density)** (PDF p. 32): Möbius inversion gives
 `#{gcd(g₀,g₁) = gcd(g₀g₁,3) = 1} = (3/π²)G² + O(G ln G)`; deleting `gcd(g₀g₁,N) > 1` removes
 `≪ B^{−1/2}G²` pairs; so `|G_box| > |G₀|/4`. -/
 theorem lemma_4_3_step_box : EvParams fun P =>
@@ -296,7 +296,7 @@ theorem lemma_4_3_step_box : EvParams fun P =>
     (by nlinarith)
   exact this
 
-/-- **L4.3 step (prime counts)** (`paper.txt:2631–2633`): `|Q_exc| ≤ L_N(1/3,1.49) = o(Q₀/ln Q₀)`
+/-- **L4.3 step (prime counts)** (PDF p. 32): `|Q_exc| ≤ L_N(1/3,1.49) = o(Q₀/ln Q₀)`
 (L3.6(1)), and at most `O(ln N / ln Q₀)` primes of `(Q₀/2, Q₀]` divide `3Ng₀g₁`, while the
 prime number theorem gives `|(Q₀/2, Q₀] ∩ ℙ| ≫ Q₀/ln Q₀`. Hence the inadmissible primes are a
 negligible part of `P₀(g₀, g₁)`. (The constants `40, 300, 60` are what the Markov step uses.) -/
@@ -509,7 +509,7 @@ theorem block_diam {s g g' : ℕ} (hg : g ∈ P.block s) (hg' : g' ∈ P.block s
 
 
 open Classical in
-/-- At most `9 q / S_skew²` residues `r mod q` are skewed (`paper.txt:2645`, with constant 9
+/-- At most `9 q / S_skew²` residues `r mod q` are skewed (PDF p. 32, with constant 9
 in place of 4). -/
 theorem skew_card {q : ℕ} (hS : 1 ≤ P.Sskew) (hq : q.Prime) :
     (((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card : ℝ) ≤
@@ -1303,7 +1303,7 @@ theorem Yab_window_eq {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : ℤ × ℤ
 end Params
 
 open Classical in
-/-- **L4.3 step (skewed residues)** (`paper.txt:2645–2652`): at most `4q₀S_skew^{−2}` residues are
+/-- **L4.3 step (skewed residues)** (PDF p. 32): at most `4q₀S_skew^{−2}` residues are
 skewed; since `L_G ≫ q₀`, each residue occurs on `I` with probability `q₀^{−1+o(1)}`, so
 `Pr_I[q₀ ∣ g₀g₁ or r^{rat}_{q₀} ∉ F^{ns}_{q₀}] ≤ 3/q₀ + 5S_skew^{−2} < 10^{−5}`. -/
 theorem lemma_4_3_step_skew : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -1496,7 +1496,7 @@ theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
   nlinarith [sq_nonneg (P.Efun q : ℝ)]
 
 open Classical in
-/-- **L4.3 sub-step (`B_{bad-a}`)** (`paper.txt:2655–2678`): the pairs of `B_{q₀}` whose first
+/-- **L4.3 sub-step (`B_{bad-a}`)** (PDF p. 33): the pairs of `B_{q₀}` whose first
 coordinate is divisible by some `f ∈ S_bad` number at most `L_N(1/3,−9.1)E² ≤ E²/1000`
 (`|S_bad| ≤ L_N(1/3,1.48)` by L3.6(1); every `f ∈ S_bad` exceeds `y^{3/5} − 1 ≥ B^{0.59} − 1`). -/
 theorem mu_card_bada (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -1624,7 +1624,7 @@ theorem mu_card_bada (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   exact hcard'.trans hfin
 
 open Classical in
-/-- **L4.3 sub-step (`B_{bad-a}`, sharp form)** (`paper.txt:2655–2678`, `2801–2808`): the pairs of
+/-- **L4.3 sub-step (`B_{bad-a}`, sharp form)** (PDF pp. 33–34): the pairs of
 `B_{q₀}` whose first coordinate is divisible by some `f ∈ S_bad` number at most
 `L_N(1/3,−9.1)E²` (`|S_bad| ≤ L_N(1/3,1.48)`, every `f ∈ S_bad` exceeds `B^{0.59}`; the proof is
 that of `mu_card_bada` with the numerics kept). -/
@@ -2436,7 +2436,7 @@ theorem mcr_numeric {E T t : ℝ} (hE : 1000 ≤ E) (hT0 : 0 ≤ T) (hTe : T ≤
 end Params
 
 open Classical in
-/-- **L4.3 sub-step (rounding boundary)** (`paper.txt:2678`): the pairs `(a, b) ∈ B_{q₀}` whose
+/-- **L4.3 sub-step (rounding boundary)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
 tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
 `O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
 `u₀(·, B)` and `ℓ*(·, B)` are separated, so only a strip of `≪ M_G^{-1}E²` pairs meets one.) -/
@@ -2693,7 +2693,7 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
   obtain ⟨θ, hθ, hθd⟩ := hbadthr w hwB hnot
   exact Finset.mem_biUnion.2 ⟨θ, hθ, Finset.mem_filter.2 ⟨hwB, hθd⟩⟩
 
-/-- **L4.3 sub-step (`|B*_{q₀}|`)** (`paper.txt:2655–2678`): `B*_{q₀}` is `B_{q₀}`
+/-- **L4.3 sub-step (`|B*_{q₀}|`)** (PDF p. 33): `B*_{q₀}` is `B_{q₀}`
 (`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues
 (`≤ 84 S_skew^{-2}E²`, from (3.2)), `B_{bad-a}` (`≤ L_N(1/3,−9.1)E²`) and the rounding-boundary
 pairs (`O(M_G^{-1}E²)`). So `|B*| = (1 − o(1))(6/π²)E²/32 ≥ E²/100`. -/
@@ -2771,7 +2771,7 @@ theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := 
   split_ifs <;> positivity
 
 open Classical in
-/-- **L4.3 sub-step (good `g₀`)** (`paper.txt:2696–2705`): outside at most `1/10` of the block
+/-- **L4.3 sub-step (good `g₀`)** (PDF p. 33): outside at most `1/10` of the block
 `I^{(s₀)}`, `q₀ ∤ g₀` (a proportion `≤ 1/q₀ + 1/D` of the block) and `gcd(g₀, a) ≤ B^{1/4}`
 (the paper bounds the proportion of the others by `L_N(1/3,−0.44)`). -/
 theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -2969,7 +2969,7 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   exact_mod_cast this
 
 open Classical in
-/-- **L4.3 sub-step (window average)** (`paper.txt:2696–2709`): for good `g₀`, the progression
+/-- **L4.3 sub-step (window average)** (PDF p. 33): for good `g₀`, the progression
 `c + q₀ k` (`0 ≤ k ≤ 2R`) of valid second coordinates inside `I^{(s₁)}`, covering all but `2q₀`
 of the block, has `z = z₀ + a t` (`|t| ≤ R`), where `z₀ = z_c + aR`. Lemma 3.5(4)(a) applies
 (`ω(a) ≤ 2 ln N`, `gcd(z₀, a) = gcd(g₀, a) ≤ B^{1/4} ≤ y^{3/10}`, `a ≤ E_{q₀} ≤ Q_AP`,
@@ -3411,7 +3411,7 @@ theorem fibre_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   nlinarith
 
 open Classical in
-/-- **L4.3 sub-step (first moment, one fibre)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`
+/-- **L4.3 sub-step (first moment, one fibre)** (PDF p. 33): for `(a, b) ∈ B*_{q₀}`
 and all `g₀ ∈ I^{(s₀)}` outside a set of at most `1/10` of the block (those with `q₀ ∣ g₀` or
 `gcd(g₀, a) > B^{1/4}`, of relative size `≤ L_N(1/3,−0.44) + O(1/q₀)`), the valid `g₁ ∈ I^{(s₁)}`
 (`q₀ ∣ a g₁ − b g₀`) form a progression `g₁min + q₀ t` of at least `0.99|I^{(s₁)}|/q₀` terms on
@@ -3524,7 +3524,7 @@ theorem mu_exp_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   nlinarith
 
 open Classical in
-/-- **L4.3 sub-step (first moment, one pair)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`,
+/-- **L4.3 sub-step (first moment, one pair)** (PDF p. 33): for `(a, b) ∈ B*_{q₀}`,
 the valid `g₁ ∈ I^{(s₁)}` for fixed `g₀` form a progression `g₁min + q₀ s` with modulus
 `a ≤ E_{q₀} ≤ Q_AP`, free of `S_bad`, and span `H ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln N)²}]`;
 `gcd(g₀, a) > B^{1/4}` has probability `≤ L_N(1/3,−0.44) ≪ ν`; then Lemma 3.5(4)(a) and
@@ -3585,7 +3585,7 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   have hpos := mul_nonneg (mul_nonneg hAr.le hBr.le) hν0
   nlinarith
 
-/-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (`paper.txt:2661–2664`): `ν_{a,b} ≥ L_N(1/3,−0.17)`
+/-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (PDF p. 33): `ν_{a,b} ≥ L_N(1/3,−0.17)`
 by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
 -- UNCHECKED statement: the exponent `−0.17` (Lemma 3.5(3) as formalised gives `L13(−0.97)` from its
 -- 3rd/4th conjunct; the paper's `−0.17` needs the first conjunct `ZP^{4u₀−1}/(4u₀)!`); if this is
@@ -3891,7 +3891,7 @@ theorem prune_count {A B : Finset ℕ} {D q p : ℕ} (hq : q.Prime) (hp : p.Prim
       _ = _ := by ring
 
 open Classical in
-/-- **L4.3 sub-step (pruning, one pair and one prime)** (`paper.txt:2782–2784`): for
+/-- **L4.3 sub-step (pruning, one pair and one prime)** (PDF p. 34): for
 `(a, b) ∈ B*_{q₀}` and `p ∈ P(ȳ_{a,b})`, the probability over `I` that `q₀ ∣ ag₁ − bg₀` and
 `p² ∣ z_{a,b}` is `≤ 21/(p q₀)` if `p ∣ a` and `≤ 21/(p² q₀)` if `p ∤ a` (progression of `g₁`
 modulo `q₀`, then modulo `p²` resp. `p`, with the span `H ≥ q₀p²`). -/
@@ -4043,7 +4043,7 @@ theorem Bq_card_le (P : Params) (q : ℕ) (hE : 1 ≤ P.Efun q) :
     omega
 
 open Classical in
-/-- **L4.3 sub-step (pruning, sum over pairs and primes)** (`paper.txt:2784–2785`): since
+/-- **L4.3 sub-step (pruning, sum over pairs and primes)** (PDF p. 34): since
 `p > ȳ_{a,b}/2 ≥ B^{0.99}/2` (`TunedGood`), `ω(a) ≤ ln N` and `|B*| ≤ E²`, the double sum is
 `≪ B^{−0.9}E²/q₀`. -/
 theorem prune_step_sum (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -4220,7 +4220,7 @@ theorem prune_numeric_ev : EvParams fun P => ∀ q ∈ P.admPrimes,
   have hqtop : P.Q0 < 2 * q := by omega
   exact prune_numeric hP hL hqp (Params.top_range hP hL hqtop hq2).1
 
-/-- **L4.3 step (first moment)** (`paper.txt:2684–2709`): along each progression of `g₁`,
+/-- **L4.3 step (first moment)** (PDF p. 33): along each progression of `g₁`,
 Lemma 3.5(4)(a),(3) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀`, with
 `ν_{a,b} ≥ L_N(1/3,−0.17)`; summing over `B*_{q₀}` gives `μ_rat ≥ L_N(1/3,3.82)`. -/
 theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -4242,10 +4242,10 @@ variable (P : Params)
 /-- `D_min = (E_{q₀}²/q₀) e^{−35 (ln ln N)²}`. -/
 noncomputable def Dmin (q : ℕ) : ℝ := (P.Efun q : ℝ) ^ 2 / q * exp (-35 * P.llN ^ 2)
 
-/-- `L_G = ⌊(G+1)/M_G⌋`, the (minimal) length of a block `I^{(s)}` (`paper.txt:2634`). -/
+/-- `L_G = ⌊(G+1)/M_G⌋`, the (minimal) length of a block `I^{(s)}` (PDF p. 32). -/
 def LG : ℕ := (P.G + 1) / P.nG
 
-/-- `T_min = ⌈L_N(1/3, −0.19) L_G / E_{q₀}⌉` (`paper.txt:2726`). -/
+/-- `T_min = ⌈L_N(1/3, −0.19) L_G / E_{q₀}⌉` (PDF p. 33). -/
 noncomputable def Tmin (q : ℕ) : ℕ := ⌈L13 P.N (-0.19) * (P.LG : ℝ) / P.Efun q⌉₊
 
 open Classical in
@@ -4723,7 +4723,7 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
     linarith
 
 open Classical in
-/-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (`paper.txt:2661–2664`, Lemma 3.5(3)): for
+/-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (PDF p. 33, Lemma 3.5(3)): for
 `(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `lemma_3_5_3_comparability'` with
 `k = J`, `X = z̄_{a,b}`, `X' = z̄_{a',b'}` (`zbar_facts`), and `|ln z̄' − ln z̄| ≤ ln 8 ≤ Υ`, since
 `E G/(4q) ≤ z̄ ≤ 2 E G/q`. -/
@@ -5313,7 +5313,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
   linarith
 
 open Classical in
-/-- **L4.3 depth-3 leaf (uniform comparison along one lattice)** (`paper.txt:2742–2779`): for
+/-- **L4.3 depth-3 leaf (uniform comparison along one lattice)** (PDF pp. 33–34): for
 `(a, b) ∈ B*` (so `r = a b⁻¹` is non-skewed), `∑_{a' ∈ Λ_{q₀,r} ∩ B*} ν_{a'} ≤
 (1 + O(e^{−27(ln ln N)²})) μ_rat` (sub-boxes, Möbius over `gcd`, jump thresholds). -/
 -- UNCHECKED statement.
@@ -5453,7 +5453,7 @@ theorem sum_divisors_inv_sqrt_le (a : ℕ) (ha : 0 < a) :
         linarith
 
 open Classical in
-/-- **L4.3 leaf (good `g₀`, sharp)** (`paper.txt:2696–2705`): outside a proportion
+/-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): outside a proportion
 `≤ e^{−27(ln ln N)²}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
 condition uses `#{g : gcd(g, a) > T} ≤ ∑_{d ∣ a, d > T} (D/d + 1)` with `1/d ≤ d^{-1/2}T^{-1/2}`,
 `∑_{d ∣ a} d^{-1/2} ≤ exp (8 √ω(a))` and `ω(a) ≤ Λ_{1/3}²/256` (from `a ≤ E_q`, `ln Q₀ ≲ Λ_{2/3}`). -/
@@ -6362,7 +6362,7 @@ theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
     linarith
 
 open Classical in
-/-- **L4.3 depth-3 leaf (boundary strip, one pair)** (`paper.txt:2716–2723`): for `(a, b) ∈ B*`,
+/-- **L4.3 depth-3 leaf (boundary strip, one pair)** (PDF p. 33): for `(a, b) ∈ B*`,
 `E_I[1_{I_bdry} Y_{a,b}] ≤ 3 L_N(1/3,−0.19) ν_{a,b}/q₀`. The strip has `≤ 2 E_{q₀}T_min + 1`
 values of `g₀`, a proportion `≤ 2.01 L_N(1/3,−0.19)` (`strip_card_le`, with `L_G = ⌊(G+1)/M_G⌋`);
 on a good `g₀` the column sum is `≤ (1+7e^{−27(ln ln N)²})|I^{(s₁)}| ν/q₀` (`col_upper_sharp`),
@@ -6911,7 +6911,7 @@ theorem ET_lt_LG {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ
   exact_mod_cast h3
 
 open Classical in
-/-- **L4.3 depth-3 leaf (interior fibres, `D ≥ D_min`)** (`paper.txt:2724–2728, 2734–2741`):
+/-- **L4.3 depth-3 leaf (interior fibres, `D ≥ D_min`)** (PDF p. 33):
 Lemma 3.5(4)(a) and (3) along each interior fibre give
 `E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (1 + O(e^{−27(ln ln N)²}))ν_{a₁}ν_{a₂}/q₀`.
 Proof: `Y_{a₁}Y_{a₂} ≤ f·ρ` with `ρ = w̃'(z₂)1[q ∣ a₂g₁ − b₂g₀]` invariant along `(a₂, b₂)`; shift
@@ -7987,7 +7987,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
 
 
 open Classical in
-/-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (`paper.txt:2729–2733`): for distinct
+/-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (PDF p. 33): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, Lemma 3.5(4)(b) with `u' = 2` along
 the lines `(g₀ + a₂ t, g₁ + b₂ t)` gives `E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (ln N)⁴ ν_{a₁}ν_{a₂}/q₀`
 (shift averaging, `pair_AP_small` and `rho_total`, as for `far_pair`). -/
@@ -8509,7 +8509,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   exact mul_le_mul_of_nonneg_right hcoef hX
 
 open Classical in
-/-- **L4.3 depth-3 leaf (sharp first moment)** (`paper.txt:2702–2705`): `E_I[Y_{a,b}] =
+/-- **L4.3 depth-3 leaf (sharp first moment)** (PDF p. 33): `E_I[Y_{a,b}] =
 (1 + O(e^{−27(ln ln N)²})) ν_{a,b}/q₀`, so `∑_{B*} ν_{a,b}/q₀ ≤ (1 + O(e^{−27(ln ln N)²})) μ_rat`
 (the sharpening of `mu_step_exp`, which has the constant `1/2`). -/
 -- UNCHECKED statement.
@@ -9022,7 +9022,7 @@ theorem var_cross_numeric : EvParams fun P =>
   linarith
 
 open Classical in
-/-- **L4.3 sub-step (second moment, off-diagonal terms)** (`paper.txt:2710–2781`): the pairs
+/-- **L4.3 sub-step (second moment, off-diagonal terms)** (PDF pp. 33–34): the pairs
 `(a, b) ≠ (a', b')` of `B*_{q₀}` that lie on the same lattice (`q₀ ∣ ab' − a'b`; other pairs have
 disjoint supports) satisfy `∑_{(a,b)≠(a',b')} E_I[Y_{a,b}Y_{a',b'}] ≤ (1 + 99·10^{−7}) μ_rat²`:
 boundary fibers, interior fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and
@@ -9081,7 +9081,7 @@ theorem var_cross (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
   have h4 := mul_le_mul_of_nonneg_right hnum hX
   nlinarith
 
-/-- **L4.3 step (second moment)** (`paper.txt:2710–2781`): diagonal, boundary fibers, interior
+/-- **L4.3 step (second moment)** (PDF pp. 33–34): diagonal, boundary fibers, interior
 fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
 `∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a` with `μ_rat` give `Var_I(W_rat) ≤ 10^{−5}μ_rat²`, i.e.
 `E_I[W_rat²] ≤ (1 + 10^{−5})μ_rat²`. -/
@@ -9159,7 +9159,7 @@ theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     nlinarith [mul_le_mul_of_nonneg_left hμ8 h0]
   linarith
 
-/-- **L4.3 step (squarefree pruning)** (`paper.txt:2782–2786`): the expected number of
+/-- **L4.3 step (squarefree pruning)** (PDF p. 34): the expected number of
 `(a, b) ∈ B*_{q₀}` with `p² ∣ z_{a,b}` for some `p ∈ P(ȳ_{a,b})` is `≪ B^{−0.9}E²_{q₀}/q₀ ≪
 10^{−8}μ_rat`. -/
 theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
@@ -9193,7 +9193,7 @@ theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
           (mul_le_mul_of_nonneg_left (hlow q s hs) (by norm_num)) hI0
     _ = 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by ring
 
-/-- **L4.3 step (from `W_rat` to `R_{q₀}`)** (`paper.txt:2786–2791`), deterministic: off `E_skew`,
+/-- **L4.3 step (from `W_rat` to `R_{q₀}`)** (PDF p. 34), deterministic: off `E_skew`,
 every `(a, b) ∈ B*_{q₀}` with `Y_{a,b} ≠ 0` that is not pruned lies in `R_{q₀}(g₀, g₁)`, except
 at most `ω(N) ≤ log₂ N` pairs with `gcd(ag₁ − bg₀, N) > 1` (by (3.2), as `ℓ > B > E²_{q₀}/q₀`);
 and `Y_{a,b} ≤ 1` (Lemma 3.5(1)). -/
@@ -9577,7 +9577,7 @@ theorem binBad_sq_le (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {g : ℕ × ℕ} 
 end Params
 
 open Classical in
-/-- **L4.3 sub-step (bad slope-bin part)** (`paper.txt:2801–2808`): on `{q₀ ∤ g₀g₁, r^{rat} ∈
+/-- **L4.3 sub-step (bad slope-bin part)** (PDF p. 34): on `{q₀ ∤ g₀g₁, r^{rat} ∈
 F^{ns}}`, `E_I[∑_α N_{α,bad}²] ≤ (E_I #{(a,b) ∈ B_bad-a ∩ Λ_{q₀,r}})² ≤ L_N(1/3,−9.0)(E²/q₀)²
 ≤ L_N(1/3,−8.5) μ_rat²`. Proof: pointwise `∑_α N_{α,bad}² ≤ (E²/(31q₀)) · #{(a,b) ∈ B_bad-a :
 q₀ ∣ ag₁ − bg₀}` (`binBad_sq_le`), swap the sums, count the `g ∈ I` on each line
@@ -9743,7 +9743,7 @@ theorem Mbins_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   linarith
 
 open Classical in
-/-- **L4.3 depth-3 leaf (diagonal of the good bins)** (`paper.txt:2820–2822`): the diagonal
+/-- **L4.3 depth-3 leaf (diagonal of the good bins)** (PDF p. 34): the diagonal
 `a₁ = a₂` of `E_I[∑_α N_{α,good}²]` is `E_I[∑_α N_{α,good}] ≤ (ln N)^8 μ_rat` (each `a ∈ R_{q₀}`
 satisfies `1 ≤ 4u_cap ∑_{(y,u) ∈ C_a} w̃_{y,u}(z_a)` over the `≤ 16` candidate tuned pairs, and the
 `ν`'s agree within `(ln N)^5`). -/
@@ -9755,7 +9755,7 @@ theorem bins_good_diag (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   sorry
 
 open Classical in
-/-- **L4.3 depth-3 leaf (off-diagonal of the good bins)** (`paper.txt:2823–2850`):
+/-- **L4.3 depth-3 leaf (off-diagonal of the good bins)** (PDF pp. 34–35):
 `E_I[∑_α N_{α,good}(N_{α,good} − 1)] ≤ (ln N)^{13} M_bins^{−1} μ_rat²`: ordered pairs of distinct
 points of `R_{q₀}(g₀,g₁) ∖ B_{bad-a}` in one slope bin (each bin has `≤ 1 + E²/(q₀M_bins)` lattice
 points, so `≤ 2E²/(q₀M_bins)` partners per point); boundary fibres contribute
@@ -9770,7 +9770,7 @@ theorem bins_good_off (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   sorry
 
 open Classical in
-/-- **L4.3 sub-step (good slope-bin part)** (`paper.txt:2809–2850`): `∑_α N_{α,good}² =
+/-- **L4.3 sub-step (good slope-bin part)** (PDF pp. 34–35): `∑_α N_{α,good}² =
 ∑_α N_{α,good}(N_{α,good} − 1) + ∑_α N_{α,good}`: the off-diagonal part (`bins_good_off`) and the
 diagonal (`bins_good_diag`, absorbed since `M_bins ≤ μ_rat`) give `≤ (ln N)^{14} M_bins^{-1}μ_rat²`. -/
 theorem bins_good (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -9872,7 +9872,7 @@ theorem bins_numeric : EvParams fun P =>
   linarith
 
 open Classical in
-/-- **L4.3 step (slope bins)** (`paper.txt:2794–2854`): `∑_{|α−β|≤1} N_αN_β ≤ 3∑ N_α²`, split
+/-- **L4.3 step (slope bins)** (PDF pp. 34–35): `∑_{|α−β|≤1} N_αN_β ≤ 3∑ N_α²`, split
 `N_α` over `B_bad-a`; the bad part has `E_I ≤ L_N(1/3,−8.5)μ_rat²`; the good part, expanded
 over the `≤ 16` candidate tuned pairs (diagonal, boundary fibers, interior fibers by
 L3.5(4)(b)), gives `E_I[3∑N_α²] ≤ (ln N)^{15}M_bins^{−1}μ_rat² ≤ L_N(1/3,−0.185)μ_rat²`. -/
@@ -9977,7 +9977,7 @@ end Params
 -- The local assembly (union bound, Chebyshev, three Markov steps) is one long proof.
 set_option maxHeartbeats 400000 in
 open Classical in
-/-- **L4.3 local statement** (`paper.txt:2633–2637`): for admissible `q₀` and a sub-block `I`,
+/-- **L4.3 local statement** (PDF p. 32): for admissible `q₀` and a sub-block `I`,
 `Pr_I[(g₀, g₁) ∈ G_box and (q₀ ∣ g₀g₁ or q₀ ∉ Q₀(g₀, g₁))] ≤ 1/300`. -/
 theorem lemma_4_3_local (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     300 * (((P.subBlock s).filter (P.Fail q)).card : ℝ) ≤ (P.subBlock s).card := by

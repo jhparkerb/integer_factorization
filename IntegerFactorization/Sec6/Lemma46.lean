@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec6.TreeRoot
 
 /-!
-# Lemma 4.6(2) — global descent readiness (`paper.txt:3247–3371`), item L4.6(2)
+# Lemma 4.6(2) — global descent readiness (PDF pp. 39–41), item L4.6(2)
 
 Stated for the abstract `DescentTree` of `Sec6/Descent.lean` (Definition 4.5). The cost part
 Lemma 4.6(1) is a statement about the program (`lemma_4_6_1`, `Sec6/Machine.lean`).
@@ -167,9 +167,9 @@ theorem Elap_Elap_eq_E2 (Φ : C.Vec → C.Vec → ℝ) :
 end PolyCtx
 
 
-/-! ### Skeleton steps of Lemma 4.6(2) (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 4.6(2) -/
 
-/-- **L4.6(2) step (TV transfer)** (`paper.txt:3291–3292`): "Since
+/-- **L4.6(2) step (TV transfer)** (PDF p. 40): "Since
 `d_TV(P_alg^{⊗2}, P_Lap^{⊗2}) ≤ 2L_N(2/3,−1/2)`, we work under `P_Lap^{⊗2}`." For a sampler law
 (TV `≤ 2L_N(2/3,−1/2)` per coordinate, as allowed by `SamplerLaw`) the product expectation of a
 `[0,1]`-valued function moves by at most `4 L_N(2/3,−1/2)`. (Generic; layer-cake plus a hybrid
@@ -196,7 +196,7 @@ theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw 
   linarith
 
 
-/-- **L4.6(2) step (leading coefficient)** (`paper.txt:3293–3300`): for a prime `p > B` with
+/-- **L4.6(2) step (leading coefficient)** (PDF p. 40): for a prime `p > B` with
 `p ∤ g₀ g₁` (all `p ∣ N` and all `q₀ ∈ Q₀(g₀,g₁)`), shifting `f_{c̃}` by
 `3(g₁X − g₀Y)uX^{d−1}`, `u ∼ Unif([−U₀,U₀])`, preserves `L̃_N` and moves `c_d` by `3g₁u`;
 Lemma 4.2(2),(4) give `P_Lap(p ∣ c_{ι,d}) ≤ e^{1/16}(2/B + L_N(1/3,−5)) ≤ 3L_N(1/3,−5)`. -/
@@ -205,7 +205,7 @@ theorem lemma_4_6_2_step_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
       C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.cd c) ≤ 3 * L13 P.N (-5) := by
   exact shiftSteps_lead
 
-/-- **L4.6(2) step (derivative)** (`paper.txt:3300–3311`): for a prime `p ∣ N`,
+/-- **L4.6(2) step (derivative)** (PDF p. 40): for a prime `p ∣ N`,
 `g₁^{d−1} f̃′_ι(c_{ι,d} m_N) ≡ c_{ι,d}^{d−2} ∂f_ι/∂X(g₀,g₁) (mod N)`; the shift
 `3(g₁X − g₀Y)uY^{d−1}` fixes `c_{ι,d}` and moves `∂f_ι/∂X(g₀,g₁)` by `3g₁^d u`, so
 `P_Lap(p ∤ c_{ι,d}, p ∣ g₁^{d−1} f̃′_ι(c_{ι,d} m_N)) ≤ 3L_N(1/3,−5)`. -/
@@ -288,7 +288,7 @@ theorem lemma_4_6_2_numeric_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   have hl0 : 0 ≤ log (P.N : ℝ) ^ 2 := sq_nonneg _
   nlinarith [mul_le_mul_of_nonneg_left hS hl0]
 
-/-- **L4.6(2) step (numerics)** (`paper.txt:3361–3371`): the total failure probability
+/-- **L4.6(2) step (numerics)** (PDF pp. 40–41): the total failure probability
 (TV transfer, `¬B̃²_core`, the `gcd` events over the `ω(N)` primes `p ∣ N`, and Markov at level
 `|Q₀|/16` applied to `E[1_{B̃²_core}|Q₀ \ Q_good|] ≤ |Q₀|(6L_N(1/3,−5) + (ln N)² ∑ …)`) is
 `≤ 1/10`. Uses `∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²} ≤ e^{−23(ln ln N)²} ≪ (ln N)^{−6}`

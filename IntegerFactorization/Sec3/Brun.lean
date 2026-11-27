@@ -1,7 +1,7 @@
 import IntegerFactorization.ClassicalInputs
 
 /-!
-# Lemma 3.3 — truncated Brun sieve on short intervals (`paper.txt:1237–1333`) — item L3.3
+# Lemma 3.3 — truncated Brun sieve on short intervals (PDF p. 17) — item L3.3
 
 Proof outline (PDF p. 17). Write `P` (resp. `Q`) for the primes of `m′` that are `≤ z` (resp.
 `> z`), `k := 2ℓ₀`, and `e_s := ∏_{p ∈ s} p` for `s ⊆ P`.
@@ -103,7 +103,7 @@ theorem intsIn_filter_dvd (closed : Bool) (α β : ℝ) (d : ℕ) (hd : 0 < d) :
   · rintro ⟨hn, m, rfl⟩; exact ⟨m, (key m).2 hn, rfl⟩
   · rintro ⟨m, hm, rfl⟩; exact ⟨(key m).1 hm, dvd_mul_right _ _⟩
 
-/-- `|#{n ∈ J₀ : d ∣ n} − len(J₀)/d| ≤ 1` (`paper.txt:1306`). -/
+/-- `|#{n ∈ J₀ : d ∣ n} − len(J₀)/d| ≤ 1` (PDF p. 17). -/
 theorem card_mult (closed : Bool) (α β : ℝ) (d : ℕ) (hd : 0 < d) (h : α ≤ β) :
     |(((intsIn closed α β).filter (fun n => (d : ℤ) ∣ n)).card : ℝ) - (β - α) / d| ≤ 1 := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
@@ -362,7 +362,7 @@ theorem sum_inv_primes_pow_two (N : ℕ) (hN : 4 ≤ N) :
     refine (add_le_add ih hb).trans (le_of_eq ?_)
     ring
 
-/-- `∑_{p ≤ z} 1/p ≤ 2 ln ln z + 1` for `z ≥ 16` (cf. `paper.txt:1296`). -/
+/-- `∑_{p ≤ z} 1/p ≤ 2 ln ln z + 1` for `z ≥ 16` (cf. PDF p. 17). -/
 theorem sum_inv_primes_le (z : ℝ) (hz : 16 ≤ z) :
     ∑ p ∈ (Finset.range (⌊z⌋₊ + 1)).filter Nat.Prime, (1 : ℝ) / p ≤ 2 * log (log z) + 1 := by
   set n := ⌊z⌋₊ with hn
@@ -509,7 +509,7 @@ theorem euler_prod_sub_le (P Q : Finset ℕ) (hPQ : Disjoint P Q) (z : ℝ) (hz 
   calc _ ≤ 1 * (1 - ∏ q ∈ Q, (1 - (1 : ℝ) / q)) := mul_le_mul_of_nonneg_right hP1 (by linarith)
     _ ≤ Q.card / z := by linarith
 
-/-- At most `#Q (len/z + 1)` integers of `J₀` have a prime factor in `Q` (`paper.txt:1256`). -/
+/-- At most `#Q (len/z + 1)` integers of `J₀` have a prime factor in `Q` (PDF p. 17). -/
 theorem card_not_copA_le (closed : Bool) (α β : ℝ) (h : α ≤ β) (Q : Finset ℕ) (z : ℝ)
     (hz : 0 < z) (hQ : ∀ q ∈ Q, z < q) :
     (((intsIn closed α β).filter (fun n => ¬ CopA Q n)).card : ℝ) ≤

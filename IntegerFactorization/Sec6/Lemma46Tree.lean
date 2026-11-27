@@ -3,9 +3,9 @@ import IntegerFactorization.Sec4.Lemma442
 import IntegerFactorization.Sec3.Lemma364
 
 /-!
-# Lemma 4.6(2), path telescoping (`paper.txt:3313–3364`) — the step `lemma_4_6_2_step_tree`
+# Lemma 4.6(2), path telescoping (PDF pp. 40–41) — the step `lemma_4_6_2_step_tree`
 
-The descent tree of Definition 4.5 is analysed through a *relaxed* tree (`paper.txt:3348–3352`):
+The descent tree of Definition 4.5 is analysed through a *relaxed* tree (PDF p. 40):
 the candidate children of a node are taken without the filter `p ∤ c_{s,d}`, so that they are a
 deterministic function of `(a*_t, f₁(a*_t), f₂(a*_t))`.
 
@@ -17,7 +17,7 @@ For fixed `(c̃⁽¹⁾, c̃⁽²⁾)` (a `DescCtx`) and a node `v`:
 * `badSum r v` (depth `r` below `v`): `badSum 0 = nodeBad`, `badSum (r+1) = nodeStep (badSum r)`;
   `rootSum` is the same at the root.
 
-Steps (Pass 1, D9; each sorried with its paper reference):
+Steps (each sorried with its paper reference):
 * `tree_local` (failure localization): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSum r`;
   a statement about the program (union bound over `seqList`, depth `≤ r_max`).
 * `tree_node_bad`, `tree_root_bad` (Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4)): on the
@@ -269,7 +269,7 @@ namespace PolyCtx
 variable (C : PolyCtx)
 
 open Classical in
-/-- The failure term of the path telescoping for a root prime `q₀` (`paper.txt:3355–3364`):
+/-- The failure term of the path telescoping for a root prime `q₀` (PDF pp. 40–41):
 `1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1} Pr[DescentTree(q₀) = FAIL]`. -/
 noncomputable def treeFail (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
   if c₁ ∈ C.Bcore ∧ c₂ ∈ C.Bcore ∧ ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
@@ -1026,9 +1026,9 @@ namespace IntegerFactorization
 
 open Real Polynomial
 
-/-! ### Skeleton steps of the path telescoping (Pass 1, D9) -/
+/-! ### Skeleton steps of the path telescoping -/
 
-/-- **Tree step (failure localization)** (`paper.txt:3340–3352`): `DescentTree(q₀) = FAIL` implies
+/-- **Tree step (failure localization)** (PDF p. 40): `DescentTree(q₀) = FAIL` implies
 that some node `r ≤ r_max = ⌊(J−1)/2⌋ + 1` of a chain of nice picks goes bad. Union bound over
 the children (`seqList`) along the relaxed tree; the children of the program are among the
 relaxed ones, and their gates (`gcd(p, N)`, `p ∤ b`) pass since `p ∤ c_{s,d}`, `p ≤ Q₀ < N`;

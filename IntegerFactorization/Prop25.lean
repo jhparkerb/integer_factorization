@@ -10,7 +10,7 @@ Lemma 5.2 (the square root `β̂` is computed for `f̃'(θ)² Γ`). It follows f
 
 The remaining claims of Prop. 2.5 (Jordan–Hölder length valuations on the non-maximal order
 `ℤ[θ]` and the bound `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃|+4) + d`) are stated in
-`Alg/Lengths.lean` (items P2.5(1), P2.5(2) of `PLAN.md`).
+`Alg/Lengths.lean` (Prop. 2.5(1), (2)).
 -/
 
 namespace IntegerFactorization

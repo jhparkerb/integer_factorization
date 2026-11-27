@@ -3,7 +3,7 @@ import IntegerFactorization.Params.Exists
 import IntegerFactorization.Params.Cases
 
 /-!
-# Lemma 2.8 (`paper.txt:862–975`) — items L2.8(S,1–4,V) of `PLAN.md`
+# Lemma 2.8 (PDF pp. 13–14)
 
 Definitions (Definition 2.7) are in `Params/Defs.lean`; the toolkit in `Params/Basic.lean`.
 -/

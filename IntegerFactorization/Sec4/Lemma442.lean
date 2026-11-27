@@ -4,13 +4,13 @@ import IntegerFactorization.Sec6.ShiftCore
 import IntegerFactorization.Sec4.BoxWindow
 
 /-!
-# Lemma 4.4(2) — level-0 rational roots (`paper.txt:2911–2933, 3080–3128`), item L4.4(2)
+# Lemma 4.4(2) — level-0 rational roots (PDF pp. 35, 37–38), item L4.4(2)
 
-Depth 1 (D9): `lemma_4_4_2` is proved from sorried skeleton steps `lemma_4_4_2_step_*`. The
+Depth 1: `lemma_4_4_2` is proved from sorried skeleton steps `lemma_4_4_2_step_*`. The
 assembly classifies the pairs of `R_{q₀}²` (diagonal, adjacent slope bins counted by the
 rational goodness of `q₀` (Lemma 4.3), non-adjacent bins), bounds the variance, applies
 Chebyshev's inequality, and sums the `E_sk^{(0)}` bound. As in L4.4(1), the moment steps are
-stated under both laws, with the `P₀ → P_Lap` transfer (`paper.txt:3125–3128`) inside.
+stated under both laws, with the `P₀ → P_Lap` transfer (PDF p. 38) inside.
 -/
 
 namespace IntegerFactorization
@@ -153,7 +153,7 @@ theorem Params.root_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q₀ :
       exact mul_le_mul hd2 hla hlw (by linarith)
     nlinarith
 
-/-! ### Skeleton steps of Lemma 4.4(2) (Pass 1, D9) -/
+/-! ### Skeleton steps of Lemma 4.4(2) -/
 
 /-- **L4.4(2) step (`X_a^{(0)} ≤ 1`)**: Lemma 3.5(1). -/
 theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
@@ -195,7 +195,7 @@ theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   exact_mod_cast hq
 
 
-/-- **L4.4(2) step (`μ_root`)** (`paper.txt:3080–3083`): "`|R_{q₀}| ≥ L_N(1/3,3.80)` and
+/-- **L4.4(2) step (`μ_root`)** (PDF p. 37): "`|R_{q₀}| ≥ L_N(1/3,3.80)` and
 `ν₂(a) ≥ L_N(1/3,−0.47)` (Lemmas 2.8(4) and 3.5(3)) give `μ_root(q₀) ≥ L_N(1/3,3.30) > L_N(1/3,2.80)`,
 with `(ln N)^5` comparability across `B_{q₀}`." -/
 theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
@@ -707,14 +707,14 @@ theorem PolyCtx.E0_core_ge (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) (h
       linarith [hA0 c]
   linarith
 
-/-! #### Box shifts for the level-0 moments (Lemma 4.2(4); `paper.txt:2959`, `3083–3128`)
+/-! #### Box shifts for the level-0 moments (Lemma 4.2(4); PDF pp. 36–38)
 
 The paper does not shift along one line `c̃ + u v` (a window `T ≤ W/8` along one direction cannot satisfy
 the hypotheses of Lemma 3.5(4)(a), whose window must be `≈ z₀/L_N(1/3,−1/5)` with `z₀ ≈ M a^d`); it shifts
 by the random vector `δ(w)`, `w ∼ Unif([−W₀,W₀]^{n+1})`, so that `f(a)` moves by `m·S_n(w)`, and
 Proposition 2.4 (`prop_2_4`, through `box_window`) turns the box average into window averages `R ≥ R_min`.
 The shift lemma is applied under `P₀` (`lap = false`, no lattice condition on the shift), and `P_Lap` is
-reached by the transfer Lemma 4.2(3)(c) (`paper.txt:3125–3128`), exactly as in L4.4(1). -/
+reached by the transfer Lemma 4.2(3)(c) (PDF p. 38), exactly as in L4.4(1). -/
 
 /-- The box average `E_v Φ(c + sh v)`, `v ∼ Unif([−W₀,W₀]^{n+1} ∩ ℤ^{n+1})`. -/
 noncomputable def PolyCtx.avgBox (C : PolyCtx) (n W₀ : ℕ) (sh : (Fin (n + 1) → ℤ) → C.Vec)
@@ -739,7 +739,7 @@ def PolyCtx.BoxOK (C : PolyCtx) (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) �
 
 /-- Geometry of a box shift: the hypotheses of Proposition 2.4 for `(a, b)` (the arguments of `boxS`,
 `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}`), the split point `R_min`, the admissibility `BoxOK`, and the errors
-`η + ρ ≤ e^{−30(ln ln N)²}`, `η ≤ L_N(1/3, −5/2)` (`paper.txt:2993`: `9n(n+1)a₁/W₀ ≤ L_N(2/3,−7)`,
+`η + ρ ≤ e^{−30(ln ln N)²}`, `η ≤ L_N(1/3, −5/2)` (PDF p. 36: `9n(n+1)a₁/W₀ ≤ L_N(2/3,−7)`,
 `R_min = ⌊e^{−32(ln ln N)²} W₀ a₁ⁿ⌋`). -/
 def PolyCtx.BoxGeom (C : PolyCtx) (n : ℕ) (a b : ℤ) (W₀ Rmin Δ : ℕ)
     (sh : (Fin (n + 1) → ℤ) → C.Vec) : Prop :=
@@ -1016,7 +1016,7 @@ theorem PolyCtx.dirVec_eval (C : PolyCtx) (n : ℕ) (hd : C.d = n + 1) (α β : 
 /-- The sign `σ ∈ {±1}` with `σ (b₂a₁ − a₂b₁) ≥ 0`. -/
 def pairSign (w₁ w₂ : ℤ × ℤ) : ℤ := if 0 ≤ w₂.2 * w₁.1 - w₂.1 * w₁.2 then 1 else -1
 
-/-- `m_AP = 3|b₂a₁ − a₂b₁|` (`paper.txt:3087`). -/
+/-- `m_AP = 3|b₂a₁ − a₂b₁|` (PDF p. 37). -/
 def pairM (w₁ w₂ : ℤ × ℤ) : ℕ := 3 * (w₂.2 * w₁.1 - w₂.1 * w₁.2).natAbs
 
 theorem pairSign_mul (w₁ w₂ : ℤ × ℤ) :
@@ -1516,7 +1516,7 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
 
 
 /-- **Box parameters for the identity shift** (`n = d`, `sh = id`, `m_AP = 3`;
-`paper.txt:3083–3086`): `W₀ ≈ e^{−32(ln ln N)²} W/((d+1)Λ₀)`, `Δ = W₀`,
+PDF p. 37): `W₀ ≈ e^{−32(ln ln N)²} W/((d+1)Λ₀)`, `Δ = W₀`,
 `R_min = ⌊e^{−32(ln ln N)²} W₀ aᵈ⌋`; `BoxGeom` holds and every `R ∈ [R_min, R_n]` has
 `R ≤ e^{−29(ln ln N)²} M aᵈ/18` and `M aᵈ L_N(1/3, −1/5) ≤ 3R`. -/
 theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
@@ -2104,7 +2104,7 @@ theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ 
   rw [h3, h4]
   nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
 
-/-- **Box parameters, general shift** (`paper.txt:3083–3093`): for `‖sh v‖_∞ ≤ K W₀` on the box
+/-- **Box parameters, general shift** (PDF p. 37): for `‖sh v‖_∞ ≤ K W₀` on the box
 `[−W₀,W₀]^{n+1}`, `W₀ ≈ e^{−32ℓ²} W/((d+1)Λ₀ K)`, `Δ = K W₀`, `R_min = ⌊e^{−32ℓ²} W₀ aⁿ⌋`. -/
 theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a) (hg : Int.gcd a b = 1) (ha750 : 750 ≤ a)
@@ -3340,7 +3340,7 @@ theorem lemma_4_4_2_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     · exact EvalData.slice_zero_none _ rfl _
     · exact EvalData.slice_zero_core _ rfl _
 
-/-- **Transfer `P₀ → P_Lap`** (`paper.txt:3125–3128`, Lemma 4.2(3)(c)): for any `[0,1]`-valued function
+/-- **Transfer `P₀ → P_Lap`** (PDF p. 38, Lemma 4.2(3)(c)): for any `[0,1]`-valued function
 of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ R_{q₀}` (`a₁ = a₂` allowed),
 `|E_{P_Lap(·|L̃_N ∩ B̃)} − E_{P₀(·|B̃)}| ≤ 2ε E_{P₀} + 5ε`, `ε = L_N(1/3,−5)`. -/
 theorem lemma_4_4_2_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
@@ -3362,7 +3362,7 @@ theorem lemma_4_4_2_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   rw [hφ, hsl, Finset.inter_eq_right.2 C.LNBt_subset] at h
   exact h
 
-/-- **Box geometry for the first moment** (`paper.txt:3083–3086`): shifting `c̃` by `3∑ wₛ X^s(−Y)^{d−s}`,
+/-- **Box geometry for the first moment** (PDF p. 37): shifting `c̃` by `3∑ wₛ X^s(−Y)^{d−s}`,
 `w ∼ Unif([−W₀,W₀]^{d+1})` (`n = d`, `sh = id`, `m_AP = 3`, `S_d(w) = ∑ wₛ aˢ(−b')^{d−s}` with
 `b' = −b`): there are `W₀` (`≈ e^{−32(ln ln N)²}W/((d+1)Λ₀)`), `Δ = W₀` and
 `R_min = ⌊e^{−32(ln ln N)²}W₀ aᵈ⌋` such that `BoxGeom` holds and, for every core `c̃`,
@@ -3392,7 +3392,7 @@ theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
   obtain ⟨hRu, hRl⟩ := hwin R hR1 hR2
   exact C.ap4a_three hP hL hq hw hzc hRu hRl
 
-/-- **Box geometry for non-adjacent pairs** (`paper.txt:3087–3093`): the shift
+/-- **Box geometry for non-adjacent pairs** (PDF p. 37): the shift
 `σ(b₂X − a₂Y)·∑ⱼ qⱼ Xʲ Y^{d−1−j}`, `q ∼ Unif([−W₀,W₀]^d)` (`n = d − 1`, `sh = pairSh`) fixes `f(a₂)` and
 moves `f(a₁)` by `m₂·S_{d−1}(q)`, `m₂ = 3|b₂a₁ − a₂b₁|` (`pairM`), which is free of `S_bad`
 (`q₀ ∉ Q_exc`, `|b₂a₁ − a₂b₁|/q₀ ≤ L_N(1/3,4.01) < y_{2,a₁}`); `H/X₀ ≥ L_N(1/3,−0.195)` on `R ≥ R_min`.
@@ -3435,7 +3435,7 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
   refine ⟨z0, hz0, fun R hR1 hR2 => ?_, hzc⟩
   exact C.far_clause hP hL hq hw₁ hw₂ hne hnot hzc (hU R hR2) (hLw hna R hR1)
 
-/-- **Box geometry for adjacent pairs** (`paper.txt:3093–3096`): as above, with the hypotheses of
+/-- **Box geometry for adjacent pairs** (PDF p. 37): as above, with the hypotheses of
 Lemma 3.5(4)(b) for `u′ = 2` (`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`), for all `R ∈ [R_min, R_n]`.
 
 **Corrected statement**, same reason as `lemma_4_4_2_dir_far` (`AP4Hyp` contains
@@ -3483,7 +3483,7 @@ theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
     exact C.adj_clause hP hL hm0 hzc hD (hRm1.trans hR1) (hU R hR2) (hA R hR1)
 
 open Classical in
-/-- **Box geometry for `E_sk^{(0)}`** (`paper.txt:3086`): `n = d`, `sh = id`, `m_AP = 3`, `Y_forb = 1`,
+/-- **Box geometry for `E_sk^{(0)}`** (PDF p. 37): `n = d`, `sh = id`, `m_AP = 3`, `Y_forb = 1`,
 `u′ = 1`; the hypotheses of Lemma 3.6(3) hold at `z₀ = f_{c̃}(a)` for every core `c̃` and every
 `R ∈ [R_min, R_n]`. -/
 theorem lemma_4_4_2_dir_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
@@ -3792,7 +3792,7 @@ theorem lemma_4_4_2_transfer_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   rw [← hfun]
   exact ht
 
-/-- `P₀` first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (`paper.txt:3083–3086`),
+/-- `P₀` first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (PDF p. 37),
 from the box shift along `3∑ wₛ X^s(−Y)^{d−s}` (`lemma_4_4_2_dir_one`, `lemma_4_4_2_shift_upper/lower`),
 Lemma 3.5(4)(a) and Lemma 3.5(3) pointwise on the core, `box_window` and the core tail. -/
 theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -3943,7 +3943,7 @@ theorem lemma_4_4_2_first_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ C
     have h5 : L13 C.P.N (-5) ≤ L13 C.P.N (-5 / 2) := L13_mono_of_nonneg hlam (by norm_num)
     exact first_lap_alg hx0 hs1 hν0 (by linarith) (by linarith) hP0 ht
 
-/-- **L4.4(2) step (first moment)** (`paper.txt:3083–3086`): shifting `c̃⁽¹⁾` by
+/-- **L4.4(2) step (first moment)** (PDF p. 37): shifting `c̃⁽¹⁾` by
 `3∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`, `w ∼ Unif([−W₀,W₀]^{d+1})`, Proposition 2.4), Lemma 3.5(4)(a) gives
 `E[X_a^{(0)}] = (1 + O(e^{−27(ln ln N)²}))ν(M a^d; y_{2,a}, u_{2,a})`. -/
 theorem lemma_4_4_2_step_first (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -3969,7 +3969,7 @@ theorem PolyCtx.avgBox_pair_zero (C : PolyCtx) (n W₀ : ℕ) (sh : (Fin (n + 1)
     show C.X0a w₁ (c + sh v) * C.X0a w₂ (c + sh v) = 0
     rw [h v hv, zero_mul]), zero_div]
 
-/-- `P₀` bound for non-adjacent pairs (`paper.txt:3087–3093`): shifting by `σ(b₂X − a₂Y)·Q` fixes `f(a₂)`
+/-- `P₀` bound for non-adjacent pairs (PDF p. 37): shifting by `σ(b₂X − a₂Y)·Q` fixes `f(a₂)`
 and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 + 3x)ν₂(a₁)E[X_{a₂}]`. -/
 theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ →
@@ -4077,7 +4077,7 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
   have hE := far_up_alg hx0 hs1 he31 he310 hQ hε (by linarith) hU'
   exact hE.trans (le_of_eq (by ring))
 
-/-- **L4.4(2) step (non-adjacent bins)** (`paper.txt:3087–3093`): for distinct `a₁, a₂` with
+/-- **L4.4(2) step (non-adjacent bins)** (PDF p. 37): for distinct `a₁, a₂` with
 `|α − β| ≥ 2`, `m₂ = 3|b₂a₁ − a₂b₁|` is free of `S_bad`, `H/X₀ ≥ L_N(1/3,−0.195)`, and
 Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 + 8e^{−27(ln ln N)²})E[X_{a₁}]E[X_{a₂}]`
 (`P₀` by `lemma_4_4_2_far_P0`; `P_Lap` by the transfer). -/
@@ -4166,7 +4166,7 @@ theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     have hAL := (abs_le.1 hTp).2
     exact far_lap_alg hx0 hs1 hε50 (by linarith) hν1 hE20 h5' hP0 (by linarith) hE1L hE2L
 
-/-- `P₀` bound for adjacent pairs (`paper.txt:3093–3096`): Lemma 3.5(4)(b) with `u′ = 2` along the pair
+/-- `P₀` bound for adjacent pairs (PDF p. 37): Lemma 3.5(4)(b) with `u′ = 2` along the pair
 shift gives `E[X_{a₁}X_{a₂}] ≤ 20000 (ln N)³ ν₂(a₁) E[X_{a₂}]`. -/
 theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ →
@@ -4306,7 +4306,7 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     hU.trans (le_of_eq (by ring))
   exact adj_up_alg hx0 hs1 he310 he31 hQ (by linarith) hε hlog hU'
 
-/-- **L4.4(2) step (adjacent bins)** (`paper.txt:3093–3096`): for distinct `a₁, a₂` in adjacent
+/-- **L4.4(2) step (adjacent bins)** (PDF p. 37): for distinct `a₁, a₂` in adjacent
 bins, Lemma 3.5(4)(b) with `u′ = 2` gives `E[X_{a₁}X_{a₂}] ≤ (ln N)^4 ν₂(a₁) E[X_{a₂}]`. -/
 theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap,
@@ -4393,7 +4393,7 @@ theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     exact this.trans (le_of_eq (by ring))
 
 open Classical in
-/-- `P₀` bound for `E_sk^{(0)}` (`paper.txt:3086`): Lemma 3.6(3) with `u′ = 1` along the box shift
+/-- `P₀` bound for `E_sk^{(0)}` (PDF p. 37): Lemma 3.6(3) with `u′ = 1` along the box shift
 gives `E[X_a 1_{E_sk}] ≤ L_N(1/3,−0.90)ν₂(a)/2`. -/
 theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
@@ -4509,7 +4509,7 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
   exact esk_up_alg hT0' hL93 hν0 he310 (by linarith) (by linarith) hn1 hε hU'
 
 open Classical in
-/-- **L4.4(2) step (`E_sk^{(0)}`)** (`paper.txt:3086`): Lemma 3.6(3) with `u′ = 1` gives
+/-- **L4.4(2) step (`E_sk^{(0)}`)** (PDF p. 37): Lemma 3.6(3) with `u′ = 1` gives
 `E[X_a^{(0)} 1_{E_sk^{(0)}(a)}] ≤ L_N(1/3,−0.90)ν₂(a)` (`P₀` by `lemma_4_4_2_esk_P0`, `P_Lap` by the
 transfer). -/
 theorem lemma_4_4_2_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
