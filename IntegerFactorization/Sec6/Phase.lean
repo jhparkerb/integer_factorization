@@ -348,10 +348,13 @@ def Setup.CertOK {P : Params} (σ : Setup P) : Prop :=
 
 /-- A good setup (`paper.txt:3884–3891`): Steps 1–2 produced `(g₀, g₁, f₁, f₂)` with
 `(g₀, g₁) ∈ G_box`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, the conclusion of Lemma 4.6(2), and characters with
-`dim(E₁ × E₂) ≤ 2`. -/
+`dim(E₁ × E₂) ≤ 2`. The characters are drawn from `I_ch(ι)` (last two conjuncts; without them
+`CertOK` is about junk characters, e.g. `ℓ = 1`, and the Jacobi-symbol parity coordinates of
+Step 4 are unrelated to `χ̄_{ℓ,s}`). -/
 def Setup.Good {P : Params} (σ : Setup P) : Prop :=
   σ.C.Hyp ∧ (σ.C.g₀, σ.C.g₁) ∈ P.Gbox ∧ σ.c₁ ∈ σ.C.LNBt ∧ σ.c₂ ∈ σ.C.LNBt ∧
-    σ.C.DescentReady σ.c₁ σ.c₂ ∧ σ.CertOK
+    σ.C.DescentReady σ.c₁ σ.c₂ ∧ σ.CertOK ∧
+    (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) ∧ (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂)
 
 end Phase
 
