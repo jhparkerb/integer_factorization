@@ -1055,6 +1055,56 @@ theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C
   rw [Fin.coe_castSucc] at this
   rw [this]
 
+/-- The coefficients of `f_{c̃}(X, 1)`. -/
+theorem fX_coeff (C : PolyCtx) (c : C.Vec) (j : ℕ) :
+    (C.fX c).coeff j = if h : j < C.d + 1 then C.coeff c ⟨j, h⟩ else 0 := by
+  unfold PolyCtx.fX
+  rw [Polynomial.finset_sum_coeff]
+  simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+  split_ifs with h
+  · rw [Finset.sum_eq_single ⟨j, h⟩]
+    · simp
+    · intro i _ hi
+      have : j ≠ (i : ℕ) := fun e => hi (Fin.ext e.symm)
+      simp [this]
+    · intro h'; exact absurd (Finset.mem_univ _) h'
+  · apply Finset.sum_eq_zero
+    intro i _
+    have : j ≠ (i : ℕ) := fun e => h (e ▸ i.2)
+    simp [this]
+
+/-- `deg f_{c̃} = d` when `c_d ≥ 1`. -/
+theorem fX_natDegree (C : PolyCtx) (c : C.Vec) (hcd : 1 ≤ C.cd c) :
+    (C.fX c).natDegree = C.d := by
+  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj => ?_
+    rw [fX_coeff, dif_neg (show ¬ j < C.d + 1 by omega)]
+  · rw [fX_coeff, dif_pos (show C.d < C.d + 1 by omega)]
+    have : C.coeff c ⟨C.d, by omega⟩ = C.cd c := rfl
+    rw [this]; omega
+
+/-- `f̃(c_d r)` in terms of `c_d r^d + ∑_{i<d} c_i r^i` (`f̃(c_d X) = c_d^{d−1} f(X, 1)`). -/
+theorem FormField.aeval_ftil_scaled (F : FormField) {R : Type*} [CommRing R] (hd : 1 ≤ F.d)
+    (r : R) :
+    Polynomial.aeval ((F.cd : R) * r) F.ftil =
+      (F.cd : R) ^ (F.d - 1) *
+        ((F.cd : R) * r ^ F.d + ∑ i ∈ Finset.range F.d, (F.c i : R) * r ^ i) := by
+  rw [Polynomial.aeval_def, F.ftil_eval₂]
+  simp only [eq_intCast, Int.cast_mul, Int.cast_pow]
+  have hsum : ∑ i ∈ Finset.range F.d,
+      (F.c i : R) * (F.cd : R) ^ (F.d - 1 - i) * ((F.cd : R) * r) ^ i =
+      (F.cd : R) ^ (F.d - 1) * ∑ i ∈ Finset.range F.d, (F.c i : R) * r ^ i := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' := Finset.mem_range.1 hi
+    have : (F.cd : R) ^ (F.d - 1) = (F.cd : R) ^ (F.d - 1 - i) * (F.cd : R) ^ i := by
+      rw [← pow_add]; congr 1; omega
+    rw [mul_pow, this]; ring
+  have hd' : (F.cd : R) ^ F.d = (F.cd : R) ^ (F.d - 1) * (F.cd : R) := by
+    rw [← pow_succ]; congr 1; omega
+  rw [mul_pow, hd']
+  linear_combination hsum
+
 /-- **Generic number-field construction** (T0.7): the coefficient vector `c̃` of a degree-`d`
 polynomial `f_{c̃}` irreducible over `ℚ` (`d` odd `≥ 3`, `c_d ≥ 1`) is matched by a `FormField`:
 `K = ℚ[X]/(f)`, `α = X`, `θ = c_d α` is integral (root of the monic `f̃(X) = c_d^{d−1} f(X/c_d)`),
@@ -1063,7 +1113,138 @@ Gauss). -/
 theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     (hirr : Irreducible ((C.fX c).map (Int.castRingHom ℚ))) (hodd : Odd C.d) (hd3 : 3 ≤ C.d)
     (hcd : 1 ≤ C.cd c) : ∃ F : FormField, F.Hyp ∧ Matches C c F := by
-  sorry
+  classical
+  set fQ : Polynomial ℚ := (C.fX c).map (Int.castRingHom ℚ) with hfQ
+  haveI : Fact (Irreducible fQ) := ⟨hirr⟩
+  have hf0 : fQ ≠ 0 := hirr.ne_zero
+  have hdegQ : fQ.natDegree = C.d := by
+    rw [hfQ, Polynomial.natDegree_map_eq_of_injective (Int.castRingHom ℚ).injective_int]
+    exact fX_natDegree C c hcd
+  -- (`AdjoinRoot`'s `ℚ`-algebra structure and `DivisionRing.toRatAlgebra` are only propositionally
+  -- equal; `convert` bridges them with `Subsingleton (Algebra ℚ _)`.)
+  haveI hfinite : Module.Finite ℚ (AdjoinRoot fQ) := (AdjoinRoot.powerBasis hf0).finite
+  haveI : NumberField (AdjoinRoot fQ) :=
+    { to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ (AdjoinRoot fQ)).injective
+      to_finiteDimensional := by convert hfinite }
+  set r : AdjoinRoot fQ := AdjoinRoot.root fQ with hr
+  -- the coefficient function of the form field
+  obtain ⟨cF, hcF, hcF0⟩ : ∃ cF : ℕ → ℤ, (∀ i : Fin (C.d + 1), cF i = C.coeff c i) ∧
+      ∀ i, C.d < i → cF i = 0 :=
+    ⟨fun i => if h : i < C.d + 1 then C.coeff c ⟨i, h⟩ else 0, fun i => dif_pos i.2,
+      fun i hi => dif_neg (by omega)⟩
+  have hcFd : cF C.d = C.cd c := hcF (Fin.last _)
+  -- `r` is a root of `f_c̃`
+  have hr0 : Polynomial.aeval r (C.fX c) = 0 := by
+    have h1 : Polynomial.aeval r fQ = 0 := by
+      rw [hr, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+    have h2 := Polynomial.aeval_map_algebraMap ℚ r (C.fX c)
+    rw [← h2, algebraMap_int_eq]
+    exact h1
+  have hlc : (C.fX c).leadingCoeff = C.cd c := by
+    rw [Polynomial.leadingCoeff, fX_natDegree C c hcd, fX_coeff,
+      dif_pos (show C.d < C.d + 1 by omega)]
+    rfl
+  have hint0 : IsIntegral ℤ ((C.fX c).leadingCoeff • r) :=
+    isIntegral_leadingCoeff_smul (C.fX c) r hr0
+  -- `θ = c_d r`
+  let θ : NumberField.RingOfIntegers (AdjoinRoot fQ) := ⟨(C.fX c).leadingCoeff • r, hint0⟩
+  have hθK : ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      ((C.cd c : ℤ) : AdjoinRoot fQ) * r := by
+    show (C.fX c).leadingCoeff • r = _
+    rw [hlc, zsmul_eq_mul]
+  have hcd0 : ((C.cd c : ℤ) : AdjoinRoot fQ) ≠ 0 := Int.cast_ne_zero.2 (by omega)
+  -- generation
+  have hadj : Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ)} = ⊤ := by
+    rw [eq_top_iff, ← AdjoinRoot.adjoinRoot_eq_top (f := fQ)]
+    refine Algebra.adjoin_le ?_
+    rw [Set.singleton_subset_iff]
+    have hmem : algebraMap ℚ (AdjoinRoot fQ) (((C.cd c : ℤ) : ℚ)⁻¹) *
+        ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) ∈
+        Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ)} :=
+      Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin rfl)
+    have heq : algebraMap ℚ (AdjoinRoot fQ) (((C.cd c : ℤ) : ℚ)⁻¹) *
+        ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) = r := by
+      rw [hθK, map_inv₀, map_intCast, inv_mul_cancel_left₀ hcd0]
+    have hrmem : r ∈ Algebra.adjoin ℚ {((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+        AdjoinRoot fQ)} := by
+      rw [← heq]; exact hmem
+    exact hrmem
+  -- degree
+  have hfin : Module.finrank ℚ (AdjoinRoot fQ) = C.d := by
+    rw [(AdjoinRoot.powerBasis hf0).finrank, AdjoinRoot.powerBasis_dim hf0, hdegQ]
+  -- the monic polynomial `f̃` (of any form field with these coefficients)
+  let F0 : FormField := { K := AdjoinRoot fQ, θ := 0, c := cF, d := C.d }
+  have hd1 : 1 ≤ F0.d := by show 1 ≤ C.d; omega
+  have haeval : Polynomial.aeval r (C.fX c) =
+      ∑ i ∈ Finset.range C.d, ((cF i : ℤ) : AdjoinRoot fQ) * r ^ i +
+        ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ C.d := by
+    unfold PolyCtx.fX
+    rw [map_sum]
+    have hterm : ∀ i : Fin (C.d + 1),
+        Polynomial.aeval r (Polynomial.C (C.coeff c i) * Polynomial.X ^ (i : ℕ)) =
+          ((C.coeff c i : ℤ) : AdjoinRoot fQ) * r ^ (i : ℕ) := fun i => by simp
+    simp only [hterm]
+    rw [Fin.sum_univ_castSucc, Finset.sum_range]
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Fin.coe_castSucc, ← hcF (Fin.castSucc i), Fin.coe_castSucc]
+    · rw [Fin.val_last] <;> rfl
+  have h3 : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
+      ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := by
+    have := hr0
+    rw [haeval] at this
+    show ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ C.d +
+      ∑ i ∈ Finset.range C.d, ((cF i : ℤ) : AdjoinRoot fQ) * r ^ i = 0
+    linear_combination this
+  have key : Polynomial.aeval (((C.cd c : ℤ) : AdjoinRoot fQ) * r) F0.ftil = 0 := by
+    have h := F0.aeval_ftil_scaled (R := AdjoinRoot fQ) hd1 r
+    have hFcd0 : F0.cd = C.cd c := hcFd
+    rw [hFcd0] at h
+    rw [h]
+    have h3' : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
+        ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := h3
+    rw [h3', mul_zero]
+  have hroot : Polynomial.aeval ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) F0.ftil = 0 := by
+    rw [hθK]; exact key
+  -- the minimal polynomial
+  have hintQ : IsIntegral ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) := IsIntegral.of_finite ℚ _
+  let pb : PowerBasis ℚ (AdjoinRoot fQ) := PowerBasis.ofAdjoinEqTop hintQ hadj
+  have hpbdim : pb.dim = C.d := by rw [← pb.finrank]; exact hfin
+  have hmQ : (minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ)).natDegree = C.d := by
+    have h := PowerBasis.natDegree_minpoly pb
+    have hg : pb.gen = ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) := rfl
+    rw [hg] at h
+    rw [h, hpbdim]
+  have hftQ : (F0.ftil.map (algebraMap ℤ ℚ)).Monic := F0.ftil_monic.map _
+  have hftQdeg : (F0.ftil.map (algebraMap ℤ ℚ)).natDegree = C.d := by
+    rw [Polynomial.natDegree_map_eq_of_injective (algebraMap ℤ ℚ).injective_int]
+    exact Polynomial.natDegree_eq_of_degree_eq_some F0.ftil_degree
+  have hdvd : minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) ∣
+      F0.ftil.map (algebraMap ℤ ℚ) := by
+    apply minpoly.dvd
+    rw [Polynomial.aeval_map_algebraMap]
+    exact hroot
+  have hminQ : minpoly ℚ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      F0.ftil.map (algebraMap ℤ ℚ) :=
+    (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hintQ) hftQ hdvd
+      (hftQdeg.trans hmQ.symm).le).symm
+  have hint' : IsIntegral ℤ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) :
+      AdjoinRoot fQ) := NumberField.RingOfIntegers.isIntegral_coe θ
+  have h2 : minpoly ℤ ((θ : NumberField.RingOfIntegers (AdjoinRoot fQ)) : AdjoinRoot fQ) =
+      minpoly ℤ θ :=
+    minpoly.algebraMap_eq (IsFractionRing.injective (NumberField.RingOfIntegers (AdjoinRoot fQ))
+      (AdjoinRoot fQ)) θ
+  have hmin : minpoly ℤ θ = F0.ftil := by
+    apply Polynomial.map_injective (algebraMap ℤ ℚ) (algebraMap ℤ ℚ).injective_int
+    rw [← hminQ, minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hint', h2]
+  refine ⟨{ K := AdjoinRoot fQ, θ := θ, c := cF, d := C.d },
+    ⟨by convert hadj, by convert hfin, hodd, hd3, ?_, hmin⟩, ⟨rfl, hcF, hcF0⟩⟩
+  show 1 ≤ cF C.d
+  rw [hcFd]; exact hcd
 
 /-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃`:
 `f_{c̃}` is irreducible over `ℚ` (Lemma 4.2(1)), `d` is odd `≥ 3`, `c_d ≥ M + 1 ≥ 1`. -/
