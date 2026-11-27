@@ -5757,7 +5757,7 @@ theorem close_lap_alg {P e0 eL K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε
 
 /-- Pure algebra for the Lap transfer of the `E_sk` bound. `P = E_Lap`, `e0 = E₀`,
 `K = L_N(1/3,−0.80)ν₁ν₂`. -/
-theorem esk_lap_alg {P e0 K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+theorem esk_lap_alg_add {P e0 K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 3 * ε) :
     P ≤ K + 30 * ε := by
   by_cases hK1 : 1 ≤ K
@@ -6513,7 +6513,7 @@ Departs from the paper's proof (owner decision, option B): additive error absorb
 sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
 transfer per part, keeping the error multiplicative) is preferred and should replace this if at
 all possible. (The additive term is the `P₀` box-shift error `3ε` plus the transfer
-`P₀ → P_Lap` loss, `esk_lap_alg`; it is summed over `≤ |A_clean| ≤ μ L_N(1/3,1.94)` points in
+`P₀ → P_Lap` loss, `esk_lap_alg_add`; it is summed over `≤ |A_clean| ≤ μ L_N(1/3,1.94)` points in
 `lemma_4_4_1`.) -/
 theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ lap, ∀ w ∈ A,
@@ -6550,7 +6550,7 @@ theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         split_ifs
         · exact Icc01_mul (hgU _) (hgV _)
         · exact ⟨le_rfl, zero_le_one⟩)
-    exact esk_lap_alg (mul_nonneg (exp_pos _).le (C.νν_nonneg D w)) hε0 hε hmem.2 b1 h
+    exact esk_lap_alg_add (mul_nonneg (exp_pos _).le (C.νν_nonneg D w)) hε0 hε hmem.2 b1 h
 
 /-- **L4.4(1) step (numerics)** (PDF p. 37): the constants of the variance bound
 `Var(Z̃_clean) ≤ 30e^{−27(ln ln N)²}μ_node²` and of Chebyshev's inequality close. In the assembly:
