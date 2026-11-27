@@ -2491,7 +2491,7 @@ theorem condII_numeric : EvParams fun P =>
       have := mul_le_mul_of_nonneg_left hK0lo (exp_pos (-(159 * x ^ 2))).le
       nlinarith
     have h1 : Wr ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig (2 * x) (by nlinarith [hlam2, hx2, hx1])
+      have := hbig (2 * x) (by linarith [hlamsq, hxsq, hx2])
       linarith
     have h2 : Wr * (5 / 24 * Qv / P.K0) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e1 : 5 / 24 * Qv / (P.K0 : ℝ) = 5 / 24 * Qv * (1 / P.K0) := by ring
@@ -2513,12 +2513,12 @@ theorem condII_numeric : EvParams fun P =>
             e4.trans (le_of_eq e5)
         _ = 184 * a * (exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2)) := by rw [e6]
         _ ≤ 184 * a * (exp (-39 * x ^ 2) * (1 / 1001)) := by gcongr
-        _ ≤ exp (-39 * x ^ 2) / 4 * a := by nlinarith [hεapos]
+        _ ≤ exp (-39 * x ^ 2) / 4 * a := by linarith [hεapos]
     have e : Wr * (1 + 5 / 24 * Qv / P.K0) = Wr + Wr * (5 / 24 * Qv / P.K0) := by ring
     rw [e]
     linarith
   · -- B2
-    have hc := hbig (161 * x ^ 2) (by nlinarith [hlam2, hx2, hx1])
+    have hc := hbig (161 * x ^ 2) (by linarith [hlamsq, hxsq, hx2])
     have h1 : (P.K0 : ℝ) + 1 ≤ 2 * exp (161 * x ^ 2) := by
       have := one_le_exp (show (0 : ℝ) ≤ 161 * x ^ 2 by positivity)
       linarith
@@ -2528,7 +2528,7 @@ theorem condII_numeric : EvParams fun P =>
       have : Kth * P.K0 ≤ P.Egcd := by rw [hKth]; exact Nat.div_mul_le_self _ _
       exact_mod_cast this
     have hA : exp Λ ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig Λ (by nlinarith [hlam2, hx2, hx1])
+      have := hbig Λ (by linarith [hlamsq, hxsq, hx2])
       linarith
     have hT : (Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) *
         exp (exp 1 * (Real.log Wr + 2)) ≤ exp (-39 * x ^ 2) / 1001 := by
@@ -2551,7 +2551,7 @@ theorem condII_numeric : EvParams fun P =>
         exp (exp 1 * (Real.log Wr + 2))) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
       have := mul_le_mul e2 hT (by positivity) (by positivity)
-      nlinarith [hεapos]
+      linarith [hεapos]
     linarith [hnat, hEgΛ, hA, hB]
 
 open Classical in
