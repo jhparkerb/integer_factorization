@@ -436,11 +436,31 @@ noncomputable def parMap (θ : 𝓞 K) : Kˣ →* Multiplicative (Sbad θ → ZM
 theorem final_arith (d ω : ℕ) (hd : 1 ≤ d) (D h : ℝ) (hD : 1 ≤ D) (hω : (2 : ℝ) ^ ω ≤ D)
     (hh : h ≤ √D ^ (d + 1)) (hh0 : 0 ≤ h) :
     (2 : ℝ) ^ (d * ω) * h * 2 ^ d ≤ 2 ^ (2 * d * Real.logb 2 (D + 4) + d) := by
-  sorry
+  have hD4 : 0 < D + 4 := by linarith
+  have hR : (2 : ℝ) ^ (2 * d * Real.logb 2 (D + 4) + d) = (D + 4) ^ (2 * d) * 2 ^ d := by
+    rw [Real.rpow_add (by norm_num), mul_comm (2 * (d : ℝ)), Real.rpow_mul (by norm_num),
+      Real.rpow_logb (by norm_num) (by norm_num) hD4]
+    norm_cast
+  rw [hR]
+  have h1 : (2 : ℝ) ^ (d * ω) ≤ (D + 4) ^ d := by
+    rw [mul_comm, pow_mul]
+    exact pow_le_pow_left₀ (by positivity) (hω.trans (by linarith)) _
+  have hs1 : 1 ≤ √D := Real.one_le_sqrt.mpr hD
+  have h2 : h ≤ (D + 4) ^ d := by
+    refine hh.trans ?_
+    calc √D ^ (d + 1) ≤ √D ^ (2 * d) := pow_le_pow_right₀ hs1 (by omega)
+      _ = D ^ d := by rw [pow_mul, Real.sq_sqrt (by linarith)]
+      _ ≤ (D + 4) ^ d := pow_le_pow_left₀ (by linarith) (by linarith) _
+  have : (2 : ℝ) ^ (d * ω) * h ≤ (D + 4) ^ (2 * d) := by
+    rw [two_mul, pow_add]
+    exact mul_le_mul h1 h2 hh0 (by positivity)
+  exact mul_le_mul_of_nonneg_right this (by positivity)
 
 /-- `2^{ω(n)} ≤ n`. -/
 theorem two_pow_card_primeFactors_le {n : ℕ} (hn : n ≠ 0) : 2 ^ n.primeFactors.card ≤ n := by
-  sorry
+  calc 2 ^ n.primeFactors.card ≤ ∏ p ∈ n.primeFactors, p :=
+        Finset.pow_card_le_prod _ _ _ fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
+    _ ≤ n := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) (Nat.prod_primeFactors_dvd n)
 
 end Lengths
 

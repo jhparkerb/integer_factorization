@@ -27,12 +27,33 @@ variable {G : Type*} [Group G]
 /-- If every `g ∈ V` lies in `t H` for some `t ∈ T`, then `[V : H] ≤ #T` (and is finite). -/
 theorem relIndex_le_of_cover {H V : Subgroup G} (hHV : H ≤ V) (T : Finset G)
     (hT : ∀ g ∈ V, ∃ t ∈ T, t⁻¹ * g ∈ H) : H.relIndex V ≠ 0 ∧ H.relIndex V ≤ T.card := by
-  sorry
+  classical
+  let f : (T.subtype (· ∈ V)) → V ⧸ H.subgroupOf V := fun t => QuotientGroup.mk (t.1 : V)
+  have hf : Function.Surjective f := by
+    rintro ⟨q⟩
+    obtain ⟨t, ht, htg⟩ := hT q.1 q.2
+    have htV : t ∈ V := by
+      have : t = q.1 * (t⁻¹ * q.1)⁻¹ := by group
+      rw [this]; exact V.mul_mem q.2 (V.inv_mem (hHV htg))
+    refine ⟨⟨⟨t, htV⟩, Finset.mem_subtype.mpr ht⟩, ?_⟩
+    change (QuotientGroup.mk _ : V ⧸ H.subgroupOf V) = QuotientGroup.mk q
+    rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
+    simpa using htg
+  have hfin : Finite (V ⧸ H.subgroupOf V) := Finite.of_surjective f hf
+  refine ⟨?_, ?_⟩
+  · exact Nat.card_pos.ne'
+  · calc H.relIndex V = Nat.card (V ⧸ H.subgroupOf V) := rfl
+      _ ≤ Nat.card (T.subtype (· ∈ V)) := Nat.card_le_card_of_surjective f hf
+      _ = (T.subtype (· ∈ V)).card := Nat.card_eq_card_toFinset _ |>.trans (by simp)
+      _ ≤ T.card := (Finset.card_subtype _ _).trans_le (Finset.card_filter_le _ _)
 
 /-- The kernel of a homomorphism `V → M`, `M` finite, has index `≤ #M` in `V`. -/
 theorem relIndex_ker_le {M : Type*} [Group M] [Finite M] (V : Subgroup G) (f : V →* M) :
     ((f.ker).map V.subtype).relIndex V ≠ 0 ∧ ((f.ker).map V.subtype).relIndex V ≤ Nat.card M := by
-  sorry
+  have h : ((f.ker).map V.subtype).relIndex V = f.ker.index := by
+    rw [Subgroup.relIndex, Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective V.subtype_injective]
+  rw [h, Subgroup.index_ker]
+  refine ⟨Nat.card_pos.ne', Nat.card_le_card_of_injective _ Subtype.val_injective⟩
 
 end Group
 
@@ -46,7 +67,10 @@ noncomputable def ordO (v : HeightOneSpectrum (𝓞 K)) (x : K) : ℤ :=
 
 theorem ordO_mul (v : HeightOneSpectrum (𝓞 K)) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
     ordO v (x * y) = ordO v x + ordO v y := by
-  sorry
+  unfold ordO
+  rw [← FractionalIdeal.spanSingleton_mul_spanSingleton]
+  exact FractionalIdeal.count_mul K v (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hx)
+    (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hy)
 
 /-- The Jordan–Hölder length of `𝓞_{K,v}/(a)` is `ord_v(a)` ("every localization `𝓞_{K,𝔓}` is a
 DVR whose Jordan–Hölder length equals `ord_𝔓`", `paper.txt:4333`). -/
@@ -58,7 +82,14 @@ theorem ord_eq_ordO (v : HeightOneSpectrum (𝓞 K)) {a : 𝓞 K} (ha : a ≠ 0)
 /-- Every height-one prime of `𝓞_K` contains a rational prime. -/
 theorem exists_prime_mem (v : HeightOneSpectrum (𝓞 K)) :
     ∃ p : ℕ, p.Prime ∧ (p : 𝓞 K) ∈ v.asIdeal := by
-  sorry
+  set n := Ideal.absNorm v.asIdeal
+  have hn0 : n ≠ 0 := fun h => v.ne_bot (Ideal.absNorm_eq_zero_iff.mp h)
+  have hmem : (n : 𝓞 K) ∈ v.asIdeal := Ideal.absNorm_mem _
+  rw [← Nat.prod_primeFactorsList hn0, Nat.cast_list_prod] at hmem
+  obtain ⟨x, hx, hxv⟩ := (v.isPrime.multiset_prod_mem_iff_exists_mem
+    (↑(List.map (Nat.cast : ℕ → 𝓞 K) n.primeFactorsList))).mp (by rwa [Multiset.prod_coe])
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hx)
+  exact ⟨p, Nat.prime_of_mem_primeFactorsList hp, hxv⟩
 
 /-- At most `d` primes of `𝓞_K` lie over a rational prime `p` (`paper.txt:4341`). -/
 theorem ncard_primes_over_le (p : ℕ) (hp : p.Prime) :
