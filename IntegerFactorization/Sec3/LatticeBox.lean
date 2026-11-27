@@ -1020,7 +1020,7 @@ theorem scaled_count_estimate {q rq e : ℕ} (hq : 0 < q) (he : 0 < e) (hcop : N
     have h2 : X * Y / q - (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q ≤ (X * Y - 4 * ρ * (X + Y)) / q := by
       rw [← sub_div]
       refine div_le_div_of_nonneg_right ?_ hq0.le
-      nlinarith [mul_nonneg hρ0 (add_nonneg hX0 hY0), sq_nonneg ρ]
+      linarith only [mul_nonneg hρ0 (add_nonneg hX0 hY0), sq_nonneg ρ]
     linarith
   · have h2 : (X + 5 * ρ) * (Y + 5 * ρ) / q =
         X * Y / q + (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q := by ring
@@ -1083,7 +1083,7 @@ theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (h
       (P.Sskew : ℝ) ^ 2) := mul_le_mul_of_nonneg_left hq1 (by positivity)
   have h6 := mul_le_mul_of_nonneg_right (add_le_add hsq1 hsq2) hS2.le
   have hE2 : 0 ≤ (P.Efun q : ℝ) ^ 2 * (P.Sskew : ℝ) ^ 2 := by positivity
-  nlinarith
+  linarith only [h5, h6, hE2]
 
 set_option maxHeartbeats 1000000 in
 /-- Pure-real numerics for the primitive count. -/
@@ -1099,7 +1099,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
   have hu0 : 0 < u := by rw [hu]; exact exp_pos _
   have hKpos : 0 < K := by linarith
   have hs0 : 0 < s := by linarith
-  have hEr : K / 4 ≤ Er := by nlinarith [mul_nonneg hKpos.le (sub_nonneg.2 hs1)]
+  have hEr : K / 4 ≤ Er := by linarith only [mul_nonneg hKpos.le (sub_nonneg.2 hs1), hEK]
   have hErpos : 0 < Er := by linarith
   have hsK : s * K ≤ 4 * Er := by linarith
   have hTpos : 0 < T := by linarith
@@ -1137,7 +1137,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
     calc S ^ 3 ≤ exp 7 * exp (-Λ / 2 + 2 * Λh) := h1.trans (h2.le.trans h3)
       _ ≤ 2187 * exp (-Λ / 2 + 2 * Λh) := mul_le_mul_of_nonneg_right h4 (exp_pos _).le
   have hρK : ρ * K ≤ 8 * S * Er := by
-    rw [hρ]; nlinarith [mul_le_mul_of_nonneg_left hsK (by linarith : (0 : ℝ) ≤ 2 * S)]
+    rw [hρ]; linarith only [mul_le_mul_of_nonneg_left hsK (by linarith : (0 : ℝ) ≤ 2 * S)]
   -- t1
   have ht1 : 1.875 * ρ * Er * (1 + lE) ≤ 120 * u * Er ^ 2 := by
     have : 1.875 * ρ * Er * (1 + lE) * K ≤ 120 * u * Er ^ 2 * K := by
@@ -1145,7 +1145,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
         mul_le_mul_of_nonneg_right hρK (mul_nonneg hErpos.le hlE0)
       have a2 : S * (1 + lE) * Er ^ 2 ≤ 8 * u * K * Er ^ 2 :=
         mul_le_mul_of_nonneg_right hS1K (by positivity)
-      nlinarith
+      linarith only [a1, a2]
     exact le_of_mul_le_mul_right this hKpos
   -- t2
   have ht2 : ρ ^ 2 * T ≤ 559872 * u * Er ^ 2 := by
@@ -1156,7 +1156,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
         _ ≤ ρ ^ 2 * (2 * Er * S) := mul_le_mul_of_nonneg_left this (by positivity)
         _ = 8 * s ^ 2 * S ^ 3 * Er := by rw [hρ]; ring
     have b2 : ρ ^ 2 * T ≤ 8 * s * S ^ 3 * Er := by
-      have : ρ ^ 2 * T * s ≤ (8 * s * S ^ 3 * Er) * s := by nlinarith
+      have : ρ ^ 2 * T * s ≤ (8 * s * S ^ 3 * Er) * s := by linarith only [b1]
       exact le_of_mul_le_mul_right this hs0
     have b3 : ρ ^ 2 * T * K ≤ 32 * S ^ 3 * Er ^ 2 := by
       calc ρ ^ 2 * T * K ≤ 8 * s * S ^ 3 * Er * K :=
@@ -1168,14 +1168,14 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
       calc ρ ^ 2 * T * K ≤ 32 * S ^ 3 * Er ^ 2 := b3
         _ ≤ 32 * (8 * 2187 * u * K) * Er ^ 2 := by
             have := mul_le_mul_of_nonneg_left hS3K (by norm_num : (0 : ℝ) ≤ 32)
-            nlinarith [mul_le_mul_of_nonneg_right this (sq_nonneg Er)]
+            linarith only [mul_le_mul_of_nonneg_right this (sq_nonneg Er)]
         _ = 559872 * u * Er ^ 2 * K := by ring
     exact le_of_mul_le_mul_right b4 hKpos
   -- t3
   have ht3 : Er ^ 2 / (16 * T) ≤ 36 * u * Er ^ 2 := by
     rw [div_le_iff₀ (by linarith)]
     have : 2 * K ≤ 16 * T := by linarith
-    nlinarith [sq_nonneg Er, mul_le_mul_of_nonneg_right hKu (sq_nonneg Er),
+    linarith only [mul_le_mul_of_nonneg_right hKu (sq_nonneg Er),
       mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 36 * u * Er ^ 2)]
   -- t4
   have ht4 : Er ≤ 288 * u * Er ^ 2 := by
@@ -1184,7 +1184,7 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
     have h1 := mul_le_mul_of_nonneg_left hKu hErpos.le
     have h2 := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 72 * u)
     linarith
-  nlinarith [ht1, ht2, ht3, ht4, mul_nonneg hu0.le (sq_nonneg Er)]
+  linarith only [ht1, ht2, ht3, ht4, mul_nonneg hu0.le (sq_nonneg Er)]
 
 
 set_option maxHeartbeats 1000000 in

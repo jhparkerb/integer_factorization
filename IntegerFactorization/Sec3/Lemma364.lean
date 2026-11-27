@@ -2257,7 +2257,6 @@ theorem AncestorData.Ranc_le (D : AncestorData) (N : ℕ)
   rw [Finset.card_univ, Fintype.card_fin, ← pow_mul] at this
   exact this
 
-set_option maxHeartbeats 1600000 in
 /-- Numerics of step (ii) (PDF p. 27), with `K_th = ⌊E_gcd / K₀⌋` and
 `W = ⌈(ln N)²⌉` (a bound for `ω(y*_t)`, `ω(R_anc)`): every one of the six exceptional sets is
 `≤ ½ e^{−39(ln ln N)²}|A₀|`. -/
@@ -2290,9 +2289,9 @@ theorem condII_numeric : EvParams fun P =>
   have hL13 : L13 P.N 3.99 = exp (3.99 * Λ) := by rw [hΛ]; rfl
   have hε0 : 0 < exp (-39 * x ^ 2) := exp_pos _
   -- constants
-  have hx2 : (10 : ℝ) ^ 20 ≤ x ^ 2 := by nlinarith
+  have hx2 : (10 : ℝ) ^ 20 ≤ x ^ 2 := by nlinarith only [hx0]
   have hx4 : x ^ 2 ≤ x ^ 4 := by
-    nlinarith [mul_nonneg (sq_nonneg x) (sub_nonneg.2 (show (1 : ℝ) ≤ x ^ 2 by linarith))]
+    linarith only [mul_nonneg (sq_nonneg x) (sub_nonneg.2 (show (1 : ℝ) ≤ x ^ 2 by linarith))]
   have hexp1000 : (1001 : ℝ) ≤ exp 1000 := by linarith [add_one_le_exp (1000 : ℝ)]
   have hexp7 : (8 : ℝ) ≤ exp 7 := by linarith [add_one_le_exp (7 : ℝ)]
   have hexp3 : (4 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
@@ -2311,7 +2310,7 @@ theorem condII_numeric : EvParams fun P =>
   -- `K₀`
   obtain ⟨hK0lo, hK0hi⟩ := Params.K0_bounds hP hL
   rw [← hx] at hK0lo hK0hi
-  have hK0ge3 : (3 : ℝ) ≤ P.K0 := by nlinarith [add_one_le_exp (159 * x ^ 2)]
+  have hK0ge3 : (3 : ℝ) ≤ P.K0 := by linarith only [add_one_le_exp (159 * x ^ 2), hK0lo, hx2]
   have hK0one : (1 : ℝ) ≤ P.K0 := by linarith
   have hK0nat : 3 ≤ P.K0 := by exact_mod_cast hK0ge3
   have hlogK0 : Real.log (P.K0 : ℝ) ≤ 161 * x ^ 2 := by
@@ -2336,8 +2335,8 @@ theorem condII_numeric : EvParams fun P =>
   have hEΛ : E + 3 ≤ Λ := by
     have h3 : 1 ≤ (x + 2) ^ 3 := one_le_pow₀ (by linarith)
     have h4 : 165 * (E + 1) ≤ 165 * (x + 2) ^ 3 * (E + 1) := by
-      nlinarith [mul_le_mul_of_nonneg_right h3 (show (0 : ℝ) ≤ E + 1 by linarith)]
-    have hΛ3 : (3 : ℝ) ≤ Λ := by nlinarith [hlam2, hx2]
+      linarith only [mul_le_mul_of_nonneg_right h3 (show (0 : ℝ) ≤ E + 1 by linarith)]
+    have hΛ3 : (3 : ℝ) ≤ Λ := by linarith only [hlam2, hx2, hx1]
     linarith
   have hEgΛ : (P.Egcd : ℝ) ≤ exp Λ := hEg'.trans (exp_le_exp.2 hEΛ)
   -- `E_gcd` from below
@@ -2351,7 +2350,7 @@ theorem condII_numeric : EvParams fun P =>
   have hY : 26000 * x ^ 4 ≤ exp (x / 4) := by
     have h5 : x ^ 5 = x * x ^ 4 := by ring
     have h6 := mul_le_mul_of_nonneg_right hx0 (show (0 : ℝ) ≤ x ^ 4 by positivity)
-    nlinarith
+    linarith only [hexp5, h5, h6, (by positivity : (0 : ℝ) ≤ x ^ 4)]
   have hLqlo : exp (x / 4) / 2 - 1 ≤ (P.L1qh : ℝ) := by
     have h1 : log (P.N : ℝ) / 2 ≤ (P.L1h : ℝ) := by linarith
     have h2 : (log (P.N : ℝ) / 2) ^ ((1 : ℝ) / 4) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) :=
@@ -2424,7 +2423,9 @@ theorem condII_numeric : EvParams fun P =>
     refine le_of_mul_le_mul_right ?_ h7
     linarith
   -- the key bound on `Kth^{-θ}`
-  have hW1 : (1 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 := by nlinarith
+  have hW1 : (1 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 := by
+    have h1 : (1 : ℝ) ≤ log (P.N : ℝ) := hlogN ▸ one_le_exp (by linarith)
+    nlinarith only [h1]
   have hWle : (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) ≤ 2 * exp (2 * x) := by
     have h1 := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 by positivity)
     have h2 : (log (P.N : ℝ)) ^ 2 = exp (2 * x) := by
@@ -2449,7 +2450,7 @@ theorem condII_numeric : EvParams fun P =>
       rwa [Real.log_exp] at this
     have h2 : 40 * x ^ 2 * Real.log (P.K0 : ℝ) ≤ Real.log (Kth : ℝ) := by
       have := mul_le_mul_of_nonneg_left hlogK0 (show (0 : ℝ) ≤ 40 * x ^ 2 by positivity)
-      nlinarith
+      linarith only [this, h1, hY, (by positivity : (0 : ℝ) ≤ x ^ 4)]
     rw [show Real.log (Kth : ℝ) * (-(1 / Real.log (P.K0 : ℝ))) =
         -(Real.log (Kth : ℝ) / Real.log (P.K0 : ℝ)) by ring, neg_le_neg_iff,
       le_div_iff₀ hlogK0pos]
@@ -2485,7 +2486,7 @@ theorem condII_numeric : EvParams fun P =>
       rw [div_le_iff₀ (by linarith)]
       have e : exp (-(159 * x ^ 2)) * exp (159 * x ^ 2) = 1 := by rw [← exp_add]; simp
       have := mul_le_mul_of_nonneg_left hK0lo (exp_pos (-(159 * x ^ 2))).le
-      nlinarith
+      linarith only [this, e]
     have h1 : Wr ≤ exp (-39 * x ^ 2) / 4 * a := by
       have := hbig (2 * x) (by linarith [hlamsq, hxsq, hx2])
       linarith
