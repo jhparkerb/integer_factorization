@@ -5505,17 +5505,115 @@ theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
     _ ≤ L13 P.N (-8.5) * P.μrat q s ^ 2 * (P.subBlock s).card := by
         exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hμ2 hLm) hI0
 
+/-- `1 ≤ M_bins ≤ e^{Λ_{1/3}(N)}`. -/
+theorem Mbins_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (1 : ℝ) ≤ P.Mbins ∧ (P.Mbins : ℝ) ≤ exp (Lambda13 (P.N : ℝ)) := by
+  obtain ⟨hM1, hM2⟩ := Params.expWin_bounds hP.Mbins_win
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hlam := hL.lam
+  have hxl : (1000 : ℝ) ≤ 19 / 100 * (P.Λ13h : ℝ) := by linarith [hΛ.1]
+  have hex := add_one_le_exp (19 / 100 * (P.Λ13h : ℝ))
+  refine ⟨by linarith, ?_⟩
+  have e : exp (Lambda13 (P.N : ℝ)) = exp (19 / 100 * (P.Λ13h : ℝ)) *
+      exp (Lambda13 (P.N : ℝ) - 19 / 100 * (P.Λ13h : ℝ)) := by
+    rw [← exp_add]; congr 1; ring
+  have h3 : (3 : ℝ) ≤ exp (Lambda13 (P.N : ℝ) - 19 / 100 * (P.Λ13h : ℝ)) := by
+    have := add_one_le_exp (Lambda13 (P.N : ℝ) - 19 / 100 * (P.Λ13h : ℝ))
+    linarith [hΛ.2]
+  have hpos := exp_pos (19 / 100 * (P.Λ13h : ℝ))
+  rw [e]
+  have := mul_le_mul_of_nonneg_left h3 hpos.le
+  linarith
+
 open Classical in
-/-- **L4.3 sub-step (good slope-bin part)** (`paper.txt:2809–2850`): each slope bin holds at most
-`E²M_bins^{-1}/q₀` lattice points; expanding `E_I[∑_α N_{α,good}²]` over the `≤ 16` candidate tuned
-pairs (diagonal `≤ (ln N)^8 μ_rat`, boundary fibers, interior fibers by L3.5(4)(b) with `u' = 2`
-and comparability L3.5(3)) gives `≤ (ln N)^{14} M_bins^{-1} μ_rat²`. -/
+/-- **L4.3 depth-3 leaf (diagonal of the good bins)** (`paper.txt:2820–2822`): the diagonal
+`a₁ = a₂` of `E_I[∑_α N_{α,good}²]` is `E_I[∑_α N_{α,good}] ≤ (ln N)^8 μ_rat` (each `a ∈ R_{q₀}`
+satisfies `1 ≤ 4u_cap ∑_{(y,u) ∈ C_a} w̃_{y,u}(z_a)` over the `≤ 16` candidate tuned pairs, and the
+`ν`'s agree within `(ln N)^5`). -/
 -- UNCHECKED statement.
+theorem bins_good_diag (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) ≤
+      (log (P.N : ℝ)) ^ 8 * P.μrat q s * (P.subBlock s).card := by
+  sorry
+
+open Classical in
+/-- **L4.3 depth-3 leaf (off-diagonal of the good bins)** (`paper.txt:2823–2850`):
+`E_I[∑_α N_{α,good}(N_{α,good} − 1)] ≤ (ln N)^{13} M_bins^{−1} μ_rat²`: ordered pairs of distinct
+points of `R_{q₀}(g₀,g₁) ∖ B_{bad-a}` in one slope bin (each bin has `≤ 1 + E²/(q₀M_bins)` lattice
+points, so `≤ 2E²/(q₀M_bins)` partners per point); boundary fibres contribute
+`≤ L_N(1/3,−0.01)M_bins^{-1}μ_rat²` and interior fibres, by Lemma 3.5(4)(b) with `u' = 2` and
+comparability Lemma 3.5(3), `≤ (ln N)^{12}M_bins^{-1}μ_rat²`. -/
+-- UNCHECKED statement.
+theorem bins_good_off (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 -
+          ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) else 0) ≤
+      (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (good slope-bin part)** (`paper.txt:2809–2850`): `∑_α N_{α,good}² =
+∑_α N_{α,good}(N_{α,good} − 1) + ∑_α N_{α,good}`: the off-diagonal part (`bins_good_off`) and the
+diagonal (`bins_good_diag`, absorbed since `M_bins ≤ μ_rat`) give `≤ (ln N)^{14} M_bins^{-1}μ_rat²`. -/
 theorem bins_good (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
         ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) ≤
       (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card := by
-  sorry
+  classical
+  have H := (((bins_good_diag hC).and (bins_good_off hC)).and (lemma_4_3_step_mu hC)).and
+    Params.evLargeN
+  refine H.mono fun P hP ⟨⟨⟨hd, ho⟩, hμ⟩, hL⟩ => ?_
+  intro q s hs
+  have h1 := hd q s hs
+  have h2 := ho q s hs
+  have hμ3 := hμ q s hs
+  obtain ⟨hM1, hM2⟩ := Mbins_bounds hP hL
+  have hMpos : (0 : ℝ) < P.Mbins := by linarith
+  have hMμ : (P.Mbins : ℝ) ≤ P.μrat q s := by
+    refine hM2.trans (le_trans ?_ hμ3)
+    unfold L13
+    exact exp_le_exp.2 (by nlinarith [hL.lam])
+  have hμpos : 0 < P.μrat q s := by linarith
+  have ht : (2 : ℝ) ≤ log (P.N : ℝ) := by linarith [hL.logN]
+  have hI0 : (0 : ℝ) ≤ (P.subBlock s).card := Nat.cast_nonneg _
+  have hpt : ∀ g ∈ P.subBlock s,
+      (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) ≤
+      (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 -
+          ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) else 0) +
+      (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) := by
+    intro g _
+    by_cases hc : g ∈ P.Gbox ∧ ¬ P.Eskew q g
+    · rw [if_pos hc, if_pos hc, if_pos hc, ← Finset.sum_add_distrib]
+      exact le_of_eq (Finset.sum_congr rfl fun α _ => by ring)
+    · rw [if_neg hc, if_neg hc, if_neg hc]; simp
+  refine (Finset.sum_le_sum hpt).trans ?_
+  rw [Finset.sum_add_distrib]
+  refine (add_le_add h2 h1).trans ?_
+  have ht8 : (0 : ℝ) ≤ (log (P.N : ℝ)) ^ 8 := pow_nonneg (by linarith) 8
+  have key1 : (log (P.N : ℝ)) ^ 8 * P.μrat q s ≤
+      (log (P.N : ℝ)) ^ 8 / (P.Mbins : ℝ) * P.μrat q s ^ 2 := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hMpos]
+    nlinarith [mul_le_mul_of_nonneg_left hMμ (mul_nonneg ht8 hμpos.le)]
+  have key2 : (log (P.N : ℝ)) ^ 13 + (log (P.N : ℝ)) ^ 8 ≤ (log (P.N : ℝ)) ^ 14 := by
+    have h8 : (log (P.N : ℝ)) ^ 8 ≤ (log (P.N : ℝ)) ^ 13 :=
+      pow_le_pow_right₀ (by linarith) (by norm_num)
+    have h14 : (log (P.N : ℝ)) ^ 14 = log (P.N : ℝ) * (log (P.N : ℝ)) ^ 13 := by ring
+    have h13 : 0 < (log (P.N : ℝ)) ^ 13 := pow_pos (by linarith) 13
+    nlinarith
+  calc (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card +
+        (log (P.N : ℝ)) ^ 8 * P.μrat q s * (P.subBlock s).card
+      ≤ (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card +
+        (log (P.N : ℝ)) ^ 8 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card :=
+        add_le_add le_rfl (mul_le_mul_of_nonneg_right key1 hI0)
+    _ = ((log (P.N : ℝ)) ^ 13 + (log (P.N : ℝ)) ^ 8) / (P.Mbins : ℝ) * P.μrat q s ^ 2 *
+        (P.subBlock s).card := by ring
+    _ ≤ (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card :=
+        mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right key2 hMpos.le) (sq_nonneg _)) hI0
 
 theorem bins_numeric : EvParams fun P =>
     6 * (L13 P.N (-8.5) + (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ)) ≤ L13 P.N (-0.185) := by
