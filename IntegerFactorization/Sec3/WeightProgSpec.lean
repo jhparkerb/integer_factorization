@@ -999,6 +999,101 @@ theorem pre_spec (t : ℕ) (ht : t < cx.K) (S : Finset ℕ) :
   have := specSq h1 (specSq h2 h3)
   refine this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
 
+/-- Time of the inner loop. -/
+def Tin (cx : Ctx) : ℕ :=
+  Cs cx.Z cx.La + (cx.K * (Cs cx.Z cx.La + (4 * Cs cx.Z cx.La + Cs cx.Z cx.La)) +
+    Cs cx.Z cx.La)
+
+/-- Time of the outer body. -/
+def Tbody (cx : Ctx) : ℕ := 3 * Cs cx.Z cx.La + (Tin cx + (Cs cx.Z cx.La + Tproc cx))
+
+/-- State after the inner loop. -/
+def Mid (t : ℕ) (S : Finset ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Base cx t S ρ A ∧ ρ 4 = pz cx.fac t ∧ ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧
+    ρ 6 = if pl cx.fac t ∈ (range t).image (pl cx.fac) then 0 else 1
+
+theorem ev_condP (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) condP = ρ 6 * (if 0 < ρ 5 then 1 else 0) := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [condP, evalE, V, C, h 5 (by decide), h 6 (by decide)]
+
+theorem pl_mem_pf_iff (t : ℕ) (ht : t < cx.K) :
+    pl cx.fac t ∈ cx.n.primeFactors ↔ 0 < cx.n.factorization (pl cx.fac t) := by
+  unfold Ctx.n
+  rw [mem_pf_iff cx.hev cx.hP]
+  exact ⟨fun h => h.2, fun h => ⟨Finset.mem_image.2 ⟨t, mem_range.2 ht, rfl⟩, h⟩⟩
+
+theorem body_spec (t : ℕ) (ht : t < cx.K) :
+    Spec procs bodyS (Pf cx.Z cx.La (Base cx t (Sset (pl cx.fac) cx.n t)))
+      (Pf cx.Z cx.La (Base cx t (Sset (pl cx.fac) cx.n (t + 1)))) (Tbody cx)
+      (Fb cx.Z cx.La) := by
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  set S := Sset (pl cx.fac) cx.n t with hS
+  have hin : Spec procs innerS (Pf cx.Z cx.La (PhiIn cx t S 0))
+      (Pf cx.Z cx.La (Mid cx t S)) (Tin cx) (Fb cx.Z cx.La) := by
+    refine (inner_spec (procs := procs) cx t ht S).mono (fun _ h => h) ?_ le_rfl le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, h3, hst, h2, hAcc, h4, h5, h6⟩
+    refine ⟨ρ, A, rfl, hb, ⟨hst, h2, hAcc⟩, h4, ?_, ?_⟩
+    · rw [h5, sumN_K cx t ht]
+    · rw [h6, flagTo_K cx t ht]
+  have hpf := pl_mem_pf_iff cx t ht
+  have hite : Spec procs (.ite condP processS .skip) (Pf cx.Z cx.La (Mid cx t S))
+      (Pf cx.Z cx.La (Base cx t (Sset (pl cx.fac) cx.n (t + 1))))
+      (Cs cx.Z cx.La + Tproc cx) (Fb cx.Z cx.La) := by
+    have hT : Cs cx.Z cx.La ≤ Tproc cx := by unfold Tproc; omega
+    refine specIt (procs := procs) (Z := cx.Z) (La := cx.La) (Φ := Mid cx t S)
+      (Ψ := Base cx t (Sset (pl cx.fac) cx.n (t + 1))) (c := condP) (s := processS) (t := .skip)
+      (Tb := Tproc cx) cx.Z_ge cx.La_le (by simp [condP, Small, LG.Small])
+      (by simp [condP, Expr.nodes]) ?_ ?_
+    · refine @Spec.pure_pre procs _ _ _ _ _ (pl cx.fac t ∉ (range t).image (pl cx.fac) ∧
+        0 < cx.n.factorization (pl cx.fac t)) ?_ fun hφ => ?_
+      · rintro fr ⟨ρ, A, rfl, hb, ⟨hB, h4, h5, h6⟩, hne⟩
+        rw [ev_condP] at hne
+        by_cases hm : pl cx.fac t ∈ (range t).image (pl cx.fac)
+        · rw [h6, ite_eq_left hm, zero_mul] at hne; exact absurd rfl hne
+        · refine ⟨hm, ?_⟩
+          by_contra hp
+          rw [h5] at hne
+          have : ¬ (0 : ℤ) < (cx.n.factorization (pl cx.fac t) : ℤ) := by exact_mod_cast hp
+          rw [ite_eq_right this, mul_zero] at hne; exact absurd rfl hne
+      · obtain ⟨hnew, hpos⟩ := hφ
+        obtain ⟨hS', hnot⟩ := Sset_succ_new (n := cx.n) (pl := pl cx.fac) (i := t) hnew
+          ((hpf).2 hpos)
+        have hSp : ∀ q ∈ S, q.Prime := fun q hq =>
+          Nat.prime_of_mem_primeFactors (Sset_subset _ _ _ hq)
+        refine (process_spec (procs := procs) cx t ht S _ hS' hnot hSp
+          (cx.cS_Z (t + 1)) (cx.FS_Z (t + 1) (by omega))).mono ?_ (fun _ h => h) le_rfl le_rfl
+        rintro fr ⟨ρ, A, rfl, hb, ⟨hB, h4, h5, h6⟩, hne⟩
+        exact ⟨ρ, A, rfl, hb, hB.1, hB.2.1, hB.2.2, h5, h4⟩
+    · refine @Spec.pure_pre procs _ _ _ _ _ (pl cx.fac t ∈ (range t).image (pl cx.fac) ∨
+        ¬ 0 < cx.n.factorization (pl cx.fac t)) ?_ fun hφ => ?_
+      · rintro fr ⟨ρ, A, rfl, hb, ⟨hB, h4, h5, h6⟩, hz⟩
+        rw [ev_condP] at hz
+        by_cases hm : pl cx.fac t ∈ (range t).image (pl cx.fac)
+        · exact Or.inl hm
+        · right
+          intro hp
+          rw [h6, ite_eq_right hm, h5] at hz
+          have : (0 : ℤ) < (cx.n.factorization (pl cx.fac t) : ℤ) := by exact_mod_cast hp
+          rw [ite_eq_left this] at hz
+          simp at hz
+      · have hold : Sset (pl cx.fac) cx.n (t + 1) = S := by
+          refine Sset_succ_old ?_
+          rcases hφ with h | h
+          · exact Or.inl h
+          · right; rw [hpf]; exact h
+        have hsk := spec_skip (procs := procs) (P := Pf cx.Z cx.La (Mid cx t S))
+          (S := Fb cx.Z cx.La) (by rintro fr ⟨ρ, A, rfl, hb, -⟩; exact size_enc_le hb)
+        refine hsk.mono ?_ ?_ (by omega) le_rfl
+        · rintro fr ⟨ρ, A, rfl, hb, hM, hz⟩; exact ⟨ρ, A, rfl, hb, hM⟩
+        · rintro fr ⟨ρ, A, rfl, hb, hM⟩
+          refine ⟨ρ, A, rfl, hb, ?_⟩
+          rw [hold]; exact hM.1
+  have := specSq (pre_spec (procs := procs) cx t ht S) (specSq hin hite)
+  refine this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl
+  unfold Tbody; omega
+
 end Body
 
 end IntegerFactorization.WP
