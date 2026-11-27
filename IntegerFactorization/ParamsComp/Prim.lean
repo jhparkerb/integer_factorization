@@ -249,10 +249,256 @@ def lnGuard (p num den : ℕ) : ℕ := 4 * (Nat.size num + Nat.size den + p) + 1
 /-- `2^p ln(num/den)`. -/
 def lnA (p num den : ℕ) : ℤ := lnFx p (lnGuard p num den) num den
 
-/-- **`ln` error.** `|lnA p num den / 2^p − ln(num/den)| ≤ 2^{-p}` for `num, den > 0`. -/
+theorem red_core {n d : ℝ} (hn : 0 < n) (hd : 0 < d) (h1 : n ≤ 2 * d) (h2 : d ≤ 2 * n) :
+    0 < n + d ∧ 3 * |n - d| ≤ n + d ∧ n / d = ((n + d) + (n - d)) / ((n + d) - (n - d)) := by
+  refine ⟨by linarith, ?_, ?_⟩
+  · rcases abs_cases (n - d) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
+  · have : (n + d) - (n - d) = 2 * d := by ring
+    rw [this, show (n + d) + (n - d) = 2 * n by ring]; field_simp
+
+theorem size_bds {m : ℕ} (hm : 0 < m) : 2 ^ (Nat.size m - 1) ≤ m ∧ m < 2 ^ Nat.size m := by
+  refine ⟨Nat.lt_size.1 (by have := Nat.size_pos.2 hm; omega), Nat.lt_size_self m⟩
+
+/-- Range reduction facts. -/
+theorem lnRed_spec {num den : ℕ} (hn : 0 < num) (hd : 0 < den) :
+    0 < (lnRed num den).2.2 ∧ 3 * |(lnRed num den).2.1| ≤ (lnRed num den).2.2 ∧
+    (num : ℝ) / den = (2 : ℝ) ^ (lnRed num den).1 *
+      (((lnRed num den).2.2 + (lnRed num den).2.1 : ℤ) /
+        (((lnRed num den).2.2 - (lnRed num den).2.1 : ℤ))) ∧
+    |(lnRed num den).1| ≤ Nat.size num + Nat.size den := by
+  obtain ⟨hn1, hn2⟩ := size_bds hn
+  obtain ⟨hd1, hd2⟩ := size_bds hd
+  have hsn := Nat.size_pos.2 hn
+  have hsd := Nat.size_pos.2 hd
+  unfold lnRed
+  by_cases hk : 0 ≤ (Nat.size num : ℤ) - Nat.size den
+  · simp only [hk, ↓reduceIte]
+    set kn := ((Nat.size num : ℤ) - Nat.size den).toNat with hkn
+    have hkn' : (kn : ℤ) = (Nat.size num : ℤ) - Nat.size den := Int.toNat_of_nonneg hk
+    have hsz : Nat.size num = Nat.size den + kn := by omega
+    have e1 : num < 2 * (den * 2 ^ kn) := by
+      have : 2 ^ Nat.size den ≤ 2 * den := by
+        have : 2 ^ Nat.size den = 2 * 2 ^ (Nat.size den - 1) := by
+          rw [← pow_succ']; congr 1; omega
+        omega
+      calc num < 2 ^ Nat.size num := hn2
+        _ = 2 ^ Nat.size den * 2 ^ kn := by rw [hsz, pow_add]
+        _ ≤ 2 * den * 2 ^ kn := Nat.mul_le_mul_right _ this
+        _ = _ := by ring
+    have e2 : den * 2 ^ kn < 2 * num := by
+      calc den * 2 ^ kn < 2 ^ Nat.size den * 2 ^ kn :=
+          Nat.mul_lt_mul_of_pos_right hd2 (by positivity)
+        _ = 2 ^ Nat.size num := by rw [hsz, pow_add]
+        _ = 2 * 2 ^ (Nat.size num - 1) := by rw [← pow_succ']; congr 1; omega
+        _ ≤ 2 * num := by omega
+    have hdd : (0 : ℝ) < (den : ℝ) * 2 ^ kn := by positivity
+    obtain ⟨c1, c2, c3⟩ := red_core (n := (num : ℝ)) (d := (den : ℝ) * 2 ^ kn)
+      (by exact_mod_cast hn) hdd (by exact_mod_cast e1.le) (by exact_mod_cast e2.le)
+    have hkz : ((Nat.size num : ℤ) - Nat.size den) = (kn : ℤ) := hkn'.symm
+    simp only [hkz, Int.toNat_natCast]
+    refine ⟨by exact_mod_cast c1, by exact_mod_cast c2, ?_, ?_⟩
+    · rw [zpow_natCast]; push_cast
+      rw [← c3]; field_simp
+    · rw [abs_of_nonneg (by positivity)]; omega
+  · simp only [hk, ↓reduceIte]
+    push Not at hk
+    set kn := (-((Nat.size num : ℤ) - Nat.size den)).toNat with hkn
+    have hkn' : (kn : ℤ) = Nat.size den - Nat.size num := by
+      have := Int.toNat_of_nonneg (show 0 ≤ -((Nat.size num : ℤ) - Nat.size den) by omega)
+      omega
+    have hsz : Nat.size den = Nat.size num + kn := by omega
+    have e1 : num * 2 ^ kn < 2 * den := by
+      calc num * 2 ^ kn < 2 ^ Nat.size num * 2 ^ kn :=
+          Nat.mul_lt_mul_of_pos_right hn2 (by positivity)
+        _ = 2 ^ Nat.size den := by rw [hsz, pow_add]
+        _ = 2 * 2 ^ (Nat.size den - 1) := by rw [← pow_succ']; congr 1; omega
+        _ ≤ 2 * den := by omega
+    have e2 : den < 2 * (num * 2 ^ kn) := by
+      have : 2 ^ Nat.size num ≤ 2 * num := by
+        have : 2 ^ Nat.size num = 2 * 2 ^ (Nat.size num - 1) := by
+          rw [← pow_succ']; congr 1; omega
+        omega
+      calc den < 2 ^ Nat.size den := hd2
+        _ = 2 ^ Nat.size num * 2 ^ kn := by rw [hsz, pow_add]
+        _ ≤ 2 * num * 2 ^ kn := Nat.mul_le_mul_right _ this
+        _ = _ := by ring
+    have hnn : (0 : ℝ) < (num : ℝ) * 2 ^ kn := by positivity
+    obtain ⟨c1, c2, c3⟩ := red_core (n := (num : ℝ) * 2 ^ kn) (d := (den : ℝ))
+      hnn (by exact_mod_cast hd) (by exact_mod_cast e1.le) (by exact_mod_cast e2.le)
+    have hkz : (Nat.size num : ℤ) - Nat.size den = -(kn : ℤ) := by omega
+    simp only [hkz]
+    refine ⟨by exact_mod_cast c1, by exact_mod_cast c2, ?_, ?_⟩
+    · rw [zpow_neg, zpow_natCast]; push_cast
+      rw [← c3]; field_simp
+    · rw [abs_neg, abs_of_nonneg (by positivity)]; omega
+
+theorem lnFxRaw_err (p' : ℕ) {num den : ℕ} (hn : 0 < num) (hd : 0 < den) :
+    |(lnFxRaw p' num den : ℝ) / 2 ^ p' - log ((num : ℝ) / den)| ≤
+      ((Nat.size num + Nat.size den + 1) * (6 * p' + 2)) / 2 ^ p' := by
+  obtain ⟨hB, hA, hq, hk⟩ := lnRed_spec hn hd
+  set r := lnRed num den with hr
+  obtain ⟨k, A, B⟩ := r
+  simp only at hB hA hq hk
+  have h2p : (0 : ℝ) < 2 ^ p' := by positivity
+  have hBr : (0 : ℝ) < B := by exact_mod_cast hB
+  have hAr : 3 * |(A : ℝ)| ≤ B := by exact_mod_cast hA
+  have hA1 := le_abs_self (A : ℝ)
+  have hA2 := neg_le_abs (A : ℝ)
+  have hAB : (0 : ℝ) < (B : ℝ) - A := by linarith
+  have hAB' : (0 : ℝ) < (B : ℝ) + A := by linarith
+  have hraw : lnFxRaw p' num den = k * ln2Fx p' +
+      (if 0 ≤ A then 2 * (atanhFx A.toNat B.toNat p' p' : ℤ)
+      else -2 * (atanhFx (-A).toNat B.toNat p' p' : ℤ)) := by
+    unfold lnFxRaw; rw [← hr]
+  have hlog : log ((num : ℝ) / den) =
+      k * log 2 + log (((B : ℝ) + A) / ((B : ℝ) - A)) := by
+    rw [show ((num : ℝ) / den) = _ from hq]
+    push_cast
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_zpow]
+  have hk' : (|(k : ℝ)|) ≤ (Nat.size num + Nat.size den : ℕ) := by exact_mod_cast hk
+  have h2 := ln2Fx_err p'
+  have e6 : (0 : ℝ) ≤ (6 * p' + 2 : ℝ) / 2 ^ p' := by positivity
+  have hmain : |(lnFxRaw p' num den : ℝ) / 2 ^ p' - (k * log 2 + log (((B : ℝ) + A) /
+      ((B : ℝ) - A)))| ≤ ((Nat.size num + Nat.size den + 1) * (6 * p' + 2)) / 2 ^ p' := by
+    have hk2 : |(k : ℝ)| * ((6 * p' + 2) / 2 ^ p') ≤
+        (Nat.size num + Nat.size den : ℕ) * ((6 * p' + 2) / 2 ^ p') :=
+      mul_le_mul_of_nonneg_right hk' e6
+    have e1 : (lnFxRaw p' num den : ℝ) / 2 ^ p' - (k * log 2 + log (((B : ℝ) + A) / ((B : ℝ) - A)))
+        = k * ((ln2Fx p' : ℝ) / 2 ^ p' - log 2) +
+          (((lnFxRaw p' num den : ℝ) - k * ln2Fx p') / 2 ^ p' -
+            log (((B : ℝ) + A) / ((B : ℝ) - A))) := by ring
+    rw [e1]
+    have hb1 : |(k : ℝ) * ((ln2Fx p' : ℝ) / 2 ^ p' - log 2)| ≤
+        (Nat.size num + Nat.size den : ℕ) * ((6 * p' + 2) / 2 ^ p') := by
+      rw [abs_mul]
+      calc |(k : ℝ)| * |(ln2Fx p' : ℝ) / 2 ^ p' - log 2| ≤ |(k : ℝ)| * ((6 * p' + 2) / 2 ^ p') :=
+            mul_le_mul_of_nonneg_left h2 (abs_nonneg _)
+        _ ≤ _ := hk2
+    have hb2 : |((lnFxRaw p' num den : ℝ) - k * ln2Fx p') / 2 ^ p' -
+        log (((B : ℝ) + A) / ((B : ℝ) - A))| ≤ (6 * p' + 2) / 2 ^ p' := by
+      have hBn : (B.toNat : ℝ) = B := by exact_mod_cast Int.toNat_of_nonneg hB.le
+      have hb0 : 0 < B.toNat := by omega
+      have hrw : (lnFxRaw p' num den : ℝ) - k * ln2Fx p' =
+          (if 0 ≤ A then 2 * (atanhFx A.toNat B.toNat p' p' : ℝ)
+          else -2 * (atanhFx (-A).toNat B.toNat p' p' : ℝ)) := by
+        rw [hraw]; push_cast; split_ifs <;> push_cast <;> ring
+      rw [hrw]
+      by_cases hA0 : 0 ≤ A
+      · rw [if_pos hA0]
+        have hAn : (A.toNat : ℝ) = A := by exact_mod_cast Int.toNat_of_nonneg hA0
+        have h3 : 3 * A.toNat ≤ B.toNat := by
+          have : |A| = A := abs_of_nonneg hA0
+          omega
+        have := atanhFx_err (a := A.toNat) (b := B.toNat) (p := p') (T := p') hb0 h3 le_rfl
+        rw [hAn, hBn] at this
+        have e : (2 * (atanhFx A.toNat B.toNat p' p' : ℝ)) / 2 ^ p' -
+            log (((B : ℝ) + A) / ((B : ℝ) - A)) =
+            2 * ((atanhFx A.toNat B.toNat p' p' : ℝ) / 2 ^ p' -
+              log (((B : ℝ) + A) / ((B : ℝ) - A)) / 2) := by ring
+        rw [e, abs_mul, abs_two]
+        have : (6 * p' + 2 : ℝ) / 2 ^ p' = 2 * ((3 * p' + 1) / 2 ^ p') := by ring
+        rw [this]; linarith
+      · rw [if_neg hA0]
+        push Not at hA0
+        have hAn : ((-A).toNat : ℝ) = -A := by
+          have : ((-A).toNat : ℤ) = -A := Int.toNat_of_nonneg (by omega)
+          have h2 : (((-A).toNat : ℕ) : ℝ) = ((-A : ℤ) : ℝ) := by exact_mod_cast this
+          rw [h2]; push_cast; ring
+        have h3 : 3 * (-A).toNat ≤ B.toNat := by
+          have : |A| = -A := abs_of_neg hA0
+          omega
+        have hat := atanhFx_err (a := (-A).toNat) (b := B.toNat) (p := p') (T := p') hb0 h3 le_rfl
+        rw [hAn, hBn] at hat
+        have hl : log (((B : ℝ) + -A) / ((B : ℝ) - -A)) =
+            - log (((B : ℝ) + A) / ((B : ℝ) - A)) := by
+          rw [← Real.log_inv, inv_div]; congr 1; ring_nf
+        rw [hl] at hat
+        have e : (-2 * (atanhFx (-A).toNat B.toNat p' p' : ℝ)) / 2 ^ p' -
+            log (((B : ℝ) + A) / ((B : ℝ) - A)) =
+            -2 * ((atanhFx (-A).toNat B.toNat p' p' : ℝ) / 2 ^ p' -
+              (- log (((B : ℝ) + A) / ((B : ℝ) - A))) / 2) := by ring
+        rw [e, abs_mul]
+        have hsc : (6 * p' + 2 : ℝ) / 2 ^ p' = |(-2 : ℝ)| * ((3 * p' + 1) / 2 ^ p') := by
+          rw [abs_neg, abs_two]; ring
+        rw [hsc]
+        exact mul_le_mul_of_nonneg_left hat (abs_nonneg _)
+    calc _ ≤ |(k : ℝ) * ((ln2Fx p' : ℝ) / 2 ^ p' - log 2)| +
+          |((lnFxRaw p' num den : ℝ) - k * ln2Fx p') / 2 ^ p' -
+            log (((B : ℝ) + A) / ((B : ℝ) - A))| := abs_add_le _ _
+      _ ≤ (Nat.size num + Nat.size den : ℕ) * ((6 * p' + 2) / 2 ^ p') + (6 * p' + 2) / 2 ^ p' :=
+          add_le_add hb1 hb2
+      _ = _ := by push_cast; ring
+  rw [hlog]; exact hmain
+
+theorem guard_arith (s p : ℕ) :
+    2 * (s + 1) * (6 * (p + (4 * (s + p) + 16)) + 2) ≤ 2 ^ (4 * (s + p) + 16) := by
+  have h := Nat.lt_two_pow_self (n := s + p + 1)
+  have h2 : (s + p + 1) ^ 2 ≤ (2 ^ (s + p + 1)) ^ 2 := Nat.pow_le_pow_left h.le 2
+  have h3 : 2 * (s + 1) * (6 * (p + (4 * (s + p) + 16)) + 2) ≤ 256 * (s + p + 1) ^ 2 := by
+    nlinarith [Nat.zero_le s, Nat.zero_le p, Nat.zero_le (s * p), Nat.zero_le (s * s),
+      Nat.zero_le (p * p)]
+  have h4 : 256 * (2 ^ (s + p + 1)) ^ 2 ≤ 2 ^ (4 * (s + p) + 16) := by
+    have : 256 * (2 ^ (s + p + 1)) ^ 2 = 2 ^ (2 * (s + p) + 10) := by
+      rw [← pow_mul]
+      rw [show (256 : ℕ) = 2 ^ 8 by norm_num, ← pow_add]; congr 1; ring
+    rw [this]
+    exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  calc _ ≤ 256 * (s + p + 1) ^ 2 := h3
+    _ ≤ 256 * (2 ^ (s + p + 1)) ^ 2 := Nat.mul_le_mul_left _ h2
+    _ ≤ _ := h4
+
 theorem lnA_err (p : ℕ) {num den : ℕ} (hn : 0 < num) (hd : 0 < den) :
     |(lnA p num den : ℝ) / 2 ^ p - log ((num : ℝ) / den)| ≤ (2 : ℝ)⁻¹ ^ p := by
-  sorry
+  set s := Nat.size num + Nat.size den with hs
+  set g := lnGuard p num den with hg
+  have hg' : g = 4 * (s + p) + 16 := by rw [hg, hs]; unfold lnGuard; ring
+  have hg1 : 1 ≤ g := by omega
+  have hraw := lnFxRaw_err (p + g) hn hd
+  have hgar := guard_arith s p
+  rw [← hg'] at hgar
+  have hgr : (2 * (s + 1) * (6 * (p + g) + 2) : ℝ) ≤ 2 ^ g := by exact_mod_cast hgar
+  have h2p : (0 : ℝ) < 2 ^ p := by positivity
+  have h2g : (0 : ℝ) < 2 ^ g := by positivity
+  -- rounding
+  set R : ℤ := lnFxRaw (p + g) num den with hR
+  have hm : lnA p num den = (R + 2 ^ (g - 1)) / 2 ^ g := rfl
+  set m : ℤ := lnA p num den with hmdef
+  have h2g' : (0 : ℤ) < 2 ^ g := by positivity
+  have hmul := Int.emod_add_mul_ediv (R + 2 ^ (g - 1)) (2 ^ g)
+  have hmod := Int.emod_nonneg (R + 2 ^ (g - 1)) h2g'.ne'
+  have hmod2 := Int.emod_lt_of_pos (R + 2 ^ (g - 1)) h2g'
+  rw [← hm] at hmul
+  have hpow : (2 : ℝ) ^ g = 2 * 2 ^ (g - 1) := by
+    rw [← pow_succ']; congr 1
+  have hmr : ((R + 2 ^ (g - 1)) % 2 ^ g : ℤ) + (2 ^ g : ℝ) * m = R + 2 ^ (g - 1) := by
+    exact_mod_cast hmul
+  have hmo : (0 : ℝ) ≤ (((R + 2 ^ (g - 1)) % 2 ^ g : ℤ) : ℝ) := by exact_mod_cast hmod
+  have hmo2 : (((R + 2 ^ (g - 1)) % 2 ^ g : ℤ) : ℝ) < 2 ^ g := by exact_mod_cast hmod2
+  have hround : |(m : ℝ) - R / 2 ^ g| ≤ 1 / 2 := by
+    have hlo : 2 ^ g * (m : ℝ) - R ≤ 2 ^ g / 2 := by linarith
+    have hhi : -(2 ^ g / 2) ≤ 2 ^ g * (m : ℝ) - R := by linarith
+    have e : (m : ℝ) - R / 2 ^ g = (2 ^ g * m - R) / 2 ^ g := by
+      rw [eq_div_iff h2g.ne', sub_mul, div_mul_cancel₀ _ h2g.ne']; ring
+    rw [e, abs_div, abs_of_pos h2g, div_le_iff₀ h2g]
+    rw [abs_le]; constructor <;> linarith
+  have e1 : (m : ℝ) / 2 ^ p - log ((num : ℝ) / den) =
+      ((m : ℝ) - R / 2 ^ g) / 2 ^ p + ((R : ℝ) / 2 ^ (p + g) - log ((num : ℝ) / den)) := by
+    rw [pow_add]; ring
+  rw [e1]
+  have hb1 : |((m : ℝ) - R / 2 ^ g) / 2 ^ p| ≤ 1 / 2 / 2 ^ p := by
+    rw [abs_div, abs_of_pos h2p]; exact div_le_div_of_nonneg_right hround h2p.le
+  have hb2 : (((s + 1 : ℕ) : ℝ) * (6 * ((p + g : ℕ) : ℝ) + 2)) / 2 ^ (p + g) ≤ 1 / 2 / 2 ^ p := by
+    rw [pow_add, div_le_div_iff₀ (by positivity) h2p]
+    have h := mul_le_mul_of_nonneg_right hgr h2p.le
+    push_cast at h ⊢
+    linarith
+  have hraw' : |(R : ℝ) / 2 ^ (p + g) - log ((num : ℝ) / den)| ≤ 1 / 2 / 2 ^ p := by
+    refine hraw.trans (le_trans (le_of_eq ?_) hb2)
+    rw [hs]; push_cast; ring
+  calc _ ≤ _ := abs_add_le _ _
+    _ ≤ 1 / 2 / 2 ^ p + 1 / 2 / 2 ^ p := add_le_add hb1 hraw'
+    _ = (2 : ℝ)⁻¹ ^ p := by rw [inv_pow]; field_simp; ring
+
 
 /-! ### Exponential, `(u/v) exp(± a/b)` -/
 
