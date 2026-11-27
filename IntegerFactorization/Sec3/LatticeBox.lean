@@ -1987,7 +1987,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
 /-- **L3.6(3), core**: the proof of L3.5(4)(b) with an excluded set `S` of primes `p ∈ (B, y₁]`
 (the paper's proof of (3), Cases (A) and (B), final line): the average of `w̃` over the `t` with a
 prime of `S` dividing `z₀ + m_AP t` is at most
-`(3(u'+1) ln y₁)^{u'} · 80 u₀ (2 ln y₁)^{3/2} · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
+`(3(u'+1) ln y₁)^{u'} · 80 u₀^{3/2} (2 ln y₁) · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
 (eventually larger) polylogarithmic factor `(ln N)³`. -/
 theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (y₁ u₀ : ℕ) (S : Finset ℕ) (z₀ R mAP u' : ℕ), P.Admissible y₁ u₀ →
