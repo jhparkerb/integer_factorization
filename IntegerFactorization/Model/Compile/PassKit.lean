@@ -356,6 +356,71 @@ theorem posIter_sp (h : BlkSpec enc stop mark d ins) (bl : List α) (M : Sym A)
     rw [length_padtake_flatten_succ]
     omega
 
+
+/-- Ensure a block at the head of `R` and discard it. -/
+def dropRound (stop mark : Sym A → Bool) (ins : Sym A) : Code A :=
+  .seq (ensureTop .R mark ins) (dropThrough .R stop)
+
+theorem dropRound_sp (h : BlkSpec enc stop mark d ins) (bl : List α) (M : Sym A)
+    (hM : mark M = true) (tail : List (Sym A)) (c : MCfg A)
+    (hR : c.stk .R = (bl.map enc).flatten ++ M :: tail) :
+    Sp A (dropRound stop mark ins) c
+      (fun c' => c'.stk = Function.update c.stk .R ((bl.tail.map enc).flatten ++ M :: tail) ∧
+        c'.size + (enc (bl.headD d)).length = c.size + (if bl = [] then 1 else 0))
+      (4 * (enc (bl.headD d)).length + 14) (c.size + (if bl = [] then 1 else 0)) := by
+  cases bl with
+  | nil =>
+    simp only [List.map_nil, List.flatten_nil, List.nil_append] at hR
+    have he := ensureTop_sp .R mark ins c M tail hR
+    simp only [hM, ite_true] at he
+    obtain ⟨ys, s, hys, hys1, hs1⟩ := h.blk d
+    rw [h.hins] at hys
+    have hl := congrArg List.length hys
+    simp only [List.length_singleton, List.length_append] at hl
+    have hy0 : ys = [] := List.length_eq_zero_iff.1 (by omega)
+    subst hy0
+    have hsi : s = ins := by simpa using hys.symm
+    subst hsi
+    have key : Sp A (dropRound stop mark s) c
+        (fun c' => c'.stk = Function.update c.stk .R (M :: tail) ∧ c'.size + 1 = c.size + 1)
+        (6 + (4 * 0 + 7) + 1) (max (c.size + 1) (c.size + 1)) :=
+      Sp.seq (T₁ := 6) (T₂ := 4 * 0 + 7) (S₂ := c.size + 1) he (fun c₁ ⟨h1a, h1b⟩ =>
+        (dropThrough_sp .R stop [] (by simp) s hs1 (M :: tail) c₁
+          (by rw [h1a]; simp)).mono (fun c' ⟨h2a, h2b⟩ => ⟨by
+            rw [h2a, h1a]; simp, by simp at h2b; omega⟩) le_rfl (by omega))
+    refine key.mono (fun c' ⟨h1, h2⟩ => ⟨?_, ?_⟩) (by simp [h.hins]) (by simp)
+    · rw [h1]; simp
+    · simpa [h.hins] using h2
+  | cons a bl' =>
+    obtain ⟨ys, s, hys, hys1, hs1⟩ := h.blk a
+    obtain ⟨x, xs, hx⟩ : ∃ x xs, enc a = x :: xs := List.exists_cons_of_ne_nil (h.ne_nil a)
+    have hxmark : mark x = false := h.nomark a x (by simp [hx])
+    have hR' : c.stk .R = x :: (xs ++ ((bl'.map enc).flatten ++ M :: tail)) := by
+      rw [hR]; simp [hx]
+    have he := ensureTop_sp .R mark ins c x _ hR'
+    simp only [hxmark, Bool.false_eq_true, ite_false, Nat.add_zero] at he
+    have hR2 : c.stk .R = ys ++ s :: ((bl'.map enc).flatten ++ M :: tail) := by
+      rw [hR]; simp [hys]
+    have hupd : Function.update c.stk .R (x :: (xs ++ ((bl'.map enc).flatten ++ M :: tail))) =
+        c.stk := by rw [← hR']; exact Function.update_eq_self _ _
+    rw [hupd] at he
+    have key : Sp A (dropRound stop mark ins) c
+        (fun c' => c'.stk = Function.update c.stk .R ((bl'.map enc).flatten ++ M :: tail) ∧
+          c'.size + ys.length + 1 = c.size) (6 + (4 * ys.length + 7) + 1)
+        (max c.size c.size) :=
+      Sp.seq (T₁ := 6) (T₂ := 4 * ys.length + 7) (S₂ := c.size) he (fun c₁ hc₁ => by
+        obtain ⟨h1a, h1b⟩ := hc₁
+        have hm := dropThrough_sp (.R : Stk A) stop ys hys1 s hs1 _ c₁
+          (by rw [h1a]; exact hR2)
+        refine hm.mono (fun c' hc' => ?_) le_rfl (by omega)
+        obtain ⟨h2a, h2b⟩ := hc'
+        refine ⟨?_, by omega⟩
+        rw [h2a, h1a])
+    refine key.mono (fun c' ⟨h1, h2⟩ => ⟨?_, ?_⟩) ?_ (by simp)
+    · simpa using h1
+    · simp [hys]; omega
+    · simp [hys]; omega
+
 end Pos
 
 end Compile

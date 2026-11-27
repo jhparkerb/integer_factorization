@@ -723,6 +723,56 @@ theorem RepE.setE {ctx : List (Sym A)} {fr : Frame} {es : List ℤ} {c c' : MCfg
   · simp [hc, h6]
   · simp [hc, h7]
 
+theorem RepE.size_eq {ctx : List (Sym A)} {fr : Frame} {es : List ℤ} {c : MCfg A}
+    (h : RepE A ctx fr es c) :
+    c.size = ctx.length + (encFrame A fr).length + ((es.map (encInt A)).flatten).length := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  unfold SM.Cfg.size
+  have hsub : ({Stk.L, Stk.R, Stk.E} : Finset (Stk A)) ⊆ Finset.univ := Finset.subset_univ _
+  rw [← Finset.sum_subset hsub (f := fun k => (c.stk k).length) (by
+    intro k _ hk
+    cases k with
+    | inp => simp [h7]
+    | out => simp [h6]
+    | L => simp at hk
+    | R => simp at hk
+    | E => simp at hk
+    | W i => simp [h4 i]
+    | aL i => simp [(h5 i).1]
+    | aR i => simp [(h5 i).2])]
+  simp [h1, h2, h3]
+  omega
+
+/-- `c'` agrees with `c` except on `R`, `W 0`, `E`, which hold `r`, `w`, `e`. -/
+def Tri (c c' : MCfg A) (r w e : List (Sym A)) : Prop :=
+  c'.stk .R = r ∧ c'.stk (.W 0) = w ∧ c'.stk .E = e ∧
+    ∀ k, k ≠ .R → k ≠ .W 0 → k ≠ .E → c'.stk k = c.stk k
+
+theorem Tri.trans {c c₁ c₂ : MCfg A} {r w e r' w' e' : List (Sym A)} (h₁ : Tri c c₁ r w e)
+    (h₂ : Tri c₁ c₂ r' w' e') : Tri c c₂ r' w' e' :=
+  ⟨h₂.1, h₂.2.1, h₂.2.2.1, fun k a b d => by rw [h₂.2.2.2 k a b d, h₁.2.2.2 k a b d]⟩
+
+theorem Tri.refl (c : MCfg A) : Tri c c (c.stk .R) (c.stk (.W 0)) (c.stk .E) :=
+  ⟨rfl, rfl, rfl, fun _ _ _ _ => rfl⟩
+
+theorem RepE.ofTri {ctx : List (Sym A)} {fr fr' : Frame} {es es' : List ℤ} {c c' : MCfg A}
+    (h : RepE A ctx fr es c) {r w e : List (Sym A)} (ht : Tri c c' r w e)
+    (hr : r = encFrame A fr') (hw : w = []) (he : e = (es'.map (encInt A)).flatten) :
+    RepE A ctx fr' es' c' := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨t1, t2, t3, t4⟩ := ht
+  refine ⟨by rw [t1, hr], ?_, by rw [t3, he], ?_, ?_, ?_, ?_⟩
+  · rw [t4 .L (by simp) (by simp) (by simp), h2]
+  · intro i
+    by_cases hi : i = 0
+    · subst hi; rw [t2, hw]
+    · rw [t4 (.W i) (by simp) (by simpa using hi) (by simp), h4 i]
+  · intro i
+    rw [t4 (.aL i) (by simp) (by simp) (by simp), t4 (.aR i) (by simp) (by simp) (by simp)]
+    exact h5 i
+  · rw [t4 .out (by simp) (by simp) (by simp), h6]
+  · rw [t4 .inp (by simp) (by simp) (by simp), h7]
+
 end Compile
 
 end IntegerFactorization.Model
