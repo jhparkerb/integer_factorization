@@ -6052,6 +6052,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   linarith
 
 open Classical in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (column upper bound)**: for `(a, b) ∈ B*` and `g₀ ∈ I^{(s₀)}` with `q₀ ∤ g₀`,
 `gcd(g₀, a) ≤ B^{1/4}`, the valid `g₁ ∈ I^{(s₁)}` (a progression `c + q₀ k`) carry
 `∑_{g₁} Y_{a,b}(g₀, g₁) ≤ 2 |I^{(s₁)}| ν_{a,b}/q₀`: the symmetric window is controlled by
@@ -6147,13 +6148,13 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by
-    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-    exact exp_le_inv_1e5 (by nlinarith)
+    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+    exact exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   set K : ℝ := ((P.block s.2).card : ℝ) with hK
-  have hKq3 : (q : ℝ) * q * q ≤ K := by exact_mod_cast (hq3.trans hcardD)
+  have hKq3 : (q : ℝ) * q * q ≤ K := by rw [hK]; exact_mod_cast (hq3.trans hcardD)
   have hK0 : 0 ≤ K := Nat.cast_nonneg _
   -- the valid second coordinates
-  set V := (P.block s.2).filter (fun g1 => (q : ℤ) ∣ w.1 * g1 - w.2 * g0) with hV
+  set V := (P.block s.2).filter (fun g1 : ℕ => (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ)) with hV
   have hsumV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) = ∑ g1 ∈ V, P.Yab q s w (g0, g1) := by
     symm
     refine Finset.sum_subset (Finset.filter_subset _ _) ?_
@@ -6177,7 +6178,7 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
         (w.1 * c - w.2 * g0) + (q : ℤ) * (w.1 * k) := by push_cast; ring
     rw [e]
     exact dvd_add hc (dvd_mul_right _ _)
-  have hΣW : ∑ g1 ∈ W, P.Yab q s w (g0, g1) =
+  have hSigW : ∑ g1 ∈ W, P.Yab q s w (g0, g1) =
       ∑ k ∈ Finset.range (2 * R + 1), P.Yab q s w (g0, c + q * k) :=
     Finset.sum_image hinj
   have hVcls : V ⊆ (P.block s.2).filter (fun x => (x : ZMod q) = (c : ZMod q)) := by
@@ -6222,7 +6223,7 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     simpa using this
   have hqRr : (q : ℝ) * (2 * R + 1) ≤ K + q := by
     have h1 : q * (2 * R) ≤ (P.block s.2).card := hq2R.trans hcardD
-    have h2 : (q : ℝ) * (2 * R) ≤ K := by exact_mod_cast h1
+    have h2 : (q : ℝ) * (2 * R) ≤ K := by rw [hK]; exact_mod_cast h1
     linarith
   -- `q` is huge
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
@@ -6260,7 +6261,7 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
       ((((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) + m * t) : ℝ) with hT
   have hTle : T ≤ (1 + 4 * ε) * ((2 * (R : ℝ) + 1) * ν) := by nlinarith
   have hSV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) ≤ T + 3 := by
-    rw [hsumV, hsplit, hΣW, ← hweq]
+    rw [hsumV, hsplit, hSigW, ← hweq]
     linarith
   have hqT : (q : ℝ) * T ≤ (11 / 10) * ν * (K + q) := by
     have h1 := mul_le_mul_of_nonneg_left hTle hq0.le
@@ -6273,8 +6274,11 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
         _ ≤ (11 / 10) * ν * (K + q) := mul_le_mul_of_nonneg_left hqRr (by positivity)
     linarith
   rw [mul_div_assoc', le_div_iff₀ hq0]
-  have hνq : ν * q * 10 ^ 6 ≤ ν * K := by nlinarith
-  nlinarith [mul_le_mul_of_nonneg_right hSV hq0.le]
+  have hνq : ν * q * 10 ^ 6 ≤ ν * K := by
+    have := mul_le_mul_of_nonneg_left hqK hν0
+    linarith only [this]
+  have hKν0 : 0 ≤ ν * K := mul_nonneg hν0 (by linarith only [hqK, hq0])
+  linarith only [mul_le_mul_of_nonneg_right hSV hq0.le, hqT, hνq, hKν, hKν0]
 
 namespace Params
 
