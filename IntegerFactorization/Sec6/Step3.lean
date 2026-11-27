@@ -4,6 +4,7 @@ import IntegerFactorization.Sec4.Lemma43
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.IrredCount
 import IntegerFactorization.Sec6.TreeBal
+import IntegerFactorization.Sec6.IdealPar
 
 /-!
 # §6 Step 3, concrete steps (item T6.3, Pass 1 skeleton, D9)
@@ -3266,6 +3267,257 @@ theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.H
   unfold sqrtPoly
   rw [dif_pos hex] <;> rfl
 
+theorem Matches.fab_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F)
+    (a b : ℤ) : F.fab a b = C.f c a b := by
+  obtain ⟨hd, hc, -⟩ := h
+  unfold FormField.fab PolyCtx.f
+  rw [hd, Finset.sum_range]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hc i]
+
+theorem lvF_eq_lv (σ : Setup P) (ι : Side) (F : FormField) (hM : Matches σ.C (σ.X.vec ι) F)
+    {p : ℕ} (hp : p.Prime) (t : ℕ) (w : ℤ × ℤ) :
+    F.lvF p t w.1 w.2 = σ.X.lv ι p (t : ℤ) w := by
+  classical
+  have hfab : F.fab w.1 w.2 = σ.X.fs ι w := hM.fab_eq w.1 w.2
+  have hcd : F.cd = σ.X.cds ι := hM.cd_eq
+  unfold FormField.lvF DescCtx.lv
+  rw [hfab, hcd]
+  simp only [Int.cast_natCast]
+  split_ifs with h
+  · unfold padicValInt
+    exact (Nat.factorization_def _ hp).symm
+  · rfl
+
+theorem lval_eq_lv (σ : Setup P) (ι : Side) (p t : ℕ) (w : ℤ × ℤ) :
+    lval σ ι (p, t) w = σ.X.lv ι p (t : ℤ) w := by
+  classical
+  unfold lval DescCtx.lv
+  simp only [Int.cast_natCast]
+  rfl
+
+theorem sum_flatMap_map' {α β : Type*} (l : List α) (f : α → List β) (g : β → ℕ) :
+    ((l.flatMap f).map g).sum = (l.map fun a => ((f a).map g).sum).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [List.flatMap_cons, List.map_append, List.sum_append, ih]
+
+theorem even_list_sum (l : List ℕ) (h : ∀ x ∈ l, Even x) : Even l.sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.sum_cons]
+    exact (h a List.mem_cons_self).add (ih fun x hx => h x (List.mem_cons_of_mem _ hx))
+
+/-- Each accepted relation is balanced at every prime `p > B` (`TreePost`). -/
+theorem relation_even [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side)
+    (p : ℕ) (t : ℤ) (hp : p.Prime) (hpB : P.B < p) (hpc : ¬ (p : ℤ) ∣ σ.X.cds ι) :
+    Even (((sideList r ι).map fun y => σ.X.lv ι p t y.1).sum) := by
+  obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
+  subst hP
+  obtain ⟨A, B, trees⟩ := r
+  unfold sideList
+  dsimp only
+  rw [sum_flatMap_map']
+  refine even_list_sum _ fun z hz => ?_
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hz
+  have hbal := (h x hx).2.2 ι p t hp hpB hpc
+  have : Even ((if ι = .one then (DescCtx.mk C c₁ c₂).lv ι p t x.2.a0 else 0) +
+      (x.2.nodes.map fun nd => (DescCtx.mk C c₁ c₂).lv ι p t nd.a).sum) :=
+    Nat.even_iff.2 hbal
+  by_cases hι : ι = .one
+  · simp only [hι, if_true] at this
+    simp only [hι, if_true, List.map_append, List.sum_append, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, add_zero, List.map_map, Function.comp_def]
+    exact this
+  · simp only [hι, if_false, zero_add] at this
+    simp only [hι, if_false, List.map_append, List.sum_append, List.map_nil, List.sum_nil,
+      zero_add, List.map_map, Function.comp_def]
+    exact this
+
+/-- Entries of accepted relations: `gcd(a, b) = 1`, `f_ι(a, b) > 0`. -/
+theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side) :
+    ∀ y ∈ sideList r ι, Int.gcd y.1.1 y.1.2 = 1 ∧ 0 < σ.X.fs ι y.1 := by
+  intro y hy
+  unfold sideList at hy
+  obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
+  obtain ⟨h1, h2, -⟩ := h x hx
+  rcases List.mem_append.1 hy with hy | hy
+  · split_ifs at hy with hι
+    · rcases List.mem_singleton.1 hy with rfl
+      subst hι
+      exact ⟨h1.cop, h1.pos⟩
+    · exact absurd hy List.not_mem_nil
+  · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
+    exact ⟨(h2 nd hnd).cop, (h2 nd hnd).pos ι⟩
+
+theorem sideList_sign (r : PRel) (ι : Side) (hs : ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1) :
+    ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1 := hs
+
+theorem getD_append_k {α : Type*} (A f : List α) (d : α) (k n : ℕ) (hn : n = A.length + k) :
+    (A ++ f).getD n d = f.getD k d := by
+  subst hn
+  rw [List.getD_append_right _ _ _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+
+/-- The parity coordinate of a factor-base prime. -/
+theorem parity_fb (σ : Setup P) (ι : Side) (k : ℕ) (hk : k < (factorBase σ ι).length) :
+    ∃ n : ℕ, n < Drow σ ∧ ∀ r : PRel, (parity σ r).getD n 0 =
+      (((sideList r ι).map fun y => (lval σ ι ((factorBase σ ι)[k]) y.1 : ZMod 2)).sum) := by
+  cases ι with
+  | one =>
+    refine ⟨3 + (primesB (P := P)).length + k, ?_, fun r => ?_⟩
+    · unfold Drow; omega
+    · unfold parity
+      rw [List.getD_append, List.getD_append, List.getD_append, getD_append_k (k := k)]
+      · simp [List.getD_eq_getElem?_getD, hk]
+      all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
+        List.length_map, List.length_ofFn]; omega)
+  | two =>
+    refine ⟨3 + (primesB (P := P)).length + (factorBase σ .one).length + k, ?_, fun r => ?_⟩
+    · unfold Drow; omega
+    · unfold parity
+      rw [List.getD_append, List.getD_append, getD_append_k (k := k)]
+      · simp [List.getD_eq_getElem?_getD, hk]
+      all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
+        List.length_map, List.length_ofFn]; omega)
+
+theorem accepted_inv2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N)
+    (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
+    (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
+    (w : ZMod P.N) (r : PRel) (hs : (trialLaw σ w).Supp (.accept r)) : RelInv2 σ r := by
+  obtain ⟨wt, hwt⟩ := hs
+  exact inv_trialLaw2 σ hP hL hT hTr w _ hwt
+
+/-- The parity of the lengths of `Γ_{T_x,ι}` at a maximal ideal, from the descent invariants and
+the factor-base coordinates of the parity vector. -/
+theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
+    (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
+    (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
+    (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
+    (ι : Side) (F : FormField) (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
+    (x : Fin L.length → ZMod 2) (hx : ∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) :
+    ∃ (g : F.Kˣ), g ∈ F.VA' hF ∧ (g : F.K) = gamX F L x ι := by
+  classical
+  set ents : List ((ℤ × ℤ) × ℤ) := (rsOf L x).flatMap fun r => sideList r ι with hents
+  -- every relation in `T_x` comes from `L`
+  have hrs : ∀ r ∈ rsOf L x, ∃ z ∈ L, z.2 = r := by
+    intro r hr
+    rw [rsOf_eq_selL] at hr
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hr
+    exact ⟨z, mem_selL hz, rfl⟩
+  have hent : ∀ e ∈ ents, ∃ z ∈ L, e ∈ sideList z.2 ι := by
+    intro e he
+    obtain ⟨r, hr, he⟩ := List.mem_flatMap.1 he
+    obtain ⟨z, hz, rfl⟩ := hrs r hr
+    exact ⟨z, hz, he⟩
+  have hcop : ∀ e ∈ ents, Int.gcd e.1.1 e.1.2 = 1 := fun e he => by
+    obtain ⟨z, hz, hez⟩ := hent e he
+    exact (sideList_ok σ (hsel z hz).1 ι e hez).1
+  have hfs : ∀ e ∈ ents, 0 < σ.X.fs ι e.1 := fun e he => by
+    obtain ⟨z, hz, hez⟩ := hent e he
+    exact (sideList_ok σ (hsel z hz).1 ι e hez).2
+  have hpos : ∀ e ∈ ents, 0 < F.fab e.1.1 e.1.2 := fun e he => by
+    rw [hM.fab_eq]; exact hfs e he
+  have hsg : ∀ e ∈ ents, e.2 = 1 ∨ e.2 = -1 := fun e he => by
+    obtain ⟨z, hz, hez⟩ := hent e he
+    exact (hsel z hz).2 ι e hez
+  -- the product is nonzero
+  have hgx : gamX F L x ι = (ents.map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod :=
+    gamX_eq_flat F L x ι
+  have hne : gamX F L x ι ≠ 0 := by
+    rw [hgx]
+    apply List.prod_ne_zero
+    intro h0
+    obtain ⟨e, he, h0'⟩ := List.mem_map.1 h0
+    exact zpow_ne_zero _ (F.γK_ne_zero hF _ _ (hpos e he).ne') h0'
+  refine ⟨Units.mk0 _ hne, ?_, rfl⟩
+  -- membership in `V′_A`
+  have hmem : ∀ (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal),
+      (∀ p : ℕ, p.Prime → (p : monoOrder F.θ) ∈ 𝔭 → ¬ p ∣ F.cd.toNat) →
+        Even (lenK F.θ 𝔭 h𝔭.isPrime (gamX F L x ι)) := by
+    intro 𝔭 h𝔭 hc
+    obtain ⟨p, hp, hpm⟩ := exists_prime_mem F.θ 𝔭 h𝔭
+    have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
+    have hpc : ¬ (p : ℤ) ∣ F.cd := by
+      intro hd
+      apply hc p hp hpm
+      have : (p : ℤ) ∣ (F.cd.toNat : ℤ) := by rwa [Int.toNat_of_nonneg (by omega)]
+      exact_mod_cast this
+    rw [hgx]
+    rcases F.lenK_parity hF hp hpc 𝔭 h𝔭 hpm ents hcop hpos hsg with hev | ⟨t, htp, htroot, hev⟩
+    · exact hev
+    · have hsum : Even ((ents.map fun e => F.lvF p t e.1.1 e.1.2).sum) := by
+        -- `lvF = lv`
+        have hlv : (ents.map fun e => F.lvF p t e.1.1 e.1.2) =
+            ents.map fun e => σ.X.lv ι p (t : ℤ) e.1 :=
+          List.map_congr_left fun e _ => lvF_eq_lv σ ι F hM hp t e.1
+        rw [hlv, hents, sum_flatMap_map']
+        by_cases hpB : P.B < p
+        · refine even_list_sum _ fun z hz => ?_
+          obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hz
+          obtain ⟨z', hz', rfl⟩ := hrs r hr
+          have hcdι : σ.X.cds ι = F.cd := hM.cd_eq.symm
+          have hpc' : ¬ (p : ℤ) ∣ σ.X.cds ι := by rw [hcdι]; exact hpc
+          exact relation_even σ (hsel σ L hacc z' hz').1 ι p (t : ℤ) hp hpB hpc'
+        · -- a factor-base prime: the parity coordinate
+          have hpB' : p ≤ P.B := not_lt.1 hpB
+          have hftil : (p : ℤ) ∣ (σ.C.ftil (σ.X.vec ι)).eval (t : ℤ) := by
+            rw [← hM.ftil_eq]; exact htroot
+          have hmemfb : (p, t) ∈ factorBase σ ι := by
+            unfold factorBase
+            rw [Finset.mem_toList, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
+              Finset.mem_range]
+            have hcdι : cdS σ ι = F.cd := hM.cd_eq.symm
+            refine ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, hp, ?_, htp, hftil⟩
+            rw [hcdι]; exact hpc
+          obtain ⟨k, hk, hkeq⟩ := List.mem_iff_getElem.1 hmemfb
+          obtain ⟨n, hn, hcoord⟩ := parity_fb σ ι k hk
+          have h0 := hx ⟨n, hn⟩
+          have hV : ∀ r : Fin L.length, Vmat σ L r ⟨n, hn⟩ =
+              (((sideList (L[r]).2 ι).map fun y => (lval σ ι (p, t) y.1 : ZMod 2)).sum) := by
+            intro r
+            show (parity σ (L[r]).2).getD n 0 = _
+            rw [hcoord, hkeq]
+          simp only [hV] at h0
+          set f : PRel → ℤ := fun r' =>
+            (((sideList r' ι).map fun y => lval σ ι (p, t) y.1).sum : ℕ) with hf
+          have hfc : ∀ r', ((f r' : ℤ) : ZMod 2) =
+              ((sideList r' ι).map fun y => (lval σ ι (p, t) y.1 : ZMod 2)).sum := by
+            intro r'
+            simp only [hf, Int.cast_natCast, Nat.cast_list_sum, List.map_map, Function.comp_def]
+          have h1 := sum_sel L x f
+          simp only [hfc] at h1
+          rw [h0] at h1
+          have h2 : ((((rsOf L x).map f).sum : ℤ) : ZMod 2) = 0 := h1
+          have h3 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 h2
+          have h4 : Even ((((rsOf L x).map fun r' =>
+              ((sideList r' ι).map fun y => lval σ ι (p, t) y.1).sum)).sum) := by
+            have : (2 : ℤ) ∣ ((((rsOf L x).map fun r' =>
+              ((sideList r' ι).map fun y => lval σ ι (p, t) y.1).sum)).sum : ℕ) := by
+              have e : ((rsOf L x).map f).sum = (((rsOf L x).map fun r' =>
+                ((sideList r' ι).map fun y => lval σ ι (p, t) y.1).sum).sum : ℕ) := by
+                simp only [hf, Nat.cast_list_sum, List.map_map, Function.comp_def]
+              rw [← e]; exact_mod_cast h3
+            exact even_iff_two_dvd.2 (by exact_mod_cast this)
+          have hlvl : ∀ r' : PRel, ((sideList r' ι).map fun y => σ.X.lv ι p (t : ℤ) y.1) =
+              ((sideList r' ι).map fun y => lval σ ι (p, t) y.1) := fun r' =>
+            List.map_congr_left fun y _ => (lval_eq_lv σ ι p t y.1).symm
+          simp only [hlvl]
+          exact h4
+      have hev' : Even (((ents.map fun e => F.lvF p t e.1.1 e.1.2).sum : ℕ) : ℤ) := by
+        exact_mod_cast hsum
+      have := hev.add hev'
+      simpa using this
+  show (Units.mk0 _ hne : F.Kˣ) ∈ VA F.θ hF.1 F.cd.toNat
+  exact hmem
+
 /-- **T6.3 step (length bookkeeping, Lemma 5.1(1))**, part 1 (`paper.txt:3934–3948`). For a good
 setup, accepted relations and a `0/1` vector `x` in the kernel of the parity matrix, the product
 `Γ_{T_x,ι} = ∏_{m ∈ T_x} ∏_ν γ_ι(a_ν, b_ν)^{σ_ν}` of side `ι` is a unit of the form field `F`
@@ -3279,7 +3531,28 @@ theorem step_6_3_finish_VA : EvParams fun P =>
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
         ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
           ∃ (g : F.Kˣ), g ∈ F.VA' hF ∧ (g : F.K) = gamX F L x ι := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN hP
+    subst hPN
+    exact hL)
+  obtain ⟨N₂, h2⟩ := lemma_2_8_4
+  obtain ⟨N₃, h3⟩ := tuned_root_facts
+  refine ⟨max (max N₁ N₂) N₃, fun P hP hN hB σ hσ L hacc ι F hF hM x hx => ?_⟩
+  have hL : LargeN P.N := h1 P hP (by omega)
+  obtain ⟨-, halg, hroot, -⟩ := h2 P hP (by omega)
+  have hN0 : 0 < P.N := by have := hP.four_le_N; omega
+  haveI : NeZero P.N := ⟨by omega⟩
+  have hU := unitsOK_of_good hB hσ
+  have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
+  have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
+  have hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧
+      ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1 := by
+    intro z hz
+    obtain ⟨-, hs⟩ := hacc z hz
+    refine ⟨accepted_inv2 σ hP hL halg hroot z.1 z.2 hs, fun ι y hy => ?_⟩
+    exact (relInv_units_signs σ hU (accepted_inv hN0 σ hGb hT3 z.1 z.2 hs) ι y hy).2
+  exact finish_VA_core hP hL halg hroot σ L hsel ι F hF hM x hx
 
 /-- **T6.3 step (length bookkeeping, Lemma 5.1(3))**, part 2: the class of `Γ_{T_x,ι}` lies in
 the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
