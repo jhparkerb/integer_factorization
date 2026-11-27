@@ -22,6 +22,7 @@ Depth 1: `lemma_4_3` is proved from sorried skeleton steps `lemma_4_3_step_*`.
 namespace IntegerFactorization
 
 open Real
+open Classical
 
 /-- `z_{a,b} = (a g₁ − b g₀)/q₀` as a rational number. -/
 def zrat (q : ℕ) (g : ℕ × ℕ) (w : ℤ × ℤ) : ℚ := ((w.1 * g.2 - w.2 * g.1 : ℤ) : ℚ) / q
