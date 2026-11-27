@@ -989,7 +989,11 @@ theorem lemma_4_4_2_Z0_ne : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
     rw [h0, mul_zero] at hle
     linarith
 
-/-- **Direction for the first moment** (`paper.txt:3083–3086`): the vector
+/-- **WARNING (unsatisfiable as stated, see report)**: `ShiftOK` forces `T ≤ W/8` (as `linf v ≥ 1`
+since `v(a,b) = 1`), but `AP4aHyp` at `R = T`, `mAP = 3` forces `T ≥ z₀ L_N(1/3,−1/5)/12` with
+`z₀ ≈ M a^d ≥ M ≥ W`·(huge). The paper shifts by a random `∑ wₛ …` (`w ∈ [−W₀,W₀]^{n+1}`),
+not along one line.
+**Direction for the first moment** (`paper.txt:3083–3086`): the vector
 `v = ∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`) lies in `ker latHom`, has `∑ vᵢ aⁱ b^{d−i} = 1`, and for every
 `c̃` in the core, `z₀ = f_{c̃}(a)` and the window `T` satisfy the hypotheses of Lemma 3.5(4)(a). -/
 theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
