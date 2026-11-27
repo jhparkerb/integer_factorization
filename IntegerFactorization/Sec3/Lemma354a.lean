@@ -4245,7 +4245,7 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
   have hll0 : 0 ≤ log (log (P.N : ℝ)) := by have := hL.loglog; linarith
   have hllΛ : log (log (P.N : ℝ)) ≤ Lambda13 (P.N : ℝ) / 10 ^ 6 := by
     rw [le_div_iff₀ (by norm_num)]
-    nlinarith [mul_nonneg (sub_nonneg.2 hUU) hll0]
+    linarith only [mul_nonneg (sub_nonneg.2 hUU) hll0, hΛ]
   have hlogNle : log (P.N : ℝ) ≤ exp (Lambda13 (P.N : ℝ) / 2) := by
     calc log (P.N : ℝ) = exp (log (log (P.N : ℝ))) := (exp_log (by linarith)).symm
       _ ≤ _ := exp_le_exp.2 (by linarith)
@@ -4310,8 +4310,16 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
   -- the primitive character
   have hX2 : χ ≠ 1 ∧ (⟨χ.conductor, χ.primitiveCharacter⟩ : Σ r : ℕ, DirichletCharacter ℂ r) ∉
       Xheavy P.N y₁ := by
-    simp only [X2, X1, Xall, Finset.mem_filter, Finset.mem_univ, true_and] at hχ
-    exact ⟨hχ.1, fun h => hχ.2 ⟨hχ.1, h⟩⟩
+    have hχ' := hχ
+    simp only [X2, Finset.mem_filter] at hχ'
+    obtain ⟨hall, hn1⟩ := hχ'
+    have hne : χ ≠ 1 := by
+      have h := hall
+      simp only [Xall, Finset.mem_filter, Finset.mem_univ, true_and] at h
+      exact h
+    refine ⟨hne, fun h => hn1 ?_⟩
+    simp only [X1, Finset.mem_filter]
+    exact ⟨hall, h⟩
   have hr1 : χ.conductor ≠ 1 := fun h =>
     hX2.1 (DirichletCharacter.eq_one_iff_conductor_eq_one.2 h)
   have hr0 : χ.conductor ≠ 0 := DirichletCharacter.conductor_ne_zero χ
@@ -4338,7 +4346,7 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
       rw [Real.rpow_def_of_pos (show (0 : ℝ) < log (P.N : ℝ) by linarith)]
       refine exp_le_exp.2 ?_
       rw [le_div_iff₀ hu0pos]
-      nlinarith [mul_le_mul_of_nonneg_left huU hll0]
+      linarith only [mul_le_mul_of_nonneg_left huU hll0, hΛ, hL.lam]
     · -- not in `F_bad`
       have hmem : χ.conductor ∈ Finset.Ioc ⌊(y₁ : ℝ) ^ ((3 : ℝ) / 5)⌋₊ (QAP y₁ u₀) :=
         Finset.mem_Ioc.2 ⟨by omega, hrle⟩
