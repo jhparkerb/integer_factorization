@@ -5,6 +5,7 @@ import IntegerFactorization.Model.Compile.FramePass
 import IntegerFactorization.Model.Compile.ArrayPass
 import IntegerFactorization.Model.Compile.PopPass
 import IntegerFactorization.Model.Compile.OutPass
+import IntegerFactorization.Model.Compile.SkipPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -65,7 +66,7 @@ theorem exists_varCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (fr.getSc x :: es))
         (C * (fr.size + 1)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  exact exists_var_bound x
 
 /-- Replace the index `i` on top of the evaluation stack by entry `i` of array `arr`: one pass
 over the frame, counting down a copy of `i` (amortised `O(1)` per entry passed). -/
