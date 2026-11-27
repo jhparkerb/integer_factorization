@@ -1001,12 +1001,151 @@ theorem Eq_div_q_le {E q A : ℝ} (hq : 0 < q) (hAE : E ^ 2 / (110 * q) ≤ A) :
 /-- `s` is powerful: every prime dividing `s` divides it at least twice. -/
 def PowerfulNat (s : ℕ) : Prop := ∀ p : ℕ, p.Prime → p ∣ s → p ^ 2 ∣ s
 
+/-- Every powerful `s > 0` is `a³c²`. -/
+theorem powerful_decomp {s : ℕ} (hs : 0 < s) (h : PowerfulNat s) :
+    ∃ a c : ℕ, 0 < a ∧ 0 < c ∧ s = a ^ 3 * c ^ 2 := by
+  obtain ⟨a, b, hab, hsqf⟩ := Nat.sq_mul_squarefree s
+  have ha : a ≠ 0 := by rintro rfl; simp at hab; omega
+  have hb : b ≠ 0 := by rintro rfl; simp at hab; omega
+  have hpb : ∀ p, p.Prime → p ∣ a → p ∣ b := by
+    intro p hp hpa
+    by_contra hpb
+    have hps : p ∣ s := by rw [← hab]; exact Dvd.dvd.mul_left hpa _
+    have hp2 : p ^ 2 ∣ s := h p hp hps
+    rw [← hab] at hp2
+    have hcop : Nat.Coprime (p ^ 2) (b ^ 2) :=
+      Nat.Coprime.pow 2 2 ((Nat.Prime.coprime_iff_not_dvd hp).2 hpb)
+    have hpa2 : p ^ 2 ∣ a := hcop.dvd_of_dvd_mul_left hp2
+    have hu : IsUnit p := hsqf p (by rw [← sq]; exact hpa2)
+    exact hp.one_lt.ne' (Nat.isUnit_iff.1 hu)
+  have hadvb : a ∣ b := by
+    rw [← Nat.factorization_le_iff_dvd ha hb]
+    refine Finsupp.le_def.2 fun p => ?_
+    by_cases hp : p.Prime
+    · by_cases hpa : p ∣ a
+      · exact le_trans (Nat.Squarefree.factorization_le_one p hsqf)
+          (hp.factorization_pos_of_dvd hb (hpb p hp hpa))
+      · rw [Nat.factorization_eq_zero_of_not_dvd hpa]; exact Nat.zero_le _
+    · rw [Nat.factorization_eq_zero_of_non_prime _ hp]; exact Nat.zero_le _
+  obtain ⟨c, hc⟩ := hadvb
+  have hc0 : c ≠ 0 := by rintro rfl; simp at hc; exact hb hc
+  exact ⟨a, c, Nat.pos_of_ne_zero ha, Nat.pos_of_ne_zero hc0, by rw [← hab, hc]; ring⟩
+
+theorem key_ineq {x y : ℝ} (hx : 0 < x) (hxy : x < y) (h : y ^ 2 = x ^ 2 + 1) :
+    1 / (y ^ 2 * y) ≤ 2 / x - 2 / y := by
+  have hy : 0 < y := lt_trans hx hxy
+  have e : 2 / x - 2 / y - 1 / (y ^ 2 * y) = (2 * y ^ 3 - 2 * x * y ^ 2 - x) / (x * y ^ 3) := by
+    field_simp; ring
+  have h1 : (2 * y ^ 3 - 2 * x * y ^ 2 - x) * (x + y) = 2 * y ^ 2 - x ^ 2 - x * y := by
+    linear_combination (2 * y ^ 2) * h
+  have h2 : 0 ≤ 2 * y ^ 2 - x ^ 2 - x * y := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hxy.le) (by linarith : (0 : ℝ) ≤ 2 * y + x)]
+  have hnum : 0 ≤ 2 * y ^ 3 - 2 * x * y ^ 2 - x := by
+    by_contra hneg
+    push_neg at hneg
+    have := mul_neg_of_neg_of_pos hneg (by linarith : (0 : ℝ) < x + y)
+    linarith
+  have : 0 ≤ (2 * y ^ 3 - 2 * x * y ^ 2 - x) / (x * y ^ 3) :=
+    div_nonneg hnum (by positivity)
+  linarith
+
+theorem sum_inv_pow32_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc 1 (n + 1), 1 / ((a : ℝ) * Real.sqrt a) ≤
+      3 - 2 / Real.sqrt ((n : ℝ) + 1) := by
+  induction n with
+  | zero => norm_num
+  | succ n ih =>
+    rw [Finset.sum_Icc_succ_top (by omega)]
+    have e1 : (((n + 1 + 1 : ℕ) : ℝ)) = (n : ℝ) + 2 := by push_cast; ring
+    have e2 : (((n + 1 : ℕ) : ℝ)) + 1 = (n : ℝ) + 2 := by push_cast; ring
+    rw [e1, e2]
+    have hx : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by positivity)
+    have hxy : Real.sqrt ((n : ℝ) + 1) < Real.sqrt ((n : ℝ) + 2) :=
+      Real.sqrt_lt_sqrt (by positivity) (by linarith)
+    have hy2 : Real.sqrt ((n : ℝ) + 2) ^ 2 = Real.sqrt ((n : ℝ) + 1) ^ 2 + 1 := by
+      rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]; ring
+    have key := key_ineq hx hxy hy2
+    rw [Real.sq_sqrt (by positivity)] at key
+    linarith
+
 open Classical in
 /-- `#{s ≤ X powerful} ≤ 3 √X` (`paper.txt:2160`: every powerful integer is `u²v³`, so the count is
 at most `ζ(3/2) X^{1/2}`). -/
 theorem powerful_card_le (X : ℕ) :
     ((((Finset.Icc 1 X).filter PowerfulNat).card : ℕ) : ℝ) ≤ 3 * Real.sqrt X := by
-  sorry
+  rcases Nat.eq_zero_or_pos X with rfl | hX
+  · simp
+  obtain ⟨n, rfl⟩ : ∃ n, X = n + 1 := ⟨X - 1, by omega⟩
+  have hsub : (Finset.Icc 1 (n + 1)).filter PowerfulNat ⊆
+      (Finset.Icc 1 (n + 1)).biUnion (fun a =>
+        (((Finset.Icc 1 (n + 1)).filter fun c => a ^ 3 * c ^ 2 ≤ n + 1)).image
+          (fun c => a ^ 3 * c ^ 2)) := by
+    intro s hs
+    obtain ⟨hsI, hpow⟩ := Finset.mem_filter.1 hs
+    obtain ⟨h1, h2⟩ := Finset.mem_Icc.1 hsI
+    obtain ⟨a, c, ha, hc, hsac⟩ := powerful_decomp (by omega) hpow
+    have hA : a ≤ a ^ 3 := Nat.le_self_pow (by norm_num) a
+    have hA3 : a ^ 3 ≤ s := by
+      rw [hsac]
+      calc a ^ 3 = a ^ 3 * 1 := (mul_one _).symm
+        _ ≤ a ^ 3 * c ^ 2 := Nat.mul_le_mul_left _ (Nat.one_le_pow _ _ hc)
+    have hC : c ≤ c ^ 2 := Nat.le_self_pow (by norm_num) c
+    have hC2 : c ^ 2 ≤ s := by
+      rw [hsac]
+      calc c ^ 2 = 1 * c ^ 2 := (one_mul _).symm
+        _ ≤ a ^ 3 * c ^ 2 := Nat.mul_le_mul_right _ (Nat.one_le_pow _ _ ha)
+    exact Finset.mem_biUnion.2 ⟨a, Finset.mem_Icc.2 ⟨ha, by omega⟩,
+      Finset.mem_image.2 ⟨c, Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hc, by omega⟩,
+        by rw [← hsac]; exact h2⟩, hsac.symm⟩⟩
+  have hXr : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
+  have hper : ∀ a ∈ Finset.Icc 1 (n + 1),
+      ((((Finset.Icc 1 (n + 1)).filter fun c => a ^ 3 * c ^ 2 ≤ n + 1)).card : ℝ) ≤
+        Real.sqrt ((n + 1 : ℕ) : ℝ) * (1 / ((a : ℝ) * Real.sqrt a)) := by
+    intro a ha
+    have ha1 := (Finset.mem_Icc.1 ha).1
+    have hapos : (0 : ℝ) < a := by exact_mod_cast ha1
+    have hsa : 0 < Real.sqrt (a : ℝ) := Real.sqrt_pos.2 hapos
+    have hq : 0 < (a : ℝ) * Real.sqrt a := mul_pos hapos hsa
+    have hmem : ∀ c ∈ (Finset.Icc 1 (n + 1)).filter (fun c => a ^ 3 * c ^ 2 ≤ n + 1),
+        c ∈ Finset.Icc 1 ⌊Real.sqrt ((n + 1 : ℕ) : ℝ) / ((a : ℝ) * Real.sqrt a)⌋₊ := by
+      intro c hc
+      obtain ⟨hcI, hcle⟩ := Finset.mem_filter.1 hc
+      have hc1 := (Finset.mem_Icc.1 hcI).1
+      refine Finset.mem_Icc.2 ⟨hc1, Nat.le_floor ?_⟩
+      rw [le_div_iff₀ hq]
+      have hsq : ((c : ℝ) * ((a : ℝ) * Real.sqrt a)) ^ 2 = (a : ℝ) ^ 3 * (c : ℝ) ^ 2 := by
+        rw [mul_pow, mul_pow, Real.sq_sqrt hapos.le]; ring
+      have hle : (a : ℝ) ^ 3 * (c : ℝ) ^ 2 ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast hcle
+      have h0 : 0 ≤ (c : ℝ) * ((a : ℝ) * Real.sqrt a) := by positivity
+      have := Real.sqrt_le_sqrt (show ((c : ℝ) * ((a : ℝ) * Real.sqrt a)) ^ 2 ≤ ((n + 1 : ℕ) : ℝ) by
+        rw [hsq]; exact hle)
+      rwa [Real.sqrt_sq h0] at this
+    have hc1 := Finset.card_le_card (fun c hc => hmem c hc)
+    rw [Nat.card_Icc] at hc1
+    have hfl := Nat.floor_le (div_nonneg (Real.sqrt_nonneg ((n + 1 : ℕ) : ℝ)) hq.le)
+    have : (((Finset.Icc 1 (n + 1)).filter fun c => a ^ 3 * c ^ 2 ≤ n + 1).card : ℝ) ≤
+        ⌊Real.sqrt ((n + 1 : ℕ) : ℝ) / ((a : ℝ) * Real.sqrt a)⌋₊ := by
+      exact_mod_cast (by simpa using hc1)
+    calc _ ≤ _ := this
+      _ ≤ Real.sqrt ((n + 1 : ℕ) : ℝ) / ((a : ℝ) * Real.sqrt a) := hfl
+      _ = _ := by rw [mul_one_div]
+  have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+  have h2 : ((((Finset.Icc 1 (n + 1)).filter PowerfulNat).card : ℕ) : ℝ) ≤
+      ∑ a ∈ Finset.Icc 1 (n + 1), (((((Finset.Icc 1 (n + 1)).filter fun c =>
+        a ^ 3 * c ^ 2 ≤ n + 1)).image (fun c => a ^ 3 * c ^ 2)).card : ℝ) := by
+    exact_mod_cast h1
+  have h3 : ∑ a ∈ Finset.Icc 1 (n + 1), (((((Finset.Icc 1 (n + 1)).filter fun c =>
+        a ^ 3 * c ^ 2 ≤ n + 1)).image (fun c => a ^ 3 * c ^ 2)).card : ℝ) ≤
+      ∑ a ∈ Finset.Icc 1 (n + 1), Real.sqrt ((n + 1 : ℕ) : ℝ) * (1 / ((a : ℝ) * Real.sqrt a)) :=
+    Finset.sum_le_sum fun a ha =>
+      le_trans (by exact_mod_cast Finset.card_image_le) (hper a ha)
+  rw [← Finset.mul_sum] at h3
+  have hB := sum_inv_pow32_le n
+  have hpos : 0 ≤ 2 / Real.sqrt ((n : ℝ) + 1) := by positivity
+  have hs : 0 ≤ Real.sqrt ((n + 1 : ℕ) : ℝ) := Real.sqrt_nonneg _
+  have := mul_le_mul_of_nonneg_left (show ∑ a ∈ Finset.Icc 1 (n + 1), 1 / ((a : ℝ) * Real.sqrt a) ≤ 3
+    by linarith) hs
+  linarith
 
 open Classical in
 /-- `∑_{s > K powerful} 1/s ≤ 6 K^{-1/2}` (Abel summation from `powerful_card_le`). -/
