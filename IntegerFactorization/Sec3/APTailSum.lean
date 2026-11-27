@@ -316,4 +316,102 @@ theorem core_sum {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.gcd 
         mul_le_mul_of_nonneg_left (add_le_add hA hB) (by positivity)
     _ = _ := by field_simp
 
+theorem factorial_succ_le_pow (n : ℕ) : (n + 1).factorial ≤ (n + 1) ^ n := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    calc (k + 1 + 1).factorial = (k + 2) * (k + 1).factorial := Nat.factorial_succ _
+      _ ≤ (k + 2) * (k + 1) ^ k := Nat.mul_le_mul_left _ ih
+      _ ≤ (k + 2) * (k + 2) ^ k := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
+      _ = (k + 1 + 1) ^ (k + 1) := by ring
+
+/-- Numerical assembly of `core_sum` against the lower bound `ν ≥ Z^{4u₀−1}/(10 √u₀ (4u₀)!)`
+and `Z ≥ 1/(3 ln y)`. -/
+theorem core_numeric (u₀ u' : ℕ) (R Z L σ ν F lnN : ℝ) (hu₀ : 1 ≤ u₀) (hu' : u' ≤ 2 * u₀)
+    (hR : 1 ≤ R) (hL : 1 ≤ L) (hZ : 1 / (3 * L) ≤ Z) (hF : 0 < F) (hσ : 0 ≤ σ)
+    (hν : 1 / (10 * √u₀) * Z ^ (4 * u₀ - 1) / F ≤ ν) (hlog : 5 * u₀ * L ≤ lnN)
+    (hlN : 10 ^ 4 ≤ lnN) :
+    1 / (2 * R + 1) * ((u' + 1).factorial / F * (3 * R * σ *
+        ((4 * u₀ - 1 : ℕ) * Z ^ (4 * u₀ - 1 - u' - 1) + Z ^ (4 * u₀ - 1 - u')))) ≤
+      (3 * (u' + 1) * L) ^ u' * lnN ^ 3 * σ * ν := by
+  have hZ0 : 0 < Z := lt_of_lt_of_le (by positivity) hZ
+  obtain ⟨m, hm⟩ : ∃ m, 4 * u₀ - 1 - u' = m + 1 := ⟨4 * u₀ - 1 - u' - 1, by omega⟩
+  have hm2 : 4 * u₀ - 1 - u' - 1 = m := by omega
+  have hm3 : 4 * u₀ - 1 = m + 1 + u' := by omega
+  rw [hm2, hm]
+  rw [hm3] at hν
+  have hsq : (0 : ℝ) < √u₀ := Real.sqrt_pos.2 (by exact_mod_cast hu₀)
+  have hK : ((4 * u₀ - 1 : ℕ) : ℝ) ≤ 4 * u₀ := by
+    have : 4 * u₀ - 1 ≤ 4 * u₀ := Nat.sub_le _ _
+    exact_mod_cast this
+  have hK0 : (0 : ℝ) ≤ ((4 * u₀ - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+  -- `Z^m ≤ 3L Z^{m+1}`
+  have h1 : Z ^ m ≤ 3 * L * Z ^ (m + 1) := by
+    have : 1 ≤ 3 * L * Z := by
+      rw [div_le_iff₀ (by positivity)] at hZ; linarith
+    calc Z ^ m = 1 * Z ^ m := (one_mul _).symm
+      _ ≤ (3 * L * Z) * Z ^ m := mul_le_mul_of_nonneg_right this (by positivity)
+      _ = _ := by ring
+  have h2 : Z ^ (m + 1) ≤ (3 * L) ^ u' * Z ^ (m + 1 + u') := by
+    have : 1 ≤ ((3 * L) * Z) ^ u' := one_le_pow₀ (by
+      rw [div_le_iff₀ (by positivity)] at hZ; linarith)
+    calc Z ^ (m + 1) = 1 * Z ^ (m + 1) := (one_mul _).symm
+      _ ≤ ((3 * L) * Z) ^ u' * Z ^ (m + 1) := mul_le_mul_of_nonneg_right this (by positivity)
+      _ = _ := by rw [mul_pow]; ring
+  have h3 : Z ^ (m + 1 + u') ≤ 10 * √u₀ * F * ν := by
+    rw [div_le_iff₀ hF, one_div, inv_mul_eq_div, div_le_iff₀ (by positivity)] at hν
+    linarith
+  have hE : (4 * u₀ - 1 : ℕ) * Z ^ m + Z ^ (m + 1) ≤
+      (3 * L * (4 * u₀) + 1) * ((3 * L) ^ u' * (10 * √u₀ * F * ν)) := by
+    have e1 : ((4 * u₀ - 1 : ℕ) : ℝ) * Z ^ m + Z ^ (m + 1) ≤
+        (3 * L * ((4 * u₀ - 1 : ℕ) : ℝ) + 1) * Z ^ (m + 1) := by
+      nlinarith [mul_le_mul_of_nonneg_left h1 hK0]
+    refine e1.trans ?_
+    have e2 : Z ^ (m + 1) ≤ (3 * L) ^ u' * (10 * √u₀ * F * ν) :=
+      h2.trans (mul_le_mul_of_nonneg_left h3 (by positivity))
+    have e3 : 3 * L * ((4 * u₀ - 1 : ℕ) : ℝ) + 1 ≤ 3 * L * (4 * u₀) + 1 := by
+      nlinarith
+    exact mul_le_mul e3 e2 (by positivity) (by positivity)
+  have hfac : ((u' + 1).factorial : ℝ) ≤ ((u' + 1 : ℕ) : ℝ) ^ u' := by
+    exact_mod_cast factorial_succ_le_pow u'
+  have hR3 : 1 / (2 * R + 1) * (3 * R) ≤ 3 / 2 := by
+    rw [one_div, inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
+  have hnN : (0 : ℝ) ≤ ν := by
+    have : 0 ≤ 1 / (10 * √u₀) * Z ^ (m + 1 + u') / F := by positivity
+    linarith
+  -- the final constant
+  have hconst : 15 * √u₀ * (3 * L * (4 * u₀) + 1) ≤ lnN ^ 3 := by
+    have hu0N : (u₀ : ℝ) ≤ lnN := by nlinarith
+    have hsqu : √u₀ ≤ u₀ := by
+      have h1u : (1 : ℝ) ≤ u₀ := by exact_mod_cast hu₀
+      rw [Real.sqrt_le_left (by positivity)]
+      nlinarith
+    have hLu : 3 * L * (4 * u₀) ≤ 3 * lnN := by nlinarith
+    have h1u : (1 : ℝ) ≤ u₀ := by exact_mod_cast hu₀
+    nlinarith [sq_nonneg lnN]
+  have hpow : (3 * ((u' : ℝ) + 1) * L) ^ u' = ((u' : ℝ) + 1) ^ u' * (3 * L) ^ u' := by
+    rw [show 3 * ((u' : ℝ) + 1) * L = ((u' : ℝ) + 1) * (3 * L) by ring, mul_pow]
+  have hfac' : ((u' + 1).factorial : ℝ) ≤ ((u' : ℝ) + 1) ^ u' := by
+    exact_mod_cast hfac
+  set E : ℝ := ((4 * u₀ - 1 : ℕ) : ℝ) * Z ^ m + Z ^ (m + 1) with hEdef
+  have hE0 : 0 ≤ E := by positivity
+  have hmain : 1 / (2 * R + 1) * (((u' + 1).factorial : ℝ) / F * (3 * R * σ * E)) ≤
+      (3 / 2) * (((u' : ℝ) + 1) ^ u' / F) * σ *
+        ((3 * L * (4 * u₀) + 1) * ((3 * L) ^ u' * (10 * √u₀ * F * ν))) := by
+    calc 1 / (2 * R + 1) * (((u' + 1).factorial : ℝ) / F * (3 * R * σ * E))
+        = (1 / (2 * R + 1) * (3 * R)) * (((u' + 1).factorial : ℝ) / F) * σ * E := by ring
+      _ ≤ (3 / 2) * (((u' : ℝ) + 1) ^ u' / F) * σ *
+          ((3 * L * (4 * u₀) + 1) * ((3 * L) ^ u' * (10 * √u₀ * F * ν))) := by
+        gcongr
+  refine hmain.trans ?_
+  have hrest : 0 ≤ (3 * ((u' : ℝ) + 1) * L) ^ u' * σ * ν := by positivity
+  calc (3 / 2) * (((u' : ℝ) + 1) ^ u' / F) * σ *
+        ((3 * L * (4 * u₀) + 1) * ((3 * L) ^ u' * (10 * √u₀ * F * ν)))
+      = (15 * √u₀ * (3 * L * (4 * u₀) + 1)) *
+          ((3 * ((u' : ℝ) + 1) * L) ^ u' * σ * ν) := by
+        rw [hpow]; field_simp; ring
+    _ ≤ lnN ^ 3 * ((3 * ((u' : ℝ) + 1) * L) ^ u' * σ * ν) :=
+        mul_le_mul_of_nonneg_right hconst hrest
+    _ = _ := by ring
+
 end IntegerFactorization
