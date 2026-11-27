@@ -175,6 +175,9 @@ theorem Sset_succ_old {pl : ℕ → ℕ} {i : ℕ}
   · rintro ⟨⟨j, hj, rfl⟩, hq⟩
     exact ⟨⟨j, Or.inl hj, rfl⟩, hq⟩
 
+theorem Sset_subset (pl : ℕ → ℕ) (n i : ℕ) : Sset pl n i ⊆ n.primeFactors :=
+  fun _ hq => (Finset.mem_filter.1 hq).2
+
 theorem card_Sset_le (pl : ℕ → ℕ) (n i : ℕ) : (Sset pl n i).card ≤ i :=
   (Finset.card_filter_le _ _).trans (Finset.card_image_le.trans (by simp))
 
