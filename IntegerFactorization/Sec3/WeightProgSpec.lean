@@ -1500,6 +1500,53 @@ theorem out0_branch :
       · rw [hA]; exact tgt0 cx hAcc hOA hOB)
   exact (specSq h1 h2).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
 
+theorem out_spec :
+    Spec procs outS (Pf cx.Z cx.La fun ρ A => ρ 2 = cx.K ∧ PhiOut cx cx.K ρ A)
+      (Pf cx.Z cx.La (Tgt cx)) (5 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  have hcl := specCl (procs := procs) (Z := cx.Z) (La := cx.La)
+    (Φ := fun ρ A => ρ 2 = cx.K ∧ PhiOut cx cx.K ρ A)
+    (Ψ := fun ρ A => A = [] ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors) hZ (by
+      rintro ρ A hb ⟨h2, ⟨hA, h0, h1, h13⟩, hAcc⟩
+      rw [Sset_K] at hAcc
+      exact ⟨rfl, h0, h1, hAcc⟩)
+  have hC : Spec procs (.ite condB (.seq (.push 0 (C 1)) (.push 0 (.mul (.mul (C 4) (V 1)) (V 8))))
+      (.seq (.push 0 (C 0)) (.push 0 (C 1))))
+      (Pf cx.Z cx.La fun ρ A => (A = [] ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧
+        Acc cx ρ cx.n.primeFactors) ∧ evalE (enc ρ A) condA = 0)
+      (Pf cx.Z cx.La (Tgt cx)) (3 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+    have := specIt (procs := procs) (Z := cx.Z) (La := cx.La)
+      (Φ := fun ρ A => (A = [] ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors) ∧
+        evalE (enc ρ A) condA = 0) (Ψ := Tgt cx) (c := condB)
+      (s := .seq (.push 0 (C 1)) (.push 0 (.mul (.mul (C 4) (V 1)) (V 8))))
+      (t := .seq (.push 0 (C 0)) (.push 0 (C 1))) (Tb := 2 * Cs cx.Z cx.La) hZ hL
+      (by simp [condB, Small, LG.Small]) (by simp [condB, Expr.nodes]) ?_ ?_
+    · exact this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+    · refine (outB_branch (procs := procs) cx).mono ?_ (fun _ h => h) le_rfl le_rfl
+      rintro fr ⟨ρ, A, rfl, hb, ⟨⟨hA, h0, h1, hAcc⟩, hz⟩, hne⟩
+      exact ⟨ρ, A, rfl, hb, hA, h1, hAcc, (condB_ne cx ρ A h0 h1).1 hne⟩
+    · refine (out0_branch (procs := procs) cx).mono ?_ (fun _ h => h) le_rfl le_rfl
+      rintro fr ⟨ρ, A, rfl, hb, ⟨⟨hA, h0, h1, hAcc⟩, hz⟩, hB⟩
+      refine ⟨ρ, A, rfl, hb, hA, hAcc, ?_, ?_⟩
+      · intro hO; exact (by simpa [(condA_ne cx ρ A h1).2 hO] using hz : False)
+      · intro hO; exact (condB_ne cx ρ A h0 h1).2 hO hB
+  have hI := specIt (procs := procs) (Z := cx.Z) (La := cx.La)
+    (Φ := fun ρ A => A = [] ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors)
+    (Ψ := Tgt cx) (c := condA) (s := .seq (.push 0 (C 1)) (.push 0 (V 8)))
+    (t := .ite condB (.seq (.push 0 (C 1)) (.push 0 (.mul (.mul (C 4) (V 1)) (V 8))))
+      (.seq (.push 0 (C 0)) (.push 0 (C 1)))) (Tb := 3 * Cs cx.Z cx.La) hZ hL
+    (by simp [condA, Small, LG.Small]) (by simp [condA, Expr.nodes]) ?_ ?_
+  · have := specSq hcl hI
+    exact this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+  · refine (outA_branch (procs := procs) cx).mono ?_ (fun _ h => h) (by omega) le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, ⟨hA, h0, h1, hAcc⟩, hne⟩
+    exact ⟨ρ, A, rfl, hb, hA, h1, hAcc, (condA_ne cx ρ A h1).1 hne⟩
+  · refine hC.mono ?_ (fun _ h => h) le_rfl le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, h, hz⟩
+    exact ⟨ρ, A, rfl, hb, h, hz⟩
+
 end Out
 
 end IntegerFactorization.WP
