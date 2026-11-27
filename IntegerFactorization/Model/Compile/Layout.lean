@@ -1,4 +1,5 @@
 import IntegerFactorization.Model.Compile.Basic
+import IntegerFactorization.Model.Compile.SpKit
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -47,7 +48,12 @@ theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
 theorem exists_constCode (z : ℤ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (z :: es)) C (c.size + C) := by
-  sorry
+  refine ⟨pushList .E (encInt A z), 2 * (bitlen z + 1) + 1, fun ctx fr es c h => ?_⟩
+  refine (pushList_sp .E (encInt A z) c).mono (fun c' ⟨h1, _⟩ => ?_) (by rw [length_encInt])
+    (by rw [length_encInt]; omega)
+  refine h.setE h1 ?_
+  obtain ⟨_, _, h3, _⟩ := h
+  simp [h3]
 
 /-- Push scalar `x`: one pass over the frame (the seek charge) and back. -/
 theorem exists_varCode (x : ℕ) : ∃ (code : Code A) (C : ℕ),

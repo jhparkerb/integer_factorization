@@ -636,6 +636,60 @@ theorem moveAll_sp (src dst : Stk A) (hne : src ≠ dst) (ys : List (Sym A)) (c 
   exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
     (by omega) le_rfl
 
+
+/-! ### Pushing a constant list -/
+
+/-- Push the cells of `l` onto `k`, so that the first cell of `l` ends on top. -/
+def pushList (k : Stk A) : List (Sym A) → Code A
+  | [] => .op id
+  | x :: l => .seq (pushList k l) (.push k fun _ => x)
+
+theorem pushList_sp (k : Stk A) :
+    ∀ (l : List (Sym A)) (c : MCfg A), Sp A (pushList k l) c
+      (fun c' => c'.stk = Function.update c.stk k (l ++ c.stk k) ∧ c'.size = c.size + l.length)
+      (2 * l.length + 1) (c.size + l.length) := by
+  intro l
+  induction l with
+  | nil =>
+    intro c
+    refine (Sp.op id c).mono (fun c' h => ?_) le_rfl (by simp)
+    subst h
+    exact ⟨by simp, by simp⟩
+  | cons x l ih =>
+    intro c
+    have h1 := ih c
+    have h2 : Sp A (pushList k (x :: l)) c
+        (fun c' => c'.stk = Function.update c.stk k ((x :: l) ++ c.stk k) ∧
+          c'.size = c.size + (x :: l).length) (2 * l.length + 1 + 1 + 1)
+        (max (c.size + l.length) (c.size + l.length + 1)) :=
+      Sp.seq (T₁ := 2 * l.length + 1) (T₂ := 1) (S₂ := c.size + l.length + 1) h1
+        (fun c₁ ⟨h1a, h1b⟩ =>
+        (Sp.push' k (fun _ => x) c₁ (c.size + l.length + 1) (by omega)).mono
+          (fun c' hc' => by
+            subst hc'
+            have := size_push c₁ c₁.reg k x
+            refine ⟨?_, ?_⟩
+            · simp [h1a]
+            · simp only [List.length_cons]; omega) le_rfl le_rfl)
+    exact h2.mono (fun c' h => h) (by simp only [List.length_cons]; omega)
+      (by simp only [List.length_cons]; omega)
+
+
+/-! ### The invariant `RepE` -/
+
+theorem RepE.setE {ctx : List (Sym A)} {fr : Frame} {es : List ℤ} {c c' : MCfg A}
+    (h : RepE A ctx fr es c) {l : List (Sym A)} (hc : c'.stk = Function.update c.stk .E l)
+    {es' : List ℤ} (hl : l = (es'.map (encInt A)).flatten) : RepE A ctx fr es' c' := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [hc, h1]
+  · simp [hc, h2]
+  · simp [hc, hl]
+  · intro i; simp [hc, h4 i]
+  · intro i; simp [hc, h5 i]
+  · simp [hc, h6]
+  · simp [hc, h7]
+
 end Compile
 
 end IntegerFactorization.Model
