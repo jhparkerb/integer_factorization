@@ -162,43 +162,43 @@ theorem Params.two_G_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
         rw [e1]
         nlinarith
 
-/-- `|P₀(g₀, g₁)| ≥ Q₀/(3 ln Q₀) − 4 ln N − 4`, from C1. -/
-theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ g ∈ P.Gbox,
-    (P.Q0 : ℝ) / (3 * log P.Q0) - (4 * log P.N + 4) ≤ (P.rootPrimes g.1 g.2).card ∧
-    L13 P.N 2 ≤ P.Q0 := by
+/-- `L_N(1/3, 2) ≤ Q₀`. -/
+theorem Params.Q0_ge_L13 {P : Params} (hP : P.Spec) (hL : LargeN P.N) : L13 P.N 2 ≤ P.Q0 := by
+  have hlogN := hL.logN
+  obtain ⟨h160, hq1, hq2⟩ := Params.Q0_facts hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
+  rw [← exp_log hQ0pos]; unfold L13; apply exp_le_exp.2
+  have hU := hL.U
+  have hl := hL.lam
+  rw [e2] at hq1; nlinarith
+
+/-- The half-range primes number at least `Q₀/(3 ln Q₀)` (from the prime number theorem). -/
+theorem Params.halfPrimes_card_ge {P : Params} {x₀ : ℝ}
+    (hx₀ : ∀ x : ℝ, x₀ ≤ x → x / (3 * log x) ≤
+      (Nat.primeCounting ⌊x⌋₊ : ℝ) - Nat.primeCounting ⌊x / 2⌋₊) (hxQ : x₀ ≤ (P.Q0 : ℝ)) :
+    (P.Q0 : ℝ) / (3 * log P.Q0) ≤ P.halfPrimes.card := by
+  have := hx₀ (P.Q0 : ℝ) hxQ
+  have e : (P.halfPrimes.card : ℝ) =
+      (Nat.primeCounting P.Q0 : ℝ) - Nat.primeCounting (P.Q0 / 2) := by
+    simp only [Params.halfPrimes]
+    rw [card_Ioc_filter_prime (Nat.div_le_self _ _),
+      Nat.cast_sub (Nat.monotone_primeCounting (Nat.div_le_self _ _))]
+  rw [e]
+  have f1 : ⌊(P.Q0 : ℝ)⌋₊ = P.Q0 := Nat.floor_natCast _
+  have f2 : ⌊(P.Q0 : ℝ) / 2⌋₊ = P.Q0 / 2 := by
+    rw [show ((P.Q0 : ℝ) / 2) = ((P.Q0 : ℝ) / ((2 : ℕ) : ℝ)) by norm_num, Nat.floor_div_eq_div]
+  rwa [f1, f2] at this
+
+/-- Every half-range prime is a root prime or divides `3 N g₀ g₁` (at most `4 ln N + 4` of them). -/
+theorem Params.halfPrimes_card_le_root {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    {g : ℕ × ℕ} (hg : g ∈ P.Gbox) :
+    (P.halfPrimes.card : ℝ) ≤ (P.rootPrimes g.1 g.2).card + (4 * log P.N + 4) := by
   classical
-  obtain ⟨x₀, hx₀⟩ := Filter.eventually_atTop.1 (primeCounting_half_ge hPNT)
-  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N ∧ max x₀ 1 ≤ L13 P.N 2) (by
-    filter_upwards [eventually_LargeN, eventually_const_le_L13 (max x₀ 1) (δ := 2) (by norm_num)]
-      with N hL hx P hPN _
-    subst hPN
-    exact ⟨hL, hx⟩)
-  refine ⟨N₂, fun P hP hN g hg => ?_⟩
-  obtain ⟨hL, hx⟩ := h2 P hP hN
   have hlogN := hL.logN
   have hN0 : (0 : ℝ) < P.N := hL.N_pos
   have hl2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
   set H := P.halfPrimes
-  obtain ⟨h160, hq1, hq2⟩ := Params.Q0_facts hP hL
-  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
-  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
-  have hQ0L : L13 P.N 2 ≤ P.Q0 := by
-    rw [← exp_log hQ0pos]; unfold L13; apply exp_le_exp.2
-    have hU := hL.U
-    have hl := hL.lam
-    rw [e2] at hq1; nlinarith
-  refine ⟨?_, hQ0L⟩
-  have hHcard : (P.Q0 : ℝ) / (3 * log P.Q0) ≤ H.card := by
-    have := hx₀ (P.Q0 : ℝ) (le_trans (le_max_left _ _) (hx.trans hQ0L))
-    have e : (H.card : ℝ) = (Nat.primeCounting P.Q0 : ℝ) - Nat.primeCounting (P.Q0 / 2) := by
-      simp only [H, Params.halfPrimes]
-      rw [card_Ioc_filter_prime (Nat.div_le_self _ _),
-        Nat.cast_sub (Nat.monotone_primeCounting (Nat.div_le_self _ _))]
-    rw [e]
-    have f1 : ⌊(P.Q0 : ℝ)⌋₊ = P.Q0 := Nat.floor_natCast _
-    have f2 : ⌊(P.Q0 : ℝ) / 2⌋₊ = P.Q0 / 2 := by
-      rw [show ((P.Q0 : ℝ) / 2) = ((P.Q0 : ℝ) / ((2 : ℕ) : ℝ)) by norm_num, Nat.floor_div_eq_div]
-    rwa [f1, f2] at this
   have hN3 : 3 * P.N ≠ 0 := by have := hP.four_le_N; omega
   have hg0 : g.1 ≠ 0 ∧ g.2 ≠ 0 := by
     have hc := (Finset.mem_filter.1 hg).2.2
@@ -235,6 +235,34 @@ theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ 
     have l2 := log_le_log hg2' hg2
     have h0 : (0 : ℝ) ≤ ((3 * P.N * g.1 * g.2).primeFactors.card : ℝ) := by positivity
     nlinarith
+  linarith
+
+/-- `|P₀(g₀, g₁)| ≥ Q₀/(3 ln Q₀) − 4 ln N − 4`, from C1. -/
+theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ g ∈ P.Gbox,
+    (P.Q0 : ℝ) / (3 * log P.Q0) - (4 * log P.N + 4) ≤ (P.rootPrimes g.1 g.2).card ∧
+    L13 P.N 2 ≤ P.Q0 := by
+  classical
+  obtain ⟨x₀, hx₀⟩ := Filter.eventually_atTop.1 (primeCounting_half_ge hPNT)
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N ∧ max x₀ 1 ≤ L13 P.N 2) (by
+    filter_upwards [eventually_LargeN, eventually_const_le_L13 (max x₀ 1) (δ := 2) (by norm_num)]
+      with N hL hx P hPN _
+    subst hPN
+    exact ⟨hL, hx⟩)
+  refine ⟨N₂, fun P hP hN g hg => ?_⟩
+  obtain ⟨hL, hx⟩ := h2 P hP hN
+  have hlogN := hL.logN
+  have hN0 : (0 : ℝ) < P.N := hL.N_pos
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+  set H := P.halfPrimes
+  obtain ⟨h160, hq1, hq2⟩ := Params.Q0_facts hP hL
+  obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
+  have hQ0L : L13 P.N 2 ≤ P.Q0 := Params.Q0_ge_L13 hP hL
+  refine ⟨?_, hQ0L⟩
+  have hHcard : (P.Q0 : ℝ) / (3 * log P.Q0) ≤ H.card :=
+    Params.halfPrimes_card_ge hx₀ (le_trans (le_max_left _ _) (hx.trans hQ0L))
+  have c2 : (H.card : ℝ) ≤ (P.rootPrimes g.1 g.2).card + (4 * log P.N + 4) :=
+    Params.halfPrimes_card_le_root hP hL hg
   linarith
 
 /-! ### Skeleton steps of Lemma 4.3 -/
@@ -333,25 +361,12 @@ theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨h160, hq1, hq2⟩ := Params.Q0_facts hP hL
   obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
   have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
-  have hQ0L : L13 P.N 2 ≤ P.Q0 := by
-    rw [← exp_log hQ0pos]; unfold L13; apply exp_le_exp.2
-    have hU := hL.U
-    have hl := hL.lam
-    rw [e2] at hq1; nlinarith
+  have hQ0L : L13 P.N 2 ≤ P.Q0 := Params.Q0_ge_L13 hP hL
   have hQ0N : log (P.Q0 : ℝ) ≤ log P.N :=
     log_le_log hQ0pos (by exact_mod_cast Params.Q0_le_N)
   have hlQ0 : 0 < log (P.Q0 : ℝ) := log_pos (by linarith)
-  have hHcard : (P.Q0 : ℝ) / (3 * log P.Q0) ≤ H.card := by
-    have := hx₀ (P.Q0 : ℝ) (le_trans (le_max_left _ _) (hx.trans hQ0L))
-    have e : (H.card : ℝ) = (Nat.primeCounting P.Q0 : ℝ) - Nat.primeCounting (P.Q0 / 2) := by
-      simp only [H, Params.halfPrimes]
-      rw [card_Ioc_filter_prime (Nat.div_le_self _ _),
-        Nat.cast_sub (Nat.monotone_primeCounting (Nat.div_le_self _ _))]
-    rw [e]
-    have f1 : ⌊(P.Q0 : ℝ)⌋₊ = P.Q0 := Nat.floor_natCast _
-    have f2 : ⌊(P.Q0 : ℝ) / 2⌋₊ = P.Q0 / 2 := by
-      rw [show ((P.Q0 : ℝ) / 2) = ((P.Q0 : ℝ) / ((2 : ℕ) : ℝ)) by norm_num, Nat.floor_div_eq_div]
-    rwa [f1, f2] at this
+  have hHcard : (P.Q0 : ℝ) / (3 * log P.Q0) ≤ H.card :=
+    Params.halfPrimes_card_ge hx₀ (le_trans (le_max_left _ _) (hx.trans hQ0L))
   have hHbig : L13 P.N 2 / (3 * log P.N) ≤ H.card := by
     refine le_trans ?_ hHcard
     exact div_le_div₀ (by linarith) hQ0L (by positivity) (by linarith)
@@ -368,25 +383,10 @@ theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
     · refine Finset.mem_union_left _ ?_
       by_contra hQ
       exact hqa (Finset.mem_filter.2 ⟨hqH, hQ, h3⟩)
-  have hg0 : g.1 ≠ 0 ∧ g.2 ≠ 0 := by
-    have hc := (Finset.mem_filter.1 hg).2.2
-    have h4 := hP.four_le_N
-    constructor
-    · intro h; rw [h, zero_mul, Nat.coprime_zero_left] at hc; omega
-    · intro h; rw [h, mul_zero, Nat.coprime_zero_left] at hc; omega
-  have hX0 : 3 * P.N * g.1 * g.2 ≠ 0 :=
-    Nat.mul_ne_zero (Nat.mul_ne_zero hN3 hg0.1) hg0.2
-  have hsub2 : H ⊆ P.rootPrimes g.1 g.2 ∪ (3 * P.N * g.1 * g.2).primeFactors := by
-    intro q hqH
-    have hqp := (Finset.mem_filter.1 hqH).2
-    by_cases h3 : q ∣ 3 * P.N * g.1 * g.2
-    · exact Finset.mem_union_right _ (Nat.mem_primeFactors.2 ⟨hqp, h3, hX0⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hqH).1, hqp, h3⟩)
   have c1 : ((H \ P.admPrimes).card : ℝ) ≤ P.Qexc.card + (3 * P.N).primeFactors.card := by
     exact_mod_cast (Finset.card_le_card hsub1).trans (Finset.card_union_le _ _)
-  have c2 : (H.card : ℝ) ≤ (P.rootPrimes g.1 g.2).card + (3 * P.N * g.1 * g.2).primeFactors.card :=
-      by
-    exact_mod_cast (Finset.card_le_card hsub2).trans (Finset.card_union_le _ _)
+  have c2 : (H.card : ℝ) ≤ (P.rootPrimes g.1 g.2).card + (4 * log P.N + 4) :=
+    Params.halfPrimes_card_le_root hP hL hg
   -- sizes of the prime-factor sets
   have hl3 : log (3 : ℝ) ≤ 2 := by
     have := log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
@@ -395,22 +395,6 @@ theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
     push_cast at h
     rw [log_mul (by norm_num) hN0.ne'] at h
     have h0 : (0 : ℝ) ≤ ((3 * P.N).primeFactors.card : ℝ) := by positivity
-    nlinarith
-  have w2 : ((3 * P.N * g.1 * g.2).primeFactors.card : ℝ) ≤ 4 * log P.N + 4 := by
-    have h := card_primeFactors_mul_log_two_le (3 * P.N * g.1 * g.2)
-    have hgmem := (Finset.mem_filter.1 hg).1
-    simp only [Finset.mem_product, Finset.mem_Icc] at hgmem
-    have hG2 := Params.two_G_le hP hL
-    have hg1 : (g.1 : ℝ) ≤ 2 * P.G + 1 := by exact_mod_cast (show g.1 ≤ 2 * P.G + 1 by omega)
-    have hg2 : (g.2 : ℝ) ≤ 2 * P.G + 1 := by exact_mod_cast (show g.2 ≤ 2 * P.G + 1 by omega)
-    have hg1' : (0 : ℝ) < g.1 := by exact_mod_cast Nat.pos_of_ne_zero hg0.1
-    have hg2' : (0 : ℝ) < g.2 := by exact_mod_cast Nat.pos_of_ne_zero hg0.2
-    push_cast at h
-    rw [log_mul (by positivity) hg2'.ne', log_mul (by positivity) hg1'.ne',
-      log_mul (by norm_num) hN0.ne'] at h
-    have l1 := log_le_log hg1' hg1
-    have l2 := log_le_log hg2' hg2
-    have h0 : (0 : ℝ) ≤ ((3 * P.N * g.1 * g.2).primeFactors.card : ℝ) := by positivity
     nlinarith
   have hL0 : L13 P.N 0 = 1 := by simp [L13]
   rw [hL0, mul_one] at hK2
