@@ -1,5 +1,6 @@
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Params
+import IntegerFactorization.Prop25
 import IntegerFactorization.Sec3.Brun
 
 /-!
@@ -104,7 +105,8 @@ theorem sOf_cast (p : ℕ) [NeZero p] (a b : ℤ) :
 theorem ftil_eval₂ {R : Type*} [CommRing R] (ι : ℤ →+* R) (t : R) :
     F.ftil.eval₂ ι t =
       t ^ F.d + ∑ i ∈ Finset.range F.d, ι (F.c i * F.cd ^ (F.d - 1 - i)) * t ^ i := by
-  simp [FormField.ftil, Polynomial.eval₂_finset_sum]
+  simp only [FormField.ftil, eval₂_add, eval₂_X_pow, Polynomial.eval₂_finsetSum, eval₂_mul,
+    eval₂_C]
 
 /-- Homogenization: `b^n (tⁿ + ∑_{i<n} cᵢ tⁱ) = (b t)ⁿ + ∑_{i<n} cᵢ b^{n−i} (b t)ⁱ`. -/
 theorem hom_ident {R : Type*} [CommRing R] (n : ℕ) (cs : ℕ → R) (t b : R) :
@@ -188,8 +190,7 @@ theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
   have hsurj : Function.Surjective φ0 := by
     intro z
     refine ⟨Polynomial.C (z.val : ℤ), ?_⟩
-    rw [hφ0]
-    simp
+    rw [hφ0, Polynomial.eval_C, Int.cast_natCast, ZMod.natCast_zmod_val]
   set M : Ideal ℤ[X] := Ideal.span {Polynomial.C (p : ℤ), X - Polynomial.C (s : ℤ)} with hMdef
   have hM : RingHom.ker φ0 = M := by
     rw [hMdef]
@@ -197,7 +198,7 @@ theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
     · intro q hq
       rw [RingHom.mem_ker, hφ0] at hq
       obtain ⟨t, ht⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hq
-      have e := Polynomial.modByMonic_add_div q (Polynomial.monic_X_sub_C (s : ℤ))
+      have e := Polynomial.modByMonic_add_div q (X - Polynomial.C (s : ℤ))
       rw [Polynomial.modByMonic_X_sub_C_eq_C_eval, ht] at e
       rw [← e]
       refine Ideal.add_mem _ ?_ ?_
@@ -286,7 +287,7 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
       rw [← Polynomial.eval_map, ← hmin, ← hcp, Matrix.eval_charpoly,
         Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
     rw [hdet, F.ftil_eval₂, hn]
-    have h1 := F.hom_ident F.d (fun i => (algebraMap ℤ ℚ) (F.c i * F.cd ^ (F.d - 1 - i)))
+    have h1 := hom_ident F.d (fun i => (algebraMap ℤ ℚ) (F.c i * F.cd ^ (F.d - 1 - i)))
       ((((F.cd * a : ℤ) : ℚ) / b)) (b : ℚ)
     rw [hbt] at h1
     rw [h1]
@@ -310,15 +311,15 @@ theorem γ_cofactor (hF : F.Hyp) (a b : ℤ) :
   have hu : P.eval (((F.cd * a : ℤ) : monoOrder F.θ)) =
       ((F.cd ^ (F.d - 1) * F.fab a b : ℤ) : monoOrder F.θ) := by
     have h := congrArg (Int.cast : ℤ → monoOrder F.θ) (F.F_ca hd1 a b)
-    simpa [P, cs, Polynomial.eval_finset_sum] using h
+    simpa [P, cs, Polynomial.eval_finsetSum] using h
   have hv : P.eval ((b : monoOrder F.θ) * F.θA) = 0 := by
-    have h1 := F.hom_ident F.d cs F.θA (b : monoOrder F.θ)
+    have h1 := hom_ident F.d cs F.θA (b : monoOrder F.θ)
     have h2 : F.θA ^ F.d + ∑ i ∈ Finset.range F.d, cs i * F.θA ^ i = 0 := by
       have h3 := hroot
       rw [aeval_def, F.ftil_eval₂] at h3
       simpa [cs] using h3
     rw [h2, mul_zero] at h1
-    simp only [P, eval_add, eval_pow, eval_X, eval_finset_sum, eval_mul, eval_C]
+    simp only [P, eval_add, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C]
     exact h1.symm
   rw [hu, hv, sub_zero] at hg
   exact hg.symm
@@ -367,7 +368,7 @@ theorem sOf_root (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp 
   rw [hts] at hev
   have hroot : F.ftil.eval₂ (Int.castRingHom (ZMod p)) t = 0 := by
     rw [F.ftil_eval₂]
-    have h1 := F.hom_ident F.d (fun i => (((F.c i * F.cd ^ (F.d - 1 - i) : ℤ)) : ZMod p)) t
+    have h1 := hom_ident F.d (fun i => (((F.c i * F.cd ^ (F.d - 1 - i) : ℤ)) : ZMod p)) t
       ((b : ℤ) : ZMod p)
     have E : ((b : ℤ) : ZMod p) ^ F.d *
         (t ^ F.d + ∑ i ∈ Finset.range F.d,
@@ -480,7 +481,8 @@ theorem lemma_5_1_1 (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b 
     refine ⟨F.not_dvd_b a b hab hp hpc hpf, ?_⟩
     intro s₀ 𝔭₀
     -- UNCHECKED: `s₀`, `𝔭₀` are let-variables defeq to `F.sOf p a b`, `F.pOf p a b`
-    exact ⟨F.pOf_isMaximal hF a b hab hp hpc hpf, F.len_pOf hF a b hab hp hpc hpf _,
+    have h₀ := F.pOf_isMaximal hF a b hab hp hpc hpf
+    exact ⟨h₀, F.len_pOf hF a b hab hp hpc hpf h₀,
       fun 𝔭 h𝔭 hpm hne => lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
         (F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔭 h𝔭 hpm hne)⟩
 
@@ -601,9 +603,9 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     have e1 := mul_le_mul_of_nonneg_left hy3 hD0
     have e2 := mul_le_mul_of_nonneg_left (by linarith : 1 + log (P.M : ℝ) ≤ log (P.M : ℝ) + 8) hD0
     have e3 := mul_le_mul_of_nonneg_right hD3 (by linarith : (0 : ℝ) ≤ log (P.M : ℝ) + 8)
-    nlinarith
+    linarith
   have hterm2 : (P.d : ℝ) ≤ (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) := by
-    nlinarith [mul_le_mul_of_nonneg_left hm8 hD3pos]
+    linarith [mul_le_mul_of_nonneg_left hm8 hD3pos]
   have hsum : 2 * (P.d : ℝ) * logb 2 (X + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤
       7 * ((P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8)) := by linarith
   have hm9 : log (P.M : ℝ) + 8 ≤ 9 * Λ := by linarith
@@ -612,10 +614,15 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     mul_le_mul hU3 hm9 (by linarith) (by positivity)
   have hu2 : u = U ^ 2 * Λ1 := by rw [hu, hΛU]; ring
   have hUU : U ^ 2 * 10 ^ 4 ≤ u := by
-    rw [hu2]; nlinarith [mul_le_mul_of_nonneg_left hlam (sq_nonneg U)]
+    rw [hu2]; exact mul_le_mul_of_nonneg_left hlam (sq_nonneg U)
   have hu0 : 0 ≤ u := le_trans (by positivity) hUU
   have hU3Λ : U ^ 3 * (9 * Λ) = 9 * (U ^ 2 * u) := by rw [hu]; ring
-  nlinarith [mul_le_mul_of_nonneg_right hUU hu0, sq_nonneg u]
+  have h63 : 63 * U ^ 2 ≤ u := by linarith [sq_nonneg U]
+  have hfin : 7 * (U ^ 3 * (9 * Λ)) ≤ u ^ 2 := by
+    rw [hU3Λ]
+    have := mul_le_mul_of_nonneg_right h63 hu0
+    linarith
+  linarith
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
 theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
@@ -643,8 +650,9 @@ theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, 
     have hsum : 2 * (F.d : ℝ) * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd ≤
         2 * (F.d : ℝ) * logb 2 ((F.d : ℝ) ^ (3 * F.d) * (2 * (P.M : ℝ)) ^ (F.d ^ 2) + 4) + F.d +
           F.d * logb 2 (2 * (P.M : ℝ)) := by linarith
-    rw [hd] at hsum
-    exact hsum.trans hnum
+    refine hsum.trans ?_
+    rw [hd]
+    exact hnum
   exact hcard.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp)
 
 /-! ### Adleman quadratic characters -/
@@ -760,7 +768,7 @@ theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
   refine ⟨p %ₘ F.ftil, ?_, ?_⟩
   · have := degree_modByMonic_lt p F.ftil_monic
     rwa [F.ftil_degree] at this
-  · rw [aeval_modByMonic_eq_self_of_root F.ftil_monic hroot]; exact hp
+  · rw [aeval_modByMonic_eq_self_of_root hroot]; exact hp
 
 /-- `B_bit = ⌈4d³ log₂(2dM) + M_fac log₂(2N) + d log₂(2M)⌉`. -/
 noncomputable def Bbit (d M N Mfac : ℕ) : ℕ :=
