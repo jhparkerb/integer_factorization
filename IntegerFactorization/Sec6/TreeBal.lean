@@ -47,7 +47,8 @@ theorem DOut.all_seqList_par {β γ I : Type} (l : List γ) {f : γ → Dist (DO
     rw [List.map_append, List.sum_append, List.map_cons, List.sum_cons]
     omega
 
-theorem sum_indicator_nodup (l : List ℕ) (hl : l.Nodup) (p : ℕ) (φ : ℕ → Prop) (e : Prop) :
+theorem sum_indicator_nodup (l : List ℕ) (hl : l.Nodup) (p : ℕ) (φ : ℕ → Prop) (e : Prop)
+    [Decidable e] [DecidablePred φ] :
     (l.map fun p' => if e ∧ p = p' ∧ φ p' then 1 else 0).sum =
       if e ∧ p ∈ l ∧ φ p then 1 else 0 := by
   classical
@@ -341,9 +342,9 @@ theorem inv_nodeTrial2 (ι : Side) (j q rq : ℕ) (H : List HEntry) :
     (X.nodeTrial ι j q rq H).All (TAcc (X.NodeAcc ι j q rq)) := by
   classical
   unfold nodeTrial
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
@@ -371,9 +372,9 @@ theorem inv_rootTrial2 (q₀ : ℕ) :
     (X.rootTrial q₀).All (TAcc (fun x : (ℤ × ℤ) × ℤ => X.RootAcc2 q₀ x.1)) := by
   classical
   unfold rootTrial
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
@@ -413,7 +414,7 @@ theorem Side.eq_other_of_ne {s ι : Side} (h : s ≠ ι) : s = ι.other := by
   cases s <;> cases ι <;> simp_all [Side.other]
 
 theorem kids_sum (ι s : Side) (cps₁ cps₂ : List ℕ) (h₁ : cps₁.Nodup) (h₂ : cps₂.Nodup) (p : ℕ)
-    (φ : Side → ℕ → Prop) :
+    (φ : Side → ℕ → Prop) [∀ a b, Decidable (φ a b)] :
     ((((cps₁.map fun p' => (ι, p')) ++ (cps₂.map fun p' => (ι.other, p'))).map
         fun k : Side × ℕ => if s = k.1 ∧ p = k.2 ∧ φ k.1 k.2 then 1 else 0).sum) =
       if s = ι then (if True ∧ p ∈ cps₁ ∧ φ ι p then 1 else 0)
@@ -427,7 +428,8 @@ theorem kids_sum (ι s : Side) (cps₁ cps₂ : List ℕ) (h₁ : cps₁.Nodup) 
     have := Side.ne_other s
     simp [this]
   · have hs' := Side.eq_other_of_ne hs
-    simp [hs, hs']
+    have hne := (Side.ne_other ι).symm
+    simp [hs', hne]
 
 theorem mem_kids {ι : Side} {c₁ c₂ : List ℕ} {k : Side × ℕ}
     (h : k ∈ (c₁.map fun p => (ι, p)) ++ (c₂.map fun p => (ι.other, p))) :
@@ -502,13 +504,13 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   | succ fuel ih =>
     intro ι q rq H σ hq hqB hqQ
     unfold algNode
-    dsimp only
+    try dsimp only
     refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
     refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
     refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
     refine DOut.all_bindD' (Q := X.NodeAcc ι (X.C.P.bucket q) q rq)
       (all_trialLoop' _ (X.inv_nodeTrial2 _ _ _ _ _)) fun w hw => ?_
-    dsimp only
+    try dsimp only
     obtain ⟨j, hjJ, hjb⟩ := Params.exists_bucket hP hL hqB hqQ
     have hbk : X.C.P.bucket q = j := Params.bucket_eq hP hL hjJ hjb
     rw [hbk] at hw ⊢
@@ -568,7 +570,7 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
           · exact ((Nat.prime_dvd_prime_iff_eq hp'.1 hq).1 h) ▸ hqQ
           · exact (hsmC ι p (Nat.mem_primeFactors.2 ⟨hp'.1, h, by
               have := hCpos ι; omega⟩)).trans hycQ
-        · rw [Side.eq_other_of_ne hs] at hp ⊢
+        · rw [Side.eq_other_of_ne hs] at hp
           exact (hsm2 p hp).trans hycQ
     -- the children
     have hIH : ∀ k : Side × ℕ,
@@ -716,11 +718,11 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (X.descentTree q₀).All (OkAll X.TreePost) := by
   classical
   unfold descentTree
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine DOut.all_bindD' (Q := fun x : (ℤ × ℤ) × ℤ => X.RootAcc2 q₀ x.1)
     (all_trialLoop' _ (X.inv_rootTrial2 q₀)) fun x hx => ?_
-  dsimp only
+  try dsimp only
   obtain ⟨hwBq, -⟩ := Finset.mem_filter.1 hx.mem
   have hq₀' : X.C.P.Q0 < 2 * q₀ ∧ q₀ ≤ X.C.P.Q0 := by
     unfold Params.rootPrimes at hq₀
@@ -743,7 +745,7 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
         (OkAll (X.NodePost .one p (childRes p x.1))) := by
     intro p hp
     have hp' := mem_childPrimes.1 hp
-    exact X.inv_childGate _ _ (X.inv_algNode2 hP hL hT _ _ _ _ _ hp'.2.1
+    exact X.inv_childGate _ _ (X.inv_algNode2 hP hL hT _ _ _ _ _ _ hp'.2.1
       (Finset.mem_Ioc.1 hp'.1).1 (le_trans (Finset.mem_Ioc.1 hp'.1).2 hY2Q))
   refine DOut.all_bindD' (Dist.all_and_ok
     (DOut.all_seqList' (R := fun y : NodeRec => X.EntryOK y.a) _ fun k hk =>
@@ -790,18 +792,23 @@ variable {P : Params}
 /-- Every tree of an accepted relation satisfies the tree postcondition. -/
 def RelInv2 (σ : Setup P) (r : PRel) : Prop := ∀ x ∈ r.trees, σ.X.TreePost x.2
 
+/-- `Q` holds on every accepted trial outcome. -/
+def OutAcc {α : Type} (Q : α → Prop) : TrialOut α → Prop
+  | .accept a => Q a
+  | _ => True
+
 theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N)
     (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
     (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
-    (w : ZMod P.N) : (trialLaw σ w).All (TAcc (RelInv2 σ)) := by
+    (w : ZMod P.N) : (trialLaw σ w).All (OutAcc (RelInv2 σ)) := by
   classical
   obtain ⟨C, hP', c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP'
   unfold trialLaw
-  dsimp only
+  try dsimp only
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
