@@ -6623,13 +6623,13 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by
-    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-    exact exp_le_inv_1e5 (by nlinarith)
+    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+    exact exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   set K : ℝ := ((P.block s.2).card : ℝ) with hK
-  have hKq3 : (q : ℝ) * q * q ≤ K := by exact_mod_cast (hq3.trans hcardD)
+  have hKq3 : (q : ℝ) * q * q ≤ K := by rw [hK]; exact_mod_cast (hq3.trans hcardD)
   have hK0 : 0 ≤ K := Nat.cast_nonneg _
   -- the valid second coordinates
-  set V := (P.block s.2).filter (fun g1 => (q : ℤ) ∣ w.1 * g1 - w.2 * g0) with hV
+  set V := (P.block s.2).filter (fun g1 : ℕ => (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ)) with hV
   have hsumV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) = ∑ g1 ∈ V, P.Yab q s w (g0, g1) := by
     symm
     refine Finset.sum_subset (Finset.filter_subset _ _) ?_
@@ -6653,7 +6653,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
         (w.1 * c - w.2 * g0) + (q : ℤ) * (w.1 * k) := by push_cast; ring
     rw [e]
     exact dvd_add hc (dvd_mul_right _ _)
-  have hΣW : ∑ g1 ∈ W, P.Yab q s w (g0, g1) =
+  have hSigW : ∑ g1 ∈ W, P.Yab q s w (g0, g1) =
       ∑ k ∈ Finset.range (2 * R + 1), P.Yab q s w (g0, c + q * k) :=
     Finset.sum_image hinj
   have hVcls : V ⊆ (P.block s.2).filter (fun x => (x : ZMod q) = (c : ZMod q)) := by
@@ -6698,7 +6698,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     simpa using this
   have hqRr : (q : ℝ) * (2 * R + 1) ≤ K + q := by
     have h1 : q * (2 * R) ≤ (P.block s.2).card := hq2R.trans hcardD
-    have h2 : (q : ℝ) * (2 * R) ≤ K := by exact_mod_cast h1
+    have h2 : (q : ℝ) * (2 * R) ≤ K := by rw [hK]; exact_mod_cast h1
     linarith
   -- `q` is huge
   obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
@@ -6717,7 +6717,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     have h1 : ε * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ ε * ((q : ℝ) * q) :=
       mul_le_mul_of_nonneg_left hq2e hε0.le
     have h2 : exp 1 ≤ exp (-27 * P.llN ^ 2 + (36 * Lambda13 (P.N : ℝ) - 40)) :=
-      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', hL.loglog])
+      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', (show (105 : ℝ) ≤ P.llN from hL.loglog)])
     rw [exp_add] at h2
     have h3 := add_one_le_exp (1 : ℝ)
     rw [← hε] at h2
@@ -6733,7 +6733,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       rw [← exp_add]
       have h1 : exp 2 ≤ exp (-27 * P.llN ^ 2 + (36 * Lambda13 (P.N : ℝ) - 40 +
           -0.17 * Lambda13 (P.N : ℝ))) :=
-        exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', hL.loglog, hL.lam])
+        exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', (show (105 : ℝ) ≤ P.llN from hL.loglog), hL.lam])
       rw [exp_add, ← hε] at h1
       have h2 := add_one_le_exp (2 : ℝ)
       linarith
@@ -6750,7 +6750,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       ((((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) + m * t) : ℝ) with hT
   have hTle : T ≤ (1 + 4 * ε) * ((2 * (R : ℝ) + 1) * ν) := by nlinarith
   have hSV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) ≤ T + 3 := by
-    rw [hsumV, hsplit, hΣW, ← hweq]
+    rw [hsumV, hsplit, hSigW, ← hweq]
     linarith
   have hqT : (q : ℝ) * T ≤ (1 + 4 * ε) * ν * (K + q) := by
     have h1 := mul_le_mul_of_nonneg_left hTle hq0.le
