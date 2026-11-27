@@ -104,7 +104,8 @@ theorem sOf_cast (p : ℕ) [NeZero p] (a b : ℤ) :
 theorem ftil_eval₂ {R : Type*} [CommRing R] (ι : ℤ →+* R) (t : R) :
     F.ftil.eval₂ ι t =
       t ^ F.d + ∑ i ∈ Finset.range F.d, ι (F.c i * F.cd ^ (F.d - 1 - i)) * t ^ i := by
-  simp [FormField.ftil, Polynomial.eval₂_finset_sum]
+  simp only [FormField.ftil, eval₂_add, eval₂_X_pow, Polynomial.eval₂_finsetSum, eval₂_mul,
+    eval₂_C]
 
 /-- Homogenization: `b^n (tⁿ + ∑_{i<n} cᵢ tⁱ) = (b t)ⁿ + ∑_{i<n} cᵢ b^{n−i} (b t)ⁱ`. -/
 theorem hom_ident {R : Type*} [CommRing R] (n : ℕ) (cs : ℕ → R) (t b : R) :
@@ -188,8 +189,7 @@ theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
   have hsurj : Function.Surjective φ0 := by
     intro z
     refine ⟨Polynomial.C (z.val : ℤ), ?_⟩
-    rw [hφ0]
-    simp
+    rw [hφ0, Polynomial.eval_C, Int.cast_natCast, ZMod.natCast_zmod_val]
   set M : Ideal ℤ[X] := Ideal.span {Polynomial.C (p : ℤ), X - Polynomial.C (s : ℤ)} with hMdef
   have hM : RingHom.ker φ0 = M := by
     rw [hMdef]
@@ -197,7 +197,7 @@ theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
     · intro q hq
       rw [RingHom.mem_ker, hφ0] at hq
       obtain ⟨t, ht⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hq
-      have e := Polynomial.modByMonic_add_div q (Polynomial.monic_X_sub_C (s : ℤ))
+      have e := Polynomial.modByMonic_add_div q (X - Polynomial.C (s : ℤ))
       rw [Polynomial.modByMonic_X_sub_C_eq_C_eval, ht] at e
       rw [← e]
       refine Ideal.add_mem _ ?_ ?_
@@ -286,7 +286,7 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
       rw [← Polynomial.eval_map, ← hmin, ← hcp, Matrix.eval_charpoly,
         Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
     rw [hdet, F.ftil_eval₂, hn]
-    have h1 := F.hom_ident F.d (fun i => (algebraMap ℤ ℚ) (F.c i * F.cd ^ (F.d - 1 - i)))
+    have h1 := hom_ident F.d (fun i => (algebraMap ℤ ℚ) (F.c i * F.cd ^ (F.d - 1 - i)))
       ((((F.cd * a : ℤ) : ℚ) / b)) (b : ℚ)
     rw [hbt] at h1
     rw [h1]
@@ -310,15 +310,15 @@ theorem γ_cofactor (hF : F.Hyp) (a b : ℤ) :
   have hu : P.eval (((F.cd * a : ℤ) : monoOrder F.θ)) =
       ((F.cd ^ (F.d - 1) * F.fab a b : ℤ) : monoOrder F.θ) := by
     have h := congrArg (Int.cast : ℤ → monoOrder F.θ) (F.F_ca hd1 a b)
-    simpa [P, cs, Polynomial.eval_finset_sum] using h
+    simpa [P, cs, Polynomial.eval_finsetSum] using h
   have hv : P.eval ((b : monoOrder F.θ) * F.θA) = 0 := by
-    have h1 := F.hom_ident F.d cs F.θA (b : monoOrder F.θ)
+    have h1 := hom_ident F.d cs F.θA (b : monoOrder F.θ)
     have h2 : F.θA ^ F.d + ∑ i ∈ Finset.range F.d, cs i * F.θA ^ i = 0 := by
       have h3 := hroot
       rw [aeval_def, F.ftil_eval₂] at h3
       simpa [cs] using h3
     rw [h2, mul_zero] at h1
-    simp only [P, eval_add, eval_pow, eval_X, eval_finset_sum, eval_mul, eval_C]
+    simp only [P, eval_add, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C]
     exact h1.symm
   rw [hu, hv, sub_zero] at hg
   exact hg.symm
@@ -367,7 +367,7 @@ theorem sOf_root (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp 
   rw [hts] at hev
   have hroot : F.ftil.eval₂ (Int.castRingHom (ZMod p)) t = 0 := by
     rw [F.ftil_eval₂]
-    have h1 := F.hom_ident F.d (fun i => (((F.c i * F.cd ^ (F.d - 1 - i) : ℤ)) : ZMod p)) t
+    have h1 := hom_ident F.d (fun i => (((F.c i * F.cd ^ (F.d - 1 - i) : ℤ)) : ZMod p)) t
       ((b : ℤ) : ZMod p)
     have E : ((b : ℤ) : ZMod p) ^ F.d *
         (t ^ F.d + ∑ i ∈ Finset.range F.d,
