@@ -18,7 +18,7 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-theorem f_add (c h : C.Vec) (a b : ℤ) :
+theorem f_add_homEval (c h : C.Vec) (a b : ℤ) :
     C.f (c + h) a b = C.f c a b + 3 * homEval h (a, b) := by
   unfold f homEval coeff
   simp only [Pi.add_apply]
@@ -43,7 +43,7 @@ theorem mem_pts {r : ℕ} {s : Fin V.R} : s ∈ V.pts r ↔ (s : ℕ) < r := by
   simp [pts]
 
 theorem E_add (c h : C.Vec) (s : Fin V.R) : V.E (c + h) s = V.E c s + 3 * homEval h (V.v s) :=
-  C.f_add c h _ _
+  C.f_add_homEval c h _ _
 
 /-- The kernel parametrization `T_V` for the first `r` points. -/
 noncomputable abbrev Tr (r : ℕ) : (Fin (C.d + 1 - (V.pts r).card) → ℤ) →+ C.Vec :=
@@ -122,7 +122,7 @@ theorem opt_iff (hV : V.Hyp) {r : ℕ} (hr : r ≤ V.R) (hrd : r ≤ C.d) (hQ0 :
           ∑ j, u j * (rq : ℤ) ^ (j : ℕ)) := by
       intro u
       simp only [OptCond, hopt]
-      rw [C.f_add, V.homEval_Tr_one hV hr hrd]
+      rw [C.f_add_homEval, V.homEval_Tr_one hV hr hrd]
       constructor
       · intro h
         have := dvd_sub h hc0
