@@ -1,5 +1,6 @@
 import IntegerFactorization.Model.Hoare
 import IntegerFactorization.Model.Prob
+import IntegerFactorization.Model.Compile.Resample
 
 /-!
 # The `LawSpec` bridge from `Prog` to `Dist` (T0.2 / P2)
@@ -69,10 +70,27 @@ noncomputable def outSpace (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (f
 (the measure-preserving reindexing behind compositional `LawSpec`). -/
 def coinShift (n : ℕ) (ω : ℕ → Bool) : ℕ → Bool := fun k => ω (k + n)
 
-/-- `coinMeasure` is preserved by dropping a fixed-length prefix of coins. -/
+/-- The constant selection `j ↦ j + n`: dropping a fixed prefix of `n` coins is the special case of
+the general optional-skipping selection in which the skip pattern does not depend on the coins. -/
+def constShiftSel (n : ℕ) : (ℕ → Bool) → ℕ → ℕ := fun _ j => j + n
+
+/-- The constant prefix-drop is a `Selection`: strictly increasing, and (not depending on `ω`)
+trivially predictable. -/
+theorem constShiftSel_isSelection (n : ℕ) : Selection (constShiftSel n) where
+  mono _ := by intro a b hab; exact Nat.add_lt_add_right hab n
+  pred _ _ _ _ := rfl
+
+/-- `coinShift n` *is* the selection map of `constShiftSel n`. -/
+theorem coinShift_eq_select (n : ℕ) : coinShift n = select (constShiftSel n) := rfl
+
+/-- `coinMeasure` is preserved by dropping a fixed-length prefix of coins. **Derived** from the one
+shared coin-reindexing lemma `coinMeasure_map_select` (Resample.lean) by specializing it to the
+constant selection `constShiftSel n`: ProbHoare and the compile layer now share a single
+measure-theoretic obligation instead of two. -/
 theorem coinMeasure_coinShift (n : ℕ) :
     Measure.map (coinShift n) coinMeasure = coinMeasure := by
-  sorry
+  rw [coinShift_eq_select]
+  exact coinMeasure_map_select (constShiftSel_isSelection n)
 
 /-! ### The bridge relation -/
 
@@ -93,29 +111,45 @@ structure LawSpec {α : Type} (procs : List Stmt) (s : Stmt) (fr : Frame) (proj 
 
 /-! ### Realization rules (mirror the `Dist` monad) -/
 
-/-- `coin x` realizes `Dist.bernoulli (1/2)` on the drawn bit (`true ↦ scalar x = 1`). -/
+/-- `coin x` realizes `Dist.bernoulli (1/2)` on the drawn bit. **Round-1 typing fix.** The round-1
+statement projected to `o.fr.getSc x = 1 : Prop` while naming the law `Dist.map (· = true) …`, which
+elaborates to `Dist Prop` — an unusable `α`. The intended law is the `Bool`-valued Bernoulli and the
+projection is the decidable drawn bit `decide (o.fr.getSc x = 1) : Bool`. -/
 theorem lawSpec_coin (procs : List Stmt) (x : ℕ) (fr : Frame) :
-    LawSpec procs (.coin x) fr (fun o => o.fr.getSc x = 1)
-      (Dist.map (· = true) (Dist.bernoulli (1 / 2))) (fr.size + 1) (max fr.size (fr.setSc x 1).size)
-      := by
+    LawSpec procs (.coin x) fr (fun o => decide (o.fr.getSc x = 1))
+      (Dist.bernoulli (1 / 2)) (fr.size + 1) (max fr.size (fr.setSc x 1).size) := by
   sorry
 
-/-- A deterministic (coin-free) statement with a `Spec` realizes a point mass on its result frame
-projection. Bridges the Hoare layer into the probabilistic one. -/
-theorem lawSpec_of_spec {procs : List Stmt} {s : Stmt} {fr0 : Frame} {Q : Frame → Prop}
-    {T S : ℕ} {proj : Outcome → α} (h : Spec procs s (fun fr => fr = fr0) Q T S)
-    (o₀ : Outcome) (ho : ∀ ω, execRun procs ω s fr0 0 = some o₀) :
+/-- A deterministic (coin-free) statement whose run is the *same* outcome `o₀` on every coin stream
+realizes a point mass. **Round-1 redundancy fix.** The round-1 version additionally took a full
+`Spec procs s (· = fr0) Q T S`; but given `ho` (the run is constantly `o₀`), the outcome, its time
+and its space are already pinned, so the `Spec` and its postcondition `Q` were dead hypotheses. We
+keep only `ho` and the two bounds (now in `ℝ≥0∞`, matching `LawSpec`). The `Spec ⟹ ho` direction
+(coin-freeness forces determinism across `ω`) is a separate obligation, to be supplied by a
+coin-free predicate on `Stmt`. -/
+theorem lawSpec_of_spec {procs : List Stmt} {s : Stmt} {fr0 : Frame} {proj : Outcome → α}
+    (o₀ : Outcome) (ho : ∀ ω, execRun procs ω s fr0 0 = some o₀) {T S : ℝ≥0∞}
+    (hT : (o₀.time : ℝ≥0∞) ≤ T) (hS : (o₀.space : ℝ≥0∞) ≤ S) :
     LawSpec procs s fr0 proj (Dist.pure (proj o₀)) T S := by
   sorry
 
 /-- `seq` realizes `Dist.bind`: the law of `s; t` is `d >>= k` where `k a` is the law of `t`
-started from the frame `a` leaves. Time adds (in expectation), space maxes. The additional
-hypothesis is the coin-shift invariance `coinMeasure_coinShift`. -/
-theorem lawSpec_seq {procs : List Stmt} {s t : Stmt} {fr : Frame} {proj : Outcome → α}
+started from the frame `a` leaves. Time adds (in expectation), space maxes. The compositional proof
+uses the coin-shift invariance `coinMeasure_coinShift`.
+
+**Round-1 fixes.**
+* *Support restriction.* Round 1 required `ht` for **every** `a : α`, i.e. a `LawSpec` for `t` from
+  the frame `projf a` even for values `a` that `s` never produces. That is unprovable (unreachable
+  frames carry no bound) and too strong to use. We restrict `ht` to the support `d.Supp a`; since
+  the real expected time is `Ts + ∫ time_t(a) d(a)` and the uniform-on-support bound `Tt` dominates
+  the integrand on a mass-one measure, the conclusion `Ts + Tt` still holds.
+* *Dead parameter.* The round-1 `proj : Outcome → α` was never used (the conclusion projects with
+  `projt`); removed. -/
+theorem lawSpec_seq {procs : List Stmt} {s t : Stmt} {fr : Frame}
     {d : Dist α} {projf : α → Frame} {k : α → Dist β} {projt : Outcome → β}
     {Ts Tt Ss St : ℝ≥0∞}
     (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
-    (ht : ∀ a, LawSpec procs t (projf a) projt (k a) Tt St) :
+    (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) Tt St) :
     LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + Tt) (max Ss St) := by
   sorry
 
@@ -126,9 +160,16 @@ theorem lawSpec_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame}
     LawSpec procs (.ite c s t) fr proj d (fr.size + 1 + costE fr c + T) (max fr.size S) := by
   sorry
 
-/-- `call` realizes the image of the callee's law under the return-frame map. `Fo` bounds the
-size of every final callee frame (charged by the copy-back), `Fr` the size of every resulting
-caller frame. -/
+/-- `call` realizes the image of the callee's law under the return-frame map.
+
+**Copy-back charge (round-1 review).** The time bound reads
+`fr.size + 1` (seek) `+ (calleeFrame …).size` (copy-in) `+ Fo` (copy-back) `+ Tc` (callee). This is
+exactly the deterministic `spec_call` charge `fr.size + 1 + (calleeFrame …).size + o.size + Tc` with
+the random final-callee-frame size `o.size` replaced by its bound `Fo`: `hFo : dc.All (·.size
+≤ Fo)` bounds `o.size` on the support of the callee's final-frame law `dc`, and `dc` has mass one
+(from `hcallee.valid`), so `E[o.size] ≤ Fo`; the copy-back is therefore charged, not dropped. `Fr`
+(via `hFr`) bounds the resulting caller frame for the space max. Both `hFo`/`hFr` are
+support-restricted (`Dist.All` ranges over atoms), consistent with `lawSpec_seq`. -/
 theorem lawSpec_call {procs : List Stmt} {p : ℕ} {args arrArgs rets arrRets : List ℕ} {fr : Frame}
     {proj : Frame → α} {dc : Dist Frame} {Tc Sc : ℝ≥0∞} {Fo Fr : ℕ}
     (hcallee : LawSpec procs (procs.getD p .skip) (calleeFrame fr args arrArgs)
@@ -139,6 +180,40 @@ theorem lawSpec_call {procs : List Stmt} {p : ℕ} {args arrArgs rets arrRets : 
       (fun o => proj o.fr) (dc.map fun c => proj (retFrame fr c rets arrRets))
       (fr.size + 1 + (calleeFrame fr args arrArgs).size + Fo + Tc)
       (max (fr.size + Sc) Fr) := by
+  sorry
+
+/-! ### `while` rules (Task 3: Wald for random iteration counts, counted-invariant for caps)
+
+Round 1 stated no `while` rule. Two regimes occur in `factorProgram`:
+* **Runtime caps** — `Ttry`, `⌈3 ln N⌉`, `M_cap` — are computed iteration bounds; the loop is a
+  capped rejection scheme and its law is `Prob.cappedLoop` (tail mass on the default), evaluated by
+  `Prob.capped_exact`. This is `lawSpec_while_counted`.
+* **Expected cost** of a geometric number of i.i.d. trials to the first success is Wald's `1/q`
+  (`Prob.wald_capped`). This is `lawSpec_while_wald`, used by `step_6_4_singleSplit`.
+Both are skeletons: the precise coupling of the guard `c` to the accept predicate is in the
+docstrings and deferred; the body is given a uniform per-iteration `LawSpec`. -/
+
+/-- **Counted-invariant `while` rule (hard iteration cap).** If the body realizes one trial with
+value-law `base` uniformly from any frame, and the guard `c` re-enters exactly while the accept
+predicate `acc` fails and enforces a hard cap of `cap` iterations, then `.while c body` realizes the
+capped rejection law `Prob.cappedLoop base acc dflt cap`, halting on every coin stream, with time
+`≤ cap · Tstep` and space `≤ Sstep`. -/
+theorem lawSpec_while_counted {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
+    {proj : Outcome → α} (cap : ℕ) (base : Dist α) (acc : α → Prop) (dflt : α)
+    {Tstep Sstep : ℝ≥0∞}
+    (hstep : ∀ fr', LawSpec procs body fr' proj base Tstep Sstep) :
+    LawSpec procs (.while c body) fr proj (Prob.cappedLoop base acc dflt cap)
+      (cap * Tstep) Sstep := by
+  sorry
+
+/-- **Wald `while` rule (random iteration count).** If the body realizes a single trial with law `d`
+uniformly from any entry frame, and each trial exits (accepts) with probability `≥ q > 0`, then the
+loop halts a.s. after a geometric number of trials, with expected time `≤ Tstep / q`. -/
+theorem lawSpec_while_wald {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
+    {proj : Outcome → α} {d : Dist α} {Tstep Sstep : ℝ≥0∞} {q : ℝ}
+    (hq : 0 < q) (hqle : q ≤ 1) (accept : α → Prop) (hsucc : q ≤ d.prob accept)
+    (hstep : ∀ fr', LawSpec procs body fr' proj d Tstep Sstep) :
+    LawSpec procs (.while c body) fr proj d (Tstep / ENNReal.ofReal q) Sstep := by
   sorry
 
 /-! ### Reading the program quantities off a `LawSpec` -/

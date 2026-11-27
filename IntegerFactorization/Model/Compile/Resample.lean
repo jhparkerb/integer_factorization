@@ -62,4 +62,16 @@ theorem lintegral_select {τ : (ℕ → Bool) → ℕ → ℕ} (hτ : Selection 
     ∫⁻ ω, f (select τ ω) ∂coinMeasure = ∫⁻ ω, f ω ∂coinMeasure := by
   sorry
 
+/-- **The shared coin-reindexing lemma (optional skipping, map form).** The push-forward of the
+fair-coin measure under the selection map `select τ` is again the fair-coin measure: the selected
+sub-sequence of a fair coin stream is fair. Every finite-dimensional (`select_prefix`) and
+prefix-integral (`lintegral_select`) resampling fact is a consequence, and it is *the* lemma that
+both the program bridge (`Model.ProbHoare.coinMeasure_coinShift`, the constant-prefix drop) and the
+machine simulation (`Model.compile`'s coin bookkeeping, §5 of `docs/design/compile.md`) consume.
+Previously `ProbHoare` carried a separate `coinMeasure_coinShift` axiom; it is now derived from
+this one, unifying the two obligations into a single measure-theoretic lemma. -/
+theorem coinMeasure_map_select {τ : (ℕ → Bool) → ℕ → ℕ} (hτ : Selection τ) :
+    Measure.map (select τ) coinMeasure = coinMeasure := by
+  sorry
+
 end IntegerFactorization.Model

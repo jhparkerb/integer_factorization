@@ -208,3 +208,100 @@ statements for these new ones is a follow-up edit once the proofs exist (it touc
 
 Critical path: toolkit + bridge ⟹ sampler LawSpecs ⟹ `factorProgram` ⟹ the 8 Budget steps
 ⟹ `factoring_program_exists`. The bridge (ProbHoare) and `coinMeasure_coinShift` are the gate.
+
+---
+
+## Round 2 (owner decisions, 2026-11-27)
+
+Round 2 reviews the round-1 rule signatures, unifies the coin reindexing, implements the owner's
+decisions, and delivers the pieces round 1 left in prose. Every statement-level change is listed in
+the "Swaps" subsection.
+
+### R2.1 Critical review of the `LawSpec` rules (ProbHoare.lean)
+
+* **`lawSpec_coin` — projection typing (was wrong).** Round 1 named the law
+  `Dist.map (· = true) (Dist.bernoulli (1/2))`, which elaborates to `Dist Prop` (`(· = true)` is
+  `Bool → Prop`), while projecting to `o.fr.getSc x = 1 : Prop`. `α = Prop` is unusable. Fixed to the
+  `Bool`-valued Bernoulli with projection `decide (o.fr.getSc x = 1) : Bool`.
+* **`lawSpec_of_spec` — redundant hypotheses (removed).** Given `ho : ∀ ω, execRun … = some o₀`
+  (the run is constantly `o₀`), the outcome/time/space are already pinned, so the round-1 extra
+  `Spec procs s (· = fr0) Q T S` and its postcondition `Q` were dead. Kept only `ho` and the two
+  bounds (now `ℝ≥0∞`). The `Spec ⟹ ho` direction (coin-freeness forces determinism) is flagged as a
+  separate obligation needing a coin-free `Stmt` predicate.
+* **`lawSpec_seq` — over-strong `ht`, dead `proj` (fixed).** Round 1 required a body `LawSpec` for
+  **every** `a : α`, including frames `s` never produces — unprovable and unusable. Restricted to
+  `d.Supp a`; the uniform-on-support time bound `Tt` dominates `∫ time_t(a) dd(a)` on a mass-one
+  measure, so the `Ts + Tt` conclusion survives. The unused `proj : Outcome → α` parameter was
+  removed. (The tight form `Ts + ∫ Tt(a) dd(a)` is noted for later.)
+* **`lawSpec_call` — copy-back charge (reviewed, correct).** The time charge
+  `fr.size + 1 + (calleeFrame …).size + Fo + Tc` is exactly `spec_call`'s
+  `… + o.size + Tc` with the random final-callee-frame size `o.size` replaced by its support bound
+  `Fo` (`hFo : dc.All (·.size ≤ Fo)`, `dc` mass one ⟹ `E[o.size] ≤ Fo`). The copy-back is charged,
+  not dropped. No statement change; docstring made explicit. `hFo`/`hFr` are support-restricted
+  (`Dist.All` = over atoms), consistent with the `lawSpec_seq` fix.
+
+### R2.2 Coin reindexing unified into one shared lemma
+
+Round 1 carried two separate measure obligations: `ProbHoare.coinMeasure_coinShift` (drop a fixed
+prefix) and `Compile/Resample`'s optional-skipping lemmas. They are now **one**:
+`Model.coinMeasure_map_select (hτ : Selection τ) : Measure.map (select τ) coinMeasure = coinMeasure`
+(Resample.lean) — the push-forward of the fair-coin measure under any predictable selection is
+fair. `coinShift n = select (constShiftSel n)` for the constant selection `constShiftSel n ω = · + n`
+(proved a `Selection`: `constShiftSel_isSelection`), so `coinMeasure_coinShift` is **derived** from
+the shared lemma (`rw [coinShift_eq_select]; exact coinMeasure_map_select …`). ProbHoare now imports
+`Model.Compile.Resample`. The single remaining measure-theoretic `sorry` is `coinMeasure_map_select`.
+
+### R2.3 Owner decisions implemented
+
+* **`DescIn` ← `DescIn'` swap.** `FactorProgram.DescIn` (Budget.lean) now carries
+  `q₀ ∈ P.goodRootPrimes C.g₀ C.g₁`. Restricting the descent-input set only shrinks the suprema
+  `descTime`/`descSpace`, which the already-proved `step_6_4_rec`/`step_6_2_rec` consume as upper
+  bounds, so they keep compiling. `ProgLaw.DescIn'` is now definitionally equal and kept only for the
+  program-law layer (ProgLaw does not import Budget).
+* **Input convention.** Fixed parameters (`N`, `K_ch`, …) go in the frame **scalars**; variable-
+  length data (the sampler input words) go in **array 0**, read via `runFr`/`.get`/`.len`. The
+  samplers are restated with `runFr ⟨[], [x]⟩` (`lemma_5_1_3_sampler_fr`, `lemma_4_2_2_sampler_fr`);
+  `phaseP`/`factorP` take `N` in scalar 0 (`⟨[N], []⟩`), consistent with `run`.
+* **`while` rules.** Two regimes, both skeletons in ProbHoare.lean:
+  `lawSpec_while_counted` (hard cap — `Ttry`, `⌈3 ln N⌉`, `M_cap` — realizes `Prob.cappedLoop base
+  acc dflt cap`, time `≤ cap·Tstep`, halts on every coin stream) and `lawSpec_while_wald`
+  (geometric iteration count, expected time `≤ Tstep/q` from per-trial exit prob `≥ q`), used by
+  `step_6_4_singleSplit`.
+
+### R2.4 Delivered in Lean (what round 1 left in prose)
+
+* **Output encoding `DOut DescRel → List ℤ`** (ProgLaw.lean): `encodeSide`, `encodeNodeRec`,
+  `encodeDescRel`, `encodeDOut` (`[0]` FAIL, `[1,g]` SPLIT, `2 :: relations` success), matching the
+  `FactorProgram.descent` convention.
+* **Lemma 4.6(1) tree half (Dist layer):** `descRelNodeCount : DOut DescRel → ℕ` and
+  `descentTree_nodeCount_bound` (`E[node count] ≤ descentNodeBound = exp((ln ln N)²)·L_N(1/3,2.06)`
+  for `q₀ ∈ Q₀(g₀,g₁)`), plus the cofactor half `descentTree_cofactor_le`
+  (every split `g ≤ N^{1/10}`). Deterministic; no program. `lemma_4_6_1_split` multiplies this by the
+  per-`Factor`-call program cost.
+* **Per-procedure `LawSpec` statements:** `descentP_lawSpec` (program `DescentTree` law =
+  `(DescCtx.descentTree q₀).map encodeDOut`), `phaseP_close` (program phase law `Prob.Close` within
+  `ε ≤ 0.02` to an abstract law — the `step_6_3` endgame via `step_6_3_abstract_survives`). The
+  `singleSplitP`/`factorP` laws follow the same shape (Wald loop / worklist) and are described here;
+  stating them in Lean waits on the `factorProgram` body.
+* **`factorProgram` structure.** The procedure-table layout, register maps, and per-procedure `Stmt`
+  shapes are as in §5 above. The body remains `sorry` (it is the single largest program piece);
+  round 2 fixes the *interfaces* (encodings, laws, input convention) it must satisfy so it can be
+  filled against fixed targets. The eight Budget steps and `step_6_1`/`step_6_3` keep their existing
+  statements; `step_6_4_base`/`step_6_2_base` are derived from `step_6_1` + the D9a phase cap by
+  compactness (every ω halts within `⌈3 ln N⌉` phases ⟹ bounded time/space ⟹ finite integral/sup).
+
+### R2.5 Swaps — every statement changed
+
+* `Model/ProbHoare.lean`: `lawSpec_coin` (projection `Prop`→`Bool`, law `Dist Prop`→`Dist Bool`);
+  `lawSpec_of_spec` (dropped `Spec`/`Q` hypotheses, `T S : ℕ`→`ℝ≥0∞`, added `hT`/`hS`); `lawSpec_seq`
+  (dropped `proj`, `ht` restricted to `d.Supp`); `coinMeasure_coinShift` (axiom→derived; added
+  `constShiftSel`, `constShiftSel_isSelection`, `coinShift_eq_select`); added `lawSpec_while_counted`,
+  `lawSpec_while_wald`. `lawSpec_call` docstring only.
+* `Model/Compile/Resample.lean`: added `coinMeasure_map_select` (the shared lemma).
+* `Sec6/Budget.lean`: `DescIn` body gains `q₀ ∈ P.goodRootPrimes C.g₀ C.g₁`.
+* `Sec6/ProgLaw.lean`: `DescIn'` docstring; added `encodeSide/encodeNodeRec/encodeDescRel/encodeDOut`,
+  `descRelNodeCount`, `descentTree_nodeCount_bound`, `descentTree_cofactor_le`, `descentP_lawSpec`,
+  `phaseP_close`.
+
+No existing **proved** theorem's statement was weakened; the `DescIn` swap only shrinks the
+`descTime`/`descSpace` suprema the recurrences bound from above.

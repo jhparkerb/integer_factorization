@@ -96,9 +96,11 @@ theorem lemma_4_2_2_sampler_fr (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-! ### `DescIn` with the `q₀ ∈ Q₀(g₀,g₁)` restriction -/
 
-/-- `DescIn` (Budget.lean) with the paper's restriction `q₀ ∈ Q₀(g₀,g₁) = goodRootPrimes` added
-(the root prime must be a *good* root prime). This is the input set on which the Lemma 4.6(1) tree
-bound holds; the existing `FactorProgram.DescIn` should be replaced by this. -/
+/-- `DescIn` with the paper's restriction `q₀ ∈ Q₀(g₀,g₁) = goodRootPrimes` (the root prime must be
+a *good* root prime): the input set on which the Lemma 4.6(1) tree bound holds. **The owner's swap
+is now applied in `Budget.lean`: `FactorProgram.DescIn` carries this exact restriction.** This copy
+remains for the program-law layer (ProgLaw does not import Budget) and is definitionally equal to
+`FactorProgram.DescIn`. -/
 def DescIn' (P : Params) (x : List ℤ) : Prop :=
   ∃ (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec), C.P = P ∧ C.Hyp ∧ c₁ ∈ C.LNBt ∧ c₂ ∈ C.LNBt ∧
     q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ ∧ x = FactorProgram.descentInput C q₀ c₁ c₂
@@ -135,5 +137,96 @@ probability `≤ 1/2`, the loop fails with probability `≤ (1/2)^{Ttry}`. This 
 computed quantity `Params.Ttry`). -/
 theorem ttry_tail (P : Params) (q : ℕ) (κ : ℝ) {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ 1 / 2) :
     r ^ P.Ttry q κ ≤ (1 / 2 : ℝ) ^ P.Ttry q κ := Prob.reject_tail_half hr0 hr _
+
+/-! ### Encoding `DOut DescRel → List ℤ` (Task 4)
+
+The `DescentTree` procedure's output word, matching the convention documented on
+`FactorProgram.descent`: `[0]` for FAIL, `[1, g]` for SPLIT(g), `2 :: relations` for success. This
+is the `α`-side of the descent `LawSpec`: the program law on `List ℤ` is the image of the Dist-layer
+law `DescCtx.descentTree q₀` under `encodeDOut`. -/
+
+/-- Encode a side as `0`/`1`. -/
+def encodeSide : Side → ℤ
+  | .one => 0
+  | .two => 1
+
+/-- Encode one visited algebraic node `(side, a, σ)` as four integers. -/
+def encodeNodeRec (r : NodeRec) : List ℤ := [encodeSide r.side, r.a.1, r.a.2, r.σ]
+
+/-- Encode the relations of a successful descent: root pair, `n_rat`, then the nodes. -/
+def encodeDescRel (r : DescRel) : List ℤ :=
+  r.a0.1 :: r.a0.2 :: r.nrat :: r.nodes.flatMap encodeNodeRec
+
+/-- The descent output word: `[0]` (FAIL), `[1, g]` (SPLIT), or `2 :: relations` (success). -/
+def encodeDOut : DOut DescRel → List ℤ
+  | .fail => [0]
+  | .split g => [1, (g : ℤ)]
+  | .ok r => 2 :: encodeDescRel r
+
+/-! ### Lemma 4.6(1), tree half: a node-count functional on the descent tree (Dist layer)
+
+The deterministic size half of Lemma 4.6(1): the *expected number of nodes* visited by
+`DescentTree(q₀)` is at most `exp((ln ln N)²) · L_N(1/3, 2.06)` when `q₀ ∈ Q₀(g₀,g₁)`. This is the
+coefficient `descentNodeBound` (above) seen as a functional of the Dist-layer tree, independent of
+the program; `lemma_4_6_1_split` multiplies it by the per-`Factor`-call program cost. The companion
+cofactor bound (every split/recursion target is `≤ N^{1/10}`) is stated on the Dist layer as
+`descentTree_cofactor_le`. -/
+
+/-- The node count of a descent outcome: `0` on FAIL/SPLIT, `#nodes + 1` (root + algebraic nodes)
+on success. -/
+def descRelNodeCount : DOut DescRel → ℕ
+  | .ok r => r.nodes.length + 1
+  | _ => 0
+
+/-- **L4.6(1), tree-size half (Dist layer).** The expected node count of `DescentTree(q₀)` is at
+most the deterministic coefficient `descentNodeBound` (`= exp((ln ln N)²) · L_N(1/3, 2.06)`), for a
+good root prime `q₀ ∈ Q₀(g₀,g₁)`. Deterministic: no program, no `LawSpec` — this is the tree-size
+input that `lemma_4_6_1_split` consumes. -/
+theorem descentTree_nodeCount_bound (X : DescCtx) (q₀ : ℕ) (hP : X.C.P.Spec)
+    (hL : LargeN X.C.P.N) (hq : q₀ ∈ X.C.P.goodRootPrimes X.C.g₀ X.C.g₁) :
+    (X.descentTree q₀).expect (fun o => (descRelNodeCount o : ℝ)) ≤ descentNodeBound X.C.P := by
+  sorry
+
+/-- **L4.6(1), cofactor half (Dist layer).** On every successful outcome of `DescentTree(q₀)`, each
+split value `g` is a proper cofactor bounded by `N^{1/10}` — the integers on which the descent calls
+`Factor` recursively are `≤ N^{1/10}`. -/
+theorem descentTree_cofactor_le (X : DescCtx) (q₀ : ℕ) (hP : X.C.P.Spec)
+    (hL : LargeN X.C.P.N) (hq : q₀ ∈ X.C.P.goodRootPrimes X.C.g₀ X.C.g₁) :
+    (X.descentTree q₀).All fun o => ∀ g, o = .split g →
+      (g : ℝ) ≤ (X.C.P.N : ℝ) ^ ((1 : ℝ) / 10) := by
+  sorry
+
+/-! ### Per-procedure `LawSpec` statements (Task 4)
+
+Each §6 procedure's program law is the image of its Dist-layer object under the output encoding.
+`descentP_lawSpec` connects `DescentTree` to `DescCtx.descentTree`; the phase/singleSplit/factor
+laws are stated against `Phase.outerPhase`, the i.i.d. phase loop, and the worklist (see the design
+note §5). All are skeletons (`factorProgram` is still `sorry`). -/
+
+open Model in
+/-- **`DescentTree` program law.** Running `DescentTree(q₀)` from the descent input in array 0
+realizes the image of the Dist-layer `DescCtx.descentTree q₀` under `encodeDOut`, for some expected
+time `T` and worst-case space `S`. The success/not-FAIL fact (`lemma_4_6_2`) and the node count
+(`descentTree_nodeCount_bound`) are then read off through this law and the bridge connectors. -/
+theorem descentP_lawSpec (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) :
+    ∃ T S : ℝ≥0∞,
+      LawSpec (factorProgram pp).descentP.procs
+        ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
+        ⟨[], [FactorProgram.descentInput C q₀ c₁ c₂]⟩ (fun o => o.fr.getAr 0)
+        (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut) T S := by
+  sorry
+
+open Model in
+/-- **Outer-phase program law.** The program phase's proper-divisor output law is `Prob.Close`
+(within the `o(1)` capping/discretization loss `ε`) to the abstract `Phase.outerPhase` law whose
+success is `≥ 0.36` (`step_6_3_abstract`); `step_6_3_abstract_survives` then yields `> 1/3`. Stated
+as the existence of the abstract law `dAbs` and the closeness bound. -/
+theorem phaseP_close (pp : ParamProgs) (N : ℕ) :
+    ∃ (dProg dAbs : Dist (List ℤ)) (ε : ℝ), ε ≤ 0.02 ∧ Prob.Close dProg dAbs ε ∧
+      ∃ T S : ℝ≥0∞,
+        LawSpec (factorProgram pp).phaseP.procs
+          ((factorProgram pp).phaseP.procs.getD (factorProgram pp).phaseP.main .skip)
+          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) dProg T S := by
+  sorry
 
 end IntegerFactorization

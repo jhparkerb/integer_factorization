@@ -48,10 +48,17 @@ noncomputable def supTime (X : ℝ) : ℝ≥0∞ :=
 noncomputable def supSpace (X : ℝ) : ℝ≥0∞ :=
   ⨆ (M : ℕ) (_ : 2 ≤ M ∧ (M : ℝ) ≤ X), (fp.factorP.worstSpace [(M : ℤ)] : ℝ≥0∞)
 
-/-- Inputs of `DescentTree` inside an outer phase for the parameters `P`. -/
+/-- Inputs of `DescentTree` inside an outer phase for the parameters `P`.
+
+**Owner decision (2026-11-27): the `q₀ ∈ Q₀(g₀,g₁)` restriction.** `DescentTree` is only ever
+called on a *good root prime* `q₀ ∈ P.goodRootPrimes C.g₀ C.g₁`, which is the set on which the
+Lemma 4.6(1) tree-size bound holds. Restricting the descent-input set here (this replaces round 1's
+unrestricted `DescIn` and the interim `ProgLaw.DescIn'`) only shrinks the suprema `descTime`/
+`descSpace`, so the already-proved `step_6_4_rec`/`step_6_2_rec` — which consume `descTime`/
+`descSpace` through the sorried per-procedure steps as upper bounds — keep compiling. -/
 def DescIn (P : Params) (x : List ℤ) : Prop :=
   ∃ (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec), C.P = P ∧ C.Hyp ∧ c₁ ∈ C.LNBt ∧ c₂ ∈ C.LNBt ∧
-    x = descentInput C q₀ c₁ c₂
+    q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ ∧ x = descentInput C q₀ c₁ c₂
 
 /-- `max E[T_DescentTree]` over the descent inputs for `P`. -/
 noncomputable def descTime (P : Params) : ℝ≥0∞ :=
@@ -295,7 +302,7 @@ theorem step_6_4_rec (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : p
     have hdesc : (factorProgram pp).descTime (pp.toParams N₂) ≤
         ENNReal.ofReal (E * L13 N 2.06) *
           (ENNReal.ofReal (exp (0.01 * Lambda13 N)) + ENNReal.ofReal S₂) := by
-      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, hx⟩ => ?_
+      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, _, hx⟩ => ?_
       subst hx
       have := (hd (pp.toParams N₂) (hpp N₂ (by omega)).1 (show N₄ ≤ N₂ by omega) rfl C hCP hHyp
         q₀ c₁ c₂ hc₁ hc₂).1
@@ -402,7 +409,7 @@ theorem step_6_2_rec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       iSup₂_le fun M ⟨hM2, hMs⟩ => hb₁ M hM2 (hMs.trans (by gcongr))
     have hdesc : (factorProgram pp).descSpace (pp.toParams N₂) ≤
         ENNReal.ofReal (logb 2 (N₂ : ℝ) ^ K') + ENNReal.ofReal S₂ := by
-      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, hx⟩ => ?_
+      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, _, hx⟩ => ?_
       subst hx
       have := (hd (pp.toParams N₂) (hpp N₂ (by omega)).1 (show N₄ ≤ N₂ by omega) rfl C hCP hHyp
         q₀ c₁ c₂ hc₁ hc₂).2
