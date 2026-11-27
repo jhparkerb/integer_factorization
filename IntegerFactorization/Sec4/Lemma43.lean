@@ -2082,13 +2082,15 @@ theorem zrat_real (q : ℕ) (g : ℕ × ℕ) (w : ℤ × ℤ) :
   unfold zrat
   first | (push_cast; done) | (push_cast; ring)
 
-/-- Range of `z_{a,b}(g)` and the `ln̂` error, for `g ∈ [G, 2G]²`, `(a, b) ∈ B_q`. -/
-theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes)
+/-- Range, numerator/denominator bounds of `z_{a,b}(g)`, for `g ∈ [G, 2G]²`, `(a, b) ∈ B_q`
+(the hypotheses of `lnh_spec`). -/
+theorem zrat_facts (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes)
     {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {g : ℕ × ℕ} (hg0 : P.G ≤ g.1) (hg0' : g.1 ≤ 2 * P.G)
     (hg1 : P.G ≤ g.2) (hg1' : g.2 ≤ 2 * P.G) :
     (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((zrat q g w : ℚ) : ℝ) ∧
-    ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q ∧
-    |(P.lnh (zrat q g w) : ℝ) - log ((zrat q g w : ℚ) : ℝ)| ≤ (2 : ℝ)⁻¹ ^ P.Plog := by
+    ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q ∧ (2 : ℚ) ≤ zrat q g w ∧
+    zrat q g w ≤ (P.N : ℚ) ^ 2 ∧ (zrat q g w).num ≤ (P.N : ℤ) ^ 2 ∧
+    (zrat q g w).den ≤ P.N ^ 2 := by
   have hqI := Finset.mem_Ioc.1 (Finset.mem_filter.1 hq).1
   have hqp : q.Prime := (Finset.mem_filter.1 hq).2
   have hqtop : P.Q0 < 2 * q := by omega
@@ -2126,8 +2128,6 @@ theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPri
   have hup' : ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q := by
     rw [hzr]
     exact div_le_div_of_nonneg_right (by linarith) hq0.le
-  refine ⟨hlow', hup', ?_⟩
-  -- the hypotheses of `lnh_spec`
   have hz2 : (2 : ℝ) ≤ ((zrat q g w : ℚ) : ℝ) := by
     refine le_trans ?_ hlow'
     rw [le_div_iff₀ (by linarith)]
@@ -2165,80 +2165,25 @@ theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPri
     exact_mod_cast this
   have hdenN : (zrat q g w).den ≤ P.N ^ 2 :=
     hden.trans ((hqI.2.trans Q0_le_N).trans (Nat.le_self_pow (by norm_num) _))
-  exact (hP.lnh_spec (zrat q g w) hzQ hzQN (hnum.trans hnN) hdenN).2
+  exact ⟨hlow', hup', hzQ, hzQN, hnum.trans hnN, hdenN⟩
+
+/-- Range of `z_{a,b}(g)` and the `ln̂` error, for `g ∈ [G, 2G]²`, `(a, b) ∈ B_q`. -/
+theorem lnh_zrat (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes)
+    {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {g : ℕ × ℕ} (hg0 : P.G ≤ g.1) (hg0' : g.1 ≤ 2 * P.G)
+    (hg1 : P.G ≤ g.2) (hg1' : g.2 ≤ 2 * P.G) :
+    (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((zrat q g w : ℚ) : ℝ) ∧
+    ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q ∧
+    |(P.lnh (zrat q g w) : ℝ) - log ((zrat q g w : ℚ) : ℝ)| ≤ (2 : ℝ)⁻¹ ^ P.Plog := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := zrat_facts hP hL hq hw hg0 hg0' hg1 hg1'
+  exact ⟨h1, h2, (hP.lnh_spec (zrat q g w) h3 h4 h5 h6).2⟩
 
 /-- Numerator/denominator bound of `z_{a,b}(g)` (the hypotheses of `lnh_spec`). -/
 theorem zrat_numden (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes)
     {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {g : ℕ × ℕ} (hg0 : P.G ≤ g.1) (hg0' : g.1 ≤ 2 * P.G)
     (hg1 : P.G ≤ g.2) (hg1' : g.2 ≤ 2 * P.G) :
     ((zrat q g w).num ≤ (P.N : ℤ) ^ 2 ∧ (zrat q g w).den ≤ P.N ^ 2) := by
-  have hqI := Finset.mem_Ioc.1 (Finset.mem_filter.1 hq).1
-  have hqp : q.Prime := (Finset.mem_filter.1 hq).2
-  have hqtop : P.Q0 < 2 * q := by omega
-  obtain ⟨hBq, -, -⟩ := top_range hP hL hqtop hqI.2
-  obtain ⟨-, -, hE1000⟩ := E_log hP hL hBq hqI.2
-  have hEq := Efun_lt hP hL hBq hqI.2
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := box_facts hw
-  obtain ⟨-, -, hG0⟩ := G_log hP hL
-  obtain ⟨-, -, hqD⟩ := skew_numerics hP hL hq
-  have hqG : q ≤ P.G + 1 := hqD.trans (Nat.div_le_self _ _)
-  have hqGr : (q : ℝ) ≤ P.G + 1 := by exact_mod_cast hqG
-  have hq2 : (2 : ℝ) ≤ q := by exact_mod_cast hqp.two_le
-  have hGq : (q : ℝ) / 2 ≤ P.G := by linarith
-  have hzr := zrat_real q g w
-  have hg0r : (P.G : ℝ) ≤ g.1 := by exact_mod_cast hg0
-  have hg0r' : (g.1 : ℝ) ≤ 2 * P.G := by exact_mod_cast hg0'
-  have hg1r : (P.G : ℝ) ≤ g.2 := by exact_mod_cast hg1
-  have hg1r' : (g.2 : ℝ) ≤ 2 * P.G := by exact_mod_cast hg1'
-  have hw1nn : (0 : ℝ) ≤ w.1 := by linarith
-  have hw2nn : (0 : ℝ) ≤ w.2 := by linarith
-  have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * g.2 := mul_le_mul hb1 hg1r hG0.le hw1nn
-  have p2 : (w.2 : ℝ) * g.1 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
-    mul_le_mul hb4 hg0r' (Nat.cast_nonneg _) (by linarith)
-  have p3 : (w.1 : ℝ) * g.2 ≤ (P.Efun q : ℝ) * (2 * P.G) :=
-    mul_le_mul hb2 hg1r' (Nat.cast_nonneg _) hEpos.le
-  have p4 : 0 ≤ (w.2 : ℝ) * g.1 := mul_nonneg hw2nn (Nat.cast_nonneg _)
-  have hlow : (P.Efun q : ℝ) * P.G / 4 ≤ (w.1 : ℝ) * g.2 - (w.2 : ℝ) * g.1 := by linarith
-  have hup : (w.1 : ℝ) * g.2 - (w.2 : ℝ) * g.1 ≤ (P.Efun q : ℝ) * (2 * P.G) := by linarith
-  have hlow' : (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((zrat q g w : ℚ) : ℝ) := by
-    rw [hzr, div_le_div_iff₀ (by linarith) hq0]
-    have := mul_le_mul_of_nonneg_right hlow hq0.le
-    linarith only [this]
-  have hup' : ((zrat q g w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q := by
-    rw [hzr]
-    exact div_le_div_of_nonneg_right (by linarith) hq0.le
-  have h2G : (2 * (P.G : ℝ) + 1) ≤ P.N := by
-    have h := two_G_le hP hL
-    have hl := hL.logN
-    have : log (2 * (P.G : ℝ) + 1) ≤ log (P.N : ℝ) := by linarith
-    exact (Real.log_le_log_iff (by positivity) hL.N_pos).1 this
-  have hQN : (q : ℝ) ≤ P.N := by exact_mod_cast hqI.2.trans Q0_le_N
-  have hzN : ((zrat q g w : ℚ) : ℝ) ≤ P.N := by
-    refine hup'.trans ?_
-    rw [div_le_iff₀ hq0]
-    have : (P.Efun q : ℝ) * (2 * P.G) ≤ q * (2 * P.G) :=
-      mul_le_mul_of_nonneg_right hEq.le (by linarith)
-    nlinarith
-  have hN1 : (1 : ℝ) ≤ P.N := by
-    have := hP.four_le_N
-    exact_mod_cast (show 1 ≤ P.N by omega)
-  have hnpos : 0 < w.1 * (g.2 : ℤ) - w.2 * (g.1 : ℤ) := by
-    have : (0 : ℝ) < (w.1 : ℝ) * g.2 - (w.2 : ℝ) * g.1 := by
-      have := mul_pos hEpos hG0; linarith
-    exact_mod_cast this
-  obtain ⟨hnum, hden⟩ := rat_div_num_den_le (w.1 * (g.2 : ℤ) - w.2 * (g.1 : ℤ)) q hnpos hqp.pos
-  have hnR : ((w.1 * (g.2 : ℤ) - w.2 * (g.1 : ℤ) : ℤ) : ℝ) ≤ (P.N : ℝ) ^ 2 := by
-    push_cast
-    have h1 : (P.Efun q : ℝ) ≤ P.N := by linarith
-    have h2 : (P.Efun q : ℝ) * (2 * P.G) ≤ P.N * P.N :=
-      mul_le_mul h1 (by linarith) (by positivity) (by linarith)
-    nlinarith
-  have hnN : w.1 * (g.2 : ℤ) - w.2 * (g.1 : ℤ) ≤ (P.N : ℤ) ^ 2 := by exact_mod_cast hnR
-  have hdenN : (zrat q g w).den ≤ P.N ^ 2 :=
-    hden.trans ((hqI.2.trans Q0_le_N).trans (Nat.le_self_pow (by norm_num) _))
-  exact ⟨hnum.trans hnN, hdenN⟩
+  obtain ⟨-, -, -, -, h5, h6⟩ := zrat_facts hP hL hq hw hg0 hg0' hg1 hg1'
+  exact ⟨h5, h6⟩
 
 /-- Lattice-point count of a logarithmic strip `|θ − ln z̄_{a,b}| ≤ δ` in the box `B_q`. -/
 theorem strip_count_log {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0 g1 : ℕ}
