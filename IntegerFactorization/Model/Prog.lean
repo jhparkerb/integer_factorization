@@ -204,10 +204,10 @@ def exec (procs : List Stmt) (ω : ℕ → Bool) : ℕ → Stmt → Frame → �
         some ⟨fr', pos, seek + costE fr e, max fr.size fr'.size⟩
     | .pop arr =>
         let fr' := fr.setAr arr (fr.getAr arr).dropLast
-        some ⟨fr', pos, seek, fr.size⟩
+        some ⟨fr', pos, seek, max fr.size fr'.size⟩
     | .clear arr =>
         let fr' := fr.setAr arr []
-        some ⟨fr', pos, seek, fr.size⟩
+        some ⟨fr', pos, seek, max fr.size fr'.size⟩
     | .coin x =>
         let fr' := fr.setSc x (if ω pos then 1 else 0)
         some ⟨fr', pos + 1, seek, max fr.size fr'.size⟩
