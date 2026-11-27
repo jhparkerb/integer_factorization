@@ -1520,8 +1520,8 @@ theorem mu_card_bada (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
   have hlam := hL.lam
   have hB1 : (1 : ℝ) ≤ P.B := by
-    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast Params.B_ge hP hL
-    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
+    have h2 : ((2 ^ 100 : ℕ) : ℝ) ≤ P.B := Nat.cast_le.2 (Params.B_ge hP hL)
+    have h1 : (1 : ℝ) < ((2 ^ 100 : ℕ) : ℝ) := Nat.one_lt_cast.2 (Nat.one_lt_two_pow (by norm_num))
     linarith
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
   -- every `f ∈ S_bad` is at least `B^{0.59}`
