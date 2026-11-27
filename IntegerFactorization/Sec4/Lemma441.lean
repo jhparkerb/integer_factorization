@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec4.Concentration
 import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Prop24
+import IntegerFactorization.Sec4.Lemma43
 
 /-!
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes
@@ -3186,7 +3187,7 @@ theorem Params.log_Z_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (
 
 theorem Params.m_le_QAP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u z0 m : ℕ}
     (hadm : P.Admissible y u)
-    (hlog : |4 * (u : ℝ) * (log y - κ0) - log (z0 : ℝ)| ≤ 1 / 2)
+    (hlog : |4 * (u : ℝ) * (log y - κ0) - log (z0 : ℝ)| ≤ 1)
     (hz : 13.1 * Lambda23 (P.N : ℝ) ≤ log (z0 : ℝ)) (hm0 : 0 < m)
     (hm : (m : ℝ) ≤ exp (1.6 * Lambda23 (P.N : ℝ))) : m ≤ QAP y u := by
   obtain ⟨hB, hy4, hu1, hu2, -, -⟩ := hadm
@@ -4333,8 +4334,8 @@ otherwise `g_AP = gcd(z₀, m_AP) ≤ L_N(1/3, 4.02) ≤ min(B, y_{s,a₁}^{3/10
 `m_AP ≤ Q_AP`, no divisor of `m_AP` lies in `F_bad` (`m_AP` has no divisor in `S_bad` for
 AP-admissible pairs), and `H/X₀ ∈ [L_N(1/3,−1/5), e^{−29(ln ln N)²}]` for `R ∈ [R_min, R_n]`
 (Lemma 3.6(4)(i) and `|b₂a₁ − a₂b₁| ≥ E_q²/M_pair`). The hypotheses of Lemma 3.5(4)(a). -/
-theorem lemma_4_4_1_ap_pt : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
-    C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ → ∀ s : Bool,
+theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ → ∀ s : Bool,
       ∀ c ∈ C.sl D s ∩ C.Bmid,
         0 < C.Z0c D w₁ s c ∧
         |(((C.Z0c D w₁ s c).toNat : ℕ) : ℝ) - C.Xs D w₁ s| ≤
@@ -4345,7 +4346,305 @@ theorem lemma_4_4_1_ap_pt : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D
           ∀ R ∈ Finset.Icc (C.boxRmin D w₁ w₂) (C.boxRn D w₁ w₂),
             AP4aHyp P (C.tn D w₁ s).2 (C.tn D w₁ s).1 (C.Z0c D w₁ s c).toNat R
               (C.mAPs D w₁ w₂ s)) := by
-  sorry
+  classical
+  have H := lemma_4_4_1_fbounds.and (lemma_4_4_1_lam_size.and ((lemma_4_4_1_nu hC).and
+    ((lemma_4_4_1_gcd hC).and (lemma_4_4_1_window_up.and (lemma_4_4_1_window_low.and
+    (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+      filter_upwards [eventually_LargeN] with N hL P hPN _
+      subst hPN; exact hL)))))))
+  refine H.mono ?_
+  rintro P hP ⟨hfb, hls, hnu, hgcd, hup, hlow, hL⟩ C hCP D A hset w₁ hw₁ w₂ hw₂ hadm s c hc
+  subst hCP
+  obtain ⟨hcS, hcM⟩ := Finset.mem_inter.1 hc
+  have hcBt : c ∈ C.Bt := by
+    cases s
+    · exact (Finset.mem_filter.1 (show c ∈ C.sliceO D from hcS)).1
+    · exact (Finset.mem_filter.1 (show c ∈ C.sliceS D from hcS)).1
+  obtain ⟨hlampos, hlamle, hqlam⟩ := hls C rfl D A hset w₁ hw₁ w₂ hw₂ hadm
+  obtain ⟨-, -, hnu3⟩ := hnu C rfl D A hset
+  have hup' := hup C rfl D A hset w₁ hw₁ w₂ hw₂
+  have hlow' := hlow C rfl D A hset w₁ hw₁ w₂ hw₂ hadm
+  have hset' := hset
+  obtain ⟨hHyp, -, hNH, -, -, hcl⟩ := hset
+  have hNH' := hNH
+  obtain ⟨-, hqp, hqb, -, -, -, hr, -⟩ := hNH
+  obtain ⟨hBq1, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hmem : ∀ w ∈ A, w ∈ C.P.latBoxPrim D.q D.rq := fun w hw => C.A_subset_latBoxPrim hcl hw
+  have hBqA : ∀ w ∈ A, w ∈ C.P.Bq D.q := fun w hw =>
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).1
+  obtain ⟨a1, a2, a3, a4⟩ := C.ev_box_ints (hBqA w₁ hw₁)
+  have hqpos : 0 < D.q := hqp.pos
+  have hq1 : (1 : ℝ) ≤ D.q := by exact_mod_cast hqpos
+  obtain ⟨hFlo, hFhi⟩ := hfb C rfl hHyp c hcBt D.q hBq1 hqQ w₁ (hBqA w₁ hw₁)
+  obtain ⟨hadm1, hXpos, hlogX, hyc, hy100⟩ := hnu3 w₁ (hmem w₁ hw₁) s
+  have hll : (105 : ℝ) ≤ C.P.llN := hL.loglog
+  have hKge := Params.Kξ_ge_exp hP hL
+  have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
+    have h1 : (2 : ℝ) ≤ exp (29.9 * C.P.llN ^ 2) := by
+      nlinarith [add_one_le_exp (29.9 * C.P.llN ^ 2)]
+    linarith
+  have hK0 : (0 : ℝ) < C.P.Kξ := by linarith
+  have ha0 : (0 : ℝ) < (w₁.1 : ℝ) := by exact_mod_cast (by omega : 0 < w₁.1)
+  obtain ⟨hMlo, -, -⟩ := Params.M_log hP hL
+  obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL
+  have hMpos : (0 : ℝ) < C.P.M := by
+    rcases Nat.eq_zero_or_pos C.P.M with h | h
+    · rw [h] at hMlo; simp at hMlo; linarith
+    · exact_mod_cast h
+  have hMa0 : (0 : ℝ) < (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d := mul_pos hMpos (pow_pos ha0 _)
+  have h1K : 1 / (C.P.Kξ : ℝ) ≤ 1 / 2 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hK2
+  have hFpos : (0 : ℝ) < (C.f c w₁.1 w₁.2 : ℝ) := by nlinarith [hFlo]
+  -- `Q_n`
+  obtain ⟨Qn, hFQ, hlamQ, hQn, hXQ⟩ : ∃ Qn : ℕ, (Qn : ℤ) * C.Z0c D w₁ s c = C.f c w₁.1 w₁.2 ∧
+      (Qn : ℤ) * C.lamS D w₁ w₂ s = C.lam D w₁ w₂ ∧ (Qn = D.q ∨ Qn = 1) ∧
+      C.Xs D w₁ s * (Qn : ℝ) = (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d := by
+    cases s
+    · exact ⟨1, by simp [PolyCtx.Z0c], by simp [PolyCtx.lamS], Or.inr rfl, by simp [PolyCtx.Xs]⟩
+    · refine ⟨D.q, ?_, ?_, Or.inl rfl, ?_⟩
+      · have := C.sl_dvd D hcS (hmem w₁ hw₁)
+        simp only [PolyCtx.Z0c, if_true]
+        exact Int.mul_ediv_cancel' this
+      · simp only [PolyCtx.lamS, if_true]
+        exact Int.mul_ediv_cancel' hqlam
+      · simp only [PolyCtx.Xs, if_true]
+        field_simp
+  have hQpos : (0 : ℝ) < Qn := by
+    rcases hQn with h | h <;> rw [h] <;> [exact_mod_cast hqpos; norm_num]
+  have hQq : (Qn : ℝ) ≤ D.q := by
+    rcases hQn with h | h <;> rw [h]; exact le_rfl; exact_mod_cast hq1
+  have hZR : (C.Z0c D w₁ s c : ℝ) * Qn = (C.f c w₁.1 w₁.2 : ℝ) := by
+    have := congrArg (fun z : ℤ => (z : ℝ)) hFQ
+    simp only [Int.cast_mul, Int.cast_natCast] at this
+    linarith
+  -- (1) positivity
+  have hZpos : 0 < C.Z0c D w₁ s c := by
+    have : (0 : ℝ) < (C.Z0c D w₁ s c : ℝ) := by
+      by_contra h
+      push Not at h
+      nlinarith [mul_nonpos_of_nonpos_of_nonneg h hQpos.le]
+    exact_mod_cast this
+  have hz0Z : (((C.Z0c D w₁ s c).toNat : ℕ) : ℤ) = C.Z0c D w₁ s c :=
+    Int.toNat_of_nonneg hZpos.le
+  have hz0R : (((C.Z0c D w₁ s c).toNat : ℕ) : ℝ) = (C.Z0c D w₁ s c : ℝ) := by
+    have := congrArg (fun z : ℤ => (z : ℝ)) hz0Z
+    simpa using this
+  -- (2) closeness
+  have h2K : 2 / (C.P.Kξ : ℝ) ≤ exp (-29 * C.P.llN ^ 2) := by
+    rw [div_le_iff₀ hK0]
+    have h1 : exp (-29 * C.P.llN ^ 2) * exp (29.9 * C.P.llN ^ 2) = exp (0.9 * C.P.llN ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    have h2 : (2 : ℝ) ≤ exp (0.9 * C.P.llN ^ 2) := by
+      nlinarith [add_one_le_exp (0.9 * C.P.llN ^ 2)]
+    nlinarith [mul_le_mul_of_nonneg_left hKge (exp_pos (-29 * C.P.llN ^ 2)).le]
+  have hclose : |(((C.Z0c D w₁ s c).toNat : ℕ) : ℝ) - C.Xs D w₁ s| ≤
+      exp (-29 * C.P.llN ^ 2) * C.Xs D w₁ s := by
+    rw [hz0R]
+    have hXs0 : 0 < C.Xs D w₁ s := hXpos
+    have hFd : |(C.f c w₁.1 w₁.2 : ℝ) - (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d| ≤
+        2 / C.P.Kξ * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) := by
+      rw [abs_le]
+      have e1 : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 - 1 / C.P.Kξ) =
+          C.P.M * (w₁.1 : ℝ) ^ C.P.d - 1 / C.P.Kξ * (C.P.M * (w₁.1 : ℝ) ^ C.P.d) := by ring
+      have e2 : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 + 2 / C.P.Kξ) =
+          C.P.M * (w₁.1 : ℝ) ^ C.P.d + 2 / C.P.Kξ * (C.P.M * (w₁.1 : ℝ) ^ C.P.d) := by ring
+      have h0 : 0 ≤ 1 / (C.P.Kξ : ℝ) := by positivity
+      constructor <;> nlinarith [mul_le_mul_of_nonneg_right
+        (show 1 / (C.P.Kξ : ℝ) ≤ 2 / C.P.Kξ by
+          rw [div_le_div_iff_of_pos_right hK0]; norm_num) hMa0.le]
+    have key : |(C.Z0c D w₁ s c : ℝ) - C.Xs D w₁ s| * Qn ≤
+        exp (-29 * C.P.llN ^ 2) * C.Xs D w₁ s * Qn := by
+      have e : |(C.Z0c D w₁ s c : ℝ) - C.Xs D w₁ s| * Qn =
+          |(C.f c w₁.1 w₁.2 : ℝ) - (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d| := by
+        rw [← abs_of_pos hQpos, ← abs_mul, abs_of_pos hQpos]
+        congr 1
+        rw [sub_mul, hZR, hXQ]
+      rw [e]
+      calc _ ≤ 2 / C.P.Kξ * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) := hFd
+        _ = 2 / C.P.Kξ * (C.Xs D w₁ s * Qn) := by rw [hXQ]
+        _ ≤ exp (-29 * C.P.llN ^ 2) * (C.Xs D w₁ s * Qn) :=
+            mul_le_mul_of_nonneg_right h2K (by positivity)
+        _ = _ := by ring
+    exact le_of_mul_le_mul_right key hQpos
+  -- relation of `m` and `m_O`
+  have hmQ : (C.mAPs D w₁ w₂ s : ℝ) * Qn = ((C.lam D w₁ w₂).natAbs : ℝ) := by
+    have h1 : ((C.lam D w₁ w₂).natAbs : ℕ) = Qn * C.mAPs D w₁ w₂ s := by
+      rw [← hlamQ, Int.natAbs_mul, Int.natAbs_natCast]; rfl
+    rw [h1]; push_cast; ring
+  have hmQN : ((C.lam D w₁ w₂).natAbs : ℕ) = Qn * C.mAPs D w₁ w₂ s := by
+    rw [← hlamQ, Int.natAbs_mul, Int.natAbs_natCast]; rfl
+  have hm0 : 0 < C.mAPs D w₁ w₂ s := by
+    rcases Nat.eq_zero_or_pos (C.mAPs D w₁ w₂ s) with h | h
+    · rw [h] at hmQN; simp at hmQN; omega
+    · exact h
+  have hmle : (C.mAPs D w₁ w₂ s : ℝ) ≤ exp (1.6 * Lambda23 (C.P.N : ℝ)) := by
+    have : (C.mAPs D w₁ w₂ s : ℝ) ≤ ((C.lam D w₁ w₂).natAbs : ℝ) := by
+      rw [← hmQ]
+      have : (1 : ℝ) ≤ Qn := by
+        rcases hQn with h | h <;> rw [h]; exact hq1; exact le_rfl
+      nlinarith [Nat.cast_nonneg (α := ℝ) (C.mAPs D w₁ w₂ s)]
+    exact this.trans hlamle
+  have hj : D.j < C.P.J := hNH'.1
+  refine ⟨hZpos, hclose, ?_, ?_⟩
+  · -- (3) vanishing
+    intro hqz hqm z
+    have hycap := Params.ycap_le hP hL hj
+    have hyq : (C.tn D w₁ s).2 < D.q := lt_of_le_of_lt (hyc.trans hycap) hqb.1
+    have hu10 : 10 ≤ (C.tn D w₁ s).1 := by
+      have := le_trans (le_max_left (10 : ℝ) _) hadm1.2.2.1
+      exact_mod_cast this
+    refine wt_zero_of_prime_dvd hy100 hu10 hqp hyq ?_
+    exact dvd_add hqz (dvd_mul_of_dvd_left hqm z)
+  · intro hbad R hR
+    obtain ⟨hR1, hR2⟩ := Finset.mem_Icc.1 hR
+    have hgc := hgcd C rfl D A hset' w₁ hw₁ w₂ hw₂ hadm s c hcS hZpos hbad
+    have hZposR : (0 : ℝ) < (C.Z0c D w₁ s c : ℝ) := by exact_mod_cast hZpos
+    have he200 : exp (-29 * C.P.llN ^ 2) ≤ 1 / 200 := by
+      rw [show -29 * C.P.llN ^ 2 = -(29 * C.P.llN ^ 2) by ring, exp_neg]
+      have h2 : 200 ≤ exp (29 * C.P.llN ^ 2) := by
+        nlinarith [add_one_le_exp (29 * C.P.llN ^ 2)]
+      calc (exp (29 * C.P.llN ^ 2))⁻¹ ≤ (200 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h2
+        _ = 1 / 200 := by norm_num
+    have hXs0 : 0 < C.Xs D w₁ s := hXpos
+    have hz_half : C.Xs D w₁ s / 2 ≤ (C.Z0c D w₁ s c : ℝ) := by
+      have h1 := (abs_le.1 hclose).1
+      rw [hz0R] at h1
+      nlinarith [mul_le_mul_of_nonneg_right he200 hXs0.le]
+    have hlogdiff : |log ((C.Z0c D w₁ s c : ℝ)) - log (C.Xs D w₁ s)| ≤ 1 / 100 := by
+      have h1 := abs_log_sub_le (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2) hz_half
+        (by linarith : C.Xs D w₁ s / 2 ≤ C.Xs D w₁ s)
+      refine h1.trans ?_
+      rw [hz0R] at hclose
+      rw [div_le_iff₀ (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2)]
+      nlinarith [mul_le_mul_of_nonneg_right he200 hXs0.le]
+    have hlog1 : |4 * ((C.tn D w₁ s).1 : ℝ) * (log ((C.tn D w₁ s).2 : ℝ) - κ0) -
+        log ((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ))| ≤ 1 := by
+      rw [hz0R]
+      have h1 := abs_le.1 hlogX
+      have h2 := abs_le.1 hlogdiff
+      rw [abs_le]; constructor <;> linarith
+    -- `Q_AP`, size, Fbad, window
+    have hz13 : 13.1 * Lambda23 (C.P.N : ℝ) ≤ log ((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) := by
+      rw [hz0R]
+      refine Params.log_Z_ge hP hL hBq1 hqQ (hBqA w₁ hw₁) ?_
+      rw [div_le_iff₀ (by positivity)]
+      have h1 : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d ≤ 2 * (C.f c w₁.1 w₁.2 : ℝ) := by
+        have e : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 - 1 / C.P.Kξ) =
+            C.P.M * (w₁.1 : ℝ) ^ C.P.d - 1 / C.P.Kξ * (C.P.M * (w₁.1 : ℝ) ^ C.P.d) := by ring
+        nlinarith [mul_le_mul_of_nonneg_right h1K hMa0.le]
+      have h2 : (C.f c w₁.1 w₁.2 : ℝ) ≤ (C.Z0c D w₁ s c : ℝ) * D.q := by
+        rw [← hZR]; exact mul_le_mul_of_nonneg_left hQq hZposR.le
+      nlinarith
+    have hQAP := Params.m_le_QAP hP hL hadm1 hlog1 hz13 hm0 hmle
+    have hNpos : (0 : ℝ) < C.P.N := by
+      have := hL.logN
+      by_contra h; push Not at h
+      have : (C.P.N : ℝ) = 0 := le_antisymm h (Nat.cast_nonneg _)
+      rw [this] at *; simp at *; linarith
+    have hmN : C.mAPs D w₁ w₂ s ≤ C.P.N := by
+      obtain ⟨e1, -⟩ := hL.scales
+      have hU := hL.U
+      have h1 : (C.mAPs D w₁ w₂ s : ℝ) ≤ C.P.N := by
+        refine hmle.trans ?_
+        calc exp (1.6 * Lambda23 (C.P.N : ℝ)) ≤ exp (log (C.P.N : ℝ)) :=
+              exp_le_exp.2 (by rw [e1]; nlinarith)
+          _ = _ := exp_log hNpos
+      exact_mod_cast h1
+    have hom := omega_le_two_log hm0 hmN
+    -- Fbad
+    have hFb : ∀ f ∈ Fbad C.P.N (C.tn D w₁ s).2 (C.tn D w₁ s).1, ¬ f ∣ C.mAPs D w₁ w₂ s := by
+      intro f hf hfm
+      have hypos : 0 < (C.tn D w₁ s).2 := lt_of_lt_of_le (by positivity) hy100
+      obtain ⟨k, ℓ, hℓ, hk2, hkJ, hyg⟩ : ∃ k ℓ, ℓ ≤ C.P.Lgrid ∧ 2 ≤ k ∧ k ≤ C.P.J ∧
+          (C.tn D w₁ s).2 = C.P.ygrid k ℓ := by
+        cases s
+        · obtain ⟨ℓ, h1, h2, h3, h4⟩ := Params.tuned_spec (P := C.P)
+            (X := (C.P.M : ℚ) * (w₁.1 : ℚ) ^ C.d) (k := min (D.j + 2) C.P.J) hypos
+          exact ⟨_, ℓ, h1, h2, h3, h4⟩
+        · obtain ⟨ℓ, h1, h2, h3, h4⟩ := Params.tuned_spec (P := C.P)
+            (X := (C.P.M : ℚ) * (w₁.1 : ℚ) ^ C.d / D.q) (k := min (D.j + 2) C.P.J) hypos
+          exact ⟨_, ℓ, h1, h2, h3, h4⟩
+      have hsub := Params.fbad_subset_Sbad hk2 hkJ hℓ hadm1.2.2.2.1 hyg hadm1
+      -- `m ∣ m_AP`
+      obtain ⟨crZ, hcr⟩ : (D.q : ℤ) ∣ w₂.2 * w₁.1 - w₂.1 * w₁.2 := by
+        have hlatw : ∀ w ∈ A, (D.q : ℤ) ∣ w.1 - (D.rq : ℤ) * w.2 := fun w hw =>
+          (Finset.mem_filter.1 (Finset.mem_filter.1 (hmem w hw)).1).2
+        have h1 := hlatw w₁ hw₁
+        have h2 := hlatw w₂ hw₂
+        have : w₂.2 * w₁.1 - w₂.1 * w₁.2 =
+            w₂.2 * (w₁.1 - (D.rq : ℤ) * w₁.2) - w₁.2 * (w₂.1 - (D.rq : ℤ) * w₂.2) := by ring
+        rw [this]
+        exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
+      have hmAP : Params.mAP D.anc w₁ w₂ = (C.lam D w₁ w₂).natAbs := by
+        have hcr' : w₂.2 * w₁.1 - w₁.2 * w₂.1 = D.q * crZ := by linarith
+        have hcr2 : (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs = D.q * crZ.natAbs := by
+          rw [hcr', Int.natAbs_mul, Int.natAbs_natCast]
+        have hmA : Params.mAP D.anc w₁ w₂ = 3 * D.q * (∏ t : Fin D.r, D.anc.Δ t w₁) *
+            ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q) := rfl
+        have hlamN2 : (C.lam D w₁ w₂).natAbs =
+            3 * (∏ t : Fin D.r, D.anc.Δ t w₁) * (D.q * crZ.natAbs) := by
+          unfold PolyCtx.lam
+          rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_prod, hcr, Int.natAbs_mul,
+            Int.natAbs_natCast]
+          rfl
+        rw [hmA, hcr2, Nat.mul_div_cancel_left _ hqpos, hlamN2]
+        ring
+      have hdvd : C.mAPs D w₁ w₂ s ∣ Params.mAP D.anc w₁ w₂ := by
+        rw [hmAP, hmQN]; exact Dvd.intro_left _ rfl
+      exact hadm.2.2 f (hsub hf) (dvd_trans hfm hdvd)
+    refine ⟨⟨hadm1, hom, hgc, hlog1.trans (by norm_num)⟩, hQAP, hFb, ?_, ?_⟩
+    · -- lower window bound
+      show (((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) - (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)) *
+        L13 C.P.N (-1 / 5) ≤ 2 * (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)
+      rw [hz0R]
+      refine le_of_mul_le_mul_right ?_ hQpos
+      have hL0 : 0 < L13 C.P.N (-1 / 5) := exp_pos _
+      have hmO0 : (0 : ℝ) ≤ ((C.lam D w₁ w₂).natAbs : ℝ) := Nat.cast_nonneg _
+      have hR0 : (0 : ℝ) ≤ (R : ℝ) := Nat.cast_nonneg _
+      have e1 : ((C.Z0c D w₁ s c : ℝ) - (C.mAPs D w₁ w₂ s : ℝ) * R) * L13 C.P.N (-1 / 5) * Qn =
+          ((C.f c w₁.1 w₁.2 : ℝ) - ((C.lam D w₁ w₂).natAbs : ℝ) * R) * L13 C.P.N (-1 / 5) := by
+        calc _ = ((C.Z0c D w₁ s c : ℝ) * Qn - ((C.mAPs D w₁ w₂ s : ℝ) * Qn) * R) *
+              L13 C.P.N (-1 / 5) := by ring
+          _ = _ := by rw [hZR, hmQ]
+      have e2 : 2 * (C.mAPs D w₁ w₂ s : ℝ) * R * Qn = 2 * ((C.lam D w₁ w₂).natAbs : ℝ) * R := by
+        calc _ = 2 * ((C.mAPs D w₁ w₂ s : ℝ) * Qn) * R := by ring
+          _ = _ := by rw [hmQ]
+      rw [e1, e2]
+      have h1 : (C.f c w₁.1 w₁.2 : ℝ) * L13 C.P.N (-1 / 5) ≤
+          2 * ((C.lam D w₁ w₂).natAbs : ℝ) * (C.boxRmin D w₁ w₂ : ℝ) :=
+        (mul_le_mul_of_nonneg_right hFhi hL0.le).trans hlow'
+      have h2 : (C.boxRmin D w₁ w₂ : ℝ) ≤ R := by exact_mod_cast hR1
+      have h3 : 2 * ((C.lam D w₁ w₂).natAbs : ℝ) * (C.boxRmin D w₁ w₂ : ℝ) ≤
+          2 * ((C.lam D w₁ w₂).natAbs : ℝ) * R :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+      nlinarith [mul_nonneg (mul_nonneg hmO0 hR0) hL0.le]
+    · -- upper window bound
+      show 2 * (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ) ≤
+        (((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) - (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)) *
+          exp (-29 * C.P.llN ^ 2)
+      rw [hz0R]
+      refine le_of_mul_le_mul_right ?_ hQpos
+      have hmO0 : (0 : ℝ) ≤ ((C.lam D w₁ w₂).natAbs : ℝ) := Nat.cast_nonneg _
+      have hR0 : (0 : ℝ) ≤ (R : ℝ) := Nat.cast_nonneg _
+      have e1 : ((C.Z0c D w₁ s c : ℝ) - (C.mAPs D w₁ w₂ s : ℝ) * R) *
+          exp (-29 * C.P.llN ^ 2) * Qn =
+          ((C.f c w₁.1 w₁.2 : ℝ) - ((C.lam D w₁ w₂).natAbs : ℝ) * R) * exp (-29 * C.P.llN ^ 2) := by
+        calc _ = ((C.Z0c D w₁ s c : ℝ) * Qn - ((C.mAPs D w₁ w₂ s : ℝ) * Qn) * R) *
+              exp (-29 * C.P.llN ^ 2) := by ring
+          _ = _ := by rw [hZR, hmQ]
+      have e2 : 2 * (C.mAPs D w₁ w₂ s : ℝ) * R * Qn = 2 * ((C.lam D w₁ w₂).natAbs : ℝ) * R := by
+        calc _ = 2 * ((C.mAPs D w₁ w₂ s : ℝ) * Qn) * R := by ring
+          _ = _ := by rw [hmQ]
+      rw [e1, e2]
+      have h2 : (R : ℝ) ≤ (C.boxRn D w₁ w₂ : ℝ) := by exact_mod_cast hR2
+      have h3 : 3 * ((C.lam D w₁ w₂).natAbs : ℝ) * R ≤
+          exp (-29 * C.P.llN ^ 2) * (C.f c w₁.1 w₁.2 : ℝ) := by
+        have := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 3 * ((C.lam D w₁ w₂).natAbs : ℝ))
+        calc 3 * ((C.lam D w₁ w₂).natAbs : ℝ) * R ≤ 3 * ((C.lam D w₁ w₂).natAbs : ℝ) *
+            (C.boxRn D w₁ w₂ : ℝ) := this
+          _ ≤ _ := hup'
+          _ ≤ _ := mul_le_mul_of_nonneg_left hFlo (exp_pos _).le
+      have h4 : exp (-29 * C.P.llN ^ 2) ≤ 1 := by linarith
+      nlinarith [mul_nonneg hmO0 hR0, mul_nonneg (mul_nonneg hmO0 hR0) (exp_pos (-29 * C.P.llN ^ 2)).le]
 
 open Classical in
 /-- **`P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` are small** (`paper.txt:3007–3031`): outside a
@@ -4397,7 +4696,7 @@ theorem lemma_4_4_1_shift_one (hC : ClassicalInputs) : EvParams fun P => ∀ C :
             C.boxAvg (C.boxN D) (C.boxW0 D w₂) (C.boxδ D w₂ (C.boxN D))
               (fun c' => C.gs D w₁ s (C.f c' w₁.1 w₁.2)) c) := by
   classical
-  refine (lemma_4_4_1_box_numeric.and (lemma_4_4_1_box_params.and (lemma_4_4_1_ap_pt.and
+  refine (lemma_4_4_1_box_numeric.and (lemma_4_4_1_box_params.and ((lemma_4_4_1_ap_pt hC).and
     ((lemma_4_4_1_avg_close hC).and (lemma_4_4_1_gUV.and (lemma_4_4_1_nu hC)))))).mono ?_
   rintro P hP ⟨⟨hL, h27, h32, -, -, h7⟩, hbp, hap, hav, hgUV, hnu⟩ C hCP D A hset w₁ hw₁ w₂ hw₂
     hadm s
