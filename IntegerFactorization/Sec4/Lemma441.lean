@@ -2700,7 +2700,10 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       4 * (C.boxN D : ℤ) * max |w₁.1| |w₁.2| ≤ (C.boxW0 D w₂ : ℤ) ∧
       9 * (C.boxN D : ℝ) * ((C.boxN D : ℝ) + 1) * ((max |w₁.1| |w₁.2| : ℤ) : ℝ) /
         C.boxW0 D w₂ ≤ L23 P.N (-7) ∧
-      C.boxRmin D w₁ w₂ ≤ C.boxRn D w₁ w₂ := by
+      C.boxRmin D w₁ w₂ ≤ C.boxRn D w₁ w₂ ∧
+      exp (33 * P.llN ^ 2) ≤ (C.boxW0 D w₂ : ℝ) ∧
+      exp (-33 * P.llN ^ 2) * (P.W : ℝ) /
+        (((P.d : ℝ) + 1) * P.Λ0 * (D.GL1 w₂ P.d : ℝ)) ≤ (C.boxW0 D w₂ : ℝ) := by
   classical
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂
@@ -2927,7 +2930,34 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           have : 0 ≤ ((max |w₁.1| |w₁.2| : ℤ) : ℝ) ^ C.boxN D := pow_nonneg hm0 _
           nlinarith [mul_nonneg hW0pos.le this]
       _ = _ := by ring
-  refine ⟨k1, ?_, k3, k4⟩
+  have k5 : exp (33 * C.P.llN ^ 2) ≤ (C.boxW0 D w₂ : ℝ) :=
+    le_trans (exp_le_exp.2 (by linarith [hll32, hLb0])) (hW0.trans' (exp_le_exp.2 (by linarith)))
+  have k6 : exp (-33 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+      (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) ≤ (C.boxW0 D w₂ : ℝ) := by
+    have hfl := Nat.lt_floor_add_one (exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+      (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)))
+    have h2x : 2 ≤ exp (7.233 * Lb) := by
+      have := add_one_le_exp (7.233 * Lb); linarith
+    have hx2 : 2 ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+        (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) := h2x.trans hx
+    have e1 : exp (-C.P.llN ^ 2) ≤ 1 / 2 := by
+      rw [exp_neg]
+      have h2 : 2 ≤ exp (C.P.llN ^ 2) := by nlinarith [add_one_le_exp (C.P.llN ^ 2)]
+      calc (exp (C.P.llN ^ 2))⁻¹ ≤ (2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h2
+        _ = 1 / 2 := by norm_num
+    have e2 : exp (-33 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+        (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) =
+        exp (-C.P.llN ^ 2) * (exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+        (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ))) := by
+      have : exp (-33 * C.P.llN ^ 2) = exp (-C.P.llN ^ 2) * exp (-32 * C.P.llN ^ 2) := by
+        rw [← exp_add]; congr 1; ring
+      rw [this]; ring
+    rw [e2]
+    unfold PolyCtx.boxW0
+    have := mul_le_mul_of_nonneg_right e1 (by linarith : (0 : ℝ) ≤ exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
+        (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)))
+    linarith
+  refine ⟨k1, ?_, k3, k4, k5, k6⟩
   exact_mod_cast k2
 
 /-! #### Helpers for the AP data at a point of the slice -/
@@ -3732,7 +3762,7 @@ theorem lemma_4_4_1_shift_one (hC : ClassicalInputs) : EvParams fun P => ∀ C :
     have := hEq8 t
     omega
   obtain ⟨hn, hn1⟩ := C.box_n hP hL D hr
-  obtain ⟨hpar1, hpar2, hpar3, hpar4⟩ := hbp C rfl D A hset' w₁ hw₁ w₂ hw₂
+  obtain ⟨hpar1, hpar2, hpar3, hpar4, -⟩ := hbp C rfl D A hset' w₁ hw₁ w₂ hw₂
   have hW0 : 1 ≤ C.boxW0 D w₂ := by
     have : (1 : ℝ) ≤ C.boxW0 D w₂ := (one_le_exp (by positivity)).trans hpar1
     exact_mod_cast this
