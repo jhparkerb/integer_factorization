@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec4.Lemma43.Far
+import IntegerFactorization.Sec4.Lemma43.LatticeAux
 
 /-!
 # Lemma 4.3, part 4b: uniform comparison along one lattice (`far_lattice`).
@@ -27,7 +27,69 @@ theorem far_lattice_main (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.L
       ∑ w' ∈ (P.Bstar q s).filter (fun w' : ℤ × ℤ => (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1),
         P.nuB q s w' ≤ (1 + exp (-27 * P.llN ^ 2)) * (∑ w'' ∈ P.Bstar q s, P.nuB q s w'' / q) +
           exp (-27 * P.llN ^ 2) * P.μrat q s := by
-  sorry
+  classical
+  refine ((((lat_prim_sum_le hC).and (prim_sum_le hC)).and (far_total_sharp hC)).and
+    Params.evLargeN).mono ?_
+  rintro P hP ⟨⟨⟨hlat, hprim⟩, hsh⟩, hL⟩ q s hs w hw
+  obtain ⟨hqp, -, -, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hwB := (Finset.mem_filter.1 hw).1
+  obtain ⟨-, -, hb3, hb4⟩ := Params.box_facts hwB
+  have hw2 : ¬ (q : ℤ) ∣ w.2 := by
+    intro hd
+    have hpos : (0 : ℤ) < w.2 := by
+      have : (0 : ℝ) < w.2 := by linarith
+      exact_mod_cast this
+    have hle := Int.le_of_dvd hpos hd
+    have : (q : ℝ) ≤ w.2 := by exact_mod_cast hle
+    linarith
+  -- `Λ ∩ B* ⊆ Λ ∩ B_q ∩ prim`
+  have h1 : ∑ w' ∈ (P.Bstar q s).filter (fun w' : ℤ × ℤ => (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1),
+      P.nuB q s w' ≤ ∑ w' ∈ (P.Bq q).filter (fun w' : ℤ × ℤ =>
+          Params.InLam q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val w' ∧ Int.gcd w'.1 w'.2 = 1),
+        P.nuB q s w' := by
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => P.nuB_nonneg q s _
+    intro w' hw'
+    obtain ⟨hw'B, hdvd⟩ := Finset.mem_filter.1 hw'
+    obtain ⟨hw'q, hw'g, -⟩ := Finset.mem_filter.1 hw'B
+    exact Finset.mem_filter.2 ⟨hw'q, inLam_of_cross hqp hw2 hdvd, hw'g⟩
+  have h2 := hlat q s hs w hw
+  have h3 := hprim q s hs
+  have h4 := hsh q s hs
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  set δ := exp (-28 * P.llN ^ 2) with hδ
+  set SS := ∑ w' ∈ P.Bstar q s, P.nuB q s w' with hSS
+  set Pr := ∑ w' ∈ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1), P.nuB q s w'
+    with hPr
+  have hε0 : 0 < ε := exp_pos _
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [hL.llN_sq])
+  have hδε : δ ≤ ε / 4 := by
+    have e1 : exp (-28 * P.llN ^ 2) = exp (-27 * P.llN ^ 2) * exp (-(P.llN ^ 2)) := by
+      rw [← exp_add]; congr 1; ring
+    have e2 : exp (-(P.llN ^ 2)) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [hL.llN_sq])
+    have e3 := mul_le_mul_of_nonneg_left e2 hε0.le
+    rw [hδ, e1]; linarith
+  have hδ0 : 0 ≤ δ := (exp_pos _).le
+  have hSS0 : 0 ≤ SS := Finset.sum_nonneg fun w _ => P.nuB_nonneg q s w
+  have hsumdiv : ∑ w'' ∈ P.Bstar q s, P.nuB q s w'' / q = SS / q := by
+    rw [hSS, Finset.sum_div]
+  rw [hsumdiv] at h4 ⊢
+  have hSSq : 0 ≤ SS / q := div_nonneg hSS0 hq0.le
+  have hμ0 : 0 ≤ P.μrat q s := le_trans (mul_nonneg (by linarith) hSSq) h4
+  have h5 : (1 + δ) / q * Pr ≤ (1 + δ) * (1 + ε / 4) * (SS / q) := by
+    have e1 : (1 + δ) / q * Pr = (1 + δ) * (Pr / q) := by ring
+    have e2 : (1 + δ) * (1 + ε / 4) * (SS / q) = (1 + δ) * ((1 + ε / 4) * SS / q) := by ring
+    rw [e1, e2]
+    exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right h3 hq0.le) (by linarith)
+  have h6 : (1 + δ) * (1 + ε / 4) * (SS / q) + ε / 4 * (SS / q) ≤ (1 + ε) * (SS / q) := by
+    have hc : (1 + δ) * (1 + ε / 4) + ε / 4 ≤ 1 + ε := by
+      nlinarith [mul_le_mul_of_nonneg_left hδε hε0.le]
+    have e : ((1 + δ) * (1 + ε / 4) + ε / 4) * (SS / q) =
+        (1 + δ) * (1 + ε / 4) * (SS / q) + ε / 4 * (SS / q) := by ring
+    have := mul_le_mul_of_nonneg_right hc hSSq
+    linarith
+  have h7 := mul_nonneg hε0.le hμ0
+  linarith
 
 open Classical in
 /-- **L4.3 depth-3 leaf (uniform comparison along one lattice)** (PDF pp. 33–34): for
