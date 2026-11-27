@@ -2637,6 +2637,80 @@ theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := 
   refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
   split_ifs <;> positivity
 
+/-- The fibre progression `c + q k` (`0 ≤ k ≤ 2R`) of valid second coordinates for a fixed
+`g₀` and `(a, b) ∈ B*`, with the size facts of the block it lives in. -/
+theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) {g0 : ℕ}
+    (hg0m : g0 ∈ P.block s.1) :
+    q * q * q ≤ (P.G + 1) / P.nG ∧ (P.G + 1) / P.nG ≤ (P.block s.2).card ∧
+      ¬ (q : ℤ) ∣ w.1 ∧ ¬ (q : ℤ) ∣ w.2 ∧
+      ∃ c R m : ℕ, w.1 = (m : ℤ) ∧ (q : ℤ) ∣ w.1 * c - w.2 * g0 ∧
+        (∀ k ≤ 2 * R, c + q * k ∈ P.block s.2) ∧
+        (P.block s.2).card ≤ q * (2 * R + 1) + 2 * q ∧
+        (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) =
+          Params.zab g0 c q w + m * R := by
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
+  obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
+  have hQ3 := Params.Q0_cube_le hP hL
+  have hw' := Finset.mem_filter.1 hw
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  -- sizes of the block
+  have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
+  have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
+  have hq3 : q * q * q ≤ (P.G + 1) / P.nG :=
+    le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2)
+      (le_trans (le_of_eq (by ring)) hQ3)
+  have h200 : 200 * q ≤ (P.block s.2).card := by
+    have : 200 ≤ q * q := by nlinarith
+    exact le_trans (Nat.mul_le_mul_right q this) (le_trans hq3 hcardD)
+  have hqc : q ≤ (P.block s.2).card := by omega
+  have hne : (P.block s.2).Nonempty := Finset.card_pos.1 (by omega)
+  have hS := Params.block_eq_Icc hne
+  -- the pair `(a, b)`
+  have ha0 : 0 ≤ w.1 := by
+    have : (0 : ℝ) ≤ (w.1 : ℝ) := by linarith
+    exact_mod_cast this
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ha0
+  have hw1pos : 0 < w.1 := by
+    have : (0 : ℝ) < (w.1 : ℝ) := by linarith
+    exact_mod_cast this
+  have hw2pos : 0 < w.2 := by
+    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
+    exact_mod_cast this
+  have hwq1 : w.1 < (q : ℤ) := by
+    have : (w.1 : ℝ) < q := by linarith
+    exact_mod_cast this
+  have hwq2 : w.2 < (q : ℤ) := by
+    have : (w.2 : ℝ) < q := by linarith
+    exact_mod_cast this
+  have ha : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq1)
+  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
+  obtain ⟨c, R, hc, hmem, hcardle⟩ := exists_window hS hqp hqc (b := w.2) (g0 := g0) ha
+  -- `z₀ ≥ 0`
+  have hcb : c ∈ P.block s.2 := by simpa using hmem 0 (Nat.zero_le _)
+  obtain ⟨hGc, hGc'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hcb).1
+  obtain ⟨hGg, hGg'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
+  have hnum : 0 ≤ w.1 * (c : ℤ) - w.2 * (g0 : ℤ) := by
+    have hcr : (P.G : ℝ) ≤ c := by exact_mod_cast hGc
+    have hgr : (g0 : ℝ) ≤ 2 * P.G := by exact_mod_cast hGg'
+    have hG0 : (0 : ℝ) < P.G := (Params.G_log hP hL).2.2
+    have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * c :=
+      mul_le_mul hb1 hcr hG0.le (by linarith)
+    have p2 : (w.2 : ℝ) * g0 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
+      mul_le_mul hb4 hgr (Nat.cast_nonneg _) (by linarith)
+    have : (0 : ℝ) ≤ (w.1 : ℝ) * c - (w.2 : ℝ) * g0 := by
+      nlinarith [mul_pos hEpos hG0]
+    exact_mod_cast this
+  have hz0 : 0 ≤ Params.zab g0 c q w + (m : ℤ) * R := by
+    have : 0 ≤ Params.zab g0 c q w := Int.ediv_nonneg hnum (by positivity)
+    have : (0 : ℤ) ≤ (m : ℤ) * R := by positivity
+    omega
+  have hz : (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) = Params.zab g0 c q w + m * R :=
+    Int.toNat_of_nonneg hz0
+  exact ⟨hq3, hcardD, ha, hb, c, R, m, hm, hc, hmem, hcardle, hz⟩
+
 open Classical in
 set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (window average)** (PDF p. 33): for good `g₀`, the progression
@@ -3485,63 +3559,8 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
   obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
       hq0⟩ := Params.adm_ctx hP hL hadm
-  obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
-  have hQ3 := Params.Q0_cube_le hP hL
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
-  -- sizes of the block
-  have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
-  have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
-  have hq3 : q * q * q ≤ (P.G + 1) / P.nG :=
-    le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2)
-      (le_trans (le_of_eq (by ring)) hQ3)
-  have h200 : 200 * q ≤ (P.block s.2).card := by
-    have : 200 ≤ q * q := by nlinarith
-    exact le_trans (Nat.mul_le_mul_right q this) (le_trans hq3 hcardD)
-  have hqc : q ≤ (P.block s.2).card := by omega
-  have hne : (P.block s.2).Nonempty := Finset.card_pos.1 (by omega)
-  have hS := Params.block_eq_Icc hne
-  -- the pair `(a, b)`
-  have ha0 : 0 ≤ w.1 := by
-    have : (0 : ℝ) ≤ (w.1 : ℝ) := by linarith
-    exact_mod_cast this
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ha0
-  have hw1pos : 0 < w.1 := by
-    have : (0 : ℝ) < (w.1 : ℝ) := by linarith
-    exact_mod_cast this
-  have hw2pos : 0 < w.2 := by
-    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
-    exact_mod_cast this
-  have hwq1 : w.1 < (q : ℤ) := by
-    have : (w.1 : ℝ) < q := by linarith
-    exact_mod_cast this
-  have hwq2 : w.2 < (q : ℤ) := by
-    have : (w.2 : ℝ) < q := by linarith
-    exact_mod_cast this
-  have ha : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq1)
-  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
-  obtain ⟨c, R, hc, hmem, hcardle⟩ := exists_window hS hqp hqc (b := w.2) (g0 := g0) ha
-  -- `z₀ ≥ 0`
-  have hcb : c ∈ P.block s.2 := by simpa using hmem 0 (Nat.zero_le _)
-  obtain ⟨hGc, hGc'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hcb).1
-  obtain ⟨hGg, hGg'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
-  have hnum : 0 ≤ w.1 * (c : ℤ) - w.2 * (g0 : ℤ) := by
-    have hcr : (P.G : ℝ) ≤ c := by exact_mod_cast hGc
-    have hgr : (g0 : ℝ) ≤ 2 * P.G := by exact_mod_cast hGg'
-    have hG0 : (0 : ℝ) < P.G := (Params.G_log hP hL).2.2
-    have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * c :=
-      mul_le_mul hb1 hcr hG0.le (by linarith)
-    have p2 : (w.2 : ℝ) * g0 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
-      mul_le_mul hb4 hgr (Nat.cast_nonneg _) (by linarith)
-    have : (0 : ℝ) ≤ (w.1 : ℝ) * c - (w.2 : ℝ) * g0 := by
-      nlinarith [mul_pos hEpos hG0]
-    exact_mod_cast this
-  have hz0 : 0 ≤ Params.zab g0 c q w + (m : ℤ) * R := by
-    have : 0 ≤ Params.zab g0 c q w := Int.ediv_nonneg hnum (by positivity)
-    have : (0 : ℤ) ≤ (m : ℤ) * R := by positivity
-    omega
-  have hz : (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) = Params.zab g0 c q w + m * R :=
-    Int.toNat_of_nonneg hz0
+  obtain ⟨hq3, hcardD, -, hb, c, R, m, hm, hc, hmem, hcardle, hz⟩ :=
+      Params.fibre_prog hP hL hs0 hw hg0m
   have hwin := h2 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)) q s hs0 w hw
     g0 hg0m hg0q hg0gcd c R m _ hm hc hmem hz hcardle
   have hlow := Params.Yab_window_lower hqp hg0q hb hm hc hmem hz
@@ -5687,63 +5706,9 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   obtain ⟨-, hadm, hs1, hs2⟩ := hs
   obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
       hq0⟩ := Params.adm_ctx hP hL hadm
-  obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
-  have hQ3 := Params.Q0_cube_le hP hL
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
-  -- sizes of the block
-  have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
-  have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
-  have hq3 : q * q * q ≤ (P.G + 1) / P.nG :=
-    le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2)
-      (le_trans (le_of_eq (by ring)) hQ3)
-  have h200 : 200 * q ≤ (P.block s.2).card := by
-    have : 200 ≤ q * q := by nlinarith
-    exact le_trans (Nat.mul_le_mul_right q this) (le_trans hq3 hcardD)
-  have hqc : q ≤ (P.block s.2).card := by omega
-  have hne : (P.block s.2).Nonempty := Finset.card_pos.1 (by omega)
-  have hS := Params.block_eq_Icc hne
-  -- the pair `(a, b)`
-  have ha0 : 0 ≤ w.1 := by
-    have : (0 : ℝ) ≤ (w.1 : ℝ) := by linarith
-    exact_mod_cast this
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ha0
-  have hw1pos : 0 < w.1 := by
-    have : (0 : ℝ) < (w.1 : ℝ) := by linarith
-    exact_mod_cast this
-  have hw2pos : 0 < w.2 := by
-    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
-    exact_mod_cast this
-  have hwq1 : w.1 < (q : ℤ) := by
-    have : (w.1 : ℝ) < q := by linarith
-    exact_mod_cast this
-  have hwq2 : w.2 < (q : ℤ) := by
-    have : (w.2 : ℝ) < q := by linarith
-    exact_mod_cast this
-  have ha : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq1)
-  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
-  obtain ⟨c, R, hc, hmem, hcardle⟩ := exists_window hS hqp hqc (b := w.2) (g0 := g0) ha
-  -- `z₀ ≥ 0`
+  obtain ⟨hq3, hcardD, ha, hb, c, R, m, hm, hc, hmem, hcardle, hz⟩ :=
+      Params.fibre_prog hP hL hs0 hw hg0m
   have hcb : c ∈ P.block s.2 := by simpa using hmem 0 (Nat.zero_le _)
-  obtain ⟨hGc, hGc'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hcb).1
-  obtain ⟨hGg, hGg'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
-  have hnum : 0 ≤ w.1 * (c : ℤ) - w.2 * (g0 : ℤ) := by
-    have hcr : (P.G : ℝ) ≤ c := by exact_mod_cast hGc
-    have hgr : (g0 : ℝ) ≤ 2 * P.G := by exact_mod_cast hGg'
-    have hG0 : (0 : ℝ) < P.G := (Params.G_log hP hL).2.2
-    have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * c :=
-      mul_le_mul hb1 hcr hG0.le (by linarith)
-    have p2 : (w.2 : ℝ) * g0 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
-      mul_le_mul hb4 hgr (Nat.cast_nonneg _) (by linarith)
-    have : (0 : ℝ) ≤ (w.1 : ℝ) * c - (w.2 : ℝ) * g0 := by
-      nlinarith [mul_pos hEpos hG0]
-    exact_mod_cast this
-  have hz0 : 0 ≤ Params.zab g0 c q w + (m : ℤ) * R := by
-    have : 0 ≤ Params.zab g0 c q w := Int.ediv_nonneg hnum (by positivity)
-    have : (0 : ℤ) ≤ (m : ℤ) * R := by positivity
-    omega
-  have hz : (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) = Params.zab g0 c q w + m * R :=
-    Int.toNat_of_nonneg hz0
   have hwin := h2 P hP (le_trans (le_max_left _ _) hN) q s hs0 w hw
     g0 hg0m hg0q hg0gcd c R m _ hm hc hmem hz hcardle
   have hweq := Params.Yab_window_eq (P := P) (s := s) hqp hg0q hb hm hc hz
