@@ -770,9 +770,9 @@ theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
     rwa [F.ftil_degree] at this
   · rw [aeval_modByMonic_eq_self_of_root hroot]; exact hp
 
-/-- `B_bit = ⌈4d³ log₂(2dM) + M_fac log₂(2N) + d log₂(2M)⌉`. -/
+/-- `B_bit = ⌈4d³ log₂(2dM) + M_fac (log₂(2N) + d log₂(2M))⌉`. -/
 noncomputable def Bbit (d M N Mfac : ℕ) : ℕ :=
-  ⌈4 * (d : ℝ) ^ 3 * logb 2 (2 * d * M) + Mfac * logb 2 (2 * N) + d * logb 2 (2 * M)⌉₊
+  ⌈4 * (d : ℝ) ^ 3 * logb 2 (2 * d * M) + Mfac * (logb 2 (2 * N) + d * logb 2 (2 * M))⌉₊
 
 /-- Lagrange interpolation bound (PDF p. 43): the reduced `β` with `β(θ) = y`,
 `y² = f̃′(θ)² ∏ γ(a_ν, b_ν)`, has `|b_j| ≤ 2^{B_bit}`. Roots satisfy `|θ_s| ≤ (2M)^d`,
