@@ -1245,6 +1245,15 @@ theorem Yab_window_lower {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : ℤ × 
 
 end Params
 
+/-- The numerical facts about an admissible `q₀` used throughout the second-moment steps. -/
+theorem localSetting_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) :
+    q.Prime ∧ q ≤ P.Q0 ∧ P.B < q ∧ (P.Efun q : ℝ) < q ∧ (1000 : ℝ) ≤ P.Efun q := by
+  obtain ⟨-, hqp, -, hq2, -, hBq, -, -, -, -, hE0, hEq, -, -⟩ :=
+    Params.adm_ctx hP hL hs.2.1
+  exact ⟨hqp, hq2, hBq, hEq, hE0⟩
+
+
 open Classical in
 /-- **L4.3 step (skewed residues)** (PDF p. 32): at most `4q₀S_skew^{−2}` residues are
 skewed; since `L_G ≫ q₀`, each residue occurs on `I` with probability `q₀^{−1+o(1)}`, so
@@ -4371,14 +4380,6 @@ noncomputable def nuB (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : ℝ :=
 theorem nuB_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : 0 ≤ P.nuB q s w := nu_nonneg43 _ _ _
 
 end Params
-
-/-- The numerical facts about an admissible `q₀` used throughout the second-moment steps. -/
-theorem localSetting_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
-    (hs : P.LocalSetting q s) :
-    q.Prime ∧ q ≤ P.Q0 ∧ P.B < q ∧ (P.Efun q : ℝ) < q ∧ (1000 : ℝ) ≤ P.Efun q := by
-  obtain ⟨-, hadm, -, -⟩ := hs
-  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, -, -, -⟩ := Params.adm_ctx hP hL hadm
-  exact ⟨hqp, hq2, hBq, Params.Efun_lt hP hL hBq hq2, hE0⟩
 
 /-- Facts about `z̄_{a,b}` for `(a, b) ∈ B_q` in a local setting: it is tuned-good (rational case),
 lies in `[B⁴⁰, N]` and in `[E G/(4q), 2 E G/q]`, and has numerator and denominator `≤ N²`. -/
