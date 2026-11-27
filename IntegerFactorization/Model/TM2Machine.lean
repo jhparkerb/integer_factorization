@@ -359,15 +359,27 @@ theorem mkQ_of_mem {q : TM2.Stmt M.Γ M.Λ M.σ} (hq : q ∈ stmtSet M) (v : M.�
 /-! ### The invariant -/
 
 /-- The simulation invariant between a `TM2` stack tuple and a `K`-configuration. -/
-def Rep (N : ℕ) (S : ∀ k, List (M.Γ k)) (c : KC M) : Prop :=
+def RepJ (N : ℕ) (j : ℤ) (S : ∀ k, List (M.Γ k)) (c : KC M) : Prop :=
   (∀ k, c.head (idx M k) = -((S k).length : ℤ) ∧
       c.tape (idx M k) = tapeRep M k (S k) (-((S k).length : ℤ))) ∧
   c.head (outI M) = 0 ∧ c.tape (outI M) = (fun _ => none) ∧
-  c.head (inI M) = ((Nat.bits N).length : ℤ) ∧
+  c.head (inI M) = j ∧
   c.tape (inI M) = ((toKTM M).initCfg N).tape (inI M)
+
+/-- The invariant once the input has been copied (input head at its end). -/
+abbrev Rep (N : ℕ) (S : ∀ k, List (M.Γ k)) (c : KC M) : Prop :=
+  RepJ M N ((Nat.bits N).length : ℤ) S c
 
 /-- All heads are within distance `B` of the origin. -/
 def HeadOK (B : ℕ) (h : Fin (Fintype.card M.K + 2) → ℤ) : Prop := ∀ i, |h i| ≤ B
+
+theorem HeadOK_of_RepJ {N : ℕ} {j : ℤ} {S : ∀ k, List (M.Γ k)} {c : KC M} {B : ℕ}
+    (hr : RepJ M N j S c) (hS : ∀ k, (S k).length ≤ B) (hn : |j| ≤ B) : HeadOK M B c.head := by
+  intro i
+  rcases fin_cases' M i with ⟨k, rfl⟩ | rfl | rfl
+  · rw [(hr.1 k).1, abs_neg]; exact_mod_cast hS k
+  · rw [hr.2.2.2.1]; exact hn
+  · rw [hr.2.1]; simp
 
 theorem HeadOK_of_Rep {N : ℕ} {S : ∀ k, List (M.Γ k)} {c : KC M} {B : ℕ} (hr : Rep M N S c)
     (hS : ∀ k, (S k).length ≤ B) (hn : (Nat.bits N).length ≤ B) : HeadOK M B c.head := by
@@ -385,15 +397,16 @@ theorem HeadOK_update {B : ℕ} {h : Fin (Fintype.card M.K + 2) → ℤ} (hh : H
   · subst hj; simpa using hx
   · rw [Function.update_of_ne hj]; exact hh j
 
-theorem Rep_same {N : ℕ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : Rep M N S c)
-    (ht : c'.tape = c.tape) (hh : c'.head = c.head) : Rep M N S c' := by
-  unfold Rep at *; rw [ht, hh]; exact hr
+theorem Rep_same {N : ℕ} {j : ℤ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : RepJ M N j S c)
+    (ht : c'.tape = c.tape) (hh : c'.head = c.head) : RepJ M N j S c' := by
+  unfold RepJ at *; rw [ht, hh]; exact hr
 
-theorem Rep_update {N : ℕ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : Rep M N S c) (k : M.K)
+theorem Rep_update {N : ℕ} {j : ℤ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : RepJ M N j S c)
+    (k : M.K)
     (L : List (M.Γ k))
     (ht : c'.tape = Function.update c.tape (idx M k) (tapeRep M k L (-(L.length : ℤ))))
     (hh : c'.head = Function.update c.head (idx M k) (-(L.length : ℤ))) :
-    Rep M N (Function.update S k L) c' := by
+    RepJ M N j (Function.update S k L) c' := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := hr
   refine ⟨fun k' => ?_, ?_, ?_, ?_, ?_⟩
   · by_cases hk : k' = k
@@ -747,6 +760,231 @@ theorem run_stmt (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).leng
     · rw [h2', k4, g4]; simp
     · simpa [TM2.stepAux] using h3'
 -- END run
+
+-- BEGIN init
+
+/-! ### The input-copying phase -/
+
+/-- The input as a list of stack symbols, most significant first. -/
+def inList (N : ℕ) : List (M.Γ M.kin) := (Nat.bits N).reverse.map M.inEnc
+
+/-- The stacks after `j` symbols of the input have been pushed. -/
+def initS (N : ℕ) (j : ℕ) : ∀ k, List (M.Γ k) :=
+  Function.update (fun _ => []) M.kin ((inList M N).take j).reverse
+
+theorem inList_length (N : ℕ) : (inList M N).length = (Nat.bits N).length := by
+  simp [inList]
+
+theorem initCfg_tape_in (N : ℕ) (j : ℕ) :
+    ((toKTM M).initCfg N).tape (inI M) j = ((inList M N)[j]?).map (fun a => ⟨M.kin, a⟩) := by
+  simp [KTM.initCfg, inList, List.getD_eq_getElem?_getD, Option.map_map, Function.comp_def]
+  simp only [← List.map_reverse, List.getElem?_map]
+  cases (Nat.bits N).reverse[j]? with
+  | none => rfl
+  | some a => simp
+
+theorem Rep_update' {N : ℕ} {j : ℤ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : RepJ M N j S c)
+    (k : M.K) (L : List (M.Γ k)) (j' : ℤ)
+    (ht : c'.tape = Function.update c.tape (idx M k) (tapeRep M k L (-(L.length : ℤ))))
+    (hh : ∀ i, i ≠ inI M → c'.head i = Function.update c.head (idx M k) (-(L.length : ℤ)) i)
+    (hin : c'.head (inI M) = j') :
+    RepJ M N j' (Function.update S k L) c' := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+  refine ⟨fun k' => ?_, ?_, ?_, hin, ?_⟩
+  · by_cases hk : k' = k
+    · subst hk
+      simp [ht, hh _ (idx_ne_inI M k')]
+    · have hne : idx M k' ≠ idx M k := fun h => hk (idx_inj M h)
+      simp only [Function.update_of_ne hk, ht, hh _ (idx_ne_inI M k'), Function.update_of_ne hne]
+      exact h1 k'
+  · simp [hh _ (inI_ne_outI M).symm, Function.update_of_ne (idx_ne_outI M k).symm, h2]
+  · simp [ht, Function.update_of_ne (idx_ne_outI M k).symm, h3]
+  · simp [ht, Function.update_of_ne (idx_ne_inI M k).symm, h5]
+
+/-- The step in phase `init true`. -/
+theorem Fn_init_true {ω : ℕ → Bool} {c : KC M} (hq : c.q = .init true) :
+    (Fn M ω c).q = .init false ∧
+    (Fn M ω c).tape = Function.update c.tape (idx M M.kin)
+      (Function.update (c.tape (idx M M.kin)) (c.head (idx M M.kin)) (c.tape (inI M) (c.head (inI M)))) ∧
+    (Fn M ω c).head = Function.update c.head (inI M) (c.head (inI M) + 1) ∧
+    (Fn M ω c).coin = c.coin := by
+  have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+  have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      (.init false, Function.update (fun i => c.tape i (c.head i)) (idx M M.kin)
+        (c.tape (inI M) (c.head (inI M))),
+        fun j => if j = inI M then .right else .stay, false) := by
+    rw [hq]; simp only [delta]
+  obtain ⟨h1, h2, h3, h4⟩ := Fn_fields hne hd
+  refine ⟨h1, funext fun i => ?_, funext fun i => ?_, by simpa using h4⟩
+  · rw [h2]
+    by_cases hi : i = inI M
+    · subst hi; simp [Function.update_of_ne (idx_ne_inI M M.kin).symm]
+    · by_cases hk : i = idx M M.kin
+      · subst hk; simp [hi]
+      · simp [hi, hk]
+  · rw [h3]
+    by_cases hi : i = inI M
+    · subst hi; simp [Move.delta]
+    · simp [hi, Move.delta]
+
+/-- Invariant during the input-copying phase. -/
+def InitInv (N : ℕ) (j : ℕ) (c : KC M) : Prop :=
+  c.q = .init false ∧ c.coin = 0 ∧ RepJ M N (j : ℤ) (initS M N j) c
+
+/-- Postcondition of the input-copying phase. -/
+def InitDone (N : ℕ) (c : KC M) : Prop :=
+  c.q = .fetch (some (default : M.Λ)) (default : M.σ) ∧ c.coin = 0 ∧
+    Rep M N (M.initCfg N).stk c
+
+theorem initS_len_kin (N : ℕ) {j : ℕ} (hj : j ≤ (Nat.bits N).length) :
+    (initS M N j M.kin).length = j := by
+  simp [initS, inList_length]; omega
+
+theorem initS_len_le (N : ℕ) {j : ℕ} (hj : j ≤ (Nat.bits N).length) (k : M.K) :
+    (initS M N j k).length ≤ j := by
+  by_cases h : k = M.kin
+  · subst h; rw [initS_len_kin M N hj]
+  · simp [initS, Function.update_of_ne h]
+
+theorem initS_succ (N : ℕ) {j : ℕ} (hj : j < (Nat.bits N).length) :
+    initS M N (j + 1) M.kin =
+      (inList M N)[j]'(by rw [inList_length]; exact hj) :: initS M N j M.kin := by
+  have hj' : j < (inList M N).length := by rw [inList_length]; exact hj
+  have h := List.getElem?_eq_getElem hj'
+  simp only [initS, Function.update_self]
+  rw [List.take_succ, h]
+  simp
+
+theorem initS_update (N : ℕ) (j : ℕ) :
+    Function.update (initS M N j) M.kin (initS M N (j + 1) M.kin) = initS M N (j + 1) := by
+  simp [initS, Function.update_idem]
+
+theorem initS_full (N : ℕ) : initS M N (Nat.bits N).length = (M.initCfg N).stk := by
+  have : (inList M N).take (Nat.bits N).length = inList M N := by
+    apply List.take_of_length_le; rw [inList_length]
+  unfold initS
+  rw [this]
+  show Function.update (fun _ => []) M.kin ((inList M N).reverse) =
+    Function.update (fun _ => []) M.kin ((Nat.bits N).map M.inEnc)
+  congr 1
+  simp only [inList]
+  rw [List.map_reverse, List.reverse_reverse]
+
+theorem init_final (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).length ≤ B) (c : KC M)
+    (hc : InitInv M N (Nat.bits N).length c) :
+    Tr M ω B c 1 ∧ InitDone M N (Fn M ω c) := by
+  obtain ⟨hq, hco, hr⟩ := hc
+  have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+  have hH : HeadOK M B c.head := HeadOK_of_RepJ M hr
+    (fun k => (initS_len_le M N le_rfl k).trans hn) (by simpa using hn)
+  have hread : c.tape (inI M) (c.head (inI M)) = none := by
+    rw [hr.2.2.2.1, hr.2.2.2.2]
+    have := initCfg_tape_in M N (Nat.bits N).length
+    simp only [Nat.cast_id] at this ⊢
+    rw [this, List.getElem?_eq_none (by rw [inList_length])]; rfl
+  have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op0 M (.fetch (some (default : M.Λ)) (default : M.σ)) false
+        (fun i => c.tape i (c.head i)) := by
+    rw [hq]; simp only [delta, hread]; simp
+  obtain ⟨ht, h1, h2, h3, h4⟩ := noop_step hne (by exact nofun) hH hd
+  refine ⟨ht, h1, by simpa [hco] using h4, ?_⟩
+  have := Rep_same M hr h2 h3
+  rwa [initS_full] at this
+
+theorem init_two (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).length ≤ B) (j : ℕ)
+    (hj : j < (Nat.bits N).length) (c : KC M) (hc : InitInv M N j c) :
+    Tr M ω B c 1 ∧ Tr M ω B (Fn M ω c) 1 ∧ InitInv M N (j + 1) (Fn M ω (Fn M ω c)) := by
+  obtain ⟨hq, hco, hr⟩ := hc
+  have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+  have hH : HeadOK M B c.head := HeadOK_of_RepJ M hr
+    (fun k => (initS_len_le M N hj.le k).trans (by omega)) (by simp; omega)
+  have hlen : (initS M N j M.kin).length = j := initS_len_kin M N hj.le
+  have hread : c.tape (inI M) (c.head (inI M)) =
+      some ⟨M.kin, (inList M N)[j]'(by rw [inList_length]; exact hj)⟩ := by
+    have hj' : j < (inList M N).length := by rw [inList_length]; exact hj
+    rw [hr.2.2.2.1, hr.2.2.2.2, initCfg_tape_in, List.getElem?_eq_getElem hj']
+    rfl
+  have hd1 : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op1 M (.init true) (idx M M.kin) (c.tape (idx M M.kin) (c.head (idx M M.kin))) .left false
+        (fun i => c.tape i (c.head i)) := by
+    rw [hq]; simp only [delta, hread]; simp
+  have hx1 : |c.head (idx M M.kin) + Move.left.delta| ≤ B := by
+    rw [(hr.1 M.kin).1, hlen]; simp only [Move.delta]
+    have : (-(j : ℤ)) + -1 = -((j + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [this, abs_neg]; exact_mod_cast (by omega : j + 1 ≤ B)
+  obtain ⟨ht1, g1, g2, g3, g4⟩ := op1_step (idx_ne_inI M M.kin) hne (by exact nofun) hH hx1 hd1
+  have hH1 : HeadOK M B (Fn M ω c).head := by rw [g3]; exact HeadOK_update M hH _ hx1
+  have hc1tape : (Fn M ω c).tape = c.tape := by rw [g2]; simp
+  have hc1in : (Fn M ω c).head (inI M) = c.head (inI M) := by
+    rw [g3]; exact Function.update_of_ne (idx_ne_inI M M.kin).symm _ _
+  obtain ⟨k1, k2, k3, k4⟩ := Fn_init_true M (ω := ω) (c := Fn M ω c) g1
+  have hx2 : |(Fn M ω c).head (inI M) + 1| ≤ B := by
+    rw [hc1in, hr.2.2.2.1]
+    have : ((j : ℤ)) + 1 = ((j + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [this]; simp only [Int.abs_natCast]; omega
+  have hH2 : HeadOK M B (Fn M ω (Fn M ω c)).head := by
+    rw [k3]; exact HeadOK_update M hH1 _ hx2
+  refine ⟨ht1, Tr_one M (by rw [g1]; exact nofun) hH1 (by rw [k1]; exact nofun) hH2, ?_, ?_, ?_⟩
+  · exact k1
+  · rw [k4, g4]; simpa using hco
+  · have hS := initS_succ M N hj
+    have hr' := Rep_update' M hr (c' := Fn M ω (Fn M ω c)) M.kin (initS M N (j + 1) M.kin) ((j + 1 : ℕ) : ℤ) ?_ ?_ ?_
+    · rwa [initS_update] at hr'
+    · have hh1 : (Fn M ω c).head (idx M M.kin) = -(j : ℤ) - 1 := by
+        rw [g3, Function.update_self, (hr.1 M.kin).1, hlen]; simp [Move.delta]; ring
+      have hj' : j < (inList M N).length := by rw [inList_length]; exact hj
+      have hlen' : (-((((inList M N)[j] :: initS M N j M.kin).length : ℕ) : ℤ)) = -(j : ℤ) - 1 := by
+        simp [hlen]; ring
+      rw [k2, hc1tape, hc1in, hread, hh1, hS, hlen', (hr.1 M.kin).2, hlen]
+      congr 1
+      exact (tapeRep_push M M.kin _ _ (-(j : ℤ))).symm
+    · intro i hi
+      have : c.head (idx M M.kin) + Move.left.delta =
+          -(((initS M N (j + 1) M.kin).length : ℕ) : ℤ) := by
+        rw [(hr.1 M.kin).1, hS]; simp [Move.delta, hlen]; ring
+      rw [k3, Function.update_of_ne hi, g3, this]
+    · rw [k3]; simp [hc1in, hr.2.2.2.1]
+
+theorem init_loop (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).length ≤ B) :
+    ∀ (m j : ℕ) (c : KC M), j + m = (Nat.bits N).length → InitInv M N j c →
+      ∃ n ≤ 2 * m + 1, Tr M ω B c n ∧ InitDone M N ((Fn M ω)^[n] c) := by
+  intro m
+  induction m with
+  | zero =>
+    intro j c hj hc
+    have : j = (Nat.bits N).length := by omega
+    subst this
+    obtain ⟨h1, h2⟩ := init_final M N ω B hn c hc
+    exact ⟨1, by omega, h1, by simpa using h2⟩
+  | succ m ih =>
+    intro j c hj hc
+    obtain ⟨h1, h2, h3⟩ := init_two M N ω B hn j (by omega) c hc
+    obtain ⟨n, hn', ht, hd⟩ := ih (j + 1) _ (by omega) h3
+    refine chain (P := InitDone M N) h1 (m := 2 * m + 2) (by omega) ?_
+    refine chain (P := InitDone M N) h2 (m := 2 * m + 1) (by omega) ⟨n, hn', ht, hd⟩
+
+theorem init_phase (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).length ≤ B) :
+    ∃ n ≤ 2 * (Nat.bits N).length + 1, Tr M ω B ((toKTM M).initCfg N) n ∧
+      InitDone M N ((Fn M ω)^[n] ((toKTM M).initCfg N)) := by
+  refine init_loop M N ω B hn _ 0 _ (by omega) ?_
+  refine ⟨rfl, rfl, ?_, ?_, ?_, ?_, rfl⟩
+  · intro k
+    have : initS M N 0 k = [] := by
+      by_cases h : k = M.kin
+      · subst h; simp [initS]
+      · simp [initS, Function.update_of_ne h]
+    rw [this]
+    refine ⟨rfl, ?_⟩
+    funext p
+    rw [tapeRep_nil]
+    simp [KTM.initCfg, idx_ne_inI M k]
+    rfl
+  · rfl
+  · funext p
+    simp [KTM.initCfg, (inI_ne_outI M).symm]
+    rfl
+  · rfl
+-- END init
 
 end Sim
 
