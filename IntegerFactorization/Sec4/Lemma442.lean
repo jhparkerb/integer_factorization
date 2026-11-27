@@ -815,10 +815,11 @@ theorem lemma_4_4_2_shift_box : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
     have h2 := hsumE (fun v c => Φ (c + sh v))
     beta_reduce at h2
     rw [h2]
-    unfold PolyCtx.avgBox
-    have hfun : (fun c => (∑ v ∈ boxZ n W₀, Φ (c + sh v)) / (2 * (W₀ : ℝ) + 1) ^ (n + 1)) =
+    have hfun : C.avgBox n W₀ sh Φ =
         fun c => 1 / (2 * (W₀ : ℝ) + 1) ^ (n + 1) * ∑ v ∈ boxZ n W₀, Φ (c + sh v) := by
-      funext c; ring
+      funext c
+      unfold PolyCtx.avgBox
+      ring
     rw [hfun, C.E0_const_mul]
   rw [hEA] at hlow hup
   exact ⟨hlow, hup⟩
@@ -1439,8 +1440,7 @@ theorem lemma_4_4_2_transfer_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P �
     by_cases h : ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ m
     · simp only [if_pos h]
       exact C.wt0_mem hP hL hR.2.2 hw m
-    · simp only [if_neg h]
-      exact ⟨le_rfl, zero_le_one⟩
+    · simp only [if_neg h, Set.mem_Icc, le_refl, zero_le_one, and_self]
   have ht := htr C rfl q₀ hR w hw w hw (fun m (_ : ℤ) =>
       if ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ m then
         (wt (C.tuned0 w).2 (C.tuned0 w).1 m : ℝ) else 0) hg
@@ -1492,6 +1492,11 @@ theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   have hL0 : 0 ≤ L13 C.P.N (-1.94) := (exp_pos _).le
   have hε_rel : L13 C.P.N (-5 / 2) ≤ exp (-27 * C.P.llN ^ 2) * C.ν0 w / 100000 := by
     have a := mul_le_mul he31 hL194 hL0 (by positivity)
+    linarith
+  have hL1 : L13 C.P.N (-1.94) ≤ 1 := by
+    unfold L13; rw [exp_le_one_iff]; nlinarith [hL.lam]
+  have hε_abs : L13 C.P.N (-5 / 2) ≤ exp (-27 * C.P.llN ^ 2) / 100000 := by
+    have a := mul_le_mul he31 hL1 hL0 (by positivity)
     linarith
   have hxν0 : 0 ≤ exp (-27 * C.P.llN ^ 2) * C.ν0 w := mul_nonneg hx0 hν0
   have hxν : exp (-27 * C.P.llN ^ 2) * C.ν0 w ≤ C.ν0 w / 100 := by
@@ -2118,8 +2123,7 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
             (p : ℤ) ∣ (z0 : ℤ) + ((3 : ℕ) : ℤ) * z
         · simp only [if_pos hc']
           exact (C.wt0_mem hP hL hR.2.2 hw _).1
-        · simp only [if_neg hc']
-          exact le_rfl
+        · simp only [if_neg hc', le_refl]
       · exact hS
     have hH0 : 0 ≤ 9 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w :=
       mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hT0) hL93) hν0
@@ -2132,8 +2136,7 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
             (p : ℤ) ∣ (z0 : ℤ) + ((3 : ℕ) : ℤ) * z
         · simp only [if_pos hc']
           exact C.wt0_mem hP hL hR.2.2 hw _
-        · simp only [if_neg hc']
-          exact ⟨le_rfl, zero_le_one⟩) 0
+        · simp only [if_neg hc', Set.mem_Icc, le_refl, zero_le_one, and_self]) 0
       (9 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w) le_rfl hwin'
     have h := box_up_alg hx0 hs1
       (le_refl (9 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w)) hH0 hθ' hbw.1
