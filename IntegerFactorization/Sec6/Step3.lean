@@ -1,6 +1,8 @@
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Params
 import IntegerFactorization.Sec4.Lemma43
+import IntegerFactorization.Sec5.Lemma513
+import IntegerFactorization.IrredCount
 
 /-!
 # §6 Step 3, concrete steps (item T6.3, Pass 1 skeleton, D9)
@@ -533,6 +535,321 @@ open Real Finset
 
 namespace Phase
 
+/-! #### Helpers for `step_6_3_setup`: the structure of `setupLaw` -/
+
+/-- The polynomial context of a pair `(g₀, g₁)` and a coefficient vector `h̄` (as in `setupLaw`). -/
+abbrev mkC (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ) : PolyCtx := ⟨P, g₀, g₁, hb⟩
+
+open Classical in
+/-- `goodValue Setup.Good` of the outer phase, as a stand-alone function. -/
+noncomputable def goodVal (P : Params) : SetupOut (Setup P) → ℝ
+  | .early d => if Proper P.N d then 1 else 0
+  | .restart => 0
+  | .ok σ => if σ.Good then 1 else 0
+
+theorem goodValue_eq (P : Params) [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
+    (hpalg : ∀ C, (palg C).Valid) :
+    (outerPhase P palg hpalg).goodValue Setup.Good = goodVal P := by
+  funext x
+  cases x <;> rfl
+
+theorem goodVal_nonneg (P : Params) (x : SetupOut (Setup P)) : 0 ≤ goodVal P x := by
+  rcases x with d | _ | σ
+  · simp only [goodVal]; split_ifs <;> norm_num
+  · simp [goodVal]
+  · simp only [goodVal]; split_ifs <;> norm_num
+
+theorem expect_goodVal_nonneg {P : Params} {d : Dist (SetupOut (Setup P))} (hd : d.Valid) :
+    0 ≤ d.expect (goodVal P) :=
+  Dist.expect_nonneg hd.1 fun a _ => goodVal_nonneg P a
+
+open Classical in
+/-- Steps 1–2 after the draws `c̃⁽¹⁾, c̃⁽²⁾`: the gcd gates, then the characters. -/
+noncomputable def innerLaw (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
+    (c₁ c₂ : (mkC P g₀ g₁ hb).Vec) : Dist (SetupOut (Setup P)) :=
+  match gate P.N (gates (mkC P g₀ g₁ hb) c₁ c₂) with
+  | some (.early d) => Dist.pure (.early d)
+  | some _ => Dist.pure .restart
+  | none =>
+    if ¬ (IchV (mkC P g₀ g₁ hb) c₁).Nonempty ∨ ¬ (IchV (mkC P g₀ g₁ hb) c₂).Nonempty then
+      Dist.pure .restart else
+    Dist.bind (Dist.uniform (Fintype.piFinset fun _ : Fin (Lch P) => IchV (mkC P g₀ g₁ hb) c₁))
+      fun ch₁ =>
+    Dist.bind (Dist.uniform (Fintype.piFinset fun _ : Fin (Lch P) => IchV (mkC P g₀ g₁ hb) c₂))
+      fun ch₂ =>
+      Dist.pure (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩)
+
+/-- Steps 1–2 after the draw of `(g₀, g₁)` and `h₀`: the two samples `c̃⁽¹⁾, c̃⁽²⁾ ∼ P_alg`. -/
+noncomputable def midLaw (P : Params) (palg : (C : PolyCtx) → Dist C.Vec) (g₀ g₁ : ℕ)
+    (hb : ℕ → ℕ) : Dist (SetupOut (Setup P)) :=
+  Dist.bind (palg (mkC P g₀ g₁ hb)) fun c₁ => Dist.bind (palg (mkC P g₀ g₁ hb)) fun c₂ =>
+    innerLaw P g₀ g₁ hb c₁ c₂
+
+open Classical in
+/-- Steps 1–2 after the draw of `(g₀, g₁)`: `h₀` uniform among the irreducibles. -/
+noncomputable def gLaw (P : Params) (palg : (C : PolyCtx) → Dist C.Vec) (g : ℕ × ℕ) :
+    Dist (SetupOut (Setup P)) :=
+  if ¬ (irrF3 P.d).Nonempty then Dist.pure .restart else
+  Dist.bind (Dist.uniform (irrF3 P.d)) fun h => midLaw P palg g.1 g.2 (hbarOf h)
+
+open Classical in
+theorem setupLaw_eq (P : Params) (palg : (C : PolyCtx) → Dist C.Vec) :
+    setupLaw P palg = if ¬ P.Gbox.Nonempty then Dist.pure .restart else
+      Dist.bind (Dist.uniform P.Gbox) (gLaw P palg) := rfl
+
+theorem valid_innerLaw (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ) (c₁ c₂ : (mkC P g₀ g₁ hb).Vec) :
+    (innerLaw P g₀ g₁ hb c₁ c₂).Valid := by
+  classical
+  unfold innerLaw
+  split
+  · exact Dist.valid_pure _
+  · exact Dist.valid_pure _
+  · apply Dist.valid_ite (fun _ => Dist.valid_pure _)
+    intro h
+    rw [not_or, not_not, not_not] at h
+    exact Dist.valid_bind_all
+      (Dist.valid_uniform (Fintype.piFinset_nonempty.2 fun _ => h.1)) fun _ =>
+      Dist.valid_bind_all
+        (Dist.valid_uniform (Fintype.piFinset_nonempty.2 fun _ => h.2)) fun _ =>
+        Dist.valid_pure _
+
+theorem valid_midLaw (P : Params) {palg : (C : PolyCtx) → Dist C.Vec}
+    (hpalg : ∀ C, (palg C).Valid) (g₀ g₁ : ℕ) (hb : ℕ → ℕ) : (midLaw P palg g₀ g₁ hb).Valid :=
+  Dist.valid_bind_all (hpalg _) fun c₁ => Dist.valid_bind_all (hpalg _) fun c₂ =>
+    valid_innerLaw P g₀ g₁ hb c₁ c₂
+
+theorem valid_gLaw (P : Params) {palg : (C : PolyCtx) → Dist C.Vec}
+    (hpalg : ∀ C, (palg C).Valid) (g : ℕ × ℕ) : (gLaw P palg g).Valid := by
+  classical
+  unfold gLaw
+  apply Dist.valid_ite (fun _ => Dist.valid_pure _)
+  intro h
+  exact Dist.valid_bind_all (Dist.valid_uniform (not_not.1 h)) fun _ =>
+    valid_midLaw P hpalg _ _ _
+
+/-- A uniform draw from `s`, where `φ ≥ c` on a subset `S` with `|S| ≥ κ |s|` and `φ ≥ 0` on `s`,
+has `E φ ≥ c κ`. -/
+theorem uniform_expect_lower {α : Type*} (s S : Finset α) (hs : s.Nonempty) (hSs : S ⊆ s)
+    (φ : α → ℝ) (c κ : ℝ) (hc : 0 ≤ c) (hφ : ∀ a ∈ S, c ≤ φ a) (hφ0 : ∀ a ∈ s, 0 ≤ φ a)
+    (hκ : κ * s.card ≤ S.card) : c * κ ≤ (Dist.uniform s).expect φ := by
+  rw [Dist.expect_uniform, le_div_iff₀ (by exact_mod_cast hs.card_pos)]
+  calc c * κ * s.card = c * (κ * s.card) := by ring
+    _ ≤ c * S.card := mul_le_mul_of_nonneg_left hκ hc
+    _ = ∑ _a ∈ S, c := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+    _ ≤ ∑ a ∈ S, φ a := Finset.sum_le_sum hφ
+    _ ≤ ∑ a ∈ s, φ a := Finset.sum_le_sum_of_subset_of_nonneg hSs fun a ha _ => hφ0 a ha
+
+/-- The gcd gates of Step 1 do not fire on a descent-ready pair. -/
+theorem gate_none_of_ready {P : Params} {g₀ g₁ : ℕ} {hb : ℕ → ℕ} (c₁ c₂ : (mkC P g₀ g₁ hb).Vec)
+    (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
+    gate P.N (gates (mkC P g₀ g₁ hb) c₁ c₂) = none := by
+  obtain ⟨h1, h2, h3, -⟩ := hr
+  have hc := Int.isCoprime_iff_gcd_eq_one.2 h1
+  have a1 := Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_left
+  have a2 := Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_right
+  simp [gates, gate, a1, a2, h2, h3]
+
+/-- The characters of Step 2: for a descent-ready pair with a nonempty `I_ch` on both sides, the
+probability of a good setup is `≥ 99/100` (Lemma 5.1(3), in the form `hcert`). -/
+theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
+    (c₁ c₂ : (mkC P g₀ g₁ hb).Vec)
+    (hHyp : (mkC P g₀ g₁ hb).Hyp) (hg : (g₀, g₁) ∈ P.Gbox)
+    (h₁ : c₁ ∈ (mkC P g₀ g₁ hb).LNBt) (h₂ : c₂ ∈ (mkC P g₀ g₁ hb).LNBt)
+    (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂)
+    (ne₁ : (IchV (mkC P g₀ g₁ hb) c₁).Nonempty) (ne₂ : (IchV (mkC P g₀ g₁ hb) c₂).Nonempty)
+    (E : (Fin (Lch P) → ℕ × ℕ) × (Fin (Lch P) → ℕ × ℕ) → Prop) [DecidablePred E]
+    (hE : ∀ ch₁ ch₂, E (ch₁, ch₂) →
+      Setup.CertOK (⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P))
+    (hcert : (99 / 100 : ℝ) * (((IchV (mkC P g₀ g₁ hb) c₁).card : ℝ) ^ Lch P *
+        ((IchV (mkC P g₀ g₁ hb) c₂).card : ℝ) ^ Lch P) ≤
+      ((((Fintype.piFinset fun _ : Fin (Lch P) => IchV (mkC P g₀ g₁ hb) c₁) ×ˢ
+        (Fintype.piFinset fun _ : Fin (Lch P) => IchV (mkC P g₀ g₁ hb) c₂)).filter E).card : ℝ)) :
+    (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
+  classical
+  have hgate := gate_none_of_ready (P := P) (g₀ := g₀) (g₁ := g₁) (hb := hb) c₁ c₂ hr
+  have hGood : ∀ ch₁ ch₂, E (ch₁, ch₂) →
+      (⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).Good := by
+    intro ch₁ ch₂ hE'
+    unfold Setup.Good
+    exact ⟨hHyp, hg, h₁, h₂, hr, hE ch₁ ch₂ hE'⟩
+  unfold innerLaw
+  simp only [hgate]
+  rw [if_neg (fun h => h.elim (fun h => h ne₁) (fun h => h ne₂))]
+  simp only [Dist.expect_bind, Dist.expect_uniform, Dist.expect_pure]
+  generalize IchV (mkC P g₀ g₁ hb) c₁ = I₁ at ne₁ hcert ⊢
+  generalize IchV (mkC P g₀ g₁ hb) c₂ = I₂ at ne₂ hcert ⊢
+  have ca₁ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₁).card : ℝ) = (I₁.card : ℝ) ^ Lch P := by
+    rw [Fintype.card_piFinset]; simp
+  have ca₂ : ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) = (I₂.card : ℝ) ^ Lch P := by
+    rw [Fintype.card_piFinset]; simp
+  have hA : (0 : ℝ) < ((Fintype.piFinset fun _ : Fin (Lch P) => I₁).card : ℝ) := by
+    rw [ca₁]; exact pow_pos (by exact_mod_cast ne₁.card_pos) _
+  have hB : (0 : ℝ) < ((Fintype.piFinset fun _ : Fin (Lch P) => I₂).card : ℝ) := by
+    rw [ca₂]; exact pow_pos (by exact_mod_cast ne₂.card_pos) _
+  have hpt : ∀ ch₁ ch₂, (if E (ch₁, ch₂) then (1 : ℝ) else 0) ≤
+      goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
+    intro ch₁ ch₂
+    by_cases h : E (ch₁, ch₂)
+    · rw [if_pos h]; simp only [goodVal]
+      exact le_of_eq (if_pos (hGood ch₁ ch₂ h)).symm
+    · rw [if_neg h]; exact goodVal_nonneg P _
+  have hsum : ((((Fintype.piFinset fun _ : Fin (Lch P) => I₁) ×ˢ
+      (Fintype.piFinset fun _ : Fin (Lch P) => I₂)).filter E).card : ℝ) ≤
+      ∑ ch₁ ∈ Fintype.piFinset (fun _ : Fin (Lch P) => I₁),
+        ∑ ch₂ ∈ Fintype.piFinset (fun _ : Fin (Lch P) => I₂),
+          goodVal P (.ok ⟨mkC P g₀ g₁ hb, rfl, c₁, c₂, ch₁, ch₂⟩) := by
+    simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
+      Finset.sum_product]
+    exact Finset.sum_le_sum fun ch₁ _ => Finset.sum_le_sum fun ch₂ _ => hpt ch₁ ch₂
+  rw [← Finset.sum_div, div_div, le_div_iff₀ (mul_pos hB hA), ca₁, ca₂]
+  linarith
+
+/-- The statement of Lemma 5.1(3) (`lemma_5_1_3_cert`) at the parameters `P`. -/
+def CertStmt (P : Params) : Prop :=
+  ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
+      (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
+      Int.gcd F₁.cd P.N = 1 → Int.gcd F₂.cd P.N = 1 →
+      let Lch := 4 * ⌈(P.L1h + 1) ^ 2⌉₊ + 40
+      let I₁ := F₁.Ich P.N P.xch
+      let I₂ := F₂.Ich P.N P.xch
+      (99 / 100 : ℝ) * (I₁.card ^ Lch * I₂.card ^ Lch) ≤
+        ((Fintype.piFinset fun _ : Fin Lch => I₁) ×ˢ (Fintype.piFinset fun _ : Fin Lch => I₂)
+          |>.filter fun ls =>
+            Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card
+
+/-- The `FormField` of a coefficient vector `c̃ ∈ L̃_N ∩ B̃` (Lemma 4.2(1), T0.7): `f̃` is irreducible
+of odd degree `d ≥ 3` with `c_d ≥ 1`, so `(C, c)` is matched by a `FormField` satisfying the
+hypotheses of Lemma 5.1(3), whose `I_ch` is `IchV C c` (`minpoly θ = f̃`), nonempty. -/
+def FormStmt (P : Params) : Prop :=
+  ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∃ (F : FormField) (_ : F.Hyp),
+    Matches C c F ∧ CertHyp P F ∧ IchV C c = F.Ich P.N P.xch ∧ (IchV C c).Nonempty
+
+/-- **T6.3 step (form field)** (`paper.txt:3884–3891`; needs the T0.7 step "a `FormField` matching
+`(C, c)` exists"). For `c̃ ∈ L̃_N ∩ B̃` the polynomial `f̃` is irreducible (Lemma 4.2(1)), so a
+`FormField` with `θ` a root of `f̃` exists, `Matches C c F`; `|c_i| ≤ 2M`, `gcd(c_d, N) = 1` are
+bounds on `B̃`/`L̃_N`; `|I_ch| = (1/2 + o(1)) Li(x_ch) > 0` (Stark + effective Chebotarev,
+`lemma_5_1_3_step_Ich_upper` is the upper half). -/
+theorem step_6_3_setup_form : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
+  sorry
+
+/-- Characters (Step 2) on a descent-ready pair: `Pr[Good] ≥ 99/100` (Lemma 5.1(3)). -/
+theorem innerLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P) (g₀ g₁ : ℕ)
+    (hb : ℕ → ℕ) (hHyp : (mkC P g₀ g₁ hb).Hyp) (hg : (g₀, g₁) ∈ P.Gbox)
+    (c₁ c₂ : (mkC P g₀ g₁ hb).Vec)
+    (h₁ : c₁ ∈ (mkC P g₀ g₁ hb).LNBt) (h₂ : c₂ ∈ (mkC P g₀ g₁ hb).LNBt)
+    (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
+    (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
+  classical
+  obtain ⟨F₁, hF₁, m₁, hc₁, hI₁, ne₁⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₁ h₁
+  obtain ⟨F₂, hF₂, m₂, hc₂, hI₂, ne₂⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₂ h₂
+  have h := hcert F₁ F₂ hF₁ hF₂ hc₁.1 hc₂.1
+    (fun i hi => ⟨hc₁.2.1 i hi, hc₂.2.1 i hi⟩) hc₁.2.2 hc₂.2.2
+  refine innerLaw_expect_ge P g₀ g₁ hb c₁ c₂ hHyp hg h₁ h₂ hr ne₁ ne₂
+    (fun ls => Nat.card (F₁.jointKernel hF₁ ls.1) * Nat.card (F₂.jointKernel hF₂ ls.2) ≤ 4)
+    (fun ch₁ ch₂ hE' => ?_) ?_
+  · unfold Setup.CertOK
+    exact ⟨F₁, F₂, hF₁, hF₂, m₁, m₂, hE'⟩
+  · rw [hI₁, hI₂]
+    exact h
+
+/-- The base data of a good setup: `h₀ ∈ irrF3` and `(g₀, g₁) ∈ G_box` give `C.Hyp`. -/
+theorem h0_eq (d : ℕ) (h : Fin d → Fin 3) :
+    (Polynomial.X ^ d + ∑ i ∈ Finset.range d,
+        Polynomial.C ((hbarOf h i : ℕ) : ZMod 3) * Polynomial.X ^ i) =
+      Polynomial.X ^ d + ∑ i : Fin d,
+        Polynomial.C (((h i : Fin 3) : ℕ) : ZMod 3) * Polynomial.X ^ (i : ℕ) := by
+  rw [Finset.sum_range (fun i => Polynomial.C ((hbarOf h i : ℕ) : ZMod 3) * Polynomial.X ^ i)]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [hbarOf]
+
+theorem hyp_of_mem {P : Params} (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {g : ℕ × ℕ}
+    (hg : g ∈ P.Gbox) {h : Fin P.d → Fin 3} (hh : h ∈ irrF3 P.d) :
+    (mkC P g.1 g.2 (hbarOf h)).Hyp := by
+  classical
+  unfold Params.Gbox at hg
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hg
+  obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, hcop, hcop3N⟩ := hg
+  have hcN : Nat.Coprime (g.1 * g.2) P.N :=
+    Nat.Coprime.coprime_dvd_right (dvd_mul_left _ _) hcop3N
+  have hc3 : Nat.Coprime (g.1 * g.2) 3 :=
+    Nat.Coprime.coprime_dvd_right (dvd_mul_right _ _) hcop3N
+  unfold irrF3 at hh
+  rw [Finset.mem_filter] at hh
+  unfold PolyCtx.Hyp BaseHyp
+  refine ⟨⟨hB, h1, h2, h3, h4, hcop, hcN⟩, hc3, ?_, ?_⟩
+  · intro i
+    show hbarOf h i < 3
+    unfold hbarOf
+    split_ifs
+    · exact (h _).isLt
+    · norm_num
+  · show Irreducible (Polynomial.X ^ P.d + ∑ i ∈ Finset.range P.d,
+      Polynomial.C ((hbarOf h i : ℕ) : ZMod 3) * Polynomial.X ^ i)
+    rw [h0_eq]
+    exact hh.2
+
+/-- There is a monic irreducible polynomial of degree `d ≥ 2` over `𝔽₃`. -/
+theorem irrF3_nonempty (d : ℕ) (hd : 2 ≤ d) : (irrF3 d).Nonempty := by
+  classical
+  obtain ⟨S, hS, hcard⟩ := exists_many_irreducible d hd
+  have hpos : 0 < S.card := by
+    by_contra h0
+    have h0' : S.card = 0 := by omega
+    rw [h0', mul_zero] at hcard
+    have : 0 < 3 ^ d := by positivity
+    omega
+  obtain ⟨f, hf⟩ := Finset.card_pos.1 hpos
+  obtain ⟨hmon, hirr, hdeg⟩ := hS f hf
+  refine ⟨fun i => ⟨(f.coeff i).val, ZMod.val_lt _⟩, ?_⟩
+  unfold irrF3
+  rw [Finset.mem_filter]
+  refine ⟨Finset.mem_univ _, ?_⟩
+  have h := hmon.as_sum
+  rw [hdeg] at h
+  convert hirr using 1
+  have e : ∑ i : Fin d, Polynomial.C (f.coeff (i : ℕ)) * Polynomial.X ^ (i : ℕ) =
+      ∑ i ∈ Finset.range d, Polynomial.C (f.coeff i) * Polynomial.X ^ i :=
+    (Finset.sum_range (fun i => Polynomial.C (f.coeff i) * Polynomial.X ^ i)).symm
+  simp only [Fin.val_mk, ZMod.natCast_zmod_val, e]
+  exact h.symm
+
+/-- Steps 1–2, one `(g₀, g₁)` and one `h₀`: both samples descent-ready with probability `≥ 9/10`
+(Lemma 4.6(2)), then good characters with probability `≥ 99/100` (Lemma 5.1(3)). -/
+theorem midLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P)
+    (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid) (g₀ g₁ : ℕ)
+    (hb : ℕ → ℕ) (hHyp : (mkC P g₀ g₁ hb).Hyp) (hg : (g₀, g₁) ∈ P.Gbox)
+    (hS : (mkC P g₀ g₁ hb).SamplerLaw (palg (mkC P g₀ g₁ hb)))
+    (hready : (9 / 10 : ℝ) ≤ (palg (mkC P g₀ g₁ hb)).expect fun c₁ =>
+      (palg (mkC P g₀ g₁ hb)).prob fun c₂ => (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
+    (99 / 100 : ℝ) * (9 / 10) ≤ (midLaw P palg g₀ g₁ hb).expect (goodVal P) := by
+  classical
+  have hsupp := hS.2.1
+  have hμv := hS.1
+  unfold midLaw
+  simp only [Dist.expect_bind]
+  calc (99 / 100 : ℝ) * (9 / 10)
+      ≤ (99 / 100 : ℝ) * (palg (mkC P g₀ g₁ hb)).expect fun c₁ =>
+        (palg (mkC P g₀ g₁ hb)).prob fun c₂ => (mkC P g₀ g₁ hb).DescentReady c₁ c₂ :=
+        mul_le_mul_of_nonneg_left hready (by norm_num)
+    _ = (palg (mkC P g₀ g₁ hb)).expect fun c₁ => (99 / 100 : ℝ) *
+        (palg (mkC P g₀ g₁ hb)).prob fun c₂ => (mkC P g₀ g₁ hb).DescentReady c₁ c₂ :=
+        (Dist.expect_const_mul _ _ _).symm
+    _ ≤ _ := by
+      refine Dist.expect_mono hμv.1 fun c₁ hc₁ => ?_
+      dsimp only
+      unfold Dist.prob
+      rw [← Dist.expect_const_mul]
+      refine Dist.expect_mono hμv.1 fun c₂ hc₂ => ?_
+      dsimp only
+      by_cases hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂
+      · rw [if_pos hr, mul_one]
+        exact innerLaw_ge P hcert hform g₀ g₁ hb hHyp hg c₁ c₂ (hsupp c₁ hc₁) (hsupp c₂ hc₂) hr
+      · rw [if_neg hr, mul_zero]
+        exact expect_goodVal_nonneg (valid_innerLaw P g₀ g₁ hb c₁ c₂)
+
+
 open Classical in
 /-- **T6.3 step (setup)** (`paper.txt:3884–3891`). Steps 1–2 end in a proper early split or a
 good setup with probability `≥ (3/4)(98/100)`: Lemma 4.3 (`9/10` over `G_box`), Lemma 4.6(2)
@@ -544,7 +861,64 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
       (3 / 4 : ℝ) * (98 / 100) ≤
         (outerPhase P palg hpalg).setup.expect ((outerPhase P palg hpalg).goodValue Setup.Good) := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := lemma_4_3 hC
+  obtain ⟨N₂, h2⟩ := lemma_4_6_2 hC
+  obtain ⟨N₃, h3⟩ := shift_basic
+  obtain ⟨N₄, h4⟩ := step_6_3_setup_form
+  obtain ⟨N₅, h5⟩ := lemma_5_1_3_cert hC
+  refine ⟨max (max (max N₁ N₂) (max N₃ N₄)) N₅,
+    fun P hP hN hodd hnp hpp hB _ palg hpalg hS => ?_⟩
+  have hN₁ : N₁ ≤ P.N := by omega
+  have hN₂ : N₂ ≤ P.N := by omega
+  have hN₃ : N₃ ≤ P.N := by omega
+  have hN₄ : N₄ ≤ P.N := by omega
+  have hN₅ : N₅ ≤ P.N := by omega
+  obtain ⟨hbox, hcnt⟩ := h1 P hP hN₁ hB
+  have hready := h2 P hP hN₂
+  have hd2 : 2 ≤ P.d := (h3 P hP hN₃).1
+  have hform : FormStmt P := h4 P hP hN₄ hB
+  have hcert : CertStmt P := h5 P hP hN₅
+  have hirr : (irrF3 P.d).Nonempty := irrF3_nonempty P.d hd2
+  have hGne : P.Gbox.Nonempty := by
+    apply Finset.card_pos.1
+    rcases Nat.eq_zero_or_pos P.Gbox.card with h0 | h0
+    · exfalso
+      have hsq : (0 : ℝ) ≤ ((P.G : ℝ) + 1) ^ 2 := sq_nonneg _
+      rw [h0, Nat.cast_zero, mul_zero] at hbox
+      linarith
+    · exact h0
+  show (3 / 4 : ℝ) * (98 / 100) ≤
+    (setupLaw P palg).expect ((outerPhase P palg hpalg).goodValue Setup.Good)
+  rw [goodValue_eq P palg hpalg, setupLaw_eq, if_neg (not_not.2 hGne), Dist.expect_bind]
+  have hφ : ∀ g ∈ P.Gbox.filter (fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
+      (P.goodRootPrimes g.1 g.2).card),
+      99 / 100 * (9 / 10) ≤ (gLaw P palg g).expect (goodVal P) := by
+    intro g hgS
+    obtain ⟨hgB, hgq⟩ := Finset.mem_filter.1 hgS
+    have hQ : 4 * (P.rootPrimes g.1 g.2).card ≤ 5 * (P.goodRootPrimes g.1 g.2).card := by
+      have : (4 : ℝ) * (P.rootPrimes g.1 g.2).card ≤ 5 * (P.goodRootPrimes g.1 g.2).card := by
+        linarith
+      exact_mod_cast this
+    have hg' : (g.1, g.2) ∈ P.Gbox := by simpa using hgB
+    unfold gLaw
+    rw [if_neg (not_not.2 hirr), Dist.expect_bind]
+    have := uniform_expect_lower (irrF3 P.d) (irrF3 P.d) hirr subset_rfl
+      (fun h => (midLaw P palg g.1 g.2 (hbarOf h)).expect (goodVal P)) (99 / 100 * (9 / 10)) 1
+      (by norm_num)
+      (fun h hh => by
+        have hHyp := hyp_of_mem hB hgB hh
+        have hS' := hS (mkC P g.1 g.2 (hbarOf h)) rfl hHyp
+        exact midLaw_ge P hcert hform palg hpalg g.1 g.2 (hbarOf h) hHyp hg' hS'
+          (hready (mkC P g.1 g.2 (hbarOf h)) rfl hHyp hg' hQ _ hS'))
+      (fun h _ => expect_goodVal_nonneg (valid_midLaw P hpalg _ _ _)) (by simp)
+    rwa [mul_one] at this
+  have key := uniform_expect_lower P.Gbox
+    (P.Gbox.filter fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
+      (P.goodRootPrimes g.1 g.2).card) hGne (Finset.filter_subset _ _)
+    (fun g => (gLaw P palg g).expect (goodVal P)) (99 / 100 * (9 / 10)) (9 / 10) (by norm_num)
+    hφ (fun g _ => expect_goodVal_nonneg (valid_gLaw P hpalg g)) hcnt
+  linarith
 
 /-- **T6.3 step (descents)** (`paper.txt:3925–3929`). On a good setup, if `w` gives the splitting
 event for `Q_good` (`x₁ = ∏_A q₀`, `y₁ = ∏_B q₀`, `A, B ⊆ Q_good` disjoint `r₀`-sets), the trial
