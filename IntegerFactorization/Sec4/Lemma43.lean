@@ -3987,6 +3987,87 @@ theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.
   intro q s hs
   exact (hnum q hs.2.1).trans (hlow q s hs)
 
+/-! ### Second moment: off-diagonal pairs (depth 2) -/
+
+/-- `D_{w,w'} = |a b' − a' b| / q₀` for two points of the same lattice `Λ_{q₀, r}`. -/
+noncomputable def pairD (q : ℕ) (w w' : ℤ × ℤ) : ℝ := |((w.1 * w'.2 - w.2 * w'.1 : ℤ) : ℝ)| / q
+
+namespace Params
+
+variable (P : Params)
+
+/-- `D_min = (E_{q₀}²/q₀) e^{−35 (ln ln N)²}`. -/
+noncomputable def Dmin (q : ℕ) : ℝ := (P.Efun q : ℝ) ^ 2 / q * exp (-35 * P.llN ^ 2)
+
+/-- `T_min = ⌈L_N(1/3, −0.19) L_G / E_{q₀}⌉` (`L_G = G` here). -/
+noncomputable def Tmin (q : ℕ) : ℕ := ⌈L13 P.N (-0.19) * P.G / P.Efun q⌉₊
+
+open Classical in
+/-- The vertical boundary strips `I_bdry`: `g₀` within `E_{q₀} T_min` of an endpoint of
+`I^{(s₀)}` (the block `I^{(s)}` ends just before `blockStart (s+1)`). -/
+noncomputable def Ibdry (q : ℕ) (s : ℕ × ℕ) : Finset (ℕ × ℕ) :=
+  (P.subBlock s).filter fun g =>
+    g.1 < P.blockStart s.1 + P.Efun q * P.Tmin q ∨
+      P.blockStart (s.1 + 1) ≤ g.1 + P.Efun q * P.Tmin q
+
+theorem Ibdry_subset (q : ℕ) (s : ℕ × ℕ) : P.Ibdry q s ⊆ P.subBlock s :=
+  Finset.filter_subset _ _
+
+end Params
+
+open Classical in
+/-- **L4.3 sub-step (boundary fibers)** (`paper.txt:2716–2723`): every fibre of length
+`T_{z₂} < T_min` lies in `I_bdry`, where Lemma 3.5(4)(a) along `g₁` gives
+`E_I[1_{I_bdry} Y_{a₂}] ≤ 3 L_N(1/3,−0.19) ν_{a₂}/q₀`; summing over the `≤ 3E²/(31 q₀)` lattice
+partners `a₁` of `a₂` (each `Y_{a₁} ≤ 1`) gives `≤ L_N(1/3, −0.01) μ_rat²`. -/
+-- UNCHECKED statement (constants as in the paper; `G`-scale `L_G` read as `G`).
+theorem var_cross_bdry (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) ≤
+      L13 P.N (-0.01) * (P.subBlock s).card * P.μrat q s ^ 2 := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (interior fibers, `D < D_min`)** (`paper.txt:2729–2733`): there are at most
+`O(e^{−35(ln ln N)²}E²/q₀)` partners `a₁` of each `a₂` with `D < D_min`; on interior fibers
+`6D(z₁/H) ≤ 9z₁/T_min ≤ L_N(1/3,4.21) ≪ (ȳ/2)³`, so Lemma 3.5(4)(b) with `u' = 2` gives
+`E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (ln N)⁴ ν_{a₁}ν_{a₂}/q₀`, totalling `≪ e^{−34(ln ln N)²}μ_rat²`
+(using `ν ≤ (ln N)^5 min ν`, Lemma 3.5(3)). -/
+-- UNCHECKED statement.
+theorem var_cross_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧
+        pairD q w w' < P.Dmin q then
+        ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) ≤
+      exp (-33 * P.llN ^ 2) * (P.subBlock s).card * P.μrat q s ^ 2 := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (interior fibers, `D ≥ D_min`)** (`paper.txt:2724–2728, 2734–2741`):
+Lemma 3.5(4)(a) and (3) along each interior fibre give
+`E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (1 + O(e^{−27(ln ln N)²})) ν_{a₁}ν_{a₂}/q₀`; and the uniform
+comparison `∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a ≤ (1 + O(e^{−27(ln ln N)²})) μ_rat` (sub-boxes, Möbius,
+jump thresholds) with `∑_a ν_a/q₀ ≤ (1 + o(1))μ_rat` gives the total. -/
+-- UNCHECKED statement.
+theorem var_cross_far (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧
+        P.Dmin q ≤ pairD q w w' then
+        ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) ≤
+      (1 + exp (-25 * P.llN ^ 2)) * (P.subBlock s).card * P.μrat q s ^ 2 := by
+  sorry
+
+theorem var_cross_numeric : EvParams fun P =>
+    L13 P.N (-0.01) + exp (-33 * P.llN ^ 2) + exp (-25 * P.llN ^ 2) ≤ 99 / 10 ^ 7 := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_polylog_L13_le 1 0 (ε := 0.01) (η := 1 / 10 ^ 7) (by norm_num)
+      (by norm_num),
+    eventually_exp_loglog_le (a := 33) (η := 1 / 10 ^ 7) (by norm_num) (by norm_num),
+    eventually_exp_loglog_le (a := 25) (η := 1 / 10 ^ 7) (by norm_num) (by norm_num)]
+    with N h1 h2 h3 P hPN _
+  subst hPN
+  simp only [pow_zero, one_mul] at h1
+  unfold Params.llN
+  linarith
+
 open Classical in
 /-- **L4.3 sub-step (second moment, off-diagonal terms)** (`paper.txt:2710–2781`): the pairs
 `(a, b) ≠ (a', b')` of `B*_{q₀}` that lie on the same lattice (`q₀ ∣ ab' − a'b`; other pairs have
@@ -3997,7 +4078,55 @@ theorem var_cross (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
         ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) ≤
       (1 + 99 / 10 ^ 7) * (P.subBlock s).card * P.μrat q s ^ 2 := by
-  sorry
+  classical
+  have H := ((var_cross_bdry hC).and (var_cross_small hC)).and
+    ((var_cross_far hC).and var_cross_numeric)
+  refine H.mono fun P _ ⟨⟨hb, hs⟩, hf, hnum⟩ => ?_
+  intro q s hsl
+  have h1 := hb q s hsl
+  have h2 := hs q s hsl
+  have h3 := hf q s hsl
+  -- the pointwise decomposition of the sum over `I`
+  have hpt : ∀ w w' : ℤ × ℤ,
+      (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) =
+      (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) +
+      (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧ pairD q w w' < P.Dmin q then
+        ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) +
+      (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧ P.Dmin q ≤ pairD q w w' then
+        ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0) := by
+    intro w w'
+    have hsd := Finset.sum_sdiff (P.Ibdry_subset q s)
+      (f := fun g => P.Yab q s w g * P.Yab q s w' g)
+    by_cases hA : w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1
+    · by_cases hD : pairD q w w' < P.Dmin q
+      · rw [if_pos hA, if_pos hA, if_pos ⟨hA.1, hA.2, hD⟩,
+          if_neg (fun h => absurd h.2.2 (not_le.2 hD))]
+        linarith
+      · rw [if_pos hA, if_pos hA, if_neg (fun h => hD h.2.2),
+          if_pos ⟨hA.1, hA.2, not_lt.1 hD⟩]
+        linarith
+    · rw [if_neg hA, if_neg hA, if_neg (fun h => hA ⟨h.1, h.2.1⟩),
+        if_neg (fun h => hA ⟨h.1, h.2.1⟩)]
+      ring
+  have hsum : ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
+      (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) =
+      (∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
+        (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+          ∑ g ∈ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0)) +
+      (∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
+        (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧ pairD q w w' < P.Dmin q then
+          ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0)) +
+      (∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
+        (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧ P.Dmin q ≤ pairD q w w' then
+          ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g else 0)) := by
+    simp only [hpt, Finset.sum_add_distrib]
+  rw [hsum]
+  have hX : 0 ≤ ((P.subBlock s).card : ℝ) * P.μrat q s ^ 2 := by positivity
+  have h4 := mul_le_mul_of_nonneg_right hnum hX
+  nlinarith
 
 /-- **L4.3 step (second moment)** (`paper.txt:2710–2781`): diagonal, boundary fibers, interior
 fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
@@ -4274,6 +4403,171 @@ theorem lemma_4_3_step_det : EvParams fun P => ∀ q s, P.LocalSetting q s →
   linarith
 
 
+/-! ### Slope-bin clustering (depth 2) -/
+
+namespace Params
+
+variable (P : Params)
+
+open Classical in
+/-- `N_α^{bad}`: the points of `R_{q₀}(g₀,g₁)` in the slope bin `K_α` with `a` divisible by some
+`f ∈ S_bad` (i.e. `(a,b) ∈ B_bad-a`). -/
+noncomputable def binBad (g₀ g₁ q α : ℕ) : ℕ :=
+  ((P.Rq0 g₀ g₁ q).filter fun w => P.slopeBin w = α ∧ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1).card
+
+open Classical in
+/-- `N_α^{good}`: the same off `B_bad-a`. -/
+noncomputable def binGood (g₀ g₁ q α : ℕ) : ℕ :=
+  ((P.Rq0 g₀ g₁ q).filter fun w => P.slopeBin w = α ∧ ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1).card
+
+theorem binCount_le (g₀ g₁ q α : ℕ) :
+    P.binCount g₀ g₁ q α ≤ P.binGood g₀ g₁ q α + P.binBad g₀ g₁ q α := by
+  classical
+  unfold binCount binGood binBad
+  refine le_trans (Finset.card_le_card (t :=
+    ((P.Rq0 g₀ g₁ q).filter fun w => P.slopeBin w = α ∧ ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) ∪
+    ((P.Rq0 g₀ g₁ q).filter fun w => P.slopeBin w = α ∧ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1)) ?_)
+    (Finset.card_union_le _ _)
+  intro w hw
+  obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hw
+  by_cases h : ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1
+  · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨h1, h2, h⟩)
+  · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨h1, h2, h⟩)
+
+end Params
+
+/-- `∑_{|α−β| ≤ 1} a_α a_β ≤ 3 ∑_α a_α²`. -/
+theorem adj_aux (M : ℕ) (a : ℕ → ℝ) :
+    ∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+      (if α ≤ β + 1 ∧ β ≤ α + 1 then a α * a β else 0) ≤ 3 * ∑ α ∈ Finset.range M, a α ^ 2 := by
+  classical
+  have hnbR : ∀ α : ℕ, (((Finset.range M).filter fun β => α ≤ β + 1 ∧ β ≤ α + 1).card : ℝ)
+      ≤ 3 := by
+    intro α
+    have hs : ((Finset.range M).filter fun β => α ≤ β + 1 ∧ β ≤ α + 1) ⊆
+        Finset.Icc (α - 1) (α + 1) := by
+      intro β hβ
+      obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hβ
+      rw [Finset.mem_Icc]; omega
+    have h2 := Finset.card_le_card hs
+    rw [Nat.card_Icc] at h2
+    have h3 : α + 1 + 1 - (α - 1) ≤ 3 := by omega
+    exact_mod_cast h2.trans h3
+  have hnbC : ∀ β : ℕ, (((Finset.range M).filter fun α => α ≤ β + 1 ∧ β ≤ α + 1).card : ℝ)
+      ≤ 3 := by
+    intro β
+    have hs : ((Finset.range M).filter fun α => α ≤ β + 1 ∧ β ≤ α + 1) ⊆
+        Finset.Icc (β - 1) (β + 1) := by
+      intro α hα
+      obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hα
+      rw [Finset.mem_Icc]; omega
+    have h2 := Finset.card_le_card hs
+    rw [Nat.card_Icc] at h2
+    have h3 : β + 1 + 1 - (β - 1) ≤ 3 := by omega
+    exact_mod_cast h2.trans h3
+  have hrow : ∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+      (if α ≤ β + 1 ∧ β ≤ α + 1 then a α ^ 2 / 2 else 0) ≤
+      3 / 2 * ∑ α ∈ Finset.range M, a α ^ 2 := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun α _ => ?_
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    have := mul_le_mul_of_nonneg_right (hnbR α) (show 0 ≤ a α ^ 2 / 2 by positivity)
+    linarith
+  have hcol : ∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+      (if α ≤ β + 1 ∧ β ≤ α + 1 then a β ^ 2 / 2 else 0) ≤
+      3 / 2 * ∑ α ∈ Finset.range M, a α ^ 2 := by
+    rw [Finset.sum_comm, Finset.mul_sum]
+    refine Finset.sum_le_sum fun β _ => ?_
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    have := mul_le_mul_of_nonneg_right (hnbC β) (show 0 ≤ a β ^ 2 / 2 by positivity)
+    linarith
+  calc ∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+        (if α ≤ β + 1 ∧ β ≤ α + 1 then a α * a β else 0)
+      ≤ ∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+        ((if α ≤ β + 1 ∧ β ≤ α + 1 then a α ^ 2 / 2 else 0) +
+          (if α ≤ β + 1 ∧ β ≤ α + 1 then a β ^ 2 / 2 else 0)) := by
+        refine Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun β _ => ?_
+        by_cases h : α ≤ β + 1 ∧ β ≤ α + 1
+        · rw [if_pos h, if_pos h, if_pos h]
+          nlinarith [sq_nonneg (a α - a β)]
+        · rw [if_neg h, if_neg h, if_neg h]; simp
+    _ = (∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+          (if α ≤ β + 1 ∧ β ≤ α + 1 then a α ^ 2 / 2 else 0)) +
+        (∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
+          (if α ≤ β + 1 ∧ β ≤ α + 1 then a β ^ 2 / 2 else 0)) := by
+        simp only [Finset.sum_add_distrib]
+    _ ≤ 3 * ∑ α ∈ Finset.range M, a α ^ 2 := by linarith
+
+namespace Params
+
+variable (P : Params)
+
+theorem adjSum_le (g₀ g₁ q : ℕ) :
+    P.adjSum g₀ g₁ q ≤ 3 * ∑ α ∈ Finset.range P.Mbins, ((P.binCount g₀ g₁ q α : ℕ) : ℝ) ^ 2 :=
+  adj_aux P.Mbins (fun α => ((P.binCount g₀ g₁ q α : ℕ) : ℝ))
+
+end Params
+
+/-- **L4.3 sub-step (bad slope-bin part)** (`paper.txt:2801–2808`): on `{q₀ ∤ g₀g₁, r^{rat} ∈
+F^{ns}}`, `E_I[∑_α N_{α,bad}²] ≤ (E_I #{(a,b) ∈ B_bad-a ∩ Λ_{q₀,r}})² ≤ L_N(1/3,−9.0)(E²/q₀)²
+≤ L_N(1/3,−8.5) μ_rat²`. -/
+-- UNCHECKED statement (the `E_I`-normalisation is `∑_g / |I|`).
+theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binBad g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) ≤
+      L13 P.N (-8.5) * P.μrat q s ^ 2 * (P.subBlock s).card := by
+  sorry
+
+/-- **L4.3 sub-step (good slope-bin part)** (`paper.txt:2809–2850`): each slope bin holds at most
+`E²M_bins^{-1}/q₀` lattice points; expanding `E_I[∑_α N_{α,good}²]` over the `≤ 16` candidate tuned
+pairs (diagonal `≤ (ln N)^8 μ_rat`, boundary fibers, interior fibers by L3.5(4)(b) with `u' = 2`
+and comparability L3.5(3)) gives `≤ (ln N)^{14} M_bins^{-1} μ_rat²`. -/
+-- UNCHECKED statement.
+theorem bins_good (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) ≤
+      (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card := by
+  sorry
+
+theorem bins_numeric : EvParams fun P =>
+    6 * (L13 P.N (-8.5) + (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ)) ≤ L13 P.N (-0.185) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN,
+    eventually_const_mul_L13_le 24 (a := -8.5) (b := -0.185) (by norm_num),
+    eventually_polylog_mul_L13_le 192 14 (a := -0.19) (b := -0.185) (by norm_num)]
+    with N hL h1 h2 P hPN hP
+  subst hPN
+  have hlam := hL.lam
+  have hlogN := hL.logN
+  obtain ⟨hM1, -⟩ := Params.expWin_bounds hP.Mbins_win
+  have hΛ := (abs_le.1 hP.Λ13h_near).1
+  have e1 : exp (0.19 * Lambda13 (P.N : ℝ)) * exp (-0.19) ≤ exp (19 / 100 * (P.Λ13h : ℝ)) := by
+    rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+  have e2 : (0.81 : ℝ) ≤ exp (-0.19) := by linarith [add_one_le_exp (-0.19 : ℝ)]
+  have hE : (100 : ℝ) ≤ exp (0.19 * Lambda13 (P.N : ℝ)) := by
+    linarith [add_one_le_exp (0.19 * Lambda13 (P.N : ℝ))]
+  have hE0 := exp_pos (0.19 * Lambda13 (P.N : ℝ))
+  have hMb : (3 / 10) * exp (0.19 * Lambda13 (P.N : ℝ)) ≤ (P.Mbins : ℝ) := by
+    have := mul_le_mul_of_nonneg_left e2 hE0.le
+    linarith
+  have hMpos : (0 : ℝ) < P.Mbins := by linarith
+  have hL19 : L13 P.N (-0.19) * exp (0.19 * Lambda13 (P.N : ℝ)) = 1 := by
+    unfold L13; rw [← exp_add]; norm_num
+  have hL19pos : 0 < L13 P.N (-0.19) := by unfold L13; exact exp_pos _
+  have hlog0 : (0 : ℝ) ≤ (log (P.N : ℝ)) ^ 14 := pow_nonneg (by linarith) 14
+  have hdiv : (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ) ≤ 10 / 3 * ((log (P.N : ℝ)) ^ 14 * L13 P.N (-0.19)) := by
+    rw [div_le_iff₀ hMpos]
+    have h3 := mul_le_mul_of_nonneg_left hMb hL19pos.le
+    have h4 := mul_le_mul_of_nonneg_left h3 hlog0
+    have h5 : (log (P.N : ℝ)) ^ 14 * (L13 P.N (-0.19) * exp (0.19 * Lambda13 (P.N : ℝ))) =
+        (log (P.N : ℝ)) ^ 14 := by rw [hL19, mul_one]
+    linarith
+  have hpow : (log (P.N : ℝ)) ^ 14 ≤ (log (P.N : ℝ) + 1) ^ 14 :=
+    pow_le_pow_left₀ (by linarith) (by linarith) 14
+  have h5b := mul_le_mul_of_nonneg_right hpow hL19pos.le
+  have hL185 : 0 < L13 P.N (-0.185) := by unfold L13; exact exp_pos _
+  linarith
+
 open Classical in
 /-- **L4.3 step (slope bins)** (`paper.txt:2794–2854`): `∑_{|α−β|≤1} N_αN_β ≤ 3∑ N_α²`, split
 `N_α` over `B_bad-a`; the bad part has `E_I ≤ L_N(1/3,−8.5)μ_rat²`; the good part, expanded
@@ -4283,7 +4577,41 @@ theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     P.LocalSetting q s →
       ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0) ≤
         L13 P.N (-0.185) * P.μrat q s ^ 2 * (P.subBlock s).card := by
-  sorry
+  classical
+  have H := ((bins_bad hC).and (bins_good hC)).and bins_numeric
+  refine H.mono fun P _ ⟨⟨hB, hG⟩, hnum⟩ => ?_
+  intro q s hs
+  have hb := hB q s hs
+  have hg := hG q s hs
+  have hpt : ∀ g ∈ P.subBlock s,
+      (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0) ≤
+      6 * ((if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+          ∑ α ∈ Finset.range P.Mbins, ((P.binBad g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) +
+        (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+          ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0)) := by
+    intro g _
+    by_cases hc : g ∈ P.Gbox ∧ ¬ P.Eskew q g
+    · rw [if_pos hc, if_pos hc, if_pos hc]
+      refine (P.adjSum_le g.1 g.2 q).trans ?_
+      have h1 : ∀ α ∈ Finset.range P.Mbins, ((P.binCount g.1 g.2 q α : ℕ) : ℝ) ^ 2 ≤
+          2 * (((P.binBad g.1 g.2 q α : ℕ) : ℝ) ^ 2 + ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2) := by
+        intro α _
+        have h' : ((P.binCount g.1 g.2 q α : ℕ) : ℝ) ≤
+            ((P.binGood g.1 g.2 q α : ℕ) : ℝ) + ((P.binBad g.1 g.2 q α : ℕ) : ℝ) := by
+          exact_mod_cast P.binCount_le g.1 g.2 q α
+        have h0 : (0 : ℝ) ≤ ((P.binCount g.1 g.2 q α : ℕ) : ℝ) := Nat.cast_nonneg _
+        have h2 := mul_self_le_mul_self h0 h'
+        nlinarith [h2, sq_nonneg (((P.binGood g.1 g.2 q α : ℕ) : ℝ) -
+          ((P.binBad g.1 g.2 q α : ℕ) : ℝ))]
+      have := Finset.sum_le_sum h1
+      rw [← Finset.mul_sum, Finset.sum_add_distrib] at this
+      linarith
+    · rw [if_neg hc, if_neg hc, if_neg hc]; simp
+  refine (Finset.sum_le_sum hpt).trans ?_
+  rw [← Finset.mul_sum, Finset.sum_add_distrib]
+  have hX : 0 ≤ P.μrat q s ^ 2 * ((P.subBlock s).card : ℝ) := by positivity
+  have h4 := mul_le_mul_of_nonneg_right hnum hX
+  nlinarith [h4, hb, hg]
 
 /-- **L4.3 step (numerics)**. -/
 theorem lemma_4_3_step_numeric : EvParams fun P =>
