@@ -6468,7 +6468,7 @@ theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
     have : (w.1 : ℝ) < q := by linarith
     exact_mod_cast this
   have ha : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq1)
-  set V := (P.block s.2).filter (fun g1 => (q : ℤ) ∣ w.1 * g1 - w.2 * g0) with hV
+  set V := (P.block s.2).filter (fun g1 : ℕ => (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ)) with hV
   have hsumV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) = ∑ g1 ∈ V, P.Yab q s w (g0, g1) := by
     symm
     refine Finset.sum_subset (Finset.filter_subset _ _) ?_
@@ -6527,125 +6527,7 @@ theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
     linarith
 
 open Classical in
-/-- **L4.3 depth-3 leaf (boundary strip, one pair)** (PDF p. 33): for `(a, b) ∈ B*`,
-`E_I[1_{I_bdry} Y_{a,b}] ≤ 3 L_N(1/3,−0.19) ν_{a,b}/q₀`. The strip has `≤ 2 E_{q₀}T_min + 1`
-values of `g₀`, a proportion `≤ 2.01 L_N(1/3,−0.19)` (`strip_card_le`, with `L_G = ⌊(G+1)/M_G⌋`);
-on a good `g₀` the column sum is `≤ (1+7e^{−27(ln ln N)²})|I^{(s₁)}| ν/q₀` (`col_upper_sharp`),
-the bad `g₀` (`fibre_good_g0_tiny`, a proportion `≤ e^{−Λ}`) contribute at most
-`2|I^{(s₁)}|/q₀` each (`col_trivial`), and `ν ≥ L_N(1/3,−0.17)`. -/
-theorem bdry_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∀ w ∈ P.Bstar q s, ∑ g ∈ P.Ibdry q s, P.Yab q s w g ≤
-      3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w / q) := by
-  classical
-  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and col_trivial).and
-    (mu_step_nu hC)).and Params.evLargeN
-  refine H.mono fun P hP hH => ?_
-  obtain ⟨⟨⟨⟨hgood, hcol⟩, htriv⟩, hnu⟩, hL⟩ := hH
-  intro q s hs w hw
-  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
-  obtain ⟨A', hA'sub, hA'card, hA'good⟩ := hgood q s hs w hw
-  have hstripR := strip_card_le hP hL hs
-  set A := P.block s.1 with hA
-  set B1 := P.block s.2 with hB1
-  set ν := P.nuB q s w with hν
-  have hν0 : 0 ≤ ν := P.nuB_nonneg q s w
-  have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw
-  set K : ℝ := (B1.card : ℝ) with hK
-  have hK0 : 0 ≤ K := Nat.cast_nonneg _
-  set ε := exp (-27 * P.llN ^ 2) with hε
-  have hε0 : 0 < ε := exp_pos _
-  have hε1 : ε ≤ 1 / 100000 := by
-    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
-    exact exp_le_inv_1e5 (by nlinarith)
-  set strip := A.filter (fun g0 : ℕ =>
-    g0 < P.blockStart s.1 + P.Efun q * P.Tmin q ∨
-      P.blockStart (s.1 + 1) ≤ g0 + P.Efun q * P.Tmin q) with hstrip
-  have hIb : P.Ibdry q s = strip ×ˢ B1 := by
-    ext g
-    simp only [Params.Ibdry, Params.subBlock, Finset.mem_filter, Finset.mem_product]
-    tauto
-  have hsum : ∑ g ∈ P.Ibdry q s, P.Yab q s w g =
-      ∑ g0 ∈ strip, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
-    rw [hIb, Finset.sum_product]
-  have hper : ∀ g0 ∈ strip, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) ≤
-      (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
-    intro g0 hg0
-    have hg0A : g0 ∈ A := (Finset.mem_filter.1 hg0).1
-    by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
-      obtain ⟨hq', hgcd⟩ := hA'good g0 h
-      exact hcol q s hs w hw g0 hg0A hq' hgcd
-    · rw [if_neg h]
-      have h1 := htriv q s hs w hw g0 hg0A
-      have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
-      linarith
-  have hs1 := Finset.sum_le_sum hper
-  rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at hs1
-  have hite : ∑ g0 ∈ strip, (if g0 ∈ A' then 0 else 2 * K / q) ≤
-      ((A \ A').card : ℝ) * (2 * K / q) := by
-    have h0 : 0 ≤ 2 * K / q := by positivity
-    calc ∑ g0 ∈ strip, (if g0 ∈ A' then 0 else 2 * K / q)
-        ≤ ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-            (fun g0 _ _ => by split_ifs <;> simp [h0])
-      _ = ∑ g0 ∈ A \ A', (if g0 ∈ A' then 0 else 2 * K / q) +
-          ∑ g0 ∈ A', (if g0 ∈ A' then 0 else 2 * K / q) := (Finset.sum_sdiff hA'sub).symm
-      _ = ((A \ A').card : ℝ) * (2 * K / q) := by
-          rw [Finset.sum_eq_zero (fun x hx => if_pos hx), add_zero,
-            Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
-            Finset.sum_const, nsmul_eq_mul]
-  -- the bad `g₀`
-  have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
-    have h1 := Finset.card_sdiff_add_card_eq_card hA'sub
-    have h2 : ((A \ A').card : ℝ) + A'.card = A.card := by exact_mod_cast h1
-    nlinarith
-  have hΛ : 10000 ≤ Lambda13 (P.N : ℝ) := by
-    have := hL.lam; linarith
-  have hexp : 4 * exp (-Lambda13 (P.N : ℝ)) ≤ L13 P.N (-0.19) * L13 P.N (-0.17) := by
-    unfold L13
-    rw [← exp_add]
-    have h1 : (4 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
-    have h2 : exp 3 * exp (-Lambda13 (P.N : ℝ)) ≤ exp (-0.19 * Lambda13 (P.N : ℝ) +
-        -0.17 * Lambda13 (P.N : ℝ)) := by
-      rw [← exp_add]; exact exp_le_exp.2 (by nlinarith)
-    have := mul_le_mul_of_nonneg_right h1 (exp_pos (-Lambda13 (P.N : ℝ))).le
-    linarith
-  have hL190 : 0 < L13 P.N (-0.19) := by unfold L13; positivity
-  have h2e : 4 * exp (-Lambda13 (P.N : ℝ)) ≤ L13 P.N (-0.19) * ν :=
-    hexp.trans (mul_le_mul_of_nonneg_left hνlow hL190.le)
-  -- assemble
-  have hI : ((P.subBlock s).card : ℝ) = A.card * K := by
-    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
-  rw [hsum, hI]
-  have hAK : 0 ≤ (A.card : ℝ) * K := mul_nonneg (Nat.cast_nonneg _) hK0
-  have hqν : 0 ≤ ν / q := div_nonneg hν0 hq0.le
-  have t1 : (strip.card : ℝ) * ((1 + 7 * ε) * K * (ν / q)) ≤
-      (201 / 100) * L13 P.N (-0.19) * A.card * ((1 + 7 * ε) * K * (ν / q)) :=
-    mul_le_mul_of_nonneg_right hstripR (by positivity)
-  have t2 : ((A \ A').card : ℝ) * (2 * K / q) ≤
-      exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) :=
-    mul_le_mul_of_nonneg_right hBd (by positivity)
-  have hAq : 0 ≤ (A.card : ℝ) * (K / q) := mul_nonneg (Nat.cast_nonneg _) (div_nonneg hK0 hq0.le)
-  have t3 : exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) ≤
-      (1 / 2) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by
-    have e : exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) =
-        (2 * exp (-Lambda13 (P.N : ℝ))) * ((A.card : ℝ) * (K / q)) := by ring
-    have e2 : (1 / 2 : ℝ) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) =
-        ((1 / 2) * (L13 P.N (-0.19) * ν)) * ((A.card : ℝ) * (K / q)) := by ring
-    rw [e, e2]
-    exact mul_le_mul_of_nonneg_right (by linarith) hAq
-  have hM : 0 ≤ L13 P.N (-0.19) * A.card * (K * (ν / q)) := by positivity
-  have e3 : (201 / 100) * L13 P.N (-0.19) * A.card * ((1 + 7 * ε) * K * (ν / q)) =
-      (201 / 100) * (1 + 7 * ε) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by ring
-  have e4 : 3 * L13 P.N (-0.19) * ((A.card : ℝ) * K) * (ν / q) =
-      3 * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by ring
-  rw [e4]
-  rw [e3] at t1
-  have h6 := mul_le_mul_of_nonneg_right hε1 hM
-  linarith [hs1, hite, t1, t2, t3, h6]
-
-open Classical in
+set_option maxHeartbeats 4000000 in
 /-- **Sharp column upper bound**: `col_upper` with the constant `1 + 7 e^{−27(ln ln N)²}`
 (the three leftover valid points and the `q`-rounding are negligible against `K ν/q`). -/
 theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -6882,6 +6764,125 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hA' := mul_le_mul_of_nonneg_right hA hq0.le
   have hB := mul_le_mul_of_nonneg_left hqε hν0
   nlinarith [mul_le_mul_of_nonneg_right hSV hq0.le]
+
+open Classical in
+/-- **L4.3 depth-3 leaf (boundary strip, one pair)** (PDF p. 33): for `(a, b) ∈ B*`,
+`E_I[1_{I_bdry} Y_{a,b}] ≤ 3 L_N(1/3,−0.19) ν_{a,b}/q₀`. The strip has `≤ 2 E_{q₀}T_min + 1`
+values of `g₀`, a proportion `≤ 2.01 L_N(1/3,−0.19)` (`strip_card_le`, with `L_G = ⌊(G+1)/M_G⌋`);
+on a good `g₀` the column sum is `≤ (1+7e^{−27(ln ln N)²})|I^{(s₁)}| ν/q₀` (`col_upper_sharp`),
+the bad `g₀` (`fibre_good_g0_tiny`, a proportion `≤ e^{−Λ}`) contribute at most
+`2|I^{(s₁)}|/q₀` each (`col_trivial`), and `ν ≥ L_N(1/3,−0.17)`. -/
+theorem bdry_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∑ g ∈ P.Ibdry q s, P.Yab q s w g ≤
+      3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w / q) := by
+  classical
+  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and col_trivial).and
+    (mu_step_nu hC)).and Params.evLargeN
+  refine H.mono fun P hP hH => ?_
+  obtain ⟨⟨⟨⟨hgood, hcol⟩, htriv⟩, hnu⟩, hL⟩ := hH
+  intro q s hs w hw
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  obtain ⟨A', hA'sub, hA'card, hA'good⟩ := hgood q s hs w hw
+  have hstripR := strip_card_le hP hL hs
+  set A := P.block s.1 with hA
+  set B1 := P.block s.2 with hB1
+  set ν := P.nuB q s w with hν
+  have hν0 : 0 ≤ ν := P.nuB_nonneg q s w
+  have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw
+  set K : ℝ := (B1.card : ℝ) with hK
+  have hK0 : 0 ≤ K := Nat.cast_nonneg _
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  have hε1 : ε ≤ 1 / 100000 := by
+    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+    exact exp_le_inv_1e5 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
+  set strip := A.filter (fun g0 : ℕ =>
+    g0 < P.blockStart s.1 + P.Efun q * P.Tmin q ∨
+      P.blockStart (s.1 + 1) ≤ g0 + P.Efun q * P.Tmin q) with hstrip
+  have hIb : P.Ibdry q s = strip ×ˢ B1 := by
+    ext g
+    simp only [Params.Ibdry, Params.subBlock, Finset.mem_filter, Finset.mem_product, hstrip, hA, hB1]
+    tauto
+  have hsum : ∑ g ∈ P.Ibdry q s, P.Yab q s w g =
+      ∑ g0 ∈ strip, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
+    rw [hIb, Finset.sum_product]
+  have hper : ∀ g0 ∈ strip, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) ≤
+      (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
+    intro g0 hg0
+    have hg0A : g0 ∈ A := (Finset.mem_filter.1 hg0).1
+    by_cases h : g0 ∈ A'
+    · rw [if_pos h, add_zero]
+      obtain ⟨hq', hgcd⟩ := hA'good g0 h
+      exact hcol q s hs w hw g0 hg0A hq' hgcd
+    · rw [if_neg h]
+      have h1 := htriv q s hs w hw g0 hg0A
+      have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
+      linarith
+  have hs1 := Finset.sum_le_sum hper
+  rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at hs1
+  have hite : ∑ g0 ∈ strip, (if g0 ∈ A' then 0 else 2 * K / q) ≤
+      ((A \ A').card : ℝ) * (2 * K / q) := by
+    have h0 : 0 ≤ 2 * K / q := by positivity
+    calc ∑ g0 ∈ strip, (if g0 ∈ A' then 0 else 2 * K / q)
+        ≤ ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            (fun g0 _ _ => by split_ifs <;> simp [h0])
+      _ = ∑ g0 ∈ A \ A', (if g0 ∈ A' then 0 else 2 * K / q) +
+          ∑ g0 ∈ A', (if g0 ∈ A' then 0 else 2 * K / q) := (Finset.sum_sdiff hA'sub).symm
+      _ = ((A \ A').card : ℝ) * (2 * K / q) := by
+          rw [Finset.sum_eq_zero (fun x hx => if_pos hx), add_zero,
+            Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+            Finset.sum_const, nsmul_eq_mul]
+  -- the bad `g₀`
+  have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
+    have h1 := Finset.card_sdiff_add_card_eq_card hA'sub
+    have h2 : ((A \ A').card : ℝ) + A'.card = A.card := by exact_mod_cast h1
+    nlinarith
+  have hΛ : 10000 ≤ Lambda13 (P.N : ℝ) := by
+    have := hL.lam; linarith
+  have hexp : 4 * exp (-Lambda13 (P.N : ℝ)) ≤ L13 P.N (-0.19) * L13 P.N (-0.17) := by
+    unfold L13
+    rw [← exp_add]
+    have h1 : (4 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
+    have h2 : exp 3 * exp (-Lambda13 (P.N : ℝ)) ≤ exp (-0.19 * Lambda13 (P.N : ℝ) +
+        -0.17 * Lambda13 (P.N : ℝ)) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by nlinarith)
+    have := mul_le_mul_of_nonneg_right h1 (exp_pos (-Lambda13 (P.N : ℝ))).le
+    linarith
+  have hL190 : 0 < L13 P.N (-0.19) := by unfold L13; positivity
+  have h2e : 4 * exp (-Lambda13 (P.N : ℝ)) ≤ L13 P.N (-0.19) * ν :=
+    hexp.trans (mul_le_mul_of_nonneg_left hνlow hL190.le)
+  -- assemble
+  have hI : ((P.subBlock s).card : ℝ) = A.card * K := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  rw [hsum, hI]
+  have hAK : 0 ≤ (A.card : ℝ) * K := mul_nonneg (Nat.cast_nonneg _) hK0
+  have hqν : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+  have t1 : (strip.card : ℝ) * ((1 + 7 * ε) * K * (ν / q)) ≤
+      (201 / 100) * L13 P.N (-0.19) * A.card * ((1 + 7 * ε) * K * (ν / q)) :=
+    mul_le_mul_of_nonneg_right hstripR (by positivity)
+  have t2 : ((A \ A').card : ℝ) * (2 * K / q) ≤
+      exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) :=
+    mul_le_mul_of_nonneg_right hBd (by positivity)
+  have hAq : 0 ≤ (A.card : ℝ) * (K / q) := mul_nonneg (Nat.cast_nonneg _) (div_nonneg hK0 hq0.le)
+  have t3 : exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) ≤
+      (1 / 2) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by
+    have e : exp (-Lambda13 (P.N : ℝ)) * A.card * (2 * K / q) =
+        (2 * exp (-Lambda13 (P.N : ℝ))) * ((A.card : ℝ) * (K / q)) := by ring
+    have e2 : (1 / 2 : ℝ) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) =
+        ((1 / 2) * (L13 P.N (-0.19) * ν)) * ((A.card : ℝ) * (K / q)) := by ring
+    rw [e, e2]
+    exact mul_le_mul_of_nonneg_right (by linarith) hAq
+  have hM : 0 ≤ L13 P.N (-0.19) * A.card * (K * (ν / q)) := by positivity
+  have e3 : (201 / 100) * L13 P.N (-0.19) * A.card * ((1 + 7 * ε) * K * (ν / q)) =
+      (201 / 100) * (1 + 7 * ε) * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by ring
+  have e4 : 3 * L13 P.N (-0.19) * ((A.card : ℝ) * K) * (ν / q) =
+      3 * (L13 P.N (-0.19) * A.card * (K * (ν / q))) := by ring
+  rw [e4]
+  rw [e3] at t1
+  have h6 := mul_le_mul_of_nonneg_right hε1 hM
+  linarith [hs1, hite, t1, t2, t3, h6]
 
 open Classical in
 /-- **Total mass of `ρ_{w'}`** over `I`: `∑_{g ∈ I} ρ_{a',b'}(g) ≤ (1 + 8e^{−27(ln ln N)²}) |I| ν'/q₀`
