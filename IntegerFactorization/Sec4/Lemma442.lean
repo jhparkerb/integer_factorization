@@ -1231,7 +1231,8 @@ theorem M_le_W {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   rw [hWe] at hdiv
   have h6 : (0 : ℝ) < ((6 * P.Kξ : ℕ) : ℝ) := by exact_mod_cast hKnat
   rw [sub_lt_iff_lt_add, div_lt_iff₀ h6] at hdiv
-  have hW1' : (1 : ℝ) ≤ P.W := le_trans (one_le_exp (by positivity)) hW1
+  obtain ⟨hm8, -, -, -⟩ := m_facts hP hL
+  have hW1' : (1 : ℝ) ≤ P.W := le_trans (one_le_exp (by linarith)) hW1
   push_cast at hdiv
   have h7 : ((P.W : ℝ) + 1) * (6 * P.Kξ) ≤ (2 * P.W) * (6 * P.Kξ) :=
     mul_le_mul_of_nonneg_right (by linarith) (by positivity)
@@ -1462,7 +1463,8 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   have hllN : C.P.llN = log (log (C.P.N : ℝ)) := rfl
   have hWK : C.P.W * (6 * C.P.Kξ) ≤ C.P.M := by unfold Params.W; exact Nat.div_mul_le_self _ _
   have hWK' : (C.P.W : ℝ) * (6 * C.P.Kξ) ≤ C.P.M := by exact_mod_cast hWK
-  have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by positivity)) (Params.W_ge hP hL)
+  obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL
+  have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by linarith)) (Params.W_ge hP hL)
   have hA0 : (0 : ℝ) < a := by
     have : (0 : ℝ) < b := by exact_mod_cast hb
     have h3' : 3 * (b : ℝ) ≤ a := by exact_mod_cast h3
@@ -1494,7 +1496,7 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   have hbound : |(C.f c a b : ℝ) - (C.P.M : ℝ) * (a : ℝ) ^ C.d| ≤
       exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.d) := by
     refine hdev.trans ?_
-    have hAd : 0 ≤ (a : ℝ) ^ C.d := by positivity
+    have hAd : 0 ≤ (a : ℝ) ^ C.d := pow_nonneg hA0.le _
     have h1 : (5 + 6 * (C.P.W : ℝ)) ≤ exp (-29 * C.P.llN ^ 2) * C.P.M := by linarith
     calc (5 + 6 * (C.P.W : ℝ)) * (a : ℝ) ^ C.d ≤ (exp (-29 * C.P.llN ^ 2) * C.P.M) * (a : ℝ) ^ C.d :=
           mul_le_mul_of_nonneg_right h1 hAd
@@ -2032,11 +2034,16 @@ theorem PolyCtx.evalData_Hyp (C : PolyCtx) {R : ℕ} (hR : R ≤ 2) (v : Fin R �
     (hN : ∀ s, Int.gcd ((v s).1 * C.g₁ - (v s).2 * C.g₀) C.N = 1) :
     (⟨R, v, none⟩ : EvalData C).Hyp := by
   unfold EvalData.Hyp
-  refine ⟨?_, hinj, fun s => ⟨(hpt s).1, (hpt s).2.1, by have := (hpt s).2.2; omega⟩, hprod, hN, ?_⟩
+  refine ⟨?_, hinj, fun s => ⟨(hpt s).1, (hpt s).2.1, ?_⟩, hprod, hN, ?_⟩
   · show R ≤ (C.P.J + 1) / 2 + 3
     omega
+  · show 3 ≤ 3 * (v s).2
+    have := (hpt s).2.2
+    omega
   · intro q rq h
-    exact absurd h (by simp)
+    first
+      | exact absurd h (by simp)
+      | cases h
 
 /-- The product bound `∏ 2aₛ ≤ L_N(2/3, 0.80)` for at most two points with `a ≤ e^{Λ_{2/3}/4}`. -/
 theorem b442_prod_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 ≤ y)
