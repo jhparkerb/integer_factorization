@@ -4329,20 +4329,21 @@ theorem lemma_4_4_1_window_low : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       field_simp
     rw [h2]
     have h3 := mul_le_mul_of_nonneg_left hW0le (by positivity : (0 : ℝ) ≤ e32 * a ^ C.boxN D)
-    nlinarith [mul_le_mul_of_nonneg_left h3 hmO0]
+    have h4 := mul_le_mul_of_nonneg_left h3 hmO0
+    nlinarith only [h4]
   have hMa : (C.P.M : ℝ) * a ^ C.P.d * (1 + 2 / Kx) ≤ 24 * Kx * W * a ^ C.P.d := by
     have h1 : 1 + 2 / Kx ≤ 2 := by
       have : 2 / Kx ≤ 1 := by rw [div_le_one hK0]; exact hK2
       linarith
     have h2 : (C.P.M : ℝ) * (1 + 2 / Kx) ≤ 24 * Kx * W := by
       have hM0 : (0 : ℝ) ≤ C.P.M := Nat.cast_nonneg _
-      nlinarith [mul_le_mul_of_nonneg_left h1 hM0]
+      nlinarith only [mul_le_mul_of_nonneg_left h1 hM0, hM12]
     have h3 := mul_le_mul_of_nonneg_right h2 (pow_nonneg ha0 C.P.d)
-    nlinarith [h3]
+    nlinarith only [h3]
   have hfin := mul_le_mul_of_nonneg_right hMa heLp.le
   have hRm' : mO * (e32 * W0 * a ^ C.boxN D) ≤ mO * (2 * (C.boxRmin D w₁ w₂ : ℝ)) :=
     mul_le_mul_of_nonneg_left hRm hmO0
-  nlinarith [hfin, hstepb, hRm']
+  nlinarith only [hfin, hstepb, hRm']
 
 set_option maxHeartbeats 1000000 in
 /-- **The AP data at a point of the slice** (PDF p. 36): for `c̃ ∈ U_s ∩ B̃_mid`,
@@ -4526,27 +4527,27 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
     have he200 : exp (-29 * C.P.llN ^ 2) ≤ 1 / 200 := by
       rw [show -29 * C.P.llN ^ 2 = -(29 * C.P.llN ^ 2) by ring, exp_neg]
       have h2 : 200 ≤ exp (29 * C.P.llN ^ 2) := by
-        nlinarith [add_one_le_exp (29 * C.P.llN ^ 2)]
+        nlinarith only [add_one_le_exp (29 * C.P.llN ^ 2), hll]
       calc (exp (29 * C.P.llN ^ 2))⁻¹ ≤ (200 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h2
         _ = 1 / 200 := by norm_num
     have hXs0 : 0 < C.Xs D w₁ s := hXpos
     have hz_half : C.Xs D w₁ s / 2 ≤ (C.Z0c D w₁ s c : ℝ) := by
       have h1 := (abs_le.1 hclose).1
       rw [hz0R] at h1
-      nlinarith [mul_le_mul_of_nonneg_right he200 hXs0.le]
+      nlinarith only [h1, mul_le_mul_of_nonneg_right he200 hXs0.le, hXs0]
     have hlogdiff : |log ((C.Z0c D w₁ s c : ℝ)) - log (C.Xs D w₁ s)| ≤ 1 / 100 := by
       have h1 := abs_log_sub_le (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2) hz_half
         (by linarith : C.Xs D w₁ s / 2 ≤ C.Xs D w₁ s)
       refine h1.trans ?_
       rw [hz0R] at hclose
       rw [div_le_iff₀ (by positivity : (0 : ℝ) < C.Xs D w₁ s / 2)]
-      nlinarith [mul_le_mul_of_nonneg_right he200 hXs0.le]
+      nlinarith only [hclose, mul_le_mul_of_nonneg_right he200 hXs0.le, hXs0]
     have hlog1 : |4 * ((C.tn D w₁ s).1 : ℝ) * (log ((C.tn D w₁ s).2 : ℝ) - κ0) -
         log ((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ))| ≤ 1 := by
       rw [hz0R]
       have h1 := abs_le.1 hlogX
       have h2 := abs_le.1 hlogdiff
-      rw [abs_le]; constructor <;> linarith
+      rw [abs_le]; constructor <;> linarith only [h1.1, h1.2, h2.1, h2.2]
     -- `Q_AP`, size, Fbad, window
     have hz13 : 13.1 * Lambda23 (C.P.N : ℝ) ≤ log ((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) := by
       rw [hz0R]
@@ -4555,15 +4556,15 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
       have h1 : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d ≤ 2 * (C.f c w₁.1 w₁.2 : ℝ) := by
         have e : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * (1 - 1 / C.P.Kξ) =
             C.P.M * (w₁.1 : ℝ) ^ C.P.d - 1 / C.P.Kξ * (C.P.M * (w₁.1 : ℝ) ^ C.P.d) := by ring
-        nlinarith [mul_le_mul_of_nonneg_right h1K hMa0.le]
+        nlinarith only [mul_le_mul_of_nonneg_right h1K hMa0.le, hFlo, e]
       have h2 : (C.f c w₁.1 w₁.2 : ℝ) ≤ (C.Z0c D w₁ s c : ℝ) * D.q := by
         rw [← hZR]; exact mul_le_mul_of_nonneg_left hQq hZposR.le
-      nlinarith
+      nlinarith only [h1, h2]
     have hQAP := Params.m_le_QAP hP hL hadm1 hlog1 hz13 hm0 hmle
     have hNpos : (0 : ℝ) < C.P.N := by
       have h1 := hL.logN
       rcases Nat.eq_zero_or_pos C.P.N with h | h
-      · rw [h] at h1; simp at h1
+      · rw [h] at h1; simp at h1; norm_num at h1
       · exact_mod_cast h
     have hmN : C.mAPs D w₁ w₂ s ≤ C.P.N := by
       obtain ⟨e1, -⟩ := hL.scales
@@ -4571,7 +4572,7 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
       have h1 : (C.mAPs D w₁ w₂ s : ℝ) ≤ C.P.N := by
         refine hmle.trans ?_
         calc exp (1.6 * Lambda23 (C.P.N : ℝ)) ≤ exp (log (C.P.N : ℝ)) :=
-              exp_le_exp.2 (by rw [e1]; nlinarith)
+              exp_le_exp.2 (by rw [e1]; nlinarith only [hU, hm8])
           _ = _ := exp_log hNpos
       exact_mod_cast h1
     have hom := omega_le_two_log hm0 hmN
@@ -4641,7 +4642,7 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
       have h3 : 2 * ((C.lam D w₁ w₂).natAbs : ℝ) * (C.boxRmin D w₁ w₂ : ℝ) ≤
           2 * ((C.lam D w₁ w₂).natAbs : ℝ) * R :=
         mul_le_mul_of_nonneg_left h2 (by positivity)
-      nlinarith [mul_nonneg (mul_nonneg hmO0 hR0) hL0.le]
+      nlinarith only [h1, h3, mul_nonneg (mul_nonneg hmO0 hR0) hL0.le]
     · -- upper window bound
       show 2 * (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ) ≤
         (((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) - (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)) *
@@ -4668,8 +4669,8 @@ theorem lemma_4_4_1_ap_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
             (C.boxRn D w₁ w₂ : ℝ) := this
           _ ≤ _ := hup'
           _ ≤ _ := mul_le_mul_of_nonneg_left hFlo (exp_pos _).le
-      have h4 : exp (-29 * C.P.llN ^ 2) ≤ 1 := by linarith
-      nlinarith [mul_nonneg hmO0 hR0, mul_nonneg (mul_nonneg hmO0 hR0) (exp_pos (-29 * C.P.llN ^ 2)).le]
+      have h4 : exp (-29 * C.P.llN ^ 2) ≤ 1 := by linarith only [he200]
+      nlinarith only [h3, mul_nonneg (sub_nonneg.2 h4) (mul_nonneg hmO0 hR0)]
 
 /-! #### The one-parameter shift of `lemma_4_4_1_bad_prob` (PDF pp. 36–37)
 
@@ -6295,7 +6296,7 @@ theorem lemma_4_4_1_adm_numeric : EvParams fun P =>
   have hL194 : 0 ≤ L13 (P.N : ℝ) (-1.94) := (exp_pos _).le
   have hL388 : 0 ≤ L13 (P.N : ℝ) (-3.88) := (exp_pos _).le
   refine adm_alg (ε := 3 / 2 * L13 (P.N : ℝ) (-5)) hx0 (by linarith only [hxs])
-    (by linarith only [hε0]) (by linarith only [hε'])
+    (by linarith only [hε0]) (by linarith only [hε', hx0])
     ?_ ?_ hlam hs1 hs2 ho1 ho2 hs12 ho12 m11 m21 m12 m22 l11 l21 l12 l22
     (by linarith only [hS]) (by linarith only [hO]) ?_ ?_ ?_
   · rw [e2, f2]
