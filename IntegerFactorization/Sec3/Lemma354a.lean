@@ -1324,7 +1324,147 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       ∀ χ ∈ X2 P.N y₁ z₀ mAP, ∀ t : ℝ, |t| ≤ TMel P.N →
         ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
-  sorry
+  obtain ⟨x₀, hx4, hx₀⟩ := dyadicPrimes_card_ge hC.pnt
+  refine ((lemma_3_5_4a_step_params.and (admissible_y_ge x₀)).and
+    (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+      filter_upwards [eventually_LargeN] with N hL P hPN _
+      subst hPN; exact hL))).mono ?_
+  rintro P hP ⟨⟨hpar, hyge⟩, hL⟩ y₁ u₀ z₀ R mAP hA χ hχ t ht
+  obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hm' : 0 < m' z₀ mAP := m'_pos hm
+  haveI : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
+  have hy : x₀ ≤ (y₁ : ℝ) := hyge y₁ u₀ hA.1.1
+  have hu1 : 1 ≤ u₀ := hA.one_le_u₀
+  have hu0 : u₀ ≠ 0 := by omega
+  have hu0R : (u₀ : ℝ) ≠ 0 := by exact_mod_cast hu0
+  obtain ⟨⟨hadm, hω, -, -⟩, hQ, hFb, -, -⟩ := hA
+  obtain ⟨hBy, -, hu, -, h4u, -⟩ := hadm
+  have hu10 : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu
+  have huU : Ups P.N / 30 ≤ u₀ := le_trans (le_max_right _ _) hu
+  have hu0pos : (0 : ℝ) < u₀ := by linarith
+  have hl := hL.lam
+  have hlogN := hL.logN
+  have hUU := hL.U
+  have hly := logy_ge hP hL hBy
+  have hy1 := one_lt_of_logy_ge hL hly
+  have hy0 : (0 : ℝ) < y₁ := by linarith
+  have hexp1 : exp 1 ≤ log (P.N : ℝ) := le_trans (by linarith [Real.exp_one_lt_d9]) hlogN
+  have hlog1 : 1 < log (P.N : ℝ) := by linarith [add_one_le_exp (1 : ℝ)]
+  have hΛ : Ups (P.N : ℝ) * log (log (P.N : ℝ)) = Lambda13 (P.N : ℝ) := Ups_mul_loglog hlog1
+  have hll0 : 0 ≤ log (log (P.N : ℝ)) := by have := hL.loglog; linarith
+  have hllΛ : log (log (P.N : ℝ)) ≤ Lambda13 (P.N : ℝ) / 10 ^ 6 := by
+    rw [le_div_iff₀ (by norm_num)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hUU) hll0]
+  have hlogNle : log (P.N : ℝ) ≤ exp (Lambda13 (P.N : ℝ) / 2) := by
+    calc log (P.N : ℝ) = exp (log (log (P.N : ℝ))) := (exp_log (by linarith)).symm
+      _ ≤ _ := exp_le_exp.2 (by linarith)
+  have hulog : (u₀ : ℝ) ≤ log (P.N : ℝ) := by
+    have := Ups_le_log hexp1
+    linarith
+  -- the primes `P(y₁)`
+  have hPlow : exp (log (y₁ : ℝ) / 2) / 6 ≤ ((dyadicPrimes y₁).card : ℝ) := by
+    have h1 := hx₀ y₁ hy
+    have hly0 : 0 < log (y₁ : ℝ) := by linarith
+    have hE : exp (log (y₁ : ℝ) / 2) * exp (log (y₁ : ℝ) / 2) = y₁ := by
+      rw [← exp_add, show log (y₁ : ℝ) / 2 + log (y₁ : ℝ) / 2 = log y₁ by ring, exp_log hy0]
+    have hE1 : log (y₁ : ℝ) ≤ 2 * exp (log (y₁ : ℝ) / 2) := by
+      linarith [add_one_le_exp (log (y₁ : ℝ) / 2)]
+    refine le_trans ?_ h1
+    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+    nlinarith [mul_nonneg (exp_pos (log (y₁ : ℝ) / 2)).le (sub_nonneg.2 hE1)]
+  have hPlow' : exp (17 / 2 * Lambda13 (P.N : ℝ)) / 6 ≤ ((dyadicPrimes y₁).card : ℝ) := by
+    have h := exp_le_exp.2 (show 17 / 2 * Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ) / 2 by linarith)
+    linarith
+  have hPpos : 0 < ((dyadicPrimes y₁).card : ℝ) :=
+    lt_of_lt_of_le (by positivity) hPlow'
+  -- the threshold `s`
+  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = exp (-(3 / 5 * Lambda13 (P.N : ℝ)) / u₀) *
+      ((dyadicPrimes y₁).card : ℝ) := ⟨_, rfl⟩
+  have hspos : 0 < s := by rw [hs]; positivity
+  have hθ : θls P.N = exp (-(3 / 5 * Lambda13 (P.N : ℝ))) := by
+    unfold θls L13; congr 1; ring
+  have hspow : s ^ u₀ = θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
+    rw [hs, mul_pow, ← exp_nat_mul, hθ]
+    congr 2
+    field_simp
+  have hsge : exp (211 / 25 * Lambda13 (P.N : ℝ)) / 6 ≤ s := by
+    have hc : -(3 / 50 * Lambda13 (P.N : ℝ)) ≤ -(3 / 5 * Lambda13 (P.N : ℝ)) / u₀ := by
+      rw [le_div_iff₀ hu0pos]
+      nlinarith [mul_nonneg (sub_nonneg.2 hu10) (by linarith : (0 : ℝ) ≤ Lambda13 (P.N : ℝ))]
+    calc exp (211 / 25 * Lambda13 (P.N : ℝ)) / 6
+        = exp (-(3 / 50 * Lambda13 (P.N : ℝ))) *
+            (exp (17 / 2 * Lambda13 (P.N : ℝ)) / 6) := by
+          rw [← mul_div_assoc, ← exp_add]; congr 2; ring
+      _ ≤ exp (-(3 / 5 * Lambda13 (P.N : ℝ)) / u₀) * ((dyadicPrimes y₁).card : ℝ) :=
+          mul_le_mul (exp_le_exp.2 hc) hPlow' (by positivity) (exp_pos _).le
+      _ = s := hs.symm
+  -- `u₀ · ω(m_AP) ≤ s / 2`
+  have hb0 : (0 : ℝ) ≤ (omega mAP : ℝ) := Nat.cast_nonneg _
+  have hub : (u₀ : ℝ) * (omega mAP : ℝ) ≤ s / 2 := by
+    have h1 : (u₀ : ℝ) * (omega mAP : ℝ) ≤ log (P.N : ℝ) * (2 * log (P.N : ℝ)) :=
+      mul_le_mul hulog hω hb0 (by linarith)
+    have h2 : (log (P.N : ℝ)) ^ 2 ≤ exp (Lambda13 (P.N : ℝ)) := by
+      calc (log (P.N : ℝ)) ^ 2 ≤ (exp (Lambda13 (P.N : ℝ) / 2)) ^ 2 :=
+            pow_le_pow_left₀ (by linarith) hlogNle 2
+        _ = exp (Lambda13 (P.N : ℝ)) := by rw [← exp_nat_mul]; congr 1; push_cast; ring
+    have h3 : 24 * exp (Lambda13 (P.N : ℝ)) ≤ exp (211 / 25 * Lambda13 (P.N : ℝ)) := by
+      have e : exp (211 / 25 * Lambda13 (P.N : ℝ)) =
+          exp (Lambda13 (P.N : ℝ)) * exp (186 / 25 * Lambda13 (P.N : ℝ)) := by
+        rw [← exp_add]; congr 1; ring
+      rw [e]
+      have := add_one_le_exp (186 / 25 * Lambda13 (P.N : ℝ))
+      nlinarith [exp_pos (Lambda13 (P.N : ℝ))]
+    nlinarith [h1, h2, h3, hsge]
+  -- the primitive character
+  have hX2 : χ ≠ 1 ∧ (⟨χ.conductor, χ.primitiveCharacter⟩ : Σ r : ℕ, DirichletCharacter ℂ r) ∉
+      Xheavy P.N y₁ := by
+    simp only [X2, X1, Xall, Finset.mem_filter, Finset.mem_univ, true_and] at hχ
+    exact ⟨hχ.1, fun h => hχ.2 ⟨hχ.1, h⟩⟩
+  have hr1 : χ.conductor ≠ 1 := fun h =>
+    hX2.1 (DirichletCharacter.eq_one_iff_conductor_eq_one.2 h)
+  have hr0 : χ.conductor ≠ 0 := DirichletCharacter.conductor_ne_zero χ
+  have h2le : 2 ≤ χ.conductor := by omega
+  have hrd : χ.conductor ∣ m' z₀ mAP := DirichletCharacter.conductor_dvd_level χ
+  have hrmAP : χ.conductor ∣ mAP := hrd.trans (m'_dvd z₀ mAP)
+  have hrle : χ.conductor ≤ QAP y₁ u₀ := (Nat.le_of_dvd hm hrmAP).trans hQ
+  have hprim : χ.primitiveCharacter ∈ primChars χ.conductor :=
+    mem_primChars.2 χ.primitiveCharacter_isPrimitive
+  have htI : t ∈ Set.Icc (-TMel P.N) (TMel P.N) := Set.mem_Icc.2 (abs_le.1 ht)
+  have ha : ‖Pchi y₁ χ.primitiveCharacter t‖ ≤ s := by
+    by_cases hcase : χ.conductor ≤ ⌊(y₁ : ℝ) ^ ((3 : ℝ) / 5)⌋₊
+    · -- not heavy
+      have hnot := hX2.2
+      rw [mem_Xheavy] at hnot
+      have h0 : ¬ ∃ t ∈ Set.Icc (-TMel P.N) (TMel P.N),
+          (log (P.N : ℝ)) ^ (-(20 : ℝ)) * ((dyadicPrimes y₁).card : ℝ) <
+            ‖Pchi y₁ χ.primitiveCharacter t‖ :=
+        fun h => hnot ⟨Finset.mem_Icc.2 ⟨h2le, hcase⟩, hprim, h⟩
+      push Not at h0
+      refine (h0 t htI).trans ?_
+      rw [hs]
+      refine mul_le_mul_of_nonneg_right ?_ hPpos.le
+      rw [Real.rpow_def_of_pos (show (0 : ℝ) < log (P.N : ℝ) by linarith)]
+      refine exp_le_exp.2 ?_
+      rw [le_div_iff₀ hu0pos]
+      nlinarith [mul_le_mul_of_nonneg_left huU hll0]
+    · -- not in `F_bad`
+      have hmem : χ.conductor ∈ Finset.Ioc ⌊(y₁ : ℝ) ^ ((3 : ℝ) / 5)⌋₊ (QAP y₁ u₀) :=
+        Finset.mem_Ioc.2 ⟨by omega, hrle⟩
+      have hnot : χ.conductor ∉ Fbad P.N y₁ u₀ := fun h => hFb _ h hrmAP
+      rw [mem_Fbad] at hnot
+      have h0 : ¬ ∃ χ' ∈ primChars χ.conductor, ∃ t ∈ Set.Icc (-TMel P.N) (TMel P.N),
+          θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ < ‖Pchi y₁ χ' t‖ ^ u₀ :=
+        fun h => hnot ⟨hmem, h⟩
+      push Not at h0
+      have h1 := h0 _ hprim t htI
+      rw [← hspow] at h1
+      exact (pow_le_pow_iff_left₀ (norm_nonneg _) hspos.le hu0).1 h1
+  have hQle : ‖Qpoly y₁ z₀ mAP χ t‖ ≤ s + (omega mAP : ℝ) :=
+    (norm_Qpoly_le_Pchi y₁ z₀ mAP hm χ t).trans (by linarith)
+  calc ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ (s + (omega mAP : ℝ)) ^ u₀ :=
+        pow_le_pow_left₀ (norm_nonneg _) hQle u₀
+    _ ≤ 2 * s ^ u₀ := pow_add_le u₀ hspos hb0 hub
+    _ = 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by rw [hspow]; ring
 
 /-! ### Proof of the `L²` count (`rest_L2`) -/
 
