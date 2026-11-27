@@ -34,13 +34,135 @@ theorem cell_sum_le {α ι : Type*} [DecidableEq ι] (X : Finset α) (κ : α �
     ∑ w ∈ X.filter A, f w ≤ (1 + δ) / q * ∑ w ∈ X.filter B, f w +
       (1 + δ) * F * ∑ i ∈ X.image κ, err i +
         F / q * ((X.filter fun w => ¬ good (κ w)).card : ℝ) := by
-  sorry
+  have hmaps : ∀ (C : α → Prop) [DecidablePred C], ∀ w ∈ X.filter C, κ w ∈ X.image κ :=
+    fun C _ w hw => Finset.mem_image_of_mem κ (Finset.mem_filter.1 hw).1
+  have hfib : ∀ (C : α → Prop) [DecidablePred C], ∀ i, (X.filter C).filter (fun w => κ w = i) =
+      (X.filter fun w => κ w = i).filter C := by
+    intro C _ i; ext w; simp only [Finset.mem_filter]; tauto
+  have hsplitg : ∀ (C : α → Prop) [DecidablePred C] (g : α → ℝ), ∑ w ∈ X.filter C, g w =
+      ∑ i ∈ X.image κ, ∑ w ∈ (X.filter fun w => κ w = i).filter C, g w := by
+    intro C _ g
+    rw [← Finset.sum_fiberwise_of_maps_to (hmaps C)]
+    exact Finset.sum_congr rfl fun i _ => by rw [hfib]
+  have hsplitc : ((X.filter fun w => ¬ good (κ w)).card : ℝ) =
+      ∑ i ∈ X.image κ, (((X.filter fun w => κ w = i).filter fun w => ¬ good (κ w)).card : ℝ) := by
+    rw [Finset.cast_card]
+    exact (hsplitg (fun w => ¬ good (κ w)) (fun _ => (1 : ℝ))).trans
+      (Finset.sum_congr rfl fun i _ => (Finset.cast_card _).symm)
+  have hq' : 0 < 1 / q := by positivity
+  have hcell : ∀ i ∈ X.image κ, ∑ w ∈ (X.filter fun w => κ w = i).filter A, f w ≤
+      (1 + δ) / q * ∑ w ∈ (X.filter fun w => κ w = i).filter B, f w + (1 + δ) * F * err i +
+        F / q * (((X.filter fun w => κ w = i).filter fun w => ¬ good (κ w)).card : ℝ) := by
+    intro i hi
+    set C := X.filter fun w => κ w = i with hC
+    have hCX : ∀ w ∈ C, w ∈ X ∧ κ w = i := fun w hw => Finset.mem_filter.1 hw
+    have hBsum0 : 0 ≤ ∑ w ∈ C.filter B, f w :=
+      Finset.sum_nonneg fun w hw => hf0 w (hCX w (Finset.mem_filter.1 hw).1).1
+    have hcnt' := hcnt i hi
+    have hAF : ∑ w ∈ C.filter A, f w ≤ (C.filter A).card * F := by
+      rw [← nsmul_eq_mul, ← Finset.sum_const]
+      exact Finset.sum_le_sum fun w hw => hfF w (hCX w (Finset.mem_filter.1 hw).1).1
+    have hcard0 : (0 : ℝ) ≤ ((C.filter fun w => ¬ good (κ w)).card : ℝ) := Nat.cast_nonneg _
+    have herr' : 0 ≤ (1 + δ) * F * err i := mul_nonneg (mul_nonneg (by linarith) hF) (herr i)
+    by_cases hg : good i
+    · rcases (C.filter B).eq_empty_or_nonempty with hBe | hBne
+      · rw [hBe, Finset.card_empty, Nat.cast_zero, zero_div, zero_add] at hcnt'
+        have h1 := mul_le_mul_of_nonneg_right hcnt' hF
+        have h2 : F * err i ≤ (1 + δ) * F * err i := by
+          have := mul_nonneg hδ (mul_nonneg hF (herr i)); nlinarith
+        have h3 := mul_nonneg (div_nonneg hF hq.le) hcard0
+        have h4 : 0 ≤ (1 + δ) / q * ∑ w ∈ C.filter B, f w :=
+          mul_nonneg (div_nonneg (by linarith) hq.le) hBsum0
+        linarith
+      · obtain ⟨w₀, hw₀, hmin⟩ := (C.filter B).exists_min_image f hBne
+        have hw₀C := (Finset.mem_filter.1 hw₀).1
+        obtain ⟨hw₀X, hw₀i⟩ := hCX w₀ hw₀C
+        have hf₀ := hf0 w₀ hw₀X
+        have hle : ∀ w ∈ C.filter A, f w ≤ (1 + δ) * f w₀ := by
+          intro w hw
+          obtain ⟨hwX, hwi⟩ := hCX w (Finset.mem_filter.1 hw).1
+          exact hcomp w hwX w₀ hw₀X (hwi.trans hw₀i.symm) (by rw [hwi]; exact hg)
+        have h1 : ∑ w ∈ C.filter A, f w ≤ (C.filter A).card * ((1 + δ) * f w₀) := by
+          rw [← nsmul_eq_mul, ← Finset.sum_const]
+          exact Finset.sum_le_sum hle
+        have h2 := mul_le_mul_of_nonneg_right hcnt' (mul_nonneg (by linarith : 0 ≤ 1 + δ) hf₀)
+        have h3 : ((C.filter B).card : ℝ) * f w₀ ≤ ∑ w ∈ C.filter B, f w := by
+          rw [← nsmul_eq_mul, ← Finset.sum_const]
+          exact Finset.sum_le_sum hmin
+        have h4 : (1 + δ) * f w₀ * err i ≤ (1 + δ) * F * err i :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hfF w₀ hw₀X) (by linarith))
+            (herr i)
+        have h5 : ((C.filter B).card / q + err i) * ((1 + δ) * f w₀) =
+            (1 + δ) / q * (((C.filter B).card : ℝ) * f w₀) + (1 + δ) * f w₀ * err i := by
+          field_simp
+        have h6 := mul_le_mul_of_nonneg_left h3 (div_nonneg (by linarith : 0 ≤ 1 + δ) hq.le)
+        have h7 := mul_nonneg (div_nonneg hF hq.le) hcard0
+        linarith
+    · have hCbad : C.filter (fun w => ¬ good (κ w)) = C := by
+        refine Finset.filter_true_of_mem fun w hw => ?_
+        rw [(hCX w hw).2]; exact hg
+      rw [hCbad]
+      have hBC : ((C.filter B).card : ℝ) ≤ C.card := by
+        exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+      have h1 := mul_le_mul_of_nonneg_right hcnt' hF
+      have h2 : ((C.filter B).card : ℝ) / q * F ≤ F / q * C.card := by
+        have e : ((C.filter B).card : ℝ) / q * F = F / q * (C.filter B).card := by ring
+        rw [e]
+        exact mul_le_mul_of_nonneg_left hBC (div_nonneg hF hq.le)
+      have h3 : err i * F ≤ (1 + δ) * F * err i := by
+        have := mul_nonneg hδ (mul_nonneg hF (herr i)); nlinarith
+      have h4 : 0 ≤ (1 + δ) / q * ∑ w ∈ C.filter B, f w :=
+        mul_nonneg (div_nonneg (by linarith) hq.le) hBsum0
+      nlinarith
+  rw [hsplitg A f, hsplitg B f, hsplitc, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
+    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum hcell
 
 /-- The fibre of `x ↦ ⌊(x − lo)/h⌋` over `i` in `[lo, hi]` is an interval. -/
 theorem fibre_Icc (lo hi i : ℤ) {h : ℤ} (hh : 0 < h) :
     (Finset.Icc lo hi).filter (fun x => (x - lo) / h = i) =
       Finset.Icc (max lo (lo + i * h)) (min hi (lo + i * h + h - 1)) := by
-  sorry
+  ext x
+  simp only [Finset.mem_filter, Finset.mem_Icc, max_le_iff, le_min_iff]
+  have key : (x - lo) / h = i ↔ i * h ≤ x - lo ∧ x - lo < i * h + h := by
+    rw [← Int.le_ediv_iff_mul_le hh, show i * h + h = (i + 1) * h by ring,
+      ← Int.ediv_lt_iff_lt_mul hh]
+    omega
+  rw [key]
+  generalize i * h = m
+  omega
+
+/-- `μ`-inversion of the primitive count of a finite set of points in `[1, M] × [1, ∞)`. -/
+theorem prim_card_moebius_set (S : Finset (ℤ × ℤ)) (M : ℕ)
+    (hbox : ∀ w ∈ S, 1 ≤ w.1 ∧ w.1 ≤ (M : ℤ) ∧ 1 ≤ w.2) :
+    (((S.filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1).card : ℕ) : ℝ) =
+      ∑ e ∈ Finset.Icc 1 M, (ArithmeticFunction.moebius e : ℝ) *
+        ((S.filter fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2).card : ℝ) := by
+  classical
+  have h1 : ((S.filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1).card : ℤ) =
+      ∑ w ∈ S, if Int.gcd w.1 w.2 = 1 then (1 : ℤ) else 0 := by
+    simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  have h2 : ∀ w ∈ S, (if Int.gcd w.1 w.2 = 1 then (1 : ℤ) else 0) =
+      ∑ e ∈ Finset.Icc 1 M, if e ∣ w.1.natAbs ∧ e ∣ w.2.natAbs then
+        ArithmeticFunction.moebius e else 0 := by
+    intro w hw
+    obtain ⟨hw1, hw2, hw3⟩ := hbox w hw
+    have ha : 0 < w.1.natAbs := by omega
+    have haM : w.1.natAbs ≤ M := by omega
+    rw [BoxCount.moeb_sum M w.1.natAbs w.2.natAbs ha haM]
+    have hc : Nat.Coprime w.1.natAbs w.2.natAbs ↔ Int.gcd w.1 w.2 = 1 := Iff.rfl
+    simp only [hc]
+  have h3 : ((S.filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1).card : ℤ) =
+      ∑ e ∈ Finset.Icc 1 M, ArithmeticFunction.moebius e *
+        ((S.filter fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2).card : ℤ) := by
+    rw [h1, Finset.sum_congr rfl h2, Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro e _
+    have hf : S.filter (fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2) =
+        S.filter (fun w : ℤ × ℤ => e ∣ w.1.natAbs ∧ e ∣ w.2.natAbs) :=
+      Finset.filter_congr (fun w _ => by rw [Int.natCast_dvd, Int.natCast_dvd])
+    rw [hf, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  exact_mod_cast h3
 
 /-- **Primitive lattice points of a rectangle** (Möbius inversion over `gcd`, as in the proof of
 L3.6(2), PDF p. 22, for an arbitrary rectangle `[a₀, a₁] × [b₀, b₁] ⊆ [1, M] × [1, ∞)`). -/
@@ -57,7 +179,27 @@ theorem rect_prim_est {q rq M T : ℕ} (hq : 0 < q)
       6 / π ^ 2 * (((a₁ : ℝ) - a₀) * ((b₁ : ℝ) - b₀) / q)| ≤
     (5 * ρ * (((a₁ : ℝ) - a₀) + ((b₁ : ℝ) - b₀)) * (1 + log M) + 25 * ρ ^ 2 * T +
       2 * (((a₁ : ℝ) - a₀) * ((b₁ : ℝ) - b₀)) / T) / q := by
-  sorry
+  classical
+  set S := (Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq) with hS
+  have hbox : ∀ w ∈ S, 1 ≤ w.1 ∧ w.1 ≤ (M : ℤ) ∧ 1 ≤ w.2 := by
+    intro w hw
+    simp only [hS, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hw
+    omega
+  have hAr : (0 : ℝ) ≤ (a₁ : ℝ) - a₀ := by
+    have : (a₀ : ℝ) ≤ a₁ := by exact_mod_cast hA
+    linarith
+  have hBr : (0 : ℝ) ≤ (b₁ : ℝ) - b₀ := by
+    have : (b₀ : ℝ) ≤ b₁ := by exact_mod_cast hB
+    linarith
+  refine prim_main_est hT1 hTM (fun e => ((S.filter fun w : ℤ × ℤ =>
+      (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2).card : ℝ)) _ q _ _ ρ (by exact_mod_cast hq)
+    (by linarith) hAr hBr (prim_card_moebius_set S M hbox) ?_ ?_ (moebius_partial T hT1)
+  · intro e he hTe
+    have := hdead e hTe (Finset.mem_Icc.1 he).2
+    exact_mod_cast this
+  · intro e he
+    obtain ⟨he1, heT⟩ := Finset.mem_Icc.1 he
+    exact scaled_count_estimate hq he1 (hcop e he1 (heT.trans hTM)) hb hρ1 hρ hAr hBr
 
 /-! ### The cells of `B_{q₀}` -/
 
@@ -95,14 +237,56 @@ B_{q₀}`, `ν_{a,b} ≤ (ln N)^5 ν_{a',b'}`. The proof of `nu_comp` uses only 
 (via `zbar_facts`). -/
 theorem nu_comp_box (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.nuB q s w ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
-  sorry
+  have H := (lemma_3_5_3_comparability hC.pnt).and Params.evLargeN
+  refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
+  intro q s hs w' hw' w hw
+  obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs hw
+  obtain ⟨hT', hBX', hXN', hlow', hup', hnd'⟩ := zbar_facts hP hL hs hw'
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hXpos : (0 : ℝ) < (P.Efun q : ℝ) * P.G / (4 * q) :=
+    div_pos (mul_pos hEpos hG0) (mul_pos (by norm_num) hq0)
+  have hXp : (0 : ℝ) < ((P.zbar q s w : ℚ) : ℝ) := lt_of_lt_of_le hXpos hlow
+  have hXp' : (0 : ℝ) < ((P.zbar q s w' : ℚ) : ℝ) := lt_of_lt_of_le hXpos hlow'
+  have e8 : 2 * (P.Efun q : ℝ) * P.G / q = 8 * ((P.Efun q : ℝ) * P.G / (4 * q)) := by
+    ring
+  have h8 : ((P.zbar q s w' : ℚ) : ℝ) ≤ 8 * ((P.zbar q s w : ℚ) : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hlow (show (0 : ℝ) ≤ 8 by norm_num)
+    rw [e8] at hup'; linarith
+  have h8' : ((P.zbar q s w : ℚ) : ℝ) ≤ 8 * ((P.zbar q s w' : ℚ) : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hlow' (show (0 : ℝ) ≤ 8 by norm_num)
+    rw [e8] at hup; linarith
+  have hl8 : log (8 : ℝ) ≤ 7 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 8 by norm_num); linarith
+  have hU := hL.U
+  have hlog : |log ((P.zbar q s w' : ℚ) : ℝ) - log ((P.zbar q s w : ℚ) : ℝ)| ≤ Ups (P.N : ℝ) := by
+    have a1 := Real.log_le_log hXp' h8
+    have a2 := Real.log_le_log hXp h8'
+    rw [Real.log_mul (show (8 : ℝ) ≠ 0 by norm_num) hXp.ne'] at a1
+    rw [Real.log_mul (show (8 : ℝ) ≠ 0 by norm_num) hXp'.ne'] at a2
+    rw [abs_le]; constructor <;> linarith
+  have hJ := Params.four_le_J hP hL
+  exact hcomp P.J (P.zbar q s w) (P.zbar q s w') 0.16 0.16 (by omega) le_rfl (by norm_num)
+    (by norm_num) hT hT' hBX hXN hBX' hXN' hlog hnd hnd'
 
 /-- `max_{B_{q₀}} ν ≤ (ln N)^5 · 100 ∑_{B*} ν / E²` (PDF p. 34, "`max_{B_{q₀}} ν/min ν ≤
 (ln N)^5`"): `nu_comp_box` against every `(a', b') ∈ B*` and `|B*| ≥ E²/100`. -/
 theorem nuB_le_max (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, P.nuB q s w * ((P.Efun q : ℝ) ^ 2 / 100) ≤
       (log (P.N : ℝ)) ^ 5 * ∑ w' ∈ P.Bstar q s, P.nuB q s w' := by
-  sorry
+  have H := ((nu_comp_box hC).and (mu_step_card hC)).and Params.evLargeN
+  refine H.mono fun P hP ⟨⟨hcomp, hcard⟩, hL⟩ => ?_
+  intro q s hs w hw
+  have h1 : ((P.Bstar q s).card : ℝ) * P.nuB q s w ≤
+      (log (P.N : ℝ)) ^ 5 * ∑ w' ∈ P.Bstar q s, P.nuB q s w' := by
+    rw [Finset.mul_sum, ← nsmul_eq_mul, ← Finset.sum_const]
+    exact Finset.sum_le_sum fun w' hw' => hcomp q s hs w hw w' (Finset.mem_filter.1 hw').1
+  have h3 : P.nuB q s w * ((P.Efun q : ℝ) ^ 2 / 100) ≤ ((P.Bstar q s).card : ℝ) * P.nuB q s w := by
+    rw [mul_comm]
+    exact mul_le_mul_of_nonneg_right (hcard q s hs) (P.nuB_nonneg q s w)
+  linarith
 
 /-- **`ν` is nearly constant on a cell** (PDF p. 34, "`ν_a` varies by `1 + O(e^{−28(ln ln N)²})`
 across each `S`"): two points of one cell with the same tuned pair have `z̄` within a factor
