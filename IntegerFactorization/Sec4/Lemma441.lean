@@ -3199,13 +3199,15 @@ theorem Params.Egcd_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 set_option maxHeartbeats 1000000 in
 /-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
 the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
-hypothesis). -/
+hypothesis).
+Strengthened (2026-11-27): the conclusion is `≤ min B y^{3/10}` (was `≤ y^{3/10}`), as the paper
+states (`g_AP ≤ L_N(1/3,4.02) ≤ min(B, y^{3/10})`); needed by Lemma 3.6(3) in `E_sk`. -/
 theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 → ∀ s : Bool,
       ∀ c ∈ C.sl D s, 0 < C.Z0c D w₁ s c →
       ¬ ((D.q : ℤ) ∣ C.Z0c D w₁ s c ∧ (D.q : ℤ) ∣ (C.mAPs D w₁ w₂ s : ℤ)) →
       ((Nat.gcd (C.Z0c D w₁ s c).toNat (C.mAPs D w₁ w₂ s) : ℕ) : ℝ) ≤
-        ((C.tn D w₁ s).2 : ℝ) ^ ((3 : ℝ) / 10) := by
+        min (C.P.B : ℝ) (((C.tn D w₁ s).2 : ℝ) ^ ((3 : ℝ) / 10)) := by
   classical
   have H := lemma_4_4_1_lam_size.and ((lemma_4_4_1_nu hC).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ 165 * (log (log (P.N : ℝ)) + 2) ^ 3 *
@@ -3426,10 +3428,14 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
       _ ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) * exp (0.03 * Lambda13 (C.P.N : ℝ)) :=
           mul_le_mul hBle hEgr (by positivity) (exp_pos _).le
       _ = _ := by rw [← exp_add]; congr 1; ring
-  calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
-    _ ≤ exp (0.297 * log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
-    _ = _ := hBy
-    _ ≤ _ := hy3
+  refine le_min ?_ ?_
+  · calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
+      _ ≤ exp (log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
+      _ = _ := exp_log hB0
+  · calc ((g : ℕ) : ℝ) ≤ exp (4.03 * Lambda13 (C.P.N : ℝ) + 4) := hfin
+      _ ≤ exp (0.297 * log (C.P.B : ℝ)) := exp_le_exp.2 (by linarith [hL.lam, hBlog])
+      _ = _ := hBy
+      _ ≤ _ := hy3
 
 theorem NodeData.GL1_ge (D : NodeData) (w₂ : ℤ × ℤ) (d : ℕ) (ha : ∀ t, 0 ≤ (D.astar t).1)
     (hb : 0 ≤ w₂.1) :
@@ -4418,7 +4424,8 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
       have hdvd : C.mAPs D w₁ w₂ s ∣ Params.mAP D.anc w₁ w₂ := by
         rw [hmAP, hmQN]; exact Dvd.intro_left _ rfl
       exact hSb f (hsub hf) (dvd_trans hfm hdvd)
-    refine ⟨⟨hadm1, hom, hgc, hlog1.trans (by norm_num)⟩, hQAP, hFb, ?_, ?_⟩
+    refine ⟨⟨hadm1, hom, hgc.trans (min_le_right _ _), hlog1.trans (by norm_num)⟩, hQAP, hFb,
+      ?_, ?_⟩
     · -- lower window bound
       show (((((C.Z0c D w₁ s c).toNat : ℕ) : ℝ)) - (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)) *
         eL ≤ 2 * (C.mAPs D w₁ w₂ s : ℝ) * (R : ℝ)
