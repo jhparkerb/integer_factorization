@@ -594,7 +594,10 @@ theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P
   have hy1 : (1 : ℝ) ≤ ((C.tuned0 w).2 : ℝ) :=
     (Real.one_le_rpow hB1 (by norm_num)).trans hyB
   have hyN : ((C.tuned0 w).2 : ℝ) ≤ C.P.N := by
-    exact_mod_cast hyQ.trans (Params.Q0_le_N (P := C.P))
+    have h := hyQ.trans (Params.Q0_le_N (P := C.P))
+    unfold PolyCtx.tuned0
+    push_cast at h ⊢
+    exact_mod_cast h
   have key : |4 * ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).1 : ℝ) *
       (log ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).2 : ℝ) - κ0) -
       log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 2 := by
@@ -620,11 +623,6 @@ theorem PolyCtx.f_add_smul (C : PolyCtx) (c v : C.Vec) (u : ℤ) (a b : ℤ) :
   refine Finset.sum_congr rfl fun i _ => ?_
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
-
-theorem PolyCtx.linf_le_l1 (C : PolyCtx) (c : C.Vec) : C.linf c ≤ C.l1 c := by
-  unfold PolyCtx.linf PolyCtx.l1
-  exact Finset.sup_le fun i _ => Finset.single_le_sum (f := fun i => (c i).natAbs)
-    (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
 
 theorem PolyCtx.U0_subset (C : PolyCtx) (lap : Bool) : C.U0 lap ⊆ C.Bt := by
   unfold PolyCtx.U0
@@ -655,14 +653,6 @@ theorem PolyCtx.tail_core (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) {ε
   · unfold PolyCtx.P0 at h
     rw [div_le_iff₀ hz] at h
     linarith
-
-theorem PolyCtx.E0_ind (C : PolyCtx) (U S : Finset C.Vec) :
-    C.E0 U (fun c => if c ∈ S then 1 else 0) = C.P0 U S := by
-  classical
-  unfold PolyCtx.E0 PolyCtx.P0 PolyCtx.Z0
-  congr 1
-  rw [← Finset.filter_mem_eq_inter, Finset.sum_filter]
-  exact Finset.sum_congr rfl fun c _ => by by_cases h : c ∈ S <;> simp [h]
 
 theorem PolyCtx.E0_const (C : PolyCtx) {U : Finset C.Vec} (hZ : C.Z0 U ≠ 0) (k : ℝ) :
     C.E0 U (fun _ => k) = k := by
@@ -737,6 +727,9 @@ def PolyCtx.BoxOK (C : PolyCtx) (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) �
   (∀ v ∈ boxZ n W₀, C.linf (sh v) ≤ Δ) ∧ 1 ≤ Δ ∧ 8 * Δ ≤ C.P.W ∧
     ((C.P.d : ℝ) + 1) * C.P.Λ0 * (Δ : ℝ) / C.P.W ≤ exp (-31 * C.P.llN ^ 2)
 
+/-- `PolyCtx.boxRn` (Lemma 4.4(1)) shadows the root `boxRn` inside `PolyCtx.*` declarations. -/
+local notation "boxRn₀" => IntegerFactorization.boxRn
+
 /-- Geometry of a box shift: the hypotheses of Proposition 2.4 for `(a, b)` (the arguments of `boxS`,
 `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}`), the split point `R_min`, the admissibility `BoxOK`, and the errors
 `η + ρ ≤ e^{−30(ln ln N)²}`, `η ≤ L_N(1/3, −5/2)` (PDF p. 36: `9n(n+1)a₁/W₀ ≤ L_N(2/3,−7)`,
@@ -744,7 +737,7 @@ def PolyCtx.BoxOK (C : PolyCtx) (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) �
 def PolyCtx.BoxGeom (C : PolyCtx) (n : ℕ) (a b : ℤ) (W₀ Rmin Δ : ℕ)
     (sh : (Fin (n + 1) → ℤ) → C.Vec) : Prop :=
   1 ≤ n ∧ a ≠ 0 ∧ b ≠ 0 ∧ Int.gcd a b = 1 ∧ 4 * (n : ℤ) * max |a| |b| ≤ W₀ ∧
-    1 ≤ Rmin ∧ Rmin ≤ boxRn n a b W₀ ∧ C.BoxOK n W₀ Δ sh ∧
+    1 ≤ Rmin ∧ Rmin ≤ boxRn₀ n a b W₀ ∧ C.BoxOK n W₀ Δ sh ∧
     boxEta n a b W₀ + boxRho n a b W₀ Rmin ≤ exp (-30 * C.P.llN ^ 2) ∧
     boxEta n a b W₀ ≤ L13 C.P.N (-5 / 2)
 
@@ -1008,7 +1001,7 @@ theorem PolyCtx.dirVec_eval (C : PolyCtx) (n : ℕ) (hd : C.d = n + 1) (α β : 
       ∑ j ∈ Finset.range (n + 1), extq q j * x ^ j * y ^ (n - j) := by
     rw [← Fin.sum_univ_eq_sum_range (fun j => extq q j * x ^ j * y ^ (n - j)) (n + 1)]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have : extq q (j : ℕ) = q j := by simp [extq]
+    have : extq q (j : ℕ) = q j := by simp [extq, j.2]
     rw [this]; ring
   rw [h1, h2, hd]
   exact dirF_sum n α β (extq q) x y
@@ -1176,6 +1169,7 @@ theorem b442_three_le_QAP {y u : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤
 /-- No `f ∈ F_bad(y,u)` divides `m` when `m ≤ y^{3/5}`. -/
 theorem b442_Fbad_not_dvd {N : ℝ} {y u m : ℕ} (hm0 : 0 < m) (hy : (m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 5)) :
     ∀ f ∈ Fbad N y u, ¬ f ∣ m := by
+  classical
   intro f hf hdvd
   have h1 := (Finset.mem_filter.1 hf).1
   rw [Finset.mem_Ioc] at h1
@@ -1325,7 +1319,7 @@ theorem PolyCtx.linf_id_le (C : PolyCtx) (W₀ : ℕ) :
 
 /-- `R_n` as a real sum, for `a > 0`, `b = −β < 0`. -/
 theorem b442_boxRn_cast (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀ : ℕ) :
-    ((boxRn n a (-β) W₀ : ℕ) : ℝ) =
+    ((boxRn₀ n a (-β) W₀ : ℕ) : ℝ) =
       (W₀ : ℝ) * ∑ i ∈ Finset.range (n + 1), (a : ℝ) ^ i * (β : ℝ) ^ (n - i) := by
   unfold boxRn
   rw [Nat.cast_mul, Nat.cast_sum]
@@ -1340,8 +1334,8 @@ theorem b442_boxRn_cast (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀
 /-- `W₀ aⁿ ≤ R_n ≤ (3/2) W₀ aⁿ` for `3β ≤ a`. -/
 theorem b442_boxRn_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3 : 3 * β ≤ a)
     (W₀ : ℕ) :
-    (W₀ : ℝ) * (a : ℝ) ^ n ≤ (boxRn n a (-β) W₀ : ℝ) ∧
-      (boxRn n a (-β) W₀ : ℝ) ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ n) := by
+    (W₀ : ℝ) * (a : ℝ) ^ n ≤ (boxRn₀ n a (-β) W₀ : ℝ) ∧
+      (boxRn₀ n a (-β) W₀ : ℝ) ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ n) := by
   rw [b442_boxRn_cast n ha hβ W₀]
   have ha0 : (0 : ℝ) ≤ a := by exact_mod_cast ha.le
   have hβ0 : (0 : ℝ) ≤ β := by exact_mod_cast hβ.le
@@ -1515,6 +1509,7 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   exact hbound
 
 
+set_option maxHeartbeats 400000 in
 /-- **Box parameters for the identity shift** (`n = d`, `sh = id`, `m_AP = 3`;
 PDF p. 37): `W₀ ≈ e^{−32(ln ln N)²} W/((d+1)Λ₀)`, `Δ = W₀`,
 `R_min = ⌊e^{−32(ln ln N)²} W₀ aᵈ⌋`; `BoxGeom` holds and every `R ∈ [R_min, R_n]` has
@@ -1523,7 +1518,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a) (hg : Int.gcd a b = 1) (ha750 : 750 ≤ a)
     (hae : (a : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 4)) :
     ∃ W₀ Rmin : ℕ, C.BoxGeom C.P.d a (-b) W₀ Rmin W₀ (fun v => v) ∧
-      ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.P.d a (-b) W₀ →
+      ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.P.d a (-b) W₀ →
         (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d) / 18 ∧
         (C.P.M : ℝ) * (a : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R := by
   classical
@@ -1585,7 +1580,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   have hT1 : 1 ≤ T := by
     rw [hTdef]
     have h1 : (1 : ℝ) ≤ (C.P.d : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) C.P.d]
-    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r)]
+    nlinarith only [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r), h1, hΛ0r]
   have hTpos : 0 < T := by linarith
   have hTne : T ≠ 0 := hTpos.ne'
   have hTle : T ≤ 34 * exp (l3 / 20) := by
@@ -1593,7 +1588,8 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
       mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith)
     rw [hTdef]
-    nlinarith
+    have h3 : l3 * (34 * l3) = 34 * l3 ^ 2 := by ring
+    linarith only [h1, h2, h3]
   -- `V = W e^{−32ℓ²}/T`, `W₀ = ⌊V⌋`
   have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
   have he32 : exp (-32 * ℓ ^ 2) ≤ 1 / 8 :=
@@ -1661,7 +1657,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
         rw [← exp_add, ← exp_add]; congr 1; ring
       have e2' : 8 ≤ exp (5 * m) := by have := add_one_le_exp (5 * m); linarith
       rw [e1']
-      nlinarith [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
+      linarith only [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
     linarith
   -- bounds on `R_n`
   obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds C.P.d (by omega : (0 : ℤ) < a) hb h3 W₀
@@ -1678,18 +1674,19 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have h2 : exp (-m) * exp (7 * m) = exp (6 * m) := by
       rw [← exp_add]; congr 1; ring
     have h3 := add_one_le_exp (6 * m)
-    nlinarith
+    linarith only [h1, h2, h3, hl3m, hl9]
   have hx2 : 2 ≤ x := by
     rw [hxdef]
-    nlinarith [mul_le_mul hxW hAd1 zero_le_one (by linarith : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
+    linarith only [mul_le_mul hxW hAd1 zero_le_one
+      (by linarith only [hxW] : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
   have hxle : x ≤ (W₀ : ℝ) * (a : ℝ) ^ C.P.d := by
     rw [hxdef]
     have h1 : exp (-32 * ℓ ^ 2) ≤ 1 := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
+    linarith only [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
   have hRmin1 : 1 ≤ Rmin := by
     rw [hRmindef]; exact Nat.le_floor (by push_cast; linarith)
-  have hRminRn : Rmin ≤ boxRn C.P.d a (-b) W₀ := by
-    have : (Rmin : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := by linarith
+  have hRminRn : Rmin ≤ boxRn₀ C.P.d a (-b) W₀ := by
+    have : (Rmin : ℝ) ≤ (boxRn₀ C.P.d a (-b) W₀ : ℝ) := by linarith
     exact_mod_cast this
   have h4da : 4 * (C.P.d : ℤ) * max |a| |-b| ≤ (W₀ : ℤ) := by
     rw [hmax]
@@ -1709,20 +1706,21 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       mul_le_mul hB ha_exp ha0.le (by positivity)
     have hexp4 : exp m * exp m * exp m * exp m = exp (-3 * m) * exp (7 * m) := by
       rw [← exp_add, ← exp_add, ← exp_add, ← exp_add]; congr 1; ring
-    nlinarith [mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
+    linarith only [hC, hexp4, mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
   have hρ : boxRho C.P.d a (-b) W₀ Rmin ≤ exp (-32 * ℓ ^ 2) + exp (-7 * m) := by
     unfold boxRho
     rw [hmax, div_le_iff₀ (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hW₀pos) (pow_pos ha0 _))]
     have h2W : exp (7 * m) ≤ 2 * (W₀ : ℝ) := by linarith
     have h1 : exp (7 * m) ≤ 2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d := by
-      nlinarith [mul_le_mul_of_nonneg_left hAd1 (by linarith : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
+      linarith only [h2W, mul_le_mul_of_nonneg_left hAd1
+        (by linarith only [hW₀pos] : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
     have hone : 1 ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d) := by
       calc (1 : ℝ) = exp (-7 * m) * exp (7 * m) := by
             rw [← exp_add, show -7 * m + 7 * m = 0 by ring, exp_zero]
         _ ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d) :=
             mul_le_mul_of_nonneg_left h1 (exp_pos _).le
     rw [hxdef] at hRle
-    nlinarith [hRle, hone]
+    linarith only [hRle, hone]
   have h12 : 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
     have h1 : 12 * exp (-3 * m) ≤ exp 12 * exp (-3 * m) :=
       mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (12 : ℝ)]) (exp_pos _).le
@@ -1734,9 +1732,9 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have e1' : exp (-30 * ℓ ^ 2) = exp (2 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) := by
       rw [← exp_add]; congr 1; ring
     have e2' : 2 ≤ exp (2 * ℓ ^ 2) := by
-      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith
+      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith only [this, hll, hsq]
     rw [e1']
-    nlinarith [mul_le_mul_of_nonneg_right e2' he32pos.le]
+    linarith only [mul_le_mul_of_nonneg_right e2' he32pos.le]
   -- `BoxGeom`
   have hbox : C.BoxGeom C.P.d a (-b) W₀ Rmin W₀ (fun v => v) := by
     unfold PolyCtx.BoxGeom
@@ -1745,17 +1743,17 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     · unfold PolyCtx.BoxOK
       refine ⟨C.linf_id_le W₀, hW₀1, ?_, ?_⟩
       · have : (8 : ℝ) * W₀ ≤ C.P.W := by
-          nlinarith [mul_le_mul_of_nonneg_left he32 hWpos.le]
+          linarith only [hW₀up, mul_le_mul_of_nonneg_left he32 hWpos.le]
         exact_mod_cast this
       · rw [hllN, div_le_iff₀ hWpos, ← hTdef]
         have h1 : T * (W₀ : ℝ) ≤ T * V := mul_le_mul_of_nonneg_left hW₀le hTpos.le
         have h2 : exp (-32 * ℓ ^ 2) ≤ exp (-31 * ℓ ^ 2) :=
-          exp_le_exp.2 (by nlinarith [sq_nonneg ℓ])
+          exp_le_exp.2 (by nlinarith only [sq_nonneg ℓ])
         have h3 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-31 * ℓ ^ 2) :=
           mul_le_mul_of_nonneg_left h2 hWpos.le
-        nlinarith [h1, h3, hVT]
+        linarith only [h1, h3, hVT]
     · rw [hllN]
-      nlinarith [hη, hρ, h12, h7m, h30]
+      linarith only [hη, hρ, h12, h7m, h30, he32pos]
     · rw [hL52]
       have h1 : 2 * exp (-3 * m) ≤ exp (1 + -3 * m) := by
         rw [exp_add]
@@ -1764,7 +1762,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       linarith
   refine ⟨W₀, Rmin, hbox, ?_⟩
   intro R hR1 hR2
-  have hRR : (R : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := by exact_mod_cast hR2
+  have hRR : (R : ℝ) ≤ (boxRn₀ C.P.d a (-b) W₀ : ℝ) := by exact_mod_cast hR2
   have hRge : (Rmin : ℝ) ≤ R := by exact_mod_cast hR1
   have hMpos : (0 : ℝ) < C.P.M := by linarith
   refine ⟨?_, ?_⟩
@@ -1777,7 +1775,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have hp0 : 0 ≤ exp (-29 * ℓ ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d) :=
       mul_nonneg hε0.le (mul_nonneg hMpos.le hAdnn)
     have h1 : (R : ℝ) ≤ ((C.P.M : ℝ) * exp (-32 * ℓ ^ 2)) * (3 / 2 * (a : ℝ) ^ C.P.d) :=
-      calc (R : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := hRR
+      calc (R : ℝ) ≤ (boxRn₀ C.P.d a (-b) W₀ : ℝ) := hRR
         _ ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ C.P.d) := hRn2
         _ ≤ ((C.P.M : ℝ) * exp (-32 * ℓ ^ 2)) * (3 / 2 * (a : ℝ) ^ C.P.d) :=
           mul_le_mul_of_nonneg_right (hW₀up.trans (mul_le_mul_of_nonneg_right hWM he32pos.le))
@@ -1804,10 +1802,11 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
               (mul_le_mul_of_nonneg_right h4896 hE1.le) hE2.le) hLm0
         _ = exp (4895 + 30 * (ℓ + 1) ^ 2 + l3 / 20 + -1 / 5 * l3) := by
             rw [exp_add, exp_add, exp_add]
-        _ ≤ exp (-64 * ℓ ^ 2) := exp_le_exp.2 (by nlinarith)
+        _ ≤ exp (-64 * ℓ ^ 2) := exp_le_exp.2 (by nlinarith only [hℓ2, hl9, hll, sq_nonneg (ℓ - 1)])
     have hW2 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ 2 * T * W₀ := by
       rw [← hVT]
-      nlinarith [mul_le_mul_of_nonneg_right (show V ≤ 2 * (W₀ : ℝ) by linarith) hTpos.le]
+      linarith only [mul_le_mul_of_nonneg_right
+        (show V ≤ 2 * (W₀ : ℝ) by linarith only [hW₀ge]) hTpos.le]
     have hee : exp (-32 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) = exp (-64 * ℓ ^ 2) := by
       rw [← exp_add]; congr 1; ring
     have hA' : 2 * ((C.P.M : ℝ) * exp (-1 / 5 * l3)) ≤ exp (-32 * ℓ ^ 2) * W₀ := by
@@ -1826,7 +1825,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       exact mul_le_mul_of_nonneg_right hA' hAdnn
     have hMLa : 0 ≤ (C.P.M : ℝ) * exp (-1 / 5 * l3) * (a : ℝ) ^ C.P.d :=
       mul_nonneg (mul_nonneg hMpos.le hLm0) hAdnn
-    nlinarith [hRge, hRgt, hx2, hxA, hMLa]
+    linarith only [hRge, hRgt, hx2, hxA]
 
 
 /-! #### Hypotheses of Lemma 3.5(4)(a) and Lemma 3.6(3) at a root, `m_AP = 3` -/
@@ -1898,6 +1897,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
   obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
   have hl := hL.lam
   obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have m_e1 := e1
   have hU := hL.U
   have hy0 : (0 : ℝ) < ((C.tuned0 w).2 : ℝ) := by
     have : (0 : ℝ) < (2 : ℝ) ^ 100 := by positivity
@@ -1930,7 +1930,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     calc (w.1 : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 4) := hae
       _ ≤ exp (log (C.P.N : ℝ)) := exp_le_exp.2 (by
           have := mul_nonneg (sub_nonneg.2 hU) (show (0 : ℝ) ≤ Lambda23 (C.P.N : ℝ) by linarith)
-          nlinarith)
+          linarith only [this, hm8, hU, m_e1])
       _ = C.P.N := exp_log hNpos
   have haN' : w.1 ≤ (C.P.N : ℤ) := by exact_mod_cast haN
   -- numerics for the last two conjuncts
@@ -1956,7 +1956,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
         (1 + 1 / 100) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) *
           exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) :=
       mul_le_mul_of_nonneg_right (by linarith) hLm0
-    nlinarith [mul_nonneg hLm0 hD.le]
+    linarith only [e1', hRl]
   have hz3 : (z0 : ℝ) ≤ 3.03 * R * exp (Lambda13 (C.P.N : ℝ) / 5) := by
     have h5 := mul_le_mul_of_nonneg_right hzLm (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
     have e : (z0 : ℝ) * exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) * exp (Lambda13 (C.P.N : ℝ) / 5) =
@@ -1970,7 +1970,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     have h1 := add_one_le_exp (84 / 5 * Lambda13 (C.P.N : ℝ))
     have h2 := mul_le_mul_of_nonneg_left h1 (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
     have h3 := mul_le_mul_of_nonneg_left hl (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
-    nlinarith [h2, h3]
+    linarith only [h2, h3, exp_pos (Lambda13 (C.P.N : ℝ) / 5)]
   have hyge : exp (17 * Lambda13 (C.P.N : ℝ)) ≤ ((C.tuned0 w).2 : ℝ) :=
     (le_log_iff_exp_le hy0).1 hly
   have k17 : 6 * (3 : ℝ) * ((z0 : ℝ) / (2 * 3 * (R : ℝ))) ≤ (((C.tuned0 w).2 : ℝ) / 2) ^ 1 := by
@@ -1979,7 +1979,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       rw [div_le_iff₀ h6R]
       linarith [hz3]
     rw [pow_one]
-    nlinarith [hq1, hbig, hyge, exp_pos (Lambda13 (C.P.N : ℝ) / 5)]
+    linarith only [hq1, hbig, hyge]
   unfold Esk36Hyp
   refine ⟨hadm, by omega, haN', by omega, by omega, hg, ?_, le_refl 1, ?_, ?_, C.ap_pt hP hL hq hw hz,
     by norm_num, hR1, ?_, le_refl 1, by omega, ?_⟩
@@ -2104,6 +2104,7 @@ theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ 
   rw [h3, h4]
   nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
 
+set_option maxHeartbeats 400000 in
 /-- **Box parameters, general shift** (PDF p. 37): for `‖sh v‖_∞ ≤ K W₀` on the box
 `[−W₀,W₀]^{n+1}`, `W₀ ≈ e^{−32ℓ²} W/((d+1)Λ₀ K)`, `Δ = K W₀`, `R_min = ⌊e^{−32ℓ²} W₀ aⁿ⌋`. -/
 theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
@@ -2120,7 +2121,8 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       (1 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 ∧
         ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ 34 * exp (Lambda13 (C.P.N : ℝ) / 200)) ∧
       exp (-32 * C.P.llN ^ 2) * W₀ * (a : ℝ) ^ n ≤ 2 * Rmin ∧
-      (∀ R : ℕ, R ≤ boxRn n a (-b) W₀ → (R : ℝ) ≤ 3 / 2 * W₀ * (a : ℝ) ^ n) := by
+      (∀ R : ℕ, R ≤ boxRn₀ n a (-b) W₀ →
+        (R : ℝ) ≤ 3 / 2 * W₀ * (a : ℝ) ^ n) := by
   classical
   obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
   have hU := hL.U
@@ -2170,17 +2172,20 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   have hT1 : 1 ≤ T := by
     rw [hTdef]
     have h1 : (1 : ℝ) ≤ (C.P.d : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) C.P.d]
-    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r)]
+    nlinarith only [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r), h1, hΛ0r]
   have hTpos : 0 < T := by linarith
   have hTle : T ≤ 34 * exp (l3 / 200) := by
     have h1 := b442_sq_le_exp_div200 (show (10 : ℝ) ^ 6 ≤ l3 by linarith)
     have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
       mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith)
     rw [hTdef]
-    nlinarith
+    have h3 : l3 * (34 * l3) = 34 * l3 ^ 2 := by ring
+    linarith only [h1, h2, h3]
   have hK1r : (1 : ℝ) ≤ K := by exact_mod_cast hK1
   have hKpos : (0 : ℝ) < K := by linarith
-  have hTK1 : 1 ≤ T * K := by nlinarith
+  have hTK1 : 1 ≤ T * K := by
+    have := mul_le_mul hT1 hK1r zero_le_one (by linarith only [hT1] : (0 : ℝ) ≤ T)
+    linarith only [this]
   have hTKpos : 0 < T * K := by linarith
   have hTKne : T * (K : ℝ) ≠ 0 := hTKpos.ne'
   have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
@@ -2221,13 +2226,15 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     exact_mod_cast this
   -- `K W₀ ≤ W e^{−32ℓ²}`, `W e^{−32ℓ²} ≤ 2 T K W₀`
   have hKW : (K : ℝ) * W₀ ≤ (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) := by
-    have h1 : (K : ℝ) ≤ T * K := by nlinarith
+    have h1 : (K : ℝ) ≤ T * K := by
+      linarith only [mul_le_mul_of_nonneg_right hT1 hKpos.le]
     have h2 : (K : ℝ) * W₀ ≤ (T * K) * V :=
       mul_le_mul h1 hW₀le hW₀pos.le hTKpos.le
-    nlinarith
+    linarith only [h2, hVT]
   have hWe : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ 2 * T * K * W₀ := by
     rw [← hVT]
-    nlinarith [mul_le_mul_of_nonneg_right (show V ≤ 2 * (W₀ : ℝ) by linarith) hTKpos.le]
+    linarith only [mul_le_mul_of_nonneg_right
+      (show V ≤ 2 * (W₀ : ℝ) by linarith only [hW₀ge]) hTKpos.le]
   -- the point `a`
   have ha0 : (0 : ℝ) < a := by
     have : (0 : ℤ) < a := by omega
@@ -2254,7 +2261,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
         rw [← exp_add, ← exp_add]; congr 1; ring
       have e2' : 8 ≤ exp (5 * m) := by have := add_one_le_exp (5 * m); linarith
       rw [e1']
-      nlinarith [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
+      linarith only [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
     linarith
   obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds n (by omega : (0 : ℤ) < a) hb h3 W₀
   obtain ⟨x, hxdef⟩ : ∃ x : ℝ, x = exp (-32 * ℓ ^ 2) * W₀ * (a : ℝ) ^ n := ⟨_, rfl⟩
@@ -2269,18 +2276,19 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have h2 : exp (-m) * exp (7 * m) = exp (6 * m) := by
       rw [← exp_add]; congr 1; ring
     have h3 := add_one_le_exp (6 * m)
-    nlinarith
+    linarith only [h1, h2, h3, hl3m, hl9]
   have hx2 : 2 ≤ x := by
     rw [hxdef]
-    nlinarith [mul_le_mul hxW hAd1 zero_le_one (by linarith : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
+    linarith only [mul_le_mul hxW hAd1 zero_le_one
+      (by linarith only [hxW] : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
   have hxle : x ≤ (W₀ : ℝ) * (a : ℝ) ^ n := by
     rw [hxdef]
     have h1 : exp (-32 * ℓ ^ 2) ≤ 1 := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
+    linarith only [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
   have hRmin1 : 1 ≤ Rmin := by
     rw [hRmindef]; exact Nat.le_floor (by push_cast; linarith)
-  have hRminRn : Rmin ≤ boxRn n a (-b) W₀ := by
-    have : (Rmin : ℝ) ≤ (boxRn n a (-b) W₀ : ℝ) := by linarith
+  have hRminRn : Rmin ≤ boxRn₀ n a (-b) W₀ := by
+    have : (Rmin : ℝ) ≤ (boxRn₀ n a (-b) W₀ : ℝ) := by linarith
     exact_mod_cast this
   have h4da : 4 * (n : ℤ) * max |a| |-b| ≤ (W₀ : ℤ) := by
     rw [hmax]
@@ -2299,20 +2307,21 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       mul_le_mul hB ha_exp ha0.le (by positivity)
     have hexp4 : exp m * exp m * exp m * exp m = exp (-3 * m) * exp (7 * m) := by
       rw [← exp_add, ← exp_add, ← exp_add, ← exp_add]; congr 1; ring
-    nlinarith [mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
+    linarith only [hC, hexp4, mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
   have hρ : boxRho n a (-b) W₀ Rmin ≤ exp (-32 * ℓ ^ 2) + exp (-7 * m) := by
     unfold boxRho
     rw [hmax, div_le_iff₀ (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hW₀pos) (pow_pos ha0 _))]
     have h2W : exp (7 * m) ≤ 2 * (W₀ : ℝ) := by linarith
     have h1 : exp (7 * m) ≤ 2 * (W₀ : ℝ) * (a : ℝ) ^ n := by
-      nlinarith [mul_le_mul_of_nonneg_left hAd1 (by linarith : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
+      linarith only [h2W, mul_le_mul_of_nonneg_left hAd1
+        (by linarith only [hW₀pos] : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
     have hone : 1 ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ n) := by
       calc (1 : ℝ) = exp (-7 * m) * exp (7 * m) := by
             rw [← exp_add, show -7 * m + 7 * m = 0 by ring, exp_zero]
         _ ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ n) :=
             mul_le_mul_of_nonneg_left h1 (exp_pos _).le
     rw [hxdef] at hRle
-    nlinarith [hRle, hone]
+    linarith only [hRle, hone]
   have h12 : 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
     have h1 : 12 * exp (-3 * m) ≤ exp 12 * exp (-3 * m) :=
       mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (12 : ℝ)]) (exp_pos _).le
@@ -2324,9 +2333,9 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     have e1' : exp (-30 * ℓ ^ 2) = exp (2 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) := by
       rw [← exp_add]; congr 1; ring
     have e2' : 2 ≤ exp (2 * ℓ ^ 2) := by
-      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith
+      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith only [this, hll, hsq]
     rw [e1']
-    nlinarith [mul_le_mul_of_nonneg_right e2' he32pos.le]
+    linarith only [mul_le_mul_of_nonneg_right e2' he32pos.le]
   have hbox : C.BoxGeom n a (-b) W₀ Rmin (K * W₀) sh := by
     unfold PolyCtx.BoxGeom
     refine ⟨hn1, by omega, by omega, ?_, h4da, hRmin1, hRminRn, ?_, ?_, ?_⟩
@@ -2334,20 +2343,20 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     · unfold PolyCtx.BoxOK
       refine ⟨hsh W₀, Nat.mul_pos (by omega) (by omega), ?_, ?_⟩
       · have : (8 : ℝ) * ((K : ℝ) * W₀) ≤ C.P.W := by
-          nlinarith [mul_le_mul_of_nonneg_left he32 hWpos.le]
+          linarith only [hKW, mul_le_mul_of_nonneg_left he32 hWpos.le]
         exact_mod_cast this
       · rw [hllN, div_le_iff₀ hWpos, ← hTdef]
         push_cast
         have h2 : exp (-32 * ℓ ^ 2) ≤ exp (-31 * ℓ ^ 2) :=
-          exp_le_exp.2 (by nlinarith [sq_nonneg ℓ])
+          exp_le_exp.2 (by nlinarith only [sq_nonneg ℓ])
         have h3 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-31 * ℓ ^ 2) :=
           mul_le_mul_of_nonneg_left h2 hWpos.le
         have h1 : T * ((K : ℝ) * W₀) ≤ (T * K) * V := by
           have := mul_le_mul_of_nonneg_left hW₀le hTKpos.le
-          nlinarith
-        nlinarith [h1, h3, hVT]
+          linarith only [this]
+        linarith only [h1, h3, hVT]
     · rw [hllN]
-      nlinarith [hη, hρ, h12, h7m, h30]
+      linarith only [hη, hρ, h12, h7m, h30, he32pos]
     · have hL52 : L13 C.P.N (-5 / 2) = exp (-5 / 2 * l3) := rfl
       rw [hL52]
       have h1 : 2 * exp (-3 * m) ≤ exp (1 + -3 * m) := by
@@ -2361,8 +2370,8 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   · rw [← hTdef]; exact ⟨hT1, hTle⟩
   · rw [hllN]; rw [hxdef] at hx2 hRgt; linarith
   · intro R hR
-    have hRR : (R : ℝ) ≤ (boxRn n a (-b) W₀ : ℝ) := by exact_mod_cast hR
-    nlinarith [hRn2, hRR]
+    have hRR : (R : ℝ) ≤ (boxRn₀ n a (-b) W₀ : ℝ) := by exact_mod_cast hR
+    linarith only [hRn2, hRR]
 
 
 /-! #### Pair geometry: the determinant `b₂a₁ − a₂b₁`, slope bins, the shift `pairSh` -/
@@ -2437,13 +2446,13 @@ theorem b442_bins_det {b₁ b₂ r₁ r₂ M : ℝ} (hb₁ : 0 < b₁) (hb₂ : 
   have hbb : 0 < b₁ * b₂ := mul_pos hb₁ hb₂
   have hdet : b₂ * (r₁ * b₁) - (r₂ * b₂) * b₁ = (b₁ * b₂) * (r₁ - r₂) := by ring
   rw [hdet, abs_mul, abs_of_pos hbb]
-  have key : ∀ F₁ F₂ : ℕ, F₂ + 1 < F₁ → (F₁ : ℝ) ≤ (r₁ - 3) * M / 5 →
-      (r₂ - 3) * M / 5 < (F₂ : ℝ) + 1 → 5 ≤ M * (r₁ - r₂) := by
-    intro F₁ F₂ h h1 h2
+  have key : ∀ ρ σ : ℝ, ∀ F₁ F₂ : ℕ, F₂ + 1 < F₁ → (F₁ : ℝ) ≤ (ρ - 3) * M / 5 →
+      (σ - 3) * M / 5 < (F₂ : ℝ) + 1 → 5 ≤ M * (ρ - σ) := by
+    intro ρ σ F₁ F₂ h h1 h2
     have : (F₂ : ℝ) + 1 + 1 ≤ F₁ := by exact_mod_cast h
     nlinarith
   by_cases hc : ⌊(r₂ - 3) * M / 5⌋₊ + 1 < ⌊(r₁ - 3) * M / 5⌋₊
-  · have := key _ _ hc f1 g2
+  · have := key r₁ r₂ _ _ hc f1 g2
     have h2 : 5 ≤ M * |r₁ - r₂| := by
       nlinarith [mul_le_mul_of_nonneg_left (le_abs_self (r₁ - r₂)) hM.le]
     nlinarith [mul_le_mul_of_nonneg_left h2 hbb.le]
@@ -2451,7 +2460,7 @@ theorem b442_bins_det {b₁ b₂ r₁ r₂ M : ℝ} (hb₁ : 0 < b₁) (hb₂ : 
       by_contra h
       exact hna ⟨by omega, by omega⟩
     have h5 : 5 ≤ M * (r₂ - r₁) := by
-      have := key _ _ hc' f2 g1
+      have := key r₂ r₁ _ _ hc' f2 g1
       nlinarith
     have h2 : 5 ≤ M * |r₁ - r₂| := by
       nlinarith [mul_le_mul_of_nonneg_left (neg_le_abs (r₁ - r₂)) hM.le]
@@ -2795,6 +2804,7 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) / 6)
     (hRl : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ pairM w₁ w₂ * R) :
     AP4aHyp C.P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂) := by
+  classical
   obtain ⟨t, ht0, hMt, ht3, hMle, hMexp⟩ := C.pair_t hP hL hq hw₁ hw₂ hne
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁
   have hadm' := hadm
@@ -2815,7 +2825,7 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       ((C.tuned0 w₁).2 : ℝ) ^ s := by
     intro s hs
     rw [rpow_def_of_pos hy0]
-    exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_right hly hs])
+    exact exp_le_exp.2 (by linarith only [mul_le_mul_of_nonneg_right hly hs])
   have hqp : q₀.Prime := ((Finset.mem_filter.1 ((Finset.mem_filter.1 hq).1)).2).1
   have hm0 : 0 < pairM w₁ w₂ := by
     rw [hMt]; exact Nat.mul_pos hqp.pos (by omega)
@@ -2830,7 +2840,7 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       calc (pairM w₁ w₂ : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 2) := hMexp
         _ ≤ exp (log (C.P.N : ℝ)) := exp_le_exp.2 (by
           have := mul_nonneg (sub_nonneg.2 hU) (show (0 : ℝ) ≤ Lambda23 (C.P.N : ℝ) by linarith)
-          nlinarith)
+          linarith only [this, hscale, hm8, hU])
         _ = C.P.N := exp_log hNpos
     exact_mod_cast h1
   have h3t : (3 * t : ℝ) ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) := ht3
@@ -2847,7 +2857,7 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     have hyQ' : (((C.tuned0 w₁).2 : ℕ) : ℝ) ≤ C.P.Q0 := by exact_mod_cast hyQ
     have hly' : log ((C.tuned0 w₁).2 : ℝ) ≤ log (C.P.Q0 : ℝ) := log_le_log hy0 hyQ'
     obtain ⟨hQ160, hQ1, hQ2⟩ := Params.Q0_facts hP hL
-    nlinarith
+    linarith only [hlogm, hul, hly', hQ2, hm8]
   have hF : ∀ f ∈ Fbad C.P.N (C.tuned0 w₁).2 (C.tuned0 w₁).1, ¬ f ∣ pairM w₁ w₂ := by
     intro f hf hdvf
     have hy : (C.tuned0 w₁).2 ≠ 0 := by
@@ -2906,6 +2916,7 @@ theorem b442_adj_alg {a A K W0 W M e T E Y3 R : ℝ} (ha : 0 < a) (hA : 0 < A) (
   exact le_of_mul_le_mul_left hfin hTK
 
 
+set_option maxHeartbeats 400000 in
 /-- Box geometry and window bounds for the pair shift `pairSh w₁ w₂ (d−1)`: `BoxGeom`; the upper
 bound `m R ≤ ε M a₁ᵈ/6` on `[R_min,R_n]`; the lower bound `M a₁ᵈ L_N(1/3,−1/5) ≤ m R` for
 non-adjacent bins; and `3·1.01 M a₁ᵈ ≤ (y/2)³ R` (used for adjacent bins). -/
@@ -2913,7 +2924,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w₁ w₂ : ℤ × ℤ}
     (hw₁ : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hw₂ : w₂ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hne : w₁ ≠ w₂) :
     ∃ W₀ Δ Rmin : ℕ, C.BoxGeom (C.P.d - 1) w₁.1 (-w₁.2) W₀ Rmin Δ (C.pairSh w₁ w₂ (C.P.d - 1)) ∧
-      (∀ R : ℕ, R ≤ boxRn (C.P.d - 1) w₁.1 (-w₁.2) W₀ →
+      (∀ R : ℕ, R ≤ boxRn₀ (C.P.d - 1) w₁.1 (-w₁.2) W₀ →
         (pairM w₁ w₂ : ℝ) * R ≤
           exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) / 6) ∧
       (¬ AdjBins (C.P.slopeBin w₁) (C.P.slopeBin w₂) →
@@ -2964,7 +2975,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
         exp (Lambda23 (C.P.N : ℝ) / 4) * exp (Lambda23 (C.P.N : ℝ) / 4) := by
       rw [← exp_add]; congr 1; ring
     rw [this]
-    nlinarith [mul_le_mul_of_nonneg_left hexp4 (exp_pos (Lambda23 (C.P.N : ℝ) / 4)).le]
+    linarith only [mul_le_mul_of_nonneg_left hexp4 (exp_pos (Lambda23 (C.P.N : ℝ) / 4)).le,
+      hK34, hae2, exp_pos (Lambda23 (C.P.N : ℝ) / 4)]
   have hd2' : 2 ≤ C.P.d := by
     have hdd := hd1
     have : (2 : ℝ) ≤ C.P.d := by linarith
@@ -2980,26 +2992,28 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
       rw [← exp_add]; congr 1; ring
     have h3s : exp (-3 * C.P.llN ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
     rw [h32]
-    nlinarith [mul_le_mul_of_nonneg_left h3s hε0.le]
+    linarith only [mul_le_mul_of_nonneg_left h3s hε0.le, hε0]
   have hMpos : (0 : ℝ) < C.P.M := by linarith
   have hA1 : (1 : ℝ) ≤ (w₁.1 : ℝ) ^ (C.P.d - 1) := by
-    have : (1 : ℝ) ≤ w₁.1 := by linarith
+    have : (1 : ℝ) ≤ w₁.1 := by exact_mod_cast (by omega : (1 : ℤ) ≤ w₁.1)
     exact one_le_pow₀ this
   have hpow : (w₁.1 : ℝ) ^ C.P.d = w₁.1 * (w₁.1 : ℝ) ^ (C.P.d - 1) := by
     have hd : C.P.d = C.P.d - 1 + 1 := by omega
     conv_lhs => rw [hd]
     exact pow_succ' _ _
   have hpair_le : (pairM w₁ w₂ : ℝ) ≤ 2 * w₁.1 * K := by
-    nlinarith [mul_le_mul_of_nonneg_left hKa ha1p.le, mul_pos ha1p hKpos]
+    linarith only [hMle, mul_le_mul_of_nonneg_left hKa ha1p.le, mul_pos ha1p hKpos]
   have hT0 : (0 : ℝ) < ((C.P.d : ℝ) + 1) * C.P.Λ0 := by linarith
   have hlll' : 10 ^ 5 * (C.P.llN + 1) ^ 2 ≤ Lambda13 (C.P.N : ℝ) := hlll
   have hll' : 105 ≤ C.P.llN := hll
   have hl9 : (10 : ℝ) ^ 9 ≤ Lambda13 (C.P.N : ℝ) := by
-    have : (10 : ℝ) ^ 4 ≤ (C.P.llN + 1) ^ 2 := by nlinarith
-    nlinarith
-  have hℓ1 : C.P.llN ^ 2 ≤ (C.P.llN + 1) ^ 2 := by nlinarith
+    have : (10 : ℝ) ^ 4 ≤ (C.P.llN + 1) ^ 2 := by nlinarith only [hll']
+    linarith only [hlll', this]
+  have hℓ1 : C.P.llN ^ 2 ≤ (C.P.llN + 1) ^ 2 := by nlinarith only [hll']
   have hl3m : 10 ^ 6 * Lambda13 (C.P.N : ℝ) ≤ Lambda23 (C.P.N : ℝ) := by
-    rw [e2]; nlinarith [mul_nonneg (sub_nonneg.2 hU) (by linarith : (0 : ℝ) ≤ Lambda13 (C.P.N : ℝ))]
+    rw [e2]
+    linarith only [mul_nonneg (sub_nonneg.2 hU)
+      (by linarith only [hl] : (0 : ℝ) ≤ Lambda13 (C.P.N : ℝ))]
   have hee : exp (-32 * C.P.llN ^ 2) * exp (-32 * C.P.llN ^ 2) = exp (-64 * C.P.llN ^ 2) := by
     rw [← exp_add]; congr 1; ring
   refine ⟨W₀, K * W₀, Rmin, hbox, ?_, ?_, ?_⟩
@@ -3029,9 +3043,9 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     have hdet15 : 15 * (w₁.1 : ℝ) * w₂.1 ≤ 64 * (C.P.Mbins : ℝ) * pairM w₁ w₂ := by
       have h8 : (w₁.1 : ℝ) * w₂.1 ≤ 64 * ((w₁.2 : ℝ) * w₂.2) := by
         have := mul_le_mul hab1 hab2 ha2p.le (by linarith)
-        nlinarith
+        linarith only [this]
       rw [hM3]
-      nlinarith
+      linarith only [h8, hbins]
     have hkeyF : 820 * (C.P.Mbins : ℝ) * (((C.P.d : ℝ) + 1) * C.P.Λ0) *
         exp (30 * (C.P.llN + 1) ^ 2) * L13 C.P.N (-1 / 5) ≤
         exp (-32 * C.P.llN ^ 2) * exp (-32 * C.P.llN ^ 2) := by
@@ -3064,7 +3078,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
               30 * (C.P.llN + 1) ^ 2 + -1 / 5 * Lambda13 (C.P.N : ℝ)) := by
             rw [exp_add, exp_add, exp_add, exp_add]
         _ ≤ exp (-32 * C.P.llN ^ 2) * exp (-32 * C.P.llN ^ 2) := by
-            rw [hee]; exact exp_le_exp.2 (by nlinarith)
+            rw [hee]
+            exact exp_le_exp.2 (by linarith only [hlll', hll', sq_nonneg C.P.llN])
     have hlow := b442_pair_low (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1))
       (a₂ := (w₂.1 : ℝ)) (K := (K : ℝ)) (W0 := (W₀ : ℝ)) (W := (C.P.W : ℝ))
       (M := (C.P.M : ℝ)) (e := exp (-32 * C.P.llN ^ 2))
@@ -3076,7 +3091,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     have hR' : (Rmin : ℝ) ≤ R := by exact_mod_cast hR
     have hm0 : (0 : ℝ) ≤ pairM w₁ w₂ := Nat.cast_nonneg _
     rw [hpow]
-    nlinarith [mul_le_mul_of_nonneg_left hR' hm0]
+    linarith only [hlow, mul_le_mul_of_nonneg_left hR' hm0]
   · -- adjacent bins
     intro R hR
     obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁
@@ -3094,7 +3109,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
       log_div hy0.ne' (by norm_num)
     have hY3 : exp (0.54 * Lambda23 (C.P.N : ℝ) - 3) ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ 3 := by
       rw [e3]
-      exact exp_le_exp.2 (by rw [hlog2]; nlinarith [log_two_lt_d9])
+      exact exp_le_exp.2 (by rw [hlog2]; linarith only [hy18, log_two_lt_d9])
     have hY3pos : 0 ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ 3 := by positivity
     have hKb : (K : ℝ) ≤ 4 / 3 * exp (Lambda23 (C.P.N : ℝ) / 4) := by linarith
     have hEpos := exp_pos (30 * (C.P.llN + 1) ^ 2)
@@ -3132,7 +3147,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
               Lambda13 (C.P.N : ℝ) / 200 + Lambda23 (C.P.N : ℝ) / 4) := by
             rw [exp_add, exp_add, exp_add, exp_add]
         _ ≤ exp (0.54 * Lambda23 (C.P.N : ℝ) - 3) * exp (-64 * C.P.llN ^ 2) := by
-            rw [← exp_add]; exact exp_le_exp.2 (by nlinarith)
+            rw [← exp_add]
+            exact exp_le_exp.2 (by linarith only [hlll', hl3m, hll', sq_nonneg C.P.llN, hm8])
         _ ≤ _ := by
             rw [hee]
             exact mul_le_mul_of_nonneg_right hY3 (exp_pos _).le
@@ -3157,6 +3173,7 @@ theorem PolyCtx.pair_vanish (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     (hw₁ : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hw₂ : w₂ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hne : w₁ ≠ w₂)
     {c : C.Vec} (hdv : (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) (v : Fin (C.P.d - 1 + 1) → ℤ) :
     C.X0a w₁ (c + C.pairSh w₁ w₂ (C.P.d - 1) v) = 0 := by
+  classical
   obtain ⟨t, ht0, hMt, -, -, -⟩ := C.pair_t hP hL hq hw₁ hw₂ hne
   obtain ⟨-, hylt⟩ := C.root_y_bounds hP hL hq hw₁
   have hqp : q₀.Prime := ((Finset.mem_filter.1 ((Finset.mem_filter.1 hq).1)).2).1
@@ -3186,6 +3203,7 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     0 < pairM w₁ w₂ ∧ pairM w₁ w₂ ≤ C.P.N ∧
       ∀ z0 : ℕ, ¬ q₀ ∣ z0 →
         (Nat.gcd z0 (pairM w₁ w₂) : ℝ) ≤ ((C.tuned0 w₁).2 : ℝ) ^ ((3 : ℝ) / 10) := by
+  classical
   obtain ⟨t, ht0, hMt, ht3, hMle, hMexp⟩ := C.pair_t hP hL hq hw₁ hw₂ hne
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁
   have hadm' := hadm
@@ -3211,7 +3229,7 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       calc (pairM w₁ w₂ : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 2) := hMexp
         _ ≤ exp (log (C.P.N : ℝ)) := exp_le_exp.2 (by
           have := mul_nonneg (sub_nonneg.2 hU) (show (0 : ℝ) ≤ Lambda23 (C.P.N : ℝ) by linarith)
-          nlinarith)
+          linarith only [this, hscale, hm8, hU])
         _ = C.P.N := exp_log hNpos
     exact_mod_cast h1
   · intro z0 hnot
@@ -3220,7 +3238,8 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     have hyS : exp (17 * Lambda13 (C.P.N : ℝ) * ((3 : ℝ) / 10)) ≤
         ((C.tuned0 w₁).2 : ℝ) ^ ((3 : ℝ) / 10) := by
       rw [rpow_def_of_pos hy0]
-      exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_right hly (by norm_num : (0 : ℝ) ≤ 3 / 10)])
+      exact exp_le_exp.2 (by
+        linarith only [mul_le_mul_of_nonneg_right hly (by norm_num : (0 : ℝ) ≤ 3 / 10)])
     exact h1.trans (ht3.trans ((exp_le_exp.2 (by linarith)).trans hyS))
 
 /-- `dir_adj`, case `q₀ ∤ f_c(a₁)`: the per-`R` clause. -/
@@ -3372,7 +3391,7 @@ theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ W₀ Δ Rmin : ℕ,
       C.BoxGeom C.d w.1 (-w.2) W₀ Rmin Δ (fun v => v) ∧
       ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
-        (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.d w.1 (-w.2) W₀ →
+        (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
           AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
@@ -3412,7 +3431,7 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
           C.BoxGeom (C.d - 1) w₁.1 (-w₁.2) W₀ Rmin Δ (C.pairSh w₁ w₂ (C.d - 1)) ∧
           ∀ c ∈ C.Bcore,
             (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
-              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
                 AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂)) ∧
               |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
                 exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d)) ∧
@@ -3448,7 +3467,7 @@ theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
           ∀ c ∈ C.Bcore,
             (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
               AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 (pairM w₁ w₂) ∧
-              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+              (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
                 1 ≤ R ∧
                 6 * (pairM w₁ w₂) * ((z0 : ℝ) / (2 * (pairM w₁ w₂) * R : ℝ)) ≤
                   (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
@@ -3490,7 +3509,7 @@ theorem lemma_4_4_2_dir_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ W₀ Δ Rmin : ℕ,
       C.BoxGeom C.d w.1 (-w.2) W₀ Rmin Δ (fun v => v) ∧
       ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
-        (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.d w.1 (-w.2) W₀ →
+        (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
           Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
@@ -3842,7 +3861,7 @@ theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     intro c hc
     obtain ⟨z0, hz0, hwin, hzz⟩ := hgood c hc
     rw [C.avgBox_X0a C.d W₀ (fun v => v) w 3 z0 c hz0 (fun v _ => C.id_S1 w v)]
-    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.d w.1 (-w.2) W₀ →
+    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
         (1 - 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w ≤ winAvg (fun z : ℤ =>
           (wt (C.tuned0 w).2 (C.tuned0 w).1 ((z0 : ℤ) + ((3 : ℕ) : ℤ) * z) : ℝ)) R ∧
         winAvg (fun z : ℤ => (wt (C.tuned0 w).2 (C.tuned0 w).1
@@ -4014,7 +4033,7 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     obtain ⟨z0, hz0, hwin, hzz⟩ := (hgood c hc).1 hdv
     rw [C.avgBox_pair (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ (pairM w₁ w₂) z0 c hz0
       (fun v _ => C.pairSh_S1 (C.d - 1) hd w₁ w₂ v) (fun v _ => C.pairSh_S2 (C.d - 1) hd w₁ w₂ v)]
-    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
         0 ≤ winAvg (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
           ((z0 : ℤ) + ((pairM w₁ w₂ : ℕ) : ℤ) * z) : ℝ)) R ∧
         winAvg (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
@@ -4239,7 +4258,7 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     have hnz2 : nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 ≤ 3 / 2 * C.ν0 w₁ := by
       have := (abs_le.1 hnz).2
       nlinarith [mul_nonneg (sub_nonneg.2 he28') hν1]
-    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn (C.d - 1) w₁.1 (-w₁.2) W₀ →
+    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
         0 ≤ winAvg (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
           ((z0 : ℤ) + ((pairM w₁ w₂ : ℕ) : ℤ) * z) : ℝ)) R ∧
         winAvg (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
@@ -4449,7 +4468,7 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     have hnz2 : nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 ≤ 3 / 2 * C.ν0 w := by
       have := (abs_le.1 hnz).2
       nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
-    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.d w.1 (-w.2) W₀ →
+    have hwin' : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
         0 ≤ winAvg (fun z : ℤ =>
           (if ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ (z0 : ℤ) + ((3 : ℕ) : ℤ) * z then
             (wt (C.tuned0 w).2 (C.tuned0 w).1 ((z0 : ℤ) + ((3 : ℕ) : ℤ) * z) : ℝ) else 0)) R ∧
