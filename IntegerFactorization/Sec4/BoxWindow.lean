@@ -62,6 +62,26 @@ theorem boxEf_le_one (n W₀ : ℕ) {F : (Fin (n + 1) → ℤ) → ℝ} (hF : �
         rw [Finset.sum_const, card_boxZ]
         simp
 
+theorem winAvg_nonneg {f : ℤ → ℝ} (hf : ∀ z, 0 ≤ f z) (R : ℕ) : 0 ≤ winAvg f R :=
+  mul_nonneg (by positivity) (Finset.sum_nonneg fun z _ => hf z)
+
+theorem boxS_neg (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) :
+    boxS n a (-b) w = ∑ i : Fin (n + 1), w i * (a ^ (i : ℕ) * b ^ (n - (i : ℕ))) := by
+  unfold boxS
+  simp only [neg_neg]
+
+theorem boxEta_nonneg (n : ℕ) (a b : ℤ) (W₀ : ℕ) : 0 ≤ boxEta n a b W₀ := by
+  unfold boxEta
+  have : (0 : ℝ) ≤ ((max |a| |b| : ℤ) : ℝ) :=
+    Int.cast_nonneg.2 (le_trans (abs_nonneg a) (le_max_left _ _))
+  positivity
+
+theorem boxRho_nonneg (n : ℕ) (a b : ℤ) (W₀ Rmin : ℕ) : 0 ≤ boxRho n a b W₀ Rmin := by
+  unfold boxRho
+  have : (0 : ℝ) ≤ ((max |a| |b| : ℤ) : ℝ) :=
+    Int.cast_nonneg.2 (le_trans (abs_nonneg a) (le_max_left _ _))
+  positivity
+
 /-- **Box average through windows.** If `f : ℤ → [0,1]` has window averages in `[lo, hi]` for all
 `R ∈ [R_min, R_n]` (`lo ≥ 0`), then
 `lo(1 − η − ρ) − η ≤ E_w f(S_n(w)) ≤ hi(1 + η + ρ) + η`. -/
@@ -101,7 +121,13 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
     exact_mod_cast this
   have hCpos : (0 : ℝ) < ((max |a| |b| : ℤ) : ℝ) := Int.cast_pos.2 (lt_of_lt_of_le one_pos hC1)
   have hWne : (W₀ : ℝ) ≠ 0 := hW0.ne'
-  have hCne : ((max |a| |b| : ℤ) : ℝ) ^ n ≠ 0 := by positivity
+  have hCne : ((max |a| |b| : ℤ) : ℝ) ^ n ≠ 0 := pow_ne_zero n hCpos.ne'
+  have hDpos : (0 : ℝ) < 2 * (W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n := by
+    have := mul_pos hW0 (pow_pos hCpos n)
+    linarith
+  have hD2pos : (0 : ℝ) < 2 * ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n) := by
+    have := mul_pos hW0 (pow_pos hCpos n)
+    linarith
   obtain ⟨T, hT⟩ : ∃ T : ℕ → ℝ, ∀ R : ℕ, T R = ∑ z ∈ Finset.Icc (-(R : ℤ)) R, f z :=
     ⟨fun R => ∑ z ∈ Finset.Icc (-(R : ℤ)) R, f z, fun R => rfl⟩
   have hΔ0 : ∀ R : ℕ, 0 ≤ q (R : ℝ) - q ((R : ℝ) + 1) := by
@@ -162,7 +188,7 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
       field_simp
       ring
     rw [h2]
-    have : 0 ≤ 1 / (2 * ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n)) := by positivity
+    have : 0 ≤ 1 / (2 * ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n)) := (one_div_pos.2 hD2pos).le
     linarith
   -- the layer-cake identity for `f`
   have hlay2 : |boxEf n W₀ (fun w => f (boxS n a b w)) -
@@ -194,7 +220,7 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
       exact mul_le_mul_of_nonneg_left (hwin Rmin le_rfl hRn).2 (by positivity)
     have h5 : 1 / (2 * (W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n) * T Rmin ≤
         1 / (2 * (W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n) * ((2 * (Rmin : ℝ) + 1) * hi) :=
-      mul_le_mul_of_nonneg_left h4 (by positivity)
+      mul_le_mul_of_nonneg_left h4 (one_div_pos.2 hDpos).le
     have h6 : 1 / (2 * (W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n) * ((2 * (Rmin : ℝ) + 1) * hi) =
         boxRho n a b W₀ Rmin * hi := by
       unfold boxRho
@@ -220,7 +246,7 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
     have hw := (hwin R h1 (by omega)).1
     rw [hTw]
     nlinarith [mul_nonneg (hw2 R) (sub_nonneg.2 hw)]
-  have hη0 : 0 ≤ boxEta n a b W₀ := by unfold boxEta; positivity
+  have hη0 : 0 ≤ boxEta n a b W₀ := boxEta_nonneg n a b W₀
   have hShle : ∑ R ∈ Finset.Ico Rmin (boxRn n a b W₀ + 1),
       (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1)) ≤ 1 + boxEta n a b W₀ := by
     linarith
