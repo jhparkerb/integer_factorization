@@ -2294,7 +2294,8 @@ theorem condII_numeric : EvParams fun P =>
   have hε0 : 0 < exp (-39 * x ^ 2) := exp_pos _
   -- constants
   have hx2 : (10 : ℝ) ^ 20 ≤ x ^ 2 := by nlinarith
-  have hx4 : x ^ 2 ≤ x ^ 4 := by nlinarith
+  have hx4 : x ^ 2 ≤ x ^ 4 := by
+    nlinarith [mul_nonneg (sq_nonneg x) (sub_nonneg.2 (show (1 : ℝ) ≤ x ^ 2 by linarith))]
   have hexp1000 : (1001 : ℝ) ≤ exp 1000 := by linarith [add_one_le_exp (1000 : ℝ)]
   have hexp7 : (8 : ℝ) ≤ exp 7 := by linarith [add_one_le_exp (7 : ℝ)]
   have hexp3 : (4 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
@@ -2328,8 +2329,10 @@ theorem condII_numeric : EvParams fun P =>
   have hE0 : 0 ≤ E := by rw [hE]; positivity
   have hEΛ : E + 3 ≤ Λ := by
     have h3 : 1 ≤ (x + 2) ^ 3 := one_le_pow₀ (by linarith)
-    have h4 : 165 * (E + 1) ≤ 165 * (x + 2) ^ 3 * (E + 1) := by nlinarith
-    nlinarith
+    have h4 : 165 * (E + 1) ≤ 165 * (x + 2) ^ 3 * (E + 1) := by
+      nlinarith [mul_le_mul_of_nonneg_right h3 (show (0 : ℝ) ≤ E + 1 by linarith)]
+    have hΛ3 : (3 : ℝ) ≤ Λ := by nlinarith [hlam2, hx2]
+    linarith
   have hEgΛ : (P.Egcd : ℝ) ≤ exp Λ := hEg'.trans (exp_le_exp.2 hEΛ)
   -- `E_gcd` from below
   have hEglo := (Params.expWin_bounds hP.Egcd_win).1
@@ -2346,7 +2349,7 @@ theorem condII_numeric : EvParams fun P =>
   have hLqlo : exp (x / 4) / 2 - 1 ≤ (P.L1qh : ℝ) := by
     have h1 : log (P.N : ℝ) / 2 ≤ (P.L1h : ℝ) := by linarith
     have h2 : (log (P.N : ℝ) / 2) ^ ((1 : ℝ) / 4) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) :=
-      rpow_le_rpow (by positivity) h1 (by norm_num)
+      rpow_le_rpow (by linarith) h1 (by norm_num)
     have h3 : (log (P.N : ℝ) / 2) ^ ((1 : ℝ) / 4) =
         log (P.N : ℝ) ^ ((1 : ℝ) / 4) / (2 : ℝ) ^ ((1 : ℝ) / 4) :=
       Real.div_rpow hlogpos.le (by norm_num) _
@@ -2371,14 +2374,15 @@ theorem condII_numeric : EvParams fun P =>
       linarith
     have h3 : exp (P.L1qh : ℝ) / 4 ≤ exp (P.L1qh : ℝ) / 2 - 1 := by
       have : (4 : ℝ) ≤ exp (P.L1qh : ℝ) := by
-        have := exp_le_exp.2 (show (3 : ℝ) ≤ P.L1qh by nlinarith)
+        have := exp_le_exp.2 (show (3 : ℝ) ≤ P.L1qh by linarith [hLqlo, hY, hx4, hx2])
         linarith
       linarith
     have h4 : exp (exp (x / 4) / 2 - 4) = exp (exp (x / 4) / 2 - 1 - 3) := by congr 1; ring
     linarith
   -- `K_th = E_gcd / K₀`
   have hEgK : (P.K0 : ℝ) ≤ P.Egcd := by
-    have h1 : exp (161 * x ^ 2) ≤ exp (exp (x / 4) / 2 - 4) := exp_le_exp.2 (by nlinarith)
+    have h1 : exp (161 * x ^ 2) ≤ exp (exp (x / 4) / 2 - 4) :=
+      exp_le_exp.2 (by linarith [hY, hx4, hx2])
     linarith
   have hKth1 : 1 ≤ P.Egcd / P.K0 :=
     Nat.div_pos (by exact_mod_cast hEgK) (by omega)
@@ -2407,7 +2411,7 @@ theorem condII_numeric : EvParams fun P =>
         mul_le_mul_of_nonneg_left this (exp_pos _).le
       rw [← exp_add] at h6
       refine h6.trans (exp_le_exp.2 ?_)
-      nlinarith
+      linarith [hY, hx4, hx2]
     have h7 : 0 < exp (161 * x ^ 2) * 2 := by positivity
     refine le_of_mul_le_mul_right ?_ h7
     linarith
@@ -2475,8 +2479,8 @@ theorem condII_numeric : EvParams fun P =>
       have := mul_le_mul_of_nonneg_left hK0lo (exp_pos (-(159 * x ^ 2))).le
       nlinarith
     have h1 : Wr ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig (2 * x) (by nlinarith)
-      nlinarith
+      have := hbig (2 * x) (by nlinarith [hlam2, hx2, hx1])
+      linarith
     have h2 : Wr * (5 / 24 * Qv / P.K0) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e1 : 5 / 24 * Qv / (P.K0 : ℝ) = 5 / 24 * Qv * (1 / P.K0) := by ring
       have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
@@ -2497,23 +2501,23 @@ theorem condII_numeric : EvParams fun P =>
             e4.trans (le_of_eq e5)
         _ = 184 * a * (exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2)) := by rw [e6]
         _ ≤ 184 * a * (exp (-39 * x ^ 2) * (1 / 1001)) := by gcongr
-        _ ≤ exp (-39 * x ^ 2) / 4 * a := by nlinarith
+        _ ≤ exp (-39 * x ^ 2) / 4 * a := by nlinarith [hεapos]
     have e : Wr * (1 + 5 / 24 * Qv / P.K0) = Wr + Wr * (5 / 24 * Qv / P.K0) := by ring
     rw [e]
     linarith
   · -- B2
-    have hc := hbig (161 * x ^ 2) (by nlinarith)
+    have hc := hbig (161 * x ^ 2) (by nlinarith [hlam2, hx2, hx1])
     have h1 : (P.K0 : ℝ) + 1 ≤ 2 * exp (161 * x ^ 2) := by
       have := one_le_exp (show (0 : ℝ) ≤ 161 * x ^ 2 by positivity)
       linarith
-    nlinarith
+    linarith
   · -- B3
     have hnat : ((Kth * P.K0 : ℕ) : ℝ) ≤ P.Egcd := by
       have : Kth * P.K0 ≤ P.Egcd := by rw [hKth]; exact Nat.div_mul_le_self _ _
       exact_mod_cast this
     have hA : exp Λ ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig Λ (by nlinarith)
-      nlinarith
+      have := hbig Λ (by nlinarith [hlam2, hx2, hx1])
+      linarith
     have hT : (Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) *
         exp (exp 1 * (Real.log Wr + 2)) ≤ exp (-39 * x ^ 2) / 1001 := by
       have h1 : exp 1 * (Real.log Wr + 2) ≤ 3 * (2 * x + 3) :=
@@ -2535,7 +2539,7 @@ theorem condII_numeric : EvParams fun P =>
         exp (exp 1 * (Real.log Wr + 2))) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
       have := mul_le_mul e2 hT (by positivity) (by positivity)
-      nlinarith
+      nlinarith [hεapos]
     linarith [hnat, hEgΛ, hA, hB]
 
 open Classical in
