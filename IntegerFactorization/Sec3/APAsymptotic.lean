@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.Brun
+import IntegerFactorization.Asymp.PrimeCount
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval
@@ -459,21 +460,80 @@ theorem lemma_3_5_3_Lbound : EvParams fun P =>
     _ = 1 / 2 * ((5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)))⁻¹ := by
         rw [mul_inv]; ring
 
-/-- **Leaf (PNT + Abel summation, `paper.txt:1541`)**: `Z_P(y) = (ln 2/ln y)(1 + O(1/ln y))`, so
-eventually `Z_P(y) ≥ 0.68/ln y` (`ln 2 = 0.693…`). -/
+/-- `Z_P(y) ≥ 1/(3 ln y)` eventually: each of the `π(y) − π(y/2) ≥ y/(3 ln y)` primes of
+`P(y)` (PNT, `primeCounting_half_ge`) has `1/p ≥ 1/y`. (The paper's sharper `0.68/ln y` is not
+needed: `lower_arith` works with the constant `1/3`, using `u₀ ≥ 10`.) -/
 theorem ZP_lower (hPNT : PNTWithError) :
-    ∃ y₀ : ℝ, ∀ y : ℕ, y₀ ≤ y → 0.68 / log y ≤ ZP y := by
-  sorry
+    ∃ y₀ : ℝ, ∀ y : ℕ, y₀ ≤ y → 1 / (3 * log y) ≤ ZP y := by
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (primeCounting_half_ge hPNT)
+  refine ⟨max x₀ 4, fun y hy => ?_⟩
+  have hy4 : (4 : ℝ) ≤ y := le_trans (le_max_right _ _) hy
+  have hx := hx₀ (y : ℝ) (le_trans (le_max_left _ _) hy)
+  have hf1 : ⌊(y : ℝ)⌋₊ = y := Nat.floor_natCast y
+  have hf2 : ⌊(y : ℝ) / 2⌋₊ = y / 2 := by
+    rw [show ((y : ℝ) / 2) = (y : ℝ) / ((2 : ℕ) : ℝ) by norm_num, Nat.floor_div_nat,
+      Nat.floor_natCast]
+  rw [hf1, hf2] at hx
+  have hcard : (dyadicPrimes y).card = Nat.primeCounting y - Nat.primeCounting (y / 2) := by
+    unfold dyadicPrimes dyadicInts
+    exact card_Ioc_filter_prime (Nat.div_le_self _ _)
+  have hmono : Nat.primeCounting (y / 2) ≤ Nat.primeCounting y :=
+    Nat.monotone_primeCounting (Nat.div_le_self _ _)
+  have hcardR : ((dyadicPrimes y).card : ℝ) =
+      (Nat.primeCounting y : ℝ) - Nat.primeCounting (y / 2) := by
+    rw [hcard, Nat.cast_sub hmono]
+  have hy0 : (0 : ℝ) < y := by linarith
+  have hlog : 0 < log (y : ℝ) := Real.log_pos (by linarith)
+  have hsum : ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) ≤ ZP y := by
+    have := Finset.card_nsmul_le_sum (dyadicPrimes y) (fun p : ℕ => (1 : ℝ) / p) (1 / (y : ℝ))
+      (fun p hp => by
+        obtain ⟨hpp, -, hpy⟩ := Weight.mem_primes.1 hp
+        have hp0 : (0 : ℝ) < p := by exact_mod_cast hpp.pos
+        exact one_div_le_one_div_of_le hp0 (by exact_mod_cast hpy))
+    simpa [nsmul_eq_mul, ZP] using this
+  calc 1 / (3 * log (y : ℝ)) = ((y : ℝ) / (3 * log y)) * (1 / (y : ℝ)) := by
+        field_simp
+    _ ≤ ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) := by
+        rw [hcardR]
+        exact mul_le_mul_of_nonneg_right hx (by positivity)
+    _ ≤ ZP y := hsum
 
 /-- **Leaf (Stirling, `paper.txt:1590`)**: `(4u)! ≤ 6 √u (4u/e)^{4u}`
 (from `n! ≤ e √n (n/e)^n`, `n = 4u`, `2e < 6`). -/
 theorem factorial_four_le (u : ℕ) (hu : 1 ≤ u) :
     ((4 * u).factorial : ℝ) ≤ 6 * sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := by
-  sorry
+  -- `n! ≤ e √n (n/e)^n` from `stirlingSeq` antitone (UNCHECKED)
+  obtain ⟨m, hm⟩ : ∃ m, 4 * u = m + 1 := ⟨4 * u - 1, by omega⟩
+  have h : Stirling.stirlingSeq (m + 1) ≤ Stirling.stirlingSeq 1 :=
+    Stirling.stirlingSeq'_antitone (Nat.zero_le m)
+  rw [Stirling.stirlingSeq_one] at h
+  unfold Stirling.stirlingSeq at h
+  rw [← hm] at h
+  have hu0 : (0 : ℝ) < ((4 * u : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 4 * u)
+  have hcast : ((4 * u : ℕ) : ℝ) = 4 * (u : ℝ) := by push_cast; ring
+  rw [hcast] at h hu0
+  have hs2 : 0 < sqrt (2 : ℝ) := by positivity
+  have hq : 0 < sqrt (2 * (4 * (u : ℝ))) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := by positivity
+  rw [div_le_div_iff₀ hq hs2] at h
+  have hsq : sqrt (2 * (4 * (u : ℝ))) = sqrt 2 * (2 * sqrt (u : ℝ)) := by
+    rw [Real.sqrt_mul (by norm_num), Real.sqrt_mul (by norm_num)]
+    have : sqrt (4 : ℝ) = 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
+    rw [this]
+  rw [hsq] at h
+  have hc : 0 ≤ (4 * (u : ℝ) / exp 1) ^ (4 * u) := by positivity
+  have hsu : 0 ≤ sqrt (u : ℝ) := Real.sqrt_nonneg _
+  have h2 : ((4 * u).factorial : ℝ) * sqrt 2 ≤ (exp 1 * (2 * sqrt (u : ℝ)) *
+      (4 * (u : ℝ) / exp 1) ^ (4 * u)) * sqrt 2 := by nlinarith [h]
+  have h3 := le_of_mul_le_mul_right h2 hs2
+  refine h3.trans ?_
+  have he := Real.exp_one_lt_d9
+  have : 0 ≤ sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u) := mul_nonneg hsu hc
+  nlinarith
 
-/-- Pure arithmetic of the lower bound: `(1/10√u) Z^{4u-1}/(4u)! ≤ ν`, `Z ≥ 0.68/L`,
+/-- Pure arithmetic of the lower bound: `(1/10√u) Z^{4u-1}/(4u)! ≤ ν`, `Z ≥ 1/(3L)`,
 `(4u)! ≤ 6√u (4u/e)^{4u}`, `u ≥ 10`, `L ≥ 1` give `½ (5uL)^{-4u} ≤ ν`. -/
-theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ : 0.68 / L ≤ Z)
+theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ : 1 / (3 * L) ≤ Z)
     (hν : 1 / (10 * sqrt (u : ℝ)) * Z ^ (4 * u - 1) / ((4 * u).factorial : ℝ) ≤ ν)
     (hf : ((4 * u).factorial : ℝ) ≤ 6 * sqrt (u : ℝ) * (4 * (u : ℝ) / exp 1) ^ (4 * u)) :
     (1 / 2) * (5 * (u : ℝ) * L) ^ (-(4 * (u : ℝ))) ≤ ν := by
@@ -482,47 +542,50 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
   have hspos : 0 < sqrt (u : ℝ) := Real.sqrt_pos.2 hupos
   have hss : sqrt (u : ℝ) * sqrt (u : ℝ) = u := Real.mul_self_sqrt hupos.le
   have hLpos : 0 < L := by linarith
-  have hZ' : (17 / 25 : ℝ) / L ≤ Z := by
-    have e : (0.68 : ℝ) = 17 / 25 := by norm_num
-    rwa [e] at hZ
   obtain ⟨n, hn⟩ : ∃ n : ℕ, n = 4 * u := ⟨_, rfl⟩
   rw [← hn] at hν hf
   have hn1 : n - 1 + 1 = n := by omega
-  have hZ0pos : 0 < (17 / 25 : ℝ) / L := by positivity
-  have hZpow : ((17 / 25 : ℝ) / L) ^ (n - 1) ≤ Z ^ (n - 1) :=
-    pow_le_pow_left₀ hZ0pos.le hZ' _
+  have hZ0pos : 0 < 1 / (3 * L) := by positivity
+  have hZpow : (1 / (3 * L)) ^ (n - 1) ≤ Z ^ (n - 1) :=
+    pow_le_pow_left₀ hZ0pos.le hZ _
   have hF : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
   obtain ⟨C, hC⟩ : ∃ C : ℝ, C = (4 * (u : ℝ) / exp 1) ^ n := ⟨_, rfl⟩
   rw [← hC] at hf
   have hCpos : 0 < C := by rw [hC]; positivity
   set A : ℝ := 5 * (u : ℝ) * L with hA
   have hApos : 0 < A := by rw [hA]; positivity
-  set Z0 : ℝ := (17 / 25 : ℝ) / L with hZ0
+  set Z0 : ℝ := 1 / (3 * L) with hZ0
   -- target in terms of `A ^ n`
   have hexp : -(4 * (u : ℝ)) = -((n : ℕ) : ℝ) := by rw [hn]; push_cast; ring
   rw [hexp, Real.rpow_neg hApos.le, Real.rpow_natCast]
   -- constants
-  have hκ2 : (2 : ℝ) ≤ 17 / 5 * exp 1 / 4 := by linarith [Real.exp_one_gt_d9]
-  have hκn : (2 : ℝ) ^ n ≤ (17 / 5 * exp 1 / 4) ^ n := pow_le_pow_left₀ (by norm_num) hκ2 n
-  have h2n : (102 / 5 : ℝ) * u ≤ (2 : ℝ) ^ n := by
-    have h1 : (u : ℝ) ≤ 2 ^ u := by exact_mod_cast (u.lt_two_pow_self).le
-    have h3 : (2 : ℝ) ^ 30 ≤ 2 ^ (3 * u) :=
-      pow_le_pow_right₀ (by norm_num) (by omega)
-    have h4 : (2 : ℝ) ^ n = 2 ^ (3 * u) * 2 ^ u := by rw [hn, ← pow_add]; congr 1; ring
-    rw [h4]
-    have h5 : (2 : ℝ) ^ (30 : ℕ) = 1073741824 := by norm_num
-    have h6 : (2 : ℝ) ^ 30 * u ≤ 2 ^ (3 * u) * 2 ^ u :=
-      mul_le_mul h3 h1 (Nat.cast_nonneg _) (by positivity)
-    nlinarith [h6, h5, hupos]
-  have hZA : Z0 * A = 17 / 5 * u := by
+  have hκ1 : (1.1326 : ℝ) ≤ 5 / 12 * exp 1 := by linarith [Real.exp_one_gt_d9]
+  have hκ4 : (1.64 : ℝ) ≤ (5 / 12 * exp 1) ^ 4 := by
+    calc (1.64 : ℝ) ≤ 1.1326 ^ 4 := by norm_num
+      _ ≤ _ := pow_le_pow_left₀ (by norm_num) hκ1 4
+  have hgrow : ∀ m : ℕ, 10 ≤ m → 10 * (m : ℝ) ≤ (1.64 : ℝ) ^ m := by
+    intro m hm
+    induction m, hm using Nat.le_induction with
+    | base => norm_num
+    | succ k hk ih =>
+      push_cast
+      rw [pow_succ]
+      have : (10 : ℝ) ≤ k := by exact_mod_cast hk
+      nlinarith
+  have h2n : 10 * (u : ℝ) ≤ (5 / 12 * exp 1) ^ n := by
+    have : (5 / 12 * exp 1) ^ n = ((5 / 12 * exp 1) ^ 4) ^ u := by rw [← pow_mul, hn]
+    rw [this]
+    exact (hgrow u hu).trans (pow_le_pow_left₀ (by norm_num) hκ4 u)
+  have hZA : Z0 * A = 5 / 3 * u := by
     rw [hZ0, hA]
     first | (field_simp; ring) | field_simp
-  have hκ : (4 * (u : ℝ) / exp 1) * (17 / 5 * exp 1 / 4) = 17 / 5 * u := by
+  have hκ : (4 * (u : ℝ) / exp 1) * (5 / 12 * exp 1) = 5 / 3 * u := by
     first | (field_simp; ring) | field_simp
-  have hpow : (17 / 5 * (u : ℝ)) ^ n = C * (17 / 5 * exp 1 / 4) ^ n := by
+  have hpow : (5 / 3 * (u : ℝ)) ^ n = C * (5 / 12 * exp 1) ^ n := by
     rw [← hκ, mul_pow, hC]
-  have hZ0le : Z0 ≤ 17 / 25 := by
-    rw [hZ0]; exact div_le_self (by norm_num) hL
+  have hZ0le : Z0 ≤ 1 / 3 := by
+    rw [hZ0]
+    exact one_div_le_one_div_of_le (by norm_num) (by linarith)
   -- the key inequality `60 u C ≤ Z0^(n-1) * (2 A^n)`
   have hZ0n : Z0 ^ n = Z0 ^ (n - 1) * Z0 := by
     rw [← pow_succ, hn1]
@@ -531,12 +594,12 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
       have e1 : Z0 * (Z0 ^ (n - 1) * (2 * A ^ n)) = 2 * (Z0 * A) ^ n := by
         rw [mul_pow, hZ0n]; ring
       rw [e1, hZA, hpow]
-      calc Z0 * (60 * (u : ℝ) * C) ≤ 17 / 25 * (60 * (u : ℝ) * C) :=
+      calc Z0 * (60 * (u : ℝ) * C) ≤ 1 / 3 * (60 * (u : ℝ) * C) :=
             mul_le_mul_of_nonneg_right hZ0le (by positivity)
-        _ = 2 * C * ((102 / 5 : ℝ) * u) := by ring
-        _ ≤ 2 * C * (17 / 5 * exp 1 / 4) ^ n :=
-            mul_le_mul_of_nonneg_left (h2n.trans hκn) (by positivity)
-        _ = 2 * (C * (17 / 5 * exp 1 / 4) ^ n) := by ring
+        _ = 2 * C * (10 * (u : ℝ)) := by ring
+        _ ≤ 2 * C * (5 / 12 * exp 1) ^ n :=
+            mul_le_mul_of_nonneg_left h2n (by positivity)
+        _ = 2 * (C * (5 / 12 * exp 1) ^ n) := by ring
     exact le_of_mul_le_mul_left h1 hZ0pos
   -- assemble
   have hs2 : 1 / (10 * sqrt (u : ℝ)) * (Z0 ^ (n - 1) / (6 * sqrt (u : ℝ) * C)) =
@@ -564,7 +627,7 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
     _ ≤ ν := hν
 
 /-- **L3.5(3)** `ν ≥ ½ (5 u₀ ln y₁)^{-4u₀}` (`paper.txt` local-limit lower bound combined with
-`Z_P ≥ 0.68/ln y₁` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`;
+`Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`;
 UNCHECKED). -/
 theorem lemma_3_5_3_lower (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
@@ -976,6 +1039,78 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
           (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) := by
   sorry
 
+open Classical in
+/-- If the tuned pair is not the sentinel, the branch conditions hold and `u₀ = (u0raw).toNat`. -/
+theorem tuned_fst_of_pos {P : Params} {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
+    (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid) ∧ (P.tuned X k).1 = (P.u0raw X k).toNat := by
+  by_cases hc : (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+  · refine ⟨hc, ?_⟩
+    unfold Params.tuned; rw [if_pos hc]
+  · exfalso
+    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [if_neg hc]
+    rw [this] at h; exact lt_irrefl _ h
+
+/-- `|u₀' − u₀| ≤ 1` for one scale (UNCHECKED). -/
+theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ} {X X' : ℚ}
+    (hc : 2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+    (hc' : 2 ≤ X' ∧ X' ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X' k ∧
+      0 ≤ P.ℓstar X' k ∧ P.ℓstar X' k ≤ P.Lgrid)
+    (hlog : |log (X' : ℝ) - log (X : ℝ)| ≤ Ups P.N)
+    (hn : X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2)
+    (hn' : X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) :
+    |((P.u0raw X' k : ℤ) : ℝ) - ((P.u0raw X k : ℤ) : ℝ)| ≤ 1 := by
+  have hN1 : (1 : ℚ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
+  have hXN2 : X ≤ (P.N : ℚ) ^ 2 := le_trans hc.2.1 (by nlinarith)
+  have hXN2' : X' ≤ (P.N : ℚ) ^ 2 := le_trans hc'.2.1 (by nlinarith)
+  obtain ⟨-, hlX⟩ := hP.lnh_spec X hc.1 hXN2 hn.1 hn.2
+  obtain ⟨-, hlX'⟩ := hP.lnh_spec X' hc'.1 hXN2' hn'.1 hn'.2
+  obtain ⟨hY17, -, hlY, -, -⟩ := Params.Yk_facts hP hL (k := k)
+  have hη := Params.two_inv_pow_le_one P.Plog
+  have hΥΛ : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    have h1 : (1 : ℝ) < log (P.N : ℝ) := by linarith [hL.logN]
+    have := Ups_mul_loglog h1
+    have hU := hL.U
+    have hll := hL.loglog
+    nlinarith
+  obtain ⟨hlX1, hlX2⟩ := abs_le.1 hlX
+  obtain ⟨hlX1', hlX2'⟩ := abs_le.1 hlX'
+  obtain ⟨hlY1, hlY2⟩ := abs_le.1 hlY
+  obtain ⟨hl1, hl2⟩ := abs_le.1 hlog
+  set a : ℚ := P.lnh X
+  set a' : ℚ := P.lnh X'
+  set dd : ℚ := 4 * (P.lnh (P.Y k) - 1 / 2) with hdd
+  have hd : (Ups (P.N : ℝ) + 2 : ℝ) ≤ (dd : ℝ) := by
+    rw [hdd]; push_cast
+    linarith [hL.U]
+  have hdpos : (0 : ℝ) < (dd : ℝ) := by linarith [hL.U]
+  have hq1 : ((a' / dd : ℚ) : ℝ) ≤ ((a / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq2 : ((a / dd : ℚ) : ℝ) ≤ ((a' / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq1' : a' / dd ≤ a / dd + 1 := by exact_mod_cast hq1
+  have hq2' : a / dd ≤ a' / dd + 1 := by exact_mod_cast hq2
+  have e1 : P.u0raw X' k = ⌈a' / dd⌉ := rfl
+  have e2 : P.u0raw X k = ⌈a / dd⌉ := rfl
+  have c1 : ⌈a' / dd⌉ ≤ ⌈a / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a / dd)
+    push_cast; linarith
+  have c2 : ⌈a / dd⌉ ≤ ⌈a' / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a' / dd)
+    push_cast; linarith
+  rw [e1, e2, abs_le]
+  have r1 : ((⌈a' / dd⌉ : ℤ) : ℝ) ≤ ((⌈a / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c1
+  have r2 : ((⌈a / dd⌉ : ℤ) : ℝ) ≤ ((⌈a' / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c2
+  constructor <;> linarith
+
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
 at most `1`. This needs `lnh_spec` for `X*`, i.e. `2 ≤ X*`, `num, den ≤ N²`; the statement of
@@ -989,7 +1124,29 @@ theorem tuned_u0_close : EvParams fun P =>
       |log X' - log X| ≤ Ups P.N →
       (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
       |((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ)| ≤ 1 := by
-  sorry
+  refine (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)).mono ?_
+  rintro P hP hL k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog hn hn'
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, -, -, -, hyB, -⟩ := hG
+  obtain ⟨-, -, -, -, hyB', -⟩ := hG'
+  have hys : 0 < (P.tuned X k).2 := by
+    have : (0 : ℝ) < ((P.tuned X k).2 : ℝ) := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hyB
+    exact_mod_cast this
+  have hys' : 0 < (P.tuned X' k).2 := by
+    have : (0 : ℝ) < ((P.tuned X' k).2 : ℝ) := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hyB'
+    exact_mod_cast this
+  obtain ⟨hc, hu⟩ := tuned_fst_of_pos hys
+  obtain ⟨hc', hu'⟩ := tuned_fst_of_pos hys'
+  have haux := tuned_u0_close_aux hP hL hc hc' hlog hn hn'
+  have h0 : (0 : ℤ) ≤ P.u0raw X k := by have := hc.2.2.2.2.2.1; omega
+  have h0' : (0 : ℤ) ≤ P.u0raw X' k := by have := hc'.2.2.2.2.2.1; omega
+  have e : ∀ Z : ℚ, 0 ≤ P.u0raw Z k → (((P.u0raw Z k).toNat : ℕ) : ℝ) = ((P.u0raw Z k : ℤ) : ℝ) := by
+    intro Z hZ
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg hZ]
+  rw [hu, hu', e X h0, e X' h0']
+  exact haux
 
 /-- **L3.5(3)** comparability with the (missing) numerator/denominator hypotheses on `X*`, `X*′`
 (needed for `lnh_spec`); proved from the sandwich bounds and the leaves `comparability_core`,
