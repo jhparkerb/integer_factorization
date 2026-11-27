@@ -1580,6 +1580,7 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
     have h7 : (p : ℝ) ≤ y₁ := by exact_mod_cast hpy
     linarith
 
+set_option maxHeartbeats 1000000 in
 open Classical in
 /-- Skewed primes in a dyadic block. -/
 theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ} (ha : 1 ≤ a)
@@ -1680,7 +1681,9 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
       have : (1 : ℝ) * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) ≤
           (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) :=
         mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
-      linarith [hnsq]
+      have hwn2 : (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) < p := by
+        rw [← hnsq]; exact hwn
+      linarith
     have hsum : |(w.1 : ℝ)| + |(w.2 : ℝ)| ≤ P.N := by
       by_contra h
       push_neg at h
@@ -1688,7 +1691,8 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
         pow_lt_pow_left₀ h (by linarith) (by norm_num)
       have h3 : (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 ≤ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) := by
         nlinarith [sq_nonneg (|(w.1 : ℝ)| - |(w.2 : ℝ)|), sq_abs (w.1 : ℝ), sq_abs (w.2 : ℝ)]
-      nlinarith [hnsqN, hN4]
+      have h4 := mul_le_mul_of_nonneg_left hN4 (by positivity : (0 : ℝ) ≤ P.N)
+      linarith [hnsqN, h4, h2, h3]
     have hDle : ((w.1 * b - a * w.2).natAbs : ℝ) ≤ (P.N : ℝ) ^ 2 := by
       have e0 : (((w.1 * b - a * w.2).natAbs : ℕ) : ℝ) = |((w.1 * b - a * w.2 : ℤ) : ℝ)| := by
         rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
@@ -1709,7 +1713,10 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
         _ = (P.N : ℝ) * (|(w.1 : ℝ)| + |(w.2 : ℝ)|) := by ring
         _ ≤ (P.N : ℝ) * P.N := mul_le_mul_of_nonneg_left hsum (by linarith)
         _ = (P.N : ℝ) ^ 2 := by ring
-    have hDle' : (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2 := by exact_mod_cast hDle
+    have hDle' : (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2 := by
+      have h' : (((w.1 * b - a * w.2).natAbs : ℕ) : ℝ) ≤ ((P.N ^ 2 : ℕ) : ℝ) := by
+        rw [Nat.cast_pow]; exact hDle
+      exact Nat.cast_le.1 h'
     rw [Finset.mem_biUnion]
     refine ⟨w, ?_, ?_⟩
     · rw [hWd, Finset.mem_filter, Finset.mem_product]
