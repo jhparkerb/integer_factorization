@@ -796,7 +796,7 @@ end FormField
 /-- **L5.2(bound)** integrality and the Lagrange-interpolation coefficient bound: if
 `Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)` is a square in `K`, its square roots are `β(θ)` with
 `β ∈ ℤ[X]`, `deg β < d`, `|b_j| ≤ 2^{B_bit}`,
-`B_bit = ⌈4d³ log₂(2dM) + M_fac log₂(2N) + d log₂(2M)⌉`. -/
+`B_bit = ⌈4d³ log₂(2dM) + M_fac (log₂(2N) + d log₂(2M))⌉`. -/
 theorem lemma_5_2_bound (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
     (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ)
@@ -805,8 +805,8 @@ theorem lemma_5_2_bound (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (y : F.K)
     (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
       ∏ ν, F.γK (ab ν).1 (ab ν).2) :
-    let Bbit : ℕ := ⌈4 * (F.d : ℝ) ^ 3 * logb 2 (2 * F.d * M) + Mfac * logb 2 (2 * N) +
-      F.d * logb 2 (2 * M)⌉₊
+    let Bbit : ℕ := ⌈4 * (F.d : ℝ) ^ 3 * logb 2 (2 * F.d * M) +
+      Mfac * (logb 2 (2 * N) + F.d * logb 2 (2 * M))⌉₊
     ∃ β : ℤ[X], β.degree < F.d ∧ (∀ j, |β.coeff j| ≤ 2 ^ Bbit) ∧
       y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by
   intro Bbit
