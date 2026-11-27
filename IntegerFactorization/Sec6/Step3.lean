@@ -3778,7 +3778,56 @@ exceeds `Q₀` and `c_d ≤ 2M` (`x_ch = 2^{K_ch}`, `K_ch ≈ L_N(1/3, 8/15)`). 
 on the parameter windows, not yet proved. -/
 theorem step_6_3_xch_bounds : EvParams fun P =>
     P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, polylog_le_L13 1000 1 (δ := 1 / 2) (by norm_num)]
+    with N hL h P hPN hP
+  subst hPN
+  obtain ⟨hm1, -, hm3, -⟩ := Params.m_facts hP hL
+  obtain ⟨hQ160, -, hQ⟩ := Params.Q0_facts hP hL
+  obtain ⟨-, hM, hM1⟩ := Params.M_log hP hL
+  have hlogN := hL.logN
+  have hU := hL.U
+  have hlam := hL.lam
+  have hΛ13 := abs_le.1 hP.Λ13h_near
+  set L := log (P.N : ℝ) with hLdef
+  set Λ := Lambda23 (P.N : ℝ) with hΛdef
+  have hΛL : Λ ≤ L := by
+    rw [hm3]
+    nlinarith [mul_nonneg (show (0 : ℝ) ≤ Ups (P.N : ℝ) - 1 by linarith) (show (0 : ℝ) ≤ Λ by linarith)]
+  -- `K_ch ≥ 500 L`
+  have hK : exp (8 / 15 * (P.Λ13h : ℝ)) / 2 - 1 ≤ P.Kch := (expWin_bounds hP.Kch_win).1
+  have hexp : exp (1 / 2 * Lambda13 (P.N : ℝ)) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) :=
+    exp_le_exp.2 (by linarith)
+  have hKL : 500 * L ≤ P.Kch := by
+    simp only [pow_one] at h
+    linarith
+  -- `x_ch ≥ exp (340 L)`
+  have hxch : exp (340 * L) ≤ (P.xch : ℝ) := by
+    have h2 : ((P.xch : ℕ) : ℝ) = 2 ^ P.Kch := by unfold Params.xch; push_cast; ring
+    have h3 : exp ((P.Kch : ℝ) * log 2) = 2 ^ P.Kch := by
+      rw [← Real.log_pow, exp_log (by positivity)]
+    rw [h2, ← h3]
+    apply exp_le_exp.2
+    have := Real.log_two_gt_d9
+    nlinarith
+  have hE : exp (8 * L + 12) ≤ exp (340 * L) / 100 := by
+    have h1 : exp (340 * L) = exp (8 * L + 12) * exp (332 * L - 12) := by
+      rw [← exp_add]; ring_nf
+    have h2 := add_one_le_exp (332 * L - 12)
+    rw [h1]
+    have := exp_pos (8 * L + 12)
+    nlinarith
+  have hE1 : 1 ≤ exp (8 * L + 12) := one_le_exp (by linarith)
+  have hdiv := nat_div_gt P.xch 2 (by norm_num)
+  have hQr : (P.Q0 : ℝ) ≤ exp (8 * L + 12) := by
+    rw [← exp_log (show (0 : ℝ) < P.Q0 by linarith)]
+    exact exp_le_exp.2 (by linarith)
+  have hMr : (P.M : ℝ) ≤ exp (8 * L + 12) := by
+    rw [← exp_log (show (0 : ℝ) < P.M by linarith)]
+    exact exp_le_exp.2 (by linarith)
+  have hQM : (P.Q0 : ℝ) < ((P.xch / 2 : ℕ) : ℝ) := by nlinarith
+  have hMM : 2 * (P.M : ℝ) < ((P.xch / 2 : ℕ) : ℝ) := by nlinarith
+  exact ⟨by exact_mod_cast hQM, by exact_mod_cast hMM⟩
 
 theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side) :
     ∀ y ∈ sideList r ι, ∀ p ∈ (σ.X.fs ι y.1).natAbs.primeFactors, p ≤ P.Q0 := by
