@@ -8,6 +8,7 @@ import IntegerFactorization.Model.Compile.OutPass
 import IntegerFactorization.Model.Compile.SkipPass
 import IntegerFactorization.Model.Compile.CallPass
 import IntegerFactorization.Model.Compile.AtBlock
+import IntegerFactorization.Model.Compile.SetPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -267,7 +268,7 @@ theorem exists_setArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
         (C * (fr.size + bitlen i + bitlen v + (i.toNat + 1 - (fr.getAr arr).length) + 1))
         (ctx.length +
           C * (fr.size + bitlen i + bitlen v + (i.toNat + 1 - (fr.getAr arr).length) + 1)) := by
-  sorry
+  exact exists_setArr_bound arr
 
 /-- `push`: pop the value `v` and append it to array `arr`. -/
 theorem exists_pushArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
