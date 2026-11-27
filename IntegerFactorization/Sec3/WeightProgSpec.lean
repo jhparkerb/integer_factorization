@@ -421,4 +421,212 @@ theorem fac_spec (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
 
 end Fac
 
+/-! ### The power loop -/
+
+/-- Loop condition `t < E ∧ m ≤ y`. -/
+def powCond : Expr := .mul (.lt (V 10) (V 5)) (.lt (V 9) (.add (V 0) (C 1)))
+
+/-- Loop body `m := m * p; t := t + 1`. -/
+def powBody : Stmt := .seq (.assign 9 (.mul (V 9) (V 4))) (.assign 10 (.add (V 10) (C 1)))
+
+/-- `t := 0; while t < E ∧ m ≤ y do m := m * p; t := t + 1`. -/
+def powS : Stmt := .seq (.assign 10 (C 0)) (.while powCond powBody)
+
+/-- Result of the power loop: `m = m₀ p^E`, or both exceed `y`. -/
+def PowPost (y p E : ℕ) (m0 m : ℤ) : Prop :=
+  1 ≤ m ∧ (m0 ≤ y → (m = m0 * (p : ℤ) ^ E ∨ ((y : ℤ) < m ∧ m ≤ m0 * (p : ℤ) ^ E))) ∧
+    ((y : ℤ) < m0 → m = m0)
+
+section Pow
+
+variable (cx : Ctx) {procs : List Stmt}
+
+/-- Loop invariant: `t` iterations done, at most `k` more. -/
+def PowInv (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t ≤ E ∧ cx.B ≤ t + k ∧
+    ((m0 ≤ cx.y ∧ ρ 9 = m0 * (p : ℤ) ^ t) ∨ ((cx.y : ℤ) < m0 ∧ ρ 9 = m0 ∧ t = 0))
+
+theorem pow_cond_val (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) powCond =
+      (if ρ 10 < ρ 5 then 1 else 0) * (if ρ 9 < ρ 0 + 1 then 1 else 0) := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [powCond, evalE, V, C, h 10 (by decide), h 5 (by decide), h 9 (by decide),
+    h 0 (by decide)]
+
+theorem pow_t_lt {m0 : ℤ} {p t : ℕ} (hm : 1 ≤ m0) (hp : 2 ≤ p) (hy : (cx.y : ℤ) < 2 ^ cx.B)
+    (h : m0 * (p : ℤ) ^ t ≤ cx.y) : t < cx.B := by
+  have h1 : (2 : ℤ) ^ t ≤ (p : ℤ) ^ t := pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hp) t
+  have h2 : (2 : ℤ) ^ t ≤ m0 * (p : ℤ) ^ t := by nlinarith [pow_pos (by norm_num : (0 : ℤ) < 2) t]
+  have : (2 : ℤ) ^ t < 2 ^ cx.B := by linarith
+  exact (pow_lt_pow_iff_right₀ (by norm_num)).1 this
+
+/-- After `m := m * p` inside the loop body. -/
+def PowMid (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t < E ∧
+    cx.B ≤ t + 1 + k ∧ t + 1 ≤ cx.B ∧ m0 ≤ cx.y ∧ ρ 9 = m0 * (p : ℤ) ^ (t + 1)
+
+theorem pow_cond_ne {ρ : ℕ → ℤ} {A : List ℤ} (h : evalE (enc ρ A) powCond ≠ 0) :
+    ρ 10 < ρ 5 ∧ ρ 9 < ρ 0 + 1 := by
+  rw [pow_cond_val] at h
+  by_contra hc
+  apply h
+  rw [not_and_or] at hc
+  rcases hc with hc | hc
+  · rw [ite_eq_right hc, zero_mul]
+  · rw [ite_eq_right hc, mul_zero]
+
+theorem pow_assign9 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+    Spec procs (.assign 9 (.mul (V 9) (V 4)))
+      (Pf cx.Z cx.La fun ρ A => PowInv cx R p E m0 (k + 1) ρ A ∧ evalE (enc ρ A) powCond ≠ 0)
+      (Pf cx.Z cx.La (PowMid cx R p E m0 k)) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  refine specAs cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) ?_
+  rintro ρ A hb ⟨⟨hR', h0, h4, h5, hm, t, h10, htE, hk, hcase⟩, hne⟩
+  obtain ⟨hlt, hle⟩ := pow_cond_ne hne
+  rw [h10, h5] at hlt
+  rw [h0] at hle
+  have hcaseA : cx.y ≥ m0 ∧ ρ 9 = m0 * (p : ℤ) ^ t := by
+    rcases hcase with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
+    · exact ⟨by exact_mod_cast h1, h2⟩
+    · rw [h2] at hle; omega
+  obtain ⟨hm0, h9⟩ := hcaseA
+  have hy2 : ρ 9 ≤ cx.y := by omega
+  have htB : t < cx.B := by
+    apply pow_t_lt cx hm (m0 := m0) hp (by exact_mod_cast cx.hy) (by rw [← h9]; exact hy2)
+  have hev : evalE (enc ρ A) (.mul (V 9) (V 4)) = m0 * (p : ℤ) ^ (t + 1) := by
+    rw [show evalE (enc ρ A) (.mul (V 9) (V 4)) =
+      evalE (enc ρ A) (V 9) * evalE (enc ρ A) (V 4) from rfl,
+      ev_var (by decide : 9 < NR), ev_var (by decide : 4 < NR), h9, h4, pow_succ]
+    ring
+  rw [hev]
+  have hpos : 0 < m0 * (p : ℤ) ^ (t + 1) := by
+    have : (0 : ℤ) < p := by exact_mod_cast (by omega : 0 < p)
+    positivity
+  refine ⟨?_, ?_⟩
+  · rw [abs_of_pos hpos]
+    have h1 : m0 * (p : ℤ) ^ (t + 1) ≤ ((cx.y * p : ℕ) : ℤ) := by
+      rw [pow_succ, ← mul_assoc, ← h9]; push_cast
+      exact mul_le_mul_of_nonneg_right hy2 (by positivity)
+    refine h1.trans (cx.le_Z (w := 2 * cx.B) ?_ (by have := cx.N0_le; omega))
+    rw [two_mul, pow_add]
+    exact (Nat.mul_lt_mul'' cx.hy hpB).le
+  · refine ⟨hR ρ 9 _ (by simp) hR', by simpa [Function.update_apply] using h0,
+      by simpa [Function.update_apply] using h4, by simpa [Function.update_apply] using h5, hm,
+      t, by simpa [Function.update_apply] using h10, by exact_mod_cast hlt, by omega, by omega,
+      hm0, by simp⟩
+
+theorem pow_assign10 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ)
+    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+    Spec procs (.assign 10 (.add (V 10) (C 1))) (Pf cx.Z cx.La (PowMid cx R p E m0 k))
+      (Pf cx.Z cx.La (PowInv cx R p E m0 k)) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  refine specAs cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) ?_
+  rintro ρ A hb ⟨hR', h0, h4, h5, hm, t, h10, htE, hk, htB, hm0, h9⟩
+  have hev : evalE (enc ρ A) (.add (V 10) (C 1)) = ((t + 1 : ℕ) : ℤ) := by
+    rw [show evalE (enc ρ A) (.add (V 10) (C 1)) = evalE (enc ρ A) (V 10) + 1 from rfl,
+      ev_var (by decide : 10 < NR), h10]
+    push_cast; rfl
+  rw [hev]
+  refine ⟨?_, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]
+    exact cx.le_Z (w := cx.B) (le_trans htB cx.B_lt.le) (by have := cx.N0_le; omega)
+  · refine ⟨hR ρ 10 _ (by simp) hR', by simpa [Function.update_apply] using h0,
+      by simpa [Function.update_apply] using h4, by simpa [Function.update_apply] using h5, hm,
+      t + 1, by simp, by omega, by omega, Or.inl ⟨hm0, ?_⟩⟩
+    simpa [Function.update_apply] using h9
+
+theorem pow_body (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+    Spec procs powBody
+      (Pf cx.Z cx.La fun ρ A => PowInv cx R p E m0 (k + 1) ρ A ∧ evalE (enc ρ A) powCond ≠ 0)
+      (Pf cx.Z cx.La (PowInv cx R p E m0 k)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have := specSq (pow_assign9 (procs := procs) cx R p E k m0 hp hpB hR)
+    (pow_assign10 (procs := procs) cx R p E k m0 hR)
+  exact this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+theorem pow_ge {m0 : ℤ} {p t : ℕ} (hm : 1 ≤ m0) (hp : 2 ≤ p) :
+    (2 : ℤ) ^ t ≤ m0 * (p : ℤ) ^ t := by
+  have h1 : (2 : ℤ) ^ t ≤ (p : ℤ) ^ t := pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hp) t
+  nlinarith [pow_pos (by norm_num : (0 : ℤ) < 2) t]
+
+theorem pow_loop (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) (k : ℕ) :
+    Spec procs (.while powCond powBody) (Pf cx.Z cx.La (PowInv cx R p E m0 k))
+      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
+        PowPost cx.y p E m0 (ρ 9)) (k * (Cs cx.Z cx.La + 2 * Cs cx.Z cx.La) + Cs cx.Z cx.La)
+      (Fb cx.Z cx.La) := by
+  refine specWh (procs := procs) cx.Z_ge cx.La_le (by simp [powCond, Small, LG.Small])
+    (by simp [powCond, Expr.nodes]) (PowInv cx R p E m0) _ ?_ ?_ ?_ k
+  · rintro ρ A hb ⟨hR', h0, h4, h5, hm, t, h10, htE, hk, hcase⟩
+    rw [pow_cond_val]
+    have hB : (cx.y : ℤ) < 2 ^ cx.B := by exact_mod_cast cx.hy
+    have hgt : (cx.y : ℤ) < ρ 9 := by
+      rcases hcase with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
+      · have := pow_ge (t := t) hm hp
+        have h2t : (2 : ℤ) ^ cx.B ≤ 2 ^ t := pow_le_pow_right₀ (by norm_num) (by omega)
+        rw [h2]; linarith
+      · rw [h2]; exact h1
+    have hn : ¬ (ρ 9 < ρ 0 + 1) := by rw [h0]; omega
+    rw [ite_eq_right hn, mul_zero]
+  · rintro k ρ A hb ⟨hR', h0, h4, h5, hm, t, h10, htE, hk, hcase⟩ hc
+    rw [pow_cond_val] at hc
+    refine ⟨hR', h0, h4, h5, ?_⟩
+    have hp1 : (1 : ℤ) ≤ p := by exact_mod_cast (by omega : 1 ≤ p)
+    rcases hcase with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
+    · have hpos : 1 ≤ m0 * (p : ℤ) ^ t := by
+        have := one_le_pow₀ hp1 (n := t); nlinarith
+      refine ⟨by rw [h2]; exact hpos, fun _ => ?_, fun h => absurd h (by omega)⟩
+      by_cases hEt : t = E
+      · left; rw [h2, hEt]
+      · right
+        have hlt : t < E := by omega
+        have hgt : (cx.y : ℤ) < ρ 9 := by
+          by_contra hle
+          rw [h10, h5, h0] at hc
+          have : (t : ℤ) < E := by exact_mod_cast hlt
+          rw [ite_eq_left this, ite_eq_left (show ρ 9 < (cx.y : ℤ) + 1 by omega)] at hc
+          simp at hc
+        refine ⟨hgt, ?_⟩
+        rw [h2]
+        exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hp1 htE) (by omega)
+    · refine ⟨by rw [h2]; exact hm, fun h => absurd h (by omega), fun _ => h2⟩
+  · intro k
+    have := pow_body (procs := procs) cx R p E k m0 hp hpB hR
+    exact this
+
+/-- Time of the power block. -/
+def Tpow (cx : Ctx) : ℕ := 2 * Cs cx.Z cx.La + cx.B * (3 * Cs cx.Z cx.La)
+
+theorem pow_spec (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hm : 1 ≤ m0) (hp : 2 ≤ p)
+    (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+    Spec procs powS
+      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
+      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
+        PowPost cx.y p E m0 (ρ 9)) (Tpow cx) (Fb cx.Z cx.La) := by
+  have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 10) (e := C 0)
+    (Φ := fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
+    (Ψ := PowInv cx R p E m0 cx.B) cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨h1, h2, h3, h4, h5⟩
+      have : evalE (enc ρ A) (C 0) = 0 := rfl
+      rw [this]
+      refine ⟨by rw [abs_zero]; positivity, hR ρ 10 _ (by simp) h1,
+        by simpa [Function.update_apply] using h2, by simpa [Function.update_apply] using h3,
+        by simpa [Function.update_apply] using h4, hm, 0, by simp, Nat.zero_le _, by omega, ?_⟩
+      by_cases h : m0 ≤ cx.y
+      · left; exact ⟨h, by simpa [Function.update_apply] using h5⟩
+      · right
+        exact ⟨by omega, by simpa [Function.update_apply] using h5, rfl⟩)
+  have h2 := pow_loop (procs := procs) cx R p E m0 hp hpB hR cx.B
+  have := specSq h1 h2
+  refine this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl
+  unfold Tpow
+  have e : cx.B * (Cs cx.Z cx.La + 2 * Cs cx.Z cx.La) = cx.B * (3 * Cs cx.Z cx.La) := by ring
+  omega
+
+end Pow
+
 end IntegerFactorization.WP
