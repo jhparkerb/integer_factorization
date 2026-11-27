@@ -4539,6 +4539,166 @@ theorem far_lattice (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   sorry
 
 open Classical in
+/-- **L4.3 leaf (good `g₀`, sharp)** (`paper.txt:2696–2705`): outside a proportion `≤ e^{−27(ln ln N)²}`
+of the block `I^{(s₀)}` (the paper: `≪ L_N(1/3,−0.44)`), `q₀ ∤ g₀` (proportion `≤ 2/q₀`) and
+`gcd(g₀, a) ≤ B^{1/4}` (needs a divisor-count bound `∑_{d ∣ a, d > B^{1/4}} (D/d + 1)`, not just the
+Markov bound on `ln gcd` used in `fibre_good_g0`, which only gives `1/20`). -/
+-- UNCHECKED statement.
+theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
+      (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
+      ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
+  sorry
+
+open Classical in
+/-- **L4.3 sub-step (first moment, one fibre, sharp)**: as `mu_exp_fibre` with relative loss
+`5 e^{−27(ln ln N)²}` (`fibre_window_sharp`, and `2q₀ ≤ e^{−27(ln ln N)²} |I^{(s₁)}|` as `q₀ > B`). -/
+theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
+      (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
+      ∀ g0 ∈ A', (1 - 5 * exp (-27 * P.llN ^ 2)) * ((P.block s.2).card : ℝ) *
+          (nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / q) ≤
+        ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
+  classical
+  obtain ⟨N₁, h1⟩ := fibre_good_g0_sharp hC
+  obtain ⟨N₂, h2⟩ := fibre_window_sharp hC
+  obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ (max N₂ N₃), fun P hP hN q s hs w hw => ?_⟩
+  have hL := h3 P hP (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN))
+  obtain ⟨A', hA'sub, hA'card, hA'good⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q s hs w hw
+  refine ⟨A', hA'sub, hA'card, fun g0 hg0 => ?_⟩
+  obtain ⟨hg0q, hg0gcd⟩ := hA'good g0 hg0
+  have hg0m : g0 ∈ P.block s.1 := hA'sub hg0
+  have hs0 := hs
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
+  have hQ3 := Params.Q0_cube_le hP hL
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, -⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  have hEq := Params.Efun_lt hP hL hBq hq2
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hw' := Finset.mem_filter.1 hw
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  -- sizes of the block
+  have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
+  have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
+  have hq3 : q * q * q ≤ (P.G + 1) / P.nG :=
+    le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2)
+      (le_trans (le_of_eq (by ring)) hQ3)
+  have h200 : 200 * q ≤ (P.block s.2).card := by
+    have : 200 ≤ q * q := by nlinarith
+    exact le_trans (Nat.mul_le_mul_right q this) (le_trans hq3 hcardD)
+  have hqc : q ≤ (P.block s.2).card := by omega
+  have hne : (P.block s.2).Nonempty := Finset.card_pos.1 (by omega)
+  have hS := Params.block_eq_Icc hne
+  -- the pair `(a, b)`
+  have ha0 : 0 ≤ w.1 := by
+    have : (0 : ℝ) ≤ (w.1 : ℝ) := by linarith
+    exact_mod_cast this
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ha0
+  have hw1pos : 0 < w.1 := by
+    have : (0 : ℝ) < (w.1 : ℝ) := by linarith
+    exact_mod_cast this
+  have hw2pos : 0 < w.2 := by
+    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
+    exact_mod_cast this
+  have hwq1 : w.1 < (q : ℤ) := by
+    have : (w.1 : ℝ) < q := by linarith
+    exact_mod_cast this
+  have hwq2 : w.2 < (q : ℤ) := by
+    have : (w.2 : ℝ) < q := by linarith
+    exact_mod_cast this
+  have ha : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq1)
+  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
+  obtain ⟨c, R, hc, hmem, hcardle⟩ := exists_window hS hqp hqc (b := w.2) (g0 := g0) ha
+  -- `z₀ ≥ 0`
+  have hcb : c ∈ P.block s.2 := by simpa using hmem 0 (Nat.zero_le _)
+  obtain ⟨hGc, hGc'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hcb).1
+  obtain ⟨hGg, hGg'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
+  have hnum : 0 ≤ w.1 * (c : ℤ) - w.2 * (g0 : ℤ) := by
+    have hcr : (P.G : ℝ) ≤ c := by exact_mod_cast hGc
+    have hgr : (g0 : ℝ) ≤ 2 * P.G := by exact_mod_cast hGg'
+    have hG0 : (0 : ℝ) < P.G := (Params.G_log hP hL).2.2
+    have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * c :=
+      mul_le_mul hb1 hcr hG0.le (by linarith)
+    have p2 : (w.2 : ℝ) * g0 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
+      mul_le_mul hb4 hgr (Nat.cast_nonneg _) (by linarith)
+    have : (0 : ℝ) ≤ (w.1 : ℝ) * c - (w.2 : ℝ) * g0 := by
+      nlinarith [mul_pos hEpos hG0]
+    exact_mod_cast this
+  have hz0 : 0 ≤ Params.zab g0 c q w + (m : ℤ) * R := by
+    have : 0 ≤ Params.zab g0 c q w := Int.ediv_nonneg hnum (by positivity)
+    have : (0 : ℤ) ≤ (m : ℤ) * R := by positivity
+    omega
+  have hz : (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) = Params.zab g0 c q w + m * R :=
+    Int.toNat_of_nonneg hz0
+  have hwin := h2 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)) q s hs0 w hw
+    g0 hg0m hg0q hg0gcd c R m _ hm hc hmem hz hcardle
+  have hlow := Params.Yab_window_lower hqp hg0q hb hm hc hmem hz
+    (fun g1 => (Params.Yab_mem hP hL hs0 hw (g0, g1)).1)
+  set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
+  set Sg := ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) with hSg
+  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  have hε1 : ε ≤ 1 / 100000 := by
+    have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith [hL.loglog]
+    exact exp_le_inv_1e5 (by nlinarith)
+  set K : ℝ := ((P.block s.2).card : ℝ) with hK
+  have hKq3 : (q : ℝ) * q * q ≤ K := by exact_mod_cast (hq3.trans hcardD)
+  have hKle : K ≤ q * (2 * (R : ℝ) + 1) + 2 * q := by exact_mod_cast hcardle
+  -- `q > B`, so `ε q² ≥ 2`
+  obtain ⟨hBl1, -, hB0'⟩ := Params.B_log hP hL
+  have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
+  have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
+    calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hBl1
+      _ = (P.B : ℝ) := exp_log hB0'
+      _ ≤ q := by exact_mod_cast hBq.le
+  have hq2e : exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ (q : ℝ) * q := by
+    have := mul_le_mul hqB hqB (exp_pos _).le hq0.le
+    rw [← exp_add] at this
+    have e : 18 * Lambda13 (P.N : ℝ) - 20 + (18 * Lambda13 (P.N : ℝ) - 20) =
+        36 * Lambda13 (P.N : ℝ) - 40 := by ring
+    rwa [e] at this
+  have hεq : 2 ≤ ε * ((q : ℝ) * q) := by
+    have h1 : ε * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ ε * ((q : ℝ) * q) :=
+      mul_le_mul_of_nonneg_left hq2e hε0.le
+    have h2 : exp 1 ≤ exp (-27 * P.llN ^ 2 + (36 * Lambda13 (P.N : ℝ) - 40)) :=
+      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+    rw [exp_add] at h2
+    have h3 := add_one_le_exp (1 : ℝ)
+    rw [← hε] at h2
+    linarith
+  -- `2q ≤ ε K`
+  have h2qK : 2 * (q : ℝ) ≤ ε * K := by
+    have h1 : ε * ((q : ℝ) * q * q) ≤ ε * K := mul_le_mul_of_nonneg_left hKq3 hε0.le
+    have h2 := mul_le_mul_of_nonneg_right hεq hq0.le
+    linarith
+  have hwin' := abs_le.1 hwin
+  have hlow' : (1 - 4 * ε) * ((2 * (R : ℝ) + 1) * ν) ≤ Sg := by
+    have := hwin'.1
+    linarith [hlow]
+  have hqR : (1 - ε) * K ≤ q * (2 * (R : ℝ) + 1) := by linarith
+  have hK0 : 0 ≤ K := by rw [hK]; exact Nat.cast_nonneg _
+  have h4 : 0 ≤ 1 - 4 * ε := by linarith
+  have hfin : (1 - 5 * ε) * K * ν ≤ q * Sg := by
+    have a1 := mul_le_mul_of_nonneg_left hlow' hq0.le
+    have a2 := mul_le_mul_of_nonneg_left hqR (mul_nonneg h4 hν0)
+    have hKν : 0 ≤ ε * (ε * (K * ν)) :=
+      mul_nonneg hε0.le (mul_nonneg hε0.le (mul_nonneg hK0 hν0))
+    nlinarith
+  rw [mul_div_assoc', div_le_iff₀ hq0]
+  linarith
+
+open Classical in
 /-- **L4.3 depth-3 leaf (sharp first moment)** (`paper.txt:2702–2705`): `E_I[Y_{a,b}] =
 (1 + O(e^{−27(ln ln N)²})) ν_{a,b}/q₀`, so `∑_{B*} ν_{a,b}/q₀ ≤ (1 + O(e^{−27(ln ln N)²})) μ_rat`
 (the sharpening of `mu_step_exp`, which has the constant `1/2`). -/
