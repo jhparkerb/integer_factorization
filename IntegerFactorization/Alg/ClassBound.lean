@@ -91,11 +91,39 @@ theorem exists_prime_mem (v : HeightOneSpectrum (𝓞 K)) :
   obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hx)
   exact ⟨p, Nat.prime_of_mem_primeFactorsList hp, hxv⟩
 
+set_option linter.deprecated false in
 /-- At most `d` primes of `𝓞_K` lie over a rational prime `p` (`paper.txt:4341`). -/
 theorem ncard_primes_over_le (p : ℕ) (hp : p.Prime) :
     {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}.Finite ∧
     {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}.ncard ≤ Module.finrank ℚ K := by
-  sorry
+  classical
+  set P : Ideal ℤ := Ideal.span {(p : ℤ)}
+  have hP0 : P ≠ ⊥ := by
+    simp [P, hp.ne_zero]
+  have hPm : P.IsMaximal := (Ideal.span_singleton_prime (by exact_mod_cast hp.ne_zero)).mpr
+    (Nat.prime_iff_prime_int.mp hp) |>.isMaximal hP0
+  have hcard := Ideal.card_primesOverFinset_le_finrank (𝓞 K) ℚ K hP0
+  set F := IsDedekindDomain.primesOverFinset P (𝓞 K)
+  have hmaps : ∀ v ∈ {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}, v.asIdeal ∈ F := by
+    intro v hv
+    rw [IsDedekindDomain.mem_primesOverFinset_iff hP0]
+    refine ⟨v.isPrime, ⟨?_⟩⟩
+    refine hPm.eq_of_le (Ideal.IsPrime.ne_top (Ideal.IsPrime.under ℤ v.asIdeal)) ?_
+    rw [Ideal.span_le, Set.singleton_subset_iff]
+    change ((p : ℤ) : 𝓞 K) ∈ v.asIdeal
+    exact_mod_cast hv
+  have hinj : Set.InjOn (fun v : HeightOneSpectrum (𝓞 K) => v.asIdeal)
+      {v | (p : 𝓞 K) ∈ v.asIdeal} := fun a _ b _ h => HeightOneSpectrum.ext h
+  have hfin : {v : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ v.asIdeal}.Finite :=
+    Set.Finite.of_finite_image (F.finite_toSet.subset (by
+      rintro _ ⟨v, hv, rfl⟩; exact hmaps v hv)) hinj
+  refine ⟨hfin, ?_⟩
+  calc _ = ((fun v : HeightOneSpectrum (𝓞 K) => v.asIdeal) '' _).ncard :=
+        hinj.ncard_image.symm
+    _ ≤ (F : Set (Ideal (𝓞 K))).ncard := Set.ncard_le_ncard (by
+        rintro _ ⟨v, hv, rfl⟩; exact hmaps v hv) F.finite_toSet
+    _ = F.card := Set.ncard_coe_finset _
+    _ ≤ _ := hcard
 
 /-! ### `V_{𝓞_K}` and the class map (`paper.txt:4343–4349`) -/
 
@@ -145,12 +173,52 @@ theorem units_cover : ∃ T : Finset (𝓞 K)ˣ, T.card ≤ 2 ^ Module.finrank �
 
 /-! ### Class number (`paper.txt:4350–4365`) -/
 
+/-- `2^d (d+1)! ≤ (d+1)^{d+1}` (Bernoulli: `(1 + 1/(d+1))^{d+1} ≥ 2`). -/
+theorem two_pow_mul_factorial_le (d : ℕ) :
+    (2 : ℝ) ^ d * (d + 1).factorial ≤ ((d : ℝ) + 1) ^ (d + 1) := by
+  induction d with
+  | zero => norm_num
+  | succ d ih =>
+    have hb : (2 : ℝ) * ((d : ℝ) + 1) ^ (d + 1) ≤ ((d : ℝ) + 2) ^ (d + 1) := by
+      have hd : (0 : ℝ) < d + 1 := by positivity
+      have h := one_add_mul_le_pow (a := 1 / ((d : ℝ) + 1)) (by
+        have : 0 ≤ 1 / ((d : ℝ) + 1) := by positivity
+        linarith) (d + 1)
+      have e : (1 : ℝ) + ((d + 1 : ℕ) : ℝ) * (1 / ((d : ℝ) + 1)) = 2 := by
+        push_cast; field_simp; ring
+      rw [e] at h
+      have e2 : ((d : ℝ) + 2) ^ (d + 1) = ((d : ℝ) + 1) ^ (d + 1) * (1 + 1 / ((d : ℝ) + 1)) ^ (d + 1) := by
+        rw [← mul_pow]; congr 1; field_simp; ring
+      rw [e2]
+      nlinarith [pow_pos hd (d + 1)]
+    rw [Nat.factorial_succ, Nat.cast_mul, pow_succ]
+    push_cast
+    calc (2 : ℝ) ^ d * 2 * (((d : ℝ) + 1 + 1) * ((d + 1).factorial : ℝ))
+        = ((d : ℝ) + 2) * (2 * (2 ^ d * (d + 1).factorial)) := by ring
+      _ ≤ ((d : ℝ) + 2) * (2 * ((d : ℝ) + 1) ^ (d + 1)) := by gcongr
+      _ ≤ ((d : ℝ) + 2) * ((d : ℝ) + 2) ^ (d + 1) := by gcongr
+      _ = ((d : ℝ) + 1 + 1) ^ (d + 1) * ((d : ℝ) + 1 + 1) := by ring
+
 variable (K) in
 /-- The Minkowski constant `(4/π)^{r₂} d!/d^d` is at most `1`. -/
 theorem minkowski_const_le_one :
     (4 / π) ^ InfinitePlace.nrComplexPlaces K *
       ((Module.finrank ℚ K).factorial / (Module.finrank ℚ K : ℝ) ^ Module.finrank ℚ K) ≤ 1 := by
-  sorry
+  have hrank := InfinitePlace.card_add_two_mul_card_eq_rank K
+  have hd : 1 ≤ Module.finrank ℚ K := Module.finrank_pos
+  generalize Module.finrank ℚ K = d at hrank hd ⊢
+  generalize InfinitePlace.nrComplexPlaces K = r at hrank ⊢
+  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  have hr : r ≤ e := by omega
+  have hpi : 4 / π ≤ 2 := by
+    rw [div_le_iff₀ Real.pi_pos]; linarith [Real.pi_gt_three]
+  have h1 : (4 / π) ^ r ≤ (2 : ℝ) ^ e :=
+    (pow_le_pow_left₀ (by positivity) hpi r).trans (pow_le_pow_right₀ (by norm_num) hr)
+  have h2 := two_pow_mul_factorial_le e
+  have hpos : (0 : ℝ) < ((e + 1 : ℕ) : ℝ) ^ (e + 1) := by positivity
+  rw [mul_div_assoc', div_le_one hpos]
+  calc (4 / π) ^ r * ((e + 1).factorial : ℝ) ≤ 2 ^ e * (e + 1).factorial := by gcongr
+    _ ≤ _ := by push_cast; exact h2
 
 variable (K) in
 /-- At most `n^d` ideals of `𝓞_K` have norm `n ≥ 1` (each contains `n 𝓞_K` and is
