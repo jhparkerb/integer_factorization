@@ -309,20 +309,159 @@ lemma dens_tform (a b : ℤ) (W k : ℕ) (hb : b ≠ 0) (x : ℝ) :
     · rw [abs_of_pos h, show x - c * -(W : ℝ) = x + c * W by ring]
   simp only [dens]; rw [key, habs]; ring
 
+instance (W k : ℕ) : SigmaFinite (boxMeasure W k) := by unfold boxMeasure; infer_instance
+
+lemma lintegral_affine (α c : ℝ) (hα : α ≠ 0) (g : ℝ → ENNReal) (hg : Measurable g) :
+    ∫⁻ y, g (c + α * y) = ENNReal.ofReal |α⁻¹| * ∫⁻ x, g x := by
+  have h1 : ∫⁻ y, g (c + α * y) = ∫⁻ x, g (c + x) ∂(Measure.map (α * ·) volume) := by
+    rw [lintegral_map (f := fun x => g (c + x)) (hg.comp (measurable_const_add c))
+      (measurable_const_mul α)]
+  rw [h1, Real.map_volume_mul_left hα, lintegral_smul_measure, lintegral_add_left_eq_self,
+    smul_eq_mul]
+
+lemma lintegral_Icc_dens (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W) (x : ℝ) :
+    ∫⁻ t in Icc (-(W : ℝ)) W, ENNReal.ofReal (dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a)) =
+      ENNReal.ofReal (2 * W * |(a : ℝ)| * dens a b W (k + 1) x) := by
+  have hm : Measurable (fun t : ℝ => dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a)) :=
+    (dens_measurable a b W k ha).comp
+      ((measurable_const.sub (measurable_const.mul measurable_id)).div_const _)
+  have hint : IntegrableOn (fun t : ℝ => dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a))
+      (Icc (-(W : ℝ)) W) := by
+    refine Measure.integrableOn_of_bounded (M := 1 / (2 * W * |(a : ℝ)| ^ k))
+      measure_Icc_lt_top.ne hm.aestronglyMeasurable (ae_of_all _ fun t => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (dens_nonneg _ _ _ _ _)]
+    exact dens_le_bound a b W k ha _
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => dens_nonneg _ _ _ _ _)]
+  congr 1
+  have hW' : (0 : ℝ) < W := by exact_mod_cast hW
+  have hA : (0 : ℝ) < |(a : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 ha)
+  rw [dens_tform a b W k hb x, intervalIntegral.integral_of_le (by linarith),
+    integral_Icc_eq_integral_Ioc]
+  field_simp
+
+lemma sum_cons_real (a b : ℤ) (k : ℕ) (t : ℝ) (v : Fin (k + 1) → ℝ) :
+    ∑ i, (Fin.cons t v : Fin (k + 2) → ℝ) i * (coef a b (k + 1) i : ℝ) =
+      (((-b) ^ (k + 1) : ℤ) : ℝ) * t + a * ∑ i, v i * (coef a b k i : ℝ) := by
+  rw [Fin.sum_univ_succ, Finset.mul_sum]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  congr 1
+  · simp [coef]; ring
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [coef, Fin.val_succ]
+    rw [Nat.succ_sub_succ, pow_succ]; push_cast; ring
+
 /-- Density property in integral form, by induction with Tonelli. -/
 lemma lintegral_S (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W)
     (f : ℝ → ENNReal) (hf : Measurable f) :
     ∫⁻ u, f (∑ i, u i * (coef a b k i : ℝ)) ∂(boxMeasure W k) =
       ENNReal.ofReal ((2 * W : ℝ) ^ (k + 1)) * ∫⁻ x, f x * ENNReal.ofReal (dens a b W k x) := by
-  sorry
+  have hW' : (0 : ℝ) < W := by exact_mod_cast hW
+  induction k generalizing f with
+  | zero =>
+    have hmp := measurePreserving_piUnique (fun _ : Fin 1 => volume.restrict (Icc (-(W : ℝ)) W))
+    have hS : (fun u : Fin 1 → ℝ => f (∑ i, u i * (coef a b 0 i : ℝ))) =
+        fun u => f (MeasurableEquiv.piUnique (fun _ : Fin 1 => ℝ) u) := by
+      funext u; simp [coef, MeasurableEquiv.piUnique]
+    unfold boxMeasure
+    rw [hS, hmp.lintegral_comp hf]
+    have hind : ∀ x, f x * ENNReal.ofReal (dens a b W 0 x) =
+        (Icc (-(W : ℝ)) W).indicator (fun x => f x * ENNReal.ofReal (1 / (2 * W))) x := by
+      intro x
+      by_cases hx : x ∈ Icc (-(W : ℝ)) W
+      · rw [Set.indicator_of_mem hx]; simp only [dens]; rw [if_pos (abs_le.2 hx)]
+      · rw [Set.indicator_of_notMem hx]; simp only [dens]
+        rw [if_neg (fun h => hx (abs_le.1 h))]; simp
+    simp_rw [hind]
+    rw [lintegral_indicator measurableSet_Icc, lintegral_mul_const _ hf, mul_comm, mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity)]
+    have : 1 / (2 * (W : ℝ)) * (2 * W) ^ (0 + 1) = 1 := by rw [zero_add, pow_one]; field_simp
+    rw [this, ENNReal.ofReal_one, mul_one]
+  | succ k ih =>
+    set c : ℝ := (((-b) ^ (k + 1) : ℤ) : ℝ) with hc
+    have hA : (0 : ℝ) < |(a : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 ha)
+    have hmp := measurePreserving_piFinSuccAbove
+      (fun _ : Fin (k + 2) => volume.restrict (Icc (-(W : ℝ)) W)) 0
+    have hF : Measurable (fun u : Fin (k + 2) → ℝ => f (∑ i, u i * (coef a b (k + 1) i : ℝ))) :=
+      by fun_prop
+    have h1 : ∫⁻ u, f (∑ i, u i * (coef a b (k + 1) i : ℝ)) ∂(boxMeasure W (k + 1)) =
+        ∫⁻ p : ℝ × (Fin (k + 1) → ℝ), f (c * p.1 + a * ∑ i, p.2 i * (coef a b k i : ℝ))
+          ∂((volume.restrict (Icc (-(W : ℝ)) W)).prod (boxMeasure W k)) := by
+      unfold boxMeasure
+      rw [← (MeasurePreserving.symm _ hmp).lintegral_comp hF]
+      congr 1; funext p
+      simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero,
+        Fin.consEquiv_apply]
+      rw [sum_cons_real]
+    have hG : Measurable (fun p : ℝ × (Fin (k + 1) → ℝ) =>
+        f (c * p.1 + a * ∑ i, p.2 i * (coef a b k i : ℝ))) :=
+      by fun_prop
+    rw [h1, lintegral_prod _ hG.aemeasurable]
+    have h2 : ∀ t : ℝ, ∫⁻ v, f (c * t + a * ∑ i, v i * (coef a b k i : ℝ)) ∂(boxMeasure W k) =
+        ENNReal.ofReal ((2 * W : ℝ) ^ (k + 1)) * (ENNReal.ofReal |(a : ℝ)⁻¹| *
+          ∫⁻ x, f x * ENNReal.ofReal (dens a b W k ((x - c * t) / a))) := by
+      intro t
+      rw [ih (fun y => f (c * t + a * y)) (hf.comp (measurable_const.add
+        (measurable_const.mul measurable_id)))]
+      congr 1
+      have hgm : Measurable (fun x => f x * ENNReal.ofReal (dens a b W k ((x - c * t) / a))) :=
+        hf.mul (ENNReal.measurable_ofReal.comp ((dens_measurable a b W k ha).comp
+          ((measurable_id.sub measurable_const).div_const _)))
+      rw [← lintegral_affine (a : ℝ) (c * t) (Int.cast_ne_zero.2 ha) _ hgm]
+      congr 1; funext y
+      congr 3
+      field_simp; ring
+    simp_rw [h2]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    have hjoint : Measurable (Function.uncurry fun (t x : ℝ) =>
+        f x * ENNReal.ofReal (dens a b W k ((x - c * t) / a))) :=
+      (hf.comp measurable_snd).mul (ENNReal.measurable_ofReal.comp
+        ((dens_measurable a b W k ha).comp
+          ((measurable_snd.sub (measurable_const.mul measurable_fst)).div_const _)))
+    rw [lintegral_lintegral_swap hjoint.aemeasurable]
+    have h3 : ∀ x, ∫⁻ t in Icc (-(W : ℝ)) W, f x * ENNReal.ofReal (dens a b W k ((x - c * t) / a)) =
+        ENNReal.ofReal (2 * W * |(a : ℝ)|) * (f x * ENNReal.ofReal (dens a b W (k + 1) x)) := by
+      intro x
+      have hmt : Measurable (fun t : ℝ => ENNReal.ofReal (dens a b W k ((x - c * t) / a))) :=
+        ENNReal.measurable_ofReal.comp ((dens_measurable a b W k ha).comp
+          ((measurable_const.sub (measurable_const.mul measurable_id)).div_const _))
+      rw [lintegral_const_mul _ hmt, hc, lintegral_Icc_dens a b W k ha hb hW x,
+        ENNReal.ofReal_mul (by positivity)]
+      ring
+    simp_rw [h3]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc, ← mul_assoc,
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 2
+    rw [abs_inv]; field_simp; ring
 
-/-- `q̃_k` is the density of `∑ Uᵢ aⁱ(−b)^{k−i}`. -/
 lemma density_set (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W)
     (s : Set ℝ) (hs : MeasurableSet s) :
     (volume {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧
         ∑ i, u i * (coef a b k i : ℝ) ∈ s}).toReal / (2 * W : ℝ) ^ (k + 1) =
       ∫ x in s, dens a b W k x := by
-  sorry
+  have hW' : (0 : ℝ) < W := by exact_mod_cast hW
+  set S : (Fin (k + 1) → ℝ) → ℝ := fun u => ∑ i, u i * (coef a b k i : ℝ) with hSdef
+  have hSm : Measurable S := by fun_prop
+  have hset : {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧ S u ∈ s} =
+      (Set.univ.pi fun _ => Icc (-(W : ℝ)) W) ∩ S ⁻¹' s := by
+    ext u
+    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_univ_pi, Set.mem_preimage]
+  have hvol : volume {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧ S u ∈ s} =
+      boxMeasure W k (S ⁻¹' s) := by
+    rw [hset, boxMeasure, ← Measure.restrict_pi_pi, Measure.restrict_apply (hSm hs),
+      ← volume_pi, Set.inter_comm]
+  have hl := lintegral_S a b W k ha hb hW (s.indicator 1) (measurable_one.indicator hs)
+  have h2 : ∫⁻ u, s.indicator 1 (S u) ∂(boxMeasure W k) = boxMeasure W k (S ⁻¹' s) := by
+    have : (fun u => s.indicator (1 : ℝ → ENNReal) (S u)) = (S ⁻¹' s).indicator 1 := by
+      funext u; by_cases h : S u ∈ s <;> simp [Set.indicator, h]
+    rw [this, lintegral_indicator_one (hSm hs)]
+  have h3 : ∫⁻ x, s.indicator 1 x * ENNReal.ofReal (dens a b W k x) =
+      ∫⁻ x in s, ENNReal.ofReal (dens a b W k x) := by
+    rw [← lintegral_indicator hs]; congr 1; funext x; by_cases hx : x ∈ s <;> simp [hx]
+  rw [hvol, ← h2, hl, h3, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x => dens_nonneg _ _ _ _ _)
+      (dens_measurable a b W k ha).aestronglyMeasurable]
+  field_simp
+
 
 /-! ### Second part: `|q_k − q̃_k| ≤ ε_k/(W C^k)` -/
 
