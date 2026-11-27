@@ -3236,7 +3236,8 @@ theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
     unfold Params.A0clean at h1
     have h2 := (Finset.mem_filter.1 h1).1
     unfold Params.Aalg at h2
-    have h4 := (((Finset.mem_filter.1 h2).2).2 t).1
+    have h4 : (D.astar t).1 * (C.P.Efun D.q : ℤ) ≤ (C.P.Mwed : ℤ) * ((D.anc.Δ t w : ℕ) : ℤ) :=
+      (((Finset.mem_filter.1 h2).2).2 t).1
     by_contra h0
     have h00 : D.anc.Δ t w = 0 := by omega
     rw [h00] at h4
