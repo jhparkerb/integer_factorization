@@ -1193,6 +1193,36 @@ theorem Params.stepIII_numeric : EvParams fun P => ∀ r : ℕ, r ≤ (P.J + 1) 
   rw [hexpn]
   exact stepIII_real hu hr0 hA0 hQ0 hQ hS hSK hs hT hAT
 
+theorem Params.H0_lt_B {P : Params} (hP : P.Spec) (hL : LargeN P.N) : P.H0 < P.B := by
+  have hH := (Params.expWin_bounds hP.H0_win).2
+  have hB := (Params.expWin_bounds hP.B_win).1
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hlam := hL.lam
+  have e : exp (18 * (P.Λ13h : ℝ)) =
+      exp (21 / 5 * (P.Λ13h : ℝ)) * exp (69 / 5 * (P.Λ13h : ℝ)) := by
+    rw [← exp_add]; congr 1; ring
+  have h1 : 1 ≤ exp (21 / 5 * (P.Λ13h : ℝ)) := one_le_exp (by linarith)
+  have h2 : 100 ≤ exp (69 / 5 * (P.Λ13h : ℝ)) := by
+    nlinarith [add_one_le_exp (69 / 5 * (P.Λ13h : ℝ))]
+  have : (P.H0 : ℝ) < P.B := by
+    nlinarith [mul_le_mul_of_nonneg_left h2 (le_trans zero_le_one h1)]
+  exact_mod_cast this
+
+theorem prod_primePow_dvd (n : ℕ) (e : ℕ → ℕ) (U : Finset ℕ) (hU : ∀ p ∈ U, p.Prime)
+    (h : ∀ p ∈ U, p ^ e p ∣ n) : ∏ p ∈ U, p ^ e p ∣ n := by
+  induction U using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    apply Nat.Coprime.mul_dvd_of_dvd_of_dvd
+    · apply Nat.Coprime.prod_right
+      intro p hp
+      exact Nat.Coprime.pow _ _ ((Nat.coprime_primes (hU a (Finset.mem_insert_self _ _))
+        (hU p (Finset.mem_insert_of_mem hp))).2 (fun h' => ha (by rw [h']; exact hp)))
+    · exact h a (Finset.mem_insert_self _ _)
+    · exact ih (fun p hp => hU p (Finset.mem_insert_of_mem hp))
+        (fun p hp => h p (Finset.mem_insert_of_mem hp))
+
 open Classical in
 /-- **L3.6(4) step (iii′), extraction** (`paper.txt:2157–2160`): if the product for `t` exceeds
 `K₀`, its shortest prime-power prefix (`exists_prefix_prod_gt`, ordered by primes) is a powerful
@@ -1202,7 +1232,64 @@ theorem condIII_prefix : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ t : Fin D.r, ∀ w : ℤ × ℤ, ¬ P.CondIII D t w →
       ∃ s : ℕ, P.K0 < s ∧ s ≤ P.K0 * P.H0 ∧ PowerfulNat s ∧ Nat.Coprime s D.q ∧
         s ∣ D.Δ' t w := by
-  sorry
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro g₀ g₁ D hD t w hnot
+  obtain ⟨hbase, hqp, hBq, -⟩ := hD
+  have hHB := Params.H0_lt_B hP hL
+  have hK1 : 1 ≤ P.K0 := by
+    obtain ⟨hlo, -⟩ := Params.K0_bounds hP hL
+    have hx := hL.loglog
+    have hx2 : (105 : ℝ) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := pow_le_pow_left₀ (by norm_num) hx 2
+    have h1 := add_one_le_exp (159 * log (log (P.N : ℝ)) ^ 2)
+    have : (1 : ℝ) ≤ P.K0 := by nlinarith
+    exact_mod_cast this
+  unfold Params.CondIII at hnot
+  push_neg at hnot
+  have hTmem : ∀ p ∈ (D.Δ' t w).primeFactors.filter
+      (fun p => p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p),
+      p.Prime ∧ p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p := by
+    intro p hp
+    obtain ⟨h1, h2, h3⟩ := Finset.mem_filter.1 hp
+    exact ⟨Nat.prime_of_mem_primeFactors h1, h2, h3⟩
+  have he2 : ∀ p ∈ (D.Δ' t w).primeFactors.filter
+      (fun p => p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p), 2 ≤ P.eH0 p := by
+    intro p hp
+    obtain ⟨hpp, h2, h3⟩ := hTmem p hp
+    have hH2 : 2 ≤ P.H0 := le_trans (by have := hpp.two_le; nlinarith) h2
+    unfold Params.eH0
+    exact Nat.le_findGreatest hH2 h2
+  have hw : ∀ p ∈ (D.Δ' t w).primeFactors.filter
+      (fun p => p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p),
+      p ^ min ((D.Δ' t w).factorization p) (P.eH0 p) ≤ P.H0 := by
+    intro p hp
+    obtain ⟨hpp, h2, h3⟩ := hTmem p hp
+    have hH2 : 2 ≤ P.H0 := le_trans (by have := hpp.two_le; nlinarith) h2
+    have hspec : (fun e => p ^ e ≤ P.H0) (Nat.findGreatest (fun e => p ^ e ≤ P.H0) P.H0) :=
+      Nat.findGreatest_spec (P := fun e => p ^ e ≤ P.H0) hH2 h2
+    have h4 : p ^ P.eH0 p ≤ P.H0 := by unfold Params.eH0; exact hspec
+    exact le_trans (Nat.pow_le_pow_right hpp.pos (min_le_right _ _)) h4
+  obtain ⟨U, hUT, hU1, hU2⟩ := exists_prefix_prod_gt _
+    (fun p => p ^ min ((D.Δ' t w).factorization p) (P.eH0 p)) P.K0 P.H0 hK1 hw hnot
+  refine ⟨∏ p ∈ U, p ^ min ((D.Δ' t w).factorization p) (P.eH0 p), hU1, hU2, ?_, ?_, ?_⟩
+  · intro l hl hdvd
+    obtain ⟨p, hpU, hlp⟩ := (Prime.dvd_finset_prod_iff hl.prime _).1 hdvd
+    obtain ⟨hpp, h2, h3⟩ := hTmem p (hUT hpU)
+    have hlp' : l ∣ p := hl.dvd_of_dvd_pow hlp
+    have hl_eq : l = p := (Nat.prime_dvd_prime_iff_eq hl hpp).1 hlp'
+    subst hl_eq
+    have hm : 2 ≤ min ((D.Δ' t w).factorization l) (P.eH0 l) := le_min h3 (he2 l (hUT hpU))
+    exact (pow_dvd_pow l hm).trans
+      (Finset.dvd_prod_of_mem (fun p => p ^ min ((D.Δ' t w).factorization p) (P.eH0 p)) hpU)
+  · apply Nat.Coprime.prod_left
+    intro p hpU
+    obtain ⟨hpp, h2, h3⟩ := hTmem p (hUT hpU)
+    have hle : p ≤ P.H0 := le_trans (Nat.le_self_pow two_ne_zero p) h2
+    have hne : p ≠ D.q := by omega
+    exact Nat.Coprime.pow_left _ ((Nat.coprime_primes hpp hqp).2 hne)
+  · apply prod_primePow_dvd
+    · intro p hp; exact (hTmem p (hUT hp)).1
+    · intro p hp
+      exact (pow_dvd_pow p (min_le_left _ _)).trans (Nat.ordProj_dvd _ _)
 
 open Classical in
 /-- **L3.6(4) step (iii′), one index `t`** (`paper.txt:2157–2165`): by `condIII_prefix` a failing
