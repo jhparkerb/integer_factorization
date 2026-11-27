@@ -276,7 +276,7 @@ theorem var_cross_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       (div_nonneg (sq_nonneg _) hq0.le))
     (fun w hw w' hw' hc => by
       rw [mul_one]
-      have h1 := hpair q s hs w hw w' hw' hc.1 hc.2.1 hc.2.2
+      have h1 := hpair q s hs w hw w' hw' hc.1 hc.2.1
       have h2 := hcomp q s hs w hw w' hw'
       have hν := P.nuB_nonneg q s w
       calc _ ≤ (log (P.N : ℝ)) ^ 4 * ((P.subBlock s).card : ℝ) * (P.nuB q s w * P.nuB q s w' /

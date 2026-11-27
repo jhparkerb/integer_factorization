@@ -10,15 +10,57 @@ namespace IntegerFactorization
 open Real
 open Classical
 
+/-- The numerics of `mu_card_round_sharp`: `T (E/8+1)(252 E e^{−29t²} + 1) ≤ E² e^{−28t²}` for
+`T ≤ e^{5t}`, `E ≥ e^{1000 t²}`, `t ≥ 105`. -/
+theorem mcr_numeric_sharp {E T t : ℝ} (hE : 1000 ≤ E) (hT0 : 0 ≤ T) (hTe : T ≤ exp (5 * t))
+    (hEe : exp (1000 * t ^ 2) ≤ E) (ht : 105 ≤ t) :
+    T * ((E / 8 + 1) * (12 * E * (21 * exp (-29 * t ^ 2)) + 1)) ≤
+      E ^ 2 * exp (-28 * t ^ 2) := by
+  have hE0 : 0 ≤ E := by linarith
+  have ht2 : (11025 : ℝ) ≤ t ^ 2 := by nlinarith
+  have hx := exp_pos (-28 * t ^ 2)
+  have h1 : T * exp (-29 * t ^ 2) ≤ exp (-28 * t ^ 2) / 200 := by
+    have a : exp (5 * t) * exp (-29 * t ^ 2) = exp (-28 * t ^ 2) * exp (5 * t - t ^ 2) := by
+      rw [← exp_add, ← exp_add]; congr 1; ring
+    have b : exp (5 * t - t ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+    have c := mul_le_mul_of_nonneg_right hTe (exp_pos (-29 * t ^ 2)).le
+    have d := mul_le_mul_of_nonneg_left b hx.le
+    linarith
+  have h2 : T ≤ E * exp (-28 * t ^ 2) / 700 := by
+    have a : exp (1000 * t ^ 2) = exp (5 * t) * exp (972 * t ^ 2 - 5 * t) * exp (28 * t ^ 2) := by
+      rw [← exp_add, ← exp_add]; congr 1; ring
+    have b : (700 : ℝ) ≤ exp (972 * t ^ 2 - 5 * t) := by
+      have := add_one_le_exp (972 * t ^ 2 - 5 * t)
+      nlinarith
+    have c : exp (28 * t ^ 2) * exp (-28 * t ^ 2) = 1 := by rw [← exp_add]; norm_num
+    have d : 700 * exp (5 * t) ≤ exp (5 * t) * exp (972 * t ^ 2 - 5 * t) :=
+      by nlinarith [exp_pos (5 * t)]
+    have e1 : exp (1000 * t ^ 2) * exp (-28 * t ^ 2) =
+        exp (5 * t) * exp (972 * t ^ 2 - 5 * t) := by
+      rw [a, mul_assoc, mul_assoc, c, mul_one]
+    have f := mul_le_mul_of_nonneg_right hEe hx.le
+    rw [e1] at f
+    have g : 700 * T ≤ E * exp (-28 * t ^ 2) := by nlinarith
+    linarith
+  have h8 : E / 8 + 1 ≤ E / 7 := by linarith
+  have s1 : (E / 8 + 1) * (12 * E * (21 * exp (-29 * t ^ 2)) + 1) ≤
+      (E / 7) * (12 * E * (21 * exp (-29 * t ^ 2)) + 1) :=
+    mul_le_mul_of_nonneg_right h8 (by have := mul_nonneg hE0 (exp_pos (-29 * t ^ 2)).le; linarith)
+  have s2 := mul_le_mul_of_nonneg_left s1 hT0
+  have a : E ^ 2 * (T * exp (-29 * t ^ 2)) ≤ E ^ 2 * (exp (-28 * t ^ 2) / 200) :=
+    mul_le_mul_of_nonneg_left h1 (sq_nonneg E)
+  have b : E * T ≤ E * (E * exp (-28 * t ^ 2) / 700) := mul_le_mul_of_nonneg_left h2 hE0
+  nlinarith
+
 open Classical in
-/-- **L4.3 sub-step (rounding boundary)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
+/-- **L4.3 sub-step (rounding boundary, sharp)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
 tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
 `O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
 `u₀(·, B)` and `ℓ*(·, B)` are separated, so only a strip of `≪ M_G^{-1}E²` pairs meets one.) -/
-theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem mu_card_round_sharp : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ =>
         ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w).card : ℝ) ≤
-      (P.Efun q : ℝ) ^ 2 / 1000 := by
+      (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
   classical
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP q s hs
@@ -246,10 +288,14 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     nlinarith only [hlq0, hE1, hlam2, sq_nonneg P.llN, ht105, sq_nonneg P.llN, hL.llN_ge,
         hL.lam, hL.lamloglog]
   -- the union bound
+  have hEexp2 : exp (1000 * P.llN ^ 2) ≤ (P.Efun q : ℝ) := by
+    rw [← Real.le_log_iff_exp_le hEpos]
+    have hlq0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg (by exact_mod_cast hqp.one_lt.le)
+    nlinarith only [hlq0, hE1, hlam2, sq_nonneg P.llN, ht105]
   have hmain : ∀ Bad : Finset (ℤ × ℤ), Bad ⊆ (P.thresholds P.J).biUnion
       (fun θ : ℚ => (P.Bq q).filter fun w : ℤ × ℤ =>
         |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q)| ≤ δ) →
-      (Bad.card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 / 1000 := by
+      (Bad.card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
     intro Bad hB
     have h1 : (Bad.card : ℝ) ≤ (((P.thresholds P.J).biUnion
       (fun θ : ℚ => (P.Bq q).filter fun w : ℤ × ℤ =>
@@ -273,12 +319,28 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
     rw [Finset.sum_const, nsmul_eq_mul] at h3
     refine (h1.trans (h2.trans h3)).trans ?_
     rw [hδ]
-    exact Params.mcr_numeric hE0 (Nat.cast_nonneg _) hTle hEexp ht105
+    exact mcr_numeric_sharp hE0 (Nat.cast_nonneg _) hTle hEexp2 ht105
   refine hmain _ ?_
   intro w hw
   obtain ⟨hwB, hnot⟩ := Finset.mem_filter.1 hw
   obtain ⟨θ, hθ, hθd⟩ := hbadthr w hwB hnot
   exact Finset.mem_biUnion.2 ⟨θ, hθ, Finset.mem_filter.2 ⟨hwB, hθd⟩⟩
+
+open Classical in
+/-- **L4.3 sub-step (rounding boundary)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
+tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
+`E²/1000` (the weak form of `mu_card_round_sharp`). -/
+theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (((P.Bq q).filter fun w : ℤ × ℤ =>
+        ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+  refine (mu_card_round_sharp.and Params.evLargeN).mono fun P hP ⟨hsh, hL⟩ => ?_
+  intro q s hs
+  refine (hsh q s hs).trans ?_
+  have h1 : exp (-28 * P.llN ^ 2) ≤ 1 / 100000 :=
+    exp_le_inv_1e5 (by linarith only [hL.llN_sq])
+  have h2 := mul_le_mul_of_nonneg_left h1 (sq_nonneg (P.Efun q : ℝ))
+  linarith [sq_nonneg (P.Efun q : ℝ)]
 
 /-- **L4.3 sub-step (`|B*_{q₀}|`)** (PDF p. 33): `B*_{q₀}` is `B_{q₀}`
 (`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues

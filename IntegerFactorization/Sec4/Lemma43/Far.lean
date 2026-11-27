@@ -595,7 +595,7 @@ with `u' = 2` and modulus `D`, `H = 2D⌊T_min/2⌋`, `6Dz₀/H = 3z₀/⌊T_min
 continuity of `ν`. -/
 theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
-      w' ≠ w → pairD q w w' < P.Dmin q → ∀ σ : ℤ, (σ = 1 ∨ σ = -1) →
+      w' ≠ w → ∀ σ : ℤ, (σ = 1 ∨ σ = -1) →
       ∀ g ∈ P.subBlock s, (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 →
       ∑ t ∈ Finset.range (2 * (P.Tmin q / 2) + 1),
           (wt (P.tbar q s w).2 (P.tbar q s w).1
@@ -609,7 +609,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
-  refine ⟨max N₁ (max N₂ N₃), fun P hP hN q s hs w hw w' hw' hcr hne hDm σ hσ g hg hv => ?_⟩
+  refine ⟨max N₁ (max N₂ N₃), fun P hP hN q s hs w hw w' hw' hcr hne σ hσ g hg hv => ?_⟩
   have hL := h3 P hP (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN))
   have hap := h1 P hP (le_trans (le_max_left _ _) hN)
   have hcont := h2 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN))
@@ -1232,14 +1232,13 @@ the lines `(g₀ + a₂ t, g₁ + b₂ t)` gives `E_I[1_{I∖I_bdry} Y_{a₁}Y_{
 `pair_of_AP`). -/
 theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, w' ≠ w → (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
-      pairD q w w' < P.Dmin q →
       ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g ≤
         (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuB q s w * P.nuB q s w' / q) := by
   classical
   have H := ((pair_AP_small hC).and (rho_total hC)).and ((mu_step_nu hC).and Params.evLargeN)
   refine H.mono fun P hP hH => ?_
   obtain ⟨⟨hAP, hrho⟩, hnu, hL⟩ := hH
-  intro q s hs w hw w' hw' hne hcr hDm
+  intro q s hs w hw w' hw' hne hcr
   have hs0 := hs
   obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs0
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
@@ -1248,7 +1247,7 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     (9 * Real.log ((P.tbar q s w).2 : ℕ)) ^ 2) with hC'
   have hC0 : 0 ≤ C := by rw [hC']; positivity
   have hSfin := pair_of_AP hP hL hs0 hw hw' hcr C hC0
-    (fun σ hσ g hg hv => hAP q s hs0 w hw w' hw' hcr hne hDm σ hσ g hg hv) (hrho q s hs0 w' hw')
+    (fun σ hσ g hg hv => hAP q s hs0 w hw w' hw' hcr hne σ hσ g hg hv) (hrho q s hs0 w' hw')
     (hnu q s hs0 w' hw')
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
