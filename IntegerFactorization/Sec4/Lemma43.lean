@@ -1238,6 +1238,68 @@ theorem Yab_window_lower {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : ℤ × 
   have : (z0 : ℤ) + (m : ℤ) * ((k : ℤ) - R) = zab g0 c q w + m * k := by rw [hz]; ring
   rw [this]
 
+/-- The sum of `w̃` over a symmetric window of the progression `z₀ + m t` is the sum of `Y_{a,b}`
+along the valid second coordinates `c + q k`, `0 ≤ k ≤ 2R`. -/
+theorem Yab_window_eq {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : ℤ × ℤ} {g0 c R m z0 : ℕ}
+    (hg0 : ¬ q ∣ g0) (hb : ¬ (q : ℤ) ∣ w.2) (hm : w.1 = (m : ℤ))
+    (hc : (q : ℤ) ∣ w.1 * c - w.2 * g0)
+    (hz : (z0 : ℤ) = zab g0 c q w + m * R) :
+    ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+        (wt (P.tbar q s w).2 (P.tbar q s w).1 ((z0 : ℤ) + m * t) : ℝ) =
+      ∑ k ∈ Finset.range (2 * R + 1), P.Yab q s w (g0, c + q * k) := by
+  classical
+  have hq0 : 0 < q := hqp.pos
+  have hqne : (q : ℤ) ≠ 0 := by exact_mod_cast hq0.ne'
+  have hqz := Nat.prime_iff_prime_int.1 hqp
+  have hY : ∀ k : ℕ, P.Yab q s w (g0, c + q * k) =
+      (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g0 c q w + m * k) : ℝ) := by
+    intro k
+    have hcq : ¬ q ∣ c := by
+      intro h
+      have h1 : (q : ℤ) ∣ (c : ℤ) := Int.natCast_dvd_natCast.2 h
+      have h2 : (q : ℤ) ∣ w.2 * g0 := by
+        have := dvd_sub (dvd_mul_of_dvd_right h1 w.1) hc
+        have e : w.1 * c - (w.1 * c - w.2 * g0) = w.2 * g0 := by ring
+        rwa [e] at this
+      rcases hqz.dvd_or_dvd h2 with h3 | h3
+      · exact hb h3
+      · exact hg0 (Int.natCast_dvd_natCast.1 h3)
+    have hc1 : ¬ q ∣ g0 * (c + q * k) := by
+      intro h
+      rcases (Nat.Prime.dvd_mul hqp).1 h with h1 | h1
+      · exact hg0 h1
+      · exact hcq ((Nat.dvd_add_left (dvd_mul_right q k)).1 h1)
+    have hc2 : (q : ℤ) ∣ w.1 * ((c + q * k : ℕ) : ℤ) - w.2 * g0 := by
+      have e : w.1 * ((c + q * k : ℕ) : ℤ) - w.2 * g0 =
+          (w.1 * c - w.2 * g0) + (q : ℤ) * (w.1 * k) := by
+        push_cast; ring
+      rw [e]; exact dvd_add hc (dvd_mul_right _ _)
+    have hzab : zab g0 (c + q * k) q w = zab g0 c q w + m * k := by
+      have e : w.1 * ((c + q * k : ℕ) : ℤ) - w.2 * g0 =
+          (w.1 * c - w.2 * g0) + (w.1 * k) * q := by
+        push_cast; ring
+      unfold zab
+      rw [e, Int.add_mul_ediv_right _ _ hqne, hm]
+    unfold Yab
+    split_ifs with h
+    · show (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g0 (c + q * k) q w) : ℝ) = _
+      rw [hzab]
+    · exact (h ⟨hc1, hc2⟩).elim
+  have hIcc : Finset.Icc (-(R : ℤ)) R =
+      (Finset.range (2 * R + 1)).image (fun k : ℕ => (k : ℤ) - R) := by
+    ext t
+    simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨(t + R).toNat, by omega, by omega⟩
+    · rintro ⟨k, hk, rfl⟩
+      omega
+  rw [hIcc, Finset.sum_image (by intro x _ y _ h; simpa using h)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [hY k]
+  have : (z0 : ℤ) + (m : ℤ) * ((k : ℤ) - R) = zab g0 c q w + m * k := by rw [hz]; ring
+  rw [this]
+
 end Params
 
 open Classical in
