@@ -4,6 +4,7 @@ import IntegerFactorization.Model.Compile.PassKit
 import IntegerFactorization.Model.Compile.FramePass
 import IntegerFactorization.Model.Compile.ArrayPass
 import IntegerFactorization.Model.Compile.PopPass
+import IntegerFactorization.Model.Compile.OutPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -502,7 +503,7 @@ theorem exists_outCode : ∃ (code : Code A) (C : ℕ),
     ∀ (fr : Frame) (c : MCfg A), Rep A [] fr c →
       Sp A code c (fun c' => c'.stk .out = (encodeOut (fr.getAr 0)).map Sym.o)
         (C * (fr.size + 1)) (C * (fr.size + 1)) := by
-  sorry
+  exact exists_out_bound
 
 end Compile
 
