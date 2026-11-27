@@ -5917,9 +5917,12 @@ theorem close_lap_alg {P e0 eL K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε
   nlinarith only [hP, hc, hεε, mul_le_mul_of_nonneg_left hb hε0, hε0]
 
 /-- Pure algebra for the Lap transfer of the `E_sk` bound. `P = E_Lap`, `e0 = E₀`,
-`K = L_N(1/3,−0.80)ν₁ν₂`. -/
+`K = L_N(1/3,−0.80)ν₁ν₂`.
+Generalised (2026-11-27, `he0` weakened from `e0 ≤ K + 3ε` to `e0 ≤ K + 6ε`, as the owner changed
+the additive constant of `lemma_4_4_1_P0_esk` to `6ε`) — deviates from the original statement;
+can be undone. -/
 theorem esk_lap_alg_add {P e0 K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
-    (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 3 * ε) :
+    (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 6 * ε) :
     P ≤ K + 30 * ε := by
   by_cases hK1 : 1 ≤ K
   · linarith only [hP1, hK1, hε0]
@@ -7129,22 +7132,189 @@ theorem lemma_4_4_1_P0_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
       (C.E0 (C.sliceS D) (fun c => C.gU D w₂ (C.f c w₂.1 w₂.2)) *
         C.E0 (C.sliceO D) (fun c => C.gV D w₂ (C.f c w₂.1 w₂.2))) by ring]
 
+/-! ### The `E_sk` bound: reduction to the two one-sided shifts -/
+
+open Classical in
+/-- **`E_sk`, `E_2` part (`O` side)** (PDF p. 37; sorried sub-lemma): the one-sided average over
+`U_O` of `g_V(f(a₁)) 1[∃ p ∈ P_bad(a₁, Y_forb; y_{2,a₁}), p ∣ f(a₁)]`.
+Lemma 3.6(3) along the box shift of an AP-admissible partner `a₂` (`ap_pt`, `u′ =
+⌈0.52Λ_{2/3}/ln(y_{2,a₁}/2)⌉ + 4`, `Y_forb(a₁) ≤ N^{J²+J}`, `a₁ ≥ ¾E_q > √y(j)`) bounds the window
+averages by `(3(u′+1) ln y)^{u′} L_N(1/3,−0.93) ν(z₀) ≤ L_N(1/3,−0.89) ν₂(a₁)`; `box_window` as in
+`close_pt` and the tail `P₀(B̃ ∖ B̃_mid) ≤ ε` give the additive error. -/
+theorem lemma_4_4_1_esk_O (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
+      C.E0 (C.sliceO D) (fun c =>
+          if ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned2 D w).2, (p : ℤ) ∣ C.f c w.1 w.2
+          then C.gV D w (C.f c w.1 w.2) else 0) ≤
+        L13 P.N (-0.85) * C.ν2 D w + 2 * L13 P.N (-5) := by
+  sorry
+
+open Classical in
+/-- **`E_sk`, `E_1 ∨ E_3` part (`S` side, conditioned on `c̃_O`)** (PDF p. 37; sorried
+sub-lemma): for fixed `c̃_O ∈ U_O ∩ B̃_mid` the product `Y_cross(c̃_O)` of the primes of `(B, y(j)]`
+dividing `f_{c̃_O}(a₁)` is `≤ N`, so `E_1 ∨ E_3` is the event `∃ p ∈ P_bad(a₁, Y_forb Y_cross;
+y_{1,a₁}), p ∣ f_{c̃_S}(a₁)/q` on the support of `g_U` (`p ≠ q`, `g_U = 0` if a prime `> y_{1,a₁}`
+divides the argument), with `Y_forb Y_cross ≤ N^{J²+2J}`. Lemma 3.6(3) along the `U_S`-box shift of
+an AP-admissible partner gives the window bound `L_N(1/3,−0.89) ν₁(a₁)`, and then the average over
+`c̃_O` against `g_V` gives `ν₂(a₁)(1 + 4e^{−27(ln ln N)²})`. -/
+theorem lemma_4_4_1_esk_SX (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
+      C.E2 (C.sliceS D) (C.sliceO D) (fun cS cO =>
+          if (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+                (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨
+              (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
+                (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
+          then C.Xa D w cS cO else 0) ≤
+        L13 P.N (-0.85) * C.νν D w + 4 * L13 P.N (-5) := by
+  sorry
+
+/-- Pure arithmetic of the `E_sk` assembly: `S + a·o ≤ K ν + 6ε` from `S ≤ L ν + 4ε`,
+`o ≤ L ν₂ + 2ε`, `a ≤ min(1, (1+4x)ν₁)` and `(2 + 4x) L ≤ K`. -/
+theorem esk_asm_alg {S a o L K ν₁ ν₂ ε x : ℝ} (hx : x ≤ 1 / 100) (hε : 0 ≤ ε)
+    (hL : 0 ≤ L) (hν₁ : 0 ≤ ν₁) (hν₂ : 0 ≤ ν₂) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (ha : a ≤ (1 + 4 * x) * ν₁) (hS : S ≤ L * (ν₁ * ν₂) + 4 * ε)
+    (ho : o ≤ L * ν₂ + 2 * ε) (hK : 3 * L ≤ K) : S + a * o ≤ K * (ν₁ * ν₂) + 6 * ε := by
+  have h1 : a * o ≤ a * (L * ν₂) + a * (2 * ε) := by
+    have := mul_le_mul_of_nonneg_left ho ha0
+    linarith only [this]
+  have h2 : a * (L * ν₂) ≤ (1 + 4 * x) * ν₁ * (L * ν₂) :=
+    mul_le_mul_of_nonneg_right ha (mul_nonneg hL hν₂)
+  have h3 : a * (2 * ε) ≤ 2 * ε := by
+    have := mul_le_mul_of_nonneg_right ha1 (show (0 : ℝ) ≤ 2 * ε by linarith only [hε])
+    linarith only [this]
+  have hLνν : 0 ≤ L * (ν₁ * ν₂) := mul_nonneg hL (mul_nonneg hν₁ hν₂)
+  have h4 : (1 + 4 * x) * ν₁ * (L * ν₂) ≤ 2 * (L * (ν₁ * ν₂)) := by
+    have : (1 + 4 * x) * ν₁ * (L * ν₂) = (1 + 4 * x) * (L * (ν₁ * ν₂)) := by ring
+    rw [this]
+    nlinarith only [hLνν, hx]
+  have h5 : 3 * (L * (ν₁ * ν₂)) ≤ K * (ν₁ * ν₂) := by
+    have := mul_le_mul_of_nonneg_right hK (mul_nonneg hν₁ hν₂)
+    linarith only [this]
+  linarith only [h1, h2, h3, h4, h5, hS]
+
+open Classical in
+/-- Pointwise: `1_{E_sk} X_a ≤ 1_{E_1 ∨ E_3} X_a + g_U(f_S(a)) · 1_{E_2} g_V(f_O(a))`. -/
+theorem PolyCtx.esk_le (C : PolyCtx) (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec)
+    (hU : ∀ m, C.gU D w m ∈ Set.Icc (0 : ℝ) 1) (hV : ∀ n, C.gV D w n ∈ Set.Icc (0 : ℝ) 1) :
+    (if C.Esk D w cS cO then C.Xa D w cS cO else 0) ≤
+      (if (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+                (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨
+              (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
+                (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
+          then C.Xa D w cS cO else 0) +
+        C.gU D w (C.f cS w.1 w.2) *
+          (if ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned2 D w).2,
+              (p : ℤ) ∣ C.f cO w.1 w.2 then C.gV D w (C.f cO w.1 w.2) else 0) := by
+  have hX := C.Xa_nonneg D w cS cO
+  have hXe := C.Xa_eq_gUV D w cS cO
+  have hg1 := (hU (C.f cS w.1 w.2)).1
+  have hg2 := (hV (C.f cO w.1 w.2)).1
+  have hB : 0 ≤ C.gU D w (C.f cS w.1 w.2) * C.gV D w (C.f cO w.1 w.2) := mul_nonneg hg1 hg2
+  unfold PolyCtx.Esk
+  by_cases h1 : (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+      (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨ (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
+        (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
+  · have hE : (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+        (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨ (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w)
+          (C.tuned2 D w).2, (p : ℤ) ∣ C.f cO w.1 w.2) ∨ ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧
+            p ≤ C.P.ycap D.j ∧ (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2 := by
+      rcases h1 with h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inr h)
+    rw [if_pos hE, if_pos h1]
+    split_ifs
+    · linarith only [hX, hB, hXe, hg1]
+    · linarith only [hX, hB, hXe, hg1]
+  · by_cases h2 : ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned2 D w).2,
+        (p : ℤ) ∣ C.f cO w.1 w.2
+    · have hE : (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+          (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨ (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w)
+            (C.tuned2 D w).2, (p : ℤ) ∣ C.f cO w.1 w.2) ∨ ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧
+              p ≤ C.P.ycap D.j ∧ (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2 :=
+        Or.inr (Or.inl h2)
+      rw [if_pos hE, if_neg h1, if_pos h2]
+      linarith only [hXe]
+    · have hE : ¬ ((∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+          (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨ (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w)
+            (C.tuned2 D w).2, (p : ℤ) ∣ C.f cO w.1 w.2) ∨ ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧
+              p ≤ C.P.ycap D.j ∧ (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2) := by
+        rintro (h | h | h)
+        · exact h1 (Or.inl h)
+        · exact h2 h
+        · exact h1 (Or.inr h)
+      rw [if_neg hE, if_neg h1, if_neg h2]
+      simp
+
 open Classical in
 /-- **L4.4(1) `P₀` part (`E_sk`)** (PDF p. 37): `a₁ ≥ (3/4)E_q > √y(j)`,
 `Y_forb(a₁)Y_cross ≤ N^{J²+2J}`, and Lemma 3.6(3) along the shift of an AP-admissible partner
 with `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 4`:
-`E[X_{a} 1_{E_sk(a)}] ≤ L_N(1/3,−0.80)ν₁ν₂(a) + 3L_N(1/3,−5)`.
+`E[X_{a} 1_{E_sk(a)}] ≤ L_N(1/3,−0.80)ν₁ν₂(a) + 6L_N(1/3,−5)`.
+(Statement changed 2026-11-27 with owner approval: the additive constant `3L_N(1/3,−5)` became
+`6L_N(1/3,−5)`; the proof gives `≈ 4.04L_N(1/3,−5)`.)
+
+Proved from `esk_O` and `esk_SX`: `1_{E_sk} ≤ 1_{E_1 ∨ E_3} + 1_{E_2}`; the `E_2` term factorizes as
+`E_{U_S}[g_U] · E_{U_O}[g_V 1_{E_2}]` with `E_{U_S}[g_U] ≤ min(1, (1+4x)ν₁)` (`P0_side`).
 
 Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
 sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
 transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. (The additive `3L_N(1/3,−5)` is the box-shift error, as in `shift_pair`.) -/
+all possible. (The additive `6L_N(1/3,−5)` is the two box-shift errors `esk_SX`, `esk_O`.) -/
 theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E2 (C.sliceS D) (C.sliceO D)
           (fun cS cO => if C.Esk D w cS cO then C.Xa D w cS cO else 0) ≤
-        L13 P.N (-0.80) * C.νν D w + 3 * L13 P.N (-5) := by
-  sorry
+        L13 P.N (-0.80) * C.νν D w + 6 * L13 P.N (-5) := by
+  refine ((lemma_4_4_1_esk_SX hC).and ((lemma_4_4_1_esk_O hC).and
+    ((lemma_4_4_1_P0_side hC).and (lemma_4_4_1_gUV.and (lemma_4_4_1_small.and
+    Params.evLargeN))))).mono ?_
+  rintro P hP ⟨hSX, hO, hside, hg, ⟨hx1, -, -⟩, hL⟩ C hCP D A hset w hw
+  subst hCP
+  obtain ⟨hgU, hgV⟩ := hg C rfl D A hset w hw
+  obtain ⟨Eq, -, -, hEq⟩ := hside C rfl D A hset
+  have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
+  have hε0 : 0 ≤ L13 C.P.N (-5) := (exp_pos _).le
+  have hL0 : 0 ≤ L13 C.P.N (-0.85) := (exp_pos _).le
+  have hΛ := hL.lam
+  have hS := hSX C rfl D A hset w hw
+  have ho := hO C rfl D A hset w hw
+  have hb : C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) ≤
+      (1 + 4 * exp (-27 * C.P.llN ^ 2)) * C.ν1 D w := (hEq w hw true).1
+  have ha01 := C.E0_mem_Icc (U := C.sliceS D) (φ := fun c => C.gU D w (C.f c w.1 w.2))
+    (fun c => hgU _)
+  set ψ : C.Vec → ℝ := fun c => if ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned2 D w).2,
+      (p : ℤ) ∣ C.f c w.1 w.2 then C.gV D w (C.f c w.1 w.2) else 0 with hψ
+  set Φ1 : C.Vec → C.Vec → ℝ := fun cS cO =>
+    if (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+          (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨
+        (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
+          (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
+    then C.Xa D w cS cO else 0 with hΦ1
+  set Φ2 : C.Vec → C.Vec → ℝ := fun cS cO => C.gU D w (C.f cS w.1 w.2) * ψ cO with hΦ2
+  have hmono : C.E2 (C.sliceS D) (C.sliceO D)
+      (fun cS cO => if C.Esk D w cS cO then C.Xa D w cS cO else 0) ≤
+      C.E2 (C.sliceS D) (C.sliceO D) (fun cS cO => Φ1 cS cO + Φ2 cS cO) :=
+    C.E2_mono fun cS _ cO _ => C.esk_le D w cS cO hgU hgV
+  rw [C.E2_add] at hmono
+  have e2 : C.E2 (C.sliceS D) (C.sliceO D) Φ2 =
+      C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) * C.E0 (C.sliceO D) ψ :=
+    C.E2_mul (C.sliceS D) (C.sliceO D) (fun c => C.gU D w (C.f c w.1 w.2)) ψ
+  rw [e2] at hmono
+  refine hmono.trans ?_
+  have hK : 3 * L13 C.P.N (-0.85) ≤ L13 C.P.N (-0.80) := by
+    have e : L13 C.P.N (-0.80) = L13 C.P.N (-0.85) * exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
+      unfold L13; rw [← exp_add]; congr 1; ring
+    have h3 : (3 : ℝ) ≤ exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
+      have := add_one_le_exp (0.05 * Lambda13 (C.P.N : ℝ))
+      linarith only [this, hΛ]
+    rw [e]
+    have := mul_le_mul_of_nonneg_left h3 hL0
+    linarith only [this]
+  have hS' : C.E2 (C.sliceS D) (C.sliceO D) Φ1 ≤ L13 C.P.N (-0.85) * (C.ν1 D w * C.ν2 D w) +
+      4 * L13 C.P.N (-5) := hS
+  have ho' := ho
+  exact esk_asm_alg hx1 hε0 hL0 (C.ν1_nonneg D w) (C.ν2_nonneg D w) ha01.1 ha01.2 hb
+    hS' ho' hK
 
 /-! #### Numerics of the depth-2 assemblies -/
 
