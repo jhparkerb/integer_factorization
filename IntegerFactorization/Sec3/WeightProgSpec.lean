@@ -687,11 +687,318 @@ theorem RP_inv (t : ℕ) (S' : Finset ℕ) :
   rintro ρ A x z hx ⟨⟨hA, h0, h1, h13⟩, h2, h7, h9⟩
   have h8 : x ≠ 0 ∧ x ≠ 1 ∧ x ≠ 13 ∧ x ≠ 2 ∧ x ≠ 7 ∧ x ≠ 9 := by omega
   unfold RP Stat Minv
-  simp only [Function.update_apply, if_neg (Ne.symm h8.1), if_neg (Ne.symm h8.2.1),
-    if_neg (Ne.symm h8.2.2.1), if_neg (Ne.symm h8.2.2.2.1), if_neg (Ne.symm h8.2.2.2.2.1),
-    if_neg (Ne.symm h8.2.2.2.2.2)]
+  simp only [Function.update_apply, ite_eq_right (Ne.symm h8.1), ite_eq_right (Ne.symm h8.2.1),
+    ite_eq_right (Ne.symm h8.2.2.1), ite_eq_right (Ne.symm h8.2.2.2.1),
+    ite_eq_right (Ne.symm h8.2.2.2.2.1), ite_eq_right (Ne.symm h8.2.2.2.2.2)]
   exact ⟨⟨hA, h0, h1, h13⟩, h2, h7, h9⟩
 
+/-- Evaluation of the test `E ≤ 4u`. -/
+theorem ev_lim (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) (.lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) =
+      if ρ 5 < 4 * ρ 1 + 1 then 1 else 0 := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [evalE, V, C, h 5 (by decide), h 1 (by decide)]
+
+theorem Minv_insert_in {S : Finset ℕ} {q : ℕ} {m : ℤ} (cx : Ctx) (hq : q ∉ S) (hin : inP cx.y q)
+    (h : Minv cx m S) : Minv cx m (insert q S) := by
+  unfold Minv at h ⊢
+  rw [MS_insert hq, ite_eq_right (not_not.2 hin), mul_one]
+  exact h
+
+theorem step_c (t : ℕ) (S S' : Finset ℕ) (hS' : S' = insert (pl cx.fac t) S)
+    (hnot : pl cx.fac t ∉ S) (hin : inP cx.y (pl cx.fac t))
+    (hbd : (cS cx.y cx.n S' : ℤ) ≤ cx.Z) :
+    Spec procs (.assign 7 (.add (V 7) (V 5)))
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t)
+      (Pf cx.Z cx.La fun ρ A => RP cx t S' ρ A ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ) ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ)) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  refine specAs cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) ?_
+  rintro ρ A hb ⟨hst, h2, ⟨h7, h8, h9⟩, h5, h4⟩
+  have hev : evalE (enc ρ A) (.add (V 7) (V 5)) = (cS cx.y cx.n S' : ℤ) := by
+    rw [show evalE (enc ρ A) (.add (V 7) (V 5)) =
+      evalE (enc ρ A) (V 7) + evalE (enc ρ A) (V 5) from rfl,
+      ev_var (by decide : 7 < NR), ev_var (by decide : 5 < NR), h7, h5, hS', cS_insert hnot,
+      ite_eq_left hin]
+    push_cast; rfl
+  rw [hev]
+  refine ⟨by rw [abs_of_nonneg (by positivity)]; exact hbd, ?_⟩
+  obtain ⟨hA, h0, h1, h13⟩ := hst
+  refine ⟨⟨⟨hA, by simp [h0], by simp [h1], by simp [h13]⟩, by simp [h2], by simp, ?_⟩,
+    by simp [h8], by simp [h5]⟩
+  simpa [hS'] using Minv_insert_in cx hnot hin h9
+
+theorem step_fac (t : ℕ) (S S' : Finset ℕ) (hS' : S' = insert (pl cx.fac t) S)
+    (hnot : pl cx.fac t ∉ S) (hin : inP cx.y (pl cx.fac t))
+    (hbd : (FS cx.y cx.u cx.n S' : ℤ) ≤ cx.Z) :
+    Spec procs (.ite (.lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) facS .skip)
+      (Pf cx.Z cx.La fun ρ A => RP cx t S' ρ A ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ) ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ))
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S')
+      (Cs cx.Z cx.La + Tfac cx) (Fb cx.Z cx.La) := by
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  have hT : Cs cx.Z cx.La ≤ Tfac cx := by unfold Tfac; omega
+  have hlim : ∀ (ρ : ℕ → ℤ) (A : List ℤ), Stat cx ρ A → ρ 5 = (cx.n.factorization
+      (pl cx.fac t) : ℤ) → evalE (enc ρ A) (.lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) =
+      if cx.n.factorization (pl cx.fac t) ≤ 4 * cx.u then 1 else 0 := by
+    rintro ρ A ⟨hA, h0, h1, h13⟩ h5
+    rw [ev_lim, h5, h1]
+    by_cases h : cx.n.factorization (pl cx.fac t) ≤ 4 * cx.u
+    · rw [ite_eq_left h, ite_eq_left (by omega)]
+    · rw [ite_eq_right h, ite_eq_right (by omega)]
+  have := specIt (procs := procs) (Z := cx.Z) (La := cx.La)
+    (Φ := fun ρ A => RP cx t S' ρ A ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ) ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ))
+    (Ψ := fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S')
+    (c := .lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) (s := facS) (t := .skip)
+    (Tb := Tfac cx) cx.Z_ge cx.La_le (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_ ?_
+  · exact this
+  · -- then-branch
+    refine @Spec.pure_pre procs _ _ _ _ _ (cx.n.factorization (pl cx.fac t) ≤ 4 * cx.u) ?_
+      fun hE => ?_
+    · rintro fr ⟨ρ, A, rfl, hb, ⟨hR', h8, h5⟩, hne⟩
+      have := hlim ρ A hR'.1 h5
+      by_contra h; rw [this, ite_eq_right h] at hne; exact hne rfl
+    · have hFS : FS cx.y cx.u cx.n S' =
+          FS cx.y cx.u cx.n S * Nat.factorial (cx.n.factorization (pl cx.fac t)) := by
+        rw [hS', FS_insert hnot, ite_eq_left ⟨hin, hE⟩]
+      refine (fac_spec (procs := procs) cx (cx.n.factorization (pl cx.fac t)) hE (RP cx t S')
+        (FS cx.y cx.u cx.n S) (by rw [← hFS]; exact hbd) (RP_inv cx t S')).mono ?_ ?_ le_rfl
+        le_rfl
+      · rintro fr ⟨ρ, A, rfl, hb, ⟨hR', h8, h5⟩, hne⟩; exact ⟨ρ, A, rfl, hb, hR', h5, h8⟩
+      · rintro fr ⟨ρ, A, rfl, hb, hR', h5, h8⟩
+        refine ⟨ρ, A, rfl, hb, hR'.1, hR'.2.1, ⟨hR'.2.2.1, ?_, hR'.2.2.2⟩⟩
+        rw [h8, hFS]
+  · -- else-branch
+    have hsk := spec_skip (procs := procs) (P := Pf cx.Z cx.La fun ρ A =>
+      (RP cx t S' ρ A ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ) ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ)) ∧
+      evalE (enc ρ A) (.lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) = 0)
+      (S := Fb cx.Z cx.La) (by rintro fr ⟨ρ, A, rfl, hb, -⟩; exact size_enc_le hb)
+    refine hsk.mono (fun _ h => h) ?_ (by omega) le_rfl
+    rintro fr ⟨ρ, A, rfl, hb, ⟨hR', h8, h5⟩, hz⟩
+    have := hlim ρ A hR'.1 h5
+    have hE : ¬ cx.n.factorization (pl cx.fac t) ≤ 4 * cx.u := by
+      intro h; rw [this, ite_eq_left h] at hz; exact one_ne_zero hz
+    refine ⟨ρ, A, rfl, hb, hR'.1, hR'.2.1, ⟨hR'.2.2.1, ?_, hR'.2.2.2⟩⟩
+    rw [h8, hS', FS_insert hnot, ite_eq_right (fun h => hE h.2), mul_one]
+
+theorem procP_spec (t : ℕ) (S S' : Finset ℕ) (hS' : S' = insert (pl cx.fac t) S)
+    (hnot : pl cx.fac t ∉ S) (hin : inP cx.y (pl cx.fac t))
+    (hbdc : (cS cx.y cx.n S' : ℤ) ≤ cx.Z) (hbdF : (FS cx.y cx.u cx.n S' : ℤ) ≤ cx.Z) :
+    Spec procs procP
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t)
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S')
+      (Cs cx.Z cx.La + (Cs cx.Z cx.La + Tfac cx)) (Fb cx.Z cx.La) :=
+  specSq (step_c cx t S S' hS' hnot hin hbdc) (step_fac cx t S S' hS' hnot hin hbdF)
+
+/-- The processing of a prime outside `P(y)`. -/
+def RO (t : ℕ) (S : Finset ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Stat cx ρ A ∧ ρ 2 = t ∧ ρ 7 = (cS cx.y cx.n S : ℤ) ∧ ρ 8 = (FS cx.y cx.u cx.n S : ℤ)
+
+theorem RO_inv (t : ℕ) (S : Finset ℕ) :
+    ∀ (ρ : ℕ → ℤ) (A : List ℤ) (x : ℕ) (z : ℤ), (x = 9 ∨ x = 10) → RO cx t S ρ A →
+      RO cx t S (Function.update ρ x z) A := by
+  rintro ρ A x z hx ⟨⟨hA, h0, h1, h13⟩, h2, h7, h8⟩
+  have h8' : x ≠ 0 ∧ x ≠ 1 ∧ x ≠ 13 ∧ x ≠ 2 ∧ x ≠ 7 ∧ x ≠ 8 := by omega
+  unfold RO Stat
+  simp only [Function.update_apply, ite_eq_right (Ne.symm h8'.1), ite_eq_right (Ne.symm h8'.2.1),
+    ite_eq_right (Ne.symm h8'.2.2.1), ite_eq_right (Ne.symm h8'.2.2.2.1),
+    ite_eq_right (Ne.symm h8'.2.2.2.2.1), ite_eq_right (Ne.symm h8'.2.2.2.2.2)]
+  exact ⟨⟨hA, h0, h1, h13⟩, h2, h7, h8⟩
+
+theorem procO_spec (t : ℕ) (ht : t < cx.K) (S S' : Finset ℕ) (hS' : S' = insert (pl cx.fac t) S)
+    (hnot : pl cx.fac t ∉ S) (hSp : ∀ q ∈ S, q.Prime) (hin : ¬ inP cx.y (pl cx.fac t)) :
+    Spec procs powS
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t)
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S') (Tpow cx)
+      (Fb cx.Z cx.La) := by
+  have hp2 : 2 ≤ pl cx.fac t := (cx.hP t ht).two_le
+  have hpB := cx.pl_lt ht
+  have hcast := cx.pl_cast ht
+  have key : ∀ a : ℤ, Spec procs powS (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧
+      Acc cx ρ S ∧ ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t ∧
+      ρ 9 = a) (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S') (Tpow cx)
+      (Fb cx.Z cx.La) := by
+    intro a
+    refine @Spec.pure_pre procs _ _ _ _ _ (Minv cx a S) (by
+      rintro fr ⟨ρ, A, rfl, hb, hst, h2, hAcc, h5, h4, h9⟩
+      rw [← h9]; exact hAcc.2.2) fun hM => ?_
+    refine (pow_spec (procs := procs) cx (RO cx t S) (pl cx.fac t)
+      (cx.n.factorization (pl cx.fac t)) a hM.1 hp2 hpB (RO_inv cx t S)).mono ?_ ?_ le_rfl le_rfl
+    · rintro fr ⟨ρ, A, rfl, hb, hst, h2, hAcc, h5, h4, h9⟩
+      exact ⟨ρ, A, rfl, hb, ⟨hst, h2, hAcc.1, hAcc.2.1⟩, hst.2.1, by rw [h4, hcast], h5, h9⟩
+    · rintro fr ⟨ρ, A, rfl, hb, hRO, h0, h4, h5, hpost⟩
+      refine ⟨ρ, A, rfl, hb, hRO.1, hRO.2.1, ?_, ?_, ?_⟩
+      · rw [hRO.2.2.1, hS', cS_insert hnot, ite_eq_right hin, add_zero]
+      · rw [hRO.2.2.2, hS', FS_insert hnot, ite_eq_right (fun h => hin h.1), mul_one]
+      · rw [hS']
+        exact minv_step cx hSp hp2 hin hnot rfl hM hpost
+  refine (Spec.of_forall key).mono ?_ (fun _ h => h) le_rfl le_rfl
+  rintro fr ⟨ρ, A, rfl, hb, h⟩
+  exact ⟨ρ 9, ρ, A, rfl, hb, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, rfl⟩
+
+/-- Processing of one new prime. -/
+def processS : Stmt :=
+  .seq (.assign 12 (.mul (.lt (V 0) (.mul (C 2) (V 4))) (.lt (V 4) (.add (V 0) (C 1)))))
+    (.ite (V 12) procP powS)
+
+/-- Time of `processS`. -/
+def Tproc (cx : Ctx) : ℕ := 2 * Cs cx.Z cx.La + (2 * Cs cx.Z cx.La + Tfac cx + Tpow cx)
+
+theorem ev_inP (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) (.mul (.lt (V 0) (.mul (C 2) (V 4))) (.lt (V 4) (.add (V 0) (C 1)))) =
+      (if ρ 0 < 2 * ρ 4 then 1 else 0) * (if ρ 4 < ρ 0 + 1 then 1 else 0) := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [evalE, V, C, h 0 (by decide), h 4 (by decide)]
+
+theorem process_spec (t : ℕ) (ht : t < cx.K) (S S' : Finset ℕ)
+    (hS' : S' = insert (pl cx.fac t) S) (hnot : pl cx.fac t ∉ S) (hSp : ∀ q ∈ S, q.Prime)
+    (hbdc : (cS cx.y cx.n S' : ℤ) ≤ cx.Z) (hbdF : (FS cx.y cx.u cx.n S' : ℤ) ≤ cx.Z) :
+    Spec procs processS
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+        ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t)
+      (Pf cx.Z cx.La fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S') (Tproc cx)
+      (Fb cx.Z cx.La) := by
+  have hc4 := Fb_le_Cs cx.Z cx.La
+  have hcast := cx.pl_cast ht
+  let Φ : (ℕ → ℤ) → List ℤ → Prop := fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S ∧
+    ρ 5 = (cx.n.factorization (pl cx.fac t) : ℤ) ∧ ρ 4 = pz cx.fac t
+  have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 12)
+    (e := .mul (.lt (V 0) (.mul (C 2) (V 4))) (.lt (V 4) (.add (V 0) (C 1)))) (Φ := Φ)
+    (Ψ := fun ρ A => Φ ρ A ∧ ρ 12 = if inP cx.y (pl cx.fac t) then 1 else 0) cx.Z_ge cx.La_le
+    (by decide) (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb hΦ
+      obtain ⟨⟨hA, h0, h1, h13⟩, h2, hAcc, h5, h4⟩ := hΦ
+      have hev : evalE (enc ρ A) (.mul (.lt (V 0) (.mul (C 2) (V 4)))
+          (.lt (V 4) (.add (V 0) (C 1)))) = if inP cx.y (pl cx.fac t) then 1 else 0 := by
+        rw [ev_inP, h0, h4, ← hcast]
+        by_cases h : inP cx.y (pl cx.fac t)
+        · rw [ite_eq_left h, ite_eq_left (by obtain ⟨a, b⟩ := h; omega),
+            ite_eq_left (by obtain ⟨a, b⟩ := h; omega)]; rfl
+        · rw [ite_eq_right h]
+          by_cases ha : (cx.y : ℤ) < 2 * (pl cx.fac t : ℤ)
+          · have hb' : ¬ ((pl cx.fac t : ℤ) < cx.y + 1) := fun hh => h ⟨by omega, by omega⟩
+            rw [ite_eq_right hb', mul_zero]
+          · rw [ite_eq_right ha, zero_mul]
+      rw [hev]
+      refine ⟨?_, ?_⟩
+      · split_ifs
+        · rw [abs_one]; exact_mod_cast (by have := cx.Z_ge; omega : 1 ≤ cx.Z)
+        · rw [abs_zero]; positivity
+      · refine ⟨⟨⟨hA, by simp [h0], by simp [h1], by simp [h13]⟩, by simp [h2], ?_,
+          by simp [h5], by simp [h4]⟩, by simp⟩
+        obtain ⟨h7, h8, h9⟩ := hAcc
+        exact ⟨by simp [h7], by simp [h8], by simpa using h9⟩)
+  have hv12 : ∀ (ρ : ℕ → ℤ) (A : List ℤ), evalE (enc ρ A) (V 12) = ρ 12 := fun ρ A => by
+    rw [show evalE (enc ρ A) (V 12) = (enc ρ A).getSc 12 from rfl, getSc_enc,
+      ite_eq_left (by decide : 12 < NR)]
+  have h2 := specIt (procs := procs) (Z := cx.Z) (La := cx.La)
+    (Φ := fun ρ A => Φ ρ A ∧ ρ 12 = if inP cx.y (pl cx.fac t) then 1 else 0)
+    (Ψ := fun ρ A => Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S') (c := V 12) (s := procP) (t := powS)
+    (Tb := 2 * Cs cx.Z cx.La + Tfac cx + Tpow cx) cx.Z_ge cx.La_le (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) ?_ ?_
+  · have := specSq h1 h2
+    refine this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl
+    unfold Tproc; omega
+  · refine @Spec.pure_pre procs _ _ _ _ _ (inP cx.y (pl cx.fac t)) ?_ fun hin => ?_
+    · rintro fr ⟨ρ, A, rfl, hb, ⟨hΦ, h12⟩, hne⟩
+      by_contra h
+      rw [hv12, h12, ite_eq_right h] at hne; exact hne rfl
+    · refine (procP_spec (procs := procs) cx t S S' hS' hnot hin hbdc hbdF).mono ?_
+        (fun _ h => h) (by unfold Tfac; omega) le_rfl
+      rintro fr ⟨ρ, A, rfl, hb, ⟨hΦ, h12⟩, hne⟩
+      exact ⟨ρ, A, rfl, hb, hΦ⟩
+  · refine @Spec.pure_pre procs _ _ _ _ _ (¬ inP cx.y (pl cx.fac t)) ?_ fun hin => ?_
+    · rintro fr ⟨ρ, A, rfl, hb, ⟨hΦ, h12⟩, hz⟩
+      intro h
+      rw [hv12, h12, ite_eq_left h] at hz; exact one_ne_zero hz
+    · refine (procO_spec (procs := procs) cx t ht S S' hS' hnot hSp hin).mono ?_
+        (fun _ h => h) (by omega) le_rfl
+      rintro fr ⟨ρ, A, rfl, hb, ⟨hΦ, h12⟩, hz⟩
+      exact ⟨ρ, A, rfl, hb, hΦ⟩
+
+
 end Proc
+
+/-! ### The outer body -/
+
+/-- `i`-th iteration: read `pᵢ`, scan all pairs, process if new. -/
+def preS : Stmt :=
+  .seq (.assign 4 (pE 2)) (.seq (.assign 5 (C 0)) (.assign 6 (C 1)))
+
+/-- The test `first ∧ E > 0`. -/
+def condP : Expr := .mul (V 6) (.lt (C 0) (V 5))
+
+/-- The body of the outer loop. -/
+def bodyS : Stmt := .seq preS (.seq innerS (.ite condP processS .skip))
+
+section Body
+
+variable (cx : Ctx) {procs : List Stmt}
+
+/-- Static facts, counter and accumulators. -/
+def Base (t : ℕ) (S : Finset ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Stat cx ρ A ∧ ρ 2 = t ∧ Acc cx ρ S
+
+theorem Base_upd (t : ℕ) (S : Finset ℕ) (ρ : ℕ → ℤ) (A : List ℤ) (x : ℕ) (z : ℤ)
+    (hx : x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 ∨ x = 10 ∨ x = 11 ∨ x = 12) (h : Base cx t S ρ A) :
+    Base cx t S (Function.update ρ x z) A := by
+  obtain ⟨⟨hA, h0, h1, h13⟩, h2, h7, h8, h9⟩ := h
+  have h8' : x ≠ 0 ∧ x ≠ 1 ∧ x ≠ 13 ∧ x ≠ 2 ∧ x ≠ 7 ∧ x ≠ 8 ∧ x ≠ 9 := by omega
+  unfold Base Stat Acc
+  simp only [Function.update_apply, ite_eq_right (Ne.symm h8'.1), ite_eq_right (Ne.symm h8'.2.1),
+    ite_eq_right (Ne.symm h8'.2.2.1), ite_eq_right (Ne.symm h8'.2.2.2.1),
+    ite_eq_right (Ne.symm h8'.2.2.2.2.1), ite_eq_right (Ne.symm h8'.2.2.2.2.2.1),
+    ite_eq_right (Ne.symm h8'.2.2.2.2.2.2)]
+  exact ⟨⟨hA, h0, h1, h13⟩, h2, h7, h8, h9⟩
+
+theorem pre_spec (t : ℕ) (ht : t < cx.K) (S : Finset ℕ) :
+    Spec procs preS (Pf cx.Z cx.La (Base cx t S)) (Pf cx.Z cx.La (PhiIn cx t S 0))
+      (3 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 4) (e := pE 2)
+    (Φ := Base cx t S) (Ψ := fun ρ A => Base cx t S ρ A ∧ ρ 4 = pz cx.fac t) hZ hL (by decide)
+    (by simp [Small, LG.Small, pE]) (by simp [Expr.nodes, pE]) (by
+      rintro ρ A hb hΦ
+      have hev : evalE (enc ρ A) (pE 2) = pz cx.fac t := by
+        have := hΦ.1.1; rw [this]
+        exact ev_pE (by decide : 2 < NR) hΦ.2.1
+      rw [hev]
+      refine ⟨?_, Base_upd cx t S ρ A 4 _ (by simp) hΦ, by simp⟩
+      rw [abs_of_nonneg (by have := cx.pz_ge ht; omega), ← cx.pl_cast ht]
+      exact cx.lt_Z (cx.pl_lt ht) (by have := cx.N0_le; omega))
+  have h2 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 5) (e := C 0)
+    (Φ := fun ρ A => Base cx t S ρ A ∧ ρ 4 = pz cx.fac t)
+    (Ψ := fun ρ A => (Base cx t S ρ A ∧ ρ 4 = pz cx.fac t) ∧ ρ 5 = 0) hZ hL (by decide)
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hΦ, h4⟩
+      have hev : evalE (enc ρ A) (C 0) = 0 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_zero]; positivity, ⟨Base_upd cx t S ρ A 5 _ (by simp) hΦ, ?_⟩, by simp⟩
+      simpa [Function.update_apply] using h4)
+  have h3 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 6) (e := C 1)
+    (Φ := fun ρ A => (Base cx t S ρ A ∧ ρ 4 = pz cx.fac t) ∧ ρ 5 = 0)
+    (Ψ := PhiIn cx t S 0) hZ hL (by decide)
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨⟨hΦ, h4⟩, h5⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ?_⟩
+      have hb' := Base_upd cx t S ρ A 6 1 (by simp) hΦ
+      obtain ⟨hst, h2, hAcc⟩ := hb'
+      refine ⟨hst, h2, hAcc, by simpa [Function.update_apply] using h4, ?_, ?_⟩
+      · simpa [Function.update_apply, sumN] using h5
+      · simp [flagTo])
+  have := specSq h1 (specSq h2 h3)
+  refine this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+end Body
 
 end IntegerFactorization.WP
