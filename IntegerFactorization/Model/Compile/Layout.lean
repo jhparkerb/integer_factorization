@@ -6,6 +6,7 @@ import IntegerFactorization.Model.Compile.ArrayPass
 import IntegerFactorization.Model.Compile.PopPass
 import IntegerFactorization.Model.Compile.OutPass
 import IntegerFactorization.Model.Compile.SkipPass
+import IntegerFactorization.Model.Compile.CallPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -369,7 +370,7 @@ theorem exists_callPreCode (args arrArgs : List ℕ) : ∃ (code : Code A) (C : 
       Sp A code c (Rep A ((encFrame A fr).reverse ++ ctx) (calleeFrame fr args arrArgs))
         (C * (fr.size + (calleeFrame fr args arrArgs).size + 1))
         (ctx.length + C * (fr.size + (calleeFrame fr args arrArgs).size + 1)) := by
-  sorry
+  exact exists_callPre_bound args arrArgs
 
 /-- After a call: extract the results from the callee's final frame `ofr`, discard it, move the
 caller frame back from `L`, and store the results. -/
