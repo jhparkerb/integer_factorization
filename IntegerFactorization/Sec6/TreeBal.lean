@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.Phase
+import IntegerFactorization.Sec6.TreeInvBase
 import IntegerFactorization.Params
 import IntegerFactorization.Sec3.Weight
 
