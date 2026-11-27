@@ -1023,10 +1023,10 @@ theorem powerful_decomp {s : ℕ} (hs : 0 < s) (h : PowerfulNat s) :
     refine Finsupp.le_def.2 fun p => ?_
     by_cases hp : p.Prime
     · by_cases hpa : p ∣ a
-      · exact le_trans (Nat.Squarefree.factorization_le_one p hsqf)
+      · exact le_trans (hsqf.natFactorization_le_one p)
           (hp.factorization_pos_of_dvd hb (hpb p hp hpa))
       · rw [Nat.factorization_eq_zero_of_not_dvd hpa]; exact Nat.zero_le _
-    · rw [Nat.factorization_eq_zero_of_non_prime _ hp]; exact Nat.zero_le _
+    · rw [Nat.factorization_eq_zero_of_not_prime _ hp]; exact Nat.zero_le _
   obtain ⟨c, hc⟩ := hadvb
   have hc0 : c ≠ 0 := by rintro rfl; simp at hc; exact hb hc
   exact ⟨a, c, Nat.pos_of_ne_zero ha, Nat.pos_of_ne_zero hc0, by rw [← hab, hc]; ring⟩
@@ -1035,7 +1035,7 @@ theorem key_ineq {x y : ℝ} (hx : 0 < x) (hxy : x < y) (h : y ^ 2 = x ^ 2 + 1) 
     1 / (y ^ 2 * y) ≤ 2 / x - 2 / y := by
   have hy : 0 < y := lt_trans hx hxy
   have e : 2 / x - 2 / y - 1 / (y ^ 2 * y) = (2 * y ^ 3 - 2 * x * y ^ 2 - x) / (x * y ^ 3) := by
-    field_simp; ring
+    field_simp
   have h1 : (2 * y ^ 3 - 2 * x * y ^ 2 - x) * (x + y) = 2 * y ^ 2 - x ^ 2 - x * y := by
     linear_combination (2 * y ^ 2) * h
   have h2 : 0 ≤ 2 * y ^ 2 - x ^ 2 - x * y := by
@@ -1579,7 +1579,7 @@ theorem condIII_prefix : EvParams fun P =>
     (fun p => p ^ min ((D.Δ' t w).factorization p) (P.eH0 p)) P.K0 P.H0 hK1 hw hnot
   refine ⟨∏ p ∈ U, p ^ min ((D.Δ' t w).factorization p) (P.eH0 p), hU1, hU2, ?_, ?_, ?_⟩
   · intro l hl hdvd
-    obtain ⟨p, hpU, hlp⟩ := (Prime.dvd_finset_prod_iff hl.prime _).1 hdvd
+    obtain ⟨p, hpU, hlp⟩ := (Prime.dvd_finsetProd_iff hl.prime _).1 hdvd
     obtain ⟨hpp, h2, h3⟩ := hTmem p (hUT hpU)
     have hlp' : l ∣ p := hl.dvd_of_dvd_pow hlp
     have hl_eq : l = p := (Nat.prime_dvd_prime_iff_eq hl hpp).1 hlp'
@@ -2058,7 +2058,7 @@ theorem condII_E3 {P : Params} {q rq : ℕ} (hq : q.Prime) (A : Finset (ℤ × �
       have hQ' : Q ∈ QQ := hQ
       have h1 := hQQbig Q hQ'
       have h2 := hQQle Q hQ'
-      exact Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨by omega, h2⟩)
+      exact Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨by show 1 ≤ ∏ p ∈ Q, p; omega, h2⟩)
     have hinj : Set.InjOn (fun Q : Finset ℕ => ∏ p ∈ Q, p) (QQ : Set (Finset ℕ)) := by
       intro Q₁ h₁ Q₂ h₂ heq
       have h₁' : Q₁ ∈ QQ := h₁
@@ -2261,6 +2261,7 @@ theorem AncestorData.Ranc_le (D : AncestorData) (N : ℕ)
   rw [Finset.card_univ, Fintype.card_fin, ← pow_mul] at this
   exact this
 
+set_option maxHeartbeats 1600000 in
 /-- Numerics of step (ii) (`paper.txt:2189–2195`), with `K_th = ⌊E_gcd / K₀⌋` and
 `W = ⌈(ln N)²⌉` (a bound for `ω(y*_t)`, `ω(R_anc)`): every one of the six exceptional sets is
 `≤ ½ e^{−39(ln ln N)²}|A₀|`. -/
@@ -2302,6 +2303,15 @@ theorem condII_numeric : EvParams fun P =>
   have hexpm1000 : exp (-1000) ≤ 1 / 1001 := by
     rw [exp_neg, one_div]; exact inv_anti₀ (by norm_num) hexp1000
   have hΛ0 : 0 < Λ := lt_of_lt_of_le (by positivity) hlam2
+  have hlamsq : 10 ^ 5 * x ^ 2 ≤ Λ := by
+    have e : (10 : ℝ) ^ 5 * (x + 1) ^ 2 = 10 ^ 5 * x ^ 2 + 10 ^ 5 * (2 * x + 1) := by ring
+    linarith
+  have hxsq : x ≤ x ^ 2 := by
+    rw [sq]
+    calc x = x * 1 := (mul_one x).symm
+      _ ≤ x * x := mul_le_mul_of_nonneg_left hx1 (by linarith)
+  have hxxl : 10 ^ 10 * x ≤ x ^ 2 := by
+    rw [sq]; exact mul_le_mul_of_nonneg_right hx0 (by linarith)
   -- `K₀`
   obtain ⟨hK0lo, hK0hi⟩ := Params.K0_bounds hP hL
   rw [← hx] at hK0lo hK0hi
@@ -2337,7 +2347,7 @@ theorem condII_numeric : EvParams fun P =>
   -- `E_gcd` from below
   have hEglo := (Params.expWin_bounds hP.Egcd_win).1
   have hexp5 : x ^ 5 / 122880 ≤ exp (x / 4) := by
-    have h := Real.pow_div_factorial_le_exp (show 0 ≤ x / 4 by linarith) 5
+    have h := Real.pow_div_factorial_le_exp (x / 4) (show 0 ≤ x / 4 by linarith) 5
     have e : (((5 : ℕ).factorial : ℕ) : ℝ) = 120 := by norm_num [Nat.factorial]
     rw [e] at h
     have e2 : (x / 4) ^ 5 / 120 = x ^ 5 / 122880 := by ring
@@ -2373,12 +2383,14 @@ theorem condII_numeric : EvParams fun P =>
       have := mul_le_mul_of_nonneg_left h' (exp_pos (P.L1qh : ℝ)).le
       linarith
     have h3 : exp (P.L1qh : ℝ) / 4 ≤ exp (P.L1qh : ℝ) / 2 - 1 := by
-      have : (4 : ℝ) ≤ exp (P.L1qh : ℝ) := by
-        have := exp_le_exp.2 (show (3 : ℝ) ≤ P.L1qh by linarith [hLqlo, hY, hx4, hx2])
-        linarith
-      linarith
-    have h4 : exp (exp (x / 4) / 2 - 4) = exp (exp (x / 4) / 2 - 1 - 3) := by congr 1; ring
-    linarith
+      have h4e : (4 : ℝ) ≤ exp (P.L1qh : ℝ) :=
+        hexp3.trans (exp_le_exp.2 (show (3 : ℝ) ≤ P.L1qh by linarith [hLqlo, hY, hx4, hx2]))
+      have key : ∀ e : ℝ, 4 ≤ e → e / 4 ≤ e / 2 - 1 := fun e he => by linarith
+      exact key _ h4e
+    have h4 : exp (exp (x / 4) / 2 - 4) = exp (exp (x / 4) / 2 - 1 - 3) := by
+      congr 1; ring
+    rw [h4]
+    exact h1.trans (h2.trans (h3.trans hEglo))
   -- `K_th = E_gcd / K₀`
   have hEgK : (P.K0 : ℝ) ≤ P.Egcd := by
     have h1 : exp (161 * x ^ 2) ≤ exp (exp (x / 4) / 2 - 4) :=
@@ -2420,7 +2432,7 @@ theorem condII_numeric : EvParams fun P =>
   have hWle : (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) ≤ 2 * exp (2 * x) := by
     have h1 := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 by positivity)
     have h2 : (log (P.N : ℝ)) ^ 2 = exp (2 * x) := by
-      rw [hlogN, ← exp_nat_mul]; congr 1; push_cast; ring
+      rw [hlogN, ← exp_nat_mul]; congr 1
     have h3 : 1 ≤ exp (2 * x) := one_le_exp (by linarith)
     linarith
   have hWge1 : (1 : ℝ) ≤ (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) := by
@@ -2479,7 +2491,7 @@ theorem condII_numeric : EvParams fun P =>
       have := mul_le_mul_of_nonneg_left hK0lo (exp_pos (-(159 * x ^ 2))).le
       nlinarith
     have h1 : Wr ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig (2 * x) (by nlinarith [hlam2, hx2, hx1])
+      have := hbig (2 * x) (by linarith [hlamsq, hxsq, hx2])
       linarith
     have h2 : Wr * (5 / 24 * Qv / P.K0) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e1 : 5 / 24 * Qv / (P.K0 : ℝ) = 5 / 24 * Qv * (1 / P.K0) := by ring
@@ -2496,17 +2508,17 @@ theorem condII_numeric : EvParams fun P =>
           exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2) := by
         rw [← exp_add]; congr 1; ring
       have e7 : exp (2 * x - 120 * x ^ 2) ≤ 1 / 1001 := by
-        refine le_trans (exp_le_exp.2 ?_) hexpm1000; nlinarith
+        refine le_trans (exp_le_exp.2 ?_) hexpm1000; linarith [hxxl, hx2]
       calc Wr * (5 / 24 * Qv / P.K0) ≤ 184 * a * exp (2 * x - 159 * x ^ 2) :=
             e4.trans (le_of_eq e5)
         _ = 184 * a * (exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2)) := by rw [e6]
         _ ≤ 184 * a * (exp (-39 * x ^ 2) * (1 / 1001)) := by gcongr
-        _ ≤ exp (-39 * x ^ 2) / 4 * a := by nlinarith [hεapos]
+        _ ≤ exp (-39 * x ^ 2) / 4 * a := by linarith [hεapos]
     have e : Wr * (1 + 5 / 24 * Qv / P.K0) = Wr + Wr * (5 / 24 * Qv / P.K0) := by ring
     rw [e]
     linarith
   · -- B2
-    have hc := hbig (161 * x ^ 2) (by nlinarith [hlam2, hx2, hx1])
+    have hc := hbig (161 * x ^ 2) (by linarith [hlamsq, hxsq, hx2])
     have h1 : (P.K0 : ℝ) + 1 ≤ 2 * exp (161 * x ^ 2) := by
       have := one_le_exp (show (0 : ℝ) ≤ 161 * x ^ 2 by positivity)
       linarith
@@ -2516,7 +2528,7 @@ theorem condII_numeric : EvParams fun P =>
       have : Kth * P.K0 ≤ P.Egcd := by rw [hKth]; exact Nat.div_mul_le_self _ _
       exact_mod_cast this
     have hA : exp Λ ≤ exp (-39 * x ^ 2) / 4 * a := by
-      have := hbig Λ (by nlinarith [hlam2, hx2, hx1])
+      have := hbig Λ (by linarith [hlamsq, hxsq, hx2])
       linarith
     have hT : (Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) *
         exp (exp 1 * (Real.log Wr + 2)) ≤ exp (-39 * x ^ 2) / 1001 := by
@@ -2529,7 +2541,7 @@ theorem condII_numeric : EvParams fun P =>
           exp (-39 * x ^ 2) * exp (-(x ^ 2) + 6 * x + 9) := by
         rw [← exp_add, ← exp_add]; congr 1; ring
       have h5 : exp (-(x ^ 2) + 6 * x + 9) ≤ 1 / 1001 := by
-        refine le_trans (exp_le_exp.2 ?_) hexpm1000; nlinarith
+        refine le_trans (exp_le_exp.2 ?_) hexpm1000; linarith [hxxl, hx2]
       have h6 := mul_le_mul_of_nonneg_left h5 hε0.le
       calc _ ≤ exp (-(40 * x ^ 2)) * exp (6 * x + 9) := h3
         _ = exp (-39 * x ^ 2) * exp (-(x ^ 2) + 6 * x + 9) := h4
@@ -2539,7 +2551,7 @@ theorem condII_numeric : EvParams fun P =>
         exp (exp 1 * (Real.log Wr + 2))) ≤ exp (-39 * x ^ 2) / 4 * a := by
       have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
       have := mul_le_mul e2 hT (by positivity) (by positivity)
-      nlinarith [hεapos]
+      linarith [hεapos]
     linarith [hnat, hEgΛ, hA, hB]
 
 open Classical in
@@ -2658,7 +2670,7 @@ theorem condII_fail_card_le : EvParams fun P =>
     -- `4 r² ≤ ln N`
     have h4 : 4 * (D.r : ℝ) ^ 2 ≤ log (P.N : ℝ) := by
       have hx : 0 < log (log (P.N : ℝ)) := by linarith
-      have h3 := Real.pow_div_factorial_le_exp hx.le 3
+      have h3 := Real.pow_div_factorial_le_exp _ hx.le 3
       rw [Real.exp_log (by linarith)] at h3
       have hr0 : (0 : ℝ) ≤ D.r := Nat.cast_nonneg _
       have hr2 : (D.r : ℝ) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := pow_le_pow_left₀ hr0 hr 2
@@ -2751,7 +2763,7 @@ theorem condII_fail_card_le : EvParams fun P =>
   -- `ystar`
   have e1y := condII_E1 hqp A hAsub (fun w => D.Δ' t w) H1 H3 (D.ystar t) P.K0 W hy0
     (by omega) hWy
-  have e2y := condII_E2 hqp A (fun w => D.Δ' t w) H2 H3 (D.ystar t) P.K0 P.eH0 hbigH
+  have e2y := condII_E2 (rq := D.rq) hqp A (fun w => D.Δ' t w) H2 H3 (D.ystar t) P.K0 P.eH0 hbigH
   have e3y := condII_E3 hqp A hAsub (fun w => D.Δ' t w) H1 H3 P.K0 Kth W hK3 hKth1 hW1
     ((Finset.range (P.K0 + 1)).filter fun p => p.Prime ∧ p ∣ D.ystar t)
     (fun p hp => (Finset.mem_filter.1 hp).2.1)
@@ -2760,7 +2772,7 @@ theorem condII_fail_card_le : EvParams fun P =>
   -- `Ranc`
   have e1r := condII_E1 hqp A hAsub (fun w => D.Δ' t w) H1 H3 D.Ranc P.K0 W hRanc0
     (by omega) hWR
-  have e2r := condII_E2 hqp A (fun w => D.Δ' t w) H2 H3 D.Ranc P.K0 P.eH0 hbigH
+  have e2r := condII_E2 (rq := D.rq) hqp A (fun w => D.Δ' t w) H2 H3 D.Ranc P.K0 P.eH0 hbigH
   have e3r := condII_E3 hqp A hAsub (fun w => D.Δ' t w) H1 H3 P.K0 Kth W hK3 hKth1 hW1
     ((Finset.range (P.K0 + 1)).filter fun p => p.Prime ∧ p ∣ D.Ranc)
     (fun p hp => (Finset.mem_filter.1 hp).2.1)
@@ -3274,7 +3286,7 @@ theorem pow_le_exp_aux {ℓ Λ : ℝ} (hℓ : (10 : ℝ) ^ 9 ≤ ℓ) (hΛ : exp
       have hyk : Λ < 100 * (((k : ℝ) + 1) * lam) := by nlinarith [hlam0, hcon]
       -- Stirling-type bound `y log y ≤ y + 9Λ`
       have hstir : ((k : ℝ) + 1) * log ((k : ℝ) + 1) ≤ ((k : ℝ) + 1) + 9 * Λ := by
-        have h1 := Real.pow_div_factorial_le_exp hy0.le (k + 1)
+        have h1 := Real.pow_div_factorial_le_exp _ hy0.le (k + 1)
         have hfpos : (0 : ℝ) < (((k + 1).factorial : ℕ) : ℝ) := by
           exact_mod_cast Nat.factorial_pos _
         rw [div_le_iff₀ hfpos] at h1
