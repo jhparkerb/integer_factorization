@@ -804,7 +804,7 @@ theorem sum_pi_inv (S : Finset ℕ) (n : ℕ) :
   have h1 : ∀ p : Fin n → ℕ,
       (1 : ℝ) / ((∏ i, p i : ℕ) : ℝ) = ∏ i, (1 : ℝ) / ((p i : ℕ) : ℝ) := by
     intro p
-    rw [Nat.cast_prod, one_div, Finset.prod_inv_distrib]
+    rw [Nat.cast_prod, one_div, ← Finset.prod_inv_distrib]
     simp only [one_div]
   simp_rw [h1]
   have := Finset.prod_univ_sum (fun _ : Fin n => S) (fun _ (q : ℕ) => (1 : ℝ) / (q : ℝ))
@@ -859,7 +859,7 @@ theorem gap_key {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ : ℕ}
   have hll0 : 0 ≤ log (log (P.N : ℝ)) := by have := hL.loglog; linarith
   have hllΛ : log (log (P.N : ℝ)) ≤ Lambda13 (P.N : ℝ) / 10 ^ 6 := by
     rw [le_div_iff₀ (by norm_num)]
-    nlinarith [mul_nonneg (sub_nonneg.2 hUU) hll0]
+    linarith only [mul_nonneg (sub_nonneg.2 hUU) hll0, hΛ]
   have hll2 := llN_sq_le hL
   have hL0 : 0 ≤ log (P.N : ℝ) := by linarith
   have hly0 : 0 ≤ log (y₁ : ℝ) := by linarith
@@ -872,7 +872,7 @@ theorem gap_key {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ : ℕ}
   have hu1 : (1 : ℝ) ≤ u₀ := by linarith
   have hs0 : 0 ≤ sqrt (u₀ : ℝ) := Real.sqrt_nonneg _
   have hsu : sqrt (u₀ : ℝ) ≤ log (P.N : ℝ) := by
-    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
     linarith
   set E := exp (34 * P.llN ^ 2) with hE
   have hE0 : 0 ≤ E := (exp_pos _).le
@@ -2720,13 +2720,13 @@ theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun
       rw [show ((4 * u₀ - 1 : ℕ) : ℝ) * (4 * log (P.N : ℝ) / y₁) =
           4 * ((4 * u₀ - 1 : ℕ) : ℝ) * log (P.N : ℝ) / y₁ by ring,
         div_le_div_iff₀ hy0 h60]
-      nlinarith [hkeyR]
+      linarith only [hkeyR]
     have h2 : exp (-34 * P.llN ^ 2) / (60 * sqrt u₀ * log y₁) ≤
         exp (-34 * P.llN ^ 2) * ZP y₁ / (20 * sqrt u₀) := by
       have hz : 1 / (3 * log (y₁ : ℝ)) ≤ ZP y₁ := hZlow
       rw [div_le_div_iff₀ h60 h20]
       rw [div_le_iff₀ h3ly] at hz
-      nlinarith [mul_le_mul_of_nonneg_left hz (mul_pos he0 hs0).le]
+      linarith only [mul_le_mul_of_nonneg_left hz (mul_pos he0 hs0).le]
     exact h1.trans h2
   have hF0 : ((4 * u₀).factorial : ℝ) ≠ 0 := hFpos.ne'
   have hs00 : sqrt (u₀ : ℝ) ≠ 0 := hs0.ne'
