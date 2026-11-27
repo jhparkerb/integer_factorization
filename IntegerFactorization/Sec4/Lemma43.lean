@@ -4645,10 +4645,11 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
   have hkey := key hHlow hHup
   have hcn := hcont y u hAdm (z0 : ℝ) hz0pos (le_trans hlog' (by norm_num)) zb hdist
   have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
-  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
-  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
-  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
-  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
+  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
+  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
+  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) :=
+    exp_le_exp.2 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
   have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg43 _ _ _
   have hνb : 0 ≤ nu zb y u := nu_nonneg43 _ _ _
@@ -4657,10 +4658,10 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
   have hν0le : nu (z0 : ℝ) y u ≤ 2 * nu zb y u := by linarith
   have g1 := mul_le_mul_of_nonneg_left hν0le he27nn
-  have g2 := mul_le_mul_of_nonneg_right he28le27 hν0
+  have g2 := mul_le_mul_of_nonneg_right he28le hν0
   have hfin : |avgW y u z0 m R - nu zb y u| ≤ 4 * exp (-27 * P.llN ^ 2) * nu zb y u := by
     rw [abs_le]
-    constructor <;> nlinarith
+    constructor <;> linarith only [hk1, hk2, hc1, hc2, g1, g2]
   have hS : ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt y u ((z0 : ℤ) + m * t) : ℝ) =
       (2 * (R : ℝ) + 1) * avgW y u z0 m R := by
     unfold avgW
