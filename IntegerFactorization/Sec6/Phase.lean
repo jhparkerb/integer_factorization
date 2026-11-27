@@ -170,7 +170,8 @@ noncomputable def primesB : List ℕ :=
   ((Finset.range (P.B + 1)).filter Nat.Prime).sort (· ≤ ·)
 
 open Classical in
-/-- The degree-1 factor base `F_ι(B)`: `(p, s)`, `p ≤ B` prime, `p ∤ c_{ι,d}`, `f̃_ι(s) ≡ 0 (mod p)`. -/
+/-- The degree-1 factor base `F_ι(B)`: `(p, s)`, `p ≤ B` prime, `p ∤ c_{ι,d}`,
+`f̃_ι(s) ≡ 0 (mod p)`. -/
 noncomputable def factorBase (ι : Side) : List (ℕ × ℕ) :=
   (((Finset.range (P.B + 1)) ×ˢ Finset.range (P.B + 1)).filter fun ps =>
     ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ cdS σ ι ∧ ps.2 < ps.1 ∧

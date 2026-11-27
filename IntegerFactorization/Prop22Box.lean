@@ -135,7 +135,8 @@ theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤
         rw [abs_mul]
         have : |θ j| ≤ 1 / 2 := abs_le.2 ⟨(hθ j).1, (hθ j).2.le⟩
         exact mul_le_mul this (hrow j) (abs_nonneg _) (by norm_num)
-    _ = n * K * G := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+    _ = n * K * G := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
 /-! ### Tiling of `ℝⁿ` by translates of the fundamental parallelepiped -/
 
@@ -230,7 +231,8 @@ theorem lattice_basis_ind (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → F
   exact hv.map' Λ.subtype (Submodule.ker_subtype Λ)
 
 /-- The cube `[-1/2, 1/2)ⁿ`. -/
-noncomputable def tileQ (n : ℕ) : Set (Fin n → ℝ) := Set.pi Set.univ fun _ => Set.Ico (-(1 / 2) : ℝ) (1 / 2)
+noncomputable def tileQ (n : ℕ) : Set (Fin n → ℝ) := Set.pi Set.univ fun _ =>
+    Set.Ico (-(1 / 2) : ℝ) (1 / 2)
 
 theorem mem_tileQ {θ : Fin n → ℝ} : θ ∈ tileQ n ↔ ∀ j, -(1 / 2 : ℝ) ≤ θ j ∧ θ j < 1 / 2 := by
   first

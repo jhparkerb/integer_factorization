@@ -29,7 +29,8 @@ of classical input C8 (a `KTM`, simulated on stacks: one tape is two stacks). Th
 transferred to the `KTM` model of `Statement.lean` by `tm2_to_ktm`.
 
 Open: the proof is `sorry`. -/
-theorem compile (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+theorem compile (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧
+    ∀ N : ℕ, 2 ≤ N →
     -- halting probability
     coinMeasure {ω | M.time N ω = ⊤} = coinMeasure {ω | p.run [N] ω = none} ∧
     -- outputs: every halting machine run outputs an encoding of some halting program output

@@ -14,17 +14,19 @@ per-procedure cost statements are the skeleton steps:
 | `step_6_4_base` | Step 1 (`C₁ N (log₂N)³`) | `E[T(N)] < ∞` for every `N ≥ 2` |
 | `step_6_4_factor` | Step 4 ¶2 (worklist) | `L(19) + 2 log₂N · (C₀ + max E[T_SingleSplit(N₂)])` |
 | `step_6_4_singleSplit` | Step 4 ¶3 (Wald, interleaving) | `L(1) + 6 · E[T_phase(N)]` |
-| `step_6_4_phase` | Step 4 bullets | `L(91) + L(21.2)·max_{M ≤ √N/2} E[T(M)] + L(21.2)·max E[T_DescentTree]` |
-| `lemma_4_6_1` (existing) | L4.6(1) | `E[T_DescentTree] ≤ e^{(ln ln N)²} L(2.06) ((log₂N)^K + max_{M ≤ N^{1/10}} E[T(M)])` |
+| `step_6_4_phase` | Step 4 bullets |
+`L(91) + L(21.2)·max_{M ≤ √N/2} E[T(M)] + L(21.2)·max E[T_DescentTree]` |
+| `lemma_4_6_1` (existing) | L4.6(1) |
+`E[T_DescentTree] ≤ e^{(ln ln N)²} L(2.06) ((log₂N)^K + max_{M ≤ N^{1/10}} E[T(M)])` |
 
 and the same for space (`step_6_2_*`), with `L(37.4)` for the phase workspace.
 
-**Exponents with the frame-seek charges of the cost model `Model/Prog.lean`.** The paper's Step 4 has `L(55)` for Gaussian
-elimination; in the frame-local RAM every statement is also charged the current frame size
-(`R_tot² ≈ L(36.2)` bits for the matrix), giving `L(90.5)`; Step 3 bookkeeping costs
-`M_cap · L(37) = L(58)`. Hence `91` for the non-recursive part of a phase. The coefficient `21.2`
-bounds both `2 M_cap` and `2 r₀ M_cap` (`M_cap = ⌈8 R_tot e^{3.1 Λ̂}⌉`, `R_tot ≤ 4 d B ≈ L(18)`).
-All three recursion terms close: `92 < 104`, `21.4 + 104·2^{-1/3} < 104`,
+**Exponents with the frame-seek charges of the cost model `Model/Prog.lean`.** The paper's Step 4
+has `L(55)` for Gaussian elimination; in the frame-local RAM every statement is also charged the
+current frame size (`R_tot² ≈ L(36.2)` bits for the matrix), giving `L(90.5)`; Step 3 bookkeeping
+costs `M_cap · L(37) = L(58)`. Hence `91` for the non-recursive part of a phase. The coefficient
+`21.2` bounds both `2 M_cap` and `2 r₀ M_cap` (`M_cap = ⌈8 R_tot e^{3.1 Λ̂}⌉`,
+`R_tot ≤ 4 d B ≈ L(18)`). All three recursion terms close: `92 < 104`, `21.4 + 104·2^{-1/3} < 104`,
 `24 + 104·10^{-1/3} < 104` (`runtime_constants_close`); for space `37.6 < 38` and
 `38·2^{-1/3} < 38` (`space_constants_close`).
 -/
@@ -179,7 +181,8 @@ of `Factor` (on `M ≤ √N/2`) or of `DescentTree`. -/
 theorem step_6_2_phase (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∃ N₁ : ℕ, ∀ N : ℕ, N₁ ≤ N → SSInput pp N →
       ((factorProgram pp).phaseP.worstSpace [(N : ℤ)] : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 37.4) +
-        ((factorProgram pp).supSpace (sqrt N / 2) + (factorProgram pp).descSpace (pp.toParams N)) := by
+        ((factorProgram pp).supSpace (sqrt N / 2) +
+            (factorProgram pp).descSpace (pp.toParams N)) := by
   sorry
 
 /-! ### The recurrences -/
@@ -381,7 +384,8 @@ theorem step_6_2_rec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       rw [← exp_add]; ring_nf
     have e5 := exp_pos (37.5 * Lambda13 N)
     rw [e4]; nlinarith
-  obtain ⟨N₆, h6⟩ := eventually_atTop.1 (habs.and (logb_rpow_le_L13 K' (show (0 : ℝ) < 0.1 by norm_num)))
+  obtain ⟨N₆, h6⟩ := eventually_atTop.1 (habs.and (logb_rpow_le_L13 K' (show (0 : ℝ) <
+      0.1 by norm_num)))
   refine ⟨max (max N₀ N₁) N₆, fun N hN S₁ S₂ hS₁ hS₂ hb₁ hb₂ => ?_⟩
   have hNN₀ : N₀ < N := by omega
   have hN6 := h6 N (by omega)
@@ -421,7 +425,8 @@ theorem step_6_2_rec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       _ = _ := by
           rw [ENNReal.ofReal_add (p := L13 N 1 + L13 N 37.4) (by unfold L13; positivity)
               (by positivity),
-            ENNReal.ofReal_add (p := L13 N 1) (by unfold L13; positivity) (by unfold L13; positivity)]
+            ENNReal.ofReal_add (p := L13 N 1) (by unfold L13; positivity)
+                (by unfold L13; positivity)]
           ring
   calc ((factorProgram pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞)
       ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
@@ -463,7 +468,8 @@ theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < �
     LeL13 T c := by
   have hofr : ∀ M, 2 ≤ M → T M = ENNReal.ofReal (T M).toReal := fun M hM =>
     (ENNReal.ofReal_toReal (hfin M hM).ne).symm
-  obtain ⟨C, hC⟩ := strong_induction_closure3 (fun N => (T N).toReal) (fun _ => ENNReal.toReal_nonneg)
+  obtain ⟨C, hC⟩ := strong_induction_closure3 (fun N => (T N).toReal)
+      (fun _ => ENNReal.toReal_nonneg)
     c c₀ c₁ c₂ hc₁ h₀ h₁ h₂ (max N₀ 1) (by
       intro N hN S₁ S₂ hS₁ hS₂ hb₁ hb₂
       have hN2 : 2 ≤ N := by omega

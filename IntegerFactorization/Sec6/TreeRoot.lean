@@ -8,13 +8,15 @@ import IntegerFactorization.Sec6.ShiftSteps
 
 `lemma_4_6_2_tree_root_cancel` is proved from Lemma 4.4(2) (first moments, `μ_root > 0`) and three
 proved steps:
-* `root_cancel_acc`: on a locally good root, `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`
-  for `a₀ ∈ R_{q₀}` (every `a₀ ∈ R_{q₀}` passes all filters of the root trial, `f_{c̃}(a₀) ∈ [1, ½√N]`
-  for every `c̃ ∈ B̃`);
+* `root_cancel_acc`: on a locally good root,
+  `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`
+  for `a₀ ∈ R_{q₀}` (every `a₀ ∈ R_{q₀}` passes all filters of the root trial,
+  `f_{c̃}(a₀) ∈ [1, ½√N]` for every `c̃ ∈ B̃`);
 * `root_cancel_count`: at most `log₂ N` candidate children;
 * `root_cancel_kid`: the child slices are `L̃_N ∩ B̃` cut by `f(a₀) = y`, and for a nice pick with
   `X_{a₀}^{(0)} > 0` a child whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1)
-  (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child prime).
+  (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child
+  prime).
 
 `lemma_4_6_2_tree_root_bad` (moved here from `Sec6/Lemma46Tree.lean`, statement unchanged) is proved
 from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments), `root_cancel_acc`, the proved
@@ -72,7 +74,8 @@ theorem trialLoop_prob_okP_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (
 /-- `p_skip + ∑_{k ∈ S} Pr[accept a with key a = k] ≤ 1`. -/
 theorem prob_skip_add_acceptKey_le {α κ : Type} [DecidableEq κ] (d : Dist (TrialStep α))
     (hd : d.Valid) (key : α → κ) (S : Finset κ) :
-    d.prob (fun o => o = .skip) + ∑ k ∈ S, d.prob (fun o => ∃ a, o = .accept a ∧ key a = k) ≤ 1 := by
+    d.prob (fun o => o = .skip) + ∑ k ∈ S, d.prob (fun o => ∃ a, o = .accept a ∧ key a = k) ≤
+        1 := by
   classical
   have e : d.prob (fun o => o = .skip) + ∑ k ∈ S, d.prob (fun o => ∃ a, o = .accept a ∧ key a = k) =
       d.expect (fun o => (if o = .skip then 1 else 0) +
@@ -235,7 +238,8 @@ theorem f_bounds_real (hC : C.Hyp) {c : C.Vec} (hc : c ∈ C.Bt) {a b : ℤ} (hb
           linarith
       _ = 3 * C.P.W + 2 := by ring
   have hL : |L| ≤ (3 * C.P.W + 2) * ((a : ℝ) ^ C.d / 2) := by
-    calc |L| ≤ ∑ i : Fin C.d, |(C.coeff c i.castSucc : ℝ) * (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)| :=
+    calc |L| ≤ ∑ i : Fin C.d, |(C.coeff c i.castSucc : ℝ) * (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^
+        (C.d - i)| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ i : Fin C.d, (3 * C.P.W + 2) * ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - i)) := by
           refine Finset.sum_le_sum fun i _ => ?_
@@ -243,7 +247,8 @@ theorem f_bounds_real (hC : C.Hyp) {c : C.Vec} (hc : c ∈ C.Bt) {a b : ℤ} (hb
             mul_assoc]
           exact mul_le_mul_of_nonneg_right (hcoef i) (by positivity)
       _ = (3 * C.P.W + 2) * ∑ i ∈ Finset.range C.d, (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i) := by
-          rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun i => (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i))]
+          rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun i =>
+              (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i))]
       _ ≤ (3 * C.P.W + 2) * ((a : ℝ) ^ C.d / 2) :=
           mul_le_mul_of_nonneg_left (sum_pow_mul_pow_le hb' hab' C.d) (by positivity)
   -- the leading coefficient
@@ -320,7 +325,8 @@ theorem f_range (hP : C.P.Spec) (hL : LargeN C.P.N) (hC : C.Hyp) {q : ℕ} (hBq 
     have := add_one_le_exp (log (C.P.N : ℝ) / 4); rw [← ht] at this; linarith
   have ht49 : 49 ≤ t ^ 2 := by nlinarith
   have ht4 : t ^ 4 = C.P.N := by
-    rw [ht, ← exp_nat_mul, show ((4 : ℕ) : ℝ) * (log (C.P.N : ℝ) / 4) = log C.P.N by push_cast; ring,
+    rw [ht, ← exp_nat_mul, show ((4 : ℕ) : ℝ) * (log (C.P.N : ℝ) / 4) =
+        log C.P.N by push_cast; ring,
       exp_log hL.N_pos]
   have hsq : (2 * (F : ℝ) + 1) ^ 2 ≤ C.P.N := by
     have h0 : 0 ≤ 2 * (F : ℝ) + 1 := by linarith
@@ -483,9 +489,9 @@ theorem DescCtx.root_pass {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC 
 /-! ### Root cancel steps -/
 
 /-- **Root cancel step (acceptance probability)** (PDF p. 40, at the root): on a locally
-good root, for `a₀ ∈ R_{q₀}`, `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`. Each trial
-draws `a₀` uniformly from `Λ_{q₀,r^{rat}} ∩ B_{q₀}`; every `a₀ ∈ R_{q₀}` passes the filters and is then
-accepted with probability `X_{a₀}^{(0)}` (`root_pass`). -/
+good root, for `a₀ ∈ R_{q₀}`, `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`. Each
+trial draws `a₀` uniformly from `Λ_{q₀,r^{rat}} ∩ B_{q₀}`; every `a₀ ∈ R_{q₀}` passes the filters
+and is then accepted with probability `X_{a₀}^{(0)}` (`root_pass`). -/
 theorem lemma_4_6_2_root_cancel_acc : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → 0 < C.μroot q₀ →
@@ -575,7 +581,8 @@ theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P =
   have hl2 : 0 < log (2 : ℝ) := log_pos one_lt_two
   have hlogb : logb 2 (C.P.N : ℝ) = log C.P.N / log 2 := rfl
   rw [hlogb, le_div_iff₀ hl2]
-  have hl0 : (0 : ℝ) ≤ (DescCtx.childPrimes (C.f c w.1 w.2) C.P.B (C.P.Y 2) 1).length := by positivity
+  have hl0 : (0 : ℝ) ≤ (DescCtx.childPrimes (C.f c w.1 w.2) C.P.B (C.P.Y 2) 1).length := by
+    positivity
   calc (((DescCtx.mk C c c').rootKids w).length : ℝ) * log 2
       ≤ (DescCtx.childPrimes (C.f c w.1 w.2) C.P.B (C.P.Y 2) 1).length * log 2 :=
         mul_le_mul_of_nonneg_right hlen hl2.le
@@ -585,10 +592,10 @@ theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P =
 
 /-- **Root cancel step (children)** (PDF p. 40, at the root): for a candidate child `k` of
 `a₀`, the child's slices are `L̃_N ∩ B̃` cut by `f(a₀) = y` (`p₁ ∣ f(r_{p₁},1)` follows from
-`p₁ ∣ f₁(a₀)`, `p₁ ∤ b₀`); for a nice pick with `X_{a₀}^{(0)} > 0` a child whose slices meet `B̃_core`
-satisfies the hypotheses of Lemma 4.4(1) (ancestor `q₀ ∈ I₀`; `X_{a₀}^{(0)} > 0` makes `f₁(a₀)`
-`y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` excludes exceptional and skewed `p₁`; no cross-divisibility
-gives `p₁ ∤ f₂(a₀)`). -/
+`p₁ ∣ f₁(a₀)`, `p₁ ∤ b₀`); for a nice pick with `X_{a₀}^{(0)} > 0` a child whose slices meet
+`B̃_core` satisfies the hypotheses of Lemma 4.4(1) (ancestor `q₀ ∈ I₀`; `X_{a₀}^{(0)} > 0` makes
+`f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` excludes exceptional and skewed `p₁`; no
+cross-divisibility gives `p₁ ∤ f₂(a₀)`). -/
 theorem lemma_4_6_2_root_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.LNBt, ∀ c' ∈ C.LNBt, ∀ w : ℤ × ℤ,
       (DescCtx.mk C c c').NiceRoot q₀ w → 0 < C.X0a w c →
@@ -643,7 +650,8 @@ theorem lemma_4_6_2_root_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P
   have hua' : 10 ≤ (C.tuned0 w).1 := hua
   have hpy : p ≤ (C.tuned0 w).2 := by
     have hwt : 0 < wt (C.tuned0 w).2 (C.tuned0 w).1 (C.f c w.1 w.2) := Rat.cast_pos.1 hXpos
-    have e : C.f c w.1 w.2 = (((C.f c w.1 w.2).toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg (by omega)).symm
+    have e : C.f c w.1 w.2 = (((C.f c w.1 w.2).toNat : ℕ) : ℤ) :=
+        (Int.toNat_of_nonneg (by omega)).symm
     rw [e] at hwt
     have hsm := (lemma_3_5_1 _ _ _ hya' hua' hwt).1
     apply hsm p
@@ -662,7 +670,8 @@ theorem lemma_4_6_2_root_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P
   have hbk := Params.bucket_eq hP hL hj'J hj'b
   have hq0b : C.P.InBucket 0 q₀ := ⟨Params.Y_one_lt hP hL hq1 hq2, by rw [Params.Y_zero]; exact hq2⟩
   refine ⟨fun _ => q₀, fun _ => 0, ?_⟩
-  have hl1 : ([(w, (DescCtx.mk C c c').fs .one w, (DescCtx.mk C c c').fs .two w)] : List HEntry).length
+  have hl1 : ([(w, (DescCtx.mk C c c').fs .one w, (DescCtx.mk C c c').fs .two w)] :
+      List HEntry).length
       = 1 := rfl
   refine ⟨?_, hpp, ?_, fun h => hpbad (Or.inl h), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show C.P.bucket p < C.P.J; rw [hbk]; exact hj'J
@@ -806,9 +815,11 @@ theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => 
                   calc X.accRoot q₀ w ≤ 2 * C.X0a w c / μ := ha
                     _ = 2 / μ * Xw w c c' := by simp only [Xw]; ring
                 calc C.core c c' * (X.accRoot q₀ w * ((X.rootKids w).map fun k => φ k c c').sum)
-                    = X.accRoot q₀ w * (C.core c c' * ((X.rootKids w).map fun k => φ k c c').sum) := by
+                    = X.accRoot q₀ w * (C.core c c' *
+                        ((X.rootKids w).map fun k => φ k c c').sum) := by
                       ring
-                  _ ≤ 2 / μ * Xw w c c' * (C.core c c' * ((X.rootKids w).map fun k => φ k c c').sum) :=
+                  _ ≤ 2 / μ * Xw w c c' * (C.core c c' *
+                      ((X.rootKids w).map fun k => φ k c c').sum) :=
                       mul_le_mul_of_nonneg_right ha' hcs
                   _ = _ := by ring
               · have h0 : C.X0a w c = 0 := le_antisymm (not_lt.1 hXp) (hXw0 w c c')
@@ -1012,7 +1023,8 @@ theorem crossP_card_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hC : C.Hyp) {q₀ : 
   rwa [Real.log_pow] at this
 
 /-- `E[X_{a₀}^{(0)}(c̃⁽¹⁾) · #cross(a₀)] ≤ ε · Lg · E[X_{a₀}^{(0)}]` when each
-`P(p ∣ f_{c̃⁽²⁾}(a₀)) ≤ ε` and there are at most `Lg` candidates (independence of `c̃⁽¹⁾, c̃⁽²⁾`). -/
+`P(p ∣ f_{c̃⁽²⁾}(a₀)) ≤ ε` and there are at most `Lg` candidates (independence of
+`c̃⁽¹⁾, c̃⁽²⁾`). -/
 theorem E2_X0a_crossInd_le (U : Finset C.Vec) (w : ℤ × ℤ) {ε Lg : ℝ} (hε : 0 ≤ ε)
     (hcr : ∀ p : ℕ, p.Prime → C.P.B < p → p ≤ C.P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
       C.P0 U (C.divF p w) ≤ ε)
@@ -1037,7 +1049,8 @@ theorem E2_X0a_crossInd_le (U : Finset C.Vec) (w : ℤ × ℤ) {ε Lg : ℝ} (h�
   simp only [e2]
   have hcnt : ∀ c, ∑ p ∈ I, (if p ∈ C.crossP w c then (1 : ℝ) else 0) = (C.crossP w c).card := by
     intro c
-    rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (show C.crossP w c ⊆ I from Finset.filter_subset _ _),
+    rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (show C.crossP w c ⊆
+        I from Finset.filter_subset _ _),
       Finset.sum_const,
       nsmul_eq_mul, mul_one]
   calc ∑ p ∈ I, C.E0 U (φ p) * C.P0 U (C.divF p w) ≤ ∑ p ∈ I, C.E0 U (φ p) * ε := by

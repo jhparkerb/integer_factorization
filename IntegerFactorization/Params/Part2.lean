@@ -168,7 +168,8 @@ theorem Wcut_bounds : exp (6.99 * Lambda23 (P.N : ℝ)) ≤ P.Wcut ∧ 8 * P.Wcu
       div_le_div_of_nonneg_left hW0.le (exp_pos _) hE
     have h5 : (64 : ℝ) ≤ exp (m - 1) := by
       have := add_one_le_exp (m - 1); linarith
-    have h6 : (P.W : ℝ) / exp (m - 1) ≤ P.W / 64 := div_le_div_of_nonneg_left hW0.le (by norm_num) h5
+    have h6 : (P.W : ℝ) / exp (m - 1) ≤ P.W / 64 :=
+        div_le_div_of_nonneg_left hW0.le (by norm_num) h5
     have h7 : (64 : ℝ) ≤ P.W := by
       have := add_one_le_exp (7.995 * m); linarith
     have : (8 * P.Wcut : ℝ) ≤ P.W := by linarith

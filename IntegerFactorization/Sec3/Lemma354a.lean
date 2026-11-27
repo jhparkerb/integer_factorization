@@ -14,7 +14,8 @@ counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁
 
 * `step_reduce`: `∑_{|t| ≤ R} w(z₀ + m_AP t) = ∑_{n′ ≡ z₀′ (m′)} w′(n′) 1_{[1,1+δ₁]}(g n′/X₀)`.
 * Sandwich `Σ₋ ≤ Σ ≤ Σ₊` with the cutoffs `ψ±` of Lemma 3.1 (proved here: `Sig_mono`).
-* `step_orth` (proved): orthogonality mod `m′`, `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ≠ χ₀} χ̄(z₀′) S±(χ))`.
+* `step_orth` (proved): orthogonality mod `m′`,
+  `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ≠ χ₀} χ̄(z₀′) S±(χ))`.
 * `step_prin`, `step_heavy_each` + `step_heavy_count` + `step_numeric`, `step_rest`: the three
   pieces, each `≤ ¼e^{−27(ln ln N)²} ν(z₀)` after division by `D = (2R+1)(4u₀)! φ(m′)`.
 * `step_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
@@ -121,7 +122,8 @@ open Classical in
 noncomputable def X2 (N : ℝ) (y₁ z₀ mAP : ℕ) : Finset (DirichletCharacter ℂ (m' z₀ mAP)) :=
   (Xall z₀ mAP).filter fun χ => χ ∉ X1 N y₁ z₀ mAP
 
-/-- The conclusion of Lemma 3.1 for `(δ₁, η₁)`: a pair of Gevrey cutoffs `ψ₋ ≤ 1_{[1,1+δ₁]} ≤ ψ₊`. -/
+/-- The conclusion of Lemma 3.1 for `(δ₁, η₁)`: a pair of Gevrey cutoffs
+`ψ₋ ≤ 1_{[1,1+δ₁]} ≤ ψ₊`. -/
 def CutoffPair (δ₁ η₁ : ℝ) (ψm ψp : ℝ → ℝ) : Prop :=
   GevreyCutoffCommon δ₁ η₁ ψm ∧ GevreyCutoffCommon δ₁ η₁ ψp ∧
     (∀ u, 0 < u → ψm u ≤ (Set.Icc 1 (1 + δ₁)).indicator 1 u ∧
@@ -651,7 +653,8 @@ theorem norm_Qpoly_le_Pchi (y₁ z₀ mAP : ℕ) (hm : 0 < mAP)
       ∑ p ∈ dyadicPrimes y₁,
         χ.primitiveCharacter (p : ZMod χ.conductor) * (p : ℂ) ^ (-(Complex.I * t)) :=
     Finset.sum_sdiff hSD
-  have hsc : ∑ p ∈ redPrimes y₁ (m' z₀ mAP), χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^ (-(Complex.I * t)) =
+  have hsc : ∑ p ∈ redPrimes y₁ (m' z₀ mAP), χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^
+      (-(Complex.I * t)) =
       ∑ p ∈ redPrimes y₁ (m' z₀ mAP),
         χ.primitiveCharacter (p : ZMod χ.conductor) * (p : ℂ) ^ (-(Complex.I * t)) :=
     Finset.sum_congr rfl hterm
@@ -872,7 +875,8 @@ theorem gap_key {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ : ℕ}
   have hu1 : (1 : ℝ) ≤ u₀ := by linarith
   have hs0 : 0 ≤ sqrt (u₀ : ℝ) := Real.sqrt_nonneg _
   have hsu : sqrt (u₀ : ℝ) ≤ log (P.N : ℝ) := by
-    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
+    have : sqrt (u₀ : ℝ) ≤ u₀ :=
+        Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
     linarith
   set E := exp (34 * P.llN ^ 2) with hE
   have hE0 : 0 ≤ E := (exp_pos _).le
@@ -2049,7 +2053,8 @@ theorem edge_E_bound {φ m E1 η g Sinv F ν R u lnN D e29 : ℝ}
     mul_le_mul_of_nonneg_left h3 hc0
   have h5 : 16 * η * R * (φ + E1 * m) * Sinv ≤ 16 * η * R * (2 * φ) * (10 * u * F * ν) :=
     mul_le_mul h4 hS hS0 (mul_nonneg hc0 (by linarith))
-  have h6 : 16 * η * R * (2 * φ) * (10 * u * F * ν) ≤ 16 * η * R * (2 * φ) * (10 * lnN * F * ν) := by
+  have h6 : 16 * η * R * (2 * φ) * (10 * u * F * ν) ≤
+      16 * η * R * (2 * φ) * (10 * lnN * F * ν) := by
     refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hc0 (by linarith))
     have := mul_le_mul_of_nonneg_right hu (mul_nonneg hF hν)
     nlinarith [this]
@@ -2129,7 +2134,8 @@ theorem lemma_3_5_4a_step_card_err (hC : ClassicalInputs) : EvParams fun P =>
     linarith
   have hs0 : 0 < sqrt (u₀ : ℝ) := Real.sqrt_pos.2 (by linarith)
   have hsu : sqrt (u₀ : ℝ) ≤ log (P.N : ℝ) := by
-    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
+    have : sqrt (u₀ : ℝ) ≤ u₀ :=
+        Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
     linarith
   have hu0Λ : (u₀ : ℝ) ≤ Lambda13 (P.N : ℝ) / 400 := by
     have hUpsΛ : Ups (P.N : ℝ) * 105 ≤ Lambda13 (P.N : ℝ) := by
@@ -2227,7 +2233,9 @@ theorem lemma_3_5_4a_step_card_err (hC : ClassicalInputs) : EvParams fun P =>
     have hnum2 := heavy_num2 (Lm := Lambda13 (P.N : ℝ)) (ly := log (y₁ : ℝ)) (zc := zc P)
       (s := sqrt (u₀ : ℝ)) (L := log (P.N : ℝ)) (ll2 := P.llN ^ 2) (uk := 4 * (u₀ : ℝ) * κ0)
       hl hly hzc hzc0 hs0.le hsu hlogNle (by linarith)
-      (by linarith only [mul_le_mul_of_nonneg_left hκ.2.le (by linarith only [hu10] : (0 : ℝ) ≤ u₀), hu0Λ])
+      (by
+        linarith only [mul_le_mul_of_nonneg_left hκ.2.le (by linarith only [hu10] : (0 : ℝ) ≤ u₀),
+            hu0Λ])
     have hMnn : 0 ≤ 720 * log (P.N : ℝ) * zc P * sqrt (u₀ : ℝ) *
         (exp (log (y₁ : ℝ) * ((3 : ℝ) / 5)) * exp ((4 * (u₀ : ℝ) - 1) * log (y₁ : ℝ))) :=
       mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hL0.le) hzc0) hs0.le)
@@ -3157,7 +3165,8 @@ theorem lemma_3_5_4a_step_prin_edge (hC : ClassicalInputs) : EvParams fun P =>
   have hsu : sqrt (u₀ : ℝ) ≤ log (P.N : ℝ) := by
     obtain ⟨hBy, -, hu', -, h4u, -⟩ := hA.1.1
     have hu10 : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu'
-    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
+    have : sqrt (u₀ : ℝ) ≤ u₀ :=
+        Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
     linarith
   have hexp29 : 1000 * log (P.N : ℝ) * η1 P ≤ exp (-29 * P.llN ^ 2) := by
     have e : exp (P.llN ^ 2) * η1 P = exp (-29 * P.llN ^ 2) := by
@@ -3632,7 +3641,8 @@ theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
     linarith
   have hs0 : 0 < sqrt (u₀ : ℝ) := Real.sqrt_pos.2 (by linarith)
   have hsu : sqrt (u₀ : ℝ) ≤ log (P.N : ℝ) := by
-    have : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
+    have : sqrt (u₀ : ℝ) ≤ u₀ :=
+        Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
     linarith
   have hu0Λ : (u₀ : ℝ) ≤ Lambda13 (P.N : ℝ) / 400 := by
     have hUpsΛ : Ups (P.N : ℝ) * 105 ≤ Lambda13 (P.N : ℝ) := by
@@ -3859,7 +3869,9 @@ theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
     have hnum2 := heavy_num2 (Lm := Lambda13 (P.N : ℝ)) (ly := log (y₁ : ℝ)) (zc := zc P)
       (s := sqrt (u₀ : ℝ)) (L := log (P.N : ℝ)) (ll2 := P.llN ^ 2) (uk := 4 * (u₀ : ℝ) * κ0)
       hl hly hzc hzc0 hs0.le hsu hlogNle (by linarith)
-      (by linarith only [mul_le_mul_of_nonneg_left hκ.2.le (by linarith only [hu10] : (0 : ℝ) ≤ u₀), hu0Λ])
+      (by
+        linarith only [mul_le_mul_of_nonneg_left hκ.2.le (by linarith only [hu10] : (0 : ℝ) ≤ u₀),
+            hu0Λ])
     have hMnn : 0 ≤ 720 * log (P.N : ℝ) * zc P * sqrt (u₀ : ℝ) *
         (exp (log (y₁ : ℝ) * ((3 : ℝ) / 5)) * exp ((4 * (u₀ : ℝ) - 1) * log (y₁ : ℝ))) :=
       mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hL0.le) hzc0) hs0.le)
@@ -3986,7 +3998,8 @@ theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
 Dirichlet series being a finite sum), the bound `|ψ̂±(it)(X₀/g)^{it}| = |ψ̂±(it)|`, and the
 trivial bounds `|A| ≤ y₁/g`, `|Q| ≤ |P(y₁)|` on the tail `|t| > T_Mel`, give: if `K` bounds
 `∑_{χ ∈ X₂} |A||Q|^{4u₀−1}` on `|t| ≤ T_Mel`, then
-`|∑_{χ ∈ X₂} χ̄(z₀′) S±(χ)| ≤ (2π)^{−1} ‖ψ̂‖₁ K + (2π)^{−1} |X₂| (y₁/g) |P(y₁)|^{4u₀−1} ∫_{|t|>T_Mel} |ψ̂|`. -/
+`|∑_{χ ∈ X₂} χ̄(z₀′) S±(χ)| ≤ (2π)^{−1} ‖ψ̂‖₁ K + (2π)^{−1} |X₂| (y₁/g) |P(y₁)|^{4u₀−1}
+∫_{|t|>T_Mel} |ψ̂|`. -/
 theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
@@ -4210,8 +4223,8 @@ theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
 /-- **L3.5(4a) step (remaining characters, pointwise bound)** (PDF p. 23): for `χ ∈ X₂`
 induced by `χ*` mod `r` (`r ∣ m′ ∣ m_AP`, so `r ≤ Q_AP`) and `|t| ≤ T_Mel`: if `r ≤ y₁^{3/5}` then
 `χ* ∉ X_heavy(y₁)` gives `|P_{y₁}(χ*,it)| ≤ (ln N)^{−20}|P(y₁)|`; if `r > y₁^{3/5}` then
-`r ∉ F_bad` gives `|P_{y₁}(χ*,it)|^{u₀} ≤ θ_ls |P(y₁)|^{u₀}`; removing the `≤ 2 ln N` primes `p ∣ m′`
-gives `|Q(χ,it)|^{u₀} ≤ (11/10)θ_ls |P(y₁)|^{u₀}` (we state the constant `2`). -/
+`r ∉ F_bad` gives `|P_{y₁}(χ*,it)|^{u₀} ≤ θ_ls |P(y₁)|^{u₀}`; removing the `≤ 2 ln N` primes
+`p ∣ m′` gives `|Q(χ,it)|^{u₀} ≤ (11/10)θ_ls |P(y₁)|^{u₀}` (we state the constant `2`). -/
 theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       ∀ χ ∈ X2 P.N y₁ z₀ mAP, ∀ t : ℝ, |t| ≤ TMel P.N →
@@ -4578,7 +4591,8 @@ theorem sum_norm_pow_le (m : ℕ) [NeZero m] (S : Finset ℕ) (hS : ∀ p ∈ S,
         Finset.sum_le_univ_sum_of_nonneg hnn
     _ = ‖Z‖ := hZ1
     _ ≤ ∑ f ∈ T, ‖∑ g ∈ T, (w f * (starRingEnd ℂ) (w g)) *
-          (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ := by
+          (if ((∏ i, g i : ℕ) : ZMod m) =
+              ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ := by
         rw [hZ2]; exact norm_sum_le _ _
     _ ≤ ∑ f ∈ T, ∑ g ∈ T, ‖(w f * (starRingEnd ℂ) (w g)) *
           (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ :=
@@ -4907,7 +4921,8 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
     have e : (0.3466 : ℝ) = 1733 / 5000 := by norm_num
     have := hκ.2; rw [e] at this; linarith
   have hs0 : 0 < sqrt (u₀ : ℝ) := Real.sqrt_pos.2 hu0pos
-  have hsqrt : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
+  have hsqrt : sqrt (u₀ : ℝ) ≤ u₀ :=
+      Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
   -- `4 u₀ ln y₁ ≤ ln N / 2`
   obtain ⟨hr1, -, -, -, hlQ0, -, hup⟩ := Params.logQ0_bounds hP (by linarith [hL.U]) hL.pow
   have hyQ' : (y₁ : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
@@ -5282,7 +5297,8 @@ theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ :
       χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ * ((w' y₁ u₀ z₀ mAP n : ℂ) * χ (n : ZMod (m' z₀ mAP)) *
         (ψ (g z₀ mAP * n / X0 z₀ R mAP) : ℂ)) =
       (w' y₁ u₀ z₀ mAP n : ℂ) * (ψ (g z₀ mAP * n / X0 z₀ R mAP) : ℂ) *
-        (if ((z' z₀ mAP : ℕ) : ZMod (m' z₀ mAP)) = n then (Nat.totient (m' z₀ mAP) : ℂ) else 0) := by
+        (if ((z' z₀ mAP : ℕ) : ZMod (m' z₀ mAP)) =
+            n then (Nat.totient (m' z₀ mAP) : ℂ) else 0) := by
     intro n
     rw [← DirichletCharacter.sum_char_inv_mul_char_eq ℂ ha, Finset.mul_sum]
     exact Finset.sum_congr rfl fun χ _ => by ring

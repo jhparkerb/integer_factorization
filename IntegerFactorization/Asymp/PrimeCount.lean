@@ -45,9 +45,11 @@ theorem Li_sub_half_ge {x : ℝ} (hx : 4 ≤ x) : x / (2 * log x) ≤ Li x - Li 
 
 /-- From C1: `π(x) − π(x/2) ≥ x / (3 ln x)` for large `x`. -/
 theorem primeCounting_half_ge (hPNT : PNTWithError) :
-    ∀ᶠ x : ℝ in atTop, x / (3 * log x) ≤ (Nat.primeCounting ⌊x⌋₊ : ℝ) - Nat.primeCounting ⌊x / 2⌋₊ := by
+    ∀ᶠ x : ℝ in atTop, x / (3 * log x) ≤
+        (Nat.primeCounting ⌊x⌋₊ : ℝ) - Nat.primeCounting ⌊x / 2⌋₊ := by
   obtain ⟨c, hc, C, hC1, h⟩ := hPNT
-  have hb := (isLittleO_pow_exp_pos_mul_atTop 2 hc).bound (show (0 : ℝ) < 1 / (24 * C) by positivity)
+  have hb := (isLittleO_pow_exp_pos_mul_atTop 2 hc).bound (show (0 : ℝ) <
+      1 / (24 * C) by positivity)
   have hs : Tendsto (fun x : ℝ => sqrt (log (x / 2))) atTop atTop :=
     tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp (tendsto_id.atTop_div_const (by norm_num)))
   filter_upwards [hs.eventually hb, hs.eventually_ge_atTop 1, eventually_ge_atTop (4 : ℝ)]
@@ -64,7 +66,8 @@ theorem primeCounting_half_ge (hPNT : PNTWithError) :
   -- errors
   have e1 := abs_le.1 (h x (by linarith))
   have e2 := abs_le.1 (h (x / 2) (by linarith))
-  have hsx : sqrt (log (x / 2)) ≤ sqrt (log x) := sqrt_le_sqrt (log_le_log (by linarith) (by linarith))
+  have hsx : sqrt (log (x / 2)) ≤ sqrt (log x) :=
+      sqrt_le_sqrt (log_le_log (by linarith) (by linarith))
   have hexp1 : exp (-c * sqrt (log x)) ≤ exp (-c * s) :=
     exp_le_exp.2 (by nlinarith)
   have hE : exp (c * s) * exp (-c * s) = 1 := by rw [← exp_add]; simp
@@ -83,7 +86,8 @@ theorem primeCounting_half_ge (hPNT : PNTWithError) :
     have h2s : exp (-c * sqrt (log (x / 2))) = exp (-c * s) := rfl
     nlinarith
   have h3 : C * x * exp (-c * s) + C * (x / 2) * exp (-c * s) ≤ x / (6 * log x) := by
-    have : C * x * exp (-c * s) + C * (x / 2) * exp (-c * s) = (3 / 2) * x * (C * exp (-c * s)) := by
+    have : C * x * exp (-c * s) + C * (x / 2) * exp (-c * s) =
+        (3 / 2) * x * (C * exp (-c * s)) := by
       ring
     rw [this]
     calc (3 / 2) * x * (C * exp (-c * s)) ≤ (3 / 2) * x * (1 / (12 * log x)) :=

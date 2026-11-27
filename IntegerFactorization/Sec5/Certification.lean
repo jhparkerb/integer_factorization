@@ -64,7 +64,8 @@ end FormField
 
 open Lengths in
 /-- A prime `𝔭` has length `0` at an element outside it (the element is a unit in `A_𝔭`). -/
-theorem lenAt_eq_zero_of_not_mem {K : Type} [Field K] [NumberField K] {θ : 𝓞 K} (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsPrime)
+theorem lenAt_eq_zero_of_not_mem {K : Type} [Field K] [NumberField K] {θ : 𝓞 K}
+    (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsPrime)
     {x : monoOrder θ} (hx : x ∉ 𝔭) : lenAt 𝔭 h𝔭 x = 0 := by
   haveI := h𝔭
   -- UNCHECKED: instance args of `lenAt_eq_ord` / `Ring.ord_of_isUnit`
@@ -418,7 +419,8 @@ theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : �
     rw [F.sOf_cast p a b, htv]
     ring
   obtain ⟨m, hm⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hsm
-  have hbk : (b : monoOrder F.θ) * (t : monoOrder F.θ) = 1 + (p : monoOrder F.θ) * (k : monoOrder F.θ) := by
+  have hbk : (b : monoOrder F.θ) * (t : monoOrder F.θ) =
+      1 + (p : monoOrder F.θ) * (k : monoOrder F.θ) := by
     have h := congrArg (Int.cast : ℤ → monoOrder F.θ) hk
     push_cast at h
     linear_combination h
@@ -492,7 +494,8 @@ abbrev FormField.VA' (F : FormField) (hF : F.Hyp) : Subgroup F.Kˣ :=
   VA F.θ hF.1 F.cd.toNat
 
 /-- L5.1(2), dimension (PDF p. 41, proof p. 42): the map `x ↦ (l_𝔭(x) mod 2)_{𝔭 ∋ p, p ∣ c_d}`
-`V′_A → 𝔽₂^{≤ d ω(c_d)}` has kernel `V_A`, so `D ≤ dim V_A/(K^×)² + d log₂ c_d`; then Prop 2.5(2). -/
+`V′_A → 𝔽₂^{≤ d ω(c_d)}` has kernel `V_A`, so `D ≤ dim V_A/(K^×)² + d log₂ c_d`; then Prop
+2.5(2). -/
 theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
     Finite (modSquares (F.VA' hF)) ∧
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤
@@ -680,7 +683,8 @@ open Classical in
 /-- `I_ch(ι) = {(ℓ, s) : ℓ prime, x_ch/2 < ℓ ≤ x_ch, ℓ ∤ 2NΔ̃, s < ℓ, f̃(s) ≡ 0 (mod ℓ)}`. -/
 noncomputable def Ich (N xch : ℕ) : Finset (ℕ × ℕ) :=
   (Finset.Ioc (xch / 2) xch ×ˢ Finset.range xch).filter fun ls =>
-    ls.2 < ls.1 ∧ ls.1.Prime ∧ ¬ (ls.1 : ℤ) ∣ 2 * N * discTilde F.θ ∧ (ls.1 : ℤ) ∣ F.ftil.eval (ls.2 : ℤ)
+    ls.2 < ls.1 ∧ ls.1.Prime ∧ ¬ (ls.1 : ℤ) ∣ 2 * N * discTilde F.θ ∧ (ls.1 : ℤ) ∣
+        F.ftil.eval (ls.2 : ℤ)
 
 /-- The joint kernel `E = {[x] ∈ H′ : χ̄_{ℓ_j,s_j}([x]) = 1 ∀ j}` of a list of characters. -/
 def jointKernel (hF : F.Hyp) {n : ℕ} (ls : Fin n → ℕ × ℕ) : Set (modSquares (F.VA' hF)) :=
@@ -691,7 +695,8 @@ end FormField
 
 /-- **L5.1(3)**, algebraic part: for `(ℓ, s) ∈ I_ch` with `ℓ > max(Q₀, c_d)`, `χ̄_{ℓ,s}` is a
 well-defined homomorphism `H′ → {±1}`, and on products of `γ(a_ν, b_ν)^{±1}` whose norms have prime
-factors in `[1, Q₀] ∪ {p ∣ c_d}` it equals `∏ ((c_d a_ν − b_ν s)/ℓ)` (Legendre = Jacobi symbol, `ℓ` prime). -/
+factors in `[1, Q₀] ∪ {p ∣ c_d}` it equals `∏ ((c_d a_ν − b_ν s)/ℓ)` (Legendre = Jacobi symbol, `ℓ`
+prime). -/
 theorem lemma_5_1_3_char (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
     (hls : (ℓ, s) ∈ F.Ich N xch) (hℓ : Q₀ < ℓ) (hcd : F.cd < ℓ) :
     (∀ x y : F.VA' hF, F.charVal ℓ s (((x * y : F.VA' hF) : F.Kˣ) : F.K) =
@@ -743,7 +748,9 @@ theorem exists_mem_of_sq (hF : F.Hyp) {Mfac : ℕ} (ab : Fin Mfac → ℤ × ℤ
     simp [hy0]
   · have hDK : ((D : 𝓞 F.K) : F.K) ≠ 0 := fun h => hD0 (RingOfIntegers.coe_eq_zero_iff.1 h)
     set z : F.K := y / ((D : 𝓞 F.K) : F.K) with hz
-    -- UNCHECKED: `RingOfIntegers.coe_eq_zero_iff` stated with `algebraMap`; `⟨z, hint⟩ : 𝓞 K`; `push_cast` for `coe_mul`; `hF.1` vs `algebraMap` form in `deriv_mul_ringOfIntegers_mem_adjoin`
+    -- UNCHECKED: `RingOfIntegers.coe_eq_zero_iff` stated with `algebraMap`; `⟨z, hint⟩ : 𝓞 K`;
+    -- `push_cast` for `coe_mul`; `hF.1` vs `algebraMap` form in
+    -- `deriv_mul_ringOfIntegers_mem_adjoin`
     have hz2 : z ^ 2 = ∏ ν, F.γK (ab ν).1 (ab ν).2 := by
       rw [hz, div_pow, hy]; field_simp
     have hint : IsIntegral ℤ z := by

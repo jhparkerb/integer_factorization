@@ -137,7 +137,8 @@ theorem listSize_getAr_le (fr : Frame) (a : ℕ) : listSize (fr.getAr a) ≤ fr.
   by_cases h : a < fr.ar.length
   · rw [List.getD_eq_getElem _ _ h]
     have : listSize fr.ar[a] ≤ (fr.ar.map listSize).sum := by
-      have hm : listSize fr.ar[a] ∈ fr.ar.map listSize := List.mem_map.2 ⟨_, List.getElem_mem h, rfl⟩
+      have hm : listSize fr.ar[a] ∈ fr.ar.map listSize :=
+          List.mem_map.2 ⟨_, List.getElem_mem h, rfl⟩
       exact List.le_sum_of_mem hm
     omega
   · rw [List.getD_eq_default _ _ (by omega)]
@@ -559,7 +560,8 @@ theorem fits_of_leafB (fr : Frame) {Z : ℕ} (hZ : 1 ≤ Z) :
   | var x => intro h hn; simp only [Expr.LeafB, Expr.Fits] at *
              exact bitlen_le_wordW (k := 1) (by omega) hZ (by simp; linarith)
   | len a => intro _ _; trivial
-  | get a i ih => intro h hn; simp only [Expr.LeafB, Expr.Fits, Expr.nodes] at *; exact ih h.1 (by omega)
+  | get a i ih =>
+    intro h hn; simp only [Expr.LeafB, Expr.Fits, Expr.nodes] at *; exact ih h.1 (by omega)
   | add a b iha ihb | sub a b iha ihb | mul a b iha ihb | div a b iha ihb | mod a b iha ihb
   | lt a b iha ihb | eq a b iha ihb =>
     intro h hn

@@ -303,7 +303,8 @@ theorem QT_le {y Q T Λ : ℝ} (hy : 1 ≤ y) (hQ0 : 0 ≤ Q) {a b e : ℝ} (hQ 
   have hT1 : T + 1 ≤ y ^ b := by
     rw [Real.rpow_def_of_pos hy0]
     have h1 : 2 * Λ ≤ log y * b := by
-      nlinarith [mul_le_mul_of_nonneg_right hlog hb, mul_le_mul_of_nonneg_left hb17 (by linarith : 0 ≤ Λ)]
+      nlinarith [mul_le_mul_of_nonneg_right hlog hb,
+          mul_le_mul_of_nonneg_left hb17 (by linarith : 0 ≤ Λ)]
     have h2 : exp (2 * Λ) ≤ exp (log y * b) := exp_le_exp.2 h1
     have h3 : exp (2 * Λ) = exp Λ * exp Λ := by rw [← exp_add]; ring_nf
     have h4 : Λ + 1 ≤ exp Λ := add_one_le_exp Λ
@@ -1184,7 +1185,8 @@ theorem pt_nu {y : ℝ} (hy : 0 < y) (X X' P : ℝ) (hP : 0 ≤ P) :
         (if X / y ≤ P ∧ P ≤ 2 * X / y then 1 / P else 0)| ≤
       (if min X X' ≤ y * P ∧ y * P ≤ max X X' then 1 / P else 0) +
       (if 2 * min X X' ≤ y * P ∧ y * P ≤ 2 * max X X' then 1 / P else 0) := by
-  have key : ∀ c : Prop, ∀ [Decidable c], (if c then 1 / P else 0) = (if c then (1 : ℝ) else 0) / P := by
+  have key : ∀ c : Prop, ∀ [Decidable c], (if c then 1 / P else 0) =
+      (if c then (1 : ℝ) else 0) / P := by
     intro c _; split_ifs <;> simp
   simp only [cond_iff hy, key]
   rw [← sub_div, ← add_div, abs_div, abs_of_nonneg hP]
@@ -1196,7 +1198,8 @@ theorem pt_nubar {y : ℝ} (hy : 0 < y) (X X' H P : ℝ) (hH : 0 < H) (hP : 0 �
         (if X / y ≤ P ∧ P ≤ 2 * X / y then 1 / P else 0)| ≤
       (if min X X' ≤ y * P ∧ y * P ≤ max X (X' + H) then 1 / P else 0) +
       (if 2 * min X X' ≤ y * P ∧ y * P ≤ 2 * max X (X' + H) then 1 / P else 0) := by
-  have key : ∀ c : Prop, ∀ [Decidable c], (if c then 1 / P else 0) = (if c then (1 : ℝ) else 0) / P := by
+  have key : ∀ c : Prop, ∀ [Decidable c], (if c then 1 / P else 0) =
+      (if c then (1 : ℝ) else 0) / P := by
     intro c _; split_ifs <;> simp
   rw [div_right_comm]
   simp only [cond_iff hy, key]
@@ -1297,8 +1300,9 @@ theorem eventually_Lambda13_ge_loglog4 (K : ℝ) :
     exact this
   nlinarith
 
-/-- Prime counts in a short window `[α, α+h]`, `h ≤ 4δy`, `δ = exp (-29 * P.llN ^ 2) = e^{-29 (ln ln N)²}`
-(PNT with the de la Vallée Poussin error term; `ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)^4`). -/
+/-- Prime counts in a short window `[α, α+h]`, `h ≤ 4δy`,
+`δ = exp (-29 * P.llN ^ 2) = e^{-29 (ln ln N)²}` (PNT with the de la Vallée Poussin error term;
+`ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)^4`). -/
 theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y u, P.Admissible y u → ∀ α h : ℝ, 0 ≤ h → h ≤ 4 * exp (-29 * P.llN ^ 2) * y →
       (((dyadicPrimes y).filter (fun a : ℕ => α ≤ a ∧ (a : ℝ) ≤ α + h)).card : ℝ) ≤
@@ -1384,7 +1388,8 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   have hrs : (r : ℝ) - s ≤ h + 1 := by
     have h1 : (r : ℝ) ≤ α + h := by
       have : r ≤ ⌊α + h⌋₊ := min_le_left _ _
-      have h2 : (⌊α + h⌋₊ : ℝ) ≤ α + h := Nat.floor_le (by linarith [ha0a, (Nat.cast_nonneg a0 : (0 : ℝ) ≤ a0)])
+      have h2 : (⌊α + h⌋₊ : ℝ) ≤ α + h :=
+          Nat.floor_le (by linarith [ha0a, (Nat.cast_nonneg a0 : (0 : ℝ) ≤ a0)])
       have : (r : ℝ) ≤ ⌊α + h⌋₊ := by exact_mod_cast this
       linarith
     have h2 : α - 1 ≤ (s : ℝ) := by
@@ -1450,7 +1455,8 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
     calc (15 / c) * P.llN ^ 2 = sqrt (((15 / c) * P.llN ^ 2) ^ 2) :=
           (Real.sqrt_sq (by have := hc; positivity)).symm
       _ ≤ _ := Real.sqrt_le_sqrt h1
-  have hexpo : 29 * P.llN ^ 2 + log (4 * C) + log (log (y : ℝ)) ≤ c * sqrt (log (y : ℝ) - log 3) := by
+  have hexpo : 29 * P.llN ^ 2 + log (4 * C) + log (log (y : ℝ)) ≤
+      c * sqrt (log (y : ℝ) - log 3) := by
     have h1 : c * (4 * ((15 / c) * P.llN ^ 2)) ≤ c * sqrt (log (y : ℝ) - log 3) := by
       apply mul_le_mul_of_nonneg_left _ hc.le
       linarith
@@ -1463,7 +1469,8 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   have hE0 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤ (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
     have h1 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤
         exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) := exp_le_exp.2 (by linarith)
-    have e : exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) = (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
+    have e : exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) =
+        (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
       rw [exp_sub, exp_sub, exp_log (mul_pos (by norm_num) hCpos), exp_log hLypos, div_div]
     linarith
   obtain ⟨E0, hE0def⟩ : ∃ E0 : ℝ, E0 = exp (-c * sqrt (log (y : ℝ) - log 3)) := ⟨_, rfl⟩
@@ -1491,16 +1498,19 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
           div_le_div_of_nonneg_left (by linarith) (by positivity) hlogs'
       _ ≤ (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log y) :=
           div_le_div_of_nonneg_right (by linarith) (by positivity)
-  have hA1 : (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log (y : ℝ)) ≤ 4.5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
+  have hA1 : (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log (y : ℝ)) ≤
+      4.5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
     rw [div_le_div_iff₀ (mul_pos (by norm_num) hLypos) hLypos]
-    have hh1 : 4 * (exp (-29 * P.llN ^ 2)) * y + 1 ≤ 4.455 * ((exp (-29 * P.llN ^ 2)) * y) := by linarith
+    have hh1 : 4 * (exp (-29 * P.llN ^ 2)) * y + 1 ≤ 4.455 * ((exp (-29 * P.llN ^ 2)) * y) := by
+      linarith
     linarith [mul_le_mul_of_nonneg_right hh1 hLypos.le]
   have hA2 : 2 * (C * y * E0) ≤ (exp (-29 * P.llN ^ 2)) * y / (2 * log y) := by
     calc 2 * (C * y * E0) ≤ 2 * (C * y * ((exp (-29 * P.llN ^ 2)) / (4 * C * log y))) := by
           apply mul_le_mul_of_nonneg_left _ (by norm_num)
           exact mul_le_mul_of_nonneg_left hE0 (by positivity)
       _ = (exp (-29 * P.llN ^ 2)) * y / (2 * log y) := by field_simp; ring
-  have hsum : (4.5 * (exp (-29 * P.llN ^ 2)) * y / log y) + (exp (-29 * P.llN ^ 2)) * y / (2 * log y) = 5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
+  have hsum : (4.5 * (exp (-29 * P.llN ^ 2)) * y / log y) + (exp (-29 * P.llN ^ 2)) * y /
+      (2 * log y) = 5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
     field_simp; ring
   calc (S.card : ℝ) ≤ (Nat.primeCounting r : ℝ) - Nat.primeCounting s := hcardR
     _ ≤ (Li r - Li s) + C * r * exp (-c * sqrt (log r)) + C * s * exp (-c * sqrt (log s)) := by
@@ -1966,7 +1976,8 @@ theorem ZP_vs_loglog {c C : ℝ} (hc : 0 < c) (hC : 1 ≤ C)
       intro t ht
       have ht3 : 3 ≤ t := by linarith [ht.1]
       have hc' := (Li_hasDerivAt (by linarith : 2 ≤ t)).continuousAt
-      exact (hc'.div (continuousAt_id.pow 2) (pow_ne_zero 2 (show t ≠ 0 by linarith))).continuousWithinAt
+      exact (hc'.div (continuousAt_id.pow 2)
+          (pow_ne_zero 2 (show t ≠ 0 by linarith))).continuousWithinAt
     exact (this.integrableOn_Icc).mono_set Set.Ioc_subset_Icc_self
   rw [intervalIntegral.integral_of_le hmy] at hIL
   have hsub : (∫ t in Set.Ioc (m : ℝ) y, (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2) -
@@ -2370,9 +2381,12 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
     have : a' / a ≤ 1.002 := by
       rw [div_le_iff₀ ha0]; linarith
     linarith
-  have h3 : log 3 ≤ 2 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
-  have h10 : log 10 ≤ 9 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num); linarith
-  have h6 : log 6 ≤ 5 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 6 by norm_num); linarith
+  have h3 : log 3 ≤ 2 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
+  have h10 : log 10 ≤ 9 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num); linarith
+  have h6 : log 6 ≤ 5 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 6 by norm_num); linarith
   linarith [hP1, hP2, hq1, hq2, e1, e2, hP3, hP4, hP5, hlogaa, h3, h10, h6, hlogu, hlogu'0,
     hl4, hl2pi, hll]
 
@@ -2622,7 +2636,8 @@ theorem tuned_u0_close : EvParams fun P =>
   have haux := tuned_u0_close_aux hP hL hc hc' hlog hn hn'
   have h0 : (0 : ℤ) ≤ P.u0raw X k := by have := hc.2.2.2.2.2.1; omega
   have h0' : (0 : ℤ) ≤ P.u0raw X' k := by have := hc'.2.2.2.2.2.1; omega
-  have e : ∀ Z : ℚ, 0 ≤ P.u0raw Z k → (((P.u0raw Z k).toNat : ℕ) : ℝ) = ((P.u0raw Z k : ℤ) : ℝ) := by
+  have e : ∀ Z : ℚ, 0 ≤ P.u0raw Z k → (((P.u0raw Z k).toNat : ℕ) : ℝ) =
+      ((P.u0raw Z k : ℤ) : ℝ) := by
     intro Z hZ
     rw [← Int.cast_natCast, Int.toNat_of_nonneg hZ]
   rw [hu, hu', e X h0, e X' h0']
@@ -2675,7 +2690,8 @@ theorem lemma_3_5_3_comparability' (hPNT : PNTWithError) : EvParams fun P =>
   have hcore := hC k _ _ _ _ hk2 hkJ hA hA' hY1 (by exact_mod_cast hY2) hY1'
     (by exact_mod_cast hY2') hu1 hdiff
   have hs := (hS _ _ hA X hXpos (by have := abs_le.1 hX; rw [abs_le]; constructor <;> linarith)).1
-  have hs' := (hS _ _ hA' X' hXpos' (by have := abs_le.1 hX'; rw [abs_le]; constructor <;> linarith)).2
+  have hs' :=
+      (hS _ _ hA' X' hXpos' (by have := abs_le.1 hX'; rw [abs_le]; constructor <;> linarith)).2
   calc nu X' (P.tuned X' k).2 (P.tuned X' k).1
       ≤ 3 / sqrt ((P.tuned X' k).1 : ℝ) * ZP (P.tuned X' k).2 ^ (4 * (P.tuned X' k).1 - 1) /
           ((4 * (P.tuned X' k).1).factorial : ℝ) := hs'

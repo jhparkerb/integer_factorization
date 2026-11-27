@@ -132,9 +132,11 @@ theorem card_mult (closed : Bool) (α β : ℝ) (d : ℕ) (hd : 0 < d) (h : α �
 
 /-! ### Truncated inclusion–exclusion -/
 
-/-- Brun's pointwise inequality (PDF p. 17), via `∑_{j<k} (−1)^j C(b, j) = (−1)^{k−1} C(b−1, k−1)`. -/
+/-- Brun's pointwise inequality (PDF p. 17), via
+`∑_{j<k} (−1)^j C(b, j) = (−1)^{k−1} C(b−1, k−1)`. -/
 theorem brun_pointwise (B : Finset ℕ) (k : ℕ) (hk : 1 ≤ k) :
-    |(if B = ∅ then (1 : ℝ) else 0) - ∑ s ∈ B.powerset.filter (fun s => s.card < k), (-1 : ℝ) ^ s.card|
+    |(if B = ∅ then (1 : ℝ) else 0) - ∑ s ∈
+        B.powerset.filter (fun s => s.card < k), (-1 : ℝ) ^ s.card|
       ≤ ((B.powersetCard k).card : ℝ) := by
   classical
   have hsum : ∑ s ∈ B.powerset.filter (fun s => s.card < k), (-1 : ℝ) ^ s.card =
@@ -701,7 +703,8 @@ theorem sieve_err_le (closed : Bool) (α β : ℝ) (h : α ≤ β) (A : Finset �
         · exact (Nat.cast_le.2 (Finset.card_le_card hsub')).trans
             (card_small_subsets A hA z hz hAz k)
 
-/-- Main term of (1): `|∑_{#s<k} (−1)^{#s} #{n ∈ J₀ : e_s ∣ n} − len ∑_{#s<k} (−1)^{#s}/e_s| ≤ z^k`. -/
+/-- Main term of (1):
+`|∑_{#s<k} (−1)^{#s} #{n ∈ J₀ : e_s ∣ n} − len ∑_{#s<k} (−1)^{#s}/e_s| ≤ z^k`. -/
 theorem main_count_approx (closed : Bool) (α β : ℝ) (h : α ≤ β) (A : Finset ℕ)
     (hA : ∀ p ∈ A, p.Prime) (z : ℝ) (hz : 1 ≤ z) (hAz : ∀ p ∈ A, (p : ℝ) ≤ z) (k : ℕ) :
     |∑ s ∈ A.powerset.filter (fun s => s.card < k),

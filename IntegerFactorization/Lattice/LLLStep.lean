@@ -165,7 +165,8 @@ theorem dd_swap_le {l : ℕ} (hl : l ≤ k) : dd (bR (swapRows bz k)) l = dd (bR
   rw [gs_swap_other bz k (by omega) (by omega)]
 
 theorem dd_swap_succ : dd (bR (swapRows bz k)) (k + 1) =
-    dd (bR bz) k * (‖gs (bR bz) (k + 1)‖ ^ 2 + gsMu (bR bz) (k + 1) k ^ 2 * ‖gs (bR bz) k‖ ^ 2) := by
+    dd (bR bz) k * (‖gs (bR bz) (k + 1)‖ ^ 2 + gsMu (bR bz) (k + 1) k ^ 2 * ‖gs (bR bz) k‖ ^
+        2) := by
   rw [dd_succ, dd_swap_le bz k le_rfl, gs_swap_k_norm]
 
 theorem dd_swap_ge {l : ℕ} (hl : k + 2 ≤ l) : dd (bR (swapRows bz k)) l = dd (bR bz) l := by

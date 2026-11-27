@@ -260,7 +260,8 @@ theorem prop23_2 (hN : Odd N)
     ((Nat.choose (2 * r) r : ℝ) / Nat.card (sqSub (ZMod N)ˣ)) *
         ((Q.card.choose (2 * r) : ℝ) / 2 ^ N.primeFactors.card -
           (Q.card : ℝ) ^ r * exp (3 * r + 1)) ≤
-      ((univ.filter fun t : (ZMod N)ˣ => SplitEvent N Q r ((s * t ^ 2 : (ZMod N)ˣ) : ZMod N)).card : ℝ) /
+      ((univ.filter fun t : (ZMod N)ˣ => SplitEvent N Q r ((s * t ^ 2 : (ZMod N)ˣ) : ZMod N)).card :
+          ℝ) /
         Fintype.card (ZMod N)ˣ := by
   set S := sqSub (ZMod N)ˣ
   set k := N.primeFactors.card
@@ -296,9 +297,11 @@ theorem prop23_2 (hN : Odd N)
     have hBc : (x.1 \ x.2).card = r := by rw [card_sdiff_of_subset hAU, hUc, hAc]; omega
     refine ⟨coprime_prod_of_disjoint (fun p hp => hprQ p (hAQ hp)) (fun p hp => hprQ p (hBQ hp))
       disjoint_sdiff, prod_pos fun p hp => (hprQ p (hAQ hp)).pos,
-      prod_pos fun p hp => (hprQ p (hBQ hp)).pos, hsize _ hAQ hAc, hsize _ hBQ hBc, ?_, hAQ, hBQ, hBc⟩
+      prod_pos fun p hp => (hprQ p (hBQ hp)).pos, hsize _ hAQ hAc, hsize _ hBQ hBc, ?_, hAQ, hBQ,
+          hBc⟩
     simp only [zOf]
-    rw [zRatio_mul _ _ (fun p hp => hcopQ p (hBQ hp)), coe_prod_unitOf _ (fun p hp => hcopQ p (hAQ hp))]
+    rw [zRatio_mul _ _ (fun p hp => hcopQ p (hBQ hp)),
+        coe_prod_unitOf _ (fun p hp => hcopQ p (hAQ hp))]
   -- `z_x ∈ S`
   have hzS : ∀ x ∈ Pairs, zOf x ∈ S := by
     intro x hx
@@ -401,7 +404,8 @@ theorem prop23_2 (hN : Odd N)
     obtain ⟨x, hx, rfl⟩ := mem_image.1 hz
     exact hzE x hx
   have hcount : Zset.card * 2 ^ k ≤
-      (univ.filter fun t : (ZMod N)ˣ => SplitEvent N Q r ((s * t ^ 2 : (ZMod N)ˣ) : ZMod N)).card := by
+      (univ.filter fun t : (ZMod N)ˣ =>
+          SplitEvent N Q r ((s * t ^ 2 : (ZMod N)ˣ) : ZMod N)).card := by
     refine le_trans ?_ (card_le_card hsub)
     rw [card_biUnion]
     · rw [sum_congr rfl hfib, sum_const, smul_eq_mul]

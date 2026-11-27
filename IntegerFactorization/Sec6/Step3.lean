@@ -27,7 +27,8 @@ theorem card_primeFactors_mul_log_le {N B : ℕ} (hN : N ≠ 0) (hB : 1 ≤ B)
   have h1 : B ^ N.primeFactors.card ≤ ∏ p ∈ N.primeFactors, p :=
     Finset.pow_card_le_prod _ _ _ fun p hp =>
       (h p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)).le
-  have h2 : ∏ p ∈ N.primeFactors, p ≤ N := Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (Nat.prod_primeFactors_dvd N)
+  have h2 : ∏ p ∈ N.primeFactors, p ≤ N :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (Nat.prod_primeFactors_dvd N)
   have h3 : ((B ^ N.primeFactors.card : ℕ) : ℝ) ≤ N := by exact_mod_cast h1.trans h2
   have hB0 : (0 : ℝ) < B := by exact_mod_cast hB
   have := log_le_log (by positivity) h3
@@ -72,7 +73,8 @@ theorem p23_real_ineq (U x lQ lm lk k r ω lN lB l2 : ℝ)
     have hrl : r * lk ≤ r * (2 * r) := mul_le_mul_of_nonneg_left hlk hr0
     have hrl2 : r * l2 ≤ 0.7 * r := by nlinarith
     have hr2U : r ≤ 2 * U := by linarith
-    have hrx : r * x ≤ 2 * U * (U / 200) := mul_le_mul hr2U (by linarith) (by linarith) (by linarith)
+    have hrx : r * x ≤ 2 * U * (U / 200) :=
+        mul_le_mul hr2U (by linarith) (by linarith) (by linarith)
     have hrr : r * r ≤ 2 * U * (2 * U) := mul_le_mul hr2U hr2U hr0 (by linarith)
     have hU3 : 300 * (U * U * U) ≤ lN := by
       rw [hlN]; have : 0 ≤ U * U * U := by positivity
@@ -370,7 +372,8 @@ def TSplitOK (N : ℕ) {α : Type} : TrialStep α → Prop
   | _ => True
 
 theorem DOut.all_bindD {α β : Type} {N : ℕ} {d : Dist (DOut α)} {f : α → Dist (DOut β)}
-    (hd : d.All (SplitOK N)) (hf : ∀ a, (f a).All (SplitOK N)) : (DOut.bindD d f).All (SplitOK N) := by
+    (hd : d.All (SplitOK N)) (hf : ∀ a, (f a).All (SplitOK N)) :
+        (DOut.bindD d f).All (SplitOK N) := by
   intro z hz
   unfold DOut.bindD Dist.bind at hz
   simp only [List.mem_flatMap, List.mem_map] at hz
@@ -475,8 +478,8 @@ end IntegerFactorization
 /-! ### Invariants of accepted descent outputs (the ingredients of relation (6.1))
 
 For a root prime `q₀` and an output `⟨a₀, n_rat, nodes⟩` of `DescentTree(q₀)`:
-`a₀ g₁ − b₀ g₀ = q₀ n_rat`, `n_rat > 0` is `B`-smooth, `gcd(a g₁ − b g₀, N) = 1` for the root pair and
-for every node pair, and the node signs are `±1`. -/
+`a₀ g₁ − b₀ g₀ = q₀ n_rat`, `n_rat > 0` is `B`-smooth, `gcd(a g₁ − b g₀, N) = 1` for the root pair
+and for every node pair, and the node signs are `±1`. -/
 
 namespace IntegerFactorization
 open Real Phase
@@ -1001,7 +1004,8 @@ theorem fX_natDegree (C : PolyCtx) (c : C.Vec) (hcd : 1 ≤ C.cd c) :
     rw [this]; omega
 
 /-- `f̃(c_d r)` in terms of `c_d r^d + ∑_{i<d} c_i r^i` (`f̃(c_d X) = c_d^{d−1} f(X, 1)`). -/
-theorem _root_.IntegerFactorization.FormField.aeval_ftil_scaled (F : FormField) {R : Type*} [CommRing R] (hd : 1 ≤ F.d)
+theorem _root_.IntegerFactorization.FormField.aeval_ftil_scaled (F : FormField) {R : Type*}
+    [CommRing R] (hd : 1 ≤ F.d)
     (r : R) :
     Polynomial.aeval ((F.cd : R) * r) F.ftil =
       (F.cd : R) ^ (F.d - 1) *
@@ -1278,8 +1282,10 @@ theorem innerLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P) (g₀
     (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
     (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
   classical
-  obtain ⟨F₁, hF₁, m₁, hc₁, hI₁, ne₁⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₁ h₁ (cd_coprime_of_ready hr).1
-  obtain ⟨F₂, hF₂, m₂, hc₂, hI₂, ne₂⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₂ h₂ (cd_coprime_of_ready hr).2
+  obtain ⟨F₁, hF₁, m₁, hc₁, hI₁, ne₁⟩ :=
+      hform (mkC P g₀ g₁ hb) rfl hHyp c₁ h₁ (cd_coprime_of_ready hr).1
+  obtain ⟨F₂, hF₂, m₂, hc₂, hI₂, ne₂⟩ :=
+      hform (mkC P g₀ g₁ hb) rfl hHyp c₂ h₂ (cd_coprime_of_ready hr).2
   have h := hcert F₁ F₂ hF₁ hF₂ hc₁.1 hc₂.1
     (fun i hi => ⟨hc₁.2.1 i hi, hc₂.2.1 i hi⟩) hc₁.2.2 hc₂.2.2
   refine innerLaw_expect_ge P g₀ g₁ hb c₁ c₂ hHyp hg h₁ h₂ hr ne₁ ne₂
@@ -1397,7 +1403,8 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
       (3 / 4 : ℝ) * (98 / 100) ≤
-        (outerPhase P palg hpalg).setup.expect ((outerPhase P palg hpalg).goodValue Setup.Good) := by
+        (outerPhase P palg hpalg).setup.expect
+            ((outerPhase P palg hpalg).goodValue Setup.Good) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_4_3 hC
   obtain ⟨N₂, h2⟩ := lemma_4_6_2 hC
@@ -1484,7 +1491,8 @@ theorem step_6_3_descents : EvParams fun P =>
   dsimp only
   rw [hlg]
   dsimp only
-  rw [gA, gB, if_neg (by omega), if_neg (by omega), if_neg (by push Not; exact ⟨twoA, leA, twoB, leB, rfl, rfl⟩)]
+  rw [gA, gB, if_neg (by omega), if_neg (by omega),
+      if_neg (by push Not; exact ⟨twoA, leA, twoB, leB, rfl, rfl⟩)]
   simp only [Int.toNat_natCast, pfA, pfB]
   rw [if_neg]
   swap
@@ -1558,7 +1566,8 @@ theorem step_6_3_descents : EvParams fun P =>
       exact hq q hq')
     simpa using this
   have hlen : (L.length : ℝ) = 2 * P.r0 := by
-    rw [hLdef, List.length_append, Finset.length_sort, Finset.length_sort, hAc, hBc]; push_cast; ring
+    rw [hLdef, List.length_append, Finset.length_sort, Finset.length_sort, hAc, hBc]; push_cast;
+        ring
   rw [hlen] at hsum2
   linarith
 
@@ -2063,7 +2072,8 @@ theorem root_alg {N : ℕ} {Q G U Nn C : ZMod N} (hQ : IsUnit Q) (hG : IsUnit G)
   rw [hq, mul_zpow, mul_zpow, inv_zpow, zpow_neg, zpow_neg]
   group
 
-/-- Equation (6.1) for one tree: `q^{σ₀} = Rhs ⟨A, B, [(q, t)]⟩`, where `σ₀ = ±1` is the sign of `q`. -/
+/-- Equation (6.1) for one tree: `q^{σ₀} = Rhs ⟨A, B, [(q, t)]⟩`, where `σ₀ = ±1` is the sign of
+`q`. -/
 theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (q : ℕ)
     (t : DescRel) (hq : IsUnit ((q : ℕ) : ZMod P.N)) (hI : σ.X.TreeInv q t) :
     zpowN ((q : ℕ) : ZMod P.N) (if q ∈ A then 1 else -1) = Rhs σ ⟨A, B, [(q, t)]⟩ := by
@@ -2297,8 +2307,8 @@ section Rel61f
 
 variable {P : Params}
 
-/-- The invariant of the accepted relations of a trial (Step 3(b–c)): the descent outputs satisfy the
-tree invariants, the roots are `A ⊔ B`, and `w y₁ = x₁ (mod N)`. -/
+/-- The invariant of the accepted relations of a trial (Step 3(b–c)): the descent outputs satisfy
+the tree invariants, the roots are `A ⊔ B`, and `w y₁ = x₁ (mod N)`. -/
 theorem inv_trialLaw [NeZero P.N] (hN : 0 < P.N) (σ : Setup P)
     (hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox)
     (hT : ∀ q ∈ P.rootPrimes σ.C.g₀ σ.C.g₁, ∀ w ∈ P.Bq q,
@@ -2654,7 +2664,8 @@ theorem relInv_units_signs [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) {w : ZM
     cases ι
     · exact hU.cd1
     · exact hU.cd2
-  have hs0 : (if x.1 ∈ r.A then (1 : ℤ) else -1) = 1 ∨ (if x.1 ∈ r.A then (1 : ℤ) else -1) = -1 := by
+  have hs0 : (if x.1 ∈ r.A then (1 : ℤ) else -1) = 1 ∨ (if x.1 ∈ r.A then (1 : ℤ) else -1) =
+      -1 := by
     split_ifs <;> simp
   have hunit : ∀ a : ℤ × ℤ, (DescCtx.mk C c₁ c₂).NodeG a →
       IsUnit (γv ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ι a) := fun a hz => by
@@ -2922,7 +2933,8 @@ theorem step_6_3_finish_Y : EvParams fun P =>
     obtain ⟨z, hz, rfl⟩ := hrs r hr
     exact (relInv_units_signs σ hU (hsel z hz).2 ι y hy).1
   obtain ⟨hE1, hE2, hEg, hEu⟩ := parity_even σ L xs hker lam
-  have hrootι : ∀ ι, (((σ.C.ftil (σ.X.vec ι)).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N) = 0 := by
+  have hrootι : ∀ ι, (((σ.C.ftil (σ.X.vec ι)).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N) =
+      0 := by
     intro ι; cases ι
     · exact hroot1
     · exact hroot2
@@ -3680,7 +3692,8 @@ theorem finish_char_core [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
     intro ν
     obtain ⟨z, hz, hez⟩ := ents_mem L x ι _ (List.get_mem ents ν)
     exact (hsel z hz).2 ι _ hez
-  have hsm' : ∀ ν : Fin ents.length, ∀ p ∈ (F.fab (ents.get ν).1.1 (ents.get ν).1.2).natAbs.primeFactors,
+  have hsm' : ∀ ν : Fin ents.length, ∀ p ∈
+      (F.fab (ents.get ν).1.1 (ents.get ν).1.2).natAbs.primeFactors,
       p ≤ P.Q0 ∨ (p : ℤ) ∣ F.cd := by
     intro ν p hp
     obtain ⟨z, hz, hez⟩ := ents_mem L x ι _ (List.get_mem ents ν)
@@ -3793,7 +3806,8 @@ theorem step_6_3_xch_bounds : EvParams fun P =>
   set Λ := Lambda23 (P.N : ℝ) with hΛdef
   have hΛL : Λ ≤ L := by
     rw [hm3]
-    nlinarith [mul_nonneg (show (0 : ℝ) ≤ Ups (P.N : ℝ) - 1 by linarith) (show (0 : ℝ) ≤ Λ by linarith)]
+    nlinarith [mul_nonneg (show (0 : ℝ) ≤ Ups (P.N : ℝ) - 1 by linarith)
+        (show (0 : ℝ) ≤ Λ by linarith)]
   -- `K_ch ≥ 500 L`
   have hK : exp (8 / 15 * (P.Λ13h : ℝ)) / 2 - 1 ≤ P.Kch := (expWin_bounds hP.Kch_win).1
   have hexp : exp (1 / 2 * Lambda13 (P.N : ℝ)) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) :=
@@ -4018,7 +4032,8 @@ theorem step_6_3_finish : EvParams fun P =>
     dsimp only
     exact if_pos hcheck
   obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some σ L hfin
-  exact ⟨T', Y', hfin, hne, fun i hi => by have := hlt i hi; rw [hlen'] at this; exact this, hu, hsq⟩
+  exact ⟨T', Y', hfin, hne, fun i hi => by
+    have := hlt i hi; rw [hlen'] at this; exact this, hu, hsq⟩
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
@@ -4030,7 +4045,8 @@ theorem step_6_3_splitsProper {P : Params} [NeZero P.N] (palg : (C : PolyCtx) �
     intro w
     unfold trialLaw
     dsimp only
-    refine Dist.all_ite (fun h => Dist.all_pure ?_) fun _ => Dist.all_ite (fun h => Dist.all_pure ?_)
+    refine Dist.all_ite (fun h => Dist.all_pure ?_) fun _ =>
+        Dist.all_ite (fun h => Dist.all_pure ?_)
       fun _ => Dist.all_ite (fun _ => Dist.all_pure ?_) fun _ =>
         Dist.all_ite (fun _ => Dist.all_pure ?_) fun _ => Dist.all_map ?_
     · rintro d ⟨⟩

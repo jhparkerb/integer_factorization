@@ -286,7 +286,8 @@ theorem Fn_op0 (hq : c.q ≠ QS.halt)
   · rw [h2]; split_ifs <;> first | rfl | exact Function.update_eq_self _ _
   · rw [h3]; simp [Move.delta]
 
-theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hi : i ≠ inI M) (hq : c.q ≠ QS.halt)
+theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hi : i ≠ inI M)
+    (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
       op1 M q' i a mv adv (fun i => c.tape i (c.head i))) :
     (Fn M ω c).q = q' ∧
@@ -820,7 +821,8 @@ theorem Rep_update' {N : ℕ} {j : ℤ} {S : ∀ k, List (M.Γ k)} {c c' : KC M}
 theorem Fn_init_true {ω : ℕ → Bool} {c : KC M} (hq : c.q = .init true) :
     (Fn M ω c).q = .init false ∧
     (Fn M ω c).tape = Function.update c.tape (idx M M.kin)
-      (Function.update (c.tape (idx M M.kin)) (c.head (idx M M.kin)) (c.tape (inI M) (c.head (inI M)))) ∧
+      (Function.update (c.tape (idx M M.kin)) (c.head (idx M M.kin))
+          (c.tape (inI M) (c.head (inI M)))) ∧
     (Fn M ω c).head = Function.update c.head (inI M) (c.head (inI M) + 1) ∧
     (Fn M ω c).coin = c.coin := by
   have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
@@ -943,7 +945,8 @@ theorem init_two (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).leng
   · exact k1
   · rw [k4, g4]; simpa using hco
   · have hS := initS_succ M N hj
-    have hr' := Rep_update' M hr (c' := Fn M ω (Fn M ω c)) M.kin (initS M N (j + 1) M.kin) ((j + 1 : ℕ) : ℤ) ?_ ?_ ?_
+    have hr' := Rep_update' M hr (c' := Fn M ω (Fn M ω c)) M.kin (initS M N (j + 1) M.kin)
+        ((j + 1 : ℕ) : ℤ) ?_ ?_ ?_
     · rwa [initS_update] at hr'
     · have hh1 : (Fn M ω c).head (idx M M.kin) = -(j : ℤ) - 1 := by
         rw [g3, Function.update_self, (hr.1 M.kin).1, hlen]; simp [Move.delta]; ring
@@ -1092,7 +1095,8 @@ theorem copy_step (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (S : ∀ k, List (M.Γ
       rw [if_neg (idx_ne_inI M k), hw _ (idx_ne_outI M k), Function.update_eq_self] at this
       rw [this]; exact ht k
     · intro k hk'
-      rw [hh3, hh k hk', if_neg (not_or.mpr ⟨fun h => hk' (idx_inj M h), idx_ne_outI M k⟩), add_zero]
+      rw [hh3, hh k hk', if_neg (not_or.mpr ⟨fun h => hk' (idx_inj M h), idx_ne_outI M k⟩),
+          add_zero]
     · rw [hh3, if_pos (Or.inl rfl), hk]; push_cast; ring
     · rw [hh3, if_pos (Or.inr rfl), ho]; push_cast; ring
     · have := h2 (outI M)
@@ -1206,7 +1210,8 @@ theorem len_cfg_le (N : ℕ) (ω : ℕ → Bool) (t : ℕ) (k : M.K) :
     | none => rw [cfg_succ_none M N ω t hl]; nlinarith
     | some l =>
       rw [cfg_succ_some M N ω t hl]
-      have := len_stepAux (M := M) (M.prog l) (M.setCoin (M.cfg N ω t).var (ω t)) (M.cfg N ω t).stk k
+      have := len_stepAux (M := M) (M.prog l) (M.setCoin (M.cfg N ω t).var (ω t))
+          (M.cfg N ω t).stk k
       have h2 := cost_le_Dmax M l
       nlinarith
 

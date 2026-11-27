@@ -109,7 +109,8 @@ theorem shift_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   -- the measure
   set μ : C.Vec →₀ ℝ :=
     ∑ u ∈ Finset.Icc (-(U0 : ℤ)) U0, Finsupp.single (u • v) (1 / m) with hμ
-  have hsumf : ∀ f : C.Vec → ℝ → ℝ, (∀ a, f a 0 = 0) → (∀ a b₁ b₂, f a (b₁ + b₂) = f a b₁ + f a b₂) →
+  have hsumf : ∀ f : C.Vec → ℝ → ℝ, (∀ a, f a 0 = 0) →
+      (∀ a b₁ b₂, f a (b₁ + b₂) = f a b₁ + f a b₂) →
       μ.sum f = ∑ u ∈ Finset.Icc (-(U0 : ℤ)) U0, f (u • v) (1 / m) := by
     intro f h0 hadd
     rw [hμ, ← Finsupp.sum_finsetSum_index h0 hadd]
@@ -331,7 +332,8 @@ theorem shift_numeric : EvParams fun P =>
       rw [this]
       have h0 : 0 ≤ m := by linarith
       nlinarith [exp_pos (m / 4)]
-    have hprod : (32 * ((P.d : ℝ) + 1) * P.Λ0 * P.G) * (P.B : ℝ) ≤ exp (18 * l3 + 34 + 7 / 2 * m) := by
+    have hprod : (32 * ((P.d : ℝ) + 1) * P.Λ0 * P.G) * (P.B : ℝ) ≤
+        exp (18 * l3 + 34 + 7 / 2 * m) := by
       have hd0 : (0 : ℝ) ≤ (P.d : ℝ) + 1 := by positivity
       have hL0 : (0 : ℝ) ≤ P.Λ0 := by positivity
       have h1 : (32 * ((P.d : ℝ) + 1) * P.Λ0) ≤ 32 * (m * m) := by

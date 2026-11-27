@@ -24,7 +24,8 @@ theorem lemma_5_1_3_sampler :
       let I := F.Ich P.N P.xch
       (∀ ω r, samp.run x ω = some r → r.out = [] ∨ ∃ ls ∈ I, r.out = [(ls.1 : ℤ), (ls.2 : ℤ)]) ∧
       (samp.prob x {[]}).toReal ≤ L13 P.N (-1) ∧
-      (∀ ls ∈ I, (samp.prob x {[(ls.1 : ℤ), (ls.2 : ℤ)]}).toReal * I.card = 1 - (samp.prob x {[]}).toReal) ∧
+      (∀ ls ∈ I, (samp.prob x {[(ls.1 : ℤ), (ls.2 : ℤ)]}).toReal * I.card =
+          1 - (samp.prob x {[]}).toReal) ∧
       (samp.expTime x).toReal ≤ L13 P.N 7 ∧ (samp.worstSpace x : ENNReal).toReal ≤ L13 P.N 4 := by
   sorry
 

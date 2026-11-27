@@ -66,7 +66,8 @@ theorem norm_sq_sum_orthogonal (s : Finset ι) (v : ι → E)
 
 /-- `‖bⱼ‖² = ‖bⱼ*‖² + ∑_{i<j} μ_{ji}² ‖bᵢ*‖²`. -/
 theorem norm_sq_gs (b : ι → E) (j : ι) :
-    ‖b j‖ ^ 2 = ‖gramSchmidt ℝ b j‖ ^ 2 + ∑ i ∈ Iio j, gsMu b j i ^ 2 * ‖gramSchmidt ℝ b i‖ ^ 2 := by
+    ‖b j‖ ^ 2 = ‖gramSchmidt ℝ b j‖ ^ 2 + ∑ i ∈
+        Iio j, gsMu b j i ^ 2 * ‖gramSchmidt ℝ b i‖ ^ 2 := by
   classical
   have hsum : ‖∑ i ∈ Iio j, gsMu b j i • gramSchmidt ℝ b i‖ ^ 2 =
       ∑ i ∈ Iio j, gsMu b j i ^ 2 * ‖gramSchmidt ℝ b i‖ ^ 2 := by
@@ -158,7 +159,8 @@ theorem LLLReduced.norm_sq_le {b : Fin n → E} (h : LLLReduced b) (A : ℝ) (hA
         have e1 : (2 : ℝ) ^ (n - k) = 2 * 2 ^ (n - 1 - k) := by
           rw [← pow_succ']; congr 1; omega
         rw [e1, show n - (k + 1) = n - 1 - k by omega]; ring
-    have hmap : ∑ i ∈ Iio j, (2 : ℝ) ^ (n - 1 - (i : ℕ)) = ∑ i ∈ range j, (2 : ℝ) ^ (n - 1 - i) := by
+    have hmap : ∑ i ∈ Iio j, (2 : ℝ) ^ (n - 1 - (i : ℕ)) = ∑ i ∈
+        range j, (2 : ℝ) ^ (n - 1 - i) := by
       rw [show (Iio j : Finset (Fin n)) = univ.filter (fun i => i < j) by ext; simp, sum_filter]
       simp only [Fin.lt_def]
       rw [Fin.sum_univ_eq_sum_range (fun i => if i < (j : ℕ) then (2 : ℝ) ^ (n - 1 - i) else 0),
@@ -208,7 +210,8 @@ theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
       change (starRingEnd ℝ) (1 / ‖bs‖ ^ 2) * ‖bs‖ ^ 2 = 1
       simp only [conj_trivial]; field_simp
     · have hlt : i < last := by
-        rw [Fin.lt_def]; have := i.2; have : (i : ℕ) ≠ n - 1 := fun h => hi (Fin.ext h); simp [last]; omega
+        rw [Fin.lt_def]; have := i.2; have : (i : ℕ) ≠ n - 1 := fun h =>
+            hi (Fin.ext h); simp [last]; omega
       rw [inner_smul_left, gramSchmidt_inv_triangular ℝ b hlt]; simp
   -- `y ∈ Λₙ*`
   have hdual : InDual N m (fun s => y s) := by

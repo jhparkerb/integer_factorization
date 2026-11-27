@@ -97,7 +97,8 @@ theorem E2_swap (U U' : Finset C.Vec) (Φ : C.Vec → C.Vec → ℝ) :
 
 theorem E2_list_sum {γ : Type} (l : List γ) (U U' : Finset C.Vec)
     (F : γ → C.Vec → C.Vec → ℝ) :
-    C.E2 U U' (fun c c' => (l.map fun k => F k c c').sum) = (l.map fun k => C.E2 U U' (F k)).sum := by
+    C.E2 U U' (fun c c' => (l.map fun k => F k c c').sum) =
+        (l.map fun k => C.E2 U U' (F k)).sum := by
   induction l with
   | nil => simpa using C.E2_zero_fun U U'
   | cons k l ih =>
@@ -161,7 +162,8 @@ end PolyCtx
 namespace DescCtx
 
 theorem fs_mk (C : PolyCtx) (c c' : C.Vec) (w : ℤ × ℤ) :
-    (DescCtx.mk C c c').fs .one w = C.f c w.1 w.2 ∧ (DescCtx.mk C c c').fs .two w = C.f c' w.1 w.2 :=
+    (DescCtx.mk C c c').fs .one w = C.f c w.1 w.2 ∧ (DescCtx.mk C c c').fs .two w =
+        C.f c' w.1 w.2 :=
   ⟨rfl, rfl⟩
 
 theorem kids_congr {X X' : DescCtx} (hC : X.C = X'.C) (v : TNode) (w : ℤ × ℤ)
@@ -210,7 +212,8 @@ theorem slice_eq (v : TNode) (p jj : Fin v.H.length → ℕ) (hD : C.NodeHyp (v.
     exact ⟨h1, h3⟩
   have hall : ∀ (s : Side), (∀ t : Fin v.H.length, 1 ≤ (DescCtx.hy s v.H[t]).toNat) →
       ∀ c : C.Vec, (∀ e ∈ v.H, C.f c e.1.1 e.1.2 = DescCtx.hy s e) ↔
-        ∀ t : Fin v.H.length, C.f c (v.H[t]).1.1 (v.H[t]).1.2 = ((DescCtx.hy s v.H[t]).toNat : ℤ) := by
+        ∀ t : Fin v.H.length, C.f c (v.H[t]).1.1 (v.H[t]).1.2 =
+            ((DescCtx.hy s v.H[t]).toNat : ℤ) := by
     intro s hs c
     constructor
     · intro h t
@@ -623,7 +626,8 @@ theorem prob_skip_add_accept_le {α : Type} (d : Dist (TrialStep α)) (hd : d.Va
     d.prob (fun o => o = .skip) + ∑ a ∈ S, d.prob (fun o => o = .accept a) ≤ 1 := by
   classical
   have e : d.prob (fun o => o = .skip) + ∑ a ∈ S, d.prob (fun o => o = .accept a) =
-      d.expect (fun o => (if o = .skip then 1 else 0) + ∑ a ∈ S, if o = .accept a then 1 else 0) := by
+      d.expect (fun o => (if o = .skip then 1 else 0) + ∑ a ∈ S, if o =
+          .accept a then 1 else 0) := by
     unfold Dist.prob
     rw [Dist.expect_add, expect_finset_sum]
   rw [e]
@@ -740,7 +744,8 @@ theorem PolyCtx.dvd_f_of_inLam (C : PolyCtx) (c : C.Vec) {q rq : ℕ} {w : ℤ �
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [hw', mul_pow, one_pow, mul_one]
     have hi : (i : ℕ) + (C.d - i) = C.d := by have := i.2; omega
-    calc ((C.coeff c i : ℤ) : ZMod q) * (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
+    calc ((C.coeff c i : ℤ) : ZMod q) *
+        (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
           ((w.2 : ℤ) : ZMod q) ^ (C.d - i)
         = ((C.coeff c i : ℤ) : ZMod q) * ((rq : ℕ) : ZMod q) ^ (i : ℕ) *
           (((w.2 : ℤ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (C.d - i)) := by ring
@@ -768,7 +773,8 @@ theorem PolyCtx.f_zmod_eq (C : PolyCtx) (c : C.Vec) {q rq : ℕ} {w : ℤ × ℤ
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [hw', mul_pow, one_pow, mul_one]
   have hi : (i : ℕ) + (C.d - i) = C.d := by have := i.2; omega
-  calc ((C.coeff c i : ℤ) : ZMod q) * (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
+  calc ((C.coeff c i : ℤ) : ZMod q) *
+      (((rq : ℕ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (i : ℕ)) *
         ((w.2 : ℤ) : ZMod q) ^ (C.d - i)
       = ((C.coeff c i : ℤ) : ZMod q) * ((rq : ℕ) : ZMod q) ^ (i : ℕ) *
         (((w.2 : ℤ) : ZMod q) ^ (i : ℕ) * ((w.2 : ℤ) : ZMod q) ^ (C.d - i)) := by ring
@@ -856,7 +862,8 @@ theorem Params.tuned_pow_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {X : �
   have hκ := Params.κ0_bounds
   have hlogN := hL.logN
   have hU := hL.U
-  have hUl : Ups (P.N : ℝ) ^ 3 ≤ log P.N := Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
+  have hUl : Ups (P.N : ℝ) ^ 3 ≤ log P.N :=
+      Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hlogN)
   have hU100 : Ups (P.N : ℝ) ≤ log P.N / 100 := by
     have h1 : (100 : ℝ) ≤ Ups (P.N : ℝ) ^ 2 := by nlinarith
     have h2 : 100 * Ups (P.N : ℝ) ≤ Ups (P.N : ℝ) ^ 3 := by
@@ -889,7 +896,8 @@ theorem Params.tuned_pow_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {X : �
     linarith
   have hYn : ((y ^ (4 * u) : ℕ) : ℝ) = Y := by simp [Y]
   have hnat : (2 * y ^ (4 * u) + 1) * (2 * y ^ (4 * u) + 1) ≤ P.N := by
-    have : ((2 * y ^ (4 * u) + 1 : ℕ) : ℝ) ^ 2 ≤ P.N := by push_cast; rw [← hYn] at hsq; simpa using hsq
+    have : ((2 * y ^ (4 * u) + 1 : ℕ) : ℝ) ^ 2 ≤ P.N := by
+      push_cast; rw [← hYn] at hsq; simpa using hsq
     rw [← sq]; exact_mod_cast this
   have := Nat.le_sqrt.2 hnat
   unfold Params.sqrtHalf
@@ -1049,7 +1057,8 @@ theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
     have := Nat.le_sqrt.2 this
     unfold Params.sqrtHalf; omega
   -- `Δ` bounds
-  have hΔ : ∀ t, 1 ≤ (ancData v.q v.rq v.H).Δ t a ∧ (ancData v.q v.rq v.H).Δ t a ≤ C.P.sqrtHalf := by
+  have hΔ : ∀ t, 1 ≤ (ancData v.q v.rq v.H).Δ t a ∧ (ancData v.q v.rq v.H).Δ t a ≤
+      C.P.sqrtHalf := by
     intro t
     obtain ⟨hjj, hpb, hstar, -, -, -, -, -, -, -⟩ := hall t
     obtain ⟨hBp, hpQ⟩ := Params.bucket_range hP hL hpb
@@ -1081,7 +1090,8 @@ theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
       nlinarith
     · -- `Δ ≤ 2Q₀²`
       have hb : ((X.nd v).anc.Δ t a : ℝ) ≤ 2 * (C.P.Q0 * C.P.Q0) := by
-        show ((((v.toND C.P pp jj).astar t).2 * a.1 - ((v.toND C.P pp jj).astar t).1 * a.2).natAbs : ℝ)
+        show ((((v.toND C.P pp jj).astar t).2 * a.1 - ((v.toND C.P pp jj).astar t).1 * a.2).natAbs :
+            ℝ)
           ≤ 2 * (C.P.Q0 * C.P.Q0)
         rw [Nat.cast_natAbs, Int.cast_abs]
         push_cast
@@ -1360,7 +1370,8 @@ theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     have hterm : 0 < C.ν1 (X.nd v) w * C.ν2 (X.nd v) w := by
       have e1 : C.ν1 (X.nd v) w = nu (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q : ℚ) : ℝ)
           (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q) (min (C.P.bucket v.q + 2) C.P.J)).2
-          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q) (min (C.P.bucket v.q + 2) C.P.J)).1 := by
+          (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d / v.q)
+              (min (C.P.bucket v.q + 2) C.P.J)).1 := by
         unfold PolyCtx.ν1 PolyCtx.tuned1; push_cast; rfl
       have e2 : C.ν2 (X.nd v) w = nu (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ)
           (C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) (min (C.P.bucket v.q + 2) C.P.J)).2
@@ -1863,7 +1874,8 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
                 calc C.core c c' * (X.acc v w * ((X.kids v w).map fun k => φ k c c').sum)
                     = X.acc v w * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) := by
                       ring
-                  _ ≤ 2 / μ * Xw w c c' * (C.core c c' * ((X.kids v w).map fun k => φ k c c').sum) :=
+                  _ ≤ 2 / μ * Xw w c c' * (C.core c c' *
+                      ((X.kids v w).map fun k => φ k c c').sum) :=
                       mul_le_mul_of_nonneg_right ha' hcs
                   _ = _ := by ring
               · -- `X_a = 0`: `a` is never accepted
@@ -1925,15 +1937,19 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
           · by_cases hn2 : (C.slice k .two ∩ C.Bcore).Nonempty
             · have := hgood k (hgk hN.2 hn1 hn2)
               rw [e1, e2] at this; exact this
-            · refine (C.E2_mono fun d _ d' hd' => ?_).trans (le_of_eq (C.E2_zero_fun F1 F2)) |>.trans hK
+            · refine (C.E2_mono fun d _ d' hd' =>
+                ?_).trans (le_of_eq (C.E2_zero_fun F1 F2)) |>.trans hK
               have : d' ∉ C.Bcore := fun hb => hn2 ⟨d', Finset.mem_inter.2 ⟨e2 ▸ hd', hb⟩⟩
               simp [PolyCtx.core, this]
-          · refine (C.E2_mono fun d hd d' _ => ?_).trans (le_of_eq (C.E2_zero_fun F1 F2)) |>.trans hK
+          · refine (C.E2_mono fun d hd d' _ =>
+              ?_).trans (le_of_eq (C.E2_zero_fun F1 F2)) |>.trans hK
             have : d ∉ C.Bcore := fun hb => hn1 ⟨d, Finset.mem_inter.2 ⟨e1 ▸ hd, hb⟩⟩
             simp [PolyCtx.core, this]
         have hlen := hcnt C rfl hHyp hg v hv c hc c' hc' w hw
-        have hsum : ∀ l : List TNode, (∀ k ∈ l, C.E2 F1 F2 (fun d d' => C.core d d' * φ k d d') ≤ K) →
-            (l.map fun k => C.E2 F1 F2 (fun d d' => C.core d d' * φ k d d')).sum ≤ l.length * K := by
+        have hsum : ∀ l : List TNode, (∀ k ∈ l, C.E2 F1 F2 (fun d d' => C.core d d' * φ k d d') ≤
+            K) →
+            (l.map fun k => C.E2 F1 F2 (fun d d' => C.core d d' * φ k d d')).sum ≤
+                l.length * K := by
           intro l hl
           induction l with
           | nil => simp

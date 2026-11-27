@@ -120,7 +120,8 @@ theorem binomial_tail {α : Type*} [Fintype α] [DecidableEq α] (π : α → �
     have e : ∀ x, P x * (X x - M * s) ^ 2 =
         P x * X x ^ 2 - 2 * (M * s) * (P x * X x) + (M * s) ^ 2 * P x := fun x => by ring
     simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, hEX2, hEX, hsum1]
-    have hs0 : 0 ≤ s := sum_nonneg fun a _ => mul_nonneg (hπ0 a) (by simp only [hind]; split_ifs <;> norm_num)
+    have hs0 : 0 ≤ s := sum_nonneg fun a _ =>
+        mul_nonneg (hπ0 a) (by simp only [hind]; split_ifs <;> norm_num)
     nlinarith [sq_nonneg s, (show (0 : ℝ) ≤ M by positivity)]
   -- Chebyshev
   set μ := (M : ℝ) * s with hμ

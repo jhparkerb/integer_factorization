@@ -102,7 +102,8 @@ theorem unit_mod_pow (u v : R) (huv : u * v - 1 ∈ I) (n : ℕ) :
       rw [mul_comm]; convert this using 2; ring
     rw [e]; ring
   rw [key]
-  exact (Ideal.neg_mem_iff _).2 (by rw [neg_pow]; exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow huv n))
+  exact (Ideal.neg_mem_iff _).2
+      (by rw [neg_pow]; exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow huv n))
 
 /-- **Uniqueness of square roots modulo `I^n`.** -/
 theorem sqrt_unique_mod_pow (hI : I.IsMaximal) (β βh : R) (h2 : 2 * βh ∉ I) (n : ℕ)

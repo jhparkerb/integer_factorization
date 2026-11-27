@@ -864,7 +864,8 @@ theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G
   obtain ⟨v, hvdef⟩ : ∃ v : Fin n → ℤ, v = fun s => z s - ∑ j, k j * B j s := ⟨_, rfl⟩
   have hv : ∀ s, (v s : ℝ) = ∑ j, (x j - k j) * (B j s : ℝ) := by
     intro s
-    have e : (∑ j, (x j - k j) * (B j s : ℝ)) = ∑ j, x j * (B j s : ℝ) - ∑ j, (k j : ℝ) * B j s := by
+    have e : (∑ j, (x j - k j) * (B j s : ℝ)) =
+        ∑ j, x j * (B j s : ℝ) - ∑ j, (k j : ℝ) * B j s := by
       rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun j _ => by ring
     rw [e, hx s, hvdef]; push_cast; ring
   refine ⟨v, ?_, fun s => ?_⟩
@@ -937,7 +938,8 @@ theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   have h1' : (C.l1 (c - v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
   have h2 := C.l1_le_of_bound hv
   have := C.αLap_nonneg
-  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c - v) : ℝ) ≤ C.l1 c + (C.d + 1) * η) this]
+  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c - v) : ℝ) ≤ C.l1 c + (C.d + 1) * η)
+      this]
 
 theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
     C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c + v) := by
@@ -948,7 +950,8 @@ theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   have h1' : (C.l1 (c + v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
   have h2 := C.l1_le_of_bound hv
   have := C.αLap_nonneg
-  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c + v) : ℝ) ≤ C.l1 c + (C.d + 1) * η) this]
+  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c + v) : ℝ) ≤ C.l1 c + (C.d + 1) * η)
+      this]
 
 end PolyCtx
 
@@ -1382,7 +1385,9 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     have hY1B : Y1 ⊆ C.Bt := Finset.filter_subset _ _
     have hmain := avg_upper C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
       (fun c t => C.wLap_shift_le (hvb t)) X1 Y1
-      (fun c hc => (C.InLN_iff c).1 (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
+      (fun c hc =>
+          (C.InLN_iff c).1 (Finset.mem_filter.1
+          (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
       (by
         intro c hc t
         obtain ⟨hcX, hcW⟩ := Finset.mem_filter.1 hc
@@ -1420,7 +1425,9 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     have hY1B : Y1 ⊆ C.Bt := Finset.filter_subset _ _
     have hmain := avg_upper C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
       (fun c t => C.wLap_shift_le (hvb t)) X1 Y1
-      (fun c hc => (C.InLN_iff c).1 (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
+      (fun c hc =>
+          (C.InLN_iff c).1 (Finset.mem_filter.1
+          (Finset.mem_filter.1 (Finset.mem_filter.1 hc).1).1).2)
       (by
         intro c hc t
         obtain ⟨hcX, hcW⟩ := Finset.mem_filter.1 hc

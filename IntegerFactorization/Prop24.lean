@@ -332,7 +332,8 @@ lemma lintegral_affine (α c : ℝ) (hα : α ≠ 0) (g : ℝ → ENNReal) (hg :
     smul_eq_mul]
 
 lemma lintegral_Icc_dens (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W) (x : ℝ) :
-    ∫⁻ t in Icc (-(W : ℝ)) W, ENNReal.ofReal (dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a)) =
+    ∫⁻ t in Icc (-(W : ℝ)) W, ENNReal.ofReal (dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) /
+        a)) =
       ENNReal.ofReal (2 * W * |(a : ℝ)| * dens a b W (k + 1) x) := by
   have hm : Measurable (fun t : ℝ => dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a)) :=
     (dens_measurable a b W k ha).comp
@@ -423,7 +424,8 @@ lemma lintegral_S (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 
       congr 3
       field_simp; ring
     simp_rw [h2]
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     have hjoint : Measurable (Function.uncurry fun (t x : ℝ) =>
         f x * ENNReal.ofReal (dens a b W k ((x - c * t) / a))) :=
       (hf.comp measurable_snd).mul (ENNReal.measurable_ofReal.comp
