@@ -182,4 +182,56 @@ theorem lawSpec_of_runFr_det (q : Prog) (fr : Frame) (out : List ℤ) {T S : ℝ
     simp only [outSpace, ho, ENat.toENNReal_coe]
     exact hs
 
+/-- The converse of `probFr_eq_of_lawSpec`, `expTimeFr_le_of_lawSpec`,
+`worstSpaceFr_le_of_lawSpec`: a program that halts on every coin sequence, whose output
+probabilities are those of a valid `Dist` `d` and whose expected time and worst-case space are
+bounded, realizes `d` (the form in which the sampler leaves are specified). -/
+theorem lawSpec_of_probFr (q : Prog) (fr : Frame) {d : Dist (List ℤ)} {T S : ℝ≥0∞}
+    (hv : d.Valid) (hh : ∀ ω, q.HaltsFr fr ω)
+    (hp : ∀ A : Set (List ℤ), q.probFr fr A = ENNReal.ofReal (d.prob (· ∈ A)))
+    (ht : q.expTimeFr fr ≤ T) (hs : (q.worstSpaceFr fr : ℝ≥0∞) ≤ S) :
+    LawSpec q.procs (q.procs.getD q.main .skip) fr (fun o => o.fr.getAr 0) d T S := by
+  classical
+  generalize hm : q.procs.getD q.main .skip = m
+  have hr : ∀ ω, q.runFr fr ω = (execRun q.procs ω m fr 0).map
+      fun o => ⟨o.fr.getAr 0, o.time, o.space⟩ := fun ω => by
+    rw [runFr_eq_map_execRun, hm]
+  have hsome : ∀ ω, ∃ o, execRun q.procs ω m fr 0 = some o := fun ω => by
+    have h1 : (q.runFr fr ω).isSome := by
+      unfold Prog.runFr
+      rw [dif_pos (hh ω)]
+      exact Nat.find_spec (hh ω)
+    rw [hr ω] at h1
+    cases hx : execRun q.procs ω m fr 0 with
+    | none => rw [hx] at h1; simp at h1
+    | some o => exact ⟨o, rfl⟩
+  refine ⟨hv, fun P => ?_, ?_, ?_, ?_⟩
+  · have := hp {a | P a}
+    unfold Prog.probFr at this
+    have hset : {ω | ∃ r, q.runFr fr ω = some r ∧ r.out ∈ {a | P a}} =
+        {ω | ∃ o, execRun q.procs ω m fr 0 = some o ∧ P (o.fr.getAr 0)} := by
+      ext ω
+      simp only [Set.mem_ofPred_eq, hr ω]
+      cases execRun q.procs ω m fr 0 <;> simp
+    rw [hset] at this
+    exact this
+  · have : {ω : ℕ → Bool | outTime q.procs ω m fr 0 = ⊤} = ∅ := by
+      ext ω
+      obtain ⟨o, ho⟩ := hsome ω
+      simp only [outTime, ho, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      exact ENat.coe_ne_top _
+    rw [this, measure_empty]
+  · refine le_trans (le_of_eq ?_) ht
+    unfold Prog.expTimeFr
+    congr 1
+    funext ω
+    simp only [Prog.timeFr, hr ω, outTime]
+    cases execRun q.procs ω m fr 0 <;> simp
+  · refine le_trans (iSup_le fun ω => ?_) hs
+    unfold Prog.worstSpaceFr
+    rw [ENat.toENNReal_iSup]
+    refine le_iSup_of_le ω ?_
+    simp only [Prog.spaceFr, hr ω, outSpace]
+    cases execRun q.procs ω m fr 0 <;> simp
+
 end IntegerFactorization.Model
