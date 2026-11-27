@@ -547,6 +547,58 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
     simp only
     rw [Nat.mul_div_cancel_left _ hg0]
 
+/-! ### Numeric helpers shared by the depth-2 steps -/
+
+namespace AP4a
+
+theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
+  unfold nu
+  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
+  split_ifs <;> positivity
+
+theorem llN_sq_le {P : Params} (hL : LargeN P.N) :
+    P.llN ^ 2 ≤ Lambda13 (P.N : ℝ) / 10 ^ 5 := by
+  have hll := hL.lamloglog
+  have h1 := hL.loglog
+  unfold Params.llN
+  rw [le_div_iff₀ (by norm_num)]
+  nlinarith
+
+theorem one_le_llN_sq {P : Params} (hL : LargeN P.N) : 1 ≤ P.llN ^ 2 := by
+  have h1 := hL.loglog
+  unfold Params.llN
+  nlinarith
+
+theorem exp_neg29_le_half {P : Params} (hL : LargeN P.N) : exp (-29 * P.llN ^ 2) ≤ 1 / 2 := by
+  have h1 := one_le_llN_sq hL
+  have h2 : exp (-29 * P.llN ^ 2) ≤ exp (-1) := exp_le_exp.2 (by linarith)
+  have h3 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+  calc exp (-29 * P.llN ^ 2) ≤ exp (-1) := h2
+    _ = (exp 1)⁻¹ := exp_neg 1
+    _ ≤ (2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h3
+    _ = 1 / 2 := by norm_num
+
+/-- `log y₁ ≥ 17 Λ_{1/3}(N)` for admissible `y₁`. -/
+theorem logy_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ : ℕ}
+    (hBy : (P.B : ℝ) ^ (0.99 : ℝ) ≤ y₁) : 17 * Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ) := by
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hl := hL.lam
+  have h1 : log ((P.B : ℝ) ^ (0.99 : ℝ)) ≤ log y₁ :=
+    log_le_log (rpow_pos_of_pos hB0 _) hBy
+  rw [log_rpow hB0] at h1
+  linarith
+
+theorem one_lt_of_logy_ge {P : Params} (hL : LargeN P.N) {y₁ : ℕ}
+    (h : 17 * Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ)) : (1 : ℝ) < y₁ := by
+  have hl := hL.lam
+  by_contra hcon
+  push Not at hcon
+  have hy0 : (0 : ℝ) ≤ y₁ := Nat.cast_nonneg _
+  have := Real.log_nonpos hy0 hcon
+  linarith
+
+end AP4a
+
 /-! ### Helpers for the pointwise bound on `Q` -/
 
 theorem mem_primChars {r : ℕ} {χ : DirichletCharacter ℂ r} : χ ∈ primChars r ↔ χ.IsPrimitive := by
@@ -1020,52 +1072,6 @@ theorem heavy_num2 {Lm ly zc s L ll2 uk : ℝ} (hLm : 10 ^ 4 ≤ Lm) (hly : 17 *
 
 end AP4a
 
-/-! ### Numeric helpers shared by the depth-2 steps -/
-
-namespace AP4a
-
-theorem llN_sq_le {P : Params} (hL : LargeN P.N) :
-    P.llN ^ 2 ≤ Lambda13 (P.N : ℝ) / 10 ^ 5 := by
-  have hll := hL.lamloglog
-  have h1 := hL.loglog
-  unfold Params.llN
-  rw [le_div_iff₀ (by norm_num)]
-  nlinarith
-
-theorem one_le_llN_sq {P : Params} (hL : LargeN P.N) : 1 ≤ P.llN ^ 2 := by
-  have h1 := hL.loglog
-  unfold Params.llN
-  nlinarith
-
-theorem exp_neg29_le_half {P : Params} (hL : LargeN P.N) : exp (-29 * P.llN ^ 2) ≤ 1 / 2 := by
-  have h1 := one_le_llN_sq hL
-  have h2 : exp (-29 * P.llN ^ 2) ≤ exp (-1) := exp_le_exp.2 (by linarith)
-  have h3 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
-  calc exp (-29 * P.llN ^ 2) ≤ exp (-1) := h2
-    _ = (exp 1)⁻¹ := exp_neg 1
-    _ ≤ (2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h3
-    _ = 1 / 2 := by norm_num
-
-/-- `log y₁ ≥ 17 Λ_{1/3}(N)` for admissible `y₁`. -/
-theorem logy_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ : ℕ}
-    (hBy : (P.B : ℝ) ^ (0.99 : ℝ) ≤ y₁) : 17 * Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ) := by
-  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
-  have hl := hL.lam
-  have h1 : log ((P.B : ℝ) ^ (0.99 : ℝ)) ≤ log y₁ :=
-    log_le_log (rpow_pos_of_pos hB0 _) hBy
-  rw [log_rpow hB0] at h1
-  linarith
-
-theorem one_lt_of_logy_ge {P : Params} (hL : LargeN P.N) {y₁ : ℕ}
-    (h : 17 * Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ)) : (1 : ℝ) < y₁ := by
-  have hl := hL.lam
-  by_contra hcon
-  push Not at hcon
-  have hy0 : (0 : ℝ) ≤ y₁ := Nat.cast_nonneg _
-  have := Real.log_nonpos hy0 hcon
-  linarith
-
-end AP4a
 
 /-- `z₀ ≥ exp(4u₀(ln y₁ − κ₀) − 2)` and `z₀ > 0`. -/
 theorem AP4aHyp.z_lower {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (hA : AP4aHyp P y₁ u₀ z₀ R mAP)
@@ -2248,9 +2254,10 @@ theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
   have hgR : (0 : ℝ) < g z₀ mAP := by exact_mod_cast hg
   have hψsupp := cutoff_supp hδ hψ hψψ
   have hcom : GevreyCutoffCommon (δ1 z₀ R mAP) (η1 P) ψ := by
+    obtain ⟨hc1, hc2, -⟩ := hψ
     rcases hψψ with h | h
-    · rw [h]; exact hψ.1
-    · rw [h]; exact hψ.2.1
+    · rw [h]; exact hc1
+    · rw [h]; exact hc2
   obtain ⟨-, -, -, -, hinv, -, -⟩ := hcom
   have hinv' : ∀ u : ℝ, 0 < u → (ψ u : ℂ) =
       (1 / (2 * (π : ℂ))) * ∫ t : ℝ, mel ψ t * (u : ℂ) ^ (-(Complex.I * t)) := hinv
@@ -2973,11 +2980,6 @@ theorem lemma_3_5_4a_step_numeric : EvParams fun P =>
 /-! ### Assembly -/
 
 namespace AP4a
-
-theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
-  unfold nu
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
-  split_ifs <;> positivity
 
 theorem w'_nonneg (y₁ u₀ z₀ mAP n : ℕ) : 0 ≤ w' y₁ u₀ z₀ mAP n := Nat.cast_nonneg _
 
