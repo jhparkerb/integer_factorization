@@ -98,7 +98,7 @@ theorem E_log {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
   rw [log_mul (by norm_num) hS0.ne'] at hhi
   have h17 : log (17 : ℝ) ≤ 3 := by
     rw [log_le_iff_le_exp (by norm_num)]
-    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
+    have h2 := e_ge_27
     have : exp 3 = exp 1 * exp 1 * exp 1 := by rw [← exp_add, ← exp_add]; norm_num
     have h22 : (2.7 : ℝ) * 2.7 ≤ exp 1 * exp 1 := mul_le_mul h2 h2 (by norm_num) (by positivity)
     nlinarith only [this, h22, h2]
