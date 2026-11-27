@@ -302,13 +302,15 @@ def LibIx.ofList (l : List ℕ) : LibIx :=
 
 /-- **Linking.** Relocate the libraries `qs` behind a block of `k` procedures: the concatenated
 relocated tables, and the entry index of each library. Library `qᵢ` occupies the block
-`[kᵢ, kᵢ + |qᵢ.procs|)`, `kᵢ = k + ∑_{j<i} |q_j.procs|`, its calls shifted by `kᵢ`
-(`Stmt.shiftCalls`), so that `exec_shiftCalls` applies with `base` = everything before it. -/
+`[kᵢ, kᵢ + |qᵢ.close.procs|)`, `kᵢ = k + ∑_{j<i} |q_j.close.procs|`, its calls shifted by `kᵢ`
+(`Stmt.shiftCalls`). Each library is first closed (`Prog.close`): the leaf specifications only
+describe `Prog.runFr q`, so an out-of-range call of `q` (which runs `skip` standalone) must not
+reach a neighbouring block; `exec_block` then transfers standalone behaviour to the table. -/
 def linkLibs : ℕ → List Prog → List Stmt × List ℕ
   | _, [] => ([], [])
   | k, q :: qs =>
-    let r := linkLibs (k + q.procs.length) qs
-    (q.procs.map (Stmt.shiftCalls k) ++ r.1, (k + q.main) :: r.2)
+    let r := linkLibs (k + q.close.procs.length) qs
+    (q.close.procs.map (Stmt.shiftCalls k) ++ r.1, (k + q.close.main) :: r.2)
 
 theorem linkLibs_length_snd (k : ℕ) (qs : List Prog) : (linkLibs k qs).2.length = qs.length := by
   induction qs generalizing k with
