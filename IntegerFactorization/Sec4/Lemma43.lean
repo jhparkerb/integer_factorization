@@ -830,71 +830,6 @@ theorem two_pow_le_of_log {x : ℝ} (k : ℕ) (hx : 0 < x) (h : (k : ℝ) ≤ lo
     _ ≤ exp (log x) := exp_le_exp.2 h
     _ = x := exp_log hx
 
-/-- Numerical facts for the skew step: `S_skew ≥ 2000`, `q ≥ 2²⁰`, and `q ≤ ⌊(G+1)/M_G⌋`. -/
-theorem skew_numerics (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes) :
-    2000 ≤ P.Sskew ∧ 2 ^ 20 ≤ q ∧ q ≤ (P.G + 1) / P.nG := by
-  have hq' := Finset.mem_filter.1 hq
-  have hqI := Finset.mem_Ioc.1 hq'.1
-  obtain ⟨hQ160, hQlo, hQhi⟩ := Q0_facts hP hL
-  obtain ⟨hGlo, -, hG0⟩ := G_log hP hL
-  obtain ⟨e1, e2⟩ := hL.scales
-  have hU := hL.U
-  have hlam := hL.lam
-  have hΛ13 : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hlam
-  have hΛ : 10 ^ 10 ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
-  have hΛ13_23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
-  -- S_skew
-  have hS : 2000 ≤ P.Sskew := by
-    have herr := abs_le.1 hP.Λ13h_err
-    have hsm : ((2 : ℝ)⁻¹) ^ 20 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    obtain ⟨h0, h1, -⟩ := expWin_log hP.Sskew_win (by linarith)
-    have : (2 : ℝ) ^ 11 ≤ P.Sskew := two_pow_le_of_log 11 h0 (by push_cast; linarith)
-    have h2 : (2000 : ℝ) ≤ P.Sskew := by linarith [show (2 : ℝ) ^ 11 = 2048 by norm_num]
-    exact_mod_cast h2
-  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
-  have hQ0big : (2 : ℝ) ^ 21 ≤ P.Q0 := two_pow_le_of_log 21 hQ0pos (by push_cast; linarith)
-  have hq2 : P.Q0 < 2 * q := by
-    have : P.Q0 / 2 < q := hqI.1
-    omega
-  have hqbig : 2 ^ 20 ≤ q := by
-    have : (2 : ℝ) ^ 21 ≤ P.Q0 := hQ0big
-    have h3 : 2 ^ 21 ≤ P.Q0 := by exact_mod_cast this
-    omega
-  refine ⟨hS, hqbig, ?_⟩
-  -- q ≤ Q0 ≤ (G+1)/nG
-  have hqQ : q ≤ P.Q0 := hqI.2
-  refine hqQ.trans ?_
-  rw [Nat.le_div_iff_mul_le P.nG_pos]
-  set t := log (log (P.N : ℝ)) with ht
-  have hlam2 := hL.lamloglog
-  have hnG : (P.nG : ℝ) ≤ exp (30 * t ^ 2 + 1) := by
-    unfold nG MG
-    have h1 := Nat.ceil_lt_add_one (exp_pos (30 * log (log (P.N : ℝ)) ^ 2)).le
-    have h2 : (1 : ℝ) ≤ exp (30 * log (log (P.N : ℝ)) ^ 2) := one_le_exp (by positivity)
-    have h3 := e_ge_2
-    rw [exp_add]
-    nlinarith [exp_pos (30 * log (log (P.N : ℝ)) ^ 2)]
-  have hG : exp (3 * Lambda23 (P.N : ℝ) - 5) ≤ P.G := by
-    calc exp (3 * Lambda23 (P.N : ℝ) - 5) ≤ exp (log (P.G : ℝ)) := exp_le_exp.2 hGlo
-      _ = P.G := exp_log hG0
-  have ht1 : 30 * t ^ 2 + 1 ≤ Lambda23 (P.N : ℝ) := by
-    have hl := hL.loglog
-    have : 30 * t ^ 2 + 1 ≤ 30 * (t + 1) ^ 2 := by nlinarith [sq_nonneg t, sq_nonneg (t + 1)]
-    have h5 : 30 * (t + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := by nlinarith [sq_nonneg (t + 1)]
-    linarith
-  have hQexp : (P.Q0 : ℝ) ≤ exp ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) := by
-    calc (P.Q0 : ℝ) = exp (log (P.Q0 : ℝ)) := (exp_log hQ0pos).symm
-      _ ≤ _ := exp_le_exp.2 hQhi
-  have hreal : (P.Q0 : ℝ) * P.nG ≤ P.G := by
-    calc (P.Q0 : ℝ) * P.nG ≤ exp ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) *
-          exp (30 * t ^ 2 + 1) :=
-          mul_le_mul hQexp hnG (Nat.cast_nonneg _) (exp_pos _).le
-      _ = exp ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ) + (30 * t ^ 2 + 1)) := (exp_add _ _).symm
-      _ ≤ exp (3 * Lambda23 (P.N : ℝ) - 5) := exp_le_exp.2 (by linarith)
-      _ ≤ P.G := hG
-  have : P.Q0 * P.nG ≤ P.G := by exact_mod_cast hreal
-  omega
-
 /-- `Q₀³ ≤ ⌊(G+1)/M_G⌋`: the blocks are long enough for the moduli `q₀p²` of the pruning step. -/
 theorem Q0_cube_le (hP : P.Spec) (hL : LargeN P.N) : P.Q0 ^ 3 ≤ (P.G + 1) / P.nG := by
   obtain ⟨hQ160, hQlo, hQhi⟩ := Q0_facts hP hL
@@ -942,6 +877,41 @@ theorem Q0_cube_le (hP : P.Spec) (hL : LargeN P.N) : P.Q0 ^ 3 ≤ (P.G + 1) / P.
       _ ≤ P.G := hG
   have : P.Q0 ^ 3 * P.nG ≤ P.G := by exact_mod_cast hreal
   exact this.trans (Nat.le_succ _)
+
+/-- Numerical facts for the skew step: `S_skew ≥ 2000`, `q ≥ 2²⁰`, and `q ≤ ⌊(G+1)/M_G⌋`. -/
+theorem skew_numerics (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes) :
+    2000 ≤ P.Sskew ∧ 2 ^ 20 ≤ q ∧ q ≤ (P.G + 1) / P.nG := by
+  have hq' := Finset.mem_filter.1 hq
+  have hqI := Finset.mem_Ioc.1 hq'.1
+  obtain ⟨hQ160, hQlo, hQhi⟩ := Q0_facts hP hL
+  obtain ⟨hGlo, -, hG0⟩ := G_log hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hlam := hL.lam
+  have hΛ13 : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hlam
+  have hΛ : 10 ^ 10 ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have hΛ13_23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  -- S_skew
+  have hS : 2000 ≤ P.Sskew := by
+    have herr := abs_le.1 hP.Λ13h_err
+    have hsm : ((2 : ℝ)⁻¹) ^ 20 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    obtain ⟨h0, h1, -⟩ := expWin_log hP.Sskew_win (by linarith)
+    have : (2 : ℝ) ^ 11 ≤ P.Sskew := two_pow_le_of_log 11 h0 (by push_cast; linarith)
+    have h2 : (2000 : ℝ) ≤ P.Sskew := by linarith [show (2 : ℝ) ^ 11 = 2048 by norm_num]
+    exact_mod_cast h2
+  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
+  have hQ0big : (2 : ℝ) ^ 21 ≤ P.Q0 := two_pow_le_of_log 21 hQ0pos (by push_cast; linarith)
+  have hq2 : P.Q0 < 2 * q := by
+    have : P.Q0 / 2 < q := hqI.1
+    omega
+  have hqbig : 2 ^ 20 ≤ q := by
+    have : (2 : ℝ) ^ 21 ≤ P.Q0 := hQ0big
+    have h3 : 2 ^ 21 ≤ P.Q0 := by exact_mod_cast this
+    omega
+  refine ⟨hS, hqbig, ?_⟩
+  -- q ≤ Q0 ≤ (G+1)/nG
+  have hqQ : q ≤ P.Q0 := hqI.2
+  exact hqQ.trans (le_trans (Nat.le_self_pow (by norm_num) _) (Q0_cube_le hP hL))
 
 /-- For `(a, b) ∈ B*_{q₀}`: `B^{0.99} ≤ ȳ_{a,b} ≤ Q₀` (`TunedGood` of the rational case at any
 point of the sub-block). -/
