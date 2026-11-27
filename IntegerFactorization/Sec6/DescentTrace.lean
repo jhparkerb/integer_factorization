@@ -82,6 +82,25 @@ def lift (d : Dist α) : DistT α := Dist.map (fun a => (a, DTrace.nil)) d
 /-- Forget the trace. -/
 def erase (d : DistT α) : Dist α := Dist.map Prod.fst d
 
+@[simp] theorem erase_ret (a : α) : (ret a).erase = Dist.pure a := rfl
+
+@[simp] theorem erase_log (t : DTrace) (d : DistT α) : (log t d).erase = d.erase := by
+  obtain ⟨l⟩ := d
+  simp [erase, log, Dist.map, List.map_map, Function.comp_def]
+
+@[simp] theorem erase_lift (d : Dist α) : (lift d).erase = d := by
+  obtain ⟨l⟩ := d
+  simp [erase, lift, Dist.map, List.map_map, Function.comp_def]
+
+theorem erase_ite (c : Prop) [Decidable c] (a b : DistT α) :
+    (if c then a else b).erase = if c then a.erase else b.erase := apply_ite _ _ _ _
+
+theorem erase_bind (d : DistT α) (f : α → DistT β) :
+    (bind d f).erase = Dist.bind d.erase fun a => (f a).erase := by
+  obtain ⟨l⟩ := d
+  simp only [erase, bind, Dist.bind, Dist.map, List.map_flatMap, List.flatMap_map, log,
+    List.map_map, Function.comp_def]
+
 end DistT
 
 namespace DOut
@@ -102,6 +121,22 @@ def seqListT {γ : Type} (l : List γ) (f : γ → DistT (DOut (List β))) : Dis
   | [] => DistT.ret (.ok [])
   | x :: xs => bindDT (f x) fun r => bindDT (seqListT xs f) fun rs => DistT.ret (.ok (r ++ rs))
 
+theorem erase_bindDT (d : DistT (DOut α)) (f : α → DistT (DOut β)) :
+    (bindDT d f).erase = DOut.bindD d.erase fun a => (f a).erase := by
+  unfold bindDT DOut.bindD
+  rw [DistT.erase_bind]
+  congr 1
+  funext x
+  cases x <;> simp
+
+theorem erase_seqListT {γ : Type} (l : List γ) (f : γ → DistT (DOut (List β)))
+    (g : γ → Dist (DOut (List β))) (hf : ∀ x, (f x).erase = g x) :
+    (seqListT l f).erase = DOut.seqList l g := by
+  induction l with
+  | nil => simp [seqListT, DOut.seqList]
+  | cons x xs ih =>
+    simp only [seqListT, DOut.seqList, erase_bindDT, hf, ih, DistT.erase_ret]
+
 end DOut
 
 /-- `trialLoop` with traces: the trace is that of the trials actually run. -/
@@ -112,6 +147,16 @@ def trialLoopT {α : Type} : ℕ → DistT (TrialStep α) → DistT (DOut α)
     | .fail => DistT.ret .fail
     | .split g => DistT.ret (.split g)
     | .accept a => DistT.ret (.ok a)
+
+theorem erase_trialLoopT {α : Type} (T : ℕ) (tr : DistT (TrialStep α)) (tr' : Dist (TrialStep α))
+    (h : tr.erase = tr') : (trialLoopT T tr).erase = trialLoop T tr' := by
+  induction T with
+  | zero => simp [trialLoopT, trialLoop]
+  | succ T ih =>
+    simp only [trialLoopT, trialLoop, DistT.erase_bind, h]
+    congr 1
+    funext x
+    cases x <;> simp [ih]
 
 namespace DescCtx
 
@@ -226,13 +271,86 @@ noncomputable def descentTreeT (q₀ : ℕ) : DistT (DOut DescRel) :=
         X.childGateT p w (X.algNodeT P.J .one p (childRes p w) [(w, nalg, X.fs .two w)] 1))
       fun rs => DistT.ret (.ok ⟨w, x.2, rs⟩)
 
+theorem erase_childGateT {β : Type} (p : ℕ) (w : ℤ × ℤ) (call : DistT (DOut β))
+    (call' : Dist (DOut β)) (h : call.erase = call') :
+    (X.childGateT p w call).erase = X.childGate p w call' := by
+  unfold childGateT childGate
+  dsimp only
+  simp only [DistT.erase_ite, DistT.erase_ret, h]
+
+theorem Aalg_condI {P : Params} {g₀ g₁ : ℕ} {D : AncestorData} {w : ℤ × ℤ}
+    (h : w ∈ P.Aalg g₀ g₁ D) : ∀ t, (D.astar t).1 * P.Efun D.q ≤ P.Mwed * D.Δ t w := by
+  simp only [Params.Aalg, Finset.mem_filter] at h
+  exact fun t => (h.2.2 t).1
+
+theorem erase_nodeTrialT (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    (X.nodeTrialT ι j q rq H).erase = X.nodeTrial ι j q rq H := by
+  classical
+  unfold nodeTrialT nodeTrial
+  dsimp only
+  simp only [DistT.erase_ite, DistT.erase_ret, DistT.erase_bind, DistT.erase_lift]
+  refine if_congr Iff.rfl rfl ?_
+  congr 1
+  funext w
+  simp only [DistT.erase_log, DistT.erase_ite, DistT.erase_ret, DistT.erase_lift]
+  have hI := Aalg_condI (P := X.C.P) (g₀ := X.C.g₀) (g₁ := X.C.g₁) (D := ancData q rq H) (w := w)
+  split_ifs <;> first | rfl | (exfalso; aesop)
+
+open Classical in
+theorem erase_algNodeT (fuel : ℕ) : ∀ ι q rq H σ,
+    (X.algNodeT fuel ι q rq H σ).erase = X.algNode fuel ι q rq H σ := by
+  induction fuel with
+  | zero => intro ι q rq H σ; simp [algNodeT, algNode]
+  | succ fuel ih =>
+    intro ι q rq H σ
+    unfold algNodeT algNode
+    dsimp only
+    simp only [DistT.erase_log, DistT.erase_ite, DistT.erase_ret]
+    refine if_congr Iff.rfl rfl (if_congr Iff.rfl rfl (if_congr Iff.rfl rfl ?_))
+    rw [DOut.erase_bindDT, erase_trialLoopT _ _ _ (X.erase_nodeTrialT _ _ _ _ _)]
+    congr 1
+    funext w
+    simp only [DistT.erase_ite, DistT.erase_ret]
+    refine if_congr Iff.rfl ?_ rfl
+    rw [DOut.erase_bindDT, DOut.erase_seqListT _ _
+      (fun k : Side × ℕ => X.childGate k.2 w (X.algNode fuel k.1 k.2 (childRes k.2 w)
+        (H ++ [(w, X.fs .one w, X.fs .two w)]) (if k.1 = ι then -σ else σ)))
+      fun k : Side × ℕ => X.erase_childGateT _ _ _ _ (ih _ _ _ _ _)]
+    simp [DistT.erase_ret]
+
+theorem erase_rootTrialT (q₀ : ℕ) : (X.rootTrialT q₀).erase = X.rootTrial q₀ := by
+  classical
+  unfold rootTrialT rootTrial
+  dsimp only
+  simp only [DistT.erase_ite, DistT.erase_ret, DistT.erase_bind, DistT.erase_lift]
+  refine if_congr Iff.rfl rfl ?_
+  congr 1
+  funext w
+  simp only [DistT.erase_log, DistT.erase_ite, DistT.erase_ret, DistT.erase_lift]
+
+theorem erase_descentTreeT (q₀ : ℕ) : (X.descentTreeT q₀).erase = X.descentTree q₀ := by
+  classical
+  unfold descentTreeT descentTree
+  dsimp only
+  simp only [DistT.erase_log, DistT.erase_ite, DistT.erase_ret]
+  refine if_congr Iff.rfl rfl ?_
+  rw [DOut.erase_bindDT, erase_trialLoopT _ _ _ (X.erase_rootTrialT q₀)]
+  congr 1
+  funext x
+  simp only [DistT.erase_log]
+  rw [DOut.erase_bindDT, DOut.erase_seqListT _ _
+      (fun p : ℕ => X.childGate p x.1 (X.algNode X.C.P.J .one p (childRes p x.1)
+        [(x.1, X.fs .one x.1, X.fs .two x.1)] 1))
+      fun p : ℕ => X.erase_childGateT _ _ _ _ (X.erase_algNodeT _ _ _ _ _ _)]
+  simp [DistT.erase_ret]
+
 /-- **Erasure.** Forgetting the trace of `descentTreeT` gives the law of `descentTree`: every
 expectation (hence every probability) agrees. (The two definitions have the same shape, the
 traced one only decorating atoms; the proof is a structural induction with the erasure lemmas
 `erase (ret a) = pure a`, `erase (log t d) = erase d`, `erase (bind d f) = (erase d).bind …`.) -/
 theorem descentTreeT_erase (q₀ : ℕ) (φ : DOut DescRel → ℝ) :
     (X.descentTreeT q₀).erase.expect φ = (X.descentTree q₀).expect φ := by
-  sorry
+  rw [X.erase_descentTreeT]
 
 end DescCtx
 
