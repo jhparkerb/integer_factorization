@@ -93,4 +93,191 @@ theorem execRun_congr_fuel {procs procs' : List Stmt} {s s' : Stmt} {fr fr' : Fr
   · have hH' : ¬ HaltsAt procs' ω s' fr' pos := fun ⟨f, h⟩ => hH ⟨f, by rwa [hf] at h⟩
     simp only [execRun, hH, hH', dite_false]
 
+/-! ### Dropping a coin prefix -/
+
+/-- `exec` commutes with dropping a coin prefix: starting at coin index `pos + n` on `ω` is
+starting at `pos` on `coinShift n ω`, up to the shift of the final coin index. -/
+theorem exec_shift (procs : List Stmt) (ω : ℕ → Bool) (n : ℕ) :
+    ∀ (f : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ),
+      exec procs ω f s fr (pos + n) =
+        (exec procs (coinShift n ω) f s fr pos).map fun o => { o with pos := o.pos + n } := by
+  intro f
+  induction f with
+  | zero => intro s fr pos; simp [exec]
+  | succ f ih =>
+    intro s fr pos
+    cases s with
+    | seq s t =>
+      simp only [exec, ih]
+      rcases h1 : exec procs (coinShift n ω) f s fr pos with _ | o₁
+      · simp
+      · rcases h2 : exec procs (coinShift n ω) f t o₁.fr o₁.pos with _ | o₂ <;> simp [ih, h2]
+    | ite c s t =>
+      simp only [exec, ih]
+      cases exec procs (coinShift n ω) f (if evalE fr c ≠ 0 then s else t) fr pos <;> simp
+    | «while» c body =>
+      simp only [exec]
+      by_cases h : evalE fr c ≠ 0
+      · simp only [h, ne_eq, not_false_eq_true, ↓reduceIte, ih]
+        rcases h1 : exec procs (coinShift n ω) f body fr pos with _ | o₁
+        · simp
+        · rcases h2 : exec procs (coinShift n ω) f (.while c body) o₁.fr o₁.pos with _ | o₂ <;>
+            simp [ih, h2]
+      · simp [h]
+    | call p args arrArgs rets arrRets =>
+      simp only [exec, ih]
+      cases exec procs (coinShift n ω) f (procs.getD p .skip)
+        ⟨args.map fr.getSc, arrArgs.map fr.getAr⟩ pos <;> simp
+    | coin x =>
+      have : pos + n + 1 = pos + 1 + n := by omega
+      simp [exec, coinShift, this]
+      exact ⟨rfl, rfl⟩
+    | _ => simp [exec]
+
+/-! ### The canonical run of a sequence -/
+
+/-- A canonical outcome is the outcome at some fuel. -/
+theorem exists_exec_of_execRun {procs : List Stmt} {ω : ℕ → Bool} {s : Stmt} {fr : Frame}
+    {pos : ℕ} {o : Outcome} (h : execRun procs ω s fr pos = some o) :
+    ∃ f, exec procs ω f s fr pos = some o := by
+  classical
+  unfold execRun at h
+  split_ifs at h with hh
+  exact ⟨Nat.find hh, h⟩
+
+/-- **The canonical run of `s; t`**: run `s`, then run `t` on the coins after those `s` read. -/
+theorem execRun_seq_eq_some (procs : List Stmt) (ω : ℕ → Bool) (s t : Stmt) (fr : Frame)
+    (o : Outcome) :
+    execRun procs ω (.seq s t) fr 0 = some o ↔
+      ∃ o₁ o₂, execRun procs ω s fr 0 = some o₁ ∧
+        execRun procs (coinShift o₁.pos ω) t o₁.fr 0 = some o₂ ∧
+        o = ⟨o₂.fr, o₂.pos + o₁.pos, o₁.time + o₂.time, max o₁.space o₂.space⟩ := by
+  constructor
+  · intro h
+    obtain ⟨f, hf⟩ := exists_exec_of_execRun h
+    cases f with
+    | zero => simp [exec] at hf
+    | succ f =>
+      simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+        Option.pure_def] at hf
+      obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := hf
+      have h₂' := exec_shift procs ω o₁.pos f t o₁.fr 0
+      rw [Nat.zero_add, h₂] at h₂'
+      obtain ⟨o₂', h₂'', rfl⟩ := Option.map_eq_some_iff.1 h₂'.symm
+      exact ⟨o₁, o₂', execRun_eq_of_exec h₁, execRun_eq_of_exec h₂'', rfl⟩
+  · rintro ⟨o₁, o₂, h₁, h₂, rfl⟩
+    obtain ⟨f₁, hf₁⟩ := exists_exec_of_execRun h₁
+    obtain ⟨f₂, hf₂⟩ := exists_exec_of_execRun h₂
+    have e1 := exec_mono procs ω f₁ hf₁ (le_max_left f₁ f₂)
+    have e2 : exec procs ω (max f₁ f₂) t o₁.fr o₁.pos =
+        some { o₂ with pos := o₂.pos + o₁.pos } := by
+      have := exec_shift procs ω o₁.pos (max f₁ f₂) t o₁.fr 0
+      rw [Nat.zero_add] at this
+      rw [this, exec_mono procs _ f₂ hf₂ (le_max_right f₁ f₂)]
+      rfl
+    refine execRun_eq_of_exec (f := max f₁ f₂ + 1) ?_
+    simp [exec, e1, e2]
+
+/-! ### Measurability of run events -/
+
+theorem measurable_coinShift (n : ℕ) : Measurable (coinShift n) :=
+  Measurable.of_eval fun _ => measurable_pi_apply _
+
+/-- A fuel-`f` run event is decided by the first `pos + 2 ^ f` coins, hence measurable. -/
+theorem measurableSet_exec (procs : List Stmt) (f : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ)
+    (Q : Outcome → Prop) :
+    MeasurableSet {ω : ℕ → Bool | ∃ o, exec procs ω f s fr pos = some o ∧ Q o} := by
+  refine measurableSet_of_prefix _ (pos + 2 ^ f) fun ω ω' h => ?_
+  have key : ∀ ω ω' : ℕ → Bool, (∀ i < pos + 2 ^ f, ω i = ω' i) →
+      (∃ o, exec procs ω f s fr pos = some o ∧ Q o) →
+      ∃ o, exec procs ω' f s fr pos = some o ∧ Q o := by
+    rintro ω ω' h ⟨o, ho, hq⟩
+    refine ⟨o, exec_congr ho fun i _ hlt => (h i ?_).symm, hq⟩
+    have := exec_pos_lt ho
+    omega
+  exact ⟨key ω ω' h, key ω' ω fun i hi => (h i hi).symm⟩
+
+/-- Run events are measurable. -/
+theorem measurableSet_run (procs : List Stmt) (s : Stmt) (fr : Frame) (pos : ℕ)
+    (Q : Outcome → Prop) :
+    MeasurableSet {ω : ℕ → Bool | ∃ o, execRun procs ω s fr pos = some o ∧ Q o} := by
+  have : {ω : ℕ → Bool | ∃ o, execRun procs ω s fr pos = some o ∧ Q o} =
+      ⋃ f, {ω : ℕ → Bool | ∃ o, exec procs ω f s fr pos = some o ∧ Q o} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+    constructor
+    · rintro ⟨o, h, hq⟩
+      obtain ⟨f, hf⟩ := exists_exec_of_execRun h
+      exact ⟨f, o, hf, hq⟩
+    · rintro ⟨f, o, hf, hq⟩
+      exact ⟨o, execRun_eq_of_exec hf, hq⟩
+  rw [this]
+  exact MeasurableSet.iUnion fun f => measurableSet_exec procs f s fr pos Q
+
+/-! ### Independence of a prefix event and the shifted tail -/
+
+/-- A cylinder of the first `n` coins is independent of any event of the coins from `m ≥ n` on. -/
+theorem measure_cyl_inter_shift (m : ℕ) (G : Set (ℕ → Bool)) :
+    ∀ (n : ℕ), n ≤ m → ∀ b : Fin n → Bool,
+      coinMeasure ({ω | ∀ j : Fin n, ω j = b j} ∩ coinShift m ⁻¹' G) =
+        (1 / 2 : ℝ≥0∞) ^ n * coinMeasure (coinShift m ⁻¹' G) := by
+  intro n
+  induction n with
+  | zero => intro _ b; simp
+  | succ n ih =>
+    intro hnm b
+    have hset : {ω : ℕ → Bool | ∀ j : Fin (n + 1), ω j = b j} ∩ coinShift m ⁻¹' G =
+        ({ω | ∀ j : Fin n, ω j = b j.castSucc} ∩ coinShift m ⁻¹' G) ∩
+          {ω | ω n = b (Fin.last n)} := by
+      ext ω
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Fin.forall_fin_succ']
+      simp only [Fin.val_castSucc, Fin.val_last]
+      tauto
+    have hE : ∀ ω : ℕ → Bool, ω ∈ ({ω | ∀ j : Fin n, ω j = b j.castSucc} ∩ coinShift m ⁻¹' G) ↔
+        Function.update ω n (!ω n) ∈
+          ({ω | ∀ j : Fin n, ω j = b j.castSucc} ∩ coinShift m ⁻¹' G) := by
+      intro ω
+      have h1 : ∀ j : Fin n, Function.update ω n (!ω n) j = ω j := fun j =>
+        Function.update_of_ne (Nat.ne_of_lt j.2) _ _
+      have h2 : coinShift m (Function.update ω n (!ω n)) = coinShift m ω := by
+        funext k
+        simp only [coinShift]
+        exact Function.update_of_ne (by omega) _ _
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, h1, h2]
+    rw [hset, coinMeasure_inter_coord _ n _ hE, ih (by omega) (fun j => b j.castSucc), pow_succ]
+    ring
+
+open scoped Classical in
+/-- **A prefix event is independent of the tail after the prefix**: for `E` decided by the first
+`n` coins and any `G`, `μ (E ∩ {ω | coinShift n ω ∈ G}) = μ E * μ {ω | coinShift n ω ∈ G}`. -/
+theorem measure_prefix_inter_shift (n : ℕ) (E : Set (ℕ → Bool))
+    (hE : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) → (ω ∈ E ↔ ω' ∈ E))
+    (G : Set (ℕ → Bool)) :
+    coinMeasure (E ∩ coinShift n ⁻¹' G) = coinMeasure E * coinMeasure (coinShift n ⁻¹' G) := by
+  have h1 := measure_prefix_decided (coinMeasure.restrict (coinShift n ⁻¹' G)) n
+    ((1 / 2 : ℝ≥0∞) ^ n * coinMeasure (coinShift n ⁻¹' G))
+    (fun b => by
+      rw [Measure.restrict_apply (measurableSet_cyl n b)]
+      exact measure_cyl_inter_shift n G n le_rfl b) E hE
+  have h2 := measure_prefix_decided coinMeasure n ((1 / 2 : ℝ≥0∞) ^ n)
+    (fun b => coinMeasure_prefix n b) E hE
+  rw [Measure.restrict_apply (measurableSet_of_prefix E n hE)] at h1
+  rw [h1, h2, mul_assoc]
+
+/-- Integral form: for measurable `f`, integrating `f` along the shifted tail over a prefix event
+`E` is `μ E` times the integral of `f`. -/
+theorem lintegral_prefix_shift (n : ℕ) (E : Set (ℕ → Bool))
+    (hE : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) → (ω ∈ E ↔ ω' ∈ E))
+    (f : (ℕ → Bool) → ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ ω in E, f (coinShift n ω) ∂coinMeasure = coinMeasure E * ∫⁻ ω, f ω ∂coinMeasure := by
+  have hmap : (coinMeasure.restrict E).map (coinShift n) = coinMeasure E • coinMeasure := by
+    ext G hG
+    rw [Measure.map_apply (measurable_coinShift n) hG,
+      Measure.restrict_apply ((measurable_coinShift n) hG), Set.inter_comm,
+      measure_prefix_inter_shift n E hE G, smul_apply, smul_eq_mul]
+    congr 1
+    rw [← Measure.map_apply (measurable_coinShift n) hG, coinMeasure_coinShift]
+  rw [← lintegral_map hf (measurable_coinShift n), hmap, lintegral_smul_measure]
+  rfl
+
 end IntegerFactorization.Model

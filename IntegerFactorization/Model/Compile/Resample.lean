@@ -157,25 +157,25 @@ theorem coinMeasure_prefix (n : ℕ) (b : Fin n → Bool) :
     split_ifs <;> simp
 
 /-- The coin sequence that starts with the prefix `b` and continues with `false`. -/
-private def extendPrefix (n : ℕ) (b : Fin n → Bool) : ℕ → Bool :=
+def extendPrefix (n : ℕ) (b : Fin n → Bool) : ℕ → Bool :=
   fun k => if h : k < n then b ⟨k, h⟩ else false
 
 /-- The cylinder of the prefix `b` is measurable. -/
-private lemma measurableSet_cyl (n : ℕ) (b : Fin n → Bool) :
+theorem measurableSet_cyl (n : ℕ) (b : Fin n → Bool) :
     MeasurableSet {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} :=
   measurableSet_of_prefix _ n fun ω ω' h => by
     simp only [Set.mem_ofPred_eq]
     exact forall_congr' fun j => by rw [h j j.2]
 
 open scoped Classical in
-/-- A measure that gives every `n`-prefix cylinder mass `(1/2)^n` gives a set decided by the
-first `n` coins mass `(number of admissible prefixes) * (1/2)^n`. -/
-private lemma measure_prefix_decided (ρ : Measure (ℕ → Bool)) (n : ℕ)
-    (hρ : ∀ b : Fin n → Bool, ρ {ω | ∀ j : Fin n, ω j = b j} = (1 / 2 : ℝ≥0∞) ^ n)
+/-- A measure that gives every `n`-prefix cylinder the same mass `c` gives a set decided by the
+first `n` coins mass `(number of admissible prefixes) * c`. -/
+theorem measure_prefix_decided (ρ : Measure (ℕ → Bool)) (n : ℕ) (c : ℝ≥0∞)
+    (hρ : ∀ b : Fin n → Bool, ρ {ω | ∀ j : Fin n, ω j = b j} = c)
     (E : Set (ℕ → Bool))
     (hE : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) → (ω ∈ E ↔ ω' ∈ E)) :
     ρ E = ((Finset.univ.filter fun b : Fin n → Bool => extendPrefix n b ∈ E).card : ℝ≥0∞) *
-      (1 / 2 : ℝ≥0∞) ^ n := by
+      c := by
   classical
   have hEeq : E = ⋃ b ∈ (Finset.univ.filter fun b : Fin n → Bool => extendPrefix n b ∈ E),
       {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} := by
@@ -189,7 +189,7 @@ private lemma measure_prefix_decided (ρ : Measure (ℕ → Bool)) (n : ℕ)
       exact (hE ω (extendPrefix n b) fun i hi => by simp [extendPrefix, hi, h ⟨i, hi⟩]).2 hb
   have key : ∀ S : Finset (Fin n → Bool),
       E = ⋃ b ∈ S, {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} →
-      ρ E = (S.card : ℝ≥0∞) * (1 / 2 : ℝ≥0∞) ^ n := by
+      ρ E = (S.card : ℝ≥0∞) * c := by
     intro S hS
     rw [hS, measure_biUnion_finset]
     · simp [hρ]
@@ -213,8 +213,8 @@ private lemma eq_coinMeasure_of_cyl (ρ : Measure (ℕ → Bool))
     intro ω ω' h'
     simp only [Set.mem_pi, Finset.mem_coe]
     exact forall₂_congr fun i hi => by rw [h' i (hn i hi)]
-  have h1 := measure_prefix_decided ρ n (h n) _ hdec
-  have h2 := measure_prefix_decided coinMeasure n (coinMeasure_prefix n) _ hdec
+  have h1 := measure_prefix_decided ρ n _ (h n) _ hdec
+  have h2 := measure_prefix_decided coinMeasure n _ (coinMeasure_prefix n) _ hdec
   have h3 : coinMeasure (Set.pi (s : Set ℕ) t) = ∏ i ∈ s, fairBool (t i) :=
     Measure.infinitePi_pi _ (fun i _ => ht i)
   rw [h1, ← h2, h3]
