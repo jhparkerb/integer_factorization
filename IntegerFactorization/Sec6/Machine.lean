@@ -4,6 +4,7 @@ import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Model.Compile
 import IntegerFactorization.Sec6.Descent
+import IntegerFactorization.Sec6.FactorProgram
 
 /-!
 # Definition 4.5, Lemma 4.6, Definition 6.1 and the proof of Theorem 1.1 at program level
@@ -37,8 +38,15 @@ structure FactorProgram where
   `[1, g]` (SPLIT), or `2 :: relations`. -/
   descent : ℕ
 
-/-- **D4.5 + D6.1** The program (to be written). -/
-noncomputable def factorProgram (pp : ParamProgs) : FactorProgram := sorry
+/-- **D4.5 + D6.1** The program: the table `FP.table pp (FP.stdLib pp)` (Sec6/FactorProgram.lean),
+`Factor` = procedure `0`, `SingleSplit` = `1`, the outer phase = `2`, `DescentTree` = `3` (it reads
+its input word from array `0`, convention (B) of Sec6/FactorProgramBase.lean). -/
+noncomputable def factorProgram (pp : ParamProgs) : FactorProgram where
+  prog := ⟨FP.table pp (FP.stdLib pp), FP.Idx.factor⟩
+  factor := FP.Idx.factor
+  outerPhase := FP.Idx.outerPhase
+  singleSplit := FP.Idx.singleSplit
+  descent := FP.Idx.descent
 
 namespace FactorProgram
 
