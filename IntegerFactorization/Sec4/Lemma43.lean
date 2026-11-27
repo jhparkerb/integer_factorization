@@ -977,6 +977,88 @@ theorem tbar_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
   obtain ⟨-, -, -, -, h5, h6, -, -, -⟩ := hT
   exact ⟨h5, h6⟩
 
+/-- `L_N(1/3, −0.17) ≤ ½ (5 u₀ ln y)^{−4u₀}` when `4u₀ ≤ 0.16 Υ` (rational case; same proof as
+`lemma_3_5_3_Lbound` with `0.96 → 0.16`). -/
+theorem nu_rat_Lbound (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
+    (hB : (P.B : ℝ) ^ (0.99 : ℝ) ≤ y) (hyQ : y ≤ P.Q0) (hu : (10 : ℝ) ≤ u)
+    (h4u : 4 * (u : ℝ) ≤ 0.16 * Ups (P.N : ℝ)) :
+    L13 P.N (-0.17) ≤ (1 / 2) * (5 * (u : ℝ) * log (y : ℝ)) ^ (-(4 * (u : ℝ))) := by
+  have hU : (10 : ℝ) ^ 6 ≤ Ups (P.N : ℝ) := hL.U
+  have hlogN : (10 : ℝ) ^ 4 ≤ log (P.N : ℝ) := hL.logN
+  have hlam : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
+  have hll0 : 0 ≤ log (log (P.N : ℝ)) := by linarith [hL.loglog]
+  have hlogN0 : 0 < log (P.N : ℝ) := by linarith
+  have hB2 : (1 : ℝ) < P.B := by
+    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast B_ge hP hL
+    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
+    linarith
+  have hy1 : (1 : ℝ) < y :=
+    lt_of_lt_of_le (Real.one_lt_rpow hB2 (by norm_num)) hB
+  have hylog : 0 < log (y : ℝ) := Real.log_pos hy1
+  have hyQ' : (y : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
+  obtain ⟨hr1, -, hr40, -, -, -, hup⟩ := logQ0_bounds hP (by linarith) hL.pow
+  have hlogy : log (y : ℝ) ≤ log (P.Q0 : ℝ) := Real.log_le_log (by linarith) hyQ'
+  have e1 : (3 * Ups (P.N : ℝ) - 3) * log (y : ℝ) ≤ 2 * (P.r0 : ℝ) * log (y : ℝ) :=
+    mul_le_mul_of_nonneg_right hr1 hylog.le
+  have e2 : 2 * (P.r0 : ℝ) * log (y : ℝ) ≤ 2 * (P.r0 : ℝ) * log (P.Q0 : ℝ) :=
+    mul_le_mul_of_nonneg_left hlogy (by positivity)
+  have h5u : 5 * (u : ℝ) ≤ 3 * Ups (P.N : ℝ) - 3 := by linarith
+  have e3 : 5 * (u : ℝ) * log (y : ℝ) ≤ (3 * Ups (P.N : ℝ) - 3) * log (y : ℝ) :=
+    mul_le_mul_of_nonneg_right h5u hylog.le
+  have hx : 5 * (u : ℝ) * log (y : ℝ) ≤ log (P.N : ℝ) := by linarith
+  have hx0 : 0 < 5 * (u : ℝ) * log (y : ℝ) := mul_pos (by linarith) hylog
+  have hz : (5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)) ≤ (log (P.N : ℝ)) ^ (4 * (u : ℝ)) :=
+    Real.rpow_le_rpow hx0.le hx (by positivity)
+  have hzpos : 0 < (5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)) := Real.rpow_pos_of_pos hx0 _
+  have hΛ : Ups (P.N : ℝ) * log (log (P.N : ℝ)) = Lambda13 (P.N : ℝ) :=
+    Ups_mul_loglog (by linarith)
+  have hexp : (log (P.N : ℝ)) ^ (4 * (u : ℝ)) ≤ exp (0.16 * Lambda13 (P.N : ℝ)) := by
+    rw [Real.rpow_def_of_pos hlogN0]
+    apply Real.exp_le_exp.2
+    rw [← hΛ]
+    nlinarith [mul_le_mul_of_nonneg_left h4u hll0]
+  have hb : 2 ≤ exp (0.01 * Lambda13 (P.N : ℝ)) := by
+    have := Real.add_one_le_exp (0.01 * Lambda13 (P.N : ℝ))
+    linarith
+  have ha0 : 0 < exp (0.16 * Lambda13 (P.N : ℝ)) := Real.exp_pos _
+  have hab : exp (0.17 * Lambda13 (P.N : ℝ)) =
+      exp (0.16 * Lambda13 (P.N : ℝ)) * exp (0.01 * Lambda13 (P.N : ℝ)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have h2z : 2 * (5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)) ≤
+      exp (0.17 * Lambda13 (P.N : ℝ)) := by
+    rw [hab]
+    have h1 := mul_le_mul_of_nonneg_right hb ha0.le
+    linarith
+  have hinv := inv_anti₀ (by linarith [hzpos]) h2z
+  unfold L13
+  rw [Real.rpow_neg hx0.le]
+  have : exp (-0.17 * Lambda13 (P.N : ℝ)) = (exp (0.17 * Lambda13 (P.N : ℝ)))⁻¹ := by
+    rw [← Real.exp_neg]; congr 1; ring
+  rw [this]
+  calc (exp (0.17 * Lambda13 (P.N : ℝ)))⁻¹
+      ≤ (2 * (5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)))⁻¹ := hinv
+    _ = 1 / 2 * ((5 * (u : ℝ) * log (y : ℝ)) ^ (4 * (u : ℝ)))⁻¹ := by
+        rw [mul_inv]; ring
+
+/-- The lower-left corner `G + ⌈s(G+1)/M_G⌉` of the block `I^{(s)}` lies in `[G, 2G]`. -/
+theorem blockStart_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.halfPrimes) {s : ℕ}
+    (hs : s < P.nG) : P.G ≤ P.blockStart s ∧ P.blockStart s ≤ 2 * P.G := by
+  obtain ⟨-, hqbig, hqD⟩ := skew_numerics hP hL hq
+  have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
+  have hn := P.nG_pos
+  have h1 : q * P.nG ≤ P.G + 1 := (Nat.le_div_iff_mul_le hn).1 hqD
+  have h2 : 1048576 * P.nG ≤ q * P.nG := Nat.mul_le_mul_right _ h20
+  have h3 : 2 * P.nG ≤ P.G + 2 := by omega
+  unfold blockStart
+  refine ⟨Nat.le_add_right _ _, ?_⟩
+  have hk : (s * (P.G + 1) + P.nG - 1) / P.nG ≤ P.G := by
+    apply Nat.div_le_of_le_mul
+    have h : (s + 1) * (P.G + 1) ≤ P.nG * (P.G + 1) := Nat.mul_le_mul_right _ hs
+    have e1 : (s + 1) * (P.G + 1) = s * (P.G + 1) + P.G + 1 := by ring
+    have e2 : P.nG * (P.G + 1) = P.nG * P.G + P.nG := by ring
+    omega
+  omega
+
 end Params
 
 open Classical in
@@ -1081,7 +1163,55 @@ theorem mu_step_nu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     ∀ w ∈ P.Bstar q s,
       L13 P.N (-0.17) ≤
         nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 := by
-  sorry
+  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs w hw => ?_⟩
+  have hL := h2 P hP (le_trans (le_max_right _ _) hN)
+  have hb := h1 P hP (le_trans (le_max_left _ _) hN)
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hg0, hg0'⟩ := Params.blockStart_range hP hL hq' hs1
+  obtain ⟨hg1, hg1'⟩ := Params.blockStart_range hP hL hq' hs2
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  have hBq := (Params.top_range hP hL hqtop hq2).1
+  have hw' := Finset.mem_filter.1 hw
+  have hT := Params.rat_case hP hL hqtop hq2 hw'.1 hg0 hg0' hg1 hg1'
+  have hT' : P.TunedGood (P.zbar q s w) P.J 0.16 := hT
+  have htb : P.tbar q s w = P.tuned (P.zbar q s w) P.J := rfl
+  rw [htb]
+  obtain ⟨hu1, hu2, -, -, hy5, hy6, h4u, hz, h8⟩ := hT'
+  -- positivity of `z̄`
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  have hGr : (P.G : ℝ) ≤ P.blockStart s.1 := by exact_mod_cast hg0
+  have hGr' : (P.blockStart s.1 : ℝ) ≤ 2 * P.G := by exact_mod_cast hg0'
+  have hGs : (P.G : ℝ) ≤ P.blockStart s.2 := by exact_mod_cast hg1
+  have hGs' : (P.blockStart s.2 : ℝ) ≤ 2 * P.G := by exact_mod_cast hg1'
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hbs1 : (0 : ℝ) ≤ P.blockStart s.1 := by linarith
+  have hzpos : (0 : ℝ) < ((P.zbar q s w : ℚ) : ℝ) := by
+    have e : ((P.zbar q s w : ℚ) : ℝ) =
+        ((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q := by
+      unfold Params.zbar zrat
+      first | (push_cast; done) | (push_cast; ring)
+    rw [e]
+    refine div_pos ?_ hq0
+    have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * P.blockStart s.2 :=
+      mul_le_mul hb1 hGs hG0.le (by linarith)
+    have p2 : (w.2 : ℝ) * P.blockStart s.1 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
+      mul_le_mul hb4 hGr' hbs1 (by linarith)
+    nlinarith [mul_pos hEpos hG0]
+  have hU := hL.U
+  have hadm' : P.Admissible (P.tuned (P.zbar q s w) P.J).2 (P.tuned (P.zbar q s w) P.J).1 :=
+    ⟨hy5, hy6, hu1, hu2, by linarith, h8⟩
+  have hbb := hb _ _ hadm' ((P.zbar q s w : ℚ) : ℝ) hzpos (hz.trans (by norm_num))
+  exact (Params.nu_rat_Lbound hP hL hy5 hy6 (le_trans (le_max_left _ _) hu1) h4u).trans hbb.2.2.2
 
 /-- Numerics: `E²/100 · L_N(1/3,−0.17)/(2q) ≥ L_N(1/3, 3.82)`, since `E² ≥ q e^{4Λ−12}`. -/
 theorem mu_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q.Prime)
