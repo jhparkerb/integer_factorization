@@ -767,7 +767,47 @@ theorem step_6_3_form_exists : EvParams fun P =>
 `c_d ≤ M(1 + 2/K_ξ)`). -/
 theorem step_6_3_form_bounds : EvParams fun P =>
     ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro C hCP hC c hc i
+  subst hCP
+  have hcB : c ∈ C.Bt := (Finset.mem_filter.1 hc).1
+  -- `K_ξ ≥ 2`
+  have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
+    have hw := (Params.expWin_bounds hP.Kξ_win).1
+    have hL2 := abs_le.1 hP.L2h_near
+    have hll := hL.loglog
+    have hp : (2⁻¹ : ℝ) ^ 25 ≤ 1 := by norm_num
+    have h1 : (1 : ℝ) ≤ C.P.L2h := by linarith
+    have h30 : 1 ≤ 30 * (C.P.L2h : ℝ) ^ 2 := by nlinarith
+    have := Real.add_one_le_exp (30 * (C.P.L2h : ℝ) ^ 2)
+    linarith
+  have hKn : 2 ≤ C.P.Kξ := by exact_mod_cast hK2
+  have hW1 : 1 ≤ C.P.W := by
+    have h := Params.W_ge hP hL
+    obtain ⟨hm, -⟩ := Params.m_facts hP hL
+    have : (1 : ℝ) ≤ C.P.W := le_trans (Real.one_le_exp (by linarith)) h
+    exact_mod_cast this
+  have hM12 : 12 * C.P.W ≤ C.P.M := by
+    have h1 : C.P.W * (6 * C.P.Kξ) ≤ C.P.M := Nat.div_mul_le_self _ _
+    have h2 : C.P.W * (6 * 2) ≤ C.P.W * (6 * C.P.Kξ) :=
+      Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hKn)
+    omega
+  have hci : |c i| ≤ (C.P.W : ℤ) := by
+    rw [Int.abs_eq_natAbs]
+    exact_mod_cast (C.natAbs_le_linf c i).trans (C.mem_Bt_iff.1 hcB)
+  rw [abs_le] at hci ⊢
+  by_cases hi : (i : ℕ) < C.d
+  · have hco : C.coeff c i = (C.hbar i : ℤ) + 3 * c i := by
+      simp [PolyCtx.coeff, PolyCtx.cbar, hi]
+    have hb : C.hbar i < 3 := hC.2.2.1 i
+    rw [hco]
+    constructor <;> omega
+  · have hil : i = Fin.last C.d := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+    subst hil
+    rw [C.coeff_last c]
+    constructor <;> omega
 
 /-- **T6.3 step (form field)** (`paper.txt:3884–3891`): `FormStmt`, from existence, the
 coefficient bounds, and the nonemptiness of `I_ch`. -/
