@@ -2117,7 +2117,8 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       (K : ℝ) * W₀ ≤ C.P.W * exp (-32 * C.P.llN ^ 2) ∧
       (C.P.W : ℝ) * exp (-32 * C.P.llN ^ 2) ≤
         2 * (((C.P.d : ℝ) + 1) * C.P.Λ0) * K * W₀ ∧
-      ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ 34 * exp (Lambda13 (C.P.N : ℝ) / 200) ∧
+      (1 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 ∧
+        ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ 34 * exp (Lambda13 (C.P.N : ℝ) / 200)) ∧
       exp (-32 * C.P.llN ^ 2) * W₀ * (a : ℝ) ^ n ≤ 2 * Rmin ∧
       (∀ R : ℕ, R ≤ boxRn n a (-b) W₀ → (R : ℝ) ≤ 3 / 2 * W₀ * (a : ℝ) ^ n) := by
   classical
@@ -2357,7 +2358,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   refine ⟨W₀, Rmin, hbox, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hllN]; exact hKW
   · rw [hllN]; rw [hTdef] at hWe; exact hWe
-  · rw [← hTdef]; exact hTle
+  · rw [← hTdef]; exact ⟨hT1, hTle⟩
   · rw [hllN]; rw [hxdef] at hx2 hRgt; linarith
   · intro R hR
     have hRR : (R : ℝ) ≤ (boxRn n a (-b) W₀ : ℝ) := by exact_mod_cast hR
