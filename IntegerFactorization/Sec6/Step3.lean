@@ -94,7 +94,6 @@ theorem p23_m20 (Q lQ lN : ℝ) (hQ : 100 * (lN + 1) ^ 2 ≤ Q) (hlQ1 : 1 ≤ lQ
 theorem p23_A2 (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m / (2 * k) ≤ (m - k) / k := by
   rw [div_le_div_iff₀ (by positivity) hk0]; nlinarith
 
-set_option maxHeartbeats 1000000 in
 /-- **T6.3 step (P2.3(2) numerics)** (PDF pp. 47–48). For a set `Q` of `m` root primes
 with `(3/4)|P₀(g₀,g₁)| ≤ m ≤ |P₀(g₀,g₁)|`: `m ≥ 16` (PNT, C1), and the lower bound of
 Proposition 2.3(2) with `r = r₀`, `s = 1` is `≥ L_N(1/3, −3.05)`:

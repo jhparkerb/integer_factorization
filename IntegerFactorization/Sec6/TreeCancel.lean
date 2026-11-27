@@ -934,7 +934,6 @@ end IntegerFactorization
 namespace IntegerFactorization
 open Real
 
-set_option maxHeartbeats 1000000 in
 /-- A positive weight `X_a` at a node in bucket `j < J`: both weight arguments lie in `[1, ⌊½√N⌋]`
 and are smooth (`C_S/q` is `y_{1,a}`-smooth, `C_O` is `y_{2,a}`-smooth; Lemma 3.5(1)). -/
 theorem PolyCtx.Xa_pos_range {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) {D : NodeData}
@@ -997,7 +996,6 @@ theorem PolyCtx.Xa_pos_range {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) {
     rw [e]; exact_mod_cast h35.2.2.1.trans hyu
   exact ⟨⟨hy1, hu1, hrange _ _ _ hy1 hu1 hw1' hp1⟩, ⟨hy2, hu2, hrange _ _ _ hy2 hu2 hw2' hp2⟩⟩
 
-set_option maxHeartbeats 1000000 in
 theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
     {c c' : C.Vec} (v : TNode) {pp jj : Fin v.H.length → ℕ} (hNH : C.NodeHyp (v.toND C.P pp jj))
     (hc : c ∈ C.slice v .one) (hc' : c' ∈ C.slice v .two) {a : ℤ × ℤ}
