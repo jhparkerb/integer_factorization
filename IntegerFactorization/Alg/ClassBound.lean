@@ -377,14 +377,91 @@ theorem classNumber_le :
 
 /-! ### `|Δ_K| ≤ |Δ̃|` -/
 
+/-- `∏_σ h(σ θ) = ∏_{α root of f̃} h(α)` over the complex embeddings. -/
+theorem prod_embeddings_eq (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (h : ℂ → ℂ) :
+    ∏ σ : K →ₐ[ℚ] ℂ, h (σ (θ : K)) = (((minpoly ℤ θ).map (algebraMap ℤ ℂ)).roots.map h).prod := by
+  classical
+  have hint : IsIntegral ℚ (θ : K) := Algebra.IsIntegral.isIntegral _
+  let pb := PowerBasis.ofAdjoinEqTop hint hθ
+  have hroots : (minpoly ℚ pb.gen).aroots ℂ = ((minpoly ℤ θ).map (algebraMap ℤ ℂ)).roots := by
+    rw [PowerBasis.ofAdjoinEqTop_gen, aroots,
+      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (RingOfIntegers.isIntegral_coe θ),
+      RingOfIntegers.minpoly_coe, Polynomial.map_map]
+    rfl
+  have hnd : ((minpoly ℚ pb.gen).aroots ℂ).Nodup :=
+    nodup_roots (Polynomial.Separable.map (Algebra.IsSeparable.isSeparable ℚ pb.gen))
+  rw [Fintype.prod_equiv pb.liftEquiv' (fun σ => h (σ (θ : K))) (fun y => h y.1) (fun σ => rfl)]
+  rw [← hroots, ← Finset.prod_subtype ((minpoly ℚ pb.gen).aroots ℂ).toFinset
+    (fun _ => Multiset.mem_toFinset), Finset.prod_eq_multiset_prod, Multiset.toFinset_val,
+    hnd.dedup]
+
+/-- `f̃′(θ) ≠ 0` (separability in characteristic `0`). -/
+theorem aeval_deriv_ne_zero (θ : 𝓞 K) : aeval θ (derivative (minpoly ℤ θ)) ≠ 0 := by
+  intro h
+  have hsep := Algebra.IsSeparable.isSeparable ℚ (θ : K)
+  have hne := hsep.aeval_derivative_ne_zero (minpoly.aeval ℚ (θ : K))
+  apply hne
+  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (RingOfIntegers.isIntegral_coe θ),
+    RingOfIntegers.minpoly_coe, derivative_map, aeval_map_algebraMap]
+  have e := aeval_algebraMap_apply K θ (derivative (minpoly ℤ θ))
+  rw [h, map_zero] at e
+  exact e
+
 /-- `|N_{K/ℚ}(f̃′(θ))| = |disc f̃|` (`Res(f̃, f̃′) = ∏ f̃′(θ_m)`). -/
 theorem abs_norm_deriv (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     |Algebra.norm ℤ (aeval θ (derivative (minpoly ℤ θ)))| = |(minpoly ℤ θ).discr| := by
-  sorry
+  set f := minpoly ℤ θ with hf
+  have hint : IsIntegral ℤ θ := RingOfIntegers.isIntegral θ
+  have hmon : f.Monic := minpoly.monic hint
+  have hdeg : 0 < f.natDegree := minpoly.natDegree_pos hint
+  set φ := algebraMap ℤ ℂ
+  -- the resultant over `ℂ`
+  have hres : (φ (resultant f (derivative f) f.natDegree (f.natDegree - 1)) : ℂ) =
+      ((f.map φ).roots.map (fun α => (derivative f).eval₂ φ α)).prod := by
+    rw [← resultant_map_map]
+    have hdm : (f.map φ).natDegree = f.natDegree := hmon.natDegree_map φ
+    have e := resultant_eq_prod_eval (f.map φ) ((derivative f).map φ) (f.natDegree - 1)
+      ((natDegree_map_le).trans (natDegree_derivative_le f)) (IsAlgClosed.splits _)
+    rw [hdm] at e
+    rw [e, (hmon.map φ).leadingCoeff, one_pow, one_mul]
+    congr 1
+    refine Multiset.map_congr rfl fun α _ => ?_
+    rw [eval_map]
+  -- the norm over `ℂ`
+  have hnorm : (φ (Algebra.norm ℤ (aeval θ (derivative f))) : ℂ) =
+      ((f.map φ).roots.map (fun α => (derivative f).eval₂ φ α)).prod := by
+    have h1 : (φ (Algebra.norm ℤ (aeval θ (derivative f))) : ℂ) =
+        algebraMap ℚ ℂ (Algebra.norm ℚ ((aeval θ (derivative f) : 𝓞 K) : K)) := by
+      rw [← Algebra.coe_norm_int]; simp [φ]
+    rw [h1, Algebra.norm_eq_prod_embeddings ℚ ℂ, ← prod_embeddings_eq θ hθ]
+    refine Finset.prod_congr rfl fun σ _ => ?_
+    have : ((aeval θ (derivative f) : 𝓞 K) : K) = aeval (θ : K) (derivative f) := by
+      exact (aeval_algebraMap_apply K θ (derivative f)).symm
+    rw [this, aeval_def]
+    change (σ : K →+* ℂ) _ = _
+    rw [Polynomial.hom_eval₂]
+    congr 1
+    exact Subsingleton.elim _ _
+  rw [resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hmon.leadingCoeff, mul_one]
+    at hres
+  have := hnorm.trans hres.symm
+  have hz : Algebra.norm ℤ (aeval θ (derivative f)) =
+      (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.discr :=
+    Int.cast_injective (α := ℂ) (by push_cast; simpa [φ] using this)
+  rw [hz, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
 
 /-- `|Δ_K| ≤ |Δ̃|`: the different divides `f̃′(θ) 𝓞_K` and has norm `|Δ_K|`. -/
 theorem abs_discr_le (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     |discr K| ≤ |(minpoly ℤ θ).discr| := by
-  sorry
+  have hcd := conductor_mul_differentIdeal ℤ ℚ K θ hθ
+  have hdvd : differentIdeal ℤ (𝓞 K) ∣ Ideal.span {aeval θ (derivative (minpoly ℤ θ))} :=
+    ⟨conductor ℤ θ, by rw [← hcd, mul_comm]⟩
+  have hN := map_dvd Ideal.absNorm hdvd
+  rw [absNorm_differentIdeal K (𝓞 K), Ideal.absNorm_span_singleton] at hN
+  have hne : Algebra.norm ℤ (aeval θ (derivative (minpoly ℤ θ))) ≠ 0 :=
+    Algebra.norm_ne_zero_iff.mpr (aeval_deriv_ne_zero θ)
+  have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hne) hN
+  rw [← abs_norm_deriv θ hθ, Int.abs_eq_natAbs, Int.abs_eq_natAbs]
+  exact_mod_cast hle
 
 end IntegerFactorization.ClassBound
