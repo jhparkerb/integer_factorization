@@ -4452,7 +4452,7 @@ theorem shift_avg (S E : Finset (ℤ × ℤ)) (v : ℤ × ℤ) (T : ℕ) (hT : 0
 of `z₀`, then `∑_{|t| ≤ R} w̃(z₀ + m t) = (1 ± 4e^{−27(ln ln N)²})(2R+1) ν(ẑ)`. -/
 theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y u z0 R m : ℕ, ∀ zb : ℝ, P.Admissible y u → (0 : ℝ) < z0 →
-      |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤ 1 / 2 →
+      |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤ 1 →
       (omega m : ℝ) ≤ 2 * Real.log P.N → (Nat.gcd z0 m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) →
       m ≤ QAP y u → (∀ f ∈ Fbad P.N y u, ¬ f ∣ m) →
       ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * L13 P.N (-1 / 5) ≤ 2 * (m : ℝ) * R →
@@ -4525,8 +4525,8 @@ theorem pair_shift (S Slow Shigh Elow Ehigh : Finset (ℤ × ℤ)) (v : ℤ × �
     (hlow : ∀ g ∈ Slow, ∀ t : ℕ, t < T → g + t • v ∈ Elow)
     (hhigh : ∀ g ∈ Shigh, ∀ t : ℕ, t < T → g - t • v ∈ Ehigh)
     (C ν : ℝ) (hC : 0 ≤ C) (hν : 0 ≤ ν)
-    (hAPlow : ∀ h ∈ Elow, ∑ t ∈ Finset.range T, f (h - t • v) ≤ C * T * ν)
-    (hAPhigh : ∀ h ∈ Ehigh, ∑ t ∈ Finset.range T, f (h + t • v) ≤ C * T * ν) :
+    (hAPlow : ∀ h ∈ Elow, ρ h ≠ 0 → ∑ t ∈ Finset.range T, f (h - t • v) ≤ C * T * ν)
+    (hAPhigh : ∀ h ∈ Ehigh, ρ h ≠ 0 → ∑ t ∈ Finset.range T, f (h + t • v) ≤ C * T * ν) :
     ∑ g ∈ S, ρ g * f g ≤ C * ν * (∑ h ∈ Elow, ρ h + ∑ h ∈ Ehigh, ρ h) := by
   classical
   have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
@@ -4546,7 +4546,9 @@ theorem pair_shift (S Slow Shigh Elow Ehigh : Finset (ℤ × ℤ)) (v : ℤ × �
       C * ν * ∑ h ∈ Elow, ρ h := by
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_le_sum fun h hh => ?_
-    have := mul_le_mul_of_nonneg_left (hAPlow h hh) (hρ0 h)
+    by_cases hz : ρ h = 0
+    · rw [hz]; simp
+    have := mul_le_mul_of_nonneg_left (hAPlow h hh hz) (hρ0 h)
     have e : (1 / (T : ℝ)) * (ρ h * ∑ t ∈ Finset.range T, f (h - t • v)) =
         (ρ h * ∑ t ∈ Finset.range T, f (h - t • v)) / T := by ring
     rw [e, div_le_iff₀ hTpos]
@@ -4558,7 +4560,9 @@ theorem pair_shift (S Slow Shigh Elow Ehigh : Finset (ℤ × ℤ)) (v : ℤ × �
     have hh' : ∑ t ∈ Finset.range T, f (h - t • (-v)) = ∑ t ∈ Finset.range T, f (h + t • v) :=
       Finset.sum_congr rfl fun t _ => by simp [sub_neg_eq_add]
     rw [hh']
-    have := mul_le_mul_of_nonneg_left (hAPhigh h hh) (hρ0 h)
+    by_cases hz : ρ h = 0
+    · rw [hz]; simp
+    have := mul_le_mul_of_nonneg_left (hAPhigh h hh hz) (hρ0 h)
     have e : (1 / (T : ℝ)) * (ρ h * ∑ t ∈ Finset.range T, f (h + t • v)) =
         (ρ h * ∑ t ∈ Finset.range T, f (h + t • v)) / T := by ring
     rw [e, div_le_iff₀ hTpos]
