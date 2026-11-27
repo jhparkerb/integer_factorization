@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
+import IntegerFactorization.Sec5.VAprime
 import IntegerFactorization.Params
 import IntegerFactorization.Prop25
 import IntegerFactorization.Sec3.Brun
@@ -503,7 +504,47 @@ theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
     Finite (modSquares (F.VA' hF)) ∧
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤
       2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd) := by
-  sorry
+  have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
+  have hc0 : F.cd.toNat ≠ 0 := by omega
+  obtain ⟨hfin, hle⟩ := card_modSquares_VA_le F.θ hF.1 F.cd.toNat hc0
+  obtain ⟨-, -, hb⟩ := prop_2_5_2 F.θ hF.1
+  refine ⟨hfin, ?_⟩
+  have hd : Module.finrank ℚ F.K = F.d := hF.2.1
+  have hb' : (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) ≤
+      2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d) := by
+    have e : ∀ n : ℕ, n = F.d → (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) ≤
+        2 ^ (2 * (n : ℝ) * logb 2 (|(discTilde F.θ : ℝ)| + 4) + n) →
+        (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) ≤
+          2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d) := by
+      rintro n rfl h; exact h
+    exact e _ hd hb
+  have hω : (2 : ℝ) ^ F.cd.toNat.primeFactors.card ≤ (F.cd : ℝ) := by
+    have := Lengths.two_pow_card_primeFactors_le hc0
+    have h2 : ((2 ^ F.cd.toNat.primeFactors.card : ℕ) : ℝ) ≤ (F.cd.toNat : ℝ) := by
+      exact_mod_cast this
+    have h3 : (F.cd.toNat : ℝ) = (F.cd : ℝ) := by exact_mod_cast Int.toNat_of_nonneg (by omega)
+    rw [h3] at h2; exact_mod_cast h2
+  have hcdpos : (0 : ℝ) < F.cd := by exact_mod_cast hcd1
+  have hpow : (2 : ℝ) ^ (F.d * F.cd.toNat.primeFactors.card) ≤ (2 : ℝ) ^ (F.d * logb 2 F.cd) := by
+    have e : (2 : ℝ) ^ ((F.d : ℝ) * logb 2 F.cd) = (F.cd : ℝ) ^ F.d := by
+      rw [mul_comm, Real.rpow_mul (by norm_num), Real.rpow_logb (by norm_num) (by norm_num) hcdpos,
+        Real.rpow_natCast]
+    rw [e, mul_comm, pow_mul]
+    exact pow_le_pow_left₀ (by positivity) hω _
+  calc (Nat.card (modSquares (F.VA' hF)) : ℝ)
+      ≤ ((Nat.card (modSquares (VA F.θ hF.1 1)) * 2 ^ (F.d * F.cd.toNat.primeFactors.card) :
+          ℕ) : ℝ) := by
+        have e : ∀ n : ℕ, n = F.d → Nat.card (modSquares (F.VA' hF)) ≤
+            Nat.card (modSquares (VA F.θ hF.1 1)) * 2 ^ (n * F.cd.toNat.primeFactors.card) →
+            Nat.card (modSquares (F.VA' hF)) ≤
+              Nat.card (modSquares (VA F.θ hF.1 1)) * 2 ^ (F.d * F.cd.toNat.primeFactors.card) := by
+          rintro n rfl h; exact h
+        exact_mod_cast e _ hd hle
+    _ = (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) * 2 ^ (F.d * F.cd.toNat.primeFactors.card) := by
+        push_cast; ring
+    _ ≤ 2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d) * 2 ^ (F.d * logb 2 F.cd) :=
+        mul_le_mul hb' hpow (by positivity) (by positivity)
+    _ = _ := by rw [← Real.rpow_add (by norm_num)]
 
 /-- L5.1(2), discriminant (PDF p. 42): `x O_K = 𝔞 𝔟²` with `𝔞` squarefree dividing
 `c_d Δ̃` (Prop 2.5(1)), Minkowski to move `𝔟` to an integral `𝔠` of norm `≤ |Δ̃|^{1/2}`, then
