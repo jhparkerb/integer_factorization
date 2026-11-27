@@ -3707,7 +3707,7 @@ theorem lemma_4_4_2_transfer_pair : EvParams fun P => ∀ C : PolyCtx, C.P = P �
       (wt (C.tuned0 w₂).2 (C.tuned0 w₂).1 n : ℝ)) (fun m n => ?_)
   have h1 := C.wt0_mem hP hL hR.2.2 hw₁ m
   have h2 := C.wt0_mem hP hL hR.2.2 hw₂ n
-  exact ⟨mul_nonneg h1.1 h2.1, mul_le_one₀ h1.2 h2.1 h2.2⟩
+  exact ⟨mul_nonneg h1.1 h2.1, (mul_le_of_le_one_left h2.1 h1.2).trans h2.2⟩
 
 open Classical in
 /-- Transfer of the `E_sk` moment. -/
@@ -3951,7 +3951,8 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
   have hZ : C.Z0 C.Bt ≠ 0 := C.Z0_Bt_pos.ne'
   have hΦ : ∀ x, (fun c => C.X0a w₁ c * C.X0a w₂ c) x ∈ Set.Icc (0 : ℝ) 1 := fun c =>
     ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
-      mul_le_one₀ (hX1 C rfl q₀ hR w₁ hw₁ c) (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
+      (mul_le_of_le_one_left (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₁ hw₁ c)).trans
+        (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
   have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
   have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
@@ -4153,7 +4154,8 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
   have hZ : C.Z0 C.Bt ≠ 0 := C.Z0_Bt_pos.ne'
   have hΦ : ∀ x, (fun c => C.X0a w₁ c * C.X0a w₂ c) x ∈ Set.Icc (0 : ℝ) 1 := fun c =>
     ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
-      mul_le_one₀ (hX1 C rfl q₀ hR w₁ hw₁R c) (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
+      (mul_le_of_le_one_left (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₁ hw₁R c)).trans
+        (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
   have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
   have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le

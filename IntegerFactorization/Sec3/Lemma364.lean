@@ -968,7 +968,7 @@ def PowerfulNat (s : ℕ) : Prop := ∀ p : ℕ, p.Prime → p ∣ s → p ^ 2 �
 /-- Every powerful `s > 0` is `a³c²`. -/
 theorem powerful_decomp {s : ℕ} (hs : 0 < s) (h : PowerfulNat s) :
     ∃ a c : ℕ, 0 < a ∧ 0 < c ∧ s = a ^ 3 * c ^ 2 := by
-  obtain ⟨a, b, hab, hsqf⟩ := Nat.sq_mul_squarefree s
+  obtain ⟨b, a, hab, hsqf⟩ := exists_sq_mul_squarefree s
   have ha : a ≠ 0 := by rintro rfl; simp at hab; omega
   have hb : b ≠ 0 := by rintro rfl; simp at hab; omega
   have hpb : ∀ p, p.Prime → p ∣ a → p ∣ b := by

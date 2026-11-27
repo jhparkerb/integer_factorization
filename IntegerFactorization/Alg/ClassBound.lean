@@ -92,7 +92,7 @@ noncomputable def ordO (v : HeightOneSpectrum (𝓞 K)) (x : K) : ℤ :=
 theorem ordO_mul (v : HeightOneSpectrum (𝓞 K)) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
     ordO v (x * y) = ordO v x + ordO v y := by
   unfold ordO
-  rw [← FractionalIdeal.spanSingleton_mul_spanSingleton]
+  rw [map_mul]
   exact FractionalIdeal.count_mul K v (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hx)
     (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hy)
 
@@ -337,7 +337,7 @@ theorem exists_unit_of_clMap (x : VO K) (h : clMap x = 1) :
   have hg0 : g ≠ 0 := by
     intro h0; apply sqrtIdeal_ne_zero ((x : Kˣ) : K); rw [hg, h0]; simp
   have hsq := sqrtIdeal_sq x.1.ne_zero x.2
-  rw [hg, FractionalIdeal.spanSingleton_pow, FractionalIdeal.spanSingleton_eq_spanSingleton] at hsq
+  rw [hg, ← map_pow, FractionalIdeal.spanSingleton_eq_spanSingleton] at hsq
   obtain ⟨u, hu⟩ := hsq
   refine ⟨u, Units.mk0 g hg0, ?_⟩
   ext
