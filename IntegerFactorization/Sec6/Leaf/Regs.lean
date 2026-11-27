@@ -418,7 +418,7 @@ theorem specForR {v : ℕ} {lo hi : Expr} {body : Stmt} {P Q : Frame → Prop} (
 
 theorem specWhileR {c : Expr} {body : Stmt} (Φ : ℕ → (ℕ → ℤ) → List ℤ → Prop)
     (Q : Frame → Prop) {Tb : ℕ} (hZ : ZOk Lo Z) (hc : c.SmallK) (hn : c.nodes ≤ 64)
-    (hstop : ∀ r A, Φ 0 r A → evalE (enc N r A) c = 0)
+    (hstop : ∀ r A, Bd N Lo Z r A → Φ 0 r A → evalE (enc N r A) c = 0)
     (hexit : ∀ k r A, Bd N Lo Z r A → Φ k r A → evalE (enc N r A) c = 0 → Q (enc N r A))
     (hbody : ∀ k, Spec procs body
       (Pr N Lo Z fun r A => Φ (k + 1) r A ∧ evalE (enc N r A) c ≠ 0) (Pr N Lo Z (Φ k)) Tb
@@ -426,7 +426,7 @@ theorem specWhileR {c : Expr} {body : Stmt} (Φ : ℕ → (ℕ → ℤ) → List
     Spec procs (.while c body) (Pr N Lo Z (Φ k)) Q (k * (Cs N Lo Z + Tb) + Cs N Lo Z)
       (Fb N Lo Z) := by
   apply specWhile (fun k => Pr N Lo Z (Φ k)) Q hZ hc hn
-  · rintro fr ⟨r, A, rfl, hb, hΦ⟩; exact hstop r A hΦ
+  · rintro fr ⟨r, A, rfl, hb, hΦ⟩; exact hstop r A hb hΦ
   · rintro k fr ⟨r, A, rfl, hb, hΦ⟩ he; exact hexit k r A hb hΦ he
   · rintro k fr ⟨r, A, rfl, hb, hΦ⟩; exact hb.reg
   · intro k

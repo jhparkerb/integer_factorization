@@ -158,7 +158,8 @@ theorem pow_hh_le {bb hh k Z : ℕ} (hZ : 4 ^ (bb + 1) ≤ Z) (hhk : hh * k ≤ 
 
 section BitSteps
 
-variable {N Z : ℕ} {procs : List Stmt} {n : ℤ} {nn bb k hh : ℕ} {E : List ℤ → Prop} {s : ℕ}
+variable {N Z : ℕ} {procs : List Stmt} {n : ℤ} {nn bb k hh t : ℕ} {E : List ℤ → Prop}
+  {s : ℕ}
 
 theorem fx_upd {r : ℕ → ℤ} (h : Fx n bb k hh r) {i : ℕ} (h0 : i ≠ 0) (h1 : i ≠ 1) (h3 : i ≠ 3)
     (h4 : i ≠ 4) (v : ℤ) : Fx n bb k hh (Function.update r i v) := by
@@ -409,6 +410,308 @@ theorem hh_facts {bb t : ℕ} (hbb : 1 ≤ bb) (ht2 : 2 ≤ t) (htb : t ≤ bb +
   · omega
   · omega
   · omega
+
+/-- Invariant of the exponent loop before exponent `t`. -/
+def KInv (n : ℤ) (nn bb t : ℕ) (r : ℕ → ℤ) (A : List ℤ) : Prop :=
+  r 0 = n ∧ r 1 = bb ∧ r 3 = t ∧ Ainv n nn t A
+
+theorem step_h (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z) (hbb : 1 ≤ bb)
+    (ht2 : 2 ≤ t) (htb : t ≤ bb + 1) :
+    Spec procs (.assign 4 (.div (.sub (.add (V 1) (V 3)) (C 1)) (V 3)))
+      (Pr N 2 Z (KInv n nn bb t))
+      (Pr N 2 Z fun r A => Ainv n nn t A ∧ Fx n bb t ((bb + t - 1) / t) r) (Cs N 2 Z)
+      (Fb N 2 Z) := by
+  apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+  rintro r A hb ⟨h0, h1, h3, hA⟩
+  have hev : evalE (enc N r A) (.div (.sub (.add (V 1) (V 3)) (C 1)) (V 3)) =
+      (((bb + t - 1) / t : ℕ) : ℤ) := by
+    simp only [evalE, getSc_enc hb.zero, h1, h3]
+    have : (bb : ℤ) + t - 1 = ((bb + t - 1 : ℕ) : ℤ) := by omega
+    rw [this, ← Int.natCast_div]
+  rw [hev]
+  obtain ⟨-, hhb, -, -⟩ := hh_facts hbb ht2 htb
+  have : bb ≤ Z := by have := two_bb_le bb; omega
+  refine ⟨by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (hhb.trans this), hA,
+    ?_, ?_, ?_, ?_⟩
+  · simpa using h0
+  · simpa using h1
+  · simpa using h3
+  · simp
+
+theorem step_t1 (hZ : ZOk 2 Z) (hN : 12 ≤ N) :
+    Spec procs (.assign 5 (C 1)) (Pr N 2 Z fun r A => Ainv n nn t A ∧ Fx n bb t hh r)
+      (Pr N 2 Z fun r A => Ainv n nn t A ∧ Fx n bb t hh r ∧ r 5 = 1) (Cs N 2 Z) (Fb N 2 Z) := by
+  apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+  rintro r A hb ⟨hA, hF⟩
+  refine ⟨by have := hZ.1; simp [evalE]; omega, hA, ?_, by simp [evalE]⟩
+  exact fx_upd hF (by norm_num) (by norm_num) (by norm_num) (by norm_num) _
+
+theorem step_x0 (hZ : ZOk 2 Z) (hN : 12 ≤ N) :
+    Spec procs (.assign 6 (C 0))
+      (Pr N 2 Z fun r A => E A ∧ Fx n bb k hh r ∧ r 5 = ((2 ^ hh / 2 ^ (0 + 1) : ℕ) : ℤ))
+      (Pr N 2 Z fun r A => E A ∧ Fx n bb k hh r ∧ r 6 = 0 ∧
+        r 5 = ((2 ^ hh / 2 ^ (0 + 1) : ℕ) : ℤ)) (Cs N 2 Z) (Fb N 2 Z) := by
+  apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+  rintro r A hb ⟨hA, hF, h5⟩
+  refine ⟨by simp [evalE], hA, ?_, by simp [evalE], ?_⟩
+  · exact fx_upd hF (by norm_num) (by norm_num) (by norm_num) (by norm_num) _
+  · simpa using h5
+
+theorem root_unique {xs nn t a : ℕ} (h1 : xs ^ t ≤ nn) (h2 : nn < (xs + 1) ^ t)
+    (hne : xs ^ t ≠ nn) (ha : a ^ t = nn) : False := by
+  by_cases hle : a ≤ xs
+  · have := Nat.pow_le_pow_left hle t
+    omega
+  · have := Nat.pow_le_pow_left (show xs + 1 ≤ a by omega) t
+    omega
+
+theorem step_pow (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hn1 : 1 ≤ nn) (hnb : nn < 2 ^ bb)
+    (hZb : 4 ^ (bb + 1) ≤ Z) (ht2 : 2 ≤ t) (htb : t ≤ bb + 1) :
+    Spec procs (powS 6) (Pr N 2 Z (BO n nn bb t hh (Ainv n nn t)))
+      (Pr N 2 Z fun r A => BO n nn bb t hh (Ainv n nn t) r A ∧ r 8 = r 6 ^ t ∧ r 9 = t)
+      (Cs N 2 Z * (3 * t + 3)) (Fb N 2 Z) := by
+  have htZ : t ≤ Z := by have := two_bb_le bb; omega
+  apply powS_spec (Φ0 := BO n nn bb t hh (Ainv n nn t)) ?_ (by norm_num) (by norm_num)
+    (by omega) hZ htZ
+  · rintro r A ⟨hA, hF, xs, h6, h1, h2⟩
+    have hx1 : 1 ≤ xs := by
+      rcases Nat.eq_zero_or_pos xs with h | h
+      · subst h; simp at h2; omega
+      · exact h
+    have hxZ : xs ^ t ≤ Z := by
+      have : 2 ^ bb ≤ 4 ^ (bb + 1) := by
+        calc 2 ^ bb ≤ 2 ^ (2 * bb + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+          _ = 4 ^ (bb + 1) := two_pow_four bb
+      omega
+    refine ⟨by rw [h6]; exact_mod_cast hx1, by rw [h6]; exact_mod_cast hxZ, hF.2.2.1⟩
+  · rintro r A i v hi ⟨hA, hF, xs, h6, h1, h2⟩
+    have hi6 : i ≠ 6 := by omega
+    exact ⟨hA, fx_upd hF (by omega) (by omega) (by omega) (by omega) v, xs,
+      by simpa [Function.update_of_ne, Ne.symm hi6] using h6, h1, h2⟩
+
+/-- Output after testing exponent `t`. -/
+def KOut (n : ℤ) (nn bb t hh : ℕ) (r : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Fx n bb t hh r ∧ Ainv n nn (t + 1) A
+
+theorem step_rec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hnn : (nn : ℤ) = n) (hn1 : 1 ≤ nn)
+    (hnb : nn < 2 ^ bb) (hZb : 4 ^ (bb + 1) ≤ Z) (ht2 : 2 ≤ t) (htb : t ≤ bb + 1) :
+    Spec procs
+      (.ite (.eq (V 8) (V 0)) (.seq (.clear 0) (.seq (.push 0 (V 6)) (.push 0 (V 3)))) .skip)
+      (Pr N 2 Z fun r A => BO n nn bb t hh (Ainv n nn t) r A ∧ r 8 = r 6 ^ t ∧ r 9 = t)
+      (Pr N 2 Z (KOut n nn bb t hh)) (Cs N 2 Z + (Cs N 2 Z + (Cs N 2 Z + Cs N 2 Z)))
+      (Fb N 2 Z) := by
+  have hev : ∀ (r : ℕ → ℤ) (A : List ℤ), Bd N 2 Z r A →
+      evalE (enc N r A) (.eq (V 8) (V 0)) = if r 8 = r 0 then 1 else 0 := by
+    intro r A hb
+    simp [evalE, getSc_enc hb.zero]
+  have hnZ : nn ≤ Z := by
+    have : 2 ^ bb ≤ 4 ^ (bb + 1) := by
+      calc 2 ^ bb ≤ 2 ^ (2 * bb + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+        _ = 4 ^ (bb + 1) := two_pow_four bb
+    omega
+  have htZ : t ≤ Z := by have := two_bb_le bb; omega
+  apply specIteR hZ (by simp [Expr.SmallK]) (by simp [Expr.nodes]) (Tb := Cs N 2 Z + (Cs N 2 Z +
+    Cs N 2 Z))
+  · refine specSeq (specClearR (N := N) (Lo := 2) (Z := Z) (procs := procs)
+      (Φ := fun r A => (BO n nn bb t hh (Ainv n nn t) r A ∧ r 8 = r 6 ^ t ∧ r 9 = t) ∧
+        evalE (enc N r A) (.eq (V 8) (V 0)) ≠ 0)
+      (Ψ := fun r A => A = [] ∧ Fx n bb t hh r ∧ ∃ xs : ℕ, r 6 = xs ∧ xs ^ t = nn) ?_)
+      (specSeq (specPushR (e := V 6) (Φ := fun r A => A = [] ∧ Fx n bb t hh r ∧ ∃ xs : ℕ, r 6 = xs ∧
+        xs ^ t = nn) (Ψ := fun r A => A = [r 6] ∧ Fx n bb t hh r ∧ ∃ xs : ℕ, r 6 = xs ∧
+        xs ^ t = nn) hZ (by simp [Expr.SmallK]) (by simp [Expr.nodes]) ?_)
+        (specPushR (e := V 3) (Ψ := KOut n nn bb t hh) hZ (by simp [Expr.SmallK])
+        (by simp [Expr.nodes]) ?_))
+    · rintro r A hb ⟨⟨⟨hA, hF, xs, h6, h1, h2⟩, h8, h9⟩, hne⟩
+      rw [hev r A hb] at hne
+      have hq : r 8 = r 0 := by by_contra hh'; simp [hh'] at hne
+      refine ⟨rfl, hF, xs, h6, ?_⟩
+      rw [h8, h6, hF.1, ← hnn] at hq
+      exact_mod_cast hq
+    · rintro r A hb ⟨hA, hF, xs, h6, h1⟩
+      refine ⟨?_, ?_, ?_⟩
+      · simp [evalE, getSc_enc hb.zero, h6]
+        rcases Nat.eq_zero_or_pos xs with h | h
+        · omega
+        · calc xs ≤ xs ^ t := Nat.le_self_pow (by omega) xs
+            _ = nn := h1
+            _ ≤ Z := hnZ
+      · simp [hA]
+      · exact ⟨by simp [evalE, getSc_enc hb.zero, hA], hF, xs, h6, h1⟩
+    · rintro r A hb ⟨hA, hF, xs, h6, h1⟩
+      refine ⟨?_, ?_, ?_⟩
+      · simp [evalE, getSc_enc hb.zero, hF.2.2.1]
+        exact htZ
+      · simp [hA]
+      · refine ⟨hF, ⟨xs, t, ?_, by omega, ?_⟩⟩
+        · simp [evalE, getSc_enc hb.zero, hA, h6, hF.2.2.1]
+        · intro _
+          refine ⟨?_, ?_⟩
+          · rw [← hnn]; exact_mod_cast h1
+          · intro k' a _ hk' ha; omega
+  · refine (specSkipR (N := N) (Lo := 2) (Z := Z) (procs := procs)
+      (Φ := fun r A => (BO n nn bb t hh (Ainv n nn t) r A ∧ r 8 = r 6 ^ t ∧ r 9 = t) ∧
+        evalE (enc N r A) (.eq (V 8) (V 0)) = 0)).mono (fun _ h => h) ?_ (by omega) le_rfl
+    rintro fr ⟨r, A, rfl, hb, ⟨⟨hA, hF, xs, h6, h1, h2⟩, h8, h9⟩, he⟩
+    rw [hev r A hb] at he
+    have hq : r 8 ≠ r 0 := by intro hh'; simp [hh'] at he
+    have hne : xs ^ t ≠ nn := by
+      intro h; apply hq
+      rw [h8, h6, hF.1, ← hnn]; exact_mod_cast h
+    obtain ⟨m, kk, hAm, hkk, hm⟩ := hA
+    refine ⟨r, A, rfl, hb, hF, m, kk, hAm, hkk, fun hn => ⟨(hm hn).1, ?_⟩⟩
+    intro k' a hk2 hk' ha
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hk' with hl | he'
+    · exact (hm hn).2 k' a hk2 hl ha
+    · subst he'; exact (root_unique h1 h2 hne ha).elim
+
+/-- The test of one exponent `t ∈ [2, b + 1]`. -/
+theorem kBody_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hnn : (nn : ℤ) = n) (hn1 : 1 ≤ nn)
+    (hnb : nn < 2 ^ bb) (hZb : 4 ^ (bb + 1) ≤ Z) (ht2 : 2 ≤ t) (htb : t ≤ bb + 1) :
+    Spec procs kBody (Pr N 2 Z (KInv n nn bb t))
+      (Pr N 2 Z fun r A => r 3 = t ∧
+        KInv n nn bb (t + 1) (Function.update r 3 ((t : ℤ) + 1)) A)
+      (Cs N 2 Z * (40 * bb + 40)) (Fb N 2 Z) := by
+  have hbb : 1 ≤ bb := by
+    rcases Nat.eq_zero_or_pos bb with h | h
+    · subst h; omega
+    · exact h
+  obtain ⟨hh1, hhb, hbh, hhk⟩ := hh_facts hbb ht2 htb
+  have hnh : nn < (2 ^ ((bb + t - 1) / t)) ^ t := by
+    calc nn < 2 ^ bb := hnb
+      _ ≤ 2 ^ ((bb + t - 1) / t * t) := Nat.pow_le_pow_right (by norm_num) hbh
+      _ = _ := by rw [pow_mul]
+  have hall := specSeq (step_h (procs := procs) (n := n) (nn := nn) hZ hN hZb hbb ht2 htb)
+    (specSeq (step_t1 (procs := procs) (n := n) (nn := nn) (hh := (bb + t - 1) / t) hZ hN)
+    (specSeq (tLoop_spec (procs := procs) (n := n) (k := t) (E := Ainv n nn t) hZ hN hZb hhb hh1)
+    (specSeq (step_x0 (procs := procs) (n := n) (E := Ainv n nn t) hZ hN)
+    (specSeq (bitLoop_spec (procs := procs) (n := n) (nn := nn) (E := Ainv n nn t) hZ hN hnn hZb
+      hhb hhk (by omega) hnh hh1)
+    (specSeq (step_pow hZ hN hn1 hnb hZb ht2 htb) (step_rec hZ hN hnn hn1 hnb hZb ht2 htb))))))
+  refine (hall.mono (fun _ h => h) ?_ ?_ le_rfl)
+  · rintro fr ⟨r, A, rfl, hb, hF, hA⟩
+    exact ⟨r, A, rfl, hb, hF.2.2.1, hF.1, hF.2.1, by simp, hA⟩
+  · have e1 := Nat.mul_le_mul_left (Cs N 2 Z) hhb
+    have e2 := Nat.mul_le_mul_left (Cs N 2 Z) hhk
+    have e3 := Nat.mul_le_mul_left (Cs N 2 Z) htb
+    generalize (bb + t - 1) / t = q at *
+    generalize Cs N 2 Z = X at *
+    have e4 : (q - 1) * (X + (X + X)) ≤ q * (X + (X + X)) :=
+      Nat.mul_le_mul_right _ (Nat.sub_le _ _)
+    simp only [Nat.sub_zero]
+    nlinarith [e1, e2, e3, e4]
+
+/-! ### The bit length -/
+
+theorem lt_two_pow_size (n : ℤ) : n < 2 ^ Nat.size n.toNat := by
+  have h := Nat.lt_size_self n.toNat
+  have h2 : (n.toNat : ℤ) < 2 ^ Nat.size n.toNat := by exact_mod_cast h
+  have h3 : n ≤ (n.toNat : ℤ) := Int.self_le_toNat n
+  linarith
+
+/-- The loop computing `b` and `2^b`: `Φ j` means `j` iterations remain. -/
+def BL (n : ℤ) (bb : ℕ) (j : ℕ) (r : ℕ → ℤ) (A : List ℤ) : Prop :=
+  r 0 = n ∧ A = [n, 1] ∧ j ≤ bb ∧ r 1 = ((bb - j : ℕ) : ℤ) ∧ r 2 = 2 ^ (bb - j)
+
+theorem bLoop_spec (hZ : ZOk 2 Z) (hN : 12 ≤ N) (hZb : 4 ^ (bb + 1) ≤ Z)
+    (hbb : bb = Nat.size n.toNat) :
+    Spec procs bLoop (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1])
+      (Pr N 2 Z fun r A => r 0 = n ∧ r 1 = bb ∧ A = [n, 1])
+      (Cs N 2 Z + (Cs N 2 Z + (bb * (Cs N 2 Z + (Cs N 2 Z + Cs N 2 Z)) + Cs N 2 Z)))
+      (Fb N 2 Z) := by
+  have hbZ : 2 * bb + 4 ≤ Z := (two_bb_le bb).trans hZb
+  have hpow : ∀ j, 2 ^ (bb - j) ≤ Z := by
+    intro j
+    have : 2 ^ (bb - j) ≤ 2 ^ (2 * bb + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    rw [two_pow_four bb] at this
+    omega
+  have hnb := lt_two_pow_size n
+  rw [← hbb] at hnb
+  have hlt : ∀ j, j ≤ bb → j ≠ 0 → (2 : ℤ) ^ (bb - j) < n + 1 := by
+    intro j hj hj0
+    have h1 : bb - j < Nat.size n.toNat := by omega
+    have h2 := Nat.lt_size.1 h1
+    have h3 : ((2 ^ (bb - j) : ℕ) : ℤ) ≤ (n.toNat : ℤ) := by exact_mod_cast h2
+    have h4 : (n.toNat : ℤ) ≤ n ∨ n.toNat = 0 := by
+      rcases le_or_gt 0 n with h | h
+      · left; exact (Int.toNat_of_nonneg h).le
+      · right; omega
+    rcases h4 with h4 | h4
+    · push_cast at h3; linarith
+    · rw [h4] at h2
+      have := Nat.one_le_two_pow (n := bb - j)
+      omega
+  have h1 : Spec procs (.assign 1 (C 0)) (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1])
+      (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1] ∧ r 1 = 0) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+    rintro r A hb ⟨h0, hA⟩
+    exact ⟨by simp [evalE], by simpa using h0, hA, by simp [evalE]⟩
+  have h2 : Spec procs (.assign 2 (C 1)) (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1] ∧ r 1 = 0)
+      (Pr N 2 Z (BL n bb bb)) (Cs N 2 Z) (Fb N 2 Z) := by
+    apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+    rintro r A hb ⟨h0, hA, h1⟩
+    refine ⟨by have := hZ.1; simp [evalE]; omega, ?_, hA, le_rfl, ?_, ?_⟩
+    · simpa using h0
+    · simpa using h1
+    · simp [evalE]
+  have h3 := specWhileR (procs := procs) (N := N) (Lo := 2) (Z := Z)
+    (c := .lt (V 2) (.add (V 0) (C 1)))
+    (body := .seq (.assign 2 (.mul (V 2) (C 2))) (.assign 1 (.add (V 1) (C 1))))
+    (BL n bb) (fun fr => ∃ r A, fr = enc N r A ∧ Bd N 2 Z r A ∧ r 0 = n ∧ r 1 = bb ∧ A = [n, 1])
+    (Tb := Cs N 2 Z + Cs N 2 Z) hZ (by simp [Expr.SmallK]) (by simp [Expr.nodes]) ?_ ?_ ?_ bb
+  · refine (spec_seq h1 (spec_seq h2 h3)).mono (fun _ h => h) ?_ ?_ (by simp)
+    · rintro fr ⟨r, A, rfl, hb, h0, h1, hA⟩
+      exact ⟨r, A, rfl, hb, h0, h1, hA⟩
+    · exact le_rfl
+  · rintro r A hb ⟨h0, hA, hj, h1, h2⟩
+    have hc : evalE (enc N r A) (.lt (V 2) (.add (V 0) (C 1))) =
+        if r 2 < r 0 + 1 then 1 else 0 := by simp [evalE, getSc_enc hb.zero]
+    rw [hc, if_neg, ]
+    rw [h0, h2]
+    simp only [Nat.sub_zero, not_lt]
+    exact Int.add_one_le_iff.2 hnb
+  · rintro k r A hb ⟨h0, hA, hj, h1, h2⟩ he
+    have hc : evalE (enc N r A) (.lt (V 2) (.add (V 0) (C 1))) =
+        if r 2 < r 0 + 1 then 1 else 0 := by simp [evalE, getSc_enc hb.zero]
+    have hk : k = 0 := by
+      by_contra hk
+      have := hlt k hj hk
+      rw [hc, h0, h2, if_pos this] at he
+      exact one_ne_zero he
+    subst hk
+    exact ⟨r, A, rfl, hb, h0, by simpa using h1, hA⟩
+  · intro k
+    have ha : Spec procs (.assign 2 (.mul (V 2) (C 2)))
+        (Pr N 2 Z fun r A => BL n bb (k + 1) r A ∧
+          evalE (enc N r A) (.lt (V 2) (.add (V 0) (C 1))) ≠ 0)
+        (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1] ∧ k + 1 ≤ bb ∧ r 1 = ((bb - (k + 1) : ℕ) : ℤ) ∧
+          r 2 = 2 ^ (bb - k)) (Cs N 2 Z) (Fb N 2 Z) := by
+      apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+      rintro r A hb ⟨⟨h0, hA, hj, h1, h2⟩, -⟩
+      have hev : evalE (enc N r A) (.mul (V 2) (C 2)) = 2 ^ (bb - k) := by
+        simp only [evalE, getSc_enc hb.zero, h2]
+        rw [show bb - k = (bb - (k + 1)) + 1 by omega, pow_succ]
+      rw [hev]
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact_mod_cast hpow k, ?_, hA, hj, ?_, ?_⟩
+      · simpa using h0
+      · simpa using h1
+      · simp
+    have hb2 : Spec procs (.assign 1 (.add (V 1) (C 1)))
+        (Pr N 2 Z fun r A => r 0 = n ∧ A = [n, 1] ∧ k + 1 ≤ bb ∧
+          r 1 = ((bb - (k + 1) : ℕ) : ℤ) ∧ r 2 = 2 ^ (bb - k))
+        (Pr N 2 Z (BL n bb k)) (Cs N 2 Z) (Fb N 2 Z) := by
+      apply specAR hZ (by omega) (by simp [Expr.SmallK]) (by simp [Expr.nodes])
+      rintro r A hb ⟨h0, hA, hj, h1, h2⟩
+      have hev : evalE (enc N r A) (.add (V 1) (C 1)) = ((bb - k : ℕ) : ℤ) := by
+        simp only [evalE, getSc_enc hb.zero, h1]
+        push_cast [Nat.cast_sub (show k + 1 ≤ bb from hj), Nat.cast_sub (show k ≤ bb by omega)]
+        ring
+      rw [hev]
+      have : bb - k ≤ Z := by omega
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact_mod_cast this, ?_, hA, by omega, by simp,
+        ?_⟩
+      · simpa using h0
+      · simpa using h2
+    exact spec_seq ha hb2 |>.mono (fun _ h => h) (fun _ h => h) le_rfl (by simp)
 
 end BitSteps
 
