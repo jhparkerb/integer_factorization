@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec3.LatticeBox
+import IntegerFactorization.Prop22Box
 
 /-!
 # Definition 4.1 and Lemma 4.2 — the mod-3-pinned discrete Laplace ensemble
@@ -741,13 +742,423 @@ theorem tail_P0_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         push_cast
         nlinarith
 
-/-! #### L4.2(2): analytic steps (sorried) -/
+/-! #### Averaging over the `N` cosets of `Λ` by short shifts -/
 
-/-- `Z₀(L̃_N ∩ B̃) = (1 + o(1)) Z₀(B̃)/N` (tiling by `c̃ + P_{d+1}`; `paper.txt:2441–2446`),
-weakened to a factor `2`. -/
+theorem exp_le_six_fifths {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 10) : exp x ≤ 6 / 5 := by
+  have h := add_one_le_exp (-x)
+  have h2 : exp x * exp (-x) = 1 := by rw [← exp_add]; simp
+  have h3 : 0 < exp x := exp_pos x
+  have h4 : exp x * (9 / 10) ≤ exp x * exp (-x) :=
+    mul_le_mul_of_nonneg_left (by linarith) h3.le
+  linarith
+
+open Classical in
+/-- Averaging (upper bound): the weight of a set `X` inside one class `r0` is at most `E/N` times
+the weight of an ambient set `Y`, when `X - v_t ⊆ Y` for coset representatives `v_t`. -/
+theorem avg_upper {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α →+ ZMod N)
+    (w : α → ℝ) (hw0 : ∀ c, 0 ≤ w c) (r0 : ZMod N) (v : ZMod N → α)
+    (hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
+    (hE : ∀ c t, w c ≤ E * w (c - v t))
+    (X Y : Finset α) (hX : ∀ c ∈ X, poly c = r0) (hXY : ∀ c ∈ X, ∀ t, c - v t ∈ Y) :
+    (N : ℝ) * ∑ c ∈ X, w c ≤ E * ∑ y ∈ Y, w y := by
+  have h1 : ∀ t : ZMod N, ∑ c ∈ X, w c ≤ E * ∑ y ∈ Y.filter (fun y => poly y = t), w y := by
+    intro t
+    calc ∑ c ∈ X, w c ≤ ∑ c ∈ X, E * w (c - v t) := Finset.sum_le_sum fun c _ => hE c t
+      _ = E * ∑ c ∈ X, w (c - v t) := by rw [Finset.mul_sum]
+      _ = E * ∑ y ∈ X.image (fun c => c - v t), w y := by
+          rw [Finset.sum_image (fun a _ b _ h => by simpa using h)]
+      _ ≤ E * ∑ y ∈ Y.filter (fun y => poly y = t), w y := by
+          refine mul_le_mul_of_nonneg_left ?_ hE0
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro y hy
+            obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hy
+            refine Finset.mem_filter.2 ⟨hXY c hc t, ?_⟩
+            rw [map_sub, hX c hc, hv t]; ring
+          · intro y _ _; exact hw0 y
+  calc (N : ℝ) * ∑ c ∈ X, w c = ∑ t : ZMod N, ∑ c ∈ X, w c := by
+        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+    _ ≤ ∑ t : ZMod N, E * ∑ y ∈ Y.filter (fun y => poly y = t), w y :=
+        Finset.sum_le_sum fun t _ => h1 t
+    _ = E * ∑ y ∈ Y, w y := by
+        rw [← Finset.mul_sum, Finset.sum_fiberwise Y (fun y => poly y) w]
+
+open Classical in
+/-- Averaging (lower bound): the weight of `Y` is at most `N E` times the weight of the class `X`,
+when `y + v_{poly y} ∈ X` for all `y ∈ Y`. -/
+theorem avg_lower {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α →+ ZMod N)
+    (w : α → ℝ) (hw0 : ∀ c, 0 ≤ w c) (r0 : ZMod N) (v : ZMod N → α)
+    (hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
+    (hE : ∀ y t, w y ≤ E * w (y + v t))
+    (X Y : Finset α) (hYX : ∀ y ∈ Y, y + v (poly y) ∈ X) :
+    ∑ y ∈ Y, w y ≤ (N : ℝ) * E * ∑ c ∈ X, w c := by
+  have h1 : ∀ t : ZMod N, ∑ y ∈ Y.filter (fun y => poly y = t), w y ≤ E * ∑ c ∈ X, w c := by
+    intro t
+    calc ∑ y ∈ Y.filter (fun y => poly y = t), w y
+        ≤ ∑ y ∈ Y.filter (fun y => poly y = t), E * w (y + v t) :=
+          Finset.sum_le_sum fun y _ => hE y t
+      _ = E * ∑ y ∈ Y.filter (fun y => poly y = t), w (y + v t) := by rw [Finset.mul_sum]
+      _ = E * ∑ c ∈ (Y.filter (fun y => poly y = t)).image (fun y => y + v t), w c := by
+          rw [Finset.sum_image (fun a _ b _ h => by simpa using h)]
+      _ ≤ E * ∑ c ∈ X, w c := by
+          refine mul_le_mul_of_nonneg_left ?_ hE0
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro c hc
+            obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hc
+            obtain ⟨hyY, hyt⟩ := Finset.mem_filter.1 hy
+            have := hYX y hyY
+            rwa [hyt] at this
+          · intro y _ _; exact hw0 y
+  calc ∑ y ∈ Y, w y = ∑ t : ZMod N, ∑ y ∈ Y.filter (fun y => poly y = t), w y :=
+        (Finset.sum_fiberwise Y (fun y => poly y) w).symm
+    _ ≤ ∑ t : ZMod N, E * ∑ c ∈ X, w c := Finset.sum_le_sum fun t _ => h1 t
+    _ = (N : ℝ) * E * ∑ c ∈ X, w c := by
+        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; ring
+
+/-! #### Short coset representatives of `Λ_N` (Prop 2.2(1′)) -/
+
+/-- Existence of a `(3/4)`-LLL-reduced basis of `Λₙ = {h : N ∣ ∑ hₛ mˢ}` (LLL run on the standard
+basis `(N,0,…,0)`, `(−mⁱ mod N, 0,…,1,…,0)`; `Lattice/LLLTerm.lean :: lll_correct`). -/
+theorem exists_LLL_basis (N m : ℤ) (n : ℕ) (hN : 0 < N) (hn : 2 ≤ n) :
+    ∃ B : Fin n → Fin n → ℤ, (∀ i, InLambda N m (B i)) ∧
+      (∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s) ∧
+      LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) ∧
+      LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) := by
+  sorry
+
+/-- Every residue class mod `N` has a representative of sup norm `≤ n 2^{(n+1)/2} G`. -/
+theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G)
+    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
+    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N) (t : ℤ) :
+    ∃ v : Fin n → ℤ, N ∣ (∑ s, v s * m ^ (s : ℕ)) - t ∧
+      ∀ s, |(v s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
+  obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_LLL_basis N m n hN hn
+  obtain ⟨hdet, hbound⟩ := prop22_parallelepiped N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN B
+    hmem hspan hli hLLL
+  have hn0 : 0 < n := by omega
+  obtain ⟨z, hzdef⟩ : ∃ z : Fin n → ℤ, z = Pi.single (⟨0, hn0⟩ : Fin n) t := ⟨_, rfl⟩
+  have hz : ∑ s, z s * m ^ (s : ℕ) = t := by
+    rw [hzdef, Finset.sum_eq_single (⟨0, hn0⟩ : Fin n)]
+    · simp
+    · intro b _ hb; simp [hb]
+    · simp
+  have hdetZ : (Matrix.of B).det ≠ 0 := by
+    intro h; rw [h] at hdet; simp at hdet; omega
+  obtain ⟨M, hM⟩ : ∃ M : Matrix (Fin n) (Fin n) ℝ, M = (Matrix.of B).map (Int.cast : ℤ → ℝ) :=
+    ⟨_, rfl⟩
+  have hMjs : ∀ j s, M j s = (B j s : ℝ) := fun j s => by rw [hM]; rfl
+  have hMdet : IsUnit M.det := by
+    have : M.det = ((Matrix.of B).det : ℝ) := by
+      rw [hM]; exact (RingHom.map_det (Int.castRingHom ℝ) (Matrix.of B)).symm
+    rw [this]; exact isUnit_iff_ne_zero.2 (by exact_mod_cast hdetZ)
+  obtain ⟨x, hxdef⟩ : ∃ x : Fin n → ℝ, x = Matrix.vecMul (fun s => (z s : ℝ)) M⁻¹ := ⟨_, rfl⟩
+  have hx : ∀ s, ∑ j, x j * (B j s : ℝ) = (z s : ℝ) := by
+    intro s
+    have h1 : Matrix.vecMul x M = fun s => (z s : ℝ) := by
+      rw [hxdef, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ hMdet, Matrix.vecMul_one]
+    have := congrFun h1 s
+    simp only [Matrix.vecMul, dotProduct, hMjs] at this
+    exact this
+  obtain ⟨k, hkdef⟩ : ∃ k : Fin n → ℤ, k = fun j => ⌊x j + 1 / 2⌋ := ⟨_, rfl⟩
+  obtain ⟨v, hvdef⟩ : ∃ v : Fin n → ℤ, v = fun s => z s - ∑ j, k j * B j s := ⟨_, rfl⟩
+  have hv : ∀ s, (v s : ℝ) = ∑ j, (x j - k j) * (B j s : ℝ) := by
+    intro s
+    have e : (∑ j, (x j - k j) * (B j s : ℝ)) = ∑ j, x j * (B j s : ℝ) - ∑ j, (k j : ℝ) * B j s := by
+      rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun j _ => by ring
+    rw [e, hx s, hvdef]; push_cast; ring
+  refine ⟨v, ?_, fun s => ?_⟩
+  · have e1 : ∑ s, v s * m ^ (s : ℕ) = (∑ s, z s * m ^ (s : ℕ)) -
+        ∑ j, k j * ∑ s, B j s * m ^ (s : ℕ) := by
+      calc ∑ s, v s * m ^ (s : ℕ)
+          = ∑ s, (z s * m ^ (s : ℕ) - ∑ j, k j * (B j s * m ^ (s : ℕ))) :=
+            Finset.sum_congr rfl fun s _ => by
+              rw [hvdef]; simp only [sub_mul, Finset.sum_mul]
+              congr 1; exact Finset.sum_congr rfl fun j _ => by ring
+        _ = ∑ s, z s * m ^ (s : ℕ) - ∑ s, ∑ j, k j * (B j s * m ^ (s : ℕ)) :=
+            Finset.sum_sub_distrib _ _
+        _ = ∑ s, z s * m ^ (s : ℕ) - ∑ j, ∑ s, k j * (B j s * m ^ (s : ℕ)) := by
+            rw [Finset.sum_comm]
+        _ = _ := by
+            congr 1; exact Finset.sum_congr rfl fun j _ => by rw [Finset.mul_sum]
+    have e2 : (∑ s, v s * m ^ (s : ℕ)) - t = -∑ j, k j * ∑ s, B j s * m ^ (s : ℕ) := by
+      rw [e1, hz]; ring
+    rw [e2]
+    exact dvd_neg.2 (Finset.dvd_sum fun j _ => Dvd.dvd.mul_left (hmem j) _)
+  · rw [hv s]
+    refine hbound (fun j => x j - k j) (fun j => ⟨?_, ?_⟩) s
+    · have := Int.floor_le (x j + 1 / 2)
+      rw [hkdef]; simp only; linarith
+    · have := Int.lt_floor_add_one (x j + 1 / 2)
+      rw [hkdef]; simp only; linarith
+
+/-! #### The cosets of `Λ` inside `ℤ^{d+1}` -/
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- `c̃ ↦ ∑ c̃ᵢ m_Nⁱ mod N`; `c̃ ∈ L̃_N` iff its value is `r_N`. -/
+def polyHom : C.Vec →+ ZMod C.N where
+  toFun c := ((∑ i, c i * (C.mN : ℤ) ^ (i : ℕ) : ℤ) : ZMod C.N)
+  map_zero' := by simp
+  map_add' c c' := by
+    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, Int.cast_add]
+
+theorem InLN_iff (c : C.Vec) : C.InLN c ↔ C.polyHom c = (C.rN : ZMod C.N) := Iff.rfl
+
+/-- The weight `exp(-α ‖c̃‖₁)` without the box indicator. -/
+noncomputable def wLap (c : C.Vec) : ℝ := exp (-C.αLap * (C.l1 c : ℝ))
+
+theorem wLap_nonneg (c : C.Vec) : 0 ≤ C.wLap c := (exp_pos _).le
+
+theorem Z0_eq_sum_w {U : Finset C.Vec} (hU : U ⊆ C.Bt) : C.Z0 U = ∑ c ∈ U, C.wLap c :=
+  Finset.sum_congr rfl fun c hc => C.GLap_of_mem (hU hc)
+
+theorem l1_le_of_bound {v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    (C.l1 v : ℝ) ≤ (C.d + 1) * η := by
+  unfold l1
+  push_cast
+  calc ∑ i, ((v i).natAbs : ℝ) ≤ ∑ _i : Fin (C.d + 1), η := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        have := hv i
+        rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at this
+    _ = (C.d + 1) * η := by simp
+
+theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c - v) := by
+  unfold wLap
+  rw [← exp_add]
+  apply exp_le_exp.2
+  have h1 := C.l1_add_le' (c - v) v
+  rw [sub_add_cancel] at h1
+  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v) + C.l1 v := by exact_mod_cast h1
+  have h2 := C.l1_le_of_bound hv
+  have := C.αLap_nonneg
+  nlinarith
+
+theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
+    C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c + v) := by
+  unfold wLap
+  rw [← exp_add]
+  apply exp_le_exp.2
+  have h1 := C.l1_add_le c v
+  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c + v) + C.l1 v := by exact_mod_cast h1
+  have h2 := C.l1_le_of_bound hv
+  have := C.αLap_nonneg
+  nlinarith
+
+end PolyCtx
+
+/-- `η = (d+1) 2^{(d+2)/2} G`, the sup-norm bound of Prop 2.2(1′) for `n = d + 1`. -/
+noncomputable def Params.etaR (P : Params) : ℝ :=
+  ((P.d + 1 : ℕ) : ℝ) * 2 ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) * (P.G : ℝ)
+
+theorem Params.etaR_nonneg (P : Params) : 0 ≤ P.etaR := by unfold Params.etaR; positivity
+
+/-- Size of `η` relative to `W` (`G ≈ e^{3Λ₂/₃}`, `W ≥ e^{7.995 Λ₂/₃}`). -/
+theorem eta_params : EvParams fun P => LargeN P.N ∧ 10 ≤ Lambda13 P.N ∧
+    P.etaR ≤ P.W / 1000 ∧ (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ P.W / 10 := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  have hl := hL.lam
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hlo : 32 * (P.Λ13h : ℝ) ≤ (P.Λ0 : ℝ) := by
+    unfold Params.Λ0; exact_mod_cast Nat.le_ceil (32 * P.Λ13h)
+  have hnn : (0 : ℚ) ≤ 32 * P.Λ13h := by
+    have : (0 : ℝ) ≤ 32 * (P.Λ13h : ℝ) := by linarith [hΛ.1, hΛ.2]
+    exact_mod_cast this
+  have hhi : (P.Λ0 : ℝ) < 32 * (P.Λ13h : ℝ) + 1 := by
+    unfold Params.Λ0; exact_mod_cast Nat.ceil_lt_add_one hnn
+  obtain ⟨hm, e2, -, -⟩ := Params.m_facts hP hL
+  have hW := Params.W_ge hP hL
+  have hU := hL.U
+  obtain ⟨hG1, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨-, hd⟩ := Params.d_near hP hL
+  have hΛ23 : (10 : ℝ) ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+    rw [e2]; nlinarith
+  have hlog : 1 < log (P.N : ℝ) := by linarith [hL.logN]
+  have hUL := Ups_mul_loglog hlog
+  have hll := hL.loglog
+  have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith
+  have h105 : 105 * Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    nlinarith [mul_le_mul_of_nonneg_left hll hU0]
+  set ℓ := Lambda23 (P.N : ℝ) with hℓ
+  have hΛ0ℓ : (P.Λ0 : ℝ) ≤ ℓ := by linarith
+  have hnℓ : ((P.d + 1 : ℕ) : ℝ) ≤ ℓ := by push_cast; linarith
+  have hGe : (P.G : ℝ) ≤ exp (3 * ℓ + 5) := by
+    have := (Real.log_le_iff_le_exp hG0).1 (by linarith : log (P.G : ℝ) ≤ 3 * ℓ + 5)
+    exact this
+  have hn0 : (0 : ℝ) ≤ ((P.d + 1 : ℕ) : ℝ) := by positivity
+  have hΛ00 : (0 : ℝ) ≤ P.Λ0 := by positivity
+  have h2pow : (2 : ℝ) ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) ≤ exp (ℓ + 1) := by
+    rw [Real.rpow_def_of_pos (by norm_num)]
+    apply exp_le_exp.2
+    have := Real.log_two_lt_d9
+    have h0 : 0 ≤ (((P.d + 1 : ℕ) : ℝ) + 1) / 2 := by positivity
+    nlinarith
+  have hexpℓ : ℓ ≤ exp ℓ := by linarith [add_one_le_exp ℓ]
+  have hA : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * ((P.d + 1 : ℕ) : ℝ) ≤ exp (3 * ℓ) := by
+    have h1 : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) ≤ exp ℓ * exp ℓ :=
+      mul_le_mul (hΛ0ℓ.trans hexpℓ) (hnℓ.trans hexpℓ) hn0 (exp_pos _).le
+    have h2 := mul_le_mul h1 (hnℓ.trans hexpℓ) hn0 (by positivity)
+    calc _ ≤ exp ℓ * exp ℓ * exp ℓ := h2
+      _ = exp (3 * ℓ) := by rw [← exp_add, ← exp_add]; ring_nf
+  have hprod : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ exp (7 * ℓ + 6) := by
+    have e : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR =
+        ((P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * ((P.d + 1 : ℕ) : ℝ)) *
+          2 ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) * (P.G : ℝ) := by
+      unfold Params.etaR; ring
+    rw [e]
+    have h3 := mul_le_mul hA h2pow (by positivity) (exp_pos _).le
+    have h4 := mul_le_mul h3 hGe (by positivity) (by positivity)
+    calc _ ≤ exp (3 * ℓ) * exp (ℓ + 1) * exp (3 * ℓ + 5) := h4
+      _ = exp (7 * ℓ + 6) := by rw [← exp_add, ← exp_add]; ring_nf
+  have hbig : 10 * exp (7 * ℓ + 6) ≤ exp (7.995 * ℓ) := by
+    have h1 : (10 : ℝ) ≤ exp (0.995 * ℓ - 6) := by
+      have := add_one_le_exp (0.995 * ℓ - 6); nlinarith [hΛ23, hl]
+    calc 10 * exp (7 * ℓ + 6) ≤ exp (0.995 * ℓ - 6) * exp (7 * ℓ + 6) :=
+          mul_le_mul_of_nonneg_right h1 (exp_pos _).le
+      _ = exp (7.995 * ℓ) := by rw [← exp_add]; ring_nf
+  have hmain : (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ P.W / 10 := by linarith
+  have hΛ100 : (100 : ℝ) ≤ P.Λ0 := by linarith
+  have hn1 : (1 : ℝ) ≤ ((P.d + 1 : ℕ) : ℝ) := by
+    have : (1 : ℕ) ≤ P.d + 1 := by omega
+    exact_mod_cast this
+  have hη0 := P.etaR_nonneg
+  have hη : P.etaR ≤ P.W / 1000 := by
+    have : 100 * P.etaR ≤ (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR := by
+      have := mul_le_mul hΛ100 hn1 (by norm_num) hΛ00
+      nlinarith
+    linarith
+  exact ⟨hL, by linarith, hη, hmain⟩
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1′) for `Λ_{d+1}`). -/
+theorem short_rep_C (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
+    ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
+  obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH
+  have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
+  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hG1 : 1 ≤ C.P.G := by exact_mod_cast hG0
+  have hJ := Params.four_le_J hP hL
+  obtain ⟨hJd, -⟩ := Params.dJ hP hL
+  have hd2 : 2 ≤ C.d + 1 := by
+    have : C.d = C.P.d := rfl
+    omega
+  have hg1N : Nat.Coprime C.g₁ C.P.N := Nat.Coprime.coprime_dvd_left (dvd_mul_left _ _) hcopN
+  have hm : (C.P.N : ℤ) ∣ (C.g₁ : ℤ) * C.mN - C.g₀ := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    have h1 : ((C.mN : ℕ) : ZMod C.N) = (C.g₀ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹ := by
+      unfold mN; exact ZMod.natCast_zmod_val _
+    have h2 : (C.g₁ : ZMod C.N) * ((C.g₀ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹) = C.g₀ := by
+      rw [mul_left_comm, ZMod.coe_mul_inv_eq_one C.g₁ hg1N, mul_one]
+    rw [h1, h2, sub_self]
+  have hdd : C.d = C.P.d := rfl
+  have hbig : (C.P.N : ℤ) < 2 * (C.g₁ : ℤ) ^ (C.d + 1 - 1) := by
+    have h1 := Params.N_lt_G_pow hP hL
+    have h2 : C.P.G ^ (C.P.d - C.P.J - 4) ≤ C.g₁ ^ C.d :=
+      (Nat.pow_le_pow_right hG1 (by omega)).trans (Nat.pow_le_pow_left hGg1 _)
+    have h3 : C.P.N < C.g₁ ^ C.d := lt_of_lt_of_le h1 h2
+    have h4 : C.d + 1 - 1 = C.d := by omega
+    rw [h4]
+    have h5 : (C.P.N : ℤ) < (C.g₁ : ℤ) ^ C.d := by exact_mod_cast h3
+    nlinarith [pow_nonneg (Int.natCast_nonneg C.g₁) C.d]
+  obtain ⟨v, hdvd, hb⟩ := short_rep (n := C.d + 1) (C.P.N : ℤ) (C.P.G : ℤ) C.g₀ C.g₁ (C.mN : ℤ)
+    hd2 (by exact_mod_cast hG1)
+    ⟨by exact_mod_cast le_trans hG1 hGg0, by exact_mod_cast hg0G⟩
+    ⟨by exact_mod_cast le_trans hG1 hGg1, by exact_mod_cast hg1G⟩
+    (Nat.isCoprime_iff_coprime.2 hcop01) hm hbig (by exact_mod_cast hNpos) (t.val : ℤ)
+  refine ⟨v, ?_, fun i => ?_⟩
+  · show ((∑ i, v i * (C.mN : ℤ) ^ (i : ℕ) : ℤ) : ZMod C.N) = t
+    have := (ZMod.intCast_eq_intCast_iff_dvd_sub ((t.val : ℤ))
+      (∑ i, v i * (C.mN : ℤ) ^ (i : ℕ)) C.P.N).2 hdvd
+    rw [← this, Int.cast_natCast]
+    exact ZMod.natCast_zmod_val t
+  · have := hb i
+    unfold Params.etaR
+    simpa using this
+
+end PolyCtx
+
+/-- `Z₀(B̃) ≤ 2 N Z₀(L̃_N ∩ B̃)`: averaging over the `N` cosets of `Λ` by short shifts
+(`paper.txt:2441–2446`). -/
 theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.Z0 C.Bt ≤ 2 * P.N * C.Z0 C.LNBt := by
-  sorry
+  obtain ⟨N₀, hN₀⟩ := (eta_params.and tail_P0_linf).and tail_params
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  obtain ⟨⟨⟨hL, hl10, hη, hη2⟩, htail⟩, ⟨hW0, hΛlo, hWΛ, hd, hl⟩⟩ := hN₀ P hP hN
+  intro C hCP hH
+  subst hCP
+  classical
+  have htail := htail C rfl hH
+  have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
+  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
+  choose v hv hvb using fun t : ZMod C.N => C.short_rep_C hP hL hH ((C.rN : ZMod C.N) - t)
+  have hη0 := C.P.etaR_nonneg
+  have hΛ0pos : (0 : ℝ) < C.P.Λ0 := by linarith
+  have hE1 : C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) ≤ 1 / 10 := by
+    unfold PolyCtx.αLap
+    rw [div_mul_eq_mul_div, div_le_iff₀ hW0]
+    push_cast at hη2
+    nlinarith
+  have hE0' : 0 ≤ C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) := by
+    have := C.αLap_nonneg
+    positivity
+  have hE6 := exp_le_six_fifths hE0' hE1
+  have hEnn : 0 ≤ exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) := (exp_pos _).le
+  set Y : Finset C.Vec := C.Bt.filter fun c => (C.linf c : ℝ) + C.P.etaR ≤ C.P.W with hY
+  have hYsub : Y ⊆ C.Bt := Finset.filter_subset _ _
+  have hYX : ∀ y ∈ Y, y + v (C.polyHom y) ∈ C.LNBt := by
+    intro y hy
+    obtain ⟨hyB, hyW⟩ := Finset.mem_filter.1 hy
+    have hvb' := hvb (C.polyHom y)
+    refine Finset.mem_filter.2 ⟨C.mem_Bt_iff.2 (C.linf_le_iff.2 fun i => ?_), ?_⟩
+    · have h1 : (((y + v (C.polyHom y)) i).natAbs : ℝ) ≤
+          (y i).natAbs + (v (C.polyHom y) i).natAbs := by
+        simp only [Pi.add_apply]
+        exact_mod_cast Int.natAbs_add_le _ _
+      have h2 : ((y i).natAbs : ℝ) ≤ C.linf y := by exact_mod_cast C.natAbs_le_linf y i
+      have h3 : ((v (C.polyHom y) i).natAbs : ℝ) ≤ C.P.etaR := by
+        have := hvb' i
+        rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at this
+      exact_mod_cast (show (((y + v (C.polyHom y)) i).natAbs : ℝ) ≤ C.P.W by linarith)
+    · rw [PolyCtx.InLN_iff, map_add, hv]; ring
+  have hmain := avg_lower C.polyHom C.wLap C.wLap_nonneg (C.rN : ZMod C.N) v hv _ hEnn
+    (fun y t => C.wLap_shift_ge (hvb t)) C.LNBt Y hYX
+  have hLsub : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
+  rw [← C.Z0_eq_sum_w hYsub, ← C.Z0_eq_sum_w hLsub] at hmain
+  -- the part of `B̃` outside `Y`
+  have hsub : C.Bt \ Y ⊆ C.Bt.filter fun c => C.P.W < 2 * C.linf c := by
+    intro c hc
+    obtain ⟨hcB, hcY⟩ := Finset.mem_sdiff.1 hc
+    refine Finset.mem_filter.2 ⟨hcB, ?_⟩
+    have : ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) := fun h => hcY (Finset.mem_filter.2 ⟨hcB, h⟩)
+    have h2 : (C.P.W : ℝ) < 2 * (C.linf c : ℝ) := by
+      push_neg at this
+      have : (0 : ℝ) ≤ C.linf c := by positivity
+      linarith
+    exact_mod_cast h2
+  have hsplit : C.Z0 (C.Bt \ Y) + C.Z0 Y = C.Z0 C.Bt := Finset.sum_sdiff hYsub
+  have hX := C.Z0_Bt_pos
+  have hb1 : C.Z0 (C.Bt \ Y) ≤ C.Z0 C.Bt / 8 :=
+    (C.Z0_mono hsub).trans (htail.trans (by
+      have := L13_small (x := (C.P.N : ℝ)) (b := -15) hl10 (by norm_num)
+      nlinarith))
+  have hL0 := C.Z0_nonneg C.LNBt
+  have hE' : (C.P.N : ℝ) * exp (C.αLap * (((C.d : ℝ) + 1) * C.P.etaR)) * C.Z0 C.LNBt ≤
+      (C.P.N : ℝ) * (6 / 5) * C.Z0 C.LNBt :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hE6 hNr.le) hL0
+  nlinarith
+
+/-! #### L4.2(2): analytic steps (sorried) -/
 
 /-- Tile comparison for the `ℓ¹`-tail set: `N Z₀(L̃_N ∩ {‖·‖₁ > W/4}) ≤ 2 Z₀(B̃ ∩ {‖·‖₁ > 0.24W})
 + L_N(1/3, −30) Z₀(B̃)` (`paper.txt:2441–2446`). -/
