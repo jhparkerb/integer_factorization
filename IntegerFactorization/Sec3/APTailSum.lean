@@ -127,4 +127,78 @@ theorem caseA_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
               mul_le_mul_of_nonneg_left h3 (by positivity)
           _ = _ := by ring
 
+/-- Case (B): some prime of `S` divides `x.1`. -/
+theorem caseB_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.gcd z₀ mAP < y)
+    (hm : 1 ≤ mAP) (hR : 1 ≤ R) (hH : (2 * mAP * R : ℝ) ≤ z₀ / 2)
+    (hw : 6 * mAP * (z₀ / (2 * mAP * R : ℝ)) ≤ ((y : ℝ) / 2) ^ u')
+    (hu' : u' ≤ 4 * u₀ - 1) (S : Finset ℕ)
+    (hS : ∀ p ∈ S, p.Prime ∧ Nat.gcd z₀ mAP < p ∧ p ≤ y)
+    (T : Finset (Fin (4 * u₀ - 1))) (hT : T.card = 4 * u₀ - 1 - u') :
+    (∑ t ∈ Finset.Icc (-(R : ℤ)) R, ∑ p ∈ S,
+      (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).card : ℝ)) ≤
+      (u' + 1).factorial * (3 * R * (ZP y ^ T.card * ∑ p ∈ S, (1 : ℝ) / p)) := by
+  classical
+  set Tl := Fintype.piFinset (fun j : Fin (4 * u₀ - 1) => if j ∈ T then dyadicPrimes y else {1})
+    with hTl
+  have hmem : ∀ w ∈ Tl, ∀ j ∈ T, w j ∈ dyadicPrimes y := by
+    intro w hwt j hj
+    rw [hTl, Fintype.mem_piFinset] at hwt
+    have := hwt j
+    rwa [if_pos hj] at this
+  have hone : ∀ p ∈ S, ∀ t ∈ Finset.Icc (-(R : ℤ)) R,
+      (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).card : ℝ) ≤
+      ∑ w ∈ Tl, ((((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).filter
+        fun x => (∀ j ∈ T, x.2 j = w j) ∧ p ∣ x.1).card : ℝ) := by
+    intro p _ t _
+    have := card_le_sum_tails
+      ((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1) Tl (tailOf T)
+      (fun x hx => by
+        rw [hTl, Fintype.mem_piFinset]
+        intro j
+        rw [Finset.mem_filter] at hx
+        obtain ⟨h1, h2, -⟩ := Weight.mem_reps.1 hx.1
+        unfold tailOf
+        by_cases hj : j ∈ T
+        · rw [if_pos hj, if_pos hj]; exact h2 j
+        · simp [hj])
+      (fun w x => (∀ j ∈ T, x.2 j = w j) ∧ p ∣ x.1)
+      (fun x hx => ⟨fun j hj => by simp [tailOf, hj], (Finset.mem_filter.1 hx).2⟩)
+    exact_mod_cast this
+  have hper : ∀ p ∈ S, (∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+      (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).card : ℝ)) ≤
+      (u' + 1).factorial * (3 * R * (ZP y ^ T.card * (1 / p))) := by
+    intro p hp
+    obtain ⟨hpp, hpg, hpy⟩ := hS p hp
+    refine (Finset.sum_le_sum (hone p hp)).trans ?_
+    rw [Finset.sum_comm]
+    have h2 : ∀ w ∈ Tl, (∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+        ((((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).filter
+          fun x => (∀ j ∈ T, x.2 j = w j) ∧ p ∣ x.1).card : ℝ)) ≤
+        (u' + 1).factorial * (3 * R / ((p * ∏ j ∈ T, w j : ℕ) : ℝ)) := by
+      intro w hwt
+      refine le_trans (Finset.sum_le_sum fun t _ => ?_) (pair_count hy hgy hm hR hH hw hu' hT
+        (hmem w hwt) hpp.one_lt.le hpy (fun q hq hqd => by
+          rw [(Nat.prime_dvd_prime_iff_eq hq hpp).1 hqd]; exact hpg))
+      exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ (Finset.filter_subset _ _))
+    have hZ : ∑ w ∈ Tl, 1 / ((∏ j ∈ T, w j : ℕ) : ℝ) = ZP y ^ T.card := by
+      rw [hTl, tails_sum T (fun _ => dyadicPrimes y), Finset.prod_const]
+      rfl
+    calc _ ≤ ∑ w ∈ Tl, ((u' + 1).factorial : ℝ) * (3 * R / ((p * ∏ j ∈ T, w j : ℕ) : ℝ)) :=
+          Finset.sum_le_sum h2
+      _ = (u' + 1).factorial * (3 * R * (1 / p)) * ∑ w ∈ Tl, 1 / ((∏ j ∈ T, w j : ℕ) : ℝ) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun w _ => ?_
+          rw [Nat.cast_mul]
+          field_simp
+      _ = _ := by rw [hZ]; ring
+  calc _ = ∑ p ∈ S, ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+        (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).card : ℝ) :=
+        Finset.sum_comm
+    _ ≤ ∑ p ∈ S, ((u' + 1).factorial : ℝ) * (3 * R * (ZP y ^ T.card * (1 / p))) :=
+        Finset.sum_le_sum hper
+    _ = _ := by
+        rw [← Finset.mul_sum]
+        congr 1
+        rw [← Finset.mul_sum, ← Finset.mul_sum]
+
 end IntegerFactorization
