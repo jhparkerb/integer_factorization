@@ -1227,6 +1227,175 @@ theorem cell_err_total : EvParams fun P => ∀ q s, P.LocalSetting q s →
   rw [mul_div_assoc']
   exact div_le_div_of_nonneg_right (k1.trans k2) hq0.le
 
+/-- The arithmetic of `box_prim_upper`. -/
+theorem box_prim_arith {Pt κ A B E S L : ℝ} (hκ : 0 ≤ κ) (hA0 : 0 ≤ A) (hB0 : 0 ≤ B)
+    (hAl : A ≤ E / 4) (hBl : B ≤ E / 8) (hE : 1 ≤ E) (hS : 1 ≤ S) (hL : 1 ≤ L)
+    (f1 : Pt - κ * (A * B) ≤ 5 * (2 * S) * (A + B) * L + 25 * (2 * S) ^ 2 * E +
+      2 * (A * B) / E) :
+    Pt ≤ κ * (E ^ 2 / 32) + 120 * S ^ 2 * L * E := by
+  have hAB : A * B ≤ E ^ 2 / 32 := by
+    have := mul_le_mul hAl hBl hB0 (by linarith)
+    linarith only [this]
+  have k1 := mul_le_mul_of_nonneg_left hAB hκ
+  have hSS : S ≤ S ^ 2 := by nlinarith only [hS]
+  have hS2 : 1 ≤ S ^ 2 := by nlinarith only [hS]
+  have k2 : S * (A + B) * L ≤ S ^ 2 * L * E := by
+    have a1 := mul_le_mul hSS (show A + B ≤ E by linarith) (by linarith) (by linarith)
+    have a2 := mul_le_mul_of_nonneg_right a1 (by linarith : (0 : ℝ) ≤ L)
+    linarith only [a2]
+  have k3 : S ^ 2 * E ≤ S ^ 2 * L * E := by
+    have := mul_le_mul_of_nonneg_left hL (by positivity : (0 : ℝ) ≤ S ^ 2 * E)
+    linarith only [this]
+  have k4 : 2 * (A * B) / E ≤ S ^ 2 * L * E := by
+    rw [div_le_iff₀ (by linarith)]
+    have a1 : 1 ≤ S ^ 2 * L := by nlinarith only [hS2, hL]
+    have a2 := mul_le_mul_of_nonneg_right a1 (by positivity : (0 : ℝ) ≤ E * E)
+    nlinarith only [hAB, a2, hE]
+  have e1 : 25 * (2 * S) ^ 2 * E = 100 * (S ^ 2 * E) := by ring
+  have e2 : 5 * (2 * S) * (A + B) * L = 10 * (S * (A + B) * L) := by ring
+  rw [e1, e2] at f1
+  have hW : 0 ≤ S ^ 2 * L * E := by positivity
+  linarith only [f1, k1, k2, k3, k4, hW]
+
+/-- All primitive pairs of `B_{q₀}`: at most `(6/π²) E²/32 + 120 S_skew² (1 + ln E) E`
+(`rect_prim_est` for `ℤ² = Λ_{1,0}` on the whole box). -/
+theorem Params.box_prim_upper {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
+    {s : ℕ × ℕ} (hs : P.LocalSetting q s) :
+    (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1).card : ℝ) ≤
+      6 / π ^ 2 * ((P.Efun q : ℝ) ^ 2 / 32) +
+        120 * (P.Sskew : ℝ) ^ 2 * (1 + log (P.Efun q : ℝ)) * P.Efun q := by
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  obtain ⟨hS1, -⟩ := Sskew_facts hP hL
+  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := bq_bounds (P.Efun q)
+  set E : ℕ := P.Efun q with hEd
+  have hA1 : (1 : ℤ) ≤ bqA0 E := by
+    have : (1 : ℝ) ≤ bqA0 E := by linarith
+    exact_mod_cast this
+  have hB1 : (1 : ℤ) ≤ bqB0 E := by
+    have : (1 : ℝ) ≤ bqB0 E := by linarith
+    exact_mod_cast this
+  have hAE : bqA0 E ≤ (E : ℤ) := by
+    have : (bqA0 E : ℝ) ≤ ((E : ℤ) : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  have hBB : bqB0 E ≤ bqB1 E := by
+    have : (bqB0 E : ℝ) ≤ bqB1 E := by linarith
+    exact_mod_cast this
+  have hE1 : 1 ≤ E := by
+    have : (1 : ℝ) ≤ E := by linarith
+    exact_mod_cast this
+  obtain ⟨u₁, u₂, hb₁⟩ := exists_redBasis 1 0 one_pos
+  have hρ₁1 : 1 ≤ 2 * (P.Sskew : ℝ) := by linarith
+  have hρ₁ : (nsq u₂ : ℝ) ≤ (2 * (P.Sskew : ℝ)) ^ 2 := by
+    have := hb₁.nsq_v₂_le (P := P) one_pos hS1 (P.nonSkewed_one hS1)
+    calc (nsq u₂ : ℝ) ≤ 4 * ((1 : ℕ) : ℝ) * (P.Sskew : ℝ) ^ 2 := this
+      _ = (2 * (P.Sskew : ℝ)) ^ 2 := by push_cast; ring
+  have est := rect_prim_est (q := 1) (rq := 0) (M := E) (T := E) one_pos
+    (fun e _ _ => Nat.coprime_one_right e) hb₁ hρ₁1 hρ₁ hA1 le_rfl hB1 hAE hBB hE1 le_rfl
+    (fun e h1 h2 => absurd h2 (not_le.2 h1))
+  have hfB : (P.Bq q).filter (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1) =
+      ((Finset.Icc (bqA0 E) (E : ℤ) ×ˢ Finset.Icc (bqB0 E) (bqB1 E)).filter
+        (Params.InLam 1 0)).filter (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1) := by
+    rw [Finset.filter_true_of_mem (s := Finset.Icc (bqA0 E) (E : ℤ) ×ˢ
+      Finset.Icc (bqB0 E) (bqB1 E))
+      (fun w _ => (by show (1 : ℤ) ∣ _; exact one_dvd _ : Params.InLam 1 0 w))]
+    rfl
+  rw [hfB]
+  rw [Nat.cast_one, div_one, div_one] at est
+  have f1 := (abs_le.1 est).2
+  set A : ℝ := ((E : ℤ) : ℝ) - bqA0 E with hA
+  set B : ℝ := (bqB1 E : ℝ) - bqB0 E with hB
+  have hA0 : 0 ≤ A := by rw [hA]; push_cast; linarith
+  have hB0 : 0 ≤ B := by rw [hB]; linarith
+  have hAl : A ≤ E / 4 := by rw [hA]; push_cast; linarith
+  have hBl : B ≤ E / 8 := by rw [hB]; linarith
+  have hEr : (1 : ℝ) ≤ E := by exact_mod_cast hE1
+  have hL0 : 0 ≤ log (E : ℝ) := Real.log_nonneg hEr
+  exact box_prim_arith (by positivity) hA0 hB0 hAl hBl hEr hS1 (by linarith) (by linarith)
+
+/-- The numerics of `box_skew_prim_card`. -/
+theorem skew_numeric {E S2 L c Λ Λh t κ : ℝ} (hE : exp (2 * Λh) / 4 ≤ E)
+    (hS2lo : exp (Λh - 4) ≤ S2) (hS2hi : S2 ≤ exp (Λh + 4)) (hL0 : 0 ≤ L)
+    (hL : L ≤ exp (0.01 * Λ)) (hc0 : 0 ≤ c) (hc : c ≤ exp (-29 * t ^ 2)) (hΛh : Λ - 1 ≤ Λh)
+    (hΛ : 10 ^ 5 * (t + 1) ^ 2 ≤ Λ) (ht : 105 ≤ t) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1) :
+    κ * (E ^ 2 / 32) * (9 / S2 + c) + 120 * S2 * L * E ≤ E ^ 2 * exp (-28 * t ^ 2) := by
+  have he := Real.exp_one_gt_d9
+  have h9 : (9 : ℝ) ≤ exp 3 := by
+    have h2' : exp 1 ^ 3 = exp 3 := by rw [← exp_nat_mul]; norm_num
+    have h3 : (2.7 : ℝ) ^ 3 ≤ exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) (by linarith) 3
+    have h4 : (9 : ℝ) ≤ 2.7 ^ 3 := by norm_num
+    linarith
+  have h960 : (960 : ℝ) ≤ exp 7 := by
+    have h2' : exp 1 ^ 7 = exp 7 := by rw [← exp_nat_mul]; norm_num
+    have h3 : (2.7 : ℝ) ^ 7 ≤ exp 1 ^ 7 := pow_le_pow_left₀ (by norm_num) (by linarith) 7
+    have h4 : (960 : ℝ) ≤ 2.7 ^ 7 := by norm_num
+    linarith
+  have ht2 : 0 ≤ t ^ 2 := sq_nonneg t
+  have hlt : t ^ 2 ≤ (t + 1) ^ 2 := by nlinarith only [ht]
+  have hx := exp_pos (-28 * t ^ 2)
+  have hS2 : 0 < S2 := lt_of_lt_of_le (exp_pos _) hS2lo
+  have hE0 : 0 < E := lt_of_lt_of_le (by positivity) hE
+  -- `9/S² ≤ e^{−28 t²}`
+  have ha : 9 / S2 ≤ exp (-28 * t ^ 2) := by
+    rw [div_le_iff₀ hS2]
+    have b1 : exp 3 ≤ exp (-28 * t ^ 2) * exp (Λh - 4) := by
+      rw [← exp_add]
+      exact exp_le_exp.2 (by nlinarith only [hΛh, hΛ, hlt, ht2])
+    have b2 := mul_le_mul_of_nonneg_left hS2lo hx.le
+    linarith only [h9, b1, b2]
+  have hb : c ≤ exp (-28 * t ^ 2) := hc.trans (exp_le_exp.2 (by nlinarith only [ht2]))
+  have hsum : κ * (E ^ 2 / 32) * (9 / S2 + c) ≤ E ^ 2 * exp (-28 * t ^ 2) / 16 := by
+    have c0 : 0 ≤ 9 / S2 + c := by positivity
+    have c1 : 9 / S2 + c ≤ 2 * exp (-28 * t ^ 2) := by linarith only [ha, hb]
+    have c2 : κ * (E ^ 2 / 32) ≤ E ^ 2 / 32 := by
+      have := mul_le_mul_of_nonneg_right hκ (by positivity : (0 : ℝ) ≤ E ^ 2 / 32)
+      linarith only [this]
+    have c3 := mul_le_mul c2 c1 c0 (by positivity)
+    linarith only [c3]
+  -- `120 S² L E ≤ E² e^{−28 t²}/2`
+  have hc2 : 120 * S2 * L * E ≤ E ^ 2 * exp (-28 * t ^ 2) / 2 := by
+    have d1 : S2 * L ≤ exp (Λh + 4) * exp (0.01 * Λ) :=
+      mul_le_mul hS2hi hL hL0 (exp_pos _).le
+    have d2 : 240 * (exp (Λh + 4) * exp (0.01 * Λ)) ≤ exp (2 * Λh) / 4 * exp (-28 * t ^ 2) := by
+      have e1 : exp (Λh + 4) * exp (0.01 * Λ) * exp 7 * 4 ≤ exp (2 * Λh) * exp (-28 * t ^ 2) := by
+        rw [← exp_add, ← exp_add, ← exp_add]
+        have e4 : (4 : ℝ) ≤ exp 2 := by
+          have h2' : exp 1 ^ 2 = exp 2 := by rw [← exp_nat_mul]; norm_num
+          have h3 : (2.7 : ℝ) ^ 2 ≤ exp 1 ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
+          have h4 : (4 : ℝ) ≤ 2.7 ^ 2 := by norm_num
+          linarith
+        have e5 := mul_le_mul_of_nonneg_left e4
+          (exp_pos (Λh + 4 + 0.01 * Λ + 7)).le
+        rw [← exp_add] at e5
+        refine e5.trans (exp_le_exp.2 ?_)
+        nlinarith only [hΛh, hΛ, hlt, ht2]
+      have e2 := mul_le_mul_of_nonneg_left h960 (by positivity :
+        (0 : ℝ) ≤ exp (Λh + 4) * exp (0.01 * Λ))
+      have e3 : 0 ≤ exp (2 * Λh) * exp (-28 * t ^ 2) := by positivity
+      linarith only [e1, e2, e3]
+    have d3 : 240 * (S2 * L) ≤ E * exp (-28 * t ^ 2) := by
+      have := mul_le_mul_of_nonneg_right hE hx.le
+      nlinarith only [d1, d2, this]
+    have d4 := mul_le_mul_of_nonneg_left d3 hE0.le
+    nlinarith only [d4]
+  linarith only [hsum, hc2, mul_pos (pow_pos hE0 2) hx]
+
+/-- The final arithmetic of `box_skew_prim_card`. -/
+theorem skew_assemble {Pns Psk Ptot κE W Sm NSc Sk q Y c a R : ℝ} (hpart : Pns + Psk = Ptot)
+    (hup : Ptot ≤ κE + W) (hT : Sm ≤ Pns) (hs : NSc * ((1 - c) * Y) ≤ Sm)
+    (hc : NSc + Sk = q) (hsk : Sk ≤ q * a) (hqY : q * Y = κE) (hc0 : 0 ≤ c) (hc1 : 0 ≤ 1 - c)
+    (ha0 : 0 ≤ a) (hY : 0 ≤ Y) (hκE : 0 ≤ κE) (hnum : κE * (a + c) + W ≤ R) : Psk ≤ R := by
+  have h1 : (q - q * a) * ((1 - c) * Y) ≤ NSc * ((1 - c) * Y) :=
+    mul_le_mul_of_nonneg_right (by linarith only [hc, hsk]) (mul_nonneg hc1 hY)
+  have e1 : (q - q * a) * ((1 - c) * Y) = κE * (1 - a) * (1 - c) := by
+    rw [← hqY]; ring
+  have h2 : κE * (1 - (a + c)) ≤ κE * (1 - a) * (1 - c) := by
+    have e2 : κE * (1 - a) * (1 - c) = κE * (1 - (a + c)) + κE * (a * c) := by ring
+    rw [e2]
+    have := mul_nonneg hκE (mul_nonneg ha0 hc0)
+    linarith only [this]
+  have e3 : κE * (1 - (a + c)) = κE - κE * (a + c) := by ring
+  linarith only [h1, e1, h2, e3, hpart, hup, hT, hs, hnum]
+
 /-- **Skewed primitive pairs of the box** (PDF p. 33, "each skewed `r` holds at most
 `1 + 20E²/q₀` primitive pairs ... totaling `≤ 84 S_skew^{-2} E²`"): proved here by subtraction,
 `#(B_q, prim) ≤ (6/π²)E²/32 (1 + o)` (`rect_prim_est` for `ℤ²`) minus the non-skewed ones
@@ -1235,7 +1404,157 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
         ¬ P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) ≤
       (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
-  sorry
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ exp (-29 * P.llN ^ 2) ∧
+      (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N)) (by
+    filter_upwards [eventually_LargeN,
+      eventually_polylog_L13_le_exp_loglog C 0 29 (ε := 1 / 2) (by norm_num),
+      polylog_le_L13 1 1 (show (0 : ℝ) < 0.01 by norm_num)]
+      with N hL hC hpoly P hPN _
+    subst hPN
+    refine ⟨hL, ?_, by rw [one_mul] at hpoly; exact hpoly⟩
+    have e : (-1 / 2 : ℝ) = -(1 / 2) := by norm_num
+    rw [e]; unfold Params.llN; simpa using hC)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs => ?_⟩
+  obtain ⟨hL, hC, hpoly⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  rw [pow_one] at hpoly
+  have hs0 := hs
+  obtain ⟨-, hadm, -, -⟩ := hs
+  obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
+      hq0⟩ := Params.adm_ctx hP hL hadm
+  obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
+  haveI : Fact q.Prime := ⟨hqp⟩
+  set c := max (C * L13 P.N (-1 / 2)) 0 with hcd
+  have hc0 : 0 ≤ c := le_max_right _ _
+  have hcη : c ≤ exp (-29 * P.llN ^ 2) := max_le hC (exp_pos _).le
+  -- the non-skewed residues
+  set NS := (Finset.range q).filter fun r => P.NonSkewed q r with hNS
+  have hval : ∀ r : ℕ, r < q → ∀ w ∈ P.latBoxPrim q r,
+      w ∈ P.Bq q ∧ Int.gcd w.1 w.2 = 1 ∧ ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val = r := by
+    intro r hr w hw
+    simp only [Params.latBoxPrim, Params.latBox, Finset.mem_filter] at hw
+    obtain ⟨⟨hwB, hlam⟩, hg⟩ := hw
+    obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hwB
+    have hb0 : (0 : ℤ) < w.2 := by
+      have : (0 : ℝ) < w.2 := by linarith
+      exact_mod_cast this
+    have hbq : w.2 < (q : ℤ) := by
+      have : (w.2 : ℝ) < q := by linarith
+      exact_mod_cast this
+    have hb : (w.2 : ZMod q) ≠ 0 := by
+      intro h
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd w.2 q).1 h
+      exact absurd (Int.le_of_dvd hb0 this) (not_le.2 hbq)
+    have ha : (w.1 : ZMod q) = (r : ZMod q) * (w.2 : ZMod q) := by
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd (w.1 - (r : ℤ) * w.2) q).2 hlam
+      push_cast at this
+      exact sub_eq_zero.1 this
+    refine ⟨hwB, hg, ?_⟩
+    rw [ha, mul_inv_cancel_right₀ hb]
+    exact ZMod.val_natCast_of_lt hr
+  set Y : ℝ := 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q) with hY
+  have hYpos : 0 < Y := by
+    rw [hY]
+    exact div_pos (mul_pos (div_pos (by norm_num) (by positivity)) (pow_pos hEpos 2))
+      (mul_pos (by norm_num) hq0)
+  have hr : ∀ r ∈ NS, (1 - c) * Y ≤ ((P.latBoxPrim q r).card : ℝ) := by
+    intro r hrm
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    have hrq : r < q := Finset.mem_range.1 hrr
+    obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
+    have h' : -(C * L13 (P.N : ℝ) (-1 / 2)) ≤ ((P.latBoxPrim q r).card : ℝ) / Y - 1 :=
+      (abs_le.1 h).1
+    have hdiv : 1 - c ≤ ((P.latBoxPrim q r).card : ℝ) / Y := by
+      have := le_max_left (C * L13 P.N (-1 / 2)) 0
+      linarith
+    rwa [le_div_iff₀ hYpos] at hdiv
+  have hdisj : (NS : Set ℕ).PairwiseDisjoint (fun r => P.latBoxPrim q r) := by
+    intro r hrm r' hrm' hne
+    refine Finset.disjoint_left.2 fun w h1 h2 => hne ?_
+    have hrq := Finset.mem_range.1 (Finset.mem_filter.1 hrm).1
+    have hrq' := Finset.mem_range.1 (Finset.mem_filter.1 hrm').1
+    exact (hval r hrq w h1).2.2.symm.trans (hval r' hrq' w h2).2.2
+  have hsub : NS.biUnion (fun r => P.latBoxPrim q r) ⊆
+      (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val := by
+    intro w hw
+    obtain ⟨r, hrm, hwr⟩ := Finset.mem_biUnion.1 hw
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    obtain ⟨hwB, hg, hv⟩ := hval r (Finset.mem_range.1 hrr) w hwr
+    exact Finset.mem_filter.2 ⟨hwB, hg, by rw [hv]; exact hns⟩
+  have hcardU : (NS.biUnion (fun r => P.latBoxPrim q r)).card =
+      ∑ r ∈ NS, (P.latBoxPrim q r).card := Finset.card_biUnion hdisj
+  have hsum : (NS.card : ℝ) * ((1 - c) * Y) ≤ ∑ r ∈ NS, ((P.latBoxPrim q r).card : ℝ) := by
+    have := Finset.card_nsmul_le_sum NS (fun r => ((P.latBoxPrim q r).card : ℝ)) ((1 - c) * Y) hr
+    rwa [nsmul_eq_mul] at this
+  have hsk := Params.skew_card (P := P) (q := q) (by omega) hqp
+  have hcnt : NS.card + ((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card = q := by
+    rw [hNS, Finset.card_filter_add_card_filter_not, Finset.card_range]
+  have hcnt' : (NS.card : ℝ) + (((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card : ℝ)
+      = q := by exact_mod_cast hcnt
+  have hTcard : ((NS.biUnion (fun r => P.latBoxPrim q r)).card : ℝ) ≤
+      (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card hsub
+  rw [hcardU] at hTcard
+  push_cast at hTcard
+  -- the partition of the primitive pairs
+  have hpart : (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) +
+      (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        ¬ P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) =
+      (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1).card : ℝ) := by
+    have := Finset.card_filter_add_card_filter_not
+      (s := (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1)
+      (fun w : ℤ × ℤ => P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val)
+    rw [Finset.filter_filter, Finset.filter_filter] at this
+    exact_mod_cast this
+  have hup := Params.box_prim_upper hP hL hs0
+  -- numerics
+  obtain ⟨hS1, hSlog⟩ := Sskew_facts hP hL
+  have hS2lo := Sskew_sq_ge hP hL
+  have hS0 : (0 : ℝ) < P.Sskew := by linarith
+  have hS2hi : (P.Sskew : ℝ) ^ 2 ≤ exp ((P.Λ13h : ℝ) + 4) := by
+    have : (P.Sskew : ℝ) ≤ exp ((P.Λ13h : ℝ) / 2 + 2) := by
+      calc (P.Sskew : ℝ) = exp (log (P.Sskew : ℝ)) := (Real.exp_log hS0).symm
+        _ ≤ _ := Real.exp_le_exp.2 hSlog
+    calc (P.Sskew : ℝ) ^ 2 ≤ exp ((P.Λ13h : ℝ) / 2 + 2) ^ 2 := pow_le_pow_left₀ hS0.le this 2
+      _ = exp ((P.Λ13h : ℝ) + 4) := by rw [← exp_nat_mul]; congr 1; push_cast; ring
+  obtain ⟨hΛ1, hΛ2⟩ := abs_le.1 hP.Λ13h_near
+  have hlogE : 0 ≤ log (P.Efun q : ℝ) := Real.log_nonneg (by linarith)
+  have hEN : (P.Efun q : ℝ) ≤ P.N := by
+    have : (q : ℝ) ≤ P.N := by exact_mod_cast hq2.trans (Params.Q0_le_N (P := P))
+    linarith
+  have hLb : 1 + log (P.Efun q : ℝ) ≤ exp (0.01 * Lambda13 P.N) := by
+    have := Real.log_le_log (by linarith) hEN
+    linarith
+  obtain ⟨hElo, -⟩ := Params.E_two_sided hP hL hBq hq2
+  have hK := Params.K_ge hP hL
+  have hsq1 : 1 ≤ sqrt (q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt (by exact_mod_cast hqp.pos)
+  have hElow : exp (2 * (P.Λ13h : ℝ)) / 4 ≤ P.Efun q := by
+    have hKs := mul_le_mul_of_nonneg_left hsq1 (by linarith : (0 : ℝ) ≤ exp (2 * (P.Λ13h : ℝ)) / 8)
+    linarith only [hElo, hKs, hK]
+  have hpi : 9 < π ^ 2 := by
+    have := pi_gt_three
+    nlinarith only [this]
+  have hκ : 6 / π ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+  have hnum := skew_numeric (κ := 6 / π ^ 2) hElow hS2lo hS2hi (by linarith) hLb hc0 hcη
+    (by linarith) hL.lamloglog hL.loglog (by positivity) hκ
+  -- assemble
+  have hqY : (q : ℝ) * Y = 6 / π ^ 2 * ((P.Efun q : ℝ) ^ 2 / 32) := by
+    rw [hY]; field_simp
+  have hSk' : (((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card : ℝ) ≤
+      q * (9 / (P.Sskew : ℝ) ^ 2) := by
+    calc _ ≤ 9 * ((q : ℝ) / (P.Sskew : ℝ) ^ 2) := hsk
+      _ = q * (9 / (P.Sskew : ℝ) ^ 2) := by ring
+  have ht0 : 0 ≤ P.llN ^ 2 := sq_nonneg _
+  have hc1 : 0 ≤ 1 - c := by
+    have : exp (-29 * P.llN ^ 2) ≤ 1 := exp_le_one_iff.2 (by linarith only [ht0])
+    linarith only [this, hcη]
+  exact skew_assemble hpart hup hTcard hsum hcnt' hSk' hqY hc0 hc1 (by positivity) hYpos.le
+    (by positivity) hnum
 
 /-- **One lattice against all primitive pairs** (PDF p. 34): for `(a, b) ∈ B*` and
 `r = a b⁻¹ mod q₀`, `∑_{Λ_{q₀,r} ∩ B_{q₀}, prim} ν ≤ (1 + e^{−28(ln ln N)²})/q₀ ∑_{B_{q₀}, prim} ν
