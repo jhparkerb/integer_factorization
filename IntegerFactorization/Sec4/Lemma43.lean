@@ -1576,12 +1576,12 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     have : (9 : ℝ) * A.card ≤ 10 * A'.card := by exact_mod_cast hA'card
     linarith
   rw [hsumP, hI, div_le_div_iff₀ (by linarith) (mul_pos hAr hBr)]
-  set Σ0 := ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) with hΣ0
+  set S0 := ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) with hS0
   have hk : 0 ≤ (9 / 10) * (B1.card : ℝ) * (ν / q) := by
     have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
-    positivity
+    exact mul_nonneg (mul_nonneg (by norm_num) hBr.le) this
   have h2' := mul_le_mul_of_nonneg_right hA'r hk
-  have hS : (81 / 100) * ((A.card : ℝ) * B1.card * (ν / q)) ≤ Σ0 := by nlinarith
+  have hS : (81 / 100) * ((A.card : ℝ) * B1.card * (ν / q)) ≤ S0 := by nlinarith
   have h5 := mul_le_mul_of_nonneg_right hS hq0.le
   have e : (A.card : ℝ) * B1.card * (ν / q) * q = A.card * B1.card * ν := by field_simp
   have hpos := mul_nonneg (mul_nonneg hAr.le hBr.le) hν0
