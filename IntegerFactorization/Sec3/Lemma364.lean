@@ -318,16 +318,13 @@ theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime �
   set E := (P.Efun q : ℝ)
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   -- `E ≥ √q e^{2L}/32`
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).1
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hE' : sqrt q * exp (2 * L) / 32 ≤ E :=
+    (Params.E_sqrt_bounds hP (by linarith) hBq hqQ).1
   have hsq1 : 1 ≤ sqrt (q : ℝ) := by
     rw [show (1 : ℝ) = sqrt 1 by simp]
     exact sqrt_le_sqrt (by exact_mod_cast hqp.one_lt.le)
   have he2 : 32 ≤ exp (2 * L) := by
     linarith [add_one_le_exp (2 * L)]
-  have hE' : sqrt q * exp (2 * L) / 32 ≤ E := by nlinarith
   have hEsq : q * exp (4 * L) / 1024 ≤ E ^ 2 := by
     have h0 : 0 ≤ sqrt q * exp (2 * L) / 32 := by positivity
     have := pow_le_pow_left₀ h0 hE' 2
