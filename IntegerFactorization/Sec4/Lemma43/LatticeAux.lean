@@ -407,6 +407,41 @@ theorem nuB_le_max (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     exact mul_le_mul_of_nonneg_right (hcard q s hs) (P.nuB_nonneg q s w)
   linarith
 
+/-- `1200 (ln N)^5 e^{−28(ln ln N)²} ≤ e^{−27(ln ln N)²}`. -/
+theorem polylog5_exp28_le {N : ℕ} (hL : LargeN N) :
+    1200 * (log (N : ℝ)) ^ 5 * exp (-28 * log (log (N : ℝ)) ^ 2) ≤
+      exp (-27 * log (log (N : ℝ)) ^ 2) := by
+  set t := log (log (N : ℝ)) with ht
+  have ht105 : (105 : ℝ) ≤ t := hL.loglog
+  have hlogN : 0 < log (N : ℝ) := by linarith [hL.logN]
+  have e1 : (log (N : ℝ)) ^ 5 = exp (5 * t) := by
+    rw [show (5 : ℝ) * t = ((5 : ℕ) : ℝ) * t by norm_num, exp_nat_mul, ht, exp_log hlogN]
+  have h1 : 1200 ≤ exp (t ^ 2 - 5 * t) := by
+    have := add_one_le_exp (t ^ 2 - 5 * t)
+    nlinarith
+  have e2 : exp (-27 * t ^ 2) = exp (t ^ 2 - 5 * t) * exp (5 * t) * exp (-28 * t ^ 2) := by
+    rw [← exp_add, ← exp_add]; congr 1; ring
+  rw [e1, e2]
+  have h2 := mul_le_mul_of_nonneg_right h1 (mul_pos (exp_pos (5 * t)) (exp_pos (-28 * t ^ 2))).le
+  nlinarith [h2]
+
+/-- `max_{B_{q₀}} ν ≤ 100 (ln N)^5 ∑_{B*} ν / E²`, as a pointwise bound. -/
+theorem nuB_le_F {P : Params} {q : ℕ} {s : ℕ × ℕ} (hE : (0 : ℝ) < P.Efun q) {w : ℤ × ℤ}
+    (h : P.nuB q s w * ((P.Efun q : ℝ) ^ 2 / 100) ≤
+      (log (P.N : ℝ)) ^ 5 * ∑ w' ∈ P.Bstar q s, P.nuB q s w') :
+    P.nuB q s w ≤ 100 * (log (P.N : ℝ)) ^ 5 * (∑ w' ∈ P.Bstar q s, P.nuB q s w') /
+      (P.Efun q : ℝ) ^ 2 := by
+  have hE2 : (0 : ℝ) < (P.Efun q : ℝ) ^ 2 := by positivity
+  rw [le_div_iff₀ hE2]
+  linarith
+
+/-- `cellErr ≥ 0`. -/
+theorem Params.cellErr_nonneg (P : Params) {q : ℕ} (hE : 1 ≤ (P.Efun q : ℝ)) :
+    0 ≤ P.cellErr q := by
+  unfold Params.cellErr
+  have hl : 0 ≤ 1 + log (P.Efun q : ℝ) := by have := Real.log_nonneg hE; linarith
+  positivity
+
 /-- **`ν` is nearly constant on a cell** (PDF p. 34, "`ν_a` varies by `1 + O(e^{−28(ln ln N)²})`
 across each `S`"): two points of one cell with the same tuned pair have `z̄` within a factor
 `1 ± 16h/E ⊆ 1 ± e^{−29(ln ln N)²}`, so `lemma_3_5_3_continuity_nu` applies. -/
@@ -692,7 +727,78 @@ theorem lat_prim_sum_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       (1 + exp (-28 * P.llN ^ 2)) / q *
           ∑ w' ∈ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1), P.nuB q s w' +
         exp (-27 * P.llN ^ 2) / 4 * ((∑ w' ∈ P.Bstar q s, P.nuB q s w') / q) := by
-  sorry
+  classical
+  have H := (((((nuB_le_max hC).and (nuB_cell_cont hC)).and bad_cell_card).and
+    cell_count_le).and cell_err_total).and Params.evLargeN
+  refine H.mono fun P hP ⟨⟨⟨⟨⟨hmax, hcont⟩, hbad⟩, hcnt⟩, herr⟩, hL⟩ => ?_
+  intro q s hs w hw
+  obtain ⟨hqp, -, -, -, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  haveI : Fact q.Prime := ⟨hqp⟩
+  set r := ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val with hr
+  have hrq : r < q := ZMod.val_lt _
+  have hns : P.NonSkewed q r := (Finset.mem_filter.1 hw).2.2.2.1
+  set SS := ∑ w' ∈ P.Bstar q s, P.nuB q s w' with hSS
+  set F := 100 * (log (P.N : ℝ)) ^ 5 * SS / (P.Efun q : ℝ) ^ 2 with hF
+  set δ := exp (-28 * P.llN ^ 2) with hδ
+  have hδ0 : 0 ≤ δ := (exp_pos _).le
+  have hδ1 : δ ≤ 1 := exp_le_one_iff.2 (by nlinarith [sq_nonneg P.llN])
+  have hSS0 : 0 ≤ SS := Finset.sum_nonneg fun w _ => P.nuB_nonneg q s w
+  have hlogN : 0 ≤ (log (P.N : ℝ)) ^ 5 := pow_nonneg (by linarith [hL.logN]) 5
+  have hF0 : 0 ≤ F := by rw [hF]; positivity
+  have hfF : ∀ w' ∈ P.Bq q, P.nuB q s w' ≤ F := fun w' hw' => nuB_le_F hEpos (hmax q s hs w' hw')
+  have hcomp : ∀ w₁ ∈ P.Bq q, ∀ w₂ ∈ P.Bq q, P.cellIdx q w₁ = P.cellIdx q w₂ →
+      (fun i : ℤ × ℤ => ∀ x ∈ P.Bq q, P.cellIdx q x = i → ∀ y ∈ P.Bq q, P.cellIdx q y = i →
+        P.tbar q s x = P.tbar q s y) (P.cellIdx q w₁) →
+      P.nuB q s w₁ ≤ (1 + δ) * P.nuB q s w₂ := by
+    intro w₁ hw₁ w₂ hw₂ hc hg
+    exact hcont q s hs w₁ hw₁ w₂ hw₂ hc (hg w₁ hw₁ rfl w₂ hw₂ hc.symm)
+  have key := cell_sum_le (P.Bq q) (P.cellIdx q)
+    (fun w' : ℤ × ℤ => Params.InLam q r w' ∧ Int.gcd w'.1 w'.2 = 1)
+    (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1)
+    (fun i : ℤ × ℤ => ∀ x ∈ P.Bq q, P.cellIdx q x = i → ∀ y ∈ P.Bq q, P.cellIdx q y = i →
+        P.tbar q s x = P.tbar q s y)
+    (P.nuB q s) F q δ (fun _ => P.cellErr q) hq0 hδ0 hF0 (fun w' _ => P.nuB_nonneg q s w') hfF
+    (fun _ => P.cellErr_nonneg (by linarith)) hcomp
+    (fun i _ => hcnt q s hs r hrq hns i)
+  -- the error sums
+  have hsumerr : ∑ i ∈ (P.Bq q).image (P.cellIdx q), P.cellErr q ≤
+      (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) / q := by
+    rw [Finset.sum_const, nsmul_eq_mul]; exact herr q s hs
+  have hbadsub : (P.Bq q).filter (fun w' => ¬ (∀ x ∈ P.Bq q, P.cellIdx q x = P.cellIdx q w' →
+      ∀ y ∈ P.Bq q, P.cellIdx q y = P.cellIdx q w' → P.tbar q s x = P.tbar q s y)) ⊆
+      (P.Bq q).filter fun w : ℤ × ℤ =>
+        ∃ w' ∈ P.Bq q, P.cellIdx q w' = P.cellIdx q w ∧ P.tbar q s w' ≠ P.tbar q s w := by
+    intro x hx
+    obtain ⟨hxB, hxn⟩ := Finset.mem_filter.1 hx
+    refine Finset.mem_filter.2 ⟨hxB, ?_⟩
+    push_neg at hxn
+    obtain ⟨x1, hx1, hc1, x2, hx2, hc2, hne⟩ := hxn
+    by_cases h : P.tbar q s x1 = P.tbar q s x
+    · exact ⟨x2, hx2, hc2, fun h2 => hne (h.trans h2.symm)⟩
+    · exact ⟨x1, hx1, hc1, h⟩
+  have hbadc : (((P.Bq q).filter (fun w' => ¬ (∀ x ∈ P.Bq q, P.cellIdx q x = P.cellIdx q w' →
+      ∀ y ∈ P.Bq q, P.cellIdx q y = P.cellIdx q w' → P.tbar q s x = P.tbar q s y))).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) :=
+    le_trans (by exact_mod_cast Finset.card_le_card hbadsub) (hbad q s hs)
+  -- numerics
+  have hnum := polylog5_exp28_le hL
+  have hfin : (1 + δ) * F * ((P.Efun q : ℝ) ^ 2 * δ / q) +
+      F / q * ((P.Efun q : ℝ) ^ 2 * δ) ≤ exp (-27 * P.llN ^ 2) / 4 * (SS / q) := by
+    have e : (1 + δ) * F * ((P.Efun q : ℝ) ^ 2 * δ / q) + F / q * ((P.Efun q : ℝ) ^ 2 * δ) =
+        (2 + δ) * (100 * (log (P.N : ℝ)) ^ 5 * δ) * (SS / q) := by
+      rw [hF]; field_simp; ring
+    rw [e]
+    have h1 : (2 + δ) * (100 * (log (P.N : ℝ)) ^ 5 * δ) ≤ exp (-27 * P.llN ^ 2) / 4 := by
+      have h2 : 300 * (log (P.N : ℝ)) ^ 5 * δ ≤ exp (-27 * P.llN ^ 2) / 4 := by
+        rw [hδ]; unfold Params.llN; linarith
+      have h3 : 0 ≤ (log (P.N : ℝ)) ^ 5 * δ := mul_nonneg hlogN hδ0
+      nlinarith
+    exact mul_le_mul_of_nonneg_right h1 (div_nonneg hSS0 hq0.le)
+  have t1 := mul_le_mul_of_nonneg_left hsumerr (mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + δ) hF0)
+  have t2 := mul_le_mul_of_nonneg_left hbadc (div_nonneg hF0 hq0.le)
+  linarith
 
 /-- **Primitive pairs outside `B*`** (PDF p. 33): `∑_{B_{q₀}, prim} ν ≤
 (1 + e^{−27(ln ln N)²}/4) ∑_{B*} ν`, as `prim ∖ B* ⊆ skew ∪ B_bad-a ∪ rounding boundary` has at
@@ -700,6 +806,88 @@ most `3 E² e^{−28(ln ln N)²}` points, each with `ν ≤ 100 (ln N)^5 ∑_{B*
 theorem prim_sum_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w' ∈ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1), P.nuB q s w' ≤
       (1 + exp (-27 * P.llN ^ 2) / 4) * ∑ w' ∈ P.Bstar q s, P.nuB q s w' := by
-  sorry
+  classical
+  have H := ((((nuB_le_max hC).and box_skew_prim_card).and (mu_card_bada_L13 hC)).and
+    mu_card_round_sharp).and Params.evLargeN
+  refine H.mono fun P hP ⟨⟨⟨⟨hmax, hskew⟩, hbada⟩, hround⟩, hL⟩ => ?_
+  intro q s hs
+  obtain ⟨hqp, -, -, -, hE0⟩ := localSetting_facts hP hL hs
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hsub : P.Bstar q s ⊆ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) := by
+    intro w hw
+    obtain ⟨hwB, hg, -⟩ := Finset.mem_filter.1 hw
+    exact Finset.mem_filter.2 ⟨hwB, hg⟩
+  have hsplit := Finset.sum_sdiff hsub (f := P.nuB q s)
+  obtain ⟨A1, hA1⟩ : ∃ A1 : Finset (ℤ × ℤ), A1 = (P.Bq q).filter fun w : ℤ × ℤ =>
+      Int.gcd w.1 w.2 = 1 ∧ ¬ P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val := ⟨_, rfl⟩
+  obtain ⟨A2, hA2⟩ : ∃ A2 : Finset (ℤ × ℤ), A2 = (P.Bq q).filter fun w : ℤ × ℤ =>
+      ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 := ⟨_, rfl⟩
+  obtain ⟨A3, hA3⟩ : ∃ A3 : Finset (ℤ × ℤ), A3 = (P.Bq q).filter fun w : ℤ × ℤ =>
+      ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w := ⟨_, rfl⟩
+  have hUsub : (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) \ P.Bstar q s ⊆
+      A1 ∪ A2 ∪ A3 := by
+    intro w hw
+    obtain ⟨hwP, hwn⟩ := Finset.mem_sdiff.1 hw
+    obtain ⟨hwB, hg⟩ := Finset.mem_filter.1 hwP
+    by_cases h1 : P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val
+    · by_cases h2 : ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1
+      · exact Finset.mem_union.2 (Or.inl (Finset.mem_union.2 (Or.inr
+          (by rw [hA2]; exact Finset.mem_filter.2 ⟨hwB, h2⟩))))
+      · by_cases h3 : ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w
+        · exact absurd (Finset.mem_filter.2 ⟨hwB, hg, fun f hf hd => h2 ⟨f, hf, hd⟩, h1, h3⟩)
+            hwn
+        · exact Finset.mem_union.2 (Or.inr (by rw [hA3]; exact Finset.mem_filter.2 ⟨hwB, h3⟩))
+    · exact Finset.mem_union.2 (Or.inl (Finset.mem_union.2 (Or.inl
+        (by rw [hA1]; exact Finset.mem_filter.2 ⟨hwB, hg, h1⟩))))
+  have hUcard : ((A1 ∪ A2 ∪ A3).card : ℝ) ≤
+      3 * ((P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2)) := by
+    have c1 := (Nat.cast_le (α := ℝ)).2 (Finset.card_union_le (A1 ∪ A2) A3)
+    have c2 := (Nat.cast_le (α := ℝ)).2 (Finset.card_union_le A1 A2)
+    push_cast at c1 c2
+    have hs1 := hskew q s hs
+    have hs2 := hbada q s hs
+    have hs3 := hround q s hs
+    rw [← hA1] at hs1
+    rw [← hA2] at hs2
+    rw [← hA3] at hs3
+    have hL91 : L13 P.N (-9.1) ≤ exp (-28 * P.llN ^ 2) := by
+      unfold L13
+      refine exp_le_exp.2 ?_
+      have hlam2 : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hL.lamloglog
+      have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
+      have ht : P.llN ^ 2 ≤ (P.llN + 1) ^ 2 := by nlinarith [ht105]
+      linarith [sq_nonneg P.llN]
+    have hs2' := hs2.trans (mul_le_mul_of_nonneg_right hL91 (sq_nonneg (P.Efun q : ℝ)))
+    have e : exp (-28 * P.llN ^ 2) * (P.Efun q : ℝ) ^ 2 =
+        (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := mul_comm _ _
+    linarith
+  set SS := ∑ w' ∈ P.Bstar q s, P.nuB q s w' with hSS
+  set F := 100 * (log (P.N : ℝ)) ^ 5 * SS / (P.Efun q : ℝ) ^ 2 with hF
+  have hfF : ∀ w ∈ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) \ P.Bstar q s,
+      P.nuB q s w ≤ F := fun w hw =>
+    nuB_le_F hEpos (hmax q s hs w (Finset.mem_filter.1 (Finset.mem_sdiff.1 hw).1).1)
+  have hsum1 : ∑ w ∈ (P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) \ P.Bstar q s,
+      P.nuB q s w ≤ (((P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) \
+        P.Bstar q s).card : ℝ) * F := by
+    rw [← nsmul_eq_mul, ← Finset.sum_const]
+    exact Finset.sum_le_sum hfF
+  have hcardU : (((P.Bq q).filter (fun w' : ℤ × ℤ => Int.gcd w'.1 w'.2 = 1) \
+      P.Bstar q s).card : ℝ) ≤ (A1 ∪ A2 ∪ A3).card := by exact_mod_cast Finset.card_le_card hUsub
+  have hSS0 : 0 ≤ SS := Finset.sum_nonneg fun w _ => P.nuB_nonneg q s w
+  have hlogN : 0 ≤ (log (P.N : ℝ)) ^ 5 := pow_nonneg (by linarith [hL.logN]) 5
+  have hF0 : 0 ≤ F := by rw [hF]; positivity
+  have hnum := polylog5_exp28_le hL
+  have hfin : 3 * ((P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2)) * F ≤
+      exp (-27 * P.llN ^ 2) / 4 * SS := by
+    have e : 3 * ((P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2)) * F =
+        300 * (log (P.N : ℝ)) ^ 5 * exp (-28 * P.llN ^ 2) * SS := by
+      rw [hF]; field_simp; ring
+    rw [e]
+    have := mul_le_mul_of_nonneg_right hnum hSS0
+    unfold Params.llN
+    nlinarith [this]
+  have h4 := mul_le_mul_of_nonneg_right (hcardU.trans hUcard) hF0
+  rw [← hsplit]
+  linarith
 
 end IntegerFactorization
