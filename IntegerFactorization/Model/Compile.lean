@@ -26,7 +26,9 @@ def encodeOut (l : List ℤ) : List OutSym :=
 
 /-- **T0.8** compilation theorem. The primitive `primeTest` is implemented with the AKS machine
 of classical input C8 (a `KTM`, simulated on stacks: one tape is two stacks). The result is
-transferred to the `KTM` model of `Statement.lean` by `tm2_to_ktm`. -/
+transferred to the `KTM` model of `Statement.lean` by `tm2_to_ktm`.
+
+Open: the proof is `sorry`. -/
 theorem compile (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) : ∃ (M : LVMachine) (C : ℝ), 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
     -- halting probability
     coinMeasure {ω | M.time N ω = ⊤} = coinMeasure {ω | p.run [N] ω = none} ∧

@@ -7,6 +7,9 @@ import IntegerFactorization.Sec6.Budget
 the compilation theorem (`Model.compile`) and the TM2 → KTM simulation (`Model.tm2_to_ktm`). The
 only analytic ingredient is `LeL13_transfer` (T0.1): a constant factor and the input length cost
 one unit of exponent.
+
+Open: this reduction still depends on `sorry`s, among them `Model.compile`, `Model.tm2_to_ktm`
+and the program-level budget lemmas (`scripts/status.sh` lists them).
 -/
 
 namespace IntegerFactorization
