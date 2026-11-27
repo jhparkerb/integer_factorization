@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Sec5.VAprime
 import IntegerFactorization.Sec5.Standard
+import IntegerFactorization.Sec5.RelDisc
 import IntegerFactorization.Params
 import IntegerFactorization.Prop25
 import IntegerFactorization.Sec3.Brun
@@ -556,7 +557,79 @@ theorem relDisc_bound (F : FormField) (hF : F.Hyp) :
         (∃ y : L, y ^ 2 = algebraMap F.K L x) →
         Module.finrank ℚ L = 2 * F.d ∧
         (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) := by
-  sorry
+  intro x hx hxs L _ _ _ hfr ⟨y, hy⟩
+  have hd : Module.finrank ℚ F.K = F.d := hF.2.1
+  have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
+  refine ⟨by rw [← Module.finrank_mul_finrank ℚ F.K L, hd, hfr, mul_comm], ?_⟩
+  have hD0 : discTilde F.θ ≠ 0 := by
+    intro h
+    have := ClassBound.abs_discr_le F.θ hF.1
+    unfold discTilde at h
+    rw [h, abs_zero, abs_nonpos_iff] at this
+    exact NumberField.discr_ne_zero F.K this
+  have hm : F.cd * discTilde F.θ ≠ 0 := mul_ne_zero (by omega) hD0
+  -- `ord_𝔓(x)` is even away from `c_d Δ̃`
+  have hS : ∀ v : IsDedekindDomain.HeightOneSpectrum (𝓞 F.K), Odd (ClassBound.ordO v (x : F.K)) →
+      ((F.cd * discTilde F.θ : ℤ) : 𝓞 F.K) ∈ v.asIdeal := by
+    intro v hodd
+    by_contra hn
+    obtain ⟨p, hp, hpv⟩ := ClassBound.exists_prime_mem v
+    have hpm : ¬ (p : ℤ) ∣ F.cd * discTilde F.θ := by
+      rintro ⟨k, hk⟩
+      apply hn
+      rw [hk]
+      push_cast
+      exact v.asIdeal.mul_mem_right _ hpv
+    have hpc : ¬ p ∣ F.cd.toNat := fun h => by
+      have h1 : (p : ℤ) ∣ F.cd := by
+        have := Int.natCast_dvd_natCast.mpr h
+        rwa [Int.toNat_of_nonneg (by omega)] at this
+      exact hpm (Dvd.dvd.mul_right h1 _)
+    have hev := RelDisc.even_ordO_of_mem_VA_c F.θ hF.1 F.cd.toNat hx v p hp
+      (fun h => hpm (Dvd.dvd.mul_left h _)) hpc hpv
+    exact (Int.not_even_iff_odd.mpr hodd) hev
+  obtain ⟨α, hα, h, hh0, hhx, hNb⟩ := RelDisc.exists_integral_rep x.ne_zero hm hS
+  -- `h = x α²` is not a square
+  have hns : ¬ ∃ w : F.K, w ^ 2 = (h : F.K) := by
+    rintro ⟨w, hw⟩
+    have hw0 : w ≠ 0 := by
+      rintro rfl
+      exact hh0 (by exact_mod_cast (by simpa using hw.symm : (h : F.K) = 0))
+    apply hxs
+    refine ⟨Units.mk0 (w / α) (div_ne_zero hw0 hα), ?_⟩
+    ext
+    simp only [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, div_pow]
+    rw [hw, hhx]
+    field_simp
+  have hz : (y * algebraMap F.K L α) ^ 2 = algebraMap F.K L (h : F.K) := by
+    rw [hhx, mul_pow, hy, map_mul, map_pow]
+  have hL := abs_discr_le_of_sq h hh0 hfr hns _ hz
+  have hn4 : |((Algebra.norm ℤ ((4 : 𝓞 F.K) * h) : ℤ) : ℝ)| =
+      4 ^ F.d * |((Algebra.norm ℤ h : ℤ) : ℝ)| := by
+    rw [map_mul, show (4 : 𝓞 F.K) = algebraMap ℤ (𝓞 F.K) 4 by simp, Algebra.norm_algebraMap,
+      NumberField.RingOfIntegers.rank, hd, Int.cast_mul, abs_mul]
+    push_cast
+    rw [abs_pow]
+    norm_num
+  have hDK : |((discr F.K : ℤ) : ℝ)| ≤ |(discTilde F.θ : ℝ)| := by
+    have := ClassBound.abs_discr_le F.θ hF.1
+    unfold discTilde
+    exact_mod_cast this
+  rw [hn4] at hL
+  rw [hd] at hNb
+  have hm' : |((F.cd * discTilde F.θ : ℤ) : ℝ)| = F.cd * |(discTilde F.θ : ℝ)| := by
+    push_cast
+    rw [abs_mul, abs_of_nonneg (by exact_mod_cast (by omega : 0 ≤ F.cd))]
+  rw [hm'] at hNb
+  set D := |((discr F.K : ℤ) : ℝ)|
+  set T := |(discTilde F.θ : ℝ)|
+  have hD0' : 0 ≤ D := abs_nonneg _
+  have hT0 : 0 ≤ T := abs_nonneg _
+  have hcd0 : (0 : ℝ) ≤ F.cd := by exact_mod_cast (by omega : 0 ≤ F.cd)
+  calc |(discr L : ℝ)| ≤ D ^ 2 * (4 ^ F.d * |((Algebra.norm ℤ h : ℤ) : ℝ)|) := hL
+    _ ≤ D ^ 2 * (4 ^ F.d * ((F.cd * T) ^ F.d * D)) := by gcongr
+    _ ≤ T ^ 2 * (4 ^ F.d * ((F.cd * T) ^ F.d * T)) := by gcongr
+    _ = _ := by rw [mul_pow]; ring
 
 /-- **L5.1(2)** `D = dim H′ ≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, and every non-square
 `x ∈ V′_A` gives a quadratic extension `L = K(√x)` with `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}`. -/

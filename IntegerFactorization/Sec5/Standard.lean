@@ -81,4 +81,17 @@ theorem not_inert_of_odd_ord (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal] (_h2 : (2 
     ¬ (𝔭.map (algebraMap (𝓞 K) (𝓞 L))).IsPrime := by
   sorry
 
+-- STANDARD: discriminant of a quadratic extension `L = K(z)`, `z² = h ∈ 𝓞_K`: the relative
+-- discriminant ideal `𝔡_{L/K}` divides `disc(𝓞_K[z]/𝓞_K) = disc(X² − h) = 4h`
+-- (Neukirch, ANT, III (2.9), (2.10) and I (2.12); Marcus, Number Fields, Ch. 2, Ex. 11), and the
+-- tower formula `Δ_L = Δ_K² · N_{K/ℚ}(𝔡_{L/K})` (Neukirch, ANT, III, Cor. 2.10) then gives
+-- `|Δ_L| ≤ |Δ_K|² |N_{K/ℚ}(4h)|` (the norm of an ideal dividing `4h 𝓞_K` is at most `|N(4h)|`).
+/-- If `h ∈ 𝓞_K ∖ {0}` is not a square in `K` and `z² = h` in the quadratic extension `L/K`
+(so `L = K(z)`), then `|Δ_L| ≤ |Δ_K|² |N_{K/ℚ}(4h)|`. -/
+theorem abs_discr_le_of_sq (h : 𝓞 K) (_hh : h ≠ 0) (_hfr : Module.finrank K L = 2)
+    (_hns : ¬ ∃ w : K, w ^ 2 = (h : K)) (z : L) (_hz : z ^ 2 = algebraMap K L (h : K)) :
+    |((discr L : ℤ) : ℝ)| ≤
+      |((discr K : ℤ) : ℝ)| ^ 2 * |((Algebra.norm ℤ ((4 : 𝓞 K) * h) : ℤ) : ℝ)| := by
+  sorry
+
 end IntegerFactorization
