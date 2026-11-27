@@ -1059,7 +1059,6 @@ theorem PolyCtx.id_S1 (C : PolyCtx) (w : ℤ × ℤ) (v : Fin (C.d + 1) → ℤ)
   push_cast
   ring
 
-EOF
 
 /-! #### Sorried geometric inputs (paper `3083–3128`): box directions, windows and AP parameters -/
 
