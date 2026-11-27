@@ -1021,7 +1021,7 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
 (`k = ⌈ln m′/ln(y₁/2)⌉ ≤ u₀`, `m′ < y₁^{u₀/2}`), at most `2y₁^k/m′` integers with `≤ k!`
 representations each: `∑_{χ ∈ X} |Q(χ,it)|^{2u₀} ≤ φ(m′) · 2(3u₀ ln y₁)^{u₀}|P(y₁)|^{2u₀}/m′`
 for any set `X` of characters mod `m′`. -/
-theorem lemma_3_5_4a_step_rest_L2 : EvParams fun P =>
+theorem lemma_3_5_4a_step_rest_L2 (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       ∀ (X : Finset (DirichletCharacter ℂ (m' z₀ mAP))) (t : ℝ),
         ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤
@@ -1056,7 +1056,7 @@ theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
         ‖charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ‖ / D u₀ z₀ R mAP ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   refine ((lemma_3_5_4a_step_params.and lemma_3_5_4a_step_rest_mellin).and
-    ((lemma_3_5_4a_step_rest_pointwise hC).and (lemma_3_5_4a_step_rest_L2.and
+    ((lemma_3_5_4a_step_rest_pointwise hC).and ((lemma_3_5_4a_step_rest_L2 hC).and
       (lemma_3_5_4a_step_rest_numeric hC)))).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
   obtain ⟨⟨hpar, hmel⟩, hpt, hL2, hnum⟩ := h
