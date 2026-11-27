@@ -44,7 +44,26 @@ lemma iiSum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {A B : ℝ}
 lemma hasDerivAt_hybridSum {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : DirichletCharacter ℂ r) (t : ℝ) :
     HasDerivAt (hybridSum X a χ)
       (hybridSum X (fun n => -(Complex.I * (Real.log n : ℂ)) * a n) χ t) t := by
-  sorry
+  unfold hybridSum
+  have hfun : (fun t : ℝ => ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t)))
+      = fun t : ℝ => ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) *
+          Complex.exp ((Real.log n : ℂ) * (-(Complex.I * t))) := by
+    funext t
+    refine Finset.sum_congr rfl fun n hn => ?_
+    have hn0 : (n : ℂ) ≠ 0 := by
+      have := (Finset.mem_Icc.mp hn).1; exact_mod_cast (by omega : n ≠ 0)
+    rw [Complex.cpow_def_of_ne_zero hn0, ← Complex.natCast_log]
+  rw [hfun]
+  refine HasDerivAt.fun_sum fun n hn => ?_
+  have hn0 : (n : ℂ) ≠ 0 := by
+    have := (Finset.mem_Icc.mp hn).1; exact_mod_cast (by omega : n ≠ 0)
+  have hd : HasDerivAt (fun t : ℝ => (Real.log n : ℂ) * (-(Complex.I * t)))
+      ((Real.log n : ℂ) * (-(Complex.I * 1))) t :=
+    ((((hasDerivAt_id t).ofReal_comp).const_mul Complex.I).neg).const_mul _
+  have := (hd.cexp).const_mul (a n * χ (n : ZMod r))
+  convert this using 1
+  rw [Complex.cpow_def_of_ne_zero hn0, ← Complex.natCast_log]
+  ring
 
 /-- **(3.1)** Sobolev: for `F ∈ C¹`, `λ ≥ 1`, `|t₀| ≤ T`,
 `|F(t₀)|² ≤ 2λ ∫_{-U}^{U} |F|² + λ⁻¹ ∫_{-U}^{U} |F′|²`, `U = T + 1` (PDF p. 16). -/
@@ -56,7 +75,19 @@ lemma sobolev_sup (F F' : ℝ → ℂ) (hF : ∀ t, HasDerivAt F (F' t) t) (hF' 
 
 /-- `sinc x ≥ 15/16` for `|x| ≤ 1/2` (paper: `|K̂_U| ≥ 9/10`, PDF p. 16). -/
 lemma sinc_lower {x : ℝ} (hx : |x| ≤ 1 / 2) : 15 / 16 ≤ sinc x := by
-  sorry
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp; norm_num
+  wlog hpos : 0 < x generalizing x
+  · have hneg : 0 < -x := neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hpos) h0)
+    have := this (x := -x) (by rwa [abs_neg]) (neg_ne_zero.mpr h0) hneg
+    rwa [sinc_neg] at this
+  rw [sinc_of_ne_zero h0, le_div_iff₀ hpos]
+  have h1 := sin_gt_sub_cube hpos
+  have h2 : x ≤ 1 / 2 := (le_abs_self x).trans hx
+  have h3 : x ^ 3 ≤ x * (1 / 4) := by
+    have : x * x ≤ 1 / 4 := by nlinarith
+    nlinarith
+  linarith
 
 /-- `ĝ(t) = ∫ g(η) e^{−iηt} dη = A(χ, it) · δ sinc(tδ/2)` for `c_n = a_n χ(n)`
 (paper: `K̂_U(t) ∑ c_n n^{−it}` is the Fourier transform of `∑ c_n K_U(ξ − ln n)`, PDF p. 16). -/
@@ -78,7 +109,9 @@ lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ) (hg : MemLp g 2 (
 /-- `stepG` is in `L²` on any `(a, b]`. -/
 lemma stepG_memLp (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (a b : ℝ) :
     MemLp (stepG X δ c) 2 (volume.restrict (Set.Ioc a b)) := by
-  sorry
+  unfold stepG
+  refine memLp_finsetSum _ fun n _ => ?_
+  exact memLp_indicator_const 2 measurableSet_Icc.nullMeasurableSet _ (Or.inr (by finiteness))
 
 /-- Prop 2.6(4) pointwise in `η`: the `n` with `|ln n − η| ≤ δ/2` form an interval of
 `L ≤ x(e^δ − 1) + 1` integers, `x = e^{η−δ/2} ≤ X`, and `e^δ − 1 ≤ 2δ` (PDF p. 16). -/
@@ -95,7 +128,25 @@ lemma stepG_int (X : ℕ) {δ : ℝ} (hδ : 0 < δ) (a : ℕ → ℂ) :
     ∫ η in (-(δ / 2))..(log X + δ / 2), ∑ n ∈ Finset.Icc 1 X,
         ‖a n‖ ^ 2 * (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => (1 : ℝ)) η =
       δ * ∑ n ∈ Finset.Icc 1 X, ‖a n‖ ^ 2 := by
-  sorry
+  have hlogX : 0 ≤ log (X : ℝ) := Real.log_natCast_nonneg X
+  have hAB : -(δ / 2) ≤ log X + δ / 2 := by linarith
+  rw [intervalIntegral.integral_finsetSum, Finset.mul_sum]
+  · refine Finset.sum_congr rfl fun n hn => ?_
+    obtain ⟨hn1, hnX⟩ := Finset.mem_Icc.mp hn
+    have hl0 : 0 ≤ log (n : ℝ) := Real.log_natCast_nonneg n
+    have hlX : log (n : ℝ) ≤ log X :=
+      Real.log_le_log (by exact_mod_cast hn1) (by exact_mod_cast hnX)
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le hAB,
+      ← integral_Icc_eq_integral_Ioc, setIntegral_indicator measurableSet_Icc,
+      Set.inter_eq_right.mpr (Set.Icc_subset_Icc (by linarith) (by linarith))]
+    simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply, Set.univ_inter,
+      Real.volume_real_Icc, smul_eq_mul, mul_one]
+    rw [max_eq_left (by linarith)]
+    ring
+  · intro n _
+    refine IntervalIntegrable.const_mul ?_ _
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hAB]
+    exact (integrableOn_const (C := (1 : ℝ)) measure_Ioc_lt_top.ne).indicator measurableSet_Icc
 
 /-- Mean-value form (the `L²`-integral sum, PDF p. 16; the paper gets `16`):
 `∑_r ∑*_χ ∫_{-U}^{U} |A(χ,it)|² dt ≤ 15 (X + Q²U) ∑ |a_n|²` for `U ≥ 4`. -/
