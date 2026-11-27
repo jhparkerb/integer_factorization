@@ -1094,6 +1094,412 @@ theorem body_spec (t : ℕ) (ht : t < cx.K) :
   refine this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl
   unfold Tbody; omega
 
+/-- The outer loop over the pairs. -/
+def outerS : Stmt := forS 2 (C 0) (V 13) bodyS
+
+/-- Invariant of the outer loop. -/
+def PhiOut (t : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Stat cx ρ A ∧ Acc cx ρ (Sset (pl cx.fac) cx.n t)
+
+theorem PhiOut_upd (t : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) (z : ℤ) (h : PhiOut cx t ρ A) :
+    PhiOut cx t (Function.update ρ 2 z) A := by
+  obtain ⟨⟨hA, h0, h1, h13⟩, h7, h8, h9⟩ := h
+  unfold PhiOut Stat Acc
+  simp only [Function.update_apply]
+  simp [hA, h0, h1, h13, h7, h8, h9]
+
+theorem outer_spec :
+    Spec procs outerS (Pf cx.Z cx.La (PhiOut cx 0))
+      (Pf cx.Z cx.La fun ρ A => ρ 2 = cx.K ∧ PhiOut cx cx.K ρ A)
+      (Cs cx.Z cx.La + (cx.K * (Cs cx.Z cx.La + (Tbody cx + Cs cx.Z cx.La)) +
+        Cs cx.Z cx.La)) (Fb cx.Z cx.La) := by
+  have := specFor (procs := procs) (Z := cx.Z) (La := cx.La) (v := 2) (hi := V 13)
+    (body := bodyS) 0 cx.K (Nat.zero_le _) (by norm_num) cx.Z_ge cx.La_le (by decide)
+    (K_succ_Z cx) (PhiOut cx) ?_ (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_
+    (Tb := Tbody cx) ?_
+  · simpa [outerS] using this
+  · intro s ρ A z h; exact PhiOut_upd cx s ρ A z h
+  · intro s ρ A hb h
+    rw [ev_var (by decide : 13 < NR), h.1.2.2.2]
+  · intro t _ ht
+    refine (body_spec (procs := procs) cx t ht).mono ?_ ?_ le_rfl le_rfl
+    · rintro fr ⟨ρ, A, rfl, hb, h2, hst, hAcc⟩
+      exact ⟨ρ, A, rfl, hb, hst, h2, hAcc⟩
+    · rintro fr ⟨ρ, A, rfl, hb, hst, h2, hAcc⟩
+      exact ⟨ρ, A, rfl, hb, h2, hst, hAcc⟩
+
 end Body
+
+/-! ### Initialisation -/
+
+/-- Initialisation: `K := |fac| / 2; F := 1; m := 1`. -/
+def initS : Stmt :=
+  .seq (.assign 13 (C 0)) (.seq (.assign 13 (.div (.len 0) (C 2)))
+    (.seq (.assign 8 (C 1)) (.assign 9 (C 1))))
+
+section Init
+
+variable (cx : Ctx) {procs : List Stmt}
+
+/-- The registers after the first assignment. -/
+def ρ0 (cx : Ctx) : ℕ → ℤ := fun x => if x = 0 then (cx.y : ℤ) else if x = 1 then (cx.u : ℤ) else 0
+
+theorem enc_ρ0 :
+    (⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩ : Frame).setSc 13 0 = enc (ρ0 cx) cx.fac := by
+  simp [Frame.setSc, setPad, enc, NR, ρ0, List.range_succ]
+
+theorem Bd_ρ0 : Bd cx.Z cx.La (ρ0 cx) cx.fac := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx
+    unfold ρ0
+    split_ifs
+    · rw [abs_of_nonneg (by positivity)]; exact cx.y_Z
+    · rw [abs_of_nonneg (by positivity)]; exact cx.u_Z
+    · rw [abs_zero]; positivity
+  · intro v hv
+    have := cx.hfac v hv
+    rw [← Ctx.two_pow_cast] at this
+    have h2 : |v| ≤ ((2 ^ cx.B : ℕ) : ℤ) := this.le
+    exact h2.trans (cx.le_Z (le_refl _) (by have := cx.N0_le; omega))
+  · unfold Ctx.La; have := cx.hlen; omega
+
+theorem init0_spec :
+    Spec procs (.assign 13 (C 0)) (fun fr => fr = ⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩)
+      (Pf cx.Z cx.La fun ρ A => A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧
+        ρ 13 = 0) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  apply spec_assign
+  rintro fr rfl
+  have hev : evalE (⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩ : Frame) (C 0) = 0 := rfl
+  rw [hev, enc_ρ0]
+  have hb := Bd_ρ0 cx
+  have h3 := size_enc_le hb
+  have hsz : (⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩ : Frame).size ≤ Fb cx.Z cx.La := by
+    have h1 := Frame.listSize_le [(cx.y : ℤ), (cx.u : ℤ)] (Nat.size cx.Z) (by
+      intro z hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+      rcases hz with rfl | rfl
+      · exact bitlen_le_size (by rw [abs_of_nonneg (by positivity)]; exact cx.y_Z)
+      · exact bitlen_le_size (by rw [abs_of_nonneg (by positivity)]; exact cx.u_Z))
+    have h2 := Frame.listSize_le cx.fac (Nat.size cx.Z) (fun z hz =>
+      bitlen_le_size (hb.2.1 z hz))
+    have h4 := hb.2.2
+    unfold Frame.size Fb
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, List.length_cons,
+      List.length_nil] at h1 ⊢
+    unfold NR
+    nlinarith
+  have hc : costE (⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩ : Frame) (C 0) = 1 := rfl
+  have h5 := Fb_le_Cs cx.Z cx.La
+  have h6 : 1 ≤ (wordW cx.Z + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+  refine ⟨⟨ρ0 cx, cx.fac, rfl, hb, rfl, by simp [ρ0], by simp [ρ0], by simp [ρ0], by simp [ρ0],
+    by simp [ρ0]⟩, ?_, hsz, h3⟩
+  rw [hc]; omega
+theorem Sset_zero : Sset (pl cx.fac) cx.n 0 = ∅ := by simp [Sset]
+
+theorem init_spec :
+    Spec procs initS (fun fr => fr = ⟨[(cx.y : ℤ), (cx.u : ℤ)], [cx.fac]⟩)
+      (Pf cx.Z cx.La (PhiOut cx 0)) (4 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h2 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 13)
+    (e := .div (.len 0) (C 2))
+    (Φ := fun ρ A => A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧ ρ 13 = 0)
+    (Ψ := fun ρ A => A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧
+      ρ 13 = cx.K) hZ hL (by decide) (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h0, h1, h2, h7, h13⟩
+      have hev : evalE (enc ρ A) (.div (.len 0) (C 2)) = (cx.K : ℤ) := by
+        subst hA
+        rw [show evalE (enc ρ cx.fac) (.div (.len 0) (C 2)) =
+          (((enc ρ cx.fac).getAr 0).length : ℤ) / 2 from rfl, getAr_enc, ite_eq_left rfl]
+        unfold Ctx.K; omega
+      rw [hev]
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact cx.K_Z, hA, ?_, ?_, ?_, ?_, by simp⟩
+      · simpa [Function.update_apply] using h0
+      · simpa [Function.update_apply] using h1
+      · simpa [Function.update_apply] using h2
+      · simpa [Function.update_apply] using h7)
+  have h3 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 8) (e := C 1)
+    (Φ := fun ρ A => A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧
+      ρ 13 = cx.K)
+    (Ψ := fun ρ A => (A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧
+      ρ 13 = cx.K) ∧ ρ 8 = 1) hZ hL (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h0, h1, h2, h7, h13⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ⟨hA, ?_, ?_, ?_, ?_, ?_⟩,
+        by simp⟩ <;> simpa [Function.update_apply] using ‹_›)
+  have h4 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 9) (e := C 1)
+    (Φ := fun ρ A => (A = cx.fac ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ ρ 2 = 0 ∧ ρ 7 = 0 ∧
+      ρ 13 = cx.K) ∧ ρ 8 = 1)
+    (Ψ := PhiOut cx 0) hZ hL (by decide) (by simp [Small, LG.Small])
+    (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨⟨hA, h0, h1, h2, h7, h13⟩, h8⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ?_⟩
+      unfold PhiOut Stat Acc Minv
+      rw [Sset_zero]
+      simp [Function.update_apply, hA, h0, h1, h13, h7, h8, cS, FS, MS])
+  have := specSq (init0_spec (procs := procs) cx) (specSq h2 (specSq h3 h4))
+  refine this.mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+end Init
+
+/-! ### The output -/
+
+section Out
+
+variable (cx : Ctx) {procs : List Stmt}
+
+/-- Case `m = 1`, `c = 4u₀`. -/
+def OutA (ρ : ℕ → ℤ) : Prop := ρ 9 = 1 ∧ ρ 7 = 4 * (cx.u : ℤ)
+
+/-- Case `m ∈ I(y₁)`, `c + 1 = 4u₀`. -/
+def OutB (ρ : ℕ → ℤ) : Prop :=
+  (cx.y : ℤ) < 2 * ρ 9 ∧ ρ 9 < (cx.y : ℤ) + 1 ∧ ρ 7 + 1 = 4 * (cx.u : ℤ)
+
+theorem FS_pos (S : Finset ℕ) : 0 < FS cx.y cx.u cx.n S :=
+  Finset.prod_pos fun q _ => Nat.factorial_pos _
+
+theorem outA_iff {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) :
+    OutA cx ρ ↔
+      (offPart cx.y cx.n = 1 ∧ ∑ p ∈ pPart cx.y cx.n, cx.n.factorization p = 4 * cx.u) := by
+  obtain ⟨h7, h8, hm1, hm2⟩ := h
+  rw [MS_final] at hm2
+  unfold OutA
+  rw [h7, cS_final]
+  have hy := cx.hy1
+  constructor
+  · rintro ⟨h1, h2⟩
+    refine ⟨?_, by exact_mod_cast h2⟩
+    rcases hm2 with h | ⟨h, h'⟩
+    · rw [h1] at h; exact_mod_cast h.symm
+    · omega
+  · rintro ⟨h1, h2⟩
+    refine ⟨?_, by exact_mod_cast h2⟩
+    rcases hm2 with h | ⟨h, h'⟩
+    · rw [h, h1]; rfl
+    · omega
+
+theorem outB_iff {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) :
+    OutB cx ρ ↔ (cx.y < 2 * offPart cx.y cx.n ∧ offPart cx.y cx.n ≤ cx.y ∧
+      ∑ p ∈ pPart cx.y cx.n, cx.n.factorization p + 1 = 4 * cx.u) := by
+  obtain ⟨h7, h8, hm1, hm2⟩ := h
+  rw [MS_final] at hm2
+  unfold OutB
+  rw [h7, cS_final]
+  have hy := cx.hy1
+  constructor
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨?_, ?_, by exact_mod_cast h3⟩
+    · rcases hm2 with h | ⟨h, h'⟩
+      · omega
+      · omega
+    · rcases hm2 with h | ⟨h, h'⟩
+      · omega
+      · omega
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨?_, ?_, by exact_mod_cast h3⟩
+    · rcases hm2 with h | ⟨h, h'⟩
+      · omega
+      · omega
+    · rcases hm2 with h | ⟨h, h'⟩
+      · omega
+      · omega
+
+theorem wt_outA {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hA : OutA cx ρ) :
+    wtFormula cx.y cx.u cx.n = ((FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℚ)⁻¹ := by
+  obtain ⟨hm, hc⟩ := (outA_iff cx h).1 hA
+  rw [FS_final (y := cx.y) (u := cx.u) (n := cx.n) (by omega)]
+  unfold wtFormula
+  simp only
+  rw [ite_eq_left ⟨hm, hc⟩, ite_eq_right (fun h => by omega), add_zero, one_div]
+
+theorem wt_outB {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hB : OutB cx ρ) :
+    wtFormula cx.y cx.u cx.n =
+      ((4 * cx.u * FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℚ)⁻¹ := by
+  obtain ⟨h1, h2, h3⟩ := (outB_iff cx h).1 hB
+  have hF := FS_final (y := cx.y) (u := cx.u) (n := cx.n) (by omega)
+  unfold wtFormula
+  simp only
+  rw [ite_eq_right (fun h => by omega), ite_eq_left ⟨h1, h2, h3⟩, zero_add]
+  push_cast
+  rw [hF, one_div]
+
+theorem wt_out0 {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hA : ¬ OutA cx ρ)
+    (hB : ¬ OutB cx ρ) : wtFormula cx.y cx.u cx.n = 0 := by
+  rw [outA_iff cx h] at hA
+  rw [outB_iff cx h] at hB
+  unfold wtFormula
+  simp only
+  rw [ite_eq_right hA, ite_eq_right hB, add_zero]
+
+theorem Sset_K : Sset (pl cx.fac) cx.n cx.K = cx.n.primeFactors := Sset_full cx.hev cx.hP
+
+/-- The two output conditions. -/
+def condA : Expr := .mul (.eq (V 9) (C 1)) (.eq (V 7) (.mul (C 4) (V 1)))
+
+def condB : Expr :=
+  .mul (.mul (.lt (V 0) (.mul (C 2) (V 9))) (.lt (V 9) (.add (V 0) (C 1))))
+    (.eq (.add (V 7) (C 1)) (.mul (C 4) (V 1)))
+
+/-- Output `[num, den]` of `wtFormula`. -/
+def outS : Stmt :=
+  .seq (.clear 0) (.ite condA (.seq (.push 0 (C 1)) (.push 0 (V 8)))
+    (.ite condB (.seq (.push 0 (C 1)) (.push 0 (.mul (.mul (C 4) (V 1)) (V 8))))
+      (.seq (.push 0 (C 0)) (.push 0 (C 1)))))
+
+theorem ev_condA (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) condA = (if ρ 9 = 1 then 1 else 0) * (if ρ 7 = 4 * ρ 1 then 1 else 0) := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [condA, evalE, V, C, h 9 (by decide), h 7 (by decide), h 1 (by decide)]
+
+theorem ev_condB (ρ : ℕ → ℤ) (A : List ℤ) :
+    evalE (enc ρ A) condB = ((if ρ 0 < 2 * ρ 9 then 1 else 0) *
+      (if ρ 9 < ρ 0 + 1 then 1 else 0)) * (if ρ 7 + 1 = 4 * ρ 1 then 1 else 0) := by
+  have h : ∀ x, x < NR → (enc ρ A).getSc x = ρ x := fun x hx => by
+    rw [getSc_enc, ite_eq_left hx]
+  simp only [condB, evalE, V, C, h 9 (by decide), h 7 (by decide), h 1 (by decide),
+    h 0 (by decide)]
+
+theorem condA_ne (ρ : ℕ → ℤ) (A : List ℤ) (h1 : ρ 1 = cx.u) :
+    evalE (enc ρ A) condA ≠ 0 ↔ OutA cx ρ := by
+  rw [ev_condA, h1]
+  unfold OutA
+  by_cases a : ρ 9 = 1 <;> by_cases b : ρ 7 = 4 * (cx.u : ℤ) <;> simp [a, b]
+
+theorem condB_ne (ρ : ℕ → ℤ) (A : List ℤ) (h0 : ρ 0 = cx.y) (h1 : ρ 1 = cx.u) :
+    evalE (enc ρ A) condB ≠ 0 ↔ OutB cx ρ := by
+  rw [ev_condB, h1, h0]
+  unfold OutB
+  by_cases a : (cx.y : ℤ) < 2 * ρ 9 <;> by_cases b : ρ 9 < (cx.y : ℤ) + 1 <;>
+    by_cases c : ρ 7 + 1 = 4 * (cx.u : ℤ) <;> simp [a, b, c]
+
+/-- The output `[num, den]`. -/
+def Tgt (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  A = [(wtFormula cx.y cx.u cx.n).num, ((wtFormula cx.y cx.u cx.n).den : ℤ)]
+
+/-- State after clearing the output. -/
+def Fo (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  A = [] ∧ ρ 0 = cx.y ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors
+
+theorem tgtA {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hA : OutA cx ρ) :
+    [(1 : ℤ), ((FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℤ)] =
+      [(wtFormula cx.y cx.u cx.n).num, ((wtFormula cx.y cx.u cx.n).den : ℤ)] := by
+  rw [wt_outA cx h hA, Rat.inv_natCast_num_of_pos (FS_pos cx _),
+    Rat.inv_natCast_den_of_pos (FS_pos cx _)]
+
+theorem tgtB {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hB : OutB cx ρ) :
+    [(1 : ℤ), ((4 * cx.u * FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℤ)] =
+      [(wtFormula cx.y cx.u cx.n).num, ((wtFormula cx.y cx.u cx.n).den : ℤ)] := by
+  have hp : 0 < 4 * cx.u * FS cx.y cx.u cx.n cx.n.primeFactors :=
+    Nat.mul_pos (by have := cx.hu1; omega) (FS_pos cx _)
+  rw [wt_outB cx h hB, Rat.inv_natCast_num_of_pos hp, Rat.inv_natCast_den_of_pos hp]
+
+theorem tgt0 {ρ : ℕ → ℤ} (h : Acc cx ρ cx.n.primeFactors) (hA : ¬ OutA cx ρ)
+    (hB : ¬ OutB cx ρ) :
+    [(0 : ℤ), (1 : ℤ)] =
+      [(wtFormula cx.y cx.u cx.n).num, ((wtFormula cx.y cx.u cx.n).den : ℤ)] := by
+  rw [wt_out0 cx h hA hB]; simp
+
+theorem FS_pf_Z : ((FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℤ) ≤ cx.Z := by
+  have := cx.FS_Z cx.K le_rfl
+  rwa [Sset_K] at this
+
+theorem den_pf_Z : ((4 * cx.u * FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℤ) ≤ cx.Z := by
+  have := cx.den_Z
+  rwa [Sset_K] at this
+
+theorem outA_branch :
+    Spec procs (.seq (.push 0 (C 1)) (.push 0 (V 8)))
+      (Pf cx.Z cx.La fun ρ A => A = [] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutA cx ρ)
+      (Pf cx.Z cx.La (Tgt cx)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h1 := specPu (procs := procs) (Z := cx.Z) (La := cx.La) (e := C 1)
+    (Φ := fun ρ A => A = [] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutA cx ρ)
+    (Ψ := fun ρ A => A = [1] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutA cx ρ) hZ hL
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h1, hAcc, hO⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact ⟨rfl, h1, hAcc, hO⟩)
+  have h2 := specPu (procs := procs) (Z := cx.Z) (La := cx.La) (e := V 8)
+    (Φ := fun ρ A => A = [1] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutA cx ρ)
+    (Ψ := Tgt cx) hZ hL (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h1, hAcc, hO⟩
+      have hev : evalE (enc ρ A) (V 8) = (FS cx.y cx.u cx.n cx.n.primeFactors : ℤ) := by
+        rw [ev_var (by decide : 8 < NR), hAcc.2.1]
+      rw [hev]
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact FS_pf_Z cx, ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact tgtA cx hAcc hO)
+  exact (specSq h1 h2).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+theorem outB_branch :
+    Spec procs (.seq (.push 0 (C 1)) (.push 0 (.mul (.mul (C 4) (V 1)) (V 8))))
+      (Pf cx.Z cx.La fun ρ A => A = [] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutB cx ρ)
+      (Pf cx.Z cx.La (Tgt cx)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h1 := specPu (procs := procs) (Z := cx.Z) (La := cx.La) (e := C 1)
+    (Φ := fun ρ A => A = [] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutB cx ρ)
+    (Ψ := fun ρ A => A = [1] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutB cx ρ) hZ hL
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h1, hAcc, hO⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact ⟨rfl, h1, hAcc, hO⟩)
+  have h2 := specPu (procs := procs) (Z := cx.Z) (La := cx.La)
+    (e := .mul (.mul (C 4) (V 1)) (V 8))
+    (Φ := fun ρ A => A = [1] ∧ ρ 1 = cx.u ∧ Acc cx ρ cx.n.primeFactors ∧ OutB cx ρ)
+    (Ψ := Tgt cx) hZ hL (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, h1, hAcc, hO⟩
+      have hev : evalE (enc ρ A) (.mul (.mul (C 4) (V 1)) (V 8)) =
+          ((4 * cx.u * FS cx.y cx.u cx.n cx.n.primeFactors : ℕ) : ℤ) := by
+        rw [show evalE (enc ρ A) (.mul (.mul (C 4) (V 1)) (V 8)) =
+          evalE (enc ρ A) (C 4) * evalE (enc ρ A) (V 1) * evalE (enc ρ A) (V 8) from rfl,
+          ev_var (by decide : 1 < NR), ev_var (by decide : 8 < NR), hAcc.2.1, h1]
+        push_cast; rfl
+      rw [hev]
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact den_pf_Z cx, ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact tgtB cx hAcc hO)
+  exact (specSq h1 h2).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+theorem out0_branch :
+    Spec procs (.seq (.push 0 (C 0)) (.push 0 (C 1)))
+      (Pf cx.Z cx.La fun ρ A => A = [] ∧ Acc cx ρ cx.n.primeFactors ∧ ¬ OutA cx ρ ∧ ¬ OutB cx ρ)
+      (Pf cx.Z cx.La (Tgt cx)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
+  have hZ := cx.Z_ge
+  have hL := cx.La_le
+  have h1 := specPu (procs := procs) (Z := cx.Z) (La := cx.La) (e := C 0)
+    (Φ := fun ρ A => A = [] ∧ Acc cx ρ cx.n.primeFactors ∧ ¬ OutA cx ρ ∧ ¬ OutB cx ρ)
+    (Ψ := fun ρ A => A = [0] ∧ Acc cx ρ cx.n.primeFactors ∧ ¬ OutA cx ρ ∧ ¬ OutB cx ρ) hZ hL
+    (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, hAcc, hO⟩
+      have hev : evalE (enc ρ A) (C 0) = 0 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_zero]; positivity, ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact ⟨rfl, hAcc, hO⟩)
+  have h2 := specPu (procs := procs) (Z := cx.Z) (La := cx.La) (e := C 1)
+    (Φ := fun ρ A => A = [0] ∧ Acc cx ρ cx.n.primeFactors ∧ ¬ OutA cx ρ ∧ ¬ OutB cx ρ)
+    (Ψ := Tgt cx) hZ hL (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
+      rintro ρ A hb ⟨hA, hAcc, hOA, hOB⟩
+      have hev : evalE (enc ρ A) (C 1) = 1 := rfl
+      rw [hev]
+      refine ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z), ?_, ?_⟩
+      · rw [hA]; unfold Ctx.La; simp
+      · rw [hA]; exact tgt0 cx hAcc hOA hOB)
+  exact (specSq h1 h2).mono (fun _ h => h) (fun _ h => h) (by omega) le_rfl
+
+end Out
 
 end IntegerFactorization.WP
