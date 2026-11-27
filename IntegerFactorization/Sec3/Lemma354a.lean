@@ -2781,12 +2781,14 @@ theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams 
   have hc := (hcont y₁ u₀ hA.1.1 (z₀ : ℝ) hz0 hA.1.2.2.2 (X0 z₀ R mAP) (H mAP R)
     (by
       rw [abs_le]
+      have hH2' : H mAP R = 2 * (mAP * R) := by unfold H; ring
       unfold X0 at hXe hhi ⊢
-      constructor <;> nlinarith [mul_nonneg he0.le hz0.le])
+      constructor <;> linarith only [hhi, hH2', hmR, mul_nonneg hmR he0.le,
+        mul_nonneg he0.le hz0.le])
     hHpos (by linarith)).2
   have hν0 : 0 ≤ nu z₀ y₁ u₀ := nu_nonneg _ _ _
   have h28 : exp (-28 * P.llN ^ 2) ≤ 1 := by
-    rw [exp_le_one_iff]; nlinarith [sq_nonneg P.llN]
+    rw [exp_le_one_iff]; linarith only [sq_nonneg P.llN]
   -- `ν̄ ≤ 2ν`
   have hnb : nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ ≤ 2 * nu z₀ y₁ u₀ := by
     have h1 := (abs_le.1 hc).2
