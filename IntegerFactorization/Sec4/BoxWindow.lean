@@ -186,7 +186,6 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
         (Rmin : ℝ) / ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n) +
           1 / (2 * ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n)) := by
       field_simp
-      ring
     rw [h2]
     have : 0 ≤ 1 / (2 * ((W₀ : ℝ) * ((max |a| |b| : ℤ) : ℝ) ^ n)) := (one_div_pos.2 hD2pos).le
     linarith
@@ -299,7 +298,7 @@ theorem dirF_sum (n : ℕ) (α β : ℤ) (qq : ℕ → ℤ) (x y : ℤ) :
         (if i < n + 1 then α * qq i else 0) * x ^ i * y ^ (n + 1 - i) := by
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
-  rw [e1, hA, hB]
-  simp only [sub_mul, Finset.mul_sum]
+  rw [e1, hA, hB, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
 end IntegerFactorization
