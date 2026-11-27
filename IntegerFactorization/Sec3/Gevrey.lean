@@ -262,7 +262,7 @@ theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
   have hlow : ∀ x ∈ Icc (-1 / 2 : ℝ) (1 / 2), exp (-4) ≤ phi0 x := by
     intro x hx
     have h2 : expNegInvGlue (1 / 2) = exp (-2) := by
-      simp only [expNegInvGlue, show ¬ ((1 / 2 : ℝ) ≤ 0) by norm_num, if_false]
+      simp only [expNegInvGlue, show ¬ ((1 / 2 : ℝ) ≤ 0) by norm_num, ite_false]
       norm_num
     have hA : exp (-2) ≤ expNegInvGlue (1 + x) := h2 ▸ expNegInvGlue.monotone (by linarith [hx.1])
     have hB : exp (-2) ≤ expNegInvGlue (1 - x) := h2 ▸ expNegInvGlue.monotone (by linarith [hx.2])
@@ -1027,7 +1027,7 @@ theorem numeric_tail (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 /
     rw [← integral_indicator hmeas]
     have : (fun t => {t : ℝ | T < |t|}.indicator (fun t => g |t|) t) =
         fun t => (Ioi T).indicator g |t| := by
-      funext t; simp only [indicator, mem_setOf_eq, mem_Ioi]
+      funext t; simp only [indicator, mem_ofPred_eq, mem_Ioi]
     rw [this, integral_comp_abs (f := (Ioi T).indicator g),
       setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hT0]
   have he6 : exp 6 ≤ 625 := by

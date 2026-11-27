@@ -37,6 +37,13 @@ theorem e_ge_27 : (2.7 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
 
 theorem half_lt_log2 : (1 / 2 : ℝ) < log 2 := by linarith only [log_two_gt_d9]
 
+/-- `exp x ≤ 1 + 2x` for `0 ≤ x ≤ 1/2`. -/
+theorem exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
+  have := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
+  refine this.trans ?_
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith only [h0, h1]
+
 namespace Params
 
 variable {P : Params}

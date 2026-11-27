@@ -173,7 +173,7 @@ theorem coeff_dvd_of_mk_eq (f : ℤ[X]) (hf : f.Monic) (g h : ℤ[X]) (hg : g.de
   rw [AdjoinRoot.mk_eq_mk] at h1
   have h2 : g %ₘ f = (C q * h) %ₘ f := modByMonic_eq_of_dvd_sub hf h1
   rw [(modByMonic_eq_self_iff hf).2 hg, ← smul_eq_C_mul, smul_modByMonic] at h2
-  rw [h2, Polynomial.coeff_smul, smul_eq_mul]
+  rw [h2, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   exact dvd_mul_right _ _
 
 /-- **Lemma 5.2, exact recovery.** Let `f` be monic over `ℤ`, `I = (3) ⊆ ℤ[X]/(f)` maximal (as

@@ -456,7 +456,7 @@ theorem exists_lll_basis (N m : ℤ) (hN : 0 < N) (hn : 0 < n) :
   have hB0li := real_li_of_lattice_basis N m hN hn B0 hB0mem hB0span hB0ind
   let bz : ℕ → Fin n → ℤ := fun i => if h : i < n then B0 ⟨i, h⟩ else 0
   have hbz : ∀ i : Fin n, bz i = B0 i := fun i => by
-    simp only [bz]; rw [dif_pos i.2]
+    simp only [bz]; rw [dite_eq_left i.2]
   have hP : LLL.Pos n bz := by
     refine LLL.Pos_of_li ?_
     have e : (fun i : Fin n => LLL.bR bz i) = fun i =>
@@ -473,7 +473,7 @@ theorem exists_lll_basis (N m : ℤ) (hN : 0 < N) (hn : 0 < n) :
     apply Submodule.span_le.2
     rintro x ⟨i, hi, rfl⟩
     have hi' : i < n := hi
-    have : bz i = B0 ⟨i, hi'⟩ := by simp only [bz]; rw [dif_pos hi']
+    have : bz i = B0 ⟨i, hi'⟩ := by simp only [bz]; rw [dite_eq_left hi']
     rw [this]
     exact (b0 ⟨i, hi'⟩).2
   have hΛle : Λ ≤ LLL.latt n bz := by
@@ -705,7 +705,7 @@ theorem box_real_ineq (d : ℕ) (hd : 2 ≤ d) (η Wm N M0 cnt : ℝ) (w : Fin d
       le_trans (mul_le_mul_of_nonneg_left hb (pow_nonneg (by linarith) _)) h2
     have hp2 : (1 + y) ^ d ≤ 1 + 8 / 3 * (d * y) := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       have hx0 : 0 ≤ (d : ℝ) * y := mul_nonneg (by linarith) hy0
       have h3 := mul_pos (sub_pos.2 hcon) (by linarith : (0 : ℝ) < 1 - d * y)
       nlinarith [mul_nonneg hx0 (by linarith : (0 : ℝ) ≤ 5 - 8 * (d * y))]
@@ -728,8 +728,8 @@ theorem box_real_ineq (d : ℕ) (hd : 2 ≤ d) (η Wm N M0 cnt : ℝ) (w : Fin d
 `(M₀/N)(1 − 6d₀η/W_min) ≤ |L_{d₀,N}(r_N) ∩ B₀| ≤ (M₀/N)(1 + 16d₀η/(3W_min))`. -/
 theorem prop22_box (N G g₀ g₁ m : ℤ) (d₀ : ℕ) (hN : 3 ≤ N) (hd : 2 ≤ d₀) (hG : 2 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
-    (hcopN : IsCoprime g₁ N) (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (d₀ - 1))
-    (A Bd : Fin d₀ → ℤ) (hAB : ∀ i, A i < Bd i) (rN : ℤ) :
+    (_hcopN : IsCoprime g₁ N) (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (d₀ - 1))
+    (A Bd : Fin d₀ → ℤ) (_hAB : ∀ i, A i < Bd i) (rN : ℤ) :
     let η : ℝ := d₀ * 2 ^ (((d₀ : ℝ) + 1) / 2) * G
     let Wmin : ℤ := univ.inf' (univ_nonempty_iff.2 ⟨⟨0, by omega⟩⟩) fun i => Bd i - A i
     let M₀ : ℤ := ∏ i, (Bd i - A i + 1)

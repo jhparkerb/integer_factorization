@@ -15,7 +15,6 @@ import Mathlib.Tactic.ENatToNat
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
-import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Lattice2
 import IntegerFactorization.Prop23Comb
 import IntegerFactorization.Dixon
@@ -104,8 +103,8 @@ theorem count_square_products {ι : Type*} [DecidableEq ι] (Q : Finset ι) (pr 
     simp only [addChar_map_sum] at this
     rw [this]
     by_cases h : ∑ i ∈ U, x i = 0
-    · rw [if_pos h, if_pos ((hsumx U).1 h)]; simp
-    · rw [if_neg h, if_neg (fun h' => h ((hsumx U).2 h'))]; simp
+    · rw [ite_eq_left h, ite_eq_left ((hsumx U).1 h)]; simp
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h ((hsumx U).2 h'))]; simp
   have hcountZ : ((Fintype.card α * A : ℕ) : ℤ) =
       ∑ ψ : AddChar α ℂ, (∑ U ∈ Q.powersetCard (2 * r), ∏ i ∈ U, w ψ i : ℤ) := by
     exact_mod_cast hcount
@@ -217,7 +216,7 @@ def unitOf (N : ℕ) (p : ℕ) : (ZMod N)ˣ :=
 
 omit [NeZero N] in
 theorem coe_unitOf {p : ℕ} (h : p.Coprime N) : ((unitOf N p : (ZMod N)ˣ) : ZMod N) = p := by
-  rw [unitOf, dif_pos h, ZMod.coe_unitOfCoprime]
+  rw [unitOf, dite_eq_left h, ZMod.coe_unitOfCoprime]
 
 omit [NeZero N] in
 theorem coe_prod_unitOf (A : Finset ℕ) (h : ∀ p ∈ A, p.Coprime N) :

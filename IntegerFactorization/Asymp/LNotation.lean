@@ -166,7 +166,7 @@ theorem LeL13.max {f g : ℕ → ℝ≥0∞} {c : ℝ} (hf : LeL13 f c) (hg : Le
   filter_upwards [hf ε hε, hg ε hε] with N h1 h2
   exact max_le h1 h2
 
-theorem LeL13.add {f g : ℕ → ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (hf : LeL13 f c) (hg : LeL13 g c) :
+theorem LeL13.add {f g : ℕ → ℝ≥0∞} {c : ℝ} (_hc : 0 ≤ c) (hf : LeL13 f c) (hg : LeL13 g c) :
     LeL13 (fun N => f N + g N) c := by
   intro ε hε
   filter_upwards [hf (ε / 2) (by linarith), hg (ε / 2) (by linarith),

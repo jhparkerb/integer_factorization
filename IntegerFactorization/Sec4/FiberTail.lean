@@ -42,7 +42,7 @@ theorem αLap_mul_W (hW : 0 < C.P.W) : C.αLap * C.P.W = C.P.Λ0 := by
 theorem GLap_ge {c : C.Vec} (hc : c ∈ C.Bt) {L : ℝ} (h : (C.l1 c : ℝ) ≤ L) :
     exp (-C.αLap * L) ≤ C.GLap c := by
   unfold GLap
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   apply exp_le_exp.2
   have := C.αLap_nonneg
   nlinarith
@@ -50,7 +50,7 @@ theorem GLap_ge {c : C.Vec} (hc : c ∈ C.Bt) {L : ℝ} (h : (C.l1 c : ℝ) ≤ 
 theorem GLap_le_of_not_mid (hW : 0 < C.P.W) {c : C.Vec} (hc : c ∈ C.Bt) (hm : c ∉ C.Bmid) :
     C.GLap c ≤ exp (-(C.P.Λ0 : ℝ) / 2) := by
   unfold GLap
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   apply exp_le_exp.2
   have h2 : C.P.W < 2 * C.l1 c := by
     by_contra h

@@ -53,7 +53,7 @@ variable (𝔭 : Ideal (monoOrder θ)) [h𝔭 : 𝔭.IsPrime]
 
 instance : Ring.DimensionLEOne (Localization.AtPrime 𝔭) :=
   Ring.DimensionLEOne.localization (Localization.AtPrime 𝔭) (M := 𝔭.primeCompl)
-    (fun x hx => mem_nonZeroDivisors_of_ne_zero (fun h => hx (h ▸ 𝔭.zero_mem)))
+    (fun _x hx => mem_nonZeroDivisors_of_ne_zero (fun h => hx (h ▸ 𝔭.zero_mem)))
 
 instance : Ring.KrullDimLE 1 (Localization.AtPrime 𝔭) :=
   .mk₁' fun _ hI hI' ↦ hI'.isMaximal hI
@@ -90,7 +90,7 @@ theorem lenK_eq {x : K} {a b : monoOrder θ} (ha : a ≠ 0) (hb : b ≠ 0)
   have hex : ∃ ab : monoOrder θ × monoOrder θ, ab.1 ≠ 0 ∧ ab.2 ≠ 0 ∧
       x = ((ab.1 : 𝓞 K) : K) / ((ab.2 : 𝓞 K) : K) := ⟨(a, b), ha, hb, hx⟩
   unfold lenK
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   obtain ⟨ha', hb', hx'⟩ := hex.choose_spec
   set a' := hex.choose.1
   set b' := hex.choose.2
@@ -182,7 +182,7 @@ theorem lenK_mul (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (𝔭
   push_cast; ring
 
 /-- **P2.5(1)**, `lenK(1) = 0`. -/
-theorem lenK_one (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (𝔭 : Ideal (monoOrder θ))
+theorem lenK_one (θ : 𝓞 K) (_hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (𝔭 : Ideal (monoOrder θ))
     (h𝔭 : 𝔭.IsMaximal) : lenK θ 𝔭 h𝔭.isPrime 1 = 0 := by
   have := h𝔭.isPrime
   rw [lenK_eq θ 𝔭 (a := 1) (b := 1) one_ne_zero one_ne_zero (by simp)]

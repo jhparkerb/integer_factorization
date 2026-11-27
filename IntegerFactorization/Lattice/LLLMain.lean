@@ -44,7 +44,7 @@ theorem entry_sq_le (hB : 1 ≤ B0) (hI : Inv n B0 c) {j : ℕ} (hj : j < n) (s 
 
 theorem abs_le_of_sq_le_nat {x : ℤ} {X : ℕ} (h : ((x : ℝ)) ^ 2 ≤ X) : |x| ≤ X := by
   by_contra hc
-  push_neg at hc
+  push Not at hc
   have h1 : (X : ℝ) < |(x : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast hc
   have h2 : (X : ℝ) ^ 2 < |(x : ℝ)| ^ 2 := by
     exact pow_lt_pow_left₀ h1 (by positivity) (by norm_num)
@@ -118,7 +118,7 @@ theorem Uz_le (hB : 1 ≤ B0) (hI : Inv n B0 c) {j i l : ℕ} (hj : j < n) (hi :
           mul_le_mul hd hn (by positivity) (by positivity)
   exact_mod_cast this
 
-theorem ZL_ge (hB : 1 ≤ B0) : B0 ^ n * (XbN n B0 + 1) ≤ ZL n m B0 := by
+theorem ZL_ge (_hB : 1 ≤ B0) : B0 ^ n * (XbN n B0 + 1) ≤ ZL n m B0 := by
   unfold ZL
   have h1 : B0 ^ n * (XbN n B0 + 1) ≤ 2 * B0 ^ n * (XbN n B0 + 1) := by
     have : 2 * B0 ^ n * (XbN n B0 + 1) = 2 * (B0 ^ n * (XbN n B0 + 1)) := by ring
@@ -280,7 +280,7 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
     rcases h4 with h4 | h4 <;> rw [h4] <;> simp [encB_length] <;> nlinarith
   have hsc1 : fr1.sc = setPad [(n : ℤ), (m : ℤ)] 16 0 0 := rfl
   have hA2 : fr2.getAr 0 = encB n m c0 := by
-    simp only [fr2, Frame.getAr_setAr, if_neg (by norm_num : (0 : ℕ) ≠ 1)]; rfl
+    simp only [fr2, Frame.getAr_setAr, ite_eq_right (by norm_num : (0 : ℕ) ≠ 1)]; rfl
   have hB2 : Base n m Z fr2 := by
     refine ⟨by simp [fr2, fr1, fr0, Frame.setAr, Frame.setSc, length_setPad],
       by simp [fr2, fr1, fr0, Frame.setAr, Frame.setSc, length_setPad],

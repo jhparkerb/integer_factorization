@@ -846,7 +846,7 @@ variable {P : Params}
 open Classical in
 /-- Condition (i) fails at `t` for at most `1 + 9E_q²/(q M_wed)` points of `A₀`. -/
 theorem condI_fail_card {D : AncestorData} (t : Fin D.r) (hq : 0 < D.q) (hM : 72 ≤ P.Mwed)
-    (ha1 : 1 ≤ (D.astar t).1) (hb1 : 1 ≤ (D.astar t).2) :
+    (_ha1 : 1 ≤ (D.astar t).1) (hb1 : 1 ≤ (D.astar t).2) :
     ((((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondI D t w).card : ℕ) : ℝ) ≤
       1 + 9 * (P.Efun D.q : ℝ) ^ 2 / (D.q * P.Mwed) := by
   have hq' : (0 : ℝ) < D.q := by exact_mod_cast hq
@@ -968,7 +968,7 @@ def PowerfulNat (s : ℕ) : Prop := ∀ p : ℕ, p.Prime → p ∣ s → p ^ 2 �
 /-- Every powerful `s > 0` is `a³c²`. -/
 theorem powerful_decomp {s : ℕ} (hs : 0 < s) (h : PowerfulNat s) :
     ∃ a c : ℕ, 0 < a ∧ 0 < c ∧ s = a ^ 3 * c ^ 2 := by
-  obtain ⟨a, b, hab, hsqf⟩ := Nat.sq_mul_squarefree s
+  obtain ⟨b, a, hab, hsqf⟩ := exists_sq_mul_squarefree s
   have ha : a ≠ 0 := by rintro rfl; simp at hab; omega
   have hb : b ≠ 0 := by rintro rfl; simp at hab; omega
   have hpb : ∀ p, p.Prime → p ∣ a → p ∣ b := by
@@ -1006,7 +1006,7 @@ theorem key_ineq {x y : ℝ} (hx : 0 < x) (hxy : x < y) (h : y ^ 2 = x ^ 2 + 1) 
     nlinarith [mul_nonneg (sub_nonneg.2 hxy.le) (by linarith : (0 : ℝ) ≤ 2 * y + x)]
   have hnum : 0 ≤ 2 * y ^ 3 - 2 * x * y ^ 2 - x := by
     by_contra hneg
-    push_neg at hneg
+    push Not at hneg
     have := mul_neg_of_neg_of_pos hneg (by linarith : (0 : ℝ) < x + y)
     linarith
   have : 0 ≤ (2 * y ^ 3 - 2 * x * y ^ 2 - x) / (x * y ^ 3) :=
@@ -1257,7 +1257,7 @@ theorem powerful_inv_sum_le (K X : ℕ) (hK : 1 ≤ K) :
     have hK' : K < s := (Finset.mem_Ioc.1 (Finset.mem_filter.1 hs).1).1
     unfold invTerm
     dsimp only
-    rw [if_pos (by rw [← hsac s hs]; exact hK'), ← hsac s hs]
+    rw [ite_eq_left (by rw [← hsac s hs]; exact hK'), ← hsac s hs]
   rw [e1, ← Finset.sum_image hinj]
   have e2 : ∑ p ∈ Finset.Icc 1 (n + 1) ×ˢ Finset.Icc 1 (n + 1), invTerm K p =
       ∑ a' ∈ Finset.Icc 1 (n + 1), ∑ c' ∈ Finset.Icc 1 (n + 1), invTerm K (a', c') :=
@@ -1298,7 +1298,7 @@ theorem exists_prefix_prod_gt {ι : Type*} [DecidableEq ι] (T : Finset ι) (w :
     by_cases hs : K < ∏ i ∈ s, w i
     · obtain ⟨U, hU, h1, h2⟩ := ih (fun i hi => hw i (Finset.mem_insert_of_mem hi)) hs
       exact ⟨U, hU.trans (Finset.subset_insert _ _), h1, h2⟩
-    · push_neg at hs
+    · push Not at hs
       refine ⟨insert a s, Finset.Subset.refl _, ?_, ?_⟩
       · rw [Finset.prod_insert ha]; exact h
       · rw [Finset.prod_insert ha]
@@ -1367,7 +1367,7 @@ theorem Params.H0_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   rw [hsq]; nlinarith
 
 /-- Pure real core of step (iii′). -/
-theorem stepIII_real {r u A Q K H S T : ℝ} (hu : 0 < u) (hr : 0 ≤ r) (hA : 0 ≤ A) (hQ0 : 0 ≤ Q)
+theorem stepIII_real {r u A Q K H S T : ℝ} (hu : 0 < u) (hr : 0 ≤ r) (_hA : 0 ≤ A) (hQ0 : 0 ≤ Q)
     (hQ : Q ≤ 110 * A) (hS : 275 * r * u ≤ S) (hSK : S ≤ Real.sqrt K) (hs : 0 < Real.sqrt K)
     (hT : Real.sqrt (K * H) ≤ T) (hAT : 6 * r * u * T ≤ A) :
     r * (3 * Real.sqrt (K * H) + 5 / 4 * Q / Real.sqrt K) ≤ u⁻¹ * A := by
@@ -1517,7 +1517,7 @@ theorem condIII_prefix : EvParams fun P =>
     have : (1 : ℝ) ≤ P.K0 := by nlinarith
     exact_mod_cast this
   unfold Params.CondIII at hnot
-  push_neg at hnot
+  push Not at hnot
   have hTmem : ∀ p ∈ (D.Δ' t w).primeFactors.filter
       (fun p => p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p),
       p.Prime ∧ p ^ 2 ≤ P.H0 ∧ 2 ≤ (D.Δ' t w).factorization p := by
@@ -2086,7 +2086,7 @@ theorem condII_small_part (n Y K0 H0 Kth : ℕ) (eH : ℕ → ℕ) (hn : n ≠ 0
     · have hd : p ^ g.factorization p ∣ n := (Nat.ordProj_dvd g p).trans hgn
       exact (hpp.pow_dvd_iff_le_factorization hn).1 hd
     · by_contra hlt
-      push_neg at hlt
+      push Not at hlt
       exact h2 p hpp hpY hpK ((hpp.pow_dvd_iff_le_factorization hn).2 hlt)
   have hsplit : g = (∏ p ∈ g.primeFactors.filter (fun p => 2 ≤ g.factorization p),
       p ^ g.factorization p) *
@@ -2182,7 +2182,7 @@ theorem Ranc_ne_zero (D : AncestorData) (hinj : Function.Injective D.astar)
   unfold AncestorData.Ranc
   refine Finset.prod_ne_zero_iff.2 fun t₁ _ => Finset.prod_ne_zero_iff.2 fun t₂ _ => ?_
   by_cases h : t₁ < t₂
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     intro h0
     have hz := Int.natAbs_eq_zero.1 h0
     obtain ⟨a1, a2, a3⟩ := hast t₁
@@ -2190,7 +2190,7 @@ theorem Ranc_ne_zero (D : AncestorData) (hinj : Function.Injective D.astar)
     have heq := eq_of_cross_eq_zero (w := D.astar t₁) (w' := D.astar t₂) (by linarith)
       (by linarith) (by linarith) (by linarith) a3 b3 (by linarith)
     exact (ne_of_lt h) (hinj heq)
-  · rw [if_neg h]; exact one_ne_zero
+  · rw [ite_eq_right h]; exact one_ne_zero
 
 end Params
 
@@ -2572,7 +2572,7 @@ theorem condII_fail_card_le : EvParams fun P =>
     intro p hp
     have hlt : P.H0 < p ^ (P.eH0 p + 1) := by
       by_contra hle
-      push_neg at hle
+      push Not at hle
       have h1 : P.eH0 p + 1 ≤ P.H0 := le_trans (Nat.lt_pow_self hp.one_lt).le hle
       have h2 : P.eH0 p + 1 ≤ P.eH0 p := by
         show P.eH0 p + 1 ≤ Nat.findGreatest (fun e => p ^ e ≤ P.H0) P.H0
@@ -2687,7 +2687,7 @@ theorem condII_fail_card_le : EvParams fun P =>
         hIIIt hM
       · intro p hp hpY hpn
         by_contra hlt
-        push_neg at hlt
+        push Not at hlt
         exact hE1 ⟨p, hp, hpY, hlt, hpn⟩
       · intro p hp hpY hpK hdvd
         exact hE2 ⟨p, hp, hpY, hpK, hdvd⟩
@@ -2841,7 +2841,7 @@ theorem AncestorData.dvd_Ranc_aux (D : AncestorData) {w : ℤ × ℤ} (hw : Int.
       rw [this]; exact dvd_sub (dvd_mul_of_dvd_right d1 _) (dvd_mul_of_dvd_right d2 _)
     have a1 : (p : ℤ) ∣ w.1 := (hpz.dvd_or_dvd e1).resolve_right hX
     have a2 : (p : ℤ) ∣ w.2 := (hpz.dvd_or_dvd e2).resolve_right hX
-    exact hpz.not_unit ((Int.isCoprime_iff_gcd_eq_one.2 hw).isUnit_of_dvd' a1 a2)
+    exact hpz.not_isUnit ((Int.isCoprime_iff_gcd_eq_one.2 hw).isUnit_of_dvd' a1 a2)
   have hX' : p ∣ ((D.astar t₁).2 * (D.astar t₂).1 -
       (D.astar t₁).1 * (D.astar t₂).2).natAbs := Int.natCast_dvd.1 hX
   have hmem : (if t₁ < t₂ then ((D.astar t₁).2 * (D.astar t₂).1 -
@@ -2850,7 +2850,7 @@ theorem AncestorData.dvd_Ranc_aux (D : AncestorData) {w : ℤ × ℤ} (hw : Int.
     refine dvd_trans ?_ (Finset.dvd_prod_of_mem _ (Finset.mem_univ t₁))
     exact Finset.dvd_prod_of_mem (fun t₂ => if t₁ < t₂ then ((D.astar t₁).2 * (D.astar t₂).1 -
       (D.astar t₁).1 * (D.astar t₂).2).natAbs else 1) (Finset.mem_univ t₂)
-  rw [if_pos hlt] at hmem
+  rw [ite_eq_left hlt] at hmem
   exact hX'.trans hmem
 
 /-- Pure number theory behind classes (a)–(c) of the `f♭ ≤ H₀` argument (PDF pp. 27–28):
@@ -2915,18 +2915,18 @@ theorem prod_gcd_le_core {r : ℕ} (F : ℕ) (hF : F ≠ 0) (Δ : Fin r → ℕ)
         have e1 : ¬ ((g t).factorization p = 1 ∧ ∃ t', t' ≠ t ∧ p ∣ Δ t') := fun h => h3 h.1
         have e2 : ¬ ((g t).factorization p = 1 ∧ ∀ t', t' ≠ t → ¬ p ∣ Δ t') :=
           fun h => h3 h.1
-        rw [if_pos h2, if_neg e1, if_neg e2]; simp
+        rw [ite_eq_left h2, ite_eq_right e1, ite_eq_right e2]; simp
       · have h3 : (g t).factorization p = 1 := by omega
-        rw [if_neg h2]
+        rw [ite_eq_right h2]
         by_cases hex : ∃ t', t' ≠ t ∧ p ∣ Δ t'
         · have hnc : ¬ ((g t).factorization p = 1 ∧ ∀ t', t' ≠ t → ¬ p ∣ Δ t') := by
             intro h; obtain ⟨t', h4, h5⟩ := hex; exact h.2 t' h4 h5
-          rw [if_pos ⟨h3, hex⟩, if_neg hnc]; simp
+          rw [ite_eq_left ⟨h3, hex⟩, ite_eq_right hnc]; simp
         · have hc : ∀ t', t' ≠ t → ¬ p ∣ Δ t' := by
             intro t' h4 h5; exact hex ⟨t', h4, h5⟩
           have hnb : ¬ ((g t).factorization p = 1 ∧ ∃ t', t' ≠ t ∧ p ∣ Δ t') :=
             fun h => hex h.2
-          rw [if_neg hnb, if_pos ⟨h3, hc⟩]; simp
+          rw [ite_eq_right hnb, ite_eq_left ⟨h3, hc⟩]; simp
     calc g t = ∏ p ∈ (g t).primeFactors, p ^ (g t).factorization p := h0
       _ = ∏ p ∈ (g t).primeFactors,
           ((if 2 ≤ (g t).factorization p then p ^ (g t).factorization p else 1) *
@@ -3245,7 +3245,7 @@ theorem pow_le_exp_aux {ℓ Λ : ℝ} (hℓ : (10 : ℝ) ^ 9 ≤ ℓ) (hΛ : exp
     have hlogV : log (V : ℝ) ≤ lam := by rw [hlam]; exact log_le_log hV0 hV
     have hclaim : (k : ℝ) * lam ≤ 1 / 100 * Λ := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       have hy0 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
       have hyk : Λ < 100 * (((k : ℝ) + 1) * lam) := by nlinarith [hlam0, hcon]
       -- Stirling-type bound `y log y ≤ y + 9Λ`
@@ -3282,7 +3282,7 @@ theorem pow_le_exp_aux {ℓ Λ : ℝ} (hℓ : (10 : ℝ) ^ 9 ≤ ℓ) (hΛ : exp
       have hs0 := Real.sqrt_nonneg ℓ
       have hs : (31622 : ℝ) ≤ Real.sqrt ℓ := by
         by_contra hlt
-        push_neg at hlt
+        push Not at hlt
         nlinarith
       have hbig : 1000 * lam + 1 ≤ ℓ / 3 := by
         nlinarith [mul_le_mul_of_nonneg_right hs hs0]
@@ -3324,14 +3324,14 @@ theorem exists_pow_dvd_of_prod {ι : Type*} [Fintype ι] [Nonempty ι] (T : ι �
     ∃ i, p ^ ((α + Fintype.card ι - 1) / Fintype.card ι) ∣ T i := by
   classical
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hn0 : 0 < Fintype.card ι := Fintype.card_pos
   obtain ⟨e, he⟩ : ∃ e, e = (α + Fintype.card ι - 1) / Fintype.card ι := ⟨_, rfl⟩
   rw [← he] at hcon
   have hlt : ∀ i, (T i).factorization p < e := by
     intro i
     by_contra h
-    push_neg at h
+    push Not at h
     exact hcon i ((hp.pow_dvd_iff_le_factorization (hT i)).2 h)
   have hprod0 : (∏ i, T i) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ => hT i
   have h1 : α ≤ (∏ i, T i).factorization p := (hp.pow_dvd_iff_le_factorization hprod0).1 hα
@@ -3636,7 +3636,7 @@ theorem flat_large_per_f : EvParams fun P =>
     rw [this]
     nlinarith [sq_nonneg (log (log (P.N : ℝ)))]
   · -- all prime powers are `≤ H₀`: a prefix `f♭₀ ∈ (H₀, H₀²]`
-    push_neg at hbig1
+    push Not at hbig1
     have hw : ∀ p ∈ (Params.fpp f).primeFactors,
         p ^ (((Params.fpp f).factorization p + (D.r + 1) - 1) / (D.r + 1)) ≤ P.H0 := hbig1
     have hFb' : P.H0 < ∏ p ∈ (Params.fpp f).primeFactors,
@@ -4272,7 +4272,7 @@ theorem lemma_3_6_4_A0clean (hC : ClassicalInputs) : EvParams fun P =>
   linarith
 
 /-- Pure real core of the wedge count. -/
-theorem wedge_real {T L15 L' A C L399 : ℝ} (hL15 : 0 < L15) (hT0 : 0 ≤ T)
+theorem wedge_real {T L15 L' A C L399 : ℝ} (hL15 : 0 < L15) (_hT0 : 0 ≤ T)
     (hTL : T * L15 ≤ 110 * A) (hA : L399 ≤ A) (h1 : 8 ≤ L' * L399) (h2 : 3200 ≤ L' * L15)
     (hL' : 0 < L') (hC : A / 2 ≤ C) (hA0 : 0 ≤ A) : 1 + 32 / 9 * T ≤ 1 / 2 * L' * C := by
   have hone : 1 ≤ L' * A / 8 := by

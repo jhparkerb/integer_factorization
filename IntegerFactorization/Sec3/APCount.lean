@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec3.RepCount
+import IntegerFactorization.Sec3.Weight
 
 /-!
 # Counting `w` along an arithmetic progression (proof of L3.5(4)(b), PDF p. 23)
@@ -70,7 +70,7 @@ def goodT (y u' P' m z R : ℕ) : Finset ℤ :=
   (Icc (-(R : ℤ)) R).filter fun t =>
     (P' : ℤ) ∣ (z : ℤ) + m * t ∧ (y : ℤ) ^ (u' + 1) * P' ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
 
-theorem goodT_card (y u' P' m z R : ℕ) (hP : 0 < P') (hm : 1 ≤ m) (hz : 0 < z)
+theorem goodT_card (y u' P' m z R : ℕ) (hP : 0 < P') (_hm : 1 ≤ m) (hz : 0 < z)
     (hp : ∀ p : ℕ, p.Prime → p ∣ P' → ¬ (p ∣ m ∧ p ∣ z)) (hH : 4 * m * R ≤ z)
     (hcap : 3 * (z : ℝ) ≤ R * ((y : ℝ) / 2) ^ (u' + 1)) :
     ((goodT y u' P' m z R).card : ℝ) ≤ 4 * R / P' := by
@@ -164,7 +164,7 @@ theorem head_ineq (hu : u' ≤ N0) {n : ℕ} {x : ℕ × (Fin N0 → ℕ)} (hx :
   have hp : ∀ i : Fin u', y ≤ 2 * x.2 (idx1 hu i) := fun i => (mem_primes.1 (h2 _)).2.1.le
   have : y ^ u' ≤ 2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i) := by
     calc y ^ u' = ∏ _i : Fin u', y := by simp
-      _ ≤ ∏ i : Fin u', (2 * x.2 (idx1 hu i)) := prod_le_prod' fun i _ => hp i
+      _ ≤ ∏ i : Fin u', (2 * x.2 (idx1 hu i)) := prod_le_prod fun i _ => hp i
       _ = 2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i) := by rw [prod_mul_distrib]; simp
   calc y ^ (u' + 1) = y * y ^ u' := pow_succ' _ _
     _ ≤ (2 * x.1) * (2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i)) :=
@@ -284,8 +284,8 @@ theorem sum_weight_AP (y u0 u' m z R : ℕ) (hy : 4 ≤ y) (hu' : u' ≤ 4 * u0 
       · rintro ⟨a, b⟩; exact ⟨Int.natCast_dvd_natCast.1 a, by exact_mod_cast b⟩
     by_cases hc : ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
           (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
-    · rw [if_pos (hiff.2 hc), if_pos hc]
-    · rw [if_neg (fun h => hc (hiff.1 h)), if_neg hc]
+    · rw [ite_eq_left (hiff.2 hc), ite_eq_left hc]
+    · rw [ite_eq_right (fun h => hc (hiff.1 h)), ite_eq_right hc]
   -- step 2: swap the sums
   have h3 : ∀ q ∈ Q, (∑ t ∈ Icc (-(R : ℤ)) R,
       if ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧

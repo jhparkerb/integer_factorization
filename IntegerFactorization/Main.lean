@@ -41,7 +41,7 @@ theorem theorem_1_1_of_classical (hC : ClassicalInputs) : Theorem_1_1 := by
   · -- halting on every coin sequence, in particular with probability one
     have hempty : {ω | K.time N ω = ⊤} = ∅ := by
       ext ω
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       exact fun h => (hM N hN (hH N hN)).1 ω ((hK N ω).1.mp h)
     rw [hempty, measure_empty]
   · -- zero error

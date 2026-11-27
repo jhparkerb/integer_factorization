@@ -131,7 +131,7 @@ theorem assemble_ratio {n X Y S s L L1 L2 : ℝ} (hn : 0 < n) (hX : 0 < X) (hL :
     (hY : X ≤ 2 * n * Y) (hs : s ≤ L1 * X) (hS : n * S ≤ 2 * s + L2 * X)
     (hL1 : L1 ≤ L / 8) (hL2 : L2 ≤ L / 8) : S ≤ L * Y := by
   have hY0 : 0 < Y := by
-    by_contra h; push_neg at h
+    by_contra h; push Not at h
     nlinarith [mul_nonneg hn.le (neg_nonneg.2 h)]
   have h1 : s ≤ L / 8 * X := hs.trans (mul_le_mul_of_nonneg_right hL1 hX.le)
   have h2 : L2 * X ≤ L / 8 * X := mul_le_mul_of_nonneg_right hL2 hX.le
@@ -148,7 +148,7 @@ theorem zero_mem_Bt : (0 : C.Vec) ∈ C.Bt :=
   C.mem_Bt_iff.2 (C.linf_le_iff.2 fun i => by simp)
 
 theorem GLap_pos {c : C.Vec} (hc : c ∈ C.Bt) : 0 < C.GLap c := by
-  unfold GLap; rw [if_pos hc]; exact exp_pos _
+  unfold GLap; rw [ite_eq_left hc]; exact exp_pos _
 
 theorem Z0_nonneg (U : Finset C.Vec) : 0 ≤ C.Z0 U :=
   Finset.sum_nonneg fun c _ => C.GLap_nonneg c
@@ -263,7 +263,7 @@ namespace PolyCtx
 variable (C : PolyCtx)
 
 theorem GLap_of_mem {c : C.Vec} (hc : c ∈ C.Bt) : C.GLap c = exp (-C.αLap * C.l1 c) := by
-  unfold GLap; rw [if_pos hc]
+  unfold GLap; rw [ite_eq_left hc]
 
 theorem sum_Bt_exp (b : ℝ) : ∑ c ∈ C.Bt, exp (-b * (C.l1 c : ℝ)) =
     (∑ x ∈ Finset.Icc (-(C.P.W : ℤ)) C.P.W, exp (-b * (x.natAbs : ℝ))) ^ (C.d + 1) := by
@@ -444,7 +444,7 @@ theorem tail_P0_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
 
 /-! #### Averaging over the `N` cosets of `Λ` by short shifts -/
 
-theorem exp_le_six_fifths {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 10) : exp x ≤ 6 / 5 := by
+theorem exp_le_six_fifths {x : ℝ} (_h0 : 0 ≤ x) (h1 : x ≤ 1 / 10) : exp x ≤ 6 / 5 := by
   have h := add_one_le_exp (-x)
   have h2 : exp x * exp (-x) = 1 := by rw [← exp_add]; simp
   have h3 : 0 < exp x := exp_pos x
@@ -487,7 +487,7 @@ open Classical in
 when `y + v_{poly y} ∈ X` for all `y ∈ Y`. -/
 theorem avg_lower {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α →+ ZMod N)
     (w : α → ℝ) (hw0 : ∀ c, 0 ≤ w c) (r0 : ZMod N) (v : ZMod N → α)
-    (hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
+    (_hv : ∀ t, poly (v t) = r0 - t) (E : ℝ) (hE0 : 0 ≤ E)
     (hE : ∀ y t, w y ≤ E * w (y + v t))
     (X Y : Finset α) (hYX : ∀ y ∈ Y, y + v (poly y) ∈ X) :
     ∑ y ∈ Y, w y ≤ (N : ℝ) * E * ∑ c ∈ X, w c := by
@@ -614,7 +614,7 @@ noncomputable def wLap (c : C.Vec) : ℝ := exp (-C.αLap * (C.l1 c : ℝ))
 theorem wLap_nonneg (c : C.Vec) : 0 ≤ C.wLap c := (exp_pos _).le
 
 theorem Z0_eq_sum_w {U : Finset C.Vec} (hU : U ⊆ C.Bt) : C.Z0 U = ∑ c ∈ U, C.wLap c :=
-  Finset.sum_congr rfl fun c hc => C.GLap_of_mem (hU hc)
+  Finset.sum_congr rfl fun _c hc => C.GLap_of_mem (hU hc)
 
 theorem l1_le_of_bound {v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
     (C.l1 v : ℝ) ≤ (C.d + 1) * η := by
@@ -845,7 +845,7 @@ theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     refine Finset.mem_filter.2 ⟨hcB, ?_⟩
     have : ¬ ((C.linf c : ℝ) + C.P.etaR ≤ C.P.W) := fun h => hcY (Finset.mem_filter.2 ⟨hcB, h⟩)
     have h2 : (C.P.W : ℝ) < 2 * (C.linf c : ℝ) := by
-      push_neg at this
+      push Not at this
       have : (0 : ℝ) ≤ C.linf c := by positivity
       linarith
     exact_mod_cast h2
@@ -1018,7 +1018,7 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
             rwa [sub_add_cancel] at this
           have h2 : C.P.W < C.linf c + ηN := by
             have h3 : (C.P.W : ℝ) < C.linf c + ηN := by
-              push_neg at hcnot; linarith
+              push Not at hcnot; linarith
             exact_mod_cast h3
           have := hlinf_v t
           omega)
@@ -1200,7 +1200,7 @@ theorem lemma_4_2_2_tails : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
   have hN0 : (0 : ℝ) < C.P.N := by exact_mod_cast lt_of_le_of_lt (Nat.zero_le _) hS.N_gt
   have hX := C.Z0_Bt_pos
   have hY : 0 < C.Z0 C.LNBt := by
-    by_contra h; push_neg at h
+    by_contra h; push Not at h
     nlinarith [mul_nonneg hN0.le (neg_nonneg.2 h)]
   -- the set `B̃ \ B̃_core` lies in `{‖·‖₁ > 0.24 W}`
   have hsub1 : C.Bt ∩ (C.Bt \ C.Bcore) ⊆ C.Bt.filter fun c => 24 * C.P.W < 100 * C.l1 c := by
@@ -1281,7 +1281,7 @@ theorem real_core {E Z S ZL SL Zg Zb ZLg ZLb Sg Sb SLg SLb n ε : ℝ}
     (hn : 0 < n) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 5) (hZ : 0 < Z) (hE0 : 0 ≤ E) (hE1 : E ≤ 1)
     (hSE : S = E * Z)
     (hZs : Z = Zg + Zb) (hZLs : ZL = ZLg + ZLb) (hSs : S = Sg + Sb) (hSLs : SL = SLg + SLb)
-    (hZb0 : 0 ≤ Zb) (hZb : Zb ≤ ε * Z) (hSb0 : 0 ≤ Sb) (hSbZb : Sb ≤ Zb)
+    (_hZb0 : 0 ≤ Zb) (hZb : Zb ≤ ε * Z) (hSb0 : 0 ≤ Sb) (hSbZb : Sb ≤ Zb)
     (hSLb0 : 0 ≤ SLb) (hSLbZLb : SLb ≤ ZLb) (hSLg0 : 0 ≤ SLg)
     (g1 : (1 - ε) * Zg ≤ n * ZLg) (g2 : (1 - ε) * Sg ≤ n * SLg) (g3 : n * SLg ≤ (1 + ε) * Sg)
     (hU1 : (1 - ε) * Z ≤ n * ZL) (hU2 : n * ZL ≤ (1 + ε) * Z) :
@@ -1295,7 +1295,7 @@ theorem real_core {E Z S ZL SL Zg Zb ZLg ZLb Sg Sb SLg SLb n ε : ℝ}
     nlinarith
   have hSLb : n * SLb ≤ 3 * ε * Z := (mul_le_mul_of_nonneg_left hSLbZLb hn.le).trans hZLb
   have hZLpos : 0 < ZL := by
-    by_contra h; push_neg at h
+    by_contra h; push Not at h
     have h1 : 0 < (1 - ε) * Z := mul_pos (by linarith) hZ
     nlinarith [mul_nonneg hn.le (neg_nonneg.2 h)]
   have hSg : Sg ≤ S := by linarith

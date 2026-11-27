@@ -56,7 +56,7 @@ theorem integral_H {a b d e1 e2 : ℝ} (ha : 0 < a) (hb : 0 < b) (hd : 0 < d) :
 /-- Upper bound for the Fourier integral by the three ranges. -/
 theorem J_upper {A : Finset ℕ} {w X : ℕ → ℝ} (hw0 : ∀ p ∈ A, 0 ≤ w p)
     (hw1 : ∑ p ∈ A, w p = 1) (hX : ∀ p ∈ A, |X p| ≤ log 2) (hm : ∑ p ∈ A, w p * X p = 0)
-    (hσ : 0 < ∑ p ∈ A, w p * X p ^ 2) {s c T γ : ℝ} {m : ℕ} (hs : 0 < s) (hγ : 0 < γ)
+    (hσ : 0 < ∑ p ∈ A, w p * X p ^ 2) {s c T γ : ℝ} {m : ℕ} (hs : 0 < s) (_hγ : 0 < γ)
     (hγ1 : γ ≤ 1) (hT : 1 ≤ T)
     (hgap : ∀ t : ℝ, 1 ≤ |t| → |t| ≤ T → ‖lawPhi A w X t‖ ≤ 1 - γ / 2) (hm1 : 1 ≤ m) :
     ‖Jint A w X m s c‖ ≤ √(π / ((3 / 10) * (∑ p ∈ A, w p * X p ^ 2) * m)) +
@@ -129,7 +129,7 @@ theorem J_upper {A : Finset ℕ} {w X : ℕ → ℝ} (hw0 : ∀ p ∈ A, 0 ≤ w
   · rw [integral_H ha hb hb4]
 
 
-theorem u_exp_le (u : ℝ) (hu : 0 ≤ u) :
+theorem u_exp_le (u : ℝ) (_hu : 0 ≤ u) :
     u * exp (-(u ^ 2 / 2)) ≤ 1 ∧ u ^ 3 * exp (-(u ^ 2 / 2)) ≤ 8 := by
   have h := Real.quadratic_le_exp_of_nonneg (x := u ^ 2 / 2) (by positivity)
   have hpos := exp_pos (u ^ 2 / 2)

@@ -485,7 +485,7 @@ theorem var_identity {ι : Type*} (P : Finset ι) (q x : ι → ℝ) (m : ℝ)
   ring
 
 theorem char_identity {ι : Type*} (P : Finset ι) (q x : ι → ℝ) (m t : ℝ)
-    (hZ : ∑ p ∈ P, q p ≠ 0) :
+    (_hZ : ∑ p ∈ P, q p ≠ 0) :
     ∑ p ∈ P, (((∑ p ∈ P, q p)⁻¹ * q p : ℝ) : ℂ) * Complex.exp (Complex.I * (t * (x p -
         (m + (∑ p ∈ P, q p)⁻¹ * ∑ p ∈ P, q p * (x p - m))) : ℝ)) =
       Complex.exp (Complex.I * ((-(t * ((∑ p ∈ P, q p)⁻¹ * ∑ p ∈ P, q p * (x p - m)))) : ℝ)) *

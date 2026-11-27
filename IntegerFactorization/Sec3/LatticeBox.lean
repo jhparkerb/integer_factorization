@@ -927,7 +927,7 @@ theorem prod_lower {X Y c u v : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hc : 0 ≤ c
   · nlinarith [mul_nonneg hu hv, mul_le_mul_of_nonneg_right hXc hY]
   by_cases hYc : Y ≤ c
   · nlinarith [mul_nonneg hu hv, mul_le_mul_of_nonneg_right hYc hX]
-  push_neg at hXc hYc
+  push Not at hXc hYc
   have := mul_le_mul h1 h2 (by linarith) hu
   nlinarith
 
@@ -1053,12 +1053,12 @@ theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (h
     exact_mod_cast this
   have hk1pos : 0 < k1 := by
     by_contra hneg
-    push_neg at hneg
+    push Not at hneg
     have : (e : ℤ) * k1 ≤ 0 := mul_nonpos_of_nonneg_of_nonpos he0'.le hneg
     linarith
   have hk2pos : 0 < k2 := by
     by_contra hneg
-    push_neg at hneg
+    push Not at hneg
     have : (e : ℤ) * k2 ≤ 0 := mul_nonpos_of_nonneg_of_nonpos he0'.le hneg
     linarith
   have hne : ((k1, k2) : ℤ × ℤ) ≠ 0 := fun h => by
@@ -1089,7 +1089,7 @@ theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (h
 
 /-- Pure-real numerics for the primitive count. -/
 theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ1 : Λ - 1 ≤ Λh)
-    (hΛ2 : Λh ≤ Λ + 1) (hK : K = exp (2 * Λh) / 8) (hs1 : 1 ≤ s) (hS1 : 1 ≤ S)
+    (_hΛ2 : Λh ≤ Λ + 1) (hK : K = exp (2 * Λh) / 8) (hs1 : 1 ≤ s) (hS1 : 1 ≤ S)
     (hSexp : S ≤ exp (Λh / 2 + 2)) (hEK : K * s / 4 ≤ Er) (hρ : ρ = 2 * s * S)
     (hT0 : K / 8 ≤ T) (hTg : T ≤ g) (hg : g ≤ 2 * Er * S / s)
     (hlE : 1 + lE ≤ exp (0.01 * Λ)) (hlE0 : 0 ≤ 1 + lE) (hK16 : 16 ≤ K) :
@@ -1541,7 +1541,7 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
   have hS1 : (1 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
   have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
   unfold Params.NonSkewed at hns
-  push_neg at hns
+  push Not at hns
   obtain ⟨w, hw0, hwl, hwn⟩ := hns
   have hwn' : (P.Sskew : ℝ) ^ 2 * (nsq w : ℝ) < p := by
     rw [lt_div_iff₀ hS2] at hwn; linarith
@@ -1700,7 +1700,7 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
       linarith
     have hsum : |(w.1 : ℝ)| + |(w.2 : ℝ)| ≤ P.N := by
       by_contra h
-      push_neg at h
+      push Not at h
       have h2 : (P.N : ℝ) ^ 2 < (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 :=
         pow_lt_pow_left₀ h (by linarith) (by norm_num)
       have h3 : (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 ≤ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) := by
