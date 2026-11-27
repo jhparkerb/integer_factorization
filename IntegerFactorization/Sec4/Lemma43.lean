@@ -3948,7 +3948,7 @@ theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     obtain ⟨h1, h2⟩ := h
     have h3 := Int.dvd_gcd h1 h2
     rw [hw'.2.1] at h3
-    exact hpp.one_lt.ne' (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 h3))
+    exact hpp.one_lt.ne' (Nat.dvd_one.1 h3)
   have hcount := prune_count (A := P.block s.1) (B := P.block s.2) (D := (P.G + 1) / P.nG)
     (q := q) (p := p) hqp hpp (a := w.1) (b := w.2)
     (fun x hx y hy hxy => Params.block_diam hx hy hxy)
