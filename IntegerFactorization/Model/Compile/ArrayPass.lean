@@ -186,6 +186,135 @@ theorem pushArr_core (arr : ℕ) (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c 
     · omega
   exact key.mono (fun c' h => h) (by omega) (by omega)
 
+theorem length_flatten_map_encList (L : List (List ℤ)) :
+    ((L.map (encList A)).flatten).length = (L.map Frame.listSize).sum := by
+  induction L with
+  | nil => simp
+  | cons a L ih => simp [length_encList, ih]
+
+theorem cells_padtake_ar_le (L : List (List ℤ)) (x : ℕ) :
+    (((padtake L [] x).map (encList A)).flatten).length ≤ (L.map Frame.listSize).sum + x := by
+  rw [length_flatten_map_encList]
+  unfold padtake
+  simp only [List.map_append, List.sum_append, List.map_replicate, List.sum_replicate,
+    smul_eq_mul]
+  have h1 : (((L.take x).map Frame.listSize).sum) ≤ (L.map Frame.listSize).sum := by
+    calc ((L.take x).map Frame.listSize).sum
+        ≤ ((L.take x).map Frame.listSize).sum + ((L.drop x).map Frame.listSize).sum :=
+          Nat.le_add_right _ _
+      _ = (L.map Frame.listSize).sum := by
+        conv_rhs => rw [← List.take_append_drop x L]
+        simp
+  have h2 : (x - L.length) * Frame.listSize [] ≤ x := by
+    have : Frame.listSize [] = 1 := by simp [Frame.listSize]
+    rw [this]; omega
+  omega
+
+theorem cells_getAr_le (fr : Frame) (arr : ℕ) :
+    ((((fr.getAr arr).map (encInt A)).flatten)).length ≤ fr.size := by
+  rw [length_flatten_map_encInt]
+  have h2 := Frame.listSize_getAr_le fr arr
+  unfold Frame.listSize at h2
+  omega
+
+theorem exists_pushArr_bound (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
+      Sp A code c (Rep A ctx (fr.setAr arr (fr.getAr arr ++ [v])))
+        (C * (fr.size + bitlen v + 1)) (ctx.length + C * (fr.size + bitlen v + 1)) := by
+  refine ⟨pushArrCode' arr, 40 * arr + 140, fun ctx fr v c h => ?_⟩
+  have hc := h.size_eq
+  have hL := cells_padtake_ar_le (A := A) fr.ar arr
+  have hF : (fr.ar.map Frame.listSize).sum ≤ fr.size := by unfold Frame.size; omega
+  have hcs : ((fr.sc.map (encInt A)).flatten).length ≤ fr.size := by
+    have := length_encList A fr.sc
+    simp only [encList, List.length_append, List.length_singleton] at this
+    unfold Frame.size; omega
+  have hcl := cells_getAr_le (A := A) fr arr
+  have hlv : (encInt A v).length = bitlen v + 1 := length_encInt A v
+  have hlen := length_encFrame A fr
+  refine (pushArr_core arr ctx fr v c h).mono (fun c' h => h) ?_ ?_
+  · rw [hlv]
+    nlinarith [Nat.zero_le (arr * fr.size), Nat.zero_le (arr * bitlen v)]
+  · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil,
+      List.append_nil, hlv] at hc
+    nlinarith [Nat.zero_le (arr * fr.size), Nat.zero_le (arr * bitlen v)]
+
+/-- The code of `clear arr`: empty array `arr`. -/
+def clearArrCode' (arr : ℕ) : Code A :=
+  .seq (posAr arr) (.seq (dropUntil .R isEndL) (moveAll (.W 0) .R))
+
+theorem clearArr_core (arr : ℕ) (ctx : List (Sym A)) (fr : Frame) (c : MCfg A)
+    (h : Rep A ctx fr c) :
+    Sp A (clearArrCode' arr) c (Rep A ctx (fr.setAr arr []))
+      (40 * (((fr.sc.map (encInt A)).flatten).length +
+        (((padtake fr.ar [] arr).map (encList A)).flatten).length +
+        ((((fr.getAr arr).map (encInt A)).flatten).length)) + 100)
+      (c.size + arr + 1) := by
+  have hRW : (Stk.R : Stk A) ≠ .W 0 := by simp
+  have hWR : (Stk.W 0 : Stk A) ≠ .R := by simp
+  have hR : c.stk .R = encFrame A fr := h.1
+  have hW : c.stk (.W 0) = [] := h.2.2.2.1 0
+  have hE : c.stk .E = [] := by simpa using h.2.2.1
+  have hpos := posAr_sp arr fr c hR hW
+  set l := fr.getAr arr with hl
+  set tl := ((fr.ar.drop arr).tail.map (encList A)).flatten ++ [Sym.endF] with htl
+  set ys := (l.map (encInt A)).flatten with hys
+  set P := (padtake fr.ar [] arr).map (encList A) with hP
+  set cs := ((fr.sc.map (encInt A)).flatten).length with hcs
+  set L := (P.flatten).length with hL
+  set cl := ys.length with hcl
+  have hlen_sc : (encList A fr.sc).length = cs + 1 := by simp [encList, hcs]
+  have key : Sp A (clearArrCode' arr) c (Rep A ctx (fr.setAr arr []))
+      ((6 * cs + 18 * L + 18) + ((5 * cl + 10) + (5 * (L + (cs + 1)) + 8) + 1) + 1)
+      (max (c.size + arr + 1) (max (c.size + arr + 1) (c.size + arr + 1))) := by
+    refine Sp.seq (T₁ := 6 * cs + 18 * L + 18) (S₁ := c.size + arr + 1)
+      (S₂ := max (c.size + arr + 1) (c.size + arr + 1)) hpos
+      (fun c₁ ⟨t1, h1b⟩ => ?_)
+    have hR1 : c₁.stk .R = (l.map (encInt A)).flatten ++ Sym.endL :: tl := by
+      have hl2 : l = (fr.ar.drop arr).headD [] := by rw [hl, getAr_eq_headD]
+      rw [t1.1, ← hl2]
+      simp [encList, htl]
+    have hdu := dropUntil_sp (.R : Stk A) isEndL ys
+      (fun y hy => (flatten_cell_not_endL l y hy).1) .endL (by simp [isEndL]) tl c₁ hR1
+    refine Sp.seq (T₁ := 5 * cl + 10) (S₁ := c₁.size)
+      (T₂ := 5 * (L + (cs + 1)) + 8)
+      (S₂ := c.size + arr + 1)
+      (hdu.mono (fun c' h => h) le_rfl le_rfl) (fun c₂ ⟨h2a, h2b⟩ => ?_) |>.mono
+      (fun c' h => h) (by omega) (by omega)
+    have t2 := t1.setR h2a
+    have hq4 := moveAll_sp (.W 0) (.R : Stk A) hWR (c₂.stk (.W 0)) c₂ rfl
+    refine hq4.mono (fun c₄ ⟨h4a, h4b⟩ => ?_) ?_ ?_
+    · have t4 := t2.moveWR h4a
+      refine h.ofTri t4 ?_ ?_ ?_
+      · rw [encFrame_setAr, t2.2.1, t2.1]
+        simp [encList, htl, List.tail_drop, hP]
+      · simp
+      · simp [t2.2.2.1, hE]
+    · rw [t2.2.1]
+      simp only [List.length_append, List.length_reverse]
+      omega
+    · omega
+  exact key.mono (fun c' h => h) (by omega) (by omega)
+
+theorem exists_clearArr_bound (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (c : MCfg A), Rep A ctx fr c →
+      Sp A code c (Rep A ctx (fr.setAr arr []))
+        (C * (fr.size + 1)) (ctx.length + C * (fr.size + 1)) := by
+  refine ⟨clearArrCode' arr, 40 * arr + 140, fun ctx fr c h => ?_⟩
+  have hc := h.size_eq
+  have hL := cells_padtake_ar_le (A := A) fr.ar arr
+  have hF : (fr.ar.map Frame.listSize).sum ≤ fr.size := by unfold Frame.size; omega
+  have hcs : ((fr.sc.map (encInt A)).flatten).length ≤ fr.size := by
+    have := length_encList A fr.sc
+    simp only [encList, List.length_append, List.length_singleton] at this
+    unfold Frame.size; omega
+  have hcl := cells_getAr_le (A := A) fr arr
+  have hlen := length_encFrame A fr
+  refine (clearArr_core arr ctx fr c h).mono (fun c' h => h) ?_ ?_
+  · nlinarith [Nat.zero_le (arr * fr.size)]
+  · simp only [List.map_nil, List.flatten_nil, List.length_nil] at hc
+    nlinarith [Nat.zero_le (arr * fr.size)]
+
 end Compile
 
 end IntegerFactorization.Model

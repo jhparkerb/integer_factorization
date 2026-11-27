@@ -2,6 +2,7 @@ import IntegerFactorization.Model.Compile.Basic
 import IntegerFactorization.Model.Compile.SpKit
 import IntegerFactorization.Model.Compile.PassKit
 import IntegerFactorization.Model.Compile.FramePass
+import IntegerFactorization.Model.Compile.ArrayPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -115,7 +116,7 @@ theorem exists_pushArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (Rep A ctx (fr.setAr arr (fr.getAr arr ++ [v])))
         (C * (fr.size + bitlen v + 1)) (ctx.length + C * (fr.size + bitlen v + 1)) := by
-  sorry
+  exact exists_pushArr_bound arr
 
 /-- `pop`: drop the last entry of array `arr`. -/
 theorem exists_popArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -129,7 +130,7 @@ theorem exists_clearArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (c : MCfg A), Rep A ctx fr c →
       Sp A code c (Rep A ctx (fr.setAr arr []))
         (C * (fr.size + 1)) (ctx.length + C * (fr.size + 1)) := by
-  sorry
+  exact exists_clearArr_bound arr
 
 /-- Pop the value of a condition into `flag 0`. -/
 theorem exists_flagCode : ∃ (code : Code A) (C : ℕ),
