@@ -2,6 +2,7 @@ import IntegerFactorization.Sec4.Concentration
 import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Prop24
 import IntegerFactorization.Sec4.Lemma43
+import IntegerFactorization.Sec4.Lemma421
 
 /-!
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes
@@ -1797,8 +1798,8 @@ theorem bx_GH_coeff (D : NodeData) (w₂ : ℤ × ℤ) (n : ℕ) (x : Fin (n + 1
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← mul_assoc, Polynomial.coeff_mul_X_pow']
   by_cases h : (k : ℕ) ≤ i
-  · simp [h, Polynomial.coeff_mul_C]
-  · simp [h]
+  · simp only [h, if_true]; exact Polynomial.coeff_mul_C _ _ _
+  · simp only [h, if_false]
 
 theorem bx_GH_abs_le (D : NodeData) (w₂ : ℤ × ℤ) (n W₀ d : ℕ) (x : Fin (n + 1) → ℤ)
     (hx : ∀ k, |x k| ≤ W₀) (i : ℕ) (hi : i ≤ d) :
@@ -2120,9 +2121,9 @@ theorem bx_box_bounds (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a 
     · have := hR0 Rmin h0
       unfold lcW; exact this
   constructor
-  · have := lc_upper q hq_anti hq_nn hF0 hRmin hAb0 hq0 hup (by linarith)
+  · have := lc_upper q hq_anti hq_nn hF0 hRmin hAb0 hq0 hup (εP := εP) (by linarith)
     linarith
-  · have := lc_lower q hq_anti hq_nn hF0 hRmin hAb0' hlo (by linarith) hsmall
+  · have := lc_lower q hq_anti hq_nn hF0 hRmin hAb0' hlo (εP := εP) (by linarith) hsmall
     linarith
 
 /-! ### Real-number lemmas for the pointwise bounds and their assembly -/
@@ -2550,7 +2551,7 @@ theorem sl_dvd (D : NodeData) {c : C.Vec} (hc : c ∈ C.sl D true) {w : ℤ × �
     (hw : w ∈ C.P.latBoxPrim D.q D.rq) : (D.q : ℤ) ∣ C.f c w.1 w.2 := by
   rw [C.sl_true] at hc
   simp only [PolyCtx.sliceS, Finset.mem_filter] at hc
-  have hlat : InLam D.q D.rq w := (Finset.mem_filter.1 (Finset.mem_filter.1 hw).1).2
+  have hlat : Params.InLam D.q D.rq w := (Finset.mem_filter.1 (Finset.mem_filter.1 hw).1).2
   exact C.f_dvd_of_lat hc.2.2 hlat
 
 /-- Legitimacy of the box shift: membership in `L_s`, the `ℓ^∞` bound and invariance of `f(a₂)`. -/
@@ -2612,19 +2613,19 @@ theorem l1Z_lin_mul (b a : ℤ) (P : Polynomial ℤ) (n : ℕ) (hP : P.natDegree
       ∑ k ∈ Finset.range (n + 1), |P.coeff k| := by
     rw [Finset.sum_range_succ, hP', abs_zero, add_zero]
   unfold l1Z
-  calc ∑ k ∈ Finset.range (n + 2),
-        |((Polynomial.C b * Polynomial.X - Polynomial.C a) * P).coeff k|
-      ≤ ∑ k ∈ Finset.range (n + 2),
+  have h1 : ∑ k ∈ Finset.range (n + 2),
+        |((Polynomial.C b * Polynomial.X - Polynomial.C a) * P).coeff k| ≤
+      ∑ k ∈ Finset.range (n + 2),
         (|b| * |(Polynomial.X * P).coeff k| + |a| * |P.coeff k|) := by
-        refine Finset.sum_le_sum fun k _ => ?_
-        rw [hco k, sub_eq_add_neg]
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_neg, abs_mul, abs_mul]
-    _ = |b| * ∑ k ∈ Finset.range (n + 2), |(Polynomial.X * P).coeff k| +
-        |a| * ∑ k ∈ Finset.range (n + 2), |P.coeff k| := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-    _ = (|b| + |a|) * ∑ k ∈ Finset.range (n + 1), |P.coeff k| := by
-        rw [hXP, hP2]; ring
+    refine Finset.sum_le_sum fun k _ => ?_
+    rw [hco k, sub_eq_add_neg]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_neg, abs_mul, abs_mul]
+  have h2 : ∑ k ∈ Finset.range (n + 2),
+        (|b| * |(Polynomial.X * P).coeff k| + |a| * |P.coeff k|) =
+      (|b| + |a|) * ∑ k ∈ Finset.range (n + 1), |P.coeff k| := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hXP, hP2]; ring
+  exact h1.trans h2.le
 
 theorem l1Z_prod_lin {ι : Type*} [DecidableEq ι] (s : Finset ι) (b a : ι → ℤ) :
     (∏ i ∈ s, (Polynomial.C (b i) * Polynomial.X - Polynomial.C (a i))).natDegree ≤ s.card ∧
@@ -2829,7 +2830,9 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       have e2' : 2 ≤ exp (0.033 * Lb) := by
         have := add_one_le_exp (0.033 * Lb); linarith
       have e3 : 1 ≤ exp (7.2 * Lb) := one_le_exp (by linarith)
-      rw [e1]; nlinarith
+      rw [e1]
+      have := mul_le_mul_of_nonneg_left e2' (exp_pos (7.2 * Lb)).le
+      linarith only [this, e3]
     unfold PolyCtx.boxW0
     linarith
   have hW0pos : (0 : ℝ) < (C.boxW0 D w₂ : ℝ) := lt_of_lt_of_le (exp_pos _) hW0
@@ -2873,7 +2876,7 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       have := mul_le_exp_aux (A := 1000) (t := 0.005 * Lb) (by norm_num) (by linarith)
       linarith
     have hLsq : 18 * Lb ^ 2 ≤ exp (0.01 * Lb) :=
-      calc 18 * Lb ^ 2 ≤ (5 * Lb) * (5 * Lb) := by nlinarith
+      calc 18 * Lb ^ 2 ≤ (5 * Lb) * (5 * Lb) := by nlinarith only [sq_nonneg Lb]
         _ ≤ exp (0.005 * Lb) * exp (0.005 * Lb) := mul_le_mul h5 h5 (by linarith) (exp_pos _).le
         _ = exp (0.01 * Lb) := by rw [← exp_add]; congr 1; ring
     have hnn : 9 * (C.boxN D : ℝ) * ((C.boxN D : ℝ) + 1) ≤ 18 * Lb ^ 2 := by
