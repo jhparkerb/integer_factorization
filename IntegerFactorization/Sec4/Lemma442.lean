@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec4.Lemma441
 import IntegerFactorization.Sec3.Lemma354a
+import IntegerFactorization.Sec6.ShiftCore
 
 /-!
 # Lemma 4.4(2) — level-0 rational roots (`paper.txt:2911–2933, 3080–3128`), item L4.4(2)
@@ -402,72 +403,151 @@ theorem close_alg {a nz ν e e28 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (h2
   have k4 := mul_nonneg he0 hν
   rw [abs_le]; constructor <;> nlinarith
 
+/-- `e^{−31x} ≤ e^{−27x}/100` once `e^{−x} ≤ 1/100`. -/
+theorem exp_31_le {x : ℝ} (hx : 0 ≤ x) (h : exp (-1 * x) ≤ 1 / 100) :
+    exp (-31 * x) ≤ exp (-27 * x) / 100 := by
+  have h3 : exp (-31 * x) = exp (-27 * x) * exp (-4 * x) := by
+    rw [← exp_add]; congr 1; ring
+  have h4 : exp (-4 * x) ≤ 1 / 100 := (exp_le_exp.2 (by linarith)).trans h
+  have := mul_le_mul_of_nonneg_left h4 (exp_pos (-27 * x)).le
+  rw [h3]; linarith
+
+/-- `exp x ≤ 1 + 2y` for `0 ≤ x ≤ y ≤ 1/2`. -/
+theorem exp_le_one_add {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1 / 2) :
+    exp x ≤ 1 + 2 * y := by
+  have h := Real.exp_bound_div_one_sub_of_interval hx (by linarith)
+  have h2 : 1 / (1 - x) ≤ 1 + 2 * x := by
+    rw [div_le_iff₀ (by linarith)]; nlinarith
+  linarith
+
 /-- Pure arithmetic for the non-adjacent pairs. -/
-theorem far_alg {E E1 E2 ν A e e30 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (h30 : 0 ≤ e30)
-    (h30e : e30 ≤ e) (hE : E ≤ (1 + e30) * A * E2 + e30 * ν * E2) (hA : A ≤ (1 + 2 * e) * ν)
-    (hA0 : 0 ≤ A) (hE2 : 0 ≤ E2) (hν : 0 ≤ ν) (hE1 : |E1 - ν| ≤ 2 * e * ν) :
-    E ≤ (1 + 8 * e) * E1 * E2 := by
-  have a1 : (1 + e30) * A ≤ (1 + e) * ((1 + 2 * e) * ν) :=
-    mul_le_mul (by linarith) hA hA0 (by linarith)
-  have a2 := mul_le_mul_of_nonneg_right a1 hE2
-  have a3 := mul_le_mul_of_nonneg_right h30e (mul_nonneg hν hE2)
-  have hE1l : (1 - 2 * e) * ν ≤ E1 := by have := (abs_le.1 hE1).1; linarith
-  have k1 : (1 + 8 * e) * ((1 - 2 * e) * ν) * E2 ≤ (1 + 8 * e) * E1 * E2 :=
+theorem far_alg2 {E E1 E2 ν x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100)
+    (hE : E ≤ (1 + 3 * x) * ν * E2) (hE2 : 0 ≤ E2) (hν : 0 ≤ ν) (hE1 : |E1 - ν| ≤ 2 * x * ν) :
+    E ≤ (1 + 8 * x) * E1 * E2 := by
+  have hE1l : (1 - 2 * x) * ν ≤ E1 := by have := (abs_le.1 hE1).1; linarith
+  have k1 : (1 + 8 * x) * ((1 - 2 * x) * ν) * E2 ≤ (1 + 8 * x) * E1 * E2 :=
     mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hE1l (by linarith)) hE2
-  have hc : (1 + e) * (1 + 2 * e) + e ≤ (1 + 8 * e) * (1 - 2 * e) := by
-    nlinarith [mul_nonneg he0 (sub_nonneg.2 he)]
+  have hc : 1 + 3 * x ≤ (1 + 8 * x) * (1 - 2 * x) := by
+    nlinarith [mul_nonneg hx0 (sub_nonneg.2 hx)]
   have k2 := mul_le_mul_of_nonneg_right hc (mul_nonneg hν hE2)
   nlinarith
 
-/-- Pure arithmetic for the adjacent pairs (`(ln N)^4` bound). -/
-theorem adj_alg {E A E2 ν nz e30 s ℓ lN : ℝ} (he30 : 0 ≤ e30) (he30' : e30 ≤ 1)
-    (hE : E ≤ (1 + e30) * A * E2 + e30 * ν * E2) (hA0 : 0 ≤ A)
-    (hA : A ≤ 20 * s * (((2 : ℕ) : ℝ) + 1) * (3 * (((2 : ℕ) : ℝ) + 1) * ℓ) ^ 2 * nz)
-    (hs0 : 0 ≤ s) (hs : s ≤ lN) (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ lN) (hnz0 : 0 ≤ nz) (hnz : nz ≤ 2 * ν)
-    (hν : 0 ≤ ν) (hE2 : 0 ≤ E2) (hlN : (10 : ℝ) ^ 5 ≤ lN) :
-    E ≤ lN ^ 4 * ν * E2 := by
-  have hA' : A ≤ 4860 * s * ℓ ^ 2 * nz := by
-    have h := hA; push_cast at h; linarith
-  have hlN0 : 0 ≤ lN := by linarith
-  have b1 : s * ℓ ^ 2 ≤ lN * lN ^ 2 :=
-    mul_le_mul hs (pow_le_pow_left₀ hℓ0 hℓ 2) (by positivity) hlN0
-  have b2 : A ≤ 4860 * (lN * lN ^ 2) * (2 * ν) := by
-    have c1 : 4860 * s * ℓ ^ 2 * nz ≤ 4860 * (lN * lN ^ 2) * nz := by
-      nlinarith [mul_le_mul_of_nonneg_right b1 hnz0]
-    have c2 : 4860 * (lN * lN ^ 2) * nz ≤ 4860 * (lN * lN ^ 2) * (2 * ν) :=
-      mul_le_mul_of_nonneg_left hnz (by positivity)
-    linarith
-  have b3 : (1 + e30) * A ≤ 2 * (4860 * (lN * lN ^ 2) * (2 * ν)) := by
-    nlinarith [mul_nonneg (sub_nonneg.2 he30') hA0]
-  have b4 := mul_le_mul_of_nonneg_right b3 hE2
-  have b5 : e30 * ν * E2 ≤ ν * E2 := by
-    nlinarith [mul_le_mul_of_nonneg_right he30' (mul_nonneg hν hE2)]
-  have h3 : 1 ≤ lN ^ 3 := one_le_pow₀ (by linarith)
-  have b6 : 19440 * (lN * lN ^ 2) + 1 ≤ lN ^ 4 := by
-    nlinarith [mul_nonneg (pow_nonneg hlN0 3) (sub_nonneg.2 hlN)]
-  have b7 := mul_le_mul_of_nonneg_right b6 (mul_nonneg hν hE2)
+/-- Relative size of the tail `ε` against `ν₁ E₂` (pair moments). -/
+theorem eps_rel_alg {ε e31 x L ν1 ν2 E2 : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100)
+    (he31 : e31 ≤ x / 100) (he310 : 0 ≤ e31) (hT1 : 100 * ε ≤ e31 * L) (hL : L ≤ ν1 * ν2)
+    (hν1 : 0 ≤ ν1) (hν2 : 0 ≤ ν2) (hE2 : (1 - 2 * x) * ν2 ≤ E2) :
+    ε ≤ x * (ν1 * E2) / 5000 := by
+  have hE20 : 0 ≤ E2 := le_trans (mul_nonneg (by linarith) hν2) hE2
+  have h1 : ν2 ≤ 2 * E2 := by nlinarith [mul_nonneg (sub_nonneg.2 hx) hν2]
+  have h2 : ν1 * ν2 ≤ 2 * (ν1 * E2) := by nlinarith [mul_le_mul_of_nonneg_left h1 hν1]
+  have hQ : 0 ≤ 2 * (ν1 * E2) := by positivity
+  have h3 : 100 * ε ≤ e31 * (2 * (ν1 * E2)) :=
+    hT1.trans (mul_le_mul_of_nonneg_left (hL.trans h2) he310)
+  have h4 := mul_le_mul_of_nonneg_right he31 hQ
   nlinarith
 
-/-- Pure arithmetic for `E_sk^{(0)}`. -/
-theorem esk_alg {E S ℓ T L93 Ls L9 nz ν e30 : ℝ} (he30 : 0 ≤ e30) (he30' : e30 ≤ 1)
-    (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ T) (hL93 : 0 ≤ L93) (hnz0 : 0 ≤ nz) (hν : 0 ≤ ν)
-    (hE : E ≤ (1 + e30) * S + Ls * ν)
-    (hS : S ≤ (3 * (((1 : ℕ) : ℝ) + 1) * ℓ) ^ 1 * L93 * nz) (hnz : nz ≤ 2 * ν)
-    (h1 : 48 * T ^ 1 * L93 ≤ L9) (h2 : 2 * Ls ≤ L9) : E ≤ L9 * ν := by
+/-- Upper bound for non-adjacent pairs from the shift upper bound. -/
+theorem far_up_alg {E Q x e31 ε : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (he31 : e31 ≤ x / 100)
+    (he310 : 0 ≤ e31) (hQ : 0 ≤ Q) (hε : ε ≤ x * Q / 5000) (hε0 : 0 ≤ ε)
+    (hE : E ≤ (1 + 2 * e31) * ((1 + 11 / 10 * x) * Q + 2 * ε)) : E ≤ (1 + 3 * x) * Q := by
+  have hP0 : 0 ≤ (1 + 11 / 10 * x) * Q + 2 * ε := by
+    have := mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + 11 / 10 * x) hQ; linarith
+  have a1 : (1 + 2 * e31) * ((1 + 11 / 10 * x) * Q + 2 * ε) ≤
+      (1 + x / 50) * ((1 + 11 / 10 * x) * Q + 2 * ε) :=
+    mul_le_mul_of_nonneg_right (by linarith) hP0
+  have a2 : (1 + x / 50) * ((1 + 11 / 10 * x) * Q + 2 * ε) ≤
+      (1 + x / 50) * ((1 + 11 / 10 * x) * Q + x * Q / 2500) :=
+    mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hx) hx0) hQ, mul_nonneg hx0 hQ]
+
+/-- Upper bound for the one-point first moment. -/
+theorem first_up_alg {E ν x e31 ε : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν : 0 ≤ ν)
+    (he31 : e31 ≤ x / 100) (he310 : 0 ≤ e31) (hε0 : 0 ≤ ε) (hε : ε ≤ x * ν / 10000)
+    (hE : E ≤ (1 + 2 * e31) * ((1 + 11 / 10 * x) * ν + 2 * ε)) : E ≤ (1 + 2 * x) * ν := by
+  have hP0 : 0 ≤ (1 + 11 / 10 * x) * ν + 2 * ε := by
+    have := mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + 11 / 10 * x) hν; linarith
+  have a1 : (1 + 2 * e31) * ((1 + 11 / 10 * x) * ν + 2 * ε) ≤
+      (1 + x / 50) * ((1 + 11 / 10 * x) * ν + 2 * ε) :=
+    mul_le_mul_of_nonneg_right (by linarith) hP0
+  have a2 : (1 + x / 50) * ((1 + 11 / 10 * x) * ν + 2 * ε) ≤
+      (1 + x / 50) * ((1 + 11 / 10 * x) * ν + x * ν / 5000) :=
+    mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hx) hx0) hν, mul_nonneg hx0 hν]
+
+/-- Lower bound for the one-point first moment. -/
+theorem first_lo_alg {E ν x e31 ε : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν : 0 ≤ ν)
+    (he31 : e31 ≤ x / 100) (he310 : 0 ≤ e31) (hε0 : 0 ≤ ε) (hε1 : ε ≤ x / 10000)
+    (hε2 : ε ≤ x * ν / 10000)
+    (hE : (1 - e31) * ((1 - 11 / 10 * x) * ν * (1 - ε) - ε) ≤ E) : (1 - 2 * x) * ν ≤ E := by
+  have hε' : ε ≤ 1 := by linarith
+  have b1 : ν * ε ≤ ν * (x / 10000) := mul_le_mul_of_nonneg_left hε1 hν
+  have hY1 : (1 - 11 / 10 * x) * ν - ν * x / 10000 - x * ν / 10000 ≤
+      (1 - 11 / 10 * x) * ν * (1 - ε) - ε := by
+    nlinarith [mul_nonneg hx0 (mul_nonneg hν hε0)]
+  have hY2 : (1 - 11 / 10 * x) * ν * (1 - ε) - ε ≤ ν := by
+    nlinarith [mul_nonneg (mul_nonneg hx0 hν) (sub_nonneg.2 hε'), mul_nonneg hν hε0]
+  have hc := mul_le_mul_of_nonneg_left hY2 he310
+  have hd := mul_le_mul_of_nonneg_right he31 hν
+  nlinarith [mul_nonneg hx0 hν]
+
+/-- Pointwise bound for `E_sk` averages. -/
+theorem esk_pt_alg {S ℓ T L93 nz ν : ℝ} (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ T) (hL93 : 0 ≤ L93)
+    (hnz0 : 0 ≤ nz) (hS : S ≤ (3 * (((1 : ℕ) : ℝ) + 1) * ℓ) ^ 1 * L93 * nz)
+    (hnz : nz ≤ 2 * ν) : S ≤ 12 * T * L93 * ν := by
   have hS' : S ≤ 6 * ℓ * L93 * nz := by
     have h := hS; push_cast at h; linarith
-  have a1 : (1 + e30) * S ≤ (1 + e30) * (6 * ℓ * L93 * nz) :=
-    mul_le_mul_of_nonneg_left hS' (by linarith)
-  have p0 : 0 ≤ 6 * ℓ * L93 * nz := by positivity
-  have a2 : (1 + e30) * (6 * ℓ * L93 * nz) ≤ 2 * (6 * ℓ * L93 * nz) := by
-    nlinarith [mul_nonneg (sub_nonneg.2 he30') p0]
   have hT0 : 0 ≤ T := le_trans hℓ0 hℓ
-  have a3 : 6 * ℓ * L93 * nz ≤ 6 * T * L93 * (2 * ν) := by
-    have : ℓ * nz ≤ T * (2 * ν) := mul_le_mul hℓ hnz hnz0 hT0
-    nlinarith [mul_le_mul_of_nonneg_left this hL93]
-  have a4 : 48 * T ^ 1 * L93 * ν ≤ L9 * ν := mul_le_mul_of_nonneg_right h1 hν
-  have a5 : 2 * Ls * ν ≤ L9 * ν := mul_le_mul_of_nonneg_right h2 hν
+  have : ℓ * nz ≤ T * (2 * ν) := mul_le_mul hℓ hnz hnz0 hT0
+  nlinarith [mul_le_mul_of_nonneg_left this hL93]
+
+/-- Final bound for `E_sk`. -/
+theorem esk_up_alg {E ν L9 L93 T e31 ε : ℝ} (hT0 : 0 ≤ T) (hL93 : 0 ≤ L93) (hν : 0 ≤ ν)
+    (he310 : 0 ≤ e31) (he31 : e31 ≤ 1 / 100) (hε0 : 0 ≤ ε) (h1 : 48 * T ^ 1 * L93 ≤ L9)
+    (hε : 100 * ε ≤ L9 * ν) (hE : E ≤ (1 + 2 * e31) * (12 * T * L93 * ν + 2 * ε)) :
+    E ≤ L9 * ν := by
+  have hL9 : 0 ≤ L9 := le_trans (by positivity) h1
+  have hLν : 0 ≤ L9 * ν := mul_nonneg hL9 hν
+  have a1 : 48 * T ^ 1 * L93 * ν ≤ L9 * ν := mul_le_mul_of_nonneg_right h1 hν
+  have hP0 : 0 ≤ 12 * T * L93 * ν + 2 * ε := by positivity
+  have a2 : (1 + 2 * e31) * (12 * T * L93 * ν + 2 * ε) ≤
+      (1 + 2 * (1 / 100)) * (12 * T * L93 * ν + 2 * ε) :=
+    mul_le_mul_of_nonneg_right (by linarith) hP0
   nlinarith
+
+/-- Pointwise bound for adjacent-bin averages. -/
+theorem adj_pt_alg {A s ℓ lN nz ν : ℝ}
+    (hA : A ≤ 20 * s * (((2 : ℕ) : ℝ) + 1) * (3 * (((2 : ℕ) : ℝ) + 1) * ℓ) ^ 2 * nz)
+    (hs0 : 0 ≤ s) (hs : s ≤ lN) (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ lN) (hnz0 : 0 ≤ nz) (hnz : nz ≤ 2 * ν) :
+    A ≤ 9720 * lN ^ 3 * ν := by
+  have hA' : A ≤ 4860 * s * ℓ ^ 2 * nz := by
+    have h := hA; push_cast at h; linarith
+  have hlN0 : 0 ≤ lN := le_trans hs0 hs
+  have b1 : s * ℓ ^ 2 ≤ lN * lN ^ 2 :=
+    mul_le_mul hs (pow_le_pow_left₀ hℓ0 hℓ 2) (by positivity) hlN0
+  have c1 : 4860 * s * ℓ ^ 2 * nz ≤ 4860 * (lN * lN ^ 2) * nz := by
+    nlinarith [mul_le_mul_of_nonneg_right b1 hnz0]
+  have c2 : 4860 * (lN * lN ^ 2) * nz ≤ 4860 * (lN * lN ^ 2) * (2 * ν) :=
+    mul_le_mul_of_nonneg_left hnz (by positivity)
+  nlinarith
+
+/-- Final bound for adjacent pairs. -/
+theorem adj_up_alg {E Q lN e31 ε x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (he310 : 0 ≤ e31)
+    (he31 : e31 ≤ x / 100) (hQ : 0 ≤ Q) (hε0 : 0 ≤ ε) (hε : ε ≤ x * Q / 5000)
+    (hlN : (10 : ℝ) ^ 5 ≤ lN) (hE : E ≤ (1 + 2 * e31) * (9720 * lN ^ 3 * Q + 2 * ε)) :
+    E ≤ lN ^ 4 * Q := by
+  have hlN0 : 0 ≤ lN := by linarith
+  have h3 : 1 ≤ lN ^ 3 := one_le_pow₀ (by linarith)
+  have a1 : 2 * ε ≤ Q := by nlinarith [mul_nonneg (sub_nonneg.2 hx) hQ, mul_nonneg hx0 hQ]
+  have a2 : 9720 * lN ^ 3 * Q + 2 * ε ≤ 9721 * lN ^ 3 * Q := by
+    nlinarith [mul_le_mul_of_nonneg_right h3 hQ]
+  have hP0 : 0 ≤ 9720 * lN ^ 3 * Q + 2 * ε := by positivity
+  have a3 : (1 + 2 * e31) * (9720 * lN ^ 3 * Q + 2 * ε) ≤ 2 * (9721 * lN ^ 3 * Q) := by
+    have := mul_le_mul (show 1 + 2 * e31 ≤ 2 by linarith) a2 hP0 (by norm_num)
+    linarith
+  have a4 : 19442 * lN ^ 3 * Q ≤ lN ^ 4 * Q := by
+    have := mul_nonneg (mul_nonneg (pow_nonneg hlN0 3) hQ) (sub_nonneg.2 hlN)
+    nlinarith [mul_nonneg (pow_nonneg hlN0 3) hQ]
+  linarith
 
 /-- Eventual numerics for `E_sk^{(0)}`: `48(ln N + 1)L_N(1/3,−0.93) ≤ L_N(1/3,−0.90)` and
 `2L_N(1/3,−3) ≤ L_N(1/3,−0.90)`. -/
@@ -524,53 +604,6 @@ theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P
     linarith
   exact ⟨hadm, hX0', key, hy1, hyN⟩
 
-/-- **L4.4(2) shift bridge, one point** (`paper.txt:3083–3086`, Lemma 4.2(4) with the shift
-`3∑ w_s X^s(−Y)^{d−s}`, `m_AP = 3`): there are `z₀ ≈ M a^d` and `R` obeying the hypotheses of
-Lemma 3.5(4)(a) with `|E[X_a^{(0)}] − avgW(y_{2,a}, u_{2,a}; z₀, 3, R)| ≤ e^{−30(ln ln N)²}ν₂(a)`
-(the transfer `P₀ → P_Lap` of `paper.txt:3125–3128` included). -/
-theorem lemma_4_4_2_shift_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
-    C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ z0 R : ℕ,
-      AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3 ∧
-      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
-        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) ∧
-      |C.E0 (C.U0 lap) (C.X0a w) - avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 3 R| ≤
-        exp (-30 * P.llN ^ 2) * C.ν0 w := by
-  sorry
-
-/-- **L4.4(2) shift bridge, non-adjacent pair** (`paper.txt:3087–3093`): `m₂ = 3q₀(|b₂a₁ − a₂b₁|/q₀)`
-is free of `S_bad`, `H/X₀ ≥ L_N(1/3,−0.195)`; shifting along the direction fixing `f(a₂)`,
-`E[X_{a₁}X_{a₂}] ≤ (1 + e^{−30(ln ln N)²}) avgW(a₁) E[X_{a₂}] + e^{−30(ln ln N)²}ν₂(a₁)E[X_{a₂}]`
-with Lemma 3.5(4)(a)'s hypotheses. -/
-theorem lemma_4_4_2_shift_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
-    C.RootSetting q₀ → ∀ lap,
-      ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
-        ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) → ∃ z0 R mAP : ℕ,
-          AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R mAP ∧
-          |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
-            exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) ∧
-          C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
-            (1 + exp (-30 * P.llN ^ 2)) *
-                avgW (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP R * C.E0 (C.U0 lap) (C.X0a w₂) +
-              exp (-30 * P.llN ^ 2) * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
-  sorry
-
-/-- **L4.4(2) shift bridge, adjacent pair** (`paper.txt:3093–3096`): same as the non-adjacent
-bridge, but with the hypotheses of Lemma 3.5(4)(b) for `u′ = 2`
-(`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`). -/
-theorem lemma_4_4_2_shift_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
-    C.RootSetting q₀ → ∀ lap,
-      ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂, ∃ z0 R mAP : ℕ,
-        AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP ∧ 1 ≤ R ∧
-        6 * mAP * ((z0 : ℝ) / (2 * mAP * R : ℝ)) ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
-        (2 * mAP * R : ℝ) ≤ z0 / 2 ∧
-        |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
-          exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) ∧
-        C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
-          (1 + exp (-30 * P.llN ^ 2)) *
-              avgW (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP R * C.E0 (C.U0 lap) (C.X0a w₂) +
-            exp (-30 * P.llN ^ 2) * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
-  sorry
-
 /-- The hypotheses of Lemma 3.6(3), in the order of `lemma_3_6_3`. -/
 def Esk36Hyp (P : Params) (y₁ u₀ : ℕ) (a b : ℤ) (Yforb z₀ R mAP u' : ℕ) : Prop :=
   P.Admissible y₁ u₀ ∧ 1 ≤ a ∧ a ≤ P.N ∧ 1 ≤ b ∧ b ≤ P.N ∧ Int.gcd a b = 1 ∧
@@ -579,22 +612,462 @@ def Esk36Hyp (P : Params) (y₁ u₀ : ℕ) (a b : ℤ) (Yforb z₀ R mAP u' : �
     |4 * u₀ * (log y₁ - κ0) - log z₀| ≤ 2 ∧ 1 ≤ mAP ∧ 1 ≤ R ∧ (2 * mAP * R : ℝ) ≤ z₀ / 2 ∧
     1 ≤ u' ∧ u' ≤ 2 * u₀ ∧ 6 * mAP * (z₀ / (2 * mAP * R : ℝ)) ≤ ((y₁ : ℝ) / 2) ^ u'
 
+/-! #### Shift machinery for the level-0 moments (Lemma 4.2(4); pattern of `shift_core`) -/
+
+theorem PolyCtx.f_add_smul (C : PolyCtx) (c v : C.Vec) (u : ℤ) (a b : ℤ) :
+    C.f (c + u • v) a b = C.f c a b + 3 * u * ∑ i, v i * a ^ (i : ℕ) * b ^ (C.d - i) := by
+  unfold PolyCtx.f PolyCtx.coeff
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+theorem PolyCtx.linf_le_l1 (C : PolyCtx) (c : C.Vec) : C.linf c ≤ C.l1 c := by
+  unfold PolyCtx.linf PolyCtx.l1
+  exact Finset.sup_le fun i _ => Finset.single_le_sum (f := fun i => (c i).natAbs)
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+
+theorem PolyCtx.U0_subset (C : PolyCtx) (lap : Bool) : C.U0 lap ⊆ C.Bt := by
+  unfold PolyCtx.U0
+  split_ifs
+  · exact C.LNBt_subset
+  · exact Finset.Subset.refl _
+
 open Classical in
-/-- **L4.4(2) shift bridge, `E_sk^{(0)}`** (`paper.txt:3086`, `3125–3128`): with `Y_forb = 1`,
-`u′ = 1`, the hypotheses of Lemma 3.6(3) hold for some `z₀ ≈ M a^d`, `R`, `m_AP = 3`, and
-`E[X_a 1_{E_sk}] ≤ (1 + e^{−30(ln ln N)²}) · (the Lemma 3.6(3) average) + L_N(1/3,−3)ν₂(a)`. -/
-theorem lemma_4_4_2_shift_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
-    C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ z0 R mAP : ℕ,
-      Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R mAP 1 ∧
-      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
-        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) ∧
-      C.E0 (C.U0 lap) (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
-        (1 + exp (-30 * P.llN ^ 2)) *
-            (1 / (2 * R + 1 : ℝ) * ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
-              (if ∃ p ∈ P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ z0 + mAP * t then
-                (wt (C.tuned0 w).2 (C.tuned0 w).1 (z0 + mAP * t) : ℝ) else 0)) +
-          L13 P.N (-3) * C.ν0 w := by
+theorem PolyCtx.tail_core (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) {ε : ℝ}
+    (h : C.P0 U (C.Bt \ C.Bcore) ≤ ε) :
+    C.Z0 (U.filter fun c => 8 * C.linf c > 5 * C.P.W) ≤ ε * C.Z0 U := by
+  have hsub : U.filter (fun c => 8 * C.linf c > 5 * C.P.W) ⊆ U ∩ (C.Bt \ C.Bcore) := by
+    intro c hc
+    rw [Finset.mem_filter] at hc
+    rw [Finset.mem_inter, Finset.mem_sdiff]
+    refine ⟨hc.1, hU hc.1, ?_⟩
+    unfold PolyCtx.Bcore
+    rw [Finset.mem_filter]
+    rintro ⟨-, h4⟩
+    have := C.linf_le_l1 c
+    have h5 := hc.2
+    omega
+  have h1 := C.Z0_mono hsub
+  have h2 := C.Z0_mono (Finset.inter_subset_left : U ∩ (C.Bt \ C.Bcore) ⊆ U)
+  rcases eq_or_lt_of_le (C.Z0_nonneg U) with hz | hz
+  · rw [← hz] at h2 ⊢
+    linarith
+  · unfold PolyCtx.P0 at h
+    rw [div_le_iff₀ hz] at h
+    linarith
+
+theorem PolyCtx.E0_ind (C : PolyCtx) (U S : Finset C.Vec) :
+    C.E0 U (fun c => if c ∈ S then 1 else 0) = C.P0 U S := by
+  classical
+  unfold PolyCtx.E0 PolyCtx.P0 PolyCtx.Z0
+  congr 1
+  rw [← Finset.filter_mem_eq_inter, Finset.sum_filter]
+  exact Finset.sum_congr rfl fun c _ => by by_cases h : c ∈ S <;> simp [h]
+
+theorem PolyCtx.E0_const (C : PolyCtx) {U : Finset C.Vec} (hZ : C.Z0 U ≠ 0) (k : ℝ) :
+    C.E0 U (fun _ => k) = k := by
+  have := C.E0_const_mul U k (fun _ => 1)
+  simp only [mul_one] at this
+  rw [this, C.E0_one hZ, mul_one]
+
+theorem PolyCtx.E0_core_le (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt)
+    {A B : C.Vec → ℝ} (hAB : ∀ c ∈ U, c ∈ C.Bcore → A c ≤ B c) (hA1 : ∀ c, A c ≤ 1)
+    (hB0 : ∀ c, 0 ≤ B c) :
+    C.E0 U A ≤ C.E0 U B + C.P0 U (C.Bt \ C.Bcore) := by
+  classical
+  rw [← C.E0_ind U (C.Bt \ C.Bcore), ← C.E0_add]
+  apply C.E0_mono
+  intro c hc
+  show A c ≤ B c + (if c ∈ C.Bt \ C.Bcore then 1 else 0)
+  by_cases hcore : c ∈ C.Bcore
+  · have : ¬ (c ∈ C.Bt \ C.Bcore) := fun h => (Finset.mem_sdiff.1 h).2 hcore
+    rw [if_neg this, add_zero]
+    exact hAB c hc hcore
+  · have hcB : c ∈ C.Bt \ C.Bcore := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
+    rw [if_pos hcB]
+    linarith [hA1 c, hB0 c]
+
+theorem PolyCtx.E0_core_ge (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) (hZ : C.Z0 U ≠ 0)
+    {A : C.Vec → ℝ} {k : ℝ} (hA0 : ∀ c, 0 ≤ A c) (h : ∀ c ∈ U, c ∈ C.Bcore → k ≤ A c) :
+    k * (1 - C.P0 U (C.Bt \ C.Bcore)) ≤ C.E0 U A := by
+  classical
+  have h2 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ C.Bcore then 1 else 0)) =
+      k - k * C.P0 U (C.Bt \ C.Bcore) := by
+    rw [C.E0_add, C.E0_const hZ, C.E0_const_mul, C.E0_ind]; ring
+  have h1 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ C.Bcore then 1 else 0)) ≤ C.E0 U A := by
+    apply C.E0_mono
+    intro c hc
+    by_cases hcore : c ∈ C.Bcore
+    · have : ¬ (c ∈ C.Bt \ C.Bcore) := fun h => (Finset.mem_sdiff.1 h).2 hcore
+      rw [if_neg this]
+      have := h c hc hcore
+      linarith
+    · have hcB : c ∈ C.Bt \ C.Bcore := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
+      rw [if_pos hcB]
+      linarith [hA0 c]
+  linarith
+
+/-- The shifted average `c ↦ (2T+1)⁻¹ ∑_{|u| ≤ T} Φ(c + u v)`. -/
+noncomputable def PolyCtx.avgShift (C : PolyCtx) (v : C.Vec) (T : ℕ) (Φ : C.Vec → ℝ) :
+    C.Vec → ℝ :=
+  fun c => 1 / (2 * (T : ℝ) + 1) * ∑ u ∈ Finset.Icc (-(T : ℤ)) T, Φ (c + u • v)
+
+theorem PolyCtx.avgShift_nonneg (C : PolyCtx) (v : C.Vec) (T : ℕ) {Φ : C.Vec → ℝ}
+    (hΦ : ∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) (c : C.Vec) : 0 ≤ C.avgShift v T Φ c := by
+  unfold PolyCtx.avgShift
+  exact mul_nonneg (by positivity) (Finset.sum_nonneg fun u _ => (hΦ _).1)
+
+theorem PolyCtx.avgShift_le_one (C : PolyCtx) (v : C.Vec) (T : ℕ) {Φ : C.Vec → ℝ}
+    (hΦ : ∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) (c : C.Vec) : C.avgShift v T Φ c ≤ 1 := by
+  unfold PolyCtx.avgShift
+  have hcard : (Finset.Icc (-(T : ℤ)) T).card = 2 * T + 1 := by rw [Int.card_Icc]; omega
+  have : ∑ u ∈ Finset.Icc (-(T : ℤ)) T, Φ (c + u • v) ≤ 2 * (T : ℝ) + 1 := by
+    calc _ ≤ ∑ u ∈ Finset.Icc (-(T : ℤ)) T, (1 : ℝ) := Finset.sum_le_sum fun u _ => (hΦ _).2
+      _ = 2 * (T : ℝ) + 1 := by rw [Finset.sum_const, hcard, nsmul_eq_mul]; push_cast; ring
+  rw [one_div, inv_mul_le_iff₀ (by positivity)]
+  linarith
+
+/-- Admissible shift direction: in the kernel of `latHom`, with window `T` and
+`Δ = ‖v‖_∞ T` small enough for Lemma 4.2(4) (`ε_lip ≤ e^{−31(ln ln N)²}`). -/
+def PolyCtx.ShiftOK (C : PolyCtx) (v : C.Vec) (T : ℕ) : Prop :=
+  C.latHom v = 0 ∧ 1 ≤ C.linf v * T ∧ 8 * (C.linf v * T) ≤ C.P.W ∧
+    ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W ≤ exp (-31 * C.P.llN ^ 2)
+
+/-- **Shift lemma** (Lemma 4.2(2),(4); generalizes `shift_core` to an arbitrary test function and
+both laws `P₀(· | B̃)`, `P₀(· | L̃_N ∩ B̃)`). -/
+theorem lemma_4_4_2_shift_gen : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ (lap : Bool) (v : C.Vec) (T : ℕ), C.latHom v = 0 → 1 ≤ C.linf v * T →
+      8 * (C.linf v * T) ≤ P.W →
+      ((P.d : ℝ) + 1) * P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / P.W ≤ 1 / 2 →
+      ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) →
+        exp (-(((P.d : ℝ) + 1) * P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / P.W)) *
+            C.E0 (C.U0 lap) Φ - L13 P.N (-5 / 2) ≤ C.E0 (C.U0 lap) (C.avgShift v T Φ) ∧
+        C.E0 (C.U0 lap) (C.avgShift v T Φ) ≤
+          exp (((P.d : ℝ) + 1) * P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / P.W) *
+            C.E0 (C.U0 lap) Φ + L13 P.N (-5 / 2) := by
+  classical
+  refine (lemma_4_2_4.and lemma_4_2_2_tails).mono fun P _ ⟨h4, htails⟩ => ?_
+  intro C hCP hHyp lap v T hv hlin hΔW hlip Φ hΦ
+  subst hCP
+  have hm : (0 : ℝ) < 2 * (T : ℝ) + 1 := by positivity
+  set ε : ℝ := L13 C.P.N (-5 / 2) with hε
+  have hε0 : 0 ≤ ε := (exp_pos _).le
+  set μ : C.Vec →₀ ℝ :=
+    ∑ u ∈ Finset.Icc (-(T : ℤ)) T, Finsupp.single (u • v) (1 / (2 * (T : ℝ) + 1)) with hμ
+  have hsumf : ∀ f : C.Vec → ℝ → ℝ, (∀ a, f a 0 = 0) →
+      (∀ a b₁ b₂, f a (b₁ + b₂) = f a b₁ + f a b₂) →
+      μ.sum f = ∑ u ∈ Finset.Icc (-(T : ℤ)) T, f (u • v) (1 / (2 * (T : ℝ) + 1)) := by
+    intro f h0 hadd
+    rw [hμ, ← Finsupp.sum_finsetSum_index h0 hadd]
+    exact Finset.sum_congr rfl fun u _ => Finsupp.sum_single_index (h0 _)
+  have hcard : (Finset.Icc (-(T : ℤ)) T).card = 2 * T + 1 := by
+    rw [Int.card_Icc]; omega
+  have hmass : μ.sum (fun _ m => m) = 1 := by
+    rw [hsumf _ (fun _ => rfl) (fun _ _ _ => rfl), Finset.sum_const, hcard, nsmul_eq_mul]
+    have h1 : ((2 * T + 1 : ℕ) : ℝ) = 2 * (T : ℝ) + 1 := by push_cast; ring
+    rw [h1]; field_simp
+  have hnn : ∀ δ, 0 ≤ μ δ := by
+    intro δ
+    rw [hμ, Finsupp.finsetSum_apply]
+    exact Finset.sum_nonneg fun u _ => by
+      rw [Finsupp.single_apply]; split_ifs <;> positivity
+  have hsumE : ∀ (U : Finset C.Vec) (Ψ : ℤ → C.Vec → ℝ),
+      ∑ u ∈ Finset.Icc (-(T : ℤ)) T, C.E0 U (Ψ u) =
+        C.E0 U (fun c => ∑ u ∈ Finset.Icc (-(T : ℤ)) T, Ψ u c) := by
+    intro U Ψ
+    unfold PolyCtx.E0
+    rw [← Finset.sum_div]
+    congr 1
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun c _ => by rw [Finset.mul_sum]
+  have main : ∀ (cs : C.Vec) (L : AddSubgroup C.Vec) (U : Finset C.Vec),
+      (∀ inst : DecidablePred (fun c : C.Vec => c - cs ∈ L),
+        @Finset.filter _ (fun c : C.Vec => c - cs ∈ L) inst C.Bt = U) →
+      (∀ u : ℤ, u • v ∈ L) →
+      C.Z0 (U.filter fun c => 8 * C.linf c > 5 * C.P.W) ≤ ε * C.Z0 U →
+      exp (-(((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W)) * C.E0 U Φ - ε ≤
+          C.E0 U (C.avgShift v T Φ) ∧
+        C.E0 U (C.avgShift v T Φ) ≤
+          exp (((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W) * C.E0 U Φ + ε := by
+    intro cs L U hU hvL htail
+    have hsupp : ∀ δ ∈ μ.support, δ ∈ L ∧ C.linf δ ≤ C.linf v * T := by
+      intro δ hδ
+      have := Finsupp.support_finsetSum hδ
+      rw [Finset.mem_biUnion] at this
+      obtain ⟨u, hu, hδu⟩ := this
+      have := Finsupp.support_single_subset hδu
+      rw [Finset.mem_singleton] at this
+      subst this
+      refine ⟨hvL u, ?_⟩
+      have hu' := Finset.mem_Icc.1 hu
+      have h1 : u.natAbs ≤ T := by omega
+      calc C.linf (u • v) ≤ u.natAbs * C.linf v := C.linf_zsmul_le u v
+        _ ≤ T * C.linf v := Nat.mul_le_mul_right _ h1
+        _ = C.linf v * T := mul_comm _ _
+    have key := h4 C rfl hHyp cs L ε (C.linf v * T) μ
+    dsimp only at key
+    obtain ⟨hlow, hup⟩ := key hε0 (by rw [hU]; exact htail) hsupp hnn hmass hlin hΔW hlip Φ hΦ
+    rw [hU] at hlow hup
+    have hEA : μ.sum (fun δ m => m * C.E0 U (fun c => Φ (c + δ))) =
+        C.E0 U (C.avgShift v T Φ) := by
+      rw [hsumf _ (fun _ => by simp) (fun _ _ _ => by ring)]
+      beta_reduce
+      rw [← Finset.mul_sum]
+      have h2 := hsumE U (fun u c => Φ (c + u • v))
+      beta_reduce at h2
+      rw [h2]
+      unfold PolyCtx.avgShift
+      rw [C.E0_const_mul]
+    rw [hEA] at hlow hup
+    exact ⟨hlow, hup⟩
+  cases lap
+  · have hU0 : C.U0 false = C.Bt := by simp [PolyCtx.U0]
+    rw [hU0]
+    exact main 0 ⊤ C.Bt (fun inst => by ext c; simp) (fun u => trivial)
+      (C.tail_core subset_rfl (htails C rfl hHyp).1)
+  · have hU0 : C.U0 true = C.LNBt := by simp [PolyCtx.U0]
+    rw [hU0]
+    exact main C.cstar C.latHom.ker C.LNBt (fun inst => C.LNBt_eq' inst)
+      (fun u => by rw [AddMonoidHom.mem_ker, map_zsmul, hv, smul_zero])
+      (C.tail_core C.LNBt_subset (htails C rfl hHyp).2.1)
+
+/-- The tail `P₀(· ∉ B̃_core)` under both laws. -/
+theorem lemma_4_4_2_tailP : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ lap : Bool,
+    C.P0 (C.U0 lap) (C.Bt \ C.Bcore) ≤ L13 P.N (-5 / 2) := by
+  refine lemma_4_2_2_tails.mono fun P _ h => ?_
+  intro C hCP hHyp lap
+  have := h C hCP hHyp
+  cases lap
+  · simpa [PolyCtx.U0] using this.1
+  · simpa [PolyCtx.U0] using this.2.1
+
+/-- Shift upper bound: `E[Φ] ≤ (1 + 2e^{−31(ln ln N)²})(E[B] + 2L_N(1/3,−5/2))` whenever the shifted
+average of `Φ` is `≤ B` on the core. -/
+theorem lemma_4_4_2_shift_upper : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ (lap : Bool) (v : C.Vec) (T : ℕ), C.ShiftOK v T → C.Z0 (C.U0 lap) ≠ 0 →
+    ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) → ∀ B : C.Vec → ℝ, (∀ c, 0 ≤ B c) →
+    (∀ c ∈ C.U0 lap, c ∈ C.Bcore → C.avgShift v T Φ c ≤ B c) →
+      C.E0 (C.U0 lap) Φ ≤ (1 + 2 * exp (-31 * P.llN ^ 2)) *
+        (C.E0 (C.U0 lap) B + 2 * L13 P.N (-5 / 2)) := by
+  refine (lemma_4_4_2_shift_gen.and (lemma_4_4_2_tailP.and lemma_4_4_2_small)).mono ?_
+  rintro P hP ⟨hgen, htail, hs1, hs2, -⟩ C hCP hHyp lap v T hok hZ Φ hΦ B hB0 hAB
+  subst hCP
+  obtain ⟨hv, hlin, h8, hlip⟩ := hok
+  have hx31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) :=
+    exp_le_exp.2 (by nlinarith [sq_nonneg C.P.llN])
+  have hhalf : exp (-31 * C.P.llN ^ 2) ≤ 1 / 2 := by linarith
+  have h1 := (hgen C rfl hHyp lap v T hv hlin h8 (hlip.trans hhalf) Φ hΦ).1
+  have h2 := C.E0_core_le (C.U0_subset lap) hAB (C.avgShift_le_one v T hΦ) hB0
+  have h3 := htail C rfl hHyp lap
+  have he0 : 0 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W := by positivity
+  have hexp := exp_le_one_add he0 hlip hhalf
+  set e := ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W with he
+  have hEB : 0 ≤ C.E0 (C.U0 lap) B := C.E0_nonneg fun c _ => hB0 c
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
+  have hX : exp (-e) * C.E0 (C.U0 lap) Φ ≤ C.E0 (C.U0 lap) B + 2 * L13 C.P.N (-5 / 2) := by
+    linarith
+  have hE : C.E0 (C.U0 lap) Φ = exp e * (exp (-e) * C.E0 (C.U0 lap) Φ) := by
+    rw [← mul_assoc, ← exp_add]; simp
+  calc C.E0 (C.U0 lap) Φ = exp e * (exp (-e) * C.E0 (C.U0 lap) Φ) := hE
+    _ ≤ exp e * (C.E0 (C.U0 lap) B + 2 * L13 C.P.N (-5 / 2)) :=
+        mul_le_mul_of_nonneg_left hX (exp_pos _).le
+    _ ≤ (1 + 2 * exp (-31 * C.P.llN ^ 2)) * (C.E0 (C.U0 lap) B + 2 * L13 C.P.N (-5 / 2)) :=
+        mul_le_mul_of_nonneg_right hexp (by linarith)
+
+/-- Shift lower bound: `E[Φ] ≥ (1 − e^{−31(ln ln N)²})(k(1−ε) − ε)` whenever the shifted average of
+`Φ` is `≥ k ≥ 0` on the core. -/
+theorem lemma_4_4_2_shift_lower : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ (lap : Bool) (v : C.Vec) (T : ℕ), C.ShiftOK v T → C.Z0 (C.U0 lap) ≠ 0 →
+    ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) → ∀ k : ℝ, 0 ≤ k →
+    (∀ c ∈ C.U0 lap, c ∈ C.Bcore → k ≤ C.avgShift v T Φ c) →
+      (1 - exp (-31 * P.llN ^ 2)) * (k * (1 - L13 P.N (-5 / 2)) - L13 P.N (-5 / 2)) ≤
+        C.E0 (C.U0 lap) Φ := by
+  refine (lemma_4_4_2_shift_gen.and (lemma_4_4_2_tailP.and lemma_4_4_2_small)).mono ?_
+  rintro P hP ⟨hgen, htail, hs1, hs2, -⟩ C hCP hHyp lap v T hok hZ Φ hΦ k hk hAk
+  subst hCP
+  obtain ⟨hv, hlin, h8, hlip⟩ := hok
+  have hx31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) :=
+    exp_le_exp.2 (by nlinarith [sq_nonneg C.P.llN])
+  have hhalf : exp (-31 * C.P.llN ^ 2) ≤ 1 / 2 := by linarith
+  have h1 := (hgen C rfl hHyp lap v T hv hlin h8 (hlip.trans hhalf) Φ hΦ).2
+  have h2 := C.E0_core_ge (C.U0_subset lap) hZ (C.avgShift_nonneg v T hΦ) hAk
+  have h3 := htail C rfl hHyp lap
+  set e := ((C.P.d : ℝ) + 1) * C.P.Λ0 * ((C.linf v * T : ℕ) : ℝ) / C.P.W with he
+  have he0 : 0 ≤ e := by positivity
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
+  have hEΦ : 0 ≤ C.E0 (C.U0 lap) Φ := C.E0_nonneg fun c _ => (hΦ c).1
+  have hY : k * (1 - L13 C.P.N (-5 / 2)) - L13 C.P.N (-5 / 2) ≤
+      exp e * C.E0 (C.U0 lap) Φ := by
+    nlinarith [mul_nonneg hk (sub_nonneg.2 h3)]
+  have hlow : 1 - e ≤ exp (-e) := by linarith [add_one_le_exp (-e)]
+  have hE : C.E0 (C.U0 lap) Φ = exp (-e) * (exp e * C.E0 (C.U0 lap) Φ) := by
+    rw [← mul_assoc, ← exp_add]; simp
+  by_cases hneg : k * (1 - L13 C.P.N (-5 / 2)) - L13 C.P.N (-5 / 2) < 0
+  · have : 0 ≤ 1 - exp (-31 * C.P.llN ^ 2) := by linarith
+    nlinarith [mul_nonneg this (neg_nonneg.2 hneg.le)]
+  · push Not at hneg
+    calc (1 - exp (-31 * C.P.llN ^ 2)) * (k * (1 - L13 C.P.N (-5 / 2)) - L13 C.P.N (-5 / 2))
+        ≤ exp (-e) * (k * (1 - L13 C.P.N (-5 / 2)) - L13 C.P.N (-5 / 2)) :=
+          mul_le_mul_of_nonneg_right (by linarith) hneg
+      _ ≤ exp (-e) * (exp e * C.E0 (C.U0 lap) Φ) :=
+          mul_le_mul_of_nonneg_left hY (exp_pos _).le
+      _ = C.E0 (C.U0 lap) Φ := hE.symm
+
+/-! #### Evaluation of the shifted averages along a direction `v` -/
+
+theorem PolyCtx.avgShift_X0a (C : PolyCtx) (v : C.Vec) (T : ℕ) (w : ℤ × ℤ) (m z0 : ℕ)
+    (c : C.Vec) (hz0 : (z0 : ℤ) = C.f c w.1 w.2)
+    (hS : 3 * ∑ i, v i * w.1 ^ (i : ℕ) * w.2 ^ (C.d - i) = (m : ℤ)) :
+    C.avgShift v T (C.X0a w) c = avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 m T := by
+  unfold PolyCtx.avgShift avgW
+  congr 1
+  refine Finset.sum_congr rfl fun t _ => ?_
+  have hf : C.f (c + t • v) w.1 w.2 = (z0 : ℤ) + (m : ℤ) * t := by
+    rw [C.f_add_smul, ← hz0]
+    linear_combination t * hS
+  unfold PolyCtx.X0a
+  rw [hf]
+
+theorem PolyCtx.avgShift_pair (C : PolyCtx) (v : C.Vec) (T : ℕ) (w₁ w₂ : ℤ × ℤ) (m z0 : ℕ)
+    (c : C.Vec) (hz0 : (z0 : ℤ) = C.f c w₁.1 w₁.2)
+    (hS : 3 * ∑ i, v i * w₁.1 ^ (i : ℕ) * w₁.2 ^ (C.d - i) = (m : ℤ))
+    (hS2 : ∑ i, v i * w₂.1 ^ (i : ℕ) * w₂.2 ^ (C.d - i) = 0) :
+    C.avgShift v T (fun c => C.X0a w₁ c * C.X0a w₂ c) c =
+      C.X0a w₂ c * avgW (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 m T := by
+  have h2 : ∀ t : ℤ, C.X0a w₂ (c + t • v) = C.X0a w₂ c := fun t => by
+    unfold PolyCtx.X0a; rw [C.f_add_smul, hS2]; simp
+  rw [← C.avgShift_X0a v T w₁ m z0 c hz0 hS]
+  unfold PolyCtx.avgShift
+  beta_reduce
+  simp only [h2]
+  rw [← Finset.sum_mul]
+  ring
+
+open Classical in
+theorem PolyCtx.avgShift_esk (C : PolyCtx) (v : C.Vec) (T : ℕ) (w : ℤ × ℤ) (m z0 : ℕ)
+    (c : C.Vec) (hz0 : (z0 : ℤ) = C.f c w.1 w.2)
+    (hS : 3 * ∑ i, v i * w.1 ^ (i : ℕ) * w.2 ^ (C.d - i) = (m : ℤ)) :
+    C.avgShift v T (fun c => if C.Esk0 w c then C.X0a w c else 0) c =
+      1 / (2 * (T : ℝ) + 1) * ∑ t ∈ Finset.Icc (-(T : ℤ)) T,
+        (if ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ z0 + m * t then
+          (wt (C.tuned0 w).2 (C.tuned0 w).1 (z0 + m * t) : ℝ) else 0) := by
+  unfold PolyCtx.avgShift
+  congr 1
+  refine Finset.sum_congr rfl fun t _ => ?_
+  beta_reduce
+  have hf : C.f (c + t • v) w.1 w.2 = (z0 : ℤ) + (m : ℤ) * t := by
+    rw [C.f_add_smul, ← hz0]
+    linear_combination t * hS
+  by_cases h : ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ (z0 : ℤ) + (m : ℤ) * t
+  · have h' : C.Esk0 w (c + t • v) := by unfold PolyCtx.Esk0; rw [hf]; exact h
+    rw [if_pos h, if_pos h']
+    unfold PolyCtx.X0a
+    rw [hf]
+  · have h' : ¬ C.Esk0 w (c + t • v) := by unfold PolyCtx.Esk0; rw [hf]; exact h
+    rw [if_neg h, if_neg h']
+
+/-! #### Sorried geometric inputs (paper `3083–3128`): directions, windows and AP parameters -/
+
+/-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
+theorem lemma_4_4_2_Z0_ne : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ lap : Bool,
+    C.Z0 (C.U0 lap) ≠ 0 := by
   sorry
+
+/-- **Direction for the first moment** (`paper.txt:3083–3086`): the vector
+`v = ∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`) lies in `ker latHom`, has `∑ vᵢ aⁱ b^{d−i} = 1`, and for every
+`c̃` in the core, `z₀ = f_{c̃}(a)` and the window `T` satisfy the hypotheses of Lemma 3.5(4)(a). -/
+theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ (v : C.Vec) (T : ℕ), C.ShiftOK v T ∧
+      (∑ i, v i * w.1 ^ (i : ℕ) * w.2 ^ (C.d - i) = 1) ∧
+      ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
+        AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 T 3 ∧
+        |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+          exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
+  sorry
+
+/-- **Direction for non-adjacent pairs** (`paper.txt:3087–3093`): `v` fixes `f(a₂)` and moves
+`f(a₁)` by `m₂ = 3q₀(|b₂a₁ − a₂b₁|/q₀)`; Lemma 3.5(4)(a)'s hypotheses hold at `z₀ = f_{c̃}(a₁)`
+for every core `c̃` (`H/X₀ ≥ L_N(1/3,−0.195)`). -/
+theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ →
+      ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
+        ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) →
+        ∃ (v : C.Vec) (T mAP : ℕ), C.ShiftOK v T ∧
+          (3 * ∑ i, v i * w₁.1 ^ (i : ℕ) * w₁.2 ^ (C.d - i) = (mAP : ℤ)) ∧
+          (∑ i, v i * w₂.1 ^ (i : ℕ) * w₂.2 ^ (C.d - i) = 0) ∧
+          ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
+            AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 T mAP ∧
+            |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+              exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) := by
+  sorry
+
+/-- **Direction for adjacent pairs** (`paper.txt:3093–3096`): as above, with the hypotheses of
+Lemma 3.5(4)(b) for `u′ = 2` (`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`). -/
+theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ →
+      ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
+        ∃ (v : C.Vec) (T mAP : ℕ), C.ShiftOK v T ∧
+          (3 * ∑ i, v i * w₁.1 ^ (i : ℕ) * w₁.2 ^ (C.d - i) = (mAP : ℤ)) ∧
+          (∑ i, v i * w₂.1 ^ (i : ℕ) * w₂.2 ^ (C.d - i) = 0) ∧
+          ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
+            AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP ∧ 1 ≤ T ∧
+            6 * mAP * ((z0 : ℝ) / (2 * mAP * T : ℝ)) ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
+            (2 * mAP * T : ℝ) ≤ z0 / 2 ∧
+            |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+              exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) := by
+  sorry
+
+open Classical in
+/-- **Direction for `E_sk^{(0)}`** (`paper.txt:3086`): `Y_forb = 1`, `u′ = 1`; the hypotheses of
+Lemma 3.6(3) hold at `z₀ = f_{c̃}(a)` for every core `c̃`. -/
+theorem lemma_4_4_2_dir_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ (v : C.Vec) (T mAP : ℕ), C.ShiftOK v T ∧
+      (3 * ∑ i, v i * w.1 ^ (i : ℕ) * w.2 ^ (C.d - i) = (mAP : ℤ)) ∧
+      ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
+        Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 T mAP 1 ∧
+        |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+          exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
+  sorry
+
+/-- Lower bound `ν₂(a) ≥ L_N(1/3,−0.97)` (Lemma 3.5(3)). -/
+theorem lemma_4_4_2_nu_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
+      L13 P.N (-0.97) ≤ C.ν0 w := by
+  have hL' : EvParams fun P => LargeN P.N := by
+    refine EvParams.of_eventually ?_
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL
+  refine ((lemma_3_5_3_bounds hC.pnt).and hL').mono ?_
+  rintro P hP ⟨hb, hL⟩ C hCP q₀ hR w hw
+  subst hCP
+  obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
+  obtain ⟨-, -, b3, b4⟩ := hb _ _ hadm _ hX0 hz
+  exact b3.trans b4
+
+/-- Eventual relations between the tail `ε = L_N(1/3,−5/2)` and the other scales. -/
+theorem lemma_4_4_2_tail_num : EvParams fun P =>
+    100 * L13 P.N (-5 / 2) ≤ exp (-31 * P.llN ^ 2) * L13 P.N (-1.94) ∧
+    100 * L13 P.N (-5 / 2) ≤ L13 P.N (-0.90) * L13 P.N (-0.97) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_L13_le_exp_loglog_mul 40 (a := -5 / 2) (b := -1.94) (by norm_num),
+    eventually_exp_loglog_le (a := 1) (η := 1 / 100) (by norm_num) (by norm_num),
+    eventually_const_mul_L13_le 100 (a := -5 / 2) (b := -1.87) (by norm_num)]
+    with N h1 h2 h3 P hPN _
+  subst hPN
+  unfold Params.llN
+  have hy0 : 0 ≤ log (log (P.N : ℝ)) ^ 2 := sq_nonneg _
+  generalize log (log (P.N : ℝ)) ^ 2 = y at hy0 h1 h2 ⊢
+  refine ⟨?_, ?_⟩
+  · have h9 : exp (-40 * y) = exp (-31 * y) * exp (-9 * y) := by
+      rw [← exp_add]; congr 1; ring
+    have h10 : exp (-9 * y) ≤ 1 / 100 := (exp_le_exp.2 (by linarith)).trans h2
+    have hL0 : 0 ≤ L13 P.N (-1.94) := (exp_pos _).le
+    have e1 : exp (-40 * y) ≤ exp (-31 * y) / 100 := by
+      rw [h9]; nlinarith [mul_le_mul_of_nonneg_left h10 (exp_pos (-31 * y)).le]
+    nlinarith [mul_le_mul_of_nonneg_right e1 hL0]
+  · calc 100 * L13 P.N (-5 / 2) ≤ L13 P.N (-1.87) := h3
+      _ = L13 P.N (-0.90) * L13 P.N (-0.97) := by rw [L13_mul]; norm_num
 
 /-- Lemma 3.5(4)(a) in the form used here (`AP4aHyp` bundled). -/
 theorem lemma_4_4_2_4a_of (hC : ClassicalInputs) : EvParams fun P =>
@@ -636,21 +1109,59 @@ theorem lemma_4_4_2_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C :
   have he28 := exp_28_le hs2
   exact close_alg (exp_pos _).le hs1 (exp_pos _).le he28 hν0 h1 h2
 
-/-- Sharp first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (`paper.txt:3083–3086`). -/
+/-- Sharp first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (`paper.txt:3083–3086`),
+from the shift lemma along the direction of `lemma_4_4_2_dir_one`, Lemma 3.5(4)(a) and
+Lemma 3.5(3) pointwise on the core, and the core tail `L_N(1/3,−5/2)`. -/
 theorem lemma_4_4_2_first_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 (C.U0 lap) (C.X0a w) - C.ν0 w| ≤ 2 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
-  refine ((lemma_4_4_2_avg_close hC).and (lemma_4_4_2_shift_one.and lemma_4_4_2_small)).mono ?_
-  rintro P hP ⟨hav, hsh, hs1, hs2, -⟩ C hCP q₀ hR lap w hw
-  obtain ⟨z0, R, hA, hz0, hE⟩ := hsh C hCP q₀ hR lap w hw
-  have h1 := hav C hCP q₀ hR w hw z0 R 3 hA hz0
+  refine ((lemma_4_4_2_avg_close hC).and (lemma_4_4_2_dir_one.and (lemma_4_4_2_shift_upper.and
+    (lemma_4_4_2_shift_lower.and (lemma_4_4_2_Z0_ne.and (lemma_4_4_2_step_X0a.and
+    ((lemma_4_4_2_nu_lower hC).and (lemma_4_4_2_small.and lemma_4_4_2_tail_num)))))))).mono ?_
+  rintro P hP ⟨hav, hdir, hup, hlo, hZne, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR
+    lap w hw
+  subst hCP
+  obtain ⟨v, T, hok, hS, hgood⟩ := hdir C rfl q₀ hR w hw
+  have hZ := hZne C rfl hR.1 lap
+  have hΦ : ∀ x, C.X0a w x ∈ Set.Icc (0 : ℝ) 1 := fun x =>
+    ⟨C.X0a_nonneg w x, hX1 C rfl q₀ hR w hw x⟩
   have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
-  have he30 := exp_30_le (sq_nonneg P.llN) hs2
-  have he0 := (exp_pos (-27 * P.llN ^ 2)).le
-  have hh := abs_sub_le (C.E0 (C.U0 lap) (C.X0a w)) (avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 3 R)
-    (C.ν0 w)
-  have k := mul_le_mul_of_nonneg_right he30 hν0
-  nlinarith [mul_nonneg he0 hν0]
+  have hν97 := hνl C rfl q₀ hR w hw
+  have hpt : ∀ c ∈ C.Bcore, |C.avgShift v T (C.X0a w) c - C.ν0 w| ≤
+      11 / 10 * exp (-27 * C.P.llN ^ 2) * C.ν0 w := by
+    intro c hc
+    obtain ⟨z0, hz0, hA, hzz⟩ := hgood c hc
+    rw [C.avgShift_X0a v T w 3 z0 c hz0 (by rw [hS]; norm_num)]
+    exact hav C rfl q₀ hR w hw z0 T 3 hA hzz
+  have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
+    exp_31_le (sq_nonneg _) hs2
+  have he310 : 0 ≤ exp (-31 * C.P.llN ^ 2) := (exp_pos _).le
+  have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
+  have hlam : 0 ≤ Lambda13 (C.P.N : ℝ) := by linarith [hL.lam]
+  have hL194 : L13 C.P.N (-1.94) ≤ C.ν0 w :=
+    (L13_mono_of_nonneg hlam (by norm_num)).trans hν97
+  have hL0 : 0 ≤ L13 C.P.N (-1.94) := (exp_pos _).le
+  have hL1 : L13 C.P.N (-1.94) ≤ 1 := by
+    unfold L13; rw [exp_le_one_iff]; nlinarith [hL.lam]
+  have hε_rel : L13 C.P.N (-5 / 2) ≤ exp (-27 * C.P.llN ^ 2) * C.ν0 w / 10000 := by
+    have a := mul_le_mul he31 hL194 hL0 (by positivity)
+    linarith
+  have hε_abs : L13 C.P.N (-5 / 2) ≤ exp (-27 * C.P.llN ^ 2) / 10000 := by
+    have a := mul_le_mul he31 hL1 hL0 (by positivity)
+    linarith
+  have hU := hup C rfl hR.1 lap v T hok hZ (C.X0a w) hΦ
+    (fun _ => (1 + 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w)
+    (fun _ => mul_nonneg (by linarith) hν0)
+    (fun c _ hc => by have := (abs_le.1 (hpt c hc)).2; linarith)
+  rw [C.E0_const hZ] at hU
+  have hLo := hlo C rfl hR.1 lap v T hok hZ (C.X0a w) hΦ
+    ((1 - 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w) (mul_nonneg (by linarith) hν0)
+    (fun c _ hc => by have := (abs_le.1 (hpt c hc)).1; linarith)
+  have hup' := first_up_alg hx0 hs1 hν0 he31 he310 hε0 hε_rel hU
+  have hlo' := first_lo_alg hx0 hs1 hν0 he31 he310 hε0 hε_abs hε_rel hLo
+  rw [abs_le]
+  constructor <;> nlinarith
 
 /-- **L4.4(2) step (first moment)** (`paper.txt:3083–3086`): shifting `c̃⁽¹⁾` by
 `3∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`), Lemma 3.5(4)(a) gives
@@ -679,18 +1190,60 @@ theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (1 + 8 * exp (-27 * P.llN ^ 2)) * C.E0 (C.U0 lap) (C.X0a w₁) *
             C.E0 (C.U0 lap) (C.X0a w₂) := by
-  refine ((lemma_4_4_2_avg_close hC).and ((lemma_4_4_2_first_sharp hC).and
-    (lemma_4_4_2_shift_far.and lemma_4_4_2_small))).mono ?_
-  rintro P hP ⟨hav, hfs, hsh, hs1, hs2, -⟩ C hCP q₀ hR lap w₁ hw₁ w₂ hw₂ hne hna
-  obtain ⟨z0, R, mAP, hA, hz0, hE⟩ := hsh C hCP q₀ hR lap w₁ hw₁ w₂ hw₂ hne hna
-  have h1 := hav C hCP q₀ hR w₁ hw₁ z0 R mAP hA hz0
-  have hν0 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have he0 := (exp_pos (-27 * P.llN ^ 2)).le
-  have he30 := exp_30_le (sq_nonneg P.llN) hs2
-  exact far_alg he0 hs1 (exp_pos _).le (by linarith) hE
-    (by have := (abs_le.1 h1).2; nlinarith [mul_nonneg he0 hν0])
-    (avgW_nonneg _ _ _ _ _) (C.E0_nonneg fun _ _ => C.X0a_nonneg _ _) hν0
-    (hfs C hCP q₀ hR lap w₁ hw₁)
+  refine ((lemma_4_4_2_first_sharp hC).and ((lemma_4_4_2_avg_close hC).and
+    (lemma_4_4_2_dir_far.and (lemma_4_4_2_shift_upper.and (lemma_4_4_2_Z0_ne.and
+    (lemma_4_4_2_step_X0a.and ((lemma_4_4_2_nu_lower hC).and
+    (lemma_4_4_2_small.and lemma_4_4_2_tail_num)))))))).mono ?_
+  rintro P hP ⟨hfs, hav, hdir, hup, hZne, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR
+    lap w₁ hw₁ w₂ hw₂ hne hna
+  subst hCP
+  obtain ⟨v, T, mAP, hok, hS1, hS2, hgood⟩ := hdir C rfl q₀ hR w₁ hw₁ w₂ hw₂ hne hna
+  have hZ := hZne C rfl hR.1 lap
+  have hΦ : ∀ x, (fun c => C.X0a w₁ c * C.X0a w₂ c) x ∈ Set.Icc (0 : ℝ) 1 := fun c =>
+    ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
+      mul_le_one₀ (hX1 C rfl q₀ hR w₁ hw₁ c) (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
+  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
+  have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
+    exp_31_le (sq_nonneg _) hs2
+  have he310 : 0 ≤ exp (-31 * C.P.llN ^ 2) := (exp_pos _).le
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
+  have hpt : ∀ c ∈ C.Bcore, C.avgShift v T (fun c => C.X0a w₁ c * C.X0a w₂ c) c ≤
+      (1 + 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w₁ * C.X0a w₂ c := by
+    intro c hc
+    obtain ⟨z0, hz0, hA, hzz⟩ := hgood c hc
+    rw [C.avgShift_pair v T w₁ w₂ mAP z0 c hz0 hS1 hS2]
+    have h1 := hav C rfl q₀ hR w₁ hw₁ z0 T mAP hA hzz
+    have h2 := (abs_le.1 h1).2
+    have hX2 := C.X0a_nonneg w₂ c
+    nlinarith [mul_le_mul_of_nonneg_left h2 hX2]
+  have hU := hup C rfl hR.1 lap v T hok hZ _ hΦ
+    (fun c => (1 + 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w₁ * C.X0a w₂ c)
+    (fun c => mul_nonneg (mul_nonneg (by linarith) hν1) (C.X0a_nonneg _ _))
+    (fun c _ hc => hpt c hc)
+  rw [C.E0_const_mul] at hU
+  have hν97₁ := hνl C rfl q₀ hR w₁ hw₁
+  have hν97₂ := hνl C rfl q₀ hR w₂ hw₂
+  have hL0 : 0 ≤ L13 C.P.N (-0.97) := (exp_pos _).le
+  have hLL : L13 C.P.N (-1.94) ≤ C.ν0 w₁ * C.ν0 w₂ := by
+    have : L13 C.P.N (-1.94) = L13 C.P.N (-0.97) * L13 C.P.N (-0.97) := by
+      rw [L13_mul]; norm_num
+    rw [this]
+    exact mul_le_mul hν97₁ hν97₂ hL0 hν1
+  have hE2 : (1 - 2 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w₂ ≤ C.E0 (C.U0 lap) (C.X0a w₂) := by
+    have := (abs_le.1 (hfs C rfl q₀ hR lap w₂ hw₂)).1
+    linarith
+  have hE20 : 0 ≤ C.E0 (C.U0 lap) (C.X0a w₂) := C.E0_nonneg fun _ _ => C.X0a_nonneg _ _
+  have hε := eps_rel_alg hx0 hs1 he31 he310 htn1 hLL hν1 hν2 hE2
+  have hQ : 0 ≤ C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := mul_nonneg hν1 hE20
+  have hU' : C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
+      (1 + 2 * exp (-31 * C.P.llN ^ 2)) *
+        ((1 + 11 / 10 * exp (-27 * C.P.llN ^ 2)) * (C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂)) +
+          2 * L13 C.P.N (-5 / 2)) :=
+    hU.trans (le_of_eq (by ring))
+  have hE := far_up_alg hx0 hs1 he31 he310 hQ hε hε0 hU'
+  exact far_alg2 hx0 hs1 (hE.trans (le_of_eq (by ring))) hE20 hν1 (hfs C rfl q₀ hR lap w₁ hw₁)
 
 /-- **L4.4(2) step (adjacent bins)** (`paper.txt:3093–3096`): for distinct `a₁, a₂` in adjacent
 bins, Lemma 3.5(4)(b) with `u′ = 2` gives `E[X_{a₁}X_{a₂}] ≤ (ln N)^4 ν₂(a₁) E[X_{a₂}]`. -/
@@ -699,28 +1252,33 @@ theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (log P.N) ^ 4 * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
-  refine ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and ((lemma_4_4_2_nu_close hC).and
-    (lemma_4_4_2_shift_adj.and lemma_4_4_2_small))).mono ?_
-  rintro P hP ⟨h4b, hnu, hsh, hs1, hs2, hL, hlog⟩ C hCP q₀ hR lap w₂ hw₂ w₁ hw₁
+  refine ((lemma_4_4_2_first_sharp hC).and ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and
+    ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_dir_adj.and (lemma_4_4_2_shift_upper.and
+    (lemma_4_4_2_Z0_ne.and (lemma_4_4_2_step_X0a.and ((lemma_4_4_2_nu_lower hC).and
+    (lemma_4_4_2_small.and lemma_4_4_2_tail_num))))))))).mono ?_
+  rintro P hP ⟨hfs, h4b, hnu, hdir, hup, hZne, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP
+    q₀ hR lap w₂ hw₂ w₁ hw₁
   subst hCP
   have hw₁R : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀ :=
     Finset.mem_of_mem_erase (Finset.mem_filter.1 hw₁).1
-  obtain ⟨z0, R, mAP, hAP, hR1, h6, hH, hz0, hE⟩ := hsh C rfl q₀ hR lap w₂ hw₂ w₁ hw₁
+  obtain ⟨v, T, mAP, hok, hS1, hS2, hgood⟩ := hdir C rfl q₀ hR w₂ hw₂ w₁ hw₁
+  have hZ := hZne C rfl hR.1 lap
+  have hΦ : ∀ x, (fun c => C.X0a w₁ c * C.X0a w₂ c) x ∈ Set.Icc (0 : ℝ) 1 := fun c =>
+    ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
+      mul_le_one₀ (hX1 C rfl q₀ hR w₁ hw₁R c) (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
+  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
+  have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
+    exp_31_le (sq_nonneg _) hs2
+  have he310 : 0 ≤ exp (-31 * C.P.llN ^ 2) := (exp_pos _).le
+  have he28 := exp_28_le hs2
+  have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 := by linarith
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
   obtain ⟨hadm, hX0, hz, hy1, hyN⟩ := C.root_point hP hL hR.2.2 hw₁R
   have hu10 : 10 ≤ (C.tuned0 w₁).1 := by
     have := (le_max_left (10 : ℝ) _).trans hadm.2.2.1
     exact_mod_cast this
-  have hb := h4b _ _ z0 R mAP 2 hAP (by norm_num) (by omega) hR1 h6 hH
-  have hnz := hnu C rfl q₀ hR w₁ hw₁R z0 hz0
-  have hν0 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 := PolyCtx.nu_nonneg _ _ _
-  have he0 := (exp_pos (-27 * C.P.llN ^ 2)).le
-  have he28 := exp_28_le hs2
-  have he30 := exp_30_le (sq_nonneg C.P.llN) hs2
-  have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 := by linarith
-  have hnz2 : nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 ≤ 2 * C.ν0 w₁ := by
-    have := (abs_le.1 hnz).2
-    nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
   have hu_le : ((C.tuned0 w₁).1 : ℝ) ≤ log (C.P.N : ℝ) := by
     have h4u := hadm.2.2.2.2.1
     have hU := Ups_le_log (le_trans (by linarith [Real.exp_one_lt_d9]) hlog)
@@ -735,8 +1293,49 @@ theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
       _ ≤ _ := hu_le
   have hlog_y : log ((C.tuned0 w₁).2 : ℝ) ≤ log (C.P.N : ℝ) := log_le_log (by linarith) hyN
   have hlog_y0 : 0 ≤ log ((C.tuned0 w₁).2 : ℝ) := log_nonneg hy1
-  exact adj_alg (exp_pos _).le (by linarith) hE (avgW_nonneg _ _ _ _ _) hb (sqrt_nonneg _) hs
-    hlog_y0 hlog_y hnz0 hnz2 hν0 (C.E0_nonneg fun _ _ => C.X0a_nonneg _ _) hlog
+  have hν0 : 0 ≤ C.ν0 w₁ := hν1
+  have hlN0 : (0 : ℝ) ≤ log (C.P.N : ℝ) := by linarith
+  have hpt : ∀ c ∈ C.Bcore, C.avgShift v T (fun c => C.X0a w₁ c * C.X0a w₂ c) c ≤
+      9720 * log (C.P.N : ℝ) ^ 3 * C.ν0 w₁ * C.X0a w₂ c := by
+    intro c hc
+    obtain ⟨z0, hz0, hAP, hT1, h6, hH, hzz⟩ := hgood c hc
+    rw [C.avgShift_pair v T w₁ w₂ mAP z0 c hz0 hS1 hS2]
+    have hb := h4b _ _ z0 T mAP 2 hAP (by norm_num) (by omega) hT1 h6 hH
+    have hnz := hnu C rfl q₀ hR w₁ hw₁R z0 hzz
+    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 := PolyCtx.nu_nonneg _ _ _
+    have hnz2 : nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 ≤ 2 * C.ν0 w₁ := by
+      have := (abs_le.1 hnz).2
+      nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
+    have hA9 := adj_pt_alg hb (sqrt_nonneg _) hs hlog_y0 hlog_y hnz0 hnz2
+    have hX2 := C.X0a_nonneg w₂ c
+    nlinarith [mul_le_mul_of_nonneg_left hA9 hX2]
+  have hU := hup C rfl hR.1 lap v T hok hZ _ hΦ
+    (fun c => 9720 * log (C.P.N : ℝ) ^ 3 * C.ν0 w₁ * C.X0a w₂ c)
+    (fun c => mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hlN0 3)) hν1)
+      (C.X0a_nonneg _ _))
+    (fun c _ hc => hpt c hc)
+  rw [C.E0_const_mul] at hU
+  have hν97₁ := hνl C rfl q₀ hR w₁ hw₁R
+  have hν97₂ := hνl C rfl q₀ hR w₂ hw₂
+  have hL0 : 0 ≤ L13 C.P.N (-0.97) := (exp_pos _).le
+  have hLL : L13 C.P.N (-1.94) ≤ C.ν0 w₁ * C.ν0 w₂ := by
+    have : L13 C.P.N (-1.94) = L13 C.P.N (-0.97) * L13 C.P.N (-0.97) := by
+      rw [L13_mul]; norm_num
+    rw [this]
+    exact mul_le_mul hν97₁ hν97₂ hL0 hν1
+  have hE2 : (1 - 2 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w₂ ≤ C.E0 (C.U0 lap) (C.X0a w₂) := by
+    have := (abs_le.1 (hfs C rfl q₀ hR lap w₂ hw₂)).1
+    linarith
+  have hE20 : 0 ≤ C.E0 (C.U0 lap) (C.X0a w₂) := C.E0_nonneg fun _ _ => C.X0a_nonneg _ _
+  have hε := eps_rel_alg hx0 hs1 he31 he310 htn1 hLL hν1 hν2 hE2
+  have hQ : 0 ≤ C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := mul_nonneg hν1 hE20
+  have hU' : C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
+      (1 + 2 * exp (-31 * C.P.llN ^ 2)) *
+        (9720 * log (C.P.N : ℝ) ^ 3 * (C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂)) +
+          2 * L13 C.P.N (-5 / 2)) :=
+    hU.trans (le_of_eq (by ring))
+  have hE := adj_up_alg hx0 hs1 he310 he31 hQ hε0 hε hlog hU'
+  exact hE.trans (le_of_eq (by ring))
 
 open Classical in
 /-- **L4.4(2) step (`E_sk^{(0)}`)** (`paper.txt:3086`): Lemma 3.6(3) with `u′ = 1` gives
@@ -745,29 +1344,60 @@ theorem lemma_4_4_2_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       C.E0 (C.U0 lap) (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
         L13 P.N (-0.90) * C.ν0 w := by
-  refine ((lemma_3_6_3 hC).and ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_shift_esk.and
-    (lemma_4_4_2_small.and lemma_4_4_2_num_esk)))).mono ?_
-  rintro P hP ⟨h36, hnu, hsh, ⟨hs1, hs2, hL, hlog⟩, hn1, hn2⟩ C hCP q₀ hR lap w hw
+  refine ((lemma_3_6_3 hC).and ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_dir_esk.and
+    (lemma_4_4_2_shift_upper.and (lemma_4_4_2_Z0_ne.and (lemma_4_4_2_step_X0a.and
+    ((lemma_4_4_2_nu_lower hC).and (lemma_4_4_2_small.and (lemma_4_4_2_num_esk.and
+    lemma_4_4_2_tail_num))))))))).mono ?_
+  rintro P hP ⟨h36, hnu, hdir, hup, hZne, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, ⟨hn1, hn2⟩, htn1, htn2⟩
+    C hCP q₀ hR lap w hw
   subst hCP
-  obtain ⟨z0, R, mAP, hyp, hz0, hE⟩ := hsh C rfl q₀ hR lap w hw
-  obtain ⟨k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17⟩ := hyp
-  have h := h36 hR.1.1.1 _ _ _ _ _ _ _ _ _ k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 k11 k12 k13 k14 k15
-    k16 k17
-  obtain ⟨hadm, hX0, hz, hy1, hyN⟩ := C.root_point hP hL hR.2.2 hw
-  have hnz := hnu C rfl q₀ hR w hw z0 hz0
+  obtain ⟨v, T, mAP, hok, hS, hgood⟩ := hdir C rfl q₀ hR w hw
+  have hZ := hZne C rfl hR.1 lap
+  have hΦ : ∀ x, (fun c => if C.Esk0 w c then C.X0a w c else 0) x ∈ Set.Icc (0 : ℝ) 1 := by
+    intro c
+    by_cases h : C.Esk0 w c
+    · show (if C.Esk0 w c then C.X0a w c else 0) ∈ Set.Icc (0 : ℝ) 1
+      rw [if_pos h]
+      exact ⟨C.X0a_nonneg w c, hX1 C rfl q₀ hR w hw c⟩
+    · show (if C.Esk0 w c then C.X0a w c else 0) ∈ Set.Icc (0 : ℝ) 1
+      rw [if_neg h]
+      exact ⟨le_rfl, zero_le_one⟩
   have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
-  have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 := PolyCtx.nu_nonneg _ _ _
-  have he0 := (exp_pos (-27 * C.P.llN ^ 2)).le
   have he28 := exp_28_le hs2
-  have he30 := exp_30_le (sq_nonneg C.P.llN) hs2
   have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 := by linarith
-  have hnz2 : nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 ≤ 2 * C.ν0 w := by
-    have := (abs_le.1 hnz).2
-    nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
+  have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
+    exp_31_le (sq_nonneg _) hs2
+  have he310 : 0 ≤ exp (-31 * C.P.llN ^ 2) := (exp_pos _).le
+  have hε0 : 0 ≤ L13 C.P.N (-5 / 2) := (exp_pos _).le
+  obtain ⟨hadm, hX0, hz, hy1, hyN⟩ := C.root_point hP hL hR.2.2 hw
   have hlog_y : log ((C.tuned0 w).2 : ℝ) ≤ log (C.P.N : ℝ) := log_le_log (by linarith) hyN
   have hlog_y0 : 0 ≤ log ((C.tuned0 w).2 : ℝ) := log_nonneg hy1
-  exact esk_alg (exp_pos _).le (by linarith) hlog_y0 (by linarith) (exp_pos _).le hnz0 hν0 hE h
-    hnz2 hn1 hn2
+  have hL93 : 0 ≤ L13 C.P.N (-0.93) := (exp_pos _).le
+  have hpt : ∀ c ∈ C.Bcore, C.avgShift v T (fun c => if C.Esk0 w c then C.X0a w c else 0) c ≤
+      12 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w := by
+    intro c hc
+    obtain ⟨z0, hz0, hyp, hzz⟩ := hgood c hc
+    rw [C.avgShift_esk v T w mAP z0 c hz0 hS]
+    obtain ⟨k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17⟩ := hyp
+    have h := h36 hR.1.1.1 _ _ _ _ _ _ _ _ _ k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 k11 k12 k13 k14 k15
+      k16 k17
+    have hnz := hnu C rfl q₀ hR w hw z0 hzz
+    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 := PolyCtx.nu_nonneg _ _ _
+    have hnz2 : nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 ≤ 2 * C.ν0 w := by
+      have := (abs_le.1 hnz).2
+      nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
+    exact esk_pt_alg hlog_y0 (by linarith) hL93 hnz0 h hnz2
+  have hU := hup C rfl hR.1 lap v T hok hZ _ hΦ
+    (fun _ => 12 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w)
+    (fun _ => mul_nonneg (mul_nonneg (mul_nonneg (by norm_num)
+      (by linarith : (0 : ℝ) ≤ log (C.P.N : ℝ) + 1)) hL93) hν0)
+    (fun c _ hc => hpt c hc)
+  rw [C.E0_const hZ] at hU
+  have hν97 := hνl C rfl q₀ hR w hw
+  have hε : 100 * L13 C.P.N (-5 / 2) ≤ L13 C.P.N (-0.90) * C.ν0 w :=
+    htn2.trans (mul_le_mul_of_nonneg_left hν97 (exp_pos _).le)
+  have hT0 : (0 : ℝ) ≤ log (C.P.N : ℝ) + 1 := by linarith
+  exact esk_up_alg hT0 hL93 hν0 he310 (by linarith) hε0 hn1 hε hU
 
 /-- **L4.4(2) step (numerics)**: the constants of the variance bound and Chebyshev's inequality
 close. In the assembly:
