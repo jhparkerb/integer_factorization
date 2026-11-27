@@ -152,17 +152,114 @@ theorem sq_mem_VO (z : Kˣ) : z ^ 2 ∈ VO K := by
   rw [Units.val_pow_eq_pow_val, pow_two, ordO_mul v z.ne_zero z.ne_zero]
   exact ⟨_, rfl⟩
 
+/-- Fractional ideals of `𝓞_K`. -/
+abbrev FI (K : Type) [Field K] [NumberField K] := FractionalIdeal (𝓞 K)⁰ K
+
+theorem count_ext {I J : FI K} (hI : I ≠ 0) (hJ : J ≠ 0)
+    (h : ∀ v : HeightOneSpectrum (𝓞 K), FractionalIdeal.count K v I = FractionalIdeal.count K v J) :
+    I = J := by
+  rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' K hI,
+    ← FractionalIdeal.finprod_heightOneSpectrum_factorization' K hJ]
+  simp_rw [h]
+
+theorem ordO_cofinite (x : K) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite, ordO v x / 2 = 0 := by
+  filter_upwards [FractionalIdeal.finite_factors (K := K)
+    (FractionalIdeal.spanSingleton (𝓞 K)⁰ x)] with v hv
+  simp [ordO, hv]
+
+/-- `𝔞 = ∏ 𝔓^{ord_𝔓(x)/2}`. -/
+noncomputable def sqrtIdeal (x : K) : FI K :=
+  ∏ᶠ v : HeightOneSpectrum (𝓞 K), (v.asIdeal : FI K) ^ (ordO v x / 2)
+
+theorem count_sqrtIdeal (x : K) (v : HeightOneSpectrum (𝓞 K)) :
+    FractionalIdeal.count K v (sqrtIdeal x) = ordO v x / 2 :=
+  FractionalIdeal.count_finprod K v _ (ordO_cofinite x)
+
+theorem sqrtIdeal_ne_zero (x : K) : sqrtIdeal x ≠ 0 := by
+  classical
+  have hfin := Filter.eventually_cofinite.mp (ordO_cofinite (K := K) x)
+  unfold sqrtIdeal
+  rw [finprod_eq_prod_of_mulSupport_subset (s := hfin.toFinset)]
+  · rw [Finset.prod_ne_zero_iff]
+    intro v _
+    exact zpow_ne_zero _ (FractionalIdeal.coeIdeal_ne_zero.mpr v.ne_bot)
+  · intro v hv
+    rw [Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    intro h; apply hv; simp [h]
+
+theorem ordO_eq_count (x : K) (v : HeightOneSpectrum (𝓞 K)) :
+    ordO v x = FractionalIdeal.count K v (FractionalIdeal.spanSingleton (𝓞 K)⁰ x) := rfl
+
+theorem sqrtIdeal_sq {x : K} (hx : x ≠ 0) (he : ∀ v, Even (ordO v x)) :
+    sqrtIdeal x ^ 2 = FractionalIdeal.spanSingleton (𝓞 K)⁰ x := by
+  refine count_ext (pow_ne_zero _ (sqrtIdeal_ne_zero x))
+    (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hx) fun v => ?_
+  rw [FractionalIdeal.count_pow, count_sqrtIdeal, ← ordO_eq_count]
+  obtain ⟨m, hm⟩ := he v
+  rw [hm]; push_cast; omega
+
+theorem sqrtIdeal_mul {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) (hex : ∀ v, Even (ordO v x))
+    (hey : ∀ v, Even (ordO v y)) : sqrtIdeal (x * y) = sqrtIdeal x * sqrtIdeal y := by
+  refine count_ext (sqrtIdeal_ne_zero _)
+    (mul_ne_zero (sqrtIdeal_ne_zero x) (sqrtIdeal_ne_zero y)) fun v => ?_
+  rw [FractionalIdeal.count_mul K v (sqrtIdeal_ne_zero x) (sqrtIdeal_ne_zero y),
+    count_sqrtIdeal, count_sqrtIdeal, count_sqrtIdeal, ordO_mul v hx hy]
+  obtain ⟨m, hm⟩ := hex v
+  obtain ⟨n, hn⟩ := hey v
+  rw [hm, hn]; omega
+
+theorem sqrtIdeal_one : sqrtIdeal (1 : K) = 1 := by
+  refine count_ext (sqrtIdeal_ne_zero _) one_ne_zero fun v => ?_
+  rw [count_sqrtIdeal, FractionalIdeal.count_one]
+  simp [ordO, FractionalIdeal.count_one]
+
+theorem sqrtIdeal_sq_self {z : K} (hz : z ≠ 0) :
+    sqrtIdeal (z ^ 2) = FractionalIdeal.spanSingleton (𝓞 K)⁰ z := by
+  refine count_ext (sqrtIdeal_ne_zero _) (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hz)
+    fun v => ?_
+  rw [count_sqrtIdeal, ← ordO_eq_count, pow_two, ordO_mul v hz hz]
+  omega
+
 /-- `x 𝓞_K = 𝔞²` with `𝔞 = ∏ 𝔓^{ord_𝔓(x)/2}`; `x ↦ [𝔞] ∈ Cl(𝓞_K)`. -/
-noncomputable def clMap : VO K →* ClassGroup (𝓞 K) := by
-  sorry
+noncomputable def clMap : VO K →* ClassGroup (𝓞 K) where
+  toFun x := ClassGroup.mk K (Units.mk0 (sqrtIdeal ((x : Kˣ) : K)) (sqrtIdeal_ne_zero _))
+  map_one' := by
+    rw [← map_one (ClassGroup.mk K)]
+    congr 1
+    ext1
+    simp [sqrtIdeal_one]
+  map_mul' x y := by
+    rw [← map_mul]
+    congr 1
+    ext1
+    simp only [Subgroup.coe_mul, Units.val_mul, Units.val_mk0]
+    exact sqrtIdeal_mul x.1.ne_zero y.1.ne_zero x.2 y.2
 
 theorem clMap_sq (z : Kˣ) : clMap ⟨z ^ 2, sq_mem_VO z⟩ = 1 := by
-  sorry
+  change ClassGroup.mk K _ = 1
+  rw [ClassGroup.mk_eq_one_iff]
+  simp only [Units.val_mk0, Units.val_pow_eq_pow_val]
+  rw [sqrtIdeal_sq_self z.ne_zero, FractionalIdeal.coeToSubmodule_spanSingleton]
+  exact ⟨⟨z, rfl⟩⟩
 
 /-- Kernel of the class map: `x = u z²` with `u ∈ 𝓞_K^×`. -/
 theorem exists_unit_of_clMap (x : VO K) (h : clMap x = 1) :
     ∃ (u : (𝓞 K)ˣ) (z : Kˣ), (x : Kˣ) = Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K) u * z ^ 2 := by
-  sorry
+  change ClassGroup.mk K _ = 1 at h
+  rw [ClassGroup.mk_eq_one_iff, Units.val_mk0] at h
+  have hg := FractionalIdeal.eq_spanSingleton_of_principal (sqrtIdeal ((x : Kˣ) : K))
+  set g := Submodule.IsPrincipal.generator ((sqrtIdeal ((x : Kˣ) : K) : Submodule (𝓞 K) K))
+  have hg0 : g ≠ 0 := by
+    intro h0; apply sqrtIdeal_ne_zero ((x : Kˣ) : K); rw [hg, h0]; simp
+  have hsq := sqrtIdeal_sq x.1.ne_zero x.2
+  rw [hg, FractionalIdeal.spanSingleton_pow, FractionalIdeal.spanSingleton_eq_spanSingleton] at hsq
+  obtain ⟨u, hu⟩ := hsq
+  refine ⟨u, Units.mk0 g hg0, ?_⟩
+  ext
+  simp only [Units.val_mul, Units.coe_map, Units.val_pow_eq_pow_val, Units.val_mk0,
+    MonoidHom.coe_ofClass]
+  rw [← hu, Units.smul_def, Algebra.smul_def]
 
 /-- `x^k = x^{k mod 2} (x^{⌊k/2⌋})²`. -/
 theorem zpow_split {G : Type*} [CommGroup G] (x : G) (k : ℤ) :
