@@ -462,16 +462,15 @@ Before proving any of these, check whether a **weaker** statement suffices for i
   - [ ] P2.4c discrete-vs-continuous `|q_k(z) − q̃_k(z)| ≤ ε_k/(W₀Cᵏ)` by induction.
   - [ ] P2.4d layer-cake identity and the two displayed bounds.
   - [ ] P2.4e summation-by-parts tail bound.
-- [~] **P2.5(1)** length valuations
-  lean: `Alg/Lengths.lean` :: `lenK_mul`, `lenK_one`, `lenK_inv` ✅ (via Mathlib `Ring.ord`; helpers `Lengths.lenAt_mul`, `Lengths.lenAt_ne_top`, `Lengths.lenK_eq`, `Lengths.exists_rep`); `prop_2_5_1` `[s]`; defs `monoOrder`, `lenAt`, `lenK`, `discTilde`
-  Remaining in `prop_2_5_1`: only the `p ∤ Δ̃` comparison with `𝓞_K` (the first two parts follow from the helpers).
+- [x] **P2.5(1)** length valuations
+  lean: `Alg/Lengths.lean` :: `lenK_mul`, `lenK_one`, `lenK_inv` ✅ (via Mathlib `Ring.ord`; helpers `Lengths.lenAt_mul`, `Lengths.lenAt_ne_top`, `Lengths.lenK_eq`, `Lengths.exists_rep`); `prop_2_5_1` ✅ (conductor localization `A_𝔭 = 𝓞_{K,𝔓}`: `Lengths.deriv_not_mem`, `isLocalization_atPrime`, `lenAt_comap_eq`); defs `monoOrder`, `lenAt`, `lenK`, `discTilde`
   deps: T0.7 · paper: 4325 · size: M
   - [x] finiteness and additivity of `lenAt` (Mathlib `Ring.ord_mul`, `Ring.ord_ne_top`);
   - [x] `lenK` is well defined and multiplicative-to-additive;
-  - [ ] for `p ∤ Δ̃`: maximal ideals of `A` over `p` biject with primes of `𝒪_K`, and the lengths
+  - [x] for `p ∤ Δ̃`: maximal ideals of `A` over `p` biject with primes of `𝒪_K`, and the lengths
     agree.
-- [~] **P2.5(2)** `#(V_A/(K^×)²) ≤ 2^{2d log₂(|Δ̃|+4) + d}`, and `f̃′(θ)𝒪_K ⊆ A`
-  lean: `Alg/Lengths.lean` :: `prop_2_5_2` `[s]`, defs `VA`, `modSquares`; `Prop25.lean` :: `deriv_mul_ringOfIntegers_mem_adjoin` ✅
+- [x] **P2.5(2)** `#(V_A/(K^×)²) ≤ 2^{2d log₂(|Δ̃|+4) + d}`, and `f̃′(θ)𝒪_K ⊆ A`
+  lean: `Alg/Lengths.lean` :: `prop_2_5_2` ✅ (number-field inputs in `Alg/ClassBound.lean`: `ord_eq_ordO`, `clMap`, `units_cover`, `classNumber_le` (`h_K ≤ √|Δ_K|^{d+1}`), `abs_discr_le` (`|Δ_K| ≤ |Δ̃|`)), defs `VA`, `modSquares`; `Prop25.lean` :: `deriv_mul_ringOfIntegers_mem_adjoin` ✅
   deps: P2.5(1), T0.5 · paper: 4325–4400 · size: L
   - [x] `f̃′(θ)𝒪_K ⊆ A`
   - [ ] `V_A → 𝔽₂^{S_Δ̃}` with kernel `V_A ∩ V_{𝒪_K}`, and `|S_Δ̃| ≤ d ω(Δ̃)`;
