@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec4.Lemma441
+import IntegerFactorization.Sec3.Lemma354a
 
 /-!
 # Lemma 4.4(2) — level-0 rational roots (`paper.txt:2911–2933, 3080–3128`), item L4.4(2)
@@ -351,6 +352,306 @@ theorem lemma_4_4_2_step_bins : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   nlinarith
 
 
+/-! ### Depth 2: shift bridges and the proved derivations of the four moment steps -/
+
+/-- Pure real arithmetic: `e^{−30x} ≤ e^{−27x}/100` once `e^{−x} ≤ 1/100`. -/
+theorem exp_30_le {x : ℝ} (hx : 0 ≤ x) (h : exp (-1 * x) ≤ 1 / 100) :
+    exp (-30 * x) ≤ exp (-27 * x) / 100 := by
+  have h3 : exp (-30 * x) = exp (-27 * x) * exp (-3 * x) := by
+    rw [← exp_add]; congr 1; ring
+  have h4 : exp (-3 * x) ≤ 1 / 100 := (exp_le_exp.2 (by linarith)).trans h
+  have := mul_le_mul_of_nonneg_left h4 (exp_pos (-27 * x)).le
+  rw [h3]; linarith
+
+/-- `e^{−28x} ≤ e^{−27x}/100` once `e^{−x} ≤ 1/100`. -/
+theorem exp_28_le {x : ℝ} (h : exp (-1 * x) ≤ 1 / 100) :
+    exp (-28 * x) ≤ exp (-27 * x) / 100 := by
+  have h3 : exp (-28 * x) = exp (-27 * x) * exp (-1 * x) := by
+    rw [← exp_add]; congr 1; ring
+  have := mul_le_mul_of_nonneg_left h (exp_pos (-27 * x)).le
+  rw [h3]; linarith
+
+/-- `e^{−27x} ≤ e^{−26x}/100` once `e^{−x} ≤ 1/100`. -/
+theorem exp_27_le {x : ℝ} (h : exp (-1 * x) ≤ 1 / 100) :
+    exp (-27 * x) ≤ exp (-26 * x) / 100 := by
+  have h3 : exp (-27 * x) = exp (-26 * x) * exp (-1 * x) := by
+    rw [← exp_add]; congr 1; ring
+  have := mul_le_mul_of_nonneg_left h (exp_pos (-26 * x)).le
+  rw [h3]; linarith
+
+theorem avgW_nonneg (y u z0 m R : ℕ) : 0 ≤ avgW y u z0 m R := by
+  unfold avgW
+  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun t _ => ?_)
+  unfold wt; split_ifs <;> positivity
+
+theorem PolyCtx.X0a_nonneg (C : PolyCtx) (w : ℤ × ℤ) (c : C.Vec) : 0 ≤ C.X0a w c := by
+  unfold PolyCtx.X0a wt; split_ifs <;> positivity
+
+/-- Pure arithmetic: closeness of `avgW` to `ν₀` from `|avgW − ν(z₀)| ≤ e ν(z₀)` and
+`|ν(z₀) − ν₀| ≤ (e/100) ν₀`. -/
+theorem close_alg {a nz ν e e28 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (h28 : 0 ≤ e28)
+    (he28 : e28 ≤ e / 100) (hν : 0 ≤ ν) (h1 : |a - nz| ≤ e * nz) (h2 : |nz - ν| ≤ e28 * ν) :
+    |a - ν| ≤ 11 / 10 * e * ν := by
+  obtain ⟨h1l, h1r⟩ := abs_le.1 h1
+  obtain ⟨h2l, h2r⟩ := abs_le.1 h2
+  have k2 := mul_le_mul_of_nonneg_right he28 hν
+  have hnz : nz ≤ (1 + e / 100) * ν := by nlinarith
+  have k1 := mul_le_mul_of_nonneg_left hnz he0
+  have k3 : e * e * ν ≤ e * (1 / 100) * ν := by
+    nlinarith [mul_nonneg (sub_nonneg.2 he) (mul_nonneg he0 hν)]
+  have k4 := mul_nonneg he0 hν
+  rw [abs_le]; constructor <;> nlinarith
+
+/-- Pure arithmetic for the non-adjacent pairs. -/
+theorem far_alg {E E1 E2 ν A e e30 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (h30 : 0 ≤ e30)
+    (h30e : e30 ≤ e) (hE : E ≤ (1 + e30) * A * E2 + e30 * ν * E2) (hA : A ≤ (1 + 2 * e) * ν)
+    (hA0 : 0 ≤ A) (hE2 : 0 ≤ E2) (hν : 0 ≤ ν) (hE1 : |E1 - ν| ≤ 2 * e * ν) :
+    E ≤ (1 + 8 * e) * E1 * E2 := by
+  have a1 : (1 + e30) * A ≤ (1 + e) * ((1 + 2 * e) * ν) :=
+    mul_le_mul (by linarith) hA hA0 (by linarith)
+  have a2 := mul_le_mul_of_nonneg_right a1 hE2
+  have a3 := mul_le_mul_of_nonneg_right h30e (mul_nonneg hν hE2)
+  have hE1l : (1 - 2 * e) * ν ≤ E1 := by have := (abs_le.1 hE1).1; linarith
+  have k1 : (1 + 8 * e) * ((1 - 2 * e) * ν) * E2 ≤ (1 + 8 * e) * E1 * E2 :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hE1l (by linarith)) hE2
+  have hc : (1 + e) * (1 + 2 * e) + e ≤ (1 + 8 * e) * (1 - 2 * e) := by
+    nlinarith [mul_nonneg he0 (sub_nonneg.2 he)]
+  have k2 := mul_le_mul_of_nonneg_right hc (mul_nonneg hν hE2)
+  nlinarith
+
+/-- Pure arithmetic for the adjacent pairs (`(ln N)^4` bound). -/
+theorem adj_alg {E A E2 ν nz e30 s ℓ lN : ℝ} (he30 : 0 ≤ e30) (he30' : e30 ≤ 1)
+    (hE : E ≤ (1 + e30) * A * E2 + e30 * ν * E2) (hA0 : 0 ≤ A)
+    (hA : A ≤ 20 * s * (((2 : ℕ) : ℝ) + 1) * (3 * (((2 : ℕ) : ℝ) + 1) * ℓ) ^ 2 * nz)
+    (hs0 : 0 ≤ s) (hs : s ≤ lN) (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ lN) (hnz0 : 0 ≤ nz) (hnz : nz ≤ 2 * ν)
+    (hν : 0 ≤ ν) (hE2 : 0 ≤ E2) (hlN : (10 : ℝ) ^ 5 ≤ lN) :
+    E ≤ lN ^ 4 * ν * E2 := by
+  have hA' : A ≤ 4860 * s * ℓ ^ 2 * nz := by
+    have h := hA; push_cast at h; linarith
+  have hlN0 : 0 ≤ lN := by linarith
+  have b1 : s * ℓ ^ 2 ≤ lN * lN ^ 2 :=
+    mul_le_mul hs (pow_le_pow_left₀ hℓ0 hℓ 2) (by positivity) hlN0
+  have b2 : A ≤ 4860 * (lN * lN ^ 2) * (2 * ν) := by
+    have c1 : 4860 * s * ℓ ^ 2 * nz ≤ 4860 * (lN * lN ^ 2) * nz := by
+      nlinarith [mul_le_mul_of_nonneg_right b1 hnz0]
+    have c2 : 4860 * (lN * lN ^ 2) * nz ≤ 4860 * (lN * lN ^ 2) * (2 * ν) :=
+      mul_le_mul_of_nonneg_left hnz (by positivity)
+    linarith
+  have b3 : (1 + e30) * A ≤ 2 * (4860 * (lN * lN ^ 2) * (2 * ν)) := by
+    nlinarith [mul_nonneg (sub_nonneg.2 he30') hA0]
+  have b4 := mul_le_mul_of_nonneg_right b3 hE2
+  have b5 : e30 * ν * E2 ≤ ν * E2 := by
+    nlinarith [mul_le_mul_of_nonneg_right he30' (mul_nonneg hν hE2)]
+  have h3 : 1 ≤ lN ^ 3 := one_le_pow₀ (by linarith)
+  have b6 : 19440 * (lN * lN ^ 2) + 1 ≤ lN ^ 4 := by
+    nlinarith [mul_nonneg (pow_nonneg hlN0 3) (sub_nonneg.2 hlN)]
+  have b7 := mul_le_mul_of_nonneg_right b6 (mul_nonneg hν hE2)
+  nlinarith
+
+/-- Pure arithmetic for `E_sk^{(0)}`. -/
+theorem esk_alg {E S ℓ T L93 Ls L9 nz ν e30 : ℝ} (he30 : 0 ≤ e30) (he30' : e30 ≤ 1)
+    (hℓ0 : 0 ≤ ℓ) (hℓ : ℓ ≤ T) (hL93 : 0 ≤ L93) (hnz0 : 0 ≤ nz) (hν : 0 ≤ ν)
+    (hE : E ≤ (1 + e30) * S + Ls * ν)
+    (hS : S ≤ (3 * (((1 : ℕ) : ℝ) + 1) * ℓ) ^ 1 * L93 * nz) (hnz : nz ≤ 2 * ν)
+    (h1 : 48 * T ^ 1 * L93 ≤ L9) (h2 : 2 * Ls ≤ L9) : E ≤ L9 * ν := by
+  have hS' : S ≤ 6 * ℓ * L93 * nz := by
+    have h := hS; push_cast at h; linarith
+  have a1 : (1 + e30) * S ≤ (1 + e30) * (6 * ℓ * L93 * nz) :=
+    mul_le_mul_of_nonneg_left hS' (by linarith)
+  have p0 : 0 ≤ 6 * ℓ * L93 * nz := by positivity
+  have a2 : (1 + e30) * (6 * ℓ * L93 * nz) ≤ 2 * (6 * ℓ * L93 * nz) := by
+    nlinarith [mul_nonneg (sub_nonneg.2 he30') p0]
+  have hT0 : 0 ≤ T := le_trans hℓ0 hℓ
+  have a3 : 6 * ℓ * L93 * nz ≤ 6 * T * L93 * (2 * ν) := by
+    have : ℓ * nz ≤ T * (2 * ν) := mul_le_mul hℓ hnz hnz0 hT0
+    nlinarith [mul_le_mul_of_nonneg_left this hL93]
+  have a4 : 48 * T ^ 1 * L93 * ν ≤ L9 * ν := mul_le_mul_of_nonneg_right h1 hν
+  have a5 : 2 * Ls * ν ≤ L9 * ν := mul_le_mul_of_nonneg_right h2 hν
+  nlinarith
+
+/-- Eventual numerics for `E_sk^{(0)}`: `48(ln N + 1)L_N(1/3,−0.93) ≤ L_N(1/3,−0.90)` and
+`2L_N(1/3,−3) ≤ L_N(1/3,−0.90)`. -/
+theorem lemma_4_4_2_num_esk : EvParams fun P =>
+    48 * (log (P.N : ℝ) + 1) ^ 1 * L13 P.N (-0.93) ≤ L13 P.N (-0.90) ∧
+      2 * L13 P.N (-3) ≤ L13 P.N (-0.90) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_polylog_mul_L13_le 48 1 (a := -0.93) (b := -0.90) (by norm_num),
+    eventually_const_mul_L13_le 2 (a := -3) (b := -0.90) (by norm_num)] with N h1 h2 P hPN _
+  subst hPN
+  exact ⟨h1, h2⟩
+
+/-- Eventual smallness: `e^{−27(ln ln N)²} ≤ 1/100`, `e^{−(ln ln N)²} ≤ 1/100`, `N` large and
+`10⁵ ≤ ln N`. -/
+theorem lemma_4_4_2_small : EvParams fun P =>
+    exp (-27 * P.llN ^ 2) ≤ 1 / 100 ∧ exp (-1 * P.llN ^ 2) ≤ 1 / 100 ∧ LargeN P.N ∧
+      (10 : ℝ) ^ 5 ≤ log (P.N : ℝ) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_exp_loglog_le (a := 27) (η := 1 / 100) (by norm_num) (by norm_num),
+    eventually_exp_loglog_le (a := 1) (η := 1 / 100) (by norm_num) (by norm_num),
+    eventually_LargeN, eventually_log_ge ((10 : ℝ) ^ 5)] with N h1 h2 hL h3 P hPN _
+  subst hPN
+  exact ⟨h1, h2, hL, h3⟩
+
+/-- Facts at a root `a ∈ R_{q₀}` (as in `lemma_4_4_2_step_mu`): admissibility of the tuned
+`(y_{2,a}, u_{2,a})`, `M a^d > 0`, `|4u(ln y − κ₀) − ln(M a^d)| ≤ 2`, `1 ≤ y ≤ N`. -/
+theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁)
+    (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀) :
+    C.P.Admissible (C.tuned0 w).2 (C.tuned0 w).1 ∧
+    0 < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d ∧
+    |4 * ((C.tuned0 w).1 : ℝ) * (log ((C.tuned0 w).2 : ℝ) - κ0) -
+      log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 2 ∧
+    (1 : ℝ) ≤ ((C.tuned0 w).2 : ℝ) ∧ ((C.tuned0 w).2 : ℝ) ≤ C.P.N := by
+  obtain ⟨hB, -, hq1, hq2⟩ := Params.Rq0_facts hq hw
+  obtain ⟨x1, -, -⟩ := Params.root_X_range hP hL hq1 hq2 hB
+  have hT := Params.root_case hP hL hq1 hq2 hB
+  have hU := hL.U
+  have hX0' : (0 : ℝ) < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d := by exact_mod_cast x1
+  have hadm := hT.admissible (by norm_num) (by linarith)
+  have hadm2 := hadm
+  obtain ⟨hyB, hyQ, -⟩ := hadm2
+  have hB1 : (1 : ℝ) ≤ C.P.B := by
+    exact_mod_cast Nat.one_le_two_pow.trans (Params.B_ge hP hL)
+  have hy1 : (1 : ℝ) ≤ ((C.tuned0 w).2 : ℝ) :=
+    (Real.one_le_rpow hB1 (by norm_num)).trans hyB
+  have hyN : ((C.tuned0 w).2 : ℝ) ≤ C.P.N := by
+    exact_mod_cast hyQ.trans (Params.Q0_le_N (P := C.P))
+  have key : |4 * ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).1 : ℝ) *
+      (log ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).2 : ℝ) - κ0) -
+      log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 2 := by
+    have := hT.2.2.2.2.2.2.2.1
+    push_cast at this
+    linarith
+  exact ⟨hadm, hX0', key, hy1, hyN⟩
+
+/-- **L4.4(2) shift bridge, one point** (`paper.txt:3083–3086`, Lemma 4.2(4) with the shift
+`3∑ w_s X^s(−Y)^{d−s}`, `m_AP = 3`): there are `z₀ ≈ M a^d` and `R` obeying the hypotheses of
+Lemma 3.5(4)(a) with `|E[X_a^{(0)}] − avgW(y_{2,a}, u_{2,a}; z₀, 3, R)| ≤ e^{−30(ln ln N)²}ν₂(a)`
+(the transfer `P₀ → P_Lap` of `paper.txt:3125–3128` included). -/
+theorem lemma_4_4_2_shift_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ z0 R : ℕ,
+      AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3 ∧
+      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) ∧
+      |C.E0 (C.U0 lap) (C.X0a w) - avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 3 R| ≤
+        exp (-30 * P.llN ^ 2) * C.ν0 w := by
+  sorry
+
+/-- **L4.4(2) shift bridge, non-adjacent pair** (`paper.txt:3087–3093`): `m₂ = 3q₀(|b₂a₁ − a₂b₁|/q₀)`
+is free of `S_bad`, `H/X₀ ≥ L_N(1/3,−0.195)`; shifting along the direction fixing `f(a₂)`,
+`E[X_{a₁}X_{a₂}] ≤ (1 + e^{−30(ln ln N)²}) avgW(a₁) E[X_{a₂}] + e^{−30(ln ln N)²}ν₂(a₁)E[X_{a₂}]`
+with Lemma 3.5(4)(a)'s hypotheses. -/
+theorem lemma_4_4_2_shift_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ lap,
+      ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
+        ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) → ∃ z0 R mAP : ℕ,
+          AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R mAP ∧
+          |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+            exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) ∧
+          C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
+            (1 + exp (-30 * P.llN ^ 2)) *
+                avgW (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP R * C.E0 (C.U0 lap) (C.X0a w₂) +
+              exp (-30 * P.llN ^ 2) * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
+  sorry
+
+/-- **L4.4(2) shift bridge, adjacent pair** (`paper.txt:3093–3096`): same as the non-adjacent
+bridge, but with the hypotheses of Lemma 3.5(4)(b) for `u′ = 2`
+(`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`). -/
+theorem lemma_4_4_2_shift_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ lap,
+      ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂, ∃ z0 R mAP : ℕ,
+        AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP ∧ 1 ≤ R ∧
+        6 * mAP * ((z0 : ℝ) / (2 * mAP * R : ℝ)) ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
+        (2 * mAP * R : ℝ) ≤ z0 / 2 ∧
+        |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
+          exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d) ∧
+        C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
+          (1 + exp (-30 * P.llN ^ 2)) *
+              avgW (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 mAP R * C.E0 (C.U0 lap) (C.X0a w₂) +
+            exp (-30 * P.llN ^ 2) * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
+  sorry
+
+/-- The hypotheses of Lemma 3.6(3), in the order of `lemma_3_6_3`. -/
+def Esk36Hyp (P : Params) (y₁ u₀ : ℕ) (a b : ℤ) (Yforb z₀ R mAP u' : ℕ) : Prop :=
+  P.Admissible y₁ u₀ ∧ 1 ≤ a ∧ a ≤ P.N ∧ 1 ≤ b ∧ b ≤ P.N ∧ Int.gcd a b = 1 ∧
+    sqrt y₁ ≤ max a b ∧ 1 ≤ Yforb ∧ (Yforb : ℝ) ≤ (P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J) ∧
+    (Nat.gcd z₀ mAP : ℝ) ≤ min (P.B : ℝ) ((y₁ : ℝ) ^ ((3 : ℝ) / 10)) ∧
+    |4 * u₀ * (log y₁ - κ0) - log z₀| ≤ 2 ∧ 1 ≤ mAP ∧ 1 ≤ R ∧ (2 * mAP * R : ℝ) ≤ z₀ / 2 ∧
+    1 ≤ u' ∧ u' ≤ 2 * u₀ ∧ 6 * mAP * (z₀ / (2 * mAP * R : ℝ)) ≤ ((y₁ : ℝ) / 2) ^ u'
+
+open Classical in
+/-- **L4.4(2) shift bridge, `E_sk^{(0)}`** (`paper.txt:3086`, `3125–3128`): with `Y_forb = 1`,
+`u′ = 1`, the hypotheses of Lemma 3.6(3) hold for some `z₀ ≈ M a^d`, `R`, `m_AP = 3`, and
+`E[X_a 1_{E_sk}] ≤ (1 + e^{−30(ln ln N)²}) · (the Lemma 3.6(3) average) + L_N(1/3,−3)ν₂(a)`. -/
+theorem lemma_4_4_2_shift_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+    C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ z0 R mAP : ℕ,
+      Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R mAP 1 ∧
+      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) ∧
+      C.E0 (C.U0 lap) (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
+        (1 + exp (-30 * P.llN ^ 2)) *
+            (1 / (2 * R + 1 : ℝ) * ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
+              (if ∃ p ∈ P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ z0 + mAP * t then
+                (wt (C.tuned0 w).2 (C.tuned0 w).1 (z0 + mAP * t) : ℝ) else 0)) +
+          L13 P.N (-3) * C.ν0 w := by
+  sorry
+
+/-- Lemma 3.5(4)(a) in the form used here (`AP4aHyp` bundled). -/
+theorem lemma_4_4_2_4a_of (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y u z0 R mAP : ℕ, AP4aHyp P y u z0 R mAP →
+      |avgW y u z0 mAP R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
+  (lemma_3_5_4a hC).mono fun P _ h y u z0 R mAP hA =>
+    h y u z0 R mAP hA.1 hA.2.1 hA.2.2.1 hA.2.2.2.1 hA.2.2.2.2
+
+/-- Continuity of `ν` from `z₀ ≈ M a^d` to the tuned density `ν₂(a)` (Lemma 3.5(3)). -/
+theorem lemma_4_4_2_nu_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ z0 : ℕ,
+      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) →
+      |nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 - C.ν0 w| ≤ exp (-28 * P.llN ^ 2) * C.ν0 w := by
+  have hL' : EvParams fun P => LargeN P.N := by
+    refine EvParams.of_eventually ?_
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL
+  refine ((lemma_3_5_3_continuity_nu hC.pnt).and hL').mono ?_
+  rintro P hP ⟨hcont, hL⟩ C hCP q₀ hR w hw z0 hz0
+  subst hCP
+  obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
+  exact hcont _ _ hadm _ hX0 hz (z0 : ℝ) hz0
+
+/-- `avgW` is within `1.1 e^{−27(ln ln N)²} ν₂(a)` of `ν₂(a)` under the hypotheses of
+Lemma 3.5(4)(a) with `z₀ ≈ M a^d`. -/
+theorem lemma_4_4_2_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ z0 R mAP : ℕ,
+      AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R mAP →
+      |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
+        exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) →
+      |avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 mAP R - C.ν0 w| ≤
+        11 / 10 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
+  refine ((lemma_4_4_2_4a_of hC).and ((lemma_4_4_2_nu_close hC).and lemma_4_4_2_small)).mono ?_
+  rintro P hP ⟨h4a, hnu, hs1, hs2, -⟩ C hCP q₀ hR w hw z0 R mAP hA hz0
+  have h1 := h4a _ _ z0 R mAP hA
+  have h2 := hnu C hCP q₀ hR w hw z0 hz0
+  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have he28 := exp_28_le hs2
+  exact close_alg (exp_pos _).le hs1 (exp_pos _).le he28 hν0 h1 h2
+
+/-- Sharp first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (`paper.txt:3083–3086`). -/
+theorem lemma_4_4_2_first_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
+      |C.E0 (C.U0 lap) (C.X0a w) - C.ν0 w| ≤ 2 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
+  refine ((lemma_4_4_2_avg_close hC).and (lemma_4_4_2_shift_one.and lemma_4_4_2_small)).mono ?_
+  rintro P hP ⟨hav, hsh, hs1, hs2, -⟩ C hCP q₀ hR lap w hw
+  obtain ⟨z0, R, hA, hz0, hE⟩ := hsh C hCP q₀ hR lap w hw
+  have h1 := hav C hCP q₀ hR w hw z0 R 3 hA hz0
+  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have he30 := exp_30_le (sq_nonneg P.llN) hs2
+  have he0 := (exp_pos (-27 * P.llN ^ 2)).le
+  have hh := abs_sub_le (C.E0 (C.U0 lap) (C.X0a w)) (avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 3 R)
+    (C.ν0 w)
+  have k := mul_le_mul_of_nonneg_right he30 hν0
+  nlinarith [mul_nonneg he0 hν0]
+
 /-- **L4.4(2) step (first moment)** (`paper.txt:3083–3086`): shifting `c̃⁽¹⁾` by
 `3∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`), Lemma 3.5(4)(a) gives
 `E[X_a^{(0)}] = (1 + O(e^{−27(ln ln N)²}))ν(M a^d; y_{2,a}, u_{2,a})`. -/
@@ -358,7 +659,15 @@ theorem lemma_4_4_2_step_first (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       (1 - exp (-26 * P.llN ^ 2)) * C.ν0 w ≤ C.E0 (C.U0 lap) (C.X0a w) ∧
       C.E0 (C.U0 lap) (C.X0a w) ≤ (1 + exp (-26 * P.llN ^ 2)) * C.ν0 w := by
-  sorry
+  refine ((lemma_4_4_2_first_sharp hC).and lemma_4_4_2_small).mono ?_
+  rintro P hP ⟨hfs, hs1, hs2, -⟩ C hCP q₀ hR lap w hw
+  have h := hfs C hCP q₀ hR lap w hw
+  obtain ⟨hl, hr⟩ := abs_le.1 h
+  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have h27 := exp_27_le hs2
+  have k := mul_le_mul_of_nonneg_right h27 hν0
+  have k2 := mul_nonneg (exp_pos (-26 * P.llN ^ 2)).le hν0
+  constructor <;> nlinarith
 
 /-- **L4.4(2) step (non-adjacent bins)** (`paper.txt:3087–3093`): for distinct `a₁, a₂` with
 `|α − β| ≥ 2`, `m₂ = 3q₀(|b₂a₁ − a₂b₁|/q₀)` is free of `S_bad`, `H/X₀ ≥ L_N(1/3,−0.195)`, and
@@ -370,7 +679,18 @@ theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (1 + 8 * exp (-27 * P.llN ^ 2)) * C.E0 (C.U0 lap) (C.X0a w₁) *
             C.E0 (C.U0 lap) (C.X0a w₂) := by
-  sorry
+  refine ((lemma_4_4_2_avg_close hC).and ((lemma_4_4_2_first_sharp hC).and
+    (lemma_4_4_2_shift_far.and lemma_4_4_2_small))).mono ?_
+  rintro P hP ⟨hav, hfs, hsh, hs1, hs2, -⟩ C hCP q₀ hR lap w₁ hw₁ w₂ hw₂ hne hna
+  obtain ⟨z0, R, mAP, hA, hz0, hE⟩ := hsh C hCP q₀ hR lap w₁ hw₁ w₂ hw₂ hne hna
+  have h1 := hav C hCP q₀ hR w₁ hw₁ z0 R mAP hA hz0
+  have hν0 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
+  have he0 := (exp_pos (-27 * P.llN ^ 2)).le
+  have he30 := exp_30_le (sq_nonneg P.llN) hs2
+  exact far_alg he0 hs1 (exp_pos _).le (by linarith) hE
+    (by have := (abs_le.1 h1).2; nlinarith [mul_nonneg he0 hν0])
+    (avgW_nonneg _ _ _ _ _) (C.E0_nonneg fun _ _ => C.X0a_nonneg _ _) hν0
+    (hfs C hCP q₀ hR lap w₁ hw₁)
 
 /-- **L4.4(2) step (adjacent bins)** (`paper.txt:3093–3096`): for distinct `a₁, a₂` in adjacent
 bins, Lemma 3.5(4)(b) with `u′ = 2` gives `E[X_{a₁}X_{a₂}] ≤ (ln N)^4 ν₂(a₁) E[X_{a₂}]`. -/
@@ -379,7 +699,44 @@ theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (log P.N) ^ 4 * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
-  sorry
+  refine ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and ((lemma_4_4_2_nu_close hC).and
+    (lemma_4_4_2_shift_adj.and lemma_4_4_2_small))).mono ?_
+  rintro P hP ⟨h4b, hnu, hsh, hs1, hs2, hL, hlog⟩ C hCP q₀ hR lap w₂ hw₂ w₁ hw₁
+  subst hCP
+  have hw₁R : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀ :=
+    Finset.mem_of_mem_erase (Finset.mem_filter.1 hw₁).1
+  obtain ⟨z0, R, mAP, hAP, hR1, h6, hH, hz0, hE⟩ := hsh C rfl q₀ hR lap w₂ hw₂ w₁ hw₁
+  obtain ⟨hadm, hX0, hz, hy1, hyN⟩ := C.root_point hP hL hR.2.2 hw₁R
+  have hu10 : 10 ≤ (C.tuned0 w₁).1 := by
+    have := (le_max_left (10 : ℝ) _).trans hadm.2.2.1
+    exact_mod_cast this
+  have hb := h4b _ _ z0 R mAP 2 hAP (by norm_num) (by omega) hR1 h6 hH
+  have hnz := hnu C rfl q₀ hR w₁ hw₁R z0 hz0
+  have hν0 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
+  have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 := PolyCtx.nu_nonneg _ _ _
+  have he0 := (exp_pos (-27 * C.P.llN ^ 2)).le
+  have he28 := exp_28_le hs2
+  have he30 := exp_30_le (sq_nonneg C.P.llN) hs2
+  have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 := by linarith
+  have hnz2 : nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 ≤ 2 * C.ν0 w₁ := by
+    have := (abs_le.1 hnz).2
+    nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
+  have hu_le : ((C.tuned0 w₁).1 : ℝ) ≤ log (C.P.N : ℝ) := by
+    have h4u := hadm.2.2.2.2.1
+    have hU := Ups_le_log (le_trans (by linarith [Real.exp_one_lt_d9]) hlog)
+    linarith
+  have hu1 : (1 : ℝ) ≤ ((C.tuned0 w₁).1 : ℝ) := by
+    have : (10 : ℝ) ≤ ((C.tuned0 w₁).1 : ℝ) := by exact_mod_cast hu10
+    linarith
+  have hs : sqrt ((C.tuned0 w₁).1 : ℝ) ≤ log (C.P.N : ℝ) := by
+    calc sqrt ((C.tuned0 w₁).1 : ℝ) ≤ sqrt (((C.tuned0 w₁).1 : ℝ) ^ 2) :=
+          sqrt_le_sqrt (by nlinarith)
+      _ = ((C.tuned0 w₁).1 : ℝ) := sqrt_sq (by linarith)
+      _ ≤ _ := hu_le
+  have hlog_y : log ((C.tuned0 w₁).2 : ℝ) ≤ log (C.P.N : ℝ) := log_le_log (by linarith) hyN
+  have hlog_y0 : 0 ≤ log ((C.tuned0 w₁).2 : ℝ) := log_nonneg hy1
+  exact adj_alg (exp_pos _).le (by linarith) hE (avgW_nonneg _ _ _ _ _) hb (sqrt_nonneg _) hs
+    hlog_y0 hlog_y hnz0 hnz2 hν0 (C.E0_nonneg fun _ _ => C.X0a_nonneg _ _) hlog
 
 open Classical in
 /-- **L4.4(2) step (`E_sk^{(0)}`)** (`paper.txt:3086`): Lemma 3.6(3) with `u′ = 1` gives
@@ -388,7 +745,29 @@ theorem lemma_4_4_2_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       C.E0 (C.U0 lap) (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
         L13 P.N (-0.90) * C.ν0 w := by
-  sorry
+  refine ((lemma_3_6_3 hC).and ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_shift_esk.and
+    (lemma_4_4_2_small.and lemma_4_4_2_num_esk)))).mono ?_
+  rintro P hP ⟨h36, hnu, hsh, ⟨hs1, hs2, hL, hlog⟩, hn1, hn2⟩ C hCP q₀ hR lap w hw
+  subst hCP
+  obtain ⟨z0, R, mAP, hyp, hz0, hE⟩ := hsh C rfl q₀ hR lap w hw
+  obtain ⟨k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17⟩ := hyp
+  have h := h36 hR.1.1.1 _ _ _ _ _ _ _ _ _ k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 k11 k12 k13 k14 k15
+    k16 k17
+  obtain ⟨hadm, hX0, hz, hy1, hyN⟩ := C.root_point hP hL hR.2.2 hw
+  have hnz := hnu C rfl q₀ hR w hw z0 hz0
+  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 := PolyCtx.nu_nonneg _ _ _
+  have he0 := (exp_pos (-27 * C.P.llN ^ 2)).le
+  have he28 := exp_28_le hs2
+  have he30 := exp_30_le (sq_nonneg C.P.llN) hs2
+  have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 := by linarith
+  have hnz2 : nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 ≤ 2 * C.ν0 w := by
+    have := (abs_le.1 hnz).2
+    nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
+  have hlog_y : log ((C.tuned0 w).2 : ℝ) ≤ log (C.P.N : ℝ) := log_le_log (by linarith) hyN
+  have hlog_y0 : 0 ≤ log ((C.tuned0 w).2 : ℝ) := log_nonneg hy1
+  exact esk_alg (exp_pos _).le (by linarith) hlog_y0 (by linarith) (exp_pos _).le hnz0 hν0 hE h
+    hnz2 hn1 hn2
 
 /-- **L4.4(2) step (numerics)**: the constants of the variance bound and Chebyshev's inequality
 close. In the assembly:
