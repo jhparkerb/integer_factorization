@@ -986,6 +986,157 @@ theorem init_phase (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (hn : (Nat.bits N).le
   · rfl
 -- END init
 
+-- BEGIN copy
+
+/-! ### The output-copying phase -/
+
+theorem tapeRep_snoc (k : M.K) (P : List (M.Γ k)) (a : M.Γ k) :
+    Function.update (tapeRep M k P 0) (P.length : ℤ) (some ⟨k, a⟩) = tapeRep M k (P ++ [a]) 0 := by
+  funext x
+  by_cases hx : x = (P.length : ℤ)
+  · subst hx; simp [tapeRep]
+  · rw [Function.update_of_ne hx]
+    unfold tapeRep
+    by_cases h0 : 0 ≤ x
+    · simp only [h0, if_true, sub_zero]
+      have : x.toNat ≠ P.length := by omega
+      rcases lt_or_gt_of_ne this with h | h
+      · rw [List.getElem?_append_left h]
+      · rw [List.getElem?_append_right h.le,
+          List.getElem?_eq_none (show [a].length ≤ x.toNat - P.length by simp; omega),
+          List.getElem?_eq_none (show P.length ≤ x.toNat by omega)]
+    · simp [h0]
+
+theorem outDecS_some (k : M.K) (hk : k = M.kout) (a : M.Γ k) :
+    outDecS M (some ⟨k, a⟩) = some (M.outDec (hk ▸ a)) := by
+  simp [outDecS, hk]
+
+theorem outDecS_kout (a : M.Γ M.kout) : outDecS M (some ⟨M.kout, a⟩) = some (M.outDec a) := by
+  simp [outDecS]
+
+/-- Invariant during the output-copying loop (`j` symbols copied). -/
+def CopyInv (N : ℕ) (S : ∀ k, List (M.Γ k)) (j : ℕ) (c : KC M) : Prop :=
+  c.q = .copy ∧
+  (∀ k, c.tape (idx M k) = tapeRep M k (S k) (-((S k).length : ℤ))) ∧
+  (∀ k, k ≠ M.kout → c.head (idx M k) = -((S k).length : ℤ)) ∧
+  c.head (idx M M.kout) = -((S M.kout).length : ℤ) + j ∧
+  c.head (outI M) = j ∧ c.tape (outI M) = tapeRep M M.kout ((S M.kout).take j) 0 ∧
+  c.head (inI M) = ((Nat.bits N).length : ℤ) ∧
+  c.tape (inI M) = ((toKTM M).initCfg N).tape (inI M)
+
+theorem HeadOK_copy {N : ℕ} {S : ∀ k, List (M.Γ k)} {j : ℕ} {c : KC M} {B : ℕ}
+    (hc : CopyInv M N S j c) (hj : j ≤ (S M.kout).length) (hS : ∀ k, (S k).length ≤ B)
+    (hn : (Nat.bits N).length ≤ B) : HeadOK M B c.head := by
+  obtain ⟨hq, ht, hh, hk, ho, _, hi, _⟩ := hc
+  intro i
+  rcases fin_cases' M i with ⟨k, rfl⟩ | rfl | rfl
+  · by_cases h : k = M.kout
+    · subst h
+      rw [hk, abs_le]
+      have := hS M.kout
+      constructor <;> omega
+    · rw [hh k h, abs_neg]; exact_mod_cast hS k
+  · rw [hi]; exact_mod_cast hn
+  · rw [ho]; have := hS M.kout; simp only [Int.abs_natCast]; omega
+
+theorem copy_step (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (S : ∀ k, List (M.Γ k))
+    (hS : ∀ k, (S k).length ≤ B) (hn : (Nat.bits N).length ≤ B) (j : ℕ)
+    (hj : j < (S M.kout).length) (c : KC M) (hc : CopyInv M N S j c) :
+    Tr M ω B c 1 ∧ CopyInv M N S (j + 1) (Fn M ω c) := by
+  have hc' := hc
+  obtain ⟨hq, ht, hh, hk, ho, hot, hi, hit⟩ := hc
+  have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+  have hH : HeadOK M B c.head := HeadOK_copy M hc' hj.le hS hn
+  have hsy : c.tape (idx M M.kout) (c.head (idx M M.kout)) =
+      some ⟨M.kout, (S M.kout)[j]⟩ := by
+    rw [ht, hk]
+    unfold tapeRep
+    rw [if_pos (by omega)]
+    have e : (-((S M.kout).length : ℤ) + j - -((S M.kout).length : ℤ)) = (j : ℤ) := by ring
+    rw [e, Int.toNat_natCast, List.getElem?_eq_getElem hj]; rfl
+  have hnn : c.tape (idx M M.kout) (c.head (idx M M.kout)) ≠ none := by rw [hsy]; exact nofun
+  have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      (.copy, Function.update (fun i => c.tape i (c.head i)) (outI M)
+        (c.tape (idx M M.kout) (c.head (idx M M.kout))),
+        fun i => if i = idx M M.kout ∨ i = outI M then .right else .stay, false) := by
+    rw [hq]; simp only [delta]; rw [if_neg hnn]
+  obtain ⟨h1, h2, h3, h4⟩ := Fn_fields hne hd
+  have hh3 : ∀ i, (Fn M ω c).head i = c.head i +
+      (if i = idx M M.kout ∨ i = outI M then (1 : ℤ) else 0) := by
+    intro i; rw [h3]; split_ifs <;> simp [Move.delta]
+  have hw : ∀ i, i ≠ outI M → Function.update (fun i => c.tape i (c.head i)) (outI M)
+      (c.tape (idx M M.kout) (c.head (idx M M.kout))) i = c.tape i (c.head i) :=
+    fun i hi => Function.update_of_ne hi _ _
+  have hwo : Function.update (fun i => c.tape i (c.head i)) (outI M)
+      (c.tape (idx M M.kout) (c.head (idx M M.kout))) (outI M) =
+      some ⟨M.kout, (S M.kout)[j]⟩ := by rw [Function.update_self, hsy]
+  have hci : CopyInv M N S (j + 1) (Fn M ω c) := by
+    refine ⟨h1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro k
+      have := h2 (idx M k)
+      rw [if_neg (idx_ne_inI M k), hw _ (idx_ne_outI M k), Function.update_eq_self] at this
+      rw [this]; exact ht k
+    · intro k hk'
+      rw [hh3, hh k hk', if_neg (not_or.mpr ⟨fun h => hk' (idx_inj M h), idx_ne_outI M k⟩), add_zero]
+    · rw [hh3, if_pos (Or.inl rfl), hk]; push_cast; ring
+    · rw [hh3, if_pos (Or.inr rfl), ho]; push_cast; ring
+    · have := h2 (outI M)
+      rw [if_neg (inI_ne_outI M).symm, hwo] at this
+      have hl : (List.take j (S M.kout)).length = j := by simp; omega
+      have hsn := tapeRep_snoc M M.kout (List.take j (S M.kout)) (S M.kout)[j]
+      rw [hl] at hsn
+      rw [this, ho, hot, hsn]
+      congr 1
+      rw [List.take_succ, List.getElem?_eq_getElem hj]; simp
+    · rw [hh3, if_neg (not_or.mpr ⟨(idx_ne_inI M _).symm, inI_ne_outI M⟩),
+        hi, add_zero]
+    · have := h2 (inI M)
+      rw [if_pos rfl] at this
+      rw [this, hit]
+  exact ⟨Tr_one M hne hH (by rw [h1]; exact nofun) (HeadOK_copy M hci (by omega) hS hn), hci⟩
+
+theorem copy_final (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (S : ∀ k, List (M.Γ k))
+    (hS : ∀ k, (S k).length ≤ B) (hn : (Nat.bits N).length ≤ B) (c : KC M)
+    (hc : CopyInv M N S (S M.kout).length c) :
+    c.q ≠ QS.halt ∧ HeadOK M B c.head ∧ (Fn M ω c).q = QS.halt ∧ HeadOK M B (Fn M ω c).head ∧
+      (Fn M ω c).tape (outI M) = tapeRep M M.kout (S M.kout) 0 := by
+  have hc' := hc
+  obtain ⟨hq, ht, hh, hk, ho, hot, hi, hit⟩ := hc
+  have hne : c.q ≠ QS.halt := by rw [hq]; exact nofun
+  have hH : HeadOK M B c.head := HeadOK_copy M hc' le_rfl hS hn
+  have hsy : c.tape (idx M M.kout) (c.head (idx M M.kout)) = none := by
+    rw [ht, hk]
+    unfold tapeRep
+    rw [if_pos (by omega)]
+    have e : (-((S M.kout).length : ℤ) + (S M.kout).length - -((S M.kout).length : ℤ)) =
+        ((S M.kout).length : ℤ) := by ring
+    rw [e, Int.toNat_natCast, List.getElem?_eq_none le_rfl]; rfl
+  have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+      op0 M .halt false (fun i => c.tape i (c.head i)) := by
+    rw [hq]; simp only [delta, hsy]; simp
+  obtain ⟨h1, h2, h3, h4⟩ := Fn_op0 hne hd
+  refine ⟨hne, hH, h1, by rw [h3]; exact hH, ?_⟩
+  rw [h2, hot, List.take_of_length_le le_rfl]
+
+theorem copy_loop (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (S : ∀ k, List (M.Γ k))
+    (hS : ∀ k, (S k).length ≤ B) (hn : (Nat.bits N).length ≤ B) :
+    ∀ (m j : ℕ) (c : KC M), j + m = (S M.kout).length → CopyInv M N S j c →
+      ∃ n ≤ m, Tr M ω B c n ∧ CopyInv M N S (S M.kout).length ((Fn M ω)^[n] c) := by
+  intro m
+  induction m with
+  | zero =>
+    intro j c hj hc
+    have : j = (S M.kout).length := by omega
+    subst this
+    obtain ⟨h1, h2, -⟩ := copy_final M N ω B S hS hn c hc
+    exact ⟨0, le_rfl, Tr_zero M h1 h2, hc⟩
+  | succ m ih =>
+    intro j c hj hc
+    obtain ⟨h1, h2⟩ := copy_step M N ω B S hS hn j (by omega) c hc
+    obtain ⟨n, hn', ht, hd⟩ := ih (j + 1) _ (by omega) h2
+    exact chain (P := CopyInv M N S (S M.kout).length) h1 (m := m) (by omega) ⟨n, hn', ht, hd⟩
+-- END copy
+
 end Sim
 
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
