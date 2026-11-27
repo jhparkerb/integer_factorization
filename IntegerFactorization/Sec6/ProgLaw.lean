@@ -3,6 +3,7 @@ import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec6.DescentTrace
 import IntegerFactorization.Model.ProbHoare
 import IntegerFactorization.Model.Linking
+import IntegerFactorization.Sec6.DescentLawProg
 
 /-!
 # Program-law restatements for §6 (owner decisions, 2026-11-27)
@@ -163,11 +164,6 @@ Bernoulli coins are built from fair coins with a cap, so the program laws are no
 abstract laws: `DescentTree` is `Prob.Close` to `DescCtx.descentTree`, and the outer phase loses at
 most `0.02` of the success probability of `Phase.outerPhase`. -/
 
-/-- The timeout budget of one `DescentTree` call: `exp(−(ln N)²)`. Each capped elementary draw
-times out with probability `≤ 2^{−10(ln N)²}` and a call makes at most
-`exp((ln ln N)²) · L_N(1/3, 2.06) · (ln N)^{O(1)}` draws. -/
-noncomputable def descentCapLoss (N : ℕ) : ℝ := exp (-(log N) ^ 2)
-
 open Model in
 /-- **`DescentTree` program law.** For large `N`, on every descent input the phase can produce
 (`C.Hyp`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, `q₀ ∈ P₀(g₀, g₁)`), running `DescentTree(q₀)` realizes a law `d` on
@@ -183,7 +179,14 @@ theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
             (FactorProgram.descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0) d T S ∧
           Prob.Close d (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut)
             (descentCapLoss P.N) := by
-  sorry
+  refine ((descentP_lawSpec_cap pp K hpp).and ((caps_prog_good pp K hpp).and
+    (qok_root.and capData_numeric))).mono ?_
+  intro P _ ⟨h1, h2, h3, h4⟩ hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
+  obtain ⟨T, S, hLaw⟩ := h1 hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
+  obtain ⟨Tm, Km, hT, hK, hD, hle⟩ := h4 C hC hH c₁ hc₁ c₂ hc₂ _ (h2 hP)
+  subst hC
+  have hcl := (DescCtx.mk C c₁ c₂).close_descentTreeCap _ hD hT hK (h3 _ _ _ hq₀)
+  exact ⟨_, T, S, hLaw, Prob.close_mono (Prob.close_map hcl encodeDOut) hle⟩
 
 open Model in
 /-- **Outer-phase program law, tied to `Phase.outerPhase`.** For large `N` as in `step_6_3`, there
