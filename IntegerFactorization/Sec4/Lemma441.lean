@@ -417,6 +417,35 @@ theorem Xa_eq_gUV (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec) :
 def evalFn (w₁ w₂ : ℤ × ℤ) (G : ℤ → ℤ → ℤ → ℤ → ℝ) : C.Vec → C.Vec → ℝ :=
   fun cS cO => G (C.f cS w₁.1 w₁.2) (C.f cS w₂.1 w₂.2) (C.f cO w₁.1 w₁.2) (C.f cO w₂.1 w₂.2)
 
+/-- Side data: `s = true` is the special side `S` (`U_S`, `(y_{1,a},u_{1,a})`, `X = M a^d/q`),
+`s = false` the other side `O`. -/
+noncomputable def sl (D : NodeData) (s : Bool) : Finset C.Vec :=
+  if s then C.sliceS D else C.sliceO D
+
+noncomputable def tn (D : NodeData) (w : ℤ × ℤ) (s : Bool) : ℕ × ℕ :=
+  if s then C.tuned1 D w else C.tuned2 D w
+
+noncomputable def Xs (D : NodeData) (w : ℤ × ℤ) (s : Bool) : ℝ :=
+  if s then (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d / D.q else (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d
+
+noncomputable def νs (D : NodeData) (w : ℤ × ℤ) (s : Bool) : ℝ :=
+  if s then C.ν1 D w else C.ν2 D w
+
+noncomputable def gs (D : NodeData) (w : ℤ × ℤ) (s : Bool) (m : ℤ) : ℝ :=
+  if s then C.gU D w m else C.gV D w m
+
+theorem νs_eq (D : NodeData) (w : ℤ × ℤ) (s : Bool) :
+    C.νs D w s = nu (C.Xs D w s) (C.tn D w s).2 (C.tn D w s).1 := by
+  cases s <;> rfl
+
+theorem gs_nonneg (D : NodeData) (w : ℤ × ℤ) (s : Bool) (m : ℤ) : 0 ≤ C.gs D w s m := by
+  cases s
+  · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
+  · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
+
+theorem νs_nonneg (D : NodeData) (w : ℤ × ℤ) (s : Bool) : 0 ≤ C.νs D w s := by
+  rw [C.νs_eq]; exact PolyCtx.nu_nonneg _ _ _
+
 theorem US_false (D : NodeData) : C.US D false = C.sliceS D := by simp [US]
 theorem UO_false (D : NodeData) : C.UO D false = C.sliceO D := by simp [UO]
 
@@ -503,8 +532,11 @@ an algebraic node (the proof of `step_mu` establishes both; they should be facto
 theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A →
       L13 P.N 3.99 ≤ ((P.latBoxPrim D.q D.rq).card : ℝ) ∧
-      ∀ w ∈ P.latBoxPrim D.q D.rq,
-        L13 P.N (-0.97) ≤ C.ν1 D w ∧ L13 P.N (-0.97) ≤ C.ν2 D w := by
+      (∀ w ∈ P.latBoxPrim D.q D.rq,
+        L13 P.N (-0.97) ≤ C.ν1 D w ∧ L13 P.N (-0.97) ≤ C.ν2 D w) ∧
+      ∀ w ∈ P.latBoxPrim D.q D.rq, ∀ s : Bool,
+        P.Admissible (C.tn D w s).2 (C.tn D w s).1 ∧ 0 < C.Xs D w s ∧
+        |4 * ((C.tn D w s).1 : ℝ) * (log ((C.tn D w s).2 : ℝ) - κ0) - log (C.Xs D w s)| ≤ 2 := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
   obtain ⟨N₄, h4⟩ := Params.latBoxPrim_card_ge
@@ -609,7 +641,44 @@ theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
     have := hlow (X2 w) (Params.alg_case hP hL hj hqb (hpt w hw)).2 (hrange w hw).1
     unfold PolyCtx.ν2 PolyCtx.tuned2
     simp only [X2] at this; push_cast at this ⊢; exact this
-  exact ⟨hcnt D.q D.rq hqp hBq hqQ hrq hns, fun w hw => ⟨hν1 w hw, hν2 w hw⟩⟩
+  have hpoint : ∀ (X : ℚ), C.P.TunedGood X k 0.96 → 0 < X →
+      C.P.Admissible (C.P.tuned X k).2 (C.P.tuned X k).1 ∧
+      |4 * ((C.P.tuned X k).1 : ℝ) * (log ((C.P.tuned X k).2 : ℝ) - κ0) - log (X : ℝ)| ≤ 2 := by
+    intro X hT hX
+    have hadm := hT.admissible (by norm_num) (by linarith)
+    have hz : |4 * ((C.P.tuned X k).1 : ℝ) * (log ((C.P.tuned X k).2 : ℝ) - κ0) -
+        log (X : ℝ)| ≤ 2 := by
+      have := hT.2.2.2.2.2.2.2.1; linarith
+    exact ⟨hadm, hz⟩
+  have hp1 : ∀ w ∈ C.P.latBoxPrim D.q D.rq,
+      C.P.Admissible (C.tuned1 D w).2 (C.tuned1 D w).1 ∧
+      0 < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d / D.q ∧
+      |4 * ((C.tuned1 D w).1 : ℝ) * (log ((C.tuned1 D w).2 : ℝ) - κ0) -
+        log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d / D.q)| ≤ 2 := by
+    intro w hw
+    have h := hpoint (X1 w) (Params.alg_case hP hL hj hqb (hpt w hw)).1 (hrange w hw).2.1
+    have hpos : (0 : ℝ) < ((X1 w : ℚ) : ℝ) := by exact_mod_cast (hrange w hw).2.1
+    unfold PolyCtx.tuned1
+    simp only [X1, X2] at h hpos ⊢
+    push_cast at h hpos ⊢
+    exact ⟨h.1, hpos, h.2⟩
+  have hp2 : ∀ w ∈ C.P.latBoxPrim D.q D.rq,
+      C.P.Admissible (C.tuned2 D w).2 (C.tuned2 D w).1 ∧
+      0 < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d ∧
+      |4 * ((C.tuned2 D w).1 : ℝ) * (log ((C.tuned2 D w).2 : ℝ) - κ0) -
+        log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 2 := by
+    intro w hw
+    have h := hpoint (X2 w) (Params.alg_case hP hL hj hqb (hpt w hw)).2 (hrange w hw).1
+    have hpos : (0 : ℝ) < ((X2 w : ℚ) : ℝ) := by exact_mod_cast (hrange w hw).1
+    unfold PolyCtx.tuned2
+    simp only [X2] at h hpos ⊢
+    push_cast at h hpos ⊢
+    exact ⟨h.1, hpos, h.2⟩
+  refine ⟨hcnt D.q D.rq hqp hBq hqQ hrq hns, fun w hw => ⟨hν1 w hw, hν2 w hw⟩, ?_⟩
+  intro w hw s
+  cases s
+  · exact hp2 w hw
+  · exact hp1 w hw
 
 namespace PolyCtx
 
@@ -1122,7 +1191,7 @@ theorem lemma_4_4_1_step_first_upper (hC : ClassicalInputs) : EvParams fun P => 
   subst hCP
   have hA : C.P.CleanSet C.g₀ C.g₁ D.anc A := hset.2.2.2.2.2
   obtain ⟨hgU, hgV⟩ := hg C rfl D A hset w hw
-  obtain ⟨-, hν⟩ := hnu C rfl D A hset
+  obtain ⟨-, hν, -⟩ := hnu C rfl D A hset
   obtain ⟨hν1, hν2⟩ := hν w (C.A_subset_latBoxPrim hA hw)
   have hS' := hS C rfl D A hset w hw
   have hO' := hO C rfl D A hset w hw
@@ -1182,7 +1251,7 @@ theorem lemma_4_4_1_step_first_lower (hC : ClassicalInputs) : EvParams fun P => 
   have hA : C.P.CleanSet C.g₀ C.g₁ D.anc A := hset.2.2.2.2.2
   obtain ⟨Eq, hEqA, hEqc, hlow'⟩ := hlow C rfl D A hset
   obtain ⟨hμ, hcmp⟩ := hmu C rfl D A hset
-  obtain ⟨hcard, hν⟩ := hnu C rfl D A hset
+  obtain ⟨hcard, hν, -⟩ := hnu C rfl D A hset
   have hAA0 : A ⊆ C.P.latBoxPrim D.q D.rq := C.A_subset_latBoxPrim hA
   have hε0 : 0 ≤ L13 C.P.N (-5) := (exp_pos _).le
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
@@ -1358,7 +1427,7 @@ theorem lemma_4_4_1_step_adm (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   have h₂A := (Finset.mem_sdiff.1 h₂).1
   obtain ⟨hgU1, hgV1⟩ := hg C rfl D A hset w₁ h₁A
   obtain ⟨hgU2, hgV2⟩ := hg C rfl D A hset w₂ h₂A
-  obtain ⟨-, hν⟩ := hnu C rfl D A hset
+  obtain ⟨-, hν, -⟩ := hnu C rfl D A hset
   obtain ⟨n11, n21⟩ := hν w₁ (C.A_subset_latBoxPrim hA h₁A)
   obtain ⟨n12, n22⟩ := hν w₂ (C.A_subset_latBoxPrim hA h₂A)
   obtain ⟨l11, l21⟩ := hlow' w₁ h₁
