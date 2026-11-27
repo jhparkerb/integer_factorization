@@ -145,7 +145,13 @@ theorem rootF_only (q₀ : ℕ) (a : ℤ × ℤ) :
 theorem coin_map_probKey (p : ℝ) (w : ℤ × ℤ) (n : ℤ) :
     (Dist.map (fun b => if b then TrialStep.accept (w, n) else .skip) (coin p)).prob
       (fun o => ∃ x, o = .accept x ∧ x.1 = w) = max 0 (min 1 p) := by
-  simp [Dist.prob, coin, Dist.bernoulli, Dist.map, Dist.expect]
+  by_cases hp : 0 < p
+  · have hm : max 0 (min 1 p) = min 1 p := max_eq_right (le_min zero_le_one hp.le)
+    rw [hm]
+    simp [Dist.prob, coin, hp, Dist.bernoulli, Dist.map, Dist.expect]
+  · have hm : max 0 (min 1 p) = 0 := max_eq_left (le_trans (min_le_right _ _) (not_lt.1 hp))
+    rw [hm]
+    simp [Dist.prob, coin, hp, Dist.map, Dist.expect, Dist.pure]
 
 theorem prob_acceptKey_pure {o : TrialStep ((ℤ × ℤ) × ℤ)} (w : ℤ × ℤ) (h : ∀ b, o ≠ .accept b) :
     (Dist.pure o).prob (fun o' => ∃ x, o' = .accept x ∧ x.1 = w) = 0 := by
