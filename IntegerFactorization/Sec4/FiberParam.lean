@@ -164,7 +164,7 @@ theorem dvd_g1_mN_sub (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
   push_cast
   rw [this, sub_self]
 
-theorem InLN_iff (c : C.Vec) :
+theorem InLN_iff_dvd (c : C.Vec) :
     C.InLN c ↔ (C.N : ℤ) ∣ (∑ i, c i * (C.mN : ℤ) ^ (i : ℕ)) - C.rN := by
   unfold InLN
   rw [← ZMod.intCast_eq_intCast_iff_dvd_sub (C.rN : ℤ) _ C.N]
@@ -208,7 +208,7 @@ theorem LN_iff_exists (hV : V.Hyp) {r : ℕ} (hr : r ≤ V.R) (hrd : r ≤ C.d) 
         A * ∑ j, u j * (C.mN : ℤ) ^ (j : ℕ) := by
     rw [← sum_Tvec V.v (V.pts r) (pts_ne hV r) hd u, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => by simp only [Pi.add_apply]; ring
-  rw [C.InLN_iff, hsum]
+  rw [C.InLN_iff_dvd, hsum]
   set U : ℤ := ∑ j, u j * (C.mN : ℤ) ^ (j : ℕ)
   have e : ∑ i, c0 i * (C.mN : ℤ) ^ (i : ℕ) + A * U - C.rN = K + A * U := by rw [hK]; ring
   rw [e]
