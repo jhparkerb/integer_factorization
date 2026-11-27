@@ -2274,7 +2274,269 @@ theorem condII_numeric : EvParams fun P =>
           (((P.Egcd / P.K0 : ℕ) : ℝ) ^ (-(1 / log (P.K0 : ℝ))) *
             exp (exp 1 * (log (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) + 2))) ≤
         exp (-39 * P.llN ^ 2) / 2 * a) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, eventually_loglog_ge ((10 : ℝ) ^ 10),
+    eventually_loglog_cube_mul_log_quarter_le 165 (by norm_num)]
+    with N hL hx0 hcube P hPN hP
+  subst hPN
+  unfold Params.llN
+  obtain ⟨x, hx⟩ : ∃ x : ℝ, x = log (log (P.N : ℝ)) := ⟨_, rfl⟩
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ, Λ = Lambda13 (P.N : ℝ) := ⟨_, rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E : ℝ, E = (log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) := ⟨_, rfl⟩
+  rw [← hx, ← hΛ, ← hE] at hcube
+  rw [← hx] at hx0 ⊢
+  have hlam2 : 10 ^ 5 * (x + 1) ^ 2 ≤ Λ := by rw [hΛ, hx]; exact hL.lamloglog
+  have hx1 : (1 : ℝ) ≤ x := by linarith
+  have hlogN4 := hL.logN
+  have hlogpos : (0 : ℝ) < log (P.N : ℝ) := by linarith
+  have hlogN : log (P.N : ℝ) = exp x := by rw [hx, exp_log hlogpos]
+  have hL13 : L13 P.N 3.99 = exp (3.99 * Λ) := by rw [hΛ]; rfl
+  have hε0 : 0 < exp (-39 * x ^ 2) := exp_pos _
+  -- constants
+  have hx2 : (10 : ℝ) ^ 20 ≤ x ^ 2 := by nlinarith
+  have hx4 : x ^ 2 ≤ x ^ 4 := by nlinarith
+  have hexp1000 : (1001 : ℝ) ≤ exp 1000 := by linarith [add_one_le_exp (1000 : ℝ)]
+  have hexp7 : (8 : ℝ) ≤ exp 7 := by linarith [add_one_le_exp (7 : ℝ)]
+  have hexp3 : (4 : ℝ) ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
+  have hexpm1000 : exp (-1000) ≤ 1 / 1001 := by
+    rw [exp_neg, one_div]; exact inv_anti₀ (by norm_num) hexp1000
+  have hΛ0 : 0 < Λ := lt_of_lt_of_le (by positivity) hlam2
+  -- `K₀`
+  obtain ⟨hK0lo, hK0hi⟩ := Params.K0_bounds hP hL
+  rw [← hx] at hK0lo hK0hi
+  have hK0ge3 : (3 : ℝ) ≤ P.K0 := by nlinarith [add_one_le_exp (159 * x ^ 2)]
+  have hK0one : (1 : ℝ) ≤ P.K0 := by linarith
+  have hK0nat : 3 ≤ P.K0 := by exact_mod_cast hK0ge3
+  have hlogK0 : Real.log (P.K0 : ℝ) ≤ 161 * x ^ 2 := by
+    have := Real.log_le_log (by linarith) hK0hi
+    rwa [Real.log_exp] at this
+  have hlogK0pos : 0 < Real.log (P.K0 : ℝ) := Real.log_pos (by linarith)
+  -- `E_gcd` from above
+  have hEg := (Params.expWin_bounds hP.Egcd_win).2
+  have hLq := abs_le.1 hP.L1qh_err
+  have hL1 := abs_le.1 hP.L1h_near
+  have hη : (2 : ℝ)⁻¹ ^ 20 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hL1h0 : (0 : ℝ) ≤ P.L1h := by linarith
+  have hq : (P.L1h : ℝ) ^ ((1 : ℝ) / 4) ≤ E := by
+    rw [hE]; exact rpow_le_rpow hL1h0 (by linarith) (by norm_num)
+  have hq0 : (1 : ℝ) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) :=
+    one_le_rpow (by linarith) (by norm_num)
+  have hEg' : (P.Egcd : ℝ) ≤ exp (E + 3) := by
+    refine hEg.trans ((two_exp_add_one_le ?_).trans (exp_le_exp.2 ?_))
+    · linarith
+    · linarith
+  have hE0 : 0 ≤ E := by rw [hE]; positivity
+  have hEΛ : E + 3 ≤ Λ := by
+    have h3 : 1 ≤ (x + 2) ^ 3 := one_le_pow₀ (by linarith)
+    have h4 : 165 * (E + 1) ≤ 165 * (x + 2) ^ 3 * (E + 1) := by nlinarith
+    nlinarith
+  have hEgΛ : (P.Egcd : ℝ) ≤ exp Λ := hEg'.trans (exp_le_exp.2 hEΛ)
+  -- `E_gcd` from below
+  have hEglo := (Params.expWin_bounds hP.Egcd_win).1
+  have hexp5 : x ^ 5 / 122880 ≤ exp (x / 4) := by
+    have h := Real.pow_div_factorial_le_exp (show 0 ≤ x / 4 by linarith) 5
+    have e : (((5 : ℕ).factorial : ℕ) : ℝ) = 120 := by norm_num [Nat.factorial]
+    rw [e] at h
+    have e2 : (x / 4) ^ 5 / 120 = x ^ 5 / 122880 := by ring
+    linarith
+  have hY : 26000 * x ^ 4 ≤ exp (x / 4) := by
+    have h5 : x ^ 5 = x * x ^ 4 := by ring
+    have h6 := mul_le_mul_of_nonneg_right hx0 (show (0 : ℝ) ≤ x ^ 4 by positivity)
+    nlinarith
+  have hLqlo : exp (x / 4) / 2 - 1 ≤ (P.L1qh : ℝ) := by
+    have h1 : log (P.N : ℝ) / 2 ≤ (P.L1h : ℝ) := by linarith
+    have h2 : (log (P.N : ℝ) / 2) ^ ((1 : ℝ) / 4) ≤ (P.L1h : ℝ) ^ ((1 : ℝ) / 4) :=
+      rpow_le_rpow (by positivity) h1 (by norm_num)
+    have h3 : (log (P.N : ℝ) / 2) ^ ((1 : ℝ) / 4) =
+        log (P.N : ℝ) ^ ((1 : ℝ) / 4) / (2 : ℝ) ^ ((1 : ℝ) / 4) :=
+      Real.div_rpow hlogpos.le (by norm_num) _
+    have h4 : (2 : ℝ) ^ ((1 : ℝ) / 4) ≤ 2 := by
+      calc (2 : ℝ) ^ ((1 : ℝ) / 4) ≤ (2 : ℝ) ^ (1 : ℝ) :=
+            rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+        _ = 2 := rpow_one 2
+    have h5 : log (P.N : ℝ) ^ ((1 : ℝ) / 4) = exp (x / 4) := by
+      rw [rpow_def_of_pos hlogpos, hx]; congr 1; ring
+    have h6 : (0 : ℝ) < (2 : ℝ) ^ ((1 : ℝ) / 4) := rpow_pos_of_pos (by norm_num) _
+    have h7 : exp (x / 4) / 2 ≤ log (P.N : ℝ) ^ ((1 : ℝ) / 4) / (2 : ℝ) ^ ((1 : ℝ) / 4) := by
+      rw [h5]; exact div_le_div_of_nonneg_left (exp_pos _).le h6 h4
+    linarith
+  have hEgexp : exp (exp (x / 4) / 2 - 4) ≤ (P.Egcd : ℝ) := by
+    have h1 : exp (exp (x / 4) / 2 - 1 - 3) ≤ exp ((P.L1qh : ℝ) - 3) :=
+      exp_le_exp.2 (by linarith)
+    have h2 : exp ((P.L1qh : ℝ) - 3) ≤ exp (P.L1qh : ℝ) / 4 := by
+      rw [sub_eq_add_neg, exp_add]
+      have h' : exp (-3 : ℝ) ≤ 1 / 4 := by
+        rw [exp_neg, one_div]; exact inv_anti₀ (by norm_num) hexp3
+      have := mul_le_mul_of_nonneg_left h' (exp_pos (P.L1qh : ℝ)).le
+      linarith
+    have h3 : exp (P.L1qh : ℝ) / 4 ≤ exp (P.L1qh : ℝ) / 2 - 1 := by
+      have : (4 : ℝ) ≤ exp (P.L1qh : ℝ) := by
+        have := exp_le_exp.2 (show (3 : ℝ) ≤ P.L1qh by nlinarith)
+        linarith
+      linarith
+    have h4 : exp (exp (x / 4) / 2 - 4) = exp (exp (x / 4) / 2 - 1 - 3) := by congr 1; ring
+    linarith
+  -- `K_th = E_gcd / K₀`
+  have hEgK : (P.K0 : ℝ) ≤ P.Egcd := by
+    have h1 : exp (161 * x ^ 2) ≤ exp (exp (x / 4) / 2 - 4) := exp_le_exp.2 (by nlinarith)
+    linarith
+  have hKth1 : 1 ≤ P.Egcd / P.K0 :=
+    Nat.div_pos (by exact_mod_cast hEgK) (by omega)
+  obtain ⟨Kth, hKth⟩ : ∃ Kth : ℕ, Kth = P.Egcd / P.K0 := ⟨_, rfl⟩
+  rw [← hKth] at hKth1 ⊢
+  have hKthlo : exp (exp (x / 4) / 4) ≤ (Kth : ℝ) := by
+    have h1 : (P.Egcd : ℝ) ≤ P.K0 * (Kth + 1) := by
+      have := Nat.lt_mul_div_succ P.Egcd (show 0 < P.K0 by omega)
+      rw [← hKth] at this
+      exact_mod_cast this.le
+    have h2 : (1 : ℝ) ≤ Kth := by exact_mod_cast hKth1
+    have h3 : (P.Egcd : ℝ) ≤ P.K0 * (2 * Kth) := by
+      have := mul_le_mul_of_nonneg_left (show (Kth : ℝ) + 1 ≤ 2 * Kth by linarith)
+        (Nat.cast_nonneg P.K0)
+      linarith
+    have h4 : exp (exp (x / 4) / 2 - 4) ≤ exp (161 * x ^ 2) * (2 * Kth) := by
+      calc exp (exp (x / 4) / 2 - 4) ≤ P.Egcd := hEgexp
+        _ ≤ P.K0 * (2 * Kth) := h3
+        _ ≤ exp (161 * x ^ 2) * (2 * Kth) := by
+          apply mul_le_mul_of_nonneg_right hK0hi; positivity
+    have h5 : exp (exp (x / 4) / 4) * (exp (161 * x ^ 2) * 2) ≤ exp (exp (x / 4) / 2 - 4) := by
+      rw [← mul_assoc, ← exp_add]
+      have : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+      have h6 : exp (exp (x / 4) / 4 + 161 * x ^ 2) * 2 ≤
+          exp (exp (x / 4) / 4 + 161 * x ^ 2) * exp 1 :=
+        mul_le_mul_of_nonneg_left this (exp_pos _).le
+      rw [← exp_add] at h6
+      refine h6.trans (exp_le_exp.2 ?_)
+      nlinarith
+    have h7 : 0 < exp (161 * x ^ 2) * 2 := by positivity
+    refine le_of_mul_le_mul_right ?_ h7
+    linarith
+  -- the key bound on `Kth^{-θ}`
+  have hW1 : (1 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 := by nlinarith
+  have hWle : (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) ≤ 2 * exp (2 * x) := by
+    have h1 := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (log (P.N : ℝ)) ^ 2 by positivity)
+    have h2 : (log (P.N : ℝ)) ^ 2 = exp (2 * x) := by
+      rw [hlogN, ← exp_nat_mul]; congr 1; push_cast; ring
+    have h3 : 1 ≤ exp (2 * x) := one_le_exp (by linarith)
+    linarith
+  have hWge1 : (1 : ℝ) ≤ (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) := by
+    have := Nat.le_ceil ((log (P.N : ℝ)) ^ 2)
+    linarith
+  have hlogW : Real.log (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) ≤ 2 * x + 1 := by
+    have h1 := Real.log_le_log (by linarith) hWle
+    rw [Real.log_mul (by norm_num) (exp_pos _).ne', Real.log_exp] at h1
+    have : Real.log 2 < 1 := by have := Real.log_two_lt_d9; linarith
+    linarith
+  have hlogW0 : 0 ≤ Real.log (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) := Real.log_nonneg hWge1
+  have hKthpow : (Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) ≤ exp (-(40 * x ^ 2)) := by
+    have hKpos : (0 : ℝ) < Kth := by exact_mod_cast hKth1
+    rw [rpow_def_of_pos hKpos]
+    apply exp_le_exp.2
+    have h1 : exp (x / 4) / 4 ≤ Real.log (Kth : ℝ) := by
+      have := Real.log_le_log (exp_pos _) hKthlo
+      rwa [Real.log_exp] at this
+    have h2 : 40 * x ^ 2 * Real.log (P.K0 : ℝ) ≤ Real.log (Kth : ℝ) := by
+      have := mul_le_mul_of_nonneg_left hlogK0 (show (0 : ℝ) ≤ 40 * x ^ 2 by positivity)
+      nlinarith
+    rw [show Real.log (Kth : ℝ) * (-(1 / Real.log (P.K0 : ℝ))) =
+        -(Real.log (Kth : ℝ) / Real.log (P.K0 : ℝ)) by ring, neg_le_neg_iff,
+      le_div_iff₀ hlogK0pos]
+    linarith
+  -- assemble
+  refine ⟨hK0nat, hKth1, by exact_mod_cast hWge1, ?_⟩
+  intro a Qv ha hQ0 hQa
+  rw [hL13] at ha
+  obtain ⟨Wr, hWr⟩ : ∃ Wr : ℝ, Wr = (⌈(log (P.N : ℝ)) ^ 2⌉₊ : ℝ) := ⟨_, rfl⟩
+  rw [← hWr] at hWle hWge1 hlogW hlogW0 ⊢
+  have ha0 : 0 < a := lt_of_lt_of_le (exp_pos _) ha
+  have hε : exp (-39 * x ^ 2) * exp (39 * x ^ 2) = 1 := by
+    rw [← exp_add]; simp
+  have hεa : exp (-39 * x ^ 2) * exp (3.99 * Λ) ≤ exp (-39 * x ^ 2) * a :=
+    mul_le_mul_of_nonneg_left ha hε0.le
+  have hεapos : 0 < exp (-39 * x ^ 2) * a := mul_pos hε0 ha0
+  have hbig : ∀ c : ℝ, c + 39 * x ^ 2 + 7 ≤ 3.99 * Λ →
+      8 * exp c ≤ exp (-39 * x ^ 2) * exp (3.99 * Λ) := by
+    intro c hc
+    have h1 : exp c * exp (39 * x ^ 2) * exp 7 ≤ exp (3.99 * Λ) := by
+      rw [← exp_add, ← exp_add]; exact exp_le_exp.2 hc
+    have h2 : exp c * exp (39 * x ^ 2) * 8 ≤ exp c * exp (39 * x ^ 2) * exp 7 :=
+      mul_le_mul_of_nonneg_left hexp7 (by positivity)
+    have h3 := mul_le_mul_of_nonneg_left (h2.trans h1) hε0.le
+    have h4 : exp (-39 * x ^ 2) * (exp c * exp (39 * x ^ 2) * 8) = 8 * exp c := by
+      have : exp (-39 * x ^ 2) * (exp c * exp (39 * x ^ 2) * 8) =
+          (exp (-39 * x ^ 2) * exp (39 * x ^ 2)) * (exp c * 8) := by ring
+      rw [this, hε]; ring
+    linarith
+  refine ⟨?_, ?_, ?_⟩
+  · -- B1
+    have hK0inv : 1 / (P.K0 : ℝ) ≤ 4 * exp (-(159 * x ^ 2)) := by
+      rw [div_le_iff₀ (by linarith)]
+      have e : exp (-(159 * x ^ 2)) * exp (159 * x ^ 2) = 1 := by rw [← exp_add]; simp
+      have := mul_le_mul_of_nonneg_left hK0lo (exp_pos (-(159 * x ^ 2))).le
+      nlinarith
+    have h1 : Wr ≤ exp (-39 * x ^ 2) / 4 * a := by
+      have := hbig (2 * x) (by nlinarith)
+      nlinarith
+    have h2 : Wr * (5 / 24 * Qv / P.K0) ≤ exp (-39 * x ^ 2) / 4 * a := by
+      have e1 : 5 / 24 * Qv / (P.K0 : ℝ) = 5 / 24 * Qv * (1 / P.K0) := by ring
+      have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
+      have e3 : 5 / 24 * Qv * (1 / (P.K0 : ℝ)) ≤ 23 * a * (4 * exp (-(159 * x ^ 2))) :=
+        mul_le_mul e2 hK0inv (by positivity) (by positivity)
+      have e4 : Wr * (5 / 24 * Qv / P.K0) ≤
+          2 * exp (2 * x) * (23 * a * (4 * exp (-(159 * x ^ 2)))) := by
+        rw [e1]; exact mul_le_mul hWle e3 (by positivity) (by positivity)
+      have e5 : 2 * exp (2 * x) * (23 * a * (4 * exp (-(159 * x ^ 2)))) =
+          184 * a * exp (2 * x - 159 * x ^ 2) := by
+        rw [sub_eq_add_neg, exp_add]; ring
+      have e6 : exp (2 * x - 159 * x ^ 2) =
+          exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2) := by
+        rw [← exp_add]; congr 1; ring
+      have e7 : exp (2 * x - 120 * x ^ 2) ≤ 1 / 1001 := by
+        refine le_trans (exp_le_exp.2 ?_) hexpm1000; nlinarith
+      calc Wr * (5 / 24 * Qv / P.K0) ≤ 184 * a * exp (2 * x - 159 * x ^ 2) :=
+            e4.trans (le_of_eq e5)
+        _ = 184 * a * (exp (-39 * x ^ 2) * exp (2 * x - 120 * x ^ 2)) := by rw [e6]
+        _ ≤ 184 * a * (exp (-39 * x ^ 2) * (1 / 1001)) := by gcongr
+        _ ≤ exp (-39 * x ^ 2) / 4 * a := by nlinarith
+    have e : Wr * (1 + 5 / 24 * Qv / P.K0) = Wr + Wr * (5 / 24 * Qv / P.K0) := by ring
+    rw [e]
+    linarith
+  · -- B2
+    have hc := hbig (161 * x ^ 2) (by nlinarith)
+    have h1 : (P.K0 : ℝ) + 1 ≤ 2 * exp (161 * x ^ 2) := by
+      have := one_le_exp (show (0 : ℝ) ≤ 161 * x ^ 2 by positivity)
+      linarith
+    nlinarith
+  · -- B3
+    have hnat : ((Kth * P.K0 : ℕ) : ℝ) ≤ P.Egcd := by
+      have : Kth * P.K0 ≤ P.Egcd := by rw [hKth]; exact Nat.div_mul_le_self _ _
+      exact_mod_cast this
+    have hA : exp Λ ≤ exp (-39 * x ^ 2) / 4 * a := by
+      have := hbig Λ (by nlinarith)
+      nlinarith
+    have hT : (Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) *
+        exp (exp 1 * (Real.log Wr + 2)) ≤ exp (-39 * x ^ 2) / 1001 := by
+      have h1 : exp 1 * (Real.log Wr + 2) ≤ 3 * (2 * x + 3) :=
+        mul_le_mul (by linarith [exp_one_lt_d9]) (by linarith) (by linarith) (by norm_num)
+      have h2 : exp (exp 1 * (Real.log Wr + 2)) ≤ exp (6 * x + 9) :=
+        exp_le_exp.2 (by linarith)
+      have h3 := mul_le_mul hKthpow h2 (exp_pos _).le (exp_pos _).le
+      have h4 : exp (-(40 * x ^ 2)) * exp (6 * x + 9) =
+          exp (-39 * x ^ 2) * exp (-(x ^ 2) + 6 * x + 9) := by
+        rw [← exp_add, ← exp_add]; congr 1; ring
+      have h5 : exp (-(x ^ 2) + 6 * x + 9) ≤ 1 / 1001 := by
+        refine le_trans (exp_le_exp.2 ?_) hexpm1000; nlinarith
+      have h6 := mul_le_mul_of_nonneg_left h5 hε0.le
+      calc _ ≤ exp (-(40 * x ^ 2)) * exp (6 * x + 9) := h3
+        _ = exp (-39 * x ^ 2) * exp (-(x ^ 2) + 6 * x + 9) := h4
+        _ ≤ exp (-39 * x ^ 2) * (1 / 1001) := h6
+        _ = exp (-39 * x ^ 2) / 1001 := by ring
+    have hB : 5 / 24 * Qv * ((Kth : ℝ) ^ (-(1 / Real.log (P.K0 : ℝ))) *
+        exp (exp 1 * (Real.log Wr + 2))) ≤ exp (-39 * x ^ 2) / 4 * a := by
+      have e2 : 5 / 24 * Qv ≤ 23 * a := by linarith
+      have := mul_le_mul e2 hT (by positivity) (by positivity)
+      nlinarith
+    linarith [hnat, hEgΛ, hA, hB]
 
 open Classical in
 /-- **L3.6(4) step (ii), one index `t`** (`paper.txt:2166–2195`): for `Y ∈ {y*_t, R_anc}`,
