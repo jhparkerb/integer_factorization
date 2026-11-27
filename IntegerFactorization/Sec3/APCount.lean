@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec3.RepCount
+import IntegerFactorization.Sec3.Weight
 
 /-!
 # Counting `w` along an arithmetic progression (proof of L3.5(4)(b), PDF p. 23)

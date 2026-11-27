@@ -68,25 +68,42 @@ theorem prime_or_small {m : ℕ} (hm : m ∈ dyadicInts y) :
       · exfalso; rw [hk] at hm; nlinarith
     rw [hk, hk1, mul_one]; exact hrp
 
-/-- The list of factors of a representation. -/
-def lst (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) : List ℕ := x.1 :: List.ofFn x.2
+/-! ### Representations by a prefix of `k` primes (the argument of `weight_le`, any `k`) -/
 
-theorem lst_prod {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) :
+namespace Head
+
+variable {y k n : ℕ}
+
+/-- The representations `n = m₁ p₁ ⋯ p_k` with `m₁ ∈ I(y)`, `pᵢ ∈ P(y)`. -/
+def headReps (y k n : ℕ) : Finset (ℕ × (Fin k → ℕ)) :=
+  (dyadicInts y ×ˢ Fintype.piFinset (fun _ => dyadicPrimes y)).filter
+    (fun x => x.1 * ∏ i, x.2 i = n)
+
+theorem mem_reps {x : ℕ × (Fin k → ℕ)} :
+    x ∈ headReps y k n ↔ x.1 ∈ dyadicInts y ∧ (∀ i, x.2 i ∈ dyadicPrimes y) ∧
+      x.1 * ∏ i, x.2 i = n := by
+  unfold headReps
+  rw [Finset.mem_filter, Finset.mem_product, Fintype.mem_piFinset, and_assoc]
+
+
+/-- The list of factors of a representation. -/
+def lst (x : ℕ × (Fin k → ℕ)) : List ℕ := x.1 :: List.ofFn x.2
+
+theorem lst_prod {x : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n) :
     (lst x).prod = n := by
   rw [lst, List.prod_cons, List.prod_ofFn]; exact (mem_reps.1 hx).2.2
 
-theorem lst_injective : Function.Injective (lst (u₀ := u₀)) := by
+theorem lst_injective : Function.Injective (lst (k := k)) := by
   rintro ⟨a, p⟩ ⟨b, q⟩ h
   simp only [lst, List.cons.injEq] at h
   obtain ⟨h1, h2⟩ := h
   rw [h1, List.ofFn_injective h2]
 
-theorem lst_length (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) (hu : 1 ≤ u₀) :
-    (lst x).length = 4 * u₀ := by
-  simp [lst]; omega
+theorem lst_length (x : ℕ × (Fin k → ℕ)) : (lst x).length = k + 1 := by
+  simp [lst]
 
 /-- `v_r(n) = v_r(m₁)` for primes `r ≤ y/2`. -/
-theorem fact_small {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) {r : ℕ}
+theorem fact_small {x : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n) {r : ℕ}
     (hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r := by
   obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
   have hm0 : x.1 ≠ 0 := by have := (mem_ints.1 h1); omega
@@ -101,8 +118,8 @@ theorem fact_small {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightR
     omega
   simp [this]
 
-theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
-    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) : (lst x).Perm (lst x') := by
+theorem lst_perm {x x' : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n)
+    (hx' : x' ∈ headReps y k n) (hy : 4 ≤ y) : (lst x).Perm (lst x') := by
   obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
   obtain ⟨h1', h2', h3'⟩ := mem_reps.1 hx'
   have hP : ∀ i, (x.2 i).Prime := fun i => (mem_primes.1 (h2 i)).1
@@ -171,8 +188,8 @@ theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weight
     unfold lst; rw [heq]
     exact (e1.trans e2.symm).cons _
 
-theorem m1_eq_of_not_prime {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
-    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) (hm : ¬ x.1.Prime) : x'.1 = x.1 := by
+theorem m1_eq_of_not_prime {x x' : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n)
+    (hx' : x' ∈ headReps y k n) (hy : 4 ≤ y) (hm : ¬ x.1.Prime) : x'.1 = x.1 := by
   have hperm := lst_perm hx hx' hy
   obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
   obtain ⟨h1', h2', h3'⟩ := mem_reps.1 hx'
@@ -202,20 +219,56 @@ theorem m1_eq_of_not_prime {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x 
     · rw [Nat.factorization_eq_zero_of_not_prime _ hrp,
         Nat.factorization_eq_zero_of_not_prime _ hrp]
 
-theorem weight_le (hy : 4 ≤ y) (hu : 1 ≤ u₀) : weight y u₀ n ≤ (4 * u₀).factorial := by
+theorem headReps_card_le (hy : 4 ≤ y) : (headReps y k n).card ≤ (k + 1).factorial := by
   classical
-  unfold weight
-  rcases (weightReps y u₀ n).eq_empty_or_nonempty with h | ⟨x0, hx0⟩
+  rcases (headReps y k n).eq_empty_or_nonempty with h | ⟨x0, hx0⟩
   · rw [h]; simp
   set L := lst x0
-  calc (weightReps y u₀ n).card ≤ L.permutations.toFinset.card := by
+  calc (headReps y k n).card ≤ L.permutations.toFinset.card := by
         apply Finset.card_le_card_of_injOn lst
         · intro x hx
           rw [Finset.mem_coe, List.mem_toFinset, List.mem_permutations]
           exact lst_perm hx hx0 hy
         · intro a _ b _ h; exact lst_injective h
     _ ≤ L.permutations.length := List.toFinset_card_le _
-    _ = (4 * u₀).factorial := by rw [List.length_permutations, lst_length _ hu]
+    _ = (k + 1).factorial := by rw [List.length_permutations, lst_length _]
+
+
+end Head
+
+/-- The list of factors of a representation. -/
+def lst (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) : List ℕ := x.1 :: List.ofFn x.2
+
+theorem lst_prod {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) :
+    (lst x).prod = n := by
+  rw [lst, List.prod_cons, List.prod_ofFn]; exact (mem_reps.1 hx).2.2
+
+theorem lst_injective : Function.Injective (lst (u₀ := u₀)) := by
+  rintro ⟨a, p⟩ ⟨b, q⟩ h
+  simp only [lst, List.cons.injEq] at h
+  obtain ⟨h1, h2⟩ := h
+  rw [h1, List.ofFn_injective h2]
+
+theorem lst_length (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) (hu : 1 ≤ u₀) :
+    (lst x).length = 4 * u₀ := by
+  simp [lst]; omega
+
+/-- `v_r(n) = v_r(m₁)` for primes `r ≤ y/2`. -/
+theorem fact_small {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) {r : ℕ}
+    (hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r :=
+  Head.fact_small hx hr hry
+
+theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
+    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) : (lst x).Perm (lst x') :=
+  Head.lst_perm hx hx' hy
+
+theorem m1_eq_of_not_prime {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
+    (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) (hm : ¬ x.1.Prime) : x'.1 = x.1 :=
+  Head.m1_eq_of_not_prime hx hx' hy hm
+
+theorem weight_le (hy : 4 ≤ y) (hu : 1 ≤ u₀) : weight y u₀ n ≤ (4 * u₀).factorial := by
+  have h := Head.headReps_card_le (y := y) (k := 4 * u₀ - 1) (n := n) hy
+  rwa [show 4 * u₀ - 1 + 1 = 4 * u₀ by omega] at h
 
 /-- A list of length `k + 1` is `a :: ofFn p`. -/
 theorem list_eq_lst (l : List ℕ) (hl : l.length = 4 * u₀) (hu : 1 ≤ u₀) :
