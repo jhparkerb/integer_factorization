@@ -238,6 +238,25 @@ theorem lemma_4_4_1_step_Xa : EvParams fun P => ∀ C : PolyCtx, C.P = P →
   nlinarith
 
 
+/-- Numerator/denominator bounds (`≤ N²`) for a positive integer `n ≤ N` viewed in `ℚ`: the
+hypothesis of `lemma_3_5_3_comparability` for `X = M w^d`. -/
+theorem int_numden_le {N : ℕ} {n : ℤ} (hn : 0 < n) (hnN : (n : ℝ) ≤ N) :
+    ((n : ℚ).num ≤ (N : ℤ) ^ 2 ∧ (n : ℚ).den ≤ N ^ 2) := by
+  have h1 : n ≤ (N : ℤ) := by exact_mod_cast hnN
+  have hN1 : (1 : ℤ) ≤ N := hn.trans_le h1
+  refine ⟨by rw [Rat.num_intCast]; nlinarith, ?_⟩
+  rw [Rat.den_intCast]
+  exact Nat.one_le_pow _ _ (by omega)
+
+/-- Numerator/denominator bounds (`≤ N²`) for `n / q`, `0 < n ≤ N`, `0 < q ≤ N²`: the hypothesis
+of `lemma_3_5_3_comparability` for `X = M w^d / q`. -/
+theorem int_div_numden_le {N : ℕ} {n : ℤ} {q : ℕ} (hn : 0 < n) (hnN : (n : ℝ) ≤ N) (hq : 0 < q)
+    (hqN : q ≤ N ^ 2) : (((n : ℚ) / q).num ≤ (N : ℤ) ^ 2 ∧ ((n : ℚ) / q).den ≤ N ^ 2) := by
+  obtain ⟨h1, h2⟩ := rat_div_num_den_le n q hn hq
+  have h3 := (int_numden_le hn hnN).1
+  rw [Rat.num_intCast] at h3
+  exact ⟨h1.trans h3, h2.trans hqN⟩
+
 /-- **L4.4(1) step (`μ_node`)** (PDF p. 35): "`d ln(4/3) < Υ(N)` across `B_q`, so
 Lemma 3.5(3) shows `ν₁(a)ν₂(a) ≥ L_N(1/3,−1.94)` and all values of `ν₁(a)ν₂(a)` agree within
 `(ln N)^{10}`; Lemma 3.6(2) then gives `μ_node(q) ≥ L_N(1/3,2.04)`." -/
@@ -298,6 +317,30 @@ theorem lemma_4_4_1_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     refine ⟨x0, hX1, hXr _ x0 (by linarith), hXN2 _ x0 x2, hXr _ hX1 ?_, hXN2 _ hX1 ?_⟩
     · rw [hlogX1 w x0]; linarith
     · rw [hlogX1 w x0]; linarith
+  -- numerator/denominator bounds (hypotheses of `lemma_3_5_3_comparability`)
+  have hn2 : ∀ w ∈ C.P.latBoxPrim D.q D.rq, ∃ n : ℤ, 0 < n ∧ (n : ℝ) ≤ C.P.N ∧
+      X2 w = (n : ℚ) := by
+    intro w hw
+    obtain ⟨x0, -, -, x2, -, -⟩ := hrange w hw
+    refine ⟨(C.P.M : ℤ) * w.1 ^ C.P.d, ?_, ?_, ?_⟩
+    · have : (0 : ℚ) < ((C.P.M : ℤ) * w.1 ^ C.P.d : ℤ) := by simpa [X2] using x0
+      exact_mod_cast this
+    · have : (X2 w : ℝ) = (((C.P.M : ℤ) * w.1 ^ C.P.d : ℤ) : ℝ) := by simp [X2]
+      rw [← this]; exact x2
+    · simp [X2]
+  have hnd2 : ∀ w ∈ C.P.latBoxPrim D.q D.rq,
+      (X2 w).num ≤ (C.P.N : ℤ) ^ 2 ∧ (X2 w).den ≤ C.P.N ^ 2 := by
+    intro w hw
+    obtain ⟨n, h0, h1, h2⟩ := hn2 w hw
+    rw [h2]; exact int_numden_le h0 h1
+  have hnd1 : ∀ w ∈ C.P.latBoxPrim D.q D.rq,
+      (X1 w).num ≤ (C.P.N : ℤ) ^ 2 ∧ (X1 w).den ≤ C.P.N ^ 2 := by
+    intro w hw
+    obtain ⟨n, h0, h1, h2⟩ := hn2 w hw
+    have : X1 w = (n : ℚ) / D.q := by simp only [X1]; rw [h2]
+    rw [this]
+    exact int_div_numden_le h0 h1 hqp.pos (hqQ.trans Params.Q0_le_N |>.trans
+      (Nat.le_self_pow (by norm_num) _))
   -- `|ln X(a) − ln X(a')| ≤ Υ`
   have hdiff : ∀ w ∈ C.P.latBoxPrim D.q D.rq, ∀ w' ∈ C.P.latBoxPrim D.q D.rq,
       |log ((X2 w : ℚ) : ℝ) - log ((X2 w' : ℚ) : ℝ)| ≤ Ups C.P.N := by
@@ -370,10 +413,10 @@ theorem lemma_4_4_1_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     obtain ⟨x2', x1', b2', n2', b1', n1'⟩ := hrange w' hw'
     have c1 := hc k (X1 w') (X1 w) 0.96 0.96 hk2 hkJ le_rfl le_rfl
       (Params.alg_case hP hL hj hqb (hpt w' hw')).1 (Params.alg_case hP hL hj hqb (hpt w hw)).1
-      b1' n1' b1 n1 (hdiff1 w hw w' hw')
+      b1' n1' b1 n1 (hdiff1 w hw w' hw') (hnd1 w' hw') (hnd1 w hw)
     have c2 := hc k (X2 w') (X2 w) 0.96 0.96 hk2 hkJ le_rfl le_rfl
       (Params.alg_case hP hL hj hqb (hpt w' hw')).2 (Params.alg_case hP hL hj hqb (hpt w hw)).2
-      b2' n2' b2 n2 (hdiff w hw w' hw')
+      b2' n2' b2 n2 (hdiff w hw w' hw') (hnd2 w' hw') (hnd2 w hw)
     have e1 : C.ν1 D w ≤ (log C.P.N) ^ 5 * C.ν1 D w' := by
       unfold PolyCtx.ν1 PolyCtx.tuned1
       simp only [X1, X2] at c1; push_cast at c1 ⊢; exact c1
