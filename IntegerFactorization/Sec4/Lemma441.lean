@@ -2930,6 +2930,192 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   refine ⟨k1, ?_, k3, k4⟩
   exact_mod_cast k2
 
+/-! #### Helpers for the AP data at a point of the slice -/
+
+theorem wt_zero_of_prime_dvd {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {q : ℕ} (hq : q.Prime)
+    (hyq : y < q) {n : ℤ} (h : (q : ℤ) ∣ n) : wt y u n = 0 := by
+  by_contra hne
+  have hpos : 0 < wt y u n := lt_of_le_of_ne (wt_nonneg y u n) (Ne.symm hne)
+  have hn0 : 0 < n := by
+    by_contra h'
+    unfold wt at hpos
+    rw [if_neg h'] at hpos
+    exact lt_irrefl _ hpos
+  obtain ⟨N, rfl⟩ := Int.eq_ofNat_of_zero_le hn0.le
+  have hs := (lemma_3_5_1 y u N hy hu hpos).1
+  have hqN : q ∣ N := Int.natCast_dvd_natCast.1 h
+  have hN0 : N ≠ 0 := by omega
+  have := hs q (Nat.mem_primeFactors.2 ⟨hq, hqN, hN0⟩)
+  omega
+
+/-- `K_ξ ≥ e^{29.9 (ln ln N)²}`. -/
+theorem Params.Kξ_ge_exp {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    exp (29.9 * P.llN ^ 2) ≤ P.Kξ := by
+  have hw := (Params.expWin_bounds hP.Kξ_win).1
+  have h1 := abs_le.1 hP.L2h_err
+  have h25 : ((2 : ℝ)⁻¹) ^ 25 ≤ 1 / 1000 := by norm_num
+  have hll : (105 : ℝ) ≤ P.llN := hL.loglog
+  have hllN : P.llN = log (log (P.N : ℝ)) := rfl
+  have hL2 : P.llN - 1 / 1000 ≤ (P.L2h : ℝ) := by rw [hllN]; linarith [h1.1]
+  have hsq : 29.99 * P.llN ^ 2 ≤ 30 * (P.L2h : ℝ) ^ 2 := by nlinarith
+  have hexp : exp (29.99 * P.llN ^ 2) ≤ exp (30 * (P.L2h : ℝ) ^ 2) := exp_le_exp.2 hsq
+  have e1 : exp (29.99 * P.llN ^ 2) = exp (29.9 * P.llN ^ 2) * exp (0.09 * P.llN ^ 2) := by
+    rw [← exp_add]; congr 1; ring
+  have e2 : (900 : ℝ) ≤ exp (0.09 * P.llN ^ 2) := by
+    have := add_one_le_exp (0.09 * P.llN ^ 2); nlinarith
+  have e3 : 1 ≤ exp (29.9 * P.llN ^ 2) := one_le_exp (by positivity)
+  nlinarith [mul_le_mul_of_nonneg_left e2 (exp_pos (29.9 * P.llN ^ 2)).le]
+
+/-- `f_{c̃}` is `≈ M a^d` on `B_q`, for every `c̃ ∈ B̃` (the algebraic part of Lemma 4.2(1)). -/
+theorem lemma_4_4_1_fbounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ c ∈ C.Bt, ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ w ∈ P.Bq q,
+      (P.M : ℝ) * (w.1 : ℝ) ^ P.d * (1 - 1 / P.Kξ) ≤ C.f c w.1 w.2 ∧
+      (C.f c w.1 w.2 : ℝ) ≤ P.M * (w.1 : ℝ) ^ P.d * (1 + 2 / P.Kξ) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro C hCP hC c hc q hBq hqQ w hw
+  subst hCP
+  classical
+  have hlast := C.coeff_last c
+  have hcdi := abs_le.1 (C.abs_le_W_of_mem_Bt hc (Fin.last C.d))
+  have hW := Params.W_ge hP hL
+  have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by
+    obtain ⟨hm, -⟩ := Params.m_facts hP hL; linarith)) hW
+  have hK0 : 0 < C.P.Kξ := by
+    rcases Nat.eq_zero_or_pos C.P.Kξ with h | h
+    · exfalso
+      have : C.P.W = 0 := by simp [Params.W, h]
+      have : (C.P.W : ℝ) = 0 := by exact_mod_cast this
+      linarith
+    · exact h
+  have hK0r : (0 : ℝ) < C.P.Kξ := by exact_mod_cast hK0
+  have hWM : (6 * C.P.Kξ * C.P.W : ℝ) ≤ C.P.M := by
+    have := Nat.div_mul_le_self C.P.M (6 * C.P.Kξ)
+    have : (C.P.W * (6 * C.P.Kξ) : ℕ) ≤ C.P.M := this
+    have : ((C.P.W * (6 * C.P.Kξ) : ℕ) : ℝ) ≤ C.P.M := by exact_mod_cast this
+    push_cast at this; linarith
+  have hMK : 6 * (C.P.W : ℝ) ≤ C.P.M / C.P.Kξ := by
+    rw [le_div_iff₀ hK0r]; linarith
+  obtain ⟨ha1, ha2, hb1, hb2⟩ := Params.box_facts hw
+  set a := (w.1 : ℝ)
+  set b := (w.2 : ℝ)
+  have hb0 : 0 ≤ b := by linarith
+  have hba : 3 * b ≤ a := by linarith
+  have ha0 : 0 ≤ a := by linarith
+  have hlow := C.low_part_le hC.2.2.1 hc hb0 hba
+  have hlowa := abs_le.1 hlow
+  have hfr : (C.f c w.1 w.2 : ℝ) =
+      ∑ i : Fin C.d, (C.coeff c i.castSucc : ℝ) * a ^ (i : ℕ) * b ^ (C.d - i) +
+        (C.coeff c (Fin.last C.d) : ℝ) * a ^ C.d := by
+    rw [C.f_split]; push_cast; rfl
+  have hco1 : (C.P.M : ℝ) + 1 ≤ C.coeff c (Fin.last C.d) := by
+    rw [hlast]; push_cast
+    have : (-(C.P.W : ℝ)) ≤ c (Fin.last C.d) := hcdi.1
+    linarith
+  have hco2 : (C.coeff c (Fin.last C.d) : ℝ) ≤ C.P.M + 6 * C.P.W + 1 := by
+    rw [hlast]; push_cast
+    have : (c (Fin.last C.d) : ℝ) ≤ C.P.W := hcdi.2
+    linarith
+  have had : 0 ≤ a ^ C.d := pow_nonneg ha0 _
+  have e1 : (C.P.M : ℝ) * a ^ C.d * (1 - 1 / C.P.Kξ) =
+      C.P.M * a ^ C.d - C.P.M / C.P.Kξ * a ^ C.d := by ring
+  have e2 : (C.P.M : ℝ) * a ^ C.d * (1 + 2 / C.P.Kξ) =
+      C.P.M * a ^ C.d + 2 * (C.P.M / C.P.Kξ) * a ^ C.d := by ring
+  have hW6 : 6 * (C.P.W : ℝ) * a ^ C.d ≤ C.P.M / C.P.Kξ * a ^ C.d :=
+    mul_le_mul_of_nonneg_right hMK had
+  have hWa : a ^ C.d ≤ C.P.W * a ^ C.d := le_mul_of_one_le_left had hW1
+  have hc1 : (C.P.M + 1) * a ^ C.d ≤ (C.coeff c (Fin.last C.d) : ℝ) * a ^ C.d :=
+    mul_le_mul_of_nonneg_right hco1 had
+  have hc2 : (C.coeff c (Fin.last C.d) : ℝ) * a ^ C.d ≤ (C.P.M + 6 * C.P.W + 1) * a ^ C.d :=
+    mul_le_mul_of_nonneg_right hco2 had
+  rw [hfr, e1, e2]
+  constructor <;> nlinarith
+
+namespace PolyCtx
+
+variable (C : PolyCtx)
+
+theorem f_sub_dvd1 (c : C.Vec) (X X' Y : ℤ) :
+    (X - X') ∣ C.f c X Y - C.f c X' Y := by
+  unfold PolyCtx.f
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun i _ => ?_
+  have h := sub_dvd_pow_sub_pow X X' (i : ℕ)
+  have e : C.coeff c i * X ^ (i : ℕ) * Y ^ (C.d - i) - C.coeff c i * X' ^ (i : ℕ) * Y ^ (C.d - i) =
+      C.coeff c i * (X ^ (i : ℕ) - X' ^ (i : ℕ)) * Y ^ (C.d - i) := by ring
+  rw [e]
+  exact Dvd.dvd.mul_right (Dvd.dvd.mul_left h _) _
+
+theorem f_sub_dvd2 (c : C.Vec) (X Y Y' : ℤ) :
+    (Y - Y') ∣ C.f c X Y - C.f c X Y' := by
+  unfold PolyCtx.f
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun i _ => ?_
+  have h := sub_dvd_pow_sub_pow Y Y' (C.d - (i : ℕ))
+  have e : C.coeff c i * X ^ (i : ℕ) * Y ^ (C.d - i) - C.coeff c i * X ^ (i : ℕ) * Y' ^ (C.d - i) =
+      C.coeff c i * X ^ (i : ℕ) * (Y ^ (C.d - i) - Y' ^ (C.d - i)) := by ring
+  rw [e]
+  exact Dvd.dvd.mul_left h _
+
+theorem f_smul (c : C.Vec) (t a b : ℤ) : C.f c (t * a) (t * b) = t ^ C.d * C.f c a b := by
+  unfold PolyCtx.f
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hi : (i : ℕ) ≤ C.d := Nat.lt_succ_iff.1 i.2
+  have : t ^ C.d = t ^ (i : ℕ) * t ^ (C.d - (i : ℕ)) := by
+    rw [← pow_add, Nat.add_sub_cancel' hi]
+  rw [this, mul_pow, mul_pow]
+  ring
+
+/-- If `g ∣ f(a,b)` and `g ∣ b'a − a'b` with `gcd(a,b) = 1`, then `g ∣ f(a',b')`. -/
+theorem f_dvd_anc (c : C.Vec) {a b a' b' g : ℤ} (hab : IsCoprime a b)
+    (hg1 : g ∣ C.f c a b) (hg2 : g ∣ b' * a - a' * b) : g ∣ C.f c a' b' := by
+  have h1 : g ∣ b ^ C.d * C.f c a' b' := by
+    have hd := C.f_sub_dvd1 c (b' * a) (b * a') (b' * b)
+    have e1 : C.f c (b' * a) (b' * b) = b' ^ C.d * C.f c a b := C.f_smul c b' a b
+    have e2 : C.f c (b * a') (b' * b) = b ^ C.d * C.f c a' b' := by
+      rw [mul_comm b' b]; exact C.f_smul c b a' b'
+    rw [e1, e2] at hd
+    have hX : g ∣ b' * a - b * a' := by
+      have : b' * a - b * a' = b' * a - a' * b := by ring
+      rw [this]; exact hg2
+    have h3 : g ∣ b' ^ C.d * C.f c a b := Dvd.dvd.mul_left hg1 _
+    have h4 := dvd_sub h3 (dvd_trans hX hd)
+    have : b' ^ C.d * C.f c a b - (b' ^ C.d * C.f c a b - b ^ C.d * C.f c a' b') =
+        b ^ C.d * C.f c a' b' := by ring
+    rwa [this] at h4
+  have h2 : g ∣ a ^ C.d * C.f c a' b' := by
+    have hd := C.f_sub_dvd2 c (a' * a) (a' * b) (a * b')
+    have e1 : C.f c (a' * a) (a' * b) = a' ^ C.d * C.f c a b := C.f_smul c a' a b
+    have e2 : C.f c (a' * a) (a * b') = a ^ C.d * C.f c a' b' := by
+      rw [mul_comm a' a]; exact C.f_smul c a a' b'
+    rw [e1, e2] at hd
+    have hY : g ∣ a' * b - a * b' := by
+      have : a' * b - a * b' = -(b' * a - a' * b) := by ring
+      rw [this]; exact (dvd_neg).2 hg2
+    have h3 : g ∣ a' ^ C.d * C.f c a b := Dvd.dvd.mul_left hg1 _
+    have h4 := dvd_sub h3 (dvd_trans hY hd)
+    have : a' ^ C.d * C.f c a b - (a' ^ C.d * C.f c a b - a ^ C.d * C.f c a' b') =
+        a ^ C.d * C.f c a' b' := by ring
+    rwa [this] at h4
+  have hcop : IsCoprime (a ^ C.d) (b ^ C.d) := hab.pow
+  obtain ⟨s, t, hst⟩ := hcop
+  have : C.f c a' b' = s * (a ^ C.d * C.f c a' b') + t * (b ^ C.d * C.f c a' b') := by
+    linear_combination (-(C.f c a' b')) * hst
+  rw [this]
+  exact dvd_add (Dvd.dvd.mul_left h2 _) (Dvd.dvd.mul_left h1 _)
+
+end PolyCtx
+
+theorem Delta_le {a b a' b' : ℤ} (hb : 0 ≤ b) (h : 3 * b ≤ a) (hb' : 0 ≤ b') (h' : 3 * b' ≤ a') :
+    |b' * a - a' * b| ≤ a' * a := by
+  have ha : 0 ≤ a := by linarith
+  have ha' : 0 ≤ a' := by linarith
+  rw [abs_le]
+  constructor <;> nlinarith [mul_nonneg ha ha', mul_nonneg hb' ha, mul_nonneg ha' hb,
+    mul_le_mul_of_nonneg_left h ha', mul_le_mul_of_nonneg_left h' ha]
+
 /-- **The AP data at a point of the slice** (`paper.txt:2959–2990`): for `c̃ ∈ U_s ∩ B̃_mid`,
 `z₀ = f_{c̃}(a₁)/q` (resp. `f_{c̃}(a₁)`) is positive and within `e^{−29(ln ln N)²}` of `X_s(a₁)`
 (Lemma 4.2(1)); if `q ∣ z₀` and `q ∣ m_AP` then every `w̃(z₀ + m_AP z)` vanishes (`q > y_{s,a₁}`);
