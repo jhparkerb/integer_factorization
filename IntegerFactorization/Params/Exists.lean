@@ -80,7 +80,7 @@ noncomputable def Params.stage2 (N : ℕ) : Params :=
   { P with
     Yfun := fun j => ⌊exp ((3 / 4 : ℝ) ^ j * P.ℓQ)⌋₊
     Wcut := ⌈exp (log P.W - P.Λ23h)⌉₊
-    Efun := fun q => ⌈exp (log (sqrt q / 8) + 2 * P.Λ13h)⌉₊ }
+    Efun := fun q => 8 * ⌈exp (log (sqrt q / 8) + 2 * P.Λ13h)⌉₊ }
 
 /-- Stage 3: add the tuned grid. -/
 noncomputable def Params.stage3 (N : ℕ) : Params :=
@@ -106,7 +106,7 @@ theorem Params.stage3_spec (N : ℕ) (hN : Nalg < N) : (Params.stage3 N).Spec wh
   Wcut_win := ceil_exp_mem _ _
   Y_win := fun _ _ _ => floor_exp_mem _ _
   ygrid_win := fun _ _ _ _ _ => floor_exp_mem _ _
-  E_win := fun _ _ _ => ceil_exp_mem _ _
+  E_win := fun _ _ _ => ⟨_, rfl, ceil_exp_mem _ _⟩
   Sskew_win := ceil_exp_mem _ _
   Mbins_win := ceil_exp_mem _ _
   Mwed_win := ceil_exp_mem _ _
