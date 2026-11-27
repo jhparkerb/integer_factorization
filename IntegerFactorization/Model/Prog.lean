@@ -14,9 +14,12 @@ overhead (T0.8, `Model/Compile.lean`).
   allowed). A call runs the callee in a **fresh frame** initialised with copies of the argument
   scalars/arrays, then copies the designated results back.
 * **Cost.** Every statement execution is charged its *bit cost* (operands' bit lengths; schoolbook
-  `O(n²)` for `*`, `/`, `%`; full array length for indexed access) **plus the size of the current
-  frame** (the "seek" charge). A call is additionally charged the size of what it copies. The
-  costs of the callee are charged as they occur, without any charge for the caller's frame.
+  `O(n²)` for `*`, `/`, `%`; full array length for indexed access; for an array update `set` at
+  an index past the end, also one unit per cell appended by the zero padding, so that every cell
+  a run creates is paid for, as on the paper's multitape machine, Def. 2.1) **plus the size of
+  the current frame** (the "seek" charge). A call is additionally charged the size of what it
+  copies. The costs of the callee are charged as they occur, without any charge for the caller's
+  frame.
 * **Space.** The sum of the sizes of the frames on the call stack (maximum over the run).
 * **Primality.** `primeTest` is a primitive charged the paper's AKS cost (time `O(log¹¹)`,
   space `O(log⁷)`, paper §2.1); its implementation is supplied to the compilation theorem by the
@@ -145,8 +148,8 @@ def exec (procs : List Stmt) (ω : ℕ → Bool) : ℕ → Stmt → Frame → �
         some ⟨fr', pos, seek + costE fr e, max fr.size fr'.size⟩
     | .set arr i e =>
         let fr' := fr.setAr arr (setPad (fr.getAr arr) (evalE fr i).toNat (evalE fr e) 0)
-        some ⟨fr', pos, seek + costE fr i + costE fr e + Frame.listSize (fr.getAr arr),
-          max fr.size fr'.size⟩
+        some ⟨fr', pos, seek + costE fr i + costE fr e + Frame.listSize (fr.getAr arr) +
+          ((evalE fr i).toNat + 1 - (fr.getAr arr).length), max fr.size fr'.size⟩
     | .push arr e =>
         let fr' := fr.setAr arr (fr.getAr arr ++ [evalE fr e])
         some ⟨fr', pos, seek + costE fr e, max fr.size fr'.size⟩
