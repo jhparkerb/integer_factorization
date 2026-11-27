@@ -194,6 +194,87 @@ theorem t_big {a W : ℝ} (ha0 : 0 < a) (ha : a ≤ L23 P.N 0.8) (hW : L23 P.N 7
     have := exp_pos (0.3344 * X)
     nlinarith only [hQ, hE, hQ0, this]
 
+theorem X_facts : (10 : ℝ) ^ 6 ≤ Lambda23 (P.N : ℝ) ∧
+    10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) ∧ (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := by
+  have hU := hL.U
+  have hlam := hL.lam
+  obtain ⟨-, hs2⟩ := hL.scales
+  refine ⟨?_, ?_, hlam⟩
+  · rw [hs2]; nlinarith only [hU, hlam]
+  · rw [hs2]; nlinarith only [hU, hlam]
+
+theorem Q0_le_exp : (P.Q0 : ℝ) ≤ exp (0.3344 * Lambda23 (P.N : ℝ)) := by
+  obtain ⟨hX0, -⟩ := X_facts hP hL
+  obtain ⟨-, -, hQ3⟩ := Params.Q0_facts hP hL
+  have hQ0 : 0 < (P.Q0 : ℝ) := by
+    obtain ⟨hQ1, -, -⟩ := Params.Q0_facts hP hL
+    linarith
+  rw [← Real.log_le_iff_le_exp hQ0]
+  nlinarith only [hQ3, hX0]
+
+theorem d_succ_le_exp : 16 * ((P.d : ℝ) + 1) ≤ exp (Lambda23 (P.N : ℝ)) := by
+  have hU := hL.U
+  have hlam := hL.lam
+  obtain ⟨-, hd2⟩ := Params.d_near hP hL
+  obtain ⟨-, hs2⟩ := hL.scales
+  set U := Ups (P.N : ℝ)
+  set X := Lambda23 (P.N : ℝ) with hX
+  have hXU : U ≤ X := by rw [hs2]; nlinarith only [hU, hlam]
+  have h1 := quadratic_le_exp_of_nonneg (show 0 ≤ U by linarith)
+  have h2 : 16 * ((P.d : ℝ) + 1) ≤ 9 * U := by norm_num at hU ⊢; linarith
+  have : 9 * U ≤ 1 + U + U ^ 2 / 2 := by nlinarith only [hU]
+  exact (h2.trans (this.trans h1)).trans (exp_le_exp.2 hXU)
+
+theorem Lam0_le : (P.Λ0 : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+  obtain ⟨-, hX, hl⟩ := X_facts hP hL
+  have hΛ := abs_le.1 (hP.Λ13h_err.trans (show (2⁻¹ : ℝ) ^ 20 ≤ 1 / 100 by norm_num))
+  have h1 : (P.Λ0 : ℝ) ≤ 32 * (P.Λ13h : ℝ) + 1 := by
+    have : (P.Λ0 : ℚ) ≤ 32 * P.Λ13h + 1 := (Nat.ceil_lt_add_one (by
+      have : (0 : ℝ) ≤ P.Λ13h := by linarith [hΛ.1]
+      have : (0 : ℚ) ≤ P.Λ13h := by exact_mod_cast this
+      positivity)).le
+    exact_mod_cast this
+  nlinarith only [h1, hΛ.2, hX, hl]
+
+/-- The bound `n 2^{(n+1)/2} q₁ G ≤ L_N(2/3, 3.35)` (the radius of the fundamental parallelepiped
+of `Λ_{n,q}`). -/
+theorem eta_le
+    (hGq : (16 * ((P.d : ℝ) + 1) * ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤
+      L23 P.N 3.01)
+    {n q1 : ℕ} (hn : n ≤ P.d + 1) (hq : q1 ≤ P.Q0) :
+    (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * ((q1 : ℝ) * P.G) ≤ exp (3.35 * Lambda23 (P.N : ℝ)) := by
+  obtain ⟨hX0, -⟩ := X_facts hP hL
+  have hQ := Q0_le_exp hP hL
+  set X := Lambda23 (P.N : ℝ)
+  have hnR : (n : ℝ) ≤ P.d + 1 := by exact_mod_cast hn
+  have hqR : (q1 : ℝ) ≤ P.Q0 := by exact_mod_cast hq
+  have hG0 : (0 : ℝ) ≤ P.G := Nat.cast_nonneg _
+  have hpow : (2 : ℝ) ^ (((n : ℝ) + 1) / 2) ≤ 2 ^ (((P.d : ℝ) + 3) / 2) :=
+    Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
+  have h1 : (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * P.G ≤
+      ((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G := by
+    have := Nat.cast_nonneg (α := ℝ) n
+    gcongr
+  have h2 := h1.trans (Nat.le_ceil _)
+  have hd1 : (1 : ℝ) ≤ (P.d : ℝ) + 1 := by linarith [(Nat.cast_nonneg P.d : (0 : ℝ) ≤ P.d)]
+  have hceil : (⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤ exp (3.01 * X) := by
+    have h3 : (⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤
+        16 * ((P.d : ℝ) + 1) * ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ := by
+      have := Nat.cast_nonneg (α := ℝ) ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊
+      nlinarith
+    exact h3.trans hGq
+  have hexp : exp (3.35 * X) = exp (3.01 * X) * exp (0.3344 * X) * exp (0.0056 * X) := by
+    rw [← exp_add, ← exp_add]; ring_nf
+  have hE1 : 1 ≤ exp (0.0056 * X) := one_le_exp (by positivity)
+  calc (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * ((q1 : ℝ) * P.G)
+      = ((n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * P.G) * q1 := by ring
+    _ ≤ exp (3.01 * X) * exp (0.3344 * X) := by
+        refine mul_le_mul (h2.trans hceil) (hqR.trans hQ) (Nat.cast_nonneg _) (exp_pos _).le
+    _ ≤ exp (3.35 * X) := by
+        rw [hexp]
+        have := mul_nonneg (exp_pos (3.01 * X)).le (exp_pos (0.3344 * X)).le
+        nlinarith only [this, hE1]
+
 end Asymptotic
 
 end IntegerFactorization
