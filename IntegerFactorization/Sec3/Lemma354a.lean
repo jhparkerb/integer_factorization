@@ -639,6 +639,109 @@ theorem norm_Qpoly_le_Pchi (y₁ z₀ mAP : ℕ) (hm : 0 < mAP)
 
 end AP4a
 
+/-! ### Helpers for the Mellin-inversion step -/
+
+namespace AP4a
+
+open MeasureTheory
+
+/-- `ψ̂(it) = ∫₀^∞ ψ(u) u^{it−1} du`. -/
+noncomputable def mel (ψ : ℝ → ℝ) (t : ℝ) : ℂ := mellin (fun u => (ψ u : ℂ)) (Complex.I * t)
+
+theorem natCast_prod_cpow {ι : Type*} (s : Finset ι) (f : ι → ℕ) (r : ℂ) :
+    ((∏ i ∈ s, f i : ℕ) : ℂ) ^ r = ∏ i ∈ s, ((f i : ℕ) : ℂ) ^ r := by
+  classical
+  refine Finset.induction_on s ?_ ?_
+  · simp
+  · intro a s ha ih
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul,
+      Complex.natCast_mul_natCast_cpow, ih]
+
+theorem chi_natCast_prod {m : ℕ} (χ : DirichletCharacter ℂ m) {ι : Type*} (s : Finset ι)
+    (f : ι → ℕ) : χ ((∏ i ∈ s, f i : ℕ) : ZMod m) = ∏ i ∈ s, χ ((f i : ℕ) : ZMod m) := by
+  classical
+  refine Finset.induction_on s ?_ ?_
+  · simp
+  · intro a s ha ih
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul, MulChar.map_mul, ih]
+
+theorem norm_ofReal_cpow_imag (u : ℝ) (hu : 0 < u) (t : ℝ) :
+    ‖(u : ℂ) ^ (-(Complex.I * t))‖ = 1 := by
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos hu]
+  simp
+
+theorem tuple_pos {y₁ u₀ m g : ℕ} {p : Fin (4 * u₀ - 1) → ℕ} (hp : p ∈ redTuples y₁ u₀ m) {k : ℕ}
+    (hk : k ∈ redIntsCop y₁ g m) : 0 < k * ∏ i, p i := by
+  have hk1 : 1 ≤ k :=
+    (Finset.mem_Icc.1 (Finset.mem_filter.1 (Finset.mem_filter.1 hk).1).1).1
+  have hpr : ∀ i, (p i).Prime := fun i =>
+    (Weight.mem_primes.1 (Finset.mem_filter.1 (Fintype.mem_piFinset.1 hp i)).1).1
+  exact Nat.mul_pos hk1 (Finset.prod_pos fun i _ => (hpr i).pos)
+
+/-- Inverting the Mellin transform termwise and recombining: the sum over `(p, k)` of the Mellin
+integrands is `ψ̂(it) (g/X₀)^{−it} A(χ,it) Q(χ,it)^{4u₀−1}`. -/
+theorem term_integrand (y₁ u₀ z₀ R mAP : ℕ) (hg : 0 < g z₀ mAP) (hX : 0 < X0 z₀ R mAP)
+    (χ : DirichletCharacter ℂ (m' z₀ mAP)) (ψ : ℝ → ℝ) (t : ℝ) :
+    ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+      χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+        (mel ψ t * (((g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^
+          (-(Complex.I * t)))) =
+    mel ψ t * ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+      (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1)) := by
+  classical
+  have hgR : (0 : ℝ) < g z₀ mAP := by exact_mod_cast hg
+  have hg0 : (0 : ℝ) ≤ (g z₀ mAP : ℝ) / X0 z₀ R mAP := (div_pos hgR hX).le
+  have hterm : ∀ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∀ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+      χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+        (mel ψ t * (((g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^
+          (-(Complex.I * t)))) =
+      mel ψ t * ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+        ((χ (k : ZMod (m' z₀ mAP)) * (k : ℂ) ^ (-(Complex.I * t))) *
+          ∏ i, (χ ((p i : ℕ) : ZMod (m' z₀ mAP)) * ((p i : ℕ) : ℂ) ^ (-(Complex.I * t)))) := by
+    intro p hp k hk
+    have e1 : (((g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP : ℝ) : ℂ)) =
+        ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ)) * (((k * ∏ i, p i : ℕ) : ℝ) : ℂ) := by
+      rw [← Complex.ofReal_mul]; congr 1; ring
+    have e2 : (((k * ∏ i, p i : ℕ) : ℝ) : ℂ) ^ (-(Complex.I * t)) =
+        (k : ℂ) ^ (-(Complex.I * t)) * ∏ i, ((p i : ℕ) : ℂ) ^ (-(Complex.I * t)) := by
+      rw [Complex.ofReal_natCast, Nat.cast_mul, Complex.natCast_mul_natCast_cpow,
+        natCast_prod_cpow]
+    have e3 : χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) =
+        χ (k : ZMod (m' z₀ mAP)) * ∏ i, χ ((p i : ℕ) : ZMod (m' z₀ mAP)) := by
+      rw [Nat.cast_mul, MulChar.map_mul, chi_natCast_prod]
+    rw [e1, Complex.mul_cpow_ofReal_nonneg hg0 (Nat.cast_nonneg _), e2, e3,
+      Finset.prod_mul_distrib]
+    ring
+  have hQ : ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+      ∏ i, (χ ((p i : ℕ) : ZMod (m' z₀ mAP)) * ((p i : ℕ) : ℂ) ^ (-(Complex.I * t))) =
+      Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1) := by
+    have := Finset.prod_univ_sum (fun _ : Fin (4 * u₀ - 1) => redPrimes y₁ (m' z₀ mAP))
+      (fun _ (x : ℕ) => χ (x : ZMod (m' z₀ mAP)) * (x : ℂ) ^ (-(Complex.I * t)))
+    unfold redTuples
+    refine this.symm.trans ?_
+    unfold Qpoly
+    simp
+  rw [Finset.sum_congr rfl (fun p hp => Finset.sum_congr rfl (hterm p hp))]
+  have hfin : mel ψ t * ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+      (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1)) =
+      ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        mel ψ t * ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+        ((χ (k : ZMod (m' z₀ mAP)) * (k : ℂ) ^ (-(Complex.I * t))) *
+          ∏ i, (χ ((p i : ℕ) : ZMod (m' z₀ mAP)) * ((p i : ℕ) : ℂ) ^ (-(Complex.I * t)))) := by
+    rw [← hQ, Apoly, Finset.sum_mul_sum, Finset.sum_comm]
+    simp only [Finset.mul_sum]
+  exact hfin.symm
+
+/-- Sums of integrals over a double index set. -/
+theorem sum_sum_integral {ι κ : Type*} (s : Finset ι) (t : Finset κ) (f : ι → κ → ℝ → ℂ)
+    (hf : ∀ i ∈ s, ∀ j ∈ t, Integrable (f i j)) :
+    ∑ i ∈ s, ∑ j ∈ t, ∫ x, f i j x = ∫ x, ∑ i ∈ s, ∑ j ∈ t, f i j x := by
+  rw [integral_finsetSum _ (fun i hi => integrable_finsetSum _ (fun j hj => hf i hi j hj))]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [integral_finsetSum _ (fun j hj => hf i hi j hj)]
+
+end AP4a
+
 /-! ### Numeric helpers shared by the depth-2 steps -/
 
 namespace AP4a
@@ -1313,7 +1416,214 @@ theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
             (1 / (2 * π)) * mnorm ψ * K +
               (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
                 ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ := by
-  sorry
+  refine lemma_3_5_4a_step_params.mono ?_
+  intro P hP hpar y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ K hK
+  obtain ⟨hm, hX, ⟨-, hδ⟩, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hmR : (0 : ℝ) ≤ mAP * R := by positivity
+  have hXz : X0 z₀ R mAP ≤ z₀ := by unfold X0; linarith
+  have hg : 0 < g z₀ mAP := Nat.gcd_pos_of_pos_right _ hm
+  have hgR : (0 : ℝ) < g z₀ mAP := by exact_mod_cast hg
+  have hψsupp := cutoff_supp hδ hψ hψψ
+  have hcom : GevreyCutoffCommon (δ1 z₀ R mAP) (η1 P) ψ := by
+    rcases hψψ with h | h
+    · rw [h]; exact hψ.1
+    · rw [h]; exact hψ.2.1
+  obtain ⟨-, -, -, -, hinv, -, -⟩ := hcom
+  have hinv' : ∀ u : ℝ, 0 < u → (ψ u : ℂ) =
+      (1 / (2 * (π : ℂ))) * ∫ t : ℝ, mel ψ t * (u : ℂ) ^ (-(Complex.I * t)) := hinv
+  have hmn : mnorm ψ = ∫ t : ℝ, ‖mel ψ t‖ := rfl
+  have hmt : mtail (TMel P.N) ψ = ∫ t in {t : ℝ | TMel P.N < |t|}, ‖mel ψ t‖ := rfl
+  have h2π : (0 : ℝ) < 1 / (2 * π) := by positivity
+  have hnorm2π : ‖(1 / (2 * (π : ℂ)))‖ = 1 / (2 * π) := by
+    rw [show (1 / (2 * (π : ℂ))) = ((1 / (2 * π) : ℝ) : ℂ) by push_cast; try ring,
+      Complex.norm_real, Real.norm_eq_abs, abs_of_pos h2π]
+  have hΦ0 : 0 ≤ mnorm ψ := MeasureTheory.integral_nonneg fun t => norm_nonneg _
+  have htail0 : 0 ≤ mtail (TMel P.N) ψ := MeasureTheory.integral_nonneg fun t => norm_nonneg _
+  have hK0 : 0 ≤ K := by
+    refine le_trans (Finset.sum_nonneg fun χ _ => ?_) (hK 0 ?_)
+    · exact mul_nonneg (norm_nonneg _) (pow_nonneg (norm_nonneg _) _)
+    · rw [abs_zero]; exact TMel_nonneg _
+  obtain ⟨C, hC⟩ : ∃ C : ℝ, C = ((X2 P.N y₁ z₀ mAP).card : ℝ) *
+      (((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1)) := ⟨_, rfl⟩
+  have hC0 : 0 ≤ C := by rw [hC]; positivity
+  by_cases hz : ∀ u : ℝ, 0 < u → ψ u = 0
+  · -- every `S^ψ(χ)` vanishes
+    have hS0 : ∀ χ : DirichletCharacter ℂ (m' z₀ mAP), Sχ y₁ u₀ z₀ R mAP χ ψ = 0 := by
+      intro χ
+      unfold Sχ
+      refine Finset.sum_eq_zero fun n hn => ?_
+      have hn1 : (0 : ℝ) < n := Nat.cast_pos.2 (Finset.mem_Icc.1 hn).1
+      have hpos : (0 : ℝ) < g z₀ mAP * n / X0 z₀ R mAP := div_pos (mul_pos hgR hn1) hX
+      rw [hz _ hpos]; simp
+    have hcs0 : charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ = 0 := by
+      unfold charSum
+      exact Finset.sum_eq_zero fun χ _ => by rw [hS0 χ, mul_zero]
+    rw [hcs0, norm_zero]
+    have hrest : 0 ≤ (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
+        ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ :=
+      mul_nonneg (by positivity) htail0
+    have h1 : 0 ≤ (1 / (2 * π)) * mnorm ψ * K := mul_nonneg (mul_nonneg h2π.le hΦ0) hK0
+    linarith
+  · push Not at hz
+    obtain ⟨u₁, hu₁, hψu₁⟩ := hz
+    have hJ : MeasureTheory.Integrable
+        (fun t : ℝ => mel ψ t * (u₁ : ℂ) ^ (-(Complex.I * t))) := by
+      by_contra hnot
+      have h := hinv' u₁ hu₁
+      rw [MeasureTheory.integral_undef hnot, mul_zero] at h
+      exact hψu₁ (Complex.ofReal_eq_zero.1 h)
+    have hΦint : MeasureTheory.Integrable (fun t : ℝ => ‖mel ψ t‖) :=
+      hJ.norm.congr (Filter.Eventually.of_forall fun t => by
+        simp only [norm_mul, norm_ofReal_cpow_imag u₁ hu₁ t, mul_one])
+    have hint : ∀ u : ℝ, 0 < u → MeasureTheory.Integrable
+        (fun t : ℝ => mel ψ t * (u : ℂ) ^ (-(Complex.I * t))) := by
+      intro u hu
+      have hw : Continuous fun t : ℝ => (((u / u₁ : ℝ)) : ℂ) ^ (-(Complex.I * t)) := by
+        refine Continuous.const_cpow (by fun_prop) (Or.inl ?_)
+        exact_mod_cast (div_pos hu hu₁).ne'
+      have hu₁c : (u₁ : ℂ) ≠ 0 := by exact_mod_cast hu₁.ne'
+      have hmul : ∀ t : ℝ, mel ψ t * (u : ℂ) ^ (-(Complex.I * t)) =
+          (mel ψ t * (u₁ : ℂ) ^ (-(Complex.I * t))) *
+            (((u / u₁ : ℝ)) : ℂ) ^ (-(Complex.I * t)) := by
+        intro t
+        have h1 : (u : ℂ) = (u₁ : ℂ) * ((u / u₁ : ℝ) : ℂ) := by
+          push_cast; field_simp
+        rw [mul_assoc, ← Complex.mul_cpow_ofReal_nonneg hu₁.le (div_pos hu hu₁).le, ← h1]
+      have hfun : (fun t : ℝ => mel ψ t * (u : ℂ) ^ (-(Complex.I * t))) =
+          fun t : ℝ => (mel ψ t * (u₁ : ℂ) ^ (-(Complex.I * t))) *
+            (((u / u₁ : ℝ)) : ℂ) ^ (-(Complex.I * t)) := funext hmul
+      rw [hfun]
+      refine hJ.norm.mono' (hJ.aestronglyMeasurable.mul hw.aestronglyMeasurable)
+        (Filter.Eventually.of_forall fun t => le_of_eq ?_)
+      rw [norm_mul, norm_ofReal_cpow_imag _ (div_pos hu hu₁) t, mul_one]
+    obtain ⟨fk, hfk⟩ : ∃ fk : DirichletCharacter ℂ (m' z₀ mAP) →
+        (Fin (4 * u₀ - 1) → ℕ) → ℕ → ℝ → ℂ,
+        ∀ χ p k t, fk χ p k t = χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          (mel ψ t * (((g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^
+            (-(Complex.I * t)))) := ⟨_, fun _ _ _ _ => rfl⟩
+    have hpos : ∀ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∀ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        0 < (g z₀ mAP : ℝ) * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP := by
+      intro p hp k hk
+      have := tuple_pos hp hk
+      exact div_pos (mul_pos hgR (by exact_mod_cast this)) hX
+    have hfk_int : ∀ χ : DirichletCharacter ℂ (m' z₀ mAP), ∀ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+        ∀ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), MeasureTheory.Integrable (fk χ p k) := by
+      intro χ p hp k hk
+      have h := (hint _ (hpos p hp k hk)).const_mul
+        (χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)))
+      have e : fk χ p k = fun t => χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          (mel ψ t * (((g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^
+            (-(Complex.I * t)))) := funext (hfk χ p k)
+      rw [e]; exact h
+    have hSχ : ∀ χ : DirichletCharacter ℂ (m' z₀ mAP), Sχ y₁ u₀ z₀ R mAP χ ψ =
+        (1 / (2 * (π : ℂ))) * ∫ t : ℝ,
+          ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+            fk χ p k t := by
+      intro χ
+      rw [Sχ_eq_tuples y₁ u₀ z₀ R mAP hm hX hXz χ ψ hψsupp,
+        ← sum_sum_integral _ _ (fk χ) (hfk_int χ), Finset.mul_sum]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      simp only [hfk]
+      rw [hinv' _ (hpos p hp k hk), MeasureTheory.integral_const_mul]
+      ring
+    have hcs : charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ =
+        (1 / (2 * (π : ℂ))) * ∫ t : ℝ, mel ψ t *
+          ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+          ∑ χ ∈ X2 P.N y₁ z₀ mAP, χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ *
+            (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1)) := by
+      have hgint : ∀ χ ∈ X2 P.N y₁ z₀ mAP, MeasureTheory.Integrable (fun t : ℝ =>
+          χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ * ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+            ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), fk χ p k t) := fun χ _ =>
+        (MeasureTheory.integrable_finsetSum _ fun p hp =>
+          MeasureTheory.integrable_finsetSum _ fun k hk => hfk_int χ p hp k hk).const_mul _
+      unfold charSum
+      calc ∑ χ ∈ X2 P.N y₁ z₀ mAP, χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ *
+              Sχ y₁ u₀ z₀ R mAP χ ψ
+          = ∑ χ ∈ X2 P.N y₁ z₀ mAP, (1 / (2 * (π : ℂ))) * ∫ t : ℝ,
+              χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ * ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+                ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), fk χ p k t := by
+            refine Finset.sum_congr rfl fun χ _ => ?_
+            rw [hSχ χ, MeasureTheory.integral_const_mul]; ring
+        _ = (1 / (2 * (π : ℂ))) * ∫ t : ℝ, ∑ χ ∈ X2 P.N y₁ z₀ mAP,
+              χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ * ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+                ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), fk χ p k t := by
+            rw [← Finset.mul_sum, MeasureTheory.integral_finsetSum _ hgint]
+        _ = _ := by
+            congr 1
+            refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
+            try dsimp only
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun χ _ => ?_
+            have h := term_integrand y₁ u₀ z₀ R mAP hg hX χ ψ t
+            simp only [hfk]
+            rw [h]
+            ring
+    -- the bounds
+    have hbG : ∀ t : ℝ, ‖∑ χ ∈ X2 P.N y₁ z₀ mAP, χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ *
+        (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1))‖ ≤
+        ∑ χ ∈ X2 P.N y₁ z₀ mAP, ‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) := by
+      intro t
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun χ _ => ?_)
+      rw [norm_mul, norm_mul, norm_pow]
+      calc _ ≤ 1 * (‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1)) :=
+            mul_le_mul_of_nonneg_right (DirichletCharacter.norm_le_one _ _)
+              (mul_nonneg (norm_nonneg _) (pow_nonneg (norm_nonneg _) _))
+        _ = _ := one_mul _
+    have hbC : ∀ t : ℝ, ∑ χ ∈ X2 P.N y₁ z₀ mAP,
+        ‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) ≤ C := by
+      intro t
+      calc _ ≤ ∑ χ ∈ X2 P.N y₁ z₀ mAP,
+            (((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1)) :=
+          Finset.sum_le_sum fun χ _ => mul_le_mul (norm_Apoly_le y₁ z₀ mAP hg χ t)
+            (pow_le_pow_left₀ (norm_nonneg _) (norm_Qpoly_le y₁ z₀ mAP χ t) _)
+            (pow_nonneg (norm_nonneg _) _) (by positivity)
+        _ = C := by rw [Finset.sum_const, nsmul_eq_mul, hC]
+    have hSm : MeasurableSet {t : ℝ | TMel P.N < |t|} :=
+      (isOpen_lt continuous_const continuous_abs).measurableSet
+    obtain ⟨b, hb⟩ : ∃ b : ℝ → ℝ, ∀ t, b t = K * ‖mel ψ t‖ +
+        C * ({t : ℝ | TMel P.N < |t|}.indicator (fun t => ‖mel ψ t‖) t) := ⟨_, fun _ => rfl⟩
+    have hbfun : b = fun t => K * ‖mel ψ t‖ +
+        C * ({t : ℝ | TMel P.N < |t|}.indicator (fun t => ‖mel ψ t‖) t) := funext hb
+    have hbint : MeasureTheory.Integrable b := by
+      rw [hbfun]
+      exact (hΦint.const_mul K).add ((hΦint.indicator hSm).const_mul C)
+    have hpt : ∀ t : ℝ, ‖mel ψ t *
+          ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+          ∑ χ ∈ X2 P.N y₁ z₀ mAP, χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ *
+            (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1))‖ ≤ b t := by
+      intro t
+      rw [hb, norm_mul, norm_mul, norm_ofReal_cpow_imag _ (div_pos hgR hX) t, mul_one]
+      by_cases ht : TMel P.N < |t|
+      · rw [Set.indicator_of_mem (show t ∈ {t : ℝ | TMel P.N < |t|} from ht)]
+        have hG := (hbG t).trans (hbC t)
+        nlinarith [mul_le_mul_of_nonneg_left hG (norm_nonneg (mel ψ t)),
+          mul_nonneg hK0 (norm_nonneg (mel ψ t))]
+      · rw [Set.indicator_of_notMem (show t ∉ {t : ℝ | TMel P.N < |t|} from fun h => ht h),
+          mul_zero, add_zero]
+        have hG := (hbG t).trans (hK t (not_lt.1 ht))
+        nlinarith [mul_le_mul_of_nonneg_left hG (norm_nonneg (mel ψ t))]
+    have hfinal : ‖charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ‖ ≤
+        (1 / (2 * π)) * (K * mnorm ψ + C * mtail (TMel P.N) ψ) := by
+      rw [hcs, norm_mul, hnorm2π]
+      refine mul_le_mul_of_nonneg_left ?_ h2π.le
+      calc _ ≤ ∫ t : ℝ, ‖mel ψ t *
+            ((((g z₀ mAP : ℝ) / X0 z₀ R mAP : ℝ) : ℂ) ^ (-(Complex.I * t))) *
+            ∑ χ ∈ X2 P.N y₁ z₀ mAP, χ ((z' z₀ mAP : ZMod (m' z₀ mAP)))⁻¹ *
+              (Apoly y₁ z₀ mAP χ t * Qpoly y₁ z₀ mAP χ t ^ (4 * u₀ - 1))‖ :=
+            MeasureTheory.norm_integral_le_integral_norm _
+        _ ≤ ∫ t : ℝ, b t :=
+            MeasureTheory.integral_mono_of_nonneg
+              (Filter.Eventually.of_forall fun t => norm_nonneg _) hbint
+              (Filter.Eventually.of_forall hpt)
+        _ = K * mnorm ψ + C * mtail (TMel P.N) ψ := by
+            simp only [hb]
+            rw [MeasureTheory.integral_add (hΦint.const_mul K)
+              ((hΦint.indicator hSm).const_mul C), MeasureTheory.integral_const_mul,
+              MeasureTheory.integral_const_mul, MeasureTheory.integral_indicator hSm, hmn, hmt]
+    calc _ ≤ _ := hfinal
+      _ = _ := by rw [hC]; ring
 
 /-- **L3.5(4a) step (remaining characters, pointwise bound)** (`paper.txt:1840–1853`): for `χ ∈ X₂`
 induced by `χ*` mod `r` (`r ∣ m′ ∣ m_AP`, so `r ≤ Q_AP`) and `|t| ≤ T_Mel`: if `r ≤ y₁^{3/5}` then
@@ -1413,7 +1723,8 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
         rw [← exp_add]; congr 1; ring
       rw [e]
       have := add_one_le_exp (186 / 25 * Lambda13 (P.N : ℝ))
-      nlinarith [exp_pos (Lambda13 (P.N : ℝ))]
+      nlinarith [mul_le_mul_of_nonneg_left this (exp_pos (Lambda13 (P.N : ℝ))).le,
+        mul_le_mul_of_nonneg_left hl (exp_pos (Lambda13 (P.N : ℝ))).le]
     nlinarith [h1, h2, h3, hsge]
   -- the primitive character
   have hX2 : χ ≠ 1 ∧ (⟨χ.conductor, χ.primitiveCharacter⟩ : Σ r : ℕ, DirichletCharacter ℂ r) ∉
