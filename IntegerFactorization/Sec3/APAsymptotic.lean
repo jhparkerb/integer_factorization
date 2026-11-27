@@ -1618,6 +1618,8 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
         (if A ≤ y * ((a * P' : ℕ) : ℝ) ∧ y * ((a * P' : ℕ) : ℝ) ≤ B then 1 / (a : ℝ) else 0) ≤
         30 * exp (-29 * P.llN ^ 2) * ZP y := by
     intro P' hP'
+    have hyne := hy0.ne'
+    have hlne := hLypos.ne'
     have hP'R : (1 : ℝ) ≤ P' := by exact_mod_cast hP'
     have hyP : (0 : ℝ) < y * P' := by positivity
     set S := (dyadicPrimes y).filter (fun a : ℕ =>
@@ -1638,7 +1640,7 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
       rw [if_congr (hcond a ha) rfl rfl]
     rw [hsum]
     rcases S.eq_empty_or_nonempty with he | ⟨a0, ha0⟩
-    · rw [he, Finset.sum_empty]; positivity
+    · rw [he, Finset.sum_empty]; exact mul_nonneg (by positivity) hZ0
     -- one element: `α ≤ y`, `h ≤ 4δy`
     rw [hS, Finset.mem_filter] at ha0
     obtain ⟨ha0P, ha0a, ha0b⟩ := ha0
