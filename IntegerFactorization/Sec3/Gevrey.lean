@@ -155,6 +155,15 @@ so that `ψ(e^{-v}) = G_{[-b,-a]}(v)`, the form of Mathlib's `mellin_eq_fourier`
 `psiFun φ σ σ (δ' - σ)` and `psiFun φ σ (-σ) (δ' + σ)`; for an even `φ` the two forms agree. -/
 noncomputable def psiFun (φ : ℝ → ℝ) (σ a b u : ℝ) : ℝ := Gfun φ σ (-b) (-a) (-Real.log u)
 
+/-- For `u > 0`: `ln u ∈ [c, d] ↔ u ∈ [e^c, e^d]`. -/
+theorem log_mem_Icc_iff {u c d : ℝ} (hu : 0 < u) :
+    Real.log u ∈ Icc c d ↔ u ∈ Icc (exp c) (exp d) := by
+  simp only [mem_Icc, Real.le_log_iff_exp_le hu, Real.log_le_iff_le_exp hu]
+
+theorem log_mem_Ioo_iff {u c d : ℝ} (hu : 0 < u) :
+    Real.log u ∈ Ioo c d ↔ u ∈ Ioo (exp c) (exp d) := by
+  simp only [mem_Ioo, Real.lt_log_iff_exp_lt hu, Real.log_lt_iff_lt_exp hu]
+
 section
 variable {φ : ℝ → ℝ}
 
@@ -259,12 +268,6 @@ theorem psiFun_contDiffOn (hφ : GoodBump φ) (σ a b : ℝ) :
   have h : ∀ c : ℝ, ContDiffOn ℝ ∞ (fun u => cdf φ ((-Real.log u - c) / σ)) (Ioi 0) := fun c =>
     (cdf_contDiff hφ).comp_contDiffOn ((hl.neg.sub contDiffOn_const).div_const σ)
   exact (h (-b)).sub (h (-a))
-
-/-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
-(paper.txt:1036–1038). -/
-theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2 * σ < b) :
-    ∫ u in Ioi (0 : ℝ), |deriv (psiFun φ σ a b) u| = 2 := by
-  sorry
 
 /-- Substituting `u = e^{-v}`: `ψ̂(it) = 𝓕 G_{[-b,-a]} (t / 2π)` (paper.txt:1041). -/
 theorem mellin_psiFun (φ : ℝ → ℝ) (σ a b t : ℝ) :
@@ -371,6 +374,44 @@ theorem norm_two_pi_I_mul (w : ℝ) : ‖2 * π * Complex.I * (w : ℂ)‖ = 2 *
   simp only [norm_mul, Complex.norm_I, Complex.norm_real, Complex.norm_ofNat, Real.norm_eq_abs,
     abs_of_pos pi_pos, mul_one]
 
+/-- `∫₀^∞ |ψ'(u)| du = ∫_ℝ |G'(v)| dv = 2`: `G' = ρ_σ(· - a) - ρ_σ(· - b)` with disjoint supports
+(paper.txt:1036–1038). -/
+theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2 * σ < b) :
+    ∫ u in Ioi (0 : ℝ), |deriv (psiFun φ σ a b) u| = 2 := by
+  set D : ℝ → ℝ := fun v => φ ((v - -b) / σ) / σ - φ ((v - -a) / σ) / σ with hD
+  have hder : ∀ u : ℝ, 0 < u → HasDerivAt (psiFun φ σ a b) (D (-Real.log u) * -u⁻¹) u := by
+    intro u hu
+    exact (Gfun_hasDerivAt hφ hσ (-b) (-a) (-Real.log u)).comp u
+      (Real.hasDerivAt_log hu.ne').neg
+  have h1 : ∫ u in Ioi (0 : ℝ), |deriv (psiFun φ σ a b) u| =
+      ∫ u in Ioi (0 : ℝ), u⁻¹ • |D (-Real.log u)| := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) => ?_
+    rw [(hder u hu).deriv, abs_mul, abs_neg, abs_inv, abs_of_pos hu, smul_eq_mul, mul_comm]
+  have h2 := integral_comp_log_Ioi_zero (fun y => |D (-y)|)
+  have h3 := integral_neg_eq_self (fun y => |D y|) volume
+  have hdisj : ∀ v, |D v| = φ ((v - -b) / σ) / σ + φ ((v - -a) / σ) / σ := by
+    intro v
+    have hn1 := hφ.2.1 ((v - -b) / σ)
+    have hn2 := hφ.2.1 ((v - -a) / σ)
+    by_cases h : (v - -b) / σ ∈ Ioo (-1 : ℝ) 1
+    · have : φ ((v - -a) / σ) = 0 := by
+        apply hφ.2.2.1; intro h'
+        have e1 := h.2; have e2 := h'.1
+        rw [lt_div_iff₀ hσ] at e2; rw [div_lt_iff₀ hσ] at e1
+        linarith
+      rw [hD]; simp only [this, zero_div, sub_zero, add_zero]
+      exact abs_of_nonneg (div_nonneg hn1 hσ.le)
+    · rw [hD]; simp only [hφ.2.2.1 _ h, zero_div, zero_sub, zero_add, abs_neg]
+      exact abs_of_nonneg (div_nonneg hn2 hσ.le)
+  have hρ1 : ∀ c, ∫ v, φ ((v - c) / σ) / σ = 1 := by
+    intro c
+    rw [integral_div, integral_sub_right_eq_self (fun v => φ (v / σ)) c, Measure.integral_comp_div,
+      hφ.2.2.2.1, abs_of_pos hσ, smul_eq_mul, mul_one, div_self hσ.ne']
+  have hρi : ∀ c, Integrable (fun v => φ ((v - c) / σ) / σ) := fun c =>
+    ((hφ.integrable.comp_div hσ.ne').comp_sub_right c).div_const σ
+  rw [h1, h2, h3, integral_congr_ae (ae_of_all _ hdisj), integral_add (hρi _) (hρi _), hρ1, hρ1]
+  norm_num
+
 /-- `|𝓕 G(w)| ≤ |I| |φ̂(σ w)|`: from `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)`
 (paper.txt:1041–1044). -/
 theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
@@ -463,7 +504,37 @@ theorem psiFun_inversion (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab 
     {u : ℝ} (hu : 0 < u) :
     (psiFun φ σ a b u : ℂ) = (1 / (2 * π)) * ∫ t : ℝ,
       mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t) * (u : ℂ) ^ (-(Complex.I * t)) := by
-  sorry
+  set f : ℝ → ℂ := fun u => (psiFun φ σ a b u : ℂ) with hfdef
+  have hcont : ContinuousOn f (Ioi 0) :=
+    Complex.continuous_ofReal.comp_continuousOn (psiFun_contDiffOn hφ σ a b).continuousOn
+  have hK : Icc (exp (a - σ)) (exp (b + σ)) ⊆ Ioi 0 := fun x hx => lt_of_lt_of_le (exp_pos _) hx.1
+  have hzero : ∀ x ∈ Ioi (0 : ℝ) \ Icc (exp (a - σ)) (exp (b + σ)), f x = 0 := by
+    rintro x ⟨hx0, hxK⟩
+    simp only [hfdef, Complex.ofReal_eq_zero]
+    apply psiFun_eq_zero hφ hσ hab
+    rw [log_mem_Ioo_iff hx0]; exact fun h => hxK (Ioo_subset_Icc_self h)
+  have hc1 : ContinuousOn (fun t : ℝ => (t : ℂ) ^ ((-1 : ℂ))) (Icc (exp (a - σ)) (exp (b + σ))) :=
+    fun t ht => (Complex.continuousAt_ofReal_cpow_const _ _ (Or.inr (hK ht).ne')).continuousWithinAt
+  have hmc : MellinConvergent f ((0 : ℝ) : ℂ) := by
+    unfold MellinConvergent
+    rw [Complex.ofReal_zero, zero_sub]
+    refine IntegrableOn.of_forall_sdiff_eq_zero (s := Icc (exp (a - σ)) (exp (b + σ))) ?_
+      measurableSet_Ioi ?_
+    · exact (hc1.smul (hcont.mono hK)).integrableOn_compact isCompact_Icc
+    · intro x hx; rw [hzero x hx, smul_zero]
+  have hvi : Complex.VerticalIntegrable (mellin f) (0 : ℝ) := by
+    unfold Complex.VerticalIntegrable
+    refine hint.congr (ae_of_all _ fun y => ?_)
+    simp only
+    congr 1; push_cast; ring
+  have hfx : ContinuousAt f u := hcont.continuousAt (Ioi_mem_nhds hu)
+  show f u = _
+  rw [← mellinInv_mellin_eq 0 f hu hmc hvi hfx, mellinInv, Complex.real_smul]
+  push_cast
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun y => ?_)
+  simp only [zero_add, smul_eq_mul]
+  rw [mul_comm, mul_comm (y : ℂ) Complex.I]
 
 end
 
@@ -522,15 +593,6 @@ theorem psiFun_common {φ : ℝ → ℝ} (hφ : GoodBump φ) {δ₁ η₁ a b : 
     numeric_total hδ hη rfl hfc h0 h1 h2, fun T hT => numeric_tail hδ hη rfl hfc h0 h1 T hT⟩
   calc f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := h1 t
     _ ≤ 2 * δ₁ := mul_le_of_le_one_right (by linarith [hδ.1]) (min_le_left _ _)
-
-/-- For `u > 0`: `ln u ∈ [c, d] ↔ u ∈ [e^c, e^d]`. -/
-theorem log_mem_Icc_iff {u c d : ℝ} (hu : 0 < u) :
-    Real.log u ∈ Icc c d ↔ u ∈ Icc (exp c) (exp d) := by
-  simp only [mem_Icc, Real.le_log_iff_exp_le hu, Real.log_le_iff_le_exp hu]
-
-theorem log_mem_Ioo_iff {u c d : ℝ} (hu : 0 < u) :
-    Real.log u ∈ Ioo c d ↔ u ∈ Ioo (exp c) (exp d) := by
-  simp only [mem_Ioo, Real.lt_log_iff_exp_lt hu, Real.log_lt_iff_lt_exp hu]
 
 end Gevrey
 
