@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Lattice2
+import IntegerFactorization.Prop22Box
 
 /-!
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry
@@ -291,7 +292,7 @@ theorem lemma_3_6_1 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
 Following the paper: a Lagrange–Gauss reduced basis `(v₁, v₂)` of `Λ_{q,r_q}` (`exists_redBasis`);
 non-skewness bounds `‖v₂‖² ≤ 4 q S_skew²` (`RedBasis.nsq_v₂_le`), i.e. the fundamental tile has
 diameter `≤ ρ := 2 √q S_skew ≤ E_q L_N(1/3,−1.49)` (`rho_le_E`); the tiling argument
-(`box_count_bounds`, the one geometric input) gives `|Λ ∩ box| = area/q + O(ρ·perimeter/q + ρ²/q)`;
+(`latBox_tile_bounds`, from the tiling lemma of `Prop22Box.lean`) gives `|Λ ∩ box| = area/q + O(ρ·perimeter/q + ρ²/q)`;
 `latBox_two_sided` is the first two claims; the primitive count is Möbius inversion
 (`latBoxPrim_asymp`). -/
 
@@ -347,23 +348,123 @@ theorem RedBasis.nsq_v₂_le {P : Params} {q rq : ℕ} (hq : 0 < q) {v₁ v₂ :
       mul_nonneg (sq_nonneg (q : ℝ)) hS2.le]
   exact le_of_mul_le_mul_left h5 hq0
 
+/-- `InLambda` (Prop. 2.2, `n = 2`, `m = −r_q`) is membership in `Λ_{q,r_q}`. -/
+theorem inLambda2_iff (q rq : ℕ) (a b : ℤ) :
+    InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) ![a, b] ↔ Params.InLam q rq (a, b) := by
+  have e : ∑ s : Fin 2, (![a, b] : Fin 2 → ℤ) s * (-(rq : ℤ)) ^ (s : ℕ) = a - rq * b := by
+    rw [Fin.sum_univ_two]; simp <;> ring
+  show (q : ℤ) ∣ ∑ s : Fin 2, (![a, b] : Fin 2 → ℤ) s * (-(rq : ℤ)) ^ (s : ℕ) ↔
+    (q : ℤ) ∣ a - rq * b
+  rw [e]
+
+/-- Coordinates of a lattice vector with `‖v‖² ≤ ρ²` are at most `ρ`. -/
+theorem abs_comp_le {v : ℤ × ℤ} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (h : (nsq v : ℝ) ≤ ρ ^ 2) :
+    |(v.1 : ℝ)| ≤ ρ ∧ |(v.2 : ℝ)| ≤ ρ := by
+  have h' : (v.1 : ℝ) ^ 2 + (v.2 : ℝ) ^ 2 ≤ ρ ^ 2 := by
+    have : ((nsq v : ℤ) : ℝ) = (v.1 : ℝ) ^ 2 + (v.2 : ℝ) ^ 2 := by simp [nsq]
+    linarith
+  exact ⟨abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (v.2 : ℝ)]) hρ0,
+    abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (v.1 : ℝ)]) hρ0⟩
+
 open Classical in
-/-- **Tiling argument** (geometric input, `paper.txt` proof of (2)): if `(v₁, v₂)` is a reduced
-basis of `Λ_{q,r_q}` and `‖v₂‖ ≤ ρ`, then the translates `x + P`, `P = {θ₁v₁ + θ₂v₂ : θᵢ ∈
-[−½, ½)}`, of the fundamental parallelogram (area `q`, every point within `(‖v₁‖+‖v₂‖)/2 ≤ ‖v₂‖ ≤ ρ`
-of its centre `x`) tile the plane; comparing with the outer and inner `ρ`-neighbourhoods of the box
-`[a₀, a₁] × [b₀, b₁]` gives
-`(a₁−a₀−2ρ)₊ (b₁−b₀−2ρ)₊ / q ≤ |Λ ∩ box| ≤ (a₁−a₀+2ρ)(b₁−b₀+2ρ) / q`.
-(Formalization: `ZSpan.fundamentalDomain`/`IsAddFundamentalDomain` and volumes in `ℝ × ℝ`, or
-an elementary line-by-line count.) -/
-theorem box_count_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
-    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : (nsq v₂ : ℝ) ≤ ρ ^ 2) {a₀ a₁ b₀ b₁ : ℤ} (ha : a₀ ≤ a₁)
-    (hb' : b₀ ≤ b₁) :
-    max 0 ((a₁ : ℝ) - a₀ - 2 * ρ) * max 0 ((b₁ : ℝ) - b₀ - 2 * ρ) / q ≤
+/-- **Tiling argument** (`paper.txt` proof of (2)), from the `n`-dimensional version
+`box_count_bounds` of `Prop22Box.lean` with `n = 2`, `N = q`, `m = −r_q`: if `(v₁, v₂)` is a
+reduced basis of `Λ_{q,r_q}` and `‖v₂‖ ≤ ρ`, then (tiles of diameter `≤ ρ` about each point)
+`(a₁−a₀−2ρ)(b₁−b₀−2ρ)/q ≤ |Λ ∩ box| ≤ (a₁−a₀+2ρ)(b₁−b₀+2ρ)/q` when both widths are `≥ 2ρ`. -/
+theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : (nsq v₂ : ℝ) ≤ ρ ^ 2) {a₀ a₁ b₀ b₁ : ℤ}
+    (hwa : 2 * ρ ≤ (a₁ : ℝ) - a₀) (hwb : 2 * ρ ≤ (b₁ : ℝ) - b₀) :
+    ((a₁ : ℝ) - a₀ - 2 * ρ) * ((b₁ : ℝ) - b₀ - 2 * ρ) / q ≤
         (((Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq)).card : ℝ) ∧
     (((Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq)).card : ℝ) ≤
         ((a₁ : ℝ) - a₀ + 2 * ρ) * ((b₁ : ℝ) - b₀ + 2 * ρ) / q := by
-  sorry
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hv1 : (nsq v₁ : ℝ) ≤ ρ ^ 2 := le_trans (by exact_mod_cast hb.red.le) hρ
+  obtain ⟨c11, c12⟩ := abs_comp_le hρ0 hv1
+  obtain ⟨c21, c22⟩ := abs_comp_le hρ0 hρ
+  let B : Fin 2 → Fin 2 → ℤ := ![![v₁.1, v₁.2], ![v₂.1, v₂.2]]
+  have hmem : ∀ i, InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) (B i) := by
+    intro i
+    fin_cases i
+    · exact (inLambda2_iff q rq v₁.1 v₁.2).2 ((hb.span v₁).2 (by unfold InSpan; exact ⟨1, 0, by simp⟩))
+    · exact (inLambda2_iff q rq v₂.1 v₂.2).2 ((hb.span v₂).2 (by unfold InSpan; exact ⟨0, 1, by simp⟩))
+  have hspan : ∀ h : Fin 2 → ℤ, InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) h →
+      ∃ c : Fin 2 → ℤ, ∀ s, h s = ∑ i, c i * B i s := by
+    intro h hh
+    have hh' : h = ![h 0, h 1] := by
+      funext s; fin_cases s <;> rfl
+    rw [hh'] at hh
+    have hw := (hb.span (h 0, h 1)).1 ((inLambda2_iff q rq (h 0) (h 1)).1 hh)
+    obtain ⟨a, b, hab⟩ := hw
+    have h1 := congrArg Prod.fst hab
+    have h2 := congrArg Prod.snd hab
+    simp at h1 h2
+    refine ⟨![a, b], fun s => ?_⟩
+    fin_cases s
+    · simp [B, Fin.sum_univ_two]; linarith
+    · simp [B, Fin.sum_univ_two]; linarith
+  have hdetN : |(Matrix.of B).det| = (q : ℤ) := by
+    have h1 : (Matrix.of B).det = det2 v₁ v₂ := by
+      simp only [B]
+      rw [show (Matrix.of ![![v₁.1, v₁.2], ![v₂.1, v₂.2]]) = !![v₁.1, v₁.2; v₂.1, v₂.2] from rfl,
+        Matrix.det_fin_two_of]
+      simp [det2]
+    rw [h1]
+    have := (sq_eq_sq_iff_abs_eq_abs (det2 v₁ v₂) (q : ℤ)).1 hb.det
+    rw [this, Nat.abs_cast]
+  have hη : ∀ θ : Fin 2 → ℝ, (∀ j, -(1 / 2 : ℝ) ≤ θ j ∧ θ j < 1 / 2) → ∀ s,
+      |∑ j, θ j * (B j s : ℝ)| ≤ ρ := by
+    intro θ hθ s
+    have hθ0 := hθ 0
+    have hθ1 := hθ 1
+    have a0 : |θ 0| ≤ 1 / 2 := abs_le.2 ⟨hθ0.1, hθ0.2.le⟩
+    have a1 : |θ 1| ≤ 1 / 2 := abs_le.2 ⟨hθ1.1, hθ1.2.le⟩
+    have key : ∀ x y : ℝ, |x| ≤ ρ → |y| ≤ ρ → |θ 0 * x + θ 1 * y| ≤ ρ := by
+      intro x y hx hy
+      calc |θ 0 * x + θ 1 * y| ≤ |θ 0 * x| + |θ 1 * y| := abs_add_le _ _
+        _ = |θ 0| * |x| + |θ 1| * |y| := by rw [abs_mul, abs_mul]
+        _ ≤ 1 / 2 * ρ + 1 / 2 * ρ :=
+            add_le_add (mul_le_mul a0 hx (abs_nonneg _) (by norm_num))
+              (mul_le_mul a1 hy (abs_nonneg _) (by norm_num))
+        _ = ρ := by ring
+    rw [Fin.sum_univ_two]
+    fin_cases s
+    · exact key _ _ (by simpa [B] using c11) (by simpa [B] using c21)
+    · exact key _ _ (by simpa [B] using c12) (by simpa [B] using c22)
+  have hW : ∀ i : Fin 2, 2 * ρ ≤ (((![a₁, b₁] : Fin 2 → ℤ) i : ℤ) : ℝ) - ((![a₀, b₀] : Fin 2 → ℤ) i : ℤ) := by
+    intro i; fin_cases i
+    · simpa using hwa
+    · simpa using hwb
+  obtain ⟨hlo, hup⟩ := box_count_bounds (n := 2) (q : ℤ) (-(rq : ℤ)) 0 (by exact_mod_cast hq) (by norm_num)
+    B hmem hspan hdetN ρ hη ![a₀, b₀] ![a₁, b₁] hW
+  have hcard : (boxCoset (n := 2) (q : ℤ) (-(rq : ℤ)) 0 ![a₀, b₀] ![a₁, b₁]).card =
+      ((Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq)).card := by
+    apply Finset.card_nbij' (fun c => (c 0, c 1)) (fun w => ![w.1, w.2])
+    · intro c hc
+      have hc' := hc
+      simp only [boxCoset, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset,
+        Finset.mem_Icc, Fin.forall_fin_two] at hc'
+      obtain ⟨⟨h0, h1⟩, hd⟩ := hc'
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+      refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
+      have := (inLambda2_iff q rq (c 0) (c 1)).1 (by
+        have hc2 : c = ![c 0, c 1] := by funext s; fin_cases s <;> rfl
+        rw [← hc2]; exact hd)
+      exact this
+    · intro w hw
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hw
+      obtain ⟨⟨h0, h1⟩, hd⟩ := hw
+      simp only [boxCoset, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset,
+        Finset.mem_Icc, Fin.forall_fin_two]
+      refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
+      exact (inLambda2_iff q rq w.1 w.2).2 hd
+    · intro c hc; funext s; fin_cases s <;> rfl
+    · intro w hw; rfl
+  rw [hcard] at hlo hup
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at hlo hup
+  constructor
+  · rw [div_le_iff₀ hq0]; linarith
+  · rw [le_div_iff₀ hq0]; linarith
 
 /-- The integer corners of `B_q = [⌈¾E⌉, E] × [⌈E/8⌉, ⌊E/4⌋]`. -/
 def bqA0 (E : ℕ) : ℤ := ⌈(3 : ℚ) * E / 4⌉
@@ -474,16 +575,18 @@ theorem latBox_two_sided {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q rq : �
     refine Int.le_floor.2 ?_
     have := Int.ceil_lt_add_one ((P.Efun q : ℚ) / 8)
     linarith
-  obtain ⟨klow, kup⟩ := box_count_bounds hq0' hb hρ0 hv2 ha hb'
+  have hwa : 2 * ρ ≤ ((P.Efun q : ℤ) : ℝ) - bqA0 (P.Efun q) := by
+    push_cast; obtain ⟨c1, c2, -⟩ := bq_bounds (P.Efun q); linarith
+  have hwb : 2 * ρ ≤ (bqB1 (P.Efun q) : ℝ) - bqB0 (P.Efun q) := by
+    obtain ⟨-, -, c3, c4, c5, c6⟩ := bq_bounds (P.Efun q); linarith
+  obtain ⟨klow, kup⟩ := latBox_tile_bounds hq0' hb hρ0 hv2 hwa hwb
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := bq_bounds (P.Efun q)
   push_cast at klow kup
   rw [Params.latBox_eq]
-  have hX : (0.2488 : ℝ) * P.Efun q ≤ max 0 ((P.Efun q : ℝ) - bqA0 (P.Efun q) - 2 * ρ) :=
-    le_trans (by linarith) (le_max_right _ _)
-  have hY : (0.1228 : ℝ) * P.Efun q ≤
-      max 0 ((bqB1 (P.Efun q) : ℝ) - bqB0 (P.Efun q) - 2 * ρ) :=
-    le_trans (by linarith) (le_max_right _ _)
-  have hXY := mul_le_mul hX hY (by linarith) (le_max_left _ _)
+  have hX : (0.2488 : ℝ) * P.Efun q ≤ (P.Efun q : ℝ) - bqA0 (P.Efun q) - 2 * ρ := by linarith
+  have hY : (0.1228 : ℝ) * P.Efun q ≤ (bqB1 (P.Efun q) : ℝ) - bqB0 (P.Efun q) - 2 * ρ := by
+    linarith
+  have hXY := mul_le_mul hX hY (by linarith) (by linarith)
   have hU1 : (P.Efun q : ℝ) - bqA0 (P.Efun q) + 2 * ρ ≤ 0.2502 * P.Efun q := by linarith
   have hU2 : (bqB1 (P.Efun q) : ℝ) - bqB0 (P.Efun q) + 2 * ρ ≤ 0.1252 * P.Efun q := by linarith
   have hU1' : 0 ≤ (P.Efun q : ℝ) - bqA0 (P.Efun q) + 2 * ρ := by linarith
@@ -501,7 +604,14 @@ theorem latBox_two_sided {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q rq : �
 `#{primitive points of Λ ∩ B_q} = Σ_{e ≤ E_q} μ(e) |Λ ∩ e⁻¹B_q|` (`gcd(e, q) = 1` since `E_q < q`),
 each term by `box_count_bounds` with error `O(ρ E_q / (e q) + ρ² / q)`, and
 `Σ_{e ≤ E} μ(e)/e² = 6/π² + O(1/E)`; the total relative error is
-`O(L_N(1/3, −1.49) · ln N + 1/E_q) ≤ C · L_N(1/3, −1/2)`. -/
+`O(L_N(1/3, −1.49) · ln N + 1/E_q) ≤ C · L_N(1/3, −1/2)`.
+
+Plan found while attempting this (simpler than the paper's `E₁` split): for `e` prime to `q` (all
+`e ≤ E_q < q`), a point of `Λ ∩ e⁻¹B_q` is a nonzero lattice vector of norm² `< 2E_q²/e²`, so
+non-skewness forces `e² q < 2 E_q² S²`; hence `N(e) = 0` for `e > g* = √2 E_q S/√q ≈ L_N(1/3, 2.5)`.
+For `e ≤ g*` use `latBox_tile_bounds` (enlarging the box to width `2ρ` when `E/(4e) < 2ρ`, which
+costs `O(ρ²/q) = O(S²)` per `e`), so `∑_{e ≤ g*} error ≤ O(S² g*) ≈ (E²/q) L_N(1/3, −1/2)`, and
+`∑_{e ≤ g*} μ(e)/e² = 6/π² + O(1/g*)`. The Möbius identity is `BoxCount.moeb_sum`. -/
 theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       |((P.latBoxPrim q rq).card : ℝ) / (6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q)) - 1| ≤
