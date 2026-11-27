@@ -385,6 +385,93 @@ theorem cntR_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ 
 
 end Params
 
+namespace Params
+
+open Classical in
+/-- `cnt2 ≤ (4u_cap)² ∑_{g ∈ I} Y₁Y₂`, split into the boundary strips and the interior
+(`bdry_fibre` for `Y₂ ≤ 1`, `small_pair`). -/
+theorem cnt2_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s)
+    (hbd : ∀ w ∈ P.Bstar q s, ∑ g ∈ P.Ibdry q s, P.Yab q s w g ≤
+      3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w / q))
+    (hsm : ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, w' ≠ w →
+      (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
+      ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g ≤
+        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuB q s w * P.nuB q s w' / q))
+    {w₁ w₂ : ℤ × ℤ} (h₁ : w₁ ∈ P.Bstar q s) (h₂ : w₂ ∈ P.Bstar q s) (hne : w₁ ≠ w₂)
+    (hcr : (q : ℤ) ∣ w₁.1 * w₂.2 - w₁.2 * w₂.1) :
+    (P.cnt2 q s w₁ w₂ : ℝ) ≤ (4 * (P.ucap : ℝ)) ^ 2 *
+      (3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w₁ / q) +
+        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuB q s w₁ * P.nuB q s w₂ / q)) := by
+  have h1 : (P.cnt2 q s w₁ w₂ : ℝ) ≤ (4 * (P.ucap : ℝ)) ^ 2 *
+      ∑ g ∈ P.subBlock s, P.Yab q s w₁ g * P.Yab q s w₂ g := by
+    unfold cnt2
+    rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun g hg => ?_
+    have y1 := (P.Yab_mem hP hL hs h₁ g).1
+    have y2 := (P.Yab_mem hP hL hs h₂ g).1
+    have h0 : 0 ≤ (4 * (P.ucap : ℝ)) ^ 2 * (P.Yab q s w₁ g * P.Yab q s w₂ g) := by positivity
+    split_ifs with h
+    · have a1 := one_le_Yab hP hL hs h₁ hg h.1.2 h.2.1
+      have a2 := one_le_Yab hP hL hs h₂ hg h.1.2 h.2.2
+      have := mul_le_mul a1 a2 zero_le_one (by positivity)
+      push_cast; nlinarith
+    · simpa using h0
+  have h2 : ∑ g ∈ P.subBlock s, P.Yab q s w₁ g * P.Yab q s w₂ g =
+      ∑ g ∈ P.Ibdry q s, P.Yab q s w₁ g * P.Yab q s w₂ g +
+        ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w₁ g * P.Yab q s w₂ g := by
+    rw [add_comm]; exact (Finset.sum_sdiff (P.Ibdry_subset q s)).symm
+  have h3 : ∑ g ∈ P.Ibdry q s, P.Yab q s w₁ g * P.Yab q s w₂ g ≤
+      3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w₁ / q) := by
+    refine le_trans (Finset.sum_le_sum fun g _ => ?_) (hbd w₁ h₁)
+    have y1 := (P.Yab_mem hP hL hs h₁ g).1
+    have y2 := P.Yab_mem hP hL hs h₂ g
+    nlinarith [y2.2]
+  have h4 := hsm w₁ h₁ w₂ h₂ hne.symm hcr
+  have h5 : 0 ≤ (4 * (P.ucap : ℝ)) ^ 2 := by positivity
+  have := mul_le_mul_of_nonneg_left (h2 ▸ add_le_add h3 h4) h5
+  linarith
+
+end Params
+
+namespace Params
+
+/-- `μ_rat ≥ 0`. -/
+theorem μrat_nonneg {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) : 0 ≤ P.μrat q s := by
+  unfold μrat
+  refine div_nonneg (Finset.sum_nonneg fun g _ => Finset.sum_nonneg fun w hw => ?_)
+    (Nat.cast_nonneg _)
+  exact (P.Yab_mem hP hL hs hw g).1
+
+open Classical in
+/-- The `B*`-partners of `w ∈ B*` in its slope bin on its lattice: at most `E²/(q₀M_bins)`
+(`lattice_bin_count`, `inLam_of_cross`). -/
+theorem partner_bin_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s)
+    (hlat : ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 →
+      rq < q → P.NonSkewed q rq → ∀ α : ℕ,
+        (((P.latBox q rq).filter fun w => P.slopeBin w = α).card : ℝ) ≤
+          (P.Efun q : ℝ) ^ 2 / (q * P.Mbins))
+    {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) :
+    (((P.Bstar q s).filter fun w' => P.binPair q w w').card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / (q * P.Mbins) := by
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hFq := Fact.mk hqp
+  have hw' := Finset.mem_filter.1 hw
+  obtain ⟨-, -, hw2pos, hw2q⟩ := Bq_coord_lt hP hL hs hw'.1
+  have hqb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hw2q)
+  refine le_trans (Nat.cast_le.2 (Finset.card_le_card (t :=
+    (P.latBox q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).filter
+      fun w' => P.slopeBin w' = P.slopeBin w) ?_))
+    (hlat q _ hqp hBq hq2 (ZMod.val_lt _) hw'.2.2.2.1 (P.slopeBin w))
+  intro w' hw'
+  obtain ⟨hw'B, hbp⟩ := Finset.mem_filter.1 hw'
+  exact Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hw'B).1,
+    inLam_of_cross hqp hqb hbp.2.2⟩, hbp.2.1.symm⟩
+
+end Params
+
 open Classical in
 /-- **Diagonal, `B*` part** (PDF p. 34): for `(a,b) ∈ B*` and valid `g`, `(a,b) ∈ R_{q₀}(g)` gives
 `1 ≤ 4u_cap Y_{a,b}(g)` (Lemma 3.5(1): `w̃ ∈ {1/(4u₀), 1}` on a squarefree argument, `u₀ ≤ u_cap`),
@@ -561,7 +648,131 @@ theorem bins_off_star (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     ∑ w₁ ∈ P.Bstar q s, ∑ w₂ ∈ P.Bstar q s,
         (if P.binPair q w₁ w₂ then (P.cnt2 q s w₁ w₂ : ℝ) else 0) ≤
       (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) / 2 * P.μrat q s ^ 2 * (P.subBlock s).card := by
-  sorry
+  have H := (((((bdry_fibre hC).and (small_pair hC)).and (nuB_le_avg hC)).and (nuB_sum_le hC)).and
+    ((mu_step_nu hC).and lattice_bin_count)).and Params.evLargeN
+  refine H.mono fun P hP hH => ?_
+  obtain ⟨⟨⟨⟨⟨hbd, hsm⟩, havg⟩, hsum⟩, ⟨hnu, hlat⟩⟩, hL⟩ := hH
+  intro q s hs
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hE2 : (0 : ℝ) < (P.Efun q : ℝ) ^ 2 := by positivity
+  have hM1 := (Mbins_bounds hP hL).1
+  have hM0 : (0 : ℝ) < P.Mbins := by linarith
+  have hμ0 := Params.μrat_nonneg hP hL hs
+  have hlogN := hL.logN
+  have hL4 : (10000 : ℝ) ≤ log (P.N : ℝ) := le_trans (by norm_num) hlogN
+  have hu := Params.ucap_le_log hP hL
+  have hI0 : (0 : ℝ) ≤ (P.subBlock s).card := Nat.cast_nonneg _
+  have hΛ : (0 : ℝ) ≤ Lambda13 (P.N : ℝ) := by linarith [hL.lam]
+  have hL13 : L13 P.N (-0.19) ≤ L13 P.N (-0.17) := by
+    unfold L13; exact exp_le_exp.2 (by nlinarith)
+  set L := log (P.N : ℝ) with hLdef
+  set M : ℝ := (P.Mbins : ℝ) with hMdef
+  set μ := P.μrat q s with hμdef
+  set I : ℝ := ((P.subBlock s).card : ℝ) with hIdef
+  have key : ∀ w₁ ∈ P.Bstar q s, ∑ w₂ ∈ P.Bstar q s,
+      (if P.binPair q w₁ w₂ then (P.cnt2 q s w₁ w₂ : ℝ) else 0) ≤
+        (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) * (800 * L ^ 9 * μ / M) := by
+    intro w₁ h₁
+    have hν1 := P.nuB_nonneg q s w₁
+    rw [← Finset.sum_filter]
+    have hpart := Params.partner_bin_le hP hL hs hlat h₁
+    have hb1 := havg q s hs w₁ h₁
+    have hb2 : ∀ w₂ ∈ P.Bstar q s, P.nuB q s w₂ ≤ 200 * L ^ 5 * q * μ / (P.Efun q : ℝ) ^ 2 := by
+      intro w₂ h₂
+      rw [le_div_iff₀ hE2]
+      have := havg q s hs w₂ h₂
+      nlinarith
+    set part := (P.Bstar q s).filter fun w₂ => P.binPair q w₁ w₂ with hpartdef
+    have ha : ∑ w₂ ∈ part, (P.cnt2 q s w₁ w₂ : ℝ) ≤ ∑ w₂ ∈ part, (4 * (P.ucap : ℝ)) ^ 2 *
+        (3 * L13 P.N (-0.19) * I * (P.nuB q s w₁ / q) +
+          L ^ 4 * I * (P.nuB q s w₁ * P.nuB q s w₂ / q)) := by
+      refine Finset.sum_le_sum fun w₂ hw₂ => ?_
+      obtain ⟨h₂, hbp⟩ := Finset.mem_filter.1 hw₂
+      exact Params.cnt2_le hP hL hs (hbd q s hs) (hsm q s hs) h₁ h₂ hbp.1 hbp.2.2
+    have hν2sum : ∑ w₂ ∈ part, P.nuB q s w₂ ≤ 200 * L ^ 5 * μ / M := by
+      refine (Finset.sum_le_card_nsmul _ _ _ fun w₂ hw₂ => hb2 w₂
+        (Finset.mem_filter.1 hw₂).1).trans ?_
+      rw [nsmul_eq_mul]
+      have h0 : 0 ≤ 200 * L ^ 5 * q * μ / (P.Efun q : ℝ) ^ 2 := by positivity
+      calc (part.card : ℝ) * (200 * L ^ 5 * q * μ / (P.Efun q : ℝ) ^ 2)
+          ≤ ((P.Efun q : ℝ) ^ 2 / (q * M)) * (200 * L ^ 5 * q * μ / (P.Efun q : ℝ) ^ 2) :=
+            mul_le_mul_of_nonneg_right hpart h0
+        _ = 200 * L ^ 5 * μ / M := by field_simp
+    have hnu1 : L13 P.N (-0.19) ≤ P.nuB q s w₁ := hL13.trans (hnu q s hs w₁ h₁)
+    have h3 : 3 * L13 P.N (-0.19) * (part.card : ℝ) ≤ 600 * L ^ 5 * μ / M := by
+      have e1 : P.nuB q s w₁ * ((P.Efun q : ℝ) ^ 2 / q) ≤ 200 * L ^ 5 * μ := by
+        rw [← mul_div_assoc, div_le_iff₀ hq0]
+        nlinarith
+      have e2 : 3 * L13 P.N (-0.19) * (part.card : ℝ) ≤
+          3 * P.nuB q s w₁ * ((P.Efun q : ℝ) ^ 2 / (q * M)) := by
+        have := mul_le_mul hnu1 hpart (Nat.cast_nonneg _) hν1
+        nlinarith
+      have e3 : 3 * P.nuB q s w₁ * ((P.Efun q : ℝ) ^ 2 / (q * M)) =
+          3 * (P.nuB q s w₁ * ((P.Efun q : ℝ) ^ 2 / q)) / M := by field_simp
+      rw [e3] at e2
+      refine e2.trans ?_
+      rw [div_le_div_iff_of_pos_right hM0]
+      linarith
+    have hL5 : L ^ 5 ≤ L ^ 9 := pow_le_pow_right₀ (by linarith) (by norm_num)
+    have hcoef : 0 ≤ (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) := by positivity
+    calc ∑ w₂ ∈ part, (P.cnt2 q s w₁ w₂ : ℝ)
+        ≤ ∑ w₂ ∈ part, (4 * (P.ucap : ℝ)) ^ 2 *
+          (3 * L13 P.N (-0.19) * I * (P.nuB q s w₁ / q) +
+            L ^ 4 * I * (P.nuB q s w₁ * P.nuB q s w₂ / q)) := ha
+      _ = (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) *
+          (3 * L13 P.N (-0.19) * (part.card : ℝ) + L ^ 4 * ∑ w₂ ∈ part, P.nuB q s w₂) := by
+        have e : ∀ w₂ ∈ part, (4 * (P.ucap : ℝ)) ^ 2 *
+            (3 * L13 P.N (-0.19) * I * (P.nuB q s w₁ / q) +
+              L ^ 4 * I * (P.nuB q s w₁ * P.nuB q s w₂ / q)) =
+            (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) * (3 * L13 P.N (-0.19)) +
+              (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) * L ^ 4 * P.nuB q s w₂ :=
+          fun w₂ _ => by ring
+        rw [Finset.sum_congr rfl e, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
+          ← Finset.mul_sum]
+        ring
+      _ ≤ (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) *
+          (600 * L ^ 5 * μ / M + L ^ 4 * (200 * L ^ 5 * μ / M)) := by
+        refine mul_le_mul_of_nonneg_left ?_ hcoef
+        have := mul_le_mul_of_nonneg_left hν2sum (show (0 : ℝ) ≤ L ^ 4 by positivity)
+        linarith
+      _ ≤ (4 * (P.ucap : ℝ)) ^ 2 * I * (P.nuB q s w₁ / q) * (800 * L ^ 9 * μ / M) := by
+        refine mul_le_mul_of_nonneg_left ?_ hcoef
+        have e4 : 600 * L ^ 5 * μ / M + L ^ 4 * (200 * L ^ 5 * μ / M) =
+            (600 * L ^ 5 + 200 * L ^ 9) * μ / M := by ring
+        rw [e4, div_le_div_iff_of_pos_right hM0]
+        have := mul_le_mul_of_nonneg_right hL5 hμ0
+        nlinarith
+  have hS : ∑ w ∈ P.Bstar q s, P.nuB q s w / q ≤ 2 * μ := by
+    rw [← Finset.sum_div, div_le_iff₀ hq0]
+    have := hsum q s hs
+    linarith
+  have hS0 : 0 ≤ ∑ w ∈ P.Bstar q s, P.nuB q s w / q :=
+    Finset.sum_nonneg fun w _ => div_nonneg (P.nuB_nonneg q s w) hq0.le
+  have hu0 : (0 : ℝ) ≤ P.ucap := Nat.cast_nonneg _
+  have hU2 : (4 * (P.ucap : ℝ)) ^ 2 ≤ (20 * L) ^ 2 :=
+    pow_le_pow_left₀ (by positivity) (by linarith) 2
+  have hc0 : 0 ≤ (4 * (P.ucap : ℝ)) ^ 2 * I * (800 * L ^ 9 * μ / M) := by positivity
+  calc _ ≤ ∑ w ∈ P.Bstar q s, (4 * (P.ucap : ℝ)) ^ 2 * I * (800 * L ^ 9 * μ / M) *
+        (P.nuB q s w / q) := Finset.sum_le_sum fun w hw => (key w hw).trans_eq (by ring)
+    _ = (4 * (P.ucap : ℝ)) ^ 2 * I * (800 * L ^ 9 * μ / M) *
+        ∑ w ∈ P.Bstar q s, P.nuB q s w / q := (Finset.mul_sum _ _ _).symm
+    _ ≤ (4 * (P.ucap : ℝ)) ^ 2 * I * (800 * L ^ 9 * μ / M) * (2 * μ) :=
+        mul_le_mul_of_nonneg_left hS hc0
+    _ ≤ (20 * L) ^ 2 * I * (800 * L ^ 9 * μ / M) * (2 * μ) := by
+        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+        exact mul_le_mul_of_nonneg_right hU2 hI0
+    _ = (640000 * L ^ 11) / M * μ ^ 2 * I := by ring
+    _ ≤ L ^ 13 / M / 2 * μ ^ 2 * I := by
+        have h1 : 1280000 * L ^ 11 ≤ L ^ 13 := by
+          have : (1280000 : ℝ) ≤ L ^ 2 := by nlinarith
+          have h2 := mul_le_mul_of_nonneg_right this (show (0 : ℝ) ≤ L ^ 11 by positivity)
+          nlinarith
+        have h3 : (640000 * L ^ 11) / M ≤ L ^ 13 / M / 2 := by
+          rw [div_div, div_le_div_iff₀ hM0 (by positivity)]
+          nlinarith [hM0]
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h3 (by positivity)) hI0
 
 open Classical in
 /-- **Off-diagonal, pairs meeting the rounding boundary** (the paper's `≤ 16` candidate pairs):
