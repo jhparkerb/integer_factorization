@@ -111,18 +111,128 @@ theorem descentP_lawSpec_cap (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-! ### The caps of the program and the numeric closeness -/
 
+/-- `(1 - s)^k ≤ exp(-s k)` for `0 ≤ s ≤ 1`. -/
+theorem one_sub_pow_le_exp {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (k : ℕ) :
+    (1 - s) ^ k ≤ exp (-(s * k)) := by
+  have := pow_le_pow_left₀ (by linarith : 0 ≤ 1 - s) (Real.one_sub_le_exp_neg s) k
+  rwa [← Real.exp_nat_mul, show (k : ℝ) * -s = -(s * k) by ring] at this
+
+/-- The bound for a cap with success probability `≥ s₀` and `k ≥ c` trials. -/
+theorem cap_le_capDelta {s s₀ : ℝ} {k : ℕ} {L : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) (hs : s₀ ≤ s)
+    (hk : 6 * L ^ 2 ≤ s₀ * k) : (1 - s) ^ k ≤ exp (-6 * L ^ 2) := by
+  refine (one_sub_pow_le_exp h0 h1 k).trans (Real.exp_le_exp.2 ?_)
+  nlinarith only [hs, hk, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+
+/-- The coin's attempt ratio `den / 2^{size(den-1)}` lies in `(1/2, 1]` for `den ≥ 1`
+(`1` for `den = 1`). -/
+theorem bern_ratio {den : ℕ} (hd : 1 ≤ den) :
+    (1 : ℝ) / 2 ≤ (den : ℝ) / 2 ^ Nat.size (den - 1) ∧ (den : ℝ) / 2 ^ Nat.size (den - 1) ≤ 1 := by
+  have hpos : (0 : ℝ) < 2 ^ Nat.size (den - 1) := by positivity
+  rw [le_div_iff₀ hpos, div_le_one hpos]
+  have hlt : den - 1 < 2 ^ Nat.size (den - 1) := Nat.lt_size_self _
+  have hle : den ≤ 2 ^ Nat.size (den - 1) := by omega
+  refine ⟨?_, by exact_mod_cast hle⟩
+  rcases Nat.eq_zero_or_pos (Nat.size (den - 1)) with h | h
+  · have : den - 1 = 0 := Nat.size_eq_zero.1 h
+    rw [h]; have : den = 1 := by omega
+    subst this; norm_num
+  · have h2 : 2 ^ (Nat.size (den - 1) - 1) ≤ den - 1 := by
+      have := Nat.size_le.1 (le_refl (Nat.size (den - 1)))
+      rcases Nat.eq_zero_or_pos (den - 1) with hz | hz
+      · simp [hz] at h
+      · exact Nat.lt_size.1 (by omega)
+    have h3 : (2 : ℝ) ^ Nat.size (den - 1) = 2 * 2 ^ (Nat.size (den - 1) - 1) := by
+      rw [← pow_succ']; congr 1; omega
+    have h4 : (2 : ℝ) ^ (Nat.size (den - 1) - 1) ≤ ((den - 1 : ℕ) : ℝ) := by exact_mod_cast h2
+    have h5 : ((den - 1 : ℕ) : ℝ) = den - 1 := by rw [Nat.cast_sub hd]; simp
+    rw [h3]; nlinarith only [h4, h5]
+
 /-- The timeouts of `Caps.prog` are in `[0, 1]` and at most `capDelta N` where it matters:
 the box draw at a non-skewed `(q, r_q)` accepts with probability `≥ 1/825` per proposal
 (`lemma_3_6_2_alg`), so `(1 - 1/825)^{⌈10⁴(L̂₁+1)³⌉} ≤ e^{-12 (ln N)³}`; the coin times out
 with probability `≤ 2^{-⌈10 (L̂₁+1)²⌉} ≤ e^{-6.9 (ln N)²}`. -/
 theorem caps_prog_good (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     EvParams fun P => P = pp.toParams P.N → (Caps.prog pp P.N).Good P (capDelta P.N) := by
-  sorry
+  have h362 := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
+    lemma_3_6_2_alg))
+  have hbp : (FP.stdLib pp).boxProp = Classical.choose (Classical.choose_spec lemma_3_6_2_alg) :=
+    rfl
+  have hLg : EvParams fun P => 1 ≤ log (P.N : ℝ) := by
+    refine EvParams.of_eventually ?_
+    filter_upwards [eventually_log_ge 1] with N hN P hPN _
+    rwa [hPN]
+  refine (h362.and hLg).mono fun P hP ⟨h36, hlog⟩ hPe => ?_
+  have hPe' : pp.toParams P.N = P := hPe.symm
+  have hnear := hP.L1h_near
+  have hX : log (P.N : ℝ) ≤ (P.L1h : ℝ) + 1 := by
+    have := (abs_le.1 hnear).1; linarith only [this]
+  have hX1 : 1 ≤ (P.L1h : ℝ) + 1 := hlog.trans hX
+  have hk1 : 5000 * log (P.N : ℝ) ^ 2 ≤ ((⌈10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3⌉₊ : ℕ) : ℝ) := by
+    refine le_trans ?_ (Nat.le_ceil _)
+    have h3 : log (P.N : ℝ) ^ 2 ≤ ((P.L1h : ℝ) + 1) ^ 3 :=
+      (pow_le_pow_left₀ (by linarith only [hlog]) hX 2).trans
+        (pow_le_pow_right₀ hX1 (by norm_num))
+    nlinarith only [h3]
+  have hk2 : 10 * log (P.N : ℝ) ^ 2 ≤ ((⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℝ) := by
+    refine le_trans ?_ (Nat.le_ceil _)
+    have := pow_le_pow_left₀ (by linarith only [hlog]) hX 2
+    nlinarith only [this]
+  have hle : ∀ q rq : ℕ, (FP.stdLib pp).boxProp.probFr
+      ⟨[(q : ℤ), (rq : ℤ), (P.Efun q : ℤ)], []⟩ {o | o ≠ []} ≤ 1 := fun q rq => by
+    have : MeasureTheory.IsProbabilityMeasure coinMeasure := by
+      unfold coinMeasure; infer_instance
+    exact MeasureTheory.prob_le_one
+  have hs1 := fun q rq => (ENNReal.toReal_mono ENNReal.one_ne_top (hle q rq)).trans_eq
+    ENNReal.toReal_one
+  refine ⟨fun q rq => ?_, fun den => ?_, fun q rq hq hns => ?_, fun den hden => ?_⟩
+  · simp only [Caps.prog, hPe']
+    have hs := ENNReal.toReal_nonneg (a := (FP.stdLib pp).boxProp.probFr
+      ⟨[(q : ℤ), (rq : ℤ), (P.Efun q : ℤ)], []⟩ {o | o ≠ []})
+    have h1 := hs1 q rq
+    exact ⟨pow_nonneg (by linarith only [h1]) _, pow_le_one₀ (by linarith only [h1])
+      (by linarith only [hs])⟩
+  · simp only [Caps.prog, hPe']
+    have hr0 : (0 : ℝ) ≤ den / 2 ^ Nat.size (den - 1) := by positivity
+    have hr1 : (den : ℝ) / 2 ^ Nat.size (den - 1) ≤ 1 := by
+      rcases Nat.eq_zero_or_pos den with h | h
+      · simp [h]
+      · exact (bern_ratio h).2
+    exact ⟨pow_nonneg (by linarith only [hr1]) _, pow_le_one₀ (by linarith only [hr1])
+      (by linarith only [hr0])⟩
+  · have hacc := (h36.2 q rq hq.1 hq.2.1 hq.2.2.1 hq.2.2.2 hns).2.1
+    rw [← hbp] at hacc
+    simp only [Caps.prog, hPe', capDelta]
+    have hs0 := ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top (hle q rq)) hacc
+    have h825 : ((1 / 825 : ℝ≥0∞)).toReal = 1 / 825 := by
+      rw [ENNReal.toReal_div]; simp
+    rw [h825] at hs0
+    refine cap_le_capDelta (ENNReal.toReal_nonneg) (hs1 q rq) hs0 ?_
+    set kk := ((⌈10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3⌉₊ : ℕ) : ℝ) with hkk
+    linarith only [hk1, sq_nonneg (log (P.N : ℝ))]
+  · simp only [Caps.prog, hPe', capDelta]
+    obtain ⟨hr2, hr1⟩ := bern_ratio hden
+    have hb : 1 - (den : ℝ) / 2 ^ Nat.size (den - 1) ≤ 1 / 2 := by linarith only [hr2]
+    have hb0 : 0 ≤ 1 - (den : ℝ) / 2 ^ Nat.size (den - 1) := by linarith only [hr1]
+    refine (pow_le_pow_left₀ hb0 hb _).trans ?_
+    have h12 : (1 / 2 : ℝ) = exp (-log 2) := by
+      rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num
+    rw [h12, ← Real.exp_nat_mul]
+    refine Real.exp_le_exp.2 ?_
+    nlinarith only [hk2, half_lt_log2, (sq_nonneg (log (P.N : ℝ))), log_two_gt_d9,
+      (Nat.cast_nonneg _ : (0 : ℝ) ≤ ((⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℝ))]
 
 /-- The root prime `q₀ ∈ P₀(g₀, g₁)` satisfies `QOK` (`B < Q₀/2 < q₀ ≤ Q₀`, prime, `r_q < q`). -/
 theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPrimes g₀ g₁ →
     QOK P q₀ (Params.rrat g₀ g₁ q₀) := by
-  sorry
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  refine hLN.mono fun P hP hL g₀ g₁ q₀ hq => ?_
+  have hq' := Finset.mem_filter.1 hq
+  have hI := Finset.mem_Ioc.1 hq'.1
+  have hp : q₀.Prime := hq'.2.1
+  have h2B := Params.two_B_lt hP hL
+  have hY := Params.Y_le_Q0 hP hL (P.J - 1)
+  have : NeZero q₀ := ⟨hp.ne_zero⟩
+  exact ⟨hp, by omega, hI.2, ZMod.val_lt _⟩
 
 /-- **The numeric half of the closeness bound.** For large `N` and every descent context, there are
 `Tm` (a bound on the number of trials per node) and `Km` (on the number of children, `log₂ N`)
