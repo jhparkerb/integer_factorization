@@ -293,6 +293,147 @@ theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hi : i 
 
 end fields
 
+
+/-! ### Tape representation of a stack -/
+
+theorem tapeRep_nil (k : M.K) (p x : ℤ) : tapeRep M k [] p x = none := by
+  unfold tapeRep; simp
+
+theorem tapeRep_at (k : M.K) (L : List (M.Γ k)) (p : ℤ) :
+    tapeRep M k L p p = L.head?.map (fun a => ⟨k, a⟩) := by
+  unfold tapeRep; cases L <;> simp
+
+theorem tapeRep_push (k : M.K) (a : M.Γ k) (L : List (M.Γ k)) (p : ℤ) :
+    tapeRep M k (a :: L) (p - 1) = Function.update (tapeRep M k L p) (p - 1) (some ⟨k, a⟩) := by
+  funext x
+  by_cases h1 : x = p - 1
+  · subst h1; simp [tapeRep]
+  · rw [Function.update_of_ne h1]
+    by_cases h2 : p ≤ x
+    · have h3 : p - 1 ≤ x := by omega
+      have h4 : (x - (p - 1)).toNat = (x - p).toNat + 1 := by omega
+      simp [tapeRep, h2, h3, h4]
+    · have h3 : ¬ p - 1 ≤ x := by omega
+      simp [tapeRep, h2, h3]
+
+theorem tapeRep_pop (k : M.K) (a : M.Γ k) (L : List (M.Γ k)) (p : ℤ) :
+    Function.update (tapeRep M k (a :: L) p) p none = tapeRep M k L (p + 1) := by
+  funext x
+  by_cases h1 : x = p
+  · subst h1; simp [tapeRep]
+  · rw [Function.update_of_ne h1]
+    by_cases h2 : p + 1 ≤ x
+    · have h3 : p ≤ x := by omega
+      have h4 : (x - p).toNat = (x - (p + 1)).toNat + 1 := by omega
+      simp [tapeRep, h2, h3, h4]
+    · have h3 : ¬ p ≤ x := by omega
+      simp [tapeRep, h2, h3]
+
+theorem decS_some (k : M.K) (a : M.Γ k) : decS M k (some ⟨k, a⟩) = some a := by
+  simp [decS]
+
+theorem decS_head (k : M.K) (L : List (M.Γ k)) (p : ℤ) :
+    decS M k (tapeRep M k L p p) = L.head? := by
+  rw [tapeRep_at]; cases L <;> simp [decS_some, decS]
+
+/-- The cost (number of simulating transitions) of a statement. -/
+def cost : TM2.Stmt M.Γ M.Λ M.σ → ℕ
+  | .push _ _ q => cost q + 2
+  | .peek _ _ q => cost q + 1
+  | .pop _ _ q => cost q + 1
+  | .load _ q => cost q + 1
+  | .branch _ q₁ q₂ => max (cost q₁) (cost q₂) + 1
+  | .goto _ => 1
+  | .halt => 1
+
+theorem sub_mem {s q : TM2.Stmt M.Γ M.Λ M.σ} (hs : s ∈ stmtSet M) (hq : q ∈ TM2.stmts₁ s) :
+    q ∈ stmtSet M := by
+  simp only [stmtSet, Finset.mem_biUnion, Finset.mem_univ, true_and] at hs ⊢
+  obtain ⟨l, hl⟩ := hs
+  exact ⟨l, TM2.stmts₁_trans hl hq⟩
+
+theorem mkQ_of_mem {q : TM2.Stmt M.Γ M.Λ M.σ} (hq : q ∈ stmtSet M) (v : M.σ) :
+    mkQ M q v = .run ⟨q, hq⟩ v false := by
+  simp [mkQ, hq]
+
+/-! ### The invariant -/
+
+/-- The simulation invariant between a `TM2` stack tuple and a `K`-configuration. -/
+def Rep (N : ℕ) (S : ∀ k, List (M.Γ k)) (c : KC M) : Prop :=
+  (∀ k, c.head (idx M k) = -((S k).length : ℤ) ∧
+      c.tape (idx M k) = tapeRep M k (S k) (-((S k).length : ℤ))) ∧
+  c.head (outI M) = 0 ∧ c.tape (outI M) = (fun _ => none) ∧
+  c.head (inI M) = ((Nat.bits N).length : ℤ) ∧
+  c.tape (inI M) = ((toKTM M).initCfg N).tape (inI M)
+
+/-- All heads are within distance `B` of the origin. -/
+def HeadOK (B : ℕ) (h : Fin (Fintype.card M.K + 2) → ℤ) : Prop := ∀ i, |h i| ≤ B
+
+theorem HeadOK_of_Rep {N : ℕ} {S : ∀ k, List (M.Γ k)} {c : KC M} {B : ℕ} (hr : Rep M N S c)
+    (hS : ∀ k, (S k).length ≤ B) (hn : (Nat.bits N).length ≤ B) : HeadOK M B c.head := by
+  intro i
+  rcases fin_cases' M i with ⟨k, rfl⟩ | rfl | rfl
+  · rw [(hr.1 k).1, abs_neg]; exact_mod_cast hS k
+  · rw [hr.2.2.2.1]; exact_mod_cast hn
+  · rw [hr.2.1]; simp
+
+theorem HeadOK_update {B : ℕ} {h : Fin (Fintype.card M.K + 2) → ℤ} (hh : HeadOK M B h)
+    (i : Fin (Fintype.card M.K + 2)) {x : ℤ} (hx : |x| ≤ B) :
+    HeadOK M B (Function.update h i x) := by
+  intro j
+  by_cases hj : j = i
+  · subst hj; simpa using hx
+  · rw [Function.update_of_ne hj]; exact hh j
+
+theorem Rep_same {N : ℕ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : Rep M N S c)
+    (ht : c'.tape = c.tape) (hh : c'.head = c.head) : Rep M N S c' := by
+  unfold Rep at *; rw [ht, hh]; exact hr
+
+theorem Rep_update {N : ℕ} {S : ∀ k, List (M.Γ k)} {c c' : KC M} (hr : Rep M N S c) (k : M.K)
+    (L : List (M.Γ k))
+    (ht : c'.tape = Function.update c.tape (idx M k) (tapeRep M k L (-(L.length : ℤ))))
+    (hh : c'.head = Function.update c.head (idx M k) (-(L.length : ℤ))) :
+    Rep M N (Function.update S k L) c' := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+  refine ⟨fun k' => ?_, ?_, ?_, ?_, ?_⟩
+  · by_cases hk : k' = k
+    · subst hk
+      simp [ht, hh]
+    · have hne : idx M k' ≠ idx M k := fun h => hk (idx_inj M h)
+      simp only [Function.update_of_ne hk, ht, hh, Function.update_of_ne hne]
+      exact h1 k'
+  · simp [hh, Function.update_of_ne (idx_ne_outI M k).symm, h2]
+  · simp [ht, Function.update_of_ne (idx_ne_outI M k).symm, h3]
+  · simp [hh, Function.update_of_ne (idx_ne_inI M k).symm, h4]
+  · simp [ht, Function.update_of_ne (idx_ne_inI M k).symm, h5]
+
+/-- A trace of `n` non-halting steps from `c` keeping the heads within `B`. -/
+def Tr (ω : ℕ → Bool) (B : ℕ) (c : KC M) (n : ℕ) : Prop :=
+  ∀ i ≤ n, ((Fn M ω)^[i] c).q ≠ QS.halt ∧ HeadOK M B ((Fn M ω)^[i] c).head
+
+theorem Tr_add {ω : ℕ → Bool} {B : ℕ} {c : KC M} {n m : ℕ} (h1 : Tr M ω B c n)
+    (h2 : Tr M ω B ((Fn M ω)^[n] c) m) : Tr M ω B c (n + m) := by
+  intro i hi
+  by_cases h : i ≤ n
+  · exact h1 i h
+  · obtain ⟨j, rfl⟩ : ∃ j, i = n + j := ⟨i - n, by omega⟩
+    have := h2 j (by omega)
+    rwa [← Function.iterate_add_apply, Nat.add_comm] at this
+
+theorem Tr_one {ω : ℕ → Bool} {B : ℕ} {c : KC M} (h0 : c.q ≠ QS.halt) (h0' : HeadOK M B c.head)
+    (h1 : (Fn M ω c).q ≠ QS.halt) (h1' : HeadOK M B (Fn M ω c).head) : Tr M ω B c 1 := by
+  intro i hi
+  interval_cases i
+  · exact ⟨h0, h0'⟩
+  · exact ⟨h1, h1'⟩
+
+theorem Tr_zero {ω : ℕ → Bool} {B : ℕ} {c : KC M} (h0 : c.q ≠ QS.halt) (h0' : HeadOK M B c.head) :
+    Tr M ω B c 0 := by
+  intro i hi
+  have : i = 0 := by omega
+  subst this
+  exact ⟨h0, h0'⟩
+
 end Sim
 
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
