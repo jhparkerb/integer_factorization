@@ -106,4 +106,67 @@ theorem coprime_two_pow_of_smooth {a N B : ℕ} (hB : 28 < B)
   coprime_of_smooth (fun p hp h => by
     have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 (hp.dvd_of_dvd_pow h); omega) hB hN
 
+/-- **Non-vacuity of the §4 standing hypotheses.** For every large `N` without prime factors
+`≤ B`, there is a context `C` with `C.Hyp` and `(g₀, g₁) ∈ G_box`. -/
+theorem polyCtx_exists : EvParams fun P => (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∃ C : PolyCtx, C.P = P ∧ C.Hyp ∧ (C.g₀, C.g₁) ∈ P.Gbox := by
+  apply EvParams.of_eventually
+  filter_upwards [eventually_LargeN] with N hL
+  intro P hPN hP hB
+  subst hPN
+  -- sizes
+  obtain ⟨hG1, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hl := hL.lam
+  have hΛ : 10 ^ 9 ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have hG25 : 25 ≤ P.G := by
+    have : log (25 : ℝ) < log (P.G : ℝ) := by
+      have : log (25 : ℝ) < 4 := by
+        rw [log_lt_iff_lt_exp (by norm_num)]
+        have := add_one_le_exp (4 : ℝ)
+        have h3 : (25 : ℝ) < exp 4 := by
+          have : exp 4 = exp 2 * exp 2 := by rw [← exp_add]; norm_num
+          have h2 : (7 : ℝ) < exp 2 := by
+            have := exp_one_gt_d9
+            have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+            nlinarith
+          nlinarith
+        exact h3
+      linarith
+    have := (log_lt_log_iff (by norm_num) hG0).1 this
+    exact_mod_cast this.le
+  have hB28 : 28 < P.B := by have := Params.B_ge hP hL; omega
+  -- base pair
+  obtain ⟨a, ha1, ha2⟩ := exists_two_pow_mem (by omega : 2 ≤ P.G)
+  obtain ⟨g, hg1, hg2, hg6, hgs⟩ := exists_smooth_coprime_six hG25
+  have hgodd : Nat.Coprime (2 ^ a) g :=
+    Nat.Coprime.pow_left _ (Nat.Coprime.coprime_dvd_right (by norm_num : 2 ∣ 6) hg6).symm
+  have hg3 : Nat.Coprime (2 ^ a * g) 3 := by
+    apply Nat.Coprime.mul_left (Nat.Coprime.pow_left _ (by norm_num))
+    exact Nat.Coprime.coprime_dvd_right (by norm_num : 3 ∣ 6) hg6
+  have hgN : Nat.Coprime (2 ^ a * g) P.N :=
+    Nat.Coprime.mul_left (coprime_two_pow_of_smooth hB28 hB) (coprime_of_smooth hgs hB28 hB)
+  -- `h₀`
+  have hd : 2 ≤ P.d := by
+    obtain ⟨hd1, -⟩ := Params.d_near hP hL
+    have : (2 : ℝ) ≤ P.d := by linarith
+    exact_mod_cast this
+  obtain ⟨S, hS, hcard⟩ := exists_many_irreducible P.d hd
+  obtain ⟨f, hf⟩ : S.Nonempty := by
+    rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+    simp only [Finset.card_empty, mul_zero, nonpos_iff_eq_zero] at hcard
+    exact absurd hcard (by positivity)
+  obtain ⟨hmon, hirr, hdeg⟩ := hS f hf
+  let C : PolyCtx := ⟨P, 2 ^ a, g, fun i => (f.coeff i).val⟩
+  have hh0 : C.h0 = f := by
+    show X ^ P.d + ∑ i ∈ Finset.range P.d, Polynomial.C ((f.coeff i).val : ZMod 3) * X ^ i = f
+    simp only [ZMod.natCast_zmod_val]
+    conv_rhs => rw [hmon.as_sum, hdeg]
+  refine ⟨C, rfl, ⟨⟨hB, ha1, ha2, hg1, hg2, hgodd, hgN⟩, hg3, fun i => show (f.coeff i).val <
+      3 from ZMod.val_lt _, ?_⟩, ?_⟩
+  · rw [hh0]; exact hirr
+  · simp only [Params.Gbox, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+    exact ⟨⟨⟨ha1, ha2⟩, hg1, hg2⟩, hgodd, Nat.Coprime.mul_right hg3 hgN⟩
+
 end IntegerFactorization
