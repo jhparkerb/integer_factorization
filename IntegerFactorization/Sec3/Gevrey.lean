@@ -76,7 +76,63 @@ theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
 /-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (paper.txt:1019–1024). -/
 theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
     |iteratedDeriv k phi0 x| ≤ 20 ^ k * (k.factorial : ℝ) ^ 2 := by
-  sorry
+  have hf1 : ContDiff ℝ ∞ (fun x => expNegInvGlue (1 + x)) :=
+    expNegInvGlue.contDiff.comp (contDiff_const.add contDiff_id)
+  have hf2 : ContDiff ℝ ∞ (fun x => expNegInvGlue (1 - x)) :=
+    expNegInvGlue.contDiff.comp (contDiff_const.sub contDiff_id)
+  have hb1 : ∀ i, ‖iteratedFDeriv ℝ i (fun x => expNegInvGlue (1 + x)) x‖ ≤
+      10 ^ i * (i.factorial : ℝ) ^ 2 := fun i => by
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_comp_const_add,
+      Real.norm_eq_abs]
+    exact glue_iteratedDeriv_le i _
+  have hb2 : ∀ i, ‖iteratedFDeriv ℝ i (fun x => expNegInvGlue (1 - x)) x‖ ≤
+      10 ^ i * (i.factorial : ℝ) ^ 2 := fun i => by
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_comp_const_sub, norm_smul,
+      norm_pow, norm_neg, norm_one, one_pow, one_mul, Real.norm_eq_abs]
+    exact glue_iteratedDeriv_le i _
+  have hnat : ∀ i ∈ Finset.range (k + 1),
+      (k.choose i * (i.factorial ^ 2 * (k - i).factorial ^ 2) : ℕ) ≤ k.factorial ^ 2 := by
+    intro i hi
+    have hik : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    have h1 := Nat.choose_mul_factorial_mul_factorial hik
+    have h2 : i.factorial * (k - i).factorial ≤ k.factorial := by
+      rw [← h1, mul_assoc]; exact Nat.le_mul_of_pos_left _ (Nat.choose_pos hik)
+    calc k.choose i * (i.factorial ^ 2 * (k - i).factorial ^ 2)
+        = (k.choose i * i.factorial * (k - i).factorial) * (i.factorial * (k - i).factorial) := by
+          ring
+      _ ≤ k.factorial * k.factorial := by rw [h1]; exact Nat.mul_le_mul_left _ h2
+      _ = k.factorial ^ 2 := by ring
+  calc |iteratedDeriv k phi0 x|
+      = ‖iteratedFDeriv ℝ k (fun y => expNegInvGlue (1 + y) * expNegInvGlue (1 - y)) x‖ := by
+        rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, Real.norm_eq_abs]; rfl
+    _ ≤ ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) *
+        ‖iteratedFDeriv ℝ i (fun x => expNegInvGlue (1 + x)) x‖ *
+        ‖iteratedFDeriv ℝ (k - i) (fun x => expNegInvGlue (1 - x)) x‖ :=
+        norm_iteratedFDeriv_mul_le hf1 hf2 x (by exact_mod_cast le_top)
+    _ ≤ ∑ i ∈ Finset.range (k + 1), 10 ^ k * (k.factorial : ℝ) ^ 2 := by
+        refine Finset.sum_le_sum fun i hi => ?_
+        have hik : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+        have hcast : ((k.choose i : ℝ) * ((i.factorial : ℝ) ^ 2 * ((k - i).factorial : ℝ) ^ 2))
+            ≤ (k.factorial : ℝ) ^ 2 := by exact_mod_cast hnat i hi
+        have h10 : (10 : ℝ) ^ i * 10 ^ (k - i) = 10 ^ k := by
+          rw [← pow_add, Nat.add_sub_cancel' hik]
+        calc (k.choose i : ℝ) * ‖iteratedFDeriv ℝ i (fun x => expNegInvGlue (1 + x)) x‖ *
+              ‖iteratedFDeriv ℝ (k - i) (fun x => expNegInvGlue (1 - x)) x‖
+            ≤ (k.choose i : ℝ) * (10 ^ i * (i.factorial : ℝ) ^ 2) *
+              (10 ^ (k - i) * ((k - i).factorial : ℝ) ^ 2) := by
+              gcongr
+              · exact hb1 i
+              · exact hb2 (k - i)
+          _ = (10 ^ i * 10 ^ (k - i)) * ((k.choose i : ℝ) *
+              ((i.factorial : ℝ) ^ 2 * ((k - i).factorial : ℝ) ^ 2)) := by ring
+          _ ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
+              rw [h10]; exact mul_le_mul_of_nonneg_left hcast (by positivity)
+    _ = (k + 1 : ℝ) * (10 ^ k * (k.factorial : ℝ) ^ 2) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
+    _ ≤ 2 ^ k * (10 ^ k * (k.factorial : ℝ) ^ 2) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        exact_mod_cast Nat.lt_two_pow_self
+    _ = 20 ^ k * (k.factorial : ℝ) ^ 2 := by rw [← mul_assoc, ← mul_pow]; norm_num
 
 theorem phi0_contDiff : ContDiff ℝ ∞ phi0 := by
   exact (expNegInvGlue.contDiff.comp (contDiff_const.add contDiff_id)).mul
