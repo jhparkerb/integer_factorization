@@ -399,6 +399,24 @@ theorem abs_le_of_Tvec_le (hb : ∀ s ∈ S, 0 < (v s).2) (hv : ∀ s ∈ S, 3 *
     · rw [coeff_pv_mul_vecPoly_of_ge v S hb' hd u k (by omega)]; simpa using ha) j
   rwa [coeff_vecPoly] at this
 
+theorem homEval_one {n : ℕ} (h : Fin (n + 1) → ℤ) (a : ℤ) :
+    homEval h (a, 1) = ∑ i, h i * a ^ (i : ℕ) := by
+  simp [homEval]
+
+theorem eval_vecPoly {n : ℕ} (h : Fin n → ℤ) (a : ℤ) :
+    (vecPoly h).eval a = ∑ i, h i * a ^ (i : ℕ) := by
+  simp [vecPoly, eval_finsetSum]
+
+theorem eval_pv (a : ℤ) : (pv v S).eval a = ∏ s ∈ S, ((v s).2 * a - (v s).1) := by
+  simp [pv, linForm, eval_prod]
+
+/-- `∑ᵢ (T u)ᵢ aⁱ = P_S(a) · ∑ⱼ uⱼ aʲ`. -/
+theorem sum_Tvec (hb : ∀ s ∈ S, (v s).2 ≠ 0) (hd : S.card ≤ d)
+    (u : Fin (d + 1 - S.card) → ℤ) (a : ℤ) :
+    ∑ i, Tvec v S (d + 1 - S.card) d u i * a ^ (i : ℕ) =
+      (∏ s ∈ S, ((v s).2 * a - (v s).1)) * ∑ j, u j * a ^ (j : ℕ) := by
+  rw [← eval_pv, ← eval_vecPoly u, ← eval_vecPoly, ← pv_mul_eq_vecPoly v S hb hd u, eval_mul]
+
 end Iso
 
 end IntegerFactorization.FiberKernel
