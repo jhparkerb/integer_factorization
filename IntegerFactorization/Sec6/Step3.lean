@@ -470,6 +470,308 @@ theorem all_descentTree (q₀ : ℕ) : (X.descentTree q₀).All (SplitOK X.C.N) 
 end DescCtx
 end IntegerFactorization
 
+/-! ### Invariants of accepted descent outputs (the ingredients of relation (6.1))
+
+For a root prime `q₀` and an output `⟨a₀, n_rat, nodes⟩` of `DescentTree(q₀)`:
+`a₀ g₁ − b₀ g₀ = q₀ n_rat`, `n_rat > 0` is `B`-smooth, `gcd(a g₁ − b g₀, N) = 1` for the root pair and
+for every node pair, and the node signs are `±1`. -/
+
+namespace IntegerFactorization
+open Real Phase
+
+/-- `Q` holds on every success. -/
+def OkAll {α : Type} (Q : α → Prop) : DOut α → Prop
+  | .ok a => Q a
+  | _ => True
+
+/-- `Q` holds on every accept. -/
+def TAcc {α : Type} (Q : α → Prop) : TrialStep α → Prop
+  | .accept a => Q a
+  | _ => True
+
+theorem DOut.all_bindD' {α β : Type} {Q : α → Prop} {R : β → Prop} {d : Dist (DOut α)}
+    {f : α → Dist (DOut β)} (hd : d.All (OkAll Q)) (hf : ∀ a, Q a → (f a).All (OkAll R)) :
+    (DOut.bindD d f).All (OkAll R) := by
+  intro z hz
+  unfold DOut.bindD Dist.bind at hz
+  simp only [List.mem_flatMap, List.mem_map] at hz
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  have := hd x hx
+  revert hy this
+  cases x.2 with
+  | fail => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+  | split g => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+  | ok a => intro hy h; exact hf a h y hy
+
+theorem DOut.all_seqList' {β γ : Type} {R : β → Prop} (l : List γ)
+    {f : γ → Dist (DOut (List β))}
+    (hf : ∀ x ∈ l, (f x).All (OkAll (fun r => ∀ y ∈ r, R y))) :
+    (DOut.seqList l f).All (OkAll (fun r => ∀ y ∈ r, R y)) := by
+  induction l with
+  | nil =>
+    refine Dist.all_pure ?_
+    show ∀ y ∈ ([] : List β), R y
+    intro y hy; simp at hy
+  | cons x xs ih =>
+    refine DOut.all_bindD' (hf x List.mem_cons_self) fun r hr =>
+      DOut.all_bindD' (ih fun y hy => hf y (List.mem_cons_of_mem _ hy)) fun rs hrs =>
+        Dist.all_pure ?_
+    show ∀ y ∈ r ++ rs, R y
+    intro y hy
+    rcases List.mem_append.1 hy with h | h
+    · exact hr y h
+    · exact hrs y h
+
+theorem all_trialLoop' {α : Type} {Q : α → Prop} (T : ℕ) {tr : Dist (TrialStep α)}
+    (h : tr.All (TAcc Q)) : (trialLoop T tr).All (OkAll Q) := by
+  induction T with
+  | zero => exact Dist.all_pure trivial
+  | succ T ih =>
+    intro z hz
+    unfold trialLoop Dist.bind at hz
+    simp only [List.mem_flatMap, List.mem_map] at hz
+    obtain ⟨x, hx, y, hy, rfl⟩ := hz
+    have := h x hx
+    revert hy this
+    cases x.2 with
+    | skip => intro hy _; exact ih y hy
+    | fail => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+    | split g => intro hy _; simp [Dist.pure] at hy; subst hy; trivial
+    | accept a => intro hy hq; simp [Dist.pure] at hy; subst hy; exact hq
+
+theorem Dist.all_bind_uniform {α β : Type} {Q : β → Prop} {s : Finset α} {f : α → Dist β}
+    (h : ∀ a ∈ s, (f a).All Q) : (Dist.bind (Dist.uniform s) f).All Q := by
+  intro z hz
+  simp only [Dist.bind, Dist.uniform, List.mem_flatMap, List.mem_map] at hz
+  obtain ⟨x, ⟨a, ha, rfl⟩, y, hy, rfl⟩ := hz
+  exact h a (Finset.mem_toList.1 ha) y hy
+
+theorem int_gcd_eq_one_of {x : ℤ} {N : ℕ} (hN : 0 < N)
+    (h1 : ¬ (1 < Int.gcd x N ∧ Int.gcd x N < N)) (h2 : ¬ Int.gcd x N = N) :
+    Int.gcd x N = 1 := by
+  have hd : Int.gcd x N ∣ N := Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)
+  have hle : Int.gcd x N ≤ N := Nat.le_of_dvd hN hd
+  have hpos : 0 < Int.gcd x N := by
+    rcases Nat.eq_zero_or_pos (Int.gcd x N) with h0 | h0
+    · rw [h0] at hd; exact absurd (Nat.eq_zero_of_zero_dvd hd) (by omega)
+    · exact h0
+  omega
+
+namespace DescCtx
+variable (X : DescCtx)
+
+/-- `gcd(a g₁ − b g₀, N) = 1`. -/
+def NodeG (w : ℤ × ℤ) : Prop := Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N = 1
+
+/-- What an accepted root trial records (`n_rat = (a g₁ − b g₀)/q₀`, smooth, coprime to `N`). -/
+def RootAcc (q₀ : ℕ) (x : (ℤ × ℤ) × ℤ) : Prop :=
+  x.1.1 * X.C.g₁ - x.1.2 * X.C.g₀ = q₀ * x.2 ∧ 0 < x.2 ∧
+    (∀ p ∈ x.2.natAbs.primeFactors, p ≤ X.C.P.B) ∧ X.NodeG x.1
+
+/-- Invariant of a node list: every node pair is a unit combination and the sign is `±1`. -/
+def NodeInv (nd : NodeRec) : Prop := nd.σ = 1 ∨ nd.σ = -1
+
+/-- The invariant of a `DescentTree(q₀)` output. -/
+structure TreeInv (q₀ : ℕ) (r : DescRel) : Prop where
+  rel : r.a0.1 * X.C.g₁ - r.a0.2 * X.C.g₀ = q₀ * r.nrat
+  pos : 0 < r.nrat
+  smooth : ∀ p ∈ r.nrat.natAbs.primeFactors, p ≤ X.C.P.B
+  unit0 : X.NodeG r.a0
+  nodeG : ∀ nd ∈ r.nodes, X.NodeG nd.a
+  nodeσ : ∀ nd ∈ r.nodes, nd.σ = 1 ∨ nd.σ = -1
+
+theorem inv_nodeTrial (hN : 0 < X.C.P.N) (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    (X.nodeTrial ι j q rq H).All (TAcc X.NodeG) := by
+  classical
+  unfold nodeTrial
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w _ => ?_
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  exact Dist.all_map fun b => by
+    cases b
+    · trivial
+    · exact int_gcd_eq_one_of hN h3 h4
+
+theorem inv_childGate {β : Type} {R : β → Prop} (p : ℕ) (w : ℤ × ℤ) {call : Dist (DOut β)}
+    (h : call.All (OkAll R)) : (X.childGate p w call).All (OkAll R) := by
+  classical
+  unfold childGate
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  exact h
+
+theorem inv_algNode (hN : 0 < X.C.P.N) (fuel : ℕ) : ∀ ι q rq H σ, (σ = 1 ∨ σ = -1) →
+    (X.algNode fuel ι q rq H σ).All
+      (OkAll fun l => ∀ nd ∈ l, X.NodeG nd.a ∧ (nd.σ = 1 ∨ nd.σ = -1)) := by
+  induction fuel with
+  | zero => intro _ _ _ _ _ _; exact Dist.all_pure trivial
+  | succ fuel ih =>
+    intro ι q rq H σ hσ
+    classical
+    unfold algNode
+    dsimp only
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine DOut.all_bindD' (Q := X.NodeG)
+      (all_trialLoop' _ (X.inv_nodeTrial hN _ _ _ _ _)) fun w hw => ?_
+    dsimp only
+    refine Dist.all_ite (fun _ => ?_) fun _ => Dist.all_pure ?_
+    · refine DOut.all_bindD'
+        (Q := fun r => ∀ y ∈ r, X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1))
+        (DOut.all_seqList' _ fun k _ => ?_) fun rs hrs => Dist.all_pure ?_
+      · refine X.inv_childGate _ _ (ih _ _ _ _ _ ?_)
+        split_ifs <;> omega
+      · show ∀ y ∈ (⟨ι, w, σ⟩ :: rs : List NodeRec), X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1)
+        intro y hy
+        rcases List.mem_cons.1 hy with rfl | h
+        · exact ⟨hw, hσ⟩
+        · exact hrs y h
+    · show ∀ y ∈ ([⟨ι, w, σ⟩] : List NodeRec), X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1)
+      intro y hy
+      rcases List.mem_singleton.1 hy with rfl
+      exact ⟨hw, hσ⟩
+
+theorem rootAcc_of (hN : 0 < X.C.P.N) {q₀ : ℕ} (hq : q₀.Prime) (hg1 : ¬ q₀ ∣ X.C.g₁)
+    (hT : ∀ w ∈ X.C.P.Bq q₀,
+      2 ^ 100 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ∧
+      10 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).1 ∧
+      (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ≤ X.C.P.B)
+    {w : ℤ × ℤ} (hw : w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))
+    (h3 : ¬ (1 < Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N ∧
+      Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N < X.C.P.N))
+    (h4 : ¬ Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) X.C.P.N = X.C.P.N)
+    {R₁ R₂ : Prop}
+    (h5 : ¬ ¬ (1 ≤ (w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ) ∧ R₁))
+    (h7 : ¬ ¬ (0 < wt (X.C.P.tuned ((((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ) : ℤ) : ℚ))
+        X.C.P.J).2 (X.C.P.tuned ((((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ) : ℤ) : ℚ))
+        X.C.P.J).1 ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)) ∧ R₂)) :
+    X.RootAcc q₀ (w, (w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)) := by
+  classical
+  obtain ⟨hwB, hwL⟩ := Finset.mem_filter.1 hw
+  have hq0 : ((q₀ : ℤ)) ≠ 0 := by exact_mod_cast hq.ne_zero
+  -- `q₀ ∣ a g₁ − b g₀`
+  have hdvd : (q₀ : ℤ) ∣ w.1 * X.C.g₁ - w.2 * X.C.g₀ := by
+    haveI : Fact q₀.Prime := ⟨hq⟩
+    have hz : ((w.1 - (Params.rrat X.C.g₀ X.C.g₁ q₀ : ℤ) * w.2 : ℤ) : ZMod q₀) = 0 :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 hwL
+    have hg1' : (X.C.g₁ : ZMod q₀) ≠ 0 := by
+      rwa [Ne, ZMod.natCast_zmod_eq_zero_iff_dvd]
+    have e : ((Params.rrat X.C.g₀ X.C.g₁ q₀ : ℕ) : ZMod q₀) * (X.C.g₁ : ZMod q₀) = X.C.g₀ := by
+      simp [Params.rrat, ZMod.natCast_zmod_val, mul_assoc, inv_mul_cancel₀ hg1']
+    have key : ((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ZMod q₀) = 0 := by
+      push_cast at hz ⊢
+      linear_combination (X.C.g₁ : ZMod q₀) * hz + (w.2 : ZMod q₀) * e
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 key
+  have hrel : w.1 * X.C.g₁ - w.2 * X.C.g₀ =
+      (q₀ : ℤ) * ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)) := (Int.mul_ediv_cancel' hdvd).symm
+  have hpos : 0 < (w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ) := by
+    have := (not_not.1 h5).1; omega
+  have hcast : ((((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ) : ℤ)) : ℚ) =
+      ((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀ := by
+    rw [Int.cast_div hdvd (by exact_mod_cast hq0), Int.cast_natCast]
+  obtain ⟨hy1, hu1, hyB⟩ := hT w hwB
+  rw [← hcast] at hy1 hu1 hyB
+  have hwt := (not_not.1 h7).1
+  rw [← Int.toNat_of_nonneg hpos.le] at hwt
+  have hsm := (lemma_3_5_1 _ _ _ hy1 hu1 hwt).1
+  unfold RootAcc
+  refine ⟨hrel, hpos, fun p hp => ?_, int_gcd_eq_one_of hN h3 h4⟩
+  · rw [show ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).natAbs =
+        ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).toNat by omega] at hp
+    exact (hsm p hp).trans hyB
+
+theorem inv_rootTrial (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 : ¬ q₀ ∣ X.C.g₁)
+    (hT : ∀ w ∈ X.C.P.Bq q₀,
+      2 ^ 100 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ∧
+      10 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).1 ∧
+      (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ≤ X.C.P.B) :
+    (X.rootTrial q₀).All (TAcc (X.RootAcc q₀)) := by
+  classical
+  unfold rootTrial
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h7 => ?_
+  exact Dist.all_map fun b => by
+    cases b
+    · trivial
+    · exact X.rootAcc_of hN hq hg1 hT hw h3 h4 h5 h7
+
+theorem inv_descentTree (hN : 0 < X.C.P.N) (q₀ : ℕ) (hq : q₀.Prime) (hg1 : ¬ q₀ ∣ X.C.g₁)
+    (hT : ∀ w ∈ X.C.P.Bq q₀,
+      2 ^ 100 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ∧
+      10 ≤ (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).1 ∧
+      (X.C.P.tuned (((w.1 * X.C.g₁ - w.2 * X.C.g₀ : ℤ) : ℚ) / q₀) X.C.P.J).2 ≤ X.C.P.B) :
+    (X.descentTree q₀).All (OkAll (X.TreeInv q₀)) := by
+  classical
+  unfold descentTree
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine DOut.all_bindD' (Q := X.RootAcc q₀)
+    (all_trialLoop' _ (X.inv_rootTrial hN q₀ hq hg1 hT)) fun x hx => ?_
+  dsimp only
+  refine DOut.all_bindD'
+    (Q := fun r => ∀ y ∈ r, X.NodeG y.a ∧ (y.σ = 1 ∨ y.σ = -1))
+    (DOut.all_seqList' _ fun k _ => ?_) fun rs hrs => Dist.all_pure ?_
+  · exact X.inv_childGate _ _ (X.inv_algNode hN _ _ _ _ _ (Or.inl rfl))
+  · obtain ⟨h1, h2, h3, h4⟩ := hx
+    show X.TreeInv q₀ ⟨x.1, x.2, rs⟩
+    exact ⟨h1, h2, h3, h4, fun nd h => (hrs nd h).1, fun nd h => (hrs nd h).2⟩
+
+end DescCtx
+
+end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+/-- **T6.3 step (tuned parameters of the root, Lemma 2.8(4))**: for `q₀ ∈ P₀(g₀, g₁)` and
+`(a, b) ∈ B_{q₀}`, the parameters tuned to `(a g₁ − b g₀)/q₀` at level `J` satisfy
+`y* ≥ 2^100`, `u₀ ≥ 10`, `y* ≤ Y_J = B`. -/
+theorem tuned_root_facts : EvParams fun P => ∀ g₀ g₁ : ℕ, (g₀, g₁) ∈ P.Gbox →
+    ∀ q₀ ∈ P.rootPrimes g₀ g₁, ∀ w ∈ P.Bq q₀,
+      2 ^ 100 ≤ (P.tuned (((w.1 * g₁ - w.2 * g₀ : ℤ) : ℚ) / q₀) P.J).2 ∧
+      10 ≤ (P.tuned (((w.1 * g₁ - w.2 * g₀ : ℤ) : ℚ) / q₀) P.J).1 ∧
+      (P.tuned (((w.1 * g₁ - w.2 * g₀ : ℤ) : ℚ) / q₀) P.J).2 ≤ P.B := by
+  obtain ⟨N₁, h1⟩ := lemma_2_8_4
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N ∧ 4 ≤ P.J) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN hP
+    subst hPN
+    exact ⟨hL, Params.four_le_J hP hL⟩)
+  refine ⟨max N₁ N₂, fun P hP hN g₀ g₁ hg q₀ hq w hw => ?_⟩
+  obtain ⟨hL, hJ⟩ := h2 P hP (by omega)
+  unfold Params.Gbox at hg
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hg
+  obtain ⟨⟨⟨hg0, hg0'⟩, hg1, hg1'⟩, -, -⟩ := hg
+  unfold Params.rootPrimes at hq
+  simp only [Finset.mem_filter, Finset.mem_Ioc] at hq
+  have hq1 : P.Q0 < 2 * q₀ := by have := hq.1.1; omega
+  have hq2 : q₀ ≤ P.Q0 := hq.1.2
+  have h4 := (h1 P hP (by omega)).2.2.2 q₀ hq1 hq2 w hw g₀ g₁ hg0 hg0' hg1 hg1'
+  have hb := Params.TunedGood.bounds hP hL h4
+  obtain ⟨-, -, -, hys, -⟩ := h4
+  have hY : P.Y P.J = P.B := by
+    unfold Params.Y
+    rw [if_neg (by omega), if_neg (lt_irrefl _)]
+  exact ⟨hb.1, hb.2, hY ▸ hys⟩
+
+end IntegerFactorization
+
 namespace IntegerFactorization
 open Real Phase
 
