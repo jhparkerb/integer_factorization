@@ -601,9 +601,9 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     have e1 := mul_le_mul_of_nonneg_left hy3 hD0
     have e2 := mul_le_mul_of_nonneg_left (by linarith : 1 + log (P.M : ℝ) ≤ log (P.M : ℝ) + 8) hD0
     have e3 := mul_le_mul_of_nonneg_right hD3 (by linarith : (0 : ℝ) ≤ log (P.M : ℝ) + 8)
-    nlinarith
+    linarith
   have hterm2 : (P.d : ℝ) ≤ (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) := by
-    nlinarith [mul_le_mul_of_nonneg_left hm8 hD3pos]
+    linarith [mul_le_mul_of_nonneg_left hm8 hD3pos]
   have hsum : 2 * (P.d : ℝ) * logb 2 (X + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤
       7 * ((P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8)) := by linarith
   have hm9 : log (P.M : ℝ) + 8 ≤ 9 * Λ := by linarith
@@ -612,10 +612,15 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     mul_le_mul hU3 hm9 (by linarith) (by positivity)
   have hu2 : u = U ^ 2 * Λ1 := by rw [hu, hΛU]; ring
   have hUU : U ^ 2 * 10 ^ 4 ≤ u := by
-    rw [hu2]; nlinarith [mul_le_mul_of_nonneg_left hlam (sq_nonneg U)]
+    rw [hu2]; exact mul_le_mul_of_nonneg_left hlam (sq_nonneg U)
   have hu0 : 0 ≤ u := le_trans (by positivity) hUU
   have hU3Λ : U ^ 3 * (9 * Λ) = 9 * (U ^ 2 * u) := by rw [hu]; ring
-  nlinarith [mul_le_mul_of_nonneg_right hUU hu0, sq_nonneg u]
+  have h63 : 63 * U ^ 2 ≤ u := by linarith [sq_nonneg U]
+  have hfin : 7 * (U ^ 3 * (9 * Λ)) ≤ u ^ 2 := by
+    rw [hU3Λ]
+    have := mul_le_mul_of_nonneg_right h63 hu0
+    linarith
+  linarith
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
 theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
