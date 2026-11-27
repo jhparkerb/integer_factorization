@@ -2773,6 +2773,7 @@ theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := 
   split_ifs <;> positivity
 
 open Classical in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (good `g₀`)** (PDF p. 33): outside at most `1/10` of the block
 `I^{(s₀)}`, `q₀ ∤ g₀` (a proportion `≤ 1/q₀ + 1/D` of the block) and `gcd(g₀, a) ≤ B^{1/4}`
 (the paper bounds the proportion of the others by `L_N(1/3,−0.44)`). -/
@@ -2971,6 +2972,7 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   exact_mod_cast this
 
 open Classical in
+set_option maxHeartbeats 4000000 in
 /-- **L4.3 sub-step (window average)** (PDF p. 33): for good `g₀`, the progression
 `c + q₀ k` (`0 ≤ k ≤ 2R`) of valid second coordinates inside `I^{(s₁)}`, covering all but `2q₀`
 of the block, has `z = z₀ + a t` (`|t| ≤ R`), where `z₀ = z_c + aR`. Lemma 3.5(4)(a) applies
@@ -3513,15 +3515,15 @@ theorem mu_exp_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
   set Sg := ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) with hSg
   have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
-  have hΣ : (99 / 100) * (2 * (R : ℝ) + 1) * ν ≤ Sg := hwin.trans hlow
+  have hSig : (99 / 100) * (2 * (R : ℝ) + 1) * ν ≤ Sg := hwin.trans hlow
   set K : ℝ := ((P.block s.2).card : ℝ) with hK
-  have hK200 : 200 * (q : ℝ) ≤ K := by exact_mod_cast h200
-  have hKle : K ≤ q * (2 * (R : ℝ) + 1) + 2 * q := by exact_mod_cast hcardle
+  have hK200 : 200 * (q : ℝ) ≤ K := by rw [hK]; exact_mod_cast h200
+  have hKle : K ≤ q * (2 * (R : ℝ) + 1) + 2 * q := by rw [hK]; exact_mod_cast hcardle
   have hqr : (99 / 100) * K ≤ q * (2 * (R : ℝ) + 1) := by linarith
   have e : (9 / 10) * K * (ν / q) = ((9 / 10) * K * ν) / q := by ring
   rw [e, div_le_iff₀ hq0]
   have hKν : 0 ≤ K * ν := mul_nonneg (by linarith) hν0
-  have h_a := mul_le_mul_of_nonneg_right hΣ hq0.le
+  have h_a := mul_le_mul_of_nonneg_right hSig hq0.le
   have h_b := mul_le_mul_of_nonneg_right hqr hν0
   nlinarith
 
