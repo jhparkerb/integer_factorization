@@ -26,6 +26,31 @@ overhead (T0.8, `Model/Compile.lean`).
   classical input C8.
 * **Coins.** Coins are read sequentially from `ω : ℕ → Bool`, one per `coin` statement.
 
+## Correspondence with the primitive costs of the paper's §2.1 (PDF pp. 7–8)
+
+`n` is the bit length of the operands, `F` the size of the current frame. Every statement pays
+the seek charge `F + 1` on top of the entries below; this factor has no counterpart in the paper
+(its primitives are stated for a machine whose operands are under the heads) and is what makes
+the model simulable with constant overhead (`Model.compile`). Full table, with the machine
+implementation of each line: `docs/design/compile.md`, §1.
+
+| paper §2.1 primitive | paper cost | here | charge |
+|---|---|---|---|
+| add, subtract, compare | `O(n²)` time, `O(n)` space | `Expr.add/sub/lt/eq` | `max la lb + 1` |
+| multiplication | `O(n²)` (`O(n log n)` not used) | `Expr.mul` | `mulCost = (la+1)(lb+1)` |
+| division with remainder | `O(n²)` | `Expr.div/mod` | `divCost ≈ (la-lb+1)(lb+1)+la+lb+1` |
+| extended gcd | `O(n²)` | a program (Euclid) | `O(n²)`: `sum_divCost_le`, `O(n)` seeks |
+| `a^e mod m` | `O(log e · (log m)²)` | a program (square and multiply) | same |
+| LLL | `O(n⁶ (log B₀)³)` | a program (`Lattice/LLLProg.lean`) | see there |
+| AKS primality | time `O((log n)^11)`, space `O((log n)^7)` | `primeTest` | `(n+1)^11`, `(n+1)^7` |
+| perfect power | `O((log n)⁴)` | a program | same |
+| one fair coin | unit cost | `Stmt.coin` | `F + 1` |
+| uniform on `{0,…,K-1}` | expected `O(log K)` | a program (rejection) | `O((log K)²)` |
+
+The last line is the one place where a primitive is dearer here than in the paper, by the seek
+factor `F ≈ log K`; the statements of the samplers (e.g. `lemma_3_6_2_alg`) are stated with the
+cost in this model.
+
 Semantics is a fuel-indexed evaluator. `Prog.run` uses the least sufficient fuel (`none` = the
 run does not halt). Non-halting runs have time `⊤` and space `⊤` (so a finite `worstSpace` also
 certifies that every run halts, as the paper claims in §6 Step 1).
@@ -116,14 +141,38 @@ def evalE (fr : Frame) : Expr → ℤ
   | .get arr i => (fr.getAr arr).getD (evalE fr i).toNat 0
   | .len arr => (fr.getAr arr).length
 
-/-- Bit cost of evaluating an expression. -/
+/-- Charge for one linear-time operation (`+`, `-`, `<`, `=`) on operands of `la` and `lb`
+bits: `max la lb + 1` (one pass over both operands). Paper §2.1: within `O(n²)`. -/
+def linCost (la lb : ℕ) : ℕ := max la lb + 1
+
+/-- Charge for one schoolbook multiplication of an `la`-bit by an `lb`-bit integer:
+`(la + 1)(lb + 1)`. Paper §2.1: `O(n²)` bit operations for `n`-bit operands. (The paper's
+parenthetical `O(n log n)` of Harvey–van der Hoeven is not used.) -/
+def mulCost (la lb : ℕ) : ℕ := (la + 1) * (lb + 1)
+
+/-- Charge for one schoolbook division with remainder of an `la`-bit dividend by an `lb`-bit
+divisor: `Θ((la - lb + 1)(lb + 1) + la + lb + 1)`, i.e. (number of quotient bits) × (divisor
+length) plus one pass over the operands; the `min` with `mulCost` only records that this never
+exceeds the rectangle `(la + 1)(lb + 1)`. Paper §2.1: `O(n²)` for `n`-bit operands. The
+quotient-sensitive form is what long division costs on a multitape machine, and it is what makes
+the Euclidean algorithm cost `O(n²)` in total, as §2.1 states for the extended gcd. -/
+def divCost (la lb : ℕ) : ℕ :=
+  min (mulCost la lb) ((la - lb + 1) * (lb + 1) + la + lb + 1)
+
+theorem divCost_le_mulCost (la lb : ℕ) : divCost la lb ≤ (la + 1) * (lb + 1) :=
+  min_le_left _ _
+
+/-- Bit cost of evaluating an expression (the table in the header: `linCost`, `mulCost`,
+`divCost` per operation, operand length per leaf, full array length per indexed access). -/
 def costE (fr : Frame) : Expr → ℕ
   | .const z => bitlen z + 1
   | .var x => bitlen (fr.getSc x) + 1
   | .add a b | .sub a b | .lt a b | .eq a b =>
       costE fr a + costE fr b + max (bitlen (evalE fr a)) (bitlen (evalE fr b)) + 1
-  | .mul a b | .div a b | .mod a b =>
+  | .mul a b =>
       costE fr a + costE fr b + (bitlen (evalE fr a) + 1) * (bitlen (evalE fr b) + 1)
+  | .div a b | .mod a b =>
+      costE fr a + costE fr b + divCost (bitlen (evalE fr a)) (bitlen (evalE fr b))
   | .get arr i => costE fr i + Frame.listSize (fr.getAr arr)
   | .len arr => (fr.getAr arr).length + 1
 
