@@ -122,11 +122,40 @@ theorem execRun_eq_of_exec {procs : List Stmt} {ω : ℕ → Bool} {s : Stmt} {f
   rw [h] at this
   rw [ho', Option.some.inj this]
 
+/-- The canonical run depends only on the fuel-indexed runs. -/
+theorem execRun_congr_fuel {procs procs' : List Stmt} {s s' : Stmt} {fr fr' : Frame}
+    {ω : ℕ → Bool} {pos : ℕ}
+    (hf : ∀ f, exec procs' ω f s' fr' pos = exec procs ω f s fr pos) :
+    execRun procs' ω s' fr' pos = execRun procs ω s fr pos := by
+  classical
+  by_cases hH : HaltsAt procs ω s fr pos
+  · obtain ⟨f, hf1⟩ := hH
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 hf1
+    rw [execRun_eq_of_exec ho, execRun_eq_of_exec (f := f) (by rw [hf]; exact ho)]
+  · have hH' : ¬ HaltsAt procs' ω s' fr' pos := fun ⟨f, h⟩ => hH ⟨f, by rwa [hf] at h⟩
+    simp only [execRun, hH, hH', dite_false]
+
 /-- Weaken the cost bounds of a `LawSpec`. -/
 theorem LawSpec.mono {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
     {d : Dist α} {T S T' S' : ℝ≥0∞} (h : LawSpec procs s fr proj d T S) (hT : T ≤ T')
     (hS : S ≤ S') : LawSpec procs s fr proj d T' S' :=
   ⟨h.valid, h.prob_eq, h.halts_ae, h.time_le.trans hT, h.space_le.trans hS⟩
+
+/-- `LawSpec` only depends on the canonical run: a statement/frame/table with the same canonical
+runs (for every coin stream, from coin index `0`) has the same `LawSpec`. -/
+theorem LawSpec.congr_execRun {procs procs' : List Stmt} {s s' : Stmt} {fr fr' : Frame}
+    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (h : LawSpec procs s fr proj d T S)
+    (hrun : ∀ ω, execRun procs' ω s' fr' 0 = execRun procs ω s fr 0) :
+    LawSpec procs' s' fr' proj d T S := by
+  have ht : ∀ ω, outTime procs' ω s' fr' 0 = outTime procs ω s fr 0 := fun ω => by
+    simp only [outTime, hrun ω]
+  have hs : ∀ ω, outSpace procs' ω s' fr' 0 = outSpace procs ω s fr 0 := fun ω => by
+    simp only [outSpace, hrun ω]
+  refine ⟨h.valid, fun P => ?_, ?_, ?_, ?_⟩
+  · simp only [hrun]; exact h.prob_eq P
+  · simp only [ht]; exact h.halts_ae
+  · simp only [ht]; exact h.time_le
+  · simp only [hs]; exact h.space_le
 
 /-- Post-compose the projection: a law on `proj` gives the image law on `g ∘ proj`. -/
 theorem LawSpec.map {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}

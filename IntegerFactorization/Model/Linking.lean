@@ -43,14 +43,40 @@ theorem exec_append_right (procs extra : List Stmt) (ω : ℕ → Bool) (f : ℕ
     (fr : Frame) (pos : ℕ) (hs : s.CallsBelow procs.length)
     (hcall : ∀ p < procs.length, (procs.getD p .skip).CallsBelow procs.length) :
     exec (procs ++ extra) ω f s fr pos = exec procs ω f s fr pos := by
-  sorry
+  induction f generalizing s fr pos with
+  | zero => simp [exec]
+  | succ f ih =>
+    have ih' : ∀ (s' : Stmt) (fr' : Frame) (pos' : ℕ), s'.CallsBelow procs.length →
+        exec (procs ++ extra) ω f s' fr' pos' = exec procs ω f s' fr' pos' :=
+      fun s' fr' pos' h => ih s' fr' pos' h
+    cases s with
+    | seq s t =>
+      obtain ⟨hs1, hs2⟩ := hs
+      simp [exec, ih', hs1, hs2]
+    | ite c s t =>
+      obtain ⟨hs1, hs2⟩ := hs
+      simp only [exec]
+      split_ifs <;> simp [ih', hs1, hs2]
+    | «while» c body =>
+      have hw : (Stmt.while c body).CallsBelow procs.length := hs
+      have hb : body.CallsBelow procs.length := hs
+      simp [exec, ih', hb, hw]
+    | call p args arrArgs rets arrRets =>
+      have hp : p < procs.length := hs
+      have hg : (procs ++ extra).getD p .skip = procs.getD p .skip := by
+        simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hp]
+      simp only [exec]
+      rw [hg, ih' _ _ _ (hcall p hp)]
+    | _ => simp [exec]
 
 /-- `Spec` is preserved by appending procedures on the right (calls stay in range). -/
 theorem spec_append_right {procs : List Stmt} {s : Stmt} {P Q : Frame → Prop} {T S : ℕ}
     (extra : List Stmt) (hs : s.CallsBelow procs.length)
     (hcall : ∀ p < procs.length, (procs.getD p .skip).CallsBelow procs.length)
     (h : Spec procs s P Q T S) : Spec (procs ++ extra) s P Q T S := by
-  sorry
+  intro ω pos fr hfr
+  obtain ⟨o, ⟨f, hf⟩, h2⟩ := h ω pos fr hfr
+  exact ⟨o, ⟨f, by rw [exec_append_right procs extra ω f s fr pos hs hcall]; exact hf⟩, h2⟩
 
 /-- Running `shiftCalls k s` under `base ++ procs.map (shiftCalls k)` (with `k = base.length`)
 reproduces running `s` under `procs`: a call of `p` becomes a call of `p + k`, and
@@ -62,28 +88,53 @@ theorem exec_shiftCalls (base procs : List Stmt) (ω : ℕ → Bool) (f : ℕ) (
     (fr : Frame) (pos : ℕ) :
     exec (base ++ procs.map (Stmt.shiftCalls base.length)) ω f (s.shiftCalls base.length) fr pos =
       exec procs ω f s fr pos := by
-  sorry
+  have hg : ∀ p : ℕ, (base ++ procs.map (Stmt.shiftCalls base.length)).getD
+      (p + base.length) .skip = (procs.getD p .skip).shiftCalls base.length := fun p => by
+    rw [List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel]
+    exact List.getD_map (f := Stmt.shiftCalls base.length) (l := procs) (n := p) (d := Stmt.skip)
+  induction f generalizing s fr pos with
+  | zero => simp [exec]
+  | succ f ih =>
+    cases s with
+    | seq s t => simp [exec, Stmt.shiftCalls, ih]
+    | ite c s t =>
+      by_cases h : evalE fr c ≠ 0 <;> simp [exec, Stmt.shiftCalls, h, ih]
+    | «while» c body =>
+      have ihw : ∀ fr' pos', exec (base ++ procs.map (Stmt.shiftCalls base.length)) ω f
+          (.while c (body.shiftCalls base.length)) fr' pos' = exec procs ω f (.while c body) fr'
+            pos' := fun fr' pos' => ih (.while c body) fr' pos'
+      simp [exec, Stmt.shiftCalls, ih, ihw]
+    | call p args arrArgs rets arrRets =>
+      simp only [exec, Stmt.shiftCalls]
+      rw [hg, ih]
+    | _ => simp [exec, Stmt.shiftCalls]
 
 /-- `Spec` is preserved under relocation by an offset block `base`. -/
 theorem spec_shiftCalls {procs : List Stmt} {s : Stmt} {P Q : Frame → Prop} {T S : ℕ}
     (base : List Stmt) (h : Spec procs s P Q T S) :
     Spec (base ++ procs.map (Stmt.shiftCalls base.length)) (s.shiftCalls base.length) P Q T S := by
-  sorry
+  intro ω pos fr hfr
+  obtain ⟨o, ⟨f, hf⟩, h2⟩ := h ω pos fr hfr
+  exact ⟨o, ⟨f, by rw [exec_shiftCalls base procs ω f s fr pos]; exact hf⟩, h2⟩
 
 /-- `LawSpec` is preserved by appending procedures on the right. -/
 theorem lawSpec_append_right {α : Type} {procs : List Stmt} {s : Stmt} {fr : Frame}
     {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (extra : List Stmt)
     (hs : s.CallsBelow procs.length)
     (hcall : ∀ p < procs.length, (procs.getD p .skip).CallsBelow procs.length)
-    (h : LawSpec procs s fr proj d T S) : LawSpec (procs ++ extra) s fr proj d T S := by
-  sorry
+    (h : LawSpec procs s fr proj d T S) : LawSpec (procs ++ extra) s fr proj d T S :=
+  h.congr_execRun fun ω => by
+    have hf : ∀ f, exec (procs ++ extra) ω f s fr 0 = exec procs ω f s fr 0 := fun f =>
+      exec_append_right procs extra ω f s fr 0 hs hcall
+    exact execRun_congr_fuel (hf := hf)
 
 /-- `LawSpec` is preserved under relocation by an offset block. -/
 theorem lawSpec_shiftCalls {α : Type} {procs : List Stmt} {s : Stmt} {fr : Frame}
     {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (base : List Stmt)
     (h : LawSpec procs s fr proj d T S) :
     LawSpec (base ++ procs.map (Stmt.shiftCalls base.length)) (s.shiftCalls base.length) fr proj d
-      T S := by
-  sorry
+      T S :=
+  h.congr_execRun fun ω => by
+    exact execRun_congr_fuel (hf := fun f => exec_shiftCalls base procs ω f s fr 0)
 
 end IntegerFactorization.Model
