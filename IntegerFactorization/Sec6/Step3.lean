@@ -3426,7 +3426,7 @@ theorem accepted_inv2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
 
 /-- The parity of the lengths of `Γ_{T_x,ι}` at a maximal ideal, from the descent invariants and
 the factor-base coordinates of the parity vector. -/
-theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
+theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
     (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
@@ -3484,7 +3484,7 @@ theorem finish_VA_core [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
       have : (p : ℤ) ∣ (F.cd.toNat : ℤ) := by rwa [Int.toNat_of_nonneg (by omega)]
       exact_mod_cast this
     rw [hgx]
-    rcases F.lenK_parity hF hp hpc 𝔭 h𝔭 hpm ents hcop hpos hsg with hev | ⟨t, htp, htroot, hev⟩
+    rcases F.lenK_parity hC hF hp hpc 𝔭 h𝔭 hpm ents hcop hpos hsg with hev | ⟨t, htp, htroot, hev⟩
     · exact hev
     · have hsum : Even ((ents.map fun e => F.lvF p t e.1.1 e.1.2).sum) := by
         -- `lvF = lv`
@@ -3560,7 +3560,7 @@ matched by `c̃⁽ι⁾` and lies in the enlarged group `V′_A`: the lengths at
 vanish and the lengths at the factor-base primes `p ≤ B` are even by the parity coordinates
 (Lemma 5.1(1)); at primes `p > B`, `p ∤ c_d`, each spawned child cancels the odd valuation of its
 parent (`TreePost`, `Sec6/TreeBal.lean`); the primes dividing `c_d` are excluded from `V′_A`. -/
-theorem step_6_3_finish_VA : EvParams fun P =>
+theorem step_6_3_finish_VA (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3587,7 +3587,7 @@ theorem step_6_3_finish_VA : EvParams fun P =>
     obtain ⟨-, hs⟩ := hacc z hz
     refine ⟨accepted_inv2 σ hP hL halg hroot z.1 z.2 hs, fun ι y hy => ?_⟩
     exact (relInv_units_signs σ hU (accepted_inv hN0 σ hGb hT3 z.1 z.2 hs) ι y hy).2
-  exact finish_VA_core hP hL halg hroot σ L hsel ι F hF hM x hx
+  exact finish_VA_core hC hP hL halg hroot σ L hsel ι F hF hM x hx
 
 theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     ∃ n : ℕ, n < Drow σ ∧ ∀ r : PRel, (parity σ r).getD n 0 =
@@ -3669,7 +3669,7 @@ theorem ents_mem (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (ι
   exact ⟨z, mem_selL hz, he⟩
 
 /-- The character condition: the class of `Γ_{T_x,ι}` lies in the joint kernel. -/
-theorem finish_char_core [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
+theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
     (hxch : P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ))
     (L : List (ZMod P.N × PRel))
     (hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
@@ -3704,7 +3704,7 @@ theorem finish_char_core [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
     have : ((P.xch / 2 : ℕ) : ℤ) < ((chars σ ι j).1 : ℤ) := by exact_mod_cast hl1
     linarith [hxch.2]
   obtain ⟨hmul, hpm, hsqc, hprod⟩ :=
-    lemma_5_1_3_char F hF P.N P.xch P.Q0 (chars σ ι j).1 (chars σ ι j).2 hlsF hQℓ hcdℓ
+    lemma_5_1_3_char hC F hF P.N P.xch P.Q0 (chars σ ι j).1 (chars σ ι j).2 hlsF hQℓ hcdℓ
   -- the entries
   set ents : List ((ℤ × ℤ) × ℤ) := (rsOf L x).flatMap fun r => sideList r ι with hents
   have hgx' : (g : F.K) = (ents.map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod := by
@@ -3889,7 +3889,7 @@ theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r
 the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
 (`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
 which is `1` by the character coordinates of the parity vector. -/
-theorem step_6_3_finish_char : EvParams fun P =>
+theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3932,9 +3932,9 @@ theorem step_6_3_finish_char : EvParams fun P =>
       · exact hσ.2.2.2.1
     rw [hM.cd_eq]
     exact (le_abs_self _).trans (hb _ hc (Fin.last _))
-  exact finish_char_core σ hσ (h4 P hP (by omega)) L hsel hsm ι F hF hM hcd2 x hx g hg hgx
+  exact finish_char_core hC σ hσ (h4 P hP (by omega)) L hsel hsm ι F hF hM hcd2 x hx g hg hgx
 
-theorem step_6_3_finish_bookkeeping : EvParams fun P =>
+theorem step_6_3_finish_bookkeeping (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3942,8 +3942,8 @@ theorem step_6_3_finish_bookkeeping : EvParams fun P =>
           ∃ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι ∧
             (QuotientGroup.mk (⟨g, hg⟩ : F.VA' hF) : modSquares (F.VA' hF)) ∈
               F.jointKernel hF (chars σ ι) := by
-  obtain ⟨N₁, h1⟩ := step_6_3_finish_VA
-  obtain ⟨N₂, h2⟩ := step_6_3_finish_char
+  obtain ⟨N₁, h1⟩ := step_6_3_finish_VA hC
+  obtain ⟨N₂, h2⟩ := step_6_3_finish_char hC
   refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hacc ι F hF hM x hx => ?_⟩
   obtain ⟨g, hg, hgx⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ L hacc ι F hF hM x hx
   exact ⟨g, hg, hgx, h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ L hacc ι F hF hM x hx g hg
@@ -3967,7 +3967,7 @@ degree-`>1` ideals contribute `0`, each spawned child cancels the odd valuation)
 `λ ≠ 0` has image `0`, `Γ_{T_x,ι} ∈ (K_ι^×)²`, and Lemma 5.2 (`lemma_5_2_bound`) returns `β̂_ι`
 (`β̂² ≡ Γ̃ (mod f̃)`, `deg β̂ < d`; the tuned bounds `y_{s,a} ≤ y(j)`, `y_r ≤ B` of Lemma 2.8(4)
 enter through `P.Spec`). -/
-theorem step_6_3_finish_cand : EvParams fun P =>
+theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
@@ -3975,7 +3975,7 @@ theorem step_6_3_finish_cand : EvParams fun P =>
         ∃ lam ∈ lambdas, (candOf σ L xs lam).isSome := by
   classical
   obtain ⟨N₁, h1⟩ := tuned_root_facts
-  obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping
+  obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping hC
   refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hlen hacc xs hli hker => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
@@ -4023,12 +4023,12 @@ theorem step_6_3_finish_cand : EvParams fun P =>
 `λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
 gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y² = ∏_{T_x} w_m`.
 (Needs `P.Spec`: the tuned smoothness bounds `y_{s,a} ≤ y(j)`, `y_r ≤ B` of Lemma 2.8(4).) -/
-theorem step_6_3_finish : EvParams fun P =>
+theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
       (σ : Setup P), σ.Good → ((outerPhase P palg hpalg).blind σ).FinishSpec := by
   classical
-  obtain ⟨N₁, h1⟩ := step_6_3_finish_cand
+  obtain ⟨N₁, h1⟩ := step_6_3_finish_cand hC
   obtain ⟨N₂, h2⟩ := step_6_3_finish_Y
   refine ⟨max N₁ N₂, fun P hP hN hB _ palg hpalg σ hσ => ?_⟩
   have hc := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ
@@ -4121,7 +4121,7 @@ theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
   obtain ⟨N₃, h3⟩ := step_6_3_smoothRate hC
   obtain ⟨N₄, h4⟩ := step_6_3_descents
-  obtain ⟨N₅, h5⟩ := step_6_3_finish
+  obtain ⟨N₅, h5⟩ := step_6_3_finish hC
   refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max N₄ N₅),
     fun P hP hN' hodd hnp hpp hB _ palg hpalg hS => ?_⟩
   have hN := le_trans (le_max_left _ _) hN'

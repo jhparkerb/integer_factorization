@@ -148,14 +148,15 @@ theorem absNorm_𝔏 : Ideal.absNorm Q.𝔏 = ℓ := by
 end QuadData
 
 /-- Dedekind–Kummer data for `(ℓ, s) ∈ I_ch` (`ℓ ∤ Δ̃`, `ℓ ∣ f̃(s)`). -/
-theorem Ich_quad (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ} (h : (ℓ, s) ∈ F.Ich N xch) :
+theorem Ich_quad (hC : ClassicalInputs)
+    (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ} (h : (ℓ, s) ∈ F.Ich N xch) :
     ∃ Q : QuadData F.K ℓ, Q.𝔏 = F.charIdeal ℓ s ∧ Q.π F.θ = (s : ZMod ℓ) ∧ ℓ.Prime ∧
       xch / 2 < ℓ ∧ ℓ ≤ xch ∧ s < ℓ ∧ (ℓ : 𝓞 F.K) ∉ Q.𝔏 ^ 2 := by
   simp only [FormField.Ich, Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc] at h
   obtain ⟨⟨⟨h1, h2⟩, -⟩, hlt, hp, hnd, hs⟩ := h
   have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
   have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
-  obtain ⟨Q, hQ, hQπ, hQ2⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
+  obtain ⟨Q, hQ, hQπ, hQ2⟩ := dedekindKummer hC F.θ hF.1 ℓ s hp hnd' hs'
   exact ⟨Q, hQ, hQπ, hp, h1, h2, hlt, hQ2⟩
 
 /-- `K_ch ≥ K (ln N + 1)` for large `N` (`K_ch ≈ exp(8Λ̂_{1/3}/15)` dominates polylogs). -/
@@ -212,7 +213,7 @@ noncomputable def badCount (F : FormField) (N xch : ℕ) : ℝ :=
 /-- **Counting, upper half** (PDF p. 42, "(ℓ, s) ↔ degree-one primes `(ℓ, θ − s)`"):
 `ℓ ∤ Δ̃` and Dedekind–Kummer give an injection `I_ch → {𝔭 : x/2 < N𝔭 ≤ x}`,
 `(ℓ, s) ↦ (ℓ, θ − s)`, `N𝔏 = ℓ`. -/
-theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
+theorem Ich_card_le_diff (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
     ((F.Ich N xch).card : ℝ) ≤ cntK F.K xch - cntK F.K ((xch : ℝ) / 2) := by
   classical
   set x : ℝ := (xch : ℝ) with hx
@@ -243,7 +244,7 @@ theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
     refine Set.ncard_le_ncard_of_injOn (fun ls => F.charIdeal ls.1 ls.2) ?_ ?_ (hAfin.subset
       Set.sdiff_subset)
     · intro ls hls
-      obtain ⟨Q, hQ, -, hp, h1, h2, -⟩ := Ich_quad F hF (N := N) (xch := xch) (ℓ := ls.1)
+      obtain ⟨Q, hQ, -, hp, h1, h2, -⟩ := Ich_quad hC F hF (N := N) (xch := xch) (ℓ := ls.1)
         (s := ls.2) hls
       have : Fact ls.1.Prime := ⟨hp⟩
       have hn := Q.absNorm_𝔏
@@ -262,8 +263,8 @@ theorem Ich_card_le_diff (F : FormField) (hF : F.Hyp) (N xch : ℕ) :
       obtain ⟨l2, s2⟩ := ls₂
       have h1' : (l1, s1) ∈ F.Ich N xch := h1
       have h2' : (l2, s2) ∈ F.Ich N xch := h2
-      obtain ⟨Q₁, hQ₁, hπ₁, hp₁, -, -, hs₁, -⟩ := Ich_quad F hF h1'
-      obtain ⟨Q₂, hQ₂, -, hp₂, -, -, hs₂, -⟩ := Ich_quad F hF h2'
+      obtain ⟨Q₁, hQ₁, hπ₁, hp₁, -, -, hs₁, -⟩ := Ich_quad hC F hF h1'
+      obtain ⟨Q₂, hQ₂, -, hp₂, -, -, hs₂, -⟩ := Ich_quad hC F hF h2'
       have : Fact l1.Prime := ⟨hp₁⟩
       have : Fact l2.Prime := ⟨hp₂⟩
       have heq' : F.charIdeal l1 s1 = F.charIdeal l2 s2 := heq
@@ -346,7 +347,8 @@ theorem ncard_primes_over_finset {K : Type} [Field K] [NumberField K] (ps : Fins
 
 
 /-- A degree-one prime `𝔭` over `p ∤ Δ̃` is `(p, θ − s)` with `p ∣ f̃(s)`. -/
-theorem prime_eq_charIdeal (F : FormField) (hF : F.Hyp) (𝔭 : Ideal (𝓞 F.K)) (hp : 𝔭.IsPrime)
+theorem prime_eq_charIdeal (hC : ClassicalInputs)
+    (F : FormField) (hF : F.Hyp) (𝔭 : Ideal (𝓞 F.K)) (hp : 𝔭.IsPrime)
     (hne : 𝔭 ≠ ⊥) (p : ℕ) (hpp : p.Prime) (hmem : (p : 𝓞 F.K) ∈ 𝔭)
     (hn : Ideal.absNorm 𝔭 = p) (hnd : ¬ (p : ℤ) ∣ discTilde F.θ) :
     ∃ s : ℕ, s < p ∧ (p : ℤ) ∣ F.ftil.eval (s : ℤ) ∧ F.charIdeal p s = 𝔭 := by
@@ -389,7 +391,7 @@ theorem prime_eq_charIdeal (F : FormField) (hF : F.Hyp) (𝔭 : Ideal (𝓞 F.K)
     rw [hinj.eq_iff' (map_zero φ), ZMod.intCast_zmod_eq_zero_iff_dvd] at h4
     exact h4
   have hdvd' : (p : ℤ) ∣ F.ftil.eval (s : ℤ) := by rw [← hF.2.2.2.2.2]; exact hdvd
-  obtain ⟨Q, hQ, -⟩ := dedekindKummer F.θ hF.1 p s hpp hnd hdvd
+  obtain ⟨Q, hQ, -⟩ := dedekindKummer hC F.θ hF.1 p s hpp hnd hdvd
   refine ⟨s, hslt, hdvd', ?_⟩
   have hle : F.charIdeal p s ≤ 𝔭 := by
     unfold FormField.charIdeal
@@ -417,7 +419,7 @@ open Classical in
 with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
 `N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). -/
-theorem cnt_diff_le (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0)
+theorem cnt_diff_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0)
     (P : Ideal (𝓞 F.K) → Prop) :
     (primeIdealCount F.K xch P : ℝ) - (primeIdealCount F.K ((xch : ℝ) / 2) P : ℝ) ≤
       ((F.Ich N xch).filter fun ls : ℕ × ℕ => P (F.charIdeal ls.1 ls.2)).card +
@@ -489,7 +491,7 @@ theorem cnt_diff_le (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0)
         exact ⟨hpp, Int.natCast_dvd.1 hd, hm0⟩
       · left; left
         have hnd : ¬ (p : ℤ) ∣ discTilde F.θ := fun h => hd (Dvd.dvd.mul_left h _)
-        obtain ⟨s, hs, hdv, hq⟩ := prime_eq_charIdeal F hF 𝔭 hp hne p hpp hpm hnk hnd
+        obtain ⟨s, hs, hdv, hq⟩ := prime_eq_charIdeal hC F hF 𝔭 hp hne p hpp hpm hnk hnd
         refine ⟨(p, s), ?_, hq⟩
         have hpx : x / 2 < p := by rw [hnk] at hgt; exact_mod_cast hgt
         have hpx' : (p : ℝ) ≤ x := by rw [hnk] at hle; exact_mod_cast hle
@@ -570,9 +572,10 @@ open Classical in
 /-- **Counting, lower half** (PDF p. 42): a prime `𝔭` with `x/2 < N𝔭 ≤ x` is either
 `(ℓ, θ − s)` with `(ℓ, s) ∈ I_ch`, or has `N𝔭 = ℓ ∣ 2NΔ̃` (`≤ d` primes over each such `ℓ`), or
 `N𝔭 = p^f` with `f ≥ 2`, `p ≤ √x` (`≤ d` primes over each `p`). -/
-theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
+theorem diff_le_Ich_card (hC : ClassicalInputs)
+    (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) :
     cntK F.K xch - cntK F.K ((xch : ℝ) / 2) ≤ (F.Ich N xch).card + badCount F N xch := by
-  have h := cnt_diff_le F hF N xch hN (fun _ => True)
+  have h := cnt_diff_le hC F hF N xch hN (fun _ => True)
   unfold cntK
   refine h.trans ?_
   gcongr
@@ -583,7 +586,7 @@ theorem diff_le_Ich_card (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 
 `ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ 6 (ln N)²` (Hadamard, `size_numeric`), while `ln x_ch ≥ 50 (ln N + 1)`.
 Generalised (2026-11-27, hypothesis `F.Hyp` added) — the statement without it is false (`Δ̃` is
 unconstrained for an arbitrary `θ`); both uses have `F.Hyp` in scope. -/
-theorem badCount_small : EvParams fun P =>
+theorem badCount_small (hC : ClassicalInputs) : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
   have hev : EvParams fun P => LargeN P.N ∧ 100 * (log (P.N : ℝ) + 1) ≤ P.Kch := by
     refine EvParams.of_eventually ?_
@@ -604,7 +607,7 @@ theorem badCount_small : EvParams fun P =>
       rw [← hd]; exact (by have := hF.2.2.2.1; omega)
     exact_mod_cast this
   -- the discriminant
-  have hΔ := discTilde_abs_le F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  have hΔ := discTilde_abs_le hC F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
   rw [hd] at hΔ
   set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
   have hlb : 0 ≤ logb 2 (2 * (P.M : ℝ)) :=
@@ -834,7 +837,8 @@ theorem factorial_two_d_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 
 
 /-- `ln D ∈ [0, 3 (ln N)²]` for `D = 4^d c_d^d |Δ̃|^{d+3}`. -/
-theorem logD_bounds (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+theorem logD_bounds (hC : ClassicalInputs)
+    (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     (hsz : 1 ≤ P.M ∧ 2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2)
       + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤ log P.N ^ 2) (hH : CertHyp P F) :
     0 ≤ log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ∧
@@ -850,7 +854,7 @@ theorem logD_bounds (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL 
   have hd3 : (3 : ℝ) ≤ P.d := by
     have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
     exact_mod_cast this
-  have hΔ := discTilde_abs_le F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  have hΔ := discTilde_abs_le hC F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
   rw [hd] at hΔ
   set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
   have hM1' : (1 : ℝ) ≤ P.M := by exact_mod_cast hM1
@@ -1056,7 +1060,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
       calc |(discTilde F.θ : ℝ)| = |(discTilde F.θ : ℝ)| ^ 1 := (pow_one _).symm
         _ ≤ _ := pow_le_pow_right₀ hΔt (by omega)
     nlinarith [abs_nonneg (discTilde F.θ : ℝ)]
-  obtain ⟨-, hlogD⟩ := logD_bounds F hF hP hL hsz hH
+  obtain ⟨-, hlogD⟩ := logD_bounds hC F hF hP hL hsz hH
   have hlogΔ : log |(discr F.K : ℝ)| ≤ 3 * t ^ 2 := by
     have h2 : 2 < |(discr F.K : ℝ)| := by
       have := NumberField.abs_discr_gt_two (K := F.K) (by rw [hfd]; omega)
@@ -1193,13 +1197,13 @@ theorem nonsq_of_ne_one (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF))
   exact ⟨Units.mk0 z hz0, Units.ext (by simpa using hz)⟩
 
 /-- If `𝔏 = (ℓ, θ − s)`, `(ℓ, s) ∈ I_ch`, is inert in `L = K(√x₀)`, then `χ̄_{ℓ,s}(x₀) ≠ 1`. -/
-theorem inert_charVal_ne_one (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
+theorem inert_charVal_ne_one (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
     (h : (ℓ, s) ∈ F.Ich N xch) (hx : (6 : ℝ) ≤ xch) (x₀ : F.Kˣ)
     (L : Type) [Field L] [NumberField L] [Algebra F.K L] (hfr : Module.finrank F.K L = 2)
     (y : L) (hy : y ^ 2 = algebraMap F.K L (x₀ : F.K))
     (hinert : ((F.charIdeal ℓ s).map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime) :
     F.charVal ℓ s (x₀ : F.K) ≠ 1 := by
-  obtain ⟨Q, hQ, -, hp, h1, h2, -, hQ2⟩ := Ich_quad F hF h
+  obtain ⟨Q, hQ, -, hp, h1, h2, -, hQ2⟩ := Ich_quad hC F hF h
   have : Fact ℓ.Prime := ⟨hp⟩
   have hℓ4 : 4 ≤ ℓ := by
     have : (3 : ℝ) ≤ ((xch / 2 : ℕ) : ℝ) := by
@@ -1240,7 +1244,7 @@ theorem inert_charVal_ne_one (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
       rw [hxeq, hk, mul_pow, zpow_neg]
       push_cast
       field_simp
-    have hno := (inert_iff_nonsquare Q.𝔏 h2𝔏 (a * b) hab hfr z hz2).1 hinert'
+    have hno := (inert_iff_nonsquare hC Q.𝔏 h2𝔏 (a * b) hab hfr z hz2).1 hinert'
     have hqc := Q.qc_cond ⟨ha, hb, hxk⟩
     rw [if_neg hno] at hqc
     rw [← hqc]; norm_num
@@ -1255,7 +1259,7 @@ theorem inert_charVal_ne_one (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
       rw [hxeq, hk, mul_pow, zpow_neg]
       push_cast
       field_simp
-    exact absurd hinert' (not_inert_of_odd_ord Q.𝔏 h2𝔏 (ℓ : 𝓞 F.K) (a * b) Q.ℓ_mem hQ2
+    exact absurd hinert' (not_inert_of_odd_ord hC Q.𝔏 h2𝔏 (ℓ : 𝓞 F.K) (a * b) Q.ℓ_mem hQ2
       hab hfr z hz2)
 
 /-- **Inert bridge** (PDF p. 42, "Proof of (3)": `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in
@@ -1263,7 +1267,8 @@ theorem inert_charVal_ne_one (F : FormField) (hF : F.Hyp) {N xch ℓ s : ℕ}
 `𝔭` of norm in `(x/2, x]` are, up to `badCount`, the `(ℓ, s) ∈ I_ch` with `χ̄_{ℓ,s}(x₀) = −1`,
 which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x₀ ∈ V′_A`, P2.5(1)),
 `ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. -/
-theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
+theorem inert_bridge (hC : ClassicalInputs)
+    (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
     (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
     (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
     ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
@@ -1274,7 +1279,7 @@ theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (
   have hnsq := nonsq_of_ne_one F hF q hq x₀ hx₀
   obtain ⟨L, iF, iN, iA, hfr, y, hy⟩ := exists_sqrt_ext F.K _ hnsq
   refine ⟨L, iF, iN, iA, hfr, ⟨y, hy⟩, ?_⟩
-  have h := cnt_diff_le F hF N xch hN (fun 𝔭 => (𝔭.map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime)
+  have h := cnt_diff_le hC F hF N xch hN (fun 𝔭 => (𝔭.map (algebraMap (𝓞 F.K) (𝓞 L))).IsPrime)
   unfold cntInert
   refine h.trans ?_
   gcongr
@@ -1282,7 +1287,7 @@ theorem inert_bridge (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (
   obtain ⟨hmem, hin⟩ := Finset.mem_filter.1 hls
   refine Finset.mem_sdiff.2 ⟨hmem, fun hk => ?_⟩
   have h1 := ((mem_kerSet F hF).1 hk).2 x₀ hx₀
-  exact inert_charVal_ne_one F hF hmem hx (x₀ : F.Kˣ) L hfr y hy hin h1
+  exact inert_charVal_ne_one hC F hF hmem hx (x₀ : F.Kˣ) L hfr y hy hin h1
 
 /-- **Chebotarev for `L/K`** (PDF p. 43, "any real zero `β` of `ζ_L` obeys `β < 1 − 20/ln x_ch`,
 so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`; effective Chebotarev on `L/K` gives …"): for a
@@ -1325,7 +1330,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9, hL.logN])
     have := hL.U
     rw [hd]; linarith
-  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 F hF
+  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 hC F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x₀ : F.Kˣ) hx₀ hnsq L hfr hy
   have hΔt : (1 : ℝ) ≤ |(discTilde F.θ : ℝ)| := by
     have : (1 : ℤ) ≤ |discTilde F.θ| := Int.one_le_abs (discTilde_ne_zero F hF)
@@ -1335,7 +1340,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have h1 : (1 : ℝ) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d :=
       one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (one_le_pow₀ hcd1)
     exact one_le_mul_of_one_le_of_one_le h1 (one_le_pow₀ hΔt)
-  obtain ⟨-, hlogD⟩ := logD_bounds F hF hP hL hsz hH
+  obtain ⟨-, hlogD⟩ := logD_bounds hC F hF hP hL hsz hH
   have hΔ2 : 2 < |(discr L : ℝ)| := by
     have := NumberField.abs_discr_gt_two (K := L) (by rw [hfrQ]; omega)
     exact_mod_cast this
@@ -1446,7 +1451,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
 bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`.
 Generalised (2026-11-27, hypothesis `F.Hyp` added) — false without it (`Δ̃` unconstrained);
 the only use has `F.Hyp` in scope. -/
-theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
+theorem stark_numeric (hC : ClassicalInputs) (cSt : ℝ) : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F →
       max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
         log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log P.xch ∧
@@ -1463,7 +1468,7 @@ theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
     exact ⟨hL, hK⟩
   refine (size_numeric.and (Kch_ge_exp.and hev)).mono fun P hP hQ F hF hH => ?_
   obtain ⟨hsz, hKe, hL, hpoly⟩ := hQ
-  have hb := logD_bounds F hF hP hL hsz hH
+  have hb := logD_bounds hC F hF hP hL hsz hH
   have hd : F.d = P.d := hH.1
   have hd3 : (3 : ℝ) ≤ P.d := by
     have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
@@ -1521,7 +1526,8 @@ def QData (F : FormField) (hF : F.Hyp) (q : modSquares (F.VA' hF)) (m : ℕ+)
       ∀ s : ℂ, s ≠ 1 → dzeta F' s = riemannZeta s * χ.LFunction s
 
 /-- Injectivity: the datum `(m, χ)` determines `q ≠ 1` (Kummer theory; `d` odd). -/
-theorem qdata_inj (hZ : DedekindZetaContinuation) (F : FormField) (hF : F.Hyp)
+theorem qdata_inj (hC : ClassicalInputs)
+    (hZ : DedekindZetaContinuation) (F : FormField) (hF : F.Hyp)
     (q q' : modSquares (F.VA' hF)) (hq : q ≠ 1) (hq' : q' ≠ 1) (m : ℕ+)
     (χ : DirichletCharacter ℂ (m : ℕ)) (h : QData F hF q m χ) (h' : QData F hF q' m χ) :
     q = q' := by
@@ -1531,7 +1537,7 @@ theorem qdata_inj (hZ : DedekindZetaContinuation) (F : FormField) (hF : F.Hyp)
   have hn₁ := nonsq_of_ne_one F hF q hq x₁ hx₁
   have hn₂ := nonsq_of_ne_one F hF q' hq' x₂ hx₂
   -- isomorphism of the quadratic subfields
-  obtain ⟨σ⟩ := quad_iso_of_dzeta_eq hZ hF₁ hF₂ (fun s hs => by
+  obtain ⟨σ⟩ := quad_iso_of_dzeta_eq hC hZ hF₁ hF₂ (fun s hs => by
     rw [hz₁ s hs, hz₂ s hs])
   obtain ⟨a, haQ, r, har⟩ := quad_elt (E := ↥F₁) hF₁
   have hst₁ : IsScalarTower ℚ F.K L₁ := IsScalarTower.of_algebraMap_eq (fun q => by
@@ -1592,7 +1598,7 @@ theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch 
     intro h
     obtain ⟨z, hz⟩ := mem_sqSub.1 h
     exact hnsq (z : F.K) (by rw [← hz]; simp)
-  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 F hF
+  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 hC F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x : F.Kˣ) x.2 hnsq' L hfr ⟨y, hy⟩
   set D : ℝ := 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) with hD
   obtain ⟨hnum1, hnum2⟩ := hnum
@@ -1645,14 +1651,14 @@ theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch 
     have := hfac β hβne
     rw [hF'z] at this
     rcases mul_eq_zero.1 this.symm with h | h
-    · exact absurd h (riemannZeta_ne_zero_of_mem_Ioo hβ0 hβ2)
+    · exact absurd h (riemannZeta_ne_zero_of_mem_Ioo hC hβ0 hβ2)
     · exact h
   -- the conductor
   have hfin : Module.finrank F' L = F.d := by
     have := Module.finrank_mul_finrank ℚ F' L
     rw [hF'2, hfrQ] at this
     omega
-  have hdisc' := abs_discr_pow_le F'
+  have hdisc' := abs_discr_pow_le hC F'
   rw [hfin] at hdisc'
   have hmR : (m : ℝ) = |((discr F' : ℤ) : ℝ)| := by
     rw [hmdisc]; push_cast; simp
@@ -1704,7 +1710,7 @@ theorem stark_alg (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : �
   have hq := (hφ q).2.2.2.2
   have hq' := (hφ q').2.2.2.2
   rw [← h] at hq'
-  exact qdata_inj hC.zetaCont F hF q.1 q'.1 q.2.1 q'.2.1 _ _ hq hq'
+  exact qdata_inj hC hC.zetaCont F hF q.1 q'.1 q.2.1 q'.2.1 _ _ hq hq'
 
 /-! ### Skeleton steps of Lemma 5.1(3) -/
 
@@ -1733,7 +1739,7 @@ theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
   have hx : X ≤ (P.xch : ℝ) := le_trans (le_max_left _ _) hxl
   have hx4 : 4 ≤ (P.xch : ℝ) := le_trans (le_max_right _ _) hxl
   have hd := abs_le.1 (hX _ hx)
-  have hI := Ich_card_le_diff F hF P.N P.xch
+  have hI := Ich_card_le_diff hC F hF P.N P.xch
   have hL0 : 0 ≤ Li (P.xch : ℝ) := Li_nonneg (by linarith)
   have hc1 := abs_le.1 c1
   have hc2 := abs_le.1 c2
@@ -1747,7 +1753,7 @@ theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hε)
-  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and badCount_small).mono
+  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and (badCount_small hC)).mono
     fun P hspec hP F hF hH => ?_
   obtain ⟨⟨hcheb, hxl⟩, hbad⟩ := hP
   obtain ⟨c1, c2⟩ := hcheb F hF hH
@@ -1755,7 +1761,7 @@ theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
   have hx4 : 4 ≤ (P.xch : ℝ) := le_trans (le_max_right _ _) hxl
   have hN : P.N ≠ 0 := by have := hspec.N_gt; omega
   have hd := abs_le.1 (hX _ hx)
-  have hI := diff_le_Ich_card F hF P.N P.xch hN
+  have hI := diff_le_Ich_card hC F hF P.N P.xch hN
   have hLpos : 0 < Li (P.xch : ℝ) := Li_pos_of_three_le (by linarith)
   have hc1 := abs_le.1 c1
   have hc2 := abs_le.1 c2
@@ -1782,7 +1788,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
   have hδ : (0 : ℝ) < exp (-20) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hc)
   refine (((cheb_L_close hC hδ).and (xch_large (max X 6))).and
-    (ell_range.and badCount_small)).mono fun P hspec hP F hF hH q hq => ?_
+    (ell_range.and (badCount_small hC))).mono fun P hspec hP F hF hH q hq => ?_
   obtain ⟨⟨hCL, hxl⟩, ⟨hr, hbad⟩⟩ := hP
   have hN : P.N ≠ 0 := by have := hspec.N_gt; omega
   have hxX : X ≤ (P.xch : ℝ) := le_trans (le_max_left _ _) hxl
@@ -1800,7 +1806,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
     rw [← hx₀]
     exact (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 h)
   have hnz : ¬ NearZero F P.xch ((x₀ : F.Kˣ) : F.K) := fun h => hqE ⟨hq1, x₀, hx₀, h⟩
-  obtain ⟨L, i1, i2, i3, hfr, hy, hineq⟩ := inert_bridge F hF P.N P.xch hN hx6 hcd q hq1 x₀ hx₀
+  obtain ⟨L, i1, i2, i3, hfr, hy, hineq⟩ := inert_bridge hC F hF P.N P.xch hN hx6 hcd q hq1 x₀ hx₀
   have hno : ∀ β : ℝ, 1 - 20 / log P.xch ≤ β → β < 1 → dzeta L β ≠ 0 := fun β h1 h2 h0 =>
     hnz ⟨L, i1, i2, i3, hfr, hy, β, h1, h2, h0⟩
   obtain ⟨hL1, hL2⟩ := hCL F hF hH (x₀ : F.Kˣ) x₀.2 hnsq L hfr hy hno
@@ -1832,7 +1838,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
         ∀ q, ((φ q).1 : ℝ) ≤ exp (log P.N ^ 2) ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
           ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
   obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
-  refine (stark_numeric cSt).mono fun P _ hP F hF hH => ?_
+  refine (stark_numeric hC cSt).mono fun P _ hP F hF hH => ?_
   exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
     (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
 
@@ -2019,7 +2025,7 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨cLP, hcLP, -, hLP⟩ := hC.landauPage
   have HH := (((lemma_5_1_3_step_Ich_upper hC).and (lemma_5_1_3_step_inert hC)).and
     ((lemma_5_1_3_step_stark hC).and (lemma_5_1_3_step_LP_numeric cLP hcLP))).and
-    (lemma_5_1_2_size.and lemma_5_1_3_step_numeric)
+    ((lemma_5_1_2_size hC).and lemma_5_1_3_step_numeric)
   refine HH.mono fun P _ hP => ?_
   obtain ⟨⟨⟨hup, hin⟩, ⟨hst, hZ3, hLPn⟩⟩, ⟨hsize, hnum⟩⟩ := hP
   intro F₁ F₂ h₁ h₂ hd₁ hd₂ hc hg₁ hg₂ n I₁ I₂
@@ -2039,7 +2045,7 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
       ∀ q, q ∉ Eexc F hF P.xch →
         3 * (kerSet F hF (F.Ich P.N P.xch) q).card ≤ 2 * (F.Ich P.N P.xch).card := by
     intro F hF hH
-    have hfin := (lemma_5_1_2 F hF).1
+    have hfin := (lemma_5_1_2 hC F hF).1
     refine ⟨hfin, hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi)), ?_, fun q hq =>
       kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩
     obtain ⟨φ, hinj, hφ⟩ := hst F hF hH
