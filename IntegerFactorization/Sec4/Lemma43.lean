@@ -6421,13 +6421,11 @@ theorem block_mem_of_between {s x : ℕ} (hs : s < P.nG) (h1 : P.blockStart s �
     (h2 : x < P.blockStart (s + 1)) : x ∈ P.block s := by
   have hn := P.nG_pos
   unfold blockStart at h1 h2
-  set k0 := (s * (P.G + 1) + P.nG - 1) / P.nG with hk0
-  set k1 := ((s + 1) * (P.G + 1) + P.nG - 1) / P.nG with hk1
   have hdm0 := Nat.div_add_mod (s * (P.G + 1) + P.nG - 1) P.nG
   have hml0 := Nat.mod_lt (s * (P.G + 1) + P.nG - 1) hn
-  rw [← hk0] at hdm0
   have hdm1 := Nat.div_mul_le_self ((s + 1) * (P.G + 1) + P.nG - 1) P.nG
-  rw [← hk1] at hdm1
+  generalize (s * (P.G + 1) + P.nG - 1) / P.nG = k0 at h1 hdm0
+  generalize ((s + 1) * (P.G + 1) + P.nG - 1) / P.nG = k1 at h2 hdm1
   have hA : s * (P.G + 1) ≤ k0 * P.nG := by rw [mul_comm k0]; omega
   have hk0x : k0 ≤ x - P.G := by omega
   have hk1x : (x - P.G) + 1 ≤ k1 := by omega
