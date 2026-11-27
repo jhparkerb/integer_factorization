@@ -2063,6 +2063,307 @@ theorem b442_prod_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 �
     nlinarith [mul_le_mul_of_nonneg_right h4 (exp_pos (m / 2)).le]
 
 
+/-- `w̃_{y,u}(n) = 0` if a prime `q > y` divides `n`. -/
+theorem b442_wt_eq_zero {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hdvd : (q : ℤ) ∣ n) :
+    wt y u n = 0 := by
+  unfold wt
+  split_ifs with hn
+  · have h0 : weight y u n.toNat = 0 := by
+      unfold weight
+      rw [Finset.card_eq_zero]
+      refine Finset.eq_empty_of_forall_notMem fun x hx => ?_
+      obtain ⟨h1, h2, h3⟩ := Weight.mem_reps.1 hx
+      have hdn : q ∣ n.toNat := by
+        have : (q : ℤ) ∣ (n.toNat : ℤ) := by rw [Int.toNat_of_nonneg hn.le]; exact hdvd
+        exact_mod_cast this
+      rw [← h3] at hdn
+      rcases (Nat.Prime.dvd_mul hq).1 hdn with h | h
+      · have hm := Weight.mem_ints.1 h1
+        have hpos : 0 < x.1 := by omega
+        have := Nat.le_of_dvd hpos h
+        omega
+      · obtain ⟨i, -, hi⟩ := (hq.prime.dvd_finsetProd_iff _).1 h
+        have hp := Weight.mem_primes.1 (h2 i)
+        have := (Nat.prime_dvd_prime_iff_eq hq hp.1).1 hi
+        omega
+    rw [h0]; simp
+  · rfl
+
+/-- `x² ≤ e^{x/200}` for `x ≥ 10⁶`. -/
+theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) := by
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / 400 := ⟨_, rfl⟩
+  have hy0 : 0 ≤ y := by rw [hy]; linarith
+  have hy250 : 2500 ≤ y := by rw [hy]; linarith
+  have h1 : y ^ 2 / 2 ≤ exp y := by nlinarith [quadratic_le_exp_of_nonneg hy0]
+  have h2 : (y ^ 2 / 2) * (y ^ 2 / 2) ≤ exp y * exp y :=
+    mul_le_mul h1 h1 (by positivity) (exp_pos y).le
+  have h3 : exp (x / 200) = exp y * exp y := by
+    rw [← exp_add]; congr 1; rw [hy]; ring
+  have h4 : x = 400 * y := by rw [hy]; ring
+  have h5 : 640000 ≤ y ^ 2 := by nlinarith
+  rw [h3, h4]
+  nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
+
+/-- **Box parameters, general shift** (`paper.txt:3083–3093`): for `‖sh v‖_∞ ≤ K W₀` on the box
+`[−W₀,W₀]^{n+1}`, `W₀ ≈ e^{−32ℓ²} W/((d+1)Λ₀ K)`, `Δ = K W₀`, `R_min = ⌊e^{−32ℓ²} W₀ aⁿ⌋`. -/
+theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
+    {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a) (hg : Int.gcd a b = 1) (ha750 : 750 ≤ a)
+    (hae : (a : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 4))
+    (n K : ℕ) (hn1 : 1 ≤ n) (hnd : n ≤ C.P.d) (hK1 : 1 ≤ K)
+    (hKe : (K : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 2))
+    (sh : (Fin (n + 1) → ℤ) → C.Vec)
+    (hsh : ∀ W₀ : ℕ, ∀ v ∈ boxZ n W₀, C.linf (sh v) ≤ K * W₀) :
+    ∃ W₀ Rmin : ℕ, C.BoxGeom n a (-b) W₀ Rmin (K * W₀) sh ∧
+      (K : ℝ) * W₀ ≤ C.P.W * exp (-32 * C.P.llN ^ 2) ∧
+      (C.P.W : ℝ) * exp (-32 * C.P.llN ^ 2) ≤
+        2 * (((C.P.d : ℝ) + 1) * C.P.Λ0) * K * W₀ ∧
+      ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ 34 * exp (Lambda13 (C.P.N : ℝ) / 200) ∧
+      exp (-32 * C.P.llN ^ 2) * W₀ * (a : ℝ) ^ n ≤ 2 * Rmin ∧
+      (∀ R : ℕ, R ≤ boxRn n a (-b) W₀ → (R : ℝ) ≤ 3 / 2 * W₀ * (a : ℝ) ^ n) := by
+  classical
+  obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hll := hL.loglog
+  have hlll := hL.lamloglog
+  have hW := Params.W_ge hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨hΛa, hΛb⟩ := abs_le.1 hP.Λ13h_near
+  have hUl : Ups (C.P.N : ℝ) * log (log (C.P.N : ℝ)) = Lambda13 (C.P.N : ℝ) :=
+    Ups_mul_loglog hL.one_lt_log
+  have hllN : C.P.llN = log (log (C.P.N : ℝ)) := rfl
+  set m := Lambda23 (C.P.N : ℝ) with hmdef
+  set l3 := Lambda13 (C.P.N : ℝ) with hl3def
+  set ℓ := log (log (C.P.N : ℝ)) with hℓdef
+  set U := Ups (C.P.N : ℝ) with hUdef
+  have hl3m : 10 ^ 6 * l3 ≤ m := by
+    rw [e2]; nlinarith [mul_nonneg (sub_nonneg.2 hU) (by linarith : (0 : ℝ) ≤ l3)]
+  have hsq : (10 : ℝ) ^ 4 ≤ (ℓ + 1) ^ 2 := by
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ ℓ + 1 - 100)
+      (by linarith : (0 : ℝ) ≤ ℓ + 1 + 100)]
+  have hl9 : (10 : ℝ) ^ 9 ≤ l3 := by nlinarith
+  have hℓ1 : ℓ ^ 2 ≤ (ℓ + 1) ^ 2 := by nlinarith
+  have hℓ2 : ℓ ^ 2 ≤ l3 / 10 ^ 5 := by linarith
+  have hℓ2m : 32 * ℓ ^ 2 ≤ m := by linarith
+  have hUl3 : U ≤ l3 := by nlinarith
+  have hdl : (C.P.d : ℝ) + 1 ≤ l3 := by linarith
+  have hdm : (C.P.d : ℝ) + 1 ≤ m := by linarith
+  have hnR : (n : ℝ) ≤ C.P.d := by exact_mod_cast hnd
+  have hΛ0 : (C.P.Λ0 : ℝ) ≤ 34 * l3 := by
+    have h1 : ((⌈32 * C.P.Λ13h⌉₊ : ℕ) : ℝ) < 32 * (C.P.Λ13h : ℝ) + 1 := by
+      have := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ 32 * C.P.Λ13h by
+        have : (0 : ℝ) ≤ 32 * (C.P.Λ13h : ℝ) := by linarith
+        exact_mod_cast this)
+      exact_mod_cast this
+    have h2 : (C.P.Λ0 : ℝ) = ((⌈32 * C.P.Λ13h⌉₊ : ℕ) : ℝ) := rfl
+    rw [h2]; linarith
+  have hΛ0pos : 1 ≤ C.P.Λ0 := by
+    unfold Params.Λ0
+    apply Nat.one_le_iff_ne_zero.2
+    have : 0 < ⌈32 * C.P.Λ13h⌉₊ := Nat.ceil_pos.2 (by
+      have : (0 : ℝ) < 32 * (C.P.Λ13h : ℝ) := by linarith
+      exact_mod_cast this)
+    omega
+  obtain ⟨T, hTdef⟩ : ∃ T : ℝ, T = ((C.P.d : ℝ) + 1) * C.P.Λ0 := ⟨_, rfl⟩
+  have hΛ0r : (1 : ℝ) ≤ C.P.Λ0 := by exact_mod_cast hΛ0pos
+  have hT1 : 1 ≤ T := by
+    rw [hTdef]
+    have h1 : (1 : ℝ) ≤ (C.P.d : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) C.P.d]
+    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r)]
+  have hTpos : 0 < T := by linarith
+  have hTle : T ≤ 34 * exp (l3 / 200) := by
+    have h1 := b442_sq_le_exp_div200 (show (10 : ℝ) ^ 6 ≤ l3 by linarith)
+    have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
+      mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith)
+    rw [hTdef]
+    nlinarith
+  have hK1r : (1 : ℝ) ≤ K := by exact_mod_cast hK1
+  have hKpos : (0 : ℝ) < K := by linarith
+  have hTK1 : 1 ≤ T * K := by nlinarith
+  have hTKpos : 0 < T * K := by linarith
+  have hTKne : T * (K : ℝ) ≠ 0 := hTKpos.ne'
+  have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
+  have he32 : exp (-32 * ℓ ^ 2) ≤ 1 / 8 :=
+    le_trans (b442_exp_negc_le (by norm_num) hll) (by norm_num)
+  have he32pos : 0 < exp (-32 * ℓ ^ 2) := exp_pos _
+  obtain ⟨V, hVdef⟩ : ∃ V : ℝ, V = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) / (T * K) := ⟨_, rfl⟩
+  have hV0 : 0 ≤ V := by
+    rw [hVdef]; exact div_nonneg (mul_nonneg hWpos.le he32pos.le) hTKpos.le
+  have hVT : V * (T * K) = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) := (eq_div_iff hTKne).1 hVdef
+  have hV7 : exp (7 * m) ≤ V := by
+    refine le_of_mul_le_mul_right ?_ hTKpos
+    rw [hVT]
+    have h1 : exp (7 * m) * (T * K) ≤ exp (7 * m + 33 + l3 / 200 + m / 2) := by
+      have h34 : 34 * exp (l3 / 200) ≤ exp 33 * exp (l3 / 200) :=
+        mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (33 : ℝ)]) (exp_pos _).le
+      have hTK : T * K ≤ (exp 33 * exp (l3 / 200)) * exp (m / 2) :=
+        mul_le_mul (hTle.trans h34) hKe hKpos.le (by positivity)
+      calc exp (7 * m) * (T * K) ≤ exp (7 * m) * ((exp 33 * exp (l3 / 200)) * exp (m / 2)) :=
+            mul_le_mul_of_nonneg_left hTK (exp_pos _).le
+        _ = exp (7 * m + 33 + l3 / 200 + m / 2) := by
+            rw [← exp_add, ← exp_add, ← exp_add]; congr 1; ring
+    have h2 : exp (7 * m + 33 + l3 / 200 + m / 2) ≤ exp (7.995 * m) * exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+    have h3 : exp (7.995 * m) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) :=
+      mul_le_mul_of_nonneg_right hW he32pos.le
+    linarith
+  have hexp7 : 7 * m + 1 ≤ exp (7 * m) := add_one_le_exp (7 * m)
+  have hV2 : 2 ≤ V := by linarith
+  obtain ⟨W₀, hW₀def⟩ : ∃ W₀ : ℕ, W₀ = ⌊V⌋₊ := ⟨_, rfl⟩
+  have hW₀le : (W₀ : ℝ) ≤ V := by rw [hW₀def]; exact Nat.floor_le hV0
+  have hW₀gt : V < (W₀ : ℝ) + 1 := by rw [hW₀def]; exact Nat.lt_floor_add_one V
+  have hW₀ge : V / 2 ≤ (W₀ : ℝ) := by linarith
+  have hW₀7 : exp (7 * m) / 2 ≤ (W₀ : ℝ) := by linarith
+  have hW₀pos : (0 : ℝ) < W₀ := by linarith
+  have hW₀1 : 1 ≤ W₀ := by
+    have : (1 : ℝ) ≤ W₀ := by linarith
+    exact_mod_cast this
+  -- `K W₀ ≤ W e^{−32ℓ²}`, `W e^{−32ℓ²} ≤ 2 T K W₀`
+  have hKW : (K : ℝ) * W₀ ≤ (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) := by
+    have h1 : (K : ℝ) ≤ T * K := by nlinarith
+    have h2 : (K : ℝ) * W₀ ≤ (T * K) * V :=
+      mul_le_mul h1 hW₀le hW₀pos.le hTKpos.le
+    nlinarith
+  have hWe : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ 2 * T * K * W₀ := by
+    rw [← hVT]
+    nlinarith [mul_le_mul_of_nonneg_right (show V ≤ 2 * (W₀ : ℝ) by linarith) hTKpos.le]
+  -- the point `a`
+  have ha0 : (0 : ℝ) < a := by
+    have : (0 : ℤ) < a := by omega
+    exact_mod_cast this
+  have hAd1 : (1 : ℝ) ≤ (a : ℝ) ^ n := by
+    have : (1 : ℝ) ≤ a := by
+      have : (1 : ℤ) ≤ a := by omega
+      exact_mod_cast this
+    exact one_le_pow₀ this
+  have hAdnn : (0 : ℝ) ≤ (a : ℝ) ^ n := by linarith
+  have hmax : max |a| |-b| = a := by
+    rw [abs_of_pos (by omega : (0 : ℤ) < a), abs_neg, abs_of_pos hb]
+    exact max_eq_left (by omega)
+  have hexpm : m + 1 ≤ exp m := add_one_le_exp m
+  have hd_exp : (n : ℝ) + 1 ≤ exp m := by linarith
+  have ha_exp : (a : ℝ) ≤ exp m := hae.trans (exp_le_exp.2 (by linarith))
+  have hda : 4 * (n : ℝ) * a ≤ V / 2 := by
+    have h1 : (n : ℝ) ≤ exp m := by linarith
+    have h3 : 4 * (n : ℝ) * a ≤ 4 * (exp m * exp m) := by
+      have := mul_le_mul h1 ha_exp ha0.le (exp_pos _).le
+      linarith
+    have h4 : 4 * (exp m * exp m) * 2 ≤ exp (7 * m) := by
+      have e1' : exp (7 * m) = exp m * exp m * exp (5 * m) := by
+        rw [← exp_add, ← exp_add]; congr 1; ring
+      have e2' : 8 ≤ exp (5 * m) := by have := add_one_le_exp (5 * m); linarith
+      rw [e1']
+      nlinarith [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
+    linarith
+  obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds n (by omega : (0 : ℤ) < a) hb h3 W₀
+  obtain ⟨x, hxdef⟩ : ∃ x : ℝ, x = exp (-32 * ℓ ^ 2) * W₀ * (a : ℝ) ^ n := ⟨_, rfl⟩
+  have hx0 : 0 ≤ x := by
+    rw [hxdef]; exact mul_nonneg (mul_nonneg he32pos.le hW₀pos.le) hAdnn
+  obtain ⟨Rmin, hRmindef⟩ : ∃ Rmin : ℕ, Rmin = ⌊x⌋₊ := ⟨_, rfl⟩
+  have hRle : (Rmin : ℝ) ≤ x := by rw [hRmindef]; exact Nat.floor_le hx0
+  have hRgt : x < (Rmin : ℝ) + 1 := by rw [hRmindef]; exact Nat.lt_floor_add_one x
+  have hxW : 2 ≤ exp (-32 * ℓ ^ 2) * (W₀ : ℝ) := by
+    have h1 : exp (-m) * (exp (7 * m) / 2) ≤ exp (-32 * ℓ ^ 2) * (W₀ : ℝ) :=
+      mul_le_mul (exp_le_exp.2 (by linarith)) hW₀7 (by positivity) (exp_pos _).le
+    have h2 : exp (-m) * exp (7 * m) = exp (6 * m) := by
+      rw [← exp_add]; congr 1; ring
+    have h3 := add_one_le_exp (6 * m)
+    nlinarith
+  have hx2 : 2 ≤ x := by
+    rw [hxdef]
+    nlinarith [mul_le_mul hxW hAd1 zero_le_one (by linarith : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
+  have hxle : x ≤ (W₀ : ℝ) * (a : ℝ) ^ n := by
+    rw [hxdef]
+    have h1 : exp (-32 * ℓ ^ 2) ≤ 1 := by linarith
+    nlinarith [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
+  have hRmin1 : 1 ≤ Rmin := by
+    rw [hRmindef]; exact Nat.le_floor (by push_cast; linarith)
+  have hRminRn : Rmin ≤ boxRn n a (-b) W₀ := by
+    have : (Rmin : ℝ) ≤ (boxRn n a (-b) W₀ : ℝ) := by linarith
+    exact_mod_cast this
+  have h4da : 4 * (n : ℤ) * max |a| |-b| ≤ (W₀ : ℤ) := by
+    rw [hmax]
+    have : 4 * (n : ℝ) * a ≤ W₀ := by linarith
+    exact_mod_cast this
+  have hη : boxEta n a (-b) W₀ ≤ 2 * exp (-3 * m) := by
+    unfold boxEta
+    rw [hmax, div_le_iff₀ hW₀pos]
+    have h9 : (9 : ℝ) ≤ exp m := by linarith
+    have h1' : (n : ℝ) ≤ exp m := by linarith
+    have hA : 9 * (n : ℝ) ≤ exp m * exp m :=
+      mul_le_mul h9 h1' (Nat.cast_nonneg _) (exp_pos m).le
+    have hB : 9 * (n : ℝ) * ((n : ℝ) + 1) ≤ exp m * exp m * exp m :=
+      mul_le_mul hA hd_exp (by positivity) (by positivity)
+    have hC : 9 * (n : ℝ) * ((n : ℝ) + 1) * a ≤ exp m * exp m * exp m * exp m :=
+      mul_le_mul hB ha_exp ha0.le (by positivity)
+    have hexp4 : exp m * exp m * exp m * exp m = exp (-3 * m) * exp (7 * m) := by
+      rw [← exp_add, ← exp_add, ← exp_add, ← exp_add]; congr 1; ring
+    nlinarith [mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
+  have hρ : boxRho n a (-b) W₀ Rmin ≤ exp (-32 * ℓ ^ 2) + exp (-7 * m) := by
+    unfold boxRho
+    rw [hmax, div_le_iff₀ (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hW₀pos) (pow_pos ha0 _))]
+    have h2W : exp (7 * m) ≤ 2 * (W₀ : ℝ) := by linarith
+    have h1 : exp (7 * m) ≤ 2 * (W₀ : ℝ) * (a : ℝ) ^ n := by
+      nlinarith [mul_le_mul_of_nonneg_left hAd1 (by linarith : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
+    have hone : 1 ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ n) := by
+      calc (1 : ℝ) = exp (-7 * m) * exp (7 * m) := by
+            rw [← exp_add, show -7 * m + 7 * m = 0 by ring, exp_zero]
+        _ ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ n) :=
+            mul_le_mul_of_nonneg_left h1 (exp_pos _).le
+    rw [hxdef] at hRle
+    nlinarith [hRle, hone]
+  have h12 : 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
+    have h1 : 12 * exp (-3 * m) ≤ exp 12 * exp (-3 * m) :=
+      mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (12 : ℝ)]) (exp_pos _).le
+    have h2 : exp 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+    linarith
+  have h7m : exp (-7 * m) ≤ exp (-3 * m) := exp_le_exp.2 (by linarith)
+  have h30 : 2 * exp (-32 * ℓ ^ 2) ≤ exp (-30 * ℓ ^ 2) := by
+    have e1' : exp (-30 * ℓ ^ 2) = exp (2 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    have e2' : 2 ≤ exp (2 * ℓ ^ 2) := by
+      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith
+    rw [e1']
+    nlinarith [mul_le_mul_of_nonneg_right e2' he32pos.le]
+  have hbox : C.BoxGeom n a (-b) W₀ Rmin (K * W₀) sh := by
+    unfold PolyCtx.BoxGeom
+    refine ⟨hn1, by omega, by omega, ?_, h4da, hRmin1, hRminRn, ?_, ?_, ?_⟩
+    · rw [Int.gcd_neg]; exact hg
+    · unfold PolyCtx.BoxOK
+      refine ⟨hsh W₀, Nat.mul_pos (by omega) (by omega), ?_, ?_⟩
+      · have : (8 : ℝ) * ((K : ℝ) * W₀) ≤ C.P.W := by
+          nlinarith [mul_le_mul_of_nonneg_left he32 hWpos.le]
+        exact_mod_cast this
+      · rw [hllN, div_le_iff₀ hWpos, ← hTdef]
+        push_cast
+        have h2 : exp (-32 * ℓ ^ 2) ≤ exp (-31 * ℓ ^ 2) :=
+          exp_le_exp.2 (by nlinarith [sq_nonneg ℓ])
+        have h3 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-31 * ℓ ^ 2) :=
+          mul_le_mul_of_nonneg_left h2 hWpos.le
+        have h1 : T * ((K : ℝ) * W₀) ≤ (T * K) * V := by
+          have := mul_le_mul_of_nonneg_left hW₀le hTKpos.le
+          nlinarith
+        nlinarith [h1, h3, hVT]
+    · rw [hllN]
+      nlinarith [hη, hρ, h12, h7m, h30]
+    · have hL52 : L13 C.P.N (-5 / 2) = exp (-5 / 2 * l3) := rfl
+      rw [hL52]
+      have h1 : 2 * exp (-3 * m) ≤ exp (1 + -3 * m) := by
+        rw [exp_add]
+        exact mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (1 : ℝ)]) (exp_pos _).le
+      have h2 : exp (1 + -3 * m) ≤ exp (-5 / 2 * l3) := exp_le_exp.2 (by linarith)
+      linarith
+  refine ⟨W₀, Rmin, hbox, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hllN]; exact hKW
+  · rw [hllN]; rw [hTdef] at hWe; exact hWe
+  · rw [← hTdef]; exact hTle
+  · rw [hllN]; rw [hxdef] at hx2 hRgt; linarith
+  · intro R hR
+    have hRR : (R : ℝ) ≤ (boxRn n a (-b) W₀ : ℝ) := by exact_mod_cast hR
+    nlinarith [hRn2, hRR]
+
+
 /-! #### Sorried geometric inputs (paper `3083–3128`): box directions, windows and AP parameters -/
 
 /-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
