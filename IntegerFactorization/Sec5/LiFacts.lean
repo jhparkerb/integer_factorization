@@ -87,7 +87,7 @@ theorem sqrt_le_mul {x δ : ℝ} (hδ : 0 < δ) (hx : 16 ≤ x) (hL : 4 / δ ≤
   rw [h3, div_le_iff₀ hδ] at this
   linarith
 
-theorem Li_ge_aux {x δ : ℝ} (hδ : 0 < δ) (hx : 16 ≤ x) (hs : √x ≤ δ * x) :
+theorem Li_ge_aux {x δ : ℝ} (_hδ : 0 < δ) (hx : 16 ≤ x) (hs : √x ≤ δ * x) :
     (1 - δ) * (x / log x) ≤ Li x := by
   have hx0 : 0 < x := by linarith
   have hL : 0 < log x := log_pos (by linarith)

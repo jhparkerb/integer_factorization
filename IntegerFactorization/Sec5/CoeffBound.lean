@@ -66,7 +66,7 @@ distinct nodes `v σ` (roots of the monic `f = ∏ (X − v σ)`) values with
 `‖β(v σ)‖ ≤ W ‖f′(v σ)‖`, and `‖v σ‖ ≤ T`, then `‖β_j‖ ≤ n W (1 + T)^{n−1}`. -/
 theorem lagrange_coeff_bound {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι → ℂ)
     (hv : Function.Injective v) (f β : ℂ[X]) (hf : f = Lagrange.nodal univ v)
-    (hβ : β.degree < Fintype.card ι) (W T : ℝ) (hW0 : 0 ≤ W) (hT0 : 0 ≤ T)
+    (hβ : β.degree < Fintype.card ι) (W T : ℝ) (hW0 : 0 ≤ W) (_hT0 : 0 ≤ T)
     (hT : ∀ σ, ‖v σ‖ ≤ T)
     (hW : ∀ σ, ‖eval (v σ) β‖ ≤ W * ‖eval (v σ) (derivative f)‖) (j : ℕ) :
     ‖β.coeff j‖ ≤ Fintype.card ι * W * (1 + T) ^ (Fintype.card ι - 1) := by
@@ -110,7 +110,7 @@ theorem cb_ftil_degree : F.ftil.degree = F.d := by
 theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
     F.ftil.coeff i = F.c i * F.cd ^ (F.d - 1 - i) := by
   unfold FormField.ftil
-  rw [coeff_add, coeff_X_pow, if_neg (by omega), zero_add, finsetSum_coeff]
+  rw [coeff_add, coeff_X_pow, ite_eq_right (by omega), zero_add, finsetSum_coeff]
   simp only [coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq]
   simp [hi]
@@ -156,7 +156,7 @@ theorem cb_nodal (hF : F.Hyp) :
   refine Polynomial.eq_of_degree_sub_lt_of_eval_finset_eq
     (s := Finset.univ.image (fun σ : F.K →+* ℂ => σ (F.θ : F.K))) ?_ ?_
   · rw [himg]
-    have := degree_sub_lt (p := F.ftil.map (Int.castRingHom ℂ))
+    have := degree_sub_lt_left (p := F.ftil.map (Int.castRingHom ℂ))
       (q := Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K)))
       (by rw [hdeg, Lagrange.degree_nodal, hcard]) hm.ne_zero
       (by rw [hm.leadingCoeff, hn.leadingCoeff])
@@ -197,12 +197,12 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
       ((((2 * M) ^ F.d : ℕ)) : NNReal) + 1 := by
     unfold cauchyBound
     rw [hm.leadingCoeff]
-    simp only [nnnorm_one, div_one, hnd]
+    simp only [nnNorm_one, div_one, hnd]
     gcongr
     refine Finset.sup_le fun i hi => ?_
     rw [Finset.mem_range] at hi
     rw [coeff_map, ← NNReal.coe_le_coe]
-    simp only [coe_nnnorm, eq_intCast, Complex.norm_intCast, NNReal.coe_natCast]
+    simp only [coe_nnNorm, eq_intCast, Complex.norm_intCast, NNReal.coe_natCast]
     have := F.cb_coeff_abs_le hM hc hi
     have h2 : ((|F.ftil.coeff i| : ℤ) : ℝ) ≤ (((2 * (M : ℤ)) ^ F.d : ℤ) : ℝ) := by
       exact_mod_cast this
@@ -210,7 +210,7 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
     simpa using h2
   have h3 := lt_of_lt_of_le hlt hcb
   rw [← NNReal.coe_lt_coe] at h3
-  simp only [coe_nnnorm, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at h3
+  simp only [coe_nnNorm, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at h3
   push_cast at h3
   linarith only [h3]
 
