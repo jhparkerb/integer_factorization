@@ -1203,8 +1203,10 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     rw [hs, show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq1
   have hqs : (q : ℝ) = s ^ 2 := by rw [hs, Real.sq_sqrt hq0.le]
   have hs0 : 0 < s := by linarith
-  have hElo' : K * s / 2 - 1 ≤ P.Efun q := by rw [hK, hs]; exact hElo
   have hKs : 4 ≤ K * s := by nlinarith only [hK16, hs1]
+  have hElo' : K * s / 2 - 1 ≤ P.Efun q := by
+    have h8 : 8 * (K * s / 2 - 1) ≤ (P.Efun q : ℝ) := by rw [hK, hs]; exact hElo
+    linarith
   have hEK : K * s / 4 ≤ (P.Efun q : ℝ) := by linarith
   have hErpos : (0 : ℝ) < P.Efun q := by linarith
   have hS0 : (0 : ℝ) < P.Sskew := by linarith
@@ -1985,7 +1987,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
 /-- **L3.6(3), core**: the proof of L3.5(4)(b) with an excluded set `S` of primes `p ∈ (B, y₁]`
 (the paper's proof of (3), Cases (A) and (B), final line): the average of `w̃` over the `t` with a
 prime of `S` dividing `z₀ + m_AP t` is at most
-`(3(u'+1) ln y₁)^{u'} · 80 u₀ (2 ln y₁)^{3/2} · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
+`(3(u'+1) ln y₁)^{u'} · 80 u₀^{3/2} (2 ln y₁) · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
 (eventually larger) polylogarithmic factor `(ln N)³`. -/
 theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (y₁ u₀ : ℕ) (S : Finset ℕ) (z₀ R mAP u' : ℕ), P.Admissible y₁ u₀ →

@@ -65,7 +65,7 @@ structure Params where
   Yfun : ℕ → ℕ
   /-- The tuned grid `y_{k,ℓ} = ⌊Ê_{k,ℓ}⌋`, `Ê_{k,ℓ} ≈ Y_k exp(−ℓ/(10 u_cap))`. -/
   ygrid : ℕ → ℕ → ℕ
-  /-- `E_q = ⌈Ê⌉`, `Ê ≈ (1/8)√q exp(η₀ Λ̂_{1/3})`. -/
+  /-- `E_q = 8⌈(1/8)√q exp(η₀ Λ̂_{1/3})⌉` (a multiple of `8`; see `Spec.E_win`). -/
   Efun : ℕ → ℕ
   Sskew : ℕ
   Mbins : ℕ
@@ -175,7 +175,8 @@ structure Spec : Prop where
   ygrid_win : ∀ k ℓ, 2 ≤ k → k ≤ P.J → ℓ ≤ P.Lgrid →
     (P.ygrid k ℓ : ℝ) ∈ expWin P.Plog (log (P.Y k) - ℓ / (10 * P.ucap))
   E_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 →
-    (P.Efun q : ℝ) ∈ expWin P.Plog (log (sqrt q / 8) + 2 * P.Λ13h)
+    ∃ m : ℕ, P.Efun q = 8 * m ∧
+      (m : ℝ) ∈ expWin P.Plog (log (sqrt q / 8) + 2 * P.Λ13h)
   Sskew_win : (P.Sskew : ℝ) ∈ expWin P.Plog (P.Λ13h / 2)
   Mbins_win : (P.Mbins : ℝ) ∈ expWin P.Plog (19 / 100 * P.Λ13h)
   Mwed_win : (P.Mwed : ℝ) ∈ expWin P.Plog (45 * P.L2h ^ 2)

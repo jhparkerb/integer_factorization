@@ -176,6 +176,31 @@ theorem Spec.lnh_nat' (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
 
 theorem Q0_le_N : P.Q0 ≤ P.N := Nat.findGreatest_le _
 
+/-- `E_q = 8m` with `m` in the window of `(1/8) √q e^{2Λ̂}`: `E_q` is between `√q e^{2Λ̂}/32` and
+`(5/2) √q e^{2Λ̂}` (for `q > B` and `Λ̂ ≥ 1`). -/
+theorem E_sqrt_bounds (hP : P.Spec) (hL1 : 1 ≤ (P.Λ13h : ℝ)) {q : ℕ} (hBq : P.B < q)
+    (hqQ : q ≤ P.Q0) :
+    sqrt (q : ℝ) * exp (2 * (P.Λ13h : ℝ)) / 32 ≤ P.Efun q ∧
+      (P.Efun q : ℝ) ≤ 5 / 2 * (sqrt (q : ℝ) * exp (2 * (P.Λ13h : ℝ))) := by
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le _) hBq
+  obtain ⟨m, hm, hmw⟩ := hP.E_win q hBq hqQ
+  obtain ⟨h1, h2⟩ := expWin_bounds hmw
+  rw [exp_add, exp_log (by positivity)] at h1 h2
+  have hX : 3 ≤ exp (2 * (P.Λ13h : ℝ)) := by linarith [add_one_le_exp (2 * (P.Λ13h : ℝ))]
+  have hB := (expWin_bounds hP.B_win).1
+  have h18 : exp (18 * (P.Λ13h : ℝ)) = exp (2 * (P.Λ13h : ℝ)) ^ 9 := by
+    rw [← exp_nat_mul]; ring_nf
+  have h39 : (3 : ℝ) ^ 9 ≤ exp (2 * (P.Λ13h : ℝ)) ^ 9 := pow_le_pow_left₀ (by norm_num) hX 9
+  have hBq' : (P.B : ℝ) + 1 ≤ q := by exact_mod_cast hBq
+  have hq81 : (81 : ℝ) ≤ q := by norm_num at h39; linarith
+  have hs9 : 9 ≤ sqrt (q : ℝ) := by
+    rw [show (9 : ℝ) = sqrt 81 by rw [show (81 : ℝ) = 9 ^ 2 by norm_num, sqrt_sq (by norm_num)]]
+    exact sqrt_le_sqrt hq81
+  have hsX : 27 ≤ sqrt (q : ℝ) * exp (2 * (P.Λ13h : ℝ)) := by nlinarith
+  have hE : (P.Efun q : ℝ) = 8 * m := by rw [hm]; push_cast; ring
+  rw [hE]
+  constructor <;> nlinarith
+
 section Scales
 variable (hP : P.Spec) (hL : LargeN P.N)
 include hP hL
@@ -483,24 +508,31 @@ theorem E_le {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
   -- `s ≥ e^{9 l₃ − 10}`
   have hs : exp (9 * l3 - 10) ≤ s := by
     rw [← exp_log hs0]; exact exp_le_exp.2 (by rw [hlogs]; linarith)
-  have hE := (expWin_bounds (hP.E_win q hBq hqQ)).2
-  rw [exp_add, exp_log (by positivity)] at hE
+  have hE : (P.Efun q : ℝ) ≤ 8 * (2 * (s / 8 * exp (2 * (P.Λ13h : ℝ))) + 1) := by
+    obtain ⟨m, hm, hmw⟩ := hP.E_win q hBq hqQ
+    have hE := (expWin_bounds hmw).2
+    rw [exp_add, exp_log (by positivity)] at hE
+    have : (P.Efun q : ℝ) = 8 * m := by rw [hm]; push_cast; ring
+    rw [this]; linarith
   have hA : exp (2 * (P.Λ13h : ℝ)) ≤ exp (2 * l3 + 2) := exp_le_exp.2 (by linarith)
   have hA4 : (4 : ℝ) ≤ exp (2 * l3 + 2) := by
     have := add_one_le_exp (2 * l3 + 2); linarith
-  have hkey : exp (2 * l3 + 2) / 4 + 1 ≤ exp (2.1 * l3 - 10) := by
-    have h1 : exp (2 * l3 + 2) * exp 1 ≤ exp (2.1 * l3 - 10) := by
+  have hkey : exp (2 * l3 + 2) * 2 + 8 ≤ exp (2.1 * l3 - 10) := by
+    have h1 : exp (2 * l3 + 2) * exp 2 ≤ exp (2.1 * l3 - 10) := by
       rw [← exp_add]; exact exp_le_exp.2 (by linarith)
-    have h2 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    have h2 : (4 : ℝ) ≤ exp 2 := by
+      have h3 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+      nlinarith
     nlinarith
   have hsplit : exp (2.1 * l3 - 10) * exp (6.9 * l3) = exp (9 * l3 - 10) := by
     rw [← exp_add]; ring_nf
   unfold L13
   rw [le_div_iff₀ (exp_pos _)]
   calc (P.Efun q : ℝ) * exp (6.9 * l3)
-      ≤ (2 * (s / 8 * exp (2 * (P.Λ13h : ℝ))) + 1) * exp (6.9 * l3) :=
+      ≤ (8 * (2 * (s / 8 * exp (2 * (P.Λ13h : ℝ))) + 1)) * exp (6.9 * l3) :=
         mul_le_mul_of_nonneg_right hE (exp_pos _).le
-    _ ≤ (s * (exp (2 * l3 + 2) / 4 + 1)) * exp (6.9 * l3) := by
+    _ ≤ (s * (exp (2 * l3 + 2) * 2 + 8)) * exp (6.9 * l3) := by
         apply mul_le_mul_of_nonneg_right _ (exp_pos _).le
         have : 1 ≤ s := le_trans (one_le_exp (by linarith)) hs
         nlinarith
@@ -584,20 +616,28 @@ theorem bucket_of_le_ycap {j p : ℕ} (hBp : P.B < p) (hp : p ≤ P.ycap j) :
 
 /-! ### Descent chains -/
 
-/-- Two-sided bound for `E_q`, with `K = e^{2Λ̂_{1/3}}/8`. -/
+/-- Two-sided bound for `E_q = 8 ⌈K √q⌉`-ish, with `K = e^{2Λ̂_{1/3}}/8`: `E_q` is within the
+window of `8 · (K √q)`. -/
 theorem E_two_sided {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
-    exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q / 2 - 1 ≤ P.Efun q ∧
-      (P.Efun q : ℝ) ≤ 2 * (exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q) + 1 := by
+    8 * (exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q / 2 - 1) ≤ P.Efun q ∧
+      (P.Efun q : ℝ) ≤ 8 * (2 * (exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q) + 1) := by
   obtain ⟨-, -, hB0⟩ := B_log hP hL
   have hq0 : (0 : ℝ) < q := lt_trans hB0 (by exact_mod_cast hBq)
-  have h := expWin_bounds (hP.E_win q hBq hqQ)
+  obtain ⟨m, hm, h⟩ := hP.E_win q hBq hqQ
+  have h := expWin_bounds h
   rw [exp_add, exp_log (by positivity)] at h
   obtain ⟨h1, h2⟩ := h
+  have hE : (P.Efun q : ℝ) = 8 * m := by rw [hm]; push_cast; ring
+  rw [hE]
   constructor
-  · calc _ = sqrt q / 8 * exp (2 * (P.Λ13h : ℝ)) / 2 - 1 := by ring
-      _ ≤ _ := h1
-  · calc (P.Efun q : ℝ) ≤ 2 * (sqrt q / 8 * exp (2 * (P.Λ13h : ℝ))) + 1 := h2
-      _ = _ := by ring
+  · have : exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q / 2 - 1 ≤ m := by
+      calc _ = sqrt q / 8 * exp (2 * (P.Λ13h : ℝ)) / 2 - 1 := by ring
+        _ ≤ _ := h1
+    linarith
+  · have : (m : ℝ) ≤ 2 * (exp (2 * (P.Λ13h : ℝ)) / 8 * sqrt q) + 1 := by
+      calc (m : ℝ) ≤ 2 * (sqrt q / 8 * exp (2 * (P.Λ13h : ℝ))) + 1 := h2
+        _ = _ := by ring
+    linarith
 
 theorem K_ge : (16 : ℝ) ≤ exp (2 * (P.Λ13h : ℝ)) / 8 := by
   have hΛ := abs_le.1 hP.Λ13h_near
@@ -697,16 +737,16 @@ theorem chain_term {t j p : ℕ} (hj : j < P.J) (hjt : 2 * t ≤ j) (hq : P.InBu
   have hE0 : (0 : ℝ) < P.Efun p := by exact_mod_cast h0
   have hK0 : 0 < K := by linarith
   have hKs : 1 ≤ K * sqrt (p : ℝ) := by nlinarith
-  have h6 : 2 * (P.Efun p : ℝ) ≤ 6 * (K * sqrt (p : ℝ)) := by linarith
+  have h6 : 2 * (P.Efun p : ℝ) ≤ 6 * (8 * (K * sqrt (p : ℝ))) := by linarith
   have hlog := log_le_log (by positivity) h6
-  have hsplit : log (6 * (K * sqrt (p : ℝ))) = log 6 + log K + log (p : ℝ) / 2 := by
-    rw [log_mul (by norm_num) (by positivity), log_mul hK0.ne' (by positivity),
-      log_sqrt hq0.le]; ring
+  have hsplit : log (6 * (8 * (K * sqrt (p : ℝ)))) =
+      log 6 + (log 8 + log K) + log (p : ℝ) / 2 := by
+    rw [log_mul (by norm_num) (by positivity), log_mul (by norm_num) (by positivity),
+      log_mul hK0.ne' (by positivity), log_sqrt hq0.le]; ring
   rw [hsplit] at hlog
-  have hlK : log K ≤ 2 * Lambda13 (P.N : ℝ) + 2 := by
+  have hlK : log 8 + log K ≤ 2 * Lambda13 (P.N : ℝ) + 2 := by
     simp only [K]
     rw [log_div (exp_pos _).ne' (by norm_num), log_exp]
-    have := log_nonneg (show (1 : ℝ) ≤ 8 by norm_num)
     linarith
   have hl6 : log (6 : ℝ) ≤ 2 := by
     rw [log_le_iff_le_exp (by norm_num)]

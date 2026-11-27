@@ -41,8 +41,8 @@ theorem lemma_5_2_alg : ∃ (sq : Prog) (K : ℝ), ∀ (F : FormField) (hF : F.H
     Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
     ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧
       (ab ν).2 ≤ N ∧ Int.gcd (ab ν).1 (ab ν).2 = 1) →
-    let Bbit : ℕ := ⌈4 * (F.d : ℝ) ^ 3 * logb 2 (2 * F.d * M) + m * logb 2 (2 * N) +
-      F.d * logb 2 (2 * M)⌉₊
+    let Bbit : ℕ := ⌈4 * (F.d : ℝ) ^ 3 * logb 2 (2 * F.d * M) +
+      m * (logb 2 (2 * N) + F.d * logb 2 (2 * M))⌉₊
     let x : List ℤ := (N : ℤ) :: (M : ℤ) :: F.input ++ (List.ofFn ab).flatMap fun p => [p.1, p.2]
     ∀ ω, ∃ r, sq.run x ω = some r ∧
       (r.time : ℝ) ≤ K * F.d ^ 3 * Bbit ^ 2 + K ∧ (r.space : ℝ) ≤ K * F.d ^ 2 * Bbit + K ∧

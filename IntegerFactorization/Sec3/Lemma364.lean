@@ -214,16 +214,15 @@ theorem five_Efun_sq_lt (hP : P.Spec) (hL1 : 1 ≤ (P.Λ13h : ℝ)) {q m : ℕ} 
     5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ) := by
   set L := (P.Λ13h : ℝ) with hLdef
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).2
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hE := (Params.E_sqrt_bounds hP hL1 hBq hqQ).2
   have hsq2 : sqrt (q : ℝ) ^ 2 = q := sq_sqrt hq0.le
   have hE0 : (0 : ℝ) ≤ P.Efun q := by positivity
   have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 2 * (q * exp (4 * L) / 16) + 2 := by
+  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 25 / 4 * (q * exp (4 * L)) := by
     have := pow_le_pow_left₀ hE0 hE 2
-    nlinarith [sq_nonneg (sqrt q / 8 * exp (2 * L) * 2 - 1)]
+    calc _ ≤ (5 / 2 * (sqrt (q : ℝ) * exp (2 * L))) ^ 2 := this
+      _ = 25 / 4 * (sqrt (q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+      _ = _ := by rw [hsq2, he4]
   have h1 : (1 : ℝ) ≤ q * exp (4 * L) := by
     have : (1 : ℝ) ≤ q := by exact_mod_cast hq.one_lt.le
     nlinarith [one_le_exp (show 0 ≤ 4 * L by linarith)]
@@ -319,16 +318,13 @@ theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime �
   set E := (P.Efun q : ℝ)
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   -- `E ≥ √q e^{2L}/32`
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).1
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hE' : sqrt q * exp (2 * L) / 32 ≤ E :=
+    (Params.E_sqrt_bounds hP (by linarith) hBq hqQ).1
   have hsq1 : 1 ≤ sqrt (q : ℝ) := by
     rw [show (1 : ℝ) = sqrt 1 by simp]
     exact sqrt_le_sqrt (by exact_mod_cast hqp.one_lt.le)
   have he2 : 32 ≤ exp (2 * L) := by
     linarith [add_one_le_exp (2 * L)]
-  have hE' : sqrt q * exp (2 * L) / 32 ≤ E := by nlinarith
   have hEsq : q * exp (4 * L) / 1024 ≤ E ^ 2 := by
     have h0 : 0 ≤ sqrt q * exp (2 * L) / 32 := by positivity
     have := pow_le_pow_left₀ h0 hE' 2
@@ -394,11 +390,8 @@ theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g�
     exact ⟨⟨hBq, hqQ⟩, hqp, Or.inl h⟩
   -- size: `5E² < 32 q p` for every prime `p > B`
   have hq0 : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
-  have hE := (Params.expWin_bounds (hP.E_win D.q hBq hqQ)).2
+  have hE := (Params.E_sqrt_bounds hP hL1 hBq hqQ).2
   have hBw := (Params.expWin_bounds hP.B_win).1
-  have hsq : exp (log (sqrt D.q / 8) + 2 * L) = sqrt D.q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
   have hbig : ∀ p : ℕ, P.B < p → 5 * (P.Efun D.q : ℤ) ^ 2 < 32 * (D.q * p : ℕ) := by
     intro p hp
     have hpB : (P.B : ℝ) + 1 ≤ p := by exact_mod_cast hp
@@ -412,9 +405,11 @@ theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g�
     have hsq2 : sqrt (D.q : ℝ) ^ 2 = D.q := sq_sqrt hq0.le
     have hE0 : (0 : ℝ) ≤ P.Efun D.q := by positivity
     have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-    have hEsq : ((P.Efun D.q : ℝ)) ^ 2 ≤ 2 * (D.q * exp (4 * L) / 16) + 2 := by
+    have hEsq : ((P.Efun D.q : ℝ)) ^ 2 ≤ 25 / 4 * (D.q * exp (4 * L)) := by
       have := pow_le_pow_left₀ hE0 hE 2
-      nlinarith [sq_nonneg (sqrt D.q / 8 * exp (2 * L) * 2 - 1)]
+      calc _ ≤ (5 / 2 * (sqrt (D.q : ℝ) * exp (2 * L))) ^ 2 := this
+        _ = 25 / 4 * (sqrt (D.q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+        _ = _ := by rw [hsq2, he4]
     have h1 : (1 : ℝ) ≤ D.q * exp (4 * L) := by
       have : (1 : ℝ) ≤ D.q := by exact_mod_cast hqp.one_lt.le
       nlinarith [one_le_exp (show 0 ≤ 4 * L by linarith)]
@@ -3750,7 +3745,7 @@ theorem Params.cross_div_q_le : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.
     ∀ w ∈ P.latBoxPrim q rq, ∀ w' ∈ P.latBoxPrim q rq,
       (((w'.2 * w.1 - w.2 * w'.1).natAbs / q : ℕ) : ℝ) ≤ L13 P.N 4.01 := by
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_Lambda13_ge 1,
+  filter_upwards [eventually_Lambda13_ge 2,
     eventually_const_mul_L13_le (exp 4) (a := 4) (b := 4.01) (by norm_num)]
     with N hΛ hK P hPN hP
   subst hPN
@@ -3767,16 +3762,16 @@ theorem Params.cross_div_q_le : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.
   push_cast at hc1
   -- `E² ≤ q e^{4Λ̂}/8 + 2`
   set L := (P.Λ13h : ℝ) with hLdef
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).2
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hLg1 : 1 ≤ L := by linarith
+  have hE := (Params.E_sqrt_bounds hP hLg1 hBq hqQ).2
   have hsq2 : sqrt (q : ℝ) ^ 2 = q := sq_sqrt hq0.le
   have hE0 : (0 : ℝ) ≤ P.Efun q := by positivity
   have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 2 * (q * exp (4 * L) / 16) + 2 := by
+  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 25 / 4 * (q * exp (4 * L)) := by
     have := pow_le_pow_left₀ hE0 hE 2
-    nlinarith [sq_nonneg (sqrt q / 8 * exp (2 * L) * 2 - 1)]
+    calc _ ≤ (5 / 2 * (sqrt (q : ℝ) * exp (2 * L))) ^ 2 := this
+      _ = 25 / 4 * (sqrt (q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+      _ = _ := by rw [hsq2, he4]
   have hL4 : exp (4 * L) ≤ exp 4 * L13 P.N 4 := by
     unfold L13; rw [← exp_add, exp_le_exp]; linarith
   have hL1 : 1 ≤ L13 P.N 4 := one_le_exp (by linarith)
