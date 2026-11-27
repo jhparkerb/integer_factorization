@@ -6025,7 +6025,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     have h1 : ε * exp (36 * Lambda13 (P.N : ℝ) - 40) ≤ ε * ((q : ℝ) * q) :=
       mul_le_mul_of_nonneg_left hq2e hε0.le
     have h2 : exp 1 ≤ exp (-27 * P.llN ^ 2 + (36 * Lambda13 (P.N : ℝ) - 40)) :=
-      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', hL.loglog])
+      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN, hlam2', (show (105 : ℝ) ≤ P.llN from hL.loglog)])
     rw [exp_add] at h2
     have h3 := add_one_le_exp (1 : ℝ)
     rw [← hε] at h2
