@@ -275,3 +275,19 @@
   inline `if`s; otherwise `split_ifs` splits the wrong conditions and elaboration times out.
 * `EvParams` facts needing the parameter ladder: `EvParams.of_eventually` +
   `filter_upwards [eventually_LargeN] with N hL P hPN hP` (see `Params.rootPrimes_gt_B`).
+
+## Sonnet drafts: Step 4 length bookkeeping (all UNBUILT, never compiled)
+* **Model bugs fixed**: (1) `Setup.Good` now includes `σ.chι j ∈ IchV` (else `CertOK` is about junk
+  characters and `finish_cand` is false); (2) `coin p` has no `true` atom of mass `0` (the collector
+  `Blind.ofDist`/`FinishSpec` quantifies over all atoms, including zero-weight ones, so accepted
+  relations need not satisfy the weight-positivity invariants otherwise). `valid_coin`,
+  `coin_map_prob` adapted.
+* New files: `Sec6/TreeInvBase.lean` (`OkAll`/`TAcc` combinators moved out of `Step3.lean`),
+  `Sec6/TreeBal.lean` (`EntryOK`, `NodePost`, `TreePost`: parity balance of `lv_s(p,t,a)` along
+  `AlgNode`/`DescentTree`, `inv_algNode2`, `inv_descentTree2`, `inv_trialLaw2`, core arithmetic
+  `bal_core`/`bal_root`), `Sec6/IdealPar.lean` (ideal-level parity of `l_𝔭(Γ)` via `lemma_5_1_1`).
+* `Step3.lean`: `step_6_3_finish_cand` assembled; `finish_bookkeeping` = `finish_VA` (proved from the
+  above) + `finish_char` (proved from `lemma_5_1_3_char`). Remaining sorry: `step_6_3_xch_bounds`
+  (`Q₀ < x_ch/2`, `2M < x_ch/2`; asymptotics on the windows of `K_ch`, `Q₀`, `M`).
+* Upstream sorries still used: `lemma_5_1_1` (`len_pOf`), `lemma_5_1_3_char`, `VA'_card_bound`,
+  `prop_2_5_1`.
