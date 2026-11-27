@@ -6343,7 +6343,7 @@ theorem lemma_4_4_1_step_first_upper (hC : ClassicalInputs) : EvParams fun P => 
     rw [C.US_false, C.UO_false, C.E2_Xa]
     calc _ ≤ ((1 + 4 * exp (-27 * C.P.llN ^ 2)) * C.ν1 D w) *
             ((1 + 4 * exp (-27 * C.P.llN ^ 2)) * C.ν2 D w) :=
-          mul_le_mul hS' hO' b0 (mul_nonneg (by linarith) n1)
+          mul_le_mul hS' hO' b0 (mul_nonneg (by linarith only [hx0]) n1)
       _ = (1 + 4 * exp (-27 * C.P.llN ^ 2)) ^ 2 * C.νν D w := by unfold PolyCtx.νν; ring
   have hnn : L13 C.P.N (-1.94) ≤ C.νν D w := by
     have e : L13 C.P.N (-1.94) = L13 C.P.N (-0.97) * L13 C.P.N (-0.97) := by
@@ -6364,9 +6364,11 @@ theorem lemma_4_4_1_step_first_upper (hC : ClassicalInputs) : EvParams fun P => 
     calc _ ≤ (1 + 6 * L13 C.P.N (-5)) * C.E2 (C.US D false) (C.UO D false) (C.Xa D w) +
           15 * L13 C.P.N (-5) := hb
       _ ≤ (1 + 6 * L13 C.P.N (-5)) * ((1 + 4 * exp (-27 * C.P.llN ^ 2)) ^ 2 * C.νν D w) +
-          15 * L13 C.P.N (-5) :=
-        add_le_add_right (mul_le_mul_of_nonneg_left hP0 (by linarith)) _
-      _ ≤ _ := by linarith [hN]
+          15 * L13 C.P.N (-5) := by
+        have h7 := mul_le_mul_of_nonneg_left hP0
+          (by linarith only [hε0] : (0 : ℝ) ≤ 1 + 6 * L13 C.P.N (-5))
+        linarith only [h7]
+      _ ≤ _ := by linarith only [hN]
 
 /-- **L4.4(1) step (first moment, lower)** (PDF pp. 36–37): control of
 `P₀(q² ∣ f(a₁) | U_S)` and `P₀(q ∣ f(a₁) | U_O)` by the shift `3q^{1−s}P_anc w₀ Y^{d−r}` gives
