@@ -1831,9 +1831,8 @@ theorem Li_hasDerivAt {t : ℝ} (ht : 2 ≤ t) : HasDerivAt Li (1 / log t) t := 
   have hcont : ContinuousOn (fun t : ℝ => 1 / log t) (Set.Ioi 1) := by
     apply ContinuousOn.div continuousOn_const
     · exact continuousOn_log.mono fun s hs => by
-        simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
         have : (1 : ℝ) < s := hs
-        linarith
+        exact ne_of_gt (by linarith)
     · intro s hs
       exact (log_pos hs).ne'
   have ht1 : t ∈ Set.Ioi (1 : ℝ) := by
@@ -1855,9 +1854,10 @@ theorem Li_identity {a b : ℝ} (ha : 3 ≤ a) (hab : a ≤ b) :
     have h1 := (Li_hasDerivAt (by linarith : 2 ≤ x)).div (hasDerivAt_id x) hx0
     have h2 := (Real.hasDerivAt_log hx0).log hlx.ne'
     convert h1.sub h2 using 1
-    simp only [id_eq]
-    field_simp
-    ring
+    · rfl
+    · simp only [id]
+      field_simp
+      ring
   have hint : IntervalIntegrable (fun x => -(Li x / x ^ 2)) MeasureTheory.volume a b := by
     apply ContinuousOn.intervalIntegrable
     intro x hx
@@ -1879,7 +1879,7 @@ theorem ZP_abel (y : ℕ) (hy : 4 ≤ y) :
   have hle : y / 2 ≤ y := Nat.div_le_self _ _
   have hm1R : (1 : ℝ) ≤ ((y / 2 : ℕ) : ℝ) := by exact_mod_cast hm1
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, c = fun k => if k.Prime then 1 else 0 := ⟨_, rfl⟩
-  have hΣ' : ∀ N : ℕ, ∑ k ∈ Finset.Icc 0 N, c k = (Nat.primeCounting N : ℝ) := by
+  have hSig : ∀ N : ℕ, ∑ k ∈ Finset.Icc 0 N, c k = (Nat.primeCounting N : ℝ) := by
     intro N; subst hc; exact primeCounting_eq_sum N
   have hdiff : ∀ t ∈ Set.Icc (((y / 2 : ℕ) : ℝ)) (y : ℝ),
       DifferentiableAt ℝ (fun x : ℝ => x⁻¹) t := by
@@ -1899,15 +1899,15 @@ theorem ZP_abel (y : ℕ) (hy : 4 ≤ y) :
       -∫ t in Set.Ioc (((y / 2 : ℕ) : ℝ)) (y : ℝ), (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2 := by
     rw [← MeasureTheory.integral_neg]
     refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
-    simp only [deriv_inv', hΣ']
+    simp only [deriv_inv', hSig]
     ring
-  rw [hΣ' y, hΣ' (y / 2), hI] at h
+  rw [hSig y, hSig (y / 2), hI] at h
   have hZ : ZP y = ∑ k ∈ Finset.Ioc (y / 2) y, ((k : ℕ) : ℝ)⁻¹ * c k := by
     unfold ZP dyadicPrimes dyadicInts
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ => ?_
     subst hc
-    split_ifs <;> simp
+    by_cases hk : k.Prime <;> simp [hk]
   rw [hZ, h]
   ring
 
@@ -1918,7 +1918,7 @@ theorem piN_over_sq_integrableOn (y : ℕ) (hy : 4 ≤ y) :
   have hm1 : 1 ≤ y / 2 := by omega
   have hm1R : (1 : ℝ) ≤ ((y / 2 : ℕ) : ℝ) := by exact_mod_cast hm1
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, c = fun k => if k.Prime then 1 else 0 := ⟨_, rfl⟩
-  have hΣ' : ∀ N : ℕ, ∑ k ∈ Finset.Icc 0 N, c k = (Nat.primeCounting N : ℝ) := by
+  have hSig : ∀ N : ℕ, ∑ k ∈ Finset.Icc 0 N, c k = (Nat.primeCounting N : ℝ) := by
     intro N; subst hc; exact primeCounting_eq_sum N
   have hint : MeasureTheory.IntegrableOn (fun x : ℝ => -(x ^ 2)⁻¹)
       (Set.Icc (((y / 2 : ℕ) : ℝ)) (y : ℝ)) := by
@@ -1932,7 +1932,7 @@ theorem piN_over_sq_integrableOn (y : ℕ) (hy : 4 ≤ y) :
   have h3 : MeasureTheory.IntegrableOn (fun t : ℝ => (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2)
       (Set.Icc (((y / 2 : ℕ) : ℝ)) (y : ℝ)) := by
     refine h2.congr_fun (fun t _ => ?_) measurableSet_Icc
-    simp only [Pi.neg_apply, hΣ']
+    simp only [Pi.neg_apply, hSig]
     ring
   exact h3.mono_set Set.Ioc_subset_Icc_self
 
@@ -1964,13 +1964,13 @@ theorem ZP_vs_loglog {c C : ℝ} (hc : 0 < c) (hC : 1 ≤ C)
       intro t ht
       have ht3 : 3 ≤ t := by linarith [ht.1]
       have hc' := (Li_hasDerivAt (by linarith : 2 ≤ t)).continuousAt
-      exact (hc'.div (continuousAt_id.pow 2) (pow_ne_zero 2 (by linarith))).continuousWithinAt
+      exact (hc'.div (continuousAt_id.pow 2) (pow_ne_zero 2 (show t ≠ 0 by linarith))).continuousWithinAt
     exact (this.integrableOn_Icc).mono_set Set.Ioc_subset_Icc_self
   rw [intervalIntegral.integral_of_le hmy] at hIL
-  have hsub : ∫ t in Set.Ioc (m : ℝ) y, (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2 -
+  have hsub : (∫ t in Set.Ioc (m : ℝ) y, (Nat.primeCounting ⌊t⌋₊ : ℝ) / t ^ 2) -
       ∫ t in Set.Ioc (m : ℝ) y, Li t / t ^ 2 =
       ∫ t in Set.Ioc (m : ℝ) y, ((Nat.primeCounting ⌊t⌋₊ : ℝ) - Li t) / t ^ 2 := by
-    rw [← MeasureTheory.integral_sub hint1 hint2]
+    refine (MeasureTheory.integral_sub hint1 hint2).symm.trans ?_
     refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
     simp only
     ring
@@ -2027,7 +2027,6 @@ theorem ZP_vs_loglog {c C : ℝ} (hc : 0 < c) (hC : 1 ≤ C)
       ((Nat.primeCounting y : ℝ) - Li y) / y - ((Nat.primeCounting m : ℝ) - Li m) / m +
         ∫ t in Set.Ioc (m : ℝ) y, ((Nat.primeCounting ⌊t⌋₊ : ℝ) - Li t) / t ^ 2 := by
     rw [← hsub, ← hIL, hab]
-    field_simp
     ring
   rw [key]
   have t1 : |((Nat.primeCounting y : ℝ) - Li y) / y| ≤ E := by
@@ -2094,18 +2093,17 @@ theorem loglog_vs_ln2 (y : ℕ) (hy : 100 ≤ y) :
     rw [le_div_iff₀ hm0]; linarith
   have hd2 : a - b ≤ log 2 + 2 / y := by
     rw [ha, hb, ← Real.log_div hy0.ne' hm0.ne']
-    have hr : (y : ℝ) / m ≤ 2 * (1 + 1 / y) := by
+    have hr : (y : ℝ) / m ≤ 2 * (1 + 2 / y) := by
       rw [div_le_iff₀ hm0]
       have h1 : (1 : ℝ) ≤ 4 * m / y := by
         rw [le_div_iff₀ hy0]; linarith
-      have : 2 * (1 + 1 / (y : ℝ)) * m = 2 * m + 2 * m / y := by field_simp
+      have : 2 * (1 + 2 / (y : ℝ)) * m = 2 * m + 4 * m / y := by ring
       rw [this]
-      have h2 : 2 * m / y = (4 * m / y) / 2 := by ring
       linarith
     have h3 := Real.log_le_sub_one_of_pos (show 0 < (y : ℝ) / (2 * m) by positivity)
     have h4 : (y : ℝ) / m = 2 * ((y : ℝ) / (2 * m)) := by field_simp
     rw [h4, Real.log_mul (by norm_num) (by positivity)]
-    have h5 : (y : ℝ) / (2 * m) ≤ 1 + 1 / y := by
+    have h5 : (y : ℝ) / (2 * m) ≤ 1 + 2 / y := by
       have : (y : ℝ) / (2 * m) = (y / m) / 2 := by field_simp
       rw [this]; linarith
     have : 1 / (y : ℝ) ≤ 2 / y := by
@@ -2144,7 +2142,7 @@ theorem loglog_vs_ln2 (y : ℕ) (hy : 100 ≤ y) :
             div_le_div_of_nonneg_right hnum (by positivity)
         _ ≤ (3 / 2) / (a * (a / 2)) :=
             div_le_div_of_nonneg_left (by norm_num) (by positivity) hab
-    have e3 : (3 / 2 : ℝ) / (a * (a / 2)) = 3 / a ^ 2 := by field_simp; ring
+    have e3 : (3 / 2 : ℝ) / (a * (a / 2)) = 3 / a ^ 2 := by field_simp
     linarith
 
 /-- `|Z_P(y) − ln 2/ln y| ≤ 4/(ln y)²` for `y` large (PNT with error term, Abel summation). -/
@@ -2193,7 +2191,7 @@ theorem ZP_two_sided (hPNT : PNTWithError) :
   have hs0 : 0 ≤ sqrt (log m) := Real.sqrt_nonneg _
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hs0 4),
     abs_of_nonneg (exp_pos _).le] at hs
-  have hsq2 : sqrt (log m) ^ 2 = log m := Real.sq_sqrt (by linarith)
+  have hsq2 : sqrt (log m) ^ 2 = log m := Real.sq_sqrt (by linarith [sq_nonneg (max s₀ 0)])
   have hlogm : (log (y : ℝ)) ^ 2 ≤ 4 * (log m) ^ 2 := by
     have ha0 : 4 ≤ log m := by nlinarith [sq_nonneg (max s₀ 0)]
     nlinarith
