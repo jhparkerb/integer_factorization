@@ -177,6 +177,128 @@ theorem cb_nodal (hF : F.Hyp) :
     simp only [ZeroMemClass.coe_zero, map_zero]
     exact (Finset.prod_eq_zero (Finset.mem_univ σ) (sub_self _)).symm
 
+theorem cb_coeff_abs_le {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
+    {i : ℕ} (hi : i < F.d) : |F.ftil.coeff i| ≤ (2 * (M : ℤ)) ^ F.d := by
+  rw [F.cb_coeff_ftil hi, abs_mul, abs_pow]
+  have hB : (1 : ℤ) ≤ 2 * M := by omega
+  have h1 := hc i hi.le
+  have h2 : |F.cd| ≤ 2 * (M : ℤ) := hc F.d le_rfl
+  calc |F.c i| * |F.cd| ^ (F.d - 1 - i) ≤ (2 * (M : ℤ)) * (2 * (M : ℤ)) ^ (F.d - 1 - i) := by
+        gcongr
+    _ = (2 * (M : ℤ)) ^ (F.d - i) := by
+        rw [← pow_succ']; congr 1; omega
+    _ ≤ (2 * (M : ℤ)) ^ F.d := pow_le_pow_right₀ hB (by omega)
+
+/-- Cauchy bound on the roots: `‖θ_σ‖ ≤ 1 + (2M)^d`. -/
+theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
+    (σ : F.K →+* ℂ) : ‖σ (F.θ : F.K)‖ ≤ 1 + (2 * (M : ℝ)) ^ F.d := by
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hroot : (F.ftil.map (Int.castRingHom ℂ)).IsRoot (σ (F.θ : F.K)) := by
+    have hr : aeval F.θ F.ftil = 0 := by
+      rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
+    rw [IsRoot.def, ← F.cb_eval_map' σ, hr]; simp
+  have hlt := IsRoot.norm_lt_cauchyBound hm.ne_zero hroot
+  have hnd : (F.ftil.map (Int.castRingHom ℂ)).natDegree = F.d := by
+    rw [natDegree_map_eq_of_injective (RingHom.injective_int _), natDegree_eq_of_degree_eq_some
+      F.cb_ftil_degree]
+  have hcb : cauchyBound (F.ftil.map (Int.castRingHom ℂ)) ≤
+      ((((2 * M) ^ F.d : ℕ)) : NNReal) + 1 := by
+    unfold cauchyBound
+    rw [hm.leadingCoeff]
+    simp only [nnnorm_one, div_one, hnd]
+    gcongr
+    refine Finset.sup_le fun i hi => ?_
+    rw [Finset.mem_range] at hi
+    rw [coeff_map, ← NNReal.coe_le_coe]
+    simp only [coe_nnnorm, eq_intCast, Complex.norm_intCast, NNReal.coe_natCast]
+    have := F.cb_coeff_abs_le hM hc hi
+    have h2 : ((|F.ftil.coeff i| : ℤ) : ℝ) ≤ (((2 * (M : ℤ)) ^ F.d : ℤ) : ℝ) := by
+      exact_mod_cast this
+    push_cast at h2 ⊢
+    simpa using h2
+  have h3 := lt_of_lt_of_le hlt hcb
+  rw [← NNReal.coe_lt_coe] at h3
+  simp only [coe_nnnorm, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at h3
+  push_cast at h3
+  linarith only [h3]
+
 end FormField
+
+/-- Arithmetic of the final bound (PDF p. 43): `d (2N (2M)^d)^{M_fac} (2 + (2M)^d)^{d−1} ≤
+2^{B_bit}`. -/
+theorem cb_numeric {d M N Mfac : ℕ} (hd : 3 ≤ d) (hM : 1 ≤ M) (hN : Mfac = 0 ∨ 1 ≤ N) :
+    (d : ℝ) * (2 * N * (2 * (M : ℝ)) ^ d) ^ Mfac * (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1) ≤
+      (2 : ℝ) ^ (FormField.Bbit d M N Mfac) := by
+  set E : ℝ := 2 * d * M with hE
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have hM' : (1 : ℝ) ≤ M := by exact_mod_cast hM
+  have hE6 : 6 ≤ E := by rw [hE]; nlinarith only [hd', hM']
+  have hB1 : 2 ≤ 2 * (M : ℝ) := by linarith only [hM']
+  have hEB : 2 * (M : ℝ) ≤ E := by rw [hE]; nlinarith only [hd', hM']
+  have hdE : (d : ℝ) ≤ E := by rw [hE]; nlinarith only [hd', hM']
+  -- the `d`-part
+  have h1 : (d : ℝ) * (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1) ≤ E ^ (4 * d ^ 3) := by
+    have h2 : 2 + (2 * (M : ℝ)) ^ d ≤ E ^ (d + 1) := by
+      have : (2 * (M : ℝ)) ^ d ≤ E ^ d := by gcongr
+      have h3 : E ^ d ≥ 2 := by
+        calc (2 : ℝ) ≤ E := by linarith only [hE6]
+          _ = E ^ 1 := (pow_one _).symm
+          _ ≤ E ^ d := pow_le_pow_right₀ (by linarith only [hE6]) (by omega)
+      have h4 : E ^ d * 2 ≤ E ^ d * E := by gcongr; linarith only [hE6]
+      rw [pow_succ]; linarith only [this, h3, h4]
+    have h5 : (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1) ≤ (E ^ (d + 1)) ^ (d - 1) := by
+      gcongr
+    have h6 : (E ^ (d + 1)) ^ (d - 1) = E ^ ((d + 1) * (d - 1)) := by rw [← pow_mul]
+    have h7 : (d : ℝ) * E ^ ((d + 1) * (d - 1)) ≤ E ^ (4 * d ^ 3) := by
+      calc (d : ℝ) * E ^ ((d + 1) * (d - 1)) ≤ E * E ^ ((d + 1) * (d - 1)) := by gcongr
+        _ = E ^ ((d + 1) * (d - 1) + 1) := (pow_succ' _ _).symm
+        _ ≤ E ^ (4 * d ^ 3) := by
+            refine pow_le_pow_right₀ (by linarith only [hE6]) ?_
+            obtain ⟨k, rfl⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
+            have : (k + 3 + 1) * (k + 3 - 1) + 1 = (k + 3) ^ 2 := by
+              rw [show k + 3 - 1 = k + 2 by omega]; ring
+            rw [this]
+            calc (k + 3) ^ 2 ≤ (k + 3) ^ 2 * (4 * (k + 3)) :=
+                  Nat.le_mul_of_pos_right _ (by omega)
+              _ = 4 * (k + 3) ^ 3 := by ring
+    calc (d : ℝ) * (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1) ≤ d * E ^ ((d + 1) * (d - 1)) := by
+          rw [← h6]; gcongr
+      _ ≤ _ := h7
+  have hlog : ∀ x : ℝ, 0 < x → (2 : ℝ) ^ Real.logb 2 x = x := fun x hx =>
+    Real.rpow_logb (by norm_num) (by norm_num) hx
+  have hA : (2 : ℝ) ^ (4 * (d : ℝ) ^ 3 * Real.logb 2 (2 * d * M)) = E ^ (4 * d ^ 3) := by
+    have : 4 * (d : ℝ) ^ 3 * Real.logb 2 (2 * d * M) =
+        Real.logb 2 (2 * d * M) * ((4 * d ^ 3 : ℕ) : ℝ) := by push_cast; ring
+    rw [this, Real.rpow_mul_natCast (by norm_num), hlog _ (by linarith only [hE6, hE])]
+  have hceil : ∀ x : ℝ, (2 : ℝ) ^ x ≤ (2 : ℝ) ^ (⌈x⌉₊) := fun x => by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (Nat.le_ceil x)
+  have hpos : (0 : ℝ) ≤ E ^ (4 * d ^ 3) := by positivity
+  rcases hN with h0 | hN
+  · subst h0
+    have h2 := hceil (4 * (d : ℝ) ^ 3 * Real.logb 2 (2 * d * M) +
+      ((0 : ℕ) : ℝ) * (Real.logb 2 (2 * N) + d * Real.logb 2 (2 * M)))
+    simp only [Nat.cast_zero, zero_mul, add_zero, hA] at h2
+    unfold FormField.Bbit
+    simp only [Nat.cast_zero, zero_mul, add_zero, pow_zero, mul_one]
+    exact h1.trans h2
+  · have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+    have hB : (2 : ℝ) ^ ((Mfac : ℝ) * (Real.logb 2 (2 * N) +
+        d * Real.logb 2 (2 * M))) = (2 * N * (2 * (M : ℝ)) ^ d) ^ Mfac := by
+      have : (Mfac : ℝ) * (Real.logb 2 (2 * N) + d * Real.logb 2 (2 * M)) =
+          (Real.logb 2 (2 * N) + d * Real.logb 2 (2 * M)) * (Mfac : ℕ) := by ring
+      rw [this, Real.rpow_mul_natCast (by norm_num), Real.rpow_add (by norm_num),
+        hlog _ (by linarith only [hN']), mul_comm (d : ℝ), Real.rpow_mul_natCast (by norm_num),
+        hlog _ (by linarith only [hM'])]
+    have h2 := hceil (4 * (d : ℝ) ^ 3 * Real.logb 2 (2 * d * M) +
+      (Mfac : ℝ) * (Real.logb 2 (2 * N) + d * Real.logb 2 (2 * M)))
+    rw [Real.rpow_add (by norm_num), hA, hB] at h2
+    unfold FormField.Bbit
+    calc (d : ℝ) * (2 * N * (2 * (M : ℝ)) ^ d) ^ Mfac * (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1)
+        = ((d : ℝ) * (2 + (2 * (M : ℝ)) ^ d) ^ (d - 1)) *
+          (2 * N * (2 * (M : ℝ)) ^ d) ^ Mfac := by ring
+      _ ≤ E ^ (4 * d ^ 3) * (2 * N * (2 * (M : ℝ)) ^ d) ^ Mfac := by
+          gcongr
+      _ ≤ _ := h2
 
 end IntegerFactorization
