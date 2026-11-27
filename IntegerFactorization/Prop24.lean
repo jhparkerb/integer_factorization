@@ -78,10 +78,26 @@ noncomputable def boxMeasure (W k : ℕ) : Measure (Fin (k + 1) → ℝ) :=
 /-! ### First part: shape of `q̃_k` -/
 
 lemma dens_nonneg (a b : ℤ) (W k : ℕ) (x : ℝ) : 0 ≤ dens a b W k x := by
-  sorry
+  induction k generalizing x with
+  | zero => simp only [dens]; split_ifs <;> positivity
+  | succ k ih =>
+    simp only [dens]
+    refine mul_nonneg (by positivity) (intervalIntegral.integral_nonneg ?_ fun u _ => ih _)
+    have : 0 ≤ |(b : ℝ)| ^ (k + 1) * W := by positivity
+    linarith
 
 lemma dens_even (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k (-x) = dens a b W k x := by
-  sorry
+  induction k generalizing x with
+  | zero => simp only [dens, abs_neg]
+  | succ k ih =>
+    simp only [dens]
+    congr 1
+    have h : ∀ u : ℝ, dens a b W k (-u / a) = dens a b W k (u / a) := fun u => by
+      rw [neg_div, ih]
+    have e := intervalIntegral.integral_comp_neg (a := x - |(b : ℝ)| ^ (k + 1) * W)
+      (b := x + |(b : ℝ)| ^ (k + 1) * W) (fun u => dens a b W k (u / a))
+    simp only [h] at e
+    rw [e]; congr 1 <;> ring
 
 /-- Even unimodal densities are closed under convolution with a centred uniform density
 (`paper.txt:4236–4238`, direct version). -/
@@ -133,8 +149,21 @@ lemma density_set (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 
 /-! ### Second part: `|q_k − q̃_k| ≤ ε_k/(W C^k)` -/
 
 lemma pmf_zero (a b : ℤ) (W : ℕ) (z : ℤ) :
-    pmf a b W 0 z = if |z| ≤ W then 1 / (2 * W + 1) else 0 := by
-  sorry
+    pmf a b W 0 z = if |z| ≤ W then (1 / (2 * W + 1) : ℝ) else 0 := by
+  unfold pmf
+  have hS : ∀ w : Fin 1 → ℤ, S a b 0 w = w 0 := by intro w; simp [S, coef]
+  have hf : (box W 0).filter (fun w => S a b 0 w = z) =
+      if |z| ≤ W then {fun _ => z} else ∅ := by
+    ext w
+    simp only [mem_filter, box, Fintype.mem_piFinset, Finset.mem_Icc, hS]
+    split_ifs with h
+    · simp only [Finset.mem_singleton]
+      constructor
+      · rintro ⟨_, rfl⟩; funext i; rw [Fin.fin_one_eq_zero i]
+      · rintro rfl; exact ⟨fun _ => abs_le.1 h, rfl⟩
+    · simp only [Finset.notMem_empty, iff_false, not_and]
+      rintro h1 rfl; exact h (abs_le.2 (h1 0))
+  rw [hf]; split_ifs <;> simp
 
 /-- `q_{k+1}(z) = (2W+1)⁻¹ ∑_{t ∈ [−W,W], a ∣ z − (−b)^{k+1}t} q_k((z − (−b)^{k+1}t)/a)`. -/
 lemma pmf_succ (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (z : ℤ) :
@@ -170,43 +199,153 @@ lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b
     |pmf a b W k z - dens a b W k z| ≤ eps |(a : ℝ)| W k / (W * |(a : ℝ)| ^ k) := by
   sorry
 
+lemma eps_le_aux (C W : ℝ) (hC : 0 ≤ C) (hW : 0 < W) (k : ℕ) :
+    eps C W k ≤ (1 + C / (2 * W)) ^ k * (1 / (4 * W) + 2 * k * C / W) := by
+  induction k with
+  | zero => simp [eps]
+  | succ k ih =>
+    have hx : 0 ≤ C / (2 * W) := by positivity
+    have h1 : 1 ≤ (1 + C / (2 * W)) ^ (k + 1) := one_le_pow₀ (by linarith)
+    have h2 : 0 ≤ 2 * C / W := by positivity
+    simp only [eps]
+    calc (1 + C / (2 * W)) * eps C W k + 2 * C / W
+        ≤ (1 + C / (2 * W)) * ((1 + C / (2 * W)) ^ k * (1 / (4 * W) + 2 * k * C / W)) +
+            (1 + C / (2 * W)) ^ (k + 1) * (2 * C / W) :=
+          add_le_add (mul_le_mul_of_nonneg_left ih (by linarith)) (le_mul_of_one_le_left h2 h1)
+      _ = (1 + C / (2 * W)) ^ (k + 1) * (1 / (4 * W) + 2 * ((k + 1 : ℕ) : ℝ) * C / W) := by
+          push_cast; ring
+
+lemma one_add_pow_le (x : ℝ) (n : ℕ) (hx : 0 ≤ x) (hx2 : x ≤ 1) (hnx : n * x < 1) :
+    (1 + x) ^ n ≤ 1 / (1 - n * x) := by
+  rw [le_div_iff₀ (by linarith)]
+  have h1 : 1 + n * (-x) ≤ (1 + -x) ^ n := one_add_mul_le_pow (by linarith) n
+  have h2 : ((1 + x) * (1 + -x)) ^ n ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
+  rw [mul_pow] at h2
+  have h3 : 0 ≤ (1 + x) ^ n := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left h1 h3]
+
 /-- `ε_n ≤ 4nC/W` (`paper.txt:4262`). -/
 lemma eps_le (C W : ℝ) (n : ℕ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W) :
     eps C W n ≤ 4 * n * C / W := by
-  sorry
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hW0 : 0 < W := by nlinarith
+  have hx : 0 ≤ C / (2 * W) := by positivity
+  have hnx : n * (C / (2 * W)) ≤ 1 / 8 := by
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]; linarith
+  have hx2 : C / (2 * W) ≤ 1 := by nlinarith
+  have hp : (1 + C / (2 * W)) ^ n ≤ 8 / 7 := by
+    refine (one_add_pow_le _ n hx hx2 (by linarith)).trans ?_
+    rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
+  have hA : 0 ≤ 1 / (4 * W) + 2 * n * C / W := by positivity
+  refine (eps_le_aux C W (by linarith) hW0 n).trans ?_
+  calc (1 + C / (2 * W)) ^ n * (1 / (4 * W) + 2 * n * C / W)
+      ≤ 8 / 7 * (1 / (4 * W) + 2 * n * C / W) := mul_le_mul_of_nonneg_right hp hA
+    _ = (8 / 7 * (1 / 4 + 2 * n * C)) / W := by field_simp
+    _ ≤ (4 * n * C) / W := by
+        apply div_le_div_of_nonneg_right _ hW0.le
+        nlinarith
+    _ = 4 * n * C / W := rfl
 
 /-! ### Third part: layer cake and summation by parts -/
 
 lemma S_abs_le (a b : ℤ) (W k : ℕ) (w : Fin (k + 1) → ℤ) (hw : w ∈ box W k) :
     |S a b k w| ≤ Rk a b W k := by
-  sorry
+  have hRk : ((Rk a b W k : ℕ) : ℤ) = W * ∑ i ∈ range (k + 1), |a| ^ i * |b| ^ (k - i) := by
+    unfold Rk; push_cast; congr 1
+    exact sum_congr rfl fun i _ => Int.toNat_of_nonneg (by positivity)
+  rw [hRk]; unfold S
+  calc |∑ i, w i * coef a b k i| ≤ ∑ i, |w i * coef a b k i| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i : Fin (k + 1), (W : ℤ) * (|a| ^ (i : ℕ) * |b| ^ (k - i)) := by
+        gcongr with i
+        have := Fintype.mem_piFinset.1 hw i; rw [Finset.mem_Icc] at this
+        rw [abs_mul]; unfold coef; rw [abs_mul, abs_pow, abs_pow, abs_neg]
+        exact mul_le_mul_of_nonneg_right (abs_le.2 ⟨this.1, this.2⟩) (by positivity)
+    _ = W * ∑ i ∈ range (k + 1), |a| ^ i * |b| ^ (k - i) := by
+        rw [← mul_sum, Fin.sum_univ_eq_sum_range (fun i => |a| ^ i * |b| ^ (k - i))]
 
 lemma Ef_eq (a b : ℤ) (W n : ℕ) (f : ℤ → ℝ) :
     (∑ w ∈ box W n, f (S a b n w)) / ((2 * W + 1 : ℝ) ^ (n + 1)) =
       ∑ z ∈ Icc (-(Rk a b W n : ℤ)) (Rk a b W n), pmf a b W n z * f z := by
   sorry
 
+lemma sumIcc_succ (F : ℤ → ℝ) (N : ℕ) :
+    ∑ z ∈ Finset.Icc (-((N + 1 : ℕ) : ℤ)) ((N + 1 : ℕ) : ℤ), F z =
+      ∑ z ∈ Finset.Icc (-(N : ℤ)) N, F z + F (N + 1) + F (-(N + 1)) := by
+  have h1 : Finset.Icc (-((N + 1 : ℕ) : ℤ)) ((N + 1 : ℕ) : ℤ) =
+      insert (-(N : ℤ) - 1) (insert ((N : ℤ) + 1) (Finset.Icc (-(N : ℤ)) N)) := by
+    rw [Finset.insert_Icc_right_eq_Icc_add_one (by omega),
+      Finset.insert_Icc_left_eq_Icc_sub_one (by omega)]
+    push_cast; congr 1; ring
+  rw [h1, sum_insert (by simp; omega), sum_insert (by simp)]
+  rw [show -(N : ℤ) - 1 = -((N : ℤ) + 1) by ring]; ring
+
 /-- Layer-cake identity (Abel summation) for an even weight (`paper.txt:4264–4266`). -/
 lemma abel_even (Q : ℕ → ℝ) (F : ℤ → ℝ) (N : ℕ) :
     ∑ z ∈ Icc (-(N : ℤ)) N, Q z.natAbs * F z =
       ∑ R ∈ range (N + 1), (Q R - Q (R + 1)) * ∑ z ∈ Icc (-(R : ℤ)) R, F z +
         Q (N + 1) * ∑ z ∈ Icc (-(N : ℤ)) N, F z := by
-  sorry
+  induction N with
+  | zero => simp; ring
+  | succ N ih =>
+    rw [sumIcc_succ (fun z => Q z.natAbs * F z), ih, Finset.sum_range_succ _ (N + 1), sumIcc_succ F]
+    have h1 : ((N : ℤ) + 1).natAbs = N + 1 := by omega
+    have h2 : (-((N : ℤ) + 1)).natAbs = N + 1 := by omega
+    simp only [h1, h2]; ring
 
 /-- Summation by parts (`paper.txt:4270–4276`). -/
 lemma sum_parts_le (Q : ℕ → ℝ) (hQ : Antitone Q) (h0 : ∀ R, 0 ≤ Q R) (R₀ : ℕ) (h : 1 ≤ R₀) :
     ∑ R ∈ range R₀, (2 * (R : ℝ) + 1) * (Q R - Q (R + 1)) ≤ (2 * R₀ - 1) * Q 0 := by
-  sorry
+  suffices H : ∀ R₀, 1 ≤ R₀ → ∑ R ∈ range R₀, (2 * (R : ℝ) + 1) * (Q R - Q (R + 1)) +
+      (2 * R₀ - 1) * Q R₀ ≤ (2 * R₀ - 1) * Q 0 by
+    have := H R₀ h
+    have h1 : (0 : ℝ) ≤ (2 * R₀ - 1) * Q R₀ :=
+      mul_nonneg (by have : (1 : ℝ) ≤ R₀ := (by exact_mod_cast h); linarith) (h0 _)
+    linarith
+  intro R₀ h
+  induction R₀, h using Nat.le_induction with
+  | base => norm_num
+  | succ m hm ih =>
+    rw [sum_range_succ]
+    have := hQ (Nat.zero_le m)
+    push_cast
+    nlinarith
 
 lemma Rk_le (a b : ℤ) (W k : ℕ) (hba : |b| ≤ |a|) :
     (Rk a b W k : ℝ) ≤ (k + 1) * W * |(a : ℝ)| ^ k := by
-  sorry
+  have hab' : |(b : ℝ)| ≤ |(a : ℝ)| := by
+    rw [← Int.cast_abs, ← Int.cast_abs]; exact_mod_cast hba
+  unfold Rk; rw [Nat.cast_mul, Nat.cast_sum]
+  have h : ∀ i ∈ range (k + 1), (((|a| ^ i * |b| ^ (k - i)).toNat : ℕ) : ℝ) ≤ |(a : ℝ)| ^ k := by
+    intro i hi
+    have hik : i ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hi)
+    rw [show (((|a| ^ i * |b| ^ (k - i)).toNat : ℕ) : ℝ) = ((|a| ^ i * |b| ^ (k - i) : ℤ) : ℝ) by
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by positivity)]]
+    push_cast
+    calc |(a : ℝ)| ^ i * |(b : ℝ)| ^ (k - i) ≤ |(a : ℝ)| ^ i * |(a : ℝ)| ^ (k - i) := by
+          gcongr
+      _ = |(a : ℝ)| ^ k := by rw [← pow_add, Nat.add_sub_cancel' hik]
+  calc (W : ℝ) * ∑ i ∈ range (k + 1), (((|a| ^ i * |b| ^ (k - i)).toNat : ℕ) : ℝ)
+      ≤ W * ∑ i ∈ range (k + 1), |(a : ℝ)| ^ k := by gcongr with i hi; exact h i hi
+    _ = (k + 1) * W * |(a : ℝ)| ^ k := by
+      rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
 
 /-- `(2R_n + 1)·4n/(W²C^{n−1}) ≤ 9n(n+1)C/W` (`paper.txt:4266–4268`). -/
 lemma final_numeric (n : ℕ) (C W Rn : ℝ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW : 4 * n * C ≤ W)
     (hR : Rn ≤ (n + 1) * W * C ^ n) :
     (2 * Rn + 1) * (4 * n * C / W / (W * C ^ n)) ≤ 9 * n * (n + 1) * C / W := by
-  sorry
+  have hC0 : 0 < C := by linarith
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hW4 : 4 ≤ W := by nlinarith
+  have hCn : 1 ≤ C ^ n := one_le_pow₀ hC
+  have hD : 0 < W * C ^ n := by positivity
+  have hWC : 4 ≤ W * C ^ n := by nlinarith
+  have h1 : (2 * Rn + 1) / (W * C ^ n) ≤ 9 * (n + 1) / 4 := by
+    rw [div_le_iff₀ hD]; nlinarith
+  rw [show (2 * Rn + 1) * (4 * n * C / W / (W * C ^ n)) =
+      (2 * Rn + 1) / (W * C ^ n) * (4 * n * C / W) by ring]
+  calc (2 * Rn + 1) / (W * C ^ n) * (4 * n * C / W) ≤ 9 * (n + 1) / 4 * (4 * n * C / W) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = 9 * n * (n + 1) * C / W := by ring
 
 /-! ### Assembly -/
 
