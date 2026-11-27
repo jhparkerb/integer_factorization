@@ -85,11 +85,164 @@ theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
 (one seek per leaf, and the number of leaves is a constant of the program) and `O(fr.size + 1)`
 extra space (`exists_bitlen_evalE_le`). Induction on `e` from the four lemmas above and
 `exists_binopCode`. -/
+theorem exists_evalBinop (op : BinOp) (a b : Expr)
+    (ha : ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (evalE fr a :: es))
+          (C * (fr.size + 1 + costE fr a)) (c.size + C * (fr.size + 1)))
+    (hb : ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (evalE fr b :: es))
+          (C * (fr.size + 1 + costE fr b)) (c.size + C * (fr.size + 1))) :
+    ∃ (code : Code A) (C : ℕ),
+      ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
+        Sp A code c (RepE A ctx fr (op.eval (evalE fr a) (evalE fr b) :: es))
+          (C * (fr.size + 1 + costE fr a + costE fr b +
+            op.cost (bitlen (evalE fr a)) (bitlen (evalE fr b))))
+          (c.size + C * (fr.size + 1)) := by
+  obtain ⟨ca, Ca, ha⟩ := ha
+  obtain ⟨cb, Cb, hb⟩ := hb
+  obtain ⟨cop, Cop, hop⟩ := exists_binopCode A op
+  obtain ⟨ka, hka⟩ := exists_bitlen_evalE_le a
+  obtain ⟨kb, hkb⟩ := exists_bitlen_evalE_le b
+  refine ⟨.seq ca (.seq cb cop), Ca + Cb + Cop + Cb * ka + Cop * ka + Cop * kb + ka + kb + 4,
+    fun ctx fr es c h => ?_⟩
+  set X := fr.size + 1 with hX
+  set va := evalE fr a with hva
+  set vb := evalE fr b with hvb
+  set Ka := ka * X with hKa
+  have hua : bitlen va ≤ ka * X := hka fr
+  have hub : bitlen vb ≤ kb * X := hkb fr
+  have hXpos : 1 ≤ X := by omega
+  set C := Ca + Cb + Cop + Cb * ka + Cop * ka + Cop * kb + ka + kb + 4 with hC
+  have hS : ∀ n : ℕ, n ≤ C * X → c.size + n ≤ c.size + C * X := fun n hn => by omega
+  have h1 := ha ctx fr es c h
+  rw [← hX] at h1
+  have key : Sp A (.seq ca (.seq cb cop)) c (RepE A ctx fr (op.eval va vb :: es))
+      (Ca * (X + costE fr a) + (Cb * (X + costE fr b) +
+        Cop * op.cost (bitlen va) (bitlen vb) + 1) + 1) (c.size + C * X) := by
+    refine Sp.seq (T₁ := Ca * (X + costE fr a)) (S₁ := c.size + C * X)
+      (S₂ := c.size + C * X) (h1.mono (fun c' h => h) le_rfl (hS _ (by
+        have : Ca ≤ C := by omega
+        nlinarith [Nat.mul_le_mul_right X this]))) (fun c₁ h₁ => ?_) |>.mono
+      (fun c' h => h) le_rfl (by simp)
+    have hs1 := h.size_push h₁
+    rw [← hva] at hs1
+    have h2 := hb ctx fr (va :: es) c₁ h₁
+    rw [← hX] at h2
+    refine Sp.seq (T₁ := Cb * (X + costE fr b)) (S₁ := c.size + C * X)
+      (T₂ := Cop * op.cost (bitlen va) (bitlen vb)) (S₂ := c.size + C * X)
+      (h2.mono (fun c' h => h) le_rfl (by
+        have h3 : Cb * X + bitlen va + 1 + c.size ≤ c.size + C * X := by
+          have : (Cb + ka + 1) * X ≤ C * X := Nat.mul_le_mul_right X (by omega)
+          nlinarith
+        omega)) (fun c₂ h₂ => ?_) |>.mono (fun c' h => h) le_rfl (by simp)
+    have hs2 := h₁.size_push h₂
+    rw [← hvb] at hs2
+    have h3 := hop ctx fr es va vb c₂ h₂
+    refine h3.mono (fun c' h => h) le_rfl ?_
+    have hcoef : (ka + kb + 2 + Cop * ka + Cop * kb + Cop) * X ≤ C * X :=
+      Nat.mul_le_mul_right X (by omega)
+    have e1 : Cop * (bitlen va + bitlen vb + 1) ≤ Cop * (ka * X + kb * X + X) :=
+      Nat.mul_le_mul_left Cop (by omega)
+    nlinarith
+  refine key.mono (fun c' h => h) ?_ le_rfl
+  have hCa : Ca ≤ C := by omega
+  have hCb : Cb ≤ C := by omega
+  have hCop : Cop ≤ C := by omega
+  set Y := X + costE fr a + costE fr b + op.cost (bitlen va) (bitlen vb) with hY
+  have e1 : Ca * (X + costE fr a) ≤ Ca * Y := Nat.mul_le_mul_left Ca (by omega)
+  have e2 : Cb * (X + costE fr b) ≤ Cb * Y := Nat.mul_le_mul_left Cb (by omega)
+  have e3 : Cop * op.cost (bitlen va) (bitlen vb) ≤ Cop * Y := Nat.mul_le_mul_left Cop (by omega)
+  have e4 : (Ca + Cb + Cop + 2) * Y ≤ C * Y := Nat.mul_le_mul_right Y (by omega)
+  nlinarith
+
 theorem exists_evalCode (e : Expr) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (c : MCfg A), RepE A ctx fr es c →
       Sp A code c (RepE A ctx fr (evalE fr e :: es))
         (C * (fr.size + 1 + costE fr e)) (c.size + C * (fr.size + 1)) := by
-  sorry
+  induction e with
+  | const z =>
+    obtain ⟨cc, Cc, hc⟩ := exists_constCode A z
+    refine ⟨cc, Cc, fun ctx fr es c h => (hc ctx fr es c h).mono (fun c' h => h) ?_ ?_⟩
+    · exact Nat.le_mul_of_pos_right _ (by omega)
+    · nlinarith [Nat.zero_le (Cc * fr.size)]
+  | var x =>
+    obtain ⟨cv, Cv, hv⟩ := exists_varCode A x
+    refine ⟨cv, Cv, fun ctx fr es c h => (hv ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by omega)
+  | len arr =>
+    obtain ⟨cv, Cv, hv⟩ := exists_lenCode A arr
+    refine ⟨cv, Cv, fun ctx fr es c h => (hv ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE]; omega)
+  | add a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .add a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | sub a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .sub a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | lt a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .lt a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | eq a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .eq a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, linCost]; omega)
+  | mul a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .mul a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost, mulCost]; omega)
+  | div a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .div a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost]; omega)
+  | mod a b iha ihb =>
+    obtain ⟨code, C, hC⟩ := exists_evalBinop A .mod a b iha ihb
+    refine ⟨code, C, fun ctx fr es c h => (hC ctx fr es c h).mono (fun c' h => h) ?_ le_rfl⟩
+    exact Nat.mul_le_mul_left _ (by simp only [costE, BinOp.cost]; omega)
+  | get arr i ih =>
+    obtain ⟨ci, Ci, hi⟩ := ih
+    obtain ⟨cg, Cg, hg⟩ := exists_getCode A arr
+    obtain ⟨ki, hki⟩ := exists_bitlen_evalE_le i
+    refine ⟨.seq ci cg, Ci + Cg * (ki + 1) + ki + 3, fun ctx fr es c h => ?_⟩
+    set X := fr.size + 1 with hX
+    set vi := evalE fr i with hvi
+    have hb : bitlen vi ≤ costE fr i := bitlen_evalE_le_costE fr i
+    have hu : bitlen vi ≤ ki * X := hki fr
+    have hXpos : 1 ≤ X := by omega
+    set C := Ci + Cg * (ki + 1) + ki + 3 with hC
+    have h1 := hi ctx fr es c h
+    rw [← hX] at h1
+    have key : Sp A (.seq ci cg) c
+        (RepE A ctx fr ((fr.getAr arr).getD vi.toNat 0 :: es))
+        (Ci * (X + costE fr i) + Cg * (fr.size + bitlen vi + 1) + 1) (c.size + C * X) := by
+      refine Sp.seq (T₁ := Ci * (X + costE fr i)) (T₂ := Cg * (fr.size + bitlen vi + 1))
+        (S₁ := c.size + C * X) (S₂ := c.size + C * X)
+        (h1.mono (fun c' h => h) le_rfl (by
+          have : Ci ≤ C := by omega
+          nlinarith [Nat.mul_le_mul_right X this])) (fun c₁ h₁ => ?_) |>.mono
+        (fun c' h => h) le_rfl (by simp)
+      have hs1 := h.size_push h₁
+      rw [← hvi] at hs1
+      refine (hg ctx fr es vi c₁ h₁).mono (fun c' h => h) le_rfl ?_
+      have e1 : Cg * (fr.size + bitlen vi + 1) ≤ Cg * (X + ki * X) :=
+        Nat.mul_le_mul_left Cg (by omega)
+      have e2 : (ki + 1 + Cg * (ki + 1)) * X ≤ C * X := Nat.mul_le_mul_right X (by omega)
+      nlinarith
+    refine key.mono (fun c' h => h) ?_ le_rfl
+    have hY : X + costE fr i ≤ X + costE fr (.get arr i) := by simp only [costE]; omega
+    have e1 : Ci * (X + costE fr i) ≤ Ci * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_left Ci hY
+    have e2 : Cg * (fr.size + bitlen vi + 1) ≤ Cg * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_left Cg (by simp only [costE] at hY ⊢; omega)
+    have hCg : Cg ≤ Cg * (ki + 1) := Nat.le_mul_of_pos_right _ (by omega)
+    have e3 : (Ci + Cg + 1) * (X + costE fr (.get arr i)) ≤ C * (X + costE fr (.get arr i)) :=
+      Nat.mul_le_mul_right _ (by omega)
+    have e4 : 1 ≤ X + costE fr (.get arr i) := by omega
+    nlinarith
 
 /-! ### Writing the frame -/
 

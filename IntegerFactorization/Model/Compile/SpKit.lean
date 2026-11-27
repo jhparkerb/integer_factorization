@@ -924,6 +924,13 @@ theorem Tri.setRW {c c₁ c₂ : MCfg A} {r w e : List (Sym A)} (h : Tri c c₁ 
   refine ⟨by simp [hc], by simp [hc], by simp [hc, h.2.2.1], fun k h1 h2 h3 => ?_⟩
   rw [hc, Function.update_of_ne h2, Function.update_of_ne h1]; exact h.2.2.2 k h1 h2 h3
 
+theorem RepE.size_push {ctx : List (Sym A)} {fr : Frame} {es : List ℤ} {v : ℤ} {c c' : MCfg A}
+    (h : RepE A ctx fr es c) (h' : RepE A ctx fr (v :: es) c') :
+    c'.size = c.size + (bitlen v + 1) := by
+  rw [h'.size_eq, h.size_eq]
+  simp [length_encInt]
+  omega
+
 end Compile
 
 end IntegerFactorization.Model
