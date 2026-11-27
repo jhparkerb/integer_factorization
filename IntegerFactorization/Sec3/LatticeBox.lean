@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import IntegerFactorization.Sec3.APAsymptotic
+import IntegerFactorization.Sec3.APTailSum
 import IntegerFactorization.Lattice2
 import IntegerFactorization.Prop22Box
 import IntegerFactorization.Sec4.BoxCount
@@ -2012,7 +2013,66 @@ theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
           (if ∃ p ∈ S, (p : ℤ) ∣ z₀ + mAP * t then (wt y₁ u₀ (z₀ + mAP * t) : ℝ) else 0) ≤
         (3 * (u' + 1) * log y₁) ^ u' * (log P.N) ^ 3 * (∑ p ∈ S, (1 : ℝ) / p) *
           nu z₀ y₁ u₀ := by
-  sorry
+  obtain ⟨y₀, hy₀⟩ := ZP_lower hC.pnt
+  refine ((lemma_3_5_3_bounds hC.pnt).and (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
+        with N hL hΛ P hPN _
+      subst hPN; exact ⟨hL, hΛ⟩))).mono ?_
+  rintro P hP ⟨hb, hL, hΛ⟩ y₁ u₀ S z₀ R mAP u' hA hS hg hlog hm hR hH hu1 hu2 hw
+  obtain ⟨hexp, h2y, hu10, -⟩ := Params.Admissible.facts hP hL hA
+  have h5 := Params.Admissible.five_u_log_le hP hL hA
+  have hy0 : (0 : ℝ) < y₁ := lt_of_lt_of_le (by positivity) h2y
+  have hy2 : 2 ^ 100 ≤ y₁ := by exact_mod_cast h2y
+  have hy4 : 4 ≤ y₁ := le_trans (by norm_num) hy2
+  have hLy : 10 ^ 4 ≤ log (y₁ : ℝ) := by
+    have : Lambda13 (P.N : ℝ) ≤ log (y₁ : ℝ) := (Real.le_log_iff_exp_le hy0).2 hexp
+    linarith [hL.lam]
+  have hy₀y : y₀ ≤ (y₁ : ℝ) := by
+    have hmx : (0 : ℝ) < max y₀ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc y₀ ≤ max y₀ 1 := le_max_left _ _
+      _ = exp (log (max y₀ 1)) := (exp_log hmx).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y₁ := hexp
+  have hZ := hy₀ y₁ hy₀y
+  have hz0 : (0 : ℝ) < z₀ := by
+    have h1 : (1 : ℝ) ≤ mAP := by exact_mod_cast hm
+    have h2 : (1 : ℝ) ≤ R := by exact_mod_cast hR
+    have : (0 : ℝ) < 2 * mAP * R := by positivity
+    linarith
+  have hgy : 2 * Nat.gcd z₀ mAP < y₁ := by
+    have h1 : (Nat.gcd z₀ mAP : ℝ) ≤ (y₁ : ℝ) ^ ((3 : ℝ) / 10) := hg.trans (min_le_right _ _)
+    have h2 : (2 : ℝ) ^ 70 ≤ (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
+      calc (2 : ℝ) ^ 70 = ((2 : ℝ) ^ 100) ^ ((7 : ℝ) / 10) := by
+            rw [← Real.rpow_natCast (2 : ℝ) 100, ← Real.rpow_mul (by norm_num),
+              show ((100 : ℕ) : ℝ) * (7 / 10) = ((70 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+        _ ≤ _ := Real.rpow_le_rpow (by positivity) h2y (by norm_num)
+    have h3 : (y₁ : ℝ) = (y₁ : ℝ) ^ ((3 : ℝ) / 10) * (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
+      rw [← Real.rpow_add hy0]; norm_num
+    have h4 : (0 : ℝ) < (y₁ : ℝ) ^ ((3 : ℝ) / 10) := Real.rpow_pos_of_pos hy0 _
+    have h5' : (2 * Nat.gcd z₀ mAP : ℝ) < y₁ := by
+      have h6 : (2 : ℝ) < (y₁ : ℝ) ^ ((7 : ℝ) / 10) := lt_of_lt_of_le (by norm_num) h2
+      have h7 : 2 * (y₁ : ℝ) ^ ((3 : ℝ) / 10) <
+          (y₁ : ℝ) ^ ((3 : ℝ) / 10) * (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
+        rw [mul_comm ((y₁ : ℝ) ^ ((3 : ℝ) / 10))]
+        exact mul_lt_mul_of_pos_right h6 h4
+      push_cast
+      linarith only [h1, h3, h7]
+    exact_mod_cast h5'
+  have hS' : ∀ p ∈ S, p.Prime ∧ Nat.gcd z₀ mAP < p ∧ p ≤ y₁ := by
+    intro p hp
+    obtain ⟨hpp, hBp, hpy⟩ := hS p hp
+    refine ⟨hpp, ?_, hpy⟩
+    have : (Nat.gcd z₀ mAP : ℝ) < p :=
+      lt_of_le_of_lt (hg.trans (min_le_left _ _)) (by exact_mod_cast hBp)
+    exact_mod_cast this
+  have hcs := core_sum hy4 hgy hm hR hH hw hu2 (by omega) S hS'
+  have hbnd := (hb y₁ u₀ hA z₀ hz0 hlog).1
+  have hnum := core_numeric u₀ u' R (ZP y₁) (log y₁) (∑ p ∈ S, (1 : ℝ) / p) (nu z₀ y₁ u₀)
+    ((4 * u₀).factorial : ℝ) (log P.N) (by omega) hu2 (by exact_mod_cast hR)
+    (by linarith) hZ (by positivity) (Finset.sum_nonneg fun p _ => by positivity) hbnd
+    (by linarith) (by linarith [hL.logN])
+  exact (mul_le_mul_of_nonneg_left hcs (by positivity)).trans hnum
 
 /-- **L3.6(3), reciprocal sum**: `∑_{p ∈ P_bad(a, Y_forb; y₁)} 1/p ≤ L_N(1/3, −0.94)`
 (the paper's proof of (3), first paragraph; uses `lemma_3_6_1` for `|Q_exc|`). -/
