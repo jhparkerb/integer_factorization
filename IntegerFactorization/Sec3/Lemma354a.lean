@@ -4785,13 +4785,14 @@ theorem rest_num2 {Λ a u ly lnN s sq : ℝ} (hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ �
   have hπ : (3 : ℝ) < π := Real.pi_gt_three
   have h1 : 1 / (2 * π) ≤ 1 / 6 := by
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
-  have hE2 : 1 + 7 / 20 * Λ ≤ exp (7 / 20 * Λ) := add_one_le_exp _
+  have hE2 : 1 + 7 / 20 * Λ ≤ exp (7 / 20 * Λ) := by linarith [add_one_le_exp (7 / 20 * Λ)]
   have hs1000 : 1000 ≤ s := by linarith
   have htl := tail_exp_bound hs1000
   have hE12 : 3000 * exp (Λ / 10 ^ 6) ≤ exp (7 / 20 * Λ) := by
     have e : exp (7 / 20 * Λ) = exp ((7 / 20 - 1 / 10 ^ 6) * Λ) * exp (Λ / 10 ^ 6) := by
       rw [← exp_add]; congr 1; ring
-    have h2 : 1 + (7 / 20 - 1 / 10 ^ 6) * Λ ≤ exp ((7 / 20 - 1 / 10 ^ 6) * Λ) := add_one_le_exp _
+    have h2 : 1 + (7 / 20 - 1 / 10 ^ 6) * Λ ≤ exp ((7 / 20 - 1 / 10 ^ 6) * Λ) := by
+      linarith [add_one_le_exp ((7 / 20 - 1 / 10 ^ 6) * Λ)]
     have h3 : (3000 : ℝ) ≤ exp ((7 / 20 - 1 / 10 ^ 6) * Λ) := by linarith
     rw [e]
     exact mul_le_mul_of_nonneg_right h3 (exp_pos _).le
@@ -4884,7 +4885,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
   have hll0 : 0 ≤ log (log (P.N : ℝ)) := by linarith
   have hllΛ : log (log (P.N : ℝ)) ≤ Lambda13 (P.N : ℝ) / 10 ^ 6 := by
     rw [le_div_iff₀ (by norm_num)]
-    nlinarith [mul_nonneg (sub_nonneg.2 hUU) hll0]
+    linarith only [mul_nonneg (sub_nonneg.2 hUU) hll0, hΛ]
   have hll2 := llN_sq_le hL
   have hone := one_le_llN_sq hL
   have hlnN : log (P.N : ℝ) ≤ exp (Lambda13 (P.N : ℝ) / 10 ^ 6) :=
@@ -4905,7 +4906,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
     have e : (0.3466 : ℝ) = 1733 / 5000 := by norm_num
     have := hκ.2; rw [e] at this; linarith
   have hs0 : 0 < sqrt (u₀ : ℝ) := Real.sqrt_pos.2 hu0pos
-  have hsqrt : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+  have hsqrt : sqrt (u₀ : ℝ) ≤ u₀ := Real.sqrt_le_iff.2 ⟨by linarith only [hu10], by nlinarith only [hu10]⟩
   -- `4 u₀ ln y₁ ≤ ln N / 2`
   obtain ⟨hr1, -, -, -, hlQ0, -, hup⟩ := Params.logQ0_bounds hP (by linarith [hL.U]) hL.pow
   have hyQ' : (y₁ : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
@@ -4916,7 +4917,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
     have h2 : (3 * Ups (P.N : ℝ) - 3) * log (P.Q0 : ℝ) ≤ 2 * (P.r0 : ℝ) * log (P.Q0 : ℝ) :=
       mul_le_mul_of_nonneg_right hr1 hlQ0
     have h3 := mul_nonneg (show (0 : ℝ) ≤ 27 / 50 * Ups (P.N : ℝ) - 3 / 2 by linarith) hlQ0
-    nlinarith [h1, h2, h3, hup]
+    linarith only [h1, h2, h3, hup]
   -- `θ_ls` and `(3 u₀ ln y₁)^{u₀}`
   have hθ : θls P.N = exp (-(3 / 5 * Lambda13 (P.N : ℝ))) := by
     unfold θls L13; congr 1; ring
@@ -4926,7 +4927,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
       unfold L13; congr 1; ring
     refine le_trans (pow_le_pow_left₀ ?_ ?_ u₀) h8'
     · exact mul_nonneg (mul_nonneg (by norm_num) hu0pos.le) hly0
-    · nlinarith [mul_nonneg hu0pos.le hly0]
+    · linarith only [mul_nonneg hu0pos.le hly0]
   have hCq0 : 0 ≤ (3 * (u₀ : ℝ) * log (y₁ : ℝ)) ^ u₀ :=
     pow_nonneg (mul_nonneg (mul_nonneg (by norm_num) hu0pos.le) hly0) _
   -- the tuple count
@@ -4959,7 +4960,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
     unfold H; rw [hmAPg]
   have hRr : (0 : ℝ) ≤ R := Nat.cast_nonneg _
   have hHgm : H mAP R ≤ (g z₀ mAP : ℝ) * (m' z₀ mAP : ℝ) * (2 * (R : ℝ) + 1) := by
-    rw [hHg]; nlinarith [mul_nonneg hgR.le hm'R.le]
+    rw [hHg]; linarith only [mul_nonneg hgR.le hm'R.le]
   have hDd : D u₀ z₀ R mAP = (2 * (R : ℝ) + 1) * ((4 * u₀).factorial : ℝ) *
       (Nat.totient (m' z₀ mAP) : ℝ) := by unfold D F; rfl
   have hHW : (1 / 2) * exp (4 * (u₀ : ℝ) * (log (y₁ : ℝ) - κ0) - 2 - Lambda13 (P.N : ℝ) / 5) ≤
@@ -4972,7 +4973,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
     have h2 := mul_le_mul_of_nonneg_right hX2 (exp_pos (-1 / 5 * Lambda13 (P.N : ℝ))).le
     have h3 : X0 z₀ R mAP * exp (-1 / 5 * Lambda13 (P.N : ℝ)) ≤ H mAP R := hlo
     rw [e1]
-    nlinarith [h1, h2, h3]
+    linarith only [h1, h2, h3]
   -- the Gevrey cutoff `ψ`
   have hcom : GevreyCutoffCommon (δ1 z₀ R mAP) (η1 P) ψ := by
     obtain ⟨hc1, hc2, -⟩ := hψ
@@ -5015,13 +5016,13 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
         have := add_one_le_exp (Lambda13 (P.N : ℝ) / 10 - 30 * P.llN ^ 2)
         linarith
       rw [e1]
-      nlinarith [mul_le_mul_of_nonneg_left e2 (exp_pos (7 / 10 * Lambda13 (P.N : ℝ))).le]
+      linarith only [mul_le_mul_of_nonneg_left e2 (exp_pos (7 / 10 * Lambda13 (P.N : ℝ))).le]
     have hm1 : exp (-(30 * P.llN ^ 2) - Lambda13 (P.N : ℝ) / 5) * exp (Lambda13 (P.N : ℝ)) =
         exp (Lambda13 (P.N : ℝ) - 30 * P.llN ^ 2 - Lambda13 (P.N : ℝ) / 5) := by
       rw [← exp_add]; congr 1; ring
     have hm2 := mul_le_mul_of_nonneg_right hσ2 (exp_pos (Lambda13 (P.N : ℝ))).le
     rw [hT]
-    nlinarith [hx, hm1, hm2]
+    linarith only [hx, hm1, hm2, exp_pos (7 / 10 * Lambda13 (P.N : ℝ))]
   have hT2000 : 2000 / (η1 P * δ1 z₀ R mAP / 2) ≤ TMel P.N := by
     rw [div_le_iff₀ hσpos]
     have := add_one_le_exp (7 / 10 * Lambda13 (P.N : ℝ))
@@ -5079,7 +5080,7 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
       rw [hQ]
       have h4 := mul_le_mul_of_nonneg_left hHW hecap
       have h5 := mul_le_mul_of_nonneg_left hHgm hecap
-      nlinarith [h, h4, h5]
+      linarith only [h, h4, h5]
     calc (1 / (2 * π)) * mnorm ψ * restK P y₁ u₀ z₀ mAP
         ≤ (1 / (2 * π)) * (120 + 120 * P.llN ^ 2) * restK P y₁ u₀ z₀ mAP := by
           refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ h2π.le) hrest0
