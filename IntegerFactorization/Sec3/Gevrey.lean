@@ -12,7 +12,7 @@ open Real MeasureTheory Set
 Mellin bounds of part (2)). `ψ̂(it) = ∫₀^∞ ψ(u) u^{it−1} du` is `mellin ψ (I t)`. -/
 def GevreyCutoffCommon (δ₁ η₁ : ℝ) (ψ : ℝ → ℝ) : Prop :=
   let σ := η₁ * δ₁ / 2
-  ContDiffOn ℝ ⊤ ψ (Ioi 0) ∧ (∀ u, 0 < u → ψ u ∈ Icc 0 1) ∧
+  ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ (Ioi 0) ∧ (∀ u, 0 < u → ψ u ∈ Icc 0 1) ∧
     ∫ u in Ioi (0 : ℝ), |deriv ψ u| = 2 ∧
     (∀ t : ℝ, ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖ ≤ 2 * δ₁) ∧
     (∀ u, 0 < u → (ψ u : ℂ) =
