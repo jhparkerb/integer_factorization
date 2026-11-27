@@ -454,7 +454,7 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
       refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
       have := (inLambda2_iff q rq (c 0) (c 1)).1 (by
         have hc2 : c = ![c 0, c 1] := by funext s; fin_cases s <;> rfl
-        rw [← hc2]; exact hd)
+        rw [← hc2]; simpa only [InLambda, sub_zero] using hd)
       exact this
     · intro w hw
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hw
@@ -462,11 +462,13 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
       simp only [boxCoset, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset,
         Finset.mem_Icc, Fin.forall_fin_two]
       refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
+      rw [sub_zero]
       exact (inLambda2_iff q rq w.1 w.2).2 hd
     · intro c hc; funext s; fin_cases s <;> rfl
     · intro w hw; rfl
   rw [hcard] at hlo hup
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at hlo hup
+  simp only [Int.cast_natCast] at hlo hup
   constructor
   · rw [div_le_iff₀ hq0]; linarith
   · rw [le_div_iff₀ hq0]; linarith
