@@ -1487,7 +1487,7 @@ theorem Params.stepIII_numeric : EvParams fun P => ∀ r : ℕ, r ≤ (P.J + 1) 
       mul_le_mul_of_nonneg_right h159 hLpos.le
     have h3 : L13 P.N 1.8 * L13 P.N 2.1 = L13 P.N (1.8 + 2.1) := L13_mul _ _ _
     rw [e] at h1
-    nlinarith [h1, h2, h3, hmono, hA]
+    linarith only [h1, h2, h3, hmono, hA]
   have hexpn : exp (-78 * x ^ 2) = (exp (78 * x ^ 2))⁻¹ := by
     rw [← exp_neg]; congr 1; ring
   rw [hexpn]
@@ -2816,7 +2816,7 @@ theorem lemma_3_6_4_step_ii_proof : EvParams fun P => ∀ g₀ g₁ D, P.Ancesto
     (fun w => ∀ t, P.CondIII D t w) (fun t w => ¬ P.CondII D t w) _ hc'
   have h8 := eight_thousand_le_exp hl
   have hx2 : (1 / 2) * log (log (P.N : ℝ)) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := by
-    nlinarith [sq_nonneg (log (log (P.N : ℝ)))]
+    linarith only [sq_nonneg (log (log (P.N : ℝ)))]
   have h4r : 4 * (D.r : ℝ) ≤ exp (log (log (P.N : ℝ)) ^ 2) := by
     have := exp_le_exp.2 hx2
     linarith
@@ -3555,7 +3555,7 @@ theorem flat_large_per_f : EvParams fun P =>
       have h := add_one_le_exp (3 / 10 * Lambda13 (P.N : ℝ))
       have hX : (3001 : ℝ) ≤ exp (3 / 10 * Lambda13 (P.N : ℝ)) := by linarith
       rw [e]
-      nlinarith [mul_le_mul hX hX (by norm_num) (by positivity)]
+      linarith only [mul_le_mul hX hX (by norm_num) (by positivity)]
     have e2 : exp (9 * Lambda13 (P.N : ℝ)) = exp (21 / 5 * Lambda13 (P.N : ℝ)) *
         exp (21 / 5 * Lambda13 (P.N : ℝ)) * exp (3 / 5 * Lambda13 (P.N : ℝ)) := by
       rw [← exp_add, ← exp_add]; congr 1; ring
@@ -3564,7 +3564,7 @@ theorem flat_large_per_f : EvParams fun P =>
     have h3 : (P.H0 : ℝ) * P.H0 ≤
         (625 * exp (21 / 5 * Lambda13 (P.N : ℝ))) * (625 * exp (21 / 5 * Lambda13 (P.N : ℝ))) :=
       mul_le_mul h1 h1 (Nat.cast_nonneg _) (by positivity)
-    nlinarith [mul_le_mul_of_nonneg_left h2 (mul_pos hp hp).le]
+    linarith only [h3, mul_le_mul_of_nonneg_left h2 (mul_pos hp hp).le]
   have hSsub : S ⊆ P.latBoxPrim D.q D.rq := by
     intro w hw
     rw [hS] at hw
@@ -4166,7 +4166,8 @@ theorem lemma_3_6_4_numeric_prod {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     · linarith
     · linarith
   have hb : 160 * (x + 1) ^ 2 + E + 5 ≤ 165 * (x + 2) ^ 2 * (E + 1) := by
-    nlinarith [mul_nonneg (sq_nonneg (x + 2)) hE0]
+    nlinarith only [mul_nonneg (sq_nonneg (x + 2)) hE0, sq_nonneg x, hx0,
+      mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ (x + 2) ^ 2 by nlinarith only [hx0]) hE0]
   have hb0 : 0 ≤ 160 * (x + 1) ^ 2 + E + 5 := by positivity
   have hexp : (r : ℝ) * (160 * (x + 1) ^ 2 + E + 5) ≤ Λ :=
     calc (r : ℝ) * (160 * (x + 1) ^ 2 + E + 5)
@@ -4428,7 +4429,6 @@ theorem lemma_3_6_4_sbad_pairs (hC : ClassicalInputs) : EvParams fun P =>
     exact Finset.mem_filter.2 ⟨hw1, f, hf, hd, hs g₀ g₁ D hD w₁ hw1C w₂ hw₂ hne f hf hd⟩
 
 -- The final assembly (Markov by double counting, partner count) is one long proof.
-set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
 theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
@@ -4490,7 +4490,7 @@ theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
         linarith)
     have h' := hm.trans hsumR
     have : (C.card : ℝ) * ((S.card : ℝ) - 4 * L) ≤ 0 := by linarith
-    nlinarith [mul_nonpos_iff.1 this]
+    nlinarith only [this, hcpos]
   have hsplit := Finset.card_filter_add_card_filter_not (s := C)
     (fun w => 4 * P.badCount g₀ g₁ D w ≤ C.card)
   have hAC : (A.card : ℝ) + S.card = C.card := by exact_mod_cast hsplit
@@ -4498,7 +4498,7 @@ theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
   refine ⟨Params.AcleanSet_subset g₀ g₁ D, ?_, ?_, ?_, ?_⟩
   · -- `|A_clean| ≥ (1 − e^{−34(ln ln N)²})|A₀|`
     have hee : exp (-35 * P.llN ^ 2) ≤ exp (-34 * P.llN ^ 2) :=
-      exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+      exp_le_exp.2 (by linarith only [sq_nonneg P.llN])
     have := mul_le_mul_of_nonneg_left hx (sub_nonneg.2 hee)
     nlinarith
   · -- `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`
