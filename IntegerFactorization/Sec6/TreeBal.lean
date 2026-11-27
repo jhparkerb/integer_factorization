@@ -421,6 +421,210 @@ theorem kids_sum (ι s : Side) (cps₁ cps₂ : List ℕ) (h₁ : cps₁.Nodup) 
   · have hs' := Side.eq_other_of_ne hs
     simp [hs, hs']
 
+theorem mem_kids {ι : Side} {c₁ c₂ : List ℕ} {k : Side × ℕ}
+    (h : k ∈ (c₁.map fun p => (ι, p)) ++ (c₂.map fun p => (ι.other, p))) :
+    (k.1 = ι ∧ k.2 ∈ c₁) ∨ (k.1 = ι.other ∧ k.2 ∈ c₂) := by
+  rcases List.mem_append.1 h with h | h
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h
+    exact Or.inl ⟨rfl, hp⟩
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h
+    exact Or.inr ⟨rfl, hp⟩
+
+theorem kids_sum' (ι s : Side) (q : ℕ) (w : ℤ × ℤ) (yc B p : ℕ) (t : ℤ) :
+    ((((childPrimes (X.Cside ι q w ι) B yc (X.cds ι)).map fun p' => (ι, p')) ++
+        ((childPrimes (X.Cside ι q w ι.other) B yc (X.cds ι.other)).map
+          fun p' => (ι.other, p'))).map
+      fun k : Side × ℕ => if s = k.1 ∧ p = k.2 ∧ ((t : ℤ) : ZMod p) =
+        ((X.cds s : ℤ) : ZMod p) * ((childRes k.2 w : ℕ) : ZMod p) then 1 else 0).sum =
+    if True ∧ p ∈ childPrimes (X.Cside ι q w s) B yc (X.cds s) ∧ ((t : ℤ) : ZMod p) =
+      ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p) then 1 else 0 := by
+  classical
+  by_cases hs : s = ι
+  · subst hs
+    rw [kids_sum s s _ _ (childPrimes_nodup _ _ _ _) (childPrimes_nodup _ _ _ _) p
+      (fun _ b => ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes b w : ℕ) : ZMod p))]
+    simp
+  · obtain rfl : s = ι.other := Side.eq_other_of_ne hs
+    rw [kids_sum ι ι.other _ _ (childPrimes_nodup _ _ _ _) (childPrimes_nodup _ _ _ _) p
+      (fun _ b => ((t : ℤ) : ZMod p) =
+        ((X.cds ι.other : ℤ) : ZMod p) * ((childRes b w : ℕ) : ZMod p))]
+    simp [hs]
+
+/-! #### The output of `AlgNode` -/
+
+open Classical in
+/-- The postcondition of `AlgNode(ι, q, r_q)`: entries are fine, and the lengths balance. -/
+def NodePost (ι : Side) (q rq : ℕ) (l : List NodeRec) : Prop :=
+  (∀ nd ∈ l, X.EntryOK nd.a) ∧
+  ∀ (s : Side) (p : ℕ) (t : ℤ), p.Prime → X.C.P.B < p → ¬ (p : ℤ) ∣ X.cds s →
+    ((l.map fun nd => X.lv s p t nd.a).sum) % 2 =
+      if s = ι ∧ p = q ∧ ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
+        then 1 else 0
+
+theorem Dist.all_and_ok {α : Type} {d : Dist (DOut α)} {Q₁ Q₂ : α → Prop}
+    (h1 : d.All (OkAll Q₁)) (h2 : d.All (OkAll Q₂)) : d.All (OkAll fun a => Q₁ a ∧ Q₂ a) := by
+  intro x hx
+  have a := h1 x hx
+  have b := h2 x hx
+  rcases hxx : x.2 with _ | _ | a'
+  · trivial
+  · trivial
+  · rw [hxx] at a b
+    exact ⟨a, b⟩
+
+theorem Dist.all_mono_ok {α : Type} {d : Dist (DOut α)} {Q R : α → Prop}
+    (h : d.All (OkAll Q)) (hQR : ∀ a, Q a → R a) : d.All (OkAll R) := by
+  intro x hx
+  have a := h x hx
+  rcases hxx : x.2 with _ | _ | a'
+  · trivial
+  · trivial
+  · rw [hxx] at a
+    exact hQR _ a
+
+theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hT : ∀ j q : ℕ, j < X.C.P.J → X.C.P.InBucket j q → ∀ ab ∈ X.C.P.Bq q,
+      X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d / q) (min (j + 2) X.C.P.J) 0.96 ∧
+      X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) (min (j + 2) X.C.P.J) 0.96)
+    (fuel : ℕ) : ∀ ι q rq H σ, q.Prime → X.C.P.B < q → q ≤ X.C.P.Q0 →
+      (X.algNode fuel ι q rq H σ).All (OkAll (X.NodePost ι q rq)) := by
+  classical
+  induction fuel with
+  | zero => intro _ _ _ _ _ _ _ _; exact Dist.all_pure trivial
+  | succ fuel ih =>
+    intro ι q rq H σ hq hqB hqQ
+    unfold algNode
+    dsimp only
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine DOut.all_bindD' (Q := X.NodeAcc ι (X.C.P.bucket q) q rq)
+      (all_trialLoop' _ (X.inv_nodeTrial2 _ _ _ _ _)) fun w hw => ?_
+    dsimp only
+    obtain ⟨j, hjJ, hjb⟩ := Params.exists_bucket hP hL hqB hqQ
+    have hbk : X.C.P.bucket q = j := Params.bucket_eq hP hL hjJ hjb
+    rw [hbk] at hw ⊢
+    -- facts about the accepted pair
+    obtain ⟨hwBq, hlam⟩ := Finset.mem_filter.1 hw.mem
+    obtain ⟨hTn1, hTn2⟩ := hT j q hjJ hjb w hwBq
+    have hqb : ¬ (q : ℤ) ∣ w.2 := not_dvd_snd_of_lam hq hlam hw.cop
+    have hqy : X.C.P.ycap j < q := lt_of_le_of_lt (Params.ycap_le_Y hP hL hjJ) hjb.1
+    have hycQ : X.C.P.ycap j ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL _
+    have hact : ¬ (j + 3 ≤ X.C.P.J) → X.C.P.ycap j ≤ X.C.P.B := by
+      intro h
+      unfold Params.ycap
+      rw [min_eq_right (show X.C.P.J ≤ j + 2 by omega)]
+      exact le_of_eq (Params.Y_of_ge hP hL le_rfl)
+    -- smoothness of the cofactors
+    obtain ⟨hu1, -, -, hy1Y, -, hy1Q, -⟩ := hTn1
+    obtain ⟨hu2, -, -, hy2Y, -, hy2Q, -⟩ := hTn2
+    have hu1' : 10 ≤ (X.tunedNode j q w).1.1 := by
+      have : (10 : ℝ) ≤ ((X.tunedNode j q w).1.1 : ℝ) := le_trans (le_max_left _ _) hu1
+      exact_mod_cast this
+    have hu2' : 10 ≤ (X.tunedNode j q w).2.1 := by
+      have : (10 : ℝ) ≤ ((X.tunedNode j q w).2.1 : ℝ) := le_trans (le_max_left _ _) hu2
+      exact_mod_cast this
+    have hCι : X.Cside ι q w ι = X.fs ι w / q := by simp [Cside]
+    have hCι' : X.Cside ι q w ι.other = X.fs ι.other w := by
+      simp [Cside, (Side.ne_other ι).symm]
+    have hpos1 : 0 < X.fs ι w / q := lt_of_lt_of_le one_pos hw.rng.1
+    have hpos2 : 0 < X.fs ι.other w := lt_of_lt_of_le one_pos hw.rng.2
+    have hsm1 : ∀ p ∈ (X.fs ι w / q).natAbs.primeFactors, p ≤ X.C.P.ycap j :=
+      fun p hp => (smooth_of_wt hw.y1 hu1' hpos1 hw.wt1 p hp).trans hy1Y
+    have hsm2 : ∀ p ∈ (X.fs ι.other w).natAbs.primeFactors, p ≤ X.C.P.ycap j :=
+      fun p hp => (smooth_of_wt hw.y2 hu2' hpos2 hw.wt2 p hp).trans hy2Y
+    have hsmC : ∀ s, ∀ p ∈ (X.Cside ι q w s).natAbs.primeFactors, p ≤ X.C.P.ycap j := by
+      intro s
+      by_cases hs : s = ι
+      · rw [hs, hCι]; exact hsm1
+      · rw [Side.eq_other_of_ne hs, hCι']; exact hsm2
+    have hCpos : ∀ s, 0 < X.Cside ι q w s := by
+      intro s
+      by_cases hs : s = ι
+      · rw [hs, hCι]; exact hpos1
+      · rw [Side.eq_other_of_ne hs, hCι']; exact hpos2
+    have hfsι : X.fs ι w = (q : ℤ) * X.Cside ι q w ι := by
+      rw [hCι]; exact (Int.mul_ediv_cancel' hw.dvd).symm
+    -- entries
+    have hEntry : X.EntryOK w := by
+      refine ⟨hw.cop, fun s => ?_, fun s => ?_⟩
+      · by_cases hs : s = ι
+        · rw [hs, hfsι]; exact mul_pos (by exact_mod_cast hq.pos) (hCpos ι)
+        · rw [Side.eq_other_of_ne hs]; exact hpos2
+      · intro p hp
+        by_cases hs : s = ι
+        · rw [hs, hfsι] at hp
+          have hp' := Nat.mem_primeFactors.1 hp
+          rw [Int.natAbs_mul, Int.natAbs_natCast] at hp'
+          rcases (Nat.Prime.dvd_mul hp'.1).1 hp'.2.1 with h | h
+          · exact ((Nat.prime_dvd_prime_iff_eq hp'.1 hq).1 h) ▸ hqQ
+          · exact (hsmC ι p (Nat.mem_primeFactors.2 ⟨hp'.1, h, by
+              have := hCpos ι; omega⟩)).trans hycQ
+        · rw [Side.eq_other_of_ne hs] at hp ⊢
+          exact (hsm2 p hp).trans hycQ
+    -- the children
+    have hIH : ∀ k : Side × ℕ,
+        k.2 ∈ childPrimes (X.Cside ι q w k.1) X.C.P.B (X.C.P.ycap j) (X.cds k.1) →
+        (X.childGate k.2 w (X.algNode fuel k.1 k.2 (childRes k.2 w)
+          (H ++ [(w, X.fs .one w, X.fs .two w)]) (if k.1 = ι then -σ else σ))).All
+          (OkAll (X.NodePost k.1 k.2 (childRes k.2 w))) := by
+      intro k hk
+      have hk' := mem_childPrimes.1 hk
+      exact X.inv_childGate _ _ (ih k.1 k.2 (childRes k.2 w) _ _ hk'.2.1
+        (Finset.mem_Ioc.1 hk'.1).1 (le_trans (Finset.mem_Ioc.1 hk'.1).2 hycQ))
+    refine Dist.all_ite (fun hj3 => ?_) fun hj3 => Dist.all_pure ?_
+    · -- the node spawns children
+      have hIH' : ∀ k ∈ ((childPrimes (X.Cside ι q w ι) X.C.P.B (X.C.P.ycap j) (X.cds ι)).map
+            (fun p => (ι, p)) ++
+          (childPrimes (X.Cside ι q w ι.other) X.C.P.B (X.C.P.ycap j) (X.cds ι.other)).map
+            (fun p => (ι.other, p))),
+          (X.childGate k.2 w (X.algNode fuel k.1 k.2 (childRes k.2 w)
+            (H ++ [(w, X.fs .one w, X.fs .two w)]) (if k.1 = ι then -σ else σ))).All
+            (OkAll (X.NodePost k.1 k.2 (childRes k.2 w))) := by
+        intro k hk
+        rcases mem_kids hk with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact hIH k (by rw [h1]; exact h2)
+        · exact hIH k (by rw [h1]; exact h2)
+      refine DOut.all_bindD' (Dist.all_and_ok
+        (DOut.all_seqList' (R := fun y : NodeRec => X.EntryOK y.a) _ fun k hk =>
+          Dist.all_mono_ok (hIH' k hk) fun r hr => hr.1)
+        (DOut.all_seqList_par (I := Side × ℕ × ℤ) _
+          (fun i => i.2.1.Prime ∧ X.C.P.B < i.2.1 ∧ ¬ ((i.2.1 : ℕ) : ℤ) ∣ X.cds i.1)
+          (fun i nd => X.lv i.1 i.2.1 i.2.2 nd.a)
+          (fun k i => if i.1 = k.1 ∧ i.2.1 = k.2 ∧ ((i.2.2 : ℤ) : ZMod i.2.1) =
+            ((X.cds i.1 : ℤ) : ZMod i.2.1) * ((childRes k.2 w : ℕ) : ZMod i.2.1) then 1 else 0)
+          fun k hk => Dist.all_mono_ok (hIH' k hk) fun r hr i hi => by
+            rw [hr.2 i.1 i.2.1 i.2.2 hi.1 hi.2.1 hi.2.2]
+            split_ifs <;> rfl)) fun rs hrs => Dist.all_pure ?_
+      show X.NodePost ι q rq (⟨ι, w, σ⟩ :: rs)
+      refine ⟨?_, ?_⟩
+      · intro nd hnd
+        rcases List.mem_cons.1 hnd with rfl | h
+        · exact hEntry
+        · exact hrs.1 nd h
+      · intro s p t hp hpB hpc
+        have h1 := hrs.2 (s, p, t) ⟨hp, hpB, hpc⟩
+        have h2 := X.kids_sum' ι s q w (X.C.P.ycap j) X.C.P.B p t
+        have h3 := X.bal_core ι q rq w (X.C.P.ycap j) X.C.P.B hq hqy hw.dvd hqb hlam hCpos hsmC
+          True (fun h => absurd trivial h) s p t hp hpB hpc
+        simp only [true_and] at h2 h3
+        simp only [List.map_cons, List.sum_cons]
+        dsimp only at h1 ⊢
+        rw [h2] at h1
+        omega
+    · -- leaf
+      show X.NodePost ι q rq [⟨ι, w, σ⟩]
+      refine ⟨?_, ?_⟩
+      · intro nd hnd
+        rcases List.mem_singleton.1 hnd with rfl
+        exact hEntry
+      · intro s p t hp hpB hpc
+        have h3 := X.bal_core ι q rq w (X.C.P.ycap j) X.C.P.B hq hqy hw.dvd hqb hlam hCpos hsmC
+          False (fun _ => hact hj3) s p t hp hpB hpc
+        simp only [false_and, if_false, add_zero] at h3
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+        exact h3
+
 end DescCtx
 
 end IntegerFactorization
