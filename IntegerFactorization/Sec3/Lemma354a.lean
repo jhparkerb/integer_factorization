@@ -715,7 +715,7 @@ theorem chi_natCast_prod {m : ℕ} (χ : DirichletCharacter ℂ m) {ι : Type*} 
   refine Finset.induction_on s ?_ ?_
   · simp
   · intro a s ha ih
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul, MulChar.map_mul, ih]
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul, map_mul, ih]
 
 theorem norm_ofReal_cpow_imag (u : ℝ) (hu : 0 < u) (t : ℝ) :
     ‖(u : ℂ) ^ (-(Complex.I * t))‖ = 1 := by
@@ -760,7 +760,7 @@ theorem term_integrand (y₁ u₀ z₀ R mAP : ℕ) (hg : 0 < g z₀ mAP) (hX : 
         natCast_prod_cpow]
     have e3 : χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) =
         χ (k : ZMod (m' z₀ mAP)) * ∏ i, χ ((p i : ℕ) : ZMod (m' z₀ mAP)) := by
-      rw [Nat.cast_mul, MulChar.map_mul, chi_natCast_prod]
+      rw [Nat.cast_mul, map_mul, chi_natCast_prod]
     rw [e1, Complex.mul_cpow_ofReal_nonneg hg0 (Nat.cast_nonneg _), e2, e3,
       Finset.prod_mul_distrib]
     ring
