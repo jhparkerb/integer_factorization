@@ -292,8 +292,8 @@ def outS : Stmt :=
 /-- The whole procedure: scalars `[x₁, y₁, x₂, y₂]`; output `[v₁.1, v₁.2, v₂.1, v₂.2]` in
 array `0`. -/
 def lgS : Stmt :=
-  .seq (.assign 11 (C 0)) (.seq (.clear 0) (.seq initS (.seq (.while (.eq (V 10) (C 0)) bodyS)
-    outS)))
+  .seq (.seq (.assign 11 (C 0)) (.clear 0))
+    (.seq initS (.seq (.while (.eq (V 10) (C 0)) bodyS) outS))
 
 /-- The program. -/
 def lgProg : Prog := ⟨[lgS], 0⟩
@@ -969,6 +969,120 @@ theorem pre_spec (hS : 2 ≤ S₀) {a b c d : ℤ} (he : Ent S₀ (a, b) (c, d))
       · unfold Cs; omega)
   have := spec_seq h1 h2
   simpa using this
+
+/-! ### Output -/
+
+/-- Frames with output list `A` and registers `0..3` equal to `R₀`. -/
+def Pq (S₀ : ℕ) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) (A : List ℤ) : Frame → Prop := fun fr =>
+  ∃ r, fr = enc r A ∧ Bd (Zb S₀) r A ∧ Reg r R₀.1 R₀.2
+
+theorem pushStep (hS : 2 ≤ S₀) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) {i : ℕ} {v : ℤ} (A : List ℤ)
+    (hlen : A.length < 4) (hv : ∀ r : R, Reg r R₀.1 R₀.2 → r.get i = v) :
+    Spec procs (.push 0 (V i)) (Pq S₀ R₀ A) (Pq S₀ R₀ (A ++ [v])) (Cs (Zb S₀)) (Fb (Zb S₀)) := by
+  apply specPush (Zb_ge hS) (by simp [Small]) (by simp [Expr.nodes])
+  rintro fr ⟨r, rfl, hb, hreg⟩
+  have ev : evalE (enc r A) (V i) = v := by simp [evalE, getSc_enc, hv r hreg]
+  have hvb : |v| ≤ Zb S₀ := by rw [← hv r hreg]; exact hb.1 i
+  have hgA : (enc r A).getAr 0 = A := by rw [getAr_enc, if_pos rfl]
+  rw [hgA, ev]
+  refine ⟨⟨r, A, rfl, hb⟩, hvb, hlen, ?_⟩
+  rw [setAr_enc]
+  refine ⟨r, rfl, hb.setA ?_ (by simp; omega), hreg⟩
+  intro z hz
+  rw [List.mem_append] at hz
+  rcases hz with hz | hz
+  · exact hb.2.1 z hz
+  · simp at hz; rw [hz]; exact hvb
+
+theorem outS_spec (hS : 2 ≤ S₀) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) :
+    Spec procs outS (Pr (Zb S₀) fun r => r.r10 = 1 ∧ Reg r R₀.1 R₀.2)
+      (fun fr => fr.getAr 0 = [R₀.1.1, R₀.1.2, R₀.2.1, R₀.2.2])
+      (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + Cs (Zb S₀))))) (Fb (Zb S₀)) := by
+  have c0 := specClear (procs := procs) (Z := Zb S₀)
+    (P := Pr (Zb S₀) fun r => r.r10 = 1 ∧ Reg r R₀.1 R₀.2) (Q := Pq S₀ R₀ []) (by
+      rintro fr ⟨r, rfl, hb, h10, hreg⟩
+      refine ⟨⟨r, [], rfl, hb⟩, r, ?_, hb, hreg⟩
+      rw [setAr_enc])
+  have p0 := pushStep (procs := procs) hS R₀ (i := 0) (v := R₀.1.1) [] (by simp)
+    (fun r h => by simp [R.get, h.1])
+  have p1 := pushStep (procs := procs) hS R₀ (i := 1) (v := R₀.1.2) [R₀.1.1] (by simp)
+    (fun r h => by simp [R.get, h.2.1])
+  have p2 := pushStep (procs := procs) hS R₀ (i := 2) (v := R₀.2.1) [R₀.1.1, R₀.1.2] (by simp)
+    (fun r h => by simp [R.get, h.2.2.1])
+  have p3 := pushStep (procs := procs) hS R₀ (i := 3) (v := R₀.2.2) [R₀.1.1, R₀.1.2, R₀.2.1]
+    (by simp) (fun r h => by simp [R.get, h.2.2.2])
+  have := specSeq c0 (specSeq p0 (specSeq p1 (specSeq p2 p3)))
+  refine this.mono (fun _ h => h) ?_ le_rfl le_rfl
+  rintro fr ⟨r, rfl, hb, hreg⟩
+  simp [getAr_enc]
+
+/-! ### The whole procedure -/
+
+theorem lagrangeGauss_eq_ord (w₁ w₂ : ℤ × ℤ) :
+    lagrangeGauss w₁ w₂ = lagrangeGaussAux (ord w₁ w₂).1 (ord w₁ w₂).2 := by
+  unfold lagrangeGauss ord
+  by_cases h : nsq w₂ < nsq w₁
+  · rw [if_neg (by omega), if_pos h]
+  · rw [if_pos (by omega), if_neg h]
+
+theorem ord_live {w₁ w₂ : ℤ × ℤ} (h1 : w₁ ≠ 0) (h2 : w₂ ≠ 0) (he : Ent S₀ w₁ w₂) :
+    Live S₀ (ord w₁ w₂).1 (ord w₁ w₂).2 := by
+  obtain ⟨e1, e2, e3, e4⟩ := he
+  have b1 : nsq w₁ ≤ 2 * (S₀ : ℤ) ^ 2 := by
+    have a1 := sq_le_sq' (abs_le.1 e1).1 (abs_le.1 e1).2
+    have a2 := sq_le_sq' (abs_le.1 e2).1 (abs_le.1 e2).2
+    unfold nsq; nlinarith
+  have b2 : nsq w₂ ≤ 2 * (S₀ : ℤ) ^ 2 := by
+    have a1 := sq_le_sq' (abs_le.1 e3).1 (abs_le.1 e3).2
+    have a2 := sq_le_sq' (abs_le.1 e4).1 (abs_le.1 e4).2
+    unfold nsq; nlinarith
+  unfold ord
+  by_cases h : nsq w₂ < nsq w₁
+  · rw [if_pos h]; exact ⟨h2, h.le, b1⟩
+  · rw [if_neg h]; exact ⟨h1, not_lt.1 h, b2⟩
+
+/-- Pass bound. -/
+def K0 (S₀ : ℕ) : ℕ := 2 * Nat.size (2 * S₀ ^ 2) + 1
+
+/-- Time of `initS; loop; outS`. -/
+def Tmid (S₀ : ℕ) : ℕ :=
+  (Cs (Zb S₀) + (Cs (Zb S₀) + ((Cs (Zb S₀) + 6 * Cs (Zb S₀)) +
+    Cs (Zb S₀)))) + ((K0 S₀ * (Cs (Zb S₀) + Tbody (Zb S₀)) + Cs (Zb S₀)) +
+    (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + (Cs (Zb S₀) + Cs (Zb S₀))))))
+
+/-- Total time. -/
+def Tlg (S₀ : ℕ) : ℕ := (Cs (Zb S₀) + Cs (Zb S₀)) + Tmid S₀
+
+theorem lgS_spec (hS : 2 ≤ S₀) {a b c d : ℤ} (he : Ent S₀ (a, b) (c, d))
+    (hdet : det2 (a, b) (c, d) ≠ 0) :
+    Spec procs lgS (fun fr => fr = ⟨[a, b, c, d], []⟩)
+      (fun fr => fr.getAr 0 = (let rr := lagrangeGauss (a, b) (c, d)
+        [rr.1.1, rr.1.2, rr.2.1, rr.2.2])) (Tlg S₀) (Fb (Zb S₀)) := by
+  have h1 : (a, b) ≠ 0 := by rintro h; apply hdet; simp at h; simp [det2, h.1, h.2]
+  have h2 : (c, d) ≠ 0 := by rintro h; apply hdet; simp at h; simp [det2, h.1, h.2]
+  have hlive := ord_live h1 h2 he
+  have hmid : Spec procs (.seq initS (.seq (.while condL bodyS) outS))
+      (Pr (Zb S₀) fun r => Reg r (a, b) (c, d) ∧ r.r10 = 0)
+      (fun fr => fr.getAr 0 = (let rr := lagrangeGauss (a, b) (c, d)
+        [rr.1.1, rr.1.2, rr.2.1, rr.2.2])) (Tmid S₀) (Fb (Zb S₀)) := by
+    have hi := initS_spec (procs := procs) hS he
+    have hl := loop_spec (procs := procs) hS (lagrangeGauss (a, b) (c, d)) (K0 S₀)
+    have ho := outS_spec (procs := procs) hS (lagrangeGauss (a, b) (c, d))
+    refine (specSeq (hi.mono (fun _ h => h) ?_ le_rfl le_rfl) (specSeq hl ho)).mono
+      (fun _ h => h) (fun _ h => h) (by unfold Tmid; omega) le_rfl
+    rintro fr ⟨r, rfl, hb, hreg, h10⟩
+    refine ⟨r, rfl, hb, Or.inl ⟨h10, (ord (a, b) (c, d)).1, (ord (a, b) (c, d)).2, hreg, hlive,
+      (lagrangeGauss_eq_ord _ _).symm, ?_⟩⟩
+    have := lgIter_le (nsq (ord (a, b) (c, d)).1).toNat (ord (a, b) (c, d)).1
+      (ord (a, b) (c, d)).2 rfl hlive.1 hlive.2.1
+    have hm : (nsq (ord (a, b) (c, d)).1).toNat ≤ 2 * S₀ ^ 2 := by
+      rw [Int.toNat_le]
+      push_cast
+      exact hlive.2.1.trans hlive.2.2
+    have := Nat.size_le_size hm
+    unfold K0; omega
+  have hp := pre_spec (procs := procs) hS he
+  exact (specSeq hp hmid).mono (fun _ h => h) (fun _ h => h) (by unfold Tlg; omega) le_rfl
 
 end Pass
 
