@@ -331,12 +331,12 @@ theorem u4_Z : 4 * cx.u + 2 ≤ cx.Z := by
   have h3 : 2 ^ (cx.B + 2) = 4 * 2 ^ cx.B := by rw [pow_add]; ring
   omega
 
-theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F : ℕ)
-    (hR : ∀ ρ x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ → R (Function.update ρ x z)) :
+theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → List ℤ → Prop) (F : ℕ)
+    (hR : ∀ ρ A x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ A → R (Function.update ρ x z) A) :
     Spec procs (forS 10 (C 1) (.add (V 5) (C 1)) (.assign 11 (.mul (V 11) (V 10))))
-      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1)
+      (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1)
       (Pf cx.Z cx.La fun ρ A => ρ 10 = ((E + 1 : ℕ) : ℤ) ∧
-        R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
+        R ρ A ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
       (Cs cx.Z cx.La + (E * (Cs cx.Z cx.La + (Cs cx.Z cx.La + Cs cx.Z cx.La)) +
         Cs cx.Z cx.La)) (Fb cx.Z cx.La) := by
   have hZ := cx.Z_ge
@@ -344,7 +344,7 @@ theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
   have := specFor (procs := procs) (Z := cx.Z) (La := cx.La) (v := 10)
     (hi := .add (V 5) (C 1)) (body := .assign 11 (.mul (V 11) (V 10))) 1 (E + 1) (by omega)
     (by norm_num) hZ hL (by decide) (by have := u4_Z cx; omega)
-    (fun s ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = (((s - 1)! : ℕ) : ℤ)) ?_
+    (fun s ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = (((s - 1)! : ℕ) : ℤ)) ?_
     (by simp [Small, LG.Small]) (by simp [Expr.nodes]) ?_ (Tb := Cs cx.Z cx.La) ?_
   · refine this.mono ?_ ?_ le_rfl le_rfl
     · rintro fr ⟨ρ, A, rfl, hb, h1, h2, h3, h4⟩
@@ -352,7 +352,7 @@ theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
     · rintro fr ⟨ρ, A, rfl, hb, h1, h2, h3, h4, h5⟩
       exact ⟨ρ, A, rfl, hb, by simpa using h1, h2, h3, h4, by simpa using h5⟩
   · rintro s ρ A z ⟨h1, h2, h3, h4⟩
-    refine ⟨hR ρ 10 z (by simp) h1, ?_, ?_, ?_⟩ <;> simpa [Function.update_apply] using ‹_›
+    refine ⟨hR ρ A 10 z (by simp) h1, ?_, ?_, ?_⟩ <;> simpa [Function.update_apply] using ‹_›
   · rintro s ρ A hb ⟨h1, h2, h3, h4⟩
     rw [show evalE (enc ρ A) (.add (V 5) (C 1)) = evalE (enc ρ A) (V 5) + 1 from rfl,
       ev_var (by decide : 5 < NR), h2]; push_cast; rfl
@@ -371,7 +371,7 @@ theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
     · rw [abs_of_nonneg (by positivity)]
       exact (by exact_mod_cast Nat.factorial_le hsE' : ((s ! : ℕ) : ℤ) ≤ ((E ! : ℕ) : ℤ)).trans
         (cx.fact_Z E hE)
-    · refine ⟨by simpa [Function.update_apply] using h10, hR ρ 11 _ (by simp) h1, ?_, ?_, ?_⟩
+    · refine ⟨by simpa [Function.update_apply] using h10, hR ρ A 11 _ (by simp) h1, ?_, ?_, ?_⟩
       · simpa [Function.update_apply] using h2
       · simpa [Function.update_apply] using h3
       · simp
@@ -379,29 +379,29 @@ theorem fac_loop (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
 /-- Time of the factorial block. -/
 def Tfac (cx : Ctx) : ℕ := 4 * Cs cx.Z cx.La + 12 * cx.u * Cs cx.Z cx.La
 
-theorem fac_spec (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F : ℕ)
+theorem fac_spec (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → List ℤ → Prop) (F : ℕ)
     (hF : ((F * E ! : ℕ) : ℤ) ≤ cx.Z)
-    (hR : ∀ ρ x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ → R (Function.update ρ x z)) :
-    Spec procs facS (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F)
-      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) (Tfac cx)
+    (hR : ∀ ρ A x z, (x = 8 ∨ x = 10 ∨ x = 11) → R ρ A → R (Function.update ρ x z) A) :
+    Spec procs facS (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = F)
+      (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) (Tfac cx)
       (Fb cx.Z cx.La) := by
   have hZ := cx.Z_ge
   have hL := cx.La_le
   have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 11) (e := C 1)
-    (Φ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F)
-    (Ψ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1) hZ hL (by decide)
+    (Φ := fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = F)
+    (Ψ := fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = 1) hZ hL (by decide)
     (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
       rintro ρ A hb ⟨h1, h2, h3⟩
       have : evalE (enc ρ A) (C 1) = 1 := rfl
       rw [this]
       exact ⟨by rw [abs_one]; exact_mod_cast (by omega : 1 ≤ cx.Z),
-        hR ρ 11 _ (by simp) h1, by simpa [Function.update_apply] using h2,
+        hR ρ A 11 _ (by simp) h1, by simpa [Function.update_apply] using h2,
         by simpa [Function.update_apply] using h3, by simp⟩)
   have h2 := fac_loop (procs := procs) cx E hE R F hR
   have h3 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 8) (e := .mul (V 8) (V 11))
     (Φ := fun ρ A => ρ 10 = ((E + 1 : ℕ) : ℤ) ∧
-        R ρ ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
-    (Ψ := fun ρ A => R ρ ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) hZ hL (by decide)
+        R ρ A ∧ ρ 5 = E ∧ ρ 8 = F ∧ ρ 11 = ((E ! : ℕ) : ℤ))
+    (Ψ := fun ρ A => R ρ A ∧ ρ 5 = E ∧ ρ 8 = ((F * E ! : ℕ) : ℤ)) hZ hL (by decide)
     (by simp [Small, LG.Small]) (by simp [Expr.nodes]) (by
       rintro ρ A hb ⟨h10, h1, h2, h3, h4⟩
       have : evalE (enc ρ A) (.mul (V 8) (V 11)) = ((F * E ! : ℕ) : ℤ) := by
@@ -410,7 +410,7 @@ theorem fac_spec (E : ℕ) (hE : E ≤ 4 * cx.u) (R : (ℕ → ℤ) → Prop) (F
           ev_var (by decide : 8 < NR), ev_var (by decide : 11 < NR), h3, h4]
         push_cast; rfl
       rw [this]
-      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact hF, hR ρ 8 _ (by simp) h1,
+      refine ⟨by rw [abs_of_nonneg (by positivity)]; exact hF, hR ρ A 8 _ (by simp) h1,
         by simpa [Function.update_apply] using h2, by simp⟩)
   have := specSq h1 (specSq h2 h3)
   refine (this.mono (fun _ h => h) (fun _ h => h) ?_ le_rfl)
@@ -442,8 +442,9 @@ section Pow
 variable (cx : Ctx) {procs : List Stmt}
 
 /-- Loop invariant: `t` iterations done, at most `k` more. -/
-def PowInv (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
-  R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t ≤ E ∧ cx.B ≤ t + k ∧
+def PowInv (R : (ℕ → ℤ) → List ℤ → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ)
+    (A : List ℤ) : Prop :=
+  R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t ≤ E ∧ cx.B ≤ t + k ∧
     ((m0 ≤ cx.y ∧ ρ 9 = m0 * (p : ℤ) ^ t) ∨ ((cx.y : ℤ) < m0 ∧ ρ 9 = m0 ∧ t = 0))
 
 theorem pow_cond_val (ρ : ℕ → ℤ) (A : List ℤ) :
@@ -462,8 +463,9 @@ theorem pow_t_lt {m0 : ℤ} {p t : ℕ} (hm : 1 ≤ m0) (hp : 2 ≤ p) (hy : (cx
   exact (pow_lt_pow_iff_right₀ (by norm_num)).1 this
 
 /-- After `m := m * p` inside the loop body. -/
-def PowMid (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
-  R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t < E ∧
+def PowMid (R : (ℕ → ℤ) → List ℤ → Prop) (p E : ℕ) (m0 : ℤ) (k : ℕ) (ρ : ℕ → ℤ)
+    (A : List ℤ) : Prop :=
+  R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ 1 ≤ m0 ∧ ∃ t : ℕ, ρ 10 = t ∧ t < E ∧
     cx.B ≤ t + 1 + k ∧ t + 1 ≤ cx.B ∧ m0 ≤ cx.y ∧ ρ 9 = m0 * (p : ℤ) ^ (t + 1)
 
 theorem pow_cond_ne {ρ : ℕ → ℤ} {A : List ℤ} (h : evalE (enc ρ A) powCond ≠ 0) :
@@ -476,8 +478,9 @@ theorem pow_cond_ne {ρ : ℕ → ℤ} {A : List ℤ} (h : evalE (enc ρ A) powC
   · rw [ite_eq_right hc, zero_mul]
   · rw [ite_eq_right hc, mul_zero]
 
-theorem pow_assign9 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
-    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+theorem pow_assign9 (R : (ℕ → ℤ) → List ℤ → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p)
+    (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ A x z, (x = 9 ∨ x = 10) → R ρ A → R (Function.update ρ x z) A) :
     Spec procs (.assign 9 (.mul (V 9) (V 4)))
       (Pf cx.Z cx.La fun ρ A => PowInv cx R p E m0 (k + 1) ρ A ∧ evalE (enc ρ A) powCond ≠ 0)
       (Pf cx.Z cx.La (PowMid cx R p E m0 k)) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
@@ -512,13 +515,13 @@ theorem pow_assign9 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 
     refine h1.trans (cx.le_Z (w := 2 * cx.B) ?_ (by have := cx.N0_le; omega))
     rw [two_mul, pow_add]
     exact (Nat.mul_lt_mul'' cx.hy hpB).le
-  · refine ⟨hR ρ 9 _ (by simp) hR', by simpa [Function.update_apply] using h0,
+  · refine ⟨hR ρ A 9 _ (by simp) hR', by simpa [Function.update_apply] using h0,
       by simpa [Function.update_apply] using h4, by simpa [Function.update_apply] using h5, hm,
       t, by simpa [Function.update_apply] using h10, by exact_mod_cast hlt, by omega, by omega,
       hm0, by simp⟩
 
-theorem pow_assign10 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ)
-    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+theorem pow_assign10 (R : (ℕ → ℤ) → List ℤ → Prop) (p E k : ℕ) (m0 : ℤ)
+    (hR : ∀ ρ A x z, (x = 9 ∨ x = 10) → R ρ A → R (Function.update ρ x z) A) :
     Spec procs (.assign 10 (.add (V 10) (C 1))) (Pf cx.Z cx.La (PowMid cx R p E m0 k))
       (Pf cx.Z cx.La (PowInv cx R p E m0 k)) (Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
   refine specAs cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
@@ -532,13 +535,14 @@ theorem pow_assign10 (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ)
   refine ⟨?_, ?_⟩
   · rw [abs_of_nonneg (by positivity)]
     exact cx.le_Z (w := cx.B) (le_trans htB cx.B_lt.le) (by have := cx.N0_le; omega)
-  · refine ⟨hR ρ 10 _ (by simp) hR', by simpa [Function.update_apply] using h0,
+  · refine ⟨hR ρ A 10 _ (by simp) hR', by simpa [Function.update_apply] using h0,
       by simpa [Function.update_apply] using h4, by simpa [Function.update_apply] using h5, hm,
       t + 1, by simp, by omega, by omega, Or.inl ⟨hm0, ?_⟩⟩
     simpa [Function.update_apply] using h9
 
-theorem pow_body (R : (ℕ → ℤ) → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
-    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+theorem pow_body (R : (ℕ → ℤ) → List ℤ → Prop) (p E k : ℕ) (m0 : ℤ) (hp : 2 ≤ p)
+    (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ A x z, (x = 9 ∨ x = 10) → R ρ A → R (Function.update ρ x z) A) :
     Spec procs powBody
       (Pf cx.Z cx.La fun ρ A => PowInv cx R p E m0 (k + 1) ρ A ∧ evalE (enc ρ A) powCond ≠ 0)
       (Pf cx.Z cx.La (PowInv cx R p E m0 k)) (2 * Cs cx.Z cx.La) (Fb cx.Z cx.La) := by
@@ -551,10 +555,10 @@ theorem pow_ge {m0 : ℤ} {p t : ℕ} (hm : 1 ≤ m0) (hp : 2 ≤ p) :
   have h1 : (2 : ℤ) ^ t ≤ (p : ℤ) ^ t := pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hp) t
   nlinarith [pow_pos (by norm_num : (0 : ℤ) < 2) t]
 
-theorem pow_loop (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
-    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) (k : ℕ) :
+theorem pow_loop (R : (ℕ → ℤ) → List ℤ → Prop) (p E : ℕ) (m0 : ℤ) (hp : 2 ≤ p) (hpB : p < 2 ^ cx.B)
+    (hR : ∀ ρ A x z, (x = 9 ∨ x = 10) → R ρ A → R (Function.update ρ x z) A) (k : ℕ) :
     Spec procs (.while powCond powBody) (Pf cx.Z cx.La (PowInv cx R p E m0 k))
-      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
+      (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
         PowPost cx.y p E m0 (ρ 9)) (k * (Cs cx.Z cx.La + 2 * Cs cx.Z cx.La) + Cs cx.Z cx.La)
       (Fb cx.Z cx.La) := by
   refine specWh (procs := procs) cx.Z_ge cx.La_le (by simp [powCond, Small, LG.Small])
@@ -599,21 +603,21 @@ theorem pow_loop (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hp : 2 ≤
 /-- Time of the power block. -/
 def Tpow (cx : Ctx) : ℕ := 2 * Cs cx.Z cx.La + cx.B * (3 * Cs cx.Z cx.La)
 
-theorem pow_spec (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hm : 1 ≤ m0) (hp : 2 ≤ p)
+theorem pow_spec (R : (ℕ → ℤ) → List ℤ → Prop) (p E : ℕ) (m0 : ℤ) (hm : 1 ≤ m0) (hp : 2 ≤ p)
     (hpB : p < 2 ^ cx.B)
-    (hR : ∀ ρ x z, (x = 9 ∨ x = 10) → R ρ → R (Function.update ρ x z)) :
+    (hR : ∀ ρ A x z, (x = 9 ∨ x = 10) → R ρ A → R (Function.update ρ x z) A) :
     Spec procs powS
-      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
-      (Pf cx.Z cx.La fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
+      (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
+      (Pf cx.Z cx.La fun ρ A => R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧
         PowPost cx.y p E m0 (ρ 9)) (Tpow cx) (Fb cx.Z cx.La) := by
   have h1 := specAs (procs := procs) (Z := cx.Z) (La := cx.La) (x := 10) (e := C 0)
-    (Φ := fun ρ A => R ρ ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
+    (Φ := fun ρ A => R ρ A ∧ ρ 0 = cx.y ∧ ρ 4 = p ∧ ρ 5 = E ∧ ρ 9 = m0)
     (Ψ := PowInv cx R p E m0 cx.B) cx.Z_ge cx.La_le (by decide) (by simp [Small, LG.Small])
     (by simp [Expr.nodes]) (by
       rintro ρ A hb ⟨h1, h2, h3, h4, h5⟩
       have : evalE (enc ρ A) (C 0) = 0 := rfl
       rw [this]
-      refine ⟨by rw [abs_zero]; positivity, hR ρ 10 _ (by simp) h1,
+      refine ⟨by rw [abs_zero]; positivity, hR ρ A 10 _ (by simp) h1,
         by simpa [Function.update_apply] using h2, by simpa [Function.update_apply] using h3,
         by simpa [Function.update_apply] using h4, hm, 0, by simp, Nat.zero_le _, by omega, ?_⟩
       by_cases h : m0 ≤ cx.y
@@ -628,5 +632,66 @@ theorem pow_spec (R : (ℕ → ℤ) → Prop) (p E : ℕ) (m0 : ℤ) (hm : 1 ≤
   omega
 
 end Pow
+
+/-! ### Processing one new prime -/
+
+theorem MS_pos (y n : ℕ) (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) : 0 < MS y n S :=
+  Finset.prod_pos fun q hq => pow_pos (hS q (Finset.mem_filter.1 hq).1).pos _
+
+theorem minv_step (cx : Ctx) {S : Finset ℕ} {p E : ℕ} {m0 m : ℤ} (hS : ∀ q ∈ S, q.Prime)
+    (hp : 2 ≤ p) (hnp : ¬ inP cx.y p) (hpS : p ∉ S) (hE : E = cx.n.factorization p)
+    (h0 : Minv cx m0 S)
+    (h1 : PowPost cx.y p E m0 m) : Minv cx m (insert p S) := by
+  obtain ⟨hm0, hcase⟩ := h0
+  obtain ⟨hm1, hA, hB⟩ := h1
+  have hM : 0 < (MS cx.y cx.n S : ℤ) := by exact_mod_cast MS_pos cx.y cx.n S hS
+  rw [Minv, MS_insert hpS, ite_eq_left hnp]
+  push_cast
+  have hpE : (1 : ℤ) ≤ (p : ℤ) ^ E := by
+    have : (1 : ℤ) ≤ p := by exact_mod_cast (by omega : 1 ≤ p)
+    exact one_le_pow₀ this
+  rw [← hE]
+  refine ⟨hm1, ?_⟩
+  by_cases hle : m0 ≤ cx.y
+  · have hm0M : m0 = MS cx.y cx.n S := by
+      rcases hcase with h | ⟨h, -⟩
+      · exact h
+      · omega
+    rcases hA hle with h | ⟨h, h'⟩
+    · left; rw [h, hm0M]
+    · right; rw [hm0M] at h'; exact ⟨h, by linarith⟩
+  · have hlt : (cx.y : ℤ) < m0 := by omega
+    have := hB hlt
+    right
+    refine ⟨by omega, ?_⟩
+    rcases hcase with h | ⟨-, h⟩
+    · rw [← h]; nlinarith
+    · nlinarith
+
+/-- The processing step of a new prime `pₜ` in `P(y)`. -/
+def procP : Stmt :=
+  .seq (.assign 7 (.add (V 7) (V 5)))
+    (.ite (.lt (V 5) (.add (.mul (C 4) (V 1)) (C 1))) facS .skip)
+
+section Proc
+
+variable (cx : Ctx) {procs : List Stmt}
+
+/-- Static and accumulator facts for the step from `S` to `S'`. -/
+def RP (t : ℕ) (S' : Finset ℕ) (ρ : ℕ → ℤ) (A : List ℤ) : Prop :=
+  Stat cx ρ A ∧ ρ 2 = t ∧ ρ 7 = (cS cx.y cx.n S' : ℤ) ∧ Minv cx (ρ 9) S'
+
+theorem RP_inv (t : ℕ) (S' : Finset ℕ) :
+    ∀ (ρ : ℕ → ℤ) (A : List ℤ) (x : ℕ) (z : ℤ), (x = 8 ∨ x = 10 ∨ x = 11) → RP cx t S' ρ A →
+      RP cx t S' (Function.update ρ x z) A := by
+  rintro ρ A x z hx ⟨⟨hA, h0, h1, h13⟩, h2, h7, h9⟩
+  have h8 : x ≠ 0 ∧ x ≠ 1 ∧ x ≠ 13 ∧ x ≠ 2 ∧ x ≠ 7 ∧ x ≠ 9 := by omega
+  unfold RP Stat Minv
+  simp only [Function.update_apply, if_neg (Ne.symm h8.1), if_neg (Ne.symm h8.2.1),
+    if_neg (Ne.symm h8.2.2.1), if_neg (Ne.symm h8.2.2.2.1), if_neg (Ne.symm h8.2.2.2.2.1),
+    if_neg (Ne.symm h8.2.2.2.2.2)]
+  exact ⟨⟨hA, h0, h1, h13⟩, h2, h7, h9⟩
+
+end Proc
 
 end IntegerFactorization.WP
