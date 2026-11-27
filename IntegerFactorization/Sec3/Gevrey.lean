@@ -68,10 +68,115 @@ theorem iteratedDeriv_eq_zero_of_notMem {φ : ℝ → ℝ} (hsupp : ∀ x, x ∉
     by_contra h; exact hx (hts (support_iteratedFDeriv_subset n (Function.mem_support.2 h)))
   rw [iteratedDeriv_eq_iteratedFDeriv, this]; rfl
 
+/-- `F(z) = e^{-1/z}`, the holomorphic extension of `h` to `Re z > 0`. -/
+noncomputable def glueC (z : ℂ) : ℂ := Complex.exp (-z⁻¹)
+
+theorem glueC_analyticOnNhd : AnalyticOnNhd ℂ glueC {z : ℂ | 0 < z.re} := by
+  have hU : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
+  refine DifferentiableOn.analyticOnNhd (fun z hz => ?_) hU
+  have hz0 : z ≠ 0 := fun h => by simp [h] at hz
+  exact ((differentiableAt_inv hz0).neg.cexp).differentiableWithinAt
+
+theorem glue_iteratedDeriv_nonpos (k : ℕ) {s : ℝ} (hs : s ≤ 0) :
+    iteratedDeriv k expNegInvGlue s = 0 := by
+  have hlt : ∀ t : ℝ, t < 0 → iteratedDeriv k expNegInvGlue t = 0 := by
+    intro t ht
+    have : expNegInvGlue =ᶠ[nhds t] fun _ => (0 : ℝ) :=
+      Filter.eventually_of_mem (Iio_mem_nhds ht) fun x hx => expNegInvGlue.zero_of_nonpos
+        (le_of_lt (show x < 0 from hx))
+    rw [this.iteratedDeriv_eq]; simp
+  have hc : Continuous (iteratedDeriv k expNegInvGlue) :=
+    expNegInvGlue.contDiff.continuous_iteratedDeriv k (by exact_mod_cast le_top)
+  have hcl := (isClosed_eq hc continuous_const).closure_subset_iff.2
+    (show Iio (0 : ℝ) ⊆ {y | iteratedDeriv k expNegInvGlue y = 0} from fun t ht => hlt t ht)
+  rw [closure_Iio] at hcl
+  exact hcl hs
+
+/-- On `t > 0`, `h^{(k)}(t) = Re F^{(k)}(t)`. -/
+theorem glue_iteratedDeriv_eq_re (k : ℕ) : ∀ t : ℝ, 0 < t →
+    iteratedDeriv k expNegInvGlue t = (iteratedDeriv k glueC (t : ℂ)).re := by
+  have han : ∀ n, AnalyticOnNhd ℂ (iteratedDeriv n glueC) {z : ℂ | 0 < z.re} := fun n => by
+    rw [iteratedDeriv_eq_iterate]; exact glueC_analyticOnNhd.iterated_deriv n
+  induction k with
+  | zero =>
+    intro t ht
+    simp only [iteratedDeriv_zero, glueC, expNegInvGlue, not_le.2 ht, ↓reduceIte]
+    rw [← Complex.ofReal_inv, ← Complex.ofReal_neg, ← Complex.ofReal_exp, Complex.ofReal_re]
+  | succ k ih =>
+    intro t ht
+    have hev : iteratedDeriv k expNegInvGlue =ᶠ[nhds t]
+        fun x : ℝ => (iteratedDeriv k glueC (x : ℂ)).re :=
+      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun x hx => ih x hx
+    have hd : HasDerivAt (iteratedDeriv k glueC) (deriv (iteratedDeriv k glueC) (t : ℂ)) (t : ℂ) :=
+      ((han k (t : ℂ) (by simpa using ht)).differentiableAt).hasDerivAt
+    rw [iteratedDeriv_succ, hev.deriv_eq, hd.real_of_complex.deriv, ← iteratedDeriv_succ]
+
+/-- On the circle `|z - s| = s/2`: `Re(1/z) ≥ 1/(5s)`, so `|F(z)| ≤ e^{-1/(5s)}`
+(paper.txt:1008–1012). -/
+theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ Metric.sphere (s : ℂ) (s / 2)) :
+    ‖glueC z‖ ≤ exp (-(1 / (5 * s))) := by
+  rw [mem_sphere_iff_norm] at hz
+  have hn : (z.re - s) ^ 2 + z.im ^ 2 = (s / 2) ^ 2 := by
+    rw [← hz, Complex.sq_norm, Complex.normSq_apply]
+    simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im, sub_zero]
+    ring
+  have hu : |z.re - s| ≤ s / 2 := by
+    have : (z.re - s) ^ 2 ≤ (s / 2) ^ 2 := by nlinarith [sq_nonneg z.im]
+    exact abs_le.2 (abs_le_of_sq_le_sq' this (by positivity))
+  have hre : s / 2 ≤ z.re := by have := (abs_le.1 hu).1; linarith
+  have hN : Complex.normSq z = z.re ^ 2 + z.im ^ 2 := by rw [Complex.normSq_apply]; ring
+  have hNpos : 0 < Complex.normSq z := by rw [hN]; nlinarith
+  have key : 1 / (5 * s) ≤ z.re / Complex.normSq z := by
+    rw [div_le_div_iff₀ (by positivity) hNpos, hN]
+    nlinarith [(abs_le.1 hu).1, (abs_le.1 hu).2]
+  rw [glueC, Complex.norm_exp, Complex.neg_re, Complex.inv_re]
+  exact Real.exp_le_exp.2 (by linarith)
+
+/-- Cauchy's estimate on the disk `|z - s| ≤ s/2` (paper.txt:1013–1018). -/
+theorem norm_iteratedDeriv_glueC_le (k : ℕ) {s : ℝ} (hs : 0 < s) :
+    ‖iteratedDeriv k glueC (s : ℂ)‖ ≤ k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k := by
+  have hR : 0 < s / 2 := by positivity
+  have hsub : closure (Metric.ball (s : ℂ) (s / 2)) ⊆ {z : ℂ | 0 < z.re} := by
+    rw [closure_ball _ hR.ne']
+    intro z hz
+    rw [Metric.mem_closedBall, dist_eq_norm] at hz
+    have h1 := Complex.abs_re_le_norm (z - s)
+    simp only [Complex.sub_re, Complex.ofReal_re] at h1
+    show 0 < z.re
+    have := (abs_le.1 (h1.trans hz)).1
+    linarith
+  have hdc : DiffContOnCl ℂ glueC (Metric.ball (s : ℂ) (s / 2)) :=
+    DifferentiableOn.diffContOnCl fun z hz =>
+      (glueC_analyticOnNhd z (hsub hz)).differentiableAt.differentiableWithinAt
+  exact Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k hR hdc
+    fun z hz => norm_glueC_le_on_sphere hs hz
+
+theorem glue_arith (k : ℕ) {s : ℝ} (hs : 0 < s) :
+    k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
+  set x := 1 / (5 * s) with hx
+  have hx0 : 0 < x := by positivity
+  have hxk : x ^ k ≤ k.factorial * exp x := by
+    have := Real.pow_div_factorial_le_exp x hx0.le k
+    rwa [div_le_iff₀ (by positivity), mul_comm] at this
+  have h5 : (5 * s) ^ k * x ^ k = 1 := by
+    rw [← mul_pow, hx, mul_one_div_cancel (by positivity), one_pow]
+  have h10 : 10 ^ k * (s / 2) ^ k = (5 * s) ^ k := by rw [← mul_pow]; ring_nf
+  rw [div_le_iff₀ (by positivity)]
+  calc (k.factorial : ℝ) * exp (-x) = k.factorial * exp (-x) * ((5 * s) ^ k * x ^ k) := by
+        rw [h5, mul_one]
+    _ ≤ k.factorial * exp (-x) * ((5 * s) ^ k * (k.factorial * exp x)) := by gcongr
+    _ = (k.factorial : ℝ) ^ 2 * (5 * s) ^ k * (exp (-x) * exp x) := by ring
+    _ = 10 ^ k * (k.factorial : ℝ) ^ 2 * (s / 2) ^ k := by
+        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one, ← h10]; ring
+
 /-- Cauchy estimate `|h^{(k)}(s)| ≤ 10^k (k!)²` (paper.txt:1006–1018, PDF p. 15). -/
 theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
     |iteratedDeriv k expNegInvGlue s| ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
-  sorry
+  rcases le_or_gt s 0 with hs | hs
+  · rw [glue_iteratedDeriv_nonpos k hs, abs_zero]; positivity
+  · rw [glue_iteratedDeriv_eq_re k s hs]
+    exact (Complex.abs_re_le_norm _).trans
+      ((norm_iteratedDeriv_glueC_le k hs).trans (glue_arith k hs))
 
 /-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (paper.txt:1019–1024). -/
 theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
