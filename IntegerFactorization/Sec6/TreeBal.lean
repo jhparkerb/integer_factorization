@@ -771,3 +771,60 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
 end DescCtx
 
 end IntegerFactorization
+
+namespace IntegerFactorization
+open Real Phase
+
+section TrialInv
+
+variable {P : Params}
+
+/-- Every tree of an accepted relation satisfies the tree postcondition. -/
+def RelInv2 (σ : Setup P) (r : PRel) : Prop := ∀ x ∈ r.trees, σ.X.TreePost x.2
+
+theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N)
+    (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
+    (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
+    (w : ZMod P.N) : (trialLaw σ w).All (TAcc (RelInv2 σ)) := by
+  classical
+  obtain ⟨C, hP', c₁, c₂, ch₁, ch₂⟩ := σ
+  subst hP'
+  unfold trialLaw
+  dsimp only
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
+  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
+  obtain ⟨-, -, -, -, hAsub, hBsub, -, -⟩ := not_not.1 h4
+  refine Dist.all_map' (R := OkAll fun l : List (ℕ × DescRel) =>
+      ∀ x ∈ l, (DescCtx.mk C c₁ c₂).TreePost x.2)
+    (DOut.all_seqList' (R := fun x : ℕ × DescRel => (DescCtx.mk C c₁ c₂).TreePost x.2) _
+      fun q hq => ?_) ?_
+  · have hqm : q ∈ (lgOut C.P.N (w.val : ℤ)).1.toNat.primeFactors ∪
+        (lgOut C.P.N (w.val : ℤ)).2.toNat.primeFactors := by
+      rcases List.mem_append.1 hq with h | h
+      · exact Finset.mem_union_left _ ((Finset.mem_sort _).1 h)
+      · exact Finset.mem_union_right _ ((Finset.mem_sort _).1 h)
+    have hqr : q ∈ C.P.rootPrimes C.g₀ C.g₁ := by
+      rcases Finset.mem_union.1 hqm with h | h
+      · exact hAsub h
+      · exact hBsub h
+    exact DOut.all_bindD' (Q := (DescCtx.mk C c₁ c₂).TreePost)
+      ((DescCtx.mk C c₁ c₂).inv_descentTree2 hP hL hT hTr q hqr) fun t ht =>
+        Dist.all_pure (fun y hy => by
+          rcases List.mem_singleton.1 hy with rfl
+          exact ht)
+  · intro r hr
+    cases r with
+    | fail => trivial
+    | split d => dsimp only; split_ifs <;> trivial
+    | ok l =>
+      show RelInv2 ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ⟨_, _, l⟩
+      exact hr
+
+end TrialInv
+
+end IntegerFactorization
