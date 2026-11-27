@@ -751,14 +751,72 @@ theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
         exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   sorry
 
+namespace AP4a
+
+theorem nubarRed_le_nubar (X₀ H : ℝ) (hH : 0 ≤ H) (y₁ u₀ m : ℕ) :
+    nubarRed X₀ H y₁ u₀ m ≤ nubar X₀ H y₁ u₀ := by
+  unfold nubarRed nubar
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+  · intro p hp
+    unfold redTuples at hp
+    unfold primeTuples
+    rw [Fintype.mem_piFinset] at hp ⊢
+    intro i
+    exact (Finset.mem_filter.1 (hp i)).1
+  · intro p _ _
+    positivity
+
+end AP4a
+
+/-- **L3.5(4a) step (principal term, restored tuples)** (`paper.txt:1738–1741`): restoring the
+tuples with some `pᵢ ∣ m′` adds at most `(4u₀−1) 2^{ω(m′)} y₁^{-1} Z_P^{4u₀−2}/(4u₀)! ≪
+y₁^{-1/2} ν(z₀)` (part (3)). -/
+theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ -
+          nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) ≤
+        (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  sorry
+
+/-- **L3.5(4a) step (principal term, the factor `2R/(2R+1)`)** (`paper.txt:1700–1702`):
+`(2R+1)^{-1} ≤ y₁^{-20}` (as `R ≥ y₁^{20}`) and `ν̄ ≤ 2ν` (part (3)). -/
+theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      1 / (2 * (R : ℝ) + 1) * nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ ≤
+        (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  sorry
+
 /-- **L3.5(4a) step (principal term, restoring tuples)** (`paper.txt:1736–1741`): `2R/(2R+1) =
-1 − O(y₁^{-20})`, and restoring the tuples with some `pᵢ ∣ m′` adds at most
-`(4u₀−1) 2^{ω(m′)} y₁^{-1} Z_P^{4u₀−2}/(4u₀)! ≪ y₁^{-1/2} ν(z₀)` (part (3)). -/
+1 − O(y₁^{-20})` and the restored tuples. Proved from `_gap` and `_factor`. -/
 theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
       |(2 * (R : ℝ) / (2 * R + 1)) * nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) -
           nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀| ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  sorry
+  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_4a_step_prin_restore_gap hC)).and
+    (lemma_3_5_4a_step_prin_restore_factor hC)).mono fun P _ h y₁ u₀ z₀ R mAP hA => ?_
+  obtain ⟨⟨hpar, hgap⟩, hfac⟩ := h
+  obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hHpos : 0 < H mAP R := lt_of_lt_of_le (mul_pos hX (exp_pos _)) hA.2.2.2.1
+  have hle := nubarRed_le_nubar (X0 z₀ R mAP) (H mAP R) hHpos.le y₁ u₀ (m' z₀ mAP)
+  have hr0 : 0 ≤ nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) := by
+    have := hHpos.le
+    unfold nubarRed
+    positivity
+  have hg := hgap y₁ u₀ z₀ R mAP hA
+  have hf := hfac y₁ u₀ z₀ R mAP hA
+  have hν0 : 0 ≤ nu z₀ y₁ u₀ := nu_nonneg _ _ _
+  have hE : 0 ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := mul_nonneg (exp_pos _).le hν0
+  have h2R : (2 * (R : ℝ) + 1) ≠ 0 := by positivity
+  have hc : 2 * (R : ℝ) / (2 * R + 1) = 1 - 1 / (2 * R + 1) := by
+    field_simp; ring
+  have ha : 0 ≤ 1 / (2 * (R : ℝ) + 1) := by positivity
+  have har : 1 / (2 * (R : ℝ) + 1) * nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) ≤
+      1 / (2 * (R : ℝ) + 1) * nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ :=
+    mul_le_mul_of_nonneg_left hle ha
+  have har0 := mul_nonneg ha hr0
+  rw [hc, abs_le]
+  constructor <;> nlinarith [har, har0, hg, hf, hle, hE]
 
 /-- **L3.5(4a) step (principal term, edges)** (`paper.txt:1744–1752`): Lemma 3.1(1) bounds
 `|M±_prin − M_prin|` by the sum of `w′(n′)` over two intervals `g n′ ∈ [X₀ e^{−η₁δ₁}, X₀ e^{η₁δ₁}]`,
