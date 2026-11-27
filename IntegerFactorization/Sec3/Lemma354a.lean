@@ -1015,6 +1015,289 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
         ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
   sorry
 
+/-! ### Proof of the `L²` count (`rest_L2`) -/
+
+namespace AP4a
+
+/-- From C1: `|P(y₁)| ≥ y₁/(3 ln y₁)` for large `y₁`. -/
+theorem dyadicPrimes_card_ge (hPNT : PNTWithError) :
+    ∃ x₀ : ℝ, 4 ≤ x₀ ∧ ∀ y : ℕ, x₀ ≤ y → (y : ℝ) / (3 * log y) ≤ (dyadicPrimes y).card := by
+  obtain ⟨x₀, hx₀⟩ := Filter.eventually_atTop.1 (primeCounting_half_ge hPNT)
+  refine ⟨max x₀ 4, le_max_right _ _, fun y hy => ?_⟩
+  have h := hx₀ (y : ℝ) (le_trans (le_max_left _ _) hy)
+  have e : ((dyadicPrimes y).card : ℝ) =
+      (Nat.primeCounting y : ℝ) - Nat.primeCounting (y / 2) := by
+    unfold dyadicPrimes dyadicInts
+    rw [card_Ioc_filter_prime (Nat.div_le_self _ _),
+      Nat.cast_sub (Nat.monotone_primeCounting (Nat.div_le_self _ _))]
+  rw [e]
+  have f1 : ⌊(y : ℝ)⌋₊ = y := Nat.floor_natCast _
+  have f2 : ⌊(y : ℝ) / 2⌋₊ = y / 2 := by
+    rw [show ((y : ℝ) / 2) = ((y : ℝ) / ((2 : ℕ) : ℝ)) by norm_num, Nat.floor_div_eq_div]
+  rwa [f1, f2] at h
+
+/-- `y₁` is large for admissible parameters. -/
+theorem admissible_y_ge (x₀ : ℝ) : EvParams fun P =>
+    ∀ y₁ u₀ : ℕ, P.Admissible y₁ u₀ → x₀ ≤ (y₁ : ℝ) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max x₀ 1) + 21)]
+    with N hL hΛ P hPN hP
+  subst hPN
+  intro y u hA
+  obtain ⟨hBy, -, -, -, -, -⟩ := hA
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hy0 : (0 : ℝ) < y := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hBy
+  have h1 : log ((P.B : ℝ) ^ (0.99 : ℝ)) ≤ log y :=
+    log_le_log (rpow_pos_of_pos hB0 _) hBy
+  rw [log_rpow hB0] at h1
+  have hm0 : 0 ≤ log (max x₀ 1) := log_nonneg (le_max_right _ _)
+  have h2 : log (max x₀ 1) ≤ log y := by linarith
+  exact le_trans (le_max_left _ _)
+    ((log_le_log_iff (lt_of_lt_of_le one_pos (le_max_right _ _)) hy0).1 h2)
+
+theorem QAP_le_pow {y₁ : ℕ} (u₀ : ℕ) (hy : 1 ≤ y₁) : QAP y₁ u₀ ≤ y₁ ^ u₀ := by
+  unfold QAP x1
+  have hx1 : (1 : ℝ) ≤ ((y₁ ^ u₀ : ℕ) : ℝ) := by exact_mod_cast Nat.one_le_pow _ _ hy
+  have hy1 : (1 : ℝ) ≤ y₁ := by exact_mod_cast hy
+  have h1 : ((y₁ ^ u₀ : ℕ) : ℝ) ^ ((1 : ℝ) / 2) ≤ ((y₁ ^ u₀ : ℕ) : ℝ) := by
+    calc _ ≤ ((y₁ ^ u₀ : ℕ) : ℝ) ^ (1 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le hx1 (by norm_num)
+      _ = _ := Real.rpow_one _
+  have h2 : (y₁ : ℝ) ^ (-(1 : ℝ) / 16) ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos hy1 (by norm_num)
+  have h3 : ((y₁ ^ u₀ : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * (y₁ : ℝ) ^ (-(1 : ℝ) / 16) ≤
+      ((y₁ ^ u₀ : ℕ) : ℝ) := by
+    calc _ ≤ ((y₁ ^ u₀ : ℕ) : ℝ) ^ ((1 : ℝ) / 2) * 1 :=
+          mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ ≤ _ := by rw [mul_one]; exact h1
+  exact Nat.floor_le_of_le h3
+
+/-- Ordered `k`-tuples of primes with product `n`: at most `k!`. -/
+theorem card_tuple_prod_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (k n : ℕ) :
+    (((Fintype.piFinset fun _ : Fin k => S).filter fun f => ∏ i, f i = n).card) ≤
+      k.factorial := by
+  classical
+  rcases Finset.eq_empty_or_nonempty
+      ((Fintype.piFinset fun _ : Fin k => S).filter fun f => ∏ i, f i = n) with h | ⟨f0, hf0⟩
+  · rw [h]; simp
+  · have hprime : ∀ f ∈ (Fintype.piFinset fun _ : Fin k => S).filter (fun f => ∏ i, f i = n),
+        ∀ p ∈ List.ofFn f, p.Prime := by
+      intro f hf p hp
+      rw [List.mem_ofFn'] at hp
+      obtain ⟨i, rfl⟩ := hp
+      exact hS _ (Fintype.mem_piFinset.1 (Finset.mem_filter.1 hf).1 i)
+    have hperm : ∀ f ∈ (Fintype.piFinset fun _ : Fin k => S).filter (fun f => ∏ i, f i = n),
+        (List.ofFn f).Perm n.primeFactorsList := fun f hf =>
+      Nat.primeFactorsList_unique (by rw [List.prod_ofFn]; exact (Finset.mem_filter.1 hf).2)
+        (hprime f hf)
+    have hlen : n.primeFactorsList.length = k := by
+      have := (hperm f0 hf0).length_eq
+      simpa using this.symm
+    calc _ ≤ (n.primeFactorsList.permutations.toFinset).card :=
+          Finset.card_le_card_of_injOn (fun f => List.ofFn f)
+            (fun f hf => by
+              simp only [Finset.mem_coe, List.mem_toFinset, List.mem_permutations] at hf ⊢
+              exact hperm f hf)
+            (fun f _ g _ h => List.ofFn_injective h)
+      _ ≤ n.primeFactorsList.permutations.length := List.toFinset_card_le _
+      _ = k.factorial := by rw [List.length_permutations, hlen]
+
+/-- Integers in `[1, X]` in a residue class mod `m`: at most `X/m + 1`. -/
+theorem card_class_le (m X a : ℕ) (hm : 0 < m) :
+    (((Finset.Icc 1 X).filter fun n => n ≡ a [MOD m]).card) ≤ X / m + 1 := by
+  classical
+  calc _ ≤ (Finset.range (X / m + 1)).card := by
+        refine Finset.card_le_card_of_injOn (fun n => n / m) (fun n hn => ?_)
+          (fun n hn n' hn' h => ?_)
+        · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc, Finset.mem_range] at hn ⊢
+          exact Nat.lt_succ_of_le (Nat.div_le_div_right hn.1.2)
+        · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hn hn'
+          have h' : n / m = n' / m := h
+          have e1 : n % m = a % m := hn.2
+          have e2 : n' % m = a % m := hn'.2
+          calc n = m * (n / m) + n % m := (Nat.div_add_mod n m).symm
+            _ = m * (n' / m) + n' % m := by rw [h', e1, e2]
+            _ = n' := Nat.div_add_mod n' m
+    _ = X / m + 1 := Finset.card_range _
+
+/-- The number of pairs of `k`-tuples from `S` with congruent products. -/
+theorem card_pairs_le (m : ℕ) (hm : 0 < m) (S : Finset ℕ) (Y : ℕ)
+    (hS : ∀ p ∈ S, p.Prime ∧ p ≤ Y) (k : ℕ) :
+    ((((Fintype.piFinset fun _ : Fin k => S) ×ˢ (Fintype.piFinset fun _ : Fin k => S)).filter
+        fun x => (∏ i, x.1 i) ≡ (∏ i, x.2 i) [MOD m]).card) ≤
+      S.card ^ k * (k.factorial * (Y ^ k / m + 1)) := by
+  classical
+  set T := Fintype.piFinset fun _ : Fin k => S with hT
+  have hsplit : ((T ×ˢ T).filter fun x => (∏ i, x.1 i) ≡ (∏ i, x.2 i) [MOD m]).card =
+      ∑ f ∈ T, (T.filter fun g => (∏ i, f i) ≡ (∏ i, g i) [MOD m]).card := by
+    rw [Finset.card_filter, Finset.sum_product]
+    exact Finset.sum_congr rfl fun f _ => (Finset.card_filter _ _).symm
+  have hper : ∀ f ∈ T, (T.filter fun g => (∏ i, f i) ≡ (∏ i, g i) [MOD m]).card ≤
+      k.factorial * (Y ^ k / m + 1) := by
+    intro f _
+    set s := T.filter fun g => (∏ i, f i) ≡ (∏ i, g i) [MOD m] with hs
+    set C := (Finset.Icc 1 (Y ^ k)).filter fun n => n ≡ (∏ i, f i) [MOD m] with hC
+    have hmaps : ∀ g ∈ s, (∏ i, g i) ∈ C := by
+      intro g hg
+      rw [hs, Finset.mem_filter] at hg
+      rw [hC, Finset.mem_filter, Finset.mem_Icc]
+      have hgi : ∀ i, g i ∈ S := Fintype.mem_piFinset.1 hg.1
+      refine ⟨⟨Finset.prod_pos fun i _ => (hS _ (hgi i)).1.pos, ?_⟩, hg.2.symm⟩
+      calc ∏ i, g i ≤ ∏ _i : Fin k, Y :=
+            Finset.prod_le_prod' fun i _ => (hS _ (hgi i)).2
+        _ = Y ^ k := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    have hfib : ∀ b ∈ C, (s.filter fun g => ∏ i, g i = b).card ≤ k.factorial := by
+      intro b _
+      refine le_trans (Finset.card_le_card ?_) (card_tuple_prod_le S (fun p hp => (hS p hp).1) k b)
+      intro g hg
+      rw [Finset.mem_filter] at hg ⊢
+      rw [hs, Finset.mem_filter] at hg
+      exact ⟨hg.1.1, hg.2⟩
+    calc s.card ≤ k.factorial * C.card :=
+          Finset.card_le_mul_card_image_of_maps_to hmaps k.factorial hfib
+      _ ≤ k.factorial * (Y ^ k / m + 1) :=
+          Nat.mul_le_mul_left _ (card_class_le m (Y ^ k) _ hm)
+  rw [hsplit]
+  calc _ ≤ ∑ _f ∈ T, k.factorial * (Y ^ k / m + 1) := Finset.sum_le_sum hper
+    _ = S.card ^ k * (k.factorial * (Y ^ k / m + 1)) := by
+        rw [Finset.sum_const, smul_eq_mul, hT, Fintype.card_piFinset_const]
+
+theorem conj_chi {m : ℕ} (χ : DirichletCharacter ℂ m) {B : ZMod m} (hB : IsUnit B) :
+    (starRingEnd ℂ) (χ B) = χ B⁻¹ := by
+  have h1 : ‖χ B‖ = 1 := by
+    have := χ.unit_norm_eq_one hB.unit
+    rwa [IsUnit.unit_spec] at this
+  have h2 : χ B⁻¹ * χ B = 1 := by
+    rw [← map_mul, ZMod.inv_mul_eq_one_of_isUnit hB, map_one]
+  have h3 : χ B ≠ 0 := by
+    intro h
+    rw [h, mul_zero] at h2
+    exact zero_ne_one h2
+  have h5 : χ B * (starRingEnd ℂ) (χ B) = 1 := by
+    rw [Complex.mul_conj', h1]; simp
+  have h6 : χ B * χ B⁻¹ = 1 := by rw [mul_comm]; exact h2
+  exact mul_left_cancel₀ h3 (h5.trans h6.symm)
+
+theorem orth_conj (m : ℕ) [NeZero m] {A B : ZMod m} (hB : IsUnit B) :
+    ∑ χ : DirichletCharacter ℂ m, χ A * (starRingEnd ℂ) (χ B) =
+      if B = A then (m.totient : ℂ) else 0 := by
+  have h : ∀ χ : DirichletCharacter ℂ m, χ A * (starRingEnd ℂ) (χ B) = χ B⁻¹ * χ A :=
+    fun χ => by rw [conj_chi χ hB, mul_comm]
+  rw [Finset.sum_congr rfl fun χ _ => h χ]
+  exact DirichletCharacter.sum_char_inv_mul_char_eq ℂ hB A
+
+/-- Mean square of `Q^k` over characters (orthogonality): `∑_χ |Q(χ,it)|^{2k} ≤ φ(m) ·` the number
+of pairs of `k`-tuples with congruent products. -/
+theorem sum_norm_pow_le (m : ℕ) [NeZero m] (S : Finset ℕ) (hS : ∀ p ∈ S, 0 < p ∧ Nat.Coprime p m)
+    (k : ℕ) (t : ℝ) (X : Finset (DirichletCharacter ℂ m)) :
+    ∑ χ ∈ X, ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) ≤
+      (Nat.totient m : ℝ) *
+        ((((Fintype.piFinset fun _ : Fin k => S) ×ˢ (Fintype.piFinset fun _ : Fin k => S)).filter
+          fun x => (∏ i, x.1 i) ≡ (∏ i, x.2 i) [MOD m]).card : ℝ) := by
+  classical
+  set T := Fintype.piFinset fun _ : Fin k => S with hT
+  obtain ⟨w, hw⟩ : ∃ w : (Fin k → ℕ) → ℂ,
+      ∀ f, w f = ∏ i, ((f i : ℕ) : ℂ) ^ (-(Complex.I * t)) := ⟨_, fun _ => rfl⟩
+  have hw1 : ∀ f ∈ T, ‖w f‖ = 1 := by
+    intro f hf
+    rw [hw, norm_prod]
+    exact Finset.prod_eq_one fun i _ =>
+      norm_natCast_cpow_imag (f i) (hS _ (Fintype.mem_piFinset.1 hf i)).1 t
+  have hQ : ∀ χ : DirichletCharacter ℂ m,
+      (∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))) ^ k =
+        ∑ f ∈ T, w f * χ ((∏ i, f i : ℕ) : ZMod m) := by
+    intro χ
+    calc (∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))) ^ k
+        = ∏ _i : Fin k, ∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t)) := by
+          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      _ = ∑ f ∈ T, ∏ i, χ ((f i : ℕ) : ZMod m) * ((f i : ℕ) : ℂ) ^ (-(Complex.I * t)) :=
+          Finset.prod_univ_sum (fun _ => S)
+            (fun _ p => χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t)))
+      _ = _ := Finset.sum_congr rfl fun f _ => by
+          rw [Finset.prod_mul_distrib, hw, Nat.cast_prod, map_prod]
+          ring
+  have hnorm : ∀ χ : DirichletCharacter ℂ m,
+      ((‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) : ℝ) : ℂ) =
+        (∑ f ∈ T, w f * χ ((∏ i, f i : ℕ) : ZMod m)) *
+          (starRingEnd ℂ) (∑ g ∈ T, w g * χ ((∏ i, g i : ℕ) : ZMod m)) := by
+    intro χ
+    rw [← hQ χ, Complex.mul_conj', norm_pow]
+    push_cast
+    ring
+  have hunit : ∀ g ∈ T, IsUnit (((∏ i, g i : ℕ) : ℕ) : ZMod m) := by
+    intro g hg
+    rw [ZMod.isUnit_iff_coprime]
+    exact Nat.Coprime.prod_left fun i _ => (hS _ (Fintype.mem_piFinset.1 hg i)).2
+  have hnn : ∀ χ : DirichletCharacter ℂ m,
+      0 ≤ ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) :=
+    fun χ => by positivity
+  set Z : ℂ := ∑ χ : DirichletCharacter ℂ m, (∑ f ∈ T, w f * χ ((∏ i, f i : ℕ) : ZMod m)) *
+    (starRingEnd ℂ) (∑ g ∈ T, w g * χ ((∏ i, g i : ℕ) : ZMod m)) with hZdef
+  have hZ1 : ∑ χ : DirichletCharacter ℂ m,
+      ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) = ‖Z‖ := by
+    have : ((∑ χ : DirichletCharacter ℂ m,
+        ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) : ℝ) : ℂ) = Z := by
+      rw [Complex.ofReal_sum]
+      exact Finset.sum_congr rfl fun χ _ => hnorm χ
+    rw [← this, Complex.norm_real, Real.norm_of_nonneg (Finset.sum_nonneg fun χ _ => hnn χ)]
+  have hZ2 : Z = ∑ f ∈ T, ∑ g ∈ T, (w f * (starRingEnd ℂ) (w g)) *
+      (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0) := by
+    calc Z = ∑ χ : DirichletCharacter ℂ m, ∑ f ∈ T, ∑ g ∈ T,
+          (w f * (starRingEnd ℂ) (w g)) *
+            (χ ((∏ i, f i : ℕ) : ZMod m) * (starRingEnd ℂ) (χ ((∏ i, g i : ℕ) : ZMod m))) := by
+          refine Finset.sum_congr rfl fun χ _ => ?_
+          rw [map_sum, Finset.sum_mul_sum]
+          refine Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun g _ => ?_
+          rw [map_mul]
+          ring
+      _ = ∑ f ∈ T, ∑ χ : DirichletCharacter ℂ m, ∑ g ∈ T,
+          (w f * (starRingEnd ℂ) (w g)) *
+            (χ ((∏ i, f i : ℕ) : ZMod m) * (starRingEnd ℂ) (χ ((∏ i, g i : ℕ) : ZMod m))) :=
+          Finset.sum_comm
+      _ = ∑ f ∈ T, ∑ g ∈ T, ∑ χ : DirichletCharacter ℂ m,
+          (w f * (starRingEnd ℂ) (w g)) *
+            (χ ((∏ i, f i : ℕ) : ZMod m) * (starRingEnd ℂ) (χ ((∏ i, g i : ℕ) : ZMod m))) :=
+          Finset.sum_congr rfl fun f _ => Finset.sum_comm
+      _ = _ := by
+          refine Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun g hg => ?_
+          rw [← Finset.mul_sum, orth_conj m (hunit g hg)]
+  have hterm : ∀ f ∈ T, ∀ g ∈ T, ‖(w f * (starRingEnd ℂ) (w g)) *
+      (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ =
+      if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℝ) else 0 := by
+    intro f hf g hg
+    split_ifs with hc
+    · rw [norm_mul, norm_mul, RCLike.norm_conj, hw1 f hf, hw1 g hg]
+      simp
+    · simp
+  have hiff : ∀ f g : Fin k → ℕ, (((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m)) ↔
+      (∏ i, f i) ≡ (∏ i, g i) [MOD m] := fun f g => by
+    rw [ZMod.natCast_eq_natCast_iff]
+    exact ⟨Nat.ModEq.symm, Nat.ModEq.symm⟩
+  calc ∑ χ ∈ X, ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k)
+      ≤ ∑ χ : DirichletCharacter ℂ m,
+          ‖∑ p ∈ S, χ (p : ZMod m) * (p : ℂ) ^ (-(Complex.I * t))‖ ^ (2 * k) :=
+        Finset.sum_le_univ_sum_of_nonneg hnn
+    _ = ‖Z‖ := hZ1
+    _ ≤ ∑ f ∈ T, ‖∑ g ∈ T, (w f * (starRingEnd ℂ) (w g)) *
+          (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ := by
+        rw [hZ2]; exact norm_sum_le _ _
+    _ ≤ ∑ f ∈ T, ∑ g ∈ T, ‖(w f * (starRingEnd ℂ) (w g)) *
+          (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℂ) else 0)‖ :=
+        Finset.sum_le_sum fun f _ => norm_sum_le _ _
+    _ = ∑ f ∈ T, ∑ g ∈ T,
+          (if ((∏ i, g i : ℕ) : ZMod m) = ((∏ i, f i : ℕ) : ZMod m) then (m.totient : ℝ) else 0) :=
+        Finset.sum_congr rfl fun f hf => Finset.sum_congr rfl fun g hg => hterm f hf g hg
+    _ = _ := by
+        rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum, Finset.sum_product]
+        refine Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun g _ => ?_
+        by_cases hc : (∏ i, f i) ≡ (∏ i, g i) [MOD m]
+        · rw [if_pos ((hiff f g).2 hc)]
+          simp [hc]
+        · rw [if_neg (mt (hiff f g).1 hc)]
+          simp [hc]
+
+end AP4a
+
 /-- **L3.5(4a) step (remaining characters, `L²` count)** (`paper.txt:1855–1880`): orthogonality
 `φ(m′)^{-1}∑_χ |Q(χ,it)|^{2u₀} ≤ ∑_{n₁} c₁(n₁) ∑_{n₂ ≡ n₁ (m′)} c₁(n₂)`, and for fixed `n₁` and
 `(p_{k+1},…,p_{u₀})` the prefix `p₁⋯p_k ≤ y₁^k` lies in one residue class mod `m′`
@@ -1027,7 +1310,72 @@ theorem lemma_3_5_4a_step_rest_L2 (hC : ClassicalInputs) : EvParams fun P =>
         ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤
           Nat.totient (m' z₀ mAP) *
             (2 * (3 * u₀ * log y₁) ^ u₀ * ((dyadicPrimes y₁).card : ℝ) ^ (2 * u₀) / m' z₀ mAP) := by
-  sorry
+  obtain ⟨x₀, hx4, hx₀⟩ := dyadicPrimes_card_ge hC.pnt
+  refine (lemma_3_5_4a_step_params.and (admissible_y_ge x₀)).mono
+    fun P _ h y₁ u₀ z₀ R mAP hA X t => ?_
+  obtain ⟨hpar, hyge⟩ := h
+  obtain ⟨hm, -, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hy : x₀ ≤ (y₁ : ℝ) := hyge y₁ u₀ hA.1.1
+  have hm' : 0 < m' z₀ mAP := m'_pos hm
+  haveI : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
+  have hy4 : (4 : ℝ) ≤ y₁ := le_trans hx4 hy
+  have hy1 : 1 ≤ y₁ := by
+    have : (1 : ℝ) ≤ y₁ := by linarith
+    exact_mod_cast this
+  have hL : 0 < log (y₁ : ℝ) := log_pos (by linarith)
+  have hSP : ∀ p ∈ redPrimes y₁ (m' z₀ mAP), p.Prime ∧ p ≤ y₁ := fun p hp => by
+    obtain ⟨h1, -⟩ := Finset.mem_filter.1 hp
+    have := Weight.mem_primes.1 h1
+    exact ⟨this.1, this.2.2⟩
+  have hScop : ∀ p ∈ redPrimes y₁ (m' z₀ mAP), 0 < p ∧ Nat.Coprime p (m' z₀ mAP) :=
+    fun p hp => by
+      obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hp
+      have hpp := (Weight.mem_primes.1 h1).1
+      exact ⟨hpp.pos, (Nat.Prime.coprime_iff_not_dvd hpp).2 h2⟩
+  have step1 := sum_norm_pow_le (m' z₀ mAP) (redPrimes y₁ (m' z₀ mAP)) hScop u₀ t X
+  have step2 := card_pairs_le (m' z₀ mAP) hm' (redPrimes y₁ (m' z₀ mAP)) y₁ hSP u₀
+  have hmY : m' z₀ mAP ≤ y₁ ^ u₀ :=
+    (Nat.div_le_self _ _).trans (hA.2.1.trans (QAP_le_pow u₀ hy1))
+  have hmm0 : (0 : ℝ) < m' z₀ mAP := by exact_mod_cast hm'
+  have hcard : ((((Fintype.piFinset fun _ : Fin u₀ => redPrimes y₁ (m' z₀ mAP)) ×ˢ
+        (Fintype.piFinset fun _ : Fin u₀ => redPrimes y₁ (m' z₀ mAP))).filter
+        fun x => (∏ i, x.1 i) ≡ (∏ i, x.2 i) [MOD m' z₀ mAP]).card : ℝ) ≤
+      ((redPrimes y₁ (m' z₀ mAP)).card : ℝ) ^ u₀ *
+        ((u₀.factorial : ℝ) * (((y₁ ^ u₀ / m' z₀ mAP : ℕ) : ℝ) + 1)) := by
+    exact_mod_cast step2
+  have hdiv : ((y₁ ^ u₀ / m' z₀ mAP : ℕ) : ℝ) + 1 ≤ 2 * ((y₁ : ℝ) ^ u₀ / m' z₀ mAP) := by
+    have a1 : ((y₁ ^ u₀ / m' z₀ mAP : ℕ) : ℝ) ≤ ((y₁ ^ u₀ : ℕ) : ℝ) / (m' z₀ mAP : ℝ) :=
+      Nat.cast_div_le
+    have a2 : 1 ≤ ((y₁ ^ u₀ : ℕ) : ℝ) / (m' z₀ mAP : ℝ) :=
+      (one_le_div hmm0).2 (by exact_mod_cast hmY)
+    push_cast at a1 a2
+    linarith
+  have hyle : (y₁ : ℝ) ≤ 3 * log y₁ * ((dyadicPrimes y₁).card : ℝ) := by
+    have h1 := hx₀ y₁ hy
+    have h2 := (div_le_iff₀ (by positivity : (0 : ℝ) < 3 * log y₁)).1 h1
+    linarith
+  have hY : (y₁ : ℝ) ^ u₀ ≤ (3 * log y₁ * ((dyadicPrimes y₁).card : ℝ)) ^ u₀ :=
+    pow_le_pow_left₀ (by positivity) hyle u₀
+  have hfac : (u₀.factorial : ℝ) ≤ (u₀ : ℝ) ^ u₀ := by
+    exact_mod_cast Nat.factorial_le_pow u₀
+  have hs : ((redPrimes y₁ (m' z₀ mAP)).card : ℝ) ≤ ((dyadicPrimes y₁).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+  have hφ : (0 : ℝ) ≤ Nat.totient (m' z₀ mAP) := by positivity
+  calc ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀)
+      ≤ (Nat.totient (m' z₀ mAP) : ℝ) * ((((Fintype.piFinset fun _ : Fin u₀ =>
+          redPrimes y₁ (m' z₀ mAP)) ×ˢ (Fintype.piFinset fun _ : Fin u₀ =>
+          redPrimes y₁ (m' z₀ mAP))).filter
+          fun x => (∏ i, x.1 i) ≡ (∏ i, x.2 i) [MOD m' z₀ mAP]).card : ℝ) := step1
+    _ ≤ (Nat.totient (m' z₀ mAP) : ℝ) * (((redPrimes y₁ (m' z₀ mAP)).card : ℝ) ^ u₀ *
+          ((u₀.factorial : ℝ) * (2 * ((y₁ : ℝ) ^ u₀ / m' z₀ mAP)))) := by
+        refine mul_le_mul_of_nonneg_left (hcard.trans ?_) hφ
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        exact mul_le_mul_of_nonneg_left hdiv (by positivity)
+    _ ≤ (Nat.totient (m' z₀ mAP) : ℝ) * (((dyadicPrimes y₁).card : ℝ) ^ u₀ *
+          ((u₀ : ℝ) ^ u₀ * (2 * ((3 * log y₁ * ((dyadicPrimes y₁).card : ℝ)) ^ u₀ /
+            m' z₀ mAP)))) := by
+        gcongr
+    _ = _ := by ring
 
 /-- **L3.5(4a) step (remaining characters, numerics)** (`paper.txt:1810–1836`, `1893–1899`):
 with `‖ψ̂±‖₁ ≤ 120 + 4 ln(1/η₁) ≤ 130(ln ln N)²` and the tail bound of Lemma 3.1(2)
