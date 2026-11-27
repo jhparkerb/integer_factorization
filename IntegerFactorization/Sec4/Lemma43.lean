@@ -5390,7 +5390,7 @@ theorem col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     linarith
   rw [mul_div_assoc', le_div_iff₀ hq0]
   have hνq : ν * q * 10 ^ 6 ≤ ν * K := by nlinarith
-  nlinarith
+  nlinarith [mul_le_mul_of_nonneg_right hSV hq0.le]
 
 open Classical in
 /-- **L4.3 depth-3 leaf (sharp first moment)** (`paper.txt:2702–2705`): `E_I[Y_{a,b}] =
