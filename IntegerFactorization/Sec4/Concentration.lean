@@ -104,9 +104,6 @@ noncomputable def E2 (U U' : Finset C.Vec) (Φ : C.Vec → C.Vec → ℝ) : ℝ 
 
 /-! ### Algebra of the product expectation `E2` -/
 
-theorem Z0_nonneg (U : Finset C.Vec) : 0 ≤ C.Z0 U :=
-  Finset.sum_nonneg fun c _ => C.GLap_nonneg c
-
 theorem E2_mono {U U' : Finset C.Vec} {Φ Ψ : C.Vec → C.Vec → ℝ}
     (h : ∀ c ∈ U, ∀ c' ∈ U', Φ c c' ≤ Ψ c c') : C.E2 U U' Φ ≤ C.E2 U U' Ψ := by
   unfold E2
@@ -176,9 +173,6 @@ theorem E2_pair {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (A : Finset C.Vec) :
       2 * C.P0 U A := by
   rw [C.E2_add, C.E2_left h, C.E2_right h, C.E0_ind]
   ring
-
-theorem GLap_pos {c : C.Vec} (hc : c ∈ C.Bt) : 0 < C.GLap c := by
-  unfold GLap; rw [if_pos hc]; positivity
 
 theorem LNBt_subset : C.LNBt ⊆ C.Bt := by
   classical
