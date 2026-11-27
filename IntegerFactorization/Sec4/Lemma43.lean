@@ -1505,6 +1505,26 @@ theorem mu_step_card (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
   have hc' : (S.card : ℝ) ≤ (P.Bstar q s).card + Bd.card + Rd.card := by exact_mod_cast hc
   nlinarith [sq_nonneg (P.Efun q : ℝ)]
 
+theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
+  unfold nu
+  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
+  split_ifs <;> positivity
+
+open Classical in
+/-- **L4.3 sub-step (first moment, one fibre)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`
+and all `g₀ ∈ I^{(s₀)}` outside a set of at most `1/10` of the block (those with `q₀ ∣ g₀` or
+`gcd(g₀, a) > B^{1/4}`, of relative size `≤ L_N(1/3,−0.44) + O(1/q₀)`), the valid `g₁ ∈ I^{(s₁)}`
+(`q₀ ∣ a g₁ − b g₀`) form a progression `g₁min + q₀ t` of at least `0.99|I^{(s₁)}|/q₀` terms on
+which `z_{a,b} = z₀ + a t`; Lemma 3.5(4)(a) (modulus `a ≤ E_{q₀} ≤ Q_AP`, free of `S_bad`, span
+`H ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln N)²}]`) and the continuity of `ν` in `X₀` (L3.5(3)) show the
+average of `w̃` along it is `(1 − e^{−26(ln ln N)²})ν(z̄_{a,b}; ȳ, ū)`. -/
+theorem mu_exp_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1, 9 * (P.block s.1).card ≤ 10 * A'.card ∧
+      ∀ g0 ∈ A', (9 / 10) * ((P.block s.2).card : ℝ) *
+          (nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / q) ≤
+        ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
+  sorry
+
 open Classical in
 /-- **L4.3 sub-step (first moment, one pair)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`,
 the valid `g₁ ∈ I^{(s₁)}` for fixed `g₀` form a progression `g₁min + q₀ s` with modulus
@@ -1518,7 +1538,48 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     ∀ w ∈ P.Bstar q s,
       nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / (2 * q) ≤
         (∑ g ∈ P.subBlock s, P.Yab q s w g) / (P.subBlock s).card := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := mu_exp_fibre hC
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs w hw => ?_⟩
+  have hL := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨A', hA'sub, hA'card, hfib⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q s hs w hw
+  set A := P.block s.1 with hA
+  set B1 := P.block s.2 with hB1
+  set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
+  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
+  have hApos : 0 < A.card := (Finset.mem_product.1 hgs).1 |> fun h => Finset.card_pos.2 ⟨_, h⟩
+  have hBpos : 0 < B1.card := (Finset.mem_product.1 hgs).2 |> fun h => Finset.card_pos.2 ⟨_, h⟩
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hAr : (0 : ℝ) < A.card := by exact_mod_cast hApos
+  have hBr : (0 : ℝ) < B1.card := by exact_mod_cast hBpos
+  have hI : ((P.subBlock s).card : ℝ) = A.card * B1.card := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  have hsumP : ∑ g ∈ P.subBlock s, P.Yab q s w g =
+      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
+    unfold Params.subBlock; rw [Finset.sum_product]
+  have hnn : ∀ g0 ∈ A, 0 ≤ ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := fun g0 _ =>
+    Finset.sum_nonneg fun g1 _ => (Params.Yab_mem hP hL hs hw (g0, g1)).1
+  have hge : (A'.card : ℝ) * ((9 / 10) * (B1.card : ℝ) * (ν / q)) ≤
+      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
+    calc (A'.card : ℝ) * ((9 / 10) * (B1.card : ℝ) * (ν / q))
+        = ∑ _g0 ∈ A', ((9 / 10) * (B1.card : ℝ) * (ν / q)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ g0 ∈ A', ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := Finset.sum_le_sum hfib
+      _ ≤ ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hA'sub fun g0 hg0 _ => hnn g0 hg0
+  have hA'r : (9 / 10) * (A.card : ℝ) ≤ A'.card := by
+    have : (9 : ℝ) * A.card ≤ 10 * A'.card := by exact_mod_cast hA'card
+    linarith
+  rw [hsumP, hI, div_le_div_iff₀ (by positivity) (mul_pos hAr hBr)]
+  have hk : 0 ≤ (9 / 10) * (B1.card : ℝ) * (ν / q) := by positivity
+  have h2' := mul_le_mul_of_nonneg_right hA'r hk
+  have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+  nlinarith [mul_pos hAr hBr, mul_nonneg this hAr.le, mul_nonneg (mul_nonneg this hAr.le) hBr.le]
 
 /-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (`paper.txt:2661–2664`): `ν_{a,b} ≥ L_N(1/3,−0.17)`
 by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
