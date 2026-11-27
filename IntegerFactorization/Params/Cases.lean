@@ -76,7 +76,7 @@ theorem E_log {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
   have hs1 : 1 ≤ sqrt (q : ℝ) := by rw [show (1 : ℝ) = sqrt 1 by simp]; exact sqrt_le_sqrt hq1
   obtain ⟨h1, h2⟩ := E_two_sided hP hL hBq hqQ
   have hK := K_ge hP hL
-  have hΛ := abs_le.1 hP.Λ13h_near
+  have hΛ := abs_le.1 (hP.Λ13h_err.trans (show (2⁻¹ : ℝ) ^ 20 ≤ 1 / 100 by norm_num))
   have hl := hL.lam
   set K := exp (2 * (P.Λ13h : ℝ)) / 8
   set S := K * sqrt (q : ℝ)
@@ -90,12 +90,18 @@ theorem E_log {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
   have h8' : 2 ≤ log (8 : ℝ) := by
     rw [show (8 : ℝ) = 2 ^ 3 by norm_num, log_pow]; have := log_two_gt_d9; push_cast; linarith
   have hE0 : S / 4 ≤ (P.Efun q : ℝ) := by linarith
-  have hE1 : (P.Efun q : ℝ) ≤ 3 * S := by linarith
+  have hE1 : (P.Efun q : ℝ) ≤ 17 * S := by linarith
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
   have hlo := log_le_log (by positivity) hE0
   have hhi := log_le_log hEpos hE1
   rw [log_div hS0.ne' (by norm_num)] at hlo
   rw [log_mul (by norm_num) hS0.ne'] at hhi
+  have h17 : log (17 : ℝ) ≤ 3 := by
+    rw [log_le_iff_le_exp (by norm_num)]
+    have h2 : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+    have : exp 3 = exp 1 * exp 1 * exp 1 := by rw [← exp_add, ← exp_add]; norm_num
+    have h22 : (2.7 : ℝ) * 2.7 ≤ exp 1 * exp 1 := mul_le_mul h2 h2 (by norm_num) (by positivity)
+    nlinarith
   have h4 : log (4 : ℝ) ≤ 1.4 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast; linarith
   have h3 := log_three_le
