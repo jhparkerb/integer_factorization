@@ -688,6 +688,137 @@ theorem bad_cell_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
   obtain ⟨θ, hθ, hθd⟩ := hbadthr w hwB hnot
   exact Finset.mem_biUnion.2 ⟨θ, hθ, Finset.mem_filter.2 ⟨hwB, hθd⟩⟩
 
+/-- The Möbius cut-off: `K ≤ T ≤ E`, `T √q ≤ 2 E S_skew`, and `e > T` (with `e ≤ E`) forces
+`e² q > 2 E² S_skew²` (`K = e^{2Λ̂}/8`). -/
+theorem Params.cutT_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) :
+    1 ≤ P.cutT q ∧ P.cutT q ≤ P.Efun q ∧
+    (∀ e : ℕ, P.cutT q < e → e ≤ P.Efun q →
+      2 * (P.Efun q : ℝ) ^ 2 * (P.Sskew : ℝ) ^ 2 < (e : ℝ) ^ 2 * q) ∧
+    exp (2 * (P.Λ13h : ℝ)) / 8 ≤ P.cutT q ∧
+    (P.cutT q : ℝ) * sqrt q ≤ 2 * P.Efun q * P.Sskew := by
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hqp.one_lt.le
+  obtain ⟨hS1, -⟩ := Sskew_facts hP hL
+  obtain ⟨hElo, -⟩ := Params.E_two_sided hP hL hBq hq2
+  have hK := Params.K_ge hP hL
+  set K := exp (2 * (P.Λ13h : ℝ)) / 8 with hKd
+  set E : ℝ := (P.Efun q : ℝ) with hEd
+  set S : ℝ := (P.Sskew : ℝ) with hSd
+  have hsq0 : 0 < sqrt (q : ℝ) := Real.sqrt_pos.2 hq0
+  have hsq1 : 1 ≤ sqrt (q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq1
+  have hsqq : sqrt (q : ℝ) * sqrt (q : ℝ) = q := Real.mul_self_sqrt hq0.le
+  set g := sqrt (2 * E ^ 2 * S ^ 2 / q) with hg
+  have hg0 : 0 ≤ g := Real.sqrt_nonneg _
+  have hg2 : g ^ 2 = 2 * E ^ 2 * S ^ 2 / q := Real.sq_sqrt (by positivity)
+  have hT : P.cutT q = min (P.Efun q) ⌊g⌋₊ := rfl
+  -- `g ≥ E/√q ≥ 4K − 8`
+  have hEK : 4 * K * sqrt (q : ℝ) - 8 ≤ E := by linarith
+  have hgE : E / sqrt (q : ℝ) ≤ g := by
+    rw [hg]
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [div_pow, Real.sq_sqrt hq0.le]
+    refine div_le_div_of_nonneg_right ?_ hq0.le
+    have hS2 : 1 ≤ S ^ 2 := by nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left hS2 (sq_nonneg E)]
+  have hEsq : 4 * K - 8 ≤ E / sqrt (q : ℝ) := by
+    rw [le_div_iff₀ hsq0]; nlinarith
+  have hgK : K + 1 ≤ g := by linarith
+  have hfl : K ≤ (⌊g⌋₊ : ℝ) := by
+    have := Nat.lt_floor_add_one g; linarith
+  have hKE : K ≤ E := by nlinarith
+  have hKT : K ≤ (P.cutT q : ℝ) := by
+    rw [hT, Nat.cast_min]; exact le_min hKE hfl
+  have hT1 : 1 ≤ P.cutT q := by
+    have : (1 : ℝ) ≤ P.cutT q := by linarith
+    exact_mod_cast this
+  refine ⟨hT1, by rw [hT]; exact min_le_left _ _, ?_, hKT, ?_⟩
+  · intro e he heE
+    rw [hT, min_lt_iff] at he
+    rcases he with he | he
+    · omega
+    · have hge : g < e := (Nat.floor_lt hg0).1 he
+      have h2 : g ^ 2 < (e : ℝ) ^ 2 := pow_lt_pow_left₀ hge hg0 (by norm_num)
+      rw [hg2, div_lt_iff₀ hq0] at h2
+      exact h2
+  · have hTg : (P.cutT q : ℝ) ≤ g := by
+      rw [hT, Nat.cast_min]; exact (min_le_right _ _).trans (Nat.floor_le hg0)
+    have hgq : g * sqrt (q : ℝ) ≤ 2 * E * S := by
+      have hES : 0 ≤ 2 * E * S := by positivity
+      rw [← Real.sqrt_sq hES, hg, ← Real.sqrt_mul (by positivity)]
+      refine Real.sqrt_le_sqrt ?_
+      rw [div_mul_cancel₀ _ hq0.ne']
+      nlinarith [sq_nonneg (E * S)]
+    calc (P.cutT q : ℝ) * sqrt q ≤ g * sqrt q := mul_le_mul_of_nonneg_right hTg hsq0.le
+      _ ≤ 2 * E * S := hgq
+
+/-- `Λ_{1,0} = ℤ²` is non-skewed. -/
+theorem Params.nonSkewed_one (P : Params) (hS : 1 ≤ (P.Sskew : ℝ)) : P.NonSkewed 1 0 := by
+  intro w hw _
+  have h1 : (1 : ℤ) ≤ nsq w := by
+    have h0 := nsq_nonneg w
+    have hne : nsq w ≠ 0 := fun h => hw (nsq_eq_zero.1 h)
+    omega
+  have h1' : (1 : ℝ) ≤ (nsq w : ℝ) := by exact_mod_cast h1
+  have hS2 : 1 ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith
+  calc ((1 : ℕ) : ℝ) / (P.Sskew : ℝ) ^ 2 ≤ 1 := by
+        rw [Nat.cast_one, div_le_one (by positivity)]; exact hS2
+    _ ≤ _ := h1'
+
+/-- The arithmetic of `cell_count_le`: the two `rect_prim_est` bounds give
+`#(Λ ∩ S, prim) ≤ #(S, prim)/q + cellErr` when both sides of `S` are `≤ h`. -/
+theorem cell_count_arith {PL P1 κ A B h ρ ρ₁ L T E q : ℝ} (hq : 0 < q) (hA0 : 0 ≤ A)
+    (hAh : A ≤ h) (hB0 : 0 ≤ B) (hBh : B ≤ h) (hρ : 0 ≤ ρ) (hρ₁ : 0 ≤ ρ₁) (hL : 0 ≤ L)
+    (hT : 0 < T) (hE : 0 < E)
+    (e1 : |PL - κ * (A * B / q)| ≤ (5 * ρ * (A + B) * L + 25 * ρ ^ 2 * T + 2 * (A * B) / T) / q)
+    (e2 : |P1 - κ * (A * B / 1)| ≤
+      (5 * ρ₁ * (A + B) * L + 25 * ρ₁ ^ 2 * E + 2 * (A * B) / E) / 1) :
+    PL ≤ P1 / q + (10 * ρ * h * L + 25 * ρ ^ 2 * T + 2 * h ^ 2 / T +
+      (10 * ρ₁ * h * L + 25 * ρ₁ ^ 2 * E + 2 * h ^ 2 / E)) / q := by
+  have f1 := (abs_le.1 e1).2
+  have f2 := (abs_le.1 e2).1
+  rw [div_one, div_one] at f2
+  have hAB : A * B ≤ h ^ 2 := by nlinarith
+  have hAB0 : 0 ≤ A * B := mul_nonneg hA0 hB0
+  have g1 : 5 * ρ * (A + B) * L ≤ 10 * ρ * h * L := by
+    have := mul_le_mul_of_nonneg_left (show A + B ≤ 2 * h by linarith) (mul_nonneg hρ hL)
+    nlinarith
+  have g2 : 5 * ρ₁ * (A + B) * L ≤ 10 * ρ₁ * h * L := by
+    have := mul_le_mul_of_nonneg_left (show A + B ≤ 2 * h by linarith) (mul_nonneg hρ₁ hL)
+    nlinarith
+  have g3 : 2 * (A * B) / T ≤ 2 * h ^ 2 / T := div_le_div_of_nonneg_right (by linarith) hT.le
+  have g4 : 2 * (A * B) / E ≤ 2 * h ^ 2 / E := div_le_div_of_nonneg_right (by linarith) hE.le
+  have k1 : κ * (A * B / q) = κ * (A * B) / q := by ring
+  have k2 : κ * (A * B) ≤ P1 + (10 * ρ₁ * h * L + 25 * ρ₁ ^ 2 * E + 2 * h ^ 2 / E) := by
+    linarith
+  have k3 : κ * (A * B) / q ≤ (P1 + (10 * ρ₁ * h * L + 25 * ρ₁ ^ 2 * E + 2 * h ^ 2 / E)) / q :=
+    div_le_div_of_nonneg_right k2 hq.le
+  have k4 : (5 * ρ * (A + B) * L + 25 * ρ ^ 2 * T + 2 * (A * B) / T) / q ≤
+      (10 * ρ * h * L + 25 * ρ ^ 2 * T + 2 * h ^ 2 / T) / q :=
+    div_le_div_of_nonneg_right (by linarith) hq.le
+  have k5 : (P1 + (10 * ρ₁ * h * L + 25 * ρ₁ ^ 2 * E + 2 * h ^ 2 / E)) / q +
+      (10 * ρ * h * L + 25 * ρ ^ 2 * T + 2 * h ^ 2 / T) / q =
+      P1 / q + (10 * ρ * h * L + 25 * ρ ^ 2 * T + 2 * h ^ 2 / T +
+        (10 * ρ₁ * h * L + 25 * ρ₁ ^ 2 * E + 2 * h ^ 2 / E)) / q := by ring
+  linarith
+
+/-- A cell of `B_{q₀}` is a rectangle. -/
+theorem Params.cell_eq (P : Params) (q : ℕ) (i : ℤ × ℤ) (hW : 0 < P.cellW q) :
+    (P.Bq q).filter (fun w => P.cellIdx q w = i) =
+      Finset.Icc (max (bqA0 (P.Efun q)) (bqA0 (P.Efun q) + i.1 * P.cellW q))
+          (min (P.Efun q : ℤ) (bqA0 (P.Efun q) + i.1 * P.cellW q + P.cellW q - 1)) ×ˢ
+        Finset.Icc (max (bqB0 (P.Efun q)) (bqB0 (P.Efun q) + i.2 * P.cellW q))
+          (min (bqB1 (P.Efun q)) (bqB0 (P.Efun q) + i.2 * P.cellW q + P.cellW q - 1)) := by
+  have hW' : (0 : ℤ) < P.cellW q := by exact_mod_cast hW
+  rw [← fibre_Icc _ _ _ hW', ← fibre_Icc _ _ _ hW']
+  rw [show P.Bq q = Finset.Icc (bqA0 (P.Efun q)) (P.Efun q : ℤ) ×ˢ
+    Finset.Icc (bqB0 (P.Efun q)) (bqB1 (P.Efun q)) from rfl]
+  ext w
+  simp only [Params.cellIdx, Finset.mem_filter, Finset.mem_product, Prod.ext_iff]
+  tauto
+
 /-- **Primitive lattice points of one cell** (PDF p. 34, the display "area comparison gives"):
 for non-skewed `r`, `#(Λ_{q₀,r} ∩ S, prim) ≤ #(S, prim)/q₀ + cellErr` (`rect_prim_est` for
 `Λ_{q₀,r}` and for `ℤ²`). -/
@@ -697,7 +828,125 @@ theorem cell_count_le : EvParams fun P => ∀ q s, P.LocalSetting q s →
           Params.InLam q r w ∧ Int.gcd w.1 w.2 = 1).card : ℝ) ≤
         (((P.Bq q).filter fun w => P.cellIdx q w = i).filter fun w : ℤ × ℤ =>
           Int.gcd w.1 w.2 = 1).card / q + P.cellErr q := by
-  sorry
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro q s hs r hr hns i
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  obtain ⟨hW1, -, -⟩ := Params.cellW_facts hP hL hs
+  obtain ⟨hT1, hTE, hdead, -, -⟩ := Params.cutT_facts hP hL hs
+  obtain ⟨hS1, -⟩ := Sskew_facts hP hL
+  have herr0 := P.cellErr_nonneg (q := q) (by linarith)
+  have hcell := P.cell_eq q i (by omega)
+  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := bq_bounds (P.Efun q)
+  have hA1 : (1 : ℤ) ≤ bqA0 (P.Efun q) := by
+    have : (1 : ℝ) ≤ bqA0 (P.Efun q) := by linarith
+    exact_mod_cast this
+  have hB1 : (1 : ℤ) ≤ bqB0 (P.Efun q) := by
+    have : (1 : ℝ) ≤ bqB0 (P.Efun q) := by linarith
+    exact_mod_cast this
+  set x₀ := max (bqA0 (P.Efun q)) (bqA0 (P.Efun q) + i.1 * P.cellW q) with hx₀
+  set x₁ := min (P.Efun q : ℤ) (bqA0 (P.Efun q) + i.1 * P.cellW q + P.cellW q - 1) with hx₁
+  set y₀ := max (bqB0 (P.Efun q)) (bqB0 (P.Efun q) + i.2 * P.cellW q) with hy₀
+  set y₁ := min (bqB1 (P.Efun q)) (bqB0 (P.Efun q) + i.2 * P.cellW q + P.cellW q - 1) with hy₁
+  set C := (P.Bq q).filter (fun w => P.cellIdx q w = i) with hC
+  have hfA : C.filter (fun w : ℤ × ℤ => Params.InLam q r w ∧ Int.gcd w.1 w.2 = 1) =
+      ((Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁).filter (Params.InLam q r)).filter
+        (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1) := by
+    rw [hcell, Finset.filter_filter]
+  have hfB : C.filter (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1) =
+      ((Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁).filter (Params.InLam 1 0)).filter
+        (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1) := by
+    rw [hcell, Finset.filter_true_of_mem (s := Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁)
+      (fun w _ => (by show (1 : ℤ) ∣ _; exact one_dvd _ : Params.InLam 1 0 w))]
+  rw [hfA, hfB]
+  have hB0 : (0 : ℝ) ≤ (((((Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁).filter
+      (Params.InLam 1 0)).filter (fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1)).card : ℝ) / q) :=
+    div_nonneg (Nat.cast_nonneg _) hq0.le
+  by_cases hne : x₀ ≤ x₁ ∧ y₀ ≤ y₁
+  swap
+  · have hem : Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁ = ∅ := by
+      rcases not_and_or.1 hne with h | h
+      · rw [Finset.Icc_eq_empty h, Finset.empty_product]
+      · rw [Finset.Icc_eq_empty h, Finset.product_empty]
+    rw [hem]
+    simp only [Finset.filter_empty, Finset.card_empty, Nat.cast_zero, zero_div, zero_add]
+    exact herr0
+  obtain ⟨hxx, hyy⟩ := hne
+  -- the rectangle lies in `B_q`
+  have hsubB : Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁ ⊆ P.Bq q := by
+    rw [← hcell]; exact Finset.filter_subset _ _
+  -- the lattice `Λ_{q,r}`
+  obtain ⟨v₁, v₂, hb⟩ := exists_redBasis q r hqp.pos
+  have hS1n : 1 ≤ P.Sskew := by exact_mod_cast hS1
+  have hsq1 : 1 ≤ sqrt (q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt (by exact_mod_cast hqp.pos)
+  have hρ1 : 1 ≤ 2 * sqrt (q : ℝ) * P.Sskew := by nlinarith
+  have hρ : (nsq v₂ : ℝ) ≤ (2 * sqrt (q : ℝ) * P.Sskew) ^ 2 := by
+    have := hb.nsq_v₂_le (P := P) hqp.pos hS1 hns
+    calc (nsq v₂ : ℝ) ≤ 4 * q * (P.Sskew : ℝ) ^ 2 := this
+      _ = (2 * sqrt (q : ℝ) * P.Sskew) ^ 2 := by
+          rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]; ring
+  have hcop : ∀ e : ℕ, 0 < e → e ≤ P.Efun q → Nat.Coprime e q := by
+    intro e he heE
+    refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hqp).2 ?_)
+    intro hd
+    have h1 := Nat.le_of_dvd he hd
+    have h2 : (e : ℝ) ≤ P.Efun q := by exact_mod_cast heE
+    have h3 : (q : ℝ) ≤ e := by exact_mod_cast h1
+    linarith
+  have hx1E : x₁ ≤ (P.Efun q : ℤ) := min_le_left _ _
+  have hx0 : 1 ≤ x₀ := hA1.trans (le_max_left _ _)
+  have hy0 : 1 ≤ y₀ := hB1.trans (le_max_left _ _)
+  have hdeadq : ∀ e : ℕ, P.cutT q < e → e ≤ P.Efun q →
+      (((Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁).filter (Params.InLam q r)).filter
+        (fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2)).card = 0 := by
+    intro e he heE
+    by_contra hpos
+    have hsub : (((Finset.Icc x₀ x₁ ×ˢ Finset.Icc y₀ y₁).filter (Params.InLam q r)).filter
+        (fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2)) ⊆
+        (P.latBox q r).filter (fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2) := by
+      intro w hw
+      simp only [Finset.mem_filter] at hw ⊢
+      exact ⟨Finset.mem_filter.2 ⟨hsubB hw.1.1, hw.1.2⟩, hw.2⟩
+    have hpos' := lt_of_lt_of_le (Nat.pos_of_ne_zero hpos) (Finset.card_le_card hsub)
+    have he0 : 0 < e := lt_of_le_of_lt (Nat.zero_le _) he
+    have h1 := cnt_dead hE0 he0 (hcop e he0 heE) hS1n hns hpos'
+    have h2 := hdead e he heE
+    linarith
+  have eq1 := rect_prim_est hqp.pos hcop hb hρ1 hρ hx0 hx1E hy0 hxx hyy hT1 hTE hdeadq
+  -- the lattice `ℤ² = Λ_{1,0}`
+  obtain ⟨u₁, u₂, hb₁⟩ := exists_redBasis 1 0 one_pos
+  have hρ₁1 : 1 ≤ 2 * (P.Sskew : ℝ) := by linarith
+  have hρ₁ : (nsq u₂ : ℝ) ≤ (2 * (P.Sskew : ℝ)) ^ 2 := by
+    have := hb₁.nsq_v₂_le (P := P) one_pos hS1 (P.nonSkewed_one hS1)
+    calc (nsq u₂ : ℝ) ≤ 4 * ((1 : ℕ) : ℝ) * (P.Sskew : ℝ) ^ 2 := this
+      _ = (2 * (P.Sskew : ℝ)) ^ 2 := by push_cast; ring
+  have hE1 : 1 ≤ P.Efun q := by
+    have : (1 : ℝ) ≤ P.Efun q := by linarith
+    exact_mod_cast this
+  have eq2 := rect_prim_est (q := 1) (rq := 0) (M := P.Efun q) (T := P.Efun q) one_pos
+    (fun e _ _ => Nat.coprime_one_right e) hb₁ hρ₁1 hρ₁ hx0 hx1E hy0 hxx hyy hE1 le_rfl
+    (fun e h1 h2 => absurd h2 (not_le.2 h1))
+  rw [Nat.cast_one] at eq2
+  -- the sizes of the cell
+  have hxr : (x₀ : ℝ) ≤ x₁ := by exact_mod_cast hxx
+  have hyr : (y₀ : ℝ) ≤ y₁ := by exact_mod_cast hyy
+  have hxh : (x₁ : ℝ) - x₀ ≤ P.cellW q := by
+    have h1 : x₁ ≤ bqA0 (P.Efun q) + i.1 * P.cellW q + P.cellW q - 1 := min_le_right _ _
+    have h2 : bqA0 (P.Efun q) + i.1 * P.cellW q ≤ x₀ := le_max_right _ _
+    have : x₁ - x₀ ≤ (P.cellW q : ℤ) := by linarith
+    exact_mod_cast this
+  have hyh : (y₁ : ℝ) - y₀ ≤ P.cellW q := by
+    have h1 : y₁ ≤ bqB0 (P.Efun q) + i.2 * P.cellW q + P.cellW q - 1 := min_le_right _ _
+    have h2 : bqB0 (P.Efun q) + i.2 * P.cellW q ≤ y₀ := le_max_right _ _
+    have : y₁ - y₀ ≤ (P.cellW q : ℤ) := by linarith
+    exact_mod_cast this
+  have hL0 : 0 ≤ 1 + log (P.Efun q : ℝ) := by
+    have := Real.log_nonneg (show (1 : ℝ) ≤ P.Efun q by linarith); linarith
+  have hT0 : (0 : ℝ) < P.cutT q := by exact_mod_cast hT1
+  unfold Params.cellErr
+  exact cell_count_arith hq0 (by linarith) hxh (by linarith) hyh (by positivity) (by positivity)
+    hL0 hT0 (by linarith) eq1 eq2
 
 /-- **Total cell error** (PDF p. 34, `O(L_N(1/3,−0.49))` relative error per sub-box): the
 `≤ (E/h)²` cells contribute `#cells · cellErr ≤ E² e^{−28(ln ln N)²}/q₀`. -/
