@@ -4332,17 +4332,147 @@ theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
         (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuB q s w * P.nuB q s w' / q) := by
   sorry
 
+/-- The facts about `z̄_{a,b}` needed by `lemma_3_5_3_comparability'`: `TunedGood`, the range
+`B^{40} ≤ z̄ ≤ N`, `E G/(4q) ≤ z̄ ≤ 2 E G/q`, and the numerator/denominator bounds. -/
+theorem zbar_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) :
+    P.TunedGood (P.zbar q s w) P.J 0.16 ∧
+    (P.B : ℝ) ^ 40 ≤ ((P.zbar q s w : ℚ) : ℝ) ∧ ((P.zbar q s w : ℚ) : ℝ) ≤ P.N ∧
+    (P.Efun q : ℝ) * P.G / (4 * q) ≤ ((P.zbar q s w : ℚ) : ℝ) ∧
+    ((P.zbar q s w : ℚ) : ℝ) ≤ 2 * P.Efun q * P.G / q ∧
+    ((P.zbar q s w).num ≤ (P.N : ℤ) ^ 2 ∧ (P.zbar q s w).den ≤ P.N ^ 2) := by
+  have hs0 := hs
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs0
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hg0, hg0'⟩ := Params.blockStart_range hP hL hq' hs1
+  obtain ⟨hg1, hg1'⟩ := Params.blockStart_range hP hL hq' hs2
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, -⟩, -⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  have hT := Params.rat_case hP hL hqtop hq2 hw hg0 hg0' hg1 hg1'
+  have hT' : P.TunedGood (P.zbar q s w) P.J 0.16 := hT
+  obtain ⟨hz1, hz2, -⟩ := Params.lnh_zrat hP hL hq' hw (g := (P.blockStart s.1, P.blockStart s.2))
+    hg0 hg0' hg1 hg1'
+  have hzd : P.zbar q s w = zrat q (P.blockStart s.1, P.blockStart s.2) w := rfl
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨hlogG, -, -⟩ := Params.G_log hP hL
+  obtain ⟨hlogB1, hlogB2, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, -, hQ2⟩ := Params.Q0_facts hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hlam := hL.lam
+  have hXpos : (0 : ℝ) < (P.Efun q : ℝ) * P.G / (4 * q) :=
+    div_pos (mul_pos hEpos hG0) (mul_pos (by norm_num) hq0)
+  refine ⟨hT', ?_, ?_, hz1, hz2, ?_⟩
+  · -- `B^{40} ≤ z̄`
+    refine le_trans ?_ hz1
+    rw [← Real.log_le_log_iff (pow_pos hB0 40) hXpos, Real.log_pow,
+      Real.log_div (mul_pos hEpos hG0).ne' (mul_pos (by norm_num) hq0).ne',
+      Real.log_mul hEpos.ne' hG0.ne', Real.log_mul (show (4 : ℝ) ≠ 0 by norm_num) hq0.ne']
+    have hlq : log (q : ℝ) ≤ log (P.Q0 : ℝ) := Real.log_le_log hq0 (by exact_mod_cast hq2)
+    have hl4 : log (4 : ℝ) ≤ 3 := by
+      have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num); linarith
+    have hlE : 0 ≤ log (P.Efun q : ℝ) := Real.log_nonneg (by linarith)
+    have hΛ23 : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+      rw [e2]; exact mul_le_mul_of_nonneg_right hU (by linarith)
+    push_cast
+    nlinarith
+  · -- `z̄ ≤ N`
+    have h2G : (2 * (P.G : ℝ) + 1) ≤ P.N := by
+      have h := Params.two_G_le hP hL
+      have hl := hL.logN
+      have : log (2 * (P.G : ℝ) + 1) ≤ log (P.N : ℝ) := by linarith
+      exact (Real.log_le_log_iff (by positivity) hL.N_pos).1 this
+    refine hz2.trans ?_
+    rw [div_le_iff₀ hq0]
+    have : (P.Efun q : ℝ) * (2 * P.G) ≤ q * (2 * P.G) :=
+      mul_le_mul_of_nonneg_right hEq.le (by linarith)
+    have hN1 : (1 : ℝ) ≤ q := by exact_mod_cast hqp.one_lt.le
+    nlinarith
+  · -- numerator and denominator
+    obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw
+    have hzr := Params.zrat_real q (P.blockStart s.1, P.blockStart s.2) w
+    have hnpos : 0 < w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ) := by
+      have h0 : (0 : ℝ) < ((w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ) : ℤ) : ℝ) / q := by
+        have := lt_of_lt_of_le hXpos hz1
+        rw [hzr] at this
+        push_cast
+        exact this
+      have h1 := (div_pos_iff_of_pos_right hq0).1 h0
+      exact_mod_cast h1
+    obtain ⟨hnum, hden⟩ := rat_div_num_den_le
+      (w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ)) q hnpos hqp.pos
+    have h2G : (2 * (P.G : ℝ) + 1) ≤ P.N := by
+      have h := Params.two_G_le hP hL
+      have hl := hL.logN
+      have : log (2 * (P.G : ℝ) + 1) ≤ log (P.N : ℝ) := by linarith
+      exact (Real.log_le_log_iff (by positivity) hL.N_pos).1 this
+    have hQN : (q : ℝ) ≤ P.N := by exact_mod_cast hq2.trans Params.Q0_le_N
+    have hEN : (P.Efun q : ℝ) ≤ P.N := by linarith
+    have hnR : ((w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ) : ℤ) : ℝ) ≤
+        (P.N : ℝ) ^ 2 := by
+      have h1 : (w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1 ≤
+          2 * P.Efun q * P.G := by
+        have h := hz2
+        rw [hzr, div_le_div_iff_of_pos_right hq0] at h
+        exact h
+      push_cast
+      have h2 : (P.Efun q : ℝ) * (2 * P.G) ≤ P.N * P.N :=
+        mul_le_mul hEN (by linarith) (by positivity) (by positivity)
+      nlinarith
+    have hnN : w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ) ≤ (P.N : ℤ) ^ 2 := by
+      exact_mod_cast hnR
+    have hzq : P.zbar q s w = (((w.1 * (P.blockStart s.2 : ℤ) - w.2 * (P.blockStart s.1 : ℤ) : ℤ)
+        : ℚ) / q) := rfl
+    rw [hzq]
+    exact ⟨hnum.trans hnN, hden.trans ((hq2.trans Params.Q0_le_N).trans
+      (Nat.le_self_pow (by norm_num) _))⟩
+
 open Classical in
 /-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (`paper.txt:2661–2664`, Lemma 3.5(3)): for
-`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`. Proof: `lemma_3_5_3_comparability'` with
-`k = J`, `X = z̄_{a,b}`, `X' = z̄_{a',b'}` (`TunedGood … 0.16` by `rat_case`, `lnh_zrat` for the
-numerator/denominator bounds, `B^{40} ≤ z̄ ≤ N`, and `|ln z̄' − ln z̄| ≤ ln 8 ≤ Υ`, since
-`E G/(4q) ≤ z̄ ≤ 2 E G/q`). -/
--- UNCHECKED statement.
+`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `lemma_3_5_3_comparability'` with
+`k = J`, `X = z̄_{a,b}`, `X' = z̄_{a',b'}` (`zbar_facts`), and `|ln z̄' − ln z̄| ≤ ln 8 ≤ Υ`, since
+`E G/(4q) ≤ z̄ ≤ 2 E G/q`. -/
 theorem nu_comp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s,
       P.nuB q s w' ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w := by
-  sorry
+  have H := (lemma_3_5_3_comparability' hC.pnt).and Params.evLargeN
+  refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
+  intro q s hs w hw w' hw'
+  obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs (Finset.mem_filter.1 hw).1
+  obtain ⟨hT', hBX', hXN', hlow', hup', hnd'⟩ := zbar_facts hP hL hs (Finset.mem_filter.1 hw').1
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
+  have hXpos : (0 : ℝ) < (P.Efun q : ℝ) * P.G / (4 * q) :=
+    div_pos (mul_pos hEpos hG0) (mul_pos (by norm_num) hq0)
+  have hXp : (0 : ℝ) < ((P.zbar q s w : ℚ) : ℝ) := lt_of_lt_of_le hXpos hlow
+  have hXp' : (0 : ℝ) < ((P.zbar q s w' : ℚ) : ℝ) := lt_of_lt_of_le hXpos hlow'
+  have e8 : 2 * (P.Efun q : ℝ) * P.G / q = 8 * ((P.Efun q : ℝ) * P.G / (4 * q)) := by
+    ring
+  have h8 : ((P.zbar q s w' : ℚ) : ℝ) ≤ 8 * ((P.zbar q s w : ℚ) : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hlow (show (0 : ℝ) ≤ 8 by norm_num)
+    rw [e8] at hup'; linarith
+  have h8' : ((P.zbar q s w : ℚ) : ℝ) ≤ 8 * ((P.zbar q s w' : ℚ) : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hlow' (show (0 : ℝ) ≤ 8 by norm_num)
+    rw [e8] at hup; linarith
+  have hl8 : log (8 : ℝ) ≤ 7 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 8 by norm_num); linarith
+  have hU := hL.U
+  have hlog : |log ((P.zbar q s w' : ℚ) : ℝ) - log ((P.zbar q s w : ℚ) : ℝ)| ≤ Ups (P.N : ℝ) := by
+    have a1 := Real.log_le_log hXp' h8
+    have a2 := Real.log_le_log hXp h8'
+    rw [Real.log_mul (show (8 : ℝ) ≠ 0 by norm_num) hXp.ne'] at a1
+    rw [Real.log_mul (show (8 : ℝ) ≠ 0 by norm_num) hXp'.ne'] at a2
+    rw [abs_le]; constructor <;> linarith
+  have hJ := Params.four_le_J hP hL
+  exact hcomp P.J (P.zbar q s w) (P.zbar q s w') 0.16 0.16 (by omega) le_rfl (by norm_num)
+    (by norm_num) hT hT' hBX hXN hBX' hXN' hlog hnd hnd'
+
 
 open Classical in
 /-- **L4.3 depth-3 leaf (interior fibres, `D ≥ D_min`)** (`paper.txt:2724–2728, 2734–2741`):
