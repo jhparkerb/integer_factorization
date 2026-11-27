@@ -26,7 +26,9 @@ One bullet per deviation (or checked non-deviation). Owner decision date for all
   correctness and halting only, without the `O(N log³N)` worst-case time bound. Why: no
   threads in the frame-local language; extra expected cost `o(1)` (PLAN.md, D9a). Revisit
   (option A) if a later step needs the exact interleaving.
-- **(d) Input and output tape conventions of `Statement.lean` (matches Def 2.1).** A separate
-  read-only input tape `kin`, `N` in standard binary with the most significant bit first in
-  cells `0, 1, …`, and the output read from cell `0` of the output tape `kout`, most significant
-  bit first. Where: `IntegerFactorization/Statement.lean`. Matches Def. 2.1.
+- **(d) Input and output tape conventions of `Statement.lean`.** Input (matches Def. 2.1):
+  separate input, work and output tapes, the input tape `kin` read-only, `N` in standard binary
+  with the most significant bit first in cells `0, 1, …`. Output (our convention; the paper
+  fixes no output format): read from cell `0` of the output tape `kout`, as `p₁ # e₁ # p₂ # e₂ #
+  ⋯` with `p₁ < ⋯ < p_k`, numbers in binary most significant bit first, ended by a cell that
+  decodes to `none`. Where: `IntegerFactorization/Statement.lean`. Owner approval 2026-11-27.
