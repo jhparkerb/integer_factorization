@@ -608,7 +608,30 @@ theorem latBox_two_sided {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q rq : �
 /-- `∑_{e ≥ 1} μ(e)/e² = 6/π²` (Mathlib: `L(μ, 2) = 1/ζ(2)`, `ζ(2) = π²/6`). -/
 theorem moebius_sq_hasSum :
     HasSum (fun n : ℕ => (ArithmeticFunction.moebius n : ℝ) / (n : ℝ) ^ 2) (6 / π ^ 2) := by
-  sorry
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  have h1 := ArithmeticFunction.LSeries_zeta_mul_Lseries_moebius (s := 2) (by norm_num)
+  rw [ArithmeticFunction.LSeries_zeta_eq_riemannZeta (by norm_num), riemannZeta_two] at h1
+  have hL : LSeries (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2 =
+      ((6 / π ^ 2 : ℝ) : ℂ) := by
+    push_cast
+    rw [eq_div_iff (pow_ne_zero 2 hπ)]
+    linear_combination 6 * h1
+  have hsum : LSeriesSummable (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2 :=
+    ArithmeticFunction.LSeriesSummable_moebius_iff.2 (by norm_num)
+  have h2 := hsum.LSeriesHasSum
+  rw [hL] at h2
+  have h2' : HasSum (LSeries.term (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2)
+      ((6 / π ^ 2 : ℝ) : ℂ) := h2
+  have hterm : ∀ n : ℕ, LSeries.term (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2 n =
+      (((ArithmeticFunction.moebius n : ℝ) / (n : ℝ) ^ 2 : ℝ) : ℂ) := by
+    intro n
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [LSeries.term]
+    · first
+        | simp [LSeries.term_of_ne_zero hn, Complex.cpow_two]
+        | simp [LSeries.term_of_ne_zero hn]
+  rw [funext hterm] at h2'
+  exact Complex.hasSum_ofReal.1 h2'
 
 /-- Partial sums of `μ(e)/e²`: `|∑_{e ≤ M} μ(e)/e² − 6/π²| ≤ 2/M`. -/
 theorem moebius_partial (M : ℕ) (hM : 1 ≤ M) :
