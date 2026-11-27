@@ -1060,6 +1060,1002 @@ theorem PolyCtx.id_S1 (C : PolyCtx) (w : ℤ × ℤ) (v : Fin (C.d + 1) → ℤ)
   ring
 
 
+/-! #### Elementary real-analysis helpers for the box parameters -/
+
+/-- `e^{−c ℓ²} ≤ 10⁻⁴` for `c ≥ 1`, `ℓ ≥ 105`. -/
+theorem b442_exp_negc_le {c ℓ : ℝ} (hc : 1 ≤ c) (hℓ : 105 ≤ ℓ) :
+    exp (-c * ℓ ^ 2) ≤ 1 / 10000 := by
+  have h1 : exp (-c * ℓ ^ 2) ≤ exp (-ℓ ^ 2) :=
+    exp_le_exp.2 (by nlinarith [mul_nonneg (sub_nonneg.2 hc) (sq_nonneg ℓ)])
+  have h3 : (10000 : ℝ) ≤ exp (ℓ ^ 2) := by
+    have := add_one_le_exp (ℓ ^ 2); nlinarith
+  calc exp (-c * ℓ ^ 2) ≤ exp (-ℓ ^ 2) := h1
+    _ = (exp (ℓ ^ 2))⁻¹ := exp_neg _
+    _ ≤ 1 / 10000 := by
+      rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h3
+
+/-- `x² ≤ e^{x/20}` for `x ≥ 10⁴`. -/
+theorem b442_sq_le_exp_div20 {x : ℝ} (hx : (10 : ℝ) ^ 4 ≤ x) : x ^ 2 ≤ exp (x / 20) := by
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / 40 := ⟨_, rfl⟩
+  have hy0 : 0 ≤ y := by rw [hy]; linarith
+  have hy250 : 250 ≤ y := by rw [hy]; linarith
+  have h1 : y ^ 2 / 2 ≤ exp y := by nlinarith [quadratic_le_exp_of_nonneg hy0]
+  have h2 : (y ^ 2 / 2) * (y ^ 2 / 2) ≤ exp y * exp y :=
+    mul_le_mul h1 h1 (by positivity) (exp_pos y).le
+  have h3 : exp (x / 20) = exp y * exp y := by
+    rw [← exp_add]; congr 1; rw [hy]; ring
+  have h4 : x = 40 * y := by rw [hy]; ring
+  have h5 : 6400 ≤ y ^ 2 := by nlinarith
+  rw [h3, h4]
+  nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
+
+/-- `∑_{i ≤ n} aⁱ β^{n−i} ≤ (3/2) aⁿ` when `3β ≤ a`. -/
+theorem b442_geom_sum_le {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β) (h3 : 3 * β ≤ a) (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), a ^ i * β ^ (n - i) ≤ 3 / 2 * a ^ n := by
+  induction n with
+  | zero => norm_num [Finset.sum_range_one]
+  | succ k ih =>
+    have e : ∑ i ∈ Finset.range (k + 1 + 1), a ^ i * β ^ (k + 1 - i) =
+        a ^ (k + 1) + β * ∑ i ∈ Finset.range (k + 1), a ^ i * β ^ (k - i) := by
+      have h1 : ∑ i ∈ Finset.range (k + 1), a ^ i * β ^ (k + 1 - i) =
+          β * ∑ i ∈ Finset.range (k + 1), a ^ i * β ^ (k - i) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i hi => ?_
+        have hi' : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+        have h2 : k + 1 - i = (k - i) + 1 := by omega
+        rw [h2, pow_succ]; ring
+      rw [Finset.sum_range_succ (fun i => a ^ i * β ^ (k + 1 - i)) (k + 1), h1, Nat.sub_self,
+        pow_zero, mul_one]
+      ring
+    rw [e]
+    have hpow : 0 ≤ a ^ k := pow_nonneg ha k
+    have hp : a ^ (k + 1) = a * a ^ k := by ring
+    have h4 := mul_le_mul_of_nonneg_left ih hβ
+    have h5 := mul_le_mul_of_nonneg_right h3 hpow
+    nlinarith
+
+/-- `|log x − log D| ≤ 2ε` if `|x − D| ≤ εD`, `ε ≤ 1/2`. -/
+theorem b442_abs_log_close {x D ε : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2)
+    (h : |x - D| ≤ ε * D) : |log x - log D| ≤ 2 * ε := by
+  obtain ⟨h1, h2⟩ := abs_le.1 h
+  have hεD : 0 ≤ ε * D := mul_nonneg hε0 hD.le
+  have hx : 0 < x := by nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 1 / 2 - ε) hD.le]
+  have hup : log x ≤ log D + ε := by
+    have hx' : x ≤ D * (1 + ε) := by linarith
+    calc log x ≤ log (D * (1 + ε)) := log_le_log hx hx'
+      _ = log D + log (1 + ε) := log_mul hD.ne' (by linarith : (0 : ℝ) < 1 + ε).ne'
+      _ ≤ log D + ε := by
+        have := log_le_sub_one_of_pos (show (0 : ℝ) < 1 + ε by linarith)
+        linarith
+  have hlo : log D - 2 * ε ≤ log x := by
+    have h1e : (0 : ℝ) < 1 - ε := by linarith
+    have hq : (1 - ε) * D ≤ x := by linarith
+    have hinv : (1 - ε)⁻¹ ≤ 1 + 2 * ε := by
+      rw [inv_eq_one_div, div_le_iff₀ h1e]
+      nlinarith [mul_nonneg hε0 (by linarith : (0 : ℝ) ≤ 1 - 2 * ε)]
+    have hl1 := one_sub_inv_le_log_of_pos h1e
+    calc log D - 2 * ε ≤ log D + log (1 - ε) := by linarith
+      _ = log ((1 - ε) * D) := by rw [log_mul h1e.ne' hD.ne']; ring
+      _ ≤ log x := log_le_log (mul_pos h1e hD) hq
+  rw [abs_le]; constructor <;> linarith
+
+/-- The window arithmetic for `m_AP = 3`: with `D = M aᵈ`, `|z₀ − D| ≤ εD`, `R ≤ εD/18`,
+`D·Lm ≤ 3R`: `X₀·Lm ≤ H` and `H ≤ X₀·ε` for `H = 2·3·R`, `X₀ = z₀ − 3R`. -/
+theorem b442_ap_window_alg {D ε Lm z0 R : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+    (hLm : 0 ≤ Lm) (hz : |z0 - D| ≤ ε * D) (hR0 : 0 ≤ R) (hR : R ≤ ε * D / 18)
+    (hRL : D * Lm ≤ 3 * R) :
+    (z0 - 3 * R) * Lm ≤ 2 * 3 * R ∧ 2 * 3 * R ≤ (z0 - 3 * R) * ε := by
+  obtain ⟨hz1, hz2⟩ := abs_le.1 hz
+  constructor
+  · have h1 : z0 * Lm ≤ (D + ε * D) * Lm := mul_le_mul_of_nonneg_right (by linarith) hLm
+    have h2 : (D + ε * D) * Lm = (1 + ε) * (D * Lm) := by ring
+    have h3 : (1 + ε) * (D * Lm) ≤ (1 + ε) * (3 * R) :=
+      mul_le_mul_of_nonneg_left hRL (by linarith)
+    have h4 : ε * R ≤ 1 / 100 * R := mul_le_mul_of_nonneg_right hε hR0
+    nlinarith [mul_nonneg hR0 hLm]
+  · have h4 : D / 2 ≤ z0 - 3 * R := by
+      nlinarith [mul_nonneg hε0 hD.le]
+    have h5 : D / 2 * ε ≤ (z0 - 3 * R) * ε := mul_le_mul_of_nonneg_right h4 hε0
+    have h6 : 18 * R ≤ ε * D := by linarith
+    nlinarith
+
+/-- `3 ≤ Q_AP(y, u)` for `log y ≥ 10`, `u ≥ 1`. -/
+theorem b442_three_le_QAP {y u : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ))
+    (hu : 1 ≤ u) : 3 ≤ QAP y u := by
+  unfold QAP x1
+  apply Nat.le_floor
+  have hA : ((y ^ u : ℕ) : ℝ) = (y : ℝ) ^ u := by push_cast; ring
+  rw [hA, rpow_def_of_pos (pow_pos hy0 u), rpow_def_of_pos hy0, ← exp_add, log_pow]
+  have hu' : (1 : ℝ) ≤ u := by exact_mod_cast hu
+  have h2 : (2 : ℝ) ≤ (u : ℝ) * log (y : ℝ) * (1 / 2) + log (y : ℝ) * (-(1 : ℝ) / 16) := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hu') (by linarith : (0 : ℝ) ≤ log (y : ℝ))]
+  have h3 := add_one_le_exp ((u : ℝ) * log (y : ℝ) * (1 / 2) + log (y : ℝ) * (-(1 : ℝ) / 16))
+  push_cast
+  linarith
+
+/-- No `f ∈ F_bad(y,u)` divides `m` when `m ≤ y^{3/5}`. -/
+theorem b442_Fbad_not_dvd {N : ℝ} {y u m : ℕ} (hm0 : 0 < m) (hy : (m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 5)) :
+    ∀ f ∈ Fbad N y u, ¬ f ∣ m := by
+  intro f hf hdvd
+  have h1 := (Finset.mem_filter.1 hf).1
+  rw [Finset.mem_Ioc] at h1
+  have h2 : m ≤ ⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ := Nat.le_floor hy
+  have h3 := Nat.le_of_dvd hm0 hdvd
+  omega
+
+/-- `3 ≤ y^{3/5}` and `3 ≤ y^{3/10}` for `log y ≥ 10`. -/
+theorem b442_three_le_rpow {y : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ)) (s : ℝ)
+    (hs : 3 / 10 ≤ s) : (3 : ℝ) ≤ (y : ℝ) ^ s := by
+  rw [rpow_def_of_pos hy0]
+  have := add_one_le_exp (log (y : ℝ) * s)
+  nlinarith [mul_nonneg (sub_nonneg.2 hy) (sub_nonneg.2 hs)]
+
+
+/-! #### Parameter facts: `K_ξ`, `M ≤ 36 e^{30(ℓ+1)²} W`, and the geometry of a root `a ∈ R_{q₀}` -/
+
+namespace Params
+
+/-- `K_ξ ≥ 4 e^{29 (ln ln N)²}`. -/
+theorem Kxi_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    4 * exp (29 * (log (log (P.N : ℝ))) ^ 2) ≤ (P.Kξ : ℝ) := by
+  have hw := (expWin_bounds hP.Kξ_win).1
+  obtain ⟨hL2a, hL2b⟩ := abs_le.1 hP.L2h_near
+  have hll := hL.loglog
+  set ℓ := log (log (P.N : ℝ)) with hℓ
+  have hL100 : ℓ - 1 ≤ (P.L2h : ℝ) := by linarith
+  have hsq : 29 * ℓ ^ 2 + 100 ≤ 30 * (P.L2h : ℝ) ^ 2 := by
+    nlinarith [mul_self_le_mul_self (by linarith : (0 : ℝ) ≤ ℓ - 1) hL100,
+      mul_nonneg (sub_nonneg.2 hll) (by linarith : (0 : ℝ) ≤ ℓ)]
+  have h1 : exp (29 * ℓ ^ 2 + 100) ≤ exp (30 * (P.L2h : ℝ) ^ 2) := exp_le_exp.2 hsq
+  rw [exp_add] at h1
+  have h2 : (101 : ℝ) ≤ exp 100 := by linarith [add_one_le_exp (100 : ℝ)]
+  have h3 := exp_pos (29 * ℓ ^ 2)
+  have h4 : exp (29 * ℓ ^ 2) * 101 ≤ exp (29 * ℓ ^ 2) * exp 100 :=
+    mul_le_mul_of_nonneg_left h2 h3.le
+  have h5 : 1 ≤ exp (29 * ℓ ^ 2) := one_le_exp (by positivity)
+  linarith
+
+/-- `M ≤ 36 e^{30(ln ln N + 1)²} W` (from `W = ⌊M/(6K_ξ)⌋`, `W ≥ 1`, `K_ξ ≤ 3e^{30(ℓ+1)²}`). -/
+theorem M_le_W {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.M : ℝ) ≤ 36 * exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) * P.W := by
+  have hK := Kξ_le hP hL
+  have hKg := Kxi_ge hP hL
+  have hW1 := W_ge hP hL
+  have hE1 : (1 : ℝ) ≤ exp (29 * (log (log (P.N : ℝ))) ^ 2) := one_le_exp (by positivity)
+  have hKpos : (0 : ℝ) < P.Kξ := by linarith
+  have hKnat : 0 < 6 * P.Kξ := by
+    have : 0 < P.Kξ := by exact_mod_cast hKpos
+    omega
+  have hdiv := nat_div_gt P.M (6 * P.Kξ) hKnat
+  have hWe : ((P.M / (6 * P.Kξ) : ℕ) : ℝ) = (P.W : ℝ) := rfl
+  rw [hWe] at hdiv
+  have h6 : (0 : ℝ) < ((6 * P.Kξ : ℕ) : ℝ) := by exact_mod_cast hKnat
+  rw [sub_lt_iff_lt_add, div_lt_iff₀ h6] at hdiv
+  have hW1' : (1 : ℝ) ≤ P.W := le_trans (one_le_exp (by positivity)) hW1
+  push_cast at hdiv
+  have h7 : ((P.W : ℝ) + 1) * (6 * P.Kξ) ≤ (2 * P.W) * (6 * P.Kξ) :=
+    mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+  have h8 : (2 * (P.W : ℝ)) * (6 * P.Kξ) ≤
+      (2 * P.W) * (6 * (3 * exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2))) :=
+    mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  nlinarith [h7, h8, hdiv]
+
+/-- Geometry of a root `a = (a, b) ∈ R_{q₀}`: `b > 0`, `3b ≤ a`, `a ≥ 750`, `gcd(a, b) = 1`,
+`a ≤ e^{Λ_{2/3}/4}`, and `y ≤ Q₀ ⇒ y ≤ a²`. -/
+theorem root_geom {P : Params} (hP : P.Spec) (hL : LargeN P.N) {g₀ g₁ q₀ : ℕ}
+    (hq : q₀ ∈ P.goodRootPrimes g₀ g₁) {w : ℤ × ℤ} (hw : w ∈ P.Rq0 g₀ g₁ q₀) :
+    0 < w.2 ∧ 3 * w.2 ≤ w.1 ∧ 750 ≤ w.1 ∧ Int.gcd w.1 w.2 = 1 ∧
+      (w.1 : ℝ) ≤ exp (Lambda23 (P.N : ℝ) / 4) ∧
+      (∀ y : ℕ, 1 ≤ y → y ≤ P.Q0 → (y : ℝ) ≤ (w.1 : ℝ) ^ 2) := by
+  obtain ⟨hB, hg, hq1, hq2⟩ := Params.Rq0_facts hq hw
+  obtain ⟨hBq, hlq1, hlq2⟩ := top_range hP hL hq1 hq2
+  obtain ⟨hE1, hE2, hE0⟩ := E_log hP hL hBq hq2
+  obtain ⟨h1, h2, h3, h4⟩ := box_facts hB
+  obtain ⟨ha0, ha', hla1, hla2⟩ := a_log hP hL hBq hq2 hB
+  obtain ⟨hQ160, hQ1, hQ2⟩ := Q0_facts hP hL
+  obtain ⟨hm8, e2, e1, hmU⟩ := m_facts hP hL
+  have hl := hL.lam
+  have hU := hL.U
+  have hl3m : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+    rw [e2]
+    nlinarith [mul_nonneg (sub_nonneg.2 hU) (by linarith : (0 : ℝ) ≤ Lambda13 (P.N : ℝ))]
+  have hbpos : (0 : ℝ) < w.2 := by linarith
+  have hb : 0 < w.2 := by exact_mod_cast hbpos
+  have h3b : (3 : ℝ) * w.2 ≤ w.1 := by linarith
+  have h750 : (750 : ℝ) ≤ w.1 := by linarith
+  refine ⟨hb, by exact_mod_cast h3b, by exact_mod_cast h750, hg, ?_, ?_⟩
+  · exact (log_le_iff_le_exp ha0).1 (by linarith)
+  · intro y hy1 hyQ
+    have hy1' : (1 : ℝ) ≤ y := by exact_mod_cast hy1
+    have hy0 : (0 : ℝ) < y := by linarith
+    have hyQ' : (y : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
+    have hly : log (y : ℝ) ≤ log (P.Q0 : ℝ) := log_le_log hy0 hyQ'
+    have h2a : log ((w.1 : ℝ) ^ 2) = 2 * log (w.1 : ℝ) := by rw [log_pow]; norm_num
+    have hlogle : log (y : ℝ) ≤ log ((w.1 : ℝ) ^ 2) := by rw [h2a]; linarith
+    exact (log_le_log_iff hy0 (pow_pos ha0 2)).1 hlogle
+
+end Params
+
+/-- `|4u(ln y − κ₀) − ln(M a^d)| ≤ 1/2` at a root (the sharp form of `root_point`). -/
+theorem PolyCtx.root_half (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁)
+    (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀) :
+    |4 * ((C.tuned0 w).1 : ℝ) * (log ((C.tuned0 w).2 : ℝ) - κ0) -
+      log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 1 / 2 := by
+  obtain ⟨hB, -, hq1, hq2⟩ := Params.Rq0_facts hq hw
+  have hT := Params.root_case hP hL hq1 hq2 hB
+  have key : |4 * ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).1 : ℝ) *
+      (log ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).2 : ℝ) - κ0) -
+      log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 1 / 2 := by
+    have := hT.2.2.2.2.2.2.2.1
+    push_cast at this
+    linarith
+  exact key
+
+/-- `|4u(ln y − κ₀) − ln z₀| ≤ 2` at a root, for `z₀` within `e^{−29(ln ln N)²}` of `M a^d`. -/
+theorem PolyCtx.ap_pt (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
+    (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
+    {z0 : ℕ} (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d| ≤
+      exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)) :
+    |4 * ((C.tuned0 w).1 : ℝ) * (log ((C.tuned0 w).2 : ℝ) - κ0) - log (z0 : ℝ)| ≤ 2 := by
+  obtain ⟨-, hD, -, -, -⟩ := C.root_point hP hL hq hw
+  have hhalf := C.root_half hP hL hq hw
+  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 10000 :=
+    b442_exp_negc_le (by norm_num) hL.loglog
+  have hε0 := (exp_pos (-29 * C.P.llN ^ 2)).le
+  have hclose := b442_abs_log_close hD hε0 (by linarith) hz
+  obtain ⟨h1a, h1b⟩ := abs_le.1 hhalf
+  obtain ⟨h2a, h2b⟩ := abs_le.1 hclose
+  rw [abs_le]
+  constructor <;> linarith
+
+
+/-! #### The box `[−W₀, W₀]^{d+1}` for the identity shift: parameters and window bounds -/
+
+/-- For the identity shift, `‖v‖_∞ ≤ W₀` on the box. -/
+theorem PolyCtx.linf_id_le (C : PolyCtx) (W₀ : ℕ) :
+    ∀ v ∈ boxZ C.d W₀, C.linf (v : C.Vec) ≤ W₀ := by
+  intro v hv
+  unfold PolyCtx.linf
+  refine Finset.sup_le fun i _ => ?_
+  have := (Fintype.mem_piFinset.1 hv) i
+  rw [Finset.mem_Icc] at this
+  omega
+
+/-- `R_n` as a real sum, for `a > 0`, `b = −β < 0`. -/
+theorem b442_boxRn_cast (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀ : ℕ) :
+    ((boxRn n a (-β) W₀ : ℕ) : ℝ) =
+      (W₀ : ℝ) * ∑ i ∈ Finset.range (n + 1), (a : ℝ) ^ i * (β : ℝ) ^ (n - i) := by
+  unfold boxRn
+  rw [Nat.cast_mul, Nat.cast_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have h0 : (0 : ℤ) ≤ |a| ^ i * |-β| ^ (n - i) := by positivity
+  have h1 : (((|a| ^ i * |-β| ^ (n - i)).toNat : ℕ) : ℝ) =
+      ((|a| ^ i * |-β| ^ (n - i) : ℤ) : ℝ) := by
+    rw [← Int.cast_natCast (R := ℝ), Int.toNat_of_nonneg h0]
+  rw [h1, abs_of_pos ha, abs_neg, abs_of_pos hβ, Int.cast_mul, Int.cast_pow, Int.cast_pow]
+
+/-- `W₀ aⁿ ≤ R_n ≤ (3/2) W₀ aⁿ` for `3β ≤ a`. -/
+theorem b442_boxRn_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3 : 3 * β ≤ a)
+    (W₀ : ℕ) :
+    (W₀ : ℝ) * (a : ℝ) ^ n ≤ (boxRn n a (-β) W₀ : ℝ) ∧
+      (boxRn n a (-β) W₀ : ℝ) ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ n) := by
+  rw [b442_boxRn_cast n ha hβ W₀]
+  have ha0 : (0 : ℝ) ≤ a := by exact_mod_cast ha.le
+  have hβ0 : (0 : ℝ) ≤ β := by exact_mod_cast hβ.le
+  have h3' : 3 * (β : ℝ) ≤ a := by exact_mod_cast h3
+  have hW0 : (0 : ℝ) ≤ W₀ := Nat.cast_nonneg _
+  constructor
+  · apply mul_le_mul_of_nonneg_left _ hW0
+    have := Finset.single_le_sum (f := fun i => (a : ℝ) ^ i * (β : ℝ) ^ (n - i))
+      (fun i _ => mul_nonneg (pow_nonneg ha0 _) (pow_nonneg hβ0 _))
+      (Finset.mem_range.2 (Nat.lt_succ_self n))
+    simpa using this
+  · exact mul_le_mul_of_nonneg_left (b442_geom_sum_le ha0 hβ0 h3' n) hW0
+
+/-- Deviation of `f_{c̃}(a, b)` from `M aᵈ` on the core: `|f − M aᵈ| ≤ (5 + 6W) aᵈ` for `3b ≤ a`. -/
+theorem PolyCtx.f_dev_le (C : PolyCtx) (hHyp : C.Hyp) {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a)
+    {c : C.Vec} (hc : 4 * C.l1 c ≤ C.P.W) :
+    |(C.f c a b : ℝ) - (C.P.M : ℝ) * (a : ℝ) ^ C.d| ≤ (5 + 6 * (C.P.W : ℝ)) * (a : ℝ) ^ C.d := by
+  have hb0 : (0 : ℝ) < b := by exact_mod_cast hb
+  have h3' : 3 * (b : ℝ) ≤ a := by exact_mod_cast h3
+  have hA0 : (0 : ℝ) < a := by linarith
+  have hbA : (b : ℝ) ≤ a := by linarith
+  have hnn : ∀ i : ℕ, 0 ≤ (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i) := fun i =>
+    mul_nonneg (pow_nonneg hA0.le _) (pow_nonneg hb0.le _)
+  have hle : ∀ i : ℕ, i ≤ C.d → (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i) ≤ (a : ℝ) ^ C.d := by
+    intro i hi
+    calc (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i) ≤ (a : ℝ) ^ i * (a : ℝ) ^ (C.d - i) :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hb0.le hbA _) (pow_nonneg hA0.le _)
+      _ = (a : ℝ) ^ C.d := by rw [← pow_add]; congr 1; omega
+  have hW0 : (0 : ℝ) ≤ C.P.W := Nat.cast_nonneg _
+  have hterm : ∀ i : Fin (C.d + 1),
+      |(C.coeff c i : ℝ) - (if (i : ℕ) = C.d then (C.P.M : ℝ) else 0)| ≤
+        2 + 3 * |(c i : ℝ)| + (3 * (C.P.W : ℝ) + 1) := by
+    intro i
+    have hc1 := le_abs_self (c i : ℝ)
+    have hc2 := neg_abs_le (c i : ℝ)
+    by_cases hi : (i : ℕ) < C.d
+    · have hne : ¬ ((i : ℕ) = C.d) := Nat.ne_of_lt hi
+      have hcf : C.coeff c i = (C.hbar i : ℤ) + 3 * c i := by
+        unfold PolyCtx.coeff PolyCtx.cbar; rw [if_pos hi]
+      have hh : C.hbar i ≤ 2 := by have := hHyp.2.2.1 i; omega
+      have hh' : ((C.hbar i : ℕ) : ℝ) ≤ 2 := by exact_mod_cast hh
+      have hh0 : (0 : ℝ) ≤ ((C.hbar i : ℕ) : ℝ) := Nat.cast_nonneg _
+      rw [hcf, if_neg hne, sub_zero]
+      push_cast
+      rw [abs_le]; constructor <;> linarith
+    · have heq : (i : ℕ) = C.d := by have := i.2; omega
+      have hcf : C.coeff c i = (C.P.M : ℤ) + 3 * C.P.W + 1 + 3 * c i := by
+        unfold PolyCtx.coeff PolyCtx.cbar; rw [if_neg hi]
+      rw [hcf, if_pos heq]
+      push_cast
+      rw [abs_le]; constructor <;> linarith
+  have hsum : (C.f c a b : ℝ) - (C.P.M : ℝ) * (a : ℝ) ^ C.d =
+      ∑ i : Fin (C.d + 1), ((C.coeff c i : ℝ) - (if (i : ℕ) = C.d then (C.P.M : ℝ) else 0)) *
+        ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ))) := by
+    have h1 : (C.f c a b : ℝ) =
+        ∑ i : Fin (C.d + 1), (C.coeff c i : ℝ) *
+          ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ))) := by
+      unfold PolyCtx.f
+      push_cast
+      exact Finset.sum_congr rfl fun i _ => by ring
+    have h2 : ∑ i : Fin (C.d + 1), (if (i : ℕ) = C.d then (C.P.M : ℝ) else 0) *
+        ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ))) = (C.P.M : ℝ) * (a : ℝ) ^ C.d := by
+      rw [Finset.sum_eq_single (Fin.last C.d)]
+      · simp
+      · intro i _ hi
+        have : (i : ℕ) ≠ C.d := fun h => hi (Fin.ext h)
+        simp [this]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    rw [h1, ← h2, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hsum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hS : ∑ i : Fin (C.d + 1), (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ)) ≤
+      3 / 2 * (a : ℝ) ^ C.d := by
+    rw [Fin.sum_univ_eq_sum_range (fun i => (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i)) (C.d + 1)]
+    exact b442_geom_sum_le hA0.le hb0.le h3' C.d
+  have hl1 : ∑ i : Fin (C.d + 1), |(c i : ℝ)| = (C.l1 c : ℝ) := by
+    have e : ∀ i : Fin (C.d + 1), |(c i : ℝ)| = (((c i).natAbs : ℕ) : ℝ) := fun i => by
+      rw [Nat.cast_natAbs, Int.cast_abs]
+    unfold PolyCtx.l1
+    rw [Nat.cast_sum]
+    exact Finset.sum_congr rfl fun i _ => e i
+  have hl1' : (C.l1 c : ℝ) ≤ C.P.W / 4 := by
+    have : (4 : ℝ) * C.l1 c ≤ C.P.W := by exact_mod_cast hc
+    linarith
+  have hAd : 0 ≤ (a : ℝ) ^ C.d := pow_nonneg hA0.le _
+  calc ∑ i : Fin (C.d + 1), |((C.coeff c i : ℝ) - (if (i : ℕ) = C.d then (C.P.M : ℝ) else 0)) *
+        ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ)))|
+      ≤ ∑ i : Fin (C.d + 1), ((3 * (C.P.W : ℝ) + 3) *
+          ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ))) + (3 * (a : ℝ) ^ C.d) * |(c i : ℝ)|) := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        rw [abs_mul, abs_of_nonneg (hnn i)]
+        have h1 := mul_le_mul_of_nonneg_right (hterm i) (hnn i)
+        have h2 : |(c i : ℝ)| * ((a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ))) ≤
+            |(c i : ℝ)| * (a : ℝ) ^ C.d :=
+          mul_le_mul_of_nonneg_left (hle i (Nat.lt_succ_iff.1 i.2)) (abs_nonneg _)
+        nlinarith [h1, h2]
+    _ = (3 * (C.P.W : ℝ) + 3) *
+          ∑ i : Fin (C.d + 1), (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ)) +
+        (3 * (a : ℝ) ^ C.d) * ∑ i : Fin (C.d + 1), |(c i : ℝ)| := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    _ ≤ (5 + 6 * (C.P.W : ℝ)) * (a : ℝ) ^ C.d := by
+        rw [hl1]
+        have h1 := mul_le_mul_of_nonneg_left hS (show (0 : ℝ) ≤ 3 * C.P.W + 3 by linarith)
+        have h2 := mul_le_mul_of_nonneg_left hl1' (show (0 : ℝ) ≤ 3 * (a : ℝ) ^ C.d by linarith)
+        nlinarith [mul_nonneg hW0 hAd]
+
+/-- On the core, `z₀ := f_{c̃}(a, b) ∈ ℕ` is within `e^{−29(ln ln N)²}` of `M aᵈ`. -/
+theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp : C.Hyp)
+    {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a) {c : C.Vec} (hc : c ∈ C.Bcore) :
+    ∃ z0 : ℕ, (z0 : ℤ) = C.f c a b ∧
+      |(z0 : ℝ) - (C.P.M : ℝ) * (a : ℝ) ^ C.d| ≤
+        exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.d) := by
+  classical
+  have hc4 : 4 * C.l1 c ≤ C.P.W := (Finset.mem_filter.1 hc).2
+  have hdev := C.f_dev_le hHyp hb h3 hc4
+  have hKg := Params.Kxi_ge hP hL
+  have hll := hL.loglog
+  have hllN : C.P.llN = log (log (C.P.N : ℝ)) := rfl
+  have hWK : C.P.W * (6 * C.P.Kξ) ≤ C.P.M := by unfold Params.W; exact Nat.div_mul_le_self _ _
+  have hWK' : (C.P.W : ℝ) * (6 * C.P.Kξ) ≤ C.P.M := by exact_mod_cast hWK
+  have hW1 : (1 : ℝ) ≤ C.P.W := le_trans (one_le_exp (by positivity)) (Params.W_ge hP hL)
+  have hA0 : (0 : ℝ) < a := by
+    have : (0 : ℝ) < b := by exact_mod_cast hb
+    have h3' : 3 * (b : ℝ) ≤ a := by exact_mod_cast h3
+    linarith
+  obtain ⟨-, hM2, hM0⟩ := Params.M_log hP hL
+  have hMpos : (0 : ℝ) < C.P.M := by linarith
+  have hD : 0 < (C.P.M : ℝ) * (a : ℝ) ^ C.d := mul_pos hMpos (pow_pos hA0 _)
+  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
+  have hε0 := exp_pos (-29 * C.P.llN ^ 2)
+  have hεE : exp (-29 * C.P.llN ^ 2) * exp (29 * (log (log (C.P.N : ℝ))) ^ 2) = 1 := by
+    rw [← exp_add, hllN, show -29 * (log (log (C.P.N : ℝ))) ^ 2 +
+      29 * (log (log (C.P.N : ℝ))) ^ 2 = 0 by ring, exp_zero]
+  -- `ε M ≥ 24 W`
+  have hεM : 24 * (C.P.W : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * C.P.M := by
+    have h1 : 24 * (C.P.W : ℝ) * exp (29 * (log (log (C.P.N : ℝ))) ^ 2) ≤ C.P.M := by
+      nlinarith [mul_le_mul_of_nonneg_left hKg (show (0 : ℝ) ≤ 6 * C.P.W by linarith)]
+    have h2 := mul_le_mul_of_nonneg_left h1 hε0.le
+    have h3' : exp (-29 * C.P.llN ^ 2) * (24 * (C.P.W : ℝ) *
+        exp (29 * (log (log (C.P.N : ℝ))) ^ 2)) = 24 * C.P.W := by
+      calc _ = 24 * (C.P.W : ℝ) * (exp (-29 * C.P.llN ^ 2) *
+            exp (29 * (log (log (C.P.N : ℝ))) ^ 2)) := by ring
+        _ = 24 * C.P.W := by rw [hεE]; ring
+    linarith
+  have hAd1 : (1 : ℝ) ≤ (a : ℝ) ^ C.d := by
+    have : (1 : ℝ) ≤ a := by
+      have : (1 : ℤ) ≤ a := by omega
+      exact_mod_cast this
+    exact one_le_pow₀ this
+  have hbound : |(C.f c a b : ℝ) - (C.P.M : ℝ) * (a : ℝ) ^ C.d| ≤
+      exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.d) := by
+    refine hdev.trans ?_
+    have hAd : 0 ≤ (a : ℝ) ^ C.d := by positivity
+    have h1 : (5 + 6 * (C.P.W : ℝ)) ≤ exp (-29 * C.P.llN ^ 2) * C.P.M := by linarith
+    calc (5 + 6 * (C.P.W : ℝ)) * (a : ℝ) ^ C.d ≤ (exp (-29 * C.P.llN ^ 2) * C.P.M) * (a : ℝ) ^ C.d :=
+          mul_le_mul_of_nonneg_right h1 hAd
+      _ = _ := by ring
+  have hf0 : 0 ≤ C.f c a b := by
+    have h1 := (abs_le.1 hbound).1
+    have h2 : exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.d) ≤
+        1 / 10000 * ((C.P.M : ℝ) * (a : ℝ) ^ C.d) :=
+      mul_le_mul_of_nonneg_right hε hD.le
+    have : (0 : ℝ) ≤ (C.f c a b : ℝ) := by nlinarith
+    exact_mod_cast this
+  refine ⟨(C.f c a b).toNat, Int.toNat_of_nonneg hf0, ?_⟩
+  have hcast : (((C.f c a b).toNat : ℕ) : ℝ) = (C.f c a b : ℝ) := by
+    rw [← Int.cast_natCast (R := ℝ), Int.toNat_of_nonneg hf0]
+  rw [hcast]
+  exact hbound
+
+
+/-- **Box parameters for the identity shift** (`n = d`, `sh = id`, `m_AP = 3`;
+`paper.txt:3083–3086`): `W₀ ≈ e^{−32(ln ln N)²} W/((d+1)Λ₀)`, `Δ = W₀`,
+`R_min = ⌊e^{−32(ln ln N)²} W₀ aᵈ⌋`; `BoxGeom` holds and every `R ∈ [R_min, R_n]` has
+`R ≤ e^{−29(ln ln N)²} M aᵈ/18` and `M aᵈ L_N(1/3, −1/5) ≤ 3R`. -/
+theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
+    {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a) (hg : Int.gcd a b = 1) (ha750 : 750 ≤ a)
+    (hae : (a : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 4)) :
+    ∃ W₀ Rmin : ℕ, C.BoxGeom C.P.d a (-b) W₀ Rmin W₀ (fun v => v) ∧
+      ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn C.P.d a (-b) W₀ →
+        (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d) / 18 ∧
+        (C.P.M : ℝ) * (a : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R := by
+  classical
+  obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hll := hL.loglog
+  have hlll := hL.lamloglog
+  obtain ⟨hM1, hM2, hM0⟩ := Params.M_log hP hL
+  have hW := Params.W_ge hP hL
+  have hMW := Params.M_le_W hP hL
+  obtain ⟨hd1, hd2⟩ := Params.d_near hP hL
+  obtain ⟨hΛa, hΛb⟩ := abs_le.1 hP.Λ13h_near
+  have hUl : Ups (C.P.N : ℝ) * log (log (C.P.N : ℝ)) = Lambda13 (C.P.N : ℝ) :=
+    Ups_mul_loglog hL.one_lt_log
+  have hllN : C.P.llN = log (log (C.P.N : ℝ)) := rfl
+  have hLm : L13 C.P.N (-1 / 5) = exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) := rfl
+  have hL52 : L13 C.P.N (-5 / 2) = exp (-5 / 2 * Lambda13 (C.P.N : ℝ)) := rfl
+  have hWM : (C.P.W : ℝ) ≤ C.P.M := by
+    have : C.P.W ≤ C.P.M := by unfold Params.W; exact Nat.div_le_self _ _
+    exact_mod_cast this
+  set m := Lambda23 (C.P.N : ℝ) with hmdef
+  set l3 := Lambda13 (C.P.N : ℝ) with hl3def
+  set ℓ := log (log (C.P.N : ℝ)) with hℓdef
+  set U := Ups (C.P.N : ℝ) with hUdef
+  -- scales
+  have hl3m : 10 ^ 6 * l3 ≤ m := by
+    rw [e2]; nlinarith [mul_nonneg (sub_nonneg.2 hU) (by linarith : (0 : ℝ) ≤ l3)]
+  have hsq : (10 : ℝ) ^ 4 ≤ (ℓ + 1) ^ 2 := by
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ ℓ + 1 - 100)
+      (by linarith : (0 : ℝ) ≤ ℓ + 1 + 100)]
+  have hl9 : (10 : ℝ) ^ 9 ≤ l3 := by nlinarith
+  have hℓ1 : ℓ ^ 2 ≤ (ℓ + 1) ^ 2 := by nlinarith
+  have hℓ2 : ℓ ^ 2 ≤ l3 / 10 ^ 5 := by linarith
+  have hℓ2m : 32 * ℓ ^ 2 ≤ m := by linarith
+  have hUl3 : U ≤ l3 := by nlinarith
+  have hdl : (C.P.d : ℝ) + 1 ≤ l3 := by linarith
+  have hdm : (C.P.d : ℝ) + 1 ≤ m := by linarith
+  have hd1pos : 1 ≤ C.P.d := by
+    have : (1 : ℝ) ≤ C.P.d := by linarith
+    exact_mod_cast this
+  have hΛ0 : (C.P.Λ0 : ℝ) ≤ 34 * l3 := by
+    have h1 : ((⌈32 * C.P.Λ13h⌉₊ : ℕ) : ℝ) < 32 * (C.P.Λ13h : ℝ) + 1 := by
+      have := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ 32 * C.P.Λ13h by
+        have : (0 : ℝ) ≤ 32 * (C.P.Λ13h : ℝ) := by linarith
+        exact_mod_cast this)
+      exact_mod_cast this
+    have h2 : (C.P.Λ0 : ℝ) = ((⌈32 * C.P.Λ13h⌉₊ : ℕ) : ℝ) := rfl
+    rw [h2]; linarith
+  have hΛ0pos : 1 ≤ C.P.Λ0 := by
+    unfold Params.Λ0
+    apply Nat.one_le_iff_ne_zero.2
+    have : 0 < ⌈32 * C.P.Λ13h⌉₊ := Nat.ceil_pos.2 (by
+      have : (0 : ℝ) < 32 * (C.P.Λ13h : ℝ) := by linarith
+      exact_mod_cast this)
+    omega
+  obtain ⟨T, hTdef⟩ : ∃ T : ℝ, T = ((C.P.d : ℝ) + 1) * C.P.Λ0 := ⟨_, rfl⟩
+  have hΛ0r : (1 : ℝ) ≤ C.P.Λ0 := by exact_mod_cast hΛ0pos
+  have hT1 : 1 ≤ T := by
+    rw [hTdef]
+    have h1 : (1 : ℝ) ≤ (C.P.d : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) C.P.d]
+    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r)]
+  have hTpos : 0 < T := by linarith
+  have hTne : T ≠ 0 := hTpos.ne'
+  have hTle : T ≤ 34 * exp (l3 / 20) := by
+    have h1 := b442_sq_le_exp_div20 (show (10 : ℝ) ^ 4 ≤ l3 by linarith)
+    have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
+      mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith)
+    rw [hTdef]
+    nlinarith
+  -- `V = W e^{−32ℓ²}/T`, `W₀ = ⌊V⌋`
+  have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
+  have he32 : exp (-32 * ℓ ^ 2) ≤ 1 / 8 :=
+    le_trans (b442_exp_negc_le (by norm_num) hll) (by norm_num)
+  have he32pos : 0 < exp (-32 * ℓ ^ 2) := exp_pos _
+  obtain ⟨V, hVdef⟩ : ∃ V : ℝ, V = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) / T := ⟨_, rfl⟩
+  have hV0 : 0 ≤ V := by
+    rw [hVdef]; exact div_nonneg (mul_nonneg hWpos.le he32pos.le) hTpos.le
+  have hVT : V * T = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) := (eq_div_iff hTne).1 hVdef
+  have hV7 : exp (7 * m) ≤ V := by
+    refine le_of_mul_le_mul_right ?_ hTpos
+    rw [hVT]
+    have h1 : exp (7 * m) * T ≤ exp (7 * m + 33 + l3 / 20) := by
+      have h34 : 34 * exp (l3 / 20) ≤ exp 33 * exp (l3 / 20) :=
+        mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (33 : ℝ)]) (exp_pos _).le
+      calc exp (7 * m) * T ≤ exp (7 * m) * (34 * exp (l3 / 20)) :=
+            mul_le_mul_of_nonneg_left hTle (exp_pos _).le
+        _ ≤ exp (7 * m) * (exp 33 * exp (l3 / 20)) :=
+            mul_le_mul_of_nonneg_left h34 (exp_pos _).le
+        _ = exp (7 * m + 33 + l3 / 20) := by
+            rw [← exp_add, ← exp_add]; congr 1; ring
+    have h2 : exp (7 * m + 33 + l3 / 20) ≤ exp (7.995 * m) * exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+    have h3 : exp (7.995 * m) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) :=
+      mul_le_mul_of_nonneg_right hW he32pos.le
+    linarith
+  have hexp7 : 7 * m + 1 ≤ exp (7 * m) := add_one_le_exp (7 * m)
+  have hV2 : 2 ≤ V := by linarith
+  obtain ⟨W₀, hW₀def⟩ : ∃ W₀ : ℕ, W₀ = ⌊V⌋₊ := ⟨_, rfl⟩
+  have hW₀le : (W₀ : ℝ) ≤ V := by rw [hW₀def]; exact Nat.floor_le hV0
+  have hW₀gt : V < (W₀ : ℝ) + 1 := by rw [hW₀def]; exact Nat.lt_floor_add_one V
+  have hW₀ge : V / 2 ≤ (W₀ : ℝ) := by linarith
+  have hW₀7 : exp (7 * m) / 2 ≤ (W₀ : ℝ) := by linarith
+  have hW₀pos : (0 : ℝ) < W₀ := by linarith
+  have hW₀1 : 1 ≤ W₀ := by
+    have : (1 : ℝ) ≤ W₀ := by linarith
+    exact_mod_cast this
+  have hW₀up : (W₀ : ℝ) ≤ (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) := by
+    refine hW₀le.trans ?_
+    rw [hVdef]
+    exact div_le_self (mul_nonneg hWpos.le he32pos.le) hT1
+  -- the point `a`
+  have ha0 : (0 : ℝ) < a := by
+    have : (0 : ℤ) < a := by omega
+    exact_mod_cast this
+  have hAd1 : (1 : ℝ) ≤ (a : ℝ) ^ C.P.d := by
+    have : (1 : ℝ) ≤ a := by
+      have : (1 : ℤ) ≤ a := by omega
+      exact_mod_cast this
+    exact one_le_pow₀ this
+  have hAdnn : (0 : ℝ) ≤ (a : ℝ) ^ C.P.d := by linarith
+  have hmax : max |a| |-b| = a := by
+    rw [abs_of_pos (by omega : (0 : ℤ) < a), abs_neg, abs_of_pos hb]
+    exact max_eq_left (by omega)
+  have hexpm : m + 1 ≤ exp m := add_one_le_exp m
+  have hd_exp : (C.P.d : ℝ) + 1 ≤ exp m := by linarith
+  have ha_exp : (a : ℝ) ≤ exp m := hae.trans (exp_le_exp.2 (by linarith))
+  have hda : 4 * (C.P.d : ℝ) * a ≤ V / 2 := by
+    have h1 : (C.P.d : ℝ) ≤ exp m := by linarith
+    have h3 : 4 * (C.P.d : ℝ) * a ≤ 4 * (exp m * exp m) := by
+      have := mul_le_mul h1 ha_exp ha0.le (exp_pos _).le
+      linarith
+    have h4 : 4 * (exp m * exp m) * 2 ≤ exp (7 * m) := by
+      have e1' : exp (7 * m) = exp m * exp m * exp (5 * m) := by
+        rw [← exp_add, ← exp_add]; congr 1; ring
+      have e2' : 8 ≤ exp (5 * m) := by have := add_one_le_exp (5 * m); linarith
+      rw [e1']
+      nlinarith [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
+    linarith
+  -- bounds on `R_n`
+  obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds C.P.d (by omega : (0 : ℤ) < a) hb h3 W₀
+  -- `x = e^{−32ℓ²} W₀ aᵈ`, `R_min = ⌊x⌋`
+  obtain ⟨x, hxdef⟩ : ∃ x : ℝ, x = exp (-32 * ℓ ^ 2) * W₀ * (a : ℝ) ^ C.P.d := ⟨_, rfl⟩
+  have hx0 : 0 ≤ x := by
+    rw [hxdef]; exact mul_nonneg (mul_nonneg he32pos.le hW₀pos.le) hAdnn
+  obtain ⟨Rmin, hRmindef⟩ : ∃ Rmin : ℕ, Rmin = ⌊x⌋₊ := ⟨_, rfl⟩
+  have hRle : (Rmin : ℝ) ≤ x := by rw [hRmindef]; exact Nat.floor_le hx0
+  have hRgt : x < (Rmin : ℝ) + 1 := by rw [hRmindef]; exact Nat.lt_floor_add_one x
+  have hxW : 2 ≤ exp (-32 * ℓ ^ 2) * (W₀ : ℝ) := by
+    have h1 : exp (-m) * (exp (7 * m) / 2) ≤ exp (-32 * ℓ ^ 2) * (W₀ : ℝ) :=
+      mul_le_mul (exp_le_exp.2 (by linarith)) hW₀7 (by positivity) (exp_pos _).le
+    have h2 : exp (-m) * exp (7 * m) = exp (6 * m) := by
+      rw [← exp_add]; congr 1; ring
+    have h3 := add_one_le_exp (6 * m)
+    nlinarith
+  have hx2 : 2 ≤ x := by
+    rw [hxdef]
+    nlinarith [mul_le_mul hxW hAd1 zero_le_one (by linarith : (0 : ℝ) ≤ exp (-32 * ℓ ^ 2) * W₀)]
+  have hxle : x ≤ (W₀ : ℝ) * (a : ℝ) ^ C.P.d := by
+    rw [hxdef]
+    have h1 : exp (-32 * ℓ ^ 2) ≤ 1 := by linarith
+    nlinarith [mul_le_mul_of_nonneg_right h1 (mul_nonneg hW₀pos.le hAdnn)]
+  have hRmin1 : 1 ≤ Rmin := by
+    rw [hRmindef]; exact Nat.le_floor (by push_cast; linarith)
+  have hRminRn : Rmin ≤ boxRn C.P.d a (-b) W₀ := by
+    have : (Rmin : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := by linarith
+    exact_mod_cast this
+  have h4da : 4 * (C.P.d : ℤ) * max |a| |-b| ≤ (W₀ : ℤ) := by
+    rw [hmax]
+    have : 4 * (C.P.d : ℝ) * a ≤ W₀ := by linarith
+    exact_mod_cast this
+  -- the errors
+  have hη : boxEta C.P.d a (-b) W₀ ≤ 2 * exp (-3 * m) := by
+    unfold boxEta
+    rw [hmax, div_le_iff₀ hW₀pos]
+    have h9 : (9 : ℝ) ≤ exp m := by linarith
+    have h1' : (C.P.d : ℝ) ≤ exp m := by linarith
+    have hA : 9 * (C.P.d : ℝ) ≤ exp m * exp m :=
+      mul_le_mul h9 h1' (Nat.cast_nonneg _) (exp_pos m).le
+    have hB : 9 * (C.P.d : ℝ) * ((C.P.d : ℝ) + 1) ≤ exp m * exp m * exp m :=
+      mul_le_mul hA hd_exp (by positivity) (by positivity)
+    have hC : 9 * (C.P.d : ℝ) * ((C.P.d : ℝ) + 1) * a ≤ exp m * exp m * exp m * exp m :=
+      mul_le_mul hB ha_exp ha0.le (by positivity)
+    have hexp4 : exp m * exp m * exp m * exp m = exp (-3 * m) * exp (7 * m) := by
+      rw [← exp_add, ← exp_add, ← exp_add, ← exp_add]; congr 1; ring
+    nlinarith [mul_le_mul_of_nonneg_left hW₀7 (exp_pos (-3 * m)).le]
+  have hρ : boxRho C.P.d a (-b) W₀ Rmin ≤ exp (-32 * ℓ ^ 2) + exp (-7 * m) := by
+    unfold boxRho
+    rw [hmax, div_le_iff₀ (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hW₀pos) (pow_pos ha0 _))]
+    have h2W : exp (7 * m) ≤ 2 * (W₀ : ℝ) := by linarith
+    have h1 : exp (7 * m) ≤ 2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d := by
+      nlinarith [mul_le_mul_of_nonneg_left hAd1 (by linarith : (0 : ℝ) ≤ 2 * (W₀ : ℝ))]
+    have hone : 1 ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d) := by
+      calc (1 : ℝ) = exp (-7 * m) * exp (7 * m) := by
+            rw [← exp_add, show -7 * m + 7 * m = 0 by ring, exp_zero]
+        _ ≤ exp (-7 * m) * (2 * (W₀ : ℝ) * (a : ℝ) ^ C.P.d) :=
+            mul_le_mul_of_nonneg_left h1 (exp_pos _).le
+    rw [hxdef] at hRle
+    nlinarith [hRle, hone]
+  have h12 : 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
+    have h1 : 12 * exp (-3 * m) ≤ exp 12 * exp (-3 * m) :=
+      mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (12 : ℝ)]) (exp_pos _).le
+    have h2 : exp 12 * exp (-3 * m) ≤ exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+    linarith
+  have h7m : exp (-7 * m) ≤ exp (-3 * m) := exp_le_exp.2 (by linarith)
+  have h30 : 2 * exp (-32 * ℓ ^ 2) ≤ exp (-30 * ℓ ^ 2) := by
+    have e1' : exp (-30 * ℓ ^ 2) = exp (2 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    have e2' : 2 ≤ exp (2 * ℓ ^ 2) := by
+      have := add_one_le_exp (2 * ℓ ^ 2); nlinarith
+    rw [e1']
+    nlinarith [mul_le_mul_of_nonneg_right e2' he32pos.le]
+  -- `BoxGeom`
+  have hbox : C.BoxGeom C.P.d a (-b) W₀ Rmin W₀ (fun v => v) := by
+    unfold PolyCtx.BoxGeom
+    refine ⟨hd1pos, by omega, by omega, ?_, h4da, hRmin1, hRminRn, ?_, ?_, ?_⟩
+    · rw [Int.gcd_neg]; exact hg
+    · unfold PolyCtx.BoxOK
+      refine ⟨C.linf_id_le W₀, hW₀1, ?_, ?_⟩
+      · have : (8 : ℝ) * W₀ ≤ C.P.W := by
+          nlinarith [mul_le_mul_of_nonneg_left he32 hWpos.le]
+        exact_mod_cast this
+      · rw [hllN, div_le_iff₀ hWpos, ← hTdef]
+        have h1 : T * (W₀ : ℝ) ≤ T * V := mul_le_mul_of_nonneg_left hW₀le hTpos.le
+        have h2 : exp (-32 * ℓ ^ 2) ≤ exp (-31 * ℓ ^ 2) :=
+          exp_le_exp.2 (by nlinarith [sq_nonneg ℓ])
+        have h3 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ (C.P.W : ℝ) * exp (-31 * ℓ ^ 2) :=
+          mul_le_mul_of_nonneg_left h2 hWpos.le
+        nlinarith [h1, h3, hVT]
+    · rw [hllN]
+      nlinarith [hη, hρ, h12, h7m, h30]
+    · rw [hL52]
+      have h1 : 2 * exp (-3 * m) ≤ exp (1 + -3 * m) := by
+        rw [exp_add]
+        exact mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp (1 : ℝ)]) (exp_pos _).le
+      have h2 : exp (1 + -3 * m) ≤ exp (-5 / 2 * l3) := exp_le_exp.2 (by linarith)
+      linarith
+  refine ⟨W₀, Rmin, hbox, ?_⟩
+  intro R hR1 hR2
+  have hRR : (R : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := by exact_mod_cast hR2
+  have hRge : (Rmin : ℝ) ≤ R := by exact_mod_cast hR1
+  have hMpos : (0 : ℝ) < C.P.M := by linarith
+  refine ⟨?_, ?_⟩
+  · -- the upper bound
+    rw [hllN]
+    have h32 : exp (-32 * ℓ ^ 2) = exp (-29 * ℓ ^ 2) * exp (-3 * ℓ ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    have h3s : exp (-3 * ℓ ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
+    have hε0 := exp_pos (-29 * ℓ ^ 2)
+    have hp0 : 0 ≤ exp (-29 * ℓ ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d) :=
+      mul_nonneg hε0.le (mul_nonneg hMpos.le hAdnn)
+    have h1 : (R : ℝ) ≤ ((C.P.M : ℝ) * exp (-32 * ℓ ^ 2)) * (3 / 2 * (a : ℝ) ^ C.P.d) :=
+      calc (R : ℝ) ≤ (boxRn C.P.d a (-b) W₀ : ℝ) := hRR
+        _ ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ C.P.d) := hRn2
+        _ ≤ ((C.P.M : ℝ) * exp (-32 * ℓ ^ 2)) * (3 / 2 * (a : ℝ) ^ C.P.d) :=
+          mul_le_mul_of_nonneg_right (hW₀up.trans (mul_le_mul_of_nonneg_right hWM he32pos.le))
+            (by linarith)
+    have h2 : ((C.P.M : ℝ) * exp (-32 * ℓ ^ 2)) * (3 / 2 * (a : ℝ) ^ C.P.d) =
+        (3 / 2 * exp (-3 * ℓ ^ 2)) * (exp (-29 * ℓ ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d)) := by
+      rw [h32]; ring
+    have h4 : 3 / 2 * exp (-3 * ℓ ^ 2) ≤ 1 / 18 := by linarith
+    have h5 := mul_le_mul_of_nonneg_right h4 hp0
+    linarith
+  · -- the lower bound
+    rw [hLm]
+    have hLm0 : 0 ≤ exp (-1 / 5 * l3) := (exp_pos _).le
+    have hexpC : 144 * exp (30 * (ℓ + 1) ^ 2) * T * exp (-1 / 5 * l3) ≤ exp (-64 * ℓ ^ 2) := by
+      have h4896 : (4896 : ℝ) ≤ exp 4895 := by linarith [add_one_le_exp (4895 : ℝ)]
+      have hE1 := exp_pos (30 * (ℓ + 1) ^ 2)
+      have hE2 := exp_pos (l3 / 20)
+      calc 144 * exp (30 * (ℓ + 1) ^ 2) * T * exp (-1 / 5 * l3)
+          ≤ 144 * exp (30 * (ℓ + 1) ^ 2) * (34 * exp (l3 / 20)) * exp (-1 / 5 * l3) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hTle (by positivity)) hLm0
+        _ = 4896 * exp (30 * (ℓ + 1) ^ 2) * exp (l3 / 20) * exp (-1 / 5 * l3) := by ring
+        _ ≤ exp 4895 * exp (30 * (ℓ + 1) ^ 2) * exp (l3 / 20) * exp (-1 / 5 * l3) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+              (mul_le_mul_of_nonneg_right h4896 hE1.le) hE2.le) hLm0
+        _ = exp (4895 + 30 * (ℓ + 1) ^ 2 + l3 / 20 + -1 / 5 * l3) := by
+            rw [exp_add, exp_add, exp_add]
+        _ ≤ exp (-64 * ℓ ^ 2) := exp_le_exp.2 (by nlinarith)
+    have hW2 : (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) ≤ 2 * T * W₀ := by
+      rw [← hVT]
+      nlinarith [mul_le_mul_of_nonneg_right (show V ≤ 2 * (W₀ : ℝ) by linarith) hTpos.le]
+    have hee : exp (-32 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) = exp (-64 * ℓ ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    have hA' : 2 * ((C.P.M : ℝ) * exp (-1 / 5 * l3)) ≤ exp (-32 * ℓ ^ 2) * W₀ := by
+      refine le_of_mul_le_mul_left (a := 2 * T) ?_ (by linarith)
+      calc 2 * T * (2 * ((C.P.M : ℝ) * exp (-1 / 5 * l3)))
+          = 4 * T * (C.P.M : ℝ) * exp (-1 / 5 * l3) := by ring
+        _ ≤ 4 * T * (36 * exp (30 * (ℓ + 1) ^ 2) * (C.P.W : ℝ)) * exp (-1 / 5 * l3) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hMW (by linarith)) hLm0
+        _ = (C.P.W : ℝ) * (144 * exp (30 * (ℓ + 1) ^ 2) * T * exp (-1 / 5 * l3)) := by ring
+        _ ≤ (C.P.W : ℝ) * exp (-64 * ℓ ^ 2) := mul_le_mul_of_nonneg_left hexpC hWpos.le
+        _ = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) * exp (-32 * ℓ ^ 2) := by rw [← hee]; ring
+        _ ≤ (2 * T * W₀) * exp (-32 * ℓ ^ 2) := mul_le_mul_of_nonneg_right hW2 he32pos.le
+        _ = 2 * T * (exp (-32 * ℓ ^ 2) * W₀) := by ring
+    have hxA : 2 * ((C.P.M : ℝ) * exp (-1 / 5 * l3)) * (a : ℝ) ^ C.P.d ≤ x := by
+      rw [hxdef]
+      exact mul_le_mul_of_nonneg_right hA' hAdnn
+    have hMLa : 0 ≤ (C.P.M : ℝ) * exp (-1 / 5 * l3) * (a : ℝ) ^ C.P.d :=
+      mul_nonneg (mul_nonneg hMpos.le hLm0) hAdnn
+    nlinarith [hRge, hRgt, hx2, hxA, hMLa]
+
+
+/-! #### Hypotheses of Lemma 3.5(4)(a) and Lemma 3.6(3) at a root, `m_AP = 3` -/
+
+/-- Lemma 3.5(4)(a) hypotheses at a root `a ∈ R_{q₀}` for `m_AP = 3`, from the window bounds
+`R ≤ ε M aᵈ/18` and `M aᵈ L_N(1/3,−1/5) ≤ 3R` and `|z₀ − M aᵈ| ≤ ε M aᵈ`. -/
+theorem PolyCtx.ap4a_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
+    (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
+    {z0 R : ℕ}
+    (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d| ≤
+      exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d))
+    (hRu : (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) / 18)
+    (hRl : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R) :
+    AP4aHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3 := by
+  obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw
+  have hadm' := hadm
+  obtain ⟨hBy, -, -, -, -, -⟩ := hadm'
+  have hly := AP4a.logy_ge hP hL hBy
+  obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
+  have hl := hL.lam
+  have hy0 : (0 : ℝ) < ((C.tuned0 w).2 : ℝ) := by
+    have : (0 : ℝ) < (2 : ℝ) ^ 100 := by positivity
+    linarith
+  have hlogy10 : (10 : ℝ) ≤ log ((C.tuned0 w).2 : ℝ) := by linarith
+  have hu1 : 1 ≤ (C.tuned0 w).1 := by
+    have : (1 : ℝ) ≤ ((C.tuned0 w).1 : ℝ) := by linarith
+    exact_mod_cast this
+  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
+    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+  have hLm0 : 0 ≤ L13 C.P.N (-1 / 5) := (exp_pos _).le
+  obtain ⟨h1, h2⟩ := b442_ap_window_alg (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
+    (Nat.cast_nonneg R) hRu hRl
+  have hgcd : (Nat.gcd z0 3 : ℝ) ≤ 3 := by
+    have h := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right z0 3)
+    exact_mod_cast h
+  have h3rpow := b442_three_le_rpow hy0 hlogy10
+  unfold AP4aHyp AP4Hyp
+  refine ⟨⟨hadm, ?_, ?_, C.ap_pt hP hL hq hw hz⟩, ?_, ?_, ?_, ?_⟩
+  · exact omega_le_two_log (n := 3) (N := C.P.N) (by norm_num)
+      (by have := hP.four_le_N; omega)
+  · exact hgcd.trans (h3rpow _ (by norm_num))
+  · exact b442_three_le_QAP hy0 hlogy10 hu1
+  · exact b442_Fbad_not_dvd (by norm_num) (by
+      have := h3rpow ((3 : ℝ) / 5) (by norm_num)
+      push_cast
+      exact this)
+  · unfold AP4a.X0 AP4a.H
+    push_cast
+    linarith [h1]
+  · unfold AP4a.X0 AP4a.H
+    push_cast
+    linarith [h2]
+
+/-- Lemma 3.6(3) hypotheses at a root for `m_AP = 3`, `Y_forb = 1`, `u′ = 1`. -/
+theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
+    (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
+    {z0 R : ℕ}
+    (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d| ≤
+      exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d))
+    (hR1 : 1 ≤ R)
+    (hRu : (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) / 18)
+    (hRl : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R) :
+    Esk36Hyp C.P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1 := by
+  obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw
+  obtain ⟨hb, h3, h750, hg, hae, hsq⟩ := Params.root_geom hP hL hq hw
+  have hadm' := hadm
+  obtain ⟨hBy, hyQ, -, -, -, -⟩ := hadm'
+  have hly := AP4a.logy_ge hP hL hBy
+  obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
+  have hl := hL.lam
+  obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hy0 : (0 : ℝ) < ((C.tuned0 w).2 : ℝ) := by
+    have : (0 : ℝ) < (2 : ℝ) ^ 100 := by positivity
+    linarith
+  have hlogy10 : (10 : ℝ) ≤ log ((C.tuned0 w).2 : ℝ) := by linarith
+  have hu1 : 1 ≤ (C.tuned0 w).1 := by
+    have : (1 : ℝ) ≤ ((C.tuned0 w).1 : ℝ) := by linarith
+    exact_mod_cast this
+  have hy1 : 1 ≤ (C.tuned0 w).2 := by
+    have : (1 : ℝ) ≤ ((C.tuned0 w).2 : ℝ) := by
+      have : (1 : ℝ) ≤ (2 : ℝ) ^ 100 := one_le_pow₀ (by norm_num)
+      linarith
+    exact_mod_cast this
+  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
+    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+  have hLm0 : 0 ≤ L13 C.P.N (-1 / 5) := (exp_pos _).le
+  obtain ⟨h1, h2⟩ := b442_ap_window_alg (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
+    (Nat.cast_nonneg R) hRu hRl
+  have hgcd : (Nat.gcd z0 3 : ℝ) ≤ 3 := by
+    have h := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right z0 3)
+    exact_mod_cast h
+  have h3rpow := b442_three_le_rpow hy0 hlogy10
+  have hN1 : (1 : ℝ) ≤ C.P.N := by
+    have := hP.four_le_N
+    have : (1 : ℕ) ≤ C.P.N := by omega
+    exact_mod_cast this
+  have hNpos : (0 : ℝ) < C.P.N := by linarith
+  have hscale := hL.scales.1
+  have haN : (w.1 : ℝ) ≤ C.P.N := by
+    calc (w.1 : ℝ) ≤ exp (Lambda23 (C.P.N : ℝ) / 4) := hae
+      _ ≤ exp (log (C.P.N : ℝ)) := exp_le_exp.2 (by
+          have := mul_nonneg (sub_nonneg.2 hU) (show (0 : ℝ) ≤ Lambda23 (C.P.N : ℝ) by linarith)
+          nlinarith)
+      _ = C.P.N := exp_log hNpos
+  have haN' : w.1 ≤ (C.P.N : ℤ) := by exact_mod_cast haN
+  -- numerics for the last two conjuncts
+  have hε0 := (exp_pos (-29 * C.P.llN ^ 2)).le
+  have hz1 := (abs_le.1 hz).1
+  have hz2 := (abs_le.1 hz).2
+  have hεD : exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) ≤
+      1 / 100 * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) :=
+    mul_le_mul_of_nonneg_right hε hD.le
+  have hRpos : (0 : ℝ) < R := by
+    have : (1 : ℝ) ≤ R := by exact_mod_cast hR1
+    linarith
+  have k14 : 2 * (3 : ℝ) * R ≤ (z0 : ℝ) / 2 := by linarith
+  -- `z₀ ≤ 3.03 R e^{Λ_{1/3}/5}`
+  have hE5 : exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) * exp (Lambda13 (C.P.N : ℝ) / 5) = 1 := by
+    rw [← exp_add, show -1 / 5 * Lambda13 (C.P.N : ℝ) + Lambda13 (C.P.N : ℝ) / 5 = 0 by ring,
+      exp_zero]
+  have hLmdef : L13 C.P.N (-1 / 5) = exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) := rfl
+  have hzLm : (z0 : ℝ) * exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) ≤ 3.03 * R := by
+    have hLm0 : 0 ≤ exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) := (exp_pos _).le
+    rw [hLmdef] at hRl
+    have e1' : (z0 : ℝ) * exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) ≤
+        (1 + 1 / 100) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) *
+          exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) :=
+      mul_le_mul_of_nonneg_right (by linarith) hLm0
+    nlinarith [mul_nonneg hLm0 hD.le]
+  have hz3 : (z0 : ℝ) ≤ 3.03 * R * exp (Lambda13 (C.P.N : ℝ) / 5) := by
+    have h5 := mul_le_mul_of_nonneg_right hzLm (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
+    have e : (z0 : ℝ) * exp (-1 / 5 * Lambda13 (C.P.N : ℝ)) * exp (Lambda13 (C.P.N : ℝ) / 5) =
+        z0 := by rw [mul_assoc, hE5, mul_one]
+    linarith
+  have hbig : 20 * exp (Lambda13 (C.P.N : ℝ) / 5) ≤ exp (17 * Lambda13 (C.P.N : ℝ)) := by
+    have e : exp (17 * Lambda13 (C.P.N : ℝ)) =
+        exp (Lambda13 (C.P.N : ℝ) / 5) * exp (84 / 5 * Lambda13 (C.P.N : ℝ)) := by
+      rw [← exp_add]; congr 1; ring
+    rw [e]
+    have h1 := add_one_le_exp (84 / 5 * Lambda13 (C.P.N : ℝ))
+    have h2 := mul_le_mul_of_nonneg_left h1 (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
+    have h3 := mul_le_mul_of_nonneg_left hl (exp_pos (Lambda13 (C.P.N : ℝ) / 5)).le
+    nlinarith [h2, h3]
+  have hyge : exp (17 * Lambda13 (C.P.N : ℝ)) ≤ ((C.tuned0 w).2 : ℝ) :=
+    (le_log_iff_exp_le hy0).1 hly
+  have k17 : 6 * (3 : ℝ) * ((z0 : ℝ) / (2 * 3 * (R : ℝ))) ≤ (((C.tuned0 w).2 : ℝ) / 2) ^ 1 := by
+    have h6R : (0 : ℝ) < 2 * 3 * (R : ℝ) := by linarith
+    have hq1 : (z0 : ℝ) / (2 * 3 * (R : ℝ)) ≤ 0.505 * exp (Lambda13 (C.P.N : ℝ) / 5) := by
+      rw [div_le_iff₀ h6R]
+      linarith [hz3]
+    rw [pow_one]
+    nlinarith [hq1, hbig, hyge, exp_pos (Lambda13 (C.P.N : ℝ) / 5)]
+  unfold Esk36Hyp
+  refine ⟨hadm, by omega, haN', by omega, by omega, hg, ?_, le_refl 1, ?_, ?_, C.ap_pt hP hL hq hw hz,
+    by norm_num, hR1, ?_, le_refl 1, by omega, ?_⟩
+  · have hs : sqrt ((C.tuned0 w).2 : ℝ) ≤ (w.1 : ℝ) := by
+      have ha0 : (0 : ℝ) < w.1 := by
+        have : (0 : ℤ) < w.1 := by omega
+        exact_mod_cast this
+      exact Real.sqrt_le_iff.2 ⟨ha0.le, hsq _ hy1 hyQ⟩
+    first
+      | exact le_max_of_le_left hs
+      | exact hs.trans (Int.cast_le.2 (le_max_left _ _))
+  · rw [Nat.cast_one]; exact one_le_pow₀ hN1
+  · refine le_min ?_ (hgcd.trans (h3rpow _ (by norm_num)))
+    have : (3 : ℝ) ≤ C.P.B := by
+      have := Params.B_ge hP hL
+      have h2 : (2 : ℝ) ^ 100 ≤ C.P.B := by exact_mod_cast this
+      have : (3 : ℝ) ≤ (2 : ℝ) ^ 100 := by norm_num
+      linarith
+    exact hgcd.trans this
+  · exact_mod_cast k14
+  · exact_mod_cast k17
+
+
+/-! #### Evaluation data at `r = 0` -/
+
+theorem PolyCtx.zero_mem_Bcore (C : PolyCtx) : (0 : C.Vec) ∈ C.Bcore := by
+  classical
+  unfold PolyCtx.Bcore
+  rw [Finset.mem_filter]
+  refine ⟨C.zero_mem_Bt, ?_⟩
+  simp [PolyCtx.l1]
+
+theorem EvalData.slice_zero_none {C : PolyCtx} (V : EvalData C) (hopt : V.opt = none)
+    (w : Fin V.R → ℤ) : V.slice 0 w = C.Bt := by
+  classical
+  unfold EvalData.slice
+  apply Finset.filter_true_of_mem
+  intro c _
+  refine ⟨fun s hs => absurd hs (Nat.not_lt_zero _), ?_⟩
+  simp [EvalData.OptCond, hopt]
+
+theorem EvalData.slice_zero_core {C : PolyCtx} (V : EvalData C) (hopt : V.opt = none)
+    (w : Fin V.R → ℤ) : (V.slice 0 w ∩ C.Bcore).Nonempty :=
+  ⟨0, Finset.mem_inter.2 ⟨by rw [V.slice_zero_none hopt w]; exact C.zero_mem_Bt,
+    C.zero_mem_Bcore⟩⟩
+
+/-- `V.Hyp` for an evaluation datum with no special prime and at most two points. -/
+theorem PolyCtx.evalData_Hyp (C : PolyCtx) {R : ℕ} (hR : R ≤ 2) (v : Fin R → ℤ × ℤ)
+    (hinj : ∀ s t, s ≠ t → (v s).1 * (v t).2 ≠ (v s).2 * (v t).1)
+    (hpt : ∀ s, Int.gcd (v s).1 (v s).2 = 1 ∧ 3 * (v s).2 ≤ (v s).1 ∧ 1 ≤ (v s).2)
+    (hprod : ((∏ s, (2 * (v s).1) : ℤ) : ℝ) ≤ L23 C.N 0.80)
+    (hN : ∀ s, Int.gcd ((v s).1 * C.g₁ - (v s).2 * C.g₀) C.N = 1) :
+    (⟨R, v, none⟩ : EvalData C).Hyp := by
+  unfold EvalData.Hyp
+  refine ⟨?_, hinj, fun s => ⟨(hpt s).1, (hpt s).2.1, by have := (hpt s).2.2; omega⟩, hprod, hN, ?_⟩
+  · show R ≤ (C.P.J + 1) / 2 + 3
+    omega
+  · intro q rq h
+    exact absurd h (by simp)
+
+/-- The product bound `∏ 2aₛ ≤ L_N(2/3, 0.80)` for at most two points with `a ≤ e^{Λ_{2/3}/4}`. -/
+theorem b442_prod_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 ≤ y)
+    (hxe : x ≤ exp (m / 4)) (hye : y ≤ exp (m / 4)) :
+    2 * x * (2 * y) ≤ exp (0.80 * m) ∧ 2 * x ≤ exp (0.80 * m) := by
+  have hxy : x * y ≤ exp (m / 4) * exp (m / 4) := mul_le_mul hxe hye (by linarith) (exp_pos _).le
+  have e : exp (m / 4) * exp (m / 4) = exp (m / 2) := by rw [← exp_add]; congr 1; ring
+  have h4 : 4 ≤ exp 3 := by linarith [add_one_le_exp (3 : ℝ)]
+  have h5 : exp 3 * exp (m / 2) ≤ exp (0.80 * m) := by
+    rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+  have h6 : 1 ≤ exp (m / 2) := one_le_exp (by linarith)
+  constructor
+  · nlinarith [mul_le_mul_of_nonneg_right h4 (exp_pos (m / 2)).le]
+  · have h7 : x ≤ exp (m / 4) * exp (m / 4) := by
+      have : 1 ≤ exp (m / 4) := one_le_exp (by linarith)
+      nlinarith
+    nlinarith [mul_le_mul_of_nonneg_right h4 (exp_pos (m / 2)).le]
+
+
 /-! #### Sorried geometric inputs (paper `3083–3128`): box directions, windows and AP parameters -/
 
 /-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
@@ -1093,7 +2089,57 @@ theorem lemma_4_4_2_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       ∃ (V : EvalData C) (r : ℕ) (w : Fin V.R → ℤ) (i j : Fin V.R), V.Hyp ∧ r ≤ V.R ∧
         V.slice r w = C.Bt ∧ (V.slice r w ∩ C.Bcore).Nonempty ∧
         ∀ c, V.E c i = C.f c w₁.1 w₁.2 ∧ V.E c j = C.f c w₂.1 w₂.2 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro C hCP q₀ hR w₁ hw₁ w₂ hw₂
+  subst hCP
+  have hq := hR.2.2
+  obtain ⟨hb1, h31, h7501, hg1, hae1, -⟩ := Params.root_geom hP hL hq hw₁
+  obtain ⟨hb2, h32, h7502, hg2, hae2, -⟩ := Params.root_geom hP hL hq hw₂
+  obtain ⟨hN1, -, -⟩ := (Finset.mem_filter.1 hw₁).2
+  obtain ⟨hN2, -, -⟩ := (Finset.mem_filter.1 hw₂).2
+  obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL
+  have pt1 : Int.gcd w₁.1 w₁.2 = 1 ∧ 3 * w₁.2 ≤ w₁.1 ∧ 1 ≤ w₁.2 := ⟨hg1, h31, by omega⟩
+  have pt2 : Int.gcd w₂.1 w₂.2 = 1 ∧ 3 * w₂.2 ≤ w₂.1 ∧ 1 ≤ w₂.2 := ⟨hg2, h32, by omega⟩
+  have ha1 : (1 : ℝ) ≤ w₁.1 := by
+    have : (1 : ℤ) ≤ w₁.1 := by omega
+    exact_mod_cast this
+  have ha2 : (1 : ℝ) ≤ w₂.1 := by
+    have : (1 : ℤ) ≤ w₂.1 := by omega
+    exact_mod_cast this
+  obtain ⟨hp2, hp1⟩ := b442_prod_le hm8 ha1 ha2 hae1 hae2
+  by_cases heq : w₁ = w₂
+  · have hE1 : ∀ c : C.Vec, (⟨1, fun _ => w₁, none⟩ : EvalData C).E c 0 = C.f c w₁.1 w₁.2 :=
+      fun c => rfl
+    refine ⟨⟨1, fun _ => w₁, none⟩, 0, fun _ => 0, (0 : Fin 1), (0 : Fin 1), ?_, Nat.zero_le _,
+      ?_, ?_, fun c => ⟨hE1 c, by subst heq; exact hE1 c⟩⟩
+    · refine C.evalData_Hyp (by norm_num) (fun _ => w₁)
+        (fun s t hst => absurd (Subsingleton.elim s t) hst) (fun _ => pt1) ?_ (fun _ => hN1)
+      rw [Fin.prod_univ_one]
+      show ((2 * w₁.1 : ℤ) : ℝ) ≤ exp (0.80 * Lambda23 (C.P.N : ℝ))
+      push_cast
+      exact hp1
+    · exact EvalData.slice_zero_none _ rfl _
+    · exact EvalData.slice_zero_core _ rfl _
+  · have hcross : w₁.1 * w₂.2 ≠ w₁.2 * w₂.1 := by
+      intro h
+      apply heq
+      exact Params.eq_of_cross_eq_zero (by omega) (by omega) (by omega) (by omega) hg1 hg2
+        (by linarith)
+    refine ⟨⟨2, ![w₁, w₂], none⟩, 0, fun _ => 0, (0 : Fin 2), (1 : Fin 2), ?_, Nat.zero_le _,
+      ?_, ?_, fun c => ⟨rfl, rfl⟩⟩
+    · refine C.evalData_Hyp (by norm_num) ![w₁, w₂] ?_
+        (Fin.forall_fin_two.2 ⟨pt1, pt2⟩) ?_ (Fin.forall_fin_two.2 ⟨hN1, hN2⟩)
+      · exact Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h => absurd rfl h, fun _ => hcross⟩,
+          Fin.forall_fin_two.2 ⟨fun _ (h : w₂.1 * w₁.2 = w₂.2 * w₁.1) => hcross (by linarith),
+            fun h => absurd rfl h⟩⟩
+      · rw [Fin.prod_univ_two]
+        show ((2 * w₁.1 * (2 * w₂.1) : ℤ) : ℝ) ≤ exp (0.80 * Lambda23 (C.P.N : ℝ))
+        push_cast
+        exact hp2
+    · exact EvalData.slice_zero_none _ rfl _
+    · exact EvalData.slice_zero_core _ rfl _
 
 /-- **Transfer `P₀ → P_Lap`** (`paper.txt:3125–3128`, Lemma 4.2(3)(c)): for any `[0,1]`-valued function
 of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ R_{q₀}` (`a₁ = a₂` allowed),
@@ -1131,7 +2177,21 @@ theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
           AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro C hCP q₀ hR w hw
+  subst hCP
+  have hq := hR.2.2
+  obtain ⟨hb, h3, h750, hg, hae, -⟩ := Params.root_geom hP hL hq hw
+  obtain ⟨W₀, Rmin, hbox, hwin⟩ := C.dirId_exists hP hL hb h3 hg h750 hae
+  refine ⟨W₀, W₀, Rmin, hbox, ?_⟩
+  intro c hc
+  obtain ⟨z0, hz0, hzc⟩ := C.core_z0 hP hL hR.1 hb h3 hc
+  refine ⟨z0, hz0, ?_, hzc⟩
+  intro R hR1 hR2
+  obtain ⟨hRu, hRl⟩ := hwin R hR1 hR2
+  exact C.ap4a_three hP hL hq hw hzc hRu hRl
 
 /-- **Box geometry for non-adjacent pairs** (`paper.txt:3087–3093`): the shift
 `σ(b₂X − a₂Y)·∑ⱼ qⱼ Xʲ Y^{d−1−j}`, `q ∼ Unif([−W₀,W₀]^d)` (`n = d − 1`, `sh = pairSh`) fixes `f(a₂)` and
@@ -1180,7 +2240,22 @@ theorem lemma_4_4_2_dir_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
           Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP
+  subst hPN
+  intro C hCP q₀ hR w hw
+  subst hCP
+  have hq := hR.2.2
+  obtain ⟨hb, h3, h750, hg, hae, -⟩ := Params.root_geom hP hL hq hw
+  obtain ⟨W₀, Rmin, hbox, hwin⟩ := C.dirId_exists hP hL hb h3 hg h750 hae
+  refine ⟨W₀, W₀, Rmin, hbox, ?_⟩
+  intro c hc
+  obtain ⟨z0, hz0, hzc⟩ := C.core_z0 hP hL hR.1 hb h3 hc
+  refine ⟨z0, hz0, ?_, hzc⟩
+  intro R hR1 hR2
+  obtain ⟨hRu, hRl⟩ := hwin R hR1 hR2
+  have hRm1 : 1 ≤ Rmin := hbox.2.2.2.2.2.1
+  exact C.esk_three hP hL hq hw hzc (hRm1.trans hR1) hRu hRl
 
 /-! #### Pure arithmetic for the box bounds and the `P_Lap` transfer -/
 
