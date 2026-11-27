@@ -16,13 +16,15 @@ right. Given `(N, ω)` the run is deterministic. One transition reads the symbol
 and the coin under the coin head, then changes state, writes on the `k` tapes, moves the `k`
 heads, and possibly advances the coin head. The machine stops on entering the state `halt`.
 
-The input `N` is written in binary (least significant bit first, `Nat.bits`) in cells `0, 1, …`
-of the tape `kin`; every other cell is blank. On halting, the output is read from cell `0` of the
-tape `kout` up to the first cell that does not decode to an output symbol (`Outputs`).
+The input tape `kin` and the output tape `kout` are distinct; the input tape is read-only (writes
+on it are ignored). The input `N` is written in standard binary (most significant bit first) in
+cells `0, 1, …` of the tape `kin`; every other cell is blank. On halting, the output is read from
+cell `0` of the tape `kout` up to the first cell that does not decode to an output symbol
+(`Outputs`).
 
 * time `T_M(N; ω)`: the number of transitions before halting (`⊤` if the machine never halts);
-* space `S_M(N; ω)`: the number of distinct cells visited on the `k` tapes (input, work and
-  output) up to halting. As in Def 2.1, the coin tape is not counted.
+* space `S_M(N; ω)`: the number of distinct cells visited, i.e. read by some transition, on the
+  `k` tapes (input, work and output). As in Def 2.1, the coin tape is not counted.
 
 ## Statement
 
@@ -35,15 +37,20 @@ tape `kout` up to the first cell that does not decode to an output symbol (`Outp
 Both bounds are in the paper's square-bracket sense (abstract, PDF p. 1): `T(N) ≤ L_N[α, c]`
 means `limsup_{N→∞} ln max(1, T(N)) / ((ln N)^α (ln ln N)^{1-α}) ≤ c`; see `LeL13`.
 
-This file only states the theorem. It is proved, from the classical inputs of Proposition 2.6
-and §2.1 taken as hypotheses, as `theorem_1_1_of_classical` in `Main.lean`.
+This file only states the theorem. `theorem_1_1_of_classical` in `Main.lean` reduces it to the
+classical inputs of Proposition 2.6 and §2.1, taken as hypotheses; that reduction still depends
+on open `sorry`s (see `scripts/status.sh`).
 
 **Not formalized:** the effectivity of the constants (paper Remark 1.2(a), PDF p. 2: every implied
-constant and finite threshold is effectively computable). `Theorem_1_1` asserts only the
-existence of the machine and the asymptotic bounds.
+constant and finite threshold is effectively computable), and the description in Theorem 1.1(1)
+of how the output is certified (deterministically, via AKS and direct multiplication), which is
+about the algorithm rather than its input/output behaviour. `Theorem_1_1` asserts only the
+existence of the machine, its exact output, and the asymptotic bounds.
 
 **FROZEN.** The definitions in this file and the statement `Theorem_1_1` were reviewed and frozen
-on 2026-11-25; the machine model was replaced by `KTM` with the owner's approval on 2026-11-27.
+on 2026-11-25; the machine model was replaced by `KTM` with the owner's approval on 2026-11-27, and
+made to match Def 2.1 (distinct, read-only input tape; most significant bit first; space counts
+the cells read) on the same day.
 Do not change them without the project owner's approval.
 Add new results (e.g. `theorem_1_1_of_classical`) in other files.
 -/
@@ -100,12 +107,14 @@ structure KTM where
   head, give the new state, the symbols to write, the head moves, and whether to advance the coin
   head. -/
   δ : Q → (Fin k → Γ) → Bool → Q × (Fin k → Γ) × (Fin k → Move) × Bool
-  /-- Input tape and the encoding of input bits. -/
+  /-- Input tape (read-only) and the encoding of input bits. -/
   kin : Fin k
   inEnc : Bool → Γ
   /-- Output tape and the decoding of output symbols (`none`: end of output). -/
   kout : Fin k
   outDec : Γ → Option OutSym
+  /-- The input and output tapes are distinct. -/
+  kin_ne_kout : kin ≠ kout
 
 namespace KTM
 
@@ -120,20 +129,20 @@ structure Cfg where
   head : Fin M.k → ℤ
   coin : ℕ
 
-/-- Initial configuration on input `N`: the bits of `N` in cells `0, 1, …` of tape `kin`,
-everything else blank, all heads at cell `0`. -/
+/-- Initial configuration on input `N`: the bits of `N`, most significant first, in cells
+`0, 1, …` of tape `kin`, everything else blank, all heads at cell `0`. -/
 def initCfg (N : ℕ) : M.Cfg where
   q := M.start
-  tape i p := if i = M.kin ∧ 0 ≤ p then ((Nat.bits N).map M.inEnc).getD p.toNat default
+  tape i p := if i = M.kin ∧ 0 ≤ p then ((Nat.bits N).reverse.map M.inEnc).getD p.toNat default
     else default
   head _ := 0
   coin := 0
 
-/-- One transition, reading the coin `ω c.coin`. -/
+/-- One transition, reading the coin `ω c.coin`. The input tape `kin` is read-only. -/
 def step (ω : ℕ → Bool) (c : M.Cfg) : M.Cfg :=
   let (q, w, m, adv) := M.δ c.q (fun i => c.tape i (c.head i)) (ω c.coin)
   { q := q
-    tape := fun i => Function.update (c.tape i) (c.head i) (w i)
+    tape := fun i => if i = M.kin then c.tape i else Function.update (c.tape i) (c.head i) (w i)
     head := fun i => c.head i + (m i).delta
     coin := if adv then c.coin + 1 else c.coin }
 
@@ -149,10 +158,10 @@ def cfg (N : ℕ) (ω : ℕ → Bool) : ℕ → M.Cfg
 noncomputable def time (N : ℕ) (ω : ℕ → Bool) : ℕ∞ :=
   ⨅ (t : ℕ) (_ : M.Halted (M.cfg N ω t)), (t : ℕ∞)
 
-/-- Workspace `S_M(N; ω)`: the number of distinct cells visited, summed over the `k` tapes
-(the coin tape is not counted), up to halting. -/
+/-- Workspace `S_M(N; ω)`: the number of distinct cells visited, i.e. read by one of the
+transitions `0, …, T_M(N; ω) - 1`, summed over the `k` tapes (the coin tape is not counted). -/
 noncomputable def space (N : ℕ) (ω : ℕ → Bool) : ℕ∞ :=
-  ∑ i, {p : ℤ | ∃ t : ℕ, (t : ℕ∞) ≤ M.time N ω ∧ (M.cfg N ω t).head i = p}.encard
+  ∑ i, {p : ℤ | ∃ t : ℕ, (t : ℕ∞) < M.time N ω ∧ (M.cfg N ω t).head i = p}.encard
 
 /-- Worst-case deterministic workspace `S_M(N) = sup_ω S_M(N; ω)`. -/
 noncomputable def worstSpace (N : ℕ) : ℕ∞ := ⨆ ω, M.space N ω
@@ -182,8 +191,8 @@ def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
   ∀ ε > 0, ∀ᶠ N : ℕ in atTop, f N ≤ ENNReal.ofReal (exp ((c + ε) * Lambda13 N))
 
 /-- **Theorem 1.1** (PDF p. 2). The time and space clauses are the paper's `limsup` bounds
-`L_N[1/3, 105]` and `L_N[1/3, 40]` (`LeL13`). Proved from the classical inputs as
-`theorem_1_1_of_classical` (`Main.lean`). -/
+`L_N[1/3, 105]` and `L_N[1/3, 40]` (`LeL13`). Reduced to the classical inputs by
+`theorem_1_1_of_classical` (`Main.lean`), which still depends on open `sorry`s. -/
 def Theorem_1_1 : Prop :=
   ∃ M : KTM,
     -- (1) halts with probability one

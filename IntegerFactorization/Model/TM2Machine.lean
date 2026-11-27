@@ -264,7 +264,11 @@ Construction: one tape per stack, with the head on the top cell, so that push, p
 coin head exactly once per simulated transition of `M`, so it reads `ω t` where `M` injects
 `ω t`. On halting, `K` copies the output stack to cells `0, 1, …` of its output tape. This copy
 costs `O(T_M + |N|)` transitions, since the output stack may be the input stack; hence the
-input-length term `|N| = Nat.size N` in the time bound. -/
+input-length term `|N| = Nat.size N` in the time bound. The input of `K` is most significant bit
+first on a read-only tape; with the stack bottom at cell `0` this is the cell order of `M`'s input
+stack, so `K` starts by copying it, in `O(|N|)` transitions and cells.
+
+Open: the proof is `sorry`. -/
 theorem tm2_to_ktm (M : LVMachine) : ∃ (K : KTM) (C : ℕ), ∀ (N : ℕ) (ω : ℕ → Bool),
     (K.time N ω = ⊤ ↔ M.time N ω = ⊤) ∧
     (∀ t, K.Halted (K.cfg N ω t) →
