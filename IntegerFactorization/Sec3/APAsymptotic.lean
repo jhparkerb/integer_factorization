@@ -129,6 +129,7 @@ theorem mem_Xheavy {N : ℝ} {y : ℕ} {x : Σ r : ℕ, DirichletCharacter ℂ r
     x ∈ Xheavy N y ↔ x.1 ∈ Finset.Icc 2 ⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ ∧ x.2 ∈ primChars x.1 ∧
       ∃ t ∈ Set.Icc (-TMel N) (TMel N),
         (log N) ^ (-(20 : ℝ)) * (dyadicPrimes y).card < ‖Pchi y x.2 t‖ := by
+  classical
   unfold Xheavy
   rw [Finset.mem_sigma, Finset.mem_filter]
 
@@ -563,6 +564,7 @@ theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams f
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
   rintro P hP ⟨hM, hL⟩ y u hA
+  classical
   have hlog : 0 < log (P.N : ℝ) := by linarith [hL.logN]
   have hlog3 : 0 ≤ (log (P.N : ℝ)) ^ 83 := by positivity
   rcases (Xheavy P.N y).eq_empty_or_nonempty with he | hne
@@ -619,7 +621,8 @@ theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams f
   have hly0 : 0 ≤ log (y : ℝ) := Real.log_nonneg hy1
   have h80 : log (y : ℝ) ≤ log (P.N : ℝ) / 80 := by
     have : 80 * log (P.Q0 : ℝ) ≤ 2 * (P.r0 : ℝ) * log (P.Q0 : ℝ) := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hr40) hQ0]
+      have := mul_le_mul_of_nonneg_right hr40 hQ0
+      linarith
     linarith
   have hL3 : 20000 * (log (y : ℝ)) ^ 3 ≤ (log (P.N : ℝ)) ^ 3 := by
     have := pow_le_pow_left₀ hly0 h80 3
@@ -653,6 +656,7 @@ theorem mem_Fbad {N : ℝ} {y u : ℕ} {r : ℕ} :
     r ∈ Fbad N y u ↔ r ∈ Finset.Ioc ⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ (QAP y u) ∧
       ∃ χ ∈ primChars r, ∃ t ∈ Set.Icc (-TMel N) (TMel N),
         θls N * ((dyadicPrimes y).card : ℝ) ^ u < ‖Pchi y χ t‖ ^ u := by
+  classical
   unfold Fbad
   rw [Finset.mem_filter]
 
@@ -741,7 +745,7 @@ theorem lemma_3_5_2_fbad (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun
   rw [e] at hfin
   have hcancel : ((Fbad P.N y u).card : ℝ) * θ ^ 2 ≤
       240 * log (P.N : ℝ) * (3 * (u : ℝ) * log y) ^ u := by
-    refine le_of_mul_le_mul_right (c := Pc ^ (2 * u)) ?_ (by positivity)
+    refine le_of_mul_le_mul_right (a := Pc ^ (2 * u)) ?_ (pow_pos hPpos _)
     calc ((Fbad P.N y u).card : ℝ) * θ ^ 2 * Pc ^ (2 * u)
         = ((Fbad P.N y u).card : ℝ) * (θ ^ 2 * Pc ^ (2 * u)) := by ring
       _ ≤ _ := hfin
@@ -970,7 +974,7 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
   have hkey : 60 * (u : ℝ) * C ≤ Z0 ^ (n - 1) * (2 * A ^ n) := by
     have h1 : Z0 * (60 * (u : ℝ) * C) ≤ Z0 * (Z0 ^ (n - 1) * (2 * A ^ n)) := by
       have e1 : Z0 * (Z0 ^ (n - 1) * (2 * A ^ n)) = 2 * (Z0 * A) ^ n := by
-        rw [mul_pow, hZ0n]; ring
+        rw [mul_pow Z0 A n, hZ0n]; ring
       rw [e1, hZA, hpow]
       calc Z0 * (60 * (u : ℝ) * C) ≤ 1 / 3 * (60 * (u : ℝ) * C) :=
             mul_le_mul_of_nonneg_right hZ0le (by positivity)
@@ -2586,7 +2590,8 @@ theorem lemma_3_5_3_comparability' (hPNT : PNTWithError) : EvParams fun P =>
     obtain ⟨e7, e8⟩ := abs_le.1 hκu
     rw [abs_le]
     constructor <;> nlinarith [hL.U]
-  have hcore := hC k _ _ _ _ hk2 hkJ hA hA' hY1 hY2 hY1' hY2' hu1 hdiff
+  have hcore := hC k _ _ _ _ hk2 hkJ hA hA' hY1 (by exact_mod_cast hY2) hY1'
+    (by exact_mod_cast hY2') hu1 hdiff
   have hs := (hS _ _ hA X hXpos (by have := abs_le.1 hX; rw [abs_le]; constructor <;> linarith)).1
   have hs' := (hS _ _ hA' X' hXpos' (by have := abs_le.1 hX'; rw [abs_le]; constructor <;> linarith)).2
   calc nu X' (P.tuned X' k).2 (P.tuned X' k).1
