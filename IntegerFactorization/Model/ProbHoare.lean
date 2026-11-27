@@ -15,9 +15,9 @@ outcome, with expected time `≤ T` and worst-case space `≤ S`.
 The realization rules mirror the `Dist` monad:
 
 * `coin x` realizes `Dist.bernoulli (1/2)` (the drawn bit);
-* a capped rejection `while` is unfolded `T` times with `lawSpec_seq`/`lawSpec_ite` against
-  `Prob.cappedLoop`, whose law `Prob.capped_exact` gives exactly (tail `(1-s)^T`); a general
-  `while` rule (induction on the cap) is not yet stated;
+* `while` realizes the bounded iterate `Dist.iter` of the body's law (`lawSpec_while`: frame
+  invariant, counter variant, expected time by a potential; `lawSpec_while_capped` and
+  `lawSpec_while_wald` are the worst-case and Wald instances; `Toy` is a proved example);
 * `seq`/`ite`/`call` realize `Dist.bind`;
 * `primeTest` is deterministic (a point mass).
 
@@ -109,6 +109,35 @@ structure LawSpec {α : Type} (procs : List Stmt) (s : Stmt) (fr : Frame) (proj 
   time_le : (∫⁻ ω, (outTime procs ω s fr 0 : ℝ≥0∞) ∂coinMeasure) ≤ T
   space_le : (⨆ ω, (outSpace procs ω s fr 0 : ℝ≥0∞)) ≤ S
 
+/-- The canonical run is the fuel-indexed run at any sufficient fuel. -/
+theorem execRun_eq_of_exec {procs : List Stmt} {ω : ℕ → Bool} {s : Stmt} {fr : Frame} {pos f : ℕ}
+    {o : Outcome} (h : exec procs ω f s fr pos = some o) : execRun procs ω s fr pos = some o := by
+  classical
+  have hH : HaltsAt procs ω s fr pos := ⟨f, by simp [h]⟩
+  unfold execRun
+  rw [dite_eq_left hH]
+  obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.1 (Nat.find_spec hH)
+  have hle : Nat.find hH ≤ f := Nat.find_min' hH (by simp [h])
+  have := exec_mono procs ω _ ho' hle
+  rw [h] at this
+  rw [ho', Option.some.inj this]
+
+/-- Weaken the cost bounds of a `LawSpec`. -/
+theorem LawSpec.mono {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
+    {d : Dist α} {T S T' S' : ℝ≥0∞} (h : LawSpec procs s fr proj d T S) (hT : T ≤ T')
+    (hS : S ≤ S') : LawSpec procs s fr proj d T' S' :=
+  ⟨h.valid, h.prob_eq, h.halts_ae, h.time_le.trans hT, h.space_le.trans hS⟩
+
+/-- Post-compose the projection: a law on `proj` gives the image law on `g ∘ proj`. -/
+theorem LawSpec.map {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
+    {d : Dist α} {T S : ℝ≥0∞} (g : α → β) (h : LawSpec procs s fr proj d T S) :
+    LawSpec procs s fr (fun o => g (proj o)) (d.map g) T S := by
+  classical
+  refine ⟨Dist.valid_map g h.valid, fun P => ?_, h.halts_ae, h.time_le, h.space_le⟩
+  have := h.prob_eq (fun a => P (g a))
+  rw [this]
+  simp [Dist.prob, Function.comp_def]
+
 /-! ### Realization rules (mirror the `Dist` monad) -/
 
 /-- `coin x` realizes `Dist.bernoulli (1/2)` on the drawn bit. **Round-1 typing fix.** The round-1
@@ -133,25 +162,59 @@ theorem lawSpec_of_spec {procs : List Stmt} {s : Stmt} {fr0 : Frame} {proj : Out
     LawSpec procs s fr0 proj (Dist.pure (proj o₀)) T S := by
   sorry
 
-/-- `seq` realizes `Dist.bind`: the law of `s; t` is `d >>= k` where `k a` is the law of `t`
-started from the frame `a` leaves. Time adds (in expectation), space maxes. The compositional proof
-uses the coin-shift invariance `coinMeasure_coinShift`.
+/-- `coin x`, frame form: the final frame is `fr` with scalar `x` set to the drawn bit. This is
+the form that feeds `lawSpec_seq` (whose first premise is a law on final frames); `lawSpec_coin`
+is its image under `LawSpec.map` (`decide (·.getSc x = 1)`). Space: the frame with the bit `0`
+is no larger than the frame with the bit `1` (same padding, `bitlen 0 ≤ bitlen 1`). -/
+theorem lawSpec_coin_fr (procs : List Stmt) (x : ℕ) (fr : Frame) :
+    LawSpec procs (.coin x) fr (fun o => o.fr)
+      ((Dist.bernoulli (1 / 2)).map fun b => fr.setSc x (if b then 1 else 0))
+      (fr.size + 1) (max fr.size (fr.setSc x 1).size) := by
+  sorry
 
-**Round-1 fixes.**
-* *Support restriction.* Round 1 required `ht` for **every** `a : α`, i.e. a `LawSpec` for `t` from
-  the frame `projf a` even for values `a` that `s` never produces. That is unprovable (unreachable
-  frames carry no bound) and too strong to use. We restrict `ht` to the support `d.Supp a`; since
-  the real expected time is `Ts + ∫ time_t(a) d(a)` and the uniform-on-support bound `Tt` dominates
-  the integrand on a mass-one measure, the conclusion `Ts + Tt` still holds.
-* *Dead parameter.* The round-1 `proj : Outcome → α` was never used (the conclusion projects with
-  `projt`); removed. -/
+/-- A statement whose fuel-`f` run is the same outcome `o₀` on every coin stream realizes the point
+mass at `proj o₀`, with exactly its time and space. (`lawSpec_of_spec` through
+`execRun_eq_of_exec`; this is the form used for straight-line deterministic statements.) -/
+theorem lawSpec_det {procs : List Stmt} {s : Stmt} {fr : Frame} (proj : Outcome → α)
+    {o₀ : Outcome} {f : ℕ} (h : ∀ ω, exec procs ω f s fr 0 = some o₀) :
+    LawSpec procs s fr proj (Dist.pure (proj o₀)) o₀.time o₀.space :=
+  lawSpec_of_spec o₀ (fun ω => execRun_eq_of_exec (h ω)) le_rfl le_rfl
+
+/-- **`seq` realizes `Dist.bind` (tight form).** The law of `s; t` is `d >>= k`, where `k a` is the
+law of `t` started from the frame `projf a` that `s` leaves. The expected time is the expected
+time of `s` plus the `d`-average of the expected time `Tt a` of `t` from `projf a`; space maxes.
+
+Truth notes (for the proof):
+* `ht` is only required on the support `d.Supp a`. This suffices for the *worst-case* space clause
+  as well, because a halting run reads finitely many coins, so every outcome of `s` that occurs
+  for some `ω` occurs on a cylinder of positive measure and is therefore (the image of) an atom of
+  `d` of positive weight (if `s` fails to halt somewhere then `Ss = ⊤` and there is nothing to
+  prove).
+* `projf` need not be injective: two atoms `a, a'` with `projf a = projf a'` get laws `k a`, `k a'`
+  that agree as measures (both are the law of `t` from that frame), and the time of `t` from that
+  frame is below both `Tt a` and `Tt a'`.
+* The compositional step uses `coinMeasure_coinShift` conditionally on the (finite) coin prefix
+  consumed by `s`. -/
+theorem lawSpec_seq_tight {procs : List Stmt} {s t : Stmt} {fr : Frame}
+    {d : Dist α} {projf : α → Frame} {k : α → Dist β} {projt : Outcome → β}
+    {Ts Ss St : ℝ≥0∞} {Tt : α → ℝ≥0∞}
+    (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
+    (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) (Tt a) St) :
+    LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + d.lexpect Tt) (max Ss St) := by
+  sorry
+
+/-- `seq` with a uniform time bound for the second statement: **derived** from
+`lawSpec_seq_tight` (the average of a bound that holds on the support of a probability
+distribution is below the bound). Statement unchanged from round 2. -/
 theorem lawSpec_seq {procs : List Stmt} {s t : Stmt} {fr : Frame}
     {d : Dist α} {projf : α → Frame} {k : α → Dist β} {projt : Outcome → β}
     {Ts Tt Ss St : ℝ≥0∞}
     (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
     (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) Tt St) :
-    LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + Tt) (max Ss St) := by
-  sorry
+    LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + Tt) (max Ss St) :=
+  (lawSpec_seq_tight hs ht).mono
+    (add_le_add le_rfl (Dist.lexpect_le_of_le (Dist.valid_of_valid_map hs.valid) fun _ _ => le_rfl))
+    le_rfl
 
 /-- `ite` realizes the branch chosen by the (deterministic, coin-free) guard. -/
 theorem lawSpec_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame}
@@ -182,39 +245,188 @@ theorem lawSpec_call {procs : List Stmt} {p : ℕ} {args arrArgs rets arrRets : 
       (max (fr.size + Sc) Fr) := by
   sorry
 
-/-! ### `while` rules (Task 3: Wald for random iteration counts, counted-invariant for caps)
+/-! ### `while` rules
 
-Round 1 stated no `while` rule. Two regimes occur in `factorProgram`:
-* **Runtime caps** — `Ttry`, `⌈3 ln N⌉`, `M_cap` — are computed iteration bounds; the loop is a
-  capped rejection scheme and its law is `Prob.cappedLoop` (tail mass on the default), evaluated by
-  `Prob.capped_exact`. This is `lawSpec_while_counted`.
-* **Expected cost** of a geometric number of i.i.d. trials to the first success is Wald's `1/q`
-  (`Prob.wald_capped`). This is `lawSpec_while_wald`, used by `step_6_4_singleSplit`.
-Both are skeletons: the precise coupling of the guard `c` to the accept predicate is in the
-docstrings and deferred; the body is given a uniform per-iteration `LawSpec`. -/
+The law of a loop is the bounded iterate `Dist.iter step cont k` of the law `step` of its body,
+on an abstract state type `σ` represented in frames by `repr : σ → Frame`. As in `spec_while`
+(`Model/Hoare.lean`) the loop carries a frame invariant indexed by a counter variant:
+`I k a` says "the state `a` is legal and the loop exits within `k` more iterations", so `I 0`
+forces the guard to be false and the body takes `I (k+1)` (guard true) into `I k` on the whole
+support of its law. This is what ties the guard to the law: the continuation predicate of the
+iterate *is* the guard, `cont a := evalE (repr a) c ≠ 0`.
 
-/-- **Counted-invariant `while` rule (hard iteration cap).** If the body realizes one trial with
-value-law `base` uniformly from any frame, and the guard `c` re-enters exactly while the accept
-predicate `acc` fails and enforces a hard cap of `cap` iterations, then `.while c body` realizes the
-capped rejection law `Prob.cappedLoop base acc dflt cap`, halting on every coin stream, with time
-`≤ cap · Tstep` and space `≤ Sstep`. -/
-theorem lawSpec_while_counted {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
-    {proj : Outcome → α} (cap : ℕ) (base : Dist α) (acc : α → Prop) (dflt : α)
-    {Tstep Sstep : ℝ≥0∞}
-    (hstep : ∀ fr', LawSpec procs body fr' proj base Tstep Sstep) :
-    LawSpec procs (.while c body) fr proj (Prob.cappedLoop base acc dflt cap)
-      (cap * Tstep) Sstep := by
+The expected-time clause is a potential (supermartingale) condition: any `V k a` with
+`Tc ≤ V k a` on exit and `Tc + Tb a + E_{a' ∼ step a}[V k a'] ≤ V (k+1) a` on a step bounds the
+expected time of the loop from `a`. Two instances are derived:
+* `lawSpec_while_capped` — worst-case count, `V = k·(Tc + Tb) + Tc` (the `spec_while` bound);
+* `lawSpec_while_wald` — Wald: if every iteration continues with probability `≤ 1 − q`, the
+  expected time is `≤ Tc + (Tc + Tb)/q`, *independent of the cap `k`*.
+
+The two round-2 rules `lawSpec_while_counted`/`lawSpec_while_wald` (which had no hypothesis tying
+the guard `c` to `acc`/`cap` and were false as stated — e.g. for `c = const 0` the loop does
+nothing, yet they claimed the capped-rejection law) are **replaced** by these. -/
+
+/-- One unfolding of `while` when the guard is false: the loop exits immediately. -/
+theorem lawSpec_while_exit {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
+    (h : evalE fr c = 0) :
+    LawSpec procs (.while c body) fr (fun o => o.fr) (Dist.pure fr)
+      ((fr.size + 1 + costE fr c : ℕ) : ℝ≥0∞) fr.size := by
+  have := lawSpec_det (procs := procs) (s := .while c body) (fr := fr) (fun o => o.fr)
+    (o₀ := ⟨fr, 0, fr.size + 1 + costE fr c, fr.size⟩) (f := 1) (fun ω => by simp [exec, h])
+  exact this
+
+/-- One unfolding of `while` when the guard is true: `while c body` runs as `body; while c body`,
+charged the guard evaluation. (Pointwise in `ω` the two runs have the same final frame; the time
+differs by the guard charge `fr.size + 1 + costE fr c` and the space is `max fr.size ·`.) -/
+theorem lawSpec_while_step {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
+    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (h : evalE fr c ≠ 0)
+    (hseq : LawSpec procs (.seq body (.while c body)) fr proj d T S) :
+    LawSpec procs (.while c body) fr proj d
+      (((fr.size + 1 + costE fr c : ℕ) : ℝ≥0∞) + T) (max (fr.size : ℝ≥0∞) S) := by
   sorry
 
-/-- **Wald `while` rule (random iteration count).** If the body realizes a single trial with law `d`
-uniformly from any entry frame, and each trial exits (accepts) with probability `≥ q > 0`, then the
-loop halts a.s. after a geometric number of trials, with expected time `≤ Tstep / q`. -/
-theorem lawSpec_while_wald {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
-    {proj : Outcome → α} {d : Dist α} {Tstep Sstep : ℝ≥0∞} {q : ℝ}
-    (hq : 0 < q) (hqle : q ≤ 1) (accept : α → Prop) (hsucc : q ≤ d.prob accept)
-    (hstep : ∀ fr', LawSpec procs body fr' proj d Tstep Sstep) :
-    LawSpec procs (.while c body) fr proj d (Tstep / ENNReal.ofReal q) Sstep := by
-  sorry
+/-- **The `while` rule** (frame invariant + counter variant; law = bounded iterate of the body's
+law; expected time by a potential). Proved from `lawSpec_seq_tight` and the two unfoldings by
+induction on the variant `k`, exactly like `spec_while`.
+
+* `repr : σ → Frame` represents abstract loop states as frames (the whole frame is a function of
+  the state, as in `lawSpec_seq`);
+* `hstop`: `I 0` forces the guard to be false;
+* `hbody`: from a state with `I (k+1)` and true guard, the body realizes `step a` (on frames:
+  `(step a).map repr`) in expected time `Tb a`, and every atom of `step a` satisfies `I k`;
+* `hcost`: guard evaluation costs `≤ Tc` and the frame fits in `S` on the invariant;
+* `hV0`, `hV`: the potential `V` dominates the exit cost and is a supermartingale along a step.
+
+Conclusion: from any `a` with `I k a`, the loop realizes `Dist.iter step guard k a` in expected
+time `≤ V k a` and space `≤ S`. -/
+theorem lawSpec_while {procs : List Stmt} {σ : Type} {c : Expr} {body : Stmt}
+    (repr : σ → Frame) (step : σ → Dist σ) (I : ℕ → σ → Prop) (V : ℕ → σ → ℝ≥0∞)
+    (Tb : σ → ℝ≥0∞) {Tc S : ℝ≥0∞}
+    (hstop : ∀ a, I 0 a → evalE (repr a) c = 0)
+    (hbody : ∀ k a, I (k + 1) a → evalE (repr a) c ≠ 0 →
+      LawSpec procs body (repr a) (fun o => o.fr) ((step a).map repr) (Tb a) S ∧
+        (step a).All (I k))
+    (hcost : ∀ k a, I k a →
+      (((repr a).size + 1 + costE (repr a) c : ℕ) : ℝ≥0∞) ≤ Tc ∧ ((repr a).size : ℝ≥0∞) ≤ S)
+    (hV0 : ∀ k a, I k a → evalE (repr a) c = 0 → Tc ≤ V k a)
+    (hV : ∀ k a, I (k + 1) a → evalE (repr a) c ≠ 0 →
+      Tc + Tb a + (step a).lexpect (V k) ≤ V (k + 1) a) :
+    ∀ k a, I k a → LawSpec procs (.while c body) (repr a) (fun o => o.fr)
+      ((Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a).map repr) (V k a) S := by
+  have hexit : ∀ k a, I k a → evalE (repr a) c = 0 →
+      LawSpec procs (.while c body) (repr a) (fun o => o.fr)
+        ((Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a).map repr) (V k a) S := by
+    intro k a hI h0
+    rw [Dist.iter_of_not_cont (by simpa using h0), Dist.map_pure]
+    exact (lawSpec_while_exit h0).mono ((hcost k a hI).1.trans (hV0 k a hI h0)) (hcost k a hI).2
+  intro k
+  induction k with
+  | zero => intro a hI; exact hexit 0 a hI (hstop a hI)
+  | succ k ih =>
+    intro a hI
+    by_cases h0 : evalE (repr a) c = 0
+    · exact hexit _ a hI h0
+    · obtain ⟨hb, hall⟩ := hbody k a hI h0
+      have hseq := lawSpec_seq_tight (k := fun a' =>
+          (Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a').map repr) hb
+        (fun a' ha' => ih a' (Dist.all_iff_supp.1 hall a' ha'))
+      rw [Dist.iter_succ_of_cont (cont := fun a => evalE (repr a) c ≠ 0) h0, Dist.map_bind]
+      refine (lawSpec_while_step h0 hseq).mono ?_ ?_
+      · calc (((repr a).size + 1 + costE (repr a) c : ℕ) : ℝ≥0∞) +
+              (Tb a + (step a).lexpect (V k))
+            ≤ Tc + (Tb a + (step a).lexpect (V k)) := add_le_add (hcost _ a hI).1 le_rfl
+          _ = Tc + Tb a + (step a).lexpect (V k) := (add_assoc _ _ _).symm
+          _ ≤ V (k + 1) a := hV k a hI h0
+      · exact max_le (hcost _ a hI).2 (max_le le_rfl le_rfl)
+
+/-- **`while`, worst-case iteration count** (the probabilistic `spec_while`): with a uniform body
+time `Tb`, the loop from a state with variant `k` takes expected time `≤ k·(Tc + Tb) + Tc`, and
+the law is the bounded iterate. Derived from `lawSpec_while` with the constant potential. -/
+theorem lawSpec_while_capped {procs : List Stmt} {σ : Type} {c : Expr} {body : Stmt}
+    (repr : σ → Frame) (step : σ → Dist σ) (I : ℕ → σ → Prop) {Tb Tc S : ℝ≥0∞}
+    (hstop : ∀ a, I 0 a → evalE (repr a) c = 0)
+    (hbody : ∀ k a, I (k + 1) a → evalE (repr a) c ≠ 0 →
+      LawSpec procs body (repr a) (fun o => o.fr) ((step a).map repr) Tb S ∧
+        (step a).All (I k))
+    (hcost : ∀ k a, I k a →
+      (((repr a).size + 1 + costE (repr a) c : ℕ) : ℝ≥0∞) ≤ Tc ∧ ((repr a).size : ℝ≥0∞) ≤ S) :
+    ∀ k a, I k a → LawSpec procs (.while c body) (repr a) (fun o => o.fr)
+      ((Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a).map repr) (k * (Tc + Tb) + Tc) S := by
+  refine lawSpec_while repr step I (fun k _ => k * (Tc + Tb) + Tc) (fun _ => Tb) hstop hbody hcost
+    (fun k a _ _ => le_add_self) (fun k a hI h0 => ?_)
+  have hv : (step a).Valid := Dist.valid_of_valid_map (hbody k a hI h0).1.valid
+  rw [Dist.lexpect_const hv]
+  push_cast
+  exact le_of_eq (by ring)
+
+/-- The partial geometric sum is at most `1/q`. -/
+theorem geom_partial_le {q : ℝ} (hq0 : 0 < q) (hq1 : q ≤ 1) (k : ℕ) :
+    ∑ j ∈ Finset.range k, (1 - q) ^ j ≤ 1 / q := by
+  rw [le_div_iff₀ hq0]
+  have h := geom_sum_mul_neg (1 - q) k
+  have h1 : (0 : ℝ) ≤ (1 - q) ^ k := pow_nonneg (by linarith) k
+  have : (∑ j ∈ Finset.range k, (1 - q) ^ j) * q = 1 - (1 - q) ^ k := by
+    rw [← h]; ring
+  linarith
+
+/-- **`while`, Wald clause** (random iteration count). If, from every state the loop can be in,
+one iteration of the body ends in a state where the guard is still true with probability
+`≤ 1 − q` (`q > 0`), then the expected time of the loop is `≤ Tc + (Tc + Tb)/q`, whatever the cap
+`k`: the expected number of iterations is `≤ 1/q`. Derived from `lawSpec_while` with the potential
+`V k a = Tc + 1_{guard a} · (Tc + Tb) · ∑_{j<k} (1−q)^j`. The law is the same bounded iterate. -/
+theorem lawSpec_while_wald {procs : List Stmt} {σ : Type} {c : Expr} {body : Stmt}
+    (repr : σ → Frame) (step : σ → Dist σ) (I : ℕ → σ → Prop) {Tb Tc S : ℝ≥0∞} {q : ℝ}
+    (hq0 : 0 < q) (hq1 : q ≤ 1)
+    (hstop : ∀ a, I 0 a → evalE (repr a) c = 0)
+    (hbody : ∀ k a, I (k + 1) a → evalE (repr a) c ≠ 0 →
+      LawSpec procs body (repr a) (fun o => o.fr) ((step a).map repr) Tb S ∧
+        (step a).All (I k))
+    (hcost : ∀ k a, I k a →
+      (((repr a).size + 1 + costE (repr a) c : ℕ) : ℝ≥0∞) ≤ Tc ∧ ((repr a).size : ℝ≥0∞) ≤ S)
+    (hexit : ∀ k a, I (k + 1) a → evalE (repr a) c ≠ 0 →
+      (step a).prob (fun a' => evalE (repr a') c ≠ 0) ≤ 1 - q) :
+    ∀ k a, I k a → LawSpec procs (.while c body) (repr a) (fun o => o.fr)
+      ((Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a).map repr)
+      (Tc + (Tc + Tb) / ENNReal.ofReal q) S := by
+  classical
+  set g : ℕ → ℝ := fun k => ∑ j ∈ Finset.range k, (1 - q) ^ j with hg
+  have hg0 : ∀ k, 0 ≤ g k := fun k =>
+    Finset.sum_nonneg fun j _ => pow_nonneg (by linarith) j
+  set V : ℕ → σ → ℝ≥0∞ := fun k a =>
+    Tc + if evalE (repr a) c ≠ 0 then ENNReal.ofReal (g k) * (Tc + Tb) else 0 with hVdef
+  have hmain := lawSpec_while repr step I V (fun _ => Tb) hstop hbody hcost
+    (fun k a _ _ => le_self_add) (fun k a hI h0 => ?_)
+  · intro k a hI
+    refine (hmain k a hI).mono ?_ le_rfl
+    simp only [hVdef]
+    refine add_le_add le_rfl ?_
+    split_ifs
+    · rw [ENNReal.div_eq_inv_mul]
+      refine mul_le_mul_left ?_ _
+      rw [← ENNReal.ofReal_inv_of_pos hq0]
+      exact ENNReal.ofReal_le_ofReal (by simpa using geom_partial_le hq0 hq1 k)
+    · exact zero_le
+  · have hv : (step a).Valid := Dist.valid_of_valid_map (hbody k a hI h0).1.valid
+    have hp := hexit k a hI h0
+    have hp0 : 0 ≤ (step a).prob (fun a' => evalE (repr a') c ≠ 0) := Dist.prob_nonneg hv.1 _
+    simp only [hVdef]
+    rw [Dist.lexpect_add_indicator hv, ite_eq_left h0]
+    have hgk : g (k + 1) = 1 + (1 - q) * g k := by
+      simp only [hg, Finset.sum_range_succ', pow_succ, pow_zero]
+      rw [← Finset.sum_mul]; ring
+    have hle : ENNReal.ofReal ((step a).prob fun a' => evalE (repr a') c ≠ 0) *
+        (ENNReal.ofReal (g k) * (Tc + Tb)) ≤ ENNReal.ofReal ((1 - q) * g k) * (Tc + Tb) := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hp0]
+      exact mul_le_mul_left
+        (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hp (hg0 k))) _
+    calc Tc + Tb + (Tc + ENNReal.ofReal ((step a).prob fun a' => evalE (repr a') c ≠ 0) *
+            (ENNReal.ofReal (g k) * (Tc + Tb)))
+        ≤ Tc + Tb + (Tc + ENNReal.ofReal ((1 - q) * g k) * (Tc + Tb)) :=
+          add_le_add le_rfl (add_le_add le_rfl hle)
+      _ = Tc + (ENNReal.ofReal 1 + ENNReal.ofReal ((1 - q) * g k)) * (Tc + Tb) := by
+          rw [ENNReal.ofReal_one]; ring
+      _ = Tc + ENNReal.ofReal (g (k + 1)) * (Tc + Tb) := by
+          rw [hgk, ENNReal.ofReal_add zero_le_one (mul_nonneg (by linarith) (hg0 k))]
 
 /-! ### Reading the program quantities off a `LawSpec` -/
 
@@ -248,5 +460,263 @@ theorem expect_eq_of_lawSpec {p : Prog} {fr : Frame} {d : Dist (List ℤ)} {T S 
     (∫⁻ ω, ENNReal.ofReal (match p.runFr fr ω with | some r => φ r.out | none => 0) ∂coinMeasure)
       = ENNReal.ofReal (d.expect φ) := by
   sorry
+
+/-! ### A toy instance: a capped rejection sampler
+
+`n := cap; while n ≠ 0 do { b ← coin; if b then n := 0 else n := n − 1 }` — flip a fair coin
+until it shows heads, at most `cap` times. Scalar `0` holds the last coin `b`, scalar `1` the
+remaining budget `n` (set to `0` on acceptance, so the guard is just `n ≠ 0`).
+
+This is the usability check of the `while` rules: the instance is *proved* from the rules
+(`lawSpec_coin_fr`, `lawSpec_ite`, `lawSpec_det`, `lawSpec_seq`, `lawSpec_while_capped`,
+`lawSpec_while_wald`), with explicit time and space bounds. The loop's law is the bounded iterate
+of the one-step law `Toy.step`; `Toy.fail_prob` evaluates it (`Pr[no heads] = 2^{-cap}`), and
+`Toy.lawSpec_loop_wald` gives the cap-independent expected time. -/
+
+namespace Toy
+
+/-- The body: draw `b`; on heads clear the budget, otherwise decrement it. -/
+def body : Stmt :=
+  .seq (.coin 0)
+    (.ite (.var 0) (.assign 1 (.const 0)) (.assign 1 (.sub (.var 1) (.const 1))))
+
+/-- The loop. -/
+def loop : Stmt := .while (.var 1) body
+
+/-- Abstract state `(b, n)`: last coin and remaining budget. -/
+def repr (a : Bool × ℕ) : Frame := ⟨[if a.1 then 1 else 0, (a.2 : ℤ)], []⟩
+
+/-- One iteration on abstract states. -/
+noncomputable def step (a : Bool × ℕ) : Dist (Bool × ℕ) :=
+  (Dist.bernoulli (1 / 2)).bind fun b => Dist.pure (b, if b then 0 else a.2 - 1)
+
+/-- The law of the loop from `(false, cap)`: the bounded iterate of `step` under the guard. -/
+noncomputable def law (cap : ℕ) : Dist (Bool × ℕ) :=
+  Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) cap (false, cap)
+
+theorem guard_eq (a : Bool × ℕ) : evalE (repr a) (.var 1) = (a.2 : ℤ) := rfl
+
+theorem size_two (b m : ℤ) : (⟨[b, m], []⟩ : Frame).size = bitlen b + bitlen m + 3 := by
+  simp [Frame.size, Frame.listSize]; omega
+
+theorem bitlen_bit (b : Bool) : bitlen (if b then 1 else 0) ≤ 1 := by
+  cases b <;> simp [bitlen]
+
+theorem bitlen_natCast_le {n cap : ℕ} (h : n ≤ cap) : bitlen (n : ℤ) ≤ Nat.size cap := by
+  simpa [bitlen] using Nat.size_le_size h
+
+/-- The body from `(b, n)` with `1 ≤ n ≤ cap` realizes `step`, in time `≤ 5·W + 22` and space
+`≤ W + 4`, `W = Nat.size cap`. -/
+theorem lawSpec_body (procs : List Stmt) {cap : ℕ} (a : Bool × ℕ) (h1 : 1 ≤ a.2)
+    (hcap : a.2 ≤ cap) :
+    LawSpec procs body (repr a) (fun o => o.fr) ((step a).map repr)
+      ((5 * Nat.size cap + 22 : ℕ) : ℝ≥0∞) ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) := by
+  obtain ⟨b, n⟩ := a
+  simp only at h1 hcap
+  have hn := bitlen_natCast_le hcap
+  have hn' : bitlen ((n : ℤ) - 1) ≤ Nat.size cap := by
+    have : ((n : ℤ) - 1) = ((n - 1 : ℕ) : ℤ) := by omega
+    rw [this]; exact bitlen_natCast_le (by omega)
+  have hb := bitlen_bit b
+  -- the frame after the coin
+  have hset : ∀ b' : Bool, (repr (b, n)).setSc 0 (if b' then 1 else 0) = repr (b', n) := by
+    intro b'; cases b <;> cases b' <;> rfl
+  have hs := lawSpec_coin_fr procs 0 (repr (b, n))
+  simp only [hset] at hs
+  -- the branch
+  have ht : ∀ b' : Bool, LawSpec procs
+      (.ite (.var 0) (.assign 1 (.const 0)) (.assign 1 (.sub (.var 1) (.const 1))))
+      (repr (b', n)) (fun o => o.fr) (Dist.pure (repr (b', if b' then 0 else n - 1)))
+      ((4 * Nat.size cap + 17 : ℕ) : ℝ≥0∞) ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) := by
+    intro b'
+    cases b'
+    · -- tails: `n := n - 1`
+      have hd := lawSpec_det (procs := procs) (s := .assign 1 (.sub (.var 1) (.const 1)))
+        (fr := repr (false, n)) (fun o => o.fr) (f := 1) (fun ω => rfl)
+      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0))
+        (t := .assign 1 (.sub (.var 1) (.const 1))) (fr := repr (false, n))
+        (show LawSpec procs (if evalE (repr (false, n)) (.var 0) ≠ 0 then _ else _) _ _ _ _ _
+          from hd)
+      have hfr : (repr (false, n)).setSc 1 (evalE (repr (false, n)) (.sub (.var 1) (.const 1))) =
+          repr (false, n - 1) := by
+        show (⟨[0, (n : ℤ) - 1], []⟩ : Frame) = ⟨[0, ((n - 1 : ℕ) : ℤ)], []⟩
+        congr 2; simp; omega
+      have b0 : bitlen (0 : ℤ) = 0 := rfl
+      have hsz1 : (repr (false, n)).size = bitlen (0 : ℤ) + bitlen (n : ℤ) + 3 := size_two 0 n
+      have hsz2 : (repr (false, n - 1)).size = bitlen (0 : ℤ) + bitlen ((n - 1 : ℕ) : ℤ) + 3 :=
+        size_two 0 _
+      have hn2 : bitlen ((n - 1 : ℕ) : ℤ) ≤ Nat.size cap := bitlen_natCast_le (by omega)
+      refine (hfr ▸ hi).mono ?_ ?_
+      · have : (repr (false, n)).size + 1 + costE (repr (false, n)) (.var 0) +
+            ((repr (false, n)).size + 1 +
+              costE (repr (false, n)) (.sub (.var 1) (.const 1))) ≤ 4 * Nat.size cap + 17 := by
+          have e1 : costE (repr (false, n)) (.var 0) = 1 := by
+            simp [costE, repr, Frame.getSc, bitlen]
+          have e2 : costE (repr (false, n)) (.sub (.var 1) (.const 1)) =
+              bitlen (n : ℤ) + 1 + 2 + max (bitlen (n : ℤ)) 1 + 1 := by
+            simp [costE, evalE, repr, Frame.getSc, bitlen]
+          rw [e1, e2, hsz1]
+          have : max (bitlen (n : ℤ)) 1 ≤ Nat.size cap + 1 := max_le (by omega) (by omega)
+          omega
+        exact_mod_cast this
+      · have hA : (repr (false, n)).size ≤ Nat.size cap + 4 := by rw [hsz1]; omega
+        have hB : (repr (false, n - 1)).size ≤ Nat.size cap + 4 := by rw [hsz2]; omega
+        exact max_le (Nat.cast_le.2 hA) (Nat.cast_le.2 (max_le hA hB))
+    · -- heads: `n := 0`
+      have hd := lawSpec_det (procs := procs) (s := .assign 1 (.const 0))
+        (fr := repr (true, n)) (fun o => o.fr) (f := 1) (fun ω => rfl)
+      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0))
+        (t := .assign 1 (.sub (.var 1) (.const 1))) (fr := repr (true, n))
+        (show LawSpec procs (if evalE (repr (true, n)) (.var 0) ≠ 0 then _ else _) _ _ _ _ _
+          from hd)
+      have b1 : bitlen (1 : ℤ) = 1 := by decide
+      have b0 : bitlen (0 : ℤ) = 0 := rfl
+      have hsz1 : (repr (true, n)).size = bitlen (1 : ℤ) + bitlen (n : ℤ) + 3 := size_two 1 n
+      have hsz2 : ((repr (true, n)).setSc 1 (evalE (repr (true, n)) (.const 0))).size =
+          bitlen (1 : ℤ) + bitlen (0 : ℤ) + 3 := size_two 1 0
+      refine hi.mono ?_ ?_
+      · have : (repr (true, n)).size + 1 + costE (repr (true, n)) (.var 0) +
+            ((repr (true, n)).size + 1 + costE (repr (true, n)) (.const 0)) ≤
+            4 * Nat.size cap + 17 := by
+          have e1 : costE (repr (true, n)) (.var 0) = 2 := by
+            simp [costE, repr, Frame.getSc, bitlen]
+          have e2 : costE (repr (true, n)) (.const 0) = 1 := by simp [costE, bitlen]
+          rw [e1, e2, hsz1]; omega
+        exact_mod_cast this
+      · have hA : (repr (true, n)).size ≤ Nat.size cap + 4 := by rw [hsz1]; omega
+        have hB : ((repr (true, n)).setSc 1 (evalE (repr (true, n)) (.const 0))).size ≤
+            Nat.size cap + 4 := by rw [hsz2]; omega
+        exact max_le (Nat.cast_le.2 hA) (Nat.cast_le.2 (max_le hA hB))
+  have hseq := lawSpec_seq (d := Dist.bernoulli (1 / 2)) (projf := fun b' => repr (b', n))
+    (k := fun b' => Dist.pure (repr (b', if b' then 0 else n - 1))) hs (fun b' _ => ht b')
+  have hlaw : (step (b, n)).map repr =
+      (Dist.bernoulli (1 / 2)).bind fun b' => Dist.pure (repr (b', if b' then 0 else n - 1)) := by
+    simp [step, Dist.map_bind]
+  rw [hlaw]
+  refine hseq.mono ?_ ?_
+  · have hsz : (repr (b, n)).size = bitlen (if b then (1 : ℤ) else 0) + bitlen (n : ℤ) + 3 :=
+      size_two _ _
+    have : (repr (b, n)).size + 1 + (4 * Nat.size cap + 17) ≤ 5 * Nat.size cap + 22 := by
+      rw [hsz]; omega
+    exact_mod_cast this
+  · have hsz : (repr (b, n)).size = bitlen (if b then (1 : ℤ) else 0) + bitlen (n : ℤ) + 3 :=
+      size_two _ _
+    have b1 : bitlen (1 : ℤ) = 1 := by decide
+    have hsz' : ((repr (b, n)).setSc 0 1).size = bitlen (1 : ℤ) + bitlen (n : ℤ) + 3 := by
+      have : (repr (b, n)).setSc 0 1 = ⟨[1, (n : ℤ)], []⟩ := by cases b <;> rfl
+      rw [this]; exact size_two 1 n
+    have hA : (repr (b, n)).size ≤ Nat.size cap + 4 := by rw [hsz]; omega
+    have hB : ((repr (b, n)).setSc 0 1).size ≤ Nat.size cap + 4 := by rw [hsz']; omega
+    exact max_le (max_le (Nat.cast_le.2 hA) (Nat.cast_le.2 hB)) le_rfl
+
+/-- The loop invariant with variant `k`: the budget is `≤ k` (and `≤ cap`). -/
+def Inv (cap k : ℕ) (a : Bool × ℕ) : Prop := a.2 ≤ k ∧ a.2 ≤ cap
+
+theorem hstop (cap : ℕ) (a : Bool × ℕ) (h : Inv cap 0 a) : evalE (repr a) (.var 1) = 0 := by
+  rw [guard_eq]; have := h.1; omega
+
+theorem hbody (procs : List Stmt) (cap k : ℕ) (a : Bool × ℕ) (h : Inv cap (k + 1) a)
+    (hg : evalE (repr a) (.var 1) ≠ 0) :
+    LawSpec procs body (repr a) (fun o => o.fr) ((step a).map repr)
+        ((5 * Nat.size cap + 22 : ℕ) : ℝ≥0∞) ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) ∧
+      (step a).All (Inv cap k) := by
+  rw [guard_eq] at hg
+  have h1 : 1 ≤ a.2 := by omega
+  refine ⟨lawSpec_body procs a h1 h.2, ?_⟩
+  intro x hx
+  simp only [step, Dist.bind, Dist.pure, Dist.bernoulli, List.flatMap_cons, List.flatMap_nil,
+    List.map_cons, List.map_nil, List.append_nil, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hx
+  obtain ⟨hk, hc⟩ := h
+  rcases hx with rfl | rfl
+  · exact ⟨by simp, by simp⟩
+  · exact ⟨by simp; omega, by simp; omega⟩
+
+theorem hcost (cap k : ℕ) (a : Bool × ℕ) (h : Inv cap k a) :
+    (((repr a).size + 1 + costE (repr a) (.var 1) : ℕ) : ℝ≥0∞) ≤
+        ((2 * Nat.size cap + 6 : ℕ) : ℝ≥0∞) ∧
+      ((repr a).size : ℝ≥0∞) ≤ ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) := by
+  obtain ⟨b, n⟩ := a
+  have hn := bitlen_natCast_le h.2
+  have hb := bitlen_bit b
+  have hsz : (repr (b, n)).size = bitlen (if b then (1 : ℤ) else 0) + bitlen (n : ℤ) + 3 :=
+    size_two _ _
+  have e : costE (repr (b, n)) (.var 1) = bitlen (n : ℤ) + 1 := rfl
+  constructor
+  · have : (repr (b, n)).size + 1 + costE (repr (b, n)) (.var 1) ≤ 2 * Nat.size cap + 6 := by
+      rw [hsz, e]; simp only at hn; omega
+    exact_mod_cast this
+  · have : (repr (b, n)).size ≤ Nat.size cap + 4 := by rw [hsz]; simp only at hn; omega
+    exact_mod_cast this
+
+/-- **The toy loop meets its law, worst-case count.** From `(false, cap)` the loop realizes
+`Toy.law cap` (on frames), in expected time `≤ cap·((2W+6) + (5W+22)) + (2W+6)` and space
+`≤ W + 4`, `W = Nat.size cap`; in particular it halts on every coin sequence. -/
+theorem lawSpec_loop (procs : List Stmt) (cap : ℕ) :
+    LawSpec procs loop (repr (false, cap)) (fun o => o.fr) ((law cap).map repr)
+      (cap * (((2 * Nat.size cap + 6 : ℕ) : ℝ≥0∞) + ((5 * Nat.size cap + 22 : ℕ) : ℝ≥0∞)) +
+        ((2 * Nat.size cap + 6 : ℕ) : ℝ≥0∞))
+      ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) :=
+  lawSpec_while_capped repr step (Inv cap) (hstop cap) (hbody procs cap) (hcost cap) cap
+    (false, cap) ⟨le_rfl, le_rfl⟩
+
+/-- **The toy loop, Wald clause.** Each iteration leaves the guard true with probability `≤ 1/2`,
+so the expected time is `≤ (2W+6) + 2·((2W+6) + (5W+22))`: polylogarithmic in `cap` instead of
+linear. Same law. -/
+theorem lawSpec_loop_wald (procs : List Stmt) (cap : ℕ) :
+    LawSpec procs loop (repr (false, cap)) (fun o => o.fr) ((law cap).map repr)
+      (((2 * Nat.size cap + 6 : ℕ) : ℝ≥0∞) +
+        (((2 * Nat.size cap + 6 : ℕ) : ℝ≥0∞) + ((5 * Nat.size cap + 22 : ℕ) : ℝ≥0∞)) /
+          ENNReal.ofReal (1 / 2))
+      ((Nat.size cap + 4 : ℕ) : ℝ≥0∞) := by
+  refine lawSpec_while_wald repr step (Inv cap) (q := 1 / 2) (by norm_num) (by norm_num)
+    (hstop cap) (hbody procs cap) (hcost cap) (fun k a _ _ => ?_) cap (false, cap)
+    ⟨le_rfl, le_rfl⟩
+  classical
+  simp only [guard_eq, Dist.prob, Dist.expect, step, Dist.bind, Dist.pure, Dist.bernoulli,
+    List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, List.append_nil,
+    List.cons_append, List.nil_append, List.sum_cons, List.sum_nil]
+  split_ifs <;> norm_num at *
+
+/-- The law, evaluated: started with budget `n ≤ k` the loop ends without heads with probability
+`2^{-n}` (for `n ≥ 1`; with `n = 0` the loop does not run and the state is unchanged). -/
+theorem fail_prob (k : ℕ) : ∀ n, 1 ≤ n → n ≤ k → ∀ b,
+    (Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) k (b, n)).prob (fun a => a.1 = false) =
+      (1 / 2 : ℝ) ^ n := by
+  classical
+  induction k with
+  | zero => intro n h1 h0; omega
+  | succ k ih =>
+    intro n h1 hk b
+    have hg : evalE (repr (b, n)) (.var 1) ≠ 0 := by rw [guard_eq]; simp; omega
+    rw [Dist.iter_succ_of_cont (cont := fun a => evalE (repr a) (.var 1) ≠ 0) hg]
+    have hbind : ((step (b, n)).bind
+          (Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) k)).prob (fun a => a.1 = false) =
+        (step (b, n)).expect fun a =>
+          (Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) k a).prob (fun a => a.1 = false) :=
+      Dist.expect_bind _ _ _
+    have hT : (Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) k (true, 0)).prob
+        (fun a => a.1 = false) = 0 := by
+      rw [Dist.iter_of_not_cont (by simp [guard_eq]) k]; simp [Dist.prob]
+    have hF : (Dist.iter step (fun a => evalE (repr a) (.var 1) ≠ 0) k (false, n - 1)).prob
+        (fun a => a.1 = false) = (1 / 2 : ℝ) ^ (n - 1) := by
+      by_cases hn : n = 1
+      · subst hn
+        rw [Dist.iter_of_not_cont (by simp [guard_eq]) k]; simp [Dist.prob]
+      · exact ih (n - 1) (by omega) (by omega) false
+    rw [hbind, show step (b, n) = (Dist.bernoulli (1 / 2)).bind fun b' =>
+      Dist.pure (b', if b' then 0 else n - 1) from rfl, Dist.expect_bind]
+    simp only [Dist.expect_pure]
+    simp only [Dist.expect, Dist.bernoulli, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, ↓reduceIte, Bool.false_eq_true, hT, hF]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    rw [Nat.add_sub_cancel, pow_succ]; ring
+
+/-- The capped sampler started from `(false, cap)`, `cap ≥ 1`, fails with probability `2^{-cap}`. -/
+theorem law_fail_prob {cap : ℕ} (h : 1 ≤ cap) :
+    (law cap).prob (fun a => a.1 = false) = (1 / 2 : ℝ) ^ cap :=
+  fail_prob cap cap h le_rfl false
+
+end Toy
 
 end IntegerFactorization.Model

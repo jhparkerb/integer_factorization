@@ -58,13 +58,16 @@ def NotFail : Set (List ℤ) := {o | o.headD 0 ≠ 0}
 
 end FactorProgram
 
-/-- **L4.6(1)** deterministic tree size and cofactor bound, in cost form: the expected cost of
+/-- **L4.6(1)**, cost half, for a good root prime `q₀ ∈ Q₀(g₀, g₁)` (hypothesis added in
+round 3a, owner decision). Deterministic tree size and cofactor bound, in cost form: the
+expected cost of
 `DescentTree` is at most `exp((ln ln N)²) L_N(1/3, 2.06)` times the cost of a call of `Factor`
 on an integer `≤ N^{1/10}` (plus `(ln N)^K`). Its space is `(ln N)^K` plus that of one such call. -/
 theorem lemma_4_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     let fp := factorProgram pp
     ∃ K' : ℝ, EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ (q₀ : ℕ) (c₁ c₂ : C.Vec), c₁ ∈ C.LNBt → c₂ ∈ C.LNBt →
+        q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ →
         let x := FactorProgram.descentInput C q₀ c₁ c₂
         let S : ℕ → Prop := fun m => 2 ≤ m ∧ (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10)
         fp.descentP.expTime x ≤ ENNReal.ofReal (exp (P.llN ^ 2) * L13 P.N 2.06) *

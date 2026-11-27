@@ -302,10 +302,10 @@ theorem step_6_4_rec (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : p
     have hdesc : (factorProgram pp).descTime (pp.toParams N₂) ≤
         ENNReal.ofReal (E * L13 N 2.06) *
           (ENNReal.ofReal (exp (0.01 * Lambda13 N)) + ENNReal.ofReal S₂) := by
-      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, _, hx⟩ => ?_
+      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, hq₀, hx⟩ => ?_
       subst hx
       have := (hd (pp.toParams N₂) (hpp N₂ (by omega)).1 (show N₄ ≤ N₂ by omega) rfl C hCP hHyp
-        q₀ c₁ c₂ hc₁ hc₂).1
+        q₀ c₁ c₂ hc₁ hc₂ hq₀).1
       refine this.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) (add_le_add
         (ENNReal.ofReal_le_ofReal (hP N₂ (by omega) hle))
         (iSup₂_le fun m ⟨hm2, hm⟩ => hb₂ m hm2 ?_)))
@@ -409,10 +409,10 @@ theorem step_6_2_rec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       iSup₂_le fun M ⟨hM2, hMs⟩ => hb₁ M hM2 (hMs.trans (by gcongr))
     have hdesc : (factorProgram pp).descSpace (pp.toParams N₂) ≤
         ENNReal.ofReal (logb 2 (N₂ : ℝ) ^ K') + ENNReal.ofReal S₂ := by
-      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, _, hx⟩ => ?_
+      refine iSup₂_le fun x ⟨C, q₀, c₁, c₂, hCP, hHyp, hc₁, hc₂, hq₀, hx⟩ => ?_
       subst hx
       have := (hd (pp.toParams N₂) (hpp N₂ (by omega)).1 (show N₄ ≤ N₂ by omega) rfl C hCP hHyp
-        q₀ c₁ c₂ hc₁ hc₂).2
+        q₀ c₁ c₂ hc₁ hc₂ hq₀).2
       refine this.trans (add_le_add le_rfl (iSup₂_le fun m ⟨hm2, hm⟩ => hb₂ m hm2 ?_))
       exact hm.trans (rpow_le_rpow (by positivity) hN₂N (by norm_num))
     calc ((factorProgram pp).singleSplitP.worstSpace [(N₂ : ℤ)] : ℝ≥0∞)

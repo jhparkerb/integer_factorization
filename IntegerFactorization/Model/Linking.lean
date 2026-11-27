@@ -52,18 +52,21 @@ theorem spec_append_right {procs : List Stmt} {s : Stmt} {P Q : Frame → Prop} 
     (h : Spec procs s P Q T S) : Spec (procs ++ extra) s P Q T S := by
   sorry
 
-/-- Running `shiftCalls k s` under `base ++ procs` (with `base.length = k`) reproduces running
-`s` under `procs`: calls `p` become `p + k`, which index `procs` through the `base` offset. -/
+/-- Running `shiftCalls k s` under `base ++ procs.map (shiftCalls k)` (with `k = base.length`)
+reproduces running `s` under `procs`: a call of `p` becomes a call of `p + k`, and
+`(base ++ L).getD (p + k) .skip = L.getD p .skip`; out-of-range calls are `skip` on both sides, so
+no range hypothesis is needed. (Round 3a: the round-2 statement carried the spurious hypothesis
+`base.length = procs.length`, which made the lemma unusable for relocating a library behind a
+block of a different size; removed here and in `spec_shiftCalls`/`lawSpec_shiftCalls`.) -/
 theorem exec_shiftCalls (base procs : List Stmt) (ω : ℕ → Bool) (f : ℕ) (s : Stmt)
-    (fr : Frame) (pos : ℕ) (hs : s.CallsBelow procs.length)
-    (hbase : base.length = procs.length) :
+    (fr : Frame) (pos : ℕ) :
     exec (base ++ procs.map (Stmt.shiftCalls base.length)) ω f (s.shiftCalls base.length) fr pos =
       exec procs ω f s fr pos := by
   sorry
 
 /-- `Spec` is preserved under relocation by an offset block `base`. -/
 theorem spec_shiftCalls {procs : List Stmt} {s : Stmt} {P Q : Frame → Prop} {T S : ℕ}
-    (base : List Stmt) (hbase : base.length = procs.length) (h : Spec procs s P Q T S) :
+    (base : List Stmt) (h : Spec procs s P Q T S) :
     Spec (base ++ procs.map (Stmt.shiftCalls base.length)) (s.shiftCalls base.length) P Q T S := by
   sorry
 
@@ -78,7 +81,7 @@ theorem lawSpec_append_right {α : Type} {procs : List Stmt} {s : Stmt} {fr : Fr
 /-- `LawSpec` is preserved under relocation by an offset block. -/
 theorem lawSpec_shiftCalls {α : Type} {procs : List Stmt} {s : Stmt} {fr : Frame}
     {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (base : List Stmt)
-    (hbase : base.length = procs.length) (h : LawSpec procs s fr proj d T S) :
+    (h : LawSpec procs s fr proj d T S) :
     LawSpec (base ++ procs.map (Stmt.shiftCalls base.length)) (s.shiftCalls base.length) fr proj d
       T S := by
   sorry
