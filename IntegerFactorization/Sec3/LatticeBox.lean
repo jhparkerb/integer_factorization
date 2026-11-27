@@ -1449,6 +1449,522 @@ Two inputs, then a numerical assembly:
 * `lemma_3_6_3_core` — the proof of L3.5(4)(b) repeated with the excluded prime set (cases (A)
   `p = pᵢ` and (B) `p ∣ m₁'`), giving a bound by `∑_{p∈S} 1/p` times a polylogarithmic factor. -/
 
+/-! #### Reciprocal sum over `P_bad`
+
+`P_bad ⊆ P_exc ∪ P_skew`. The exceptional primes `P_exc` (`Q_exc`, `p ∣ b`, `p ∣ Y_forb`) are
+few and `> B`, so contribute `≤ |P_exc|/B`. For a skewed prime `p` with `Nat.log 2 p = i` there is
+`(u,v) ≠ 0` with `S² (u²+v²) < p < 2^{i+1}` and `p ∣ ub − va ≠ 0`; the number of such `(u,v)` is
+`≤ 9·2^{i+1}/S²` and each `ub − va` has `≤ 4 ln N` prime factors, so block `i` has
+`≤ 36 ln N · 2^{i+1}/S²` skewed primes and contributes `≤ 72 ln N/S²` to `∑ 1/p`. -/
+
+open Classical in
+/-- Skewed primes of `P_bad`. -/
+noncomputable def Params.Pskew (P : Params) (a b : ℤ) (y₁ : ℕ) : Finset ℕ :=
+  (Finset.Ioc P.B y₁).filter fun p => p.Prime ∧ ¬ (p : ℤ) ∣ b ∧
+    ¬ P.NonSkewed p ((a : ZMod p) * (b : ZMod p)⁻¹).val
+
+open Classical in
+/-- Exceptional primes of `P_bad`. -/
+noncomputable def Params.Pexc (P : Params) (b : ℤ) (Yforb y₁ : ℕ) : Finset ℕ :=
+  (Finset.Ioc P.B y₁).filter fun p => p.Prime ∧ (p ∈ P.Qexc ∨ (p : ℤ) ∣ b ∨ p ∣ Yforb)
+
+open Classical in
+theorem Pbad_subset (P : Params) (a b : ℤ) (Yforb y₁ : ℕ) :
+    P.Pbad a b Yforb y₁ ⊆ P.Pexc b Yforb y₁ ∪ P.Pskew a b y₁ := by
+  intro p hp
+  unfold Params.Pbad at hp
+  rw [Finset.mem_filter] at hp
+  obtain ⟨hI, hpr, h⟩ := hp
+  rw [Finset.mem_union]
+  rcases h with h | h | h | h
+  · left; exact Finset.mem_filter.2 ⟨hI, hpr, Or.inl h⟩
+  · left; exact Finset.mem_filter.2 ⟨hI, hpr, Or.inr (Or.inl h)⟩
+  · left; exact Finset.mem_filter.2 ⟨hI, hpr, Or.inr (Or.inr h)⟩
+  · right; exact Finset.mem_filter.2 ⟨hI, hpr, h⟩
+
+/-- `S_skew² ≥ e^{Λ̂ − 4}`. -/
+theorem Sskew_sq_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    exp ((P.Λ13h : ℝ) - 4) ≤ (P.Sskew : ℝ) ^ 2 := by
+  obtain ⟨hΛ1, hΛ2⟩ := abs_le.1 hP.Λ13h_near
+  have hl : (10000 : ℝ) ≤ Lambda13 (P.N : ℝ) := le_trans (by norm_num) hL.lam
+  obtain ⟨hS0, hlo, hhi⟩ := Params.expWin_log hP.Sskew_win (by linarith)
+  have h1 : exp ((P.Λ13h : ℝ) - 4) ≤ exp (2 * log (P.Sskew : ℝ)) :=
+    Real.exp_le_exp.2 (by linarith)
+  have h2 : exp (2 * log (P.Sskew : ℝ)) = (P.Sskew : ℝ) ^ 2 := by
+    calc exp (2 * log (P.Sskew : ℝ)) = exp (log (P.Sskew : ℝ)) ^ 2 := by
+          rw [← Real.exp_nat_mul]; norm_num
+      _ = (P.Sskew : ℝ) ^ 2 := by rw [Real.exp_log hS0]
+  rw [← h2]; exact h1
+
+/-- `S_skew² ≤ B`. -/
+theorem Sskew_sq_le_B {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.Sskew : ℝ) ^ 2 ≤ P.B := by
+  obtain ⟨hS1, hSlog⟩ := Sskew_facts hP hL
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨hΛ1, hΛ2⟩ := abs_le.1 hP.Λ13h_near
+  have hl : (10000 : ℝ) ≤ Lambda13 (P.N : ℝ) := le_trans (by norm_num) hL.lam
+  have hS0 : (0 : ℝ) < P.Sskew := by linarith
+  have h1 : log ((P.Sskew : ℝ) ^ 2) ≤ log (P.B : ℝ) := by
+    rw [Real.log_pow]; push_cast; linarith
+  exact (Real.log_le_log_iff (by positivity) hB0).1 h1
+
+/-- A skewed prime yields a short lattice vector `w` with `p ∣ w₁ b − a w₂ ≠ 0`. -/
+theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 ≤ a)
+    (hab : Int.gcd a b = 1) {y₁ : ℕ} (hy : (y₁ : ℝ) ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2)
+    (hpy : p ≤ y₁) (hS : 1 ≤ P.Sskew) (hb : ¬ (p : ℤ) ∣ b)
+    (hns : ¬ P.NonSkewed p ((a : ZMod p) * (b : ZMod p)⁻¹).val) :
+    ∃ w : ℤ × ℤ, w ≠ 0 ∧ (P.Sskew : ℝ) ^ 2 * (nsq w : ℝ) < p ∧
+      (p : ℤ) ∣ w.1 * b - a * w.2 ∧ w.1 * b - a * w.2 ≠ 0 := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  have hS1 : (1 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
+  have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
+  unfold Params.NonSkewed at hns
+  push_neg at hns
+  obtain ⟨w, hw0, hwl, hwn⟩ := hns
+  have hwn' : (P.Sskew : ℝ) ^ 2 * (nsq w : ℝ) < p := by
+    rw [lt_div_iff₀ hS2] at hwn; linarith
+  refine ⟨w, hw0, hwn', ?_, ?_⟩
+  · have hb0 : (b : ZMod p) ≠ 0 := by
+      intro h; exact hb ((ZMod.intCast_zmod_eq_zero_iff_dvd b p).1 h)
+    dsimp only [Params.InLam, InLz] at hwl
+    have h1 : ((w.1 - ((((a : ZMod p) * (b : ZMod p)⁻¹).val : ℕ) : ℤ) * w.2 : ℤ) : ZMod p) = 0 :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 hwl
+    simp only [Int.cast_sub, Int.cast_mul, Int.cast_natCast] at h1
+    rw [ZMod.natCast_zmod_val] at h1
+    have hinv : (b : ZMod p) * (b : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ hb0
+    have h2 : ((w.1 * b - a * w.2 : ℤ) : ZMod p) = 0 := by
+      simp only [Int.cast_sub, Int.cast_mul]
+      linear_combination (b : ZMod p) * h1 + ((a : ZMod p) * (w.2 : ZMod p)) * hinv
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 h2
+  · intro hD
+    have hcop : IsCoprime a b := Int.isCoprime_iff_gcd_eq_one.2 hab
+    have hD' : w.1 * b = a * w.2 := by linarith
+    have hdvd : a ∣ w.1 * b := ⟨w.2, hD'⟩
+    obtain ⟨t, ht⟩ := hcop.dvd_of_dvd_mul_right hdvd
+    have ha0 : a ≠ 0 := by omega
+    have hw2 : w.2 = t * b := by
+      have : a * (t * b) = a * w.2 := by rw [ht] at hD'; linarith
+      exact (mul_left_cancel₀ ha0 this).symm
+    have ht0 : t ≠ 0 := by
+      rintro rfl
+      apply hw0
+      ext
+      · simp [ht]
+      · simp [hw2]
+    have ht2 : (1 : ℝ) ≤ (t : ℝ) ^ 2 := by
+      have := Int.one_le_abs ht0
+      have h' : (1 : ℤ) ≤ t ^ 2 := by nlinarith [sq_abs t]
+      exact_mod_cast h'
+    have hn : (nsq w : ℝ) = ((a : ℝ) ^ 2 + (b : ℝ) ^ 2) * (t : ℝ) ^ 2 := by
+      have e1 : (w.1 : ℝ) = a * t := by exact_mod_cast ht
+      have e2 : (w.2 : ℝ) = t * b := by exact_mod_cast hw2
+      have : ((nsq w : ℤ) : ℝ) = (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 := by simp [nsq]
+      rw [this, e1, e2]; ring
+    have hab2 : 0 ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by positivity
+    have h5 : (a : ℝ) ^ 2 + (b : ℝ) ^ 2 ≤ nsq w := by
+      rw [hn]; nlinarith [mul_le_mul_of_nonneg_left ht2 hab2]
+    have h6 : (nsq w : ℝ) ≤ (P.Sskew : ℝ) ^ 2 * nsq w := by
+      have h0 : (0 : ℝ) ≤ nsq w := by rw [hn]; positivity
+      have hSS : (1 : ℝ) ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith
+      exact le_mul_of_one_le_left h0 hSS
+    have h7 : (p : ℝ) ≤ y₁ := by exact_mod_cast hpy
+    linarith
+
+open Classical in
+/-- Skewed primes in a dyadic block. -/
+theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ} (ha : 1 ≤ a)
+    (haN : a ≤ P.N) (hb1 : 1 ≤ b) (hbN : b ≤ P.N) (hab : Int.gcd a b = 1) {y₁ : ℕ}
+    (hy : (y₁ : ℝ) ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2) (hyN : y₁ ≤ P.N) (i : ℕ) :
+    (((P.Pskew a b y₁).filter fun p => Nat.log 2 p = i).card : ℝ) ≤
+      36 * log (P.N : ℝ) * 2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2 := by
+  have hS1 : (1 : ℝ) ≤ P.Sskew := (Sskew_facts hP hL).1
+  have hS1n : 1 ≤ P.Sskew := by exact_mod_cast hS1
+  have hS0 : (0 : ℝ) < P.Sskew := by linarith
+  have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
+  have hL0 : (0 : ℝ) ≤ log (P.N : ℝ) := by
+    have : (10000 : ℝ) ≤ log (P.N : ℝ) := le_trans (by norm_num) hL.logN
+    linarith
+  have hN4 : (4 : ℝ) ≤ P.N := by exact_mod_cast hP.four_le_N
+  by_cases hne : ((P.Pskew a b y₁).filter fun p => Nat.log 2 p = i).Nonempty
+  swap
+  · rw [Finset.not_nonempty_iff_eq_empty] at hne
+    rw [hne]
+    simp only [Finset.card_empty, Nat.cast_zero]
+    exact div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hL0) (by positivity)) hS2.le
+  obtain ⟨p0, hp0⟩ := hne
+  obtain ⟨hp0S, hp0i⟩ := Finset.mem_filter.1 hp0
+  obtain ⟨hp0I, -⟩ := Finset.mem_filter.1 hp0S
+  have hBp0 : P.B < p0 := (Finset.mem_Ioc.1 hp0I).1
+  have hp0p : p0 ≠ 0 := by
+    have := (Finset.mem_Ioc.1 hp0I).1; omega
+  have hp0lt : (p0 : ℝ) < 2 ^ (i + 1) := by
+    have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) p0
+    rw [hp0i] at this
+    exact_mod_cast this
+  have hSB := Sskew_sq_le_B hP hL
+  have hB0p : (P.B : ℝ) < p0 := by exact_mod_cast hBp0
+  have hS2le : (P.Sskew : ℝ) ^ 2 ≤ 2 ^ (i + 1) := by linarith
+  obtain ⟨x, hx⟩ : ∃ x : ℝ, x = sqrt ((2 : ℝ) ^ (i + 1)) / P.Sskew := ⟨_, rfl⟩
+  have hx1 : 1 ≤ x := by
+    rw [hx, le_div_iff₀ hS0, one_mul]
+    exact (Real.le_sqrt' hS0).2 hS2le
+  have hx2 : x ^ 2 = 2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2 := by
+    rw [hx, div_pow, Real.sq_sqrt (by positivity)]
+  obtain ⟨R, hR⟩ : ∃ R : ℤ, R = ⌊x⌋ := ⟨_, rfl⟩
+  have hR0 : 0 ≤ R := by rw [hR]; exact Int.floor_nonneg.2 (by linarith)
+  have hRx : (R : ℝ) ≤ x := by rw [hR]; exact Int.floor_le x
+  -- the box
+  have hcardI : ((Finset.Icc (-R) R).card : ℝ) = 2 * R + 1 := by
+    rw [Int.card_Icc]
+    have h0 : (0 : ℤ) ≤ R + 1 - -R := by omega
+    have h' : (((R + 1 - -R).toNat : ℕ) : ℤ) = R + 1 - -R := Int.toNat_of_nonneg h0
+    have h'' : (((R + 1 - -R).toNat : ℕ) : ℝ) = ((R + 1 - -R : ℤ) : ℝ) := by exact_mod_cast h'
+    rw [h'']; push_cast; ring
+  have hbox : (((Finset.Icc (-R) R) ×ˢ (Finset.Icc (-R) R)).card : ℝ) ≤
+      9 * (2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2) := by
+    rw [Finset.card_product]
+    push_cast
+    rw [hcardI]
+    have : (2 * (R : ℝ) + 1) ≤ 3 * x := by linarith
+    have hR0' : (0 : ℝ) ≤ R := by exact_mod_cast hR0
+    have h0 : (0 : ℝ) ≤ 2 * (R : ℝ) + 1 := by linarith
+    calc (2 * (R : ℝ) + 1) * (2 * R + 1) ≤ (3 * x) * (3 * x) := mul_le_mul this this h0 (by linarith)
+      _ = 9 * x ^ 2 := by ring
+      _ = _ := by rw [hx2]
+  -- the candidate set of witnesses
+  obtain ⟨W, hWd⟩ : ∃ W : Finset (ℤ × ℤ), W = ((Finset.Icc (-R) R) ×ˢ (Finset.Icc (-R) R)).filter
+      (fun w => w.1 * b - a * w.2 ≠ 0 ∧ (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2) := ⟨_, rfl⟩
+  have hsub : ((P.Pskew a b y₁).filter fun p => Nat.log 2 p = i) ⊆
+      W.biUnion (fun w => (w.1 * b - a * w.2).natAbs.primeFactors) := by
+    intro p hp
+    obtain ⟨hpS, hpi⟩ := Finset.mem_filter.1 hp
+    obtain ⟨hpI, hpr, hpb, hpn⟩ := Finset.mem_filter.1 hpS
+    obtain ⟨hBp, hpy⟩ := Finset.mem_Ioc.1 hpI
+    obtain ⟨w, hw0, hwn, hdvd, hD0⟩ := skew_witness hpr ha hab hy hpy hS1n hpb hpn
+    have hplt : (p : ℝ) < 2 ^ (i + 1) := by
+      have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) p
+      rw [hpi] at this
+      exact_mod_cast this
+    have hnsq : (nsq w : ℝ) = (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 := by simp [nsq]
+    have hSn : (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) < 2 ^ (i + 1) := by
+      rw [← hnsq]; linarith
+    have hxw : ∀ z : ℝ, (P.Sskew : ℝ) ^ 2 * z ^ 2 ≤ 2 ^ (i + 1) → |z| ≤ x := by
+      intro z hz
+      rw [hx, le_div_iff₀ hS0]
+      calc |z| * P.Sskew = sqrt ((|z| * P.Sskew) ^ 2) := (Real.sqrt_sq (by positivity)).symm
+        _ ≤ sqrt ((2 : ℝ) ^ (i + 1)) := Real.sqrt_le_sqrt (by
+            rw [mul_pow, sq_abs]; nlinarith)
+    have hw1 : |(w.1 : ℝ)| ≤ x := hxw _ (by nlinarith [sq_nonneg (w.2 : ℝ)])
+    have hw2 : |(w.2 : ℝ)| ≤ x := hxw _ (by nlinarith [sq_nonneg (w.1 : ℝ)])
+    have hmem : ∀ z : ℤ, |(z : ℝ)| ≤ x → z ∈ Finset.Icc (-R) R := by
+      intro z hz
+      obtain ⟨h1, h2⟩ := abs_le.1 hz
+      rw [Finset.mem_Icc, hR]
+      constructor
+      · have : (-z : ℤ) ≤ ⌊x⌋ := Int.le_floor.2 (by push_cast; linarith)
+        omega
+      · exact Int.le_floor.2 h2
+    -- size of `D`
+    have hpN : (p : ℝ) ≤ P.N := by exact_mod_cast hpy.trans hyN
+    have hnsqN : (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 < P.N := by
+      have : (1 : ℝ) * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) ≤
+          (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) :=
+        mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
+      linarith [hnsq]
+    have hsum : |(w.1 : ℝ)| + |(w.2 : ℝ)| ≤ P.N := by
+      by_contra h
+      push_neg at h
+      have h2 : (P.N : ℝ) ^ 2 < (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 :=
+        pow_lt_pow_left₀ h (by linarith) (by norm_num)
+      have h3 : (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 ≤ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) := by
+        nlinarith [sq_nonneg (|(w.1 : ℝ)| - |(w.2 : ℝ)|), sq_abs (w.1 : ℝ), sq_abs (w.2 : ℝ)]
+      nlinarith [hnsqN, hN4]
+    have hDle : ((w.1 * b - a * w.2).natAbs : ℝ) ≤ (P.N : ℝ) ^ 2 := by
+      have e0 : (((w.1 * b - a * w.2).natAbs : ℕ) : ℝ) = |((w.1 * b - a * w.2 : ℤ) : ℝ)| := by
+        rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+      rw [e0]
+      push_cast
+      have hbR : (b : ℝ) ≤ P.N := by exact_mod_cast hbN
+      have haR : (a : ℝ) ≤ P.N := by exact_mod_cast haN
+      have hb0 : (0 : ℝ) ≤ b := by exact_mod_cast (by omega : (0 : ℤ) ≤ b)
+      have ha0 : (0 : ℝ) ≤ a := by exact_mod_cast (by omega : (0 : ℤ) ≤ a)
+      calc |(w.1 : ℝ) * b - a * w.2| = |(w.1 : ℝ) * b + -((a : ℝ) * w.2)| := by
+            rw [sub_eq_add_neg]
+        _ ≤ |(w.1 : ℝ) * b| + |-((a : ℝ) * w.2)| := abs_add_le _ _
+        _ = |(w.1 : ℝ)| * b + a * |(w.2 : ℝ)| := by
+            rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg hb0, abs_of_nonneg ha0]
+        _ ≤ |(w.1 : ℝ)| * P.N + P.N * |(w.2 : ℝ)| :=
+            add_le_add (mul_le_mul_of_nonneg_left hbR (abs_nonneg _))
+              (mul_le_mul_of_nonneg_right haR (abs_nonneg _))
+        _ = (P.N : ℝ) * (|(w.1 : ℝ)| + |(w.2 : ℝ)|) := by ring
+        _ ≤ (P.N : ℝ) * P.N := mul_le_mul_of_nonneg_left hsum (by linarith)
+        _ = (P.N : ℝ) ^ 2 := by ring
+    have hDle' : (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2 := by exact_mod_cast hDle
+    rw [Finset.mem_biUnion]
+    refine ⟨w, ?_, ?_⟩
+    · rw [hWd, Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hmem _ hw1, hmem _ hw2⟩, hD0, hDle'⟩
+    · exact Nat.mem_primeFactors.2 ⟨hpr, Int.natCast_dvd.1 hdvd, Int.natAbs_ne_zero.2 hD0⟩
+  -- the count
+  have hωW : ∀ w ∈ W, (((w.1 * b - a * w.2).natAbs.primeFactors.card : ℕ) : ℝ) ≤
+      4 * log (P.N : ℝ) := by
+    intro w hw
+    rw [hWd, Finset.mem_filter] at hw
+    obtain ⟨-, hD0, hDN⟩ := hw
+    have := omega_le_two_log (n := (w.1 * b - a * w.2).natAbs) (N := P.N ^ 2)
+      (Int.natAbs_pos.2 hD0) hDN
+    have hlog2 : log (((P.N ^ 2 : ℕ)) : ℝ) = 2 * log (P.N : ℝ) := by
+      push_cast; rw [Real.log_pow]; norm_num
+    rw [hlog2] at this
+    linarith
+  have hWbox : (W.card : ℝ) ≤ 9 * (2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2) := by
+    refine le_trans ?_ hbox
+    rw [hWd]
+    exact_mod_cast Finset.card_filter_le _ _
+  calc (((P.Pskew a b y₁).filter fun p => Nat.log 2 p = i).card : ℝ)
+      ≤ ((W.biUnion (fun w => (w.1 * b - a * w.2).natAbs.primeFactors)).card : ℝ) := by
+        exact_mod_cast Finset.card_le_card hsub
+    _ ≤ ∑ w ∈ W, (((w.1 * b - a * w.2).natAbs.primeFactors.card : ℕ) : ℝ) := by
+        exact_mod_cast Finset.card_biUnion_le
+    _ ≤ ∑ w ∈ W, 4 * log (P.N : ℝ) := Finset.sum_le_sum hωW
+    _ = W.card * (4 * log (P.N : ℝ)) := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ 9 * (2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2) * (4 * log (P.N : ℝ)) :=
+        mul_le_mul_of_nonneg_right hWbox (by linarith)
+    _ = 36 * log (P.N : ℝ) * 2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2 := by ring
+
+open Classical in
+/-- `∑_{p skewed} 1/p ≤ 144 (ln N + 1)² / S²`. -/
+theorem skew_recip_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ} (ha : 1 ≤ a)
+    (haN : a ≤ P.N) (hb1 : 1 ≤ b) (hbN : b ≤ P.N) (hab : Int.gcd a b = 1) {y₁ : ℕ}
+    (hy : (y₁ : ℝ) ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2) (hyN : y₁ ≤ P.N) :
+    ∑ p ∈ P.Pskew a b y₁, (1 : ℝ) / p ≤
+      144 * (log (P.N : ℝ) + 1) ^ 2 / (P.Sskew : ℝ) ^ 2 := by
+  have hS1 : (1 : ℝ) ≤ P.Sskew := (Sskew_facts hP hL).1
+  have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
+  have hL1 : (1 : ℝ) ≤ log (P.N : ℝ) := by
+    have : (10000 : ℝ) ≤ log (P.N : ℝ) := le_trans (by norm_num) hL.logN
+    linarith
+  have hN0 : P.N ≠ 0 := by have := hP.four_le_N; omega
+  obtain ⟨Lg, hLg⟩ : ∃ Lg : ℕ, Lg = Nat.log 2 P.N := ⟨_, rfl⟩
+  have hLgR : (Lg : ℝ) ≤ 2 * log (P.N : ℝ) := by
+    have h1 : 2 ^ Lg ≤ P.N := by rw [hLg]; exact Nat.pow_log_le_self 2 hN0
+    have h2 : (2 : ℝ) ^ Lg ≤ P.N := by exact_mod_cast h1
+    have h3 : (Lg : ℝ) * log 2 ≤ log (P.N : ℝ) := by
+      rw [← Real.log_pow]; exact Real.log_le_log (by positivity) h2
+    have h4 := Real.log_two_gt_d9
+    have h5 := mul_le_mul_of_nonneg_left h4.le (Nat.cast_nonneg Lg : (0 : ℝ) ≤ Lg)
+    linarith
+  have hmaps : ∀ p ∈ P.Pskew a b y₁, Nat.log 2 p ∈ Finset.range (Lg + 1) := by
+    intro p hp
+    obtain ⟨hpI, -⟩ := Finset.mem_filter.1 hp
+    have hpy := (Finset.mem_Ioc.1 hpI).2
+    rw [Finset.mem_range, hLg]
+    exact Nat.lt_succ_of_le (Nat.log_mono_right (hpy.trans hyN))
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
+  have hblock : ∀ i ∈ Finset.range (Lg + 1),
+      ∑ p ∈ (P.Pskew a b y₁).filter (fun p => Nat.log 2 p = i), (1 : ℝ) / p ≤
+        72 * log (P.N : ℝ) / (P.Sskew : ℝ) ^ 2 := by
+    intro i _
+    have hcard := skew_block_card hP hL ha haN hb1 hbN hab hy hyN i
+    have hterm : ∀ p ∈ (P.Pskew a b y₁).filter (fun p => Nat.log 2 p = i),
+        (1 : ℝ) / p ≤ 1 / 2 ^ i := by
+      intro p hp
+      obtain ⟨hpS, hpi⟩ := Finset.mem_filter.1 hp
+      obtain ⟨hpI, -⟩ := Finset.mem_filter.1 hpS
+      have hp0 : p ≠ 0 := by have := (Finset.mem_Ioc.1 hpI).1; omega
+      have h1 : 2 ^ i ≤ p := by rw [← hpi]; exact Nat.pow_log_le_self 2 hp0
+      have h2 : (2 : ℝ) ^ i ≤ p := by exact_mod_cast h1
+      exact one_div_le_one_div_of_le (by positivity) h2
+    calc ∑ p ∈ (P.Pskew a b y₁).filter (fun p => Nat.log 2 p = i), (1 : ℝ) / p
+        ≤ ∑ p ∈ (P.Pskew a b y₁).filter (fun p => Nat.log 2 p = i), (1 : ℝ) / 2 ^ i :=
+          Finset.sum_le_sum hterm
+      _ = (((P.Pskew a b y₁).filter fun p => Nat.log 2 p = i).card : ℝ) * (1 / 2 ^ i) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (36 * log (P.N : ℝ) * 2 ^ (i + 1) / (P.Sskew : ℝ) ^ 2) * (1 / 2 ^ i) :=
+          mul_le_mul_of_nonneg_right hcard (by positivity)
+      _ = 72 * log (P.N : ℝ) / (P.Sskew : ℝ) ^ 2 := by
+          field_simp; ring
+  calc _ ≤ ∑ i ∈ Finset.range (Lg + 1), 72 * log (P.N : ℝ) / (P.Sskew : ℝ) ^ 2 :=
+        Finset.sum_le_sum hblock
+    _ = (Lg + 1 : ℝ) * (72 * log (P.N : ℝ) / (P.Sskew : ℝ) ^ 2) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
+    _ ≤ (2 * log (P.N : ℝ) + 1) * (72 * log (P.N : ℝ) / (P.Sskew : ℝ) ^ 2) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    _ ≤ 144 * (log (P.N : ℝ) + 1) ^ 2 / (P.Sskew : ℝ) ^ 2 := by
+        rw [← mul_div_assoc]
+        refine div_le_div_of_nonneg_right ?_ hS2.le
+        nlinarith
+
+open Classical in
+/-- The exceptional primes: `|P_exc| ≤ |Q_exc| + ω(b) + ω(Y_forb)`. -/
+theorem Pexc_card_le (P : Params) (b : ℤ) (Yforb y₁ : ℕ) (hb : b ≠ 0) (hY : Yforb ≠ 0) :
+    (P.Pexc b Yforb y₁).card ≤
+      P.Qexc.card + b.natAbs.primeFactors.card + Yforb.primeFactors.card := by
+  have hsub : P.Pexc b Yforb y₁ ⊆ P.Qexc ∪ b.natAbs.primeFactors ∪ Yforb.primeFactors := by
+    intro p hp
+    obtain ⟨-, hpr, h⟩ := Finset.mem_filter.1 hp
+    rw [Finset.mem_union, Finset.mem_union]
+    rcases h with h | h | h
+    · exact Or.inl (Or.inl h)
+    · exact Or.inl (Or.inr (Nat.mem_primeFactors.2 ⟨hpr, Int.natCast_dvd.1 h,
+        Int.natAbs_ne_zero.2 hb⟩))
+    · exact Or.inr (Nat.mem_primeFactors.2 ⟨hpr, h, hY⟩)
+  calc (P.Pexc b Yforb y₁).card ≤ (P.Qexc ∪ b.natAbs.primeFactors ∪ Yforb.primeFactors).card :=
+        Finset.card_le_card hsub
+    _ ≤ (P.Qexc ∪ b.natAbs.primeFactors).card + Yforb.primeFactors.card :=
+        Finset.card_union_le _ _
+    _ ≤ P.Qexc.card + b.natAbs.primeFactors.card + Yforb.primeFactors.card :=
+        Nat.add_le_add_right (Finset.card_union_le _ _) _
+
+/-- `c eᵘ ≤ eʷ/2` when `2c ≤ e^{w−u}`. -/
+theorem exp_helper {c u w : ℝ} (h : 2 * c ≤ exp (w - u)) : c * exp u ≤ exp w / 2 := by
+  have := mul_le_mul_of_nonneg_right h (exp_pos u).le
+  rw [← Real.exp_add, sub_add_cancel] at this
+  linarith
+
+open Classical in
+/-- **L3.6(3), reciprocal sum**, for a fixed parameter record. -/
+theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    (hp3 : (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.01 * Lambda13 P.N))
+    (hp2 : (log (P.N : ℝ) + 1) ^ 2 ≤ exp (0.01 * Lambda13 P.N))
+    (hQb : (P.Qexc.card : ℝ) ≤ L13 P.N 1.49) {y₁ u₀ : ℕ} {a b : ℤ} {Yforb : ℕ}
+    (hA : P.Admissible y₁ u₀) (ha1 : 1 ≤ a) (haN : a ≤ P.N) (hb1 : 1 ≤ b) (hbN : b ≤ P.N)
+    (hab : Int.gcd a b = 1) (hsq : sqrt y₁ ≤ max a b) (hY1 : 1 ≤ Yforb)
+    (hYN : (Yforb : ℝ) ≤ (P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J)) :
+    ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤ L13 P.N (-0.94) := by
+  have hl : (10000 : ℝ) ≤ Lambda13 (P.N : ℝ) := le_trans (by norm_num) hL.lam
+  have hLg : (10000 : ℝ) ≤ log (P.N : ℝ) := le_trans (by norm_num) hL.logN
+  have hQN : P.Q0 ≤ P.N := Nat.findGreatest_le _
+  have hyN : y₁ ≤ P.N := hA.2.1.trans hQN
+  obtain ⟨hΛ1, hΛ2⟩ := abs_le.1 hP.Λ13h_near
+  -- `y₁ ≤ a² + b²`
+  have hmaxsq : (y₁ : ℝ) ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by
+    have hsq2 : sqrt (y₁ : ℝ) ≤ ((max a b : ℤ) : ℝ) := by
+      first | exact hsq | (rw [Int.cast_max]; exact hsq)
+    have h0 : (y₁ : ℝ) ≤ ((max a b : ℤ) : ℝ) ^ 2 :=
+      calc (y₁ : ℝ) = (sqrt (y₁ : ℝ)) ^ 2 := (Real.sq_sqrt (Nat.cast_nonneg _)).symm
+        _ ≤ _ := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsq2 2
+    rcases le_total a b with h | h
+    · rw [max_eq_right h] at h0; nlinarith [sq_nonneg (a : ℝ)]
+    · rw [max_eq_left h] at h0; nlinarith [sq_nonneg (b : ℝ)]
+  -- union bound
+  have hsub := Pbad_subset P a b Yforb y₁
+  have hnn : ∀ p ∈ P.Pexc b Yforb y₁ ∪ P.Pskew a b y₁, 0 ≤ (1 : ℝ) / p :=
+    fun p _ => by positivity
+  have hU : ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤
+      ∑ p ∈ P.Pexc b Yforb y₁, (1 : ℝ) / p + ∑ p ∈ P.Pskew a b y₁, (1 : ℝ) / p := by
+    have h1 : ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤
+        ∑ p ∈ P.Pexc b Yforb y₁ ∪ P.Pskew a b y₁, (1 : ℝ) / p :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun p hp _ => hnn p hp)
+    have h2 := Finset.sum_union_inter (s₁ := P.Pexc b Yforb y₁) (s₂ := P.Pskew a b y₁)
+      (f := fun p : ℕ => (1 : ℝ) / p)
+    have h3 : 0 ≤ ∑ p ∈ P.Pexc b Yforb y₁ ∩ P.Pskew a b y₁, (1 : ℝ) / p :=
+      Finset.sum_nonneg fun p _ => by positivity
+    linarith
+  -- the exceptional primes
+  have hL1 : (1 : ℝ) ≤ log (P.N : ℝ) := by linarith
+  have hb0 : b ≠ 0 := by omega
+  have hY0 : Yforb ≠ 0 := by omega
+  have hcardE := Pexc_card_le P b Yforb y₁ hb0 hY0
+  have hcardER : ((P.Pexc b Yforb y₁).card : ℝ) ≤
+      P.Qexc.card + b.natAbs.primeFactors.card + Yforb.primeFactors.card := by
+    exact_mod_cast hcardE
+  have hωb : (b.natAbs.primeFactors.card : ℝ) ≤ 2 * log (P.N : ℝ) := by
+    have e1 : (b.natAbs : ℤ) = b := Int.natAbs_of_nonneg (by omega)
+    exact omega_le_two_log (by omega) (by omega)
+  have hJ := Params.J_le hP hL
+  have hJ0 : (0 : ℝ) ≤ P.J := Nat.cast_nonneg _
+  have hlnln : log (log (P.N : ℝ)) ≤ log (P.N : ℝ) := by
+    have := Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < log (P.N : ℝ)); linarith
+  have hJL : (P.J : ℝ) ≤ 1.2 * log (P.N : ℝ) := by linarith
+  have hJ2 : (P.J : ℝ) ^ 2 + 2 * P.J ≤ 4 * log (P.N : ℝ) ^ 2 := by
+    have := pow_le_pow_left₀ hJ0 hJL 2
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
+      (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) - 1)]
+  have hYpos : (0 : ℝ) < Yforb := by exact_mod_cast (by omega : 0 < Yforb)
+  have hωY : (Yforb.primeFactors.card : ℝ) ≤ 8 * log (P.N : ℝ) ^ 3 := by
+    have h1 := omega_le_two_log (n := Yforb) (N := Yforb) (by omega) le_rfl
+    have h2 : log (Yforb : ℝ) ≤ ((P.J : ℝ) ^ 2 + 2 * P.J) * log (P.N : ℝ) := by
+      calc log (Yforb : ℝ) ≤ log ((P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J)) :=
+            Real.log_le_log hYpos hYN
+        _ = (((P.J ^ 2 + 2 * P.J : ℕ)) : ℝ) * log (P.N : ℝ) := Real.log_pow _ _
+        _ = _ := by push_cast; ring
+    have h3 := mul_le_mul_of_nonneg_right hJ2 (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
+    nlinarith
+  have hcardE2 : ((P.Pexc b Yforb y₁).card : ℝ) ≤ 11 * exp (1.49 * Lambda13 (P.N : ℝ)) := by
+    have hq : (P.Qexc.card : ℝ) ≤ exp (1.49 * Lambda13 (P.N : ℝ)) := hQb
+    have hp3' : (log (P.N : ℝ)) ^ 3 ≤ exp (0.01 * Lambda13 (P.N : ℝ)) := by
+      refine le_trans ?_ hp3
+      exact pow_le_pow_left₀ (by linarith) (by linarith) 3
+    have hex : exp (0.01 * Lambda13 (P.N : ℝ)) ≤ exp (1.49 * Lambda13 (P.N : ℝ)) :=
+      Real.exp_le_exp.2 (by linarith)
+    have h1 : log (P.N : ℝ) ≤ log (P.N : ℝ) ^ 3 := by
+      nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ log (P.N : ℝ))
+        (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) - 1)) (by linarith : (0 : ℝ) ≤ log (P.N : ℝ) + 1)]
+    linarith
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hBexp : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ P.B := by
+    calc _ ≤ exp (log (P.B : ℝ)) := Real.exp_le_exp.2 hB1
+      _ = P.B := Real.exp_log hB0
+  have hsumE : ∑ p ∈ P.Pexc b Yforb y₁, (1 : ℝ) / p ≤
+      11 * exp (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ))) := by
+    have hterm : ∀ p ∈ P.Pexc b Yforb y₁, (1 : ℝ) / p ≤ exp (20 - 18 * Lambda13 (P.N : ℝ)) := by
+      intro p hp
+      obtain ⟨hpI, -⟩ := Finset.mem_filter.1 hp
+      have hBp : (P.B : ℝ) < p := by exact_mod_cast (Finset.mem_Ioc.1 hpI).1
+      calc (1 : ℝ) / p ≤ 1 / exp (18 * Lambda13 (P.N : ℝ) - 20) :=
+            one_div_le_one_div_of_le (exp_pos _) (hBexp.trans hBp.le)
+        _ = exp (20 - 18 * Lambda13 (P.N : ℝ)) := by
+            rw [one_div, ← Real.exp_neg]; congr 1; ring
+    calc ∑ p ∈ P.Pexc b Yforb y₁, (1 : ℝ) / p
+        ≤ ∑ p ∈ P.Pexc b Yforb y₁, exp (20 - 18 * Lambda13 (P.N : ℝ)) :=
+          Finset.sum_le_sum hterm
+      _ = ((P.Pexc b Yforb y₁).card : ℝ) * exp (20 - 18 * Lambda13 (P.N : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ 11 * exp (1.49 * Lambda13 (P.N : ℝ)) * exp (20 - 18 * Lambda13 (P.N : ℝ)) :=
+          mul_le_mul_of_nonneg_right hcardE2 (exp_pos _).le
+      _ = _ := by rw [mul_assoc, ← Real.exp_add]
+  -- the skewed primes
+  have hsk := skew_recip_sum hP hL ha1 haN hb1 hbN hab hmaxsq hyN
+  have hSge := Sskew_sq_ge hP hL
+  have hsumS : ∑ p ∈ P.Pskew a b y₁, (1 : ℝ) / p ≤
+      144 * exp (0.01 * Lambda13 (P.N : ℝ) + (5 - Lambda13 (P.N : ℝ))) := by
+    refine hsk.trans ?_
+    have h1 : 1 / (P.Sskew : ℝ) ^ 2 ≤ exp (5 - Lambda13 (P.N : ℝ)) := by
+      calc 1 / (P.Sskew : ℝ) ^ 2 ≤ 1 / exp ((P.Λ13h : ℝ) - 4) :=
+            one_div_le_one_div_of_le (exp_pos _) hSge
+        _ = exp (4 - (P.Λ13h : ℝ)) := by rw [one_div, ← Real.exp_neg]; congr 1; ring
+        _ ≤ exp (5 - Lambda13 (P.N : ℝ)) := Real.exp_le_exp.2 (by linarith)
+    have h2 : 144 * (log (P.N : ℝ) + 1) ^ 2 / (P.Sskew : ℝ) ^ 2 =
+        144 * (log (P.N : ℝ) + 1) ^ 2 * (1 / (P.Sskew : ℝ) ^ 2) := by ring
+    rw [h2, Real.exp_add]
+    have h3 : 144 * (log (P.N : ℝ) + 1) ^ 2 ≤ 144 * exp (0.01 * Lambda13 (P.N : ℝ)) :=
+      mul_le_mul_of_nonneg_left hp2 (by norm_num)
+    calc 144 * (log (P.N : ℝ) + 1) ^ 2 * (1 / (P.Sskew : ℝ) ^ 2)
+        ≤ 144 * exp (0.01 * Lambda13 (P.N : ℝ)) * exp (5 - Lambda13 (P.N : ℝ)) :=
+          mul_le_mul h3 h1 (by positivity) (by positivity)
+      _ = _ := by ring
+  -- conclusion
+  have e1 : exp (-0.94 * Lambda13 (P.N : ℝ)) / 2 ≥
+      11 * exp (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ))) := by
+    refine exp_helper ?_
+    have e : -0.94 * Lambda13 (P.N : ℝ) - (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ)))
+        = 15.57 * Lambda13 (P.N : ℝ) - 20 := by ring
+    rw [e]
+    have := Real.add_one_le_exp (15.57 * Lambda13 (P.N : ℝ) - 20)
+    linarith
+  have e2 : exp (-0.94 * Lambda13 (P.N : ℝ)) / 2 ≥
+      144 * exp (0.01 * Lambda13 (P.N : ℝ) + (5 - Lambda13 (P.N : ℝ))) := by
+    refine exp_helper ?_
+    have e : -0.94 * Lambda13 (P.N : ℝ) - (0.01 * Lambda13 (P.N : ℝ) + (5 - Lambda13 (P.N : ℝ)))
+        = 0.05 * Lambda13 (P.N : ℝ) - 5 := by ring
+    rw [e]
+    have := Real.add_one_le_exp (0.05 * Lambda13 (P.N : ℝ) - 5)
+    linarith
+  have hL13 : L13 P.N (-0.94) = exp (-0.94 * Lambda13 (P.N : ℝ)) := rfl
+  rw [hL13]
+  linarith
+
 /-- **L3.6(3), core**: the proof of L3.5(4)(b) with an excluded set `S` of primes `p ∈ (B, y₁]`
 (`paper.txt` proof of (3), Cases (A) and (B), final line): the average of `w̃` over the `t` with a
 prime of `S` dividing `z₀ + m_AP t` is at most
@@ -1475,7 +1991,20 @@ theorem lemma_3_6_3_recip (hC : ClassicalInputs) : EvParams fun P =>
       1 ≤ a → a ≤ P.N → 1 ≤ b → b ≤ P.N → Int.gcd a b = 1 → sqrt y₁ ≤ max a b →
       1 ≤ Yforb → (Yforb : ℝ) ≤ (P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J) →
       ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤ L13 P.N (-0.94) := by
-  sorry
+  have h1 := lemma_3_6_1 hC.largeSieve hC.pnt
+  have h2 : EvParams fun P : Params => LargeN P.N ∧
+      (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.01 * Lambda13 P.N) ∧
+      (log (P.N : ℝ) + 1) ^ 2 ≤ exp (0.01 * Lambda13 P.N) := by
+    apply EvParams.of_eventually
+    filter_upwards [eventually_LargeN, polylog_le_L13 1 3 (show (0 : ℝ) < 0.01 by norm_num),
+      polylog_le_L13 1 2 (show (0 : ℝ) < 0.01 by norm_num)] with N hL h3 h2 P hPN hP
+    subst hPN
+    rw [one_mul] at h3 h2
+    exact ⟨hL, h3, h2⟩
+  refine (h1.and h2).mono ?_
+  rintro P hP ⟨h361, hL, hp3, hp2⟩ hN y₁ u₀ a b Yforb hA ha1 haN hb1 hbN hab hsq hY1 hYN
+  obtain ⟨-, hQb, -⟩ := h361 hN
+  exact recip_main hP hL hp3 hp2 hQb hA ha1 haN hb1 hbN hab hsq hY1 hYN
 
 /-- `ν ≥ 0`. -/
 theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
