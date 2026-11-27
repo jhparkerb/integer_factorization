@@ -2058,7 +2058,7 @@ theorem condII_E3 {P : Params} {q rq : ℕ} (hq : q.Prime) (A : Finset (ℤ × �
       have hQ' : Q ∈ QQ := hQ
       have h1 := hQQbig Q hQ'
       have h2 := hQQle Q hQ'
-      exact Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨by omega, h2⟩)
+      exact Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨by show 1 ≤ ∏ p ∈ Q, p; omega, h2⟩)
     have hinj : Set.InjOn (fun Q : Finset ℕ => ∏ p ∈ Q, p) (QQ : Set (Finset ℕ)) := by
       intro Q₁ h₁ Q₂ h₂ heq
       have h₁' : Q₁ ∈ QQ := h₁
@@ -2261,6 +2261,7 @@ theorem AncestorData.Ranc_le (D : AncestorData) (N : ℕ)
   rw [Finset.card_univ, Fintype.card_fin, ← pow_mul] at this
   exact this
 
+set_option maxHeartbeats 1600000 in
 /-- Numerics of step (ii) (`paper.txt:2189–2195`), with `K_th = ⌊E_gcd / K₀⌋` and
 `W = ⌈(ln N)²⌉` (a bound for `ω(y*_t)`, `ω(R_anc)`): every one of the six exceptional sets is
 `≤ ½ e^{−39(ln ln N)²}|A₀|`. -/
@@ -2658,7 +2659,7 @@ theorem condII_fail_card_le : EvParams fun P =>
     -- `4 r² ≤ ln N`
     have h4 : 4 * (D.r : ℝ) ^ 2 ≤ log (P.N : ℝ) := by
       have hx : 0 < log (log (P.N : ℝ)) := by linarith
-      have h3 := Real.pow_div_factorial_le_exp hx.le 3
+      have h3 := Real.pow_div_factorial_le_exp _ hx.le 3
       rw [Real.exp_log (by linarith)] at h3
       have hr0 : (0 : ℝ) ≤ D.r := Nat.cast_nonneg _
       have hr2 : (D.r : ℝ) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := pow_le_pow_left₀ hr0 hr 2
@@ -2751,7 +2752,7 @@ theorem condII_fail_card_le : EvParams fun P =>
   -- `ystar`
   have e1y := condII_E1 hqp A hAsub (fun w => D.Δ' t w) H1 H3 (D.ystar t) P.K0 W hy0
     (by omega) hWy
-  have e2y := condII_E2 hqp A (fun w => D.Δ' t w) H2 H3 (D.ystar t) P.K0 P.eH0 hbigH
+  have e2y := condII_E2 (rq := D.rq) hqp A (fun w => D.Δ' t w) H2 H3 (D.ystar t) P.K0 P.eH0 hbigH
   have e3y := condII_E3 hqp A hAsub (fun w => D.Δ' t w) H1 H3 P.K0 Kth W hK3 hKth1 hW1
     ((Finset.range (P.K0 + 1)).filter fun p => p.Prime ∧ p ∣ D.ystar t)
     (fun p hp => (Finset.mem_filter.1 hp).2.1)
@@ -2760,7 +2761,7 @@ theorem condII_fail_card_le : EvParams fun P =>
   -- `Ranc`
   have e1r := condII_E1 hqp A hAsub (fun w => D.Δ' t w) H1 H3 D.Ranc P.K0 W hRanc0
     (by omega) hWR
-  have e2r := condII_E2 hqp A (fun w => D.Δ' t w) H2 H3 D.Ranc P.K0 P.eH0 hbigH
+  have e2r := condII_E2 (rq := D.rq) hqp A (fun w => D.Δ' t w) H2 H3 D.Ranc P.K0 P.eH0 hbigH
   have e3r := condII_E3 hqp A hAsub (fun w => D.Δ' t w) H1 H3 P.K0 Kth W hK3 hKth1 hW1
     ((Finset.range (P.K0 + 1)).filter fun p => p.Prime ∧ p ∣ D.Ranc)
     (fun p hp => (Finset.mem_filter.1 hp).2.1)
