@@ -2931,7 +2931,7 @@ theorem lemma_4_4_1_box_params : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
           nlinarith [mul_nonneg hW0pos.le this]
       _ = _ := by ring
   have k5 : exp (33 * C.P.llN ^ 2) ≤ (C.boxW0 D w₂ : ℝ) :=
-    le_trans (exp_le_exp.2 (by linarith [hll32, hLb0])) (hW0.trans' (exp_le_exp.2 (by linarith)))
+    (exp_le_exp.2 (by linarith [hll32, hLb0])).trans hW0
   have k6 : exp (-33 * C.P.llN ^ 2) * (C.P.W : ℝ) /
       (((C.P.d : ℝ) + 1) * C.P.Λ0 * (D.GL1 w₂ C.d : ℝ)) ≤ (C.boxW0 D w₂ : ℝ) := by
     have hfl := Nat.lt_floor_add_one (exp (-32 * C.P.llN ^ 2) * (C.P.W : ℝ) /
