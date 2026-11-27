@@ -6959,7 +6959,7 @@ theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     have h2 : exp 1 * exp (-Lambda13 (P.N : ℝ)) ≤ ε * L13 P.N (-0.17) := by
       unfold L13
       rw [hε, ← exp_add, ← exp_add]
-      exact exp_le_exp.2 (by nlinarith [hL.lamloglog, hL.loglog])
+      exact exp_le_exp.2 (by nlinarith [(show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog)])
     have h3 := mul_le_mul_of_nonneg_right h1 (exp_pos (-Lambda13 (P.N : ℝ))).le
     have h4 := mul_le_mul_of_nonneg_left hνlow hε0.le
     linarith
