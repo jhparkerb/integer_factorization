@@ -19,6 +19,14 @@ counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁
   pieces, each `≤ ¼e^{−27(ln ln N)²} ν(z₀)` after division by `D = (2R+1)(4u₀)! φ(m′)`.
 * `step_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
 
+Depth 2 (`step_prin`, `step_heavy_each`, `step_rest` are proved from sorried sub-steps):
+* `step_prin` from `prin_brun` (Lemma 3.3(1) on `J_P`), `prin_restore`, `prin_edge`
+  (Lemma 3.1(1)), `lemma_3_5_3_continuity` and `prin_numeric` (proved).
+* `step_heavy_each` from `Sχ_eq_tuples` (proved), `heavy_inner` (partial summation + Lemma 3.3(2))
+  and `heavy_sum`.
+* `step_rest` from `rest_mellin`, `rest_pointwise`, `rest_L2` (combined by the proved
+  `sum_tbound`) and `rest_numeric`.
+
 The assembly gives `|avgW − ν(z₀)| ≤ ¾ e^{−27(ln ln N)²} ν(z₀)`.
 -/
 
@@ -130,6 +138,260 @@ theorem cutoffPair_exists (δ₁ η₁ : ℝ) (hδ : δ₁ ∈ Set.Ioc 0 (1 / 2)
     (hη : η₁ ∈ Set.Ioc 0 (1 / 8)) : ∃ ψm ψp, CutoffPair δ₁ η₁ ψm ψp :=
   lemma_3_1 δ₁ η₁ hδ hη
 
+/-! ### Tuple form of `w′`, Dirichlet polynomials, and bounds used by the depth-2 steps -/
+
+open MeasureTheory
+
+/-- The tuples `(p₁,…,p_{4u₀−1}) ∈ P_{m}(y₁)^{4u₀−1}`. -/
+def redTuples (y₁ u₀ m : ℕ) : Finset (Fin (4 * u₀ - 1) → ℕ) :=
+  Fintype.piFinset fun _ => redPrimes y₁ m
+
+/-- `{m′₁ ∈ I′ : gcd(m′₁, m′) = 1}`. -/
+def redIntsCop (y₁ g m : ℕ) : Finset ℕ := (redInts y₁ g).filter fun k => Nat.Coprime k m
+
+/-- `A_{m′}(χ, it) = ∑_{m′₁ ∈ I′, (m′₁, m′) = 1} χ(m′₁) m′₁^{−it}`. -/
+noncomputable def Apoly (y₁ z₀ mAP : ℕ) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (t : ℝ) : ℂ :=
+  ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+    χ (k : ZMod (m' z₀ mAP)) * (k : ℂ) ^ (-(Complex.I * t))
+
+/-- `Q_{m′}(χ, it) = ∑_{p ∈ P_{m′}(y₁)} χ(p) p^{−it}` (so `C_{1,m′}(χ, it) = Q^{u₀}`). -/
+noncomputable def Qpoly (y₁ z₀ mAP : ℕ) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (t : ℝ) : ℂ :=
+  ∑ p ∈ redPrimes y₁ (m' z₀ mAP), χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^ (-(Complex.I * t))
+
+/-- `z^{2ℓ₀}` with `z = ⌈e^{40(ln ln N)²}⌉`, `ℓ₀ = ⌈35(ln ln N)²⌉` (`paper.txt:1706`). -/
+noncomputable def zc (P : Params) : ℝ :=
+  ((⌈exp (40 * P.llN ^ 2)⌉₊ : ℕ) : ℝ) ^ (2 * ⌈35 * P.llN ^ 2⌉₊)
+
+/-- The per-tuple bound of the heavy-character step (`paper.txt:1771–1777`), for a tuple with
+product `Pn` and a character of conductor `r`:
+`1_{Pn ≤ 4X₀/y₁} (9e^{−35(ln ln N)²} H/(g Pn) + 6 z^{2ℓ₀} √r ln r)`. -/
+noncomputable def heavyBound (P : Params) (y₁ z₀ R mAP r Pn : ℕ) : ℝ :=
+  if (Pn : ℝ) ≤ 4 * X0 z₀ R mAP / y₁ then
+    9 * exp (-35 * P.llN ^ 2) * H mAP R / (g z₀ mAP * Pn) + 6 * zc P * sqrt r * log r
+  else 0
+
+/-- `ν̄` summed only over the tuples `P_{m}(y₁)^{4u₀−1}` (the first display of the principal
+term, `paper.txt:1722`). -/
+noncomputable def nubarRed (X₀ H : ℝ) (y₁ u₀ m : ℕ) : ℝ :=
+  1 / ((4 * u₀).factorial * H) * ∑ p ∈ redTuples y₁ u₀ m,
+    max 0 (min (X₀ + H) (y₁ * (∏ i, p i : ℕ)) - max X₀ (y₁ * (∏ i, p i : ℕ) / 2)) /
+      ((∏ i, p i : ℕ) : ℝ)
+
+/-- `∫ ‖ψ̂(it)‖ dt`. -/
+noncomputable def mnorm (ψ : ℝ → ℝ) : ℝ :=
+  ∫ t : ℝ, ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖
+
+/-- `∫_{|t| > T} ‖ψ̂(it)‖ dt`. -/
+noncomputable def mtail (T : ℝ) (ψ : ℝ → ℝ) : ℝ :=
+  ∫ t in {t : ℝ | T < |t|}, ‖mellin (fun u => (ψ u : ℂ)) (Complex.I * t)‖
+
+/-- The bound `K` on `∑_{χ ∈ X₂} |A(χ,it)| |Q(χ,it)|^{4u₀−1}` for `|t| ≤ T_Mel`
+(`paper.txt:1851–1893`): `|A| ≤ y₁/g`, `|Q|^{u₀−1} ≤ |P|^{u₀−1}`, `|Q|^{u₀} ≤ 2θ_ls |P|^{u₀}`,
+and the `L²` bound `∑_χ |Q|^{2u₀} ≤ φ(m′) · 2(3u₀ ln y₁)^{u₀} |P|^{2u₀}/m′`. -/
+noncomputable def restK (P : Params) (y₁ u₀ z₀ mAP : ℕ) : ℝ :=
+  ((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) *
+    (2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀) *
+    (Nat.totient (m' z₀ mAP) *
+      (2 * (3 * u₀ * log y₁) ^ u₀ * ((dyadicPrimes y₁).card : ℝ) ^ (2 * u₀) / m' z₀ mAP))
+
+theorem m'_pos {z₀ mAP : ℕ} (hm : 0 < mAP) : 0 < m' z₀ mAP :=
+  Nat.div_pos (Nat.gcd_le_right _ hm) (Nat.gcd_pos_of_pos_right _ hm)
+
+theorem D_pos (u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) : 0 < D u₀ z₀ R mAP := by
+  unfold D F
+  have : (0 : ℝ) < Nat.totient (m' z₀ mAP) := by exact_mod_cast Nat.totient_pos.2 (m'_pos hm)
+  exact mul_pos (by positivity) this
+
+/-- Both `ψ±` vanish above `2` (`δ₁ ≤ 1/2`). -/
+theorem cutoff_supp {δ₁ η₁ : ℝ} {ψm ψp : ℝ → ℝ} (hδ : δ₁ ≤ 1 / 2)
+    (h : CutoffPair δ₁ η₁ ψm ψp) {ψ : ℝ → ℝ} (hψ : ψ = ψm ∨ ψ = ψp) :
+    ∀ u, 0 < u → ψ u ≠ 0 → u ≤ 2 := by
+  obtain ⟨-, -, -, hm, hp, hsub, -⟩ := h
+  intro u hu hne
+  rcases hψ with h1 | h1
+  · rw [h1] at hne
+    have := (hm u hu hne).2
+    linarith
+  · rw [h1] at hne
+    exact (hsub (hp u hu hne)).2
+
+theorem norm_natCast_cpow_imag (n : ℕ) (hn : 0 < n) (t : ℝ) :
+    ‖(n : ℂ) ^ (-(Complex.I * t))‖ = 1 := by
+  rw [Complex.norm_natCast_cpow_of_pos hn]
+  simp
+
+theorem norm_Qpoly_le (y₁ z₀ mAP : ℕ) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (t : ℝ) :
+    ‖Qpoly y₁ z₀ mAP χ t‖ ≤ ((dyadicPrimes y₁).card : ℝ) := by
+  unfold Qpoly
+  calc _ ≤ ∑ p ∈ redPrimes y₁ (m' z₀ mAP),
+        ‖χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^ (-(Complex.I * t))‖ := norm_sum_le _ _
+    _ ≤ ∑ _p ∈ redPrimes y₁ (m' z₀ mAP), (1 : ℝ) := Finset.sum_le_sum fun p hp => by
+        have hp0 : 0 < p :=
+          (Weight.mem_primes.1 (Finset.mem_filter.1 hp).1).1.pos
+        rw [norm_mul, norm_natCast_cpow_imag p hp0 t, mul_one]
+        exact DirichletCharacter.norm_le_one _ _
+    _ = ((redPrimes y₁ (m' z₀ mAP)).card : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    _ ≤ _ := by
+        exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+
+theorem norm_Apoly_le (y₁ z₀ mAP : ℕ) (hg : 0 < g z₀ mAP) (χ : DirichletCharacter ℂ (m' z₀ mAP))
+    (t : ℝ) : ‖Apoly y₁ z₀ mAP χ t‖ ≤ (y₁ : ℝ) / g z₀ mAP := by
+  unfold Apoly
+  have hsub : redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP) ⊆ Finset.Icc 1 (y₁ / g z₀ mAP) := by
+    intro k hk
+    simp only [redIntsCop, redInts, Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+    obtain ⟨⟨⟨hk1, -⟩, -, hk3⟩, -⟩ := hk
+    exact ⟨hk1, (Nat.le_div_iff_mul_le hg).2 (by rw [mul_comm]; exact hk3)⟩
+  calc _ ≤ ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        ‖χ (k : ZMod (m' z₀ mAP)) * (k : ℂ) ^ (-(Complex.I * t))‖ := norm_sum_le _ _
+    _ ≤ ∑ _k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), (1 : ℝ) := Finset.sum_le_sum fun k hk => by
+        have hk0 : 0 < k := (Finset.mem_Icc.1 (hsub hk)).1
+        rw [norm_mul, norm_natCast_cpow_imag k hk0 t, mul_one]
+        exact DirichletCharacter.norm_le_one _ _
+    _ = ((redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP)).card : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    _ ≤ ((y₁ / g z₀ mAP : ℕ) : ℝ) := by
+        have h1 : (redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP)).card ≤ y₁ / g z₀ mAP := by
+          calc _ ≤ (Finset.Icc 1 (y₁ / g z₀ mAP)).card := Finset.card_le_card hsub
+            _ = y₁ / g z₀ mAP := by simp
+        exact_mod_cast h1
+    _ ≤ _ := Nat.cast_div_le
+
+/-- Pointwise-in-`t` combination (`paper.txt:1884–1893`): `|A| ≤ y₁/g`, `|Q| ≤ |P|`,
+`|Q|^{u₀} ≤ B` on `X` and `∑_X |Q|^{2u₀} ≤ L` give the bound `K` for `∑_X |A||Q|^{4u₀−1}`. -/
+theorem sum_tbound {y₁ u₀ z₀ mAP : ℕ} (hu : 1 ≤ u₀) (hg : 0 < g z₀ mAP)
+    (X : Finset (DirichletCharacter ℂ (m' z₀ mAP))) (t B : ℝ) (hB : 0 ≤ B)
+    (hQ : ∀ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ B) (L : ℝ)
+    (hL : ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤ L) :
+    ∑ χ ∈ X, ‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) ≤
+      ((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B * L := by
+  have hα0 : 0 ≤ (y₁ : ℝ) / g z₀ mAP := by positivity
+  have hπ0 : 0 ≤ ((dyadicPrimes y₁).card : ℝ) := by positivity
+  have hterm : ∀ χ ∈ X, ‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) ≤
+      (((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B) *
+        ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) := by
+    intro χ hχ
+    have hq0 : 0 ≤ ‖Qpoly y₁ z₀ mAP χ t‖ := norm_nonneg _
+    have hqπ : ‖Qpoly y₁ z₀ mAP χ t‖ ≤ ((dyadicPrimes y₁).card : ℝ) :=
+      norm_Qpoly_le y₁ z₀ mAP χ t
+    have hpow : ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) =
+        ‖Qpoly y₁ z₀ mAP χ t‖ ^ (u₀ - 1) * ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ *
+          ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) := by
+      rw [← pow_add, ← pow_add]; congr 1; omega
+    rw [hpow]
+    have h1 : ‖Qpoly y₁ z₀ mAP χ t‖ ^ (u₀ - 1) ≤ ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) :=
+      pow_le_pow_left₀ hq0 hqπ _
+    have h3 : ‖Qpoly y₁ z₀ mAP χ t‖ ^ (u₀ - 1) * ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤
+        ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B :=
+      mul_le_mul h1 (hQ χ hχ) (pow_nonneg hq0 _) (pow_nonneg hπ0 _)
+    have h5 : ‖Qpoly y₁ z₀ mAP χ t‖ ^ (u₀ - 1) * ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ *
+          ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤
+        ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) :=
+      mul_le_mul_of_nonneg_right h3 (pow_nonneg hq0 _)
+    calc ‖Apoly y₁ z₀ mAP χ t‖ * (‖Qpoly y₁ z₀ mAP χ t‖ ^ (u₀ - 1) *
+            ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀))
+        ≤ ((y₁ : ℝ) / g z₀ mAP) * (((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B *
+            ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀)) :=
+          mul_le_mul (norm_Apoly_le y₁ z₀ mAP hg χ t) h5
+            (mul_nonneg (mul_nonneg (pow_nonneg hq0 _) (pow_nonneg hq0 _)) (pow_nonneg hq0 _))
+            hα0
+      _ = _ := by ring
+  calc _ ≤ ∑ χ ∈ X, (((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B) *
+          ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) := Finset.sum_le_sum hterm
+    _ = (((y₁ : ℝ) / g z₀ mAP) * ((dyadicPrimes y₁).card : ℝ) ^ (u₀ - 1) * B) *
+          ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) := by rw [← Finset.mul_sum]
+    _ ≤ _ := mul_le_mul_of_nonneg_left hL
+          (mul_nonneg (mul_nonneg hα0 (pow_nonneg hπ0 _)) hB)
+
+/-- **`S^ψ(χ)` as a sum over prime tuples** (`paper.txt:1662–1680`): unfolding `w′` as the number
+of representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}`, for `ψ` supported on `(0, 2]`. -/
+theorem Sχ_eq_tuples (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP)
+    (hXz : X0 z₀ R mAP ≤ z₀) (χ : DirichletCharacter ℂ (m' z₀ mAP)) (ψ : ℝ → ℝ)
+    (hψ : ∀ u, 0 < u → ψ u ≠ 0 → u ≤ 2) :
+    Sχ y₁ u₀ z₀ R mAP χ ψ =
+      ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP), ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ) := by
+  classical
+  have hG : 0 < g z₀ mAP := Nat.gcd_pos_of_pos_right _ hm
+  obtain ⟨Fx, hF⟩ : ∃ Fx : ℕ × (Fin (4 * u₀ - 1) → ℕ) → ℂ, ∀ x, Fx x =
+      χ ((x.1 * ∏ i, x.2 i : ℕ) : ZMod (m' z₀ mAP)) *
+        (ψ (g z₀ mAP * ((x.1 * ∏ i, x.2 i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ) := ⟨_, fun _ => rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : Finset (ℕ × (Fin (4 * u₀ - 1) → ℕ)), T =
+      (redInts y₁ (g z₀ mAP) ×ˢ redTuples y₁ u₀ (m' z₀ mAP)).filter
+        fun x => Nat.Coprime x.1 (m' z₀ mAP) := ⟨_, rfl⟩
+  -- the right side is `∑ x ∈ T, Fx x`
+  have hR : (∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+      ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ)) = ∑ x ∈ T, Fx x := by
+    rw [hT, Finset.sum_filter, Finset.sum_product_right]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [redIntsCop, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    by_cases hk : Nat.Coprime k (m' z₀ mAP)
+    · simp [hk, hF]
+    · simp [hk]
+  -- each term of the left side is the sum over its fibre
+  have hfib : ∀ n ∈ win z₀, (w' y₁ u₀ z₀ mAP n : ℂ) * χ (n : ZMod (m' z₀ mAP)) *
+      (ψ (g z₀ mAP * n / X0 z₀ R mAP) : ℂ) =
+        ∑ x ∈ T.filter (fun x => x.1 * ∏ i, x.2 i = n), Fx x := by
+    intro n _
+    have hcard : redReps y₁ u₀ (g z₀ mAP) (m' z₀ mAP) n =
+        T.filter (fun x => x.1 * ∏ i, x.2 i = n) := by
+      rw [hT, Finset.filter_filter]; rfl
+    have hc : ∀ x ∈ T.filter (fun x => x.1 * ∏ i, x.2 i = n),
+        Fx x = χ (n : ZMod (m' z₀ mAP)) * (ψ (g z₀ mAP * n / X0 z₀ R mAP) : ℂ) := by
+      intro x hx
+      have h : x.1 * ∏ i, x.2 i = n := (Finset.mem_filter.1 hx).2
+      rw [hF, h]
+    rw [Finset.sum_congr rfl hc, Finset.sum_const, nsmul_eq_mul, ← hcard]
+    unfold w'
+    push_cast
+    ring
+  obtain ⟨s, hs⟩ : ∃ s : Finset (ℕ × (Fin (4 * u₀ - 1) → ℕ)),
+      s = T.filter (fun x => (x.1 * ∏ i, x.2 i) ∈ win z₀) := ⟨_, rfl⟩
+  have h3 : ∑ n ∈ win z₀, ∑ x ∈ T.filter (fun x => x.1 * ∏ i, x.2 i = n), Fx x =
+      ∑ x ∈ s, Fx x := by
+    rw [← Finset.sum_fiberwise_of_maps_to (s := s) (t := win z₀)
+      (g := fun x => x.1 * ∏ i, x.2 i)
+      (fun x hx => by rw [hs] at hx; exact (Finset.mem_filter.1 hx).2) Fx]
+    refine Finset.sum_congr rfl fun n hn => Finset.sum_congr ?_ fun _ _ => rfl
+    ext x
+    simp only [hs, Finset.mem_filter]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨⟨h1, by rw [h2]; exact hn⟩, h2⟩
+    · rintro ⟨⟨h1, _⟩, h2⟩
+      exact ⟨h1, h2⟩
+  have h4 : ∑ x ∈ s, Fx x = ∑ x ∈ T, Fx x := by
+    rw [hs]
+    refine Finset.sum_filter_of_ne fun x hx hne => ?_
+    rw [hF] at hne
+    have hψne := Complex.ofReal_ne_zero.1 (right_ne_zero_of_mul hne)
+    have hx' : x ∈ T := hx
+    rw [hT, Finset.mem_filter, Finset.mem_product] at hx'
+    obtain ⟨⟨hk, hp⟩, -⟩ := hx'
+    have hk1 : 1 ≤ x.1 := (Finset.mem_Icc.1 (Finset.mem_filter.1 hk).1).1
+    have hpr : ∀ i, (x.2 i).Prime := fun i =>
+      (Weight.mem_primes.1 (Finset.mem_filter.1 (Fintype.mem_piFinset.1 hp i)).1).1
+    have hprod : 0 < ∏ i, x.2 i := Finset.prod_pos fun i _ => (hpr i).pos
+    have hpos : 0 < x.1 * ∏ i, x.2 i := Nat.mul_pos hk1 hprod
+    have hg' : (0 : ℝ) < g z₀ mAP := by exact_mod_cast hG
+    have hn' : (0 : ℝ) < ((x.1 * ∏ i, x.2 i : ℕ) : ℝ) := by exact_mod_cast hpos
+    have hle := hψ _ (div_pos (mul_pos hg' hn') hX) hψne
+    rw [div_le_iff₀ hX] at hle
+    have hg1 : (1 : ℝ) ≤ g z₀ mAP := by exact_mod_cast hG
+    have hn_le : ((x.1 * ∏ i, x.2 i : ℕ) : ℝ) ≤ 2 * z₀ := by
+      have := mul_le_mul_of_nonneg_right hg1 (Nat.cast_nonneg (α := ℝ) (x.1 * ∏ i, x.2 i))
+      linarith
+    have hn_le' : x.1 * ∏ i, x.2 i ≤ 2 * z₀ := by exact_mod_cast hn_le
+    exact Finset.mem_Icc.2 ⟨hpos, hn_le'⟩
+  rw [hR]
+  unfold Sχ
+  rw [Finset.sum_congr rfl hfib, h3, h4]
+
 end AP4a
 
 open AP4a
@@ -139,7 +401,14 @@ def AP4aHyp (P : Params) (y₁ u₀ z₀ R mAP : ℕ) : Prop :=
   AP4Hyp P y₁ u₀ z₀ mAP ∧ mAP ≤ QAP y₁ u₀ ∧ (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) ∧
     X0 z₀ R mAP * L13 P.N (-1 / 5) ≤ H mAP R ∧ H mAP R ≤ X0 z₀ R mAP * exp (-29 * P.llN ^ 2)
 
-theorem changeLevel_eq_of_sigma_eq {R : Type*} [CommMonoidWithZero R] {n a b : ℕ} (ha : a ∣ n)
+theorem AP4aHyp.one_le_u₀ {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (h : AP4aHyp P y₁ u₀ z₀ R mAP) :
+    1 ≤ u₀ := by
+  obtain ⟨⟨⟨-, -, hu, -, -, -⟩, -, -, -⟩, -, -, -, -⟩ := h
+  have : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu
+  have h1 : (1 : ℝ) ≤ u₀ := by linarith
+  exact_mod_cast h1
+
+theorem changeLevel_eq_of_sigma_eq{R : Type*} [CommMonoidWithZero R] {n a b : ℕ} (ha : a ∣ n)
     (hb : b ∣ n) (ψ : DirichletCharacter R a) (ψ' : DirichletCharacter R b)
     (h : (⟨a, ψ⟩ : Σ r : ℕ, DirichletCharacter R r) = ⟨b, ψ'⟩) :
     DirichletCharacter.changeLevel ha ψ = DirichletCharacter.changeLevel hb ψ' := by
@@ -468,6 +737,68 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
     rw [← this, Int.toNat_natCast]
 
 
+/-- **L3.5(4a) step (principal term, Brun part)** (`paper.txt:1714–1735`): for the indicator
+`1_{[1,1+δ₁]}` (so `M_prin = ∑_{X₀ ≤ g n′ ≤ X₀+H} w′(n′)`), Lemma 3.3(1) on each `J_P`, the
+`φ(m′)` cancellation `(g m′)^{-1} = 2R/H`, `φ(m′) ≤ 3 ln N`, `y₁ H ≤ y₁^{-0.68} …` and the
+count of `P` with `J_P ≠ ∅` give
+`|M_prin/D − (2R/(2R+1)) ν̄_{m′}(X₀, H)| ≤ e^{−34(ln ln N)²} ν(z₀)`
+(`ν̄_{m′}` = `nubarRed`, the sum over `P_{m′}(y₁)^{4u₀−1}`). -/
+theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      |Mψ y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) / D u₀ z₀ R mAP -
+          (2 * (R : ℝ) / (2 * R + 1)) *
+            nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP)| ≤
+        exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  sorry
+
+/-- **L3.5(4a) step (principal term, restoring tuples)** (`paper.txt:1736–1741`): `2R/(2R+1) =
+1 − O(y₁^{-20})`, and restoring the tuples with some `pᵢ ∣ m′` adds at most
+`(4u₀−1) 2^{ω(m′)} y₁^{-1} Z_P^{4u₀−2}/(4u₀)! ≪ y₁^{-1/2} ν(z₀)` (part (3)). -/
+theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      |(2 * (R : ℝ) / (2 * R + 1)) * nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) -
+          nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀| ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  sorry
+
+/-- **L3.5(4a) step (principal term, edges)** (`paper.txt:1744–1752`): Lemma 3.1(1) bounds
+`|M±_prin − M_prin|` by the sum of `w′(n′)` over two intervals `g n′ ∈ [X₀ e^{−η₁δ₁}, X₀ e^{η₁δ₁}]`,
+`[(X₀+H)e^{−η₁δ₁}, (X₀+H)e^{η₁δ₁}]` of length `≤ 6η₁H`; Lemma 3.3(1) as above gives
+`≤ (240 √u₀ η₁ + O(y₁^{-0.65})) ν(z₀) ≤ e^{−29(ln ln N)²} ν(z₀)` after division by `D`. -/
+theorem lemma_3_5_4a_step_prin_edge (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+      CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
+        |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP -
+            Mψ y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) / D u₀ z₀ R mAP| ≤
+          exp (-29 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  sorry
+
+/-- **L3.5(4a) step (principal term, numerics)**: the four errors add up to `¼e^{−27(ln ln N)²}`. -/
+theorem lemma_3_5_4a_step_prin_numeric : EvParams fun P =>
+    exp (-29 * P.llN ^ 2) + 2 * exp (-34 * P.llN ^ 2) + exp (-28 * P.llN ^ 2) ≤
+      (1 / 4) * exp (-27 * P.llN ^ 2) := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_loglog_ge 4] with N h P hPN _
+  subst hPN; unfold Params.llN
+  set x := log (log (P.N : ℝ))
+  have hy : 16 ≤ x ^ 2 := by nlinarith
+  set y := x ^ 2
+  have h17 : (17 : ℝ) ≤ exp y := by linarith [add_one_le_exp y]
+  have he : exp (-y) ≤ 1 / 17 := by
+    rw [exp_neg]
+    calc (exp y)⁻¹ ≤ (17 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h17
+      _ = 1 / 17 := by norm_num
+  have hB : ∀ c : ℝ, 28 ≤ c → exp (-c * y) ≤ exp (-27 * y) * (1 / 17) := fun c hc => by
+    have h1 : exp (-c * y) = exp (-27 * y) * exp (-((c - 27) * y)) := by
+      rw [← exp_add]; congr 1; ring
+    rw [h1]
+    refine mul_le_mul_of_nonneg_left (le_trans (exp_le_exp.2 ?_) he) (exp_pos _).le
+    nlinarith [mul_nonneg (sub_nonneg.2 hc) (by linarith : (0 : ℝ) ≤ y)]
+  have h29 := hB 29 (by norm_num)
+  have h34 := hB 34 (by norm_num)
+  have h28 := hB 28 (by norm_num)
+  have := exp_pos (-27 * y)
+  linarith
+
 /-- **L3.5(4a) step (principal term)** (`paper.txt:1714–1756`): Lemma 3.3(1) on each
 `J_P`, the `φ(m′)` cancellation, restoring tuples with `pᵢ ∣ m′`, part (3) (`ν̄ ≈ ν`) and
 Lemma 3.1(1) for `ψ± − 1` give
@@ -477,6 +808,64 @@ theorem lemma_3_5_4a_step_prin (hC : ClassicalInputs) : EvParams fun P =>
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP - nu z₀ y₁ u₀| ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
+  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_continuity hC.pnt)).and
+    (((lemma_3_5_4a_step_prin_brun hC).and (lemma_3_5_4a_step_prin_restore hC)).and
+      ((lemma_3_5_4a_step_prin_edge hC).and lemma_3_5_4a_step_prin_numeric))).mono
+    fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
+  obtain ⟨⟨hpar, hcont⟩, ⟨hbrun, hrest⟩, hedge, hnum⟩ := h
+  obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hlo := hA.2.2.2.1
+  have hhi := hA.2.2.2.2
+  have hmR : (0 : ℝ) ≤ mAP * R := by positivity
+  have hXz : X0 z₀ R mAP ≤ z₀ := by unfold X0; linarith
+  have hz0 : (0 : ℝ) < z₀ := lt_of_lt_of_le hX hXz
+  have he0 : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
+  have hHpos : 0 < H mAP R := lt_of_lt_of_le (mul_pos hX (exp_pos _)) hlo
+  have hXe : X0 z₀ R mAP * exp (-29 * P.llN ^ 2) ≤ z₀ * exp (-29 * P.llN ^ 2) :=
+    mul_le_mul_of_nonneg_right hXz he0.le
+  have hH2 : H mAP R = 2 * (mAP * R) := by unfold H; ring
+  have hc := (hcont y₁ u₀ hA.1.1 (z₀ : ℝ) hz0 hA.1.2.2.2 (X0 z₀ R mAP) (H mAP R)
+    (by
+      rw [abs_le]
+      unfold X0 at hXe hhi ⊢
+      constructor <;> nlinarith [mul_nonneg he0.le hz0.le])
+    hHpos (by linarith)).2
+  have hν0 : 0 ≤ nu z₀ y₁ u₀ := nu_nonneg _ _ _
+  have h1 := abs_le.1 (hedge y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ)
+  have h2 := abs_le.1 (hbrun y₁ u₀ z₀ R mAP hA)
+  have h3 := abs_le.1 (hrest y₁ u₀ z₀ R mAP hA)
+  have h4 := abs_le.1 hc
+  have hn := mul_le_mul_of_nonneg_right hnum hν0
+  rw [abs_le]
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2]
+
+/-- **L3.5(4a) step (one heavy character, one tuple)** (`paper.txt:1757–1775`): for `χ ∈ X₁`
+induced by `χ*` mod `r` (`2 ≤ r ≤ y₁^{3/5}`, `r ∣ m′`) and a fixed tuple `p ∈ P_{m′}(y₁)^{4u₀−1}`
+with product `P`, the inner sum `∑_{m′₁ ∈ I′, (m′₁,m′)=1} χ*(m′₁) ψ±(g P m′₁/X₀)` is supported on an
+interval of length `≤ 2H/(gP)` and nonempty only for `P ≤ 4X₀/y₁`; Riemann–Stieltjes partial
+summation (`∫ |f_P′| ≤ ∫ |ψ±′| = 2`, Lemma 3.1(1)) and Lemma 3.3(2) with
+`z = ⌈e^{40(ln ln N)²}⌉`, `ℓ₀ = ⌈35(ln ln N)²⌉` bound it by `3 sup|A| ≤ heavyBound`. -/
+theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+      CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
+        ∀ χ ∈ X1 P.N y₁ z₀ mAP, ∀ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+          ‖∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), χ (k : ZMod (m' z₀ mAP)) *
+              (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ)‖ ≤
+            heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i) := by
+  sorry
+
+/-- **L3.5(4a) step (one heavy character, sum over tuples)** (`paper.txt:1775–1781`): summing
+`heavyBound` over `p ∈ P_{m′}(y₁)^{4u₀−1}` and dividing by `D = (2R+1)(4u₀)! φ(m′)`, with
+`H/(g(2R+1)) ≤ m′`, `m′/φ(m′) ≤ 3 ln N`, `∑_p 1/P ≤ Z_P^{4u₀−1} ≤ 10√u₀ (4u₀)! ν(z₀)` (part (3)),
+`|P(y₁)|^{4u₀−1} y₁/(X₀ (4u₀)! ν) ≤ L_N(1/3, 0.005)` and
+`z^{2ℓ₀} √r ln r · g X₀/(y₁ H) ≤ y₁^{−0.37}` (`r ≤ y₁^{3/5}`, `g ≤ y₁^{3/10}`), gives `≤
+e^{−34(ln ln N)²} ν(z₀)`. -/
+theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      ∀ χ ∈ X1 P.N y₁ z₀ mAP,
+        (∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
+            heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i)) / D u₀ z₀ R mAP ≤
+          exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   sorry
 
 /-- **L3.5(4a) step (one heavy character)** (`paper.txt:1757–1781`): for `χ ∈ X₁`, partial
@@ -487,7 +876,39 @@ theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ∀ χ ∈ X1 P.N y₁ z₀ mAP,
           ‖Sχ y₁ u₀ z₀ R mAP χ ψ‖ / D u₀ z₀ R mAP ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  sorry
+  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_4a_step_heavy_inner hC)).and
+    (lemma_3_5_4a_step_heavy_sum hC)).mono
+    fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ χ hχ => ?_
+  obtain ⟨⟨hpar, hin⟩, hsum⟩ := h
+  obtain ⟨hm, hX, ⟨-, hδ⟩, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hmR : (0 : ℝ) ≤ mAP * R := by positivity
+  have hXz : X0 z₀ R mAP ≤ z₀ := by unfold X0; linarith
+  have hS := Sχ_eq_tuples y₁ u₀ z₀ R mAP hm hX hXz χ ψ (cutoff_supp hδ hψ hψψ)
+  have hD0 := D_pos u₀ z₀ R mAP hm
+  have hnorm : ‖Sχ y₁ u₀ z₀ R mAP χ ψ‖ ≤
+      ∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP), heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i) := by
+    rw [hS]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun p hp => ?_)
+    have hfac : ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP),
+        χ ((k * ∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ) =
+        χ ((∏ i, p i : ℕ) : ZMod (m' z₀ mAP)) *
+          ∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), χ (k : ZMod (m' z₀ mAP)) *
+            (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      simp only [Nat.cast_mul, MulChar.map_mul]
+      ring
+    rw [hfac, norm_mul]
+    calc _ ≤ 1 * ‖∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), χ (k : ZMod (m' z₀ mAP)) *
+            (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ)‖ :=
+          mul_le_mul_of_nonneg_right (DirichletCharacter.norm_le_one _ _) (norm_nonneg _)
+      _ ≤ _ := by
+          rw [one_mul]
+          exact hin y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ χ hχ p hp
+  have hs := hsum y₁ u₀ z₀ R mAP hA χ hχ
+  rw [div_le_iff₀ hD0] at hs ⊢
+  exact hnorm.trans hs
 
 /-- **L3.5(4a) step (number of heavy characters)** (`paper.txt:1706–1708`): `|X₁| ≤ (ln N)^83`
 by part (2) (a character mod `m′` is determined by its primitive character). -/
@@ -507,6 +928,65 @@ theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
   exact_mod_cast this
 
 
+/-- **L3.5(4a) step (remaining characters, Mellin inversion)** (`paper.txt:1783–1802`): Lemma 3.1(2)
+(Mellin inversion, `S±(χ) = (1/2π)∫ ψ̂±(it) (X₀/g)^{it} A(χ,it) Q(χ,it)^{4u₀−1} dt`, the
+Dirichlet series being a finite sum), the bound `|ψ̂±(it)(X₀/g)^{it}| = |ψ̂±(it)|`, and the
+trivial bounds `|A| ≤ y₁/g`, `|Q| ≤ |P(y₁)|` on the tail `|t| > T_Mel`, give: if `K` bounds
+`∑_{χ ∈ X₂} |A||Q|^{4u₀−1}` on `|t| ≤ T_Mel`, then
+`|∑_{χ ∈ X₂} χ̄(z₀′) S±(χ)| ≤ (2π)^{−1} ‖ψ̂‖₁ K + (2π)^{−1} |X₂| (y₁/g) |P(y₁)|^{4u₀−1} ∫_{|t|>T_Mel} |ψ̂|`. -/
+theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+      CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
+        ∀ K : ℝ, (∀ t : ℝ, |t| ≤ TMel P.N →
+            ∑ χ ∈ X2 P.N y₁ z₀ mAP,
+              ‖Apoly y₁ z₀ mAP χ t‖ * ‖Qpoly y₁ z₀ mAP χ t‖ ^ (4 * u₀ - 1) ≤ K) →
+          ‖charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ‖ ≤
+            (1 / (2 * π)) * mnorm ψ * K +
+              (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
+                ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ := by
+  sorry
+
+/-- **L3.5(4a) step (remaining characters, pointwise bound)** (`paper.txt:1840–1853`): for `χ ∈ X₂`
+induced by `χ*` mod `r` (`r ∣ m′ ∣ m_AP`, so `r ≤ Q_AP`) and `|t| ≤ T_Mel`: if `r ≤ y₁^{3/5}` then
+`χ* ∉ X_heavy(y₁)` gives `|P_{y₁}(χ*,it)| ≤ (ln N)^{−20}|P(y₁)|`; if `r > y₁^{3/5}` then
+`r ∉ F_bad` gives `|P_{y₁}(χ*,it)|^{u₀} ≤ θ_ls |P(y₁)|^{u₀}`; removing the `≤ 2 ln N` primes `p ∣ m′`
+gives `|Q(χ,it)|^{u₀} ≤ (11/10)θ_ls |P(y₁)|^{u₀}` (we state the constant `2`). -/
+theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      ∀ χ ∈ X2 P.N y₁ z₀ mAP, ∀ t : ℝ, |t| ≤ TMel P.N →
+        ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
+  sorry
+
+/-- **L3.5(4a) step (remaining characters, `L²` count)** (`paper.txt:1855–1880`): orthogonality
+`φ(m′)^{-1}∑_χ |Q(χ,it)|^{2u₀} ≤ ∑_{n₁} c₁(n₁) ∑_{n₂ ≡ n₁ (m′)} c₁(n₂)`, and for fixed `n₁` and
+`(p_{k+1},…,p_{u₀})` the prefix `p₁⋯p_k ≤ y₁^k` lies in one residue class mod `m′`
+(`k = ⌈ln m′/ln(y₁/2)⌉ ≤ u₀`, `m′ < y₁^{u₀/2}`), at most `2y₁^k/m′` integers with `≤ k!`
+representations each: `∑_{χ ∈ X} |Q(χ,it)|^{2u₀} ≤ φ(m′) · 2(3u₀ ln y₁)^{u₀}|P(y₁)|^{2u₀}/m′`
+for any set `X` of characters mod `m′`. -/
+theorem lemma_3_5_4a_step_rest_L2 : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+      ∀ (X : Finset (DirichletCharacter ℂ (m' z₀ mAP))) (t : ℝ),
+        ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤
+          Nat.totient (m' z₀ mAP) *
+            (2 * (3 * u₀ * log y₁) ^ u₀ * ((dyadicPrimes y₁).card : ℝ) ^ (2 * u₀) / m' z₀ mAP) := by
+  sorry
+
+/-- **L3.5(4a) step (remaining characters, numerics)** (`paper.txt:1810–1836`, `1893–1899`):
+with `‖ψ̂±‖₁ ≤ 120 + 4 ln(1/η₁) ≤ 130(ln ln N)²` and the tail bound of Lemma 3.1(2)
+(`T_Mel ≥ 2000/σ`, `σ = η₁δ₁/2 ≥ L_N(1/3,−0.21)`, `exp(−√(σT_Mel)/10) ≪ N^{−100}`), the bound
+`y₁|P(y₁)|^{4u₀−1}/(X₀(4u₀)! ν(z₀)) ≤ L_N(1/3, 0.005)` from part (3), `δ₁ ≥ L_N(1/3,−1/5)`,
+`θ_ls = L_N(1/3,−3/5)`, `(3u₀ ln y₁)^{u₀} ≤ L_N(1/3, 0.25)`, `φ(m′) ≤ m′`,
+`(2R+1) ≥ H/(g m′)`: the two terms of `step_rest_mellin` with `K = restK` are at most
+`¼e^{−27(ln ln N)²} ν(z₀) D` (the first is `≤ L_N(1/3,−0.14) ν D`, the tail `≤ N^{−50} ν D`). -/
+theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+      CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
+        (1 / (2 * π)) * mnorm ψ * restK P y₁ u₀ z₀ mAP +
+            (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
+              ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ ≤
+          (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ * D u₀ z₀ R mAP := by
+  sorry
+
 /-- **L3.5(4a) step (remaining characters)** (`paper.txt:1783–1844`): Mellin inversion
 (Lemma 3.1(2)), the tail `|t| > T_Mel`, the pointwise bound `|C₁,m′(χ, it)| ≤ θ_ls|P(y₁)|^{u₀}`
 (off `X_heavy` and `F_bad`), the `L²` count of `k`-fold prime products in a residue class, and
@@ -517,7 +997,23 @@ theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ‖charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ‖ / D u₀ z₀ R mAP ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  sorry
+  refine ((lemma_3_5_4a_step_params.and lemma_3_5_4a_step_rest_mellin).and
+    ((lemma_3_5_4a_step_rest_pointwise hC).and (lemma_3_5_4a_step_rest_L2.and
+      (lemma_3_5_4a_step_rest_numeric hC)))).mono
+    fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
+  obtain ⟨⟨hpar, hmel⟩, hpt, hL2, hnum⟩ := h
+  obtain ⟨hm, -, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
+  have hg : 0 < g z₀ mAP := Nat.gcd_pos_of_pos_right _ hm
+  have hu := hA.one_le_u₀
+  have hB : 0 ≤ 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
+    unfold θls L13; positivity
+  have hK := hmel y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ (restK P y₁ u₀ z₀ mAP) (fun t ht => by
+    unfold restK
+    exact sum_tbound hu hg (X2 P.N y₁ z₀ mAP) t _ hB
+      (fun χ hχ => hpt y₁ u₀ z₀ R mAP hA χ hχ t ht) _
+      (hL2 y₁ u₀ z₀ R mAP hA _ t))
+  rw [div_le_iff₀ (D_pos u₀ z₀ R mAP hm)]
+  exact hK.trans (hnum y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ)
 
 /-- **L3.5(4a) step (numerics)** (`paper.txt:1781`): `(ln N)^83 e^{−34(ln ln N)²} ≤
 ¼e^{−27(ln ln N)²}`. -/
