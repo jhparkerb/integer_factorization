@@ -419,3 +419,85 @@ procedures). `factorProgram` is still `sorry`.
 * Open: `descentCapLoss` is a budget, not yet checked against the paper's caps.
 * Note: `step_6_3_abstract` exists twice, `IntegerFactorization.step_6_3_abstract` (ProgLaw, `0.36`,
   sorry) and `IntegerFactorization.Phase.step_6_3_abstract` (Step3, `> 1/3`, proved modulo steps).
+
+---
+
+## Round 3b (2026-11-27)
+
+Statement/interface surgery implementing the owner's round-3b decisions. The factoring program's
+text stays `sorry` (owner decision); only the `FactorProgram` interface is used. Full build green
+(`lake build …Main`, exit 0); every remaining `sorry` is expected.
+
+### R3b.1 `rootPrimes` in `DescIn` and `lemma_4_6_1` (Task 1)
+
+The round-3a "Finding" is adopted: the phase calls `DescentTree` on every `q₀ ∈ A_m ∪ B_m ⊆
+P₀(g₀,g₁)` (`Phase.trialLaw`), and Lemma 4.6(1)'s tree-size proof uses only `q₀ ≤ Q₀`, so the cost
+bound must hold on all of `rootPrimes`, not just `goodRootPrimes`. `FactorProgram.DescIn`
+(Budget.lean) and `lemma_4_6_1` (Machine.lean) now carry `q₀ ∈ P.rootPrimes C.g₀ C.g₁`. Enlarging
+the descent-input set only raises `descTime`/`descSpace`, which `step_6_4_rec`/`step_6_2_rec` bound
+from above via `lemma_4_6_1` — both recurrences keep compiling unchanged.
+
+### R3b.2 Frame entry convention for the descent (Task 2)
+
+`descTime`/`descSpace` (Budget), `lemma_4_6_1` (Machine) and `lemma_4_6_1_split` (ProgLaw) are
+stated with the frame-started costs `expTimeFr`/`worstSpaceFr` from `⟨[], [x]⟩` (the variable-length
+input word in array `0`), matching `descentFrame` that the program laws already use. Added
+`FactorProgram.descentFrame` (Machine.lean); `⟨[], [descentInput C q₀ c₁ c₂]⟩` is it unfolded, so
+the recurrence proofs match after `subst`.
+
+### R3b.3 Compactness base derivation (Task 3)
+
+New `expTime_worstSpace_lt_top_of_halts` (Budget.lean, `sorry`): halting on *every* coin sequence
+plus sequential coin reading ⇒ finite `expTime` and finite `worstSpace`, by compactness of the coin
+space (the paper's `C_time, C_sp < ∞`). `step_6_4_base`/`step_6_2_base` are now **derived** from it
+via `step_6_1` (pointwise halting) — no longer `sorry`. The six per-procedure budget steps
+(`step_6_{2,4}_{factor,singleSplit,phase}`) keep their statements and stay `sorry`;
+`factoring_program_exists` and `Main.lean` close unchanged.
+
+### R3b.4 Samplers/cost lemmas via `runFr` (Task 4)
+
+Fixed parameters go in the frame scalars, variable-length data in arrays, entered via `runFr`.
+Restated (the `_fr` round-1 versions in ProgLaw are now the main statements, deleted from ProgLaw):
+
+* `lemma_4_2_2_sampler` (Sec4/Sampler.lean): `fr = ⟨[], [C.input]⟩`; `ℝ≥0∞` costs + `HaltsFr`.
+* `lemma_5_1_3_sampler` (Sec5/Algorithms.lean): `fr = ⟨[N, K_ch], [F.input]⟩`; `ℝ≥0∞` costs +
+  `HaltsFr`.
+* `lemma_5_2_alg` (Sec5/Algorithms.lean): `fr = ⟨[N, M], [F.input, ab-flattened]⟩` (two array
+  slots); deterministic, `runFr`.
+* `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` (Sec3/Algorithms.lean): restated over
+  `runFr`; `lemma_3_5_1_eval` puts `fac` in array `0`, the other two are fixed-arity (scalars only,
+  empty arrays). All still `sorry`.
+
+### R3b.5 `step_6_3_abstract` at 0.36 proved (Task 5)
+
+`IntegerFactorization.step_6_3_abstract` (ProgLaw.lean, generic `Φ : OuterPhase N`) is **proved**:
+`(0.36 : ℝ) ≤ Φ.success`, mirroring `OuterPhase.phase_success` but reading off the raw lower bound
+`(99/100)·(1/2)·(3/4)·(98/100) = 0.3638… ≥ 0.36` instead of discarding it to `1/3 < success`. This
+feeds `step_6_3_abstract_survives` (the 0.02 capped-draw margin).
+
+### R3b.6 Swaps — every statement changed
+
+* `Sec6/Machine.lean`: `lemma_4_6_1` (`goodRootPrimes`→`rootPrimes`; `expTime`/`worstSpace` →
+  `expTimeFr`/`worstSpaceFr ⟨[], [x]⟩`). Added `FactorProgram.descentFrame`.
+* `Sec6/Budget.lean`: `DescIn` (`goodRootPrimes`→`rootPrimes`); `descTime`/`descSpace`
+  (`expTime`/`worstSpace` → frame forms). Added `expTime_worstSpace_lt_top_of_halts`; derived
+  `step_6_4_base`/`step_6_2_base`.
+* `Sec6/ProgLaw.lean`: `step_6_3_abstract` (`sorry`→proved); `lemma_4_6_1_split`
+  (`goodRootPrimes`→`rootPrimes`, frame form); `DescIn'` (`goodRootPrimes`→`rootPrimes`);
+  `descentP_lawSpec` (uses `FactorProgram.descentFrame`). Deleted `lemma_5_1_3_sampler_fr`,
+  `lemma_4_2_2_sampler_fr`, the local `descentFrame`.
+* `Sec4/Sampler.lean`: `lemma_4_2_2_sampler` (frame form, `ℝ≥0∞` costs + `HaltsFr`).
+* `Sec5/Algorithms.lean`: `lemma_5_1_3_sampler`, `lemma_5_2_alg` (frame forms).
+* `Sec3/Algorithms.lean`: `prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_3_6_2_alg` (frame forms).
+
+No proved theorem's statement was weakened; `step_6_1`, `step_6_3`, `factoring_program_exists` and
+`Main.lean` are unchanged and still close.
+
+### R3b.7 Open for the owner
+
+* `step_6_1`/`step_6_3` remain `sorry` in `Machine.lean`. They cannot be *proved* there from the
+  per-procedure LawSpecs, which live in `ProgLaw.lean` (downstream of Machine). Discharging
+  `step_6_3` at the program level additionally needs a `0.36`-version of the *concrete*
+  `Phase.step_6_3_abstract` (threading `step_6_3_setup`/`_descents`/`_finish` into the new generic
+  0.36 lemma); the generic `step_6_3_abstract` (R3b.5) is the reusable half. This is a bounded proof
+  left out of round 3b.

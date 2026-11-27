@@ -50,23 +50,30 @@ noncomputable def supSpace (X : ℝ) : ℝ≥0∞ :=
 
 /-- Inputs of `DescentTree` inside an outer phase for the parameters `P`.
 
-**Owner decision (2026-11-27): the `q₀ ∈ Q₀(g₀,g₁)` restriction.** `DescentTree` is only ever
-called on a *good root prime* `q₀ ∈ P.goodRootPrimes C.g₀ C.g₁`, which is the set on which the
-Lemma 4.6(1) tree-size bound holds. Restricting the descent-input set here (this replaces round 1's
-unrestricted `DescIn` and the interim `ProgLaw.DescIn'`) only shrinks the suprema `descTime`/
-`descSpace`, so the already-proved `step_6_4_rec`/`step_6_2_rec` — which consume `descTime`/
-`descSpace` through the sorried per-procedure steps as upper bounds — keep compiling. -/
+**Owner decision (2026-11-27, round 3b): the `q₀ ∈ P₀(g₀,g₁)` restriction (`rootPrimes`).**
+`DescentTree` is called on every root prime `q₀ ∈ A_m ∪ B_m ⊆ P.rootPrimes C.g₀ C.g₁`
+(`Phase.trialLaw`), and the Lemma 4.6(1) tree-size bound holds on all of `P₀(g₀,g₁)` (the paper's
+proof uses only `q₀ ≤ Q₀`, not rational goodness). The round-2 restriction to `goodRootPrimes` did
+not cover the phase's calls; this replaces it with `rootPrimes` so `step_6_4_phase`/`step_6_2_phase`
+(bounded by `descTime`/`descSpace`) are discharged by `lemma_4_6_1` on every call. Enlarging the
+descent-input set only raises the suprema `descTime`/`descSpace`, which the already-proved
+`step_6_4_rec`/`step_6_2_rec` consume as upper bounds via `lemma_4_6_1` (now also stated over
+`rootPrimes`), so they keep compiling.
+
+**Entry convention (round 3b).** `DescentTree` is entered from its frame (`descentFrame`): the
+variable-length input word in array `0`, so the cost is the frame-started `expTimeFr`/`worstSpaceFr`
+from `⟨[], [x]⟩` (`= descentFrame C q₀ c₁ c₂` when `x = descentInput C q₀ c₁ c₂`). -/
 def DescIn (P : Params) (x : List ℤ) : Prop :=
   ∃ (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec), C.P = P ∧ C.Hyp ∧ c₁ ∈ C.LNBt ∧ c₂ ∈ C.LNBt ∧
-    q₀ ∈ P.goodRootPrimes C.g₀ C.g₁ ∧ x = descentInput C q₀ c₁ c₂
+    q₀ ∈ P.rootPrimes C.g₀ C.g₁ ∧ x = descentInput C q₀ c₁ c₂
 
-/-- `max E[T_DescentTree]` over the descent inputs for `P`. -/
+/-- `max E[T_DescentTree]` over the descent inputs for `P` (frame-started from array `0`). -/
 noncomputable def descTime (P : Params) : ℝ≥0∞ :=
-  ⨆ (x : List ℤ) (_ : DescIn P x), fp.descentP.expTime x
+  ⨆ (x : List ℤ) (_ : DescIn P x), fp.descentP.expTimeFr ⟨[], [x]⟩
 
-/-- `max S_DescentTree` over the descent inputs for `P`. -/
+/-- `max S_DescentTree` over the descent inputs for `P` (frame-started from array `0`). -/
 noncomputable def descSpace (P : Params) : ℝ≥0∞ :=
-  ⨆ (x : List ℤ) (_ : DescIn P x), (fp.descentP.worstSpace x : ℝ≥0∞)
+  ⨆ (x : List ℤ) (_ : DescIn P x), (fp.descentP.worstSpaceFr ⟨[], [x]⟩ : ℝ≥0∞)
 
 end FactorProgram
 
@@ -113,15 +120,37 @@ theorem logb_rpow_le_L13 (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     _ = 2 ^ k * (log N + 1) ^ k := mul_pow _ _ _
     _ ≤ _ := hN
 
+/-! ### Compactness: halting on every ω ⇒ finite expected time and worst-case space -/
+
+/-- **Compactness lemma (round 3b).** If `Factor(N)` halts on *every* coin sequence `ω`, then its
+expected time and worst-case space are finite. `Prog.run` reads coins sequentially (`exec` consumes
+`ω` at strictly increasing indices) and reads only finitely many before halting; so halting on every
+`ω ∈ {0,1}^ℕ` bounds, by compactness of the coin space, the halting time uniformly — hence the space
+and the number of coins read — making `expTime` (an integral of a bounded function) and `worstSpace`
+(a supremum of a bounded function) finite.
+
+This is the mechanism of the paper's `C_time, C_sp < ∞` (Step 1 ⇒ Steps 2, 4): on every `ω` the
+phase cap `⌈3 ln N⌉` with the deterministic trial-division fallback halts the machine, bounding time
+and space on every coin sequence (owner note). The measure/topology content is the one new
+obligation (`sorry`) behind `step_6_4_base`/`step_6_2_base`. -/
+theorem expTime_worstSpace_lt_top_of_halts {p : Prog} {x : List ℤ}
+    (h : ∀ ω, (p.run x ω).isSome) :
+    p.expTime x < ⊤ ∧ (p.worstSpace x : ℝ≥0∞) < ⊤ := by
+  sorry
+
 /-! ### T6.4 skeleton steps -/
 
-/-- **T6.4 step (base).** Every expected running time is finite (the paper's `C_time < ∞`). The
-paper gets it from the worst-case bound `C₁ N (log₂ N)³` of Step 1; under D9a (option B) it comes
-from the phase cap `⌈3 ln N⌉`, the capped draws and the trial-division fallback, which bound the
-running time on every coin sequence. `step_6_1` as stated (halting only) does not give it. -/
+/-- **T6.4 step (base).** Every expected running time is finite (the paper's `C_time < ∞`).
+**Derived (round 3b)** from `step_6_1` (halting on every coin sequence) by the compactness lemma
+`expTime_worstSpace_lt_top_of_halts`. -/
 theorem step_6_4_base (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, 2 ≤ N → (factorProgram pp).factorP.expTime [(N : ℤ)] < ⊤ := by
-  sorry
+  intro N hN
+  have h : ∀ ω, ((factorProgram pp).factorP.run [(N : ℤ)] ω).isSome := by
+    intro ω
+    obtain ⟨r, hr, -⟩ := step_6_1 pp K hpp N hN ω
+    rw [hr]; rfl
+  exact (expTime_worstSpace_lt_top_of_halts h).1
 
 /-- **T6.4 step (worklist, `Factor` Steps 1–3).** `SingleSplit` is called at most `log₂ N` times
 and at most `2 log₂ N` worklist items are popped; preprocessing, perfect-power tests, AKS and
@@ -160,10 +189,17 @@ theorem step_6_4_phase (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-! ### T6.2 skeleton steps -/
 
-/-- **T6.2 step (base).** Every worst-case space is finite (`C_sp < ∞`, paper Step 2). -/
+/-- **T6.2 step (base).** Every worst-case space is finite (`C_sp < ∞`, paper Step 2).
+**Derived (round 3b)** from `step_6_1` by the compactness lemma
+`expTime_worstSpace_lt_top_of_halts`. -/
 theorem step_6_2_base (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, 2 ≤ N → ((factorProgram pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞) < ⊤ := by
-  sorry
+  intro N hN
+  have h : ∀ ω, ((factorProgram pp).factorP.run [(N : ℤ)] ω).isSome := by
+    intro ω
+    obtain ⟨r, hr, -⟩ := step_6_1 pp K hpp N hN ω
+    rw [hr]; rfl
+  exact (expTime_worstSpace_lt_top_of_halts h).2
 
 /-- **T6.2 step (worklist).** `W` and `O` occupy `O((log₂ N)²)` bits; each `SingleSplit(N₂)` call
 overwrites the same segment; calls with `N₂ ≤ N₀` use at most a constant `C₀`. -/
