@@ -3745,7 +3745,7 @@ theorem Params.cross_div_q_le : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.
     ∀ w ∈ P.latBoxPrim q rq, ∀ w' ∈ P.latBoxPrim q rq,
       (((w'.2 * w.1 - w.2 * w'.1).natAbs / q : ℕ) : ℝ) ≤ L13 P.N 4.01 := by
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_Lambda13_ge 1,
+  filter_upwards [eventually_Lambda13_ge 2,
     eventually_const_mul_L13_le (exp 4) (a := 4) (b := 4.01) (by norm_num)]
     with N hΛ hK P hPN hP
   subst hPN
@@ -3762,16 +3762,16 @@ theorem Params.cross_div_q_le : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.
   push_cast at hc1
   -- `E² ≤ q e^{4Λ̂}/8 + 2`
   set L := (P.Λ13h : ℝ) with hLdef
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).2
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hLg1 : 1 ≤ L := by linarith
+  have hE := (Params.E_sqrt_bounds hP hLg1 hBq hqQ).2
   have hsq2 : sqrt (q : ℝ) ^ 2 = q := sq_sqrt hq0.le
   have hE0 : (0 : ℝ) ≤ P.Efun q := by positivity
   have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 2 * (q * exp (4 * L) / 16) + 2 := by
+  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 25 / 4 * (q * exp (4 * L)) := by
     have := pow_le_pow_left₀ hE0 hE 2
-    nlinarith [sq_nonneg (sqrt q / 8 * exp (2 * L) * 2 - 1)]
+    calc _ ≤ (5 / 2 * (sqrt (q : ℝ) * exp (2 * L))) ^ 2 := this
+      _ = 25 / 4 * (sqrt (q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+      _ = _ := by rw [hsq2, he4]
   have hL4 : exp (4 * L) ≤ exp 4 * L13 P.N 4 := by
     unfold L13; rw [← exp_add, exp_le_exp]; linarith
   have hL1 : 1 ≤ L13 P.N 4 := one_le_exp (by linarith)
