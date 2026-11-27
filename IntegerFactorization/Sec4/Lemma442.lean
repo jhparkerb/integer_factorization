@@ -972,9 +972,28 @@ theorem PolyCtx.avgShift_esk (C : PolyCtx) (v : C.Vec) (T : ℕ) (w : ℤ × ℤ
 /-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
 theorem lemma_4_4_2_Z0_ne : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ lap : Bool,
     C.Z0 (C.U0 lap) ≠ 0 := by
-  sorry
+  refine LN_mass.mono fun P _ h => ?_
+  intro C hCP hHyp lap
+  have hpos : 0 < C.Z0 C.Bt := by
+    unfold PolyCtx.Z0
+    exact Finset.sum_pos' (fun c _ => C.GLap_nonneg c)
+      ⟨0, C.zero_mem_Bt, C.GLap_pos C.zero_mem_Bt⟩
+  cases lap
+  · have hU0 : C.U0 false = C.Bt := by simp [PolyCtx.U0]
+    rw [hU0]
+    exact hpos.ne'
+  · have hU0 : C.U0 true = C.LNBt := by simp [PolyCtx.U0]
+    rw [hU0]
+    intro h0
+    have hle := h C hCP hHyp
+    rw [h0, mul_zero] at hle
+    linarith
 
-/-- **Direction for the first moment** (`paper.txt:3083–3086`): the vector
+/-- **WARNING (unsatisfiable as stated, see report)**: `ShiftOK` forces `T ≤ W/8` (as `linf v ≥ 1`
+since `v(a,b) = 1`), but `AP4aHyp` at `R = T`, `mAP = 3` forces `T ≥ z₀ L_N(1/3,−1/5)/12` with
+`z₀ ≈ M a^d ≥ M ≥ W`·(huge). The paper shifts by a random `∑ wₛ …` (`w ∈ [−W₀,W₀]^{n+1}`),
+not along one line.
+**Direction for the first moment** (`paper.txt:3083–3086`): the vector
 `v = ∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`) lies in `ker latHom`, has `∑ vᵢ aⁱ b^{d−i} = 1`, and for every
 `c̃` in the core, `z₀ = f_{c̃}(a)` and the window `T` satisfy the hypotheses of Lemma 3.5(4)(a). -/
 theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
