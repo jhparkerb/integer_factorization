@@ -236,7 +236,107 @@ theorem r30_err (X : ℕ) : |((r30 X : ℚ) : ℝ) - (X : ℝ) / 2 ^ 64| ≤ (2 
 
 /-- **The ideal record satisfies `Params.Spec`** (Definition 2.7 with windowed approximations). -/
 theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
-  sorry
+  have win1 : ∀ (P : ℕ) (x : ℚ) (y : ℝ), (x : ℝ) = y → (mulExpQ P 1 x : ℝ) ∈ expWin P y :=
+    fun P x y h => h ▸ mulExpQ_one_mem P x
+  have hPge : 1 ≤ (idealParams N).Plog := by
+    show 1 ≤ ⌈60 * (r30 (LLfx N)) ^ 2 + 40⌉₊
+    refine Nat.succ_le_of_lt (Nat.lt_ceil.2 ?_)
+    have : (0 : ℚ) ≤ 60 * (r30 (LLfx N)) ^ 2 := by positivity
+    push_cast; linarith
+  have hdy : ∀ (P : ℕ) (m : ℤ), IsDyadic P ((m : ℚ) / 2 ^ P) := by
+    intro P m
+    unfold IsDyadic
+    rw [div_mul_cancel₀ _ (by positivity)]
+    exact Rat.den_intCast _
+  have c25 : (2 : ℝ)⁻¹ ^ 30 + 2 * (2 : ℝ)⁻¹ ^ 64 ≤ (2 : ℝ)⁻¹ ^ 25 := by norm_num
+  refine
+  { N_gt := hN
+    dyadic := ⟨r30_dyadic _, r30_dyadic _, r30_dyadic _, r30_dyadic _, r30_dyadic _⟩
+    L1h_err := ?_, L2h_err := ?_, Λ13h_err := Λ13_err hN, Λ23h_err := Λ23_err hN
+    Υh_err := Υ_err hN, L1qh_err := L1q_err hN, κ0h_spec := ?_, lnh_spec := ?_
+    B_win := win1 _ _ _ (by push_cast; rfl)
+    G_win := win1 _ _ _ (by push_cast; rfl)
+    Mpre_win := win1 _ _ _ (by push_cast; rfl)
+    Kξ_win := win1 _ _ _ (by push_cast; rfl)
+    Wcut_win := ?_, Y_win := ?_, ygrid_win := ?_, E_win := ?_
+    Sskew_win := win1 _ _ _ (by push_cast; rfl)
+    Mbins_win := win1 _ _ _ (by push_cast; rfl)
+    Mwed_win := win1 _ _ _ (by push_cast; rfl)
+    H0_win := win1 _ _ _ (by push_cast; rfl)
+    K0_win := win1 _ _ _ (by push_cast; rfl)
+    Egcd_win := win1 _ _ _ rfl
+    Kch_win := win1 _ _ _ (by push_cast; rfl) }
+  · have a := r30_err (Lfx N)
+    have b := Lfx_err hN
+    show |((r30 (Lfx N) : ℚ) : ℝ) - log N| ≤ _
+    calc _ ≤ |((r30 (Lfx N) : ℚ) : ℝ) - (Lfx N : ℝ) / 2 ^ 64| +
+          |(Lfx N : ℝ) / 2 ^ 64 - log N| := abs_sub_le _ _ _
+      _ ≤ _ := by
+        have : (2 : ℝ)⁻¹ ^ 64 ≤ 2 * (2 : ℝ)⁻¹ ^ 64 := by
+          have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ 64 := by positivity
+          linarith
+        linarith
+  · have a := r30_err (LLfx N)
+    have b := LLfx_err hN
+    show |((r30 (LLfx N) : ℚ) : ℝ) - log (log N)| ≤ _
+    calc _ ≤ |((r30 (LLfx N) : ℚ) : ℝ) - (LLfx N : ℝ) / 2 ^ 64| +
+          |(LLfx N : ℝ) / 2 ^ 64 - log (log N)| := abs_sub_le _ _ _
+      _ ≤ _ := by linarith
+  · refine ⟨hdy _ _, ?_⟩
+    obtain ⟨p, hp⟩ : ∃ p, (idealParams N).Plog = p + 1 := ⟨(idealParams N).Plog - 1, by omega⟩
+    have := lnA_err p (num := 2) (den := 1) (by norm_num) (by norm_num)
+    show |(((lnA ((idealParams N).Plog - 1) 2 1 : ℤ) : ℚ) / 2 ^ (idealParams N).Plog : ℚ) -
+      κ0| ≤ 2⁻¹ ^ (idealParams N).Plog
+    rw [hp, Nat.add_sub_cancel]
+    unfold κ0
+    push_cast
+    simp only [Nat.cast_ofNat] at this
+    have e : (lnA p 2 1 : ℝ) / 2 ^ (p + 1) - log 2 / 2 = ((lnA p 2 1 : ℝ) / 2 ^ p - log 2) / 2 := by
+      rw [pow_succ]; field_simp
+    rw [e, abs_div, abs_two]
+    have : (2 : ℝ)⁻¹ ^ (p + 1) = (2 : ℝ)⁻¹ ^ p / 2 := by rw [pow_succ]; ring
+    rw [this]
+    linarith
+  · intro x h2 _ _ _
+    refine ⟨hdy _ _, ?_⟩
+    have hx0 : 0 < x := by linarith
+    have hn : 0 < x.num.natAbs := Int.natAbs_pos.2 (Rat.num_ne_zero.2 hx0.ne')
+    have hd := lnA_err (idealParams N).Plog hn x.den_pos
+    have hx : ((x.num.natAbs : ℕ) : ℝ) / (x.den : ℝ) = (x : ℝ) := by
+      have : ((x.num.natAbs : ℕ) : ℤ) = x.num := Int.natAbs_of_nonneg (Rat.num_nonneg.2 hx0.le)
+      have h2 : ((x.num.natAbs : ℕ) : ℝ) = (x.num : ℝ) := by
+        calc ((x.num.natAbs : ℕ) : ℝ) = (((x.num.natAbs : ℕ) : ℤ) : ℝ) := (Int.cast_natCast _).symm
+          _ = _ := by rw [this]
+      rw [h2]; exact (Rat.cast_def x).symm
+    rw [hx] at hd
+    show |(((lnA _ x.num.natAbs x.den : ℤ) : ℚ) / 2 ^ (idealParams N).Plog : ℚ) - log x| ≤ _
+    push_cast
+    exact hd
+  · have hΛ : 0 ≤ (idealParams N).Λ23h := r30_nonneg _
+    have := mulExpQ_nat_mem (idealParams N).Plog (idealParams N).W (-(idealParams N).Λ23h)
+      (by linarith)
+    have e : log ((idealParams N).W : ℝ) + ((-(idealParams N).Λ23h : ℚ) : ℝ) =
+        log (idealParams N).W - ((idealParams N).Λ23h : ℝ) := by push_cast; ring
+    rw [e] at this
+    exact this
+  · intro j _ _
+    refine win1 _ _ _ ?_
+    push_cast; rfl
+  · intro k ℓ _ _ _
+    have hu : (0 : ℚ) ≤ 10 * (idealParams N).ucap := by positivity
+    have := mulExpQ_nat_mem (idealParams N).Plog ((idealParams N).Y k)
+      (-(ℓ : ℚ) / (10 * (idealParams N).ucap))
+      (div_nonpos_of_nonpos_of_nonneg (by simp) hu)
+    have e : log ((idealParams N).Y k : ℝ) + ((-(ℓ : ℚ) / (10 * (idealParams N).ucap) : ℚ) : ℝ) =
+        log ((idealParams N).Y k) - ℓ / (10 * ((idealParams N).ucap : ℝ)) := by
+      push_cast; ring
+    rw [e] at this
+    exact this
+  · intro q h1 _
+    refine ⟨_, rfl, ?_⟩
+    have := E_mem (idealParams N).Plog q (by omega) (2 * (idealParams N).Λ13h)
+    push_cast at this
+    exact this
 
 /-- `B ≤ N`: `exp(18 Λ̂_{1/3})` is far below `N` (`Λ_{1/3} ≤ 0.012 ln N` for `ln N ≥ 6931`).
 Needed so that `ℓ_B = ln̂(max 2 B)` lies in the domain of the `ln̂` program. -/
