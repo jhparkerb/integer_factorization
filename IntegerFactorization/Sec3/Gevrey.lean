@@ -676,10 +676,49 @@ theorem exp_sqrt_sigma_abs {σ : ℝ} (hσ : 0 < σ) (t : ℝ) :
     exp (-sqrt (σ * |t|) / 10) = exp (-(sqrt σ / 10) * sqrt |t|) := by
   rw [Real.sqrt_mul hσ.le]; ring_nf
 
-theorem numeric_integrable (hσ : 0 < σ) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
+theorem numeric_integrable (hδ : 0 < δ₁) (hσ : 0 < σ) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
     (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10))) :
     Integrable f := by
-  sorry
+  have ha : 0 < sqrt σ / 10 := by have := Real.sqrt_pos.2 hσ; positivity
+  have hI := integrable_comp_abs_of (integral_expSqrt ha le_rfl).1
+  refine (hI.const_mul (2 * δ₁ * (2 * exp 6))).mono' hf.aestronglyMeasurable
+    (ae_of_all _ fun t => ?_)
+  rw [Real.norm_of_nonneg (h0 t)]
+  calc f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := h1 t
+    _ ≤ 2 * δ₁ * (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) :=
+      mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
+    _ = _ := by rw [exp_sqrt_sigma_abs hσ]; ring
+
+theorem setIntegral_Ioc_const {A : ℝ} (hA : 0 ≤ A) (c : ℝ) : ∫ _ in Ioc 0 A, c = A * c := by
+  rw [setIntegral_const, Real.volume_real_Ioc, sub_zero, max_eq_left hA, smul_eq_mul]
+
+theorem setIntegral_Ioc_two_div {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) :
+    ∫ x in Ioc A B, 2 * (1 / x) = 2 * log (B / A) := by
+  rw [← intervalIntegral.integral_of_le hAB, intervalIntegral.integral_const_mul,
+    integral_one_div_of_pos hA (lt_of_lt_of_le hA hAB)]
+
+/-- The numerical constant of the three-range split: with `y = √20`,
+`2(2 + 2(ln 4000 + L) + (2/5)e⁶(1 + y)e^{-y}) ≤ 120 + 4L` (paper.txt:1060–1066). -/
+theorem total_arith {y L : ℝ} (hy0 : 0 ≤ y) (hy2 : y ^ 2 = 20) :
+    2 * (2 + (2 * (log 4000 + L) + 2 * exp 6 * (1 + y) * exp (-y) / 5)) ≤ 120 + 4 * L := by
+  have hy4 : 4 ≤ y := by nlinarith
+  have hy5 : y ≤ 5 := by nlinarith
+  have hlog4000 : log 4000 ≤ 8.4 := by
+    have h12 : log 4000 ≤ log (2 ^ 12) := Real.log_le_log (by norm_num) (by norm_num)
+    rw [Real.log_pow] at h12
+    have := Real.log_two_lt_d9
+    push_cast at h12
+    linarith
+  have hexp : exp 6 * exp (-y) ≤ exp 2 := by
+    rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
+  have he2 : exp 2 ≤ 7.4 := by
+    have h1' := Real.exp_one_lt_d9
+    have h2' : exp 2 = exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    rw [h2']; nlinarith [Real.exp_pos 1]
+  have h6 : 0 ≤ exp 6 * exp (-y) := by positivity
+  have : 2 * exp 6 * (1 + y) * exp (-y) / 5 = 2 * (1 + y) * (exp 6 * exp (-y)) / 5 := by ring
+  rw [this]
+  nlinarith
 
 /-- Three ranges `|t| ≤ 1/δ₁`, `1/δ₁ < |t| ≤ 2000/σ`, `|t| > 2000/σ` give
 `4 + 4 ln(4000/η₁) + 80 < 120 + 4 ln(1/η₁)` (paper.txt:1054–1066). -/
@@ -688,7 +727,108 @@ theorem numeric_total (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 
     (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)))
     (h2 : ∀ t, t ≠ 0 → f t ≤ 2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10))) :
     ∫ t, f t ≤ 120 + 4 * log (1 / η₁) := by
-  sorry
+  obtain ⟨hδ0, hδ1⟩ := hδ
+  obtain ⟨hη0, hη1⟩ := hη
+  have hσ0 : 0 < σ := by rw [hσ]; positivity
+  have hfi : Integrable f := numeric_integrable hδ0 hσ0 hf h0 h1
+  obtain ⟨a, ha_def⟩ : ∃ a, a = sqrt σ / 10 := ⟨_, rfl⟩
+  have ha : 0 < a := by have := Real.sqrt_pos.2 hσ0; rw [ha_def]; positivity
+  have ha2 : a ^ 2 = σ / 100 := by rw [ha_def, div_pow, Real.sq_sqrt hσ0.le]; norm_num
+  obtain ⟨A, hA⟩ : ∃ A, A = 1 / δ₁ := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B, B = 2000 / σ := ⟨_, rfl⟩
+  have hA0 : 0 < A := by rw [hA]; positivity
+  have hB0 : 0 < B := by rw [hB]; positivity
+  have hAB : A ≤ B := by
+    rw [hA, hB, div_le_div_iff₀ hδ0 hσ0, hσ]; nlinarith
+  obtain ⟨K, hK⟩ : ∃ K, K = 2 * exp 6 := ⟨_, rfl⟩
+  rw [← hK] at h1 h2
+  obtain ⟨h, hh⟩ : ∃ h : ℝ → ℝ, h = fun x =>
+      if x ≤ A then 2 * δ₁ else if x ≤ B then 2 * (1 / x) else 2 * K / B * exp (-a * sqrt x) :=
+    ⟨_, rfl⟩
+  have hK0 : 0 < K := by rw [hK]; positivity
+  have hmin0 : ∀ t : ℝ, 0 ≤ min 1 (K * exp (-sqrt (σ * |t|) / 10)) := fun t =>
+    le_min zero_le_one (by positivity)
+  have hmin1 : ∀ t : ℝ, min 1 (K * exp (-sqrt (σ * |t|) / 10)) ≤ 1 := fun t => min_le_left _ _
+  have hmin2 : ∀ t : ℝ, min 1 (K * exp (-sqrt (σ * |t|) / 10)) ≤ K * exp (-a * sqrt |t|) :=
+    fun t => (min_le_right _ _).trans_eq (by rw [exp_sqrt_sigma_abs hσ0, ha_def])
+  have hpt : ∀ t, f t ≤ h |t| := by
+    intro t
+    by_cases c1 : |t| ≤ A
+    · simp only [hh, c1, ↓reduceIte]
+      exact (h1 t).trans (mul_le_of_le_one_right (by linarith) (hmin1 t))
+    have ht : t ≠ 0 := fun ht => by rw [ht, abs_zero] at c1; exact c1 hA0.le
+    by_cases c2 : |t| ≤ B
+    · simp only [hh, c1, c2, ↓reduceIte]
+      refine (h2 t ht).trans ?_
+      rw [← div_eq_mul_one_div]
+      exact mul_le_of_le_one_right (by positivity) (hmin1 t)
+    · simp only [hh, c1, c2, ↓reduceIte]
+      push Not at c2
+      calc f t ≤ 2 / |t| * min 1 (K * exp (-sqrt (σ * |t|) / 10)) := h2 t ht
+        _ ≤ 2 / B * (K * exp (-a * sqrt |t|)) :=
+          mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hB0 c2.le) (hmin2 t) (hmin0 t)
+            (by positivity)
+        _ = 2 * K / B * exp (-a * sqrt |t|) := by ring
+  have hg := integral_expSqrt ha hB0.le
+  have e1 : EqOn (fun _ => 2 * δ₁) h (Ioc 0 A) := fun x hx => by
+    simp only [hh, hx.2, ↓reduceIte]
+  have e2 : EqOn (fun x => 2 * (1 / x)) h (Ioc A B) := fun x hx => by
+    have : ¬ x ≤ A := not_le.2 hx.1
+    simp only [hh, this, hx.2, ↓reduceIte]
+  have e3 : EqOn (fun x => 2 * K / B * exp (-a * sqrt x)) h (Ioi B) := fun x (hx : B < x) => by
+    have c1 : ¬ x ≤ A := not_le.2 (lt_of_le_of_lt hAB hx)
+    have c2 : ¬ x ≤ B := not_le.2 hx
+    simp only [hh, c1, c2, ↓reduceIte]
+  have hI1 : IntegrableOn h (Ioc 0 A) :=
+    IntegrableOn.congr_fun (((continuousOn_const (c := 2 * δ₁)).integrableOn_compact
+      isCompact_Icc).mono_set Ioc_subset_Icc_self) e1 measurableSet_Ioc
+  have hI2 : IntegrableOn h (Ioc A B) := by
+    have hc : ContinuousOn (fun x : ℝ => 2 * (1 / x)) (Icc A B) :=
+      continuousOn_const.mul (continuousOn_const.div continuousOn_id fun x hx =>
+        (lt_of_lt_of_le hA0 hx.1).ne')
+    exact IntegrableOn.congr_fun ((hc.integrableOn_compact isCompact_Icc).mono_set
+      Ioc_subset_Icc_self) e2 measurableSet_Ioc
+  have hI3 : IntegrableOn h (Ioi B) :=
+    IntegrableOn.congr_fun (hg.1.const_mul (2 * K / B)) e3 measurableSet_Ioi
+  have hsplit : Ioi (0 : ℝ) = Ioc 0 A ∪ (Ioc A B ∪ Ioi B) := by
+    rw [Ioc_union_Ioi_eq_Ioi hAB, Ioc_union_Ioi_eq_Ioi hA0.le]
+  have hIh : IntegrableOn h (Ioi 0) := by rw [hsplit]; exact hI1.union (hI2.union hI3)
+  have hd1 : Disjoint (Ioc 0 A) (Ioc A B ∪ Ioi B) := Set.disjoint_left.2 fun x hx1 hx2 => by
+    rcases hx2 with hx2 | hx2
+    · exact absurd hx2.1 (not_lt.2 hx1.2)
+    · exact absurd (lt_of_le_of_lt hAB (show B < x from hx2)) (not_lt.2 hx1.2)
+  have hd2 : Disjoint (Ioc A B) (Ioi B) := Set.disjoint_left.2 fun x hx1 hx2 =>
+    absurd (show B < x from hx2) (not_lt.2 hx1.2)
+  have i1 : ∫ x in Ioc 0 A, h x = 2 := by
+    rw [← setIntegral_congr_fun measurableSet_Ioc e1, setIntegral_Ioc_const hA0.le, hA]
+    field_simp
+  have i2 : ∫ x in Ioc A B, h x = 2 * log (B / A) := by
+    rw [← setIntegral_congr_fun measurableSet_Ioc e2, setIntegral_Ioc_two_div hA0 hAB]
+  have i3 : ∫ x in Ioi B, h x =
+      2 * K / B * (2 * (1 + a * sqrt B) / a ^ 2 * exp (-a * sqrt B)) := by
+    rw [← setIntegral_congr_fun measurableSet_Ioi e3, integral_const_mul, hg.2]
+  obtain ⟨y, hy⟩ : ∃ y, y = a * sqrt B := ⟨_, rfl⟩
+  have hy0 : 0 ≤ y := by rw [hy]; positivity
+  have hab : a ^ 2 * B = 20 := by rw [ha2, hB]; field_simp; norm_num
+  have hy2 : y ^ 2 = 20 := by rw [hy, mul_pow, Real.sq_sqrt hB0.le, hab]
+  have hval : 2 * K / B * (2 * (1 + y) / a ^ 2 * exp (-y)) =
+      2 * exp 6 * (1 + y) * exp (-y) / 5 := by
+    have ha' : a ≠ 0 := ha.ne'
+    have hB' : B ≠ 0 := hB0.ne'
+    calc 2 * K / B * (2 * (1 + y) / a ^ 2 * exp (-y)) =
+          4 * K * (1 + y) * exp (-y) / (a ^ 2 * B) := by field_simp; ring
+      _ = _ := by rw [hab, hK]; ring
+  have hBA : B / A = 4000 * (1 / η₁) := by rw [hA, hB, hσ]; field_simp; ring
+  have hlog : log (B / A) = log 4000 + log (1 / η₁) := by
+    rw [hBA, Real.log_mul (by norm_num) (by positivity)]
+  calc ∫ t, f t ≤ ∫ t, h |t| := integral_mono hfi (integrable_comp_abs_of hIh) hpt
+    _ = 2 * ∫ x in Ioi 0, h x := integral_comp_abs
+    _ = 2 * ((∫ x in Ioc 0 A, h x) + ((∫ x in Ioc A B, h x) + ∫ x in Ioi B, h x)) := by
+        rw [hsplit, setIntegral_union hd1 (measurableSet_Ioc.union measurableSet_Ioi) hI1
+          (hI2.union hI3), setIntegral_union hd2 measurableSet_Ioi hI2 hI3]
+    _ = 2 * (2 + (2 * (log 4000 + log (1 / η₁)) + 2 * exp 6 * (1 + y) * exp (-y) / 5)) := by
+        rw [i1, i2, i3, neg_mul, ← hy, hval, hlog]
+    _ ≤ 120 + 4 * log (1 / η₁) := total_arith hy0 hy2
 
 /-- `∫_{|t|>T} |ψ̂| ≤ 8e⁶δ₁ (200/σ)(1 + √(σT)/10) e^{-√(σT)/10}` (paper.txt:1067–1080). -/
 theorem numeric_tail (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 / 8))
@@ -697,7 +837,58 @@ theorem numeric_tail (hδ : δ₁ ∈ Ioc 0 (1 / 2)) (hη : η₁ ∈ Ioc 0 (1 /
     (T : ℝ) (hT : 2000 / σ ≤ T) :
     ∫ t in {t : ℝ | T < |t|}, f t ≤
       10 ^ 6 * δ₁ / σ * (1 + sqrt (σ * T)) * exp (-sqrt (σ * T) / 10) := by
-  sorry
+  obtain ⟨hδ0, hδ1⟩ := hδ
+  have hσ0 : 0 < σ := by rw [hσ]; have := hη.1; positivity
+  have hT0 : 0 ≤ T := le_trans (by positivity) hT
+  have hfi : Integrable f := numeric_integrable hδ0 hσ0 hf h0 h1
+  obtain ⟨a, ha_def⟩ : ∃ a, a = sqrt σ / 10 := ⟨_, rfl⟩
+  have ha : 0 < a := by have := Real.sqrt_pos.2 hσ0; rw [ha_def]; positivity
+  have ha2 : a ^ 2 = σ / 100 := by rw [ha_def, div_pow, Real.sq_sqrt hσ0.le]; norm_num
+  have haT : a * sqrt T = sqrt (σ * T) / 10 := by rw [ha_def, Real.sqrt_mul hσ0.le]; ring
+  obtain ⟨g, hg_def⟩ : ∃ g : ℝ → ℝ, g = fun x => exp (-a * sqrt x) := ⟨_, rfl⟩
+  have hg := integral_expSqrt ha hT0
+  rw [← hg_def] at hg
+  have hI : Integrable (fun x => g |x|) :=
+    integrable_comp_abs_of (by rw [hg_def]; exact (integral_expSqrt ha le_rfl).1)
+  obtain ⟨C, hC⟩ : ∃ C, C = 2 * δ₁ * (2 * exp 6) := ⟨_, rfl⟩
+  have hfle : ∀ t, f t ≤ C * g |t| := fun t => by
+    calc f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := h1 t
+      _ ≤ 2 * δ₁ * (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) :=
+        mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
+      _ = C * g |t| := by rw [exp_sqrt_sigma_abs hσ0, hC, hg_def, ha_def]; ring
+  have hmeas : MeasurableSet {t : ℝ | T < |t|} :=
+    measurableSet_lt measurable_const continuous_abs.measurable
+  have hsym : ∫ t in {t : ℝ | T < |t|}, g |t| = 2 * ∫ x in Ioi T, g x := by
+    rw [← integral_indicator hmeas]
+    have : (fun t => {t : ℝ | T < |t|}.indicator (fun t => g |t|) t) =
+        fun t => (Ioi T).indicator g |t| := by
+      funext t; simp only [indicator, mem_setOf_eq, mem_Ioi]
+    rw [this, integral_comp_abs (f := (Ioi T).indicator g),
+      setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hT0]
+  have he6 : exp 6 ≤ 625 := by
+    have h1' := Real.exp_one_lt_d9
+    have h2' : exp 6 = exp 1 ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+    rw [h2']
+    calc exp 1 ^ 6 ≤ 2.7182818286 ^ 6 := pow_le_pow_left₀ (Real.exp_pos 1).le h1'.le 6
+      _ ≤ 625 := by norm_num
+  obtain ⟨X, hX⟩ : ∃ X, X = sqrt (σ * T) := ⟨_, rfl⟩
+  have hX0 : 0 ≤ X := by rw [hX]; exact Real.sqrt_nonneg _
+  rw [← hX]
+  rw [← hX] at haT
+  have hds : 0 < δ₁ / σ * exp (-X / 10) := by positivity
+  have hfin : C * (2 * (2 * (1 + a * sqrt T) / a ^ 2 * exp (-a * sqrt T))) =
+      (1600 * exp 6) * (1 + X / 10) * (δ₁ / σ * exp (-X / 10)) := by
+    rw [neg_mul, haT, ha2, hC, neg_div]; field_simp; ring
+  calc ∫ t in {t : ℝ | T < |t|}, f t ≤ ∫ t in {t : ℝ | T < |t|}, C * g |t| :=
+        setIntegral_mono_on hfi.integrableOn (hI.const_mul C).integrableOn hmeas
+          (fun t _ => hfle t)
+    _ = C * (2 * (2 * (1 + a * sqrt T) / a ^ 2 * exp (-a * sqrt T))) := by
+        rw [integral_const_mul, hsym, hg.2]
+    _ = (1600 * exp 6) * (1 + X / 10) * (δ₁ / σ * exp (-X / 10)) := hfin
+    _ ≤ 10 ^ 6 * (1 + X) * (δ₁ / σ * exp (-X / 10)) := by
+        apply mul_le_mul_of_nonneg_right _ hds.le
+        nlinarith
+    _ = 10 ^ 6 * δ₁ / σ * (1 + X) * exp (-X / 10) := by ring
 
 end numeric
 
@@ -718,7 +909,7 @@ theorem psiFun_common {φ : ℝ → ℝ} (hφ : GoodBump φ) {δ₁ η₁ a b : 
     (mellin_psiFun_le hφ hσ hab' t).trans (mul_le_mul_of_nonneg_right hlen (hm0 t))
   have h2 : ∀ t, t ≠ 0 → f t ≤ 2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) :=
     fun t ht => mellin_psiFun_le' hφ hσ hab' ht
-  have hfi : Integrable f := numeric_integrable hσ hfc h0 h1
+  have hfi : Integrable f := numeric_integrable hδ.1 hσ hfc h0 h1
   have hint : Integrable (fun t : ℝ => mellin (fun u => (ψ u : ℂ)) (Complex.I * t)) :=
     (integrable_norm_iff (continuous_mellin_psiFun hφ hσ hab').aestronglyMeasurable).1 hfi
   refine ⟨psiFun_contDiffOn hφ σ a b, fun u _ => psiFun_mem_Icc hφ hσ hab' u,
