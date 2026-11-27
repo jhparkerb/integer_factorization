@@ -1059,6 +1059,81 @@ theorem blockStart_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P
     omega
   omega
 
+/-- `E_q < q` for `B < q ≤ Q₀` (from `E_q ≤ q / L_N(1/3, 6.9)`). -/
+theorem Efun_lt (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
+    (P.Efun q : ℝ) < q := by
+  obtain ⟨-, -, hE0⟩ := E_log hP hL hBq hqQ
+  have hEq := E_le hP hL hBq hqQ
+  have hlam := hL.lam
+  have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
+    unfold L13
+    have := add_one_le_exp (6.9 * Lambda13 (P.N : ℝ))
+    linarith
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  rw [le_div_iff₀ (by linarith)] at hEq
+  have := mul_lt_mul_of_pos_left hL1 hEpos
+  linarith
+
+/-- The sub-block of a local setting is nonempty and lies in `[G, 2G]²`. -/
+theorem exists_mem_subBlock (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) :
+    ∃ g ∈ P.subBlock s, P.G ≤ g.1 ∧ g.1 ≤ 2 * P.G ∧ P.G ≤ g.2 ∧ g.2 ≤ 2 * P.G := by
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  have hqp : q.Prime := (Finset.mem_filter.1 hq').2
+  obtain ⟨-, -, hqD⟩ := skew_numerics hP hL hq'
+  have hD : 0 < (P.G + 1) / P.nG := lt_of_lt_of_le hqp.pos hqD
+  obtain ⟨g0, hg0m⟩ := Finset.card_pos.1 (lt_of_lt_of_le hD (block_card_ge hs1))
+  obtain ⟨g1, hg1m⟩ := Finset.card_pos.1 (lt_of_lt_of_le hD (block_card_ge hs2))
+  obtain ⟨hg0, hg0'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
+  obtain ⟨hg1, hg1'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg1m).1
+  exact ⟨(g0, g1), Finset.mem_product.2 ⟨hg0m, hg1m⟩, hg0, hg0', hg1, hg1'⟩
+
+/-- `0 ≤ Y_{a,b} ≤ 1` for `(a, b) ∈ B*_{q₀}` (Lemma 3.5(1): `w̃ ≤ 1`). -/
+theorem Yab_mem (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) (g : ℕ × ℕ) :
+    0 ≤ P.Yab q s w g ∧ P.Yab q s w g ≤ 1 := by
+  obtain ⟨g', hgs, hg0, hg0', hg1, hg1'⟩ := exists_mem_subBlock hP hL hs
+  obtain ⟨-, hadm, -, -⟩ := hs
+  simp only [admPrimes, halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  have hw' := Finset.mem_filter.1 hw
+  have e := (hw'.2.2.2.2 g' hgs).symm
+  have hT := rat_case hP hL hqtop hq2 hw'.1 hg0 hg0' hg1 hg1'
+  have hb := hT.bounds hP hL
+  have hb' : 2 ^ 100 ≤ (P.tbar q s w).2 ∧ 10 ≤ (P.tbar q s w).1 := by
+    rw [e]; exact hb
+  obtain ⟨hy, hu⟩ := hb'
+  unfold Yab
+  split_ifs
+  · exact ⟨(Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _),
+      ((Rat.cast_le (K := ℝ)).2 (wt_le_one hy hu _)).trans_eq Rat.cast_one⟩
+  · exact ⟨le_rfl, zero_le_one⟩
+
+/-- Two points of `B*` with `q₀ ∤ det` never contribute to the same `g`: both `Y`'s nonzero forces
+`q₀ ∣ g₁ det`, hence `q₀ ∣ det` as `q₀ ∤ g₀ g₁`. -/
+theorem Yab_mul_eq_zero {q : ℕ} (hqp : q.Prime) (s : ℕ × ℕ) {w w' : ℤ × ℤ} (g : ℕ × ℕ)
+    (hdet : ¬ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1) : P.Yab q s w g * P.Yab q s w' g = 0 := by
+  by_contra hne
+  have h1 : P.Yab q s w g ≠ 0 := left_ne_zero_of_mul hne
+  have h2 : P.Yab q s w' g ≠ 0 := right_ne_zero_of_mul hne
+  unfold Yab at h1 h2
+  by_cases c1 : ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1
+  · by_cases c2 : ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w'.1 * g.2 - w'.2 * g.1
+    · have e : (w.1 * w'.2 - w.2 * w'.1) * (g.2 : ℤ) =
+          w'.2 * (w.1 * g.2 - w.2 * g.1) - w.2 * (w'.1 * g.2 - w'.2 * g.1) := by ring
+      have hd : (q : ℤ) ∣ (w.1 * w'.2 - w.2 * w'.1) * g.2 := by
+        rw [e]
+        exact dvd_sub (dvd_mul_of_dvd_right c1.2 _) (dvd_mul_of_dvd_right c2.2 _)
+      have hqz := Nat.prime_iff_prime_int.1 hqp
+      rcases hqz.dvd_or_dvd hd with h | h
+      · exact hdet h
+      · have : q ∣ g.2 := Int.natCast_dvd_natCast.1 h
+        exact c1.1 (dvd_mul_of_dvd_right this _)
+    · rw [if_neg c2] at h2; exact h2 rfl
+  · rw [if_neg c1] at h1; exact h1 rfl
+
 end Params
 
 open Classical in
@@ -1129,6 +1204,270 @@ theorem prune_le_sum (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) :
 
 end Params
 
+open Classical in
+/-- **L4.3 sub-step (`|B*|`, primitive and non-skewed part)**: the primitive `(a, b) ∈ B_{q₀}`
+with `a b⁻¹ mod q₀` non-skewed number at least `E²/55`. Proof: they are the disjoint union over
+the non-skewed residues `r` of the primitive points of `Λ_{q₀,r} ∩ B_{q₀}`, each of size
+`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²` residues are
+skewed (`skew_card`); and `6/(32π²) > 1/55`. -/
+theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (P.Efun q : ℝ) ^ 2 / 55 ≤ (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+      P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ 1 / 100) (by
+    filter_upwards [eventually_LargeN,
+      eventually_polylog_L13_le C 0 (ε := 1 / 2) (η := 1 / 100) (by norm_num) (by norm_num)]
+      with N hL hC P hPN _
+    subst hPN
+    refine ⟨hL, ?_⟩
+    have e : (-1 / 2 : ℝ) = -(1 / 2) := by norm_num
+    rw [e]; simpa using hC)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs => ?_⟩
+  obtain ⟨hL, hC⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨-, hadm, -, -⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  have hEq := Params.Efun_lt hP hL hBq hq2
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  haveI : Fact q.Prime := ⟨hqp⟩
+  -- the non-skewed residues
+  set NS := (Finset.range q).filter fun r => P.NonSkewed q r with hNS
+  have hval : ∀ r : ℕ, r < q → ∀ w ∈ P.latBoxPrim q r,
+      w ∈ P.Bq q ∧ Int.gcd w.1 w.2 = 1 ∧ ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val = r := by
+    intro r hr w hw
+    simp only [Params.latBoxPrim, Params.latBox, Finset.mem_filter] at hw
+    obtain ⟨⟨hwB, hlam⟩, hg⟩ := hw
+    obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hwB
+    have hb0 : (0 : ℤ) < w.2 := by
+      have : (0 : ℝ) < w.2 := by linarith
+      exact_mod_cast this
+    have hbq : w.2 < (q : ℤ) := by
+      have : (w.2 : ℝ) < q := by linarith
+      exact_mod_cast this
+    have hb : (w.2 : ZMod q) ≠ 0 := by
+      intro h
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd w.2 q).1 h
+      exact absurd (Int.le_of_dvd hb0 this) (not_le.2 hbq)
+    have ha : (w.1 : ZMod q) = (r : ZMod q) * (w.2 : ZMod q) := by
+      have := (ZMod.intCast_zmod_eq_zero_iff_dvd (w.1 - (r : ℤ) * w.2) q).2 hlam
+      push_cast at this
+      exact sub_eq_zero.1 this
+    refine ⟨hwB, hg, ?_⟩
+    rw [ha, mul_inv_cancel_right₀ hb]
+    exact ZMod.val_natCast_of_lt hr
+  -- per residue
+  set Y : ℝ := 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q) with hY
+  have hY0 : 0 ≤ Y := by positivity
+  have hr : ∀ r ∈ NS, (99 / 100) * Y ≤ ((P.latBoxPrim q r).card : ℝ) := by
+    intro r hrm
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    have hrq : r < q := Finset.mem_range.1 hrr
+    obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
+    have hYpos : 0 < Y := by
+      rw [hY]
+      exact div_pos (mul_pos (div_pos (by norm_num) (by positivity)) (pow_pos hEpos 2))
+        (mul_pos (by norm_num) hq0)
+    have h' := (abs_le.1 h).1
+    have hdiv : 1 - 1 / 100 ≤ ((P.latBoxPrim q r).card : ℝ) / Y := by linarith
+    rw [le_div_iff₀ hYpos] at hdiv
+    linarith
+  have hdisj : (NS : Set ℕ).PairwiseDisjoint (fun r => P.latBoxPrim q r) := by
+    intro r hrm r' hrm' hne
+    refine Finset.disjoint_left.2 fun w h1 h2 => hne ?_
+    have hrq := Finset.mem_range.1 (Finset.mem_filter.1 hrm).1
+    have hrq' := Finset.mem_range.1 (Finset.mem_filter.1 hrm').1
+    exact (hval r hrq w h1).2.2.symm.trans (hval r' hrq' w h2).2.2
+  have hsub : NS.biUnion (fun r => P.latBoxPrim q r) ⊆
+      (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val := by
+    intro w hw
+    obtain ⟨r, hrm, hwr⟩ := Finset.mem_biUnion.1 hw
+    obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
+    obtain ⟨hwB, hg, hv⟩ := hval r (Finset.mem_range.1 hrr) w hwr
+    exact Finset.mem_filter.2 ⟨hwB, hg, by rw [hv]; exact hns⟩
+  have hcardU : (NS.biUnion (fun r => P.latBoxPrim q r)).card =
+      ∑ r ∈ NS, (P.latBoxPrim q r).card := Finset.card_biUnion hdisj
+  have hsum : (NS.card : ℝ) * ((99 / 100) * Y) ≤ ∑ r ∈ NS, ((P.latBoxPrim q r).card : ℝ) := by
+    have := Finset.card_nsmul_le_sum NS (fun r => ((P.latBoxPrim q r).card : ℝ)) ((99 / 100) * Y) hr
+    rwa [nsmul_eq_mul] at this
+  -- the number of non-skewed residues
+  have hsk := Params.skew_card (P := P) (q := q) (by omega) hqp
+  have hcnt : NS.card + ((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card = q := by
+    rw [hNS, Finset.card_filter_add_card_filter_not, Finset.card_range]
+  have hcnt' : (NS.card : ℝ) + (((Finset.range q).filter fun r => ¬ P.NonSkewed q r).card : ℝ)
+      = q := by exact_mod_cast hcnt
+  have hS' : (2000 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
+  have hS2 : (q : ℝ) / (P.Sskew : ℝ) ^ 2 ≤ q / 2000 ^ 2 :=
+    div_le_div_of_nonneg_left hq0.le (by norm_num) (pow_le_pow_left₀ (by norm_num) hS' 2)
+  have hNSge : (99999 / 100000) * (q : ℝ) ≤ NS.card := by linarith
+  -- numerics
+  have hpi : π ^ 2 < 10 := by nlinarith [pi_lt_d2, pi_pos]
+  have hc : (0.6 : ℝ) ≤ 6 / π ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]; nlinarith
+  have hqY : (q : ℝ) * Y = 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / 32 := by
+    have hqne : (q : ℝ) ≠ 0 := hq0.ne'
+    rw [hY]; field_simp
+  have hTcard : ((NS.biUnion (fun r => P.latBoxPrim q r)).card : ℝ) ≤
+      (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+        P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card hsub
+  rw [hcardU] at hTcard
+  push_cast at hTcard
+  have h3 : (99999 / 100000) * (q : ℝ) * ((99 / 100) * Y) ≤ (NS.card : ℝ) * ((99 / 100) * Y) :=
+    mul_le_mul_of_nonneg_right hNSge (mul_nonneg (by norm_num) hY0)
+  have h4 : 0.6 * (P.Efun q : ℝ) ^ 2 ≤ 6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 :=
+    mul_le_mul_of_nonneg_right hc (sq_nonneg _)
+  have h5 : (99999 / 100000) * (q : ℝ) * ((99 / 100) * Y) =
+      (99999 / 100000) * (99 / 100) * ((q : ℝ) * Y) := by ring
+  rw [hqY] at h5
+  nlinarith [sq_nonneg (P.Efun q : ℝ)]
+
+open Classical in
+/-- **L4.3 sub-step (`B_{bad-a}`)** (`paper.txt:2655–2678`): the pairs of `B_{q₀}` whose first
+coordinate is divisible by some `f ∈ S_bad` number at most `L_N(1/3,−9.1)E² ≤ E²/1000`
+(`|S_bad| ≤ L_N(1/3,1.48)` by L3.6(1); every `f ∈ S_bad` exceeds `y^{3/5} − 1 ≥ B^{0.59} − 1`). -/
+theorem mu_card_bada (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (((P.Bq q).filter fun w : ℤ × ℤ => ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+  obtain ⟨N₁, h1⟩ := lemma_3_6_1 hC.largeSieve hC.pnt
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs => ?_⟩
+  have hL := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨hNB, hadm, -, -⟩ := hs
+  obtain ⟨hSb, -, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hNB
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
+  have hlam := hL.lam
+  have hB1 : (1 : ℝ) ≤ P.B := by
+    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast Params.B_ge hP hL
+    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
+    linarith
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  -- every `f ∈ S_bad` is at least `B^{0.59}`
+  have hf : ∀ f ∈ P.Sbad, (P.B : ℝ) ^ (0.59 : ℝ) ≤ f := by
+    intro f hf
+    simp only [Params.Sbad, Finset.mem_biUnion, Finset.mem_filter, Fbad, Finset.mem_Ioc] at hf
+    obtain ⟨k, -, ℓ, -, u₀, ⟨-, hadm⟩, ⟨hlo, hhi⟩, -⟩ := hf
+    obtain ⟨hBy, -, -, -, -, -⟩ := hadm
+    have hy0 : (0 : ℝ) ≤ (P.ygrid k ℓ : ℝ) := Nat.cast_nonneg _
+    have h3 := Nat.lt_floor_add_one ((P.ygrid k ℓ : ℝ) ^ ((3 : ℝ) / 5))
+    have h2' : ⌊(P.ygrid k ℓ : ℝ) ^ ((3 : ℝ) / 5)⌋₊ + 1 ≤ f := hlo
+    have h2'' : (⌊(P.ygrid k ℓ : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℝ) + 1 ≤ f := by exact_mod_cast h2'
+    have h4 : ((P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 5) ≤ (P.ygrid k ℓ : ℝ) ^ ((3 : ℝ) / 5) :=
+      Real.rpow_le_rpow (Real.rpow_nonneg hB0.le _) hBy (by norm_num)
+    have h5 : (P.B : ℝ) ^ (0.59 : ℝ) ≤ ((P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 5) := by
+      rw [← Real.rpow_mul hB0.le]
+      exact Real.rpow_le_rpow_of_exponent_le hB1 (by norm_num)
+    linarith
+  -- the count
+  set Bd := (P.Bq q).filter fun w : ℤ × ℤ => ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 with hBd
+  have hsub : Bd ⊆ P.Sbad.biUnion (fun f =>
+      (((Finset.Ioc 0 (P.Efun q)).filter fun x => f ∣ x) ×ˢ Finset.range (P.Efun q + 1)).image
+        (fun x : ℕ × ℕ => ((x.1 : ℤ), (x.2 : ℤ)))) := by
+    intro w hw
+    obtain ⟨hwB, f, hfm, hd⟩ := Finset.mem_filter.1 hw
+    obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hwB
+    have ha0 : 0 ≤ w.1 := by
+      have : (0 : ℝ) ≤ (w.1 : ℝ) := by linarith
+      exact_mod_cast this
+    have hb0 : 0 ≤ w.2 := by
+      have : (0 : ℝ) ≤ (w.2 : ℝ) := by linarith
+      exact_mod_cast this
+    obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ha0
+    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hb0
+    have hmr : (m : ℝ) = (w.1 : ℝ) := by rw [hm, Int.cast_natCast]
+    have hnr : (n : ℝ) = (w.2 : ℝ) := by rw [hn, Int.cast_natCast]
+    refine Finset.mem_biUnion.2 ⟨f, hfm, Finset.mem_image.2 ⟨(m, n), ?_, ?_⟩⟩
+    · rw [Finset.mem_product, Finset.mem_filter, Finset.mem_Ioc, Finset.mem_range]
+      refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+      · have : (0 : ℝ) < m := by rw [hmr]; linarith
+        exact_mod_cast this
+      · have : (m : ℝ) ≤ P.Efun q := by rw [hmr]; exact hb2
+        exact_mod_cast this
+      · rw [hm] at hd; exact Int.natCast_dvd_natCast.1 hd
+      · have : (n : ℝ) < P.Efun q + 1 := by rw [hnr]; linarith
+        exact_mod_cast this
+    · exact Prod.ext hm.symm hn.symm
+  have hcard : Bd.card ≤ ∑ f ∈ P.Sbad, (P.Efun q / f) * (P.Efun q + 1) := by
+    refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+    refine Finset.sum_le_sum fun f _ => ?_
+    refine Finset.card_image_le.trans ?_
+    rw [Finset.card_product, Finset.card_range, Nat.Ioc_filter_dvd_card_eq_div]
+  have hKb : exp (10.62 * Lambda13 (P.N : ℝ) - 11.8) ≤ (P.B : ℝ) ^ (0.59 : ℝ) := by
+    rw [Real.rpow_def_of_pos hB0]
+    exact exp_le_exp.2 (by linarith)
+  have hcardK : (P.Sbad.card : ℝ) * 2000 ≤ (P.B : ℝ) ^ (0.59 : ℝ) := by
+    have hSb' : (P.Sbad.card : ℝ) ≤ exp (1.48 * Lambda13 (P.N : ℝ)) := hSb
+    have hab : exp (10.62 * Lambda13 (P.N : ℝ) - 11.8) =
+        exp (1.48 * Lambda13 (P.N : ℝ)) * exp (9.14 * Lambda13 (P.N : ℝ) - 11.8) := by
+      rw [← exp_add]; congr 1; ring
+    have h2000 : (2000 : ℝ) ≤ exp (9.14 * Lambda13 (P.N : ℝ) - 11.8) := by
+      have := add_one_le_exp (9.14 * Lambda13 (P.N : ℝ) - 11.8)
+      linarith
+    have hpos := exp_pos (1.48 * Lambda13 (P.N : ℝ))
+    have h3 := mul_le_mul_of_nonneg_left h2000 hpos.le
+    rw [← hab] at h3
+    linarith
+  have hKpos : (0 : ℝ) < (P.B : ℝ) ^ (0.59 : ℝ) := Real.rpow_pos_of_pos hB0 _
+  have hKne : (P.B : ℝ) ^ (0.59 : ℝ) ≠ 0 := hKpos.ne'
+  have hper : ∀ f ∈ P.Sbad, (((P.Efun q / f : ℕ) : ℝ) * (P.Efun q + 1)) ≤
+      (P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ) * (P.Efun q + 1) := by
+    intro f hfm
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    refine le_trans Nat.cast_div_le ?_
+    exact div_le_div_of_nonneg_left hEpos.le hKpos (hf f hfm)
+  have hcard' : (Bd.card : ℝ) ≤ P.Sbad.card * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ) *
+      (P.Efun q + 1)) := by
+    calc (Bd.card : ℝ) ≤ ∑ f ∈ P.Sbad, (((P.Efun q / f : ℕ) : ℝ) * (P.Efun q + 1)) := by
+          exact_mod_cast hcard
+      _ ≤ ∑ _f ∈ P.Sbad, ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ) * (P.Efun q + 1)) :=
+          Finset.sum_le_sum hper
+      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+  -- numerics
+  have hE1 : (P.Efun q : ℝ) + 1 ≤ 2 * P.Efun q := by linarith
+  have hq : (P.Sbad.card : ℝ) * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ)) ≤ P.Efun q / 2000 := by
+    have : (P.Sbad.card : ℝ) * 2000 / (P.B : ℝ) ^ (0.59 : ℝ) ≤ 1 := by
+      rw [div_le_one hKpos]; exact hcardK
+    calc (P.Sbad.card : ℝ) * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ))
+        = (P.Sbad.card : ℝ) * 2000 / (P.B : ℝ) ^ (0.59 : ℝ) * (P.Efun q / 2000) := by
+          field_simp
+      _ ≤ 1 * (P.Efun q / 2000) :=
+          mul_le_mul_of_nonneg_right this (by positivity)
+      _ = _ := one_mul _
+  have hfin : (P.Sbad.card : ℝ) * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ) * (P.Efun q + 1)) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+    calc (P.Sbad.card : ℝ) * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ) * (P.Efun q + 1))
+        = ((P.Sbad.card : ℝ) * ((P.Efun q : ℝ) / (P.B : ℝ) ^ (0.59 : ℝ))) * (P.Efun q + 1) := by
+          ring
+      _ ≤ (P.Efun q / 2000) * (2 * P.Efun q) :=
+          mul_le_mul hq hE1 (by positivity) (by positivity)
+      _ = (P.Efun q : ℝ) ^ 2 / 1000 := by ring
+  exact hcard'.trans hfin
+
+open Classical in
+/-- **L4.3 sub-step (rounding boundary)** (`paper.txt:2678`): the pairs `(a, b) ∈ B_{q₀}` whose
+tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
+`O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
+`u₀(·, B)` and `ℓ*(·, B)` are separated, so only a strip of `≪ M_G^{-1}E²` pairs meets one.) -/
+theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    (((P.Bq q).filter fun w : ℤ × ℤ =>
+        ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w).card : ℝ) ≤
+      (P.Efun q : ℝ) ^ 2 / 1000 := by
+  sorry
+
 /-- **L4.3 sub-step (`|B*_{q₀}|`)** (`paper.txt:2655–2678`): `B*_{q₀}` is `B_{q₀}`
 (`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues
 (`≤ 84 S_skew^{-2}E²`, from (3.2)), `B_{bad-a}` (`≤ L_N(1/3,−9.1)E²`) and the rounding-boundary
@@ -1137,6 +1476,53 @@ pairs (`O(M_G^{-1}E²)`). So `|B*| = (1 − o(1))(6/π²)E²/32 ≥ E²/100`. -/
 -- `1/100` has room) and that all the removed sets are as small as the paper claims.
 theorem mu_step_card (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 100 ≤ ((P.Bstar q s).card : ℝ) := by
+  classical
+  have H := (mu_card_primskew.and (mu_card_bada hC)).and mu_card_round
+  refine H.mono fun P _ ⟨⟨hps, hbd⟩, hrd⟩ => ?_
+  intro q s hs
+  have h1 := hps q s hs
+  have h2 := hbd q s hs
+  have h3 := hrd q s hs
+  set S := (P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
+      P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val with hS
+  set Bd := (P.Bq q).filter fun w : ℤ × ℤ => ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 with hBd
+  set Rd := (P.Bq q).filter fun w : ℤ × ℤ =>
+    ¬ ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w with hRd
+  have hsub : S ⊆ (P.Bstar q s ∪ Bd) ∪ Rd := by
+    intro w hw
+    obtain ⟨hwB, hg, hns⟩ := Finset.mem_filter.1 hw
+    by_cases hr : ∀ g ∈ P.subBlock s, P.tuned (zrat q g w) P.J = P.tbar q s w
+    · by_cases hb : ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hwB, hb⟩))
+      · refine Finset.mem_union_left _ (Finset.mem_union_left _
+          (Finset.mem_filter.2 ⟨hwB, hg, ?_, hns, hr⟩))
+        intro f hf hd
+        exact hb ⟨f, hf, hd⟩
+    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hwB, hr⟩)
+  have hc : S.card ≤ (P.Bstar q s).card + Bd.card + Rd.card :=
+    (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
+      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+  have hc' : (S.card : ℝ) ≤ (P.Bstar q s).card + Bd.card + Rd.card := by exact_mod_cast hc
+  nlinarith [sq_nonneg (P.Efun q : ℝ)]
+
+theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
+  unfold nu
+  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
+  split_ifs <;> positivity
+
+open Classical in
+/-- **L4.3 sub-step (first moment, one fibre)** (`paper.txt:2684–2709`): for `(a, b) ∈ B*_{q₀}`
+and all `g₀ ∈ I^{(s₀)}` outside a set of at most `1/10` of the block (those with `q₀ ∣ g₀` or
+`gcd(g₀, a) > B^{1/4}`, of relative size `≤ L_N(1/3,−0.44) + O(1/q₀)`), the valid `g₁ ∈ I^{(s₁)}`
+(`q₀ ∣ a g₁ − b g₀`) form a progression `g₁min + q₀ t` of at least `0.99|I^{(s₁)}|/q₀` terms on
+which `z_{a,b} = z₀ + a t`; Lemma 3.5(4)(a) (modulus `a ≤ E_{q₀} ≤ Q_AP`, free of `S_bad`, span
+`H ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln N)²}]`) and the continuity of `ν` in `X₀` (L3.5(3)) show the
+average of `w̃` along it is `(1 − e^{−26(ln ln N)²})ν(z̄_{a,b}; ȳ, ū)`. -/
+theorem mu_exp_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1, 9 * (P.block s.1).card ≤ 10 * A'.card ∧
+      ∀ g0 ∈ A', (9 / 10) * ((P.block s.2).card : ℝ) *
+          (nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / q) ≤
+        ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
   sorry
 
 open Classical in
@@ -1152,7 +1538,54 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     ∀ w ∈ P.Bstar q s,
       nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / (2 * q) ≤
         (∑ g ∈ P.subBlock s, P.Yab q s w g) / (P.subBlock s).card := by
-  sorry
+  classical
+  obtain ⟨N₁, h1⟩ := mu_exp_fibre hC
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ N₂, fun P hP hN q s hs w hw => ?_⟩
+  have hL := h2 P hP (le_trans (le_max_right _ _) hN)
+  obtain ⟨A', hA'sub, hA'card, hfib⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q s hs w hw
+  set A := P.block s.1 with hA
+  set B1 := P.block s.2 with hB1
+  set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
+  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
+  have hApos : 0 < A.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).1⟩
+  have hBpos : 0 < B1.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).2⟩
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hAr : (0 : ℝ) < A.card := by exact_mod_cast hApos
+  have hBr : (0 : ℝ) < B1.card := by exact_mod_cast hBpos
+  have hI : ((P.subBlock s).card : ℝ) = A.card * B1.card := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  have hsumP : ∑ g ∈ P.subBlock s, P.Yab q s w g =
+      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
+    unfold Params.subBlock; rw [Finset.sum_product]
+  have hnn : ∀ g0 ∈ A, 0 ≤ ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := fun g0 _ =>
+    Finset.sum_nonneg fun g1 _ => (Params.Yab_mem hP hL hs hw (g0, g1)).1
+  have hge : (A'.card : ℝ) * ((9 / 10) * (B1.card : ℝ) * (ν / q)) ≤
+      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := by
+    calc (A'.card : ℝ) * ((9 / 10) * (B1.card : ℝ) * (ν / q))
+        = ∑ _g0 ∈ A', ((9 / 10) * (B1.card : ℝ) * (ν / q)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ g0 ∈ A', ∑ g1 ∈ B1, P.Yab q s w (g0, g1) := Finset.sum_le_sum hfib
+      _ ≤ ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hA'sub fun g0 hg0 _ => hnn g0 hg0
+  have hA'r : (9 / 10) * (A.card : ℝ) ≤ A'.card := by
+    have : (9 : ℝ) * A.card ≤ 10 * A'.card := by exact_mod_cast hA'card
+    linarith
+  rw [hsumP, hI, div_le_div_iff₀ (by linarith) (mul_pos hAr hBr)]
+  set S0 := ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Yab q s w (g0, g1) with hS0
+  have hk : 0 ≤ (9 / 10) * (B1.card : ℝ) * (ν / q) := by
+    have : 0 ≤ ν / q := div_nonneg hν0 hq0.le
+    exact mul_nonneg (mul_nonneg (by norm_num) hBr.le) this
+  have h2' := mul_le_mul_of_nonneg_right hA'r hk
+  have hS : (81 / 100) * ((A.card : ℝ) * B1.card * (ν / q)) ≤ S0 := by nlinarith
+  have h5 := mul_le_mul_of_nonneg_right hS hq0.le
+  have e : (A.card : ℝ) * B1.card * (ν / q) * q = A.card * B1.card * ν := by field_simp
+  have hpos := mul_nonneg (mul_nonneg hAr.le hBr.le) hν0
+  nlinarith
 
 /-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (`paper.txt:2661–2664`): `ν_{a,b} ≥ L_N(1/3,−0.17)`
 by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
@@ -1799,6 +2232,18 @@ theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.
   intro q s hs
   exact (hnum q hs.2.1).trans (hlow q s hs)
 
+open Classical in
+/-- **L4.3 sub-step (second moment, off-diagonal terms)** (`paper.txt:2710–2781`): the pairs
+`(a, b) ≠ (a', b')` of `B*_{q₀}` that lie on the same lattice (`q₀ ∣ ab' − a'b`; other pairs have
+disjoint supports) satisfy `∑_{(a,b)≠(a',b')} E_I[Y_{a,b}Y_{a',b'}] ≤ (1 + 99·10^{−7}) μ_rat²`:
+boundary fibers, interior fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and
+the uniform comparison of `∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a` with `μ_rat`. -/
+theorem var_cross (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) ≤
+      (1 + 99 / 10 ^ 7) * (P.subBlock s).card * P.μrat q s ^ 2 := by
+  sorry
+
 /-- **L4.3 step (second moment)** (`paper.txt:2710–2781`): diagonal, boundary fibers, interior
 fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
 `∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a` with `μ_rat` give `Var_I(W_rat) ≤ 10^{−5}μ_rat²`, i.e.
@@ -1806,7 +2251,76 @@ fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uni
 theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ g ∈ P.subBlock s, P.Wrat q s g ^ 2 ≤
       (1 + 1 / 100000) * (P.subBlock s).card * P.μrat q s ^ 2 := by
-  sorry
+  classical
+  obtain ⟨N₀, h0⟩ := EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ (10 : ℝ) ^ 8 ≤ L13 P.N 3.82) (by
+    filter_upwards [eventually_LargeN, eventually_const_le_L13 ((10 : ℝ) ^ 8) (δ := 3.82)
+      (by norm_num)] with N hL hK P hPN _
+    subst hPN; exact ⟨hL, hK⟩)
+  have H := (var_cross hC).and (lemma_4_3_step_mu hC)
+  obtain ⟨N₁, h1⟩ := H
+  refine ⟨max N₀ N₁, fun P hP hN q s hs => ?_⟩
+  obtain ⟨hL, hK⟩ := h0 P hP (le_trans (le_max_left _ _) hN)
+  obtain ⟨hcross, hmu⟩ := h1 P hP (le_trans (le_max_right _ _) hN)
+  have hcr := hcross q s hs
+  have hμ := hmu q s hs
+  have hμ8 : (10 : ℝ) ^ 8 ≤ P.μrat q s := hK.trans hμ
+  have hYm := fun w (hw : w ∈ P.Bstar q s) g => Params.Yab_mem hP hL hs hw g
+  obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
+  have hcardpos : 0 < (P.subBlock s).card := Finset.card_pos.2 ⟨g', hgs⟩
+  have hcard0 : (0 : ℝ) < (P.subBlock s).card := by exact_mod_cast hcardpos
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  -- `∑_g W = |I| μ`
+  have hSW : ∑ g ∈ P.subBlock s, P.Wrat q s g = (P.subBlock s).card * P.μrat q s := by
+    have hcne : ((P.subBlock s).card : ℝ) ≠ 0 := hcard0.ne'
+    unfold Params.μrat; field_simp
+  -- expand the square
+  have hexp : ∑ g ∈ P.subBlock s, P.Wrat q s g ^ 2 =
+      ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g := by
+    calc ∑ g ∈ P.subBlock s, P.Wrat q s g ^ 2
+        = ∑ g ∈ P.subBlock s, ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
+            P.Yab q s w g * P.Yab q s w' g := by
+          refine Finset.sum_congr rfl fun g _ => ?_
+          rw [sq]; unfold Params.Wrat; rw [Finset.sum_mul_sum]
+      _ = _ := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun w _ => ?_
+          rw [Finset.sum_comm]
+  -- split into diagonal and cross terms
+  have hsplit : ∀ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g =
+      ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w g +
+      ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+        ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) := by
+    intro w hw
+    have hpt : ∀ w' ∈ P.Bstar q s, ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g =
+        (if w' = w then ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w g else 0) +
+        (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
+          ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w' g else 0) := by
+      intro w' _
+      by_cases h1 : w' = w
+      · subst h1; simp
+      · by_cases h2 : (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1
+        · have hc : w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 := ⟨h1, h2⟩
+          rw [if_neg h1, if_pos hc, zero_add]
+        · rw [if_neg h1, if_neg (fun h => h2 h.2), zero_add]
+          exact Finset.sum_eq_zero fun g _ => Params.Yab_mul_eq_zero hqp s g h2
+    rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib, Finset.sum_ite_eq']
+    rw [if_pos hw]
+  have hdiag : ∑ w ∈ P.Bstar q s, ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w g ≤
+      (P.subBlock s).card * P.μrat q s := by
+    rw [← hSW]
+    unfold Params.Wrat
+    rw [Finset.sum_comm]
+    refine Finset.sum_le_sum fun g _ => Finset.sum_le_sum fun w hw => ?_
+    obtain ⟨h0, h1⟩ := hYm w hw g
+    nlinarith
+  rw [hexp, Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
+  have hc1 : ((P.subBlock s).card : ℝ) * P.μrat q s ≤
+      1 / 10 ^ 7 * ((P.subBlock s).card * P.μrat q s ^ 2) := by
+    have h0 : (0 : ℝ) ≤ (P.subBlock s).card * P.μrat q s :=
+      mul_nonneg hcard0.le (by linarith)
+    nlinarith [mul_le_mul_of_nonneg_left hμ8 h0]
+  linarith
 
 /-- **L4.3 step (squarefree pruning)** (`paper.txt:2782–2786`): the expected number of
 `(a, b) ∈ B*_{q₀}` with `p² ∣ z_{a,b}` for some `p ∈ P(ȳ_{a,b})` is `≪ B^{−0.9}E²_{q₀}/q₀ ≪
