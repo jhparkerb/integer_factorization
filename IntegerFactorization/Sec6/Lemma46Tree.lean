@@ -28,8 +28,8 @@ Steps (each sorried with its paper reference):
 
 `tree_node_cancel` (expanded) is in `Sec6/TreeCancel.lean`, `tree_node_bad` (expanded) in
 `Sec6/TreeNode.lean`; `tree_root_cancel`, `tree_root_bad` (both
-expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in `Sec6/TreeRoot.lean`.
--/
+expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in
+`Sec6/TreeRoot.lean`. -/
 
 namespace IntegerFactorization
 
@@ -611,7 +611,8 @@ theorem nodeBad_ge (v : TNode) (h : X.LocGood v) :
   classical
   unfold nodeBad
   rw [if_pos h]
-  have : (0 : ℝ) ≤ if Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H then 1 else 0 := by
+  have : (0 : ℝ) ≤ if Nat.gcd v.q X.C.N = X.C.N ∨
+      ¬ X.nodeChecks v.ι v.q v.rq v.H then 1 else 0 := by
     split_ifs <;> norm_num
   unfold DOut.pfail
   have e : (X.trialOut v).prob DOut.IsFail = (X.trialOut v).prob (fun o => o = .fail) := by
@@ -763,7 +764,8 @@ noncomputable def nodeCont (fuel : ℕ) (ι : Side) (q : ℕ) (H : List HEntry) 
 open Classical in
 theorem algNode_succ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ) :
     X.algNode (fuel + 1) ι q rq H σ =
-      if 1 < Nat.gcd q X.C.P.N ∧ Nat.gcd q X.C.P.N < X.C.P.N then Dist.pure (.split (Nat.gcd q X.C.P.N))
+      if 1 < Nat.gcd q X.C.P.N ∧ Nat.gcd q X.C.P.N <
+          X.C.P.N then Dist.pure (.split (Nat.gcd q X.C.P.N))
       else if Nat.gcd q X.C.P.N = X.C.P.N then Dist.pure .fail
       else if ¬ X.nodeChecks ι q rq H then Dist.pure .fail
       else DOut.bindD (trialLoop (X.C.P.Ttry q 2) (X.nodeTrial ι (X.C.P.bucket q) q rq H))
@@ -895,13 +897,16 @@ theorem algNode_pfail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) :
     -- support of the trial loop
     set sS := (X.C.P.latBox v.q v.rq).filter
       (fun w => Int.gcd w.1 w.2 = 1 ∧ (v.q : ℤ) ∣ X.fs v.ι w) with hsS
-    have hsupp : (trialLoop (X.C.P.Ttry v.q 2) (X.nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H)).All
+    have hsupp : (trialLoop (X.C.P.Ttry v.q 2)
+        (X.nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H)).All
         fun o => ∀ a, o = .ok a → a ∈ sS := by
-      have := all_trialLoop_ok (X.C.P.Ttry v.q 2) (X.nodeTrial_acc v.ι (X.C.P.bucket v.q) v.q v.rq v.H)
+      have := all_trialLoop_ok (X.C.P.Ttry v.q 2)
+          (X.nodeTrial_acc v.ι (X.C.P.bucket v.q) v.q v.rq v.H)
       intro z hz a ha
       obtain ⟨h1, h2, h3⟩ := this z hz a ha
       exact Finset.mem_filter.2 ⟨h1, h2, h3⟩
-    have hTv := valid_trialLoop (X.C.P.Ttry v.q 2) (X.valid_nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H)
+    have hTv := valid_trialLoop (X.C.P.Ttry v.q 2)
+        (X.valid_nodeTrial v.ι (X.C.P.bucket v.q) v.q v.rq v.H)
     set bnd : ℤ × ℤ → ℝ := fun w => if X.Nice v w then ((X.kids v w).map Ψ).sum else 1 with hbnd
     have hbnd0 : ∀ w, 0 ≤ bnd w := fun w => by
       simp only [hbnd]; split_ifs
@@ -1006,7 +1011,8 @@ theorem descentTree_eq (q₀ : ℕ) :
   rfl
 
 open Classical in
-theorem rootBad_ge (q₀ : ℕ) (h : X.LocGoodRoot q₀) (hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) :
+theorem rootBad_ge (q₀ : ℕ) (h : X.LocGoodRoot q₀)
+    (hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) :
     DOut.pfail (X.rootOut q₀) +
       ∑ w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀),
         X.accRoot q₀ w * (if X.NiceRoot q₀ w then 0 else 1) ≤ X.rootBad q₀ := by
@@ -1127,11 +1133,14 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       refine (DOut.pfail_seqList_le _ fun p =>
         X.valid_childGate _ _ (X.valid_algNode _ _ _ _ _ _)).trans ?_
       set l1 := DescCtx.childPrimes (X.fs .one w) C.P.B (C.P.Y 2) (X.cds .one)
-      set l2 := (DescCtx.childPrimes (X.fs .one w) C.P.B (C.P.Y 2) 1).filter fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2
+      set l2 := (DescCtx.childPrimes (X.fs .one w) C.P.B (C.P.Y 2) 1).filter fun (p : ℕ) =>
+          ¬ (p : ℤ) ∣ w.2
       have hn1 : l1.Nodup := DescCtx.childPrimes_nodup _ _ _ _
       have hn2 : l2.Nodup := (DescCtx.childPrimes_nodup _ _ _ _).filter _
-      have hterm : ∀ p ∈ l1, DOut.pfail (X.childGate p w (X.algNode C.P.J .one p (DescCtx.childRes p w)
-          [(w, X.fs .one w, X.fs .two w)] 1)) ≤ Ψ ⟨.one, p, DescCtx.childRes p w, [(w, X.fs .one w, X.fs .two w)]⟩ := by
+      have hterm : ∀ p ∈
+          l1, DOut.pfail (X.childGate p w (X.algNode C.P.J .one p (DescCtx.childRes p w)
+          [(w, X.fs .one w, X.fs .two w)] 1)) ≤
+              Ψ ⟨.one, p, DescCtx.childRes p w, [(w, X.fs .one w, X.fs .two w)]⟩ := by
         intro p hp
         obtain ⟨hI, hpp, hpd, hpc, -⟩ := DescCtx.mem_childPrimes.1 hp
         obtain ⟨hBp, hpy⟩ := Finset.mem_Ioc.1 hI
@@ -1145,7 +1154,8 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
         obtain ⟨j', hj', hj'J, hj'b⟩ := Params.bucket_of_le_ycap hP hL hBp (hpy.trans hY2)
         have hbk' := Params.bucket_eq hP hL hj'J hj'b
         have hdk : DescCtx.depth C.P p ≤ R := by unfold DescCtx.depth; rw [hbk']; omega
-        have := X.algNode_pfail hP hL C.P.J ⟨.one, p, DescCtx.childRes p w, [(w, X.fs .one w, X.fs .two w)]⟩ 1
+        have := X.algNode_pfail hP hL C.P.J ⟨.one, p, DescCtx.childRes p w,
+            [(w, X.fs .one w, X.fs .two w)]⟩ 1
           ⟨j', hj'J, hj'b⟩ (show DescCtx.depth C.P p ≤ C.P.J by unfold DescCtx.depth; omega)
         refine (X.pfail_childGate_le p w _ (X.valid_algNode _ _ _ _ _ _) hb hgN).trans
           (this.trans ?_)
@@ -1158,9 +1168,11 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
         have hb : ¬ (p : ℤ) ∣ w.2 := C.not_dvd_snd hpp hgcd (c := c₁) hpd hpc
         exact List.mem_filter.2 ⟨DescCtx.mem_childPrimes.2 ⟨hI, hpp, hpd, fun h => hpp.one_lt.ne'
           (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h), hodd⟩, decide_eq_true hb⟩
-      calc (l1.map fun p => DOut.pfail (X.childGate p w (X.algNode C.P.J .one p (DescCtx.childRes p w)
+      calc (l1.map fun p =>
+          DOut.pfail (X.childGate p w (X.algNode C.P.J .one p (DescCtx.childRes p w)
               [(w, X.fs .one w, X.fs .two w)] 1))).sum
-          ≤ (l1.map fun p => Ψ ⟨.one, p, DescCtx.childRes p w, [(w, X.fs .one w, X.fs .two w)]⟩).sum :=
+          ≤ (l1.map fun p => Ψ ⟨.one, p, DescCtx.childRes p w,
+              [(w, X.fs .one w, X.fs .two w)]⟩).sum :=
             List.sum_le_sum fun p hp => hterm p hp
         _ = ∑ p ∈ l1.toFinset, Ψ ⟨.one, p, DescCtx.childRes p w, [(w, X.fs .one w, X.fs .two w)]⟩ :=
             (List.sum_toFinset _ hn1).symm

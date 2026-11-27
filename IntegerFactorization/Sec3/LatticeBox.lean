@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Lattice2
 import IntegerFactorization.Prop22Box
@@ -23,7 +24,8 @@ namespace Params
 variable (P : Params)
 
 open Classical in
-/-- `S_bad = ⋃ F_bad(y_{k,ℓ}, u₀)` over `2 ≤ k ≤ J`, `0 ≤ ℓ ≤ L_grid`, admissible `(y_{k,ℓ}, u₀)`. -/
+/-- `S_bad = ⋃ F_bad(y_{k,ℓ}, u₀)` over `2 ≤ k ≤ J`, `0 ≤ ℓ ≤ L_grid`, admissible
+`(y_{k,ℓ}, u₀)`. -/
 noncomputable def Sbad : Finset ℕ :=
   (Finset.Icc 2 P.J).biUnion fun k => (Finset.range (P.Lgrid + 1)).biUnion fun ℓ =>
     ((Finset.range (P.ucap + 1)).filter fun u₀ => P.Admissible (P.ygrid k ℓ) u₀).biUnion
@@ -297,9 +299,9 @@ theorem lemma_3_6_1 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
 Following the paper: a Lagrange–Gauss reduced basis `(v₁, v₂)` of `Λ_{q,r_q}` (`exists_redBasis`);
 non-skewness bounds `‖v₂‖² ≤ 4 q S_skew²` (`RedBasis.nsq_v₂_le`), i.e. the fundamental tile has
 diameter `≤ ρ := 2 √q S_skew ≤ E_q L_N(1/3,−1.49)` (`rho_le_E`); the tiling argument
-(`latBox_tile_bounds`, from the tiling lemma of `Prop22Box.lean`) gives `|Λ ∩ box| = area/q + O(ρ·perimeter/q + ρ²/q)`;
-`latBox_two_sided` is the first two claims; the primitive count is Möbius inversion
-(`latBoxPrim_asymp`). -/
+(`latBox_tile_bounds`, from the tiling lemma of `Prop22Box.lean`) gives
+`|Λ ∩ box| = area/q + O(ρ·perimeter/q + ρ²/q)`; `latBox_two_sided` is the first two claims; the
+primitive count is Möbius inversion (`latBoxPrim_asymp`). -/
 
 /-- A Lagrange–Gauss reduced basis `(v₁, v₂)` of `Λ_{q,r_q}`: `|det| = q`. -/
 structure RedBasis (q rq : ℕ) (v₁ v₂ : ℤ × ℤ) : Prop where
@@ -391,8 +393,10 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
   have hmem : ∀ i, InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) (B i) := by
     intro i
     fin_cases i
-    · exact (inLambda2_iff q rq v₁.1 v₁.2).2 ((hb.span v₁).2 (by unfold InSpan; exact ⟨1, 0, by simp⟩))
-    · exact (inLambda2_iff q rq v₂.1 v₂.2).2 ((hb.span v₂).2 (by unfold InSpan; exact ⟨0, 1, by simp⟩))
+    · exact (inLambda2_iff q rq v₁.1 v₁.2).2
+        ((hb.span v₁).2 (by unfold InSpan; exact ⟨1, 0, by simp⟩))
+    · exact (inLambda2_iff q rq v₂.1 v₂.2).2
+        ((hb.span v₂).2 (by unfold InSpan; exact ⟨0, 1, by simp⟩))
   have hspan : ∀ h : Fin 2 → ℤ, InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) h →
       ∃ c : Fin 2 → ℤ, ∀ s, h s = ∑ i, c i * B i s := by
     intro h hh
@@ -436,11 +440,13 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
     fin_cases s
     · exact key _ _ (by simpa [B] using c11) (by simpa [B] using c21)
     · exact key _ _ (by simpa [B] using c12) (by simpa [B] using c22)
-  have hW : ∀ i : Fin 2, 2 * ρ ≤ (((![a₁, b₁] : Fin 2 → ℤ) i : ℤ) : ℝ) - ((![a₀, b₀] : Fin 2 → ℤ) i : ℤ) := by
+  have hW : ∀ i : Fin 2, 2 * ρ ≤
+      (((![a₁, b₁] : Fin 2 → ℤ) i : ℤ) : ℝ) - ((![a₀, b₀] : Fin 2 → ℤ) i : ℤ) := by
     intro i; fin_cases i
     · simpa using hwa
     · simpa using hwb
-  obtain ⟨hlo, hup⟩ := box_count_bounds (n := 2) (q : ℤ) (-(rq : ℤ)) 0 (by exact_mod_cast hq) (by norm_num)
+  obtain ⟨hlo, hup⟩ := box_count_bounds (n := 2) (q : ℤ) (-(rq : ℤ)) 0 (by exact_mod_cast hq)
+      (by norm_num)
     B hmem hspan hdetN ρ hη ![a₀, b₀] ![a₁, b₁] hW
   have hcard : (boxCoset (n := 2) (q : ℤ) (-(rq : ℤ)) 0 ![a₀, b₀] ![a₁, b₁]).card =
       ((Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq)).card := by
@@ -467,7 +473,8 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
     · intro c hc; funext s; fin_cases s <;> rfl
     · intro w hw; rfl
   rw [hcard] at hlo hup
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at hlo hup
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.head_cons] at hlo hup
   simp only [Int.cast_natCast] at hlo hup
   constructor
   · rw [div_le_iff₀ hq0]; linarith
@@ -1008,7 +1015,8 @@ theorem scaled_count_estimate {q rq e : ℕ} (hq : 0 < q) (he : 0 < e) (hcop : N
     rw [hXd, hYd]; field_simp
   rw [hXY, hR, abs_le]
   constructor
-  · have h1 : (X * Y - 4 * ρ * (X + Y)) / q ≤ _ := le_trans (div_le_div_of_nonneg_right hpl hq0.le) hlow
+  · have h1 : (X * Y - 4 * ρ * (X + Y)) / q ≤ _ :=
+      le_trans (div_le_div_of_nonneg_right hpl hq0.le) hlow
     have h2 : X * Y / q - (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q ≤ (X * Y - 4 * ρ * (X + Y)) / q := by
       rw [← sub_div]
       refine div_le_div_of_nonneg_right ?_ hq0.le
@@ -1181,7 +1189,8 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
 
 set_option maxHeartbeats 1000000 in
 open Classical in
-/-- **L3.6(2)**, third claim, for one fixed parameter record (relative error `10¹⁰ L_N(1/3,−1/2)`). -/
+/-- **L3.6(2)**, third claim, for one fixed parameter record (relative error
+`10¹⁰ L_N(1/3,−1/2)`). -/
 theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     (hlog : (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N)) {q rq : ℕ} (hq : q.Prime)
     (hBq : P.B < q) (hqQ : q ≤ P.Q0) (hns : P.NonSkewed q rq) :
@@ -1246,7 +1255,8 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     rw [le_div_iff₀ hq0]
     have h0 : (K / 4) ^ 2 * q = (K * s / 4) ^ 2 := by rw [hqs]; ring
     have h2 : (K * s / 4) ^ 2 ≤ (P.Efun q : ℝ) ^ 2 := pow_le_pow_left₀ (by linarith) hEK 2
-    linarith only [h0, h2, sq_nonneg (P.Efun q : ℝ), mul_le_mul_of_nonneg_left hS2 (sq_nonneg (P.Efun q : ℝ))]
+    linarith only [h0, h2, sq_nonneg (P.Efun q : ℝ),
+        mul_le_mul_of_nonneg_left hS2 (sq_nonneg (P.Efun q : ℝ))]
   have hg0 : 0 ≤ g := by rw [hgd]; exact Real.sqrt_nonneg _
   have hg_le : g ≤ 2 * (P.Efun q : ℝ) * (P.Sskew : ℝ) / s := by
     rw [hgd]
@@ -1641,7 +1651,8 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
     have : (2 * (R : ℝ) + 1) ≤ 3 * x := by linarith
     have hR0' : (0 : ℝ) ≤ R := by exact_mod_cast hR0
     have h0 : (0 : ℝ) ≤ 2 * (R : ℝ) + 1 := by linarith
-    calc (2 * (R : ℝ) + 1) * (2 * R + 1) ≤ (3 * x) * (3 * x) := mul_le_mul this this h0 (by linarith)
+    calc (2 * (R : ℝ) + 1) * (2 * R + 1) ≤ (3 * x) * (3 * x) :=
+        mul_le_mul this this h0 (by linarith)
       _ = 9 * x ^ 2 := by ring
       _ = _ := by rw [hx2]
   -- the candidate set of witnesses
@@ -1967,7 +1978,8 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   have e1 : exp (-0.94 * Lambda13 (P.N : ℝ)) / 2 ≥
       11 * exp (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ))) := by
     refine exp_helper ?_
-    have e : -0.94 * Lambda13 (P.N : ℝ) - (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ)))
+    have e : -0.94 * Lambda13 (P.N : ℝ) -
+        (1.49 * Lambda13 (P.N : ℝ) + (20 - 18 * Lambda13 (P.N : ℝ)))
         = 15.57 * Lambda13 (P.N : ℝ) - 20 := by ring
     rw [e]
     have := Real.add_one_le_exp (15.57 * Lambda13 (P.N : ℝ) - 20)
@@ -2134,7 +2146,8 @@ namespace Params
 variable (P : Params)
 
 open Classical in
-/-- `A_alg`: primitive `a ∈ Λ_{q,r_q} ∩ B_q` with `gcd(a g₁ − b g₀, N) = 1` and (i), (ii), (iii′). -/
+/-- `A_alg`: primitive `a ∈ Λ_{q,r_q} ∩ B_q` with `gcd(a g₁ − b g₀, N) = 1` and (i), (ii),
+(iii′). -/
 noncomputable def Aalg (g₀ g₁ : ℕ) (D : AncestorData) : Finset (ℤ × ℤ) :=
   (P.latBoxPrim D.q D.rq).filter fun w =>
     Int.gcd (w.1 * g₁ - w.2 * g₀) P.N = 1 ∧ ∀ t : Fin D.r,

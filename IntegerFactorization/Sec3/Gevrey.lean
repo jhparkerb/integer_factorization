@@ -113,7 +113,8 @@ theorem glue_iteratedDeriv_eq_re (k : ℕ) : ∀ t : ℝ, 0 < t →
 
 /-- On the circle `|z - s| = s/2`: `Re(1/z) ≥ 1/(5s)`, so `|F(z)| ≤ e^{-1/(5s)}`
 (PDF p. 15). -/
-theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ Metric.sphere (s : ℂ) (s / 2)) :
+theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ}
+    (hz : z ∈ Metric.sphere (s : ℂ) (s / 2)) :
     ‖glueC z‖ ≤ exp (-(1 / (5 * s))) := by
   rw [mem_sphere_iff_norm] at hz
   have hn : (z.re - s) ^ 2 + z.im ^ 2 = (s / 2) ^ 2 := by
@@ -287,7 +288,8 @@ theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
   have hzero := fun n x hx => iteratedDeriv_eq_zero_of_notMem hsupp n (x := x) hx
   have hint : ∀ n : ℕ, Integrable (iteratedDeriv n g) := fun n => by
     rw [hD]
-    exact ((hφ.continuous_iteratedDeriv n (by exact_mod_cast le_top)).integrable_of_hasCompactSupport
+    exact ((hφ.continuous_iteratedDeriv n
+        (by exact_mod_cast le_top)).integrable_of_hasCompactSupport
       (HasCompactSupport.intro isCompact_Icc fun x hx => hzero n x hx)).ofReal
   have hF := congrFun (Real.fourier_iteratedDeriv (N := ⊤) (n := k) hg (fun n _ => hint n)
     le_top) w
@@ -408,7 +410,8 @@ variable {φ : ℝ → ℝ}
 
 theorem cdf_eq_zero (hφ : GoodBump φ) {x : ℝ} (hx : x ≤ -1) : cdf φ x = 0 := by
   obtain ⟨-, -, hs, -, -⟩ := hφ
-  rw [cdf, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) ?_, intervalIntegral.integral_zero]
+  rw [cdf, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) ?_,
+      intervalIntegral.integral_zero]
   intro y hy
   rw [uIcc_of_ge hx] at hy
   exact hs y (fun h => by linarith [h.1, hy.2])
@@ -423,7 +426,8 @@ theorem cdf_eq_one (hφ : GoodBump φ) {x : ℝ} (hx : 1 ≤ x) : cdf φ x = 1 :
 theorem cdf_mono (hφ : GoodBump φ) : Monotone (cdf φ) := by
   obtain ⟨hc, hnn, -, -, -⟩ := hφ
   intro x y hxy
-  have hi : ∀ a b : ℝ, IntervalIntegrable φ volume a b := fun a b => hc.continuous.intervalIntegrable a b
+  have hi : ∀ a b : ℝ, IntervalIntegrable φ volume a b := fun a b =>
+      hc.continuous.intervalIntegrable a b
   have := intervalIntegral.integral_interval_sub_left (hi (-1) y) (hi (-1) x)
   have h0 : 0 ≤ ∫ t in x..y, φ t := intervalIntegral.integral_nonneg hxy (fun t _ => hnn t)
   simp only [cdf]; linarith

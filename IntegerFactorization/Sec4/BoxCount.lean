@@ -1,12 +1,25 @@
-import Mathlib
+import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # Counting coprime pairs in a box (for `lemma_4_3_step_box`)
 
 Pure number theory (no `Params`): for `G ≥ 15`, the number of pairs `(a, b) ∈ [G, 2G]²` with
 `gcd(a, b) = 1` and `3 ∤ ab` is `≥ 0.27 (G+1)² − O(G log G)`. Proof: truncated Möbius inversion
-`1_{gcd = 1} ≥ ∑_{e ≤ 30} μ(e) 1_{e ∣ a, e ∣ b} − ∑_{30 < e ≤ 2G} 1_{e ∣ a, e ∣ b}`; the main term is
-`(4/9)(G+1)² ∑_{e ≤ 30, 3 ∤ e} μ(e)/e² ≥ 0.3036 (G+1)²` (a `decide +kernel` computation) and the
+`1_{gcd = 1} ≥ ∑_{e ≤ 30} μ(e) 1_{e ∣ a, e ∣ b} − ∑_{30 < e ≤ 2G} 1_{e ∣ a, e ∣ b}`; the main term
+is `(4/9)(G+1)² ∑_{e ≤ 30, 3 ∤ e} μ(e)/e² ≥ 0.3036 (G+1)²` (a `decide +kernel` computation) and the
 tail is `≤ (4/9)(G+1)²·(2/31) + O(G log G)`. (The exact density is `3/π² ≈ 0.304`; the truncation
 loses only the constant, leaving a margin over `1/4`.) Then `cp_le_box` removes the pairs with
 `gcd(ab, N) > 1`, and `box_final` is the numeric conclusion.
@@ -183,7 +196,8 @@ theorem pair_lower (G a b : ℕ) (hG : 15 ≤ G) (ha : a ∈ Tset G) (_hb : b �
 theorem cp_sum_lower (G : ℕ) (hG : 15 ≤ G) :
     (∑ e ∈ Icc 1 30, (μ e : ℝ) * ((Acnt G e : ℝ) * Acnt G e)) -
       ∑ e ∈ Ioc 30 (2 * G), ((Acnt G e : ℝ) * Acnt G e) ≤ ((cpset G).card : ℝ) := by
-  have hcard : ((cpset G).card : ℝ) = ∑ g ∈ Tset G ×ˢ Tset G, if Nat.Coprime g.1 g.2 then (1 : ℝ) else 0 := by
+  have hcard : ((cpset G).card : ℝ) = ∑ g ∈
+      Tset G ×ˢ Tset G, if Nat.Coprime g.1 g.2 then (1 : ℝ) else 0 := by
     unfold cpset; rw [Finset.sum_boole]
   have key : ∀ e : ℕ, (∑ g ∈ Tset G ×ˢ Tset G, if e ∣ g.1 ∧ e ∣ g.2 then (1 : ℝ) else 0) =
       (Acnt G e : ℝ) * Acnt G e := by
@@ -191,7 +205,8 @@ theorem cp_sum_lower (G : ℕ) (hG : 15 ≤ G) :
     rw [Finset.sum_boole]
     exact_mod_cast pair_count G e
   rw [hcard]
-  calc _ = ∑ g ∈ Tset G ×ˢ Tset G, ((∑ e ∈ Icc 1 30, (μ e : ℝ) * (if e ∣ g.1 ∧ e ∣ g.2 then 1 else 0)) -
+  calc _ = ∑ g ∈ Tset G ×ˢ Tset G,
+      ((∑ e ∈ Icc 1 30, (μ e : ℝ) * (if e ∣ g.1 ∧ e ∣ g.2 then 1 else 0)) -
       ∑ e ∈ Ioc 30 (2 * G), (if e ∣ g.1 ∧ e ∣ g.2 then (1 : ℝ) else 0)) := by
         rw [sum_sub_distrib, sum_comm, sum_comm (s := Tset G ×ˢ Tset G) (t := Ioc 30 (2 * G))]
         congr 1
@@ -204,7 +219,8 @@ theorem cp_sum_lower (G : ℕ) (hG : 15 ≤ G) :
         exact pair_lower G g.1 g.2 hG hg.1 hg.2
 
 theorem main_term (G e : ℕ) (hG : 15 ≤ G) (he : 0 < e) :
-    (if 3 ∣ e then 0 else (μ e : ℝ) / ((e : ℝ) ^ 2)) * (4 / 9 * ((G : ℝ) + 1) ^ 2) - 5 * ((G : ℝ) + 1) ≤
+    (if 3 ∣ e then 0 else (μ e : ℝ) / ((e : ℝ) ^ 2)) * (4 / 9 * ((G : ℝ) + 1) ^ 2) - 5 *
+        ((G : ℝ) + 1) ≤
       (μ e : ℝ) * ((Acnt G e : ℝ) * Acnt G e) := by
   have hG1 : (15 : ℝ) ≤ G := by exact_mod_cast hG
   by_cases h3 : 3 ∣ e
@@ -242,7 +258,8 @@ theorem main_sum (G : ℕ) (hG : 15 ≤ G) :
       ∑ e ∈ Icc 1 30, (μ e : ℝ) * ((Acnt G e : ℝ) * Acnt G e) := by
   have h1 := sum_le_sum (s := Icc 1 30) fun e he => main_term G e hG (mem_Icc.1 he).1
   rw [sum_sub_distrib, ← sum_mul, sum_const, Nat.card_Icc] at h1
-  have hS : ((3184 / 4650 : ℚ) : ℝ) ≤ ((∑ e ∈ Icc 1 30, (if 3 ∣ e then 0 else (μ e : ℚ) / ((e : ℚ) ^ 2)) : ℚ) : ℝ) :=
+  have hS : ((3184 / 4650 : ℚ) : ℝ) ≤
+      ((∑ e ∈ Icc 1 30, (if 3 ∣ e then 0 else (μ e : ℚ) / ((e : ℚ) ^ 2)) : ℚ) : ℝ) :=
     Rat.cast_le.2 S30
   simp only [Rat.cast_sum, apply_ite Rat.cast, Rat.cast_zero, Rat.cast_div, Rat.cast_intCast,
     Rat.cast_pow, Rat.cast_natCast] at hS
@@ -250,7 +267,8 @@ theorem main_sum (G : ℕ) (hG : 15 ≤ G) :
   have hG1 : (0 : ℝ) ≤ 4 / 9 * ((G : ℝ) + 1) ^ 2 := by positivity
   simp only [nsmul_eq_mul, Nat.add_one_sub_one] at h1
   have : 4 / 9 * ((G : ℝ) + 1) ^ 2 * (3184 / 4650) ≤
-      (∑ e ∈ Icc 1 30, (if 3 ∣ e then 0 else (μ e : ℝ) / ((e : ℝ) ^ 2))) * (4 / 9 * ((G : ℝ) + 1) ^ 2) := by
+      (∑ e ∈ Icc 1 30, (if 3 ∣ e then 0 else (μ e : ℝ) / ((e : ℝ) ^ 2))) *
+          (4 / 9 * ((G : ℝ) + 1) ^ 2) := by
     rw [mul_comm (∑ e ∈ Icc 1 30, _)]
     exact mul_le_mul_of_nonneg_left (by norm_num at hS ⊢; exact hS) hG1
   push_cast at h1
@@ -321,7 +339,8 @@ noncomputable def boxset (G N : ℕ) : Finset (ℕ × ℕ) :=
   (Icc G (2 * G) ×ˢ Icc G (2 * G)).filter fun g =>
     Nat.Coprime g.1 g.2 ∧ Nat.Coprime (g.1 * g.2) (3 * N)
 
-theorem cp_le_box (G N B : ℕ) (hG : 15 ≤ G) (hN : N ≠ 0) (hB0' : 0 < B) (hB : ∀ p, p.Prime → p ∣ N → B < p) :
+theorem cp_le_box (G N B : ℕ) (hG : 15 ≤ G) (hN : N ≠ 0) (hB0' : 0 < B)
+    (hB : ∀ p, p.Prime → p ∣ N → B < p) :
     ((cpset G).card : ℝ) ≤ (boxset G N).card +
       (N.primeFactors.card : ℝ) * (2 * ((G : ℝ) + 1) * (((G : ℝ) + 1) / B + 1)) := by
   classical
@@ -388,7 +407,8 @@ theorem cp_le_box (G N B : ℕ) (hG : 15 ≤ G) (hN : N ≠ 0) (hB0' : 0 < B) (h
 
 theorem box_final (G N B : ℕ) (hG : 15 ≤ G) (hN : N ≠ 0) (hB0 : 0 < B)
     (hB : ∀ p, p.Prime → p ∣ N → B < p)
-    (hωB : 400 * (N.primeFactors.card : ℝ) ≤ B) (hωG : 400 * (N.primeFactors.card : ℝ) ≤ (G : ℝ) + 1)
+    (hωB : 400 * (N.primeFactors.card : ℝ) ≤ B)
+        (hωG : 400 * (N.primeFactors.card : ℝ) ≤ (G : ℝ) + 1)
     (hlog : 30001 * (2 + Real.log (2 * G : ℕ)) < (G : ℝ) + 1) :
     ((G : ℝ) + 1) ^ 2 < 4 * (boxset G N).card := by
   have h1 := cp_lower G hG

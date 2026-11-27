@@ -74,7 +74,8 @@ def redS : Stmt :=
 
 /-- `d := d_k`. -/
 def dkS : Stmt :=
-  .ite (.eq (V 16) (C 0)) (.assign 9 (C 1)) (.assign 9 (Tat (.sub (V 16) (C 1)) (.sub (V 16) (C 1))))
+  .ite (.eq (V 16) (C 0)) (.assign 9 (C 1))
+      (.assign 9 (Tat (.sub (V 16) (C 1)) (.sub (V 16) (C 1))))
 
 /-- The Lovász test at `k`. -/
 def lvTest : Expr :=
@@ -84,7 +85,8 @@ def lvTest : Expr :=
 
 /-- Inspect `k`. -/
 def lkS : Stmt :=
-  .seq dkS (.ite (.mul (.eq (V 10) (C 0)) lvTest) (.seq (.assign 10 (C 1)) (.assign 13 (V 16))) .skip)
+  .seq dkS (.ite (.mul (.eq (V 10) (C 0)) lvTest)
+      (.seq (.assign 10 (C 1)) (.assign 13 (V 16))) .skip)
 
 /-- Scan for the first Lovász violation. -/
 def findLS : Stmt := .seq (.assign 10 (C 0)) (forS 16 (C 0) (.sub (V 0) (C 1)) lkS)
@@ -103,7 +105,8 @@ def bodyS : Stmt :=
 /-- The LLL procedure: scalars `[n, m]`, array `0` = the basis; returns the reduced basis in
 array `0`. -/
 def lllS : Stmt :=
-  .seq (.assign 16 (C 0)) (.seq (.clear 1) (.seq (.assign 2 (C 0)) (.while (.eq (V 2) (C 0)) bodyS)))
+  .seq (.assign 16 (C 0)) (.seq (.clear 1)
+      (.seq (.assign 2 (C 0)) (.while (.eq (V 2) (C 0)) bodyS)))
 
 end P
 
@@ -286,7 +289,8 @@ theorem specSetB {P Q : Frame → Prop} {ie e : Expr} (hZ : ZOk n m Z) (hci : ie
   intro fr hfr
   obtain ⟨hB, hv, -, hi, hQ⟩ := h fr hfr
   have hpad : setPad (fr.getAr 0) (evalE fr ie).toNat (evalE fr e) 0 =
-      (fr.getAr 0).set (evalE fr ie).toNat (evalE fr e) := setPad_of_lt (by rw [hB.Bl]; exact hi) _ _
+      (fr.getAr 0).set (evalE fr ie).toNat (evalE fr e) :=
+          setPad_of_lt (by rw [hB.Bl]; exact hi) _ _
   rw [hpad]
   have hB' : Base n m Z (fr.setAr 0 ((fr.getAr 0).set (evalE fr ie).toNat (evalE fr e))) := by
     apply hB.setB (by simp [hB.Bl])
@@ -1185,7 +1189,8 @@ theorem redS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {
     (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (Nat.zero_le _) hmZ
   · rintro fr ⟨hB, har, h14, hx⟩
     refine ⟨hB, by simp [evalE], hB.setSc (by norm_num) (by norm_num) (by norm_num)
-      (by simp [evalE]), ?_, ?_, by simp [evalE], by simp [h14], fun x h6 h14' => by simp [h6, hx x h14']⟩
+      (by simp [evalE]), ?_, ?_, by simp [evalE], by simp [h14], fun x h6 h14' => by
+        simp [h6, hx x h14']⟩
     · rw [Frame.getAr_setSc, cs0]; simp only [Frame.getAr, har]; exact h0A
     · rw [Frame.getAr_setSc]; simp only [Frame.getAr, har]
   · rintro t fr ⟨hB, -, -, h6, -, -⟩
@@ -1194,8 +1199,10 @@ theorem redS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {
     apply specSetB hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (by simp [Expr.SmallC])
       (by simp [Expr.nodes])
     rintro fr ⟨hB, hA, hT, h6, h14, hx⟩
-    have e11 : evalE fr (P.V 11) = (fj : ℤ) := by simp [evalE, hx 11 (by norm_num) (by norm_num), h011]
-    have e12 : evalE fr (P.V 12) = (fi : ℤ) := by simp [evalE, hx 12 (by norm_num) (by norm_num), h012]
+    have e11 : evalE fr (P.V 11) = (fj : ℤ) := by
+      simp [evalE, hx 11 (by norm_num) (by norm_num), h011]
+    have e12 : evalE fr (P.V 12) = (fi : ℤ) := by
+      simp [evalE, hx 12 (by norm_num) (by norm_num), h012]
     have e6 : evalE fr (P.V 6) = (t : ℤ) := by simp [evalE, h6]
     have b1 := eval_Bat (cs t) hA hB.hm e11 e6 hfj htm
     have b2 := eval_Bat (cs t) hA hB.hm e12 e6 (by omega) htm
@@ -1304,7 +1311,8 @@ theorem lkS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hd : ∀ l ≤ n,
   apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 9 = dz c k0 ∧
       ∀ x, x ≠ 9 → fr.getSc x = fr0.getSc x)
   · unfold P.dkS
-    apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun fr h => by rw [h]; exact h0B)
+    apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun fr h => by
+      rw [h]; exact h0B)
     · apply specA hZ (by norm_num) (by norm_num) (by norm_num) (by simp [Expr.SmallC])
         (by simp [Expr.nodes])
       rintro fr ⟨hfr, hc⟩
@@ -1321,8 +1329,10 @@ theorem lkS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hd : ∀ l ≤ n,
       have hk0 : k0 ≠ 0 := by
         intro h; revert hc; simp [evalE, h016, h]
       obtain ⟨k1, rfl⟩ : ∃ k1, k0 = k1 + 1 := ⟨k0 - 1, by omega⟩
-      have ev : evalE fr0 (P.Tat (.sub (P.V 16) (P.C 1)) (.sub (P.V 16) (P.C 1))) = dz c (k1 + 1) := by
-        rw [eval_Tat h0B.hn (j := k1) (i := k1) (by simp [evalE, h016]) (by simp [evalE, h016]), h0T,
+      have ev : evalE fr0 (P.Tat (.sub (P.V 16) (P.C 1)) (.sub (P.V 16) (P.C 1))) =
+          dz c (k1 + 1) := by
+        rw [eval_Tat h0B.hn (j := k1) (i := k1) (by simp [evalE, h016]) (by simp [evalE, h016]),
+            h0T,
           tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
       rw [ev]
       have hv := hd (k1 + 1) (by omega)
@@ -1500,9 +1510,11 @@ theorem swS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {f
   · intro t _ htm
     have e13 : ∀ fr : Frame, fr.getSc 13 = fk → evalE fr (P.V 13) = (fk : ℤ) :=
       fun fr h => by simp [evalE, h]
-    have e13' : ∀ fr : Frame, fr.getSc 13 = fk → evalE fr (.add (P.V 13) (P.C 1)) = ((fk + 1 : ℕ) : ℤ) :=
+    have e13' : ∀ fr : Frame, fr.getSc 13 = fk → evalE fr (.add (P.V 13) (P.C 1)) =
+        ((fk + 1 : ℕ) : ℤ) :=
       fun fr h => by simp [evalE, h]
-    have e6 : ∀ fr : Frame, fr.getSc 6 = t → evalE fr (P.V 6) = (t : ℤ) := fun fr h => by simp [evalE, h]
+    have e6 : ∀ fr : Frame, fr.getSc 6 = t → evalE fr (P.V 6) = (t : ℤ) := fun fr h => by
+      simp [evalE, h]
     set cs1 : ℕ → Fin m → ℤ := fun row col =>
       if row = fk ∧ (col : ℕ) = t then c (fk + 1) ⟨t, htm⟩ else cs t row col
     apply specSeq (R := fun fr => Base n m Z fr ∧ fr.getAr 0 = encB n m (cs t) ∧
@@ -1551,7 +1563,8 @@ theorem swS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {f
         (by simp [Expr.nodes])
       rintro fr ⟨hB, hA, hT, h6, h8, hx⟩
       have h13 : fr.getSc 13 = fk := by rw [hx 13 (by norm_num) (by norm_num), h013]
-      have hidx : evalE fr (P.idx2 (.add (P.V 13) (P.C 1)) (P.V 6) 1) = (((fk + 1) * m + t : ℕ) : ℤ) := by
+      have hidx : evalE fr (P.idx2 (.add (P.V 13) (P.C 1)) (P.V 6) 1) =
+          (((fk + 1) * m + t : ℕ) : ℤ) := by
         show evalE fr (.add (P.V 13) (P.C 1)) * evalE fr (P.V 1) + evalE fr (P.V 6) = _
         rw [e13' fr h13, e6 fr h6, show evalE fr (P.V 1) = m from hB.hm]; push_cast; ring
       have ev8 : evalE fr (P.V 8) = c fk ⟨t, htm⟩ := by simp [evalE, h8]
@@ -1629,7 +1642,8 @@ theorem bodyS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (hn : 1 ≤ n) (c : ℕ → 
     rintro fr1 ⟨h1B, h1A, h1T, h12⟩
     refine (findS_spec hZ c fr1 h1B h1T).mono (fun _ h => h) ?_ le_rfl le_rfl
     rintro fr ⟨hB, har, hF, hx⟩
-    refine ⟨hB, by simp only [Frame.getAr, har]; exact h1A, by simp only [Frame.getAr, har]; exact h1T,
+    refine
+        ⟨hB, by simp only [Frame.getAr, har]; exact h1A, by simp only [Frame.getAr, har]; exact h1T,
       by rw [hx 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
         (by norm_num) (by norm_num), h12], hF⟩
   apply specIte hZ (by simp [Expr.SmallC]) (by simp [Expr.nodes]) (fun _ h => h.1)

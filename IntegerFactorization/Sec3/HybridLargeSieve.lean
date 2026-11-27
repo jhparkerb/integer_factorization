@@ -27,8 +27,8 @@ noncomputable def hybridSum {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : Dirichle
     ℂ :=
   ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t))
 
-/-- The step function `g(η) = ∑_{n ≤ X} c_n 1[|ln n − η| ≤ δ/2]` (paper: `∑_{|ln n−ξ| ≤ 1/(2U)} c_n`,
-PDF p. 16). -/
+/-- The step function `g(η) = ∑_{n ≤ X} c_n 1[|ln n − η| ≤ δ/2]` (paper:
+`∑_{|ln n−ξ| ≤ 1/(2U)} c_n`, PDF p. 16). -/
 noncomputable def stepG (X : ℕ) (δ : ℝ) (c : ℕ → ℂ) (η : ℝ) : ℂ :=
   ∑ n ∈ Finset.Icc 1 X, (Set.Icc (log n - δ / 2) (log n + δ / 2)).indicator (fun _ => c n) η
 
@@ -45,7 +45,8 @@ lemma hasDerivAt_hybridSum {r : ℕ} (X : ℕ) (a : ℕ → ℂ) (χ : Dirichlet
     HasDerivAt (hybridSum X a χ)
       (hybridSum X (fun n => -(Complex.I * (Real.log n : ℂ)) * a n) χ t) t := by
   unfold hybridSum
-  have hfun : (fun t : ℝ => ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t)))
+  have hfun : (fun t : ℝ => ∑ n ∈
+      Finset.Icc 1 X, a n * χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t)))
       = fun t : ℝ => ∑ n ∈ Finset.Icc 1 X, a n * χ (n : ZMod r) *
           Complex.exp ((Real.log n : ℂ) * (-(Complex.I * t))) := by
     funext t
@@ -268,7 +269,8 @@ lemma bessel_one {a b : ℝ} (hab : a < b) (g : ℝ → ℂ)
 
 /-- Bessel/Parseval on `(a, b]`, averaged over shifts: if `Φ = ĝ` with `g ∈ L²(a, b]` then
 `∫_{-U}^{U} |Φ|² ≤ 2π ∫_a^b |g|²` (replaces Plancherel, PDF p. 16). -/
-lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ) (hg : MemLp g 2 (volume.restrict (Set.Ioc a b)))
+lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ)
+    (hg : MemLp g 2 (volume.restrict (Set.Ioc a b)))
     (Φ : ℝ → ℂ) (hΦc : Continuous Φ)
     (hΦ : ∀ t, Φ t = ∫ η in a..b, g η * Complex.exp (-(η * t * Complex.I))) (U : ℝ) :
     ∫ t in (-U)..U, ‖Φ t‖ ^ 2 ≤ 2 * π * ∫ η in a..b, ‖g η‖ ^ 2 := by
@@ -282,7 +284,8 @@ lemma bessel_shift {a b : ℝ} (hab : a < b) (g : ℝ → ℂ) (hg : MemLp g 2 (
   have hφ0 : ∀ t, 0 ≤ φ t := fun t => by positivity
   rcases le_or_gt U 0 with hU | hU
   · rw [intervalIntegral.integral_symm]
-    have : 0 ≤ ∫ t in U..(-U), φ t := intervalIntegral.integral_nonneg (by linarith) fun t _ => hφ0 t
+    have : 0 ≤ ∫ t in U..(-U), φ t := intervalIntegral.integral_nonneg (by linarith) fun t _ =>
+        hφ0 t
     have : 0 ≤ 2 * π * I := by positivity
     linarith
   set N : ℕ := ⌈2 * U / w⌉₊ with hN
@@ -397,7 +400,8 @@ lemma stepG_LS (hLS : LargeSieve) (Q X : ℕ) (hQ : 1 ≤ Q) {δ : ℝ} (hδ : 0
     rw [Set.indicator_apply]
     by_cases h : η ∈ Set.Icc (log n - δ / 2) (log n + δ / 2)
     · rw [ite_eq_left h, ite_eq_left ((mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η).mp h), mul_one]
-    · rw [ite_eq_right h, ite_eq_right (fun h' => h ((mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η).mpr h')),
+    · rw [ite_eq_right h, ite_eq_right (fun h' =>
+        h ((mem_seg_iff (Finset.mem_Icc.mp hn).1 δ η).mpr h')),
         mul_zero]
   simp_rw [hstep]
   rw [hrhs]

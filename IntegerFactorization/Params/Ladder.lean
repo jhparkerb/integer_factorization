@@ -700,7 +700,8 @@ theorem chain_step {j j' p p' : ℕ} (hj : j < P.J) (hj' : j' < P.J) (hjj : j + 
   have : (8 * P.Efun p' : ℝ) < P.Efun p := by nlinarith
   exact_mod_cast this
 
-/-- One term of the chain sum: `ln(2 E_p) ≤ ½ (9/16)^t ℓ̂_Q + 2Λ_{1/3} + 5` for `p ∈ I_j`, `j ≥ 2t`. -/
+/-- One term of the chain sum: `ln(2 E_p) ≤ ½ (9/16)^t ℓ̂_Q + 2Λ_{1/3} + 5` for `p ∈ I_j`,
+`j ≥ 2t`. -/
 theorem chain_term {t j p : ℕ} (hj : j < P.J) (hjt : 2 * t ≤ j) (hq : P.InBucket j p) :
     log (2 * (P.Efun p : ℝ)) ≤ P.ℓQ / 2 * (9 / 16 : ℝ) ^ t + (2 * Lambda13 (P.N : ℝ) + 5) := by
   obtain ⟨hBq, hqQ⟩ := bucket_range hP hL hq

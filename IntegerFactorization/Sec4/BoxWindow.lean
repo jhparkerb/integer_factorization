@@ -249,7 +249,8 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
   have hShle : ∑ R ∈ Finset.Ico Rmin (boxRn n a b W₀ + 1),
       (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1)) ≤ 1 + boxEta n a b W₀ := by
     linarith
-  have hShge : 1 - boxEta n a b W₀ - boxRho n a b W₀ Rmin ≤ ∑ R ∈ Finset.Ico Rmin (boxRn n a b W₀ + 1),
+  have hShge : 1 - boxEta n a b W₀ - boxRho n a b W₀ Rmin ≤ ∑ R ∈
+      Finset.Ico Rmin (boxRn n a b W₀ + 1),
       (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1)) := by
     linarith
   constructor

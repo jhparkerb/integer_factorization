@@ -1,10 +1,11 @@
+import Mathlib.Data.Nat.Squarefree
 import IntegerFactorization.Params
 
 /-!
 # Definition 3.4 — single-integer hybrid smooth weight; Lemma 3.5(1) (PDF pp. 18–19)
 
-Items D3.4 and L3.5(1). The computability half of L3.5(1) is `lemma_3_5_1_eval` in `Sec3/Algorithms.lean`.
--/
+Items D3.4 and L3.5(1). The computability half of L3.5(1) is `lemma_3_5_1_eval` in
+`Sec3/Algorithms.lean`. -/
 
 namespace IntegerFactorization
 
@@ -156,7 +157,8 @@ theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weight
         · rw [Nat.factorization_eq_zero_of_not_dvd, Nat.factorization_eq_zero_of_not_dvd]
           · intro hd; exact hr2 (hm' r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0'⟩))
           · intro hd; exact hr2 (hm r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0⟩))
-      · rw [Nat.factorization_eq_zero_of_not_prime _ hrp, Nat.factorization_eq_zero_of_not_prime _ hrp]
+      · rw [Nat.factorization_eq_zero_of_not_prime _ hrp,
+          Nat.factorization_eq_zero_of_not_prime _ hrp]
     have hprod : (List.ofFn x.2).prod = (List.ofFn x'.2).prod := by
       rw [List.prod_ofFn, List.prod_ofFn]
       have : x.1 * ∏ i, x.2 i = x.1 * ∏ i, x'.2 i := by rw [h3, heq, h3']
@@ -197,7 +199,8 @@ theorem m1_eq_of_not_prime {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x 
       · rw [Nat.factorization_eq_zero_of_not_dvd, Nat.factorization_eq_zero_of_not_dvd]
         · intro hd; exact hr2 (hsm r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0⟩))
         · intro hd; exact hr2 (hsm' r (Nat.mem_primeFactors.2 ⟨hrp, hd, hm0'⟩))
-    · rw [Nat.factorization_eq_zero_of_not_prime _ hrp, Nat.factorization_eq_zero_of_not_prime _ hrp]
+    · rw [Nat.factorization_eq_zero_of_not_prime _ hrp,
+        Nat.factorization_eq_zero_of_not_prime _ hrp]
 
 theorem weight_le (hy : 4 ≤ y) (hu : 1 ≤ u₀) : weight y u₀ n ≤ (4 * u₀).factorial := by
   classical
@@ -292,7 +295,8 @@ theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).N
       intro q hq; rw [List.mem_ofFn] at hq; obtain ⟨i, rfl⟩ := hq; exact hP i
     have hLf := Nat.primeFactorsList_unique (l := L) rfl (fun q hq => (mem_primes.1 (hLP q hq)).1)
     have hQ0 : L.prod ≠ 0 := by
-      rw [List.prod_ofFn]; exact Finset.prod_ne_zero_iff.2 fun i _ => (mem_primes.1 (h2 i)).1.ne_zero
+      rw [List.prod_ofFn]; exact Finset.prod_ne_zero_iff.2 fun i _ =>
+          (mem_primes.1 (h2 i)).1.ne_zero
     have hQn : L.prod ∣ n := ⟨x0.1, by rw [List.prod_ofFn, ← h3, mul_comm]⟩
     have hnd : L.Nodup := by
       refine hLf.nodup_iff.2 ((Nat.squarefree_iff_nodup_primeFactorsList hQ0).1 ?_)

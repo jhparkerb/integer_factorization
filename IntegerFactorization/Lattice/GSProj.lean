@@ -1,4 +1,15 @@
-import Mathlib
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
+import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Prop22LLL
 
 /-!
@@ -66,7 +77,8 @@ theorem proj_eq_of {b : ℕ → E} {l : ℕ} {x z : E} (hz : z ∈ (K b l)ᗮ) (
     eq_starProjection_of_mem_orthogonal hxz (by simpa using hz)
   simp [proj, this]
 
-theorem inner_proj_left (b : ℕ → E) (l : ℕ) (x y : E) : ⟪proj b l x, y⟫ = ⟪proj b l x, proj b l y⟫ := by
+theorem inner_proj_left (b : ℕ → E) (l : ℕ) (x y : E) : ⟪proj b l x, y⟫ =
+    ⟪proj b l x, proj b l y⟫ := by
   have h1 : ⟪proj b l x, y - proj b l y⟫ = 0 := by
     rw [real_inner_comm]; exact (mem_orthogonal _ _).1 (proj_mem_orth b l x) _ (sub_proj_mem b l y)
   rw [inner_sub_right, sub_eq_zero] at h1; exact h1

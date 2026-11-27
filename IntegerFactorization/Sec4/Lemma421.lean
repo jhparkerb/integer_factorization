@@ -61,7 +61,8 @@ theorem fX_leadingCoeff (c : C.Vec) (h : C.coeff c (Fin.last C.d) ≠ 0) :
 
 theorem h0_degree : C.h0.degree = (C.d : WithBot ℕ) := by
   unfold h0
-  have hlow : (∑ i ∈ Finset.range C.d, h0.C_ (C.hbar i : ZMod 3) * X ^ i).degree < (C.d : WithBot ℕ) := by
+  have hlow : (∑ i ∈ Finset.range C.d, h0.C_ (C.hbar i : ZMod 3) * X ^ i).degree <
+      (C.d : WithBot ℕ) := by
     rw [Finset.sum_range (fun i => h0.C_ (C.hbar i : ZMod 3) * X ^ i)]
     exact degree_sum_fin_lt _
   rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact hlow), degree_X_pow]
@@ -139,7 +140,8 @@ theorem N_dvd_f (hN : 2 ≤ C.N) (h3 : Nat.Coprime 3 C.N) (hg : Nat.Coprime (C.g
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, f_eq_f0]
   have hg1 : Nat.Coprime C.g₁ C.N := Nat.Coprime.coprime_mul_left hg
   have hu1 : (C.g₁ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹ = 1 := ZMod.coe_mul_inv_eq_one _ hg1
-  have hcop : Nat.Coprime (3 * C.g₁ ^ C.d) C.N := Nat.coprime_mul_iff_left.2 ⟨h3, Nat.Coprime.pow_left _ hg1⟩
+  have hcop : Nat.Coprime (3 * C.g₁ ^ C.d) C.N :=
+      Nat.coprime_mul_iff_left.2 ⟨h3, Nat.Coprime.pow_left _ hg1⟩
   have hu3 : ((3 * C.g₁ ^ C.d : ℕ) : ZMod C.N) * ((3 * C.g₁ ^ C.d : ℕ) : ZMod C.N)⁻¹ = 1 :=
     ZMod.coe_mul_inv_eq_one _ hcop
   set x : ZMod C.N := (C.g₀ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹
@@ -157,7 +159,8 @@ theorem N_dvd_f (hN : 2 ≤ C.N) (h3 : Nat.Coprime 3 C.N) (hg : Nat.Coprime (C.g
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     have hi : (i : ℕ) ≤ C.d := Nat.lt_succ_iff.1 i.isLt
-    have hpow : (C.g₁ : ZMod C.N) ^ C.d = (C.g₁ : ZMod C.N) ^ (C.d - i) * (C.g₁ : ZMod C.N) ^ (i : ℕ) := by
+    have hpow : (C.g₁ : ZMod C.N) ^ C.d =
+        (C.g₁ : ZMod C.N) ^ (C.d - i) * (C.g₁ : ZMod C.N) ^ (i : ℕ) := by
       rw [← pow_add, Nat.sub_add_cancel hi]
     rw [hpow]
     simp only [x, mul_pow]
@@ -297,7 +300,8 @@ theorem lemma_4_2_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     push_cast at this; linarith
   have hMK : 6 * (C.P.W : ℝ) ≤ C.P.M / C.P.Kξ := by
     rw [le_div_iff₀ hK0r]; linarith
-  refine ⟨C.N_dvd_f hN2 h3 hg c hcN, hmap, ?_, fun a b hab => C.not_three_dvd_f hC (le_trans (by norm_num) hd9) c hab,
+  refine ⟨C.N_dvd_f hN2 h3 hg c hcN, hmap, ?_, fun a b hab =>
+      C.not_three_dvd_f hC (le_trans (by norm_num) hd9) c hab,
     ?_, ?_, hmod, ?_⟩
   · -- irreducibility over `ℚ`
     have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩

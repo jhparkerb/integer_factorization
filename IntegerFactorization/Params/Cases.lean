@@ -419,7 +419,8 @@ theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab 
   have hnlo : E * Gr / 4 ≤ ((n : ℤ) : ℝ) := by
     rw [hnr]
     have h1 : 3 * E / 4 * Gr ≤ (ab.1 : ℝ) * g₁ := mul_le_mul hb1 hg1r (by linarith) (by linarith)
-    have h2 : (ab.2 : ℝ) * g₀ ≤ E / 4 * (2 * Gr) := mul_le_mul hb4 hg0r' (by positivity) (by linarith)
+    have h2 : (ab.2 : ℝ) * g₀ ≤ E / 4 * (2 * Gr) :=
+        mul_le_mul hb4 hg0r' (by positivity) (by linarith)
     nlinarith
   have hnhi : ((n : ℤ) : ℝ) ≤ 2 * E * Gr := by
     rw [hnr]

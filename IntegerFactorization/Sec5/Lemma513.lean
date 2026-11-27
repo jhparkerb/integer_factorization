@@ -43,7 +43,8 @@ noncomputable def kerSet (I : Finset (ℕ × ℕ)) (q : modSquares (F.VA' hF)) :
 open Classical in
 theorem mem_kerSet {I : Finset (ℕ × ℕ)} {q : modSquares (F.VA' hF)} {ls : ℕ × ℕ} :
     ls ∈ kerSet F hF I q ↔ ls ∈ I ∧ ∀ x : F.VA' hF,
-      (QuotientGroup.mk x : modSquares (F.VA' hF)) = q → F.charVal ls.1 ls.2 ((x : F.Kˣ) : F.K) = 1 := by
+      (QuotientGroup.mk x : modSquares (F.VA' hF)) = q → F.charVal ls.1 ls.2 ((x : F.Kˣ) : F.K) =
+          1 := by
   unfold kerSet; exact Finset.mem_filter
 
 theorem kerSet_subset (I : Finset (ℕ × ℕ)) (q : modSquares (F.VA' hF)) : kerSet F hF I q ⊆ I :=
@@ -230,7 +231,8 @@ theorem lemma_5_1_3_step_numeric : EvParams fun P =>
     rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; norm_num
   have h2a : 0 ≤ (2 : ℝ) ^ a := by positivity
   calc 2 * (2 : ℝ) ^ a * (2 / 3 : ℝ) ^ Lch P ≤ 2 * ((2 : ℝ) ^ a * (2 / 3 : ℝ) ^ (4 * a + 40)) := by
-        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h23 h2a) (by norm_num)
+        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h23 h2a)
+            (by norm_num)
     _ ≤ 2 * (1 * (2 / 3 : ℝ) ^ (40 : ℕ)) := by
         rw [hsplit]; exact mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_right hb (by positivity)) (by norm_num)
@@ -368,7 +370,8 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
     refine ⟨hfin, hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi)), ?_, fun q hq =>
       kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩
     obtain ⟨φ, hinj, hφ⟩ := hst F hF hH
-    exact card_Eexc_le P.xch (exp (log P.N ^ 2)) cLP (fun r₁ r₂ _ _ χ₁ χ₂ => hLP _ hZ3 r₁ r₂ χ₁ χ₂) hLPn φ hinj hφ
+    exact card_Eexc_le P.xch (exp (log P.N ^ 2)) cLP (fun r₁ r₂ _ _ χ₁ χ₂ =>
+        hLP _ hZ3 r₁ r₂ χ₁ χ₂) hLPn φ hinj hφ
   obtain ⟨hfin₁, hcard₁, hE₁, hK₁⟩ := field F₁ h₁ hH₁
   obtain ⟨hfin₂, hcard₂, hE₂, hK₂⟩ := field F₂ h₂ hH₂
   let _ := Fintype.ofFinite (modSquares (F₁.VA' h₁))
@@ -389,9 +392,9 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
     le_trans (by exact_mod_cast (Finset.card_le_univ S₂).trans_eq Fintype.card_eq_nat_card)
       hcard₂
   have hB₁ := card_bad_le I₁ n S₁ (kerSet F₁ h₁ I₁)
-    (fun q hq => hK₁ q (Finset.mem_filter.1 hq).2) 
+    (fun q hq => hK₁ q (Finset.mem_filter.1 hq).2)
   have hB₂ := card_bad_le I₂ n S₂ (kerSet F₂ h₂ I₂)
-    (fun q hq => hK₂ q (Finset.mem_filter.1 hq).2) 
+    (fun q hq => hK₂ q (Finset.mem_filter.1 hq).2)
   -- off `B₁ × A₂ ∪ A₁ × B₂`, the kernel bound holds
   have side : ∀ (F : FormField) (hF : F.Hyp) (I : Finset (ℕ × ℕ)) (t : Fin n → ℕ × ℕ)
       [Finite (modSquares (F.VA' hF))], (∀ j, t j ∈ I) →

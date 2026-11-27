@@ -314,7 +314,8 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
   apply specSeq (R := fun fr => fr = fr1)
   · apply spec_assign
     intro fr hfr; rw [hfr]
-    have hc := costE_le_of_leafB fr0 hZ.one_le (.const 0) (by simp [Expr.LeafB]) (by simp [Expr.nodes])
+    have hc := costE_le_of_leafB fr0 hZ.one_le (.const 0) (by simp [Expr.LeafB])
+        (by simp [Expr.nodes])
     refine ⟨rfl, ?_, hs0, hs1⟩
     have : costE fr0 (.const 0) ≤ 64 * ((wordW Z + 1) ^ 2 + Fb n m Z) := hc.trans (by gcongr)
     simp only [P.C] at *
@@ -336,7 +337,8 @@ theorem lllS_spec {procs : List Stmt} {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ 
     refine ⟨hB2, hv, hB2.setSc (by norm_num) (by norm_num) (by norm_num) hv, c0, by simpa using hA2,
       hI0, rfl, Or.inr ⟨by simp [evalE], by simp [K, Kit], ?_⟩⟩
     have := lll_halts hI0.pos
-    exact this.mono (by simp only [K, Kit, Nat.add_sub_cancel]; exact stepBound_mono n (pot_le hB hI0))
+    exact this.mono
+        (by simp only [K, Kit, Nat.add_sub_cancel]; exact stepBound_mono n (pot_le hB hI0))
   have hw := spec_while (procs := procs) (c := .eq (P.V 2) (P.C 0)) (body := P.bodyS) I
     (fun fr => Base n m Z fr ∧ ∃ c, fr.getAr 0 = encB n m c ∧ Pos n c ∧ latt n c = latt n c0 ∧
         LLLReduced (fun i : Fin n => bR c i) ∧ ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)

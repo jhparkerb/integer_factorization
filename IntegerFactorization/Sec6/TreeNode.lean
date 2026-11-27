@@ -72,7 +72,9 @@ theorem acc_le_inv (v : TNode) (w : ℤ × ℤ) (hwb : w ∈ X.C.P.latBox v.q v.
       1 / (X.C.P.latBox v.q v.rq).card := by
     rw [X.nodeTrial_prob_accept _ _ _ _ _ hwb]
     exact div_le_div_of_nonneg_right (Dist.prob_le_one (X.valid_nodeF _ _ _ _ _ _) _) hB.le
-  have h := acc_arith (acc := X.acc v w) hB hμ hLG zero_le_one hpw hsum (prob_skip_add_accept_le _ hTv _) fun hs1 => by
+  have h :=
+      acc_arith (acc :=
+      X.acc v w) hB hμ hLG zero_le_one hpw hsum (prob_skip_add_accept_le _ hTv _) fun hs1 => by
     unfold acc trialOut
     exact trialLoop_prob_ok_le (X.C.P.Ttry v.q 2) _ hTv w hs1
   simpa using h
@@ -252,7 +254,8 @@ end PolyCtx
 
 /-! ### Timeout helpers (shared by the node and the root) -/
 
-/-- `Pr[trialLoop = FAIL] ≤ s^T` if a trial never returns `FAIL` and skips with probability `≤ s`. -/
+/-- `Pr[trialLoop = FAIL] ≤ s^T` if a trial never returns `FAIL` and skips with probability
+`≤ s`. -/
 theorem trialLoop_prob_fail_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (htr : tr.Valid)
     (hf : tr.prob (fun o => o = .fail) = 0) (s : ℝ)
     (hs : tr.prob (fun o => o = .skip) ≤ s) :

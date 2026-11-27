@@ -163,7 +163,8 @@ theorem polyCtx_exists : EvParams fun P => (∀ p, p.Prime → p ∣ P.N → P.B
     show X ^ P.d + ∑ i ∈ Finset.range P.d, Polynomial.C ((f.coeff i).val : ZMod 3) * X ^ i = f
     simp only [ZMod.natCast_zmod_val]
     conv_rhs => rw [hmon.as_sum, hdeg]
-  refine ⟨C, rfl, ⟨⟨hB, ha1, ha2, hg1, hg2, hgodd, hgN⟩, hg3, fun i => show (f.coeff i).val < 3 from ZMod.val_lt _, ?_⟩, ?_⟩
+  refine ⟨C, rfl, ⟨⟨hB, ha1, ha2, hg1, hg2, hgodd, hgN⟩, hg3, fun i => show (f.coeff i).val <
+      3 from ZMod.val_lt _, ?_⟩, ?_⟩
   · rw [hh0]; exact hirr
   · simp only [Params.Gbox, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
     exact ⟨⟨⟨ha1, ha2⟩, hg1, hg2⟩, hgodd, Nat.Coprime.mul_right hg3 hgN⟩

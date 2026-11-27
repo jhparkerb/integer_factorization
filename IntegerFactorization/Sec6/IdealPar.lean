@@ -23,7 +23,8 @@ theorem exists_prime_mem {K : Type} [Field K] [NumberField K] (θ : 𝓞 K)
   have hm : (𝔭.comap (algebraMap ℤ (monoOrder θ))).IsMaximal :=
     Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _
       (fun x => Algebra.IsIntegral.isIntegral x) 𝔭
-  obtain ⟨g, hg⟩ := (IsPrincipalIdealRing.principal (𝔭.comap (algebraMap ℤ (monoOrder θ)))).principal
+  obtain ⟨g, hg⟩ :=
+      (IsPrincipalIdealRing.principal (𝔭.comap (algebraMap ℤ (monoOrder θ)))).principal
   have hI0 : 𝔭.comap (algebraMap ℤ (monoOrder θ)) ≠ ⊥ := by
     intro h0
     rw [h0] at hm

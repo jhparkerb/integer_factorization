@@ -1,4 +1,11 @@
-import Mathlib
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Degree.Defs
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Polynomial.Basic
 
 /-!
 # Gauss's lemma, mod-`p` form (part of T0.7)
@@ -31,13 +38,15 @@ theorem irreducible_rat_of_irreducible_mod (f : ℤ[X]) (p : ℕ) [hp : Fact p.P
     rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
   -- `ḡ` is irreducible
   have hgbar : Irreducible (g.map (Int.castRingHom (ZMod p))) := by
-    have : f.map (Int.castRingHom (ZMod p)) = C (c : ZMod p) * g.map (Int.castRingHom (ZMod p)) := by
+    have : f.map (Int.castRingHom (ZMod p)) =
+        C (c : ZMod p) * g.map (Int.castRingHom (ZMod p)) := by
       rw [hfg, Polynomial.map_mul, map_C]; rfl
     rw [this] at hirr
     exact (irreducible_isUnit_mul (isUnit_C.2 (Ne.isUnit hcp))).1 hirr
   -- `g` is irreducible over `ℤ`
   have hgirr : Irreducible g := by
-    refine ⟨fun hu => hgbar.not_isUnit (hu.map (mapRingHom (Int.castRingHom (ZMod p)))), fun a b hab => ?_⟩
+    refine ⟨fun hu => hgbar.not_isUnit (hu.map (mapRingHom (Int.castRingHom (ZMod p)))),
+        fun a b hab => ?_⟩
     have hmap : g.map (Int.castRingHom (ZMod p)) =
         a.map (Int.castRingHom (ZMod p)) * b.map (Int.castRingHom (ZMod p)) := by
       rw [hab, Polynomial.map_mul]

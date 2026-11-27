@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.Probability.Distributions.Bernoulli
+import Mathlib.Probability.ProductMeasure
 
 /-!
 # Statement of Theorem 1.1

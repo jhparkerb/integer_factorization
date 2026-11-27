@@ -929,7 +929,8 @@ theorem card_filter_exists_le {α : Type*} [DecidableEq α] (A : Finset α) (r :
     (p : Fin r → α → Prop) [∀ t, DecidablePred (p t)] [DecidablePred fun w => ∃ t, p t w]
     (c : ℝ) (h : ∀ t, (((A.filter (p t)).card : ℕ) : ℝ) ≤ c) :
     (((A.filter fun w => ∃ t, p t w).card : ℕ) : ℝ) ≤ r * c := by
-  have hsub : A.filter (fun w => ∃ t, p t w) ⊆ Finset.univ.biUnion (fun t : Fin r => A.filter (p t)) := by
+  have hsub : A.filter (fun w => ∃ t, p t w) ⊆
+      Finset.univ.biUnion (fun t : Fin r => A.filter (p t)) := by
     intro w hw
     obtain ⟨hwA, t, ht⟩ := Finset.mem_filter.1 hw
     exact Finset.mem_biUnion.2 ⟨t, Finset.mem_univ _, Finset.mem_filter.2 ⟨hwA, ht⟩⟩
@@ -1138,7 +1139,8 @@ theorem powerful_card_le (X : ℕ) :
   have hB := sum_inv_pow32_le n
   have hpos : 0 ≤ 2 / Real.sqrt ((n : ℝ) + 1) := by positivity
   have hs : 0 ≤ Real.sqrt ((n + 1 : ℕ) : ℝ) := Real.sqrt_nonneg _
-  have := mul_le_mul_of_nonneg_left (show ∑ a ∈ Finset.Icc 1 (n + 1), 1 / ((a : ℝ) * Real.sqrt a) ≤ 3
+  have := mul_le_mul_of_nonneg_left (show ∑ a ∈ Finset.Icc 1 (n + 1), 1 / ((a : ℝ) * Real.sqrt a) ≤
+      3
     by linarith) hs
   linarith
 
@@ -1479,7 +1481,8 @@ theorem Params.stepIII_numeric : EvParams fun P => ∀ r : ℕ, r ≤ (P.J + 1) 
       _ = (exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1)) ^ 2 := by ring
   -- `6 r u T ≤ A`
   have hexp1 : 150 * (r : ℝ) ≤ exp ((1 / 2) * x ^ 2) := by linarith
-  have hAT : 6 * (r : ℝ) * exp (78 * x ^ 2) * (exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1)) ≤ A := by
+  have hAT : 6 * (r : ℝ) * exp (78 * x ^ 2) * (exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1)) ≤
+      A := by
     have hE : 0 ≤ exp (78 * x ^ 2) * exp ((161 / 2) * x ^ 2) := by positivity
     have e : exp ((1 / 2) * x ^ 2) * (exp (78 * x ^ 2) * exp ((161 / 2) * x ^ 2)) =
         exp (159 * x ^ 2) := by
@@ -1722,7 +1725,8 @@ theorem lemma_3_6_4_step_iii_proof : EvParams fun P => ∀ g₀ g₁ D, P.Ancest
   have hAE := hE D.q D.rq hqp hBq hqQ hrq hns
   have hq' : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
   have hQ := Eq_div_q_le hq' hAE
-  have hcnt := card_filter_exists_le (P.latBoxPrim D.q D.rq) D.r (fun t w => ¬ P.CondIII D t w) _ hc'
+  have hcnt := card_filter_exists_le (P.latBoxPrim D.q D.rq) D.r (fun t w =>
+      ¬ P.CondIII D t w) _ hc'
   exact hcnt.trans (hnum D.r hrJ _ _ hA0' (by positivity) hQ)
 
 namespace Params
@@ -2079,7 +2083,8 @@ theorem condII_E3 {P : Params} {q rq : ℕ} (hq : q.Prime) (A : Finset (ℤ × �
 
 /-- Pure number theory for condition (ii) (PDF p. 27): if `n = Δ'_t(a)` has no prime
 `> K₀` dividing `Y`, no `p^{e(p)+1} ∣ n` for `p ∣ Y`, obeys (iii′), and the product `M` of the
-primes `≤ K₀` of `Y` dividing `n` is `≤ Kth`, then `gcd(n, Y) ≤ K₀ Kth` and `rad gcd(n, Y) ≤ Kth`. -/
+primes `≤ K₀` of `Y` dividing `n` is `≤ Kth`, then `gcd(n, Y) ≤ K₀ Kth` and
+`rad gcd(n, Y) ≤ Kth`. -/
 theorem condII_small_part (n Y K0 H0 Kth : ℕ) (eH : ℕ → ℕ) (hn : n ≠ 0)
     (hspec : ∀ p, p.Prime → p ^ eH p ≤ H0)
     (h1 : ∀ p, p.Prime → p ∣ Y → p ∣ n → p ≤ K0)
@@ -2160,7 +2165,8 @@ theorem condII_small_part (n Y K0 H0 Kth : ℕ) (eH : ℕ → ℕ) (hn : n ≠ 0
       p ^ g.factorization p ≤ Kth := by
     refine le_trans (Nat.le_of_dvd hMpos ?_) hM
     have e : ∏ p ∈ g.primeFactors.filter (fun p => ¬ 2 ≤ g.factorization p),
-        p ^ g.factorization p = ∏ p ∈ g.primeFactors.filter (fun p => ¬ 2 ≤ g.factorization p), p := by
+        p ^ g.factorization p = ∏ p ∈ g.primeFactors.filter (fun p => ¬ 2 ≤ g.factorization p),
+            p := by
       apply Finset.prod_congr rfl
       intro p hp
       obtain ⟨hp1, hp2⟩ := Finset.mem_filter.1 hp
@@ -2793,7 +2799,8 @@ theorem condII_fail_card_le : EvParams fun P =>
   have hε : (0 : ℝ) ≤ exp (-39 * P.llN ^ 2) * (A.card : ℝ) := by positivity
   linarith [hn1, hn2, hn3]
 open Classical in
-/-- **L3.6(4) step (ii)** from the per-index bound: the union over `t < r`, `4 r ≤ e^{(ln ln N)²}`. -/
+/-- **L3.6(4) step (ii)** from the per-index bound: the union over `t < r`,
+`4 r ≤ e^{(ln ln N)²}`. -/
 theorem lemma_3_6_4_step_ii_proof : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w =>
         (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w).card : ℝ) ≤
@@ -3465,7 +3472,8 @@ theorem flat_case_two {q rq : ℕ} (hqp : q.Prime) {ι : Type*} [Fintype ι] [No
       Int.natCast_dvd.2 hnat
     exact eq_of_dvd_cross (hA hwA) (hA hwA') hmq hm hbig
   have hmaps : Set.MapsTo (fun w : ℤ × ℤ => fun p : U => φ w p.1) (A : Set (ℤ × ℤ))
-      ((Finset.univ : Finset (U → ι)) : Set (U → ι)) := fun w _ => Finset.mem_coe.2 (Finset.mem_univ _)
+      ((Finset.univ : Finset (U → ι)) : Set (U → ι)) := fun w _ =>
+          Finset.mem_coe.2 (Finset.mem_univ _)
   calc A.card ≤ (Finset.univ : Finset (U → ι)).card :=
         Finset.card_le_card_of_injOn _ hmaps hinj
     _ = Fintype.card ι ^ U.card := by
@@ -3805,7 +3813,8 @@ theorem fpp_core : EvParams fun P =>
   exact fpp_core_aux P g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
 
 open Classical in
-/-- **L3.6(4) step (upper bound on `f''`)** from `fpp_core` and `|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
+/-- **L3.6(4) step (upper bound on `f''`)** from `fpp_core` and
+`|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
 theorem lemma_3_6_4_step_fpp_upper_proof : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D,
       w₁ ≠ w₂ → ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ →
@@ -3935,7 +3944,8 @@ theorem lemma_3_6_4_step_clean (hC : ClassicalInputs) : EvParams fun P =>
   -- `H₀ ≥ e^{4Λ̂}`
   have hH0 : exp (4 * (P.Λ13h : ℝ)) ≤ P.H0 := by
     have := (Params.expWin_bounds hP.H0_win).1
-    have h1 : exp (21 / 5 * (P.Λ13h : ℝ)) = exp (4 * (P.Λ13h : ℝ)) * exp (1 / 5 * (P.Λ13h : ℝ)) := by
+    have h1 : exp (21 / 5 * (P.Λ13h : ℝ)) =
+        exp (4 * (P.Λ13h : ℝ)) * exp (1 / 5 * (P.Λ13h : ℝ)) := by
       rw [← exp_add]; ring_nf
     have h2 : 4 ≤ exp (1 / 5 * (P.Λ13h : ℝ)) := by
       have : (3 : ℝ) ≤ 1 / 5 * (P.Λ13h : ℝ) := by linarith

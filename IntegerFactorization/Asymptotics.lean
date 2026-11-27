@@ -1,4 +1,10 @@
-import Mathlib
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # Subexponential scales and the strong-induction runtime closure (§2.1, §6 Step 4)
@@ -61,7 +67,8 @@ theorem Lam_half_sqrt_le {N : ℝ} (hN : 4 ≤ N) :
   have hlx0 := log_nonneg hx1
   have hlN : 0 ≤ log N := log_nonneg (by linarith)
   unfold Lam
-  have h1 : log (sqrt N / 2) ^ ((1 : ℝ) / 3) ≤ (2 : ℝ) ^ (-(1 : ℝ) / 3) * log N ^ ((1 : ℝ) / 3) := by
+  have h1 : log (sqrt N / 2) ^ ((1 : ℝ) / 3) ≤
+      (2 : ℝ) ^ (-(1 : ℝ) / 3) * log N ^ ((1 : ℝ) / 3) := by
     calc log (sqrt N / 2) ^ ((1 : ℝ) / 3) ≤ (log N / 2) ^ ((1 : ℝ) / 3) :=
           rpow_le_rpow hlx0 hlogx (by norm_num)
       _ = (2 : ℝ) ^ (-(1 : ℝ) / 3) * log N ^ ((1 : ℝ) / 3) := by
@@ -269,7 +276,8 @@ theorem strong_induction_closure3 (T : ℕ → ℝ) (hT0 : ∀ N, 0 ≤ T N) (c 
     by_contra h; push Not at h; nlinarith
   set δ := min (c - c₀) (min (c - c₁ - ρ * c) (c - c₂ - τ * c)) with hδ
   have hδ0 : 0 < δ := lt_min (by linarith) (lt_min (by linarith) (by linarith))
-  have hδa : c₀ ≤ c - δ := by have := min_le_left (c - c₀) (min (c - c₁ - ρ * c) (c - c₂ - τ * c)); linarith
+  have hδa : c₀ ≤ c - δ := by
+    have := min_le_left (c - c₀) (min (c - c₁ - ρ * c) (c - c₂ - τ * c)); linarith
   have hδb : c₁ + ρ * c ≤ c - δ := by
     have := min_le_right (c - c₀) (min (c - c₁ - ρ * c) (c - c₂ - τ * c))
     have := min_le_left (c - c₁ - ρ * c) (c - c₂ - τ * c); linarith

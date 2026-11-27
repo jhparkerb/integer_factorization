@@ -1,4 +1,13 @@
-import Mathlib
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.ZMod.QuotientRing
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Bound
+import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Lemma 5.2: deterministic 3-adic Newton–Hensel square roots (algebraic core)
@@ -93,7 +102,8 @@ theorem unit_mod_pow (u v : R) (huv : u * v - 1 ∈ I) (n : ℕ) :
       rw [mul_comm]; convert this using 2; ring
     rw [e]; ring
   rw [key]
-  exact (Ideal.neg_mem_iff _).2 (by rw [neg_pow]; exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow huv n))
+  exact (Ideal.neg_mem_iff _).2
+      (by rw [neg_pow]; exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow huv n))
 
 /-- **Uniqueness of square roots modulo `I^n`.** -/
 theorem sqrt_unique_mod_pow (hI : I.IsMaximal) (β βh : R) (h2 : 2 * βh ∉ I) (n : ℕ)

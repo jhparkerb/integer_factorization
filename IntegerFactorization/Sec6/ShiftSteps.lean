@@ -32,9 +32,11 @@ theorem term_alg {R : Type*} [CommRing R] (D i : ℕ) (hi : i < D) (g0 g1 m cd a
 theorem deriv_alg {R : Type*} [CommRing R] (D : ℕ) (hD : 2 ≤ D) (g0 g1 m cd : R)
     (hm : g1 * m = g0) (a : Fin (D + 1) → R) (hcd : a (Fin.last D) = cd) :
     g1 ^ (D - 1) * ((D : R) * (cd * m) ^ (D - 1) +
-      ∑ i : Fin (D + 1), (if (i : ℕ) < D then a i * cd ^ (D - 1 - i) * ((i : ℕ) * (cd * m) ^ ((i : ℕ) - 1))
+      ∑ i : Fin (D + 1), (if (i : ℕ) <
+          D then a i * cd ^ (D - 1 - i) * ((i : ℕ) * (cd * m) ^ ((i : ℕ) - 1))
         else 0)) =
-      cd ^ (D - 2) * ∑ i : Fin (D + 1), ((i : ℕ) : R) * a i * g0 ^ ((i : ℕ) - 1) * g1 ^ (D - i) := by
+      cd ^ (D - 2) * ∑ i : Fin (D + 1), ((i : ℕ) : R) * a i * g0 ^ ((i : ℕ) - 1) * g1 ^
+          (D - i) := by
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc (f := fun i : Fin (D + 1) =>
     ((i : ℕ) : R) * a i * g0 ^ ((i : ℕ) - 1) * g1 ^ (D - i))]
   simp only [Fin.val_castSucc, Fin.is_lt, ite_true, Fin.val_last, lt_irrefl, ite_false, add_zero]
@@ -58,7 +60,8 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-theorem coeff_add (c δ : C.Vec) (k : Fin (C.d + 1)) : C.coeff (c + δ) k = C.coeff c k + 3 * δ k := by
+theorem coeff_add (c δ : C.Vec) (k : Fin (C.d + 1)) : C.coeff (c + δ) k =
+    C.coeff c k + 3 * δ k := by
   unfold coeff; simp only [Pi.add_apply]; ring
 
 theorem eval_deriv_ftil (c : C.Vec) (x : ℤ) :

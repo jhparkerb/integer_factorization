@@ -1,4 +1,27 @@
-import Mathlib
+import Mathlib.Algebra.AffineMonoid.Basic
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.NumberTheory.NumberField.ClassNumber
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+import Mathlib.NumberTheory.RamificationInertia.Basic
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.Adjoin.PowerBasis
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.OrderOfVanishing.Basic
+import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
+import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Prop25
 
 /-!
@@ -51,7 +74,8 @@ theorem relIndex_le_of_cover {H V : Subgroup G} (hHV : H ≤ V) (T : Finset G)
 theorem relIndex_ker_le {M : Type*} [Group M] [Finite M] (V : Subgroup G) (f : V →* M) :
     ((f.ker).map V.subtype).relIndex V ≠ 0 ∧ ((f.ker).map V.subtype).relIndex V ≤ Nat.card M := by
   have h : ((f.ker).map V.subtype).relIndex V = f.ker.index := by
-    rw [Subgroup.relIndex, Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective V.subtype_injective]
+    rw [Subgroup.relIndex, Subgroup.subgroupOf,
+        Subgroup.comap_map_eq_self_of_injective V.subtype_injective]
   rw [h, Subgroup.index_ker]
   refine ⟨Nat.card_pos.ne', Nat.card_le_card_of_injective _ Subtype.val_injective⟩
 
@@ -388,7 +412,8 @@ theorem two_pow_mul_factorial_le (d : ℕ) :
       have e : (1 : ℝ) + ((d + 1 : ℕ) : ℝ) * (1 / ((d : ℝ) + 1)) = 2 := by
         push_cast; field_simp; ring
       rw [e] at h
-      have e2 : ((d : ℝ) + 2) ^ (d + 1) = ((d : ℝ) + 1) ^ (d + 1) * (1 + 1 / ((d : ℝ) + 1)) ^ (d + 1) := by
+      have e2 : ((d : ℝ) + 2) ^ (d + 1) =
+          ((d : ℝ) + 1) ^ (d + 1) * (1 + 1 / ((d : ℝ) + 1)) ^ (d + 1) := by
         rw [← mul_pow]; congr 1; field_simp; ring
       rw [e2]
       nlinarith [pow_pos hd (d + 1)]

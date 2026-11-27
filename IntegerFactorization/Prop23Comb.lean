@@ -1,4 +1,15 @@
-import Mathlib
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Polynomial.Basic
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.Bound
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Proposition 2.3(2), combinatorial half: `e_{2r}(w) ≥ -M^r e^{3r+1}` for `w ∈ {±1}^M`
@@ -105,8 +116,10 @@ theorem Tsum_nonneg_case1 (K s r M : ℕ) (hKM : 2 * K ≤ M) (hs : 2 * r ≤ s)
         have hbig' : 4 * (r : ℝ) ^ 2 * M ≤ ((s - 2 * r : ℕ) : ℝ) ^ 2 := by exact_mod_cast hbig
         have hKj0 : (0 : ℝ) ≤ (i : ℝ) * ((i - 1 : ℕ) : ℝ) := by positivity
         rcases le_or_gt ((K : ℝ) - j) 0 with hneg | hpos
-        · have : ((K : ℝ) - j) * ((i : ℝ) * (i - 1 : ℕ)) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hneg hKj0
-          have : 0 ≤ ((j : ℝ) + 1) * (((s - i + 2 : ℕ) : ℝ) * ((s - i + 1 : ℕ) : ℝ)) := by positivity
+        · have : ((K : ℝ) - j) * ((i : ℝ) * (i - 1 : ℕ)) ≤ 0 :=
+            mul_nonpos_of_nonpos_of_nonneg hneg hKj0
+          have : 0 ≤ ((j : ℝ) + 1) * (((s - i + 2 : ℕ) : ℝ) * ((s - i + 1 : ℕ) : ℝ)) := by
+            positivity
           linarith
         · calc ((K : ℝ) - j) * ((i : ℝ) * (i - 1 : ℕ)) ≤ (M / 2) * (4 * r ^ 2) :=
                 mul_le_mul hKr hir hKj0 (by positivity)
@@ -164,8 +177,10 @@ theorem Tsum_abs_case2 (K s r M : ℕ) (hKM : K ≤ M) (hs : s ^ 2 ≤ 9 * r ^ 2
       apply pow_le_pow_left₀ (by positivity)
       have : ((s ^ 2 : ℕ) : ℝ) ≤ ((9 * r ^ 2 * M : ℕ) : ℝ) := by exact_mod_cast hs
       push_cast at this; nlinarith
-    have h4 : (K : ℝ) ^ j ≤ (M : ℝ) ^ j := pow_le_pow_left₀ (by positivity) (by exact_mod_cast hKM) j
-    have h5 : (3 * r : ℝ) ^ i / i ! ≤ exp (3 * r) := Real.pow_div_factorial_le_exp _ (by positivity) i
+    have h4 : (K : ℝ) ^ j ≤ (M : ℝ) ^ j :=
+        pow_le_pow_left₀ (by positivity) (by exact_mod_cast hKM) j
+    have h5 : (3 * r : ℝ) ^ i / i ! ≤ exp (3 * r) :=
+        Real.pow_div_factorial_le_exp _ (by positivity) i
     calc (K.choose j : ℝ) * (s.choose i : ℝ) ≤ ((K : ℝ) ^ j / j !) * ((s : ℝ) ^ i / i !) :=
           mul_le_mul h1 h2 (by positivity) (by positivity)
       _ ≤ ((M : ℝ) ^ j / j !) * ((3 * r : ℝ) ^ i * (M : ℝ) ^ (r - j) / i !) := by
@@ -208,7 +223,8 @@ theorem Tsum_lower (K s r M : ℕ) (hM : 2 * K + s = M) (hM16 : 16 ≤ M) :
       have hcon' : (9 * r ^ 2 * M : ℝ) < (s : ℝ) ^ 2 := by exact_mod_cast hcon
       have hs3 : 3 * r * q < s := by
         have : (3 * r * q) ^ 2 < (s : ℝ) ^ 2 := by rw [mul_pow, hq]; nlinarith
-        exact (pow_lt_pow_iff_left₀ (by positivity) (by positivity) (by norm_num : (2 : ℕ) ≠ 0)).1 this
+        exact (pow_lt_pow_iff_left₀ (by positivity) (by positivity)
+            (by norm_num : (2 : ℕ) ≠ 0)).1 this
       have hsub : ((s - 2 * r : ℕ) : ℝ) = s - 2 * r := by push_cast [Nat.cast_sub hsr]; ring
       have : (4 * r ^ 2 * M : ℝ) ≤ ((s - 2 * r : ℕ) : ℝ) ^ 2 := by
         rw [hsub]
@@ -237,7 +253,8 @@ theorem coeff_prod_one_add {ι : Type*} [DecidableEq ι] (Q : Finset ι) (w : ι
 theorem prod_pm_one {ι : Type*} [DecidableEq ι] (Q : Finset ι) (w : ι → ℤ)
     (hw : ∀ i ∈ Q, w i = 1 ∨ w i = -1) :
     ∏ i ∈ Q, (C (w i) * X + 1) =
-      (X + 1) ^ (Q.filter fun i => w i = 1).card * (1 - X) ^ (Q.filter fun i => ¬ w i = 1).card := by
+      (X + 1) ^ (Q.filter fun i => w i = 1).card * (1 - X) ^
+          (Q.filter fun i => ¬ w i = 1).card := by
   rw [← prod_filter_mul_prod_filter_not Q (fun i => w i = 1)]
   congr 1
   · rw [← prod_const]; apply prod_congr rfl; intro i hi
