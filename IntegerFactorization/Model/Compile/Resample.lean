@@ -146,6 +146,177 @@ theorem coinMeasure_prefix (n : ℕ) (b : Fin n → Bool) :
   · intro i _
     split_ifs <;> simp
 
+instance : IsProbabilityMeasure coinMeasure := by
+  unfold coinMeasure; infer_instance
+
+/-- The coin sequence that starts with the prefix `b` and continues with `false`. -/
+private def extendPrefix (n : ℕ) (b : Fin n → Bool) : ℕ → Bool :=
+  fun k => if h : k < n then b ⟨k, h⟩ else false
+
+/-- The cylinder of the prefix `b` is measurable. -/
+private lemma measurableSet_cyl (n : ℕ) (b : Fin n → Bool) :
+    MeasurableSet {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} :=
+  measurableSet_of_prefix _ n fun ω ω' h => by
+    simp only [Set.mem_ofPred_eq]
+    exact forall_congr' fun j => by rw [h j j.2]
+
+open scoped Classical in
+/-- A measure that gives every `n`-prefix cylinder mass `(1/2)^n` gives a set decided by the
+first `n` coins mass `(number of admissible prefixes) * (1/2)^n`. -/
+private lemma measure_prefix_decided (ρ : Measure (ℕ → Bool)) (n : ℕ)
+    (hρ : ∀ b : Fin n → Bool, ρ {ω | ∀ j : Fin n, ω j = b j} = (1 / 2 : ℝ≥0∞) ^ n)
+    (E : Set (ℕ → Bool))
+    (hE : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) → (ω ∈ E ↔ ω' ∈ E)) :
+    ρ E = ((Finset.univ.filter fun b : Fin n → Bool => extendPrefix n b ∈ E).card : ℝ≥0∞) *
+      (1 / 2 : ℝ≥0∞) ^ n := by
+  classical
+  have hEeq : E = ⋃ b ∈ (Finset.univ.filter fun b : Fin n → Bool => extendPrefix n b ∈ E),
+      {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} := by
+    ext ω
+    simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop,
+      Set.mem_ofPred_eq]
+    constructor
+    · intro h
+      exact ⟨fun j => ω j, (hE _ _ fun i hi => by simp [extendPrefix, hi]).1 h, fun j => rfl⟩
+    · rintro ⟨b, hb, h⟩
+      exact (hE ω (extendPrefix n b) fun i hi => by simp [extendPrefix, hi, h ⟨i, hi⟩]).2 hb
+  have key : ∀ S : Finset (Fin n → Bool),
+      E = ⋃ b ∈ S, {ω : ℕ → Bool | ∀ j : Fin n, ω j = b j} →
+      ρ E = (S.card : ℝ≥0∞) * (1 / 2 : ℝ≥0∞) ^ n := by
+    intro S hS
+    rw [hS, measure_biUnion_finset]
+    · simp [hρ]
+    · intro b _ b' _ hbb'
+      refine Set.disjoint_left.2 fun ω h h' => hbb' ?_
+      funext j
+      exact (h j).symm.trans (h' j)
+    · exact fun b _ => measurableSet_cyl n b
+  exact key _ hEeq
+
+/-- A measure with the cylinder masses of `coinMeasure` is `coinMeasure`. -/
+private lemma eq_coinMeasure_of_cyl (ρ : Measure (ℕ → Bool))
+    (h : ∀ (n : ℕ) (b : Fin n → Bool), ρ {ω | ∀ j : Fin n, ω j = b j} = (1 / 2 : ℝ≥0∞) ^ n) :
+    ρ = coinMeasure := by
+  rw [coinMeasure_eq]
+  refine Measure.eq_infinitePi _ fun s t ht => ?_
+  obtain ⟨n, hn⟩ : ∃ n, ∀ i ∈ s, i < n :=
+    ⟨s.sup id + 1, fun i hi => Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)⟩
+  have hdec : ∀ ω ω' : ℕ → Bool, (∀ i < n, ω i = ω' i) →
+      (ω ∈ Set.pi (s : Set ℕ) t ↔ ω' ∈ Set.pi (s : Set ℕ) t) := by
+    intro ω ω' h'
+    simp only [Set.mem_pi, Finset.mem_coe]
+    exact forall₂_congr fun i hi => by rw [h' i (hn i hi)]
+  have h1 := measure_prefix_decided ρ n (h n) _ hdec
+  have h2 := measure_prefix_decided coinMeasure n (coinMeasure_prefix n) _ hdec
+  have h3 : coinMeasure (Set.pi (s : Set ℕ) t) = ∏ i ∈ s, fairBool (t i) :=
+    Measure.infinitePi_pi _ (fun i _ => ht i)
+  rw [h1, ← h2, h3]
+
+section select
+
+variable {τ : (ℕ → Bool) → ℕ → ℕ}
+
+private lemma Selection.measurableSet_eq (hτ : Selection τ) (j t : ℕ) :
+    MeasurableSet {ω | τ ω j = t} :=
+  measurableSet_of_prefix _ t fun ω ω' h => by
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · intro e
+      rw [← e]
+      exact hτ.pred ω ω' j (fun i hi => h i (e ▸ hi))
+    · intro e
+      rw [← e]
+      exact hτ.pred ω' ω j (fun i hi => (h i (e ▸ hi)).symm)
+
+private lemma measurableSet_coord (t : ℕ) (c : Bool) : MeasurableSet {ω : ℕ → Bool | ω t = c} :=
+  show MeasurableSet ((fun f : ℕ → Bool => f t) ⁻¹' {c}) from
+    (measurable_pi_apply t) (measurableSet_singleton c)
+
+private lemma Selection.measurable_select (hτ : Selection τ) : Measurable (select τ) := by
+  refine Measurable.of_eval fun j => ?_
+  apply measurable_to_bool
+  have : (fun ω => select τ ω j) ⁻¹' {true} =
+      ⋃ t, {ω | τ ω j = t} ∩ {ω : ℕ → Bool | ω t = true} := by
+    ext ω
+    simp [select]
+  rw [this]
+  exact MeasurableSet.iUnion fun t => (hτ.measurableSet_eq j t).inter (measurableSet_coord t _)
+
+private lemma Selection.measurableSet_cylSel (hτ : Selection τ) (n : ℕ) (b : Fin n → Bool) :
+    MeasurableSet {ω | ∀ j : Fin n, select τ ω j = b j} :=
+  hτ.measurable_select (measurableSet_cyl n b)
+
+/-- Flipping the coin at the `n`-th selected time preserves the event "the first `n` selected
+coins are `c` and the `n`-th selected time is `t`". -/
+private lemma Selection.flip_mem (hτ : Selection τ) (n t : ℕ) (c : Fin n → Bool)
+    (ω : ℕ → Bool) (h : (∀ j : Fin n, select τ ω j = c j) ∧ τ ω n = t) :
+    (∀ j : Fin n, select τ (Function.update ω t (!ω t)) j = c j) ∧
+      τ (Function.update ω t (!ω t)) n = t := by
+  set ω' := Function.update ω t (!ω t) with hω'
+  have hlt : ∀ i < t, ω i = ω' i := fun i hi => by
+    simp [hω', Function.update_of_ne (Nat.ne_of_lt hi)]
+  have hn : τ ω' n = t := by
+    rw [← h.2]
+    exact hτ.pred ω ω' n (fun i hi => hlt i (h.2 ▸ hi))
+  refine ⟨fun j => ?_, hn⟩
+  have hjn : τ ω j < t := h.2 ▸ hτ.mono ω (Fin.is_lt j)
+  have hj : τ ω' j = τ ω j := hτ.pred ω ω' j (fun i hi => hlt i (hjn.trans' hi))
+  have := h.1 j
+  simp only [select] at this ⊢
+  rw [hj, ← this]
+  simp [hω', Function.update_of_ne (Nat.ne_of_lt hjn)]
+
+private lemma Selection.cyl_succ (n : ℕ) (b : Fin (n + 1) → Bool) :
+    {ω : ℕ → Bool | ∀ j : Fin (n + 1), select τ ω j = b j} =
+      ⋃ t, ({ω | (∀ j : Fin n, select τ ω j = b j.castSucc) ∧ τ ω n = t} ∩
+        {ω : ℕ → Bool | ω t = b (Fin.last n)}) := by
+  ext ω
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff, Fin.forall_fin_succ']
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨τ ω n, ⟨h1, rfl⟩, h2⟩
+  · rintro ⟨t, ⟨h1, h2⟩, h3⟩
+    refine ⟨h1, ?_⟩
+    simpa [select, h2] using h3
+
+private lemma Selection.measure_cyl (hτ : Selection τ) (n : ℕ) :
+    ∀ b : Fin n → Bool, coinMeasure {ω | ∀ j : Fin n, select τ ω j = b j} = (1 / 2) ^ n := by
+  induction n with
+  | zero => intro b; simp [measure_univ]
+  | succ n ih =>
+    intro b
+    set b' : Fin n → Bool := fun j => b j.castSucc with hb'
+    set E : ℕ → Set (ℕ → Bool) := fun t =>
+      {ω | (∀ j : Fin n, select τ ω j = b' j) ∧ τ ω n = t} with hE
+    have hEm : ∀ t, MeasurableSet (E t) := fun t => by
+      have : E t = {ω | ∀ j : Fin n, select τ ω j = b' j} ∩ {ω | τ ω n = t} := by
+        ext ω; simp [hE]
+      rw [this]
+      exact (hτ.measurableSet_cylSel n b').inter (hτ.measurableSet_eq n t)
+    have hEd : Pairwise (Function.onFun Disjoint E) := fun t t' htt' =>
+      Set.disjoint_left.2 fun ω h h' => htt' (h.2.symm.trans h'.2)
+    have hflip : ∀ t ω, ω ∈ E t ↔ Function.update ω t (!ω t) ∈ E t := fun t ω => by
+      refine ⟨hτ.flip_mem n t b' ω, fun h => ?_⟩
+      have h2 := hτ.flip_mem n t b' (Function.update ω t (!ω t)) h
+      have hFF : Function.update (Function.update ω t (!ω t)) t
+          (!(Function.update ω t (!ω t)) t) = ω := by simp
+      rw [hFF] at h2
+      exact h2
+    rw [Selection.cyl_succ,
+      measure_iUnion (fun t t' htt' => (hEd htt').mono Set.inter_subset_left
+        Set.inter_subset_left) (fun t => (hEm t).inter (measurableSet_coord _ _))]
+    have hterm : ∀ t, coinMeasure (E t ∩ {ω : ℕ → Bool | ω t = b (Fin.last n)}) =
+        (1 / 2 : ℝ≥0∞) * coinMeasure (E t) := fun t =>
+      coinMeasure_inter_coord (E t) t _ (hflip t)
+    simp_rw [hterm]
+    rw [ENNReal.tsum_mul_left, ← measure_iUnion hEd hEm]
+    have : ⋃ t, E t = {ω | ∀ j : Fin n, select τ ω j = b' j} := by
+      ext ω
+      simp [hE]
+    rw [this, ih b', pow_succ, mul_comm]
+
+end select
+
 /-- **The single coin-reindexing primitive (optional skipping, map form).** The push-forward of
 the fair-coin measure under the selection map `select τ` is again the fair-coin measure: the
 selected sub-sequence of a fair coin stream is fair. Every finite-dimensional
@@ -164,11 +335,10 @@ comes from `measurableSet_of_prefix` applied to the sets `{ω | τ ω j = t}`.
 Note that the statement includes (almost-everywhere) measurability of `select τ`: `Measure.map` of
 a non-a.e.-measurable map is `0`, and `coinMeasure ≠ 0` (`aemeasurable_select`). -/
 theorem coinMeasure_map_select {τ : (ℕ → Bool) → ℕ → ℕ} (hτ : Selection τ) :
-    Measure.map (select τ) coinMeasure = coinMeasure := by
-  sorry
-
-instance : IsProbabilityMeasure coinMeasure := by
-  unfold coinMeasure; infer_instance
+    Measure.map (select τ) coinMeasure = coinMeasure :=
+  eq_coinMeasure_of_cyl _ fun n b => by
+    rw [Measure.map_apply hτ.measurable_select (measurableSet_cyl n b)]
+    exact hτ.measure_cyl n b
 
 /-- `select τ` is a.e.-measurable: read off `coinMeasure_map_select`. (In Mathlib the
 push-forward of a non-a.e.-measurable map is a Dirac mass, and `coinMeasure` is not one: by
