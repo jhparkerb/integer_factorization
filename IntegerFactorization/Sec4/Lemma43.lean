@@ -4330,7 +4330,7 @@ variable (P : Params)
 noncomputable def Dmin (q : ℕ) : ℝ := (P.Efun q : ℝ) ^ 2 / q * exp (-35 * P.llN ^ 2)
 
 /-- `L_G = ⌊(G+1)/M_G⌋`, the (minimal) length of a block `I^{(s)}` (PDF p. 32). -/
-def LG : ℕ := (P.G + 1) / P.nG
+noncomputable def LG : ℕ := (P.G + 1) / P.nG
 
 /-- `T_min = ⌈L_N(1/3, −0.19) L_G / E_{q₀}⌉` (PDF p. 33). -/
 noncomputable def Tmin (q : ℕ) : ℕ := ⌈L13 P.N (-0.19) * (P.LG : ℝ) / P.Efun q⌉₊
@@ -5141,7 +5141,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
     rw [div_le_iff₀ hq0]
     have e : 2 * (P.nG : ℝ) * ((P.Efun q : ℝ) * d / q) * q = 2 * P.nG * ((P.Efun q : ℝ) * d) := by
       field_simp
-    rw [e]; nlinarith
+    rw [e]; linarith only [h]
   have hzup' : ((P.zbar q s w : ℚ) : ℝ) ≤ 2 * X := by
     have : 2 * (P.Efun q : ℝ) * P.G / q = 2 * X := by rw [hX]; ring
     linarith
@@ -5271,9 +5271,10 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
     rw [this, abs_neg, abs_mul, abs_of_nonneg hR0, hδ'D]
   have hzcb : |((zcZ : ℤ) : ℝ) - zb| ≤ e29 * X / 64 := by
     have h1 := abs_sub_le (((zcZ : ℤ) : ℝ)) (z : ℝ) zb
-    have h2 : 2 * X * exp (-30 * P.llN ^ 2) ≤ e29 * X / 256 := by nlinarith [mul_le_mul_of_nonneg_left he30 hXpos.le]
-    linarith
-  have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith)
+    have h2 : 2 * X * exp (-30 * P.llN ^ 2) ≤ e29 * X / 256 := by
+      linarith only [mul_le_mul_of_nonneg_left he30 hXpos.le]
+    linarith only [h1, hzcz, hzz, hRD, h2, mul_pos he29p hXpos]
+  have he1 : e29 ≤ 1 := by rw [he29]; exact exp_le_one_iff.2 (by nlinarith only [sq_nonneg P.llN])
   obtain ⟨hzc1, hzc2⟩ := abs_le.1 hzcb
   have hzcpos : X / 8 ≤ ((zcZ : ℤ) : ℝ) := by
     linarith only [hzc1, hzlow', mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
@@ -5288,8 +5289,9 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
   have hz0pos : (0 : ℝ) < z0 := by rw [hz0R]; linarith only [hzcpos, hXpos]
   have hdist : |zb - z0| ≤ e29 * z0 := by
     rw [hz0R, abs_sub_comm]
-    have : e29 * X / 64 ≤ e29 * ((zcZ : ℤ) : ℝ) := by nlinarith [mul_le_mul_of_nonneg_left hzcpos he29p.le]
-    linarith
+    have : e29 * X / 64 ≤ e29 * ((zcZ : ℤ) : ℝ) := by
+      linarith only [mul_le_mul_of_nonneg_left hzcpos he29p.le, mul_pos he29p hXpos]
+    linarith only [hzcb, this]
   -- the tuned pair
   have htb : P.tbar q s w = P.tuned (P.zbar q s w) P.J := rfl
   obtain ⟨hu1, hu2, -, -, hy3, hy4, hu4, hlog, hpow⟩ := hT
@@ -5311,8 +5313,9 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
     have h2 : |zb - (z0 : ℝ)| ≤ e29 * X / 64 := by rw [hz0R, abs_sub_comm]; exact hzcb
     have h3 : |zb - (z0 : ℝ)| / (X / 8) ≤ 1 / 2 := by
       rw [div_le_iff₀ (by positivity)]
-      have : e29 * X / 64 ≤ 1 / 2 * (X / 8) := by nlinarith [mul_le_mul_of_nonneg_right he1 hXpos.le]
-      linarith
+      have : e29 * X / 64 ≤ 1 / 2 * (X / 8) := by
+        linarith only [mul_le_mul_of_nonneg_right he1 hXpos.le, hXpos]
+      linarith only [h2, this]
     have h4 : |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤
         |4 * (u : ℝ) * (Real.log y - κ0) - Real.log zb| + |Real.log zb - Real.log z0| := by
       have := abs_add_le (4 * (u : ℝ) * (Real.log y - κ0) - Real.log zb)
@@ -5449,7 +5452,8 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
       linarith only [this]
     have h6 : (D : ℝ) * P.Tmin q * q ≤ e29 * X / 64 * q := by
       have hEGX : (P.Efun q : ℝ) * P.G = X * q := hEq'
-      nlinarith
+      have h7 : e29 * ((P.Efun q : ℝ) * P.G) = e29 * (X * q) := by rw [hEGX]
+      linarith only [h1, h3, h4, h5, h7, mul_nonneg he29p.le (mul_nonneg hEpos.le hG0.le)]
     exact le_of_mul_le_mul_right h6 hq0
   have hzcUp : 2 * (D : ℝ) * R ≤ ((z0 : ℝ) - D * R) * e29 := by
     have h1 : 2 * (D : ℝ) * R ≤ D * P.Tmin q := by
@@ -6332,7 +6336,7 @@ theorem ET_le_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ 
   set ET := P.Efun q * P.Tmin q with hET
   have hTmin : (P.Tmin q : ℝ) ≤ L13 P.N (-0.19) * (P.LG : ℝ) / P.Efun q + 1 := by
     unfold Params.Tmin
-    exact (Nat.ceil_lt_add_one (by positivity)).le
+    exact (Nat.ceil_lt_add_one (by unfold L13; positivity)).le
   have hETR : (ET : ℝ) ≤ L13 P.N (-0.19) * P.LG + P.Efun q := by
     have h1 := mul_le_mul_of_nonneg_left hTmin hEpos.le
     have e : (P.Efun q : ℝ) * (L13 P.N (-0.19) * P.LG / P.Efun q + 1) =
@@ -6354,7 +6358,7 @@ theorem ET_le_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ 
   have hLq : 1000 ≤ L13 P.N (-0.19) * exp (36 * Lambda13 (P.N : ℝ) - 40) := by
     unfold L13; rw [← exp_add]
     have := add_one_le_exp (-0.19 * Lambda13 (P.N : ℝ) + (36 * Lambda13 (P.N : ℝ) - 40))
-    nlinarith [hL.lam]
+    linarith only [this, hL.lam]
   have hLd : 1000 * (P.Efun q : ℝ) ≤ L13 P.N (-0.19) * P.LG := by
     have hqdr : (q : ℝ) * q * q ≤ P.LG := by exact_mod_cast hqd3
     have h1 := mul_le_mul_of_nonneg_left hqdr hL190.le
