@@ -151,6 +151,199 @@ theorem zipRun_sp (X Y Z T : Stk A) (hxy : X ≠ Y) (hxz : X ≠ Z) (hxt : X ≠
     (⟨c.reg.setFlag 0 true, c.stk⟩ : MCfg A) res (by simp) h
   exact Sp.op_seq _ hz (by omega)
 
+/-- Magnitude addition: `W 2 = X`, `W 1 = Y` (normalized), carry `flag 3` clear. The sum is
+left on `W 0` (most significant bit on top). -/
+theorem addRun_sp (X Y : ℕ) (c : MCfg A) (h2 : c.stk (.W 2) = bitsL A X)
+    (h1 : c.stk (.W 1) = bitsL A Y) (hc : c.reg.flag 3 = false) :
+    Sp A (zipRunCode (.W 2) (.W 1) (.W 0) (.W 3) addSpec) c (fun c' =>
+      c'.stk (.W 2) = [] ∧ c'.stk (.W 1) = [] ∧
+      c'.stk (.W 0) = (bitsL A (X + Y)).reverse ++ c.stk (.W 0) ∧
+      c'.stk (.W 3) = c.stk (.W 3) ∧
+      (∀ k, k ≠ .W 2 → k ≠ .W 1 → k ≠ .W 0 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+      c'.reg.flag 3 = false ∧ c'.reg.flag 0 = false ∧
+      RSame (fun i => i ≠ 0 ∧ i ≠ 3) (fun _ => False) c.reg c'.reg ∧
+      c'.size ≤ c.size + 2 * (max X.size Y.size + 2))
+      (12 * (max X.size Y.size + 2) + 3) (c.size + 2 * (max X.size Y.size + 2)) := by
+  obtain ⟨res, hres, r1, r2, r3, r4, r5, r6, r7, r8⟩ :=
+    add_sem_aux (A := A) (X + Y + ((c.reg.setFlag 0 true).flag 3).toNat) X Y
+      (c.reg.setFlag 0 true) rfl
+  have hz := zipRun_sp (.W 2) (.W 1) (.W 0) (.W 3) (by simp) (by simp) (by simp) (by simp)
+    (by simp) (by simp) addSpec c res.iters res (by rw [h2, h1]; exact hres _ le_rfl)
+  have hf3 : (c.reg.setFlag 0 true).flag 3 = false := by
+    show (Function.update c.reg.flag 0 true) 3 = false
+    rw [Function.update_of_ne (by decide)]; exact hc
+  refine hz.mono (fun c' ⟨q1, q2, q3, q4, q5, q6, q7⟩ => ?_) (by omega) (by omega)
+  have hrs : RSame (fun i : Fin 8 => i ≠ 0 ∧ i ≠ 3) (fun _ => False) c.reg c'.reg := by
+    rw [q1]
+    refine RSame.trans (r₂ := c.reg.setFlag 0 true) ⟨fun i hi => ?_, fun _ h => h.elim, rfl, rfl⟩ r7
+    simp [Reg.setFlag, Function.update_of_ne hi.1]
+  refine ⟨by rw [q2, r1], by rw [q3, r2], ?_, by rw [q5, r3]; simp, q6, by rw [q1]; exact r5,
+    by rw [q1]; exact r6, hrs, by omega⟩
+  rw [q4, r4]
+  simp [hf3]
+
+theorem setFlag0_flag3 (r : Reg A) : (r.setFlag 0 true).flag 3 = r.flag 3 := by
+  show (Function.update r.flag 0 true) 3 = r.flag 3
+  rw [Function.update_of_ne (by decide)]
+
+/-- Magnitude subtraction on digit lists: `W 2 = digsL m x`, `W 1 = digsL m' y`. The `max m m'`
+low digits of `x - y - borrow` are left on `W 0` (most significant digit on top), the borrow out
+in `flag 3`. -/
+theorem subRun_sp (m m' x y : ℕ) (hx : x < 2 ^ m) (hy : y < 2 ^ m') (c : MCfg A)
+    (h2 : c.stk (.W 2) = digsL A m x) (h1 : c.stk (.W 1) = digsL A m' y) :
+    Sp A (zipRunCode (.W 2) (.W 1) (.W 0) (.W 3) subSpec) c (fun c' =>
+      c'.stk (.W 2) = [] ∧ c'.stk (.W 1) = [] ∧
+      c'.stk (.W 0) = (digsL A (max m m') (subVal (max m m') x y (c.reg.flag 3).toNat)).reverse ++
+        c.stk (.W 0) ∧
+      c'.stk (.W 3) = c.stk (.W 3) ∧
+      (∀ k, k ≠ .W 2 → k ≠ .W 1 → k ≠ .W 0 → k ≠ .W 3 → c'.stk k = c.stk k) ∧
+      c'.reg.flag 3 = decide (x < y + (c.reg.flag 3).toNat) ∧ c'.reg.flag 0 = false ∧
+      RSame (fun i => i ≠ 0 ∧ i ≠ 3) (fun _ => False) c.reg c'.reg ∧
+      c'.size ≤ c.size + 2 * (max m m' + 1))
+      (12 * (max m m' + 1) + 3) (c.size + 2 * (max m m' + 1)) := by
+  obtain ⟨res, hres, r1, r2, r3, r4, r5, r6, r7, r8⟩ :=
+    sub_sem_aux (A := A) (m + m') m m' x y (c.reg.setFlag 0 true) rfl hx hy
+  have hz := zipRun_sp (.W 2) (.W 1) (.W 0) (.W 3) (by simp) (by simp) (by simp) (by simp)
+    (by simp) (by simp) subSpec c res.iters res (by rw [h2, h1]; exact hres _ le_rfl)
+  rw [setFlag0_flag3] at r4 r5
+  refine hz.mono (fun c' ⟨q1, q2, q3, q4, q5, q6, q7⟩ => ?_) (by omega) (by omega)
+  have hrs : RSame (fun i : Fin 8 => i ≠ 0 ∧ i ≠ 3) (fun _ => False) c.reg c'.reg := by
+    rw [q1]
+    refine RSame.trans (r₂ := c.reg.setFlag 0 true) ⟨fun i hi => ?_, fun _ h => h.elim, rfl, rfl⟩ r7
+    simp [Reg.setFlag, Function.update_of_ne hi.1]
+  refine ⟨by rw [q2, r1], by rw [q3, r2], by rw [q4, r4], by rw [q5, r3]; simp, q6,
+    by rw [q1, r5], by rw [q1]; exact r6, hrs, by omega⟩
+
+/-! ### Stripping leading zeros -/
+
+/-- Is the cell `b0`? -/
+def isB0 : Option (Sym A) → Bool
+  | some .b0 => true
+  | _ => false
+
+/-- Pop cells off `Z` while they are `b0`; leave the first other cell (if any) in place. Flag
+`fnz` records whether a cell was left. -/
+def stripBody (Z : Stk A) (fnz : Fin 8) : Code A :=
+  .seq (.pop Z fun r y => r.setBuf 0 y)
+    (.ite (fun r => isB0 (r.buf 0)) (.op id)
+      (.seq (condPush Z fun r => r.buf 0)
+        (.op fun r => (r.setFlag 0 false).setFlag fnz (r.buf 0).isSome)))
+
+/-- The strip loop. -/
+def stripLoop (Z : Stk A) (fnz : Fin 8) : Code A := .while (fun r => r.flag 0) (stripBody Z fnz)
+
+theorem stripBody_zero_sp (Z : Stk A) (fnz : Fin 8) (c : MCfg A) (rest : List (Sym A))
+    (hs : c.stk Z = .b0 :: rest) :
+    Sp A (stripBody Z fnz) c (fun c' => c'.stk = Function.update c.stk Z rest ∧
+      c'.reg.flag 0 = c.reg.flag 0 ∧ c'.size + 1 = c.size) 4 c.size := by
+  unfold stripBody
+  refine Sp.seq (T₁ := 1) (T₂ := 2) (S₂ := c.size) (popBuf_sp Z c _ _ hs)
+    (fun c₁ ⟨q2, q1, q3⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by simp)
+  refine (Sp.ite (T := 1) (S := c.size) ?_ ?_).mono (fun c' h => h) le_rfl le_rfl
+  · intro _
+    refine (Sp.op id c₁).mono (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    refine ⟨q2, ?_, q3⟩
+    show c₁.reg.flag 0 = _; rw [q1]; simp [Reg.setBuf]
+  · intro hf
+    exfalso
+    rw [q1] at hf
+    simp [isB0] at hf
+
+theorem stripBody_stop_sp (Z : Stk A) (fnz : Fin 8) (hfnz : fnz ≠ 0) (c : MCfg A)
+    (hs : isB0 (c.stk Z).head? = false) :
+    Sp A (stripBody Z fnz) c (fun c' => c'.stk = c.stk ∧ c'.reg.flag 0 = false ∧
+      c'.reg.flag fnz = (c.stk Z).head?.isSome ∧ c'.size ≤ c.size) 8 (c.size + 1) := by
+  unfold stripBody
+  have key : ∀ c₁ : MCfg A, c₁.reg.buf 0 = (c.stk Z).head? → c₁.stk = Function.update c.stk Z
+      (c.stk Z).tail → c₁.size ≤ c.size →
+      Sp A (.ite (fun r => isB0 (r.buf 0)) (.op id)
+        (.seq (condPush Z fun r => r.buf 0)
+          (.op fun r => (r.setFlag 0 false).setFlag fnz (r.buf 0).isSome))) c₁
+        (fun c' => c'.stk = c.stk ∧ c'.reg.flag 0 = false ∧
+          c'.reg.flag fnz = (c.stk Z).head?.isSome ∧ c'.size ≤ c.size) 6 (c.size + 1) := by
+    intro c₁ hb hst hsz
+    refine (Sp.ite (T := 5) (S := c.size + 1) ?_ ?_).mono (fun c' h => h) le_rfl le_rfl
+    · intro hf
+      rw [hb] at hf
+      rw [hs] at hf
+      exact absurd hf (by simp)
+    · intro _
+      refine Sp.seq (T₁ := 2) (T₂ := 1) (S₂ := c.size + 1) (condPush_sp Z (fun r => r.buf 0) c₁)
+        (fun c₂ ⟨r1, r2, r3⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by simp; omega)
+      refine (Sp.op _ c₂).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'
+      have hb2 : c₂.reg.buf 0 = (c.stk Z).head? := by rw [r1, hb]
+      have hstk : c₂.stk = c.stk := by
+        rw [r2, hst, hb]
+        have : (c.stk Z).head?.toList ++ (c.stk Z).tail = c.stk Z := by
+          cases c.stk Z <;> simp
+        simp only [Function.update_idem, Function.update_self, this]
+        exact Function.update_eq_self _ _
+      refine ⟨hstk, by simp [Reg.setFlag, Function.update_of_ne hfnz.symm], ?_, ?_⟩
+      · show ((c₂.reg.setFlag 0 false).setFlag fnz _).flag fnz = _
+        rw [Reg.setFlag_flag_same]
+        show (c₂.reg.buf 0).isSome = _
+        rw [hb2]
+      · show c₂.size ≤ c.size
+        have : c₂.size = c.size := by unfold SM.Cfg.size; rw [hstk]
+        omega
+  obtain ⟨x, l, hl⟩ | hl : (∃ x l, c.stk Z = x :: l) ∨ c.stk Z = [] := by
+    cases h : c.stk Z <;> simp
+  swap
+  · refine Sp.seq (T₁ := 1) (T₂ := 6) (S₂ := c.size + 1) (popBuf_nil_sp Z c hl)
+      (fun c₁ ⟨q2, q1, q3⟩ => key c₁ ?_ ?_ ?_) |>.mono (fun c' h => h) (by omega) (by simp)
+    · rw [q1]; simp [Reg.setBuf, hl]
+    · rw [q2]; simp [hl]
+    · omega
+  · refine Sp.seq (T₁ := 1) (T₂ := 6) (S₂ := c.size + 1) (popBuf_sp Z c x l hl)
+      (fun c₁ ⟨q2, q1, q3⟩ => key c₁ ?_ ?_ ?_) |>.mono (fun c' h => h) (by omega) (by simp)
+    · rw [q1]; simp [Reg.setBuf, hl]
+    · rw [q2]; simp [hl]
+    · omega
+
+theorem stripLoop_sp (Z : Stk A) (fnz : Fin 8) (hfnz : fnz ≠ 0) (rest : List (Sym A))
+    (hrest : isB0 rest.head? = false) : ∀ (k : ℕ) (c : MCfg A),
+    c.stk Z = List.replicate k .b0 ++ rest → c.reg.flag 0 = true →
+    Sp A (stripLoop Z fnz) c (fun c' => c'.stk = Function.update c.stk Z rest ∧
+      c'.reg.flag 0 = false ∧ c'.reg.flag fnz = rest.head?.isSome ∧ c'.size ≤ c.size)
+      (5 * k + 10) (c.size + 1) := by
+  intro k
+  induction k with
+  | zero =>
+    intro c hc hf
+    simp only [List.replicate_zero, List.nil_append] at hc
+    have hb := stripBody_stop_sp Z fnz hfnz c (by rw [hc]; exact hrest)
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = c.stk ∧ c₁.reg.flag 0 = false ∧
+        c₁.reg.flag fnz = (c.stk Z).head?.isSome ∧ c₁.size ≤ c.size) →
+        Sp A (stripLoop Z fnz) c₁ (fun c' => c'.stk = Function.update c.stk Z rest ∧
+          c'.reg.flag 0 = false ∧ c'.reg.flag fnz = rest.head?.isSome ∧ c'.size ≤ c.size)
+          1 (c.size + 1) := by
+      rintro c₁ ⟨h1, h2, h3, h4⟩
+      refine (Sp.whileF (cnd := fun r => r.flag 0) (body := stripBody Z fnz) (c := c₁)
+        h2).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'
+      refine ⟨?_, h2, ?_, h4⟩
+      · rw [h1, ← hc]; exact (Function.update_eq_self _ _).symm
+      · rw [h3, hc]
+    refine (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h) (by omega)
+      (by simp)
+  | succ k ih =>
+    intro c hc hf
+    rw [List.replicate_succ, List.cons_append] at hc
+    have hb := stripBody_zero_sp Z fnz c _ hc
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update c.stk Z (List.replicate k .b0 ++ rest) ∧
+        c₁.reg.flag 0 = c.reg.flag 0 ∧ c₁.size + 1 = c.size) →
+        Sp A (stripLoop Z fnz) c₁ (fun c' => c'.stk = Function.update c.stk Z rest ∧
+          c'.reg.flag 0 = false ∧ c'.reg.flag fnz = rest.head?.isSome ∧ c'.size ≤ c.size)
+          (5 * k + 10) (c.size + 1) := by
+      rintro c₁ ⟨h1, h2, h3⟩
+      have := ih c₁ (by rw [h1]; simp) (by rw [h2, hf])
+      refine this.mono (fun c' ⟨q1, q2, q3, q4⟩ => ⟨?_, q2, q3, by omega⟩) le_rfl (by omega)
+      rw [q1, h1, Function.update_idem]
+    refine (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h) (by omega)
+      (by simp only [max_le_iff]; omega)
+
 end Compile
 
 end IntegerFactorization.Model
