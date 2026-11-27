@@ -2485,7 +2485,7 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
     intro h; apply hcross; linarith
   obtain ⟨k, hk⟩ := Params.Rq0_det_dvd hw₁ hw₂
   have hk0 : k ≠ 0 := by
-    rintro rfl; apply hdet0; rw [hk]; ring
+    rintro rfl; apply hdet0; simpa using hk
   refine ⟨k.natAbs, Int.natAbs_pos.2 hk0, ?_, ?_, ?_, ?_⟩
   · unfold pairM
     have hq0 : ((q₀ : ℤ)).natAbs = q₀ := by simp
@@ -2964,7 +2964,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
         exp (Lambda23 (C.P.N : ℝ) / 4) * exp (Lambda23 (C.P.N : ℝ) / 4) := by
       rw [← exp_add]; congr 1; ring
     rw [this]
-    nlinarith [exp_pos (Lambda23 (C.P.N : ℝ) / 4)]
+    nlinarith [mul_le_mul_of_nonneg_left hexp4 (exp_pos (Lambda23 (C.P.N : ℝ) / 4)).le]
   have hd2' : 2 ≤ C.P.d := by
     have hdd := hd1
     have : (2 : ℝ) ≤ C.P.d := by linarith
