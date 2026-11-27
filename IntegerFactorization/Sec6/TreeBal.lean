@@ -762,7 +762,7 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   · subst hs
     have h3 := X.bal_root x.1 (X.C.P.Y 2) X.C.P.B hpos hsm p t hp hpB hpc
     simp only [eq_self_iff_true, true_and, if_true] at h1
-    simp only [if_true]
+    rw [if_pos rfl]
     omega
   · simp only [hs, false_and, if_false] at h1
     rw [if_neg hs]
