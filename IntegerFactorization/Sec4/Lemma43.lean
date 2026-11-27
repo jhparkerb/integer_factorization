@@ -4903,13 +4903,13 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
 
 open Classical in
 /-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (PDF p. 33, Lemma 3.5(3)): for
-`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `lemma_3_5_3_comparability'` with
+`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `lemma_3_5_3_comparability` with
 `k = J`, `X = z̄_{a,b}`, `X' = z̄_{a',b'}` (`zbar_facts`), and `|ln z̄' − ln z̄| ≤ ln 8 ≤ Υ`, since
 `E G/(4q) ≤ z̄ ≤ 2 E G/q`. -/
 theorem nu_comp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s,
       P.nuB q s w' ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w := by
-  have H := (lemma_3_5_3_comparability' hC.pnt).and Params.evLargeN
+  have H := (lemma_3_5_3_comparability hC.pnt).and Params.evLargeN
   refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
   intro q s hs w hw w' hw'
   obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs (Finset.mem_filter.1 hw).1
