@@ -5159,7 +5159,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
     field_simp
   have hRD : (R : ℝ) * D ≤ e29 * X / 256 := by
     have h1 : (R : ℝ) * D * q ≤ (P.Tmin q / 2 : ℝ) * ((P.Efun q : ℝ) ^ 2 / 4) := by
-      have := mul_le_mul hRle hDup hDposr.le (by positivity)
+      have := mul_le_mul hRle hDup (by positivity) (by positivity)
       calc (R : ℝ) * D * q = R * (D * q) := by ring
         _ ≤ _ := this
     have h2 : (P.Tmin q / 2 : ℝ) * ((P.Efun q : ℝ) ^ 2 / 4) ≤
