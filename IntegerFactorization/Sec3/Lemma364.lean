@@ -1034,18 +1034,6 @@ theorem exists_prefix_prod_gt {ι : Type*} [DecidableEq ι] (T : Finset ι) (w :
               Nat.mul_le_mul (hw a (Finset.mem_insert_self _ _)) hs
           _ = K * W := mul_comm _ _
 
-open Classical in
-/-- **L3.6(4) step (iii′), one index `t`** (`paper.txt:2157–2165`): a failing product has a
-powerful prefix `s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)` (`exists_prefix_prod_gt`), with
-`gcd(s, q) = 1`; (3.2) (`box_count_dvd` with `D = q s`) bounds the points per `s` by
-`1 + 5E_q²/(24 q s)`, and `powerful_card_le`, `powerful_inv_sum_le` sum over `s`. -/
-theorem condIII_fail_card_le : EvParams fun P =>
-    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ t : Fin D.r,
-      (((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondIII D t w).card : ℝ) ≤
-        3 * Real.sqrt ((P.K0 : ℝ) * P.H0) +
-          5 / 4 * ((P.Efun D.q : ℝ) ^ 2 / D.q) / Real.sqrt P.K0 := by
-  sorry
-
 theorem Params.L2h_sq_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     (999 / 1000) * log (log (P.N : ℝ)) ^ 2 ≤ (P.L2h : ℝ) ^ 2 ∧
       (P.L2h : ℝ) ^ 2 ≤ (1001 / 1000) * log (log (P.N : ℝ)) ^ 2 := by
@@ -1204,6 +1192,131 @@ theorem Params.stepIII_numeric : EvParams fun P => ∀ r : ℕ, r ≤ (P.J + 1) 
     rw [← exp_neg]; congr 1; ring
   rw [hexpn]
   exact stepIII_real hu hr0 hA0 hQ0 hQ hS hSK hs hT hAT
+
+open Classical in
+/-- **L3.6(4) step (iii′), extraction** (`paper.txt:2157–2160`): if the product for `t` exceeds
+`K₀`, its shortest prime-power prefix (`exists_prefix_prod_gt`, ordered by primes) is a powerful
+`s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)` (the exponents are `min(v_p, e_{H₀}(p)) ≥ 2` and each
+`p^{e_{H₀}(p)} ≤ H₀`), all of whose prime factors are `≤ H₀ < B < q`. -/
+theorem condIII_prefix : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ t : Fin D.r, ∀ w : ℤ × ℤ, ¬ P.CondIII D t w →
+      ∃ s : ℕ, P.K0 < s ∧ s ≤ P.K0 * P.H0 ∧ PowerfulNat s ∧ Nat.Coprime s D.q ∧
+        s ∣ D.Δ' t w := by
+  sorry
+
+open Classical in
+/-- **L3.6(4) step (iii′), one index `t`** (`paper.txt:2157–2165`): by `condIII_prefix` a failing
+point has a powerful `s ∈ (K₀, K₀H₀]` with `s ∣ Δ'_t(a)`, `gcd(s, q) = 1`; (3.2)
+(`box_count_dvd` with `D = q s`) bounds the points per `s` by `1 + 5E_q²/(24 q s)`, and
+`powerful_card_le`, `powerful_inv_sum_le` sum over `s`. -/
+theorem condIII_fail_card_le : EvParams fun P =>
+    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ t : Fin D.r,
+      (((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondIII D t w).card : ℝ) ≤
+        3 * Real.sqrt ((P.K0 : ℝ) * P.H0) +
+          5 / 4 * ((P.Efun D.q : ℝ) ^ 2 / D.q) / Real.sqrt P.K0 := by
+  have H := condIII_prefix.and Params.evLargeN
+  refine H.mono fun P hP ⟨hpre, hL⟩ => ?_
+  intro g₀ g₁ D hD t
+  have hpre' := hpre g₀ g₁ D hD t
+  obtain ⟨hbase, hqp, hBq, hqQ, hqexc, hrq, hns, hrJ, -, hast, -⟩ := hD
+  have hq : 0 < D.q := hqp.pos
+  have hq' : (0 : ℝ) < D.q := by exact_mod_cast hq
+  have hK1 : 1 ≤ P.K0 := by
+    obtain ⟨hlo, -⟩ := Params.K0_bounds hP hL
+    have hx := hL.loglog
+    have hx2 : (105 : ℝ) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := pow_le_pow_left₀ (by norm_num) hx 2
+    have h1 := add_one_le_exp (159 * log (log (P.N : ℝ)) ^ 2)
+    have : (1 : ℝ) ≤ P.K0 := by nlinarith
+    exact_mod_cast this
+  set A0 := P.latBoxPrim D.q D.rq with hA0
+  set S : Finset ℕ := (Finset.Ioc P.K0 (P.K0 * P.H0)).filter
+    (fun s => PowerfulNat s ∧ Nat.Coprime s D.q) with hS
+  have hsub : A0.filter (fun w => ¬ P.CondIII D t w) ⊆
+      S.biUnion (fun s => A0.filter fun w => s ∣ D.Δ' t w) := by
+    intro w hw
+    obtain ⟨hwA, hnot⟩ := Finset.mem_filter.1 hw
+    obtain ⟨s, h1, h2, h3, h4, h5⟩ := hpre' w hnot
+    refine Finset.mem_biUnion.2 ⟨s, ?_, Finset.mem_filter.2 ⟨hwA, h5⟩⟩
+    exact Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨h1, h2⟩, h3, h4⟩
+  have hG : ∀ s ∈ S, (((A0.filter fun w => s ∣ D.Δ' t w).card : ℕ) : ℝ) ≤
+      1 + 5 / 24 * (P.Efun D.q : ℝ) ^ 2 / ((D.q * s : ℕ) : ℝ) := by
+    intro s hs
+    obtain ⟨hsI, hspow, hscop⟩ := Finset.mem_filter.1 hs
+    have hs0 : 0 < s := by have := (Finset.mem_Ioc.1 hsI).1; omega
+    refine Params.box_count_dvd _ (Finset.filter_subset _ _) (D.q * s) (Nat.mul_pos hq hs0) ?_
+    intro w hw w' hw'
+    obtain ⟨hwA, hsw⟩ := Finset.mem_filter.1 hw
+    obtain ⟨hwA', hsw'⟩ := Finset.mem_filter.1 hw'
+    have hqd := Params.q_dvd_cross hwA hwA'
+    have hdv : ∀ v : ℤ × ℤ, s ∣ D.Δ' t v →
+        (s : ℤ) ∣ (D.astar t).2 * v.1 - (D.astar t).1 * v.2 := by
+      intro v hv
+      apply Int.natCast_dvd.2
+      exact hv.trans (Nat.div_dvd_of_dvd (Nat.ordProj_dvd _ _))
+    have huv : IsCoprime (D.astar t).2 (D.astar t).1 :=
+      (Int.isCoprime_iff_gcd_eq_one.2 (hast t).2.2.2.2.1).symm
+    have h1 := hdv w hsw
+    have h2 := hdv w' hsw'
+    have hsδ : (s : ℤ) ∣ w'.2 * w.1 - w.2 * w'.1 := by
+      have hu : (s : ℤ) ∣ (D.astar t).2 * (w'.2 * w.1 - w.2 * w'.1) := by
+        have : (D.astar t).2 * (w'.2 * w.1 - w.2 * w'.1) =
+            w'.2 * ((D.astar t).2 * w.1 - (D.astar t).1 * w.2) -
+              w.2 * ((D.astar t).2 * w'.1 - (D.astar t).1 * w'.2) := by ring
+        rw [this]; exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
+      have hv : (s : ℤ) ∣ (D.astar t).1 * (w'.2 * w.1 - w.2 * w'.1) := by
+        have : (D.astar t).1 * (w'.2 * w.1 - w.2 * w'.1) =
+            w'.1 * ((D.astar t).2 * w.1 - (D.astar t).1 * w.2) -
+              w.1 * ((D.astar t).2 * w'.1 - (D.astar t).1 * w'.2) := by ring
+        rw [this]; exact dvd_sub (dvd_mul_of_dvd_right h1 _) (dvd_mul_of_dvd_right h2 _)
+      obtain ⟨x, y, hxy⟩ := huv
+      have : w'.2 * w.1 - w.2 * w'.1 =
+          x * ((D.astar t).2 * (w'.2 * w.1 - w.2 * w'.1)) +
+            y * ((D.astar t).1 * (w'.2 * w.1 - w.2 * w'.1)) := by
+        calc w'.2 * w.1 - w.2 * w'.1
+            = (x * (D.astar t).2 + y * (D.astar t).1) * (w'.2 * w.1 - w.2 * w'.1) := by
+              rw [hxy, one_mul]
+          _ = _ := by ring
+      rw [this]; exact dvd_add (dvd_mul_of_dvd_right hu _) (dvd_mul_of_dvd_right hv _)
+    have hcop : IsCoprime (D.q : ℤ) (s : ℤ) := Nat.isCoprime_iff_coprime.2 hscop.symm
+    have := hcop.mul_dvd hqd hsδ
+    push_cast
+    exact this
+  have hF : (((A0.filter fun w => ¬ P.CondIII D t w).card : ℕ) : ℝ) ≤
+      ∑ s ∈ S, (1 + 5 / 24 * (P.Efun D.q : ℝ) ^ 2 / ((D.q * s : ℕ) : ℝ)) := by
+    have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+    have h1' : (((A0.filter fun w => ¬ P.CondIII D t w).card : ℕ) : ℝ) ≤
+        ∑ s ∈ S, (((A0.filter fun w => s ∣ D.Δ' t w).card : ℕ) : ℝ) := by exact_mod_cast h1
+    exact h1'.trans (Finset.sum_le_sum hG)
+  have hSc : (S.card : ℝ) ≤ 3 * Real.sqrt ((P.K0 : ℝ) * P.H0) := by
+    have := powerful_card_le (P.K0 * P.H0)
+    push_cast at this
+    refine le_trans ?_ this
+    have hSsub : S ⊆ (Finset.Icc 1 (P.K0 * P.H0)).filter PowerfulNat := by
+      intro s hs
+      obtain ⟨hsI, hspow, -⟩ := Finset.mem_filter.1 hs
+      obtain ⟨h1, h2⟩ := Finset.mem_Ioc.1 hsI
+      exact Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨by omega, h2⟩, hspow⟩
+    exact_mod_cast Finset.card_le_card hSsub
+  have hSum : ∑ s ∈ S, (1 / (s : ℝ)) ≤ 6 / Real.sqrt P.K0 := by
+    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg ?_
+      (fun s _ _ => by positivity)) (powerful_inv_sum_le P.K0 (P.K0 * P.H0) hK1)
+    intro s hs
+    obtain ⟨hsI, hspow, -⟩ := Finset.mem_filter.1 hs
+    exact Finset.mem_filter.2 ⟨hsI, hspow⟩
+  have hE : ∑ s ∈ S, (1 + 5 / 24 * (P.Efun D.q : ℝ) ^ 2 / ((D.q * s : ℕ) : ℝ)) =
+      S.card + 5 / 24 * ((P.Efun D.q : ℝ) ^ 2 / D.q) * ∑ s ∈ S, (1 / (s : ℝ)) := by
+    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun s hs => ?_
+    push_cast; ring
+  have hfinal : 5 / 24 * ((P.Efun D.q : ℝ) ^ 2 / D.q) * ∑ s ∈ S, (1 / (s : ℝ)) ≤
+      5 / 4 * ((P.Efun D.q : ℝ) ^ 2 / D.q) / Real.sqrt P.K0 := by
+    have h0 : 0 ≤ (P.Efun D.q : ℝ) ^ 2 / D.q := by positivity
+    calc _ ≤ 5 / 24 * ((P.Efun D.q : ℝ) ^ 2 / D.q) * (6 / Real.sqrt P.K0) :=
+          mul_le_mul_of_nonneg_left hSum (by positivity)
+      _ = 5 / 4 * ((P.Efun D.q : ℝ) ^ 2 / D.q) / Real.sqrt P.K0 := by ring
+  rw [hE] at hF
+  linarith
 
 open Classical in
 /-- **L3.6(4) step (iii′)**. -/
