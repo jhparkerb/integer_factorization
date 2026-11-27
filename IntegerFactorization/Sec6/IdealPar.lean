@@ -28,13 +28,13 @@ theorem exists_prime_mem {K : Type} [Field K] [NumberField K] (θ : 𝓞 K)
     intro h0
     rw [h0] at hm
     have := hm.1.2 (Ideal.span {(2 : ℤ)}) (by
-      rw [Ideal.bot_lt_iff_ne_bot, Ne, Ideal.span_singleton_eq_bot]; norm_num)
+      rw [bot_lt_iff_ne_bot, Ne, Ideal.span_singleton_eq_bot]; norm_num)
     rw [Ideal.span_singleton_eq_top] at this
     exact absurd this (by norm_num [Int.isUnit_iff])
   have hg0 : g ≠ 0 := by
     intro h; apply hI0; rw [hg, h]; simp
   have hprime : Prime g := by
-    rw [← Ideal.span_singleton_prime hg0, ← hg]; exact hm.isPrime
+    rw [← Ideal.span_singleton_prime hg0, show Ideal.span {g} = _ from hg.symm]; exact hm.isPrime
   refine ⟨g.natAbs, Int.prime_iff_natAbs_prime.1 hprime, ?_⟩
   have hmem : algebraMap ℤ (monoOrder θ) g ∈ 𝔭 := by
     have : g ∈ 𝔭.comap (algebraMap ℤ (monoOrder θ)) := by
@@ -52,7 +52,7 @@ theorem exists_prime_mem {K : Type} [Field K] [NumberField K] (θ : 𝓞 K)
 /-- The length of a nonzero `a ∈ A` seen in `K`. -/
 theorem lenK_coe {K : Type} [Field K] [NumberField K] (θ : 𝓞 K) (𝔭 : Ideal (monoOrder θ))
     (h𝔭 : 𝔭.IsPrime) {a : monoOrder θ} (ha : a ≠ 0) :
-    lenK θ 𝔭 h𝔭 ((a : 𝓞 K) : K) = ((Lengths.lenAt 𝔭 h𝔭 a).toNat : ℤ) := by
+    lenK θ 𝔭 h𝔭 ((a : 𝓞 K) : K) = ((lenAt 𝔭 h𝔭 a).toNat : ℤ) := by
   haveI := h𝔭
   have h := Lengths.lenK_eq θ 𝔭 (x := ((a : 𝓞 K) : K)) (a := a) (b := 1) ha one_ne_zero (by simp)
   rw [h, Lengths.lenAt_one]
@@ -133,7 +133,7 @@ theorem γ_ne_zero (hF : F.Hyp) (a b : ℤ) (hf : F.fab a b ≠ 0) : F.γ a b �
   have h := F.norm_γ hF a b
   rw [h0] at h
   have hcd : F.cd ≠ 0 := by have := hF.2.2.2.2.1; omega
-  simp only [ZeroMemClass.coe_zero, map_zero] at h
+  simp only [ZeroMemClass.coe_zero, Algebra.norm_zero] at h
   rcases mul_eq_zero.1 h.symm with h1 | h1
   · exact hcd (pow_eq_zero_iff (by have := hF.2.2.2.1; omega) |>.1 h1)
   · exact hf h1
@@ -153,14 +153,14 @@ theorem lenK_γ (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) (hf : F.fab a b
       if (p : ℤ) ∣ F.fab a b ∧ 𝔭 = F.pOf p a b then (padicValInt p (F.fab a b) : ℤ) else 0 := by
   have hγ0 := F.γ_ne_zero hF a b hf
   have hl : lenK F.θ 𝔭 h𝔭.isPrime (F.γK a b) =
-      ((Lengths.lenAt 𝔭 h𝔭.isPrime (F.γ a b)).toNat : ℤ) := lenK_coe F.θ 𝔭 h𝔭.isPrime hγ0
+      ((lenAt 𝔭 h𝔭.isPrime (F.γ a b)).toNat : ℤ) := lenK_coe F.θ 𝔭 h𝔭.isPrime hγ0
   have h511 := (lemma_5_1_1 F hF a b hab).2 p hp hpc
   by_cases hdvd : (p : ℤ) ∣ F.fab a b
   · obtain ⟨hnb, h₀, hlen, hother⟩ := h511.2 hdvd
     by_cases hE : 𝔭 = F.pOf p a b
     · subst hE
       rw [hl, if_pos ⟨hdvd, rfl⟩]
-      have : Lengths.lenAt (F.pOf p a b) h𝔭.isPrime (F.γ a b) = (padicValInt p (F.fab a b) : ℕ∞) :=
+      have : lenAt (F.pOf p a b) h𝔭.isPrime (F.γ a b) = (padicValInt p (F.fab a b) : ℕ∞) :=
         hlen
       rw [this]
       simp
@@ -278,7 +278,7 @@ theorem lenK_parity (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (hpc : ¬ (p : ℤ) �
       obtain ⟨e, he, rfl⟩ := List.mem_map.1 hx
       exact h0 e he
     rw [this]
-    exact even_zero
+    exact ⟨0, by simp⟩
 
 end FormField
 
