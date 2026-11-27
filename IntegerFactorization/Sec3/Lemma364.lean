@@ -214,16 +214,15 @@ theorem five_Efun_sq_lt (hP : P.Spec) (hL1 : 1 ≤ (P.Λ13h : ℝ)) {q m : ℕ} 
     5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ) := by
   set L := (P.Λ13h : ℝ) with hLdef
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
-  have hE := (Params.expWin_bounds (hP.E_win q hBq hqQ)).2
-  have hsq : exp (log (sqrt q / 8) + 2 * L) = sqrt q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
+  have hE := (Params.E_sqrt_bounds hP hL1 hBq hqQ).2
   have hsq2 : sqrt (q : ℝ) ^ 2 = q := sq_sqrt hq0.le
   have hE0 : (0 : ℝ) ≤ P.Efun q := by positivity
   have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 2 * (q * exp (4 * L) / 16) + 2 := by
+  have hEsq : ((P.Efun q : ℝ)) ^ 2 ≤ 25 / 4 * (q * exp (4 * L)) := by
     have := pow_le_pow_left₀ hE0 hE 2
-    nlinarith [sq_nonneg (sqrt q / 8 * exp (2 * L) * 2 - 1)]
+    calc _ ≤ (5 / 2 * (sqrt (q : ℝ) * exp (2 * L))) ^ 2 := this
+      _ = 25 / 4 * (sqrt (q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+      _ = _ := by rw [hsq2, he4]
   have h1 : (1 : ℝ) ≤ q * exp (4 * L) := by
     have : (1 : ℝ) ≤ q := by exact_mod_cast hq.one_lt.le
     nlinarith [one_le_exp (show 0 ≤ 4 * L by linarith)]
