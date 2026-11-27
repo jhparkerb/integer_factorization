@@ -1115,8 +1115,8 @@ theorem Yab_mul_eq_zero {q : ℕ} (hqp : q.Prime) (s : ℕ × ℕ) {w w' : ℤ �
       · exact hdet h
       · have : q ∣ g.2 := Int.natCast_dvd_natCast.1 h
         exact c1.1 (dvd_mul_of_dvd_right this _)
-    · rw [if_neg c2] at h2; exact h2 rfl
-  · rw [if_neg c1] at h1; exact h1 rfl
+    · rw [ite_eq_right c2] at h2; exact h2 rfl
+  · rw [ite_eq_right c1] at h1; exact h1 rfl
 
 theorem blockIdx_mono {x y : ℕ} (h : x ≤ y) : P.blockIdx x ≤ P.blockIdx y := by
   unfold blockIdx
@@ -1298,15 +1298,15 @@ theorem prune_le_sum (q : ℕ) (s : ℕ × ℕ) (g : ℕ × ℕ) :
   refine Finset.sum_le_sum fun w hw => ?_
   by_cases h : P.Yab q s w g ≠ 0 ∧
       ∃ p ∈ dyadicPrimes (P.tbar q s w).2, (p : ℤ) ^ 2 ∣ zab g.1 g.2 q w
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     obtain ⟨h0, p, hp, hd⟩ := h
     have h1 : P.pruneInd q s w p g = 1 := by
-      unfold pruneInd; rw [if_pos ⟨h0, hd⟩]
+      unfold pruneInd; rw [ite_eq_left ⟨h0, hd⟩]
     calc (1 : ℝ) = P.pruneInd q s w p g := h1.symm
       _ ≤ ∑ p ∈ dyadicPrimes (P.tbar q s w).2, P.pruneInd q s w p g :=
         Finset.single_le_sum (f := fun p => P.pruneInd q s w p g)
           (fun p _ => P.pruneInd_nonneg q s w p g) hp
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     exact Finset.sum_nonneg fun p _ => P.pruneInd_nonneg q s w p g
 
 end Params
@@ -1605,7 +1605,7 @@ theorem vonMangoldt_ge_log_two {d : ℕ} (hd : ArithmeticFunction.vonMangoldt d 
     Real.log 2 ≤ ArithmeticFunction.vonMangoldt d := by
   have hp : IsPrimePow d := ArithmeticFunction.vonMangoldt_ne_zero_iff.1 hd
   have hd1 : d ≠ 1 := hp.one_lt.ne'
-  rw [ArithmeticFunction.vonMangoldt_apply, if_pos hp]
+  rw [ArithmeticFunction.vonMangoldt_apply, ite_eq_left hp]
   have := (Nat.minFac_prime hd1).two_le
   exact Real.log_le_log (by norm_num) (by exact_mod_cast this)
 
@@ -1664,7 +1664,7 @@ theorem sum_vonMangoldt_div_le {a M : ℕ} (hM3 : 3 ≤ M)
           Real.log_div_self_antitoneOn (Set.mem_Ici.2 (he.trans hMr))
             (Set.mem_Ici.2 (he.trans (hMr.trans hdr.le))) hdr.le
         exact h2.trans h3
-      · push_neg at h
+      · push Not at h
         rw [h]; simp
     refine (Finset.sum_le_sum h1).trans ?_
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
@@ -1762,7 +1762,7 @@ theorem blockStart_le_of_mem {s g : ℕ} (hg : g ∈ P.block s) :
   have hk3 : k0 * P.nG ≤ s * (P.G + 1) + P.nG - 1 := by rw [mul_comm k0]; omega
   have hk2 : k0 ≤ g - P.G := by
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have h5 : (g - P.G + 1) * P.nG ≤ k0 * P.nG := Nat.mul_le_mul_right _ hlt
     have e : (g - P.G + 1) * P.nG = (g - P.G) * P.nG + P.nG := by ring
     omega

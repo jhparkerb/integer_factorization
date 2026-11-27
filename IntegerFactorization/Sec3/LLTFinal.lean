@@ -111,7 +111,7 @@ theorem lower_numeric {m : ℕ} (hm : 4 ≤ m) {J1 J2 : ℝ} (h1 : 10 / √m ≤
   linarith
 
 
-theorem var_bounds {σ2 C L : ℝ} (hL : 0 < L) (hC : C / L ≤ 1 / 10000)
+theorem var_bounds {σ2 C L : ℝ} (_hL : 0 < L) (hC : C / L ≤ 1 / 10000)
     (h : |σ2 - log 2 ^ 2 / 12| ≤ C / L) : 0.0399 ≤ σ2 ∧ σ2 ≤ 0.0402 := by
   have h1 := Real.log_two_gt_d9
   have h2 := Real.log_two_lt_d9

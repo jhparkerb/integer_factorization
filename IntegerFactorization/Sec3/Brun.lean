@@ -163,7 +163,7 @@ theorem brun_pointwise (B : Finset ℕ) (k : ℕ) (hk : 1 ≤ k) :
     have hZ := Int.alternating_sum_range_choose_eq_choose (n := b') (m := k')
     have hR : ∑ j ∈ Finset.range (k' + 1), (-1 : ℝ) ^ j * ((b' + 1).choose j : ℝ) =
         (-1 : ℝ) ^ k' * (b'.choose k' : ℝ) := by exact_mod_cast hZ
-    rw [hb', hR, if_neg hBne, zero_sub, abs_neg, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
+    rw [hb', hR, ite_eq_right hBne, zero_sub, abs_neg, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
       one_mul, Nat.abs_cast, Nat.choose_succ_succ]
     exact_mod_cast Nat.le_add_right _ _
 
@@ -236,8 +236,8 @@ theorem sieve_approx {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       · intro h; exact Finset.filter_eq_empty_iff.2 (fun p hp => h p hp)
       · intro h p hp; exact Finset.filter_eq_empty_iff.1 h hp
     by_cases h : A.filter (fun p : ℕ => (p : ℤ) ∣ n) = ∅
-    · rw [if_pos (hiff.2 h), if_pos h, one_smul]
-    · rw [if_neg (mt hiff.1 h), if_neg h, zero_smul]
+    · rw [ite_eq_left (hiff.2 h), ite_eq_left h, one_smul]
+    · rw [ite_eq_right (mt hiff.1 h), ite_eq_right h, zero_smul]
   rw [hC, hL, hR, ← Finset.sum_sub_distrib]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun n _ => ?_)
   rw [← sub_smul, norm_smul, Real.norm_eq_abs]
@@ -748,7 +748,7 @@ open Brun
 
 /-- **L3.3(1)** coprime count. -/
 theorem lemma_3_3_1 (z : ℝ) (ℓ₀ m' : ℕ) (closed : Bool) (α β : ℝ)
-    (hz : 16 ≤ z) (hℓ : 8 * log (log z) ≤ ℓ₀) (hm : 1 ≤ m') (hα : 0 ≤ α) (hαβ : α ≤ β) :
+    (hz : 16 ≤ z) (hℓ : 8 * log (log z) ≤ ℓ₀) (hm : 1 ≤ m') (_hα : 0 ≤ α) (hαβ : α ≤ β) :
     |(((intsIn closed α β).filter (fun n => Int.gcd n m' = 1)).card : ℝ) -
         (Nat.totient m' : ℝ) / m' * (β - α)| ≤
       (2 * omega m' / z + 2 * exp (-(ℓ₀ : ℝ))) * (β - α) + 2 * z ^ (2 * ℓ₀) + omega m' := by
@@ -810,8 +810,8 @@ theorem lemma_3_3_1 (z : ℝ) (ℓ₀ m' : ℕ) (closed : Bool) (α β : ℝ)
 
 /-- **L3.3(2)** character twist (uses Pólya–Vinogradov). -/
 theorem lemma_3_3_2 (hPV : PolyaVinogradov) (z : ℝ) (ℓ₀ m' : ℕ) (closed : Bool) (α β : ℝ)
-    (hz : 16 ≤ z) (hℓ : 8 * log (log z) ≤ ℓ₀) (hm : 1 ≤ m') (hα : 0 ≤ α) (hαβ : α ≤ β)
-    (r : ℕ) (χ : DirichletCharacter ℂ r) (hr : 1 < r) (hχ : χ.IsPrimitive) (hrm : r ∣ m') :
+    (hz : 16 ≤ z) (hℓ : 8 * log (log z) ≤ ℓ₀) (hm : 1 ≤ m') (_hα : 0 ≤ α) (hαβ : α ≤ β)
+    (r : ℕ) (χ : DirichletCharacter ℂ r) (hr : 1 < r) (hχ : χ.IsPrimitive) (_hrm : r ∣ m') :
     ‖∑ n ∈ (intsIn closed α β).filter (fun n => Int.gcd n m' = 1), χ (n : ZMod r)‖ ≤
       (omega m' / z + exp (-(ℓ₀ : ℝ))) * (β - α) + z ^ (2 * ℓ₀) * sqrt r * log r +
         z ^ (2 * ℓ₀) + omega m' := by

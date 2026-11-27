@@ -1093,7 +1093,7 @@ theorem AP4aHyp.X0_ge_half {P : Params} (hL : LargeN P.N) {y₁ u₀ z₀ R mAP 
 
 /-- `2R + 1 ≥ 4 e^{34 (ln ln N)²}` (the paper's `R ≥ y₁^{20}`, PDF p. 22). -/
 theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
-    (hA : AP4aHyp P y₁ u₀ z₀ R mAP) (hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) :
+    (hA : AP4aHyp P y₁ u₀ z₀ R mAP) (_hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) :
     4 * exp (34 * P.llN ^ 2) ≤ 2 * (R : ℝ) + 1 := by
   have hX2 := hA.X0_ge_half hL hX
   obtain ⟨hz0, hz1⟩ := hA.z_lower hX
@@ -1291,7 +1291,7 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
       have := (hpos t ht).1
       have : (0 : ℝ) < ((z₀ + mAP * t : ℤ) : ℝ) := lt_of_lt_of_le hX0 this
       exact_mod_cast this
-    unfold wt; rw [if_pos hv]
+    unfold wt; rw [ite_eq_left hv]
     have hF : ((4 * u₀).factorial : ℝ) ≠ 0 := by positivity
     push_cast
     field_simp
@@ -1307,8 +1307,8 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
       simp only [Set.mem_Icc, C, δ1]
       rw [le_div_iff₀ hX0, div_le_iff₀ hX0, one_mul, add_mul, one_mul, div_mul_cancel₀ _ hX0.ne']
     by_cases hc : C n
-    · rw [if_pos (hiff.2 hc), if_pos hc]; simp
-    · rw [if_neg (fun h => hc (hiff.1 h)), if_neg hc]; simp
+    · rw [ite_eq_left (hiff.2 hc), ite_eq_left hc]; simp
+    · rw [ite_eq_right (fun h => hc (hiff.1 h)), ite_eq_right hc]; simp
   rw [hLHS, hRHS]
   have hMz : (0 : ℤ) < M' := by exact_mod_cast hM0
   have hGz : (0 : ℝ) < G := by exact_mod_cast hG0
@@ -1499,7 +1499,7 @@ theorem mem_Kwin_iff {y₁ g m : ℕ} (hg : 0 < g) {ℓ h : ℝ} (k : ℕ) :
     le_min_iff]
   by_cases hc : (y₁ : ℝ) / (2 * g) < ℓ
   · have hd : decide ((y₁ : ℝ) / (2 * g) < ℓ) = true := decide_eq_true hc
-    rw [if_pos hd, max_eq_left hc.le]
+    rw [ite_eq_left hd, max_eq_left hc.le]
     constructor
     · rintro ⟨⟨h1, h2, h3⟩, h4, h5⟩
       exact ⟨⟨h4, h5, h2⟩, h3⟩
@@ -1507,7 +1507,7 @@ theorem mem_Kwin_iff {y₁ g m : ℕ} (hg : 0 < g) {ℓ h : ℝ} (k : ℕ) :
       exact ⟨⟨lt_of_lt_of_le hc h4, h2, h3⟩, h4, h5⟩
   · have hc' : ℓ ≤ (y₁ : ℝ) / (2 * g) := not_lt.1 hc
     have hnc : ¬ (decide ((y₁ : ℝ) / (2 * g) < ℓ) = true) := by simp [hc]
-    rw [if_neg hnc, max_eq_right hc']
+    rw [ite_eq_right hnc, max_eq_right hc']
     constructor
     · rintro ⟨⟨h1, h2, h3⟩, h4, h5⟩
       exact ⟨⟨h1, h5, h2⟩, h3⟩
@@ -1529,9 +1529,9 @@ theorem Kwin_sum {y₁ g m : ℕ} (hg : 0 < g) {ℓ h : ℝ} (F : ℤ → ℂ) :
     have hpos : 0 ≤ z := by
       have h1 : (0 : ℝ) ≤ (z : ℝ) := by
         by_cases hcl : decide ((y₁ : ℝ) / (2 * g) < ℓ) = true
-        · rw [if_pos hcl] at hz1
+        · rw [ite_eq_left hcl] at hz1
           exact le_trans (le_trans hc0 (le_max_right _ _)) hz1.1
-        · rw [if_neg hcl] at hz1
+        · rw [ite_eq_right hcl] at hz1
           exact le_trans (le_trans hc0 (le_max_right _ _)) hz1.1.le
       exact_mod_cast h1
     refine ⟨z.toNat, ?_, Int.toNat_of_nonneg hpos⟩
@@ -1567,8 +1567,8 @@ theorem Kwin_count {y₁ g m : ℕ} (hg : 0 < g) (hm : 1 ≤ m) {ℓ h z : ℝ} 
       refine Finset.eq_empty_of_forall_notMem fun n hn => ?_
       have hn1 := (mem_intsIn _ _ _ n).1 (Finset.mem_filter.1 hn).1
       by_cases hcl : decide ((y₁ : ℝ) / (2 * g) < ℓ) = true
-      · rw [if_pos hcl] at hn1; linarith [hn1.1, hn1.2]
-      · rw [if_neg hcl] at hn1; linarith [hn1.1, hn1.2]
+      · rw [ite_eq_left hcl] at hn1; linarith [hn1.1, hn1.2]
+      · rw [ite_eq_right hcl] at hn1; linarith [hn1.1, hn1.2]
     have hz0 : (0 : ℝ) < z := by linarith
     have h1 : (0 : ℝ) ≤ z ^ (2 * ℓ0) := pow_nonneg hz0.le _
     have h2 : (0 : ℝ) ≤ (omega m : ℝ) := Nat.cast_nonneg _
@@ -1604,8 +1604,8 @@ theorem Kwin_chi (hPV : PolyaVinogradov) {y₁ g m : ℕ} (hg : 0 < g) (hm : 1 �
       refine Finset.eq_empty_of_forall_notMem fun n hn => ?_
       have hn1 := (mem_intsIn _ _ _ n).1 (Finset.mem_filter.1 hn).1
       by_cases hcl : decide ((y₁ : ℝ) / (2 * g) < ℓ) = true
-      · rw [if_pos hcl] at hn1; linarith [hn1.1, hn1.2]
-      · rw [if_neg hcl] at hn1; linarith [hn1.1, hn1.2]
+      · rw [ite_eq_left hcl] at hn1; linarith [hn1.1, hn1.2]
+      · rw [ite_eq_right hcl] at hn1; linarith [hn1.1, hn1.2]
     rw [hsum, hempty, Finset.sum_empty, norm_zero]
     have hr0 : (0 : ℝ) ≤ log r := Real.log_nonneg (by exact_mod_cast hr.le)
     have h1 : 0 ≤ (omega m / z + exp (-(ℓ0 : ℝ))) *
@@ -1988,7 +1988,7 @@ theorem mul_one_div_mul_cancel {a S : ℝ} (ha : a ≠ 0) : a * (1 / a * S) = S 
 theorem brun_E1_bound {E1 e S1 F φ m R nbr lnN ν D e34 : ℝ} (hE1 : E1 ≤ 3 * e) (he : 0 ≤ e)
     (hS1 : S1 = 2 * F * m * R * nbr) (hF : 0 ≤ F) (hm : m ≤ 3 * lnN * φ) (hm0 : 0 ≤ m)
     (hφ : 0 ≤ φ) (hR : 0 ≤ R) (hn0 : 0 ≤ nbr) (hn : nbr ≤ 2 * ν) (hν : 0 ≤ ν) (hlnN : 0 ≤ lnN)
-    (hD : D = (2 * R + 1) * F * φ) (h96 : 72 * lnN * e ≤ e34) (hE10 : 0 ≤ E1) :
+    (hD : D = (2 * R + 1) * F * φ) (h96 : 72 * lnN * e ≤ e34) (_hE10 : 0 ≤ E1) :
     E1 * S1 ≤ (1 / 4) * e34 * ν * D := by
   have h1 : 2 * F * m ≤ 2 * F * (3 * lnN * φ) := mul_le_mul_of_nonneg_left hm (by linarith)
   have h2 : 2 * F * m * R ≤ 2 * F * (3 * lnN * φ) * R := mul_le_mul_of_nonneg_right h1 hR
@@ -2024,7 +2024,7 @@ namespace AP4a
 /-- Final algebra of the edge step. -/
 theorem edge_E_bound {φ m E1 η g Sinv F ν R u lnN D e29 : ℝ}
     (hm0 : 0 < m) (hg0 : 0 < g) (hS : Sinv ≤ 10 * u * F * ν) (hS0 : 0 ≤ Sinv) (hu : u ≤ lnN)
-    (hu0 : 0 ≤ u) (hE10 : 0 ≤ E1) (h3E : 3 * lnN * E1 ≤ 1) (hmφ : m ≤ 3 * lnN * φ)
+    (_hu0 : 0 ≤ u) (hE10 : 0 ≤ E1) (h3E : 3 * lnN * E1 ≤ 1) (hmφ : m ≤ 3 * lnN * φ)
     (hφ : 0 ≤ φ) (hη : 0 ≤ η) (hF : 0 ≤ F) (hν : 0 ≤ ν) (hR : 0 ≤ R) (hlnN : 0 ≤ lnN)
     (hD : D = (2 * R + 1) * F * φ) (he : 1000 * lnN * η ≤ e29) :
     (φ / m + E1) * (8 * η * (2 * (g * m) * R) / g) * Sinv ≤ (1 / 4) * e29 * ν * D := by
@@ -3413,7 +3413,7 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
       rw [hc']
       have : (0 : ℕ) ∉ W := fun h0 => by
         have := hkpos 0 (hWK 0 h0); omega
-      rw [if_neg this]
+      rw [ite_eq_right this]
     have hb : (1 / 2 : ℝ) ≤ hw + 1 := by linarith
     have hWsub : W ⊆ Finset.Ioc 0 ⌊hw + 1⌋₊ := by
       intro k hk
@@ -3526,7 +3526,7 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
       simp only [Int.cast_natCast] at hχk
       have hargs : (g z₀ mAP : ℝ) * ((k * Pn : ℕ) : ℝ) / X0 z₀ R mAP =
           (g z₀ mAP : ℝ) * Pn / X0 z₀ R mAP * k := by push_cast; ring
-      rw [hc', if_pos hk, hχk, hargs, mul_comm]
+      rw [hc', ite_eq_left hk, hχk, hargs, mul_comm]
     -- the final numerical comparison
     have hfinal : 3 * M ≤ 9 * exp (-35 * P.llN ^ 2) * H mAP R / ((g z₀ mAP : ℝ) * Pn) +
         6 * zc P * sqrt (χ.conductor : ℝ) * log (χ.conductor : ℝ) := by
@@ -4296,7 +4296,7 @@ theorem card_tuple_prod_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (k n : �
       _ = k.factorial := by rw [List.length_permutations, hlen]
 
 /-- Integers in `[1, X]` in a residue class mod `m`: at most `X/m + 1`. -/
-theorem card_class_le (m X a : ℕ) (hm : 0 < m) :
+theorem card_class_le (m X a : ℕ) (_hm : 0 < m) :
     (((Finset.Icc 1 X).filter fun n => n ≡ a [MOD m]).card) ≤ X / m + 1 := by
   classical
   calc _ ≤ (Finset.range (X / m + 1)).card := by
@@ -4337,7 +4337,7 @@ theorem card_pairs_le (m : ℕ) (hm : 0 < m) (S : Finset ℕ) (Y : ℕ)
       have hgi : ∀ i, g i ∈ S := Fintype.mem_piFinset.1 hg.1
       refine ⟨⟨Finset.prod_pos fun i _ => (hS _ (hgi i)).1.pos, ?_⟩, hg.2.symm⟩
       calc ∏ i, g i ≤ ∏ _i : Fin k, Y :=
-            Finset.prod_le_prod' fun i _ => (hS _ (hgi i)).2
+            Finset.prod_le_prod fun i _ => (hS _ (hgi i)).2
         _ = Y ^ k := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     have hfib : ∀ b ∈ C, (s.filter fun g => ∏ i, g i = b).card ≤ k.factorial := by
       intro b _
@@ -4485,9 +4485,9 @@ theorem sum_norm_pow_le (m : ℕ) [NeZero m] (S : Finset ℕ) (hS : ∀ p ∈ S,
         rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum, Finset.sum_product]
         refine Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun g _ => ?_
         by_cases hc : (∏ i, f i) ≡ (∏ i, g i) [MOD m]
-        · rw [if_pos ((hiff f g).2 hc)]
+        · rw [ite_eq_left ((hiff f g).2 hc)]
           simp [hc]
-        · rw [if_neg (mt (hiff f g).1 hc)]
+        · rw [ite_eq_right (mt (hiff f g).1 hc)]
           simp [hc]
 
 end AP4a
@@ -4627,7 +4627,7 @@ theorem card_X2_le (N : ℝ) (y₁ z₀ mAP : ℕ) (hm : 0 < mAP) :
   exact_mod_cast h1.trans h2.le
 
 /-- First numerical core of `rest_numeric` (the `‖ψ̂‖₁ K` term), in log-space form. -/
-theorem rest_num1 {Λ a u ly κ Cq sq : ℝ} (hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ Λ / 10 ^ 5) (ha1 : 1 ≤ a)
+theorem rest_num1 {Λ a u ly κ Cq sq : ℝ} (_hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ Λ / 10 ^ 5) (ha1 : 1 ≤ a)
     (hu : u ≤ Λ / 400) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2)
     (hCq : Cq ≤ exp (Λ / 4)) (hCq0 : 0 ≤ Cq) (hsq : sq ≤ u) (hsq0 : 0 ≤ sq) :
     (1 / (2 * π)) * (120 + 120 * a) * 40 * exp (-(3 / 5 * Λ)) * Cq * sq * exp (4 * u * ly) ≤
@@ -5190,8 +5190,8 @@ theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ :
   have hiff : ((z' z₀ mAP : ℕ) : ZMod (m' z₀ mAP)) = n ↔ n ≡ z' z₀ mAP [MOD m' z₀ mAP] := by
     rw [ZMod.natCast_eq_natCast_iff]; exact ⟨Nat.ModEq.symm, Nat.ModEq.symm⟩
   by_cases hn : n ≡ z' z₀ mAP [MOD m' z₀ mAP]
-  · rw [if_pos (hiff.2 hn), if_pos hn]; push_cast; ring
-  · rw [if_neg (mt hiff.1 hn), if_neg hn]; simp
+  · rw [ite_eq_left (hiff.2 hn), ite_eq_left hn]; push_cast; ring
+  · rw [ite_eq_right (mt hiff.1 hn), ite_eq_right hn]; simp
 
 /-- **L3.5(4)(a)** Siegel-free short-interval AP asymptotic (statement as in
 `Sec3/APAsymptotic.lean` before the move). -/

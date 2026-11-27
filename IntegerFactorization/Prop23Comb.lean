@@ -62,7 +62,7 @@ theorem Tsum_nonneg_case1 (K s r M : ℕ) (hKM : 2 * K ≤ M) (hs : 2 * r ≤ s)
     intro j
     simp only [a]
     by_cases hj : j + 1 ≤ r
-    · rw [if_pos hj, if_pos (by omega)]
+    · rw [ite_eq_left hj, ite_eq_left (by omega)]
       -- ratio identity
       set i := 2 * r - 2 * j with hi
       have hi2 : 2 ≤ i := by omega
@@ -149,12 +149,12 @@ theorem Tsum_nonneg_case1 (K s r M : ℕ) (hKM : 2 * K ≤ M) (hs : 2 * r ≤ s)
           (((j : ℝ) + 1) * (((s - i + 2 : ℕ) : ℝ) * ((s - i + 1 : ℕ) : ℝ))) := by
         rw [hprod]; exact mul_le_mul_of_nonneg_left key hc0
       exact le_of_mul_le_mul_right this hR'
-    · simp only [hj, if_false]
+    · simp only [hj, ite_false]
       split_ifs <;> positivity
   have := (alternating_sum_bounds (r + 1) a ha hanti).1
   unfold Tsum
   convert this using 2 with j hj
-  simp only [a, if_pos (Nat.lt_succ_iff.1 (mem_range.1 hj))]
+  simp only [a, ite_eq_left (Nat.lt_succ_iff.1 (mem_range.1 hj))]
 
 /-- Case 2: `s² ≤ 9 r² M`, `K ≤ M`: `|T| ≤ M^r e^{3r+1}`. -/
 theorem Tsum_abs_case2 (K s r M : ℕ) (hKM : K ≤ M) (hs : s ^ 2 ≤ 9 * r ^ 2 * M) :
@@ -299,17 +299,17 @@ theorem coeff_two_r (K s r : ℕ) (ε : ℤ) (hε : ε = 1 ∨ ε = -1) :
     intro j _
     split_ifs with hjr
     · rw [sum_eq_single (2 * r - 2 * j)]
-      · rw [if_pos (by omega)]
+      · rw [ite_eq_left (by omega)]
         have : ε ^ (2 * r - 2 * j) = 1 := by
           rw [show 2 * r - 2 * j = 2 * (r - j) by omega, pow_mul]
           rcases hε with h | h <;> simp [h]
         rw [this, one_mul]
-      · intro i _ hi; rw [if_neg (by omega)]
+      · intro i _ hi; rw [ite_eq_right (by omega)]
       · intro hi
-        rw [if_pos (by omega)]
+        rw [ite_eq_left (by omega)]
         have : s < 2 * r - 2 * j := by simp at hi; omega
         simp [Nat.choose_eq_zero_of_lt this]
-    · apply sum_eq_zero; intro i _; rw [if_neg (by omega)]
+    · apply sum_eq_zero; intro i _; rw [ite_eq_right (by omega)]
   rw [sum_congr rfl hinner, ← sum_filter]
   unfold Tsum
   push_cast

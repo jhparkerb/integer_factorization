@@ -485,14 +485,14 @@ theorem var_cross (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
       (f := fun g => P.Yab q s w g * P.Yab q s w' g)
     by_cases hA : w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1
     · by_cases hD : pairD q w w' < P.Dmin q
-      · rw [if_pos hA, if_pos hA, if_pos ⟨hA.1, hA.2, hD⟩,
-          if_neg (fun h => absurd h.2.2 (not_le.2 hD))]
+      · rw [ite_eq_left hA, ite_eq_left hA, ite_eq_left ⟨hA.1, hA.2, hD⟩,
+          ite_eq_right (fun h => absurd h.2.2 (not_le.2 hD))]
         linarith
-      · rw [if_pos hA, if_pos hA, if_neg (fun h => hD h.2.2),
-          if_pos ⟨hA.1, hA.2, not_lt.1 hD⟩]
+      · rw [ite_eq_left hA, ite_eq_left hA, ite_eq_right (fun h => hD h.2.2),
+          ite_eq_left ⟨hA.1, hA.2, not_lt.1 hD⟩]
         linarith
-    · rw [if_neg hA, if_neg hA, if_neg (fun h => hA ⟨h.1, h.2.1⟩),
-        if_neg (fun h => hA ⟨h.1, h.2.1⟩)]
+    · rw [ite_eq_right hA, ite_eq_right hA, ite_eq_right (fun h => hA ⟨h.1, h.2.1⟩),
+        ite_eq_right (fun h => hA ⟨h.1, h.2.1⟩)]
       ring
   have hsum : ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s,
       (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 then
@@ -571,11 +571,11 @@ theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       · subst h1; simp
       · by_cases h2 : (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1
         · have hc : w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 := ⟨h1, h2⟩
-          rw [if_neg h1, if_pos hc, zero_add]
-        · rw [if_neg h1, if_neg (fun h => h2 h.2), zero_add]
+          rw [ite_eq_right h1, ite_eq_left hc, zero_add]
+        · rw [ite_eq_right h1, ite_eq_right (fun h => h2 h.2), zero_add]
           exact Finset.sum_eq_zero fun g _ => Params.Yab_mul_eq_zero hqp s g h2
     rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib, Finset.sum_ite_eq']
-    rw [if_pos hw]
+    rw [ite_eq_left hw]
   have hdiag : ∑ w ∈ P.Bstar q s, ∑ g ∈ P.subBlock s, P.Yab q s w g * P.Yab q s w g ≤
       (P.subBlock s).card * P.μrat q s := by
     rw [← hSW]
@@ -720,7 +720,7 @@ theorem lemma_4_3_step_det : EvParams fun P => ∀ q s, P.LocalSetting q s →
       by_contra hf
       push Not at hf
       have hz0 : 0 < Params.zab g.1 g.2 q w := by
-        by_contra h; unfold wt at hpos; rw [if_neg h] at hpos; exact lt_irrefl _ hpos
+        by_contra h; unfold wt at hpos; rw [ite_eq_right h] at hpos; exact lt_irrefl _ hpos
       have hpp : p.Prime := (Finset.mem_filter.1 hpd).2
       have hd : p ^ 2 ∣ (Params.zab g.1 g.2 q w).toNat :=
         (hpp.pow_dvd_iff_le_factorization (by omega)).2 (by omega)
@@ -877,9 +877,9 @@ theorem adj_aux (M : ℕ) (a : ℕ → ℝ) :
           (if α ≤ β + 1 ∧ β ≤ α + 1 then a β ^ 2 / 2 else 0)) := by
         refine Finset.sum_le_sum fun α _ => Finset.sum_le_sum fun β _ => ?_
         by_cases h : α ≤ β + 1 ∧ β ≤ α + 1
-        · rw [if_pos h, if_pos h, if_pos h]
+        · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h]
           nlinarith [sq_nonneg (a α - a β)]
-        · rw [if_neg h, if_neg h, if_neg h]; simp
+        · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h]; simp
     _ = (∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
           (if α ≤ β + 1 ∧ β ≤ α + 1 then a α ^ 2 / 2 else 0)) +
         (∑ α ∈ Finset.range M, ∑ β ∈ Finset.range M,
@@ -1080,12 +1080,12 @@ theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
           (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1).card : ℕ) : ℝ) := by
     intro g _
     by_cases hc : g ∈ P.Gbox ∧ ¬ P.Eskew q g
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       have hE := hc.2
       unfold Params.Eskew at hE
       rw [not_or, not_not] at hE
       exact Params.binBad_sq_le P hP hL hqp hq2 hBq hE.1 hE.2
-    · rw [if_neg hc]; positivity
+    · rw [ite_eq_right hc]; positivity
   -- swapping the sums
   have hswap : ∑ g ∈ P.subBlock s,
       ((((P.Bq q).filter fun w : ℤ × ℤ => (∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) ∧
@@ -1106,7 +1106,7 @@ theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
             2 * ((P.subBlock s).card : ℝ) / q else 0) := by
           refine Finset.sum_le_sum fun w hw => ?_
           by_cases hA : ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1
-          · rw [if_pos hA]
+          · rw [ite_eq_left hA]
             have e : ∑ g ∈ P.subBlock s, (if (∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) ∧
                 (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 then (1 : ℝ) else 0) =
                 (((P.subBlock s).filter fun g : ℕ × ℕ =>
@@ -1114,7 +1114,7 @@ theorem bins_bad (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
               rw [Finset.natCast_card_filter]
               exact Finset.sum_congr rfl fun g _ => by simp [hA]
             rw [e]; exact hcount w hw
-          · rw [if_neg hA]
+          · rw [ite_eq_right hA]
             refine le_of_eq (Finset.sum_eq_zero fun g _ => ?_)
             simp [hA]
       _ = _ := by

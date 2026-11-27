@@ -278,7 +278,7 @@ theorem tunedGood_of_ratio {X : ℚ} {k : ℕ} {c : ℝ} (hc0 : 0 < c) (hc : c �
   have hguard : 2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
       0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid := ⟨hX2, hXN, hk2, hkJ, hY4, hz10', hℓ0, hℓL⟩
   have htuned : P.tuned X k = (z.toNat, P.ygrid k ℓs.toNat) := by
-    unfold tuned; rw [if_pos hguard]
+    unfold tuned; rw [ite_eq_left hguard]
   -- `y*`
   set L := ℓs.toNat
   have hLr : (L : ℝ) = ℓs := by

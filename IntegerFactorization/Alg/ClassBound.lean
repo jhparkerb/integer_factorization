@@ -476,7 +476,7 @@ theorem card_ideal_absNorm_eq (n : ℕ) (hn : 0 < n) :
     intro I hI J hJ hIJ
     have hI' := hy I hI
     have hJ' := hy J hJ
-    simp only [f, dif_pos hI', dif_pos hJ'] at hIJ
+    simp only [f, dite_eq_left hI', dite_eq_left hJ'] at hIJ
     rw [← hI'.choose_spec, ← hJ'.choose_spec]
     rw [Ideal.Quotient.eq] at hIJ
     apply le_antisymm

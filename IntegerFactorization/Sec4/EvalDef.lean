@@ -206,7 +206,7 @@ theorem αLap_nonneg : 0 ≤ C.αLap := by unfold αLap; positivity
 theorem GLap_shift_le {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) :
     C.GLap c ≤ exp (C.αLap * C.l1 δ) * C.GLap (c + δ) := by
   unfold GLap
-  rw [if_pos hc, if_pos hcδ, ← exp_add]
+  rw [ite_eq_left hc, ite_eq_left hcδ, ← exp_add]
   apply exp_le_exp.2
   have h := C.l1_add_le' c δ
   have h' : (C.l1 (c + δ) : ℝ) ≤ C.l1 c + C.l1 δ := by exact_mod_cast h
@@ -216,7 +216,7 @@ theorem GLap_shift_le {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) 
 theorem GLap_shift_ge {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) :
     C.GLap (c + δ) ≤ exp (C.αLap * C.l1 δ) * C.GLap c := by
   unfold GLap
-  rw [if_pos hc, if_pos hcδ, ← exp_add]
+  rw [ite_eq_left hc, ite_eq_left hcδ, ← exp_add]
   apply exp_le_exp.2
   have h := C.l1_add_le c δ
   have h' : (C.l1 c : ℝ) ≤ C.l1 (c + δ) + C.l1 δ := by exact_mod_cast h

@@ -294,7 +294,7 @@ theorem dirF_sum (n : ℕ) (α β : ℤ) (qq : ℕ → ℤ) (x y : ℤ) :
     have h1 : 1 ≤ j + 1 := by omega
     have h2 : j + 1 - 1 = j := by omega
     have h3 : n + 1 - (j + 1) = n - j := by omega
-    rw [if_pos h1, h2, h3]
+    rw [ite_eq_left h1, h2, h3]
     ring
   have hB : ∑ i ∈ Finset.range (n + 1 + 1),
       (if i < n + 1 then α * qq i else 0) * x ^ i * y ^ (n + 1 - i) =
@@ -306,7 +306,7 @@ theorem dirF_sum (n : ℕ) (α β : ℤ) (qq : ℕ → ℤ) (x y : ℤ) :
     refine Finset.sum_congr rfl fun j hj => ?_
     have h1 : j < n + 1 := Finset.mem_range.1 hj
     have h3 : n + 1 - j = (n - j) + 1 := by omega
-    rw [if_pos h1, h3]
+    rw [ite_eq_left h1, h3]
     ring
   have e1 : ∑ i ∈ Finset.range (n + 1 + 1),
       ((if 1 ≤ i then β * qq (i - 1) else 0) - (if i < n + 1 then α * qq i else 0)) *

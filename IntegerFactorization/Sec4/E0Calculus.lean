@@ -68,10 +68,10 @@ theorem E0_good_le (G : Finset C.Vec) {U : Finset C.Vec} (hU : U ⊆ C.Bt)
   show A c ≤ B c + (if c ∈ C.Bt \ G then 1 else 0)
   by_cases hcore : c ∈ G
   · have : ¬ (c ∈ C.Bt \ G) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-    rw [if_neg this, add_zero]
+    rw [ite_eq_right this, add_zero]
     exact hAB c hc hcore
   · have hcB : c ∈ C.Bt \ G := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-    rw [if_pos hcB]
+    rw [ite_eq_left hcB]
     linarith [hA1 c, hB0 c]
 
 /-- Lower bound on a good set `G`. -/
@@ -87,11 +87,11 @@ theorem E0_good_ge (G : Finset C.Vec) {U : Finset C.Vec} (hU : U ⊆ C.Bt) (hZ :
     intro c hc
     by_cases hcore : c ∈ G
     · have : ¬ (c ∈ C.Bt \ G) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-      rw [if_neg this]
+      rw [ite_eq_right this]
       have := h c hc hcore
       linarith
     · have hcB : c ∈ C.Bt \ G := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-      rw [if_pos hcB]
+      rw [ite_eq_left hcB]
       linarith [hA0 c]
   linarith
 

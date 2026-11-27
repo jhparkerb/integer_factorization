@@ -45,9 +45,9 @@ theorem bins_good (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
         ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) := by
     intro g _
     by_cases hc : g ∈ P.Gbox ∧ ¬ P.Eskew q g
-    · rw [if_pos hc, if_pos hc, if_pos hc, ← Finset.sum_add_distrib]
+    · rw [ite_eq_left hc, ite_eq_left hc, ite_eq_left hc, ← Finset.sum_add_distrib]
       exact le_of_eq (Finset.sum_congr rfl fun α _ => by ring)
-    · rw [if_neg hc, if_neg hc, if_neg hc]; simp
+    · rw [ite_eq_right hc, ite_eq_right hc, ite_eq_right hc]; simp
   refine (Finset.sum_le_sum hpt).trans ?_
   rw [Finset.sum_add_distrib]
   refine (add_le_add h2 h1).trans ?_
@@ -136,7 +136,7 @@ theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
           ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0)) := by
     intro g _
     by_cases hc : g ∈ P.Gbox ∧ ¬ P.Eskew q g
-    · rw [if_pos hc, if_pos hc, if_pos hc]
+    · rw [ite_eq_left hc, ite_eq_left hc, ite_eq_left hc]
       refine (P.adjSum_le g.1 g.2 q).trans ?_
       have h1 : ∀ α ∈ Finset.range P.Mbins, ((P.binCount g.1 g.2 q α : ℕ) : ℝ) ^ 2 ≤
           2 * (((P.binBad g.1 g.2 q α : ℕ) : ℝ) ^ 2 + ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2) := by
@@ -151,7 +151,7 @@ theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
       have := Finset.sum_le_sum h1
       rw [← Finset.mul_sum, Finset.sum_add_distrib] at this
       linarith
-    · rw [if_neg hc, if_neg hc, if_neg hc]; simp
+    · rw [ite_eq_right hc, ite_eq_right hc, ite_eq_right hc]; simp
   refine (Finset.sum_le_sum hpt).trans ?_
   rw [← Finset.mul_sum, Finset.sum_add_distrib]
   have hX : 0 ≤ P.μrat q s ^ 2 * ((P.subBlock s).card : ℝ) := by positivity
@@ -321,7 +321,7 @@ theorem lemma_4_3_local (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       L13 P.N (-0.185) * μ ^ 2 * I.card :=
     (markov_count I p4 (fun g => if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0)
       (fun g _ => by split_ifs <;> simp [Params.adjSum_nonneg])
-      (Lb * (μ / 2) ^ 2) (fun g _ hg => by rw [if_pos hg.1]; exact hg.2.le)).trans
+      (Lb * (μ / 2) ^ 2) (fun g _ hg => by rw [ite_eq_left hg.1]; exact hg.2.le)).trans
       (hbins q s hset)
   -- normalize
   have hμ2 : 0 < μ ^ 2 := by positivity
@@ -397,7 +397,7 @@ theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
   have hBd : ∀ g ∈ Bd, 2 * (T.card : ℝ) / 15 < F g ∧ F g ≤ T.card := by
     intro g hg
     obtain ⟨hgG, hlt⟩ := Finset.mem_filter.1 hg
-    push_neg at hlt
+    push Not at hlt
     refine ⟨?_, by simp only [hF]; exact_mod_cast Finset.card_filter_le _ _⟩
     have hsub : P.rootPrimes g.1 g.2 \ P.goodRootPrimes g.1 g.2 ⊆
         (S \ T) ∪ T.filter fun q => P.Fail q g := by

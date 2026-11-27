@@ -36,7 +36,7 @@ theorem theorem_1_1_of_classical (hC : ClassicalInputs) : Theorem_1_1 := by
   · -- halting with probability one
     have hempty : {ω | p.run [(N : ℤ)] ω = none} = ∅ := by
       ext ω
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       obtain ⟨r, hr, -⟩ := hcorr N hN ω
       rw [hr]; exact Option.some_ne_none r
     have hset : {ω | K.time N ω = ⊤} = {ω | M.time N ω = ⊤} := Set.ext fun ω => (hK N ω).1

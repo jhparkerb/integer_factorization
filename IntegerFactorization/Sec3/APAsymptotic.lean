@@ -770,7 +770,7 @@ theorem lemma_3_5_2 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
       ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 ∧
       ((Fbad P.N y₁ u₀).card : ℝ) ≤ L13 P.N 1.46 :=
   -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order of the `fun`).
-  ((lemma_3_5_2_xheavy hLS hPNT).and (lemma_3_5_2_fbad hLS hPNT)).mono fun P _ h y₁ u₀ hA =>
+  ((lemma_3_5_2_xheavy hLS hPNT).and (lemma_3_5_2_fbad hLS hPNT)).mono fun _P _ h y₁ u₀ hA =>
     ⟨h.1 y₁ u₀ hA, h.2 y₁ u₀ hA⟩
 
 theorem ZP_eq_Zsum (y : ℕ) : ZP y = Zsum y := rfl
@@ -820,9 +820,9 @@ theorem nu_eq_Qwin {X : ℝ} {u : ℕ} (yn : ℕ) (hX : 0 < X) (hy : 0 < (yn : �
   have hZ' : ZP yn ^ (4 * u - 1) ≠ 0 := by
     exact pow_ne_zero _ hZ.ne'
   by_cases hc : X / yn ≤ ((∏ i, q i : ℕ) : ℝ) ∧ ((∏ i, q i : ℕ) : ℝ) ≤ 2 * X / yn
-  · rw [if_pos hc, if_pos (hiff.1 hc)]
+  · rw [ite_eq_left hc, ite_eq_left (hiff.1 hc)]
     field_simp
-  · rw [if_neg hc, if_neg (fun h => hc (hiff.2 h))]
+  · rw [ite_eq_right hc, ite_eq_right (fun h => hc (hiff.2 h))]
     simp
 
 /-- **L3.5(3)** `L_N(1/3,-0.97) ≤ ½ (5 u₀ ln y₁)^{-4u₀}`. Proof: `y₁ ≤ Q₀` and
@@ -1172,7 +1172,7 @@ theorem lemma_3_5_3_bounds (hPNT : PNTWithError) : EvParams fun P =>
       (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
   -- UNCHECKED: `.and`/`.mono` assembly never elaborated (`h.1.1`/`h.1.2`/`h.2` projections).
   (((lemma_3_5_3_sandwich hPNT).and lemma_3_5_3_Lbound).and (lemma_3_5_3_lower hPNT)).mono
-    fun P _ h y₁ u₀ hA X₀ hX hs =>
+    fun _P _ h y₁ u₀ hA X₀ hX hs =>
       ⟨(h.1.1 y₁ u₀ hA X₀ hX hs).1, (h.1.1 y₁ u₀ hA X₀ hX hs).2, h.1.2 y₁ u₀ hA,
         h.2 y₁ u₀ hA X₀ hX hs⟩
 
@@ -1201,7 +1201,7 @@ theorem ind_diff (X X' t : ℝ) :
   have hg1 : ∀ c : Prop, ∀ [Decidable c], (if c then (1 : ℝ) else 0) ≤ 1 := by
     intro c _; split_ifs <;> norm_num
   by_cases c1 : min X X' ≤ t ∧ t ≤ max X X'
-  · rw [if_pos c1]
+  · rw [ite_eq_left c1]
     have := hg0 (2 * min X X' ≤ t ∧ t ≤ 2 * max X X')
     have h1 := hg0 (X' ≤ t ∧ t ≤ 2 * X')
     have h2 := hg1 (X' ≤ t ∧ t ≤ 2 * X')
@@ -1209,17 +1209,17 @@ theorem ind_diff (X X' t : ℝ) :
     have h4 := hg1 (X ≤ t ∧ t ≤ 2 * X)
     rw [abs_le]; constructor <;> linarith
   by_cases c2 : 2 * min X X' ≤ t ∧ t ≤ 2 * max X X'
-  · rw [if_pos c2]
+  · rw [ite_eq_left c2]
     have := hg0 (min X X' ≤ t ∧ t ≤ max X X')
     have h1 := hg0 (X' ≤ t ∧ t ≤ 2 * X')
     have h2 := hg1 (X' ≤ t ∧ t ≤ 2 * X')
     have h3 := hg0 (X ≤ t ∧ t ≤ 2 * X)
     have h4 := hg1 (X ≤ t ∧ t ≤ 2 * X)
     rw [abs_le]; constructor <;> linarith
-  rw [if_neg c1, if_neg c2, add_zero, abs_nonpos_iff, sub_eq_zero]
+  rw [ite_eq_right c1, ite_eq_right c2, add_zero, abs_nonpos_iff, sub_eq_zero]
   by_cases a : X' ≤ t ∧ t ≤ 2 * X'
   · by_cases g : X ≤ t ∧ t ≤ 2 * X
-    · rw [if_pos a, if_pos g]
+    · rw [ite_eq_left a, ite_eq_left g]
     · exfalso
       obtain ⟨a1, a2⟩ := a
       rcases not_and_or.1 g with g | g
@@ -1231,7 +1231,7 @@ theorem ind_diff (X X' t : ℝ) :
       rcases not_and_or.1 a with a | a
       · exact c1 ⟨by linarith, by linarith⟩
       · exact c2 ⟨by linarith, by linarith⟩
-    · rw [if_neg a, if_neg g]
+    · rw [ite_eq_right a, ite_eq_right g]
 
 /-- Window-averaged indicator `max 0 (min (X'+H) t − max X' (t/2)) / H ∈ [0,1]` differs from the
 indicator of `[X, 2X]` only when `t` lies in `[min X X', max X (X'+H)]` or its double. -/
@@ -1255,42 +1255,42 @@ theorem nubar_ind_diff (X X' H t : ℝ) (hH : 0 < H) :
   have g0 := hg0 (X ≤ t ∧ t ≤ 2 * X)
   have g1 := hg1 (X ≤ t ∧ t ≤ 2 * X)
   by_cases c1 : min X X' ≤ t ∧ t ≤ max X (X' + H)
-  · rw [if_pos c1]
+  · rw [ite_eq_left c1]
     have := hg0 (2 * min X X' ≤ t ∧ t ≤ 2 * max X (X' + H))
     rw [abs_le]; constructor <;> linarith
   by_cases c2 : 2 * min X X' ≤ t ∧ t ≤ 2 * max X (X' + H)
-  · rw [if_pos c2]
+  · rw [ite_eq_left c2]
     have := hg0 (min X X' ≤ t ∧ t ≤ max X (X' + H))
     rw [abs_le]; constructor <;> linarith
-  rw [if_neg c1, if_neg c2, add_zero, abs_nonpos_iff, sub_eq_zero]
+  rw [ite_eq_right c1, ite_eq_right c2, add_zero, abs_nonpos_iff, sub_eq_zero]
   by_cases g : X ≤ t ∧ t ≤ 2 * X
-  · rw [if_pos g]
+  · rw [ite_eq_left g]
     obtain ⟨g1', g2'⟩ := g
     have h1 : max X (X' + H) < t := by
-      by_contra hh; push_neg at hh
+      by_contra hh; push Not at hh
       exact c1 ⟨le_trans (min_le_left _ _) g1', hh⟩
     have h2 : t < 2 * min X X' := by
-      by_contra hh; push_neg at hh
+      by_contra hh; push Not at hh
       exact c2 ⟨hh, by have := le_max_left X (X' + H); linarith⟩
     have h3 : X' + H ≤ t := by have := le_max_right X (X' + H); linarith
     have h4 : t / 2 ≤ X' := by have := min_le_right X X'; linarith
     rw [min_eq_left h3, max_eq_left h4]
     have : X' + H - X' = H := by ring
     rw [this, max_eq_right hH.le, div_self hH.ne']
-  · rw [if_neg g]
+  · rw [ite_eq_right g]
     have hle : min (X' + H) t - max X' (t / 2) ≤ 0 := by
       rcases not_and_or.1 g with g | g
-      · push_neg at g
+      · push Not at g
         have h1 : t < min X X' := by
-          by_contra hh; push_neg at hh
+          by_contra hh; push Not at hh
           exact c1 ⟨hh, le_trans g.le (le_max_left _ _)⟩
         have := min_le_right (X' + H) t
         have := le_max_left X' (t / 2)
         have := min_le_right X X'
         linarith
-      · push_neg at g
+      · push Not at g
         have h1 : 2 * max X (X' + H) < t := by
-          by_contra hh; push_neg at hh
+          by_contra hh; push Not at hh
           exact c2 ⟨by have := min_le_left X X'; linarith, hh⟩
         have := min_le_left (X' + H) t
         have := le_max_right X' (t / 2)
@@ -1670,7 +1670,7 @@ theorem sum_inv_tuples (y m : ℕ) :
 
 /-- Peeling the first prime off the tuple (PDF pp. 20–21): if every one-prime window sum is
 `≤ c Z_P`, the `n`-fold tuple sum is `≤ c Z_P^n`. -/
-theorem tuple_mass_aux (y : ℕ) (c A B : ℝ) (hZ : 0 ≤ ZP y)
+theorem tuple_mass_aux (y : ℕ) (c A B : ℝ) (_hZ : 0 ≤ ZP y)
     (hW : ∀ P' : ℕ, 1 ≤ P' →
       ∑ a ∈ dyadicPrimes y,
         (if A ≤ y * ((a * P' : ℕ) : ℝ) ∧ y * ((a * P' : ℕ) : ℝ) ≤ B then 1 / (a : ℝ) else 0) ≤
@@ -1945,7 +1945,7 @@ theorem lemma_3_5_3_continuity (hPNT : PNTWithError) : EvParams fun P =>
         |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
   -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order).
   ((lemma_3_5_3_continuity_nu hPNT).and (lemma_3_5_3_continuity_nubar hPNT)).mono
-    fun P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
+    fun _P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
       ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩
 
 /-! ### `Z_P(y) = ln 2/ln y + O(1/ln² y)` from PNT by Abel summation (UNCHECKED) -/
@@ -2381,7 +2381,7 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
     (huΥ : 4 * u ≤ 0.96 * Υ) (hu'Υ : 4 * u' ≤ 0.96 * Υ)
     (haΥ : 17 * Υ ≤ a) (ha'Υ : 17 * Υ ≤ a') (haa : 0.999 * a' ≤ a)
     (hS : |4 * u' * a' - 4 * u * a| ≤ 2 * Υ) (hSN : 4 * u * a ≤ lN) (hΥ3 : Υ ^ 3 ≤ lN)
-    (hll : 105 ≤ log lN) (hlN : 1 < lN)
+    (hll : 105 ≤ log lN) (_hlN : 1 < lN)
     (hZ : |Z - log 2 / a| ≤ 4 / a ^ 2) (hZ' : |Z' - log 2 / a'| ≤ 4 / a' ^ 2) :
     (log 3 - (1 / 2) * log u' + (4 * u' - 1) * log Z' -
         (4 * u' * log (4 * u') - 4 * u' + log (4 * u') / 2 + log (2 * π) / 2)) -
@@ -2637,9 +2637,9 @@ theorem tuned_fst_of_pos {P : Params} {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k)
   by_cases hc : (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
       0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
   · refine ⟨hc, ?_⟩
-    unfold Params.tuned; rw [if_pos hc]
+    unfold Params.tuned; rw [ite_eq_left hc]
   · exfalso
-    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [if_neg hc]
+    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [ite_eq_right hc]
     rw [this] at h; exact lt_irrefl _ h
 
 /-- `|u₀' − u₀| ≤ 1` for one scale (UNCHECKED). -/
@@ -2883,7 +2883,7 @@ theorem fact_succ_le_pow (u' : ℕ) :
 /-- **L3.5(4)(b)** unconditional upper bound, for every modulus (PDF p. 23). The hypothesis
 `hBT` is not needed by this argument (the paper's proof only counts integers in a residue
 class). -/
-theorem lemma_3_5_4b (hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
+theorem lemma_3_5_4b (_hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP u' : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
       1 ≤ u' → u' ≤ 2 * u₀ → 1 ≤ R →
       let H : ℝ := 2 * mAP * R

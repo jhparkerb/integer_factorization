@@ -914,7 +914,7 @@ theorem cp_pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
     intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_left _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, ite_eq_right hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP 1 (Or.inl rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' - t • v)
@@ -929,7 +929,7 @@ theorem cp_pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
     intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_right _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, ite_eq_right hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP (-1) (Or.inr rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' + t • v)

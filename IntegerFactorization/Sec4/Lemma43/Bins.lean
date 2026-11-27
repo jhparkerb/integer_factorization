@@ -229,11 +229,11 @@ theorem sum_good_sq_le_cnt2 (q : ℕ) (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
     intro w₁ w₂
     unfold cnt2; rw [Finset.card_filter]; push_cast
     by_cases hb : P.binPair q w₁ w₂
-    · rw [if_pos hb]
+    · rw [ite_eq_left hb]
       refine Finset.sum_congr rfl fun g _ => ?_
       by_cases h : (g ∈ P.Gbox ∧ ¬ P.Eskew q g) <;> by_cases h1 : w₁ ∈ P.Rq0 g.1 g.2 q <;>
         by_cases h2 : w₂ ∈ P.Rq0 g.1 g.2 q <;> simp [h, h1, h2, hb]
-    · rw [if_neg hb]; simp [hb]
+    · rw [ite_eq_right hb]; simp [hb]
   simp_rw [hc]
   have e : ∀ F : ℤ × ℤ → ℤ × ℤ → ℕ × ℕ → ℝ, ∑ w₁ ∈ U, ∑ w₂ ∈ U, ∑ g ∈ P.subBlock s, F w₁ w₂ g =
       ∑ g ∈ P.subBlock s, ∑ w₁ ∈ U, ∑ w₂ ∈ U, F w₁ w₂ g := fun F =>
@@ -245,7 +245,7 @@ theorem sum_good_sq_le_cnt2 (q : ℕ) (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
     refine le_of_eq (Finset.sum_congr rfl fun w₁ _ => Finset.sum_congr rfl fun w₂ _ => ?_)
     by_cases h : P.binPair q w₁ w₂ ∧ w₁ ∈ P.Rq0 g.1 g.2 q ∧ w₂ ∈ P.Rq0 g.1 g.2 q
     · simp [h, hv]
-    · rw [if_neg h, if_neg]; tauto
+    · rw [ite_eq_right h, ite_eq_right]; tauto
   · refine Finset.sum_nonneg fun w₁ _ => Finset.sum_nonneg fun w₂ _ => ?_
     split_ifs <;> norm_num
 end Params
@@ -336,7 +336,7 @@ theorem one_le_Yab {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
   have hule := tbar_u_le hP hL hs hw
   have hz0 : 0 < zab g.1 g.2 q w := by
     by_contra h
-    unfold wt at hpos; rw [if_neg h] at hpos; exact lt_irrefl _ hpos
+    unfold wt at hpos; rw [ite_eq_right h] at hpos; exact lt_irrefl _ hpos
   have e : zab g.1 g.2 q w = ((zab g.1 g.2 q w).toNat : ℤ) := (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
   have h35 := lemma_3_5_1 (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
@@ -350,7 +350,7 @@ theorem one_le_Yab {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
       have : (10 : ℚ) ≤ (P.tbar q s w).1 := by exact_mod_cast hu
       linarith
   have hY : P.Yab q s w g = (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) := by
-    unfold Yab; rw [if_pos ⟨hnd, hcr⟩]
+    unfold Yab; rw [ite_eq_left ⟨hnd, hcr⟩]
   rw [hY]
   have hwtR : (1 : ℝ) / (4 * (P.tbar q s w).1) ≤
       (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) := by
@@ -638,7 +638,7 @@ theorem one_le_cand (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
   simp only [htun] at hpos hsq
   have hz0 : 0 < Params.zab g.1 g.2 q w := by
     by_contra h
-    unfold wt at hpos; rw [if_neg h] at hpos; exact lt_irrefl _ hpos
+    unfold wt at hpos; rw [ite_eq_right h] at hpos; exact lt_irrefl _ hpos
   have e : Params.zab g.1 g.2 q w = ((Params.zab g.1 g.2 q w).toNat : ℤ) :=
     (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
@@ -652,7 +652,7 @@ theorem one_le_cand (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
       have : (10 : ℚ) ≤ c0.1 := by exact_mod_cast hu
       linarith
   have hRc : Rc q w c0 g = (wt c0.2 c0.1 (Params.zab g.1 g.2 q w) : ℝ) := by
-    unfold Rc; rw [if_pos hcr]
+    unfold Rc; rw [ite_eq_left hcr]
   have hwtR : (1 : ℝ) / (4 * c0.1) ≤ (wt c0.2 c0.1 (Params.zab g.1 g.2 q w) : ℝ) := by
     have := (Rat.cast_le (K := ℝ)).2 hwt
     push_cast at this; exact this
@@ -1400,11 +1400,11 @@ theorem bins_off_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
       intro w₁ h₁
       refine Finset.sum_le_sum fun w₂ h₂ => ?_
       by_cases hb : w₁ ∈ P.Bstar q s ∧ w₂ ∈ P.Bstar q s
-      · rw [if_pos hb]
+      · rw [ite_eq_left hb]
         have : 0 ≤ (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
             (P.cnt2 q s w₁ w₂ : ℝ) else 0) := by split_ifs <;> norm_num
         linarith
-      · rw [if_neg hb, zero_add]
+      · rw [ite_eq_right hb, zero_add]
         have hR : w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s := by
           by_cases h : w₁ ∈ P.Bstar q s
           · right
@@ -1417,8 +1417,8 @@ theorem bins_off_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
             · exact h'
         simp only [hf]
         by_cases hp : P.binPair q w₁ w₂
-        · rw [if_pos hp, if_pos ⟨hp, hR⟩]
-        · rw [if_neg hp, if_neg (fun h => hp h.1)]
+        · rw [ite_eq_left hp, ite_eq_left ⟨hp, hR⟩]
+        · rw [ite_eq_right hp, ite_eq_right (fun h => hp h.1)]
     refine (Finset.sum_le_sum h1).trans ?_
     simp_rw [Finset.sum_add_distrib]
     refine le_of_eq (congrArg (· + _) ?_)
@@ -1427,7 +1427,7 @@ theorem bins_off_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
         if w₁ ∈ P.Bstar q s then ∑ w₂ ∈ P.Bstar q s, f w₁ w₂ else 0 := by
       intro w₁
       by_cases h : w₁ ∈ P.Bstar q s
-      · simp only [h, true_and, if_true]
+      · simp only [h, true_and, ite_true]
         rw [← Finset.sum_filter]
         congr 1; ext w; simp only [Finset.mem_filter, Finset.mem_union]
         exact ⟨fun h => h.2, fun h => ⟨Or.inl h, h⟩⟩
@@ -1971,9 +1971,9 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     intro w₁ w₂
     simp only [hgdef]
     by_cases h : P.binPair q w₁ w₂
-    · rw [if_pos h, if_pos (binPair_symm h), cnt2_symm]
+    · rw [ite_eq_left h, ite_eq_left (binPair_symm h), cnt2_symm]
     · have h' : ¬ P.binPair q w₂ w₁ := fun h' => h (binPair_symm h')
-      rw [if_neg h, if_neg h']
+      rw [ite_eq_right h, ite_eq_right h']
   have hone : ∀ w₁ ∈ P.Rd q s, ∑ w₂ ∈ U, g w₁ w₂ ≤
       (P.Efun q : ℝ) ^ 2 / (q * P.Mbins) * K := by
     intro w₁ h₁
@@ -1982,11 +1982,11 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       simp only [hgdef]
       by_cases hbp : P.binPair q w₁ w₂
       · by_cases hc : 0 < P.cnt2 q s w₁ w₂
-        · rw [if_pos hbp, if_pos ⟨hbp, hc⟩]
+        · rw [ite_eq_left hbp, ite_eq_left ⟨hbp, hc⟩]
           exact hpairK w₁ (hRU h₁) w₂ h₂ hbp hc
         · have : P.cnt2 q s w₁ w₂ = 0 := by omega
-          rw [if_pos hbp, if_neg (fun h => hc h.2), this]; simp
-      · rw [if_neg hbp, if_neg (fun h => hbp h.1)]
+          rw [ite_eq_left hbp, ite_eq_right (fun h => hc h.2), this]; simp
+      · rw [ite_eq_right hbp, ite_eq_right (fun h => hbp h.1)]
     refine (Finset.sum_le_sum h1).trans ?_
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right
@@ -1999,12 +1999,12 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     intro w₁ _ w₂ _
     have h0 := hg0 w₁ w₂
     by_cases hb : P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s)
-    · rw [if_pos hb]
-      have hgv : g w₁ w₂ = (P.cnt2 q s w₁ w₂ : ℝ) := by simp only [hgdef]; rw [if_pos hb.1]
+    · rw [ite_eq_left hb]
+      have hgv : g w₁ w₂ = (P.cnt2 q s w₁ w₂ : ℝ) := by simp only [hgdef]; rw [ite_eq_left hb.1]
       rcases hb.2 with h | h
-      · rw [if_pos h, ← hgv]; split_ifs <;> linarith
-      · rw [if_pos h, ← hgv]; split_ifs <;> linarith
-    · rw [if_neg hb]
+      · rw [ite_eq_left h, ← hgv]; split_ifs <;> linarith
+      · rw [ite_eq_left h, ← hgv]; split_ifs <;> linarith
+    · rw [ite_eq_right hb]
       have a1 : 0 ≤ (if w₁ ∈ P.Rd q s then g w₁ w₂ else 0) := by split_ifs <;> linarith
       have a2 : 0 ≤ (if w₂ ∈ P.Rd q s then g w₁ w₂ else 0) := by split_ifs <;> linarith
       linarith

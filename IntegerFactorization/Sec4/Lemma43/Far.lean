@@ -14,7 +14,7 @@ open Classical in
 diameter `≤ Dd` to at most `Dd/q₀ + 1`. -/
 theorem col_class_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
     (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) (g0 : ℕ) (F : ℕ → ℝ)
-    (hF1 : ∀ g1, F g1 ≤ 1) (hF0 : ∀ g1, 0 ≤ F g1)
+    (hF1 : ∀ g1, F g1 ≤ 1) (_hF0 : ∀ g1, 0 ≤ F g1)
     (hFV : ∀ g1 : ℕ, ¬ (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ) → F g1 = 0)
     (Bset : Finset ℕ) (Dd : ℕ) (hdiam : ∀ x ∈ Bset, ∀ y ∈ Bset, y ≤ x → x - y ≤ Dd) :
     ∑ g1 ∈ Bset, F g1 ≤ (Dd : ℝ) / q + 1 := by
@@ -266,7 +266,7 @@ theorem pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     have a1 := (P.blockStart_le_of_mem hg1).1
     have a3 := (P.blockStart_le_of_mem hg2).1
     have a4 := Params.block_lt_of_mem hg2
-    push_neg at hnb'
+    push Not at hnb'
     exact ⟨hsb, hnb'.1, hnb'.2, a1, a3, a4⟩
   have hlow : ∀ g ∈ Slow, ∀ t : ℕ, t < T → g + t • v ∈ Elow := by
     intro g hg t ht
@@ -340,7 +340,7 @@ theorem pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_left _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, ite_eq_right hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP 1 (Or.inl rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' - t • v)
@@ -355,7 +355,7 @@ theorem pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     intro h hh hne0
     obtain ⟨g', hg', rfl⟩ := hpt h (Finset.mem_union_right _ hh)
     have hv' : (q : ℤ) ∣ w'.1 * (ι g').2 - w'.2 * (ι g').1 := by
-      by_contra hn; exact hne0 (by rw [hρz, if_neg hn])
+      by_contra hn; exact hne0 (by rw [hρz, ite_eq_right hn])
     have hvw := hvalid _ _ hv'
     have h1 := hAP (-1) (Or.inr rfl) g' hg' hvw
     calc ∑ t ∈ Finset.range T, fz (ι g' + t • v)
@@ -428,7 +428,7 @@ theorem pair_of_AP {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
             (fun g1 hn => ?_) Bw (2 * ET) ?_
           · show P.Rho q s w' (g0, g1) = 0
             unfold Params.Rho
-            exact if_neg hn
+            exact ite_eq_right hn
           · intro x hx y hy hxy
             obtain ⟨-, hx1, hx2⟩ := Finset.mem_filter.1 hx
             obtain ⟨-, hy1, hy2⟩ := Finset.mem_filter.1 hy

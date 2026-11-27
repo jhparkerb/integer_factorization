@@ -206,7 +206,7 @@ theorem Rc_window_eq {q : ℕ} (hqp : q.Prime) {w : ℤ × ℤ} {u y g0 c R m z0
       unfold Params.zab
       rw [e, Int.add_mul_ediv_right _ _ hqne, hm]
     unfold Rc
-    rw [if_pos hc2]
+    rw [ite_eq_left hc2]
     show (wt y u (Params.zab g0 (c + q * k) q w) : ℝ) = _
     rw [hzab]
   have hIcc : Finset.Icc (-(R : ℤ)) R =
@@ -312,7 +312,7 @@ theorem window_centre {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
   have hzlow : (P.Efun q : ℝ) * P.G / 4 ≤ q * z0 := by linarith
   have hz0pos : (0 : ℝ) < z0 := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     nlinarith only [mul_pos hEpos hG0, hzlow, mul_le_mul_of_nonneg_left hcon hq0.le]
   -- `X₀ = z₀ - m R`
   have hX0eq : (q : ℝ) * ((z0 : ℝ) - m * R) = (m : ℝ) * c - (w.2 : ℝ) * g0 := by
@@ -822,7 +822,7 @@ theorem cand_col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   obtain ⟨hqε, h3q⟩ := col_numerics hP hL hs0 hKq3 hνlow
   have hSV0 := col_split hqp ha hc hmem hcardD hcardle (fun g1 => Rc q w (ub, yb) (g0, g1))
     (fun g1 => Rc_le_one hy100 hu10 (g0, g1))
-    (fun g1 hn => by unfold Rc; rw [if_neg hn])
+    (fun g1 hn => by unfold Rc; rw [ite_eq_right hn])
   -- assembling
   obtain ⟨hw1, hw2⟩ := abs_le.1 hwin
   set T := ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
@@ -881,13 +881,13 @@ theorem cand_rho_total_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
       (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
     intro g0 hg0A
     by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
+    · rw [ite_eq_left h, add_zero]
       obtain ⟨hq', hgcd⟩ := hA'good g0 h
       exact hcol q s hs w hw hwgcd hwS u y hcd g0 hg0A hq' hgcd
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       have h1 := col_trivial_Bq hP hL hs hw g0 (fun g1 => Rc q w (u, y) (g0, g1))
         (fun g1 => Rc_le_one hy100 hu10 _)
-        (fun g1 hn => by unfold Rc; rw [if_neg hn])
+        (fun g1 hn => by unfold Rc; rw [ite_eq_right hn])
       have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
       linarith
   rw [hsum]
@@ -896,8 +896,8 @@ theorem cand_rho_total_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   have hite : ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) =
       ((A \ A').card : ℝ) * (2 * K / q) := by
     rw [← Finset.sum_sdiff hA'sub,
-      Finset.sum_eq_zero (s := A') (fun x hx => if_pos hx), add_zero,
-      Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+      Finset.sum_eq_zero (s := A') (fun x hx => ite_eq_left hx), add_zero,
+      Finset.sum_congr rfl (fun x hx => ite_eq_right (Finset.mem_sdiff.1 hx).2),
       Finset.sum_const, nsmul_eq_mul]
   rw [hite]
   have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
@@ -976,13 +976,13 @@ theorem cand_bdry_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     intro g0 hg0
     have hg0A : g0 ∈ A := (Finset.mem_filter.1 hg0).1
     by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
+    · rw [ite_eq_left h, add_zero]
       obtain ⟨hq', hgcd⟩ := hA'good g0 h
       exact hcol q s hs w hw hwgcd hwS u y hcd g0 hg0A hq' hgcd
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       have h1 := col_trivial_Bq hP hL hs hw g0 (fun g1 => Rc q w (u, y) (g0, g1))
         (fun g1 => Rc_le_one hy100 hu10 _)
-        (fun g1 hn => by unfold Rc; rw [if_neg hn])
+        (fun g1 hn => by unfold Rc; rw [ite_eq_right hn])
       have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
       linarith
   have hs1 := Finset.sum_le_sum hper
@@ -997,8 +997,8 @@ theorem cand_bdry_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
       _ = ∑ g0 ∈ A \ A', (if g0 ∈ A' then 0 else 2 * K / q) +
           ∑ g0 ∈ A', (if g0 ∈ A' then 0 else 2 * K / q) := (Finset.sum_sdiff hA'sub).symm
       _ = ((A \ A').card : ℝ) * (2 * K / q) := by
-          rw [Finset.sum_eq_zero (fun x hx => if_pos hx), add_zero,
-            Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+          rw [Finset.sum_eq_zero (fun x hx => ite_eq_left hx), add_zero,
+            Finset.sum_congr rfl (fun x hx => ite_eq_right (Finset.mem_sdiff.1 hx).2),
             Finset.sum_const, nsmul_eq_mul]
   have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
     have h1 := Finset.card_sdiff_add_card_eq_card hA'sub

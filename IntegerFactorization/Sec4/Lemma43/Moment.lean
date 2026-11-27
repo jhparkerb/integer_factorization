@@ -140,7 +140,7 @@ theorem mu_card_round_sharp : EvParams fun P => ∀ q s, P.LocalSetting q s →
       ∃ θ ∈ P.thresholds P.J, |(θ : ℝ) - log (((w.1 : ℝ) * P.blockStart s.2 -
         (w.2 : ℝ) * P.blockStart s.1) / q)| ≤ δ := by
     intro w hwB hnot
-    push_neg at hnot
+    push Not at hnot
     obtain ⟨g, hg, hgne⟩ := hnot
     obtain ⟨hg0m, hg1m⟩ := Finset.mem_product.1 hg
     obtain ⟨hg0, hg0'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
@@ -629,7 +629,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hzlow : (P.Efun q : ℝ) * P.G / 4 ≤ q * z0 := by linarith only [p1, p2, eR]
   have hz0pos : (0 : ℝ) < z0 := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     nlinarith only [mul_pos hEpos hG0, hzlow, mul_le_mul_of_nonneg_left hcon hq0.le]
   -- `X₀ = z₀ - m R`
   have hX0eq : (q : ℝ) * ((z0 : ℝ) - m * R) = (m : ℝ) * c - (w.2 : ℝ) * g0 := by
@@ -1319,7 +1319,7 @@ theorem fibre_good_g0_tiny (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
     ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
       (1 - exp (-Lambda13 (P.N : ℝ))) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) :=
-  good_g0_Bq.mono fun P _ h q s hs w hw => h q s hs w (Finset.mem_filter.1 hw).1
+  good_g0_Bq.mono fun _P _ h q s hs w hw => h q s hs w (Finset.mem_filter.1 hw).1
 
 open Classical in
 /-- `fibre_good_g0_tiny` with the weaker proportion `e^{−27(ln ln N)²}`. -/
@@ -1726,7 +1726,7 @@ theorem prune_count {A B : Finset ℕ} {D q p : ℕ} (hq : q.Prime) (hp : p.Prim
   have hDr' : (D : ℝ) ≤ B.card := by exact_mod_cast hDB
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg _
   by_cases hpa : (p : ℤ) ∣ a
-  · rw [if_pos hpa]
+  · rw [ite_eq_left hpa]
     have hpb : ¬ (p : ℤ) ∣ b := hab.resolve_left (not_not.2 hpa)
     set A' := A.filter fun x => p ∣ x with hA'
     have hsub : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
@@ -1781,7 +1781,7 @@ theorem prune_count {A B : Finset ℕ} {D q p : ℕ} (hq : q.Prime) (hp : p.Prim
       _ ≤ 2 * ((A.card : ℝ) * B.card) * (1 / ((q : ℝ) * p)) :=
           mul_le_mul_of_nonneg_right (by nlinarith only [hDD, mul_nonneg hD0 hD0]) hk
       _ = (A.card : ℝ) * B.card * (2 / (q : ℝ) * (1 / (p : ℝ))) := by ring
-  · rw [if_neg hpa]
+  · rw [ite_eq_right hpa]
     have hM0 : 0 < q * p ^ 2 := Nat.mul_pos hq0 (pow_pos hp0 2)
     have hMc : (((q * p ^ 2 : ℕ)) : ℤ) = (q : ℤ) * (p : ℤ) ^ 2 := by push_cast; ring
     have hcM : IsCoprime (((q * p ^ 2 : ℕ)) : ℤ) a := by
@@ -1835,7 +1835,7 @@ open Classical in
 modulo `q₀`, then modulo `p²` resp. `p`, with the span `H ≥ q₀p²`). -/
 -- Paper (p. 34): `∑ (2·𝟏_{p|a}/(p q₀) + 2·𝟏_{p∤a}/(p² q₀))` (the extracted text flattens the
 -- stacked `2·𝟏` to `21`; the page image shows the constant is 2).
-theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem prune_step_pair (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ p ∈ dyadicPrimes (P.tbar q s w).2,
       ∑ g ∈ P.subBlock s, P.pruneInd q s w p g ≤
         (P.subBlock s).card * (2 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 /
@@ -1895,16 +1895,16 @@ theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     refine Finset.sum_le_sum fun g _ => ?_
     unfold Params.pruneInd
     by_cases h : P.Yab q s w g ≠ 0 ∧ (p : ℤ) ^ 2 ∣ Params.zab g.1 g.2 q w
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have hY := h.1
       unfold Params.Yab at hY
       by_cases hc : ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1
       · have hcond : (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 ∧
             (p : ℤ) ^ 2 ∣ (w.1 * g.2 - w.2 * g.1) / q := ⟨hc.2, h.2⟩
-        exact (if_pos hcond).symm.le
-      · rw [if_neg hc] at hY
+        exact (ite_eq_left hcond).symm.le
+      · rw [ite_eq_right hc] at hY
         exact absurd rfl hY
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       split_ifs <;> norm_num
   have hI : ((P.subBlock s).card : ℝ) = (P.block s.1).card * (P.block s.2).card := by
     unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
@@ -1982,7 +1982,7 @@ open Classical in
 /-- **L4.3 sub-step (pruning, sum over pairs and primes)** (PDF p. 34): since
 `p > ȳ_{a,b}/2 ≥ B^{0.99}/2` (`TunedGood`), `ω(a) ≤ ln N` and `|B*| ≤ E²`, the double sum is
 `≪ B^{−0.9}E²/q₀`. -/
-theorem prune_step_sum (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem prune_step_sum (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
       (2 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) ≤
         (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) := by
@@ -2102,7 +2102,7 @@ theorem prune_step_sum (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
 
 /-- Numerics: `E²/q · B^{−0.9} ≤ 10^{−8} · (E²/100 · L_N(1/3,−0.17)/(2q))`. -/
 theorem prune_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q.Prime)
-    (hBq : P.B < q) :
+    (_hBq : P.B < q) :
     (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) ≤
       1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q))) := by
   obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL

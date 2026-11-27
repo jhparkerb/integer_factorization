@@ -683,14 +683,14 @@ theorem entS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c
       · intro l hl
         rw [hA1]
         refine ⟨?_, ?_, ?_⟩
-        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
-        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos (by omega)]
+        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left le_rfl]; rfl
+        · rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left (by omega)]
         · rw [tab_getD _ _ (by
             rcases Nat.lt_or_ge i j with h | h
             · have : i * n + n ≤ j * n := by nlinarith
               omega
             · have : i = j := by omega
-              subst this; omega), tval_ji _ (by omega), if_pos (by omega)]
+              subst this; omega), tval_ji _ (by omega), ite_eq_left (by omega)]
       · rintro fr ⟨h2B, h2ar, h27, h2x⟩
         refine ⟨h2B, by rw [h2ar, h1ar], h27, fun x h5 h6 h7 h9 => ?_⟩
         rw [h2x x h5 h7 h9, h1x x h6 h7]
@@ -787,7 +787,7 @@ theorem gsS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hG : GSB n m Z c)
         (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by have := hZ.n_le; omega))
       refine ⟨hB, by rw [hx 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num), h14], hB',
         by simpa using hA, by simpa [← add_assoc] using hT,
-        by rw [Frame.getSc_setSc, if_neg (by norm_num), hx 3 (by norm_num) (by norm_num)
+        by rw [Frame.getSc_setSc, ite_eq_right (by norm_num), hx 3 (by norm_num) (by norm_num)
           (by norm_num) (by norm_num), h13], by simp, ?_⟩
       intro x h3 h4 h5 h6 h7 h9
       simp [h4, hx x h5 h6 h7 h9, h1x x h3 h4 h5 h6 h7 h9]
@@ -837,7 +837,7 @@ theorem sizeViol_tab {n m : ℕ} (c : ℕ → Fin m → ℤ) {j i : ℕ} (hj : j
     sizeViol c j i = decide ((tab c n (n * n)).getD (i * n + i) 0 <
       2 * |(tab c n (n * n)).getD (j * n + i) 0|) := by
   rw [tab_getD _ _ (by nlinarith), tab_getD _ _ (by nlinarith), tval_ji _ (by omega),
-    tval_ji _ (by omega), if_pos le_rfl, if_pos hi.le]
+    tval_ji _ (by omega), ite_eq_left le_rfl, ite_eq_left hi.le]
   rfl
 
 /-- Invariant of the size-violation scan after rows `< j0` and, in row `j0`, the columns
@@ -1093,7 +1093,7 @@ theorem findS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (fr0 : Frame) (h
       have hB' := hB.setSc (x := 15) (v := (ii0 : ℤ) + 1) (by norm_num) (by norm_num)
         (by norm_num) (by rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega))
       refine ⟨hB, h15, hB', by simp [har, h1ar], ?_, by simp, ?_, ?_⟩
-      · simp only [Frame.getSc_setSc, if_neg (show (3 : ℕ) ≠ 15 by norm_num)]
+      · simp only [Frame.getSc_setSc, ite_eq_right (show (3 : ℕ) ≠ 15 by norm_num)]
         rw [hx 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num), h13]
       · exact hF.congr (by simp) (by simp) (by simp)
       · intro x h3 h4 h8 h10 h11 h12 h15'
@@ -1111,7 +1111,7 @@ end FS
 
 /-! ### Updating the basis array -/
 
-theorem encB_set {n m : ℕ} (c : ℕ → Fin m → ℤ) {j s : ℕ} (hj : j < n) (hs : s < m) (v : ℤ) :
+theorem encB_set {n m : ℕ} (c : ℕ → Fin m → ℤ) {j s : ℕ} (_hj : j < n) (hs : s < m) (v : ℤ) :
     (encB n m c).set (j * m + s) v =
       encB n m (fun row col => if row = j ∧ (col : ℕ) = s then v else c row col) := by
   apply List.ext_getElem (by simp [encB])
@@ -1162,10 +1162,10 @@ theorem redS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {
     intro fr hfr; rw [hfr]
     have e1 : evalE fr0 (P.Tat (P.V 11) (P.V 12)) = lam c fj fi := by
       rw [eval_Tat h0B.hn (j := fj) (i := fi) (by simp [evalE, h011]) (by simp [evalE, h012]), h0T,
-        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos hfi.le]; rfl
+        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left hfi.le]; rfl
     have e2 : evalE fr0 (P.Tat (P.V 12) (P.V 12)) = dz c (fi + 1) := by
       rw [eval_Tat h0B.hn (j := fi) (i := fi) (by simp [evalE, h012]) (by simp [evalE, h012]), h0T,
-        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
+        tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left le_rfl]; rfl
     have ev : evalE fr0 (.div (.add (.mul (P.C 2) (P.Tat (P.V 11) (P.V 12)))
         (P.Tat (P.V 12) (P.V 12))) (.mul (P.C 2) (P.Tat (P.V 12) (P.V 12)))) = r := by
       simp only [evalE] at e1 e2 ⊢; rw [e1, e2]; rfl
@@ -1241,7 +1241,7 @@ theorem redS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {
         split_ifs
         · exact hnew _
         · exact hB.Bb _ (by rw [hA]; simp only [encB, List.mem_map, List.mem_range]
-                            exact ⟨p, hp, by rw [dif_pos hpm]; simp [cs]; intro h1 h2; omega⟩)
+                            exact ⟨p, hp, by rw [dite_eq_left hpm]; simp [cs]; intro h1 h2; omega⟩)
       · simp
     refine ⟨hB, hnew ⟨t, htm⟩, by positivity, hlt, hB1, by simp [h6], ?_⟩
     refine ⟨hB1.setSc (by norm_num) (by norm_num) (by norm_num) (by
@@ -1302,11 +1302,11 @@ theorem lkS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hd : ∀ l ≤ n,
       (TlkS n m Z) (Fb n m Z) := by
   have hZn := hZ.n_le
   have T1 : (tab c n (n * n)).getD ((k0 + 1) * n + (k0 + 1)) 0 = dz c (k0 + 2) := by
-    rw [tab_getD _ _ (by nlinarith), tval_ji _ hk, if_pos le_rfl]; rfl
+    rw [tab_getD _ _ (by nlinarith), tval_ji _ hk, ite_eq_left le_rfl]; rfl
   have T2 : (tab c n (n * n)).getD (k0 * n + k0) 0 = dz c (k0 + 1) := by
-    rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
+    rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left le_rfl]; rfl
   have T3 : (tab c n (n * n)).getD ((k0 + 1) * n + k0) 0 = lam c (k0 + 1) k0 := by
-    rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos (by omega)]; rfl
+    rw [tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left (by omega)]; rfl
   unfold P.lkS TlkS
   apply specSeq (R := fun fr => Base n m Z fr ∧ fr.ar = fr0.ar ∧ fr.getSc 9 = dz c k0 ∧
       ∀ x, x ≠ 9 → fr.getSc x = fr0.getSc x)
@@ -1333,7 +1333,7 @@ theorem lkS_spec (hZ : ZOk n m Z) (c : ℕ → Fin m → ℤ) (hd : ∀ l ≤ n,
           dz c (k1 + 1) := by
         rw [eval_Tat h0B.hn (j := k1) (i := k1) (by simp [evalE, h016]) (by simp [evalE, h016]),
             h0T,
-          tab_getD _ _ (by nlinarith), tval_ji _ (by omega), if_pos le_rfl]; rfl
+          tab_getD _ _ (by nlinarith), tval_ji _ (by omega), ite_eq_left le_rfl]; rfl
       rw [ev]
       have hv := hd (k1 + 1) (by omega)
       exact ⟨h0B, hv, h0B.setSc (by norm_num) (by norm_num) (by norm_num) hv, rfl, by simp,
@@ -1576,8 +1576,8 @@ theorem swS_spec (hZ : ZOk n m Z) (hmZ : m ≤ Z) (c : ℕ → Fin m → ℤ) {f
         by_cases hc : (col : ℕ) = t
         · have : col = ⟨t, htm⟩ := Fin.ext hc
           subst this
-          simp only [lt_add_iff_pos_right, Nat.lt_one_iff, pos_of_gt, lt_irrefl, if_true,
-            if_false, and_true, Nat.lt_succ_self]
+          simp only [lt_add_iff_pos_right, Nat.lt_one_iff, pos_of_gt, lt_irrefl, ite_true,
+            ite_false, and_true, Nat.lt_succ_self]
           by_cases h1 : row = fk + 1
           · subst h1; simp
           · by_cases h2 : row = fk

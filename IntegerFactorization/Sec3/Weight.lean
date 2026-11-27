@@ -104,7 +104,7 @@ theorem lst_length (x : ℕ × (Fin k → ℕ)) : (lst x).length = k + 1 := by
 
 /-- `v_r(n) = v_r(m₁)` for primes `r ≤ y/2`. -/
 theorem fact_small {x : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n) {r : ℕ}
-    (hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r := by
+    (_hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r := by
   obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx
   have hm0 : x.1 ≠ 0 := by have := (mem_ints.1 h1); omega
   have hp0 : ∀ i, x.2 i ≠ 0 := fun i => (mem_primes.1 (h2 i)).1.ne_zero
@@ -114,7 +114,7 @@ theorem fact_small {x : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n) {r :
   have : ∀ i, (x.2 i).factorization r = 0 := by
     intro i
     obtain ⟨hp, hp2, -⟩ := mem_primes.1 (h2 i)
-    rw [hp.factorization, Finsupp.single_apply, if_neg]
+    rw [hp.factorization, Finsupp.single_apply, ite_eq_right]
     omega
   simp [this]
 
@@ -148,7 +148,8 @@ theorem lst_perm {x x' : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n)
     have : x'.1.factorization r ≠ 0 :=
       (Nat.prime_of_mem_primeFactors hr).factorization_pos_of_dvd (by omega)
         (Nat.dvd_of_mem_primeFactors hr) |>.ne'
-    rw [hm.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1; omega)] at a2
+    rw [hm.factorization, Finsupp.single_apply,
+      ite_eq_right (by have := mem_ints.1 h1; omega)] at a2
     omega
   · exfalso
     have hm2 : 2 ≤ x.1 := by have := mem_ints.1 h1; omega
@@ -160,7 +161,8 @@ theorem lst_perm {x x' : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps y k n)
     have : x.1.factorization r ≠ 0 :=
       (Nat.prime_of_mem_primeFactors hr).factorization_pos_of_dvd (by omega)
         (Nat.dvd_of_mem_primeFactors hr) |>.ne'
-    rw [hm'.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1'; omega)] at a2
+    rw [hm'.factorization, Finsupp.single_apply,
+      ite_eq_right (by have := mem_ints.1 h1'; omega)] at a2
     omega
   · -- both composite: `m₁ = m₁'`
     have hm0 : x.1 ≠ 0 := by have := mem_ints.1 h1; omega
@@ -206,7 +208,8 @@ theorem m1_eq_of_not_prime {x x' : ℕ × (Fin k → ℕ)} (hx : x ∈ headReps 
     have a2 := fact_small hx' hrp hr2
     have : x.1.factorization r ≠ 0 :=
       hrp.factorization_pos_of_dvd hm0 (Nat.dvd_of_mem_primeFactors hr) |>.ne'
-    rw [hp'.factorization, Finsupp.single_apply, if_neg (by have := mem_ints.1 h1'; omega)] at a2
+    rw [hp'.factorization, Finsupp.single_apply,
+      ite_eq_right (by have := mem_ints.1 h1'; omega)] at a2
     omega
   · apply Nat.eq_of_factorization_eq hm0' hm0
     intro r
@@ -405,8 +408,8 @@ theorem lemma_3_5_1 (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u�
   have hu1 : 1 ≤ u₀ := by omega
   unfold wt at hn ⊢
   have hn0 : (0 : ℤ) < n := by
-    by_contra h; rw [if_neg h] at hn; exact lt_irrefl _ hn
-  rw [if_pos hn0] at hn ⊢
+    by_contra h; rw [ite_eq_right h] at hn; exact lt_irrefl _ hn
+  rw [ite_eq_left hn0] at hn ⊢
   simp only [Int.toNat_natCast] at hn ⊢
   have hF : (0 : ℚ) < (4 * u₀).factorial := by exact_mod_cast Nat.factorial_pos _
   have hw : 0 < weight y₁ u₀ n := by
@@ -482,7 +485,7 @@ theorem wt_le_one {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) : w
   rcases le_or_gt (wt y u n) 0 with h0 | h0
   · linarith
   have hn : 0 < n := by
-    by_contra h; unfold wt at h0; rw [if_neg h] at h0; exact lt_irrefl _ h0
+    by_contra h; unfold wt at h0; rw [ite_eq_right h] at h0; exact lt_irrefl _ h0
   have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
   rw [e] at h0 ⊢
   exact (lemma_3_5_1 y u n.toNat hy hu h0).2.2.2.1

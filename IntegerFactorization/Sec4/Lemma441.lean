@@ -950,12 +950,12 @@ theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C
   set j' : ℕ → ℕ := fun t => if h : t < D.r then D.jj ⟨t, h⟩ else 0 with hj'
   have hb : ∀ t < D.r, j' t < C.P.J ∧ C.P.InBucket (j' t) (p' t) := by
     intro t ht
-    simp only [hp', hj', dif_pos ht]
+    simp only [hp', hj', dite_eq_left ht]
     exact ⟨(hall ⟨t, ht⟩).1, (hall ⟨t, ht⟩).2.1⟩
   have hs : ∀ t, t + 1 < D.r → j' t + 2 ≤ j' (t + 1) := by
     intro t ht
     have ht0 : t < D.r := by omega
-    simp only [hj', dif_pos ht, dif_pos ht0]
+    simp only [hj', dite_eq_left ht, dite_eq_left ht0]
     exact hstep ⟨t, ht0⟩ ⟨t + 1, ht⟩ rfl
   obtain ⟨-, -, -, hsum, hsum2⟩ := Params.chain hP hL D.r p' j' hb hs
   have hA : (∏ i : Fin D.r, (2 * (((D.astar i).1 : ℤ) : ℝ))) ≤
@@ -1145,7 +1145,7 @@ theorem ev_data {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.Node
     · intro q rq hopt
       cases s
       · simp at hopt
-      · simp only [if_true, Option.some.injEq, Prod.mk.injEq] at hopt
+      · simp only [ite_true, Option.some.injEq, Prod.mk.injEq] at hopt
         obtain ⟨rfl, rfl⟩ := hopt
         have hqN : ¬ D.q ∣ C.N := by
           intro h
@@ -1292,7 +1292,7 @@ theorem lemma_4_4_1_tail : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D 
     have hc0B : c0 ∈ C.Bt := (Finset.mem_filter.1 (Finset.mem_inter.1 hc0).2).1
     have hg : 0 < C.GLap c0 := by
       unfold PolyCtx.GLap
-      rw [if_pos hc0B]
+      rw [ite_eq_left hc0B]
       exact exp_pos _
     calc 0 < C.GLap c0 := hg
       _ ≤ C.Z0 (C.sl D s) := by
@@ -1622,8 +1622,8 @@ theorem bx_GH_coeff (D : NodeData) (w₂ : ℤ × ℤ) (n : ℕ) (x : Fin (n + 1
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← mul_assoc, Polynomial.coeff_mul_X_pow']
   by_cases h : (k : ℕ) ≤ i
-  · simp only [h, if_true]; exact Polynomial.coeff_mul_C _ _ _
-  · simp only [h, if_false]
+  · simp only [h, ite_true]; exact Polynomial.coeff_mul_C _ _ _
+  · simp only [h, ite_false]
 
 theorem bx_GH_abs_le (D : NodeData) (w₂ : ℤ × ℤ) (n W₀ d : ℕ) (x : Fin (n + 1) → ℤ)
     (hx : ∀ k, |x k| ≤ W₀) (i : ℕ) (hi : i ≤ d) :
@@ -1666,7 +1666,7 @@ theorem bx_GH_abs_le (D : NodeData) (w₂ : ℤ × ℤ) (n W₀ d : ℕ) (x : Fi
     _ ≤ ∑ k : Fin (n + 1), (W₀ : ℤ) * (if (k : ℕ) ≤ i then g (i - (k : ℕ)) else 0) := by
         refine Finset.sum_le_sum fun k _ => ?_
         by_cases h : (k : ℕ) ≤ i
-        · simp only [h, if_true]
+        · simp only [h, ite_true]
           rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, mul_one]
           calc |(D.Ghat w₂).coeff (i - (k : ℕ))| * |x k|
               ≤ |(D.Ghat w₂).coeff (i - (k : ℕ))| * W₀ :=
@@ -1719,18 +1719,18 @@ def Ls (D : NodeData) (s : Bool) : AddSubgroup C.Vec where
   carrier := {δ | (∀ t, C.Fhom δ (D.astar t).1 (D.astar t).2 = 0) ∧
     (s = true → (D.q : ℤ) ∣ C.Fhom δ D.rq 1)}
   zero_mem' := by
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     exact ⟨fun t => C.Fhom_zero _ _, fun _ => by rw [C.Fhom_zero]; exact dvd_zero _⟩
   add_mem' := by
     intro a b ha hb
-    simp only [Set.mem_setOf_eq] at ha hb ⊢
+    simp only [Set.mem_ofPred_eq] at ha hb ⊢
     obtain ⟨ha1, ha2⟩ := ha
     obtain ⟨hb1, hb2⟩ := hb
     exact ⟨fun t => by simp [C.Fhom_add, ha1 t, hb1 t],
       fun hs => by rw [C.Fhom_add]; exact dvd_add (ha2 hs) (hb2 hs)⟩
   neg_mem' := by
     intro a ha
-    simp only [Set.mem_setOf_eq] at ha ⊢
+    simp only [Set.mem_ofPred_eq] at ha ⊢
     obtain ⟨ha1, ha2⟩ := ha
     exact ⟨fun t => by simp [C.Fhom_neg, ha1 t],
       fun hs => by rw [C.Fhom_neg]; exact (dvd_neg).2 (ha2 hs)⟩
@@ -1806,7 +1806,7 @@ noncomputable def boxδ (D : NodeData) (w₂ : ℤ × ℤ) (n : ℕ) (x : Fin (n
   fun i => (D.Ghat w₂ * NodeData.Hhat n x).coeff (i : ℕ)
 
 /-- `Λ = 3 P_anc(a₁,b₁)(b₂a₁ − a₂b₁)`: `f_{c̃+δ(x)}(a₁) = f_{c̃}(a₁) + Λ S_n(x)`. -/
-def lam (C : PolyCtx) (D : NodeData) (w₁ w₂ : ℤ × ℤ) : ℤ :=
+def lam (_C : PolyCtx) (D : NodeData) (w₁ w₂ : ℤ × ℤ) : ℤ :=
   3 * (∏ t : Fin D.r, ((D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2)) *
     (w₂.2 * w₁.1 - w₂.1 * w₁.2)
 
@@ -1848,7 +1848,7 @@ theorem lemma_4_4_1_small : EvParams fun P =>
 
 /-- Pure arithmetic: closeness of `avgW` to `ν` from `|a − n| ≤ e n`, `|n − ν| ≤ e₈ ν`,
 `e₈ ≤ e/100`. -/
-theorem avg_alg {a n v e e8 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (he8 : 0 ≤ e8)
+theorem avg_alg {a n v e e8 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (_he8 : 0 ≤ e8)
     (he8' : e8 ≤ e / 100) (hv : 0 ≤ v) (h1 : |a - n| ≤ e * n) (h2 : |n - v| ≤ e8 * v) :
     |a - v| ≤ 11 / 10 * e * v := by
   obtain ⟨h1l, h1r⟩ := abs_le.1 h1
@@ -1868,7 +1868,7 @@ theorem avg_alg {a n v e e8 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (he8 : 0
 theorem lemma_4_4_1_4a_of (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y u z0 R mAP : ℕ, AP4aHyp P y u z0 R mAP →
       |avgW y u z0 mAP R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
-  (lemma_3_5_4a hC).mono fun P _ h y u z0 R mAP hA =>
+  (lemma_3_5_4a hC).mono fun _P _ h y u z0 R mAP hA =>
     h y u z0 R mAP hA.1 hA.2.1 hA.2.2.1 hA.2.2.2.1 hA.2.2.2.2
 
 /-- `avgW` is within `1.1 e^{−27(ln ln N)²} ν_s(a)` of `ν_s(a)` under the hypotheses of Lemma
@@ -1893,7 +1893,7 @@ theorem lemma_4_4_1_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C :
 /-! ### Real-number lemmas for the pointwise bounds and their assembly -/
 
 theorem bx_up_alg {x ν Qt εP : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0 : 0 ≤ ν) (hν2 : ν ≤ 2)
-    (hQ0 : 0 ≤ Qt) (hQ : Qt ≤ x / 10) (hε0 : 0 ≤ εP) (hε : εP ≤ x * ν / 40) :
+    (_hQ0 : 0 ≤ Qt) (hQ : Qt ≤ x / 10) (hε0 : 0 ≤ εP) (hε : εP ≤ x * ν / 40) :
     Qt * ((1 + 11 / 10 * x) * ν) + (1 + 11 / 10 * x) * ν * (1 + εP) + εP ≤ (1 + 2 * x) * ν := by
   have ht : 0 ≤ x * ν := mul_nonneg hx0 hν0
   have hAb : (1 + 11 / 10 * x) * ν ≤ 1.011 * ν := by
@@ -1907,7 +1907,7 @@ theorem bx_up_alg {x ν Qt εP : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0
     nlinarith [mul_nonneg ht (sub_nonneg.2 hν2)]
   nlinarith [h1, h2, h3, hε, ht]
 
-theorem bx_lo_alg {x ν s εP : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0 : 0 ≤ ν) (hν2 : ν ≤ 2)
+theorem bx_lo_alg {x ν s εP : ℝ} (hx0 : 0 ≤ x) (_hx : x ≤ 1 / 100) (hν0 : 0 ≤ ν) (hν2 : ν ≤ 2)
     (hs0 : 0 ≤ s) (hs : s ≤ x / 10) (hε0 : 0 ≤ εP) (hε : εP ≤ x * ν / 40) :
     (1 - 2 * x) * ν ≤ (1 - 11 / 10 * x) * ν * (1 - εP - s) - εP := by
   have ht : 0 ≤ x * ν := mul_nonneg hx0 hν0
@@ -2023,7 +2023,7 @@ theorem gs_shift_eq (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (c : C.Ve
   · simp [PolyCtx.gs, PolyCtx.gV, PolyCtx.tn, PolyCtx.Z0c, PolyCtx.lamS]
   · obtain ⟨u, hu⟩ := hqf rfl
     obtain ⟨v, hv⟩ := hql
-    simp only [PolyCtx.gs, PolyCtx.gU, PolyCtx.tn, PolyCtx.Z0c, PolyCtx.lamS, if_true]
+    simp only [PolyCtx.gs, PolyCtx.gU, PolyCtx.tn, PolyCtx.Z0c, PolyCtx.lamS, ite_true]
     rw [hu, hv]
     have e1 : ((D.q : ℤ) * u + (D.q : ℤ) * v * S) / D.q = u + v * S := by
       rw [show (D.q : ℤ) * u + (D.q : ℤ) * v * S = (D.q : ℤ) * (u + v * S) by ring]
@@ -2047,7 +2047,7 @@ theorem bx_pt_abs (y u n W₀ Rmin Rn : ℕ) (a b Z lS : ℤ) (mA : ℕ) (q : �
     (hav : ¬ (q ∣ Z ∧ q ∣ (mA : ℤ)) → ∀ R ∈ Finset.Icc Rmin Rn,
       |avgW y u Z.toNat mA R - ν| ≤ 11 / 10 * x * ν)
     (hQ : 1 / (2 * (W₀ : ℝ) * Cb ^ n) * (2 * (Rmin : ℝ) + 1) ≤ x / 10)
-    (hs : (Rmin : ℝ) / (W₀ * Cb ^ n) ≤ x / 10)
+    (_hs : (Rmin : ℝ) / (W₀ * Cb ^ n) ≤ x / 10)
     (hεP : 9 * (n : ℝ) * (n + 1) * Cb / W₀ ≤ x * ν / 40) :
     (∑ v ∈ boxZ n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
         ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) ≤ (1 + 2 * x) * ν ∧
@@ -2729,7 +2729,7 @@ theorem wt_zero_of_prime_dvd {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {q
   have hn0 : 0 < n := by
     by_contra h'
     unfold wt at hpos
-    rw [if_neg h'] at hpos
+    rw [ite_eq_right h'] at hpos
     exact lt_irrefl _ hpos
   obtain ⟨N, rfl⟩ := Int.eq_ofNat_of_zero_le hn0.le
   have hs := (lemma_3_5_1 y u N hy hu hpos).1
@@ -3240,9 +3240,9 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
     · exact ⟨1, by simp [PolyCtx.Z0c], by simp [PolyCtx.lamS], Or.inr rfl⟩
     · refine ⟨D.q, ?_, ?_, Or.inl rfl⟩
       · have := C.sl_dvd D hc (hmem w₁ hw₁)
-        simp only [PolyCtx.Z0c, if_true]
+        simp only [PolyCtx.Z0c, ite_true]
         exact Int.mul_ediv_cancel' this
-      · simp only [PolyCtx.lamS, if_true]
+      · simp only [PolyCtx.lamS, ite_true]
         exact Int.mul_ediv_cancel' hqlam
   have hz0Z : (((C.Z0c D w₁ s c).toNat : ℕ) : ℤ) = C.Z0c D w₁ s c :=
     Int.toNat_of_nonneg hZpos.le
@@ -3351,7 +3351,7 @@ theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyC
     have hdg : h ∣ Nat.gcd (D.anc.Δ' t w₁) (D.anc.ystar t) := Nat.dvd_gcd hhΔ' hhy'
     exact (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right _ hyspos) hdg).trans (hAalg t)
   have hprodle : ∏ t : Fin D.r, Nat.gcd g (D.anc.Δ t w₁) ≤ C.P.Egcd ^ D.r := by
-    calc _ ≤ ∏ _t : Fin D.r, C.P.Egcd := Finset.prod_le_prod' (fun t _ => hgcdt t)
+    calc _ ≤ ∏ _t : Fin D.r, C.P.Egcd := Finset.prod_le_prod (fun t _ => hgcdt t)
       _ = _ := by simp
   have hgB : g ≤ crZ.natAbs * C.P.Egcd ^ D.r :=
     hgle.trans (Nat.mul_le_mul_left _ hprodle)
@@ -4228,11 +4228,11 @@ theorem lemma_4_4_1_ap_pt_gen (hC : ClassicalInputs) : EvParams fun P => ∀ C :
     · exact ⟨1, by simp [PolyCtx.Z0c], by simp [PolyCtx.lamS], Or.inr rfl, by simp [PolyCtx.Xs]⟩
     · refine ⟨D.q, ?_, ?_, Or.inl rfl, ?_⟩
       · have := C.sl_dvd D hcS (hmem w₁ hw₁)
-        simp only [PolyCtx.Z0c, if_true]
+        simp only [PolyCtx.Z0c, ite_true]
         exact Int.mul_ediv_cancel' this
-      · simp only [PolyCtx.lamS, if_true]
+      · simp only [PolyCtx.lamS, ite_true]
         exact Int.mul_ediv_cancel' hqlam
-      · simp only [PolyCtx.Xs, if_true]
+      · simp only [PolyCtx.Xs, ite_true]
         field_simp
   have hQpos : (0 : ℝ) < Qn := by
     rcases hQn with h | h <;> rw [h] <;> [exact_mod_cast hqpos; norm_num]
@@ -4546,7 +4546,7 @@ theorem count_dvd_le {q : ℕ} (hq : q.Prime) {K : ℤ} (hK : ¬ (q : ℤ) ∣ K
     obtain ⟨k, hk⟩ := hd2
     have hk0 : 0 ≤ k := by
       by_contra h
-      push_neg at h
+      push Not at h
       nlinarith
     rw [Finset.mem_Icc] at hmI hm0I
     have hqk : (q : ℤ) * k ≤ 2 * W := by linarith [hmI.2, hm0I.1]
@@ -4634,7 +4634,7 @@ theorem Z0c_shift_S (D : NodeData) (w : ℤ × ℤ) (c δ : C.Vec) (K : ℤ) (hq
     (hF : (D.q : ℤ) * K = 3 * C.Fhom δ w.1 w.2) (hc : (D.q : ℤ) ∣ C.f c w.1 w.2) :
     C.Z0c D w true (c + δ) = C.Z0c D w true c + K := by
   unfold Z0c
-  rw [if_pos rfl, if_pos rfl]
+  rw [ite_eq_left rfl, ite_eq_left rfl]
   obtain ⟨z, hz⟩ := hc
   rw [C.bx_f_add, ← hF, hz, ← mul_add, Int.mul_ediv_cancel_left _ hq0,
     Int.mul_ediv_cancel_left _ hq0]
@@ -4643,7 +4643,7 @@ theorem Z0c_shift_O (D : NodeData) (w : ℤ × ℤ) (c δ : C.Vec) (K : ℤ)
     (hF : K = 3 * C.Fhom δ w.1 w.2) :
     C.Z0c D w false (c + δ) = C.Z0c D w false c + K := by
   unfold Z0c
-  rw [if_neg (by simp), if_neg (by simp), C.bx_f_add, hF]
+  rw [ite_eq_right (by simp), ite_eq_right (by simp), C.bx_f_add, hF]
 
 /-- `W₀′ = ⌊e^{−32(ln ln N)²} W / ((d+1) Λ₀ q (1 + ‖P_anc‖₁))⌋`. -/
 noncomputable def badW0 (D : NodeData) : ℕ :=
@@ -5098,8 +5098,8 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
           · have h2 : (D.q : ℤ) ∣ C.Z0c D w s c + x 0 * K₁ := by
               have := (Finset.mem_filter.1 h1).2
               rwa [hrel c hc (x 0)] at this
-            rw [if_pos h1, if_pos h2]
-          · rw [if_neg h1]
+            rw [ite_eq_left h1, ite_eq_left h2]
+          · rw [ite_eq_right h1]
             split_ifs <;> norm_num
         have h2 : ∑ x ∈ boxZ 0 W',
               (fun m : ℤ => if (D.q : ℤ) ∣ C.Z0c D w s c + m * K₁ then (1 : ℝ) else 0) (x 0) =
@@ -5177,7 +5177,7 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
           refine Finset.filter_eq_empty_iff.2 fun c hc hdvd => ?_
           have hdvd' : (D.q : ℤ) ∣ C.f c w.1 w.2 := by
             unfold PolyCtx.Z0c at hdvd
-            rwa [if_neg (by simp)] at hdvd
+            rwa [ite_eq_right (by simp)] at hdvd
           have hcop : IsCoprime w.1 w.2 :=
             Int.isCoprime_iff_gcd_eq_one.2 (hcoord w hwA).2.2.2.2
           have h1 := C.f_dvd_anc c hcop hdvd' ht₀
@@ -5928,7 +5928,7 @@ theorem close_lap_alg {P e0 eL K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε
 Generalised (2026-11-27, `he0` weakened from `e0 ≤ K + 3ε` to `e0 ≤ K + 6ε`, as the owner changed
 the additive constant of `lemma_4_4_1_P0_esk` to `6ε`) — deviates from the original statement;
 can be undone. -/
-theorem esk_lap_alg_add {P e0 K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+theorem esk_lap_alg_add {P e0 K ε : ℝ} (_hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 6 * ε) :
     P ≤ K + 30 * ε := by
   by_cases hK1 : 1 ≤ K
@@ -6129,7 +6129,7 @@ noncomputable def closeU (N : ℝ) (y : ℕ) : ℕ := ⌈0.52 * Lambda23 N / log
 (`lN = ln N = Υ Λ_{2/3}`, `Λ = Υ ln ln N`). -/
 theorem close_S_alg {Λ U M ly lN : ℝ} {u₀ u' : ℕ} (hΛ9 : (10 : ℝ) ^ 9 ≤ Λ) (hU : (10 : ℝ) ^ 6 ≤ U)
     (hll : 105 ≤ log lN) (hLm : Λ = U * log lN) (e1 : lN = U * M) (e2 : M = U * Λ)
-    (hlN0 : 0 < lN) (hu4 : 4 * (u₀ : ℝ) ≤ 0.96 * U) (hu10 : (10 : ℝ) ≤ u₀)
+    (hlN0 : 0 < lN) (hu4 : 4 * (u₀ : ℝ) ≤ 0.96 * U) (_hu10 : (10 : ℝ) ≤ u₀)
     (hu'U : (u' : ℝ) ≤ 0.031 * U) (hly0 : 0 ≤ ly) (hlyM : ly ≤ 0.3344 * M) :
     80 * sqrt (u₀ : ℝ) * ((u' : ℝ) + 1) * (3 * ((u' : ℝ) + 1) * ly) ^ u' ≤ exp (0.034 * Λ) := by
   have hM0 : 0 ≤ M := by rw [e2]; exact mul_nonneg (by linarith only [hU]) (by linarith only [hΛ9])
@@ -6335,12 +6335,12 @@ theorem prodΔ_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C.Nod
   set j' : ℕ → ℕ := fun t => if h : t < D.r then D.jj ⟨t, h⟩ else 0 with hj'
   have hb : ∀ t < D.r, j' t < C.P.J ∧ C.P.InBucket (j' t) (p' t) := by
     intro t ht
-    simp only [hp', hj', dif_pos ht]
+    simp only [hp', hj', dite_eq_left ht]
     exact ⟨(hall ⟨t, ht⟩).1, (hall ⟨t, ht⟩).2.1⟩
   have hs : ∀ t, t + 1 < D.r → j' t + 2 ≤ j' (t + 1) := by
     intro t ht
     have ht0 : t < D.r := by omega
-    simp only [hj', dif_pos ht, dif_pos ht0]
+    simp only [hj', dite_eq_left ht, dite_eq_left ht0]
     exact hstep ⟨t, ht0⟩ ⟨t + 1, ht⟩ rfl
   obtain ⟨hrJ, hJll, -, hsum, hsum2⟩ := Params.chain hP hL D.r p' j' hb hs
   have hrll : (D.r : ℝ) ≤ 0.65 * log (log (C.P.N : ℝ)) := by
@@ -6494,7 +6494,7 @@ theorem mAPs_facts (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (hq : 0 < 
   cases s
   · simp only [PolyCtx.mAPs, PolyCtx.lamS]
     exact ⟨h0, le_rfl⟩
-  · simp only [PolyCtx.mAPs, PolyCtx.lamS, if_true]
+  · simp only [PolyCtx.mAPs, PolyCtx.lamS, ite_true]
     obtain ⟨k, hk⟩ := hql
     have hq0 : (D.q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
     have hk' : C.lam D w₁ w₂ / D.q = k := by rw [hk]; exact Int.mul_ediv_cancel_left _ hq0
@@ -6577,7 +6577,7 @@ theorem close_window_num (P : Params) (hL : LargeN P.N)
 `z₀ e_L ≤ 3 m R` (from `X₀ e_L ≤ H`), `m ≤ 3 E q L_q`, `27 L_q L_m ≤ B G` give
 `6 m z₀/(2 m R) ≤ q B E G`. -/
 theorem close_cap_alg {m z0 R eL Lm Lq E q B G : ℝ} (hm0 : 0 < m) (hR : 1 ≤ R) (hq : 0 ≤ q)
-    (hE : 0 ≤ E) (hLq : 0 ≤ Lq) (hLm : 0 ≤ Lm) (heL1 : eL ≤ 1) (heL0 : 0 < eL)
+    (hE : 0 ≤ E) (_hLq : 0 ≤ Lq) (hLm : 0 ≤ Lm) (heL1 : eL ≤ 1) (_heL0 : 0 < eL)
     (hLL : eL * Lm = 1) (hXe : (z0 - m * R) * eL ≤ 2 * m * R) (hmR : m ≤ 3 * E * (q * Lq))
     (hB : 27 * (Lq * Lm) ≤ B * G) : 6 * m * (z0 / (2 * m * R)) ≤ q * B * (E * G) := by
   have hR0 : 0 < R := by linarith
@@ -7443,7 +7443,7 @@ theorem esk_asm2 {E M a Kp K ε el : ℝ} (hel : el ≤ 1 / 100) (hε0 : 0 ≤ �
 /-- The pointwise numerics of `E_sk`: `2 A ν (1 + η′ + ρ′) + η′ ≤ K ν` when `3A ≤ K`,
 `η′ ≤ Kν/100`, `η′, ρ′ ≤ 1/1000`. -/
 theorem esk_boxpt_alg {A K ν η ρ : ℝ} (hA : 0 ≤ A) (hν : 0 ≤ ν) (h3 : 3 * A ≤ K)
-    (hη0 : 0 ≤ η) (hρ0 : 0 ≤ ρ) (hη : η ≤ K * ν / 100) (hη1 : η ≤ 1 / 1000)
+    (hη0 : 0 ≤ η) (_hρ0 : 0 ≤ ρ) (hη : η ≤ K * ν / 100) (hη1 : η ≤ 1 / 1000)
     (hρ : ρ ≤ 1 / 1000) : 2 * A * ν * (1 + η + ρ) + η ≤ K * ν := by
   have h1 : 2 * A * ν * (1 + η + ρ) ≤ 2 * A * ν * (1002 / 1000) :=
     mul_le_mul_of_nonneg_left (by linarith) (by positivity)
@@ -7468,8 +7468,8 @@ theorem badg_mem (D : NodeData) (w : ℤ × ℤ) (s : Bool) (Yf : ℕ)
   unfold badg
   by_cases h : ∃ p ∈ C.P.Pbad w.1 w.2 Yf (C.tn D w s).2,
       (p : ℤ) ∣ (if s then m / (D.q : ℤ) else m)
-  · rw [if_pos h]; exact hg m
-  · rw [if_neg h]; exact ⟨le_rfl, zero_le_one⟩
+  · rw [ite_eq_left h]; exact hg m
+  · rw [ite_eq_right h]; exact ⟨le_rfl, zero_le_one⟩
 
 open Classical in
 theorem badg_shift (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (c : C.Vec) (Yf : ℕ)
@@ -7488,7 +7488,7 @@ theorem badg_shift (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (c : C.Vec
     · simp [PolyCtx.Z0c, PolyCtx.lamS]
     · obtain ⟨u, hu⟩ := hqf rfl
       obtain ⟨v, hv⟩ := hql
-      simp only [PolyCtx.Z0c, PolyCtx.lamS, if_true]
+      simp only [PolyCtx.Z0c, PolyCtx.lamS, ite_true]
       rw [hu, hv]
       have e1 : ((D.q : ℤ) * u + (D.q : ℤ) * v * S) / D.q = u + v * S := by
         rw [show (D.q : ℤ) * u + (D.q : ℤ) * v * S = (D.q : ℤ) * (u + v * S) by ring]
@@ -8294,8 +8294,8 @@ theorem lemma_4_4_1_esk_ind (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
               (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
                 (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
   swap
-  · rw [if_neg hE]; exact hRHS0
-  rw [if_pos hE, C.Xa_eq_gUV]
+  · rw [ite_eq_right hE]; exact hRHS0
+  rw [ite_eq_left hE, C.Xa_eq_gUV]
   by_cases hz : C.gU D w (C.f cS w.1 w.2) = 0
   · rw [hz, zero_mul]; exact hRHS0
   have hcond : ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w * C.Ycross D w cO)
@@ -8330,7 +8330,7 @@ theorem lemma_4_4_1_esk_ind (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
   have hb : C.badg D w true (PolyCtx.Yforb D w * C.Ycross D w cO) (C.f cS w.1 w.2) =
       C.gU D w (C.f cS w.1 w.2) := by
     unfold PolyCtx.badg
-    rw [if_pos (by simpa [PolyCtx.tn] using hcond)]
+    rw [ite_eq_left (by simpa [PolyCtx.tn] using hcond)]
     rfl
   rw [hb, mul_comm]
 
@@ -8484,7 +8484,7 @@ theorem PolyCtx.esk_le (C : PolyCtx) (D : NodeData) (w : ℤ × ℤ) (cS cO : C.
       rcases h1 with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inr h)
-    rw [if_pos hE, if_pos h1]
+    rw [ite_eq_left hE, ite_eq_left h1]
     split_ifs
     · linarith only [hX, hB, hXe, hg1]
     · linarith only [hX, hB, hXe, hg1]
@@ -8495,7 +8495,7 @@ theorem PolyCtx.esk_le (C : PolyCtx) (D : NodeData) (w : ℤ × ℤ) (cS cO : C.
             (C.tuned2 D w).2, (p : ℤ) ∣ C.f cO w.1 w.2) ∨ ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧
               p ≤ C.P.ycap D.j ∧ (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2 :=
         Or.inr (Or.inl h2)
-      rw [if_pos hE, if_neg h1, if_pos h2]
+      rw [ite_eq_left hE, ite_eq_right h1, ite_eq_left h2]
       linarith only [hXe]
     · have hE : ¬ ((∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
           (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨ (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w)
@@ -8505,7 +8505,7 @@ theorem PolyCtx.esk_le (C : PolyCtx) (D : NodeData) (w : ℤ × ℤ) (cS cO : C.
         · exact h1 (Or.inl h)
         · exact h2 h
         · exact h1 (Or.inr h)
-      rw [if_neg hE, if_neg h1, if_neg h2]
+      rw [ite_eq_right hE, ite_eq_right h1, ite_eq_right h2]
       simp
 
 open Classical in

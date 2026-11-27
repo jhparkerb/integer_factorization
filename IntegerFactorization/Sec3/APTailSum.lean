@@ -63,7 +63,7 @@ theorem caseA_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
     intro w hwt j hj
     rw [hTl, Fintype.mem_piFinset] at hwt
     have := hwt j
-    rw [if_pos hj] at this
+    rw [ite_eq_left hj] at this
     by_cases hji : j = i
     · subst hji; rw [hD] at this; simp only [ite_true, Finset.mem_filter] at this; exact this.1
     · rw [hD] at this; simp only [hji, ite_false] at this; exact this
@@ -81,7 +81,7 @@ theorem caseA_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
         obtain ⟨h1, h2, -⟩ := Weight.mem_reps.1 hx.1
         unfold tailOf
         by_cases hj : j ∈ T
-        · rw [if_pos hj, if_pos hj, hD]
+        · rw [ite_eq_left hj, ite_eq_left hj, hD]
           by_cases hji : j = i
           · simp only [hji, ite_true, Finset.mem_filter]; exact ⟨h2 i, hx.2⟩
           · simp only [hji, ite_false]; exact h2 j
@@ -144,7 +144,7 @@ theorem caseB_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
     intro w hwt j hj
     rw [hTl, Fintype.mem_piFinset] at hwt
     have := hwt j
-    rwa [if_pos hj] at this
+    rwa [ite_eq_left hj] at this
   have hone : ∀ p ∈ S, ∀ t ∈ Finset.Icc (-(R : ℤ)) R,
       (((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).card : ℝ) ≤
       ∑ w ∈ Tl, ((((weightReps y u₀ ((z₀ : ℤ) + mAP * t).toNat).filter fun x => p ∣ x.1).filter
@@ -159,7 +159,7 @@ theorem caseB_bound {y u₀ z₀ mAP R u' : ℕ} (hy : 4 ≤ y) (hgy : 2 * Nat.g
         obtain ⟨h1, h2, -⟩ := Weight.mem_reps.1 hx.1
         unfold tailOf
         by_cases hj : j ∈ T
-        · rw [if_pos hj, if_pos hj]; exact h2 j
+        · rw [ite_eq_left hj, ite_eq_left hj]; exact h2 j
         · simp [hj])
       (fun w x => (∀ j ∈ T, x.2 j = w j) ∧ p ∣ x.1)
       (fun x hx => ⟨fun j hj => by simp [tailOf, hj], (Finset.mem_filter.1 hx).2⟩)
@@ -232,7 +232,7 @@ theorem weight_le_cases {y u₀ n : ℕ} (S : Finset ℕ) (hS : ∀ p ∈ S, p.P
 theorem wt_cast {y u₀ : ℕ} {N : ℤ} (hN : 0 < N) :
     ((wt y u₀ N : ℚ) : ℝ) = (weight y u₀ N.toNat : ℝ) / (4 * u₀).factorial := by
   unfold wt
-  rw [if_pos hN]
+  rw [ite_eq_left hN]
   push_cast
   rfl
 

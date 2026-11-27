@@ -64,7 +64,7 @@ theorem kappa_bounds : 0.3465 ≤ κ0 ∧ κ0 ≤ 0.3467 := by
   unfold κ0
   constructor <;> linarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
 
-theorem sqrt_le_div {x a : ℝ} {m : ℝ} (hm : 0 < m) (ha : 0 ≤ a) (h : x ≤ a ^ 2 / m) :
+theorem sqrt_le_div {x a : ℝ} {m : ℝ} (_hm : 0 < m) (ha : 0 ≤ a) (h : x ≤ a ^ 2 / m) :
     √x ≤ a / √m := by
   calc √x ≤ √(a ^ 2 / m) := Real.sqrt_le_sqrt h
     _ = a / √m := by rw [Real.sqrt_div (sq_nonneg a), Real.sqrt_sq ha]
@@ -205,7 +205,7 @@ theorem errP1 {σ2 c : ℝ} {n : ℕ} (hn2 : 2 ≤ n) (hσ : 0.0399 ≤ σ2) (h�
     _ ≤ 5400 / ((n : ℝ) + 1) := by
         rw [← add_div, mul_div_assoc', div_le_div_iff_of_pos_right hm0]; norm_num
 
-theorem errP2 {σ2 γ s : ℝ} {n : ℕ} (hγ : 0 < γ) (hγ1 : γ ≤ 1) (hσ : 0.0399 ≤ σ2)
+theorem errP2 {σ2 γ s : ℝ} {n : ℕ} (_hγ : 0 < γ) (hγ1 : γ ≤ 1) (hσ : 0.0399 ≤ σ2)
     (hsq : 0.0133 ≤ s ^ 2) (hs0 : 0 < s) :
     ((1 - γ / 2) ^ (n + 1) + exp (-((n + 1) * σ2 / 2))) * √(π / (s ^ 2 / 2)) ≤
       23 * (1 - γ / 2) ^ (n + 1) + 23 * exp (-0.01995) ^ (n + 1) := by

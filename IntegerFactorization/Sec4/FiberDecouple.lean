@@ -112,7 +112,7 @@ theorem decouple_slice [NeZero C.N] (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1
     (hLN : ∀ u, C.InLN (c0 + T u) ↔ (C.N : ℤ) ∣ ∑ j, u j * (C.mN : ℤ) ^ (j : ℕ) - ρN)
     (Uo : ℕ) (hUo : ∀ u : Fin n → ℤ, (q1 : ℤ) ∣ ∑ j, u j * ρ ^ (j : ℕ) → c0 + T u ∈ C.Bt →
       ∀ j, |u j| ≤ Uo)
-    (ηT : ℝ) (hη0 : 0 ≤ ηT) (hηW : 16 * ηT ≤ C.P.W)
+    (ηT : ℝ) (_hη0 : 0 ≤ ηT) (hηW : 16 * ηT ≤ C.P.W)
     (hvs : ∀ t : ZMod C.N, ∃ v : Fin n → ℤ, (q1 : ℤ) ∣ ∑ j, v j * ρ ^ (j : ℕ) ∧
       C.polyU n v = t ∧ ∀ i, |((T v i : ℤ) : ℝ)| ≤ ηT)
     (cX : ℝ) (hX : ((classBox n C.N q1 C.mN ρ ρN Uo).card : ℝ) ≤ cX) :
@@ -150,7 +150,7 @@ theorem decouple_slice [NeZero C.N] (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1
   have hGw : ∀ u ∈ S, C.GLap (c0 + T u) = w u := by
     intro u hu
     unfold GLap
-    rw [if_pos ((hmemS u).1 hu).2]
+    rw [ite_eq_left ((hmemS u).1 hu).2]
   have hZ : C.Z0 Sl = ∑ u ∈ S, w u := by
     rw [hSl, Z0, Finset.sum_image fun a _ b _ h => hinj h]
     exact Finset.sum_congr rfl hGw

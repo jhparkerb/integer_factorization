@@ -324,7 +324,7 @@ theorem fiber_eps_le {a η W : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (0.8 * Lambd
 /-- `4 n η ≤ 2 U_out + 1` and `η ≤ U_out`. -/
 theorem fiber_count_ok {s W Uo η n : ℝ} (hs : exp (-(0.8 * Lambda23 (P.N : ℝ))) ≤ s)
     (hW : exp (7.99 * Lambda23 (P.N : ℝ)) ≤ W) (hUo : 2 * W * s ≤ Uo) (hn : n ≤ (P.d : ℝ) + 1)
-    (hn0 : 0 ≤ n) (hη0 : 0 ≤ η) (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) :
+    (_hn0 : 0 ≤ n) (hη0 : 0 ≤ η) (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) :
     4 * n * η ≤ 2 * Uo + 1 ∧ η ≤ Uo := by
   obtain ⟨hX0, -⟩ := X_facts hP hL
   have hD := d_succ_le_exp hP hL
@@ -371,11 +371,11 @@ theorem fiber_pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (
     _ = 2 * A ^ n := mul_comm _ _
 
 /-- The final algebra of (b). -/
-theorem fiber_decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
+theorem fiber_decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (_hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
     (hL : 0 < L) (hL1 : L ≤ 1) (hZ : 0 ≤ Z) (hZX : 0 ≤ ZX)
     (hU : ZX ≤ E * Z / N + a * (2 * Xo / N))
     (hLo : Z ≤ N * E * ZX + a * Xo) (haX : a * Xo ≤ δ * L * Z) (hδ : δ ≤ 1 / 8)
-    (hδ0 : 0 ≤ δ) : |ZX - Z / N| ≤ L * Z / N := by
+    (_hδ0 : 0 ≤ δ) : |ZX - Z / N| ≤ L * Z / N := by
   have hLZ : 0 ≤ L * Z := mul_nonneg hL.le hZ
   have hδLZ : δ * L * Z ≤ L * Z / 8 := by nlinarith only [hδ, hLZ]
   have hQ : N * ZX ≤ E * Z + 2 * (a * Xo) := by

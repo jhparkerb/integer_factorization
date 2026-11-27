@@ -381,9 +381,9 @@ lemma lintegral_S (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 
         (Icc (-(W : ℝ)) W).indicator (fun x => f x * ENNReal.ofReal (1 / (2 * W))) x := by
       intro x
       by_cases hx : x ∈ Icc (-(W : ℝ)) W
-      · rw [Set.indicator_of_mem hx]; simp only [dens]; rw [if_pos (abs_le.2 hx)]
+      · rw [Set.indicator_of_mem hx]; simp only [dens]; rw [ite_eq_left (abs_le.2 hx)]
       · rw [Set.indicator_of_notMem hx]; simp only [dens]
-        rw [if_neg (fun h => hx (abs_le.1 h))]; simp
+        rw [ite_eq_right (fun h => hx (abs_le.1 h))]; simp
     simp_rw [hind]
     rw [lintegral_indicator measurableSet_Icc, lintegral_mul_const _ hf, mul_comm, mul_assoc,
       ← ENNReal.ofReal_mul (by positivity)]
@@ -458,7 +458,7 @@ lemma density_set (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 
   have hset : {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧ S u ∈ s} =
       (Set.univ.pi fun _ => Icc (-(W : ℝ)) W) ∩ S ⁻¹' s := by
     ext u
-    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_univ_pi, Set.mem_preimage]
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_univ_pi, Set.mem_preimage]
   have hvol : volume {u : Fin (k + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W : ℝ)) W) ∧ S u ∈ s} =
       boxMeasure W k (S ⁻¹' s) := by
     rw [hset, boxMeasure, ← Measure.restrict_pi_pi, Measure.restrict_apply (hSm hs),
@@ -549,12 +549,12 @@ lemma ap_sum (a c z : ℤ) (W : ℕ) (ha : a ≠ 0) (hac : IsCoprime c a) (hW : 
     · rintro ⟨⟨h1, h2⟩, ⟨m, hm⟩⟩
       have hm0 : 0 ≤ m := by
         by_contra hneg
-        push_neg at hneg
+        push Not at hneg
         have : A * m ≤ -A := by nlinarith
         linarith
       have hmq : m ≤ q := by
         by_contra hgt
-        push_neg at hgt
+        push Not at hgt
         have : A * (q + 1) ≤ A * m := mul_le_mul_of_nonneg_left (by linarith) hA0.le
         linarith
       refine ⟨m.toNat, by omega, ?_⟩
@@ -799,10 +799,10 @@ lemma pmf_succ (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (z : ℤ) :
         · intro h; apply mul_left_cancel₀ ha; linarith
         · intro h; rw [h]; linarith
       by_cases h : S a b k v = s
-      · rw [if_pos (e.2 h), if_pos h]; simp
-      · rw [if_neg (fun h' => h (e.1 h')), if_neg h]; simp
+      · rw [ite_eq_left (e.2 h), ite_eq_left h]; simp
+      · rw [ite_eq_right (fun h' => h (e.1 h')), ite_eq_right h]; simp
     · refine sum_eq_zero fun v _ => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h; exact hd ⟨S a b k v, by linarith⟩
   unfold pmf
   have hL : ((((box W (k + 1)).filter (fun w => S a b (k + 1) w = z)).card : ℕ) : ℝ) =
@@ -831,7 +831,7 @@ lemma Ef_eq (a b : ℤ) (W n : ℕ) (f : ℤ → ℝ) :
 
 /-- The numerics of one induction step of "Second" (PDF p. 52). -/
 lemma step_numeric (W C P M Gb ε Gs Es I : ℝ) (hC : 1 ≤ C) (hWC : 4 * C ≤ W) (hP : 0 < P)
-    (hM0 : 0 ≤ M) (hM : M * C ≤ 2 * W + C) (hε : 0 ≤ ε) (hGb : Gb = 1 / (2 * W * P))
+    (_hM0 : 0 ≤ M) (hM : M * C ≤ 2 * W + C) (hε : 0 ≤ ε) (hGb : Gb = 1 / (2 * W * P))
     (hGs0 : 0 ≤ Gs) (hGs : Gs ≤ M * Gb) (hEs : |Es| ≤ M * (ε / (W * P)))
     (hR : |I - C * Gs| ≤ 5 * C * Gb) :
     |(Gs + Es) / (2 * W + 1) - 1 / (2 * W * C) * I| ≤
@@ -894,7 +894,7 @@ lemma step_numeric (W C P M Gb ε Gs Es I : ℝ) (hC : 1 ≤ C) (hWC : 4 * C ≤
   linarith
 
 /-- The induction of "Second" (PDF pp. 51–52). -/
-lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b| ≤ |a|)
+lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (_hba : |b| ≤ |a|)
     (hab : IsCoprime a b) (hW : 4 * |a| ≤ W) (k : ℕ) (z : ℤ) :
     |pmf a b W k z - dens a b W k z| ≤ eps |(a : ℝ)| W k / (W * |(a : ℝ)| ^ k) := by
   have hA : (0 : ℝ) < |(a : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 ha)
@@ -913,13 +913,13 @@ lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b
     have hz : |(z : ℝ)| ≤ W ↔ |z| ≤ (W : ℤ) := by
       rw [← Int.cast_abs, ← Int.cast_natCast, Int.cast_le]
     by_cases h1 : |z| ≤ (W : ℤ)
-    · rw [if_pos h1, if_pos (hz.2 h1)]
+    · rw [ite_eq_left h1, ite_eq_left (hz.2 h1)]
       have e : 1 / (2 * (W : ℝ) + 1) - 1 / (2 * W) = -(1 / (2 * W * (2 * W + 1))) := by
         field_simp; ring
       rw [e, abs_neg, abs_of_nonneg (by positivity), div_div]
       apply one_div_le_one_div_of_le (by positivity)
       nlinarith
-    · rw [if_neg h1, if_neg (fun h => h1 (hz.1 h))]
+    · rw [ite_eq_right h1, ite_eq_right (fun h => h1 (hz.1 h))]
       simp only [sub_self, abs_zero]; positivity
   | succ k ih =>
     have hcop : IsCoprime ((-b) ^ (k + 1)) a := hab.symm.neg_left.pow_left
@@ -1273,7 +1273,7 @@ theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W�
     rw [← hmp.measure_preimage_equiv]
     congr 1
     ext u
-    simp only [Set.mem_preimage, Set.mem_setOf_eq, hφ, hsumR u]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, hφ, hsumR u]
     constructor
     · rintro ⟨h1, h2⟩
       exact ⟨fun i => by simpa using h1 (Fin.rev i), h2⟩

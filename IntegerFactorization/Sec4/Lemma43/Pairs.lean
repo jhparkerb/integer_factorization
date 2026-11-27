@@ -358,7 +358,7 @@ theorem pair_shift (S Slow Shigh Elow Ehigh : Finset (ℤ × ℤ)) (v : ℤ × �
     (hS : S ⊆ Slow ∪ Shigh)
     (hlow : ∀ g ∈ Slow, ∀ t : ℕ, t < T → g + t • v ∈ Elow)
     (hhigh : ∀ g ∈ Shigh, ∀ t : ℕ, t < T → g - t • v ∈ Ehigh)
-    (C ν : ℝ) (hC : 0 ≤ C) (hν : 0 ≤ ν)
+    (C ν : ℝ) (_hC : 0 ≤ C) (_hν : 0 ≤ ν)
     (hAPlow : ∀ h ∈ Elow, ρ h ≠ 0 → ∑ t ∈ Finset.range T, f (h - t • v) ≤ C * T * ν)
     (hAPhigh : ∀ h ∈ Ehigh, ρ h ≠ 0 → ∑ t ∈ Finset.range T, f (h + t • v) ≤ C * T * ν) :
     ∑ g ∈ S, ρ g * f g ≤ C * ν * (∑ h ∈ Elow, ρ h + ∑ h ∈ Ehigh, ρ h) := by
@@ -423,8 +423,8 @@ theorem Rho_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (g : ℕ × ℕ) 
 theorem Yab_le_Rho (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (g : ℕ × ℕ) : P.Yab q s w g ≤ P.Rho q s w g := by
   unfold Yab Rho
   by_cases h : ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1
-  · rw [if_pos h, if_pos h.2]
-  · rw [if_neg h]
+  · rw [ite_eq_left h, ite_eq_left h.2]
+  · rw [ite_eq_right h]
     exact P.Rho_nonneg q s w g |> fun h0 => by unfold Rho at h0; exact h0
 
 end Params
@@ -471,8 +471,8 @@ theorem Params.Rho_eq_Yab {P : Params} {q : ℕ} (hqp : q.Prime) (s : ℕ × ℕ
         rcases hqz.dvd_or_dvd h2 with h4 | h4
         · exact hb h4
         · exact hg0 (Int.natCast_dvd_natCast.1 h4)
-    rw [if_pos h, if_pos ⟨hc, h⟩]
-  · rw [if_neg h, if_neg (fun h' => h h'.2)]
+    rw [ite_eq_left h, ite_eq_left ⟨hc, h⟩]
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h h'.2)]
 
 open Classical in
 /-- Generic trivial column bound: a function `≤ 1` supported on the valid
@@ -1333,7 +1333,7 @@ theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (fun g1 => (Params.Yab_mem hP hL hs hw (g0, g1)).1) ?_
   intro g1 hn
   unfold Params.Yab
-  rw [if_neg]
+  rw [ite_eq_right]
   intro h
   exact hn h.2
 
@@ -1382,7 +1382,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     refine Finset.sum_subset (Finset.filter_subset _ _) ?_
     intro g1 hg1 hn
     unfold Params.Yab
-    rw [if_neg]
+    rw [ite_eq_right]
     intro h
     exact hn (Finset.mem_filter.2 ⟨hg1, h.2⟩)
   set W := (Finset.range (2 * R + 1)).image (fun k => c + q * k) with hW
@@ -1554,10 +1554,10 @@ theorem bdry_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     intro g0 hg0
     have hg0A : g0 ∈ A := (Finset.mem_filter.1 hg0).1
     by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
+    · rw [ite_eq_left h, add_zero]
       obtain ⟨hq', hgcd⟩ := hA'good g0 h
       exact hcol q s hs w hw g0 hg0A hq' hgcd
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       have h1 := htriv q s hs w hw g0 hg0A
       have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
       linarith
@@ -1573,8 +1573,8 @@ theorem bdry_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
       _ = ∑ g0 ∈ A \ A', (if g0 ∈ A' then 0 else 2 * K / q) +
           ∑ g0 ∈ A', (if g0 ∈ A' then 0 else 2 * K / q) := (Finset.sum_sdiff hA'sub).symm
       _ = ((A \ A').card : ℝ) * (2 * K / q) := by
-          rw [Finset.sum_eq_zero (fun x hx => if_pos hx), add_zero,
-            Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+          rw [Finset.sum_eq_zero (fun x hx => ite_eq_left hx), add_zero,
+            Finset.sum_congr rfl (fun x hx => ite_eq_right (Finset.mem_sdiff.1 hx).2),
             Finset.sum_const, nsmul_eq_mul]
   -- the bad `g₀`
   have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
@@ -1670,15 +1670,15 @@ theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
       (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
     intro g0 hg0A
     by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
+    · rw [ite_eq_left h, add_zero]
       obtain ⟨hq', hgcd⟩ := hA'good g0 h
       calc ∑ g1 ∈ B1, P.Rho q s w (g0, g1) = ∑ g1 ∈ B1, P.Yab q s w (g0, g1) :=
             Finset.sum_congr rfl fun g1 _ => Params.Rho_eq_Yab hqp s hb (g0, g1) hq'
         _ ≤ _ := hcol q s hs w hw g0 hg0A hq' hgcd
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       have h1 := col_trivial_gen hP hL hs hw g0 (fun g1 => P.Rho q s w (g0, g1))
         (fun g1 => Params.Rho_le_one hP hL hs hw _) (fun g1 => P.Rho_nonneg q s w _)
-        (fun g1 hn => by unfold Params.Rho; rw [if_neg hn])
+        (fun g1 hn => by unfold Params.Rho; rw [ite_eq_right hn])
       have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
       linarith
   rw [hsum]
@@ -1687,8 +1687,8 @@ theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
   have hite : ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) =
       ((A \ A').card : ℝ) * (2 * K / q) := by
     rw [← Finset.sum_sdiff hA'sub,
-      Finset.sum_eq_zero (s := A') (fun x hx => if_pos hx), add_zero,
-      Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+      Finset.sum_eq_zero (s := A') (fun x hx => ite_eq_left hx), add_zero,
+      Finset.sum_congr rfl (fun x hx => ite_eq_right (Finset.mem_sdiff.1 hx).2),
       Finset.sum_const, nsmul_eq_mul]
   rw [hite]
   have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
@@ -1739,7 +1739,7 @@ theorem block_lt_of_mem {s x : ℕ} (hx : x ∈ P.block s) : x < P.blockStart (s
   have hge : (s + 1) * (P.G + 1) ≤ k1 * P.nG := by rw [mul_comm k1]; omega
   have hxk : x - P.G < k1 := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have := Nat.mul_le_mul_right P.nG hc
     omega
   omega
