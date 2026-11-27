@@ -7,7 +7,7 @@ import IntegerFactorization.Prop22Box
 `{u : N q₁ ∣ ∑ uⱼ μʲ}` with `μ ≡ m (N)`, `μ ≡ ρ (q₁)`; it contains `q₁ Λ_n`, so the dual bound of
 Prop. 2.2(1) gives an LLL basis with `sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G`. Consequences:
 every residue class has a representative of that size (`short_rep_sub`), and box counts
-(`card_class_le`).
+(`card_classBox_le`).
 -/
 
 namespace IntegerFactorization
@@ -128,7 +128,7 @@ def classBox (n : ℕ) (N q1 m ρ tN : ℤ) (U : ℕ) : Finset (Fin n → ℤ) :
 
 /-- Upper bound for the number of points of a class of `Λ_n ∩ L_q` in the box `[−U, U]ⁿ`:
 `N q₁ · #classBox ≤ (2U + 2η)ⁿ`. -/
-theorem card_class_le (N G g₀ g₁ m ρ : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
+theorem card_classBox_le (N G g₀ g₁ m ρ : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
     (hcq : IsCoprime N (q1 : ℤ)) (tN : ℤ) (η : ℝ)

@@ -238,7 +238,7 @@ theorem Lam0_le : (P.Λ0 : ℝ) ≤ Lambda23 (P.N : ℝ) := by
 
 /-- The bound `n 2^{(n+1)/2} q₁ G ≤ L_N(2/3, 3.35)` (the radius of the fundamental parallelepiped
 of `Λ_{n,q}`). -/
-theorem eta_le
+theorem fiber_eta_le
     (hGq : (16 * ((P.d : ℝ) + 1) * ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤
       L23 P.N 3.01)
     {n q1 : ℕ} (hn : n ≤ P.d + 1) (hq : q1 ≤ P.Q0) :
@@ -277,7 +277,8 @@ theorem eta_le
 
 /-- `ε ≤ L_N(1/3,-5)/8` for the weight-variation exponent, and `T`-images of the short vectors
 stay `≤ W/16`. -/
-theorem eps_le {a η W : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (0.8 * Lambda23 (P.N : ℝ))) (hη0 : 0 ≤ η)
+theorem fiber_eps_le {a η W : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (0.8 * Lambda23 (P.N : ℝ)))
+    (hη0 : 0 ≤ η)
     (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) (hW : exp (7.99 * Lambda23 (P.N : ℝ)) ≤ W) :
     16 * (a * η) ≤ W ∧
       ((P.d : ℝ) + 1) * (a * η) * ((P.Λ0 : ℝ) / W) ≤ L13 P.N (-5) / 8 := by
@@ -321,7 +322,7 @@ theorem eps_le {a η W : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (0.8 * Lambda23 (P
     linarith [h1, h2, h3]
 
 /-- `4 n η ≤ 2 U_out + 1` and `η ≤ U_out`. -/
-theorem count_ok {s W Uo η n : ℝ} (hs : exp (-(0.8 * Lambda23 (P.N : ℝ))) ≤ s)
+theorem fiber_count_ok {s W Uo η n : ℝ} (hs : exp (-(0.8 * Lambda23 (P.N : ℝ))) ≤ s)
     (hW : exp (7.99 * Lambda23 (P.N : ℝ)) ≤ W) (hUo : 2 * W * s ≤ Uo) (hn : n ≤ (P.d : ℝ) + 1)
     (hn0 : 0 ≤ n) (hη0 : 0 ≤ η) (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) :
     4 * n * η ≤ 2 * Uo + 1 ∧ η ≤ Uo := by
@@ -349,7 +350,7 @@ theorem count_ok {s W Uo η n : ℝ} (hs : exp (-(0.8 * Lambda23 (P.N : ℝ))) �
 end Asymptotic
 
 /-- `(A + B)^n ≤ 2 A^n` once `2 n B ≤ A`. -/
-theorem pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (h : 2 * n * B ≤ A) :
+theorem fiber_pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (h : 2 * n * B ≤ A) :
     (A + B) ^ n ≤ 2 * A ^ n := by
   have h1 : (A + B) ^ n = A ^ n * (1 + B / A) ^ n := by
     rw [← mul_pow]; congr 1; field_simp
@@ -369,14 +370,14 @@ theorem pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (h : 2 
         refine mul_le_mul_of_nonneg_left (h2.trans (h3 ▸ h5)) (by positivity)
     _ = 2 * A ^ n := mul_comm _ _
 
-theorem exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
+theorem fiber_exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
   have := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
   refine this.trans ?_
   rw [div_le_iff₀ (by linarith)]
   nlinarith only [h0, h1]
 
 /-- The final algebra of (b). -/
-theorem decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
+theorem fiber_decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
     (hL : 0 < L) (hL1 : L ≤ 1) (hZ : 0 ≤ Z) (hZX : 0 ≤ ZX)
     (hU : ZX ≤ E * Z / N + a * (2 * Xo / N))
     (hLo : Z ≤ N * E * ZX + a * Xo) (haX : a * Xo ≤ δ * L * Z) (hδ : δ ≤ 1 / 8)

@@ -321,9 +321,9 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   set η : ℝ := (F.n : ℝ) * 2 ^ (((F.n : ℝ) + 1) / 2) * ((F.q1 : ℝ) * C.P.G) with hηdef
   have hnd : F.n ≤ C.P.d + 1 := by omega
   have hη_le : η ≤ exp (3.35 * Lambda23 (C.P.N : ℝ)) :=
-    eta_le hS hLarge hGq hnd F.q1_le
+    fiber_eta_le hS hLarge hGq hnd F.q1_le
   have hη0 : 0 ≤ η := by positivity
-  obtain ⟨h16, hε⟩ := eps_le hS hLarge (a := Pup) (η := η) hPpos.le hPupL hη0 hη_le hWL
+  obtain ⟨h16, hε⟩ := fiber_eps_le hS hLarge (a := Pup) (η := η) hPpos.le hPupL hη0 hη_le hWL
   have hPlowlow : exp (-(0.8 * Lambda23 (C.P.N : ℝ))) ≤ Plow := by
     have h1 : (1 : ℝ) ≤ Pup * Plow := by
       rw [has]; exact one_le_pow₀ (by norm_num)
@@ -338,7 +338,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
           mul_le_mul_of_nonneg_left (h1.trans h2) (exp_pos _).le
       _ = Plow := by rw [← mul_assoc, h3, one_mul]
   have hnR : (F.n : ℝ) ≤ (C.P.d : ℝ) + 1 := by exact_mod_cast hnd
-  obtain ⟨hcnt, hηU⟩ := count_ok hS hLarge (s := Plow) (W := (C.P.W : ℝ)) (Uo := (Uo : ℝ))
+  obtain ⟨hcnt, hηU⟩ := fiber_count_ok hS hLarge (s := Plow) (W := (C.P.W : ℝ)) (Uo := (Uo : ℝ))
     (η := η) (n := (F.n : ℝ)) hPlowlow hWL hUo' hnR (Nat.cast_nonneg _) hη0 hη_le
   -- the lattice facts
   have hGpos : 0 < C.P.G := by
@@ -400,7 +400,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     exact_mod_cast h6
   -- count of the class
   set Xo : ℝ := (2 * Uo + 1 : ℝ) ^ m * ((2 * Uo + 1 : ℝ) / F.q1 + 1) with hXo
-  have hcls := card_class_le (n := F.n) (C.N : ℤ) (C.P.G : ℤ) (C.g₀ : ℤ) (C.g₁ : ℤ) (C.mN : ℤ)
+  have hcls := card_classBox_le (n := F.n) (C.N : ℤ) (C.P.G : ℤ) (C.g₀ : ℤ) (C.g₁ : ℤ) (C.mN : ℤ)
     F.ρ F.q1 hq1 hn2 hGint hg0 hg1 hcopZ hmZ hbig hNZ hcq F.ρN η
     (by rw [hGcast]) Uo hηU
   have hpowm : (2 * (Uo : ℝ) + 1) ^ F.n = (2 * (Uo : ℝ) + 1) ^ m * (2 * Uo + 1) := by
@@ -412,7 +412,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     have h1 : (2 * (Uo : ℝ) + 2 * η) ^ F.n ≤ 2 * (2 * (Uo : ℝ) + 1) ^ F.n := by
       have hab : 2 * (Uo : ℝ) + 2 * η ≤ (2 * Uo + 1) + 2 * η := by linarith
       refine (pow_le_pow_left₀ (by positivity) hab F.n).trans ?_
-      refine pow_add_le_two hA hB ?_
+      refine fiber_pow_add_le_two hA hB ?_
       linarith only [hcnt]
     have hq1R : (0 : ℝ) < F.q1 := by exact_mod_cast hq1
     have hNR : (0 : ℝ) < C.N := by exact_mod_cast Nat.pos_of_ne_zero hN0
@@ -452,7 +452,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hε0 : 0 ≤ ε := by have := C.αLap_nonneg; positivity
   have hE1 : 1 ≤ exp ε := one_le_exp hε0
   have hE : exp ε ≤ 1 + L / 4 := by
-    have := exp_le_one_add_two hε0 (by linarith)
+    have := fiber_exp_le_one_add_two hε0 (by linarith)
     linarith
   set a := exp (-(15 * (C.P.Λ0 : ℝ) / 16)) with hadef
   set δ := exp (-(3 * (C.P.Λ0 : ℝ) / 16)) with hδdef
@@ -477,7 +477,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hZ : 0 ≤ C.Z0 (V.slice r w) := (mul_nonneg (exp_pos _).le hXi.le).trans hlow
   have hZX : 0 ≤ C.Z0 (V.slice r w ∩ C.LNBt) :=
     Finset.sum_nonneg fun c _ => C.GLap_nonneg c
-  exact decouple_alg hNR hE1 hE hLpos hL1 hZ hZX hU1 hLo1 haX hδ (exp_pos _).le
+  exact fiber_decouple_alg hNR hE1 hE hLpos hL1 hZ hZX hU1 hLo1 haX hδ (exp_pos _).le
 
 /-- **L4.2(3)(a)**, first part, for every initial segment of the evaluation points
 (PDF p. 31; the hypotheses of `EvalData.Hyp` are monotone in `R`). -/
