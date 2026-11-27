@@ -1061,7 +1061,92 @@ theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (h
 /-- Reversing `i ↔ n − i` swaps `(a, −b)` with `(−b, a)` (`paper.txt:4228`). -/
 theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W₀) :
     P24Body n a b W₀ := by
-  sorry
+  have hC : max |-b| |-a| = max |a| |b| := by rw [abs_neg, abs_neg, max_comm]
+  have hR : W₀ * ∑ i ∈ range (n + 1), (|-b| ^ i * |-a| ^ (n - i)).toNat =
+      W₀ * ∑ i ∈ range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat := by
+    rw [abs_neg, abs_neg]; congr 1
+    rw [← Finset.sum_range_reflect]
+    refine sum_congr rfl fun i hi => ?_
+    have hi' : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
+    rw [show n + 1 - 1 - i = n - i by omega, Nat.sub_sub_self hi', mul_comm]
+  have hcoef : ∀ i : Fin (n + 1), (-b) ^ (i : ℕ) * (-(-a)) ^ (n - (i : ℕ)) =
+      a ^ ((Fin.rev i : Fin (n + 1)) : ℕ) * (-b) ^ (n - ((Fin.rev i : Fin (n + 1)) : ℕ)) := by
+    intro i
+    have hi : (i : ℕ) ≤ n := Nat.lt_succ_iff.1 i.isLt
+    rw [Fin.val_rev, neg_neg, show n + 1 - ((i : ℕ) + 1) = n - i by omega,
+      Nat.sub_sub_self hi, mul_comm]
+  have hsumZ : ∀ w : Fin (n + 1) → ℤ, ∑ i, w i * ((-b) ^ (i : ℕ) * (-(-a)) ^ (n - (i : ℕ))) =
+      ∑ i, w (Fin.rev i) * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))) := by
+    intro w
+    exact Fintype.sum_equiv Fin.revPerm _ _ fun i => by
+      rw [Fin.revPerm_apply, Fin.rev_rev, hcoef]
+  have hsumR : ∀ u : Fin (n + 1) → ℝ,
+      ∑ i, u i * (((-b) ^ (i : ℕ) * (-(-a)) ^ (n - (i : ℕ)) : ℤ) : ℝ) =
+        ∑ i, u (Fin.rev i) * ((a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ)) : ℤ) : ℝ) := by
+    intro u
+    exact Fintype.sum_equiv Fin.revPerm _ _ fun i => by
+      rw [Fin.revPerm_apply, Fin.rev_rev, hcoef]
+  have hE : ∀ f : ℤ → ℝ,
+      (∑ w ∈ (Fintype.piFinset fun _ => Finset.Icc (-(W₀ : ℤ)) W₀ :
+          Finset (Fin (n + 1) → ℤ)), f (∑ i, w i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) =
+        ∑ w ∈ (Fintype.piFinset fun _ => Finset.Icc (-(W₀ : ℤ)) W₀ :
+          Finset (Fin (n + 1) → ℤ)), f (∑ i, w i * ((-b) ^ (i : ℕ) * (-(-a)) ^ (n - (i : ℕ)))) := by
+    intro f
+    refine Finset.sum_nbij' (fun w => w ∘ Fin.rev) (fun w => w ∘ Fin.rev) ?_ ?_ ?_ ?_ ?_
+    · intro w hw
+      simp only [Finset.mem_coe, Fintype.mem_piFinset] at hw ⊢
+      exact fun i => hw _
+    · intro w hw
+      simp only [Finset.mem_coe, Fintype.mem_piFinset] at hw ⊢
+      exact fun i => hw _
+    · intro w _; funext i; simp
+    · intro w _; funext i; simp
+    · intro w _
+      rw [hsumZ (w ∘ Fin.rev)]
+      simp only [Function.comp_apply, Fin.rev_rev]
+  have hvol : ∀ s : Set ℝ, volume {u : Fin (n + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W₀ : ℝ)) W₀) ∧
+        ∑ i, u i * ((a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ)) : ℤ) : ℝ) ∈ s} =
+      volume {u : Fin (n + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W₀ : ℝ)) W₀) ∧
+        ∑ i, u i * (((-b) ^ (i : ℕ) * (-(-a)) ^ (n - (i : ℕ)) : ℤ) : ℝ) ∈ s} := by
+    intro s
+    have hmp := volume_measurePreserving_piCongrLeft (fun _ : Fin (n + 1) => ℝ)
+      (Fin.revPerm : Equiv.Perm (Fin (n + 1)))
+    have hφ : ∀ (u : Fin (n + 1) → ℝ) (j : Fin (n + 1)),
+        MeasurableEquiv.piCongrLeft (fun _ : Fin (n + 1) => ℝ) Fin.revPerm u j = u (Fin.rev j) := by
+      intro u j
+      have := MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Fin (n + 1) => ℝ)
+        (Fin.revPerm : Equiv.Perm (Fin (n + 1))) u (Fin.rev j)
+      simpa using this
+    rw [← hmp.measure_preimage_equiv]
+    congr 1
+    ext u
+    simp only [Set.mem_preimage, Set.mem_setOf_eq, hφ, hsumR u]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨fun i => by simpa using h1 (Fin.rev i), h2⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨fun i => h1 _, h2⟩
+  unfold P24Body at h ⊢
+  obtain ⟨q, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
+  beta_reduce at h1 h8
+  intro C coef Rn box Ef
+  refine ⟨q, ?_, h2, h3, h4, ?_, h6, ?_, ?_, ?_, ?_⟩
+  · intro s hs
+    rw [← h1 s hs]
+    show (volume {u : Fin (n + 1) → ℝ | (∀ i, u i ∈ Set.Icc (-(W₀ : ℝ)) W₀) ∧
+        ∑ i, u i * ((a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ)) : ℤ) : ℝ) ∈ s}).toReal /
+          (2 * W₀ : ℝ) ^ (n + 1) = _
+    rw [hvol s]
+  · intro x hx
+    apply h5 x
+    rw [hR]; exact hx
+  · rw [hC] at h7; exact h7
+  · intro f hf
+    have := h8 f hf
+    rw [hR, hC, ← hE f] at this
+    exact this
+  · rw [hR, hC] at h9; exact h9
+  · rw [hC] at h10; exact h10
 
 end P24
 
