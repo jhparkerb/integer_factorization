@@ -580,10 +580,9 @@ theorem box_count_dvd {q rq : ℕ} (S : Finset (ℤ × ℤ)) (hS : S ⊆ P.latBo
     fun w hw => Bq_bounds_real (mem_latBoxPrim (hS hw)).1
   have hpos : ∀ w ∈ S, (0 : ℝ) < w.1 := fun w hw => by linarith [(hbd w hw).1]
   have hE2 : (0 : ℝ) < (P.Efun q : ℝ) ^ 2 := pow_pos hE 2
-  have key := sep_card_le S (fun w => (w.2 : ℝ) / w.1) (1 / 8) (5 / 24)
-    ((D : ℝ) / (P.Efun q : ℝ) ^ 2) (by norm_num) (div_pos hD' hE2) ?_ ?_
-  · calc (S.card : ℝ) ≤ 1 + 5 / 24 / ((D : ℝ) / (P.Efun q : ℝ) ^ 2) := key
-      _ = 1 + 5 / 24 * (P.Efun q : ℝ) ^ 2 / D := by rw [div_div_eq_mul_div]
+  refine le_trans (sep_card_le S (fun w => (w.2 : ℝ) / w.1) (1 / 8) (5 / 24)
+    ((D : ℝ) / (P.Efun q : ℝ) ^ 2) (by norm_num) (div_pos hD' hE2) ?_ ?_)
+    (le_of_eq (by rw [div_div_eq_mul_div]))
   · intro w hw
     obtain ⟨h1, h2, h3, h4⟩ := hbd w hw
     have ha := hpos w hw
@@ -628,15 +627,10 @@ theorem strip_count {q rq : ℕ} (hq : 0 < q) (S : Finset (ℤ × ℤ)) (hS : S 
     fun w hw => Bq_bounds_real (mem_latBoxPrim (hS hw)).1
   have hpos : ∀ w ∈ S, (0 : ℝ) < w.2 := fun w hw => by linarith [(hbd w hw).2.2.1]
   have hE2 : (0 : ℝ) < (P.Efun q : ℝ) ^ 2 := pow_pos hE 2
-  have key := sep_card_le S (fun w => (w.1 : ℝ) / w.2) (c - 8 * δ0 / (P.Efun q : ℝ))
+  refine le_trans (sep_card_le S (fun w => (w.1 : ℝ) / w.2) (c - 8 * δ0 / (P.Efun q : ℝ))
     (16 * δ0 / (P.Efun q : ℝ)) (16 * q / (P.Efun q : ℝ) ^ 2)
     (div_nonneg (mul_nonneg (by norm_num) hδ0) hE.le) (div_pos (mul_pos (by norm_num) hq') hE2)
-    ?_ ?_
-  · calc (S.card : ℝ) ≤ 1 + 16 * δ0 / (P.Efun q : ℝ) / (16 * q / (P.Efun q : ℝ) ^ 2) := key
-      _ = 1 + δ0 * (P.Efun q : ℝ) / q := by
-        have h1 : (P.Efun q : ℝ) ≠ 0 := hE.ne'
-        have h2 : (q : ℝ) ≠ 0 := hq'.ne'
-        first | (field_simp; done) | (field_simp; ring)
+    ?_ ?_) (le_of_eq ?_)
   · intro w hw
     obtain ⟨h1, h2, h3, h4⟩ := hbd w hw
     have hb := hpos w hw
@@ -673,6 +667,9 @@ theorem strip_count {q rq : ℕ} (hq : 0 < q) (S : Finset (ℤ × ℤ)) (hS : S 
           mul_le_mul_of_nonneg_left hmm (div_pos hq' hE2).le
       _ = q := div_mul_cancel₀ _ hE2.ne'
       _ ≤ _ := hc
+  · have h1 : (P.Efun q : ℝ) ≠ 0 := hE.ne'
+    have h2 : (q : ℝ) ≠ 0 := hq'.ne'
+    first | (field_simp; done) | (field_simp; ring)
 
 /-- Points `w₁` of the box with `|b₂a₁ − a₂b₁| < η` for a fixed `w₂`: at most `1 + 32η/(9q)`. -/
 theorem wedge_count {q rq : ℕ} (hq : 0 < q) (S : Finset (ℤ × ℤ)) (hS : S ⊆ P.latBoxPrim q rq)
@@ -696,16 +693,11 @@ theorem wedge_count {q rq : ℕ} (hq : 0 < q) (S : Finset (ℤ × ℤ)) (hS : S 
   have hpos : ∀ w ∈ insert w2 S, (0 : ℝ) < w.1 := fun w hw => by linarith [(hbd w hw).1]
   have hw2m : w2 ∈ insert w2 S := Finset.mem_insert_self _ _
   have ha2 := hpos w2 hw2m
-  have key := sep_card_le S (fun w => (w.2 : ℝ) / w.1)
+  refine le_trans (sep_card_le S (fun w => (w.2 : ℝ) / w.1)
     ((w2.2 : ℝ) / w2.1 - 16 * η / (9 * (P.Efun q : ℝ) ^ 2))
     (32 * η / (9 * (P.Efun q : ℝ) ^ 2)) ((q : ℝ) / (P.Efun q : ℝ) ^ 2)
-    (div_nonneg (mul_nonneg (by norm_num) hη) (by positivity)) (div_pos hq' hE2) ?_ ?_
-  · calc (S.card : ℝ) ≤ 1 + 32 * η / (9 * (P.Efun q : ℝ) ^ 2) / ((q : ℝ) / (P.Efun q : ℝ) ^ 2) :=
-        key
-      _ = 1 + 32 * η / (9 * q) := by
-        have h1 : (P.Efun q : ℝ) ≠ 0 := hE.ne'
-        have h2 : (q : ℝ) ≠ 0 := hq'.ne'
-        first | (field_simp; done) | (field_simp; ring)
+    (div_nonneg (mul_nonneg (by norm_num) hη) (by positivity)) (div_pos hq' hE2) ?_ ?_)
+    (le_of_eq ?_)
   · intro w hw
     obtain ⟨h1, h2, h3, h4⟩ := hbd w (Finset.mem_insert_of_mem hw)
     obtain ⟨g1, g2, g3, g4⟩ := hbd w2 hw2m
@@ -752,6 +744,9 @@ theorem wedge_count {q rq : ℕ} (hq : 0 < q) (S : Finset (ℤ × ℤ)) (hS : S 
           mul_le_mul_of_nonneg_left hmm (div_pos hq' hE2).le
       _ = q := div_mul_cancel₀ _ hE2.ne'
       _ ≤ _ := hc
+  · have h1 : (P.Efun q : ℝ) ≠ 0 := hE.ne'
+    have h2 : (q : ℝ) ≠ 0 := hq'.ne'
+    first | (field_simp; done) | (field_simp; ring)
 
 end Params
 /-! ### Numerical inputs for the point-deletion steps -/
@@ -1051,13 +1046,164 @@ theorem condIII_fail_card_le : EvParams fun P =>
           5 / 4 * ((P.Efun D.q : ℝ) ^ 2 / D.q) / Real.sqrt P.K0 := by
   sorry
 
+theorem Params.L2h_sq_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (999 / 1000) * log (log (P.N : ℝ)) ^ 2 ≤ (P.L2h : ℝ) ^ 2 ∧
+      (P.L2h : ℝ) ^ 2 ≤ (1001 / 1000) * log (log (P.N : ℝ)) ^ 2 := by
+  have hx := hL.loglog
+  have herr := abs_le.1 hP.L2h_err
+  have hε : (2 : ℝ)⁻¹ ^ 25 ≤ 1 / 10 ^ 7 := by norm_num
+  have hy1 : log (log (P.N : ℝ)) - 1 / 10 ^ 7 ≤ (P.L2h : ℝ) := by linarith [herr.1]
+  have hy2 : (P.L2h : ℝ) ≤ log (log (P.N : ℝ)) + 1 / 10 ^ 7 := by linarith [herr.2]
+  have h0 : 0 ≤ log (log (P.N : ℝ)) - 1 / 10 ^ 7 := by linarith
+  have h0' : 0 ≤ (P.L2h : ℝ) := by linarith
+  constructor
+  · have := pow_le_pow_left₀ h0 hy1 2
+    nlinarith
+  · have := pow_le_pow_left₀ h0' hy2 2
+    nlinarith
+
+theorem Params.K0_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    exp (159 * log (log (P.N : ℝ)) ^ 2) / 4 ≤ P.K0 ∧
+      (P.K0 : ℝ) ≤ exp (161 * log (log (P.N : ℝ)) ^ 2) := by
+  obtain ⟨hlo, hhi⟩ := Params.expWin_bounds hP.K0_win
+  obtain ⟨hs1, hs2⟩ := Params.L2h_sq_bounds hP hL
+  have hx := hL.loglog
+  have hx2 : (105 : ℝ) ^ 2 ≤ log (log (P.N : ℝ)) ^ 2 := pow_le_pow_left₀ (by norm_num) hx 2
+  set x2 := log (log (P.N : ℝ)) ^ 2 with hx2def
+  have hb : 4 ≤ exp ((84 / 100) * x2) := by
+    nlinarith [add_one_le_exp ((84 / 100) * x2)]
+  have e1 : exp (159 * x2) * exp ((84 / 100) * x2) = exp ((15984 / 100) * x2) := by
+    rw [← exp_add]; congr 1; ring
+  have e2 : exp ((16016 / 100) * x2) * exp ((84 / 100) * x2) = exp (161 * x2) := by
+    rw [← exp_add]; congr 1; ring
+  have m1 : exp ((15984 / 100) * x2) ≤ exp (160 * (P.L2h : ℝ) ^ 2) :=
+    exp_le_exp.2 (by linarith)
+  have m2 : exp (160 * (P.L2h : ℝ) ^ 2) ≤ exp ((16016 / 100) * x2) :=
+    exp_le_exp.2 (by linarith)
+  have p1 : 1 ≤ exp (159 * x2) := one_le_exp (by linarith)
+  have p2 : 1 ≤ exp ((16016 / 100) * x2) := one_le_exp (by linarith)
+  constructor
+  · nlinarith [mul_le_mul_of_nonneg_left hb (exp_pos (159 * x2)).le]
+  · nlinarith [mul_le_mul_of_nonneg_left hb (exp_pos ((16016 / 100) * x2)).le]
+
+theorem Params.H0_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.H0 : ℝ) ≤ 625 * L13 P.N 2.1 ^ 2 := by
+  have hH := (Params.expWin_bounds hP.H0_win).2
+  have hΛh := abs_le.1 hP.Λ13h_near
+  have hsq : L13 P.N 2.1 ^ 2 = exp (21 / 5 * Lambda13 (P.N : ℝ)) := by
+    unfold L13; rw [← exp_nat_mul]; congr 1; push_cast; linarith
+  have he5 : exp (21 / 5 : ℝ) ≤ 150 := by
+    have h5 : exp (21 / 5 : ℝ) ≤ exp 5 := exp_le_exp.2 (by norm_num)
+    have h6 : exp (5 : ℝ) = exp 1 ^ 5 := by rw [← exp_nat_mul]; norm_num
+    have h7 : exp (1 : ℝ) ^ 5 ≤ (2.7182818286 : ℝ) ^ 5 :=
+      pow_le_pow_left₀ (exp_pos 1).le exp_one_lt_d9.le 5
+    have h8 : (2.7182818286 : ℝ) ^ 5 ≤ 150 := by norm_num
+    linarith
+  have h1 : exp (21 / 5 * (P.Λ13h : ℝ)) ≤
+      exp (21 / 5 : ℝ) * exp (21 / 5 * Lambda13 (P.N : ℝ)) := by
+    rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+  have h2 : 1 ≤ exp (21 / 5 * Lambda13 (P.N : ℝ)) := one_le_exp (by linarith [hL.lam])
+  have h3 := mul_le_mul_of_nonneg_right he5 (exp_pos (21 / 5 * Lambda13 (P.N : ℝ))).le
+  rw [hsq]; nlinarith
+
+/-- Pure real core of step (iii′). -/
+theorem stepIII_real {r u A Q K H S T : ℝ} (hu : 0 < u) (hr : 0 ≤ r) (hA : 0 ≤ A) (hQ0 : 0 ≤ Q)
+    (hQ : Q ≤ 110 * A) (hS : 275 * r * u ≤ S) (hSK : S ≤ Real.sqrt K) (hs : 0 < Real.sqrt K)
+    (hT : Real.sqrt (K * H) ≤ T) (hAT : 6 * r * u * T ≤ A) :
+    r * (3 * Real.sqrt (K * H) + 5 / 4 * Q / Real.sqrt K) ≤ u⁻¹ * A := by
+  rw [← div_eq_inv_mul, le_div_iff₀ hu]
+  have hru : 0 ≤ r * u := mul_nonneg hr hu.le
+  have h1 : 3 * (r * u) * Real.sqrt (K * H) ≤ 3 * (r * u) * T :=
+    mul_le_mul_of_nonneg_left hT (mul_nonneg (by norm_num) hru)
+  have hρ : r * u / Real.sqrt K ≤ 1 / 275 := by
+    rw [div_le_iff₀ hs]; linarith
+  have hρ0 : 0 ≤ r * u / Real.sqrt K := div_nonneg hru hs.le
+  have h2 : r * u * (5 / 4 * Q / Real.sqrt K) = 5 / 4 * (r * u / Real.sqrt K) * Q := by ring
+  have h3 : 5 / 4 * (r * u / Real.sqrt K) * Q ≤ 5 / 4 * (1 / 275) * (110 * A) := by
+    have := mul_le_mul hρ hQ hQ0 (by norm_num : (0 : ℝ) ≤ 1 / 275)
+    nlinarith
+  nlinarith
+
 /-- Numerics of step (iii′): `r (3 √(K₀H₀) + (5/4) Q/√K₀) ≤ e^{−78(ln ln N)²}|A₀|` when
-`Q = E_q²/q ≤ 110|A₀|` and `|A₀| ≥ L_N(1/3,3.99)`. -/
+`0 ≤ Q ≤ 110|A₀|` and `|A₀| ≥ L_N(1/3,3.99)`. -/
 theorem Params.stepIII_numeric : EvParams fun P => ∀ r : ℕ, r ≤ (P.J + 1) / 2 →
-    ∀ A Q : ℝ, L13 P.N 3.99 ≤ A → Q ≤ 110 * A →
+    ∀ A Q : ℝ, L13 P.N 3.99 ≤ A → 0 ≤ Q → Q ≤ 110 * A →
       (r : ℝ) * (3 * Real.sqrt ((P.K0 : ℝ) * P.H0) + 5 / 4 * Q / Real.sqrt P.K0) ≤
         exp (-78 * P.llN ^ 2) * A := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN,
+    eventually_exp_loglog_sq_le_L13 159 (δ := 1.8) (by norm_num),
+    eventually_L13_mono (show (1.8 + 2.1 : ℝ) ≤ 3.99 by norm_num)]
+    with N hL h159 hmono P hPN hP
+  subst hPN
+  intro r hr A Q hA hQ0 hQ
+  have hx := hL.loglog
+  have hJ := Params.J_le hP hL
+  have hrx : (r : ℝ) ≤ log (log (P.N : ℝ)) := by
+    have h1 : 2 * r ≤ P.J + 1 := by omega
+    have h1' : (2 * r : ℝ) ≤ P.J + 1 := by exact_mod_cast h1
+    linarith
+  have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg _
+  obtain ⟨hK0lo, hK0hi⟩ := Params.K0_bounds hP hL
+  have hH0 := Params.H0_le hP hL
+  have h8 := eight_thousand_le_exp hx
+  have hL15 : 0 < L13 P.N 3.99 := exp_pos _
+  have hA0 : 0 ≤ A := by linarith
+  unfold Params.llN
+  set x := log (log (P.N : ℝ)) with hxdef
+  have hx2 : (0 : ℝ) ≤ x ^ 2 := sq_nonneg x
+  have hu : 0 < exp (78 * x ^ 2) := exp_pos _
+  -- `275 r u ≤ S`
+  have hexp15 : 550 * (r : ℝ) ≤ exp ((3 / 2) * x ^ 2) := by
+    have h1 : exp ((1 / 2) * x ^ 2) ≤ exp ((3 / 2) * x ^ 2) := exp_le_exp.2 (by linarith)
+    linarith
+  have hS : 275 * (r : ℝ) * exp (78 * x ^ 2) ≤ exp ((159 / 2) * x ^ 2) / 2 := by
+    have h1 := mul_le_mul_of_nonneg_right hexp15 hu.le
+    have e : exp ((3 / 2) * x ^ 2) * exp (78 * x ^ 2) = exp ((159 / 2) * x ^ 2) := by
+      rw [← exp_add]; congr 1; ring
+    rw [e] at h1
+    linarith
+  -- `S ≤ √K₀`
+  have hSpos : 0 < exp ((159 / 2) * x ^ 2) / 2 := by positivity
+  have hS2 : (exp ((159 / 2) * x ^ 2) / 2) ^ 2 = exp (159 * x ^ 2) / 4 := by
+    have e : exp ((159 / 2) * x ^ 2) ^ 2 = exp (159 * x ^ 2) := by
+      rw [← exp_nat_mul]; congr 1; push_cast; ring
+    rw [div_pow, e]; norm_num
+  have hSK : exp ((159 / 2) * x ^ 2) / 2 ≤ Real.sqrt (P.K0 : ℝ) := by
+    have := Real.sqrt_le_sqrt (show (exp ((159 / 2) * x ^ 2) / 2) ^ 2 ≤ (P.K0 : ℝ) by
+      rw [hS2]; exact hK0lo)
+    rwa [Real.sqrt_sq hSpos.le] at this
+  have hs : 0 < Real.sqrt (P.K0 : ℝ) := lt_of_lt_of_le hSpos hSK
+  -- `√(K₀H₀) ≤ T`
+  have hLpos : 0 < L13 P.N 2.1 := exp_pos _
+  have hT : Real.sqrt ((P.K0 : ℝ) * P.H0) ≤ exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1) := by
+    refine Real.sqrt_le_iff.2 ⟨mul_nonneg (exp_pos _).le (mul_nonneg (by norm_num) hLpos.le), ?_⟩
+    have e : exp ((161 / 2) * x ^ 2) ^ 2 = exp (161 * x ^ 2) := by
+      rw [← exp_nat_mul]; congr 1; push_cast; ring
+    have hK : (P.K0 : ℝ) ≤ exp ((161 / 2) * x ^ 2) ^ 2 := by rw [e]; exact hK0hi
+    have hH : (P.H0 : ℝ) ≤ (25 * L13 P.N 2.1) ^ 2 := by
+      calc (P.H0 : ℝ) ≤ 625 * L13 P.N 2.1 ^ 2 := hH0
+        _ = (25 * L13 P.N 2.1) ^ 2 := by ring
+    calc (P.K0 : ℝ) * P.H0 ≤ exp ((161 / 2) * x ^ 2) ^ 2 * (25 * L13 P.N 2.1) ^ 2 :=
+          mul_le_mul hK hH (Nat.cast_nonneg _) (sq_nonneg _)
+      _ = (exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1)) ^ 2 := by ring
+  -- `6 r u T ≤ A`
+  have hexp1 : 150 * (r : ℝ) ≤ exp ((1 / 2) * x ^ 2) := by linarith
+  have hAT : 6 * (r : ℝ) * exp (78 * x ^ 2) * (exp ((161 / 2) * x ^ 2) * (25 * L13 P.N 2.1)) ≤ A := by
+    have hE : 0 ≤ exp (78 * x ^ 2) * exp ((161 / 2) * x ^ 2) := by positivity
+    have e : exp ((1 / 2) * x ^ 2) * (exp (78 * x ^ 2) * exp ((161 / 2) * x ^ 2)) =
+        exp (159 * x ^ 2) := by
+      rw [← exp_add, ← exp_add]; congr 1; ring
+    have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hexp1 hE) hLpos.le
+    have h2 : exp (159 * x ^ 2) * L13 P.N 2.1 ≤ L13 P.N 1.8 * L13 P.N 2.1 :=
+      mul_le_mul_of_nonneg_right h159 hLpos.le
+    have h3 : L13 P.N 1.8 * L13 P.N 2.1 = L13 P.N (1.8 + 2.1) := L13_mul _ _ _
+    rw [e] at h1
+    nlinarith [h1, h2, h3, hmono, hA]
+  have hexpn : exp (-78 * x ^ 2) = (exp (78 * x ^ 2))⁻¹ := by
+    rw [← exp_neg]; congr 1; ring
+  rw [hexpn]
+  exact stepIII_real hu hr0 hA0 hQ0 hQ hS hSK hs hT hAT
 
 open Classical in
 /-- **L3.6(4) step (iii′)**. -/
@@ -1075,7 +1221,7 @@ theorem lemma_3_6_4_step_iii_proof : EvParams fun P => ∀ g₀ g₁ D, P.Ancest
   have hq' : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
   have hQ := Eq_div_q_le hq' hAE
   have hcnt := card_filter_exists_le (P.latBoxPrim D.q D.rq) D.r (fun t w => ¬ P.CondIII D t w) _ hc'
-  exact hcnt.trans (hnum D.r hrJ _ _ hA0' hQ)
+  exact hcnt.trans (hnum D.r hrJ _ _ hA0' (by positivity) hQ)
 
 open Classical in
 /-- **L3.6(4) step (ii), one index `t`** (`paper.txt:2166–2195`): for `Y ∈ {y*_t, R_anc}`,
