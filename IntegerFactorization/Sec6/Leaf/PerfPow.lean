@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import IntegerFactorization.Sec6.Leaf.Regs
 
 /-!
@@ -893,6 +894,164 @@ theorem Cs_four_pow (bb : ℕ) : Cs 12 2 (4 ^ (bb + 1)) ≤ 10 ^ 8 * (bb + 1) ^ 
 
 theorem Fb_four_pow (bb : ℕ) : Fb 12 2 (4 ^ (bb + 1)) = 32 * bb + 64 := by
   unfold Fb; rw [size_four_pow]; ring
+
+theorem halts_of_runFr {p : Prog} {fr : Frame} {ω : ℕ → Bool} {r : Result}
+    (h : p.runFr fr ω = some r) : p.HaltsFr fr ω := by
+  by_contra hh
+  simp [Prog.runFr, hh] at h
+
+theorem prog_halts (x : List ℤ) (ω : ℕ → Bool) : prog.HaltsFr ⟨x, []⟩ ω := by
+  have hxZ : ∀ z ∈ x, |z| ≤ ((4 ^ (Nat.size (x.getD 0 0).toNat + 1) +
+      (x.map Int.natAbs).sum : ℕ) : ℤ) := by
+    intro z hz
+    have h1 : z.natAbs ≤ (x.map Int.natAbs).sum :=
+      List.le_sum_of_mem (List.mem_map.2 ⟨z, hz, rfl⟩)
+    have h2 : |z| = (z.natAbs : ℤ) := Int.abs_eq_natAbs z
+    have h1' : (z.natAbs : ℤ) ≤ (((x.map Int.natAbs).sum : ℕ) : ℤ) := by exact_mod_cast h1
+    rw [h2, Nat.cast_add]
+    have := Int.natCast_nonneg (4 ^ (Nat.size (x.getD 0 0).toNat + 1))
+    linarith
+  have hspec := main_spec (procs := prog.procs) x (N := max 12 x.length)
+    (Z := 4 ^ (Nat.size (x.getD 0 0).toNat + 1) + (x.map Int.natAbs).sum) rfl hxZ
+    (Nat.le_add_right _ _) rfl
+  obtain ⟨r, hr, -⟩ := LG.spec_runFr (p := prog) (P := fun fr => fr = ⟨x, []⟩) hspec rfl ω
+  exact halts_of_runFr hr
+
+/-- From the invariant to the statement of `perfPow_spec`. -/
+theorem ainv_final {n bb : ℕ} (hn : 2 ≤ n) (hnb : n < 2 ^ bb) {A : List ℤ}
+    (h : Ainv (n : ℤ) n (bb + 2) A) :
+    ∃ m k : ℕ, m ^ k = n ∧ (∀ a b : ℕ, 2 ≤ b → a ^ b ≠ m) ∧ A = [(m : ℤ), (k : ℤ)] := by
+  obtain ⟨m, kk, hA, hkk, hm⟩ := h
+  obtain ⟨hm0, hmk, hmax⟩ := hm (by omega)
+  obtain ⟨mm, rfl⟩ := Int.eq_ofNat_of_zero_le hm0
+  have hmk' : mm ^ kk = n := by exact_mod_cast hmk
+  refine ⟨mm, kk, hmk', ?_, by simpa using hA⟩
+  intro a b hb hab
+  have hmm2 : 2 ≤ mm := by
+    by_contra hlt
+    have : mm ≤ 1 := by omega
+    have := Nat.pow_le_pow_left this kk
+    rw [one_pow] at this
+    omega
+  have ha2 : 2 ≤ a := by
+    by_contra hlt
+    have : a ≤ 1 := by omega
+    have := Nat.pow_le_pow_left this b
+    rw [one_pow] at this
+    have : 1 ≤ b := by omega
+    have : a ^ b ≤ 1 := by
+      rcases Nat.lt_or_ge a 1 with h0 | h0
+      · have : a = 0 := by omega
+        subst this; simp; omega
+      · have : a = 1 := by omega
+        subst this; simp
+    omega
+  have hakb : a ^ (b * kk) = n := by rw [pow_mul, hab, hmk']
+  have hlt : b * kk < bb + 2 := by
+    by_contra hge
+    have h1 : 2 ^ (b * kk) ≤ a ^ (b * kk) := Nat.pow_le_pow_left ha2 _
+    have h2 : 2 ^ bb ≤ 2 ^ (b * kk) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have := hmax (b * kk) a (by nlinarith) hlt hakb
+  nlinarith
+
+theorem size_facts {n : ℕ} (hn : 2 ≤ n) :
+    ((Nat.size n : ℕ) : ℝ) ≤ Real.logb 2 n + 1 ∧ 1 ≤ Real.logb 2 n := by
+  have hb : 2 ≤ Nat.size n := by
+    have : 1 < Nat.size n := Nat.lt_size.2 (by simpa using hn)
+    omega
+  have h1 : 2 ^ (Nat.size n - 1) ≤ n := Nat.lt_size.1 (by omega)
+  have h2 : (((Nat.size n - 1 : ℕ)) : ℝ) ≤ Real.logb 2 n := by
+    rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity), Real.rpow_natCast]
+    exact_mod_cast h1
+  have h3 : (((Nat.size n - 1 : ℕ)) : ℝ) = (Nat.size n : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega)]; simp
+  rw [h3] at h2
+  have : (2 : ℝ) ≤ (Nat.size n : ℝ) := by exact_mod_cast hb
+  exact ⟨by linarith, by linarith⟩
+
+theorem ainv_unique {n bb : ℕ} (hn : 2 ≤ n) (hnb : n < 2 ^ bb) {A A' : List ℤ}
+    (h : Ainv (n : ℤ) n (bb + 2) A) (h' : Ainv (n : ℤ) n (bb + 2) A') : A = A' := by
+  obtain ⟨m, kk, hA, hkk, hm⟩ := h
+  obtain ⟨m', kk', hA', hkk', hm'⟩ := h'
+  obtain ⟨hm0, hmk, hmax⟩ := hm (by omega)
+  obtain ⟨hm0', hmk', hmax'⟩ := hm' (by omega)
+  obtain ⟨mm, rfl⟩ := Int.eq_ofNat_of_zero_le hm0
+  obtain ⟨mm', rfl⟩ := Int.eq_ofNat_of_zero_le hm0'
+  have e1 : mm ^ kk = n := by exact_mod_cast hmk
+  have e2 : mm' ^ kk' = n := by exact_mod_cast hmk'
+  have two_le : ∀ {a j : ℕ}, 1 ≤ j → a ^ j = n → 2 ≤ a := by
+    intro a j hj ha
+    by_contra hlt
+    have : a ≤ 1 := by omega
+    have := Nat.pow_le_pow_left this j
+    rw [one_pow] at this
+    omega
+  have lt_bb : ∀ {a j : ℕ}, 2 ≤ a → a ^ j = n → j < bb + 2 := by
+    intro a j ha haj
+    by_contra hge
+    have h1 : 2 ^ j ≤ a ^ j := Nat.pow_le_pow_left ha _
+    have h2 : 2 ^ bb ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have hle1 : kk ≤ kk' := by
+    by_cases h2 : 2 ≤ kk
+    · exact hmax' kk mm h2 (lt_bb (two_le hkk e1) e1) e1
+    · omega
+  have hle2 : kk' ≤ kk := by
+    by_cases h2 : 2 ≤ kk'
+    · exact hmax kk' mm' h2 (lt_bb (two_le hkk' e2) e2) e2
+    · omega
+  have hk : kk = kk' := le_antisymm hle1 hle2
+  subst hk
+  have hmm : mm = mm' := Nat.pow_left_injective (by omega) (e1.trans e2.symm)
+  subst hmm
+  rw [hA, hA']
+
+theorem perfPow_main : ∃ K : ℝ, ∀ n : ℕ, 2 ≤ n → ∃ m k : ℕ, m ^ k = n ∧
+    (∀ a b : ℕ, 2 ≤ b → a ^ b ≠ m) ∧ ∀ ω : ℕ → Bool, ∃ r, prog.runFr ⟨[(n : ℤ)], []⟩ ω = some r ∧
+      r.out = [(m : ℤ), (k : ℤ)] ∧ (r.time : ℝ) ≤ K * (Real.logb 2 n) ^ 4 + K ∧
+      (r.space : ℝ) ≤ K * Real.logb 2 n + K := by
+  refine ⟨10 ^ 12, fun n hn => ?_⟩
+  set bb := Nat.size n with hbbdef
+  have hnb : n < 2 ^ bb := Nat.lt_size_self n
+  have hxZ : ∀ z ∈ [(n : ℤ)], |z| ≤ ((4 ^ (bb + 1) : ℕ) : ℤ) := by
+    intro z hz
+    rw [List.mem_singleton] at hz
+    subst hz
+    have h1 : 2 ^ bb ≤ 4 ^ (bb + 1) := by
+      calc 2 ^ bb ≤ 2 ^ (2 * bb + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+        _ = 4 ^ (bb + 1) := two_pow_four bb
+    rw [abs_of_nonneg (by positivity)]
+    exact_mod_cast (hnb.le.trans h1)
+  have hspec := main_spec (procs := prog.procs) [(n : ℤ)] (N := 12) (Z := 4 ^ (bb + 1))
+    (bb := bb) (by simp) hxZ le_rfl (by simp [hbbdef])
+  have key : ∀ ω : ℕ → Bool, ∃ r, prog.runFr ⟨[(n : ℤ)], []⟩ ω = some r ∧
+      ∃ A, r.out = A ∧ Ainv (n : ℤ) n (bb + 2) A ∧
+        r.time ≤ 10 ^ 10 * (bb + 1) ^ 4 ∧ r.space ≤ 32 * bb + 64 := by
+    intro ω
+    obtain ⟨r, hr, fr', hout, hq, ht, hs⟩ :=
+      LG.spec_runFr (p := prog) (P := fun fr => fr = ⟨[(n : ℤ)], []⟩) hspec rfl ω
+    refine ⟨r, hr, fr'.getAr 0, hout, by simpa using hq, ?_, ?_⟩
+    · refine ht.trans ?_
+      calc Cs 12 2 (4 ^ (bb + 1)) * (100 * (bb + 1) ^ 2) ≤ 10 ^ 8 * (bb + 1) ^ 2 *
+          (100 * (bb + 1) ^ 2) := Nat.mul_le_mul_right _ (Cs_four_pow bb)
+        _ = 10 ^ 10 * (bb + 1) ^ 4 := by ring
+    · rw [Fb_four_pow] at hs; exact hs
+  obtain ⟨r0, hr0, A0, ho0, hA0, -, -⟩ := key (fun _ => false)
+  obtain ⟨m, k, hmk, hpp, hA0e⟩ := ainv_final hn hnb hA0
+  refine ⟨m, k, hmk, hpp, fun ω => ?_⟩
+  obtain ⟨r, hr, A, ho, hA, hT, hS⟩ := key ω
+  have hAe : A = A0 := ainv_unique hn hnb hA hA0
+  obtain ⟨hf1, hf2⟩ := size_facts hn
+  refine ⟨r, hr, by rw [ho, hAe, hA0e], ?_, ?_⟩
+  · have h1 : (r.time : ℝ) ≤ 10 ^ 10 * ((bb : ℝ) + 1) ^ 4 := by exact_mod_cast hT
+    have h2 : ((bb : ℝ) + 1) ≤ 3 * Real.logb 2 n := by linarith
+    have h3 : ((bb : ℝ) + 1) ^ 4 ≤ (3 * Real.logb 2 n) ^ 4 :=
+      pow_le_pow_left₀ (by positivity) h2 4
+    have h4 : (0 : ℝ) ≤ Real.logb 2 n ^ 4 := by positivity
+    nlinarith
+  · have h1 : (r.space : ℝ) ≤ 32 * (bb : ℝ) + 64 := by exact_mod_cast hS
+    nlinarith
 
 end Final
 
