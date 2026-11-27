@@ -16,7 +16,7 @@ each library by an index offset and knowing that `Spec`/`LawSpec` survive reloca
   `base ++ procs` (with `base.length = k`) reproduces running `s` under `procs`. This relocates a
   whole library to a fresh index block.
 
-Everything is stated here; the proofs are routine inductions over `exec` (`sorry` for now).
+Everything is stated here; the proofs are routine inductions over `exec`.
 -/
 
 namespace IntegerFactorization.Model

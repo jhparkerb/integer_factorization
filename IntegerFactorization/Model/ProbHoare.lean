@@ -4,6 +4,7 @@ import IntegerFactorization.Model.Compile.Resample
 import IntegerFactorization.Model.RunMeasure
 import IntegerFactorization.Model.RunDecomp
 import IntegerFactorization.Model.DistSum
+import Mathlib.Algebra.Order.Floor.Extended
 
 /-!
 # The `LawSpec` bridge from `Prog` to `Dist` (T0.2 / P2)
@@ -859,25 +860,71 @@ theorem lawSpec_while_wald {procs : List Stmt} {σ : Type} {c : Expr} {body : St
 
 variable {α : Type}
 
+/-- The program-level run from a frame is the relabelled canonical run of its main statement. -/
+theorem runFr_eq_map_execRun (p : Prog) (fr : Frame) (ω : ℕ → Bool) :
+    p.runFr fr ω = (execRun p.procs ω (p.procs.getD p.main .skip) fr 0).map
+      fun o => ⟨o.fr.getAr 0, o.time, o.space⟩ := by
+  classical
+  by_cases hH : HaltsAt p.procs ω (p.procs.getD p.main .skip) fr 0
+  · obtain ⟨f, hf⟩ := hH
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 hf
+    have hf' : (p.runFuelFr fr ω f).isSome := by
+      simp only [Prog.runFuelFr, ho, Option.map_some, Option.isSome_some]
+    have hH' : p.HaltsFr fr ω := ⟨f, hf'⟩
+    rw [execRun_eq_of_exec ho]
+    unfold Prog.runFr
+    rw [dite_eq_left hH']
+    have hle := Nat.find_min' hH' hf'
+    obtain ⟨o₀, ho₀⟩ := Option.isSome_iff_exists.1 (Nat.find_spec hH')
+    simp only [Prog.runFuelFr, Option.map_eq_some_iff] at ho₀
+    obtain ⟨o₁, h₁, -⟩ := ho₀
+    have := exec_mono p.procs ω _ h₁ hle
+    rw [ho] at this
+    obtain rfl := Option.some.inj this
+    simp only [Prog.runFuelFr, h₁, Option.map_some]
+  · have hH' : ¬ p.HaltsFr fr ω := fun ⟨f, hf⟩ => hH ⟨f, by simpa [Prog.runFuelFr] using hf⟩
+    simp only [Prog.runFr, execRun, hH, hH', dite_false, Option.map_none]
+
 /-- The halting-with-output-in-`S` probability of a program equals the `Dist` probability of the
 corresponding event, when the program's run from `fr` has a `LawSpec` with `proj = output`. -/
 theorem probFr_eq_of_lawSpec {p : Prog} {fr : Frame} {d : Dist (List ℤ)} {T S : ℝ≥0∞}
     (h : LawSpec p.procs (p.procs.getD p.main .skip) fr (fun o => o.fr.getAr 0) d T S)
     (A : Set (List ℤ)) :
     p.probFr fr A = ENNReal.ofReal (d.prob (· ∈ A)) := by
-  sorry
+  unfold Prog.probFr
+  have : {ω | ∃ r, p.runFr fr ω = some r ∧ r.out ∈ A} =
+      {ω | ∃ o, execRun p.procs ω (p.procs.getD p.main .skip) fr 0 = some o ∧
+        o.fr.getAr 0 ∈ A} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, runFr_eq_map_execRun]
+    cases execRun p.procs ω (p.procs.getD p.main .skip) fr 0 <;> simp
+  rw [this]
+  exact h.prob_eq (· ∈ A)
 
 /-- Expected time read off a `LawSpec`. -/
 theorem expTimeFr_le_of_lawSpec {p : Prog} {fr : Frame} {d : Dist α} {proj : Outcome → α}
     {T S : ℝ≥0∞} (h : LawSpec p.procs (p.procs.getD p.main .skip) fr proj d T S) :
     p.expTimeFr fr ≤ T := by
-  sorry
+  unfold Prog.expTimeFr
+  have : ∀ ω, (p.timeFr fr ω : ℝ≥0∞) =
+      (outTime p.procs ω (p.procs.getD p.main .skip) fr 0 : ℝ≥0∞) := fun ω => by
+    simp only [Prog.timeFr, runFr_eq_map_execRun, outTime]
+    cases execRun p.procs ω (p.procs.getD p.main .skip) fr 0 <;> simp
+  simp only [this]
+  exact h.time_le
 
 /-- Worst-case space read off a `LawSpec`. -/
 theorem worstSpaceFr_le_of_lawSpec {p : Prog} {fr : Frame} {d : Dist α} {proj : Outcome → α}
     {T S : ℝ≥0∞} (h : LawSpec p.procs (p.procs.getD p.main .skip) fr proj d T S) :
     (p.worstSpaceFr fr : ℝ≥0∞) ≤ S := by
-  sorry
+  unfold Prog.worstSpaceFr
+  rw [ENat.toENNReal_iSup]
+  have : ∀ ω, (p.spaceFr fr ω : ℝ≥0∞) =
+      (outSpace p.procs ω (p.procs.getD p.main .skip) fr 0 : ℝ≥0∞) := fun ω => by
+    simp only [Prog.spaceFr, runFr_eq_map_execRun, outSpace]
+    cases execRun p.procs ω (p.procs.getD p.main .skip) fr 0 <;> simp
+  simp only [this]
+  exact h.space_le
 
 /-- Expectation transfer: the program's expected value of a bounded functional of the output
 equals the `Dist` expectation. The quantitative form used to cash in `phase_success` etc. -/
@@ -886,7 +933,57 @@ theorem expect_eq_of_lawSpec {p : Prog} {fr : Frame} {d : Dist (List ℤ)} {T S 
     (φ : List ℤ → ℝ) (hb : ∀ l, 0 ≤ φ l ∧ φ l ≤ 1) :
     (∫⁻ ω, ENNReal.ofReal (match p.runFr fr ω with | some r => φ r.out | none => 0) ∂coinMeasure)
       = ENNReal.ofReal (d.expect φ) := by
-  sorry
+  classical
+  have hd : d.Valid := h.valid
+  have hL0 : ∀ x ∈ d.atoms, 0 ≤ x.1 := hd.1
+  set main := p.procs.getD p.main .skip with hmain
+  let 𝔸 : Finset (List ℤ) := (d.atoms.map Prod.snd).toFinset
+  have h𝔸 : ∀ x ∈ d.atoms, x.2 ∈ 𝔸 := fun x hx => by
+    simp only [𝔸, List.mem_toFinset, List.mem_map]
+    exact ⟨x, hx, rfl⟩
+  have hmem : ∀ ω o, execRun p.procs ω main fr 0 = some o → o.fr.getAr 0 ∈ 𝔸 := by
+    intro ω o ho
+    obtain ⟨w, hw⟩ := h.supp_of_run ho
+    exact h𝔸 (w, o.fr.getAr 0) hw
+  let E : List ℤ → Set (ℕ → Bool) := fun a =>
+    {ω | ∃ o, execRun p.procs ω main fr 0 = some o ∧ o.fr.getAr 0 = a}
+  have hmE : ∀ a, MeasurableSet (E a) := fun a => measurableSet_run _ _ _ _ _
+  have hEmem : ∀ a ω, ω ∈ E a ↔ ∃ o, execRun p.procs ω main fr 0 = some o ∧ o.fr.getAr 0 = a :=
+    fun _ _ => Iff.rfl
+  have hpt : ∀ ω, ENNReal.ofReal (match p.runFr fr ω with | some r => φ r.out | none => 0) =
+      ∑ a ∈ 𝔸, (E a).indicator (fun _ => ENNReal.ofReal (φ a)) ω := by
+    intro ω
+    rw [runFr_eq_map_execRun]
+    rcases ho : execRun p.procs ω main fr 0 with _ | o
+    · simp only [Option.map_none, ENNReal.ofReal_zero]
+      refine (Finset.sum_eq_zero fun a _ => ?_).symm
+      exact Set.indicator_of_notMem (fun hm => by
+        obtain ⟨o, h1, _⟩ := (hEmem _ _).1 hm
+        simp [ho] at h1) _
+    · simp only [Option.map_some]
+      rw [Finset.sum_eq_single (o.fr.getAr 0)]
+      · exact (Set.indicator_of_mem (s := E (o.fr.getAr 0))
+          (f := fun _ => ENNReal.ofReal (φ (o.fr.getAr 0))) ((hEmem _ _).2 ⟨o, ho, rfl⟩)).symm
+      · intro a _ hne
+        exact Set.indicator_of_notMem (fun hm => by
+          obtain ⟨o', h1, h2⟩ := (hEmem _ _).1 hm
+          rw [ho] at h1; obtain rfl := Option.some.inj h1; exact hne h2.symm) _
+      · intro hn; exact absurd (hmem ω o ho) hn
+  simp only [hpt]
+  rw [lintegral_finsetSum _ fun a _ => measurable_const.indicator (hmE a)]
+  have hE : ∀ a, coinMeasure (E a) = ENNReal.ofReal (d.prob (fun x => x = a)) := fun a =>
+    h.prob_eq (fun x => x = a)
+  have hterm : ∀ a, ∫⁻ ω, (E a).indicator (fun _ => ENNReal.ofReal (φ a)) ω ∂coinMeasure =
+      (d.atoms.map fun x => if x.2 = a then ENNReal.ofReal x.1 else 0).sum *
+        ENNReal.ofReal (φ a) := by
+    intro a
+    rw [lintegral_indicator_const (hmE a), hE, mul_comm]
+    congr 1
+    have := Dist.ofReal_prob_map_eq d hL0 (fun a => a) a
+    rwa [Dist.map_id'] at this
+  simp only [hterm]
+  rw [Dist.fiber_sum_eq d.atoms (fun a => a) 𝔸 (fun a => ENNReal.ofReal (φ a)) h𝔸,
+    Dist.ofReal_expect_eq d hL0 φ (fun x _ => (hb x.2).1)]
 
 /-! ### A toy instance: a capped rejection sampler
 

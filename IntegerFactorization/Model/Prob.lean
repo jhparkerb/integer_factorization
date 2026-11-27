@@ -20,8 +20,7 @@ consume. Three groups:
   (`phase_success`, `valid_descentTree`, `lemma_4_6_2`) to the capped program laws with an `o(1)`
   loss. Closure is preserved by `bind` (with additive error) and controls `prob`/`expect`.
 
-Only small sanity facts are proved here; the substance is stated with `sorry` and discharged when
-the bridge is built.
+All the facts below are proved.
 -/
 
 namespace IntegerFactorization.Dist
