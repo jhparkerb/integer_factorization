@@ -917,6 +917,13 @@ theorem dropUntil_sp (src : Stk A) (stop : Sym A → Bool)
   exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
     (by omega) le_rfl
 
+theorem Tri.setRW {c c₁ c₂ : MCfg A} {r w e : List (Sym A)} (h : Tri c c₁ r w e)
+    {a b : List (Sym A)}
+    (hc : c₂.stk = Function.update (Function.update c₁.stk .R a) (.W 0) b) :
+    Tri c c₂ a b e := by
+  refine ⟨by simp [hc], by simp [hc], by simp [hc, h.2.2.1], fun k h1 h2 h3 => ?_⟩
+  rw [hc, Function.update_of_ne h2, Function.update_of_ne h1]; exact h.2.2.2 k h1 h2 h3
+
 end Compile
 
 end IntegerFactorization.Model
