@@ -420,3 +420,5 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
       ⟨hA₂, q, Finset.mem_filter.2 ⟨Finset.mem_univ _, hq⟩, hall⟩⟩))
   calc _ ≤ 2 * 2 := Nat.mul_le_mul k₁ k₂
     _ = 4 := rfl
+
+end IntegerFactorization
