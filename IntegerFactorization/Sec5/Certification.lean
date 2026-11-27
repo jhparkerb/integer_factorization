@@ -3,6 +3,8 @@ import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Sec5.VAprime
 import IntegerFactorization.Sec5.FormField
 import IntegerFactorization.Sec5.Standard
+import IntegerFactorization.Sec5.LenPOf
+import IntegerFactorization.Sec5.LenPOfIndex
 import IntegerFactorization.Sec5.RelDisc
 import IntegerFactorization.Params
 import IntegerFactorization.Prop25
@@ -406,6 +408,109 @@ theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : �
     · exact hθ
   exact (hmax.eq_of_le h𝔭.ne_top hle).symm
 
+/-- `γ(a, b) ≠ 0` for coprime `(a, b)` (else `θ = c_d a / b ∈ ℚ`, or `c_d a = 0`). -/
+theorem γ_coe_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
+    ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) ≠ 0 := by
+  intro h
+  have hK : ((F.cd * a : ℤ) : F.K) = (b : F.K) * (F.θ : F.K) := by
+    have h0 : (((F.γ a b : monoOrder F.θ) : 𝓞 F.K) : F.K) = 0 := by rw [h]; simp
+    unfold FormField.γ FormField.θA at h0
+    simp at h0
+    have hθc : (algebraMap (𝓞 F.K) F.K) F.θ = (F.θ : F.K) := rfl
+    rw [hθc] at h0
+    push_cast
+    linear_combination h0
+  have hcd0 : (F.cd : ℤ) ≠ 0 := by have := hF.2.2.2.2.1; omega
+  by_cases hb : b = 0
+  · subst hb
+    have h1 : ((F.cd * a : ℤ) : F.K) = 0 := by simpa using hK
+    have h2 : F.cd * a = 0 := by exact_mod_cast h1
+    have ha : a = 0 := by
+      rcases mul_eq_zero.1 h2 with h | h
+      · exact absurd h hcd0
+      · exact h
+    subst ha
+    simp at hab
+  · have hbK : (b : F.K) ≠ 0 := by exact_mod_cast hb
+    have hθ : (F.θ : F.K) = algebraMap ℚ F.K (((F.cd * a : ℤ) : ℚ) / b) := by
+      rw [map_div₀]
+      simp only [eq_ratCast, Rat.cast_intCast]
+      field_simp
+      linear_combination -hK
+    have hle : Algebra.adjoin ℚ {(F.θ : F.K)} ≤ ⊥ := by
+      refine Algebra.adjoin_le ?_
+      rw [Set.singleton_subset_iff, SetLike.mem_coe, Algebra.mem_bot]
+      exact ⟨_, hθ.symm⟩
+    rw [hF.1] at hle
+    have h1 : Module.finrank ℚ F.K = 1 :=
+      Subalgebra.bot_eq_top_iff_finrank_eq_one.1 (top_le_iff.1 hle)
+    have := hF.2.1
+    have := hF.2.2.2.1
+    omega
+
+theorem fab_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) : F.fab a b ≠ 0 := by
+  intro h0
+  have hn := F.norm_γ hF a b
+  rw [h0, mul_zero] at hn
+  exact F.γ_coe_ne_zero hF a b hab (Algebra.norm_eq_zero_iff.1 hn)
+
+/-- `A/𝔭₀ ≅ 𝔽_p` and `γ(a, b) ∈ 𝔭₀` (PDF p. 42). -/
+theorem pOf_card_and_mem (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
+    (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) :
+    Nat.card (monoOrder F.θ ⧸ F.pOf p a b) = p ∧ F.γ a b ∈ F.pOf p a b := by
+  haveI := Fact.mk hp
+  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have hmax := F.pOf_isMaximal hF a b hab hp hpc hpf
+  have hroot := F.sOf_root hF a b hab hp hpc hpf
+  let φ0 : ℤ[X] →+* ZMod p :=
+    Polynomial.eval₂RingHom (Int.castRingHom (ZMod p)) ((F.sOf p a b : ℕ) : ZMod p)
+  have hφ0 : ∀ q : ℤ[X], φ0 q = ((q.eval ((F.sOf p a b : ℕ) : ℤ) : ℤ) : ZMod p) := by
+    intro q
+    have h1 : ((F.sOf p a b : ℕ) : ZMod p) =
+        (Int.castRingHom (ZMod p)) ((F.sOf p a b : ℕ) : ℤ) := by simp
+    show q.eval₂ (Int.castRingHom (ZMod p)) ((F.sOf p a b : ℕ) : ZMod p) = _
+    rw [h1, Polynomial.eval₂_hom]
+    try simp
+  have hker : RingHom.ker F.ψ ≤ RingHom.ker φ0 := by
+    intro q hq
+    obtain ⟨r, hr⟩ := F.ftil_dvd_of_ψ hF (RingHom.mem_ker.1 hq)
+    rw [RingHom.mem_ker, hr, map_mul, hφ0 F.ftil,
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 hroot, zero_mul]
+  let ρ : monoOrder F.θ →+* ZMod p := RingHom.liftOfSurjective F.ψ F.ψ_surj ⟨φ0, hker⟩
+  have hρ : ∀ q : ℤ[X], ρ (F.ψ q) = φ0 q := fun q =>
+    RingHom.liftOfSurjective_comp_apply F.ψ F.ψ_surj ⟨φ0, hker⟩ q
+  have hρθ : ρ F.θA = ((F.sOf p a b : ℕ) : ZMod p) := by
+    have := hρ X
+    rwa [show F.ψ X = F.θA by simp [ψ_apply], show φ0 X = ((F.sOf p a b : ℕ) : ZMod p) by
+      simp [φ0]] at this
+  have hρsurj : Function.Surjective ρ := fun z => ⟨F.ψ (Polynomial.C (z.val : ℤ)), by
+    rw [hρ]; simp [φ0]⟩
+  have hρnat : ρ (p : monoOrder F.θ) = 0 := by simp
+  have hle : F.pOf p a b ≤ RingHom.ker ρ := by
+    unfold FormField.pOf
+    rw [Ideal.span_le]
+    intro x hx
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    rcases hx with rfl | rfl
+    · exact hρnat
+    · show ρ _ = 0
+      rw [map_sub, hρθ]; simp
+  have hne : RingHom.ker ρ ≠ ⊤ := RingHom.ker_ne_top ρ
+  have heq : F.pOf p a b = RingHom.ker ρ := hmax.eq_of_le hne hle
+  refine ⟨?_, ?_⟩
+  · rw [heq]
+    exact (Nat.card_congr (RingHom.quotientKerEquivOfSurjective hρsurj).toEquiv).trans
+      (Nat.card_zmod p)
+  · rw [heq, RingHom.mem_ker]
+    have hb0 : ((b : ℤ) : ZMod p) ≠ 0 := fun h =>
+      F.not_dvd_b a b hab hp hpc hpf ((ZMod.intCast_zmod_eq_zero_iff_dvd b p).1 h)
+    unfold FormField.γ
+    rw [map_sub, map_mul, hρθ, F.sOf_cast p a b]
+    simp only [map_intCast]
+    push_cast
+    have h1 : (b : ZMod p) * (b : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ hb0
+    linear_combination (-(F.cd : ZMod p) * (a : ZMod p)) * h1
+
 /-- The length at `𝔭₀`: `[A_{𝔭₀} : γ A_{𝔭₀}] = p^{v_p(c_d^{d−1} f(a,b))} = p^{v_p(f(a,b))}`, and the
 residue field is `𝔽_p`, so the length is `v_p(f(a, b))` (PDF p. 42). `f(a, b) ≠ 0`
 since `f̃` is irreducible of degree `≥ 3` (no rational root). -/
@@ -413,7 +518,36 @@ theorem len_pOf (hC : ClassicalInputs)
     (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) (h₀ : (F.pOf p a b).IsMaximal) :
     lenAt (F.pOf p a b) h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b) := by
-  sorry
+  have hd1 : 1 ≤ F.d := by have := hF.2.2.2.1; omega
+  have hcd0 : F.cd ≠ 0 := by have := hF.2.2.2.2.1; omega
+  have hf0 := F.fab_ne_zero hF a b hab
+  have hγ0 := F.γ_coe_ne_zero hF a b hab
+  have hγ0' : F.γ a b ≠ 0 := fun h => hγ0 (by rw [h]; rfl)
+  have hcardA := card_quot_span_eq_natAbs_norm hC.discIndex F.θ hF.1 (F.γ a b) hγ0
+  rw [F.norm_γ hF a b] at hcardA
+  obtain ⟨hcard, hγmem⟩ := F.pOf_card_and_mem hF a b hab hp hpc hpf
+  have hne : (F.cd ^ (F.d - 1) * F.fab a b).natAbs ≠ 0 := by
+    simpa [hcd0, hf0] using And.intro (pow_ne_zero (F.d - 1) hcd0) hf0
+  haveI : Finite (monoOrder F.θ ⧸ Ideal.span {F.γ a b}) :=
+    Nat.finite_of_card_ne_zero (by rw [hcardA]; exact hne)
+  obtain ⟨ℓ, c, hℓ, hcc, hpc'⟩ := len_eq_of_card (F.γ a b) (F.pOf p a b) hp hcard hγmem
+    (fun 𝔪 h𝔪 hγ hne' hpm => F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔪 h𝔪 hpm hne' hγ)
+  rw [hℓ]
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hne (by rw [← hcardA, hcc]; simp)
+  have hval : padicValNat p (F.cd ^ (F.d - 1) * F.fab a b).natAbs = ℓ := by
+    have := Fact.mk hp
+    rw [← hcardA, hcc, Nat.padicValNat_def, Nat.multiplicity_mul (pow_ne_zero _ hp.ne_zero) hc0,
+      Nat.multiplicity_prime_pow, Nat.multiplicity_eq_zero_iff.2 (Or.inr (Or.inr hpc')), add_zero]
+  have hv2 : padicValNat p (F.cd ^ (F.d - 1) * F.fab a b).natAbs = padicValInt p (F.fab a b) := by
+    have := Fact.mk hp
+    have hcn : ¬ p ∣ F.cd.natAbs := fun h => hpc (Int.natCast_dvd.2 h)
+    rw [Int.natAbs_mul, Int.natAbs_pow, Nat.padicValNat_def,
+      Nat.multiplicity_mul (pow_ne_zero _ (Int.natAbs_ne_zero.2 hcd0))
+        (Int.natAbs_ne_zero.2 hf0), Nat.multiplicity_pow,
+      Nat.multiplicity_eq_zero_iff.2 (Or.inr (Or.inr hcn)), mul_zero, zero_add, padicValInt]
+  rw [← hv2, hval]
 
 end FormField
 
@@ -762,52 +896,6 @@ end FormField
 namespace FormField
 
 variable (F : FormField)
-
-/-- `γ(a, b) ≠ 0` for coprime `(a, b)` (else `θ = c_d a / b ∈ ℚ`, or `c_d a = 0`). -/
-theorem γ_coe_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
-    ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) ≠ 0 := by
-  intro h
-  have hK : ((F.cd * a : ℤ) : F.K) = (b : F.K) * (F.θ : F.K) := by
-    have h0 : (((F.γ a b : monoOrder F.θ) : 𝓞 F.K) : F.K) = 0 := by rw [h]; simp
-    unfold FormField.γ FormField.θA at h0
-    simp at h0
-    have hθc : (algebraMap (𝓞 F.K) F.K) F.θ = (F.θ : F.K) := rfl
-    rw [hθc] at h0
-    push_cast
-    linear_combination h0
-  have hcd0 : (F.cd : ℤ) ≠ 0 := by have := hF.2.2.2.2.1; omega
-  by_cases hb : b = 0
-  · subst hb
-    have h1 : ((F.cd * a : ℤ) : F.K) = 0 := by simpa using hK
-    have h2 : F.cd * a = 0 := by exact_mod_cast h1
-    have ha : a = 0 := by
-      rcases mul_eq_zero.1 h2 with h | h
-      · exact absurd h hcd0
-      · exact h
-    subst ha
-    simp at hab
-  · have hbK : (b : F.K) ≠ 0 := by exact_mod_cast hb
-    have hθ : (F.θ : F.K) = algebraMap ℚ F.K (((F.cd * a : ℤ) : ℚ) / b) := by
-      rw [map_div₀]
-      simp only [eq_ratCast, Rat.cast_intCast]
-      field_simp
-      linear_combination -hK
-    have hle : Algebra.adjoin ℚ {(F.θ : F.K)} ≤ ⊥ := by
-      refine Algebra.adjoin_le ?_
-      rw [Set.singleton_subset_iff, SetLike.mem_coe, Algebra.mem_bot]
-      exact ⟨_, hθ.symm⟩
-    rw [hF.1] at hle
-    have h1 : Module.finrank ℚ F.K = 1 :=
-      Subalgebra.bot_eq_top_iff_finrank_eq_one.1 (top_le_iff.1 hle)
-    have := hF.2.1
-    have := hF.2.2.2.1
-    omega
-
-theorem fab_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) : F.fab a b ≠ 0 := by
-  intro h0
-  have hn := F.norm_γ hF a b
-  rw [h0, mul_zero] at hn
-  exact F.γ_coe_ne_zero hF a b hab (Algebra.norm_eq_zero_iff.1 hn)
 
 theorem πγ {ℓ s : ℕ} (Q : QuadData F.K ℓ) (hQπ : Q.π F.θ = (s : ZMod ℓ)) (a b : ℤ) :
     Q.π ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) = ((F.cd * a - b * s : ℤ) : ZMod ℓ) := by
