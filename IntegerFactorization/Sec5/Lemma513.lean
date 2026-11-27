@@ -236,7 +236,7 @@ theorem Ich_card_le_diff (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N 
   have hAfin : A.Finite := hfin x
   have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.trans (by linarith)⟩
   rw [hcnt, hcnt]
-  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_diff hBA (hAfin.subset hBA)
+  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_sdiff hBA (hAfin.subset hBA)
   have hle := Set.ncard_le_ncard hBA hAfin
   have hcast : ((A \ B).ncard : ℝ) = A.ncard - B.ncard := by
     rw [hdiff, Nat.cast_sub hle]
@@ -335,7 +335,7 @@ theorem ncard_primes_over_finset {K : Type} [Field K] [NumberField K] (ps : Fins
     exact h2
   have hU : {𝔭 : Ideal (𝓞 K) | 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ ∃ p ∈ ps, (p : 𝓞 K) ∈ 𝔭} =
       ⋃ p ∈ ps, T p := by
-    ext 𝔭; simp only [hT, Set.mem_setOf_eq, Set.mem_iUnion]
+    ext 𝔭; simp only [hT, Set.mem_ofPred_eq, Set.mem_iUnion]
     constructor
     · rintro ⟨h1, h2, p, hp, h3⟩; exact ⟨p, hp, h1, h2, h3⟩
     · rintro ⟨p, hp, h1, h2, h3⟩; exact ⟨h1, h2, p, hp, h3⟩
@@ -445,7 +445,7 @@ theorem cnt_diff_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch :
   have hAfin : A.Finite := hfin x
   have hBA : B ⊆ A := fun 𝔭 h => ⟨h.1, h.2.1, h.2.2.1.trans (by linarith), h.2.2.2⟩
   rw [hcnt, hcnt]
-  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_diff hBA (hAfin.subset hBA)
+  have hdiff : (A \ B).ncard = A.ncard - B.ncard := Set.ncard_sdiff hBA (hAfin.subset hBA)
   have hle := Set.ncard_le_ncard hBA hAfin
   have hcast : ((A \ B).ncard : ℝ) = A.ncard - B.ncard := by
     rw [hdiff, Nat.cast_sub hle]
@@ -505,7 +505,7 @@ theorem cnt_diff_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch :
           simp only [FormField.Ich, Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc,
             Finset.mem_range]
           exact ⟨⟨⟨hpg, hpl⟩, by omega⟩, hs, hpp, hd, hdv⟩
-        simp only [Finset.coe_filter, Set.mem_setOf_eq]
+        simp only [Finset.coe_filter, Set.mem_ofPred_eq]
         exact ⟨hmemI, by rw [hq]; exact hP⟩
   obtain ⟨hU₁f, hU₁c⟩ := ncard_primes_over_finset (K := F.K) ps₁
     (fun p hp => (Finset.mem_filter.1 hp).2)
@@ -1131,7 +1131,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hexc : exceptionalTerm F.K y ≤ ε * Li y := by
       apply exceptionalTerm_le F.K (mul_nonneg hε0.le hLi0)
       intro β hb hb1 hz
-      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => (hSt E h).2.2) hodd
+      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => hSt E h) hodd
         (by rw [hfd]; omega) β hb hb1 hz
       rw [hfd] at hβ
       have hb' : 1 - 1 / (4 * log |(discr F.K : ℝ)|) ≤ β := by
@@ -1264,7 +1264,7 @@ theorem inert_charVal_ne_one (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp)
         rw [map_pow, map_mul, map_neg, ← hzw, ← hyz, hy]
     have hno := (inert_iff_nonsquare hC Q.𝔏 h2𝔏 (a * b) hab hns hfr z hz2).1 hinert'
     have hqc := Q.qc_cond ⟨ha, hb, hxk⟩
-    rw [if_neg hno] at hqc
+    rw [ite_eq_right hno] at hqc
     rw [← hqc]; norm_num
   · -- odd: `z² = ℓ a b`
     set z : L := y * algebraMap F.K L ((b : F.K) * (ℓ : F.K) ^ (-j)) with hz
@@ -1287,7 +1287,7 @@ which are not in `kerSet q`. Uses: `ℓ > c_d` so `ord_𝔏(x₀)` is even (`x�
 `ℓ ∤ 2Δ̃`, and Dedekind–Kummer for `L/K` at `𝔏`. -/
 theorem inert_bridge (hC : ClassicalInputs)
     (F : FormField) (hF : F.Hyp) (N xch : ℕ) (hN : N ≠ 0) (hx : (6 : ℝ) ≤ xch)
-    (hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
+    (_hcd : (F.cd : ℝ) < xch / 2) (q : modSquares (F.VA' hF)) (hq : q ≠ 1) (x₀ : F.VA' hF)
     (hx₀ : (QuotientGroup.mk x₀ : modSquares (F.VA' hF)) = q) :
     ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra F.K L),
       Module.finrank F.K L = 2 ∧ (∃ y : L, y ^ 2 = algebraMap F.K L ((x₀ : F.Kˣ) : F.K)) ∧
@@ -1858,7 +1858,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
   refine (stark_numeric hC cSt).mono fun P _ hP F hF hH => ?_
   exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
-    (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
+    (fun E _ _ h => hSt3 E h) (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/

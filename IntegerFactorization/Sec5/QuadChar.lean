@@ -101,8 +101,8 @@ theorem qc_cond {x : K} {k : ℤ} {a b : 𝓞 K} (h : Q.Rep x k a b) :
       simp only [map_sub, map_pow, map_mul]
       linear_combination (-1 : ZMod ℓ) * hs
   by_cases hsq : IsSquare (Q.π a * Q.π b)
-  · rw [if_pos (hiff.2 hsq)]; exact ((quadraticChar_one_iff_isSquare hne).2 hsq).symm
-  · rw [if_neg (fun h' => hsq (hiff.1 h'))]
+  · rw [ite_eq_left (hiff.2 hsq)]; exact ((quadraticChar_one_iff_isSquare hne).2 hsq).symm
+  · rw [ite_eq_right (fun h' => hsq (hiff.1 h'))]
     exact (quadraticChar_neg_one_iff_not_isSquare.2 hsq).symm
 
 theorem qc_inv {x : K} {k k₀ : ℤ} {a b a₀ b₀ : 𝓞 K} (h : Q.Rep x k a b) (h₀ : Q.Rep x k₀ a₀ b₀) :
@@ -135,7 +135,7 @@ theorem qchar_eq {x : K} {k : ℤ} {a b : 𝓞 K} (h : Q.Rep x k a b) :
       x * (ℓ : K) ^ (-k) = (a : K) / (b : K) := ⟨k, a, b, h⟩
   have hsp := hex.choose_spec.choose_spec.choose_spec
   unfold qchar
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   exact (Q.qc_cond (k := hex.choose) (a := hex.choose_spec.choose)
     (b := hex.choose_spec.choose_spec.choose) hsp).trans (Q.qc_inv hsp h)
 

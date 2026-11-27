@@ -261,7 +261,7 @@ theorem discTilde_abs_le_aux (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
   by_cases h1 : k = F.d
   · subst h1; simp
   · have h2 : k < F.d := lt_of_le_of_ne hk h1
-    simp only [h1, h2, if_false, if_true]
+    simp only [h1, h2, ite_false, ite_true]
     push_cast
     rw [abs_mul, abs_pow, abs_of_nonneg (show (0 : ℝ) ≤ F.cd by linarith only [hcd1])]
     have hck : |(F.c k : ℝ)| ≤ 2 * M := by exact_mod_cast hc k hk

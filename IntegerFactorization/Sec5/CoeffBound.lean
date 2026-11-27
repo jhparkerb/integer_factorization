@@ -2,6 +2,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Analysis.Polynomial.CauchyBound
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import IntegerFactorization.Sec5.FormField
+import IntegerFactorization.Sec5.DiscBound
 
 /-!
 # Lagrange-interpolation coefficient bound (Lemma 5.2, PDF p. 43)
@@ -65,7 +66,7 @@ distinct nodes `v σ` (roots of the monic `f = ∏ (X − v σ)`) values with
 `‖β(v σ)‖ ≤ W ‖f′(v σ)‖`, and `‖v σ‖ ≤ T`, then `‖β_j‖ ≤ n W (1 + T)^{n−1}`. -/
 theorem lagrange_coeff_bound {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι → ℂ)
     (hv : Function.Injective v) (f β : ℂ[X]) (hf : f = Lagrange.nodal univ v)
-    (hβ : β.degree < Fintype.card ι) (W T : ℝ) (hW0 : 0 ≤ W) (hT0 : 0 ≤ T)
+    (hβ : β.degree < Fintype.card ι) (W T : ℝ) (hW0 : 0 ≤ W) (_hT0 : 0 ≤ T)
     (hT : ∀ σ, ‖v σ‖ ≤ T)
     (hW : ∀ σ, ‖eval (v σ) β‖ ≤ W * ‖eval (v σ) (derivative f)‖) (j : ℕ) :
     ‖β.coeff j‖ ≤ Fintype.card ι * W * (1 + T) ^ (Fintype.card ι - 1) := by
@@ -101,24 +102,15 @@ open NumberField
 
 variable (F : FormField)
 
-theorem cb_ftil_degree_lt : (∑ i ∈ Finset.range F.d,
-    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
-  rw [Finset.sum_range]
-  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
-
-theorem cb_ftil_monic : F.ftil.Monic := by
-  unfold FormField.ftil
-  exact monic_X_pow_add (F.cb_ftil_degree_lt)
-
 theorem cb_ftil_degree : F.ftil.degree = F.d := by
   unfold FormField.ftil
-  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.cb_ftil_degree_lt),
+  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt),
     degree_X_pow]
 
 theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
     F.ftil.coeff i = F.c i * F.cd ^ (F.d - 1 - i) := by
   unfold FormField.ftil
-  rw [coeff_add, coeff_X_pow, if_neg (by omega), zero_add, finsetSum_coeff]
+  rw [coeff_add, coeff_X_pow, ite_eq_right (by omega), zero_add, finsetSum_coeff]
   simp only [coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq]
   simp [hi]
@@ -152,7 +144,7 @@ theorem cb_nodal (hF : F.Hyp) :
       F.ftil.map (Int.castRingHom ℂ) := by
   have hcard : (Finset.univ : Finset (F.K →+* ℂ)).card = F.d := by
     rw [Finset.card_univ, NumberField.Embeddings.card F.K ℂ]; exact hF.2.1
-  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.ftil_monic.map _
   have hdeg : (F.ftil.map (Int.castRingHom ℂ)).degree = F.d := by
     rw [degree_map_eq_of_injective (RingHom.injective_int _), F.cb_ftil_degree]
   have hn : (Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K))).Monic := by
@@ -164,7 +156,7 @@ theorem cb_nodal (hF : F.Hyp) :
   refine Polynomial.eq_of_degree_sub_lt_of_eval_finset_eq
     (s := Finset.univ.image (fun σ : F.K →+* ℂ => σ (F.θ : F.K))) ?_ ?_
   · rw [himg]
-    have := degree_sub_lt (p := F.ftil.map (Int.castRingHom ℂ))
+    have := degree_sub_lt_left (p := F.ftil.map (Int.castRingHom ℂ))
       (q := Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K)))
       (by rw [hdeg, Lagrange.degree_nodal, hcard]) hm.ne_zero
       (by rw [hm.leadingCoeff, hn.leadingCoeff])
@@ -192,7 +184,7 @@ theorem cb_coeff_abs_le {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| �
 /-- Cauchy bound on the roots: `‖θ_σ‖ ≤ 1 + (2M)^d`. -/
 theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
     (σ : F.K →+* ℂ) : ‖σ (F.θ : F.K)‖ ≤ 1 + (2 * (M : ℝ)) ^ F.d := by
-  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.ftil_monic.map _
   have hroot : (F.ftil.map (Int.castRingHom ℂ)).IsRoot (σ (F.θ : F.K)) := by
     have hr : aeval F.θ F.ftil = 0 := by
       rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
@@ -205,12 +197,12 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
       ((((2 * M) ^ F.d : ℕ)) : NNReal) + 1 := by
     unfold cauchyBound
     rw [hm.leadingCoeff]
-    simp only [nnnorm_one, div_one, hnd]
+    simp only [nnNorm_one, div_one, hnd]
     gcongr
     refine Finset.sup_le fun i hi => ?_
     rw [Finset.mem_range] at hi
     rw [coeff_map, ← NNReal.coe_le_coe]
-    simp only [coe_nnnorm, eq_intCast, Complex.norm_intCast, NNReal.coe_natCast]
+    simp only [coe_nnNorm, eq_intCast, Complex.norm_intCast, NNReal.coe_natCast]
     have := F.cb_coeff_abs_le hM hc hi
     have h2 : ((|F.ftil.coeff i| : ℤ) : ℝ) ≤ (((2 * (M : ℤ)) ^ F.d : ℤ) : ℝ) := by
       exact_mod_cast this
@@ -218,7 +210,7 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
     simpa using h2
   have h3 := lt_of_lt_of_le hlt hcb
   rw [← NNReal.coe_lt_coe] at h3
-  simp only [coe_nnnorm, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at h3
+  simp only [coe_nnNorm, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at h3
   push_cast at h3
   linarith only [h3]
 
