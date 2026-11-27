@@ -301,4 +301,47 @@ theorem cb_numeric {d M N Mfac : ℕ} (hd : 3 ≤ d) (hM : 1 ≤ M) (hN : Mfac =
           gcongr
       _ ≤ _ := h2
 
+namespace FormField
+
+variable (F : FormField)
+
+theorem cb_γK (a b : ℤ) :
+    F.γK a b = ((F.cd * a : ℤ) : F.K) - (b : F.K) * (F.θ : F.K) := by
+  unfold FormField.γK FormField.γ FormField.θA
+  simp
+
+/-- `‖σ(γ(a, b))‖ ≤ 2 N (2M)^d` for `1 ≤ a, b ≤ N` and `‖σ θ‖ ≤ 1 + (2M)^d`. -/
+theorem cb_γ_bound {M N : ℕ} (hd : 3 ≤ F.d) (hM : 1 ≤ M) (hcd : 1 ≤ F.cd ∧ F.cd ≤ 2 * (M : ℤ))
+    {a b : ℤ} (ha : 1 ≤ a ∧ a ≤ N) (hb : 1 ≤ b ∧ b ≤ N) (σ : F.K →+* ℂ)
+    (hθ : ‖σ (F.θ : F.K)‖ ≤ 1 + (2 * (M : ℝ)) ^ F.d) :
+    ‖σ (F.γK a b)‖ ≤ 2 * N * (2 * (M : ℝ)) ^ F.d := by
+  rw [F.cb_γK, map_sub, map_mul, map_intCast, map_intCast]
+  have hM' : (1 : ℝ) ≤ M := by exact_mod_cast hM
+  have h1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hcd.1
+  have h2 : (F.cd : ℝ) ≤ 2 * M := by exact_mod_cast hcd.2
+  have h3 : (1 : ℝ) ≤ a := by exact_mod_cast ha.1
+  have h4 : (a : ℝ) ≤ N := by exact_mod_cast ha.2
+  have h5 : (1 : ℝ) ≤ b := by exact_mod_cast hb.1
+  have h6 : (b : ℝ) ≤ N := by exact_mod_cast hb.2
+  have hBd : 2 * (M : ℝ) + 1 ≤ (2 * (M : ℝ)) ^ F.d := by
+    have h7 : (2 * (M : ℝ)) ^ 2 ≤ (2 * (M : ℝ)) ^ F.d :=
+      pow_le_pow_right₀ (by linarith only [hM']) (by omega)
+    nlinarith only [h7, hM']
+  calc ‖((F.cd * a : ℤ) : ℂ) - (b : ℂ) * σ (F.θ : F.K)‖
+      ≤ ‖((F.cd * a : ℤ) : ℂ)‖ + ‖(b : ℂ)‖ * ‖σ (F.θ : F.K)‖ := by
+        rw [← norm_mul]; exact norm_sub_le _ _
+    _ ≤ (F.cd : ℝ) * a + b * (1 + (2 * (M : ℝ)) ^ F.d) := by
+        rw [Complex.norm_intCast, Complex.norm_intCast, Int.cast_mul,
+          abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+        gcongr
+    _ ≤ 2 * (M : ℝ) * N + N * (1 + (2 * (M : ℝ)) ^ F.d) := by
+        have : (F.cd : ℝ) * a ≤ 2 * M * N := by gcongr
+        have : (b : ℝ) * (1 + (2 * (M : ℝ)) ^ F.d) ≤ N * (1 + (2 * (M : ℝ)) ^ F.d) := by gcongr
+        linarith only [this, ‹(F.cd : ℝ) * a ≤ 2 * M * N›]
+    _ ≤ 2 * N * (2 * (M : ℝ)) ^ F.d := by
+        have : (0 : ℝ) ≤ N := by linarith only [h5, h6]
+        nlinarith only [hBd, this]
+
+end FormField
+
 end IntegerFactorization
