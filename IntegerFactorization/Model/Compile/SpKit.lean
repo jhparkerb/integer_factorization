@@ -133,6 +133,509 @@ theorem Sp.while (cnd : Reg A → Bool) (body : Code A) (I : MCfg A → Prop)
         Nat.mul_le_mul_right _ (by omega)
       omega
 
+
+theorem Sp.whileT {cnd : Reg A → Bool} {body : Code A} {c : MCfg A} {Q₁ Q₂ : MCfg A → Prop}
+    {T₁ T₂ S₁ S₂ : ℕ} (hc : cnd c.reg = true) (hb : Sp A body c Q₁ T₁ S₁)
+    (hl : ∀ c₁, Q₁ c₁ → Sp A (.while cnd body) c₁ Q₂ T₂ S₂) :
+    Sp A (.while cnd body) c Q₂ (T₁ + T₂ + 1) (max S₁ S₂) := by
+  intro procs ω pos
+  obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ := hb procs ω pos
+  obtain ⟨c₂, t₂, s₂, hr₂, hq₂, ht₂, hs₂⟩ := hl c₁ hq₁ procs ω pos
+  exact ⟨c₂, t₁ + t₂ + 1, max s₁ s₂, Run.whileT hc hr₁ hr₂, hq₂, by omega, max_le_max hs₁ hs₂⟩
+
+theorem Sp.whileF {cnd : Reg A → Bool} {body : Code A} {c : MCfg A} (hc : cnd c.reg = false) :
+    Sp A (.while cnd body) c (fun c' => c' = c) 1 c.size := fun _ _ _ =>
+  ⟨c, 1, c.size, Run.whileF hc, rfl, le_rfl, le_rfl⟩
+
+theorem Sp.op_seq (f : Reg A → Reg A) {b : Code A} {c : MCfg A} {Q : MCfg A → Prop}
+    {T S : ℕ} (h : Sp A b ⟨f c.reg, c.stk⟩ Q T S) (hS : c.size ≤ S) :
+    Sp A (.seq (.op f) b) c Q (1 + T + 1) S :=
+  (Sp.seq (Sp.op f c) (fun c₁ hc₁ => by subst hc₁; exact h)).mono (fun _ h => h) le_rfl
+    (max_le hS le_rfl)
+
+/-! ### Stack transfers -/
+
+theorem size_pop (c : MCfg A) (r : Reg A) (k : Stk A) (x : Sym A) (rest : List (Sym A))
+    (h : c.stk k = x :: rest) :
+    (⟨r, Function.update c.stk k rest⟩ : MCfg A).size + 1 = c.size := by
+  have := size_update c r k rest
+  rw [h] at this
+  simp only [List.length_cons] at this
+  omega
+
+theorem size_push (c : MCfg A) (r : Reg A) (k : Stk A) (x : Sym A) :
+    (⟨r, Function.update c.stk k (x :: c.stk k)⟩ : MCfg A).size = c.size + 1 := by
+  have := size_update c r k (x :: c.stk k)
+  simp only [List.length_cons] at this
+  omega
+
+theorem update_update_update (f : Stk A → List (Sym A)) {src dst : Stk A} (hne : src ≠ dst)
+    (a b r d : List (Sym A)) :
+    Function.update (Function.update (Function.update (Function.update f src a) dst b) src r)
+      dst d = Function.update (Function.update f src r) dst d := by
+  funext k
+  by_cases h1 : k = src
+  · subst h1; simp [Function.update_of_ne hne]
+  · by_cases h2 : k = dst
+    · subst h2; simp
+    · simp [h1, h2]
+
+/-- One cell moved from `src` to `dst`; the cell is left in `buf 0`. -/
+def stepXfer (src dst : Stk A) : Code A :=
+  .seq (.pop src fun r y => r.setBuf 0 y) (.push dst fun r => (r.buf 0).getD .b0)
+
+theorem Sp.push' (k : Stk A) (f : Reg A → Sym A) (c : MCfg A) (S : ℕ) (hS : c.size + 1 ≤ S) :
+    Sp A (.push k f) c (fun c' => c' = ⟨c.reg, Function.update c.stk k (f c.reg :: c.stk k)⟩)
+      1 S := (Sp.push k f c).mono (fun _ h => h) le_rfl hS
+
+theorem stepXfer_sp (src dst : Stk A) (hne : src ≠ dst) (c : MCfg A) (x : Sym A)
+    (rest : List (Sym A)) (hs : c.stk src = x :: rest) :
+    Sp A (stepXfer src dst) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst (x :: c.stk dst) ∧
+        c'.reg = c.reg.setBuf 0 (some x) ∧ c'.size = c.size) 3 c.size := by
+  have e : (c.stk src).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = some x := by rw [hs]; rfl
+  have key : Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.push dst fun r => (r.buf 0).getD .b0)) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst (x :: c.stk dst) ∧
+        c'.reg = c.reg.setBuf 0 (some x) ∧ c'.size = c.size) (1 + 1 + 1) (max c.size c.size) :=
+    Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ => by
+      have h1 := size_pop c (c.reg.setBuf 0 (c.stk src).head?) src x rest hs
+      refine (Sp.push' dst (fun r => (r.buf 0).getD .b0) c₁ c.size (by
+        subst hc₁; rw [e]; omega)).mono (fun c' hc' => ?_) le_rfl le_rfl
+      subst hc₁ hc'
+      have h2 := size_push (⟨c.reg.setBuf 0 (c.stk src).head?, Function.update c.stk src rest⟩ :
+        MCfg A) (c.reg.setBuf 0 (c.stk src).head?) dst
+        (((c.reg.setBuf 0 (c.stk src).head?).buf 0).getD .b0)
+      simp only [e, e2] at h1 h2 ⊢
+      refine ⟨?_, ?_, ?_⟩
+      · simp [Function.update_of_ne hne.symm]
+      · simp
+      · omega)
+  exact key.mono (fun c' h => h) (by omega) (by simp)
+
+
+/-- The loop that moves cells from `src` to `dst` through the first cell satisfying `stop`. -/
+def moveLoop (src dst : Stk A) (stop : Sym A → Bool) : Code A :=
+  .while (fun r => r.flag 0)
+    (.seq (stepXfer src dst)
+      (.op fun r => r.setFlag 0 (match r.buf 0 with | some x => !stop x | none => false)))
+
+/-- The register after the body of a transfer loop: flag `0` says "keep going". -/
+theorem stepFlag_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool) (c : MCfg A)
+    (x : Sym A) (rest : List (Sym A)) (hs : c.stk src = x :: rest) :
+    Sp A (.seq (stepXfer src dst)
+      (.op fun r => r.setFlag 0 (match r.buf 0 with | some x => !stop x | none => false))) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst (x :: c.stk dst) ∧
+        c'.reg.flag 0 = !stop x ∧ c'.size = c.size) (3 + 1 + 1) (max c.size c.size) :=
+  Sp.seq (stepXfer_sp src dst hne c x rest hs) (fun c₁ ⟨h1a, h1b, h1c⟩ =>
+    (Sp.op _ c₁).mono (fun c' hc' => by
+      subst hc'
+      refine ⟨h1a, ?_, h1c⟩
+      change (c₁.reg.setFlag 0 _).flag 0 = _
+      rw [h1b]; simp) le_rfl (by omega))
+
+theorem moveLoop_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool) :
+    ∀ (ys : List (Sym A)), (∀ x ∈ ys, stop x = false) → ∀ (s : Sym A), stop s = true →
+    ∀ (rest : List (Sym A)) (c : MCfg A), c.stk src = ys ++ s :: rest → c.reg.flag 0 = true →
+    Sp A (moveLoop src dst stop) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst
+        ((ys ++ [s]).reverse ++ c.stk dst) ∧ c'.size = c.size)
+      (6 * ys.length + 7) c.size := by
+  intro ys
+  induction ys with
+  | nil =>
+    intro _ s hs rest c hc hf
+    have hb := stepFlag_sp src dst hne stop c s rest (by simpa using hc)
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk src rest) dst
+        (s :: c.stk dst) ∧ c₁.reg.flag 0 = !stop s ∧ c₁.size = c.size) →
+        Sp A (moveLoop src dst stop) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src rest) dst (s :: c.stk dst) ∧ c'.size = c.size) 1 c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      refine (Sp.whileF (cnd := fun r => r.flag 0) (body := _) (c := c₁)
+        (by simp [h1b, hs])).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'; exact ⟨h1a, h1c⟩
+    refine (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono ?_ (by simp) (by simp)
+    intro c' ⟨h1, h2⟩
+    exact ⟨by simpa using h1, h2⟩
+  | cons y ys ih =>
+    intro hys s hs rest c hc hf
+    have hy : stop y = false := hys y (by simp)
+    have hb := stepFlag_sp src dst hne stop c y (ys ++ s :: rest) (by simpa using hc)
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk src
+        (ys ++ s :: rest)) dst (y :: c.stk dst) ∧ c₁.reg.flag 0 = !stop y ∧
+        c₁.size = c.size) →
+        Sp A (moveLoop src dst stop) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src rest) dst (((y :: ys) ++ [s]).reverse ++ c.stk dst) ∧
+          c'.size = c.size) (6 * ys.length + 7) c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      have := ih (fun x hx => hys x (by simp [hx])) s hs rest c₁
+        (by simp [h1a, Function.update_of_ne hne]) (by simp [h1b, hy])
+      refine this.mono (fun c' ⟨h2, h3⟩ => ⟨?_, by omega⟩) (by omega) (by omega)
+      rw [h2, h1a, update_update_update _ hne]
+      simp
+    refine (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp only [List.length_cons]; omega) (by simp)
+
+
+/-- Move cells from `src` to `dst` through the first cell satisfying `stop` (inclusive). -/
+def moveThrough (src dst : Stk A) (stop : Sym A → Bool) : Code A :=
+  .seq (.op fun r => r.setFlag 0 true) (moveLoop src dst stop)
+
+theorem moveThrough_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool)
+    (ys : List (Sym A)) (hys : ∀ x ∈ ys, stop x = false) (s : Sym A) (hs : stop s = true)
+    (rest : List (Sym A)) (c : MCfg A) (hc : c.stk src = ys ++ s :: rest) :
+    Sp A (moveThrough src dst stop) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst
+        ((ys ++ [s]).reverse ++ c.stk dst) ∧ c'.size = c.size)
+      (6 * ys.length + 9) c.size := by
+  have hf : (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A).reg.flag 0 = true := by
+    show (c.reg.setFlag 0 true).flag 0 = true
+    simp
+  have h := moveLoop_sp src dst hne stop ys hys s hs rest
+    (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A) hc hf
+  exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
+    (by omega) le_rfl
+
+/-- Discard cells of `src` through the first cell satisfying `stop` (inclusive). -/
+def dropLoop (src : Stk A) (stop : Sym A → Bool) : Code A :=
+  .while (fun r => r.flag 0)
+    (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.op fun r => r.setFlag 0 (match r.buf 0 with | some x => !stop x | none => false)))
+
+theorem dropBody_sp (src : Stk A) (stop : Sym A → Bool) (c : MCfg A) (x : Sym A)
+    (rest : List (Sym A)) (hs : c.stk src = x :: rest) :
+    Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.op fun r => r.setFlag 0 (match r.buf 0 with | some x => !stop x | none => false))) c
+      (fun c' => c'.stk = Function.update c.stk src rest ∧ c'.reg.flag 0 = !stop x ∧
+        c'.size + 1 = c.size) (1 + 1 + 1) (max c.size c.size) := by
+  have e : (c.stk src).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = some x := by rw [hs]; rfl
+  have h1 := size_pop c (c.reg.setBuf 0 (c.stk src).head?) src x rest hs
+  refine Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ =>
+    (Sp.op _ c₁).mono (fun c' hc' => ?_) le_rfl (by subst hc₁; simp only [e] at h1 ⊢; omega))
+  subst hc' hc₁
+  simp only [e, e2] at h1 ⊢
+  refine ⟨trivial, ?_, h1⟩
+  simp
+
+theorem dropLoop_sp (src : Stk A) (stop : Sym A → Bool) :
+    ∀ (ys : List (Sym A)), (∀ x ∈ ys, stop x = false) → ∀ (s : Sym A), stop s = true →
+    ∀ (rest : List (Sym A)) (c : MCfg A), c.stk src = ys ++ s :: rest → c.reg.flag 0 = true →
+    Sp A (dropLoop src stop) c
+      (fun c' => c'.stk = Function.update c.stk src rest ∧ c'.size + ys.length + 1 = c.size)
+      (4 * ys.length + 5) c.size := by
+  intro ys
+  induction ys with
+  | nil =>
+    intro _ s hs rest c hc hf
+    have hb := dropBody_sp src stop c s rest (by simpa using hc)
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update c.stk src rest ∧
+        c₁.reg.flag 0 = !stop s ∧ c₁.size + 1 = c.size) →
+        Sp A (dropLoop src stop) c₁ (fun c' => c'.stk = Function.update c.stk src rest ∧
+          c'.size + ([] : List (Sym A)).length + 1 = c.size) 1 c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      refine (Sp.whileF (cnd := fun r => r.flag 0) (body := _) (c := c₁)
+        (by simp [h1b, hs])).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'; exact ⟨h1a, by simpa using h1c⟩
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp) (by simp)
+  | cons y ys ih =>
+    intro hys s hs rest c hc hf
+    have hy : stop y = false := hys y (by simp)
+    have hb := dropBody_sp src stop c y (ys ++ s :: rest) (by simpa using hc)
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update c.stk src (ys ++ s :: rest) ∧
+        c₁.reg.flag 0 = !stop y ∧ c₁.size + 1 = c.size) →
+        Sp A (dropLoop src stop) c₁ (fun c' => c'.stk = Function.update c.stk src rest ∧
+          c'.size + (y :: ys).length + 1 = c.size) (4 * ys.length + 5) c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      have := ih (fun x hx => hys x (by simp [hx])) s hs rest c₁ (by simp [h1a]) (by simp [h1b, hy])
+      refine this.mono (fun c' ⟨h2, h3⟩ => ⟨?_, by simp only [List.length_cons]; omega⟩)
+        le_rfl (by omega)
+      rw [h2, h1a]; simp
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp only [List.length_cons]; omega) (by simp)
+
+
+/-- Discard cells of `src` through the first cell satisfying `stop` (inclusive). -/
+def dropThrough (src : Stk A) (stop : Sym A → Bool) : Code A :=
+  .seq (.op fun r => r.setFlag 0 true) (dropLoop src stop)
+
+theorem dropThrough_sp (src : Stk A) (stop : Sym A → Bool)
+    (ys : List (Sym A)) (hys : ∀ x ∈ ys, stop x = false) (s : Sym A) (hs : stop s = true)
+    (rest : List (Sym A)) (c : MCfg A) (hc : c.stk src = ys ++ s :: rest) :
+    Sp A (dropThrough src stop) c
+      (fun c' => c'.stk = Function.update c.stk src rest ∧ c'.size + ys.length + 1 = c.size)
+      (4 * ys.length + 7) c.size := by
+  have hf : (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A).reg.flag 0 = true := by
+    show (c.reg.setFlag 0 true).flag 0 = true
+    simp
+  have h := dropLoop_sp src stop ys hys s hs rest
+    (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A) hc hf
+  exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
+    (by omega) le_rfl
+
+/-- Move cells from `src` to `dst` up to, but excluding, the first cell satisfying `stop`. -/
+def untilLoop (src dst : Stk A) (stop : Sym A → Bool) : Code A :=
+  .while (fun r => r.flag 0)
+    (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => match r.buf 0 with | some x => stop x | none => true)
+        (.seq (.push src fun r => (r.buf 0).getD .b0) (.op fun r => r.setFlag 0 false))
+        (.push dst fun r => (r.buf 0).getD .b0)))
+
+theorem untilBody_stop_sp (src dst : Stk A) (stop : Sym A → Bool)
+    (c : MCfg A) (x : Sym A) (rest : List (Sym A)) (hs : c.stk src = x :: rest)
+    (hx : stop x = true) :
+    Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => match r.buf 0 with | some x => stop x | none => true)
+        (.seq (.push src fun r => (r.buf 0).getD .b0) (.op fun r => r.setFlag 0 false))
+        (.push dst fun r => (r.buf 0).getD .b0))) c
+      (fun c' => c'.stk = c.stk ∧ c'.reg.flag 0 = false ∧ c'.size = c.size)
+      (1 + (1 + 1 + 1 + 1) + 1) (max c.size c.size) := by
+  have e : (c.stk src).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = some x := by rw [hs]; rfl
+  have h1 := size_pop c (c.reg.setBuf 0 (c.stk src).head?) src x rest hs
+  refine Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ => ?_)
+  have hreg : c₁.reg = c.reg.setBuf 0 (some x) := by rw [hc₁]; simp [e2]
+  have hstk : c₁.stk = Function.update c.stk src rest := by rw [hc₁]; simp [e]
+  have hsz : c₁.size + 1 = c.size := by subst hc₁; simp only [e] at h1 ⊢; omega
+  refine (Sp.ite (T := 1 + 1 + 1) (S := c.size) ?_ ?_).mono (fun c' h => h) le_rfl (by omega)
+  · intro _
+    have hp : Sp A (.push src fun r => (r.buf 0).getD .b0) c₁
+        (fun c₂ => c₂.stk = c.stk ∧ c₂.size = c.size) 1 c.size := by
+      refine (Sp.push' src (fun r => (r.buf 0).getD .b0) c₁ c.size (by omega)).mono
+        (fun c₂ hc₂ => ?_) le_rfl le_rfl
+      subst hc₂
+      have h2 := size_push c₁ c₁.reg src ((c₁.reg.buf 0).getD .b0)
+      refine ⟨?_, by omega⟩
+      simp only [hreg, hstk, Reg.setBuf_buf_same, Option.getD_some]
+      rw [Function.update_idem, Function.update_self, ← hs]
+      exact Function.update_eq_self _ _
+    refine (Sp.seq hp (fun c₂ ⟨h1, h2⟩ => (Sp.op _ c₂).mono (fun c' hc' => ?_) le_rfl
+      (by omega) : ∀ c₂, _ → Sp A (.op fun r => r.setFlag 0 false) c₂
+        (fun c' => c'.stk = c.stk ∧ c'.reg.flag 0 = false ∧ c'.size = c.size) 1 c.size)).mono
+      (fun c' h => h) (by omega) (by omega)
+    subst hc'
+    exact ⟨h1, by simp [Reg.setFlag], h2⟩
+  · intro hf
+    simp [hreg, hx] at hf
+
+
+theorem untilBody_go_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool)
+    (c : MCfg A) (x : Sym A) (rest : List (Sym A)) (hs : c.stk src = x :: rest)
+    (hx : stop x = false) :
+    Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => match r.buf 0 with | some x => stop x | none => true)
+        (.seq (.push src fun r => (r.buf 0).getD .b0) (.op fun r => r.setFlag 0 false))
+        (.push dst fun r => (r.buf 0).getD .b0))) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst (x :: c.stk dst) ∧
+        c'.reg.flag 0 = c.reg.flag 0 ∧ c'.size = c.size)
+      (1 + (1 + 1) + 1) (max c.size c.size) := by
+  have e : (c.stk src).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = some x := by rw [hs]; rfl
+  have h1 := size_pop c (c.reg.setBuf 0 (c.stk src).head?) src x rest hs
+  refine Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ => ?_)
+  have hreg : c₁.reg = c.reg.setBuf 0 (some x) := by rw [hc₁]; simp [e2]
+  have hstk : c₁.stk = Function.update c.stk src rest := by rw [hc₁]; simp [e]
+  have hsz : c₁.size + 1 = c.size := by subst hc₁; simp only [e] at h1 ⊢; omega
+  refine (Sp.ite (T := 1) (S := c.size) ?_ ?_).mono (fun c' h => h) le_rfl (by omega)
+  · intro hf
+    simp [hreg, hx] at hf
+  · intro _
+    refine (Sp.push' dst (fun r => (r.buf 0).getD .b0) c₁ c.size (by omega)).mono
+      (fun c' hc' => ?_) le_rfl le_rfl
+    subst hc'
+    have h2 := size_push c₁ c₁.reg dst ((c₁.reg.buf 0).getD .b0)
+    refine ⟨?_, ?_, ?_⟩
+    · simp [hreg, hstk, Function.update_of_ne hne.symm]
+    · simp [hreg]
+    · omega
+
+theorem untilLoop_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool) :
+    ∀ (ys : List (Sym A)), (∀ x ∈ ys, stop x = false) → ∀ (s : Sym A), stop s = true →
+    ∀ (rest : List (Sym A)) (c : MCfg A), c.stk src = ys ++ s :: rest → c.reg.flag 0 = true →
+    Sp A (untilLoop src dst stop) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src (s :: rest)) dst
+        (ys.reverse ++ c.stk dst) ∧ c'.size = c.size) (5 * ys.length + 8) c.size := by
+  intro ys
+  induction ys with
+  | nil =>
+    intro _ s hs rest c hc hf
+    have hb := untilBody_stop_sp src dst stop c s rest (by simpa using hc) hs
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = c.stk ∧ c₁.reg.flag 0 = false ∧ c₁.size = c.size) →
+        Sp A (untilLoop src dst stop) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src (s :: rest)) dst
+          (([] : List (Sym A)).reverse ++ c.stk dst) ∧ c'.size = c.size) 1 c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      refine (Sp.whileF (cnd := fun r => r.flag 0) (body := _) (c := c₁)
+        (by simp [h1b])).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'
+      have hc2 : c.stk src = s :: rest := by simpa using hc
+      refine ⟨?_, h1c⟩
+      have h3 : Function.update c.stk src (s :: rest) = c.stk := by
+        rw [← hc2]; exact Function.update_eq_self _ _
+      simp [h1a, h3]
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp) (by simp)
+  | cons y ys ih =>
+    intro hys s hs rest c hc hf
+    have hy : stop y = false := hys y (by simp)
+    have hb := untilBody_go_sp src dst hne stop c y (ys ++ s :: rest) (by simpa using hc) hy
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk src
+        (ys ++ s :: rest)) dst (y :: c.stk dst) ∧ c₁.reg.flag 0 = c.reg.flag 0 ∧
+        c₁.size = c.size) →
+        Sp A (untilLoop src dst stop) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src (s :: rest)) dst
+          ((y :: ys).reverse ++ c.stk dst) ∧ c'.size = c.size) (5 * ys.length + 8) c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      have := ih (fun x hx => hys x (by simp [hx])) s hs rest c₁
+        (by simp [h1a, Function.update_of_ne hne]) (by simp [h1b, hf])
+      refine this.mono (fun c' ⟨h2, h3⟩ => ⟨?_, by omega⟩) (by omega) (by omega)
+      rw [h2, h1a, update_update_update _ hne]
+      simp
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp only [List.length_cons]; omega) (by simp)
+
+
+/-- Move cells from `src` to `dst` up to, but excluding, the first cell satisfying `stop`. -/
+def moveUntil (src dst : Stk A) (stop : Sym A → Bool) : Code A :=
+  .seq (.op fun r => r.setFlag 0 true) (untilLoop src dst stop)
+
+theorem moveUntil_sp (src dst : Stk A) (hne : src ≠ dst) (stop : Sym A → Bool)
+    (ys : List (Sym A)) (hys : ∀ x ∈ ys, stop x = false) (s : Sym A) (hs : stop s = true)
+    (rest : List (Sym A)) (c : MCfg A) (hc : c.stk src = ys ++ s :: rest) :
+    Sp A (moveUntil src dst stop) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src (s :: rest)) dst
+        (ys.reverse ++ c.stk dst) ∧ c'.size = c.size)
+      (5 * ys.length + 10) c.size := by
+  have hf : (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A).reg.flag 0 = true := by
+    show (c.reg.setFlag 0 true).flag 0 = true
+    simp
+  have h := untilLoop_sp src dst hne stop ys hys s hs rest
+    (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A) hc hf
+  exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
+    (by omega) le_rfl
+
+/-- Move all cells from `src` to `dst`. -/
+def allLoop (src dst : Stk A) : Code A :=
+  .while (fun r => r.flag 0)
+    (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => (r.buf 0).isSome)
+        (.push dst fun r => (r.buf 0).getD .b0)
+        (.op fun r => r.setFlag 0 false)))
+
+theorem allBody_go_sp (src dst : Stk A) (hne : src ≠ dst) (c : MCfg A) (x : Sym A)
+    (rest : List (Sym A)) (hs : c.stk src = x :: rest) :
+    Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => (r.buf 0).isSome)
+        (.push dst fun r => (r.buf 0).getD .b0)
+        (.op fun r => r.setFlag 0 false))) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src rest) dst (x :: c.stk dst) ∧
+        c'.reg.flag 0 = c.reg.flag 0 ∧ c'.size = c.size)
+      (1 + (1 + 1) + 1) (max c.size c.size) := by
+  have e : (c.stk src).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = some x := by rw [hs]; rfl
+  have h1 := size_pop c (c.reg.setBuf 0 (c.stk src).head?) src x rest hs
+  refine Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ => ?_)
+  have hreg : c₁.reg = c.reg.setBuf 0 (some x) := by rw [hc₁]; simp [e2]
+  have hstk : c₁.stk = Function.update c.stk src rest := by rw [hc₁]; simp [e]
+  have hsz : c₁.size + 1 = c.size := by subst hc₁; simp only [e] at h1 ⊢; omega
+  refine (Sp.ite (T := 1) (S := c.size) ?_ ?_).mono (fun c' h => h) le_rfl (by omega)
+  · intro _
+    refine (Sp.push' dst (fun r => (r.buf 0).getD .b0) c₁ c.size (by omega)).mono
+      (fun c' hc' => ?_) le_rfl le_rfl
+    subst hc'
+    have h2 := size_push c₁ c₁.reg dst ((c₁.reg.buf 0).getD .b0)
+    refine ⟨?_, ?_, ?_⟩
+    · simp [hreg, hstk, Function.update_of_ne hne.symm]
+    · simp [hreg]
+    · omega
+  · intro hf
+    simp [hreg] at hf
+
+theorem allBody_end_sp (src dst : Stk A) (c : MCfg A) (hs : c.stk src = []) :
+    Sp A (.seq (.pop src fun r y => r.setBuf 0 y)
+      (.ite (fun r => (r.buf 0).isSome)
+        (.push dst fun r => (r.buf 0).getD .b0)
+        (.op fun r => r.setFlag 0 false))) c
+      (fun c' => c'.stk = c.stk ∧ c'.reg.flag 0 = false ∧ c'.size = c.size)
+      (1 + (1 + 1) + 1) (max c.size c.size) := by
+  have e : (c.stk src).tail = [] := by rw [hs]; rfl
+  have e2 : (c.stk src).head? = none := by rw [hs]; rfl
+  have hstk : Function.update c.stk src (c.stk src).tail = c.stk := by
+    rw [e, ← hs]; exact Function.update_eq_self _ _
+  refine Sp.seq (Sp.pop src (fun r y => r.setBuf 0 y) c) (fun c₁ hc₁ => ?_)
+  have hreg : c₁.reg = c.reg.setBuf 0 none := by rw [hc₁]; simp [e2]
+  have hstk' : c₁.stk = c.stk := by rw [hc₁]; exact hstk
+  have hsz : c₁.size = c.size := by
+    have : c₁ = ⟨c₁.reg, c.stk⟩ := by rw [← hstk']
+    rw [this]; rfl
+  refine (Sp.ite (T := 1) (S := c.size) ?_ ?_).mono (fun c' h => h) le_rfl (by omega)
+  · intro hf
+    simp [hreg] at hf
+  · intro _
+    refine (Sp.op _ c₁).mono (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    exact ⟨hstk', by simp [Reg.setFlag], hsz⟩
+
+
+theorem allLoop_sp (src dst : Stk A) (hne : src ≠ dst) :
+    ∀ (ys : List (Sym A)) (c : MCfg A), c.stk src = ys → c.reg.flag 0 = true →
+    Sp A (allLoop src dst) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src []) dst
+        (ys.reverse ++ c.stk dst) ∧ c'.size = c.size) (5 * ys.length + 6) c.size := by
+  intro ys
+  induction ys with
+  | nil =>
+    intro c hc hf
+    have hb := allBody_end_sp src dst c hc
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = c.stk ∧ c₁.reg.flag 0 = false ∧ c₁.size = c.size) →
+        Sp A (allLoop src dst) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src []) dst (([] : List (Sym A)).reverse ++ c.stk dst) ∧
+          c'.size = c.size) 1 c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      refine (Sp.whileF (cnd := fun r => r.flag 0) (body := _) (c := c₁)
+        (by simp [h1b])).mono (fun c' hc' => ?_) le_rfl (by omega)
+      subst hc'
+      refine ⟨?_, h1c⟩
+      have h3 : Function.update c.stk src [] = c.stk := by
+        rw [← hc]; exact Function.update_eq_self _ _
+      simp [h1a, h3]
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp) (by simp)
+  | cons y ys ih =>
+    intro c hc hf
+    have hb := allBody_go_sp src dst hne c y ys hc
+    have hl : ∀ c₁ : MCfg A, (c₁.stk = Function.update (Function.update c.stk src ys) dst
+        (y :: c.stk dst) ∧ c₁.reg.flag 0 = c.reg.flag 0 ∧ c₁.size = c.size) →
+        Sp A (allLoop src dst) c₁ (fun c' => c'.stk = Function.update
+          (Function.update c.stk src []) dst ((y :: ys).reverse ++ c.stk dst) ∧
+          c'.size = c.size) (5 * ys.length + 6) c.size := by
+      rintro c₁ ⟨h1a, h1b, h1c⟩
+      have := ih c₁ (by simp [h1a, Function.update_of_ne hne]) (by simp [h1b, hf])
+      refine this.mono (fun c' ⟨h2, h3⟩ => ⟨?_, by omega⟩) (by omega) (by omega)
+      rw [h2, h1a, update_update_update _ hne]
+      simp
+    exact (Sp.whileT (cnd := fun r => r.flag 0) hf hb hl).mono (fun c' h => h)
+      (by simp only [List.length_cons]; omega) (by simp)
+
+/-- Move all cells from `src` to `dst` (`src` ends empty). -/
+def moveAll (src dst : Stk A) : Code A :=
+  .seq (.op fun r => r.setFlag 0 true) (allLoop src dst)
+
+theorem moveAll_sp (src dst : Stk A) (hne : src ≠ dst) (ys : List (Sym A)) (c : MCfg A)
+    (hc : c.stk src = ys) :
+    Sp A (moveAll src dst) c
+      (fun c' => c'.stk = Function.update (Function.update c.stk src []) dst
+        (ys.reverse ++ c.stk dst) ∧ c'.size = c.size) (5 * ys.length + 8) c.size := by
+  have hf : (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A).reg.flag 0 = true := by
+    show (c.reg.setFlag 0 true).flag 0 = true
+    simp
+  have h := allLoop_sp src dst hne ys
+    (⟨(fun r : Reg A => r.setFlag 0 true) c.reg, c.stk⟩ : MCfg A) hc hf
+  exact (Sp.op_seq _ (h.mono (fun c' h => h) le_rfl le_rfl) le_rfl).mono (fun c' h => h)
+    (by omega) le_rfl
+
 end Compile
 
 end IntegerFactorization.Model
