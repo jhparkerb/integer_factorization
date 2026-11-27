@@ -2161,20 +2161,22 @@ theorem prod_gcd_le_core {r : ℕ} (F : ℕ) (hF : F ≠ 0) (Δ : Fin r → ℕ)
     _ = _ := by ring
 
 open Classical in
-/-- **L3.6(4) step (upper bound on `f''`), core, for every parameter record**
-(`paper.txt:2217–2241`). -/
-theorem fpp_core_aux (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.AncestorHyp g₀ g₁ D)
+/-- Basic facts for a point `a₁ ∈ A⁰_clean`, `a₂ ∈ A⁰_clean \ {a₁}` and `f ∈ S_bad` with
+`f ∣ m_AP(a₁, a₂)` (`paper.txt:2217–2221`): `Δ'_t(a₁) ≠ 0`, `Δ'_t ∣ Δ_t`, the quotient
+`C = |b₂a₁ − a₂b₁|/q` is positive, `f ≠ 0`, `f'' ≠ 0`, `q ∤ f`, and
+`f'' ∣ (∏_t Δ'_t(a₁)) · C`. -/
+theorem fpp_basic (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.AncestorHyp g₀ g₁ D)
     (w₁ : ℤ × ℤ) (hw₁ : w₁ ∈ P.A0clean g₀ g₁ D) (w₂ : ℤ × ℤ) (hw₂ : w₂ ∈ P.A0clean g₀ g₁ D)
     (hne : w₁ ≠ w₂) (f : ℕ) (hf : f ∈ P.Sbad) (hdvd : f ∣ Params.mAP D w₁ w₂) :
-    Params.fpp f ≤ Params.fflat (D.r + 1) f * P.K0 ^ D.r * P.Egcd ^ D.r *
-      ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q) := by
+    (∀ t, D.Δ' t w₁ ≠ 0) ∧ (∀ t, D.Δ' t w₁ ∣ D.Δ t w₁) ∧
+      0 < (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q ∧ f ≠ 0 ∧ Params.fpp f ≠ 0 ∧ ¬ D.q ∣ f ∧
+      Params.fpp f ∣ (∏ t, D.Δ' t w₁) * ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q) := by
   obtain ⟨hbase, hqp, hBq, hqQ, hqexc, hrq, hns, hrJ, -, hast, -⟩ := hD
   have hq : 0 < D.q := hqp.pos
   obtain ⟨hw1A, hclean⟩ := Finset.mem_filter.1 hw₁
   obtain ⟨hlat₁, -, hall⟩ := Params.mem_Aalg.1 hw1A
   have hlat₂ := Params.A0clean_subset g₀ g₁ D hw₂
   have hE : 0 < P.Efun D.q := Params.Efun_pos_of_mem hlat₁
-  have hprim : Int.gcd w₁.1 w₁.2 = 1 := (Params.mem_latBoxPrim hlat₁).2.2
   -- `Δ_t(a₁) > 0`
   have hΔpos : ∀ t, D.Δ t w₁ ≠ 0 := by
     intro t h0
@@ -2252,6 +2254,25 @@ theorem fpp_core_aux (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.A
   have hFP'C : Params.fpp f ∣ (∏ t, D.Δ' t w₁) * C := by
     rw [hΔprod, mul_assoc] at hFPC
     exact hcopQ.dvd_of_dvd_mul_left hFPC
+  exact ⟨hΔ'pos, hΔ'dvd, hCpos, hf0, hF0, hqf, hFP'C⟩
+
+open Classical in
+/-- **L3.6(4) step (upper bound on `f''`), core, for every parameter record**
+(`paper.txt:2217–2241`). -/
+theorem fpp_core_aux (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.AncestorHyp g₀ g₁ D)
+    (w₁ : ℤ × ℤ) (hw₁ : w₁ ∈ P.A0clean g₀ g₁ D) (w₂ : ℤ × ℤ) (hw₂ : w₂ ∈ P.A0clean g₀ g₁ D)
+    (hne : w₁ ≠ w₂) (f : ℕ) (hf : f ∈ P.Sbad) (hdvd : f ∣ Params.mAP D w₁ w₂) :
+    Params.fpp f ≤ Params.fflat (D.r + 1) f * P.K0 ^ D.r * P.Egcd ^ D.r *
+      ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q) := by
+  obtain ⟨hΔ'pos, hΔ'dvd, hCpos, hf0, hF0, hqf, hFP'C⟩ :=
+    fpp_basic P g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
+  obtain ⟨hbase, hqp, hBq, hqQ, hqexc, hrq, hns, hrJ, -, hast, -⟩ := hD
+  obtain ⟨hw1A, hclean⟩ := Finset.mem_filter.1 hw₁
+  obtain ⟨hlat₁, -, hall⟩ := Params.mem_Aalg.1 hw1A
+  have hprim : Int.gcd w₁.1 w₁.2 = 1 := (Params.mem_latBoxPrim hlat₁).2.2
+  have hFf : Params.fpp f ∣ f := Nat.div_dvd_of_dvd (Nat.gcd_dvd_left _ _)
+  obtain ⟨C, hC⟩ : ∃ C, C = (w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs / D.q := ⟨_, rfl⟩
+  rw [← hC] at hCpos hFP'C ⊢
   have hF_le : Params.fpp f ≤ (∏ t, Nat.gcd (Params.fpp f) (D.Δ' t w₁)) * C := by
     have h1 : Params.fpp f ∣ Nat.gcd (Params.fpp f) ((∏ t, D.Δ' t w₁) * C) :=
       Nat.dvd_gcd dvd_rfl hFP'C
