@@ -539,7 +539,13 @@ variable (X : DescCtx)
 theorem coin_map_prob (p : ℝ) (w : ℤ × ℤ) :
     (Dist.map (fun b => if b then TrialStep.accept w else .skip) (coin p)).prob
       (fun o => o = .accept w) = max 0 (min 1 p) := by
-  simp [Dist.prob, coin, Dist.bernoulli, Dist.map, Dist.expect]
+  by_cases hp : 0 < p
+  · have h1 : max 0 (min 1 p) = min 1 p := max_eq_right (le_min zero_le_one hp.le)
+    rw [h1]
+    simp [Dist.prob, coin, hp, Dist.bernoulli, Dist.map, Dist.expect]
+  · have h1 : max 0 (min 1 p) = 0 := max_eq_left ((min_le_right _ _).trans (not_lt.1 hp))
+    rw [h1]
+    simp [Dist.prob, coin, hp, Dist.pure, Dist.map, Dist.expect]
 
 theorem prob_accept_pure {o : TrialStep (ℤ × ℤ)} (w : ℤ × ℤ) (h : ∀ b, o ≠ .accept b) :
     (Dist.pure o).prob (fun o' => o' = .accept w) = 0 := by

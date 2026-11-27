@@ -13,7 +13,9 @@ Modelling choices (logged in `PLAN.md` §9):
 * **Exact draws.** `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` is an exact uniform draw (`FAIL` if the set is
   empty); the paper's cap of `⌈10⁴(L̂₁+1)³⌉` proposals and of `⌈10(L̂₁+1)²⌉` attempts per
   elementary draw only adds a timeout probability `o(1)` that belongs to the refinement step.
-  `Bernoulli(p_acc)` is exact (`p_acc ∈ [0,1]` by Lemma 3.5(1); the coin clamps `p` to `[0,1]`).
+  `Bernoulli(p_acc)` is exact (`p_acc ∈ [0,1]` by Lemma 3.5(1); the coin clamps `p` to `[0,1]`;
+  for `p ≤ 0` it has the single atom `false`, so that every `true` atom has positive mass: the
+  collector `Blind.ofDist` also indexes zero-weight atoms, and `Dist.All` is over all atoms).
 * **`FactorPos`.** `Factor` is zero-error, so its output is the true factorization; the abstract
   descent reads factorizations directly. Costs are not modelled here (Lemma 4.6(1) is a cost
   statement about the program).
@@ -93,7 +95,8 @@ def trialLoop {α : Type} : ℕ → Dist (TrialStep α) → Dist (DOut α)
     | .accept a => Dist.pure (.ok a)
 
 /-- An exact `Bernoulli(p)` coin (`p` clamped to `[0, 1]`). -/
-noncomputable def coin (p : ℝ) : Dist Bool := Dist.bernoulli (max 0 (min 1 p))
+noncomputable def coin (p : ℝ) : Dist Bool :=
+  if 0 < p then Dist.bernoulli (min 1 p) else Dist.pure false
 
 /-- History entry `(a*_t, y*_{t,1}, y*_{t,2})`. -/
 abbrev HEntry := (ℤ × ℤ) × ℤ × ℤ
@@ -329,8 +332,11 @@ theorem valid_trialLoop {α : Type} (T : ℕ) {tr : Dist (TrialStep α)} (h : tr
     | split g => exact valid_pure _
     | accept a => exact valid_pure _
 
-theorem valid_coin (p : ℝ) : (coin p).Valid :=
-  valid_bernoulli (le_max_left _ _) (max_le zero_le_one (min_le_left _ _))
+theorem valid_coin (p : ℝ) : (coin p).Valid := by
+  unfold coin
+  split_ifs with hp
+  · exact valid_bernoulli (le_min zero_le_one hp.le) (min_le_left _ _)
+  · exact valid_pure _
 
 /-- One step of the validity proofs of the abstract laws. -/
 macro "valid_step" : tactic => `(tactic| first
