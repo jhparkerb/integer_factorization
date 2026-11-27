@@ -77,7 +77,67 @@ DVR whose Jordan–Hölder length equals `ord_𝔓`", `paper.txt:4333`). -/
 theorem ord_eq_ordO (v : HeightOneSpectrum (𝓞 K)) {a : 𝓞 K} (ha : a ≠ 0) :
     ((Ring.ord (Localization.AtPrime v.asIdeal) (algebraMap (𝓞 K) _ a)).toNat : ℤ) =
       ordO v (a : K) := by
-  sorry
+  let R := Localization.AtPrime v.asIdeal
+  have hdvr : IsDiscreteValuationRing R :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain (𝓞 K) v.ne_bot R
+  rw [Ring.ord_eq_addVal]
+  set x := algebraMap (𝓞 K) R a with hx
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hprim : ∀ n : ℕ, n ≠ 0 → (v.asIdeal ^ n).IsPrimary := by
+    intro n hn
+    apply Ideal.isPrimary_of_isMaximal_radical
+    rw [Ideal.radical_pow (I := v.asIdeal) hn, v.isPrime.radical]
+    exact v.isMaximal
+  have key : ∀ n : ℕ, (n : ℕ∞) ≤ IsDiscreteValuationRing.addVal R x ↔ a ∈ v.asIdeal ^ n := by
+    intro n
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp
+    rw [show (n : ℕ∞) = IsDiscreteValuationRing.addVal R (ϖ ^ n) by
+      rw [IsDiscreteValuationRing.addVal_pow, IsDiscreteValuationRing.addVal_uniformizer hϖ]
+      simp, IsDiscreteValuationRing.addVal_le_iff_dvd, ← Ideal.mem_span_singleton,
+      ← Ideal.span_singleton_pow, ← hϖ.maximalIdeal_eq,
+      ← IsLocalization.AtPrime.map_eq_maximalIdeal v.asIdeal R, ← Ideal.map_pow]
+    constructor
+    · intro hxm
+      have h := IsLocalization.under_map_of_isPrimary_disjoint (M := v.asIdeal.primeCompl) (S := R)
+        (hprim n hn.ne') (by
+          rw [Set.disjoint_left]
+          intro y hy hyn
+          exact hy (Ideal.pow_le_self hn.ne' hyn))
+      rw [← h]
+      exact hxm
+    · intro han
+      exact Ideal.mem_map_of_mem _ han
+  have hspan : Ideal.span {a} ≠ 0 := by
+    rwa [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]
+  have hcount : ordO v (a : K) =
+      ((Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {a})).factors : ℤ) := by
+    unfold ordO
+    rw [show (a : K) = algebraMap (𝓞 K) K a from rfl, ← FractionalIdeal.coeIdeal_span_singleton,
+      FractionalIdeal.count_coeIdeal K v hspan]
+  have key2 : ∀ n : ℕ, a ∈ v.asIdeal ^ n ↔ (n : ℤ) ≤ ordO v (a : K) := by
+    intro n
+    rw [← v.intValuation_le_pow_iff_mem, v.intValuation_if_neg ha, WithZero.exp_le_exp,
+      neg_le_neg_iff, hcount]
+  have hx0 : x ≠ 0 := by
+    intro h0
+    apply ha
+    exact IsLocalization.injective R (M := v.asIdeal.primeCompl)
+      (fun y hy => mem_nonZeroDivisors_of_ne_zero (fun h1 => hy (h1 ▸ v.asIdeal.zero_mem)))
+      (h0.trans (map_zero _).symm)
+  have htop : IsDiscreteValuationRing.addVal R x ≠ ⊤ := by
+    rwa [Ne, IsDiscreteValuationRing.addVal_eq_top_iff]
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp htop
+  have hC0 : 0 ≤ ordO v (a : K) := by rw [hcount]; exact Nat.cast_nonneg _
+  obtain ⟨c, hc⟩ := Int.eq_ofNat_of_zero_le hC0
+  have h1 := (key2 m).mp ((key m).mp hm.le)
+  have h2 := (key c).mpr ((key2 c).mpr hc.ge)
+  rw [← hm, ENat.toNat_natCast, hc]
+  rw [← hm] at h2
+  rw [hc] at h1
+  have h2' : c ≤ m := by exact_mod_cast h2
+  have h1' : m ≤ c := by exact_mod_cast h1
+  rw [le_antisymm h1' h2']
 
 /-- Every height-one prime of `𝓞_K` contains a rational prime. -/
 theorem exists_prime_mem (v : HeightOneSpectrum (𝓞 K)) :
