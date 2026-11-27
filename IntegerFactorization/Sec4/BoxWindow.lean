@@ -147,7 +147,7 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
     have : (2 * (R : ℝ) + 1) ≠ 0 := by positivity
     rw [hT]
     unfold winAvg
-    field_simp
+    rw [← mul_assoc, mul_one_div_cancel this, one_mul]
   have hw0 : ∀ R : ℕ, 0 ≤ winAvg f R := fun R =>
     mul_nonneg (by positivity) (Finset.sum_nonneg fun z _ => (hf z).1)
   have hhi0 : 0 ≤ hi := (hw0 Rmin).trans (hwin Rmin le_rfl hRn).2
