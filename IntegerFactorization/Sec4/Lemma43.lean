@@ -4514,6 +4514,57 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
         mul_le_mul_of_nonneg_left hfin hR1.le
     _ = 4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu zb y u) := by ring
 
+/-- **Two-sided shift averaging.** `S ⊆ Slow ∪ Shigh`; points of `Slow` are shifted forward along
+`v`, points of `Shigh` backward; `ρ` is invariant under both. If along every shifted line the
+`f`-sums are `≤ C T ν̄` then `∑_S ρ f ≤ C ν̄ (∑_{Elow} ρ + ∑_{Ehigh} ρ)`. -/
+theorem pair_shift (S Slow Shigh Elow Ehigh : Finset (ℤ × ℤ)) (v : ℤ × ℤ) (T : ℕ) (hT : 0 < T)
+    (ρ f : ℤ × ℤ → ℝ) (hρm : ∀ h, ∀ t : ℕ, t < T → ρ (h - t • v) = ρ h)
+    (hρp : ∀ h, ∀ t : ℕ, t < T → ρ (h + t • v) = ρ h)
+    (hρ0 : ∀ h, 0 ≤ ρ h) (hf0 : ∀ h, 0 ≤ f h)
+    (hS : S ⊆ Slow ∪ Shigh)
+    (hlow : ∀ g ∈ Slow, ∀ t : ℕ, t < T → g + t • v ∈ Elow)
+    (hhigh : ∀ g ∈ Shigh, ∀ t : ℕ, t < T → g - t • v ∈ Ehigh)
+    (C ν : ℝ) (hC : 0 ≤ C) (hν : 0 ≤ ν)
+    (hAPlow : ∀ h ∈ Elow, ∑ t ∈ Finset.range T, f (h - t • v) ≤ C * T * ν)
+    (hAPhigh : ∀ h ∈ Ehigh, ∑ t ∈ Finset.range T, f (h + t • v) ≤ C * T * ν) :
+    ∑ g ∈ S, ρ g * f g ≤ C * ν * (∑ h ∈ Elow, ρ h + ∑ h ∈ Ehigh, ρ h) := by
+  classical
+  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
+  have h1 : ∑ g ∈ S, ρ g * f g ≤ ∑ g ∈ Slow ∪ Shigh, ρ g * f g :=
+    Finset.sum_le_sum_of_subset_of_nonneg hS (fun g _ _ => mul_nonneg (hρ0 g) (hf0 g))
+  have h2 : ∑ g ∈ Slow ∪ Shigh, ρ g * f g ≤ ∑ g ∈ Slow, ρ g * f g + ∑ g ∈ Shigh, ρ g * f g :=
+    by
+    have h := Finset.sum_union_inter (s₁ := Slow) (s₂ := Shigh) (f := fun g => ρ g * f g)
+    have h0 : 0 ≤ ∑ g ∈ Slow ∩ Shigh, ρ g * f g :=
+      Finset.sum_nonneg fun g _ => mul_nonneg (hρ0 g) (hf0 g)
+    linarith
+  have hsl := shift_avg Slow Elow v T hT ρ f hρm hρ0 hf0 hlow
+  have hsh := shift_avg Shigh Ehigh (-v) T hT ρ f
+    (fun h t ht => by simpa [sub_neg_eq_add] using hρp h t ht) hρ0 hf0
+    (fun g hg t ht => by simpa [sub_eq_add_neg] using hhigh g hg t ht)
+  have e1 : (1 / (T : ℝ)) * ∑ h ∈ Elow, ρ h * ∑ t ∈ Finset.range T, f (h - t • v) ≤
+      C * ν * ∑ h ∈ Elow, ρ h := by
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun h hh => ?_
+    have := mul_le_mul_of_nonneg_left (hAPlow h hh) (hρ0 h)
+    have e : (1 / (T : ℝ)) * (ρ h * ∑ t ∈ Finset.range T, f (h - t • v)) =
+        (ρ h * ∑ t ∈ Finset.range T, f (h - t • v)) / T := by ring
+    rw [e, div_le_iff₀ hTpos]
+    nlinarith
+  have e2 : (1 / (T : ℝ)) * ∑ h ∈ Ehigh, ρ h * ∑ t ∈ Finset.range T, f (h - t • (-v)) ≤
+      C * ν * ∑ h ∈ Ehigh, ρ h := by
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun h hh => ?_
+    have hh' : ∑ t ∈ Finset.range T, f (h - t • (-v)) = ∑ t ∈ Finset.range T, f (h + t • v) :=
+      Finset.sum_congr rfl fun t _ => by simp [sub_neg_eq_add]
+    rw [hh']
+    have := mul_le_mul_of_nonneg_left (hAPhigh h hh) (hρ0 h)
+    have e : (1 / (T : ℝ)) * (ρ h * ∑ t ∈ Finset.range T, f (h + t • v)) =
+        (ρ h * ∑ t ∈ Finset.range T, f (h + t • v)) / T := by ring
+    rw [e, div_le_iff₀ hTpos]
+    nlinarith
+  linarith
+
 open Classical in
 /-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (`paper.txt:2729–2733`): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, on the interior fibres
