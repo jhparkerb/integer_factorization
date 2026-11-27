@@ -1180,8 +1180,8 @@ theorem sum_inv_sq_tail (M : ℕ) (hM : 1 ≤ M) (N : ℕ) :
     have : 0 ≤ 1 / (N : ℝ) := by positivity
     linarith
 
-/-- The inner tail sum for fixed `a`: `∑_{c, a³c² > K} 1/(a³c²) ≤ 2/(√K · a√a)`. -/
 open Classical in
+/-- The term `1/(a³c²)` if `a³c² > K`, else `0`. -/
 noncomputable def invTerm (K : ℕ) (p : ℕ × ℕ) : ℝ :=
   if K < p.1 ^ 3 * p.2 ^ 2 then 1 / (((p.1 ^ 3 * p.2 ^ 2 : ℕ)) : ℝ) else 0
 
@@ -1189,6 +1189,7 @@ theorem invTerm_nonneg (K : ℕ) (p : ℕ × ℕ) : 0 ≤ invTerm K p := by
   unfold invTerm
   split_ifs <;> positivity
 
+/-- The inner tail sum for fixed `a`: `∑_{c, a³c² > K} 1/(a³c²) ≤ 2/(√K · a√a)`. -/
 theorem inner_tail_le (K X a : ℕ) (hK : 1 ≤ K) (ha : 1 ≤ a) :
     ∑ c ∈ Finset.Icc 1 X, invTerm K (a, c) ≤ 2 / (Real.sqrt K * ((a : ℝ) * Real.sqrt a)) := by
   classical
