@@ -1549,6 +1549,7 @@ namespace EvalData
 
 variable {C : PolyCtx} (V : EvalData C)
 
+open Classical in
 theorem mem_slice {r : ℕ} {w : Fin V.R → ℤ} {c : C.Vec} :
     c ∈ V.slice r w ↔ c ∈ C.Bt ∧ (∀ s : Fin V.R, (s : ℕ) < r → V.E c s = w s) ∧ V.OptCond c := by
   unfold slice
@@ -1764,7 +1765,7 @@ theorem transfer_c (C : PolyCtx) (V : EvalData C) (r : ℕ) (w : Fin V.R → ℤ
     have h := fiber_eq x hx
     ext c
     have h' := Finset.ext_iff.1 h c
-    rw [Finset.mem_filter, Finset.mem_filter] at h'
+    rw [Finset.mem_filter] at h'
     rw [Finset.mem_filter, Finset.mem_inter, Finset.mem_inter]
     constructor
     · rintro ⟨⟨hU, hL⟩, hE⟩
