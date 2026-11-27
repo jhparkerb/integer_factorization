@@ -121,13 +121,13 @@ theorem Prog.runFr_close (q : Prog) (fr : Frame) (ω : ℕ → Bool) :
   unfold Prog.runFr
   by_cases h : q.HaltsFr fr ω
   · have h' := (Prog.haltsFr_close q fr ω).2 h
-    rw [dif_pos h, dif_pos h']
+    rw [dite_eq_left h, dite_eq_left h']
     have h1 : Nat.find h' ≤ Nat.find h :=
       Nat.find_min' h' (by simpa [hr] using Nat.find_spec h)
     have h2 : Nat.find h ≤ Nat.find h' :=
       Nat.find_min' h (by simpa [hr] using Nat.find_spec h')
     rw [le_antisymm h1 h2, hr]
-  · rw [dif_neg h, dif_neg (mt (Prog.haltsFr_close q fr ω).1 h)]
+  · rw [dite_eq_right h, dite_eq_right (mt (Prog.haltsFr_close q fr ω).1 h)]
 
 /-- A closed block of procedures embedded at offset `k` of a table `T` (anything before and after)
 runs as standalone: `T.getD (k + p) = (procs.getD p).shiftCalls k` for `p < procs.length`. -/

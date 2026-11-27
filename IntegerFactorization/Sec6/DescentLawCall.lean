@@ -168,7 +168,7 @@ theorem lawSpec_of_runFr_det (q : Prog) (fr : Frame) (out : List ℤ) {T S : ℝ
       ext ω
       obtain ⟨o, ho, -⟩ := key ω
       simp only [outTime, ho, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      exact ENat.coe_ne_top _
+      exact ENat.natCast_ne_top _
     rw [this, measure_empty]
   · calc ∫⁻ ω, (outTime q.procs ω m fr 0 : ℝ≥0∞) ∂coinMeasure
         ≤ ∫⁻ _, T ∂coinMeasure := by
@@ -199,7 +199,7 @@ theorem lawSpec_of_probFr (q : Prog) (fr : Frame) {d : Dist (List ℤ)} {T S : �
   have hsome : ∀ ω, ∃ o, execRun q.procs ω m fr 0 = some o := fun ω => by
     have h1 : (q.runFr fr ω).isSome := by
       unfold Prog.runFr
-      rw [dif_pos (hh ω)]
+      rw [dite_eq_left (hh ω)]
       exact Nat.find_spec (hh ω)
     rw [hr ω] at h1
     cases hx : execRun q.procs ω m fr 0 with
@@ -219,7 +219,7 @@ theorem lawSpec_of_probFr (q : Prog) (fr : Frame) {d : Dist (List ℤ)} {T S : �
       ext ω
       obtain ⟨o, ho⟩ := hsome ω
       simp only [outTime, ho, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      exact ENat.coe_ne_top _
+      exact ENat.natCast_ne_top _
     rw [this, measure_empty]
   · refine le_trans (le_of_eq ?_) ht
     unfold Prog.expTimeFr
