@@ -106,21 +106,25 @@ inductive QS
   /-- copying the output stack to the output tape -/
   | copy : QS
   | halt : QS
+  /-- copying the read-only input tape onto the stack tape of `kin` (flag: phase) -/
+  | init : Bool → QS
 
 noncomputable instance : Fintype (QS M) :=
-  Fintype.ofEquiv (Option M.Λ × M.σ ⊕ ({s // s ∈ stmtSet M} × M.σ × Bool) ⊕ Unit ⊕ Unit)
+  Fintype.ofEquiv (Option M.Λ × M.σ ⊕ ({s // s ∈ stmtSet M} × M.σ × Bool) ⊕ Unit ⊕ Unit ⊕ Bool)
     { toFun := fun
         | .inl (l, v) => .fetch l v
         | .inr (.inl (s, v, b)) => .run s v b
         | .inr (.inr (.inl _)) => .copy
-        | .inr (.inr (.inr _)) => .halt
+        | .inr (.inr (.inr (.inl _))) => .halt
+        | .inr (.inr (.inr (.inr b))) => .init b
       invFun := fun
         | .fetch l v => .inl (l, v)
         | .run s v b => .inr (.inl (s, v, b))
         | .copy => .inr (.inr (.inl ()))
-        | .halt => .inr (.inr (.inr ()))
-      left_inv := by rintro (⟨l, v⟩ | ⟨s, v, b⟩ | ⟨⟩ | ⟨⟩) <;> rfl
-      right_inv := by rintro (l | s | _ | _) <;> rfl }
+        | .halt => .inr (.inr (.inr (.inl ())))
+        | .init b => .inr (.inr (.inr (.inr b)))
+      left_inv := by rintro (⟨l, v⟩ | ⟨s, v, b⟩ | ⟨⟩ | ⟨⟩ | b) <;> rfl
+      right_inv := by rintro (l | s | _ | _ | b) <;> rfl }
 
 /-- Enter a statement (junk if it is not in the program). -/
 noncomputable def mkQ (q : TM2.Stmt M.Γ M.Λ M.σ) (v : M.σ) : QS M :=
@@ -141,10 +145,14 @@ def outDecS : Sig M → Option OutSym
   | none => none
 
 /-- Tape index of stack `k`. -/
-noncomputable def idx (k : M.K) : Fin (Fintype.card M.K + 1) := (Fintype.equivFin M.K k).castSucc
+noncomputable def idx (k : M.K) : Fin (Fintype.card M.K + 2) :=
+  Fin.castAdd 2 (Fintype.equivFin M.K k)
 
 /-- The output tape. -/
-noncomputable def outI : Fin (Fintype.card M.K + 1) := Fin.last _
+noncomputable def outI : Fin (Fintype.card M.K + 2) := Fin.natAdd (Fintype.card M.K) 1
+
+/-- The read-only input tape. -/
+noncomputable def inI : Fin (Fintype.card M.K + 2) := Fin.natAdd (Fintype.card M.K) 0
 
 /-- single-tape operation -/
 def op1 {n : ℕ} (q : QS M) (i : Fin n) (a : Sig M) (m : Move) (adv : Bool) (syms : Fin n → Sig M) :
@@ -157,8 +165,8 @@ def op0 {n : ℕ} (q : QS M) (adv : Bool) (syms : Fin n → Sig M) :
   (q, syms, fun _ => .stay, adv)
 
 /-- The transition function. -/
-noncomputable def delta : QS M → (Fin (Fintype.card M.K + 1) → Sig M) → Bool →
-    QS M × (Fin (Fintype.card M.K + 1) → Sig M) × (Fin (Fintype.card M.K + 1) → Move) × Bool
+noncomputable def delta : QS M → (Fin (Fintype.card M.K + 2) → Sig M) → Bool →
+    QS M × (Fin (Fintype.card M.K + 2) → Sig M) × (Fin (Fintype.card M.K + 2) → Move) × Bool
   | .fetch none v, syms, _ => op0 M .copy false syms
   | .fetch (some l) v, syms, b => op0 M (mkQ M (M.prog l) (M.setCoin v b)) true syms
   | .run ⟨.push k f q, _⟩ v false, syms, _ =>
@@ -175,6 +183,12 @@ noncomputable def delta : QS M → (Fin (Fintype.card M.K + 1) → Sig M) → Bo
   | .run ⟨.branch f q₁ q₂, _⟩ v _, syms, _ => op0 M (mkQ M (cond (f v) q₁ q₂) v) false syms
   | .run ⟨.goto f, _⟩ v _, syms, _ => op0 M (.fetch (some (f v)) v) false syms
   | .run ⟨.halt, _⟩ v _, syms, _ => op0 M (.fetch none v) false syms
+  | .init false, syms, _ =>
+      if syms (inI M) = none then op0 M (.fetch (some default) default) false syms
+      else op1 M (.init true) (idx M M.kin) (syms (idx M M.kin)) .left false syms
+  | .init true, syms, _ =>
+      (.init false, Function.update syms (idx M M.kin) (syms (inI M)),
+        fun j => if j = inI M then .right else .stay, false)
   | .copy, syms, _ =>
       if syms (idx M M.kout) = none then op0 M .halt false syms
       else (.copy, Function.update syms (outI M) (syms (idx M M.kout)),
@@ -183,14 +197,14 @@ noncomputable def delta : QS M → (Fin (Fintype.card M.K + 1) → Sig M) → Bo
 
 /-- The simulating machine. -/
 noncomputable def toKTM : KTM where
-  k := Fintype.card M.K + 1
+  k := Fintype.card M.K + 2
   Γ := Sig M
   Q := QS M
   decQ := Classical.decEq _
-  start := .fetch (some default) default
+  start := .init false
   halt := .halt
   δ := delta M
-  kin := idx M M.kin
+  kin := inI M
   inEnc b := some ⟨M.kin, M.inEnc b⟩
   kout := outI M
   outDec := outDecS M
@@ -208,8 +222,8 @@ theorem cfg_eq_iter (N : ℕ) (ω : ℕ → Bool) (t : ℕ) :
   | succ t ih => rw [Function.iterate_succ_apply', ← ih]; rfl
 
 section fields
-variable {M} {ω : ℕ → Bool} {c : KC M} {q' : QS M} {w : Fin (Fintype.card M.K + 1) → Sig M}
-  {m : Fin (Fintype.card M.K + 1) → Move} {adv : Bool}
+variable {M} {ω : ℕ → Bool} {c : KC M} {q' : QS M} {w : Fin (Fintype.card M.K + 2) → Sig M}
+  {m : Fin (Fintype.card M.K + 2) → Move} {adv : Bool}
 
 theorem Fn_fields (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) = (q', w, m, adv)) :
@@ -231,7 +245,7 @@ theorem Fn_op0 (hq : c.q ≠ QS.halt)
   · rw [h2]; exact Function.update_eq_self _ _
   · rw [h3]; simp [Move.delta]
 
-theorem Fn_op1 {i : Fin (Fintype.card M.K + 1)} {a : Sig M} {mv : Move} (hq : c.q ≠ QS.halt)
+theorem Fn_op1 {i : Fin (Fintype.card M.K + 2)} {a : Sig M} {mv : Move} (hq : c.q ≠ QS.halt)
     (hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
       op1 M q' i a mv adv (fun i => c.tape i (c.head i))) :
     (Fn M ω c).q = q' ∧
