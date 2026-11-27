@@ -1649,8 +1649,8 @@ theorem mu_card_bada_L13 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.L
   obtain ⟨hlogB, -, hB0⟩ := Params.B_log hP hL
   have hlam := hL.lam
   have hB1 : (1 : ℝ) ≤ P.B := by
-    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast Params.B_ge hP hL
-    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
+    have h2 : ((2 ^ 100 : ℕ) : ℝ) ≤ P.B := Nat.cast_le.2 (Params.B_ge hP hL)
+    have h1 : (1 : ℝ) < ((2 ^ 100 : ℕ) : ℝ) := Nat.one_lt_cast.2 (Nat.one_lt_two_pow (by norm_num))
     linarith
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
   -- every `f ∈ S_bad` is at least `B^{0.59}`
@@ -9500,7 +9500,8 @@ theorem count_fibre {A B : Finset ℕ} {D q : ℕ} (hq : 0 < q) (hqD : q ≤ D)
   have h1 : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1).card =
       ∑ x ∈ A, (B.filter fun y : ℕ => (q : ℤ) ∣ a * y - b * x).card := by
     rw [Finset.card_filter, Finset.sum_product]
-    simp [Finset.card_filter]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Finset.card_filter]
   have h2 : ∀ x ∈ A, (B.filter fun y : ℕ => (q : ℤ) ∣ a * y - b * x).card ≤ D / q + 1 :=
     fun x _ => fiber_card_le hq hB hc x
   have h3 : ∑ x ∈ A, (B.filter fun y : ℕ => (q : ℤ) ∣ a * y - b * x).card ≤
@@ -9566,8 +9567,8 @@ theorem binBad_sq_le (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {g : ℕ × ℕ} 
   have hsum : ∑ α ∈ Finset.range P.Mbins, P.binBad g.1 g.2 q α ≤ T.card := by
     simp_rw [hx]
     calc ∑ α ∈ Finset.range P.Mbins, (T.filter fun w => P.slopeBin w = α).card
-        = ∑ α ∈ Finset.range P.Mbins, ∑ w ∈ T, if P.slopeBin w = α then 1 else 0 := by
-          simp [Finset.card_filter]
+        = ∑ α ∈ Finset.range P.Mbins, ∑ w ∈ T, if P.slopeBin w = α then 1 else 0 :=
+          Finset.sum_congr rfl fun α _ => Finset.card_filter _ _
       _ = ∑ w ∈ T, ∑ α ∈ Finset.range P.Mbins, if P.slopeBin w = α then 1 else 0 :=
           Finset.sum_comm
       _ ≤ ∑ w ∈ T, 1 := Finset.sum_le_sum fun w _ => by
