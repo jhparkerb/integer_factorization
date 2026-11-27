@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Asymp.PrimeCount
+import IntegerFactorization.Sec3.HybridLargeSieve
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval
@@ -138,27 +139,418 @@ theorem sSup_pow_nonneg (T : ℝ) (f : ℝ → ℝ) (hf : ∀ t, 0 ≤ f t) :
     0 ≤ sSup (f '' Set.Icc (-T) T) :=
   Real.sSup_nonneg (by rintro _ ⟨t, -, rfl⟩; exact hf t)
 
-/-- Second-moment/PNT leaf for `X_heavy` (paper `1479–1496`): from Lemma 3.2 with `Q = ⌊y₁^{3/5}⌋`,
-`X = y₁²`, `T = T_Mel`, `b_n ∈ {0,1,2}`, `∑ b_n² ≤ 2|P(y₁)|²`, and `|P(y₁)| ≥ y₁/(2.1 ln y₁)`
-(PNT). The fourth-moment `∑ sup |P|⁴ ≤ 6000 (ln y₁)³ |P(y₁)|⁴`. -/
+/-! ### Moment bounds for `X_heavy` and `F_bad` from Lemma 3.2 (UNCHECKED) -/
+
+/-- `17 Λ_{1/3}(N) ≤ ln y₁` for an admissible pair (`y₁ ≥ B^{0.99}`, `ln B ≥ 18Λ − 20`). -/
+theorem Params.Admissible.log_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
+    (hA : P.Admissible y u) : 17 * Lambda13 (P.N : ℝ) ≤ log (y : ℝ) := by
+  unfold Params.Admissible at hA
+  obtain ⟨hB, -⟩ := hA
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  have hl := hL.lam
+  have hBr : (0 : ℝ) < (P.B : ℝ) ^ (0.99 : ℝ) := rpow_pos_of_pos hB0 _
+  have := Real.log_le_log hBr hB
+  rw [Real.log_rpow hB0] at this
+  linarith
+
+/-- `5 u₀ ln y₁ ≤ ln N` for an admissible pair (as in `lemma_3_5_3_Lbound`). -/
+theorem Params.Admissible.five_u_log_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
+    (hA : P.Admissible y u) : 5 * (u : ℝ) * log (y : ℝ) ≤ log (P.N : ℝ) := by
+  have hA' := hA
+  unfold Params.Admissible at hA'
+  obtain ⟨-, hyQ, hu10, -, h4u, -⟩ := hA'
+  obtain ⟨hexp, h2y, -⟩ := Params.Admissible.facts hP hL hA
+  have hU : (10 : ℝ) ^ 6 ≤ Ups (P.N : ℝ) := hL.U
+  have hy1 : (1 : ℝ) < y := lt_of_lt_of_le (by norm_num) h2y
+  have hylog : 0 < log (y : ℝ) := Real.log_pos hy1
+  have hyQ' : (y : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
+  obtain ⟨hr1, -, hr40, -, -, -, hup⟩ := Params.logQ0_bounds hP (by linarith) hL.pow
+  have hlogy : log (y : ℝ) ≤ log (P.Q0 : ℝ) := Real.log_le_log (by linarith) hyQ'
+  have e1 : (3 * Ups (P.N : ℝ) - 3) * log (y : ℝ) ≤ 2 * (P.r0 : ℝ) * log (y : ℝ) :=
+    mul_le_mul_of_nonneg_right hr1 hylog.le
+  have e2 : 2 * (P.r0 : ℝ) * log (y : ℝ) ≤ 2 * (P.r0 : ℝ) * log (P.Q0 : ℝ) :=
+    mul_le_mul_of_nonneg_left hlogy (by positivity)
+  have hu : (10 : ℝ) ≤ u := le_trans (le_max_left _ _) hu10
+  have h5u : 5 * (u : ℝ) ≤ 3 * Ups (P.N : ℝ) - 3 := by linarith
+  have e3 : 5 * (u : ℝ) * log (y : ℝ) ≤ (3 * Ups (P.N : ℝ) - 3) * log (y : ℝ) :=
+    mul_le_mul_of_nonneg_right h5u hylog.le
+  linarith
+
+/-- `π(y) − π(y/2) ≥ y/(3 ln y)` gives `|P(y)| ≥ y/(3 ln y)` eventually. -/
+theorem dyadic_card_ge (hPNT : PNTWithError) :
+    ∃ y₀ : ℝ, ∀ y : ℕ, y₀ ≤ y → (y : ℝ) / (3 * log y) ≤ ((dyadicPrimes y).card : ℝ) := by
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (primeCounting_half_ge hPNT)
+  refine ⟨max x₀ 4, fun y hy => ?_⟩
+  have hx := hx₀ (y : ℝ) (le_trans (le_max_left _ _) hy)
+  have hf1 : ⌊(y : ℝ)⌋₊ = y := Nat.floor_natCast y
+  have hf2 : ⌊(y : ℝ) / 2⌋₊ = y / 2 := by
+    rw [show ((y : ℝ) / 2) = (y : ℝ) / ((2 : ℕ) : ℝ) by norm_num, Nat.floor_div_nat,
+      Nat.floor_natCast]
+  rw [hf1, hf2] at hx
+  have hcard : (dyadicPrimes y).card = Nat.primeCounting y - Nat.primeCounting (y / 2) := by
+    unfold dyadicPrimes dyadicInts
+    exact card_Ioc_filter_prime (Nat.div_le_self _ _)
+  have hmono : Nat.primeCounting (y / 2) ≤ Nat.primeCounting y :=
+    Nat.monotone_primeCounting (Nat.div_le_self _ _)
+  rw [hcard, Nat.cast_sub hmono]
+  exact hx
+
+/-- Number of `u`-tuples of dyadic primes with product `n`. -/
+def tupCount (y u n : ℕ) : ℕ :=
+  ((Fintype.piFinset fun _ : Fin u => dyadicPrimes y).filter (fun v => ∏ i, v i = n)).card
+
+theorem tupCount_le (y u n : ℕ) : tupCount y u n ≤ u.factorial := by
+  unfold tupCount
+  set S := (Fintype.piFinset fun _ : Fin u => dyadicPrimes y).filter (fun v => ∏ i, v i = n)
+    with hS
+  rcases S.eq_empty_or_nonempty with he | ⟨v0, hv0⟩
+  · rw [he]; simp
+  have hperm : ∀ v ∈ S, List.ofFn v ∈ n.primeFactorsList.permutations := by
+    intro v hv
+    rw [hS, Finset.mem_filter, Fintype.mem_piFinset] at hv
+    rw [List.mem_permutations]
+    apply Nat.primeFactorsList_unique
+    · rw [List.prod_ofFn]; exact hv.2
+    · intro p hp
+      obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).1 hp
+      exact (Weight.mem_primes.1 (hv.1 i)).1
+  have hinj : Set.InjOn (fun v : Fin u → ℕ => List.ofFn v) (S : Set (Fin u → ℕ)) :=
+    fun v _ w _ h => List.ofFn_injective h
+  have hlen : n.primeFactorsList.length = u := by
+    have := (List.mem_permutations.1 (hperm v0 hv0)).length_eq
+    rw [List.length_ofFn] at this
+    exact this.symm
+  calc S.card ≤ (n.primeFactorsList.permutations.toFinset).card :=
+        Finset.card_le_card_of_injOn (fun v => List.ofFn v)
+          (fun v hv => by simpa using hperm v hv) hinj
+    _ ≤ n.primeFactorsList.permutations.length := List.toFinset_card_le _
+    _ = u.factorial := by rw [List.length_permutations, hlen]
+
+theorem prod_mem_Icc (y u : ℕ) (v : Fin u → ℕ) (hv : v ∈ Fintype.piFinset fun _ : Fin u =>
+    dyadicPrimes y) : (∏ i, v i) ∈ Finset.Icc 1 (y ^ u) := by
+  rw [Fintype.mem_piFinset] at hv
+  rw [Finset.mem_Icc]
+  refine ⟨Finset.prod_pos fun i _ => (Weight.mem_primes.1 (hv i)).1.pos, ?_⟩
+  calc ∏ i, v i ≤ ∏ _i : Fin u, y :=
+        Finset.prod_le_prod (fun i _ => Nat.zero_le _)
+          (fun i _ => (Weight.mem_primes.1 (hv i)).2.2)
+    _ = y ^ u := by simp
+
+theorem tupCount_sum (y u : ℕ) :
+    ∑ n ∈ Finset.Icc 1 (y ^ u), tupCount y u n = (dyadicPrimes y).card ^ u := by
+  unfold tupCount
+  rw [← Finset.card_eq_sum_card_fiberwise
+    (f := fun v : Fin u → ℕ => ∏ i, v i) (t := Finset.Icc 1 (y ^ u))
+    (fun v hv => prod_mem_Icc y u v hv)]
+  rw [Fintype.card_piFinset]
+  simp
+
+theorem tup_sq_sum (y u : ℕ) :
+    ∑ n ∈ Finset.Icc 1 (y ^ u), ‖(tupCount y u n : ℂ)‖ ^ 2 ≤
+      (u.factorial : ℝ) * ((dyadicPrimes y).card : ℝ) ^ u := by
+  have h1 : ∀ n, ‖(tupCount y u n : ℂ)‖ ^ 2 ≤ (u.factorial : ℝ) * (tupCount y u n : ℝ) := by
+    intro n
+    rw [Complex.norm_natCast, sq]
+    have : (tupCount y u n : ℝ) ≤ u.factorial := by exact_mod_cast tupCount_le y u n
+    have h0 : (0 : ℝ) ≤ tupCount y u n := Nat.cast_nonneg _
+    nlinarith
+  calc ∑ n ∈ Finset.Icc 1 (y ^ u), ‖(tupCount y u n : ℂ)‖ ^ 2
+      ≤ ∑ n ∈ Finset.Icc 1 (y ^ u), (u.factorial : ℝ) * (tupCount y u n : ℝ) :=
+        Finset.sum_le_sum fun n _ => h1 n
+    _ = (u.factorial : ℝ) * ((∑ n ∈ Finset.Icc 1 (y ^ u), tupCount y u n : ℕ) : ℝ) := by
+        rw [Nat.cast_sum, Finset.mul_sum]
+    _ = (u.factorial : ℝ) * ((dyadicPrimes y).card : ℝ) ^ u := by
+        rw [tupCount_sum]; push_cast; ring
+
+theorem natCast_prod_cpow {ι : Type*} (s : Finset ι) (f : ι → ℕ) (z : ℂ) :
+    ((∏ i ∈ s, f i : ℕ) : ℂ) ^ z = ∏ i ∈ s, ((f i : ℕ) : ℂ) ^ z := by
+  classical
+  refine Finset.induction_on s ?_ ?_
+  · simp
+  · intro a s ha ih
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.cast_mul,
+      Complex.natCast_mul_natCast_cpow, ih]
+
+/-- `P_{y}(χ, it)^u = ∑_{n ≤ y^u} c(n) χ(n) n^{-it}` with `c(n) = tupCount y u n`. -/
+theorem Pchi_pow (y u : ℕ) {r : ℕ} (χ : DirichletCharacter ℂ r) (t : ℝ) :
+    Pchi y χ t ^ u = hybridSum (y ^ u) (fun n => (tupCount y u n : ℂ)) χ t := by
+  classical
+  have h1 : Pchi y χ t ^ u = ∑ v ∈ Fintype.piFinset (fun _ : Fin u => dyadicPrimes y),
+      χ ((∏ i, v i : ℕ) : ZMod r) * ((∏ i, v i : ℕ) : ℂ) ^ (-(Complex.I * t)) := by
+    have : Pchi y χ t ^ u = ∏ _i : Fin u, Pchi y χ t := by simp
+    rw [this]
+    unfold Pchi
+    rw [Finset.prod_univ_sum]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [natCast_prod_cpow, Nat.cast_prod, map_prod, ← Finset.prod_mul_distrib]
+  rw [h1]
+  unfold hybridSum
+  rw [← Finset.sum_fiberwise_of_maps_to'
+    (g := fun v : Fin u → ℕ => ∏ i, v i) (t := Finset.Icc 1 (y ^ u))
+    (fun v hv => prod_mem_Icc y u v hv)
+    (fun n : ℕ => χ (n : ZMod r) * (n : ℂ) ^ (-(Complex.I * t)))]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  simp only [Finset.sum_const, nsmul_eq_mul, tupCount]
+  ring
+
+/-- `Q² (T+1) ≤ y^e` when `Q ≤ y^a`, `T = e^Λ`, `ln y ≥ 17Λ`, `17 b ≥ 2`, `2a + b ≤ e`. -/
+theorem QT_le {y Q T Λ : ℝ} (hy : 1 ≤ y) (hQ0 : 0 ≤ Q) {a b e : ℝ} (hQ : Q ≤ y ^ a)
+    (hb : 0 ≤ b) (hΛ : 2 ≤ Λ) (hT : T = exp Λ) (hlog : 17 * Λ ≤ log y) (hb17 : 2 ≤ 17 * b)
+    (habc : 2 * a + b ≤ e) : Q ^ 2 * (T + 1) ≤ y ^ e := by
+  have hy0 : 0 < y := by linarith
+  have hT1 : T + 1 ≤ y ^ b := by
+    rw [Real.rpow_def_of_pos hy0]
+    have h1 : 2 * Λ ≤ log y * b := by
+      nlinarith [mul_le_mul_of_nonneg_right hlog hb, mul_le_mul_of_nonneg_left hb17 (by linarith : 0 ≤ Λ)]
+    have h2 : exp (2 * Λ) ≤ exp (log y * b) := exp_le_exp.2 h1
+    have h3 : exp (2 * Λ) = exp Λ * exp Λ := by rw [← exp_add]; ring_nf
+    have h4 : Λ + 1 ≤ exp Λ := add_one_le_exp Λ
+    rw [hT]
+    nlinarith
+  have hQ2 : Q ^ 2 ≤ y ^ (2 * a) := by
+    have : (y ^ a) ^ 2 = y ^ (2 * a) := by
+      rw [← Real.rpow_natCast (y ^ a) 2, ← Real.rpow_mul hy0.le]
+      congr 1; push_cast; ring
+    rw [← this]
+    exact pow_le_pow_left₀ hQ0 hQ 2
+  have hTpos : 0 ≤ T + 1 := by rw [hT]; have := exp_pos Λ; linarith
+  calc Q ^ 2 * (T + 1) ≤ y ^ (2 * a) * y ^ b :=
+        mul_le_mul hQ2 hT1 hTpos (Real.rpow_nonneg hy0.le _)
+    _ = y ^ (2 * a + b) := (Real.rpow_add hy0 _ _).symm
+    _ ≤ y ^ e := Real.rpow_le_rpow_of_exponent_le hy habc
+
+/-- General second-moment bound from Lemma 3.2 (`paper.txt:1479–1507`). -/
+theorem moment_general (hLS : LargeSieve) (y u Q : ℕ) (T : ℝ) (hQ : 1 ≤ Q) (hX : 2 ≤ y ^ u)
+    (hT : 3 ≤ T) :
+    ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+        sSup ((fun t => ‖Pchi y χ t‖ ^ (2 * u)) '' Set.Icc (-T) T) ≤
+      120 * log (exp 1 * ((y ^ u : ℕ) : ℝ)) * (((y ^ u : ℕ) : ℝ) + (Q : ℝ) ^ 2 * (T + 1)) *
+        ((u.factorial : ℝ) * ((dyadicPrimes y).card : ℝ) ^ u) := by
+  have h := lemma_3_2 hLS Q (y ^ u) T (fun n => (tupCount y u n : ℂ)) hQ hX hT
+  have hfun : ∀ (r : ℕ) (χ : DirichletCharacter ℂ r),
+      (fun t => ‖hybridSum (y ^ u) (fun n => (tupCount y u n : ℂ)) χ t‖ ^ 2) =
+        fun t => ‖Pchi y χ t‖ ^ (2 * u) := by
+    intro r χ; funext t
+    rw [← Pchi_pow, norm_pow, ← pow_mul, mul_comm u 2]
+  have hX1 : (1 : ℝ) ≤ ((y ^ u : ℕ) : ℝ) := by
+    exact_mod_cast (le_trans (by norm_num : 1 ≤ 2) hX)
+  have hlog0 : 0 ≤ log (exp 1 * ((y ^ u : ℕ) : ℝ)) :=
+    Real.log_nonneg (by nlinarith [Real.add_one_le_exp (1 : ℝ), hX1])
+  have hB0 : 0 ≤ ((y ^ u : ℕ) : ℝ) + (Q : ℝ) ^ 2 * (T + 1) := by
+    have : (0 : ℝ) ≤ (Q : ℝ) ^ 2 * (T + 1) := mul_nonneg (by positivity) (by linarith)
+    linarith
+  calc ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+        sSup ((fun t => ‖Pchi y χ t‖ ^ (2 * u)) '' Set.Icc (-T) T)
+      = ∑ r ∈ Finset.Icc 1 Q, ∑ χ ∈ primChars r,
+        sSup ((fun t => ‖hybridSum (y ^ u) (fun n => (tupCount y u n : ℂ)) χ t‖ ^ 2) ''
+          Set.Icc (-T) T) :=
+        Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun χ _ => by rw [hfun r χ]
+    _ ≤ _ := h
+    _ ≤ _ := mul_le_mul_of_nonneg_left (tup_sq_sum y u)
+        (mul_nonneg (mul_nonneg (by norm_num) hlog0) hB0)
+
+/-- Setup shared by the two moment leaves: `y₁ ≥ 2`, `T ≥ 3`, `ln y₁ ≥ 1`, and `y/(3 ln y) ≤ |P|`
+eventually. -/
+theorem moment_setup {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
+    (hA : P.Admissible y u) :
+    (2 : ℝ) ≤ Lambda13 (P.N : ℝ) ∧ 3 ≤ TMel (P.N : ℝ) ∧ TMel (P.N : ℝ) = exp (Lambda13 (P.N : ℝ)) ∧
+      (2 : ℝ) ^ 100 ≤ y := by
+  obtain ⟨-, h2y, -⟩ := Params.Admissible.facts hP hL hA
+  have hl := hL.lam
+  have hT : TMel (P.N : ℝ) = exp (Lambda13 (P.N : ℝ)) := by
+    unfold TMel L13; rw [one_mul]
+  refine ⟨by linarith, ?_, hT, h2y⟩
+  rw [hT]
+  have := add_one_le_exp (Lambda13 (P.N : ℝ))
+  linarith
+
 theorem xheavy_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
       ∑ r ∈ Finset.Icc 1 ⌊(y₁ : ℝ) ^ ((3 : ℝ) / 5)⌋₊, ∑ χ ∈ primChars r,
           sSup ((fun t => ‖Pchi y₁ χ t‖ ^ 4) '' Set.Icc (-TMel P.N) (TMel P.N)) ≤
-        6000 * (log y₁) ^ 3 * ((dyadicPrimes y₁).card : ℝ) ^ 4 := by
-  sorry
+        20000 * (log y₁) ^ 3 * ((dyadicPrimes y₁).card : ℝ) ^ 4 := by
+  obtain ⟨y₀, hy₀⟩ := dyadic_card_ge hPNT
+  refine (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
+        with N hL hΛ P hPN _
+      subst hPN; exact ⟨hL, hΛ⟩)).mono ?_
+  rintro P hP ⟨hL, hΛ⟩ y u hA
+  obtain ⟨hexp, -, -⟩ := Params.Admissible.facts hP hL hA
+  obtain ⟨hΛ2, hT3, hT, h2y⟩ := moment_setup hP hL hA
+  have h17 := Params.Admissible.log_ge hP hL hA
+  have hy1 : (1 : ℝ) ≤ y := le_trans (by norm_num) h2y
+  have hy0 : (0 : ℝ) < y := by linarith
+  have hL1 : 1 ≤ log (y : ℝ) := by linarith
+  have hy₀y : y₀ ≤ (y : ℝ) := by
+    have hm : (0 : ℝ) < max y₀ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc y₀ ≤ max y₀ 1 := le_max_left _ _
+      _ = exp (log (max y₀ 1)) := (exp_log hm).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y := hexp
+  have hPc := hy₀ y hy₀y
+  set Pc : ℝ := ((dyadicPrimes y).card : ℝ) with hPcdef
+  have hLpos : 0 < log (y : ℝ) := by linarith
+  have hy2 : (2 : ℕ) ≤ y := by
+    have : (2 : ℝ) ≤ y := by linarith [h2y, (by norm_num : (2 : ℝ) ≤ 2 ^ 100)]
+    exact_mod_cast this
+  have hX : 2 ≤ y ^ 2 := le_trans hy2 (Nat.le_self_pow (by norm_num) y)
+  have hQ1 : 1 ≤ ⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ :=
+    Nat.le_floor (by rw [Nat.cast_one]; exact Real.one_le_rpow hy1 (by norm_num))
+  have hmom := moment_general hLS y 2 ⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ (TMel P.N) hQ1 hX hT3
+  have e22 : 2 * 2 = 4 := rfl
+  rw [e22] at hmom
+  refine hmom.trans ?_
+  -- numerical bound
+  have hQle : ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 5) :=
+    Nat.floor_le (Real.rpow_nonneg hy0.le _)
+  have hQT : ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1) ≤ (y : ℝ) ^ 2 := by
+    have := QT_le (Q := ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ)) (T := TMel P.N)
+      (Λ := Lambda13 (P.N : ℝ)) hy1 (Nat.cast_nonneg _) hQle (by norm_num : (0 : ℝ) ≤ 4 / 5)
+      hΛ2 hT h17 (by norm_num) (e := 2) (by norm_num)
+    rw [Real.rpow_two] at this
+    exact this
+  have hcast : ((y ^ 2 : ℕ) : ℝ) = (y : ℝ) ^ 2 := by push_cast; ring
+  rw [hcast]
+  have hA3 : log (exp 1 * (y : ℝ) ^ 2) ≤ 3 * (log (y : ℝ)) := by
+    rw [Real.log_mul (exp_pos 1).ne' (pow_pos hy0 _).ne', Real.log_exp, Real.log_pow]
+    push_cast; linarith
+  have hB : (y : ℝ) ^ 2 + ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1) ≤
+      2 * (y : ℝ) ^ 2 := by linarith
+  have hB0 : 0 ≤ (y : ℝ) ^ 2 + ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1) := by
+    have : (0 : ℝ) ≤ ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1) :=
+      mul_nonneg (by positivity) (by linarith)
+    positivity
+  have hlog0 : 0 ≤ log (exp 1 * (y : ℝ) ^ 2) :=
+    Real.log_nonneg (by nlinarith [Real.add_one_le_exp (1 : ℝ)])
+  have hyPc : (y : ℝ) ≤ 3 * (log (y : ℝ)) * Pc := by
+    rw [div_le_iff₀ (by linarith : 0 < 3 * (log (y : ℝ)))] at hPc; linarith
+  have hy2' : (y : ℝ) ^ 2 ≤ 9 * (log (y : ℝ)) ^ 2 * Pc ^ 2 := by
+    have := pow_le_pow_left₀ hy0.le hyPc 2
+    nlinarith
+  have hPc0 : 0 ≤ Pc := by rw [hPcdef]; positivity
+  have h1 : 120 * log (exp 1 * (y : ℝ) ^ 2) *
+      ((y : ℝ) ^ 2 + ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1)) ≤
+      120 * (3 * (log (y : ℝ))) * (2 * (y : ℝ) ^ 2) :=
+    mul_le_mul (mul_le_mul_of_nonneg_left hA3 (by norm_num)) hB hB0 (by linarith)
+  have hfac : ((Nat.factorial 2 : ℕ) : ℝ) = 2 := by norm_num [Nat.factorial]
+  rw [hfac]
+  calc 120 * log (exp 1 * (y : ℝ) ^ 2) *
+        ((y : ℝ) ^ 2 + ((⌊(y : ℝ) ^ ((3 : ℝ) / 5)⌋₊ : ℕ) : ℝ) ^ 2 * (TMel P.N + 1)) *
+        (2 * Pc ^ 2)
+      ≤ 120 * (3 * (log (y : ℝ))) * (2 * (y : ℝ) ^ 2) * (2 * Pc ^ 2) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = 1440 * (log (y : ℝ)) * (y : ℝ) ^ 2 * Pc ^ 2 := by ring
+    _ ≤ 1440 * (log (y : ℝ)) * (9 * (log (y : ℝ)) ^ 2 * Pc ^ 2) * Pc ^ 2 := by
+        have : 0 ≤ 1440 * (log (y : ℝ)) * Pc ^ 2 := by positivity
+        nlinarith
+    _ ≤ 20000 * (log (y : ℝ)) ^ 3 * Pc ^ 4 := by
+        have : 0 ≤ (log (y : ℝ)) ^ 3 * Pc ^ 4 := by positivity
+        nlinarith
 
-/-- Second-moment leaf for `F_bad` (paper `1497–1507`): `P_{y₁}(χ, it)^{u₀} = C₁(χ, it)` for the
-`u₀`-fold convolution `c₁` of the indicator of `P(y₁)` supported on `[1, x₁]`, `c₁(m) ≤ u₀!`,
-Lemma 3.2 with `Q = Q_AP`, `X = x₁`, `T = T_Mel`:
-`∑ sup |C₁|² ≤ 240 (ln N)(3u₀ ln y₁)^{u₀} |P(y₁)|^{2u₀}`. -/
 theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
       ∑ r ∈ Finset.Icc 1 (QAP y₁ u₀), ∑ χ ∈ primChars r,
           sSup ((fun t => ‖Pchi y₁ χ t‖ ^ (2 * u₀)) '' Set.Icc (-TMel P.N) (TMel P.N)) ≤
         240 * log P.N * (3 * u₀ * log y₁) ^ u₀ * ((dyadicPrimes y₁).card : ℝ) ^ (2 * u₀) := by
-  sorry
-
+  obtain ⟨y₀, hy₀⟩ := dyadic_card_ge hPNT
+  refine (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
+        with N hL hΛ P hPN _
+      subst hPN; exact ⟨hL, hΛ⟩)).mono ?_
+  rintro P hP ⟨hL, hΛ⟩ y u hA
+  obtain ⟨hexp, -, hu10, -⟩ := Params.Admissible.facts hP hL hA
+  obtain ⟨hΛ2, hT3, hT, h2y⟩ := moment_setup hP hL hA
+  have h17 := Params.Admissible.log_ge hP hL hA
+  have h5u := Params.Admissible.five_u_log_le hP hL hA
+  have hy1 : (1 : ℝ) ≤ y := le_trans (by norm_num) h2y
+  have hy0 : (0 : ℝ) < y := by linarith
+  have hL1 : 1 ≤ log (y : ℝ) := by linarith
+  have hy₀y : y₀ ≤ (y : ℝ) := by
+    have hm : (0 : ℝ) < max y₀ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc y₀ ≤ max y₀ 1 := le_max_left _ _
+      _ = exp (log (max y₀ 1)) := (exp_log hm).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y := hexp
+  have hPc := hy₀ y hy₀y
+  set Pc : ℝ := ((dyadicPrimes y).card : ℝ) with hPcdef
+  have hLpos : 0 < log (y : ℝ) := by linarith
+  have hu10' : (10 : ℝ) ≤ u := hu10
+  have hu1 : 10 ≤ u := by exact_mod_cast hu10'
+  have hx1 : x1 y u = y ^ u := rfl
+  have hy2 : (2 : ℕ) ≤ y := by
+    have : (2 : ℝ) ≤ y := by linarith [h2y, (by norm_num : (2 : ℝ) ≤ 2 ^ 100)]
+    exact_mod_cast this
+  have hX : 2 ≤ y ^ u := le_trans hy2 (Nat.le_self_pow (by omega) y)
+  -- `Q_AP ≤ y^{u/2 − 1/16}` and `Q_AP ≥ 1`
+  have hQeq : (QAP y u : ℝ) ≤ (y : ℝ) ^ ((u : ℝ) / 2 - 1 / 16) := by
+    unfold QAP
+    refine (Nat.floor_le (by positivity)).trans (le_of_eq ?_)
+    rw [hx1]
+    have : (((y ^ u : ℕ) : ℝ)) ^ ((1 : ℝ) / 2) = (y : ℝ) ^ ((u : ℝ) / 2) := by
+      push_cast
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hy0.le]; congr 1; ring
+    rw [this, ← Real.rpow_add hy0]
+    congr 1; ring
+  have hQ1 : 1 ≤ QAP y u := by
+    unfold QAP
+    refine Nat.le_floor ?_
+    rw [Nat.cast_one, hx1]
+    have : (((y ^ u : ℕ) : ℝ)) ^ ((1 : ℝ) / 2) = (y : ℝ) ^ ((u : ℝ) / 2) := by
+      push_cast
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hy0.le]; congr 1; ring
+    rw [this, ← Real.rpow_add hy0]
+    exact Real.one_le_rpow hy1 (by linarith)
+  have hmom := moment_general hLS y u (QAP y u) (TMel P.N) hQ1 hX hT3
+  refine hmom.trans ?_
+  have hQT : (QAP y u : ℝ) ^ 2 * (TMel P.N + 1) ≤ (y : ℝ) ^ u := by
+    have := QT_le (Q := (QAP y u : ℝ)) (T := TMel P.N) (Λ := Lambda13 (P.N : ℝ)) hy1
+      (Nat.cast_nonneg _) hQeq (by norm_num : (0 : ℝ) ≤ 1 / 8) hΛ2 hT h17 (by norm_num)
+      (e := (u : ℝ)) (by linarith)
+    rwa [Real.rpow_natCast] at this
+  have hcast : ((y ^ u : ℕ) : ℝ) = (y : ℝ) ^ u := by push_cast; ring
+  rw [hcast]
+  have hyu0 : (0 : ℝ) ≤ (y : ℝ) ^ u := by positivity
+  have hlogN : 1 + (u : ℝ) * (log (y : ℝ)) ≤ log (P.N : ℝ) := by linarith [hL.logN]
+  have hA3 : log (exp 1 * (y : ℝ) ^ u) ≤ log (P.N : ℝ) := by
+    rw [Real.log_mul (exp_pos 1).ne' (pow_pos hy0 _).ne', Real.log_exp, Real.log_pow]
+    linarith
+  have hB : (y : ℝ) ^ u + (QAP y u : ℝ) ^ 2 * (TMel P.N + 1) ≤ 2 * (y : ℝ) ^ u := by linarith
+  have hB0 : 0 ≤ (y : ℝ) ^ u + (QAP y u : ℝ) ^ 2 * (TMel P.N + 1) := by
+    have : (0 : ℝ) ≤ (QAP y u : ℝ) ^ 2 * (TMel P.N + 1) :=
+      mul_nonneg (by positivity) (by linarith)
+    linarith
+  have hlog0 : 0 ≤ log (exp 1 * (y : ℝ) ^ u) := by
+    apply Real.log_nonneg
+    have : (1 : ℝ) ≤ (y : ℝ) ^ u := one_le_pow₀ hy1
+    nlinarith [Real.add_one_le_exp (1 : ℝ)]
+  have hyPc : (y : ℝ) ≤ 3 * (log (y : ℝ)) * Pc := by
+    rw [div_le_iff₀ (by linarith : 0 < 3 * (log (y : ℝ)))] at hPc; linarith
+  have hyu : (y : ℝ) ^ u ≤ (3 * (log (y : ℝ))) ^ u * Pc ^ u := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ hy0.le hyPc u
+  have hfact : (u.factorial : ℝ) ≤ (u : ℝ) ^ u := by exact_mod_cast Nat.factorial_le_pow u
+  have hPc0 : 0 ≤ Pc := by rw [hPcdef]; positivity
+  have hLN : 0 ≤ log (P.N : ℝ) := by linarith [hL.logN]
+  have hfac0 : (0 : ℝ) ≤ (u.factorial : ℝ) * Pc ^ u := by positivity
+  have hfp : (u.factorial : ℝ) * Pc ^ u ≤ (u : ℝ) ^ u * Pc ^ u :=
+    mul_le_mul_of_nonneg_right hfact (pow_nonneg hPc0 u)
+  have e1 : (3 * (u : ℝ) * (log (y : ℝ))) ^ u = (3 * (log (y : ℝ))) ^ u * (u : ℝ) ^ u := by
+    rw [← mul_pow]; ring_nf
+  have e2 : Pc ^ (2 * u) = Pc ^ u * Pc ^ u := by rw [two_mul, pow_add]
+  calc 120 * log (exp 1 * (y : ℝ) ^ u) *
+        ((y : ℝ) ^ u + (QAP y u : ℝ) ^ 2 * (TMel P.N + 1)) * ((u.factorial : ℝ) * Pc ^ u)
+      ≤ 120 * log (P.N : ℝ) * (2 * (y : ℝ) ^ u) * ((u.factorial : ℝ) * Pc ^ u) := by
+        refine mul_le_mul_of_nonneg_right ?_ hfac0
+        exact mul_le_mul (mul_le_mul_of_nonneg_left hA3 (by norm_num)) hB hB0
+          (by linarith)
+    _ = 240 * log (P.N : ℝ) * ((y : ℝ) ^ u * ((u.factorial : ℝ) * Pc ^ u)) := by ring
+    _ ≤ 240 * log (P.N : ℝ) * (((3 * (log (y : ℝ))) ^ u * Pc ^ u) * ((u : ℝ) ^ u * Pc ^ u)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by linarith)
+        exact mul_le_mul hyu hfp hfac0
+          (mul_nonneg (pow_nonneg (by linarith) u) (pow_nonneg hPc0 u))
+    _ = 240 * log (P.N : ℝ) * (3 * (u : ℝ) * (log (y : ℝ))) ^ u * Pc ^ (2 * u) := by
+        rw [e1, e2]; ring
 
 /-- **L3.5(2)**, first half (`paper.txt` proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
 (`LargeSieve`) with `Q = ⌊y₁^{3/5}⌋`, `X = y₁²`, `T = T_Mel`, the fourth-moment bound
@@ -218,9 +610,9 @@ theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams f
         (fun χ _ _ => hv0 ⟨r, χ⟩)) ?_
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc (by norm_num) le_rfl)
       (fun r _ _ => Finset.sum_nonneg fun χ _ => hv0 ⟨r, χ⟩)
-  have hfin : ((Xheavy P.N y).card : ℝ) * c ^ 4 ≤ 6000 * (log y) ^ 3 * Pc ^ 4 :=
+  have hfin : ((Xheavy P.N y).card : ℝ) * c ^ 4 ≤ 20000 * (log y) ^ 3 * Pc ^ 4 :=
     hcheb.trans (hsum.trans (hM y u hA))
-  -- `6000 (ln y)³ ≤ (ln N)³`, using `2 r₀ ln Q₀ ≤ ln N`, `r₀ ≥ 40`
+  -- `20000 (ln y)³ ≤ (ln N)³`, using `2 r₀ ln Q₀ ≤ ln N`, `r₀ ≥ 40`
   have hyQ' : (y : ℝ) ≤ P.Q0 := by exact_mod_cast hyQ
   obtain ⟨-, -, hr40, -, hQ0, -, hup⟩ := Params.logQ0_bounds hP (by linarith [hL.U]) hL.pow
   have hly : log (y : ℝ) ≤ log (P.Q0 : ℝ) := Real.log_le_log hy hyQ'
@@ -229,7 +621,7 @@ theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams f
     have : 80 * log (P.Q0 : ℝ) ≤ 2 * (P.r0 : ℝ) * log (P.Q0 : ℝ) := by
       nlinarith [mul_nonneg (sub_nonneg.2 hr40) hQ0]
     linarith
-  have hL3 : 6000 * (log (y : ℝ)) ^ 3 ≤ (log (P.N : ℝ)) ^ 3 := by
+  have hL3 : 20000 * (log (y : ℝ)) ^ 3 ≤ (log (P.N : ℝ)) ^ 3 := by
     have := pow_le_pow_left₀ hly0 h80 3
     have h3 : 0 ≤ (log (P.N : ℝ)) ^ 3 := by positivity
     have e : (log (P.N : ℝ) / 80) ^ 3 = (log (P.N : ℝ)) ^ 3 / 512000 := by ring
@@ -246,13 +638,13 @@ theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams f
   have h1 : ((Xheavy P.N y).card : ℝ) * Pc ^ 4 =
       (((Xheavy P.N y).card : ℝ) * c ^ 4) * K ^ 4 := by
     rw [hc, e20]; field_simp
-  have h2 : ((Xheavy P.N y).card : ℝ) * Pc ^ 4 ≤ (6000 * (log y) ^ 3 * K ^ 4) * Pc ^ 4 := by
+  have h2 : ((Xheavy P.N y).card : ℝ) * Pc ^ 4 ≤ (20000 * (log y) ^ 3 * K ^ 4) * Pc ^ 4 := by
     rw [h1]
-    calc (((Xheavy P.N y).card : ℝ) * c ^ 4) * K ^ 4 ≤ (6000 * (log y) ^ 3 * Pc ^ 4) * K ^ 4 :=
+    calc (((Xheavy P.N y).card : ℝ) * c ^ 4) * K ^ 4 ≤ (20000 * (log y) ^ 3 * Pc ^ 4) * K ^ 4 :=
           mul_le_mul_of_nonneg_right hfin (by positivity)
-      _ = (6000 * (log y) ^ 3 * K ^ 4) * Pc ^ 4 := by ring
+      _ = (20000 * (log y) ^ 3 * K ^ 4) * Pc ^ 4 := by ring
   have h3 := le_of_mul_le_mul_right h2 (by positivity)
-  calc ((Xheavy P.N y).card : ℝ) ≤ 6000 * (log y) ^ 3 * K ^ 4 := h3
+  calc ((Xheavy P.N y).card : ℝ) ≤ 20000 * (log y) ^ 3 * K ^ 4 := h3
     _ ≤ (log (P.N : ℝ)) ^ 3 * K ^ 4 :=
         mul_le_mul_of_nonneg_right hL3 (by positivity)
     _ = (log (P.N : ℝ)) ^ 83 := by rw [hK]; ring
@@ -465,23 +857,10 @@ theorem lemma_3_5_3_Lbound : EvParams fun P =>
 needed: `lower_arith` works with the constant `1/3`, using `u₀ ≥ 10`.) -/
 theorem ZP_lower (hPNT : PNTWithError) :
     ∃ y₀ : ℝ, ∀ y : ℕ, y₀ ≤ y → 1 / (3 * log y) ≤ ZP y := by
-  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (primeCounting_half_ge hPNT)
+  obtain ⟨x₀, hx₀⟩ := dyadic_card_ge hPNT
   refine ⟨max x₀ 4, fun y hy => ?_⟩
   have hy4 : (4 : ℝ) ≤ y := le_trans (le_max_right _ _) hy
-  have hx := hx₀ (y : ℝ) (le_trans (le_max_left _ _) hy)
-  have hf1 : ⌊(y : ℝ)⌋₊ = y := Nat.floor_natCast y
-  have hf2 : ⌊(y : ℝ) / 2⌋₊ = y / 2 := by
-    rw [show ((y : ℝ) / 2) = (y : ℝ) / ((2 : ℕ) : ℝ) by norm_num, Nat.floor_div_nat,
-      Nat.floor_natCast]
-  rw [hf1, hf2] at hx
-  have hcard : (dyadicPrimes y).card = Nat.primeCounting y - Nat.primeCounting (y / 2) := by
-    unfold dyadicPrimes dyadicInts
-    exact card_Ioc_filter_prime (Nat.div_le_self _ _)
-  have hmono : Nat.primeCounting (y / 2) ≤ Nat.primeCounting y :=
-    Nat.monotone_primeCounting (Nat.div_le_self _ _)
-  have hcardR : ((dyadicPrimes y).card : ℝ) =
-      (Nat.primeCounting y : ℝ) - Nat.primeCounting (y / 2) := by
-    rw [hcard, Nat.cast_sub hmono]
+  have hx := hx₀ y (le_trans (le_max_left _ _) hy)
   have hy0 : (0 : ℝ) < y := by linarith
   have hlog : 0 < log (y : ℝ) := Real.log_pos (by linarith)
   have hsum : ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) ≤ ZP y := by
@@ -493,9 +872,8 @@ theorem ZP_lower (hPNT : PNTWithError) :
     simpa [nsmul_eq_mul, ZP] using this
   calc 1 / (3 * log (y : ℝ)) = ((y : ℝ) / (3 * log y)) * (1 / (y : ℝ)) := by
         field_simp
-    _ ≤ ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) := by
-        rw [hcardR]
-        exact mul_le_mul_of_nonneg_right hx (by positivity)
+    _ ≤ ((dyadicPrimes y).card : ℝ) * (1 / (y : ℝ)) :=
+        mul_le_mul_of_nonneg_right hx (by positivity)
     _ ≤ ZP y := hsum
 
 /-- **Leaf (Stirling, `paper.txt:1590`)**: `(4u)! ≤ 6 √u (4u/e)^{4u}`
