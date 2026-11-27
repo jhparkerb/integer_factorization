@@ -528,7 +528,7 @@ theorem geom_lower {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1 / 10) (W : ℕ)
   rw [sum_exp_Icc]
   have hr0 : 0 ≤ exp (-a) := (exp_pos _).le
   have hr : 1 - a ≤ exp (-a) := by have := add_one_le_exp (-a); linarith
-  have hr1 : exp (-a) < 1 := exp_lt_one (by linarith)
+  have hr1 : exp (-a) < 1 := Real.exp_lt_one_iff.2 (by linarith)
   have hpow : exp (-a) ^ (W + 1) ≤ 1 / 20 := by
     have h1 : exp (-a) ^ (W + 1) ≤ exp (-a) ^ W := pow_le_pow_of_le_one hr0 hr1.le (Nat.le_succ W)
     have h2 : exp (-a) ^ W = exp (-(a * W)) := by
