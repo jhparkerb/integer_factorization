@@ -2290,8 +2290,9 @@ theorem lemma_3_5_4a_step_card_err (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **L3.5(4a) step (principal term, Brun part)** (PDF p. 22): for the indicator
 `1_{[1,1+δ₁]}` (so `M_prin = ∑_{X₀ ≤ g n′ ≤ X₀+H} w′(n′)`), Lemma 3.3(1) on each `J_P`, the
-`φ(m′)` cancellation `(g m′)^{-1} = 2R/H`, `φ(m′) ≤ 3 ln N`, `y₁ H ≤ y₁^{-0.68} …` and the
-count of `P` with `J_P ≠ ∅` give
+cancellation `(g_AP m′)^{-1} = m_AP^{-1} = 2R/H`, `m′/φ(m′) ≤ 3 ln N`,
+`g_AP X₀/(y₁ H) ≤ y₁^{-7/10} L_N(1/3,1/5) ≤ y₁^{-0.68}`, and
+`Z_𝒫(y₁)^{4u₀−1}/(4u₀)! ≤ 10 √u₀ ν(z₀;y₁,u₀)` give
 `|M_prin/D − (2R/(2R+1)) ν̄_{m′}(X₀, H)| ≤ e^{−34(ln ln N)²} ν(z₀)`
 (`ν̄_{m′}` = `nubarRed`, the sum over `P_{m′}(y₁)^{4u₀−1}`). -/
 theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
