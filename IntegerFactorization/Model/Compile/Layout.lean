@@ -9,6 +9,7 @@ import IntegerFactorization.Model.Compile.SkipPass
 import IntegerFactorization.Model.Compile.CallPass
 import IntegerFactorization.Model.Compile.AtBlock
 import IntegerFactorization.Model.Compile.SetPass
+import IntegerFactorization.Model.Compile.CallPost2
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -375,13 +376,24 @@ theorem exists_callPreCode (args arrArgs : List ℕ) : ∃ (code : Code A) (C : 
   exact exists_callPre_bound args arrArgs
 
 /-- After a call: extract the results from the callee's final frame `ofr`, discard it, move the
-caller frame back from `L`, and store the results. -/
+caller frame back from `L`, and store the results.
+
+Generalised (2026-11-27, hypothesis added) — the original statement was false: the caller frame
+is stored reversed on `L` and not delimited from the cells below it, so for arbitrary `ctx` two
+different pairs `(fr, ctx)` give the same `L` (e.g. `rets = arrRets = []`, `fr₁ = ⟨[0], []⟩`,
+`ctx = []` against `fr₂ = ⟨[], []⟩`, `ctx = [pos]`). The added hypothesis `ctx = [] ∨ ctx` starts
+with the `endF` of the next saved frame is what the simulation supplies: `sim_exec` starts with
+`ctx = []`, and `exists_callPreCode` extends `ctx` by `(encFrame fr).reverse`, which starts with
+`endF` (only the last cell of `encFrame` is an `endF`). It is the weakest hypothesis under which
+the delimiter is the next `endF` (`CtxOK`). `sim_exec` (`Sim.lean`) must carry it. -/
 theorem exists_callPostCode (rets arrRets : List ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr ofr : Frame) (c : MCfg A),
+      (ctx = [] ∨ ctx.head? = some Sym.endF) →
       Rep A ((encFrame A fr).reverse ++ ctx) ofr c →
       Sp A code c (Rep A ctx (retFrame fr ofr rets arrRets))
         (C * (fr.size + ofr.size + 1)) (ctx.length + C * (fr.size + ofr.size + 1)) := by
-  sorry
+  obtain ⟨code, C, hb⟩ := exists_callPost_bound (A := A) rets arrRets
+  exact ⟨code, C, fun ctx fr ofr c hc h => hb ctx (CtxOK.of_or hc) fr ofr c h⟩
 
 /-! ### The AKS machine as a subroutine: one tape is two stacks -/
 
