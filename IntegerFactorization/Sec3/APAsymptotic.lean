@@ -1321,7 +1321,7 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   have hLyN : log (y : ℝ) ≤ log (P.N : ℝ) := by
     have hL0 : 0 ≤ log (y : ℝ) := hLypos.le
     nlinarith [mul_nonneg (sub_nonneg.2 hu10) hL0]
-  have h(exp (-29 * P.llN ^ 2))pos : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
+  have hδpos : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
   set S := (dyadicPrimes y).filter (fun a : ℕ => α ≤ a ∧ (a : ℝ) ≤ α + h) with hS
   rcases S.eq_empty_or_nonempty with he | ⟨a0, ha0⟩
   · rw [he, Finset.card_empty, Nat.cast_zero]
@@ -1408,12 +1408,13 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   obtain ⟨hπs1, hπs2⟩ := abs_le.1 hπs
   -- numerics: `ln y ≥ 17Λ`, `Λ ≥ 10^5 (ll+1)^2`, `Λ ≥ (15/c)² ll⁴`
   have hlam2 := hL.lamloglog
-  have h(exp (-29 * P.llN ^ 2))y : 3 ≤ (exp (-29 * P.llN ^ 2)) * y := by
+  have hδy : 3 ≤ (exp (-29 * P.llN ^ 2)) * y := by
     have e : (exp (-29 * P.llN ^ 2)) * (y : ℝ) = exp (-29 * P.llN ^ 2 + log (y : ℝ)) := by
       rw [exp_add, exp_log hy0]
     rw [e]
     have h2 : (2 : ℝ) ≤ -29 * P.llN ^ 2 + log (y : ℝ) := by
-      nlinarith [hlam2, sq_nonneg P.llN]
+      have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hlam2
+      linarith [hlam2', hll]
     have := add_one_le_exp (2 : ℝ)
     have h3 : exp 2 ≤ exp (-29 * P.llN ^ 2 + log (y : ℝ)) := exp_le_exp.2 h2
     linarith
@@ -1455,7 +1456,8 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
     have h2 : c * (4 * ((15 / c) * P.llN ^ 2)) = 60 * P.llN ^ 2 := by field_simp; ring
     have h3 : log (log (y : ℝ)) ≤ P.llN := Real.log_le_log hLypos hLyN
     have h4 : log (4 * C) ≤ P.llN := hCll
-    nlinarith [mul_self_nonneg P.llN, hll]
+    have h5 := mul_le_mul_of_nonneg_left hll (by linarith : (0 : ℝ) ≤ P.llN)
+    linarith
   have hE0 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤ (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
     have h1 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤
         exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) := exp_le_exp.2 (by linarith)
@@ -1473,8 +1475,8 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
     have h2 : exp (-c * sqrt (log x)) ≤ E0 := by
       rw [hE0def]
       apply exp_le_exp.2
-      have := Real.sqrt_le_sqrt h1
-      nlinarith
+      have := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt h1) hc.le
+      linarith
     exact mul_le_mul (mul_le_mul_of_nonneg_left hx2 hCpos.le) h2 (exp_pos _).le
       (mul_nonneg hCpos.le hy0.le)
   have hr_err := herr (r : ℝ) (by linarith) hry'
@@ -1490,7 +1492,7 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   have hA1 : (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log (y : ℝ)) ≤ 4.5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
     rw [div_le_div_iff₀ (mul_pos (by norm_num) hLypos) hLypos]
     have hh1 : 4 * (exp (-29 * P.llN ^ 2)) * y + 1 ≤ 4.455 * ((exp (-29 * P.llN ^ 2)) * y) := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right hh1 hLypos.le]
+    linarith [mul_le_mul_of_nonneg_right hh1 hLypos.le]
   have hA2 : 2 * (C * y * E0) ≤ (exp (-29 * P.llN ^ 2)) * y / (2 * log y) := by
     calc 2 * (C * y * E0) ≤ 2 * (C * y * ((exp (-29 * P.llN ^ 2)) / (4 * C * log y))) := by
           apply mul_le_mul_of_nonneg_left _ (by norm_num)
@@ -1636,7 +1638,7 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
       have e : A / (y * P') + (B - A) / (y * P') = B / (y * P') := by ring
       rw [e, div_le_iff₀ hyP, le_div_iff₀ hyP]
       push_cast
-      constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> nlinarith
+      constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
     have hsum : ∑ a ∈ dyadicPrimes y,
         (if A ≤ y * ((a * P' : ℕ) : ℝ) ∧ y * ((a * P' : ℕ) : ℝ) ≤ B then 1 / (a : ℝ) else 0) =
         ∑ a ∈ S, 1 / (a : ℝ) := by
@@ -1657,8 +1659,10 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
     have hh1 : (B - A) / (y * P') ≤ 4 * exp (-29 * P.llN ^ 2) * y := by
       have : (B - A) / (y * P') ≤ 4 * exp (-29 * P.llN ^ 2) * (A / (y * P')) := by
         rw [← mul_div_assoc]
-        exact div_le_div_of_nonneg_right (by nlinarith) hyP.le
-      nlinarith
+        exact div_le_div_of_nonneg_right
+          (by linarith [show A * (1 + 4 * exp (-29 * P.llN ^ 2)) =
+            A + 4 * exp (-29 * P.llN ^ 2) * A by ring]) hyP.le
+      exact this.trans (mul_le_mul_of_nonneg_left hαy (by positivity))
     have hc := hcnt y u hA (A / (y * P')) ((B - A) / (y * P')) hh0 hh1
     rw [← hS] at hc
     -- each term `1/a ≤ 2/y`
@@ -1677,6 +1681,7 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
       _ = 30 * exp (-29 * P.llN ^ 2) * (1 / (3 * log y)) := by field_simp; ring
       _ ≤ 30 * exp (-29 * P.llN ^ 2) * ZP y :=
           mul_le_mul_of_nonneg_left hZlow (by positivity)
+  have hu10n : 10 ≤ u := by exact_mod_cast hu10
   have hmain := tuple_mass_aux y (30 * exp (-29 * P.llN ^ 2)) A B hZ0 hW (4 * u - 1) (by omega)
   exact hmain
 
