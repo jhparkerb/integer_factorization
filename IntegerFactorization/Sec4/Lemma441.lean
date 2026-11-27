@@ -538,7 +538,7 @@ theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
       ∀ w ∈ P.latBoxPrim D.q D.rq, ∀ s : Bool,
         P.Admissible (C.tn D w s).2 (C.tn D w s).1 ∧ 0 < C.Xs D w s ∧
         |4 * ((C.tn D w s).1 : ℝ) * (log ((C.tn D w s).2 : ℝ) - κ0) - log (C.Xs D w s)| ≤ 1 / 2 ∧
-        (C.tn D w s).2 ≤ P.ycap D.j := by
+        ((C.tn D w s).2 ≤ P.ycap D.j ∧ 2 ^ 100 ≤ (C.tn D w s).2) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
   obtain ⟨N₄, h4⟩ := Params.latBoxPrim_card_ge
@@ -646,7 +646,7 @@ theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
   have hpoint : ∀ (X : ℚ), C.P.TunedGood X k 0.96 → 0 < X →
       C.P.Admissible (C.P.tuned X k).2 (C.P.tuned X k).1 ∧
       |4 * ((C.P.tuned X k).1 : ℝ) * (log ((C.P.tuned X k).2 : ℝ) - κ0) - log (X : ℝ)| ≤ 1 / 2 ∧
-      (C.P.tuned X k).2 ≤ C.P.ycap D.j := by
+      ((C.P.tuned X k).2 ≤ C.P.ycap D.j ∧ 2 ^ 100 ≤ (C.P.tuned X k).2) := by
     intro X hT hX
     have hadm := hT.admissible (by norm_num) (by linarith)
     have hz : |4 * ((C.P.tuned X k).1 : ℝ) * (log ((C.P.tuned X k).2 : ℝ) - κ0) -
@@ -654,13 +654,13 @@ theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
       have := hT.2.2.2.2.2.2.2.1; linarith
     have hyc : (C.P.tuned X k).2 ≤ C.P.ycap D.j := by
       unfold Params.ycap; exact hT.2.2.2.1
-    exact ⟨hadm, hz, hyc⟩
+    exact ⟨hadm, hz, hyc, (hT.bounds hP hL).1⟩
   have hp1 : ∀ w ∈ C.P.latBoxPrim D.q D.rq,
       C.P.Admissible (C.tuned1 D w).2 (C.tuned1 D w).1 ∧
       0 < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d / D.q ∧
       |4 * ((C.tuned1 D w).1 : ℝ) * (log ((C.tuned1 D w).2 : ℝ) - κ0) -
         log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d / D.q)| ≤ 1 / 2 ∧
-      (C.tuned1 D w).2 ≤ C.P.ycap D.j := by
+      ((C.tuned1 D w).2 ≤ C.P.ycap D.j ∧ 2 ^ 100 ≤ (C.tuned1 D w).2) := by
     intro w hw
     have h := hpoint (X1 w) (Params.alg_case hP hL hj hqb (hpt w hw)).1 (hrange w hw).2.1
     have hpos : (0 : ℝ) < ((X1 w : ℚ) : ℝ) := by exact_mod_cast (hrange w hw).2.1
@@ -673,7 +673,7 @@ theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
       0 < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d ∧
       |4 * ((C.tuned2 D w).1 : ℝ) * (log ((C.tuned2 D w).2 : ℝ) - κ0) -
         log ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d)| ≤ 1 / 2 ∧
-      (C.tuned2 D w).2 ≤ C.P.ycap D.j := by
+      ((C.tuned2 D w).2 ≤ C.P.ycap D.j ∧ 2 ^ 100 ≤ (C.tuned2 D w).2) := by
     intro w hw
     have h := hpoint (X2 w) (Params.alg_case hP hL hj hqb (hpt w hw)).2 (hrange w hw).1
     have hpos : (0 : ℝ) < ((X2 w : ℚ) : ℝ) := by exact_mod_cast (hrange w hw).1
