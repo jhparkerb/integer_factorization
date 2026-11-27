@@ -3,6 +3,8 @@ import Mathlib.Analysis.MellinInversion
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (`paper.txt:989–1130`) — item L3.1
@@ -145,7 +147,40 @@ theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
 (paper.txt:1045–1052, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/
 theorem gevrey_opt (τ : ℝ) (hτ : 0 < τ) :
     ∃ k : ℕ, 20 ^ k * (k.factorial : ℝ) ^ 2 ≤ exp 2 * exp (-sqrt τ / 10) * τ ^ k := by
-  sorry
+  set e := exp 1 with he
+  have he0 : 0 < e := exp_pos 1
+  have he4 : e ≤ 4 := by have := Real.exp_one_lt_d9; linarith
+  have he2 : e ^ 2 = exp 2 := by rw [he, ← Real.exp_nat_mul]; norm_num
+  set s := sqrt τ / (5 * e) with hs
+  have hs0 : 0 ≤ s := by positivity
+  refine ⟨⌊s⌋₊, ?_⟩
+  set k := ⌊s⌋₊
+  have hk1 : (k : ℝ) ≤ s := Nat.floor_le hs0
+  have hk2 : s < k + 1 := Nat.lt_floor_add_one s
+  have hsq : sqrt τ ^ 2 = τ := Real.sq_sqrt hτ.le
+  have hfac : ((k.factorial : ℕ) : ℝ) ≤ (k : ℝ) ^ k := by exact_mod_cast Nat.factorial_le_pow k
+  have hbase : 20 * (k : ℝ) ^ 2 ≤ τ * exp (-2) := by
+    have h1 : (k : ℝ) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hk1 2
+    have hs2 : s ^ 2 = τ / (25 * e ^ 2) := by rw [hs, div_pow, hsq]; ring
+    have hexp : exp (-2) = 1 / e ^ 2 := by rw [he2, Real.exp_neg, one_div]
+    rw [hs2] at h1
+    rw [hexp]
+    have : τ / (25 * e ^ 2) ≤ τ / (20 * e ^ 2) :=
+      div_le_div_of_nonneg_left hτ.le (by positivity) (by nlinarith)
+    calc 20 * (k : ℝ) ^ 2 ≤ 20 * (τ / (20 * e ^ 2)) := by linarith
+      _ = τ * (1 / e ^ 2) := by field_simp
+  have hroot : sqrt τ / 10 ≤ 2 * s := by
+    rw [hs, mul_div_assoc', div_le_div_iff₀ (by norm_num) (by positivity)]
+    nlinarith [Real.sqrt_nonneg τ]
+  have hexpk : exp (-2) ^ k ≤ exp 2 * exp (-sqrt τ / 10) := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (by nlinarith)
+  calc 20 ^ k * (k.factorial : ℝ) ^ 2 ≤ 20 ^ k * ((k : ℝ) ^ k) ^ 2 := by gcongr
+    _ = (20 * (k : ℝ) ^ 2) ^ k := by rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm k 2]
+    _ ≤ (τ * exp (-2)) ^ k := pow_le_pow_left₀ (by positivity) hbase k
+    _ = τ ^ k * exp (-2) ^ k := mul_pow _ _ _
+    _ ≤ τ ^ k * (exp 2 * exp (-sqrt τ / 10)) := by gcongr
+    _ = exp 2 * exp (-sqrt τ / 10) * τ ^ k := by ring
 
 /-- The normalized bump `φ = I₀⁻¹ ϕ₀` is a `GoodBump` (paper.txt:1025–1027, 1045–1052). -/
 theorem exists_goodBump : ∃ φ, GoodBump φ := by
@@ -581,6 +616,65 @@ end
 
 section numeric
 variable {δ₁ η₁ σ : ℝ} {f : ℝ → ℝ}
+
+/-- `F(x) = -2(1 + a√x)/a² · e^{-a√x}` is an antiderivative of `e^{-a√x}` on `x > 0`. -/
+theorem hasDerivAt_expSqrt_anti {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
+    HasDerivAt (fun x => -2 * (1 + a * sqrt x) / a ^ 2 * exp (-a * sqrt x))
+      (exp (-a * sqrt x)) x := by
+  have hs : HasDerivAt sqrt (1 / (2 * sqrt x)) x := by
+    have := Real.hasDerivAt_sqrt hx.ne'
+    simpa [one_div] using this
+  have hsx : 0 < sqrt x := Real.sqrt_pos.2 hx
+  have h1 := ((((hs.const_mul a).const_add 1).const_mul (-2)).div_const (a ^ 2)).mul
+    ((hs.const_mul (-a)).exp)
+  convert h1 using 1
+  field_simp
+  ring
+
+theorem tendsto_expSqrt_anti {a : ℝ} (ha : 0 < a) :
+    Filter.Tendsto (fun x => -2 * (1 + a * sqrt x) / a ^ 2 * exp (-a * sqrt x)) Filter.atTop
+      (nhds 0) := by
+  have hy : Filter.Tendsto (fun x => a * sqrt x) Filter.atTop Filter.atTop :=
+    Real.tendsto_sqrt_atTop.const_mul_atTop ha
+  have h0 := (Real.tendsto_exp_neg_atTop_nhds_zero.add
+    (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1)).comp hy
+  have h2 := h0.const_mul (-2 / a ^ 2)
+  simp only [zero_add, mul_zero] at h2
+  refine h2.congr fun x => ?_
+  simp only [Function.comp_apply, pow_one, neg_mul]
+  ring
+
+/-- `∫_T^∞ e^{-a√t} dt = 2(1 + a√T)/a² · e^{-a√T}` (paper.txt:1067–1070). -/
+theorem integral_expSqrt {a T : ℝ} (ha : 0 < a) (hT : 0 ≤ T) :
+    IntegrableOn (fun x => exp (-a * sqrt x)) (Ioi T) ∧
+      ∫ x in Ioi T, exp (-a * sqrt x) = 2 * (1 + a * sqrt T) / a ^ 2 * exp (-a * sqrt T) := by
+  have hcont : ContinuousWithinAt (fun x => -2 * (1 + a * sqrt x) / a ^ 2 * exp (-a * sqrt x))
+      (Ici T) T := by
+    apply Continuous.continuousWithinAt; fun_prop
+  have hder : ∀ x ∈ Ioi T, HasDerivAt
+      (fun x => -2 * (1 + a * sqrt x) / a ^ 2 * exp (-a * sqrt x)) (exp (-a * sqrt x)) x :=
+    fun x hx => hasDerivAt_expSqrt_anti ha (lt_of_le_of_lt hT hx)
+  have hpos : ∀ x ∈ Ioi T, 0 ≤ exp (-a * sqrt x) := fun x _ => (exp_pos _).le
+  refine ⟨integrableOn_Ioi_deriv_of_nonneg hcont hder hpos (tendsto_expSqrt_anti ha), ?_⟩
+  rw [integral_Ioi_of_hasDerivAt_of_nonneg hcont hder hpos (tendsto_expSqrt_anti ha)]
+  ring
+
+theorem integrable_comp_abs_of {g : ℝ → ℝ} (hg : IntegrableOn g (Ioi 0)) :
+    Integrable (fun x => g |x|) := by
+  have hf : IntegrableOn (fun x => g |x|) (Ioi 0) :=
+    hg.congr_fun (fun x (hx : 0 < x) => by simp only [abs_of_pos hx]) measurableSet_Ioi
+  have int_Iic : IntegrableOn (fun x ↦ g |x|) (Iic 0) := by
+    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
+    let m : MeasurableEmbedding fun x : ℝ => -x := (Homeomorph.neg ℝ).measurableEmbedding
+    rw [m.integrableOn_map_iff]
+    simp_rw [Function.comp_def, abs_neg, neg_preimage, neg_Iic, neg_zero]
+    exact Iff.mpr integrableOn_Ici_iff_integrableOn_Ioi hf
+  rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
+  exact int_Iic.union hf
+
+theorem exp_sqrt_sigma_abs {σ : ℝ} (hσ : 0 < σ) (t : ℝ) :
+    exp (-sqrt (σ * |t|) / 10) = exp (-(sqrt σ / 10) * sqrt |t|) := by
+  rw [Real.sqrt_mul hσ.le]; ring_nf
 
 theorem numeric_integrable (hσ : 0 < σ) (hf : Continuous f) (h0 : ∀ t, 0 ≤ f t)
     (h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10))) :
