@@ -95,6 +95,97 @@ theorem posAr_sp (arr : ℕ) (fr : Frame) (c : MCfg A) (hR : c.stk .R = encFrame
   · rw [h2b, h1b]
     split_ifs <;> omega
 
+theorem encFrame_setAr (fr : Frame) (arr : ℕ) (l' : List ℤ) :
+    encFrame A (fr.setAr arr l') = encList A fr.sc ++
+      (((padtake fr.ar [] arr).map (encList A)).flatten ++
+        (encList A l' ++ (((fr.ar.drop (arr + 1)).map (encList A)).flatten ++ [.endF]))) := by
+  simp [encFrame, Frame.setAr, setPad_eq_padtake]
+
+theorem getAr_eq_headD (fr : Frame) (arr : ℕ) : fr.getAr arr = (fr.ar.drop arr).headD [] := by
+  unfold Frame.getAr
+  by_cases h : arr < fr.ar.length
+  · rw [List.drop_eq_getElem_cons h, List.getD_eq_getElem _ _ h]; rfl
+  · rw [List.drop_eq_nil_of_le (by omega), List.getD_eq_default _ _ (by omega)]; rfl
+
+/-- The code of `push arr`: pop `v` from `E` and append it to array `arr`. -/
+def pushArrCode' (arr : ℕ) : Code A :=
+  .seq (posAr arr)
+    (.seq (moveUntil .R (.W 0) isEndL)
+      (.seq (moveThrough .E (.W 0) isTerm) (moveAll (.W 0) .R)))
+
+theorem pushArr_core (arr : ℕ) (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A)
+    (h : RepE A ctx fr [v] c) :
+    Sp A (pushArrCode' arr) c (Rep A ctx (fr.setAr arr (fr.getAr arr ++ [v])))
+      (40 * (((fr.sc.map (encInt A)).flatten).length +
+        (((padtake fr.ar [] arr).map (encList A)).flatten).length +
+        ((((fr.getAr arr).map (encInt A)).flatten).length) + (encInt A v).length) + 100)
+      (c.size + arr + 1) := by
+  have hRW : (Stk.R : Stk A) ≠ .W 0 := by simp
+  have hEW : (Stk.E : Stk A) ≠ .W 0 := by simp
+  have hWR : (Stk.W 0 : Stk A) ≠ .R := by simp
+  have hR : c.stk .R = encFrame A fr := h.1
+  have hE : c.stk .E = encInt A v := by simpa using h.2.2.1
+  have hW : c.stk (.W 0) = [] := h.2.2.2.1 0
+  obtain ⟨ysv, sv, hysv, hysv1, hsv1⟩ := scalarBlk.blk (A := A) v
+  have hysl : ysv.length + 1 = (encInt A v).length := by
+    have := congrArg List.length hysv; simpa using this.symm
+  set l := fr.getAr arr with hl
+  set tl := ((fr.ar.drop arr).tail.map (encList A)).flatten ++ [Sym.endF] with htl
+  set ys := (l.map (encInt A)).flatten with hys
+  have hpos := posAr_sp arr fr c hR hW
+  set P := (padtake fr.ar [] arr).map (encList A) with hP
+  set cs := ((fr.sc.map (encInt A)).flatten).length with hcs
+  set L := (P.flatten).length with hL
+  set cl := ys.length with hcl
+  set lv := (encInt A v).length with hlv
+  have hlen_sc : (encList A fr.sc).length = cs + 1 := by simp [encList, hcs]
+  have key : Sp A (pushArrCode' arr) c (Rep A ctx (fr.setAr arr (l ++ [v])))
+      ((6 * cs + 18 * L + 18) + ((5 * cl + 10) + ((6 * ysv.length + 9) +
+        (5 * (lv + (cl + (L + (cs + 1)))) + 8) + 1) + 1) + 1)
+      (max (c.size + arr + 1) (max (c.size + arr + 1) (max (c.size + arr + 1)
+        (c.size + arr + 1)))) := by
+    refine Sp.seq (T₁ := 6 * cs + 18 * L + 18) (S₁ := c.size + arr + 1)
+      (S₂ := max (c.size + arr + 1) (max (c.size + arr + 1) (c.size + arr + 1))) hpos
+      (fun c₁ ⟨t1, h1b⟩ => ?_)
+    have hR1 : c₁.stk .R = (l.map (encInt A)).flatten ++ Sym.endL :: tl := by
+      have hl2 : l = (fr.ar.drop arr).headD [] := by rw [hl, getAr_eq_headD]
+      rw [t1.1, ← hl2]
+      simp [encList, htl]
+    have hmu := moveUntil_sp (.R : Stk A) (.W 0) hRW isEndL ys
+      (fun y hy => (flatten_cell_not_endL l y hy).1) .endL (by simp [isEndL]) tl c₁ hR1
+    refine Sp.seq (T₁ := 5 * cl + 10) (S₁ := c₁.size)
+      (T₂ := (6 * ysv.length + 9) + (5 * (lv + (cl + (L + (cs + 1)))) + 8) + 1)
+      (S₂ := max (c.size + arr + 1) (max (c.size + arr + 1) (c.size + arr + 1)))
+      (hmu.mono (fun c' h => h) le_rfl le_rfl) (fun c₂ ⟨h2a, h2b⟩ => ?_) |>.mono
+      (fun c' h => h) (by omega) (by omega)
+    have t2 := t1.setRW h2a
+    have hE2 : c₂.stk .E = ysv ++ [sv] := by rw [t2.2.2.1, hE]; exact hysv
+    have hm3 := moveThrough_sp (.E : Stk A) (.W 0) hEW isTerm ysv hysv1 sv hsv1 [] c₂
+      (by simpa using hE2)
+    refine Sp.seq (T₁ := 6 * ysv.length + 9) (S₁ := c₂.size)
+      (T₂ := 5 * (lv + (cl + (L + (cs + 1)))) + 8)
+      (S₂ := c.size + arr + 1) (hm3.mono (fun c' h => h) le_rfl le_rfl)
+      (fun c₃ ⟨h3a, h3b⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by omega)
+    have t3 := t2.moveEW h3a
+    have hW3 : c₃.stk (.W 0) = (ysv ++ [sv]).reverse ++ (ys.reverse ++
+        (P.flatten.reverse ++ (encList A fr.sc).reverse)) := by
+      rw [t3.2.1, t2.2.1, t1.2.1]
+    have hq4 := moveAll_sp (.W 0) (.R : Stk A) hWR (c₃.stk (.W 0)) c₃ rfl
+    refine hq4.mono (fun c₄ ⟨h4a, h4b⟩ => ?_) ?_ ?_
+    · have t4 := t3.moveWR h4a
+      refine h.ofTri t4 ?_ ?_ ?_
+      · rw [encFrame_setAr, hW3, t3.1]
+        have hl2 : l = (fr.ar.drop arr).headD [] := by rw [hl, getAr_eq_headD]
+        simp [encList, hysv, htl, hys, List.tail_drop]
+        rfl
+      · simp
+      · simp
+    · rw [hW3]
+      simp only [List.length_append, List.length_reverse, List.length_singleton]
+      omega
+    · omega
+  exact key.mono (fun c' h => h) (by omega) (by omega)
+
 end Compile
 
 end IntegerFactorization.Model
