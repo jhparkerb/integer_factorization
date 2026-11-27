@@ -40,17 +40,37 @@ namespace Compile
 
 variable (A : KTM)
 
-/-- **Schoolbook arithmetic.** Each binary operation replaces the two top entries `b`, `a` of
-the evaluation stack by `a ∘ b`, in time `O(BinOp.cost)` and `O(|a| + |b|)` extra space:
-ripple-carry addition/subtraction/comparison in one pass; shift-and-add multiplication
-(`|b|` additions of `|a| + 1` cells at a moving offset); restoring long division that first
-loads the top `|b| - 1` bits of `a` and then produces one quotient bit per `O(|b|)` steps. -/
-theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
+/-- **Schoolbook arithmetic, division.** `div` and `mod`: restoring long division that first
+loads the top `|b| - 1` bits of `a` and then produces one quotient bit per `O(|b|)` steps
+(`Int` division is `ediv`/`emod`: `a / 0 = 0`, `a % 0 = a`). Not part of this part's work. -/
+theorem exists_divModCode (op : BinOp) (hop : op = .div ∨ op = .mod) :
+    ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
       RepE A ctx fr (b :: a :: es) c →
       Sp A code c (RepE A ctx fr (op.eval a b :: es))
         (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
   sorry
+
+/-- **Schoolbook arithmetic, the other operations.** `add`, `sub`, `lt`, `eq`: signed-digit
+ripple-carry pass; `mul`: shift-and-add, one addition of `|a| + 1` cells per bit of `b`. -/
+theorem exists_arithCode (op : BinOp) (hop : op ≠ .div ∧ op ≠ .mod) :
+    ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
+      RepE A ctx fr (b :: a :: es) c →
+      Sp A code c (RepE A ctx fr (op.eval a b :: es))
+        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
+  sorry
+
+/-- **Schoolbook arithmetic.** Each binary operation replaces the two top entries `b`, `a` of
+the evaluation stack by `a ∘ b`, in time `O(BinOp.cost)` and `O(|a| + |b|)` extra space. -/
+theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
+      RepE A ctx fr (b :: a :: es) c →
+      Sp A code c (RepE A ctx fr (op.eval a b :: es))
+        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
+  by_cases h : op = .div ∨ op = .mod
+  · exact exists_divModCode A op h
+  · exact exists_arithCode A op (by tauto)
 
 /-! ### Reading the frame -/
 
