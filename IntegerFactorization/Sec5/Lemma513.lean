@@ -133,6 +133,13 @@ theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
       ((F.Ich P.N P.xch).card : ℝ) ≤ (1 / 2 + exp (-19)) * Li P.xch := by
   sorry
 
+/-- **L5.1(3) step (`I_ch` nonempty)** (`paper.txt:3500–3506`): the lower half of
+`|I_ch(ι)| = (½ + o(1)) Li(x_ch)` (same Chebotarev/Stark application as `…_Ich_upper`), used by
+Step 2 of Definition 6.1 (an empty `I_ch` restarts the phase). -/
+theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
+  sorry
+
 /-- **L5.1(3) step (inert primes)** (`paper.txt:3489–3492`, `3517–3523`): for `[x] ∉ E_exc`,
 `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in `L_{[x]} = K(√x_𝔏)/K`; every real zero of `ζ_{L_{[x]}}`
 is `< 1 − 20/ln x_ch`, so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`, and effective Chebotarev on

@@ -639,6 +639,12 @@ theorem uniform_expect_lower {α : Type*} (s S : Finset α) (hs : s.Nonempty) (h
     _ ≤ ∑ a ∈ S, φ a := Finset.sum_le_sum hφ
     _ ≤ ∑ a ∈ s, φ a := Finset.sum_le_sum_of_subset_of_nonneg hSs fun a ha _ => hφ0 a ha
 
+theorem cd_coprime_of_ready {C : PolyCtx} {c₁ c₂ : C.Vec} (hr : C.DescentReady c₁ c₂) :
+    Int.gcd (C.cd c₁) C.N = 1 ∧ Int.gcd (C.cd c₂) C.N = 1 := by
+  have hc := Int.isCoprime_iff_gcd_eq_one.2 hr.1
+  exact ⟨Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_left,
+    Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_right⟩
+
 /-- The gcd gates of Step 1 do not fire on a descent-ready pair. -/
 theorem gate_none_of_ready {P : Params} {g₀ g₁ : ℕ} {hb : ℕ → ℕ} (c₁ c₂ : (mkC P g₀ g₁ hb).Vec)
     (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
@@ -717,21 +723,89 @@ def CertStmt (P : Params) : Prop :=
           |>.filter fun ls =>
             Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card
 
-/-- The `FormField` of a coefficient vector `c̃ ∈ L̃_N ∩ B̃` (Lemma 4.2(1), T0.7): `f̃` is irreducible
-of odd degree `d ≥ 3` with `c_d ≥ 1`, so `(C, c)` is matched by a `FormField` satisfying the
-hypotheses of Lemma 5.1(3), whose `I_ch` is `IchV C c` (`minpoly θ = f̃`), nonempty. -/
+/-- The `FormField` of a coefficient vector `c̃ ∈ L̃_N ∩ B̃` with `gcd(c_d, N) = 1`: `(C, c)` is
+matched by a `FormField` satisfying the hypotheses of Lemma 5.1(3), whose `I_ch` is `IchV C c`
+(`minpoly θ = f̃`), nonempty. -/
 def FormStmt (P : Params) : Prop :=
-  ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∃ (F : FormField) (_ : F.Hyp),
-    Matches C c F ∧ CertHyp P F ∧ IchV C c = F.Ich P.N P.xch ∧ (IchV C c).Nonempty
+  ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, Int.gcd (C.cd c) C.N = 1 →
+    ∃ (F : FormField) (_ : F.Hyp),
+      Matches C c F ∧ CertHyp P F ∧ IchV C c = F.Ich P.N P.xch ∧ (IchV C c).Nonempty
 
-/-- **T6.3 step (form field)** (`paper.txt:3884–3891`; needs the T0.7 step "a `FormField` matching
-`(C, c)` exists"). For `c̃ ∈ L̃_N ∩ B̃` the polynomial `f̃` is irreducible (Lemma 4.2(1)), so a
-`FormField` with `θ` a root of `f̃` exists, `Matches C c F`; `|c_i| ≤ 2M`, `gcd(c_d, N) = 1` are
-bounds on `B̃`/`L̃_N`; `|I_ch| = (1/2 + o(1)) Li(x_ch) > 0` (Stark + effective Chebotarev,
-`lemma_5_1_3_step_Ich_upper` is the upper half). -/
-theorem step_6_3_setup_form : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
+theorem Matches.cd_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F) :
+    F.cd = C.cd c := by
+  obtain ⟨hd, hc, -⟩ := h
+  unfold FormField.cd PolyCtx.cd
+  rw [hd]; exact hc (Fin.last _)
+
+theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F) :
+    F.ftil = C.ftil c := by
+  have hcd := h.cd_eq
+  obtain ⟨hd, hc, -⟩ := h
+  unfold FormField.ftil PolyCtx.ftil
+  unfold PolyCtx.cd at hcd
+  rw [hcd, hd]
+  congr 1
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.coe_castSucc, Fin.is_lt, if_true, Fin.val_last, lt_irrefl, if_false, add_zero]
+  rw [Finset.sum_range]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have := hc (Fin.castSucc i)
+  rw [Fin.coe_castSucc] at this
+  rw [this]
+
+/-- **T6.3 step (form field, existence)** (T0.7; `paper.txt:3884–3891`). For `c̃ ∈ L̃_N ∩ B̃` with
+`gcd(c_d, N) = 1`: `f̃` is irreducible (Lemma 4.2(1), `fX` irreducible, rescaled), `d` is odd `≥ 3`,
+`c_d ≥ M + 1 ≥ 1`; so `K = ℚ[X]/(f̃)`, `θ = X` (integral, `f̃` monic) is a `FormField` with
+`minpoly_ℤ θ = f̃` (Gauss), `Matches C c F`. -/
+theorem step_6_3_form_exists : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt,
+      Int.gcd (C.cd c) C.N = 1 → ∃ F : FormField, F.Hyp ∧ Matches C c F := by
   sorry
+
+/-- **T6.3 step (coefficient bound)** (Lemma 4.2(1), `paper.txt:3484`): the coefficients of
+`f_{c̃}` for `c̃ ∈ B̃` satisfy `|c_i| ≤ 2M` (`c_i = c̄_i + 3 c̃_i`, `c̄_i < 3`, `|c̃_i| ≤ W ≪ M`,
+`c_d ≤ M(1 + 2/K_ξ)`). -/
+theorem step_6_3_form_bounds : EvParams fun P =>
+    ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ) := by
+  sorry
+
+/-- **T6.3 step (form field)** (`paper.txt:3884–3891`): `FormStmt`, from existence, the
+coefficient bounds, and the nonemptiness of `I_ch`. -/
+theorem step_6_3_setup_form (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
+  obtain ⟨N₁, h1⟩ := step_6_3_form_exists
+  obtain ⟨N₂, h2⟩ := step_6_3_form_bounds
+  obtain ⟨N₃, h3⟩ := lemma_5_1_3_step_Ich_nonempty hC
+  refine ⟨max (max N₁ N₂) N₃, fun P hP hN hB C hCP hHyp c hc hg => ?_⟩
+  have hN₁ : N₁ ≤ P.N := by omega
+  have hN₂ : N₂ ≤ P.N := by omega
+  have hN₃ : N₃ ≤ P.N := by omega
+  obtain ⟨F, hF, hm⟩ := h1 P hP hN₁ hB C hCP hHyp c hc hg
+  have hbd := h2 P hP hN₂ C hCP hHyp c hc
+  have hCH : CertHyp P F := by
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hm.1, ← hCP]
+    · intro i hi
+      have hi' : i < C.d + 1 := by
+        have : C.d = P.d := by rw [← hCP]
+        omega
+      have := hm.2.1 ⟨i, hi'⟩
+      simp only at this
+      rw [this]
+      exact hbd _
+    · rw [hm.cd_eq]
+      subst hCP
+      exact hg
+  have hdisc : discTilde F.θ = (C.ftil c).discr := by
+    unfold discTilde
+    rw [hF.2.2.2.2.2, hm.ftil_eq]
+  have hI : IchV C c = F.Ich P.N P.xch := by
+    subst hCP
+    ext ls
+    simp only [IchV, FormField.Ich, Finset.mem_filter, hdisc, hm.ftil_eq]
+  refine ⟨F, hF, hm, hCH, hI, ?_⟩
+  rw [hI]
+  exact h3 P hP hN₃ F hF hCH
 
 /-- Characters (Step 2) on a descent-ready pair: `Pr[Good] ≥ 99/100` (Lemma 5.1(3)). -/
 theorem innerLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P) (g₀ g₁ : ℕ)
@@ -741,8 +815,8 @@ theorem innerLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P) (g₀
     (hr : (mkC P g₀ g₁ hb).DescentReady c₁ c₂) :
     (99 / 100 : ℝ) ≤ (innerLaw P g₀ g₁ hb c₁ c₂).expect (goodVal P) := by
   classical
-  obtain ⟨F₁, hF₁, m₁, hc₁, hI₁, ne₁⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₁ h₁
-  obtain ⟨F₂, hF₂, m₂, hc₂, hI₂, ne₂⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₂ h₂
+  obtain ⟨F₁, hF₁, m₁, hc₁, hI₁, ne₁⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₁ h₁ (cd_coprime_of_ready hr).1
+  obtain ⟨F₂, hF₂, m₂, hc₂, hI₂, ne₂⟩ := hform (mkC P g₀ g₁ hb) rfl hHyp c₂ h₂ (cd_coprime_of_ready hr).2
   have h := hcert F₁ F₂ hF₁ hF₂ hc₁.1 hc₂.1
     (fun i hi => ⟨hc₁.2.1 i hi, hc₂.2.1 i hi⟩) hc₁.2.2 hc₂.2.2
   refine innerLaw_expect_ge P g₀ g₁ hb c₁ c₂ hHyp hg h₁ h₂ hr ne₁ ne₂
@@ -865,7 +939,7 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₁, h1⟩ := lemma_4_3 hC
   obtain ⟨N₂, h2⟩ := lemma_4_6_2 hC
   obtain ⟨N₃, h3⟩ := shift_basic
-  obtain ⟨N₄, h4⟩ := step_6_3_setup_form
+  obtain ⟨N₄, h4⟩ := step_6_3_setup_form hC
   obtain ⟨N₅, h5⟩ := lemma_5_1_3_cert hC
   refine ⟨max (max (max N₁ N₂) (max N₃ N₄)) N₅,
     fun P hP hN hodd hnp hpp hB _ palg hpalg hS => ?_⟩
