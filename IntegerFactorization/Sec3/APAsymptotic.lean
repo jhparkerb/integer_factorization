@@ -1096,7 +1096,8 @@ theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ
     linarith
   have hq1' : a' / dd ≤ a / dd + 1 := by exact_mod_cast hq1
   have hq2' : a / dd ≤ a' / dd + 1 := by exact_mod_cast hq2
-  have e : ∀ Z : ℚ, P.u0raw Z k = ⌈P.lnh Z / dd⌉ := fun Z => rfl
+  have e1 : P.u0raw X' k = ⌈a' / dd⌉ := rfl
+  have e2 : P.u0raw X k = ⌈a / dd⌉ := rfl
   have c1 : ⌈a' / dd⌉ ≤ ⌈a / dd⌉ + 1 := by
     apply Int.ceil_le.2
     have := Int.le_ceil (a / dd)
@@ -1105,7 +1106,7 @@ theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ
     apply Int.ceil_le.2
     have := Int.le_ceil (a' / dd)
     push_cast; linarith
-  rw [e X', e X, abs_le]
+  rw [e1, e2, abs_le]
   have r1 : ((⌈a' / dd⌉ : ℤ) : ℝ) ≤ ((⌈a / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c1
   have r2 : ((⌈a / dd⌉ : ℤ) : ℝ) ≤ ((⌈a' / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c2
   constructor <;> linarith
