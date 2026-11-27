@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.PrimeChar
+import IntegerFactorization.Sec3.LLTFinal
 import IntegerFactorization.ClassicalInputs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -21,34 +22,8 @@ noncomputable def Qwin (y m : ℕ) (xs : ℝ) : ℝ :=
   ∑ q ∈ Fintype.piFinset (fun _ : Fin m => dyadicPrimes y),
     (∏ i, 1 / (Zsum y * q i)) * (if |∑ i, log (q i) - xs| ≤ κ0 then 1 else 0)
 
-/-- The window probability for a generic finite law: `m` independent draws from `A` with
-weights `w`, values `v`; `P[|∑ v(qᵢ) − xs| ≤ κ₀]`. `Qwin` is the case `w p = 1/(Z_P p)`,
-`v = ln`. -/
-noncomputable def Pwin (A : Finset ℕ) (w v : ℕ → ℝ) (m : ℕ) (xs : ℝ) : ℝ :=
-  ∑ q ∈ Fintype.piFinset (fun _ : Fin m => A),
-    (∏ i, w (q i)) * (if |∑ i, v (q i) - xs| ≤ κ0 then 1 else 0)
-
 theorem Qwin_eq_Pwin (y m : ℕ) (xs : ℝ) :
     Qwin y m xs = Pwin (dyadicPrimes y) (fun p => 1 / (Zsum y * p)) (fun p => log p) m xs := rfl
-
-/-- **Abstract uniform local limit bound** (PDF p. 20, the four-range tent-function Fourier
-argument; Petrov, *Sums of independent random variables*, Ch. VII, or Feller II, XV.5, in a
-version uniform over a family of laws). Let `w` be a probability law on a finite set `A` with
-values `v`, centred at its mean `μ`, with `|v − μ| ≤ ln 2`, variance within `C/L` of
-`(ln 2)²/12`, and characteristic function within `C(1+|t|)/L` of `sinc(κ₀ t)`. Then for `L`
-large and `M₀ ≤ m ≤ ρ L`, `|xs − mμ| ≤ 5/2` gives `1/(5√(m+1)) ≤ P[|S − xs| ≤ κ₀] ≤ 6/√(m+1)`.
--- STANDARD: local limit theorem, uniform over the family (not in Mathlib). -/
-theorem local_limit_abstract (C : ℝ) :
-    ∃ M₀ : ℕ, ∃ ρ L₀ : ℝ, 0 < ρ ∧ ∀ (A : Finset ℕ) (w v : ℕ → ℝ) (μ L : ℝ) (m : ℕ) (xs : ℝ),
-      L₀ ≤ L → M₀ ≤ m → (m : ℝ) ≤ ρ * L →
-      (∀ p ∈ A, 0 ≤ w p) → ∑ p ∈ A, w p = 1 → (∀ p ∈ A, |v p - μ| ≤ log 2) →
-      ∑ p ∈ A, w p * (v p - μ) = 0 →
-      |(∑ p ∈ A, w p * (v p - μ) ^ 2) - (log 2) ^ 2 / 12| ≤ C / L →
-      (∀ t : ℝ, ‖(∑ p ∈ A, (w p : ℝ) * Complex.exp (Complex.I * (t * (v p - μ) : ℝ))) -
-          (Real.sinc (κ0 * t) : ℝ)‖ ≤ C * (1 + |t|) / L) →
-      |xs - m * μ| ≤ 5 / 2 →
-      1 / (5 * sqrt (m + 1)) ≤ Pwin A w v m xs ∧ Pwin A w v m xs ≤ 6 / sqrt (m + 1) := by
-  sorry
 
 /-- The weights `1/(Z_P(y) p)` are nonnegative, sum to `1`, and the mean `μ` lies in
 `[ln y − ln 2, ln y]`, so `|ln p − μ| ≤ ln 2` on `P(y)`. -/
