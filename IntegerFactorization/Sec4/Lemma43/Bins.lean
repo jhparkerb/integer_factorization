@@ -38,6 +38,108 @@ def binPair (q : ℕ) (w₁ w₂ : ℤ × ℤ) : Prop :=
 
 end Params
 
+
+namespace Params
+
+variable (P : Params)
+
+open Classical in
+/-- A good point of `R_{q₀}(g)`, `g` valid, lies in `B*` or in the rounding boundary `Rd`
+(`R_{q₀}(g) ⊂ Λ_{q₀,r^{rat}}`, `r^{rat}` non-skewed, so only the last condition of `B*` can
+fail). -/
+theorem mem_Bstar_or_Rd {q : ℕ} (hq : q.Prime) {s : ℕ × ℕ} {g : ℕ × ℕ}
+    (hv : ¬ P.Eskew q g) {w : ℤ × ℤ} (hw : w ∈ P.Rq0 g.1 g.2 q)
+    (hf : ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) : w ∈ P.Bstar q s ∨ w ∈ P.Rd q s := by
+  have hFq := Fact.mk hq
+  obtain ⟨hwl, -⟩ := Finset.mem_filter.1 hw
+  obtain ⟨hwL, hgcd⟩ := Finset.mem_filter.1 hwl
+  obtain ⟨hwB, hlam⟩ := Finset.mem_filter.1 hwL
+  have hns : P.NonSkewed q (rrat g.1 g.2 q) := by
+    by_contra h; exact hv (Or.inr h)
+  have hnd : ¬ q ∣ g.1 * g.2 := fun h => hv (Or.inl h)
+  have hq2 : ¬ (q : ℤ) ∣ w.2 := by
+    intro h2
+    have h1 : (q : ℤ) ∣ w.1 := by
+      have : (q : ℤ) ∣ w.1 - (rrat g.1 g.2 q : ℤ) * w.2 := hlam
+      have h3 : (q : ℤ) ∣ (rrat g.1 g.2 q : ℤ) * w.2 := Dvd.dvd.mul_left h2 _
+      have := dvd_add this h3
+      simpa using this
+    have := Int.dvd_gcd h1 h2
+    rw [hgcd] at this
+    have h4 : q = 1 := by simpa using this
+    exact hq.one_lt.ne' h4
+  have hrr : ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val = rrat g.1 g.2 q := by
+    have hw2' : (w.2 : ZMod q) ≠ 0 := by
+      intro h0; exact hq2 ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 h0)
+    have h' : (q : ℤ) ∣ w.1 - (rrat g.1 g.2 q : ℤ) * w.2 := hlam
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h'
+    push_cast at h'
+    have : (w.1 : ZMod q) * (w.2 : ZMod q)⁻¹ = (rrat g.1 g.2 q : ZMod q) := by
+      field_simp
+      linear_combination h'
+    rw [this, ZMod.val_natCast]
+    exact Nat.mod_eq_of_lt (by
+      unfold rrat; exact ZMod.val_lt _)
+  by_cases hc : ∀ g' ∈ P.subBlock s, P.tuned (zrat q g' w) P.J = P.tbar q s w
+  · left
+    refine Finset.mem_filter.2 ⟨hwB, hgcd, fun f hf' hd => hf ⟨f, hf', hd⟩, ?_, hc⟩
+    rw [hrr]; exact hns
+  · right
+    exact Finset.mem_filter.2 ⟨hwB, hc, hf⟩
+
+open Classical in
+/-- `∑_α N_{α,good} ≤ |R_{q₀}(g) ∖ B_{bad-a}|`: the slope bins are disjoint. -/
+theorem sum_binGood_le (q : ℕ) (g : ℕ × ℕ) :
+    ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ≤
+      (((P.Rq0 g.1 g.2 q).filter fun w => ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1).card : ℝ) := by
+  set S := (P.Rq0 g.1 g.2 q).filter fun w => ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 with hS
+  have h1 : ∀ α, P.binGood g.1 g.2 q α = (S.filter fun w => P.slopeBin w = α).card := by
+    intro α; unfold binGood; congr 1; ext w; simp only [hS, Finset.mem_filter]; tauto
+  rw [← Nat.cast_sum]
+  refine Nat.cast_le.2 ?_
+  simp_rw [h1]
+  have h2 := Finset.card_eq_sum_card_fiberwise (f := P.slopeBin)
+    (s := S.filter fun w => P.slopeBin w ∈ Finset.range P.Mbins) (t := Finset.range P.Mbins)
+    (fun w hw => (Finset.mem_filter.1 hw).2)
+  have h3 : ∀ α ∈ Finset.range P.Mbins,
+      ((S.filter fun w => P.slopeBin w ∈ Finset.range P.Mbins).filter
+        fun w => P.slopeBin w = α) = S.filter fun w => P.slopeBin w = α := by
+    intro α hα; ext w
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨a, _⟩, c⟩; exact ⟨a, c⟩
+    · rintro ⟨a, c⟩; exact ⟨⟨a, c ▸ hα⟩, c⟩
+  rw [← h2.trans (Finset.sum_congr rfl fun α hα => congrArg Finset.card (h3 α hα))]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
+
+open Classical in
+/-- Swap of sums for `cntR`: the valid `g` for which a good point of `R_{q₀}(g)` lies in `U`. -/
+theorem sum_good_le_cntR (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
+    (hU : ∀ g ∈ P.subBlock s, ¬ P.Eskew q g → ∀ w ∈ P.Rq0 g.1 g.2 q,
+      (¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) → w ∈ U) :
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) ≤
+      ∑ w ∈ U, (P.cntR q s w : ℝ) := by
+  have hc : ∀ w, (P.cntR q s w : ℝ) = ∑ g ∈ P.subBlock s,
+      (if (g ∈ P.Gbox ∧ ¬ P.Eskew q g) ∧ w ∈ P.Rq0 g.1 g.2 q then (1 : ℝ) else 0) := by
+    intro w; unfold cntR; rw [Finset.card_filter]; push_cast; rfl
+  simp_rw [hc]
+  rw [Finset.sum_comm]
+  refine Finset.sum_le_sum fun g hg => ?_
+  split_ifs with hv
+  · refine (P.sum_binGood_le q g).trans ?_
+    have : ∑ w ∈ U, (if (g ∈ P.Gbox ∧ ¬ P.Eskew q g) ∧ w ∈ P.Rq0 g.1 g.2 q then (1 : ℝ) else 0)
+        = ((U.filter fun w => w ∈ P.Rq0 g.1 g.2 q).card : ℝ) := by
+      rw [Finset.card_filter]; push_cast
+      exact Finset.sum_congr rfl fun w _ => by simp [hv]
+    rw [this]
+    exact_mod_cast Finset.card_le_card fun w hw => by
+      obtain ⟨hw1, hw2⟩ := Finset.mem_filter.1 hw
+      exact Finset.mem_filter.2 ⟨hU g hg hv.2 w hw1 hw2, hw1⟩
+  · exact Finset.sum_nonneg fun w _ => by split_ifs <;> norm_num
+
+end Params
+
 open Classical in
 /-- **Diagonal, reduction** (PDF p. 34): `∑_α N_{α,good} ≤ |R_{q₀}(g) ∖ B_{bad-a}|`, and every
 `(a,b) ∈ R_{q₀}(g) ∖ B_{bad-a}` (`g` valid) lies in `B*` or the rounding boundary (`R_{q₀}(g) ⊂
@@ -47,7 +149,17 @@ theorem bins_diag_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
         ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) ≤
       ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ) + ∑ w ∈ P.Rd q s, (P.cntR q s w : ℝ) := by
-  sorry
+  refine ⟨0, fun P _ _ q s hs => ?_⟩
+  have hq : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  refine (P.sum_good_le_cntR s (P.Bstar q s ∪ P.Rd q s) fun g hg hv w hw hf => ?_).trans ?_
+  · rcases P.mem_Bstar_or_Rd hq hv hw hf with h | h
+    · exact Finset.mem_union_left _ h
+    · exact Finset.mem_union_right _ h
+  · have := Finset.sum_union_inter (s₁ := P.Bstar q s) (s₂ := P.Rd q s)
+      (f := fun w => (P.cntR q s w : ℝ))
+    have h0 : 0 ≤ ∑ w ∈ P.Bstar q s ∩ P.Rd q s, (P.cntR q s w : ℝ) :=
+      Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+    linarith
 
 open Classical in
 /-- **Diagonal, `B*` part** (PDF p. 34): for `(a,b) ∈ B*` and valid `g`, `(a,b) ∈ R_{q₀}(g)` gives
