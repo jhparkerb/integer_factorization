@@ -983,20 +983,25 @@ theorem b442_exp_negc_le {c ℓ : ℝ} (hc : 1 ≤ c) (hℓ : 105 ≤ ℓ) :
     _ ≤ 1 / 10000 := by
       rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h3
 
-/-- `x² ≤ e^{x/20}` for `x ≥ 10⁴`. -/
-theorem b442_sq_le_exp_div20 {x : ℝ} (hx : (10 : ℝ) ^ 4 ≤ x) : x ^ 2 ≤ exp (x / 20) := by
-  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / 40 := ⟨_, rfl⟩
-  have hy0 : 0 ≤ y := by rw [hy]; linarith
-  have hy250 : 250 ≤ y := by rw [hy]; linarith
-  have h1 : y ^ 2 / 2 ≤ exp y := by nlinarith [quadratic_le_exp_of_nonneg hy0]
+/-- `x² ≤ e^{x/m}` for `x ≥ 8m²`. -/
+theorem b442_sq_le_exp_div {m x : ℝ} (hm : 0 < m) (hx : 8 * m ^ 2 ≤ x) :
+    x ^ 2 ≤ exp (x / m) := by
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / (2 * m) := ⟨_, rfl⟩
+  have h4 : x = 2 * m * y := by rw [hy]; field_simp
+  have hy0 : 0 ≤ y := by
+    rw [hy]; exact div_nonneg (by nlinarith only [hx, sq_nonneg m]) (by linarith only [hm])
+  have h1 : y ^ 2 / 2 ≤ exp y := by nlinarith only [quadratic_le_exp_of_nonneg hy0, hy0]
   have h2 : (y ^ 2 / 2) * (y ^ 2 / 2) ≤ exp y * exp y :=
     mul_le_mul h1 h1 (by positivity) (exp_pos y).le
-  have h3 : exp (x / 20) = exp y * exp y := by
-    rw [← exp_add]; congr 1; rw [hy]; ring
-  have h4 : x = 40 * y := by rw [hy]; ring
-  have h5 : 6400 ≤ y ^ 2 := by nlinarith
+  have h3 : exp (x / m) = exp y * exp y := by
+    rw [← exp_add]; congr 1; rw [hy]; field_simp; ring
+  have h6 : 4 * m ≤ y := by nlinarith only [hx, h4, hm]
+  have h5 : 16 * m ^ 2 ≤ y ^ 2 := by nlinarith only [h6, hm]
   rw [h3, h4]
-  nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
+  nlinarith only [h2, mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
+
+theorem b442_sq_le_exp_div20 {x : ℝ} (hx : (10 : ℝ) ^ 4 ≤ x) : x ^ 2 ≤ exp (x / 20) :=
+  b442_sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
 
 /-- `∑_{i ≤ n} aⁱ β^{n−i} ≤ (3/2) aⁿ` when `3β ≤ a`. -/
 theorem b442_geom_sum_le {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β) (h3 : 3 * β ≤ a) (n : ℕ) :
@@ -2010,19 +2015,8 @@ theorem b442_wt_eq_zero {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hd
   · rfl
 
 /-- `x² ≤ e^{x/200}` for `x ≥ 10⁶`. -/
-theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) := by
-  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / 400 := ⟨_, rfl⟩
-  have hy0 : 0 ≤ y := by rw [hy]; linarith
-  have hy250 : 2500 ≤ y := by rw [hy]; linarith
-  have h1 : y ^ 2 / 2 ≤ exp y := by nlinarith [quadratic_le_exp_of_nonneg hy0]
-  have h2 : (y ^ 2 / 2) * (y ^ 2 / 2) ≤ exp y * exp y :=
-    mul_le_mul h1 h1 (by positivity) (exp_pos y).le
-  have h3 : exp (x / 200) = exp y * exp y := by
-    rw [← exp_add]; congr 1; rw [hy]; ring
-  have h4 : x = 400 * y := by rw [hy]; ring
-  have h5 : 640000 ≤ y ^ 2 := by nlinarith
-  rw [h3, h4]
-  nlinarith [mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
+theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) :=
+  b442_sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
 
 set_option maxHeartbeats 400000 in
 /-- **Box parameters, general shift** (PDF p. 37): for `‖sh v‖_∞ ≤ K W₀` on the box
