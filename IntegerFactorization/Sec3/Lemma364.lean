@@ -3286,7 +3286,7 @@ theorem pow_le_exp_aux {ℓ Λ : ℝ} (hℓ : (10 : ℝ) ^ 9 ≤ ℓ) (hΛ : exp
       have hyk : Λ < 100 * (((k : ℝ) + 1) * lam) := by nlinarith [hlam0, hcon]
       -- Stirling-type bound `y log y ≤ y + 9Λ`
       have hstir : ((k : ℝ) + 1) * log ((k : ℝ) + 1) ≤ ((k : ℝ) + 1) + 9 * Λ := by
-        have h1 := Real.pow_div_factorial_le_exp hy0.le (k + 1)
+        have h1 := Real.pow_div_factorial_le_exp _ hy0.le (k + 1)
         have hfpos : (0 : ℝ) < (((k + 1).factorial : ℕ) : ℝ) := by
           exact_mod_cast Nat.factorial_pos _
         rw [div_le_iff₀ hfpos] at h1
