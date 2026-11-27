@@ -3,6 +3,7 @@ import IntegerFactorization.Model.Compile.SpKit
 import IntegerFactorization.Model.Compile.PassKit
 import IntegerFactorization.Model.Compile.FramePass
 import IntegerFactorization.Model.Compile.ArrayPass
+import IntegerFactorization.Model.Compile.PopPass
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -276,7 +277,7 @@ theorem exists_popArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (c : MCfg A), Rep A ctx fr c →
       Sp A code c (Rep A ctx (fr.setAr arr (fr.getAr arr).dropLast))
         (C * (fr.size + 1)) (ctx.length + C * (fr.size + 1)) := by
-  sorry
+  exact exists_popArr_bound arr
 
 /-- `clear`: empty array `arr`. -/
 theorem exists_clearArrCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
