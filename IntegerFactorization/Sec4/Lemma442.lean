@@ -23,44 +23,6 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-theorem E0_mono {U : Finset C.Vec} {φ ψ : C.Vec → ℝ} (h : ∀ c ∈ U, φ c ≤ ψ c) :
-    C.E0 U φ ≤ C.E0 U ψ := by
-  unfold E0
-  apply div_le_div_of_nonneg_right _ (C.Z0_nonneg U)
-  exact Finset.sum_le_sum fun c hc => mul_le_mul_of_nonneg_left (h c hc) (C.GLap_nonneg c)
-
-theorem E0_add (U : Finset C.Vec) (φ ψ : C.Vec → ℝ) :
-    C.E0 U (fun c => φ c + ψ c) = C.E0 U φ + C.E0 U ψ := by
-  unfold E0; simp only [mul_add, Finset.sum_add_distrib, add_div]
-
-theorem E0_const_mul (U : Finset C.Vec) (a : ℝ) (φ : C.Vec → ℝ) :
-    C.E0 U (fun c => a * φ c) = a * C.E0 U φ := by
-  unfold E0
-  rw [mul_div_assoc', Finset.mul_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun c _ => by ring
-
-theorem E0_sum {ι : Type} (s : Finset ι) (U : Finset C.Vec) (φ : ι → C.Vec → ℝ) :
-    C.E0 U (fun c => ∑ i ∈ s, φ i c) = ∑ i ∈ s, C.E0 U (φ i) := by
-  unfold E0
-  rw [← Finset.sum_div]
-  congr 1
-  simp only [Finset.mul_sum]
-  exact Finset.sum_comm
-
-theorem E0_zero_fun (U : Finset C.Vec) : C.E0 U (fun _ => 0) = 0 := by unfold E0; simp
-
-theorem E0_nonneg {U : Finset C.Vec} {φ : C.Vec → ℝ} (h : ∀ c ∈ U, 0 ≤ φ c) :
-    0 ≤ C.E0 U φ := by
-  rw [← C.E0_zero_fun U]; exact C.E0_mono h
-
-theorem E0_of_Z0_eq_zero {U : Finset C.Vec} (h : C.Z0 U = 0) (φ : C.Vec → ℝ) :
-    C.E0 U φ = 0 := by
-  unfold E0; simp [h]
-
-theorem E0_one {U : Finset C.Vec} (hU : C.Z0 U ≠ 0) : C.E0 U (fun _ => 1) = 1 := by
-  unfold E0; simp only [mul_one]; exact div_self hU
-
 /-- Chebyshev's inequality under `E0`. -/
 theorem E0_cheb {U : Finset C.Vec} (hU : C.Z0 U ≠ 0) (Z : C.Vec → ℝ) {t : ℝ} (ht : 0 < t) :
     C.E0 U (fun c => if Z c < C.E0 U Z - t then 1 else 0) ≤
@@ -382,11 +344,6 @@ theorem exp_27_le {x : ℝ} (h : exp (-1 * x) ≤ 1 / 100) :
   have := mul_le_mul_of_nonneg_left h (exp_pos (-26 * x)).le
   rw [h3]; linarith
 
-theorem avgW_nonneg (y u z0 m R : ℕ) : 0 ≤ avgW y u z0 m R := by
-  unfold avgW
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun t _ => ?_)
-  unfold wt; split_ifs <;> positivity
-
 theorem PolyCtx.X0a_nonneg (C : PolyCtx) (w : ℤ × ℤ) (c : C.Vec) : 0 ≤ C.X0a w c := by
   unfold PolyCtx.X0a wt; split_ifs <;> positivity
 
@@ -625,12 +582,6 @@ theorem PolyCtx.f_add_smul (C : PolyCtx) (c v : C.Vec) (u : ℤ) (a b : ℤ) :
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-theorem PolyCtx.U0_subset (C : PolyCtx) (lap : Bool) : C.U0 lap ⊆ C.Bt := by
-  unfold PolyCtx.U0
-  split_ifs
-  · exact C.LNBt_subset
-  · exact Finset.Subset.refl _
-
 open Classical in
 theorem PolyCtx.tail_core (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) {ε : ℝ}
     (h : C.P0 U (C.Bt \ C.Bcore) ≤ ε) :
@@ -654,49 +605,6 @@ theorem PolyCtx.tail_core (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) {ε
   · unfold PolyCtx.P0 at h
     rw [div_le_iff₀ hz] at h
     linarith
-
-theorem PolyCtx.E0_const (C : PolyCtx) {U : Finset C.Vec} (hZ : C.Z0 U ≠ 0) (k : ℝ) :
-    C.E0 U (fun _ => k) = k := by
-  have := C.E0_const_mul U k (fun _ => 1)
-  simp only [mul_one] at this
-  rw [this, C.E0_one hZ, mul_one]
-
-theorem PolyCtx.E0_core_le (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt)
-    {A B : C.Vec → ℝ} (hAB : ∀ c ∈ U, c ∈ C.Bcore → A c ≤ B c) (hA1 : ∀ c, A c ≤ 1)
-    (hB0 : ∀ c, 0 ≤ B c) :
-    C.E0 U A ≤ C.E0 U B + C.P0 U (C.Bt \ C.Bcore) := by
-  classical
-  rw [← C.E0_ind U (C.Bt \ C.Bcore), ← C.E0_add]
-  apply C.E0_mono
-  intro c hc
-  show A c ≤ B c + (if c ∈ C.Bt \ C.Bcore then 1 else 0)
-  by_cases hcore : c ∈ C.Bcore
-  · have : ¬ (c ∈ C.Bt \ C.Bcore) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-    rw [if_neg this, add_zero]
-    exact hAB c hc hcore
-  · have hcB : c ∈ C.Bt \ C.Bcore := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-    rw [if_pos hcB]
-    linarith [hA1 c, hB0 c]
-
-theorem PolyCtx.E0_core_ge (C : PolyCtx) {U : Finset C.Vec} (hU : U ⊆ C.Bt) (hZ : C.Z0 U ≠ 0)
-    {A : C.Vec → ℝ} {k : ℝ} (hA0 : ∀ c, 0 ≤ A c) (h : ∀ c ∈ U, c ∈ C.Bcore → k ≤ A c) :
-    k * (1 - C.P0 U (C.Bt \ C.Bcore)) ≤ C.E0 U A := by
-  classical
-  have h2 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ C.Bcore then 1 else 0)) =
-      k - k * C.P0 U (C.Bt \ C.Bcore) := by
-    rw [C.E0_add, C.E0_const hZ, C.E0_const_mul, C.E0_ind]; ring
-  have h1 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ C.Bcore then 1 else 0)) ≤ C.E0 U A := by
-    apply C.E0_mono
-    intro c hc
-    by_cases hcore : c ∈ C.Bcore
-    · have : ¬ (c ∈ C.Bt \ C.Bcore) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-      rw [if_neg this]
-      have := h c hc hcore
-      linarith
-    · have hcB : c ∈ C.Bt \ C.Bcore := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-      rw [if_pos hcB]
-      linarith [hA0 c]
-  linarith
 
 /-! #### Box shifts for the level-0 moments (Lemma 4.2(4); PDF pp. 36–38)
 
@@ -847,7 +755,7 @@ theorem lemma_4_4_2_shift_upper : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     exp_le_exp.2 (by nlinarith [sq_nonneg C.P.llN])
   have hhalf : exp (-31 * C.P.llN ^ 2) ≤ 1 / 2 := by linarith
   have h1 := (hgen C rfl hHyp n W₀ Δ sh hlin hΔ1 h8 (hlip.trans hhalf) Φ hΦ).1
-  have h2 := C.E0_core_le subset_rfl (fun c _ hc => hAB c hc) (C.avgBox_le_one n W₀ sh hΦ) hB0
+  have h2 := C.E0_good_le C.Bcore subset_rfl (fun c _ hc => hAB c hc) (C.avgBox_le_one n W₀ sh hΦ) hB0
   have h3 := htail C rfl hHyp
   have he0 : 0 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 * (Δ : ℝ) / C.P.W := by positivity
   have hexp := exp_le_one_add he0 hlip hhalf
@@ -881,7 +789,7 @@ theorem lemma_4_4_2_shift_lower : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     exp_le_exp.2 (by nlinarith [sq_nonneg C.P.llN])
   have hhalf : exp (-31 * C.P.llN ^ 2) ≤ 1 / 2 := by linarith
   have h1 := (hgen C rfl hHyp n W₀ Δ sh hlin hΔ1 h8 (hlip.trans hhalf) Φ hΦ).2
-  have h2 := C.E0_core_ge subset_rfl C.Z0_Bt_pos.ne' (C.avgBox_nonneg n W₀ sh hΦ)
+  have h2 := C.E0_good_ge C.Bcore subset_rfl C.Z0_Bt_pos.ne' (C.avgBox_nonneg n W₀ sh hΦ)
     (fun c _ hc => hAk c hc)
   have h3 := htail C rfl hHyp
   have he0 : 0 ≤ ((C.P.d : ℝ) + 1) * C.P.Λ0 * (Δ : ℝ) / C.P.W := by positivity
@@ -3897,7 +3805,7 @@ theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
           avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 3 R := rfl
       rw [e]
       constructor <;> linarith [hA.1, hA.2]
-    have hbw := box_window C.d w.1 (-w.2) W₀ hn1 ha hb hgcd hW4 Rmin hR1 hRle
+    have hbw := box_window C.d w.1 (-w.2) W₀ hn1 ha hb hgcd hW4 Rmin hRle
       (fun z : ℤ => (wt (C.tuned0 w).2 (C.tuned0 w).1 ((z0 : ℤ) + ((3 : ℕ) : ℤ) * z) : ℝ))
       (fun z => C.wt0_mem hP hL hR.2.2 hw _)
       ((1 - 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w)
@@ -4072,7 +3980,7 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
       refine ⟨winAvg_nonneg (fun z => (C.wt0_mem hP hL hR.2.2 hw₁ _).1) R, ?_⟩
       rw [e]
       linarith [hA.2]
-    have hbw := box_window (C.d - 1) w₁.1 (-w₁.2) W₀ hn1 ha hb hgcd hW4 Rmin hR1 hRle
+    have hbw := box_window (C.d - 1) w₁.1 (-w₁.2) W₀ hn1 ha hb hgcd hW4 Rmin hRle
       (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
         ((z0 : ℤ) + ((pairM w₁ w₂ : ℕ) : ℤ) * z) : ℝ))
       (fun z => C.wt0_mem hP hL hR.2.2 hw₁ _) 0
@@ -4307,7 +4215,7 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
       exact hA9
     have hH0 : 0 ≤ 7290 * log (C.P.N : ℝ) ^ 3 * C.ν0 w₁ :=
       mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hlN0 3)) hν1
-    have hbw := box_window (C.d - 1) w₁.1 (-w₁.2) W₀ hn1 ha hb hgcd hW4 Rmin hR1 hRle
+    have hbw := box_window (C.d - 1) w₁.1 (-w₁.2) W₀ hn1 ha hb hgcd hW4 Rmin hRle
       (fun z : ℤ => (wt (C.tuned0 w₁).2 (C.tuned0 w₁).1
         ((z0 : ℤ) + ((pairM w₁ w₂ : ℕ) : ℤ) * z) : ℝ))
       (fun z => C.wt0_mem hP hL hR.2.2 hw₁R _) 0 (7290 * log (C.P.N : ℝ) ^ 3 * C.ν0 w₁)
@@ -4526,7 +4434,7 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
       · exact hS
     have hH0 : 0 ≤ 9 * (log (C.P.N : ℝ) + 1) * L13 C.P.N (-0.93) * C.ν0 w :=
       mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hT0) hL93) hν0
-    have hbw := box_window C.d w.1 (-w.2) W₀ hn1' ha hb hgcd hW4 Rmin hR1 hRle
+    have hbw := box_window C.d w.1 (-w.2) W₀ hn1' ha hb hgcd hW4 Rmin hRle
       (fun z : ℤ =>
         (if ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ (z0 : ℤ) + ((3 : ℕ) : ℤ) * z then
           (wt (C.tuned0 w).2 (C.tuned0 w).1 ((z0 : ℤ) + ((3 : ℕ) : ℤ) * z) : ℝ) else 0))

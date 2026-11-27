@@ -15,16 +15,14 @@ namespace IntegerFactorization
 open Finset
 
 /-- The box `[−W₀,W₀]^{n+1} ∩ ℤ^{n+1}`. -/
-def boxZ (n W₀ : ℕ) : Finset (Fin (n + 1) → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Icc (-(W₀ : ℤ)) W₀
+abbrev boxZ (n W₀ : ℕ) : Finset (Fin (n + 1) → ℤ) := P24.box W₀ n
 
 /-- `R_n = W₀ ∑ |a|ⁱ|b|^{n−i}` (Proposition 2.4). -/
 def boxRn (n : ℕ) (a b : ℤ) (W₀ : ℕ) : ℕ :=
   W₀ * ∑ i ∈ Finset.range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat
 
 /-- `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}` (Proposition 2.4). -/
-def boxS (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) : ℤ :=
-  ∑ i : Fin (n + 1), w i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ)))
+abbrev boxS (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) : ℤ := P24.S a b n w
 
 /-- `E_w F(w)` for `w` uniform in the box. -/
 noncomputable def boxEf (n W₀ : ℕ) (F : (Fin (n + 1) → ℤ) → ℝ) : ℝ :=
@@ -43,10 +41,13 @@ noncomputable def boxRho (n : ℕ) (a b : ℤ) (W₀ Rmin : ℕ) : ℝ :=
   (2 * (Rmin : ℝ) + 1) / (2 * W₀ * ((max |a| |b| : ℤ) : ℝ) ^ n)
 
 theorem card_boxZ (n W₀ : ℕ) : (boxZ n W₀).card = (2 * W₀ + 1) ^ (n + 1) := by
-  unfold boxZ
+  unfold boxZ P24.box
   rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin, Int.card_Icc]
   congr 1
   omega
+
+theorem card_boxZ_real (n W₀ : ℕ) : ((boxZ n W₀).card : ℝ) = (2 * (W₀ : ℝ) + 1) ^ (n + 1) := by
+  rw [card_boxZ]; push_cast; ring
 
 theorem boxEf_nonneg (n W₀ : ℕ) {F : (Fin (n + 1) → ℤ) → ℝ} (hF : ∀ w, 0 ≤ F w) :
     0 ≤ boxEf n W₀ F :=
@@ -65,9 +66,22 @@ theorem boxEf_le_one (n W₀ : ℕ) {F : (Fin (n + 1) → ℤ) → ℝ} (hF : �
 theorem winAvg_nonneg {f : ℤ → ℝ} (hf : ∀ z, 0 ≤ f z) (R : ℕ) : 0 ≤ winAvg f R :=
   mul_nonneg (by positivity) (Finset.sum_nonneg fun z _ => hf z)
 
+theorem winAvg_le_one {f : ℤ → ℝ} (hf : ∀ z, f z ≤ 1) (R : ℕ) : winAvg f R ≤ 1 := by
+  unfold winAvg
+  have h : ∑ z ∈ Finset.Icc (-(R : ℤ)) R, f z ≤ 2 * (R : ℝ) + 1 := by
+    calc ∑ z ∈ Finset.Icc (-(R : ℤ)) R, f z ≤ ∑ z ∈ Finset.Icc (-(R : ℤ)) R, (1 : ℝ) :=
+          Finset.sum_le_sum fun z _ => hf z
+      _ = 2 * (R : ℝ) + 1 := by
+          rw [Finset.sum_const, Int.card_Icc, nsmul_eq_mul, mul_one]
+          have : ((R : ℤ) + 1 - -(R : ℤ)).toNat = 2 * R + 1 := by omega
+          rw [this]; push_cast; ring
+  have hp : (0 : ℝ) < 2 * (R : ℝ) + 1 := by positivity
+  rw [one_div, inv_mul_le_iff₀ hp]
+  linarith
+
 theorem boxS_neg (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) :
     boxS n a (-b) w = ∑ i : Fin (n + 1), w i * (a ^ (i : ℕ) * b ^ (n - (i : ℕ))) := by
-  unfold boxS
+  unfold boxS P24.S P24.coef
   simp only [neg_neg]
 
 theorem boxEta_nonneg (n : ℕ) (a b : ℤ) (W₀ : ℕ) : 0 ≤ boxEta n a b W₀ := by
@@ -83,10 +97,10 @@ theorem boxRho_nonneg (n : ℕ) (a b : ℤ) (W₀ Rmin : ℕ) : 0 ≤ boxRho n a
   positivity
 
 /-- **Box average through windows.** If `f : ℤ → [0,1]` has window averages in `[lo, hi]` for all
-`R ∈ [R_min, R_n]` (`lo ≥ 0`), then
+`R ∈ [R_min, R_n]` (`lo ≥ 0`; `R_min = 0` is allowed), then
 `lo(1 − η − ρ) − η ≤ E_w f(S_n(w)) ≤ hi(1 + η + ρ) + η`. -/
 theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (hb : b ≠ 0)
-    (hab : Int.gcd a b = 1) (hW : 4 * (n : ℤ) * max |a| |b| ≤ W₀) (Rmin : ℕ) (hR1 : 1 ≤ Rmin)
+    (hab : Int.gcd a b = 1) (hW : 4 * (n : ℤ) * max |a| |b| ≤ W₀) (Rmin : ℕ)
     (hRn : Rmin ≤ boxRn n a b W₀) (f : ℤ → ℝ) (hf : ∀ z, f z ∈ Set.Icc (0 : ℝ) 1)
     (lo hi : ℝ) (hlo : 0 ≤ lo)
     (hwin : ∀ R : ℕ, Rmin ≤ R → R ≤ boxRn n a b W₀ → lo ≤ winAvg f R ∧ winAvg f R ≤ hi) :
@@ -176,7 +190,11 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
     mul_nonneg (by positivity) (hΔ0 R)
   have hSlow0 : 0 ≤ ∑ R ∈ Finset.range Rmin, (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1)) :=
     Finset.sum_nonneg fun R _ => hw2 R
-  have hSlow := hlow' Rmin hR1
+  have hSlow : ∑ R ∈ Finset.range Rmin, (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1)) ≤
+      (Rmin : ℝ) / (W₀ * ((max |a| |b| : ℤ) : ℝ) ^ n) := by
+    rcases Nat.eq_zero_or_pos Rmin with h0 | h0
+    · subst h0; simp
+    · exact hlow' Rmin h0
   obtain ⟨hmass1, hmass2⟩ := abs_le.1 hmass'
   have hSfull := hsplit fun R => (2 * (R : ℝ) + 1) * (q (R : ℝ) - q ((R : ℝ) + 1))
   -- the relation between `ρ'` and `ρ`

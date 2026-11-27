@@ -1,4 +1,5 @@
-import IntegerFactorization.Sec4.Concentration
+import IntegerFactorization.Sec4.E0Calculus
+import IntegerFactorization.Sec4.BoxWindow
 import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Prop24
 import IntegerFactorization.Sec4.Lemma43
@@ -441,22 +442,11 @@ theorem νs_eq (D : NodeData) (w : ℤ × ℤ) (s : Bool) :
     C.νs D w s = nu (C.Xs D w s) (C.tn D w s).2 (C.tn D w s).1 := by
   cases s <;> rfl
 
-theorem gs_nonneg (D : NodeData) (w : ℤ × ℤ) (s : Bool) (m : ℤ) : 0 ≤ C.gs D w s m := by
-  cases s
-  · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
-  · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
-
 theorem νs_nonneg (D : NodeData) (w : ℤ × ℤ) (s : Bool) : 0 ≤ C.νs D w s := by
   rw [C.νs_eq]; exact PolyCtx.nu_nonneg _ _ _
 
 theorem US_false (D : NodeData) : C.US D false = C.sliceS D := by simp [US]
 theorem UO_false (D : NodeData) : C.UO D false = C.sliceO D := by simp [UO]
-
-theorem E0_nonneg_of_nonneg {U : Finset C.Vec} {φ : C.Vec → ℝ} (h : ∀ c ∈ U, 0 ≤ φ c) :
-    0 ≤ C.E0 U φ := by
-  unfold E0
-  exact div_nonneg (Finset.sum_nonneg fun c hc => mul_nonneg (C.GLap_nonneg c) (h c hc))
-    (C.Z0_nonneg U)
 
 theorem ν1_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.ν1 D w := by
   unfold PolyCtx.ν1; exact PolyCtx.nu_nonneg _ _ _
@@ -695,7 +685,7 @@ variable (C : PolyCtx)
 
 theorem E0_mem_Icc {U : Finset C.Vec} {φ : C.Vec → ℝ} (h : ∀ c, φ c ∈ Set.Icc (0 : ℝ) 1) :
     C.E0 U φ ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨C.E0_nonneg_of_nonneg fun c _ => (h c).1, ?_⟩
+  refine ⟨C.E0_nonneg fun c _ => (h c).1, ?_⟩
   unfold E0
   rcases (C.Z0_nonneg U).eq_or_lt with h0 | h0
   · rw [← h0, div_zero]; norm_num
@@ -783,7 +773,7 @@ theorem E2_transfer_gen {S0 S1 O0 O1 : Finset C.Vec} {ε : ℝ} (hε0 : 0 ≤ ε
       C.E0 S0 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c))| ≤
       2 * ε * C.E0 S0 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c)) + 5 * ε := hS'
   have hp0 : 0 ≤ C.E0 S0 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c)) :=
-    C.E0_nonneg_of_nonneg fun c _ =>
+    C.E0_nonneg fun c _ =>
       (C.E0_mem_Icc (U := O0) (φ := C.evalFn w₁ w₂ G c) fun c' => hG _ _ _ _).1
   have u1 : C.E0 S1 (fun c => C.E0 O1 (C.evalFn w₁ w₂ G c)) ≤
       (1 + 2 * ε) * C.E0 S1 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c)) + 5 * ε :=
@@ -1349,103 +1339,10 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-theorem bx_E0_mono {U : Finset C.Vec} {φ ψ : C.Vec → ℝ} (h : ∀ c ∈ U, φ c ≤ ψ c) :
-    C.E0 U φ ≤ C.E0 U ψ := by
-  unfold E0
-  apply div_le_div_of_nonneg_right _ (C.Z0_nonneg U)
-  exact Finset.sum_le_sum fun c hc => mul_le_mul_of_nonneg_left (h c hc) (C.GLap_nonneg c)
-
-theorem bx_E0_add (U : Finset C.Vec) (φ ψ : C.Vec → ℝ) :
-    C.E0 U (fun c => φ c + ψ c) = C.E0 U φ + C.E0 U ψ := by
-  unfold E0; simp only [mul_add, Finset.sum_add_distrib, add_div]
-
-theorem bx_E0_const_mul (U : Finset C.Vec) (a : ℝ) (φ : C.Vec → ℝ) :
-    C.E0 U (fun c => a * φ c) = a * C.E0 U φ := by
-  unfold E0
-  rw [mul_div_assoc', Finset.mul_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun c _ => by ring
-
-theorem bx_E0_sum {ι : Type} (s : Finset ι) (U : Finset C.Vec) (φ : ι → C.Vec → ℝ) :
-    C.E0 U (fun c => ∑ i ∈ s, φ i c) = ∑ i ∈ s, C.E0 U (φ i) := by
-  unfold E0
-  rw [← Finset.sum_div]
-  congr 1
-  simp only [Finset.mul_sum]
-  exact Finset.sum_comm
-
-theorem bx_E0_one {U : Finset C.Vec} (hU : C.Z0 U ≠ 0) : C.E0 U (fun _ => 1) = 1 := by
-  unfold E0; simp only [mul_one]; exact div_self hU
-
-theorem bx_E0_const {U : Finset C.Vec} (hZ : C.Z0 U ≠ 0) (k : ℝ) : C.E0 U (fun _ => k) = k := by
-  have := C.bx_E0_const_mul U k (fun _ => 1)
-  simp only [mul_one] at this
-  rw [this, C.bx_E0_one hZ, mul_one]
-
-theorem bx_E0_ind (U S : Finset C.Vec) :
-    C.E0 U (fun c => if c ∈ S then 1 else 0) = C.P0 U S := by
-  classical
-  unfold PolyCtx.E0 PolyCtx.P0 PolyCtx.Z0
-  congr 1
-  rw [← Finset.filter_mem_eq_inter, Finset.sum_filter]
-  exact Finset.sum_congr rfl fun c _ => by by_cases h : c ∈ S <;> simp [h]
-
-/-- Upper bound on a good set `G`, with the exceptional mass `P₀(U ∖ G)`. -/
-theorem bx_E0_good_le (G : Finset C.Vec) {U : Finset C.Vec} (hU : U ⊆ C.Bt)
-    {A B : C.Vec → ℝ} (hAB : ∀ c ∈ U, c ∈ G → A c ≤ B c) (hA1 : ∀ c, A c ≤ 1)
-    (hB0 : ∀ c, 0 ≤ B c) : C.E0 U A ≤ C.E0 U B + C.P0 U (C.Bt \ G) := by
-  classical
-  rw [← C.bx_E0_ind U (C.Bt \ G), ← C.bx_E0_add]
-  apply C.bx_E0_mono
-  intro c hc
-  show A c ≤ B c + (if c ∈ C.Bt \ G then 1 else 0)
-  by_cases hcore : c ∈ G
-  · have : ¬ (c ∈ C.Bt \ G) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-    rw [if_neg this, add_zero]
-    exact hAB c hc hcore
-  · have hcB : c ∈ C.Bt \ G := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-    rw [if_pos hcB]
-    linarith [hA1 c, hB0 c]
-
-/-- Lower bound on a good set `G`. -/
-theorem bx_E0_good_ge (G : Finset C.Vec) {U : Finset C.Vec} (hU : U ⊆ C.Bt) (hZ : C.Z0 U ≠ 0)
-    {A : C.Vec → ℝ} {k : ℝ} (hA0 : ∀ c, 0 ≤ A c) (hk : 0 ≤ k) (h : ∀ c ∈ U, c ∈ G → k ≤ A c) :
-    k * (1 - C.P0 U (C.Bt \ G)) ≤ C.E0 U A := by
-  classical
-  have h2 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ G then 1 else 0)) =
-      k - k * C.P0 U (C.Bt \ G) := by
-    rw [C.bx_E0_add, C.bx_E0_const hZ, C.bx_E0_const_mul, C.bx_E0_ind]; ring
-  have h1 : C.E0 U (fun c => k + (-k) * (if c ∈ C.Bt \ G then 1 else 0)) ≤ C.E0 U A := by
-    apply C.bx_E0_mono
-    intro c hc
-    by_cases hcore : c ∈ G
-    · have : ¬ (c ∈ C.Bt \ G) := fun h => (Finset.mem_sdiff.1 h).2 hcore
-      rw [if_neg this]
-      have := h c hc hcore
-      linarith
-    · have hcB : c ∈ C.Bt \ G := Finset.mem_sdiff.2 ⟨hU hc, hcore⟩
-      rw [if_pos hcB]
-      linarith [hA0 c]
-  linarith
-
-/-- The box `[−W₀, W₀]^{n+1} ∩ ℤ^{n+1}` of the shift coefficients. -/
-def boxFin (n W₀ : ℕ) : Finset (Fin (n + 1) → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Icc (-(W₀ : ℤ)) W₀
-
-theorem boxFin_card (n W₀ : ℕ) : (boxFin n W₀).card = (2 * W₀ + 1) ^ (n + 1) := by
-  unfold boxFin
-  rw [Fintype.card_piFinset]
-  simp only [Int.card_Icc, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  congr 1
-  omega
-
-theorem boxFin_card_real (n W₀ : ℕ) : ((boxFin n W₀).card : ℝ) = (2 * (W₀ : ℝ) + 1) ^ (n + 1) := by
-  rw [boxFin_card]; push_cast; ring
-
 /-- The average of `Φ(c̃ + δ(x))` over the box. -/
 noncomputable def boxAvg (n W₀ : ℕ) (δ : (Fin (n + 1) → ℤ) → C.Vec) (Φ : C.Vec → ℝ)
     (c : C.Vec) : ℝ :=
-  (∑ x ∈ boxFin n W₀, Φ (c + δ x)) / ((2 * (W₀ : ℝ) + 1) ^ (n + 1))
+  (∑ x ∈ boxZ n W₀, Φ (c + δ x)) / ((2 * (W₀ : ℝ) + 1) ^ (n + 1))
 
 end PolyCtx
 
@@ -1458,7 +1355,7 @@ theorem lemma_4_4_1_box_mix : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
       0 ≤ εtail →
       C.Z0 ((C.Bt.filter fun c => c - cstar ∈ L).filter fun c => 8 * C.linf c > 5 * P.W) ≤
         εtail * C.Z0 (C.Bt.filter fun c => c - cstar ∈ L) →
-      (∀ x ∈ PolyCtx.boxFin n W₀, δ x ∈ L ∧ C.linf (δ x) ≤ Δ) → 1 ≤ Δ → 8 * Δ ≤ P.W →
+      (∀ x ∈ boxZ n W₀, δ x ∈ L ∧ C.linf (δ x) ≤ Δ) → 1 ≤ Δ → 8 * Δ ≤ P.W →
       ((P.d : ℝ) + 1) * P.Λ0 * Δ / P.W ≤ 1 / 2 →
       ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) →
         exp (-(((P.d : ℝ) + 1) * P.Λ0 * Δ / P.W)) *
@@ -1472,16 +1369,16 @@ theorem lemma_4_4_1_box_mix : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
   intro C hCP hHyp cstar L εtail Δ n W₀ δ hε0 htail hsupp hΔ1 hΔW hlip Φ hΦ
   subst hCP
   set U := C.Bt.filter fun c => c - cstar ∈ L with hUdef
-  have hcard : ((PolyCtx.boxFin n W₀).card : ℝ) = (2 * (W₀ : ℝ) + 1) ^ (n + 1) :=
-    PolyCtx.boxFin_card_real n W₀
-  have hcpos : (0 : ℝ) < ((PolyCtx.boxFin n W₀).card : ℝ) := by
+  have hcard : ((boxZ n W₀).card : ℝ) = (2 * (W₀ : ℝ) + 1) ^ (n + 1) :=
+    card_boxZ_real n W₀
+  have hcpos : (0 : ℝ) < ((boxZ n W₀).card : ℝ) := by
     rw [hcard]; positivity
   set μ : C.Vec →₀ ℝ :=
-    ∑ x ∈ PolyCtx.boxFin n W₀, Finsupp.single (δ x) (1 / ((PolyCtx.boxFin n W₀).card : ℝ))
+    ∑ x ∈ boxZ n W₀, Finsupp.single (δ x) (1 / ((boxZ n W₀).card : ℝ))
     with hμ
   have hsumf : ∀ f : C.Vec → ℝ → ℝ, (∀ a, f a 0 = 0) →
       (∀ a b₁ b₂, f a (b₁ + b₂) = f a b₁ + f a b₂) →
-      μ.sum f = ∑ x ∈ PolyCtx.boxFin n W₀, f (δ x) (1 / ((PolyCtx.boxFin n W₀).card : ℝ)) := by
+      μ.sum f = ∑ x ∈ boxZ n W₀, f (δ x) (1 / ((boxZ n W₀).card : ℝ)) := by
     intro f h0 hadd
     rw [hμ, ← Finsupp.sum_finsetSum_index h0 hadd]
     exact Finset.sum_congr rfl fun x _ => Finsupp.sum_single_index (h0 _)
@@ -1506,7 +1403,7 @@ theorem lemma_4_4_1_box_mix : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
   dsimp only at key
   obtain ⟨hlow, hup⟩ := key hε0 htail hsuppμ hnn hmass hΔ1 hΔW hlip Φ hΦ
   have hboxc : ∀ c, C.boxAvg n W₀ δ Φ c =
-      1 / ((PolyCtx.boxFin n W₀).card : ℝ) * ∑ x ∈ PolyCtx.boxFin n W₀, Φ (c + δ x) := by
+      1 / ((boxZ n W₀).card : ℝ) * ∑ x ∈ boxZ n W₀, Φ (c + δ x) := by
     intro c
     unfold PolyCtx.boxAvg
     rw [hcard, one_div, inv_mul_eq_div]
@@ -1514,139 +1411,13 @@ theorem lemma_4_4_1_box_mix : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
       C.E0 U (C.boxAvg n W₀ δ Φ) := by
     rw [hsumf _ (fun _ => by simp) (fun _ _ _ => by ring)]
     beta_reduce
-    rw [← Finset.mul_sum, ← C.bx_E0_sum (PolyCtx.boxFin n W₀) U (fun x c => Φ (c + δ x)),
-      ← C.bx_E0_const_mul]
+    rw [← Finset.mul_sum, ← C.E0_sum (boxZ n W₀) U (fun x c => Φ (c + δ x)),
+      ← C.E0_const_mul]
     congr 1
     funext c
     exact (hboxc c).symm
   rw [hEA] at hlow hup
   exact ⟨hlow, hup⟩
-
-/-! ### Layer-cake lemmas (pure real analysis) for the box sum of Proposition 2.4 -/
-
-/-- Window sum `∑_{|z| ≤ R} F z`. -/
-noncomputable def winSum (F : ℤ → ℝ) (R : ℕ) : ℝ := ∑ z ∈ Finset.Icc (-(R : ℤ)) R, F z
-
-theorem winSum_nonneg {F : ℤ → ℝ} (hF : ∀ z, 0 ≤ F z) (R : ℕ) : 0 ≤ winSum F R :=
-  Finset.sum_nonneg fun z _ => hF z
-
-theorem winSum_mono {F : ℤ → ℝ} (hF : ∀ z, 0 ≤ F z) {R R' : ℕ} (h : R ≤ R') :
-    winSum F R ≤ winSum F R' := by
-  unfold winSum
-  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun z _ _ => hF z
-  intro z hz
-  simp only [Finset.mem_Icc] at hz ⊢
-  omega
-
-theorem winSum_le {F : ℤ → ℝ} (hF1 : ∀ z, F z ≤ 1) (R : ℕ) : winSum F R ≤ 2 * (R : ℝ) + 1 := by
-  unfold winSum
-  calc ∑ z ∈ Finset.Icc (-(R : ℤ)) R, F z ≤ ∑ z ∈ Finset.Icc (-(R : ℤ)) R, (1 : ℝ) :=
-        Finset.sum_le_sum fun z _ => hF1 z
-    _ = 2 * (R : ℝ) + 1 := by
-        rw [Finset.sum_const, Int.card_Icc, nsmul_eq_mul, mul_one]
-        have : ((R : ℤ) + 1 - -(R : ℤ)).toNat = 2 * R + 1 := by omega
-        rw [this]; push_cast; ring
-
-/-- The weights `(2R+1)(q(R) − q(R+1))` of the mixture. -/
-noncomputable def lcW (q : ℝ → ℝ) (R : ℕ) : ℝ := (2 * (R : ℝ) + 1) * (q R - q ((R : ℝ) + 1))
-
-theorem lc_split (q : ℝ → ℝ) (hanti : ∀ R : ℕ, q ((R : ℝ) + 1) ≤ q R) (hq0 : ∀ R : ℕ, 0 ≤ q R)
-    {F : ℤ → ℝ} (hF : ∀ z, 0 ≤ F z) {Rmin Rn : ℕ} (hR : Rmin ≤ Rn) :
-    ∑ R ∈ Finset.Ico Rmin (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R ≤
-        ∑ R ∈ Finset.range (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R ∧
-      ∑ R ∈ Finset.range (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R ≤
-        q 0 * winSum F Rmin +
-          ∑ R ∈ Finset.Ico Rmin (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R := by
-  have hsplit := Finset.sum_range_add_sum_Ico
-    (fun R : ℕ => (q R - q ((R : ℝ) + 1)) * winSum F R) (show Rmin ≤ Rn + 1 by omega)
-  have hnn : ∀ R : ℕ, 0 ≤ (q R - q ((R : ℝ) + 1)) * winSum F R := fun R =>
-    mul_nonneg (by linarith [hanti R]) (winSum_nonneg hF R)
-  have h0 : 0 ≤ ∑ R ∈ Finset.range Rmin, (q R - q ((R : ℝ) + 1)) * winSum F R :=
-    Finset.sum_nonneg fun R _ => hnn R
-  have hle : ∑ R ∈ Finset.range Rmin, (q R - q ((R : ℝ) + 1)) * winSum F R ≤
-      q 0 * winSum F Rmin := by
-    calc ∑ R ∈ Finset.range Rmin, (q R - q ((R : ℝ) + 1)) * winSum F R
-        ≤ ∑ R ∈ Finset.range Rmin, (q R - q ((R : ℝ) + 1)) * winSum F Rmin := by
-          refine Finset.sum_le_sum fun R hR' => ?_
-          exact mul_le_mul_of_nonneg_left
-            (winSum_mono hF (Finset.mem_range.1 hR').le) (by linarith [hanti R])
-      _ = (∑ R ∈ Finset.range Rmin, (q R - q ((R : ℝ) + 1))) * winSum F Rmin := by
-          rw [Finset.sum_mul]
-      _ = (q 0 - q Rmin) * winSum F Rmin := by
-          congr 1
-          have := Finset.sum_range_sub' (fun i : ℕ => q (i : ℝ)) Rmin
-          simpa [Nat.cast_succ] using this
-      _ ≤ q 0 * winSum F Rmin :=
-          mul_le_mul_of_nonneg_right (by linarith [hq0 Rmin]) (winSum_nonneg hF Rmin)
-  constructor <;> linarith
-
-/-- **Upper layer-cake bound.** -/
-theorem lc_upper (q : ℝ → ℝ) (hanti : ∀ R : ℕ, q ((R : ℝ) + 1) ≤ q R)
-    (hq0 : ∀ R : ℕ, 0 ≤ q R) {F : ℤ → ℝ} (hF : ∀ z, 0 ≤ F z) {Rmin Rn : ℕ} (hR : Rmin ≤ Rn)
-    {Ab Qb εP : ℝ} (hAb0 : 0 ≤ Ab) (hQ : q 0 ≤ Qb)
-    (hAb : ∀ R ∈ Finset.Ico Rmin (Rn + 1), winSum F R ≤ (2 * (R : ℝ) + 1) * Ab)
-    (hmass : ∑ R ∈ Finset.range (Rn + 1), lcW q R ≤ 1 + εP) :
-    ∑ R ∈ Finset.range (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R ≤
-      Qb * ((2 * (Rmin : ℝ) + 1) * Ab) + Ab * (1 + εP) := by
-  obtain ⟨-, h2⟩ := lc_split q hanti hq0 hF hR
-  have hRm : Rmin ∈ Finset.Ico Rmin (Rn + 1) := Finset.mem_Ico.2 ⟨le_rfl, by omega⟩
-  have hfirst : q 0 * winSum F Rmin ≤ Qb * ((2 * (Rmin : ℝ) + 1) * Ab) := by
-    have h1 := hAb Rmin hRm
-    have h3 := winSum_nonneg hF Rmin
-    have h4 : 0 ≤ q 0 := hq0 0
-    have h5 : (0 : ℝ) ≤ (2 * (Rmin : ℝ) + 1) * Ab := by positivity
-    calc q 0 * winSum F Rmin ≤ q 0 * ((2 * (Rmin : ℝ) + 1) * Ab) :=
-          mul_le_mul_of_nonneg_left h1 h4
-      _ ≤ Qb * ((2 * (Rmin : ℝ) + 1) * Ab) := mul_le_mul_of_nonneg_right hQ h5
-  have hIco : ∑ R ∈ Finset.Ico Rmin (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R ≤
-      Ab * ∑ R ∈ Finset.range (Rn + 1), lcW q R := by
-    calc ∑ R ∈ Finset.Ico Rmin (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R
-        ≤ ∑ R ∈ Finset.Ico Rmin (Rn + 1), Ab * lcW q R := by
-          refine Finset.sum_le_sum fun R hR' => ?_
-          have h1 := hAb R hR'
-          have h2 : 0 ≤ q R - q ((R : ℝ) + 1) := by linarith [hanti R]
-          unfold lcW
-          calc (q R - q ((R : ℝ) + 1)) * winSum F R
-              ≤ (q R - q ((R : ℝ) + 1)) * ((2 * (R : ℝ) + 1) * Ab) :=
-                mul_le_mul_of_nonneg_left h1 h2
-            _ = Ab * ((2 * (R : ℝ) + 1) * (q R - q ((R : ℝ) + 1))) := by ring
-      _ ≤ ∑ R ∈ Finset.range (Rn + 1), Ab * lcW q R := by
-          refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun R _ _ => ?_
-          · intro x hx
-            simp only [Finset.mem_Ico, Finset.mem_range] at hx ⊢
-            omega
-          · unfold lcW
-            exact mul_nonneg hAb0 (mul_nonneg (by positivity) (by linarith [hanti R]))
-      _ = Ab * ∑ R ∈ Finset.range (Rn + 1), lcW q R := by rw [Finset.mul_sum]
-  have := mul_le_mul_of_nonneg_left hmass hAb0
-  linarith
-
-/-- **Lower layer-cake bound.** -/
-theorem lc_lower (q : ℝ → ℝ) (hanti : ∀ R : ℕ, q ((R : ℝ) + 1) ≤ q R)
-    (hq0 : ∀ R : ℕ, 0 ≤ q R) {F : ℤ → ℝ} (hF : ∀ z, 0 ≤ F z) {Rmin Rn : ℕ} (hR : Rmin ≤ Rn)
-    {Ab εP s : ℝ} (hAb0 : 0 ≤ Ab)
-    (hAb : ∀ R ∈ Finset.Ico Rmin (Rn + 1), (2 * (R : ℝ) + 1) * Ab ≤ winSum F R)
-    (hmass : 1 - εP ≤ ∑ R ∈ Finset.range (Rn + 1), lcW q R)
-    (hsmall : ∑ R ∈ Finset.range Rmin, lcW q R ≤ s) :
-    Ab * (1 - εP - s) ≤
-      ∑ R ∈ Finset.range (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R := by
-  obtain ⟨h1, -⟩ := lc_split q hanti hq0 hF hR
-  have hsplit := Finset.sum_range_add_sum_Ico (fun R : ℕ => lcW q R) (show Rmin ≤ Rn + 1 by omega)
-  have hIco : Ab * (1 - εP - s) ≤
-      ∑ R ∈ Finset.Ico Rmin (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R := by
-    calc Ab * (1 - εP - s) ≤ Ab * ∑ R ∈ Finset.Ico Rmin (Rn + 1), lcW q R := by
-          apply mul_le_mul_of_nonneg_left _ hAb0
-          linarith
-      _ = ∑ R ∈ Finset.Ico Rmin (Rn + 1), Ab * lcW q R := by rw [Finset.mul_sum]
-      _ ≤ _ := by
-          refine Finset.sum_le_sum fun R hR' => ?_
-          have h1 := hAb R hR'
-          have h2 : 0 ≤ q R - q ((R : ℝ) + 1) := by linarith [hanti R]
-          unfold lcW
-          calc Ab * ((2 * (R : ℝ) + 1) * (q R - q ((R : ℝ) + 1)))
-              = (q R - q ((R : ℝ) + 1)) * ((2 * (R : ℝ) + 1) * Ab) := by ring
-            _ ≤ (q R - q ((R : ℝ) + 1)) * winSum F R := mul_le_mul_of_nonneg_left h1 h2
-  linarith
 
 /-- Reindexing a symmetric window by `z ↦ −z`. -/
 theorem bx_sum_neg (R : ℕ) (g : ℤ → ℝ) :
@@ -1890,10 +1661,6 @@ theorem Fhom_zero (a b : ℤ) : C.Fhom 0 a b = 0 := by
   unfold Fhom
   simp
 
-theorem Fhom_sub (δ δ' : C.Vec) (a b : ℤ) :
-    C.Fhom (δ - δ') a b = C.Fhom δ a b - C.Fhom δ' a b := by
-  rw [sub_eq_add_neg, C.Fhom_add, C.Fhom_neg]; ring
-
 /-- `f_{c̃ + δ}(a, b) = f_{c̃}(a, b) + 3 F_δ(a, b)`. -/
 theorem bx_f_add (c δ : C.Vec) (a b : ℤ) :
     C.f (c + δ) a b = C.f c a b + 3 * C.Fhom δ a b := by
@@ -2080,62 +1847,6 @@ theorem lemma_4_4_1_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C :
   rw [← C.νs_eq D w s] at h2
   exact avg_alg (exp_pos _).le hs1 (exp_pos _).le hs2 (C.νs_nonneg D w s) h1 h2
 
-/-! ### Proposition 2.4 for the box sum -/
-
-/-- **The box sum of Proposition 2.4 against a `[0,1]`-valued window function**: for
-`S_n(x) = ∑ xᵢ aⁱ(−b)^{n−i}`, `x ∈ [−W₀, W₀]^{n+1}`, the average of `F(S_n(x))` lies between
-the mixture of window averages (split at `R_min`, error `ε_P = 9n(n+1)C/W₀`). -/
-theorem bx_box_bounds (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (hb : b ≠ 0)
-    (hab : Int.gcd a b = 1) (hW : 4 * n * max |a| |b| ≤ W₀) (F : ℤ → ℝ)
-    (hF : ∀ z, F z ∈ Set.Icc (0 : ℝ) 1) {Rmin Rn : ℕ}
-    (hRn : Rn = W₀ * ∑ i ∈ Finset.range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat)
-    (hRmin : Rmin ≤ Rn) {Ab Ab' Cb εP : ℝ} (hCb : Cb = ((max |a| |b| : ℤ) : ℝ))
-    (hεP : εP = 9 * n * (n + 1) * Cb / W₀) (hAb0 : 0 ≤ Ab) (hAb0' : 0 ≤ Ab')
-    (hup : ∀ R ∈ Finset.Ico Rmin (Rn + 1), winSum F R ≤ (2 * (R : ℝ) + 1) * Ab)
-    (hlo : ∀ R ∈ Finset.Ico Rmin (Rn + 1), (2 * (R : ℝ) + 1) * Ab' ≤ winSum F R) :
-    (∑ x ∈ PolyCtx.boxFin n W₀, F (∑ i, x i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
-        ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) ≤
-      1 / (2 * W₀ * Cb ^ n) * ((2 * (Rmin : ℝ) + 1) * Ab) + Ab * (1 + εP) + εP ∧
-    Ab' * (1 - εP - Rmin / (W₀ * Cb ^ n)) - εP ≤
-      (∑ x ∈ PolyCtx.boxFin n W₀, F (∑ i, x i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
-        ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) := by
-  have h := prop_2_4 n a b W₀ hn ha hb hab hW
-  dsimp only at h
-  obtain ⟨q, -, -, -, hanti, hsupp, -, hq0, hlayer, hmass, hR0⟩ := h
-  rw [← hRn] at hsupp hlayer hmass
-  rw [← hCb] at hq0 hlayer hmass hR0
-  have hF0 : ∀ z, 0 ≤ F z := fun z => (hF z).1
-  have hq_anti : ∀ R : ℕ, q ((R : ℝ) + 1) ≤ q R := fun R =>
-    hanti (Set.mem_Ici.2 (by positivity)) (Set.mem_Ici.2 (by positivity)) (by linarith)
-  have hq_nn : ∀ R : ℕ, 0 ≤ q R := by
-    intro R
-    have h1 : q (((Rn + R + 1 : ℕ)) : ℝ) = 0 := hsupp _ (by
-      rw [abs_of_nonneg (by positivity)]
-      exact_mod_cast (by omega : Rn < Rn + R + 1))
-    have h2 := hanti (Set.mem_Ici.2 (by positivity : (0 : ℝ) ≤ R))
-      (Set.mem_Ici.2 (by positivity : (0 : ℝ) ≤ ((Rn + R + 1 : ℕ) : ℝ)))
-      (by push_cast; linarith [(Nat.cast_nonneg Rn : (0 : ℝ) ≤ Rn)])
-    rw [h1] at h2
-    exact h2
-  have hl := hlayer F hF
-  have hl' : |(∑ x ∈ PolyCtx.boxFin n W₀, F (∑ i, x i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
-        ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) -
-      ∑ R ∈ Finset.range (Rn + 1), (q R - q ((R : ℝ) + 1)) * winSum F R| ≤ εP := by
-    rw [hεP]; exact hl
-  obtain ⟨hl1, hl2⟩ := abs_le.1 hl'
-  obtain ⟨hm1, hm2⟩ := abs_le.1 (show |∑ R ∈ Finset.range (Rn + 1), lcW q R - 1| ≤ εP by
-    rw [hεP]; unfold lcW; exact hmass)
-  have hsmall : ∑ R ∈ Finset.range Rmin, lcW q R ≤ Rmin / (W₀ * Cb ^ n) := by
-    rcases Nat.eq_zero_or_pos Rmin with h0 | h0
-    · subst h0; simp
-    · have := hR0 Rmin h0
-      unfold lcW; exact this
-  constructor
-  · have := lc_upper q hq_anti hq_nn hF0 hRmin hAb0 hq0 hup (εP := εP) (by linarith)
-    linarith
-  · have := lc_lower q hq_anti hq_nn hF0 hRmin hAb0' hlo (εP := εP) (by linarith) hsmall
-    linarith
-
 /-! ### Real-number lemmas for the pointwise bounds and their assembly -/
 
 theorem bx_up_alg {x ν Qt εP : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (hν0 : 0 ≤ ν) (hν2 : ν ≤ 2)
@@ -2241,10 +1952,6 @@ def mAPs (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) : ℕ := (C.lamS D w
 def Z0c (D : NodeData) (w : ℤ × ℤ) (s : Bool) (c : C.Vec) : ℤ :=
   if s then C.f c w.1 w.2 / D.q else C.f c w.1 w.2
 
-/-- `S_n(x) = ∑ xᵢ aⁱ(−b)^{n−i}`. -/
-def bxS (w₁ : ℤ × ℤ) (n : ℕ) (y : Fin (n + 1) → ℤ) : ℤ :=
-  ∑ k : Fin (n + 1), y k * (w₁.1 ^ (k : ℕ) * (-w₁.2) ^ (n - (k : ℕ)))
-
 /-- `q ∣ f_{c̃}(r_q, 1)` and `a ≡ r_q b (mod q)` give `q ∣ f_{c̃}(a, b)`. -/
 theorem f_dvd_of_lat {c : C.Vec} {a b rq q : ℤ} (hf : q ∣ C.f c rq 1) (hlat : q ∣ a - rq * b) :
     q ∣ C.f c a b := by
@@ -2299,20 +2006,19 @@ theorem bx_pt_abs (y u n W₀ Rmin Rn : ℕ) (a b Z lS : ℤ) (mA : ℕ) (q : �
     (hQ : 1 / (2 * (W₀ : ℝ) * Cb ^ n) * (2 * (Rmin : ℝ) + 1) ≤ x / 10)
     (hs : (Rmin : ℝ) / (W₀ * Cb ^ n) ≤ x / 10)
     (hεP : 9 * (n : ℝ) * (n + 1) * Cb / W₀ ≤ x * ν / 40) :
-    (∑ v ∈ PolyCtx.boxFin n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
+    (∑ v ∈ boxZ n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
         ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) ≤ (1 + 2 * x) * ν ∧
       (¬ q ∣ Z → (1 - 2 * x) * ν ≤
-        (∑ v ∈ PolyCtx.boxFin n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
+        (∑ v ∈ boxZ n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
           ((2 * (W₀ : ℝ) + 1) ^ (n + 1))) := by
   classical
   have hCb0 : 0 ≤ Cb := by rw [hCb]; exact_mod_cast le_trans (abs_nonneg _) (le_max_left _ _)
   have hZnat : (Z.toNat : ℤ) = Z := Int.toNat_of_nonneg hZpos.le
   obtain ⟨G, hG⟩ : ∃ G : ℤ → ℝ, ∀ t, G t = (wt y u ((Z.toNat : ℤ) + (mA : ℤ) * t) : ℝ) :=
     ⟨fun t => _, fun t => rfl⟩
-  have hwin : ∀ R : ℕ, winSum Fz R = (2 * (R : ℝ) + 1) * avgW y u Z.toNat mA R := by
+  have hwin : ∀ R : ℕ, winAvg Fz R = avgW y u Z.toNat mA R := by
     intro R
-    have hsum : winSum Fz R = ∑ t ∈ Finset.Icc (-(R : ℤ)) R, G t := by
-      unfold winSum
+    have hsum : ∑ z ∈ Finset.Icc (-(R : ℤ)) R, Fz z = ∑ t ∈ Finset.Icc (-(R : ℤ)) R, G t := by
       by_cases h : 0 ≤ lS
       · refine Finset.sum_congr rfl fun z _ => ?_
         rw [hFz, hG, hmA, abs_of_nonneg h, hZnat]
@@ -2321,13 +2027,9 @@ theorem bx_pt_abs (y u n W₀ Rmin Rn : ℕ) (a b Z lS : ℤ) (mA : ℕ) (q : �
         refine Finset.sum_congr rfl fun z _ => ?_
         have e : Z + lS * z = Z + -lS * -z := by ring
         rw [hFz, hG, hmA, abs_of_neg h, hZnat, e]
+    unfold winAvg avgW
     rw [hsum]
-    unfold avgW
-    have h2R : (2 * (R : ℝ) + 1) ≠ 0 := by positivity
     simp only [hG]
-    field_simp
-  have hFz_le : ∀ R : ℕ, winSum Fz R ≤ 2 * (R : ℝ) + 1 := fun R =>
-    winSum_le (fun z => (hFz01 z).2) R
   by_cases hbad : q ∣ Z ∧ q ∣ (mA : ℤ)
   · -- all values vanish
     have hzero' : ∀ z, Fz z = 0 := by
@@ -2339,53 +2041,43 @@ theorem bx_pt_abs (y u n W₀ Rmin Rn : ℕ) (a b Z lS : ℤ) (mA : ℕ) (q : �
       · push Not at h
         have e : Z + lS * z = Z + (mA : ℤ) * (-z) := by rw [hmA, abs_of_neg h]; ring
         rw [hFz, e, hz (-z)]; simp
-    have hs0 : (∑ v ∈ PolyCtx.boxFin n W₀,
+    have hs0 : (∑ v ∈ boxZ n W₀,
         Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) = 0 :=
       Finset.sum_eq_zero fun v _ => hzero' _
     rw [hs0, zero_div]
     exact ⟨by positivity, fun hnq => absurd hbad.1 hnq⟩
   · have hav' := hav hbad
-    have hmem : ∀ R ∈ Finset.Ico Rmin (Rn + 1), R ∈ Finset.Icc Rmin Rn := fun R hR =>
-      Finset.mem_Icc.2 ⟨(Finset.mem_Ico.1 hR).1, Nat.lt_succ_iff.1 (Finset.mem_Ico.1 hR).2⟩
-    have hwinUp : ∀ R ∈ Finset.Ico Rmin (Rn + 1),
-        winSum Fz R ≤ (2 * (R : ℝ) + 1) * ((1 + 11 / 10 * x) * ν) := by
-      intro R hR
-      rw [hwin]
-      have h := (abs_le.1 (hav' R (hmem R hR))).2
-      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    have hwinLo : ∀ R ∈ Finset.Ico Rmin (Rn + 1),
-        (2 * (R : ℝ) + 1) * ((1 - 11 / 10 * x) * ν) ≤ winSum Fz R := by
-      intro R hR
-      rw [hwin]
-      have h := (abs_le.1 (hav' R (hmem R hR))).1
-      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    have hAb0 : 0 ≤ (1 + 11 / 10 * x) * ν := by positivity
+    have hRb : IntegerFactorization.boxRn n a b W₀ = Rn := hRn.symm
     have hAb0' : 0 ≤ (1 - 11 / 10 * x) * ν := mul_nonneg (by linarith) hν0
-    have hbounds := bx_box_bounds n a b W₀ hn1 ha hb hab hW Fz hFz01 hRn hRmin hCb
-      (εP := 9 * (n : ℝ) * (n + 1) * Cb / W₀) rfl hAb0 hAb0' hwinUp hwinLo
+    have hbw := box_window n a b W₀ hn1 ha hb hab hW Rmin (hRb ▸ hRmin) Fz hFz01
+      ((1 - 11 / 10 * x) * ν) ((1 + 11 / 10 * x) * ν) hAb0' (fun R h1 h2 => by
+        have h := abs_le.1 (hav' R (Finset.mem_Icc.2 ⟨h1, hRb ▸ h2⟩))
+        rw [hwin]
+        exact ⟨by linarith only [h.1], by linarith only [h.2]⟩)
     have hν2 : ν ≤ 2 := by
       have hRm : Rmin ∈ Finset.Icc Rmin Rn := Finset.mem_Icc.2 ⟨le_rfl, hRmin⟩
       have h1 := (abs_le.1 (hav' Rmin hRm)).1
       have h2 : avgW y u Z.toNat mA Rmin ≤ 1 := by
-        have h4 := hFz_le Rmin
-        rw [hwin] at h4
-        have h3 : (0 : ℝ) < 2 * (Rmin : ℝ) + 1 := by positivity
-        exact (mul_le_iff_le_one_right h3).1 h4
-      nlinarith [mul_le_mul_of_nonneg_right hx hν0]
+        rw [← hwin Rmin]; exact winAvg_le_one (fun z => (hFz01 z).2) Rmin
+      linarith only [h1, h2, mul_le_mul_of_nonneg_right hx hν0]
     have hεP0 : 0 ≤ 9 * (n : ℝ) * (n + 1) * Cb / W₀ := by positivity
-    have hs0 : 0 ≤ (Rmin : ℝ) / (W₀ * Cb ^ n) := by positivity
     have hQ0 : 0 ≤ 1 / (2 * (W₀ : ℝ) * Cb ^ n) * (2 * (Rmin : ℝ) + 1) := by positivity
+    have hη : boxEta n a b W₀ = 9 * (n : ℝ) * (n + 1) * Cb / W₀ := by
+      unfold boxEta; rw [hCb]
+    have hρ : boxRho n a b W₀ Rmin = 1 / (2 * (W₀ : ℝ) * Cb ^ n) * (2 * (Rmin : ℝ) + 1) := by
+      unfold boxRho; rw [hCb]; ring
+    have hE : (∑ v ∈ boxZ n W₀, Fz (∑ i, v i * (a ^ (i : ℕ) * (-b) ^ (n - (i : ℕ))))) /
+        ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) = boxEf n W₀ (fun w => Fz (boxS n a b w)) := rfl
+    rw [hE]
     refine ⟨?_, fun _ => ?_⟩
-    · have h1 := hbounds.1
-      have h2 := bx_up_alg hx0 hx hν0 hν2 hQ0 hQ hεP0 hεP
-      calc _ ≤ _ := h1
+    · calc _ ≤ _ := hbw.1
         _ = 1 / (2 * (W₀ : ℝ) * Cb ^ n) * (2 * (Rmin : ℝ) + 1) * ((1 + 11 / 10 * x) * ν) +
             (1 + 11 / 10 * x) * ν * (1 + 9 * (n : ℝ) * (n + 1) * Cb / W₀) +
-            9 * (n : ℝ) * (n + 1) * Cb / W₀ := by ring
-        _ ≤ _ := h2
-    · have h1 := hbounds.2
-      have h2 := bx_lo_alg hx0 hx hν0 hν2 hs0 hs hεP0 hεP
-      exact h2.trans h1
+            9 * (n : ℝ) * (n + 1) * Cb / W₀ := by rw [hη, hρ]; ring
+        _ ≤ _ := bx_up_alg hx0 hx hν0 hν2 hQ0 hQ hεP0 hεP
+    · calc _ ≤ _ := bx_lo_alg hx0 hx hν0 hν2 hQ0 hQ hεP0 hεP
+        _ = _ := by rw [hη, hρ]
+        _ ≤ _ := hbw.2
 
 /-- **Pointwise bound for the box average** (the `P₀` computation of PDF p. 36 at one
 `c̃`): the box average of `g_s(f_{c̃+δ(x)}(a₁))` is at most `(1+2x)ν`, and at least `(1−2x)ν` unless
@@ -2429,7 +2121,7 @@ theorem bx_pt (D : NodeData) (w₁ w₂ : ℤ × ℤ) (s : Bool) (c : C.Vec)
     (fun z => (wt (C.tn D w₁ s).2 (C.tn D w₁ s).1 (C.Z0c D w₁ s c + C.lamS D w₁ w₂ s * z) : ℝ))
     (fun z => rfl) hFz01 hmA hZpos hn1 ha hb hab hW hRn hRmin hCb hν0 hx0 hx hzero hav hQ hs hεP
   have hbox : C.boxAvg n W₀ (C.boxδ D w₂ n) (fun c' => C.gs D w₁ s (C.f c' w₁.1 w₁.2)) c =
-      (∑ v ∈ PolyCtx.boxFin n W₀,
+      (∑ v ∈ boxZ n W₀,
         (wt (C.tn D w₁ s).2 (C.tn D w₁ s).1 (C.Z0c D w₁ s c + C.lamS D w₁ w₂ s *
           ∑ i, v i * (w₁.1 ^ (i : ℕ) * (-w₁.2) ^ (n - (i : ℕ)))) : ℝ)) /
         ((2 * (W₀ : ℝ) + 1) ^ (n + 1)) := by
@@ -2571,7 +2263,7 @@ theorem sl_dvd (D : NodeData) {c : C.Vec} (hc : c ∈ C.sl D true) {w : ℤ × �
 theorem box_legit (D : NodeData) (w₂ : ℤ × ℤ) (s : Bool) (n W₀ : ℕ) (hn : C.d = D.r + 1 + n)
     (hanc : ∀ t, (D.astar t).2 ≠ 0) (hb2 : w₂.2 ≠ 0)
     (hlat : s = true → (D.q : ℤ) ∣ w₂.1 - (D.rq : ℤ) * w₂.2) (x : Fin (n + 1) → ℤ)
-    (hx : x ∈ PolyCtx.boxFin n W₀) :
+    (hx : x ∈ boxZ n W₀) :
     C.boxδ D w₂ n x ∈ C.Ls D s ∧ C.linf (C.boxδ D w₂ n x) ≤ W₀ * D.GL1 w₂ C.d ∧
       ∀ c, C.f (c + C.boxδ D w₂ n x) w₂.1 w₂.2 = C.f c w₂.1 w₂.2 := by
   refine ⟨(C.mem_Ls).2 ⟨fun t => ?_, fun hs => ?_⟩, ?_, fun c => ?_⟩
@@ -5241,7 +4933,7 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       set W' := C.badW0 D with hW'
       set G := D.GL1 (1, 0) C.d with hG
       have hG1 : 1 ≤ G := by rw [hG]; unfold NodeData.GL1; omega
-      have hsupp : ∀ x ∈ PolyCtx.boxFin 0 W',
+      have hsupp : ∀ x ∈ boxZ 0 W',
           (fun x : Fin (0 + 1) → ℤ => (μ * x 0) • C.v0 D) x ∈ C.Ls D s ∧
             C.linf ((fun x : Fin (0 + 1) → ℤ => (μ * x 0) • C.v0 D) x) ≤ D.q * W' * G := by
         intro x hx
@@ -5279,8 +4971,8 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         beta_reduce
         have hp1 : (2 * (W' : ℝ) + 1) ^ (0 + 1) = 2 * (W' : ℝ) + 1 := by norm_num
         rw [hp1, div_le_iff₀ hWR]
-        have h1 : ∑ x ∈ PolyCtx.boxFin 0 W', Φ (c + (μ * x 0) • C.v0 D) ≤
-            ∑ x ∈ PolyCtx.boxFin 0 W',
+        have h1 : ∑ x ∈ boxZ 0 W', Φ (c + (μ * x 0) • C.v0 D) ≤
+            ∑ x ∈ boxZ 0 W',
               (fun m : ℤ => if (D.q : ℤ) ∣ C.Z0c D w s c + m * K₁ then (1 : ℝ) else 0) (x 0) := by
           refine Finset.sum_le_sum fun x _ => ?_
           simp only [hΦdef]
@@ -5291,11 +4983,11 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
             rw [if_pos h1, if_pos h2]
           · rw [if_neg h1]
             split_ifs <;> norm_num
-        have h2 : ∑ x ∈ PolyCtx.boxFin 0 W',
+        have h2 : ∑ x ∈ boxZ 0 W',
               (fun m : ℤ => if (D.q : ℤ) ∣ C.Z0c D w s c + m * K₁ then (1 : ℝ) else 0) (x 0) =
             ∑ m ∈ Finset.Icc (-(W' : ℤ)) W',
               (if (D.q : ℤ) ∣ C.Z0c D w s c + m * K₁ then (1 : ℝ) else 0) := by
-          unfold PolyCtx.boxFin
+          unfold boxZ P24.box
           refine Finset.sum_nbij' (fun x => x 0) (fun m => fun _ => m) ?_ ?_ ?_ ?_ ?_
           · intro x hx
             exact Fintype.mem_piFinset.1 hx 0
@@ -5324,10 +5016,10 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       have hZ : C.Z0 (C.sl D s) ≠ 0 := hZpos.ne'
       have hUB : C.E0 (C.sl D s) (C.boxAvg 0 W'
           (fun x : Fin (0 + 1) → ℤ => (μ * x 0) • C.v0 D) Φ) ≤ X := by
-        have := C.bx_E0_mono (U := C.sl D s) (ψ := fun _ => X) hpt
-        rwa [C.bx_E0_const hZ] at this
+        have := C.E0_mono (U := C.sl D s) (ψ := fun _ => X) hpt
+        rwa [C.E0_const hZ] at this
       have hEΦ : C.E0 (C.sl D s) Φ = C.Z0 S / C.Z0 (C.sl D s) := by
-        rw [hΦdef, C.bx_E0_ind]
+        rw [hΦdef, C.E0_ind]
         unfold PolyCtx.P0
         rw [Finset.inter_eq_right.2 (show S ⊆ C.sl D s from Finset.filter_subset _ _)]
       -- numerics
@@ -5343,7 +5035,7 @@ theorem lemma_4_4_1_bad_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
         have e2 : 1 / (2 * (W' : ℝ) + 1) ≤ L13 C.P.N (-5) / 2 := by
           rw [div_le_div_iff₀ hWR (by norm_num)]; linarith
         linarith
-      have hE0 : 0 ≤ C.E0 (C.sl D s) Φ := C.E0_nonneg_of_nonneg fun c _ => (hΦ c).1
+      have hE0 : 0 ≤ C.E0 (C.sl D s) Φ := C.E0_nonneg fun c _ => (hΦ c).1
       have hexp : exp ε ≤ 9 / 8 := by
         have := exp_le_one_add_two hε0 (by linarith)
         linarith
@@ -5475,7 +5167,7 @@ average of `g_s(f(a₁))` is `≤ (1+2x)ν_s(a₁)`, and `≥ (1−2x)ν_s(a₁)
 theorem lemma_4_4_1_shift_one (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
       ∀ s : Bool,
-      (∀ x ∈ PolyCtx.boxFin (C.boxN D) (C.boxW0 D w₂),
+      (∀ x ∈ boxZ (C.boxN D) (C.boxW0 D w₂),
         C.boxδ D w₂ (C.boxN D) x ∈ C.Ls D s ∧ C.linf (C.boxδ D w₂ (C.boxN D) x) ≤ C.boxΔ D w₂ ∧
           ∀ c, C.f (c + C.boxδ D w₂ (C.boxN D) x) w₂.1 w₂.2 = C.f c w₂.1 w₂.2) ∧
       1 ≤ C.boxΔ D w₂ ∧ 8 * C.boxΔ D w₂ ≤ P.W ∧
@@ -5651,10 +5343,10 @@ theorem boxAvg_mem (n W₀ : ℕ) (δ : (Fin (n + 1) → ℤ) → C.Vec) {Φ : C
   have hpos : (0 : ℝ) < (2 * (W₀ : ℝ) + 1) ^ (n + 1) := by positivity
   refine ⟨div_nonneg (Finset.sum_nonneg fun x _ => (hΦ _).1) hpos.le, ?_⟩
   rw [div_le_one hpos]
-  calc ∑ x ∈ PolyCtx.boxFin n W₀, Φ (c + δ x) ≤ ∑ _x ∈ PolyCtx.boxFin n W₀, (1 : ℝ) :=
+  calc ∑ x ∈ boxZ n W₀, Φ (c + δ x) ≤ ∑ _x ∈ boxZ n W₀, (1 : ℝ) :=
         Finset.sum_le_sum fun x _ => (hΦ _).2
     _ = (2 * (W₀ : ℝ) + 1) ^ (n + 1) := by
-        rw [Finset.sum_const, nsmul_eq_mul, mul_one, boxFin_card_real]
+        rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_boxZ_real]
 
 /-- `Z₀(U) ≠ 0`-type facts and the elementary subset estimates for the exceptional sets. -/
 theorem P0_sub_le {U : Finset C.Vec} (hZ : 0 < C.Z0 U) {G S : Finset C.Vec} {ε : ℝ}
@@ -5699,7 +5391,7 @@ theorem lemma_4_4_1_slice_mix (hC : ClassicalInputs) : EvParams fun P => ∀ C :
       fun c => 8 * C.linf c > 5 * C.P.W) ≤
       L13 C.P.N (-5) * C.Z0 (C.Bt.filter fun c => c - cstar ∈ C.Ls D s) := by
     rw [← hsleq]; exact htlinf
-  have hsupp : ∀ x ∈ PolyCtx.boxFin (C.boxN D) (C.boxW0 D w₂),
+  have hsupp : ∀ x ∈ boxZ (C.boxN D) (C.boxW0 D w₂),
       C.boxδ D w₂ (C.boxN D) x ∈ C.Ls D s ∧ C.linf (C.boxδ D w₂ (C.boxN D) x) ≤ C.boxΔ D w₂ :=
     fun x hx => ⟨(hleg x hx).1, (hleg x hx).2.1⟩
   have hlip : ((C.P.d : ℝ) + 1) * C.P.Λ0 * C.boxΔ D w₂ / C.P.W ≤ 1 / 2 := by
@@ -5772,7 +5464,7 @@ theorem lemma_4_4_1_P0_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     (fun c => C.gs D w s (C.f c w.1 w.2))) with hMx
   have hAmem := C.boxAvg_mem (C.boxN D) (C.boxW0 D w₂) (C.boxδ D w₂ (C.boxN D)) hΦ
   have hE0 : 0 ≤ C.E0 (C.sl D s) (fun c => C.gs D w s (C.f c w.1 w.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hΦ c).1
+    C.E0_nonneg fun c _ => (hΦ c).1
   constructor
   · -- upper bound
     have hAB : ∀ c ∈ C.sl D s, c ∈ C.Bmid → C.boxAvg (C.boxN D) (C.boxW0 D w₂)
@@ -5781,9 +5473,9 @@ theorem lemma_4_4_1_P0_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
       intro c hc hcB
       have hcm : c ∈ C.sl D s ∩ C.Bmid := Finset.mem_inter.2 ⟨hc, hcB⟩
       exact (hpt c hcm).1
-    have hgl := C.bx_E0_good_le C.Bmid hUB hAB (fun c => (hAmem c).2)
+    have hgl := C.E0_good_le C.Bmid hUB hAB (fun c => (hAmem c).2)
       (fun _ => mul_nonneg (by positivity) hν0)
-    rw [C.bx_E0_const hZ] at hgl
+    rw [C.E0_const hZ] at hgl
     have hP0 : C.P0 (C.sl D s) (C.Bt \ C.Bmid) ≤ L13 C.P.N (-5) := by
       refine C.P0_sub_le hZpos htmid ?_
       intro c hc
@@ -5797,7 +5489,7 @@ theorem lemma_4_4_1_P0_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     set G : Finset C.Vec := C.Bmid.filter fun c => ¬ (D.q : ℤ) ∣ C.Z0c D w s c with hG
     have hk0 : 0 ≤ (1 - 2 * exp (-27 * C.P.llN ^ 2)) * C.νs D w s :=
       mul_nonneg (by linarith) hν0
-    have hgg2 := C.bx_E0_good_ge G hUB hZ (fun c => (hAmem c).1) hk0 (by
+    have hgg2 := C.E0_good_ge G hUB hZ (fun c => (hAmem c).1) (by
       intro c hc hcG
       obtain ⟨hcB, hnd⟩ := Finset.mem_filter.1 hcG
       exact (hpt c (Finset.mem_inter.2 ⟨hc, hcB⟩)).2 hnd)
@@ -5885,7 +5577,7 @@ theorem lemma_4_4_1_shift_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C 
       exact (Finset.mem_filter.1 hc).1
   have hE0 : 0 ≤ C.E0 (C.sl D s) (fun c => C.gs D w₁ s (C.f c w₁.1 w₁.2) *
       C.gs D w₂ s (C.f c w₂.1 w₂.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hΦ12 c).1
+    C.E0_nonneg fun c _ => (hΦ12 c).1
   -- factor out the fixed value `g₂(f(a₂))`
   have hfac : ∀ c, C.boxAvg (C.boxN D) (C.boxW0 D w₂) (C.boxδ D w₂ (C.boxN D))
       (fun c => C.gs D w₁ s (C.f c w₁.1 w₁.2) * C.gs D w₂ s (C.f c w₂.1 w₂.2)) c =
@@ -5920,12 +5612,12 @@ theorem lemma_4_4_1_shift_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C 
       C.gs D w₂ s (C.f c w₂.1 w₂.2)) c := fun c => by
     have h := (hΦ2 c).1
     exact mul_nonneg (mul_nonneg (by positivity) hν0) h
-  have hgl := C.bx_E0_good_le C.Bmid hUB hAB hA1 hB0
+  have hgl := C.E0_good_le C.Bmid hUB hAB hA1 hB0
   have hBE : C.E0 (C.sl D s) (fun c => (1 + 2 * exp (-27 * C.P.llN ^ 2)) * C.νs D w₁ s *
       C.gs D w₂ s (C.f c w₂.1 w₂.2)) =
       (1 + 2 * exp (-27 * C.P.llN ^ 2)) * C.νs D w₁ s *
         C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) :=
-    C.bx_E0_const_mul _ _ _
+    C.E0_const_mul _ _ _
   rw [hBE] at hgl
   have hP0 : C.P0 (C.sl D s) (C.Bt \ C.Bmid) ≤ L13 C.P.N (-5) := by
     refine C.P0_sub_le hZpos htmid ?_
@@ -5933,7 +5625,7 @@ theorem lemma_4_4_1_shift_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     obtain ⟨hcU, hcB⟩ := Finset.mem_inter.1 hc
     exact Finset.mem_sdiff.2 ⟨hcU, (Finset.mem_sdiff.1 hcB).2⟩
   have ha0 : 0 ≤ C.νs D w₁ s * C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) :=
-    mul_nonneg hν0 (C.E0_nonneg_of_nonneg fun c _ => (hΦ2 c).1)
+    mul_nonneg hν0 (C.E0_nonneg fun c _ => (hΦ2 c).1)
   have := bx_asm_up2 (x := exp (-27 * C.P.llN ^ 2)) (a := C.νs D w₁ s *
     C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2))) hx0 h27 ha0 hε50 hel0 hel' hE0 hm1
     (by nlinarith [hgl, hP0])
@@ -6032,12 +5724,12 @@ theorem lemma_4_4_1_P0_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     h C hCP D A hset w₂ hw₂ w₁ hw₁ false
   have hO0 : 0 ≤ C.E0 (C.sliceO D) (fun c => C.gV D w₁ (C.f c w₁.1 w₁.2) *
       C.gV D w₂ (C.f c w₂.1 w₂.2)) := by
-    refine C.E0_nonneg_of_nonneg fun c _ => mul_nonneg ?_ ?_ <;>
+    refine C.E0_nonneg fun c _ => mul_nonneg ?_ ?_ <;>
       exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
   have hR0 : 0 ≤ L13 P.N 0.04 * C.ν1 D w₁ * C.E0 (C.sliceS D)
       (fun c => C.gU D w₂ (C.f c w₂.1 w₂.2)) :=
     mul_nonneg (mul_nonneg (exp_pos _).le (C.ν1_nonneg D w₁))
-      (C.E0_nonneg_of_nonneg fun c _ => (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _))
+      (C.E0_nonneg fun c _ => (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _))
   rw [C.E2_Xa_mul, C.E2_Xa]
   calc _ ≤ (L13 P.N 0.04 * C.ν1 D w₁ * C.E0 (C.sliceS D) (fun c => C.gU D w₂ (C.f c w₂.1 w₂.2))) *
         (L13 P.N 0.04 * C.ν2 D w₁ * C.E0 (C.sliceO D) (fun c => C.gV D w₂ (C.f c w₂.1 w₂.2))) :=
@@ -6372,9 +6064,9 @@ theorem lemma_4_4_1_step_first_upper (hC : ClassicalInputs) : EvParams fun P => 
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have hε0 : 0 ≤ L13 C.P.N (-5) := (exp_pos _).le
   have a0 : 0 ≤ C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgU _).1
+    C.E0_nonneg fun c _ => (hgU _).1
   have b0 : 0 ≤ C.E0 (C.sliceO D) (fun c => C.gV D w (C.f c w.1 w.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgV _).1
+    C.E0_nonneg fun c _ => (hgV _).1
   have n1 := C.ν1_nonneg D w
   have n2 := C.ν2_nonneg D w
   have hP0 : C.E2 (C.US D false) (C.UO D false) (C.Xa D w) ≤
@@ -6451,7 +6143,7 @@ theorem lemma_4_4_1_step_first_lower (hC : ClassicalInputs) : EvParams fun P => 
     have n1 := C.ν1_nonneg D w
     have n2 := C.ν2_nonneg D w
     have a0 : 0 ≤ C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) :=
-      C.E0_nonneg_of_nonneg fun c _ => (hgU _).1
+      C.E0_nonneg fun c _ => (hgU _).1
     have hp : (1 - 6 * exp (-27 * C.P.llN ^ 2)) * C.νν D w ≤
         C.E2 (C.US D false) (C.UO D false) (C.Xa D w) := by
       rw [C.US_false, C.UO_false, C.E2_Xa]
@@ -6642,19 +6334,19 @@ theorem lemma_4_4_1_step_adm (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   rw [C.US_false D, C.UO_false D, e1] at b1
   rw [C.US_false D, C.UO_false D, e2] at b2
   have s1nn : 0 ≤ C.E0 (C.sliceS D) (fun c => C.gU D w₁ (C.f c w₁.1 w₁.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgU1 _).1
+    C.E0_nonneg fun c _ => (hgU1 _).1
   have s2nn : 0 ≤ C.E0 (C.sliceS D) (fun c => C.gU D w₂ (C.f c w₂.1 w₂.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgU2 _).1
+    C.E0_nonneg fun c _ => (hgU2 _).1
   have o1nn : 0 ≤ C.E0 (C.sliceO D) (fun c => C.gV D w₁ (C.f c w₁.1 w₁.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgV1 _).1
+    C.E0_nonneg fun c _ => (hgV1 _).1
   have o2nn : 0 ≤ C.E0 (C.sliceO D) (fun c => C.gV D w₂ (C.f c w₂.1 w₂.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => (hgV2 _).1
+    C.E0_nonneg fun c _ => (hgV2 _).1
   have s12nn : 0 ≤ C.E0 (C.sliceS D)
       (fun c => C.gU D w₁ (C.f c w₁.1 w₁.2) * C.gU D w₂ (C.f c w₂.1 w₂.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => mul_nonneg (hgU1 _).1 (hgU2 _).1
+    C.E0_nonneg fun c _ => mul_nonneg (hgU1 _).1 (hgU2 _).1
   have o12nn : 0 ≤ C.E0 (C.sliceO D)
       (fun c => C.gV D w₁ (C.f c w₁.1 w₁.2) * C.gV D w₂ (C.f c w₂.1 w₂.2)) :=
-    C.E0_nonneg_of_nonneg fun c _ => mul_nonneg (hgV1 _).1 (hgV2 _).1
+    C.E0_nonneg fun c _ => mul_nonneg (hgV1 _).1 (hgV2 _).1
   exact hnum _ _ _ _ _ _ _ _ _ _ _ _ _ s1nn s2nn o1nn o2nn s12nn o12nn
     n11 n21 n12 n22 l11 l21 l12 l22 hpS hpO b12 b1 b2
 
