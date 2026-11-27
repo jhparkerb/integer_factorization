@@ -20,7 +20,7 @@ variable {A : KTM}
 def bitsL (A : KTM) (n : ℕ) : List (Sym A) := (Nat.bits n).map (bitSym A)
 
 /-- Is the cell the bit `1`? (`none` and anything else count as `0`.) -/
-def isB1 : Option (Sym A) → Bool
+def isOne : Option (Sym A) → Bool
   | some .b1 => true
   | _ => false
 
@@ -43,11 +43,11 @@ theorem bitsL_cons (n : ℕ) (hn : n ≠ 0) :
     bitsL A n = bitSym A (decide (n % 2 = 1)) :: bitsL A (n / 2) := by
   simp [bitsL, bits_eq_cons n hn]
 
-theorem head_bitsL (n : ℕ) : isB1 (A := A) (bitsL A n).head? = decide (n % 2 = 1) := by
+theorem head_bitsL (n : ℕ) : isOne (A := A) (bitsL A n).head? = decide (n % 2 = 1) := by
   by_cases hn : n = 0
-  · subst hn; simp [bitsL_zero, isB1]
+  · subst hn; simp [bitsL_zero, isOne]
   · rw [bitsL_cons n hn]
-    cases h : decide (n % 2 = 1) <;> simp [isB1, bitSym]
+    cases h : decide (n % 2 = 1) <;> simp [isOne, bitSym]
 
 theorem isSome_head_bitsL (n : ℕ) : (bitsL A n).head?.isSome = decide (n ≠ 0) := by
   by_cases hn : n = 0
@@ -63,8 +63,8 @@ theorem tail_bitsL (n : ℕ) : (bitsL A n).tail = bitsL A (n / 2) := by
 
 /-- Ripple-carry addition step: carry in `flag 3`, output bit in `buf 0`, `flag 0` = continue. -/
 def addStep (r : Reg A) : Reg A :=
-  let x := isB1 (r.buf 0)
-  let y := isB1 (r.buf 1)
+  let x := isOne (r.buf 0)
+  let y := isOne (r.buf 1)
   let c := r.flag 3
   let cont := (r.buf 0).isSome || (r.buf 1).isSome || c
   (((r.setBuf 0 (if cont then some (bitSym A (xor (xor x y) c)) else none)).setFlag 3
@@ -238,10 +238,10 @@ theorem bitsL_eq_digsL (X : ℕ) : bitsL A X = digsL A X.size X := by
   simp [bitsL, digsL, digs_size]
 
 theorem head_digsL (m x : ℕ) (hx : x < 2 ^ m) :
-    isB1 (A := A) (digsL A m x).head? = decide (x % 2 = 1) := by
+    isOne (A := A) (digsL A m x).head? = decide (x % 2 = 1) := by
   cases m with
-  | zero => simp at hx; subst hx; simp [digsL, digs, isB1]
-  | succ m => simp only [digsL_succ]; cases h : decide (x % 2 = 1) <;> simp [isB1, bitSym]
+  | zero => simp at hx; subst hx; simp [digsL, digs, isOne]
+  | succ m => simp only [digsL_succ]; cases h : decide (x % 2 = 1) <;> simp [isOne, bitSym]
 
 theorem isSome_head_digsL (m x : ℕ) : (digsL A m x).head?.isSome = decide (m ≠ 0) := by
   cases m <;> simp [digsL_succ, digsL, digs]
@@ -252,8 +252,8 @@ theorem tail_digsL (m x : ℕ) : (digsL A m x).tail = digsL A (m - 1) (x / 2) :=
 /-- Ripple-borrow subtraction step: borrow in `flag 3`, output bit in `buf 0`, `flag 0` =
 continue (while a digit remains). -/
 def subStep (r : Reg A) : Reg A :=
-  let x := isB1 (r.buf 0)
-  let y := isB1 (r.buf 1)
+  let x := isOne (r.buf 0)
+  let y := isOne (r.buf 1)
   let b := r.flag 3
   let cont := (r.buf 0).isSome || (r.buf 1).isSome
   (((r.setBuf 0 (if cont then some (bitSym A (xor (xor x y) b)) else none)).setFlag 3
