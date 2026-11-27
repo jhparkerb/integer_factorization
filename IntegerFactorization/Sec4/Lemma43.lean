@@ -4446,6 +4446,74 @@ theorem shift_avg (S E : Finset (ℤ × ℤ)) (v : ℤ × ℤ) (T : ℕ) (hT : 0
   rw [one_div, ← div_eq_inv_mul, le_div_iff₀ hTpos]
   linarith
 
+/-- **Lemma 3.5(4)(a) + continuity along an arithmetic progression with an arbitrary modulus `m`**
+(the common core of `fibre_window_sharp` and of the interior-fibre bounds `far_pair`): if
+`z₀ ± m R` is a window with `z₀ − mR` in the admissible range and `ẑ` is within `e^{−29(ln ln N)²}`
+of `z₀`, then `∑_{|t| ≤ R} w̃(z₀ + m t) = (1 ± 4e^{−27(ln ln N)²})(2R+1) ν(ẑ)`. -/
+theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y u z0 R m : ℕ, ∀ zb : ℝ, P.Admissible y u → (0 : ℝ) < z0 →
+      |4 * (u : ℝ) * (Real.log y - κ0) - Real.log z0| ≤ 1 / 2 →
+      (omega m : ℝ) ≤ 2 * Real.log P.N → (Nat.gcd z0 m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) →
+      m ≤ QAP y u → (∀ f ∈ Fbad P.N y u, ¬ f ∣ m) →
+      ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * L13 P.N (-1 / 5) ≤ 2 * (m : ℝ) * R →
+      2 * (m : ℝ) * R ≤ ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * exp (-29 * P.llN ^ 2) →
+      |zb - z0| ≤ exp (-29 * P.llN ^ 2) * z0 →
+      |∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt y u ((z0 : ℤ) + m * t) : ℝ) -
+          (2 * (R : ℝ) + 1) * nu zb y u| ≤
+        4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu zb y u) := by
+  classical
+  obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
+  obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
+  obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)
+  refine ⟨max N₁ (max N₂ N₃), fun P hP hN y u z0 R m zb hAdm hz0pos hlog' hω hgcd hQAP hF hHlow
+    hHup hdist => ?_⟩
+  have hN1 : N₁ ≤ P.N := le_trans (le_max_left _ _) hN
+  have hN2 : N₂ ≤ P.N := le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)
+  have hN3 : N₃ ≤ P.N := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN)
+  have hL := h3 P hP hN3
+  have h4a := h1 P hP hN1
+  have hcont := h2 P hP hN2
+  have hAP : AP4Hyp P y u z0 m := ⟨hAdm, hω, hgcd, le_trans hlog' (by norm_num)⟩
+  have key : ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * L13 P.N (-1 / 5) ≤ 2 * (m : ℝ) * R →
+      2 * (m : ℝ) * R ≤ ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * exp (-29 * P.llN ^ 2) →
+      |avgW y u z0 m R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
+    h4a y u z0 R m hAP hQAP hF
+  have hkey := key hHlow hHup
+  have hcn := hcont y u hAdm (z0 : ℝ) hz0pos (le_trans hlog' (by norm_num)) zb hdist
+  have ht105 : (105 : ℝ) ≤ P.llN := hL.loglog
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
+  have e27 : exp (-27 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
+  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
+  have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg43 _ _ _
+  have hνb : 0 ≤ nu zb y u := nu_nonneg43 _ _ _
+  obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
+  obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
+  have f2 := mul_le_mul_of_nonneg_right e28 hν0
+  have hν0le : nu (z0 : ℝ) y u ≤ 2 * nu zb y u := by linarith
+  have g1 := mul_le_mul_of_nonneg_left hν0le he27nn
+  have g2 := mul_le_mul_of_nonneg_right he28le27 hν0
+  have hfin : |avgW y u z0 m R - nu zb y u| ≤ 4 * exp (-27 * P.llN ^ 2) * nu zb y u := by
+    rw [abs_le]
+    constructor <;> nlinarith
+  have hS : ∑ t ∈ Finset.Icc (-(R : ℤ)) R, (wt y u ((z0 : ℤ) + m * t) : ℝ) =
+      (2 * (R : ℝ) + 1) * avgW y u z0 m R := by
+    unfold avgW
+    have hne : (2 * (R : ℝ) + 1) ≠ 0 := by positivity
+    rw [← mul_assoc, mul_one_div_cancel hne, one_mul]
+  have hR1 : (0 : ℝ) < 2 * R + 1 := by positivity
+  rw [hS]
+  have e : (2 * (R : ℝ) + 1) * avgW y u z0 m R - (2 * (R : ℝ) + 1) * nu zb y u =
+      (2 * (R : ℝ) + 1) * (avgW y u z0 m R - nu zb y u) := by ring
+  rw [e, abs_mul, abs_of_pos hR1]
+  calc (2 * (R : ℝ) + 1) * |avgW y u z0 m R - nu zb y u|
+      ≤ (2 * (R : ℝ) + 1) * (4 * exp (-27 * P.llN ^ 2) * nu zb y u) :=
+        mul_le_mul_of_nonneg_left hfin hR1.le
+    _ = 4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu zb y u) := by ring
+
 open Classical in
 /-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (`paper.txt:2729–2733`): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, on the interior fibres
