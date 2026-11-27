@@ -2213,13 +2213,158 @@ theorem ZP_two_sided (hPNT : PNTWithError) :
   rw [abs_le] at h1 ⊢
   constructor <;> linarith [h1.1, h1.2]
 
-/-- **Leaf (Stirling + `Z_P` asymptotics, `paper.txt:1622–1640`)**: for two admissible pairs at a
-common cap `Y_k` (so `ln ln y′ − ln ln y = O(1)`), with `|u₀′ − u₀| ≤ 1` and
-`|4u₀′ ln y′ − 4u₀ ln y| ≤ 2Υ(N)` and `4u₀ ln y ≥ 40·0.99 ln B ≫ Υ(N)`:
-`ln(Z_P(y)^{4u₀−1}/(4u₀)!) = −4u₀ ln(4u₀ ln y/(e ln 2)) + ln ln y − ½ ln(8πu₀) + O(1)`
-(Stirling, `Z_P(y) = (ln 2/ln y)(1 + O(1/ln y))` from PNT), the `½ ln(u₀′/u₀)` term is `O(1)`,
-and `|4u₀′ ln(4u₀′ ln y′) − 4u₀ ln(4u₀ ln y)| ≤ 3Υ/ln y = o(1)`; hence the two sandwich
-bounds are within `(ln N)^5`. -/
+/-! ### `comparability_core` from `ZP_two_sided` and Stirling (UNCHECKED) -/
+
+theorem logZ_bounds {a Z : ℝ} (ha : 40 ≤ a) (hZ : |Z - log 2 / a| ≤ 4 / a ^ 2) :
+    0 < Z ∧ log Z ≤ log (log 2) - log a + 6 / a ∧ log (log 2) - log a - 12 / a ≤ log Z := by
+  have ha0 : 0 < a := by linarith
+  have hl2 := Real.log_two_gt_d9
+  have hl2' := Real.log_two_lt_d9
+  obtain ⟨h1, h2⟩ := abs_le.1 hZ
+  have e4 : 4 / a ^ 2 ≤ (1 / 10) / a := by
+    rw [div_le_div_iff₀ (pow_pos ha0 2) ha0]; nlinarith
+  have hlow : (log 2 - 4 / a) / a ≤ Z := by
+    have : (log 2 - 4 / a) / a = log 2 / a - 4 / a ^ 2 := by field_simp
+    rw [this]; linarith
+  have hup : Z ≤ (log 2 + 4 / a) / a := by
+    have : (log 2 + 4 / a) / a = log 2 / a + 4 / a ^ 2 := by field_simp
+    rw [this]; linarith
+  have hx : 0.59 ≤ log 2 - 4 / a := by
+    have : 4 / a ≤ 0.1 := by rw [div_le_iff₀ ha0]; linarith
+    linarith
+  have hx0 : 0 < log 2 - 4 / a := by linarith
+  have hZpos : 0 < Z := lt_of_lt_of_le (div_pos hx0 ha0) hlow
+  refine ⟨hZpos, ?_, ?_⟩
+  · have h3 : log Z ≤ log ((log 2 + 4 / a) / a) := Real.log_le_log hZpos hup
+    have h4 : 0 < log 2 + 4 / a := by positivity
+    rw [Real.log_div h4.ne' ha0.ne'] at h3
+    have h5 : log (log 2 + 4 / a) ≤ log (log 2) + (4 / a) / log 2 := by
+      have h6 := Real.log_le_sub_one_of_pos (show 0 < (log 2 + 4 / a) / log 2 by positivity)
+      rw [Real.log_div h4.ne' (by linarith)] at h6
+      have : (log 2 + 4 / a) / log 2 - 1 = (4 / a) / log 2 := by field_simp
+      linarith
+    have h7 : (4 / a) / log 2 ≤ 6 / a := by
+      rw [div_div, div_le_div_iff₀ (by positivity) ha0]; nlinarith
+    linarith
+  · have h3 : log ((log 2 - 4 / a) / a) ≤ log Z := Real.log_le_log (div_pos hx0 ha0) hlow
+    rw [Real.log_div hx0.ne' ha0.ne'] at h3
+    have h5 : log (log 2) - (4 / a) / (log 2 - 4 / a) ≤ log (log 2 - 4 / a) := by
+      have h6 := Real.log_le_sub_one_of_pos (show 0 < log 2 / (log 2 - 4 / a) by positivity)
+      rw [Real.log_div (by linarith) hx0.ne'] at h6
+      have : log 2 / (log 2 - 4 / a) - 1 = (4 / a) / (log 2 - 4 / a) := by field_simp
+      linarith
+    have h7 : (4 / a) / (log 2 - 4 / a) ≤ 12 / a := by
+      rw [div_div, div_le_div_iff₀ (by positivity) ha0]
+      nlinarith
+    linarith
+
+theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
+    (hu : 10 ≤ u) (hu' : 10 ≤ u') (hΔ : |u' - u| ≤ 1)
+    (huΥ : 4 * u ≤ 0.96 * Υ) (hu'Υ : 4 * u' ≤ 0.96 * Υ)
+    (haΥ : 17 * Υ ≤ a) (ha'Υ : 17 * Υ ≤ a') (haa : 0.999 * a' ≤ a)
+    (hS : |4 * u' * a' - 4 * u * a| ≤ 2 * Υ) (hSN : 4 * u * a ≤ lN) (hΥ3 : Υ ^ 3 ≤ lN)
+    (hll : 105 ≤ log lN) (hlN : 1 < lN)
+    (hZ : |Z - log 2 / a| ≤ 4 / a ^ 2) (hZ' : |Z' - log 2 / a'| ≤ 4 / a' ^ 2) :
+    (log 3 - (1 / 2) * log u' + (4 * u' - 1) * log Z' -
+        (4 * u' * log (4 * u') - 4 * u' + log (4 * u') / 2 + log (2 * π) / 2)) -
+      (-log 10 - (1 / 2) * log u + (4 * u - 1) * log Z -
+        (log 6 + (1 / 2) * log u + 4 * u * log (4 * u) - 4 * u)) ≤ 5 * log lN := by
+  have hΥ : 40 ≤ Υ := by linarith
+  have ha : 40 ≤ a := by linarith
+  have ha' : 40 ≤ a' := by linarith
+  have ha0 : 0 < a := by linarith
+  have ha'0 : 0 < a' := by linarith
+  obtain ⟨hZ0, hZu, hZl⟩ := logZ_bounds ha hZ
+  obtain ⟨hZ0', hZu', hZl'⟩ := logZ_bounds ha' hZ'
+  obtain ⟨hΔ1, hΔ2⟩ := abs_le.1 hΔ
+  obtain ⟨hS1, hS2⟩ := abs_le.1 hS
+  have hL2a : log (log 2) ≤ 0 := by
+    have := Real.log_le_sub_one_of_pos (show 0 < log 2 by linarith [Real.log_two_gt_d9])
+    have := Real.log_two_lt_d9
+    linarith
+  have hL2b : -1 ≤ log (log 2) := by
+    have h := Real.one_sub_inv_le_log_of_pos (show 0 < log 2 by linarith [Real.log_two_gt_d9])
+    have : (log 2)⁻¹ ≤ 2 := by
+      rw [inv_le_comm₀ (by linarith [Real.log_two_gt_d9]) (by norm_num)]
+      linarith [Real.log_two_gt_d9]
+    linarith
+  -- sizes
+  have hn : 0 < 4 * u := by linarith
+  have hn' : 0 < 4 * u' := by linarith
+  have hSpos : 0 < 4 * u * a := by positivity
+  have hS'pos : 0 < 4 * u' * a' := by positivity
+  have hS1' : 1 ≤ 4 * u * a := by nlinarith
+  have hlogS0 : 0 ≤ log (4 * u * a) := Real.log_nonneg hS1'
+  have hlogSL : log (4 * u * a) ≤ log lN := Real.log_le_log hSpos hSN
+  have hlogu : log u ≤ log lN / 3 := by
+    have hu0 : 0 < u := by linarith
+    have h1 : u ≤ Υ := by linarith
+    have h2 : u ^ 3 ≤ lN := le_trans (pow_le_pow_left₀ hu0.le h1 3) hΥ3
+    have h3 := Real.log_le_log (pow_pos hu0 3) h2
+    rw [Real.log_pow] at h3
+    push_cast at h3
+    linarith
+  have hlogu'0 : 0 ≤ log u' := Real.log_nonneg (by linarith)
+  have hl4 : 0 ≤ log (4 * u') := Real.log_nonneg (by linarith)
+  have hl2pi : 0 ≤ log (2 * π) := Real.log_nonneg (by nlinarith [Real.pi_gt_three])
+  -- stirling-free pieces
+  have hP1 : (4 * u' - 1) * log Z' ≤ (4 * u' - 1) * (log (log 2) - log a' + 6 / a') :=
+    mul_le_mul_of_nonneg_left hZu' (by linarith)
+  have hP2 : (4 * u - 1) * (log (log 2) - log a - 12 / a) ≤ (4 * u - 1) * log Z :=
+    mul_le_mul_of_nonneg_left hZl (by linarith)
+  have hq1 : (4 * u' - 1) * (6 / a') ≤ 0.4 := by
+    have : (4 * u' - 1) * (6 / a') ≤ (0.96 * Υ) * (6 / a') :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    have h2 : (0.96 * Υ) * (6 / a') ≤ 0.4 := by
+      rw [← mul_div_assoc, div_le_iff₀ ha'0]; nlinarith
+    linarith
+  have hq2 : (4 * u - 1) * (12 / a) ≤ 0.7 := by
+    have : (4 * u - 1) * (12 / a) ≤ (0.96 * Υ) * (12 / a) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    have h2 : (0.96 * Υ) * (12 / a) ≤ 0.7 := by
+      rw [← mul_div_assoc, div_le_iff₀ ha0]; nlinarith
+    linarith
+  -- the `S`-terms
+  have e1 : 4 * u' * log (4 * u' * a') = 4 * u' * log (4 * u') + 4 * u' * log a' := by
+    rw [Real.log_mul hn'.ne' ha'0.ne']; ring
+  have e2 : 4 * u * log (4 * u * a) = 4 * u * log (4 * u) + 4 * u * log a := by
+    rw [Real.log_mul hn.ne' ha0.ne']; ring
+  have hx : 1 - (4 * u * a) / (4 * u' * a') ≤ log (4 * u' * a') - log (4 * u * a) := by
+    have h := Real.one_sub_inv_le_log_of_pos (div_pos hS'pos hSpos)
+    rw [inv_div, Real.log_div hS'pos.ne' hSpos.ne'] at h
+    exact h
+  have hy : -(2 / 17) ≤ 4 * u' * (1 - (4 * u * a) / (4 * u' * a')) := by
+    have e : 4 * u' * (1 - (4 * u * a) / (4 * u' * a')) = (4 * u' * a' - 4 * u * a) / a' := by
+      field_simp
+    rw [e]
+    have h1 : -(2 * Υ) / a' ≤ (4 * u' * a' - 4 * u * a) / a' :=
+      div_le_div_of_nonneg_right hS1 ha'0.le
+    have h2 : -(2 / 17) ≤ -(2 * Υ) / a' := by
+      rw [le_div_iff₀ ha'0]; nlinarith
+    linarith
+  have hP3 : -(2 / 17) ≤ 4 * u' * (log (4 * u' * a') - log (4 * u * a)) :=
+    le_trans hy (mul_le_mul_of_nonneg_left hx hn'.le)
+  have hP4 : -4 * log lN ≤ (4 * u' - 4 * u) * log (4 * u * a) := by
+    have : 0 ≤ (4 * u' - 4 * u + 4) * log (4 * u * a) :=
+      mul_nonneg (by linarith) hlogS0
+    nlinarith
+  have hP5 : (4 * u' - 4 * u) * (log (log 2) + 1) ≤ 4 := by
+    have h1 : 0 ≤ log (log 2) + 1 := by linarith
+    have h2 : log (log 2) + 1 ≤ 1 := by linarith
+    nlinarith
+  have hlogaa : log a' - log a ≤ 0.002 := by
+    have h := Real.log_le_sub_one_of_pos (div_pos ha'0 ha0)
+    rw [Real.log_div ha'0.ne' ha0.ne'] at h
+    have : a' / a ≤ 1.002 := by
+      rw [div_le_iff₀ ha0]; nlinarith
+    linarith
+  have h3 : log 3 ≤ 2 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
+  have h10 : log 10 ≤ 9 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num); linarith
+  have h6 : log 6 ≤ 5 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 6 by norm_num); linarith
+  nlinarith [hP1, hP2, hq1, hq2, e1, e2, hP3, hP4, hP5, hlogaa, h3, h10, h6, hlogu, hlogu'0,
+    hl4, hl2pi, hll]
+
+/-- The `Z_P`/Stirling comparison (`paper.txt:1622–1640`). -/
 theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
     ∀ (k : ℕ) (y u y' u' : ℕ), 2 ≤ k → k ≤ P.J → P.Admissible y u → P.Admissible y' u' →
       (P.Y k : ℝ) ^ (1 - (1 : ℝ) / 1000) ≤ y → (y : ℝ) ≤ P.Y k →
@@ -2228,79 +2373,137 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
       3 / sqrt (u' : ℝ) * ZP y' ^ (4 * u' - 1) / ((4 * u').factorial : ℝ) ≤
         (log P.N) ^ 5 *
           (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) := by
-  sorry
-
-open Classical in
-/-- If the tuned pair is not the sentinel, the branch conditions hold and `u₀ = (u0raw).toNat`. -/
-theorem tuned_fst_of_pos {P : Params} {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
-    (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
-      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid) ∧ (P.tuned X k).1 = (P.u0raw X k).toNat := by
-  by_cases hc : (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
-      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
-  · refine ⟨hc, ?_⟩
-    unfold Params.tuned; rw [if_pos hc]
-  · exfalso
-    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [if_neg hc]
-    rw [this] at h; exact lt_irrefl _ h
-
-/-- `|u₀' − u₀| ≤ 1` for one scale (UNCHECKED). -/
-theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ} {X X' : ℚ}
-    (hc : 2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
-      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
-    (hc' : 2 ≤ X' ∧ X' ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X' k ∧
-      0 ≤ P.ℓstar X' k ∧ P.ℓstar X' k ≤ P.Lgrid)
-    (hlog : |log (X' : ℝ) - log (X : ℝ)| ≤ Ups P.N)
-    (hn : X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2)
-    (hn' : X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) :
-    |((P.u0raw X' k : ℤ) : ℝ) - ((P.u0raw X k : ℤ) : ℝ)| ≤ 1 := by
-  have hN1 : (1 : ℚ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
-  have hXN2 : X ≤ (P.N : ℚ) ^ 2 := le_trans hc.2.1 (by nlinarith)
-  have hXN2' : X' ≤ (P.N : ℚ) ^ 2 := le_trans hc'.2.1 (by nlinarith)
-  obtain ⟨-, hlX⟩ := hP.lnh_spec X hc.1 hXN2 hn.1 hn.2
-  obtain ⟨-, hlX'⟩ := hP.lnh_spec X' hc'.1 hXN2' hn'.1 hn'.2
-  obtain ⟨hY17, -, hlY, -, -⟩ := Params.Yk_facts hP hL (k := k)
-  have hη := Params.two_inv_pow_le_one P.Plog
+  obtain ⟨y₀, hy₀⟩ := ZP_two_sided hPNT
+  refine (EvParams.of_eventually
+    (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
+        with N hL hΛ P hPN _
+      subst hPN; exact ⟨hL, hΛ⟩)).mono ?_
+  rintro P hP ⟨hL, hΛ⟩ k y u y' u' hk2 hkJ hA hA' hY1 hY2 hY1' hY2' hΔ hS
+  -- facts for each pair
+  have key : ∀ (y u : ℕ), P.Admissible y u →
+      Real.exp (Lambda13 (P.N : ℝ)) ≤ y ∧ (2 : ℝ) ^ 100 ≤ y ∧ (10 : ℝ) ≤ u ∧
+        17 * Lambda13 (P.N : ℝ) ≤ log (y : ℝ) ∧ 5 * (u : ℝ) * log (y : ℝ) ≤ log (P.N : ℝ) ∧
+        4 * (u : ℝ) ≤ 0.96 * Ups (P.N : ℝ) ∧ y₀ ≤ (y : ℝ) := by
+    intro y u hA
+    obtain ⟨hexp, h2y, hu10, -⟩ := Params.Admissible.facts hP hL hA
+    have h17 := Params.Admissible.log_ge hP hL hA
+    have h5u := Params.Admissible.five_u_log_le hP hL hA
+    have hA2 := hA
+    unfold Params.Admissible at hA2
+    obtain ⟨-, -, -, -, h4u, -⟩ := hA2
+    refine ⟨hexp, h2y, hu10, h17, h5u, h4u, ?_⟩
+    have hm : (0 : ℝ) < max y₀ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+    calc y₀ ≤ max y₀ 1 := le_max_left _ _
+      _ = exp (log (max y₀ 1)) := (exp_log hm).symm
+      _ ≤ exp (Lambda13 (P.N : ℝ)) := exp_le_exp.2 hΛ
+      _ ≤ y := hexp
+  obtain ⟨hexp, h2y, hu10, h17, h5u, h4u, hy₀y⟩ := key y u hA
+  obtain ⟨hexp', h2y', hu10', h17', h5u', h4u', hy₀y'⟩ := key y' u' hA'
+  have hZ := hy₀ y hy₀y
+  have hZ' := hy₀ y' hy₀y'
+  have hlogN : (105 : ℝ) ≤ log (log (P.N : ℝ)) := hL.loglog
+  have hlN : (1 : ℝ) < log (P.N : ℝ) := by linarith [hL.logN]
+  have hU : (10 : ℝ) ^ 6 ≤ Ups (P.N : ℝ) := hL.U
   have hΥΛ : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
-    have h1 : (1 : ℝ) < log (P.N : ℝ) := by linarith [hL.logN]
+    have h1 : (1 : ℝ) < log (P.N : ℝ) := hlN
     have := Ups_mul_loglog h1
-    have hU := hL.U
-    have hll := hL.loglog
-    nlinarith
-  obtain ⟨hlX1, hlX2⟩ := abs_le.1 hlX
-  obtain ⟨hlX1', hlX2'⟩ := abs_le.1 hlX'
-  obtain ⟨hlY1, hlY2⟩ := abs_le.1 hlY
-  obtain ⟨hl1, hl2⟩ := abs_le.1 hlog
-  set a : ℚ := P.lnh X
-  set a' : ℚ := P.lnh X'
-  set dd : ℚ := 4 * (P.lnh (P.Y k) - 1 / 2) with hdd
-  have hd : (Ups (P.N : ℝ) + 2 : ℝ) ≤ (dd : ℝ) := by
-    rw [hdd]; push_cast
-    linarith [hL.U]
-  have hdpos : (0 : ℝ) < (dd : ℝ) := by linarith [hL.U]
-  have hq1 : ((a' / dd : ℚ) : ℝ) ≤ ((a / dd : ℚ) : ℝ) + 1 := by
-    push_cast
-    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    nlinarith [this, hlogN, hU]
+  have hΥ3 : Ups (P.N : ℝ) ^ 3 ≤ log (P.N : ℝ) :=
+    Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hL.logN)
+  have hyR : (1 : ℝ) < y := lt_of_lt_of_le (by norm_num) h2y
+  have hyR' : (1 : ℝ) < y' := lt_of_lt_of_le (by norm_num) h2y'
+  have hy0 : (0 : ℝ) < y := by linarith
+  have hy0' : (0 : ℝ) < y' := by linarith
+  -- `0.999 log y' ≤ log y` from the cap pinning
+  have hYk : (1 : ℝ) < P.Y k := lt_of_lt_of_le hyR' hY2'
+  have hYpos : (0 : ℝ) < P.Y k := by linarith
+  have hcap : 0.999 * log (y' : ℝ) ≤ log (y : ℝ) := by
+    have h1 := Real.log_le_log (Real.rpow_pos_of_pos hYpos _) hY1
+    rw [Real.log_rpow hYpos] at h1
+    have h2 : log (y' : ℝ) ≤ log (P.Y k : ℝ) := Real.log_le_log hy0' hY2'
+    have h3 : (1 - (1 : ℝ) / 1000) = 0.999 := by norm_num
+    rw [h3] at h1
     linarith
-  have hq2 : ((a / dd : ℚ) : ℝ) ≤ ((a' / dd : ℚ) : ℝ) + 1 := by
-    push_cast
-    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+  have hlogy0 : 0 < log (y : ℝ) := by linarith [hL.lam]
+  have hlogy0' : 0 < log (y' : ℝ) := by linarith [hL.lam]
+  have hu0 : (10 : ℝ) ≤ u := hu10
+  have hu0' : (10 : ℝ) ≤ u' := hu10'
+  have hcm := comp_main (u := (u : ℝ)) (u' := (u' : ℝ)) (a := log (y : ℝ)) (a' := log (y' : ℝ))
+    (Z := ZP y) (Z' := ZP y') (Υ := Ups (P.N : ℝ)) (lN := log (P.N : ℝ))
+    hu0 hu0' hΔ h4u h4u' (by linarith) (by linarith) hcap hS
+    (by
+      have : 0 ≤ (u : ℝ) * log (y : ℝ) := mul_nonneg (by linarith) hlogy0.le
+      nlinarith)
+    hΥ3 hlogN hlN hZ hZ'
+  -- positivity of `Z_P`
+  have hZpos : 0 < ZP y := (logZ_bounds (a := log (y : ℝ)) (by linarith [hL.lam]) hZ).1
+  have hZpos' : 0 < ZP y' := (logZ_bounds (a := log (y' : ℝ)) (by linarith [hL.lam]) hZ').1
+  have hu1 : 1 ≤ u := by exact_mod_cast (by linarith : (1 : ℝ) ≤ u)
+  have hu1' : 1 ≤ u' := by exact_mod_cast (by linarith : (1 : ℝ) ≤ u')
+  have hsu : 0 < sqrt (u : ℝ) := Real.sqrt_pos.2 (by linarith)
+  have hsu' : 0 < sqrt (u' : ℝ) := Real.sqrt_pos.2 (by linarith)
+  have hF : (0 : ℝ) < ((4 * u).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have hF' : (0 : ℝ) < ((4 * u').factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have hcast : ∀ w : ℕ, 1 ≤ w → ((4 * w - 1 : ℕ) : ℝ) = 4 * (w : ℝ) - 1 := by
+    intro w hw
+    rw [Nat.cast_sub (by omega)]; push_cast; ring
+  have hq1' : 0 < 3 / sqrt (u' : ℝ) := div_pos (by norm_num) hsu'
+  have hq2' : 0 < ZP y' ^ (4 * u' - 1) := pow_pos hZpos' _
+  have hq1 : 0 < 1 / (10 * sqrt (u : ℝ)) := div_pos (by norm_num) (mul_pos (by norm_num) hsu)
+  have hq2 : 0 < ZP y ^ (4 * u - 1) := pow_pos hZpos _
+  -- `log U ≤ A1`
+  have hlogU : log (3 / sqrt (u' : ℝ) * ZP y' ^ (4 * u' - 1) / ((4 * u').factorial : ℝ)) ≤
+      log 3 - (1 / 2) * log u' + (4 * u' - 1) * log (ZP y') -
+        (4 * u' * log (4 * u') - 4 * u' + log (4 * u') / 2 + log (2 * π) / 2) := by
+    have h1 : log (3 / sqrt (u' : ℝ) * ZP y' ^ (4 * u' - 1) / ((4 * u').factorial : ℝ)) =
+        log 3 - (1 / 2) * log u' + (4 * u' - 1) * log (ZP y') -
+          log ((4 * u').factorial : ℝ) := by
+      rw [Real.log_div (mul_pos hq1' hq2').ne' hF'.ne', Real.log_mul hq1'.ne' hq2'.ne',
+        Real.log_div (by norm_num) hsu'.ne', Real.log_pow, Real.log_sqrt (by linarith),
+        hcast u' hu1']
+      ring
+    have h2 := Stirling.le_log_factorial_stirling (n := 4 * u') (by omega)
+    push_cast at h2
+    rw [h1]
     linarith
-  have hq1' : a' / dd ≤ a / dd + 1 := by exact_mod_cast hq1
-  have hq2' : a / dd ≤ a' / dd + 1 := by exact_mod_cast hq2
-  have e1 : P.u0raw X' k = ⌈a' / dd⌉ := rfl
-  have e2 : P.u0raw X k = ⌈a / dd⌉ := rfl
-  have c1 : ⌈a' / dd⌉ ≤ ⌈a / dd⌉ + 1 := by
-    apply Int.ceil_le.2
-    have := Int.le_ceil (a / dd)
-    push_cast; linarith
-  have c2 : ⌈a / dd⌉ ≤ ⌈a' / dd⌉ + 1 := by
-    apply Int.ceil_le.2
-    have := Int.le_ceil (a' / dd)
-    push_cast; linarith
-  rw [e1, e2, abs_le]
-  have r1 : ((⌈a' / dd⌉ : ℤ) : ℝ) ≤ ((⌈a / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c1
-  have r2 : ((⌈a / dd⌉ : ℤ) : ℝ) ≤ ((⌈a' / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c2
-  constructor <;> linarith
+  have hlogV : -log 10 - (1 / 2) * log u + (4 * u - 1) * log (ZP y) -
+        (log 6 + (1 / 2) * log u + 4 * u * log (4 * u) - 4 * u) ≤
+      log (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) := by
+    have h1 : log (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) =
+        -log 10 - (1 / 2) * log u + (4 * u - 1) * log (ZP y) -
+          log ((4 * u).factorial : ℝ) := by
+      rw [Real.log_div (mul_pos hq1 hq2).ne' hF.ne', Real.log_mul hq1.ne' hq2.ne',
+        Real.log_div (by norm_num) (mul_pos (by norm_num) hsu).ne',
+        Real.log_mul (by norm_num) hsu.ne', Real.log_pow, Real.log_sqrt (by linarith),
+        hcast u hu1]
+      simp only [Real.log_one]
+      ring
+    have h2 : log ((4 * u).factorial : ℝ) ≤
+        log 6 + (1 / 2) * log u + 4 * u * log (4 * u) - 4 * u := by
+      have h3 := Real.log_le_log hF (factorial_four_le u hu1)
+      have hexp1 : 0 < exp (1 : ℝ) := exp_pos 1
+      have hu0r : (0 : ℝ) < u := by linarith
+      have hq : 0 < 4 * (u : ℝ) / exp 1 := div_pos (by linarith) hexp1
+      rw [Real.log_mul (mul_pos (by norm_num) hsu).ne' (pow_pos hq _).ne',
+        Real.log_mul (by norm_num) hsu.ne',
+        Real.log_pow, Real.log_div (by linarith) hexp1.ne', Real.log_exp,
+        Real.log_sqrt (by linarith)] at h3
+      push_cast at h3
+      linarith
+    rw [h1]
+    linarith
+  have hU0 : 0 < 3 / sqrt (u' : ℝ) * ZP y' ^ (4 * u' - 1) / ((4 * u').factorial : ℝ) :=
+    div_pos (mul_pos hq1' hq2') hF'
+  have hV0 : 0 < 1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ) :=
+    div_pos (mul_pos hq1 hq2) hF
+  have hmain : log (3 / sqrt (u' : ℝ) * ZP y' ^ (4 * u' - 1) / ((4 * u').factorial : ℝ)) ≤
+      log ((log (P.N : ℝ)) ^ 5 *
+        (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ))) := by
+    rw [Real.log_mul (pow_pos (by linarith) 5).ne' hV0.ne', Real.log_pow]
+    push_cast
+    linarith
+  exact (Real.log_le_log_iff hU0 (mul_pos (pow_pos (by linarith) 5) hV0)).1 hmain
 
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
