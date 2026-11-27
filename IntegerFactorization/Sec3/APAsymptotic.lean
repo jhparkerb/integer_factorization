@@ -18,9 +18,6 @@ namespace Params
 
 variable (P : Params)
 
-/-- `ln ln N`. -/
-noncomputable def llN : ℝ := log (log P.N)
-
 /-- `(y₁, u₀)` is admissible (Lemma 3.5). -/
 def Admissible (y₁ u₀ : ℕ) : Prop :=
   (P.B : ℝ) ^ (0.99 : ℝ) ≤ y₁ ∧ y₁ ≤ P.Q0 ∧ max 10 (Ups P.N / 30) ≤ u₀ ∧ u₀ ≤ P.ucap ∧

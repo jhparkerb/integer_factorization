@@ -966,11 +966,6 @@ theorem cast_natAbs_real (x : ℤ) : ((x.natAbs : ℕ) : ℝ) = |(x : ℝ)| := b
 
 /-! ### Skeleton sub-lemmas for steps (iii), (ii), `f♭`, and `f''` (Pass 2) -/
 
-theorem Params.evLargeN : EvParams fun P => LargeN P.N :=
-  EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N h P hPN _
-    subst hPN; exact h)
-
 /-- Union bound over a finite index set: `#{w ∈ A : ∃ f ∈ I, p f w} ≤ |I| · c`. -/
 theorem card_filter_exists_mem_le {α β : Type*} [DecidableEq α] (A : Finset α) (I : Finset β)
     (p : β → α → Prop) [∀ f, DecidablePred (p f)] [DecidablePred fun w => ∃ f ∈ I, p f w]
