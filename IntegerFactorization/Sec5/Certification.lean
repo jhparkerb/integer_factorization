@@ -532,7 +532,90 @@ theorem discTilde_abs_le (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
 theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
     2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) + 4) + P.d +
       P.d * logb 2 (2 * (P.M : ℝ)) ≤ log P.N ^ 2 := by
-  sorry
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.1 eventually_LargeN
+  refine ⟨N₀, fun P hP hN => ?_⟩
+  have hL : LargeN P.N := hN₀ P.N hN
+  obtain ⟨-, hMup, hM1⟩ := Params.M_log hP hL
+  obtain ⟨hdl, hdu⟩ := Params.d_near hP hL
+  obtain ⟨hΛ8, hΛU, hu, -⟩ := Params.m_facts hP hL
+  have hUbig : (10 : ℝ) ^ 6 ≤ Ups (P.N : ℝ) := hL.U
+  have hlam : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
+  refine ⟨by exact_mod_cast hM1, ?_⟩
+  generalize Ups (P.N : ℝ) = U at hdl hdu hΛU hu hUbig
+  generalize Lambda13 (P.N : ℝ) = Λ1 at hΛU hlam
+  generalize Lambda23 (P.N : ℝ) = Λ at hΛ8 hΛU hu hMup
+  generalize log (P.N : ℝ) = u at hu ⊢
+  have hdpos : (0 : ℝ) < P.d := by linarith
+  have hd1 : (1 : ℝ) ≤ P.d := by linarith
+  have hdU : (P.d : ℝ) ≤ U := by linarith
+  have hm0 : 0 ≤ log (P.M : ℝ) := Real.log_nonneg hM1
+  have hM0 : (0 : ℝ) < P.M := by linarith
+  have h2M : (1 : ℝ) ≤ 2 * P.M := by linarith
+  have hXge : (1 : ℝ) ≤ (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hd1) (one_le_pow₀ h2M)
+  have hlogX : log ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2)) =
+      3 * (P.d : ℝ) * log (P.d : ℝ) + (P.d : ℝ) ^ 2 * (log 2 + log (P.M : ℝ)) := by
+    rw [Real.log_mul (pow_pos hdpos _).ne' (pow_pos (by linarith) _).ne', Real.log_pow,
+      Real.log_pow, Real.log_mul (by norm_num) hM0.ne']
+    push_cast; ring
+  generalize (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) = X at hXge hlogX ⊢
+  have hlogd : log (P.d : ℝ) ≤ P.d := by
+    have := Real.log_le_sub_one_of_pos hdpos; linarith
+  have hl2a := Real.log_two_lt_d9
+  have hl2b := Real.log_two_gt_d9
+  have hl5 : log (5 : ℝ) ≤ 4 := by
+    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 5); linarith
+  have hX0 : 0 < X := by linarith
+  have hlogX4 : log (X + 4) ≤ log 5 + log X := by
+    rw [← Real.log_mul (by norm_num) hX0.ne']
+    exact Real.log_le_log (by linarith) (by linarith)
+  have hlogX4nn : 0 ≤ log (X + 4) := Real.log_nonneg (by linarith)
+  have hd2 : (1 : ℝ) ≤ (P.d : ℝ) ^ 2 := by nlinarith
+  have hE1 : log (X + 4) ≤ (P.d : ℝ) ^ 2 * (log (P.M : ℝ) + 8) := by
+    rw [hlogX] at hlogX4
+    have h3 : 3 * (P.d : ℝ) * log (P.d : ℝ) ≤ 3 * (P.d : ℝ) ^ 2 := by
+      nlinarith [mul_le_mul_of_nonneg_left hlogd (by linarith : (0 : ℝ) ≤ 3 * P.d)]
+    have h4 : (P.d : ℝ) ^ 2 * log 2 ≤ (P.d : ℝ) ^ 2 :=
+      by nlinarith [mul_le_mul_of_nonneg_left (by linarith : log (2 : ℝ) ≤ 1) (sq_nonneg (P.d : ℝ))]
+    nlinarith
+  have hlogb : ∀ y : ℝ, 0 ≤ log y → logb 2 y ≤ 2 * log y := by
+    intro y hy
+    rw [Real.logb, div_le_iff₀ (by linarith)]
+    nlinarith [mul_nonneg hy (by linarith : 0 ≤ log 2 - 1 / 2)]
+  have hy1 : logb 2 (X + 4) ≤ 2 * log (X + 4) := hlogb _ hlogX4nn
+  have hl2M : log (2 * (P.M : ℝ)) = log 2 + log (P.M : ℝ) := Real.log_mul (by norm_num) hM0.ne'
+  have hy3 : logb 2 (2 * (P.M : ℝ)) ≤ 2 * (1 + log (P.M : ℝ)) := by
+    have := hlogb (2 * (P.M : ℝ)) (Real.log_nonneg h2M)
+    rw [hl2M] at this
+    linarith
+  have hD0 : (0 : ℝ) ≤ P.d := hdpos.le
+  have hD3 : (P.d : ℝ) ≤ (P.d : ℝ) ^ 3 := by nlinarith
+  have hm8 : (1 : ℝ) ≤ log (P.M : ℝ) + 8 := by linarith
+  have hD3pos : (0 : ℝ) ≤ (P.d : ℝ) ^ 3 := by positivity
+  have hterm1 : 2 * (P.d : ℝ) * logb 2 (X + 4) ≤ 4 * (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) :=
+    calc 2 * (P.d : ℝ) * logb 2 (X + 4)
+        ≤ 2 * (P.d : ℝ) * (2 * ((P.d : ℝ) ^ 2 * (log (P.M : ℝ) + 8))) :=
+          mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+      _ = 4 * (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) := by ring
+  have hterm3 : (P.d : ℝ) * logb 2 (2 * (P.M : ℝ)) ≤ 2 * (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) := by
+    have e1 := mul_le_mul_of_nonneg_left hy3 hD0
+    have e2 := mul_le_mul_of_nonneg_left (by linarith : 1 + log (P.M : ℝ) ≤ log (P.M : ℝ) + 8) hD0
+    have e3 := mul_le_mul_of_nonneg_right hD3 (by linarith : (0 : ℝ) ≤ log (P.M : ℝ) + 8)
+    nlinarith
+  have hterm2 : (P.d : ℝ) ≤ (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) := by
+    nlinarith [mul_le_mul_of_nonneg_left hm8 hD3pos]
+  have hsum : 2 * (P.d : ℝ) * logb 2 (X + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤
+      7 * ((P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8)) := by linarith
+  have hm9 : log (P.M : ℝ) + 8 ≤ 9 * Λ := by linarith
+  have hU3 : (P.d : ℝ) ^ 3 ≤ U ^ 3 := pow_le_pow_left₀ hD0 hdU 3
+  have hB : (P.d : ℝ) ^ 3 * (log (P.M : ℝ) + 8) ≤ U ^ 3 * (9 * Λ) :=
+    mul_le_mul hU3 hm9 (by linarith) (by positivity)
+  have hu2 : u = U ^ 2 * Λ1 := by rw [hu, hΛU]; ring
+  have hUU : U ^ 2 * 10 ^ 4 ≤ u := by
+    rw [hu2]; nlinarith [mul_le_mul_of_nonneg_left hlam (sq_nonneg U)]
+  have hu0 : 0 ≤ u := le_trans (by positivity) hUU
+  have hU3Λ : U ^ 3 * (9 * Λ) = 9 * (U ^ 2 * u) := by rw [hu]; ring
+  nlinarith [mul_le_mul_of_nonneg_right hUU hu0, sq_nonneg u]
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
 theorem lemma_5_1_2_size : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
