@@ -1579,7 +1579,7 @@ theorem condIII_prefix : EvParams fun P =>
     (fun p => p ^ min ((D.Δ' t w).factorization p) (P.eH0 p)) P.K0 P.H0 hK1 hw hnot
   refine ⟨∏ p ∈ U, p ^ min ((D.Δ' t w).factorization p) (P.eH0 p), hU1, hU2, ?_, ?_, ?_⟩
   · intro l hl hdvd
-    obtain ⟨p, hpU, hlp⟩ := (Prime.dvd_finset_prod_iff hl.prime _).1 hdvd
+    obtain ⟨p, hpU, hlp⟩ := (Prime.dvd_finsetProd_iff hl.prime _).1 hdvd
     obtain ⟨hpp, h2, h3⟩ := hTmem p (hUT hpU)
     have hlp' : l ∣ p := hl.dvd_of_dvd_pow hlp
     have hl_eq : l = p := (Nat.prime_dvd_prime_iff_eq hl hpp).1 hlp'
