@@ -121,6 +121,7 @@ theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
       _ ≤ P.N := by linarith
   exact_mod_cast hQ
 
+open Classical in
 /-- Every element of `S_bad` lies in `[1, N]`. -/
 theorem Sbad_mem_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {f : ℕ}
     (hf : f ∈ P.Sbad) : 0 < f ∧ f ≤ P.N := by
@@ -131,6 +132,7 @@ theorem Sbad_mem_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {f : ℕ}
   rw [Finset.mem_filter, Finset.mem_Ioc] at hfF
   exact ⟨lt_of_le_of_lt (Nat.zero_le _) hfF.1.1, hfF.1.2.trans (QAP_le_N hP hL hA)⟩
 
+open Classical in
 /-- `|S_bad| ≤ (J − 1)(L_grid + 1)(u_cap + 1) · M` when `|F_bad(y,u)| ≤ M` for admissible pairs. -/
 theorem Sbad_card_le (P : Params) (M : ℕ)
     (hM : ∀ y u : ℕ, P.Admissible y u → (Fbad P.N y u).card ≤ M) :
@@ -452,7 +454,7 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
       refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
       have := (inLambda2_iff q rq (c 0) (c 1)).1 (by
         have hc2 : c = ![c 0, c 1] := by funext s; fin_cases s <;> rfl
-        rw [← hc2]; exact hd)
+        rw [← hc2]; simpa only [InLambda, sub_zero] using hd)
       exact this
     · intro w hw
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hw
@@ -460,11 +462,13 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
       simp only [boxCoset, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset,
         Finset.mem_Icc, Fin.forall_fin_two]
       refine ⟨⟨by simpa using h0, by simpa using h1⟩, ?_⟩
+      rw [sub_zero]
       exact (inLambda2_iff q rq w.1 w.2).2 hd
     · intro c hc; funext s; fin_cases s <;> rfl
     · intro w hw; rfl
   rw [hcard] at hlo hup
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at hlo hup
+  simp only [Int.cast_natCast] at hlo hup
   constructor
   · rw [div_le_iff₀ hq0]; linarith
   · rw [le_div_iff₀ hq0]; linarith
@@ -636,7 +640,7 @@ theorem moebius_sq_hasSum :
 /-- Partial sums of `μ(e)/e²`: `|∑_{e ≤ M} μ(e)/e² − 6/π²| ≤ 2/M`. -/
 theorem moebius_partial (M : ℕ) (hM : 1 ≤ M) :
     |∑ e ∈ Finset.Icc 1 M, (ArithmeticFunction.moebius e : ℝ) / (e : ℝ) ^ 2 - 6 / π ^ 2| ≤
-      2 / M := by
+      2 / (M : ℝ) := by
   have hT := moebius_sq_hasSum.tendsto_sum_nat
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℝ, f = fun n : ℕ =>
       (ArithmeticFunction.moebius n : ℝ) / (n : ℝ) ^ 2 := ⟨_, rfl⟩
@@ -704,7 +708,7 @@ theorem prim_main_est {E T : ℕ} (hT1 : 1 ≤ T) (hTE : T ≤ E) (cnt : ℕ →
     (H3 : ∀ e ∈ Finset.Icc 1 T, |cnt e - A * B / ((e : ℝ) ^ 2 * q)| ≤
         (5 * ρ * (A + B) / e + 25 * ρ ^ 2) / q)
     (Z : |∑ e ∈ Finset.Icc 1 T, (ArithmeticFunction.moebius e : ℝ) / (e : ℝ) ^ 2 - 6 / π ^ 2| ≤
-        2 / T) :
+        2 / (T : ℝ)) :
     |prim - 6 / π ^ 2 * (A * B / q)| ≤
       (5 * ρ * (A + B) * (1 + Real.log E) + 25 * ρ ^ 2 * T + 2 * (A * B) / T) / q := by
   have hTpos : (0 : ℝ) < T := by exact_mod_cast hT1
@@ -774,8 +778,8 @@ theorem prim_main_est {E T : ℕ} (hT1 : 1 ≤ T) (hTE : T ≤ E) (cnt : ℕ →
     ring
   linarith
 
-/-- `μ`-inversion of the primitive count: `|prim| = ∑_{e ≤ E} μ(e) N(e)`. -/
 open Classical in
+/-- `μ`-inversion of the primitive count: `|prim| = ∑_{e ≤ E} μ(e) N(e)`. -/
 theorem prim_card_moebius (P : Params) (q rq : ℕ)
     (hbox : ∀ w ∈ P.latBox q rq, 1 ≤ w.1 ∧ w.1 ≤ (P.Efun q : ℤ) ∧ 1 ≤ w.2) :
     ((P.latBoxPrim q rq).card : ℤ) = ∑ e ∈ Finset.Icc 1 (P.Efun q),
@@ -783,7 +787,8 @@ theorem prim_card_moebius (P : Params) (q rq : ℕ)
         (((P.latBox q rq).filter fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2).card : ℤ) := by
   have h1 : ((P.latBoxPrim q rq).card : ℤ) =
       ∑ w ∈ P.latBox q rq, if Int.gcd w.1 w.2 = 1 then (1 : ℤ) else 0 := by
-    simp [Params.latBoxPrim, Finset.card_filter]
+    simp only [Params.latBoxPrim, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
+      Nat.cast_zero]
   have h2 : ∀ w ∈ P.latBox q rq, (if Int.gcd w.1 w.2 = 1 then (1 : ℤ) else 0) =
       ∑ e ∈ Finset.Icc 1 (P.Efun q), if e ∣ w.1.natAbs ∧ e ∣ w.2.natAbs then
         ArithmeticFunction.moebius e else 0 := by
@@ -834,9 +839,9 @@ theorem inLam_mul_iff {q rq e : ℕ} (hc : IsCoprime (q : ℤ) (e : ℤ)) (x y :
     have : (e : ℤ) * x - rq * (e * y) = e * (x - rq * y) := by ring
     rw [this]; exact Dvd.dvd.mul_left h _
 
+open Classical in
 /-- The points of `Λ ∩ box` with `e ∣ both coordinates` are the `e`-multiples of the points of
 `Λ ∩ e⁻¹ box` (`e` prime to `q`). -/
-open Classical in
 theorem scale_card (q rq e : ℕ) (he : 0 < e) (hcop : Nat.Coprime e q) (a₀ a₁ b₀ b₁ : ℤ) :
     (((Finset.Icc a₀ a₁ ×ˢ Finset.Icc b₀ b₁).filter (Params.InLam q rq)).filter
         (fun w : ℤ × ℤ => (e : ℤ) ∣ w.1 ∧ (e : ℤ) ∣ w.2)).card =
@@ -882,7 +887,7 @@ theorem ediv_real (x : ℤ) (e : ℕ) (he : 0 < e) :
   have he0 : (0 : ℝ) < e := by exact_mod_cast he
   have h1 : (0 : ℤ) ≤ x % e := Int.emod_nonneg _ (by exact_mod_cast he.ne')
   have h2 : x % e < e := Int.emod_lt_of_pos _ (by exact_mod_cast he)
-  have h3 : (e : ℤ) * (x / e) + x % e = x := Int.ediv_add_emod x e
+  have h3 : (e : ℤ) * (x / e) + x % e = x := Int.mul_ediv_add_emod x e
   have h3' : (e : ℝ) * ((x / e : ℤ) : ℝ) + ((x % e : ℤ) : ℝ) = x := by exact_mod_cast h3
   have h1' : (0 : ℝ) ≤ ((x % e : ℤ) : ℝ) := by exact_mod_cast h1
   have h2' : ((x % e : ℤ) : ℝ) < e := by exact_mod_cast h2
@@ -900,7 +905,7 @@ theorem enlarge_width {ρ X : ℝ} (hρ1 : 1 ≤ ρ) (hX : 0 ≤ X) (lo hi : ℤ
   · have h0 : lo + ⌈2 * ρ⌉ ≤ max hi (lo + ⌈2 * ρ⌉) := le_max_right _ _
     have h' : ((lo + ⌈2 * ρ⌉ : ℤ) : ℝ) ≤ ((max hi (lo + ⌈2 * ρ⌉) : ℤ) : ℝ) := by
       exact_mod_cast h0
-    push_cast at h'
+    push_cast at h' ⊢
     linarith
   · rcases le_total hi (lo + ⌈2 * ρ⌉) with h1 | h1
     · rw [max_eq_right h1]; push_cast; linarith
@@ -917,9 +922,9 @@ theorem prod_lower {X Y c u v : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hc : 0 ≤ c
   have := mul_le_mul h1 h2 (by linarith) hu
   nlinarith
 
+open Classical in
 /-- The per-`e` estimate: the number of points of `Λ ∩ box` with `e ∣` both coordinates is
 `A B/(e² q)` up to `(5ρ(A+B)/e + 25ρ²)/q`. -/
-open Classical in
 theorem scaled_count_estimate {q rq e : ℕ} (hq : 0 < q) (he : 0 < e) (hcop : Nat.Coprime e q)
     {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) {ρ : ℝ} (hρ1 : 1 ≤ ρ)
     (hρ : (nsq v₂ : ℝ) ≤ ρ ^ 2) {a₀ a₁ b₀ b₁ : ℤ} (hA : 0 ≤ (a₁ : ℝ) - a₀)
@@ -1013,8 +1018,8 @@ theorem scaled_count_estimate {q rq e : ℕ} (hq : 0 < q) (he : 0 < e) (hcop : N
         X * Y / q + (5 * ρ * (X + Y) + 25 * ρ ^ 2) / q := by ring
     linarith
 
-/-- Dead terms: a nonzero `N(e)` forces `e² q ≤ 2 E² S²`. -/
 open Classical in
+/-- Dead terms: a nonzero `N(e)` forces `e² q ≤ 2 E² S²`. -/
 theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (he : 0 < e)
     (hcop : Nat.Coprime e q) (hS : 1 ≤ P.Sskew) (hns : P.NonSkewed q rq)
     (hpos : 0 < ((P.latBox q rq).filter
@@ -1072,6 +1077,7 @@ theorem cnt_dead {P : Params} {q rq e : ℕ} (hE : (1000 : ℝ) ≤ P.Efun q) (h
   have hE2 : 0 ≤ (P.Efun q : ℝ) ^ 2 * (P.Sskew : ℝ) ^ 2 := by positivity
   nlinarith
 
+set_option maxHeartbeats 1000000 in
 /-- Pure-real numerics for the primitive count. -/
 theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ1 : Λ - 1 ≤ Λh)
     (hΛ2 : Λh ≤ Λ + 1) (hK : K = exp (2 * Λh) / 8) (hs1 : 1 ≤ s) (hS1 : 1 ≤ S)
@@ -1165,12 +1171,15 @@ theorem prim_numeric {Er s S K ρ T g Λ Λh lE : ℝ} (hΛ : 10000 ≤ Λ) (hΛ
       mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 36 * u * Er ^ 2)]
   -- t4
   have ht4 : Er ≤ 288 * u * Er ^ 2 := by
-    have : Er * K ≤ 4 * Er ^ 2 := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left hKu hErpos.le, mul_le_mul_of_nonneg_left this
-      (by positivity : (0 : ℝ) ≤ 72 * u)]
+    have h0 := mul_le_mul_of_nonneg_left hEr hErpos.le
+    have : Er * K ≤ 4 * Er ^ 2 := by linarith
+    have h1 := mul_le_mul_of_nonneg_left hKu hErpos.le
+    have h2 := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 72 * u)
+    linarith
   nlinarith [ht1, ht2, ht3, ht4, mul_nonneg hu0.le (sq_nonneg Er)]
 
 
+set_option maxHeartbeats 1000000 in
 open Classical in
 /-- **L3.6(2)**, third claim, for one fixed parameter record (relative error `10¹⁰ L_N(1/3,−1/2)`). -/
 theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
@@ -1195,7 +1204,7 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   have hqs : (q : ℝ) = s ^ 2 := by rw [hs, Real.sq_sqrt hq0.le]
   have hs0 : 0 < s := by linarith
   have hElo' : K * s / 2 - 1 ≤ P.Efun q := by rw [hK, hs]; exact hElo
-  have hKs : 4 ≤ K * s := by nlinarith
+  have hKs : 4 ≤ K * s := by nlinarith only [hK16, hs1]
   have hEK : K * s / 4 ≤ (P.Efun q : ℝ) := by linarith
   have hErpos : (0 : ℝ) < P.Efun q := by linarith
   have hS0 : (0 : ℝ) < P.Sskew := by linarith
@@ -1203,7 +1212,7 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     calc (P.Sskew : ℝ) = exp (log (P.Sskew : ℝ)) := (Real.exp_log hS0).symm
       _ ≤ _ := Real.exp_le_exp.2 hSlog
   obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ, ρ = 2 * s * P.Sskew := ⟨_, rfl⟩
-  have hρ1 : 1 ≤ ρ := by rw [hρ]; nlinarith
+  have hρ1 : 1 ≤ ρ := by rw [hρ]; nlinarith only [hs1, hS1]
   have hρ0 : 0 ≤ ρ := by linarith
   obtain ⟨v₁, v₂, hb⟩ := exists_redBasis q rq hq0'
   have hv2 : (nsq v₂ : ℝ) ≤ ρ ^ 2 := by
@@ -1228,28 +1237,29 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   -- the cut-off `g` and `T`
   obtain ⟨g, hgd⟩ : ∃ g : ℝ, g = sqrt (2 * (P.Efun q : ℝ) ^ 2 * (P.Sskew : ℝ) ^ 2 / q) :=
     ⟨_, rfl⟩
-  have hS2 : 1 ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith
+  have hS2 : 1 ≤ (P.Sskew : ℝ) ^ 2 := by nlinarith only [hS1]
   have hgK : K / 4 ≤ g := by
     rw [hgd]
     refine (Real.le_sqrt' (by linarith)).2 ?_
     rw [le_div_iff₀ hq0]
     have h0 : (K / 4) ^ 2 * q = (K * s / 4) ^ 2 := by rw [hqs]; ring
     have h2 : (K * s / 4) ^ 2 ≤ (P.Efun q : ℝ) ^ 2 := pow_le_pow_left₀ (by linarith) hEK 2
-    nlinarith [sq_nonneg (P.Efun q : ℝ), mul_le_mul_of_nonneg_left hS2 (sq_nonneg (P.Efun q : ℝ))]
+    linarith only [h0, h2, sq_nonneg (P.Efun q : ℝ), mul_le_mul_of_nonneg_left hS2 (sq_nonneg (P.Efun q : ℝ))]
   have hg0 : 0 ≤ g := by rw [hgd]; exact Real.sqrt_nonneg _
   have hg_le : g ≤ 2 * (P.Efun q : ℝ) * (P.Sskew : ℝ) / s := by
     rw [hgd]
     refine Real.sqrt_le_iff.2 ⟨div_nonneg (by positivity) hs0.le, ?_⟩
     rw [div_pow, ← hqs]
     refine div_le_div_of_nonneg_right ?_ hq0.le
-    nlinarith [mul_nonneg (sq_nonneg (P.Efun q : ℝ)) (sq_nonneg (P.Sskew : ℝ))]
+    linarith only [mul_nonneg (sq_nonneg (P.Efun q : ℝ)) (sq_nonneg (P.Sskew : ℝ))]
   obtain ⟨T, hTd⟩ : ∃ T : ℕ, T = min (P.Efun q) ⌊g⌋₊ := ⟨_, rfl⟩
   have hgfloor : g - 1 < (⌊g⌋₊ : ℝ) := by have := Nat.lt_floor_add_one g; linarith
   have hTK : K / 8 ≤ (T : ℝ) := by
     rw [hTd, Nat.cast_min]
     refine le_min ?_ ?_
     · have : K / 4 ≤ (P.Efun q : ℝ) := by
-        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ K) (sub_nonneg.2 hs1)]
+        have := mul_le_mul_of_nonneg_left hs1 (by linarith : (0 : ℝ) ≤ K)
+        linarith
       linarith
     · linarith
   have hT1 : 1 ≤ T := by
@@ -1322,10 +1332,10 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
       _ = (P.Efun q : ℝ) ^ 2 / 32 := by ring
   have hABlo : (P.Efun q : ℝ) ^ 2 / 32 - P.Efun q ≤ A * B := by
     have := mul_le_mul hAlo.le hBlo.le (by linarith) hA0
-    nlinarith
+    linarith only [this, hErpos]
   -- constants
-  have hpi2 : 9 ≤ π ^ 2 := by nlinarith [Real.pi_gt_three]
-  have hpi3 : π ^ 2 ≤ 10 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
+  have hpi2 : 9 ≤ π ^ 2 := by nlinarith only [Real.pi_gt_three]
+  have hpi3 : π ^ 2 ≤ 10 := by nlinarith only [Real.pi_lt_d2, Real.pi_pos]
   have hc0a : (0.6 : ℝ) ≤ 6 / π ^ 2 := by
     rw [le_div_iff₀ (by positivity)]; linarith
   have hc0b : 6 / π ^ 2 ≤ 1 := by
@@ -1344,10 +1354,10 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   have hshift : |6 / π ^ 2 * (A * B / q) - Y| ≤ (P.Efun q : ℝ) / q := by
     have e1 : 6 / π ^ 2 * (A * B / q) - Y =
         6 / π ^ 2 * (A * B - (P.Efun q : ℝ) ^ 2 / 32) / q := by
-      rw [hYd]; field_simp; ring
+      rw [hYd]; field_simp
     rw [e1, abs_div, abs_of_pos hq0, abs_mul, abs_of_nonneg hc0]
     refine div_le_div_of_nonneg_right ?_ hq0.le
-    have : |A * B - (P.Efun q : ℝ) ^ 2 / 32| ≤ P.Efun q := abs_le.2 ⟨by linarith, by linarith⟩
+    have : |A * B - (P.Efun q : ℝ) ^ 2 / 32| ≤ (P.Efun q : ℝ) := abs_le.2 ⟨by linarith, by linarith⟩
     calc 6 / π ^ 2 * |A * B - (P.Efun q : ℝ) ^ 2 / 32| ≤ 1 * (P.Efun q : ℝ) :=
           mul_le_mul hc0b this (abs_nonneg _) (by norm_num)
       _ = _ := one_mul _
@@ -1368,7 +1378,7 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     have h1 : 5 * ρ * (A + B) ≤ 5 * ρ * (3 * (P.Efun q : ℝ) / 8) :=
       mul_le_mul_of_nonneg_left (by linarith) (by linarith)
     have := mul_le_mul_of_nonneg_right h1 hlE0
-    nlinarith
+    linarith only [this]
   have hTpos : (0 : ℝ) < T := by linarith
   have hAB2 : 2 * (A * B) / T ≤ (P.Efun q : ℝ) ^ 2 / (16 * T) := by
     have : 2 * (A * B) / T ≤ 2 * ((P.Efun q : ℝ) ^ 2 / 32) / T :=
@@ -1396,7 +1406,7 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     field_simp; ring
   have h4 : 0 ≤ exp (-Lambda13 (P.N : ℝ) / 2) * ((P.Efun q : ℝ) ^ 2 / q) := by positivity
   rw [h2]
-  nlinarith [h1, h3, h4]
+  linarith only [h1, h3, h4]
 
 /-- **L3.6(2)**, third claim (primitive count, Möbius inversion; `paper.txt` proof of (2)). -/
 theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
@@ -1570,6 +1580,7 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
     have h7 : (p : ℝ) ≤ y₁ := by exact_mod_cast hpy
     linarith
 
+set_option maxHeartbeats 1000000 in
 open Classical in
 /-- Skewed primes in a dyadic block. -/
 theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ} (ha : 1 ≤ a)
@@ -1670,7 +1681,9 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
       have : (1 : ℝ) * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) ≤
           (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) :=
         mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
-      linarith [hnsq]
+      have hwn2 : (P.Sskew : ℝ) ^ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) < p := by
+        rw [← hnsq]; exact hwn
+      linarith
     have hsum : |(w.1 : ℝ)| + |(w.2 : ℝ)| ≤ P.N := by
       by_contra h
       push_neg at h
@@ -1678,7 +1691,8 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
         pow_lt_pow_left₀ h (by linarith) (by norm_num)
       have h3 : (|(w.1 : ℝ)| + |(w.2 : ℝ)|) ^ 2 ≤ 2 * ((w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2) := by
         nlinarith [sq_nonneg (|(w.1 : ℝ)| - |(w.2 : ℝ)|), sq_abs (w.1 : ℝ), sq_abs (w.2 : ℝ)]
-      nlinarith [hnsqN, hN4]
+      have h4 := mul_le_mul_of_nonneg_left hN4 (by positivity : (0 : ℝ) ≤ P.N)
+      linarith [hnsqN, h4, h2, h3]
     have hDle : ((w.1 * b - a * w.2).natAbs : ℝ) ≤ (P.N : ℝ) ^ 2 := by
       have e0 : (((w.1 * b - a * w.2).natAbs : ℕ) : ℝ) = |((w.1 * b - a * w.2 : ℤ) : ℝ)| := by
         rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
@@ -1699,7 +1713,10 @@ theorem skew_block_card {P : Params} (hP : P.Spec) (hL : LargeN P.N) {a b : ℤ}
         _ = (P.N : ℝ) * (|(w.1 : ℝ)| + |(w.2 : ℝ)|) := by ring
         _ ≤ (P.N : ℝ) * P.N := mul_le_mul_of_nonneg_left hsum (by linarith)
         _ = (P.N : ℝ) ^ 2 := by ring
-    have hDle' : (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2 := by exact_mod_cast hDle
+    have hDle' : (w.1 * b - a * w.2).natAbs ≤ P.N ^ 2 := by
+      have h' : (((w.1 * b - a * w.2).natAbs : ℕ) : ℝ) ≤ ((P.N ^ 2 : ℕ) : ℝ) := by
+        rw [Nat.cast_pow]; exact hDle
+      exact Nat.cast_le.1 h'
     rw [Finset.mem_biUnion]
     refine ⟨w, ?_, ?_⟩
     · rw [hWd, Finset.mem_filter, Finset.mem_product]
@@ -2016,6 +2033,7 @@ theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
   · positivity
   · exact le_rfl
 
+open Classical in
 /-- **L3.6(3)** bad-child rarity in arithmetic progressions. -/
 theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
@@ -2061,7 +2079,7 @@ theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
   have hA0 : 0 ≤ (3 * ((u' : ℝ) + 1) * log (y₁ : ℝ)) ^ u' :=
     pow_nonneg (mul_nonneg (by positivity) hlogy) _
   have hν := nu_nonneg (z₀ : ℝ) y₁ u₀
-  have hΣ0 : 0 ≤ ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p :=
+  have hS0' : 0 ≤ ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p :=
     Finset.sum_nonneg fun p _ => by positivity
   have hlog3 : (log (P.N : ℝ)) ^ 3 ≤ exp (0.01 * Lambda13 P.N) :=
     calc (log (P.N : ℝ)) ^ 3 ≤ (log (P.N : ℝ) + 1) ^ 3 :=
@@ -2070,7 +2088,7 @@ theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
       _ ≤ _ := hpoly
   have hX : (log (P.N : ℝ)) ^ 3 * ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p ≤ L13 P.N (-0.93) :=
     calc (log (P.N : ℝ)) ^ 3 * ∑ p ∈ P.Pbad a b Yforb y₁, (1 : ℝ) / p
-        ≤ exp (0.01 * Lambda13 P.N) * L13 P.N (-0.94) := mul_le_mul hlog3 hr hΣ0 (exp_pos _).le
+        ≤ exp (0.01 * Lambda13 P.N) * L13 P.N (-0.94) := mul_le_mul hlog3 hr hS0' (exp_pos _).le
       _ = L13 P.N (-0.93) := by
           rw [show exp (0.01 * Lambda13 (P.N : ℝ)) = L13 P.N 0.01 from rfl, L13_mul]; norm_num
   calc (3 * ((u' : ℝ) + 1) * log (y₁ : ℝ)) ^ u' * (log (P.N : ℝ)) ^ 3 *
