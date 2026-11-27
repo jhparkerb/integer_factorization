@@ -278,16 +278,139 @@ theorem mellin_psiFun (φ : ℝ → ℝ) (σ a b t : ℝ) :
       Real.exp_zero, one_smul]
   rw [mellin_eq_fourier, h3, h2]
 
+theorem GoodBump.integrable (hφ : GoodBump φ) : Integrable φ :=
+  hφ.1.continuous.integrable_of_hasCompactSupport (HasCompactSupport.intro isCompact_Icc
+    fun x hx => hφ.2.2.1 x fun h => hx (Ioo_subset_Icc_self h))
+
+theorem rho_integrable (hφ : GoodBump φ) {σ : ℝ} (hσ : 0 < σ) (c : ℝ) :
+    Integrable (fun v => ((φ ((v - c) / σ) / σ : ℝ) : ℂ)) :=
+  (((hφ.integrable.comp_div hσ.ne').comp_sub_right c).div_const σ).ofReal
+
+/-- `ρ_{σ,c}(v) = σ⁻¹ φ((v - c)/σ)` has `𝓕 ρ_{σ,c}(w) = e^{-2πicw} 𝓕φ(σw)`. -/
+theorem fourier_rho (φ : ℝ → ℝ) {σ : ℝ} (hσ : 0 < σ) (c w : ℝ) :
+    𝓕 (fun v => ((φ ((v - c) / σ) / σ : ℝ) : ℂ)) w =
+      Complex.exp (↑(-2 * π * c * w) * Complex.I) * 𝓕 (fun x => (φ x : ℂ)) (σ * w) := by
+  have key : ∀ F : ℝ → ℂ, ∫ v, F v = σ • ∫ y, F (c + σ * y) := fun F => by
+    have := Measure.integral_comp_mul_left (fun v => F (c + v)) σ
+    rw [← integral_add_left_eq_self F c, this, abs_inv, abs_of_pos hσ, smul_inv_smul₀ hσ.ne']
+  have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hσ.ne'
+  have hpt : ∀ y : ℝ, σ • (Complex.exp (↑(-2 * π * (c + σ * y) * w) * Complex.I) •
+      ((φ ((c + σ * y - c) / σ) / σ : ℝ) : ℂ)) = Complex.exp (↑(-2 * π * c * w) * Complex.I) *
+        (Complex.exp (↑(-2 * π * y * (σ * w)) * Complex.I) • (φ y : ℂ)) := by
+    intro y
+    have hy : (c + σ * y - c) / σ = y := by field_simp; ring
+    have he : Complex.exp (↑(-2 * π * (c + σ * y) * w) * Complex.I) =
+        Complex.exp (↑(-2 * π * c * w) * Complex.I) *
+          Complex.exp (↑(-2 * π * y * (σ * w)) * Complex.I) := by
+      rw [← Complex.exp_add]; congr 1; push_cast; ring
+    rw [hy, he, smul_eq_mul, smul_eq_mul, Complex.real_smul, Complex.ofReal_div]
+    calc (σ : ℂ) * (Complex.exp (↑(-2 * π * c * w) * Complex.I) *
+          Complex.exp (↑(-2 * π * y * (σ * w)) * Complex.I) * ((φ y : ℂ) / σ))
+        = Complex.exp (↑(-2 * π * c * w) * Complex.I) *
+          (Complex.exp (↑(-2 * π * y * (σ * w)) * Complex.I) * (φ y : ℂ)) * ((σ : ℂ) / σ) := by
+          ring
+      _ = _ := by rw [div_self hσc, mul_one]
+  rw [fourier_real_eq_integral_exp_smul, fourier_real_eq_integral_exp_smul, key,
+    ← integral_smul, ← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ hpt)
+
+theorem Gfun_hasDerivAt (hφ : GoodBump φ) {σ : ℝ} (hσ : 0 < σ) (a b v : ℝ) :
+    HasDerivAt (Gfun φ σ a b) (φ ((v - a) / σ) / σ - φ ((v - b) / σ) / σ) v := by
+  have h : ∀ c, HasDerivAt (fun v => cdf φ ((v - c) / σ)) (φ ((v - c) / σ) / σ) v := by
+    intro c
+    have h1 := (cdf_hasDerivAt hφ ((v - c) / σ)).comp v
+      (((hasDerivAt_id v).sub_const c).div_const σ)
+    simp only [Function.comp_def, id] at h1
+    convert h1 using 1; field_simp
+  exact (h a).sub (h b)
+
+/-- `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)` (paper.txt:1041). -/
+theorem fourier_Gfun_eq (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
+    (2 * π * Complex.I * w) * 𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w =
+      (Complex.exp (↑(-2 * π * a * w) * Complex.I) -
+        Complex.exp (↑(-2 * π * b * w) * Complex.I)) * 𝓕 (fun x => (φ x : ℂ)) (σ * w) := by
+  have hd : ∀ v, HasDerivAt (fun v => (Gfun φ σ a b v : ℂ))
+      ((φ ((v - a) / σ) / σ - φ ((v - b) / σ) / σ : ℝ) : ℂ) v :=
+    fun v => (Gfun_hasDerivAt hφ hσ a b v).ofReal_comp
+  have hderiv : deriv (fun v => (Gfun φ σ a b v : ℂ)) = fun v =>
+      ((φ ((v - a) / σ) / σ : ℝ) : ℂ) - ((φ ((v - b) / σ) / σ : ℝ) : ℂ) := by
+    funext v; rw [(hd v).deriv]; push_cast; ring
+  have hdi : Integrable (deriv (fun v => (Gfun φ σ a b v : ℂ))) := by
+    rw [hderiv]; exact (rho_integrable hφ hσ a).sub (rho_integrable hφ hσ b)
+  have hF := congrFun (Real.fourier_deriv (Gfun_integrable hφ hσ hab)
+    (fun v => (hd v).differentiableAt) hdi) w
+  rw [hderiv] at hF
+  have hsub : 𝓕 (fun v => ((φ ((v - a) / σ) / σ : ℝ) : ℂ) - ((φ ((v - b) / σ) / σ : ℝ) : ℂ)) w =
+      𝓕 (fun v => ((φ ((v - a) / σ) / σ : ℝ) : ℂ)) w -
+        𝓕 (fun v => ((φ ((v - b) / σ) / σ : ℝ) : ℂ)) w := by
+    simp only [Real.fourier_eq, smul_sub]
+    exact integral_sub ((Real.fourierIntegral_convergent_iff w).2 (rho_integrable hφ hσ a))
+      ((Real.fourierIntegral_convergent_iff w).2 (rho_integrable hφ hσ b))
+  rw [← smul_eq_mul, ← hF, hsub, fourier_rho φ hσ, fourier_rho φ hσ, sub_mul]
+
+theorem norm_cexp_sub_le (a b w : ℝ) :
+    ‖Complex.exp (↑(-2 * π * a * w) * Complex.I) - Complex.exp (↑(-2 * π * b * w) * Complex.I)‖
+      ≤ 2 * π * |w| * |b - a| := by
+  have he : Complex.exp (↑(-2 * π * a * w) * Complex.I) =
+      Complex.exp (↑(-2 * π * b * w) * Complex.I) *
+        Complex.exp (Complex.I * ↑(2 * π * (b - a) * w)) := by
+    rw [← Complex.exp_add]; congr 1; push_cast; ring
+  rw [he, ← mul_sub_one, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+  refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans_eq ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
+    abs_of_pos pi_pos]
+  ring
+
+theorem norm_cexp_sub_le_two (a b w : ℝ) :
+    ‖Complex.exp (↑(-2 * π * a * w) * Complex.I) - Complex.exp (↑(-2 * π * b * w) * Complex.I)‖
+      ≤ 2 := by
+  refine (norm_sub_le _ _).trans ?_
+  rw [Complex.norm_exp_ofReal_mul_I, Complex.norm_exp_ofReal_mul_I]; norm_num
+
+theorem norm_two_pi_I_mul (w : ℝ) : ‖2 * π * Complex.I * (w : ℂ)‖ = 2 * π * |w| := by
+  simp only [norm_mul, Complex.norm_I, Complex.norm_real, Complex.norm_ofNat, Real.norm_eq_abs,
+    abs_of_pos pi_pos, mul_one]
+
 /-- `|𝓕 G(w)| ≤ |I| |φ̂(σ w)|`: from `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)`
 (paper.txt:1041–1044). -/
 theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (w : ℝ) :
     ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ := by
-  sorry
+  have hcont : ∀ {f : ℝ → ℂ}, Integrable f → Continuous (𝓕 f) := fun hf =>
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hf
+  have key : ∀ w : ℝ, w ≠ 0 → ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤
+      (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ := by
+    intro w hw
+    have h := congrArg norm (fourier_Gfun_eq hφ hσ hab w)
+    rw [norm_mul, norm_two_pi_I_mul, norm_mul] at h
+    have hE := norm_cexp_sub_le a b w
+    rw [abs_of_nonneg (by linarith : 0 ≤ b - a)] at hE
+    have hpos : 0 < 2 * π * |w| := by have := abs_pos.2 hw; positivity
+    refine le_of_mul_le_mul_left ?_ hpos
+    rw [h]
+    calc _ ≤ 2 * π * |w| * (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ :=
+          mul_le_mul_of_nonneg_right hE (norm_nonneg _)
+      _ = _ := by ring
+  have hc1 : Continuous (fun w => ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖) :=
+    (hcont (Gfun_integrable hφ hσ hab)).norm
+  have hc2 : Continuous (fun w => (b - a) * ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖) :=
+    continuous_const.mul ((hcont hφ.integrable.ofReal).comp
+      (continuous_const.mul continuous_id)).norm
+  have hcl := (isClosed_le hc1 hc2).closure_subset_iff.2 (fun w (hw : w ∈ ({0}ᶜ : Set ℝ)) =>
+    key w hw)
+  rw [(dense_compl_singleton (0 : ℝ)).closure_eq] at hcl
+  exact hcl (mem_univ w)
 
 /-- `|𝓕 G(w)| ≤ |φ̂(σ w)| / (π |w|)` (the `2/|t|` bound of paper.txt:1042). -/
-theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) {w : ℝ} (hw : w ≠ 0) :
+theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {w : ℝ}
+    (hw : w ≠ 0) :
     ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ / (π * |w|) := by
-  sorry
+  have h := congrArg norm (fourier_Gfun_eq hφ hσ hab w)
+  rw [norm_mul, norm_two_pi_I_mul, norm_mul] at h
+  have hE := norm_cexp_sub_le_two a b w
+  have hpos : 0 < π * |w| := by have := abs_pos.2 hw; positivity
+  rw [le_div_iff₀ hpos]
+  nlinarith [norm_nonneg (𝓕 (fun x => (φ x : ℂ)) (σ * w))]
 
 theorem GoodBump.norm_fourier_le_one (hφ : GoodBump φ) (w : ℝ) :
     ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 1 := by
@@ -323,7 +446,7 @@ theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab
       2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
   rw [mellin_psiFun]
   have hw : t / (2 * π) ≠ 0 := div_ne_zero ht (by positivity)
-  have h := fourier_Gfun_le' hφ (a := -b) (b := -a) hσ hw
+  have h := fourier_Gfun_le' hφ hσ (neg_le_neg hab) hw
   have hpi : π * |t / (2 * π)| = |t| / 2 := by
     rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]; field_simp
   rw [hpi] at h
