@@ -905,6 +905,77 @@ theorem skew_numerics (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : q ∈ P.ha
   have : P.Q0 * P.nG ≤ P.G := by exact_mod_cast hreal
   omega
 
+/-- `Q₀³ ≤ ⌊(G+1)/M_G⌋`: the blocks are long enough for the moduli `q₀p²` of the pruning step. -/
+theorem Q0_cube_le (hP : P.Spec) (hL : LargeN P.N) : P.Q0 ^ 3 ≤ (P.G + 1) / P.nG := by
+  obtain ⟨hQ160, hQlo, hQhi⟩ := Q0_facts hP hL
+  obtain ⟨hGlo, -, hG0⟩ := G_log hP hL
+  obtain ⟨e1, e2⟩ := hL.scales
+  have hU := hL.U
+  have hlam := hL.lam
+  have hΛ13 : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hlam
+  have hΛ : 10 ^ 10 ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have hΛ13_23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  have hQ0pos : (0 : ℝ) < P.Q0 := by linarith
+  rw [Nat.le_div_iff_mul_le P.nG_pos]
+  set t := log (log (P.N : ℝ)) with ht
+  have hlam2 := hL.lamloglog
+  have hnG : (P.nG : ℝ) ≤ exp (30 * t ^ 2 + 1) := by
+    unfold nG MG
+    have h1 := Nat.ceil_lt_add_one (exp_pos (30 * log (log (P.N : ℝ)) ^ 2)).le
+    have h2 : (1 : ℝ) ≤ exp (30 * log (log (P.N : ℝ)) ^ 2) := one_le_exp (by positivity)
+    have h3 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    rw [exp_add]
+    nlinarith [exp_pos (30 * log (log (P.N : ℝ)) ^ 2)]
+  have hG : exp (3 * Lambda23 (P.N : ℝ) - 5) ≤ P.G := by
+    calc exp (3 * Lambda23 (P.N : ℝ) - 5) ≤ exp (log (P.G : ℝ)) := exp_le_exp.2 hGlo
+      _ = P.G := exp_log hG0
+  have ht1 : 30 * t ^ 2 + 1 ≤ Lambda23 (P.N : ℝ) := by
+    have hl := hL.loglog
+    have : 30 * t ^ 2 + 1 ≤ 30 * (t + 1) ^ 2 := by nlinarith [sq_nonneg t, sq_nonneg (t + 1)]
+    have h5 : 30 * (t + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := by nlinarith [sq_nonneg (t + 1)]
+    linarith
+  have hQexp : (P.Q0 : ℝ) ≤ exp ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) := by
+    calc (P.Q0 : ℝ) = exp (log (P.Q0 : ℝ)) := (exp_log hQ0pos).symm
+      _ ≤ _ := exp_le_exp.2 hQhi
+  have hQ3 : (P.Q0 : ℝ) ^ 3 ≤ exp (3 * ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ))) := by
+    calc (P.Q0 : ℝ) ^ 3 ≤ exp ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) ^ 3 :=
+          pow_le_pow_left₀ hQ0pos.le hQexp 3
+      _ = exp (3 * ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ))) := by
+          rw [← exp_nat_mul]; norm_num
+  have hreal : (P.Q0 : ℝ) ^ 3 * P.nG ≤ P.G := by
+    calc (P.Q0 : ℝ) ^ 3 * P.nG ≤ exp (3 * ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ))) *
+          exp (30 * t ^ 2 + 1) :=
+          mul_le_mul hQ3 hnG (Nat.cast_nonneg _) (exp_pos _).le
+      _ = exp (3 * ((1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ)) + (30 * t ^ 2 + 1)) :=
+          (exp_add _ _).symm
+      _ ≤ exp (3 * Lambda23 (P.N : ℝ) - 5) := exp_le_exp.2 (by linarith)
+      _ ≤ P.G := hG
+  have : P.Q0 ^ 3 * P.nG ≤ P.G := by exact_mod_cast hreal
+  exact this.trans (Nat.le_succ _)
+
+/-- For `(a, b) ∈ B*_{q₀}`: `B^{0.99} ≤ ȳ_{a,b} ≤ Q₀` (`TunedGood` of the rational case at any
+point of the sub-block). -/
+theorem tbar_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) :
+    (P.B : ℝ) ^ (0.99 : ℝ) ≤ ((P.tbar q s w).2 : ℝ) ∧ (P.tbar q s w).2 ≤ P.Q0 := by
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  obtain ⟨-, -, hqD⟩ := skew_numerics hP hL hq'
+  simp only [admPrimes, halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  have hD : 0 < (P.G + 1) / P.nG := lt_of_lt_of_le hqp.pos hqD
+  obtain ⟨g0, hg0m⟩ := Finset.card_pos.1 (lt_of_lt_of_le hD (block_card_ge hs1))
+  obtain ⟨g1, hg1m⟩ := Finset.card_pos.1 (lt_of_lt_of_le hD (block_card_ge hs2))
+  have hgs : (g0, g1) ∈ P.subBlock s := Finset.mem_product.2 ⟨hg0m, hg1m⟩
+  obtain ⟨hg0, hg0'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg0m).1
+  obtain ⟨hg1, hg1'⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hg1m).1
+  have hw' := Finset.mem_filter.1 hw
+  have e := (hw'.2.2.2.2 (g0, g1) hgs).symm
+  have hT := rat_case hP hL hqtop hq2 hw'.1 hg0 hg0' hg1 hg1'
+  rw [e]
+  obtain ⟨-, -, -, -, h5, h6, -, -, -⟩ := hT
+  exact ⟨h5, h6⟩
 
 end Params
 
@@ -1087,6 +1158,177 @@ theorem mu_lower_E (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   rw [h4]
   exact h3.trans h2
 
+theorem dvd_of_isCoprime_mul {M a n : ℤ} (h : IsCoprime M a) (hd : M ∣ a * n) : M ∣ n := by
+  obtain ⟨u, v, huv⟩ := h
+  have e : n = M * (u * n) + v * (a * n) := by linear_combination (-n) * huv
+  have h2 : M ∣ M * (u * n) + v * (a * n) :=
+    dvd_add (dvd_mul_right _ _) (dvd_mul_of_dvd_right hd v)
+  rwa [← e] at h2
+
+/-- A subset of a set of diameter `≤ D` whose elements are pairwise congruent mod `M` has at
+most `D/M + 1` elements. -/
+theorem card_le_of_dvd {A F : Finset ℕ} {D M : ℕ} (hM : 0 < M)
+    (hD : ∀ x ∈ A, ∀ y ∈ A, y ≤ x → x - y ≤ D) (hF : F ⊆ A)
+    (hdiv : ∀ x ∈ F, ∀ y ∈ F, (M : ℤ) ∣ (x : ℤ) - y) : F.card ≤ D / M + 1 := by
+  classical
+  rcases F.eq_empty_or_nonempty with h | ⟨x0, hx0⟩
+  · rw [h]; simp
+  have key := Params.card_class_le hM hD (x0 : ZMod M)
+  refine le_trans (Finset.card_le_card ?_) key
+  intro x hx
+  refine Finset.mem_filter.2 ⟨hF hx, ?_⟩
+  have h1 := hdiv x hx x0 hx0
+  have h2 : (((x : ℤ) - x0 : ℤ) : ZMod M) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ M).2 h1
+  push_cast at h2
+  exact sub_eq_zero.1 h2
+
+theorem nat_div_add_one_le {D m : ℕ} (hm : 0 < m) (h : m ≤ D) :
+    (((D / m + 1 : ℕ)) : ℝ) ≤ 2 * (D : ℝ) / m := by
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hm
+  have h1 : ((D / m : ℕ) : ℝ) ≤ (D : ℝ) / m := Nat.cast_div_le
+  have h3 : (m : ℝ) ≤ D := by exact_mod_cast h
+  push_cast
+  rw [le_div_iff₀ hmr]
+  have hmne : (m : ℝ) ≠ 0 := hmr.ne'
+  have e : (D : ℝ) / m * m = D := by field_simp
+  have h4 : ((D / m : ℕ) : ℝ) * m ≤ D := by
+    calc _ ≤ (D : ℝ) / m * m := mul_le_mul_of_nonneg_right h1 hmr.le
+      _ = D := e
+  nlinarith
+
+theorem fiber_card_le {B : Finset ℕ} {D M : ℕ} (hM : 0 < M)
+    (hB : ∀ x ∈ B, ∀ y ∈ B, y ≤ x → x - y ≤ D) {a b : ℤ} (hc : IsCoprime (M : ℤ) a) (x : ℕ) :
+    (B.filter fun y : ℕ => (M : ℤ) ∣ a * y - b * x).card ≤ D / M + 1 := by
+  classical
+  refine card_le_of_dvd hM hB (Finset.filter_subset _ _) ?_
+  intro y hy y' hy'
+  have h1 := (Finset.mem_filter.1 hy).2
+  have h2 := (Finset.mem_filter.1 hy').2
+  have h3 : (M : ℤ) ∣ a * ((y : ℤ) - y') := by
+    have := dvd_sub h1 h2
+    have e : a * (y : ℤ) - b * x - (a * y' - b * x) = a * ((y : ℤ) - y') := by ring
+    rwa [e] at this
+  exact dvd_of_isCoprime_mul hc h3
+
+/-- Pure counting for the pruning step: the pairs `(g₀, g₁) ∈ A × B` (blocks of diameter `≤ D`)
+with `q p² ∣ a g₁ − b g₀` number at most `21 |A||B|/(q p)` if `p ∣ a` and `21 |A||B|/(q p²)`
+otherwise. -/
+theorem prune_count {A B : Finset ℕ} {D q p : ℕ} (hq : q.Prime) (hp : p.Prime) {a b : ℤ}
+    (hA : ∀ x ∈ A, ∀ y ∈ A, y ≤ x → x - y ≤ D) (hB : ∀ x ∈ B, ∀ y ∈ B, y ≤ x → x - y ≤ D)
+    (hDA : D ≤ A.card) (hDB : D ≤ B.card) (hqa : ¬ (q : ℤ) ∣ a)
+    (hab : ¬ (p : ℤ) ∣ a ∨ ¬ (p : ℤ) ∣ b) (hD : q * p ^ 2 ≤ D) :
+    (((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card : ℝ) ≤
+      (A.card : ℝ) * B.card *
+        (21 / (q : ℝ) * (if (p : ℤ) ∣ a then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) := by
+  classical
+  have hq0 : 0 < q := hq.pos
+  have hp0 : 0 < p := hp.pos
+  have hqz : Prime (q : ℤ) := Nat.prime_iff_prime_int.1 hq
+  have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.1 hp
+  have hcq : IsCoprime (q : ℤ) a := (Irreducible.coprime_iff_not_dvd hqz.irreducible).2 hqa
+  have hqr : (0 : ℝ) < q := by exact_mod_cast hq0
+  have hpr : (0 : ℝ) < p := by exact_mod_cast hp0
+  have hpD : p ≤ D := le_trans (le_trans (Nat.le_self_pow (n := 2) (by norm_num) p)
+    (Nat.le_mul_of_pos_left _ hq0)) hD
+  have hqD : q ≤ D := le_trans (Nat.le_mul_of_pos_right _ (pow_pos hp0 2)) hD
+  have hDr : (D : ℝ) ≤ A.card := by exact_mod_cast hDA
+  have hDr' : (D : ℝ) ≤ B.card := by exact_mod_cast hDB
+  have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg _
+  by_cases hpa : (p : ℤ) ∣ a
+  · rw [if_pos hpa]
+    have hpb : ¬ (p : ℤ) ∣ b := hab.resolve_left (not_not.2 hpa)
+    set A' := A.filter fun x => p ∣ x with hA'
+    have hsub : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q) ⊆
+        (A' ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 := by
+      intro g hg
+      obtain ⟨hgm, hq1, hp2⟩ := Finset.mem_filter.1 hg
+      have hn : (q : ℤ) * ((a * g.2 - b * g.1) / q) = a * g.2 - b * g.1 :=
+        Int.mul_ediv_cancel' hq1
+      have hp1 : (p : ℤ) ∣ a * g.2 - b * g.1 := by
+        have := Dvd.dvd.mul_left ((dvd_pow_self (p : ℤ) two_ne_zero).trans hp2) (q : ℤ)
+        rwa [hn] at this
+      have hbg : (p : ℤ) ∣ b * g.1 := by
+        have h0 : (p : ℤ) ∣ a * g.2 := Dvd.dvd.mul_right hpa _
+        have h := dvd_sub h0 hp1
+        have e : a * g.2 - (a * g.2 - b * g.1) = b * g.1 := by ring
+        rwa [e] at h
+      have hg1 : (p : ℤ) ∣ (g.1 : ℤ) := (hpz.dvd_or_dvd hbg).resolve_left hpb
+      have hgm' := Finset.mem_product.1 hgm
+      exact Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨Finset.mem_filter.2
+        ⟨hgm'.1, Int.natCast_dvd_natCast.1 hg1⟩, hgm'.2⟩, hq1⟩
+    have hcard1 : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card ≤ A'.card * (D / q + 1) :=
+      (Finset.card_le_card hsub).trans (Params.card_filter_prod_fst_le A' B
+        (fun x y => (q : ℤ) ∣ a * y - b * x) (D / q + 1)
+        (fun x _ => fiber_card_le (b := b) hq0 hB hcq x))
+    have hA'card : A'.card ≤ D / p + 1 :=
+      card_le_of_dvd hp0 hA (Finset.filter_subset _ _) fun x hx y hy =>
+        dvd_sub (Int.natCast_dvd_natCast.2 (Finset.mem_filter.1 hx).2)
+          (Int.natCast_dvd_natCast.2 (Finset.mem_filter.1 hy).2)
+    have h1 : (A'.card : ℝ) ≤ 2 * D / p :=
+      le_trans (by exact_mod_cast hA'card) (nat_div_add_one_le hp0 hpD)
+    have h2 : (((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card : ℝ) ≤
+        (A'.card : ℝ) * ((D / q + 1 : ℕ) : ℝ) := by exact_mod_cast hcard1
+    have h3 := nat_div_add_one_le hq0 hqD
+    have hDD : (D : ℝ) * D ≤ (A.card : ℝ) * B.card := mul_le_mul hDr hDr' hD0 (Nat.cast_nonneg _)
+    have hk : (0 : ℝ) ≤ 1 / ((q : ℝ) * p) := (one_div_pos.2 (mul_pos hqr hpr)).le
+    calc _ ≤ (A'.card : ℝ) * ((D / q + 1 : ℕ) : ℝ) := h2
+      _ ≤ (2 * D / p) * (2 * D / q) :=
+          mul_le_mul h1 h3 (Nat.cast_nonneg _) (by positivity)
+      _ = 4 * ((D : ℝ) * D) * (1 / ((q : ℝ) * p)) := by ring
+      _ ≤ 21 * ((A.card : ℝ) * B.card) * (1 / ((q : ℝ) * p)) :=
+          mul_le_mul_of_nonneg_right (by nlinarith) hk
+      _ = (A.card : ℝ) * B.card * (21 / (q : ℝ) * (1 / (p : ℝ))) := by ring
+  · rw [if_neg hpa]
+    have hM0 : 0 < q * p ^ 2 := Nat.mul_pos hq0 (pow_pos hp0 2)
+    have hMc : (((q * p ^ 2 : ℕ)) : ℤ) = (q : ℤ) * (p : ℤ) ^ 2 := by push_cast; ring
+    have hcM : IsCoprime (((q * p ^ 2 : ℕ)) : ℤ) a := by
+      have h1 : IsCoprime (p : ℤ) a := (Irreducible.coprime_iff_not_dvd hpz.irreducible).2 hpa
+      rw [hMc]
+      exact hcq.mul_left h1.pow_left
+    have hsub : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q) ⊆
+        (A ×ˢ B).filter fun g : ℕ × ℕ => (((q * p ^ 2 : ℕ)) : ℤ) ∣ a * g.2 - b * g.1 := by
+      intro g hg
+      obtain ⟨hgm, hq1, hp2⟩ := Finset.mem_filter.1 hg
+      have hn : (q : ℤ) * ((a * g.2 - b * g.1) / q) = a * g.2 - b * g.1 :=
+        Int.mul_ediv_cancel' hq1
+      refine Finset.mem_filter.2 ⟨hgm, ?_⟩
+      have := mul_dvd_mul_left (q : ℤ) hp2
+      rw [hn] at this
+      rw [hMc]
+      exact this
+    have hcard1 : ((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card ≤ A.card * (D / (q * p ^ 2) + 1) :=
+      (Finset.card_le_card hsub).trans (Params.card_filter_prod_fst_le A B
+        (fun x y => (((q * p ^ 2 : ℕ)) : ℤ) ∣ a * y - b * x) (D / (q * p ^ 2) + 1)
+        (fun x _ => fiber_card_le (b := b) hM0 hB hcM x))
+    have h3 := nat_div_add_one_le hM0 hD
+    rw [Nat.cast_mul, Nat.cast_pow] at h3
+    have h2 : (((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card : ℝ) ≤
+        (A.card : ℝ) * ((D / (q * p ^ 2) + 1 : ℕ) : ℝ) := by exact_mod_cast hcard1
+    have hMr : (0 : ℝ) < (q : ℝ) * (p : ℝ) ^ 2 := mul_pos hqr (pow_pos hpr 2)
+    have h4 : (2 * (D : ℝ)) / ((q : ℝ) * (p : ℝ) ^ 2) ≤
+        (B.card : ℝ) * (21 / (q : ℝ) * (1 / (p : ℝ) ^ 2)) := by
+      calc (2 * (D : ℝ)) / ((q : ℝ) * (p : ℝ) ^ 2)
+          ≤ (2 * (B.card : ℝ)) / ((q : ℝ) * (p : ℝ) ^ 2) :=
+            div_le_div_of_nonneg_right (by linarith) hMr.le
+        _ = (B.card : ℝ) * (2 / (q : ℝ) * (1 / (p : ℝ) ^ 2)) := by ring
+        _ ≤ (B.card : ℝ) * (21 / (q : ℝ) * (1 / (p : ℝ) ^ 2)) :=
+            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+              (div_le_div_of_nonneg_right (by norm_num) hqr.le) (by positivity))
+              (Nat.cast_nonneg _)
+    calc _ ≤ (A.card : ℝ) * ((D / (q * p ^ 2) + 1 : ℕ) : ℝ) := h2
+      _ ≤ (A.card : ℝ) * ((2 * (D : ℝ)) / ((q : ℝ) * (p : ℝ) ^ 2)) :=
+          mul_le_mul_of_nonneg_left h3 (Nat.cast_nonneg _)
+      _ ≤ (A.card : ℝ) * ((B.card : ℝ) * (21 / (q : ℝ) * (1 / (p : ℝ) ^ 2))) :=
+          mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg _)
+      _ = _ := by ring
+
 open Classical in
 /-- **L4.3 sub-step (pruning, one pair and one prime)** (`paper.txt:2782–2784`): for
 `(a, b) ∈ B*_{q₀}` and `p ∈ P(ȳ_{a,b})`, the probability over `I` that `q₀ ∣ ag₁ − bg₀` and
@@ -1098,7 +1340,81 @@ theorem prune_step_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     ∀ w ∈ P.Bstar q s, ∀ p ∈ dyadicPrimes (P.tbar q s w).2,
       ∑ g ∈ P.subBlock s, P.pruneInd q s w p g ≤
         (P.subBlock s).card * (21 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN] with N hL P hPN hP q s hs w hw p hpP
+  subst hPN
+  obtain ⟨hy, hyQ⟩ := Params.tbar_range hP hL hs hw
+  obtain ⟨-, hadm, hs1, hs2⟩ := hs
+  have hq' : q ∈ P.halfPrimes := (Finset.mem_filter.1 hadm).1
+  have hQ3 := Params.Q0_cube_le hP hL
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hqtop hq2
+  have hpp : p.Prime := (Weight.mem_primes.1 hpP).1
+  have hpy : p ≤ (P.tbar q s w).2 := (Weight.mem_primes.1 hpP).2.2
+  have hpQ : p ≤ P.Q0 := hpy.trans hyQ
+  have hDpq : q * p ^ 2 ≤ (P.G + 1) / P.nG :=
+    calc q * p ^ 2 ≤ P.Q0 * P.Q0 ^ 2 := Nat.mul_le_mul hq2 (Nat.pow_le_pow_left hpQ 2)
+      _ = P.Q0 ^ 3 := by ring
+      _ ≤ _ := hQ3
+  -- `0 < a < q₀`, so `q₀ ∤ a`
+  have hw' := Finset.mem_filter.1 hw
+  obtain ⟨hb1, hb2, -, -⟩ := Params.box_facts hw'.1
+  obtain ⟨-, -, hE0⟩ := Params.E_log hP hL hBq hq2
+  have hEq := Params.E_le hP hL hBq hq2
+  have hlam := hL.lam
+  have hL1 : (1 : ℝ) < L13 P.N 6.9 := by
+    unfold L13
+    have := add_one_le_exp (6.9 * Lambda13 (P.N : ℝ))
+    linarith
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hwq : (w.1 : ℝ) < q := by
+    rw [le_div_iff₀ (by linarith)] at hEq
+    have := mul_lt_mul_of_pos_left hL1 hEpos
+    linarith
+  have hw1pos : 0 < w.1 := by
+    have : (0 : ℝ) < w.1 := by linarith
+    exact_mod_cast this
+  have hwq' : w.1 < (q : ℤ) := by exact_mod_cast hwq
+  have hqa : ¬ (q : ℤ) ∣ w.1 := fun h => absurd (Int.le_of_dvd hw1pos h) (not_le.2 hwq')
+  -- primitivity
+  have hab : ¬ (p : ℤ) ∣ w.1 ∨ ¬ (p : ℤ) ∣ w.2 := by
+    by_contra h
+    push Not at h
+    obtain ⟨h1, h2⟩ := h
+    have h3 := Int.dvd_gcd h1 h2
+    rw [hw'.2.1] at h3
+    exact hpp.one_lt.ne' (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 h3))
+  have hcount := prune_count (A := P.block s.1) (B := P.block s.2) (D := (P.G + 1) / P.nG)
+    (q := q) (p := p) hqp hpp (a := w.1) (b := w.2)
+    (fun x hx y hy hxy => Params.block_diam hx hy hxy)
+    (fun x hx y hy hxy => Params.block_diam hx hy hxy)
+    (Params.block_card_ge hs1) (Params.block_card_ge hs2) hqa hab hDpq
+  have hsum : ∑ g ∈ P.subBlock s, P.pruneInd q s w p g ≤
+      ((((P.block s.1 ×ˢ P.block s.2).filter fun g : ℕ × ℕ => (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 ∧
+        (p : ℤ) ^ 2 ∣ (w.1 * g.2 - w.2 * g.1) / q).card : ℕ) : ℝ) := by
+    unfold Params.subBlock
+    rw [← Finset.sum_boole]
+    refine Finset.sum_le_sum fun g _ => ?_
+    unfold Params.pruneInd
+    by_cases h : P.Yab q s w g ≠ 0 ∧ (p : ℤ) ^ 2 ∣ Params.zab g.1 g.2 q w
+    · rw [if_pos h]
+      have hY := h.1
+      unfold Params.Yab at hY
+      by_cases hc : ¬ q ∣ g.1 * g.2 ∧ (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1
+      · have hcond : (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1 ∧
+            (p : ℤ) ^ 2 ∣ (w.1 * g.2 - w.2 * g.1) / q := ⟨hc.2, h.2⟩
+        exact (if_pos hcond).symm.le
+      · rw [if_neg hc] at hY
+        exact absurd rfl hY
+    · rw [if_neg h]
+      split_ifs <;> norm_num
+  have hI : ((P.subBlock s).card : ℝ) = (P.block s.1).card * (P.block s.2).card := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  rw [hI]
+  exact hsum.trans hcount
 
 theorem card_dyadicPrimes_le (y : ℕ) : (dyadicPrimes y).card ≤ y := by
   unfold dyadicPrimes dyadicInts
