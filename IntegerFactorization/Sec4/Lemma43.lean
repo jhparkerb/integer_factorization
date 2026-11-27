@@ -1441,7 +1441,8 @@ theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
       rw [hY]
       exact div_pos (mul_pos (div_pos (by norm_num) (by positivity)) (pow_pos hEpos 2))
         (mul_pos (by norm_num) hq0)
-    have h' := (abs_le.1 h).1
+    have h' : -(C * L13 (P.N : ℝ) (-1 / 2)) ≤ ((P.latBoxPrim q r).card : ℝ) / Y - 1 :=
+      (abs_le.1 h).1
     have hdiv : 1 - 1 / 100 ≤ ((P.latBoxPrim q r).card : ℝ) / Y := by linarith
     rw [le_div_iff₀ hYpos] at hdiv
     linarith
