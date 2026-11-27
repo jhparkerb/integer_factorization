@@ -269,6 +269,122 @@ theorem bins_diag_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
       Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
     linarith
 
+namespace Params
+
+variable (P : Params)
+
+/-- `u_cap ≤ 5 ln N` (`u_cap = ⌈4Υ⌉`, `Υ ≤ ln N`). -/
+theorem ucap_le_log {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    (P.ucap : ℝ) ≤ 5 * log (P.N : ℝ) := by
+  have hUle : Ups (P.N : ℝ) ≤ log (P.N : ℝ) := Ups_le_log hL.e_le_log
+  have hΥ := abs_le.1 hP.Υh_near
+  have hlogN := hL.logN
+  have h0 : (0 : ℚ) ≤ 4 * P.Υh := by
+    have : (0 : ℝ) ≤ 4 * (P.Υh : ℝ) := by linarith [hL.U]
+    exact_mod_cast this
+  have h1 := Nat.ceil_lt_add_one h0
+  have h2 : ((⌈4 * P.Υh⌉₊ : ℚ) : ℝ) < ((4 * P.Υh + 1 : ℚ) : ℝ) := by exact_mod_cast h1
+  unfold Params.ucap
+  push_cast at h2 ⊢
+  linarith
+
+/-- The tuned `u₀` of a point of `B*` is at most `u_cap`. -/
+theorem tbar_u_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) :
+    (P.tbar q s w).1 ≤ P.ucap := by
+  obtain ⟨g', hgs, hg0, hg0', hg1, hg1'⟩ := Params.exists_mem_subBlock hP hL hs
+  obtain ⟨-, hadm, -, -⟩ := hs
+  simp only [Params.admPrimes, Params.halfPrimes, Finset.mem_filter, Finset.mem_Ioc] at hadm
+  obtain ⟨⟨⟨hq1, hq2⟩, hqp⟩, -, -⟩ := hadm
+  have hqtop : P.Q0 < 2 * q := by omega
+  have hw' := Finset.mem_filter.1 hw
+  have e := (hw'.2.2.2.2 g' hgs).symm
+  have hT := Params.rat_case hP hL hqtop hq2 hw'.1 hg0 hg0' hg1 hg1'
+  rw [e]; exact hT.2.1
+
+/-- For `q ∣ a g₁ − b g₀` the integer `z_{a,b}` is the rational `z_{a,b}`. -/
+theorem zab_cast {q : ℕ} (hq : q ≠ 0) {g : ℕ × ℕ} {w : ℤ × ℤ}
+    (h : (q : ℤ) ∣ w.1 * g.2 - w.2 * g.1) : ((zab g.1 g.2 q w : ℤ) : ℚ) = zrat q g w := by
+  unfold zab zrat
+  have h2 := Int.ediv_mul_cancel h
+  have hq' : (q : ℚ) ≠ 0 := by exact_mod_cast hq
+  rw [eq_div_iff hq']
+  exact_mod_cast h2
+
+open Classical in
+/-- For `(a, b) ∈ B*` and valid `g` with `(a, b) ∈ R_{q₀}(g)`: `1 ≤ 4 u_cap Y_{a,b}(g)`
+(Lemma 3.5(1): `w̃ ∈ {1/(4u₀), 1}` on a squarefree argument, `u₀ ≤ u_cap`). -/
+theorem one_le_Yab {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) {g : ℕ × ℕ}
+    (hg : g ∈ P.subBlock s) (hv : ¬ P.Eskew q g) (hR : w ∈ P.Rq0 g.1 g.2 q) :
+    1 ≤ 4 * (P.ucap : ℝ) * P.Yab q s w g := by
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hnd : ¬ q ∣ g.1 * g.2 := fun h => hv (Or.inl h)
+  have hg2 : ¬ q ∣ g.2 := fun h => hnd (Dvd.dvd.mul_left h _)
+  obtain ⟨hlp, hrest⟩ := Finset.mem_filter.1 hR
+  have hlam : Params.InLam q (rrat g.1 g.2 q) w :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 hlp).1).2
+  have hcr := lam_rrat_dvd hqp hg2 hlam
+  have hz := zab_cast hqp.ne_zero hcr
+  have htun : P.tuned ((zab g.1 g.2 q w : ℤ) : ℚ) P.J = P.tbar q s w := by
+    rw [hz]; exact (Finset.mem_filter.1 hw).2.2.2.2 g hg
+  obtain ⟨-, hpos, hsq⟩ := hrest
+  simp only [htun] at hpos hsq
+  obtain ⟨hy, hu⟩ := tbar_bounds hP hL hs hw
+  have hule := tbar_u_le hP hL hs hw
+  have hz0 : 0 < zab g.1 g.2 q w := by
+    by_contra h
+    unfold wt at hpos; rw [if_neg h] at hpos; exact lt_irrefl _ hpos
+  have e : zab g.1 g.2 q w = ((zab g.1 g.2 q w).toNat : ℤ) := (Int.toNat_of_nonneg hz0.le).symm
+  rw [e] at hpos
+  have h35 := lemma_3_5_1 (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
+  rw [← e] at h35 hpos
+  have hwt : (1 : ℚ) / (4 * (P.tbar q s w).1) ≤ wt (P.tbar q s w).2 (P.tbar q s w).1
+      (zab g.1 g.2 q w) := by
+    rcases h35.2.2.2.2.2 hsq with h | h
+    · exact h.ge
+    · rw [h]
+      rw [div_le_one (by positivity)]
+      have : (10 : ℚ) ≤ (P.tbar q s w).1 := by exact_mod_cast hu
+      linarith
+  have hY : P.Yab q s w g = (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) := by
+    unfold Yab; rw [if_pos ⟨hnd, hcr⟩]
+  rw [hY]
+  have hwtR : (1 : ℝ) / (4 * (P.tbar q s w).1) ≤
+      (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) := by
+    have := (Rat.cast_le (K := ℝ)).2 hwt
+    push_cast at this; exact this
+  have hu0 : (0 : ℝ) < (P.tbar q s w).1 := by
+    have : (10 : ℝ) ≤ (P.tbar q s w).1 := by exact_mod_cast hu
+    linarith
+  have huc : ((P.tbar q s w).1 : ℝ) ≤ P.ucap := by exact_mod_cast hule
+  have h1 : 1 ≤ 4 * ((P.tbar q s w).1 : ℝ) *
+      (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) := by
+    rw [div_le_iff₀ (by positivity)] at hwtR
+    linarith
+  have hwt0 : (0 : ℝ) ≤ (wt (P.tbar q s w).2 (P.tbar q s w).1 (zab g.1 g.2 q w) : ℝ) :=
+    (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
+  nlinarith
+
+open Classical in
+/-- `cntR ≤ 4u_cap ∑_{g ∈ I} ρ_{a,b}(g)` for `(a, b) ∈ B*`. -/
+theorem cntR_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) :
+    (P.cntR q s w : ℝ) ≤ 4 * (P.ucap : ℝ) * ∑ g ∈ P.subBlock s, P.Rho q s w g := by
+  unfold cntR
+  rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun g hg => ?_
+  have h0 : 0 ≤ 4 * (P.ucap : ℝ) * P.Rho q s w g :=
+    mul_nonneg (by positivity) (P.Rho_nonneg q s w g)
+  split_ifs with h
+  · have := one_le_Yab hP hL hs hw hg h.1.2 h.2
+    have h2 := mul_le_mul_of_nonneg_left (P.Yab_le_Rho q s w g)
+      (show (0 : ℝ) ≤ 4 * (P.ucap : ℝ) by positivity)
+    push_cast; linarith
+  · simpa using h0
+
+end Params
+
 open Classical in
 /-- **Diagonal, `B*` part** (PDF p. 34): for `(a,b) ∈ B*` and valid `g`, `(a,b) ∈ R_{q₀}(g)` gives
 `1 ≤ 4u_cap Y_{a,b}(g)` (Lemma 3.5(1): `w̃ ∈ {1/(4u₀), 1}` on a squarefree argument, `u₀ ≤ u_cap`),
@@ -277,7 +393,57 @@ with `far_total` and `u_cap ≤ 5 ln N`. -/
 theorem bins_diag_star (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ) ≤
       (log (P.N : ℝ)) ^ 8 / 2 * P.μrat q s * (P.subBlock s).card := by
-  sorry
+  have H := ((rho_total hC).and (far_total hC)).and Params.evLargeN
+  refine H.mono fun P hP ⟨⟨hrho, htot⟩, hL⟩ => ?_
+  intro q s hs
+  have hqp : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  have hε1 : ε ≤ 1 / 100000 := exp_le_inv_1e5 (by linarith only [hL.llN_sq])
+  have hE1 : exp (-26 * P.llN ^ 2) ≤ 1 :=
+    exp_le_one_iff.2 (by nlinarith only [sq_nonneg P.llN])
+  have hu := Params.ucap_le_log hP hL
+  have hlogN := hL.logN
+  set L := log (P.N : ℝ) with hLdef
+  set S := ∑ w ∈ P.Bstar q s, P.nuB q s w / q with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun w _ => div_nonneg (P.nuB_nonneg q s w) hq0.le
+  have hI0 : (0 : ℝ) ≤ (P.subBlock s).card := Nat.cast_nonneg _
+  have hmu0 : 0 ≤ P.μrat q s := by
+    have := htot q s hs
+    have h2 : (0 : ℝ) < 1 + exp (-26 * P.llN ^ 2) := by linarith [exp_pos (-26 * P.llN ^ 2)]
+    by_contra h
+    have h3 := mul_neg_of_pos_of_neg h2 (not_le.1 h)
+    linarith
+  have hu0 : (0 : ℝ) ≤ P.ucap := Nat.cast_nonneg _
+  have h1 : ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ) ≤
+      4 * (P.ucap : ℝ) * ((1 + 8 * ε) * (P.subBlock s).card * S) := by
+    calc ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ)
+        ≤ ∑ w ∈ P.Bstar q s, 4 * (P.ucap : ℝ) *
+            ((1 + 8 * ε) * (P.subBlock s).card * (P.nuB q s w / q)) := by
+          refine Finset.sum_le_sum fun w hw => ?_
+          exact (Params.cntR_le hP hL hs hw).trans (mul_le_mul_of_nonneg_left (hrho q s hs w hw)
+            (by positivity))
+      _ = _ := by rw [← Finset.mul_sum, ← Finset.mul_sum, hS]
+  have h2 : (1 + 8 * ε) * (P.subBlock s).card * S ≤
+      (1 + 8 * ε) * (P.subBlock s).card * (2 * P.μrat q s) := by
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    have := htot q s hs
+    have h5 := mul_le_mul_of_nonneg_right hE1 hmu0
+    linarith
+  have h3 : 4 * (P.ucap : ℝ) * (1 + 8 * ε) * 2 ≤ L ^ 8 / 2 := by
+    have h4 : 4 * (P.ucap : ℝ) * (1 + 8 * ε) * 2 ≤ 41 * L := by nlinarith
+    have h5 : (10000 : ℝ) ^ 7 ≤ L ^ 7 :=
+      pow_le_pow_left₀ (by norm_num) (le_trans (by norm_num) hlogN) 7
+    have h6 : L ^ 8 = L * L ^ 7 := by ring
+    nlinarith
+  calc ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ)
+      ≤ 4 * (P.ucap : ℝ) * ((1 + 8 * ε) * (P.subBlock s).card * (2 * P.μrat q s)) :=
+        h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
+    _ = (4 * (P.ucap : ℝ) * (1 + 8 * ε) * 2) * P.μrat q s * (P.subBlock s).card := by ring
+    _ ≤ L ^ 8 / 2 * P.μrat q s * (P.subBlock s).card := by
+        have := mul_le_mul_of_nonneg_right h3 hmu0
+        exact mul_le_mul_of_nonneg_right this hI0
 
 open Classical in
 /-- **Diagonal, rounding-boundary part** (the paper's "`≤ 16` candidate tuned pairs"): for
