@@ -99,37 +99,204 @@ lemma dens_even (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k (-x) = dens a b
     simp only [h] at e
     rw [e]; congr 1 <;> ring
 
+/-- `‖q̃_k‖_∞ ≤ (2W|a|^k)⁻¹` (`paper.txt:4238`). -/
+lemma dens_le_bound (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (x : ℝ) :
+    dens a b W k x ≤ 1 / (2 * W * |(a : ℝ)| ^ k) := by
+  induction k generalizing x with
+  | zero =>
+    simp only [dens, pow_zero, mul_one]
+    split_ifs
+    · exact le_rfl
+    · positivity
+  | succ k ih =>
+    simp only [dens]
+    set L := |(b : ℝ)| ^ (k + 1) * W with hL
+    have hL0 : 0 ≤ L := by positivity
+    have hI : ∫ u in (x - L)..(x + L), dens a b W k (u / a) ≤
+        1 / (2 * W * |(a : ℝ)| ^ k) * (2 * L) := by
+      have := intervalIntegral.norm_integral_le_of_norm_le_const (a := x - L) (b := x + L)
+        (f := fun u => dens a b W k (u / a)) (C := 1 / (2 * W * |(a : ℝ)| ^ k))
+        (fun u _ => by rw [Real.norm_eq_abs, abs_of_nonneg (dens_nonneg _ _ _ _ _)]; exact ih _)
+      rw [Real.norm_eq_abs, show x + L - (x - L) = 2 * L by ring,
+        abs_of_nonneg (show (0 : ℝ) ≤ 2 * L by linarith)] at this
+      exact (le_abs_self _).trans this
+    have hpre : 0 ≤ 1 / (2 * W * |(b : ℝ)| ^ (k + 1) * |(a : ℝ)|) := by positivity
+    calc _ ≤ 1 / (2 * W * |(b : ℝ)| ^ (k + 1) * |(a : ℝ)|) *
+          (1 / (2 * W * |(a : ℝ)| ^ k) * (2 * L)) := mul_le_mul_of_nonneg_left hI hpre
+      _ ≤ 1 / (2 * W * |(a : ℝ)| ^ (k + 1)) := by
+          rcases eq_or_lt_of_le hL0 with h0 | h0
+          · rw [← h0, mul_zero, mul_zero, mul_zero]; positivity
+          · have hW : (0 : ℝ) < W := by
+              rcases eq_or_lt_of_le (Nat.cast_nonneg W : (0 : ℝ) ≤ W) with h | h
+              · rw [hL, ← h, mul_zero] at h0; exact absurd h0 (lt_irrefl _)
+              · exact h
+            have hB : (0 : ℝ) < |(b : ℝ)| ^ (k + 1) := by
+              rcases eq_or_lt_of_le (by positivity : (0 : ℝ) ≤ |(b : ℝ)| ^ (k + 1)) with h | h
+              · rw [hL, ← h, zero_mul] at h0; exact absurd h0 (lt_irrefl _)
+              · exact h
+            have hA : (0 : ℝ) < |(a : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 ha)
+            apply le_of_eq
+            rw [hL]; field_simp; ring
+
+lemma dens_zero_le (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) :
+    dens a b W k 0 ≤ 1 / (2 * W * |(a : ℝ)| ^ k) := dens_le_bound a b W k ha 0
+
+lemma dens_intervalIntegrable (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hm : Measurable (dens a b W k))
+    (α β : ℝ) : IntervalIntegrable (fun u => dens a b W k (u / a)) volume α β := by
+  refine (intervalIntegrable_const (c := 1 / (2 * W * |(a : ℝ)| ^ k))).mono_fun' ?_
+    (ae_of_all _ fun u => ?_)
+  · exact (hm.comp (measurable_id.div_const _)).aestronglyMeasurable
+  · simp only [Real.norm_eq_abs, abs_of_nonneg (dens_nonneg _ _ _ _ _)]
+    exact dens_le_bound a b W k ha _
+
+lemma dens_succ_continuous (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hm : Measurable (dens a b W k)) :
+    Continuous (dens a b W (k + 1)) := by
+  have hint := dens_intervalIntegrable a b W k ha hm
+  have e : (dens a b W (k + 1)) = fun x => 1 / (2 * W * |(b : ℝ)| ^ (k + 1) * |(a : ℝ)|) *
+      ((∫ u in (0 : ℝ)..(x + |(b : ℝ)| ^ (k + 1) * W), dens a b W k (u / a)) -
+        ∫ u in (0 : ℝ)..(x - |(b : ℝ)| ^ (k + 1) * W), dens a b W k (u / a)) := by
+    funext x; simp only [dens]
+    rw [intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)]
+  rw [e]
+  have hp := intervalIntegral.continuous_primitive (μ := volume) hint 0
+  exact continuous_const.mul ((hp.comp (continuous_id.add continuous_const)).sub
+    (hp.comp (continuous_id.sub continuous_const)))
+
+lemma dens_measurable (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) : Measurable (dens a b W k) := by
+  induction k with
+  | zero =>
+    have e : dens a b W 0 = fun x : ℝ => if |x| ≤ W then 1 / (2 * (W : ℝ)) else 0 := by
+      funext x; rfl
+    rw [e]
+    exact Measurable.ite (measurableSet_le continuous_abs.measurable measurable_const)
+      measurable_const measurable_const
+  | succ k ih => exact (dens_succ_continuous a b W k ha ih).measurable
+
+lemma dens_continuous (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hk : 1 ≤ k) :
+    Continuous (dens a b W k) := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact dens_succ_continuous a b W j ha (dens_measurable a b W j ha)
+
 /-- Even unimodal densities are closed under convolution with a centred uniform density
 (`paper.txt:4236–4238`, direct version). -/
-lemma dens_antitoneOn (a b : ℤ) (W k : ℕ) : AntitoneOn (dens a b W k) (Ici 0) := by
-  sorry
+lemma dens_antitoneOn (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) : AntitoneOn (dens a b W k) (Ici 0) := by
+  induction k with
+  | zero =>
+    intro x hx y hy hxy
+    simp only [Set.mem_Ici] at hx hy
+    simp only [dens]
+    rw [abs_of_nonneg hx, abs_of_nonneg hy]
+    split_ifs with h1 h2 h2
+    · exact le_rfl
+    · exact absurd (h1.trans' hxy) h2
+    · positivity
+    · exact le_rfl
+  | succ k ih =>
+    have e : ∀ s t : ℝ, |s| ≤ |t| → dens a b W k t ≤ dens a b W k s := by
+      have e0 : ∀ x, dens a b W k x = dens a b W k |x| := fun x => by
+        rcases le_total 0 x with hx | hx
+        · rw [abs_of_nonneg hx]
+        · rw [abs_of_nonpos hx, dens_even]
+      intro s t h; rw [e0 s, e0 t]; exact ih (abs_nonneg s) (abs_nonneg t) h
+    intro x hx y hy hxy
+    simp only [Set.mem_Ici] at hx hy
+    have hint := dens_intervalIntegrable a b W k ha (dens_measurable a b W k ha)
+    simp only [dens]
+    set L := |(b : ℝ)| ^ (k + 1) * W with hL
+    have hL0 : 0 ≤ L := by positivity
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    have h1 := intervalIntegral.integral_add_adjacent_intervals (hint (x - L) (y - L))
+      (hint (y - L) (x + L))
+    have h2 := intervalIntegral.integral_add_adjacent_intervals (hint (y - L) (x + L))
+      (hint (x + L) (y + L))
+    have h3 : ∫ u in (x + L)..(y + L), dens a b W k (u / a) =
+        ∫ u in (x - L)..(y - L), dens a b W k ((u + 2 * L) / a) := by
+      have := intervalIntegral.integral_comp_add_right (fun u => dens a b W k (u / a)) (2 * L)
+        (a := x - L) (b := y - L)
+      rw [this]; congr 1 <;> ring
+    have h4 : ∫ u in (x - L)..(y - L), dens a b W k ((u + 2 * L) / a) ≤
+        ∫ u in (x - L)..(y - L), dens a b W k (u / a) := by
+      apply intervalIntegral.integral_mono_on (by linarith)
+      · have := (hint (x + L) (y + L)).comp_add_right (2 * L)
+        rwa [show x + L - 2 * L = x - L by ring, show y + L - 2 * L = y - L by ring] at this
+      · exact hint _ _
+      · intro u hu
+        apply e
+        rw [abs_div, abs_div]
+        apply div_le_div_of_nonneg_right _ (abs_nonneg _)
+        rw [abs_of_nonneg (by linarith [hu.1] : 0 ≤ u + 2 * L)]
+        exact abs_le.2 ⟨by linarith [hu.1], by linarith⟩
+    linarith
 
-lemma dens_le_zero (a b : ℤ) (W k : ℕ) (x : ℝ) : dens a b W k x ≤ dens a b W k 0 := by
+lemma dens_le_zero (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (x : ℝ) :
+    dens a b W k x ≤ dens a b W k 0 := by
   rcases le_total 0 x with hx | hx
-  · exact dens_antitoneOn a b W k (mem_Ici.2 le_rfl) (mem_Ici.2 hx) hx
+  · exact dens_antitoneOn a b W k ha (mem_Ici.2 le_rfl) (mem_Ici.2 hx) hx
   · rw [← dens_even]
-    exact dens_antitoneOn a b W k (mem_Ici.2 le_rfl) (mem_Ici.2 (neg_nonneg.2 hx))
+    exact dens_antitoneOn a b W k ha (mem_Ici.2 le_rfl) (mem_Ici.2 (neg_nonneg.2 hx))
       (neg_nonneg.2 hx)
 
-/-- `‖q̃_k‖_∞ ≤ (2W|a|^k)⁻¹` (`paper.txt:4238`). -/
-lemma dens_zero_le (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) :
-    dens a b W k 0 ≤ 1 / (2 * W * |(a : ℝ)| ^ k) := by
-  sorry
+lemma Rk_cast (a b : ℤ) (W k : ℕ) :
+    (Rk a b W k : ℝ) = W * ∑ i ∈ range (k + 1), |(a : ℝ)| ^ i * |(b : ℝ)| ^ (k - i) := by
+  unfold Rk; rw [Nat.cast_mul, Nat.cast_sum]; congr 1
+  refine sum_congr rfl fun i _ => ?_
+  rw [← Int.cast_natCast, Int.toNat_of_nonneg (by positivity)]; push_cast; ring
+
+lemma Rk_succ (a b : ℤ) (W k : ℕ) :
+    (Rk a b W (k + 1) : ℝ) = |(a : ℝ)| * Rk a b W k + |(b : ℝ)| ^ (k + 1) * W := by
+  rw [Rk_cast, Rk_cast, sum_range_succ']
+  have : ∑ i ∈ range (k + 1), |(a : ℝ)| ^ (i + 1) * |(b : ℝ)| ^ (k + 1 - (i + 1)) =
+      |(a : ℝ)| * ∑ i ∈ range (k + 1), |(a : ℝ)| ^ i * |(b : ℝ)| ^ (k - i) := by
+    rw [mul_sum]; exact sum_congr rfl fun i _ => by rw [Nat.succ_sub_succ, pow_succ]; ring
+  rw [this]; simp only [pow_zero, one_mul, Nat.sub_zero]; ring
 
 /-- Support in `[−R_k, R_k]`. -/
 lemma dens_eq_zero (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (x : ℝ) (hx : (Rk a b W k : ℝ) < |x|) :
     dens a b W k x = 0 := by
-  sorry
-
-lemma dens_continuous (a b : ℤ) (W k : ℕ) (hk : 1 ≤ k) : Continuous (dens a b W k) := by
-  sorry
+  induction k generalizing x with
+  | zero =>
+    have : (Rk a b W 0 : ℝ) = W := by rw [Rk_cast]; simp
+    rw [this] at hx; simp only [dens]; split_ifs with h
+    · exact absurd h (not_le.2 hx)
+    · rfl
+  | succ k ih =>
+    simp only [dens]
+    have hL : 0 ≤ |(b : ℝ)| ^ (k + 1) * W := by positivity
+    have hI : ∫ u in (x - |(b : ℝ)| ^ (k + 1) * W)..(x + |(b : ℝ)| ^ (k + 1) * W),
+        dens a b W k (u / a) = 0 := by
+      rw [intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) ?_,
+        intervalIntegral.integral_zero]
+      intro u hu
+      apply ih
+      rw [Rk_succ] at hx
+      rw [Set.uIcc_of_le (by linarith)] at hu
+      have hxu : |x - u| ≤ |(b : ℝ)| ^ (k + 1) * W :=
+        abs_le.2 ⟨by linarith [hu.2], by linarith [hu.1]⟩
+      have := abs_sub_abs_le_abs_sub x u
+      have hu' : (Rk a b W k : ℝ) * |(a : ℝ)| < |u| := by linarith
+      rw [abs_div, lt_div_iff₀ (abs_pos.2 (Int.cast_ne_zero.2 ha))]; exact hu'
+    rw [hI, mul_zero]
 
 /-- The convolution formula in the paper's variable `t`:
 `q̃_{k+1}(x) = (2W|a|)⁻¹ ∫_{−W}^{W} q̃_k((x − (−b)^{k+1} t)/a) dt`. -/
 lemma dens_tform (a b : ℤ) (W k : ℕ) (hb : b ≠ 0) (x : ℝ) :
     dens a b W (k + 1) x = 1 / (2 * W * |(a : ℝ)|) *
       ∫ t in (-(W : ℝ))..W, dens a b W k ((x - (((-b) ^ (k + 1) : ℤ) : ℝ) * t) / a) := by
-  sorry
+  set c : ℝ := (((-b) ^ (k + 1) : ℤ) : ℝ) with hc
+  have hc0 : c ≠ 0 := by rw [hc]; exact_mod_cast pow_ne_zero _ (neg_ne_zero.2 hb)
+  have habs : |c| = |(b : ℝ)| ^ (k + 1) := by rw [hc]; push_cast; rw [abs_pow, abs_neg]
+  have key : ∫ t in (-(W : ℝ))..W, dens a b W k ((x - c * t) / a) =
+      |c|⁻¹ * ∫ u in (x - |c| * W)..(x + |c| * W), dens a b W k (u / a) := by
+    have := intervalIntegral.integral_comp_sub_mul (fun u => dens a b W k (u / a)) hc0 x
+      (a := -(W : ℝ)) (b := W)
+    rw [this, smul_eq_mul]
+    rcases lt_or_gt_of_ne hc0 with h | h
+    · rw [abs_of_neg h, show x - c * -(W : ℝ) = x + c * W by ring,
+        show x - -c * W = x + c * W by ring, show x + -c * W = x - c * W by ring,
+        intervalIntegral.integral_symm (x + c * W) (x - c * W)]
+      ring
+    · rw [abs_of_pos h, show x - c * -(W : ℝ) = x + c * W by ring]
+  simp only [dens]; rw [key, habs]; ring
 
 /-- Density property in integral form, by induction with Tonelli. -/
 lemma lintegral_S (a b : ℤ) (W k : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hW : 0 < W)
@@ -424,9 +591,9 @@ theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (h
       _ ≤ 9 * n * (n + 1) * C / W₀ := by
           rw [hCa]
           exact final_numeric n _ _ _ hn ha1 hWR (Rk_le a b W₀ n hba)
-  refine ⟨q, fun s hs => density_set a b W₀ n ha hb hW0 s hs, dens_continuous a b W₀ n hn,
-    dens_even a b W₀ n, dens_antitoneOn a b W₀ n, fun x hx => dens_eq_zero a b W₀ n ha x hx,
-    dens_le_zero a b W₀ n, ?_, herr, ?_, ?_⟩
+  refine ⟨q, fun s hs => density_set a b W₀ n ha hb hW0 s hs, dens_continuous a b W₀ n ha hn,
+    dens_even a b W₀ n, dens_antitoneOn a b W₀ n ha, fun x hx => dens_eq_zero a b W₀ n ha x hx,
+    dens_le_zero a b W₀ n ha, ?_, herr, ?_, ?_⟩
   · rw [hCa]; exact dens_zero_le a b W₀ n ha
   · have h1 := herr (fun _ => 1) (fun _ => ⟨zero_le_one, le_rfl⟩)
     have hE1 : Ef (fun _ => 1) = 1 := by
@@ -449,7 +616,7 @@ theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (h
     rw [hs, abs_sub_comm]; exact h1
   · intro R₀ hR₀
     have hanti : Antitone Q := fun x y hxy =>
-      dens_antitoneOn a b W₀ n (mem_Ici.2 (Nat.cast_nonneg x)) (mem_Ici.2 (Nat.cast_nonneg y))
+      dens_antitoneOn a b W₀ n ha (mem_Ici.2 (Nat.cast_nonneg x)) (mem_Ici.2 (Nat.cast_nonneg y))
         (Nat.cast_le.2 hxy)
     have h := sum_parts_le Q hanti (fun R => dens_nonneg _ _ _ _ _) R₀ hR₀
     simp only [hQ, Nat.cast_add, Nat.cast_one, Nat.cast_zero] at h
