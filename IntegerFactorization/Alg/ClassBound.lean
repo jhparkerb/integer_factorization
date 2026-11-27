@@ -367,13 +367,93 @@ variable (K) in
 theorem card_ideal_absNorm_eq (n : ℕ) (hn : 0 < n) :
     {I : Ideal (𝓞 K) | Ideal.absNorm I = n}.Finite ∧
     {I : Ideal (𝓞 K) | Ideal.absNorm I = n}.ncard ≤ n ^ Module.finrank ℚ K := by
-  sorry
+  classical
+  set N : Ideal (𝓞 K) := Ideal.span {(n : 𝓞 K)}
+  have hN0 : N ≠ 0 := by
+    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact_mod_cast hn.ne'
+  have hNcard : Nat.card (𝓞 K ⧸ N) = n ^ Module.finrank ℚ K := by
+    rw [← Ideal.absNorm_eq_natCard, Ideal.absNorm_span_singleton,
+      show ((n : 𝓞 K)) = algebraMap ℤ (𝓞 K) (n : ℤ) by simp, Algebra.norm_algebraMap,
+      RingOfIntegers.rank]
+    simp
+  have hfinQ : Finite (𝓞 K ⧸ N) := Nat.finite_of_card_ne_zero (by
+    rw [hNcard]; exact pow_ne_zero _ hn.ne')
+  have hy : ∀ I ∈ {I : Ideal (𝓞 K) | Ideal.absNorm I = n}, ∃ y, N ⊔ Ideal.span {y} = I := by
+    intro I hI
+    refine IsDedekindDomain.exists_sup_span_eq ?_ hN0
+    rw [Ideal.span_le, Set.singleton_subset_iff]
+    have := Ideal.absNorm_mem I
+    rw [show Ideal.absNorm I = n from hI] at this
+    exact this
+  let f : Ideal (𝓞 K) → 𝓞 K ⧸ N := fun I =>
+    if h : ∃ y, N ⊔ Ideal.span {y} = I then Ideal.Quotient.mk N h.choose else 0
+  have hinj : Set.InjOn f {I : Ideal (𝓞 K) | Ideal.absNorm I = n} := by
+    intro I hI J hJ hIJ
+    have hI' := hy I hI
+    have hJ' := hy J hJ
+    simp only [f, dif_pos hI', dif_pos hJ'] at hIJ
+    rw [← hI'.choose_spec, ← hJ'.choose_spec]
+    rw [Ideal.Quotient.eq] at hIJ
+    apply le_antisymm
+    · refine sup_le le_sup_left ?_
+      rw [Ideal.span_le, Set.singleton_subset_iff]
+      have : hI'.choose = (hI'.choose - hJ'.choose) + hJ'.choose := by ring
+      rw [this]
+      exact Ideal.add_mem _ (Ideal.mem_sup_left hIJ)
+        (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+    · refine sup_le le_sup_left ?_
+      rw [Ideal.span_le, Set.singleton_subset_iff]
+      have : hJ'.choose = hI'.choose - (hI'.choose - hJ'.choose) := by ring
+      rw [this]
+      exact Ideal.sub_mem _ (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+        (Ideal.mem_sup_left hIJ)
+  refine ⟨Set.Finite.of_finite_image ((Set.finite_univ).subset (Set.subset_univ _)) hinj, ?_⟩
+  calc _ ≤ (Set.univ : Set (𝓞 K ⧸ N)).ncard :=
+        Set.ncard_le_ncard_of_injOn f (fun _ _ => Set.mem_univ _) hinj
+    _ = n ^ Module.finrank ℚ K := by rw [Set.ncard_univ, hNcard]
 
 variable (K) in
 /-- `h_K ≤ √|Δ_K|^{d+1}`: Minkowski's bound and `∑_{n ≤ M} n^d ≤ M^{d+1}`. -/
 theorem classNumber_le :
     (classNumber K : ℝ) ≤ √|(discr K : ℝ)| ^ (Module.finrank ℚ K + 1) := by
-  sorry
+  classical
+  set d := Module.finrank ℚ K
+  set M : ℝ := (4 / π) ^ InfinitePlace.nrComplexPlaces K *
+    ((d.factorial : ℝ) / (d : ℝ) ^ d * √|(discr K : ℝ)|) with hM
+  have hMle : M ≤ √|(discr K : ℝ)| := by
+    rw [hM, ← mul_assoc]
+    exact mul_le_of_le_one_left (Real.sqrt_nonneg _) (minkowski_const_le_one K)
+  set B := ⌊M⌋₊
+  choose g hg using fun C : ClassGroup (𝓞 K) => exists_ideal_in_class_of_norm_le C
+  let G : ClassGroup (𝓞 K) → Ideal (𝓞 K) := fun C => (g C : Ideal (𝓞 K))
+  have hGinj : Function.Injective G := by
+    intro C D h
+    have h' : g C = g D := Subtype.ext h
+    rw [← (hg C).1, ← (hg D).1, h']
+  have hsub : Set.range G ⊆ ⋃ m ∈ Finset.Icc 1 B, {I : Ideal (𝓞 K) | Ideal.absNorm I = m} := by
+    rintro _ ⟨C, rfl⟩
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Finset.mem_Icc, exists_prop]
+    refine ⟨Ideal.absNorm (G C), ⟨?_, ?_⟩, rfl⟩
+    · exact Nat.one_le_iff_ne_zero.mpr fun h0 =>
+        (mem_nonZeroDivisors_iff_ne_zero.mp (g C).2) (Ideal.absNorm_eq_zero_iff.mp h0)
+    · exact Nat.le_floor (hg C).2
+  have hcount : (classNumber K) ≤ B ^ (d + 1) := by
+    calc classNumber K = Nat.card (ClassGroup (𝓞 K)) := (Nat.card_eq_fintype_card).symm
+      _ = (Set.range G).ncard := (Set.ncard_range_of_injective hGinj).symm
+      _ ≤ (⋃ m ∈ Finset.Icc 1 B, {I : Ideal (𝓞 K) | Ideal.absNorm I = m}).ncard :=
+          Set.ncard_le_ncard hsub (Set.Finite.biUnion (Finset.finite_toSet _) fun m hm =>
+            (card_ideal_absNorm_eq K m (Finset.mem_Icc.mp hm).1).1)
+      _ ≤ ∑ m ∈ Finset.Icc 1 B, {I : Ideal (𝓞 K) | Ideal.absNorm I = m}.ncard :=
+          Finset.set_ncard_biUnion_le _ _
+      _ ≤ ∑ m ∈ Finset.Icc 1 B, B ^ d := Finset.sum_le_sum fun m hm =>
+          (card_ideal_absNorm_eq K m (Finset.mem_Icc.mp hm).1).2.trans
+            (Nat.pow_le_pow_left (Finset.mem_Icc.mp hm).2 _)
+      _ = B * B ^ d := by simp
+      _ = B ^ (d + 1) := by ring
+  have hM0 : 0 ≤ M := by positivity
+  calc (classNumber K : ℝ) ≤ (B : ℝ) ^ (d + 1) := by exact_mod_cast hcount
+    _ ≤ √|(discr K : ℝ)| ^ (d + 1) :=
+        pow_le_pow_left₀ (Nat.cast_nonneg _) ((Nat.floor_le hM0).trans hMle) _
 
 /-! ### `|Δ_K| ≤ |Δ̃|` -/
 
