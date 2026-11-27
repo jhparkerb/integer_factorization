@@ -194,6 +194,223 @@ theorem t_big {a W : ℝ} (ha0 : 0 < a) (ha : a ≤ L23 P.N 0.8) (hW : L23 P.N 7
     have := exp_pos (0.3344 * X)
     nlinarith only [hQ, hE, hQ0, this]
 
+theorem X_facts : (10 : ℝ) ^ 6 ≤ Lambda23 (P.N : ℝ) ∧
+    10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) ∧ (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := by
+  have hU := hL.U
+  have hlam := hL.lam
+  obtain ⟨-, hs2⟩ := hL.scales
+  refine ⟨?_, ?_, hlam⟩
+  · rw [hs2]; nlinarith only [hU, hlam]
+  · rw [hs2]; nlinarith only [hU, hlam]
+
+theorem Q0_le_exp : (P.Q0 : ℝ) ≤ exp (0.3344 * Lambda23 (P.N : ℝ)) := by
+  obtain ⟨hX0, -⟩ := X_facts hP hL
+  obtain ⟨-, -, hQ3⟩ := Params.Q0_facts hP hL
+  have hQ0 : 0 < (P.Q0 : ℝ) := by
+    obtain ⟨hQ1, -, -⟩ := Params.Q0_facts hP hL
+    linarith
+  rw [← Real.log_le_iff_le_exp hQ0]
+  nlinarith only [hQ3, hX0]
+
+theorem d_succ_le_exp : 16 * ((P.d : ℝ) + 1) ≤ exp (Lambda23 (P.N : ℝ)) := by
+  have hU := hL.U
+  have hlam := hL.lam
+  obtain ⟨-, hd2⟩ := Params.d_near hP hL
+  obtain ⟨-, hs2⟩ := hL.scales
+  set U := Ups (P.N : ℝ)
+  set X := Lambda23 (P.N : ℝ) with hX
+  have hXU : U ≤ X := by rw [hs2]; nlinarith only [hU, hlam]
+  have h1 := quadratic_le_exp_of_nonneg (show 0 ≤ U by linarith)
+  have h2 : 16 * ((P.d : ℝ) + 1) ≤ 9 * U := by norm_num at hU ⊢; linarith
+  have : 9 * U ≤ 1 + U + U ^ 2 / 2 := by nlinarith only [hU]
+  exact (h2.trans (this.trans h1)).trans (exp_le_exp.2 hXU)
+
+theorem Lam0_le : (P.Λ0 : ℝ) ≤ Lambda23 (P.N : ℝ) := by
+  obtain ⟨-, hX, hl⟩ := X_facts hP hL
+  have hΛ := abs_le.1 (hP.Λ13h_err.trans (show (2⁻¹ : ℝ) ^ 20 ≤ 1 / 100 by norm_num))
+  have h1 : (P.Λ0 : ℝ) ≤ 32 * (P.Λ13h : ℝ) + 1 := by
+    have : (P.Λ0 : ℚ) ≤ 32 * P.Λ13h + 1 := (Nat.ceil_lt_add_one (by
+      have : (0 : ℝ) ≤ P.Λ13h := by linarith [hΛ.1]
+      have : (0 : ℚ) ≤ P.Λ13h := by exact_mod_cast this
+      positivity)).le
+    exact_mod_cast this
+  nlinarith only [h1, hΛ.2, hX, hl]
+
+/-- The bound `n 2^{(n+1)/2} q₁ G ≤ L_N(2/3, 3.35)` (the radius of the fundamental parallelepiped
+of `Λ_{n,q}`). -/
+theorem fiber_eta_le
+    (hGq : (16 * ((P.d : ℝ) + 1) * ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤
+      L23 P.N 3.01)
+    {n q1 : ℕ} (hn : n ≤ P.d + 1) (hq : q1 ≤ P.Q0) :
+    (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * ((q1 : ℝ) * P.G) ≤ exp (3.35 * Lambda23 (P.N : ℝ)) := by
+  obtain ⟨hX0, -⟩ := X_facts hP hL
+  have hQ := Q0_le_exp hP hL
+  set X := Lambda23 (P.N : ℝ)
+  have hnR : (n : ℝ) ≤ P.d + 1 := by exact_mod_cast hn
+  have hqR : (q1 : ℝ) ≤ P.Q0 := by exact_mod_cast hq
+  have hG0 : (0 : ℝ) ≤ P.G := Nat.cast_nonneg _
+  have hpow : (2 : ℝ) ^ (((n : ℝ) + 1) / 2) ≤ 2 ^ (((P.d : ℝ) + 3) / 2) :=
+    Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
+  have h1 : (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * P.G ≤
+      ((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G := by
+    have := Nat.cast_nonneg (α := ℝ) n
+    gcongr
+  have h2 := h1.trans (Nat.le_ceil _)
+  have hd1 : (1 : ℝ) ≤ (P.d : ℝ) + 1 := by linarith [(Nat.cast_nonneg P.d : (0 : ℝ) ≤ P.d)]
+  have hceil : (⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤ exp (3.01 * X) := by
+    have h3 : (⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ : ℝ) ≤
+        16 * ((P.d : ℝ) + 1) * ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊ := by
+      have := Nat.cast_nonneg (α := ℝ) ⌈((P.d : ℝ) + 1) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G⌉₊
+      nlinarith
+    exact h3.trans hGq
+  have hexp : exp (3.35 * X) = exp (3.01 * X) * exp (0.3344 * X) * exp (0.0056 * X) := by
+    rw [← exp_add, ← exp_add]; ring_nf
+  have hE1 : 1 ≤ exp (0.0056 * X) := one_le_exp (by positivity)
+  calc (n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * ((q1 : ℝ) * P.G)
+      = ((n : ℝ) * 2 ^ (((n : ℝ) + 1) / 2) * P.G) * q1 := by ring
+    _ ≤ exp (3.01 * X) * exp (0.3344 * X) := by
+        refine mul_le_mul (h2.trans hceil) (hqR.trans hQ) (Nat.cast_nonneg _) (exp_pos _).le
+    _ ≤ exp (3.35 * X) := by
+        rw [hexp]
+        have := mul_nonneg (exp_pos (3.01 * X)).le (exp_pos (0.3344 * X)).le
+        nlinarith only [this, hE1]
+
+/-- `ε ≤ L_N(1/3,-5)/8` for the weight-variation exponent, and `T`-images of the short vectors
+stay `≤ W/16`. -/
+theorem fiber_eps_le {a η W : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ exp (0.8 * Lambda23 (P.N : ℝ)))
+    (hη0 : 0 ≤ η)
+    (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) (hW : exp (7.99 * Lambda23 (P.N : ℝ)) ≤ W) :
+    16 * (a * η) ≤ W ∧
+      ((P.d : ℝ) + 1) * (a * η) * ((P.Λ0 : ℝ) / W) ≤ L13 P.N (-5) / 8 := by
+  obtain ⟨hX0, hXl, hl⟩ := X_facts hP hL
+  have hD := d_succ_le_exp hP hL
+  have hΛ0 := Lam0_le hP hL
+  set X := Lambda23 (P.N : ℝ) with hX
+  have hdn : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have hX1 : X ≤ exp X := by linarith [add_one_le_exp X]
+  have haη : a * η ≤ exp (4.15 * X) := by
+    calc a * η ≤ exp (0.8 * X) * exp (3.35 * X) := mul_le_mul ha hη hη0 (exp_pos _).le
+      _ = exp (4.15 * X) := by rw [← exp_add]; ring_nf
+  have hWpos : 0 < exp (7.99 * X) := exp_pos _
+  have h16 : (16 : ℝ) ≤ exp (3.84 * X) := by linarith [add_one_le_exp (3.84 * X)]
+  refine ⟨?_, ?_⟩
+  · calc 16 * (a * η) ≤ exp (3.84 * X) * exp (4.15 * X) :=
+          mul_le_mul h16 haη (mul_nonneg ha0 hη0) (exp_pos _).le
+      _ = exp (7.99 * X) := by rw [← exp_add]; ring_nf
+      _ ≤ W := hW
+  · have hd1 : (P.d : ℝ) + 1 ≤ exp X := by linarith
+    have hΛW : (P.Λ0 : ℝ) / W ≤ exp (-(6.99 * X)) := by
+      rw [div_le_iff₀ (hWpos.trans_le hW)]
+      calc (P.Λ0 : ℝ) ≤ exp X := hΛ0.trans hX1
+        _ = exp (-(6.99 * X)) * exp (7.99 * X) := by rw [← exp_add]; ring_nf
+        _ ≤ exp (-(6.99 * X)) * W := mul_le_mul_of_nonneg_left hW (exp_pos _).le
+    have hΛW0 : 0 ≤ (P.Λ0 : ℝ) / W := div_nonneg (Nat.cast_nonneg _) (hWpos.le.trans hW)
+    have h1 : ((P.d : ℝ) + 1) * (a * η) * ((P.Λ0 : ℝ) / W) ≤
+        exp X * exp (4.15 * X) * exp (-(6.99 * X)) := by
+      refine mul_le_mul (mul_le_mul hd1 haη (mul_nonneg ha0 hη0) (exp_pos _).le) hΛW hΛW0
+        (by positivity)
+    have h2 : exp X * exp (4.15 * X) * exp (-(6.99 * X)) = exp (-(1.84 * X)) := by
+      rw [← exp_add, ← exp_add]; ring_nf
+    have h8 : (8 : ℝ) ≤ exp X := by linarith [add_one_le_exp X]
+    have h3 : 8 * exp (-(1.84 * X)) ≤ L13 P.N (-5) := by
+      unfold L13
+      calc 8 * exp (-(1.84 * X)) ≤ exp X * exp (-(1.84 * X)) :=
+            mul_le_mul_of_nonneg_right h8 (exp_pos _).le
+        _ = exp (X + -(1.84 * X)) := by rw [← exp_add]
+        _ ≤ exp (-5 * Lambda13 (P.N : ℝ)) := exp_le_exp.2 (by linarith)
+    rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 8)]
+    linarith [h1, h2, h3]
+
+/-- `4 n η ≤ 2 U_out + 1` and `η ≤ U_out`. -/
+theorem fiber_count_ok {s W Uo η n : ℝ} (hs : exp (-(0.8 * Lambda23 (P.N : ℝ))) ≤ s)
+    (hW : exp (7.99 * Lambda23 (P.N : ℝ)) ≤ W) (hUo : 2 * W * s ≤ Uo) (hn : n ≤ (P.d : ℝ) + 1)
+    (hn0 : 0 ≤ n) (hη0 : 0 ≤ η) (hη : η ≤ exp (3.35 * Lambda23 (P.N : ℝ))) :
+    4 * n * η ≤ 2 * Uo + 1 ∧ η ≤ Uo := by
+  obtain ⟨hX0, -⟩ := X_facts hP hL
+  have hD := d_succ_le_exp hP hL
+  set X := Lambda23 (P.N : ℝ) with hX
+  have hdn : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have hU1 : exp (7.19 * X) ≤ W * s := by
+    calc exp (7.19 * X) = exp (7.99 * X) * exp (-(0.8 * X)) := by rw [← exp_add]; ring_nf
+      _ ≤ W * s := mul_le_mul hW hs (exp_pos _).le ((exp_pos _).le.trans hW)
+  have h2 : exp (4.35 * X) ≤ exp (7.19 * X) := exp_le_exp.2 (by linarith)
+  have h4 : 4 * n * η ≤ exp (4.35 * X) := by
+    calc 4 * n * η ≤ 4 * ((P.d : ℝ) + 1) * exp (3.35 * X) := by
+          have := mul_le_mul hn hη hη0 (by linarith : (0 : ℝ) ≤ (P.d : ℝ) + 1)
+          nlinarith only [this]
+      _ ≤ exp X * exp (3.35 * X) := by
+          refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+          linarith
+      _ = exp (4.35 * X) := by rw [← exp_add]; ring_nf
+  have hη' : η ≤ exp (4.35 * X) := hη.trans (exp_le_exp.2 (by linarith))
+  constructor
+  · linarith
+  · linarith
+
 end Asymptotic
+
+/-- `(A + B)^n ≤ 2 A^n` once `2 n B ≤ A`. -/
+theorem fiber_pow_add_le_two {A B : ℝ} {n : ℕ} (hA : 0 < A) (hB : 0 ≤ B) (h : 2 * n * B ≤ A) :
+    (A + B) ^ n ≤ 2 * A ^ n := by
+  have h1 : (A + B) ^ n = A ^ n * (1 + B / A) ^ n := by
+    rw [← mul_pow]; congr 1; field_simp
+  have h2 : (1 + B / A) ^ n ≤ exp (B / A) ^ n :=
+    pow_le_pow_left₀ (by positivity) (by linarith [add_one_le_exp (B / A)]) n
+  have h3 : exp (B / A) ^ n = exp (n * (B / A)) := by rw [← exp_nat_mul]
+  have h4 : (n : ℝ) * (B / A) ≤ 1 / 2 := by
+    rw [← mul_div_assoc, div_le_iff₀ hA]; linarith
+  have h5 : exp (n * (B / A)) ≤ 2 := by
+    have h6 : exp (n * (B / A)) ≤ exp (1 / 2) := exp_le_exp.2 h4
+    have h7 : exp (1 / 2) * exp (1 / 2) = exp 1 := by rw [← exp_add]; norm_num
+    have h8 := Real.exp_one_lt_d9
+    have h9 := exp_pos (1 / 2)
+    nlinarith only [h6, h7, h8, h9]
+  rw [h1]
+  calc A ^ n * (1 + B / A) ^ n ≤ A ^ n * 2 := by
+        refine mul_le_mul_of_nonneg_left (h2.trans (h3 ▸ h5)) (by positivity)
+    _ = 2 * A ^ n := mul_comm _ _
+
+theorem fiber_exp_le_one_add_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
+  have := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
+  refine this.trans ?_
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith only [h0, h1]
+
+/-- The final algebra of (b). -/
+theorem fiber_decouple_alg {N E Z ZX a Xo L δ : ℝ} (hN : 0 < N) (hE1 : 1 ≤ E) (hE : E ≤ 1 + L / 4)
+    (hL : 0 < L) (hL1 : L ≤ 1) (hZ : 0 ≤ Z) (hZX : 0 ≤ ZX)
+    (hU : ZX ≤ E * Z / N + a * (2 * Xo / N))
+    (hLo : Z ≤ N * E * ZX + a * Xo) (haX : a * Xo ≤ δ * L * Z) (hδ : δ ≤ 1 / 8)
+    (hδ0 : 0 ≤ δ) : |ZX - Z / N| ≤ L * Z / N := by
+  have hLZ : 0 ≤ L * Z := mul_nonneg hL.le hZ
+  have hδLZ : δ * L * Z ≤ L * Z / 8 := by nlinarith only [hδ, hLZ]
+  have hQ : N * ZX ≤ E * Z + 2 * (a * Xo) := by
+    have h := mul_le_mul_of_nonneg_left hU hN.le
+    have e : N * (E * Z / N + a * (2 * Xo / N)) = E * Z + 2 * (a * Xo) := by field_simp
+    linarith only [h, e]
+  have hEZ : E * Z ≤ Z + (L / 4) * Z := by nlinarith only [hE, hZ]
+  have hQ0 : 0 ≤ N * ZX := mul_nonneg hN.le hZX
+  have key : |N * ZX - Z| ≤ L * Z := by
+    rw [abs_le]
+    constructor
+    · -- `Z - N ZX ≤ L Z`
+      have h1 : N * E * ZX = N * ZX + (E - 1) * (N * ZX) := by ring
+      have h2 : (E - 1) * (N * ZX) ≤ (L / 4) * (N * ZX) :=
+        mul_le_mul_of_nonneg_right (by linarith) hQ0
+      have h3 : (L / 4) * (N * ZX) ≤ (L / 4) * (Z + (L / 4) * Z + 2 * (L * Z / 8)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by linarith)
+        linarith only [hQ, hEZ, haX, hδLZ]
+      have h4 : (L / 4) * (Z + (L / 4) * Z + 2 * (L * Z / 8)) ≤ (3 / 8) * (L * Z) := by
+        have : (L / 4) * (L / 4) * Z ≤ (L / 4) * (1 / 4) * Z := by
+          have := mul_le_mul_of_nonneg_left hL1 (by linarith : (0 : ℝ) ≤ L / 16)
+          nlinarith only [this, hZ]
+        nlinarith only [this, hLZ, hL1, hZ]
+      linarith only [hLo, h1, h2, h3, h4, haX, hδLZ, hLZ]
+    · -- `N ZX - Z ≤ L Z`
+      have : (L / 4) * Z ≤ L * Z / 4 := by linarith
+      linarith only [hQ, hEZ, haX, hδLZ, this, hLZ]
+  have e : ZX - Z / N = (N * ZX - Z) / N := by field_simp
+  rw [e, abs_div, abs_of_pos hN, div_le_div_iff_of_pos_right hN]
+  exact key
 
 end IntegerFactorization

@@ -82,6 +82,48 @@ theorem Z0_le_card (hW : 0 < C.P.W) (A : Finset C.Vec) (hA : ∀ c ∈ A, c ∈ 
         Finset.sum_le_sum fun c hc => C.GLap_le_of_not_mid hW (hA c hc).1 (hA c hc).2
     _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]; ring
 
+/-- Lower bound for the slice (the lattice points with `‖u‖∞ ≤ U_in` lie in
+`B̃_{s₀} + B̃_{1/16}`, where `‖c̃₀‖₁ ≤ s₀ W`, `s₀ ≤ 15/16`). -/
+theorem slice_lower_gen2 (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin n → ℤ) →+ C.Vec)
+    (hT : Function.Injective T) (Pup : ℝ)
+    (hup : ∀ (u : Fin n → ℤ) (M : ℤ), (∀ j, |u j| ≤ M) → ∀ i, |(T u i : ℝ)| ≤ Pup * M)
+    (c0 : C.Vec) (s0 : ℝ) (hs0 : s0 ≤ 15 / 16) (hc0 : (C.l1 c0 : ℝ) ≤ s0 * C.P.W) (q1 : ℕ)
+    (hq : 0 < q1) (ρ : ℤ) (Ui : ℕ)
+    (hUi : ((C.d : ℝ) + 1) * (Pup * Ui) ≤ C.P.W / 16) (U : Finset C.Vec)
+    (hU : ∀ u : Fin n → ℤ, (q1 : ℤ) ∣ ∑ j, u j * ρ ^ (j : ℕ) → (∀ j, |u j| ≤ Ui) →
+      c0 + T u ∈ C.Bt → c0 + T u ∈ U) :
+    exp (-((s0 + 1 / 16) * (C.P.Λ0 : ℝ))) *
+        ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1)) ≤ C.Z0 U := by
+  subst hm
+  have hS : ∀ u ∈ congBox m q1 ρ Ui, c0 + T u ∈ C.Bt ∧
+      (C.l1 (c0 + T u) : ℝ) ≤ (s0 + 1 / 16) * C.P.W := by
+    intro u hu
+    simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc] at hu
+    have hb : ∀ j, |u j| ≤ (Ui : ℤ) := fun j => abs_le.2 (hu.1 j)
+    have h1 := C.l1_le_of_abs_le (T u) (Pup * Ui) (fun i => by
+      have := hup u Ui hb i
+      simpa using this)
+    have h2 : (C.l1 (c0 + T u) : ℝ) ≤ C.l1 c0 + C.l1 (T u) := by
+      exact_mod_cast C.l1_add_le' c0 (T u)
+    have h4 : (C.l1 (c0 + T u) : ℝ) ≤ (s0 + 1 / 16) * C.P.W := by linarith
+    refine ⟨C.mem_Bt_of_l1_le ?_, h4⟩
+    have : (C.l1 (c0 + T u) : ℝ) ≤ C.P.W := by
+      have : (0 : ℝ) ≤ C.P.W := Nat.cast_nonneg _
+      nlinarith
+    exact_mod_cast this
+  have h := C.Z0_image_ge T hT c0 (congBox m q1 ρ Ui) ((s0 + 1 / 16) * C.P.W) hS U (by
+    intro c hc
+    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hc
+    simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc] at hu
+    exact hU u hu.2 (fun j => abs_le.2 (hu.1 j)) (hS u (by
+      simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc]; exact hu)).1)
+  have e : -C.αLap * ((s0 + 1 / 16) * C.P.W) = -((s0 + 1 / 16) * (C.P.Λ0 : ℝ)) := by
+    have := C.αLap_mul_W hW
+    linear_combination (-(s0 + 1 / 16)) * this
+  rw [e] at h
+  refine le_trans ?_ h
+  exact mul_le_mul_of_nonneg_left (card_cong_box m q1 hq ρ Ui).1 (exp_pos _).le
+
 /-- Lower bound for the slice (the lattice points with `‖u‖∞ ≤ U_in` lie in `B̃_core + B̃_{1/16}`).
 -/
 theorem slice_lower_gen (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin n → ℤ) →+ C.Vec)
@@ -93,36 +135,11 @@ theorem slice_lower_gen (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin 
       c0 + T u ∈ C.Bt → c0 + T u ∈ U) :
     exp (-5 * (C.P.Λ0 : ℝ) / 16) * ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1)) ≤
       C.Z0 U := by
-  subst hm
-  have hS : ∀ u ∈ congBox m q1 ρ Ui, c0 + T u ∈ C.Bt ∧
-      (C.l1 (c0 + T u) : ℝ) ≤ 5 * C.P.W / 16 := by
-    intro u hu
-    simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc] at hu
-    have hb : ∀ j, |u j| ≤ (Ui : ℤ) := fun j => abs_le.2 (hu.1 j)
-    have h1 := C.l1_le_of_abs_le (T u) (Pup * Ui) (fun i => by
-      have := hup u Ui hb i
-      simpa using this)
-    have h2 : (C.l1 (c0 + T u) : ℝ) ≤ C.l1 c0 + C.l1 (T u) := by
-      exact_mod_cast C.l1_add_le' c0 (T u)
-    have h3 : (4 : ℝ) * C.l1 c0 ≤ C.P.W := by exact_mod_cast hc0
-    have h4 : (C.l1 (c0 + T u) : ℝ) ≤ 5 * C.P.W / 16 := by linarith
-    refine ⟨C.mem_Bt_of_l1_le ?_, h4⟩
-    have : (C.l1 (c0 + T u) : ℝ) ≤ C.P.W := by
-      have : (0 : ℝ) ≤ C.P.W := Nat.cast_nonneg _
-      linarith
-    exact_mod_cast this
-  have h := C.Z0_image_ge T hT c0 (congBox m q1 ρ Ui) (5 * C.P.W / 16) hS U (by
-    intro c hc
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hc
-    simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc] at hu
-    exact hU u hu.2 (fun j => abs_le.2 (hu.1 j)) (hS u (by
-      simp only [congBox, mem_filter, Fintype.mem_piFinset, mem_Icc]; exact hu)).1)
-  have e : -C.αLap * (5 * C.P.W / 16) = -5 * (C.P.Λ0 : ℝ) / 16 := by
-    have := C.αLap_mul_W hW
-    linear_combination (-5 / 16) * this
-  rw [e] at h
-  refine le_trans ?_ h
-  exact mul_le_mul_of_nonneg_left (card_cong_box m q1 hq ρ Ui).1 (exp_pos _).le
+  have h4 : (4 : ℝ) * C.l1 c0 ≤ C.P.W := by exact_mod_cast hc0
+  have := C.slice_lower_gen2 hW hm T hT Pup hup c0 (1 / 4) (by norm_num) (by linarith) q1 hq ρ Ui
+    hUi U hU
+  have e : -((1 / 4 + 1 / 16 : ℝ) * (C.P.Λ0 : ℝ)) = -5 * (C.P.Λ0 : ℝ) / 16 := by ring
+  rwa [e] at this
 
 /-- Upper bound for the part of the slice outside `B̃_mid`. -/
 theorem slice_upper_gen (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin n → ℤ) →+ C.Vec)

@@ -181,20 +181,21 @@ theorem LLLReduced.norm_sq_le {b : Fin n → E} (h : LLLReduced b) (A : ℝ) (hA
 
 /-! ### The dual vector `bₙ*/‖bₙ*‖²` and the final bound -/
 
-/-- **Prop. 2.2(1), LLL bound.** Let `B : Fin n → Fin n → ℤ` be the rows of a `(3/4)`-LLL-reduced
-basis of `Λₙ` (every `h ∈ Λₙ` is an integer combination of the rows). Then every row has
-`‖bⱼ‖² ≤ 2^{n-1}(4G)² = 2^{n+3} G²`. -/
-theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
+/-- **Prop. 2.2(1), LLL bound, for a sublattice.** Let `S` be a sublattice of `ℤⁿ` containing
+`q₁ Λₙ` (`q₁ ≥ 1`), and `B` the rows of a `(3/4)`-LLL-reduced basis of `S`. Then every row has
+`‖bⱼ‖² ≤ 2^{n-1}(4 q₁ G)²` (the dual lattice `S*` satisfies `q₁ S* ⊆ Λₙ*`; PDF p. 31). -/
+theorem prop22_LLL_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
+    (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
     (B : Fin n → Fin n → ℤ)
-    (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
+    (hspan : ∀ h : Fin n → ℤ, S h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
     (hli : LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
       EuclideanSpace ℝ (Fin n))))
     (hLLL : LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
       EuclideanSpace ℝ (Fin n)))) (j : Fin n) :
     ‖(WithLp.toLp 2 (fun s => (B j s : ℝ)) : EuclideanSpace ℝ (Fin n))‖ ^ 2 ≤
-      2 ^ (n - 1) * (4 * G : ℝ) ^ 2 := by
+      2 ^ (n - 1) * (4 * (q1 : ℝ) * G) ^ 2 := by
   set b : Fin n → EuclideanSpace ℝ (Fin n) := fun i => WithLp.toLp 2 (fun s => (B i s : ℝ))
   set last : Fin n := ⟨n - 1, by omega⟩
   set bs := gramSchmidt ℝ b last
@@ -213,38 +214,75 @@ theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
         rw [Fin.lt_def]; have := i.2; have : (i : ℕ) ≠ n - 1 := fun h =>
             hi (Fin.ext h); simp [last]; omega
       rw [inner_smul_left, gramSchmidt_inv_triangular ℝ b hlt]; simp
-  -- `y ∈ Λₙ*`
-  have hdual : InDual N m (fun s => y s) := by
+  -- `q₁ y ∈ Λₙ*`
+  have hq1r : (0 : ℝ) < q1 := by exact_mod_cast hq1
+  have hdual : InDual N m (fun s => (q1 : ℝ) * y s) := by
     intro h hh
-    obtain ⟨c, hc⟩ := hspan h hh
+    obtain ⟨c, hc⟩ := hspan _ (hsub h hh)
     refine ⟨c last, ?_⟩
     have hin : ∀ i, ⟪y, b i⟫ = ∑ s, y s * (B i s : ℝ) := by
       intro i; simp [b, PiLp.inner_apply, mul_comm]
-    have : ∑ s, y s * (h s : ℝ) = ∑ i, (c i : ℝ) * ⟪y, b i⟫ := by
-      simp_rw [hin, hc]; push_cast
+    have : ∑ s, y s * ((q1 : ℝ) * h s) = ∑ i, (c i : ℝ) * ⟪y, b i⟫ := by
+      simp_rw [hin]
+      have hc' : ∀ s, ((q1 : ℝ) * h s) = ∑ i, (c i : ℝ) * (B i s : ℝ) := by
+        intro s
+        have := congrArg (Int.cast : ℤ → ℝ) (hc s)
+        push_cast at this
+        exact this
+      simp_rw [hc']
       simp_rw [mul_sum]
       rw [sum_comm]; apply sum_congr rfl; intro i _; apply sum_congr rfl; intro s _; ring
-    rw [this]
+    have e : ∑ s, (q1 : ℝ) * y s * (h s : ℝ) = ∑ s, y s * ((q1 : ℝ) * h s) :=
+      sum_congr rfl fun s _ => by ring
+    rw [e, this]
     simp_rw [hyb]; simp
-  have hy0 : (fun s => y s) ≠ 0 := by
+  have hy0 : (fun s => (q1 : ℝ) * y s) ≠ 0 := by
     intro h0
     have : ⟪y, b last⟫ = 0 := by
-      have : y = 0 := by ext s; exact congrFun h0 s
+      have : y = 0 := by
+        ext s
+        have := congrFun h0 s
+        simpa [hq1r.ne'] using this
       rw [this, inner_zero_left]
     rw [hyb] at this; simp at this
   obtain ⟨s, hs⟩ := dual_sup_norm_ge N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN _ hdual hy0
-  -- `‖bs‖ ≤ 4G`
+  -- `‖bs‖ ≤ 4 q₁ G`
   have hGr : (0 : ℝ) < G := by exact_mod_cast (by linarith : (0 : ℤ) < G)
   have hynorm : ‖y‖ = 1 / ‖bs‖ := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]; field_simp
   have hys : |y s| ≤ ‖y‖ := by
     have := PiLp.norm_apply_le y s; simpa using this
-  have hbsle : ‖bs‖ ^ 2 ≤ (4 * G : ℝ) ^ 2 := by
-    have h1 : 1 / (4 * (G : ℝ)) ≤ 1 / ‖bs‖ := by rw [← hynorm]; linarith
-    have h2 : ‖bs‖ ≤ 4 * G := by
+  have hbsle : ‖bs‖ ^ 2 ≤ (4 * (q1 : ℝ) * G) ^ 2 := by
+    have h1 : 1 / (4 * (q1 : ℝ) * G) ≤ 1 / ‖bs‖ := by
+      rw [← hynorm]
+      have h2 : 1 / (4 * (G : ℝ)) ≤ q1 * |y s| := by
+        rw [abs_mul, abs_of_pos hq1r] at hs; exact hs
+      rw [div_le_iff₀ (by positivity)]
+      rw [div_le_iff₀ (by positivity)] at h2
+      have h3 := mul_le_mul_of_nonneg_left hys (by positivity : (0 : ℝ) ≤ q1 * (4 * G))
+      nlinarith only [h2, h3]
+    have h2 : ‖bs‖ ≤ 4 * q1 * G := by
       rw [div_le_div_iff₀ (by positivity) hnorm] at h1; linarith
     exact pow_le_pow_left₀ (norm_nonneg _) h2 2
-  have hgs := hLLL.gs_le ((4 * G : ℝ) ^ 2) last (by simp [last]; omega) hbsle
+  have hgs := hLLL.gs_le ((4 * (q1 : ℝ) * G) ^ 2) last (by simp [last]; omega) hbsle
   exact hLLL.norm_sq_le _ (by positivity) hgs j
+
+/-- **Prop. 2.2(1), LLL bound.** Let `B : Fin n → Fin n → ℤ` be the rows of a `(3/4)`-LLL-reduced
+basis of `Λₙ` (every `h ∈ Λₙ` is an integer combination of the rows). Then every row has
+`‖bⱼ‖² ≤ 2^{n-1}(4G)² = 2^{n+3} G²`. -/
+theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
+    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
+    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
+    (B : Fin n → Fin n → ℤ)
+    (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
+    (hli : LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+      EuclideanSpace ℝ (Fin n))))
+    (hLLL : LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+      EuclideanSpace ℝ (Fin n)))) (j : Fin n) :
+    ‖(WithLp.toLp 2 (fun s => (B j s : ℝ)) : EuclideanSpace ℝ (Fin n))‖ ^ 2 ≤
+      2 ^ (n - 1) * (4 * G : ℝ) ^ 2 := by
+  have := prop22_LLL_gen N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN (InLambda N m)
+    (fun h hh => by simpa using hh) B hspan hli hLLL j
+  simpa using this
 
 end IntegerFactorization
