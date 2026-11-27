@@ -162,3 +162,70 @@ theorem not_dvd_card_quot_pow (I : Ideal R) [I.IsMaximal] {p : ℕ} (hp : p.Prim
   simpa [← mul_assoc] using h3
 
 end Decomp
+
+section Main
+
+variable {A : Type} [CommRing A]
+
+/-- `lenAt 𝔭 γ` is the length of `A/(γ, 𝔭ⁿ)` for `n` large (`s` kills `𝔭ⁿ` modulo `γ`). -/
+theorem lenAt_eq_length_quot (γ : A) (𝔭 : Ideal A) [h𝔭 : 𝔭.IsMaximal] (n : ℕ) (s : A)
+    (hs : s ∉ 𝔭) (hsy : ∀ w ∈ 𝔭 ^ n, s ^ n * w ∈ Ideal.span {γ}) :
+    lenAt 𝔭 h𝔭.isPrime γ = Module.length A (A ⧸ (Ideal.span {γ} ⊔ 𝔭 ^ n)) := by
+  set J : Ideal A := Ideal.span {γ} ⊔ 𝔭 ^ n with hJ
+  let L := Localization.AtPrime 𝔭
+  let g : A →+* A ⧸ J := Ideal.Quotient.mk J
+  have hg : ∀ x : 𝔭.primeCompl, IsUnit (g x) := by
+    intro x
+    have h1 := Ideal.Quotient.isUnit_mk_pow_of_notMem (I := 𝔭) (n := n) x.2
+    have h2 := h1.map (Ideal.Quotient.factor (show 𝔭 ^ n ≤ J from le_sup_right))
+    simpa [g] using h2
+  let φ : L →+* A ⧸ J := IsLocalization.lift (M := 𝔭.primeCompl) hg
+  have hφ : ∀ x : A, φ (algebraMap A L x) = g x := fun x => IsLocalization.lift_eq hg x
+  have hφs : Function.Surjective φ := fun t => by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective t
+    exact ⟨algebraMap A L x, hφ x⟩
+  have hkerφ : RingHom.ker φ = Ideal.span {algebraMap A L γ} := by
+    apply le_antisymm
+    · intro z hz
+      obtain ⟨⟨x, t⟩, rfl⟩ := IsLocalization.mk'_surjective 𝔭.primeCompl z
+      rw [RingHom.mem_ker] at hz
+      have hx : g x = 0 := by
+        have := congrArg (fun u => u * φ (algebraMap A L t)) hz
+        simp only [zero_mul] at this
+        rw [← map_mul, IsLocalization.mk'_spec, hφ] at this
+        exact this
+      have hxJ : x ∈ J := Ideal.Quotient.eq_zero_iff_mem.1 hx
+      obtain ⟨y, hy, w, hw, rfl⟩ := Submodule.mem_sup.1 hxJ
+      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hy
+      obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.1 (hsy w hw)
+      have hsn : s ^ n ∈ 𝔭.primeCompl := Submonoid.pow_mem _ hs n
+      obtain ⟨b, hb⟩ := (IsLocalization.map_units L (⟨s ^ n, hsn⟩ : 𝔭.primeCompl)).exists_right_inv
+      have hb' : algebraMap A L (s ^ n) * b = 1 := hb
+      have hwL : algebraMap A L w = algebraMap A L u * algebraMap A L γ * b := by
+        calc algebraMap A L w = algebraMap A L w * (algebraMap A L (s ^ n) * b) := by
+              rw [hb', mul_one]
+          _ = algebraMap A L (s ^ n * w) * b := by rw [map_mul]; ring
+          _ = _ := by rw [← hu, map_mul]
+      show IsLocalization.mk' L (a * γ + w) t ∈ _
+      rw [IsLocalization.mk'_eq_mul_mk'_one]
+      refine Ideal.mul_mem_right _ _ ?_
+      rw [map_add, hwL, map_mul]
+      refine Ideal.add_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)) ?_
+      exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl))
+    · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, hφ]
+      exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_sup_left (Ideal.subset_span rfl))
+  letI : Algebra L (A ⧸ J) := φ.toAlgebra
+  let f : L →ₐ[L] A ⧸ J := Algebra.ofId L (A ⧸ J)
+  have hf : Function.Surjective f := hφs
+  have hkerf : RingHom.ker f = Ideal.span {algebraMap A L γ} := hkerφ
+  let e : (L ⧸ Ideal.span {algebraMap A L γ}) ≃ₐ[L] A ⧸ J :=
+    (Ideal.quotientEquivAlgOfEq L hkerf.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hf)
+  calc lenAt 𝔭 h𝔭.isPrime γ = Module.length L (L ⧸ Ideal.span {algebraMap A L γ}) := rfl
+    _ = Module.length L (A ⧸ J) := e.toLinearEquiv.length_eq
+    _ = Module.length (A ⧸ J) (A ⧸ J) := Module.length_eq_of_surjective hφs
+    _ = Module.length A (A ⧸ J) :=
+        (Module.length_eq_of_surjective (S := A) Ideal.Quotient.mk_surjective).symm
+
+end Main
+
+end IntegerFactorization
