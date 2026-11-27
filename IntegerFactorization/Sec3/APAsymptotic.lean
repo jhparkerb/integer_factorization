@@ -2249,7 +2249,7 @@ theorem logZ_bounds {a Z : ℝ} (ha : 40 ≤ a) (hZ : |Z - log 2 / a| ≤ 4 / a 
     have h5 : log (log 2 + 4 / a) ≤ log (log 2) + (4 / a) / log 2 := by
       have h6 := Real.log_le_sub_one_of_pos (show 0 < (log 2 + 4 / a) / log 2 by positivity)
       rw [Real.log_div h4.ne' (by linarith)] at h6
-      have : (log 2 + 4 / a) / log 2 - 1 = (4 / a) / log 2 := by field_simp
+      have : (log 2 + 4 / a) / log 2 - 1 = (4 / a) / log 2 := by field_simp; ring
       linarith
     have h7 : (4 / a) / log 2 ≤ 6 / a := by
       rw [div_div, div_le_div_iff₀ (by positivity) ha0]; nlinarith
@@ -2259,7 +2259,8 @@ theorem logZ_bounds {a Z : ℝ} (ha : 40 ≤ a) (hZ : |Z - log 2 / a| ≤ 4 / a 
     have h5 : log (log 2) - (4 / a) / (log 2 - 4 / a) ≤ log (log 2 - 4 / a) := by
       have h6 := Real.log_le_sub_one_of_pos (show 0 < log 2 / (log 2 - 4 / a) by positivity)
       rw [Real.log_div (by linarith) hx0.ne'] at h6
-      have : log 2 / (log 2 - 4 / a) - 1 = (4 / a) / (log 2 - 4 / a) := by field_simp
+      have : log 2 / (log 2 - 4 / a) - 1 = (4 / a) / (log 2 - 4 / a) := by
+        rw [div_sub_one hx0.ne']; congr 1; ring
       linarith
     have h7 : (4 / a) / (log 2 - 4 / a) ≤ 12 / a := by
       rw [div_div, div_le_div_iff₀ (by positivity) ha0]
@@ -2301,7 +2302,7 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
   have hn' : 0 < 4 * u' := by linarith
   have hSpos : 0 < 4 * u * a := by positivity
   have hS'pos : 0 < 4 * u' * a' := by positivity
-  have hS1' : 1 ≤ 4 * u * a := by nlinarith
+  have hS1' : 1 ≤ 4 * u * a := one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
   have hlogS0 : 0 ≤ log (4 * u * a) := Real.log_nonneg hS1'
   have hlogSL : log (4 * u * a) ≤ log lN := Real.log_le_log hSpos hSN
   have hlogu : log u ≤ log lN / 3 := by
@@ -2324,13 +2325,13 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
     have : (4 * u' - 1) * (6 / a') ≤ (0.96 * Υ) * (6 / a') :=
       mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     have h2 : (0.96 * Υ) * (6 / a') ≤ 0.4 := by
-      rw [← mul_div_assoc, div_le_iff₀ ha'0]; nlinarith
+      rw [← mul_div_assoc, div_le_iff₀ ha'0]; linarith
     linarith
   have hq2 : (4 * u - 1) * (12 / a) ≤ 0.7 := by
     have : (4 * u - 1) * (12 / a) ≤ (0.96 * Υ) * (12 / a) :=
       mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     have h2 : (0.96 * Υ) * (12 / a) ≤ 0.7 := by
-      rw [← mul_div_assoc, div_le_iff₀ ha0]; nlinarith
+      rw [← mul_div_assoc, div_le_iff₀ ha0]; linarith
     linarith
   -- the `S`-terms
   have e1 : 4 * u' * log (4 * u' * a') = 4 * u' * log (4 * u') + 4 * u' * log a' := by
@@ -2348,28 +2349,29 @@ theorem comp_main {u u' a a' Z Z' Υ lN : ℝ}
     have h1 : -(2 * Υ) / a' ≤ (4 * u' * a' - 4 * u * a) / a' :=
       div_le_div_of_nonneg_right hS1 ha'0.le
     have h2 : -(2 / 17) ≤ -(2 * Υ) / a' := by
-      rw [le_div_iff₀ ha'0]; nlinarith
+      rw [le_div_iff₀ ha'0]; linarith
     linarith
   have hP3 : -(2 / 17) ≤ 4 * u' * (log (4 * u' * a') - log (4 * u * a)) :=
     le_trans hy (mul_le_mul_of_nonneg_left hx hn'.le)
   have hP4 : -4 * log lN ≤ (4 * u' - 4 * u) * log (4 * u * a) := by
     have : 0 ≤ (4 * u' - 4 * u + 4) * log (4 * u * a) :=
       mul_nonneg (by linarith) hlogS0
-    nlinarith
+    linarith
   have hP5 : (4 * u' - 4 * u) * (log (log 2) + 1) ≤ 4 := by
     have h1 : 0 ≤ log (log 2) + 1 := by linarith
     have h2 : log (log 2) + 1 ≤ 1 := by linarith
-    nlinarith
+    have h3 := mul_le_mul_of_nonneg_right (show 4 * u' - 4 * u ≤ 4 by linarith) h1
+    linarith
   have hlogaa : log a' - log a ≤ 0.002 := by
     have h := Real.log_le_sub_one_of_pos (div_pos ha'0 ha0)
     rw [Real.log_div ha'0.ne' ha0.ne'] at h
     have : a' / a ≤ 1.002 := by
-      rw [div_le_iff₀ ha0]; nlinarith
+      rw [div_le_iff₀ ha0]; linarith
     linarith
   have h3 : log 3 ≤ 2 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
   have h10 : log 10 ≤ 9 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num); linarith
   have h6 : log 6 ≤ 5 := by have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 6 by norm_num); linarith
-  nlinarith [hP1, hP2, hq1, hq2, e1, e2, hP3, hP4, hP5, hlogaa, h3, h10, h6, hlogu, hlogu'0,
+  linarith [hP1, hP2, hq1, hq2, e1, e2, hP3, hP4, hP5, hlogaa, h3, h10, h6, hlogu, hlogu'0,
     hl4, hl2pi, hll]
 
 /-- The `Z_P`/Stirling comparison (`paper.txt:1622–1640`). -/
@@ -2416,7 +2418,8 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
   have hΥΛ : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
     have h1 : (1 : ℝ) < log (P.N : ℝ) := hlN
     have := Ups_mul_loglog h1
-    nlinarith [this, hlogN, hU]
+    have h2 := mul_le_mul_of_nonneg_left hlogN (by linarith : (0 : ℝ) ≤ Ups (P.N : ℝ))
+    linarith
   have hΥ3 : Ups (P.N : ℝ) ^ 3 ≤ log (P.N : ℝ) :=
     Ups_cube_le (le_trans (by linarith [Real.exp_one_lt_d9]) hL.logN)
   have hyR : (1 : ℝ) < y := lt_of_lt_of_le (by norm_num) h2y
@@ -2442,7 +2445,7 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
     hu0 hu0' hΔ h4u h4u' (by linarith) (by linarith) hcap hS
     (by
       have : 0 ≤ (u : ℝ) * log (y : ℝ) := mul_nonneg (by linarith) hlogy0.le
-      nlinarith)
+      linarith)
     hΥ3 hlogN hlN hZ hZ'
   -- positivity of `Z_P`
   have hZpos : 0 < ZP y := (logZ_bounds (a := log (y : ℝ)) (by linarith [hL.lam]) hZ).1
@@ -2512,6 +2515,79 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
     push_cast
     linarith
   exact (Real.log_le_log_iff hU0 (mul_pos (pow_pos (by linarith) 5) hV0)).1 hmain
+
+open Classical in
+/-- If the tuned pair is not the sentinel, the branch conditions hold and `u₀ = (u0raw).toNat`. -/
+theorem tuned_fst_of_pos {P : Params} {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
+    (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid) ∧ (P.tuned X k).1 = (P.u0raw X k).toNat := by
+  by_cases hc : (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+  · refine ⟨hc, ?_⟩
+    unfold Params.tuned; rw [if_pos hc]
+  · exfalso
+    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [if_neg hc]
+    rw [this] at h; exact lt_irrefl _ h
+
+/-- `|u₀' − u₀| ≤ 1` for one scale (UNCHECKED). -/
+theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ} {X X' : ℚ}
+    (hc : 2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+    (hc' : 2 ≤ X' ∧ X' ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X' k ∧
+      0 ≤ P.ℓstar X' k ∧ P.ℓstar X' k ≤ P.Lgrid)
+    (hlog : |log (X' : ℝ) - log (X : ℝ)| ≤ Ups P.N)
+    (hn : X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2)
+    (hn' : X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) :
+    |((P.u0raw X' k : ℤ) : ℝ) - ((P.u0raw X k : ℤ) : ℝ)| ≤ 1 := by
+  have hN1 : (1 : ℚ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
+  have hXN2 : X ≤ (P.N : ℚ) ^ 2 := le_trans hc.2.1 (by nlinarith)
+  have hXN2' : X' ≤ (P.N : ℚ) ^ 2 := le_trans hc'.2.1 (by nlinarith)
+  obtain ⟨-, hlX⟩ := hP.lnh_spec X hc.1 hXN2 hn.1 hn.2
+  obtain ⟨-, hlX'⟩ := hP.lnh_spec X' hc'.1 hXN2' hn'.1 hn'.2
+  obtain ⟨hY17, -, hlY, -, -⟩ := Params.Yk_facts hP hL (k := k)
+  have hη := Params.two_inv_pow_le_one P.Plog
+  have hΥΛ : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    have h1 : (1 : ℝ) < log (P.N : ℝ) := by linarith [hL.logN]
+    have := Ups_mul_loglog h1
+    have hU := hL.U
+    have hll := hL.loglog
+    nlinarith
+  obtain ⟨hlX1, hlX2⟩ := abs_le.1 hlX
+  obtain ⟨hlX1', hlX2'⟩ := abs_le.1 hlX'
+  obtain ⟨hlY1, hlY2⟩ := abs_le.1 hlY
+  obtain ⟨hl1, hl2⟩ := abs_le.1 hlog
+  set a : ℚ := P.lnh X
+  set a' : ℚ := P.lnh X'
+  set dd : ℚ := 4 * (P.lnh (P.Y k) - 1 / 2) with hdd
+  have hd : (Ups (P.N : ℝ) + 2 : ℝ) ≤ (dd : ℝ) := by
+    rw [hdd]; push_cast
+    linarith [hL.U]
+  have hdpos : (0 : ℝ) < (dd : ℝ) := by linarith [hL.U]
+  have hq1 : ((a' / dd : ℚ) : ℝ) ≤ ((a / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq2 : ((a / dd : ℚ) : ℝ) ≤ ((a' / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq1' : a' / dd ≤ a / dd + 1 := by exact_mod_cast hq1
+  have hq2' : a / dd ≤ a' / dd + 1 := by exact_mod_cast hq2
+  have e1 : P.u0raw X' k = ⌈a' / dd⌉ := rfl
+  have e2 : P.u0raw X k = ⌈a / dd⌉ := rfl
+  have c1 : ⌈a' / dd⌉ ≤ ⌈a / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a / dd)
+    push_cast; linarith
+  have c2 : ⌈a / dd⌉ ≤ ⌈a' / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a' / dd)
+    push_cast; linarith
+  rw [e1, e2, abs_le]
+  have r1 : ((⌈a' / dd⌉ : ℤ) : ℝ) ≤ ((⌈a / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c1
+  have r2 : ((⌈a / dd⌉ : ℤ) : ℝ) ≤ ((⌈a' / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c2
+  constructor <;> linarith
+
 
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
