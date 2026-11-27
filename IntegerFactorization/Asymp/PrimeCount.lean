@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import IntegerFactorization.ClassicalInputs
 import IntegerFactorization.Asymp.Numeric
 

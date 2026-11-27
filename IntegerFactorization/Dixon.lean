@@ -1,4 +1,15 @@
-import Mathlib
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Basic.Real.Basic
+import Mathlib.CategoryTheory.Category.Basic
+import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.Bound
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Lemma 5.3: transcript-symmetric Dixon congruence-of-squares fruitfulness

@@ -1,4 +1,15 @@
-import Mathlib
+import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Finset.Card
+import Mathlib.Logic.Equiv.PartialEquiv
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Bound
+import Mathlib.Tactic.Continuity
+import Mathlib.Tactic.Monotonicity.Lemmas
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Finitely supported distributions as weighted lists (abstract algorithms of §§4–6)

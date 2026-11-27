@@ -1,4 +1,13 @@
-import Mathlib
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.ZMod.QuotientRing
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Bound
+import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Lemma 5.2: deterministic 3-adic Newton–Hensel square roots (algebraic core)

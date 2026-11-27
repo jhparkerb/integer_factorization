@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Params
 import IntegerFactorization.Prop25

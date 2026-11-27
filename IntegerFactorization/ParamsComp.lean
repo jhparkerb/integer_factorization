@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import IntegerFactorization.Params
 import IntegerFactorization.Model.Prog
 

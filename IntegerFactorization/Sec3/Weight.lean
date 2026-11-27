@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Squarefree
 import IntegerFactorization.Params
 
 /-!

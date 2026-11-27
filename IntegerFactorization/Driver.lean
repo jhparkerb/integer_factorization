@@ -1,4 +1,9 @@
-import Mathlib
+import Mathlib.Data.Nat.Factors
+import Mathlib.Logic.Equiv.PartialEquiv
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # The zero-error `Factor` driver (Definition 6.1, `Factor(N)`; §6 Step 1)

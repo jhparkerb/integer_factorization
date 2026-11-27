@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Algebra.AffineMonoid.Basic
+import Mathlib.NumberTheory.NumberField.Basic
+import Mathlib.RingTheory.DedekindDomain.Different
+import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
 # Proposition 2.5(2), conductor part: `f̃'(θ) 𝒪_K ⊆ ℤ[θ]`

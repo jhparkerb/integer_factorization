@@ -1,4 +1,12 @@
-import Mathlib
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Degree.Defs
+import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 # Pinning `f mod 3` (§1.2 item 2, §4)
