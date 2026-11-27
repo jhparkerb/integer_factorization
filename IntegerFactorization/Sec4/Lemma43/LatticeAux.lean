@@ -1013,8 +1013,8 @@ theorem Params.cell_image_card (P : Params) (q : ℕ) (hW : 0 < P.cellW q)
 
 /-- The arithmetic of `cell_err_total`: with `u = E/h ≤ 32 M_G`, `2K√q ≤ E`, `K ≤ T, E`,
 `T√q ≤ 2ES`, the `(E/h)²` cells cost `≤ 210000 S³ M_G² L E²/K`. -/
-theorem cell_err_arith {E h q sq S nG L T K : ℝ} (hh : 0 < h) (hq : sq ^ 2 = q)
-    (hsq : 1 ≤ sq) (hS : 1 ≤ S) (hnG : 1 ≤ nG) (hL : 1 ≤ L) (hK : 1 ≤ K) (hKT : K ≤ T)
+theorem cell_err_arith {E h sq S nG L T K : ℝ} (hh : 0 < h) (hsq : 1 ≤ sq) (hS : 1 ≤ S)
+    (hnG : 1 ≤ nG) (hL : 1 ≤ L) (hK : 1 ≤ K) (hKT : K ≤ T)
     (hKE : K ≤ E) (hEh : E ≤ 32 * h * nG) (hTq : T * sq ≤ 2 * E * S) (hEK : 2 * K * sq ≤ E) :
     (E / h) ^ 2 * (10 * (2 * sq * S) * h * L + 25 * (2 * sq * S) ^ 2 * T + 2 * h ^ 2 / T +
       (10 * (2 * S) * h * L + 25 * (2 * S) ^ 2 * E + 2 * h ^ 2 / E)) ≤
@@ -1052,7 +1052,7 @@ theorem cell_err_arith {E h q sq S nG L T K : ℝ} (hh : 0 < h) (hq : sq ^ 2 = q
     have h1 : sq * (T * sq) ≤ E ^ 2 / K * S := by
       calc sq * (T * sq) ≤ E / (2 * K) * (2 * E * S) :=
             mul_le_mul hsqE hTq (by positivity) (by positivity)
-        _ = E ^ 2 / K * S := by first | (field_simp; done) | (field_simp; ring)
+        _ = E ^ 2 / K * S := by field_simp
     have h2 : u ^ 2 ≤ (32 * nG) ^ 2 := pow_le_pow_left₀ hu0.le hu32 2
     rw [e]
     calc 100 * S ^ 2 * u ^ 2 * (sq * (T * sq)) ≤ 100 * S ^ 2 * (32 * nG) ^ 2 * (E ^ 2 / K * S) :=
@@ -1181,15 +1181,14 @@ theorem cell_err_total : EvParams fun P => ∀ q s, P.LocalSetting q s →
   have hnG1 : (1 : ℝ) ≤ P.nG := by exact_mod_cast Params.nG_pos (P := P)
   have hsq1 : 1 ≤ sqrt (q : ℝ) := by
     rw [show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq1
-  have hsq2 : sqrt (q : ℝ) ^ 2 = q := Real.sq_sqrt hq0.le
   have hTEr : (P.cutT q : ℝ) ≤ P.Efun q := by exact_mod_cast hTE
   have hlogE : 0 ≤ log (P.Efun q : ℝ) := Real.log_nonneg (by linarith)
   have hEK : 2 * (exp (2 * (P.Λ13h : ℝ)) / 8) * sqrt (q : ℝ) ≤ P.Efun q := by nlinarith
   have hEh : 16 * (P.cellW q : ℝ) ≤ P.Efun q := by nlinarith
   have hI := P.cell_image_card q (by omega) hEh
-  have harith := cell_err_arith (E := (P.Efun q : ℝ)) (h := (P.cellW q : ℝ)) (q := (q : ℝ))
+  have harith := cell_err_arith (E := (P.Efun q : ℝ)) (h := (P.cellW q : ℝ))
     (sq := sqrt (q : ℝ)) (S := (P.Sskew : ℝ)) (nG := (P.nG : ℝ)) (L := 1 + log (P.Efun q : ℝ))
-    (T := (P.cutT q : ℝ)) (K := exp (2 * (P.Λ13h : ℝ)) / 8) (by linarith) hsq2 hsq1 hS1 hnG1
+    (T := (P.cutT q : ℝ)) (K := exp (2 * (P.Λ13h : ℝ)) / 8) (by linarith) hsq1 hS1 hnG1
     (by linarith) (by linarith) hKT (hKT.trans hTEr) hW3 hTq hEK
   -- `L ≤ e^{0.01 Λ}`
   have hEN : (P.Efun q : ℝ) ≤ P.N := by
@@ -1316,7 +1315,7 @@ theorem Params.box_prim_upper {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : 
 theorem skew_numeric {E S2 L c Λ Λh t κ : ℝ} (hE : exp (2 * Λh) / 4 ≤ E)
     (hS2lo : exp (Λh - 4) ≤ S2) (hS2hi : S2 ≤ exp (Λh + 4)) (hL0 : 0 ≤ L)
     (hL : L ≤ exp (0.01 * Λ)) (hc0 : 0 ≤ c) (hc : c ≤ exp (-29 * t ^ 2)) (hΛh : Λ - 1 ≤ Λh)
-    (hΛ : 10 ^ 5 * (t + 1) ^ 2 ≤ Λ) (ht : 105 ≤ t) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1) :
+    (hΛ : 10 ^ 5 * (t + 1) ^ 2 ≤ Λ) (ht : 105 ≤ t) (hκ : κ ≤ 1) :
     κ * (E ^ 2 / 32) * (9 / S2 + c) + 120 * S2 * L * E ≤ E ^ 2 * exp (-28 * t ^ 2) := by
   have he := Real.exp_one_gt_d9
   have h9 : (9 : ℝ) ≤ exp 3 := by
@@ -1424,7 +1423,7 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
   obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
       hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
-  haveI : Fact q.Prime := ⟨hqp⟩
+  have : Fact q.Prime := ⟨hqp⟩
   set c := max (C * L13 P.N (-1 / 2)) 0 with hcd
   have hc0 : 0 ≤ c := le_max_right _ _
   have hcη : c ≤ exp (-29 * P.llN ^ 2) := max_le hC (exp_pos _).le
@@ -1541,7 +1540,7 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     nlinarith only [this]
   have hκ : 6 / π ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; linarith
   have hnum := skew_numeric (κ := 6 / π ^ 2) hElow hS2lo hS2hi (by linarith) hLb hc0 hcη
-    (by linarith) hL.lamloglog hL.loglog (by positivity) hκ
+    (by linarith) hL.lamloglog hL.loglog hκ
   -- assemble
   have hqY : (q : ℝ) * Y = 6 / π ^ 2 * ((P.Efun q : ℝ) ^ 2 / 32) := by
     rw [hY]; field_simp
@@ -1575,7 +1574,7 @@ theorem lat_prim_sum_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   obtain ⟨hqp, -, -, -, hE0⟩ := localSetting_facts hP hL hs
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  haveI : Fact q.Prime := ⟨hqp⟩
+  have : Fact q.Prime := ⟨hqp⟩
   set r := ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val with hr
   have hrq : r < q := ZMod.val_lt _
   have hns : P.NonSkewed q r := (Finset.mem_filter.1 hw).2.2.2.1
@@ -1613,7 +1612,7 @@ theorem lat_prim_sum_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     intro x hx
     obtain ⟨hxB, hxn⟩ := Finset.mem_filter.1 hx
     refine Finset.mem_filter.2 ⟨hxB, ?_⟩
-    push_neg at hxn
+    push Not at hxn
     obtain ⟨x1, hx1, hc1, x2, hx2, hc2, hne⟩ := hxn
     by_cases h : P.tbar q s x1 = P.tbar q s x
     · exact ⟨x2, hx2, hc2, fun h2 => hne (h.trans h2.symm)⟩
