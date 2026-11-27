@@ -62,4 +62,84 @@ theorem abs_det_mul_le {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) {B : ℝ} (hB 
   rw [e] at this
   linarith only [this, mul_comm ((√n * x) ^ n) (B ^ (∑ j, w j))]
 
+/-- The column weights `0, 1, …, d−1, 1, 2, …, d−1` of the Sylvester matrix of `(f, f′)`. -/
+def colWt (d : ℕ) : Fin (d + (d - 1)) → ℕ :=
+  Fin.addCases (fun j => (j : ℕ)) (fun j => (j : ℕ) + 1)
+
+/-- Entry bound for the Sylvester matrix of `(P, P′)`, `deg P = d`, `|P_k| ≤ B^{d−k}`. -/
+theorem sylvester_entry_le (P : ℤ[X]) (d : ℕ) (hd : 1 ≤ d) (hdeg : P.natDegree = d) {B : ℝ}
+    (hB : 1 ≤ B) (hc : ∀ k ≤ d, |(P.coeff k : ℝ)| ≤ B ^ (d - k)) (i j : Fin (d + (d - 1))) :
+    |((sylvester P (derivative P) d (d - 1) i j : ℤ) : ℝ)| * B ^ (i : ℕ) ≤
+      d * B ^ (colWt d j + (d - 1)) := by
+  have hB0 : 0 < B := by linarith only [hB]
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hpos : ∀ k : ℕ, 0 < B ^ k := fun k => pow_pos hB0 k
+  induction j using Fin.addCases with
+  | left j₁ =>
+    simp only [sylvester, Matrix.of_apply, Fin.addCases_left, colWt, Set.mem_Icc]
+    split_ifs with h
+    · obtain ⟨h1, h2⟩ := h
+      obtain ⟨m, hm⟩ : ∃ m, (i : ℕ) = m + j₁ := ⟨i - j₁, by omega⟩
+      have hmi : (i : ℕ) - j₁ = m := by omega
+      rw [hmi, coeff_derivative]
+      have hc1 := hc (m + 1) (by omega)
+      push_cast
+      rw [abs_mul, hm, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1)]
+      have hm1 : ((m : ℝ) + 1) ≤ d := by exact_mod_cast (by omega : m + 1 ≤ d)
+      have e : B ^ (d - (m + 1)) * B ^ (m + (j₁ : ℕ)) = B ^ ((j₁ : ℕ) + (d - 1)) := by
+        rw [← pow_add]; congr 1; omega
+      have h3 : |(P.coeff (m + 1) : ℝ)| * B ^ (m + (j₁ : ℕ)) ≤ B ^ ((j₁ : ℕ) + (d - 1)) := by
+        rw [← e]; exact mul_le_mul_of_nonneg_right hc1 (hpos _).le
+      calc |(P.coeff (m + 1) : ℝ)| * ((m : ℝ) + 1) * B ^ (m + (j₁ : ℕ))
+          = ((m : ℝ) + 1) * (|(P.coeff (m + 1) : ℝ)| * B ^ (m + (j₁ : ℕ))) := by ring
+        _ ≤ d * B ^ ((j₁ : ℕ) + (d - 1)) := by gcongr
+    · simp only [Int.cast_zero, abs_zero, zero_mul]; positivity
+  | right j₁ =>
+    simp only [sylvester, Matrix.of_apply, Fin.addCases_right, colWt, Set.mem_Icc]
+    split_ifs with h
+    · obtain ⟨h1, h2⟩ := h
+      obtain ⟨m, hm⟩ : ∃ m, (i : ℕ) = m + j₁ := ⟨i - j₁, by omega⟩
+      have hmi : (i : ℕ) - j₁ = m := by omega
+      rw [hmi, hm]
+      have hc1 := hc m (by omega)
+      have e : B ^ (d - m) * B ^ (m + (j₁ : ℕ)) = B ^ ((j₁ : ℕ) + d) := by
+        rw [← pow_add]; congr 1; omega
+      have h3 : |(P.coeff m : ℝ)| * B ^ (m + (j₁ : ℕ)) ≤ B ^ ((j₁ : ℕ) + d) := by
+        rw [← e]; exact mul_le_mul_of_nonneg_right hc1 (hpos _).le
+      have e2 : (j₁ : ℕ) + 1 + (d - 1) = (j₁ : ℕ) + d := by omega
+      rw [e2]
+      calc _ ≤ B ^ ((j₁ : ℕ) + d) := h3
+        _ = 1 * B ^ ((j₁ : ℕ) + d) := (one_mul _).symm
+        _ ≤ _ := by gcongr
+    · simp only [Int.cast_zero, abs_zero, zero_mul]; positivity
+
+/-- Bookkeeping of the exponent sums: `∑ w = ∑ u + d (d − 1)`. -/
+theorem sum_weights (d : ℕ) (hd : 1 ≤ d) :
+    ∑ i : Fin (d + (d - 1)), (i : ℕ) + d * (d - 1) =
+      ∑ j : Fin (d + (d - 1)), (colWt d j + (d - 1)) := by
+  rw [Finset.sum_add_distrib]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have h1 : ∑ j : Fin (d + (d - 1)), colWt d j = d * (d - 1) := by
+    rw [Fin.sum_univ_add]
+    simp only [colWt]
+    simp only [Fin.addCases_left, Fin.addCases_right]
+    rw [Fin.sum_univ_eq_sum_range (fun i => i) d,
+      Fin.sum_univ_eq_sum_range (fun i => i + 1) (d - 1), Finset.sum_add_distrib]
+    have h2 := Finset.sum_range_id_mul_two d
+    have h3 := Finset.sum_range_id_mul_two (d - 1)
+    simp only [Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
+    obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+    simp only [Nat.add_sub_cancel] at h2 h3 ⊢
+    rcases e with _ | e
+    · simp
+    · simp only [Nat.add_sub_cancel] at h3
+      nlinarith only [h2, h3]
+  rw [h1, Fin.sum_univ_eq_sum_range (fun i => i) (d + (d - 1))]
+  have h4 := Finset.sum_range_id_mul_two (d + (d - 1))
+  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  have h5 : (e + 1 + (e + 1 - 1) - 1) = 2 * e := by omega
+  rw [h5] at h4
+  simp only [Nat.add_sub_cancel] at h4 ⊢
+  nlinarith only [h4]
+
 end IntegerFactorization
