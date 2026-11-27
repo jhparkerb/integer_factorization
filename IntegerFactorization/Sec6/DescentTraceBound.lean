@@ -422,6 +422,99 @@ theorem okAll_algNodeT {T : ℝ} (hG : X.TraceGood T) (fuel : ℕ) :
       · exact hG.box q hq1 hq2 w hw.1
     · rw [hbeq]; omega
 
+/-- What an accepted root trial satisfies. -/
+def AccRoot (q₀ : ℕ) (x : (ℤ × ℤ) × ℤ) : Prop :=
+  x.1 ∈ X.C.P.Bq q₀ ∧ 1 ≤ X.fs .one x.1 ∧ X.fs .one x.1 ≤ (X.C.P.sqrtHalf : ℤ)
+
+open Classical in
+theorem okAll_rootTrialT {T : ℝ} (hG : X.TraceGood T) (q₀ : ℕ) (hq1 : X.C.P.B < q₀)
+    (hq2 : q₀ ≤ X.C.P.Q0) :
+    DistT.OkAll T 0 (fun s => ∀ x, s = .accept x → X.AccRoot q₀ x) (X.rootTrialT q₀) := by
+  have hr : ∀ {s : TrialStep ((ℤ × ℤ) × ℤ)}, (∀ x, s = .accept x → False) →
+      DistT.OkAll T 0 (fun s => ∀ x, s = .accept x → X.AccRoot q₀ x) (DistT.ret s) :=
+    fun h => DistT.okAll_ret' (fun w hw => (h w hw).elim)
+  unfold rootTrialT
+  dsimp only
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.OkAll.bind (a := 0) (b := 0)
+    (P := fun w => w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))
+    (DistT.okAll_lift (Dist.all_uniform fun a ha => ha)) fun w hw => ?_
+  have hwB : w ∈ X.C.P.Bq q₀ := (Finset.mem_filter.1 hw).1
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun hrange => ?_
+  obtain ⟨-, -, hn1, hn2, -⟩ := not_not.1 hrange
+  have hf1 : 2 ≤ X.fs .one w → ((X.fs .one w : ℤ) : ℝ) ≤ T := fun _ =>
+    hG.fs_le q₀ hq1 hq2 w hwB .one
+  have hf2 : 2 ≤ (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q₀ : ℤ) →
+      (((w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q₀ : ℤ) : ℤ) : ℝ) ≤ T := fun _ =>
+    hG.nrat_le q₀ hq1 hq2 w hwB
+  refine DistT.OkAll.log (a := 0) (b := 0) (DTrace.Ok.app (DTrace.ok_fpos hf2)
+    (DTrace.ok_fpos hf1)) ?_
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.OkAll.ite (fun _ => hr fun w hw => by cases hw) fun _ => ?_
+  refine DistT.okAll_lift (Dist.all_map fun b => ?_)
+  cases b
+  · intro w' hw'; cases hw'
+  · intro w' hw'
+    cases hw'
+    exact ⟨hwB, hn1, hn2⟩
+
+theorem root_kids_length_le {A : ℤ} (h1 : 1 ≤ A) (h2 : A ≤ (X.C.P.sqrtHalf : ℤ)) (lo hi : ℕ)
+    (c : ℤ) : (childPrimes A lo hi c).length ≤ Nat.log 2 X.C.P.N := by
+  have hA : 0 < A.natAbs := by omega
+  have hle : A.natAbs ≤ X.C.P.N := by
+    have : X.C.P.sqrtHalf ≤ X.C.P.N :=
+      (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+    omega
+  exact (childPrimes_length_le A lo hi c).trans
+    (Nat.le_log_of_pow_le (by norm_num) ((two_pow_card_primeFactors_le hA).trans hle))
+
+open Classical in
+theorem okAll_descentTreeT {T : ℝ} (hG : X.TraceGood T) (q₀ : ℕ) (hq1 : X.C.P.B < q₀)
+    (hq2 : q₀ ≤ X.C.P.Q0) :
+    DistT.OkAll T (nodeBd (Nat.log 2 X.C.P.N) (X.C.P.J / 2)) (fun _ => True)
+      (X.descentTreeT q₀) := by
+  unfold descentTreeT
+  dsimp only
+  set L := Nat.log 2 X.C.P.N with hL
+  have hJ := hG.J4
+  have hb : nodeBd L (X.C.P.J / 2) = 1 + L * nodeBd L ((X.C.P.J - 2) / 2) := by
+    rw [show X.C.P.J / 2 = (X.C.P.J - 2) / 2 + 1 by omega]; rfl
+  rw [hb]
+  refine DistT.OkAll.log (a := 1) (b := L * nodeBd L ((X.C.P.J - 2) / 2)) DTrace.ok_node ?_
+  refine DistT.OkAll.ite (fun _ => DistT.okAll_ret' trivial) fun _ => ?_
+  refine (DOut.okAll_bindDT (P := X.AccRoot q₀) (Q := fun _ => True) (a := 0)
+    (b := L * nodeBd L ((X.C.P.J - 2) / 2)) ⟨trivial, fun _ => trivial⟩
+    (okAll_trialLoopT (X.okAll_rootTrialT hG q₀ hq1 hq2) _) fun x hx => ?_).mono (by omega)
+    fun _ h => h
+  obtain ⟨hxB, hx1, hx2⟩ := hx
+  have hf : 2 ≤ X.fs .two x.1 → ((X.fs .two x.1 : ℤ) : ℝ) ≤ T := fun _ =>
+    hG.fs_le q₀ hq1 hq2 x.1 hxB .two
+  refine (DistT.OkAll.log (a := 0) (b := L * nodeBd L ((X.C.P.J - 2) / 2))
+    (DTrace.ok_fpos hf) ?_).mono (by omega) fun _ h => h
+  refine (DOut.okAll_bindDT (P := fun _ => True) (Q := fun _ => True)
+    (a := L * nodeBd L ((X.C.P.J - 2) / 2)) (b := 0) ⟨trivial, fun _ => trivial⟩
+    (DOut.okAll_okTrue ?_) fun rs _ => DistT.okAll_ret' trivial).mono (by omega) fun _ h => h
+  refine (DOut.okAll_seqListT (b := nodeBd L ((X.C.P.J - 2) / 2)) ?_).mono
+    (Nat.mul_le_mul_right _ (X.root_kids_length_le hx1 hx2 _ _ _)) fun _ h => h
+  intro p hp
+  have hpp := (mem_childPrimes.1 hp).1
+  rw [Finset.mem_Ioc] at hpp
+  have hY2 : X.C.P.Y 2 = X.C.P.ycap 0 := by
+    unfold Params.ycap; rw [show min (0 + 2) X.C.P.J = 2 by omega]
+  obtain ⟨j', hj2, hjJ', hbk⟩ := hG.ladder 0 p (by omega) hpp.1 (hY2 ▸ hpp.2)
+  have hbeq := hG.bucket_eq j' p hjJ' hbk
+  refine X.okAll_childGateT ⟨trivial, fun _ => trivial⟩
+    ((okAll_algNodeT X hG _ _ _ _ _ _ hpp.1 (hpp.2.trans (hY2 ▸ hG.ycap_le 0)) ?_).mono
+      (nodeBd_mono L ?_) fun _ h => h)
+  · intro e he
+    simp only [List.mem_singleton] at he
+    subst he
+    exact hG.box q₀ hq1 hq2 _ hxB
+  · rw [hbeq]; omega
+
 end DescCtx
 
 end IntegerFactorization
