@@ -50,7 +50,7 @@ existence of the machine, its exact output, and the asymptotic bounds.
 **FROZEN.** The definitions in this file and the statement `Theorem_1_1` were reviewed and frozen
 on 2026-11-25; the machine model was replaced by `KTM` with the owner's approval on 2026-11-27, and
 made to match Def 2.1 (distinct, read-only input tape; most significant bit first; space counts
-the cells read) on the same day.
+the cells read; output numbers most significant bit first) on the same day.
 Do not change them without the project owner's approval.
 Add new results (e.g. `theorem_1_1_of_classical`) in other files.
 -/
@@ -67,9 +67,9 @@ inductive OutSym
   | zero | one | sep
   deriving DecidableEq
 
-/-- Binary digits, least significant first. -/
+/-- Binary digits, most significant first. -/
 def encodeNat (n : ℕ) : List OutSym :=
-  (Nat.bits n).map fun b => if b then OutSym.one else OutSym.zero
+  (Nat.bits n).reverse.map fun b => if b then OutSym.one else OutSym.zero
 
 /-- Encoding of a factorization `p₁^e₁ ⋯ p_k^e_k` (`p₁ < ⋯ < p_k`) as
 `p₁ # e₁ # p₂ # e₂ # ⋯`. -/
