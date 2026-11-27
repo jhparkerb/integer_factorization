@@ -494,6 +494,9 @@ def RootAcc (q₀ : ℕ) (x : (ℤ × ℤ) × ℤ) : Prop :=
   x.1.1 * X.C.g₁ - x.1.2 * X.C.g₀ = q₀ * x.2 ∧ 0 < x.2 ∧
     (∀ p ∈ x.2.natAbs.primeFactors, p ≤ X.C.P.B) ∧ X.NodeG x.1
 
+/-- Invariant of a node list: every node pair is a unit combination and the sign is `±1`. -/
+def NodeInv (nd : NodeRec) : Prop := nd.σ = 1 ∨ nd.σ = -1
+
 /-- The invariant of a `DescentTree(q₀)` output. -/
 structure TreeInv (q₀ : ℕ) (r : DescRel) : Prop where
   rel : r.a0.1 * X.C.g₁ - r.a0.2 * X.C.g₀ = q₀ * r.nrat
@@ -1775,6 +1778,9 @@ theorem zpowN_eq {x : ZMod N} (hx : IsUnit x) (e : ℤ) :
     obtain ⟨u, rfl⟩ := hx
     rw [← Units.val_pow_eq_pow_val, ZMod.inv_coe_unit, ZMod.inv_coe_unit,
       ← Units.val_pow_eq_pow_val, inv_pow]
+
+theorem isUnit_zpowN {x : ZMod N} (hx : IsUnit x) (e : ℤ) : IsUnit (zpowN x e) := by
+  rw [zpowN_eq hx]; exact Units.isUnit _
 
 theorem zpowN_add {x : ZMod N} (hx : IsUnit x) (a b : ℤ) :
     zpowN x (a + b) = zpowN x a * zpowN x b := by
@@ -3378,6 +3384,9 @@ theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (�
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     exact ⟨(h2 nd hnd).cop, (h2 nd hnd).pos ι⟩
 
+theorem sideList_sign (r : PRel) (ι : Side) (hs : ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1) :
+    ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1 := hs
+
 theorem getD_append_k {α : Type*} (A f : List α) (d : α) (k n : ℕ) (hn : n = A.length + k) :
     (A ++ f).getD n d = f.getD k d := by
   subst hn
@@ -3633,6 +3642,8 @@ theorem prod_pm (l : List ℤ) (h : ∀ x ∈ l, x = 1 ∨ x = -1) :
     · simp only [ha, if_true, neg_mul, one_mul]
       rw [add_comm, pow_succ]
       ring
+
+theorem prod_zero_of_mem {l : List ℤ} (h : (0 : ℤ) ∈ l) : l.prod = 0 := List.prod_eq_zero h
 
 /-- `IchV` is `I_ch` of the form field. -/
 theorem IchV_sub (C : PolyCtx) (c : C.Vec) (F : FormField) (hF : F.Hyp) (hM : Matches C c F) :
@@ -4095,6 +4106,91 @@ theorem two_le_card_primeFactors {N : ℕ} (h1 : 1 < N) (hpp : ¬ IsPrimePow N) 
   have h0 := hne.card_pos
   have : N.primeFactors.card ≠ 1 := fun h => hpp (isPrimePow_iff_card_primeFactors_eq_one.2 h)
   omega
+
+/-- **T6.3, abstract** (PDF pp. 47–48): for large odd composite `N` that is not a prime
+power and has no prime factor `≤ B`, one abstract outer phase (Definition 6.1, for any sampler law
+satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Proved from
+`phase_success` modulo the steps above. -/
+theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
+    Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
+      (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
+      (1 / 3 : ℝ) < (outerPhase P palg hpalg).success := by
+  classical
+  obtain ⟨N₁, h1⟩ := step_6_3_setup hC
+  obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
+  obtain ⟨N₃, h3⟩ := step_6_3_smoothRate hC
+  obtain ⟨N₄, h4⟩ := step_6_3_descents
+  obtain ⟨N₅, h5⟩ := step_6_3_finish
+  refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max N₄ N₅),
+    fun P hP hN' hodd hnp hpp hB _ palg hpalg hS => ?_⟩
+  have hN := le_trans (le_max_left _ _) hN'
+  have hdesc := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN')) hB
+  have hfin := h5 P hP (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN')) hB
+  have hN4 : 4 ≤ P.N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
+  have hN1 : 1 < P.N := by omega
+  have hk := two_le_card_primeFactors hN1 hpp
+  have hset := h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hodd hnp hpp
+    hB palg hpalg hS
+  obtain ⟨hε0, hεp⟩ := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
+  have hsm := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) hodd hnp hpp hB
+  refine (outerPhase P palg hpalg).phase_success hodd hN1 hk Setup.Good hset ?_
+  intro σ hσ
+  set p : ℝ := 2 * exp (-(3.1 * P.Λ13h)) with hp
+  refine ⟨p, by positivity, ?_, step_6_3_splitsProper palg hpalg σ, ?_,
+    hfin palg hpalg σ hσ, ?_⟩
+  · -- `R_tot ≥ 8`
+    change 8 ≤ Rtot σ
+    simp only [Rtot, Drow, Lch]
+    omega
+  · -- the trial rate
+    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish σ) (Rtot σ)).TrialRate p
+    apply Blind.ofDist_trialRate
+    set ε : ℝ := 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))
+    have hgood := hσ
+    obtain ⟨hCH, hgb, -, -, ⟨-, -, -, hQ⟩, -⟩ := hgood
+    obtain ⟨C, hCP, c₁, c₂, ch₁, ch₂⟩ := σ
+    subst hCP
+    have hQsub : C.Qgood c₁ c₂ ⊆ C.P.rootPrimes C.g₀ C.g₁ := by
+      intro q hq
+      simp only [PolyCtx.Qgood, Params.goodRootPrimes, Finset.mem_filter] at hq
+      exact hq.1.1
+    have hrate := hsm (C.g₀, C.g₁) hgb (C.Qgood c₁ c₂) hQsub hQ
+    have hper : ∀ t : (ZMod C.P.N)ˣ,
+        (1 - ε) * (if SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0 ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)
+          then 1 else 0) ≤
+        (trialLaw ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)).prob
+          TrialOut.IsHit := by
+      intro t
+      split_ifs with hs
+      · rw [mul_one]
+        exact hdesc _ hσ _ hs
+      · rw [mul_zero]
+        exact Dist.prob_nonneg (valid_trialLaw _ _).1 _
+    have hsum := Finset.sum_le_sum fun t (_ : t ∈ Finset.univ) => hper t
+    rw [← Finset.mul_sum, Finset.sum_boole] at hsum
+    have hcard : (Nat.card {t : (ZMod C.P.N)ˣ // SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0
+        ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)} : ℝ) =
+        ((Finset.univ.filter fun t : (ZMod C.P.N)ˣ => SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0
+          ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)).card : ℝ) := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    rw [Nat.card_eq_fintype_card, hcard] at hrate
+    have hU : (0 : ℝ) ≤ Fintype.card (ZMod C.P.N)ˣ := by positivity
+    calc p * Fintype.card (ZMod C.P.N)ˣ
+        ≤ (1 - ε) * L13 C.P.N (-3.05) * Fintype.card (ZMod C.P.N)ˣ :=
+          mul_le_mul_of_nonneg_right hεp hU
+      _ = (1 - ε) * (L13 C.P.N (-3.05) * Fintype.card (ZMod C.P.N)ˣ) := by ring
+      _ ≤ (1 - ε) * _ := mul_le_mul_of_nonneg_left hrate hε0
+      _ ≤ _ := hsum
+  · -- `16 R_tot ≤ M_cap p`
+    change 16 * (Rtot σ : ℝ) ≤ (Mcap σ : ℝ) * p
+    have hM : 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) ≤ Mcap σ := Nat.le_ceil _
+    have he : exp (3.1 * (P.Λ13h : ℝ)) * exp (-(3.1 * P.Λ13h)) = 1 := by
+      rw [← exp_add]; simp
+    have hpos : 0 ≤ exp (-(3.1 * (P.Λ13h : ℝ))) := (exp_pos _).le
+    calc 16 * (Rtot σ : ℝ) = 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) * p := by
+          rw [hp]; linear_combination (-16 * (Rtot σ : ℝ)) * he
+      _ ≤ (Mcap σ : ℝ) * p := mul_le_mul_of_nonneg_right hM (by positivity)
 
 end Phase
 
