@@ -1,6 +1,7 @@
 import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Sec5.VAprime
+import IntegerFactorization.Sec5.Standard
 import IntegerFactorization.Params
 import IntegerFactorization.Prop25
 import IntegerFactorization.Sec3.Brun
@@ -712,16 +713,9 @@ variable (F : FormField)
 /-- `𝔏 = (ℓ, θ − s) 𝓞_K`. -/
 def charIdeal (ℓ s : ℕ) : Ideal (𝓞 F.K) := Ideal.span {(ℓ : 𝓞 F.K), F.θ - s}
 
-open Classical in
 /-- `χ̄_{ℓ,s}(x) = ((x ℓ^{−ord_𝔏 x} mod 𝔏)/ℓ)`: writing `x ℓ^{−k} = a/b` with `a, b ∉ 𝔏`, the
-value is `1` if `ab` is a square mod `𝔏` and `−1` otherwise. (Well-definedness for the `(ℓ, s)` of
-`I_ch` is part of L5.1(3).) -/
-noncomputable def charVal (ℓ s : ℕ) (x : F.K) : ℤ :=
-  if h : ∃ k : ℤ, ∃ a b : 𝓞 F.K, a ∉ F.charIdeal ℓ s ∧ b ∉ F.charIdeal ℓ s ∧
-      x * (ℓ : F.K) ^ (-k) = (a : F.K) / (b : F.K) then
-    if ∃ z : 𝓞 F.K, z ^ 2 - h.choose_spec.choose * h.choose_spec.choose_spec.choose ∈
-        F.charIdeal ℓ s then 1 else -1
-  else 0
+value is `1` if `ab` is a square mod `𝔏` and `−1` otherwise (see `qchar`). -/
+noncomputable def charVal (ℓ s : ℕ) (x : F.K) : ℤ := qchar ℓ (F.charIdeal ℓ s) x
 
 open Classical in
 /-- `I_ch(ι) = {(ℓ, s) : ℓ prime, x_ch/2 < ℓ ≤ x_ch, ℓ ∤ 2NΔ̃, s < ℓ, f̃(s) ≡ 0 (mod ℓ)}`. -/
@@ -736,6 +730,137 @@ def jointKernel (hF : F.Hyp) {n : ℕ} (ls : Fin n → ℕ × ℕ) : Set (modSqu
     ∀ j, F.charVal (ls j).1 (ls j).2 ((x : F.Kˣ) : F.K) = 1}
 
 end FormField
+
+namespace FormField
+
+variable (F : FormField)
+
+/-- `γ(a, b) ≠ 0` for coprime `(a, b)` (else `θ = c_d a / b ∈ ℚ`, or `c_d a = 0`). -/
+theorem γ_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
+    ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) ≠ 0 := by
+  intro h
+  have hK : ((F.cd * a : ℤ) : F.K) = (b : F.K) * (F.θ : F.K) := by
+    have h0 : (((F.γ a b : monoOrder F.θ) : 𝓞 F.K) : F.K) = 0 := by rw [h]; simp
+    unfold FormField.γ FormField.θA at h0
+    simp at h0
+    have hθc : (algebraMap (𝓞 F.K) F.K) F.θ = (F.θ : F.K) := rfl
+    rw [hθc] at h0
+    push_cast
+    linear_combination h0
+  have hcd0 : (F.cd : ℤ) ≠ 0 := by have := hF.2.2.2.2.1; omega
+  by_cases hb : b = 0
+  · subst hb
+    have h1 : ((F.cd * a : ℤ) : F.K) = 0 := by simpa using hK
+    have h2 : F.cd * a = 0 := by exact_mod_cast h1
+    have ha : a = 0 := by
+      rcases mul_eq_zero.1 h2 with h | h
+      · exact absurd h hcd0
+      · exact h
+    subst ha
+    simp at hab
+  · have hbK : (b : F.K) ≠ 0 := by exact_mod_cast hb
+    have hθ : (F.θ : F.K) = algebraMap ℚ F.K (((F.cd * a : ℤ) : ℚ) / b) := by
+      rw [map_div₀]
+      simp only [eq_ratCast, Rat.cast_intCast]
+      field_simp
+      linear_combination -hK
+    have hle : Algebra.adjoin ℚ {(F.θ : F.K)} ≤ ⊥ := by
+      refine Algebra.adjoin_le ?_
+      rw [Set.singleton_subset_iff, SetLike.mem_coe, Algebra.mem_bot]
+      exact ⟨_, hθ.symm⟩
+    rw [hF.1] at hle
+    have h1 : Module.finrank ℚ F.K = 1 :=
+      Subalgebra.bot_eq_top_iff_finrank_eq_one.1 (top_le_iff.1 hle)
+    have := hF.2.1
+    have := hF.2.2.2.1
+    omega
+
+theorem fab_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) : F.fab a b ≠ 0 := by
+  intro h0
+  have hn := F.norm_γ hF a b
+  rw [h0, mul_zero] at hn
+  exact F.γ_ne_zero hF a b hab (Algebra.norm_eq_zero_iff.1 hn)
+
+theorem πγ {ℓ s : ℕ} (Q : QuadData F.K ℓ) (hQπ : Q.π F.θ = (s : ZMod ℓ)) (a b : ℤ) :
+    Q.π ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) = ((F.cd * a - b * s : ℤ) : ZMod ℓ) := by
+  have h : ((F.γ a b : monoOrder F.θ) : 𝓞 F.K) =
+      ((F.cd * a : ℤ) : 𝓞 F.K) - (b : 𝓞 F.K) * F.θ := by
+    unfold FormField.γ FormField.θA
+    push_cast
+    rfl
+  rw [h, map_sub, map_mul, map_intCast, map_intCast, hQπ]
+  push_cast
+  ring
+
+end FormField
+
+open FormField in
+theorem char_core (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
+    (hls : (ℓ, s) ∈ F.Ich N xch) (hℓ : Q₀ < ℓ) (hcd : F.cd < ℓ) :
+    (∀ x y : F.VA' hF, qchar ℓ (F.charIdeal ℓ s) (((x * y : F.VA' hF) : F.Kˣ) : F.K) =
+      qchar ℓ (F.charIdeal ℓ s) ((x : F.Kˣ) : F.K) *
+        qchar ℓ (F.charIdeal ℓ s) ((y : F.Kˣ) : F.K)) ∧
+    (∀ x : F.VA' hF, qchar ℓ (F.charIdeal ℓ s) ((x : F.Kˣ) : F.K) = 1 ∨
+      qchar ℓ (F.charIdeal ℓ s) ((x : F.Kˣ) : F.K) = -1) ∧
+    (∀ x : F.Kˣ, x ∈ sqSub F.Kˣ → qchar ℓ (F.charIdeal ℓ s) (x : F.K) = 1) ∧
+    ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ) (σ : Fin m → ℤ), (∀ ν, σ ν = 1 ∨ σ ν = -1) →
+      (∀ ν, Int.gcd (ab ν).1 (ab ν).2 = 1) →
+      (∀ ν, ∀ p ∈ (F.fab (ab ν).1 (ab ν).2).natAbs.primeFactors, p ≤ Q₀ ∨ (p : ℤ) ∣ F.cd) →
+      qchar ℓ (F.charIdeal ℓ s) (∏ ν, F.γK (ab ν).1 (ab ν).2 ^ σ ν) =
+        ∏ ν, jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
+  simp only [FormField.Ich, Finset.mem_filter] at hls
+  obtain ⟨-, -, hp, hnd, hs⟩ := hls
+  have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
+  have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
+  obtain ⟨Q, hQ, hQπ⟩ := dedekindKummer F.θ hF.1 ℓ s hp hnd' hs'
+  haveI : Fact ℓ.Prime := ⟨hp⟩
+  have hQ' : Q.𝔏 = F.charIdeal ℓ s := hQ
+  rw [← hQ']
+  have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
+  have hℓcd : ¬ (ℓ : ℤ) ∣ F.cd := fun h => by
+    have := Int.le_of_dvd (by omega) h; omega
+  refine ⟨fun x y => ?_, fun x => Q.qchar_pm x.1.ne_zero, fun x hx => ?_, ?_⟩
+  · have : (((x * y : F.VA' hF) : F.Kˣ) : F.K) = ((x : F.Kˣ) : F.K) * ((y : F.Kˣ) : F.K) := by
+      simp
+    rw [this]; exact Q.qchar_mul x.1.ne_zero y.1.ne_zero
+  · obtain ⟨z, rfl⟩ := mem_sqSub.1 hx
+    rw [Units.val_pow_eq_pow_val]; exact Q.qchar_sq z.ne_zero
+  · intro m ab σ hσ hgcd hpf
+    have hγℓ : ∀ ν, ((F.γ (ab ν).1 (ab ν).2 : monoOrder F.θ) : 𝓞 F.K) ∉ Q.𝔏 := by
+      intro ν
+      obtain ⟨g, hg⟩ := F.γ_cofactor hF (ab ν).1 (ab ν).2
+      have hg' := congrArg (fun z : monoOrder F.θ => (z : 𝓞 F.K)) hg
+      simp only [MulMemClass.coe_mul] at hg'
+      have hne : Q.𝔏 ≠ ⊤ := by
+        rw [Ne, Ideal.eq_top_iff_one, Q.mem_iff]; simp
+      refine not_mem_of_mul_eq_int Q.𝔏 hne hp Q.ℓ_mem ?_ _ (g : 𝓞 F.K) (by push_cast; exact hg')
+      intro hd
+      have hpp : Prime (ℓ : ℤ) := Nat.prime_iff_prime_int.1 hp
+      rcases hpp.dvd_or_dvd hd with h1 | h1
+      · exact hℓcd (hpp.dvd_of_dvd_pow h1)
+      · have hf0 := F.fab_ne_zero hF _ _ (hgcd ν)
+        have hmem : ℓ ∈ (F.fab (ab ν).1 (ab ν).2).natAbs.primeFactors :=
+          Nat.mem_primeFactors.2 ⟨hp, Int.natCast_dvd.1 h1, Int.natAbs_ne_zero.2 hf0⟩
+        rcases hpf ν ℓ hmem with h2 | h2
+        · omega
+        · exact hℓcd h2
+    have hval : ∀ ν, qchar ℓ Q.𝔏 (F.γK (ab ν).1 (ab ν).2 ^ σ ν) =
+        jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
+      intro ν
+      have hγK : F.γK (ab ν).1 (ab ν).2 ≠ 0 := fun h =>
+        F.γ_ne_zero hF _ _ (hgcd ν) (RingOfIntegers.coe_eq_zero_iff.1 h)
+      have h0 : qchar ℓ Q.𝔏 (F.γK (ab ν).1 (ab ν).2) =
+          jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
+        unfold FormField.γK
+        rw [Q.qchar_unit (hγℓ ν), F.πγ Q hQπ, ← jacobiSym.legendreSym.to_jacobiSym]
+        rfl
+      rcases hσ ν with h | h
+      · rw [h, zpow_one]; exact h0
+      · rw [h, zpow_neg_one, Q.qchar_inv hγK]; exact h0
+    rw [Q.qchar_prod Finset.univ (fun ν => F.γK (ab ν).1 (ab ν).2 ^ σ ν) fun ν _ =>
+      zpow_ne_zero _ (fun h => F.γ_ne_zero hF _ _ (hgcd ν) (RingOfIntegers.coe_eq_zero_iff.1 h))]
+    exact Finset.prod_congr rfl fun ν _ => hval ν
+
 
 /-- **L5.1(3)**, algebraic part: for `(ℓ, s) ∈ I_ch` with `ℓ > max(Q₀, c_d)`, `χ̄_{ℓ,s}` is a
 well-defined homomorphism `H′ → {±1}`, and on products of `γ(a_ν, b_ν)^{±1}` whose norms have prime
@@ -752,8 +877,8 @@ theorem lemma_5_1_3_char (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s 
       (∀ ν, Int.gcd (ab ν).1 (ab ν).2 = 1) →
       (∀ ν, ∀ p ∈ (F.fab (ab ν).1 (ab ν).2).natAbs.primeFactors, p ≤ Q₀ ∨ (p : ℤ) ∣ F.cd) →
       F.charVal ℓ s (∏ ν, F.γK (ab ν).1 (ab ν).2 ^ σ ν) =
-        ∏ ν, jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ := by
-  sorry
+        ∏ ν, jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ :=
+  char_core F hF N xch Q₀ ℓ s hls hℓ hcd
 
 -- **L5.1(3)**, certification: `lemma_5_1_3_cert` is in `Sec5/Lemma513.lean`.
 
