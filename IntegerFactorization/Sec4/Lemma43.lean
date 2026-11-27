@@ -4716,98 +4716,6 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
     linarith
 
 open Classical in
-/-- **Total mass of `ρ_{w'}`** over `I`: `∑_{g ∈ I} ρ_{a',b'}(g) ≤ (1 + 8e^{−27(ln ln N)²}) |I| ν'/q₀`
-(sharp column bound on the good `g₀`, `col_trivial_gen` on the `≤ e^{−Λ}|I^{(s₀)}|` bad ones). -/
-theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∀ w ∈ P.Bstar q s,
-      ∑ g ∈ P.subBlock s, P.Rho q s w g ≤
-        (1 + 8 * exp (-27 * P.llN ^ 2)) * (P.subBlock s).card * (P.nuB q s w / q) := by
-  classical
-  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and (mu_step_nu hC)).and
-    Params.evLargeN)
-  refine H.mono fun P hP hH => ?_
-  obtain ⟨⟨⟨hgood, hcol⟩, hnu⟩, hL⟩ := hH
-  intro q s hs w hw
-  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
-  obtain ⟨A', hA'sub, hA'card, hA'good⟩ := hgood q s hs w hw
-  set A := P.block s.1 with hA
-  set B1 := P.block s.2 with hB1
-  set ν := P.nuB q s w with hν
-  have hν0 : 0 ≤ ν := P.nuB_nonneg q s w
-  have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw
-  set K : ℝ := (B1.card : ℝ) with hK
-  have hK0 : 0 ≤ K := Nat.cast_nonneg _
-  set ε := exp (-27 * P.llN ^ 2) with hε
-  have hε0 : 0 < ε := exp_pos _
-  -- `b ≠ 0 mod q`
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
-  have hEpos : (0 : ℝ) < P.Efun q := by linarith
-  have hw2pos : 0 < w.2 := by
-    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
-    exact_mod_cast this
-  have hwq2 : w.2 < (q : ℤ) := by
-    have : (w.2 : ℝ) < q := by linarith
-    exact_mod_cast this
-  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
-  have hsum : ∑ g ∈ P.subBlock s, P.Rho q s w g =
-      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Rho q s w (g0, g1) := by
-    unfold Params.subBlock; rw [Finset.sum_product]
-  have hper : ∀ g0 ∈ A, ∑ g1 ∈ B1, P.Rho q s w (g0, g1) ≤
-      (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
-    intro g0 hg0A
-    by_cases h : g0 ∈ A'
-    · rw [if_pos h, add_zero]
-      obtain ⟨hq', hgcd⟩ := hA'good g0 h
-      calc ∑ g1 ∈ B1, P.Rho q s w (g0, g1) = ∑ g1 ∈ B1, P.Yab q s w (g0, g1) :=
-            Finset.sum_congr rfl fun g1 _ => Params.Rho_eq_Yab hqp s hb (g0, g1) hq'
-        _ ≤ _ := hcol q s hs w hw g0 hg0A hq' hgcd
-    · rw [if_neg h]
-      have h1 := col_trivial_gen hP hL hs hw g0 (fun g1 => P.Rho q s w (g0, g1))
-        (fun g1 => Params.Rho_le_one hP hL hs hw _) (fun g1 => P.Rho_nonneg q s w _)
-        (fun g1 hn => by unfold Params.Rho; rw [if_neg hn])
-      have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
-      linarith
-  rw [hsum]
-  refine (Finset.sum_le_sum hper).trans ?_
-  rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
-  have hite : ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) =
-      ((A \ A').card : ℝ) * (2 * K / q) := by
-    rw [← Finset.sum_sdiff hA'sub,
-      Finset.sum_eq_zero (s := A') (fun x hx => if_pos hx), add_zero,
-      Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
-      Finset.sum_const, nsmul_eq_mul]
-  rw [hite]
-  have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
-    have h1 := Finset.card_sdiff_add_card_eq_card hA'sub
-    have h2 : ((A \ A').card : ℝ) + A'.card = A.card := by exact_mod_cast h1
-    nlinarith
-  have hL170 : 0 ≤ L13 P.N (-0.17) := by unfold L13; positivity
-  have h2e : 2 * exp (-Lambda13 (P.N : ℝ)) ≤ ε * ν := by
-    have h1 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
-    have h2 : exp 1 * exp (-Lambda13 (P.N : ℝ)) ≤ ε * L13 P.N (-0.17) := by
-      unfold L13
-      rw [hε, ← exp_add, ← exp_add]
-      exact exp_le_exp.2 (by nlinarith [hL.lamloglog, hL.loglog])
-    have h3 := mul_le_mul_of_nonneg_right h1 (exp_pos (-Lambda13 (P.N : ℝ))).le
-    have h4 := mul_le_mul_of_nonneg_left hνlow hε0.le
-    linarith
-  have hI : ((P.subBlock s).card : ℝ) = A.card * K := by
-    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
-  rw [hI]
-  have hAq : 0 ≤ (A.card : ℝ) * (K / q) := mul_nonneg (Nat.cast_nonneg _) (div_nonneg hK0 hq0.le)
-  have t2 : ((A \ A').card : ℝ) * (2 * K / q) ≤ (ε * ν) * ((A.card : ℝ) * (K / q)) := by
-    calc ((A \ A').card : ℝ) * (2 * K / q) ≤
-          (exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ)) * (2 * K / q) :=
-          mul_le_mul_of_nonneg_right hBd (by positivity)
-      _ = (2 * exp (-Lambda13 (P.N : ℝ))) * ((A.card : ℝ) * (K / q)) := by ring
-      _ ≤ (ε * ν) * ((A.card : ℝ) * (K / q)) := mul_le_mul_of_nonneg_right h2e hAq
-  have e3 : (1 + 8 * ε) * ((A.card : ℝ) * K) * (ν / q) =
-      (A.card : ℝ) * ((1 + 7 * ε) * K * (ν / q)) + (ε * ν) * ((A.card : ℝ) * (K / q)) := by ring
-  rw [e3]
-  linarith
-open Classical in
 /-- **L4.3 depth-3 leaf (interior fibres, `D < D_min`)** (`paper.txt:2729–2733`): for distinct
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, on the interior fibres
 `6D(z₁/H) ≤ 9z₁/T_min ≪ (ȳ/2)³` (cancelling `D`), so Lemma 3.5(4)(b) with `u' = 2` along each
@@ -6366,6 +6274,98 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hB := mul_le_mul_of_nonneg_left hqε hν0
   nlinarith [mul_le_mul_of_nonneg_right hSV hq0.le]
 
+open Classical in
+/-- **Total mass of `ρ_{w'}`** over `I`: `∑_{g ∈ I} ρ_{a',b'}(g) ≤ (1 + 8e^{−27(ln ln N)²}) |I| ν'/q₀`
+(sharp column bound on the good `g₀`, `col_trivial_gen` on the `≤ e^{−Λ}|I^{(s₀)}|` bad ones). -/
+theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s,
+      ∑ g ∈ P.subBlock s, P.Rho q s w g ≤
+        (1 + 8 * exp (-27 * P.llN ^ 2)) * (P.subBlock s).card * (P.nuB q s w / q) := by
+  classical
+  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and (mu_step_nu hC)).and
+    Params.evLargeN)
+  refine H.mono fun P hP hH => ?_
+  obtain ⟨⟨⟨hgood, hcol⟩, hnu⟩, hL⟩ := hH
+  intro q s hs w hw
+  obtain ⟨hqp, hq2, hBq, hEq, hE0⟩ := localSetting_facts hP hL hs
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
+  obtain ⟨A', hA'sub, hA'card, hA'good⟩ := hgood q s hs w hw
+  set A := P.block s.1 with hA
+  set B1 := P.block s.2 with hB1
+  set ν := P.nuB q s w with hν
+  have hν0 : 0 ≤ ν := P.nuB_nonneg q s w
+  have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw
+  set K : ℝ := (B1.card : ℝ) with hK
+  have hK0 : 0 ≤ K := Nat.cast_nonneg _
+  set ε := exp (-27 * P.llN ^ 2) with hε
+  have hε0 : 0 < ε := exp_pos _
+  -- `b ≠ 0 mod q`
+  have hw' := Finset.mem_filter.1 hw
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  have hEpos : (0 : ℝ) < P.Efun q := by linarith
+  have hw2pos : 0 < w.2 := by
+    have : (0 : ℝ) < (w.2 : ℝ) := by linarith
+    exact_mod_cast this
+  have hwq2 : w.2 < (q : ℤ) := by
+    have : (w.2 : ℝ) < q := by linarith
+    exact_mod_cast this
+  have hb : ¬ (q : ℤ) ∣ w.2 := fun h => absurd (Int.le_of_dvd hw2pos h) (not_le.2 hwq2)
+  have hsum : ∑ g ∈ P.subBlock s, P.Rho q s w g =
+      ∑ g0 ∈ A, ∑ g1 ∈ B1, P.Rho q s w (g0, g1) := by
+    unfold Params.subBlock; rw [Finset.sum_product]
+  have hper : ∀ g0 ∈ A, ∑ g1 ∈ B1, P.Rho q s w (g0, g1) ≤
+      (1 + 7 * ε) * K * (ν / q) + (if g0 ∈ A' then 0 else 2 * K / q) := by
+    intro g0 hg0A
+    by_cases h : g0 ∈ A'
+    · rw [if_pos h, add_zero]
+      obtain ⟨hq', hgcd⟩ := hA'good g0 h
+      calc ∑ g1 ∈ B1, P.Rho q s w (g0, g1) = ∑ g1 ∈ B1, P.Yab q s w (g0, g1) :=
+            Finset.sum_congr rfl fun g1 _ => Params.Rho_eq_Yab hqp s hb (g0, g1) hq'
+        _ ≤ _ := hcol q s hs w hw g0 hg0A hq' hgcd
+    · rw [if_neg h]
+      have h1 := col_trivial_gen hP hL hs hw g0 (fun g1 => P.Rho q s w (g0, g1))
+        (fun g1 => Params.Rho_le_one hP hL hs hw _) (fun g1 => P.Rho_nonneg q s w _)
+        (fun g1 hn => by unfold Params.Rho; rw [if_neg hn])
+      have h2 : 0 ≤ (1 + 7 * ε) * K * (ν / q) := by positivity
+      linarith
+  rw [hsum]
+  refine (Finset.sum_le_sum hper).trans ?_
+  rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
+  have hite : ∑ g0 ∈ A, (if g0 ∈ A' then 0 else 2 * K / q) =
+      ((A \ A').card : ℝ) * (2 * K / q) := by
+    rw [← Finset.sum_sdiff hA'sub,
+      Finset.sum_eq_zero (s := A') (fun x hx => if_pos hx), add_zero,
+      Finset.sum_congr rfl (fun x hx => if_neg (Finset.mem_sdiff.1 hx).2),
+      Finset.sum_const, nsmul_eq_mul]
+  rw [hite]
+  have hBd : ((A \ A').card : ℝ) ≤ exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ) := by
+    have h1 := Finset.card_sdiff_add_card_eq_card hA'sub
+    have h2 : ((A \ A').card : ℝ) + A'.card = A.card := by exact_mod_cast h1
+    nlinarith
+  have hL170 : 0 ≤ L13 P.N (-0.17) := by unfold L13; positivity
+  have h2e : 2 * exp (-Lambda13 (P.N : ℝ)) ≤ ε * ν := by
+    have h1 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    have h2 : exp 1 * exp (-Lambda13 (P.N : ℝ)) ≤ ε * L13 P.N (-0.17) := by
+      unfold L13
+      rw [hε, ← exp_add, ← exp_add]
+      exact exp_le_exp.2 (by nlinarith [hL.lamloglog, hL.loglog])
+    have h3 := mul_le_mul_of_nonneg_right h1 (exp_pos (-Lambda13 (P.N : ℝ))).le
+    have h4 := mul_le_mul_of_nonneg_left hνlow hε0.le
+    linarith
+  have hI : ((P.subBlock s).card : ℝ) = A.card * K := by
+    unfold Params.subBlock; rw [Finset.card_product, Nat.cast_mul]
+  rw [hI]
+  have hAq : 0 ≤ (A.card : ℝ) * (K / q) := mul_nonneg (Nat.cast_nonneg _) (div_nonneg hK0 hq0.le)
+  have t2 : ((A \ A').card : ℝ) * (2 * K / q) ≤ (ε * ν) * ((A.card : ℝ) * (K / q)) := by
+    calc ((A \ A').card : ℝ) * (2 * K / q) ≤
+          (exp (-Lambda13 (P.N : ℝ)) * (A.card : ℝ)) * (2 * K / q) :=
+          mul_le_mul_of_nonneg_right hBd (by positivity)
+      _ = (2 * exp (-Lambda13 (P.N : ℝ))) * ((A.card : ℝ) * (K / q)) := by ring
+      _ ≤ (ε * ν) * ((A.card : ℝ) * (K / q)) := mul_le_mul_of_nonneg_right h2e hAq
+  have e3 : (1 + 8 * ε) * ((A.card : ℝ) * K) * (ν / q) =
+      (A.card : ℝ) * ((1 + 7 * ε) * K * (ν / q)) + (ε * ν) * ((A.card : ℝ) * (K / q)) := by ring
+  rw [e3]
+  linarith
 open Classical in
 /-- **L4.3 depth-3 leaf (sharp first moment)** (`paper.txt:2702–2705`): `E_I[Y_{a,b}] =
 (1 + O(e^{−27(ln ln N)²})) ν_{a,b}/q₀`, so `∑_{B*} ν_{a,b}/q₀ ≤ (1 + O(e^{−27(ln ln N)²})) μ_rat`
