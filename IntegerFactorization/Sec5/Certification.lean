@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Sec5.VAprime
 import IntegerFactorization.Sec5.FormField
+import IntegerFactorization.Sec5.DiscBound
 import IntegerFactorization.Sec5.Standard
 import IntegerFactorization.Sec5.RelDisc
 import IntegerFactorization.Params
@@ -603,7 +604,7 @@ when all `|cᵢ| ≤ 2M`. -/
 theorem discTilde_abs_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
     |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
-  sorry
+  exact F.discTilde_abs_le_aux hF M hM hc
 
 /-- Parameter arithmetic (PDF p. 42): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
 ≍ (ln N)^{5/3} (ln ln N)^{-2/3} < (ln N)²`. -/
@@ -915,20 +916,6 @@ theorem lemma_5_1_3_char (hC : ClassicalInputs)
 namespace FormField
 
 variable (F : FormField)
-
-theorem ftil_degree_lt : (∑ i ∈ Finset.range F.d,
-    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
-  rw [Finset.sum_range]
-  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
-
-theorem ftil_monic : F.ftil.Monic := by
-  unfold FormField.ftil
-  -- UNCHECKED: `monic_X_pow_add` argument form
-  exact monic_X_pow_add (F.ftil_degree_lt)
-
-theorem ftil_degree : F.ftil.degree = F.d := by
-  unfold FormField.ftil
-  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt), degree_X_pow]
 
 /-- Integrality (PDF p. 43): `(y/f̃′(θ))² ∈ A ⊆ 𝓞_K`, so `y/f̃′(θ) ∈ 𝓞_K` and
 `y ∈ f̃′(θ) 𝓞_K ⊆ ℤ[θ]`. -/

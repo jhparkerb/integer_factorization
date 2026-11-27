@@ -170,4 +170,108 @@ theorem sqrt_pow_le (d : ℕ) (hd : 1 ≤ d) :
     _ = 2 ^ (e + 1) * D ^ (3 * (e + 1)) := by
       rw [mul_pow, mul_assoc, ← pow_add]; congr 2; omega
 
+/-- **Hadamard bound for the discriminant** of a monic `P ∈ ℤ[X]` of degree `d ≥ 1` with
+`|P_k| ≤ B^{d−k}` (`B ≥ 2`): `|disc P| ≤ d^{3d} B^{d²}`. -/
+theorem abs_discr_le (P : ℤ[X]) (d : ℕ) (hd : 1 ≤ d) (hmon : P.Monic) (hdeg : P.natDegree = d)
+    {B : ℝ} (hB : 2 ≤ B) (hc : ∀ k ≤ d, |(P.coeff k : ℝ)| ≤ B ^ (d - k)) :
+    |(P.discr : ℝ)| ≤ (d : ℝ) ^ (3 * d) * B ^ (d ^ 2) := by
+  have hB0 : 0 < B := by linarith only [hB]
+  have hdpos : 0 < P.degree := by
+    rw [degree_eq_natDegree hmon.ne_zero, hdeg]; exact_mod_cast hd
+  have hres := resultant_deriv hdpos
+  rw [hdeg, hmon.leadingCoeff, mul_one] at hres
+  have habs : |P.discr| = |(sylvester P (derivative P) d (d - 1)).det| := by
+    have := congrArg abs hres
+    rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul] at this
+    rw [← this]; rfl
+  set A : Matrix (Fin (d + (d - 1))) (Fin (d + (d - 1))) ℝ :=
+    (sylvester P (derivative P) d (d - 1)).map (Int.cast : ℤ → ℝ) with hA
+  have hdet : A.det = ((sylvester P (derivative P) d (d - 1)).det : ℝ) := by
+    rw [hA]; exact ((Int.castRingHom ℝ).map_det _).symm
+  have hx : ∀ i j, |A i j| * B ^ (fun i : Fin (d + (d - 1)) => (i : ℕ)) i ≤
+      d * B ^ ((fun j : Fin (d + (d - 1)) => colWt d j + (d - 1)) j) := by
+    intro i j
+    exact sylvester_entry_le P d hd hdeg (by linarith only [hB]) hc i j
+  have hmain := abs_det_mul_le A hB0 (fun i => (i : ℕ)) (fun j => colWt d j + (d - 1)) hx
+  have hsum := sum_weights d hd
+  rw [← hsum, pow_add] at hmain
+  have hpos : 0 < B ^ (∑ i : Fin (d + (d - 1)), (i : ℕ)) := pow_pos hB0 _
+  have h1 : |A.det| ≤ B ^ (d * (d - 1)) * (√((d + (d - 1) : ℕ) : ℝ) * d) ^ (d + (d - 1)) := by
+    have : |A.det| * B ^ (∑ i : Fin (d + (d - 1)), (i : ℕ)) ≤
+        (B ^ (d * (d - 1)) * (√((d + (d - 1) : ℕ) : ℝ) * d) ^ (d + (d - 1))) *
+          B ^ (∑ i : Fin (d + (d - 1)), (i : ℕ)) := by
+      simpa only [Fintype.card_fin, mul_comm, mul_left_comm, mul_assoc] using hmain
+    exact le_of_mul_le_mul_right this hpos
+  have h2 := sqrt_pow_le d hd
+  have hB2 : (2 : ℝ) ^ d ≤ B ^ d := pow_le_pow_left₀ (by norm_num) hB d
+  have hd2 : d ^ 2 = d * (d - 1) + d := by
+    obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+    simp only [Nat.add_sub_cancel]; ring
+  rw [← Int.cast_abs, habs, Int.cast_abs]
+  calc |((sylvester P (derivative P) d (d - 1)).det : ℝ)| = |A.det| := by rw [hdet]
+    _ ≤ B ^ (d * (d - 1)) * (√((d + (d - 1) : ℕ) : ℝ) * d) ^ (d + (d - 1)) := h1
+    _ ≤ B ^ (d * (d - 1)) * (2 ^ d * (d : ℝ) ^ (3 * d)) := by gcongr
+    _ ≤ B ^ (d * (d - 1)) * (B ^ d * (d : ℝ) ^ (3 * d)) := by gcongr
+    _ = (d : ℝ) ^ (3 * d) * B ^ (d ^ 2) := by rw [hd2, pow_add]; ring
+
+namespace FormField
+
+variable (F : FormField)
+
+theorem ftil_degree_lt : (∑ i ∈ Finset.range F.d,
+    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
+  rw [Finset.sum_range]
+  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
+
+theorem ftil_monic : F.ftil.Monic := by
+  unfold FormField.ftil
+  -- UNCHECKED: `monic_X_pow_add` argument form
+  exact monic_X_pow_add (F.ftil_degree_lt)
+
+theorem ftil_degree : F.ftil.degree = F.d := by
+  unfold FormField.ftil
+  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt), degree_X_pow]
+
+/-- Coefficients of `f̃`. -/
+theorem ftil_coeff (k : ℕ) : F.ftil.coeff k =
+    if k = F.d then 1 else if k < F.d then F.c k * F.cd ^ (F.d - 1 - k) else 0 := by
+  unfold FormField.ftil
+  rw [coeff_add, coeff_X_pow, finsetSum_coeff]
+  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_range]
+  by_cases h1 : k = F.d
+  · subst h1; simp
+  · by_cases h2 : k < F.d <;> simp [h1, h2]
+
+/-- **Hadamard bound** (PDF p. 42): `|Δ̃| ≤ d^{3d} (2M)^{d²}` when all `|cᵢ| ≤ 2M`. -/
+theorem discTilde_abs_le_aux (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
+    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
+    |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
+  have hd3 := hF.2.2.2.1
+  have hB : (2 : ℝ) ≤ 2 * (M : ℝ) := by
+    have : (1 : ℝ) ≤ M := by exact_mod_cast hM
+    linarith only [this]
+  have hdeg : F.ftil.natDegree = F.d := natDegree_eq_of_degree_eq_some F.ftil_degree
+  have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
+  have hcdB : (F.cd : ℝ) ≤ 2 * M := by exact_mod_cast hc F.d le_rfl |>.trans' (le_abs_self _)
+  rw [discTilde, hF.2.2.2.2.2]
+  refine abs_discr_le F.ftil F.d (by omega) F.ftil_monic hdeg hB ?_
+  intro k hk
+  rw [F.ftil_coeff k]
+  by_cases h1 : k = F.d
+  · subst h1; simp
+  · have h2 : k < F.d := lt_of_le_of_ne hk h1
+    simp only [h1, h2, if_false, if_true]
+    push_cast
+    rw [abs_mul, abs_pow, abs_of_nonneg (show (0 : ℝ) ≤ F.cd by linarith only [hcd1])]
+    have hck : |(F.c k : ℝ)| ≤ 2 * M := by exact_mod_cast hc k hk
+    have : F.cd ^ (F.d - 1 - k) ≤ ((2 : ℝ) * M) ^ (F.d - 1 - k) := by
+      gcongr
+    calc |(F.c k : ℝ)| * (F.cd : ℝ) ^ (F.d - 1 - k)
+        ≤ (2 * M) * ((2 : ℝ) * M) ^ (F.d - 1 - k) := by gcongr
+      _ = (2 * (M : ℝ)) ^ (F.d - k) := by
+        rw [← pow_succ']; congr 1; omega
+
+end FormField
+
 end IntegerFactorization
