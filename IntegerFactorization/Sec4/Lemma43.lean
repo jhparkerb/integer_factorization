@@ -4672,9 +4672,9 @@ open Classical in
 `≤ e^{−27(ln ln N)²}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
 condition uses `#{g : gcd(g, a) > T} ≤ ∑_{d ∣ a, d > T} (D/d + 1)` with `1/d ≤ d^{-1/2}T^{-1/2}`,
 `∑_{d ∣ a} d^{-1/2} ≤ exp (8 √ω(a))` and `ω(a) ≤ Λ_{1/3}²/256` (from `a ≤ E_q`, `ln Q₀ ≲ Λ_{2/3}`). -/
-theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
-      (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
+      (1 - exp (-Lambda13 (P.N : ℝ))) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
   classical
   refine EvParams.of_eventually ?_
@@ -4736,9 +4736,8 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
     refine le_trans (le_of_eq ?_) this
     congr 1
     exact Finset.filter_congr fun x _ => (ZMod.natCast_eq_zero_iff x q).symm
-  set ε := exp (-27 * P.llN ^ 2) with hε
+  set ε := exp (-Lambda13 (P.N : ℝ)) with hε
   have hε0 : 0 < ε := exp_pos _
-  have ht : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
   have hqB : exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ (q : ℝ) :=
     calc exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ exp (Real.log (P.B : ℝ)) := exp_le_exp.2 hB1
       _ = (P.B : ℝ) := exp_log hB0
@@ -4747,8 +4746,8 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
   have hεq : 4 ≤ ε * q := by
     have h1 : ε * exp (18 * Lambda13 (P.N : ℝ) - 20) ≤ ε * q :=
       mul_le_mul_of_nonneg_left hqB hε0.le
-    have h2 : exp 3 ≤ exp (-27 * P.llN ^ 2 + (18 * Lambda13 (P.N : ℝ) - 20)) :=
-      exp_le_exp.2 (by nlinarith [hlam2, ht105])
+    have h2 : exp 3 ≤ exp (-Lambda13 (P.N : ℝ) + (18 * Lambda13 (P.N : ℝ) - 20)) :=
+      exp_le_exp.2 (by nlinarith [hL.lam])
     rw [exp_add, ← hε] at h2
     have h3 := add_one_le_exp (3 : ℝ)
     linarith
@@ -4897,7 +4896,7 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
               mul_le_mul_of_nonneg_right h3 (exp_pos _).le
           _ = exp (3 + (-((18 * Lambda13 (P.N : ℝ) - 20) / 8) +
               8 * Real.sqrt (a.primeFactors.card : ℝ))) := by rw [exp_add]
-          _ ≤ ε := exp_le_exp.2 (by nlinarith [hlam2, ht105])
+          _ ≤ ε := exp_le_exp.2 (by nlinarith [hL.lam, h8ω])
       linarith
     have hσ0 : 0 ≤ ∑ d ∈ F, 1 / Real.sqrt (d : ℝ) := Finset.sum_nonneg fun d _ => by positivity
     have e2' := mul_le_mul hinvT hσ hσ0 (exp_pos _).le
@@ -4940,6 +4939,23 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
   refine ⟨A', Finset.filter_subset _ _, ?_, fun g0 hg0 => (Finset.mem_filter.1 hg0).2⟩
   rw [← hLc]
   linarith
+
+
+open Classical in
+/-- `fibre_good_g0_tiny` with the weaker proportion `e^{−27(ln ln N)²}`. -/
+theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
+      (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
+      ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
+  refine ((fibre_good_g0_tiny hC).and Params.evLargeN).mono fun P hP => ?_
+  obtain ⟨hT, hL⟩ := hP
+  intro q s hs w hw
+  obtain ⟨A', hsub, hcard, hg⟩ := hT q s hs w hw
+  refine ⟨A', hsub, ?_, hg⟩
+  have hle : exp (-Lambda13 (P.N : ℝ)) ≤ exp (-27 * P.llN ^ 2) :=
+    exp_le_exp.2 (by nlinarith [hL.lamloglog, hL.loglog])
+  have h0 : (0 : ℝ) ≤ ((P.block s.1).card : ℝ) := Nat.cast_nonneg _
+  nlinarith [mul_le_mul_of_nonneg_right hle h0]
 
 open Classical in
 /-- **L4.3 sub-step (first moment, one fibre, sharp)**: as `mu_exp_fibre` with relative loss
