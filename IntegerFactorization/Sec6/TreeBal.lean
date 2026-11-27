@@ -80,6 +80,13 @@ theorem Dist.all_map_coin {α : Type} (p : ℝ) (w : α) {Q : α → Prop} (h : 
     subst hx
     simp [TAcc]
 
+theorem Dist.all_map_of {α β : Type} {d : Dist α} {f : α → β} {R : α → Prop} {Q : β → Prop}
+    (hd : d.All R) (h : ∀ a, R a → Q (f a)) : (Dist.map f d).All Q := by
+  intro z hz
+  simp only [Dist.map, List.mem_map] at hz
+  obtain ⟨x, hx, rfl⟩ := hz
+  exact h x.2 (hd x hx)
+
 /-! ### Parameters: buckets -/
 
 namespace Params
@@ -800,7 +807,7 @@ theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
   refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
   obtain ⟨-, -, -, -, hAsub, hBsub, -, -⟩ := not_not.1 h4
-  refine Dist.all_map' (R := OkAll fun l : List (ℕ × DescRel) =>
+  refine Dist.all_map_of (R := OkAll fun l : List (ℕ × DescRel) =>
       ∀ x ∈ l, (DescCtx.mk C c₁ c₂).TreePost x.2)
     (DOut.all_seqList' (R := fun x : ℕ × DescRel => (DescCtx.mk C c₁ c₂).TreePost x.2) _
       fun q hq => ?_) ?_

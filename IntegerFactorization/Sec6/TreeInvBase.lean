@@ -1,5 +1,4 @@
 import IntegerFactorization.Sec6.Descent
-import IntegerFactorization.Sec6.Lemma46Tree
 
 /-!
 # Support-wise invariants of the descent programs: combinators
@@ -9,7 +8,7 @@ bind, seqList and trial-loop lemmas, used by `Sec6/TreeBal.lean` and `Sec6/Step3
 -/
 
 namespace IntegerFactorization
-open Real Phase
+open Real
 
 /-- `Q` holds on every success. -/
 def OkAll {α : Type} (Q : α → Prop) : DOut α → Prop
