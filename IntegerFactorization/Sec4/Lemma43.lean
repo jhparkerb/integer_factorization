@@ -5599,7 +5599,7 @@ theorem sum_divisors_inv_sqrt_le (a : ℕ) (ha : 0 < a) :
   calc ∏ p ∈ a.primeFactors,
         ((↑ArithmeticFunction.zeta : ArithmeticFunction ℝ) * invSqrtAF) (p ^ (a.factorization p))
       ≤ ∏ p ∈ a.primeFactors, Real.exp (4 * (1 / Real.sqrt (p : ℝ))) := by
-        refine Finset.prod_le_prod (fun p hp => ?_) hfac
+        refine Finset.prod_le_prod₀ (fun p hp => ?_) hfac
         rw [ArithmeticFunction.coe_zeta_mul_apply]
         exact Finset.sum_nonneg fun d hd => by
           rw [invSqrtAF_apply d (Nat.pos_of_mem_divisors hd).ne']; positivity
@@ -5739,8 +5739,8 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       _ ≤ Real.sqrt T := Real.sqrt_le_sqrt h
   have hsT0 : 0 < Real.sqrt T := Real.sqrt_pos.2 hT0
   set B2 := (P.block s.1).filter
-    (fun g => T < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ)) with hB2def
-  set F := a.divisors.filter (fun d => T < (d : ℝ)) with hF
+    (fun g : ℕ => T < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ)) with hB2def
+  set F := a.divisors.filter (fun d : ℕ => T < (d : ℝ)) with hF
   have hsubB2 : B2 ⊆ F.biUnion (fun d => (P.block s.1).filter (fun g => d ∣ g)) := by
     intro g hg
     obtain ⟨hgb, hgT⟩ := Finset.mem_filter.1 hg
@@ -5799,7 +5799,7 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hl2 : (1 / 2 : ℝ) < Real.log 2 := by have := Real.log_two_gt_d9; linarith
   have hω0 : (0 : ℝ) ≤ a.primeFactors.card := Nat.cast_nonneg _
   have hlogaE : Real.log a ≤ Real.log (P.Efun q : ℝ) :=
-    Real.log_le_log hapos' (by rw [← har]; exact hb2)
+    Real.log_le_log hapos' (by rw [har]; exact hb2)
   have hωΛ : (a.primeFactors.card : ℝ) ≤ Lambda13 (P.N : ℝ) * Lambda13 (P.N : ℝ) / 256 := by
     have h1 : (a.primeFactors.card : ℝ) * (1 / 2) ≤ Real.log a := by
       have := mul_le_mul_of_nonneg_left hl2.le hω0
@@ -5820,8 +5820,7 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     exact_mod_cast this
   have hsum1 : ∑ d ∈ F, ((D : ℝ) * ((1 / Real.sqrt (d : ℝ)) * (1 / Real.sqrt T)) + 1) =
       (D : ℝ) * (1 / Real.sqrt T) * ∑ d ∈ F, 1 / Real.sqrt (d : ℝ) + F.card := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.mul_sum,
-      Finset.mul_sum]
+    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.mul_sum]
     congr 1
     exact Finset.sum_congr rfl fun d _ => by ring
   have hinvT : 1 / Real.sqrt T ≤ exp (-((18 * Lambda13 (P.N : ℝ) - 20) / 8)) := by
@@ -5840,8 +5839,8 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
               8 * Real.sqrt (a.primeFactors.card : ℝ)) :=
               mul_le_mul_of_nonneg_right h3 (exp_pos _).le
           _ = exp (3 + (-((18 * Lambda13 (P.N : ℝ) - 20) / 8) +
-              8 * Real.sqrt (a.primeFactors.card : ℝ))) := by rw [exp_add]
-          _ ≤ ε := exp_le_exp.2 (by nlinarith [hL.lam, h8ω])
+              8 * Real.sqrt (a.primeFactors.card : ℝ))) := (exp_add _ _).symm
+          _ ≤ ε := exp_le_exp.2 (by linarith only [hlam2, h8ω, sq_nonneg P.llN, ht105])
       linarith
     have hσ0 : 0 ≤ ∑ d ∈ F, 1 / Real.sqrt (d : ℝ) := Finset.sum_nonneg fun d _ => by positivity
     have e2' := mul_le_mul hinvT hσ hσ0 (exp_pos _).le
@@ -5854,19 +5853,21 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have haL : (a : ℝ) ≤ ε / 4 * L := by
     have haq' : (a : ℝ) ≤ q := by exact_mod_cast haq.le
     have h1 : (1 : ℝ) ≤ q := by exact_mod_cast hq0nat
-    have h2 : (4 : ℝ) * q ≤ ε * q * q := by nlinarith
+    have h2 : (4 : ℝ) * q ≤ ε * q * q := by
+      have := mul_le_mul_of_nonneg_right hεq hq0r.le
+      linarith only [this]
     have h4 := mul_le_mul_of_nonneg_right h2 hq0r.le
     have h3 : ε * q * q * q ≤ ε * L := by
       have := mul_le_mul_of_nonneg_left hqL hε0.le
-      linarith
-    have h5 : (q : ℝ) ≤ q * q := by nlinarith
-    nlinarith
+      linarith only [this]
+    have h5 : (q : ℝ) ≤ q * q := le_mul_of_one_le_left hq0r.le h1
+    linarith only [haq', h4, h3, h5]
   have hB2R : (B2.card : ℝ) ≤ ε / 2 * L := by
     have := hB2c.trans (le_of_eq hsum1)
     linarith [hexp, hFcard, haL]
   -- assembly
   set A' := (P.block s.1).filter
-    (fun g => ¬ q ∣ g ∧ ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4)) with hA'
+    (fun g : ℕ => ¬ q ∣ g ∧ ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4)) with hA'
   have hsub : P.block s.1 ⊆ (A' ∪ B1) ∪ B2 := by
     intro g hg
     by_cases h1 : q ∣ g
