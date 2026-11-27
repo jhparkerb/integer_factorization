@@ -528,7 +528,7 @@ theorem geom_lower {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1 / 10) (W : ℕ)
   rw [sum_exp_Icc]
   have hr0 : 0 ≤ exp (-a) := (exp_pos _).le
   have hr : 1 - a ≤ exp (-a) := by have := add_one_le_exp (-a); linarith
-  have hr1 : exp (-a) < 1 := exp_lt_one (by linarith)
+  have hr1 : exp (-a) < 1 := Real.exp_lt_one_iff.2 (by linarith)
   have hpow : exp (-a) ^ (W + 1) ≤ 1 / 20 := by
     have h1 : exp (-a) ^ (W + 1) ≤ exp (-a) ^ W := pow_le_pow_of_le_one hr0 hr1.le (Nat.le_succ W)
     have h2 : exp (-a) ^ W = exp (-(a * W)) := by
@@ -930,23 +930,25 @@ theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   unfold wLap
   rw [← exp_add]
   apply exp_le_exp.2
-  have h1 := C.l1_add_le' (c - v) v
-  rw [sub_add_cancel] at h1
-  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v) + C.l1 v := by exact_mod_cast h1
+  have h1 := C.l1_add_le' c (-v)
+  rw [← sub_eq_add_neg] at h1
+  have hn : C.l1 (-v) = C.l1 v := by simp [PolyCtx.l1]
+  rw [hn] at h1
+  have h1' : (C.l1 (c - v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
   have h2 := C.l1_le_of_bound hv
   have := C.αLap_nonneg
-  nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c - v) : ℝ) ≤ C.l1 c + (C.d + 1) * η) this]
 
 theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
     C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c + v) := by
   unfold wLap
   rw [← exp_add]
   apply exp_le_exp.2
-  have h1 := C.l1_add_le c v
-  have h1' : (C.l1 c : ℝ) ≤ C.l1 (c + v) + C.l1 v := by exact_mod_cast h1
+  have h1 := C.l1_add_le' c v
+  have h1' : (C.l1 (c + v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
   have h2 := C.l1_le_of_bound hv
   have := C.αLap_nonneg
-  nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c + v) : ℝ) ≤ C.l1 c + (C.d + 1) * η) this]
 
 end PolyCtx
 
@@ -974,7 +976,7 @@ theorem eta_params : EvParams fun P => LargeN P.N ∧ 10 ≤ Lambda13 P.N ∧
   obtain ⟨hm, e2, -, -⟩ := Params.m_facts hP hL
   have hW := Params.W_ge hP hL
   have hU := hL.U
-  obtain ⟨hG1, -, hG0⟩ := Params.G_log hP hL
+  obtain ⟨-, hG1, hG0⟩ := Params.G_log hP hL
   obtain ⟨-, hd⟩ := Params.d_near hP hL
   have hΛ23 : (10 : ℝ) ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
     rw [e2]; nlinarith
@@ -1547,6 +1549,7 @@ namespace EvalData
 
 variable {C : PolyCtx} (V : EvalData C)
 
+open Classical in
 theorem mem_slice {r : ℕ} {w : Fin V.R → ℤ} {c : C.Vec} :
     c ∈ V.slice r w ↔ c ∈ C.Bt ∧ (∀ s : Fin V.R, (s : ℕ) < r → V.E c s = w s) ∧ V.OptCond c := by
   unfold slice
@@ -1762,7 +1765,7 @@ theorem transfer_c (C : PolyCtx) (V : EvalData C) (r : ℕ) (w : Fin V.R → ℤ
     have h := fiber_eq x hx
     ext c
     have h' := Finset.ext_iff.1 h c
-    rw [Finset.mem_filter, Finset.mem_filter] at h'
+    rw [Finset.mem_filter] at h'
     rw [Finset.mem_filter, Finset.mem_inter, Finset.mem_inter]
     constructor
     · rintro ⟨⟨hU, hL⟩, hE⟩
