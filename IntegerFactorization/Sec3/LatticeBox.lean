@@ -211,7 +211,8 @@ theorem sbad_qexc_bounds (P : Params) (hP : P.Spec) (hL : LargeN P.N)
       have h6 : 12 * log (P.N : ℝ) * log (log (P.N : ℝ)) ≤
           12 * log (P.N : ℝ) * log (P.N : ℝ) :=
         mul_le_mul_of_nonneg_left hlogN_ll (by linarith)
-      linarith only [mul_le_mul_of_nonneg_right h6 (show (0 : ℝ) ≤ 4 * log (P.N : ℝ) + 6 by linarith),
+      linarith only [mul_le_mul_of_nonneg_right h6
+          (show (0 : ℝ) ≤ 4 * log (P.N : ℝ) + 6 by linarith),
         pow_pos hL0 2, pow_pos hL0 3, hL0]
     calc (P.Sbad.card : ℝ) ≤ _ := h2
       _ ≤ _ := h3

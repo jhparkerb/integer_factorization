@@ -225,6 +225,16 @@ theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     have hXN2 : ∀ X : ℚ, 0 < X → log (X : ℝ) ≤ log (C.P.N : ℝ) → (X : ℝ) ≤ C.P.N := by
       intro X hX h
       exact (log_le_log_iff (by exact_mod_cast hX) hL.N_pos).1 h
+    -- numerator/denominator bounds (`X = M w^d` is an integer `≤ N`)
+    have hnd : ∀ v : ℤ × ℤ, 0 < ((C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d : ℚ) →
+        (((C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d : ℚ) : ℝ) ≤ C.P.N →
+        ((C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d).num ≤ (C.P.N : ℤ) ^ 2 ∧
+        ((C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d).den ≤ C.P.N ^ 2 := by
+      intro v h0 h1
+      have e : (C.P.M : ℚ) * (v.1 : ℚ) ^ C.P.d = (((C.P.M : ℤ) * v.1 ^ C.P.d : ℤ) : ℚ) := by
+        push_cast; rfl
+      rw [e] at h0 h1 ⊢
+      exact int_numden_le (by exact_mod_cast h0) (by exact_mod_cast h1)
     -- `|ln X − ln X'| ≤ Υ`
     have hdiff : |log (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ) -
         log (((C.P.M : ℚ) * (w'.1 : ℚ) ^ C.P.d : ℚ) : ℝ)| ≤ Ups C.P.N := by
@@ -253,6 +263,7 @@ theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
     have := hc 2 ((C.P.M : ℚ) * (w'.1 : ℚ) ^ C.P.d) ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 0.46 0.46
       le_rfl (by omega) (by norm_num) (by norm_num) hT' hT
       (hXr _ hX0' hXB') (hXN2 _ hX0' hXN') (hXr _ hX0 hXB) (hXN2 _ hX0 hXN) hdiff
+      (hnd w' hX0' (hXN2 _ hX0' hXN')) (hnd w hX0 (hXN2 _ hX0 hXN))
     unfold PolyCtx.ν0 PolyCtx.tuned0
     push_cast at this ⊢
     exact this
