@@ -210,15 +210,6 @@ theorem paper_constants : (21.15 : ℝ) + (2 : ℝ) ^ (-(1 : ℝ) / 3) * 104 < 1
   have := two_rpow_neg_third_lt
   linarith
 
-/-- Instantiation: a recurrence with `≤ L_N(1/3, 21.15)` overhead per level and recursive calls
-on integers `≤ √N/2` resolves to `T(N) ≤ C · F_{104}(N)`. -/
-theorem runtime_closure_104 (T : ℕ → ℝ) (hT0 : ∀ N, 0 ≤ T N) (N₀ : ℕ)
-    (hrec : ∀ N : ℕ, N₀ < N → ∀ S : ℝ,
-      (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → T M ≤ S) →
-      T N ≤ exp (21.15 * Lam N) * (1 + S)) :
-    ∃ C : ℝ, ∀ N : ℕ, 1 ≤ N → T N ≤ C * Fc 104 N :=
-  strong_induction_closure T hT0 104 21.15 (by norm_num) paper_constants N₀ hrec
-
 /-- Contraction of the subexponential scale under `N ↦ N^{1/10}` (the descent's recursive calls
 on integers `≤ N^{1/10}`, §6 Step 4). -/
 theorem Lam_rpow_tenth_le {N : ℝ} (hN : 1 ≤ N) :

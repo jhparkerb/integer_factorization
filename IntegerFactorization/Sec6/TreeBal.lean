@@ -343,15 +343,15 @@ theorem inv_nodeTrial2 (ι : Side) (j q rq : ℕ) (H : List HEntry) :
   classical
   unfold nodeTrial
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  refine Dist.all_guard trivial fun _ => Dist.all_bind_uniform fun w hw => ?_
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h6 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h7 => ?_
+  refine Dist.all_guard trivial fun h1 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h5 => ?_
+  refine Dist.all_guard trivial fun h6 => ?_
+  refine Dist.all_guard trivial fun h7 => ?_
   refine Dist.all_map_coin _ _ (fun hp => ?_)
   rcases mul_pos_iff.1 hp with ⟨ha, hb⟩ | ⟨ha, -⟩
   · obtain ⟨-, -, hc1, hc2⟩ := not_not.1 h6
@@ -373,14 +373,14 @@ theorem inv_rootTrial2 (q₀ : ℕ) :
   classical
   unfold rootTrial
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => Dist.all_bind_uniform fun w hw => ?_
+  refine Dist.all_guard trivial fun _ => Dist.all_bind_uniform fun w hw => ?_
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h1 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h5 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h6 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_guard trivial fun h1 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h5 => ?_
+  refine Dist.all_guard trivial fun h6 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
   refine Dist.all_map_coin _ _ (fun hp => ?_)
   have h6' := not_or.1 h6
   exact ⟨hw, not_not.1 h1, (not_not.1 h5).2.2.1, not_lt.1 h6'.2, Rat.cast_pos.1 hp⟩
@@ -505,9 +505,9 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     intro ι q rq H σ hq hqB hqQ
     unfold algNode
     try dsimp only
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-    refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
+    refine Dist.all_guard trivial fun _ => ?_
     refine DOut.all_bindD' (Q := X.NodeAcc ι (X.C.P.bucket q) q rq)
       (all_trialLoop' _ (X.inv_nodeTrial2 _ _ _ _ _)) fun w hw => ?_
     try dsimp only
@@ -719,7 +719,7 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   classical
   unfold descentTree
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
   refine DOut.all_bindD' (Q := fun x : (ℤ × ℤ) × ℤ => X.RootAcc2 q₀ x.1)
     (all_trialLoop' _ (X.inv_rootTrial2 q₀)) fun x hx => ?_
   try dsimp only
@@ -809,10 +809,10 @@ theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
   subst hP'
   unfold trialLaw
   try dsimp only
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun _ => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h3 => ?_
-  refine Dist.all_ite (fun _ => Dist.all_pure trivial) fun h4 => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun _ => ?_
+  refine Dist.all_guard trivial fun h3 => ?_
+  refine Dist.all_guard trivial fun h4 => ?_
   obtain ⟨-, -, -, -, hAsub, hBsub, -, -⟩ := not_not.1 h4
   refine Dist.all_map_of (R := OkAll fun l : List (ℕ × DescRel) =>
       ∀ x ∈ l, (DescCtx.mk C c₁ c₂).TreePost x.2)

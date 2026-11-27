@@ -122,10 +122,6 @@ noncomputable def rootF (q₀ : ℕ) (w : ℤ × ℤ) : Dist (TrialStep ((ℤ ×
   Dist.map (fun b => if b then .accept (w, (w.1 * X.C.g₁ - w.2 * X.C.g₀) / q₀) else .skip)
     (coin (wt (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w) : ℝ))
 
-theorem valid_rootF (q₀ : ℕ) (w : ℤ × ℤ) : (X.rootF q₀ w).Valid := by
-  classical
-  unfold rootF; repeat valid_step
-
 open Classical in
 theorem rootTrial_eq (q₀ : ℕ) :
     X.rootTrial q₀ =
@@ -353,21 +349,6 @@ end PolyCtx
 
 /-! ### Every `a₀ ∈ R_{q₀}` passes the filters of the root trial -/
 
-/-- `(a, b) ∈ Λ_{q, r^{rat}}` gives `q ∣ a g₁ − b g₀` (converse of `inLam_rrat`). -/
-theorem dvd_of_inLam_rrat {q g₀ g₁ : ℕ} (hq : q.Prime) (hg : ¬ q ∣ g₁) {w : ℤ × ℤ}
-    (h : Params.InLam q (Params.rrat g₀ g₁ q) w) : (q : ℤ) ∣ w.1 * g₁ - w.2 * g₀ := by
-  have := Fact.mk hq
-  have h' : (q : ℤ) ∣ w.1 - (Params.rrat g₀ g₁ q : ℤ) * w.2 := h
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h' ⊢
-  push_cast at h' ⊢
-  have hg1 : (g₁ : ZMod q) ≠ 0 := by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hg
-  unfold Params.rrat at h'
-  rw [ZMod.natCast_zmod_val] at h'
-  have e : (w.1 : ZMod q) = g₀ * (g₁ : ZMod q)⁻¹ * w.2 := by linear_combination h'
-  calc (w.1 : ZMod q) * g₁ - w.2 * g₀ = g₀ * w.2 * ((g₁ : ZMod q)⁻¹ * g₁) - w.2 * g₀ := by
-        rw [e]; ring
-    _ = 0 := by rw [inv_mul_cancel₀ hg1]; ring
-
 /-- `⌊½√N⌋ ≥ G`. -/
 theorem Params.G_le_sqrtHalf {P : Params} (hP : P.Spec) (hL : LargeN P.N) : P.G ≤ P.sqrtHalf := by
   have h := Params.two_G_le hP hL
@@ -427,7 +408,7 @@ theorem DescCtx.root_pass {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC 
   have hqr := (Finset.mem_filter.1 hq).1
   obtain ⟨-, hqp, hqd⟩ := Finset.mem_filter.1 hqr
   have hqg1 : ¬ q₀ ∣ C.g₁ := fun h => hqd (dvd_mul_of_dvd_right h _)
-  have hdvd := dvd_of_inLam_rrat hqp hqg1 hInL
+  have hdvd := lam_rrat_dvd hqp hqg1 hInL
   obtain ⟨-, hg0, hg0', hg1, hg1', -, -⟩ := hC.1
   have hN1 : 1 < C.P.N := by have := hP.four_le_N; omega
   -- the rational value
@@ -503,9 +484,9 @@ theorem lemma_4_6_2_root_cancel_acc : EvParams fun P => ∀ C : PolyCtx, C.P = P
       (DescCtx.mk C c c').LocGoodRoot q₀ → 0 < C.μroot q₀ →
       ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, (DescCtx.mk C c c').accRoot q₀ w ≤ 2 * C.X0a w c / C.μroot q₀ := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP hC q₀ hq c hc c' hc' hLG hμ w hw
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP hC q₀ hq c hc c' hc' hLG hμ w hw
+  subst hCP
   set X := DescCtx.mk C c c' with hX
   set box := C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀) with hbox
   set R := C.P.Rq0 C.g₀ C.g₁ q₀ with hR
@@ -560,9 +541,9 @@ theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P =
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' : C.Vec, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       (((DescCtx.mk C c c').rootKids w).length : ℝ) ≤ logb 2 P.N := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP hC q₀ hq c hc c' w hw
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP hC q₀ hq c hc c' w hw
+  subst hCP
   obtain ⟨haB, -, hq1, hq2⟩ := Params.Rq0_facts hq hw
   obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
   obtain ⟨f1, f2⟩ := C.f_range hP hL hC hBq hq2 haB hc
@@ -1176,9 +1157,7 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
       ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
   classical
   obtain ⟨C0, h362⟩ := lemma_3_6_2
-  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
   intro C hCP hC q₀ hq c hc c' hc' hLG hμ
   subst hCP
@@ -1252,9 +1231,7 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
       ∀ p : ℕ, p.Prime → P.B < p → p ≤ P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
         C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.f c w.1 w.2) ≤ 3 * L13 P.N (-5) := by
   classical
-  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (shift_prob.and (shift_basic.and (two_Y2_lt_Q0.and hLN))).mono
     fun P hP ⟨hsp, ⟨hd2, hN0, hB⟩, hY2, hL⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀ w hw p hp hBp hpY hpb
@@ -1272,7 +1249,7 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
   have hqr := (Finset.mem_filter.1 hq₀).1
   obtain ⟨-, hqp, hqd⟩ := Finset.mem_filter.1 hqr
   have hqg1 : ¬ q₀ ∣ C.g₁ := fun h => hqd (dvd_mul_of_dvd_right h _)
-  have hdvd := dvd_of_inLam_rrat hqp hqg1 hInL
+  have hdvd := lam_rrat_dvd hqp hqg1 hInL
   set n : ℤ := w.1 * C.g₁ - w.2 * C.g₀ with hn
   set z : ℤ := n / q₀ with hz
   have hzz : z = Params.zab C.g₀ C.g₁ q₀ w := rfl
@@ -1370,9 +1347,7 @@ theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀
       C.E2 C.LNBt C.LNBt (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootBad q₀) ≤
         2 * exp (-25 * P.llN ^ 2) := by
   classical
-  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   have H := ((lemma_4_6_2_root_cancel_acc.and lemma_4_6_2_root_bad_timeout).and
     (lemma_4_6_2_root_bad_cross.and (lemma_4_4_2 hC))).and
     ((lemma_4_6_2_root_bad_numeric.and lemma_4_6_2_cancel_numeric).and

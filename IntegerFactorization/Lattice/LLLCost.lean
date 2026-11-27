@@ -21,8 +21,6 @@ open Model
 
 theorem le_two_pow_size (a : ℕ) : a ≤ 2 ^ Nat.size a := (Nat.lt_size_self a).le
 
-theorem size_le_of_le_two_pow {a e : ℕ} (h : a < 2 ^ e) : Nat.size a ≤ e := Nat.size_le.2 h
-
 theorem add_one_le_two_pow {x e : ℕ} (h : x ≤ 2 ^ e) : x + 1 ≤ 2 ^ (e + 1) := by
   rw [pow_succ]; have : 1 ≤ 2 ^ e := Nat.one_le_two_pow; omega
 
@@ -183,26 +181,5 @@ theorem Cs_le (n m B0 : ℕ) :
   have : 1 ≤ S ^ 4 := Nat.one_le_pow _ _ (by omega)
   unfold Cs
   nlinarith
-
-/-- **Time bound.** -/
-theorem Tlll_le (n m B0 : ℕ) :
-    Tlll n m B0 ≤ 2 ^ 34 * (n + m + Nat.size B0 + 2) ^ 12 := by
-  have hC := Cs_le n m B0
-  set S := n + m + Nat.size B0 + 2
-  have hB := Tbody_le' (Z := ZL n m B0) (show n + m + 2 ≤ S by omega)
-  have hK := Kit_le (show n + Nat.size B0 + 2 ≤ S by omega)
-  have h2 : 2 ≤ S := by omega
-  set C := Cs n m (ZL n m B0)
-  unfold Tlll
-  have e1 : Kit n B0 * (C + Tbody n m (ZL n m B0)) ≤ 9 * S ^ 5 * (25 * S ^ 3 * C) := by
-    apply Nat.mul_le_mul hK
-    have : C ≤ S ^ 3 * C := Nat.le_mul_of_pos_left _ (by positivity)
-    nlinarith
-  have e2 : 4 * C ≤ 4 * S ^ 8 * C := by
-    have : 1 ≤ S ^ 8 := Nat.one_le_pow _ _ (by omega)
-    nlinarith
-  calc _ ≤ 229 * S ^ 8 * C := by nlinarith
-    _ ≤ 229 * S ^ 8 * (2 ^ 26 * S ^ 4) := Nat.mul_le_mul_left _ hC
-    _ ≤ _ := by ring_nf; omega
 
 end IntegerFactorization.LLL

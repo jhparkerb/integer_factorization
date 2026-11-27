@@ -54,8 +54,6 @@ theorem LNBt_eq' (inst : DecidablePred fun c : C.Vec => c - C.cstar ∈ C.latHom
   simp only [LNBt, Finset.mem_filter, InLN_iff_latHom, AddMonoidHom.mem_ker, map_sub, latHom_cstar,
     sub_eq_zero]
 
-open Classical in
-theorem LNBt_subset : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
 
 theorem E0_le_of_le {U : Finset C.Vec} (g : C.Vec → ℝ) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ c ∈ U, g c ≤ K) : C.E0 U g ≤ K := by
@@ -271,9 +269,7 @@ theorem exp_nine_ge : (512 : ℝ) ≤ exp 9 := by
 /-- `2/B ≤ L_N(1/3,−5)`, `B ≤ U₀`, and positivity of the pieces of `U₀`'s denominator. -/
 theorem shift_numeric : EvParams fun P =>
     2 / (P.B : ℝ) ≤ L13 P.N (-5) ∧ P.B ≤ P.shiftU0 ∧ 1 ≤ P.G ∧ 1 ≤ P.Λ0 ∧ 1 ≤ P.B := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
   obtain ⟨hG1, hG2, hG0⟩ := Params.G_log hP hL
   obtain ⟨hm, e2, e1, hmU⟩ := Params.m_facts hP hL
@@ -430,9 +426,7 @@ theorem shift_prob : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
 
 /-- `2 Y₂ < Q₀`: every `q₀ ∈ (Q₀/2, Q₀]` exceeds the child cap `Y₂`. -/
 theorem two_Y2_lt_Q0 : EvParams fun P => 2 * P.Y 2 < P.Q0 := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   have hJ := Params.four_le_J hP hL
   obtain ⟨hy0, -, hy2⟩ := Params.Y_log hP hL (j := 2) (by omega)
   have hQ := abs_le.1 (Params.ℓQ_near hP hL)

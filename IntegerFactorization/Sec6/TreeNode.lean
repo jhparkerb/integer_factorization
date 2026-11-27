@@ -371,9 +371,7 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
       ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
   classical
   obtain ⟨C0, h362⟩ := lemma_3_6_2
-  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
   subst hCP
@@ -498,9 +496,7 @@ theorem lemma_4_6_2_tree_node_bad (hC : ClassicalInputs) : EvParams fun P => ∀
           (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeBad v) ≤
         2 * exp (-25 * P.llN ^ 2) := by
   classical
-  have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
-    filter_upwards [eventually_LargeN] with N hL P hPN _
-    subst hPN; exact hL)
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   have H := (((lemma_4_6_2_cancel_acc hC).and lemma_4_6_2_node_bad_timeout).and
     ((lemma_4_6_2_cancel_clean hC).and (lemma_4_4_1 hC))).and
     (lemma_4_6_2_node_bad_numeric.and hLN)

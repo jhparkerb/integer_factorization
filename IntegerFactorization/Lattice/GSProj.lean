@@ -86,9 +86,6 @@ theorem inner_proj_left (b : ℕ → E) (l : ℕ) (x y : E) : ⟪proj b l x, y�
 theorem inner_proj_comm (b : ℕ → E) (l : ℕ) (x y : E) : ⟪proj b l x, y⟫ = ⟪x, proj b l y⟫ := by
   rw [inner_proj_left, real_inner_comm (proj b l y) x, inner_proj_left b l y x, real_inner_comm]
 
-theorem proj_add (b : ℕ → E) (l : ℕ) (x y : E) : proj b l (x + y) = proj b l x + proj b l y := by
-  simp [proj, map_add]; abel
-
 theorem proj_smul (b : ℕ → E) (l : ℕ) (c : ℝ) (x : E) : proj b l (c • x) = c • proj b l x := by
   simp [proj, map_smul, smul_sub]
 
@@ -100,12 +97,6 @@ theorem proj_of_mem {b : ℕ → E} {l : ℕ} {x : E} (hx : x ∈ K b l) : proj 
 
 theorem proj_zero_index (b : ℕ → E) (x : E) : proj b 0 x = x :=
   proj_eq_of (by rw [mem_K_orth_iff]; intro i hi; omega) (by simp)
-
-/-- `K` only depends on the first `l` vectors. -/
-theorem K_congr {b b' : ℕ → E} {l : ℕ} (h : ∀ i < l, b i = b' i) : K b l = K b' l := by
-  unfold K; congr 1; ext x; constructor
-  · rintro ⟨i, hi, rfl⟩; exact ⟨i, hi, (h i hi).symm⟩
-  · rintro ⟨i, hi, rfl⟩; exact ⟨i, hi, h i hi⟩
 
 theorem proj_congr {b b' : ℕ → E} {l : ℕ} (h : K b l = K b' l) (x : E) :
     proj b l x = proj b' l x := by
@@ -196,9 +187,6 @@ theorem U_self (b : ℕ → E) (l : ℕ) : U b l (b l) (b l) = dd b (l + 1) := b
 
 theorem U_gs (b : ℕ → E) (l : ℕ) (x : E) : U b l x (b l) = dd b l * ⟪gs b l, x⟫ := by
   rw [U, ← inner_proj_left, inner_proj_comm, ← gs_eq_proj, real_inner_comm]
-
-theorem U_comm (b : ℕ → E) (l : ℕ) (x y : E) : U b l x y = U b l y x := by
-  rw [U, U, real_inner_comm]
 
 /-- The fraction-free recurrence. -/
 theorem U_succ (b : ℕ → E) (l : ℕ) (x y : E) :

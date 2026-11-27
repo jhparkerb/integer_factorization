@@ -429,41 +429,4 @@ theorem initFrame_size {n m B0 : ℕ} (hB : 1 ≤ B0) (c0 : ℕ → Fin m → �
   refine this.trans (Nat.mul_le_mul_right _ ?_)
   simp [encB_length]; nlinarith
 
-/-- **T0.4b, as a subroutine.** If procedure `p` is the LLL procedure, then
-`call p [xn, xm] [xB] [] [xB]` replaces array `xB` (holding `n ≥ 1` independent rows of squared
-length `≤ B0`) by an LLL-reduced basis of the same lattice, leaving everything else unchanged. -/
-theorem lllCall_spec {procs : List Stmt} {p xn xm xB : ℕ} (hp : procs.getD p .skip = P.lllS)
-    {n m B0 : ℕ} (hn : 1 ≤ n) (hB : 1 ≤ B0) (c0 : ℕ → Fin m → ℤ) (hP : Pos n c0)
-    (hrow : ∀ j < n, ‖bR c0 j‖ ^ 2 ≤ B0) {Pre : Frame → Prop} {F : ℕ}
-    (hpre : ∀ fr, Pre fr → fr.getSc xn = n ∧ fr.getSc xm = m ∧ fr.getAr xB = encB n m c0 ∧
-      xB < fr.ar.length ∧ fr.size ≤ F) :
-    Spec procs (.call p [xn, xm] [xB] [] [xB]) Pre
-      (fun fr' => ∃ fr, Pre fr ∧ ∃ c, fr' = fr.setAr xB (encB n m c) ∧ Pos n c ∧
-        latt n c = latt n c0 ∧ LLLReduced (fun i : Fin n => bR c i) ∧
-        ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
-      (F + 1 + 2 * Fb n m (ZL n m B0) + Tlll n m B0) (F + Fb n m (ZL n m B0)) := by
-  apply spec_call (Tc := Tlll n m B0) (Sc := Fb n m (ZL n m B0))
-    (Qc := fun _ o => Base n m (ZL n m B0) o ∧ ∃ c, o.getAr 0 = encB n m c ∧ Pos n c ∧
-        latt n c = latt n c0 ∧ LLLReduced (fun i : Fin n => bR c i) ∧
-        ∀ j < n, ‖bR c j‖ ^ 2 ≤ Xb n B0)
-  · intro fr hfr
-    obtain ⟨h1, h2, h3, -, -⟩ := hpre fr hfr
-    rw [hp]
-    refine (lllS_spec hn hB c0 hP hrow).mono (fun c hc => ?_) (fun _ h => h) le_rfl le_rfl
-    rw [hc]; simp [calleeFrame, h1, h2, h3]
-  · intro fr o hfr ⟨hBo, c, hA, hPc, hL, hR, hX⟩
-    obtain ⟨h1, h2, h3, hxB, hF⟩ := hpre fr hfr
-    have hret : retFrame fr o [] [xB] = fr.setAr xB (encB n m c) := by
-      simp [retFrame, hA]
-    have hcal : calleeFrame fr [xn, xm] [xB] = ⟨[(n : ℤ), (m : ℤ)], [encB n m c0]⟩ := by
-      simp [calleeFrame, h1, h2, h3]
-    have hsz := hBo.size_le
-    have hl : Frame.listSize (encB n m c) ≤ Fb n m (ZL n m B0) := by
-      rw [← hA]; exact (Frame.listSize_getAr_le o 0).trans hsz
-    have hcs : (calleeFrame fr [xn, xm] [xB]).size ≤ Fb n m (ZL n m B0) := by
-      rw [hcal]; exact initFrame_size hB c0 hP hrow
-    refine ⟨⟨fr, hfr, c, hret, hPc, hL, hR, hX⟩, by omega, by omega, ?_⟩
-    rw [hret]
-    exact (Frame.size_setAr_le fr hxB _).trans (by omega)
-
 end IntegerFactorization.LLL

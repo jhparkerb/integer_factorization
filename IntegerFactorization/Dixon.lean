@@ -318,36 +318,6 @@ theorem dixon_fruitfulness (hN : Odd N) (h1 : 1 < N) {Ω : Type*} (ω' : Ω)
   rw [hSplitCard, hAcard, hcard2, card_muTwo hN]
   ring
 
-/-- Probabilistic form of Lemma 5.3: conditioned on the output `(T, Y)` of the blind procedure,
-`Pr[1 < gcd(Z - Y, N) < N] = 1 - 2^{1-k} ≥ 1/2` when `k = ω(N) ≥ 2`. -/
-theorem dixon_fruitfulness_prob (hN : Odd N) (h1 : 1 < N) {Ω : Type*} (ω' : Ω)
-    (B : Ω → (Fin M → (ZMod N)ˣ) → Option (Finset (Fin M) × (ZMod N)ˣ))
-    (T : Finset (Fin M)) (Y : (ZMod N)ˣ) (hT : T.Nonempty)
-    (hB : ∀ w, B ω' w = some (T, Y) → Y ^ 2 = ∏ m ∈ T, w m)
-    (hA : (univ.filter fun z : Fin M → (ZMod N)ˣ =>
-      B ω' (fun m => z m ^ 2) = some (T, Y)).Nonempty) :
-    let A := univ.filter fun z : Fin M → (ZMod N)ˣ => B ω' (fun m => z m ^ 2) = some (T, Y)
-    ((A.filter fun z => Splits N ↑(∏ m ∈ T, z m) ↑Y).card : ℝ) / A.card =
-      1 - 2 ^ (1 : ℤ) / 2 ^ (N.primeFactors.card : ℤ) := by
-  intro A
-  have key := dixon_fruitfulness hN h1 ω' B T Y hT hB
-  have hk : 1 ≤ N.primeFactors.card := by
-    rw [Nat.one_le_iff_ne_zero, Ne, card_eq_zero, Nat.primeFactors_eq_empty]; omega
-  have h2le : 2 ≤ 2 ^ N.primeFactors.card := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ _ := Nat.pow_le_pow_right (by norm_num) hk
-  have hApos : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
-  have key' : (2 : ℝ) ^ N.primeFactors.card *
-      ((A.filter fun z => Splits N ↑(∏ m ∈ T, z m) ↑Y).card : ℝ) =
-      ((2 : ℝ) ^ N.primeFactors.card - 2) * A.card := by
-    have := congrArg (fun n : ℕ => (n : ℝ)) key
-    simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_sub h2le, Nat.cast_ofNat] at this
-    exact this
-  rw [div_eq_iff hApos.ne', zpow_natCast, zpow_one]
-  have h2pos : (0 : ℝ) < 2 ^ N.primeFactors.card := by positivity
-  field_simp
-  linarith
-
 end Fruitfulness
 
 end IntegerFactorization

@@ -81,6 +81,9 @@ noncomputable def Bmid : Finset C.Vec := C.Bt.filter fun c => 2 * C.l1 c ≤ C.P
 open Classical in
 noncomputable def LNBt : Finset C.Vec := C.Bt.filter C.InLN
 
+open Classical in
+theorem LNBt_subset : C.LNBt ⊆ C.Bt := Finset.filter_subset _ _
+
 /-- `α_Lap = Λ₀ / W`. -/
 noncomputable def αLap : ℝ := C.P.Λ0 / C.P.W
 
@@ -623,9 +626,7 @@ end PolyCtx
 theorem tail_params : EvParams fun P => 0 < (P.W : ℝ) ∧ 32 * (Lambda13 P.N - 1) ≤ (P.Λ0 : ℝ) ∧
     10 * (P.Λ0 : ℝ) ≤ P.W ∧ (P.d : ℝ) + 1 ≤ Lambda13 P.N / 200 + 3 ∧
     (10 : ℝ) ^ 4 ≤ Lambda13 P.N := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   have hl := hL.lam
   have hΛ := abs_le.1 hP.Λ13h_near
   have hlo : 32 * (P.Λ13h : ℝ) ≤ (P.Λ0 : ℝ) := by
@@ -964,9 +965,7 @@ theorem Params.etaR_nonneg (P : Params) : 0 ≤ P.etaR := by unfold Params.etaR;
 /-- Size of `η` relative to `W` (`G ≈ e^{3Λ₂/₃}`, `W ≥ e^{7.995 Λ₂/₃}`). -/
 theorem eta_params : EvParams fun P => LargeN P.N ∧ 10 ≤ Lambda13 P.N ∧
     P.etaR ≤ P.W / 1000 ∧ (P.Λ0 : ℝ) * ((P.d + 1 : ℕ) : ℝ) * P.etaR ≤ P.W / 10 := by
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP
-  subst hPN
+  refine Params.evLargeN.mono fun P hP hL => ?_
   have hl := hL.lam
   have hΛ := abs_le.1 hP.Λ13h_near
   have hlo : 32 * (P.Λ13h : ℝ) ≤ (P.Λ0 : ℝ) := by

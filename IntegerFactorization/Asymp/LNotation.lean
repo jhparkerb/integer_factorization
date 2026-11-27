@@ -184,9 +184,6 @@ theorem LeL13.add {f g : ℕ → ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (hf : LeL1
 theorem Lam_eq_Lambda13 {x : ℝ} (hx : exp 1 ≤ log x) : Lam x = Lambda13 x := by
   unfold Lam Lambda13; rw [max_eq_right hx]
 
-theorem Fc_eq_L13 {x c : ℝ} (hx : exp 1 ≤ log x) : Fc c x = L13 x c := by
-  unfold Fc L13; rw [Lam_eq_Lambda13 hx]
-
 /-- **T0.1** `f ≤ L_N[1/3, c]` implies `K (f + size N + 1) ≤ L_N[1/3, c + 1]`: a constant
 factor and the input length cost one unit of exponent. -/
 theorem LeL13_transfer (f : ℕ → ℝ≥0∞) (c K : ℝ) (hc : 0 ≤ c) (hf : LeL13 f c) :

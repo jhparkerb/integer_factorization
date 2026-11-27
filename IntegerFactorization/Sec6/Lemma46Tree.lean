@@ -333,9 +333,6 @@ theorem pfail_bindD_le {d : Dist (DOut α)} {f : α → Dist (DOut β)} (hd : d.
           rw [this, mul_one]
         rw [this]
 
-theorem valid_seqList' {l : List γ} {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
-    (seqList l f).Valid := valid_seqList l hf
-
 theorem pfail_seqList_le (l : List γ) {f : γ → Dist (DOut (List β))} (hf : ∀ x, (f x).Valid) :
     pfail (seqList l f) ≤ (l.map fun x => pfail (f x)).sum := by
   induction l with
@@ -600,9 +597,6 @@ variable (X : DescCtx)
 
 theorem pfail_le_one {β : Type} {d : Dist (DOut β)} (hd : d.Valid) : DOut.pfail d ≤ 1 :=
   Dist.prob_le_one hd _
-
-theorem pfail_nonneg {β : Type} {d : Dist (DOut β)} (hd : d.Valid) : 0 ≤ DOut.pfail d :=
-  Dist.prob_nonneg hd.1 _
 
 open Classical in
 theorem nodeBad_ge (v : TNode) (h : X.LocGood v) :
@@ -1046,9 +1040,9 @@ theorem lemma_4_6_2_tree_local : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       1 - ((DescCtx.mk C c₁ c₂).descentTree q₀).prob DescCtx.NotFail ≤
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2), (DescCtx.mk C c₁ c₂).rootSum q₀ r := by
   classical
-  refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _
-  subst hPN; subst hCP
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _
+  subst hCP
   set X := DescCtx.mk C c₁ c₂ with hX
   have hJ := Params.four_le_J hP hL
   set R := (C.P.J - 1) / 2 + 1 with hR
