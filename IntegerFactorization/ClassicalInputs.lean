@@ -14,10 +14,9 @@ Deviations from the literal text of Prop 2.6 (logged in PLAN.md §9):
   the trivial extension `K/K` (prime ideal theorem) and quadratic extensions `E/K`, for which
   the non-trivial Artin class consists of the inert primes. This is a special case of the cited
   theorem.
-* C8 is the AKS theorem as the paper states it (owner decision D5, revised 2026-11-25): a
-  deterministic multitape machine deciding primality in `O((log n)^11)` time and `O((log n)^7)`
-  space. (An earlier version asked for these bounds in the frame-local cost model, where they
-  are very likely unattainable.)
+* C8 is the AKS primality test as the paper states it in §2.1 (PDF pp. 7–8): a deterministic
+  multitape machine deciding primality in `O((log n)^11)` time and `O((log n)^7)` space. It is
+  a corollary of the AKS theorem, not its literal statement (see `AKSMachineSpec`).
 * C9 (quadratic Dedekind zeta factorization) is used implicitly by the paper in Lemma 5.1(3).
 -/
 
@@ -125,12 +124,23 @@ def EffectiveChebotarev : Prop :=
           exceptionalTerm E x / 2 +
             CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
 
-/-- **C8** — §2.1, Agrawal–Kayal–Saxena, as stated in the paper: a deterministic multitape
-machine (the model of `Statement.lean`; it ignores its coins) that decides primality of
-`n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space, writing `1` (prime) or `0`
-(composite) on its output stack. The cost model `Model/Prog.lean` uses it as the primitive
-`primeTest`, and the compilation theorem `Model.compile` implements that primitive with it. -/
+/-- **C8** — deterministic primality certification, as the paper states it in §2.1 (PDF
+pp. 7–8): a deterministic multitape machine (the model of `Statement.lean` with a coin
+injection `setCoin` that leaves the state unchanged, so the run does not depend on the coins)
+that decides primality of `n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space,
+writing `1` (prime) or `0` (composite) on its output stack.
+
+This is not a verbatim theorem of the literature but a corollary derived from it, exactly as in
+the paper: Agrawal–Kayal–Saxena, *PRIMES is in P*, Ann. of Math. 160 (2004), Theorem 5.1 (the
+algorithm and its polynomial running time, with the errata), together with the bound
+`r ≤ max{3, ⌈(log₂ n)^5⌉}` on the auxiliary modulus (ibid., Lemma 4.3) and FFT-based
+multiplication on a multitape Turing machine (so that residues modulo `(X^r − 1, n)` occupy
+`O(r log n log log n) ⊆ O((log n)^7)` bits).
+
+The cost model `Model/Prog.lean` uses it as the primitive `primeTest`, and the compilation
+theorem `Model.compile` implements that primitive with it. -/
 def AKSMachineSpec (M : LVMachine) : Prop :=
+  (∀ s b, M.setCoin s b = s) ∧
   ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ ω : ℕ → Bool, ∃ t : ℕ,
     M.Halted (M.cfg n ω t) ∧ (t : ℝ) ≤ C * logb 2 n ^ 11 + C ∧
     M.output (M.cfg n ω t) = (if n.Prime then [OutSym.one] else [OutSym.zero]) ∧
