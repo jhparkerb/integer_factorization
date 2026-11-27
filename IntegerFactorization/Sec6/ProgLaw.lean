@@ -141,25 +141,11 @@ theorem ttry_tail (P : Params) (q : ℕ) (κ : ℝ) {r : ℝ} (hr0 : 0 ≤ r) (h
 The `DescentTree` procedure's output word, matching the convention documented on
 `FactorProgram.descent`: `[0]` for FAIL, `[1, g]` for SPLIT(g), `2 :: relations` for success. This
 is the `α`-side of the descent `LawSpec`: the program law on `List ℤ` is the image of the Dist-layer
-law `DescCtx.descentTree q₀` under `encodeDOut`. -/
+law `DescCtx.descentTree q₀` under `encodeDOut`.
 
-/-- Encode a side as `0`/`1`. -/
-def encodeSide : Side → ℤ
-  | .one => 0
-  | .two => 1
-
-/-- Encode one visited algebraic node `(side, a, σ)` as four integers. -/
-def encodeNodeRec (r : NodeRec) : List ℤ := [encodeSide r.side, r.a.1, r.a.2, r.σ]
-
-/-- Encode the relations of a successful descent: root pair, `n_rat`, then the nodes. -/
-def encodeDescRel (r : DescRel) : List ℤ :=
-  r.a0.1 :: r.a0.2 :: r.nrat :: r.nodes.flatMap encodeNodeRec
-
-/-- The descent output word: `[0]` (FAIL), `[1, g]` (SPLIT), or `2 :: relations` (success). -/
-def encodeDOut : DOut DescRel → List ℤ
-  | .fail => [0]
-  | .split g => [1, (g : ℤ)]
-  | .ok r => 2 :: encodeDescRel r
+The encoding (`encodeSide`, `encodeNodeRec`, `encodeDescRel`, `encodeDOut`) is defined in
+`Sec6/LeafSpecs.lean`, with the other data words of the program (it is needed by the leaf
+specifications, which are imported by `Sec6/Machine.lean`). -/
 
 /-! ### Lemma 4.6(1), tree half
 

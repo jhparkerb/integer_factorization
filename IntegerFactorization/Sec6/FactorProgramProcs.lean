@@ -20,9 +20,13 @@ follows its abstract counterpart step by step:
 
 The `FactorPos` calls are placed exactly where `DescCtx.descentTreeT` logs them (`Sec6/
 DescentTrace.lean`): `Δ′_t` for every ancestor after the gcd gate, `C_ι`, `C_ι′` after their range
-check, `n_rat`, `n_alg` after the range check of the root, `n′_alg` after the root accepts. (The
-paper checks `1 ≤ Δ_t ≤ ⌊½√N⌋` and `M_wed Δ_t ≥ a*_t E_q` before `FactorPos(Δ′_t)`; the trace
-checks them after; the program follows the trace.)
+check, `n_rat`, `n_alg` after the range check of the root, `n′_alg` after the root accepts. As in
+the paper, `1 ≤ Δ_t ≤ ⌊½√N⌋` and `M_wed Δ_t ≥ a*_t E_q` are checked for every `t` (leaf `aalg`,
+mode `0`) before any `FactorPos(Δ′_t)`.
+
+Leaf calls use the start frame of the leaf's specifying lemma (Sec6/LeafSpecs.lean and the
+§3–§5 algorithm files): `callA`/`callB` for conventions (A)/(B), and an explicit `.call` with
+scalars and arrays for the three leaves of convention (C) (`ich`, `wt`, `sqrt`).
 
 A "restart" of the outer phase ends the phase with output `[]` (`SetupOut.restart`, value `0`);
 `SingleSplit` then runs the next phase.
@@ -191,21 +195,22 @@ abbrev buf : ℕ := 7
 end RP
 
 open RP in
-/-- `buf := N :: K_ch :: F.input` for the form with coefficient vector array `c`:
+/-- `buf := F.input` for the form with coefficient vector array `c`:
 `F.input = [c₀, …, c_d]`, `cᵢ = h̄ᵢ + 3c̃ᵢ` (`i < d`), `c_d = M + 3W + 1 + 3c̃_d`
 (`PolyCtx.coeff`). -/
 def ichInputS (c : ℕ) : Stmt :=
-  seqs [.clear buf, .push buf (V N), .push buf (V Kch),
+  seqs [.clear buf,
     forS i (C 0) (V d)
       (.push buf (.add (ix cin (.add (C 3) (V i))) (.mul (C 3) (ix c (V i))))),
     .push buf (.add (.add (.add (V M) (.mul (C 3) (V W))) (C 1)) (.mul (C 3) (ix c (V d))))]
 
 open RP in
 /-- Draw the `L_ch` characters of one side (Lemma 5.1(3) sampler, `[]` = restart) and append
-them to the setup word. -/
+them to the setup word. The sampler is entered from the frame of `lemma_5_1_3_sampler`: scalars
+`[N, K_ch]`, array `0` = `F.input`. -/
 def charsS (L : LibIx) (c : ℕ) : Stmt :=
   seqs [ichInputS c,
-    forS j (C 0) (V nch) (when (.eq (V st) (C 0)) (seqs [callB L.ich buf tmp,
+    forS j (C 0) (V nch) (when (.eq (V st) (C 0)) (seqs [.call L.ich [N, Kch] [buf] [] [tmp],
       .ite (.eq (.len tmp) (C 0)) (.assign st (C 1)) (appendA sw tmp i)]))]
 
 open RP in
@@ -360,7 +365,7 @@ offset in the relation store, `r`, `i`, `t` counters, `Ln` a relation length, `f
 length, `Y`, `Z`, `g`, `x`, `lhs`, `rhs`, `side`, `l1`, `l2`, `l3` (the bits of `λ`), `d`, `M`,
 `W`. Arrays: `0` output, `sw`, `prm`, `wacc` (`w_m`), `zacc` (sealed `z_m`), `rels` (relation
 words, each preceded by its length), `mat` parity matrix, `tmp`, `buf`, `ker`, `xsel` (`x`),
-`sl` side list, `beta1`, `beta2`, `sqIn`. -/
+`sl` side list, `beta1`, `beta2` (outputs of Lemma 5.2, tag first), `sqIn` (`F.input`). -/
 namespace RZ
 abbrev N : ℕ := 0
 abbrev R : ℕ := 1
@@ -414,19 +419,19 @@ def selRelsS (dst : ℕ) : Stmt :=
 
 open RZ in
 /-- Side `ι` (`side = 0, 1`) of Step 4: the side list of the selected relations
-(`Phase.sideList`), then Lemma 5.2 on `N :: M :: F.input ++ pairs` into `beta`; `coff` is the
-offset of `c̃⁽ι⁾` in the setup word. -/
+(`Phase.sideList`), then Lemma 5.2 into `beta`, entered from the frame of `lemma_5_2_alg`: scalars
+`[N, M]`, arrays `F.input` (built in `sqIn`) and the pairs `sl`; `coff` is the offset of `c̃⁽ι⁾`
+in the setup word. -/
 def sqrtSideS (L : LibIx) (s : ℤ) (beta : ℕ) (coff : Expr) : Stmt :=
   seqs [
     .assign side (C s), copyA buf sw i, .push buf (V side), selRelsS buf,
     callB L.sideList buf sl,
-    .clear sqIn, .push sqIn (V N), .push sqIn (V M),
+    .clear sqIn,
     forS i (C 0) (V d)
       (.push sqIn (.add (ix sw (.add (C 3) (V i))) (.mul (C 3) (ix sw (.add coff (V i)))))),
     .push sqIn (.add (.add (.add (V M) (.mul (C 3) (V W))) (C 1))
       (.mul (C 3) (ix sw (.add coff (V d))))),
-    appendA sqIn sl i,
-    callB L.sqrt sqIn beta]
+    .call L.sqrt [N, M] [sqIn, sl] [] [beta]]
 
 open RZ in
 /-- **Steps 4–5** (`Phase.finish`, then `gcd(∏_T z − Y, N)`), arrays on entry: `1` setup word,
@@ -561,7 +566,7 @@ counters, `dl` = `Δ_t`, `dp` = `Δ′_t`, `sh` = `⌊½√N⌋`, `fi`, `Ci` = `
 coefficients, `p`, `cr` child residue, `s2`, `sig2`, `fuel2` child inputs, `tag`, `kap`, `other` =
 `1 − side`, `nrat`, `ex`, `big` = `2^100`, `nalg`, `nalg2`.
 Arrays: `0` output, `ctx` the descent input, `H` history (`a*, b*, y*₁, y*₂` per entry), `prm`,
-`tmp`, `fin`, `wtIn` leaf inputs, `cres` child output, `nil`, `kids` (`side, p` pairs), `rels`
+`tmp`, `fin` leaf input, `cres` child output, `nil`, `kids` (`side, p` pairs), `rels`
 collected node words, `facs` (`AlgNode`: the `Δ′_t` factorizations; root: that of `n_rat`),
 `facC` (`C_ι`; root: `n_alg`), `facC2` (`C_ι′`; root: `n′_alg`), `H2` child history, `aIn`, `kt`. -/
 namespace RN
@@ -638,7 +643,6 @@ abbrev H : ℕ := 2
 abbrev prm : ℕ := 3
 abbrev tmp : ℕ := 4
 abbrev fin : ℕ := 5
-abbrev wtIn : ℕ := 6
 abbrev cres : ℕ := 7
 abbrev nil : ℕ := 8
 abbrev kids : ℕ := 9
@@ -697,10 +701,10 @@ def drawS (L : LibIx) : Stmt :=
       .assign att (.add (V att) (C 1))])]
 
 open RN in
-/-- `[nu, de] := w̃_{y,u}(n)` with `n` given by the factorization word `fac`. -/
+/-- `[nu, de] := w̃_{y,u}(n)` with `n` given by the factorization word `fac`. The evaluator is
+entered from the frame of `lemma_3_5_1_eval`: scalars `[y₁, u₀]`, array `0` = `fac`. -/
 def wtS (L : LibIx) (y u fac nu de : ℕ) : Stmt :=
-  seqs [.clear wtIn, .push wtIn (V y), .push wtIn (V u), appendA wtIn fac i,
-    callB L.wt wtIn tmp, .assign nu (ix tmp (C 0)), .assign de (ix tmp (C 1))]
+  seqs [.call L.wt [y, u] [fac] [] [tmp], .assign nu (ix tmp (C 0)), .assign de (ix tmp (C 1))]
 
 open RN in
 /-- `X := M a^d`. -/
