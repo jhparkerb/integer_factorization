@@ -2413,7 +2413,6 @@ theorem mcr_numeric {E T t : ℝ} (hE : 1000 ≤ E) (hT0 : 0 ≤ T) (hTe : T ≤
 end Params
 
 open Classical in
-set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (rounding boundary)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
 tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
 `O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
@@ -2753,7 +2752,6 @@ theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := 
   split_ifs <;> positivity
 
 open Classical in
-set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (good `g₀`)** (PDF p. 33): outside at most `1/10` of the block
 `I^{(s₀)}`, `q₀ ∤ g₀` (a proportion `≤ 1/q₀ + 1/D` of the block) and `gcd(g₀, a) ≤ B^{1/4}`
 (the paper bounds the proportion of the others by `L_N(1/3,−0.44)`). -/
@@ -2921,8 +2919,8 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     linarith only [h1, hlogaL]
   -- numerics: `ln B / 4 ≥ 20 (t+3)²`
   have hW : 20 * (t + 3) ^ 2 ≤ 1 / 4 * Real.log P.B := by
-    have h1 : (t + 3) ^ 2 ≤ 4 * (t + 1) ^ 2 := by nlinarith [sq_nonneg t]
-    have h2 : 1 ≤ (t + 1) ^ 2 := by nlinarith
+    have h1 : (t + 3) ^ 2 ≤ 4 * (t + 1) ^ 2 := by nlinarith only [sq_nonneg t, ht105]
+    have h2 : 1 ≤ (t + 1) ^ 2 := by nlinarith only [sq_nonneg t, ht105]
     linarith
   have hWpos : 0 < (t + 3) ^ 2 := by positivity
   have hX0 : (0 : ℝ) ≤ B2.card := Nat.cast_nonneg _
@@ -2955,7 +2953,7 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   exact_mod_cast this
 
 open Classical in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (window average)** (PDF p. 33): for good `g₀`, the progression
 `c + q₀ k` (`0 ≤ k ≤ 2R`) of valid second coordinates inside `I^{(s₁)}`, covering all but `2q₀`
 of the block, has `z = z₀ + a t` (`|t| ≤ R`), where `z₀ = z_c + aR`. Lemma 3.5(4)(a) applies
@@ -3088,7 +3086,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hz0pos : (0 : ℝ) < z0 := by
     by_contra hcon
     push_neg at hcon
-    nlinarith [mul_pos hEpos hG0]
+    nlinarith only [mul_pos hEpos hG0, hzlow, mul_le_mul_of_nonneg_left hcon hq0.le]
   -- `X₀ = z₀ - m R`
   have hX0eq : (q : ℝ) * ((z0 : ℝ) - m * R) = (m : ℝ) * c - (w.2 : ℝ) * g0 := by
     rw [hmr]; linarith
@@ -3240,7 +3238,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hlogz : Real.log (P.Efun q : ℝ) + Real.log (P.G : ℝ) - (Real.log 4 + Real.log (q : ℝ)) ≤
       Real.log (z0 : ℝ) := by
     have h1 : (P.Efun q : ℝ) * P.G / (4 * q) ≤ z0 := by
-      rw [div_le_iff₀ (mul_pos (by norm_num) hq0)]; linarith
+      rw [div_le_iff₀ (mul_pos (by norm_num) hq0)]; linarith only [hzlow]
     have h2 := Real.log_le_log (div_pos (mul_pos hEpos hG0) (mul_pos (by norm_num) hq0)) h1
     rwa [Real.log_div (mul_ne_zero hEpos.ne' hG0.ne') (mul_pos (by norm_num) hq0).ne',
       Real.log_mul hEpos.ne' hG0.ne', Real.log_mul (by norm_num) hq0.ne'] at h2
@@ -4859,7 +4857,7 @@ theorem sum_range_AP (F : ℤ → ℝ) (z δ : ℤ) (R : ℕ) :
     · intro t _; congr 1; ring
 
 open Classical in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 1000000 in
 /-- **Interior fibre, one line** (the per-point input of `far_pair`): for `(a,b), (a',b') ∈ B*` on
 one lattice with `D = |ab' − a'b|/q₀ ≥ D_min`, and a valid `g ∈ I`, the `w̃`-sum of `z_{a,b}` along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ (1 + 4e^{−27(ln ln N)²}) T ν_{a,b}`
@@ -4987,23 +4985,23 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
   have he30 : exp (-30 * P.llN ^ 2) ≤ e29 / 512 := by
     have h : exp (-30 * P.llN ^ 2) * 512 ≤ e29 := by
       have h2 : (512 : ℝ) ≤ exp (P.llN ^ 2) := by
-        have := add_one_le_exp (P.llN ^ 2); linarith
+        have := add_one_le_exp (P.llN ^ 2); linarith only [this, ht2]
       have e : exp (-30 * P.llN ^ 2) * exp (P.llN ^ 2) = e29 := by
         rw [he29, ← exp_add]; congr 1; ring
       have := mul_le_mul_of_nonneg_left h2 (exp_pos (-30 * P.llN ^ 2)).le
-      linarith
-    linarith
+      linarith only [this, e]
+    linarith only [h]
   have hL190 : L13 P.N (-0.19) ≤ e29 / 64 := by
     unfold L13
     have h : exp (-0.19 * Lambda13 (P.N : ℝ)) * 64 ≤ e29 := by
       have h2 : (64 : ℝ) ≤ exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ)) := by
         have := add_one_le_exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ))
-        nlinarith [sq_nonneg P.llN]
+        nlinarith only [this, sq_nonneg P.llN, (show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog), hL.lam]
       have e : exp (-0.19 * Lambda13 (P.N : ℝ)) * exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ)) =
           e29 := by rw [he29, ← exp_add]; congr 1; ring
       have := mul_le_mul_of_nonneg_left h2 (exp_pos (-0.19 * Lambda13 (P.N : ℝ))).le
-      linarith
-    linarith
+      linarith only [this, e]
+    linarith only [h]
   have hL19pos : 0 < L13 P.N (-0.19) := by unfold L13; positivity
   have hnGb : (P.nG : ℝ) ≤ exp (30 * P.llN ^ 2 + 1) := Params.nG_le
   have hL2 : 12 * (P.nG : ℝ) * L13 P.N (-1 / 5) ≤ exp (-35 * P.llN ^ 2) * L13 P.N (-0.19) := by
@@ -5011,7 +5009,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
     have h1 : exp 11 * exp (30 * P.llN ^ 2 + 1) * exp (-1 / 5 * Lambda13 (P.N : ℝ)) ≤
         exp (-35 * P.llN ^ 2) * exp (-0.19 * Lambda13 (P.N : ℝ)) := by
       rw [← exp_add, ← exp_add, ← exp_add]
-      exact exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+      exact exp_le_exp.2 (by nlinarith only [sq_nonneg P.llN, (show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog), hL.lam])
     have h2 : (12 : ℝ) ≤ exp 11 := by have := add_one_le_exp (11 : ℝ); linarith
     have h3 := mul_le_mul h2 hnGb (Nat.cast_nonneg _) (exp_pos _).le
     have h4 := mul_le_mul_of_nonneg_right h3 (exp_pos (-1 / 5 * Lambda13 (P.N : ℝ))).le
@@ -5531,7 +5529,6 @@ theorem sum_divisors_inv_sqrt_le (a : ℕ) (ha : 0 < a) :
         linarith
 
 open Classical in
-set_option maxHeartbeats 1000000 in
 /-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): outside a proportion
 `≤ e^{−27(ln ln N)²}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
 condition uses `#{g : gcd(g, a) > T} ≤ ∑_{d ∣ a, d > T} (D/d + 1)` with `1/d ≤ d^{-1/2}T^{-1/2}`,
@@ -5725,12 +5722,12 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       linarith
     have hlq3 : Real.log (q : ℝ) ≤ (1 / 3 + 1 / 1000) * Lambda23 (P.N : ℝ) := hlq2.trans hQ2
     have hsq := mul_le_mul_of_nonneg_left hΛ1 hΛ0.le
-    nlinarith
+    linarith only [h1, hlogaE, hE2', hlq3, hΛ23, hsq, hΛ1]
   have h8ω : 8 * Real.sqrt (a.primeFactors.card : ℝ) ≤ Lambda13 (P.N : ℝ) / 2 := by
     have h : Real.sqrt (a.primeFactors.card : ℝ) ≤ Lambda13 (P.N : ℝ) / 16 := by
       calc Real.sqrt (a.primeFactors.card : ℝ)
-          ≤ Real.sqrt ((Lambda13 (P.N : ℝ) / 16) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-        _ = _ := Real.sqrt_sq (by linarith)
+          ≤ Real.sqrt ((Lambda13 (P.N : ℝ) / 16) ^ 2) := Real.sqrt_le_sqrt (by nlinarith only [hωΛ])
+        _ = _ := Real.sqrt_sq (by linarith only [hΛ0])
     linarith
   -- the bound on `B2`
   have hFcard : (F.card : ℝ) ≤ a := by
@@ -5822,7 +5819,6 @@ theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
   nlinarith [mul_le_mul_of_nonneg_right hle h0]
 
 open Classical in
-set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (first moment, one fibre, sharp)**: as `mu_exp_fibre` with relative loss
 `5 e^{−27(ln ln N)²}` (`fibre_window_sharp`, and `2q₀ ≤ e^{−27(ln ln N)²} |I^{(s₁)}|` as `q₀ > B`). -/
 theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -5966,7 +5962,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     have a2 := mul_le_mul_of_nonneg_left hqR (mul_nonneg h4 hν0)
     have hKν : 0 ≤ ε * (ε * (K * ν)) :=
       mul_nonneg hε0.le (mul_nonneg hε0.le (mul_nonneg hK0 hν0))
-    nlinarith
+    nlinarith only [a1, a2, hKν]
   rw [mul_div_assoc', div_le_iff₀ hq0]
   linarith
 
@@ -6146,7 +6142,7 @@ theorem col_trivial : EvParams fun P => ∀ q s, P.LocalSetting q s →
   exact hn h.2
 
 open Classical in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 1000000 in
 /-- **Column upper bound** with the constant `1 + 7 e^{−27(ln ln N)²}`
 (the three leftover valid points and the `q`-rounding are negligible against `K ν/q`). -/
 theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
@@ -6360,13 +6356,13 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have h3q : 3 * (q : ℝ) ≤ ε * (K * ν) := by
     have h1 := mul_le_mul_of_nonneg_right hνq2 hq0.le
     have h2 := mul_le_mul_of_nonneg_left hKq3 (mul_nonneg hε0.le hν0)
-    nlinarith
+    nlinarith only [h1, h2]
   -- assembling
   obtain ⟨hw1, hw2⟩ := abs_le.1 hwin
   set T := ∑ t ∈ Finset.Icc (-(R : ℤ)) R,
     (wt (P.tbar q s w).2 (P.tbar q s w).1
       ((((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) + m * t) : ℝ) with hT
-  have hTle : T ≤ (1 + 4 * ε) * ((2 * (R : ℝ) + 1) * ν) := by nlinarith
+  have hTle : T ≤ (1 + 4 * ε) * ((2 * (R : ℝ) + 1) * ν) := by nlinarith only [hw1, hw2]
   have hSV : ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) ≤ T + 3 := by
     rw [hsumV, hsplit, hSigW, ← hweq]
     linarith
@@ -6696,7 +6692,6 @@ theorem ET_lt_LG {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ
   exact_mod_cast h3
 
 open Classical in
-set_option maxHeartbeats 4000000 in
 /-- **Shift-averaging step shared by `far_pair` and `small_pair`**: if the `w̃`-sums of `z_{a,b}`
 along the progressions `g − t σ (a', b')` are at most `C T ν_{a,b}`, then the `Y_{a,b}Y_{a',b'}`
 sum over `I ∖ I_bdry` is at most `C ν_{a,b} (1 + 9 e^{−27(ln ln N)²}) |I| ν_{a',b'}/q₀`
@@ -7201,7 +7196,7 @@ theorem far_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
   exact mul_le_mul_of_nonneg_right hcoef hX
 
 open Classical in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 1000000 in
 /-- **Short interior fibre, one line** (the per-point input of `small_pair`): for `(a,b) ≠ (a',b') ∈ B*`
 on one lattice with `D = |ab' − a'b|/q₀ < D_min`, and a valid `g ∈ I`, the `w̃`-sum of `z_{a,b}` along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ 2·20√u·3·(9 ln y)² T ν_{a,b}`: Lemma 3.5(4)(b)
@@ -7353,23 +7348,23 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have he30 : exp (-30 * P.llN ^ 2) ≤ e29 / 512 := by
     have h : exp (-30 * P.llN ^ 2) * 512 ≤ e29 := by
       have h2 : (512 : ℝ) ≤ exp (P.llN ^ 2) := by
-        have := add_one_le_exp (P.llN ^ 2); linarith
+        have := add_one_le_exp (P.llN ^ 2); linarith only [this, ht2]
       have e : exp (-30 * P.llN ^ 2) * exp (P.llN ^ 2) = e29 := by
         rw [he29, ← exp_add]; congr 1; ring
       have := mul_le_mul_of_nonneg_left h2 (exp_pos (-30 * P.llN ^ 2)).le
-      linarith
-    linarith
+      linarith only [this, e]
+    linarith only [h]
   have hL190 : L13 P.N (-0.19) ≤ e29 / 64 := by
     unfold L13
     have h : exp (-0.19 * Lambda13 (P.N : ℝ)) * 64 ≤ e29 := by
       have h2 : (64 : ℝ) ≤ exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ)) := by
         have := add_one_le_exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ))
-        nlinarith [sq_nonneg P.llN]
+        nlinarith only [this, sq_nonneg P.llN, (show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog), hL.lam]
       have e : exp (-0.19 * Lambda13 (P.N : ℝ)) * exp (-29 * P.llN ^ 2 + 0.19 * Lambda13 (P.N : ℝ)) =
           e29 := by rw [he29, ← exp_add]; congr 1; ring
       have := mul_le_mul_of_nonneg_left h2 (exp_pos (-0.19 * Lambda13 (P.N : ℝ))).le
-      linarith
-    linarith
+      linarith only [this, e]
+    linarith only [h]
   have hL19pos : 0 < L13 P.N (-0.19) := by unfold L13; positivity
   have hnGb : (P.nG : ℝ) ≤ exp (30 * P.llN ^ 2 + 1) := Params.nG_le
   have hL2 : 12 * (P.nG : ℝ) * L13 P.N (-1 / 5) ≤ exp (-35 * P.llN ^ 2) * L13 P.N (-0.19) := by
@@ -7377,7 +7372,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
     have h1 : exp 11 * exp (30 * P.llN ^ 2 + 1) * exp (-1 / 5 * Lambda13 (P.N : ℝ)) ≤
         exp (-35 * P.llN ^ 2) * exp (-0.19 * Lambda13 (P.N : ℝ)) := by
       rw [← exp_add, ← exp_add, ← exp_add]
-      exact exp_le_exp.2 (by nlinarith [sq_nonneg P.llN])
+      exact exp_le_exp.2 (by nlinarith only [sq_nonneg P.llN, (show (10 : ℝ) ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) from hL.lamloglog), (show (105 : ℝ) ≤ P.llN from hL.loglog), hL.lam])
     have h2 : (12 : ℝ) ≤ exp 11 := by have := add_one_le_exp (11 : ℝ); linarith
     have h3 := mul_le_mul h2 hnGb (Nat.cast_nonneg _) (exp_pos _).le
     have h4 := mul_le_mul_of_nonneg_right h3 (exp_pos (-1 / 5 * Lambda13 (P.N : ℝ))).le
@@ -9416,7 +9411,6 @@ theorem card_G0_filter (p : ℕ × ℕ → Prop) :
 end Params
 
 -- The local assembly (union bound, Chebyshev, three Markov steps) is one long proof.
-set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L4.3 local statement** (PDF p. 32): for admissible `q₀` and a sub-block `I`,
 `Pr_I[(g₀, g₁) ∈ G_box and (q₀ ∣ g₀g₁ or q₀ ∉ Q₀(g₀, g₁))] ≤ 1/300`. -/
@@ -9549,7 +9543,6 @@ theorem lemma_4_3_local (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   linarith
 
 -- The global assembly (sum over sub-blocks and primes, Markov) is one long proof.
-set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L4.3** With probability `≥ 9/10` over `(g₀, g₁) ∼ Unif(G_box)`,
 `|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`; and `|G_box| > |[G,2G]²|/4` (rejection acceptance). -/
