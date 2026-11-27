@@ -1039,6 +1039,77 @@ theorem comparability_core (hPNT : PNTWithError) : EvParams fun P =>
           (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) / ((4 * u).factorial : ℝ)) := by
   sorry
 
+open Classical in
+/-- If the tuned pair is not the sentinel, the branch conditions hold and `u₀ = (u0raw).toNat`. -/
+theorem tuned_fst_of_pos {P : Params} {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
+    (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid) ∧ (P.tuned X k).1 = (P.u0raw X k).toNat := by
+  by_cases hc : (2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+  · refine ⟨hc, ?_⟩
+    unfold Params.tuned; rw [if_pos hc]
+  · exfalso
+    have : P.tuned X k = (10, 0) := by unfold Params.tuned; rw [if_neg hc]
+    rw [this] at h; exact lt_irrefl _ h
+
+/-- `|u₀' − u₀| ≤ 1` for one scale (UNCHECKED). -/
+theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ} {X X' : ℚ}
+    (hc : 2 ≤ X ∧ X ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X k ∧
+      0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid)
+    (hc' : 2 ≤ X' ∧ X' ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw X' k ∧
+      0 ≤ P.ℓstar X' k ∧ P.ℓstar X' k ≤ P.Lgrid)
+    (hlog : |log (X' : ℝ) - log (X : ℝ)| ≤ Ups P.N)
+    (hn : X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2)
+    (hn' : X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) :
+    |((P.u0raw X' k : ℤ) : ℝ) - ((P.u0raw X k : ℤ) : ℝ)| ≤ 1 := by
+  have hN1 : (1 : ℚ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
+  have hXN2 : X ≤ (P.N : ℚ) ^ 2 := le_trans hc.2.1 (by nlinarith)
+  have hXN2' : X' ≤ (P.N : ℚ) ^ 2 := le_trans hc'.2.1 (by nlinarith)
+  obtain ⟨-, hlX⟩ := hP.lnh_spec X hc.1 hXN2 hn.1 hn.2
+  obtain ⟨-, hlX'⟩ := hP.lnh_spec X' hc'.1 hXN2' hn'.1 hn'.2
+  obtain ⟨hY17, -, hlY, -, -⟩ := Params.Yk_facts hP hL (k := k)
+  have hη := Params.two_inv_pow_le_one P.Plog
+  have hΥΛ : Ups (P.N : ℝ) ≤ Lambda13 (P.N : ℝ) := by
+    have h1 : (1 : ℝ) < log (P.N : ℝ) := by linarith [hL.logN]
+    have := Ups_mul_loglog h1
+    have hU := hL.U
+    have hll := hL.loglog
+    nlinarith
+  obtain ⟨hlX1, hlX2⟩ := abs_le.1 hlX
+  obtain ⟨hlX1', hlX2'⟩ := abs_le.1 hlX'
+  obtain ⟨hlY1, hlY2⟩ := abs_le.1 hlY
+  obtain ⟨hl1, hl2⟩ := abs_le.1 hlog
+  set a : ℚ := P.lnh X
+  set a' : ℚ := P.lnh X'
+  set dd : ℚ := 4 * (P.lnh (P.Y k) - 1 / 2) with hdd
+  have hd : (Ups (P.N : ℝ) + 2 : ℝ) ≤ (dd : ℝ) := by
+    rw [hdd]; push_cast
+    linarith [hL.U]
+  have hdpos : (0 : ℝ) < (dd : ℝ) := by linarith [hL.U]
+  have hq1 : ((a' / dd : ℚ) : ℝ) ≤ ((a / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq2 : ((a / dd : ℚ) : ℝ) ≤ ((a' / dd : ℚ) : ℝ) + 1 := by
+    push_cast
+    rw [← sub_le_iff_le_add', ← sub_div, div_le_one hdpos]
+    linarith
+  have hq1' : a' / dd ≤ a / dd + 1 := by exact_mod_cast hq1
+  have hq2' : a / dd ≤ a' / dd + 1 := by exact_mod_cast hq2
+  have e : ∀ Z : ℚ, P.u0raw Z k = ⌈P.lnh Z / dd⌉ := fun Z => rfl
+  have c1 : ⌈a' / dd⌉ ≤ ⌈a / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a / dd)
+    push_cast; linarith
+  have c2 : ⌈a / dd⌉ ≤ ⌈a' / dd⌉ + 1 := by
+    apply Int.ceil_le.2
+    have := Int.le_ceil (a' / dd)
+    push_cast; linarith
+  rw [e X', e X, abs_le]
+  have r1 : ((⌈a' / dd⌉ : ℤ) : ℝ) ≤ ((⌈a / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c1
+  have r2 : ((⌈a / dd⌉ : ℤ) : ℝ) ≤ ((⌈a' / dd⌉ : ℤ) : ℝ) + 1 := by exact_mod_cast c2
+  constructor <;> linarith
+
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
 at most `1`. This needs `lnh_spec` for `X*`, i.e. `2 ≤ X*`, `num, den ≤ N²`; the statement of
@@ -1052,7 +1123,29 @@ theorem tuned_u0_close : EvParams fun P =>
       |log X' - log X| ≤ Ups P.N →
       (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
       |((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ)| ≤ 1 := by
-  sorry
+  refine (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN _
+    subst hPN; exact hL)).mono ?_
+  rintro P hP hL k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog hn hn'
+  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, -, -, -, hyB, -⟩ := hG
+  obtain ⟨-, -, -, -, hyB', -⟩ := hG'
+  have hys : 0 < (P.tuned X k).2 := by
+    have : (0 : ℝ) < ((P.tuned X k).2 : ℝ) := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hyB
+    exact_mod_cast this
+  have hys' : 0 < (P.tuned X' k).2 := by
+    have : (0 : ℝ) < ((P.tuned X' k).2 : ℝ) := lt_of_lt_of_le (rpow_pos_of_pos hB0 _) hyB'
+    exact_mod_cast this
+  obtain ⟨hc, hu⟩ := tuned_fst_of_pos hys
+  obtain ⟨hc', hu'⟩ := tuned_fst_of_pos hys'
+  have haux := tuned_u0_close_aux hP hL hc hc' hlog hn hn'
+  have h0 : (0 : ℤ) ≤ P.u0raw X k := by have := hc.2.2.2.2.2.1; omega
+  have h0' : (0 : ℤ) ≤ P.u0raw X' k := by have := hc'.2.2.2.2.2.1; omega
+  have e : ∀ Z : ℚ, 0 ≤ P.u0raw Z k → (((P.u0raw Z k).toNat : ℕ) : ℝ) = ((P.u0raw Z k : ℤ) : ℝ) := by
+    intro Z hZ
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg hZ]
+  rw [hu, hu', e X h0, e X' h0']
+  exact haux
 
 /-- **L3.5(3)** comparability with the (missing) numerator/denominator hypotheses on `X*`, `X*′`
 (needed for `lnh_spec`); proved from the sandwich bounds and the leaves `comparability_core`,
