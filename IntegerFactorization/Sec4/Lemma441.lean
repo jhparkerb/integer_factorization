@@ -844,6 +844,155 @@ theorem lemma_4_4_1_transfer : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     (fun g hg => (h0 C rfl D A hset w₁ hw₁ w₂ hw₂ g hg).1)
     (fun g hg => (h0 C rfl D A hset w₁ hw₁ w₂ hw₂ g hg).2)
 
+/-! #### `P₀` shift bridges (mirroring `Lemma442`) and the proved derivations of the moment bounds
+
+As in L4.4(2): the geometric content (Proposition 2.4 applied to the shift `δ(w)`, Lemma 4.2(3)(a),(4),
+the AP-hypothesis checks of Lemma 3.5(4)(a)/(b), 3.6(3)) is one sorried bridge per claim; Lemma
+3.5(4)(a), 3.5(3) continuity and the arithmetic are proved. Every bridge is for `P₀` (`lap = false`)
+and for either side `s` (`true` = `U_S`, `false` = `U_O`). -/
+
+theorem lemma_4_4_1_small : EvParams fun P =>
+    exp (-27 * P.llN ^ 2) ≤ 1 / 100 ∧ exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) / 100 ∧
+      exp (-30 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) / 100 := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_exp_loglog_le (a := 27) (η := 1 / 100) (by norm_num) (by norm_num),
+    eventually_const_mul_exp_loglog_le 100 (a := 28) (b := 27) (by norm_num),
+    eventually_const_mul_exp_loglog_le 100 (a := 30) (b := 27) (by norm_num)]
+    with N h1 h2 h3 P hPN _
+  subst hPN; unfold Params.llN
+  exact ⟨h1, by linarith, by linarith⟩
+
+/-- Pure arithmetic: closeness of `avgW` to `ν` from `|a − n| ≤ e n`, `|n − ν| ≤ e₈ ν`,
+`e₈ ≤ e/100`. -/
+theorem avg_alg {a n v e e8 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (he8 : 0 ≤ e8)
+    (he8' : e8 ≤ e / 100) (hv : 0 ≤ v) (h1 : |a - n| ≤ e * n) (h2 : |n - v| ≤ e8 * v) :
+    |a - v| ≤ 11 / 10 * e * v := by
+  obtain ⟨h1l, h1r⟩ := abs_le.1 h1
+  obtain ⟨h2l, h2r⟩ := abs_le.1 h2
+  have k1 := mul_le_mul_of_nonneg_right he8' hv
+  have k2 : e * n ≤ e * (v + e8 * v) := mul_le_mul_of_nonneg_left (by linarith) he0
+  have k3 : e * e8 * v ≤ e * (e / 100) * v :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left he8' he0) hv
+  have k4 : e * e * v ≤ e * (1 / 100) * v :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left he he0) hv
+  have k5 := mul_nonneg he0 hv
+  have n0 : 0 ≤ n := by nlinarith [mul_nonneg (show 0 ≤ 1 - e8 by linarith) hv]
+  have k6 := mul_nonneg he0 n0
+  rw [abs_le]; constructor <;> nlinarith [k1, k2, k3, k4, k5, k6]
+
+/-- Lemma 3.5(4)(a) in the form used here (`AP4aHyp` bundled). -/
+theorem lemma_4_4_1_4a_of (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y u z0 R mAP : ℕ, AP4aHyp P y u z0 R mAP →
+      |avgW y u z0 mAP R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
+  (lemma_3_5_4a hC).mono fun P _ h y u z0 R mAP hA =>
+    h y u z0 R mAP hA.1 hA.2.1 hA.2.2.1 hA.2.2.2.1 hA.2.2.2.2
+
+/-- `avgW` is within `1.1 e^{−27(ln ln N)²} ν_s(a)` of `ν_s(a)` under the hypotheses of Lemma
+3.5(4)(a) with `z₀ ≈ X_s(a)` (Lemma 3.5(4)(a) and the continuity of `ν`, Lemma 3.5(3)). -/
+theorem lemma_4_4_1_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A, ∀ (s : Bool) (z0 R mAP : ℕ),
+      AP4aHyp P (C.tn D w s).2 (C.tn D w s).1 z0 R mAP →
+      |(z0 : ℝ) - C.Xs D w s| ≤ exp (-29 * P.llN ^ 2) * C.Xs D w s →
+      |avgW (C.tn D w s).2 (C.tn D w s).1 z0 mAP R - C.νs D w s| ≤
+        11 / 10 * exp (-27 * P.llN ^ 2) * C.νs D w s := by
+  refine ((lemma_4_4_1_4a_of hC).and ((lemma_3_5_3_continuity_nu hC.pnt).and
+    ((lemma_4_4_1_nu hC).and lemma_4_4_1_small))).mono ?_
+  rintro P hP ⟨h4a, hcont, hnu, hs1, hs2, -⟩ C hCP D A hset w hw s z0 R mAP hA hz0
+  subst hCP
+  obtain ⟨hadm, hX0, hz⟩ :=
+    (hnu C rfl D A hset).2.2 w (C.A_subset_latBoxPrim hset.2.2.2.2.2 hw) s
+  have h1 := h4a _ _ z0 R mAP hA
+  have h2 := hcont _ _ hadm _ hX0 hz (z0 : ℝ) hz0
+  rw [← C.νs_eq D w s] at h2
+  exact avg_alg (exp_pos _).le hs1 (exp_pos _).le hs2 (C.νs_nonneg D w s) h1 h2
+
+/-- **L4.4(1) shift bridge, one point** (`paper.txt:2946–3031`): shifting `f_{c̃}` by
+`3P_anc(X,Y)(b₂X − a₂Y)∑ w_s X^s(−Y)^{n−s}` for an AP-admissible partner `a₂ ∈ A_clean` (Lemma 3.6(4)),
+Proposition 2.4 with `C = a₁` and Lemma 4.2(4): there are `z₀ ≈ X_s(a)`, `R`, `m_AP` obeying the
+hypotheses of Lemma 3.5(4)(a) with `E_{U_s}[·_a] ≤ avgW + e^{−30(ln ln N)²}ν_s(a)`, and, outside an
+exceptional set `E_q ⊆ A_clean`, `|E_q| ≤ 1` (the `a` with `q² ∣ Δ_{t₀}(a)`; controlling
+`P₀(q² ∣ f(a) | U_S)`, `P₀(q ∣ f(a) | U_O)` by the shift `3q^{1−s}P_anc w₀ Y^{d−r}`), also
+`E_{U_s}[·_a] ≥ avgW − e^{−30(ln ln N)²}ν_s(a)`. -/
+theorem lemma_4_4_1_shift_one : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∃ Eq ⊆ A, Eq.card ≤ 1 ∧ ∀ w ∈ A, ∀ s : Bool, ∃ z0 R mAP : ℕ,
+      AP4aHyp P (C.tn D w s).2 (C.tn D w s).1 z0 R mAP ∧
+      |(z0 : ℝ) - C.Xs D w s| ≤ exp (-29 * P.llN ^ 2) * C.Xs D w s ∧
+      C.E0 (C.sl D s) (fun c => C.gs D w s (C.f c w.1 w.2)) ≤
+        avgW (C.tn D w s).2 (C.tn D w s).1 z0 mAP R + exp (-30 * P.llN ^ 2) * C.νs D w s ∧
+      (w ∉ Eq → avgW (C.tn D w s).2 (C.tn D w s).1 z0 mAP R - exp (-30 * P.llN ^ 2) * C.νs D w s ≤
+        C.E0 (C.sl D s) (fun c => C.gs D w s (C.f c w.1 w.2))) := by
+  sorry
+
+/-- One-sided first moment: upper bound for every `a ∈ A_clean`, lower bound outside `E_q`. -/
+theorem lemma_4_4_1_P0_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ D A, C.NodeSetting D A → ∃ Eq ⊆ A, Eq.card ≤ 1 ∧ ∀ w ∈ A, ∀ s : Bool,
+      C.E0 (C.sl D s) (fun c => C.gs D w s (C.f c w.1 w.2)) ≤
+        (1 + 4 * exp (-27 * P.llN ^ 2)) * C.νs D w s ∧
+      (w ∉ Eq → (1 - 3 * exp (-27 * P.llN ^ 2)) * C.νs D w s ≤
+        C.E0 (C.sl D s) (fun c => C.gs D w s (C.f c w.1 w.2))) := by
+  refine (lemma_4_4_1_shift_one.and ((lemma_4_4_1_avg_close hC).and lemma_4_4_1_small)).mono ?_
+  rintro P hP ⟨hsh, hav, hs1, hs2, hs3⟩ C hCP D A hset
+  obtain ⟨Eq, hEqA, hEqc, hb⟩ := hsh C hCP D A hset
+  refine ⟨Eq, hEqA, hEqc, fun w hw s => ?_⟩
+  obtain ⟨z0, R, mAP, hA, hz0, hup, hlo⟩ := hb w hw s
+  have h1 := hav C hCP D A hset w hw s z0 R mAP hA hz0
+  have hν0 := C.νs_nonneg D w s
+  obtain ⟨hl, hr⟩ := abs_le.1 h1
+  have k3 := mul_le_mul_of_nonneg_right hs3 hν0
+  have k4 := mul_nonneg (exp_pos (-27 * P.llN ^ 2)).le hν0
+  constructor
+  · nlinarith
+  · intro hwE
+    have := hlo hwE
+    nlinarith
+
+/-- **L4.4(1) shift bridge, AP-admissible pair** (`paper.txt:2994–3004`): for an AP-admissible pair
+`(a₁, a₂)`, the shift fixing `f(a₂)` (`m₁ = 3∏Δ_t(a₁)|b₂a₁−a₂b₁|/q`, no divisor in `S_bad`),
+Proposition 2.4 with `C = a₁` (splitting at `R_min`, error `2L_N(1/3,−5)` from `R < R_min` and
+Lemma 4.2(3)(a)) and Lemma 4.2(4):
+`E_{U_s}[·_{a₁}·_{a₂}] ≤ (1 + e^{−30(ln ln N)²}) avgW(a₁) E_{U_s}[·_{a₂}] + 2L_N(1/3,−5)`
+with the hypotheses of Lemma 3.5(4)(a) for `a₁`. -/
+theorem lemma_4_4_1_shift_pair : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
+      ∀ s : Bool, ∃ z0 R mAP : ℕ,
+        AP4aHyp P (C.tn D w₁ s).2 (C.tn D w₁ s).1 z0 R mAP ∧
+        |(z0 : ℝ) - C.Xs D w₁ s| ≤ exp (-29 * P.llN ^ 2) * C.Xs D w₁ s ∧
+        C.E0 (C.sl D s) (fun c => C.gs D w₁ s (C.f c w₁.1 w₁.2) * C.gs D w₂ s (C.f c w₂.1 w₂.2)) ≤
+          (1 + exp (-30 * P.llN ^ 2)) * avgW (C.tn D w₁ s).2 (C.tn D w₁ s).1 z0 mAP R *
+              C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) + 2 * L13 P.N (-5) := by
+  sorry
+
+theorem lemma_4_4_1_P0_pair_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
+      ∀ s : Bool,
+        C.E0 (C.sl D s) (fun c => C.gs D w₁ s (C.f c w₁.1 w₁.2) * C.gs D w₂ s (C.f c w₂.1 w₂.2)) ≤
+          (1 + 4 * exp (-27 * P.llN ^ 2)) * C.νs D w₁ s *
+            C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) + 2 * L13 P.N (-5) := by
+  refine (lemma_4_4_1_shift_pair.and ((lemma_4_4_1_avg_close hC).and lemma_4_4_1_small)).mono ?_
+  rintro P hP ⟨hsh, hav, hs1, hs2, hs3⟩ C hCP D A hset w₁ hw₁ w₂ hw₂ hadm s
+  obtain ⟨z0, R, mAP, hA, hz0, hE⟩ := hsh C hCP D A hset w₁ hw₁ w₂ hw₂ hadm s
+  have h1 := hav C hCP D A hset w₁ hw₁ s z0 R mAP hA hz0
+  have hν0 := C.νs_nonneg D w₁ s
+  have hs20 : 0 ≤ C.E0 (C.sl D s) (fun c => C.gs D w₂ s (C.f c w₂.1 w₂.2)) :=
+    C.E0_nonneg_of_nonneg fun c _ => C.gs_nonneg _ _ _ _
+  have ha := (abs_le.1 h1).2
+  have he30 := (exp_pos (-30 * P.llN ^ 2)).le
+  have hx0 := (exp_pos (-27 * P.llN ^ 2)).le
+  have a1 : (1 + exp (-30 * P.llN ^ 2)) * avgW (C.tn D w₁ s).2 (C.tn D w₁ s).1 z0 mAP R ≤
+      (1 + exp (-30 * P.llN ^ 2)) * ((1 + 11 / 10 * exp (-27 * P.llN ^ 2)) * C.νs D w₁ s) :=
+    mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  have a2 : (1 + exp (-30 * P.llN ^ 2)) * (1 + 11 / 10 * exp (-27 * P.llN ^ 2)) ≤
+      1 + 4 * exp (-27 * P.llN ^ 2) := by
+    have : (1 + exp (-30 * P.llN ^ 2)) * (1 + 11 / 10 * exp (-27 * P.llN ^ 2)) ≤
+        (1 + exp (-27 * P.llN ^ 2) / 100) * (1 + 11 / 10 * exp (-27 * P.llN ^ 2)) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+    nlinarith [mul_nonneg hx0 (sub_nonneg.2 hs1)]
+  have a3 := mul_le_mul_of_nonneg_right a2 hν0
+  have a3' : (1 + exp (-30 * P.llN ^ 2)) * avgW (C.tn D w₁ s).2 (C.tn D w₁ s).1 z0 mAP R ≤
+      (1 + 4 * exp (-27 * P.llN ^ 2)) * C.νs D w₁ s := a1.trans (by linarith [a3])
+  have a4 := mul_le_mul_of_nonneg_right a3' hs20
+  linarith [hE, a4]
+
 /-- **L4.4(1) `P₀` part (first moment, upper, `U_S` side)** (`paper.txt:2946–3005`): shift by
 `3P_anc(X,Y)(b₂X − a₂Y)∑ w_s X^s(−Y)^{n−s}` for an AP-admissible partner `a₂`, Proposition 2.4,
 Lemma 3.5(4)(a),(3), Lemma 4.2(3)(a),(4): `E_{U_S}[U_a] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a)`. -/
@@ -851,7 +1000,10 @@ theorem lemma_4_4_1_P0_upper_S (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) ≤
         (1 + 4 * exp (-27 * P.llN ^ 2)) * C.ν1 D w := by
-  sorry
+  refine (lemma_4_4_1_P0_side hC).mono ?_
+  intro P hP h C hCP D A hset w hw
+  obtain ⟨Eq, -, -, hb⟩ := h C hCP D A hset
+  exact (hb w hw true).1
 
 /-- **L4.4(1) `P₀` part (first moment, upper, `U_O` side)**: as above for `V_a` on `U_O`
 (`paper.txt:3004`, "and identically for `V` on `U_{ι'}`"). -/
@@ -859,7 +1011,10 @@ theorem lemma_4_4_1_P0_upper_O (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E0 (C.sliceO D) (fun c => C.gV D w (C.f c w.1 w.2)) ≤
         (1 + 4 * exp (-27 * P.llN ^ 2)) * C.ν2 D w := by
-  sorry
+  refine (lemma_4_4_1_P0_side hC).mono ?_
+  intro P hP h C hCP D A hset w hw
+  obtain ⟨Eq, -, -, hb⟩ := h C hCP D A hset
+  exact (hb w hw false).1
 
 /-- **L4.4(1) `P₀` part (first moment, lower)** (`paper.txt:3007–3031`): there is `E_q ⊆ A_clean`,
 `|E_q| ≤ 1`, such that for `a ∈ A_clean \ E_q`, `P₀(q² ∣ f(a) | U_S) ≤ 3L_N(1/3,−5)` and
@@ -873,7 +1028,12 @@ theorem lemma_4_4_1_P0_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         C.E0 (C.sliceS D) (fun c => C.gU D w (C.f c w.1 w.2)) ∧
       (1 - 3 * exp (-27 * P.llN ^ 2)) * C.ν2 D w ≤
         C.E0 (C.sliceO D) (fun c => C.gV D w (C.f c w.1 w.2)) := by
-  sorry
+  refine (lemma_4_4_1_P0_side hC).mono ?_
+  intro P hP h C hCP D A hset
+  obtain ⟨Eq, hEqA, hEqc, hb⟩ := h C hCP D A hset
+  refine ⟨Eq, hEqA, hEqc, fun w hw => ?_⟩
+  obtain ⟨hwA, hwE⟩ := Finset.mem_sdiff.1 hw
+  exact ⟨(hb w hwA true).2 hwE, (hb w hwA false).2 hwE⟩
 
 /-- **L4.4(1) `P₀` part (AP-admissible pairs, one side at a time)** (`paper.txt:2994–3004`): for an
 AP-admissible pair `(a₁, a₂)` (`m₁`, `m₂` have no divisor in `S_bad`),
@@ -887,7 +1047,9 @@ theorem lemma_4_4_1_P0_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
       C.E0 (C.sliceO D) (fun c => C.gV D w₁ (C.f c w₁.1 w₁.2) * C.gV D w₂ (C.f c w₂.1 w₂.2)) ≤
         (1 + 4 * exp (-27 * P.llN ^ 2)) * C.ν2 D w₁ *
           C.E0 (C.sliceO D) (fun c => C.gV D w₂ (C.f c w₂.1 w₂.2)) + 2 * L13 P.N (-5) := by
-  sorry
+  refine (lemma_4_4_1_P0_pair_side hC).mono ?_
+  intro P hP h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm
+  exact ⟨h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm true, h C hCP D A hset w₁ hw₁ w₂ hw₂ hadm false⟩
 
 /-- **L4.4(1) `P₀` part (close pairs, class (iii))** (`paper.txt:3046–3058`): Lemma 3.5(4)(b) with
 `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 3`, for `0 < |b₂a₁ − a₂b₁| < E_q²/M_pair`. -/
