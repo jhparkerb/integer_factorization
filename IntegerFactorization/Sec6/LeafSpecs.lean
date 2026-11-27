@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.FactorProgramProcs
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
+import IntegerFactorization.Sec6.Leaf.PerfPow
 
 /-!
 # Specifications of the leaf subroutines of the factoring program (items D4.5, D6.1)
@@ -186,7 +187,10 @@ theorem perfPow_spec : ∃ (prog : Prog) (K : ℝ),
     ∀ n : ℕ, 2 ≤ n → ∃ m k : ℕ, m ^ k = n ∧ (∀ a b : ℕ, 2 ≤ b → a ^ b ≠ m) ∧
       prog.DetFr ⟨[(n : ℤ)], []⟩ [(m : ℤ), (k : ℤ)]
         (K * (logb 2 n) ^ 4 + K) (K * logb 2 n + K) := by
-  sorry
+  obtain ⟨K, hK⟩ := Leaf.PerfPow.perfPow_main
+  refine ⟨Leaf.PerfPow.prog, K, Leaf.PerfPow.prog_halts, fun n hn => ?_⟩
+  obtain ⟨m, k, h1, h2, h3⟩ := hK n hn
+  exact ⟨m, k, h1, h2, h3⟩
 
 /-- **Leaf `irrF3`** (convention (A), sampler; §2.1, Definition 6.1 Step 1). `[N] ↦` the
 coefficients `[h̄₀, …, h̄_{d−1}]` of a monic irreducible `h₀ ∈ 𝔽₃[X]` of degree `d`, uniform
