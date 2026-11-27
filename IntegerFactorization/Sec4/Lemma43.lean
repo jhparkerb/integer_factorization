@@ -990,8 +990,8 @@ theorem nu_rat_Lbound (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
   have hll0 : 0 ≤ log (log (P.N : ℝ)) := by linarith [hL.loglog]
   have hlogN0 : 0 < log (P.N : ℝ) := by linarith
   have hB2 : (1 : ℝ) < P.B := by
-    have h2 : (2 : ℝ) ^ 100 ≤ P.B := by exact_mod_cast B_ge hP hL
-    have h1 : (1 : ℝ) < 2 ^ 100 := one_lt_pow₀ (by norm_num) (by norm_num)
+    have h2 : ((2 ^ 100 : ℕ) : ℝ) ≤ P.B := Nat.cast_le.2 (B_ge hP hL)
+    have h1 : (1 : ℝ) < ((2 ^ 100 : ℕ) : ℝ) := Nat.one_lt_cast.2 (Nat.one_lt_two_pow (by norm_num))
     linarith
   have hy1 : (1 : ℝ) < y :=
     lt_of_lt_of_le (Real.one_lt_rpow hB2 (by norm_num)) hB
