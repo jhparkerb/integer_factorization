@@ -1493,13 +1493,6 @@ theorem mem_redIntsCop_iff {y₁ g m k : ℕ} (hg : 0 < g) :
     calc k ≤ g * k := Nat.le_mul_of_pos_left k hg
       _ ≤ y₁ := h2'
 
-theorem mem_intsIn (closed : Bool) (α β : ℝ) (z : ℤ) :
-    z ∈ intsIn closed α β ↔
-      (if closed then α ≤ (z : ℝ) else α < (z : ℝ)) ∧ (z : ℝ) ≤ β := by
-  cases closed
-  · simp [intsIn, Finset.mem_Ioc, Int.floor_lt, Int.le_floor]
-  · simp [intsIn, Finset.mem_Icc, Int.ceil_le, Int.le_floor]
-
 theorem mem_Kwin_iff {y₁ g m : ℕ} (hg : 0 < g) {ℓ h : ℝ} (k : ℕ) :
     k ∈ Kwin y₁ g m ℓ h ↔ (k : ℤ) ∈ (intsIn (decide ((y₁ : ℝ) / (2 * g) < ℓ))
       (max ℓ ((y₁ : ℝ) / (2 * g))) (min h ((y₁ : ℝ) / g))).filter
