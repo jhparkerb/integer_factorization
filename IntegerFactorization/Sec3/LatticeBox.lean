@@ -121,6 +121,7 @@ theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
       _ ≤ P.N := by linarith
   exact_mod_cast hQ
 
+open Classical in
 /-- Every element of `S_bad` lies in `[1, N]`. -/
 theorem Sbad_mem_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {f : ℕ}
     (hf : f ∈ P.Sbad) : 0 < f ∧ f ≤ P.N := by
@@ -131,6 +132,7 @@ theorem Sbad_mem_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {f : ℕ}
   rw [Finset.mem_filter, Finset.mem_Ioc] at hfF
   exact ⟨lt_of_le_of_lt (Nat.zero_le _) hfF.1.1, hfF.1.2.trans (QAP_le_N hP hL hA)⟩
 
+open Classical in
 /-- `|S_bad| ≤ (J − 1)(L_grid + 1)(u_cap + 1) · M` when `|F_bad(y,u)| ≤ M` for admissible pairs. -/
 theorem Sbad_card_le (P : Params) (M : ℕ)
     (hM : ∀ y u : ℕ, P.Admissible y u → (Fbad P.N y u).card ≤ M) :
