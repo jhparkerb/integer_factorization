@@ -214,7 +214,8 @@ open Classical in
 /-- **L4.3 sub-step (interior fibers, `D < D_min`)**: from the leaves `small_pair` and `nu_comp`:
 the pair term is `≤ (ln N)^9 |I| ν_w²/q`; `≤ 1 + 32D_min/9` partners with `D < D_min`
 (`small_partner_card`); `ν ≤ 200 (ln N)^5 q μ/E²` (`nuB_le_avg`) and `∑ν ≤ 2qμ`; and
-`q/E² ≤ e^{−(4Λ−12)} ≤ e^{−35(ln ln N)²}`. -/
+`q/E² ≤ e^{−(4Λ−12)} ≤ e^{−35(ln ln N)²}`; the statement keeps the weaker constant
+`e^{−33(ln ln N)²}`. -/
 theorem var_cross_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Bstar q s, ∑ w' ∈ P.Bstar q s, (if w' ≠ w ∧ (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 ∧
         pairD q w w' < P.Dmin q then

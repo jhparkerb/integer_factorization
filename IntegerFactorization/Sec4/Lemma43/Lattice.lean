@@ -99,7 +99,8 @@ theorem far_lattice_main (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.L
 open Classical in
 /-- **L4.3 depth-3 leaf (uniform comparison along one lattice)** (PDF pp. 33–34): for
 `(a, b) ∈ B*` (so `r = a b⁻¹` is non-skewed), `∑_{a' ∈ Λ_{q₀,r} ∩ B*} ν_{a'} ≤
-(1 + O(e^{−27(ln ln N)²})) μ_rat`: `far_lattice_main` and `far_total_sharp`. -/
+(1 + e^{−26(ln ln N)²}) μ_rat` (weaker than the `1 + O(e^{−27(ln ln N)²})` of `far_lattice_main`
+and `far_total_sharp`, from which it is derived). -/
 theorem far_lattice (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       ∑ w' ∈ (P.Bstar q s).filter (fun w' : ℤ × ℤ => (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1),

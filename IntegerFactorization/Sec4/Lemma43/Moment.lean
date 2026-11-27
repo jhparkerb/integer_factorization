@@ -506,7 +506,6 @@ theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
   Params.fibre_prog_Bq hP hL hs (Finset.mem_filter.1 hw).1 hg0m
 
 open Classical in
-set_option maxHeartbeats 1000000 in
 /-- **L4.3 sub-step (window average)** (PDF p. 33): for good `g₀`, the progression
 `c + q₀ k` (`0 ≤ k ≤ 2R`) of valid second coordinates inside `I^{(s₁)}`, covering all but `2q₀`
 of the block, has `z = z₀ + a t` (`|t| ≤ R`), where `z₀ = z_c + aR`. Lemma 3.5(4)(a) applies
@@ -571,10 +570,10 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hmr : (m : ℝ) = (w.1 : ℝ) := by rw [hm, Int.cast_natCast]
   have hm1 : 3 * (P.Efun q : ℝ) / 4 ≤ m := by rw [hmr]; exact hb1
   have hm2 : (m : ℝ) ≤ P.Efun q := by rw [hmr]; exact hb2
-  have hmpos : (0 : ℝ) < m := by linarith
+  have hmpos : (0 : ℝ) < m := by linarith only [hm1, hEpos]
   have hmpos0 : 0 < m := by exact_mod_cast hmpos
   have hmN : m ≤ P.N := by
-    have hmq : (m : ℝ) < q := by linarith
+    have hmq : (m : ℝ) < q := by linarith only [hm2, hEq]
     have hmq' : m < q := by exact_mod_cast hmq
     have := Params.Q0_le_N (P := P)
     omega
@@ -598,7 +597,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have eR : (w.1 : ℝ) * ((c : ℝ) + q * R) - (w.2 : ℝ) * g0 = q * z0 := by
     have h := congrArg (fun x : ℤ => (x : ℝ)) e
     push_cast at h
-    linarith
+    linarith only [h]
   -- the tuned pair
   obtain ⟨yb, ub, htb⟩ : ∃ yb ub : ℕ, P.tbar q s w = (ub, yb) :=
     ⟨(P.tbar q s w).2, (P.tbar q s w).1, rfl⟩
@@ -609,7 +608,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     Params.rat_case hP hL hqtop hq2 hw'.1 hGg hGg' hGd hGd'
   obtain ⟨hu1, hu2, -, -, hy3, hy4, hu4, hlog, hpow⟩ := hT
   simp only [htune] at hu1 hu2 hy3 hy4 hu4 hlog hpow
-  have hAdm : P.Admissible yb ub := ⟨hy3, hy4, hu1, hu2, by linarith, hpow⟩
+  have hAdm : P.Admissible yb ub := ⟨hy3, hy4, hu1, hu2, by linarith only [hu4], hpow⟩
   have hyb0 : (0 : ℝ) < yb := lt_of_lt_of_le (Real.rpow_pos_of_pos hB0 _) hy3
   have hybpos : 0 < yb := by exact_mod_cast hyb0
   have hκ : 0 ≤ κ0 := by
@@ -621,28 +620,28 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hGr' : (c : ℝ) ≤ 2 * P.G := by exact_mod_cast hGc'
   have hg0r : (g0 : ℝ) ≤ 2 * P.G := by exact_mod_cast hGg'
   have hg1r : (P.G : ℝ) ≤ (c : ℝ) + q * R := by exact_mod_cast hGd
-  have hw1nn : (0 : ℝ) ≤ w.1 := by linarith
-  have hw2nn : (0 : ℝ) ≤ w.2 := by linarith
+  have hw1nn : (0 : ℝ) ≤ w.1 := by linarith only [hb1, hEpos]
+  have hw2nn : (0 : ℝ) ≤ w.2 := by linarith only [hb3, hEpos]
   have p1 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (w.1 : ℝ) * ((c : ℝ) + q * R) :=
     mul_le_mul hb1 hg1r hG0.le hw1nn
   have p2 : (w.2 : ℝ) * g0 ≤ (P.Efun q : ℝ) / 4 * (2 * P.G) :=
-    mul_le_mul hb4 hg0r (Nat.cast_nonneg _) (by linarith)
-  have hzlow : (P.Efun q : ℝ) * P.G / 4 ≤ q * z0 := by linarith
+    mul_le_mul hb4 hg0r (Nat.cast_nonneg _) (by linarith only [hEpos])
+  have hzlow : (P.Efun q : ℝ) * P.G / 4 ≤ q * z0 := by linarith only [p1, p2, eR]
   have hz0pos : (0 : ℝ) < z0 := by
     by_contra hcon
     push_neg at hcon
     nlinarith only [mul_pos hEpos hG0, hzlow, mul_le_mul_of_nonneg_left hcon hq0.le]
   -- `X₀ = z₀ - m R`
   have hX0eq : (q : ℝ) * ((z0 : ℝ) - m * R) = (m : ℝ) * c - (w.2 : ℝ) * g0 := by
-    rw [hmr]; linarith
+    rw [hmr]; linarith only [eR]
   have p3 : 3 * (P.Efun q : ℝ) / 4 * P.G ≤ (m : ℝ) * c := mul_le_mul hm1 hGr hG0.le hmpos.le
   have hX0low : (P.Efun q : ℝ) * P.G / 4 ≤ (q : ℝ) * ((z0 : ℝ) - m * R) := by
-    rw [hX0eq]; linarith
+    rw [hX0eq]; linarith only [p3, p2]
   have hX0up : (q : ℝ) * ((z0 : ℝ) - m * R) ≤ 2 * m * P.G := by
     rw [hX0eq]
     have h1 := mul_le_mul_of_nonneg_left hGr' hmpos.le
     have h2 := mul_nonneg hw2nn (Nat.cast_nonneg (α := ℝ) g0)
-    linarith
+    linarith only [h1, h2]
   -- sizes of the block
   obtain ⟨D, hD⟩ : ∃ D : ℕ, D = (P.G + 1) / P.nG := ⟨_, rfl⟩
   have hqD3 : q * q * q ≤ D := by
@@ -674,8 +673,8 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have hDge1 : (1 : ℝ) ≤ D := by exact_mod_cast (show 1 ≤ D by omega)
   have hnG0 : (0 : ℝ) ≤ P.nG := Nat.cast_nonneg _
   have hGnd : (P.G : ℝ) ≤ 2 * P.nG * D := by
-    have h1 := mul_le_mul_of_nonneg_left (show (D : ℝ) + 1 ≤ 2 * D by linarith) hnG0
-    linarith
+    have h1 := mul_le_mul_of_nonneg_left (show (D : ℝ) + 1 ≤ 2 * D by linarith only [hDge1]) hnG0
+    linarith only [h1, hD1]
   -- exponentials
   have hnGa : exp (30 * P.llN ^ 2) ≤ (P.nG : ℝ) := Params.nG_ge
   have hnGb : (P.nG : ℝ) ≤ exp (30 * P.llN ^ 2 + 1) := Params.nG_le
@@ -684,16 +683,16 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     rw [← exp_add]
     have h := add_one_le_exp (P.llN ^ 2)
     have e : 30 * P.llN ^ 2 + -29 * P.llN ^ 2 = P.llN ^ 2 := by ring
-    rw [e]; linarith
+    rw [e]; linarith only [h, ht2]
   have hδ0 : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
   have hD4 : 4 * (D : ℝ) ≤ P.G * exp (-29 * P.llN ^ 2) := by
     have ha0 := exp_pos (30 * P.llN ^ 2)
     have h1 : 4 * (D : ℝ) * exp (30 * P.llN ^ 2) ≤ 8 * P.G := by
       have := mul_le_mul_of_nonneg_left hnGa hD0
-      linarith
+      linarith only [this, hDn, hG1]
     have h2 : 8 * (P.G : ℝ) ≤ P.G * exp (-29 * P.llN ^ 2) * exp (30 * P.llN ^ 2) := by
       have := mul_le_mul_of_nonneg_left haδ hG0.le
-      linarith
+      linarith only [this]
     exact le_of_mul_le_mul_right (h1.trans h2) ha0
   -- window, upper bound
   have hH_up : 2 * (m : ℝ) * R ≤ ((z0 : ℝ) - m * R) * exp (-29 * P.llN ^ 2) := by
@@ -701,14 +700,14 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       have b1 : (m : ℝ) * ((q : ℝ) * (2 * R)) ≤ (m : ℝ) * D :=
         mul_le_mul_of_nonneg_left h2Rq hmpos.le
       have b2 : (m : ℝ) * D ≤ P.Efun q * D := mul_le_mul_of_nonneg_right hm2 hD0
-      linarith
+      linarith only [b1, b2]
     have a2 : (P.Efun q : ℝ) * (4 * D) ≤ P.Efun q * (P.G * exp (-29 * P.llN ^ 2)) :=
       mul_le_mul_of_nonneg_left hD4 hEpos.le
     have a3 : (P.Efun q : ℝ) * P.G / 4 * exp (-29 * P.llN ^ 2) ≤
         ((q : ℝ) * ((z0 : ℝ) - m * R)) * exp (-29 * P.llN ^ 2) :=
       mul_le_mul_of_nonneg_right hX0low hδ0.le
     have a4 : (q : ℝ) * (2 * (m : ℝ) * R) ≤
-        (q : ℝ) * (((z0 : ℝ) - m * R) * exp (-29 * P.llN ^ 2)) := by linarith
+        (q : ℝ) * (((z0 : ℝ) - m * R) * exp (-29 * P.llN ^ 2)) := by linarith only [a1, a2, a3]
     exact le_of_mul_le_mul_left a4 hq0
   -- window, lower bound
   have hL13 : L13 P.N (-1 / 5) = exp (-(Lambda13 (P.N : ℝ) / 5)) := by
@@ -719,7 +718,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       nlinarith only [hlam2, sq_nonneg P.llN, ht105, sq_nonneg P.llN, hL.llN_ge, hL.lam,
           hL.lamloglog]
     have := exp_le_inv_200 hx
-    linarith
+    linarith only [this]
   have hL0 : 0 ≤ exp (-(Lambda13 (P.N : ℝ) / 5)) := (exp_pos _).le
   have h4GL : 4 * (P.G : ℝ) * exp (-(Lambda13 (P.N : ℝ) / 5)) ≤ D := by
     have s1 : (P.G : ℝ) * exp (-(Lambda13 (P.N : ℝ) / 5)) ≤
@@ -730,20 +729,20 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       mul_le_mul_of_nonneg_right hnGb (mul_nonneg hD0 hL0)
     have s3 : 8 * (exp (30 * P.llN ^ 2 + 1) * exp (-(Lambda13 (P.N : ℝ) / 5))) * D ≤ 1 * D :=
       mul_le_mul_of_nonneg_right hbL hD0
-    linarith
+    linarith only [s1, s2, s3]
   have hH_low : ((z0 : ℝ) - m * R) * L13 P.N (-1 / 5) ≤ 2 * (m : ℝ) * R := by
     rw [hL13]
     have b1 : (m : ℝ) * D ≤ 2 * ((m : ℝ) * (q * (2 * R))) := by
       have := mul_le_mul_of_nonneg_left hD2R hmpos.le
-      linarith
+      linarith only [this]
     have b2 : (q : ℝ) * (((z0 : ℝ) - m * R) * exp (-(Lambda13 (P.N : ℝ) / 5))) ≤
         2 * m * P.G * exp (-(Lambda13 (P.N : ℝ) / 5)) := by
       have := mul_le_mul_of_nonneg_right hX0up hL0
-      linarith
+      linarith only [this]
     have b3 : (m : ℝ) * (4 * P.G * exp (-(Lambda13 (P.N : ℝ) / 5))) ≤ (m : ℝ) * D :=
       mul_le_mul_of_nonneg_left h4GL hmpos.le
     have b4 : (q : ℝ) * (((z0 : ℝ) - m * R) * exp (-(Lambda13 (P.N : ℝ) / 5))) ≤
-        (q : ℝ) * (2 * (m : ℝ) * R) := by linarith
+        (q : ℝ) * (2 * (m : ℝ) * R) := by linarith only [b1, b2, b3]
     exact le_of_mul_le_mul_left b4 hq0
   -- gcd condition
   have hgcd : (Nat.gcd z0 m : ℝ) ≤ (yb : ℝ) ^ ((3 : ℝ) / 10) := by
@@ -789,10 +788,10 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     rwa [Real.log_div (mul_ne_zero hEpos.ne' hG0.ne') (mul_pos (by norm_num) hq0).ne',
       Real.log_mul hEpos.ne' hG0.ne', Real.log_mul (by norm_num) hq0.ne'] at h2
   have hlog4 : Real.log 4 ≤ 3 / 2 := by
-    have : Real.log 4 = 2 * Real.log 2 := by
+    have h42 : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
-    have := Real.log_two_lt_d9
-    linarith
+    have h2 := Real.log_two_lt_d9
+    linarith only [h42, h2]
   have hQAP : m ≤ QAP yb ub := by
     unfold QAP x1
     apply Nat.le_floor
@@ -808,13 +807,14 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     have hly : Real.log yb ≤ Real.log q + 1 := by
       have : Real.log (yb : ℝ) ≤ Real.log (P.Q0 : ℝ) :=
         Real.log_le_log hyb0 (by exact_mod_cast hy4)
-      linarith
+      linarith only [this, hlq1]
     have hlq : Real.log q ≤ Real.log (P.Q0 : ℝ) := hlq2
     have hukap : 0 ≤ (ub : ℝ) * κ0 := mul_nonneg (Nat.cast_nonneg _) hκ
     have hΛ23 : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by
-      rw [e2]; exact mul_le_mul_of_nonneg_right hU (by linarith)
+      rw [e2]; exact mul_le_mul_of_nonneg_right hU (by linarith only [hlam])
     obtain ⟨hl1, hl2⟩ := abs_le.1 hlog'
-    linarith
+    linarith only [hl1, hl2, hlm, hly, hlq, hukap, hΛ23, hlogz, hlog4, hE2, hGlo, hlq1,
+      hlq2, hQhi, hlam, hm23, hm2, hm1]
   -- the hypotheses of Lemma 3.5(4)(a)
   have hAP : AP4Hyp P yb ub z0 m :=
     ⟨hAdm, omega_le_two_log hmpos0 hmN, hgcd, le_trans hlog' (by norm_num)⟩
@@ -848,22 +848,24 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     have hqA : (q : ℝ) * (((w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1) / q) =
         (w.1 : ℝ) * P.blockStart s.2 - (w.2 : ℝ) * P.blockStart s.1 := by field_simp
     rw [ezb, mul_sub, hqA]
-    linarith
+    linarith only [eR]
   have hA1 : (w.1 : ℝ) * ((c : ℝ) + q * R - P.blockStart s.2) ≤ P.Efun q * D := by
-    have h1 := mul_le_mul_of_nonneg_left (show (c : ℝ) + q * R - P.blockStart s.2 ≤ D by linarith)
+    have h1 := mul_le_mul_of_nonneg_left (show (c : ℝ) + q * R - P.blockStart s.2 ≤ D by
+        linarith only [hbs1b])
       hw1nn
     have h2 := mul_le_mul_of_nonneg_right hb2 hD0
-    linarith
+    linarith only [h1, h2]
   have hA0 : 0 ≤ (w.1 : ℝ) * ((c : ℝ) + q * R - P.blockStart s.2) :=
-    mul_nonneg hw1nn (by linarith)
+    mul_nonneg hw1nn (by linarith only [hbs1a])
   have hB1' : (w.2 : ℝ) * ((g0 : ℝ) - P.blockStart s.1) ≤ P.Efun q * D := by
-    have h1 := mul_le_mul_of_nonneg_left (show (g0 : ℝ) - P.blockStart s.1 ≤ D by linarith)
+    have h1 := mul_le_mul_of_nonneg_left (show (g0 : ℝ) - P.blockStart s.1 ≤ D by
+        linarith only [hbs0b])
       hw2nn
     have h2 : (w.2 : ℝ) * D ≤ P.Efun q * D :=
-      mul_le_mul_of_nonneg_right (by linarith) hD0
-    linarith
+      mul_le_mul_of_nonneg_right (by linarith only [hb4, hEpos]) hD0
+    linarith only [h1, h2]
   have hB0' : 0 ≤ (w.2 : ℝ) * ((g0 : ℝ) - P.blockStart s.1) :=
-    mul_nonneg hw2nn (by linarith)
+    mul_nonneg hw2nn (by linarith only [hbs0a])
   have hED : (P.Efun q : ℝ) * D ≤ q * z0 * exp (-29 * P.llN ^ 2) := by
     have a2 : (P.Efun q : ℝ) * (4 * D) ≤ P.Efun q * (P.G * exp (-29 * P.llN ^ 2)) :=
       mul_le_mul_of_nonneg_left hD4 hEpos.le
@@ -889,7 +891,8 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
-  have hν0le : nu (z0 : ℝ) yb ub ≤ 2 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by linarith
+  have hν0le : nu (z0 : ℝ) yb ub ≤ 2 * nu ((P.zbar q s w : ℚ) : ℝ) yb ub := by
+    linarith only [hc1, hc2, f2, hν0, hνb]
   have g1 := mul_le_mul_of_nonneg_left hν0le he27nn
   have g2 := mul_le_mul_of_nonneg_right he28le hν0
   have hfin : |avgW yb ub z0 m R - nu ((P.zbar q s w : ℚ) : ℝ) yb ub| ≤

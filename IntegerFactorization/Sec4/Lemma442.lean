@@ -1444,7 +1444,6 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   exact hbound
 
 
-set_option maxHeartbeats 400000 in
 /-- **Box parameters for the identity shift** (`n = d`, `sh = id`, `m_AP = 3`;
 PDF p. 37): `W₀ ≈ e^{−32(ln ln N)²} W/((d+1)Λ₀)`, `Δ = W₀`,
 `R_min = ⌊e^{−32(ln ln N)²} W₀ aᵈ⌋`; `BoxGeom` holds and every `R ∈ [R_min, R_n]` has
@@ -2030,7 +2029,6 @@ theorem b442_wt_eq_zero {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hd
 theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) :=
   b442_sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
 
-set_option maxHeartbeats 400000 in
 /-- **Box parameters, general shift** (PDF p. 37): for `‖sh v‖_∞ ≤ K W₀` on the box
 `[−W₀,W₀]^{n+1}`, `W₀ ≈ e^{−32ℓ²} W/((d+1)Λ₀ K)`, `Δ = K W₀`, `R_min = ⌊e^{−32ℓ²} W₀ aⁿ⌋`. -/
 theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
@@ -2842,7 +2840,6 @@ theorem b442_adj_alg {a A K W0 W M e T E Y3 R : ℝ} (ha : 0 < a) (hA : 0 < A) (
   exact le_of_mul_le_mul_left hfin hTK
 
 
-set_option maxHeartbeats 400000 in
 /-- Box geometry and window bounds for the pair shift `pairSh w₁ w₂ (d−1)`: `BoxGeom`; the upper
 bound `m R ≤ ε M a₁ᵈ/6` on `[R_min,R_n]`; the lower bound `M a₁ᵈ L_N(1/3,−1/5) ≤ m R` for
 non-adjacent bins; and `3·1.01 M a₁ᵈ ≤ (y/2)³ R` (used for adjacent bins). -/
@@ -4592,7 +4589,6 @@ theorem cancel_aux2 {L r K4 K5 μ : ℝ} (hr : r ≠ 0) :
   field_simp
 
 -- The assembly (pair classification, variance, Chebyshev) is one long proof.
-set_option maxHeartbeats 400000 in
 open Classical in
 /-- **L4.4(2)** level-0 rational roots, under `P_Lap` (`lap = true`) and `P₀` (`lap = false`). -/
 theorem lemma_4_4_2 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
