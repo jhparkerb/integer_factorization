@@ -1137,6 +1137,117 @@ theorem copy_loop (N : ℕ) (ω : ℕ → Bool) (B : ℕ) (S : ∀ k, List (M.Γ
     exact chain (P := CopyInv M N S (S M.kout).length) h1 (m := m) (by omega) ⟨n, hn', ht, hd⟩
 -- END copy
 
+-- BEGIN claim
+
+/-! ### The simulation of all steps -/
+
+/-- Bound on the cost of one program statement. -/
+noncomputable def Dmax : ℕ := Finset.univ.sup fun l => cost M (M.prog l)
+
+theorem cost_le_Dmax (l : M.Λ) : cost M (M.prog l) ≤ Dmax M :=
+  Finset.le_sup (f := fun l => cost M (M.prog l)) (Finset.mem_univ l)
+
+theorem prog_mem (l : M.Λ) : M.prog l ∈ stmtSet M := by
+  simp only [stmtSet, Finset.mem_biUnion, Finset.mem_univ, true_and]
+  exact ⟨l, TM2.stmts₁_self⟩
+
+theorem cfg_succ_some (N : ℕ) (ω : ℕ → Bool) (t : ℕ) {l : M.Λ}
+    (hl : (M.cfg N ω t).l = some l) :
+    M.cfg N ω (t + 1) =
+      TM2.stepAux (M.prog l) (M.setCoin (M.cfg N ω t).var (ω t)) (M.cfg N ω t).stk := by
+  have : M.cfg N ω (t + 1) =
+      (TM2.step M.prog { M.cfg N ω t with var := M.setCoin (M.cfg N ω t).var (ω t) }).getD
+        (M.cfg N ω t) := rfl
+  rw [this]
+  generalize M.cfg N ω t = c at hl ⊢
+  obtain ⟨l', v, S⟩ := c
+  simp only at hl
+  subst hl
+  rfl
+
+theorem cfg_succ_none (N : ℕ) (ω : ℕ → Bool) (t : ℕ) (hl : (M.cfg N ω t).l = none) :
+    M.cfg N ω (t + 1) = M.cfg N ω t := by
+  have : M.cfg N ω (t + 1) =
+      (TM2.step M.prog { M.cfg N ω t with var := M.setCoin (M.cfg N ω t).var (ω t) }).getD
+        (M.cfg N ω t) := rfl
+  rw [this]
+  generalize M.cfg N ω t = c at hl ⊢
+  obtain ⟨l', v, S⟩ := c
+  simp only at hl
+  subst hl
+  rfl
+
+theorem len_cfg_le (N : ℕ) (ω : ℕ → Bool) (t : ℕ) (k : M.K) :
+    ((M.cfg N ω t).stk k).length ≤ (Nat.bits N).length + Dmax M * t := by
+  induction t with
+  | zero =>
+    show ((M.initCfg N).stk k).length ≤ _
+    simp only [LVMachine.initCfg, TM2.init, mul_zero, add_zero]
+    by_cases h : k = M.kin
+    · subst h; simp
+    · simp [Function.update_of_ne h]
+  | succ t ih =>
+    cases hl : (M.cfg N ω t).l with
+    | none => rw [cfg_succ_none M N ω t hl]; nlinarith
+    | some l =>
+      rw [cfg_succ_some M N ω t hl]
+      have := len_stepAux (M := M) (M.prog l) (M.setCoin (M.cfg N ω t).var (ω t)) (M.cfg N ω t).stk k
+      have h2 := cost_le_Dmax M l
+      nlinarith
+
+/-- The simulation claim: after `τ` transitions the simulating machine is about to simulate
+step `t`. -/
+theorem sim_claim (N : ℕ) (ω : ℕ → Bool) :
+    ∀ (t B : ℕ), (Nat.bits N).length ≤ B →
+      (∀ s ≤ t, ∀ k, ((M.cfg N ω s).stk k).length + Dmax M ≤ B) →
+      (∀ s < t, (M.cfg N ω s).l ≠ none) →
+      ∃ τ, t ≤ τ ∧ τ ≤ (2 * (Nat.bits N).length + 1) + (Dmax M + 1) * t ∧
+        Tr M ω B ((toKTM M).initCfg N) τ ∧
+        ((Fn M ω)^[τ] ((toKTM M).initCfg N)).q =
+          .fetch (M.cfg N ω t).l (M.cfg N ω t).var ∧
+        ((Fn M ω)^[τ] ((toKTM M).initCfg N)).coin = t ∧
+        Rep M N (M.cfg N ω t).stk ((Fn M ω)^[τ] ((toKTM M).initCfg N)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro B hn hB _
+    obtain ⟨n, hn', ht, h1, h2, h3⟩ := init_phase M N ω B hn
+    exact ⟨n, Nat.zero_le _, by omega, ht, h1, h2, h3⟩
+  | succ t ih =>
+    intro B hn hB hl
+    obtain ⟨τ, h1, h2, h3, h4, h5, h6⟩ :=
+      ih B hn (fun s hs => hB s (by omega)) (fun s hs => hl s (by omega))
+    set c := (Fn M ω)^[τ] ((toKTM M).initCfg N) with hc
+    obtain ⟨l, hlt⟩ : ∃ l, (M.cfg N ω t).l = some l := by
+      cases h : (M.cfg N ω t).l with
+      | none => exact absurd h (hl t (by omega))
+      | some l => exact ⟨l, rfl⟩
+    have hne : c.q ≠ QS.halt := (h3 τ le_rfl).1
+    have hH : HeadOK M B c.head := (h3 τ le_rfl).2
+    rw [hlt] at h4
+    have hd : delta M c.q (fun i => c.tape i (c.head i)) (ω c.coin) =
+        op0 M (.run ⟨M.prog l, prog_mem M l⟩ (M.setCoin (M.cfg N ω t).var (ω t)) false) true
+          (fun i => c.tape i (c.head i)) := by
+      rw [h4]; simp only [delta]; rw [mkQ_of_mem M (prog_mem M l), h5]
+    obtain ⟨ht, g1, g2, g3, g4⟩ := noop_step hne (by exact nofun) hH hd
+    have hr1 : Rep M N (M.cfg N ω t).stk (Fn M ω c) := Rep_same M h6 g2 g3
+    have hbound : ∀ k, ((M.cfg N ω t).stk k).length + cost M (M.prog l) ≤ B := fun k => by
+      have := hB t (by omega) k; have := cost_le_Dmax M l; omega
+    obtain ⟨n', hn', ht', hP1, hP2, hP3⟩ := run_stmt M N ω B hn (M.prog l) (prog_mem M l)
+      (M.setCoin (M.cfg N ω t).var (ω t)) (M.cfg N ω t).stk (Fn M ω c) g1 hr1 hbound
+    have hcfg := cfg_succ_some M N ω t hlt
+    have hiter : (Fn M ω)^[τ + (1 + n')] ((toKTM M).initCfg N) = (Fn M ω)^[n'] (Fn M ω c) := by
+      rw [show τ + (1 + n') = n' + 1 + τ by ring, Function.iterate_add_apply,
+        Function.iterate_add_apply]
+      rfl
+    refine ⟨τ + (1 + n'), by omega, ?_, ?_, ?_, ?_, ?_⟩
+    · have := cost_le_Dmax M l; nlinarith
+    · exact Tr_add M h3 (Tr_add M ht (by simpa using ht'))
+    · rw [hiter, hP1, hcfg]
+    · rw [hiter, hP2, g4, h5]; simp
+    · rw [hiter, hcfg]; exact hP3
+-- END claim
+
 end Sim
 
 /-- **TM2 → KTM simulation** (constant overhead, pointwise in `ω`). Every `LVMachine` `M` is
