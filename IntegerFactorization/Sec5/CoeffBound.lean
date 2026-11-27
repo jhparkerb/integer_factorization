@@ -95,4 +95,88 @@ theorem lagrange_coeff_bound {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι 
     _ = Fintype.card ι * W * (1 + T) ^ (Fintype.card ι - 1) := by
         simp [mul_assoc]
 
+namespace FormField
+
+open NumberField
+
+variable (F : FormField)
+
+theorem cb_ftil_degree_lt : (∑ i ∈ Finset.range F.d,
+    Polynomial.C (F.c i * F.cd ^ (F.d - 1 - i)) * (X : ℤ[X]) ^ i).degree < F.d := by
+  rw [Finset.sum_range]
+  exact degree_sum_fin_lt (fun i : Fin F.d => F.c i * F.cd ^ (F.d - 1 - i))
+
+theorem cb_ftil_monic : F.ftil.Monic := by
+  unfold FormField.ftil
+  exact monic_X_pow_add (F.cb_ftil_degree_lt)
+
+theorem cb_ftil_degree : F.ftil.degree = F.d := by
+  unfold FormField.ftil
+  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.cb_ftil_degree_lt),
+    degree_X_pow]
+
+theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
+    F.ftil.coeff i = F.c i * F.cd ^ (F.d - 1 - i) := by
+  unfold FormField.ftil
+  rw [coeff_add, coeff_X_pow, if_neg (by omega), zero_add, finsetSum_coeff]
+  simp only [coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp [hi]
+
+/-- Embeddings evaluate integer polynomials at `θ` to values of the mapped polynomial. -/
+theorem cb_eval_map (σ : F.K →+* ℂ) (q : ℤ[X]) :
+    σ (aeval (F.θ : F.K) q) = eval (σ (F.θ : F.K)) (q.map (Int.castRingHom ℂ)) := by
+  rw [aeval_def, eval_map, hom_eval₂]
+  congr 1 <;> exact RingHom.ext_int _ _
+
+theorem cb_eval_map' (σ : F.K →+* ℂ) (q : ℤ[X]) :
+    σ ((aeval F.θ q : 𝓞 F.K) : F.K) =
+      eval (σ (F.θ : F.K)) (q.map (Int.castRingHom ℂ)) := by
+  rw [← F.cb_eval_map σ q]
+  congr 1
+  exact (aeval_algebraMap_apply F.K F.θ q).symm
+
+theorem cb_inj (hF : F.Hyp) : Function.Injective (fun σ : F.K →+* ℂ => σ (F.θ : F.K)) := by
+  intro σ τ h
+  have h2 : σ.toRatAlgHom = τ.toRatAlgHom := by
+    refine AlgHom.ext_of_adjoin_eq_top hF.1 ?_
+    intro x hx
+    rw [Set.mem_singleton_iff] at hx
+    subst hx
+    exact h
+  ext x
+  simpa using AlgHom.congr_fun h2 x
+
+theorem cb_nodal (hF : F.Hyp) :
+    Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K)) =
+      F.ftil.map (Int.castRingHom ℂ) := by
+  have hcard : (Finset.univ : Finset (F.K →+* ℂ)).card = F.d := by
+    rw [Finset.card_univ, NumberField.Embeddings.card F.K ℂ]; exact hF.2.1
+  have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.cb_ftil_monic.map _
+  have hdeg : (F.ftil.map (Int.castRingHom ℂ)).degree = F.d := by
+    rw [degree_map_eq_of_injective (RingHom.injective_int _), F.cb_ftil_degree]
+  have hn : (Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K))).Monic := by
+    rw [Lagrange.nodal_eq]
+    exact monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
+  symm
+  have himg : (Finset.univ.image (fun σ : F.K →+* ℂ => σ (F.θ : F.K))).card = F.d := by
+    rw [Finset.card_image_of_injective _ (F.cb_inj hF), hcard]
+  refine Polynomial.eq_of_degree_sub_lt_of_eval_finset_eq
+    (s := Finset.univ.image (fun σ : F.K →+* ℂ => σ (F.θ : F.K))) ?_ ?_
+  · rw [himg]
+    have := degree_sub_lt (p := F.ftil.map (Int.castRingHom ℂ))
+      (q := Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K)))
+      (by rw [hdeg, Lagrange.degree_nodal, hcard]) hm.ne_zero
+      (by rw [hm.leadingCoeff, hn.leadingCoeff])
+    rwa [hdeg] at this
+  · intro x hx
+    obtain ⟨σ, _, rfl⟩ := Finset.mem_image.1 hx
+    have hroot : aeval F.θ F.ftil = 0 := by
+      rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
+    rw [← F.cb_eval_map' σ, hroot, Lagrange.eval_nodal]
+    simp only [ZeroMemClass.coe_zero, map_zero]
+    exact (Finset.prod_eq_zero (Finset.mem_univ σ) (sub_self _)).symm
+
+end FormField
+
 end IntegerFactorization
