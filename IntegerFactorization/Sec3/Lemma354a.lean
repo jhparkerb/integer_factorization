@@ -1257,7 +1257,7 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
   have hXH : X0 z₀ R mAP + H mAP R = z₀ + mAP * R := by unfold X0 H; ring
   have hmR : (mAP : ℝ) * R ≤ z₀ := by
     have h1 : exp (-29 * P.llN ^ 2) ≤ 1 := by
-      rw [exp_le_one_iff]; nlinarith [sq_nonneg P.llN]
+      rw [exp_le_one_iff]; linarith only [sq_nonneg P.llN]
     have h2 : H mAP R ≤ X0 z₀ R mAP := hhi.trans (mul_le_of_le_one_right hX0.le h1)
     unfold H X0 at h2; linarith
   have hM0 : 0 < M' := by
