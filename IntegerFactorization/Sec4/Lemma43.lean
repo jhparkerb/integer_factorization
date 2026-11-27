@@ -1897,7 +1897,7 @@ theorem sum_log_gcd_le {A : Finset ℕ} {Dd a : ℕ}
           calc ((A.filter fun g => d ∣ g).card : ℝ) ≤ ((Dd / d + 1 : ℕ) : ℝ) := by
                 exact_mod_cast h1
             _ ≤ (Dd : ℝ) / d + 1 := by
-                push_cast; exact add_le_add_right Nat.cast_div_le 1
+                push_cast; linarith [(Nat.cast_div_le : ((Dd / d : ℕ) : ℝ) ≤ (Dd : ℝ) / d)]
         calc ((A.filter fun g => d ∣ g).card : ℝ) * ArithmeticFunction.vonMangoldt d
             ≤ ((Dd : ℝ) / d + 1) * ArithmeticFunction.vonMangoldt d :=
               mul_le_mul_of_nonneg_right hc ArithmeticFunction.vonMangoldt_nonneg
@@ -2854,19 +2854,22 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hgi : ∀ g : ℕ, Int.gcd (g : ℤ) w.1 = Nat.gcd g a := by
     intro g; rw [ha]; first | exact Int.gcd_natCast_natCast g a | rfl
   set B2 := (P.block s.1).filter
-    (fun g => (P.B : ℝ) ^ ((1 : ℝ) / 4) < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ)) with hB2def
+    (fun g : ℕ => (P.B : ℝ) ^ ((1 : ℝ) / 4) < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ)) with hB2def
   have hBpos4 : (0 : ℝ) < (P.B : ℝ) ^ ((1 : ℝ) / 4) := Real.rpow_pos_of_pos hB0 _
   have hlogT : Real.log ((P.B : ℝ) ^ ((1 : ℝ) / 4)) = 1 / 4 * Real.log P.B :=
     Real.log_rpow hB0 _
   have hmark : 1 / 4 * Real.log P.B * (B2.card : ℝ) ≤
-      ∑ g ∈ P.block s.1, Real.log (Nat.gcd g a : ℕ) := markov_count (P.block s.1)
-    (fun g => (P.B : ℝ) ^ ((1 : ℝ) / 4) < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ))
-    (fun g => Real.log (Nat.gcd g a : ℕ)) (fun g _ => Real.log_natCast_nonneg _)
-    (1 / 4 * Real.log P.B) (by
-      intro g _ hg
-      rw [← hlogT]
-      rw [hgi g] at hg
-      exact Real.log_le_log hBpos4 hg.le)
+      ∑ g ∈ P.block s.1, Real.log (Nat.gcd g a : ℕ) := by
+    have h := markov_count (P.block s.1)
+      (fun g => (P.B : ℝ) ^ ((1 : ℝ) / 4) < ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ))
+      (fun g => Real.log (Nat.gcd g a : ℕ)) (fun g _ => Real.log_natCast_nonneg _)
+      (1 / 4 * Real.log P.B) (by
+        intro g _ hg
+        rw [← hlogT]
+        rw [hgi g] at hg
+        exact Real.log_le_log hBpos4 hg.le)
+    rw [hB2def]
+    convert h
   have hsum : ∑ g ∈ P.block s.1, Real.log (Nat.gcd g a : ℕ) ≤
       (D : ℝ) * ∑ d ∈ a.divisors, ArithmeticFunction.vonMangoldt d / (d : ℝ) + Real.log a :=
     sum_log_gcd_le hdiam hapos
@@ -2935,7 +2938,7 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       have h3 : (D : ℝ) * ((t + 2) * (t + 4)) ≤ L * ((t + 2) * (t + 4)) :=
         mul_le_mul_of_nonneg_right hDr (mul_nonneg (by linarith) (by linarith))
       linarith
-    nlinarith
+    linarith only [h1, hlogaL]
   -- numerics: `ln B / 4 ≥ 20 (t+3)²`
   have hW : 20 * (t + 3) ^ 2 ≤ 1 / 4 * Real.log P.B := by
     have h1 : (t + 3) ^ 2 ≤ 4 * (t + 1) ^ 2 := by nlinarith [sq_nonneg t]
@@ -2946,11 +2949,11 @@ theorem fibre_good_g0 (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
   have hB2L : 20 * (B2.card : ℝ) ≤ L := by
     have h1 := mul_le_mul_of_nonneg_right hW hX0
     have h2 : 20 * (B2.card : ℝ) * (t + 3) ^ 2 ≤ L * (t + 3) ^ 2 := by
-      nlinarith [hmark, hsumB, h1]
+      linarith only [hmark, hsumB, h1]
     exact le_of_mul_le_mul_right h2 hWpos
   -- assembly
   set A' := (P.block s.1).filter
-    (fun g => ¬ q ∣ g ∧ ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4)) with hA'
+    (fun g : ℕ => ¬ q ∣ g ∧ ((Int.gcd (g : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4)) with hA'
   have hsub : P.block s.1 ⊆ (A' ∪ B1) ∪ B2 := by
     intro g hg
     by_cases h1 : q ∣ g
@@ -3153,7 +3156,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   -- exponentials
   have hnGa : exp (30 * P.llN ^ 2) ≤ (P.nG : ℝ) := Params.nG_ge
   have hnGb : (P.nG : ℝ) ≤ exp (30 * P.llN ^ 2 + 1) := Params.nG_le
-  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by nlinarith
+  have ht2 : (11025 : ℝ) ≤ P.llN ^ 2 := by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]
   have haδ : 8 ≤ exp (30 * P.llN ^ 2) * exp (-29 * P.llN ^ 2) := by
     rw [← exp_add]
     have h := add_one_le_exp (P.llN ^ 2)
@@ -3280,7 +3283,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     have hlm : Real.log m ≤ Real.log (P.Efun q : ℝ) := Real.log_le_log hmpos hm2
     have hly : Real.log yb ≤ Real.log q + 1 := by
       have : Real.log (yb : ℝ) ≤ Real.log (P.Q0 : ℝ) :=
-        Real.log_le_log hyb0 (by exact_mod_cast hy4.le)
+        Real.log_le_log hyb0 (by exact_mod_cast hy4)
       linarith
     have hlq : Real.log q ≤ Real.log (P.Q0 : ℝ) := hlq2
     have hukap : 0 ≤ (ub : ℝ) * κ0 := mul_nonneg (Nat.cast_nonneg _) hκ
@@ -3342,19 +3345,20 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       mul_le_mul_of_nonneg_left hD4 hEpos.le
     have a3 : (P.Efun q : ℝ) * P.G * exp (-29 * P.llN ^ 2) ≤
         4 * (q * z0) * exp (-29 * P.llN ^ 2) :=
-      mul_le_mul_of_nonneg_right (by linarith) hδ0.le
-    linarith
+      mul_le_mul_of_nonneg_right (by linarith only [hzlow]) hδ0.le
+    linarith only [a2, a3]
   have hdist : |((P.zbar q s w : ℚ) : ℝ) - z0| ≤ exp (-29 * P.llN ^ 2) * z0 := by
     rw [abs_le]
     constructor
     · refine le_of_mul_le_mul_left ?_ hq0
-      linarith
+      linarith only [hdiff, hA1, hB0', hED]
     · refine le_of_mul_le_mul_left ?_ hq0
-      linarith
+      linarith only [hdiff, hA0, hB1', hED]
   have hcn := hcont yb ub hAdm (z0 : ℝ) hz0pos (le_trans hlog' (by norm_num)) _ hdist
   -- numerics
-  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by nlinarith)
-  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) := exp_le_exp.2 (by nlinarith)
+  have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
+  have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) :=
+    exp_le_exp.2 (by linarith only [show (11025 : ℝ) ≤ P.llN ^ 2 from by have h105 : (105 : ℝ) ≤ P.llN := hL.loglog; nlinarith only [h105]])
   have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
   have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg43 _ _ _
   have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg43 _ _ _
