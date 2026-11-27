@@ -761,11 +761,11 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   by_cases hs : s = .one
   · subst hs
     have h3 := X.bal_root x.1 (X.C.P.Y 2) X.C.P.B hpos hsm p t hp hpB hpc
-    rw [if_pos rfl]
-    simp only [true_and, if_true] at h1 ⊢
+    simp only [eq_self_iff_true, true_and, if_true] at h1
+    simp only [if_true]
     omega
-  · rw [if_neg hs]
-    simp only [hs, false_and, if_false] at h1 ⊢
+  · simp only [hs, false_and, if_false] at h1
+    rw [if_neg hs]
     omega
 
 end DescCtx
