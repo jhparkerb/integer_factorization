@@ -138,6 +138,114 @@ theorem sum_good_le_cntR (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
       exact Finset.mem_filter.2 ⟨hU g hg hv.2 w hw1 hw2, hw1⟩
   · exact Finset.sum_nonneg fun w _ => by split_ifs <;> norm_num
 
+/-- Slope-bin fibres of a finite set have total size at most the size of the set. -/
+theorem sum_fibre_card_le {ι : Type*} [DecidableEq ι] (T : Finset ι) (f : ι → ℕ) (M : ℕ) :
+    ∑ α ∈ Finset.range M, (T.filter fun x => f x = α).card ≤ T.card := by
+  have h2 := Finset.card_eq_sum_card_fiberwise (f := f)
+    (s := T.filter fun x => f x ∈ Finset.range M)
+    (t := Finset.range M) (fun w hw => (Finset.mem_filter.1 hw).2)
+  have h3 : ∀ α ∈ Finset.range M, ((T.filter fun x => f x ∈ Finset.range M).filter
+      fun x => f x = α) = T.filter fun x => f x = α := by
+    intro α hα; ext w
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨a, _⟩, c⟩; exact ⟨a, c⟩
+    · rintro ⟨a, c⟩; exact ⟨⟨a, c ▸ hα⟩, c⟩
+  rw [← h2.trans (Finset.sum_congr rfl fun α hα => congrArg Finset.card (h3 α hα))]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
+
+open Classical in
+/-- `q₀ ∣ ab' − a'b` for two points of `R_{q₀}(g)` (both lie on `Λ_{q₀,r^{rat}}`). -/
+theorem cross_dvd_of_Rq0 {q : ℕ} {g : ℕ × ℕ} {w₁ w₂ : ℤ × ℤ} (h₁ : w₁ ∈ P.Rq0 g.1 g.2 q)
+    (h₂ : w₂ ∈ P.Rq0 g.1 g.2 q) : (q : ℤ) ∣ w₁.1 * w₂.2 - w₁.2 * w₂.1 := by
+  have l1 : (q : ℤ) ∣ w₁.1 - (rrat g.1 g.2 q : ℤ) * w₁.2 :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 h₁).1).1).2
+  have l2 : (q : ℤ) ∣ w₂.1 - (rrat g.1 g.2 q : ℤ) * w₂.2 :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_filter.1 h₂).1).1).2
+  have : w₁.1 * w₂.2 - w₁.2 * w₂.1 = (w₁.1 - (rrat g.1 g.2 q : ℤ) * w₁.2) * w₂.2 -
+      (w₂.1 - (rrat g.1 g.2 q : ℤ) * w₂.2) * w₁.2 := by ring
+  rw [this]
+  exact dvd_sub (Dvd.dvd.mul_right l1 _) (Dvd.dvd.mul_right l2 _)
+
+open Classical in
+/-- `∑_α (N_{α,good}² − N_{α,good})` counts ordered pairs of distinct good points of `R_{q₀}(g)`
+in one slope bin. -/
+theorem sum_binGood_sq_le (q : ℕ) (g : ℕ × ℕ) (U : Finset (ℤ × ℤ))
+    (hU : ∀ w ∈ P.Rq0 g.1 g.2 q, (¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) → w ∈ U) :
+    ∑ α ∈ Finset.range P.Mbins, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 -
+        ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) ≤
+      ∑ w₁ ∈ U, ∑ w₂ ∈ U,
+        (if P.binPair q w₁ w₂ ∧ w₁ ∈ P.Rq0 g.1 g.2 q ∧ w₂ ∈ P.Rq0 g.1 g.2 q then (1 : ℝ)
+          else 0) := by
+  set S := (P.Rq0 g.1 g.2 q).filter fun w => ¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1 with hS
+  set T := (S ×ˢ S).filter fun x => x.1 ≠ x.2 ∧ P.slopeBin x.1 = P.slopeBin x.2 with hT
+  have h1 : ∀ α, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 - ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) =
+      ((T.filter fun x => P.slopeBin x.1 = α).card : ℝ) := by
+    intro α
+    have hF : P.binGood g.1 g.2 q α = (S.filter fun w => P.slopeBin w = α).card := by
+      unfold binGood; congr 1; ext w; simp only [hS, Finset.mem_filter]; tauto
+    have hO : (T.filter fun x => P.slopeBin x.1 = α) =
+        (S.filter fun w => P.slopeBin w = α).offDiag := by
+      ext x
+      simp only [hT, Finset.mem_filter, Finset.mem_product, Finset.mem_offDiag]
+      constructor
+      · rintro ⟨⟨⟨a, b⟩, c, d⟩, e⟩; exact ⟨⟨a, e⟩, ⟨b, d ▸ e⟩, c⟩
+      · rintro ⟨⟨a, e⟩, ⟨b, f⟩, c⟩; exact ⟨⟨⟨a, b⟩, c, e.trans f.symm⟩, e⟩
+    rw [hO, Finset.offDiag_card, hF, Nat.cast_sub (Nat.le_mul_self _)]
+    push_cast; ring
+  simp_rw [h1]
+  have h3 : ∑ α ∈ Finset.range P.Mbins, (((T.filter fun x => P.slopeBin x.1 = α).card : ℕ) : ℝ)
+      ≤ (T.card : ℝ) := by
+    rw [← Nat.cast_sum]
+    exact Nat.cast_le.2 (sum_fibre_card_le T (fun x => P.slopeBin x.1) P.Mbins)
+  refine h3.trans ?_
+  have h2 : T ⊆ (U ×ˢ U).filter fun x =>
+      P.binPair q x.1 x.2 ∧ x.1 ∈ P.Rq0 g.1 g.2 q ∧ x.2 ∈ P.Rq0 g.1 g.2 q := by
+    intro x hx
+    obtain ⟨hx1, hne, hbin⟩ := Finset.mem_filter.1 hx
+    obtain ⟨ha, hb⟩ := Finset.mem_product.1 hx1
+    obtain ⟨ha1, ha2⟩ := Finset.mem_filter.1 ha
+    obtain ⟨hb1, hb2⟩ := Finset.mem_filter.1 hb
+    exact Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hU _ ha1 ha2, hU _ hb1 hb2⟩,
+      ⟨hne, hbin, P.cross_dvd_of_Rq0 ha1 hb1⟩, ha1, hb1⟩
+  refine (Nat.cast_le.2 (Finset.card_le_card h2)).trans ?_
+  rw [Finset.card_filter, Nat.cast_sum, Finset.sum_product]
+  refine le_of_eq (Finset.sum_congr rfl fun w₁ _ => Finset.sum_congr rfl fun w₂ _ => ?_)
+  split_ifs <;> simp
+open Classical in
+/-- Swap of sums for `cnt2`. -/
+theorem sum_good_sq_le_cnt2 (q : ℕ) (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
+    (hU : ∀ g ∈ P.subBlock s, ¬ P.Eskew q g → ∀ w ∈ P.Rq0 g.1 g.2 q,
+      (¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) → w ∈ U) :
+    ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
+        ∑ α ∈ Finset.range P.Mbins, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 -
+          ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) else 0) ≤
+      ∑ w₁ ∈ U, ∑ w₂ ∈ U, (if P.binPair q w₁ w₂ then (P.cnt2 q s w₁ w₂ : ℝ) else 0) := by
+  have hc : ∀ w₁ w₂, (if P.binPair q w₁ w₂ then (P.cnt2 q s w₁ w₂ : ℝ) else 0) =
+      ∑ g ∈ P.subBlock s, (if (g ∈ P.Gbox ∧ ¬ P.Eskew q g) ∧ P.binPair q w₁ w₂ ∧
+        w₁ ∈ P.Rq0 g.1 g.2 q ∧ w₂ ∈ P.Rq0 g.1 g.2 q then (1 : ℝ) else 0) := by
+    intro w₁ w₂
+    unfold cnt2; rw [Finset.card_filter]; push_cast
+    by_cases hb : P.binPair q w₁ w₂
+    · rw [if_pos hb]
+      refine Finset.sum_congr rfl fun g _ => ?_
+      by_cases h : (g ∈ P.Gbox ∧ ¬ P.Eskew q g) <;> by_cases h1 : w₁ ∈ P.Rq0 g.1 g.2 q <;>
+        by_cases h2 : w₂ ∈ P.Rq0 g.1 g.2 q <;> simp [h, h1, h2, hb]
+    · rw [if_neg hb]; simp [hb]
+  simp_rw [hc]
+  have e : ∀ F : ℤ × ℤ → ℤ × ℤ → ℕ × ℕ → ℝ, ∑ w₁ ∈ U, ∑ w₂ ∈ U, ∑ g ∈ P.subBlock s, F w₁ w₂ g =
+      ∑ g ∈ P.subBlock s, ∑ w₁ ∈ U, ∑ w₂ ∈ U, F w₁ w₂ g := fun F =>
+    (Finset.sum_congr rfl fun w₁ _ => Finset.sum_comm).trans Finset.sum_comm
+  rw [e]
+  refine Finset.sum_le_sum fun g hg => ?_
+  split_ifs with hv
+  · refine (P.sum_binGood_sq_le q g U fun w hw hf => hU g hg hv.2 w hw hf).trans ?_
+    refine le_of_eq (Finset.sum_congr rfl fun w₁ _ => Finset.sum_congr rfl fun w₂ _ => ?_)
+    by_cases h : P.binPair q w₁ w₂ ∧ w₁ ∈ P.Rq0 g.1 g.2 q ∧ w₂ ∈ P.Rq0 g.1 g.2 q
+    · simp [h, hv]
+    · rw [if_neg h, if_neg]; tauto
+  · refine Finset.sum_nonneg fun w₁ _ => Finset.sum_nonneg fun w₂ _ => ?_
+    split_ifs <;> norm_num
 end Params
 
 open Classical in
@@ -222,7 +330,60 @@ theorem bins_off_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
       ∑ w₁ ∈ P.Bstar q s ∪ P.Rd q s, ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s,
         (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
           (P.cnt2 q s w₁ w₂ : ℝ) else 0) := by
-  sorry
+  refine ⟨0, fun P _ _ q s hs => ?_⟩
+  have hq : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
+  have hsub : P.Bstar q s ⊆ P.Bstar q s ∪ P.Rd q s := Finset.subset_union_left
+  refine (P.sum_good_sq_le_cnt2 q s (P.Bstar q s ∪ P.Rd q s) fun g hg hv w hw hf => ?_).trans ?_
+  · rcases P.mem_Bstar_or_Rd hq hv hw hf with h | h
+    · exact Finset.mem_union_left _ h
+    · exact Finset.mem_union_right _ h
+  · set f : ℤ × ℤ → ℤ × ℤ → ℝ := fun w₁ w₂ =>
+      if P.binPair q w₁ w₂ then (P.cnt2 q s w₁ w₂ : ℝ) else 0 with hf
+    have hf0 : ∀ w₁ w₂, 0 ≤ f w₁ w₂ := fun w₁ w₂ => by
+      simp only [hf]; split_ifs <;> norm_num
+    have h1 : ∀ w₁ ∈ P.Bstar q s ∪ P.Rd q s, ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s, f w₁ w₂ ≤
+        ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s, ((if w₁ ∈ P.Bstar q s ∧ w₂ ∈ P.Bstar q s then
+          f w₁ w₂ else 0) + (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
+          (P.cnt2 q s w₁ w₂ : ℝ) else 0)) := by
+      intro w₁ h₁
+      refine Finset.sum_le_sum fun w₂ h₂ => ?_
+      by_cases hb : w₁ ∈ P.Bstar q s ∧ w₂ ∈ P.Bstar q s
+      · rw [if_pos hb]
+        have : 0 ≤ (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
+            (P.cnt2 q s w₁ w₂ : ℝ) else 0) := by split_ifs <;> norm_num
+        linarith
+      · rw [if_neg hb, zero_add]
+        have hR : w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s := by
+          by_cases h : w₁ ∈ P.Bstar q s
+          · right
+            rcases Finset.mem_union.1 h₂ with h' | h'
+            · exact absurd ⟨h, h'⟩ hb
+            · exact h'
+          · left
+            rcases Finset.mem_union.1 h₁ with h' | h'
+            · exact absurd h' h
+            · exact h'
+        simp only [hf]
+        by_cases hp : P.binPair q w₁ w₂
+        · rw [if_pos hp, if_pos ⟨hp, hR⟩]
+        · rw [if_neg hp, if_neg (fun h => hp h.1)]
+    refine (Finset.sum_le_sum h1).trans ?_
+    simp_rw [Finset.sum_add_distrib]
+    refine le_of_eq (congrArg (· + _) ?_)
+    have h2 : ∀ w₁, ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s,
+        (if w₁ ∈ P.Bstar q s ∧ w₂ ∈ P.Bstar q s then f w₁ w₂ else 0) =
+        if w₁ ∈ P.Bstar q s then ∑ w₂ ∈ P.Bstar q s, f w₁ w₂ else 0 := by
+      intro w₁
+      by_cases h : w₁ ∈ P.Bstar q s
+      · simp only [h, true_and, if_true]
+        rw [← Finset.sum_filter]
+        congr 1; ext w; simp only [Finset.mem_filter, Finset.mem_union]
+        exact ⟨fun h => h.2, fun h => ⟨Or.inl h, h⟩⟩
+      · simp [h]
+    simp_rw [h2]
+    rw [← Finset.sum_filter]
+    congr 1; ext w; simp only [Finset.mem_filter, Finset.mem_union]
+    exact ⟨fun h => h.2, fun h => ⟨Or.inl h, h⟩⟩
 
 open Classical in
 /-- **Off-diagonal, `B*` pairs** (PDF p. 35): `1 ≤ (4u_cap)² Y₁Y₂` on `R×R`; boundary fibres
