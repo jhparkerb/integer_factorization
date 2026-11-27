@@ -26,6 +26,9 @@ structure ParamProgs where
   Yf : Prog
   yg : Prog
   Ef : Prog
+  /-- `Tf`: `[N, q, κflag] ↦ [T]` with `κflag = 0` for `κ = 2.75` and `1` for `κ = 2`; `T` in the
+  window `Spec.Ttry_win`. -/
+  Tf : Prog
 
 namespace ParamProgs
 
@@ -51,7 +54,9 @@ noncomputable def toParams (pp : ParamProgs) (N : ℕ) : Params :=
     ygrid := fun k ℓ => ((eval pp.yg [(N : ℤ), k, ℓ]).getD 0 0).toNat
     Efun := fun q => ((eval pp.Ef [(N : ℤ), q]).getD 0 0).toNat
     Sskew := nat 19, Mbins := nat 20, Mwed := nat 21, H0 := nat 22, K0 := nat 23
-    Egcd := nat 24, Kch := nat 25 }
+    Egcd := nat 24, Kch := nat 25
+    Mcf := nat 26
+    Tfun := fun q κ => ((eval pp.Tf [(N : ℤ), q, if κ = 2.75 then 0 else 1]).getD 0 0).toNat }
 
 /-- The programs are correct (`Spec`) and run deterministically in `(log₂ N)^K` time and space
 on all inputs used by the algorithm. -/
@@ -66,7 +71,9 @@ def Good (pp : ParamProgs) (K : ℝ) : Prop :=
     pp.Yf.Computes (fun x => ∃ j : ℕ, 1 ≤ j ∧ j < P.J ∧ x = [(N : ℤ), j]) (eval pp.Yf) T T ∧
     pp.yg.Computes (fun x => ∃ k ℓ : ℕ, 2 ≤ k ∧ k ≤ P.J ∧ ℓ ≤ P.Lgrid ∧ x = [(N : ℤ), k, ℓ])
       (eval pp.yg) T T ∧
-    pp.Ef.Computes (fun x => ∃ q : ℕ, P.B < q ∧ q ≤ P.Q0 ∧ x = [(N : ℤ), q]) (eval pp.Ef) T T
+    pp.Ef.Computes (fun x => ∃ q : ℕ, P.B < q ∧ q ≤ P.Q0 ∧ x = [(N : ℤ), q]) (eval pp.Ef) T T ∧
+    pp.Tf.Computes (fun x => ∃ q : ℕ, ∃ f : ℤ, P.B < q ∧ q ≤ P.Q0 ∧ (f = 0 ∨ f = 1) ∧
+      x = [(N : ℤ), q, f]) (eval pp.Tf) T T
 
 end ParamProgs
 

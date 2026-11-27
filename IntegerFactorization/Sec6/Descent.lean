@@ -132,10 +132,10 @@ open Classical in
 noncomputable def bucket (q : ℕ) : ℕ :=
   if h : ∃ j, j < P.J ∧ P.InBucket j q then Nat.find h else P.J
 
-/-- `T_try = ⌈8(L̂₁+1)³ ⌈E_q²/(31q)⌉ / exp(κ Λ̂_{1/3})⌉` (`κ = 2.75` at the root, `2.00` at
-algebraic nodes). -/
-noncomputable def Ttry (q : ℕ) (κ : ℝ) : ℕ :=
-  ⌈8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) / exp (κ * P.Λ13h)⌉₊
+/-- `T_try(q, κ)` (`κ = 2.75` at the root, `2.00` at algebraic nodes): the computed trial-loop
+length, any value in the window `[TtryLo, 2·TtryLo]` (`Params.Spec.Ttry_win`; owner-approved
+change 2026-11-27: the exact ceiling of a real involving `exp` of a rational is not computable). -/
+def Ttry (q : ℕ) (κ : ℝ) : ℕ := P.Tfun q κ
 
 /-- `⌊½√N⌋`. -/
 def sqrtHalf : ℕ := Nat.sqrt P.N / 2

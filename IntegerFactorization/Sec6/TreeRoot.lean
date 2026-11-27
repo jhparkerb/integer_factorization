@@ -1218,7 +1218,7 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
     linarith
   unfold DescCtx.rootOut
   refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
-  exact timeout_final hP hL q₀ (by norm_num) (by norm_num) (by norm_num) hKpos
+  exact timeout_final hP hL q₀ hBq hq2 (Or.inr rfl) (by norm_num) (by norm_num) (by norm_num) hKpos
     (Dist.prob_nonneg hTv.1 _) hs
 
 /-- **Root bad step (cross-divisibility)** (PDF p. 40, with p. 39): for

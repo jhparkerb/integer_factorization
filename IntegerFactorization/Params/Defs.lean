@@ -74,12 +74,23 @@ structure Params where
   K0 : ℕ
   Egcd : ℕ
   Kch : ℕ
+  /-- `M_cap / R_tot` window value `≈ 16 exp(3.1 Λ̂_{1/3})` (see `Spec.Mcf_win`); the phase cap is
+  `Phase.Mcap σ = R_tot · Mcf`. -/
+  Mcf : ℕ
+  /-- The computed trial-loop length `T_try(q, κ)` for `κ ∈ {2, 2.75}`: any value in the window
+  `[TtryLo q κ, 2 · TtryLo q κ]` (see `Spec.Ttry_win`). -/
+  Tfun : ℕ → ℝ → ℕ
 
 namespace Params
 
 variable (P : Params)
 
 /-! ### Derived parameters (Definition 2.7) -/
+
+/-- The exact `T_try = ⌈8(L̂₁+1)³ ⌈E_q²/(31q)⌉ / exp(κ Λ̂_{1/3})⌉` (`κ = 2.75` at the root, `2.00`
+at algebraic nodes): the lower end of the window in which `P.Tfun` (= `Params.Ttry`) is computed. -/
+noncomputable def TtryLo (q : ℕ) (κ : ℝ) : ℕ :=
+  ⌈8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) / exp (κ * P.Λ13h)⌉₊
 
 /-- `P_log = ⌈60 L̂₂² + 40⌉`. -/
 def Plog : ℕ := ⌈60 * P.L2h ^ 2 + 40⌉₊
@@ -186,6 +197,11 @@ structure Spec : Prop where
   K0_win : (P.K0 : ℝ) ∈ expWin P.Plog (160 * P.L2h ^ 2)
   Egcd_win : (P.Egcd : ℝ) ∈ expWin P.Plog P.L1qh
   Kch_win : (P.Kch : ℝ) ∈ expWin P.Plog (8 / 15 * P.Λ13h)
+  /-- `M_cap = R_tot · Mcf` is computed to a window (owner-approved change 2026-11-27). -/
+  Mcf_win : (P.Mcf : ℝ) ∈ expWin P.Plog (log 16 + 3.1 * P.Λ13h)
+  /-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (owner-approved change 2026-11-27). -/
+  Ttry_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
+    P.TtryLo q κ ≤ P.Tfun q κ ∧ P.Tfun q κ ≤ 2 * P.TtryLo q κ
 
 end Params
 

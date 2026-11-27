@@ -18,7 +18,7 @@ open Real Filter
 record. (The algorithmic version, with `(ln N)^{O(1)}` cost, is `lemma_2_8_0` in
 `ParamsComp.lean`.) -/
 theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec :=
-  ⟨Params.stage3 N, rfl, Params.stage3_spec N hN⟩
+  ⟨Params.stage4 N, rfl, Params.stage4_spec N hN⟩
 
 /-- **L2.8(1)** -/
 theorem lemma_2_8_1 : EvParams fun P =>
