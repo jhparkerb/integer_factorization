@@ -1,6 +1,7 @@
 import IntegerFactorization.Model.Hoare
 import IntegerFactorization.Model.Prob
 import IntegerFactorization.Model.Compile.Resample
+import IntegerFactorization.Model.RunMeasure
 
 /-!
 # The `LawSpec` bridge from `Prog` to `Dist` (T0.2 / P2)
@@ -40,58 +41,6 @@ open scoped ENNReal
 
 variable {α β : Type}
 
-/-! ### The canonical (least-fuel) outcome of a run -/
-
-/-- The run of `s` from `fr` at coin index `pos` halts. -/
-def HaltsAt (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (fr : Frame) (pos : ℕ) : Prop :=
-  ∃ f, (exec procs ω f s fr pos).isSome
-
-open Classical in
-/-- The canonical outcome of a run (least sufficient fuel), or `none` if it does not halt. -/
-noncomputable def execRun (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (fr : Frame) (pos : ℕ) :
-    Option Outcome :=
-  if h : HaltsAt procs ω s fr pos then exec procs ω (Nat.find h) s fr pos else none
-
-/-- Time of a run, `⊤` if it does not halt. -/
-noncomputable def outTime (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (fr : Frame) (pos : ℕ) :
-    ℕ∞ :=
-  match execRun procs ω s fr pos with
-  | some o => o.time
-  | none => ⊤
-
-/-- Space of a run, `⊤` if it does not halt. -/
-noncomputable def outSpace (procs : List Stmt) (ω : ℕ → Bool) (s : Stmt) (fr : Frame) (pos : ℕ) :
-    ℕ∞ :=
-  match execRun procs ω s fr pos with
-  | some o => o.space
-  | none => ⊤
-
-/-- Coin shift: `coinShift n ω` drops the first `n` coins. `coinMeasure` is invariant under it
-(the measure-preserving reindexing behind compositional `LawSpec`). -/
-def coinShift (n : ℕ) (ω : ℕ → Bool) : ℕ → Bool := fun k => ω (k + n)
-
-/-- The constant selection `j ↦ j + n`: dropping a fixed prefix of `n` coins is the special case of
-the general optional-skipping selection in which the skip pattern does not depend on the coins. -/
-def constShiftSel (n : ℕ) : (ℕ → Bool) → ℕ → ℕ := fun _ j => j + n
-
-/-- The constant prefix-drop is a `Selection`: strictly increasing, and (not depending on `ω`)
-trivially predictable. -/
-theorem constShiftSel_isSelection (n : ℕ) : Selection (constShiftSel n) where
-  mono _ := by intro a b hab; exact Nat.add_lt_add_right hab n
-  pred _ _ _ _ := rfl
-
-/-- `coinShift n` *is* the selection map of `constShiftSel n`. -/
-theorem coinShift_eq_select (n : ℕ) : coinShift n = select (constShiftSel n) := rfl
-
-/-- `coinMeasure` is preserved by dropping a fixed-length prefix of coins. **Derived** from the one
-shared coin-reindexing lemma `coinMeasure_map_select` (Resample.lean) by specializing it to the
-constant selection `constShiftSel n`: ProbHoare and the compile layer now share a single
-measure-theoretic obligation instead of two. -/
-theorem coinMeasure_coinShift (n : ℕ) :
-    Measure.map (coinShift n) coinMeasure = coinMeasure := by
-  rw [coinShift_eq_select]
-  exact coinMeasure_map_select (constShiftSel_isSelection n)
-
 /-! ### The bridge relation -/
 
 /-- `LawSpec procs s fr proj d T S`: from `fr`, over the fair-coin measure, `s` realizes the
@@ -108,32 +57,6 @@ structure LawSpec {α : Type} (procs : List Stmt) (s : Stmt) (fr : Frame) (proj 
   halts_ae : coinMeasure {ω | outTime procs ω s fr 0 = ⊤} = 0
   time_le : (∫⁻ ω, (outTime procs ω s fr 0 : ℝ≥0∞) ∂coinMeasure) ≤ T
   space_le : (⨆ ω, (outSpace procs ω s fr 0 : ℝ≥0∞)) ≤ S
-
-/-- The canonical run is the fuel-indexed run at any sufficient fuel. -/
-theorem execRun_eq_of_exec {procs : List Stmt} {ω : ℕ → Bool} {s : Stmt} {fr : Frame} {pos f : ℕ}
-    {o : Outcome} (h : exec procs ω f s fr pos = some o) : execRun procs ω s fr pos = some o := by
-  classical
-  have hH : HaltsAt procs ω s fr pos := ⟨f, by simp [h]⟩
-  unfold execRun
-  rw [dite_eq_left hH]
-  obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.1 (Nat.find_spec hH)
-  have hle : Nat.find hH ≤ f := Nat.find_min' hH (by simp [h])
-  have := exec_mono procs ω _ ho' hle
-  rw [h] at this
-  rw [ho', Option.some.inj this]
-
-/-- The canonical run depends only on the fuel-indexed runs. -/
-theorem execRun_congr_fuel {procs procs' : List Stmt} {s s' : Stmt} {fr fr' : Frame}
-    {ω : ℕ → Bool} {pos : ℕ}
-    (hf : ∀ f, exec procs' ω f s' fr' pos = exec procs ω f s fr pos) :
-    execRun procs' ω s' fr' pos = execRun procs ω s fr pos := by
-  classical
-  by_cases hH : HaltsAt procs ω s fr pos
-  · obtain ⟨f, hf1⟩ := hH
-    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 hf1
-    rw [execRun_eq_of_exec ho, execRun_eq_of_exec (f := f) (by rw [hf]; exact ho)]
-  · have hH' : ¬ HaltsAt procs' ω s' fr' pos := fun ⟨f, h⟩ => hH ⟨f, by rwa [hf] at h⟩
-    simp only [execRun, hH, hH', dite_false]
 
 /-- Weaken the cost bounds of a `LawSpec`. -/
 theorem LawSpec.mono {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
@@ -225,16 +148,17 @@ theorem LawSpec.of_map {procs : List Stmt} {s s' : Stmt} {fr fr' : Frame} {proj 
   · refine iSup_le fun ω => (hS ω).trans (max_le_max le_rfl ?_)
     exact (le_iSup (fun ω => (outSpace procs ω s' fr' 0 : ℝ≥0∞)) ω).trans h.space_le
 
-/-- A projection of the outcome that only reads the final frame and coin index (not the time or
-space, which composite statements relabel). **Added 2026-11-27** to `lawSpec_seq_tight`,
+/-- A projection of the outcome that only reads the final frame (not the time, space or coin
+index, which composite statements relabel). **Added 2026-11-27** to `lawSpec_seq_tight`,
 `lawSpec_seq`, `lawSpec_ite`, `lawSpec_while_step`: without it those statements are false (e.g.
 `proj = Outcome.time`, `s = t = skip`: the law of the time of `skip; skip` is not the law of the
-time of `skip`); all uses project to `Outcome.fr`. -/
-def FramePosProj {α : Type} (proj : Outcome → α) : Prop :=
-  ∀ o o' : Outcome, o.fr = o'.fr → o.pos = o'.pos → proj o = proj o'
+time of `skip`; likewise `proj = Outcome.pos` with `s = coin 0`, `t = skip`); all uses project to
+`Outcome.fr`. -/
+def FrameProj {α : Type} (proj : Outcome → α) : Prop :=
+  ∀ o o' : Outcome, o.fr = o'.fr → proj o = proj o'
 
 /-- `Outcome.fr` reads only the frame. -/
-theorem framePosProj_fr : FramePosProj (fun o : Outcome => o.fr) := fun _ _ h _ => h
+theorem frameProj_fr : FrameProj (fun o : Outcome => o.fr) := fun _ _ h => h
 
 /-- Post-compose the projection: a law on `proj` gives the image law on `g ∘ proj`. -/
 theorem LawSpec.map {procs : List Stmt} {s : Stmt} {fr : Frame} {proj : Outcome → α}
@@ -401,7 +325,7 @@ Truth notes (for the proof):
 theorem lawSpec_seq_tight {procs : List Stmt} {s t : Stmt} {fr : Frame}
     {d : Dist α} {projf : α → Frame} {k : α → Dist β} {projt : Outcome → β}
     {Ts Ss St : ℝ≥0∞} {Tt : α → ℝ≥0∞}
-    (hproj : FramePosProj projt)
+    (hproj : FrameProj projt)
     (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
     (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) (Tt a) St) :
     LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + d.lexpect Tt) (max Ss St) := by
@@ -413,7 +337,7 @@ distribution is below the bound). Statement unchanged from round 2. -/
 theorem lawSpec_seq {procs : List Stmt} {s t : Stmt} {fr : Frame}
     {d : Dist α} {projf : α → Frame} {k : α → Dist β} {projt : Outcome → β}
     {Ts Tt Ss St : ℝ≥0∞}
-    (hproj : FramePosProj projt)
+    (hproj : FrameProj projt)
     (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
     (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k a) Tt St) :
     LawSpec procs (.seq s t) fr projt (d.bind k) (Ts + Tt) (max Ss St) :=
@@ -423,7 +347,7 @@ theorem lawSpec_seq {procs : List Stmt} {s t : Stmt} {fr : Frame}
 
 /-- `ite` realizes the branch chosen by the (deterministic, coin-free) guard. -/
 theorem lawSpec_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame}
-    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (hproj : FramePosProj proj)
+    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (hproj : FrameProj proj)
     (h : LawSpec procs (if evalE fr c ≠ 0 then s else t) fr proj d T S) :
     LawSpec procs (.ite c s t) fr proj d (fr.size + 1 + costE fr c + T) (max fr.size S) := by
   have hrun : ∀ ω, execRun procs ω (.ite c s t) fr 0 =
@@ -433,7 +357,7 @@ theorem lawSpec_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame}
       simp only [exec, Nat.add_zero]
       cases exec procs ω f (if evalE fr c ≠ 0 then s else t) fr 0 <;> simp
   have := h.of_map (fr' := fr) (s := .ite c s t) (fr.size + 1 + costE fr c) fr.size hrun
-    (fun o => hproj _ _ rfl rfl)
+    (fun o => hproj _ _ rfl)
   simpa only [Nat.cast_add, Nat.cast_one] using this
 
 /-- `call` realizes the image of the callee's law under the return-frame map.
@@ -492,7 +416,7 @@ theorem lawSpec_while_exit {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Fr
 charged the guard evaluation. (Pointwise in `ω` the two runs have the same final frame; the time
 differs by the guard charge `fr.size + 1 + costE fr c` and the space is `max fr.size ·`.) -/
 theorem lawSpec_while_step {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Frame}
-    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (hproj : FramePosProj proj)
+    {proj : Outcome → α} {d : Dist α} {T S : ℝ≥0∞} (hproj : FrameProj proj)
     (h : evalE fr c ≠ 0)
     (hseq : LawSpec procs (.seq body (.while c body)) fr proj d T S) :
     LawSpec procs (.while c body) fr proj d
@@ -507,7 +431,7 @@ theorem lawSpec_while_step {procs : List Stmt} {c : Expr} {body : Stmt} {fr : Fr
       | some o₁ =>
         cases hh : exec procs ω f (.while c body) o₁.fr o₁.pos <;> simp [Nat.add_assoc]
   exact hseq.of_map (fr' := fr) (s := .while c body) (fr.size + 1 + costE fr c) fr.size hrun
-    (fun o => hproj _ _ rfl rfl)
+    (fun o => hproj _ _ rfl)
 
 /-- **The `while` rule** (frame invariant + counter variant; law = bounded iterate of the body's
 law; expected time by a potential). Proved from `lawSpec_seq_tight` and the two unfoldings by
@@ -552,10 +476,10 @@ theorem lawSpec_while {procs : List Stmt} {σ : Type} {c : Expr} {body : Stmt}
     · exact hexit _ a hI h0
     · obtain ⟨hb, hall⟩ := hbody k a hI h0
       have hseq := lawSpec_seq_tight (k := fun a' =>
-          (Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a').map repr) framePosProj_fr hb
+          (Dist.iter step (fun a => evalE (repr a) c ≠ 0) k a').map repr) frameProj_fr hb
         (fun a' ha' => ih a' (Dist.all_iff_supp.1 hall a' ha'))
       rw [Dist.iter_succ_of_cont (cont := fun a => evalE (repr a) c ≠ 0) h0, Dist.map_bind]
-      refine (lawSpec_while_step framePosProj_fr h0 hseq).mono ?_ ?_
+      refine (lawSpec_while_step frameProj_fr h0 hseq).mono ?_ ?_
       · calc (((repr a).size + 1 + costE (repr a) c : ℕ) : ℝ≥0∞) +
               (Tb a + (step a).lexpect (V k))
             ≤ Tc + (Tb a + (step a).lexpect (V k)) := add_le_add (hcost _ a hI).1 le_rfl
@@ -757,7 +681,7 @@ theorem lawSpec_body (procs : List Stmt) {cap : ℕ} (a : Bool × ℕ) (h1 : 1 �
     · -- tails: `n := n - 1`
       have hd := lawSpec_det (procs := procs) (s := .assign 1 (.sub (.var 1) (.const 1)))
         (fr := repr (false, n)) (fun o => o.fr) (f := 1) (fun ω => rfl)
-      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0)) (hproj := framePosProj_fr)
+      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0)) (hproj := frameProj_fr)
         (t := .assign 1 (.sub (.var 1) (.const 1))) (fr := repr (false, n))
         (show LawSpec procs (if evalE (repr (false, n)) (.var 0) ≠ 0 then _ else _) _ _ _ _ _
           from hd)
@@ -789,7 +713,7 @@ theorem lawSpec_body (procs : List Stmt) {cap : ℕ} (a : Bool × ℕ) (h1 : 1 �
     · -- heads: `n := 0`
       have hd := lawSpec_det (procs := procs) (s := .assign 1 (.const 0))
         (fr := repr (true, n)) (fun o => o.fr) (f := 1) (fun ω => rfl)
-      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0)) (hproj := framePosProj_fr)
+      have hi := lawSpec_ite (c := .var 0) (s := .assign 1 (.const 0)) (hproj := frameProj_fr)
         (t := .assign 1 (.sub (.var 1) (.const 1))) (fr := repr (true, n))
         (show LawSpec procs (if evalE (repr (true, n)) (.var 0) ≠ 0 then _ else _) _ _ _ _ _
           from hd)
@@ -811,7 +735,7 @@ theorem lawSpec_body (procs : List Stmt) {cap : ℕ} (a : Bool × ℕ) (h1 : 1 �
         have hB : ((repr (true, n)).setSc 1 (evalE (repr (true, n)) (.const 0))).size ≤
             Nat.size cap + 4 := by rw [hsz2]; omega
         exact max_le (Nat.cast_le.2 hA) (Nat.cast_le.2 (max_le hA hB))
-  have hseq := lawSpec_seq framePosProj_fr (d := Dist.bernoulli (1 / 2))
+  have hseq := lawSpec_seq frameProj_fr (d := Dist.bernoulli (1 / 2))
     (projf := fun b' => repr (b', n))
     (k := fun b' => Dist.pure (repr (b', if b' then 0 else n - 1))) hs (fun b' _ => ht b')
   have hlaw : (step (b, n)).map repr =
