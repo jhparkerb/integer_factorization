@@ -7442,7 +7442,7 @@ theorem esk_asm2 {E M a Kp K ε el : ℝ} (hel : el ≤ 1 / 100) (hε0 : 0 ≤ �
 
 /-- The pointwise numerics of `E_sk`: `2 A ν (1 + η′ + ρ′) + η′ ≤ K ν` when `3A ≤ K`,
 `η′ ≤ Kν/100`, `η′, ρ′ ≤ 1/1000`. -/
-theorem esk_pt_alg {A K ν η ρ : ℝ} (hA : 0 ≤ A) (hν : 0 ≤ ν) (h3 : 3 * A ≤ K)
+theorem esk_boxpt_alg {A K ν η ρ : ℝ} (hA : 0 ≤ A) (hν : 0 ≤ ν) (h3 : 3 * A ≤ K)
     (hη0 : 0 ≤ η) (hρ0 : 0 ≤ ρ) (hη : η ≤ K * ν / 100) (hη1 : η ≤ 1 / 1000)
     (hρ : ρ ≤ 1 / 1000) : 2 * A * ν * (1 + η + ρ) + η ≤ K * ν := by
   have h1 : 2 * A * ν * (1 + η + ρ) ≤ 2 * A * ν * (1002 / 1000) :=
@@ -7604,13 +7604,61 @@ theorem esk_avg_core {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   have h3 := mul_le_mul h1 hnuz (nu_nonneg _ _ _) (exp_pos _).le
   linarith only [h3]
 
-/-- **Coordinates of `a ∈ A_clean` (sorried sub-lemma)** (PDF p. 37): `a, b ≤ N` (`a ≤ E_q ≤ q ≤
-Q₀ ≤ N`) and `a₁ ≥ ¾E_q > √q > √y(j) ≥ √y_{s,a₁}` (`E_q ≥ ½e^{2Λ̂}√q − 8`, `y(j) ≤ Y_{j+1} < q`),
-so `√y_{s,a} ≤ max(a, b)`. -/
+/-- `E_q ≤ N` for `q ∈ (B, Q₀]` (`E_q ≤ q ≤ Q₀ ≤ N`). -/
+theorem esk_E_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
+    (hqQ : q ≤ P.Q0) : (P.Efun q : ℤ) ≤ P.N := by
+  have h1 := Params.E_le hP hL hBq hqQ
+  have h2 : (1 : ℝ) ≤ L13 P.N 6.9 := one_le_exp (by nlinarith [hL.lam])
+  have h3 : (q : ℝ) / L13 P.N 6.9 ≤ q := div_le_self (by positivity) h2
+  have h4 : (q : ℝ) ≤ P.N := by exact_mod_cast hqQ.trans Params.Q0_le_N
+  have : (P.Efun q : ℝ) ≤ P.N := by linarith
+  exact_mod_cast this
+
+/-- **Coordinates of `a ∈ A_clean`** (PDF p. 37): `a, b ≤ N` (`a ≤ E_q ≤ q ≤ Q₀ ≤ N`) and
+`a₁ ≥ ¾E_q > √q > √y(j) ≥ √y_{s,a₁}` (`E_q ≥ ½e^{2Λ̂}√q − 8`, `y(j) ≤ Y_{j+1} < q`), so
+`√y_{s,a} ≤ max(a, b)`. -/
 theorem lemma_4_4_1_esk_coord : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w ∈ A, w.1 ≤ (P.N : ℤ) ∧ w.2 ≤ (P.N : ℤ) ∧
       ∀ s : Bool, sqrt ((C.tn D w s).2 : ℝ) ≤ max w.1 w.2 := by
-  sorry
+  classical
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP D A hset w hw
+  subst hCP
+  obtain ⟨-, -, hNH, -, -, hcl⟩ := hset
+  have hNH' := hNH
+  obtain ⟨hj, hqp, hqb, -⟩ := hNH
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hwB : w ∈ C.P.Bq D.q :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (C.A_subset_latBoxPrim hcl hw)).1).1
+  obtain ⟨a1, a2, a3, a4⟩ := C.ev_box_ints hwB
+  have hEN := esk_E_le_N hP hL hBq hqQ
+  have hE1 := C.ev_Efun_pos hP hL hBq hqQ
+  refine ⟨by omega, by omega, fun s => ?_⟩
+  obtain ⟨-, -, -, hTy2, -, -, -⟩ := C.tn_good hP hL hNH' hwB s
+  have hyq : (((C.tn D w s).2 : ℕ) : ℝ) ≤ D.q := by
+    have h1 : (((C.tn D w s).2 : ℕ) : ℝ) ≤ C.P.ycap D.j := hTy2
+    have h2 : C.P.ycap D.j ≤ C.P.Y (D.j + 1) := Params.ycap_le hP hL hj
+    have h3 : C.P.Y (D.j + 1) < D.q := hqb.1
+    have h4 : (C.P.ycap D.j : ℝ) ≤ D.q := by exact_mod_cast (h2.trans h3.le)
+    linarith
+  have hq1 : (1 : ℝ) ≤ D.q := by exact_mod_cast hqp.one_lt.le
+  have hs1 : (1 : ℝ) ≤ sqrt (D.q : ℝ) := by
+    rw [show (1 : ℝ) = sqrt 1 by simp]; exact sqrt_le_sqrt hq1
+  obtain ⟨hE, -⟩ := Params.E_two_sided hP hL hBq hqQ
+  have hΛ := hP.Λ13h_near
+  have hl := hL.lam
+  have hexp : (1000 : ℝ) ≤ exp (2 * (C.P.Λ13h : ℝ)) := by
+    have := Real.add_one_le_exp (2 * (C.P.Λ13h : ℝ))
+    have := abs_le.1 hΛ
+    linarith
+  have hEq : 500 * sqrt (D.q : ℝ) - 8 ≤ (C.P.Efun D.q : ℝ) := by
+    have h5 : 500 * sqrt (D.q : ℝ) ≤ exp (2 * (C.P.Λ13h : ℝ)) / 8 * sqrt (D.q : ℝ) / 2 * 8 := by
+      nlinarith
+    linarith
+  have ha1r : (3 : ℝ) * (C.P.Efun D.q : ℝ) ≤ 4 * (w.1 : ℝ) := by exact_mod_cast a1
+  have hsq : sqrt (((C.tn D w s).2 : ℕ) : ℝ) ≤ sqrt (D.q : ℝ) := sqrt_le_sqrt hyq
+  have : sqrt (D.q : ℝ) ≤ (w.1 : ℝ) := by nlinarith
+  exact (hsq.trans this).trans (by exact_mod_cast le_max_left w.1 w.2)
 
 open Classical in
 /-- **`E_sk` pointwise** (PDF p. 37): for `w ∈ A_clean` there is an
@@ -7857,7 +7905,7 @@ theorem lemma_4_4_1_esk_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     (mul_nonneg (mul_nonneg (by norm_num) (exp_pos _).le) hν0) (by positivity)
     (exp_pos _).le hZpos hΦzero hav hQ hpar3
   refine hbx.trans ?_
-  exact esk_pt_alg (exp_pos _).le hν0 n3 (exp_pos _).le (by positivity) hη hη1
+  exact esk_boxpt_alg (exp_pos _).le hν0 n3 (exp_pos _).le (by positivity) hη hη1
     (by linarith only [hx1])
 
 open Classical in
@@ -7924,13 +7972,133 @@ theorem lemma_4_4_1_esk_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   have h1 := mul_le_mul_of_nonneg_right n4 hν0
   nlinarith only [h1, hεKν, hL89, hν0]
 
-/-- **`Y_forb(a)` (sorried sub-lemma)** (PDF p. 37): `1 ≤ Y_forb(a) = R_anc ∏_t Δ_t(a) y*_{t,1}
-y*_{t,2}` (`¬ q ∣ R_anc`, `Δ_t(a) ≠ 0` by `A_alg`(i), `y* ≥ 1`) and
-`Y_forb(a) N² ≤ N^{J²+2J}` (each factor `≤ N²`, resp. `N`; `r ≤ (J+1)/2`, `J ≥ 4`). -/
+theorem esk_exp_le (r J : ℕ) (hr : 2 * r ≤ J + 1) (hJ : 4 ≤ J) :
+    2 * r ^ 2 + 4 * r + 2 ≤ J ^ 2 + 2 * J := by
+  rcases Nat.lt_or_ge J 5 with h | h
+  · have : J = 4 := by omega
+    subst this
+    have : r ≤ 2 := by omega
+    interval_cases r <;> omega
+  · nlinarith [Nat.mul_le_mul hr hr, Nat.mul_le_mul_right J h]
+
+theorem esk_natAbs_sub_le {x y : ℤ} {M : ℕ} (hx : 0 ≤ x) (hx' : x ≤ M) (hy : 0 ≤ y)
+    (hy' : y ≤ M) : (x - y).natAbs ≤ M := by omega
+
+
+theorem esk_cross_le {N : ℕ} {a b a' b' : ℤ} (ha : 1 ≤ a) (ha2 : a ≤ N) (hb : 1 ≤ b)
+    (hb2 : b ≤ N) (ha' : 1 ≤ a') (ha2' : a' ≤ N) (hb' : 1 ≤ b') (hb2' : b' ≤ N) :
+    (b * a' - a * b').natAbs ≤ N * N := by
+  have hx : b * a' ≤ ((N * N : ℕ) : ℤ) := by
+    push_cast; exact mul_le_mul hb2 ha2' (by omega) (by omega)
+  have hy : a * b' ≤ ((N * N : ℕ) : ℤ) := by
+    push_cast; exact mul_le_mul ha2 hb2' (by omega) (by omega)
+  exact esk_natAbs_sub_le (mul_nonneg (by omega) (by omega)) hx
+    (mul_nonneg (by omega) (by omega)) hy
+
+/-- **`Y_forb(a)`** (PDF p. 37): `1 ≤ Y_forb(a) = R_anc ∏_t Δ_t(a) y*_{t,1} y*_{t,2}`
+(`¬ q ∣ R_anc`, `Δ_t(a) ≠ 0` by `A_alg`(i), `y* ≥ 1`) and `Y_forb(a) N² ≤ N^{J²+2J}`
+(each of the `r²` factors of `R_anc` and each `Δ_t(a)` is `≤ N²`, each `y* ≤ N`;
+`r ≤ (J+1)/2`, `J ≥ 4`). -/
 theorem lemma_4_4_1_esk_yforb : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w ∈ A, 1 ≤ PolyCtx.Yforb D w ∧
       (PolyCtx.Yforb D w : ℝ) * (P.N : ℝ) ^ 2 ≤ (P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J) := by
-  sorry
+  classical
+  refine Params.evLargeN.mono fun P hP hL => ?_
+  intro C hCP D A hset w hw
+  subst hCP
+  obtain ⟨hHyp, -, hNH, -, -, hcl⟩ := hset
+  have hNH' := hNH
+  obtain ⟨hj, hqp, hqb, hqexc, hrq, hns, hr, hall, hstep, hlast, hnq⟩ := hNH
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hE1 := C.ev_Efun_pos hP hL hBq hqQ
+  have hN1 : 1 ≤ C.P.N := by
+    have h := hL.logN
+    have h0 : C.P.N ≠ 0 := by rintro h0; rw [h0] at h; simp at h; linarith
+    exact Nat.one_le_iff_ne_zero.2 h0
+  have hwB : w ∈ C.P.Bq D.q :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (C.A_subset_latBoxPrim hcl hw)).1).1
+  obtain ⟨a1, a2, a3, a4⟩ := C.ev_box_ints hwB
+  have hEN := esk_E_le_N hP hL hBq hqQ
+  -- the ancestors
+  have hanc : ∀ t : Fin D.r, 1 ≤ (D.astar t).1 ∧ (D.astar t).1 ≤ (C.P.N : ℤ) ∧
+      1 ≤ (D.astar t).2 ∧ (D.astar t).2 ≤ (C.P.N : ℤ) := by
+    intro t
+    obtain ⟨hB', hQ'⟩ := Params.bucket_range hP hL (hall t).2.1
+    have hE1' := C.ev_Efun_pos hP hL hB' hQ'
+    have hEN' := esk_E_le_N hP hL hB' hQ'
+    obtain ⟨b1, b2, b3, b4⟩ := C.ev_box_ints (hall t).2.2.1
+    refine ⟨by omega, by omega, by omega, by omega⟩
+  -- `Δ_t(a) ≠ 0`, `≤ N²`
+  have hΔ0 : ∀ t : Fin D.r, 1 ≤ D.anc.Δ t w := by
+    intro t
+    have h1 := hcl.1 hw
+    unfold Params.A0clean at h1
+    have h2 := (Finset.mem_filter.1 h1).1
+    unfold Params.Aalg at h2
+    have h3 := ((Finset.mem_filter.1 h2).2.2 (show Fin D.anc.r from t)).1
+    obtain ⟨c1, c2, c3, c4⟩ := hanc t
+    by_contra h0
+    have h0' : D.anc.Δ t w = 0 := by omega
+    have h3' : (D.astar t).1 * (C.P.Efun D.q : ℤ) ≤ (C.P.Mwed : ℤ) * (D.anc.Δ t w : ℤ) := by
+      exact_mod_cast h3
+    rw [h0'] at h3'
+    have : 0 < (D.astar t).1 * (C.P.Efun D.q : ℤ) := mul_pos (by omega) (by exact_mod_cast hE1)
+    simp at h3'
+    omega
+  have hw1 : 1 ≤ w.1 ∧ w.1 ≤ (C.P.N : ℤ) ∧ 1 ≤ w.2 ∧ w.2 ≤ (C.P.N : ℤ) := by
+    refine ⟨by omega, by omega, by omega, by omega⟩
+  obtain ⟨d1, d2, d3, d4⟩ := hw1
+  have hΔle : ∀ t : Fin D.r, D.anc.Δ t w ≤ C.P.N * C.P.N := by
+    intro t
+    obtain ⟨c1, c2, c3, c4⟩ := hanc t
+    exact esk_cross_le c1 c2 c3 c4 d1 d2 d3 d4
+  have hRanc : D.anc.Ranc ≤ (C.P.N * C.P.N) ^ (D.r * D.r) := by
+    unfold AncestorData.Ranc
+    refine (Finset.prod_le_pow_card _ _ ((C.P.N * C.P.N) ^ D.r) fun t₁ _ => ?_).trans
+      (le_of_eq (by rw [Finset.card_univ, Fintype.card_fin, ← pow_mul]; rfl))
+    refine (Finset.prod_le_pow_card _ _ (C.P.N * C.P.N) fun t₂ _ => ?_).trans
+      (le_of_eq (by rw [Finset.card_univ, Fintype.card_fin]; rfl))
+    split_ifs
+    · obtain ⟨c1, c2, c3, c4⟩ := hanc t₁
+      obtain ⟨e1, e2, e3, e4⟩ := hanc t₂
+      exact esk_cross_le c1 c2 c3 c4 e1 e2 e3 e4
+    · exact Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
+  have hyS : ∀ t : Fin D.r, 1 ≤ D.yS t ∧ D.yS t ≤ C.P.N ∧ 1 ≤ D.yO t ∧ D.yO t ≤ C.P.N := by
+    intro t
+    obtain ⟨-, -, -, -, -, h1, h2, h3, h4, -⟩ := hall t
+    exact ⟨h1, h2, h3, h4⟩
+  have hprod : ∏ t : Fin D.r, D.anc.Δ t w * D.yS t * D.yO t ≤
+      (C.P.N * C.P.N * C.P.N * C.P.N) ^ D.r := by
+    refine (Finset.prod_le_pow_card _ _ (C.P.N * C.P.N * C.P.N * C.P.N) fun t _ => ?_).trans
+      (by simp)
+    obtain ⟨-, h2, -, h4⟩ := hyS t
+    exact Nat.mul_le_mul (Nat.mul_le_mul (hΔle t) h2) h4
+  have hYle : PolyCtx.Yforb D w ≤ C.P.N ^ (2 * D.r ^ 2 + 4 * D.r) := by
+    unfold PolyCtx.Yforb
+    calc D.anc.Ranc * ∏ t : Fin D.r, D.anc.Δ t w * D.yS t * D.yO t
+        ≤ (C.P.N * C.P.N) ^ (D.r * D.r) * (C.P.N * C.P.N * C.P.N * C.P.N) ^ D.r :=
+          Nat.mul_le_mul hRanc hprod
+      _ = C.P.N ^ (2 * D.r ^ 2 + 4 * D.r) := by
+          have e1 : (C.P.N * C.P.N) ^ (D.r * D.r) = C.P.N ^ (2 * D.r ^ 2) := by
+            rw [show C.P.N * C.P.N = C.P.N ^ 2 by ring, ← pow_mul]; congr 1; ring
+          have e2 : (C.P.N * C.P.N * C.P.N * C.P.N) ^ D.r = C.P.N ^ (4 * D.r) := by
+            rw [show C.P.N * C.P.N * C.P.N * C.P.N = C.P.N ^ 4 by ring, ← pow_mul]
+          rw [e1, e2, ← pow_add]
+  have hpos : 1 ≤ PolyCtx.Yforb D w := by
+    unfold PolyCtx.Yforb
+    refine Nat.mul_pos (Nat.pos_of_ne_zero fun h => hnq (h ▸ dvd_zero _)) ?_
+    exact Finset.prod_pos fun t _ => Nat.mul_pos (Nat.mul_pos (hΔ0 t) (hyS t).1) (hyS t).2.2.1
+  refine ⟨hpos, ?_⟩
+  have hJ4 := Params.four_le_J hP hL
+  have hN1r : (1 : ℝ) ≤ C.P.N := by exact_mod_cast hN1
+  have h1 : (PolyCtx.Yforb D w : ℝ) ≤ (C.P.N : ℝ) ^ (2 * D.r ^ 2 + 4 * D.r) := by
+    exact_mod_cast hYle
+  calc (PolyCtx.Yforb D w : ℝ) * (C.P.N : ℝ) ^ 2
+      ≤ (C.P.N : ℝ) ^ (2 * D.r ^ 2 + 4 * D.r) * (C.P.N : ℝ) ^ 2 :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = (C.P.N : ℝ) ^ (2 * D.r ^ 2 + 4 * D.r + 2) := by rw [← pow_add]
+    _ ≤ (C.P.N : ℝ) ^ (C.P.J ^ 2 + 2 * C.P.J) :=
+        pow_le_pow_right₀ hN1r (esk_exp_le D.r C.P.J (by omega) hJ4)
 
 open Classical in
 /-- **`E_sk`, `E_2` part (`O` side)** (PDF p. 37): the one-sided average over
@@ -7997,22 +8165,104 @@ noncomputable def Ycross (D : NodeData) (w : ℤ × ℤ) (cO : C.Vec) : ℕ :=
 
 end PolyCtx
 
-/-- **`Y_cross` (sorried sub-lemma)** (PDF p. 37): for `c̃_O ∈ U_O`, `f_{c̃_O}(a) ∈ (0, 2N]`
+/-- **`Y_cross`** (PDF p. 37): for `c̃_O ∈ U_O`, `f_{c̃_O}(a) ∈ (0, 2N]`
 (`fbounds`, `M a^d ≤ N`), so the product `Y_cross` of its distinct primes in `(B, y(j)]` satisfies
 `1 ≤ Y_cross ≤ f ≤ N²`. -/
 theorem lemma_4_4_1_esk_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w ∈ A, ∀ cO ∈ C.sliceO D,
       1 ≤ C.Ycross D w cO ∧ (C.Ycross D w cO : ℝ) ≤ (P.N : ℝ) ^ 2 := by
-  sorry
+  classical
+  refine (lemma_4_4_1_fbounds.and Params.evLargeN).mono ?_
+  rintro P hP ⟨hfb, hL⟩ C hCP D A hset w hw cO hcO
+  subst hCP
+  have hcBt : cO ∈ C.Bt := (Finset.mem_filter.1 hcO).1
+  obtain ⟨hHyp, -, hNH, -, -, hcl⟩ := hset
+  obtain ⟨-, hqp, hqb, -⟩ := hNH
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hwB : w ∈ C.P.Bq D.q :=
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (C.A_subset_latBoxPrim hcl hw)).1).1
+  obtain ⟨hFlo, hFhi⟩ := hfb C rfl hHyp cO hcBt D.q hBq hqQ w hwB
+  obtain ⟨hX0, -, hXN⟩ := Params.alg_X_range hP hL hBq hqQ hwB
+  have hXq : (((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d : ℚ) : ℝ) = (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d := by
+    push_cast; ring
+  rw [hXq] at hXN
+  have hX0' : (0 : ℝ) < (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d := by
+    have : (0 : ℚ) < (C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d := hX0
+    exact_mod_cast this
+  have hN0 : (0 : ℝ) < C.P.N := by
+    have h := hL.logN
+    have h0 : C.P.N ≠ 0 := by rintro h0; rw [h0] at h; simp at h; linarith
+    exact_mod_cast Nat.pos_of_ne_zero h0
+  have hXN' : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d ≤ C.P.N :=
+    (Real.log_le_log_iff hX0' hN0).1 hXN
+  have hN2 : (2 : ℝ) ≤ C.P.N := by
+    have h := hL.logN
+    by_contra hlt
+    push Not at hlt
+    have : log (C.P.N : ℝ) ≤ log 2 := log_le_log hN0 hlt.le
+    have := Real.log_two_lt_d9
+    linarith
+  have hK := Params.Kξ_ge_exp hP hL
+  have hK2 : (2 : ℝ) ≤ C.P.Kξ := by
+    have h1 := Real.add_one_le_exp (29.9 * C.P.llN ^ 2)
+    have hll : (105 : ℝ) ≤ C.P.llN := hL.loglog
+    nlinarith [sq_nonneg C.P.llN]
+  have hKpos : (0 : ℝ) < C.P.Kξ := by linarith
+  have hinv : 1 / (C.P.Kξ : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hK2
+  have hinv0 : 0 ≤ 1 / (C.P.Kξ : ℝ) := by positivity
+  have hfpos : (0 : ℝ) < (C.f cO w.1 w.2 : ℝ) := by
+    have : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * (1 - 1 / C.P.Kξ) ≥
+        (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * (1 / 2) :=
+      mul_le_mul_of_nonneg_left (by linarith) hX0'.le
+    linarith
+  have hfle : (C.f cO w.1 w.2 : ℝ) ≤ (C.P.N : ℝ) ^ 2 := by
+    have h1 : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * (1 + 2 / C.P.Kξ) ≤
+        (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * 2 :=
+      mul_le_mul_of_nonneg_left (by
+        have : 2 / (C.P.Kξ : ℝ) = 2 * (1 / C.P.Kξ) := by ring
+        linarith) hX0'.le
+    nlinarith
+  have hfZ : 0 < C.f cO w.1 w.2 := by exact_mod_cast hfpos
+  have hfnat : ((C.f cO w.1 w.2).natAbs : ℤ) = C.f cO w.1 w.2 := Int.natAbs_of_nonneg hfZ.le
+  have hdvd : C.Ycross D w cO ∣ (C.f cO w.1 w.2).natAbs := by
+    unfold PolyCtx.Ycross
+    refine Finset.prod_primes_dvd _ (fun p hp => (Finset.mem_filter.1 hp).2.1.prime)
+      (fun p hp => Int.natCast_dvd.1 (Finset.mem_filter.1 hp).2.2)
+  have hpos : 0 < C.Ycross D w cO := by
+    unfold PolyCtx.Ycross
+    exact Finset.prod_pos fun p hp => (Finset.mem_filter.1 hp).2.1.pos
+  refine ⟨hpos, ?_⟩
+  have h1 : C.Ycross D w cO ≤ (C.f cO w.1 w.2).natAbs :=
+    Nat.le_of_dvd (Int.natAbs_pos.2 hfZ.ne') hdvd
+  have h2 : ((C.Ycross D w cO : ℕ) : ℝ) ≤ (C.f cO w.1 w.2 : ℝ) := by
+    have : ((C.Ycross D w cO : ℕ) : ℤ) ≤ C.f cO w.1 w.2 := by
+      have := Int.ofNat_le.2 h1
+      omega
+    exact_mod_cast this
+  exact h2.trans hfle
 
 open Classical in
-/-- **`E_sk` pointwise event inclusion (sorried sub-lemma)** (PDF p. 37): for `c̃_S ∈ U_S`,
+theorem Params.Pbad_mono (P : Params) (a b : ℤ) {Yf Yf' : ℕ} (h : Yf ∣ Yf') (y : ℕ) :
+    P.Pbad a b Yf y ⊆ P.Pbad a b Yf' y := by
+  intro p hp
+  unfold Params.Pbad at hp ⊢
+  rw [Finset.mem_filter] at hp ⊢
+  obtain ⟨hI, hpr, h1⟩ := hp
+  refine ⟨hI, hpr, ?_⟩
+  rcases h1 with h1 | h1 | h1 | h1
+  · exact Or.inl h1
+  · exact Or.inr (Or.inl h1)
+  · exact Or.inr (Or.inr (Or.inl (dvd_trans h1 h)))
+  · exact Or.inr (Or.inr (Or.inr h1))
+
+open Classical in
+/-- **`E_sk` pointwise event inclusion** (PDF p. 37): for `c̃_S ∈ U_S`,
 `c̃_O ∈ U_O`: `1_{E_1 ∨ E_3} X_a ≤ g_V(f_{c̃_O}(a)) · badg_{S}(Y_forb Y_cross)(f_{c̃_S}(a))`.
 `E_3`'s prime `p ∈ (B, y(j)]` divides `f_{c̃_O}(a)`, so `p ∣ Y_cross`; it divides `f_{c̃_S}(a)`,
 `p ≠ q` (`p ≤ y(j) < q`) so `p ∣ f_{c̃_S}(a)/q`, and `p ≤ y_{1,a}` as `g_U = 0` otherwise
 (`wt_zero_of_prime_dvd`). -/
-theorem lemma_4_4_1_esk_ind : EvParams fun P => ∀ C : PolyCtx, C.P = P →
-    ∀ D A, C.NodeSetting D A → ∀ w ∈ A, ∀ cS ∈ C.sliceS D, ∀ cO ∈ C.sliceO D,
+theorem lemma_4_4_1_esk_ind (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A, ∀ cS ∈ C.sliceS D, ∀ cO ∈ C.sliceO D,
       (if (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
                 (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨
               (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
@@ -8020,7 +8270,69 @@ theorem lemma_4_4_1_esk_ind : EvParams fun P => ∀ C : PolyCtx, C.P = P →
           then C.Xa D w cS cO else 0) ≤
         C.gV D w (C.f cO w.1 w.2) *
           C.badg D w true (PolyCtx.Yforb D w * C.Ycross D w cO) (C.f cS w.1 w.2) := by
-  sorry
+  refine ((lemma_4_4_1_nu hC).and (lemma_4_4_1_gUV.and Params.evLargeN)).mono ?_
+  rintro P hP ⟨hnu, hgUV, hL⟩ C hCP D A hset w hw cS hcS cO hcO
+  subst hCP
+  have hset' := hset
+  obtain ⟨hHyp, -, hNH, -, -, hcl⟩ := hset
+  obtain ⟨hj, hqp, hqb, -⟩ := hNH
+  have hmem : w ∈ C.P.latBoxPrim D.q D.rq := C.A_subset_latBoxPrim hcl hw
+  obtain ⟨hgU, hgV⟩ := hgUV C rfl D A hset' w hw
+  have hq0 : (D.q : ℤ) ≠ 0 := by exact_mod_cast hqp.ne_zero
+  have hqm : (D.q : ℤ) ∣ C.f cS w.1 w.2 := C.sl_dvd D (show cS ∈ C.sl D true from hcS) hmem
+  have hyq : C.P.ycap D.j < D.q := lt_of_le_of_lt (Params.ycap_le hP hL hj) hqb.1
+  obtain ⟨hadm1, -, -, hyc, hy100⟩ := (hnu C rfl D A hset').2.2 w hmem true
+  have hu10 : 10 ≤ (C.tuned1 D w).1 := by
+    have := le_trans (le_max_left (10 : ℝ) _) hadm1.2.2.1
+    exact_mod_cast this
+  have hy100' : 2 ^ 100 ≤ (C.tuned1 D w).2 := hy100
+  have hRHS0 : 0 ≤ C.gV D w (C.f cO w.1 w.2) *
+      C.badg D w true (PolyCtx.Yforb D w * C.Ycross D w cO) (C.f cS w.1 w.2) :=
+    mul_nonneg (hgV _).1 (C.badg_mem D w true _ (fun m => hgU m) _).1
+  by_cases hE : (∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w) (C.tuned1 D w).2,
+                (p : ℤ) ∣ C.f cS w.1 w.2 / D.q) ∨
+              (∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.ycap D.j ∧
+                (p : ℤ) ∣ C.f cS w.1 w.2 ∧ (p : ℤ) ∣ C.f cO w.1 w.2)
+  swap
+  · rw [if_neg hE]; exact hRHS0
+  rw [if_pos hE, C.Xa_eq_gUV]
+  by_cases hz : C.gU D w (C.f cS w.1 w.2) = 0
+  · rw [hz, zero_mul]; exact hRHS0
+  have hcond : ∃ p ∈ C.P.Pbad w.1 w.2 (PolyCtx.Yforb D w * C.Ycross D w cO)
+      (C.tuned1 D w).2, (p : ℤ) ∣ C.f cS w.1 w.2 / D.q := by
+    rcases hE with ⟨p, hp, hpd⟩ | ⟨p, hpp, hBp, hpy, hpS, hpO⟩
+    · exact ⟨p, Params.Pbad_mono C.P w.1 w.2 (Dvd.intro _ rfl) _ hp, hpd⟩
+    · have hpq : p ≠ D.q := by
+        intro h
+        rw [h] at hpy
+        exact absurd hyq (not_lt.2 hpy)
+      obtain ⟨m', hm'⟩ := hqm
+      have hdiv : C.f cS w.1 w.2 / (D.q : ℤ) = m' := by
+        rw [hm']; exact Int.mul_ediv_cancel_left _ hq0
+      have hpm : (p : ℤ) ∣ m' := by
+        have hp' : (p : ℤ) ∣ (D.q : ℤ) * m' := hm' ▸ hpS
+        rcases (Nat.prime_iff_prime_int.1 hpp).dvd_or_dvd hp' with h | h
+        · exact absurd ((Nat.prime_dvd_prime_iff_eq hpp hqp).1 (Int.natCast_dvd_natCast.1 h)) hpq
+        · exact h
+      have hpy1 : p ≤ (C.tuned1 D w).2 := by
+        by_contra hlt
+        push Not at hlt
+        apply hz
+        show (wt (C.tuned1 D w).2 (C.tuned1 D w).1 (C.f cS w.1 w.2 / D.q) : ℝ) = 0
+        rw [hdiv, wt_zero_of_prime_dvd hy100' hu10 hpp hlt hpm]
+        simp
+      refine ⟨p, ?_, by rw [hdiv]; exact hpm⟩
+      unfold Params.Pbad
+      rw [Finset.mem_filter, Finset.mem_Ioc]
+      refine ⟨⟨hBp, hpy1⟩, hpp, Or.inr (Or.inr (Or.inl ?_))⟩
+      exact Dvd.dvd.mul_left (Finset.dvd_prod_of_mem (fun p : ℕ => p)
+        (Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨hBp, hpy⟩, hpp, hpO⟩)) _
+  have hb : C.badg D w true (PolyCtx.Yforb D w * C.Ycross D w cO) (C.f cS w.1 w.2) =
+      C.gU D w (C.f cS w.1 w.2) := by
+    unfold PolyCtx.badg
+    rw [if_pos (by simpa [PolyCtx.tn] using hcond)]
+    rfl
+  rw [hb, mul_comm]
 
 open Classical in
 /-- **`E_sk`, `E_1 ∨ E_3` part (`S` side, conditioned on `c̃_O`)** (PDF p. 37): for fixed
@@ -8039,7 +8351,7 @@ theorem lemma_4_4_1_esk_SX (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
           then C.Xa D w cS cO else 0) ≤
         L13 P.N (-0.85) * C.νν D w + 4 * L13 P.N (-5) := by
   refine ((lemma_4_4_1_esk_side hC).and (lemma_4_4_1_esk_yforb.and (lemma_4_4_1_esk_cross.and
-    (lemma_4_4_1_esk_ind.and ((lemma_4_4_1_P0_side hC).and (lemma_4_4_1_gUV.and
+    ((lemma_4_4_1_esk_ind hC).and ((lemma_4_4_1_P0_side hC).and (lemma_4_4_1_gUV.and
     (esk_numeric.and (lemma_4_4_1_small.and Params.evLargeN)))))))).mono ?_
   rintro P hP ⟨hside, hyf, hcr, hind, hsd, hgUV, ⟨-, -, -, -, n5⟩, ⟨hx1, -, -⟩, hL⟩ C hCP D A
     hset w hw
