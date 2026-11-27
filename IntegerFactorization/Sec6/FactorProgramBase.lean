@@ -24,7 +24,8 @@ Sec6/FactorProgram.lean.
 
 ## Calling conventions
 
-Two conventions for a procedure's start frame, the output is always the callee's final array `0`:
+Three conventions for a procedure's start frame, the output is always the callee's final array
+`0`:
 
 * **(A) scalar input**: the input is a fixed-length list of scalars, as for `Prog.run`. Called by
   `callA p args out` = `.call p args [] [] [out]`.
@@ -33,8 +34,11 @@ Two conventions for a procedure's start frame, the output is always the callee's
   `lemma_5_1_3_sampler_fr`, `descentFrame`). Called by `callB p inp out` =
   `.call p [] [inp] [] [out]`.
   Every leaf with a variable-length input (anything depending on `d`, on a factorization, or on
-  the relations) uses (B): a `call` has a fixed argument list, so a variable-length input cannot
-  be passed in scalars.
+  the relations) uses (B) or (C): a `call` has a fixed argument list, so a variable-length input
+  cannot be passed in scalars.
+* **(C) scalars and arrays**: fixed parameters in the scalars, the variable-length words in
+  arrays `0, 1, …`, as in the frames of `lemma_5_1_3_sampler`, `lemma_3_5_1_eval` and
+  `lemma_5_2_alg`. Called by an explicit `.call p scalars arrays [] [out]`.
 
 `Factor`, `SingleSplit` and the outer phase take `[N]` in scalars (A), as in Machine.lean;
 `DescentTree` takes `descentInput` in array `0` (B), as `descentFrame` in Sec6/ProgLaw.lean.
@@ -188,67 +192,75 @@ abbrev nMain : ℕ := 18
 /-! ### The subroutine interface -/
 
 /-- **The leaf subroutines** of the factoring program, each a `Prog` (its own table and entry),
-with its calling convention and the object of the paper it computes. "(A)"/"(B)" is the calling
-convention; "sampler" means randomized with output `[]` on timeout or failure. The parameter
-evaluator `E_q` is `pp.Ef` itself (convention (A), input `[N, q]`). -/
+with its calling convention and the object of the paper it computes. "(A)"/"(B)"/"(C)" is the
+calling convention; "sampler" means randomized with output `[]` on timeout or failure. The parameter
+evaluator `E_q` is `pp.Ef` itself (convention (A), input `[N, q]`). The specifying statement of
+each leaf is named in brackets (Sec6/LeafSpecs.lean unless it is a lemma of §2–§5). -/
 structure FactorLib where
-  /-- (A) `[N] ↦ paramWord (pp.toParams N)` (Def. 2.7, `ParamsValid`, the caps, the ladder). -/
+  /-- (A) `[N] ↦ paramWord (pp.toParams N)` (Def. 2.7, `ParamsValid`, the caps, the ladder)
+  [`params_spec`]. -/
   params : Prog
   /-- (A) `[N, q, κ]` ↦ `[T_try(q)]`, with `κ = 0` for the root exponent `2.75` and `κ = 1` for
-  the node exponent `2.00` (`Params.Ttry`). -/
+  the node exponent `2.00` (`Params.Ttry`) [`ttry_spec`]. -/
   ttry : Prog
-  /-- (A) `[n] ↦ [m, k]` with `n = m^k`, `m` not a perfect power (§2.1). -/
+  /-- (A) `[n] ↦ [m, k]` with `n = m^k`, `m` not a perfect power (§2.1) [`perfPow_spec`]. -/
   perfPow : Prog
-  /-- (A, sampler) `[N] ↦ [g₀, g₁]` uniform on `G_box`, capped (Lemma 4.3, Def. 6.1 Step 1). -/
+  /-- (A, sampler) `[N] ↦ [g₀, g₁]` uniform on `G_box`, capped (Lemma 4.3, Def. 6.1 Step 1)
+  [`gbox_spec`]. -/
   gbox : Prog
   /-- (A, sampler) `[N] ↦ [h̄₀, …, h̄_{d−1}]` uniform among monic irreducible `h₀ ∈ 𝔽₃[X]` of
-  degree `d`, capped (Def. 6.1 Step 1; `Phase.irrF3`). -/
+  degree `d`, capped (§2.1, Def. 6.1 Step 1; `Phase.irrF3`) [`irrF3_spec`]. -/
   irrF3 : Prog
   /-- (B, sampler) `C.input ↦ c̃` (`C.encVec`), the capped LLL sampler of Lemma 4.2(2)
-  (`lemma_4_2_2_sampler_fr`). -/
+  [`lemma_4_2_2_sampler`]. -/
   palg : Prog
-  /-- (B) `C.input ++ c̃⁽¹⁾ ++ c̃⁽²⁾ ↦ Phase.gates C c₁ c₂` (the four gcds of Step 1). -/
+  /-- (B) `C.input ++ c̃⁽¹⁾ ++ c̃⁽²⁾ ↦ Phase.gates C c₁ c₂` (the four gcds of Step 1)
+  [`gates_spec`]. -/
   gates : Prog
-  /-- (B, sampler) `N :: K_ch :: F.input ↦ [ℓ, s]`, the character sampler of Lemma 5.1(3)
-  (`lemma_5_1_3_sampler_fr`; `F.input` = the coefficients `c(c̃) = c̄ + 3c̃`). -/
+  /-- (C, sampler) scalars `[N, K_ch]`, array `0` = `F.input` `↦ [ℓ, s]`, the character sampler
+  of Lemma 5.1(3) (`F.input` = the coefficients `c(c̃) = c̄ + 3c̃`) [`lemma_5_1_3_sampler`]. -/
   ich : Prog
-  /-- (B) setup word `↦ [D_row, R_tot, M_cap]` (`Phase.Drow`, `Phase.Rtot`, `Phase.Mcap`). -/
+  /-- (B) setup word `↦ [D_row, R_tot, M_cap]` (`Phase.Drow`, `Phase.Rtot`, `Phase.Mcap`)
+  [`dims_spec`]. -/
   dims : Prog
-  /-- (A) `[w₁₁, w₁₂, w₂₁, w₂₂] ↦` the Lagrange–Gauss reduced basis (`prop_2_3_1_cost`). -/
+  /-- (A) `[w₁₁, w₁₂, w₂₁, w₂₂] ↦` the Lagrange–Gauss reduced basis [`prop_2_3_1_cost`]. -/
   lg : Prog
-  /-- (A) `[q, r_q, S_skew] ↦ [1]` iff `(q, r_q)` is non-skewed (`lemma_3_6_2_alg`, test). -/
+  /-- (A) `[q, r_q, S_skew] ↦ [1]` iff `(q, r_q)` is non-skewed [`lemma_3_6_2_alg`, test]. -/
   nonSkew : Prog
   /-- (A, sampler) `[q, r_q, E_q] ↦ [a, b] ∈ Λ_{q,r_q} ∩ B_q` or `[]` (one proposal of the exact
-  rejection sampler, `lemma_3_6_2_alg`). -/
+  rejection sampler) [`lemma_3_6_2_alg`, proposal]. -/
   boxProp : Prog
-  /-- (B) `C.input ++ c̃ ++ [a, b] ↦ [f_{c̃}(a, b)]` (`PolyCtx.f`). -/
+  /-- (B) `C.input ++ c̃ ++ [a, b] ↦ [f_{c̃}(a, b)]` (`PolyCtx.f`) [`formEval_spec`]. -/
   formEval : Prog
-  /-- (A) `[N, x, y, k] ↦ [u₀, y*] = Params.tuned (x / y) k` (Def. 2.7(3)). -/
+  /-- (A) `[N, x, y, k] ↦ [u₀, y*] = Params.tuned (x / y) k` (Def. 2.7(3)) [`tuned_spec`]. -/
   tuned : Prog
-  /-- (B) `y₁ :: u₀ :: fac ↦ [num, den]` of `w̃_{y₁,u₀}(n)`, `n = decodeFactored fac`
-  (`lemma_3_5_1_eval`). -/
+  /-- (C) scalars `[y₁, u₀]`, array `0` = `fac` `↦ [num, den]` of `w̃_{y₁,u₀}(n)`,
+  `n = decodeFactored fac` [`lemma_3_5_1_eval`]. -/
   wt : Prog
   /-- (B) mode `0`: `0 :: [N, g₀, g₁, q, r_q, a, b, r] ++ H ↦ [1]` iff `1 ≤ Δ_t ≤ ⌊½√N⌋` and
   `a*_t E_q ≤ M_wed Δ_t` (condition (i)) for all `t` (the checks the paper makes BEFORE calling
   `Factor` on `Δ′_t`). Mode `1`: `1 :: [N, g₀, g₁, q, r_q, a, b, r] ++ H ++ F ↦ [1]` iff the
   range check and `(a, b) ∈ A_alg(g₀, g₁; D)` (`Params.Aalg`), where `H` is the history (four
   entries `a*, b*, y*₁, y*₂` per ancestor) and `F` the factorizations of the `Δ′_t`, each
-  preceded by its length. -/
+  preceded by its length [`aalg_spec`]. -/
   aalg : Prog
-  /-- (B) setup word `++` relation word `↦` the parity vector `v_m` (`Phase.parity`). -/
+  /-- (B) setup word `++` relation word `↦` the parity vector `v_m` (`Phase.parityL`:
+  `Phase.parity` with the factor bases enumerated by `(p, s)` increasing) [`parityRow_spec`]. -/
   parityRow : Prog
   /-- (B) `[R, D] ++ V ↦` three linearly independent right-null-space vectors of the `R × D`
-  parity matrix `V` (row-major) mod 2, flattened (`3R` entries), or `[]` (`Phase.kernel3`;
-  deterministic Gaussian elimination). -/
+  parity matrix `V` (row-major) mod 2, flattened (`3R` entries), or `[]` if there are none (some
+  admissible value of `Phase.kernel3`; deterministic Gaussian elimination) [`kernel3_spec`]. -/
   kernel3 : Prog
   /-- (B) setup word `++ [ι] ++` selected relations (each preceded by its length) `↦` the pairs
-  `[a₁, b₁, a₂, b₂, …]` of the side-`ι` list (`Phase.sideList`, signs dropped). -/
+  `[a₁, b₁, a₂, b₂, …]` of the side-`ι` list (`Phase.sideList`, signs dropped)
+  [`sideList_spec`]. -/
   sideList : Prog
-  /-- (B) `N :: M :: F.input ++ [a₁, b₁, …] ↦ [0]` or `1 :: β̂`, the 3-adic square root of
-  Lemma 5.2 (`lemma_5_2_alg`; `Phase.sqrtPoly`). -/
+  /-- (C) scalars `[N, M]`, arrays `F.input` and `[a₁, b₁, …]` `↦ [0]` or `1 :: β̂`, the 3-adic
+  square root of Lemma 5.2 (some admissible value of `Phase.sqrtPoly`) [`lemma_5_2_alg`]. -/
   sqrt : Prog
-  /-- (B) setup word `++` selected relations (each preceded by its length) `++ [len β₁] ++ β₁ ++
-  β₂ ↦ [Y]`, `Y ∈ [0, N)` (`Phase.Yval`). -/
+  /-- (B) setup word `++` selected relations (each preceded by its length) `++ [d + 1] ++ β₁ ++
+  β₂ ↦ [Y]`, `Y ∈ [0, N)` (`Phase.Yval`), where `βᵢ = 1 :: b̂₀ … b̂_{d−1}` are the output words of
+  `sqrt` (tag first, length `d + 1`) [`yval_spec`]. -/
   yval : Prog
 
 /-- Entry indices of the linked leaf subroutines in the table. -/

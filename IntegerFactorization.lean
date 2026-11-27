@@ -60,6 +60,7 @@ import IntegerFactorization.ParamsComp
 import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
+import IntegerFactorization.Sec6.LeafSpecs
 import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Sec6.Budget
 import IntegerFactorization.Sec6.Dist
