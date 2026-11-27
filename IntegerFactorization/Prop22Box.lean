@@ -131,7 +131,7 @@ theorem tileMat_mulVec (B : Fin n → Fin n → ℤ) (θ : Fin n → ℝ) (s : F
 
 theorem det_tileMat (B : Fin n → Fin n → ℤ) :
     (tileMat B).det = (((Matrix.of B).det : ℤ) : ℝ) := by
-  have h : tileMat B = ((Matrix.of B).map (Int.cast : ℤ → ℝ))ᵀ := by
+  have h : tileMat B = ((Matrix.of B).map (Int.cast : ℤ → ℝ)).transpose := by
     ext s j; simp [tileMat]
   rw [h, Matrix.det_transpose]
   first
@@ -205,7 +205,7 @@ theorem lattice_basis_ind (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → F
   exact hv.map' Λ.subtype (Submodule.ker_subtype Λ)
 
 /-- The cube `[-1/2, 1/2)ⁿ`. -/
-def tileQ (n : ℕ) : Set (Fin n → ℝ) := Set.pi Set.univ fun _ => Set.Ico (-(1 / 2) : ℝ) (1 / 2)
+noncomputable def tileQ (n : ℕ) : Set (Fin n → ℝ) := Set.pi Set.univ fun _ => Set.Ico (-(1 / 2) : ℝ) (1 / 2)
 
 theorem mem_tileQ {θ : Fin n → ℝ} : θ ∈ tileQ n ↔ ∀ j, -(1 / 2 : ℝ) ≤ θ j ∧ θ j < 1 / 2 := by
   first
@@ -263,12 +263,12 @@ theorem volume_tileAt (B : Fin n → Fin n → ℤ) (hdet : (tileMat B).det ≠ 
   have hdet' : LinearMap.det (Matrix.toLin' (tileMat B)⁻¹) ≠ 0 := by
     rw [LinearMap.det_toLin']
     intro h0
-    have := Matrix.det_nonsing_inv_mul_det hu
+    have := Matrix.det_nonsing_inv_mul_det _ hu
     rw [h0, zero_mul] at this
     exact zero_ne_one this
   rw [tileAt, measure_preimage_add, tileP, Measure.addHaar_preimage_linearMap volume hdet',
     volume_tileQ, mul_one, LinearMap.det_toLin',
-    inv_eq_of_mul_eq_one_right (Matrix.det_nonsing_inv_mul_det hu)]
+    inv_eq_of_mul_eq_one_right (Matrix.det_nonsing_inv_mul_det _ hu)]
 
 /-- Every point of the tile `c + P` is within `η` of `c` (sup norm). -/
 theorem tileAt_dist (B : Fin n → Fin n → ℤ) (hdet : (tileMat B).det ≠ 0) (η : ℝ)
@@ -401,7 +401,9 @@ theorem exists_lll_basis (N m : ℤ) (hN : 0 < N) (hn : 0 < n) :
     have hhΛ : h ∈ Λ := (mem_ker_polyFormLin N m hN h).2 hh
     refine ⟨fun i => b0.repr ⟨h, hhΛ⟩ i, fun s => ?_⟩
     have := congrArg (fun y : Λ => (y : Fin n → ℤ) s) (b0.sum_repr ⟨h, hhΛ⟩)
-    simpa [B0, Finset.sum_apply] using this.symm
+    simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul] at this
+    exact this.symm
   have hB0ind : LinearIndependent ℤ B0 :=
     b0.linearIndependent.map' Λ.subtype (Submodule.ker_subtype Λ)
   have hB0li := real_li_of_lattice_basis N m hN hn B0 hB0mem hB0span hB0ind
@@ -540,7 +542,7 @@ theorem box_count_bounds (N m rN : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n →
         _ = (C.card : ENNReal) * ENNReal.ofReal N := hsumvol
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)] at hle
     have hnn : 0 ≤ (C.card : ℝ) * N :=
-      mul_nonneg (Nat.cast_nonneg _) (Int.cast_nonneg.2 hN.le)
+      mul_nonneg (Nat.cast_nonneg _) (Int.cast_nonneg hN.le)
     have := (ENNReal.ofReal_le_ofReal_iff hnn).1 hle
     calc ∏ i, (((Bd i : ℝ) - A i) - 2 * η)
         = ∏ i, (((Bd i : ℝ) - η) - ((A i : ℝ) + η)) :=
@@ -617,7 +619,7 @@ theorem box_real_ineq (d : ℕ) (hd : 2 ≤ d) (η Wm N M0 cnt : ℝ) (w : Fin d
         nlinarith [mul_nonneg hz0 (by linarith [hw i] : 0 ≤ w i + 1 - Wm)]
       nlinarith
     have hprod_le : ∏ i, ((w i + 1) * (1 - z)) ≤ ∏ i, (w i - 2 * η) :=
-      Finset.prod_le_prod (fun i _ => mul_nonneg (by linarith [hwpos i]) (by linarith))
+      Finset.prod_le_prod₀ (fun i _ => mul_nonneg (by linarith [hwpos i]) (by linarith))
         (fun i _ => hterm i)
     have hprod_eq : ∏ i : Fin d, ((w i + 1) * (1 - z)) = M0 * (1 - z) ^ d := by
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hM0]
@@ -664,7 +666,7 @@ theorem box_real_ineq (d : ℕ) (hd : 2 ≤ d) (η Wm N M0 cnt : ℝ) (w : Fin d
       intro i
       nlinarith [mul_nonneg hy0 (by linarith [hw i] : 0 ≤ w i + 1 - Wm)]
     have hprod_le : ∏ i, (w i + 2 * η) ≤ ∏ i, ((w i + 1) * (1 + y)) :=
-      Finset.prod_le_prod (fun i _ => by linarith [hwpos i]) (fun i _ => hterm i)
+      Finset.prod_le_prod₀ (fun i _ => by linarith [hwpos i]) (fun i _ => hterm i)
     have hprod_eq : ∏ i : Fin d, ((w i + 1) * (1 + y)) = M0 * (1 + y) ^ d := by
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hM0]
     have h16' : 16 * (d : ℝ) * η / (3 * Wm) = 8 / 3 * (d * y) := by
