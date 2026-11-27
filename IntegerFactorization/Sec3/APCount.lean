@@ -126,6 +126,205 @@ theorem goodT_card (y u' P' m z R : ℕ) (hP : 0 < P') (hm : 1 ≤ m) (hz : 0 < 
       have : 4 * (R : ℝ) / P' = 2 * (2 * R / P') := by ring
       linarith
 
+section split
+
+variable {y N0 u' : ℕ}
+
+/-- The first `u'` coordinates. -/
+def idx1 (hu : u' ≤ N0) (i : Fin u') : Fin N0 := ⟨i, lt_of_lt_of_le i.2 hu⟩
+
+/-- The last `N0 - u'` coordinates. -/
+def idx2 (hu : u' ≤ N0) (j : Fin (N0 - u')) : Fin N0 := ⟨u' + j, by omega⟩
+
+theorem prod_split (hu : u' ≤ N0) (f : Fin N0 → ℕ) :
+    ∏ i, f i = (∏ i : Fin u', f (idx1 hu i)) * ∏ j : Fin (N0 - u'), f (idx2 hu j) := by
+  set g : ℕ → ℕ := fun i => if h : i < N0 then f ⟨i, h⟩ else 1 with hg
+  have e0 : ∏ i, f i = ∏ i ∈ range N0, g i := by
+    rw [← Fin.prod_univ_eq_prod_range]
+    exact prod_congr rfl fun i _ => by simp [hg]
+  have e1 : ∏ i : Fin u', f (idx1 hu i) = ∏ i ∈ range u', g i := by
+    rw [← Fin.prod_univ_eq_prod_range]
+    exact prod_congr rfl fun i _ => by
+      have : (i : ℕ) < N0 := lt_of_lt_of_le i.2 hu
+      simp [hg, idx1, this]
+  have e2 : ∏ j : Fin (N0 - u'), f (idx2 hu j) = ∏ j ∈ range (N0 - u'), g (u' + j) := by
+    rw [← Fin.prod_univ_eq_prod_range (fun j => g (u' + j))]
+    exact prod_congr rfl fun j _ => by
+      have : u' + (j : ℕ) < N0 := by omega
+      simp [hg, idx2, this]
+  rw [e0, e1, e2, ← Finset.prod_range_add g u' (N0 - u')]
+  rw [Nat.add_sub_cancel' hu]
+
+
+open Weight in
+theorem head_ineq (hu : u' ≤ N0) {n : ℕ} {x : ℕ × (Fin N0 → ℕ)} (hx : x ∈ Head.headReps y N0 n) :
+    y ^ (u' + 1) ≤ 2 ^ (u' + 1) * (x.1 * ∏ i : Fin u', x.2 (idx1 hu i)) := by
+  obtain ⟨h1, h2, -⟩ := Head.mem_reps.1 hx
+  have hm := mem_ints.1 h1
+  have hp : ∀ i : Fin u', y ≤ 2 * x.2 (idx1 hu i) := fun i => (mem_primes.1 (h2 _)).2.1.le
+  have : y ^ u' ≤ 2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i) := by
+    calc y ^ u' = ∏ _i : Fin u', y := by simp
+      _ ≤ ∏ i : Fin u', (2 * x.2 (idx1 hu i)) := prod_le_prod' fun i _ => hp i
+      _ = 2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i) := by rw [prod_mul_distrib]; simp
+  calc y ^ (u' + 1) = y * y ^ u' := pow_succ' _ _
+    _ ≤ (2 * x.1) * (2 ^ u' * ∏ i : Fin u', x.2 (idx1 hu i)) :=
+        Nat.mul_le_mul hm.1.le this
+    _ = _ := by ring
+
+open Weight in
+theorem head_split_prod (hu : u' ≤ N0) {n : ℕ} {x : ℕ × (Fin N0 → ℕ)}
+    (hx : x ∈ Head.headReps y N0 n) :
+    n = (x.1 * ∏ i : Fin u', x.2 (idx1 hu i)) * ∏ j : Fin (N0 - u'), x.2 (idx2 hu j) := by
+  obtain ⟨-, -, h3⟩ := Head.mem_reps.1 hx
+  rw [← h3, prod_split hu, mul_assoc]
+
+open Weight in
+theorem headReps_split (hy : 4 ≤ y) (hu : u' ≤ N0) (n : ℕ) :
+    (Head.headReps y N0 n).card ≤
+      ∑ q ∈ Fintype.piFinset (fun _ : Fin (N0 - u') => dyadicPrimes y),
+        if (∏ i, q i) ∣ n ∧ y ^ (u' + 1) * ∏ i, q i ≤ 2 ^ (u' + 1) * n
+          then (u' + 1).factorial else 0 := by
+  classical
+  set τ : ℕ × (Fin N0 → ℕ) → (Fin (N0 - u') → ℕ) := fun x j => x.2 (idx2 hu j) with hτ
+  rw [Finset.card_eq_sum_card_fiberwise (f := τ)
+    (t := Fintype.piFinset (fun _ : Fin (N0 - u') => dyadicPrimes y)) ?_]
+  · refine Finset.sum_le_sum fun q hq => ?_
+    have hqp : ∀ j, q j ∈ dyadicPrimes y := Fintype.mem_piFinset.1 hq
+    have hpos : 0 < ∏ i, q i := Finset.prod_pos fun i _ => (mem_primes.1 (hqp i)).1.pos
+    split_ifs with hc
+    · calc ((Head.headReps y N0 n).filter fun x => τ x = q).card
+          ≤ (Head.headReps y u' (n / ∏ i, q i)).card := by
+            refine card_le_card_of_injOn (fun x => (x.1, fun i => x.2 (idx1 hu i))) ?_ ?_
+            · intro x hx
+              rw [Finset.mem_coe, mem_filter] at hx
+              obtain ⟨hx, hq⟩ := hx
+              obtain ⟨h1, h2, -⟩ := Head.mem_reps.1 hx
+              rw [Finset.mem_coe, Head.mem_reps]
+              refine ⟨h1, fun i => h2 _, ?_⟩
+              have e := head_split_prod hu hx
+              have hq' : (∏ j : Fin (N0 - u'), x.2 (idx2 hu j)) = ∏ i, q i := by
+                rw [← hq]
+              rw [hq'] at e
+              show x.1 * ∏ i : Fin u', x.2 (idx1 hu i) = n / ∏ i, q i
+              rw [e, Nat.mul_div_cancel _ hpos]
+            · intro x hx x' hx' hxx
+              rw [Finset.mem_coe, mem_filter] at hx hx'
+              have h1 : x.1 = x'.1 := (Prod.mk.inj hxx).1
+              have h2 : ∀ i : Fin u', x.2 (idx1 hu i) = x'.2 (idx1 hu i) := fun i =>
+                congrFun (Prod.mk.inj hxx).2 i
+              have h3 : ∀ j : Fin (N0 - u'), x.2 (idx2 hu j) = x'.2 (idx2 hu j) := fun j =>
+                (congrFun hx.2 j).trans (congrFun hx'.2 j).symm
+              refine Prod.ext h1 (funext fun i => ?_)
+              by_cases hi : (i : ℕ) < u'
+              · exact h2 ⟨i, hi⟩
+              · have := h3 ⟨i - u', by omega⟩
+                have e : idx2 hu ⟨i - u', by omega⟩ = i := Fin.ext (by simp [idx2]; omega)
+                rwa [e] at this
+        _ ≤ _ := Head.headReps_card_le hy
+    · refine Nat.le_zero.2 (Finset.card_eq_zero.2 (filter_eq_empty_iff.2 fun x hx hxq => hc ?_))
+      have e := head_split_prod hu hx
+      have hq' : (∏ j : Fin (N0 - u'), x.2 (idx2 hu j)) = ∏ i, q i := by rw [← hxq]
+      rw [hq'] at e
+      refine ⟨Dvd.intro_left _ e.symm, ?_⟩
+      calc y ^ (u' + 1) * ∏ i, q i
+          ≤ (2 ^ (u' + 1) * (x.1 * ∏ i : Fin u', x.2 (idx1 hu i))) * ∏ i, q i :=
+            Nat.mul_le_mul_right _ (head_ineq hu hx)
+        _ = 2 ^ (u' + 1) * n := by rw [e]; ring
+  · intro x hx
+    rw [Finset.mem_coe, Fintype.mem_piFinset]
+    intro j
+    exact (Head.mem_reps.1 (Finset.mem_coe.1 hx)).2.1 _
+
+end split
+
+open Weight in
+/-- **L3.5(4)(b), counting step** (PDF p. 23): the weights summed along the progression
+`z + m t`, `|t| ≤ R`. -/
+theorem sum_weight_AP (y u0 u' m z R : ℕ) (hy : 4 ≤ y) (hu' : u' ≤ 4 * u0 - 1) (hm : 1 ≤ m)
+    (hz : 0 < z) (hp : ∀ p : ℕ, p.Prime → y < 2 * p → ¬ (p ∣ m ∧ p ∣ z))
+    (hH : 4 * m * R ≤ z) (hcap : 3 * (z : ℝ) ≤ R * ((y : ℝ) / 2) ^ (u' + 1)) :
+    ∑ t ∈ Icc (-(R : ℤ)) R, ((weight y u0 ((z : ℤ) + m * t).toNat : ℕ) : ℝ) ≤
+      (u' + 1).factorial * (4 * R) *
+        ∑ q ∈ Fintype.piFinset (fun _ : Fin (4 * u0 - 1 - u') => dyadicPrimes y),
+          (1 : ℝ) / ((∏ i, q i : ℕ) : ℝ) := by
+  classical
+  set Q := Fintype.piFinset (fun _ : Fin (4 * u0 - 1 - u') => dyadicPrimes y) with hQ
+  have hpos : ∀ t ∈ Icc (-(R : ℤ)) R, 0 < (z : ℤ) + m * t := by
+    intro t ht
+    rw [mem_Icc] at ht
+    have h1 : (4 : ℤ) * m * R ≤ z := by exact_mod_cast hH
+    have h2 : (m : ℤ) * (-(R : ℤ)) ≤ m * t := mul_le_mul_of_nonneg_left ht.1 (by positivity)
+    have hz' : (0 : ℤ) < z := by exact_mod_cast hz
+    nlinarith only [h1, h2, hz']
+  -- step 1: expand each weight
+  have h1 : ∀ t ∈ Icc (-(R : ℤ)) R, ((weight y u0 ((z : ℤ) + m * t).toNat : ℕ) : ℝ) ≤
+      ∑ q ∈ Q, if ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
+        then ((u' + 1).factorial : ℝ) else 0 := by
+    intro t ht
+    have hn := hpos t ht
+    have := headReps_split (y := y) (N0 := 4 * u0 - 1) (u' := u') hy hu' ((z : ℤ) + m * t).toNat
+    have h2 : ((weight y u0 ((z : ℤ) + m * t).toNat : ℕ) : ℝ) ≤ ((∑ q ∈ Q,
+        if (∏ i, q i) ∣ ((z : ℤ) + m * t).toNat ∧
+          y ^ (u' + 1) * ∏ i, q i ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t).toNat
+          then (u' + 1).factorial else 0 : ℕ) : ℝ) := by
+      exact_mod_cast this
+    refine h2.trans (le_of_eq ?_)
+    rw [Nat.cast_sum]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [Nat.cast_ite, Nat.cast_zero]
+    have e : (((z : ℤ) + m * t).toNat : ℤ) = (z : ℤ) + m * t := Int.toNat_of_nonneg hn.le
+    have hiff : ((∏ i, q i) ∣ ((z : ℤ) + m * t).toNat ∧
+          y ^ (u' + 1) * ∏ i, q i ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t).toNat) ↔
+        ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t) := by
+      rw [← e]
+      constructor
+      · rintro ⟨a, b⟩; exact ⟨Int.natCast_dvd_natCast.2 a, by exact_mod_cast b⟩
+      · rintro ⟨a, b⟩; exact ⟨Int.natCast_dvd_natCast.1 a, by exact_mod_cast b⟩
+    by_cases hc : ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
+    · rw [if_pos (hiff.2 hc), if_pos hc]
+    · rw [if_neg (fun h => hc (hiff.1 h)), if_neg hc]
+  -- step 2: swap the sums
+  have h3 : ∀ q ∈ Q, (∑ t ∈ Icc (-(R : ℤ)) R,
+      if ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
+        then ((u' + 1).factorial : ℝ) else 0) ≤
+      (u' + 1).factorial * (4 * R * ((1 : ℝ) / ((∏ i, q i : ℕ) : ℝ))) := by
+    intro q hq
+    have hqp : ∀ j, q j ∈ dyadicPrimes y := Fintype.mem_piFinset.1 hq
+    have hP : 0 < ∏ i, q i := Finset.prod_pos fun i _ => (mem_primes.1 (hqp i)).1.pos
+    have hgood := goodT_card y u' (∏ i, q i) m z R hP hm hz (by
+      intro p hpp hpd
+      obtain ⟨i, -, hi⟩ := hpp.prime.exists_mem_finset_dvd hpd
+      have hqi := mem_primes.1 (hqp i)
+      have : p = q i := (Nat.prime_dvd_prime_iff_eq hpp hqi.1).1 hi
+      subst this
+      exact hp _ hpp hqi.2.1) hH hcap
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    have hset : (Icc (-(R : ℤ)) R).filter (fun t =>
+        ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)) =
+        goodT y u' (∏ i, q i) m z R := rfl
+    rw [hset]
+    calc ((goodT y u' (∏ i, q i) m z R).card : ℝ) * (u' + 1).factorial
+        = (u' + 1).factorial * ((goodT y u' (∏ i, q i) m z R).card : ℝ) := mul_comm _ _
+      _ ≤ (u' + 1).factorial * (4 * R * ((1 : ℝ) / ((∏ i, q i : ℕ) : ℝ))) := by
+        refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+        calc _ ≤ 4 * (R : ℝ) / ((∏ i, q i : ℕ) : ℝ) := hgood
+          _ = _ := by ring
+  calc ∑ t ∈ Icc (-(R : ℤ)) R, ((weight y u0 ((z : ℤ) + m * t).toNat : ℕ) : ℝ)
+      ≤ ∑ t ∈ Icc (-(R : ℤ)) R, ∑ q ∈ Q, if ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
+        then ((u' + 1).factorial : ℝ) else 0 := Finset.sum_le_sum h1
+    _ = ∑ q ∈ Q, ∑ t ∈ Icc (-(R : ℤ)) R, if ((∏ i, q i : ℕ) : ℤ) ∣ (z : ℤ) + m * t ∧
+          (y : ℤ) ^ (u' + 1) * (∏ i, q i : ℕ) ≤ 2 ^ (u' + 1) * ((z : ℤ) + m * t)
+        then ((u' + 1).factorial : ℝ) else 0 := Finset.sum_comm
+    _ ≤ ∑ q ∈ Q, (u' + 1).factorial * (4 * R * ((1 : ℝ) / ((∏ i, q i : ℕ) : ℝ))) :=
+        Finset.sum_le_sum h3
+    _ = _ := by rw [← Finset.mul_sum, ← Finset.mul_sum]; ring
+
 end APCount
 
 end IntegerFactorization
