@@ -346,19 +346,184 @@ lemma ap_sum (a c z : ℤ) (W : ℕ) (ha : a ≠ 0) (hac : IsCoprime c a) (hW : 
     (F : ℤ → ℝ) :
     ∃ t₀ : ℤ, ∃ M : ℕ, 1 ≤ M ∧ -(W : ℤ) ≤ t₀ ∧ t₀ < -W + |a| ∧
       W - |a| < t₀ + (M - 1) * |a| ∧ t₀ + (M - 1) * |a| ≤ W ∧
-      ∑ t ∈ Icc (-(W : ℤ)) W, (if a ∣ z - c * t then F t else 0) =
+      (∀ m < M, a ∣ z - c * (t₀ + m * |a|)) ∧
+      ∑ t ∈ Finset.Icc (-(W : ℤ)) W, (if a ∣ z - c * t then F t else 0) =
         ∑ m ∈ range M, F (t₀ + m * |a|) := by
-  sorry
+  set A := |a| with hA
+  have hA0 : 0 < A := abs_pos.2 ha
+  have hAa : A ∣ a := (abs_dvd_self a)
+  obtain ⟨u, v, huv⟩ := hac
+  obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ℤ, t₀ = -(W : ℤ) + (u * z + W) % A := ⟨_, rfl⟩
+  have hmod0 := Int.emod_nonneg (u * z + W) hA0.ne'
+  have hmod1 := Int.emod_lt_of_pos (u * z + W) hA0
+  have ht₀' : t₀ = u * z - A * ((u * z + W) / A) := by rw [ht₀, Int.emod_def]; ring
+  have hdiv : ∀ t, a ∣ z - c * t ↔ A ∣ t - t₀ := by
+    intro t
+    rw [← abs_dvd (a := a)]
+    constructor
+    · intro h
+      have e : t - t₀ = -u * (z - c * t) + a * (v * t) + A * ((u * z + W) / A) := by
+        rw [ht₀']; linear_combination (-t) * huv
+      rw [e]
+      exact dvd_add (dvd_add (dvd_mul_of_dvd_right h _) (dvd_mul_of_dvd_left hAa _))
+        (dvd_mul_right _ _)
+    · intro h
+      have e : z - c * t = -c * (t - t₀) + a * (v * z) + c * (A * ((u * z + W) / A)) := by
+        rw [ht₀']; linear_combination (-z) * huv
+      rw [e]
+      exact dvd_add (dvd_add (dvd_mul_of_dvd_right h _) (dvd_mul_of_dvd_left hAa _))
+        (dvd_mul_of_dvd_right (dvd_mul_right _ _) _)
+  have hlo : -(W : ℤ) ≤ t₀ := by rw [ht₀]; linarith
+  have hhi : t₀ < -W + A := by rw [ht₀]; linarith
+  set q := (W - t₀) / A with hq
+  have hq0 : 0 ≤ q := Int.ediv_nonneg (by linarith) hA0.le
+  have hdq := Int.mul_ediv_add_emod ((W : ℤ) - t₀) A
+  have hr0 := Int.emod_nonneg ((W : ℤ) - t₀) hA0.ne'
+  have hr1 := Int.emod_lt_of_pos ((W : ℤ) - t₀) hA0
+  rw [← hq] at hdq
+  have hqM : (((q.toNat + 1 : ℕ) : ℤ) - 1) = q := by
+    push_cast; rw [Int.toNat_of_nonneg hq0]; ring
+  have hset : (Finset.Icc (-(W : ℤ)) W).filter (fun t => a ∣ z - c * t) =
+      (range (q.toNat + 1)).image (fun m : ℕ => t₀ + m * A) := by
+    ext t
+    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image, Finset.mem_range, hdiv]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, ⟨m, hm⟩⟩
+      have hm0 : 0 ≤ m := by
+        by_contra hneg
+        push_neg at hneg
+        have : A * m ≤ -A := by nlinarith
+        linarith
+      have hmq : m ≤ q := by
+        by_contra hgt
+        push_neg at hgt
+        have : A * (q + 1) ≤ A * m := mul_le_mul_of_nonneg_left (by linarith) hA0.le
+        linarith
+      refine ⟨m.toNat, by omega, ?_⟩
+      rw [Int.toNat_of_nonneg hm0]
+      linarith [mul_comm m A]
+    · rintro ⟨m, hm, rfl⟩
+      have hmq : (m : ℤ) ≤ q := by omega
+      refine ⟨⟨?_, ?_⟩, ⟨m, by ring⟩⟩
+      · have : (0 : ℤ) ≤ m * A := by positivity
+        linarith
+      · have : (m : ℤ) * A ≤ q * A := mul_le_mul_of_nonneg_right hmq hA0.le
+        linarith [mul_comm q A]
+  refine ⟨t₀, q.toNat + 1, by omega, hlo, hhi, ?_, ?_, ?_, ?_⟩
+  · rw [hqM]; linarith [mul_comm q A]
+  · rw [hqM]; linarith [mul_comm q A]
+  · intro m hm
+    have : t₀ + m * A ∈ (Finset.Icc (-(W : ℤ)) W).filter (fun t => a ∣ z - c * t) := by
+      rw [hset]; exact Finset.mem_image.2 ⟨m, Finset.mem_range.2 hm, rfl⟩
+    exact (Finset.mem_filter.1 this).2
+  · rw [← Finset.sum_filter, hset, Finset.sum_image]
+    intro m _ m' _ h
+    have h' : (m : ℤ) * A = m' * A := by simp only at h; linarith
+    exact_mod_cast mul_right_cancel₀ hA0.ne' h'
+
+lemma riemann_mono (h : ℝ → ℝ) (G C W t₀ : ℝ) (N : ℕ) (hC : 0 < C) (hm : Monotone h)
+    (h0 : ∀ t, 0 ≤ h t) (hG : ∀ t, h t ≤ G) (h1 : -W ≤ t₀) (h2 : t₀ ≤ -W + C)
+    (h3 : W - C ≤ t₀ + N * C) (h4 : t₀ + N * C ≤ W) :
+    -(C * G) ≤ (∫ t in (-W)..W, h t) - C * ∑ m ∈ range (N + 1), h (t₀ + m * C) ∧
+    (∫ t in (-W)..W, h t) - C * ∑ m ∈ range (N + 1), h (t₀ + m * C) ≤ 2 * (C * G) := by
+  have hint : ∀ α β, IntervalIntegrable h volume α β := fun α β => hm.intervalIntegrable
+  have hsplit : (∫ t in (-W)..W, h t) = (∫ t in (-W)..t₀, h t) +
+      (∑ m ∈ range N, ∫ t in (t₀ + m * C)..(t₀ + ((m + 1 : ℕ) : ℝ) * C), h t) +
+      ∫ t in (t₀ + N * C)..W, h t := by
+    rw [intervalIntegral.sum_integral_adjacent_intervals (a := fun m : ℕ => t₀ + m * C)
+      (fun k _ => hint _ _)]
+    simp only [Nat.cast_zero, zero_mul, add_zero]
+    rw [intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _),
+      intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _)]
+  have hpiece : ∀ m : ℕ, C * h (t₀ + m * C) ≤
+      ∫ t in (t₀ + m * C)..(t₀ + ((m + 1 : ℕ) : ℝ) * C), h t ∧
+      ∫ t in (t₀ + m * C)..(t₀ + ((m + 1 : ℕ) : ℝ) * C), h t ≤
+        C * h (t₀ + ((m + 1 : ℕ) : ℝ) * C) := by
+    intro m
+    have hTT : t₀ + ((m + 1 : ℕ) : ℝ) * C = (t₀ + m * C) + C := by push_cast; ring
+    have hle : t₀ + m * C ≤ t₀ + ((m + 1 : ℕ) : ℝ) * C := by rw [hTT]; linarith
+    rw [hTT] at hle ⊢
+    constructor
+    · have := intervalIntegral.integral_mono_on hle intervalIntegrable_const (hint _ _)
+        (fun t ht => hm ht.1)
+      rwa [intervalIntegral.integral_const, smul_eq_mul, add_sub_cancel_left] at this
+    · have := intervalIntegral.integral_mono_on hle (hint _ _) intervalIntegrable_const
+        (fun t ht => hm ht.2)
+      rwa [intervalIntegral.integral_const, smul_eq_mul, add_sub_cancel_left] at this
+  have hlo : C * ∑ m ∈ range N, h (t₀ + m * C) ≤
+      ∑ m ∈ range N, ∫ t in (t₀ + m * C)..(t₀ + ((m + 1 : ℕ) : ℝ) * C), h t := by
+    rw [mul_sum]; exact sum_le_sum fun m _ => (hpiece m).1
+  have hhi : ∑ m ∈ range N, ∫ t in (t₀ + m * C)..(t₀ + ((m + 1 : ℕ) : ℝ) * C), h t ≤
+      C * ∑ m ∈ range N, h (t₀ + ((m + 1 : ℕ) : ℝ) * C) := by
+    rw [mul_sum]; exact sum_le_sum fun m _ => (hpiece m).2
+  have hs1 : C * ∑ m ∈ range (N + 1), h (t₀ + m * C) =
+      C * ∑ m ∈ range N, h (t₀ + m * C) + C * h (t₀ + N * C) := by
+    rw [sum_range_succ, mul_add]
+  have hs2 : C * ∑ m ∈ range (N + 1), h (t₀ + m * C) =
+      C * ∑ m ∈ range N, h (t₀ + ((m + 1 : ℕ) : ℝ) * C) + C * h t₀ := by
+    rw [sum_range_succ', mul_add]; simp
+  have hG0 : 0 ≤ G := (h0 0).trans (hG 0)
+  have hA0 : 0 ≤ ∫ t in (-W)..t₀, h t := intervalIntegral.integral_nonneg h1 (fun t _ => h0 t)
+  have hA1 : ∫ t in (-W)..t₀, h t ≤ C * G := by
+    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := -W) (b := t₀) (f := h)
+      (C := G) (fun t _ => by rw [Real.norm_eq_abs, abs_of_nonneg (h0 t)]; exact hG t)
+    rw [Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ t₀ - -W by linarith)] at this
+    have h5 : G * (t₀ - -W) ≤ G * C := mul_le_mul_of_nonneg_left (by linarith) hG0
+    linarith [le_abs_self (∫ t in (-W)..t₀, h t)]
+  have hB0 : 0 ≤ ∫ t in (t₀ + N * C)..W, h t :=
+    intervalIntegral.integral_nonneg h4 (fun t _ => h0 t)
+  have hB1 : ∫ t in (t₀ + N * C)..W, h t ≤ C * G := by
+    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := t₀ + N * C) (b := W)
+      (f := h) (C := G) (fun t _ => by rw [Real.norm_eq_abs, abs_of_nonneg (h0 t)]; exact hG t)
+    rw [Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ W - (t₀ + N * C) by linarith)] at this
+    have h5 : G * (W - (t₀ + N * C)) ≤ G * C := mul_le_mul_of_nonneg_left (by linarith) hG0
+    linarith [le_abs_self (∫ t in (t₀ + N * C)..W, h t)]
+  have hN1 : C * h (t₀ + N * C) ≤ C * G := mul_le_mul_of_nonneg_left (hG _) hC.le
+  have hN2 : 0 ≤ C * h t₀ := mul_nonneg hC.le (h0 _)
+  rw [hsplit]
+  constructor <;> linarith
 
 /-- Riemann sums of a unimodal function on an arithmetic progression of step `C`
-(`paper.txt:4254–4258`). Proof idea: `g = g(min(·,p)) + g(max(·,p)) − g(p)`, and a monotone
-function with values in `[0, G]` has Riemann error in `[−2CG, 2CG]`. -/
+(`paper.txt:4254–4258`). Proof: `g = g(min(·,p)) − (g(p) − g(max(·,p)))`, a difference of two
+monotone functions with values in `[0, G]`, each with Riemann error in `[−CG, 2CG]`. -/
 lemma riemann_unimodal (g : ℝ → ℝ) (G C W t₀ p : ℝ) (M : ℕ) (hC : 0 < C) (hM : 1 ≤ M)
     (hg0 : ∀ t, 0 ≤ g t) (hgG : ∀ t, g t ≤ G) (hmono : MonotoneOn g (Iic p))
     (hanti : AntitoneOn g (Ici p)) (h1 : -W ≤ t₀) (h2 : t₀ ≤ -W + C)
     (h3 : W - C ≤ t₀ + ((M : ℝ) - 1) * C) (h4 : t₀ + ((M : ℝ) - 1) * C ≤ W) :
     |(∫ t in (-W)..W, g t) - C * ∑ m ∈ range M, g (t₀ + m * C)| ≤ 5 * C * G := by
-  sorry
+  obtain ⟨N, rfl⟩ : ∃ N, M = N + 1 := ⟨M - 1, by omega⟩
+  have hMN : ((N + 1 : ℕ) : ℝ) - 1 = N := by push_cast; ring
+  rw [hMN] at h3 h4
+  have hG0 : 0 ≤ G := (hg0 0).trans (hgG 0)
+  have hgp : ∀ t, g t ≤ g p := fun t => by
+    rcases le_total t p with h | h
+    · exact hmono (Set.mem_Iic.2 h) (Set.mem_Iic.2 le_rfl) h
+    · exact hanti (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 h) h
+  have m1 : Monotone (fun t => g (min t p)) := fun s t hst =>
+    hmono (Set.mem_Iic.2 (min_le_right _ _)) (Set.mem_Iic.2 (min_le_right _ _))
+      (min_le_min_right _ hst)
+  have m2 : Monotone (fun t => g p - g (max t p)) := fun s t hst => by
+    have := hanti (Set.mem_Ici.2 (le_max_right s p)) (Set.mem_Ici.2 (le_max_right t p))
+      (max_le_max_right _ hst)
+    simp only; linarith
+  have hsplit : ∀ t, g t = g (min t p) - (g p - g (max t p)) := fun t => by
+    rcases le_total t p with h | h
+    · rw [min_eq_left h, max_eq_right h]; ring
+    · rw [min_eq_right h, max_eq_left h]; ring
+  have r1 := riemann_mono _ G C W t₀ N hC m1 (fun t => hg0 _) (fun t => hgG _) h1 h2 h3 h4
+  have r2 := riemann_mono _ G C W t₀ N hC m2 (fun t => by linarith [hgp (max t p)])
+    (fun t => by linarith [hg0 (max t p), hgG p]) h1 h2 h3 h4
+  have hI : ∫ t in (-W)..W, g t =
+      (∫ t in (-W)..W, g (min t p)) - ∫ t in (-W)..W, (g p - g (max t p)) := by
+    rw [← intervalIntegral.integral_sub m1.intervalIntegrable m2.intervalIntegrable]
+    exact intervalIntegral.integral_congr fun t _ => hsplit t
+  have hS : ∑ m ∈ range (N + 1), g (t₀ + m * C) =
+      ∑ m ∈ range (N + 1), g (min (t₀ + m * C) p) -
+        ∑ m ∈ range (N + 1), (g p - g (max (t₀ + m * C) p)) := by
+    rw [← sum_sub_distrib]; exact sum_congr rfl fun m _ => hsplit _
+  have hCG : 0 ≤ C * G := mul_nonneg hC.le hG0
+  rw [hI, hS, abs_le]
+  constructor <;> nlinarith [r1.1, r1.2, r2.1, r2.2]
 
 /-- The induction of "Second" (`paper.txt:4244–4262`). -/
 lemma pmf_dens_err (a b : ℤ) (W : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) (hba : |b| ≤ |a|)
