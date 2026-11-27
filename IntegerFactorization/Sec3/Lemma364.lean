@@ -390,11 +390,8 @@ theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g�
     exact ⟨⟨hBq, hqQ⟩, hqp, Or.inl h⟩
   -- size: `5E² < 32 q p` for every prime `p > B`
   have hq0 : (0 : ℝ) < D.q := by exact_mod_cast hqp.pos
-  have hE := (Params.expWin_bounds (hP.E_win D.q hBq hqQ)).2
+  have hE := (Params.E_sqrt_bounds hP hL1 hBq hqQ).2
   have hBw := (Params.expWin_bounds hP.B_win).1
-  have hsq : exp (log (sqrt D.q / 8) + 2 * L) = sqrt D.q / 8 * exp (2 * L) := by
-    rw [exp_add, exp_log (by positivity)]
-  rw [hsq] at hE
   have hbig : ∀ p : ℕ, P.B < p → 5 * (P.Efun D.q : ℤ) ^ 2 < 32 * (D.q * p : ℕ) := by
     intro p hp
     have hpB : (P.B : ℝ) + 1 ≤ p := by exact_mod_cast hp
@@ -408,9 +405,11 @@ theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g�
     have hsq2 : sqrt (D.q : ℝ) ^ 2 = D.q := sq_sqrt hq0.le
     have hE0 : (0 : ℝ) ≤ P.Efun D.q := by positivity
     have he4 : exp (2 * L) ^ 2 = exp (4 * L) := by rw [← exp_nat_mul]; ring_nf
-    have hEsq : ((P.Efun D.q : ℝ)) ^ 2 ≤ 2 * (D.q * exp (4 * L) / 16) + 2 := by
+    have hEsq : ((P.Efun D.q : ℝ)) ^ 2 ≤ 25 / 4 * (D.q * exp (4 * L)) := by
       have := pow_le_pow_left₀ hE0 hE 2
-      nlinarith [sq_nonneg (sqrt D.q / 8 * exp (2 * L) * 2 - 1)]
+      calc _ ≤ (5 / 2 * (sqrt (D.q : ℝ) * exp (2 * L))) ^ 2 := this
+        _ = 25 / 4 * (sqrt (D.q : ℝ) ^ 2 * exp (2 * L) ^ 2) := by ring
+        _ = _ := by rw [hsq2, he4]
     have h1 : (1 : ℝ) ≤ D.q * exp (4 * L) := by
       have : (1 : ℝ) ≤ D.q := by exact_mod_cast hqp.one_lt.le
       nlinarith [one_le_exp (show 0 ≤ 4 * L by linarith)]
