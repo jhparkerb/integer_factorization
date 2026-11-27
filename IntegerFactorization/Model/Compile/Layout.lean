@@ -9,6 +9,8 @@ import IntegerFactorization.Model.Compile.SkipPass
 import IntegerFactorization.Model.Compile.CallPass
 import IntegerFactorization.Model.Compile.AtBlock
 import IntegerFactorization.Model.Compile.SetPass
+import IntegerFactorization.Model.Compile.CallPost2
+import IntegerFactorization.Model.Compile.GetPass2
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -39,17 +41,37 @@ namespace Compile
 
 variable (A : KTM)
 
-/-- **Schoolbook arithmetic.** Each binary operation replaces the two top entries `b`, `a` of
-the evaluation stack by `a ∘ b`, in time `O(BinOp.cost)` and `O(|a| + |b|)` extra space:
-ripple-carry addition/subtraction/comparison in one pass; shift-and-add multiplication
-(`|b|` additions of `|a| + 1` cells at a moving offset); restoring long division that first
-loads the top `|b| - 1` bits of `a` and then produces one quotient bit per `O(|b|)` steps. -/
-theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
+/-- **Schoolbook arithmetic, division.** `div` and `mod`: restoring long division that first
+loads the top `|b| - 1` bits of `a` and then produces one quotient bit per `O(|b|)` steps
+(`Int` division is `ediv`/`emod`: `a / 0 = 0`, `a % 0 = a`). Not part of this part's work. -/
+theorem exists_divModCode (op : BinOp) (hop : op = .div ∨ op = .mod) :
+    ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
       RepE A ctx fr (b :: a :: es) c →
       Sp A code c (RepE A ctx fr (op.eval a b :: es))
         (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
   sorry
+
+/-- **Schoolbook arithmetic, the other operations.** `add`, `sub`, `lt`, `eq`: signed-digit
+ripple-carry pass; `mul`: shift-and-add, one addition of `|a| + 1` cells per bit of `b`. -/
+theorem exists_arithCode (op : BinOp) (hop : op ≠ .div ∧ op ≠ .mod) :
+    ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
+      RepE A ctx fr (b :: a :: es) c →
+      Sp A code c (RepE A ctx fr (op.eval a b :: es))
+        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
+  sorry
+
+/-- **Schoolbook arithmetic.** Each binary operation replaces the two top entries `b`, `a` of
+the evaluation stack by `a ∘ b`, in time `O(BinOp.cost)` and `O(|a| + |b|)` extra space. -/
+theorem exists_binopCode (op : BinOp) : ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
+      RepE A ctx fr (b :: a :: es) c →
+      Sp A code c (RepE A ctx fr (op.eval a b :: es))
+        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
+  by_cases h : op = .div ∨ op = .mod
+  · exact exists_divModCode A op h
+  · exact exists_arithCode A op (by tauto)
 
 /-! ### Reading the frame -/
 
@@ -78,7 +100,7 @@ theorem exists_getCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
       RepE A ctx fr (i :: es) c →
       Sp A code c (RepE A ctx fr ((fr.getAr arr).getD i.toNat 0 :: es))
         (C * (fr.size + bitlen i + 1)) (c.size + C * (fr.size + bitlen i + 1)) := by
-  sorry
+  exact exists_get_bound arr
 
 /-- Push the length of array `arr`: one pass over the frame with a binary counter. -/
 theorem exists_lenCode (arr : ℕ) : ∃ (code : Code A) (C : ℕ),
@@ -375,13 +397,24 @@ theorem exists_callPreCode (args arrArgs : List ℕ) : ∃ (code : Code A) (C : 
   exact exists_callPre_bound args arrArgs
 
 /-- After a call: extract the results from the callee's final frame `ofr`, discard it, move the
-caller frame back from `L`, and store the results. -/
+caller frame back from `L`, and store the results.
+
+Generalised (2026-11-27, hypothesis added) — the original statement was false: the caller frame
+is stored reversed on `L` and not delimited from the cells below it, so for arbitrary `ctx` two
+different pairs `(fr, ctx)` give the same `L` (e.g. `rets = arrRets = []`, `fr₁ = ⟨[0], []⟩`,
+`ctx = []` against `fr₂ = ⟨[], []⟩`, `ctx = [pos]`). The added hypothesis `ctx = [] ∨ ctx` starts
+with the `endF` of the next saved frame is what the simulation supplies: `sim_exec` starts with
+`ctx = []`, and `exists_callPreCode` extends `ctx` by `(encFrame fr).reverse`, which starts with
+`endF` (only the last cell of `encFrame` is an `endF`). It is the weakest hypothesis under which
+the delimiter is the next `endF` (`CtxOK`). `sim_exec` (`Sim.lean`) must carry it. -/
 theorem exists_callPostCode (rets arrRets : List ℕ) : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr ofr : Frame) (c : MCfg A),
+      (ctx = [] ∨ ctx.head? = some Sym.endF) →
       Rep A ((encFrame A fr).reverse ++ ctx) ofr c →
       Sp A code c (Rep A ctx (retFrame fr ofr rets arrRets))
         (C * (fr.size + ofr.size + 1)) (ctx.length + C * (fr.size + ofr.size + 1)) := by
-  sorry
+  obtain ⟨code, C, hb⟩ := exists_callPost_bound (A := A) rets arrRets
+  exact ⟨code, C, fun ctx fr ofr c hc h => hb ctx (CtxOK.of_or hc) fr ofr c h⟩
 
 /-! ### The AKS machine as a subroutine: one tape is two stacks -/
 
