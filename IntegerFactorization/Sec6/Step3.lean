@@ -1911,11 +1911,13 @@ theorem rhs_cons (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (x : ℕ ×
     (ts : List (ℕ × DescRel)) :
     Rhs σ ⟨A, B, x :: ts⟩ = Rhs σ ⟨A, B, [x]⟩ * Rhs σ ⟨A, B, ts⟩ := by
   unfold Rhs
-  rw [expC_cons A B x ts .one, expC_cons A B x ts .two, expG_cons A B x ts, zpowN_add hU.cd1, zpowN_add hU.cd2, zpowN_add hU.g1]
+  rw [expC_cons A B x ts .one, expC_cons A B x ts .two, expG_cons A B x ts, zpowN_add hU.cd1,
+    zpowN_add hU.cd2, zpowN_add hU.g1]
   have hp : ((primesB (P := P)).map fun p : ℕ =>
         zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, x :: ts⟩ p)).prod =
       ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, [x]⟩ p)).prod *
-      ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, ts⟩ p)).prod := by
+      ((primesB (P := P)).map fun p : ℕ =>
+        zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, ts⟩ p)).prod := by
     rw [← List.prod_map_mul]
     refine congrArg List.prod (List.map_congr_left fun p hp => ?_)
     rw [expU_cons, zpowN_add (hU.primes p hp)]
@@ -1932,7 +1934,8 @@ theorem rhs_nil (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) : Rhs σ ⟨
   unfold Rhs
   have hp : ∀ p ∈ (primesB (P := P)), zpowN ((p : ℤ) : ZMod P.N) 0 = 1 := fun p hp =>
     zpowN_zero (hU.primes p hp)
-  have hpr : ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, []⟩ p)).prod
+  have hpr : ((primesB (P := P)).map fun p : ℕ =>
+      zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, []⟩ p)).prod
       = 1 := by
     rw [List.prod_eq_one]
     intro x hx
