@@ -114,7 +114,7 @@ theorem sum_binGood_le (q : ℕ) (g : ℕ × ℕ) :
 
 open Classical in
 /-- Swap of sums for `cntR`: the valid `g` for which a good point of `R_{q₀}(g)` lies in `U`. -/
-theorem sum_good_le_cntR (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
+theorem sum_good_le_cntR (q : ℕ) (s : ℕ × ℕ) (U : Finset (ℤ × ℤ))
     (hU : ∀ g ∈ P.subBlock s, ¬ P.Eskew q g → ∀ w ∈ P.Rq0 g.1 g.2 q,
       (¬ ∃ f ∈ P.Sbad, (f : ℤ) ∣ w.1) → w ∈ U) :
     ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
@@ -259,7 +259,7 @@ theorem bins_diag_reduce : EvParams fun P => ∀ q s, P.LocalSetting q s →
       ∑ w ∈ P.Bstar q s, (P.cntR q s w : ℝ) + ∑ w ∈ P.Rd q s, (P.cntR q s w : ℝ) := by
   refine ⟨0, fun P _ _ q s hs => ?_⟩
   have hq : q.Prime := (Finset.mem_filter.1 (Finset.mem_filter.1 hs.2.1).1).2
-  refine (P.sum_good_le_cntR s (P.Bstar q s ∪ P.Rd q s) fun g hg hv w hw hf => ?_).trans ?_
+  refine (P.sum_good_le_cntR q s (P.Bstar q s ∪ P.Rd q s) fun g hg hv w hw hf => ?_).trans ?_
   · rcases P.mem_Bstar_or_Rd hq hv hw hf with h | h
     · exact Finset.mem_union_left _ h
     · exact Finset.mem_union_right _ h
