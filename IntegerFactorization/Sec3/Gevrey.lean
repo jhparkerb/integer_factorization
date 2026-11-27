@@ -59,13 +59,17 @@ theorem phi0_integral_ge : exp (-4) ≤ ∫ x, phi0 x := by
   sorry
 
 theorem phi0_contDiff : ContDiff ℝ ∞ phi0 := by
-  sorry
+  exact (expNegInvGlue.contDiff.comp (contDiff_const.add contDiff_id)).mul
+    (expNegInvGlue.contDiff.comp (contDiff_const.sub contDiff_id))
 
 theorem phi0_nonneg (x : ℝ) : 0 ≤ phi0 x := by
-  sorry
+  exact mul_nonneg (expNegInvGlue.nonneg _) (expNegInvGlue.nonneg _)
 
 theorem phi0_eq_zero (x : ℝ) (hx : x ∉ Ioo (-1 : ℝ) 1) : phi0 x = 0 := by
-  sorry
+  simp only [mem_Ioo, not_and_or, not_lt] at hx
+  rcases hx with hx | hx
+  · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 + x ≤ 0 by linarith)]
+  · simp [phi0, expNegInvGlue.zero_of_nonpos (show 1 - x ≤ 0 by linarith)]
 
 /-- `k`-fold integration by parts: if `φ` is smooth, vanishes off `(-1, 1)` and `|φ^{(k)}| ≤ M`,
 then `(2π|w|)^k ‖𝓕 φ w‖ ≤ 2M` (paper.txt:1045–1050). -/
@@ -83,7 +87,40 @@ theorem gevrey_opt (τ : ℝ) (hτ : 0 < τ) :
 
 /-- The normalized bump `φ = I₀⁻¹ ϕ₀` is a `GoodBump` (paper.txt:1025–1027, 1045–1052). -/
 theorem exists_goodBump : ∃ φ, GoodBump φ := by
-  sorry
+  set I0 := ∫ x, phi0 x with hI0
+  have hI0pos : 0 < I0 := lt_of_lt_of_le (exp_pos _) phi0_integral_ge
+  have hinv : I0⁻¹ ≤ exp 4 := by
+    have := inv_anti₀ (exp_pos _) phi0_integral_ge
+    rwa [Real.exp_neg, inv_inv] at this
+  have hc : ContDiff ℝ ∞ (fun x => phi0 x / I0) := phi0_contDiff.div_const _
+  have hs : ∀ x, x ∉ Ioo (-1 : ℝ) 1 → phi0 x / I0 = 0 := fun x hx => by
+    simp [phi0_eq_zero x hx]
+  have hder : ∀ k x, |iteratedDeriv k (fun x => phi0 x / I0) x| ≤
+      exp 4 * (20 ^ k * (k.factorial : ℝ) ^ 2) := by
+    intro k x
+    rw [show (fun x => phi0 x / I0) = fun x => I0⁻¹ * phi0 x by funext; ring,
+      iteratedDeriv_const_mul_field, abs_mul, abs_of_pos (inv_pos.2 hI0pos)]
+    exact mul_le_mul hinv (phi0_iteratedDeriv_le k x) (abs_nonneg _) (exp_pos _).le
+  refine ⟨fun x => phi0 x / I0, hc, fun x => div_nonneg (phi0_nonneg x) hI0pos.le, hs,
+    by rw [integral_div, ← hI0, div_self hI0pos.ne'], fun w => ?_⟩
+  by_cases hw : w = 0
+  · subst hw
+    have h := pow_mul_norm_fourier_le hc hs 0 (hder 0) 0
+    simp only [pow_zero, one_mul, Nat.factorial_zero, Nat.cast_one, one_pow, mul_one] at h
+    simp only [abs_zero, mul_zero, Real.sqrt_zero, zero_div, neg_zero, Real.exp_zero, mul_one]
+    have : exp 4 ≤ exp 6 := Real.exp_le_exp.2 (by norm_num)
+    linarith
+  · set τ := 2 * π * |w| with hτ
+    have hτpos : 0 < τ := by have := abs_pos.2 hw; positivity
+    obtain ⟨k, hk⟩ := gevrey_opt τ hτpos
+    have h := pow_mul_norm_fourier_le hc hs k (hder k) w
+    have hτk : 0 < τ ^ k := pow_pos hτpos k
+    have h46 : exp 4 * exp 2 = exp 6 := by rw [← Real.exp_add]; norm_num
+    refine le_of_mul_le_mul_left ?_ hτk
+    calc τ ^ k * ‖𝓕 (fun x => ((phi0 x / I0 : ℝ) : ℂ)) w‖
+        ≤ 2 * (exp 4 * (20 ^ k * (k.factorial : ℝ) ^ 2)) := h
+      _ ≤ 2 * (exp 4 * (exp 2 * exp (-sqrt τ / 10) * τ ^ k)) := by gcongr
+      _ = τ ^ k * (2 * exp 6 * exp (-sqrt τ / 10)) := by rw [← h46]; ring
 
 /-! ### The cutoffs `G_±` and `ψ_±` (paper.txt:1028–1040, PDF p. 15) -/
 
@@ -103,34 +140,62 @@ section
 variable {φ : ℝ → ℝ}
 
 theorem cdf_eq_zero (hφ : GoodBump φ) {x : ℝ} (hx : x ≤ -1) : cdf φ x = 0 := by
-  sorry
+  obtain ⟨-, -, hs, -, -⟩ := hφ
+  rw [cdf, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) ?_, intervalIntegral.integral_zero]
+  intro y hy
+  rw [uIcc_of_ge hx] at hy
+  exact hs y (fun h => by linarith [h.1, hy.2])
 
 theorem cdf_eq_one (hφ : GoodBump φ) {x : ℝ} (hx : 1 ≤ x) : cdf φ x = 1 := by
-  sorry
+  obtain ⟨hc, -, hs, hint, -⟩ := hφ
+  rw [cdf, intervalIntegral.integral_of_le (by linarith)]
+  refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy => ?_).trans hint
+  apply hs y
+  intro h; exact hy ⟨h.1, by linarith [h.2]⟩
 
 theorem cdf_mono (hφ : GoodBump φ) : Monotone (cdf φ) := by
-  sorry
+  obtain ⟨hc, hnn, -, -, -⟩ := hφ
+  intro x y hxy
+  have hi : ∀ a b : ℝ, IntervalIntegrable φ volume a b := fun a b => hc.continuous.intervalIntegrable a b
+  have := intervalIntegral.integral_interval_sub_left (hi (-1) y) (hi (-1) x)
+  have h0 : 0 ≤ ∫ t in x..y, φ t := intervalIntegral.integral_nonneg hxy (fun t _ => hnn t)
+  simp only [cdf]; linarith
 
 theorem cdf_mem_Icc (hφ : GoodBump φ) (x : ℝ) : cdf φ x ∈ Icc 0 1 := by
-  sorry
+  constructor
+  · rw [← cdf_eq_zero hφ (min_le_right x (-1))]; exact cdf_mono hφ (min_le_left _ _)
+  · rw [← cdf_eq_one hφ (le_max_right x 1)]; exact cdf_mono hφ (le_max_left _ _)
 
 theorem cdf_hasDerivAt (hφ : GoodBump φ) (x : ℝ) : HasDerivAt (cdf φ) (φ x) x := by
-  sorry
+  exact (hφ.1.continuous.integral_hasStrictDerivAt (-1) x).hasDerivAt
 
 theorem cdf_contDiff (hφ : GoodBump φ) : ContDiff ℝ ∞ (cdf φ) := by
-  sorry
+  have hd : deriv (cdf φ) = φ := funext fun x => (cdf_hasDerivAt hφ x).deriv
+  refine contDiff_infty_iff_deriv.2 ⟨fun x => (cdf_hasDerivAt hφ x).differentiableAt, ?_⟩
+  rw [hd]; exact hφ.1
 
 theorem Gfun_mem_Icc (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (v : ℝ) :
     Gfun φ σ a b v ∈ Icc 0 1 := by
-  sorry
+  have hq : (v - b) / σ ≤ (v - a) / σ := div_le_div_of_nonneg_right (by linarith) hσ.le
+  have h1 := cdf_mem_Icc hφ ((v - a) / σ)
+  have h2 := cdf_mem_Icc hφ ((v - b) / σ)
+  have h3 := cdf_mono hφ hq
+  simp only [Gfun, mem_Icc] at *
+  constructor <;> linarith
 
 theorem Gfun_eq_zero (hφ : GoodBump φ) {σ a b v : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
     (hv : v ∉ Ioo (a - σ) (b + σ)) : Gfun φ σ a b v = 0 := by
-  sorry
+  simp only [mem_Ioo, not_and_or, not_lt] at hv
+  rcases hv with hv | hv
+  · rw [Gfun, cdf_eq_zero hφ ((div_le_iff₀ hσ).2 (by linarith)),
+      cdf_eq_zero hφ ((div_le_iff₀ hσ).2 (by linarith)), sub_zero]
+  · rw [Gfun, cdf_eq_one hφ ((le_div_iff₀ hσ).2 (by linarith)),
+      cdf_eq_one hφ ((le_div_iff₀ hσ).2 (by linarith)), sub_self]
 
 theorem Gfun_eq_one (hφ : GoodBump φ) {σ a b v : ℝ} (hσ : 0 < σ)
     (hv : v ∈ Icc (a + σ) (b - σ)) : Gfun φ σ a b v = 1 := by
-  sorry
+  rw [Gfun, cdf_eq_one hφ ((le_div_iff₀ hσ).2 (by linarith [hv.1])),
+    cdf_eq_zero hφ ((div_le_iff₀ hσ).2 (by linarith [hv.2])), sub_zero]
 
 theorem psiFun_mem_Icc (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) (u : ℝ) :
     psiFun φ σ a b u ∈ Icc 0 1 :=
@@ -138,11 +203,13 @@ theorem psiFun_mem_Icc (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : 
 
 theorem psiFun_eq_zero (hφ : GoodBump φ) {σ a b u : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
     (hu : Real.log u ∉ Ioo (a - σ) (b + σ)) : psiFun φ σ a b u = 0 := by
-  sorry
+  apply Gfun_eq_zero hφ hσ (by linarith)
+  intro h; apply hu; constructor <;> linarith [h.1, h.2]
 
 theorem psiFun_eq_one (hφ : GoodBump φ) {σ a b u : ℝ} (hσ : 0 < σ)
     (hu : Real.log u ∈ Icc (a + σ) (b - σ)) : psiFun φ σ a b u = 1 := by
-  sorry
+  apply Gfun_eq_one hφ hσ
+  constructor <;> linarith [hu.1, hu.2]
 
 /-! ### Analytic properties of `ψ` (paper.txt:1036–1080, PDF pp. 15–16) -/
 
@@ -160,7 +227,13 @@ theorem psiFun_tv (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a + 2
 theorem mellin_psiFun (φ : ℝ → ℝ) (σ a b t : ℝ) :
     mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t) =
       𝓕 (fun v => (Gfun φ σ (-b) (-a) v : ℂ)) (t / (2 * π)) := by
-  sorry
+  have h1 : (Complex.I * t).re = 0 := by simp
+  have h2 : (Complex.I * t).im = t := by simp
+  have h3 : (fun u : ℝ => rexp (-(Complex.I * t).re * u) • ((psiFun φ σ a b (rexp (-u)) : ℝ) : ℂ))
+      = fun v => (Gfun φ σ (-b) (-a) v : ℂ) := by
+    funext u; rw [h1]; simp only [psiFun, Real.log_exp, neg_neg, neg_zero, zero_mul,
+      Real.exp_zero, one_smul]
+  rw [mellin_eq_fourier, h3, h2]
 
 /-- `|𝓕 G(w)| ≤ |I| |φ̂(σ w)|`: from `2πiw 𝓕G(w) = (e^{-2πiaw} - e^{-2πibw}) 𝓕φ(σw)`
 (paper.txt:1041–1044). -/
@@ -175,7 +248,10 @@ theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) {w : 
 
 theorem GoodBump.norm_fourier_le_one (hφ : GoodBump φ) (w : ℝ) :
     ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ 1 := by
-  sorry
+  obtain ⟨-, hnn, -, hint, -⟩ := hφ
+  calc ‖𝓕 (fun x => (φ x : ℂ)) w‖ ≤ ∫ x, ‖(φ x : ℂ)‖ := norm_fourier_le_integral_norm _ _
+    _ = ∫ x, φ x := by congr 1; funext x; simp [abs_of_nonneg (hnn x)]
+    _ = 1 := hint
 
 theorem continuous_mellin_psiFun (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) :
     Continuous (fun t : ℝ => mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)) := by
