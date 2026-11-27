@@ -20,8 +20,7 @@ consume. Three groups:
   (`phase_success`, `valid_descentTree`, `lemma_4_6_2`) to the capped program laws with an `o(1)`
   loss. Closure is preserved by `bind` (with additive error) and controls `prob`/`expect`.
 
-Only small sanity facts are proved here; the substance is stated with `sorry` and discharged when
-the bridge is built.
+All the facts below are proved.
 -/
 
 namespace IntegerFactorization.Dist
@@ -173,7 +172,8 @@ theorem close_expect {α : Type} {d d' : Dist α} {ε : ℝ} (h : Close d d' ε)
 /-- `Close` controls event probabilities. -/
 theorem close_prob {α : Type} {d d' : Dist α} {ε : ℝ} (hd : d.Valid) (hd' : d'.Valid)
     (h : Close d d' ε) (P : α → Prop) : |d.prob P - d'.prob P| ≤ ε := by
-  sorry
+  classical
+  exact h _ fun a => by split_ifs <;> norm_num
 
 /-- `Close` is preserved by `bind`, with errors adding: if `d` is `ε`-close to `d'` and each
 continuation `f a` is `δ`-close to `g a`, then `d >>= f` is `(ε + δ)`-close to `d' >>= g`. This is
@@ -182,7 +182,41 @@ theorem close_bind {α β : Type} {d d' : Dist α} {f g : α → Dist β} {ε δ
     (hd : d.Valid) (hd' : d'.Valid) (hfg : ∀ a, (f a).Valid ∧ (g a).Valid)
     (he : Close d d' ε) (hc : ∀ a, Close (f a) (g a) δ) :
     Close (d.bind f) (d'.bind g) (ε + δ) := by
-  sorry
+  intro ψ hψ
+  rw [Dist.expect_bind, Dist.expect_bind]
+  have hF : ∀ a, 0 ≤ (f a).expect ψ ∧ (f a).expect ψ ≤ 1 := fun a =>
+    ⟨Dist.expect_nonneg (hfg a).1.1 fun b _ => (hψ b).1,
+      Dist.expect_le_mass (hfg a).1 fun b _ => (hψ b).2⟩
+  have h1 := he (fun a => (f a).expect ψ) hF
+  have hm : ∀ c : ℝ, d'.expect (fun _ => c) = c := fun c => by
+    have h := Dist.expect_const_mul d' c (fun _ => (1 : ℝ))
+    have hm1 : d'.expect (fun _ => (1 : ℝ)) = 1 := hd'.2
+    simp only [mul_one] at h
+    rw [h, hm1, mul_one]
+  have hsub : d'.expect (fun a => (f a).expect ψ - (g a).expect ψ) =
+      d'.expect (fun a => (f a).expect ψ) - d'.expect (fun a => (g a).expect ψ) := by
+    have h : (fun a => (f a).expect ψ - (g a).expect ψ) =
+        fun a => (f a).expect ψ + (-1) * (g a).expect ψ := by
+      funext a; ring
+    rw [h, Dist.expect_add, Dist.expect_const_mul]
+    ring
+  have h2 : |d'.expect (fun a => (f a).expect ψ) - d'.expect (fun a => (g a).expect ψ)| ≤ δ := by
+    rw [← hsub, abs_le]
+    have hb : ∀ a, |(f a).expect ψ - (g a).expect ψ| ≤ δ := fun a => hc a ψ hψ
+    constructor
+    · have h := Dist.expect_mono hd'.1 (φ := fun _ => -δ)
+        (ψ := fun a => (f a).expect ψ - (g a).expect ψ) fun a _ => (abs_le.1 (hb a)).1
+      rw [hm] at h
+      exact h
+    · have h := Dist.expect_mono hd'.1 (ψ := fun _ => δ)
+        (φ := fun a => (f a).expect ψ - (g a).expect ψ) fun a _ => (abs_le.1 (hb a)).2
+      rw [hm] at h
+      exact h
+  calc |d.expect (fun a => (f a).expect ψ) - d'.expect (fun a => (g a).expect ψ)|
+      = |(d.expect (fun a => (f a).expect ψ) - d'.expect (fun a => (f a).expect ψ)) +
+        (d'.expect (fun a => (f a).expect ψ) - d'.expect (fun a => (g a).expect ψ))| := by
+        congr 1; ring
+    _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- A `0.36 ≤ exact` success, transported across a `Close ε` bound with `ε ≤ 0.02`, still clears
 `1/3`. The numeric cushion `0.36 − 0.333… > 0.02` is why `step_6_3_abstract` is stated at `0.36`
@@ -201,7 +235,9 @@ probability `≤ r^T` (the capped-loop failure mass). -/
 theorem reject_all_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (T : ℕ) (fail : ℕ → ℝ)
     (hfail : ∀ k, 0 ≤ fail k ∧ fail k ≤ r) :
     (∏ k ∈ Finset.range T, fail k) ≤ r ^ T := by
-  sorry
+  calc (∏ k ∈ Finset.range T, fail k) ≤ ∏ _k ∈ Finset.range T, r :=
+        Finset.prod_le_prod₀ (fun k _ => (hfail k).1) fun k _ => (hfail k).2
+    _ = r ^ T := by simp
 
 /-- With reject probability `≤ 1/2`, the capped-loop failure mass is `≤ (1/2)^T = 2^{-T}`. -/
 theorem reject_tail_half {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ 1 / 2) (T : ℕ) :
@@ -225,12 +261,33 @@ theorem capped_exact {α : Type} (base : Dist α) (hbase : base.Valid) (acc : α
     (cappedLoop base acc dflt T).expect ψ =
       (1 - (1 - s) ^ T) / s * base.expect (fun a => if acc a then ψ a else 0) +
         (1 - s) ^ T * ψ dflt := by
-  sorry
+  induction T with
+  | zero => simp [cappedLoop]
+  | succ T ih =>
+    have hbind : (cappedLoop base acc dflt (T + 1)).expect ψ = base.expect
+        (fun a => if acc a then ψ a else (cappedLoop base acc dflt T).expect ψ) := by
+      show (base.bind _).expect ψ = _
+      rw [Dist.expect_bind]
+      congr 1; funext a
+      split_ifs <;> simp
+    set c := (cappedLoop base acc dflt T).expect ψ with hc
+    have hsplit : (fun a => if acc a then ψ a else c) =
+        fun a => (if acc a then ψ a else 0) + c * (1 - if acc a then (1 : ℝ) else 0) := by
+      funext a; split_ifs <;> ring
+    have hs' : base.expect (fun a => if acc a then (1 : ℝ) else 0) = s := hs
+    rw [hbind, hsplit, Dist.expect_add, Dist.expect_const_mul, Dist.expect_one_sub hbase, hs', ih]
+    field_simp
+    ring
 
+open Classical in
 /-- The capped loop is a probability distribution. -/
 theorem valid_cappedLoop {α : Type} (base : Dist α) (hbase : base.Valid) (acc : α → Prop)
     (dflt : α) (T : ℕ) : (cappedLoop base acc dflt T).Valid := by
-  sorry
+  induction T with
+  | zero => exact Dist.valid_pure dflt
+  | succ T ih =>
+    exact Dist.valid_bind_all hbase fun a => Dist.valid_ite (fun _ => Dist.valid_pure a)
+      fun _ => ih
 
 /-! ### Wald-type expected-time sums -/
 
@@ -238,12 +295,22 @@ theorem valid_cappedLoop {α : Type} (base : Dist α) (hbase : base.Valid) (acc 
 number of trials each of cost proportional to its reaching probability). -/
 theorem wald_tsum {q : ℝ} (hq0 : 0 < q) (hq1 : q ≤ 1) (c : ℝ) :
     ∑' k : ℕ, (1 - q) ^ k * (q * c) = c := by
-  sorry
+  rw [tsum_mul_right, tsum_geometric_of_lt_one (by linarith) (by linarith),
+    show (1 : ℝ) - (1 - q) = q by ring]
+  have hq : q ≠ 0 := hq0.ne'
+  field_simp
 
 /-- Capped Wald: the cost of at most `T` i.i.d. trials, each reached with probability `(1-q)^k`,
 is `≤ c/q`. -/
 theorem wald_capped {q : ℝ} (hq0 : 0 < q) (hq1 : q ≤ 1) {c : ℝ} (hc : 0 ≤ c) (T : ℕ) :
     (∑ k ∈ Finset.range T, (1 - q) ^ k) * c ≤ c / q := by
-  sorry
+  have hne : (1 - q) ≠ 1 := by intro h; linarith
+  have hgeo : ∑ k ∈ Finset.range T, (1 - q) ^ k = (1 - (1 - q) ^ T) / q := by
+    rw [geom_sum_eq hne]
+    field_simp
+    ring
+  have hp : 0 ≤ (1 - q) ^ T := pow_nonneg (by linarith) T
+  rw [hgeo, div_mul_eq_mul_div, div_le_div_iff_of_pos_right hq0]
+  nlinarith only [hp, hc]
 
 end IntegerFactorization.Prob
