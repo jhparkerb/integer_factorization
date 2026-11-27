@@ -675,6 +675,39 @@ theorem pushList_sp (k : Stk A) :
       (by simp only [List.length_cons]; omega)
 
 
+/-- Pop the top of `k` into `buf 0`. -/
+theorem popBuf_sp (k : Stk A) (c : MCfg A) (x : Sym A) (rest : List (Sym A))
+    (hs : c.stk k = x :: rest) :
+    Sp A (.pop k fun r y => r.setBuf 0 y) c
+      (fun c₁ => c₁.stk = Function.update c.stk k rest ∧ c₁.reg = c.reg.setBuf 0 (some x) ∧
+        c₁.size + 1 = c.size) 1 c.size := by
+  have e : (c.stk k).tail = rest := by rw [hs]; rfl
+  have e2 : (c.stk k).head? = some x := by rw [hs]; rfl
+  have h1 := size_pop c (c.reg.setBuf 0 (c.stk k).head?) k x rest hs
+  refine (Sp.pop k (fun r y => r.setBuf 0 y) c).mono (fun c₁ hc₁ => ?_) le_rfl le_rfl
+  subst hc₁
+  simp only [e, e2] at h1 ⊢
+  exact ⟨trivial, trivial, h1⟩
+
+/-- Pop from an empty stack: the register gets `none`. -/
+theorem popBuf_nil_sp (k : Stk A) (c : MCfg A) (hs : c.stk k = []) :
+    Sp A (.pop k fun r y => r.setBuf 0 y) c
+      (fun c₁ => c₁.stk = c.stk ∧ c₁.reg = c.reg.setBuf 0 none ∧ c₁.size = c.size) 1 c.size := by
+  have e : (c.stk k).tail = [] := by rw [hs]; rfl
+  have e2 : (c.stk k).head? = none := by rw [hs]; rfl
+  have hstk : Function.update c.stk k (c.stk k).tail = c.stk := by
+    rw [e, ← hs]; exact Function.update_eq_self _ _
+  refine (Sp.pop k (fun r y => r.setBuf 0 y) c).mono (fun c₁ hc₁ => ?_) le_rfl le_rfl
+  subst hc₁
+  simp [e2, hstk]
+  rfl
+
+/-- Setting a flag does not move any stack. -/
+theorem setFlag_sp (f : Fin 8) (b : Bool) (c : MCfg A) :
+    Sp A (.op fun r => r.setFlag f b) c
+      (fun c' => c'.stk = c.stk ∧ c'.reg = c.reg.setFlag f b ∧ c'.size = c.size) 1 c.size :=
+  (Sp.op _ c).mono (fun c' h => by subst h; exact ⟨rfl, rfl, rfl⟩) le_rfl le_rfl
+
 /-! ### The invariant `RepE` -/
 
 theorem RepE.setE {ctx : List (Sym A)} {fr : Frame} {es : List ℤ} {c c' : MCfg A}

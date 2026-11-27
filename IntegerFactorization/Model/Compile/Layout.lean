@@ -1,5 +1,6 @@
 import IntegerFactorization.Model.Compile.Basic
 import IntegerFactorization.Model.Compile.SpKit
+import IntegerFactorization.Model.Compile.PassKit
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -134,7 +135,12 @@ theorem exists_flagCode : ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (v : ℤ) (c : MCfg A), RepE A ctx fr [v] c →
       Sp A code c (fun c' => Rep A ctx fr c' ∧ c'.reg.flag 0 = decide (v ≠ 0))
         (C * (bitlen v + 1)) c.size := by
-  sorry
+  refine ⟨popFlag, 18, fun ctx fr v c h => ?_⟩
+  have hE : c.stk .E = encInt A v := by
+    obtain ⟨_, _, h3, _⟩ := h
+    simpa using h3
+  refine (popFlag_sp c v hE).mono (fun c' ⟨h1, h2⟩ => ⟨h.setE h1 rfl, h2⟩) (by omega) le_rfl
+
 
 /-- `coin x`: read one coin and store it in scalar `x`. This is the only code that reads a
 coin, and it reads exactly one. -/
