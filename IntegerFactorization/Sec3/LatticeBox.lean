@@ -1203,8 +1203,10 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     rw [hs, show (1 : ℝ) = sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq1
   have hqs : (q : ℝ) = s ^ 2 := by rw [hs, Real.sq_sqrt hq0.le]
   have hs0 : 0 < s := by linarith
-  have hElo' : K * s / 2 - 1 ≤ P.Efun q := by rw [hK, hs]; exact hElo
   have hKs : 4 ≤ K * s := by nlinarith only [hK16, hs1]
+  have hElo' : K * s / 2 - 1 ≤ P.Efun q := by
+    have h8 : 8 * (K * s / 2 - 1) ≤ (P.Efun q : ℝ) := by rw [hK, hs]; exact hElo
+    linarith
   have hEK : K * s / 4 ≤ (P.Efun q : ℝ) := by linarith
   have hErpos : (0 : ℝ) < P.Efun q := by linarith
   have hS0 : (0 : ℝ) < P.Sskew := by linarith
