@@ -1,0 +1,294 @@
+import IntegerFactorization.Sec6.Descent
+
+/-!
+# Lemma 4.6(1), tree half: the instrumented descent (PDF pp. 38–39)
+
+Lemma 4.6(1) is a statement about **every execution** of `DescentTree(q₀)`: it visits at most
+`(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` nodes in total, and every integer `m` passed to `Factor`
+satisfies `2 ≤ m ≤ N^{1/10}`. It is deterministic — it holds on every outcome in the support,
+including the runs that end in `FAIL` or `SPLIT` — and is neither an expectation nor a statement
+about the node list of successful outputs only.
+
+The abstract descent `DescCtx.descentTree` (`Sec6/Descent.lean`) returns only the relations of a
+successful run and reads factorizations directly (`FactorPos` is not modelled), so the two
+quantities of the lemma are not functions of its outcome. This file adds them as a *trace*:
+`descentTreeT` is `descentTree` with every combinator replaced by its trace-carrying version
+(`DistT`, a writer over `Dist`) and two kinds of log entries,
+
+* `DTrace.node` — one node visited: the root step, and each `AlgNode` call that is entered;
+* `DTrace.fpos m` — one `FactorPos(m)`: by the paper's convention (PDF p. 38) this is a call
+  `Factor(m)` when `m ≥ 2` and nothing when `m = 1`, so only `m ≥ 2` is logged.
+
+The `FactorPos` calls are placed where Definition 4.5 makes them: at the root, `n_rat` and
+`n_alg` in every trial that reaches the range check, and `n′_alg` once after the accepting trial;
+at an algebraic node, `Δ′_t` for the ancestors `t` and then `C_ι`, `C_ι′` in every trial that
+reaches the corresponding range check. (For the `Δ′_t` the abstract trial checks all `t` at once,
+so the trace logs `Δ′_t` for every ancestor `t`; a sequential implementation that stops at the
+first failing `t` makes a subset of these calls.)
+
+Erasing the trace gives back `descentTree` (`descentTreeT_erase`), and the two halves of
+Lemma 4.6(1) are `Dist.All` statements over the atoms of `descentTreeT`.
+-/
+
+namespace IntegerFactorization
+
+open Real
+
+/-- The trace of one execution of the descent: the number of nodes visited and the arguments
+`m ≥ 2` passed to `Factor`, in order. -/
+structure DTrace where
+  nodes : ℕ
+  fargs : List ℕ
+
+namespace DTrace
+
+/-- The empty trace. -/
+def nil : DTrace := ⟨0, []⟩
+
+/-- Concatenation of traces. -/
+def app (s t : DTrace) : DTrace := ⟨s.nodes + t.nodes, s.fargs ++ t.fargs⟩
+
+/-- One node visited. -/
+def node : DTrace := ⟨1, []⟩
+
+/-- `FactorPos(m)`: a call `Factor(m)` if `m ≥ 2`, nothing otherwise (PDF p. 38). -/
+def fpos (m : ℤ) : DTrace := ⟨0, if 2 ≤ m then [m.toNat] else []⟩
+
+/-- `FactorPos` on a list of integers, in order. -/
+def fposList (l : List ℤ) : DTrace := l.foldr (fun m t => (fpos m).app t) nil
+
+end DTrace
+
+/-- Distributions of traced values (a writer monad over `Dist`). -/
+abbrev DistT (α : Type) := Dist (α × DTrace)
+
+namespace DistT
+
+variable {α β : Type}
+
+/-- Return with the empty trace. -/
+def ret (a : α) : DistT α := Dist.pure (a, DTrace.nil)
+
+/-- Prepend a log entry to every execution. -/
+def log (t : DTrace) (d : DistT α) : DistT α := Dist.map (fun x => (x.1, t.app x.2)) d
+
+/-- Sequencing, concatenating the traces. -/
+def bind (d : DistT α) (f : α → DistT β) : DistT β := Dist.bind d fun x => log x.2 (f x.1)
+
+/-- An untraced draw. -/
+def lift (d : Dist α) : DistT α := Dist.map (fun a => (a, DTrace.nil)) d
+
+/-- Forget the trace. -/
+def erase (d : DistT α) : Dist α := Dist.map Prod.fst d
+
+end DistT
+
+namespace DOut
+
+variable {α β : Type}
+
+/-- `DOut.bindD` with traces. -/
+def bindDT (d : DistT (DOut α)) (f : α → DistT (DOut β)) : DistT (DOut β) :=
+  DistT.bind d fun
+    | .fail => DistT.ret .fail
+    | .split g => DistT.ret (.split g)
+    | .ok a => f a
+
+/-- `DOut.seqList` with traces: later elements are not run (and leave no trace) after the first
+`FAIL` or `SPLIT`. -/
+def seqListT {γ : Type} (l : List γ) (f : γ → DistT (DOut (List β))) : DistT (DOut (List β)) :=
+  match l with
+  | [] => DistT.ret (.ok [])
+  | x :: xs => bindDT (f x) fun r => bindDT (seqListT xs f) fun rs => DistT.ret (.ok (r ++ rs))
+
+end DOut
+
+/-- `trialLoop` with traces: the trace is that of the trials actually run. -/
+def trialLoopT {α : Type} : ℕ → DistT (TrialStep α) → DistT (DOut α)
+  | 0, _ => DistT.ret .fail
+  | T + 1, tr => DistT.bind tr fun
+    | .skip => trialLoopT T tr
+    | .fail => DistT.ret .fail
+    | .split g => DistT.ret (.split g)
+    | .accept a => DistT.ret (.ok a)
+
+namespace DescCtx
+
+variable (X : DescCtx)
+
+/-- `childGate` with traces (the gate itself makes no `Factor` call). -/
+noncomputable def childGateT {β : Type} (p : ℕ) (w : ℤ × ℤ) (call : DistT (DOut β)) :
+    DistT (DOut β) :=
+  let g := Nat.gcd p X.C.N
+  if 1 < g ∧ g < X.C.N then DistT.ret (.split g)
+  else if g = X.C.N then DistT.ret .fail
+  else if (p : ℤ) ∣ w.2 then DistT.ret .fail
+  else call
+
+open Classical in
+/-- `nodeTrial` with traces: `FactorPos(Δ′_t)` for the ancestors, then `FactorPos(C_ι)`,
+`FactorPos(C_ι′)` once their range check has passed. -/
+noncomputable def nodeTrialT (ι : Side) (j q rq : ℕ) (H : List HEntry) :
+    DistT (TrialStep (ℤ × ℤ)) :=
+  let P := X.C.P
+  let box := P.latBox q rq
+  if ¬ box.Nonempty then DistT.ret .fail else
+  DistT.bind (DistT.lift (Dist.uniform box)) fun w =>
+    if Int.gcd w.1 w.2 ≠ 1 then DistT.ret .skip else
+    let g := Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) P.N
+    if 1 < g ∧ g < P.N then DistT.ret (.split g) else
+    if g = P.N then DistT.ret .skip else
+    let D := ancData q rq H
+    DistT.log (DTrace.fposList ((List.finRange D.r).map fun t => (D.Δ' t w : ℤ))) <|
+    if ¬ ((∀ t, 1 ≤ D.Δ t w ∧ D.Δ t w ≤ P.sqrtHalf) ∧ w ∈ P.Aalg X.C.g₀ X.C.g₁ D) then
+      DistT.ret .skip else
+    if ¬ (q : ℤ) ∣ X.fs ι w then DistT.ret .skip else
+    let Cι := X.fs ι w / q
+    let Cι' := X.fs ι.other w
+    if ¬ (1 ≤ Cι ∧ Cι ≤ P.sqrtHalf ∧ 1 ≤ Cι' ∧ Cι' ≤ P.sqrtHalf) then DistT.ret .skip else
+    DistT.log ((DTrace.fpos Cι).app (DTrace.fpos Cι')) <|
+    let t := X.tunedNode j q w
+    if t.1.2 < 2 ^ 100 ∨ t.2.2 < 2 ^ 100 then DistT.ret .skip else
+    let pacc : ℝ := (wt t.1.2 t.1.1 Cι : ℝ) * (wt t.2.2 t.2.1 Cι' : ℝ)
+    DistT.lift (Dist.map (fun b => if b then .accept w else .skip) (coin pacc))
+
+open Classical in
+/-- `algNode` with traces: one `node` entry per call that is entered. -/
+noncomputable def algNodeT :
+    ℕ → Side → ℕ → ℕ → List HEntry → ℤ → DistT (DOut (List NodeRec))
+  | 0, _, _, _, _, _ => DistT.ret .fail
+  | fuel + 1, ι, q, rq, H, σ =>
+    DistT.log DTrace.node <|
+    let P := X.C.P
+    let g := Nat.gcd q P.N
+    if 1 < g ∧ g < P.N then DistT.ret (.split g) else
+    if g = P.N then DistT.ret .fail else
+    if ¬ X.nodeChecks ι q rq H then DistT.ret .fail else
+    let j := P.bucket q
+    DOut.bindDT (trialLoopT (P.Ttry q 2) (X.nodeTrialT ι j q rq H)) fun w =>
+      let me : NodeRec := ⟨ι, w, σ⟩
+      if j + 3 ≤ P.J then
+        let kids : List (Side × ℕ) :=
+          ((childPrimes (X.Cside ι q w ι) P.B (P.ycap j) (X.cds ι)).map fun p => (ι, p)) ++
+          ((childPrimes (X.Cside ι q w ι.other) P.B (P.ycap j) (X.cds ι.other)).map
+            fun p => (ι.other, p))
+        DOut.bindDT (DOut.seqListT kids fun k =>
+            X.childGateT k.2 w (algNodeT fuel k.1 k.2 (childRes k.2 w)
+              (H ++ [(w, X.fs .one w, X.fs .two w)]) (if k.1 = ι then -σ else σ)))
+          fun rs => DistT.ret (.ok (me :: rs))
+      else DistT.ret (.ok [me])
+
+open Classical in
+/-- `rootTrial` with traces: `FactorPos(n_rat)`, `FactorPos(n_alg)` once the range check has
+passed. -/
+noncomputable def rootTrialT (q₀ : ℕ) : DistT (TrialStep ((ℤ × ℤ) × ℤ)) :=
+  let P := X.C.P
+  let box := P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
+  if ¬ box.Nonempty then DistT.ret .fail else
+  DistT.bind (DistT.lift (Dist.uniform box)) fun w =>
+    if Int.gcd w.1 w.2 ≠ 1 then DistT.ret .skip else
+    let g := Int.gcd (w.1 * X.C.g₁ - w.2 * X.C.g₀) P.N
+    if 1 < g ∧ g < P.N then DistT.ret (.split g) else
+    if g = P.N then DistT.ret .skip else
+    let nrat := (w.1 * X.C.g₁ - w.2 * X.C.g₀) / q₀
+    let nalg := X.fs .one w
+    let nalg' := X.fs .two w
+    if ¬ (1 ≤ nrat ∧ nrat ≤ P.sqrtHalf ∧ 1 ≤ nalg ∧ nalg ≤ P.sqrtHalf ∧ 1 ≤ nalg' ∧
+      nalg' ≤ P.sqrtHalf) then DistT.ret .skip else
+    DistT.log ((DTrace.fpos nrat).app (DTrace.fpos nalg)) <|
+    let tr := P.tuned (nrat : ℚ) P.J
+    let ta := X.C.tuned0 w
+    if tr.2 < 2 ^ 100 ∨ ta.2 < 2 ^ 100 then DistT.ret .skip else
+    if ¬ (0 < wt tr.2 tr.1 nrat ∧ ∀ p ∈ dyadicPrimes tr.2, nrat.toNat.factorization p ≤ 1) then
+      DistT.ret .skip else
+    DistT.lift
+      (Dist.map (fun b => if b then .accept (w, nrat) else .skip) (coin (wt ta.2 ta.1 nalg : ℝ)))
+
+open Classical in
+/-- **`DescentTree(q₀)` with its execution trace** (Definition 4.5(1)): the root counts as one
+node; `FactorPos(n′_alg)` is run once after the accepting trial. -/
+noncomputable def descentTreeT (q₀ : ℕ) : DistT (DOut DescRel) :=
+  DistT.log DTrace.node <|
+  let P := X.C.P
+  if ¬ P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then DistT.ret .fail else
+  DOut.bindDT (trialLoopT (P.Ttry q₀ 2.75) (X.rootTrialT q₀)) fun x =>
+    let w := x.1
+    let nalg := X.fs .one w
+    DistT.log (DTrace.fpos (X.fs .two w)) <|
+    let kids := childPrimes nalg P.B (P.Y 2) (X.cds .one)
+    DOut.bindDT (DOut.seqListT kids fun p =>
+        X.childGateT p w (X.algNodeT P.J .one p (childRes p w) [(w, nalg, X.fs .two w)] 1))
+      fun rs => DistT.ret (.ok ⟨w, x.2, rs⟩)
+
+/-- **Erasure.** Forgetting the trace of `descentTreeT` gives the law of `descentTree`: every
+expectation (hence every probability) agrees. (The two definitions have the same shape, the
+traced one only decorating atoms; the proof is a structural induction with the erasure lemmas
+`erase (ret a) = pure a`, `erase (log t d) = erase d`, `erase (bind d f) = (erase d).bind …`.) -/
+theorem descentTreeT_erase (q₀ : ℕ) (φ : DOut DescRel → ℝ) :
+    (X.descentTreeT q₀).erase.expect φ = (X.descentTree q₀).expect φ := by
+  sorry
+
+end DescCtx
+
+/-- The node bound of Lemma 4.6(1): `(log₂ N)^{⌈J/2⌉+1}`. -/
+noncomputable def Params.descentNodes (P : Params) : ℝ := logb 2 P.N ^ ((P.J + 1) / 2 + 1)
+
+/-- **L4.6(1), tree-size half** (PDF p. 39; deterministic, per execution). For large `N`, on
+**every** execution of `DescentTree(q₀)` — every atom of the traced law, whether it ends in
+success, `FAIL` or `SPLIT` — the number of nodes visited is at most `(log₂ N)^{⌈J/2⌉+1}`.
+
+Paper proof: root children lie in buckets `≥ 2` and children of `q ∈ I_j` in buckets `≥ j + 2`
+(empty for `j ≥ J − 2`), so the depth is `≤ ⌈J/2⌉`; a node has at most `ω(C_ι) + ω(C_ι′) ≤ log₂ N`
+children since `C_ι C_ι′ ≤ N`; hence at most `∑_{r ≤ ⌈J/2⌉} (log₂ N)^r ≤ (log₂ N)^{⌈J/2⌉+1}`
+nodes.
+
+Stated for every root prime `q₀ ∈ P₀(g₀, g₁)` (`rootPrimes`): the paper's proof uses only
+`q₀ ≤ Q₀` (the number), not rational goodness, and Definition 6.1 calls `DescentTree` on every
+`q₀ ∈ A_m ∪ B_m ⊆ P₀(g₀, g₁)` (`Phase.trialLaw`). The good-root-prime case is
+`descentTree_nodeCount_bound_good`. -/
+theorem descentTree_nodeCount_bound : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
+      ((DescCtx.mk C c₁ c₂).descentTreeT q₀).All fun x => (x.2.nodes : ℝ) ≤ P.descentNodes := by
+  sorry
+
+/-- The numeric half of the node bound: `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` for large `N`
+(`⌈J/2⌉ + 1 ≤ 0.65 ln ln N`, PDF p. 39). -/
+theorem descentNodes_le_exp : EvParams fun P => P.descentNodes ≤ exp (P.llN ^ 2) := by
+  sorry
+
+/-- **L4.6(1), cofactor half** (PDF p. 39; deterministic, per execution). For large `N`, on
+every execution of `DescentTree(q₀)`, every integer `m` passed to `Factor` satisfies
+`2 ≤ m ≤ N^{1/10}`.
+
+Paper proof: every evaluated integer obeys `1 ≤ f_ι(a) ≤ 2 M E_{Q₀}^d = N^{1/12+o(1)}`,
+`1 ≤ n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ L_N(2/3, 3)` and `1 ≤ Δ_t ≤ E_{Q₀}² ≤ L_N(2/3, 0.35)`, all
+`≤ N^{1/10}`; `m ≥ 2` is the convention of `FactorPos`. The bounds use `(g₀, g₁) ∈ [G, 2G]²`
+(`C.Hyp`), the coefficient box (`c̃ ∈ L̃_N ∩ B̃`) and `q₀ ≤ Q₀`. -/
+theorem descentTree_cofactor_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
+      ((DescCtx.mk C c₁ c₂).descentTreeT q₀).All fun x =>
+        ∀ m ∈ x.2.fargs, 2 ≤ m ∧ (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10) := by
+  sorry
+
+/-- The tree-size half for good root primes `q₀ ∈ Q₀(g₀, g₁) ⊆ P₀(g₀, g₁)`, with the bound
+`exp((ln ln N)²)` (the form consumed by the cost half `lemma_4_6_1`). -/
+theorem descentTree_nodeCount_bound_good : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
+      ((DescCtx.mk C c₁ c₂).descentTreeT q₀).All fun x =>
+        (x.2.nodes : ℝ) ≤ exp (P.llN ^ 2) := by
+  classical
+  refine (descentTree_nodeCount_bound.and descentNodes_le_exp).mono fun P _ ⟨h1, h2⟩ => ?_
+  intro C hC hH c₁ hc₁ c₂ hc₂ q₀ hq x hx
+  exact (h1 C hC hH c₁ hc₁ c₂ hc₂ q₀ (Finset.mem_of_mem_filter _ hq) x hx).trans h2
+
+/-- The cofactor half for good root primes. -/
+theorem descentTree_cofactor_le_good : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
+      ((DescCtx.mk C c₁ c₂).descentTreeT q₀).All fun x =>
+        ∀ m ∈ x.2.fargs, 2 ≤ m ∧ (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10) := by
+  classical
+  refine descentTree_cofactor_le.mono fun P _ h => ?_
+  intro C hC hH c₁ hc₁ c₂ hc₂ q₀ hq
+  exact h C hC hH c₁ hc₁ c₂ hc₂ q₀ (Finset.mem_of_mem_filter _ hq)
+
+end IntegerFactorization

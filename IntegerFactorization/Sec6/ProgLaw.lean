@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Sec6.Phase
+import IntegerFactorization.Sec6.DescentTrace
 import IntegerFactorization.Model.ProbHoare
 import IntegerFactorization.Model.Linking
 
@@ -163,70 +164,94 @@ def encodeDOut : DOut DescRel → List ℤ
   | .split g => [1, (g : ℤ)]
   | .ok r => 2 :: encodeDescRel r
 
-/-! ### Lemma 4.6(1), tree half: a node-count functional on the descent tree (Dist layer)
+/-! ### Lemma 4.6(1), tree half
 
-The deterministic size half of Lemma 4.6(1): the *expected number of nodes* visited by
-`DescentTree(q₀)` is at most `exp((ln ln N)²) · L_N(1/3, 2.06)` when `q₀ ∈ Q₀(g₀,g₁)`. This is the
-coefficient `descentNodeBound` (above) seen as a functional of the Dist-layer tree, independent of
-the program; `lemma_4_6_1_split` multiplies it by the per-`Factor`-call program cost. The companion
-cofactor bound (every split/recursion target is `≤ N^{1/10}`) is stated on the Dist layer as
-`descentTree_cofactor_le`. -/
+Moved to `Sec6/DescentTrace.lean` (round 3a): `descentTree_nodeCount_bound` and
+`descentTree_cofactor_le` are now per-execution (`Dist.All`) statements about the traced descent
+`DescCtx.descentTreeT`, as in the paper. The round-2 versions here were an expectation of the node
+count of successful outputs, and a bound on `SPLIT` values (which are divisors of `N` and need not
+be `≤ N^{1/10}`); both are deleted. `lemma_4_6_1_split` multiplies the node bound by the number of
+trials per node and the per-call cost. -/
 
-/-- The node count of a descent outcome: `0` on FAIL/SPLIT, `#nodes + 1` (root + algebraic nodes)
-on success. -/
-def descRelNodeCount : DOut DescRel → ℕ
-  | .ok r => r.nodes.length + 1
-  | _ => 0
+/-! ### Per-procedure `LawSpec` statements
 
-/-- **L4.6(1), tree-size half (Dist layer).** The expected node count of `DescentTree(q₀)` is at
-most the deterministic coefficient `descentNodeBound` (`= exp((ln ln N)²) · L_N(1/3, 2.06)`), for a
-good root prime `q₀ ∈ Q₀(g₀,g₁)`. Deterministic: no program, no `LawSpec` — this is the tree-size
-input that `lemma_4_6_1_split` consumes. -/
-theorem descentTree_nodeCount_bound (X : DescCtx) (q₀ : ℕ) (hP : X.C.P.Spec)
-    (hL : LargeN X.C.P.N) (hq : q₀ ∈ X.C.P.goodRootPrimes X.C.g₀ X.C.g₁) :
-    (X.descentTree q₀).expect (fun o => (descRelNodeCount o : ℝ)) ≤ descentNodeBound X.C.P := by
-  sorry
+Each §6 procedure is tied to its `Dist`-layer object. The program draws are capped and its
+Bernoulli coins are built from fair coins with a cap, so the program laws are not equal to the
+abstract laws: `DescentTree` is `Prob.Close` to `DescCtx.descentTree`, and the outer phase loses at
+most `0.02` of the success probability of `Phase.outerPhase`. -/
 
-/-- **L4.6(1), cofactor half (Dist layer).** On every successful outcome of `DescentTree(q₀)`, each
-split value `g` is a proper cofactor bounded by `N^{1/10}` — the integers on which the descent calls
-`Factor` recursively are `≤ N^{1/10}`. -/
-theorem descentTree_cofactor_le (X : DescCtx) (q₀ : ℕ) (hP : X.C.P.Spec)
-    (hL : LargeN X.C.P.N) (hq : q₀ ∈ X.C.P.goodRootPrimes X.C.g₀ X.C.g₁) :
-    (X.descentTree q₀).All fun o => ∀ g, o = .split g →
-      (g : ℝ) ≤ (X.C.P.N : ℝ) ^ ((1 : ℝ) / 10) := by
-  sorry
+/-- The timeout budget of one `DescentTree` call: `exp(−(ln N)²)`. Each capped elementary draw
+times out with probability `≤ 2^{−10(ln N)²}` and a call makes at most
+`exp((ln ln N)²) · L_N(1/3, 2.06) · (ln N)^{O(1)}` draws. -/
+noncomputable def descentCapLoss (N : ℕ) : ℝ := exp (-(log N) ^ 2)
 
-/-! ### Per-procedure `LawSpec` statements (Task 4)
-
-Each §6 procedure's program law is the image of its Dist-layer object under the output encoding.
-`descentP_lawSpec` connects `DescentTree` to `DescCtx.descentTree`; the phase/singleSplit/factor
-laws are stated against `Phase.outerPhase`, the i.i.d. phase loop, and the worklist (see the design
-note §5). All are skeletons (`factorProgram` is still `sorry`). -/
+/-- The start frame of the `DescentTree` entry point: the input word in array `0`. -/
+def descentFrame (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) : Frame :=
+  ⟨[], [FactorProgram.descentInput C q₀ c₁ c₂]⟩
 
 open Model in
-/-- **`DescentTree` program law.** Running `DescentTree(q₀)` from the descent input in array 0
-realizes the image of the Dist-layer `DescCtx.descentTree q₀` under `encodeDOut`, for some expected
-time `T` and worst-case space `S`. The success/not-FAIL fact (`lemma_4_6_2`) and the node count
-(`descentTree_nodeCount_bound`) are then read off through this law and the bridge connectors. -/
-theorem descentP_lawSpec (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) :
-    ∃ T S : ℝ≥0∞,
-      LawSpec (factorProgram pp).descentP.procs
-        ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
-        ⟨[], [FactorProgram.descentInput C q₀ c₁ c₂]⟩ (fun o => o.fr.getAr 0)
-        (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut) T S := by
+/-- **`DescentTree` program law.** For large `N`, on every descent input the phase can produce
+(`C.Hyp`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, `q₀ ∈ P₀(g₀, g₁)`), running `DescentTree(q₀)` realizes a law `d` on
+the output word that is within `descentCapLoss N` (total variation, `Prob.Close`) of the image of
+the abstract `DescCtx.descentTree q₀` under `encodeDOut`. (Round 2 claimed equality of the laws
+for all inputs, which the capped draws rule out.) -/
+theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+      ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
+        ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞),
+          LawSpec (factorProgram pp).descentP.procs
+            ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
+            (descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0) d T S ∧
+          Prob.Close d (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut)
+            (descentCapLoss P.N) := by
   sorry
 
 open Model in
-/-- **Outer-phase program law.** The program phase's proper-divisor output law is `Prob.Close`
-(within the `o(1)` capping/discretization loss `ε`) to the abstract `Phase.outerPhase` law whose
-success is `≥ 0.36` (`step_6_3_abstract`); `step_6_3_abstract_survives` then yields `> 1/3`. Stated
-as the existence of the abstract law `dAbs` and the closeness bound. -/
-theorem phaseP_close (pp : ParamProgs) (N : ℕ) :
-    ∃ (dProg dAbs : Dist (List ℤ)) (ε : ℝ), ε ≤ 0.02 ∧ Prob.Close dProg dAbs ε ∧
-      ∃ T S : ℝ≥0∞,
+/-- **Outer-phase program law, tied to `Phase.outerPhase`.** For large `N` as in `step_6_3`, there
+is a sampler law `palg` satisfying Lemma 4.2(2) (`PolyCtx.SamplerLaw`) such that one program phase
+from `⟨[N], []⟩` realizes a law `d` on its output word with
+* every output either `[]` (restart) or `[g]` with `g` a proper divisor of `N` (zero error), and
+* `Pr_d[proper divisor] ≥ (Phase.outerPhase P palg).success − 0.02`.
+With `step_6_3_abstract` at `0.36` this gives `step_6_3`. Replaces round 2's `phaseP_close`, which
+asserted closeness to an unspecified law and therefore said nothing. -/
+theorem phaseP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    ∃ N₁ : ℕ, ∀ N : ℕ, N₁ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
+      (∀ p, p.Prime → p ∣ N → (pp.toParams N).B < p) →
+      ∀ [NeZero (pp.toParams N).N],
+      ∃ (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
+        (d : Dist (List ℤ)) (T S : ℝ≥0∞),
+        (∀ C : PolyCtx, C.P = pp.toParams N → C.Hyp → C.SamplerLaw (palg C)) ∧
         LawSpec (factorProgram pp).phaseP.procs
           ((factorProgram pp).phaseP.procs.getD (factorProgram pp).phaseP.main .skip)
-          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) dProg T S := by
+          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
+        (d.All fun o => o = [] ∨ ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g) ∧
+        (outerPhase (pp.toParams N) palg hpalg).success - 0.02 ≤
+          d.prob fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g := by
+  sorry
+
+open Model in
+/-- **`SingleSplit` program law.** On every odd composite `N > N_alg`, `SingleSplit(N)` halts on
+every coin sequence (finite worst-case space) and every output is `[g]` with `g` a proper divisor
+(zero error: phase cap `⌈3 ln N⌉`, then trial division; D9a). -/
+theorem singleSplitP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    ∀ N : ℕ, Nalg < N → Odd N → ¬ N.Prime →
+      ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧
+        LawSpec (factorProgram pp).singleSplitP.procs
+          ((factorProgram pp).singleSplitP.procs.getD (factorProgram pp).singleSplitP.main .skip)
+          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
+        d.All fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g := by
+  sorry
+
+open Model in
+/-- **`Factor` program law.** On every `N ≥ 2`, `Factor(N)` halts on every coin sequence and
+every output encodes the factorization of `N` (zero error); `step_6_1` in law form. -/
+theorem factorP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    ∀ N : ℕ, 2 ≤ N →
+      ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧
+        LawSpec (factorProgram pp).factorP.procs
+          ((factorProgram pp).factorP.procs.getD (factorProgram pp).factorP.main .skip)
+          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
+        d.All fun o => encodeOut o = encodeFactorization N := by
   sorry
 
 end IntegerFactorization

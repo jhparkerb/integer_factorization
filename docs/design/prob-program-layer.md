@@ -305,3 +305,117 @@ the shared lemma (`rw [coinShift_eq_select]; exact coinMeasure_map_select …`).
 
 No existing **proved** theorem's statement was weakened; the `DescIn` swap only shrinks the
 `descTime`/`descSpace` suprema the recurrences bound from above.
+
+---
+
+## Round 3a (2026-11-27)
+
+### R3a.1 `while` rules (Model/ProbHoare.lean, Model/Prob.lean)
+
+Round 2's `lawSpec_while_counted` / `lawSpec_while_wald` were false (no hypothesis tied the guard
+to `acc`/`cap`; with `c = const 0` the loop does nothing). Deleted and replaced.
+
+New `Dist` combinators (Prob.lean, all proved): `map_pure`, `map_bind`, `map_map`, `supp_map`,
+`valid_of_valid_map`, `all_iff_supp`; `lexpect` (the `ℝ≥0∞` expectation) with `lexpect_add`,
+`lexpect_ofReal_mul`, `lexpect_const`, `lexpect_mono`, `lexpect_le_of_le`,
+`lexpect_add_indicator`; and the loop law
+
+```
+Dist.iter step cont : ℕ → α → Dist α
+  | 0, a => pure a
+  | n+1, a => if cont a then (step a).bind (iter step cont n) else pure a
+```
+
+Rules (ProbHoare.lean). State type `σ`, `repr : σ → Frame`, guard `cont a := evalE (repr a) c ≠ 0`:
+
+```
+lawSpec_while (repr step I V Tb)
+  (hstop : ∀ a, I 0 a → evalE (repr a) c = 0)
+  (hbody : ∀ k a, I (k+1) a → evalE (repr a) c ≠ 0 →
+     LawSpec procs body (repr a) (·.fr) ((step a).map repr) (Tb a) S ∧ (step a).All (I k))
+  (hcost : ∀ k a, I k a → ↑((repr a).size + 1 + costE (repr a) c) ≤ Tc ∧ ↑(repr a).size ≤ S)
+  (hV0 : ∀ k a, I k a → evalE (repr a) c = 0 → Tc ≤ V k a)
+  (hV  : ∀ k a, I (k+1) a → evalE (repr a) c ≠ 0 → Tc + Tb a + (step a).lexpect (V k) ≤ V (k+1) a) :
+  ∀ k a, I k a → LawSpec procs (.while c body) (repr a) (·.fr)
+     ((Dist.iter step cont k a).map repr) (V k a) S
+```
+
+* `lawSpec_while_capped`: uniform `Tb`, time `k·(Tc+Tb)+Tc` (the `spec_while` bound).
+* `lawSpec_while_wald`: extra hypothesis `(step a).prob cont ≤ 1 − q`; time `Tc + (Tc+Tb)/q`,
+  independent of `k`.
+
+All three are **proved**, from three sorried primitives: `lawSpec_seq_tight` (time
+`Ts + d.lexpect Tt`; the round-2 `lawSpec_seq` is now derived from it), `lawSpec_while_step`
+(one unfolding with true guard) and `lawSpec_of_spec`. Also added: `execRun_eq_of_exec` (proved),
+`LawSpec.mono`, `LawSpec.map` (proved), `lawSpec_det` (proved from `lawSpec_of_spec`),
+`lawSpec_while_exit` (proved from it), `lawSpec_coin_fr` (frame form of the coin rule, sorry; the
+round-2 `lawSpec_coin` projects to a `Bool` and cannot feed `seq`).
+
+Truth note on `lawSpec_seq_tight`: restricting `ht` to `d.Supp` is enough for the worst-case
+space clause because a halting run reads finitely many coins, so every outcome that occurs has
+positive probability.
+
+Toy (`Model.Toy`, proved): `while n ≠ 0 do { b ← coin; if b then n := 0 else n := n−1 }`.
+`Toy.lawSpec_loop` (time `cap·((2W+6)+(5W+22))+(2W+6)`, space `W+4`, `W = Nat.size cap`),
+`Toy.lawSpec_loop_wald` (time `(2W+6) + ((2W+6)+(5W+22))/(1/2)`), and `Toy.law_fail_prob`
+(`Pr[no heads] = 2^{-cap}`).
+
+### R3a.2 Coin reindexing (Model/Compile/Resample.lean)
+
+`coinMeasure_map_select` is the single reindexing primitive (sorry). Derived and proved:
+`aemeasurable_select`, `coinMeasure_select_prefix`, `lintegral_select` (statements unchanged), and
+`measurable_of_prefix`. The prefix form needs one base fact about `coinMeasure` itself,
+`coinMeasure_prefix` (cylinder measure `(1/2)^n`, sorry; not a reindexing fact). Note: in this
+Mathlib `Measure.map` of a non-a.e.-measurable map is a Dirac mass, so `aemeasurable_select` is
+derived by showing `coinMeasure` is not a Dirac mass.
+
+### R3a.3 Lemma 4.6(1), tree half (new Sec6/DescentTrace.lean)
+
+`DescCtx.descentTree` does not record nodes of failed runs or `Factor` arguments, so the paper's
+per-execution statement cannot be said about it. `descentTreeT : Dist (DOut DescRel × DTrace)` is
+the same definition over a writer (`DistT`), logging `DTrace.node` (root, each entered `AlgNode`)
+and `DTrace.fpos m` (each `FactorPos(m)`, `m ≥ 2`). Statements (sorry):
+
+* `descentTreeT_erase`: erasing the trace gives the expectations of `descentTree`.
+* `descentTree_nodeCount_bound`: `EvParams`, `C.Hyp`, `c̃ ∈ LNBt`, `q₀ ∈ P.rootPrimes`:
+  `(descentTreeT q₀).All fun x => x.2.nodes ≤ (log₂ N)^((J+1)/2+1)`.
+* `descentNodes_le_exp`: that bound is `≤ exp((ln ln N)²)`.
+* `descentTree_cofactor_le`: `.All fun x => ∀ m ∈ x.2.fargs, 2 ≤ m ∧ m ≤ N^{1/10}`.
+* `_good` corollaries for `goodRootPrimes` (proved).
+
+The round-2 versions (an expectation over successful outputs; a bound on `SPLIT` values, which
+are divisors of `N` and can exceed `N^{1/10}`) are deleted.
+
+**Finding.** The paper's proof uses `q₀ ≤ Q₀` (the number), i.e. `q₀ ∈ P₀(g₀,g₁) = rootPrimes`,
+not `Q₀(g₀,g₁) = goodRootPrimes`. `Phase.trialLaw` calls the descent on `A ∪ B ⊆ rootPrimes`. So
+`DescIn` restricted to `goodRootPrimes` (round 2) does not cover the calls the phase makes, and
+`step_6_4_phase` / `step_6_2_phase` (bounded by `descTime`/`descSpace`) are not provable with it.
+Recommended: `rootPrimes` in `DescIn` and `lemma_4_6_1`. Not changed here (owner decision).
+
+### R3a.4 `lemma_4_6_1`
+
+Hypothesis `q₀ ∈ P.goodRootPrimes C.g₀ C.g₁` added (Machine.lean); `step_6_4_rec`, `step_6_2_rec`
+pass `hq₀` from `DescIn` (Budget.lean).
+
+### R3a.5 Program laws (Sec6/ProgLaw.lean)
+
+* `descentP_lawSpec`: restated. `EvParams`, inputs with `C.Hyp`, `c̃ ∈ LNBt`, `q₀ ∈ rootPrimes`;
+  the program law is `Prob.Close` within `descentCapLoss N = exp(−(ln N)²)` of
+  `(descentTree q₀).map encodeDOut` (round 2 claimed equality for all inputs).
+* `phaseP_lawSpec` replaces `phaseP_close`: there is a sampler law `palg` with `SamplerLaw` such
+  that the phase output is `[]` or a proper divisor, and
+  `(outerPhase P palg).success − 0.02 ≤ Pr[proper divisor]`.
+* `singleSplitP_lawSpec`, `factorP_lawSpec`: halting everywhere (`S < ⊤`) and zero error.
+
+**Not delivered:** the `factorProgram` `Stmt` skeleton (procedure table, register maps, the five
+procedures). `factorProgram` is still `sorry`.
+
+### R3a.6 Other
+
+* Linking.lean: `exec_shiftCalls`, `spec_shiftCalls`, `lawSpec_shiftCalls` carried the spurious
+  hypothesis `base.length = procs.length`; removed.
+* Open: `descTime`, `lemma_4_6_1` use `descentP.expTime x` (input word in scalars, not iterable);
+  the law uses `descentFrame` (array 0). To be aligned in the Budget round.
+* Open: `descentCapLoss` is a budget, not yet checked against the paper's caps.
+* Note: `step_6_3_abstract` exists twice, `IntegerFactorization.step_6_3_abstract` (ProgLaw, `0.36`,
+  sorry) and `IntegerFactorization.Phase.step_6_3_abstract` (Step3, `> 1/3`, proved modulo steps).

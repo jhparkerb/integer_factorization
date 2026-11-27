@@ -24,6 +24,135 @@ Only small sanity facts are proved here; the substance is stated with `sorry` an
 the bridge is built.
 -/
 
+namespace IntegerFactorization.Dist
+
+open scoped ENNReal
+
+variable {α β γ : Type}
+
+/-! ### `Dist` combinators for the program bridge
+
+`map`/`bind` algebra at the level of atom lists, the `ℝ≥0∞`-valued expectation `lexpect` (expected
+running times live in `ℝ≥0∞`), and the bounded iterate `iter` (the law of a `while` loop). -/
+
+@[simp] theorem map_pure (g : α → β) (a : α) : map g (pure a) = pure (g a) := rfl
+
+theorem map_bind (g : β → γ) (d : Dist α) (f : α → Dist β) :
+    map g (bind d f) = bind d fun a => map g (f a) := by
+  simp [map, bind, List.map_flatMap, Function.comp_def]
+
+theorem map_map (g : β → γ) (f : α → β) (d : Dist α) : map g (map f d) = map (g ∘ f) d := by
+  simp [map]
+
+@[simp] theorem map_id' (d : Dist α) : map (fun a => a) d = d := by
+  simp [map]
+
+theorem supp_map {f : α → β} {d : Dist α} {a : α} (h : d.Supp a) : (map f d).Supp (f a) := by
+  obtain ⟨w, hw⟩ := h
+  exact ⟨w, by simp only [map, List.mem_map]; exact ⟨(w, a), hw, rfl⟩⟩
+
+theorem valid_of_valid_map {f : α → β} {d : Dist α} (h : (map f d).Valid) : d.Valid := by
+  refine ⟨fun x hx => ?_, ?_⟩
+  · exact h.1 (x.1, f x.2) (by simp only [map, List.mem_map]; exact ⟨x, hx, rfl⟩)
+  · have := h.2
+    unfold mass at this ⊢
+    rwa [expect_map] at this
+
+theorem all_iff_supp {d : Dist α} {Q : α → Prop} : d.All Q ↔ ∀ a, d.Supp a → Q a :=
+  ⟨fun h a ⟨w, hw⟩ => h (w, a) hw, fun h x hx => h x.2 ⟨x.1, hx⟩⟩
+
+/-- `ℝ≥0∞`-valued expectation `∑ wᵢ f(xᵢ)` (for expected running times). -/
+noncomputable def lexpect (d : Dist α) (f : α → ℝ≥0∞) : ℝ≥0∞ :=
+  (d.atoms.map fun x => ENNReal.ofReal x.1 * f x.2).sum
+
+theorem lexpect_add (d : Dist α) (f g : α → ℝ≥0∞) :
+    d.lexpect (fun a => f a + g a) = d.lexpect f + d.lexpect g := by
+  simp only [lexpect, mul_add, List.sum_map_add]
+
+/-- `E[ofReal(φ) · B] = ofReal(E[φ]) · B` for nonnegative weights and `φ ≥ 0`. -/
+theorem lexpect_ofReal_mul {d : Dist α} (hd : ∀ x ∈ d.atoms, 0 ≤ x.1) {φ : α → ℝ}
+    (hφ : ∀ a, 0 ≤ φ a) (B : ℝ≥0∞) :
+    d.lexpect (fun a => ENNReal.ofReal (φ a) * B) = ENNReal.ofReal (d.expect φ) * B := by
+  obtain ⟨l⟩ := d
+  simp only [lexpect, expect] at hd ⊢
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    have hx : 0 ≤ x.1 := hd x (by simp)
+    have hl : ∀ y ∈ l, 0 ≤ y.1 := fun y hy => hd y (by simp [hy])
+    have hsum : 0 ≤ (l.map fun y => y.1 * φ y.2).sum :=
+      List.sum_nonneg fun z hz => by
+        obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hz
+        exact mul_nonneg (hl y hy) (hφ _)
+    simp only [List.map_cons, List.sum_cons]
+    rw [ih hl, ENNReal.ofReal_add (mul_nonneg hx (hφ _)) hsum, ENNReal.ofReal_mul hx, add_mul,
+      mul_assoc]
+
+/-- The expectation of a constant under a probability distribution. -/
+theorem lexpect_const {d : Dist α} (hd : d.Valid) (c : ℝ≥0∞) : d.lexpect (fun _ => c) = c := by
+  have h := lexpect_ofReal_mul hd.1 (φ := fun _ => 1) (fun _ => zero_le_one) c
+  have hm : d.expect (fun _ => 1) = 1 := hd.2
+  simpa [hm] using h
+
+theorem lexpect_mono {d : Dist α} {f g : α → ℝ≥0∞} (h : ∀ a, d.Supp a → f a ≤ g a) :
+    d.lexpect f ≤ d.lexpect g := by
+  simp only [lexpect]
+  refine List.sum_le_sum fun x hx => ?_
+  exact mul_le_mul_right (h x.2 ⟨x.1, hx⟩) _
+
+/-- A bound on the support bounds the expectation (probability distributions). -/
+theorem lexpect_le_of_le {d : Dist α} (hd : d.Valid) {f : α → ℝ≥0∞} {c : ℝ≥0∞}
+    (h : ∀ a, d.Supp a → f a ≤ c) : d.lexpect f ≤ c :=
+  (lexpect_mono h).trans (lexpect_const hd c).le
+
+/-- `E[A + 1_P · B] = A + Pr[P] · B`. -/
+theorem lexpect_add_indicator {d : Dist α} (hd : d.Valid) (P : α → Prop) [DecidablePred P]
+    (A B : ℝ≥0∞) :
+    d.lexpect (fun a => A + if P a then B else 0) = A + ENNReal.ofReal (d.prob P) * B := by
+  classical
+  rw [lexpect_add, lexpect_const hd]
+  congr 1
+  have h := lexpect_ofReal_mul hd.1 (φ := fun a => if P a then (1 : ℝ) else 0)
+    (fun a => by split_ifs <;> norm_num) B
+  unfold prob
+  convert h using 3 with a
+  · split_ifs <;> simp
+  · congr 1; funext a; congr
+
+open Classical in
+/-- **The law of a bounded loop**: iterate the one-step law `step` while `cont` holds, at most `n`
+times. `iter step cont n a` is the law of the state after running
+`while cont do state ← step state` from `a`, truncated at `n` iterations (the truncation is never
+reached when a counter variant of the loop is `≤ n`). -/
+noncomputable def iter (step : α → Dist α) (cont : α → Prop) : ℕ → α → Dist α
+  | 0, a => pure a
+  | n + 1, a => if cont a then (step a).bind (iter step cont n) else pure a
+
+@[simp] theorem iter_zero (step : α → Dist α) (cont : α → Prop) (a : α) :
+    iter step cont 0 a = pure a := rfl
+
+theorem iter_succ_of_cont {step : α → Dist α} {cont : α → Prop} {a : α} (h : cont a) (n : ℕ) :
+    iter step cont (n + 1) a = (step a).bind (iter step cont n) := by
+  simp [iter, h]
+
+theorem iter_of_not_cont {step : α → Dist α} {cont : α → Prop} {a : α} (h : ¬ cont a) (n : ℕ) :
+    iter step cont n a = pure a := by
+  cases n <;> simp [iter, h]
+
+/-- The iterate of valid steps is valid. -/
+theorem valid_iter {step : α → Dist α} (cont : α → Prop) (hstep : ∀ a, (step a).Valid) (n : ℕ) :
+    ∀ a, (iter step cont n a).Valid := by
+  classical
+  induction n with
+  | zero => intro a; exact valid_pure a
+  | succ n ih =>
+    intro a
+    by_cases h : cont a
+    · rw [iter_succ_of_cont h]; exact valid_bind_all (hstep a) ih
+    · rw [iter_of_not_cont h]; exact valid_pure a
+
+end IntegerFactorization.Dist
+
 namespace IntegerFactorization.Prob
 
 open scoped ENNReal
