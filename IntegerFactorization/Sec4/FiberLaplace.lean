@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec4.EvalDef
 import IntegerFactorization.Sec4.FiberTail
+import IntegerFactorization.Sec4.FiberNumeric
 import IntegerFactorization.Params
 
 /-!
@@ -90,7 +91,96 @@ theorem tail_numeric : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
           exp (-(P.Λ0 : ℝ) / 2) * ((2 * Uo + 1 : ℝ) ^ m * ((2 * Uo + 1 : ℝ) / q1 + 1)) ≤
             L13 P.N (-5) * (exp (-5 * (P.Λ0 : ℝ) / 16) *
               ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1))) := by
-  sorry
+  obtain ⟨N₀, h⟩ := Params.evLargeN.and lemma_2_8_2
+  refine ⟨N₀, fun P hS hN C hCP hH V hV r hr q1 m hq1 hq1Q hm Ui Uo hUi hUo => ?_⟩
+  obtain ⟨hL, -, hW, -⟩ := h P hS hN
+  subst hCP
+  have hPpos : 0 < ∏ s ∈ V.pts r, (4 / 3 * ((V.v s).1 : ℝ)) := by
+    refine Finset.prod_pos fun s hs => ?_
+    have h3 := EvalData.pts_three hV r s hs
+    have h0 := EvalData.pts_pos hV r s hs
+    have : (0 : ℝ) < (V.v s).1 := by exact_mod_cast (by omega : 0 < (V.v s).1)
+    positivity
+  have hSpos : 0 < ∏ s ∈ V.pts r, (3 / (2 * ((V.v s).1 : ℝ))) := by
+    refine Finset.prod_pos fun s hs => ?_
+    have h3 := EvalData.pts_three hV r s hs
+    have h0 := EvalData.pts_pos hV r s hs
+    have : (0 : ℝ) < (V.v s).1 := by exact_mod_cast (by omega : 0 < (V.v s).1)
+    positivity
+  have has : (∏ s ∈ V.pts r, (4 / 3 * ((V.v s).1 : ℝ))) *
+      (∏ s ∈ V.pts r, (3 / (2 * ((V.v s).1 : ℝ)))) = 2 ^ r := by
+    rw [← Finset.prod_mul_distrib]
+    have : ∀ s ∈ V.pts r, 4 / 3 * ((V.v s).1 : ℝ) * (3 / (2 * ((V.v s).1 : ℝ))) = 2 := by
+      intro s hs
+      have h3 := EvalData.pts_three hV r s hs
+      have h0 := EvalData.pts_pos hV r s hs
+      have : (0 : ℝ) < (V.v s).1 := by exact_mod_cast (by omega : 0 < (V.v s).1)
+      field_simp; norm_num
+    rw [Finset.prod_congr rfl this, Finset.prod_const, EvalData.card_pts V hr]
+  have hpos' : ∀ s ∈ V.pts r, (0 : ℝ) < (V.v s).1 := fun s hs => by
+    have h3 := EvalData.pts_three hV r s hs
+    have h0 := EvalData.pts_pos hV r s hs
+    exact_mod_cast (by omega : 0 < (V.v s).1)
+  have hale : ∏ s ∈ V.pts r, (4 / 3 * ((V.v s).1 : ℝ)) ≤ L23 C.P.N 0.8 := by
+    have h80 : L23 (C.N : ℝ) 0.80 = L23 C.P.N 0.8 := by norm_num
+    rw [← h80]
+    refine le_trans ?_ hV.2.2.2.1
+    rw [Int.cast_prod]
+    push_cast
+    have h1 : ∀ s ∈ V.pts r, 4 / 3 * ((V.v s).1 : ℝ) ≤ 2 * ((V.v s).1 : ℝ) := by
+      intro s hs
+      have := hpos' s hs
+      linarith
+    have h2 : ∀ s ∈ V.pts r, 0 ≤ 4 / 3 * ((V.v s).1 : ℝ) := by
+      intro s hs
+      have := hpos' s hs
+      positivity
+    refine (Finset.prod_le_prod₀ h2 h1).trans ?_
+    refine Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
+      (fun s hs => by have := hpos' s hs; positivity) fun s _ _ => ?_
+    have h3 := (hV.2.2.1 s).2.1
+    have h0 := (hV.2.2.1 s).2.2
+    have : (1 : ℝ) ≤ (V.v s).1 := by exact_mod_cast (by omega : 1 ≤ (V.v s).1)
+    linarith
+  obtain ⟨ht5, htQ⟩ := t_big hS hL hPpos hale hW
+  have hUi2 : 2 * q1 ≤ Ui := by
+    have : ((2 * C.P.Q0 + 2 : ℕ) : ℝ) ≤ (C.P.W : ℝ) / (16 * ((C.d : ℝ) + 1) *
+        ∏ s ∈ V.pts r, (4 / 3 * ((V.v s).1 : ℝ))) := by push_cast; exact htQ
+    have := hUi ▸ Nat.le_floor this
+    have hQ := hq1Q
+    omega
+  have hD1 : (1 : ℝ) ≤ (C.d : ℝ) + 1 := by
+    linarith [(Nat.cast_nonneg C.d : (0 : ℝ) ≤ C.d)]
+  obtain ⟨hpos, hle⟩ := ratio_alg (D := (C.d : ℝ) + 1) (m := m) (q := q1) hD1 hPpos hSpos has hr
+    rfl ht5 hUi hUo hUi2 hq1
+  have hρ := rho_pow_le hS hL (n := m + 1) hV.1 (by have : C.d = C.P.d := rfl; omega)
+  refine ⟨hpos, ?_⟩
+  have hlam := hL.lam
+  have hΛ := abs_le.1 hS.Λ13h_err
+  have hΛ0 : 32 * (C.P.Λ13h : ℝ) ≤ (C.P.Λ0 : ℝ) := by
+    have : 32 * C.P.Λ13h ≤ (C.P.Λ0 : ℚ) := Nat.le_ceil _
+    exact_mod_cast this
+  have h2 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+  have hexp : exp (-(C.P.Λ0 : ℝ) / 2) * (2 * exp (0.45 * Lambda13 (C.P.N : ℝ))) ≤
+      L13 C.P.N (-5) * exp (-5 * (C.P.Λ0 : ℝ) / 16) := by
+    calc exp (-(C.P.Λ0 : ℝ) / 2) * (2 * exp (0.45 * Lambda13 (C.P.N : ℝ))) ≤
+        exp (-(C.P.Λ0 : ℝ) / 2) * (exp 1 * exp (0.45 * Lambda13 (C.P.N : ℝ))) := by gcongr
+      _ = exp (-(C.P.Λ0 : ℝ) / 2 + 1 + 0.45 * Lambda13 (C.P.N : ℝ)) := by
+          rw [← exp_add, ← exp_add]; ring_nf
+      _ ≤ exp (-5 * Lambda13 (C.P.N : ℝ) + -5 * (C.P.Λ0 : ℝ) / 16) :=
+          exp_le_exp.2 (by norm_num at hΛ ⊢; linarith)
+      _ = _ := by unfold L13; rw [← exp_add]
+  have hX := hpos
+  calc exp (-(C.P.Λ0 : ℝ) / 2) * ((2 * Uo + 1 : ℝ) ^ m * ((2 * Uo + 1 : ℝ) / q1 + 1))
+      ≤ exp (-(C.P.Λ0 : ℝ) / 2) * (2 * (36 * ((C.d : ℝ) + 1) * 2 ^ V.R) ^ (m + 1) *
+        ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1))) := by gcongr
+    _ ≤ exp (-(C.P.Λ0 : ℝ) / 2) * (2 * exp (0.45 * Lambda13 (C.P.N : ℝ)) *
+        ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1))) := by gcongr
+    _ = exp (-(C.P.Λ0 : ℝ) / 2) * (2 * exp (0.45 * Lambda13 (C.P.N : ℝ))) *
+        ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1)) := by ring
+    _ ≤ L13 C.P.N (-5) * exp (-5 * (C.P.Λ0 : ℝ) / 16) *
+        ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1)) := by gcongr
+    _ = _ := by ring
 
 /-- **L4.2(3)(a)**, analytic core (PDF p. 31, "For (a)"): for a slice with the lattice
 parametrization `FiberPar` and `c̃* ∈ B̃_core`. -/
