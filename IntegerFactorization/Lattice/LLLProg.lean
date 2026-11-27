@@ -298,7 +298,10 @@ theorem specSetB {P Q : Frame → Prop} {ie e : Expr} (hZ : ZOk n m Z) (hci : ie
   have c2 := hB.cost hZ e hc hn
   have := hB.size_le
   have := Frame.listSize_getAr_le fr 0
+  have hpad0 : (evalE fr ie).toNat + 1 - (fr.getAr 0).length = 0 := by
+    rw [hB.Bl]; omega
   refine ⟨hQ, ?_, hB.size_le, hB'.size_le⟩
+  rw [hpad0, Nat.add_zero]
   unfold Cs; nlinarith
 
 theorem specPushT {P Q : Frame → Prop} {e : Expr} (hZ : ZOk n m Z) (hc : e.SmallC)
