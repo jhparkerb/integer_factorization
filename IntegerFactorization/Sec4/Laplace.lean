@@ -824,8 +824,8 @@ theorem exists_LLL_basis (N m : ℤ) (n : ℕ) (hN : 0 < N) (hn : 2 ≤ n) :
       LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
         EuclideanSpace ℝ (Fin n))) ∧
       LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
-        EuclideanSpace ℝ (Fin n))) := by
-  sorry
+        EuclideanSpace ℝ (Fin n))) :=
+  exists_lll_basis (n := n) N m hN (by omega)
 
 /-- Every residue class mod `N` has a representative of sup norm `≤ n 2^{(n+1)/2} G`. -/
 theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G)
