@@ -157,6 +157,185 @@ theorem weight_comp (hy : 4 ≤ y) (hu : 1 ≤ u) {m : ℕ} (hm : m ∈ dyadicIn
   unfold weight
   rw [← Finset.card_image_of_injOn hinj, Finset.Subset.antisymm hsup hsub]
 
+/-! ### Parameters of a representation -/
+
+theorem fact_list (l : List ℕ) (hl : ∀ q ∈ l, q.Prime) (q : ℕ) :
+    l.prod.factorization q = l.count q := by
+  have h := Nat.primeFactorsList_unique (n := l.prod) rfl hl
+  rw [← Nat.primeFactorsList_count_eq, h.count_eq]
+
+theorem prod_ne_zero_of_prime (l : List ℕ) (hl : ∀ q ∈ l, q.Prime) : l.prod ≠ 0 := by
+  rw [Ne, List.prod_eq_zero_iff]
+  intro h; exact (hl 0 h).ne_zero rfl
+
+/-- `n = a · ∏ l`, `l` a list of primes of `P(y)` and `a` with all primes `≤ y/2`. -/
+theorem params_of_factor {a : ℕ} {l : List ℕ} (ha : a ≠ 0) (has : ∀ r ∈ a.primeFactors, 2 * r ≤ y)
+    (hl : ∀ q ∈ l, q ∈ dyadicPrimes y) (hn : a * l.prod = n) :
+    pPart y n = l.toFinset ∧ ∑ q ∈ pPart y n, n.factorization q = l.length ∧
+      offPart y n = a := by
+  classical
+  have hlp : ∀ q ∈ l, q.Prime ∧ y < 2 * q ∧ q ≤ y := fun q hq => Weight.mem_primes.1 (hl q hq)
+  have hQ := prod_ne_zero_of_prime l fun q hq => (hlp q hq).1
+  have hn0 : n ≠ 0 := by rw [← hn]; exact mul_ne_zero ha hQ
+  have fn : ∀ q, n.factorization q = a.factorization q + l.count q := by
+    intro q
+    rw [← hn, Nat.factorization_mul ha hQ, Finsupp.add_apply,
+      fact_list l (fun q hq => (hlp q hq).1)]
+  have hfa : ∀ q, y < 2 * q → a.factorization q = 0 := by
+    intro q hq
+    rw [← Finsupp.notMem_support_iff, Nat.support_factorization]
+    intro h; have := has q h; omega
+  have hP : pPart y n = l.toFinset := by
+    ext q
+    rw [mem_pPart, List.mem_toFinset]
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      have : 0 < n.factorization q := by
+        have hqp := Nat.prime_of_mem_primeFactors h1
+        exact hqp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors h1)
+      rw [fn, hfa q h2, zero_add] at this
+      exact List.count_pos_iff.1 this
+    · intro hq
+      obtain ⟨h1, h2, h3⟩ := hlp q hq
+      refine ⟨?_, h2, h3⟩
+      rw [← Nat.support_factorization, Finsupp.mem_support_iff, fn, hfa q h2, zero_add]
+      exact (List.count_pos_iff.2 hq).ne'
+  refine ⟨hP, ?_, ?_⟩
+  · rw [hP, ← List.sum_toFinset_count_eq_length]
+    refine Finset.sum_congr rfl fun q hq => ?_
+    rw [fn, hfa q (hlp q (List.mem_toFinset.1 hq)).2.1, zero_add]
+  · unfold offPart
+    rw [hP]
+    have hset : n.primeFactors \ l.toFinset = a.primeFactors := by
+      ext q
+      simp only [Finset.mem_sdiff, List.mem_toFinset]
+      constructor
+      · rintro ⟨h1, h2⟩
+        have hqp := Nat.prime_of_mem_primeFactors h1
+        have : 0 < n.factorization q :=
+          hqp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors h1)
+        rw [fn, List.count_eq_zero_of_not_mem h2, add_zero] at this
+        rw [← Nat.support_factorization, Finsupp.mem_support_iff]; exact this.ne'
+      · intro h1
+        have hqp := Nat.prime_of_mem_primeFactors h1
+        refine ⟨Nat.mem_primeFactors.2 ⟨hqp, ?_, hn0⟩, fun hq => ?_⟩
+        · rw [← hn]; exact Dvd.dvd.mul_right (Nat.dvd_of_mem_primeFactors h1) _
+        · have := has q h1; have := (hlp q hq).2.1; omega
+    rw [hset]
+    conv_rhs => rw [← Nat.prod_factorization_pow_eq_self ha]
+    unfold Finsupp.prod
+    rw [Nat.support_factorization]
+    refine Finset.prod_congr rfl fun q hq => ?_
+    have : q ∉ l := fun h => by
+      have := has q hq; have := (hlp q h).2.1; omega
+    rw [fn, List.count_eq_zero_of_not_mem this, add_zero]
+
+/-! ### Assembly -/
+
+theorem offPart_not_prime (hm : y < 2 * offPart y n ∧ offPart y n ≤ y) :
+    ¬ (offPart y n).Prime := by
+  intro hp
+  have hdvd : offPart y n ∣ ∏ q ∈ n.primeFactors \ pPart y n, q ^ n.factorization q := dvd_rfl
+  obtain ⟨q, hq, hdq⟩ := (Prime.dvd_finsetProd_iff hp.prime _).1 hdvd
+  have h1 : offPart y n ∣ q := hp.dvd_of_dvd_pow hdq
+  rw [Finset.mem_sdiff] at hq
+  have hqp := Nat.prime_of_mem_primeFactors hq.1
+  have : offPart y n = q := (Nat.prime_dvd_prime_iff_eq hp hqp).1 h1
+  apply hq.2
+  rw [mem_pPart]
+  exact ⟨hq.1, by rw [← this]; exact hm.1, by rw [← this]; exact hm.2⟩
+
+theorem wt_eq (hu : 1 ≤ u) (hn : 1 ≤ n) :
+    wt y u n = (weight y u n : ℚ) / (4 * u).factorial := by
+  unfold wt
+  rw [ite_eq_left (by exact_mod_cast hn : (0 : ℤ) < n)]
+  simp
+
+theorem weight_formula_aux (hy : 4 ≤ y) (hu : 1 ≤ u) (hn : 1 ≤ n) :
+    wt y u n = wtFormula y u n := by
+  classical
+  have hn0 : n ≠ 0 := by omega
+  rw [wt_eq hu hn]
+  unfold wtFormula
+  simp only
+  set c := ∑ p ∈ pPart y n, n.factorization p with hc
+  set F : ℚ := ∏ p ∈ pPart y n, ((n.factorization p).factorial : ℚ) with hF
+  set m := offPart y n with hm
+  have hFpos : (0 : ℚ) < F := Finset.prod_pos fun p _ => by exact_mod_cast Nat.factorial_pos _
+  have hLP : ∀ q ∈ Lst y n, q ∈ dyadicPrimes y := by
+    intro q hq
+    obtain ⟨-, h2, h3⟩ := mem_pPart.1 (mem_Lst.1 hq)
+    exact Weight.mem_primes.2 ⟨Nat.prime_of_mem_primeFactors (mem_pPart.1 (mem_Lst.1 hq)).1,
+      h2, h3⟩
+  have hperm := OrderCount.card_perms_toFinset (Lst y n)
+  have hFn : F = ((∏ q ∈ pPart y n, (n.factorization q)! : ℕ) : ℚ) := by
+    rw [hF]; push_cast; rfl
+  have hperm' : ((Lst y n).permutations.toFinset.card : ℚ) * F = (((Lst y n).length)! : ℕ) := by
+    rw [hFn, ← prod_count_Lst]
+    exact_mod_cast hperm
+  have hlen : (Lst y n).length = c := length_Lst
+  have hnm : n = (∏ q ∈ pPart y n, q ^ n.factorization q) * m := n_eq hn0
+  have hfac : (4 * u)! = 4 * u * (4 * u - 1)! := by
+    conv_lhs => rw [show 4 * u = (4 * u - 1) + 1 by omega]
+    rw [Nat.factorial_succ]; congr 1; omega
+  by_cases hA : m = 1 ∧ c = 4 * u
+  · have hB : ¬ (y < 2 * m ∧ m ≤ y ∧ c + 1 = 4 * u) := fun h => by omega
+    rw [ite_eq_left hA, ite_eq_right hB, add_zero]
+    have hprodL : (Lst y n).prod = n := by
+      rw [hA.1, mul_one] at hnm; rw [prod_Lst]; exact hnm.symm
+    have hw := weight_prime hy hu (Lst y n) (by rw [hlen]; exact hA.2) hLP hprodL
+    rw [hw]
+    rw [hlen, hA.2] at hperm'
+    rw [div_eq_div_iff (by exact_mod_cast Nat.factorial_ne_zero _) hFpos.ne']
+    linarith
+  · by_cases hB : y < 2 * m ∧ m ≤ y ∧ c + 1 = 4 * u
+    · rw [ite_eq_right hA, ite_eq_left hB, zero_add]
+      have hmI : m ∈ dyadicInts y := Weight.mem_ints.2 ⟨hB.1, hB.2.1⟩
+      have hmp : ¬ m.Prime := offPart_not_prime ⟨hB.1, hB.2.1⟩
+      have hprodL : m * (Lst y n).prod = n := by rw [prod_Lst, mul_comm]; exact hnm.symm
+      have hw := weight_comp hy hu hmI hmp (Lst y n) (by rw [hlen]; omega) hLP hprodL
+      rw [hw]
+      rw [hlen, show c = 4 * u - 1 by omega] at hperm'
+      have hu0 : (4 * (u : ℚ)) ≠ 0 := by positivity
+      have hf0 : (((4 * u - 1) ! : ℕ) : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+      rw [hfac]
+      push_cast
+      rw [div_eq_div_iff (mul_ne_zero hu0 hf0) (mul_ne_zero hu0 hFpos.ne')]
+      linear_combination (4 * (u : ℚ)) * hperm'
+    · rw [ite_eq_right hA, ite_eq_right hB, add_zero]
+      have h0 : weight y u n = 0 := by
+        by_contra hne
+        obtain ⟨x, hx⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hne)
+        obtain ⟨h1, h2, h3⟩ := Weight.mem_reps.1 hx
+        have hl : ∀ q ∈ List.ofFn x.2, q ∈ dyadicPrimes y := by
+          intro q hq; rw [List.mem_ofFn] at hq; obtain ⟨i, rfl⟩ := hq; exact h2 i
+        have hlen' : (List.ofFn x.2).length = 4 * u - 1 := List.length_ofFn
+        have hn' : x.1 * (List.ofFn x.2).prod = n := by rw [List.prod_ofFn]; exact h3
+        have hx0 : x.1 ≠ 0 := by have := Weight.mem_ints.1 h1; omega
+        by_cases hp : x.1.Prime
+        · have hx1 : x.1 ∈ dyadicPrimes y :=
+            Weight.mem_primes.2 ⟨hp, (Weight.mem_ints.1 h1).1, (Weight.mem_ints.1 h1).2⟩
+          obtain ⟨-, hc2, hm2⟩ := params_of_factor (n := n) (a := 1) (l := x.1 :: List.ofFn x.2)
+            one_ne_zero (by simp) (by
+              intro q hq; rcases List.mem_cons.1 hq with rfl | hq
+              · exact hx1
+              · exact hl q hq) (by simp [hn'.symm])
+          have hm2' : m = 1 := hm2
+          have hc2' : c = (x.1 :: List.ofFn x.2).length := hc2
+          apply hA
+          refine ⟨hm2', ?_⟩
+          rw [hc2']; simp [hlen']; omega
+        · have hs := (Weight.prime_or_small h1).resolve_left hp
+          obtain ⟨-, hc2, hm2⟩ := params_of_factor (n := n) (a := x.1)
+            (l := List.ofFn x.2) hx0 hs hl hn'
+          have hm2' : m = x.1 := hm2
+          have hc2' : c = (List.ofFn x.2).length := hc2
+          apply hB
+          have := Weight.mem_ints.1 h1
+          refine ⟨by rw [hm2']; exact this.1, by rw [hm2']; exact this.2, ?_⟩
+          rw [hc2', hlen']; omega
+      rw [h0]; simp
+
 end WF
 
 end IntegerFactorization

@@ -24,8 +24,8 @@ open Model
 `m₁ = ` the off-part when `m₁` is composite. Count: multinomial `(4u₀)!/∏ e_q!` resp.
 `(4u₀−1)!/∏ e_q!`. -/
 theorem weight_formula (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u₀) (hn : 1 ≤ n) :
-    wt y₁ u₀ n = wtFormula y₁ u₀ n := by
-  sorry
+    wt y₁ u₀ n = wtFormula y₁ u₀ n :=
+  WF.weight_formula_aux (le_trans (by norm_num) hy) (by omega) hn
 
 /-- **The evaluator program** (variable-length word in array `0`, scalars `[y₁, u₀]`). -/
 theorem wt_prog : ∃ (ev : Prog) (K : ℝ),
