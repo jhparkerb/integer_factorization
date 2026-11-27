@@ -88,7 +88,8 @@ theorem E_log {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
       log_sqrt hq0.le]
   have h8 := log_eight_le
   have h8' : 2 ≤ log (8 : ℝ) := by
-    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, log_pow]; have := log_two_gt_d9; push_cast; linarith only [this]
+    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, log_pow]; have := log_two_gt_d9; push_cast;
+        linarith only [this]
   have hE0 : S / 4 ≤ (P.Efun q : ℝ) := by linarith only [h1, hS]
   have hE1 : (P.Efun q : ℝ) ≤ 17 * S := by linarith only [h2, hS]
   have hEpos : (0 : ℝ) < P.Efun q := by linarith only [h1, hS]
@@ -103,15 +104,18 @@ theorem E_log {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
     have h22 : (2.7 : ℝ) * 2.7 ≤ exp 1 * exp 1 := mul_le_mul h2 h2 (by norm_num) (by positivity)
     nlinarith only [this, h22, h2]
   have h4 : log (4 : ℝ) ≤ 1.4 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast; linarith only [this]
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast;
+        linarith only [this]
   have h3 := log_three_le
   have hS1000 : (1000 : ℝ) ≤ S / 4 := by
     have h4000 : (4000 : ℝ) ≤ K := by
       simp only [K]
-      have := quadratic_le_exp_of_nonneg (show 0 ≤ 2 * (P.Λ13h : ℝ) by linarith only [hΛ, hl]); nlinarith only [hΛ, hl, this]
+      have := quadratic_le_exp_of_nonneg (show 0 ≤ 2 * (P.Λ13h : ℝ) by linarith only [hΛ, hl]);
+          nlinarith only [hΛ, hl, this]
     have hKS : K ≤ S := by simp only [S]; nlinarith only [hs1, hK]
     linarith only [h4000, hKS]
-  exact ⟨by linarith only [hΛ, hlogS, h8, hlo, h4], by linarith only [hΛ, hlogS, h8', hhi, h17], by linarith only [h1, hS1000]⟩
+  exact ⟨by linarith only [hΛ, hlogS, h8, hlo, h4], by linarith only [hΛ, hlogS, h8', hhi, h17],
+      by linarith only [h1, hS1000]⟩
 
 omit hP hL in
 /-- Coordinates of a point of the box `B_q`. -/
@@ -271,7 +275,8 @@ theorem alg_case {j q : ℕ} (hj : j < P.J) (hq : P.InBucket j q) {ab : ℤ × �
     obtain ⟨hnum, hden⟩ := rat_div_num_den_le n q hn0 (by omega)
     have hXpos : (0 : ℝ) < (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q : ℚ) : ℝ) := by
       push_cast; positivity
-    obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX1]; nlinarith only [hl, hLkB, hlqLk, hup, hlow]) (by rw [hlogX1]; linarith only [hl, hLkB, hlqLk, hup, hNlog])
+    obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX1]; nlinarith only [hl, hLkB, hlqLk, hup,
+        hlow]) (by rw [hlogX1]; linarith only [hl, hLkB, hlqLk, hup, hNlog])
     have hqN2 : q ≤ P.N ^ 2 := (hqQ.trans Q0_le_N).trans hN2
     refine (tunedGood_of_ratio hP hL (c := 0.945 + 0.0001) (by norm_num) (by norm_num) hX2 hXN
       (by rw [hX]; exact hnum.trans hnN) (by rw [hX]; exact hden.trans hqN2)
@@ -280,11 +285,13 @@ theorem alg_case {j q : ℕ} (hj : j < P.J) (hq : P.InBucket j q) {ab : ℤ × �
   · have hX : ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) = ((n : ℤ) : ℚ) := by simp [n]
     have hXpos : (0 : ℝ) < (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d : ℚ) : ℝ) := by
       push_cast; positivity
-    obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX2]; nlinarith only [hl, hLkB, hlqLk, hup, hlow]) (by rw [hlogX2]; linarith only [hup, hNlog])
+    obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX2]; nlinarith only [hl, hLkB, hlqLk, hup,
+        hlow]) (by rw [hlogX2]; linarith only [hup, hNlog])
     refine (tunedGood_of_ratio hP hL (c := 0.945 + 0.0001) (by norm_num) (by norm_num) hX2 hXN
       (by rw [hX, Rat.num_intCast]; exact hnN)
       (by rw [hX, Rat.den_intCast]; exact Nat.one_le_pow _ _ (by have := hP.four_le_N; omega))
-      hk2 hkJ (by rw [hlogX2]; linarith only [hl, hLkB, hlqLk, hlow]) (by rw [hlogX2]; linarith only [hup])).mono hc hU0
+      hk2 hkJ (by rw [hlogX2]; linarith only [hl, hLkB, hlqLk, hlow])
+          (by rw [hlogX2]; linarith only [hup])).mono hc hU0
 
 /-- `q ∈ (Q₀/2, Q₀]` lies above `B`, and `ln q ∈ [ln Q₀ − 1, ln Q₀]`. -/
 theorem top_range {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) :
@@ -305,7 +312,8 @@ theorem top_range {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) :
   have hU := hL.U
   have hUl : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Ups (P.N : ℝ) * Lambda13 (P.N : ℝ) :=
     mul_le_mul_of_nonneg_right hU (by linarith only [hl])
-  have : log (P.B : ℝ) < log (q : ℝ) := by rw [e2] at hq1'; nlinarith only [hq1', hB2, e2, hmU, hlq, hU, hUl]
+  have : log (P.B : ℝ) < log (q : ℝ) := by rw [e2] at hq1'; nlinarith only [hq1', hB2, e2, hmU, hlq,
+      hU, hUl]
   have := (log_lt_log_iff hB0 hq0).1 this
   exact_mod_cast this
 
@@ -337,20 +345,26 @@ theorem root_case {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) {ab : ℤ ×
   -- upper bound
   have h1 : (P.d : ℝ) * la ≤ (U / 2 + 2) * (lq / 2 + 2 * l3 + 2) :=
     mul_le_mul hd2 hla2 hla0 (by linarith only [hU])
-  have h3 : U * lq ≤ U * (Q + 0.01) := mul_le_mul_of_nonneg_left (by linarith only [hlq2, hQn]) (by linarith only [hU])
+  have h3 : U * lq ≤ U * (Q + 0.01) := mul_le_mul_of_nonneg_left (by linarith only [hlq2, hQn])
+      (by linarith only [hU])
   have h4 : U * ((9 / 16) * Q - 2) ≤ U * L2 := mul_le_mul_of_nonneg_left hY1 (by linarith only [hU])
   have h5 : 10 ^ 4 * (U * l3) ≤ U * Q := by
     have := mul_le_mul_of_nonneg_left hQbig (show 0 ≤ U by linarith only [hU]); linarith only [this]
-  have h6 : 10 ^ 6 * Q ≤ U * Q := mul_le_mul_of_nonneg_right hU (by linarith only [hmU, hU, hq1', e2, hQn])
+  have h6 : 10 ^ 6 * Q ≤ U * Q := mul_le_mul_of_nonneg_right hU (by linarith only [hmU, hU, hq1',
+      e2, hQn])
   have h7 : 10 ^ 4 * U ≤ U * l3 := by nlinarith only [hmU, e2]
-  have hup : log (P.M : ℝ) + P.d * la ≤ 0.45 * U * L2 := by nlinarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3, h4, h6]
+  have hup : log (P.M : ℝ) + P.d * la ≤ 0.45 * U * L2 := by nlinarith only [hLM2, hlq2, hmU, hU,
+      hq1', e2, hQn, hQbig, h1, h3, h4, h6]
   -- lower bound
   have hdla : (U / 2 - 2) * (lq / 2) ≤ P.d * la :=
-    mul_le_mul hd1 (by linarith only [hl, hla1]) (by linarith only [hlq1, hmU, hU, hq1', e2]) (by linarith only [hd1, hU])
-  have h8 : U * (Q - 1.1) ≤ U * lq := mul_le_mul_of_nonneg_left (by linarith only [hlq1, hQn]) (by linarith only [hU])
+    mul_le_mul hd1 (by linarith only [hl, hla1]) (by linarith only [hlq1, hmU, hU, hq1', e2])
+        (by linarith only [hd1, hU])
+  have h8 : U * (Q - 1.1) ≤ U * lq := mul_le_mul_of_nonneg_left (by linarith only [hlq1, hQn])
+      (by linarith only [hU])
   have h9 : U * L2 ≤ U * ((9 / 16) * Q + 2) := mul_le_mul_of_nonneg_left hY2 (by linarith only [hU])
   have hLMpos : 0 ≤ log (P.M : ℝ) := log_nonneg hM1
-  have hlow : U / 7 * L2 ≤ log (P.M : ℝ) + P.d * la := by nlinarith only [hLM1, hlq2, hmU, hU, hq1', e2, hQn, h6, hdla, h8, h9]
+  have hlow : U / 7 * L2 ≤ log (P.M : ℝ) + P.d * la := by nlinarith only [hLM1, hlq2, hmU, hU, hq1',
+      e2, hQn, h6, hdla, h8, h9]
   -- conditions
   have hM0 : (0 : ℝ) < P.M := by linarith only [hM1]
   have hlogX2 : log (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d : ℚ) : ℝ) = log (P.M : ℝ) + P.d * la := by
@@ -368,7 +382,8 @@ theorem root_case {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) {ab : ℤ ×
     have h1 : ((n : ℤ) : ℝ) ≤ P.N := by
       rw [← exp_log (by exact_mod_cast hn0 : (0 : ℝ) < n), ← exp_log hL.N_pos, hnr,
         log_mul hM0.ne' (by positivity), log_pow]
-      exact exp_le_exp.2 (by linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3, h4, h6, hNlog])
+      exact exp_le_exp.2 (by linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3, h4,
+          h6, hNlog])
     have h2 : (P.N : ℝ) ≤ (P.N : ℝ) ^ 2 := by
       have : (1 : ℝ) ≤ P.N := by exact_mod_cast le_trans (by norm_num) hP.four_le_N
       nlinarith only [this]
@@ -378,11 +393,15 @@ theorem root_case {q : ℕ} (hq1 : P.Q0 < 2 * q) (hq2 : q ≤ P.Q0) {ab : ℤ ×
   have hXpos : (0 : ℝ) < (((P.M : ℚ) * (ab.1 : ℚ) ^ P.d : ℚ) : ℝ) := by
     push_cast; positivity
   have hL2pos : 0 < L2 := by linarith only [hmU, hU, hq1', e2, hQn, hY1]
-  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX2]; nlinarith only [hLM1, hlq2, hmU, hU, hq1', e2, hQn, h6, hdla, h8]) (by rw [hlogX2]; linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3, h4, h6, hNlog])
+  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by rw [hlogX2]; nlinarith only [hLM1, hlq2, hmU, hU, hq1',
+      e2, hQn, h6, hdla, h8]) (by rw [hlogX2]; linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn,
+      hQbig, h1, h3, h4, h6, hNlog])
   exact (tunedGood_of_ratio hP hL (c := 0.45) (by norm_num) (by norm_num) hX2 hXN
     (by rw [hX, Rat.num_intCast]; exact hnN)
     (by rw [hX, Rat.den_intCast]; exact Nat.one_le_pow _ _ (by have := hP.four_le_N; omega))
-    le_rfl (by omega) (by rw [hlogX2]; linarith only [hLM1, hlq2, hmU, hU, hq1', e2, hQn, h6, hdla, h8, h9]) (by rw [hlogX2]; linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3, h4, h6])).mono
+    le_rfl (by omega) (by rw [hlogX2]; linarith only [hLM1, hlq2, hmU, hU, hq1', e2, hQn, h6, hdla,
+        h8, h9]) (by rw [hlogX2]; linarith only [hLM2, hlq2, hmU, hU, hq1', e2, hQn, hQbig, h1, h3,
+        h4, h6])).mono
     (by norm_num) (by linarith only [hU])
 
 /-- **L2.8(4)**, rational case: `X* = (a g₁ − b g₀)/q₀`, `Y_k = Y_J = B`. -/
@@ -415,13 +434,15 @@ theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab 
   have hb20 : (0 : ℝ) ≤ ab.2 := by linarith only [hb3, hE0]
   have hnlo : E * Gr / 4 ≤ ((n : ℤ) : ℝ) := by
     rw [hnr]
-    have h1 : 3 * E / 4 * Gr ≤ (ab.1 : ℝ) * g₁ := mul_le_mul hb1 hg1r (by linarith only [hG0]) (by linarith only [hb1, hE0])
+    have h1 : 3 * E / 4 * Gr ≤ (ab.1 : ℝ) * g₁ := mul_le_mul hb1 hg1r (by linarith only [hG0])
+        (by linarith only [hb1, hE0])
     have h2 : (ab.2 : ℝ) * g₀ ≤ E / 4 * (2 * Gr) :=
         mul_le_mul hb4 hg0r' (by positivity) (by linarith only [hE0])
     nlinarith only [h1, h2]
   have hnhi : ((n : ℤ) : ℝ) ≤ 2 * E * Gr := by
     rw [hnr]
-    have h1 : (ab.1 : ℝ) * g₁ ≤ E * (2 * Gr) := mul_le_mul hb2 hg1r' (by positivity) (by linarith only [hE0])
+    have h1 : (ab.1 : ℝ) * g₁ ≤ E * (2 * Gr) := mul_le_mul hb2 hg1r' (by positivity)
+        (by linarith only [hE0])
     have h2 : 0 ≤ (ab.2 : ℝ) * g₀ := by positivity
     linarith only [h1, h2]
   have hEG : 0 < E * Gr := by positivity
@@ -436,7 +457,8 @@ theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab 
       log_mul (by linarith only [hE0]) hG0.ne'] at this
     linarith only [this]
   have h4 : log (4 : ℝ) ≤ 1.4 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast; linarith only [this]
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; have := log_two_lt_d9; push_cast;
+        linarith only [this]
   have h2 : log (2 : ℝ) ≤ 0.7 := by have := log_two_lt_d9; linarith only [this]
   have hq0 : (0 : ℝ) < q₀ := lt_trans hB0 (by exact_mod_cast hBq)
   have hXr : ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ) = ((n : ℤ) : ℝ) / q₀ := by push_cast; rfl
@@ -458,7 +480,8 @@ theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab 
   -- rational conditions
   obtain ⟨hnum, hden⟩ := rat_div_num_den_le n q₀ hn0 (by omega)
   have hN2 : (P.N : ℕ) ≤ P.N ^ 2 := Nat.le_self_pow (by norm_num) _
-  have hlnN : log ((n : ℤ) : ℝ) ≤ log (P.N : ℝ) := by rw [e1, e2]; nlinarith only [hU, hq2', hmU, e2, hG2, hlq2, hE2, hlogn2, h2, hUl, hq1']
+  have hlnN : log ((n : ℤ) : ℝ) ≤ log (P.N : ℝ) := by rw [e1, e2]; nlinarith only [hU, hq2', hmU,
+      e2, hG2, hlq2, hE2, hlogn2, h2, hUl, hq1']
   have hnN : n ≤ (P.N : ℤ) ^ 2 := by
     have h1 : ((n : ℤ) : ℝ) ≤ P.N := (log_le_log_iff hn0r hL.N_pos).1 hlnN
     have h2 : (P.N : ℝ) ≤ (P.N : ℝ) ^ 2 := by
@@ -468,7 +491,8 @@ theorem rat_case {q₀ : ℕ} (hq1 : P.Q0 < 2 * q₀) (hq2 : q₀ ≤ P.Q0) {ab 
     exact_mod_cast this
   have hXpos : (0 : ℝ) < ((((n : ℤ) : ℚ) / q₀ : ℚ) : ℝ) := by rw [hXr]; positivity
   have hLB0 : 0 < LB := by linarith only [hl, hB1]
-  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by show 1 ≤ LX; nlinarith only [hU, hl, hq2', hmU, e2, hG1, hlq2, hE1, hlogn1, h4, hlogX])
+  obtain ⟨hX2, hXN⟩ := X_range hL hXpos (by show 1 ≤ LX; nlinarith only [hU, hl, hq2', hmU, e2, hG1,
+      hlq2, hE1, hlogn1, h4, hlogX])
     (by show LX ≤ _; rw [hlogX]; linarith only [hU, hq1', hmU, e2, hlq1, hlnN])
   have hk : log (P.Y P.J : ℝ) = LB := by rw [hYJ]
   exact (tunedGood_of_ratio hP hL (c := 0.158) (by norm_num) (by norm_num) hX2 hXN
@@ -513,7 +537,8 @@ theorem grid_size :
       mul_le_mul (by linarith only [hucap]) hq2 hQr (by positivity)
     rw [e1, e2]; nlinarith only [hU, hl, hLg, this, hq1, hq2]
   calc ((P.J : ℝ) - 1) * ((P.Lgrid : ℝ) + 1) ≤ (1.2 * log (log (P.N : ℝ))) *
-        (8.5 * log (P.N : ℝ)) := mul_le_mul (by linarith only [hJ]) h1 (by positivity) (by positivity)
+        (8.5 * log (P.N : ℝ)) := mul_le_mul (by linarith only [hJ]) h1 (by positivity)
+            (by positivity)
     _ ≤ 12 * log P.N * log (log P.N) := by
         have : 0 ≤ log (P.N : ℝ) * log (log (P.N : ℝ)) := by
           have := hL.logN; positivity
