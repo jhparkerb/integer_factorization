@@ -116,7 +116,11 @@ theorem mulExpFx_mem (P : ℕ) {u v a b : ℕ} (hu : 0 < u) (hv : 0 < v) (hb : 0
   sorry
 
 theorem mulExpFx_zero (P v a b : ℕ) (neg : Bool) : mulExpFx P 0 v a b neg = 0 := by
-  sorry
+  have key : ∀ X : ℕ, (X - 1) / X = 0 := fun X => by
+    rcases Nat.eq_zero_or_pos X with rfl | h
+    · simp
+    · exact Nat.div_eq_of_lt (by omega)
+  cases neg <;> simp [mulExpFx, key]
 
 /-- Rational interface: `(c) exp(x)` for rationals `c ≥ 0`, `x`. -/
 def mulExpQ (P : ℕ) (c x : ℚ) : ℕ :=
@@ -124,6 +128,32 @@ def mulExpQ (P : ℕ) (c x : ℚ) : ℕ :=
 
 theorem mulExpQ_mem (P : ℕ) {c : ℚ} (hc : 0 < c) (x : ℚ) :
     (mulExpQ P c x : ℝ) ∈ expWin P (log (c : ℝ) + (x : ℝ)) := by
-  sorry
+  have hn : 0 < c.num := Rat.num_pos.2 hc
+  have h := mulExpFx_mem P (u := c.num.toNat) (v := c.den) (a := x.num.natAbs) (b := x.den)
+    (by omega) c.den_pos x.den_pos (decide (x < 0))
+  have hc' : ((c.num.toNat : ℕ) : ℝ) / (c.den : ℝ) = (c : ℝ) := by
+    have : ((c.num.toNat : ℕ) : ℤ) = c.num := Int.toNat_of_nonneg hn.le
+    have h2 : ((c.num.toNat : ℕ) : ℝ) = (c.num : ℝ) := by
+      calc ((c.num.toNat : ℕ) : ℝ) = (((c.num.toNat : ℕ) : ℤ) : ℝ) := (Int.cast_natCast _).symm
+        _ = _ := by rw [this]
+    rw [h2]; exact (Rat.cast_def c).symm
+  have hx' : (if decide (x < 0) = true then (-1 : ℝ) else 1) *
+      (((x.num.natAbs : ℕ) : ℝ) / (x.den : ℝ)) = (x : ℝ) := by
+    rw [Rat.cast_def]
+    by_cases hx : x < 0
+    · have h1 : ((x.num.natAbs : ℕ) : ℤ) = -x.num := by
+        rw [Int.natCast_natAbs, abs_of_neg (Rat.num_neg.2 hx)]
+      have h2 : ((x.num.natAbs : ℕ) : ℝ) = -(x.num : ℝ) := by
+        calc ((x.num.natAbs : ℕ) : ℝ) = (((x.num.natAbs : ℕ) : ℤ) : ℝ) := (Int.cast_natCast _).symm
+          _ = _ := by rw [h1]; push_cast; ring
+      simp only [hx, decide_true, if_true, h2]; ring
+    · have h1 : ((x.num.natAbs : ℕ) : ℤ) = x.num := by
+        rw [Int.natCast_natAbs, abs_of_nonneg (Rat.num_nonneg.2 (not_lt.1 hx))]
+      have h2 : ((x.num.natAbs : ℕ) : ℝ) = (x.num : ℝ) := by
+        calc ((x.num.natAbs : ℕ) : ℝ) = (((x.num.natAbs : ℕ) : ℤ) : ℝ) := (Int.cast_natCast _).symm
+          _ = _ := by rw [h1]
+      simp [hx, h2]
+  rw [hc', hx'] at h
+  exact h
 
 end IntegerFactorization.ParamsComp
