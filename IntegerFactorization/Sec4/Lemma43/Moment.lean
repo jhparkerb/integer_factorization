@@ -420,9 +420,10 @@ theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := 
   split_ifs <;> positivity
 
 /-- The fibre progression `c + q k` (`0 ≤ k ≤ 2R`) of valid second coordinates for a fixed
-`g₀` and `(a, b) ∈ B*`, with the size facts of the block it lives in. -/
-theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
-    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) {g0 : ℕ}
+`g₀` and `(a, b) ∈ B_{q₀}`, with the size facts of the block it lives in
+(`w ∈ B_{q₀}` suffices: only the box facts are used; `Params.fibre_prog` is the case `w ∈ B*`). -/
+theorem Params.fibre_prog_Bq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) {g0 : ℕ}
     (hg0m : g0 ∈ P.block s.1) :
     q * q * q ≤ (P.G + 1) / P.nG ∧ (P.G + 1) / P.nG ≤ (P.block s.2).card ∧
       ¬ (q : ℤ) ∣ w.1 ∧ ¬ (q : ℤ) ∣ w.2 ∧
@@ -436,8 +437,7 @@ theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
       hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw
   -- sizes of the block
   have h20 : 1048576 ≤ q := by have := hqbig; norm_num at this; exact this
   have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
@@ -492,6 +492,18 @@ theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
   have hz : (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) = Params.zab g0 c q w + m * R :=
     Int.toNat_of_nonneg hz0
   exact ⟨hq3, hcardD, ha, hb, c, R, m, hm, hc, hmem, hcardle, hz⟩
+
+theorem Params.fibre_prog {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) {g0 : ℕ}
+    (hg0m : g0 ∈ P.block s.1) :
+    q * q * q ≤ (P.G + 1) / P.nG ∧ (P.G + 1) / P.nG ≤ (P.block s.2).card ∧
+      ¬ (q : ℤ) ∣ w.1 ∧ ¬ (q : ℤ) ∣ w.2 ∧
+      ∃ c R m : ℕ, w.1 = (m : ℤ) ∧ (q : ℤ) ∣ w.1 * c - w.2 * g0 ∧
+        (∀ k ≤ 2 * R, c + q * k ∈ P.block s.2) ∧
+        (P.block s.2).card ≤ q * (2 * R + 1) + 2 * q ∧
+        (((Params.zab g0 c q w + (m : ℤ) * R).toNat : ℕ) : ℤ) =
+          Params.zab g0 c q w + m * R :=
+  Params.fibre_prog_Bq hP hL hs (Finset.mem_filter.1 hw).1 hg0m
 
 open Classical in
 set_option maxHeartbeats 1000000 in
@@ -1035,12 +1047,12 @@ theorem sum_divisors_inv_sqrt_le (a : ℕ) (ha : 0 < a) :
 
 open Classical in
 /-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): outside a proportion
-`≤ e^{−27(ln ln N)²}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
+`≤ e^{−Λ_{1/3}}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. The second
 condition uses `#{g : gcd(g, a) > T} ≤ ∑_{d ∣ a, d > T} (D/d + 1)` with `1/d ≤ d^{-1/2}T^{-1/2}`,
 `∑_{d ∣ a} d^{-1/2} ≤ exp (8 √ω(a))` and `ω(a) ≤ Λ_{1/3}²/256` (from `a ≤ E_q`, `ln Q₀ ≲ Λ_{2/3}`).
--/
-theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
+Stated for `w ∈ B_{q₀}` without `ClassicalInputs`; `fibre_good_g0_tiny` is the case `w ∈ B*`. -/
+theorem good_g0_Bq : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bq q, ∃ A' ⊆ P.block s.1,
       (1 - exp (-Lambda13 (P.N : ℝ))) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
   classical
@@ -1052,8 +1064,7 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
       -⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨-, hqbig, hqD⟩ := Params.skew_numerics hP hL hq'
   have hQ3 := Params.Q0_cube_le hP hL
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, -, -⟩ := Params.box_facts hw'.1
+  obtain ⟨hb1, hb2, -, -⟩ := Params.box_facts hw
   have hw1pos : 0 < w.1 := by
     have : (0 : ℝ) < (w.1 : ℝ) := by linarith
     exact_mod_cast this
@@ -1130,7 +1141,7 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     nlinarith
   -- (2) large gcd, by the divisor-sum bound
   have hgi : ∀ g : ℕ, Int.gcd (g : ℤ) w.1 = Nat.gcd g a := by
-    intro g; rw [ha]; first | exact Int.gcd_natCast_natCast g a | rfl
+    intro g; rw [ha]; exact Int.gcd_natCast_natCast g a
   set T : ℝ := (P.B : ℝ) ^ ((1 : ℝ) / 4) with hT
   have hT0 : 0 < T := Real.rpow_pos_of_pos hB0 _
   have hTlow : exp ((18 * Lambda13 (P.N : ℝ) - 20) / 4) ≤ T := by
@@ -1298,6 +1309,14 @@ theorem fibre_good_g0_tiny (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   rw [← hLc]
   linarith
 
+open Classical in
+/-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): the case `w ∈ B*` of `good_g0_Bq`: outside a
+proportion `≤ e^{−Λ_{1/3}}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. -/
+theorem fibre_good_g0_tiny (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+    ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
+      (1 - exp (-Lambda13 (P.N : ℝ))) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
+      ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) :=
+  good_g0_Bq.mono fun P _ h q s hs w hw => h q s hs w (Finset.mem_filter.1 hw).1
 
 open Classical in
 /-- `fibre_good_g0_tiny` with the weaker proportion `e^{−27(ln ln N)²}`. -/

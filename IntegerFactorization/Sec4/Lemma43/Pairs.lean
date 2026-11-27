@@ -475,11 +475,12 @@ theorem Params.Rho_eq_Yab {P : Params} {q : ℕ} (hqp : q.Prime) (s : ℕ × ℕ
   · rw [if_neg h, if_neg (fun h' => h h'.2)]
 
 open Classical in
-/-- Generic trivial column bound: a `[0,1]`-valued function supported on the valid
-`g₁` (`q₀ ∣ a g₁ − b g₀`) sums to at most `2|I^{(s₁)}|/q₀` over `I^{(s₁)}`. -/
-theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
-    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) (g0 : ℕ) (F : ℕ → ℝ)
-    (hF1 : ∀ g1, F g1 ≤ 1) (hF0 : ∀ g1, 0 ≤ F g1)
+/-- Generic trivial column bound: a function `≤ 1` supported on the valid
+`g₁` (`q₀ ∣ a g₁ − b g₀`) sums to at most `2|I^{(s₁)}|/q₀` over `I^{(s₁)}`
+(for `w ∈ B_{q₀}`; `col_trivial_gen` is the case `w ∈ B*`). -/
+theorem col_trivial_Bq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) (g0 : ℕ) (F : ℕ → ℝ)
+    (hF1 : ∀ g1, F g1 ≤ 1)
     (hFV : ∀ g1 : ℕ, ¬ (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ) → F g1 = 0) :
     ∑ g1 ∈ P.block s.2, F g1 ≤ 2 * ((P.block s.2).card : ℝ) / q := by
   classical
@@ -490,8 +491,7 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
   have hq3 : q * q * q ≤ (P.G + 1) / P.nG :=
     le_trans (Nat.mul_le_mul (Nat.mul_le_mul hq2 hq2) hq2) (le_trans (le_of_eq (by ring)) hQ3)
   have hcardD : (P.G + 1) / P.nG ≤ (P.block s.2).card := Params.block_card_ge hs2
-  have hw' := Finset.mem_filter.1 hw
-  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw'.1
+  obtain ⟨hb1, hb2, hb3, hb4⟩ := Params.box_facts hw
   have hEpos : (0 : ℝ) < P.Efun q := by linarith
   have hw1pos : 0 < w.1 := by
     have : (0 : ℝ) < (w.1 : ℝ) := by linarith
@@ -552,6 +552,16 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
     have e : 2 * ((P.block s.2).card : ℝ) / q = 2 * (((P.block s.2).card : ℝ) / q) := by ring
     rw [e]
     linarith
+
+open Classical in
+/-- Generic trivial column bound: a `[0,1]`-valued function supported on the valid
+`g₁` (`q₀ ∣ a g₁ − b g₀`) sums to at most `2|I^{(s₁)}|/q₀` over `I^{(s₁)}`. -/
+theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
+    (hs : P.LocalSetting q s) {w : ℤ × ℤ} (hw : w ∈ P.Bstar q s) (g0 : ℕ) (F : ℕ → ℝ)
+    (hF1 : ∀ g1, F g1 ≤ 1) (_hF0 : ∀ g1, 0 ≤ F g1)
+    (hFV : ∀ g1 : ℕ, ¬ (q : ℤ) ∣ w.1 * (g1 : ℤ) - w.2 * (g0 : ℤ) → F g1 = 0) :
+    ∑ g1 ∈ P.block s.2, F g1 ≤ 2 * ((P.block s.2).card : ℝ) / q :=
+  col_trivial_Bq hP hL hs (Finset.mem_filter.1 hw).1 g0 F hF1 hFV
 
 open Classical in
 /-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (PDF p. 33, Lemma 3.5(3)): for
