@@ -123,6 +123,42 @@ open Cert
 
 /-! ### Counting infrastructure for the four steps -/
 
+/-- `K_ch ≥ K (ln N + 1)` for large `N` (`K_ch ≈ exp(8Λ̂_{1/3}/15)` dominates polylogs). -/
+theorem Kch_ge_polylog (K : ℝ) : ∀ᶠ N : ℕ in Filter.atTop, ∀ P : Params, P.N = N → P.Spec →
+    K * (log (N : ℝ) + 1) ≤ P.Kch := by
+  set K' : ℝ := max |K| 1 with hK'
+  have hK1 : 1 ≤ K' := le_max_right _ _
+  have hKK : K ≤ K' := (le_abs_self K).trans (le_max_left _ _)
+  filter_upwards [polylog_le_L13 (4 * exp (8 / 15) * K') 1 (δ := 8 / 15) (by norm_num)]
+    with N hK P hPN hP
+  subst hPN
+  have hΛ := abs_le.1 hP.Λ13h_near
+  obtain ⟨hKch, -⟩ := Params.expWin_bounds hP.Kch_win
+  have hlog : 0 ≤ log (P.N : ℝ) := Real.log_natCast_nonneg _
+  have hA : exp (-(8 / 15)) * exp (8 / 15 * Lambda13 P.N) ≤ exp (8 / 15 * (P.Λ13h : ℝ)) := by
+    rw [← exp_add, exp_le_exp]; linarith
+  have h8 : exp (-(8 / 15)) * exp (8 / 15) = 1 := by rw [← exp_add]; simp
+  have e1 : 4 * K' * (log (P.N : ℝ) + 1) ≤ exp (-(8 / 15)) * exp (8 / 15 * Lambda13 P.N) := by
+    calc 4 * K' * (log (P.N : ℝ) + 1)
+        = (exp (-(8 / 15)) * exp (8 / 15)) * (4 * K' * (log (P.N : ℝ) + 1)) := by
+          rw [h8, one_mul]
+      _ = exp (-(8 / 15)) * (4 * exp (8 / 15) * K' * (log (P.N : ℝ) + 1) ^ 1) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hK (exp_pos _).le
+  have h1 : 1 ≤ K' * (log (P.N : ℝ) + 1) := by nlinarith
+  have h2 : K * (log (P.N : ℝ) + 1) ≤ K' * (log (P.N : ℝ) + 1) :=
+    mul_le_mul_of_nonneg_right hKK (by linarith)
+  linarith
+
+theorem Lambda23_le_log {N : ℕ} (hN : 1 ≤ log (N : ℝ)) : Lambda23 (N : ℝ) ≤ log (N : ℝ) := by
+  set L := log (N : ℝ) with hL
+  have hL0 : 0 ≤ L := by linarith
+  have h1 : (log L) ^ ((1 : ℝ) / 3) ≤ L ^ ((1 : ℝ) / 3) :=
+    Real.rpow_le_rpow (Real.log_nonneg hN) (Real.log_le_self hL0) (by norm_num)
+  calc Lambda23 (N : ℝ) = L ^ ((2 : ℝ) / 3) * (log L) ^ ((1 : ℝ) / 3) := rfl
+    _ ≤ L ^ ((2 : ℝ) / 3) * L ^ ((1 : ℝ) / 3) :=
+        mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hL0 _)
+    _ = L := by rw [← Real.rpow_add' hL0 (by norm_num)]; norm_num
+
 /-- `#{𝔭 : N𝔭 ≤ y}`, the prime ideal counting function of `K`. -/
 noncomputable def cntK (K : Type) [Field K] [NumberField K] (y : ℝ) : ℝ :=
   (primeIdealCount K y (fun _ => True) : ℝ)
@@ -160,12 +196,56 @@ theorem badCount_small : EvParams fun P =>
 
 /-- `x_ch → ∞`. (`K_ch ≥ ½ exp(8Λ̂/15) − 1`, `x_ch = 2^{K_ch}`.) [SKELETON.] -/
 theorem xch_large (X : ℝ) : EvParams fun P => X ≤ (P.xch : ℝ) := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [Kch_ge_polylog (max X 1)] with N hK P hPN hP
+  have h := hK P hPN hP
+  have hlog : 0 ≤ log (N : ℝ) := Real.log_natCast_nonneg _
+  have h1 : X ≤ (P.Kch : ℝ) := by
+    have : max X 1 ≤ max X 1 * (log (N : ℝ) + 1) := by
+      have := le_max_right X 1
+      nlinarith [le_max_left X 1]
+    linarith [le_max_left X 1]
+  have h2 : (P.Kch : ℝ) ≤ (P.xch : ℝ) := by
+    unfold Params.xch
+    exact_mod_cast (Nat.lt_two_pow_self).le
+  linarith
 
 /-- `ℓ > x_ch/2 ≫ max(Q₀, 2M)`: `c_d ≤ 2M < x_ch/2` and `x_ch ≥ 6`. [SKELETON.] -/
 theorem ell_range : EvParams fun P =>
     (6 : ℝ) ≤ P.xch ∧ 2 * (P.M : ℝ) < P.xch / 2 := by
-  sorry
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_LargeN, Kch_ge_polylog 100] with N hL hK P hPN hP
+  have h := hK P hPN hP
+  have hlog : 0 ≤ log (N : ℝ) := Real.log_natCast_nonneg _
+  have hKch : 100 * (log (N : ℝ) + 1) ≤ (P.Kch : ℝ) := h
+  have hx : (P.Kch : ℝ) / 2 ≤ log (P.xch : ℝ) := by
+    unfold Params.xch
+    push_cast
+    rw [Real.log_pow]
+    have := half_lt_log2
+    nlinarith [(Nat.cast_nonneg P.Kch : (0 : ℝ) ≤ P.Kch)]
+  have hxpos : (0 : ℝ) < P.xch := by unfold Params.xch; positivity
+  have hx6 : (6 : ℝ) ≤ P.xch := by
+    have h2 : (P.Kch : ℝ) ≤ (P.xch : ℝ) := by
+      unfold Params.xch
+      exact_mod_cast (Nat.lt_two_pow_self).le
+    linarith
+  refine ⟨hx6, ?_⟩
+  obtain ⟨-, hMup, hM1⟩ := Params.M_log (P := P) (by simpa [hPN] using hP) (by simpa [hPN] using hL)
+  have hN1 : 1 ≤ log (N : ℝ) := by have := hL.logN; subst hPN; linarith
+  have hΛ := Lambda23_le_log hN1
+  have hM0 : (0 : ℝ) < P.M := by linarith
+  have hlogM : log (4 * (P.M : ℝ)) < log (P.xch : ℝ) := by
+    rw [Real.log_mul (by norm_num) hM0.ne']
+    have h4 : log (4 : ℝ) ≤ 2 := by
+      have : log (4 : ℝ) = 2 * log 2 := by
+        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
+      have := Real.log_two_lt_d9
+      linarith
+    subst hPN
+    linarith
+  have := (Real.log_lt_log_iff (by positivity) hxpos).1 hlogM
+  linarith
 
 /-- **Chebotarev for `K/K`** (PDF p. 42, "Because `d` is odd, `K_ι` has no quadratic subfield;
 hence Stark's lemma and effective Chebotarev (2.6(5)) applied to `K_ι/K_ι` yield
