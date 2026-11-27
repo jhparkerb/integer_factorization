@@ -209,7 +209,7 @@ theorem specPush {P Q : Frame → Prop} {e : Expr} (hZ : 4 ≤ Z) (hc : Small e)
   obtain ⟨hB, hv, hl, hQ⟩ := h fr hfr
   have hB' : Ok Z (fr.setAr 0 (fr.getAr 0 ++ [evalE fr e])) := by
     obtain ⟨r, A, hfe, hb⟩ := id hB
-    have hgA : fr.getAr 0 = A := by rw [hfe, getAr_enc, if_pos rfl]
+    have hgA : fr.getAr 0 = A := by rw [hfe, getAr_enc, ite_eq_left rfl]
     rw [hgA] at hl ⊢
     refine hB.setAr (B := A ++ [evalE fr e]) ?_ (by simp; omega)
     intro v hv'
@@ -501,7 +501,7 @@ theorem passS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w�
         simp [evalE, getSc_enc, R.get, h0, h2, h7, sizeReduce]
       rw [e]
       refine ⟨b4, ?_⟩
-      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7, e])
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7])
   have s5 := specAR (procs := procs) (Z := Zb S₀) (x := 9) (e := .sub (V 3) (.mul (V 7) (V 1)))
     (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
       r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1)
@@ -514,7 +514,7 @@ theorem passS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (hl : Live S₀ w�
         simp [evalE, getSc_enc, R.get, h1, h3, h7, sizeReduce]
       rw [e]
       refine ⟨b5, ?_⟩
-      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7, h8, e])
+      simp [R.set, Reg, h0, h1, h2, h3, h10, h4, h6, h7, h8])
   have s6 := specAR (procs := procs) (Z := Zb S₀) (x := 5) (e := nsqE 8 9)
     (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r6 = ip w₁ w₂ ∧
       r.r7 = roundDiv (ip w₁ w₂) (nsq w₁) ∧ r.r8 = (sizeReduce w₁ w₂).1 ∧
@@ -875,7 +875,7 @@ theorem initS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (he : Ent S₀ w�
     have : ¬ nsq w₂ < nsq w₁ := fun h => by
       have := (hcond r h4 h5).2 h; exact this hc0
     refine ⟨r, rfl, hb, ?_, h10⟩
-    simp only [ord, if_neg this]; exact hreg
+    simp only [ord, ite_eq_right this]; exact hreg
   have s3 := specIteR (procs := procs) (Z := Zb S₀)
     (Φ := fun r => Reg r w₁ w₂ ∧ r.r10 = 0 ∧ r.r4 = nsq w₁ ∧ r.r5 = nsq w₂)
     (Ψ := fun r => Reg r (ord w₁ w₂).1 (ord w₁ w₂).2 ∧ r.r10 = 0)
@@ -889,7 +889,7 @@ theorem initS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (he : Ent S₀ w�
         exact ⟨r, rfl, hb, hreg, h10⟩
       · rintro fr ⟨r, rfl, hb, hreg, h10⟩
         refine ⟨r, rfl, hb, ?_, h10⟩
-        simp only [ord, if_pos hlt]; exact hreg)
+        simp only [ord, ite_eq_left hlt]; exact hreg)
     (sk.mono (fun _ h => h) (fun _ h => h) (by unfold Cs; omega) le_rfl)
   have s4 := specAR (procs := procs) (Z := Zb S₀) (x := 10) (e := C 0)
     (Φ := fun r => Reg r (ord w₁ w₂).1 (ord w₁ w₂).2 ∧ r.r10 = 0)
@@ -897,7 +897,7 @@ theorem initS_spec (hS : 2 ≤ S₀) {w₁ w₂ : ℤ × ℤ} (he : Ent S₀ w�
     (by simp [Small]) (by simp [Expr.nodes]) (by
       rintro r hb ⟨hreg, h10⟩
       simp only [evalE]
-      exact ⟨by simpa using hZ1, by simp [R.set, Reg] at hreg ⊢; simp [hreg]⟩)
+      exact ⟨by simp, by simp [R.set, Reg] at hreg ⊢; simp [hreg]⟩)
   exact specSeq s1 (specSeq s2 (specSeq s3 s4))
 
 /-- Initial registers. -/
@@ -983,7 +983,7 @@ theorem pushStep (hS : 2 ≤ S₀) (R₀ : (ℤ × ℤ) × (ℤ × ℤ)) {i : �
   rintro fr ⟨r, rfl, hb, hreg⟩
   have ev : evalE (enc r A) (V i) = v := by simp [evalE, getSc_enc, hv r hreg]
   have hvb : |v| ≤ Zb S₀ := by rw [← hv r hreg]; exact hb.1 i
-  have hgA : (enc r A).getAr 0 = A := by rw [getAr_enc, if_pos rfl]
+  have hgA : (enc r A).getAr 0 = A := by rw [getAr_enc, ite_eq_left rfl]
   rw [hgA, ev]
   refine ⟨⟨r, A, rfl, hb⟩, hvb, hlen, ?_⟩
   rw [setAr_enc]
@@ -1022,8 +1022,8 @@ theorem lagrangeGauss_eq_ord (w₁ w₂ : ℤ × ℤ) :
     lagrangeGauss w₁ w₂ = lagrangeGaussAux (ord w₁ w₂).1 (ord w₁ w₂).2 := by
   unfold lagrangeGauss ord
   by_cases h : nsq w₂ < nsq w₁
-  · rw [if_neg (by omega), if_pos h]
-  · rw [if_pos (by omega), if_neg h]
+  · rw [ite_eq_right (by omega), ite_eq_left h]
+  · rw [ite_eq_left (by omega), ite_eq_right h]
 
 theorem ord_live {w₁ w₂ : ℤ × ℤ} (h1 : w₁ ≠ 0) (h2 : w₂ ≠ 0) (he : Ent S₀ w₁ w₂) :
     Live S₀ (ord w₁ w₂).1 (ord w₁ w₂).2 := by
@@ -1038,8 +1038,8 @@ theorem ord_live {w₁ w₂ : ℤ × ℤ} (h1 : w₁ ≠ 0) (h2 : w₂ ≠ 0) (h
     unfold nsq; nlinarith
   unfold ord
   by_cases h : nsq w₂ < nsq w₁
-  · rw [if_pos h]; exact ⟨h2, h.le, b1⟩
-  · rw [if_neg h]; exact ⟨h1, not_lt.1 h, b2⟩
+  · rw [ite_eq_left h]; exact ⟨h2, h.le, b1⟩
+  · rw [ite_eq_right h]; exact ⟨h1, not_lt.1 h, b2⟩
 
 /-- Pass bound. -/
 def K0 (S₀ : ℕ) : ℕ := 2 * Nat.size (2 * S₀ ^ 2) + 1
@@ -1136,7 +1136,7 @@ theorem wordW_Zb_le (S₀ : ℕ) : wordW (Zb S₀) ≤ 64 * (6 * Nat.size S₀ +
   have hz : Zb S₀ + 1 ≤ 2 ^ (6 * Nat.size S₀ + 10) := Nat.size_le.1 (size_Zb_le S₀)
   have : (Zb S₀ + 1) ^ 64 ≤ 2 ^ (64 * (6 * Nat.size S₀ + 10)) := by
     calc (Zb S₀ + 1) ^ 64 ≤ (2 ^ (6 * Nat.size S₀ + 10)) ^ 64 := Nat.pow_le_pow_left hz 64
-      _ = _ := by rw [← pow_mul]; ring_nf
+      _ = _ := by rw [← pow_mul, mul_comm]
   have h2 : (Zb S₀ + 1) ^ 64 < 2 ^ (64 * (6 * Nat.size S₀ + 10) + 1) :=
     this.trans_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
   exact Nat.size_le.2 h2
@@ -1179,5 +1179,23 @@ theorem Tlg_le {S₀ : ℕ} (hS : 2 ≤ S₀) : Tlg S₀ ≤ 10 ^ 11 * Nat.size 
 
 theorem Fb_le (S₀ : ℕ) : Fb (Zb S₀) ≤ 96 * Nat.size S₀ + 178 := by
   unfold Fb; have := size_Zb_le S₀; omega
+
+/-- The Lagrange–Gauss program, run from the frame `⟨[w₁, w₂], []⟩`. -/
+theorem lg_runFr (w₁ w₂ : ℤ × ℤ) (hdet : det2 w₁ w₂ ≠ 0) (ω : ℕ → Bool) :
+    ∃ r, lgProg.runFr ⟨[w₁.1, w₁.2, w₂.1, w₂.2], []⟩ ω = some r ∧
+      r.out = (let rr := lagrangeGauss w₁ w₂; [rr.1.1, rr.1.2, rr.2.1, rr.2.2]) ∧
+      r.time ≤ 10 ^ 11 * Nat.size (2 + (w₁.1.natAbs + w₁.2.natAbs + w₂.1.natAbs +
+        w₂.2.natAbs)) ^ 3 ∧
+      r.space ≤ 96 * Nat.size (2 + (w₁.1.natAbs + w₁.2.natAbs + w₂.1.natAbs +
+        w₂.2.natAbs)) + 178 := by
+  set S₀ : ℕ := 2 + (w₁.1.natAbs + w₁.2.natAbs + w₂.1.natAbs + w₂.2.natAbs) with hS₀
+  have hS : 2 ≤ S₀ := by omega
+  have he : Ent S₀ w₁ w₂ := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> (rw [Int.abs_eq_natAbs, hS₀]; omega)
+  obtain ⟨r, hr, fr', hout, hq, ht, hs⟩ := spec_runFr (p := lgProg) (P := fun fr => fr =
+    ⟨[w₁.1, w₁.2, w₂.1, w₂.2], []⟩) (lgS_spec (procs := [lgS]) hS (a := w₁.1) (b := w₁.2)
+    (c := w₂.1) (d := w₂.2) he hdet) rfl ω
+  refine ⟨r, hr, ?_, ht.trans (Tlg_le hS), hs.trans (Fb_le S₀)⟩
+  rw [hout]; exact hq
 
 end IntegerFactorization.LG

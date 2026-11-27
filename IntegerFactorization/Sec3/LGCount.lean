@@ -54,7 +54,7 @@ theorem aux_of_not_cont {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) (h : ¬ LgCon
   · simp [hw, h1]
   · have : sizeReduce w₁ w₂ = 0 := by
       by_contra h2; exact h ⟨not_le.1 h1, h2⟩
-    simp [hw, h1, this]
+    simp [hw, this]
 
 theorem lgIter_pos {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) : 1 ≤ lgIter w₁ w₂ := by
   by_cases h : LgCont w₁ w₂

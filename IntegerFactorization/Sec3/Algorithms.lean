@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec3.LatticeBox
 import IntegerFactorization.Model.Prog
+import IntegerFactorization.Sec3.LGProg
 
 /-!
 # Algorithmic statements for §2–§3: Lagrange–Gauss cost (P2.3(1c)), evaluation of `w̃`
@@ -9,6 +10,19 @@ import IntegerFactorization.Model.Prog
 namespace IntegerFactorization
 
 open Model Real
+
+theorem size_le_two_logb {n : ℕ} (hn : 2 ≤ n) : (Nat.size n : ℝ) ≤ 2 * logb 2 n := by
+  have hpos : 0 < Nat.size n := Nat.size_pos.2 (by omega)
+  have h1 : 2 ^ (Nat.size n - 1) ≤ n := Nat.lt_size.1 (by omega)
+  have h2 : ((Nat.size n - 1 : ℕ) : ℝ) ≤ logb 2 n := by
+    rw [le_logb_iff_rpow_le (by norm_num) (by positivity), Real.rpow_natCast]
+    exact_mod_cast h1
+  have h3 : (1 : ℝ) ≤ logb 2 n := by
+    rw [le_logb_iff_rpow_le (by norm_num) (by positivity), Real.rpow_one]
+    exact_mod_cast hn
+  have : ((Nat.size n - 1 : ℕ) : ℝ) = (Nat.size n : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega)]; simp
+  linarith
 
 /-- **P2.3(1c)**, **frame form (round 3b).** Lagrange–Gauss reduction (`Lattice2.lean`'s
 `lagrangeGauss`) as a program: `O((ln B₀)³)` time and `O(ln B₀)` space for input bases with entries
@@ -23,7 +37,27 @@ theorem prop_2_3_1_cost : ∃ (lg : Prog) (K : ℝ),
                  [rr.1.1, rr.1.2, rr.2.1, rr.2.2]) ∧
         (r.time : ℝ) ≤ K * (logb 2 (2 + (x.map Int.natAbs).sum)) ^ 3 + K ∧
         (r.space : ℝ) ≤ K * logb 2 (2 + (x.map Int.natAbs).sum) + K := by
-  sorry
+  refine ⟨LG.lgProg, 10 ^ 12, ?_⟩
+  intro w₁ w₂ hdet x ω
+  obtain ⟨r, hr, hout, ht, hs⟩ := LG.lg_runFr w₁ w₂ hdet ω
+  have hsum : (x.map Int.natAbs).sum = w₁.1.natAbs + w₁.2.natAbs + w₂.1.natAbs + w₂.2.natAbs := by
+    simp [x]; omega
+  set n : ℕ := 2 + (w₁.1.natAbs + w₁.2.natAbs + w₂.1.natAbs + w₂.2.natAbs) with hn
+  have hcast : ((2 : ℝ) + ((x.map Int.natAbs).sum : ℕ)) = (n : ℝ) := by
+    rw [hsum, hn]; push_cast; ring
+  have hL := size_le_two_logb (n := n) (by omega)
+  have h0 : (0 : ℝ) ≤ (Nat.size n : ℝ) := Nat.cast_nonneg _
+  have hl0 : (0 : ℝ) ≤ logb 2 n := by linarith
+  refine ⟨r, hr, ?_, ?_, ?_⟩
+  · rw [hout]; simp [x]
+  · rw [hcast]
+    have ht' : (r.time : ℝ) ≤ 10 ^ 11 * (Nat.size n : ℝ) ^ 3 := by exact_mod_cast ht
+    have h3 := pow_le_pow_left₀ h0 hL 3
+    have : (0 : ℝ) ≤ logb 2 n ^ 3 := by positivity
+    nlinarith
+  · rw [hcast]
+    have hs' : (r.space : ℝ) ≤ 96 * (Nat.size n : ℝ) + 178 := by exact_mod_cast hs
+    nlinarith
 
 /-- The integer `n = ∏ pᵢ^{eᵢ}` encoded by `[p₁, e₁, …, p_k, e_k]`. -/
 def decodeFactored : List ℤ → ℕ
