@@ -73,13 +73,13 @@ theorem boxS_neg (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) :
 theorem boxEta_nonneg (n : ℕ) (a b : ℤ) (W₀ : ℕ) : 0 ≤ boxEta n a b W₀ := by
   unfold boxEta
   have : (0 : ℝ) ≤ ((max |a| |b| : ℤ) : ℝ) :=
-    Int.cast_nonneg.2 (le_trans (abs_nonneg a) (le_max_left _ _))
+    Int.cast_nonneg (le_trans (abs_nonneg a) (le_max_left _ _))
   positivity
 
 theorem boxRho_nonneg (n : ℕ) (a b : ℤ) (W₀ Rmin : ℕ) : 0 ≤ boxRho n a b W₀ Rmin := by
   unfold boxRho
   have : (0 : ℝ) ≤ ((max |a| |b| : ℤ) : ℝ) :=
-    Int.cast_nonneg.2 (le_trans (abs_nonneg a) (le_max_left _ _))
+    Int.cast_nonneg (le_trans (abs_nonneg a) (le_max_left _ _))
   positivity
 
 /-- **Box average through windows.** If `f : ℤ → [0,1]` has window averages in `[lo, hi]` for all
