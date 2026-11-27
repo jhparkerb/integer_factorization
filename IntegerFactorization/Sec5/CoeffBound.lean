@@ -303,6 +303,8 @@ theorem cb_numeric {d M N Mfac : ℕ} (hd : 3 ≤ d) (hM : 1 ≤ M) (hN : Mfac =
 
 namespace FormField
 
+open NumberField
+
 variable (F : FormField)
 
 theorem cb_γK (a b : ℤ) :
@@ -341,6 +343,78 @@ theorem cb_γ_bound {M N : ℕ} (hd : 3 ≤ F.d) (hM : 1 ≤ M) (hcd : 1 ≤ F.c
     _ ≤ 2 * N * (2 * (M : ℝ)) ^ F.d := by
         have : (0 : ℝ) ≤ N := by linarith only [h5, h6]
         nlinarith only [hBd, this]
+
+/-- Lagrange interpolation bound (PDF p. 43, proof of Lemma 5.2), without the weak lower bound
+on `|f̃′(θ_s)|`: `β(θ_s)/f̃′(θ_s) = y_s / f̃′(θ_s)` has modulus `∏ |γ_s|^{1/2}`. -/
+theorem coeff_bound_core (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
+    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
+    (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ)
+    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
+      Int.gcd (ab ν).1 (ab ν).2 = 1)
+    (y : F.K)
+    (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
+      ∏ ν, F.γK (ab ν).1 (ab ν).2)
+    (β : ℤ[X]) (hβ : β.degree < F.d) (hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K)) :
+    ∀ j, |β.coeff j| ≤ 2 ^ Bbit F.d M N Mfac := by
+  classical
+  intro j
+  have hd3 : 3 ≤ F.d := hF.2.2.2.1
+  have hN : Mfac = 0 ∨ 1 ≤ N := by
+    rcases Nat.eq_zero_or_pos Mfac with h | h
+    · exact Or.inl h
+    · have := hab ⟨0, h⟩
+      right; omega
+  have hcd : 1 ≤ F.cd ∧ F.cd ≤ 2 * (M : ℤ) := ⟨hF.2.2.2.2.1, (le_abs_self _).trans (hc F.d le_rfl)⟩
+  have hM' : (1 : ℝ) ≤ M := by exact_mod_cast hM
+  set G : ℝ := 2 * N * (2 * (M : ℝ)) ^ F.d with hG
+  set R : ℝ := G ^ Mfac with hR
+  have hR1 : 1 ≤ R := by
+    rcases hN with h | h
+    · simp [hR, h]
+    · have hN' : (1 : ℝ) ≤ N := by exact_mod_cast h
+      have : (1 : ℝ) ≤ (2 * (M : ℝ)) ^ F.d := one_le_pow₀ (by linarith only [hM'])
+      exact one_le_pow₀ (by rw [hG]; nlinarith only [hN', this])
+  have hW : ∀ σ : F.K →+* ℂ, ‖eval (σ (F.θ : F.K)) (β.map (Int.castRingHom ℂ))‖ ≤
+      R * ‖eval (σ (F.θ : F.K)) (derivative (F.ftil.map (Int.castRingHom ℂ)))‖ := by
+    intro σ
+    rw [derivative_map, ← F.cb_eval_map' σ, ← F.cb_eval_map' σ, ← hβy]
+    have hy2 := congrArg σ hy
+    rw [map_pow, map_mul, map_pow, map_prod] at hy2
+    have hP : ∏ ν, ‖σ (F.γK (ab ν).1 (ab ν).2)‖ ≤ R := by
+      calc ∏ ν, ‖σ (F.γK (ab ν).1 (ab ν).2)‖ ≤ ∏ _ν : Fin Mfac, G := by
+            gcongr with ν
+            obtain ⟨h1, h2, h3, h4, -⟩ := hab ν
+            exact F.cb_γ_bound hd3 hM hcd ⟨h1, h2⟩ ⟨h3, h4⟩ σ (F.cb_root_bound hF hM hc σ)
+        _ = R := by simp [hR]
+    have hsq : ‖σ y‖ ^ 2 ≤ (R * ‖σ ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K)‖) ^ 2 := by
+      have := congrArg norm hy2
+      rw [norm_pow, norm_mul, norm_pow, norm_prod] at this
+      rw [this, mul_pow]
+      have h0 := sq_nonneg ‖σ ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K)‖
+      have hP2 : ∏ ν, ‖σ (F.γK (ab ν).1 (ab ν).2)‖ ≤ R ^ 2 :=
+        hP.trans (by nlinarith only [hR1])
+      calc ‖σ ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K)‖ ^ 2 *
+            ∏ ν, ‖σ (F.γK (ab ν).1 (ab ν).2)‖
+          ≤ ‖σ ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K)‖ ^ 2 * R ^ 2 :=
+            mul_le_mul_of_nonneg_left hP2 h0
+        _ = _ := by ring
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) (by norm_num)).1 hsq
+  have hcard : Fintype.card (F.K →+* ℂ) = F.d := by
+    rw [NumberField.Embeddings.card F.K ℂ]; exact hF.2.1
+  have hβC : (β.map (Int.castRingHom ℂ)).degree < Fintype.card (F.K →+* ℂ) :=
+    lt_of_le_of_lt degree_map_le (by rw [hcard]; exact hβ)
+  have hB0 : (0 : ℝ) ≤ 1 + (2 * (M : ℝ)) ^ F.d := by positivity
+  have hlag := lagrange_coeff_bound (fun σ : F.K →+* ℂ => σ (F.θ : F.K)) (F.cb_inj hF)
+    (F.ftil.map (Int.castRingHom ℂ)) (β.map (Int.castRingHom ℂ)) (F.cb_nodal hF).symm hβC R
+    (1 + (2 * (M : ℝ)) ^ F.d) (by linarith only [hR1]) hB0
+    (fun σ => F.cb_root_bound hF hM hc σ) hW j
+  rw [hcard, coeff_map, eq_intCast, Complex.norm_intCast] at hlag
+  have hnum := cb_numeric (N := N) (Mfac := Mfac) hd3 hM hN
+  have hfin : ((|β.coeff j| : ℤ) : ℝ) ≤ (((2 : ℤ) ^ Bbit F.d M N Mfac : ℤ) : ℝ) := by
+    push_cast
+    refine hlag.trans (le_trans (le_of_eq ?_) hnum)
+    rw [hR, hG]; ring_nf
+  exact_mod_cast hfin
 
 end FormField
 

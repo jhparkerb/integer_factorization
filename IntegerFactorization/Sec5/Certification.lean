@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import IntegerFactorization.Alg.Lengths
 import IntegerFactorization.Sec5.VAprime
 import IntegerFactorization.Sec5.FormField
+import IntegerFactorization.Sec5.CoeffBound
 import IntegerFactorization.Sec5.Standard
 import IntegerFactorization.Sec5.RelDisc
 import IntegerFactorization.Params
@@ -992,7 +993,7 @@ theorem coeff_bound_reduced (hC : ClassicalInputs) (hF : F.Hyp) (N M : ℕ) (hM 
       ∏ ν, F.γK (ab ν).1 (ab ν).2)
     (β : ℤ[X]) (hβ : β.degree < F.d) (hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K)) :
     ∀ j, |β.coeff j| ≤ 2 ^ Bbit F.d M N Mfac := by
-  sorry
+  exact F.coeff_bound_core hF N M hM hc Mfac ab hab y hy β hβ hβy
 
 end FormField
 
