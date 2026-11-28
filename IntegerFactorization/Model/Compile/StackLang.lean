@@ -426,6 +426,65 @@ theorem conts_closed {s : P.St} {r : List P.St} (h : s :: r ∈ P.conts) :
   · intro c a b e; exact ⟨up _ (h3 c a b e).1, up _ (h3 c a b e).2⟩
   · intro c b e; exact up _ (h4 c b e)
 
+variable {P} {N : ℕ} {ω : ℕ → Bool}
+
+theorem lbl_val {k : List P.St} (hk : k ∈ P.conts) : (P.lbl k).1 = k := by
+  simp [lbl, hk]
+
+/-- One machine transition out of a label `l`. -/
+theorem cfg_succ (t : ℕ) {l : P.Lbl} (h : (P.toLV.cfg N ω t).l = some l) :
+    P.toLV.cfg N ω (t + 1) =
+      TM2.stepAux (P.prog l) (ω t, (P.toLV.cfg N ω t).var.2) (P.toLV.cfg N ω t).stk := by
+  show (TM2.step P.prog _).getD _ = _
+  generalize P.toLV.cfg N ω t = c at h ⊢
+  obtain ⟨l', v, S⟩ := c
+  simp only at h
+  subst h
+  rfl
+
+theorem Match.space {c : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {pos : ℕ} {k : List P.St} {t : ℕ}
+    (hm : P.Match N ω c ctl pos k t) :
+    P.toLV.cfgSpace (P.toLV.cfg N ω t) = ctl.length + c.size := by
+  obtain ⟨-, -, h3, h4, -⟩ := hm
+  unfold LVMachine.cfgSpace Cfg.size
+  refine (Fintype.sum_option (fun k : Option P.K => ((P.toLV.cfg N ω t).stk k).length)).trans ?_
+  rw [h4]
+  congr 1
+  exact Finset.sum_congr rfl fun a _ => congrArg List.length (h3 a)
+
+open Classical in
+theorem IsCoinLbl_none : P.IsCoinLbl none := trivial
+
+theorem not_isCoinLbl {k : List P.St} (hk : k ∈ P.conts) (h : ∀ f r, k ≠ .coin f :: r) :
+    ¬ P.IsCoinLbl (some (P.lbl k)) := by
+  rintro ⟨f, r, e⟩
+  rw [lbl_val hk] at e
+  exact h f r e
+
+open Classical in
+theorem Match.count_non {c : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {pos t : ℕ}
+    {k : List P.St} (hm : P.Match N ω c ctl pos k t) (hk : k ∈ P.conts)
+    (h : ∀ f r, k ≠ .coin f :: r) :
+    Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) (t + 1) = pos := by
+  rw [Nat.count_succ, hm.2.2.2.2]
+  have : ¬ P.IsCoinLbl (P.toLV.cfg N ω t).l := by
+    rw [hm.1]; exact not_isCoinLbl hk h
+  simp [this]
+
+theorem Match.finish1 {c c' : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {pos pos' S t₀ : ℕ}
+    {k r : List P.St}
+    (hm : P.Match N ω c ctl pos k t₀) (hm' : P.Match N ω c' ctl pos' r (t₀ + 1))
+    (h1 : c.size ≤ S) (h2 : c'.size ≤ S) :
+    P.Match N ω c' ctl pos' r (t₀ + 1) ∧ ∀ t, t₀ ≤ t → t ≤ t₀ + 1 →
+      P.toLV.cfgSpace (P.toLV.cfg N ω t) ≤ S + ctl.length ∧
+      (t < t₀ + 1 → (P.toLV.cfg N ω t).l ≠ none) := by
+  refine ⟨hm', fun t ht1 ht2 => ?_⟩
+  obtain rfl | rfl : t = t₀ ∨ t = t₀ + 1 := by omega
+  · rw [hm.space]
+    exact ⟨by omega, fun _ => by rw [hm.1]; exact Option.some_ne_none _⟩
+  · rw [hm'.space]
+    exact ⟨by omega, fun h => by omega⟩
+
 /-- **Simulation invariant** (exact, one transition per time unit). If the `SM` statement `s`
 runs from `c` to `c'` on the resampled coins, and the machine at time `t₀` is about to run
 `s :: r` in a state matching `c`, then at time `t₀ + T` it is about to run `r` in a state
@@ -440,7 +499,123 @@ theorem toLV_sim_run (N : ℕ) (ω : ℕ → Bool) {s : P.St} {c c' : Cfg P.K P.
     ∀ t, t₀ ≤ t → t ≤ t₀ + T →
       P.toLV.cfgSpace (P.toLV.cfg N ω t) ≤ S + ctl.length ∧
       (t < t₀ + T → (P.toLV.cfg N ω t).l ≠ none) := by
-  sorry
+  classical
+  induction h generalizing r ctl t₀ with
+  | op f c pos =>
+    have hsz := (Run.op (procs := P.procs) (ω := P.resample N ω) f c pos).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.op f :: r)) =
+        .load (fun v => (v.1, f v.2.1, v.2.2)) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hrc := (conts_closed P hs).1
+    have hm' : P.Match N ω ⟨f c.reg, c.stk⟩ ctl pos r (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rfl
+      · simp [hv]
+      · intro a; simpa using hst a
+      · simpa using hctl
+      · exact hm0.count_non hs (by simp)
+    exact hm0.finish1 hm' hsz.2.1 hsz.2.2
+  | push k f c pos =>
+    have hsz := (Run.push (procs := P.procs) (ω := P.resample N ω) k f c pos).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.push k f :: r)) =
+        .push (some k) (fun v => f v.2.1) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hrc := (conts_closed P hs).1
+    have hm' : P.Match N ω ⟨c.reg, Function.update c.stk k (f c.reg :: c.stk k)⟩ ctl pos r
+        (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rfl
+      · exact hv
+      · intro a
+        by_cases ha : a = k
+        · subst ha
+          erw [Function.update_self]
+          rw [Function.update_self, hst a, hv]
+          try rfl
+        · erw [Function.update_of_ne (show (some a : Option P.K) ≠ some k by simpa using ha)]
+          rw [Function.update_of_ne ha]
+          exact hst a
+      · erw [Function.update_of_ne (show (none : Option P.K) ≠ some k by simp)]
+        exact hctl
+      · exact hm0.count_non hs (by simp)
+    exact hm0.finish1 hm' hsz.2.1 hsz.2.2
+  | pop k f c pos =>
+    have hsz := (Run.pop (procs := P.procs) (ω := P.resample N ω) k f c pos).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.pop k f :: r)) =
+        .pop (some k) (fun v x => (v.1, f v.2.1 x, v.2.2)) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hrc := (conts_closed P hs).1
+    have hm' : P.Match N ω ⟨f c.reg (c.stk k).head?, Function.update c.stk k (c.stk k).tail⟩
+        ctl pos r (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rfl
+      · show f _ _ = _
+        rw [hv, hst k]
+        try rfl
+      · intro a
+        by_cases ha : a = k
+        · subst ha
+          erw [Function.update_self]
+          rw [Function.update_self, hst a]
+          try rfl
+        · erw [Function.update_of_ne (show (some a : Option P.K) ≠ some k by simpa using ha)]
+          rw [Function.update_of_ne ha]
+          exact hst a
+      · erw [Function.update_of_ne (show (none : Option P.K) ≠ some k by simp)]
+        exact hctl
+      · exact hm0.count_non hs (by simp)
+    exact hm0.finish1 hm' hsz.2.1 hsz.2.2
+  | coin f c pos =>
+    have hsz := (Run.coin (procs := P.procs) (ω := P.resample N ω) f c pos).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.coin f :: r)) =
+        .load (fun v => (v.1, f v.2.1 v.1, v.2.2)) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hrc := (conts_closed P hs).1
+    have hcoin : P.IsCoinLbl (P.toLV.cfg N ω t₀).l := by
+      rw [hl]; exact ⟨f, r, lbl_val hs⟩
+    have hnth : P.resample N ω pos = ω t₀ := by
+      unfold resample select coinTime
+      rw [← hcnt, Nat.nth_count hcoin]
+    have hm' : P.Match N ω ⟨f c.reg (P.resample N ω pos), c.stk⟩ ctl (pos + 1) r (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rfl
+      · show f _ _ = _
+        rw [hv, hnth]
+      · intro a; exact hst a
+      · exact hctl
+      · rw [Nat.count_succ, hcnt]
+        simp [hcoin]
+    exact hm0.finish1 hm' hsz.2.1 hsz.2.2
+  | seq h₁ h₂ ih₁ ih₂ => sorry
+  | iteT hc h ih => sorry
+  | iteF hc h ih => sorry
+  | whileF hc => sorry
+  | whileT hc h₁ h₂ ih₁ ih₂ => sorry
+  | call h ih => sorry
 
 /-- **`SM` → `LVMachine`.** If the entry procedure of `P` halts on the resampled coins of
 `(N, ω)` in time `T` and space `S`, then the machine halts at time `T + 1` within space `S`, and
