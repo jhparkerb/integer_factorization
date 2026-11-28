@@ -326,10 +326,9 @@ variable (pp : ParamProgs)
 
 /-- The prologue (`clear 0; loadCtxS; other := 1 - side`): from the start frame `n.frame`,
 deterministically, to a frame with `n.Load` (the leaf `params` gives the parameter word). -/
-theorem lawEx_prologue {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) :
-    ∃ f₁, LawEx (PR pp) (.seq (.clear 0) (.seq (FP.loadCtxS (LIx pp))
-      (.assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))))) n.frame (fun o => o.fr)
-        (Dist.pure f₁) ∧ n.Load f₁ := by
+theorem prologue_det {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) :
+    ∃ f₁, DetRun (PR pp) [.clear 0, FP.loadCtxS (LIx pp),
+      .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))] n.frame f₁ ∧ n.Load f₁ := by
   sorry
 
 /-- The checks of `AlgNode` (`nodeChecksS`): deterministic, `ok ≠ 0 ↔ nodeChecks` (leaf `nonSkew`
@@ -484,6 +483,64 @@ theorem stage_trialLoop {P : Params} (hE : NodeEnv pp P)
     (lsStep tr) (lsCont Tn) hvalid hguard hμ0 hbody Tn f
     ⟨hf, by rw [hTreg f hf, hk]; omega⟩ (by rw [hTreg f hf, hk]; simp)
   exact hmain.mono fun f' h => h.1
+
+
+/-- The law after the trial loop, as a function of the loop's outcome. -/
+noncomputable def finK (n : NC) (cp : Caps) (fuel : ℕ) : DOut (ℤ × ℤ) → Dist (List ℤ)
+  | .fail => Dist.pure [0]
+  | .split g => Dist.pure [1, (g : ℤ)]
+  | .ok w => (n.X.algAcceptG (n.X.algNodeCap cp fuel) n.ι n.q (n.C.P.bucket n.q) n.H n.σ w).map
+      encodeAlgOut
+
+/-- **After the loop** (`nodeFinalS`): `nodeAcceptS` on acceptance, `[1, g]` on a split, `[0]`. -/
+theorem stage_final {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
+    (IH : ∀ ι' q' rq' H' σ', QOK P q' rq' → NodeStage pp (n.child ι' q' rq' H' σ' fuel))
+    (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) :
+    Stage (PR pp) (nodeFinalS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      (finK n (Caps.prog pp P.N) fuel (lsOut (lsView f))) := by
+  sorry
+
+/-- **Everything after the checks** (`nodeAfterS`): setup, loop, final. -/
+theorem stage_after {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
+    (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (IH : ∀ ι' q' rq' H' σ', QOK P q' rq' → NodeStage pp (n.child ι' q' rq' H' σ' fuel))
+    (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g) :
+    Stage (PR pp) (nodeAfterS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      ((trialLoop ((Caps.prog pp P.N).Tn n.q 2)
+        (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)).bind
+        (finK n (Caps.prog pp P.N) fuel)) := by
+  sorry
+
+/-- **The body of `algNodeS` at fuel `fuel + 1`.** -/
+theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
+    (IH : ∀ ι' q' rq' H' σ', QOK P q' rq' → NodeStage pp (n.child ι' q' rq' H' σ' fuel))
+    (f : Frame) (hf : n.Load f) :
+    Stage (PR pp) (algBodyS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      (n.law (Caps.prog pp P.N)) := by
+  sorry
+
+/-- **The program law of `AlgNode`, by induction on the fuel** (strong form). -/
+theorem nodeStage_all {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N) :
+    ∀ (fuel : ℕ) (n : NC), n.fuel = fuel → n.C.P = P → QOK P n.q n.rq → NodeStage pp n := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n hn hP hQ
+    sorry
+  | succ fuel ih =>
+    intro n hn hP hQ
+    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP
+    have hcore := stage_core_succ pp hE hF hpp n hP fuel hn hQ
+      (fun ι' q' rq' H' σ' hQ' => ih _ rfl hP hQ') f₁ hl
+    unfold NodeStage
+    rw [procs_algNode, algNodeS_eq]
+    sorry
 
 end Stages2
 
