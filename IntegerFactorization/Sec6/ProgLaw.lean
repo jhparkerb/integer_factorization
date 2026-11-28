@@ -169,9 +169,14 @@ open Model in
 (`C.Hyp`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, `q₀ ∈ P₀(g₀, g₁)`), running `DescentTree(q₀)` realizes a law `d` on
 the output word that is within `descentCapLoss N` (total variation, `Prob.Close`) of the image of
 the abstract `DescCtx.descentTree q₀` under `encodeDOut`. (Round 2 claimed equality of the laws
-for all inputs, which the capped draws rule out.) -/
+for all inputs, which the capped draws rule out.)
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added, the law
+of `Factor` on smaller inputs, supplied by the strong induction of `factorP_lawSpec`: the descent
+calls `Factor` only on integers below `N`) — can be undone. -/
 theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
         ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞),
           LawSpec (factorProgram pp).descentP.procs
@@ -181,8 +186,8 @@ theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
             (descentCapLoss P.N) := by
   refine ((descentP_lawSpec_cap pp K hpp).and ((caps_prog_good pp K hpp).and
     (qok_root.and (capData_numeric.and (caps_prog_tn pp K hpp))))).mono ?_
-  intro P _ ⟨h1, h2, h3, h4, h5⟩ hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
-  obtain ⟨T, S, hLaw⟩ := h1 hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
+  intro P _ ⟨h1, h2, h3, h4, h5⟩ hP hF C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
+  obtain ⟨T, S, hLaw⟩ := h1 hP hF C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
   obtain ⟨Tm, Km, hT, hK, hD, hle⟩ := h4 C hC hH c₁ hc₁ c₂ hc₂ _ (h2 hP) (h5 hP)
   subst hC
   have hcl := (DescCtx.mk C c₁ c₂).close_descentTreeCap _ hD hT hK (h3 _ _ _ hq₀)

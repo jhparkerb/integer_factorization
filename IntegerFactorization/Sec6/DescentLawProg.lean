@@ -197,9 +197,13 @@ noncomputable def algFrame (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) (ι : 
 node with `QOK q r_q`, `algNodeS` realizes `DescCtx.algNodeCap` with the program's timeouts:
 the checks (`nodeChecksS`, `bucketS`), the capped trial loop (`nodeTrialS`: `drawS`, the leaves
 `aalg`/`formEval`/`tuned`/`wt`, `factorPos`, and `bern`), the children loop (`nodeAcceptS`,
-`childCallS`, the recursive call by the induction hypothesis). -/
+`childCallS`, the recursive call by the induction hypothesis).
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added: the
+program calls `Factor` (through `factorPos`) only on integers below `N`) — can be undone. -/
 theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
         ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), QOK P q rq →
           ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).prog.procs
@@ -211,9 +215,13 @@ theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root
 trial loop `rootTrialS`, `rootAcceptS` with its calls of `algNodeS`) realizes
-`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`. -/
+`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`.
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added, as for
+`algNodeP_lawSpec`) — can be undone. -/
 theorem descentP_lawSpec_cap (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
         ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).descentP.procs
           ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
