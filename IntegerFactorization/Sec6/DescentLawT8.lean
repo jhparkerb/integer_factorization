@@ -142,7 +142,40 @@ theorem stage_T8_tail {n : NC} {w : ℤ × ℤ} {k0 : ℤ} {g : Frame}
       (TJ n (Caps.prog pp n.C.P.N) k0) tview
       (Dist.pure (if (g.getAr FP.RN.tmp).length = 0 then TrialStep.fail
         else if (g.getAr FP.RN.tmp).getD 0 0 = 1 then TrialStep.accept w else TrialStep.skip)) := by
-  sorry
+  have hw' : (g.getSc FP.RN.a, g.getSc FP.RN.b) = w := Prod.ext hg.2.2.1 hg.2.2.2
+  have hacc : n.Acc (g.getSc FP.RN.a, g.getSc FP.RN.b) g := by
+    rw [hw']
+    exact ⟨hg.1.1.1, hg.2.2.1, hg.2.2.2, hg.1.1.2.2.2.1, hg.1.1.2.2.2.2.1, hC, hC2, hfC, hfC2⟩
+  refine Stage.ite ?_
+  by_cases hl : (g.getAr FP.RN.tmp).length = 0
+  · have hc : evalE g (.eq (.len FP.RN.tmp) (FP.C 0)) ≠ 0 := by simp [evalE, FP.C, hl]
+    rw [ite_eq_left hc, ite_eq_left hl]
+    have hJ' : TJ n (Caps.prog pp n.C.P.N) k0 (g.setSc FP.RN.res (evalE g (FP.C 2))) :=
+      ⟨by simpa [evalE, FP.C] using LoopInv.setRes2 hg.1.1, by simp [Frame.getSc_setSc, hg.1.2]⟩
+    have := Stage.det (procs := PR pp) tview (lawEx_assign (PR pp) FP.RN.res (FP.C 2) g) hJ'
+    have ht : tview (g.setSc FP.RN.res (evalE g (FP.C 2))) = .fail := by
+      simp [tview, Frame.getSc_setSc, evalE, FP.C]
+    rwa [ht] at this
+  · have hc : ¬ evalE g (.eq (.len FP.RN.tmp) (FP.C 0)) ≠ 0 := by simp [evalE, FP.C, hl]
+    rw [ite_eq_right hc, ite_eq_right hl]
+    refine Stage.ite ?_
+    by_cases h1 : (g.getAr FP.RN.tmp).getD 0 0 = 1
+    · have hc1 : evalE g (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 := by
+        simp [evalE, FP.ix, FP.C]
+        simpa [List.getD_eq_getElem?_getD] using h1
+      rw [ite_eq_left hc1, ite_eq_left h1]
+      have hJ' : TJ n (Caps.prog pp n.C.P.N) k0 (g.setSc FP.RN.res (evalE g (FP.C 1))) :=
+        ⟨by simpa [evalE, FP.C] using LoopInv.setRes1 hg.1.1 hg.2.1 hacc,
+          by simp [Frame.getSc_setSc, hg.1.2]⟩
+      have := Stage.det (procs := PR pp) tview (lawEx_assign (PR pp) FP.RN.res (FP.C 1) g) hJ'
+      have ht : tview (g.setSc FP.RN.res (evalE g (FP.C 1))) = .accept w := by
+        simp [tview, Frame.getSc_setSc, evalE, FP.C, ← hw']
+      rwa [ht] at this
+    · have hc1 : ¬ evalE g (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 := by
+        simp [evalE, FP.ix, FP.C]
+        simpa [List.getD_eq_getElem?_getD] using h1
+      rw [ite_eq_right hc1, ite_eq_right h1]
+      exact stage_skip (PR pp) (lawEx_skip (PR pp) g) hg
 
 /-- **Tier 8** (`pT8`): `wt` twice, the coin `bern`; `res := 1` on a success, `2` on a timeout. -/
 theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
