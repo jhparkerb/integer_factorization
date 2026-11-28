@@ -133,7 +133,35 @@ theorem wl_prime (N V0 : ℕ) (hN : 0 < N) (f : Frame) (hM : WlMid N V0 f) (hp :
     LawP (factorProgram pp).prog.procs
       (FP.pushK FP.RF.O (FP.V FP.RF.n2) (FP.V FP.RF.k2) FP.RF.i) f
       (fun b => WlInv N b ∧ wlVar b < V0) := by
-  sorry
+  obtain ⟨Wr, On, m, k, h0, h1, h2, hW, hO, hmo, hm2, hk1, hprod, hV, e2, e3, e4⟩ := hM
+  have hmp : m.Prime := by
+    by_contra hnp
+    simp [hnp] at e4
+    exact hp e4
+  have hk0 : 0 ≤ f.getSc FP.RF.k2 := by
+    show 0 ≤ f.getSc 3
+    rw [e3]; positivity
+  refine (lawP_pushK (factorProgram pp).prog.procs FP.RF.O FP.RF.n2 FP.RF.k2 FP.RF.i f
+    (by decide) (by decide) hk0).mono ?_
+  rintro b ⟨b1, b2, b3⟩
+  have hb0 : b.getSc 0 = (N : ℤ) := by rw [b3 0 (by decide)]; exact h0
+  have hb1 : b.getAr 1 = Wr.map (Nat.cast : ℕ → ℤ) := by rw [b2 1 (by decide)]; exact h1
+  have hb2 : b.getAr 2 = (On ++ List.replicate k m).map (Nat.cast : ℕ → ℤ) := by
+    rw [b1]
+    have e2' : f.getSc FP.RF.n2 = (m : ℤ) := e2
+    have e3' : f.getSc FP.RF.k2 = (k : ℤ) := e3
+    rw [e2', e3', show f.getAr FP.RF.O = f.getAr 2 from rfl, h2]
+    simp
+  refine ⟨⟨Wr, On ++ List.replicate k m, hb0, hb1, hb2, hW, ?_, ?_⟩, ?_⟩
+  · intro p hp'
+    rcases List.mem_append.1 hp' with hp' | hp'
+    · exact hO p hp'
+    · rw [(List.mem_replicate.1 hp').2]; exact hmp
+  · rw [List.prod_append, List.prod_replicate]
+    rw [← hprod]; ring
+  · rw [wlVar_eq hb1, hV]
+    have : 0 < 3 ^ (m ^ k).primeFactorsList.length := by positivity
+    omega
 
 /-- The composite branch: find a proper divisor `d*` of `m` and push `k` copies of `d*` and of
 `m / d*` onto `W`. -/
