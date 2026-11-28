@@ -97,17 +97,6 @@ theorem lawEx_bernCall (fr : Frame) (a b c o : ℕ) (hden : 1 ≤ fr.getSc b)
     (proj := fun f => f) (dg := bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat)
     (by rw [procs_bern, hcf]; exact lawEx_bernS _ (procs_unif pp) _ _ _ hden hcap)
 
-theorem detRun_append {procs : List Stmt} :
-    ∀ (l1 l2 : List Stmt) {f f1 f2 : Frame}, DetRun procs l1 f f1 → DetRun procs l2 f1 f2 →
-      DetRun procs (l1 ++ l2) f f2 := by
-  intro l1
-  induction l1 with
-  | nil => intro l2 f f1 f2 h h2; subst h; simpa using h2
-  | cons s ss ih =>
-    intro l2 f f1 f2 h h2
-    obtain ⟨g, hs, hr⟩ := h
-    exact ⟨g, hs, ih l2 hr h2⟩
-
 /-- A (nonempty) list of pushes of constants and registers. -/
 theorem detRun_pushes {procs : List Stmt} (a : ℕ) :
     ∀ (xs : List Expr), xs ≠ [] → (∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) →
@@ -163,7 +152,7 @@ theorem det_aIn {n : NC} {w : ℤ × ℤ} (mode : ℤ) (f : Frame) (hL : n.Load 
   refine ⟨f2, ?_, ?_, ?_⟩
   · have h1 : DetRun (PR pp) [.clear FP.RN.aIn] f f0 := ⟨f0, DetE.clear _ f, rfl⟩
     have h3 : DetRun (PR pp) [FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] f1 f2 := ⟨f2, hd2, rfl⟩
-    exact detRun_append _ _ (detRun_append _ _ h1 hpush) h3
+    exact DetRun.append (DetRun.append h1 hpush) h3
   · have hA1 : f1.getAr FP.RN.aIn = [mode, (n.C.P.N : ℤ), (n.C.g₀ : ℤ), (n.C.g₁ : ℤ), (n.q : ℤ),
         (n.rq : ℤ), w.1, w.2, (n.H.length : ℤ)] := by
       rw [hf1, Frame.getAr_setAr, if_pos rfl, hev]; simp [hf0]

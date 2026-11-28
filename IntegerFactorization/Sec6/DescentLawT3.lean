@@ -56,7 +56,7 @@ theorem T4_prefix {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : F
       FP.facsWord (DescCtx.ancData n.q n.rq n.H) w := by
     rw [e3, hin2, hfacs2]; simp
   have hT3 : TB n cp k0 w f3 := hT2.pres p3 (by simp [keySc, loadScs]) (by simp [arrs])
-  exact ⟨f3, ⟨f1, hdet1, detRun_append _ _ hrun2 ⟨f3, hd3, rfl⟩⟩, hT3, hin3⟩
+  exact ⟨f3, ⟨f1, hdet1, DetRun.append hrun2 ⟨f3, hd3, rfl⟩⟩, hT3, hin3⟩
 
 theorem T4_tail {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f3 : Frame}
     (hT3 : TB n (Caps.prog pp n.C.P.N) k0 w f3)

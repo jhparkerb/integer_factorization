@@ -32,13 +32,6 @@ theorem Dist.EqE.trans {α : Type} {d d' d'' : Dist α} (h : Dist.EqE d d') (h' 
 theorem Dist.EqE.prob {α : Type} {d d' : Dist α} (h : Dist.EqE d d') (P : α → Prop) :
     d'.prob P = d.prob P := (h _).symm
 
-theorem Dist.all_bind_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → (f a).All Q) : (d.bind f).All Q := by
-  intro z hz
-  simp only [Dist.bind, List.mem_flatMap, List.mem_map] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩ y hy
-
 theorem Dist.all_mono {α : Type} {d : Dist α} {Q Q' : α → Prop} (h : d.All Q)
     (hQ : ∀ a, Q a → Q' a) : d.All Q' := fun x hx => hQ _ (h x hx)
 

@@ -12,20 +12,6 @@ bounds the depth, so no register bounds are needed).
 
 namespace IntegerFactorization.Dist
 
-theorem all_bind_of_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → (f a).All Q) : (d.bind f).All Q := by
-  intro z hz
-  simp only [bind, List.mem_flatMap, List.mem_map] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩ y hy
-
-theorem all_map_of_supp {α β : Type} {d : Dist α} {f : α → β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → Q (f a)) : (d.map f).All Q := by
-  intro z hz
-  simp only [map, List.mem_map] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩
-
 open Classical in
 theorem finite_supp_atoms {α : Type} (d : Dist α) : Set.Finite {a | d.Supp a} :=
   (Finset.finite_toSet (d.atoms.map Prod.snd).toFinset).subset fun a ⟨w, hw⟩ => by
@@ -71,7 +57,7 @@ theorem lawP_seq {procs : List Stmt} {s t : Stmt} {fr : Frame} {P1 P2 : Frame �
     rwa [Dist.map_id']
   have := lawEx_seq (projf := fun a => a) (projt := fun o => o.fr) frameProj_fr hd' (k := k)
     (fun a ha => (hk a (Dist.all_iff_supp.1 hA a ha)).1)
-  exact ⟨_, this, Dist.all_bind_of_supp fun a ha =>
+  exact ⟨_, this, Dist.all_bind_supp fun a ha =>
     (hk a (Dist.all_iff_supp.1 hA a ha)).2⟩
 
 theorem lawP_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame} {P : Frame → Prop}
@@ -202,7 +188,7 @@ theorem lawP_while {procs : List Stmt} {c : Expr} {body : Stmt}
       obtain ⟨n, hn, hI, hv, hk⟩ := hIa
       by_cases hc : evalE a c ≠ 0
       · rw [Dist.iter_succ_of_cont (step := D) (cont := fun a => evalE a c ≠ 0) hc]
-        refine Dist.all_bind_of_supp fun b hb => ih b ?_
+        refine Dist.all_bind_supp fun b hb => ih b ?_
         have hall := Dist.all_iff_supp.1 (hD a hI hc).2 b hb
         exact ⟨n + 1, ⟨a, hn, hI, hc, hb⟩, hall.1, by omega, by omega⟩
       · rw [Dist.iter_of_not_cont (step := D) (cont := fun a => evalE a c ≠ 0) hc]

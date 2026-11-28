@@ -423,16 +423,6 @@ theorem stage_after {P : Params} (hE : NodeEnv pp P)
     rw [Dist.expect_map] at h2
     exact h2
 
-theorem evalE_btw1 (f : Frame) (x y : ℕ) :
-    evalE f (FP.btw (.const 1) (.var x) (.var y)) ≠ 0 ↔ 1 < f.getSc x ∧ f.getSc x < f.getSc y := by
-  simp only [FP.btw, FP.andE, evalE]
-  by_cases h1 : 1 < f.getSc x <;> by_cases h2 : f.getSc x < f.getSc y <;> simp [h1, h2]
-
-theorem evalE_eqv (f : Frame) (x y : ℕ) :
-    evalE f (.eq (.var x) (.var y)) ≠ 0 ↔ f.getSc x = f.getSc y := by
-  simp only [evalE]
-  by_cases h : f.getSc x = f.getSc y <;> simp [h]
-
 /-- **The body of `algNodeS` at fuel `0`.** -/
 theorem stage_core_zero {P : Params} (n : NC) (hn : n.fuel = 0) (f : Frame) (hf : n.Load f) :
     Stage (PR pp) (algBodyS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
@@ -482,7 +472,7 @@ theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
     NC.Load_setSc _ (by decide) (NC.Load_setAr _ (by decide) hf)
   have hbt : evalE f₂ (FP.btw (.const 1) (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 ↔
       1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N := by
-    rw [evalE_btw1, hg2, hN2]
+    rw [evalE_btwA, hg2, hN2]
     constructor <;> rintro ⟨a, b⟩ <;> exact ⟨by exact_mod_cast a, by exact_mod_cast b⟩
   refine Stage.ite ?_
   by_cases h1 : 1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N
@@ -492,7 +482,7 @@ theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
   rw [ite_eq_right (fun h => h1 (hbt.1 h))]
   refine Stage.ite ?_
   have hb2 : evalE f₂ (.eq (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 ↔ Nat.gcd n.q n.C.P.N = n.C.P.N := by
-    rw [evalE_eqv, hg2, hN2]
+    rw [evalE_eqvA, hg2, hN2]
     constructor <;> intro h <;> exact_mod_cast h
   by_cases h2 : Nat.gcd n.q n.C.P.N = n.C.P.N
   · rw [ite_eq_left (hb2.2 h2), NC.law_failN n _ fuel hn h2]
