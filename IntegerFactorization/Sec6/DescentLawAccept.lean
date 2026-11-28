@@ -196,6 +196,151 @@ def KC (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (w : ℤ × ℤ) (H' : 
 def histOf (X : DescCtx) (H : List HEntry) (w : ℤ × ℤ) : List HEntry :=
   H ++ [(w, X.fs .one w, X.fs .two w)]
 
+theorem expect_LL_stuck (F : Side × ℕ → Dist (DOut (List NodeRec))) (s : RS)
+    (hs : ∀ ws, s ≠ .ok ws) (l : List (Side × ℕ)) (ψ : RS → ℝ) :
+    (LL F s l).expect ψ = ψ s := by
+  induction l with
+  | nil => simp [LL]
+  | cons k l ih =>
+    cases s with
+    | fail => simp [LL, stepL, Dist.expect_bind, ih]
+    | split g => simp [LL, stepL, Dist.expect_bind, ih]
+    | ok ws => exact absurd rfl (hs ws)
+
+/-- the output word of the accepting branch from the state `.ok ws` and the outcome `o` -/
+def gW (ι : Side) (σ : ℤ) (w : ℤ × ℤ) (ws : List ℤ) : DOut (List NodeRec) → List ℤ
+  | .fail => [0]
+  | .split x => [1, (x : ℤ)]
+  | .ok rs => [2, encodeSide ι, w.1, w.2, σ] ++ ws ++ rs.flatMap encodeNodeRec
+
+theorem LL_expect (F : Side × ℕ → Dist (DOut (List NodeRec))) (ι : Side) (σ : ℤ) (w : ℤ × ℤ)
+    (l : List (Side × ℕ)) :
+    ∀ (ws : List ℤ) (φ : List ℤ → ℝ),
+      (LL F (.ok ws) l).expect (fun s => φ (postW ι σ w s)) =
+        (DOut.seqList l F).expect (fun o => φ (gW ι σ w ws o)) := by
+  induction l with
+  | nil => intro ws φ; simp [LL, DOut.seqList, gW, postW]
+  | cons k l ih =>
+    intro ws φ
+    rw [LL, Dist.expect_bind]
+    simp only [DOut.seqList, DOut.bindD]
+    conv_rhs => rw [Dist.expect_bind]
+    simp only [stepL, Dist.expect_map, Function.comp_def]
+    refine Dist.expect_congr fun o _ => ?_
+    cases o with
+    | fail =>
+      simp only [encR, stepRS]
+      rw [expect_LL_stuck F .fail (by simp) l]
+      simp [postW, gW]
+    | split x =>
+      simp only [encR, stepRS]
+      rw [expect_LL_stuck F (.split x) (by simp) l]
+      simp [postW, gW]
+    | ok r =>
+      simp only [encR, stepRS]
+      rw [ih]
+      simp only [Dist.expect_bind]
+      refine Dist.expect_congr fun o' _ => ?_
+      cases o' <;> simp [gW, List.flatMap_append, List.append_assoc]
+
+theorem getD_range_map (l : List ℤ) (L k : ℕ) (h : L + k ≤ l.length) :
+    (List.range k).map (fun m => l.getD (L + m) 0) = (l.drop L).take k := by
+  apply List.ext_getElem
+  · simp; omega
+  · intro n h1 h2
+    simp only [List.length_map, List.length_range] at h1
+    simp [List.getElem_take, List.getElem_drop, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (show L + n < l.length by omega)]
+
+theorem appendRange_det {procs : List Stmt} (dst src i : ℕ) (lo hi : Expr) (f : Frame) (L H : ℕ)
+    (hLH : L ≤ H) (hds : dst ≠ src) (hlo : evalE f lo = L)
+    (hH : H ≤ (f.getAr src).length)
+    (hhi : ∀ f' : Frame, (∀ x, x ≠ i → f'.getSc x = f.getSc x) →
+      (∀ a, a ≠ dst → f'.getAr a = f.getAr a) → evalE f' hi = H) :
+    ∃ f', DetE procs (FP.appendRange dst src i lo hi) f f' ∧
+      f'.getAr dst = f.getAr dst ++ ((f.getAr src).drop L).take (H - L) ∧
+      Pres [i] [dst] f f' := by
+  let I : ℕ → Frame → Prop := fun n f' =>
+    (∀ x, x ≠ i → f'.getSc x = f.getSc x) ∧ (∀ a, a ≠ dst → f'.getAr a = f.getAr a) ∧
+    f'.getAr dst = f.getAr dst ++ (List.range (n - L)).map (fun m => (f.getAr src).getD (L + m) 0) ∧
+    f'.getSc i = n
+  obtain ⟨f', hd, hI⟩ := DetE.for_ (procs := procs) (v := i) (lo := lo) (hi := hi)
+    (body := .push dst (FP.ix src (FP.V i))) I L H hLH f hlo
+    ⟨fun x hx => by simp [Frame.getSc_setSc, hx], fun a _ => by simp, by simp, by simp⟩
+    (fun n f' hI => ⟨hI.2.2.2, hhi f' hI.1 hI.2.1⟩)
+    (by
+      intro n f' hLn hnH hI
+      obtain ⟨h1, h2, h3, h4⟩ := hI
+      have hsrc : f'.getAr src = f.getAr src := h2 src hds.symm
+      have hval : evalE f' (FP.ix src (FP.V i)) = (f.getAr src).getD n 0 := by
+        simp [evalE, hsrc, h4]
+      refine ⟨_, DetE.push dst _ f', ?_, ?_, ?_⟩
+      · simpa using h4
+      · refine hhi _ (fun x hx => by simp [Frame.getSc_setAr, h1 x hx])
+          (fun a ha => by simp [Frame.getAr_setAr, ha, h2 a ha])
+      · refine ⟨fun x hx => by simp [Frame.getSc_setSc, hx, h1 x hx],
+          fun a ha => by simp [Frame.getAr_setSc, Frame.getAr_setAr, ha, h2 a ha], ?_, by simp⟩
+        simp only [Frame.getAr_setSc, Frame.getAr_setAr, ite_true, h3, hval]
+        have e : n + 1 - L = (n - L) + 1 := by omega
+        rw [e, List.range_succ, List.map_append, ← List.append_assoc]
+        have e2 : L + (n - L) = n := by omega
+        simp [e2])
+  obtain ⟨h1, h2, h3, h4⟩ := hI
+  refine ⟨f', hd, ?_, ⟨fun x hx => h1 x (by simpa using hx), fun a ha => h2 a (by simpa using ha)⟩⟩
+  rw [h3, getD_range_map _ _ _ (by omega)]
+
+theorem appendA_det {procs : List Stmt} (dst src i : ℕ) (f : Frame) (hds : dst ≠ src) :
+    ∃ f', DetE procs (FP.appendA dst src i) f f' ∧
+      f'.getAr dst = f.getAr dst ++ f.getAr src ∧ Pres [i] [dst] f f' := by
+  obtain ⟨f', hd, h1, h2⟩ := appendRange_det (procs := procs) dst src i (FP.C 0) (.len src) f 0
+    (f.getAr src).length (Nat.zero_le _) hds (by simp [FP.C, evalE]) le_rfl
+    (fun f' _ ha => by simp [evalE, ha src hds.symm])
+  exact ⟨f', hd, by simpa using h1, h2⟩
+
+theorem pushesP {procs : List Stmt} (xs : List Expr)
+    (hx : ∀ e ∈ xs, ∀ (f : Frame) (l : List ℤ), evalE (f.setAr 0 l) e = evalE f e) (hne : xs ≠ []) :
+    ∀ f : Frame, ∃ f', DetE procs (FP.seqs (xs.map (.push 0))) f f' ∧
+      f'.getAr 0 = f.getAr 0 ++ xs.map (evalE f) ∧ Pres [] [0] f f' := by
+  induction xs with
+  | nil => exact absurd rfl hne
+  | cons e rest ih =>
+    intro f
+    by_cases hr : rest = []
+    · subst hr
+      exact ⟨_, DetE.push 0 e f, by simp, ⟨fun _ _ => by simp, fun a ha => by
+        simp [Frame.getAr_setAr, show a ≠ 0 by simpa using ha]⟩⟩
+    · obtain ⟨f', hf', hg, hp⟩ := ih (fun e' he' => hx e' (by simp [he'])) hr
+        (f.setAr 0 (f.getAr 0 ++ [evalE f e]))
+      refine ⟨f', DetE.seqs_cons (by simpa using hr) (DetE.push 0 e f) hf', ?_, ?_⟩
+      · rw [hg]
+        have hmap : rest.map (evalE (f.setAr 0 (f.getAr 0 ++ [evalE f e]))) = rest.map (evalE f) :=
+          List.map_congr_left fun e' he' => hx e' (by simp [he']) _ _
+        simp [hmap]
+      · refine ⟨fun x hx' => by simpa using hp.1 x hx', fun a ha => ?_⟩
+        rw [hp.2 a ha]; simp [Frame.getAr_setAr, show a ≠ 0 by simpa using ha]
+
+theorem setOutP {procs : List Stmt} (xs : List Expr)
+    (hx : ∀ e ∈ xs, ∀ (f : Frame) (l : List ℤ), evalE (f.setAr 0 l) e = evalE f e) (f : Frame) :
+    ∃ f', DetE procs (FP.setOut xs) f f' ∧ f'.getAr 0 = xs.map (evalE f) ∧ Pres [] [0] f f' := by
+  by_cases h : xs = []
+  · subst h
+    exact ⟨_, (DetE.clear 0 f).seq (DetE.seqs_nil _), by simp, ⟨fun _ _ => by simp, fun a ha => by
+      simp [Frame.getAr_setAr, show a ≠ 0 by simpa using ha]⟩⟩
+  · obtain ⟨f', hf', hg, hp⟩ := pushesP (procs := procs) xs hx h (f.setAr 0 [])
+    refine ⟨f', (DetE.clear 0 f).seq hf', ?_, ?_⟩
+    · rw [hg]
+      have hmap : xs.map (evalE (f.setAr 0 [])) = xs.map (evalE f) :=
+        List.map_congr_left fun e' he' => hx e' he' _ _
+      simp [hmap]
+    · refine ⟨fun x hx' => by simpa using hp.1 x hx', fun a ha => ?_⟩
+      rw [hp.2 a ha]; simp [Frame.getAr_setAr, show a ≠ 0 by simpa using ha]
+
+
+theorem hx_cv (xs : List Expr) (h : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) :
+    ∀ e ∈ xs, ∀ (f : Frame) (l : List ℤ), evalE (f.setAr 0 l) e = evalE f e := by
+  intro e he f l
+  rcases h e he with ⟨z, rfl⟩ | ⟨x, rfl⟩ <;> simp [evalE]
+
 /-! ### Skeleton: the sub-lemmas -/
 
 section Skeleton
@@ -282,7 +427,48 @@ theorem stage_end (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ)
     (H' : List HEntry) (kl : List (Side × ℕ)) (f : Frame) (hKC : KC X q₀ ι σ w H' fuel kl f) :
     Stage (PR pp) acceptEnd f (fun _ => True) (fun f => f.getAr 0)
       (Dist.pure (postW ι σ w (rsView f))) := by
-  sorry
+  obtain ⟨-, hside, hsig, -, ha, hb, -⟩ := hKC
+  unfold acceptEnd
+  refine Stage.ite ?_
+  by_cases h0 : f.getSc FP.RN.tag = 0
+  · have hc : evalE f (.eq (FP.V FP.RN.tag) (FP.C 0)) ≠ 0 := by simp [evalE, FP.V, FP.C, h0]
+    rw [ite_eq_left hc]
+    obtain ⟨f1, d1, g1, p1⟩ := setOutP (procs := PR pp)
+      [FP.C 2, FP.V FP.RN.side, FP.V FP.RN.a, FP.V FP.RN.b, FP.V FP.RN.sig]
+      (hx_cv _ (by simp [FP.C, FP.V])) f
+    obtain ⟨f2, d2, g2, p2⟩ := appendA_det (procs := PR pp) 0 FP.RN.rels FP.RN.i f1 (by decide)
+    have hrs : rsView f = .ok (f.getAr FP.RN.rels) := by simp [rsView, h0]
+    have heq : f2.getAr 0 = postW ι σ w (rsView f) := by
+      rw [g2, g1, p1.2 FP.RN.rels (by decide), hrs]
+      simp [postW, evalE, FP.C, FP.V, hside, hsig, ha, hb]
+    have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
+      (show LawEx (PR pp) _ f (fun o => o.fr) (Dist.pure f2) from d1.seq d2) trivial
+    rw [← heq]; exact this
+  · have hc : ¬ evalE f (.eq (FP.V FP.RN.tag) (FP.C 0)) ≠ 0 := by simp [evalE, FP.V, FP.C, h0]
+    rw [ite_eq_right hc]
+    refine Stage.ite ?_
+    by_cases h3 : f.getSc FP.RN.tag = 3
+    · have hc3 : evalE f (.eq (FP.V FP.RN.tag) (FP.C 3)) ≠ 0 := by simp [evalE, FP.V, FP.C, h3]
+      rw [ite_eq_left hc3]
+      obtain ⟨f1, d1, g1, p1⟩ := setOutP (procs := PR pp) [FP.C 1, FP.V FP.RN.g]
+        (hx_cv _ (by simp [FP.C, FP.V])) f
+      have hrs : rsView f = .split (f.getSc FP.RN.g) := by simp [rsView, h0, h3]
+      have heq : f1.getAr 0 = postW ι σ w (rsView f) := by
+        rw [g1, hrs]; simp [postW, evalE, FP.C, FP.V]
+      have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
+        (show LawEx (PR pp) _ f (fun o => o.fr) (Dist.pure f1) from d1) trivial
+      rw [← heq]; exact this
+    · have hc3 : ¬ evalE f (.eq (FP.V FP.RN.tag) (FP.C 3)) ≠ 0 := by
+        simp [evalE, FP.V, FP.C, h3]
+      rw [ite_eq_right hc3]
+      obtain ⟨f1, d1, g1, p1⟩ := setOutP (procs := PR pp) [FP.C 0]
+        (hx_cv _ (by simp [FP.C, FP.V])) f
+      have hrs : rsView f = .fail := by simp [rsView, h0, h3]
+      have heq : f1.getAr 0 = postW ι σ w (rsView f) := by
+        rw [g1, hrs]; simp [postW, evalE, FP.C]
+      have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
+        (show LawEx (PR pp) _ f (fun o => o.fr) (Dist.pure f1) from d1) trivial
+      rw [← heq]; exact this
 
 /-- **The model of the loop matches `algAcceptG`** (case `j + 3 ≤ J`). -/
 theorem LL_final (X : DescCtx) (cp : Caps) (fuel : ℕ) (ι : Side) (q : ℕ) (H : List HEntry)
@@ -290,7 +476,15 @@ theorem LL_final (X : DescCtx) (cp : Caps) (fuel : ℕ) (ι : Side) (q : ℕ) (H
     Dist.EqE ((LL (kidLaw X cp fuel ι σ w (histOf X H w)) (.ok [])
         (X.kidsOf ι q (X.C.P.bucket q) w)).bind fun s => Dist.pure (postW ι σ w s))
       ((X.algAcceptG (X.algNodeCap cp fuel) ι q (X.C.P.bucket q) H σ w).map encodeAlgOut) := by
-  sorry
+  intro φ
+  rw [Dist.expect_bind]
+  simp only [Dist.expect_pure]
+  rw [LL_expect]
+  unfold DescCtx.algAcceptG
+  rw [ite_eq_left hj]
+  simp only [Dist.expect_map, DOut.bindD, Dist.expect_bind, Function.comp_def]
+  refine Dist.expect_congr fun o _ => ?_
+  cases o <;> simp [gW, encodeAlgOut, encodeNodeRec]
 
 theorem evalE_le_jJ (f : Frame) :
     evalE f (FP.le (.add (FP.V FP.RN.j) (FP.C 3)) (FP.V FP.RN.J)) ≠ 0 ↔
