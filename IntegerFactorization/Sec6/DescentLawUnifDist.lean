@@ -19,6 +19,14 @@ noncomputable def bitsAcc : ℕ → ℕ → Dist ℕ
   | x, 0 => Dist.pure x
   | x, k + 1 => (Dist.bernoulli (1 / 2)).bind fun b => bitsAcc (2 * x + if b then 1 else 0) k
 
+theorem Dist.bind_congr_supp {α β : Type} {d : Dist α} {f g : α → Dist β}
+    (h : ∀ a, d.Supp a → f a = g a) : d.bind f = d.bind g := by
+  simp only [Dist.bind]
+  congr 1
+  apply List.flatMap_congr
+  intro x hx
+  rw [h x.2 ⟨x.1, hx⟩]
+
 theorem Dist.pure_bind_eq {α β : Type} (a : α) (k : α → Dist β) : (Dist.pure a).bind k = k a := by
   simp only [Dist.bind, Dist.pure, List.flatMap_cons, List.flatMap_nil, List.append_nil, one_mul]
   generalize k a = d

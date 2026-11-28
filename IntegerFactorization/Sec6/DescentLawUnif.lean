@@ -253,4 +253,71 @@ theorem lawEx_usLoop (procs : List Stmt) (K cap nb : ℕ) :
 /-- The output of the attempt loop: the accepted value, if any. -/
 def usOut (a : US) : Option ℕ := if a.fresh = false ∧ a.got ≠ 0 then some a.x else none
 
+theorem not_cont_of_got (K cap nb : ℕ) {z : US} (hz : z.fresh = false) (h : z.got ≠ 0) :
+    ¬ evalE (usRepr K cap nb z) usGuard ≠ 0 := fun hne =>
+  h ((usGuard_ne K cap nb z (fun h' => by simp [hz] at h')).1 hne).1
+
+theorem uinv_step {cap nb k K : ℕ} {a : US} (h : UInv cap nb (k + 1) a) (hlt : a.att < cap)
+    {y : ℕ} (hy : y < 2 ^ nb) :
+    UInv cap nb k ⟨false, y, a.att + 1, if y < K then 1 else a.got,
+      if nb = 0 then a.c else y % 2⟩ := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+  refine ⟨by simp only; omega, by simp only; omega, hy, ?_, ?_, fun h => by simp at h⟩
+  · simp only; split_ifs <;> omega
+  · simp only; split_ifs <;> omega
+
+/-- The attempt loop computes `unifGo`: after `k ≥ cap - att` iterations the accepted value is
+that of `cap - att` capped attempts. -/
+theorem iter_us (K cap nb : ℕ) :
+    ∀ (k : ℕ) (a : US), UInv cap nb k a → a.got = 0 →
+      (Dist.iter (usStep K nb) (fun a => evalE (usRepr K cap nb a) usGuard ≠ 0) k a).map usOut =
+        unifGo K nb (cap - a.att) := by
+  have hf : ∀ k a, UInv cap nb k a → a.fresh = true → a.att = 0 ∧ a.got = 0 :=
+    fun k a h hfr => ⟨(h.2.2.2.2.2 hfr).2.1, (h.2.2.2.2.2 hfr).2.2.1⟩
+  intro k
+  induction k with
+  | zero =>
+    intro a hI hg
+    have hnc : ¬ evalE (usRepr K cap nb a) usGuard ≠ 0 := fun hne => by
+      have := (usGuard_ne K cap nb a (hf 0 a hI)).1 hne
+      have := hI.1
+      have := hI.2.1
+      omega
+    rw [Dist.iter_of_not_cont (step := usStep K nb) (a := a)
+      (cont := fun a => evalE (usRepr K cap nb a) usGuard ≠ 0) hnc, Dist.map_pure]
+    have : cap - a.att = 0 := by have := hI.2.1; omega
+    simp [this, unifGo, usOut, hg]
+  | succ k ih =>
+    intro a hI hg
+    by_cases hc : evalE (usRepr K cap nb a) usGuard ≠ 0
+    · have hlt : a.att < cap := ((usGuard_ne K cap nb a (hf _ a hI)).1 hc).2
+      obtain ⟨r, hr⟩ : ∃ r, cap - a.att = r + 1 := ⟨cap - a.att - 1, by omega⟩
+      rw [Dist.iter_succ_of_cont (step := usStep K nb) (a := a)
+        (cont := fun a => evalE (usRepr K cap nb a) usGuard ≠ 0) hc, usStep, Dist.bind_map_eq,
+        Dist.map_bind, hr, unifGo]
+      refine Dist.bind_congr_supp fun y hy' => ?_
+      have hy2 : y < 2 ^ nb := by
+        have := Dist.all_iff_supp.1 (all_bitsAcc nb 0) y hy'
+        simpa using this.2
+      by_cases hy : y < K
+      · simp only [hy, ite_true]
+        rw [Dist.iter_of_not_cont (step := usStep K nb)
+          (cont := fun a => evalE (usRepr K cap nb a) usGuard ≠ 0)
+          (not_cont_of_got K cap nb (z := ⟨false, y, a.att + 1, 1,
+            if nb = 0 then a.c else y % 2⟩) rfl Nat.one_ne_zero), Dist.map_pure]
+        simp [usOut]
+      · simp only [hy, ite_false]
+        have hu := uinv_step (K := K) hI hlt hy2
+        simp only [hy, ite_false] at hu
+        rw [ih _ hu hg]
+        congr 1
+        simp only
+        omega
+    · have h0 : cap - a.att = 0 := by
+        by_contra hne
+        exact hc ((usGuard_ne K cap nb a (hf _ a hI)).2 ⟨hg, by have := hI.1; omega⟩)
+      rw [Dist.iter_of_not_cont (step := usStep K nb) (a := a)
+        (cont := fun a => evalE (usRepr K cap nb a) usGuard ≠ 0) hc, Dist.map_pure]
+      simp [h0, unifGo, usOut, hg]
+
 end IntegerFactorization.Model

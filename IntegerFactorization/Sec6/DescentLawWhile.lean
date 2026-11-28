@@ -118,6 +118,20 @@ theorem lawEx_seq_dr {α : Type} {procs : List Stmt} {s t : Stmt} {fr : Frame} {
   refine this.congr_prob hv fun P => ?_
   simp [Dist.prob, Dist.expect_bind, Dist.expect_map, Dist.expect_pure, Function.comp_def]
 
+/-- `seq` with a deterministic second statement, general projection. -/
+theorem lawEx_seq_dr' {α β : Type} {procs : List Stmt} {s t : Stmt} {fr : Frame} {d : Dist α}
+    {projt : Outcome → β} (hproj : FrameProj projt) {projf : α → Frame} {h : α → β}
+    (hs : LawEx procs s fr (fun o => o.fr) (d.map projf))
+    (ht : ∀ a, LawEx procs t (projf a) projt (Dist.pure (h a))) :
+    LawEx procs (.seq s t) fr projt (d.map h) := by
+  have hv : (d.map h).Valid := by
+    obtain ⟨_, _, h'⟩ := hs
+    exact Dist.valid_map _ (Dist.valid_of_valid_map h'.valid)
+  have := lawEx_seq (d := d) (projf := projf) (k := fun a => Dist.pure (h a)) hproj hs
+    (fun a _ => ht a)
+  refine this.congr_prob hv fun P => ?_
+  simp [Dist.prob, Dist.expect_bind, Dist.expect_map, Dist.expect_pure, Function.comp_def]
+
 theorem LawEx.map {β : Type} {procs : List Stmt} {s : Stmt} {fr : Frame} {d : Dist Frame}
     (h : LawEx procs s fr (fun o => o.fr) d) (g : Frame → β) :
     LawEx procs s fr (fun o => g o.fr) (d.map g) := by
