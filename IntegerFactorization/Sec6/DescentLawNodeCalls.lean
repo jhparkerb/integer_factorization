@@ -530,7 +530,8 @@ theorem nodeChecks_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ :
     (f : Frame) (hf : LoadD C q₀ c₁ c₂ ι q rq H σ fuel f) :
     ∃ f', DetE (factorProgram pp).prog.procs (FP.nodeChecksS (FP.entries pp (FP.stdLib pp))) f f' ∧
       LoadD C q₀ c₁ c₂ ι q rq H σ fuel f' ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g ∧
-      (f'.getSc FP.RN.ok ≠ 0 ↔ DescCtx.nodeChecks ⟨C, c₁, c₂⟩ ι q rq H) := by
+      (f'.getSc FP.RN.ok ≠ 0 ↔ DescCtx.nodeChecks ⟨C, c₁, c₂⟩ ι q rq H) ∧
+      f'.getSc FP.RN.r = H.length := by
   classical
   obtain ⟨T0, S0, hd⟩ := hns
   set procs := (factorProgram pp).prog.procs with hprocs
@@ -591,7 +592,7 @@ theorem nodeChecks_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ :
     intro y h1 h2 h3 h4 h5
     rw [ag5 y h1 h3 h4 h5, ag4 y h1 h3, hf3, hf2, hf1]
     simp only [Frame.getSc_setSc, Frame.getSc_setAr, ite_eq_right h2, ite_eq_right h1]
-  refine ⟨f5, ?_, ?_, ?_, ?_⟩
+  refine ⟨f5, ?_, ?_, ?_, ?_, ?_⟩
   · exact DetE.seqs_cons (by simp) hcall (DetE.seqs_cons (by simp) hA' (DetE.seqs_cons (by simp)
       hB' (DetE.seqs_cons (by simp) d4 d5)))
   · refine LoadD.congr hf ?_ ?_
@@ -603,6 +604,9 @@ theorem nodeChecks_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ :
       simp only [hf3, hf2, hf1, Frame.getAr_setSc, Frame.getAr_setAr]
       rcases ha with rfl | rfl | rfl <;> simp (config := {decide := true})
   · exact hagg _ (by decide) (by decide) (by decide) (by decide) (by decide)
+  swap
+  · rw [ag5 _ (by decide) (by decide) (by decide) (by decide), ag4 _ (by decide) (by decide)]
+    simp [hf3]
   · rw [ok5, ok4]
     simp only [hf3, hf2, hf1, Frame.getSc_setSc, Frame.getSc_setAr,
       ite_eq_right (show ¬ FP.RN.ok = FP.RN.r by decide)]

@@ -174,7 +174,9 @@ def Acc (n : NC) (w : ℤ × ℤ) (fr : Frame) : Prop :=
   fr.getAr FP.RN.facC = FP.facWord (n.X.fs n.ι w / n.q).toNat ∧
   fr.getAr FP.RN.facC2 = FP.facWord (n.X.fs n.ι.other w).toNat
 
-/-- The loop invariant of the trial loop of `algNodeS`. -/
+/-- The loop invariant of the trial loop of `algNodeS`. The scalar `r = |H|` is set by
+`nodeChecksS` (`r := |H|/4` on the raw word of length `4|H|`) and read by `nodeTrialS` (the bound of
+the `Δ′_t` loop and the `aalg` input). -/
 def LoopInv (n : NC) (cp : Caps) (fr : Frame) : Prop :=
   n.Load fr ∧ fr.getSc FP.RN.T = (cp.Tn n.q 2 : ℕ) ∧ fr.getSc FP.RN.E = n.C.P.Efun n.q ∧
   fr.getSc FP.RN.j = n.C.P.bucket n.q ∧
@@ -183,7 +185,8 @@ def LoopInv (n : NC) (cp : Caps) (fr : Frame) : Prop :=
   (fr.getSc FP.RN.res = 0 ∨ fr.getSc FP.RN.res = 1 ∨ fr.getSc FP.RN.res = 2 ∨
     fr.getSc FP.RN.res = 3) ∧
   (fr.getSc FP.RN.res = 1 → n.Acc (fr.getSc FP.RN.a, fr.getSc FP.RN.b) fr) ∧
-  (fr.getSc FP.RN.res = 3 → 1 < fr.getSc FP.RN.g ∧ fr.getSc FP.RN.g < n.C.P.N)
+  (fr.getSc FP.RN.res = 3 → 1 < fr.getSc FP.RN.g ∧ fr.getSc FP.RN.g < n.C.P.N) ∧
+  fr.getSc FP.RN.r = n.H.length
 
 end NC
 
@@ -195,6 +198,9 @@ open Classical in
 Sec6/LeafSpecs.lean, `lemma_3_6_2_alg`, `lemma_3_5_1_eval` and `ParamProgs.Good`, for `P =
 pp.toParams P.N`, `N` large). -/
 structure NodeEnv (pp : ParamProgs) (P : Params) : Prop where
+  /-- `0 < M` (`Params/Cases.lean`, `hMn`): with `a ≥ 1` (from `latBox` and `gcd(a, b) = 1`) this
+  gives `1 ≤ x = M·a^d`, the hypothesis of the `tuned` leaf. -/
+  M_pos : 0 < P.M
   params : ∃ T0 S0 : ℝ, (FP.stdLib pp).params.DetFr ⟨[(P.N : ℤ)], []⟩ (FP.paramWord P) T0 S0
   nonSkew : ∀ q rq, QOK P q rq → ∃ T0 S0 : ℝ, (FP.stdLib pp).nonSkew.DetFr
     ⟨[(q : ℤ), (rq : ℤ), (P.Sskew : ℤ)], []⟩ [if P.NonSkewed q rq then 1 else 0] T0 S0
@@ -236,7 +242,8 @@ structure NodeEnv (pp : ParamProgs) (P : Params) : Prop where
   capsRange : (∀ q rq, 0 ≤ (Caps.prog pp P.N).box q rq ∧ (Caps.prog pp P.N).box q rq ≤ 1) ∧
     ∀ den, 0 ≤ (Caps.prog pp P.N).bern den ∧ (Caps.prog pp P.N).bern den ≤ 1
 
-/-- The leaf facts hold for large `N`. (Instances of the leaf specifications.) -/
+/-- The leaf facts hold for large `N`. (Instances of the leaf specifications; `M_pos` is
+`hMn : 0 < P.M` of `Params/Cases.lean`.) -/
 theorem nodeEnv_ev (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     EvParams fun P => P = pp.toParams P.N → NodeEnv pp P := by
   sorry
@@ -385,28 +392,31 @@ theorem lawEx_nodeChecks {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P =
     (hQ : QOK P n.q n.rq) (f : Frame) (hf : n.Load f) :
     ∃ f', LawEx (PR pp) (FP.nodeChecksS (LIx pp)) f (fun o => o.fr) (Dist.pure f') ∧
       n.Load f' ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g ∧
-      (f'.getSc FP.RN.ok ≠ 0 ↔ n.X.nodeChecks n.ι n.q n.rq n.H) := by
+      (f'.getSc FP.RN.ok ≠ 0 ↔ n.X.nodeChecks n.ι n.q n.rq n.H) ∧
+      f'.getSc FP.RN.r = n.H.length := by
   subst hP
-  obtain ⟨f', hd, hL, hg, hok⟩ := nodeChecks_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ
+  obtain ⟨f', hd, hL, hg, hok, hr⟩ := nodeChecks_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ
     n.fuel (hE.nonSkew n.q n.rq hQ) f hf
-  exact ⟨f', hd, hL, hg, hok⟩
+  exact ⟨f', hd, hL, hg, hok, hr⟩
 
 /-- The setup of the trial loop (`nodeSetupS`): the bucket loop (`Params.bucket`), `T = T_try`
 (leaf `ttry`), `E = E_q` (leaf `efun`), `kk = min(j + 2, J)`, `res = k = 0`. -/
 theorem detRun_setup {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
-    (hQ : QOK P n.q n.rq) (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g) :
+    (hQ : QOK P n.q n.rq) (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g)
+    (hr : f.getSc FP.RN.r = n.H.length) :
     ∃ f', DetRun (PR pp) (nodeSetupS (LIx pp)) f f' ∧
       n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = 0 := by
   subst hP
-  obtain ⟨f', hd, hL, hT', hE', hj, hkk, hres, hk, hg'⟩ := setup_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι
+  obtain ⟨f', hd, hL, hT', hE', hj, hkk, hres, hk, hg', hr'⟩ := setup_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι
     n.q n.rq n.H n.σ n.fuel ((Caps.prog pp n.C.P.N).Tn n.q 2) (n.C.P.Efun n.q)
     (hE.ttry n.q n.rq hQ) (hE.efun n.q n.rq hQ) f hf
-  refine ⟨f', hd, ⟨hL, hT', hE', hj, ?_, ?_, ?_, Or.inl hres, ?_, ?_⟩, hres, hk⟩
+  refine ⟨f', hd, ⟨hL, hT', hE', hj, ?_, ?_, ?_, Or.inl hres, ?_, ?_, ?_⟩, hres, hk⟩
   · rw [hkk]
   · rw [hk]
   · rw [hg']; exact hg
   · intro h; rw [hres] at h; exact absurd h (by decide)
   · intro h; rw [hres] at h; exact absurd h (by decide)
+  · rw [hr']; exact hr
 
 end Stages
 
@@ -719,12 +729,13 @@ theorem stage_after {P : Params} (hE : NodeEnv pp P)
     (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
     (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
     (IH : ∀ ι' q' rq' H' σ', QOK P q' rq' → NodeStage pp (n.child ι' q' rq' H' σ' fuel))
-    (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g) :
+    (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g)
+    (hr : f.getSc FP.RN.r = n.H.length) :
     Stage (PR pp) (nodeAfterS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
       ((trialLoop ((Caps.prog pp P.N).Tn n.q 2)
         (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)).bind
         (finK n (Caps.prog pp P.N) fuel)) := by
-  obtain ⟨f', hdet, hl', hres, hk⟩ := detRun_setup pp hE n hP hQ f hf hg
+  obtain ⟨f', hdet, hl', hres, hk⟩ := detRun_setup pp hE n hP hQ f hf hg hr
   have hloop := stage_trialLoop pp hE hF hpp n hP hQ hchk f' hl' hres hk
   have hseq := Stage.seq (K := fun s => finK n (Caps.prog pp P.N) fuel (lsOut s))
     (fun s => valid_finK pp hE n hP fuel _) hloop
@@ -823,7 +834,7 @@ theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
     have := stage_setOut pp f₂ [.const 0] (by simp)
     simpa [evalE] using this
   rw [ite_eq_right (fun h => h2 (hb2.1 h))]
-  obtain ⟨f₃, hdet3, hl3, hg3, hok3⟩ := lawEx_nodeChecks pp hE n rfl hQ f₂ hl2
+  obtain ⟨f₃, hdet3, hl3, hg3, hok3, hr3⟩ := lawEx_nodeChecks pp hE n rfl hQ f₂ hl2
   refine Stage.seq_det hdet3 ?_
   refine Stage.ite ?_
   have hg3' : 0 ≤ f₃.getSc FP.RN.g := by rw [hg3, hg2]; positivity
@@ -831,7 +842,7 @@ theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
   · have hne : ¬ (evalE f₃ (FP.notE (.var FP.RN.ok)) ≠ 0) := fun h =>
       (hok3.2 hchk) ((evalE_notE f₃ _).1 h)
     rw [ite_eq_right hne, NC.law_main n _ fuel hn h1 h2 hchk]
-    exact stage_after pp hE hF hpp n rfl fuel hn hQ hchk IH f₃ hl3 hg3'
+    exact stage_after pp hE hF hpp n rfl fuel hn hQ hchk IH f₃ hl3 hg3' hr3
   · have hok : evalE f₃ (FP.notE (.var FP.RN.ok)) ≠ 0 := by
       rw [evalE_notE]; by_contra h; exact hchk (hok3.1 h)
     rw [ite_eq_left hok, NC.law_failChk n _ fuel hn h1 h2 hchk]

@@ -216,7 +216,8 @@ theorem setup_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Ve
       LoadD C q₀ c₁ c₂ ι q rq H σ fuel f' ∧ f'.getSc FP.RN.T = (Tn : ℤ) ∧
       f'.getSc FP.RN.E = (Ev : ℤ) ∧ f'.getSc FP.RN.j = (C.P.bucket q : ℕ) ∧
       f'.getSc FP.RN.kk = ((min (C.P.bucket q + 2) C.P.J : ℕ) : ℤ) ∧
-      f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = 0 ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g := by
+      f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = 0 ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g ∧
+      f'.getSc FP.RN.r = f.getSc FP.RN.r := by
   classical
   obtain ⟨T0, S0, hdT⟩ := hT
   obtain ⟨T1, S1, hdE⟩ := hEf
@@ -308,7 +309,7 @@ theorem setup_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Ve
       Frame.getAr_setSc, Frame.getAr_setAr, ite_eq_right ha]
     exact ar1 a
   refine ⟨f10, ⟨f1, d1, f2, d2, f3, d3, f4, d4, f5, d5, f6, d6, f7, d7, f8, d8, f9, d9, f10,
-    d10, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    d10, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine LoadD.congr hf ?_ ?_
     · intro y hy
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, -⟩ := loadRegs_ne2 y hy
@@ -332,6 +333,8 @@ theorem setup_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Ve
     exact hkk8
   · simp [hf10, hf9, evalE]
   · simp [hf10, evalE]
+  · exact (hsc _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide))
   · exact (hsc _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide))
 
