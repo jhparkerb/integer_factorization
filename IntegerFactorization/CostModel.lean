@@ -319,11 +319,50 @@ def lg (n : ℕ) : ℕ := max 1 n.size
 /-- Bit length of an integer operand: `n` in "`n`-bit integers" (§2.1). -/
 def ilg (a : ℤ) : ℕ := lg a.natAbs
 
-/-- A deterministic primitive: on every coin sequence it returns some `v` with `P v`, within time
-`t` and space `s`, and the result itself fits in `s` (it is written on the output tape, whose
-cells Def. 2.1 counts). -/
-def DetSpec {α : Type} [Sized α] (c : Comp α) (P : α → Prop) (t s : ℕ) : Prop :=
-  ∀ ω, ∃ v, c.out ω = some v ∧ P v ∧ Sized.bits v ≤ s ∧ c.time ω ≤ t ∧ c.space ω ≤ s
+/-- The cost of a deterministic primitive whose result is the value `v` (§2.1: these primitives
+"run deterministically", PDF p. 7, so they read no coins): a time and a space within the stated
+bounds `t`, `s`, and the result fits in `s` (it is written on the output tape, whose cells
+Def. 2.1 counts). -/
+structure DetCost {α : Type} [Sized α] (v : α) (t s : ℕ) : Type where
+  time : ℕ
+  space : ℕ
+  time_le : time ≤ t
+  space_le : space ≤ s
+  fits : Sized.bits v ≤ s
+
+/-- A deterministic primitive whose result is not unique (Bézout coefficients, a reduced basis, a
+perfect-power witness): one fixed value `val` satisfying the spec `P`, with its cost. -/
+structure DetPrim {α : Type} [Sized α] (P : α → Prop) (t s : ℕ) : Type where
+  val : α
+  spec : P val
+  cost : DetCost val t s
+
+namespace DetCost
+
+variable {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s)
+
+/-- The primitive as a computation: charge its cost, return its value (no coins read). -/
+def run : Comp α := Comp.charge k.time k.space v
+
+theorem meas_run : k.run.Meas := Comp.meas_charge _ _ _
+
+theorem halts_run : k.run.Halts := fun _ => rfl
+
+theorem out_run (ω : ℕ → Bool) : k.run.out ω = some v := rfl
+
+theorem time_run (ω : ℕ → Bool) : k.run.time ω ≤ t := by
+  simp only [run, Comp.time, Comp.charge, Option.elim_some]
+  exact_mod_cast k.time_le
+
+theorem space_run (ω : ℕ → Bool) : k.run.space ω ≤ s := by
+  simp only [run, Comp.space, Comp.charge, Option.elim_some]
+  exact_mod_cast k.space_le
+
+end DetCost
+
+/-- A non-unique deterministic primitive as a computation. -/
+def DetPrim.run {α : Type} [Sized α] {P : α → Prop} {t s : ℕ} (p : DetPrim P t s) : Comp α :=
+  p.cost.run
 
 /-- Probability that a capped sampler times out (returns `none`, the paper's FAIL). -/
 noncomputable def failProb {α : Type} (c : Comp (Option α)) : ℝ≥0∞ :=
@@ -413,56 +452,59 @@ def ReducedBasis {n : ℕ} (b : Fin n → Fin n → ℤ) : Prop :=
 def IrredF3 (d : ℕ) : Set (Polynomial (ZMod 3)) :=
   {h | h.Monic ∧ Irreducible h ∧ h.natDegree = d}
 
-/-- The standard primitives of §2.1 (PDF pp. 7–8), each a `Comp` returning the correct value
-within the paper's stated cost; taken as a hypothesis, as the paper cites them (Harvey–van der
+/-- The standard primitives of §2.1 (PDF pp. 7–8), each returning the correct value within the
+paper's stated cost; taken as a hypothesis, as the paper cites them (Harvey–van der
 Hoeven, LLL [11, Prop. 1.26], AKS [1, Thm 5.1; 2]). Every `O(·)` is `C · (…)` with the one constant
 `C` (the paper's `O(·)` read as "for some constant"; one constant for all primitives loses
 nothing, take the maximum). Logarithms are `lg` (bit lengths). The samplers are the **capped**
 forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every draw): each takes a
 cap `T`, halts on every coin sequence, returns `none` on timeout, and given success has the exact
-law. -/
+law. The deterministic primitives ("run deterministically", PDF p. 7) are plain functions of
+their inputs: where the result is unique the field is its cost (`DetCost` of that value), where it
+is not, one fixed value meeting the spec with its cost (`DetPrim`); `DetCost.run` makes either a
+`Comp` (owner decision 2026-11-28). -/
 structure Primitives where
   /-- The constant in every `O(·)` of §2.1. -/
   C : ℕ
   /-- Addition of `n`-bit integers: `O(n²)` bit operations, `O(n)` space. -/
-  add : (a b : ℤ) → {c : Comp ℤ // DetSpec c (· = a + b)
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))}
+  add : (a b : ℤ) → DetCost (a + b)
+      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
   /-- Multiplication of `n`-bit integers: `O(n²)` bit operations, `O(n)` space (the paper's
   bound; its parenthetical `O(n log n)` [8] is not needed). -/
-  mul : (a b : ℤ) → {c : Comp ℤ // DetSpec c (· = a * b)
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))}
+  mul : (a b : ℤ) → DetCost (a * b)
+      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
   /-- Division with remainder (`Int.ediv`/`Int.emod`, `0 ≤ r < |b|`): `O(n²)`, `O(n)` space. -/
-  divmod : (a b : ℤ) → b ≠ 0 → {c : Comp (ℤ × ℤ) // DetSpec c (· = (a / b, a % b))
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))}
+  divmod : (a b : ℤ) → b ≠ 0 → DetCost (a / b, a % b)
+      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
   /-- Extended Euclidean gcd: `(g, s, t)` with `g = gcd(a, b)` and `s a + t b = g`: `O(n²)`,
   `O(n)` space. -/
-  xgcd : (a b : ℤ) → {c : Comp (ℕ × ℤ × ℤ) //
-      DetSpec c (fun v => v.1 = Int.gcd a b ∧ v.2.1 * a + v.2.2 * b = v.1)
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))}
+  xgcd : (a b : ℤ) →
+      DetPrim (α := ℕ × ℤ × ℤ) (fun v => v.1 = Int.gcd a b ∧ v.2.1 * a + v.2.2 * b = v.1)
+      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
   /-- Modular exponentiation `aᵉ mod m`: `O(log₂(e+1) (log₂ m)²)` bit operations,
   `O(log₂ m)` space. -/
-  modpow : (a e m : ℕ) → 2 ≤ m → a < m → {c : Comp ℕ // DetSpec c (· = a ^ e % m)
-      (C * lg e * lg m ^ 2) (C * lg m)}
+  modpow : (a e m : ℕ) → 2 ≤ m → a < m → DetCost (a ^ e % m)
+      (C * lg e * lg m ^ 2) (C * lg m)
   /-- `(3/4)`-LLL reduction: from a basis `w` of a full-rank lattice in `ℤⁿ` with
   `max_j ‖w_j‖₂ ≤ B₀` (`B₀ ≥ 2`), a `(3/4)`-LLL-reduced basis of the same lattice, in
   `O(n⁶ (log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space. -/
   lll : (n : ℕ) → 1 ≤ n → (w : Fin n → Fin n → ℤ) → LinearIndependent ℤ w →
       (B₀ : ℕ) → 2 ≤ B₀ → (∀ j, ∑ i, w j i ^ 2 ≤ (B₀ : ℤ) ^ 2) →
-      {c : Comp (Fin n → Fin n → ℤ) //
-        DetSpec c (fun b => Submodule.span ℤ (Set.range b) = Submodule.span ℤ (Set.range w) ∧
+      DetPrim (α := Fin n → Fin n → ℤ)
+        (fun b => Submodule.span ℤ (Set.range b) = Submodule.span ℤ (Set.range w) ∧
           ReducedBasis b)
-        (C * n ^ 6 * lg B₀ ^ 3) (C * n ^ 3 * lg B₀)}
+        (C * n ^ 6 * lg B₀ ^ 3) (C * n ^ 3 * lg B₀)
   /-- AKS primality test (C8): `n ≥ 2` is prime, in `O((log₂ n)¹¹)` bit operations and
   `O((log₂ n)⁷)` space. -/
-  aks : (n : ℕ) → 2 ≤ n → {c : Comp Bool // DetSpec c (· = decide (Nat.Prime n))
-      (C * lg n ^ 11) (C * lg n ^ 7)}
+  aks : (n : ℕ) → 2 ≤ n → DetCost (decide (Nat.Prime n))
+      (C * lg n ^ 11) (C * lg n ^ 7)
   /-- Perfect-power check over all `2 ≤ k ≤ ⌊log₂ n⌋`: some `(m, k)` with `k ≥ 2`, `mᵏ = n`, or
   `none` exactly when `n` is not a perfect power; total `O((log₂ n)⁴)` time, `O(log₂ n)` space.
   (Iterating to `n = n₀^{k₀}` is done by the algorithm, which pays for each call.) -/
-  perfectPower : (n : ℕ) → 2 ≤ n → {c : Comp (Option (ℕ × ℕ)) //
-      DetSpec c (fun v => (v = none ↔ ¬ ∃ m k, 2 ≤ k ∧ m ^ k = n) ∧
+  perfectPower : (n : ℕ) → 2 ≤ n →
+      DetPrim (α := Option (ℕ × ℕ)) (fun v => (v = none ↔ ¬ ∃ m k, 2 ≤ k ∧ m ^ k = n) ∧
           ∀ m k, v = some (m, k) → 2 ≤ k ∧ m ^ k = n)
-      (C * lg n ^ 4) (C * lg n)}
+      (C * lg n ^ 4) (C * lg n)
   /-- Uniform sampling on `{0, …, K-1}` capped at `T ≥ 1` attempts: fails with probability
   `< 2⁻ᵀ`; given success the law is `Unif({0, …, K-1})`; expected time and deterministic space
   `O(log₂(K+1))`. -/
