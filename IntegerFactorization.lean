@@ -61,6 +61,7 @@ import IntegerFactorization.Model.Compile.ArithDiff
 import IntegerFactorization.Model.Compile.ArithPrep
 import IntegerFactorization.Model.Compile.ArithCmp
 import IntegerFactorization.Model.Compile.ArithMain
+import IntegerFactorization.Model.Compile.ArithMul3
 import IntegerFactorization.Model.Compile.ExecFacts
 import IntegerFactorization.Model.Compile.Layout
 import IntegerFactorization.Model.Compile.Resample
