@@ -13,6 +13,7 @@ import IntegerFactorization.Model.Compile.CallPost2
 import IntegerFactorization.Model.Compile.GetPass2
 import IntegerFactorization.Model.Compile.ArithMain
 import IntegerFactorization.Model.Compile.ArithMul3
+import IntegerFactorization.Model.Compile.DivMod
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -45,14 +46,14 @@ variable (A : KTM)
 
 /-- **Schoolbook arithmetic, division.** `div` and `mod`: restoring long division that first
 loads the top `|b| - 1` bits of `a` and then produces one quotient bit per `O(|b|)` steps
-(`Int` division is `ediv`/`emod`: `a / 0 = 0`, `a % 0 = a`). Not part of this part's work. -/
+(`Int` division is `ediv`/`emod`: `a / 0 = 0`, `a % 0 = a`); see `DivMod.lean`. -/
 theorem exists_divModCode (op : BinOp) (hop : op = .div ∨ op = .mod) :
     ∃ (code : Code A) (C : ℕ),
     ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
       RepE A ctx fr (b :: a :: es) c →
       Sp A code c (RepE A ctx fr (op.eval a b :: es))
-        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
-  sorry
+        (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) :=
+  exists_divMod op hop
 
 /-- **Schoolbook arithmetic, the other operations.** `add`, `sub`, `lt`, `eq`: signed-digit
 ripple-carry pass; `mul`: shift-and-add, one addition of `|a| + 1` cells per bit of `b`. -/
