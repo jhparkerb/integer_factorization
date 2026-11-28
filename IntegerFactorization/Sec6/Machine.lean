@@ -2,7 +2,7 @@ import IntegerFactorization.Sec4.Concentration
 import IntegerFactorization.Sec4.Sampler
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec3.Algorithms
-import IntegerFactorization.Model.Compile
+import IntegerFactorization.Model.Compile.Basic
 import IntegerFactorization.Sec6.Descent
 import IntegerFactorization.Sec6.FactorProgram
 
@@ -12,7 +12,7 @@ import IntegerFactorization.Sec6.FactorProgram
 
 The factoring program is one `Prog` whose procedure table contains `Factor`, `SingleSplit`, the
 outer phase of `SingleSplit`, and `DescentTree` (with `AlgNode`). Primality tests use the primitive
-`primeTest` (AKS, classical input C8 via `Model.compile`); the parameters come from the programs
+`primeTest` (AKS, C8); the parameters come from the programs
 `pp` (L2.8(0)). The remaining subroutines come
 from the algorithmic lemmas. The program itself is written (`factorProgram`, items D4.5 and D6.1);
 the open items are the assembly theorems `lemma_4_6_1`, `step_6_1` and `step_6_3` below

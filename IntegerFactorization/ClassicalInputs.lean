@@ -6,7 +6,6 @@ import Mathlib.NumberTheory.NumberField.DedekindZeta
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.ProductMeasure
-import IntegerFactorization.Model.Prog
 import IntegerFactorization.Sec5.QuadChar
 import IntegerFactorization.Sec5.FormField
 
@@ -24,9 +23,9 @@ Deviations from the literal text of Prop 2.6:
   the trivial extension `K/K` (prime ideal theorem) and quadratic extensions `E/K`, for which
   the non-trivial Artin class consists of the inert primes. This is a special case of the cited
   theorem.
-* C8 is the AKS primality test as the paper states it in §2.1 (PDF pp. 7–8): a deterministic
-  multitape machine deciding primality in `O((log n)^11)` time and `O((log n)^7)` space. It is
-  a corollary of the AKS theorem, not its literal statement (see `AKSMachineSpec`).
+* C8 (the AKS primality test of §2.1, PDF pp. 7–8, with cost `O((log n)^11)` time and
+  `O((log n)^7)` space) is no longer a field of `ClassicalInputs`: it is the `aks` field of
+  `Primitives` in `CostModel.lean`.
 * C9 (quadratic Dedekind zeta factorization) is used implicitly by the paper in Lemma 5.1(3).
 -/
 
@@ -190,28 +189,6 @@ def EffectiveChebotarev : Prop :=
           exceptionalTerm E x / 2 +
             CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
 
-/-- **C8** — deterministic primality certification, as the paper states it in §2.1 (PDF
-pp. 7–8): a deterministic multitape Turing machine (a `KTM` of `Statement.lean` whose transitions
-ignore the coin under the coin head, so the run does not depend on the coins) that decides
-primality of `n ≥ 2` in `O((log₂ n)^11)` transitions and `O((log₂ n)^7)` space, writing `1`
-(prime) or `0` (composite) on its output tape.
-
-This is not a verbatim theorem of the literature but a corollary derived from it, exactly as in
-the paper: Agrawal–Kayal–Saxena, *PRIMES is in P*, Ann. of Math. 160 (2004), Theorem 5.1 (the
-algorithm and its polynomial running time, with the errata), together with the bound
-`r ≤ max{3, ⌈(log₂ n)^5⌉}` on the auxiliary modulus (ibid., Lemma 4.3) and FFT-based
-multiplication on a multitape Turing machine (so that residues modulo `(X^r − 1, n)` occupy
-`O(r log n log log n) ⊆ O((log n)^7)` bits).
-
-The cost model `Model/Prog.lean` uses it as the primitive `primeTest`, and the compilation
-theorem `Model.compile` implements that primitive with it. -/
-def AKSMachineSpec (M : KTM) : Prop :=
-  (∀ q a, M.δ q a true = M.δ q a false) ∧
-  ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ ω : ℕ → Bool, ∃ t : ℕ,
-    M.Halted (M.cfg n ω t) ∧ (t : ℝ) ≤ C * logb 2 n ^ 11 + C ∧
-    M.Outputs (M.cfg n ω t) (if n.Prime then [OutSym.one] else [OutSym.zero]) ∧
-    M.space n ω ≤ ((⌊C * logb 2 n ^ 7 + C⌋₊ : ℕ) : ℕ∞)
-
 /-- **C9** — for a quadratic number field `F` of discriminant `D`, `ζ_F(s) = ζ(s) L(s, χ_D)`, where
 `χ_D` is a nontrivial real primitive Dirichlet character of conductor `|D|`. Used implicitly by
 the paper in Lemma 5.1(3), to pass from Stark's lemma (`ζ_F(β₀) = 0`) to Landau–Page.
@@ -343,8 +320,9 @@ def DiscIndexFormula : Prop :=
         (Submodule.span ℤ (Set.range b)).toAddSubgroup : ℕ) : ℚ) ^ 2 * Algebra.discr ℚ b
 
 /-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
-`ζ_K` (C0′), the further inputs C8–C16 (AKS primality test of §2.1 (C8), the quadratic
-factorization of `ζ_F` (C9), and the rest, see the fields below) and the discriminant-index
+`ζ_K` (C0′), the further inputs C9–C16 (the quadratic
+factorization of `ζ_F` (C9), and the rest, see the fields below; C8, the AKS primality test of
+§2.1, is now `Primitives.aks` in `CostModel.lean`) and the discriminant-index
 formula (C17, `discIndex`). -/
 structure ClassicalInputs : Prop where
   /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (Davenport, MNT, Ch. 18). -/
@@ -367,9 +345,6 @@ structure ClassicalInputs : Prop where
   /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464,
   Thm 1.3, number unverified). -/
   chebotarev : EffectiveChebotarev
-  /-- C8: AKS primality test as a TM (Agrawal–Kayal–Saxena, Ann. of Math. 160 (2004),
-  781–793, Thm 5.1, Lemma 4.3). -/
-  aks : ∃ M : KTM, AKSMachineSpec M
   /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII; unverified). -/
   quadZeta : QuadraticZetaFactorization
   /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Marcus, Ch. 3, Thm 27; Neukirch I.8.3). -/
