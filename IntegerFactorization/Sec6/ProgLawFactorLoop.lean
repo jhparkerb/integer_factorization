@@ -43,7 +43,19 @@ abbrev wlCond : Expr := .lt (.const 0) (.len 1)
 /-- At loop exit (`W` empty) the invariant gives the prime factorization. -/
 theorem wl_exit {N : ℕ} {fr : Frame} (hN : 0 < N) (h : WlInv N fr)
     (hc : evalE fr wlCond = 0) : fr.getSc 0 = N ∧ (fr.getAr 2).Perm (pfZ N) := by
-  sorry
+  obtain ⟨Wn, On, h0, h1, h2, -, hp, hprod⟩ := h
+  refine ⟨h0, ?_⟩
+  have hlen : (fr.getAr 1).length = 0 := by
+    by_contra hne
+    have : 0 < (fr.getAr 1).length := Nat.pos_of_ne_zero hne
+    simp [wlCond, evalE, this] at hc
+  have hW : Wn = [] := by
+    rw [h1] at hlen
+    simpa using hlen
+  subst hW
+  have hO : On.prod = N := by simpa using hprod
+  rw [h2]
+  exact (Nat.primeFactorsList_unique hO hp).map (Nat.cast : ℕ → ℤ)
 
 /-- State after popping `w = m^k` from the worklist and testing `m`. -/
 def WlMid (N V0 : ℕ) (f : Frame) : Prop :=
@@ -59,7 +71,46 @@ theorem lawP_pushK (procs : List Stmt) (arr x k i : ℕ) (fr : Frame) (hxi : x �
     LawP procs (FP.pushK arr (FP.V x) (FP.V k) i) fr (fun f =>
       f.getAr arr = fr.getAr arr ++ List.replicate (fr.getSc k).toNat (fr.getSc x) ∧
       (∀ b, b ≠ arr → f.getAr b = fr.getAr b) ∧ ∀ y, y ≠ i → f.getSc y = fr.getSc y) := by
-  sorry
+  have hn : ((fr.getSc k).toNat : ℤ) = fr.getSc k := Int.toNat_of_nonneg hk0
+  obtain ⟨B, hB⟩ : ∃ B : Frame → Frame,
+      B = fun f => f.setAr arr (f.getAr arr ++ [f.getSc x]) := ⟨_, rfl⟩
+  have hBv : ∀ f, (B f).getSc i = f.getSc i := fun f => by rw [hB]; rfl
+  obtain ⟨F, hF⟩ : ∃ F : Frame → Frame, F = fun f => (B f).setSc i ((B f).getSc i + 1) :=
+    ⟨_, rfl⟩
+  have hinv : ∀ j : ℕ, ((F^[j]) (fr.setSc i 0)).getAr arr =
+      fr.getAr arr ++ List.replicate j (fr.getSc x) ∧
+      (∀ b, b ≠ arr → ((F^[j]) (fr.setSc i 0)).getAr b = fr.getAr b) ∧
+      ∀ y, y ≠ i → ((F^[j]) (fr.setSc i 0)).getSc y = fr.getSc y := by
+    intro j
+    induction j with
+    | zero =>
+      refine ⟨by simp, fun b _ => by simp, fun y hy => ?_⟩
+      simp [hy]
+    | succ j ih =>
+      obtain ⟨i1, i2, i3⟩ := ih
+      rw [Function.iterate_succ_apply']
+      generalize (F^[j]) (fr.setSc i 0) = f at i1 i2 i3 ⊢
+      refine ⟨?_, fun b hb => ?_, fun y hy => ?_⟩
+      · rw [hF, hB]
+        simp [i1, i3 x hxi, List.replicate_succ']
+      · rw [hF, hB]
+        simp [hb, i2 b hb]
+      · rw [hF, hB]
+        simp [hy, i3 y hy]
+  have key := lawEx_forS_iter (procs := procs) i (FP.V k) (.push arr (FP.V x)) fr B
+    (fr.getSc k).toNat hBv ?_ ?_
+  · refine lawP_of_pure (by rw [← hF] at key; exact key) ?_
+    obtain ⟨i1, i2, i3⟩ := hinv (fr.getSc k).toNat
+    exact ⟨i1, i2, i3⟩
+  · intro j _
+    rw [← hF]
+    show ((F^[j]) (fr.setSc i 0)).getSc k = _
+    rw [(hinv j).2.2 k hki, hn]
+  · intro j _
+    rw [← hF]
+    have := lawEx_push procs arr (FP.V x) ((F^[j]) (fr.setSc i 0))
+    rw [hB]
+    exact this
 
 section step
 variable (pp : ParamProgs)
@@ -150,7 +201,18 @@ theorem wl_prefix (N : ℕ) (hN : 2 ≤ N) (rest : Stmt) {Q : Frame → Prop}
 
 theorem wl_stop {N : ℕ} {a : Frame} (h : WlInv N a) (hv : wlVar a = 0) :
     evalE a wlCond = 0 := by
-  sorry
+  obtain ⟨Wn, On, h0, h1, h2, -, hp, hprod⟩ := h
+  rw [wlVar_eq h1] at hv
+  have hW : Wn = [] := by
+    cases Wn with
+    | nil => rfl
+    | cons w t =>
+      exfalso
+      have : 0 < 3 ^ w.primeFactorsList.length := by positivity
+      simp only [wvar, List.map_cons, List.sum_cons] at hv
+      omega
+  subst hW
+  simp [wlCond, evalE, h1]
 
 /-- The whole worklist loop. -/
 theorem wl_loop (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N)
