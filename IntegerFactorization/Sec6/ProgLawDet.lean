@@ -60,6 +60,20 @@ theorem lawEx_while_nat {procs : List Stmt} {c : Expr} {body : Stmt} (repr : ℕ
   · rintro k a ⟨hj, hk⟩ -
     refine Dist.all_pure ⟨by omega, by omega⟩
 
+/-- `clear a; t` with the frame after the `clear` spelled out. -/
+theorem lawEx_clear_seq {β : Type} {procs : List Stmt} {a : ℕ} {t : Stmt}
+    {fr fr' : Frame} {projt : Outcome → β} {d : Dist β} (hproj : FrameProj projt)
+    (h : fr.setAr a [] = fr') (ht : LawEx procs t fr' projt d) :
+    LawEx procs (.seq (.clear a) t) fr projt d :=
+  lawEx_seq_dl hproj (by rw [← h]; exact lawEx_clear procs a fr) ht
+
+/-- `push a e; t` with the frame after the `push` spelled out. -/
+theorem lawEx_push_seq {β : Type} {procs : List Stmt} {a : ℕ} {e : Expr} {t : Stmt}
+    {fr fr' : Frame} {projt : Outcome → β} {d : Dist β} (hproj : FrameProj projt)
+    (h : fr.setAr a (fr.getAr a ++ [evalE fr e]) = fr') (ht : LawEx procs t fr' projt d) :
+    LawEx procs (.seq (.push a e) t) fr projt d :=
+  lawEx_seq_dl hproj (by rw [← h]; exact lawEx_push procs a e fr) ht
+
 /-- **A deterministic `for` loop** `forS v (C 0) hi body` running `n` times, with the loop-head
 frames `repr j` (counter `j`), and `mid j` the frame after the `j`-th body. -/
 theorem lawEx_forS_nat {procs : List Stmt} (v : ℕ) (hi : Expr) (body : Stmt) (f0 : Frame)

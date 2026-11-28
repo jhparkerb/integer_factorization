@@ -3,6 +3,7 @@ import IntegerFactorization.Sec6.DescentLawWhile
 import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawUnifDist
 import IntegerFactorization.Sec6.ProgLawTd
+import IntegerFactorization.Sec6.ProgLawSort
 
 /-!
 # Deterministic helper procedures of `Factor` and `SingleSplit` (program-semantics work, Sec. 6)
@@ -24,11 +25,6 @@ noncomputable def trialDivOut (n lo hi step : ℤ) : List ℤ :=
   open Classical in
   if h : ∃ k : ℕ, lo + k * step ≤ hi ∧ (lo + k * step) ∣ n then [lo + (Nat.find h : ℤ) * step]
   else []
-
-/-- The group-sort word of a multiset of integers: `[p₁, e₁, …, p_k, e_k]`, `p₁ < ⋯ < p_k` the
-distinct entries, `eᵢ` their multiplicities. -/
-noncomputable def groupWord (L : List ℤ) : List ℤ :=
-  (L.toFinset.sort (· ≤ ·)).flatMap fun p => [p, (L.count p : ℤ)]
 
 theorem procs_trialDiv (pp : ParamProgs) :
     (factorProgram pp).prog.procs.getD FP.Idx.trialDiv .skip = FP.trialDivS := by
@@ -347,6 +343,15 @@ by the group-sort word of array `O`. -/
 theorem lawEx_sortGroupP (pp : ParamProgs) (fr : Frame) (O : ℕ) :
     LawEx (factorProgram pp).prog.procs (.call FP.Idx.sortGroup [] [0, O] [] [0]) fr
       (fun o' => o'.fr) (Dist.pure (fr.setAr 0 (groupWord (fr.getAr O)))) := by
-  sorry
+  have hcf : calleeFrame fr [] [0, O] = ⟨[], [fr.getAr 0, fr.getAr O]⟩ := by
+    simp [calleeFrame]
+  have h := lawEx_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.sortGroup)
+    (args := []) (arrArgs := [0, O]) (rets := []) (arrRets := [0]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr 0 l) (fun c => retFrame_out fr c 0)
+    (proj := fun f => f)
+    (dg := Dist.pure (groupWord (fr.getAr O)))
+    (by rw [procs_sortGroup, hcf]
+        exact lawEx_sortGroupMain _ _ _)
+  simpa only [Dist.map_pure] using h
 
 end IntegerFactorization
