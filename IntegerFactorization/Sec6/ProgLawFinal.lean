@@ -198,4 +198,24 @@ theorem lawEx_chkTail (pp : ParamProgs) (fr : Frame) (N : ℕ) (hN : 2 ≤ N)
     have t2 : (2 * (j : ℤ) + 1).toNat = 2 * j + 1 := by omega
     simp [cb2, cb1, evalE, i1, i2, t2, e2]
 
+theorem procs_factor (pp : ParamProgs) :
+    (factorProgram pp).prog.procs.getD FP.Idx.factor .skip =
+      FP.factorS (FP.entries pp (FP.stdLib pp)) := by
+  show (FP.table pp (FP.stdLib pp)).getD 0 .skip = _
+  rw [FP.table_getD_main pp _ (by decide)]
+  rfl
+
+/-- A `LawEx` of the main statement of `Factor` with output a point mass gives `FactorLawAt`. -/
+theorem factorLawAt_of_lawEx (pp : ParamProgs) (N : ℕ) (o : List ℤ)
+    (ho : encodeOut o = encodeFactorization N)
+    (h : LawEx (factorProgram pp).prog.procs (FP.factorS (FP.entries pp (FP.stdLib pp)))
+      ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) (Dist.pure o)) :
+    FactorLawAt pp N := by
+  obtain ⟨T, S, h⟩ := h
+  refine ⟨Dist.pure o, T, S, ENNReal.natCast_lt_top S, ?_, Dist.all_pure ho⟩
+  show LawSpec (factorProgram pp).prog.procs
+    ((factorProgram pp).prog.procs.getD FP.Idx.factor .skip) _ _ _ _ _
+  rw [procs_factor]
+  exact h
+
 end IntegerFactorization
