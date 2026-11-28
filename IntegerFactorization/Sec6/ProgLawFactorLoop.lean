@@ -126,7 +126,50 @@ theorem wl_mid (N : ℕ) (hN : 0 < N) (fr : Frame) (hI : WlInv N fr)
             (.seq (.assign FP.RF.n2 (FP.ix FP.RF.tmp (FP.C 0)))
               (.seq (.assign FP.RF.k2 (FP.ix FP.RF.tmp (FP.C 1)))
                 (.seq (.primeTest FP.RF.isP (FP.V FP.RF.n2)) rest)))))) fr Q := by
-  sorry
+  obtain ⟨Wn, On, h0, h1, h2, hW, hO, hprod⟩ := hI
+  have hlen : 0 < Wn.length := by
+    by_contra hne
+    have : (fr.getAr 1).length = 0 := by rw [h1]; simpa using hne
+    simp [wlCond, evalE, this] at hc
+  obtain ⟨Wr, w, rfl⟩ : ∃ Wr w, Wn = Wr ++ [w] := by
+    rcases List.eq_nil_or_concat Wn with h | ⟨L, b, h⟩
+    · subst h; simp at hlen
+    · exact ⟨L, b, by rw [h, List.concat_eq_append]⟩
+  have hw : 2 ≤ w ∧ Odd w := hW w (by simp)
+  have hWr : ∀ x ∈ Wr, 2 ≤ x ∧ Odd x := fun x hx => hW x (by simp [hx])
+  obtain ⟨hh, K, hspec⟩ := Classical.choose_spec perfPow_spec
+  obtain ⟨m, k, hmk, -, hdet⟩ := hspec w hw.1
+  obtain ⟨hm2, hk1⟩ := perfPow_arith hmk hw.1
+  have hv : evalE fr (FP.ix FP.RF.W (.sub (.len FP.RF.W) (FP.C 1))) = (w : ℤ) := by
+    simp [evalE, FP.RF.W, h1]
+  refine lawP_assign_seq ?_
+  rw [hv]
+  refine lawP_pop_seq_aux ?_
+  have hcf : calleeFrame ((fr.setSc FP.RF.n1 (w : ℤ)).setAr FP.RF.W
+      ((fr.setSc FP.RF.n1 (w : ℤ)).getAr FP.RF.W).dropLast) [FP.RF.n1] [] =
+      ⟨[(w : ℤ)], []⟩ := by
+    simp [calleeFrame, FP.RF.n1]
+  refine lawP_seq (lawP_of_pure (P := fun a => a = _)
+    (lawEx_leafDet pp 3 (by simp [FP.FactorLib.progs]) (args := [FP.RF.n1]) (arrArgs := [])
+      (o := FP.RF.tmp) (out := [(m : ℤ), (k : ℤ)]) (by rw [hcf]; exact hdet)) rfl) ?_
+  rintro _ rfl
+  refine lawP_assign_seq (lawP_assign_seq ?_)
+  refine lawP_seq (lawP_of_pure (P := fun a => a = _) (lawEx_primeTest _ _ _ _) rfl) ?_
+  rintro _ rfl
+  refine hrest _ ⟨Wr, On, m, k, ?_, ?_, ?_, hWr, hO, ?_, hm2, hk1, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [h0, FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP]
+  · simp [h1, FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP]
+  · simp [h2, FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP, FP.RF.O]
+  · exact (Nat.odd_pow_iff (by omega)).1 (hmk ▸ hw.2)
+  · have := hprod
+    simp only [List.prod_append, List.prod_singleton] at this
+    rw [← hmk] at this
+    exact this
+  · rw [wlVar_eq h1]
+    simp [wvar, hmk]
+  · simp [FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP, evalE]
+  · simp [FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP, evalE]
+  · simp [FP.RF.n1, FP.RF.W, FP.RF.tmp, FP.RF.n2, FP.RF.k2, FP.RF.isP, evalE]
 
 /-- The prime branch: `m` is moved to `O`, `k` times. -/
 theorem wl_prime (N V0 : ℕ) (hN : 0 < N) (f : Frame) (hM : WlMid N V0 f) (hp : f.getSc 4 ≠ 0) :
