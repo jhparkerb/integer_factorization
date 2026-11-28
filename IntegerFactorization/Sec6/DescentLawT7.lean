@@ -197,7 +197,54 @@ theorem stage_T7 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Fr
   rw [hS]
   refine Stage.seqs_det (procs := PR pp) _ (by simp) _
     ⟨f1, d1, f2, d2, f3, d3, f4, d4, f5, d5, f6, d6, f7, d7, f8, d8, f9, d9, rfl⟩ ?_
-  sorry
+  show Stage (PR pp) (FP.when (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+    (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) (FP.pT8 (LIx pp))) f9 _ _ _
+  refine Stage.ite ?_
+  set tn := n.X.tunedNode (n.C.P.bucket n.q) n.q w with htn
+  have hxq : (xv : ℚ) = (n.C.P.M : ℚ) * (w.1 : ℚ) ^ n.C.P.d := by
+    have h1 : ((w.1.toNat : ℕ) : ℚ) = (w.1 : ℚ) := by
+      exact_mod_cast hxw
+    rw [hxv]; push_cast; rw [h1]
+  have ht1 : n.C.P.tuned ((xv : ℚ) / (n.q : ℚ)) kk = tn.1 := by
+    simp only [htn, DescCtx.tunedNode, hxq]; rfl
+  have ht2 : n.C.P.tuned ((xv : ℚ) / ((1 : ℕ) : ℚ)) kk = tn.2 := by
+    simp only [htn, DescCtx.tunedNode, hxq]; simp; rfl
+  have ht2' : n.C.P.tuned (xv : ℚ) kk = tn.2 := by simpa using ht2
+  have hy1 : f9.getSc FP.RN.y1 = (tn.1.2 : ℤ) := by
+    simp [hf9, hf8, hf7, hf6, hf5, hf4, Frame.getSc_setSc, evalE, FP.ix, FP.C, ht1]
+  have hu1 : f9.getSc FP.RN.u1 = (tn.1.1 : ℤ) := by
+    simp [hf9, hf8, hf7, hf6, hf5, hf4, Frame.getSc_setSc, evalE, FP.ix, FP.C, ht1]
+  have hy2 : f9.getSc FP.RN.y2 = (tn.2.2 : ℤ) := by
+    simp [hf9, hf8, hf7, Frame.getSc_setSc, evalE, FP.ix, FP.C, ht2']
+  have hu2 : f9.getSc FP.RN.u2 = (tn.2.1 : ℤ) := by
+    simp [hf9, hf8, hf7, Frame.getSc_setSc, evalE, FP.ix, FP.C, ht2']
+  have hbig9 : f9.getSc FP.RN.big = 2 ^ 100 := (key f9 hT9).2.2.2.1
+  have h100 : ∀ a : ℕ, (2 : ℤ) ^ 100 ≤ (a : ℤ) ↔ 2 ^ 100 ≤ a := fun a => by
+    exact_mod_cast Iff.rfl
+  have hev : evalE f9 (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+      (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0 ↔
+      2 ^ 100 ≤ tn.1.2 ∧ 2 ^ 100 ≤ tn.2.2 := by
+    rw [evalE_andE, evalE_le, evalE_le]
+    simp only [evalE, FP.V, hbig9, hy1, hy2, h100]
+  unfold DescCtx.nt5
+  dsimp only
+  by_cases hb : tn.1.2 < 2 ^ 100 ∨ tn.2.2 < 2 ^ 100
+  · have hn : ¬ (evalE f9 (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+        (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0) := by
+      rw [hev]; omega
+    rw [ite_eq_right hn, ite_eq_left hb]
+    exact stage_skip (PR pp) (lawEx_skip (PR pp) f9) hT9
+  · have hp : evalE f9 (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+        (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0 := by
+      rw [hev]; omega
+    rw [ite_eq_left hp, ite_eq_right hb]
+    have e3 : ∀ a, f3.getAr a = f2.getAr a := fun a => hp3.2 a (by simp)
+    have hfC : f9.getAr FP.RN.facC = FP.facWord (n.X.fs n.ι w / n.q).toNat := by
+      simp [hf9, hf8, hf7, hf6, hf5, hf4, e3, hf2, hf1, Frame.getAr_setAr, hCv]
+    have hfC2 : f9.getAr FP.RN.facC2 = FP.facWord (n.X.fs n.ι.other w).toNat := by
+      simp [hf9, hf8, hf7, hf6, hf5, hf4, e3, hf2, Frame.getAr_setAr, hCv2]
+    rw [not_or, not_lt, not_lt] at hb
+    exact stage_T8 hc hT9 hr1.1 hr2.1 hfC hfC2 hy1 hu1 hy2 hu2 hb.1 hb.2
 
 end T7
 

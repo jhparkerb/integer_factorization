@@ -13,23 +13,6 @@ section T6
 
 variable {pp : ParamProgs}
 
-theorem evalE_inRange (f : Frame) (x : ℕ) :
-    evalE f (FP.inRange x) ≠ 0 ↔ 1 ≤ f.getSc x ∧ f.getSc x ≤ f.getSc FP.RN.sh := by
-  simp only [FP.inRange, FP.andE, FP.le, evalE]
-  split_ifs <;> simp_all <;> omega
-
-theorem evalE_andE (f : Frame) (A B : Expr) :
-    evalE f (FP.andE A B) ≠ 0 ↔ evalE f A ≠ 0 ∧ evalE f B ≠ 0 := by
-  simp [FP.andE, evalE]
-
-/-- The view of the model law after a frame that is `skip`. -/
-theorem stage_skip {n : NC} {cp : Caps} {k0 : ℤ} {w : ℤ × ℤ} {f : Frame} {s : Stmt}
-    (procs : List Stmt) (h : LawEx procs s f (fun o => o.fr) (Dist.pure f))
-    (hf : TB n cp k0 w f) : Stage procs s f (TJ n cp k0) tview (Dist.pure TrialStep.skip) := by
-  have := Stage.det (procs := procs) (J := TJ n cp k0) tview h hf.1
-  have ht : tview f = .skip := by simp [tview, hf.2.1]
-  rwa [ht] at this
-
 /-- **Tier 6** (`pT6`): `C_ι = f_ι / q`, `C_ι′ = f_ι′(a)`, the range checks. -/
 theorem stage_T6 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
     (hf : TB n (Caps.prog pp n.C.P.N) k0 w f) (hfi : f.getSc FP.RN.fi = n.X.fs n.ι w) :

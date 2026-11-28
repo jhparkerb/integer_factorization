@@ -40,6 +40,23 @@ theorem TB.pres {n : NC} {cp : Caps} {k0 : ℤ} {w : ℤ × ℤ} {f f' : Frame} 
   exact ⟨⟨hJ', by rw [hk', hk]⟩, hr',
     by rw [hp.1 _ (hss _ (by simp))]; exact ha, by rw [hp.1 _ (hss _ (by simp))]; exact hb⟩
 
+theorem evalE_inRange (f : Frame) (x : ℕ) :
+    evalE f (FP.inRange x) ≠ 0 ↔ 1 ≤ f.getSc x ∧ f.getSc x ≤ f.getSc FP.RN.sh := by
+  simp only [FP.inRange, FP.andE, FP.le, evalE]
+  split_ifs <;> simp_all <;> omega
+
+theorem evalE_andE (f : Frame) (A B : Expr) :
+    evalE f (FP.andE A B) ≠ 0 ↔ evalE f A ≠ 0 ∧ evalE f B ≠ 0 := by
+  simp [FP.andE, evalE]
+
+/-- The view of the model law after a frame that is `skip`. -/
+theorem stage_skip {n : NC} {cp : Caps} {k0 : ℤ} {w : ℤ × ℤ} {f : Frame} {s : Stmt}
+    (procs : List Stmt) (h : LawEx procs s f (fun o => o.fr) (Dist.pure f))
+    (hf : TB n cp k0 w f) : Stage procs s f (TJ n cp k0) tview (Dist.pure TrialStep.skip) := by
+  have := Stage.det (procs := procs) (J := TJ n cp k0) tview h hf.1
+  have ht : tview f = .skip := by simp [tview, hf.2.1]
+  rwa [ht] at this
+
 /-- **`factorPos` is deterministic** (from `FactorLawAt`). -/
 theorem det_factorPos (fr : Frame) (m o : ℕ)
     (hF : 2 ≤ fr.getSc m → FactorLawAt pp (fr.getSc m).toNat) :
