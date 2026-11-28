@@ -1,4 +1,4 @@
-import IntegerFactorization.ParamsComp.Prim
+import IntegerFactorization.ParamsComp.ExpFx
 import IntegerFactorization.Params.Exists
 
 /-!
