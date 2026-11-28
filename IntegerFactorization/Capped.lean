@@ -92,6 +92,65 @@ theorem geom_shift (r : ℝ≥0∞) (T : ℕ) :
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ => pow_succ' r k
 
+/-- Binding a first part whose output always satisfies `R`, into a continuation whose
+probability of `Q` is the same `x` for every such output. -/
+theorem outProb_bind_const {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
+    (hf : ∀ x, (f x).Meas) (Q : β → Prop) (R : α → Prop)
+    (hdet : ∀ ω, ∃ v, c.out ω = some v ∧ R v) {x : ℝ≥0∞}
+    (hx : ∀ v, R v → (f v).outProb Q = x) : (c >>=ᶜ f).outProb Q = x := by
+  rw [outProb_bind' hc hf Q]
+  have : ∀ ω, (c.out ω).elim 0 (fun v => (f v).outProb Q) = x := by
+    intro ω
+    obtain ⟨v, hv, hR⟩ := hdet ω
+    rw [hv]; exact hx v hR
+  simp [this]
+
+/-- An integral over a run, through its output, is a finite sum over a finite set `s` of values
+that the output lies in almost surely. -/
+theorem lintegral_out_eq_sum [DecidableEq α] {c : Comp α} (hc : c.Meas) (s : Finset α)
+    (hs : coinMeasure {ω | ∀ v ∈ s, c.out ω ≠ some v} = 0) (h : α → ℝ≥0∞) :
+    ∫⁻ ω, (c.out ω).elim 0 h ∂coinMeasure = ∑ v ∈ s, h v * c.outProb (· = v) := by
+  have hae : (fun ω => (c.out ω).elim 0 h) =ᵐ[coinMeasure]
+      fun ω => ∑ v ∈ s, {ω | c.out ω = some v}.indicator (fun _ => h v) ω := by
+    rw [Filter.EventuallyEq, ae_iff]
+    refine measure_mono_null (fun ω hω => ?_) hs
+    simp only [Set.mem_ofPred_eq] at hω ⊢
+    intro v hv hcv
+    apply hω
+    rw [hcv, Option.elim_some, Finset.sum_eq_single v]
+    · simp [Set.indicator, hcv]
+    · intro b _ hb; simp [Set.indicator, hcv, Ne.symm hb]
+    · intro h'; exact absurd hv h'
+  rw [lintegral_congr_ae hae, lintegral_finsetSum _ fun v _ =>
+    (measurable_const.indicator (measurableSet_out_eq hc v))]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [lintegral_indicator (measurableSet_out_eq hc v), setLIntegral_const]
+  simp [outProb]
+
+/-- If the output's probabilities on a finite set `s` sum to `1`, the output lies in `s`
+almost surely. -/
+theorem ae_mem_of_sum [DecidableEq α] {c : Comp α} (hc : c.Meas) (s : Finset α)
+    (h1 : ∑ v ∈ s, c.outProb (· = v) = 1) :
+    coinMeasure {ω | ∀ v ∈ s, c.out ω ≠ some v} = 0 := by
+  have hU : {ω | ∀ v ∈ s, c.out ω ≠ some v} = (⋃ v ∈ s, {ω | c.out ω = some v})ᶜ := by
+    ext ω; simp
+  have hA : coinMeasure (⋃ v ∈ s, {ω | c.out ω = some v}) = 1 := by
+    rw [measure_biUnion_finset (fun a _ b _ hab => ?_) (fun v _ => measurableSet_out_eq hc v)]
+    · simpa [outProb] using h1
+    · rw [Function.onFun, Set.disjoint_left]
+      intro ω ha hb
+      simp only [Set.mem_ofPred_eq] at ha hb
+      rw [ha] at hb; exact hab (Option.some.inj hb)
+  rw [hU, measure_compl (Finset.measurableSet_biUnion s fun v _ =>
+    measurableSet_out_eq hc v) (measure_ne_top _ _), hA, measure_univ, tsub_self]
+
+theorem outProb_eq_failProb (c : Comp (Option α)) : c.outProb (· = none) = failProb c := by
+  simp [outProb, failProb]
+
+theorem outProb_eq_sampleProb (c : Comp (Option α)) (a : α) :
+    c.outProb (· = some a) = sampleProb c a := by
+  simp [outProb, sampleProb]
+
 /-! ### The capped loop -/
 
 /-- Run `prop` up to `T` times (see the module docstring). -/
@@ -194,5 +253,39 @@ theorem capLoop_none_le [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} 
     _ = T * prop.outProb (· = none) := by simp [mul_comm]
 
 end Comp
+
+
+open _root_.IntegerFactorization.Comp
+
+/-- The capped uniform sampler of §2.1 (PDF p. 8): its output is `none` (timeout) or `some k`,
+`k < K`, almost surely, with `Pr[none] = f` and `Pr[some k] = (1 − f)/K`. -/
+theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
+    ∑ v ∈ insert none ((Finset.range K).image some),
+      (prim.uniform K T hK hT).1.outProb (· = v) = 1 := by
+  obtain ⟨⟨hm, -, -⟩, hf, hs⟩ := (prim.uniform K T hK hT).2
+  set U := (prim.uniform K T hK hT).1
+  rw [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
+    outProb_eq_failProb]
+  have : ∀ k ∈ Finset.range K, U.outProb (· = some k) = (1 - failProb U) / K := by
+    intro k hk
+    rw [outProb_eq_sampleProb]; exact hs k (Finset.mem_range.1 hk)
+  rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
+  have hf1 : failProb U ≤ 1 := prob_le_one
+  rw [ENNReal.mul_div_cancel hK0 (ENNReal.natCast_ne_top K), add_tsub_cancel_of_le hf1]
+
+/-- Integrating against the capped uniform sampler's output. -/
+theorem Primitives.lintegral_uniform (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
+    (h : Option ℕ → ℝ≥0∞) :
+    ∫⁻ ω, ((prim.uniform K T hK hT).1.out ω).elim 0 h ∂coinMeasure =
+      h none * failProb (prim.uniform K T hK hT).1 +
+        ∑ k ∈ Finset.range K, h (some k) * ((1 - failProb (prim.uniform K T hK hT).1) / K) := by
+  obtain ⟨⟨hm, -, -⟩, hf, hs⟩ := (prim.uniform K T hK hT).2
+  rw [lintegral_out_eq_sum hm _ (ae_mem_of_sum hm _ (prim.uniform_sum K T hK hT)),
+    Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
+    outProb_eq_failProb]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [outProb_eq_sampleProb, hs k (Finset.mem_range.1 hk)]
 
 end IntegerFactorization
