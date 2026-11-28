@@ -18,16 +18,6 @@ section Det
 
 variable (pp : ParamProgs)
 
-/-- The prologue (`copyA ctx 0 i; clear 0; loadCtxS; q := ctx[d+3]; r_q := g₀ g₁⁻¹ mod q`):
-from the start frame `r.frame`, deterministically, to a frame with `r.Load` (the leaf `params`
-gives the parameter word; `q₀ ∈ P₀(g₀, g₁)` gives `gcd(g₁, q₀) = 1`, so `modInv` applies, and
-`cr_eq` identifies `r_q` with `Params.rrat`; the registers not set are `0`, so `0 ≤ g`). -/
-theorem root_prologue {P : Params} (hE : NodeEnv pp P) (r : RC) (hP : r.C.P = P)
-    (hq : r.q₀ ∈ P.rootPrimes r.C.g₀ r.C.g₁) :
-    ∃ f₁, DetRun (PR pp) (rootPreS (LIx pp)) r.frame f₁ ∧ r.Load f₁ ∧
-      0 ≤ f₁.getSc FP.RN.g := by
-  sorry
-
 open Classical in
 /-- The skew check (leaf `nonSkew`, `NodeEnv.nonSkew` at `(q₀, r_q)`): `tmp = [1]` iff
 `NonSkewed`. -/
@@ -210,8 +200,125 @@ theorem loadCtx_det (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec)
     exact c2
   have hp3 : f4.getAr FP.RN.prm = FP.paramWord C.P := by simp [hf4]
   refine ⟨f5, hload, ?_, ?_⟩
-  · sorry
-  · sorry
+  · refine ⟨fun x hx => ?_, fun a ha => ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
+      obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hx
+      simp [hf5, post, hf4, hf3, pre, DetE.stepA, Frame.getSc_setSc, h1, h2, h3, h4, h5, h6, h7,
+        h8, h9, h10, h11, h12, h13, h14]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at ha
+      simp [hf5, post, hf4, hf3, pre, DetE.stepA, Frame.getAr_setAr, ha]
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (config := {decide := true}) [hf5, post, hf4, hp3, DetE.stepA, evalE]
+    all_goals first
+      | exact g3N | exact g3g0 | exact g3g1
+      | simpa [List.getD_eq_getElem?_getD] using d_d | simpa [List.getD_eq_getElem?_getD] using d_J
+      | simpa [List.getD_eq_getElem?_getD] using d_M | simpa [List.getD_eq_getElem?_getD] using d_W
+      | simpa [List.getD_eq_getElem?_getD] using d_B | simpa [List.getD_eq_getElem?_getD] using d_S
+      | simpa [List.getD_eq_getElem?_getD] using d_h | simpa [List.getD_eq_getElem?_getD] using d_p
+      | simpa [List.getD_eq_getElem?_getD] using d_c
+
+/-- The prologue (`copyA ctx 0 i; clear 0; loadCtxS; q := ctx[d+3]; r_q := g₀ g₁⁻¹ mod q`):
+from the start frame `r.frame`, deterministically, to a frame with `r.Load` (the leaf `params`
+gives the parameter word; `q₀ ∈ P₀(g₀, g₁)` gives `gcd(g₁, q₀) = 1`, so `modInv` applies, and
+`cr_eq` identifies `r_q` with `Params.rrat`; the registers not set are `0`, so `0 ≤ g`). -/
+theorem root_prologue {P : Params} (hE : NodeEnv pp P) (r : RC) (hP : r.C.P = P)
+    (hq : r.q₀ ∈ P.rootPrimes r.C.g₀ r.C.g₁) :
+    ∃ f₁, DetRun (PR pp) (rootPreS (LIx pp)) r.frame f₁ ∧ r.Load f₁ ∧
+      0 ≤ f₁.getSc FP.RN.g := by
+  classical
+  subst hP
+  obtain ⟨T0, S0, hpar⟩ := hE.params
+  set procs := PR pp with hprocs
+  have hq' := Finset.mem_filter.1 hq
+  have hqp : r.q₀.Prime := hq'.2.1
+  have hnd : ¬ r.q₀ ∣ r.C.g₁ := fun h => hq'.2.2 (Dvd.dvd.mul_left h _)
+  set f0 := r.frame with hf0
+  have hf0a : f0.getAr 0 = FactorProgram.descentInput r.C r.q₀ r.c₁ r.c₂ := rfl
+  have hf0s : ∀ x, f0.getSc x = 0 := fun x => rfl
+  -- copyA ctx 0 i
+  have dcl := DetE.clear (procs := procs) FP.RN.ctx f0
+  set fa := f0.setAr FP.RN.ctx [] with hfa
+  obtain ⟨fb, dapp, hb1, pb⟩ := appendA_det (procs := procs) FP.RN.ctx 0 FP.RN.i fa (by decide)
+  have dcopy : DetE procs (FP.copyA FP.RN.ctx 0 FP.RN.i) f0 fb := dcl.seq dapp
+  have hbctx : fb.getAr FP.RN.ctx = FactorProgram.descentInput r.C r.q₀ r.c₁ r.c₂ := by
+    rw [hb1]; simp [hfa, hf0a]
+  -- clear 0
+  have dc0 := DetE.clear (procs := procs) 0 fb
+  set fc := fb.setAr 0 [] with hfc
+  have hcctx : fc.getAr FP.RN.ctx = FactorProgram.descentInput r.C r.q₀ r.c₁ r.c₂ := by
+    rw [hfc, Frame.getAr_setAr, ite_eq_right (by decide)]; exact hbctx
+  have hcg : fc.getSc FP.RN.g = 0 := by
+    have : fb.getSc FP.RN.g = fa.getSc FP.RN.g := pb.1 _ (by decide)
+    simp [hfc, this, hfa, hf0s]
+  -- loadCtxS
+  obtain ⟨fd, hld, hpd, vN, vg0, vg1, vd, vJ, vM, vW, vB, vSk, vsh, vpc, vdc, vone, vbig,
+    vprm⟩ := loadCtx_det pp r.C r.q₀ r.c₁ r.c₂ ⟨T0, S0, hpar⟩ fc hcctx
+  have hdctx : fd.getAr FP.RN.ctx = FactorProgram.descentInput r.C r.q₀ r.c₁ r.c₂ := by
+    rw [hpd.2 _ (by decide)]; exact hcctx
+  have hdg : fd.getSc FP.RN.g = 0 := by rw [hpd.1 _ (by decide)]; exact hcg
+  -- q := ctx[d+3]
+  have e4 : evalE fd (FP.ix FP.RN.ctx (.add (FP.V FP.RN.d) (FP.C 3))) = (r.q₀ : ℤ) := by
+    have : (fd.getSc FP.RN.d + 3).toNat = r.C.P.d + 3 := by rw [vd]; omega
+    simp only [evalE, FP.ix, FP.V, FP.C, hdctx, this]
+    exact_mod_cast descentInput_q0 r.C r.q₀ r.c₁ r.c₂
+  have d4 := DetE.assign (procs := procs) FP.RN.q
+    (FP.ix FP.RN.ctx (.add (FP.V FP.RN.d) (FP.C 3))) fd
+  rw [e4] at d4
+  set fe := fd.setSc FP.RN.q (r.q₀ : ℤ) with hfe
+  have hqe : fe.getSc FP.RN.q = (r.q₀ : ℤ) := by simp [hfe]
+  have hg1e : fe.getSc FP.RN.g1 = (r.C.g₁ : ℤ) := by
+    rw [hfe, Frame.getSc_setSc, ite_eq_right (by decide)]; exact vg1
+  -- modInv
+  have hm1 : 1 ≤ fe.getSc FP.RN.q := by rw [hqe]; exact_mod_cast hqp.one_lt.le
+  have hgc : Int.gcd (fe.getSc FP.RN.g1) (fe.getSc FP.RN.q) = 1 := by
+    rw [hg1e, hqe]
+    exact gcd_one_of_not_dvd _ _ hqp (by exact_mod_cast hnd)
+  have d5 := lawEx_modInvCall pp fe FP.RN.g1 FP.RN.q FP.RN.tmp hm1 hgc
+  set ff := fe.setAr FP.RN.tmp
+    [((((fe.getSc FP.RN.g1 : ℤ) : ZMod (fe.getSc FP.RN.q).toNat)⁻¹).val : ℤ)] with hff
+  -- rq
+  have hg0f : ff.getSc FP.RN.g0 = (r.C.g₀ : ℤ) := by
+    simp [hff, hfe, vg0]
+  have hqf : ff.getSc FP.RN.q = (r.q₀ : ℤ) := by simp [hff, hfe]
+  have e6 : evalE ff (.mod (.mul (.mod (FP.V FP.RN.g0) (FP.V FP.RN.q)) (FP.ix FP.RN.tmp (FP.C 0)))
+      (FP.V FP.RN.q)) = (r.rq : ℤ) := by
+    simp only [evalE, FP.V, FP.C, FP.ix, hg0f, hqf]
+    simp only [hff, Frame.getAr_setAr, ite_true, List.getD_cons_zero, Int.toNat_zero, hg1e, hqe,
+      Int.toNat_natCast]
+    have := crval (r.C.g₀ : ℤ) (r.C.g₁ : ℤ) (r.q₀ : ℤ) r.q₀ rfl hqp
+    simp only [Int.toNat_natCast] at this
+    have hqn : (fe.getSc FP.RN.q).toNat = r.q₀ := by rw [hqe]; simp
+    rw [hqn]
+    refine this.trans ?_
+    simp [RC.rq, Params.rrat]
+  have d6 := DetE.assign (procs := procs) FP.RN.rq (.mod (.mul (.mod (FP.V FP.RN.g0)
+    (FP.V FP.RN.q)) (FP.ix FP.RN.tmp (FP.C 0))) (FP.V FP.RN.q)) ff
+  rw [e6] at d6
+  set fg := ff.setSc FP.RN.rq (r.rq : ℤ) with hfg
+  have P4 : Pres [FP.RN.q] [] fd fe := Pres.setSc _ _ _
+  have P5 : Pres [] [FP.RN.tmp] fe ff := Pres.setAr _ _ _
+  have P6 : Pres [FP.RN.rq] [] ff fg := Pres.setSc _ _ _
+  have Pt := (P4.trans P5).trans P6
+  have hgg : fg.getSc FP.RN.g = 0 := by rw [Pt.1 _ (by decide)]; exact hdg
+  refine ⟨fg, ⟨fb, dcopy, fc, dc0, fd, hld, fe, d4, ff, d5, fg, d6, rfl⟩, ?_, by rw [hgg]⟩
+  refine ⟨?_, by simp [hfg], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hfg, Frame.getSc_setSc, ite_eq_right (by decide)]; exact hqf
+  · rw [Pt.1 _ (by decide)]; exact vN
+  · rw [Pt.1 _ (by decide)]; exact vg0
+  · rw [Pt.1 _ (by decide)]; exact vg1
+  · rw [Pt.1 _ (by decide)]; exact vd
+  · rw [Pt.1 _ (by decide)]; exact vJ
+  · rw [Pt.1 _ (by decide)]; exact vM
+  · rw [Pt.1 _ (by decide)]; exact vW
+  · rw [Pt.1 _ (by decide)]; exact vB
+  · rw [Pt.1 _ (by decide)]; exact vSk
+  · rw [Pt.1 _ (by decide)]; exact vsh
+  · rw [Pt.1 _ (by decide)]; exact vpc
+  · rw [Pt.1 _ (by decide)]; exact vdc
+  · rw [Pt.1 _ (by decide)]; exact vone
+  · rw [Pt.1 _ (by decide)]; exact vbig
+  · rw [Pt.2 _ (by decide)]; exact hdctx
+  · rw [Pt.2 _ (by decide)]; exact vprm
 
 end Det
 
