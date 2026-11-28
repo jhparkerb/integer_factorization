@@ -711,6 +711,11 @@ theorem gcd_one_of_not_dvd (b : ℤ) (p : ℕ) (hp : p.Prime) (h : ¬ (p : ℤ) 
     (Nat.Prime.coprime_iff_not_dvd hp).2 (fun hh => h (Int.natCast_dvd.2 hh))
   simpa [Int.gcd, Nat.Coprime, Nat.gcd_comm] using hcop
 
+/-- `KC` and the loop counter unchanged. -/
+abbrev KCt (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (w : ℤ × ℤ) (H' : List HEntry) (fuel : ℕ)
+    (kl : List (Side × ℕ)) (f f' : Frame) : Prop :=
+  KC X q₀ ι σ w H' fuel kl f' ∧ f'.getSc FP.RN.t = f.getSc FP.RN.t
+
 theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ)
     (w : ℤ × ℤ) (cp : Caps) (H' : List HEntry) (kl : List (Side × ℕ))
     (hpg : (PR pp).getD FP.Idx.gcd .skip = FP.gcdS)
@@ -724,7 +729,7 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
     (hKC : KC X q₀ ι σ w H' fuel kl f) (ht : f.getSc FP.RN.tag = 0)
     (hp : f.getSc FP.RN.p = k.2) (hs2 : f.getSc FP.RN.s2 = encodeSide k.1)
     (hsig : f.getSc FP.RN.sig2 = if k.1 = ι then -σ else σ) :
-    Stage (PR pp) (FP.childCallS FP.RN.H2) f (fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+    Stage (PR pp) (FP.childCallS FP.RN.H2) f (KCt X q₀ ι σ w H' fuel kl f) rsView
       (stepL (kidLaw X cp fuel ι σ w H') k (rsView f)) := by
   classical
   have hF : (kidLaw X cp fuel ι σ w H' k).Valid := X.valid_childGate _ _ (hrecV _ _ _ _ _)
@@ -757,8 +762,10 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
   refine Stage.ite ?_
   have hb2 : f2.getSc FP.RN.b = w.2 := by rw [P2.1 _ (by decide)]; exact hKC.2.2.2.2.2.1
   have hKCt : ∀ (c : ℤ), KC X q₀ ι σ w H' fuel kl
-      (f2.setSc FP.RN.tag (evalE f2 (FP.C c))) := fun c =>
-    KC2.pres (Pres.setSc FP.RN.tag _ f2) (by decide) (by decide)
+      (f2.setSc FP.RN.tag (evalE f2 (FP.C c))) ∧
+      (f2.setSc FP.RN.tag (evalE f2 (FP.C c))).getSc FP.RN.t = f.getSc FP.RN.t := fun c =>
+    ⟨KC2.pres (Pres.setSc FP.RN.tag _ f2) (by decide) (by decide),
+      by rw [Frame.getSc_setSc, if_neg (by decide), P2.1 _ (by decide)]⟩
   by_cases hA : 1 < Nat.gcd k.2 X.C.P.N ∧ Nat.gcd k.2 X.C.P.N < X.C.P.N
   · have hc : evalE f2 (FP.btw (.const 1) (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 := by
       rw [evalE_btwA, hg2, hN2]; exact ⟨by exact_mod_cast hA.1, by exact_mod_cast hA.2⟩
@@ -767,7 +774,7 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
         Dist.pure (RS.split ((Nat.gcd k.2 X.C.P.N : ℕ) : ℤ)) := by
       rw [hrs]; simp [stepL, kidLaw, DescCtx.childGate, hA, encR, stepRS]
     rw [hlaw]
-    have hdet := Stage.det (procs := PR pp) (J := fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+    have hdet := Stage.det (procs := PR pp) (J := KCt X q₀ ι σ w H' fuel kl f) rsView
       (DetE.assign (procs := PR pp) FP.RN.tag (FP.C 3) f2) (hKCt 3)
     have e : rsView (f2.setSc FP.RN.tag (evalE f2 (FP.C 3))) =
         RS.split ((Nat.gcd k.2 X.C.P.N : ℕ) : ℤ) := by
@@ -786,7 +793,7 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
     have hlaw : stepL (kidLaw X cp fuel ι σ w H') k (rsView f) = Dist.pure RS.fail := by
       rw [hrs]; simp [stepL, kidLaw, DescCtx.childGate, hA, hB, encR, stepRS]
     rw [hlaw]
-    have hdet := Stage.det (procs := PR pp) (J := fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+    have hdet := Stage.det (procs := PR pp) (J := KCt X q₀ ι σ w H' fuel kl f) rsView
       (DetE.assign (procs := PR pp) FP.RN.tag (FP.C 1) f2) (hKCt 1)
     have e : rsView (f2.setSc FP.RN.tag (evalE f2 (FP.C 1))) = RS.fail := by
       simp [rsView, evalE, FP.C]
@@ -802,7 +809,7 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
     have hlaw : stepL (kidLaw X cp fuel ι σ w H') k (rsView f) = Dist.pure RS.fail := by
       rw [hrs]; simp [stepL, kidLaw, DescCtx.childGate, hA, hB, hC, encR, stepRS]
     rw [hlaw]
-    have hdet := Stage.det (procs := PR pp) (J := fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+    have hdet := Stage.det (procs := PR pp) (J := KCt X q₀ ι σ w H' fuel kl f) rsView
       (DetE.assign (procs := PR pp) FP.RN.tag (FP.C 1) f2) (hKCt 1)
     have e : rsView (f2.setSc FP.RN.tag (evalE f2 (FP.C 1))) = RS.fail := by
       simp [rsView, evalE, FP.C]
@@ -868,7 +875,7 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
         (.ite (.eq (FP.ix FP.RN.cres (FP.C 0)) (FP.C 1))
           (.seq (.assign FP.RN.g (FP.ix FP.RN.cres (FP.C 1))) (.assign FP.RN.tag (FP.C 3)))
           (FP.appendRange FP.RN.rels FP.RN.cres FP.RN.i (FP.C 1) (.len FP.RN.cres)))])
-      f4 (fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+      f4 (KCt X q₀ ι σ w H' fuel kl f) rsView
       (((X.algNodeCap cp fuel k.1 k.2 (DescCtx.childRes k.2 w) H'
         (if k.1 = ι then -σ else σ)).map encodeAlgOut).bind
         fun v => Dist.pure (psi (f.getAr FP.RN.rels) v)) := by
@@ -878,12 +885,14 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
     have ht' : (f4.setAr FP.RN.cres l).getSc FP.RN.tag = 0 := by simp [ht4]
     obtain ⟨f'', hd, hv, hp⟩ := det_childEnd (procs := PR pp) (f4.setAr FP.RN.cres l) l
       (by simp) ht'
-    have hKC' : KC X q₀ ι σ w H' fuel kl f'' := by
-      refine (KC.pres ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩
-        ((Pres.setAr FP.RN.cres l f4).trans hp) (by decide) (by decide))
+    have hPf : Pres ([] ++ [FP.RN.tag, FP.RN.g, FP.RN.i]) ([FP.RN.cres] ++ [FP.RN.rels])
+        f4 f'' := (Pres.setAr FP.RN.cres l f4).trans hp
+    have hKC' : KC X q₀ ι σ w H' fuel kl f'' ∧ f''.getSc FP.RN.t = f.getSc FP.RN.t := by
+      refine ⟨KC.pres ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ hPf (by decide) (by decide), ?_⟩
+      rw [hPf.1 _ (by decide), P4.1 _ (by decide)]
     have hr' : (f4.setAr FP.RN.cres l).getAr FP.RN.rels = f.getAr FP.RN.rels := by
       rw [Frame.getAr_setAr, if_neg (by decide), hrels4]
-    have hdet := Stage.det (procs := PR pp) (J := fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+    have hdet := Stage.det (procs := PR pp) (J := KCt X q₀ ι σ w H' fuel kl f) rsView
       hd hKC'
     rw [hv, hr'] at hdet
     show Stage _ _ _ _ _ (Dist.pure (psi (f.getAr FP.RN.rels)
