@@ -12,6 +12,7 @@ import IntegerFactorization.Model.Compile.SetPass
 import IntegerFactorization.Model.Compile.CallPost2
 import IntegerFactorization.Model.Compile.GetPass2
 import IntegerFactorization.Model.Compile.ArithMain
+import IntegerFactorization.Model.Compile.ArithMul3
 
 /-!
 # Stack layout of the compiled machine and its subroutines (skeleton)
@@ -62,7 +63,7 @@ theorem exists_arithCode (op : BinOp) (hop : op ≠ .div ∧ op ≠ .mod) :
       Sp A code c (RepE A ctx fr (op.eval a b :: es))
         (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
   by_cases hm : op = .mul
-  · sorry
+  · subst hm; exact exists_mulCode
   · refine exists_arith4Code (A := A) op ?_
     obtain ⟨h1, h2⟩ := hop
     cases op <;> simp_all
