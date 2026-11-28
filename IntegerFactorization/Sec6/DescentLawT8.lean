@@ -177,6 +177,27 @@ theorem stage_T8_tail {n : NC} {w : ℤ × ℤ} {k0 : ℤ} {g : Frame}
       rw [ite_eq_right hc1, ite_eq_right h1]
       exact stage_skip (PR pp) (lawEx_skip (PR pp) g) hg
 
+/-- The continuation of the coin: `fail` on a timeout, `accept w` on `[1]`, else `skip`. -/
+def coinK (w : ℤ × ℤ) (l : List ℤ) : Dist (TrialStep (ℤ × ℤ)) :=
+  Dist.pure (if l.length = 0 then TrialStep.fail
+    else if l.getD 0 0 = 1 then TrialStep.accept w else TrialStep.skip)
+
+/-- The capped coin of `bern` on `(num₁ num₂, den₁ den₂)` followed by `coinK` is the last tier
+`nt6` of the model. -/
+theorem bern_bind_eq {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (cap : ℕ)
+    (hcap : cap = ⌈10 * ((n.C.P.L1h : ℝ) + 1) ^ 2⌉₊) :
+    (bernOut ((wt (n.X.tunedNode (n.C.P.bucket n.q) n.q w).1.2
+        (n.X.tunedNode (n.C.P.bucket n.q) n.q w).1.1 (n.X.fs n.ι w / n.q)).num *
+      (wt (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.2
+        (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.1 (n.X.fs n.ι.other w)).num)
+      (((wt (n.X.tunedNode (n.C.P.bucket n.q) n.q w).1.2
+        (n.X.tunedNode (n.C.P.bucket n.q) n.q w).1.1 (n.X.fs n.ι w / n.q)).den : ℤ) *
+      ((wt (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.2
+        (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.1 (n.X.fs n.ι.other w)).den : ℤ)) cap).bind
+      (coinK w) =
+    DescCtx.nt6 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w := by
+  sorry
+
 /-- **Tier 8** (`pT8`): `wt` twice, the coin `bern`; `res := 1` on a success, `2` on a timeout. -/
 theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
     (hf : TB n (Caps.prog pp n.C.P.N) k0 w f)
@@ -191,6 +212,25 @@ theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Fr
     (hb2 : 2 ^ 100 ≤ (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.2) :
     Stage (PR pp) (FP.pT8 (LIx pp)) f (TJ n (Caps.prog pp n.C.P.N) k0) tview
       (DescCtx.nt6 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w) := by
+  set cp := Caps.prog pp n.C.P.N with hcp
+  have hf0 := hf
+  set Cv : ℤ := n.X.fs n.ι w / n.q with hCv
+  set Cv2 : ℤ := n.X.fs n.ι.other w with hCv2
+  set tn := n.X.tunedNode (n.C.P.bucket n.q) n.q w with htn
+  have hCvn : (Cv.toNat : ℤ) = Cv := Int.toNat_of_nonneg (by omega)
+  have hCv2n : (Cv2.toNat : ℤ) = Cv2 := Int.toNat_of_nonneg (by omega)
+  -- the two `wt` calls
+  obtain ⟨f1, d1, hn1, hd1, p1⟩ := det_wtS hc f FP.RN.y1 FP.RN.u1 FP.RN.facC FP.RN.num1
+    FP.RN.den1 Cv.toNat tn.1.2 tn.1.1 (by omega) hy1 hu1 hfC hb1
+    (tuned_ten_le _ _ _ hb1) (by decide)
+  rw [hCvn] at hn1 hd1
+  have hT1 : TB n cp k0 w f1 := hf0.pres p1 (by simp [keySc, loadScs]) (by simp [arrs])
+  obtain ⟨f2, d2, hn2, hd2, p2⟩ := det_wtS hc f1 FP.RN.y2 FP.RN.u2 FP.RN.facC2 FP.RN.num2
+    FP.RN.den2 Cv2.toNat tn.2.2 tn.2.1 (by omega) (by rw [p1.1 _ (by simp), hy2])
+    (by rw [p1.1 _ (by simp), hu2]) (by rw [p1.2 _ (by simp), hfC2]) hb2
+    (tuned_ten_le _ _ _ hb2) (by decide)
+  rw [hCv2n] at hn2 hd2
+  have hT2 : TB n cp k0 w f2 := hT1.pres p2 (by simp [keySc, loadScs]) (by simp [arrs])
   sorry
 
 end T8
