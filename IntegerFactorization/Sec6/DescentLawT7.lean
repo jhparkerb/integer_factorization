@@ -67,6 +67,35 @@ theorem det_powM (f : Frame) (M a d : ℤ) (hM : f.getSc FP.RN.M = M) (ha : f.ge
   · intro k _
     exact hI.2.2.1 k
 
+theorem facWord_if_one (c : ℤ) (hc : 1 ≤ c) :
+    (if 2 ≤ c then FP.facWord c.toNat else []) = FP.facWord c.toNat := by
+  by_cases h2 : 2 ≤ c
+  · rw [if_pos h2]
+  · have : c = 1 := by omega
+    subst this
+    simp [FP.facWord]
+
+theorem evalE_le (f : Frame) (A B : Expr) :
+    evalE f (FP.le A B) ≠ 0 ↔ evalE f A ≤ evalE f B := by
+  simp only [FP.le, evalE]
+  split_ifs <;> simp_all <;> omega
+
+/-- **Leaf `tuned`** on registers `[N, X, y, kk]`. -/
+theorem det_tunedCall {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (yreg : ℕ)
+    (x y k : ℕ) (hN : f.getSc FP.RN.N = n.C.P.N) (hX : f.getSc FP.RN.X = x)
+    (hy : f.getSc yreg = y) (hk : f.getSc FP.RN.kk = k) (hx1 : 1 ≤ x) (hy1 : 1 ≤ y)
+    (hyN : y ≤ n.C.P.N) :
+    DetE (PR pp) (FP.callA (LIx pp).tuned [FP.RN.N, FP.RN.X, yreg, FP.RN.kk] FP.RN.tmp) f
+      (f.setAr FP.RN.tmp [((n.C.P.tuned ((x : ℚ) / (y : ℚ)) k).1 : ℤ),
+        ((n.C.P.tuned ((x : ℚ) / (y : ℚ)) k).2 : ℤ)]) := by
+  obtain ⟨T0, S0, hd⟩ := hc.hE.tuned x y k hx1 hy1 hyN
+  have hcf : calleeFrame f [FP.RN.N, FP.RN.X, yreg, FP.RN.kk] [] =
+      ⟨[(n.C.P.N : ℤ), (x : ℤ), (y : ℤ), (k : ℤ)], []⟩ := by
+    simp [calleeFrame, hN, hX, hy, hk]
+  have hi : 14 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
+  exact lawEx_leafDet pp 14 hi (args := [FP.RN.N, FP.RN.X, yreg, FP.RN.kk]) (arrArgs := [])
+    (o := FP.RN.tmp) (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
+
 /-- **Tier 7** (`pT7`): the factorizations of `C_ι`, `C_ι′`, `X := M a^d`, the two `tuned`
 calls, and the test `2^100 ≤ y₁, y₂`. -/
 theorem stage_T7 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
