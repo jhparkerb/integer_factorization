@@ -563,6 +563,25 @@ theorem kidsOf_flat (X : DescCtx) (ι : Side) (q j : ℕ) (w : ℤ × ℤ) :
   simp [DescCtx.kidsOf, DescCtx.Cside, Side.other_ne ι, List.flatMap_append, List.flatMap_map,
     Function.comp_def]
 
+theorem kidsFlat_length (kl : List (Side × ℕ)) :
+    (kl.flatMap (fun k => [encodeSide k.1, (k.2 : ℤ)])).length = 2 * kl.length := by
+  induction kl with
+  | nil => simp
+  | cons k l ih => simp [List.flatMap_cons, ih]; omega
+
+theorem valid_LL (X : DescCtx) (F : Side × ℕ → Dist (DOut (List NodeRec)))
+    (hF : ∀ k, (F k).Valid) : ∀ (l : List (Side × ℕ)) (s : RS), (LL F s l).Valid := by
+  intro l
+  induction l with
+  | nil => intro s; exact Dist.valid_pure _
+  | cons k l ih =>
+    intro s
+    refine Dist.valid_bind_all ?_ ih
+    cases s with
+    | fail => exact Dist.valid_pure _
+    | split g => exact Dist.valid_pure _
+    | ok ws => exact Dist.valid_map _ (hF k)
+
 /-! ### Skeleton: the sub-lemmas -/
 
 section Skeleton
@@ -826,7 +845,58 @@ theorem stage_loop (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ
     (f : Frame) (hKC : KC X q₀ ι σ w H' fuel kl f) :
     Stage (PR pp) acceptLoop f (fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
       (LL (kidLaw X cp fuel ι σ w H') (rsView f) kl) := by
-  sorry
+  have hF : ∀ k, (kidLaw X cp fuel ι σ w H' k).Valid := fun k =>
+    X.valid_childGate _ _ (hrecV _ _ _ _ _)
+  have hlen : ∀ f', KC X q₀ ι σ w H' fuel kl f' →
+      evalE f' (.div (.len FP.RN.kids) (.const 2)) = (kl.length : ℤ) := by
+    intro f' h
+    simp [evalE, h.1, kidsFlat_length]
+  have key : ∀ (n : ℕ) (t₀ : ℕ) (f' : Frame), kl.length - t₀ = n → t₀ ≤ kl.length →
+      KC X q₀ ι σ w H' fuel kl f' → f'.getSc FP.RN.t = t₀ →
+      Stage (PR pp) (.while (.lt (.var FP.RN.t) (.div (.len FP.RN.kids) (.const 2)))
+        (.seq acceptBody (.assign FP.RN.t (.add (.var FP.RN.t) (.const 1))))) f'
+        (fun f'' => KC X q₀ ι σ w H' fuel kl f'') rsView
+        (LL (kidLaw X cp fuel ι σ w H') (rsView f') (kl.drop t₀)) := by
+    intro n
+    induction n with
+    | zero =>
+      intro t₀ f' hn ht hKC' hT
+      have h0 : t₀ = kl.length := by omega
+      have hc : evalE f' (.lt (.var FP.RN.t) (.div (.len FP.RN.kids) (.const 2))) = 0 := by
+        have h2 := hlen f' hKC'
+        simp only [evalE] at h2
+        simp [evalE, hT, h0, h2]
+      have := Stage.while_exit (procs := PR pp)
+        (body := .seq acceptBody (.assign FP.RN.t (.add (.var FP.RN.t) (.const 1))))
+        (J := fun f'' => KC X q₀ ι σ w H' fuel kl f'') rsView hc hKC'
+      rw [h0, List.drop_length]
+      simpa [LL] using this
+    | succ n ih =>
+      intro t₀ f' hn ht hKC' hT
+      have hlt : t₀ < kl.length := by omega
+      have hc : evalE f' (.lt (.var FP.RN.t) (.div (.len FP.RN.kids) (.const 2))) ≠ 0 := by
+        have h2 := hlen f' hKC'
+        simp only [evalE] at h2
+        simp [evalE, hT, h2, hlt]
+      refine Stage.while_step hc ?_
+      have hit := stage_iter pp X q₀ ι σ fuel w cp H' kl hpg hpm hQ hrecV IH t₀ hlt f' hKC' hT
+      have hdrop : kl.drop t₀ = kl[t₀] :: kl.drop (t₀ + 1) := List.drop_eq_getElem_cons hlt
+      rw [hdrop]
+      exact Stage.seq (K := fun s => LL (kidLaw X cp fuel ι σ w H' ) s (kl.drop (t₀ + 1)))
+        (fun s => valid_LL X _ hF _ s) hit
+        (fun f'' hf'' => ih (t₀ + 1) f'' (by omega) (by omega) hf''.1 hf''.2)
+  have hassign := DetE.assign (procs := PR pp) FP.RN.t (FP.C 0) f
+  refine Stage.seq_det (J := fun f' => KC X q₀ ι σ w H' fuel kl f') hassign ?_
+  have hKC0 : KC X q₀ ι σ w H' fuel kl (f.setSc FP.RN.t (evalE f (FP.C 0))) := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hKC
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp (config := {decide := true}) [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
+  have := key kl.length 0 (f.setSc FP.RN.t (evalE f (FP.C 0))) (by simp) (Nat.zero_le _) hKC0
+    (by simp [evalE, FP.C])
+  have e : rsView (f.setSc FP.RN.t (evalE f (FP.C 0))) = rsView f := by
+    simp (config := {decide := true}) [rsView]
+  rw [e] at this
+  simpa using this
 
 /-- **The output after the loop** (`acceptEnd`). -/
 theorem stage_end (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
