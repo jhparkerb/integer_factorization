@@ -13,7 +13,7 @@ per-procedure cost statements are the skeleton steps:
 |---|---|---|
 | `step_6_4_base` | Step 1 (`C₁ N (log₂N)³`) | `E[T(N)] < ∞` for every `N ≥ 2` |
 | `step_6_4_factor` | Step 4 ¶2 (worklist) | `L(19) + 2 log₂N · (C₀ + max E[T_SingleSplit(N₂)])` |
-| `step_6_4_singleSplit` | Step 4 ¶3 (Wald, interleaving) | `L(1) + 6 · E[T_phase(N)]` |
+| `step_6_4_singleSplit` | Step 4 ¶3 (Wald; program: D9a) | `L(1) + 6 · E[T_phase(N)]` |
 | `step_6_4_phase` | Step 4 bullets |
 `L(91) + L(21.2)·max_{M ≤ √N/2} E[T(M)] + L(21.2)·max E[T_DescentTree]` |
 | `lemma_4_6_1` (existing) | L4.6(1) |
@@ -130,7 +130,8 @@ and the number of coins read — making `expTime` (an integral of a bounded func
 (a supremum of a bounded function) finite.
 
 This is the mechanism of the paper's `C_time, C_sp < ∞` (Step 1 ⇒ Steps 2, 4): on every `ω` the
-phase cap `⌈3 ln N⌉` with the deterministic trial-division fallback halts the machine, bounding time
+phase cap `⌈3 ln N⌉` (`⌈3 L̂₁⌉` in the program, D9a, to be undone per owner decision
+2026-11-27) with the deterministic trial-division fallback halts the machine, bounding time
 and space on every coin sequence (owner note). The measure/topology content is the one new
 obligation (`sorry`) behind `step_6_4_base`/`step_6_2_base`. -/
 theorem expTime_worstSpace_lt_top_of_halts {p : Prog} {x : List ℤ}

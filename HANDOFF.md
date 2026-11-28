@@ -51,7 +51,6 @@
 * **L4.4(2) depth 1** (`Sec4/Lemma442.lean`, new; `lemma_4_4_2` moved there): proved from 8
   steps; adjacent-bin pairs counted from `Params.RationallyGood` (`sum_adjPartners_le`, needs
   `step_bins`: slope bins `< M_bins`). `E0` calculus (`E0_mono/add/const_mul/sum/one/cheb`).
-* `lemma_4_4_1`, `lemma_4_4_2` need `set_option maxHeartbeats 400000` (long assembly proofs).
 
 ## Work done in the fourth session
 * **L4.3 depth 1** (`Sec4/Lemma43.lean`, new; `lemma_4_3` moved there from `Sec4/Level0.lean`,

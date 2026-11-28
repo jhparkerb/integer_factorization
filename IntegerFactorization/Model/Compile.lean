@@ -16,7 +16,10 @@ demand, so the machine run on `ω` simulates the program run on a subsequence of
 sequence (`lintegral_select`).
 
 `compile` is proved here from `compile_pointwise`, `lintegral_select` and
-`Prog.exists_run_congr_prefix`, which are open. Proof design: `docs/design/compile.md`.
+`Prog.exists_run_congr_prefix`, which are proved (their files `Compile/Resample.lean`,
+`Compile/Sim.lean`, `Compile/ExecFacts.lean` contain no `sorry`); `compile` itself stays open
+through the remaining `sorry`s of `Model/Compile/*.lean` (see the note on `compile`).
+Proof design: `docs/design/compile.md`.
 -/
 
 namespace IntegerFactorization.Model

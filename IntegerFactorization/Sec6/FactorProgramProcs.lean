@@ -148,7 +148,7 @@ proper divisor; then (or if `ParamsValid(N)` fails) trial division by `3, 5, …
 
 **Deviation (owner-accepted 2026-11-28):** the phase cap is `⌈3 L̂₁⌉`, `L̂₁` the computable
 approximation of `ln N` in the parameter word (`PW.phaseCap`), not D9a's `⌈3 ln N⌉`. See
-`docs/DEVIATIONS-draft.md`. -/
+`docs/DEVIATIONS-draft.md`. D9a is to be undone (owner decision 2026-11-27). -/
 def singleSplitS (L : LibIx) : Stmt :=
   seqs [
     .clear 0, callA L.params [N] prm,

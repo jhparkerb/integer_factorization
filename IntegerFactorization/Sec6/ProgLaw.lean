@@ -237,7 +237,8 @@ theorem phaseP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 open Model in
 /-- **`SingleSplit` program law.** On every odd composite `N > N_alg`, `SingleSplit(N)` halts on
 every coin sequence (finite worst-case space) and every output is `[g]` with `g` a proper divisor
-(zero error: phase cap `⌈3 ln N⌉`, then trial division; D9a). -/
+(zero error: phase cap `⌈3 ln N⌉`, i.e. `⌈3 L̂₁⌉` in the program, then trial division; D9a,
+to be undone per owner decision 2026-11-27). -/
 theorem singleSplitP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, Nalg < N → Odd N → ¬ N.Prime →
       ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧

@@ -14,8 +14,9 @@ The factoring program is one `Prog` whose procedure table contains `Factor`, `Si
 outer phase of `SingleSplit`, and `DescentTree` (with `AlgNode`). Primality tests use the primitive
 `primeTest` (AKS, classical input C8 via `Model.compile`); the parameters come from the programs
 `pp` (L2.8(0)). The remaining subroutines come
-from the algorithmic lemmas. **The program itself is not yet written** (`sorry`): items D4.5 and
-D6.1.
+from the algorithmic lemmas. The program itself is written (`factorProgram`, items D4.5 and D6.1);
+the open items are the assembly theorems `lemma_4_6_1`, `step_6_1` and `step_6_3` below
+(each still `sorry`).
 -/
 
 namespace IntegerFactorization
@@ -31,8 +32,9 @@ structure FactorProgram where
   /-- One outer phase of `SingleSplit(N)` (Steps 1–5): input `[N]`, output `[d*]` (a proper
   divisor) or `[]`. -/
   outerPhase : ℕ
-  /-- `SingleSplit(N)` (parameters, `ParamsValid` test, outer-phase loop interleaved with trial
-  division): input `[N]`, output `[d*]` with `1 < d* < N`, `d* ∣ N`. -/
+  /-- `SingleSplit(N)` (parameters, `ParamsValid` test, outer-phase loop with cap `⌈3 L̂₁⌉`, then
+  trial-division fallback; D9a): input `[N]`, output `[d*]` with `1 < d* < N`, `d* ∣ N`.
+  D9a is to be undone (owner decision 2026-11-27). -/
   singleSplit : ℕ
   /-- `DescentTree(q₀)`: input `C.input ++ [q₀] ++ c̃⁽¹⁾ ++ c̃⁽²⁾`; output `[0]` (FAIL),
   `[1, g]` (SPLIT), or `2 :: relations`. -/
