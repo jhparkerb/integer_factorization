@@ -121,6 +121,11 @@ theorem lawP_pop_seq_aux {procs : List Stmt} {a : ℕ} {t : Stmt} {fr : Frame}
   exact lawP_seq (lawP_of_pure (P := fun f => f = fr.setAr a (fr.getAr a).dropLast) h rfl)
     fun _ ha => ha ▸ ht
 
+theorem lawP_clear_seq {procs : List Stmt} {a : ℕ} {t : Stmt} {fr : Frame} {Q : Frame → Prop}
+    (ht : LawP procs t (fr.setAr a []) Q) : LawP procs (.seq (.clear a) t) fr Q :=
+  lawP_seq (lawP_of_pure (P := fun f => f = fr.setAr a []) (lawEx_clear procs a fr) rfl)
+    fun _ ha => ha ▸ ht
+
 theorem lawP_skip {procs : List Stmt} {fr : Frame} {Q : Frame → Prop} (h : Q fr) :
     LawP procs .skip fr Q :=
   lawP_of_pure (lawEx_skip procs fr) h

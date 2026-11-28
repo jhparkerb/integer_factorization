@@ -50,7 +50,33 @@ theorem ss_pre (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N) (rest : Stm
               (.seq (.assign FP.RS.dd (FP.C 0))
                 (.seq (.assign FP.RS.k (FP.C 0)) rest))))))
       (⟨[(N : ℤ)], []⟩ : Frame) Q := by
-  sorry
+  classical
+  obtain ⟨hh, hspec⟩ := Classical.choose_spec (params_spec pp)
+  obtain ⟨K', hK'⟩ := hspec K hpp
+  refine lawP_clear_seq ?_
+  have hcf : calleeFrame ((⟨[(N : ℤ)], []⟩ : Frame).setAr 0 []) [FP.RS.N] [] =
+      ⟨[(N : ℤ)], []⟩ := by
+    simp [calleeFrame, FP.RS.N, Frame.getSc]
+  refine lawP_seq (lawP_of_pure (P := fun a => a = _)
+    (lawEx_leafDet pp 1 (by simp [FP.FactorLib.progs]) (args := [FP.RS.N]) (arrArgs := [])
+      (o := FP.RS.prm) (out := FP.paramWord (pp.toParams N)) (T0 := Real.logb 2 N ^ K')
+      (S0 := Real.logb 2 N ^ K') (by rw [hcf]; exact hK' N hN)) rfl) ?_
+  rintro _ rfl
+  refine lawP_assign_seq (lawP_assign_seq (lawP_assign_seq (lawP_assign_seq (hrest _ ?_))))
+  have hv : (FP.paramWord (pp.toParams N)).getD 0 0 =
+      (if (pp.toParams N).Valid then (1 : ℤ) else 0) := by
+    simp [FP.paramWord]
+  have e0 : ({ sc := [(N : ℤ)] } : Frame).getSc 0 = N := rfl
+  simp [evalE, FP.RS.valid, FP.RS.cap, FP.RS.dd, FP.RS.k, FP.RS.prm, hv, SsPre, e0]
+  rw [show gd (FP.paramWord (pp.toParams N)) 0 =
+    (if (pp.toParams N).Valid then (1 : ℤ) else 0) from hv]
+  split_ifs with h <;> simp [h]
+
+theorem ss_check {N : ℕ} {g0 : ℤ} (h : 1 < g0 ∧ g0 < N ∧ (N : ℤ) % g0 = 0) :
+    ∃ g : ℕ, g0 = (g : ℤ) ∧ Proper N g := by
+  obtain ⟨h1, h2, h3⟩ := h
+  lift g0 to ℕ using (by omega)
+  exact ⟨g0, rfl, by omega, by omega, Int.natCast_dvd_natCast.1 (Int.dvd_of_emod_eq_zero h3)⟩
 
 /-- The phase loop. -/
 theorem ss_loop (N : ℕ) (hN : Nalg < N)
@@ -70,7 +96,58 @@ theorem ss_loop (N : ℕ) (hN : Nalg < N)
               (.assign FP.RS.dd (FP.V FP.RS.g))]),
           .assign FP.RS.k (.add (FP.V FP.RS.k) (FP.C 1))])) f
       (fun b => SsInv N (f.getSc 2) b) := by
-  sorry
+  obtain ⟨dl, T, S, hS, hlaw⟩ := hph
+  obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hS.ne
+  have hLE : LawEx (factorProgram pp).prog.procs
+      (((factorProgram pp).prog.procs).getD FP.Idx.outerPhase .skip)
+      (⟨[(N : ℤ)], []⟩ : Frame) (fun o => o.fr.getAr 0) dl :=
+    ⟨T, n, hlaw.mono le_rfl hn.le⟩
+  refine (lawP_while (SsInv N (f.getSc 2)) (fun b => (f.getSc 2 - b.getSc 3).toNat) ?_ ?_ f h0).mono
+    fun b hb => hb.1
+  · rintro a ⟨ha0, ha2, ha3, ha4⟩ hv
+    have : ¬ a.getSc 3 < a.getSc 2 := by omega
+    simp [evalE, FP.andE, FP.RS.k, FP.RS.cap, this]
+  · rintro a ⟨ha0, ha2, ha3, ha4⟩ hc
+    have hc' : a.getSc 4 = 0 ∧ a.getSc 3 < a.getSc 2 := by
+      simp only [evalE, FP.andE, FP.RS.k, FP.RS.cap, FP.RS.dd, FP.V, FP.C] at hc
+      by_cases h4 : a.getSc 4 = 0 <;> by_cases h5 : a.getSc 3 < a.getSc 2 <;>
+        simp [h4, h5] at hc ⊢
+    have hcf : calleeFrame a [FP.RS.N] [] = ⟨[(N : ℤ)], []⟩ := by
+      simp only [calleeFrame, List.map_cons, List.map_nil, FP.RS.N, ha0]
+    simp only [FP.seqs, FP.when]
+    refine lawP_seq (lawP_call_ret (o := FP.RS.tmp) (by rw [← hcf] at hLE; exact hLE)) ?_
+    rintro f' ⟨l, hl, rfl⟩
+    refine lawP_seq (P1 := fun b => b.getSc 0 = (N : ℤ) ∧ b.getSc 2 = f.getSc 2 ∧
+      b.getAr 0 = [] ∧ b.getSc 3 = a.getSc 3 ∧
+      (b.getSc 4 = 0 ∨ ∃ g : ℕ, b.getSc 4 = (g : ℤ) ∧ Proper N g)) ?_ ?_
+    · cases l with
+      | nil =>
+        exact lawP_when_neg (by simp [evalE]) ⟨by simpa using ha0, by simpa using ha2,
+          by simpa using ha3, by simp, by simpa using ha4⟩
+      | cons g0 rest =>
+        refine lawP_when_pos (by simp [evalE]) (lawP_assign_seq ?_)
+        by_cases hch : 1 < g0 ∧ g0 < N ∧ (N : ℤ) % g0 = 0
+        · obtain ⟨g, hg, hP⟩ := ss_check hch
+          obtain ⟨c1, c2, c3⟩ := hch
+          refine lawP_when_pos ?_ (lawP_assign ?_)
+          · simp [evalE, FP.andE, FP.btw, FP.RS.g, FP.RS.N, FP.RS.tmp, ha0, c1, c2, c3]
+          · simp [evalE, FP.RS.g, FP.RS.dd, FP.RS.tmp]
+            exact ⟨ha0, ha2, ha3, Or.inr ⟨g, hg, hP⟩⟩
+        · refine lawP_when_neg ?_ ?_
+          · simp [evalE, FP.andE, FP.btw, FP.RS.g, FP.RS.N, FP.RS.tmp, ha0]
+            intro hd hlt
+            by_contra h
+            exact hch ⟨by omega, hlt, Int.emod_eq_zero_of_dvd hd⟩
+          · simp
+            exact ⟨ha0, ha2, ha3, ha4⟩
+    · rintro b ⟨b0, b2, b3, b4, b5⟩
+      refine lawP_assign ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
+      · simpa [FP.RS.k] using b0
+      · simpa [FP.RS.k] using b2
+      · simpa [FP.RS.k] using b3
+      · simpa [FP.RS.k] using b5
+      · simp [evalE, FP.RS.k, b4]
+        omega
 
 /-- The tail: trial division if no divisor was found, then `push 0 dd`. -/
 theorem ss_end (N : ℕ) (hodd : Odd N) (hnp : ¬ N.Prime) (hN : Nalg < N) (f : Frame)
