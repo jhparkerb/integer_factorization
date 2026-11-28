@@ -492,6 +492,49 @@ noncomputable def finK (n : NC) (cp : Caps) (fuel : ℕ) : DOut (ℤ × ℤ) →
   | .ok w => (n.X.algAcceptG (n.X.algNodeCap cp fuel) n.ι n.q (n.C.P.bucket n.q) n.H n.σ w).map
       encodeAlgOut
 
+@[simp] theorem NC.X_C (n : NC) : n.X.C = n.C := rfl
+
+theorem NC.law_zero (n : NC) (cp : Caps) (hn : n.fuel = 0) : n.law cp = Dist.pure [0] := by
+  simp [NC.law, hn, DescCtx.algNodeCap, encodeAlgOut]
+
+theorem NC.law_split (n : NC) (cp : Caps) (fuel : ℕ) (hn : n.fuel = fuel + 1)
+    (h : 1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N) :
+    n.law cp = Dist.pure [1, ((Nat.gcd n.q n.C.P.N : ℕ) : ℤ)] := by
+  simp [NC.law, hn, DescCtx.algNodeCap, encodeAlgOut, NC.X, h]
+
+theorem NC.law_failN (n : NC) (cp : Caps) (fuel : ℕ) (hn : n.fuel = fuel + 1)
+    (h : Nat.gcd n.q n.C.P.N = n.C.P.N) : n.law cp = Dist.pure [0] := by
+  have h' : ¬ (1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N) := fun hh => by omega
+  simp [NC.law, hn, DescCtx.algNodeCap, encodeAlgOut, NC.X, h, h']
+
+theorem NC.law_failChk (n : NC) (cp : Caps) (fuel : ℕ) (hn : n.fuel = fuel + 1)
+    (h : ¬ (1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N))
+    (h' : Nat.gcd n.q n.C.P.N ≠ n.C.P.N) (hc : ¬ n.X.nodeChecks n.ι n.q n.rq n.H) :
+    n.law cp = Dist.pure [0] := by
+  simp [NC.law, hn, DescCtx.algNodeCap, encodeAlgOut, h, h', hc]
+
+theorem NC.law_main (n : NC) (cp : Caps) (fuel : ℕ) (hn : n.fuel = fuel + 1)
+    (h : ¬ (1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N))
+    (h' : Nat.gcd n.q n.C.P.N ≠ n.C.P.N) (hc : n.X.nodeChecks n.ι n.q n.rq n.H) :
+    n.law cp = (trialLoop (cp.Tn n.q 2)
+      (n.X.nodeTrialCap cp n.ι (n.C.P.bucket n.q) n.q n.rq n.H)).bind (finK n cp fuel) := by
+  simp only [NC.law, hn, DescCtx.algNodeCap, NC.X_C, h, h', hc, if_true, not_true_eq_false,
+    if_false, ite_false]
+  unfold DOut.bindD
+  rw [Dist.map_bind]
+  congr 1
+  funext o
+  cases o <;> rfl
+
+/-- `setOut` of constants and registers: a `Stage` with the law `pure`. -/
+theorem stage_setOut (pp : ParamProgs) (f : Frame) (xs : List Expr)
+    (hx : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) :
+    Stage (PR pp) (FP.setOut xs) f (fun _ => True) (fun f => f.getAr 0)
+      (Dist.pure (xs.map (evalE f))) := by
+  have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
+    (lawEx_setOut_cv (PR pp) f xs hx) trivial
+  simpa using this
+
 /-- **After the loop** (`nodeFinalS`): `nodeAcceptS` on acceptance, `[1, g]` on a split, `[0]`. -/
 theorem stage_final {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
     (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
