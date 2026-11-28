@@ -66,6 +66,33 @@ theorem RC.LoopInv.setRes2 {r : RC} {cp : Caps} {f : Frame} (h : r.LoopInv cp f)
   · simp [Frame.getSc_setSc] at h
   · simp [Frame.getSc_setSc] at h
 
+/-- `res := 1` (accept) preserves `LoopInv`, given the `Acc` facts. -/
+theorem RC.LoopInv.setRes1 {r : RC} {cp : Caps} {f : Frame} (h : r.LoopInv cp f)
+    (hacc : r.Acc ((f.getSc FP.RN.a, f.getSc FP.RN.b), f.getSc FP.RN.nrat) f) :
+    r.LoopInv cp (f.setSc FP.RN.res 1) := by
+  obtain ⟨hl, hT, hEr, hk0, hg0, -, -, -⟩ := h
+  have hne : ∀ x, x ≠ FP.RN.res → (f.setSc FP.RN.res 1).getSc x = f.getSc x :=
+    fun x hx => by simp [Frame.getSc_setSc, hx]
+  obtain ⟨-, a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := hacc
+  have hl' : r.Load (f.setSc FP.RN.res 1) := RC.Load.setSc _ (by decide) hl
+  refine ⟨hl', ?_, ?_, ?_, ?_, Or.inr (Or.inl ?_), fun _ => ?_, fun h => ?_⟩
+  · rw [hne _ (by decide)]; exact hT
+  · rw [hne _ (by decide)]; exact hEr
+  · rw [hne _ (by decide)]; exact hk0
+  · rw [hne _ (by decide)]; exact hg0
+  · simp [Frame.getSc_setSc]
+  · refine ⟨hl', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simpa [Frame.getSc_setSc] using a1
+    · simpa [Frame.getSc_setSc] using a2
+    · simpa [Frame.getSc_setSc] using a3
+    · simpa [Frame.getSc_setSc] using a4
+    · simpa [Frame.getSc_setSc] using a5
+    · simpa using a6
+    · simpa using a7
+    · simpa using a8
+    · simpa using a9
+  · simp [Frame.getSc_setSc] at h
+
 /-- `res := 3` with `1 < g < N` (the trial splits) preserves `LoopInv`. -/
 theorem RC.LoopInv.setRes3 {r : RC} {cp : Caps} {f : Frame} (h : r.LoopInv cp f)
     (hg : 1 < f.getSc FP.RN.g ∧ f.getSc FP.RN.g < r.C.P.N) :

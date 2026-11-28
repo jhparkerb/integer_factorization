@@ -181,6 +181,28 @@ def rtview (f : Frame) : TrialStep ((ℤ × ℤ) × ℤ) :=
 
 /-! ### The leaf facts used by `descentS` beyond `NodeEnv` -/
 
+/-- The program's trial counts `Caps.prog.Tn` are `Params.Ttry` (leaf `ttry`, `ttry_spec`), for
+`κ ∈ {2, 2.75}` and `B < q ≤ Q₀`. -/
+theorem caps_prog_tn (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    EvParams fun P => P = pp.toParams P.N → ∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 →
+      (Caps.prog pp P.N).Tn q κ = P.Ttry q κ := by
+  obtain ⟨K', hK'⟩ := (Classical.choose_spec (ttry_spec pp)).2 K hpp
+  refine ⟨0, fun P hP _ hPe q κ hκ h1 h2 => ?_⟩
+  have hPe' : pp.toParams P.N = P := hPe.symm
+  have hd := hK' P.N hP.N_gt
+  simp only [hPe'] at hd
+  obtain ⟨hd0, hd1⟩ := hd q h1 h2
+  rcases hκ with rfl | rfl
+  · obtain ⟨r, hr, ho, -⟩ := hd1 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    rw [ite_eq_right (by norm_num), hr]
+    simp [ho]
+  · obtain ⟨r, hr, ho, -⟩ := hd0 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    simp only [ite_true]
+    rw [hr]
+    simp [ho]
+
 open Classical in
 /-- **The leaf facts used by `descentS`, besides those of `NodeEnv`** (`params`, `nonSkew`,
 `efun`, `boxProp`, `formEval`, `tuned`, `wt`, ... are the node's, at `(q₀, r^{rat}_{q₀})`).
@@ -199,6 +221,15 @@ structure RootEnv (pp : ParamProgs) (P : Params) : Prop where
 fact, as `nodeEnv_ev`). -/
 theorem rootEnv_ev (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     EvParams fun P => P = pp.toParams P.N → RootEnv pp P := by
-  sorry
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  refine ((caps_prog_tn pp K hpp).and hLN).mono fun P hP ⟨hTn, hL⟩ hPe => ?_
+  refine ⟨fun q rq hq => ?_, Params.Y_le_Q0 hP hL 2⟩
+  obtain ⟨hpq, hBq, hqQ, -⟩ := hq
+  obtain ⟨K', hK'⟩ := (Classical.choose_spec (ttry_spec pp)).2 K hpp
+  have hPe' : pp.toParams P.N = P := hPe.symm
+  have hd := hK' P.N hP.N_gt
+  simp only [hPe'] at hd
+  rw [hTn hPe q 2.75 (Or.inr rfl) hBq hqQ]
+  exact ⟨_, _, hd q hBq hqQ |>.1⟩
 
 end IntegerFactorization
