@@ -282,6 +282,26 @@ theorem LoopInv.setK {n : NC} {cp : Caps} {f : Frame} (h : n.LoopInv cp f) (v : 
       (by simpa [Frame.getSc_setSc])
   · rw [hne _ (by decide)]; exact hr
 
+/-- `res := 3` with `1 < g < N` (the trial splits) preserves `LoopInv`. -/
+theorem LoopInv.setRes3 {n : NC} {cp : Caps} {f : Frame} (h : n.LoopInv cp f)
+    (hg : 1 < f.getSc FP.RN.g ∧ f.getSc FP.RN.g < n.C.P.N) :
+    n.LoopInv cp (f.setSc FP.RN.res 3) := by
+  obtain ⟨hl, hT, hEr, hj, hkk, hk0, hg0, -, -, -, hr⟩ := h
+  have hne : ∀ x, x ≠ FP.RN.res → (f.setSc FP.RN.res 3).getSc x = f.getSc x :=
+    fun x hx => by simp [Frame.getSc_setSc, hx]
+  refine ⟨NC.Load_setSc _ (by decide) hl, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr (Or.inr (Or.inr ?_)),
+    fun h => ?_, fun _ => ?_, ?_⟩
+  · rw [hne _ (by decide)]; exact hT
+  · rw [hne _ (by decide)]; exact hEr
+  · rw [hne _ (by decide)]; exact hj
+  · rw [hne _ (by decide)]; exact hkk
+  · rw [hne _ (by decide)]; exact hk0
+  · rw [hne _ (by decide)]; exact hg0
+  · simp [Frame.getSc_setSc]
+  · simp [Frame.getSc_setSc] at h
+  · rw [hne _ (by decide)]; exact hg
+  · rw [hne _ (by decide)]; exact hr
+
 theorem lsView_succ (n : NC) (cp : Caps) (f : Frame) (hf : n.LoopInv cp f) :
     lsView (f.setSc FP.RN.k (f.getSc FP.RN.k + 1)) =
       lsOfStep (f.getSc FP.RN.k).toNat (tview f) := by
@@ -318,11 +338,20 @@ theorem stage_draw {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
       (Dist.timeout ((Caps.prog pp P.N).box n.q n.rq) (Dist.uniform (P.latBox n.q n.rq))) := by
   sorry
 
-/-- **Tiers 2 to 8** (`pT2`): from `gcd(a, b) = 1` on, against the model tier `nt1`: the
-`gcd(a g₁ - b g₀, N)` split, the `A_alg` checks (`pT3`, `pT4`: leaf `aalg`, modes 0 and 1, the
+/-- **Tiers 3 to 8** (`pT3`): the `A_alg` checks (`pT3`, `pT4`: leaf `aalg`, modes 0 and 1, the
 `Δ′_t` factorizations by `hF`), `f_ι(a)` (`pT5`, `det_formEval`), `C_ι, C_ι′` (`pT6`), the
 `tuned` parameters (`pT7`: `FactorPos` by `hF`, leaf `tuned` with `1 ≤ M a^d` by `M_pos` and
 `a ≥ 1`), and `wt` and the coin (`pT8`: leaf `wt`, `bernP_lawSpec`, `bernOut ↔ coin`). -/
+theorem stage_T3 {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (k0 : ℤ) (w : ℤ × ℤ) (hw : w ∈ P.latBox n.q n.rq) (hg1 : Int.gcd w.1 w.2 = 1)
+    (f : Frame) (hf : TB n (Caps.prog pp P.N) k0 w f) :
+    Stage (PR pp) (FP.pT3 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
+      (DescCtx.nt2 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
+  sorry
+
+/-- **Tier 2** (`pT2`): `g = gcd(a g₁ - b g₀, N)`: split, or skip if `g = N`, else `pT3`. -/
 theorem stage_T2 {P : Params} (hE : NodeEnv pp P)
     (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
     (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
@@ -330,7 +359,80 @@ theorem stage_T2 {P : Params} (hE : NodeEnv pp P)
     (f : Frame) (hf : TB n (Caps.prog pp P.N) k0 w f) :
     Stage (PR pp) (FP.pT2 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
       (DescCtx.nt1 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
-  sorry
+  subst hP
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  have hL := hJ.1
+  obtain ⟨-, -, -, -, -, hN, hg0, hg1', -⟩ := hL
+  set Xv : ℤ := f.getSc FP.RN.a * f.getSc FP.RN.g1 - f.getSc FP.RN.b * f.getSc FP.RN.g0 with hXv
+  have hXw : Xv = w.1 * n.C.g₁ - w.2 * n.C.g₀ := by rw [hXv, ha, hb, hg1', hg0]
+  have hseq : FP.pT2 (LIx pp) = .seq (.assign FP.RN.X (.sub (.mul (FP.V FP.RN.a) (FP.V FP.RN.g1))
+      (.mul (FP.V FP.RN.b) (FP.V FP.RN.g0)))) (.seq (FP.callA FP.Idx.gcd [FP.RN.X, FP.RN.N]
+      FP.RN.tmp) (.seq (.assign FP.RN.g (FP.ix FP.RN.tmp (FP.C 0)))
+      (.ite (FP.btw (FP.C 1) (FP.V FP.RN.g) (FP.V FP.RN.N)) (.assign FP.RN.res (FP.C 3))
+        (FP.when (FP.neE (FP.V FP.RN.g) (FP.V FP.RN.N)) (FP.pT3 (LIx pp)))))) := rfl
+  rw [hseq]
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.X _ f) ?_
+  set f1 := f.setSc FP.RN.X (evalE f (.sub (.mul (FP.V FP.RN.a) (FP.V FP.RN.g1))
+    (.mul (FP.V FP.RN.b) (FP.V FP.RN.g0)))) with hf1
+  have hX1 : f1.getSc FP.RN.X = Xv := by simp [hf1, hXv, evalE]
+  have hN1 : f1.getSc FP.RN.N = n.C.P.N := by
+    simp only [hf1, Frame.getSc_setSc]; rw [if_neg (by decide)]; exact hN
+  refine Stage.seq_det (lawEx_gcdCall pp f1 FP.RN.X FP.RN.N FP.RN.tmp) ?_
+  set f2 := f1.setAr FP.RN.tmp [((Int.gcd (f1.getSc FP.RN.X) (f1.getSc FP.RN.N) : ℕ) : ℤ)]
+    with hf2
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.g _ f2) ?_
+  set f3 := f2.setSc FP.RN.g (evalE f2 (FP.ix FP.RN.tmp (FP.C 0))) with hf3
+  have hG : f3.getSc FP.RN.g = ((Int.gcd (w.1 * n.C.g₁ - w.2 * n.C.g₀) n.C.P.N : ℕ) : ℤ) := by
+    simp [hf3, hf2, evalE, hX1, hN1, hXw]
+  have hN3 : f3.getSc FP.RN.N = n.C.P.N := by
+    simp only [hf3, hf2, Frame.getSc_setSc, Frame.getSc_setAr]
+    rw [if_neg (by decide)]; exact hN1
+  have hpres : Pres [FP.RN.X, FP.RN.g] [FP.RN.tmp] f f3 := by
+    have h1 : Pres [FP.RN.X] [] f f1 := Pres.setSc _ _ _
+    have h2 : Pres [] [FP.RN.tmp] f1 f2 := Pres.setAr _ _ _
+    have h3 : Pres [FP.RN.g] [] f2 f3 := Pres.setSc _ _ _
+    simpa using (h1.trans h2).trans h3
+  obtain ⟨hJ3, hr3, hk3⟩ := LoopInv.of_pres hJ hres hpres (by simp [keySc, loadScs])
+    (by simp [arrs]) (by rw [hG]; positivity)
+  have hT3 : TB n (Caps.prog pp n.C.P.N) k0 w f3 := ⟨⟨hJ3, by rw [hk3]; exact hk⟩, hr3, by
+    rw [hpres.1 _ (by simp [FP.RN.a]) ]; exact ha, by rw [hpres.1 _ (by simp)]; exact hb⟩
+  refine Stage.ite ?_
+  unfold DescCtx.nt1
+  set G : ℕ := Int.gcd (w.1 * n.X.C.g₁ - w.2 * n.X.C.g₀) n.X.C.P.N with hGd
+  set NN : ℕ := n.X.C.P.N with hNN
+  have hG' : f3.getSc FP.RN.g = (G : ℤ) := hG
+  have hN3' : f3.getSc FP.RN.N = (NN : ℤ) := hN3
+  by_cases h1 : 1 < G ∧ G < NN
+  · have hc : evalE f3 (FP.btw (.const 1) (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 := by
+      rw [evalE_btwA, hG', hN3']; exact ⟨by exact_mod_cast h1.1, by exact_mod_cast h1.2⟩
+    rw [ite_eq_left hc]
+    rw [ite_eq_left h1]
+    have hJ' : TJ n (Caps.prog pp n.C.P.N) k0 (f3.setSc FP.RN.res 3) :=
+      ⟨LoopInv.setRes3 hJ3 (by rw [hG']; exact ⟨by exact_mod_cast h1.1,
+        by exact_mod_cast h1.2⟩), by simp [Frame.getSc_setSc, hk3, hk]⟩
+    have := Stage.det (procs := PR pp) tview (lawEx_assign (PR pp) FP.RN.res (FP.C 3) f3) hJ'
+    have ht : tview (f3.setSc FP.RN.res (evalE f3 (FP.C 3))) = .split G := by
+      simp [tview, Frame.getSc_setSc, evalE, hG']
+    rw [ht] at this
+    exact this
+  · have hc : ¬ evalE f3 (FP.btw (.const 1) (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 := by
+      rw [evalE_btwA, hG', hN3']
+      rintro ⟨a1, a2⟩
+      exact h1 ⟨by exact_mod_cast a1, by exact_mod_cast a2⟩
+    rw [ite_eq_right hc, ite_eq_right h1]
+    refine Stage.ite ?_
+    by_cases h2 : G = NN
+    · have hc2 : ¬ evalE f3 (FP.neE (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 := by
+        simp only [FP.neE, FP.notE, evalE, hG', hN3']; simp [h2]
+      rw [ite_eq_right hc2, ite_eq_left h2]
+      have := Stage.det (procs := PR pp) (J := TJ n (Caps.prog pp n.C.P.N) k0) tview
+        (lawEx_skip (PR pp) f3) hT3.1
+      have ht : tview f3 = .skip := by simp [tview, hr3]
+      rwa [ht] at this
+    · have hc2 : evalE f3 (FP.neE (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 := by
+        simp only [FP.neE, FP.notE, evalE, hG', hN3']; simp [h2]
+      rw [ite_eq_left hc2, ite_eq_right h2]
+      exact stage_T3 pp hE hF hpp n rfl hQ hchk k0 w hw hg1 f3 hT3
 
 /-- **After the draw** (`pT1`): the `gcd(a, b) = 1` test, then `stage_T2`. -/
 theorem stage_afterDraw {P : Params} (hE : NodeEnv pp P)
