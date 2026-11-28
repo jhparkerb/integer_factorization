@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawStage
 import IntegerFactorization.Sec6.DescentLawProcs
+import IntegerFactorization.Sec6.DescentLawNodeCalls
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -377,7 +378,8 @@ deterministically, to a frame with `n.Load` (the leaf `params` gives the paramet
 theorem prologue_det {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) :
     ∃ f₁, DetRun (PR pp) [.clear 0, FP.loadCtxS (LIx pp),
       .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))] n.frame f₁ ∧ n.Load f₁ := by
-  sorry
+  subst hP
+  exact prologue_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ n.fuel hE.params
 
 /-- The checks of `AlgNode` (`nodeChecksS`): deterministic, `ok ≠ 0 ↔ nodeChecks` (leaf `nonSkew`
 and two loops over the history). Only `ok` and scratch registers change. -/
