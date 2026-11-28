@@ -341,6 +341,60 @@ theorem hx_cv (xs : List Expr) (h : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ 
   intro e he f l
   rcases h e he with ⟨z, rfl⟩ | ⟨x, rfl⟩ <;> simp [evalE]
 
+theorem input_length (C : PolyCtx) : C.input.length = C.P.d + 3 := by
+  simp [PolyCtx.input]
+
+theorem encVec_getD (C : PolyCtx) (c : C.Vec) :
+    (C.encVec c).getD C.P.d 0 = c (Fin.last _) := by
+  rw [PolyCtx.encVec, List.getD_eq_getElem?_getD, List.getElem?_ofFn]
+  simp [Fin.last]
+
+theorem cds_eq (X : DescCtx) (s : Side) :
+    X.cds s = (X.C.P.M : ℤ) + 3 * X.C.P.W + 1 + 3 * (X.C.encVec (X.vec s)).getD X.C.P.d 0 := by
+  rw [encVec_getD]
+  simp [DescCtx.cds, PolyCtx.cd, PolyCtx.coeff, PolyCtx.cbar]
+
+theorem encVec_length (C : PolyCtx) (c : C.Vec) : (C.encVec c).length = C.P.d + 1 := by
+  simp [PolyCtx.encVec]
+
+theorem descentInput_vec (X : DescCtx) (q₀ : ℕ) (s : Side) :
+    (FactorProgram.descentInput X.C q₀ X.c₁ X.c₂).getD
+      (X.C.P.d + 4 + (encodeSide s).toNat * (X.C.P.d + 1) + X.C.P.d) 0 =
+      (X.C.encVec (X.vec s)).getD X.C.P.d 0 := by
+  have h1 := input_length X.C
+  have h2 := encVec_length X.C X.c₁
+  have h3 := encVec_length X.C X.c₂
+  simp only [FactorProgram.descentInput, List.append_assoc]
+  rw [List.getD_append_right _ _ _ _ (by cases s <;> simp [encodeSide, h1] <;> omega)]
+  rw [h1]
+  rw [List.singleton_append]
+  cases s
+  · have e : X.C.P.d + 4 + (encodeSide .one).toNat * (X.C.P.d + 1) + X.C.P.d - (X.C.P.d + 3)
+        = X.C.P.d + 1 := by simp [encodeSide]; omega
+    rw [e, List.getD_cons_succ, List.getD_append _ _ _ _ (by omega)]
+    rfl
+  · have e : X.C.P.d + 4 + (encodeSide .two).toNat * (X.C.P.d + 1) + X.C.P.d - (X.C.P.d + 3)
+        = (X.C.P.d + 1 + X.C.P.d) + 1 := by simp [encodeSide]; omega
+    rw [e, List.getD_cons_succ, List.getD_append_right _ _ _ _ (by omega), h2]
+    have e2 : X.C.P.d + 1 + X.C.P.d - (X.C.P.d + 1) = X.C.P.d := by omega
+    rw [e2]
+    rfl
+
+theorem evalE_cdE (X : DescCtx) (q₀ : ℕ) (f : Frame) (s : Side) (sideE : Expr)
+    (hs : evalE f sideE = encodeSide s) (hM : f.getSc FP.RN.M = X.C.P.M)
+    (hW : f.getSc FP.RN.W = X.C.P.W) (hd : f.getSc FP.RN.d = X.C.P.d)
+    (hctx : f.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂) :
+    evalE f (FP.cdE sideE) = X.cds s := by
+  have key := descentInput_vec X q₀ s
+  rw [cds_eq]
+  have hidx : (((X.C.P.d : ℤ) + 4 + encodeSide s * ((X.C.P.d : ℤ) + 1)) + X.C.P.d).toNat =
+      X.C.P.d + 4 + (encodeSide s).toNat * (X.C.P.d + 1) + X.C.P.d := by
+    cases s <;> simp [encodeSide] <;> omega
+  simp only [FP.cdE, FP.coffE, FP.V, FP.C, FP.ix, evalE, hs, hM, hW, hd, hctx, hidx, key]
+
+theorem encodeSide_other (s : Side) : encodeSide s.other = 1 - encodeSide s := by
+  cases s <;> simp [encodeSide, Side.other]
+
 /-! ### Skeleton: the sub-lemmas -/
 
 section Skeleton
@@ -367,7 +421,59 @@ theorem det_ycd (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List HE
       f₁.getSc FP.RN.ycp = (X.C.P.ycap (X.C.P.bucket q) : ℤ) ∧
       f₁.getSc FP.RN.cdS = X.cds ι ∧ f₁.getSc FP.RN.cdO = X.cds ι.other ∧
       f₁.getAr FP.RN.kids = [] := by
-  sorry
+  obtain ⟨⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18,
+    l19, l20, l21, l22, l23⟩, ha, hb, hj, hkk, -⟩ := hf
+  have hsc : ∀ x, x ≠ FP.RN.i → x ≠ FP.RN.fi → f.getSc x = f₀.getSc x :=
+    fun x h1 h2 => hPres.1 x (by simp [h1, h2])
+  have har : ∀ a, a ≠ FP.RN.fin → a ≠ FP.RN.tmp → a ≠ FP.RN.H2 → f.getAr a = f₀.getAr a :=
+    fun a h1 h2 h3 => hPres.2 a (by simp [h1, h2, h3])
+  have fkk : f.getSc FP.RN.kk = ((min (X.C.P.bucket q + 2) X.C.P.J : ℕ) : ℤ) := by
+    rw [hsc _ (by decide) (by decide)]; exact hkk
+  have fJ : f.getSc FP.RN.J = X.C.P.J := by rw [hsc _ (by decide) (by decide)]; exact l10
+  have fM : f.getSc FP.RN.M = X.C.P.M := by rw [hsc _ (by decide) (by decide)]; exact l11
+  have fW : f.getSc FP.RN.W = X.C.P.W := by rw [hsc _ (by decide) (by decide)]; exact l12
+  have fd : f.getSc FP.RN.d = X.C.P.d := by rw [hsc _ (by decide) (by decide)]; exact l9
+  have fside : f.getSc FP.RN.side = encodeSide ι := by
+    rw [hsc _ (by decide) (by decide)]; exact l1
+  have fother : f.getSc FP.RN.other = encodeSide ι.other := by
+    rw [hsc _ (by decide) (by decide), encodeSide_other]; exact l20
+  have fprm : f.getAr FP.RN.prm = FP.paramWord X.C.P := by
+    rw [har _ (by decide) (by decide) (by decide)]; exact l23
+  have fctx : f.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂ := by
+    rw [har _ (by decide) (by decide) (by decide)]; exact l21
+  have d1 := yAt_det (procs := PR pp) X.C.P FP.RN.ycp (FP.V FP.RN.kk) f fprm fJ
+    (min (X.C.P.bucket q + 2) X.C.P.J) (by simpa [FP.V, evalE] using fkk)
+  set f1 := f.setSc FP.RN.ycp (X.C.P.Y (min (X.C.P.bucket q + 2) X.C.P.J)) with hf1
+  have d2 := DetE.assign (procs := PR pp) FP.RN.cdS (FP.cdE (FP.V FP.RN.side)) f1
+  have e2 : evalE f1 (FP.cdE (FP.V FP.RN.side)) = X.cds ι := by
+    refine evalE_cdE X q₀ f1 ι _ ?_ ?_ ?_ ?_ ?_
+    · simp (config := {decide := true}) [hf1, evalE, FP.V, fside]
+    · simp (config := {decide := true}) [hf1, fM]
+    · simp (config := {decide := true}) [hf1, fW]
+    · simp (config := {decide := true}) [hf1, fd]
+    · simp [hf1, fctx]
+  rw [e2] at d2
+  set f2 := f1.setSc FP.RN.cdS (X.cds ι) with hf2
+  have d3 := DetE.assign (procs := PR pp) FP.RN.cdO (FP.cdE (FP.V FP.RN.other)) f2
+  have e3 : evalE f2 (FP.cdE (FP.V FP.RN.other)) = X.cds ι.other := by
+    refine evalE_cdE X q₀ f2 ι.other _ ?_ ?_ ?_ ?_ ?_
+    · simp (config := {decide := true}) [hf2, hf1, evalE, FP.V, fother]
+    · simp (config := {decide := true}) [hf2, hf1, fM]
+    · simp (config := {decide := true}) [hf2, hf1, fW]
+    · simp (config := {decide := true}) [hf2, hf1, fd]
+    · simp [hf2, hf1, fctx]
+  rw [e3] at d3
+  set f3 := f2.setSc FP.RN.cdO (X.cds ι.other) with hf3
+  have d4 := DetE.clear (procs := PR pp) FP.RN.kids f3
+  refine ⟨f3.setAr FP.RN.kids [], ⟨f1, d1, f2, d2, f3, d3, _, d4, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+  · have := (Pres.setSc FP.RN.ycp (X.C.P.Y (min (X.C.P.bucket q + 2) X.C.P.J) : ℤ) f).trans
+      ((Pres.setSc FP.RN.cdS (X.cds ι) f1).trans ((Pres.setSc FP.RN.cdO (X.cds ι.other) f2).trans
+        (Pres.setAr FP.RN.kids [] f3)))
+    exact this.mono (by simp) (by simp)
+  · simp (config := {decide := true}) [hf3, hf2, hf1, Params.ycap]
+  · simp (config := {decide := true}) [hf3, hf2]
+  · simp (config := {decide := true}) [hf3]
+  · simp
 
 /-- **The children list**: two `childPrimes` calls and the copy loops, then `rels := []`,
 `tag := 0`, `fuel2 := fuel - 1`. -/
