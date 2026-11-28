@@ -150,6 +150,40 @@ theorem compile_pointwise (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) :
         M.time N ω ≤ ((C * (r.time + Nat.size N + 1) : ℕ) : ℕ∞) ∧
         M.space N ω ≤ ((C * (r.space + Nat.size N + 1) : ℕ) : ℕ∞) ∧
         ∀ t, M.Halted (M.cfg N ω t) → M.output (M.cfg N ω t) = encodeOut r.out := by
-  sorry
+  obtain ⟨A, hA⟩ := hA
+  obtain ⟨C, hC, hrun⟩ := sim_run hA p
+  refine ⟨(smProgram hA p).toLV, C, (smProgram hA p).coinTime, hC, ?_⟩
+  intro N _ hhalt
+  -- on every coin sequence, the compiled program simulates the run on the resampled coins
+  have key : ∀ ω, ∃ (r : Result) (c' : MCfg A) (pos' T S : ℕ),
+      p.run [(N : ℤ)] ((smProgram hA p).resample N ω) = some r ∧
+      Run (smProgram hA p).procs ((smProgram hA p).resample N ω)
+        ((smProgram hA p).body (smProgram hA p).main) ((smProgram hA p).initCfg N) 0 c' pos' T S ∧
+      c'.stk .out = (encodeOut r.out).map Sym.o ∧
+      T + 1 ≤ C * (r.time + Nat.size N + 1) ∧ S ≤ C * (r.space + Nat.size N + 1) := by
+    intro ω
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hhalt ((smProgram hA p).resample N ω))
+    obtain ⟨c', pos', T, S, h1, h2, h3, h4⟩ := hrun N _ r hr
+    exact ⟨r, c', pos', T, S, hr, h1, h2, h3, h4⟩
+  have hfin : ∀ ω, (smProgram hA p).toLV.time N ω ≠ ⊤ := by
+    intro ω
+    obtain ⟨r, c', pos', T, S, -, h1, -⟩ := key ω
+    rw [((smProgram hA p).toLV_sim N ω h1).1]
+    exact ENat.coe_ne_top _
+  refine ⟨(smProgram hA p).coinTime_selection N hfin, fun ω => ?_⟩
+  obtain ⟨r, c', pos', T, S, hr, h1, h2, h3, h4⟩ := key ω
+  obtain ⟨ht, hs, hst⟩ := (smProgram hA p).toLV_sim N ω h1
+  refine ⟨r, hr, ?_, ?_, ?_⟩
+  · rw [ht]
+    exact_mod_cast h3
+  · refine hs.trans ?_
+    exact_mod_cast h4
+  · intro t hh
+    have hs' := hst t hh
+    have e : ((smProgram hA p).toLV.cfg N ω t).stk (some Stk.out) = c'.stk .out := hs' .out
+    show (((smProgram hA p).toLV.cfg N ω t).stk (some Stk.out)).map
+      (smProgram hA p).outDec = _
+    rw [e, h2]
+    simp [List.map_map, Function.comp_def, smProgram]
 
 end IntegerFactorization.Model
