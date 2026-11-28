@@ -610,12 +610,189 @@ theorem toLV_sim_run (N : ℕ) (ω : ℕ → Bool) {s : P.St} {c c' : Cfg P.K P.
       · rw [Nat.count_succ, hcnt]
         simp [hcoin]
     exact hm0.finish1 hm' hsz.2.1 hsz.2.2
-  | seq h₁ h₂ ih₁ ih₂ => sorry
-  | iteT hc h ih => sorry
-  | iteF hc h ih => sorry
-  | whileF hc => sorry
-  | whileT hc h₁ h₂ ih₁ ih₂ => sorry
-  | call h ih => sorry
+  | @seq a b c c₁ c₂ p p₁ p₂ t₁ t₂ s₁ s₂ h₁ h₂ ih₁ ih₂ =>
+    have hsz := (Run.seq h₁ h₂).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.seq a b :: r)) = .goto fun _ => P.lbl (a :: b :: r) := by
+      simp [prog, lbl_val hs]
+    have hab := (conts_closed P hs).2.1 a b rfl
+    have hbr : b :: r ∈ P.conts := (conts_closed P hab).1
+    have hm1 : P.Match N ω c ctl p (a :: b :: r) (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      exact ⟨rfl, hv, hst, hctl, hm0.count_non hs (by simp)⟩
+    obtain ⟨hA, hA'⟩ := ih₁ (b :: r) ctl (t₀ + 1) hab hm1
+    obtain ⟨hB, hB'⟩ := ih₂ r ctl (t₀ + 1 + t₁) hbr hA
+    have hT : t₀ + (t₁ + t₂ + 1) = t₀ + 1 + t₁ + t₂ := by omega
+    rw [hT]
+    refine ⟨hB, fun t ht1 ht2 => ?_⟩
+    by_cases h0 : t = t₀
+    · subst h0
+      rw [hm0.space]
+      exact ⟨by have := hsz.2.1; omega, fun _ => by rw [hm0.1]; exact Option.some_ne_none _⟩
+    · by_cases h1 : t < t₀ + 1 + t₁
+      · obtain ⟨x1, x2⟩ := hA' t (by omega) h1.le
+        exact ⟨by omega, fun _ => x2 h1⟩
+      · obtain ⟨x1, x2⟩ := hB' t (by omega) ht2
+        exact ⟨by omega, x2⟩
+  | @iteT cnd a b c c' p p' tt s hc h ih =>
+    have hsz := (Run.iteT (b := b) hc h).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.ite cnd a b :: r)) = .branch (fun v => cnd v.2.1)
+        (.goto fun _ => P.lbl (a :: r)) (.goto fun _ => P.lbl (b :: r)) := by
+      simp [prog, lbl_val hs]
+    have ha := ((conts_closed P hs).2.2.1 cnd a b rfl).1
+    have hc' : cnd (P.toLV.cfg N ω t₀).var.2.1 = true := by rw [hv]; exact hc
+    have hm1 : P.Match N ω c ctl p (a :: r) (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux, hc', Bool.cond_true]
+      exact ⟨rfl, hv, hst, hctl, hm0.count_non hs (by simp)⟩
+    obtain ⟨hA, hA'⟩ := ih r ctl (t₀ + 1) ha hm1
+    have hT : t₀ + (tt + 1) = t₀ + 1 + tt := by omega
+    rw [hT]
+    refine ⟨hA, fun t ht1 ht2 => ?_⟩
+    by_cases h0 : t = t₀
+    · subst h0
+      rw [hm0.space]
+      exact ⟨by have := hsz.2.1; omega, fun _ => by rw [hm0.1]; exact Option.some_ne_none _⟩
+    · obtain ⟨x1, x2⟩ := hA' t (by omega) ht2
+      exact ⟨x1, x2⟩
+  | @iteF cnd a b c c' p p' tt s hc h ih =>
+    have hsz := (Run.iteF (a := a) hc h).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.ite cnd a b :: r)) = .branch (fun v => cnd v.2.1)
+        (.goto fun _ => P.lbl (a :: r)) (.goto fun _ => P.lbl (b :: r)) := by
+      simp [prog, lbl_val hs]
+    have hb := ((conts_closed P hs).2.2.1 cnd a b rfl).2
+    have hc' : cnd (P.toLV.cfg N ω t₀).var.2.1 = false := by rw [hv]; exact hc
+    have hm1 : P.Match N ω c ctl p (b :: r) (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux, hc', Bool.cond_false]
+      exact ⟨rfl, hv, hst, hctl, hm0.count_non hs (by simp)⟩
+    obtain ⟨hA, hA'⟩ := ih r ctl (t₀ + 1) hb hm1
+    have hT : t₀ + (tt + 1) = t₀ + 1 + tt := by omega
+    rw [hT]
+    refine ⟨hA, fun t ht1 ht2 => ?_⟩
+    by_cases h0 : t = t₀
+    · subst h0
+      rw [hm0.space]
+      exact ⟨by have := hsz.2.1; omega, fun _ => by rw [hm0.1]; exact Option.some_ne_none _⟩
+    · obtain ⟨x1, x2⟩ := hA' t (by omega) ht2
+      exact ⟨x1, x2⟩
+  | @whileF cnd b c p hc =>
+    have hsz := (Run.whileF (procs := P.procs) (ω := P.resample N ω) (b := b) (p := p) hc).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.while cnd b :: r)) = .branch (fun v => cnd v.2.1)
+        (.goto fun _ => P.lbl (b :: .while cnd b :: r)) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hr := (conts_closed P hs).1
+    have hc' : cnd (P.toLV.cfg N ω t₀).var.2.1 = false := by rw [hv]; exact hc
+    have hm' : P.Match N ω c ctl p r (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux, hc', Bool.cond_false]
+      exact ⟨rfl, hv, hst, hctl, hm0.count_non hs (by simp)⟩
+    exact hm0.finish1 hm' hsz.2.1 hsz.2.2
+  | @whileT cnd b c c₁ c₂ p p₁ p₂ t₁ t₂ s₁ s₂ hc h₁ h₂ ih₁ ih₂ =>
+    have hsz := (Run.whileT hc h₁ h₂).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.while cnd b :: r)) = .branch (fun v => cnd v.2.1)
+        (.goto fun _ => P.lbl (b :: .while cnd b :: r)) (.goto fun _ => P.lbl r) := by
+      simp [prog, lbl_val hs]
+    have hb := (conts_closed P hs).2.2.2.1 cnd b rfl
+    have hc' : cnd (P.toLV.cfg N ω t₀).var.2.1 = true := by rw [hv]; exact hc
+    have hm1 : P.Match N ω c ctl p (b :: .while cnd b :: r) (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux, hc', Bool.cond_true]
+      exact ⟨rfl, hv, hst, hctl, hm0.count_non hs (by simp)⟩
+    obtain ⟨hA, hA'⟩ := ih₁ (.while cnd b :: r) ctl (t₀ + 1) hb hm1
+    obtain ⟨hB, hB'⟩ := ih₂ r ctl (t₀ + 1 + t₁) hs hA
+    have hT : t₀ + (t₁ + t₂ + 1) = t₀ + 1 + t₁ + t₂ := by omega
+    rw [hT]
+    refine ⟨hB, fun t ht1 ht2 => ?_⟩
+    by_cases h0 : t = t₀
+    · subst h0
+      rw [hm0.space]
+      exact ⟨by have := hsz.2.1; omega, fun _ => by rw [hm0.1]; exact Option.some_ne_none _⟩
+    · by_cases h1 : t < t₀ + 1 + t₁
+      · obtain ⟨x1, x2⟩ := hA' t (by omega) h1.le
+        exact ⟨by omega, fun _ => x2 h1⟩
+      · obtain ⟨x1, x2⟩ := hB' t (by omega) ht2
+        exact ⟨by omega, x2⟩
+  | @call i c c' p p' tt s h ih =>
+    have hsz := (Run.call h).size_le
+    have hm0 := hm
+    obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hm
+    have e := cfg_succ (N := N) (ω := ω) t₀ hl
+    have hp : P.prog (P.lbl (.call i :: r)) =
+        .push none (fun _ => P.lbl r) (.goto fun _ => P.lbl [P.body i]) := by
+      simp [prog, lbl_val hs]
+    have hbi : [P.body i] ∈ P.conts := P.body_mem_conts i
+    have hm1 : P.Match N ω c (P.lbl r :: ctl) p [P.body i] (t₀ + 1) := by
+      unfold Match
+      rw [e, hp]
+      simp only [TM2.stepAux]
+      refine ⟨rfl, hv, ?_, ?_, hm0.count_non hs (by simp)⟩
+      · intro a
+        erw [Function.update_of_ne (show (some a : Option P.K) ≠ none by simp)]
+        exact hst a
+      · erw [Function.update_self]
+        rw [hctl]
+        try rfl
+    obtain ⟨hA, hA'⟩ := ih [] (P.lbl r :: ctl) (t₀ + 1) hbi hm1
+    obtain ⟨hl2, hv2, hst2, hctl2, hcnt2⟩ := hA
+    have e2 := cfg_succ (N := N) (ω := ω) (t₀ + 1 + tt) hl2
+    have hp2 : P.prog (P.lbl []) = .pop none (fun v x => (v.1, v.2.1, x))
+        (.branch (fun v => v.2.2.isSome) (.goto fun v => v.2.2.getD default) .halt) := by
+      simp [prog, lbl_val P.nil_mem_conts]
+    have hT : t₀ + (tt + 2) = t₀ + 1 + tt + 1 := by omega
+    have hr := (conts_closed P hs).1
+    have hm' : P.Match N ω c' ctl p' r (t₀ + 1 + tt + 1) := by
+      unfold Match
+      rw [e2, hp2]
+      simp only [TM2.stepAux, hctl2]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rfl
+      · exact hv2
+      · intro a
+        exact hst2 a
+      · rfl
+      · rw [Nat.count_succ, hcnt2]
+        have : ¬ P.IsCoinLbl (P.toLV.cfg N ω (t₀ + 1 + tt)).l := by
+          rw [hl2]; exact not_isCoinLbl P.nil_mem_conts (by simp)
+        simp [this]
+    refine ⟨by rw [hT]; exact hm', fun t ht1 ht2 => ?_⟩
+    by_cases h0 : t = t₀
+    · subst h0
+      rw [hm0.space]
+      exact ⟨by have := hsz.2.1; omega, fun _ => by rw [hm0.1]; exact Option.some_ne_none _⟩
+    · by_cases h1 : t ≤ t₀ + 1 + tt
+      · obtain ⟨x1, x2⟩ := hA' t (by omega) h1
+        simp only [List.length_cons] at x1
+        refine ⟨by omega, fun _ => ?_⟩
+        by_cases h2 : t < t₀ + 1 + tt
+        · exact x2 h2
+        · have : t = t₀ + 1 + tt := by omega
+          subst this
+          rw [hl2]; exact Option.some_ne_none _
+      · have : t = t₀ + (tt + 2) := by omega
+        subst this
+        rw [hT, hm'.space]
+        exact ⟨by have := hsz.2.2; omega, fun h => by omega⟩
 
 /-- **`SM` → `LVMachine`.** If the entry procedure of `P` halts on the resampled coins of
 `(N, ω)` in time `T` and space `S`, then the machine halts at time `T + 1` within space `S`, and
