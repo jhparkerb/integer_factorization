@@ -48,6 +48,25 @@ theorem Model.LawSpec.congr_prob {α : Type} {procs : List Stmt} {s : Stmt} {fr 
     (hv : d'.Valid) (hp : ∀ P, d'.prob P = d.prob P) : LawSpec procs s fr proj d' T S :=
   ⟨hv, fun P => by rw [hp P]; exact h.prob_eq P, h.halts_ae, h.time_le, h.space_le⟩
 
+theorem Dist.bind_map_eq {α β γ : Type} (f : α → γ) (d : Dist α) (k : γ → Dist β) :
+    (d.map f).bind k = d.bind fun a => k (f a) := by
+  simp [Dist.bind, Dist.map, List.flatMap_map]
+
+/-- **`seq` up to junk.** The law of `s; t` where the second statement's law from the intermediate
+frame depends on it only through a projection `g` (forgetting junk registers such as an attempt
+counter): the result is the `g`-image of the first law bound with `k'`. Derived from
+`lawSpec_seq`. This is the form for composing frame-level laws (`lawSpec_while` gives the law of
+the whole final frame) with a tail that reads a few registers only. -/
+theorem Model.lawSpec_seq_proj {α β γ : Type} {procs : List Stmt} {s t : Stmt} {fr : Frame}
+    {d : Dist α} {projf : α → Frame} {projt : Outcome → β} {Ts Tt Ss St : ℝ≥0∞}
+    (g : Frame → γ) (k' : γ → Dist β) (hproj : FrameProj projt)
+    (hs : LawSpec procs s fr (fun o => o.fr) (d.map projf) Ts Ss)
+    (ht : ∀ a, d.Supp a → LawSpec procs t (projf a) projt (k' (g (projf a))) Tt St) :
+    LawSpec procs (.seq s t) fr projt ((d.map fun a => g (projf a)).bind k') (Ts + Tt)
+      (max Ss St) := by
+  rw [Dist.bind_map_eq]
+  exact lawSpec_seq hproj hs ht
+
 /-- The `Factor` law at one input `N` (the conclusion of `factorP_lawSpec` for `N`). -/
 def FactorLawAt (pp : ParamProgs) (N : ℕ) : Prop :=
   ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧
