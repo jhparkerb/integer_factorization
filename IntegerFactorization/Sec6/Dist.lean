@@ -222,6 +222,20 @@ theorem all_map {d : Dist α} {f : α → β} {Q : β → Prop} (h : ∀ a, Q (f
   obtain ⟨x, _, rfl⟩ := hz
   exact h x.2
 
+theorem all_bind_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β → Prop}
+    (h : ∀ a, d.Supp a → (f a).All Q) : (bind d f).All Q := by
+  intro z hz
+  simp only [bind, List.mem_flatMap, List.mem_map] at hz
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  exact h x.2 ⟨x.1, hx⟩ y hy
+
+theorem all_map_of_supp {α β : Type} {d : Dist α} {f : α → β} {Q : β → Prop}
+    (h : ∀ a, d.Supp a → Q (f a)) : (d.map f).All Q := by
+  intro z hz
+  simp only [map, List.mem_map] at hz
+  obtain ⟨x, hx, rfl⟩ := hz
+  exact h x.2 ⟨x.1, hx⟩
+
 theorem all_ite {c : Prop} [Decidable c] {a b : Dist α} {Q : α → Prop} (ha : c → a.All Q)
     (hb : ¬ c → b.All Q) : (if c then a else b).All Q := by
   split_ifs with h

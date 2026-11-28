@@ -227,23 +227,6 @@ theorem modInvCall_law {procs : List Stmt} (hp : procs.getD FP.Idx.modInv .skip 
 
 /-! ### childPrimes -/
 
-theorem flat_getD (L : List ℕ) (u v : ℕ → ℤ) : ∀ i (hi : i < L.length),
-    (L.flatMap fun p => [u p, v p]).getD (2 * i) 0 = u L[i] ∧
-    (L.flatMap fun p => [u p, v p]).getD (2 * i + 1) 0 = v L[i] := by
-  induction L with
-  | nil => intro i hi; simp at hi
-  | cons p L ih =>
-    intro i hi
-    cases i with
-    | zero => simp
-    | succ i =>
-      have := ih i (by simpa using hi)
-      have e1 : 2 * (i + 1) = 2 * i + 2 := by ring
-      simp only [List.flatMap_cons, e1, List.getElem_cons_succ]
-      constructor
-      · simpa using this.1
-      · simpa using this.2
-
 open Classical in
 /-- The predicate of `childPrimes`, in the form read off the program. -/
 noncomputable def cpGood (n : ℕ) (lo hi c : ℤ) (p : ℕ) : Prop :=

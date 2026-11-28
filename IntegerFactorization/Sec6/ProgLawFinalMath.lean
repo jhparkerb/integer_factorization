@@ -38,25 +38,6 @@ theorem groupWord_pfZ (N : ℕ) : groupWord (pfZ N) = FP.facWord N := by
   simp only [Function.comp, pfZ, List.count_map_of_injective _ _ Nat.cast_injective,
     Nat.primeFactorsList_count_eq]
 
-/-- Entries of a pair word. -/
-theorem flat_getD (L : List ℕ) (f g : ℕ → ℤ) :
-    ∀ k (hk : k < L.length),
-      (L.flatMap fun p => [f p, g p]).getD (2 * k) 0 = f L[k] ∧
-      (L.flatMap fun p => [f p, g p]).getD (2 * k + 1) 0 = g L[k] := by
-  induction L with
-  | nil => intro k hk; simp at hk
-  | cons a L ih =>
-    intro k hk
-    cases k with
-    | zero => simp
-    | succ k =>
-      have := ih k (by simpa using hk)
-      have e1 : 2 * (k + 1) = 2 * k + 2 := by ring
-      have e2 : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by ring
-      simp only [List.flatMap_cons, e1, e2, List.cons_append, List.nil_append,
-        List.getD_cons_succ, List.getElem_cons_succ]
-      exact this
-
 theorem flat_length (L : List ℕ) (f g : ℕ → ℤ) :
     (L.flatMap fun p => [f p, g p]).length = 2 * L.length := by
   induction L with

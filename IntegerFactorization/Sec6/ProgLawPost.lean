@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.ProgLawDet
+import IntegerFactorization.Sec6.DescentLawStage
 
 /-!
 # `LawEx` with a support postcondition (program-semantics work, Sec. 6)
@@ -8,23 +9,24 @@ atoms satisfy `P`. Rules: `lawP_seq`, `lawP_ite`, `lawP_call_ret` (a call whose 
 distribution), `lawP_while` (a loop with an invariant and a strict `ℕ` variant: the reachable
 states are finite because the layer of states reachable in `n` steps is finite and the variant
 bounds the depth, so no register bounds are needed).
+
+`LawP` is `Stage` (Sec6/DescentLawStage.lean) with the trivial view (`lawP_iff_stage`): every
+`LawEx` law is valid, so the abstract-law conjuncts of `Stage` are vacuous. It is kept as its own
+definition (flat `∃ d, _ ∧ _` shape, destructured by its users); the `Stage` rules apply through
+`lawP_iff_stage`.
+
+**Why there are five loop rules.** They have different outputs and do not collapse:
+* `lawEx_while_nat` / `lawEx_forS_nat` and the `_iter` forms (Sec6/ProgLawDet.lean): deterministic
+  loop with a known round count, output a `pure` final frame;
+* `DetE.while_` / `DetE.for_` (Sec6/DescentLawDet.lean): deterministic loop with an `ℕ` variant,
+  output `∃` an exit frame;
+* `Stage.while_ind` (Sec6/DescentLawStage.lean): probabilistic loop, output an abstract
+  `Dist.iter` law through a view;
+* `lawP_while` (this file): probabilistic loop with invariant and variant, output only a support
+  postcondition (finite reachable layers, no abstract law needed).
 -/
 
 namespace IntegerFactorization.Dist
-
-theorem all_bind_of_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → (f a).All Q) : (d.bind f).All Q := by
-  intro z hz
-  simp only [bind, List.mem_flatMap, List.mem_map] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩ y hy
-
-theorem all_map_of_supp {α β : Type} {d : Dist α} {f : α → β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → Q (f a)) : (d.map f).All Q := by
-  intro z hz
-  simp only [map, List.mem_map] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩
 
 open Classical in
 theorem finite_supp_atoms {α : Type} (d : Dist α) : Set.Finite {a | d.Supp a} :=
@@ -53,6 +55,21 @@ open scoped ENNReal
 def LawP (procs : List Stmt) (s : Stmt) (fr : Frame) (P : Frame → Prop) : Prop :=
   ∃ d : Dist Frame, LawEx procs s fr (fun o => o.fr) d ∧ d.All P
 
+/-- `LawP` is `Stage` with the trivial view. -/
+theorem lawP_iff_stage {procs : List Stmt} {s : Stmt} {fr : Frame} {P : Frame → Prop} :
+    LawP procs s fr P ↔ Stage procs s fr P (fun _ => PUnit.unit) (Dist.pure PUnit.unit) := by
+  constructor
+  · rintro ⟨d, hd, hA⟩
+    have hv : d.Valid := by obtain ⟨_, _, h⟩ := hd; exact h.valid
+    refine ⟨d, hd, hA, Dist.valid_pure _, fun φ => ?_⟩
+    have h := Dist.expect_const_mul d (φ PUnit.unit) (fun _ => (1 : ℝ))
+    simp only [mul_one] at h
+    rw [Dist.expect_map, Dist.expect_pure]
+    have hm : d.expect (fun _ => (1 : ℝ)) = 1 := hv.2
+    exact h.trans (by rw [hm, mul_one])
+  · rintro ⟨d, hd, hA, -, -⟩
+    exact ⟨d, hd, hA⟩
+
 theorem LawP.mono {procs : List Stmt} {s : Stmt} {fr : Frame} {P Q : Frame → Prop}
     (h : LawP procs s fr P) (hPQ : ∀ f, P f → Q f) : LawP procs s fr Q := by
   obtain ⟨d, hd, hA⟩ := h
@@ -71,7 +88,7 @@ theorem lawP_seq {procs : List Stmt} {s t : Stmt} {fr : Frame} {P1 P2 : Frame �
     rwa [Dist.map_id']
   have := lawEx_seq (projf := fun a => a) (projt := fun o => o.fr) frameProj_fr hd' (k := k)
     (fun a ha => (hk a (Dist.all_iff_supp.1 hA a ha)).1)
-  exact ⟨_, this, Dist.all_bind_of_supp fun a ha =>
+  exact ⟨_, this, Dist.all_bind_supp fun a ha =>
     (hk a (Dist.all_iff_supp.1 hA a ha)).2⟩
 
 theorem lawP_ite {procs : List Stmt} {c : Expr} {s t : Stmt} {fr : Frame} {P : Frame → Prop}
@@ -202,7 +219,7 @@ theorem lawP_while {procs : List Stmt} {c : Expr} {body : Stmt}
       obtain ⟨n, hn, hI, hv, hk⟩ := hIa
       by_cases hc : evalE a c ≠ 0
       · rw [Dist.iter_succ_of_cont (step := D) (cont := fun a => evalE a c ≠ 0) hc]
-        refine Dist.all_bind_of_supp fun b hb => ih b ?_
+        refine Dist.all_bind_supp fun b hb => ih b ?_
         have hall := Dist.all_iff_supp.1 (hD a hI hc).2 b hb
         exact ⟨n + 1, ⟨a, hn, hI, hc, hb⟩, hall.1, by omega, by omega⟩
       · rw [Dist.iter_of_not_cont (step := D) (cont := fun a => evalE a c ≠ 0) hc]

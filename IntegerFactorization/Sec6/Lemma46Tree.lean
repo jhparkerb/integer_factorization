@@ -428,13 +428,6 @@ end IntegerFactorization
 namespace IntegerFactorization
 open Real
 
-theorem Dist.all_bind_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → (f a).All Q) : (Dist.bind d f).All Q := by
-  intro z hz
-  simp only [Dist.bind, List.mem_flatMap, List.mem_map] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩ y hy
-
 theorem Dist.supp_uniform {α : Type} {s : Finset α} {a : α} (h : (Dist.uniform s).Supp a) :
     a ∈ s := by
   obtain ⟨w, hw⟩ := h

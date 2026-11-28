@@ -319,41 +319,26 @@ def loadScs : List ℕ := [FP.RN.side, FP.RN.q, FP.RN.rq, FP.RN.sig, FP.RN.fuel,
 /-- The array registers of `NC.Load`. -/
 def arrs : List ℕ := [FP.RN.ctx, FP.RN.H, FP.RN.prm]
 
-theorem NC.Load_setSc {n : NC} {f : Frame} {x : ℕ} (v : ℤ) (hx : x ∉ loadScs)
-    (h : n.Load f) : n.Load (f.setSc x v) := by
-  have hx' : ∀ y ∈ loadScs, y ≠ x := fun y hy hyx => hx (hyx ▸ hy)
-  have key : ∀ y, y ∈ loadScs → (f.setSc x v).getSc y = f.getSc y := fun y hy => by
-    rw [Frame.getSc_setSc, if_neg (hx' y hy)]
+/-- `NC.Load` transfers along any frame change that fixes the `loadScs` and `arrs` registers. -/
+theorem NC.Load.of_same {n : NC} {f f' : Frame} (h : n.Load f)
+    (hs : ∀ y ∈ loadScs, f'.getSc y = f.getSc y) (ha : ∀ y ∈ arrs, f'.getAr y = f.getAr y) :
+    n.Load f' := by
   unfold NC.Load at h ⊢
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
     h21, h22, h23⟩ := h
-  exact ⟨(by rw [key _ (by simp [loadScs])]; exact h1),
-    (by rw [key _ (by simp [loadScs])]; exact h2), (by rw [key _ (by simp [loadScs])]; exact h3),
-    (by rw [key _ (by simp [loadScs])]; exact h4), (by rw [key _ (by simp [loadScs])]; exact h5),
-    (by rw [key _ (by simp [loadScs])]; exact h6), (by rw [key _ (by simp [loadScs])]; exact h7),
-    (by rw [key _ (by simp [loadScs])]; exact h8), (by rw [key _ (by simp [loadScs])]; exact h9),
-    (by rw [key _ (by simp [loadScs])]; exact h10), (by rw [key _ (by simp [loadScs])]; exact h11),
-    (by rw [key _ (by simp [loadScs])]; exact h12), (by rw [key _ (by simp [loadScs])]; exact h13),
-    (by rw [key _ (by simp [loadScs])]; exact h14), (by rw [key _ (by simp [loadScs])]; exact h15),
-    (by rw [key _ (by simp [loadScs])]; exact h16), (by rw [key _ (by simp [loadScs])]; exact h17),
-    (by rw [key _ (by simp [loadScs])]; exact h18), (by rw [key _ (by simp [loadScs])]; exact h19),
-    (by rw [key _ (by simp [loadScs])]; exact h20), (by simpa using h21), (by simpa using h22),
-    (by simpa using h23)⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_⟩ <;> first
+    | (rw [hs _ (by simp [loadScs])]; assumption)
+    | (rw [ha _ (by simp [arrs])]; assumption)
+
+theorem NC.Load_setSc {n : NC} {f : Frame} {x : ℕ} (v : ℤ) (hx : x ∉ loadScs)
+    (h : n.Load f) : n.Load (f.setSc x v) :=
+  h.of_same (fun y hy => by rw [Frame.getSc_setSc, if_neg (fun hyx : y = x => hx (hyx ▸ hy))])
+    (fun _ _ => by simp)
 
 theorem NC.Load_setAr {n : NC} {f : Frame} {a : ℕ} (l : List ℤ) (ha : a ∉ arrs)
-    (h : n.Load f) : n.Load (f.setAr a l) := by
-  have ha' : ∀ y ∈ arrs, y ≠ a := fun y hy hya => ha (hya ▸ hy)
-  have key : ∀ y, y ∈ arrs → (f.setAr a l).getAr y = f.getAr y := fun y hy => by
-    rw [Frame.getAr_setAr, if_neg (ha' y hy)]
-  unfold NC.Load at h ⊢
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
-    h21, h22, h23⟩ := h
-  exact ⟨(by simpa using h1), (by simpa using h2), (by simpa using h3), (by simpa using h4),
-    (by simpa using h5), (by simpa using h6), (by simpa using h7), (by simpa using h8),
-    (by simpa using h9), (by simpa using h10), (by simpa using h11), (by simpa using h12),
-    (by simpa using h13), (by simpa using h14), (by simpa using h15), (by simpa using h16),
-    (by simpa using h17), (by simpa using h18), (by simpa using h19), (by simpa using h20),
-    (by rw [key _ (by simp [arrs])]; exact h21), (by rw [key _ (by simp [arrs])]; exact h22),
-    (by rw [key _ (by simp [arrs])]; exact h23)⟩
+    (h : n.Load f) : n.Load (f.setAr a l) :=
+  h.of_same (fun _ _ => by simp)
+    (fun y hy => by rw [Frame.getAr_setAr, if_neg (fun hya : y = a => ha (hya ▸ hy))])
 
 end IntegerFactorization
