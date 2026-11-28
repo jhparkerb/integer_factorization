@@ -36,6 +36,37 @@ theorem latBox_a_pos {P : Params} {q rq : ℕ} {w : ℤ × ℤ} (hw : w ∈ P.la
   rw [hw1, hw2] at hg1
   simp at hg1
 
+/-- `X := M a^d`. -/
+theorem det_powM (f : Frame) (M a d : ℤ) (hM : f.getSc FP.RN.M = M) (ha : f.getSc FP.RN.a = a)
+    (hd : f.getSc FP.RN.d = d) (hd0 : 0 ≤ d) :
+    ∃ f', DetE (PR pp) FP.powMS f f' ∧ f'.getSc FP.RN.X = M * a ^ d.toNat ∧
+      Pres [FP.RN.X, FP.RN.i] [] f f' := by
+  let I : ℕ → Frame → Prop := fun n f' =>
+    f'.getSc FP.RN.X = M * a ^ n ∧ (∀ x, x ≠ FP.RN.X → x ≠ FP.RN.i → f'.getSc x = f.getSc x) ∧
+      (∀ k, f'.getAr k = f.getAr k) ∧ f'.getSc FP.RN.i = n
+  set f0 := f.setSc FP.RN.X (evalE f (FP.V FP.RN.M)) with hf0
+  obtain ⟨f', hdet, hI⟩ := DetE.for_ (procs := PR pp) (v := FP.RN.i) (lo := FP.C 0)
+    (hi := FP.V FP.RN.d) (body := .assign FP.RN.X (.mul (FP.V FP.RN.X) (FP.V FP.RN.a))) I 0 d.toNat
+    (Nat.zero_le _) f0 (by simp [FP.C, evalE]) ⟨by simp [hf0, evalE, FP.V, hM, Frame.getSc_setSc],
+      fun x hx hxi => by simp [hf0, Frame.getSc_setSc, hx, hxi], fun k => by simp [hf0], by simp⟩
+    (fun n f' hI => ⟨hI.2.2.2, by
+      simp only [evalE, FP.V]
+      rw [hI.2.1 _ (by decide) (by decide), hd]; omega⟩)
+    (fun n f' _ _ hI => by
+      refine ⟨f'.setSc FP.RN.X (evalE f' (.mul (FP.V FP.RN.X) (FP.V FP.RN.a))),
+        DetE.assign _ _ _, by simp [Frame.getSc_setSc, hI.2.2.2], ?_, ?_⟩
+      · simp only [evalE, FP.V, Frame.getSc_setSc]
+        rw [if_neg (by decide), hI.2.1 _ (by decide) (by decide), hd]; omega
+      · refine ⟨?_, fun x hx hxi => ?_, fun k => by simp [hI.2.2.1 k], by simp⟩
+        · simp [evalE, FP.V, Frame.getSc_setSc, hI.1, hI.2.1 FP.RN.a (by decide) (by decide), ha,
+            pow_succ, mul_assoc]
+        · simp [Frame.getSc_setSc, hx, hxi, hI.2.1 x hx hxi])
+  refine ⟨f', (DetE.assign _ _ _).seq hdet, hI.1, ?_, ?_⟩
+  · intro x hx
+    exact hI.2.1 x (fun h => hx (by simp [h])) (fun h => hx (by simp [h]))
+  · intro k _
+    exact hI.2.2.1 k
+
 /-- **Tier 7** (`pT7`): the factorizations of `C_ι`, `C_ι′`, `X := M a^d`, the two `tuned`
 calls, and the test `2^100 ≤ y₁, y₂`. -/
 theorem stage_T7 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
