@@ -96,19 +96,69 @@ section RunFacts
 variable [Fintype K] [DecidableEq K] {procs : List (Stmt K Γ σ)} {ω : ℕ → Bool}
   {s : Stmt K Γ σ} {c c' : Cfg K Γ σ} {pos pos' t sp : ℕ}
 
+theorem size_update (stk : K → List Γ) (k : K) (l : List Γ) :
+    ∑ j, (Function.update stk k l j).length + (stk k).length =
+      ∑ j, (stk j).length + l.length := by
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k),
+    ← Finset.add_sum_erase Finset.univ (fun j => (stk j).length) (Finset.mem_univ k)]
+  have : ∑ j ∈ Finset.univ.erase k, (Function.update stk k l j).length =
+      ∑ j ∈ Finset.univ.erase k, (stk j).length :=
+    Finset.sum_congr rfl fun j hj => by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+  rw [this]
+  simp only [Function.update_self]
+  omega
+
 /-- Stacks grow by at most one cell per time unit, and the space bounds both end points. -/
 theorem Run.size_le (h : Run procs ω s c pos c' pos' t sp) :
     c'.size ≤ c.size + t ∧ c.size ≤ sp ∧ c'.size ≤ sp := by
-  sorry
+  induction h with
+  | op f c pos => simp [Cfg.size]
+  | push k f c pos =>
+    have := size_update c.stk k (f c.reg :: c.stk k)
+    simp only [Cfg.size, List.length_cons] at this ⊢
+    omega
+  | pop k f c pos =>
+    have := size_update c.stk k (c.stk k).tail
+    simp only [Cfg.size, List.length_tail] at this ⊢
+    omega
+  | coin f c pos => simp [Cfg.size]
+  | seq _ _ ih₁ ih₂ => omega
+  | iteT _ _ ih => omega
+  | iteF _ _ ih => omega
+  | whileF _ => simp
+  | whileT _ _ _ ih₁ ih₂ => omega
+  | call _ ih => omega
 
 /-- Every run takes at least one time unit and reads its coins in order. -/
 theorem Run.time_pos (h : Run procs ω s c pos c' pos' t sp) : 1 ≤ t ∧ pos ≤ pos' := by
-  sorry
+  induction h <;> omega
 
 /-- A run depends on the coin sequence only through the coins it reads. -/
 theorem Run.congr (h : Run procs ω s c pos c' pos' t sp) {ω' : ℕ → Bool}
     (hω : ∀ i, pos ≤ i → i < pos' → ω' i = ω i) : Run procs ω' s c pos c' pos' t sp := by
-  sorry
+  induction h generalizing ω' with
+  | op f c pos => exact .op f c pos
+  | push k f c pos => exact .push k f c pos
+  | pop k f c pos => exact .pop k f c pos
+  | coin f c pos =>
+    have := hω pos le_rfl (Nat.lt_succ_self _)
+    rw [← this]
+    exact .coin f c pos
+  | seq h₁ h₂ ih₁ ih₂ =>
+    have := h₁.time_pos
+    have := h₂.time_pos
+    exact .seq (ih₁ fun i h1 h2 => hω i h1 (by omega))
+      (ih₂ fun i h1 h2 => hω i (by omega) h2)
+  | iteT hc _ ih => exact .iteT hc (ih hω)
+  | iteF hc _ ih => exact .iteF hc (ih hω)
+  | whileF hc => exact .whileF hc
+  | whileT hc h₁ h₂ ih₁ ih₂ =>
+    have := h₁.time_pos
+    have := h₂.time_pos
+    exact .whileT hc (ih₁ fun i h1 h2 => hω i h1 (by omega))
+      (ih₂ fun i h1 h2 => hω i (by omega) h2)
+  | call _ ih => exact .call (ih hω)
 
 end RunFacts
 
