@@ -276,77 +276,98 @@ noncomputable def Yval (rs : List PRel) (β : Side → ℤ[X]) : ZMod P.N :=
 
 end Step4
 
-/-! ### The Step 4 finisher as a parameter (2026-11-27) -/
+/-! ### The Step 4 finisher as a parameter, randomized (2026-11-28) -/
 
-/-- A **finisher** for Step 4: the two choices the paper leaves unspecified — a right null-space
-triple of the parity matrix (Step 4, "deterministic Gaussian elimination") and a square root
-`β` of `Γ̃` modulo `f̃` (Lemma 5.2). It replaces the earlier fixed choices `kernel3`/`sqrtPoly`.
+/-- A **finisher** for Step 4: the two randomized choices the paper leaves to its algorithms — a
+right null-space triple of the parity matrix (Step 4, Gaussian elimination) and a square root
+`β` of `Γ̃` modulo `f̃` (Lemma 5.2's randomized square root). Each returns a *distribution* on
+`Option`: `none` is the algorithm's failure.
 
-Generalised (2026-11-27, finisher parameter) — deviates from the earlier fixed-choice model,
-matches the paper's unspecified choices (Sec. 6, Steps 4–5, and Lemma 5.2); can be undone. -/
+Generalised (2026-11-28, randomized finisher) — the finisher is randomized as in the paper
+(Steps 4–5; Lemma 5.2), replacing the fixed-choice model (`kernel3`, `sqrtPoly`) and the
+deterministic finisher parameter of 2026-11-27; can be undone. -/
 structure Finisher (P : Params) where
-  /-- The null-space chooser: three right-null-space vectors of the `R × D_row` parity matrix. -/
+  /-- The null-space sampler: three right-null-space vectors of the `R × D_row` parity matrix. -/
   kernel : (σ : Setup P) → {R : ℕ} → (Fin R → Fin (Drow σ) → ZMod 2) →
-    Option (Fin 3 → Fin R → ZMod 2)
-  /-- The square-root chooser: `β ∈ ℤ[X]` with `f̃ ∣ β² − Γ` (Lemma 5.2). -/
-  sqrt : (σ : Setup P) → Side → ℤ[X] → Option ℤ[X]
+    Dist (Option (Fin 3 → Fin R → ZMod 2))
+  /-- The square-root sampler: `β ∈ ℤ[X]` with `f̃ ∣ β² − Γ` (Lemma 5.2). -/
+  sqrt : (σ : Setup P) → Side → ℤ[X] → Dist (Option ℤ[X])
+  /-- The null-space sampler is a probability distribution. -/
+  kernel_valid : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2),
+    (kernel σ V).Valid
+  /-- The square-root sampler is a probability distribution. -/
+  sqrt_valid : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]), (sqrt σ ι Γ).Valid
 
-/-- **Admissibility of a finisher** (2026-11-27): its null-space triple is linearly independent and
-annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
-a value whenever an admissible one exists. These are exactly the leaf specifications
-`kernel3_spec` / `lemma_5_2_alg` (Sec6/LeafSpecs.lean, Sec5/Algorithms.lean): "some admissible
-value". The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
+/-- **Admissibility of a randomized finisher** (2026-11-28), support-wise: every `some` in the
+support of a sampler is a correct value (soundness), and whenever a correct value exists the
+support has no `none` (completeness: random in *which* correct value, but never failing). Both
+samplers are probability distributions (a field of `Finisher`). These are exactly the leaf
+specifications
+`kernel3_spec` / `lemma_5_2_alg` (Sec6/LeafSpecs.lean, Sec5/Algorithms.lean). The fixed-choice
+`canonicalFinisher` (a point mass) satisfies them (`canonicalFinisher_admissible`,
 Sec6/Step3.lean).
 
-Generalised (2026-11-27, finisher parameter) — matches the paper's unspecified choices;
+Generalised (2026-11-28, randomized finisher) — matches the paper's randomized Steps 4–5;
 can be undone. -/
 structure Admissible {P : Params} (fin : Finisher P) : Prop where
-  /-- The chosen triple is linearly independent and in the right null space. -/
+  /-- Every returned triple is linearly independent and in the right null space. -/
   kernel_sound : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2)
-    {xs : Fin 3 → Fin R → ZMod 2}, fin.kernel σ V = some xs →
+    {xs : Fin 3 → Fin R → ZMod 2}, (fin.kernel σ V).Supp (some xs) →
       LinearIndependent (ZMod 2) xs ∧ ∀ s, ∑ r, xs s r • V r = 0
-  /-- Whenever an admissible triple exists, the chooser returns one. -/
+  /-- Whenever an admissible triple exists, the sampler never fails. -/
   kernel_complete : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2),
     (∃ xs : Fin 3 → Fin R → ZMod 2, LinearIndependent (ZMod 2) xs ∧
-      ∀ s, ∑ r, xs s r • V r = 0) → (fin.kernel σ V).isSome
-  /-- The chosen polynomial is a square root of `Γ` modulo `f̃`. -/
-  sqrt_sound : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]) {β : ℤ[X]}, fin.sqrt σ ι Γ = some β →
+      ∀ s, ∑ r, xs s r • V r = 0) → ∀ o, (fin.kernel σ V).Supp o → o.isSome
+  /-- Every returned polynomial is a square root of `Γ` modulo `f̃`. -/
+  sqrt_sound : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]) {β : ℤ[X]}, (fin.sqrt σ ι Γ).Supp (some β) →
       σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γ
-  /-- Whenever a reduced square root exists, the chooser returns one. -/
+  /-- Whenever a reduced square root exists, the sampler never fails. -/
   sqrt_complete : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]),
     (∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γ) →
-      (fin.sqrt σ ι Γ).isSome
+      ∀ o, (fin.sqrt σ ι Γ).Supp o → o.isSome
 
-/-- The fixed-choice finisher of the earlier model (`kernel3`, `sqrtPoly`); a canonical admissible
-witness (`canonicalFinisher_admissible`, Sec6/Step3.lean). -/
+/-- The fixed-choice finisher of the earlier model (`kernel3`, `sqrtPoly`), as point masses; a
+canonical admissible witness (`canonicalFinisher_admissible`, Sec6/Step3.lean). -/
 noncomputable def canonicalFinisher (P : Params) : Finisher P where
-  kernel σ {_R} V := kernel3 σ V
-  sqrt σ ι Γ := sqrtPoly σ ι Γ
+  kernel σ {_R} V := Dist.pure (kernel3 σ V)
+  sqrt σ ι Γ := Dist.pure (sqrtPoly σ ι Γ)
+  kernel_valid σ {_R} V := Dist.valid_pure _
+  sqrt_valid σ ι Γ := Dist.valid_pure _
 
 section Step4b
 
 variable {P : Params} (fin : Finisher P) (σ : Setup P)
 
 open Classical in
-/-- **Step 4** on the `R_tot` accepted pairs `(w_m, rel_m)`, for a finisher `fin`: positions `T_x`
-and `Y`, or `none` (restart). -/
-noncomputable def finish (L : List (ZMod P.N × PRel)) : Option (Finset ℕ × ZMod P.N) :=
+/-- The candidate search of Step 4: for the nonzero `λ ∈ 𝔽₂³` in order, sample the two square
+roots; the first `λ` for which both succeed gives `(T, Y)`, which is returned if it passes the
+unit/square check, else `none`. -/
+noncomputable def findCand (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) :
+    List (Fin 3 → ZMod 2) → Dist (Option (Finset ℕ × ZMod P.N))
+  | [] => Dist.pure none
+  | lam :: rest =>
+    let x : Fin L.length → ZMod 2 := fun r => ∑ s, lam s * xs s r
+    let T : Finset ℕ := (univ.filter fun r : Fin L.length => x r = 1).map Fin.valEmbedding
+    let rs := (List.finRange L.length).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
+    Dist.bind (fin.sqrt σ .one (Γpoly σ .one rs)) fun b₁ =>
+    Dist.bind (fin.sqrt σ .two (Γpoly σ .two rs)) fun b₂ =>
+      match b₁, b₂ with
+      | some β₁, some β₂ =>
+        let Y := Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂
+        Dist.pure (if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y)
+          else none)
+      | _, _ => findCand L xs rest
+
+open Classical in
+/-- **Step 4** on the `R_tot` accepted pairs `(w_m, rel_m)`, for a randomized finisher `fin`:
+a distribution on positions `T_x` and `Y`, or `none` (restart). -/
+noncomputable def finish (L : List (ZMod P.N × PRel)) : Dist (Option (Finset ℕ × ZMod P.N)) :=
   let R := L.length
   let V : Fin R → Fin (Drow σ) → ZMod 2 := fun r i => (parity σ (L[r]).2).getD i 0
-  match fin.kernel σ V with
-  | none => none
-  | some xs =>
-    let cands := lambdas.filterMap fun lam =>
-      let x : Fin R → ZMod 2 := fun r => ∑ s, lam s * xs s r
-      let T : Finset ℕ := (univ.filter fun r : Fin R => x r = 1).map Fin.valEmbedding
-      let rs := (List.finRange R).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
-      match fin.sqrt σ .one (Γpoly σ .one rs), fin.sqrt σ .two (Γpoly σ .two rs) with
-      | some β₁, some β₂ => some (T, Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂)
-      | _, _ => none
-    match cands.head? with
-    | none => none
-    | some (T, Y) =>
-      if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none
+  Dist.bind (fin.kernel σ V) fun
+    | none => Dist.pure none
+    | some xs => findCand fin σ L xs lambdas
 
 end Step4b
 
@@ -367,6 +388,26 @@ theorem valid_trialLaw {P : Params} (σ : Setup P) (w : ZMod P.N) : (trialLaw σ
   all_goals first
     | exact valid_map _ (DOut.valid_seqList _ fun _ =>
         DOut.valid_bindD (σ.X.valid_descentTree _) fun _ => valid_pure _)
+
+theorem valid_findCand {P : Params} (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) :
+    ∀ ls : List (Fin 3 → ZMod 2), (findCand fin σ L xs ls).Valid := by
+  intro ls
+  induction ls with
+  | nil => exact valid_pure _
+  | cons lam rest ih =>
+    unfold findCand
+    refine valid_bind_all (fin.sqrt_valid σ _ _) fun b₁ => valid_bind_all (fin.sqrt_valid σ _ _)
+      fun b₂ => ?_
+    cases b₁ <;> cases b₂ <;> first | exact valid_pure _ | exact ih
+
+theorem valid_finish {P : Params} (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel)) :
+    (finish fin σ L).Valid := by
+  unfold finish
+  refine valid_bind_all (fin.kernel_valid σ _) fun o => ?_
+  cases o with
+  | none => exact valid_pure _
+  | some xs => exact valid_findCand fin σ L xs _
 
 theorem valid_setupLaw (P : Params) {palg : (C : PolyCtx) → Dist C.Vec}
     (hpalg : ∀ C, (palg C).Valid) : (setupLaw P palg).Valid := by
@@ -395,14 +436,15 @@ namespace Phase
 /-- **D6.1** One outer phase of `SingleSplit(N)` (Steps 1–5), abstract, for the sampler law
 `palg` and the Step 4 finisher `fin`.
 
-Generalised (2026-11-27, finisher parameter) — deviates from the earlier fixed-choice model,
-matches the paper's unspecified choices; can be undone. -/
+Generalised (2026-11-28, randomized finisher) — the finisher `fin` is randomized as in the paper
+(Steps 4–5; Lemma 5.2), replacing the fixed-choice model; can be undone. -/
 noncomputable def outerPhase (P : Params) [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
     (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) : OuterPhase P.N where
   S := Setup P
   setup := setupLaw P palg
   setup_valid := valid_setupLaw P hpalg
-  blind σ := Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)
+  blind σ := Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ)
+    (valid_finish fin σ) (Rtot σ)
   M σ := Mcap σ
 
 /-- `c̃` is the coefficient vector of a `FormField`. -/

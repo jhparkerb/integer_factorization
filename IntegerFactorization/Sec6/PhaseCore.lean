@@ -28,6 +28,89 @@ the program and their `o(1)` timeouts are handled by the refinement step, not he
 
 namespace IntegerFactorization
 
+namespace Dist
+
+variable {α β : Type}
+
+theorem supp_pure_iff {a b : α} : (Dist.pure a).Supp b ↔ b = a := by
+  simp [Supp, Dist.pure, eq_comm]
+
+theorem supp_map_iff {f : α → β} {d : Dist α} {b : β} :
+    (Dist.map f d).Supp b ↔ ∃ a, d.Supp a ∧ f a = b := by
+  constructor
+  · rintro ⟨w, hw⟩
+    simp only [Dist.map, List.mem_map, Prod.mk.injEq] at hw
+    obtain ⟨x, hx, -, hb⟩ := hw
+    exact ⟨x.2, ⟨x.1, hx⟩, hb⟩
+  · rintro ⟨a, ⟨w, hw⟩, rfl⟩
+    exact ⟨w, List.mem_map.2 ⟨(w, a), hw, rfl⟩⟩
+
+theorem supp_bind_iff {d : Dist α} {f : α → Dist β} {b : β} :
+    (Dist.bind d f).Supp b ↔ ∃ a, d.Supp a ∧ (f a).Supp b := by
+  constructor
+  · rintro ⟨w, hw⟩
+    simp only [Dist.bind, List.mem_flatMap, List.mem_map, Prod.mk.injEq] at hw
+    obtain ⟨x, hx, y, hy, -, hb⟩ := hw
+    exact ⟨x.2, ⟨x.1, hx⟩, ⟨y.1, by subst hb; exact hy⟩⟩
+  · rintro ⟨a, ⟨w₁, h₁⟩, ⟨w₂, h₂⟩⟩
+    refine ⟨w₁ * w₂, ?_⟩
+    simp only [Dist.bind, List.mem_flatMap, List.mem_map, Prod.mk.injEq]
+    exact ⟨(w₁, a), h₁, (w₂, b), h₂, rfl, rfl⟩
+
+theorem prob_map {f : α → β} (d : Dist α) (P : β → Prop) :
+    (Dist.map f d).prob P = d.prob (fun a => P (f a)) := by
+  classical
+  simp only [Dist.prob, Dist.expect_map]; rfl
+
+open Classical in
+/-- Outside the support, an atom has probability `0`. -/
+theorem prob_eq_zero_of_not_supp {d : Dist α} {a : α} (h : ¬ d.Supp a) :
+    d.prob (· = a) = 0 := by
+  unfold Dist.prob
+  have := Dist.expect_congr (d := d) (φ := fun x => if x = a then (1 : ℝ) else 0)
+    (ψ := fun _ => 0) (fun x hx => by
+      have : x ≠ a := fun e => h (e ▸ hx)
+      simp [this])
+  rw [this]; simp [Dist.expect]
+
+/-- Decompose a probability over a finite set `S` containing the support. -/
+theorem prob_eq_sum_ite (d : Dist α) (S : Finset α) (hS : ∀ a, d.Supp a → a ∈ S) (Q : α → Prop)
+    [DecidablePred Q] :
+    d.prob Q = ∑ a ∈ S, if Q a then d.prob (· = a) else 0 := by
+  classical
+  obtain ⟨l⟩ := d
+  have key : ∀ l : List (ℝ × α), (∀ x ∈ l, x.2 ∈ S) →
+      (l.map fun x => x.1 * (if Q x.2 then (1 : ℝ) else 0)).sum =
+      ∑ a ∈ S, if Q a then (l.map fun x => x.1 * (if x.2 = a then (1 : ℝ) else 0)).sum else 0 := by
+    intro l
+    induction l with
+    | nil => intro _; simp
+    | cons x l ih =>
+      intro hl
+      have hx : x.2 ∈ S := hl x List.mem_cons_self
+      have ih' := ih fun y hy => hl y (List.mem_cons_of_mem _ hy)
+      simp only [List.map_cons, List.sum_cons]
+      have hsplit : ∀ a, (if Q a then x.1 * (if x.2 = a then (1 : ℝ) else 0) +
+            (l.map fun x => x.1 * (if x.2 = a then (1 : ℝ) else 0)).sum else 0) =
+          (if Q a then x.1 * (if x.2 = a then (1 : ℝ) else 0) else 0) +
+          (if Q a then (l.map fun x => x.1 * (if x.2 = a then (1 : ℝ) else 0)).sum else 0) := by
+        intro a; split_ifs <;> simp
+      simp_rw [hsplit]
+      rw [Finset.sum_add_distrib, ← ih']
+      congr 1
+      have : ∀ a, (if Q a then x.1 * (if x.2 = a then (1 : ℝ) else 0) else 0) =
+          if x.2 = a then x.1 * (if Q x.2 then (1 : ℝ) else 0) else 0 := by
+        intro a; by_cases h : x.2 = a
+        · subst h; simp
+        · simp [h]
+      simp_rw [this]
+      simp [hx]
+  unfold Dist.prob Dist.expect
+  simp only [Dist.expect]
+  convert key l fun x hx => hS x.2 ⟨x.1, hx⟩
+
+end Dist
+
 namespace Phase
 
 open Finset
@@ -70,8 +153,10 @@ structure Blind (N : ℕ) where
   ρ_sum : ∑ ω₁, ρ ω₁ = 1
   /-- one trial, Step 3(b–c), on a unit `w` with coins `ω₁` -/
   trial : Ω₁ → ZMod N → TrialOut Rel
-  /-- Step 4 on the accepted pairs: positions `T` and `Y` -/
-  finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)
+  /-- Step 4 on the accepted pairs: a (randomized) choice of positions `T` and `Y`, or `none` -/
+  finish : List (ZMod N × Rel) → Dist (Option (Finset ℕ × ZMod N))
+  /-- the finisher's output is a probability distribution -/
+  finish_valid : ∀ L, (finish L).Valid
   /-- `R_tot` -/
   R : ℕ
 
@@ -81,37 +166,46 @@ namespace Blind
 
 variable {N : ℕ} (B : Blind N) {M : ℕ}
 
-/-- Run the trials `ms` in order with accepted list `acc` (index, relation). -/
+/-- The output of the collector once the finisher has answered on the `R` accepted pairs `acc'`
+(`d` is a dummy default). -/
+def finOut (acc' : List (Fin M × B.Rel)) (d : Fin M × B.Rel) :
+    Option (Finset ℕ × ZMod N) → BOut N M
+  | some (T, Y) => .rel ((T.filter (· < acc'.length)).image fun i => (acc'.getD i d).1) Y
+  | none => .fail
+
+/-- Run the trials `ms` in order with accepted list `acc` (index, relation). Deterministic until
+`R` trials are accepted; then the randomized finisher is run once. -/
 def scan (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
-    List (Fin M) → List (Fin M × B.Rel) → BOut N M
-  | [], _ => .fail
+    List (Fin M) → List (Fin M × B.Rel) → Dist (BOut N M)
+  | [], _ => Dist.pure .fail
   | m :: ms, acc =>
-    if Nat.gcd (w m).val N ≠ 1 then .nonunit m else
+    if Nat.gcd (w m).val N ≠ 1 then Dist.pure (.nonunit m) else
     match B.trial (ω m) (w m) with
-    | .split d => .split d
+    | .split d => Dist.pure (.split d)
     | .reject => scan ω w ms acc
     | .accept r =>
       let acc' := acc ++ [(m, r)]
       if acc'.length = B.R then
-        match B.finish (acc'.map fun x => (w x.1, x.2)) with
-        | some (T, Y) => .rel ((T.filter (· < acc'.length)).image fun i => (acc'.getD i (m, r)).1) Y
-        | none => .fail
+        Dist.map (B.finOut acc' (m, r)) (B.finish (acc'.map fun x => (w x.1, x.2)))
       else scan ω w ms acc'
 
 /-- The collector on all `M` trials. -/
-def run (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) : BOut N M :=
+def run (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) : Dist (BOut N M) :=
   B.scan ω w (List.finRange M) []
 
 /-- `z_m = 1 + (index in Fin (N−1))`, so `z_m ∈ {1, …, N−1}`. -/
 def zval (z : Fin M → Fin (N - 1)) (m : Fin M) : ℕ := (z m : ℕ) + 1
 
-/-- The phase output for fixed setup, coins `ω` and draws `z`. -/
-def outcome (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)) : Option ℕ :=
-  match B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) with
+/-- Step 5 on a collector output. -/
+def toOut (z : Fin M → Fin (N - 1)) : BOut N M → Option ℕ
   | .split d => some d
   | .nonunit m => some (Nat.gcd (zval z m) N)
   | .rel T Y => some (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)
   | .fail => none
+
+/-- The phase output (a distribution) for fixed setup, coins `ω` and draws `z`. -/
+def outcome (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)) : Dist (Option ℕ) :=
+  Dist.map (toOut z) (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2))
 
 /-- The weight `∏_m ρ(ω_m)` of the coins of `M` independent trials. -/
 noncomputable def W (ω : Fin M → B.Ω₁) : ℝ := ∏ m, B.ρ (ω m)
@@ -120,11 +214,12 @@ theorem W_nonneg (ω : Fin M → B.Ω₁) : 0 ≤ B.W ω :=
   Finset.prod_nonneg fun m _ => B.ρ_nonneg (ω m)
 
 open Classical in
-/-- Success probability of Steps 3–5 for `M` trials (coins `ω ∼ ρ^{⊗M}`, `z` uniform). -/
+/-- Success probability of Steps 3–5 for `M` trials (coins `ω ∼ ρ^{⊗M}`, `z` uniform, and the
+randomness of the finisher). -/
 noncomputable def success (M : ℕ) : ℝ :=
   ∑ ω : Fin M → B.Ω₁, B.W ω *
-    (((univ.filter fun z : Fin M → Fin (N - 1) =>
-      ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) / (N - 1) ^ M)
+    ((∑ z : Fin M → Fin (N - 1),
+      (B.outcome ω z).prob fun o => ∃ d, o = some d ∧ Proper N d) / (N - 1) ^ M)
 
 /-! ### Interface hypotheses (provided by the concrete Steps 3–4) -/
 
@@ -142,25 +237,33 @@ def TrialRate [NeZero N] (p : ℝ) : Prop :=
     ∑ t : (ZMod N)ˣ, ∑ ω₁, B.ρ ω₁ *
       (if B.Hit (B.trial ω₁ ((t ^ 2 : (ZMod N)ˣ) : ZMod N)) then 1 else 0)
 
-/-- Step 4 (deterministic): on any `R` accepted pairs with unit `w`, `finish` returns a nonempty
-`T ⊆ [0, R)` and a unit `Y` with `Y² = ∏_{i∈T} w_i`. This is where the parity bookkeeping,
-`dim(E₁ × E₂) ≤ 2`, Lemma 5.1(1) and Lemma 5.2 enter. -/
-def FinishSpec : Prop :=
-  ∀ L : List (ZMod N × B.Rel), L.length = B.R →
+/-- Step 4 (randomized, support-wise): on any `R` accepted pairs with unit `w`, every `some (T, Y)`
+in the support of `finish` has a nonempty `T ⊆ [0, R)` and a unit `Y` with `Y² = ∏_{i∈T} w_i`,
+and the support has no `none`. This is where the parity bookkeeping, `dim(E₁ × E₂) ≤ 2`,
+Lemma 5.1(1) and Lemma 5.2 enter.
+
+Generalised (2026-11-28, randomized finisher) — the finisher is randomized as in the paper;
+can be undone. -/
+structure FinishSpec : Prop where
+  /-- every `some` in the support is a valid answer -/
+  sound : ∀ L : List (ZMod N × B.Rel), L.length = B.R →
     (∀ x ∈ L, IsUnit x.1 ∧ ∃ ω₁, B.trial ω₁ x.1 = .accept x.2) →
-    ∃ T Y, B.finish L = some (T, Y) ∧ T.Nonempty ∧ (∀ i ∈ T, i < B.R) ∧ IsUnit Y ∧
+    ∀ T Y, (B.finish L).Supp (some (T, Y)) → T.Nonempty ∧ (∀ i ∈ T, i < B.R) ∧ IsUnit Y ∧
       Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1
+  /-- the support has no failure -/
+  complete : ∀ L : List (ZMod N × B.Rel), L.length = B.R →
+    (∀ x ∈ L, IsUnit x.1 ∧ ∃ ω₁, B.trial ω₁ x.1 = .accept x.2) →
+    ∀ o, (B.finish L).Supp o → o.isSome
 
 /-! ### Skeleton steps of the core (PDF pp. 47–48) -/
 
 open Classical
 
-/-- Coins and draws that reach an informative output: a trial split, a non-unit, or `R` accepted
-relations. -/
-def Informative (x : (Fin M → B.Ω₁) × (Fin M → Fin (N - 1))) : Prop :=
-  match B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) with
-  | .fail => False
-  | _ => True
+/-- Probability (over the finisher's coins) that, for coins `ω` and draws `z`, the collector reaches
+an informative output: a trial split, a non-unit, or `R` accepted relations that the finisher
+answers. -/
+noncomputable def informMass (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)) : ℝ :=
+  (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).prob (· ≠ BOut.fail)
 
 theorem isUnit_of_gcd_val {N : ℕ} [NeZero N] {x : ZMod N} (h : Nat.gcd x.val N = 1) :
     IsUnit x := by
@@ -172,17 +275,15 @@ theorem rel_spec_of_list [NeZero N] (hfin : B.FinishSpec) (w : Fin M → ZMod N)
     (hnd : (acc.map Prod.fst).Nodup)
     (hval : ∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2)
     {T' : Finset ℕ} {Y : ZMod N}
-    (hf : B.finish (acc.map fun x => (w x.1, x.2)) = some (T', Y)) :
+    (hf : (B.finish (acc.map fun x => (w x.1, x.2))).Supp (some (T', Y))) :
     let T := (T'.filter (· < acc.length)).image fun i => (acc.getD i d).1
     T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) := by
   intro T
-  obtain ⟨T'', Y'', hf', hne, hlt, hY, hsq⟩ := hfin (acc.map fun x => (w x.1, x.2))
+  obtain ⟨hne, hlt, hY, hsq⟩ := hfin.sound (acc.map fun x => (w x.1, x.2))
     (by simp [hlen]) (by
       intro x hx
       obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
-      exact hval y hy)
-  rw [hf] at hf'
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hf')
+      exact hval y hy) T' Y hf
   have hfilt : T'.filter (· < acc.length) = T' := by
     rw [filter_true_of_mem]; intro i hi; rw [hlen]; exact hlt i hi
   have hT : T = T'.image fun i => (acc.getD i d).1 := by simp only [T, hfilt]
@@ -213,19 +314,23 @@ theorem scan_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) 
     ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)), ms.Nodup →
       (∀ m ∈ ms, m ∉ acc.map Prod.fst) → (acc.map Prod.fst).Nodup →
       (∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2) →
-      ∀ T Y, B.scan ω w ms acc = .rel T Y →
+      ∀ T Y, (B.scan ω w ms acc).Supp (.rel T Y) →
         T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) := by
   intro ms
   induction ms with
-  | nil => intro acc _ _ _ _ T Y h; simp [scan] at h
+  | nil =>
+    intro acc _ _ _ _ T Y h
+    simp only [scan, Dist.supp_pure_iff] at h
+    cases h
   | cons m ms ih =>
     intro acc hnd hdis hacc hval T Y h
     have hnd' := (List.nodup_cons.1 hnd)
     unfold scan at h
     split_ifs at h with h1
+    · simp only [Dist.supp_pure_iff] at h; cases h
     have hu : IsUnit (w m) := isUnit_of_gcd_val (not_not.1 h1)
     split at h
-    · cases h
+    · simp only [Dist.supp_pure_iff] at h; cases h
     · exact ih acc hnd'.2 (fun m' hm' => hdis m' (List.mem_cons_of_mem _ hm')) hacc hval T Y h
     · rename_i r hr
       have hacc' : ((acc ++ [(m, r)]).map Prod.fst).Nodup := by
@@ -243,11 +348,14 @@ theorem scan_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) 
         · simp at hx; subst hx; exact ⟨hu, _, hr⟩
       dsimp only at h
       split_ifs at h with hlen
-      · split at h
-        · rename_i T' Y' hf
-          cases h
-          exact B.rel_spec_of_list hfin w _ _ hlen hacc' hval' hf
-        · cases h
+      · obtain ⟨o, ho, hoe⟩ := Dist.supp_map_iff.1 h
+        cases o with
+        | none => simp only [finOut] at hoe; cases hoe
+        | some TY =>
+          obtain ⟨T', Y'⟩ := TY
+          simp only [finOut, BOut.rel.injEq] at hoe
+          obtain ⟨rfl, rfl⟩ := hoe
+          exact B.rel_spec_of_list hfin w _ _ hlen hacc' hval' ho
       · refine ih _ hnd'.2 ?_ hacc' hval' T Y h
         intro m' hm' hmem
         rw [List.map_append, List.mem_append] at hmem
@@ -256,7 +364,7 @@ theorem scan_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) 
         · simp at hmem; subst hmem; exact hnd'.1 hm'
 
 theorem run_rel_spec [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N)
-    {T : Finset (Fin M)} {Y : ZMod N} (h : B.run ω w = .rel T Y) :
+    {T : Finset (Fin M)} {Y : ZMod N} (h : (B.run ω w).Supp (.rel T Y)) :
     T.Nonempty ∧ IsUnit Y ∧ Y ^ 2 = ∏ m ∈ T, w m ∧ ∀ m ∈ T, IsUnit (w m) :=
   B.scan_rel_spec hfin ω w _ [] (List.nodup_finRange M) (by simp) (by simp) (by simp) T Y h
 
@@ -305,23 +413,67 @@ theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 
     exact code_zval hN (z m)
   · simp [twistF, h]
 
+theorem scan_valid (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
+    ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)), (B.scan ω w ms acc).Valid := by
+  intro ms
+  induction ms with
+  | nil => intro acc; exact Dist.valid_pure _
+  | cons m ms ih =>
+    intro acc
+    unfold scan
+    split_ifs with h1
+    · exact Dist.valid_pure _
+    split
+    · exact Dist.valid_pure _
+    · exact ih acc
+    · dsimp only
+      split_ifs
+      · exact Dist.valid_map _ (B.finish_valid _)
+      · exact ih _
+
+theorem run_valid (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) : (B.run ω w).Valid :=
+  B.scan_valid ω w _ _
+
 /-- **T6.3 step 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness_prob`
-for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which
-the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper
-`gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w`. -/
+for draws in `{1, …, N−1}` instead of `G_N`, with the finisher randomized. Fix `ω`, `T ≠ ∅`, `Y`.
+Let `q(z)` be the probability that the collector outputs `rel T Y` (it depends on `z` only through
+`w = z²`, hence is invariant under the twists). Among the draws `z` with `q(z) ≠ 0` (all `z_m`,
+`m ∈ T`, are units), at least half of the `q`-mass gives a proper `gcd(∏_T z − Y, N)` when
+`ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w` and `q`. The bound holds for every
+`(T, Y)`, so it is independent of the finisher's choice.
+
+Generalised (2026-11-28, randomized finisher) — weighted by `q` instead of counted. -/
 theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.FinishSpec)
     (ω : Fin M → B.Ω₁) (T : Finset (Fin M)) (Y : ZMod N) :
-    let A := univ.filter fun z : Fin M → Fin (N - 1) =>
-      B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y
-    A.card ≤ 2 * (A.filter fun z =>
-      Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)).card := by
+    ∑ z : Fin M → Fin (N - 1),
+        (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).prob (· = BOut.rel T Y) ≤
+      2 * ∑ z : Fin M → Fin (N - 1),
+        (if Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N) then
+          (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).prob (· = BOut.rel T Y) else 0) := by
   classical
-  intro A
   have h1 : 1 < N := by
     by_contra h
     interval_cases N <;> simp at hk
   have : NeZero N := ⟨by omega⟩
   have : Fact (1 < N) := ⟨h1⟩
+  set q : (Fin M → Fin (N - 1)) → ℝ := fun z =>
+    (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).prob (· = BOut.rel T Y) with hqdef
+  set A := univ.filter fun z : Fin M → Fin (N - 1) =>
+      (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).Supp (.rel T Y) with hAdef
+  have hq0 : ∀ z, 0 ≤ q z := fun z =>
+    Dist.prob_nonneg (B.run_valid ω _).1 _
+  have hqA : ∀ z, q z ≠ 0 → z ∈ A := by
+    intro z hz
+    refine mem_filter.2 ⟨mem_univ _, ?_⟩
+    by_contra h
+    exact hz (Dist.prob_eq_zero_of_not_supp h)
+  show ∑ z, q z ≤ 2 * ∑ z, (if Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)
+    then q z else 0)
+  rw [← sum_filter_of_ne (s := univ) (p := fun z => z ∈ A) (f := q) (fun z _ hz => hqA z hz)]
+  rw [← sum_filter_of_ne (s := univ) (p := fun z => z ∈ A) (fun z _ hz => hqA z (by
+    intro h0; apply hz; simp [h0]))]
+  have e1 : univ.filter (fun z => z ∈ A) = A := by ext z; simp
+  rw [e1, ← sum_filter]
   rcases A.eq_empty_or_nonempty with hA | ⟨z₀, hz₀⟩
   · rw [hA]; simp
   have hspec : ∀ z ∈ A, T.Nonempty ∧ IsUnit Y ∧
@@ -357,8 +509,12 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
     · rfl
   have hAtw : ∀ η ∈ S, ∀ z ∈ A, twistF h1 m₀ η z ∈ A := by
     intro η hη z hz
-    simp only [A, mem_filter, mem_univ, true_and] at hz ⊢
-    rw [hsqtw η hη z (by simpa [A] using hz)]; exact hz
+    simp only [hAdef, mem_filter, mem_univ, true_and] at hz ⊢
+    rw [hsqtw η hη z (by simpa [hAdef] using hz)]; exact hz
+  have hqtw : ∀ η ∈ S, ∀ z ∈ A, q (twistF h1 m₀ η z) = q z := by
+    intro η hη z hz
+    simp only [hqdef]
+    rw [hsqtw η hη z hz]
   have hεtw : ∀ η ∈ S, ∀ z ∈ A, ε (twistF h1 m₀ η z) = η * ε z := by
     intro η hη z hz
     simp only [hε, hZ]
@@ -367,28 +523,32 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
     simp only [↓reduceIte]
     rw [prod_congr rfl fun m hm => ite_eq_right_iff.2 fun h => absurd h (ne_of_mem_erase hm)]
     ring
-  -- all fibres over `S` have the same size
-  set c := (A.filter fun z => ε z = 1).card with hc
-  have hfib : ∀ η ∈ S, (A.filter fun z => ε z = η).card = c := by
+  -- all fibres over `S` have the same `q`-mass
+  set c := ∑ z ∈ A.filter (fun z => ε z = 1), q z with hc
+  have hfib : ∀ η ∈ S, ∑ z ∈ A.filter (fun z => ε z = η), q z = c := by
     intro η hη
     have hη2 : η * η = 1 := by rw [← sq]; exact (mem_filter.1 hη).2
     symm
-    apply card_nbij' (twistF h1 m₀ η) (twistF h1 m₀ η)
+    refine sum_nbij' (twistF h1 m₀ η) (twistF h1 m₀ η) ?_ ?_ ?_ ?_ ?_
     · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
+      simp only [mem_filter] at hz ⊢
       exact ⟨hAtw η hη z hz.1, by rw [hεtw η hη z hz.1, hz.2, mul_one]⟩
     · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
+      simp only [mem_filter] at hz ⊢
       exact ⟨hAtw η hη z hz.1, by rw [hεtw η hη z hz.1, hz.2, hη2]⟩
     · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz
+      simp only [mem_filter] at hz
       exact twistF_twistF h1 m₀ (mem_filter.1 hη).2 z (hne η hη z hz.1)
     · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz
+      simp only [mem_filter] at hz
       exact twistF_twistF h1 m₀ (mem_filter.1 hη).2 z (hne η hη z hz.1)
-  have hAcard : A.card = S.card * c := by
-    rw [card_eq_sum_card_fiberwise (f := ε) (t := S) (fun z hz => hεS z hz)]
-    exact sum_const_nat hfib
+    · intro z hz
+      simp only [mem_filter] at hz
+      exact (hqtw η hη z hz.1).symm
+  have hAcard : ∑ z ∈ A, q z = S.card * c := by
+    rw [← sum_fiberwise_of_maps_to (s := A) (t := S) (g := ε) (fun z hz => hεS z hz)]
+    rw [sum_congr rfl hfib]
+    simp
   -- non-splitting ↔ `ε ∈ {1, −1}`
   have h1S : (1 : ZMod N) ∈ S := by simp [hSdef]
   have hm1S : (-1 : ZMod N) ∈ S := by simp [hSdef]
@@ -421,7 +581,7 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
         calc Z z = Z z * Yi * Y := by rw [mul_assoc, mul_comm Yi, hYYi, mul_one]
           _ = -Y := by rw [h, neg_one_mul]
     rw [ne_eq, ne_eq, e1, e2]; tauto
-  have hbad : (A.filter fun z => ¬ Proper N (Nat.gcd (Z z - Y).val N)).card = 2 * c := by
+  have hbad : ∑ z ∈ A.filter (fun z => ¬ Proper N (Nat.gcd (Z z - Y).val N)), q z = 2 * c := by
     have : (A.filter fun z => ¬ Proper N (Nat.gcd (Z z - Y).val N)) =
         (A.filter fun z => ε z = 1) ∪ (A.filter fun z => ε z = -1) := by
       ext z
@@ -434,18 +594,21 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
       · rintro (⟨hz, h⟩ | ⟨hz, h⟩)
         · exact ⟨hz, fun hp => (hsplit z hz).1 hp (Or.inl h)⟩
         · exact ⟨hz, fun hp => (hsplit z hz).1 hp (Or.inr h)⟩
-    rw [this, card_union_of_disjoint, hfib (-1) hm1S]
+    rw [this, sum_union, hfib (-1) hm1S]
     · ring
     · rw [disjoint_filter]; intro z _ h h'; rw [h] at h'; exact hne1 h'.symm
-  have hsum := card_filter_add_card_filter_not (s := A)
-    (fun z => Proper N (Nat.gcd (Z z - Y).val N))
+  have hsum := sum_filter_add_sum_filter_not (s := A)
+    (fun z => Proper N (Nat.gcd (Z z - Y).val N)) q
   have h4 : 4 ≤ S.card := by
     rw [hScard]
     calc 4 = 2 ^ 2 := by norm_num
       _ ≤ _ := Nat.pow_le_pow_right (by norm_num) hk
-  have : 4 * c ≤ A.card := by rw [hAcard]; exact Nat.mul_le_mul_right c h4
-  show A.card ≤ 2 * (A.filter fun z => Proper N (Nat.gcd (Z z - Y).val N)).card
-  omega
+  have h4' : (4 : ℝ) ≤ S.card := by exact_mod_cast h4
+  have hc0 : 0 ≤ c := sum_nonneg fun z _ => hq0 z
+  have : 4 * c ≤ ∑ z ∈ A, q z := by
+    rw [hAcard]; exact mul_le_mul_of_nonneg_right h4' hc0
+  show ∑ z ∈ A, q z ≤ 2 * ∑ z ∈ A.filter (fun z => Proper N (Nat.gcd (Z z - Y).val N)), q z
+  linarith
 
 
 open Classical in
@@ -458,18 +621,18 @@ theorem scan_ne_fail [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (
     ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)),
       (∀ x ∈ acc, IsUnit (w x.1) ∧ ∃ ω₁, B.trial ω₁ (w x.1) = .accept x.2) →
       acc.length < B.R → B.R ≤ acc.length + (ms.filter fun m => B.IdxHit (ω m) (w m)).length →
-      B.scan ω w ms acc ≠ .fail := by
+      ∀ o, (B.scan ω w ms acc).Supp o → o ≠ .fail := by
   intro ms
   induction ms with
-  | nil => intro acc _ h1 h2; simp at h2; omega
+  | nil => intro acc _ h1 h2; simp at h2; exfalso; omega
   | cons m ms ih =>
     intro acc hval hlt hcnt
     unfold scan
     split_ifs with h1
-    · simp
+    · intro o ho; simp only [Dist.supp_pure_iff] at ho; subst ho; simp
     have hu : IsUnit (w m) := isUnit_of_gcd_val (not_not.1 h1)
     split
-    · simp
+    · intro o ho; simp only [Dist.supp_pure_iff] at ho; subst ho; simp
     · rename_i hr
       refine ih acc hval hlt ?_
       have : ¬ B.IdxHit (ω m) (w m) := by
@@ -484,12 +647,16 @@ theorem scan_ne_fail [NeZero N] (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) (
         · simp at hx; subst hx; exact ⟨hu, _, hr⟩
       dsimp only
       split_ifs with hlen
-      · obtain ⟨T, Y, hf, -⟩ := hfin ((acc ++ [(m, r)]).map fun x => (w x.1, x.2))
+      · intro o ho
+        obtain ⟨x, hx, rfl⟩ := Dist.supp_map_iff.1 ho
+        have hs := hfin.complete ((acc ++ [(m, r)]).map fun x => (w x.1, x.2))
           (by simp at hlen ⊢; omega) (by
             intro x hx
             obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
-            exact hval' y hy)
-        rw [hf]; simp
+            exact hval' y hy) x hx
+        cases x with
+        | none => simp at hs
+        | some TY => obtain ⟨T, Y⟩ := TY; simp [finOut]
       · have hh : B.IdxHit (ω m) (w m) := Or.inr (by simp [Hit, hr, TrialOut.IsHit])
         refine ih _ hval' ?_ ?_
         · simp at hlen ⊢; omega
@@ -599,7 +766,7 @@ that is not an accept ends it, and otherwise `R` accepts reach `finish`). -/
 theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
     (hrate : B.TrialRate p) (hfin : B.FinishSpec) (hM : 16 * (B.R : ℝ) ≤ M * p) :
     (99 / 100 : ℝ) * (N - 1) ^ M ≤ ∑ ω : Fin M → B.Ω₁, B.W ω *
-      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card := by
+      ∑ z : Fin M → Fin (N - 1), B.informMass ω z := by
   have hN1 : (0 : ℝ) < (N : ℝ) - 1 := by
     have : (1 : ℝ) < N := by exact_mod_cast hN
     linarith
@@ -618,39 +785,40 @@ theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.
   have hbt := binomial_tail π hπ0 hπ1 E p hq M B.R hR hM
   -- `R` hits make the run informative
   have hinf : ∀ (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)),
-      B.R ≤ (univ.filter fun i => E (ω i, z i)).card → B.Informative (ω, z) := by
+      B.R ≤ (univ.filter fun i => E (ω i, z i)).card → B.informMass ω z = 1 := by
     intro ω z h
     have hne := B.scan_ne_fail hfin ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) []
       (by simp) (by simp; omega) (by
         simp only [List.length_nil, zero_add]
         rw [← card_filter_univ_eq_length]; exact h)
-    unfold Informative
-    simp only
-    revert hne
-    unfold run
-    cases B.scan ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) [] <;> simp
+    unfold informMass Dist.prob
+    have hv := B.run_valid ω (fun m => ((zval z m : ZMod N)) ^ 2)
+    rw [Dist.expect_congr (ψ := fun _ => 1) (fun a ha => by
+      have := hne a ha; simp [this])]
+    exact hv.2
   -- transfer
   have hle : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
       (if B.R ≤ (univ.filter fun i => E (x i)).card then (1 : ℝ) else 0) ≤
       ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
-      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) := by
+      B.informMass (fun i => (x i).1) (fun i => (x i).2) := by
     refine sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hπ0 _)
-    split_ifs with h1 h2 <;> norm_num
-    exact h2 (hinf _ _ h1)
+    split_ifs with h1
+    · exact (hinf _ _ h1).ge
+    · exact Dist.prob_nonneg (B.run_valid _ _).1 _
   have heq : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
-      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) =
+      B.informMass (fun i => (x i).1) (fun i => (x i).2) =
       (∑ ω : Fin M → B.Ω₁, B.W ω *
-        (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card) /
+        ∑ z : Fin M → Fin (N - 1), B.informMass ω z) /
         ((N : ℝ) - 1) ^ M := by
     rw [← Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow (Fin M) (fun _ => B.Ω₁)
       (fun _ => Fin (N - 1))).symm _ _ (fun _ => rfl)]
     rw [Fintype.sum_prod_type, sum_div]
     refine sum_congr rfl fun ω _ => ?_
-    rw [card_filter, Nat.cast_sum, mul_sum, sum_div]
+    rw [mul_sum, sum_div]
     refine sum_congr rfl fun z _ => ?_
     simp only [hπ, Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, prod_div_distrib,
       prod_const, card_univ, Fintype.card_fin, W]
-    by_cases h : B.Informative (ω, z) <;> simp [h]
+    ring
   have hpow : (0 : ℝ) < ((N : ℝ) - 1) ^ M := pow_pos hN1 M
   rw [heq, le_div_iff₀ hpow] at hle
   linarith [mul_le_mul_of_nonneg_right hbt hpow.le]
@@ -658,40 +826,49 @@ theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.
 /-- A trial split comes from some trial; a `nonunit` output has `gcd(w_m, N) ≠ 1`. -/
 theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
     ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)),
-      (∀ d, B.scan ω w ms acc = .split d → ∃ m, B.trial (ω m) (w m) = .split d) ∧
-      (∀ m, B.scan ω w ms acc = .nonunit m → Nat.gcd (w m).val N ≠ 1) := by
+      (∀ d, (B.scan ω w ms acc).Supp (.split d) → ∃ m, B.trial (ω m) (w m) = .split d) ∧
+      (∀ m, (B.scan ω w ms acc).Supp (.nonunit m) → Nat.gcd (w m).val N ≠ 1) := by
   intro ms
   induction ms with
-  | nil => intro acc; simp [scan]
+  | nil => intro acc; simp [scan, Dist.supp_pure_iff]
   | cons m ms ih =>
     intro acc
     constructor
     · intro d h
       unfold scan at h
       split_ifs at h with h1
+      · simp only [Dist.supp_pure_iff] at h; cases h
       split at h
-      · rename_i d' hd; cases h; exact ⟨m, hd⟩
+      · rename_i d' hd
+        simp only [Dist.supp_pure_iff, BOut.split.injEq] at h
+        subst h; exact ⟨m, hd⟩
       · exact (ih acc).1 d h
       · dsimp only at h; split_ifs at h
-        · split at h <;> cases h
+        · obtain ⟨o, -, ho⟩ := Dist.supp_map_iff.1 h
+          cases o with
+          | none => simp [finOut] at ho
+          | some TY => obtain ⟨T, Y⟩ := TY; simp [finOut] at ho
         · exact (ih _).1 d h
     · intro m' h
       unfold scan at h
       split_ifs at h with h1
-      · cases h; exact h1
+      · simp only [Dist.supp_pure_iff, BOut.nonunit.injEq] at h; subst h; exact h1
       split at h
-      · cases h
+      · simp only [Dist.supp_pure_iff] at h; cases h
       · exact (ih acc).2 m' h
       · dsimp only at h; split_ifs at h
-        · split at h <;> cases h
+        · obtain ⟨o, -, ho⟩ := Dist.supp_map_iff.1 h
+          cases o with
+          | none => simp [finOut] at ho
+          | some TY => obtain ⟨T, Y⟩ := TY; simp [finOut] at ho
         · exact (ih _).2 m' h
 
 /-- **T6.3 step (direct splits)**: trial splits are proper (verified), and a non-unit `w_m`
 gives `1 < gcd(z_m, N) < N` since `1 ≤ z_m ≤ N − 1`. -/
 theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
     (z : Fin M → Fin (N - 1)) :
-    (∀ d, B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d → Proper N d) ∧
-    (∀ m, B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m →
+    (∀ d, (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).Supp (.split d) → Proper N d) ∧
+    (∀ m, (B.run ω (fun m => ((zval z m : ZMod N)) ^ 2)).Supp (.nonunit m) →
       Proper N (Nat.gcd (zval z m) N)) := by
   have H := B.scan_split_or_nonunit ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) []
   refine ⟨fun d h => ?_, fun m h => ?_⟩
@@ -715,114 +892,96 @@ theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
     · exact lt_of_le_of_lt (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left _ _)) hzN
 
 
-theorem outcome_split {ω : Fin M → B.Ω₁} {z : Fin M → Fin (N - 1)} {d : ℕ}
-    (h : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d) : B.outcome ω z = some d := by
-  unfold outcome; rw [h]
+theorem outcome_valid (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)) : (B.outcome ω z).Valid :=
+  Dist.valid_map _ (B.run_valid _ _)
 
-theorem outcome_nonunit {ω : Fin M → B.Ω₁} {z : Fin M → Fin (N - 1)} {m : Fin M}
-    (h : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m) :
-    B.outcome ω z = some (Nat.gcd (zval z m) N) := by
-  unfold outcome; rw [h]
+/-- **T6.3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`.
 
-theorem outcome_rel {ω : Fin M → B.Ω₁} {z : Fin M → Fin (N - 1)} {T : Finset (Fin M)} {Y : ZMod N}
-    (h : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y) :
-    B.outcome ω z = some (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N) := by
-  unfold outcome; rw [h]
-
-theorem informative_iff {x : (Fin M → B.Ω₁) × (Fin M → Fin (N - 1))} :
-    B.Informative x ↔ B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) ≠ .fail := by
-  unfold Informative
-  cases B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) <;> simp
-
-/-- **T6.3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`. -/
+Generalised (2026-11-28, randomized finisher): the bound is uniform over the finisher's answer
+(`step_dixon` holds for every `(T, Y)`), so it survives integrating over the finisher's coins. -/
 theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
     (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
     (hsp : B.SplitsProper) (hrate : B.TrialRate p) (hfin : B.FinishSpec)
     (hM : 16 * (B.R : ℝ) ≤ M * p) :
     (99 / 100 : ℝ) * (1 / 2) ≤ B.success M := by
-  -- per `ω`: informative draws are at most twice the successful ones
+  -- per `ω`: informative mass is at most twice the successful mass
   have hper : ∀ ω : Fin M → B.Ω₁,
-      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card ≤
-        2 * (univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card := by
+      ∑ z : Fin M → Fin (N - 1), B.informMass ω z ≤
+        2 * ∑ z : Fin M → Fin (N - 1),
+          (B.outcome ω z).prob fun o => ∃ d, o = some d ∧ Proper N d := by
     intro ω
-    set out : (Fin M → Fin (N - 1)) → BOut N M := fun z =>
-      B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) with hout
-    set I := univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)
-    set G := univ.filter fun z : Fin M → Fin (N - 1) => ∃ d, B.outcome ω z = some d ∧ Proper N d
-    set S := I.image out
-    have hI := card_eq_sum_card_fiberwise (f := out) (s := I) (t := S)
-      (fun z hz => mem_image_of_mem out hz)
-    have hIG := card_eq_sum_card_fiberwise (f := out) (s := I ∩ G) (t := S)
-      (fun z hz => mem_image_of_mem out (mem_inter.1 hz).1)
-    have hfib : ∀ t ∈ S, (I.filter fun z => out z = t).card ≤
-        2 * ((I ∩ G).filter fun z => out z = t).card := by
-      intro t _
-      have memG : ∀ z, (∃ d, B.outcome ω z = some d ∧ Proper N d) → z ∈ G := fun z h =>
-        mem_filter.2 ⟨mem_univ _, h⟩
-      have memI : ∀ z, out z ≠ .fail → z ∈ I := fun z h =>
-        mem_filter.2 ⟨mem_univ _, (B.informative_iff (x := (ω, z))).2 h⟩
-      cases t with
+    set D : (Fin M → Fin (N - 1)) → Dist (BOut N M) := fun z =>
+      B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) with hD
+    set S : Finset (BOut N M) :=
+      univ.biUnion fun z => ((D z).atoms.map Prod.snd).toFinset with hS
+    have hmem : ∀ z a, (D z).Supp a → a ∈ S := by
+      rintro z a ⟨w, hw⟩
+      simp only [hS, mem_biUnion, mem_univ, true_and, List.mem_toFinset, List.mem_map]
+      exact ⟨z, (w, a), hw, rfl⟩
+    have hq0 : ∀ z o, 0 ≤ (D z).prob (· = o) := fun z o =>
+      Dist.prob_nonneg (B.run_valid ω _).1 _
+    have e1 : ∀ z, B.informMass ω z =
+        ∑ o ∈ S, if o ≠ BOut.fail then (D z).prob (· = o) else 0 :=
+      fun z => by
+        convert Dist.prob_eq_sum_ite (D z) S (hmem z) (fun o => o ≠ BOut.fail)
+        rfl
+    have e2 : ∀ z, (B.outcome ω z).prob (fun o => ∃ d, o = some d ∧ Proper N d) =
+        ∑ o ∈ S, if (∃ d, toOut z o = some d ∧ Proper N d) then (D z).prob (· = o) else 0 := by
+      intro z
+      unfold outcome
+      rw [Dist.prob_map]
+      convert Dist.prob_eq_sum_ite (D z) S (hmem z) (fun o => ∃ d, toOut z o = some d ∧ Proper N d)
+    have hper' : ∀ o ∈ S, ∑ z : Fin M → Fin (N - 1),
+        (if o ≠ BOut.fail then (D z).prob (· = o) else 0) ≤
+        2 * ∑ z : Fin M → Fin (N - 1),
+          (if (∃ d, toOut z o = some d ∧ Proper N d) then (D z).prob (· = o) else 0) := by
+      intro o _
+      have hnn : 0 ≤ ∑ z : Fin M → Fin (N - 1),
+          (if (∃ d, toOut z o = some d ∧ Proper N d) then (D z).prob (· = o) else 0) :=
+        sum_nonneg fun z _ => by split_ifs; exacts [hq0 z o, le_refl _]
+      cases o with
+      | fail => simp only [ne_eq, not_true, ite_false, sum_const_zero]; linarith
       | split d =>
-        apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
-        apply card_le_card
-        intro z hz
-        rw [mem_filter] at hz ⊢
-        have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d := hz.2
-        exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨d, B.outcome_split hr,
-          (step_direct B h1 hsp ω z).1 d hr⟩⟩, hz.2⟩
+        rw [mul_sum]
+        refine sum_le_sum fun z _ => ?_
+        by_cases hs : (D z).Supp (.split d)
+        · have hp := (step_direct B h1 hsp ω z).1 d hs
+          have hg : ∃ d', toOut z (BOut.split d) = some d' ∧ Proper N d' := ⟨d, rfl, hp⟩
+          simp only [ne_eq, reduceCtorEq, not_false_eq_true, hg, ite_true]
+          linarith [hq0 z (.split d)]
+        · rw [Dist.prob_eq_zero_of_not_supp hs]; simp
       | nonunit m =>
-        apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
-        apply card_le_card
-        intro z hz
-        rw [mem_filter] at hz ⊢
-        have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m := hz.2
-        exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨_, B.outcome_nonunit hr,
-          (step_direct B h1 hsp ω z).2 m hr⟩⟩, hz.2⟩
+        rw [mul_sum]
+        refine sum_le_sum fun z _ => ?_
+        by_cases hs : (D z).Supp (.nonunit m)
+        · have hp := (step_direct B h1 hsp ω z).2 m hs
+          have hg : ∃ d', toOut z (BOut.nonunit m) = some d' ∧ Proper N d' := ⟨_, rfl, hp⟩
+          simp only [ne_eq, reduceCtorEq, not_false_eq_true, hg, ite_true]
+          linarith [hq0 z (.nonunit m)]
+        · rw [Dist.prob_eq_zero_of_not_supp hs]; simp
       | rel T Y =>
         have hd := step_dixon B hN hk hfin ω T Y
-        have e1 : (I.filter fun z => out z = .rel T Y) =
-            univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y := by
-          ext z
-          simp only [mem_filter, mem_univ, true_and]
-          constructor
-          · exact fun h => h.2
-          · intro h; exact ⟨memI z (by rw [show out z = _ from h]; simp), h⟩
-        have e2 : ((univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y)
-            |>.filter fun z => Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)) ⊆
-            ((I ∩ G).filter fun z => out z = .rel T Y) := by
-          intro z hz
-          simp only [mem_filter, mem_univ, true_and] at hz
-          rw [mem_filter]
-          refine ⟨mem_inter.2 ⟨memI z (by rw [show out z = _ from hz.1]; simp),
-            memG z ⟨_, B.outcome_rel hz.1, hz.2⟩⟩, hz.1⟩
-        rw [e1]
-        have hd' := hd
-        exact hd'.trans (Nat.mul_le_mul_left 2 (card_le_card e2))
-      | fail =>
-        have : (I.filter fun z => out z = .fail) = ∅ := by
-          ext z
-          simp only [mem_filter, notMem_empty, iff_false, not_and]
-          intro h h'
-          exact ((B.informative_iff (x := (ω, z))).1 (mem_filter.1 h).2) h'
-        rw [this, card_empty]; exact Nat.zero_le _
-    calc I.card = ∑ t ∈ S, (I.filter fun z => out z = t).card := hI
-      _ ≤ ∑ t ∈ S, 2 * ((I ∩ G).filter fun z => out z = t).card := sum_le_sum hfib
-      _ = 2 * (I ∩ G).card := by rw [← mul_sum, ← hIG]
-      _ ≤ 2 * G.card := Nat.mul_le_mul_left 2 (card_le_card inter_subset_right)
+        have hc : ∀ z : Fin M → Fin (N - 1), (∃ d, toOut z (BOut.rel T Y) = some d ∧ Proper N d) ↔
+            Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N) := by
+          intro z; simp [toOut]
+        simp_rw [hc]
+        simpa using hd
+    calc ∑ z, B.informMass ω z
+        = ∑ z, ∑ o ∈ S, if o ≠ BOut.fail then (D z).prob (· = o) else 0 :=
+          sum_congr rfl fun z _ => e1 z
+      _ = ∑ o ∈ S, ∑ z, if o ≠ BOut.fail then (D z).prob (· = o) else 0 := sum_comm
+      _ ≤ ∑ o ∈ S, 2 * ∑ z,
+          (if (∃ d, toOut z o = some d ∧ Proper N d) then (D z).prob (· = o) else 0) :=
+          sum_le_sum hper'
+      _ = 2 * ∑ z, (B.outcome ω z).prob (fun o => ∃ d, o = some d ∧ Proper N d) := by
+          rw [← mul_sum, sum_congr rfl fun z _ => e2 z, sum_comm]
   -- sum over `ω`, weighted
-  have htot : ∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card : ℝ) ≤
-      2 * ∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) := by
+  have htot : ∑ ω : Fin M → B.Ω₁, B.W ω * ∑ z : Fin M → Fin (N - 1), B.informMass ω z ≤
+      2 * ∑ ω : Fin M → B.Ω₁, B.W ω * ∑ z : Fin M → Fin (N - 1),
+        (B.outcome ω z).prob fun o => ∃ d, o = some d ∧ Proper N d := by
     rw [mul_sum]
     refine sum_le_sum fun ω _ => ?_
-    have h := hper ω
-    have h' : ((univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card : ℝ) ≤
-        2 * ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) := by exact_mod_cast h
-    have := mul_le_mul_of_nonneg_left h' (B.W_nonneg ω)
+    have := mul_le_mul_of_nonneg_left (hper ω) (B.W_nonneg ω)
     linarith
   have hc := step_count B h1 p hp hR hrate hfin hM
   have hpos : (0 : ℝ) < ((N : ℝ) - 1) ^ M := by
@@ -831,11 +990,11 @@ theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFa
     positivity
   unfold success
   have e : ∑ ω : Fin M → B.Ω₁, B.W ω *
-      (((univ.filter fun z : Fin M → Fin (N - 1) =>
-        ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) / (N - 1) ^ M) =
+      ((∑ z : Fin M → Fin (N - 1),
+        (B.outcome ω z).prob fun o => ∃ d, o = some d ∧ Proper N d) / (N - 1) ^ M) =
       (∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ)) / (N - 1) ^ M := by
+        ∑ z : Fin M → Fin (N - 1),
+          (B.outcome ω z).prob fun o => ∃ d, o = some d ∧ Proper N d) / (N - 1) ^ M := by
     rw [sum_div]; refine sum_congr rfl fun ω _ => by ring
   rw [e, le_div_iff₀ hpos]
   linarith
@@ -851,7 +1010,8 @@ theorem Dist.sum_atoms {α : Type} (d : Dist α) (f : ℝ × α → ℝ) :
 (`ofDist_marginal`). -/
 noncomputable def ofDist [NeZero N] (Rel : Type) [DecidableEq Rel]
     (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ) : Blind N where
+    (finish : List (ZMod N × Rel) → Dist (Option (Finset ℕ × ZMod N)))
+    (hfinish : ∀ L, (finish L).Valid) (R : ℕ) : Blind N where
   Rel := Rel
   Ω₁ := (w : ZMod N) → Fin (law w).atoms.length
   ρ ω₁ := ∏ w, ((law w).atoms[(ω₁ w).1]).1
@@ -864,13 +1024,15 @@ noncomputable def ofDist [NeZero N] (Rel : Type) [DecidableEq Rel]
     simpa [Dist.mass, Dist.expect] using this
   trial ω₁ w := ((law w).atoms[(ω₁ w).1]).2
   finish := finish
+  finish_valid := hfinish
   R := R
 
 theorem ofDist_marginal [NeZero N] (Rel : Type) [DecidableEq Rel]
     (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ)
+    (finish : List (ZMod N × Rel) → Dist (Option (Finset ℕ × ZMod N)))
+    (hfinish : ∀ L, (finish L).Valid) (R : ℕ)
     (w₀ : ZMod N) (φ : TrialOut Rel → ℝ) :
-    let B := ofDist Rel law hlaw finish R
+    let B := ofDist Rel law hlaw finish hfinish R
     ∑ ω₁ : B.Ω₁, B.ρ ω₁ * φ (B.trial ω₁ w₀) = (law w₀).expect φ := by
   classical
   intro B
@@ -899,14 +1061,15 @@ theorem ofDist_marginal [NeZero N] (Rel : Type) [DecidableEq Rel]
 that the trial on `t²` hits. -/
 theorem ofDist_trialRate [NeZero N] (Rel : Type) [DecidableEq Rel]
     (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ) (p : ℝ)
+    (finish : List (ZMod N × Rel) → Dist (Option (Finset ℕ × ZMod N)))
+    (hfinish : ∀ L, (finish L).Valid) (R : ℕ) (p : ℝ)
     (h : p * Fintype.card (ZMod N)ˣ ≤
       ∑ t : (ZMod N)ˣ, (law ((t ^ 2 : (ZMod N)ˣ) : ZMod N)).prob TrialOut.IsHit) :
-    (ofDist Rel law hlaw finish R).TrialRate p := by
+    (ofDist Rel law hlaw finish hfinish R).TrialRate p := by
   classical
   unfold TrialRate
   refine h.trans (le_of_eq (sum_congr rfl fun t _ => ?_))
-  have := ofDist_marginal Rel law hlaw finish R ((t ^ 2 : (ZMod N)ˣ) : ZMod N)
+  have := ofDist_marginal Rel law hlaw finish hfinish R ((t ^ 2 : (ZMod N)ˣ) : ZMod N)
     (fun o => if TrialOut.IsHit o then 1 else 0)
   exact this.symm
 
@@ -973,7 +1136,8 @@ theorem phase_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFa
         linarith
       · rw [mul_zero]
         unfold Blind.success
-        refine sum_nonneg fun ω _ => mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg (by positivity) ?_)
+        refine sum_nonneg fun ω _ => mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg
+          (sum_nonneg fun z _ => Dist.prob_nonneg ((Φ.blind σ).outcome_valid ω z).1 _) ?_)
         have : (1 : ℝ) ≤ N := by exact_mod_cast h1.le
         have : (0 : ℝ) ≤ (N : ℝ) - 1 := by linarith
         positivity
