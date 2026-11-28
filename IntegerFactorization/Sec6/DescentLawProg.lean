@@ -32,7 +32,13 @@ theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
             (algFrame C q₀ c₁ c₂ ι q rq H σ fuel) (fun o => o.fr.getAr 0)
             (((DescCtx.mk C c₁ c₂).algNodeCap (Caps.prog pp P.N) fuel ι q rq H σ).map
               encodeAlgOut) T S := by
-  sorry
+  refine (nodeEnv_ev pp K hpp).mono ?_
+  intro P _ hEnv hPe hF C hC hHyp c₁ hc₁ c₂ hc₂ q₀ hq₀ fuel ι q rq H σ hQ
+  subst hC
+  have hn := nodeStage_all pp (hEnv hPe) hF hPe fuel ⟨C, c₁, c₂, q₀, ι, q, rq, H, σ, fuel⟩
+    rfl rfl hQ
+  obtain ⟨T, S, h⟩ := Stage.toLawEx (fun f => f.getAr 0) hn
+  exact ⟨T, (S : ℝ≥0∞), h⟩
 
 /-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root
 trial loop `rootTrialS`, `rootAcceptS` with its calls of `algNodeS`) realizes

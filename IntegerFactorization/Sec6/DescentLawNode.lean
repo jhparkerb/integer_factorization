@@ -526,6 +526,51 @@ theorem NC.law_main (n : NC) (cp : Caps) (fuel : ℕ) (hn : n.fuel = fuel + 1)
   funext o
   cases o <;> rfl
 
+/-- The scalar registers of `NC.Load`. -/
+def loadScs : List ℕ := [FP.RN.side, FP.RN.q, FP.RN.rq, FP.RN.sig, FP.RN.fuel, FP.RN.N, FP.RN.g0,
+  FP.RN.g1, FP.RN.d, FP.RN.J, FP.RN.M, FP.RN.W, FP.RN.B, FP.RN.Sk, FP.RN.sh, FP.RN.pcap, FP.RN.dcap,
+  FP.RN.one, FP.RN.big, FP.RN.other]
+
+/-- The array registers of `NC.Load`. -/
+def arrs : List ℕ := [FP.RN.ctx, FP.RN.H, FP.RN.prm]
+
+theorem NC.Load_setSc {n : NC} {f : Frame} {x : ℕ} (v : ℤ) (hx : x ∉ loadScs)
+    (h : n.Load f) : n.Load (f.setSc x v) := by
+  have hx' : ∀ y ∈ loadScs, y ≠ x := fun y hy hyx => hx (hyx ▸ hy)
+  have key : ∀ y, y ∈ loadScs → (f.setSc x v).getSc y = f.getSc y := fun y hy => by
+    rw [Frame.getSc_setSc, if_neg (hx' y hy)]
+  unfold NC.Load at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
+    h21, h22, h23⟩ := h
+  exact ⟨(by rw [key _ (by simp [loadScs])]; exact h1),
+    (by rw [key _ (by simp [loadScs])]; exact h2), (by rw [key _ (by simp [loadScs])]; exact h3),
+    (by rw [key _ (by simp [loadScs])]; exact h4), (by rw [key _ (by simp [loadScs])]; exact h5),
+    (by rw [key _ (by simp [loadScs])]; exact h6), (by rw [key _ (by simp [loadScs])]; exact h7),
+    (by rw [key _ (by simp [loadScs])]; exact h8), (by rw [key _ (by simp [loadScs])]; exact h9),
+    (by rw [key _ (by simp [loadScs])]; exact h10), (by rw [key _ (by simp [loadScs])]; exact h11),
+    (by rw [key _ (by simp [loadScs])]; exact h12), (by rw [key _ (by simp [loadScs])]; exact h13),
+    (by rw [key _ (by simp [loadScs])]; exact h14), (by rw [key _ (by simp [loadScs])]; exact h15),
+    (by rw [key _ (by simp [loadScs])]; exact h16), (by rw [key _ (by simp [loadScs])]; exact h17),
+    (by rw [key _ (by simp [loadScs])]; exact h18), (by rw [key _ (by simp [loadScs])]; exact h19),
+    (by rw [key _ (by simp [loadScs])]; exact h20), (by simpa using h21), (by simpa using h22),
+    (by simpa using h23)⟩
+
+theorem NC.Load_setAr {n : NC} {f : Frame} {a : ℕ} (l : List ℤ) (ha : a ∉ arrs)
+    (h : n.Load f) : n.Load (f.setAr a l) := by
+  have ha' : ∀ y ∈ arrs, y ≠ a := fun y hy hya => ha (hya ▸ hy)
+  have key : ∀ y, y ∈ arrs → (f.setAr a l).getAr y = f.getAr y := fun y hy => by
+    rw [Frame.getAr_setAr, if_neg (ha' y hy)]
+  unfold NC.Load at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
+    h21, h22, h23⟩ := h
+  exact ⟨(by simpa using h1), (by simpa using h2), (by simpa using h3), (by simpa using h4),
+    (by simpa using h5), (by simpa using h6), (by simpa using h7), (by simpa using h8),
+    (by simpa using h9), (by simpa using h10), (by simpa using h11), (by simpa using h12),
+    (by simpa using h13), (by simpa using h14), (by simpa using h15), (by simpa using h16),
+    (by simpa using h17), (by simpa using h18), (by simpa using h19), (by simpa using h20),
+    (by rw [key _ (by simp [arrs])]; exact h21), (by rw [key _ (by simp [arrs])]; exact h22),
+    (by rw [key _ (by simp [arrs])]; exact h23)⟩
+
 /-- `setOut` of constants and registers: a `Stage` with the law `pure`. -/
 theorem stage_setOut (pp : ParamProgs) (f : Frame) (xs : List Expr)
     (hx : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) :
@@ -557,6 +602,33 @@ theorem stage_after {P : Params} (hE : NodeEnv pp P)
         (finK n (Caps.prog pp P.N) fuel)) := by
   sorry
 
+theorem evalE_btw1 (f : Frame) (x y : ℕ) :
+    evalE f (FP.btw (.const 1) (.var x) (.var y)) ≠ 0 ↔ 1 < f.getSc x ∧ f.getSc x < f.getSc y := by
+  simp only [FP.btw, FP.andE, evalE]
+  by_cases h1 : 1 < f.getSc x <;> by_cases h2 : f.getSc x < f.getSc y <;> simp [h1, h2]
+
+theorem evalE_eqv (f : Frame) (x y : ℕ) :
+    evalE f (.eq (.var x) (.var y)) ≠ 0 ↔ f.getSc x = f.getSc y := by
+  simp only [evalE]
+  by_cases h : f.getSc x = f.getSc y <;> simp [h]
+
+/-- **The body of `algNodeS` at fuel `0`.** -/
+theorem stage_core_zero {P : Params} (n : NC) (hn : n.fuel = 0) (f : Frame) (hf : n.Load f) :
+    Stage (PR pp) (algBodyS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      (n.law (Caps.prog pp P.N)) := by
+  have hfuel : f.getSc FP.RN.fuel = 0 := by rw [hf.2.2.2.2.1, hn]; rfl
+  unfold algBodyS
+  refine Stage.ite ?_
+  have hc : evalE f (.eq (.var FP.RN.fuel) (.const 0)) ≠ 0 := by simp [evalE, hfuel]
+  rw [ite_eq_left hc, NC.law_zero n _ hn]
+  have := stage_setOut pp f [.const 0] (by simp)
+  simpa [evalE] using this
+
+theorem evalE_notE (f : Frame) (x : ℕ) :
+    evalE f (FP.notE (.var x)) ≠ 0 ↔ f.getSc x = 0 := by
+  simp only [FP.notE, evalE]
+  by_cases h : f.getSc x = 0 <;> simp [h]
+
 /-- **The body of `algNodeS` at fuel `fuel + 1`.** -/
 theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
     (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
@@ -565,7 +637,61 @@ theorem stage_core_succ {P : Params} (hE : NodeEnv pp P)
     (f : Frame) (hf : n.Load f) :
     Stage (PR pp) (algBodyS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
       (n.law (Caps.prog pp P.N)) := by
-  sorry
+  subst hP
+  have hfuel : f.getSc FP.RN.fuel = ((fuel + 1 : ℕ) : ℤ) := by rw [hf.2.2.2.2.1, hn]
+  have hqf : f.getSc FP.RN.q = (n.q : ℤ) := hf.2.1
+  have hNf : f.getSc FP.RN.N = (n.C.P.N : ℤ) := hf.2.2.2.2.2.1
+  unfold algBodyS
+  refine Stage.ite ?_
+  have hc : ¬ (evalE f (.eq (.var FP.RN.fuel) (.const 0)) ≠ 0) := by
+    simp [evalE, hfuel]; omega
+  rw [ite_eq_right hc]
+  refine Stage.seq_det (lawEx_gcdCall pp f FP.RN.q FP.RN.N FP.RN.tmp) ?_
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.g (FP.ix FP.RN.tmp (.const 0)) _) ?_
+  set f₁ := f.setAr FP.RN.tmp [((Int.gcd (f.getSc FP.RN.q) (f.getSc FP.RN.N) : ℕ) : ℤ)] with hf₁
+  set f₂ := f₁.setSc FP.RN.g (evalE f₁ (FP.ix FP.RN.tmp (.const 0))) with hf₂
+  have hgcd : Int.gcd (f.getSc FP.RN.q) (f.getSc FP.RN.N) = Nat.gcd n.q n.C.P.N := by
+    rw [hqf, hNf]; exact Int.gcd_natCast_natCast _ _
+  have hg2 : f₂.getSc FP.RN.g = ((Nat.gcd n.q n.C.P.N : ℕ) : ℤ) := by
+    simp [hf₂, hf₁, evalE, hgcd]
+  have hN2 : f₂.getSc FP.RN.N = (n.C.P.N : ℤ) := by
+    have : FP.RN.N ≠ FP.RN.g := by decide
+    simp [hf₂, hf₁, this, hNf]
+  have hl2 : n.Load f₂ :=
+    NC.Load_setSc _ (by decide) (NC.Load_setAr _ (by decide) hf)
+  have hbt : evalE f₂ (FP.btw (.const 1) (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 ↔
+      1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N := by
+    rw [evalE_btw1, hg2, hN2]
+    constructor <;> rintro ⟨a, b⟩ <;> exact ⟨by exact_mod_cast a, by exact_mod_cast b⟩
+  refine Stage.ite ?_
+  by_cases h1 : 1 < Nat.gcd n.q n.C.P.N ∧ Nat.gcd n.q n.C.P.N < n.C.P.N
+  · rw [ite_eq_left (hbt.2 h1), NC.law_split n _ fuel hn h1]
+    have := stage_setOut pp f₂ [.const 1, .var FP.RN.g] (by simp)
+    simpa [evalE, hg2] using this
+  rw [ite_eq_right (fun h => h1 (hbt.1 h))]
+  refine Stage.ite ?_
+  have hb2 : evalE f₂ (.eq (.var FP.RN.g) (.var FP.RN.N)) ≠ 0 ↔ Nat.gcd n.q n.C.P.N = n.C.P.N := by
+    rw [evalE_eqv, hg2, hN2]
+    constructor <;> intro h <;> exact_mod_cast h
+  by_cases h2 : Nat.gcd n.q n.C.P.N = n.C.P.N
+  · rw [ite_eq_left (hb2.2 h2), NC.law_failN n _ fuel hn h2]
+    have := stage_setOut pp f₂ [.const 0] (by simp)
+    simpa [evalE] using this
+  rw [ite_eq_right (fun h => h2 (hb2.1 h))]
+  obtain ⟨f₃, hdet3, hl3, hg3, hok3⟩ := lawEx_nodeChecks pp hE n rfl hQ f₂ hl2
+  refine Stage.seq_det hdet3 ?_
+  refine Stage.ite ?_
+  have hg3' : 0 ≤ f₃.getSc FP.RN.g := by rw [hg3, hg2]; positivity
+  by_cases hchk : n.X.nodeChecks n.ι n.q n.rq n.H
+  · have hne : ¬ (evalE f₃ (FP.notE (.var FP.RN.ok)) ≠ 0) := fun h =>
+      (hok3.2 hchk) ((evalE_notE f₃ _).1 h)
+    rw [ite_eq_right hne, NC.law_main n _ fuel hn h1 h2 hchk]
+    exact stage_after pp hE hF hpp n rfl fuel hn hQ hchk IH f₃ hl3 hg3'
+  · have hok : evalE f₃ (FP.notE (.var FP.RN.ok)) ≠ 0 := by
+      rw [evalE_notE]; by_contra h; exact hchk (hok3.1 h)
+    rw [ite_eq_left hok, NC.law_failChk n _ fuel hn h1 h2 hchk]
+    have := stage_setOut pp f₃ [.const 0] (by simp)
+    simpa [evalE] using this
 
 /-- **The program law of `AlgNode`, by induction on the fuel** (strong form). -/
 theorem nodeStage_all {P : Params} (hE : NodeEnv pp P)
@@ -575,15 +701,21 @@ theorem nodeStage_all {P : Params} (hE : NodeEnv pp P)
   induction fuel with
   | zero =>
     intro n hn hP hQ
-    sorry
+    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP
+    have hcore := stage_core_zero pp (P := P) n hn f₁ hl
+    subst hP
+    unfold NodeStage
+    rw [procs_algNode, algNodeS_eq]
+    exact Stage.seqs_det [algBodyS (LIx pp)] (by simp) _ hdet hcore
   | succ fuel ih =>
     intro n hn hP hQ
     obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP
     have hcore := stage_core_succ pp hE hF hpp n hP fuel hn hQ
       (fun ι' q' rq' H' σ' hQ' => ih _ rfl hP hQ') f₁ hl
+    subst hP
     unfold NodeStage
     rw [procs_algNode, algNodeS_eq]
-    sorry
+    exact Stage.seqs_det [algBodyS (LIx pp)] (by simp) _ hdet hcore
 
 end Stages2
 
