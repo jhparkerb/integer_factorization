@@ -428,7 +428,98 @@ theorem stage_draw {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
       (fun f' => if f'.getSc FP.RN.got = 0 then none
         else some (f'.getSc FP.RN.a, f'.getSc FP.RN.b))
       (Dist.timeout ((Caps.prog pp P.N).box n.q n.rq) (Dist.uniform (P.latBox n.q n.rq))) := by
-  sorry
+  classical
+  subst hP
+  obtain ⟨hne, -⟩ := hE.box n.q n.rq hQ hns
+  set s : ℝ := ((FP.stdLib pp).boxProp.probFr
+    ⟨[(n.q : ℤ), (n.rq : ℤ), (n.C.P.Efun n.q : ℤ)], []⟩ {o | o ≠ []}).toReal with hs
+  have hle : (FP.stdLib pp).boxProp.probFr
+      ⟨[(n.q : ℤ), (n.rq : ℤ), (n.C.P.Efun n.q : ℤ)], []⟩ {o | o ≠ []} ≤ 1 := by
+    have : MeasureTheory.IsProbabilityMeasure coinMeasure := by
+      unfold coinMeasure; infer_instance
+    exact MeasureTheory.prob_le_one
+  have hs0 : 0 ≤ s := ENNReal.toReal_nonneg
+  have hs1 : s ≤ 1 := (ENNReal.toReal_mono ENNReal.one_ne_top hle).trans_eq ENNReal.toReal_one
+  have hbox : (Caps.prog pp n.C.P.N).box n.q n.rq = (1 - s) ^ drawPcap n := by
+    simp only [Caps.prog, drawPcap, hs]
+    rw [← hpp]
+  set U := Dist.uniform (n.C.P.latBox n.q n.rq) with hU
+  have hUv : U.Valid := Dist.valid_uniform hne
+  let cont : Option (ℤ × ℤ) × ℕ → Prop := fun v => v.1 = none ∧ 0 < v.2
+  -- the initial frame
+  have hseq : FP.drawS (LIx pp) = .seq (.assign FP.RN.got (FP.C 0)) (.seq
+      (.assign FP.RN.att (FP.C 0)) (.while (FP.andE (.eq (FP.V FP.RN.got) (FP.C 0))
+        (.lt (FP.V FP.RN.att) (FP.V FP.RN.pcap))) (FP.seqs [
+        FP.callA (LIx pp).boxProp [FP.RN.q, FP.RN.rq, FP.RN.E] FP.RN.tmp,
+        FP.when (.lt (FP.C 0) (.len FP.RN.tmp))
+          (FP.seqs [.assign FP.RN.a (FP.ix FP.RN.tmp (FP.C 0)),
+            .assign FP.RN.b (FP.ix FP.RN.tmp (FP.C 1)), .assign FP.RN.got (FP.C 1)]),
+        .assign FP.RN.att (.add (FP.V FP.RN.att) (FP.C 1))]))) := rfl
+  rw [hseq]
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.got _ f) ?_
+  set f1 := f.setSc FP.RN.got (evalE f (FP.C 0)) with hf1
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.att _ f1) ?_
+  set f2 := f1.setSc FP.RN.att (evalE f1 (FP.C 0)) with hf2
+  have hpres : Pres [FP.RN.got, FP.RN.att] [] f f2 := by
+    have h1 : Pres [FP.RN.got] [] f f1 := Pres.setSc _ _ _
+    have h2 : Pres [FP.RN.att] [] f1 f2 := Pres.setSc _ _ _
+    simpa using h1.trans h2
+  obtain ⟨hJ3, hr3, hk3⟩ := LoopInv.of_pres hf.1 hres hpres (by simp [keySc, loadScs])
+    (by simp [arrs]) (by rw [hpres.1 _ (by simp)]; exact hf.1.2.2.2.2.2.2.1)
+  have hgot2 : f2.getSc FP.RN.got = 0 := by simp [hf2, hf1, Frame.getSc_setSc, evalE]
+  have hatt2 : f2.getSc FP.RN.att = 0 := by simp [hf2, Frame.getSc_setSc, evalE]
+  have hJ2 : DrawInv n (Caps.prog pp n.C.P.N) k0 f2 :=
+    ⟨⟨hJ3, by rw [hk3]; exact hf.2⟩, hr3, fun h => absurd hgot2 h, by rw [hatt2],
+      by rw [hatt2]; positivity⟩
+  have hv2 : drawView n f2 = (none, drawPcap n) := by simp [drawView, hgot2, hatt2]
+  have hpc : ∀ f', DrawInv n (Caps.prog pp n.C.P.N) k0 f' → f'.getSc FP.RN.pcap = drawPcap n :=
+    fun f' h => by
+      obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hp, -⟩ := h.1.1.1
+      exact hp
+  have hguard : ∀ f', DrawInv n (Caps.prog pp n.C.P.N) k0 f' →
+      (evalE f' (FP.andE (.eq (FP.V FP.RN.got) (FP.C 0))
+        (.lt (FP.V FP.RN.att) (FP.V FP.RN.pcap))) ≠ 0 ↔ cont (drawView n f')) := by
+    intro f' hJ'
+    have hp := hpc f' hJ'
+    have hatt0 := hJ'.2.2.2.1
+    have hattle := hJ'.2.2.2.2
+    simp only [FP.andE, evalE, hp]
+    show _ ↔ (_ = none) ∧ 0 < drawPcap n - (f'.getSc FP.RN.att).toNat
+    by_cases h1 : f'.getSc FP.RN.got = 0 <;> by_cases h2 : f'.getSc FP.RN.att < (drawPcap n : ℤ) <;>
+      simp [drawView, h1, h2] <;> omega
+  have hμ0 : ∀ f', DrawInv n (Caps.prog pp n.C.P.N) k0 f' →
+      drawPcap n - (f'.getSc FP.RN.att).toNat = 0 →
+      evalE f' (FP.andE (.eq (FP.V FP.RN.got) (FP.C 0))
+        (.lt (FP.V FP.RN.att) (FP.V FP.RN.pcap))) = 0 := by
+    intro f' hJ' h0
+    by_contra hne'
+    have hp := hpc f' hJ'
+    have hatt0 := hJ'.2.2.2.1
+    simp only [FP.andE, evalE, hp] at hne'
+    by_cases h1 : f'.getSc FP.RN.got = 0 <;> by_cases h2 : f'.getSc FP.RN.att < (drawPcap n : ℤ) <;>
+      simp [h1, h2] at hne' <;> omega
+  have hmain := Stage.while_ind (procs := PR pp)
+    (c := FP.andE (.eq (FP.V FP.RN.got) (FP.C 0)) (.lt (FP.V FP.RN.att) (FP.V FP.RN.pcap)))
+    (body := FP.seqs [
+        FP.callA (LIx pp).boxProp [FP.RN.q, FP.RN.rq, FP.RN.E] FP.RN.tmp,
+        FP.when (.lt (FP.C 0) (.len FP.RN.tmp))
+          (FP.seqs [.assign FP.RN.a (FP.ix FP.RN.tmp (FP.C 0)),
+            .assign FP.RN.b (FP.ix FP.RN.tmp (FP.C 1)), .assign FP.RN.got (FP.C 1)]),
+        .assign FP.RN.att (.add (FP.V FP.RN.att) (FP.C 1))])
+    (J := DrawInv n (Caps.prog pp n.C.P.N) k0) (view := drawView n)
+    (fun f' => drawPcap n - (f'.getSc FP.RN.att).toNat) (drawStep (1 - s) U) cont
+    (fun v _ => Dist.valid_map _ (Dist.valid_timeout (by linarith) (by linarith) hUv))
+    hguard hμ0
+    (fun f' hJ' hc => draw_body pp hE hpp n rfl hQ hns k0 f' hJ' hc)
+    (drawPcap n) f2 hJ2 (by rw [hatt2]; simp)
+  rw [hv2] at hmain
+  refine Stage.congr (Stage.mono (Stage.map_view hmain Prod.fst) ?_) ?_ ?_
+  · exact fun f' h => ⟨h.1, h.2.1, h.2.2.1⟩
+  · rw [hbox]
+    exact Dist.valid_timeout (pow_nonneg (by linarith) _) (pow_le_one₀ (by linarith)
+      (by linarith)) hUv
+  · rw [hbox]
+    exact timeout_iter_eq (1 - s) U (drawPcap n)
 
 /-- **Tiers 3 to 8** (`pT3`): the `A_alg` checks (`pT3`, `pT4`: leaf `aalg`, modes 0 and 1, the
 `Δ′_t` factorizations by `hF`), `f_ι(a)` (`pT5`, `det_formEval`), `C_ι, C_ι′` (`pT6`), the
