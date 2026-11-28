@@ -8,6 +8,10 @@ Each statement: a program of the RAM language computes the corresponding data of
 `idealParams N` (`ParamsComp/Ideal.lean`) in `(log₂ N)^K` time and space. The proofs are
 verified-program work in the style of `Sec3/LGProg.lean` (`Sec3/RegKit.lean`): the fixed-point
 recurrences of `ParamsComp/Prim.lean` are loops over registers with bounded intermediate values.
+
+Note (2026-11): `idealParams` now uses `gd N = 64 + 2·size(size N)` fractional bits (`Lfx`,
+`LLfx`, `r30`; see `Ideal.lean`), so the statements below (phrased through `idealParams`) are
+unchanged but the programs must carry `gd N` guard bits, still `(log₂ N)^K` time and space.
 -/
 
 namespace IntegerFactorization.ParamsComp
