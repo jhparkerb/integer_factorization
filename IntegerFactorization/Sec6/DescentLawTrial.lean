@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.DescentLawNodeBase
+import IntegerFactorization.Sec6.DescentLawLeafProb
 
 /-!
 # The trial body of `AlgNode` (program-semantics work, Sec. 6)
