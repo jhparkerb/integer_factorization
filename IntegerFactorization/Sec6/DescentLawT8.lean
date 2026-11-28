@@ -101,7 +101,7 @@ theorem tuned_ten_le (P : Params) (X : ℚ) (k : ℕ) (h : 2 ^ 100 ≤ (P.tuned 
   omega
 
 /-- `wt` through the leaf: `[nu, de] := w̃_{y,u}(m)`. -/
-theorem det_wtS {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
+theorem det_wtSE {P : Params} (hE : NodeEnv pp P) (f : Frame)
     (yreg ureg facreg nu de : ℕ) (m y u : ℕ) (hm : 1 ≤ m) (hy : f.getSc yreg = y)
     (hu : f.getSc ureg = u) (hfac : f.getAr facreg = FP.facWord m) (hy100 : 2 ^ 100 ≤ y)
     (hu10 : 10 ≤ u) (hnd : nu ≠ de) :
@@ -109,7 +109,7 @@ theorem det_wtS {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
       f'.getSc nu = (wt y u (m : ℤ)).num ∧ f'.getSc de = ((wt y u (m : ℤ)).den : ℤ) ∧
       Pres [nu, de] [FP.RN.tmp] f f' := by
   obtain ⟨hev, hpr, hdec⟩ := facWord_wtShape m hm
-  obtain ⟨T0, S0, hd⟩ := hc.hE.wt y u (FP.facWord m) hy100 hu10 hev hpr (by rw [hdec]; exact hm)
+  obtain ⟨T0, S0, hd⟩ := hE.wt y u (FP.facWord m) hy100 hu10 hev hpr (by rw [hdec]; exact hm)
   rw [hdec] at hd
   have hcf : calleeFrame f [yreg, ureg] [facreg] = ⟨[(y : ℤ), (u : ℤ)], [FP.facWord m]⟩ := by
     simp [calleeFrame, hy, hu, hfac]
@@ -130,6 +130,15 @@ theorem det_wtS {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
       (Pres.setSc nu (evalE f1 (FP.ix FP.RN.tmp (FP.C 0))) f1)).trans
       (Pres.setSc de (evalE f2 (FP.ix FP.RN.tmp (FP.C 1))) f2)
     exact this.mono (by simp) (by simp)
+
+theorem det_wtS {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
+    (yreg ureg facreg nu de : ℕ) (m y u : ℕ) (hm : 1 ≤ m) (hy : f.getSc yreg = y)
+    (hu : f.getSc ureg = u) (hfac : f.getAr facreg = FP.facWord m) (hy100 : 2 ^ 100 ≤ y)
+    (hu10 : 10 ≤ u) (hnd : nu ≠ de) :
+    ∃ f', DetE (PR pp) (FP.wtS (LIx pp) yreg ureg facreg nu de) f f' ∧
+      f'.getSc nu = (wt y u (m : ℤ)).num ∧ f'.getSc de = ((wt y u (m : ℤ)).den : ℤ) ∧
+      Pres [nu, de] [FP.RN.tmp] f f' :=
+  det_wtSE hc.hE f yreg ureg facreg nu de m y u hm hy hu hfac hy100 hu10 hnd
 
 /-- The tail of `pT8`: `res := 2` on a timeout, `res := 1` on a success. -/
 theorem stage_T8_tail {n : NC} {w : ℤ × ℤ} {k0 : ℤ} {g : Frame}

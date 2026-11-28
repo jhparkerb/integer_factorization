@@ -3,6 +3,7 @@ import IntegerFactorization.Sec6.DescentLawNode
 import IntegerFactorization.Sec6.DescentLawRootAccept
 import IntegerFactorization.Sec6.DescentLawRootDraw
 import IntegerFactorization.Sec6.DescentLawRootForm
+import IntegerFactorization.Sec6.DescentLawRootLoop
 
 /-!
 # The program law of `DescentTree` (program-semantics work, Sec. 6): skeleton
@@ -254,7 +255,7 @@ theorem rt3_pre {P : Params} (hE : NodeEnv pp P)
       r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
     ∃ f', DetRun (PR pp) (FP.pR3Pre (LIx pp)) f f' ∧ TBr r (Caps.prog pp P.N) k0 w f' ∧
       f'.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
-      f'.getSc FP.RN.nalg = r.X.fs .one w ∧
+      f'.getSc FP.RN.nalg = r.X.fs .one w ∧ f'.getSc FP.RN.nalg2 = r.X.fs .two w ∧
       f'.getSc FP.RN.u1 = ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).1 : ℤ) ∧
       f'.getSc FP.RN.y1 = ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).2 : ℤ) ∧
       f'.getSc FP.RN.u2 = ((r.C.tuned0 w).1 : ℤ) ∧ f'.getSc FP.RN.y2 = ((r.C.tuned0 w).2 : ℤ) ∧
@@ -366,9 +367,10 @@ theorem rt3_pre {P : Params} (hE : NodeEnv pp P)
       [FP.RN.facs, FP.RN.facC, FP.RN.tmp] f f10 :=
     (P12.trans P210).mono (by decide) (by decide)
   refine ⟨f10, ⟨f1, d1, f2, d2, f3, d3, f4, d4, f5, d5, f6, d6, f7, d7, f8, d8, f9, d9, f10, d10,
-    rfl⟩, hf.pres P10 (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    rfl⟩, hf.pres P10 (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [P10.1 _ (by decide)]; exact hnrat
   · rw [P10.1 _ (by decide)]; exact hnalg
+  · rw [P10.1 _ (by decide)]; exact hnalg2
   · rw [P510.1 _ (by decide)]
     simp [hf5, hf4, hf3, Frame.getSc_setSc, evalE, FP.ix, FP.C, FP.RN.u1, FP.RN.y1]
   · rw [P510.1 _ (by decide)]
@@ -378,16 +380,64 @@ theorem rt3_pre {P : Params} (hE : NodeEnv pp P)
   · rw [P210.2 _ (by decide)]; simp [hf2, hf1, Frame.getAr_setAr]
   · rw [P210.2 _ (by decide)]; simp [hf2, hf1, Frame.getAr_setAr]
 
+/-- The tail of root tier 3: `res := 2` on a timeout, `res := 1` on a success. -/
+theorem stage_RT3_tail {r : RC} {k0 : ℤ} {w : ℤ × ℤ} {g : Frame} (nr : ℤ)
+    (hg : TBr r (Caps.prog pp r.C.P.N) k0 w g) (hnr : g.getSc FP.RN.nrat = nr)
+    (hacc : r.Acc (w, nr) g) :
+    Stage (PR pp) (.ite (.eq (.len FP.RN.tmp) (FP.C 0)) (.assign FP.RN.res (FP.C 2))
+      (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (.assign FP.RN.res (FP.C 1)))) g
+      (TJr r (Caps.prog pp r.C.P.N) k0) rtview (coinKG (w, nr) (g.getAr FP.RN.tmp)) := by
+  have hw' : (g.getSc FP.RN.a, g.getSc FP.RN.b) = w := Prod.ext hg.2.2.1 hg.2.2.2
+  have hacc' : r.Acc ((g.getSc FP.RN.a, g.getSc FP.RN.b), g.getSc FP.RN.nrat) g := by
+    rw [hw', hnr]; exact hacc
+  unfold coinKG
+  refine Stage.ite ?_
+  by_cases hl : (g.getAr FP.RN.tmp).length = 0
+  · have hc : evalE g (.eq (.len FP.RN.tmp) (FP.C 0)) ≠ 0 := by simp [evalE, FP.C, hl]
+    rw [ite_eq_left hc, ite_eq_left hl]
+    have hJ' : TJr r (Caps.prog pp r.C.P.N) k0 (g.setSc FP.RN.res (evalE g (FP.C 2))) :=
+      ⟨by simpa [evalE, FP.C] using RC.LoopInv.setRes2 hg.1.1, by simp [Frame.getSc_setSc, hg.1.2]⟩
+    have := Stage.det (procs := PR pp) rtview (lawEx_assign (PR pp) FP.RN.res (FP.C 2) g) hJ'
+    have ht : rtview (g.setSc FP.RN.res (evalE g (FP.C 2))) = .fail := by
+      simp [rtview, Frame.getSc_setSc, evalE, FP.C]
+    rwa [ht] at this
+  · have hc : ¬ evalE g (.eq (.len FP.RN.tmp) (FP.C 0)) ≠ 0 := by simp [evalE, FP.C, hl]
+    rw [ite_eq_right hc, ite_eq_right hl]
+    refine Stage.ite ?_
+    by_cases h1 : (g.getAr FP.RN.tmp).getD 0 0 = 1
+    · have hc1 : evalE g (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 := by
+        simp [evalE, FP.ix, FP.C]
+        simpa [List.getD_eq_getElem?_getD] using h1
+      rw [ite_eq_left hc1, ite_eq_left h1]
+      have hJ' : TJr r (Caps.prog pp r.C.P.N) k0 (g.setSc FP.RN.res (evalE g (FP.C 1))) :=
+        ⟨by simpa [evalE, FP.C] using RC.LoopInv.setRes1 hg.1.1 hacc',
+          by simp [Frame.getSc_setSc, hg.1.2]⟩
+      have := Stage.det (procs := PR pp) rtview (lawEx_assign (PR pp) FP.RN.res (FP.C 1) g) hJ'
+      have ht : rtview (g.setSc FP.RN.res (evalE g (FP.C 1))) = .accept (w, nr) := by
+        simp [rtview, Frame.getSc_setSc, evalE, FP.C, ← hw', hnr]
+      rwa [ht] at this
+    · have hc1 : ¬ evalE g (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 := by
+        simp [evalE, FP.ix, FP.C]
+        simpa [List.getD_eq_getElem?_getD] using h1
+      rw [ite_eq_right hc1, ite_eq_right h1]
+      have := Stage.det (procs := PR pp) (J := TJr r (Caps.prog pp r.C.P.N) k0) rtview
+        (lawEx_skip (PR pp) g) hg.1
+      have ht : rtview g = .skip := by simp [rtview, hg.2.1]
+      rwa [ht] at this
+
 /-- **Root tier 3, the rest** (`pR3Rest`): from the frame after `rt3_pre`: the check
 `2^100 ≤ y₁, y₂`, `wt` ×2 (leaf `wt`: `10 ≤ u₀` since `Params.tuned` returns `u₀ ≥ 10`, the
 factorization words are `facWord`s), the loop over the factorization of `n_rat` (primes in
 `(y₁/2, y₁]` with exponent `> 1` clear `ok`: `dyadicPrimes`), and the coin (`bernP_lawSpec`,
-matched to `coin`). TRUE; sorried. -/
+matched to `coin`).
+
+Hypotheses `hnalg2` and the bounds on `n′_alg` (`hrng`, last two conjuncts) added to the sorried
+statement: `res := 1` must establish `RC.Acc`, which records `n′_alg`. -/
 theorem stage_RT3rest {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
     (r : RC) (hP : r.C.P = P)
     (k0 : ℤ) (w : ℤ × ℤ) (f : Frame) (hf : TBr r (Caps.prog pp P.N) k0 w f)
     (hnrat : f.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀)
-    (hnalg : f.getSc FP.RN.nalg = r.X.fs .one w)
+    (hnalg : f.getSc FP.RN.nalg = r.X.fs .one w) (hnalg2 : f.getSc FP.RN.nalg2 = r.X.fs .two w)
     (hu1 : f.getSc FP.RN.u1 =
       ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).1 : ℤ))
     (hy1 : f.getSc FP.RN.y1 =
@@ -398,10 +448,141 @@ theorem stage_RT3rest {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.
     (hfacC : f.getAr FP.RN.facC = FP.facWord (r.X.fs .one w).toNat)
     (hrng : 1 ≤ (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
       (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .one w ∧
-      r.X.fs .one w ≤ P.sqrtHalf) :
+      r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
     Stage (PR pp) (FP.pR3Rest (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
       (DescCtx.rt3 r.X (Caps.prog pp P.N) r.q₀ w) := by
-  sorry
+  subst hP
+  classical
+  have hf0 := hf
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  have hL := hJ.1
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18⟩ := hL
+  set Rv : ℤ := (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ with hRv
+  set Av : ℤ := r.X.fs .one w with hAv
+  set tr := r.C.P.tuned (Rv : ℚ) r.C.P.J with htr
+  set ta := r.C.tuned0 w with hta
+  obtain ⟨hR1, hR2, hA1, hA2, hB1, hB2⟩ := hrng
+  have hRnat : (Rv.toNat : ℤ) = Rv := Int.toNat_of_nonneg (by omega)
+  have hAnat : (Av.toNat : ℤ) = Av := Int.toNat_of_nonneg (by omega)
+  have hcond : evalE f (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+      (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0 ↔ 2 ^ 100 ≤ tr.2 ∧ 2 ^ 100 ≤ ta.2 := by
+    have h100 : ∀ a : ℕ, (2 : ℤ) ^ 100 ≤ (a : ℤ) ↔ 2 ^ 100 ≤ a := fun a => by
+      exact_mod_cast Iff.rfl
+    rw [evalE_andE, evalE_le, evalE_le]
+    simp only [evalE, FP.V, l16, hy1, hy2, h100]
+  refine Stage.ite ?_
+  unfold DescCtx.rt3
+  dsimp only
+  change Stage (PR pp) _ f _ _ (if tr.2 < 2 ^ 100 ∨ ta.2 < 2 ^ 100 then
+      Dist.pure TrialStep.skip else
+      if ¬ (0 < wt tr.2 tr.1 Rv ∧ ∀ q ∈ dyadicPrimes tr.2, Rv.toNat.factorization q ≤ 1) then
+        Dist.pure TrialStep.skip else
+      Dist.bindCap ((Caps.prog pp r.C.P.N).bern (wt ta.2 ta.1 Av).den)
+        (coin (wt ta.2 ta.1 Av : ℝ)) (Dist.pure TrialStep.fail)
+        fun b => Dist.pure (if b then TrialStep.accept (w, Rv) else TrialStep.skip))
+  have hskip : ∀ g : Frame, TBr r (Caps.prog pp r.C.P.N) k0 w g →
+      Stage (PR pp) .skip g (TJr r (Caps.prog pp r.C.P.N) k0) rtview (Dist.pure .skip) :=
+    fun g hg => by
+      have := Stage.det (procs := PR pp) (J := TJr r (Caps.prog pp r.C.P.N) k0) rtview
+        (lawEx_skip (PR pp) g) hg.1
+      have ht : rtview g = .skip := by simp [rtview, hg.2.1]
+      rwa [ht] at this
+  by_cases hb : tr.2 < 2 ^ 100 ∨ ta.2 < 2 ^ 100
+  · have hn : ¬ (evalE f (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+        (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0) := by
+      rw [hcond]; omega
+    rw [ite_eq_right hn, ite_eq_left hb]
+    exact hskip f hf0
+  · have hp : evalE f (FP.andE (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y1))
+        (FP.le (FP.V FP.RN.big) (FP.V FP.RN.y2))) ≠ 0 := by
+      rw [hcond]; omega
+    rw [ite_eq_left hp, ite_eq_right hb]
+    rw [not_or, not_lt, not_lt] at hb
+    -- the first `wt` call, `ok := 0 < num₁`, the dyadic-prime loop
+    obtain ⟨g1, d1, hn1, hd1, p1⟩ := det_wtSE hE f FP.RN.y1 FP.RN.u1 FP.RN.facs FP.RN.num1
+      FP.RN.den1 Rv.toNat tr.2 tr.1 (by omega) hy1 hu1 hfacs hb.1 (tuned_ten_le _ _ _ hb.1)
+      (by decide)
+    rw [hRnat] at hn1 hd1
+    have hT1 : TBr r (Caps.prog pp r.C.P.N) k0 w g1 := hf0.pres p1 (by decide) (by decide)
+    have d2 := DetE.assign (procs := PR pp) FP.RN.ok (.lt (FP.C 0) (FP.V FP.RN.num1)) g1
+    set g2 := g1.setSc FP.RN.ok (evalE g1 (.lt (FP.C 0) (FP.V FP.RN.num1))) with hg2
+    have hT2 : TBr r (Caps.prog pp r.C.P.N) k0 w g2 :=
+      hT1.pres (Pres.setSc _ _ _) (by decide) (by decide)
+    have hok2 : g2.getSc FP.RN.ok ≠ 0 ↔ 0 < wt tr.2 tr.1 Rv := by
+      simp only [hg2, Frame.getSc_setSc, ite_true, evalE, FP.C, FP.V, hn1]
+      rw [← Rat.num_pos]
+      by_cases h : 0 < (wt tr.2 tr.1 Rv).num <;> simp [h]
+    have pf2 : Pres [FP.RN.num1, FP.RN.den1, FP.RN.ok] [FP.RN.tmp] f g2 :=
+      (p1.trans (Pres.setSc (f := g1) FP.RN.ok _)).mono (by decide) (by decide)
+    obtain ⟨g3, d3, hok3, -, p3⟩ := det_okLoop (pp := pp) g2 Rv.toNat tr.2 (by omega)
+      (by rw [pf2.2 _ (by decide)]; exact hfacs) (by rw [pf2.1 _ (by decide)]; exact hy1)
+    have hT3 : TBr r (Caps.prog pp r.C.P.N) k0 w g3 := hT2.pres p3 (by decide) (by decide)
+    have pf3 : Pres [FP.RN.num1, FP.RN.den1, FP.RN.ok, FP.RN.i, FP.RN.p, FP.RN.ex] [FP.RN.tmp]
+        f g3 := (pf2.trans p3).mono (by decide) (by decide)
+    show Stage (PR pp) (.seq (FP.wtS (LIx pp) FP.RN.y1 FP.RN.u1 FP.RN.facs FP.RN.num1 FP.RN.den1)
+      (.seq (.assign FP.RN.ok (.lt (FP.C 0) (FP.V FP.RN.num1)))
+      (.seq FP.okLoopS (FP.when (FP.V FP.RN.ok) (FP.seqs [
+        FP.wtS (LIx pp) FP.RN.y2 FP.RN.u2 FP.RN.facC FP.RN.num FP.RN.den,
+        FP.callA FP.Idx.bern [FP.RN.num, FP.RN.den, FP.RN.dcap] FP.RN.tmp,
+        .ite (.eq (.len FP.RN.tmp) (FP.C 0)) (.assign FP.RN.res (FP.C 2))
+          (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (.assign FP.RN.res (FP.C 1)))]))))) f
+      _ _ _
+    refine Stage.seq_det d1 (Stage.seq_det d2 (Stage.seq_det d3 ?_))
+    refine Stage.ite ?_
+    have hev3 : evalE g3 (FP.V FP.RN.ok) = g3.getSc FP.RN.ok := rfl
+    by_cases hok : 0 < wt tr.2 tr.1 Rv ∧ ∀ q ∈ dyadicPrimes tr.2, Rv.toNat.factorization q ≤ 1
+    · have hc : evalE g3 (FP.V FP.RN.ok) ≠ 0 := by
+        rw [hev3, hok3, hok2]; exact hok
+      rw [ite_eq_left hc, ite_eq_right (not_not.2 hok)]
+      -- the second `wt` call and the coin
+      obtain ⟨g4, d4, hn4, hd4, p4⟩ := det_wtSE hE g3 FP.RN.y2 FP.RN.u2 FP.RN.facC FP.RN.num
+        FP.RN.den Av.toNat ta.2 ta.1 (by omega) (by rw [pf3.1 _ (by decide)]; exact hy2)
+        (by rw [pf3.1 _ (by decide)]; exact hu2) (by rw [pf3.2 _ (by decide)]; exact hfacC)
+        hb.2 (tuned_ten_le _ _ _ hb.2) (by decide)
+      rw [hAnat] at hn4 hd4
+      have hT4 : TBr r (Caps.prog pp r.C.P.N) k0 w g4 := hT3.pres p4 (by decide) (by decide)
+      have pf4 : Pres [FP.RN.num1, FP.RN.den1, FP.RN.ok, FP.RN.i, FP.RN.p, FP.RN.ex,
+          FP.RN.num, FP.RN.den] [FP.RN.tmp] f g4 := (pf3.trans p4).mono (by decide) (by decide)
+      have hden : 1 ≤ g4.getSc FP.RN.den := by
+        rw [hd4]; exact_mod_cast Rat.den_pos _
+      have hdcap : g4.getSc FP.RN.dcap = ((⌈10 * ((r.C.P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℤ) := by
+        rw [pf4.1 _ (by decide)]; exact l14
+      have hcapv : (g4.getSc FP.RN.dcap).toNat = ⌈10 * ((r.C.P.L1h : ℝ) + 1) ^ 2⌉₊ := by
+        rw [hdcap]; simp
+      have hcall := lawEx_bernCall (pp := pp) g4 FP.RN.num FP.RN.den FP.RN.dcap FP.RN.tmp hden
+        (by rw [hdcap]; exact Int.natCast_nonneg _)
+      rw [hn4, hd4, hcapv] at hcall
+      let J1 : Frame → Prop := fun g => TBr r (Caps.prog pp r.C.P.N) k0 w g ∧
+        g.getSc FP.RN.nrat = Rv ∧ g.getSc FP.RN.nalg = Av ∧ g.getSc FP.RN.nalg2 = r.X.fs .two w ∧
+        g.getAr FP.RN.facC = FP.facWord Av.toNat
+      have hJ4 : ∀ l, J1 (g4.setAr FP.RN.tmp l) := fun l => by
+        refine ⟨hT4.pres (Pres.setAr FP.RN.tmp l g4) (by decide) (by decide), ?_, ?_, ?_, ?_⟩
+        · simp only [Frame.getSc_setAr]; rw [pf4.1 _ (by decide)]; exact hnrat
+        · simp only [Frame.getSc_setAr]; rw [pf4.1 _ (by decide)]; exact hnalg
+        · simp only [Frame.getSc_setAr]; rw [pf4.1 _ (by decide)]; exact hnalg2
+        · simp only [Frame.getAr_setAr]; rw [if_neg (by decide), p4.2 _ (by decide),
+            pf3.2 _ (by decide)]; exact hfacC
+      have hS1 : Stage (PR pp) (FP.callA FP.Idx.bern [FP.RN.num, FP.RN.den, FP.RN.dcap]
+          FP.RN.tmp) g4 J1 (fun g => g.getAr FP.RN.tmp)
+          (bernOut (wt ta.2 ta.1 Av).num ((wt ta.2 ta.1 Av).den : ℤ)
+            ⌈10 * ((r.C.P.L1h : ℝ) + 1) ^ 2⌉₊) := by
+        refine ⟨_, hcall, Dist.all_map fun l => hJ4 l, ?_, ?_⟩
+        · exact valid_bernOut _ _ (by exact_mod_cast Rat.den_pos _) _
+        · intro φ
+          simp [Dist.expect_map, Function.comp_def]
+      have hfin := Stage.seq (procs := PR pp) (J₂ := TJr r (Caps.prog pp r.C.P.N) k0)
+        (view₂ := rtview) (K := coinKG (w, Rv)) (fun _ => Dist.valid_pure _) hS1
+        (fun g hg => stage_RT3_tail pp Rv hg.1 hg.2.1
+          ⟨hg.1.1.1.1, hg.1.2.2.1, hg.1.2.2.2, hg.2.1, hg.2.2.1, hg.2.2.2.1, hA1, hB1, hB2,
+            hg.2.2.2.2⟩)
+      have hbb := bern_bindG pp r.C.P.N (wt ta.2 ta.1 Av) (w, Rv)
+      rw [← hpp] at hbb
+      rw [hbb] at hfin
+      exact Stage.seq_det d4 hfin
+    · have hc : ¬ evalE g3 (FP.V FP.RN.ok) ≠ 0 := by
+        rw [hev3, hok3, hok2]; exact hok
+      rw [ite_eq_right hc, ite_eq_left hok]
+      exact hskip g3 hT3
 
 /-- **Root tier 3** (`pR3`): from the frame after the range checks (`n_rat`, `n_alg`,
 `n′_alg` in `[1, ⌊½√N⌋]`, registers `nrat`, `nalg`, `nalg2`, `X = a g₁ - b g₀`):
@@ -423,10 +604,10 @@ theorem stage_RT3 {P : Params} (hE : NodeEnv pp P)
       r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
     Stage (PR pp) (FP.pR3 (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
       (DescCtx.rt3 r.X (Caps.prog pp P.N) r.q₀ w) := by
-  obtain ⟨f', hdet, hT, hn1, hn2, hu1, hy1, hu2, hy2, hfs, hfc⟩ :=
+  obtain ⟨f', hdet, hT, hn1, hn2, hn3, hu1, hy1, hu2, hy2, hfs, hfc⟩ :=
     rt3_pre pp hE hF hpp r hP hQ hns k0 w hw hg1 f hf hX hnrat hnalg hnalg2 hrng
-  have hrest := stage_RT3rest pp hE hpp r hP k0 w f' hT hn1 hn2 hu1 hy1 hu2 hy2 hfs hfc
-    ⟨hrng.1, hrng.2.1, hrng.2.2.1, hrng.2.2.2.1⟩
+  have hrest := stage_RT3rest pp hE hpp r hP k0 w f' hT hn1 hn2 hn3 hu1 hy1 hu2 hy2 hfs hfc
+    hrng
   exact Stage.seqs_det (procs := PR pp) [FP.pR3Rest (LIx pp)] (by simp) _ hdet hrest
 
 /-- **Root tier 2** (`pR2`): `n_rat = X / q₀`, `n_alg = f₁(a, b)`, `n′_alg = f₂(a, b)` (leaf

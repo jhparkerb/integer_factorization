@@ -209,4 +209,24 @@ theorem det_okLoop (f : Frame) (m y : ℕ) (hm : 1 ≤ m) (hfac : f.getAr FP.RN.
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
     exact hI.2.1 x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2
 
+
+/-- The continuation of the coin: `fail` on a timeout, `accept x` on `[1]`, else `skip`. -/
+def coinKG {α : Type} (x : α) (l : List ℤ) : Dist (TrialStep α) :=
+  Dist.pure (if l.length = 0 then TrialStep.fail
+    else if l.getD 0 0 = 1 then TrialStep.accept x else TrialStep.skip)
+
+/-- The capped coin of `bern` on `(q.num, q.den)` followed by `coinKG` is the model's
+`Dist.bindCap (cp.bern q.den) (coin q)` (`rt3`, the last tier of the root trial). -/
+theorem bern_bindG {α : Type} (pp : ParamProgs) (N : ℕ) (q : ℚ) (x : α) :
+    (bernOut q.num (q.den : ℤ) ⌈10 * (((pp.toParams N).L1h : ℝ) + 1) ^ 2⌉₊).bind (coinKG x) =
+    Dist.bindCap ((Caps.prog pp N).bern q.den) (coin (q : ℝ)) (Dist.pure .fail)
+      fun b => Dist.pure (if b then TrialStep.accept x else TrialStep.skip) := by
+  unfold bernOut Dist.bindCap
+  rw [Dist.bind_map_eq]
+  congr 1
+  · congr 1
+    rw [Rat.cast_def q]; simp
+  · funext o
+    cases o <;> simp [coinKG]
+
 end IntegerFactorization
