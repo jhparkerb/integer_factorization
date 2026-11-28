@@ -622,9 +622,128 @@ theorem idealParams_spec (N : ℕ) (hN : Nalg < N) : (idealParams N).Spec := by
   · intro q h1 _ κ hκ
     exact TtryFx_win (idealParams N) (r30_nonneg _) hPge q (by omega) κ hκ
 
+theorem icbrt_spec (n : ℕ) : icbrt n ^ 3 ≤ n ∧ n < (icbrt n + 1) ^ 3 := by
+  constructor
+  · exact Nat.findGreatest_spec (P := fun r => r ^ 3 ≤ n) (Nat.zero_le n) (by simp)
+  · by_contra h
+    push Not at h
+    have h1 : icbrt n + 1 ≤ n :=
+      le_trans (Nat.le_self_pow (by norm_num) _) h
+    have : icbrt n + 1 ≤ icbrt n := Nat.le_findGreatest (P := fun r => r ^ 3 ≤ n) h1 h
+    omega
+
+theorem log_le_lin {L : ℝ} (hL : 6931 ≤ L) : log L + 1 ≤ L / 200 := by
+  have h := Real.log_le_sub_one_of_pos (show 0 < L / 1000 by positivity)
+  rw [Real.log_div (by positivity) (by norm_num)] at h
+  have h1000 : log 1000 ≤ 7 := by
+    rw [Real.log_le_iff_le_exp (by norm_num)]
+    have h1 := Real.exp_one_gt_d9
+    have : (exp 1) ^ 7 = exp 7 := by rw [← Real.exp_nat_mul]; norm_num
+    have h2 : (2.7 : ℝ) ^ 7 < (exp 1) ^ 7 := pow_lt_pow_left₀ (by linarith) (by norm_num)
+      (by norm_num)
+    norm_num at h2 ⊢
+    linarith
+  linarith
+
+set_option maxRecDepth 20000 in
+/-- `18 Λ̂_{1/3} ≤ ln N − 1`. -/
+theorem Lam13h_le {N : ℕ} (hN : Nalg < N) :
+    18 * (((idealParams N).Λ13h : ℚ) : ℝ) ≤ log N - 1 := by
+  have hL := logN_ge hN
+  have hX := Lfx_err hN
+  have hXlow := Lfx_low hN
+  have hY := LLfx_err hN
+  clear hN
+  have hη : (2 : ℝ)⁻¹ ^ 64 < 1 / 2 ^ 60 := by norm_num
+  have hXup : (Lfx N : ℝ) / 2 ^ 64 ≤ log N + 1 := by
+    have := (abs_le.1 hX).2
+    have h2 : (0 : ℝ) < 1 / 2 ^ 60 := by positivity
+    have h3 : (1 : ℝ) / 2 ^ 60 ≤ 1 := by norm_num
+    linarith
+  have hYup : (LLfx N : ℝ) / 2 ^ 64 ≤ log N / 200 := by
+    have := (abs_le.1 hY).2
+    have h2 : (2 : ℝ) * (1 / 2 ^ 60) ≤ 1 := by norm_num
+    have h3 := log_le_lin hL
+    have h4 : log (log (N : ℝ)) ≤ log N / 200 - 1 := by linarith
+    nlinarith
+  set X : ℕ := Lfx N with hXdef
+  set Y : ℕ := LLfx N with hYdef
+  set M : ℕ := icbrt (X * Y ^ 2) with hM
+  have hM3 : (M : ℝ) ^ 3 ≤ (X : ℝ) * (Y : ℝ) ^ 2 := by
+    have := (icbrt_spec (X * Y ^ 2)).1
+    rw [← hM] at this
+    exact_mod_cast this
+  have hΛ : (((idealParams N).Λ13h : ℚ) : ℝ) ≤ (M : ℝ) / 2 ^ 64 := by
+    show ((r30 (icbrt (X * Y ^ 2)) : ℚ) : ℝ) ≤ _
+    rw [← hM]
+    have h1 : ((M / 2 ^ 34 : ℕ) : ℝ) ≤ (M : ℝ) / 2 ^ 34 := by
+      calc ((M / 2 ^ 34 : ℕ) : ℝ) ≤ (M : ℝ) / ((2 ^ 34 : ℕ) : ℝ) := Nat.cast_div_le
+        _ = (M : ℝ) / 2 ^ 34 := by norm_num
+    have e : ((r30 M : ℚ) : ℝ) = ((M / 2 ^ 34 : ℕ) : ℝ) / 2 ^ 30 := by
+      unfold r30; push_cast; ring
+    rw [e]
+    have : (M : ℝ) / 2 ^ 64 = ((M : ℝ) / 2 ^ 34) / 2 ^ 30 := by ring
+    rw [this]
+    exact div_le_div_of_nonneg_right h1 (by positivity)
+  set x : ℝ := (X : ℝ) / 2 ^ 64 with hx
+  set y : ℝ := (Y : ℝ) / 2 ^ 64 with hy
+  set m : ℝ := (M : ℝ) / 2 ^ 64 with hm
+  have hm3 : m ^ 3 ≤ x * y ^ 2 := by
+    have : m ^ 3 = (M : ℝ) ^ 3 / 2 ^ 192 := by rw [hm]; ring
+    have h2 : x * y ^ 2 = (X : ℝ) * (Y : ℝ) ^ 2 / 2 ^ 192 := by rw [hx, hy]; ring
+    rw [this, h2]
+    exact div_le_div_of_nonneg_right hM3 (by positivity)
+  set L : ℝ := log N with hLdef
+  have hy0 : 0 ≤ y := by rw [hy]; positivity
+  have hx0 : 0 ≤ x := by rw [hx]; positivity
+  have hm0 : 0 ≤ m := by rw [hm]; positivity
+  have hxy : x * y ^ 2 ≤ (L + 1) * (L / 200) ^ 2 := by
+    apply mul_le_mul hXup (pow_le_pow_left₀ hy0 hYup 2) (by positivity) (by linarith)
+  have hcube : ((L - 1) / 18) ^ 3 ≥ (L + 1) * (L / 200) ^ 2 := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hL) (sub_nonneg.2 hL),
+      mul_nonneg (mul_nonneg (sub_nonneg.2 hL) (sub_nonneg.2 hL)) (sub_nonneg.2 hL)]
+  have hmle : m ≤ (L - 1) / 18 := by
+    refine le_of_pow_le_pow_left₀ (n := 3) (by norm_num) (by linarith) ?_
+    linarith
+  have : 18 * (((idealParams N).Λ13h : ℚ) : ℝ) ≤ 18 * m := by linarith
+  linarith
+
+set_option maxRecDepth 20000 in
 /-- `B ≤ N`: `exp(18 Λ̂_{1/3})` is far below `N` (`Λ_{1/3} ≤ 0.012 ln N` for `ln N ≥ 6931`).
 Needed so that `ℓ_B = ln̂(max 2 B)` lies in the domain of the `ln̂` program. -/
 theorem idealParams_B_le (N : ℕ) (hN : Nalg < N) : (idealParams N).B ≤ N := by
-  sorry
+  have hL := logN_ge hN
+  have hw := (idealParams_spec N hN).B_win
+  have hΛ := Lam13h_le hN
+  have hNpos : (0 : ℝ) < N := by
+    have : 0 < N := lt_trans Nalg_pos hN
+    exact_mod_cast this
+  have hN2 : (100 : ℝ) < N := by
+    have h1 : (100 : ℝ) < exp 6931 := by
+      have := Real.add_one_le_exp (6931 : ℝ)
+      linarith
+    have h2 : exp 6931 ≤ N := by
+      rw [← Real.exp_log hNpos]; exact Real.exp_le_exp.2 hL
+    linarith
+  have hexp : exp (18 * (((idealParams N).Λ13h : ℚ) : ℝ)) ≤ N / exp 1 := by
+    rw [le_div_iff₀ (Real.exp_pos 1), ← Real.exp_add]
+    calc _ ≤ exp (log N) := Real.exp_le_exp.2 (by linarith)
+      _ = N := Real.exp_log hNpos
+  have he : (2.7 : ℝ) < exp 1 := by have := Real.exp_one_gt_d9; linarith
+  have hB := (Set.mem_Icc.1 hw).2
+  have hη : (2 : ℝ)⁻¹ ^ (idealParams N).Plog ≤ 1 :=
+    pow_le_one₀ (by norm_num) (by norm_num)
+  have hpe := Real.exp_pos (18 * (((idealParams N).Λ13h : ℚ) : ℝ))
+  have hEq : exp (18 * (((idealParams N).Λ13h : ℚ) : ℝ)) * exp 1 ≤ N := by
+    rwa [le_div_iff₀ (Real.exp_pos 1)] at hexp
+  have : ((idealParams N).B : ℝ) ≤ N := by
+    push_cast at hB
+    have h1 : (1 + (2 : ℝ)⁻¹ ^ (idealParams N).Plog) * exp (18 * (((idealParams N).Λ13h : ℚ) : ℝ))
+        ≤ 2 * exp (18 * (((idealParams N).Λ13h : ℚ) : ℝ)) :=
+      mul_le_mul_of_nonneg_right (by linarith) hpe.le
+    generalize exp (18 * (((idealParams N).Λ13h : ℚ) : ℝ)) = E at *
+    generalize exp 1 = e at *
+    nlinarith [mul_nonneg (sub_nonneg.2 he.le) hpe.le]
+  exact_mod_cast this
 
 end IntegerFactorization.ParamsComp
