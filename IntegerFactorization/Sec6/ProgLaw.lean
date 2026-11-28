@@ -4,6 +4,7 @@ import IntegerFactorization.Sec6.DescentTrace
 import IntegerFactorization.Model.ProbHoare
 import IntegerFactorization.Model.Linking
 import IntegerFactorization.Sec6.DescentLawProg
+import IntegerFactorization.Sec6.ProgLawFactor
 
 /-!
 # Program-law restatements for §6 (owner decisions, 2026-11-27)
@@ -194,6 +195,19 @@ theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   exact ⟨_, T, S, hLaw, Prob.close_mono (Prob.close_map hcl encodeDOut) hle⟩
 
 open Model in
+/-- **`Factor` program law.** On every `N ≥ 2`, `Factor(N)` halts on every coin sequence and
+every output encodes the factorization of `N` (zero error); `step_6_1` in law form. By strong
+induction on `N` (Sec6/ProgLawFactor.lean: `factorP_of_singleSplit`, `singleSplitP_lawSpec_of`). -/
+theorem factorP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    ∀ N : ℕ, 2 ≤ N →
+      ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧
+        LawSpec (factorProgram pp).factorP.procs
+          ((factorProgram pp).factorP.procs.getD (factorProgram pp).factorP.main .skip)
+          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
+        d.All fun o => encodeOut o = encodeFactorization N :=
+  factorP_lawSpec_aux pp K hpp
+
+open Model in
 /-- **Outer-phase program law, tied to `Phase.outerPhase`.** For large `N` as in `step_6_3`, there
 is a sampler law `palg` satisfying Lemma 4.2(2) (`PolyCtx.SamplerLaw`) such that one program phase
 from `⟨[N], []⟩` realizes a law `d` on its output word with
@@ -214,7 +228,10 @@ theorem phaseP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
         (d.All fun o => o = [] ∨ ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g) ∧
         (outerPhase (pp.toParams N) palg hpalg).success - 0.02 ≤
           d.prob fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g := by
-  sorry
+  obtain ⟨N₁, h⟩ := phaseP_lawSpec_of pp K hpp
+  refine ⟨N₁, fun N hN hodd hnp hnpp hB => ?_⟩
+  intro inst
+  exact h N hN hodd hnp hnpp hB (fun m hm _ => factorP_lawSpec pp K hpp m hm)
 
 open Model in
 /-- **`SingleSplit` program law.** On every odd composite `N > N_alg`, `SingleSplit(N)` halts on
@@ -227,18 +244,7 @@ theorem singleSplitP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
           ((factorProgram pp).singleSplitP.procs.getD (factorProgram pp).singleSplitP.main .skip)
           ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
         d.All fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g := by
-  sorry
-
-open Model in
-/-- **`Factor` program law.** On every `N ≥ 2`, `Factor(N)` halts on every coin sequence and
-every output encodes the factorization of `N` (zero error); `step_6_1` in law form. -/
-theorem factorP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    ∀ N : ℕ, 2 ≤ N →
-      ∃ (d : Dist (List ℤ)) (T S : ℝ≥0∞), S < ⊤ ∧
-        LawSpec (factorProgram pp).factorP.procs
-          ((factorProgram pp).factorP.procs.getD (factorProgram pp).factorP.main .skip)
-          ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
-        d.All fun o => encodeOut o = encodeFactorization N := by
-  sorry
+  intro N hN hodd hnp
+  exact singleSplitP_lawSpec_of pp K hpp N hN hodd hnp fun m hm _ => factorP_lawSpec pp K hpp m hm
 
 end IntegerFactorization
