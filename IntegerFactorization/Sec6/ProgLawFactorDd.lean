@@ -146,6 +146,73 @@ theorem dd_ss (N m k : ℕ) (Wr On : List ℕ) (hodd : Odd m) (hnp : ¬ m.Prime)
         exact hch ⟨by omega, hlt, Int.emod_eq_zero_of_dvd hd⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [h0, h1, h2, hn2, hk2, hlo, hstep]
 
+/-- `m > N_alg`: `params`, trial division up to `min(B, m − 2)`, then `SingleSplit`. -/
+theorem dd_large (K : ℝ) (hpp : pp.Good K) (N m k : ℕ) (Wr On : List ℕ) (hodd : Odd m)
+    (hnp : ¬ m.Prime) (hm2 : 2 ≤ m) (hmN : Nalg < m) (hSS : SingleSplitAt pp m)
+    (g : Frame) (hg : DdPre N m k Wr On g) (hdd : g.getSc 5 = 0) :
+    LawP (factorProgram pp).prog.procs
+      (FP.seqs [FP.callA (FP.entries pp (FP.stdLib pp)).params [FP.RF.n2] FP.RF.prm,
+        .assign FP.RF.B (FP.ix FP.RF.prm (FP.C FP.PW.B)),
+        .assign FP.RF.hi (.sub (FP.V FP.RF.n2) (FP.C 2)),
+        FP.when (.lt (FP.V FP.RF.B) (FP.V FP.RF.hi)) (.assign FP.RF.hi (FP.V FP.RF.B)),
+        FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+        FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+          (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+        FP.when (.eq (FP.V FP.RF.dd) (FP.C 0)) (FP.seqs [
+          FP.callA FP.Idx.singleSplit [FP.RF.n2] FP.RF.tmp,
+          FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+            (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+          FP.when (FP.notE (FP.andE (FP.btw (FP.C 1) (FP.V FP.RF.dd) (FP.V FP.RF.n2))
+              (.eq (.mod (FP.V FP.RF.n2) (FP.V FP.RF.dd)) (FP.C 0))))
+            (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+              FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+              .assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))])])]) g
+      (DdPost N m k Wr On) := by
+  classical
+  have hg0 := hg
+  obtain ⟨h0, h1, h2, hn2, hk2, hlo, hstep⟩ := hg
+  obtain ⟨hh, hspec⟩ := Classical.choose_spec (params_spec pp)
+  obtain ⟨K', hK'⟩ := hspec K hpp
+  have hcf : calleeFrame g [FP.RF.n2] [] = ⟨[(m : ℤ)], []⟩ := by
+    simp only [calleeFrame, List.map_cons, List.map_nil, FP.RF.n2, hn2]
+  simp only [FP.seqs]
+  refine lawP_seq (lawP_of_pure (P := fun a => a = _)
+    (lawEx_leafDet pp 1 (by simp [FP.FactorLib.progs]) (args := [FP.RF.n2]) (arrArgs := [])
+      (o := FP.RF.prm) (out := FP.paramWord (pp.toParams m)) (T0 := Real.logb 2 m ^ K')
+      (S0 := Real.logb 2 m ^ K') (by rw [hcf]; exact hK' m hmN)) rfl) ?_
+  rintro _ rfl
+  refine lawP_assign_seq ?_
+  obtain ⟨Bv, hBv⟩ : ∃ Bv : ℤ, evalE (g.setAr FP.RF.prm (FP.paramWord (pp.toParams m)))
+      (FP.ix FP.RF.prm (FP.C FP.PW.B)) = Bv := ⟨_, rfl⟩
+  rw [hBv]
+  refine lawP_assign_seq ?_
+  refine lawP_seq (P1 := fun b => DdPre N m k Wr On b ∧ b.getSc 5 = 0) ?_ ?_
+  · unfold FP.when
+    by_cases hB : Bv < (m : ℤ) - 2
+    · refine lawP_when_pos (by simp [evalE, hn2, hB]) (lawP_assign ?_)
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> simp [h0, h1, h2, hn2, hk2, hlo, hstep, hdd]
+    · refine lawP_when_neg (by simp [evalE, hn2, hB]) ?_
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> simp [h0, h1, h2, hn2, hk2, hlo, hstep, hdd]
+  · rintro G ⟨hG, hG5⟩
+    have hG' := hG
+    obtain ⟨g0, g1, g2, gn2, gk2, glo, gstep⟩ := hG
+    refine lawP_seq (lawP_of_pure (P := fun a => a = _)
+      (lawEx_trialDivP pp G FP.RF.n2 FP.RF.lo FP.RF.hi FP.RF.step FP.RF.tmp
+        (by simp [gstep])) rfl) ?_
+    rintro _ rfl
+    rcases (td_proper m hodd hnp hm2 (G.getSc 7)).1 with hnil | ⟨t, ht, hP⟩
+    · refine lawP_seq (ddTmp_nil (by simp [gn2, glo, gstep, hnil])) ?_
+      rintro _ rfl
+      unfold FP.when
+      refine lawP_when_pos (by simp [evalE, hG5]) ?_
+      refine dd_ss pp N m k Wr On hodd hnp hm2 hSS _ ?_ (by simp [hG5])
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [g0, g1, g2, gn2, gk2, glo, gstep]
+    · refine lawP_seq (ddTmp_cons (t := (t : ℤ)) (r := []) (by simp [gn2, glo, gstep, ht])) ?_
+      rintro _ rfl
+      unfold FP.when
+      refine lawP_when_neg (by simp [evalE]; have := hP.1; omega) ?_
+      refine ⟨?_, ?_, ?_, ?_, ?_, t, ?_, hP⟩ <;> simp [g0, g1, g2, gn2, gk2]
+
 end dd
 
 end IntegerFactorization
