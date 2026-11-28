@@ -71,7 +71,64 @@ theorem sim_run (hA : AKSMachineSpec A) (p : Prog) : ∃ C : ℕ, 0 < C ∧
           ((smProgram hA p).initCfg N) 0 c' pos' T S ∧
         c'.stk .out = (encodeOut r.out).map Sym.o ∧
         T + 1 ≤ C * (r.time + Nat.size N + 1) ∧ S ≤ C * (r.space + Nat.size N + 1) := by
-  sorry
+  obtain ⟨Cs, hCs, hsim⟩ := sim_exec hA p
+  obtain ⟨Ci, hi⟩ := (exists_initCode A).choose_spec
+  obtain ⟨Co, ho⟩ := (exists_outCode A).choose_spec
+  refine ⟨(Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1), by omega, ?_⟩
+  intro N ω r hr
+  obtain ⟨fuel, o, hexec, rfl⟩ := Prog.run_exec p _ ω r hr
+  have hb := getD_mem_stmts p p.main
+  set fr₀ : Frame := ⟨[(N : ℤ)], []⟩ with hfr₀
+  have hsz₀ : fr₀.size = Nat.size N + 2 := by
+    simp [hfr₀, Frame.size, Frame.listSize, bitlen]
+  -- the initial phase
+  obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ :=
+    hi N ((smProgram hA p).initCfg N) rfl (smProcs hA p) ω 0
+  -- the body of `main`
+  obtain ⟨c₂, t₂, s₂, hr₂, hq₂, ht₂, hs₂⟩ :=
+    hsim ω fuel _ fr₀ 0 o hb hexec [] c₁ (Or.inl rfl) hq₁
+  obtain ⟨t₃, s₃, hr₃, ht₃, hs₃⟩ := callCode_run hA p p.main hr₂
+  -- the output phase
+  obtain ⟨c₄, t₄, s₄, hr₄, hq₄, ht₄, hs₄⟩ := ho o.fr c₂ hq₂ (smProcs hA p) ω o.pos
+  refine ⟨c₄, o.pos, t₁ + (t₃ + t₄ + 1) + 1, max s₁ (max s₃ s₄), ?_, ?_, ?_, ?_⟩
+  · show Run (smProcs hA p) ω ((smProcs hA p).getD p.procs.length (.op id)) _ _ _ _ _ _
+    rw [smProcs_main]
+    exact Run.seq hr₁ (Run.seq hr₃ hr₄)
+  · simpa using hq₄
+  · set sN := Nat.size N with hsN
+    have hof := exec_fr_size_le_space hexec
+    have hot := exec_time_pos hexec
+    have hsz1 := (Run.size_le hr₂).1
+    have hs1 := hq₁.size_eq
+    have hs2 := hq₂.size_eq
+    simp only [List.length_nil, Nat.zero_add] at hs1 hs2
+    set W := o.time + sN + 1 with hW
+    have hW1 : 1 ≤ W := by omega
+    have hfs : o.fr.size + 1 ≤ (3 + Cs) * W := by
+      have : Cs * o.time ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+      nlinarith only [this, hsz1, hs1, hs2, hsz₀, ht₂, hW]
+    have e1 : Ci * (sN + 1) ≤ Ci * W := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Cs * o.time ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Co * (o.fr.size + 1) ≤ Co * ((3 + Cs) * W) := Nat.mul_le_mul_left _ hfs
+    have e4 : (Ci + Cs + 3 * Co + Co * Cs + 5) * W ≤
+        ((Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1)) * W :=
+      Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+    nlinarith only [ht₁, ht₂, ht₃, ht₄, e1, e2, e3, e4, hW1]
+  · set sN := Nat.size N with hsN
+    have hof := exec_fr_size_le_space hexec
+    set W := o.space + sN + 1 with hW
+    have hW1 : 1 ≤ W := by omega
+    have e1 : Ci * (sN + 1) ≤ Ci * W := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Cs * o.space ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Co * (o.fr.size + 1) ≤ Co * W := Nat.mul_le_mul_left _ (by omega)
+    have e4 : (Ci + Cs + Co + 1) * W ≤
+        ((Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1)) * W :=
+      Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
+    simp only [List.length_nil, Nat.zero_add] at hs₂
+    refine max_le ?_ (max_le ?_ ?_)
+    · nlinarith only [hs₁, e1, e4, hW1, Nat.zero_le Cs, Nat.zero_le Co]
+    · nlinarith only [hs₃, hs₂, e2, e4, hW1, Nat.zero_le Ci, Nat.zero_le Co]
+    · nlinarith only [hs₄, e3, e4, hW1, Nat.zero_le Ci, Nat.zero_le Cs]
 
 end Compile
 
