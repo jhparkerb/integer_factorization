@@ -284,10 +284,43 @@ theorem det_dpLoop (f : Frame) (q Δ : ℕ) (hq : q.Prime) (hΔ : 1 ≤ Δ)
       rw [hj1, factorization_div_pow Δ q hq hΔ j hj2 hnd]
     · exact ⟨fun x hx => hj3 x (fun h => hx (by simp [h])), fun a _ => hj4 a⟩
 
-/-- The loop of `pT4`: the `Δ′_t` and their factorizations. -/
-def facsLoopS : Stmt :=
+theorem histWord_getD (H : List HEntry) (n : ℕ) (hn : n < H.length) :
+    (FP.histWord H).getD (4 * n) 0 = (H[n]).1.1 ∧
+      (FP.histWord H).getD (4 * n + 1) 0 = (H[n]).1.2 := by
+  induction H generalizing n with
+  | nil => simp at hn
+  | cons e H ih =>
+    cases n with
+    | zero => simp [FP.histWord]
+    | succ n =>
+      have h := ih n (by simpa using hn)
+      have e1 : 4 * (n + 1) = 4 * n + 1 + 1 + 1 + 1 := by ring
+      have e2 : 4 * (n + 1) + 1 = 4 * n + 1 + 1 + 1 + 1 + 1 := by ring
+      simp only [FP.histWord, List.flatMap_cons, List.cons_append, List.nil_append, e1, e2,
+        List.getD_cons_succ, List.getElem_cons_succ]
+      exact h
+
+/-- `x := |e|`. -/
+theorem det_assignAbs (x : ℕ) (e : Expr) (f : Frame) :
+    ∃ f1, DetE (PR pp) (FP.assignAbs x e) f f1 ∧ f1.getSc x = ((evalE f e).natAbs : ℤ) ∧
+      Pres [x] [] f f1 := by
+  set f0 := f.setSc x (evalE f e) with hf0
+  have hx0 : f0.getSc x = evalE f e := by simp [hf0]
+  by_cases hneg : evalE f e < 0
+  · have hc : evalE f0 (.lt (FP.V x) (FP.C 0)) ≠ 0 := by simp [evalE, FP.V, FP.C, hx0, hneg]
+    refine ⟨f0.setSc x (evalE f0 (.sub (FP.C 0) (FP.V x))), (DetE.assign _ _ _).seq
+      (DetE.when_pos hc (DetE.assign _ _ _)), ?_, ?_⟩
+    · simp [evalE, FP.V, FP.C, hx0, abs_of_neg hneg]
+    · exact (Pres.setSc x _ f).trans (Pres.setSc x _ f0) |>.mono (by simp) (by simp)
+  · have hc : evalE f0 (.lt (FP.V x) (FP.C 0)) = 0 := by simp [evalE, FP.V, FP.C, hx0, hneg]
+    refine ⟨f0, (DetE.assign _ _ _).seq (DetE.when_neg hc), ?_, ?_⟩
+    · rw [hx0]; omega
+    · exact Pres.setSc x _ f
+
+/-- The body of the loop of `pT4`: one `Δ′_t`. -/
+def facsBodyS : Stmt :=
   let h (o : Expr) : Expr := FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) o)
-  forS FP.RN.t (FP.C 0) (FP.V FP.RN.r) (FP.seqs [
+  FP.seqs [
       FP.assignAbs FP.RN.dl (.sub (.mul (h (FP.C 1)) (FP.V FP.RN.a))
         (.mul (h (FP.C 0)) (FP.V FP.RN.b))),
       .assign FP.RN.dp (FP.V FP.RN.dl),
@@ -295,7 +328,23 @@ def facsLoopS : Stmt :=
         (.while (.eq (.mod (FP.V FP.RN.dp) (FP.V FP.RN.q)) (FP.C 0))
           (.assign FP.RN.dp (.div (FP.V FP.RN.dp) (FP.V FP.RN.q)))),
       FP.callA FP.Idx.factorPos [FP.RN.dp] FP.RN.tmp, .push FP.RN.facs (.len FP.RN.tmp),
-      FP.appendA FP.RN.facs FP.RN.tmp FP.RN.i])
+      FP.appendA FP.RN.facs FP.RN.tmp FP.RN.i]
+
+/-- The loop of `pT4`: the `Δ′_t` and their factorizations. -/
+def facsLoopS : Stmt := forS FP.RN.t (FP.C 0) (FP.V FP.RN.r) facsBodyS
+
+/-- One iteration of the `Δ′_t` loop. -/
+theorem det_facsBody {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (hL : n.Load f)
+    (ha : f.getSc FP.RN.a = w.1) (hb : f.getSc FP.RN.b = w.2)
+    (t : Fin (DescCtx.ancData n.q n.rq n.H).r) (ht : f.getSc FP.RN.t = (t : ℕ))
+    (hR : 1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
+        (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf) :
+    ∃ f1, DetE (PR pp) facsBodyS f f1 ∧
+      f1.getAr FP.RN.facs = f.getAr FP.RN.facs ++
+        (((FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)).length : ℤ) ::
+          FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)) ∧
+      Pres [FP.RN.dl, FP.RN.dp, FP.RN.i] [FP.RN.facs, FP.RN.tmp] f f1 := by
+  sorry
 
 /-- **The `Δ′_t` loop.** With `1 ≤ Δ_t ≤ ⌊½√N⌋` (so `Δ′_t < N`) it builds `facsWord`. -/
 theorem det_facsLoop {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (hL : n.Load f)
