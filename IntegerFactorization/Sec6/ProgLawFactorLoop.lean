@@ -1,0 +1,167 @@
+import IntegerFactorization.Sec6.ProgLawPost
+import IntegerFactorization.Sec6.ProgLawFinal
+import IntegerFactorization.Sec6.ProgLawSingle
+import IntegerFactorization.Sec6.DescentLawLeafCall
+
+/-!
+# The worklist loop of `Factor(N)`, `N > N_alg` (program-semantics work, Sec. 6)
+
+Loop-head invariant `WlInv`: the arrays `W` (1) and `O` (2) hold natural numbers, `W` odd `≥ 2`,
+`O` primes, `∏ W · ∏ O = N`, scalar `0` is `N`. The variant is `Σ_{w ∈ W} 3^{Ω(w)}`. The body
+(`factorStepS`) is analysed with the `LawP` calculus (Sec6/ProgLawPost.lean): the `SingleSplit`
+call is the only random step, and its output is verified (with trial-division fallback), so only
+the existence of its law with finite space is used.
+-/
+
+namespace IntegerFactorization
+
+open Model
+open scoped ENNReal
+
+/-- The variant `Σ 3^{Ω(w)}` of a worklist. -/
+def wvar (Wn : List ℕ) : ℕ := (Wn.map fun w => 3 ^ w.primeFactorsList.length).sum
+
+/-- The variant of a frame. -/
+def wlVar (fr : Frame) : ℕ :=
+  ((fr.getAr 1).map fun z => 3 ^ z.toNat.primeFactorsList.length).sum
+
+/-- Loop-head invariant of the worklist loop. -/
+def WlInv (N : ℕ) (fr : Frame) : Prop :=
+  ∃ Wn On : List ℕ, fr.getSc 0 = (N : ℤ) ∧ fr.getAr 1 = Wn.map (Nat.cast : ℕ → ℤ) ∧
+    fr.getAr 2 = On.map (Nat.cast : ℕ → ℤ) ∧ (∀ w ∈ Wn, 2 ≤ w ∧ Odd w) ∧
+    (∀ p ∈ On, p.Prime) ∧ Wn.prod * On.prod = N
+
+theorem wlVar_eq {fr : Frame} {Wn : List ℕ} (h : fr.getAr 1 = Wn.map (Nat.cast : ℕ → ℤ)) :
+    wlVar fr = wvar Wn := by
+  unfold wlVar wvar
+  rw [h]
+  simp [List.map_map, Function.comp_def]
+
+/-- The loop guard. -/
+abbrev wlCond : Expr := .lt (.const 0) (.len 1)
+
+/-- At loop exit (`W` empty) the invariant gives the prime factorization. -/
+theorem wl_exit {N : ℕ} {fr : Frame} (hN : 0 < N) (h : WlInv N fr)
+    (hc : evalE fr wlCond = 0) : fr.getSc 0 = N ∧ (fr.getAr 2).Perm (pfZ N) := by
+  sorry
+
+/-- State after popping `w = m^k` from the worklist and testing `m`. -/
+def WlMid (N V0 : ℕ) (f : Frame) : Prop :=
+  ∃ (Wr On : List ℕ) (m k : ℕ), f.getSc 0 = (N : ℤ) ∧ f.getAr 1 = Wr.map (Nat.cast : ℕ → ℤ) ∧
+    f.getAr 2 = On.map (Nat.cast : ℕ → ℤ) ∧ (∀ x ∈ Wr, 2 ≤ x ∧ Odd x) ∧
+    (∀ p ∈ On, p.Prime) ∧ Odd m ∧ 2 ≤ m ∧ 1 ≤ k ∧ Wr.prod * m ^ k * On.prod = N ∧
+    V0 = wvar Wr + 3 ^ (m ^ k).primeFactorsList.length ∧
+    f.getSc 2 = (m : ℤ) ∧ f.getSc 3 = (k : ℤ) ∧ f.getSc 4 = (if m.Prime then 1 else 0)
+
+/-- `pushK`: push `k` copies of the value of scalar `x` (`k ≥ 0`). -/
+theorem lawP_pushK (procs : List Stmt) (arr x k i : ℕ) (fr : Frame) (hxi : x ≠ i) (hki : k ≠ i)
+    (hk0 : 0 ≤ fr.getSc k) :
+    LawP procs (FP.pushK arr (FP.V x) (FP.V k) i) fr (fun f =>
+      f.getAr arr = fr.getAr arr ++ List.replicate (fr.getSc k).toNat (fr.getSc x) ∧
+      (∀ b, b ≠ arr → f.getAr b = fr.getAr b) ∧ ∀ y, y ≠ i → f.getSc y = fr.getSc y) := by
+  sorry
+
+section step
+variable (pp : ParamProgs)
+
+/-- Pop, `perfPow`, `primeTest` (the first six statements of `factorStepS`). -/
+theorem wl_mid (N : ℕ) (hN : 0 < N) (fr : Frame) (hI : WlInv N fr)
+    (hc : evalE fr wlCond ≠ 0) (rest : Stmt) {Q : Frame → Prop}
+    (hrest : ∀ f, WlMid N (wlVar fr) f → LawP (factorProgram pp).prog.procs rest f Q) :
+    LawP (factorProgram pp).prog.procs
+      (.seq (.assign FP.RF.n1 (FP.ix FP.RF.W (.sub (.len FP.RF.W) (FP.C 1))))
+        (.seq (.pop FP.RF.W)
+          (.seq (FP.callA (FP.entries pp (FP.stdLib pp)).perfPow [FP.RF.n1] FP.RF.tmp)
+            (.seq (.assign FP.RF.n2 (FP.ix FP.RF.tmp (FP.C 0)))
+              (.seq (.assign FP.RF.k2 (FP.ix FP.RF.tmp (FP.C 1)))
+                (.seq (.primeTest FP.RF.isP (FP.V FP.RF.n2)) rest)))))) fr Q := by
+  sorry
+
+/-- The prime branch: `m` is moved to `O`, `k` times. -/
+theorem wl_prime (N V0 : ℕ) (hN : 0 < N) (f : Frame) (hM : WlMid N V0 f) (hp : f.getSc 4 ≠ 0) :
+    LawP (factorProgram pp).prog.procs
+      (FP.pushK FP.RF.O (FP.V FP.RF.n2) (FP.V FP.RF.k2) FP.RF.i) f
+      (fun b => WlInv N b ∧ wlVar b < V0) := by
+  sorry
+
+/-- The composite branch: find a proper divisor `d*` of `m` and push `k` copies of `d*` and of
+`m / d*` onto `W`. -/
+theorem wl_comp (K : ℝ) (hpp : pp.Good K) (N V0 : ℕ) (hN : Nalg < N)
+    (hSS : ∀ n, Nalg < n → n ≤ N → Odd n → ¬ n.Prime → SingleSplitAt pp n)
+    (f : Frame) (hM : WlMid N V0 f) (hp : f.getSc 4 = 0) :
+    LawP (factorProgram pp).prog.procs
+      (FP.seqs [
+        .assign FP.RF.dd (FP.C 0), .assign FP.RF.lo (FP.C 3), .assign FP.RF.step (FP.C 2),
+        .ite (FP.le (FP.V FP.RF.n2) (FP.C (Nalg : ℤ)))
+          (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+            FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+            FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+              (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0)))])
+          (FP.seqs [FP.callA (FP.entries pp (FP.stdLib pp)).params [FP.RF.n2] FP.RF.prm,
+            .assign FP.RF.B (FP.ix FP.RF.prm (FP.C FP.PW.B)),
+            .assign FP.RF.hi (.sub (FP.V FP.RF.n2) (FP.C 2)),
+            FP.when (.lt (FP.V FP.RF.B) (FP.V FP.RF.hi)) (.assign FP.RF.hi (FP.V FP.RF.B)),
+            FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+            FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+              (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+            FP.when (.eq (FP.V FP.RF.dd) (FP.C 0)) (FP.seqs [
+              FP.callA FP.Idx.singleSplit [FP.RF.n2] FP.RF.tmp,
+              FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+                (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+              FP.when (FP.notE (FP.andE (FP.btw (FP.C 1) (FP.V FP.RF.dd) (FP.V FP.RF.n2))
+                  (.eq (.mod (FP.V FP.RF.n2) (FP.V FP.RF.dd)) (FP.C 0))))
+                (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+                  FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step]
+                    FP.RF.tmp,
+                  .assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))])])]),
+        .assign FP.RF.q2 (.div (FP.V FP.RF.n2) (FP.V FP.RF.dd)),
+        FP.pushK FP.RF.W (FP.V FP.RF.dd) (FP.V FP.RF.k2) FP.RF.i,
+        FP.pushK FP.RF.W (FP.V FP.RF.q2) (FP.V FP.RF.k2) FP.RF.i]) f
+      (fun b => WlInv N b ∧ wlVar b < V0) := by
+  sorry
+
+/-- One iteration of the worklist loop. -/
+theorem wl_step (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N)
+    (hSS : ∀ n, Nalg < n → n ≤ N → Odd n → ¬ n.Prime → SingleSplitAt pp n)
+    (fr : Frame) (hI : WlInv N fr) (hc : evalE fr wlCond ≠ 0) :
+    LawP (factorProgram pp).prog.procs (FP.factorStepS (FP.entries pp (FP.stdLib pp))) fr
+      (fun b => WlInv N b ∧ wlVar b < wlVar fr) := by
+  have hN0 : 0 < N := Nat.lt_of_le_of_lt (Nat.zero_le _) hN
+  unfold FP.factorStepS
+  refine wl_mid pp N hN0 fr hI hc _ fun f hM => ?_
+  refine lawP_ite ?_
+  by_cases hp : evalE f (FP.V FP.RF.isP) ≠ 0
+  · rw [ite_eq_left hp]
+    exact wl_prime pp N _ hN0 f hM hp
+  · rw [ite_eq_right hp]
+    exact wl_comp pp K hpp N _ hN hSS f hM (not_not.1 hp)
+
+/-- The loop prefix of `Factor(N)`: strip `2^{v₂(N)}` into `O`, push the odd part onto `W`. -/
+theorem wl_prefix (N : ℕ) (hN : 2 ≤ N) (rest : Stmt) {Q : Frame → Prop}
+    (hrest : ∀ f, WlInv N f → LawP (factorProgram pp).prog.procs rest f Q) :
+    LawP (factorProgram pp).prog.procs
+      (.seq (.assign FP.RF.n1 (FP.V FP.RF.N))
+        (.seq (.while (.eq (.mod (FP.V FP.RF.n1) (FP.C 2)) (FP.C 0))
+            (.seq (.assign FP.RF.n1 (.div (FP.V FP.RF.n1) (FP.C 2))) (.push FP.RF.O (FP.C 2))))
+          (.seq (FP.when (.lt (FP.C 1) (FP.V FP.RF.n1)) (.push FP.RF.W (FP.V FP.RF.n1)))
+            rest)))
+      (⟨[(N : ℤ)], [[], [], []]⟩ : Frame) Q := by
+  sorry
+
+theorem wl_stop {N : ℕ} {a : Frame} (h : WlInv N a) (hv : wlVar a = 0) :
+    evalE a wlCond = 0 := by
+  sorry
+
+/-- The whole worklist loop. -/
+theorem wl_loop (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N)
+    (hSS : ∀ n, Nalg < n → n ≤ N → Odd n → ¬ n.Prime → SingleSplitAt pp n)
+    (f0 : Frame) (h0 : WlInv N f0) :
+    LawP (factorProgram pp).prog.procs
+      (.while wlCond (FP.factorStepS (FP.entries pp (FP.stdLib pp)))) f0
+      (fun b => WlInv N b ∧ evalE b wlCond = 0) :=
+  lawP_while (WlInv N) wlVar (fun a h hv => wl_stop h hv)
+    (fun a h hc => wl_step pp K hpp N hN hSS a h hc) f0 h0
+
+end step
+
+end IntegerFactorization

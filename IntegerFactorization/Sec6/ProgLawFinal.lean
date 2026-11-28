@@ -16,14 +16,14 @@ open scoped ENNReal
 
 def chkInner : Stmt := forS 13 (FP.C 0) (FP.V 12) (.assign 10 (.mul (FP.V 10) (FP.V 11)))
 
-def chkBody : Stmt := FP.seqs [
+def factorChkBody : Stmt := FP.seqs [
   .assign 11 (FP.ix 0 (.mul (FP.C 2) (FP.V 8))),
   .assign 12 (FP.ix 0 (.add (.mul (FP.C 2) (FP.V 8)) (FP.C 1))),
   .primeTest 4 (FP.V 11), .assign 9 (FP.andE (FP.V 9) (FP.V 4)), chkInner]
 
 def chkTail : Stmt := FP.seqs [
   .call FP.Idx.sortGroup [] [0, 2] [] [0], .assign 9 (FP.C 1), .assign 10 (FP.C 1),
-  forS 8 (FP.C 0) (.div (.len 0) (FP.C 2)) chkBody,
+  forS 8 (FP.C 0) (.div (.len 0) (FP.C 2)) factorChkBody,
   FP.when (FP.notE (FP.andE (FP.V 9) (.eq (FP.V 10) (FP.V 0)))) (.clear 0)]
 
 /-! ### Frame transformers of the loop body -/
@@ -91,9 +91,9 @@ theorem cbB_sc10 (f : Frame) : (cbB f).getSc 10 = f.getSc 10 *
       ((f.getAr 0).getD (2 * f.getSc 8 + 1).toNat 0).toNat := by
   simp [cbB, cb5, cb1, cb2, cb3, cb4, evalE, cbF_iter_10]
 
-theorem lawEx_chkBody (procs : List Stmt) (f : Frame) (hnn : 0 ≤ (cb2 (cb1 f)).getSc 12) :
-    LawEx procs chkBody f (fun o => o.fr) (Dist.pure (cbB f)) := by
-  unfold chkBody
+theorem lawEx_factorChkBody (procs : List Stmt) (f : Frame) (hnn : 0 ≤ (cb2 (cb1 f)).getSc 12) :
+    LawEx procs factorChkBody f (fun o => o.fr) (Dist.pure (cbB f)) := by
+  unfold factorChkBody
   simp only [FP.seqs]
   refine lawEx_seq_dl frameProj_fr (lawEx_assign procs 11 _ f) ?_
   refine lawEx_seq_dl frameProj_fr (lawEx_assign procs 12 _ _) ?_
@@ -171,7 +171,7 @@ theorem lawEx_chkTail (pp : ParamProgs) (fr : Frame) (N : ℕ) (hN : 2 ≤ N)
       · simp [cbB_sc10, i1, i2, i4, t1, t2, e1, e2, pw_succ N Ls j hjl]
       · simp [cbB_sc0, i5]
   have key := lawEx_forS_iter (procs := (factorProgram pp).prog.procs) 8
-    (.div (.len 0) (FP.C 2)) chkBody f3 cbB Ls.length cbB_sc8 ?_ ?_
+    (.div (.len 0) (FP.C 2)) factorChkBody f3 cbB Ls.length cbB_sc8 ?_ ?_
   · refine lawEx_seq_dl hproj key ?_
     obtain ⟨i1, i2, i3, i4, i5⟩ := hinv Ls.length le_rfl
     generalize ((fun f => (cbB f).setSc 8 ((cbB f).getSc 8 + 1))^[Ls.length] (f3.setSc 8 0)) = f
@@ -193,7 +193,7 @@ theorem lawEx_chkTail (pp : ParamProgs) (fr : Frame) (N : ℕ) (hN : 2 ≤ N)
     simp
   · intro j hj
     obtain ⟨i1, i2, i3, i4, i5⟩ := hinv j hj.le
-    refine lawEx_chkBody _ _ ?_
+    refine lawEx_factorChkBody _ _ ?_
     obtain ⟨e1, e2⟩ := hwj j hj
     have t2 : (2 * (j : ℤ) + 1).toNat = 2 * j + 1 := by omega
     simp [cb2, cb1, evalE, i1, i2, t2, e2]

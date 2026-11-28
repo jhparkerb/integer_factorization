@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.ProgLawSingle
 import IntegerFactorization.Sec6.ProgLawFinal
+import IntegerFactorization.Sec6.ProgLawFactorLoop
 
 /-!
 # The `Factor` program law by strong induction on `N`
@@ -65,7 +66,32 @@ determined up to the `SingleSplit` outputs, whose effect is only through `d*`, s
 theorem factorP_large (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N)
     (hSS : ∀ n, Nalg < n → n ≤ N → Odd n → ¬ n.Prime → SingleSplitAt pp n) :
     FactorLawAt pp N := by
-  sorry
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  have hN2 : 2 ≤ N := by
+    have : 1 ≤ Nalg := Nat.one_le_two_pow
+    omega
+  refine factorLawAt_of_lawEx pp N _ (encodeOut_facWord N) ?_
+  unfold FP.factorS
+  simp only [FP.seqs]
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[]]⟩) (by simp [Frame.setAr, setPad]) ?_
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[], []]⟩)
+    (by simp [Frame.setAr, setPad]) ?_
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[], [], []]⟩)
+    (by simp [Frame.setAr, setPad]) ?_
+  have hle : ¬ evalE (⟨[(N : ℤ)], [[], [], []]⟩ : Frame)
+      (FP.le (FP.V 0) (FP.C (Nalg : ℤ))) ≠ 0 := by
+    have hlt : (Nalg : ℤ) < (N : ℤ) := by exact_mod_cast hN
+    show ¬ (if (if (Nalg : ℤ) < (N : ℤ) then (1 : ℤ) else 0) = 0 then (1 : ℤ) else 0) ≠ 0
+    rw [ite_eq_left hlt]
+    simp
+  refine lawEx_of_lawP_seq hproj
+    (P := fun f => f.getSc 0 = (N : ℤ) ∧ (f.getAr 2).Perm (pfZ N)) ?_ ?_
+  · refine lawP_ite ?_
+    rw [ite_eq_right hle]
+    refine wl_prefix pp N hN2 _ fun f hf => ?_
+    exact (wl_loop pp K hpp N hN hSS f hf).mono fun b hb => wl_exit (by omega) hb.1 hb.2
+  · intro a ha
+    exact lawEx_chkTail pp a N hN2 ha.1 ha.2
 
 /-- **`Factor(N)` from the `SingleSplit` law on `[N_alg + 1, N]`.** -/
 theorem factorP_of_singleSplit (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) (N : ℕ) (h2 : 2 ≤ N)
