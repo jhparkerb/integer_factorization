@@ -213,6 +213,51 @@ theorem dd_large (K : ℝ) (hpp : pp.Good K) (N m k : ℕ) (Wr On : List ℕ) (h
       refine lawP_when_neg (by simp [evalE]; have := hP.1; omega) ?_
       refine ⟨?_, ?_, ?_, ?_, ?_, t, ?_, hP⟩ <;> simp [g0, g1, g2, gn2, gk2]
 
+/-- The whole divisor search (the `ite` on `m ≤ N_alg` of `factorStepS`). -/
+theorem dd_search (K : ℝ) (hpp : pp.Good K) (N m k : ℕ) (Wr On : List ℕ) (hodd : Odd m)
+    (hnp : ¬ m.Prime) (hm2 : 2 ≤ m) (hSS : Nalg < m → SingleSplitAt pp m)
+    (g : Frame) (hg : DdPre N m k Wr On g) (hdd : g.getSc 5 = 0) :
+    LawP (factorProgram pp).prog.procs
+      (.ite (FP.le (FP.V FP.RF.n2) (FP.C (Nalg : ℤ)))
+        (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+          FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+          FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+            (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0)))])
+        (FP.seqs [FP.callA (FP.entries pp (FP.stdLib pp)).params [FP.RF.n2] FP.RF.prm,
+          .assign FP.RF.B (FP.ix FP.RF.prm (FP.C FP.PW.B)),
+          .assign FP.RF.hi (.sub (FP.V FP.RF.n2) (FP.C 2)),
+          FP.when (.lt (FP.V FP.RF.B) (FP.V FP.RF.hi)) (.assign FP.RF.hi (FP.V FP.RF.B)),
+          FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+          FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+            (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+          FP.when (.eq (FP.V FP.RF.dd) (FP.C 0)) (FP.seqs [
+            FP.callA FP.Idx.singleSplit [FP.RF.n2] FP.RF.tmp,
+            FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+              (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+            FP.when (FP.notE (FP.andE (FP.btw (FP.C 1) (FP.V FP.RF.dd) (FP.V FP.RF.n2))
+                (.eq (.mod (FP.V FP.RF.n2) (FP.V FP.RF.dd)) (FP.C 0))))
+              (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+                FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+                .assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))])])])) g
+      (DdPost N m k Wr On) := by
+  have hn2 := hg.n2
+  refine lawP_ite ?_
+  by_cases hle : m ≤ Nalg
+  · have hc : evalE g (FP.le (FP.V FP.RF.n2) (FP.C (Nalg : ℤ))) ≠ 0 := by
+      have : ¬ ((Nalg : ℤ) < (m : ℤ)) := by omega
+      simp only [evalE, FP.le, FP.V, FP.C, FP.RF.n2, hn2]
+      rw [ite_eq_right this]
+      simp
+    rw [ite_eq_left hc]
+    exact dd_small pp N m k Wr On hodd hnp hm2 g hg
+  · have hc : ¬ evalE g (FP.le (FP.V FP.RF.n2) (FP.C (Nalg : ℤ))) ≠ 0 := by
+      have : (Nalg : ℤ) < (m : ℤ) := by omega
+      simp only [evalE, FP.le, FP.V, FP.C, FP.RF.n2, hn2]
+      rw [ite_eq_left this]
+      simp
+    rw [ite_eq_right hc]
+    exact dd_large pp K hpp N m k Wr On hodd hnp hm2 (by omega) (hSS (by omega)) g hg hdd
+
 end dd
 
 end IntegerFactorization
