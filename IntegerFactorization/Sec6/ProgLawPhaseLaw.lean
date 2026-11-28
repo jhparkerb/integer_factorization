@@ -21,25 +21,19 @@ Decomposition of `phaseP_lawSpec_of` (Sec6/ProgLawPhase.lean) into the sub-lemma
 7. `phase_close_002` — the numeric budget: all capped-draw losses are `≤ 0.02`.
 8. the top theorem `phaseP_lawSpec_of` (Sec6/ProgLawPhase.lean).
 
-**Resolved (owner-approved change, finisher parameter; made randomized 2026-11-28).** Formerly
-`Phase.finish` used `Phase.kernel3` (`h.choose`) and `Phase.sqrtPoly` (`h.choose`), while the
-program runs the leaves `kernel3_spec` / `lemma_5_2_alg`, whose outputs are only *some admissible*
-values (see the docstring of `FP.FactorLib.kernel3`), so `outerPhase.success` depended on a choice
-the program never sees. `Phase.finish`/`Phase.outerPhase` are now parametrized by a finisher `fin`
+**Resolved (owner-approved change 2026-11-27, finisher parameter).** Formerly `Phase.finish` used
+`Phase.kernel3` (`h.choose`) and `Phase.sqrtPoly` (`h.choose`), while the program runs the leaves
+`kernel3_spec` / `lemma_5_2_alg`, whose outputs are only *some admissible* values (see the
+docstring of `FP.FactorLib.kernel3`), so `outerPhase.success` depended on a choice the program
+never sees. `Phase.finish`/`Phase.outerPhase` are now parametrized by a finisher `fin`
 (`Phase.Finisher`) with admissibility `Phase.Admissible`, and `step_6_3_abstract_036` holds for
-*every* admissible `fin`. The finisher is **randomized, as in the paper** (Steps 4–5: Gaussian
-elimination; Lemma 5.2's randomized square root): `Finisher.kernel`/`.sqrt` return
-`Dist (Option …)`, `Admissible` is support-wise (every `some` in the support is correct; whenever a
-correct value exists the support has no `none`), and `Blind.finish`/`scan`/`run`/`outcome` are
-`Dist`-valued (the finish `Dist` is bound once, after `R` accepts). The `0.36` bound only uses
-good setups (`step_6_3_finish` via `Blind.FinishSpec`, support-wise in `(T, Y)`) and bounds bad
-setups below by `0`, so it is choice-independent: for a good setup the proper mass is the same for
-any valid `(T, Y)` (`Blind.step_dixon`, which holds for every `(T, Y)` and is integrated against
-the finisher's coins). `phaseP_lawSpec_of` reads `∃ fin, Admissible fin ∧ …`: the witness is the
-point-mass finisher induced by the program's own (deterministic) leaves
-(`canonicalFinisher_admissible` gives a canonical admissible witness), so the last clause compares
-the program with `outerPhase … fin` for that same `fin`. The sub-lemmas below are unchanged (they
-are about `Setup`/`Mcap`, not `fin`).
+*every* admissible `fin` — the `0.36` bound only uses good setups (`step_6_3_finish` via
+`Blind.FinishSpec`, which is existential in `(T, Y)`) and bounds bad setups below by `0`, so it is
+choice-independent (for a good setup the proper mass is the same for any valid `(T, Y)`,
+`step_dixon`). `phaseP_lawSpec_of` now reads `∃ fin, Admissible fin ∧ …`: the witness is the
+finisher induced by the program's own leaves (`canonicalFinisher_admissible` gives a canonical
+admissible witness), so the last clause compares the program with `outerPhase … fin` for that same
+`fin`. The sub-lemmas below are unchanged (they are about `Setup`/`Mcap`, not `fin`).
 -/
 
 namespace IntegerFactorization
