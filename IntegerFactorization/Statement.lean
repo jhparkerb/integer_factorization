@@ -1,6 +1,7 @@
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.ProductMeasure
+import IntegerFactorization.CostModel
 
 /-!
 # Statement of Theorem 1.1
@@ -174,23 +175,6 @@ def Outputs (c : M.Cfg) (w : List OutSym) : Prop :=
   ∀ j ≤ w.length, M.outDec (c.tape M.kout j) = w[j]?
 
 end KTM
-
-/-- The law of the fair coin sequence `ω ∈ {0,1}^ℕ`. -/
-noncomputable def coinMeasure : Measure (ℕ → Bool) :=
-  Measure.infinitePi fun _ : ℕ =>
-    ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩
-
-/-- `Λ_{1/3}(N) = (ln N)^{1/3} (ln ln N)^{2/3}`. -/
-noncomputable def Lambda13 (x : ℝ) : ℝ := (log x) ^ ((1 : ℝ) / 3) * (log (log x)) ^ ((2 : ℝ) / 3)
-
-/-- `f(N) ≤ L_N[1/3, c]` in the paper's square-bracket notation (abstract, PDF p. 1), which is a
-`limsup` bound: `limsup_{N→∞} ln max(1, f N) / Λ_{1/3}(N) ≤ c`. It is phrased here as: for every
-`ε > 0`, eventually `f N ≤ exp((c + ε) Λ_{1/3}(N))`. For `c ≥ 0` (the case of Theorem 1.1:
-`c = 105` and `c = 40`) the two are equivalent. For `c < 0` they are not: the `limsup` form is
-then never satisfied (`ln max(1, ·) ≥ 0`), while this form holds whenever `f N` tends to `0`
-fast enough. -/
-def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
-  ∀ ε > 0, ∀ᶠ N : ℕ in atTop, f N ≤ ENNReal.ofReal (exp ((c + ε) * Lambda13 N))
 
 /-- **Theorem 1.1** (PDF p. 2). The time and space clauses are the paper's `limsup` bounds
 `L_N[1/3, 105]` and `L_N[1/3, 40]` (`LeL13`). Reduced to the classical inputs by

@@ -9,13 +9,13 @@ import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
 import Mathlib.Topology.Sheaves.Presheaf
-import IntegerFactorization.Statement
+import IntegerFactorization.CostModel
 import IntegerFactorization.Asymptotics
 
 /-!
 # Subexponential notation (T0.1)
 
-`Lambda13` (from `Statement.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`,
+`Lambda13` (from `CostModel.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`,
 `L_x(2/3, c)` of paper §2.1 (PDF p. 7), and the asymptotic toolkit: polylogarithmic
 factors are `L_N[1/3, o(1)]` (`polylog_le_L13`), closure of `LeL13` under `+`, `·`, `max`,
 the bridge `Fc = L13`, and `LeL13_transfer`.

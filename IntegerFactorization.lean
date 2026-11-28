@@ -1,3 +1,4 @@
+import IntegerFactorization.CostModel
 import IntegerFactorization.Statement
 import IntegerFactorization.Elementary
 import IntegerFactorization.Dixon
