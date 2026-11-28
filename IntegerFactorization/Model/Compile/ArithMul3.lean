@@ -155,6 +155,82 @@ theorem mulBody_sp (a Y : ℕ) (sg : Sym A) (restE : List (Sym A)) (c : MCfg A)
     · simp only [Nat.size_zero] at w11
       omega
 
+theorem sign_mul (a b : ℤ) :
+    signSym (A := A) (a * b) = if a.natAbs * b.natAbs = 0 then .pos else mulSign A a b := by
+  rcases lt_trichotomy a 0 with ha | ha | ha <;> rcases lt_trichotomy b 0 with hb | hb | hb
+  · have := mul_pos_of_neg_of_neg ha hb
+    simp [signSym, mulSign, ha, hb, this.not_gt, Int.natAbs_eq_zero, ha.ne, hb.ne]
+  · subst hb; simp [signSym]
+  · have := mul_neg_of_neg_of_pos ha hb
+    simp [signSym, mulSign, ha, hb.not_gt, this, Int.natAbs_eq_zero, ha.ne, hb.ne']
+  · subst ha; simp [signSym]
+  · subst ha; simp [signSym]
+  · subst ha; simp [signSym]
+  · have := mul_neg_of_pos_of_neg ha hb
+    simp [signSym, mulSign, ha.not_gt, hb, this, Int.natAbs_eq_zero, ha.ne', hb.ne]
+  · subst hb; simp [signSym]
+  · have := mul_pos ha hb
+    simp [signSym, mulSign, ha.not_gt, hb.not_gt, this.not_gt, Int.natAbs_eq_zero, ha.ne',
+      hb.ne']
+
+/-- **Multiplication.** -/
+theorem exists_mulCode : ∃ (code : Code A) (C : ℕ),
+    ∀ (ctx : List (Sym A)) (fr : Frame) (es : List ℤ) (a b : ℤ) (c : MCfg A),
+      RepE A ctx fr (b :: a :: es) c →
+      Sp A code c (RepE A ctx fr (BinOp.eval .mul a b :: es))
+        (C * BinOp.cost .mul (bitlen a) (bitlen b))
+        (c.size + C * (bitlen a + bitlen b + 1)) := by
+  refine ⟨.seq mulPrep mulBody, 200, fun ctx fr es a b c hc => ?_⟩
+  obtain ⟨hR, hL, hE, hW, hAk, hout, hinp⟩ := hc
+  have hrest : c.stk .E = encInt A b ++ (encInt A a ++ (es.map (encInt A)).flatten) := by
+    rw [hE]; simp
+  have hla : bitlen a = a.natAbs.size := rfl
+  have hlb : bitlen b = b.natAbs.size := rfl
+  have hp := mulPrep_sp a b (es.map (encInt A)).flatten c hrest (hW 0) (hW 1) (hW 2)
+  have hx : (a.natAbs * b.natAbs).size ≤ a.natAbs.size + b.natAbs.size := size_mul_le _ _
+  refine Sp.seq (Q₂ := RepE A ctx fr (BinOp.eval .mul a b :: es))
+    (T₁ := 11 * bitlen b + 11 * bitlen a + 60)
+    (T₂ := b.natAbs.size * (22 * a.natAbs.size + 81) + 40 * a.natAbs.size + 15 * b.natAbs.size
+      + 120) (S₂ := c.size + 3 * a.natAbs.size + 14) hp
+    (fun c₁ ⟨p1, p2, p3, p4, p5, p6, p7⟩ => ?_) |>.mono (fun c' h => h) ?_ ?_
+  · have h3 : c₁.stk (.W 3) = [] := by
+      rw [p5 _ (by simp) (by simp) (by simp) (by simp)]; exact hW 3
+    have hout' : c₁.stk .out = [] := by
+      rw [p5 _ (by simp) (by simp) (by simp) (by simp)]; exact hout
+    have hin' : c₁.stk .inp = [] := by
+      rw [p5 _ (by simp) (by simp) (by simp) (by simp)]; exact hinp
+    refine (mulBody_sp a.natAbs b.natAbs (mulSign A a b) _ c₁ p1 p2 p3 p4 h3 hout' hin' p6).mono
+      (fun c' ⟨u1, u2, u3, u4, u5, u6, u7, u8, u9⟩ => ?_) le_rfl (by omega)
+    have hk : ∀ k, k ≠ .E → k ≠ .W 0 → k ≠ .W 1 → k ≠ .W 2 → k ≠ .W 3 → k ≠ .out →
+        k ≠ .inp → c'.stk k = c.stk k := fun k k0 k1 k2 k3 k4 k5 k6 => by
+      rw [u8 k k0 k1 k2 k3 k4 k5 k6, p5 k k0 k1 k2 k3]
+    refine ⟨?_, ?_, ?_, fun i => ?_, fun i => ?_, u6, u7⟩
+    · rw [hk _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp), hR]
+    · rw [hk _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp), hL]
+    · rw [u1]
+      have : ((BinOp.eval .mul a b :: es).map (encInt A)).flatten =
+          encInt A (a * b) ++ (es.map (encInt A)).flatten := by
+        simp [BinOp.eval]
+      rw [this, encInt_eq, sign_mul, Int.natAbs_mul]
+      simp [bitsL]
+    · fin_cases i
+      · exact u2
+      · exact u3
+      · exact u4
+      · exact u5
+    · rw [hk _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp),
+        hk _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)]
+      exact hAk i
+  · simp only [BinOp.cost, mulCost, hla, hlb]
+    have e1 : (a.natAbs.size + 1) * (b.natAbs.size + 1) =
+        a.natAbs.size * b.natAbs.size + a.natAbs.size + b.natAbs.size + 1 := by ring
+    have e2 : b.natAbs.size * (22 * a.natAbs.size + 81) =
+        22 * (a.natAbs.size * b.natAbs.size) + 81 * b.natAbs.size := by ring
+    omega
+  · simp only [hla, hlb]
+    simp only [max_le_iff]
+    omega
+
 end Compile
 
 end IntegerFactorization.Model
