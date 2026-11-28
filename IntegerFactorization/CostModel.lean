@@ -329,6 +329,18 @@ def DetSpec {α : Type} [Sized α] (c : Comp α) (P : α → Prop) (t s : ℕ) :
 noncomputable def failProb {α : Type} (c : Comp (Option α)) : ℝ≥0∞ :=
   coinMeasure {ω | c.out ω = some none}
 
+/-- Probability that `c` returns a value satisfying `P` (diverging runs count as not satisfying
+it). Used for the success probability of an outer phase, Step 3 of the proof of Theorem 1.1
+(PDF pp. 47–48: "each outer phase splits `N` independently with probability at least
+`3/4 · 98/100 · 99/100 · 1/2 − o(1) > 1/3`"). -/
+noncomputable def Comp.outProb {α : Type} (c : Comp α) (P : α → Prop) : ℝ≥0∞ :=
+  coinMeasure {ω | ∃ v, c.out ω = some v ∧ P v}
+
+/-- For a measurable computation, the event `outProb` measures is measurable. -/
+theorem Comp.Meas.measurableSet_out {α : Type} {c : Comp α} (hc : c.Meas) (P : α → Prop) :
+    MeasurableSet {ω | ∃ v, c.out ω = some v ∧ P v} :=
+  hc.2 {o | ∃ v, o.map (·.1) = some v ∧ P v}
+
 /-- Probability that a capped sampler returns the sample `a`. -/
 noncomputable def sampleProb {α : Type} (c : Comp (Option α)) (a : α) : ℝ≥0∞ :=
   coinMeasure {ω | c.out ω = some (some a)}
