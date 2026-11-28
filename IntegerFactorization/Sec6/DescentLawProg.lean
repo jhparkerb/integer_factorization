@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawNode
+import IntegerFactorization.Sec6.DescentLawRootCore
 
 /-!
 # The program laws of `DescentTree` and `AlgNode` (program-semantics work, Sec. 6)
@@ -42,22 +43,6 @@ theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   rw [NC.frame, algFrame_setAr_nil] at hn0
   obtain ⟨T, S, h⟩ := Stage.toLawEx (fun f => f.getAr 0) hn0
   exact ⟨T, (S : ℝ≥0∞), h⟩
-
-/-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root
-trial loop `rootTrialS`, `rootAcceptS` with its calls of `algNodeS`) realizes
-`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`.
-
-Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added, as for
-`algNodeP_lawSpec`) — can be undone. -/
-theorem descentP_lawSpec_cap (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
-      ∀ C : PolyCtx, C.P = P → C.Hyp →
-      ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
-        ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).descentP.procs
-          ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
-          (FactorProgram.descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0)
-          (((DescCtx.mk C c₁ c₂).descentTreeCap (Caps.prog pp P.N) q₀).map encodeDOut) T S := by
-  sorry
 
 /-! ### The caps of the program and the numeric closeness -/
 
@@ -181,6 +166,29 @@ theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPr
   have hY := Params.Y_le_Q0 hP hL (P.J - 1)
   have : NeZero q₀ := ⟨hp.ne_zero⟩
   exact ⟨hp, by omega, hI.2, ZMod.val_lt _⟩
+
+/-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root
+trial loop `rootTrialS`, `rootAcceptS` with its calls of `algNodeS`) realizes
+`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`.
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added, as for
+`algNodeP_lawSpec`) — can be undone. -/
+theorem descentP_lawSpec_cap (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
+      ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
+        ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).descentP.procs
+          ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
+          (FactorProgram.descentFrame C q₀ c₁ c₂) (fun o => o.fr.getAr 0)
+          (((DescCtx.mk C c₁ c₂).descentTreeCap (Caps.prog pp P.N) q₀).map encodeDOut) T S := by
+  refine ((nodeEnv_ev pp K hpp).and ((rootEnv_ev pp K hpp).and qok_root)).mono ?_
+  intro P _ ⟨hEnv, hREnv, hqok⟩ hPe hF C hC hHyp c₁ hc₁ c₂ hc₂ q₀ hq₀
+  subst hC
+  have hn := rootStage_all pp (hEnv hPe) (hREnv hPe) hF hPe ⟨C, c₁, c₂, q₀⟩ rfl hq₀
+    (hqok _ _ _ hq₀)
+  obtain ⟨T, S, h⟩ := Stage.toLawEx (fun f => f.getAr 0) hn
+  exact ⟨T, (S : ℝ≥0∞), h⟩
+
 
 /-- **The numeric half of the closeness bound.** For large `N` and every descent context, there are
 `Tm` (a bound on the number of trials per node) and `Km` (on the number of children, `log₂ N`)
