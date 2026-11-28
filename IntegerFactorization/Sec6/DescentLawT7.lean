@@ -72,6 +72,22 @@ theorem evalE_le (f : Frame) (A B : Expr) :
   simp only [FP.le, evalE]
   split_ifs <;> simp_all <;> omega
 
+/-- **Leaf `tuned`** on registers `[N, xreg, yreg, kreg]` (from `NodeEnv.tuned`). -/
+theorem det_tunedCallE {P : Params} (hE : NodeEnv pp P) (f : Frame) (xreg yreg kreg : ℕ)
+    (x y k : ℕ) (hN : f.getSc FP.RN.N = P.N) (hX : f.getSc xreg = x)
+    (hy : f.getSc yreg = y) (hk : f.getSc kreg = k) (hx1 : 1 ≤ x) (hy1 : 1 ≤ y)
+    (hyN : y ≤ P.N) :
+    DetE (PR pp) (FP.callA (LIx pp).tuned [FP.RN.N, xreg, yreg, kreg] FP.RN.tmp) f
+      (f.setAr FP.RN.tmp [((P.tuned ((x : ℚ) / (y : ℚ)) k).1 : ℤ),
+        ((P.tuned ((x : ℚ) / (y : ℚ)) k).2 : ℤ)]) := by
+  obtain ⟨T0, S0, hd⟩ := hE.tuned x y k hx1 hy1 hyN
+  have hcf : calleeFrame f [FP.RN.N, xreg, yreg, kreg] [] =
+      ⟨[(P.N : ℤ), (x : ℤ), (y : ℤ), (k : ℤ)], []⟩ := by
+    simp [calleeFrame, hN, hX, hy, hk]
+  have hi : 14 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
+  exact lawEx_leafDet pp 14 hi (args := [FP.RN.N, xreg, yreg, kreg]) (arrArgs := [])
+    (o := FP.RN.tmp) (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
+
 /-- **Leaf `tuned`** on registers `[N, X, y, kk]`. -/
 theorem det_tunedCall {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (yreg : ℕ)
     (x y k : ℕ) (hN : f.getSc FP.RN.N = n.C.P.N) (hX : f.getSc FP.RN.X = x)
@@ -79,14 +95,8 @@ theorem det_tunedCall {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (
     (hyN : y ≤ n.C.P.N) :
     DetE (PR pp) (FP.callA (LIx pp).tuned [FP.RN.N, FP.RN.X, yreg, FP.RN.kk] FP.RN.tmp) f
       (f.setAr FP.RN.tmp [((n.C.P.tuned ((x : ℚ) / (y : ℚ)) k).1 : ℤ),
-        ((n.C.P.tuned ((x : ℚ) / (y : ℚ)) k).2 : ℤ)]) := by
-  obtain ⟨T0, S0, hd⟩ := hc.hE.tuned x y k hx1 hy1 hyN
-  have hcf : calleeFrame f [FP.RN.N, FP.RN.X, yreg, FP.RN.kk] [] =
-      ⟨[(n.C.P.N : ℤ), (x : ℤ), (y : ℤ), (k : ℤ)], []⟩ := by
-    simp [calleeFrame, hN, hX, hy, hk]
-  have hi : 14 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
-  exact lawEx_leafDet pp 14 hi (args := [FP.RN.N, FP.RN.X, yreg, FP.RN.kk]) (arrArgs := [])
-    (o := FP.RN.tmp) (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
+        ((n.C.P.tuned ((x : ℚ) / (y : ℚ)) k).2 : ℤ)]) :=
+  det_tunedCallE hc.hE f _ _ _ x y k hN hX hy hk hx1 hy1 hyN
 
 /-- **Tier 7** (`pT7`): the factorizations of `C_ι`, `C_ι′`, `X := M a^d`, the two `tuned`
 calls, and the test `2^100 ≤ y₁, y₂`. -/

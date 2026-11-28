@@ -225,6 +225,18 @@ theorem evalE_le_ne (f : Frame) (a b : Expr) :
   simp only [FP.le, evalE]
   by_cases h : evalE f b < evalE f a <;> simp [h] <;> omega
 
+/-- A root trial frame stays one under a `Pres` that avoids the pinned registers. -/
+theorem TBr.pres {r : RC} {cp : Caps} {k0 : ℤ} {w : ℤ × ℤ} {f f' : Frame} {ss as : List ℕ}
+    (hf : TBr r cp k0 w f) (hp : Pres ss as f f')
+    (hss : ∀ y ∈ keyScR ++ [FP.RN.a, FP.RN.b, FP.RN.g], y ∉ ss) (has : ∀ x ∈ RC.loadArs, x ∉ as) :
+    TBr r cp k0 w f' := by
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  obtain ⟨hJ', hr', hk'⟩ := RC.LoopInv.of_pres hJ hres hp
+    (fun y hy => hss y (List.mem_append_left _ hy)) has
+    (by rw [hp.1 _ (hss FP.RN.g (by simp))]; exact hJ.2.2.2.2.1)
+  exact ⟨⟨hJ', by rw [hk', hk]⟩, hr',
+    by rw [hp.1 _ (hss _ (by simp))]; exact ha, by rw [hp.1 _ (hss _ (by simp))]; exact hb⟩
+
 /-- **Root tier 3, the deterministic prefix** (`pR3Pre`): `FactorPos(n_rat)`, `FactorPos(n_alg)`
 (by `hF`: the arguments are `≤ ⌊½√N⌋ < N`, `facWord`s), `tuned` ×2 (leaf `tuned` of `NodeEnv`:
 `x = n_rat ≥ 1`, `y = 1`; resp. `x = M a^d ≥ 1` by `M_pos` and `a ≥ 1`, `y = 1`, `k = 2`;
@@ -248,7 +260,123 @@ theorem rt3_pre {P : Params} (hE : NodeEnv pp P)
       f'.getSc FP.RN.u2 = ((r.C.tuned0 w).1 : ℤ) ∧ f'.getSc FP.RN.y2 = ((r.C.tuned0 w).2 : ℤ) ∧
       f'.getAr FP.RN.facs = FP.facWord ((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀).toNat ∧
       f'.getAr FP.RN.facC = FP.facWord (r.X.fs .one w).toNat := by
-  sorry
+  subst hP
+  have hL := hf.1.1.1
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18⟩ := hL
+  have ha : f.getSc FP.RN.a = w.1 := hf.2.2.1
+  have hq2 : 2 ≤ r.q₀ := hQ.1.two_le
+  have hqN : r.q₀ ≤ r.C.P.N := hQ.2.2.1.trans Params.Q0_le_N
+  have hlt : r.C.P.sqrtHalf < r.C.P.N := by
+    have h1 : Nat.sqrt r.C.P.N ≤ r.C.P.N := Nat.sqrt_le_self _
+    unfold Params.sqrtHalf; omega
+  have ha1 : 1 ≤ w.1 := latBox_a_pos hw hg1
+  set Rv : ℤ := (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ with hRv
+  set Av : ℤ := r.X.fs .one w with hAv
+  obtain ⟨hR1, hR2, hA1, hA2, -, -⟩ := hrng
+  have hRnat : (Rv.toNat : ℤ) = Rv := Int.toNat_of_nonneg (by omega)
+  -- step 1, 2: the factorizations
+  have hF1 : 2 ≤ f.getSc FP.RN.nrat → FactorLawAt pp (f.getSc FP.RN.nrat).toNat := fun h => by
+    rw [hnrat] at h ⊢
+    exact hF _ (by omega) (by omega)
+  have d1 := det_factorPos (pp := pp) f FP.RN.nrat FP.RN.facs hF1
+  rw [hnrat, facWord_if_one _ hR1] at d1
+  set f1 := f.setAr FP.RN.facs (FP.facWord Rv.toNat) with hf1
+  have hnalg1 : f1.getSc FP.RN.nalg = Av := by simpa [hf1] using hnalg
+  have hF2 : 2 ≤ f1.getSc FP.RN.nalg → FactorLawAt pp (f1.getSc FP.RN.nalg).toNat := fun h => by
+    rw [hnalg1] at h ⊢
+    exact hF _ (by omega) (by omega)
+  have d2 := det_factorPos (pp := pp) f1 FP.RN.nalg FP.RN.facC hF2
+  rw [hnalg1, facWord_if_one _ hA1] at d2
+  set f2 := f1.setAr FP.RN.facC (FP.facWord Av.toNat) with hf2
+  -- step 3: `tuned(n_rat, 1, J)`
+  have hN2 : f2.getSc FP.RN.N = r.C.P.N := by simpa [hf2, hf1] using l3
+  have hnr2 : f2.getSc FP.RN.nrat = ((Rv.toNat : ℕ) : ℤ) := by
+    rw [hRnat]; simpa [hf2, hf1] using hnrat
+  have hone2 : f2.getSc FP.RN.one = ((1 : ℕ) : ℤ) := by simpa [hf2, hf1] using l15
+  have hJ2 : f2.getSc FP.RN.J = ((r.C.P.J : ℕ) : ℤ) := by simpa [hf2, hf1] using l7
+  have d3 := det_tunedCallE hE f2 FP.RN.nrat FP.RN.one FP.RN.J Rv.toNat 1 r.C.P.J hN2 hnr2 hone2
+    hJ2 (by omega) le_rfl (by omega)
+  set f3 := f2.setAr FP.RN.tmp [((r.C.P.tuned ((Rv.toNat : ℚ) / ((1 : ℕ) : ℚ)) r.C.P.J).1 : ℤ),
+    ((r.C.P.tuned ((Rv.toNat : ℚ) / ((1 : ℕ) : ℚ)) r.C.P.J).2 : ℤ)] with hf3
+  have ht1 : r.C.P.tuned ((Rv.toNat : ℚ) / ((1 : ℕ) : ℚ)) r.C.P.J =
+      r.C.P.tuned (Rv : ℚ) r.C.P.J := by
+    have : ((Rv.toNat : ℕ) : ℚ) = (Rv : ℚ) := by exact_mod_cast hRnat
+    rw [this]; simp
+  rw [ht1] at hf3
+  set f4 := f3.setSc FP.RN.u1 (evalE f3 (FP.ix FP.RN.tmp (FP.C 0))) with hf4
+  set f5 := f4.setSc FP.RN.y1 (evalE f4 (FP.ix FP.RN.tmp (FP.C 1))) with hf5
+  have d4 := DetE.assign (procs := PR pp) FP.RN.u1 (FP.ix FP.RN.tmp (FP.C 0)) f3
+  have d5 := DetE.assign (procs := PR pp) FP.RN.y1 (FP.ix FP.RN.tmp (FP.C 1)) f4
+  -- step 6: `X := M a^d`
+  have P12 : Pres [] [FP.RN.facs, FP.RN.facC] f f2 :=
+    (Pres.setAr (f := f) FP.RN.facs _).trans (Pres.setAr (f := f1) FP.RN.facC _)
+  have P25 : Pres [FP.RN.u1, FP.RN.y1] [FP.RN.tmp] f2 f5 :=
+    ((Pres.setAr (f := f2) FP.RN.tmp _).trans (Pres.setSc (f := f3) FP.RN.u1 _)).trans
+      (Pres.setSc (f := f4) FP.RN.y1 _) |>.mono (by decide) (by decide)
+  have g5 : ∀ x, x ∉ [FP.RN.u1, FP.RN.y1] → x ∉ [FP.RN.facs, FP.RN.facC, FP.RN.tmp] →
+      f5.getSc x = f.getSc x := fun x h1 h2 => by
+    rw [P25.1 x h1, P12.1 x (by simp)]
+  have hM5 : f5.getSc FP.RN.M = ((r.C.P.M : ℕ) : ℤ) := by
+    rw [g5 _ (by decide) (by decide)]; exact l8
+  have hd5 : f5.getSc FP.RN.d = ((r.C.P.d : ℕ) : ℤ) := by
+    rw [g5 _ (by decide) (by decide)]; exact l6
+  have ha5 : f5.getSc FP.RN.a = w.1 := by rw [g5 _ (by decide) (by decide)]; exact ha
+  obtain ⟨f6, d6, hX6, p6⟩ := det_powM (pp := pp) f5 r.C.P.M w.1 r.C.P.d hM5 ha5 hd5
+    (by positivity)
+  set xv : ℕ := r.C.P.M * w.1.toNat ^ r.C.P.d with hxv
+  have hxw : (w.1.toNat : ℤ) = w.1 := Int.toNat_of_nonneg (by omega)
+  have hX6' : f6.getSc FP.RN.X = (xv : ℤ) := by
+    rw [hX6, hxv]; push_cast; rw [hxw]; simp
+  have hx1 : 1 ≤ xv := Nat.mul_pos hE.M_pos (pow_pos (by omega) _)
+  set f7 := f6.setSc FP.RN.kk (evalE f6 (FP.C 2)) with hf7
+  have d7 := DetE.assign (procs := PR pp) FP.RN.kk (FP.C 2) f6
+  have g6 : ∀ x, x ∉ [FP.RN.X, FP.RN.i] → f6.getSc x = f5.getSc x := fun x hx =>
+    p6.1 x (by simpa using hx)
+  have hN7 : f7.getSc FP.RN.N = r.C.P.N := by
+    simp only [hf7, Frame.getSc_setSc]
+    rw [if_neg (by decide), g6 _ (by decide), g5 _ (by decide) (by decide)]; exact l3
+  have hX7 : f7.getSc FP.RN.X = (xv : ℤ) := by
+    simp only [hf7, Frame.getSc_setSc]; rw [if_neg (by decide)]; exact hX6'
+  have hone7 : f7.getSc FP.RN.one = ((1 : ℕ) : ℤ) := by
+    simp only [hf7, Frame.getSc_setSc]
+    rw [if_neg (by decide), g6 _ (by decide), g5 _ (by decide) (by decide)]; exact l15
+  have hk7 : f7.getSc FP.RN.kk = ((2 : ℕ) : ℤ) := by simp [hf7, Frame.getSc_setSc, evalE, FP.C]
+  have d8 := det_tunedCallE hE f7 FP.RN.X FP.RN.one FP.RN.kk xv 1 2 hN7 hX7 hone7 hk7 hx1 le_rfl
+    (by omega)
+  set f8 := f7.setAr FP.RN.tmp [((r.C.P.tuned ((xv : ℚ) / ((1 : ℕ) : ℚ)) 2).1 : ℤ),
+    ((r.C.P.tuned ((xv : ℚ) / ((1 : ℕ) : ℚ)) 2).2 : ℤ)] with hf8
+  have hxq : (xv : ℚ) = (r.C.P.M : ℚ) * (w.1 : ℚ) ^ r.C.P.d := by
+    have h1 : ((w.1.toNat : ℕ) : ℚ) = (w.1 : ℚ) := by exact_mod_cast hxw
+    rw [hxv]; push_cast; rw [h1]
+  have ht2 : r.C.P.tuned ((xv : ℚ) / ((1 : ℕ) : ℚ)) 2 = r.C.tuned0 w := by
+    rw [hxq]; simp [PolyCtx.tuned0]
+  rw [ht2] at hf8
+  set f9 := f8.setSc FP.RN.u2 (evalE f8 (FP.ix FP.RN.tmp (FP.C 0))) with hf9
+  set f10 := f9.setSc FP.RN.y2 (evalE f9 (FP.ix FP.RN.tmp (FP.C 1))) with hf10
+  have d9 := DetE.assign (procs := PR pp) FP.RN.u2 (FP.ix FP.RN.tmp (FP.C 0)) f8
+  have d10 := DetE.assign (procs := PR pp) FP.RN.y2 (FP.ix FP.RN.tmp (FP.C 1)) f9
+  have P510 : Pres [FP.RN.X, FP.RN.i, FP.RN.kk, FP.RN.u2, FP.RN.y2] [FP.RN.tmp] f5 f10 :=
+    ((((p6.trans (Pres.setSc (f := f6) FP.RN.kk _)).trans (Pres.setAr (f := f7) FP.RN.tmp _)).trans
+      (Pres.setSc (f := f8) FP.RN.u2 _)).trans (Pres.setSc (f := f9) FP.RN.y2 _)).mono
+      (by decide) (by decide)
+  have P210 : Pres [FP.RN.u1, FP.RN.y1, FP.RN.X, FP.RN.i, FP.RN.kk, FP.RN.u2, FP.RN.y2]
+      [FP.RN.tmp] f2 f10 :=
+    (P25.trans P510).mono (by decide) (by decide)
+  have P10 : Pres [FP.RN.u1, FP.RN.y1, FP.RN.X, FP.RN.i, FP.RN.kk, FP.RN.u2, FP.RN.y2]
+      [FP.RN.facs, FP.RN.facC, FP.RN.tmp] f f10 :=
+    (P12.trans P210).mono (by decide) (by decide)
+  refine ⟨f10, ⟨f1, d1, f2, d2, f3, d3, f4, d4, f5, d5, f6, d6, f7, d7, f8, d8, f9, d9, f10, d10,
+    rfl⟩, hf.pres P10 (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [P10.1 _ (by decide)]; exact hnrat
+  · rw [P10.1 _ (by decide)]; exact hnalg
+  · rw [P510.1 _ (by decide)]
+    simp [hf5, hf4, hf3, Frame.getSc_setSc, evalE, FP.ix, FP.C, FP.RN.u1, FP.RN.y1]
+  · rw [P510.1 _ (by decide)]
+    simp [hf5, hf4, hf3, Frame.getSc_setSc, evalE, FP.ix, FP.C, FP.RN.u1, FP.RN.y1]
+  · simp [hf10, hf9, hf8, Frame.getSc_setSc, evalE, FP.ix, FP.C, FP.RN.u2, FP.RN.y2]
+  · simp [hf10, hf9, hf8, Frame.getSc_setSc, evalE, FP.ix, FP.C, FP.RN.u2, FP.RN.y2]
+  · rw [P210.2 _ (by decide)]; simp [hf2, hf1, Frame.getAr_setAr]
+  · rw [P210.2 _ (by decide)]; simp [hf2, hf1, Frame.getAr_setAr]
 
 /-- **Root tier 3, the rest** (`pR3Rest`): from the frame after `rt3_pre`: the check
 `2^100 ≤ y₁, y₂`, `wt` ×2 (leaf `wt`: `10 ≤ u₀` since `Params.tuned` returns `u₀ ≥ 10`, the
