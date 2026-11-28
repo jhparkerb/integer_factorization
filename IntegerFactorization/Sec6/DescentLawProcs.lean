@@ -1,0 +1,228 @@
+import IntegerFactorization.Sec6.DescentLawDet2
+
+/-!
+# The helper procedures `gcd`, `modInv`, `childPrimes` (program-semantics work, Sec. 6)
+
+Deterministic laws of the procedures of the table, stated for any table `procs` containing them.
+-/
+
+namespace IntegerFactorization.Model
+
+open scoped ENNReal
+open IntegerFactorization
+
+theorem evalE_neE (f : Frame) (a b : Expr) :
+    evalE f (FP.neE a b) ≠ 0 ↔ evalE f a ≠ evalE f b := by
+  simp only [FP.neE, FP.notE, evalE]
+  by_cases h : evalE f a = evalE f b <;> simp [h]
+
+namespace DetE
+
+variable {procs : List Stmt}
+
+/-- `x := |e|`. -/
+theorem assignAbs (x : ℕ) (e : Expr) (f : Frame) :
+    ∃ f', DetE procs (FP.assignAbs x e) f f' ∧ f'.getSc x = |evalE f e| ∧
+      (∀ y, y ≠ x → f'.getSc y = f.getSc y) ∧ ∀ a, f'.getAr a = f.getAr a := by
+  unfold FP.assignAbs
+  by_cases hneg : evalE f e < 0
+  · have hc : evalE (f.setSc x (evalE f e)) (.lt (.var x) (.const 0)) ≠ 0 := by
+      simp [evalE, hneg]
+    refine ⟨_, (assign x e f).seq (when_pos hc (assign _ _ _)), ?_, ?_, ?_⟩
+    · simp [evalE, abs_of_neg hneg]
+    · intro y hy; simp [hy]
+    · intro a; simp
+  · have hc : evalE (f.setSc x (evalE f e)) (.lt (.var x) (.const 0)) = 0 := by
+      simp [evalE, hneg]
+    refine ⟨_, (assign x e f).seq (when_neg hc), ?_, ?_, ?_⟩
+    · simp [abs_of_nonneg (not_lt.1 hneg)]
+    · intro y hy; simp [hy]
+    · intro a; simp
+
+end DetE
+
+/-! ### gcd -/
+
+theorem gcdS_det {procs : List Stmt} (a b : ℤ) :
+    ∃ f', DetE procs FP.gcdS ⟨[a, b], []⟩ f' ∧ f'.getAr 0 = [((Int.gcd a b : ℕ) : ℤ)] := by
+  set f0 : Frame := ⟨[a, b], []⟩ with hf0
+  obtain ⟨f1, h1, hv1, ho1, ha1⟩ := DetE.assignAbs (procs := procs) 0 (.var 0) f0
+  obtain ⟨f2, h2, hv2, ho2, ha2⟩ := DetE.assignAbs (procs := procs) 1 (.var 1) f1
+  have e10 : f1.getSc 0 = |a| := by simpa [evalE, hf0, Frame.getSc] using hv1
+  have e11 : f1.getSc 1 = b := by rw [ho1 1 (by decide)]; simp [hf0, Frame.getSc]
+  have e20 : f2.getSc 0 = |a| := by rw [ho2 0 (by decide), e10]
+  have e21 : f2.getSc 1 = |b| := by simpa [evalE, e11] using hv2
+  let J : Frame → Prop := fun f => 0 ≤ f.getSc 0 ∧ 0 ≤ f.getSc 1 ∧
+    Int.gcd (f.getSc 0) (f.getSc 1) = Int.gcd a b
+  have hJ2 : J f2 := by
+    refine ⟨by rw [e20]; exact abs_nonneg _, by rw [e21]; exact abs_nonneg _, ?_⟩
+    rw [e20, e21]
+    simp [Int.gcd, Int.natAbs_abs]
+  have hbody : ∀ f, J f → evalE f (FP.neE (.var 1) (.const 0)) ≠ 0 →
+      ∃ f₁, DetE procs (FP.seqs [.assign 2 (.mod (.var 0) (.var 1)), .assign 0 (.var 1),
+        .assign 1 (.var 2)]) f f₁ ∧ J f₁ ∧ (f₁.getSc 1).toNat < (f.getSc 1).toNat := by
+    rintro f ⟨h0, h1, hg⟩ hc
+    rw [evalE_neE] at hc
+    simp only [evalE] at hc
+    have hpos : 0 < f.getSc 1 := lt_of_le_of_ne h1 (Ne.symm hc)
+    refine ⟨_, DetE.assigns [(2, .mod (.var 0) (.var 1)), (0, .var 1), (1, .var 2)] f
+      (by simp), ?_⟩
+    simp only [List.foldl_cons, List.foldl_nil, DetE.stepA, evalE, Frame.getSc_setSc]
+    simp only [J, Frame.getSc_setSc]
+    have hm0 := Int.emod_nonneg (f.getSc 0) hc
+    have hm1 := Int.emod_lt_of_pos (f.getSc 0) hpos
+    refine ⟨⟨by simpa using h1, by simpa using hm0, ?_⟩, by simp; omega⟩
+    have hh : Int.gcd (f.getSc 1) (f.getSc 0 % f.getSc 1) = Int.gcd a b := by
+      rw [Int.gcd_comm, Int.gcd_emod]; exact hg
+    simpa using hh
+  obtain ⟨f3, h3, hJ3, hc3⟩ := DetE.while_ (procs := procs) (c := FP.neE (.var 1) (.const 0))
+    (body := FP.seqs [.assign 2 (.mod (.var 0) (.var 1)), .assign 0 (.var 1),
+        .assign 1 (.var 2)]) (J := J) (fun f => (f.getSc 1).toNat) hbody f2 hJ2
+  rw [FP.neE, FP.notE] at hc3
+  have hz : f3.getSc 1 = 0 := by
+    by_contra hne
+    simp [evalE, hne] at hc3
+  obtain ⟨f4, h4, ho4⟩ := DetE.setOut (procs := procs) [FP.V 0] (by
+    intro e he f l
+    simp at he; subst he; simp [evalE]) f3
+  refine ⟨f4, ?_, ?_⟩
+  · exact DetE.seqs_cons (by simp) h1 (DetE.seqs_cons (by simp) h2
+      (DetE.seqs_cons (by simp) h3 h4))
+  · rw [ho4]
+    obtain ⟨hJa, hJb, hJg⟩ := hJ3
+    rw [hz] at hJg
+    simp [evalE]
+    have : (f3.getSc 0).natAbs = Int.gcd a b := by simpa [Int.gcd] using hJg
+    omega
+
+/-! ### modInv -/
+
+theorem modInvS_det {procs : List Stmt} (a m : ℤ) (hm : 1 ≤ m) (hg : Int.gcd a m = 1) :
+    ∃ f', DetE procs FP.modInvS ⟨[a, m], []⟩ f' ∧
+      f'.getAr 0 = [((((a : ZMod m.toNat)⁻¹).val : ℕ) : ℤ)] := by
+  set f0 : Frame := ⟨[a, m], []⟩ with hf0
+  let J : Frame → Prop := fun f => f.getSc 1 = m ∧ f.getSc 0 = a ∧ 0 ≤ f.getSc 2 ∧
+    0 ≤ f.getSc 3 ∧ Int.gcd (f.getSc 2) (f.getSc 3) = 1 ∧
+    f.getSc 2 ≡ f.getSc 4 * a [ZMOD m] ∧ f.getSc 3 ≡ f.getSc 5 * a [ZMOD m]
+  let pre : List (ℕ × Expr) := [(2, .mod (.var 0) (.var 1)), (3, .var 1), (4, .const 1),
+    (5, .const 0)]
+  have hrun := DetE.detRun_assigns (procs := procs) pre f0
+  set f1 := pre.foldl DetE.stepA f0 with hf1
+  have hm0 : m ≠ 0 := by omega
+  have hf00 : f0.getSc 0 = a := rfl
+  have hf01 : f0.getSc 1 = m := rfl
+  have hJ1 : J f1 := by
+    have g0 : f1.getSc 0 = a := by simp [hf1, pre, DetE.stepA, evalE, hf00]
+    have g1 : f1.getSc 1 = m := by simp [hf1, pre, DetE.stepA, evalE, hf01]
+    have g2 : f1.getSc 2 = a % m := by simp [hf1, pre, DetE.stepA, evalE, hf00, hf01]
+    have g3 : f1.getSc 3 = m := by simp [hf1, pre, DetE.stepA, evalE, hf01]
+    have g4 : f1.getSc 4 = 1 := by simp [hf1, pre, DetE.stepA, evalE]
+    have g5 : f1.getSc 5 = 0 := by simp [hf1, pre, DetE.stepA, evalE]
+    refine ⟨g1, g0, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [g2]; exact Int.emod_nonneg a hm0
+    · rw [g3]; omega
+    · rw [g2, g3, Int.gcd_emod]; exact hg
+    · rw [g2, g4]; simpa using Int.mod_modEq a m
+    · rw [g3, g5]; simpa using (Int.modEq_zero_iff_dvd.2 (dvd_refl m))
+  let body : Stmt := FP.seqs [.assign 6 (.div (.var 2) (.var 3)),
+      .assign 7 (.sub (.var 2) (.mul (.var 6) (.var 3))), .assign 2 (.var 3), .assign 3 (.var 7),
+      .assign 7 (.sub (.var 4) (.mul (.var 6) (.var 5))), .assign 4 (.var 5), .assign 5 (.var 7)]
+  have hbody : ∀ f, J f → evalE f (FP.neE (.var 3) (.const 0)) ≠ 0 →
+      ∃ f₁, DetE procs body f f₁ ∧ J f₁ ∧ (f₁.getSc 3).toNat < (f.getSc 3).toNat := by
+    rintro f ⟨e1, e0, h2, h3, hgc, c2, c3⟩ hc
+    rw [evalE_neE] at hc
+    simp only [evalE] at hc
+    have hpos : 0 < f.getSc 3 := lt_of_le_of_ne h3 (Ne.symm hc)
+    refine ⟨_, DetE.assigns [(6, .div (.var 2) (.var 3)),
+      (7, .sub (.var 2) (.mul (.var 6) (.var 3))), (2, .var 3), (3, .var 7),
+      (7, .sub (.var 4) (.mul (.var 6) (.var 5))), (4, .var 5), (5, .var 7)] f (by simp), ?_⟩
+    set f₁ := [(6, .div (.var 2) (.var 3)),
+      (7, .sub (.var 2) (.mul (.var 6) (.var 3))), (2, .var 3), (3, .var 7),
+      (7, .sub (.var 4) (.mul (.var 6) (.var 5))), (4, .var 5), (5, .var 7)].foldl DetE.stepA f
+      with hf₁
+    have hr : f.getSc 2 - f.getSc 2 / f.getSc 3 * f.getSc 3 = f.getSc 2 % f.getSc 3 := by
+      rw [Int.emod_def]; ring
+    have g0 : f₁.getSc 0 = f.getSc 0 := by simp [hf₁, DetE.stepA, evalE]
+    have g1 : f₁.getSc 1 = f.getSc 1 := by simp [hf₁, DetE.stepA, evalE]
+    have g2 : f₁.getSc 2 = f.getSc 3 := by simp [hf₁, DetE.stepA, evalE]
+    have g3 : f₁.getSc 3 = f.getSc 2 % f.getSc 3 := by simp [hf₁, DetE.stepA, evalE, hr]
+    have g4 : f₁.getSc 4 = f.getSc 5 := by simp [hf₁, DetE.stepA, evalE]
+    have g5 : f₁.getSc 5 = f.getSc 4 - f.getSc 2 / f.getSc 3 * f.getSc 5 := by
+      simp [hf₁, DetE.stepA, evalE]
+    have hn := Int.emod_nonneg (f.getSc 2) hc
+    have hl := Int.emod_lt_of_pos (f.getSc 2) hpos
+    refine ⟨⟨by rw [g1, e1], by rw [g0, e0], by rw [g2]; exact h3, by rw [g3]; exact hn,
+      ?_, ?_, ?_⟩, by rw [g3]; omega⟩
+    · rw [g2, g3, Int.gcd_comm, Int.gcd_emod]; exact hgc
+    · rw [g2, g4]; exact c3
+    · rw [g3, g5]
+      have := c2.sub (c3.mul_left (f.getSc 2 / f.getSc 3))
+      convert this using 1
+      · rw [hr]
+      · ring
+  obtain ⟨f2, h2, hJ2, hc2⟩ := DetE.while_ (procs := procs) (c := FP.neE (.var 3) (.const 0))
+    (body := body) (J := J) (fun f => (f.getSc 3).toNat) hbody f1 hJ1
+  rw [FP.neE, FP.notE] at hc2
+  have hz : f2.getSc 3 = 0 := by
+    by_contra hne
+    simp [evalE, hne] at hc2
+  obtain ⟨f3, h3, ho3⟩ := DetE.setOut (procs := procs) [.mod (.var 4) (.var 1)] (by
+    intro e he f l
+    simp at he; subst he; simp [evalE]) f2
+  refine ⟨f3, ?_, ?_⟩
+  · have := DetE.seqs_run (procs := procs) (tl := [Stmt.while (FP.neE (.var 3) (.const 0)) body,
+      FP.setOut [.mod (.var 4) (.var 1)]]) (by simp) _ hrun
+      (DetE.seqs_cons (by simp) h2 h3)
+    exact this
+  · rw [ho3]
+    obtain ⟨e1, e0, h2', h3', hgc, c2, c3⟩ := hJ2
+    rw [hz] at hgc c3
+    have hr1 : f2.getSc 2 = 1 := by
+      have : (f2.getSc 2).natAbs = 1 := by simpa [Int.gcd] using hgc
+      omega
+    rw [hr1] at c2
+    set n := m.toNat with hn
+    have hnm : (n : ℤ) = m := Int.toNat_of_nonneg (by omega)
+    have : NeZero n := ⟨by omega⟩
+    have hmul : ((f2.getSc 4 : ℤ) : ZMod n) * (a : ZMod n) = 1 := by
+      have := (ZMod.intCast_eq_intCast_iff (1 : ℤ) (f2.getSc 4 * a) n).2 (by rw [hnm]; exact c2)
+      simpa using this.symm
+    have hu : IsUnit (a : ZMod n) :=
+      isUnit_iff_exists_inv.2 ⟨((f2.getSc 4 : ℤ) : ZMod n), by rw [mul_comm]; exact hmul⟩
+    have hinv : (a : ZMod n)⁻¹ = ((f2.getSc 4 : ℤ) : ZMod n) := by
+      have h1 := ZMod.mul_inv_of_unit _ hu
+      calc (a : ZMod n)⁻¹ = (a : ZMod n)⁻¹ * (((f2.getSc 4 : ℤ) : ZMod n) * a) := by
+            rw [hmul, mul_one]
+        _ = ((a : ZMod n) * (a : ZMod n)⁻¹) * ((f2.getSc 4 : ℤ) : ZMod n) := by ring
+        _ = _ := by rw [h1, one_mul]
+    have hv : ((((f2.getSc 4 : ℤ) : ZMod n)).val : ℤ) = f2.getSc 4 % m := by
+      rw [ZMod.val_intCast, hnm]
+    simp only [List.map_cons, List.map_nil, evalE, e1]
+    rw [hinv, hv]
+
+theorem gcdCall_law {procs : List Stmt} (hp : procs.getD FP.Idx.gcd .skip = FP.gcdS) (fr : Frame)
+    (x y o : ℕ) :
+    LawEx procs (FP.callA FP.Idx.gcd [x, y] o) fr (fun o' => o'.fr)
+      (Dist.pure (fr.setAr o [((Int.gcd (fr.getSc x) (fr.getSc y) : ℕ) : ℤ)])) := by
+  obtain ⟨f', h, ho⟩ := gcdS_det (procs := procs) (fr.getSc x) (fr.getSc y)
+  have hc : calleeFrame fr [x, y] [] = ⟨[fr.getSc x, fr.getSc y], []⟩ := by
+    simp [calleeFrame]
+  have := DetE.call_out (p := FP.Idx.gcd) (args := [x, y]) (arrArgs := []) (o := o) (fr := fr)
+    (f' := f') (by rw [hp, hc]; exact h)
+  rw [ho] at this
+  exact this
+
+theorem modInvCall_law {procs : List Stmt} (hp : procs.getD FP.Idx.modInv .skip = FP.modInvS)
+    (fr : Frame) (x y o : ℕ) (hm : 1 ≤ fr.getSc y) (hg : Int.gcd (fr.getSc x) (fr.getSc y) = 1) :
+    LawEx procs (FP.callA FP.Idx.modInv [x, y] o) fr (fun o' => o'.fr)
+      (Dist.pure (fr.setAr o
+        [((((fr.getSc x : ℤ) : ZMod (fr.getSc y).toNat)⁻¹).val : ℤ)])) := by
+  obtain ⟨f', h, ho⟩ := modInvS_det (procs := procs) (fr.getSc x) (fr.getSc y) hm hg
+  have hc : calleeFrame fr [x, y] [] = ⟨[fr.getSc x, fr.getSc y], []⟩ := by
+    simp [calleeFrame]
+  have := DetE.call_out (p := FP.Idx.modInv) (args := [x, y]) (arrArgs := []) (o := o) (fr := fr)
+    (f' := f') (by rw [hp, hc]; exact h)
+  rw [ho] at this
+  exact this
+
+end IntegerFactorization.Model

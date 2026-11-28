@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawStage
+import IntegerFactorization.Sec6.DescentLawProcs
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -299,16 +300,16 @@ theorem lawEx_setOut_cv (procs : List Stmt) (fr : Frame) (xs : List Expr)
 /-- **Procedure `gcd` (5).** `[a, b] ↦ [gcd(|a|, |b|)]` (Euclid). -/
 theorem lawEx_gcdCall (pp : ParamProgs) (fr : Frame) (x y o : ℕ) :
     LawEx (PR pp) (FP.callA FP.Idx.gcd [x, y] o) fr (fun o' => o'.fr)
-      (Dist.pure (fr.setAr o [((Int.gcd (fr.getSc x) (fr.getSc y) : ℕ) : ℤ)])) := by
-  sorry
+      (Dist.pure (fr.setAr o [((Int.gcd (fr.getSc x) (fr.getSc y) : ℕ) : ℤ)])) :=
+  gcdCall_law (procs_gcd pp) fr x y o
 
 /-- **Procedure `modInv` (6).** For `m ≥ 1` and `gcd(a, m) = 1`: `[a, m] ↦ [a⁻¹ mod m]`. -/
 theorem lawEx_modInvCall (pp : ParamProgs) (fr : Frame) (x y o : ℕ) (hm : 1 ≤ fr.getSc y)
     (hg : Int.gcd (fr.getSc x) (fr.getSc y) = 1) :
     LawEx (PR pp) (FP.callA FP.Idx.modInv [x, y] o) fr (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
-        [((((fr.getSc x : ℤ) : ZMod (fr.getSc y).toNat)⁻¹).val : ℤ)])) := by
-  sorry
+        [((((fr.getSc x : ℤ) : ZMod (fr.getSc y).toNat)⁻¹).val : ℤ)])) :=
+  modInvCall_law (procs_modInv pp) fr x y o hm hg
 
 /-- **Procedure `childPrimes` (12).** `[lo, hi, c]`, array `1` = `facWord n` (`n ≥ 1`), array `0`
 empty `↦` the list of `DescCtx.childPrimes n lo hi c`. -/
