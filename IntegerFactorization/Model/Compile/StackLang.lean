@@ -293,6 +293,112 @@ def Match (N : ℕ) (ω : ℕ → Bool) (c : Cfg P.K P.Γ P.σ) (ctl : List P.Lb
   (P.toLV.cfg N ω t).stk none = ctl ∧
   Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) t = pos
 
+theorem self_mem_reachK (s : P.St) (r : List P.St) : s :: r ∈ P.reachK s r := by
+  cases s <;> simp [reachK]
+
+/-- Closure property of `reachK` (by induction on the statement). -/
+theorem reachK_closed (s : P.St) :
+    ∀ (r0 : List P.St), ∀ k ∈ P.reachK s r0, ∃ x r, k = x :: r ∧
+      (r ∈ P.reachK s r0 ∨ r = r0) ∧
+      (∀ a b, x = .seq a b → a :: b :: r ∈ P.reachK s r0) ∧
+      (∀ c a b, x = .ite c a b → a :: r ∈ P.reachK s r0 ∧ b :: r ∈ P.reachK s r0) ∧
+      (∀ c b, x = .while c b → b :: x :: r ∈ P.reachK s r0) := by
+  induction s with
+  | op f => intro r0 k hk; simp [reachK] at hk; subst hk; simp
+  | push k f => intro r0 k' hk; simp [reachK] at hk; subst hk; simp
+  | pop k f => intro r0 k' hk; simp [reachK] at hk; subst hk; simp
+  | coin f => intro r0 k hk; simp [reachK] at hk; subst hk; simp
+  | call i => intro r0 k hk; simp [reachK] at hk; subst hk; simp
+  | seq a b iha ihb =>
+    intro r0 k hk
+    have sub1 : P.reachK a (b :: r0) ⊆ P.reachK (.seq a b) r0 := fun x hx => by
+      simp only [reachK, Finset.mem_insert, Finset.mem_union]; exact Or.inr (Or.inl hx)
+    have sub2 : P.reachK b r0 ⊆ P.reachK (.seq a b) r0 := fun x hx => by
+      simp only [reachK, Finset.mem_insert, Finset.mem_union]; exact Or.inr (Or.inr hx)
+    have hb : b :: r0 ∈ P.reachK (.seq a b) r0 := sub2 (self_mem_reachK P b r0)
+    simp only [reachK, Finset.mem_insert, Finset.mem_union] at hk
+    rcases hk with rfl | hk | hk
+    · refine ⟨_, r0, rfl, Or.inr rfl, ?_, ?_, ?_⟩
+      · intro a' b' h
+        cases h
+        exact sub1 (self_mem_reachK P a (b :: r0))
+      · intro c a b h; cases h
+      · intro c b h; cases h
+    · obtain ⟨x, r, rfl, h1, h2, h3, h4⟩ := iha _ _ hk
+      refine ⟨x, r, rfl, ?_, fun a' b' h => sub1 (h2 a' b' h),
+        fun c a' b' h => ⟨sub1 (h3 c a' b' h).1, sub1 (h3 c a' b' h).2⟩,
+        fun c b' h => sub1 (h4 c b' h)⟩
+      rcases h1 with h1 | h1
+      · exact Or.inl (sub1 h1)
+      · exact Or.inl (h1 ▸ hb)
+    · obtain ⟨x, r, rfl, h1, h2, h3, h4⟩ := ihb _ _ hk
+      refine ⟨x, r, rfl, ?_, fun a' b' h => sub2 (h2 a' b' h),
+        fun c a' b' h => ⟨sub2 (h3 c a' b' h).1, sub2 (h3 c a' b' h).2⟩,
+        fun c b' h => sub2 (h4 c b' h)⟩
+      rcases h1 with h1 | h1
+      · exact Or.inl (sub2 h1)
+      · exact Or.inr h1
+  | ite c a b iha ihb =>
+    intro r0 k hk
+    have sub1 : P.reachK a r0 ⊆ P.reachK (.ite c a b) r0 := fun x hx => by
+      simp only [reachK, Finset.mem_insert, Finset.mem_union]; exact Or.inr (Or.inl hx)
+    have sub2 : P.reachK b r0 ⊆ P.reachK (.ite c a b) r0 := fun x hx => by
+      simp only [reachK, Finset.mem_insert, Finset.mem_union]; exact Or.inr (Or.inr hx)
+    simp only [reachK, Finset.mem_insert, Finset.mem_union] at hk
+    rcases hk with rfl | hk | hk
+    · refine ⟨_, r0, rfl, Or.inr rfl, ?_, ?_, ?_⟩
+      · intro a' b' h; cases h
+      · intro c' a' b' h
+        cases h
+        exact ⟨sub1 (self_mem_reachK P a r0), sub2 (self_mem_reachK P b r0)⟩
+      · intro c b h; cases h
+    · obtain ⟨x, r, rfl, h1, h2, h3, h4⟩ := iha _ _ hk
+      refine ⟨x, r, rfl, ?_, fun a' b' h => sub1 (h2 a' b' h),
+        fun c a' b' h => ⟨sub1 (h3 c a' b' h).1, sub1 (h3 c a' b' h).2⟩,
+        fun c b' h => sub1 (h4 c b' h)⟩
+      rcases h1 with h1 | h1
+      · exact Or.inl (sub1 h1)
+      · exact Or.inr h1
+    · obtain ⟨x, r, rfl, h1, h2, h3, h4⟩ := ihb _ _ hk
+      refine ⟨x, r, rfl, ?_, fun a' b' h => sub2 (h2 a' b' h),
+        fun c a' b' h => ⟨sub2 (h3 c a' b' h).1, sub2 (h3 c a' b' h).2⟩,
+        fun c b' h => sub2 (h4 c b' h)⟩
+      rcases h1 with h1 | h1
+      · exact Or.inl (sub2 h1)
+      · exact Or.inr h1
+  | «while» c b ihb =>
+    intro r0 k hk
+    have sub1 : P.reachK b (.while c b :: r0) ⊆ P.reachK (.while c b) r0 := fun x hx => by
+      simp only [reachK, Finset.mem_insert]; exact Or.inr hx
+    simp only [reachK, Finset.mem_insert] at hk
+    rcases hk with rfl | hk
+    · refine ⟨_, r0, rfl, Or.inr rfl, ?_, ?_, ?_⟩
+      · intro a' b' h; cases h
+      · intro c' a' b' h; cases h
+      · intro c' b' h
+        cases h
+        exact sub1 (self_mem_reachK P b _)
+    · obtain ⟨x, r, rfl, h1, h2, h3, h4⟩ := ihb _ _ hk
+      refine ⟨x, r, rfl, ?_, fun a' b' h => sub1 (h2 a' b' h),
+        fun c a' b' h => ⟨sub1 (h3 c a' b' h).1, sub1 (h3 c a' b' h).2⟩,
+        fun c b' h => sub1 (h4 c b' h)⟩
+      rcases h1 with h1 | h1
+      · exact Or.inl (sub1 h1)
+      · exact Or.inl (by
+          simp only [reachK, Finset.mem_insert]; subst h1; exact Or.inl rfl)
+
+theorem nil_mem_conts : ([] : List P.St) ∈ P.conts := by simp [conts]
+
+theorem body_mem_conts (i : ℕ) : [P.body i] ∈ P.conts := by
+  simp only [conts, Finset.mem_insert, Finset.mem_biUnion, Finset.mem_range]
+  by_cases hi : i < P.procs.length + 1
+  · exact Or.inr ⟨i, hi, self_mem_reachK P _ _⟩
+  · refine Or.inr ⟨P.procs.length, Nat.lt_succ_self _, ?_⟩
+    have h1 : P.body i = .op id := List.getD_eq_default _ _ (by omega)
+    have h2 : P.body P.procs.length = .op id := List.getD_eq_default _ _ le_rfl
+    rw [h1, ← h2]
+    exact self_mem_reachK P _ _
+
 /-- Continuations are closed under the steps of `prog`: whenever `s :: r` is a label, so are the
 labels `prog` jumps to from it. (Used to see that `lbl` never produces junk.) -/
 theorem conts_closed {s : P.St} {r : List P.St} (h : s :: r ∈ P.conts) :
@@ -301,7 +407,24 @@ theorem conts_closed {s : P.St} {r : List P.St} (h : s :: r ∈ P.conts) :
     (∀ c a b, s = .ite c a b → a :: r ∈ P.conts ∧ b :: r ∈ P.conts) ∧
     (∀ c b, s = .while c b → b :: s :: r ∈ P.conts) ∧
     (∀ i, [P.body i] ∈ P.conts) := by
-  sorry
+  have hc : ∃ i, i < P.procs.length + 1 ∧ s :: r ∈ P.reachK (P.body i) [] := by
+    simp only [conts, Finset.mem_insert, Finset.mem_biUnion, Finset.mem_range] at h
+    rcases h with h | h
+    · cases h
+    · exact h
+  obtain ⟨i, hi, hk⟩ := hc
+  have up : ∀ k ∈ P.reachK (P.body i) [], k ∈ P.conts := fun k hk => by
+    simp only [conts, Finset.mem_insert, Finset.mem_biUnion, Finset.mem_range]
+    exact Or.inr ⟨i, hi, hk⟩
+  obtain ⟨x, r', hxr, h1, h2, h3, h4⟩ := reachK_closed P _ _ _ hk
+  obtain ⟨rfl, rfl⟩ := List.cons.inj hxr
+  refine ⟨?_, ?_, ?_, ?_, P.body_mem_conts⟩
+  · rcases h1 with h1 | h1
+    · exact up _ h1
+    · rw [h1]; exact P.nil_mem_conts
+  · intro a b e; exact up _ (h2 a b e)
+  · intro c a b e; exact ⟨up _ (h3 c a b e).1, up _ (h3 c a b e).2⟩
+  · intro c b e; exact up _ (h4 c b e)
 
 /-- **Simulation invariant** (exact, one transition per time unit). If the `SM` statement `s`
 runs from `c` to `c'` on the resampled coins, and the machine at time `t₀` is about to run
