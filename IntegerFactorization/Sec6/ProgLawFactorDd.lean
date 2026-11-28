@@ -93,6 +93,59 @@ theorem dd_fallback (N m k : ℕ) (Wr On : List ℕ) (hodd : Odd m) (hnp : ¬ m.
   refine ⟨?_, ?_, ?_, ?_, ?_, t, ?_, ht2⟩ <;>
     simp [evalE, hn2, hlo, hstep, ht1, h0, h1, h2, hk2]
 
+/-- The `SingleSplit` call (`dd = 0` on entry), verified, with trial-division fallback. -/
+theorem dd_ss (N m k : ℕ) (Wr On : List ℕ) (hodd : Odd m) (hnp : ¬ m.Prime) (hm2 : 2 ≤ m)
+    (hSS : SingleSplitAt pp m) (g : Frame) (hg : DdPre N m k Wr On g) (hdd : g.getSc 5 = 0) :
+    LawP (factorProgram pp).prog.procs
+      (FP.seqs [FP.callA FP.Idx.singleSplit [FP.RF.n2] FP.RF.tmp,
+        FP.when (.lt (FP.C 0) (.len FP.RF.tmp))
+          (.assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))),
+        FP.when (FP.notE (FP.andE (FP.btw (FP.C 1) (FP.V FP.RF.dd) (FP.V FP.RF.n2))
+            (.eq (.mod (FP.V FP.RF.n2) (FP.V FP.RF.dd)) (FP.C 0))))
+          (FP.seqs [.assign FP.RF.hi (FP.V FP.RF.n2),
+            FP.callA FP.Idx.trialDiv [FP.RF.n2, FP.RF.lo, FP.RF.hi, FP.RF.step] FP.RF.tmp,
+            .assign FP.RF.dd (FP.ix FP.RF.tmp (FP.C 0))])]) g
+      (DdPost N m k Wr On) := by
+  have hg0 := hg
+  obtain ⟨h0, h1, h2, hn2, hk2, hlo, hstep⟩ := hg
+  obtain ⟨dl, T, S, hS, hlaw, -⟩ := hSS
+  obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hS.ne
+  have hcf : calleeFrame g [FP.RF.n2] [] = ⟨[(m : ℤ)], []⟩ := by
+    simp only [calleeFrame, List.map_cons, List.map_nil, FP.RF.n2, hn2]
+  have hLE : LawEx (factorProgram pp).prog.procs
+      (((factorProgram pp).prog.procs).getD FP.Idx.singleSplit .skip)
+      (calleeFrame g [FP.RF.n2] []) (fun o => o.fr.getAr 0) dl := by
+    rw [hcf]
+    exact ⟨T, n, hlaw.mono le_rfl hn.le⟩
+  simp only [FP.seqs]
+  refine lawP_seq (lawP_call_ret (o := FP.RF.tmp) hLE) ?_
+  rintro f' ⟨l, hl, rfl⟩
+  have hg' : DdPre N m k Wr On (g.setAr FP.RF.tmp l) := ⟨by simpa using h0, by simpa using h1,
+    by simpa using h2, by simpa using hn2, by simpa using hk2, by simpa using hlo,
+    by simpa using hstep⟩
+  cases l with
+  | nil =>
+    refine lawP_seq (ddTmp_nil (by simp)) ?_
+    rintro _ rfl
+    unfold FP.when
+    refine lawP_when_pos (by simp [evalE, FP.notE, FP.andE, FP.btw, hdd]) ?_
+    exact dd_fallback pp N m k Wr On hodd hnp hm2 _ hg'
+  | cons g0 rest =>
+    refine lawP_seq (ddTmp_cons (t := g0) (r := rest) (by simp)) ?_
+    rintro _ rfl
+    unfold FP.when
+    by_cases hch : 1 < g0 ∧ g0 < (m : ℤ) ∧ (m : ℤ) % g0 = 0
+    · obtain ⟨d, hd, hP⟩ := ss_check (N := m) hch
+      obtain ⟨c1, c2, c3⟩ := hch
+      refine lawP_when_neg (by simp [evalE, FP.notE, FP.andE, FP.btw, hn2, c1, c2, c3]) ?_
+      refine ⟨?_, ?_, ?_, ?_, ?_, d, ?_, hP⟩ <;> simp [h0, h1, h2, hn2, hk2, hd]
+    · refine lawP_when_pos ?_ (dd_fallback pp N m k Wr On hodd hnp hm2 _ ?_)
+      · simp [evalE, FP.notE, FP.andE, FP.btw, hn2]
+        intro hd hlt
+        by_contra h
+        exact hch ⟨by omega, hlt, Int.emod_eq_zero_of_dvd hd⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [h0, h1, h2, hn2, hk2, hlo, hstep]
+
 end dd
 
 end IntegerFactorization
