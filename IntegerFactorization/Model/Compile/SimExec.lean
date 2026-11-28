@@ -244,6 +244,225 @@ theorem exists_stmtsOK (hA : AKSMachineSpec A) (p : Prog) :
     (fun s _ _ hC h => StmtOK.mono h hC) p.stmts
     (fun s _ => exists_stmtOK hA _ s)
 
+/-! ### The induction -/
+
+theorem exec_call_inv {procs : List Stmt} {ω : ℕ → Bool} {f q : ℕ}
+    {args arrArgs rets arrRets : List ℕ}
+    {fr : Frame} {pos : ℕ} {o : Outcome}
+    (h : exec procs ω (f + 1) (.call q args arrArgs rets arrRets) fr pos = some o) :
+    ∃ o₀, exec procs ω f (procs.getD q .skip) (calleeFrame fr args arrArgs) pos = some o₀ ∧
+      o = ⟨retFrame fr o₀.fr rets arrRets, o₀.pos,
+        fr.size + 1 + (calleeFrame fr args arrArgs).size + o₀.fr.size + o₀.time,
+        max (fr.size + o₀.space) (retFrame fr o₀.fr rets arrRets).size⟩ := by
+  simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+    Option.pure_def] at h
+  obtain ⟨o₀, h₀, rfl⟩ := h
+  exact ⟨o₀, h₀, rfl⟩
+
+/-- **The induction on the fuel** (see `sim_exec`). The second conjunct is the loop invariant of
+`while`: the loop `while flag0 (compS body ; condCode c)` started after the condition has been
+evaluated, charged with the potential `C₀ · (fr.size + 1 + costE fr c)` of that evaluation. -/
+theorem sim_exec_aux (hA : AKSMachineSpec A) (p : Prog) (C₀ C : ℕ)
+    (hC₀ : ∀ s ∈ p.stmts, StmtOK hA p.procs.length s C₀) (hC : 2 * C₀ + 5 ≤ C)
+    (ω : ℕ → Bool) : ∀ (fuel : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ) (o : Outcome),
+      s ∈ p.stmts → exec p.procs ω fuel s fr pos = some o →
+      ∀ (ctx : List (Sym A)) (c : MCfg A), (ctx = [] ∨ ctx.head? = some Sym.endF) →
+        Rep A ctx fr c →
+      (∃ c' t sp, Run (smProcs hA p) ω (compS hA p.procs.length s) c pos c' o.pos t sp ∧
+          Rep A ctx o.fr c' ∧ t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space) ∧
+      (∀ cnd body, s = .while cnd body → c.reg.flag 0 = decide (evalE fr cnd ≠ 0) →
+        ∃ c' t sp, Run (smProcs hA p) ω (.while (fun r => r.flag 0)
+            (.seq (compS hA p.procs.length body) (condCode cnd))) c pos c' o.pos t sp ∧
+          Rep A ctx o.fr c' ∧ t + 1 + C₀ * (fr.size + 1 + costE fr cnd) ≤ C * o.time ∧
+          sp ≤ ctx.length + C * o.space) := by
+  intro fuel
+  induction fuel with
+  | zero => intro s fr pos o _ h; simp [exec] at h
+  | succ f ih =>
+    intro s fr pos o hs h ctx c hctx hc
+    by_cases hat : Atomic s
+    · obtain ⟨c', t, sp, hr, hq, ht, hsp⟩ :=
+        (hC₀ s hs).1 hat p.procs (smProcs hA p) ω (f + 1) fr pos o h ctx c hc
+      refine ⟨⟨c', t, sp, hr, hq, ht.trans (Nat.mul_le_mul_right _ (by omega)),
+        hsp.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by omega)) _)⟩,
+        fun cnd body e => ?_⟩
+      subst e
+      exact absurd hat (by simp [Atomic])
+    · cases s with
+      | seq a b =>
+        obtain ⟨hab, -, -⟩ := stmts_closed p _ hs
+        obtain ⟨ha, hb⟩ := hab a b rfl
+        simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+          Option.pure_def] at h
+        obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h
+        obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ := (ih a fr pos o₁ ha h₁ ctx c hctx hc).1
+        obtain ⟨c₂, t₂, s₂, hr₂, hq₂, ht₂, hs₂⟩ :=
+          (ih b o₁.fr o₁.pos o₂ hb h₂ ctx c₁ hctx hq₁).1
+        refine ⟨⟨c₂, t₁ + t₂ + 1, max s₁ s₂, Run.seq hr₁ hr₂, hq₂, ?_, ?_⟩,
+          fun cnd body e => by cases e⟩
+        · simp only
+          nlinarith only [ht₁, ht₂]
+        · simp only
+          refine max_le ?_ ?_
+          · exact hs₁.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (le_max_left _ _)) _)
+          · exact hs₂.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (le_max_right _ _)) _)
+      | ite cnd a b =>
+        obtain ⟨-, hite, -⟩ := stmts_closed p _ hs
+        obtain ⟨ha, hb⟩ := hite cnd a b rfl
+        have hcc := (hC₀ _ hs).2.1 cnd a b rfl
+        simp only [exec, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+          Option.pure_def] at h
+        obtain ⟨o', h', rfl⟩ := h
+        obtain ⟨m, t₀, s₀, hr₀, hq₀, hfl, ht₀, hs₀⟩ :=
+          hcc (smProcs hA p) ω pos ctx fr c hc
+        have hF := Frame.size_pos fr
+        have hs₀' : s₀ ≤ ctx.length + C * max fr.size o'.space :=
+          hs₀.trans (Nat.add_le_add_left (Nat.mul_le_mul (by omega) (le_max_left _ _)) _)
+        refine ⟨?_, fun cnd body e => by cases e⟩
+        by_cases hcnd : evalE fr cnd ≠ 0
+        · rw [if_pos hcnd] at h'
+          obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ := (ih a fr pos o' ha h' ctx m hctx hq₀).1
+          have hf : m.reg.flag 0 = true := by rw [hfl]; simp [hcnd]
+          refine ⟨c₁, t₀ + (t₁ + 1) + 1, max s₀ s₁, Run.seq hr₀ (Run.iteT hf hr₁), hq₁, ?_, ?_⟩
+          · simp only
+            have e1 : (C₀ + 1) * (fr.size + 1 + costE fr cnd) ≤
+                C * (fr.size + 1 + costE fr cnd) :=
+              Nat.mul_le_mul_right _ (by omega)
+            nlinarith only [ht₀, ht₁, e1, hF, Nat.zero_le (costE fr cnd)]
+          · simp only
+            refine max_le hs₀' ?_
+            exact hs₁.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (le_max_right _ _)) _)
+        · rw [if_neg hcnd] at h'
+          obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ := (ih b fr pos o' hb h' ctx m hctx hq₀).1
+          have hf : m.reg.flag 0 = false := by rw [hfl]; simpa using hcnd
+          refine ⟨c₁, t₀ + (t₁ + 1) + 1, max s₀ s₁, Run.seq hr₀ (Run.iteF hf hr₁), hq₁, ?_, ?_⟩
+          · simp only
+            have e1 : (C₀ + 1) * (fr.size + 1 + costE fr cnd) ≤
+                C * (fr.size + 1 + costE fr cnd) :=
+              Nat.mul_le_mul_right _ (by omega)
+            nlinarith only [ht₀, ht₁, e1, hF, Nat.zero_le (costE fr cnd)]
+          · simp only
+            refine max_le hs₀' ?_
+            exact hs₁.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (le_max_right _ _)) _)
+      | «while» cnd body =>
+        obtain ⟨-, -, hwh⟩ := stmts_closed p _ hs
+        have hbody := hwh cnd body rfl
+        have hcc := (hC₀ _ hs).2.2.1 cnd body rfl
+        have hF := Frame.size_pos fr
+        have loop : ∀ c : MCfg A, Rep A ctx fr c → c.reg.flag 0 = decide (evalE fr cnd ≠ 0) →
+            ∃ c' t sp, Run (smProcs hA p) ω (.while (fun r => r.flag 0)
+              (.seq (compS hA p.procs.length body) (condCode cnd))) c pos c' o.pos t sp ∧
+              Rep A ctx o.fr c' ∧ t + 1 + C₀ * (fr.size + 1 + costE fr cnd) ≤ C * o.time ∧
+              sp ≤ ctx.length + C * o.space := by
+          intro c hc hfl
+          have h' := h
+          simp only [exec] at h'
+          by_cases hcnd : evalE fr cnd ≠ 0
+          · rw [if_pos hcnd] at h'
+            simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq,
+              Option.pure_def] at h'
+            obtain ⟨o₁, h₁, o₂, h₂, rfl⟩ := h'
+            have hf : c.reg.flag 0 = true := by rw [hfl]; simp [hcnd]
+            obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ :=
+              (ih body fr pos o₁ hbody h₁ ctx c hctx hc).1
+            obtain ⟨m, t₂, s₂, hr₂, hq₂, hfl₂, ht₂, hs₂⟩ :=
+              hcc (smProcs hA p) ω o₁.pos ctx o₁.fr c₁ hq₁
+            obtain ⟨c₃, t₃, s₃, hr₃, hq₃, ht₃, hs₃⟩ :=
+              (ih _ o₁.fr o₁.pos o₂ hs h₂ ctx m hctx hq₂).2 cnd body rfl hfl₂
+            refine ⟨c₃, (t₁ + t₂ + 1) + t₃ + 1, max (max s₁ s₂) s₃,
+              Run.whileT hf (Run.seq hr₁ hr₂) hr₃, hq₃, ?_, ?_⟩
+            · simp only
+              have := exec_time_pos h₁
+              have e1 : C₀ * (fr.size + 1 + costE fr cnd) ≤ C * (fr.size + 1 + costE fr cnd) :=
+                Nat.mul_le_mul_right _ (by omega)
+              nlinarith only [ht₁, ht₃, ht₂, e1, hF, Nat.zero_le (costE fr cnd)]
+            · simp only
+              have hf1 := exec_fr_size_le_space h₁
+              refine max_le (max_le ?_ ?_) ?_
+              · exact hs₁.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _
+                  ((le_max_left _ _).trans (le_max_right _ _))) _)
+              · have : C₀ * o₁.fr.size ≤ C * max fr.size (max o₁.space o₂.space) :=
+                  Nat.mul_le_mul (by omega) (hf1.trans ((le_max_left _ _).trans (le_max_right _ _)))
+                omega
+              · exact hs₃.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _
+                  ((le_max_right _ _).trans (le_max_right _ _))) _)
+          · rw [if_neg hcnd] at h'
+            simp only [Option.some.injEq] at h'
+            subst h'
+            have hf : c.reg.flag 0 = false := by rw [hfl]; simpa using hcnd
+            refine ⟨c, 1, c.size, Run.whileF hf, hc, ?_, ?_⟩
+            · simp only
+              have e1 : (C₀ + 1) * (fr.size + 1 + costE fr cnd) ≤
+                C * (fr.size + 1 + costE fr cnd) :=
+                Nat.mul_le_mul_right _ (by omega)
+              nlinarith only [e1, hF, Nat.zero_le (costE fr cnd)]
+            · simp only
+              rw [hc.size_eq]
+              nlinarith only [hF, hC]
+        refine ⟨?_, fun cnd' body' e hfl => ?_⟩
+        · obtain ⟨m, t₀, s₀, hr₀, hq₀, hfl, ht₀, hs₀⟩ :=
+            hcc (smProcs hA p) ω pos ctx fr c hc
+          obtain ⟨c', t, sp, hr, hq, ht, hsp⟩ := loop m hq₀ hfl
+          have hF' : C₀ * fr.size ≤ C * o.space := by
+            have := exec_size_le_space h
+            exact Nat.mul_le_mul (by omega) this
+          refine ⟨c', t₀ + t + 1, max s₀ sp, Run.seq hr₀ hr, hq, ?_, ?_⟩
+          · omega
+          · refine max_le ?_ hsp
+            omega
+        · obtain ⟨rfl, rfl⟩ := Stmt.while.inj e
+          exact loop c hc hfl
+      | call q args arrArgs rets arrRets =>
+        have hco := (hC₀ _ hs).2.2.2 q args arrArgs rets arrRets rfl
+        have hb := getD_mem_stmts p q
+        obtain ⟨o₀, h₀, rfl⟩ := exec_call_inv h
+        refine ⟨?_, fun cnd body e => by cases e⟩
+        obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ := hco.1 ctx fr c hc (smProcs hA p) ω pos
+        have hctx' : ((encFrame A fr).reverse ++ ctx) = [] ∨
+            ((encFrame A fr).reverse ++ ctx).head? = some Sym.endF := Or.inr (head_endF fr ctx)
+        obtain ⟨c₂, t₂, s₂, hr₂, hq₂, ht₂, hs₂⟩ :=
+          (ih _ (calleeFrame fr args arrArgs) pos o₀ hb h₀ _ c₁ hctx' hq₁).1
+        obtain ⟨t₃, s₃, hr₃, ht₃, hs₃⟩ := callCode_run hA p q hr₂
+        obtain ⟨c₄, t₄, s₄, hr₄, hq₄, ht₄, hs₄⟩ :=
+          hco.2 ctx fr o₀.fr c₂ hctx hq₂ (smProcs hA p) ω o₀.pos
+        refine ⟨c₄, t₁ + (t₃ + t₄ + 1) + 1, max s₁ (max s₃ s₄),
+          Run.seq hr₁ (Run.seq hr₃ hr₄), hq₄, ?_, ?_⟩
+        · simp only
+          have hF := Frame.size_pos fr
+          have e1 : (2 * C₀ + 5) * (fr.size + 1) ≤ C * (fr.size + 1) :=
+            Nat.mul_le_mul_right _ hC
+          have e2 : C₀ * (calleeFrame fr args arrArgs).size ≤
+              C * (calleeFrame fr args arrArgs).size := Nat.mul_le_mul_right _ (by omega)
+          have e3 : C₀ * o₀.fr.size ≤ C * o₀.fr.size := Nat.mul_le_mul_right _ (by omega)
+          nlinarith only [ht₁, ht₂, ht₃, ht₄, e1, e2, e3, hF]
+        · simp only
+          have hF := Frame.size_pos fr
+          have hcs := exec_size_le_space h₀
+          have hof := exec_fr_size_le_space h₀
+          have hlen : ((encFrame A fr).reverse ++ ctx).length = fr.size + 1 + ctx.length := by
+            simp [length_encFrame]
+          set Fm := max (fr.size + o₀.space) (retFrame fr o₀.fr rets arrRets).size with hFm
+          have hF1 : fr.size + o₀.space ≤ Fm := le_max_left _ _
+          have s1 : C₀ * (fr.size + (calleeFrame fr args arrArgs).size + 1) ≤ C * Fm :=
+            calc C₀ * (fr.size + (calleeFrame fr args arrArgs).size + 1) ≤ C₀ * (2 * Fm) :=
+                Nat.mul_le_mul_left _ (by omega)
+              _ = (2 * C₀) * Fm := by ring
+              _ ≤ C * Fm := Nat.mul_le_mul_right _ (by omega)
+          have s4 : C₀ * (fr.size + o₀.fr.size + 1) ≤ C * Fm :=
+            calc C₀ * (fr.size + o₀.fr.size + 1) ≤ C₀ * (2 * Fm) :=
+                Nat.mul_le_mul_left _ (by omega)
+              _ = (2 * C₀) * Fm := by ring
+              _ ≤ C * Fm := Nat.mul_le_mul_right _ (by omega)
+          have s3 : C * o₀.space + fr.size + 2 ≤ C * Fm := by
+            have : C * (fr.size + o₀.space) ≤ C * Fm := Nat.mul_le_mul_left _ hF1
+            nlinarith only [this, hF, hC]
+          refine max_le ?_ (max_le ?_ ?_)
+          · omega
+          · rw [hlen] at hs₂
+            omega
+          · omega
+      | _ => exact absurd trivial hat
+
 end Compile
 
 end IntegerFactorization.Model
