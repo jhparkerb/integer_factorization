@@ -443,6 +443,167 @@ theorem round_succ_sp (a h Yr : ℕ) (hY : Yr ≠ 0) (c : MCfg A) (h1 : c.stk (.
     rw [hf5] at hf
     exact absurd hf (by simp)
 
+theorem round_zero_sp (c : MCfg A) (h1 : c.stk (.W 1) = []) :
+    Sp A roundBody c (fun c' => c'.stk = c.stk ∧ c'.reg.flag 5 = false ∧ c'.size = c.size)
+      6 c.size := by
+  unfold roundBody
+  refine Sp.seq (T₁ := 1) (T₂ := 4) (S₂ := c.size) (popBuf_nil_sp (.W 1) c h1)
+    (fun c₁ ⟨p1, p2, p3⟩ => ?_) |>.mono (fun c' h => h) (by omega) (by simp)
+  refine Sp.seq (T₁ := 1) (T₂ := 2) (S₂ := c.size) (Sp.op _ c₁) (fun c₂ hc₂ => ?_)
+    |>.mono (fun c' h => h) (by omega) (by simp only [max_le_iff]; omega)
+  subst hc₂
+  have hc2 : (⟨c₁.reg.setFlag 5 (c₁.reg.buf 0).isSome, c₁.stk⟩ : MCfg A).size = c₁.size := rfl
+  have hf5 : ((⟨(fun r : Reg A => r.setFlag 5 (r.buf 0).isSome) c₁.reg, c₁.stk⟩ :
+      MCfg A).reg).flag 5 = false := by
+    show (c₁.reg.setFlag 5 (c₁.reg.buf 0).isSome).flag 5 = false
+    rw [Reg.setFlag_flag_same, p2]; simp [Reg.setBuf]
+  refine (Sp.ite (T := 1) (S := c.size) ?_ ?_).mono (fun c' h => h) (by omega) le_rfl
+  · intro hf; rw [hf5] at hf; exact absurd hf (by simp)
+  · intro _
+    refine (Sp.op id _).mono (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    exact ⟨p1, hf5, p3⟩
+
+theorem digs_snoc (k : ℕ) : ∀ (v b : ℕ), v < 2 ^ k → b ≤ 1 →
+    digs (k + 1) (v + 2 ^ k * b) = digs k v ++ [decide (b = 1)] := by
+  induction k with
+  | zero =>
+    intro v b hv hb
+    have : v = 0 := by simpa using hv
+    subst this
+    interval_cases b <;> simp [digs]
+  | succ k ih =>
+    intro v b hv hb
+    have e0 : 2 ^ (k + 1) * b = 2 * (2 ^ k * b) := by ring
+    have e1 : (v + 2 ^ (k + 1) * b) % 2 = v % 2 := by
+      rw [e0]; omega
+    have e2 : (v + 2 ^ (k + 1) * b) / 2 = v / 2 + 2 ^ k * b := by
+      rw [e0]; omega
+    rw [digs, e1, e2, ih (v / 2) b (by rw [pow_succ] at hv; omega) hb]
+    rfl
+
+theorem mul_inv (P v bt h' a Y' h β : ℕ) (e1 : h + β * a = 2 * h' + bt) :
+    v + P * bt + P * 2 * (h' + a * Y') = v + P * (h + a * (β + 2 * Y')) := by
+  have : P * (h + a * (β + 2 * Y')) = P * (h + β * a) + P * 2 * (a * Y') := by ring
+  rw [this, e1]; ring
+
+/-- The loop over the bits of `b`. -/
+def mulLoop : Code A := .while (fun r => r.flag 5) roundBody
+
+/-- Postcondition of the multiplication loop (stack part). -/
+def MulPost (a Yr k v h : ℕ) (R0 : List (Sym A)) (c c' : MCfg A) : Prop :=
+  ∃ vf hf : ℕ, c'.stk (.W 1) = [] ∧ c'.stk (.W 2) = bitsL A a ∧ c'.stk (.W 0) = bitsL A hf ∧
+    c'.stk (.W 3) = [] ∧ c'.stk .out = [] ∧
+    c'.stk .inp = (digsL A (k + Yr.size) vf).reverse ++ R0 ∧
+    (∀ k', k' ≠ .W 0 → k' ≠ .W 1 → k' ≠ .W 2 → k' ≠ .W 3 → k' ≠ .out → k' ≠ .inp →
+      c'.stk k' = c.stk k') ∧
+    vf < 2 ^ (k + Yr.size) ∧ hf < 2 ^ a.size ∧
+    vf + 2 ^ (k + Yr.size) * hf = v + 2 ^ k * (h + a * Yr) ∧ c'.size + h.size = c.size + hf.size
+
+theorem mulLoop_zero_sp (a k v h : ℕ) (R0 : List (Sym A)) (c : MCfg A)
+    (h1 : c.stk (.W 1) = bitsL A 0) (h2 : c.stk (.W 2) = bitsL A a)
+    (h0 : c.stk (.W 0) = bitsL A h) (h3 : c.stk (.W 3) = []) (hout : c.stk .out = [])
+    (hin : c.stk .inp = (digsL A k v).reverse ++ R0) (hf : c.reg.flag 5 = true) (hv : v < 2 ^ k)
+    (hh : h < 2 ^ a.size) : Sp A mulLoop c (MulPost a 0 k v h R0 c) 8 c.size := by
+  have hb := round_zero_sp c (by rw [h1]; simp [bitsL_zero])
+  have hl : ∀ c₁ : MCfg A, (c₁.stk = c.stk ∧ c₁.reg.flag 5 = false ∧ c₁.size = c.size) →
+      Sp A mulLoop c₁ (MulPost a 0 k v h R0 c) 1 c.size := by
+    rintro c₁ ⟨u1, u2, u3⟩
+    refine (Sp.whileF (cnd := fun r => r.flag 5) (body := roundBody) (c := c₁) u2).mono
+      (fun c' hc' => ?_) le_rfl (by omega)
+    subst hc'
+    refine ⟨v, h, ?_, ?_, ?_, ?_, ?_, ?_, fun k' _ _ _ _ _ _ => ?_, ?_, ?_, ?_, ?_⟩
+    · rw [u1, h1]; simp [bitsL_zero]
+    · rw [u1, h2]
+    · rw [u1, h0]
+    · rw [u1, h3]
+    · rw [u1, hout]
+    · rw [u1, hin]; simp
+    · rw [u1]
+    · simpa using hv
+    · exact hh
+    · simp
+    · omega
+  exact (Sp.whileT (cnd := fun r => r.flag 5) hf hb hl).mono (fun c' h => h) (by omega)
+    (by simp)
+
+theorem size_le_of_lt (h a : ℕ) (hh : h < 2 ^ a.size) : h.size ≤ a.size :=
+  Nat.size_le.2 hh
+
+theorem mulLoop_sp (a Tr : ℕ) (hTr : 22 * a.size + 81 ≤ Tr) : ∀ (Yr k v h : ℕ)
+    (R0 : List (Sym A)) (c : MCfg A), c.stk (.W 1) = bitsL A Yr → c.stk (.W 2) = bitsL A a →
+    c.stk (.W 0) = bitsL A h → c.stk (.W 3) = [] → c.stk .out = [] →
+    c.stk .inp = (digsL A k v).reverse ++ R0 → c.reg.flag 5 = true → v < 2 ^ k →
+    h < 2 ^ a.size →
+    Sp A mulLoop c (MulPost a Yr k v h R0 c) (Yr.size * Tr + 8)
+      (c.size + (a.size - h.size) + 2 * a.size + 12) := by
+  intro Yr
+  induction Yr using Nat.strong_induction_on with
+  | _ Yr ih =>
+    intro k v h R0 c h1 h2 h0 h3 hout hin hf hv hh
+    by_cases hY : Yr = 0
+    · subst hY
+      refine (mulLoop_zero_sp a k v h R0 c h1 h2 h0 h3 hout hin hf hv hh).mono (fun c' h => h)
+        (by simp) (by omega)
+    · have hsh := size_le_of_lt h a hh
+      have hr := round_succ_sp a h Yr hY c h1 h2 h0 h3 hout
+      have hmax : max a.size h.size = a.size := max_eq_left hsh
+      rw [hmax] at hr
+      have hlt : Yr / 2 < Yr := by omega
+      have hYs : Yr.size = (Yr / 2).size + 1 := by
+        have := size_half Yr
+        simp only [hY, ↓reduceIte] at this
+        exact this
+      have hl : ∀ c₁ : MCfg A, (c₁.stk (.W 1) = bitsL A (Yr / 2) ∧ c₁.stk (.W 2) = bitsL A a ∧
+          c₁.stk (.W 0) = bitsL A ((h + (Yr % 2) * a) / 2) ∧ c₁.stk (.W 3) = [] ∧
+          c₁.stk .out = [] ∧
+          c₁.stk .inp = bitSym A (decide ((h + (Yr % 2) * a) % 2 = 1)) :: c.stk .inp ∧
+          (∀ k, k ≠ .W 0 → k ≠ .W 1 → k ≠ .W 2 → k ≠ .W 3 → k ≠ .out → k ≠ .inp →
+            c₁.stk k = c.stk k) ∧ c₁.reg.flag 5 = true ∧
+          c₁.size + h.size = c.size + ((h + (Yr % 2) * a) / 2).size) →
+          Sp A mulLoop c₁ (MulPost a Yr k v h R0 c) ((Yr / 2).size * Tr + 8)
+            (c.size + (a.size - h.size) + 2 * a.size + 12) := by
+        rintro c₁ ⟨u1, u2, u3, u4, u5, u6, u7, u8, u9⟩
+        have halt : a < 2 ^ a.size := Nat.lt_size_self a
+        have hβ : Yr % 2 = 0 ∨ Yr % 2 = 1 := Nat.mod_two_eq_zero_or_one Yr
+        have hh' : (h + (Yr % 2) * a) / 2 < 2 ^ a.size := by
+          rcases hβ with hb | hb <;> simp only [hb, zero_mul, one_mul] <;> omega
+        have hsz' := size_le_of_lt _ _ hh'
+        have hbt : (h + (Yr % 2) * a) % 2 ≤ 1 := by omega
+        have hsn := digs_snoc k v ((h + (Yr % 2) * a) % 2) hv hbt
+        have hin' : c₁.stk .inp = (digsL A (k + 1) (v + 2 ^ k * ((h + (Yr % 2) * a) % 2))).reverse
+            ++ R0 := by
+          rw [u6, hin]
+          simp only [digsL, hsn, List.map_append, List.reverse_append]
+          simp [bitSym]
+        have hv' : v + 2 ^ k * ((h + (Yr % 2) * a) % 2) < 2 ^ (k + 1) := by
+          rw [pow_succ]
+          have : 2 ^ k * ((h + (Yr % 2) * a) % 2) ≤ 2 ^ k := by
+            calc 2 ^ k * ((h + (Yr % 2) * a) % 2) ≤ 2 ^ k * 1 := Nat.mul_le_mul_left _ hbt
+              _ = 2 ^ k := by ring
+          omega
+        refine (ih (Yr / 2) hlt (k + 1) _ _ R0 c₁ u1 u2 u3 u4 u5 hin' u8 hv' hh').mono
+          (fun c' ⟨vf, hf', w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11⟩ => ?_) (by omega)
+          (by omega)
+        refine ⟨vf, hf', w1, w2, w3, w4, w5, ?_, fun k' k0 k1 k2 k3 k4 k5 => ?_, ?_, w9, ?_, ?_⟩
+        · rw [w6, hYs]; rw [show k + 1 + (Yr / 2).size = k + ((Yr / 2).size + 1) by ring]
+        · rw [w7 k' k0 k1 k2 k3 k4 k5, u7 k' k0 k1 k2 k3 k4 k5]
+        · rw [hYs, ← add_assoc]; rw [show k + (Yr / 2).size + 1 = k + 1 + (Yr / 2).size by ring]
+          exact w8
+        · rw [hYs, show k + ((Yr / 2).size + 1) = k + 1 + (Yr / 2).size by ring, w10, pow_succ]
+          have e1 : h + (Yr % 2) * a =
+              2 * ((h + (Yr % 2) * a) / 2) + (h + (Yr % 2) * a) % 2 := by omega
+          have e3 := mul_inv (2 ^ k) v ((h + (Yr % 2) * a) % 2) ((h + (Yr % 2) * a) / 2) a
+            (Yr / 2) h (Yr % 2) e1
+          have e4 : Yr % 2 + 2 * (Yr / 2) = Yr := by omega
+          rw [e4] at e3
+          exact e3
+        · omega
+      refine (Sp.whileT (cnd := fun r => r.flag 5) hf hr hl).mono (fun c' h => h) ?_ ?_
+      · have hmul : Yr.size * Tr = (Yr / 2).size * Tr + Tr := by rw [hYs]; ring
+        omega
+      · simp only [max_le_iff]; omega
+
 end Compile
 
 end IntegerFactorization.Model
