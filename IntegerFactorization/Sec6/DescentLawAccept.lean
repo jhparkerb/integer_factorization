@@ -426,14 +426,16 @@ theorem descentInput_slice (X : DescCtx) (q₀ : ℕ) (s : Side) :
       (X.C.input ++ [(q₀ : ℤ)] ++ X.C.encVec X.c₁) ++ X.C.encVec X.c₂ by simp, e,
       List.drop_left, List.take_of_length_le (by omega)]; rfl
 
-theorem det_formEval (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × ℤ)
+theorem det_formEval' (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × ℤ)
     (hform : ∀ (c : X.C.Vec) (a b : ℤ), ∃ T0 S0 : ℝ, (FP.stdLib pp).formEval.DetFr
       ⟨[], [X.C.input ++ X.C.encVec c ++ [a, b]]⟩ [X.C.f c a b] T0 S0)
-    (s : Side) (f : Frame) (hd : f.getSc FP.RN.d = X.C.P.d) (ha : f.getSc FP.RN.a = w.1)
+    (s : Side) (sideE : Expr) (dst : ℕ) (f : Frame)
+    (hsE : ∀ g : Frame, (∀ x, x ≠ FP.RN.i → g.getSc x = f.getSc x) →
+      evalE g sideE = encodeSide s) (hd : f.getSc FP.RN.d = X.C.P.d) (ha : f.getSc FP.RN.a = w.1)
     (hb : f.getSc FP.RN.b = w.2)
     (hctx : f.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂) :
-    ∃ f', DetE (PR pp) (FP.formEvalS (LIx pp) (FP.C (encodeSide s)) FP.RN.fi) f f' ∧
-      f'.getSc FP.RN.fi = X.fs s w ∧ Pres [FP.RN.i, FP.RN.fi] [FP.RN.fin, FP.RN.tmp] f f' := by
+    ∃ f', DetE (PR pp) (FP.formEvalS (LIx pp) sideE dst) f f' ∧
+      f'.getSc dst = X.fs s w ∧ Pres [FP.RN.i, dst] [FP.RN.fin, FP.RN.tmp] f f' := by
   obtain ⟨T0, S0, hdet⟩ := hform (X.vec s) w.1 w.2
   have hlen := descentInput_length X q₀
   -- step 1: clear fin
@@ -452,18 +454,21 @@ theorem det_formEval (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × �
   have ctx2 : g2.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂ := by
     rw [P2.2 _ (by decide), hctx]
   -- step 3: the vector
-  have hL : evalE g2 (FP.coffE (FP.C (encodeSide s))) =
+  have es2 : evalE g2 sideE = encodeSide s := hsE g2 (fun x hx => P2.1 x (by simpa using hx))
+  have hL : evalE g2 (FP.coffE sideE) =
       ((X.C.P.d + 4 + (encodeSide s).toNat * (X.C.P.d + 1) : ℕ) : ℤ) := by
-    cases s <;> simp [FP.coffE, FP.C, FP.V, evalE, encodeSide, d2]
+    cases s <;> simp [FP.coffE, FP.C, FP.V, evalE, encodeSide, d2, es2]
   obtain ⟨g3, s3, e3, p3⟩ := appendRange_det (procs := PR pp) FP.RN.fin FP.RN.ctx FP.RN.i
-    (FP.coffE (FP.C (encodeSide s)))
-    (.add (FP.coffE (FP.C (encodeSide s))) (.add (FP.V FP.RN.d) (FP.C 1))) g2
+    (FP.coffE sideE)
+    (.add (FP.coffE sideE) (.add (FP.V FP.RN.d) (FP.C 1))) g2
     (X.C.P.d + 4 + (encodeSide s).toNat * (X.C.P.d + 1)) (X.C.P.d + 4 +
       (encodeSide s).toNat * (X.C.P.d + 1) + (X.C.P.d + 1)) (by omega) (by decide)
     hL (by rw [ctx2, hlen]; cases s <;> simp [encodeSide] <;> omega)
     (fun f' h1 _ => by
       have hd' : f'.getSc FP.RN.d = X.C.P.d := by rw [h1 _ (by decide), d2]
-      cases s <;> simp [FP.coffE, FP.C, FP.V, evalE, encodeSide, hd'])
+      have es' : evalE f' sideE = encodeSide s :=
+        hsE f' (fun x hx => (h1 x hx).trans (P2.1 x (by simpa using hx)))
+      cases s <;> simp [FP.coffE, FP.C, FP.V, evalE, encodeSide, hd', es'])
   have fin3 : g3.getAr FP.RN.fin = X.C.input ++ X.C.encVec (X.vec s) := by
     rw [e3, fin2, ctx2, Nat.add_sub_cancel_left, descentInput_slice]
   have P3 : Pres [FP.RN.i] [FP.RN.fin] f g3 := (P2.trans p3).mono (by simp) (by simp)
@@ -491,18 +496,30 @@ theorem det_formEval (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × �
       (fr := g5) (out := [X.C.f (X.vec s) w.1 w.2]) (T0 := T0) (S0 := S0)
       (by rw [hcf]; exact hdet)
   set g6 := g5.setAr FP.RN.tmp [X.C.f (X.vec s) w.1 w.2] with hg6
-  have s7 := DetE.assign (procs := PR pp) FP.RN.fi (FP.ix FP.RN.tmp (FP.C 0)) g6
+  have s7 := DetE.assign (procs := PR pp) dst (FP.ix FP.RN.tmp (FP.C 0)) g6
   have e7 : evalE g6 (FP.ix FP.RN.tmp (FP.C 0)) = X.fs s w := by
     simp [evalE, FP.ix, FP.C, hg6, DescCtx.fs]
   rw [e7] at s7
-  refine ⟨g6.setSc FP.RN.fi (X.fs s w), ?_, ?_, ?_⟩
+  refine ⟨g6.setSc dst (X.fs s w), ?_, ?_, ?_⟩
   · exact DetE.seqs_cons (by simp) s1 (DetE.seqs_cons (by simp) s2 (DetE.seqs_cons (by simp) s3
       (DetE.seqs_cons (by simp) s4 (DetE.seqs_cons (by simp) s5
         (DetE.seqs_cons (by simp) s6 s7)))))
   · simp
   · have := ((((P3.trans (Pres.setAr FP.RN.fin _ g3)).trans (Pres.setAr FP.RN.fin _ g4)).trans
-      (Pres.setAr FP.RN.tmp _ g5)).trans (Pres.setSc FP.RN.fi (X.fs s w) g6))
+      (Pres.setAr FP.RN.tmp _ g5)).trans (Pres.setSc dst (X.fs s w) g6))
     exact this.mono (by simp) (by simp)
+
+theorem det_formEval (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × ℤ)
+    (hform : ∀ (c : X.C.Vec) (a b : ℤ), ∃ T0 S0 : ℝ, (FP.stdLib pp).formEval.DetFr
+      ⟨[], [X.C.input ++ X.C.encVec c ++ [a, b]]⟩ [X.C.f c a b] T0 S0)
+    (s : Side) (f : Frame) (hd : f.getSc FP.RN.d = X.C.P.d) (ha : f.getSc FP.RN.a = w.1)
+    (hb : f.getSc FP.RN.b = w.2)
+    (hctx : f.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂) :
+    ∃ f', DetE (PR pp) (FP.formEvalS (LIx pp) (FP.C (encodeSide s)) FP.RN.fi) f f' ∧
+      f'.getSc FP.RN.fi = X.fs s w ∧ Pres [FP.RN.i, FP.RN.fi] [FP.RN.fin, FP.RN.tmp] f f' :=
+  det_formEval' pp X q₀ w hform s (FP.C (encodeSide s)) FP.RN.fi f
+    (fun g _ => by simp [evalE, FP.C]) hd ha
+    hb hctx
 
 theorem det_pushPairs {procs : List Stmt} (sreg : ℕ) (f : Frame) (sv : ℤ) (ps : List ℤ)
     (K0 : List ℤ) (hs : f.getSc sreg = sv) (hkt : f.getAr FP.RN.kt = ps)
