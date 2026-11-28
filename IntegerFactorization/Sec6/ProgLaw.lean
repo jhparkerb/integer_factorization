@@ -61,7 +61,8 @@ theorem step_6_3_abstract {N : ℕ} [NeZero N] (Φ : OuterPhase N) (hN : Odd N) 
       · rw [mul_zero]
         unfold Blind.success
         refine Finset.sum_nonneg fun ω _ =>
-          mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg (by positivity) ?_)
+          mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg
+            (Finset.sum_nonneg fun z _ => Dist.prob_nonneg ((Φ.blind σ).outcome_valid ω z).1 _) ?_)
         have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast h1.le
         have : (0 : ℝ) ≤ (N : ℝ) - 1 := by linarith
         positivity
