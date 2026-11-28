@@ -167,12 +167,16 @@ theorem close_rootTrialCap (cp : Caps) {δ : ℝ} (hcp : cp.Good X.C.P δ) {q₀
 /-! ### The recursion -/
 
 /-- The numeric data of the closeness recursion: the caps are good, the ladder stays below `Q₀`,
-a node runs `≤ Tm` trials, and an accepted node has `≤ Km` children. -/
+a node runs `≤ Tm` trials, and an accepted node has `≤ Km` children.
+
+Generalised (2026-11-27, `tn` only asserted for `κ ∈ {2, 2.75}` and `B < q ≤ Q₀`) — the original
+`∀ q κ` is false for `Caps.prog` (its `Tn` is the leaf `ttry`, specified only on that range); can
+be undone. -/
 structure CapData (cp : Caps) (δ Tm Km : ℝ) : Prop where
   good : cp.Good X.C.P δ
   ycap : ∀ j, X.C.P.ycap j ≤ X.C.P.Q0
   Y2 : X.C.P.Y 2 ≤ X.C.P.Q0
-  tn : ∀ q κ, cp.Tn q κ = X.C.P.Ttry q κ
+  tn : ∀ q κ, (κ = 2 ∨ κ = 2.75) → X.C.P.B < q → q ≤ X.C.P.Q0 → cp.Tn q κ = X.C.P.Ttry q κ
   ttry : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 →
     ((X.C.P.Ttry q 2 : ℕ) : ℝ) ≤ Tm ∧ ((X.C.P.Ttry q 2.75 : ℕ) : ℝ) ≤ Tm
   kids : ∀ (ι : Side) (q rq : ℕ) (H : List HEntry), QOK X.C.P q rq →
@@ -292,7 +296,7 @@ theorem close_algNodeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ Tm K
     intro ι q rq H σ hq
     have hE := capErr_nonneg hT hK hδ fuel
     have hEs := capErr_nonneg hT hK hδ (fuel + 1)
-    rw [algNode_succ_cap, algNodeCap_succ_cap, hD.tn]
+    rw [algNode_succ_cap, algNodeCap_succ_cap, hD.tn q 2 (Or.inl rfl) hq.2.1 hq.2.2.1]
     by_cases hg1 : 1 < q.gcd X.C.P.N ∧ q.gcd X.C.P.N < X.C.P.N
     · rw [if_pos hg1, if_pos hg1]
       exact close_mono (close_refl _) hEs
@@ -336,7 +340,7 @@ theorem close_descentTreeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ 
     add_nonneg (mul_nonneg hT (by linarith)) (mul_nonneg hK hE)
   unfold descentTreeCap descentTree
   dsimp only
-  rw [hD.tn]
+  rw [hD.tn q₀ 2.75 (Or.inr rfl) hq.2.1 hq.2.2.1]
   by_cases hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
   swap
   · rw [if_pos hns, if_pos hns]

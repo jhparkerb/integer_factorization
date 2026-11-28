@@ -1,4 +1,6 @@
 import IntegerFactorization.Sec6.DescentLawRec
+import IntegerFactorization.Sec6.DescentLawNum
+import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawLink
 import IntegerFactorization.Sec6.Machine
 
@@ -38,9 +40,6 @@ noncomputable def Caps.prog (pp : ParamProgs) (N : ℕ) : Caps where
     | some r => (r.out.headD 0).toNat
     | none => 0
 
-/-- The cap error per elementary draw: `exp(-6 (ln N)²)`. -/
-noncomputable def capDelta (N : ℕ) : ℝ := exp (-6 * log N ^ 2)
-
 /-- The capped Bernoulli coin of procedure `bern` on `(num, den, cap)`: `[]` on timeout, else
 `[1]`/`[0]`. -/
 noncomputable def bernOut (num den : ℤ) (cap : ℕ) : Dist (List ℤ) :=
@@ -57,14 +56,111 @@ theorem bernP_lawSpec (pp : ParamProgs) (fr : Frame) (a b c o : ℕ) (hden : 1 �
       ((bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat).map fun l => fr.setAr o l) T S := by
   sorry
 
+theorem procs_factorPos (pp : ParamProgs) :
+    (factorProgram pp).prog.procs.getD FP.Idx.factorPos .skip = FP.factorPosS := by
+  show (FP.table pp (FP.stdLib pp)).getD 11 .skip = _
+  rw [FP.table_getD_main pp _ (by decide)]
+  rfl
+
+theorem finite_of_lt_top {S : ℝ≥0∞} (h : S < ⊤) : ∃ k : ℕ, S ≤ k := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt h.ne
+  exact ⟨k, hk.le⟩
+
+/-- The law of `factorPosS` from the frame `[n]`: the factorization word of `n` if `n ≥ 2`
+(through the law of `Factor` at `n`), `[]` otherwise. -/
+theorem lawSpec_factorPosS (pp : ParamProgs) (n : ℤ) (hF : 2 ≤ n → FactorLawAt pp n.toNat) :
+    ∃ T S : ℝ≥0∞, S < ⊤ ∧ LawSpec (factorProgram pp).prog.procs FP.factorPosS ⟨[n], []⟩
+      (fun o => o.fr.getAr 0) (Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) T S := by
+  classical
+  set cf : Frame := ⟨[n], []⟩ with hcf
+  set fr1 : Frame := cf.setAr 0 [] with hfr1
+  have hfr1sc : fr1.getSc 0 = n := by simp [hfr1, hcf, Frame.setAr, Frame.getSc, setPad]
+  have h1 : LawSpec (factorProgram pp).prog.procs (.clear 0) cf (fun o => o.fr) (Dist.pure fr1)
+      (cf.size + 1 : ℕ) (max cf.size fr1.size : ℕ) :=
+    lawSpec_det (procs := (factorProgram pp).prog.procs) (s := .clear 0) (fr := cf)
+      (fun o => o.fr) (o₀ := ⟨fr1, 0, cf.size + 1, max cf.size fr1.size⟩) (f := 1)
+      (fun ω => by simp [exec, hfr1])
+  have hc : evalE fr1 (.lt (.const 1) (.var 0)) ≠ 0 ↔ 2 ≤ n := by
+    simp only [evalE, hfr1sc]
+    split_ifs with h <;> simp <;> omega
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  have h2 : ∃ T S : ℝ≥0∞, S < ⊤ ∧ LawSpec (factorProgram pp).prog.procs
+      (.ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) fr1
+      (fun o => o.fr.getAr 0) (Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) T S := by
+    by_cases hn : 2 ≤ n
+    · obtain ⟨d, T, S, hS, hL, hAll⟩ := hF hn
+      have hd : d.All fun o => o = FP.facWord n.toNat :=
+        fun x hx => eq_facWord_of_encode (hAll x hx)
+      have hcf' : calleeFrame fr1 [0] [] = ⟨[((n.toNat : ℕ) : ℤ)], []⟩ := by
+        simp [calleeFrame, hfr1sc, Int.toNat_of_nonneg (by omega : 0 ≤ n)]
+      obtain ⟨Fo, hFo⟩ := ENNReal.exists_nat_gt hS.ne
+      obtain ⟨Fr, hFr⟩ := Dist.exists_all_le d fun l => (fr1.setAr 0 l).size
+      have hcall := lawSpec_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.factor)
+        (args := [0]) (arrArgs := []) (rets := []) (arrRets := [0]) (fr := fr1)
+        (g := fun f => f.getAr 0) (ρ := fun l => fr1.setAr 0 l) (fun c => retFrame_out fr1 c 0)
+        (proj := fun f => f.getAr 0) (dg := d) (Fo := Fo) (Fr := Fr)
+        (by rw [hcf']; exact hL) hFo.le hFr
+      have hI := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
+        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by rw [if_pos (hc.2 hn)]; exact hcall)
+      refine ⟨_, _, ?_, hI.congr_prob (Dist.valid_pure _) ?_⟩
+      · exact max_lt (ENNReal.natCast_lt_top _) (max_lt (ENNReal.add_lt_top.2
+          ⟨ENNReal.natCast_lt_top _, hS⟩) (ENNReal.natCast_lt_top _))
+      · intro P
+        have hfun : (fun b : List ℤ => (fr1.setAr 0 b).getAr 0) = fun b => b := by
+          funext b; simp
+        rw [hfun, Dist.map_id', if_pos hn]
+        exact (Dist.prob_eq_of_all hL.valid hd P).symm
+    · have hI : LawSpec (factorProgram pp).prog.procs .skip fr1 (fun o => o.fr.getAr 0)
+          (Dist.pure (fr1.getAr 0)) ((fr1.size + 1 : ℕ) : ℝ≥0∞) (fr1.size : ℕ) :=
+        lawSpec_det (procs := (factorProgram pp).prog.procs) (s := .skip) (fr := fr1)
+          (fun o => o.fr.getAr 0) (o₀ := ⟨fr1, 0, fr1.size + 1, fr1.size⟩) (f := 1)
+          (fun ω => by simp [exec])
+      have hI' := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
+        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by
+          rw [if_neg (fun h => hn (hc.1 h))]; exact hI)
+      have h0 : fr1.getAr 0 = [] := by simp [hfr1]
+      refine ⟨_, _, ?_, hI'.congr_prob (Dist.valid_pure _) ?_⟩
+      · simp [max_lt_iff, ENNReal.natCast_lt_top]
+      · intro P
+        rw [h0, if_neg hn]
+  obtain ⟨T2, S2, hS2, hI⟩ := h2
+  have hfp : FP.factorPosS = .seq (.clear 0)
+      (.ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) := rfl
+  have hseq := lawSpec_seq (procs := (factorProgram pp).prog.procs) (s := .clear 0)
+    (t := .ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) (fr := cf)
+    (d := Dist.pure fr1) (projf := fun a => a)
+    (k := fun _ => Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) hproj h1
+    (fun a ha => by
+      obtain ⟨w, hw⟩ := ha
+      simp only [Dist.pure, List.mem_singleton, Prod.mk.injEq] at hw
+      obtain ⟨-, rfl⟩ := hw
+      exact hI)
+  rw [hfp]
+  refine ⟨_, _, ?_, hseq.congr_prob (Dist.valid_pure _) fun P => ?_⟩
+  · exact max_lt (ENNReal.natCast_lt_top _) hS2
+  · rw [Dist.prob_pure_bind]
+
 /-- **Procedure `factorPos` (11).** `FactorPos(m)` is deterministic: the factorization word of `m`
-if `m ≥ 2` (a call of `Factor`, `factorP_lawSpec`: halts, zero-error), `[]` otherwise. -/
-theorem factorPosP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) (fr : Frame) (m o : ℕ) :
+if `m ≥ 2` (a call of `Factor`), `[]` otherwise. Takes the law of `Factor` at `m`
+(`FactorLawAt`, the conclusion of `factorP_lawSpec`; supplied by the strong induction there) as a
+hypothesis, which avoids an import cycle with `Sec6/ProgLaw.lean`. -/
+theorem factorPosP_lawSpec (pp : ParamProgs) (_K : ℝ) (_hpp : pp.Good _K) (fr : Frame) (m o : ℕ)
+    (hF : 2 ≤ fr.getSc m → FactorLawAt pp (fr.getSc m).toNat) :
     ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).prog.procs (.call FP.Idx.factorPos [m] [] [] [o]) fr
       (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat else []))) T S := by
-  sorry
+  obtain ⟨T, S, hS, hL⟩ := lawSpec_factorPosS pp (fr.getSc m) hF
+  have hcf : calleeFrame fr [m] [] = ⟨[fr.getSc m], []⟩ := by simp [calleeFrame]
+  obtain ⟨Fo, hFo⟩ := finite_of_lt_top hS
+  have h := lawSpec_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.factorPos)
+    (args := [m]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f) (dg := Dist.pure (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat
+      else [])) (Fo := Fo) (Fr := (fr.setAr o (if 2 ≤ fr.getSc m then
+        FP.facWord (fr.getSc m).toNat else [])).size)
+    (by rw [hcf, procs_factorPos]; exact hL) hFo (Dist.all_pure le_rfl)
+  exact ⟨_, _, h⟩
 
 /-- The output word of `AlgNode`: `[0]`, `[1, g]` or `2 ::` the node words. -/
 def encodeAlgOut : DOut (List NodeRec) → List ℤ
@@ -221,6 +317,28 @@ theorem caps_prog_good (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     nlinarith only [hk2, half_lt_log2, (sq_nonneg (log (P.N : ℝ))), log_two_gt_d9,
       (Nat.cast_nonneg _ : (0 : ℝ) ≤ ((⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℝ))]
 
+/-- The program's trial counts `Caps.prog.Tn` are `Params.Ttry` (leaf `ttry`, `ttry_spec`), for
+`κ ∈ {2, 2.75}` and `B < q ≤ Q₀`. -/
+theorem caps_prog_tn (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    EvParams fun P => P = pp.toParams P.N → ∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 →
+      (Caps.prog pp P.N).Tn q κ = P.Ttry q κ := by
+  obtain ⟨K', hK'⟩ := (Classical.choose_spec (ttry_spec pp)).2 K hpp
+  refine ⟨0, fun P hP _ hPe q κ hκ h1 h2 => ?_⟩
+  have hPe' : pp.toParams P.N = P := hPe.symm
+  have hd := hK' P.N hP.N_gt
+  simp only [hPe'] at hd
+  obtain ⟨hd0, hd1⟩ := hd q h1 h2
+  rcases hκ with rfl | rfl
+  · obtain ⟨r, hr, ho, -⟩ := hd1 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    rw [if_neg (by norm_num), hr]
+    simp [ho]
+  · obtain ⟨r, hr, ho, -⟩ := hd0 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    simp only [if_true]
+    rw [hr]
+    simp [ho]
+
 /-- The root prime `q₀ ∈ P₀(g₀, g₁)` satisfies `QOK` (`B < Q₀/2 < q₀ ≤ Q₀`, prime, `r_q < q`). -/
 theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPrimes g₀ g₁ →
     QOK P q₀ (Params.rrat g₀ g₁ q₀) := by
@@ -236,14 +354,59 @@ theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPr
 
 /-- **The numeric half of the closeness bound.** For large `N` and every descent context, there are
 `Tm` (a bound on the number of trials per node) and `Km` (on the number of children, `log₂ N`)
-such that, for every good `Caps`, the recursion data hold (`ycap ≤ Q₀`, trial counts `≤ Tm`,
-child counts `≤ Km` on accepted nodes) and the accumulated error is below
-`exp(-(ln N)²)`: `Tm·2δ + Km·err(J) ≤ 2δ Tm (Km^{J+1}) ≤ exp(-(ln N)²)` with
-`δ = exp(-6 (ln N)²)`, `J ≤ 1.2 ln ln N` and `Tm = L_N(2/3, ·)`-sized. -/
+such that, for every good `Caps` whose trial counts are those of `Params.Ttry`, the recursion
+data hold (`ycap ≤ Q₀`, trial counts `≤ Tm = N²`, child counts `≤ Km = 2 ln N` on accepted nodes)
+and the accumulated error is below `exp(-(ln N)²)`: `Tm·2δ + Km·err(J) ≤ 2δ Tm (Km+1)^{J+1}`
+with `δ = exp(-6 (ln N)²)` and `J ≤ 1.2 ln ln N`.
+
+Generalised (2026-11-27, hypothesis `cp.Tn q κ = P.Ttry q κ` added, for `κ ∈ {2, 2.75}` and
+`B < q ≤ Q₀`) — the original quantified over every good `cp`, which is false (`CapData.tn`). -/
 theorem capData_numeric : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ cp : Caps, cp.Good P (capDelta P.N) →
+      (∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 → cp.Tn q κ = P.Ttry q κ) →
       ∃ Tm Km : ℝ, 0 ≤ Tm ∧ 0 ≤ Km ∧ DescCtx.CapData (DescCtx.mk C c₁ c₂) cp (capDelta P.N) Tm Km ∧
         Tm * (2 * capDelta P.N) + Km * capErr Tm Km (capDelta P.N) P.J ≤ descentCapLoss P.N := by
-  sorry
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  have hev : EvParams fun P => 40 * (log (P.N : ℝ) + 2) ^ 3 ≤ P.N :=
+    EvParams.of_eventually (by
+      filter_upwards [eventually_polylog_le] with N hN P hPN _
+      rwa [hPN])
+  refine (hLN.and hev).mono fun P hP ⟨hL, hpoly⟩ C hC hH c₁ hc₁ c₂ hc₂ cp hcp htn => ?_
+  subst hC
+  have hlog := hL.logN
+  have hN1 : 1 ≤ C.P.N := by
+    have := hP.four_le_N; omega
+  have hkid : ∀ n : ℕ, n ≤ Nat.log 2 C.P.N → (n : ℝ) ≤ 2 * log C.P.N := fun n hn =>
+    (Nat.cast_le.2 hn).trans (natLog_le_two_log hN1)
+  refine ⟨(C.P.N : ℝ) ^ 2, 2 * log C.P.N, sq_nonneg _, by linarith only [hlog], ?_,
+    total_small hlog (Params.J_le hP hL)⟩
+  have hTt := fun q (h1 : C.P.B < q) (h2 : q ≤ C.P.Q0) κ (hκ : κ = 2 ∨ κ = 2.75) =>
+    Ttry_le_sq hP hL hpoly h1 h2 hκ
+  refine ⟨hcp, fun j => Params.Y_le_Q0 hP hL _, Params.Y_le_Q0 hP hL 2, htn,
+    fun q h1 h2 => ⟨hTt q h1 h2 2 (Or.inl rfl), hTt q h1 h2 2.75 (Or.inr rfl)⟩, ?_, ?_⟩
+  · intro ι q rq H _
+    have := all_trialLoop' (C.P.Ttry q 2) ((DescCtx.mk C c₁ c₂).nodeTrial_cs ι
+      (C.P.bucket q) q rq H)
+    intro z hz w hw
+    have h := this z hz
+    rw [hw] at h
+    obtain ⟨a, b, c, d⟩ := h
+    exact hkid _ ((DescCtx.mk C c₁ c₂).kidsOf_length_le a b c d)
+  · intro q₀ _
+    have := all_trialLoop' (C.P.Ttry q₀ 2.75) ((DescCtx.mk C c₁ c₂).rootTrial_cs q₀)
+    intro z hz x hx
+    have h := this z hz
+    rw [hx] at h
+    obtain ⟨a, b⟩ := h
+    refine (Nat.cast_le.2 ?_).trans (natLog_le_two_log hN1)
+    set A := (DescCtx.mk C c₁ c₂).fs .one x.1 with hA
+    have b' : A ≤ (C.P.sqrtHalf : ℤ) := b
+    have e : A.natAbs ≤ C.P.sqrtHalf := by omega
+    have e2 : A.natAbs * (1 : ℤ).natAbs ≤ C.P.N :=
+      calc A.natAbs * (1 : ℤ).natAbs ≤ C.P.sqrtHalf * C.P.sqrtHalf := by
+            exact Nat.mul_le_mul e (by have : 1 ≤ A.natAbs := by omega
+                                       simp; omega)
+        _ ≤ C.P.N := DescCtx.sqrtHalf_mul_le _
+    exact (Nat.le_add_right _ _).trans (children_count_le a (le_refl 1) e2 _ _ _ 0)
 
 end IntegerFactorization

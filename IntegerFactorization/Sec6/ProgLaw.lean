@@ -180,10 +180,10 @@ theorem descentP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
           Prob.Close d (((DescCtx.mk C c₁ c₂).descentTree q₀).map encodeDOut)
             (descentCapLoss P.N) := by
   refine ((descentP_lawSpec_cap pp K hpp).and ((caps_prog_good pp K hpp).and
-    (qok_root.and capData_numeric))).mono ?_
-  intro P _ ⟨h1, h2, h3, h4⟩ hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
+    (qok_root.and (capData_numeric.and (caps_prog_tn pp K hpp))))).mono ?_
+  intro P _ ⟨h1, h2, h3, h4, h5⟩ hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
   obtain ⟨T, S, hLaw⟩ := h1 hP C hC hH c₁ hc₁ c₂ hc₂ q₀ hq₀
-  obtain ⟨Tm, Km, hT, hK, hD, hle⟩ := h4 C hC hH c₁ hc₁ c₂ hc₂ _ (h2 hP)
+  obtain ⟨Tm, Km, hT, hK, hD, hle⟩ := h4 C hC hH c₁ hc₁ c₂ hc₂ _ (h2 hP) (h5 hP)
   subst hC
   have hcl := (DescCtx.mk C c₁ c₂).close_descentTreeCap _ hD hT hK (h3 _ _ _ hq₀)
   exact ⟨_, T, S, hLaw, Prob.close_mono (Prob.close_map hcl encodeDOut) hle⟩
