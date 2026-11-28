@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.DescentLawRec
 import IntegerFactorization.Sec6.DescentLawNum
+import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawLink
 import IntegerFactorization.Sec6.Machine
 
@@ -55,14 +56,111 @@ theorem bernP_lawSpec (pp : ParamProgs) (fr : Frame) (a b c o : ℕ) (hden : 1 �
       ((bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat).map fun l => fr.setAr o l) T S := by
   sorry
 
+theorem procs_factorPos (pp : ParamProgs) :
+    (factorProgram pp).prog.procs.getD FP.Idx.factorPos .skip = FP.factorPosS := by
+  show (FP.table pp (FP.stdLib pp)).getD 11 .skip = _
+  rw [FP.table_getD_main pp _ (by decide)]
+  rfl
+
+theorem finite_of_lt_top {S : ℝ≥0∞} (h : S < ⊤) : ∃ k : ℕ, S ≤ k := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt h.ne
+  exact ⟨k, hk.le⟩
+
+/-- The law of `factorPosS` from the frame `[n]`: the factorization word of `n` if `n ≥ 2`
+(through the law of `Factor` at `n`), `[]` otherwise. -/
+theorem lawSpec_factorPosS (pp : ParamProgs) (n : ℤ) (hF : 2 ≤ n → FactorLawAt pp n.toNat) :
+    ∃ T S : ℝ≥0∞, S < ⊤ ∧ LawSpec (factorProgram pp).prog.procs FP.factorPosS ⟨[n], []⟩
+      (fun o => o.fr.getAr 0) (Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) T S := by
+  classical
+  set cf : Frame := ⟨[n], []⟩ with hcf
+  set fr1 : Frame := cf.setAr 0 [] with hfr1
+  have hfr1sc : fr1.getSc 0 = n := by simp [hfr1, hcf, Frame.setAr, Frame.getSc, setPad]
+  have h1 : LawSpec (factorProgram pp).prog.procs (.clear 0) cf (fun o => o.fr) (Dist.pure fr1)
+      (cf.size + 1 : ℕ) (max cf.size fr1.size : ℕ) :=
+    lawSpec_det (procs := (factorProgram pp).prog.procs) (s := .clear 0) (fr := cf)
+      (fun o => o.fr) (o₀ := ⟨fr1, 0, cf.size + 1, max cf.size fr1.size⟩) (f := 1)
+      (fun ω => by simp [exec, hfr1])
+  have hc : evalE fr1 (.lt (.const 1) (.var 0)) ≠ 0 ↔ 2 ≤ n := by
+    simp only [evalE, hfr1sc]
+    split_ifs with h <;> simp <;> omega
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  have h2 : ∃ T S : ℝ≥0∞, S < ⊤ ∧ LawSpec (factorProgram pp).prog.procs
+      (.ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) fr1
+      (fun o => o.fr.getAr 0) (Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) T S := by
+    by_cases hn : 2 ≤ n
+    · obtain ⟨d, T, S, hS, hL, hAll⟩ := hF hn
+      have hd : d.All fun o => o = FP.facWord n.toNat :=
+        fun x hx => eq_facWord_of_encode (hAll x hx)
+      have hcf' : calleeFrame fr1 [0] [] = ⟨[((n.toNat : ℕ) : ℤ)], []⟩ := by
+        simp [calleeFrame, hfr1sc, Int.toNat_of_nonneg (by omega : 0 ≤ n)]
+      obtain ⟨Fo, hFo⟩ := ENNReal.exists_nat_gt hS.ne
+      obtain ⟨Fr, hFr⟩ := Dist.exists_all_le d fun l => (fr1.setAr 0 l).size
+      have hcall := lawSpec_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.factor)
+        (args := [0]) (arrArgs := []) (rets := []) (arrRets := [0]) (fr := fr1)
+        (g := fun f => f.getAr 0) (ρ := fun l => fr1.setAr 0 l) (fun c => retFrame_out fr1 c 0)
+        (proj := fun f => f.getAr 0) (dg := d) (Fo := Fo) (Fr := Fr)
+        (by rw [hcf']; exact hL) hFo.le hFr
+      have hI := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
+        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by rw [if_pos (hc.2 hn)]; exact hcall)
+      refine ⟨_, _, ?_, hI.congr_prob (Dist.valid_pure _) ?_⟩
+      · exact max_lt (ENNReal.natCast_lt_top _) (max_lt (ENNReal.add_lt_top.2
+          ⟨ENNReal.natCast_lt_top _, hS⟩) (ENNReal.natCast_lt_top _))
+      · intro P
+        have hfun : (fun b : List ℤ => (fr1.setAr 0 b).getAr 0) = fun b => b := by
+          funext b; simp
+        rw [hfun, Dist.map_id', if_pos hn]
+        exact (Dist.prob_eq_of_all hL.valid hd P).symm
+    · have hI : LawSpec (factorProgram pp).prog.procs .skip fr1 (fun o => o.fr.getAr 0)
+          (Dist.pure (fr1.getAr 0)) ((fr1.size + 1 : ℕ) : ℝ≥0∞) (fr1.size : ℕ) :=
+        lawSpec_det (procs := (factorProgram pp).prog.procs) (s := .skip) (fr := fr1)
+          (fun o => o.fr.getAr 0) (o₀ := ⟨fr1, 0, fr1.size + 1, fr1.size⟩) (f := 1)
+          (fun ω => by simp [exec])
+      have hI' := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
+        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by
+          rw [if_neg (fun h => hn (hc.1 h))]; exact hI)
+      have h0 : fr1.getAr 0 = [] := by simp [hfr1]
+      refine ⟨_, _, ?_, hI'.congr_prob (Dist.valid_pure _) ?_⟩
+      · simp [max_lt_iff, ENNReal.natCast_lt_top]
+      · intro P
+        rw [h0, if_neg hn]
+  obtain ⟨T2, S2, hS2, hI⟩ := h2
+  have hfp : FP.factorPosS = .seq (.clear 0)
+      (.ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) := rfl
+  have hseq := lawSpec_seq (procs := (factorProgram pp).prog.procs) (s := .clear 0)
+    (t := .ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) (fr := cf)
+    (d := Dist.pure fr1) (projf := fun a => a)
+    (k := fun _ => Dist.pure (if 2 ≤ n then FP.facWord n.toNat else [])) hproj h1
+    (fun a ha => by
+      obtain ⟨w, hw⟩ := ha
+      simp only [Dist.pure, List.mem_singleton, Prod.mk.injEq] at hw
+      obtain ⟨-, rfl⟩ := hw
+      exact hI)
+  rw [hfp]
+  refine ⟨_, _, ?_, hseq.congr_prob (Dist.valid_pure _) fun P => ?_⟩
+  · exact max_lt (ENNReal.natCast_lt_top _) hS2
+  · rw [Dist.prob_pure_bind]
+
 /-- **Procedure `factorPos` (11).** `FactorPos(m)` is deterministic: the factorization word of `m`
-if `m ≥ 2` (a call of `Factor`, `factorP_lawSpec`: halts, zero-error), `[]` otherwise. -/
-theorem factorPosP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) (fr : Frame) (m o : ℕ) :
+if `m ≥ 2` (a call of `Factor`), `[]` otherwise. Takes the law of `Factor` at `m`
+(`FactorLawAt`, the conclusion of `factorP_lawSpec`; supplied by the strong induction there) as a
+hypothesis, which avoids an import cycle with `Sec6/ProgLaw.lean`. -/
+theorem factorPosP_lawSpec (pp : ParamProgs) (_K : ℝ) (_hpp : pp.Good _K) (fr : Frame) (m o : ℕ)
+    (hF : 2 ≤ fr.getSc m → FactorLawAt pp (fr.getSc m).toNat) :
     ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).prog.procs (.call FP.Idx.factorPos [m] [] [] [o]) fr
       (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat else []))) T S := by
-  sorry
+  obtain ⟨T, S, hS, hL⟩ := lawSpec_factorPosS pp (fr.getSc m) hF
+  have hcf : calleeFrame fr [m] [] = ⟨[fr.getSc m], []⟩ := by simp [calleeFrame]
+  obtain ⟨Fo, hFo⟩ := finite_of_lt_top hS
+  have h := lawSpec_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.factorPos)
+    (args := [m]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f) (dg := Dist.pure (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat
+      else [])) (Fo := Fo) (Fr := (fr.setAr o (if 2 ≤ fr.getSc m then
+        FP.facWord (fr.getSc m).toNat else [])).size)
+    (by rw [hcf, procs_factorPos]; exact hL) hFo (Dist.all_pure le_rfl)
+  exact ⟨_, _, h⟩
 
 /-- The output word of `AlgNode`: `[0]`, `[1, g]` or `2 ::` the node words. -/
 def encodeAlgOut : DOut (List NodeRec) → List ℤ
