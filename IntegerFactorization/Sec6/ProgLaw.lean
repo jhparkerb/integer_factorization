@@ -220,13 +220,14 @@ theorem phaseP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
       (∀ p, p.Prime → p ∣ N → (pp.toParams N).B < p) →
       ∀ [NeZero (pp.toParams N).N],
       ∃ (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-        (d : Dist (List ℤ)) (T S : ℝ≥0∞),
+        (fin : Finisher (pp.toParams N)) (d : Dist (List ℤ)) (T S : ℝ≥0∞),
         (∀ C : PolyCtx, C.P = pp.toParams N → C.Hyp → C.SamplerLaw (palg C)) ∧
+        Admissible fin ∧
         LawSpec (factorProgram pp).phaseP.procs
           ((factorProgram pp).phaseP.procs.getD (factorProgram pp).phaseP.main .skip)
           ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S ∧
         (d.All fun o => o = [] ∨ ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g) ∧
-        (outerPhase (pp.toParams N) palg hpalg).success - 0.02 ≤
+        (outerPhase (pp.toParams N) palg hpalg fin).success - 0.02 ≤
           d.prob fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g := by
   obtain ⟨N₁, h⟩ := phaseP_lawSpec_of pp K hpp
   refine ⟨N₁, fun N hN hodd hnp hnpp hB => ?_⟩

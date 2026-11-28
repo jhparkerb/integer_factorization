@@ -21,17 +21,19 @@ Decomposition of `phaseP_lawSpec_of` (Sec6/ProgLawPhase.lean) into the sub-lemma
 7. `phase_close_002` — the numeric budget: all capped-draw losses are `≤ 0.02`.
 8. the top theorem `phaseP_lawSpec_of` (Sec6/ProgLawPhase.lean).
 
-**Known gap (owner decision needed, found while checking sub-lemma 5/6).** `Phase.finish` uses
+**Resolved (owner-approved change 2026-11-27, finisher parameter).** Formerly `Phase.finish` used
 `Phase.kernel3` (`h.choose`) and `Phase.sqrtPoly` (`h.choose`), while the program runs the leaves
 `kernel3_spec` / `lemma_5_2_alg`, whose outputs are only *some admissible* values (see the
-docstring of `FP.FactorLib.kernel3`). `Blind.FinishSpec` (hence the Dixon count of
-`Blind.blind_success`) is proved only for `σ.Good` (`step_6_3_finish`). For a good setup the proper
-mass is *independent* of which valid `(T, Y)` is returned (every fibre of `z ↦ ∏_T z · Y⁻¹` over
-`μ₂(ℤ/N)` has the same size, `step_dixon`), so program and abstract coincide; for a setup that is
-not good nothing relates the program's finish to `Phase.finish`, and `Setup.Good` holds only with
-probability `≥ 0.735`, not `≥ 0.98`. So `phaseP_lawSpec_of`'s last clause is not derivable from the
-present leaf specs unless `Phase.kernel3`/`sqrtPoly` are made canonical and the leaf specs state
-equality with them (or the clause is weakened to good setups).
+docstring of `FP.FactorLib.kernel3`), so `outerPhase.success` depended on a choice the program
+never sees. `Phase.finish`/`Phase.outerPhase` are now parametrized by a finisher `fin`
+(`Phase.Finisher`) with admissibility `Phase.Admissible`, and `step_6_3_abstract_036` holds for
+*every* admissible `fin` — the `0.36` bound only uses good setups (`step_6_3_finish` via
+`Blind.FinishSpec`, which is existential in `(T, Y)`) and bounds bad setups below by `0`, so it is
+choice-independent (for a good setup the proper mass is the same for any valid `(T, Y)`,
+`step_dixon`). `phaseP_lawSpec_of` now reads `∃ fin, Admissible fin ∧ …`: the witness is the
+finisher induced by the program's own leaves (`canonicalFinisher_admissible` gives a canonical
+admissible witness), so the last clause compares the program with `outerPhase … fin` for that same
+`fin`. The sub-lemmas below are unchanged (they are about `Setup`/`Mcap`, not `fin`).
 -/
 
 namespace IntegerFactorization

@@ -211,8 +211,8 @@ theorem step_6_3_of_laws (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp
   have hSpec : (pp.toParams N).Spec := (hpp N hNa).1
   have : NeZero (pp.toParams N).N := ⟨by
     have := hSpec.four_le_N; omega⟩
-  obtain ⟨palg, hpalg, d, T, S, hsam, hlaw, -, hsucc⟩ := h1 N hN₁ hodd hnp hpp' hB
-  have h36 := h2 (pp.toParams N) hSpec hN₂ hodd hnp hpp' hB palg hpalg hsam
+  obtain ⟨palg, hpalg, fin, d, T, S, hsam, hadm, hlaw, -, hsucc⟩ := h1 N hN₁ hodd hnp hpp' hB
+  have h36 := h2 (pp.toParams N) hSpec hN₂ hodd hnp hpp' hB palg hpalg fin hadm hsam
   have hprob : Prog.prob (factorProgram pp).phaseP [(N : ℤ)]
       {o | ∃ d : ℕ, o = [(d : ℤ)] ∧ 1 < d ∧ d < N ∧ d ∣ N} =
       ENNReal.ofReal (d.prob fun o => ∃ g : ℕ, o = [(g : ℤ)] ∧ Proper N g) := by
