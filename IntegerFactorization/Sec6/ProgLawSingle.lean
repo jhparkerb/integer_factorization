@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.ProgLawPhase
 import IntegerFactorization.Sec6.ProgLawProcs
+import IntegerFactorization.Sec6.ProgLawSingleLoop
 
 /-!
 # The `SingleSplit` program law, with the induction hypothesis on `Factor`
@@ -38,7 +39,32 @@ theorem singleSplitP_of_phaseTotal (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K)
           ((factorProgram pp).phaseP.procs.getD (factorProgram pp).phaseP.main .skip)
           ⟨[(N : ℤ)], []⟩ (fun o => o.fr.getAr 0) d T S) :
     SingleSplitAt pp N := by
-  sorry
+  have hmain : LawP (factorProgram pp).prog.procs
+      (FP.singleSplitS (FP.entries pp (FP.stdLib pp))) (⟨[(N : ℤ)], []⟩ : Frame)
+      (fun b => ∃ g : ℕ, b.getAr 0 = [(g : ℤ)] ∧ Proper N g) := by
+    unfold FP.singleSplitS
+    refine ss_pre pp K hpp N hN _ fun f hf => ?_
+    refine lawP_seq (P1 := fun b => b.getSc 0 = (N : ℤ) ∧ b.getAr 0 = [] ∧
+      (b.getSc 4 = 0 ∨ ∃ g : ℕ, b.getSc 4 = (g : ℤ) ∧ Proper N g)) ?_
+      fun b hb => ss_end pp N hodd hnp hN b hb
+    refine lawP_ite ?_
+    by_cases hv : evalE f (FP.V FP.RS.valid) ≠ 0
+    · rw [ite_eq_left hv]
+      have hval : (pp.toParams N).Valid := hf.2.2.2.2.mp hv
+      refine (ss_loop pp N hN (hph hval) f ⟨hf.1, rfl, hf.2.1, Or.inl hf.2.2.1⟩).mono ?_
+      rintro b ⟨h1, h2, h3, h4⟩
+      exact ⟨h1, h3, h4⟩
+    · rw [ite_eq_right hv]
+      exact lawP_of_pure (lawEx_skip _ f) ⟨hf.1, hf.2.1, Or.inl hf.2.2.1⟩
+  obtain ⟨d, hd, hA⟩ := hmain
+  obtain ⟨T, S, hS⟩ := hd.map (fun f => f.getAr 0)
+  refine ⟨d.map (fun f => f.getAr 0), T, S, ENNReal.natCast_lt_top S, ?_, ?_⟩
+  · show LawSpec _ ((factorProgram pp).prog.procs.getD FP.Idx.singleSplit .skip) _ _ _ _ _
+    rw [procs_singleSplit]
+    exact hS
+  · exact Dist.all_map_of_supp fun a ha => by
+      obtain ⟨g, hg1, hg2⟩ := Dist.all_iff_supp.1 hA a ha
+      exact ⟨g, hg1, hg2⟩
 
 open Model in
 /-- **`SingleSplit` program law, given `Factor` below `N`.** -/
