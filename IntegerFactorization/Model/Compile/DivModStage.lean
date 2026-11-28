@@ -183,22 +183,6 @@ theorem pre_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (X Y : ℕ) (hY
       (30 * (Y.size + 2)) (c.size + 2 * (Y.size + 2)) := by
   sorry
 
-/-- The fix-up for `mod`. -/
-theorem modFinal_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs : List Bool)
-    (hY : Y ≠ 0) (hR : R < Y) (c : MCfg A) (h : LS rest base fa fb Y R qs [] c) :
-    Sp A modFinal c (fun c' => CoreOut rest (fixZ .mod fa fb Y (bval qs) R) c c'
-      (4 * Y.size + 5)) (300 * (qs.length + Y.size + 3))
-      (c.size + 6 * (qs.length + Y.size + 3)) := by
-  sorry
-
-/-- The fix-up for `div`. -/
-theorem divFinal_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs : List Bool)
-    (hY : Y ≠ 0) (hR : R < Y) (c : MCfg A) (h : LS rest base fa fb Y R qs [] c) :
-    Sp A divFinal c (fun c' => CoreOut rest (fixZ .div fa fb Y (bval qs) R) c c'
-      (4 * qs.length + 9)) (300 * (qs.length + Y.size + 3))
-      (c.size + 6 * (qs.length + Y.size + 3)) := by
-  sorry
-
 /-- The case `b ≠ 0`. -/
 theorem main_sp (op : BinOp) (hop : op = .div ∨ op = .mod) (rest : List (Sym A)) (fa fb : Bool)
     (X Y : ℕ) (hY : Y ≠ 0) (c : MCfg A) (hI : CoreIn rest X Y fa fb c) :
@@ -206,13 +190,6 @@ theorem main_sp (op : BinOp) (hop : op = .div ∨ op = .mod) (rest : List (Sym A
       (12 * (X.size + Y.size + 4)))
       (400 * ((X.size - Y.size + 1) * (Y.size + 3) + X.size + Y.size + 4))
       (c.size + 12 * (X.size + Y.size + 4)) := by
-  sorry
-
-/-- The case `b = 0`. -/
-theorem zero_sp (op : BinOp) (hop : op = .div ∨ op = .mod) (rest : List (Sym A)) (fa : Bool)
-    (X : ℕ) (hX : fa = true → X ≠ 0) (c : MCfg A) (hI : CoreIn rest X 0 fa false c) :
-    Sp A (zeroCode op) c (fun c' => CoreOut rest (zeroZ op fa X) c c' (4 * X.size + 5))
-      (200 * (X.size + 2)) (c.size + 4 * X.size + 6) := by
   sorry
 
 end Compile
