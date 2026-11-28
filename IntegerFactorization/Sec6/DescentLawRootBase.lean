@@ -121,25 +121,9 @@ theorem Load.of_pres {r : RC} {f f' : Frame} {ss as : List ℕ} (h : r.Load f)
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := h
   have s : ∀ x ∈ loadScs, f'.getSc x = f.getSc x := fun x hx => hp.1 x (hs x hx)
   have a : ∀ x ∈ loadArs, f'.getAr x = f.getAr x := fun x hx => hp.2 x (ha x hx)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [s _ (by simp [loadScs])]; exact h1
-  · rw [s _ (by simp [loadScs])]; exact h2
-  · rw [s _ (by simp [loadScs])]; exact h3
-  · rw [s _ (by simp [loadScs])]; exact h4
-  · rw [s _ (by simp [loadScs])]; exact h5
-  · rw [s _ (by simp [loadScs])]; exact h6
-  · rw [s _ (by simp [loadScs])]; exact h7
-  · rw [s _ (by simp [loadScs])]; exact h8
-  · rw [s _ (by simp [loadScs])]; exact h9
-  · rw [s _ (by simp [loadScs])]; exact h10
-  · rw [s _ (by simp [loadScs])]; exact h11
-  · rw [s _ (by simp [loadScs])]; exact h12
-  · rw [s _ (by simp [loadScs])]; exact h13
-  · rw [s _ (by simp [loadScs])]; exact h14
-  · rw [s _ (by simp [loadScs])]; exact h15
-  · rw [s _ (by simp [loadScs])]; exact h16
-  · rw [a _ (by simp [loadArs])]; exact h17
-  · rw [a _ (by simp [loadArs])]; exact h18
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
+    | (rw [s _ (by simp [loadScs])]; assumption)
+    | (rw [a _ (by simp [loadArs])]; assumption)
 
 /-- The registers after the accepted root trial `x = ((a, b), n_rat)` (read by `rootAcceptS`):
 the pair, `n_rat`, `n_alg = f₁(a, b)`, `n′_alg = f₂(a, b)` (with `1 ≤ n_alg`, `1 ≤ n′_alg ≤ ⌊½√N⌋`,
