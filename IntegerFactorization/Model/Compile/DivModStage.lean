@@ -186,15 +186,6 @@ theorem pre_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (X Y : ℕ) (hY
       (30 * (Y.size + 2)) (c.size + 2 * (Y.size + 2)) := by
   sorry
 
-/-- The case `b ≠ 0`. -/
-theorem main_sp (op : BinOp) (hop : op = .div ∨ op = .mod) (rest : List (Sym A)) (fa fb : Bool)
-    (X Y : ℕ) (hY : Y ≠ 0) (c : MCfg A) (hI : CoreIn rest X Y fa fb c) :
-    Sp A (mainCode op) c (fun c' => CoreOut rest (fixZ op fa fb Y (X / Y) (X % Y)) c c'
-      (12 * (X.size + Y.size + 4)))
-      (400 * ((X.size - Y.size + 1) * (Y.size + 3) + X.size + Y.size + 4))
-      (c.size + 12 * (X.size + Y.size + 4)) := by
-  sorry
-
 end Compile
 
 end IntegerFactorization.Model

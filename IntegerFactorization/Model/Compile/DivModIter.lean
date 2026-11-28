@@ -22,7 +22,7 @@ theorem divRounds_eq (Y R : ℕ) (as : List Bool) :
       (divStep Y R).2 :: (loopF Y (divStep Y R).1 as).2) := by
   cases as <;> rfl
 
-theorem size_le_of_lt {R Y : ℕ} (h : R < Y) : R.size ≤ Y.size := Nat.size_le_size h.le
+theorem size_le_size_of_lt {R Y : ℕ} (h : R < Y) : R.size ≤ Y.size := Nat.size_le_size h.le
 
 theorem size_le_of_lt_two_mul {R Y : ℕ} (h : R < 2 * Y) : R.size ≤ Y.size + 1 := by
   rw [Nat.size_le, pow_succ]
@@ -43,7 +43,7 @@ theorem whileLoop_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y : ℕ)
   | nil =>
     intro qs R c hR h hf
     have hsz := h.2.2.2.2.2.2.2
-    have := size_le_of_lt hR
+    have := size_le_size_of_lt hR
     refine (Sp.whileF (cnd := fun r => r.flag 0) (body := loopBody) (c := c)
       (by simpa using hf)).mono (fun c' hc' => ?_) (by omega) (by simp at hsz ⊢; omega)
     rw [hc']
@@ -51,11 +51,11 @@ theorem whileLoop_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y : ℕ)
   | cons a as ih =>
     intro qs R c hR h hf
     have hsz := h.2.2.2.2.2.2.2
-    have hlenR := size_le_of_lt hR
+    have hlenR := size_le_size_of_lt hR
     have hR2 : 2 * R + a.toNat < 2 * Y := by cases a <;> simp <;> omega
     have hlenR2 := size_le_of_lt_two_mul hR2
     have hlt3 := divStep_lt Y (2 * R + a.toNat) hR2
-    have hl3 := size_le_of_lt hlt3
+    have hl3 := size_le_size_of_lt hlt3
     have hla : (a :: as).length = as.length + 1 := rfl
     obtain ⟨b, hb⟩ : ∃ b, b = (divStep Y (2 * R + a.toNat)).2 := ⟨_, rfl⟩
     obtain ⟨R3, hR3⟩ : ∃ R3, R3 = (divStep Y (2 * R + a.toNat)).1 := ⟨_, rfl⟩
@@ -119,7 +119,7 @@ theorem loop_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y : ℕ) (qs 
   have hYs : 0 < Y.size := Nat.size_pos.2 hY
   have hlenR := size_le_of_lt_two_mul hR
   have hlt := divStep_lt Y R hR
-  have hl1 := size_le_of_lt hlt
+  have hl1 := size_le_size_of_lt hlt
   obtain ⟨b, hb⟩ : ∃ b, b = (divStep Y R).2 := ⟨_, rfl⟩
   obtain ⟨R1, hR1⟩ : ∃ R1, R1 = (divStep Y R).1 := ⟨_, rfl⟩
   rw [← hR1] at hlt hl1

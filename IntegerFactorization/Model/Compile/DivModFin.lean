@@ -24,9 +24,6 @@ theorem Fr.of_upd {c c' : MCfg A} {a : Stk A} {l : List (Sym A)} (ha : Wk a = tr
   rw [h, Function.update_of_ne]
   rintro rfl; simp [ha] at hk
 
-theorem length_bitsL (n : ℕ) : (bitsL A n).length = n.size := by
-  simp [bitsL, Nat.size_eq_bits_len]
-
 theorem pres_dropThrough {fl bf} (hf : ¬ fl 0) (hb : ¬ bf 0) (src : Stk A)
     (stop : Sym A → Bool) : Pres fl bf (dropThrough src stop) :=
   ⟨fun r => rsame_setFlag hf r _, fun r x => rsame_setBuf hb r x, fun r => rsame_setFlag hf r _⟩
@@ -52,7 +49,7 @@ theorem modFinal_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ
   have hd := dropThrough_sp (.E) isEndL _ hys .endL rfl rest c hE
   have hdp := hd.pres (fl := fun i => i ≠ 0) (bf := fun j => j ≠ 0)
     (pres_dropThrough (by simp) (by simp) _ _)
-  have hlR := size_le_of_lt hR
+  have hlR := size_le_size_of_lt hR
   have hlY := length_bitsL (A := A) Y
   have hlq : (qs.reverse.map (bitSym A)).length = qs.length := by simp
   unfold modFinal
@@ -312,7 +309,7 @@ theorem divFinal_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ
     intro x hx; obtain ⟨b, _, rfl⟩ := List.mem_map.1 hx; cases b <;> simp [bitSym, isEndL]
   have hq0 : (bval qs).size ≤ qs.length := by
     rw [Nat.size_le]; exact bval_lt qs
-  have hlR := size_le_of_lt hR
+  have hlR := size_le_size_of_lt hR
   have hlY := length_bitsL (A := A) Y
   have hlR' := length_bitsL (A := A) R
   have hmv := moveUntil_sp (.E) (.W 0) (by simp) isEndL _ hys .endL rfl rest c hE

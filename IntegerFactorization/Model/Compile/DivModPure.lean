@@ -1,4 +1,5 @@
 import IntegerFactorization.Model.Compile.ArithMain
+import IntegerFactorization.Model.Compile.ArithMul
 
 /-!
 # Long division: the pure part

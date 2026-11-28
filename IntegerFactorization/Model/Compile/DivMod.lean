@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.DivModStage
+import IntegerFactorization.Model.Compile.DivModMain
 
 /-!
 # Division with remainder on the evaluation stack: assembly
