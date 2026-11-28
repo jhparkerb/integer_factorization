@@ -225,10 +225,6 @@ theorem evalE_le_ne (f : Frame) (a b : Expr) :
   simp only [FP.le, evalE]
   by_cases h : evalE f b < evalE f a <;> simp [h] <;> omega
 
-theorem evalE_inRange (f : Frame) (x : ℕ) :
-    evalE f (FP.inRange x) ≠ 0 ↔ 1 ≤ f.getSc x ∧ f.getSc x ≤ f.getSc FP.RN.sh := by
-  simp only [FP.inRange, evalE_andE_ne, evalE_le_ne, evalE, FP.C, FP.V]
-
 /-- **Root tier 3, the deterministic prefix** (`pR3Pre`): `FactorPos(n_rat)`, `FactorPos(n_alg)`
 (by `hF`: the arguments are `≤ ⌊½√N⌋ < N`, `facWord`s), `tuned` ×2 (leaf `tuned` of `NodeEnv`:
 `x = n_rat ≥ 1`, `y = 1`; resp. `x = M a^d ≥ 1` by `M_pos` and `a ≥ 1`, `y = 1`, `k = 2`;
