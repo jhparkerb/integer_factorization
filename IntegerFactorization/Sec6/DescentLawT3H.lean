@@ -45,14 +45,64 @@ theorem det_factorPos (fr : Frame) (m o : ℕ)
     (hF : 2 ≤ fr.getSc m → FactorLawAt pp (fr.getSc m).toNat) :
     DetE (PR pp) (FP.callA FP.Idx.factorPos [m] o) fr
       (fr.setAr o (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat else [])) := by
-  sorry
+  obtain ⟨T, S, hS, hL⟩ := lawSpec_factorPosS pp (fr.getSc m) hF
+  have hcf : calleeFrame fr [m] [] = ⟨[fr.getSc m], []⟩ := by simp [calleeFrame]
+  obtain ⟨k, hk⟩ := finite_of_lt_top hS
+  have hcall : LawEx (PR pp) ((PR pp).getD FP.Idx.factorPos .skip)
+      (calleeFrame fr [m] []) (fun o => o.fr.getAr 0)
+      (Dist.pure (if 2 ≤ fr.getSc m then FP.facWord (fr.getSc m).toNat else [])) := by
+    rw [hcf, procs_factorPos]
+    exact ⟨T, k, hL.mono le_rfl hk⟩
+  have := lawEx_call_out (procs := PR pp) (p := FP.Idx.factorPos) (args := [m]) (arrArgs := [])
+    (rets := []) (arrRets := [o]) (fr := fr) (g := fun f => f.getAr 0)
+    (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o) (proj := fun f => f) hcall
+  simp only [Dist.map_pure] at this
+  exact this
 
 /-- **`bern` as a `LawEx`** (`bernP_lawSpec` with finite space). -/
 theorem lawEx_bernCall (fr : Frame) (a b c o : ℕ) (hden : 1 ≤ fr.getSc b)
     (hcap : 0 ≤ fr.getSc c) :
     LawEx (PR pp) (.call FP.Idx.bern [a, b, c] [] [] [o]) fr (fun o' => o'.fr)
       ((bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat).map fun l => fr.setAr o l) := by
-  sorry
+  have hcf : calleeFrame fr [a, b, c] [] = ⟨[fr.getSc a, fr.getSc b, fr.getSc c], []⟩ := by
+    simp [calleeFrame]
+  exact lawEx_call_out (procs := PR pp) (p := FP.Idx.bern)
+    (args := [a, b, c]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f) (dg := bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat)
+    (by rw [procs_bern, hcf]; exact lawEx_bernS _ (procs_unif pp) _ _ _ hden hcap)
+
+theorem detRun_append {procs : List Stmt} :
+    ∀ (l1 l2 : List Stmt) {f f1 f2 : Frame}, DetRun procs l1 f f1 → DetRun procs l2 f1 f2 →
+      DetRun procs (l1 ++ l2) f f2 := by
+  intro l1
+  induction l1 with
+  | nil => intro l2 f f1 f2 h h2; subst h; simpa using h2
+  | cons s ss ih =>
+    intro l2 f f1 f2 h h2
+    obtain ⟨g, hs, hr⟩ := h
+    exact ⟨g, hs, ih l2 hr h2⟩
+
+/-- A (nonempty) list of pushes of constants and registers. -/
+theorem detRun_pushes {procs : List Stmt} (a : ℕ) :
+    ∀ (xs : List Expr), xs ≠ [] → (∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) →
+      ∀ f : Frame,
+      DetRun procs (xs.map (.push a)) f (f.setAr a (f.getAr a ++ xs.map (evalE f))) := by
+  intro xs
+  induction xs with
+  | nil => intro h; exact absurd rfl h
+  | cons e rest ih =>
+    intro _ hx f
+    refine ⟨f.setAr a (f.getAr a ++ [evalE f e]), DetE.push a e f, ?_⟩
+    by_cases hr : rest = []
+    · subst hr
+      simp [DetRun]
+    · have := ih hr (fun e' he' => hx e' (by simp [he'])) (f.setAr a (f.getAr a ++ [evalE f e]))
+      have hmap : rest.map (evalE (f.setAr a (f.getAr a ++ [evalE f e]))) =
+          rest.map (evalE f) :=
+        List.map_congr_left fun e' he' => evalE_setAr_cv f a _ e' (hx e' (by simp [he']))
+      rw [hmap, Frame.setAr_setAr_same] at this
+      simpa using this
 
 /-- The input of the `aalg` leaf is built by `clear aIn`, nine pushes and `appendA aIn H`. -/
 theorem det_aIn {n : NC} {w : ℤ × ℤ} (mode : ℤ) (f : Frame) (hL : n.Load f)
@@ -66,7 +116,38 @@ theorem det_aIn {n : NC} {w : ℤ × ℤ} (mode : ℤ) (f : Frame) (hL : n.Load 
       FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] f f1 ∧
       f1.getAr FP.RN.aIn = FP.aalgIn mode n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H ∧
       Pres [FP.RN.i] [FP.RN.aIn] f f1 := by
-  sorry
+  obtain ⟨-, hq, hrq, -, -, hN, hg0, hg1, -, -, -, -, -, -, -, -, -, -, -, -, -, hH, -⟩ := hL
+  set f0 := f.setAr FP.RN.aIn [] with hf0
+  set xs : List Expr := [FP.C mode, FP.V FP.RN.N, FP.V FP.RN.g0, FP.V FP.RN.g1, FP.V FP.RN.q,
+    FP.V FP.RN.rq, FP.V FP.RN.a, FP.V FP.RN.b, FP.V FP.RN.r] with hxs
+  have hx : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x := by
+    intro e he
+    simp only [hxs, List.mem_cons, List.not_mem_nil, or_false] at he
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [FP.C, FP.V]
+  have hpush := detRun_pushes (procs := PR pp) FP.RN.aIn xs (by simp [hxs]) hx f0
+  set f1 := f0.setAr FP.RN.aIn (f0.getAr FP.RN.aIn ++ xs.map (evalE f0)) with hf1
+  have hev : xs.map (evalE f0) = [mode, (n.C.P.N : ℤ), (n.C.g₀ : ℤ), (n.C.g₁ : ℤ), (n.q : ℤ),
+      (n.rq : ℤ), w.1, w.2, (n.H.length : ℤ)] := by
+    simp [hxs, evalE, FP.C, FP.V, hf0, hN, hg0, hg1, hq, hrq, ha, hb, hr]
+  have hH1 : f1.getAr FP.RN.H = FP.histWord n.H := by
+    simp [hf1, hf0, hH]
+  obtain ⟨f2, hd2, e2, p2⟩ := appendRange_det (procs := PR pp) FP.RN.aIn FP.RN.H FP.RN.i
+    (FP.C 0) (.len FP.RN.H) f1 0 (FP.histWord n.H).length (Nat.zero_le _) (by decide)
+    (by simp [FP.C, evalE]) (by rw [hH1])
+    (fun f' _ h2 => by simp [evalE, h2 FP.RN.H (by decide), hH1])
+  refine ⟨f2, ?_, ?_, ?_⟩
+  · have h1 : DetRun (PR pp) [.clear FP.RN.aIn] f f0 := ⟨f0, DetE.clear _ f, rfl⟩
+    have h3 : DetRun (PR pp) [FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] f1 f2 := ⟨f2, hd2, rfl⟩
+    exact detRun_append _ _ (detRun_append _ _ h1 hpush) h3
+  · have hA1 : f1.getAr FP.RN.aIn = [mode, (n.C.P.N : ℤ), (n.C.g₀ : ℤ), (n.C.g₁ : ℤ), (n.q : ℤ),
+        (n.rq : ℤ), w.1, w.2, (n.H.length : ℤ)] := by
+      rw [hf1, Frame.getAr_setAr, if_pos rfl, hev]; simp [hf0]
+    rw [e2, hA1, hH1]
+    simp [FP.aalgIn]
+  · have hp0 : Pres [] [FP.RN.aIn] f f0 := Pres.setAr _ _ _
+    have hp1 : Pres [] [FP.RN.aIn] f0 f1 := Pres.setAr _ _ _
+    have := (hp0.trans hp1).trans p2
+    exact this.mono (by simp) (by simp)
 
 /-- **Leaf `aalg`, mode 0.** -/
 theorem det_aalg0 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
@@ -77,8 +158,13 @@ theorem det_aalg0 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
           (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf ∧
           ((DescCtx.ancData n.q n.rq n.H).astar t).1 * n.C.P.Efun n.q ≤
             n.C.P.Mwed * (DescCtx.ancData n.q n.rq n.H).Δ t w then 1 else 0]) := by
-  sorry
-
+  obtain ⟨⟨T0, S0, hd⟩, -⟩ := hc.hE.aalg n.C.g₀ n.C.g₁ n.q n.rq w n.H hc.hQ hc.hw
+  have hcf : calleeFrame f [] [FP.RN.aIn] =
+      ⟨[], [FP.aalgIn 0 n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H]⟩ := by
+    simp [calleeFrame, hin]
+  have hi : 16 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
+  exact lawEx_leafDet pp 16 hi (args := []) (arrArgs := [FP.RN.aIn]) (o := FP.RN.tmp)
+    (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
 /-- **Leaf `aalg`, mode 1.** -/
 theorem det_aalg1 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
     (hin : f.getAr FP.RN.aIn = FP.aalgIn 1 n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H ++
@@ -88,7 +174,14 @@ theorem det_aalg1 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
           1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
           (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf) ∧
           w ∈ n.C.P.Aalg n.C.g₀ n.C.g₁ (DescCtx.ancData n.q n.rq n.H) then 1 else 0]) := by
-  sorry
+  obtain ⟨-, ⟨T0, S0, hd⟩⟩ := hc.hE.aalg n.C.g₀ n.C.g₁ n.q n.rq w n.H hc.hQ hc.hw
+  have hcf : calleeFrame f [] [FP.RN.aIn] =
+      ⟨[], [FP.aalgIn 1 n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H ++
+        FP.facsWord (DescCtx.ancData n.q n.rq n.H) w]⟩ := by
+    simp [calleeFrame, hin]
+  have hi : 16 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
+  exact lawEx_leafDet pp 16 hi (args := []) (arrArgs := [FP.RN.aIn]) (o := FP.RN.tmp)
+    (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
 
 /-- The loop of `pT4`: the `Δ′_t` and their factorizations. -/
 def facsLoopS : Stmt :=
