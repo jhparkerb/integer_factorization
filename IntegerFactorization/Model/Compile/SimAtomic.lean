@@ -365,6 +365,91 @@ theorem atom_prime (hA : AKSMachineSpec A) (n x : ℕ) (e : Expr) :
         · nlinarith only [h, s3, hS₃d, Nat.zero_le ((2 * (Ce + 1) + 2 * (Cp + 1)) * Fm)]
     omega
 
+/-- The simulation of a condition (the body of `sim_cond`, as a predicate monotone in `C`). -/
+def CondSpec (c : Expr) (C : ℕ) : Prop :=
+  ∀ (procs' : List (Code A)) (ω : ℕ → Bool) (pos : ℕ) (ctx : List (Sym A)) (fr : Frame)
+    (m : MCfg A), Rep A ctx fr m →
+    ∃ m' t sp, Run procs' ω (condCode (A := A) c) m pos m' pos t sp ∧ Rep A ctx fr m' ∧
+      m'.reg.flag 0 = decide (evalE fr c ≠ 0) ∧
+      t + 1 ≤ C * (fr.size + 1 + costE fr c) ∧ sp ≤ ctx.length + C * fr.size
+
+theorem CondSpec.mono {c : Expr} {C C' : ℕ} (h : CondSpec (A := A) c C) (hC : C ≤ C') :
+    CondSpec (A := A) c C' := by
+  intro procs' ω pos ctx fr m hm
+  obtain ⟨m', t, sp, hr, hq, hf, ht, hs⟩ := h procs' ω pos ctx fr m hm
+  exact ⟨m', t, sp, hr, hq, hf, ht.trans (Nat.mul_le_mul_right _ hC),
+    hs.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ hC) _)⟩
+
+/-- **Per-constructor lemma (conditions of `ite` and `while`).** -/
+theorem sim_cond (c : Expr) : ∃ C : ℕ,
+    ∀ (procs' : List (Code A)) (ω : ℕ → Bool) (pos : ℕ) (ctx : List (Sym A)) (fr : Frame)
+      (m : MCfg A), Rep A ctx fr m →
+      ∃ m' t sp, Run procs' ω (condCode c) m pos m' pos t sp ∧ Rep A ctx fr m' ∧
+        m'.reg.flag 0 = decide (evalE fr c ≠ 0) ∧
+        t + 1 ≤ C * (fr.size + 1 + costE fr c) ∧ sp ≤ ctx.length + C * fr.size := by
+  obtain ⟨Ce, he⟩ := (exists_evalCode A c).choose_spec
+  obtain ⟨Cf, hf⟩ := (exists_flagCode A).choose_spec
+  obtain ⟨k, hk⟩ := exists_bitlen_evalE_le c
+  refine ⟨(Ce + Cf + 2) + 2 * (Ce + 1) + 2 * (2 + k), ?_⟩
+  intro procs' ω pos ctx fr m hm
+  set v := evalE fr c with hv
+  have h1 := he ctx fr [] m hm
+  have key : Sp A (condCode c) m (fun m' => Rep A ctx fr m' ∧ m'.reg.flag 0 = decide (v ≠ 0))
+      (Ce * (fr.size + 1 + costE fr c) + Cf * (bitlen v + 1) + 1)
+      (max (m.size + Ce * (fr.size + 1)) (m.size + (bitlen v + 1))) := by
+    refine Sp.seq (S₂ := m.size + (bitlen v + 1)) h1 (fun c₁ h₁ => ?_)
+    have hs1 := RepE.size_push hm h₁
+    refine (hf ctx fr v c₁ h₁).mono (fun _ h => h) le_rfl ?_
+    rw [hs1]
+  obtain ⟨m', t, sp, hr, ⟨hq, hfl⟩, ht, hsp⟩ := key procs' ω pos
+  have hF := Frame.size_pos fr
+  have hb1 : bitlen v ≤ costE fr c := bitlen_evalE_le_costE fr c
+  have hk1 : bitlen v ≤ k * (fr.size + 1) := hk fr
+  have hcs := hm.size_eq
+  refine ⟨m', t, sp, hr, hq, hfl, ?_, ?_⟩
+  · set Y := fr.size + 1 + costE fr c with hY
+    have e1 : Cf * (bitlen v + 1) ≤ Cf * Y := Nat.mul_le_mul_left _ (by omega)
+    have e4 : (Ce + Cf + 2) * Y ≤ ((Ce + Cf + 2) + 2 * (Ce + 1) + 2 * (2 + k)) * Y :=
+      Nat.mul_le_mul_right _ (le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+    have hY3 : 2 ≤ Y := by omega
+    nlinarith only [ht, e1, e4, hY3, Nat.zero_le Ce, Nat.zero_le Cf]
+  · have hX : fr.size + 1 ≤ 2 * fr.size := by omega
+    have s1 : (Ce + 1) * (fr.size + 1) ≤ (Ce + 1) * (2 * fr.size) := Nat.mul_le_mul_left _ hX
+    have s2 : (2 + k) * (fr.size + 1) ≤ (2 + k) * (2 * fr.size) := Nat.mul_le_mul_left _ hX
+    have hC : (2 * (Ce + 1) + 2 * (2 + k)) * fr.size ≤
+        ((Ce + Cf + 2) + 2 * (Ce + 1) + 2 * (2 + k)) * fr.size :=
+      Nat.mul_le_mul_right _ (by omega)
+    have : sp ≤ ctx.length + (2 * (Ce + 1) + 2 * (2 + k)) * fr.size := by
+      rcases le_max_iff.1 hsp with h | h
+      · nlinarith only [h, s1, hcs, Nat.zero_le (2 * (2 + k) * fr.size)]
+      · nlinarith only [h, s2, hcs, hk1, Nat.zero_le (2 * (Ce + 1) * fr.size)]
+    omega
+
+/-- **Per-constructor lemma (atomic statements).** For each of `skip`, `assign`, `set`, `push`,
+`pop`, `clear`, `coin`, `primeTest`: the compiled code takes a representation of `fr` to a
+representation of the frame `exec` produces, reads the same coins, in time `≤ C · o.time - 1`
+and space `≤ |ctx| + C · o.space`. One case per constructor, each a composition of the `exists_…`
+specifications of `Layout.lean` with `bitlen_evalE_le_costE`. -/
+theorem sim_atomic (hA : AKSMachineSpec A) (n : ℕ) (s : Stmt) (hs : Atomic s) : ∃ C : ℕ,
+    ∀ (procs : List Stmt) (procs' : List (Code A)) (ω : ℕ → Bool) (fuel : ℕ) (fr : Frame)
+      (pos : ℕ) (o : Outcome), exec procs ω fuel s fr pos = some o →
+      ∀ (ctx : List (Sym A)) (c : MCfg A), Rep A ctx fr c →
+        ∃ c' t sp, Run procs' ω (compS hA n s) c pos c' o.pos t sp ∧ Rep A ctx o.fr c' ∧
+          t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space := by
+  cases s with
+  | skip => exact ⟨2, atom_skip hA n⟩
+  | assign x e => exact atom_assign hA n x e
+  | set arr i e => exact atom_set hA n arr i e
+  | push arr e => exact atom_push hA n arr e
+  | pop arr => exact atom_pop hA n arr
+  | clear arr => exact atom_clear hA n arr
+  | coin x => exact atom_coin hA n x
+  | primeTest x e => exact atom_prime hA n x e
+  | seq _ _ => exact absurd hs not_false
+  | ite _ _ _ => exact absurd hs not_false
+  | «while» _ _ => exact absurd hs not_false
+  | call _ _ _ _ _ => exact absurd hs not_false
+
 end Compile
 
 end IntegerFactorization.Model

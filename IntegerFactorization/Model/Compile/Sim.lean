@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.SimDefs
+import IntegerFactorization.Model.Compile.SimAtomic
 
 /-!
 # The compiler `Prog → SM` and its simulation theorem (skeleton)
@@ -22,28 +22,6 @@ variable (A : KTM)
 variable {A}
 
 /-! ### Simulation -/
-
-/-- **Per-constructor lemma (atomic statements).** For each of `skip`, `assign`, `set`, `push`,
-`pop`, `clear`, `coin`, `primeTest`: the compiled code takes a representation of `fr` to a
-representation of the frame `exec` produces, reads the same coins, in time `≤ C · o.time - 1`
-and space `≤ |ctx| + C · o.space`. One case per constructor, each a composition of the `exists_…`
-specifications of `Layout.lean` with `bitlen_evalE_le_costE`. -/
-theorem sim_atomic (hA : AKSMachineSpec A) (n : ℕ) (s : Stmt) (hs : Atomic s) : ∃ C : ℕ,
-    ∀ (procs : List Stmt) (procs' : List (Code A)) (ω : ℕ → Bool) (fuel : ℕ) (fr : Frame)
-      (pos : ℕ) (o : Outcome), exec procs ω fuel s fr pos = some o →
-      ∀ (ctx : List (Sym A)) (c : MCfg A), Rep A ctx fr c →
-        ∃ c' t sp, Run procs' ω (compS hA n s) c pos c' o.pos t sp ∧ Rep A ctx o.fr c' ∧
-          t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space := by
-  sorry
-
-/-- **Per-constructor lemma (conditions of `ite` and `while`).** -/
-theorem sim_cond (c : Expr) : ∃ C : ℕ,
-    ∀ (procs' : List (Code A)) (ω : ℕ → Bool) (pos : ℕ) (ctx : List (Sym A)) (fr : Frame)
-      (m : MCfg A), Rep A ctx fr m →
-      ∃ m' t sp, Run procs' ω (condCode c) m pos m' pos t sp ∧ Rep A ctx fr m' ∧
-        m'.reg.flag 0 = decide (evalE fr c ≠ 0) ∧
-        t + 1 ≤ C * (fr.size + 1 + costE fr c) ∧ sp ≤ ctx.length + C * fr.size := by
-  sorry
 
 /-- **Simulation theorem.** For every statement `s` of the program, every finished run of `s`
 under `exec` is matched by a run of the compiled code: same coins, the frame invariant is
