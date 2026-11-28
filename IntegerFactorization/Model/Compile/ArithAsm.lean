@@ -65,6 +65,19 @@ theorem finish_sp (z : ℤ) (c : MCfg A) (rest : List (Sym A)) (hE : c.stk .E = 
     show Function.update c.stk .E _ k = _
     rw [Function.update_of_ne h1]
 
+theorem digs_len (n v : ℕ) : (digs n v).length = n := by
+  induction n generalizing v with
+  | zero => rfl
+  | succ n ih => simp [digs, ih]
+
+theorem size_add_le (X Y : ℕ) : (X + Y).size ≤ max X.size Y.size + 1 := by
+  rw [Nat.size_le]
+  have hX : X < 2 ^ max X.size Y.size :=
+    lt_of_lt_of_le (Nat.lt_size_self X) (Nat.pow_le_pow_right (by norm_num) (le_max_left _ _))
+  have hY : Y < 2 ^ max X.size Y.size :=
+    lt_of_lt_of_le (Nat.lt_size_self Y) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
+  rw [pow_succ]; omega
+
 end Compile
 
 end IntegerFactorization.Model

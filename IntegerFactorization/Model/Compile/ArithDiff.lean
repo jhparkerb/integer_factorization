@@ -12,11 +12,6 @@ namespace Compile
 
 variable {A : KTM}
 
-theorem digs_len (n v : ℕ) : (digs n v).length = n := by
-  induction n generalizing v with
-  | zero => rfl
-  | succ n ih => simp [digs, ih]
-
 theorem digs_zero (n : ℕ) : digs n 0 = List.replicate n false := by
   induction n with
   | zero => rfl
@@ -468,14 +463,6 @@ theorem addDiff_sp (rest : List (Sym A)) (fa fb : Bool) (hne : fa ≠ fb) (X Y :
     (fun c₂ h => diffFin_sp rest fa fb hne X Y c c₂ h |>.mono (fun c' h => h) le_rfl (by omega))
     (by omega) (by omega)
   exact hh.mono (fun c' h => h.mono (by omega)) (by omega) (by omega)
-
-theorem size_add_le (X Y : ℕ) : (X + Y).size ≤ max X.size Y.size + 1 := by
-  rw [Nat.size_le]
-  have hX : X < 2 ^ max X.size Y.size :=
-    lt_of_lt_of_le (Nat.lt_size_self X) (Nat.pow_le_pow_right (by norm_num) (le_max_left _ _))
-  have hY : Y < 2 ^ max X.size Y.size :=
-    lt_of_lt_of_le (Nat.lt_size_self Y) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
-  rw [pow_succ]; omega
 
 /-- Add the signed magnitudes held on `W 1`, `W 2` (flags `2`, `1`), result onto `E`. -/
 def addCore : Code A := .ite (fun r => decide (r.flag 1 = r.flag 2)) addSame addDiff

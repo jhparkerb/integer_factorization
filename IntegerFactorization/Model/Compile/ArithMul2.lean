@@ -15,10 +15,6 @@ namespace Compile
 
 variable {A : KTM}
 
-theorem digs_len : ∀ n v : ℕ, (digs n v).length = n
-  | 0, _ => rfl
-  | n + 1, v => by simp [digs, digs_len n]
-
 theorem digs_pad : ∀ (n v : ℕ), v < 2 ^ n →
     digs n v = Nat.bits v ++ List.replicate (n - v.size) false
   | 0, v, hv => by

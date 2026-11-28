@@ -137,15 +137,6 @@ theorem moveAll_pt {fl bf : _} (hf : ¬ fl 0) (hb : ¬ bf 0) (src dst : Stk A) (
 
 /-! ### One addition round -/
 
-theorem size_add_le (X h : ℕ) : (X + h).size ≤ max X.size h.size + 1 := by
-  have h1 : X + h < 2 ^ (max X.size h.size + 1) := by
-    have a1 : X < 2 ^ max X.size h.size :=
-      lt_of_lt_of_le (Nat.lt_size_self X) (Nat.pow_le_pow_right (by norm_num) (le_max_left _ _))
-    have a2 : h < 2 ^ max X.size h.size :=
-      lt_of_lt_of_le (Nat.lt_size_self h) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
-    rw [pow_succ]; omega
-  exact Nat.size_le.2 h1
-
 theorem length_bitsL (n : ℕ) : (bitsL A n).length = n.size := by
   simp [bitsL, ← Nat.size_eq_bits_len]
 
