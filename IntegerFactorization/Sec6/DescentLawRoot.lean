@@ -156,28 +156,35 @@ end DescCtx
 namespace FP
 open RN
 
+/-- The statements of root tier 3 before the `2^100` check: `FactorPos(n_rat)`,
+`FactorPos(n_alg)`, `tuned` for `n_rat` and for `M a^d`. -/
+def pR3Pre (L : LibIx) : List Stmt := [
+    callA Idx.factorPos [nrat] facs, callA Idx.factorPos [nalg] facC,
+    callA L.tuned [N, nrat, one, J] tmp,
+    .assign u1 (ix tmp (C 0)), .assign y1 (ix tmp (C 1)),
+    powMS, .assign kk (C 2), callA L.tuned [N, X, one, kk] tmp,
+    .assign u2 (ix tmp (C 0)), .assign y2 (ix tmp (C 1))]
+
+/-- The rest of root tier 3: the check `2^100 ≤ y₁, y₂`, `wt` ×2, the dyadic-prime test, the
+coin. -/
+def pR3Rest (L : LibIx) : Stmt :=
+  when (andE (le (V big) (V y1)) (le (V big) (V y2))) (seqs [
+    wtS L y1 u1 facs num1 den1,
+    .assign ok (.lt (C 0) (V num1)),
+    forS i (C 0) (.div (.len facs) (C 2)) (seqs [
+      .assign p (ix facs (.mul (C 2) (V i))),
+      .assign ex (ix facs (.add (.mul (C 2) (V i)) (C 1))),
+      when (andE (andE (.lt (.div (V y1) (C 2)) (V p)) (le (V p) (V y1)))
+          (.lt (C 1) (V ex))) (.assign ok (C 0))]),
+    when (V ok) (seqs [
+      wtS L y2 u2 facC num den,
+      callA Idx.bern [num, den, dcap] tmp,
+      .ite (.eq (.len tmp) (C 0)) (.assign res (C 2))
+        (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])
+
 /-- Root tier 3: after the range checks (`FactorPos`, `tuned`, `wt`, the dyadic-prime test, the
 coin). -/
-def pR3 (L : LibIx) : Stmt :=
-  seqs [
-    callA Idx.factorPos [nrat] facs, callA Idx.factorPos [nalg] facC,
-      callA L.tuned [N, nrat, one, J] tmp,
-      .assign u1 (ix tmp (C 0)), .assign y1 (ix tmp (C 1)),
-      powMS, .assign kk (C 2), callA L.tuned [N, X, one, kk] tmp,
-      .assign u2 (ix tmp (C 0)), .assign y2 (ix tmp (C 1)),
-      when (andE (le (V big) (V y1)) (le (V big) (V y2))) (seqs [
-        wtS L y1 u1 facs num1 den1,
-        .assign ok (.lt (C 0) (V num1)),
-        forS i (C 0) (.div (.len facs) (C 2)) (seqs [
-          .assign p (ix facs (.mul (C 2) (V i))),
-          .assign ex (ix facs (.add (.mul (C 2) (V i)) (C 1))),
-          when (andE (andE (.lt (.div (V y1) (C 2)) (V p)) (le (V p) (V y1)))
-              (.lt (C 1) (V ex))) (.assign ok (C 0))]),
-        when (V ok) (seqs [
-          wtS L y2 u2 facC num den,
-          callA Idx.bern [num, den, dcap] tmp,
-          .ite (.eq (.len tmp) (C 0)) (.assign res (C 2))
-            (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])]
+def pR3 (L : LibIx) : Stmt := seqs (pR3Pre L ++ [pR3Rest L])
 
 /-- Root tier 2 (after `g`): `n_rat`, `f₁(a, b)`, `f₂(a, b)`, then the range checks and `pR3`. -/
 def pR2 (L : LibIx) : Stmt :=
@@ -222,6 +229,56 @@ theorem evalE_inRange (f : Frame) (x : ℕ) :
     evalE f (FP.inRange x) ≠ 0 ↔ 1 ≤ f.getSc x ∧ f.getSc x ≤ f.getSc FP.RN.sh := by
   simp only [FP.inRange, evalE_andE_ne, evalE_le_ne, evalE, FP.C, FP.V]
 
+/-- **Root tier 3, the deterministic prefix** (`pR3Pre`): `FactorPos(n_rat)`, `FactorPos(n_alg)`
+(by `hF`: the arguments are `≤ ⌊½√N⌋ < N`, `facWord`s), `tuned` ×2 (leaf `tuned` of `NodeEnv`:
+`x = n_rat ≥ 1`, `y = 1`; resp. `x = M a^d ≥ 1` by `M_pos` and `a ≥ 1`, `y = 1`, `k = 2`;
+`tuned0 w = P.tuned (M a^d) 2`), `powMS` (the loop `X := M a^d`). TRUE; sorried. -/
+theorem rt3_pre {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (r : RC) (hP : r.C.P = P) (hQ : QOK P r.q₀ r.rq) (hns : P.NonSkewed r.q₀ r.rq)
+    (k0 : ℤ) (w : ℤ × ℤ) (hw : w ∈ P.latBox r.q₀ r.rq) (hg1 : Int.gcd w.1 w.2 = 1)
+    (f : Frame) (hf : TBr r (Caps.prog pp P.N) k0 w f)
+    (hX : f.getSc FP.RN.X = w.1 * r.C.g₁ - w.2 * r.C.g₀)
+    (hnrat : f.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀)
+    (hnalg : f.getSc FP.RN.nalg = r.X.fs .one w) (hnalg2 : f.getSc FP.RN.nalg2 = r.X.fs .two w)
+    (hrng : 1 ≤ (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
+      (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .one w ∧
+      r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
+    ∃ f', DetRun (PR pp) (FP.pR3Pre (LIx pp)) f f' ∧ TBr r (Caps.prog pp P.N) k0 w f' ∧
+      f'.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
+      f'.getSc FP.RN.nalg = r.X.fs .one w ∧
+      f'.getSc FP.RN.u1 = ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).1 : ℤ) ∧
+      f'.getSc FP.RN.y1 = ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).2 : ℤ) ∧
+      f'.getSc FP.RN.u2 = ((r.C.tuned0 w).1 : ℤ) ∧ f'.getSc FP.RN.y2 = ((r.C.tuned0 w).2 : ℤ) ∧
+      f'.getAr FP.RN.facs = FP.facWord ((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀).toNat ∧
+      f'.getAr FP.RN.facC = FP.facWord (r.X.fs .one w).toNat := by
+  sorry
+
+/-- **Root tier 3, the rest** (`pR3Rest`): from the frame after `rt3_pre`: the check
+`2^100 ≤ y₁, y₂`, `wt` ×2 (leaf `wt`: `10 ≤ u₀` since `Params.tuned` returns `u₀ ≥ 10`, the
+factorization words are `facWord`s), the loop over the factorization of `n_rat` (primes in
+`(y₁/2, y₁]` with exponent `> 1` clear `ok`: `dyadicPrimes`), and the coin (`bernP_lawSpec`,
+matched to `coin`). TRUE; sorried. -/
+theorem stage_RT3rest {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
+    (r : RC) (hP : r.C.P = P)
+    (k0 : ℤ) (w : ℤ × ℤ) (f : Frame) (hf : TBr r (Caps.prog pp P.N) k0 w f)
+    (hnrat : f.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀)
+    (hnalg : f.getSc FP.RN.nalg = r.X.fs .one w)
+    (hu1 : f.getSc FP.RN.u1 =
+      ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).1 : ℤ))
+    (hy1 : f.getSc FP.RN.y1 =
+      ((P.tuned (((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ : ℤ) : ℚ) P.J).2 : ℤ))
+    (hu2 : f.getSc FP.RN.u2 = ((r.C.tuned0 w).1 : ℤ))
+    (hy2 : f.getSc FP.RN.y2 = ((r.C.tuned0 w).2 : ℤ))
+    (hfacs : f.getAr FP.RN.facs = FP.facWord ((w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀).toNat)
+    (hfacC : f.getAr FP.RN.facC = FP.facWord (r.X.fs .one w).toNat)
+    (hrng : 1 ≤ (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
+      (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .one w ∧
+      r.X.fs .one w ≤ P.sqrtHalf) :
+    Stage (PR pp) (FP.pR3Rest (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
+      (DescCtx.rt3 r.X (Caps.prog pp P.N) r.q₀ w) := by
+  sorry
+
 /-- **Root tier 3** (`pR3`): from the frame after the range checks (`n_rat`, `n_alg`,
 `n′_alg` in `[1, ⌊½√N⌋]`, registers `nrat`, `nalg`, `nalg2`, `X = a g₁ - b g₀`):
 `FactorPos(n_rat)`, `FactorPos(n_alg)` (by `hF`: the arguments are `≤ ⌊½√N⌋ < N`), `tuned` ×2
@@ -242,7 +299,11 @@ theorem stage_RT3 {P : Params} (hE : NodeEnv pp P)
       r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
     Stage (PR pp) (FP.pR3 (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
       (DescCtx.rt3 r.X (Caps.prog pp P.N) r.q₀ w) := by
-  sorry
+  obtain ⟨f', hdet, hT, hn1, hn2, hu1, hy1, hu2, hy2, hfs, hfc⟩ :=
+    rt3_pre pp hE hF hpp r hP hQ hns k0 w hw hg1 f hf hX hnrat hnalg hnalg2 hrng
+  have hrest := stage_RT3rest pp hE hpp r hP k0 w f' hT hn1 hn2 hu1 hy1 hu2 hy2 hfs hfc
+    ⟨hrng.1, hrng.2.1, hrng.2.2.1, hrng.2.2.2.1⟩
+  exact Stage.seqs_det (procs := PR pp) [FP.pR3Rest (LIx pp)] (by simp) _ hdet hrest
 
 /-- **Root tier 2** (`pR2`): `n_rat = X / q₀`, `n_alg = f₁(a, b)`, `n′_alg = f₂(a, b)` (leaf
 `formEval`, `det_formEvalN1`, `det_formEvalN2`), the range checks, then `stage_RT3`. `hX` records
