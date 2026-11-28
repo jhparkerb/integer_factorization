@@ -140,7 +140,7 @@ theorem paperFinisher_admissible (P : Params) :
     classical
     have hex := hS.1
     have hform : formOf σ ι = some hex.choose := by
-      unfold formOf; rw [dite_cond_eq_true (eq_true hex)]
+      unfold formOf; rw [dite_eq_left_of_eq_true (eq_true hex)]
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none
@@ -158,7 +158,7 @@ theorem paperFinisher_admissible (P : Params) :
     classical
     have hex := hS.1
     have hform : formOf σ ι = some hex.choose := by
-      unfold formOf; rw [dite_cond_eq_true (eq_true hex)]
+      unfold formOf; rw [dite_eq_left_of_eq_true (eq_true hex)]
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none

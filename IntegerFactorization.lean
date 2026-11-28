@@ -76,6 +76,7 @@ import IntegerFactorization.Sec6.Lemma46
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec6.Gauss
 import IntegerFactorization.Sec6.Caps
+import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
