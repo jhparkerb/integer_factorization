@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawStage
 import IntegerFactorization.Sec6.DescentLawProcs
 import IntegerFactorization.Sec6.DescentLawNodeCalls
+import IntegerFactorization.Sec6.DescentLawSetup
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -399,7 +400,16 @@ theorem detRun_setup {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
     (hQ : QOK P n.q n.rq) (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g) :
     ∃ f', DetRun (PR pp) (nodeSetupS (LIx pp)) f f' ∧
       n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = 0 := by
-  sorry
+  subst hP
+  obtain ⟨f', hd, hL, hT', hE', hj, hkk, hres, hk, hg'⟩ := setup_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι
+    n.q n.rq n.H n.σ n.fuel ((Caps.prog pp n.C.P.N).Tn n.q 2) (n.C.P.Efun n.q)
+    (hE.ttry n.q n.rq hQ) (hE.efun n.q n.rq hQ) f hf
+  refine ⟨f', hd, ⟨hL, hT', hE', hj, ?_, ?_, ?_, Or.inl hres, ?_, ?_⟩, hres, hk⟩
+  · rw [hkk]
+  · rw [hk]
+  · rw [hg']; exact hg
+  · intro h; rw [hres] at h; exact absurd h (by decide)
+  · intro h; rw [hres] at h; exact absurd h (by decide)
 
 end Stages
 
