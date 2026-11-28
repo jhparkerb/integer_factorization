@@ -31,14 +31,26 @@ def LoadD (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) (ι : Side) (q rq : ℕ
   fr.getAr FP.RN.ctx = FactorProgram.descentInput C q₀ c₁ c₂ ∧
   fr.getAr FP.RN.H = FP.histWord H ∧ fr.getAr FP.RN.prm = FP.paramWord C.P
 
+theorem Model.Frame.setAr_setAr_same (f : Frame) (a : ℕ) (l l' : List ℤ) :
+    (f.setAr a l).setAr a l' = f.setAr a l' := by
+  simp only [Frame.setAr]
+  by_cases h : a < f.ar.length
+  · simp [setPad, h, List.set_set]
+  · have h3 : a < (f.ar ++ List.replicate (a - f.ar.length) [] ++ [l]).length := by simp; omega
+    simp only [setPad, h, ite_false, h3, ite_true]
+    rw [List.set_append_right _ _ (by simp; omega)]
+    have : a - (f.ar.length + (a - f.ar.length)) = 0 := by omega
+    simp [this]
+
 theorem prologue_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) (ι : Side)
     (q rq : ℕ) (H : List HEntry) (σ : ℤ) (fuel : ℕ)
     (hparams : ∃ T0 S0 : ℝ, (FP.stdLib pp).params.DetFr ⟨[(C.P.N : ℤ)], []⟩
-      (FP.paramWord C.P) T0 S0) :
+      (FP.paramWord C.P) T0 S0) (Y : List ℤ) :
     ∃ f₁, DetRun (factorProgram pp).prog.procs [.clear 0,
       FP.loadCtxS (FP.entries pp (FP.stdLib pp)),
       .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))]
-      (algFrame C q₀ c₁ c₂ ι q rq H σ fuel) f₁ ∧ LoadD C q₀ c₁ c₂ ι q rq H σ fuel f₁ := by
+      ((algFrame C q₀ c₁ c₂ ι q rq H σ fuel).setAr 0 Y) f₁ ∧
+      LoadD C q₀ c₁ c₂ ι q rq H σ fuel f₁ := by
   classical
   obtain ⟨T0, S0, hd⟩ := hparams
   set procs := (factorProgram pp).prog.procs with hprocs
@@ -97,7 +109,10 @@ theorem prologue_gen (pp : ParamProgs) (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C
       (by simp) (pre.map fun p => Stmt.assign p.1 p.2) (DetE.detRun_assigns pre fa)
       (DetE.seqs_cons (by simp) hcall (DetE.assigns post f4 (by simp)))
     exact this
-  refine ⟨_, ⟨fa, DetE.clear 0 f0, ⟨f5, hload, ⟨_, DetE.assign _ _ _, rfl⟩⟩⟩, ?_⟩
+  refine ⟨_, ⟨fa, by
+    have h := DetE.clear (procs := procs) 0 (f0.setAr 0 Y)
+    rw [Frame.setAr_setAr_same] at h
+    exact h, ⟨f5, hload, ⟨_, DetE.assign _ _ _, rfl⟩⟩⟩, ?_⟩
   have g3 : ∀ y, y ≠ FP.RN.N → y ≠ FP.RN.g0 → y ≠ FP.RN.g1 → f3.getSc y = f0.getSc y := by
     intro y h1 h2 h3
     simp (config := {decide := true}) [hf3, pre, hfa, DetE.stepA, evalE, h1, h2, h3]

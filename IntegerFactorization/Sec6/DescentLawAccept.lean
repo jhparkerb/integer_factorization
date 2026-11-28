@@ -1,0 +1,396 @@
+import IntegerFactorization.Sec6.DescentLawSetup
+import IntegerFactorization.Sec6.DescentLawStage
+import IntegerFactorization.Sec6.DescentLawProcs
+
+/-!
+# The accepting branch of `AlgNode` (program-semantics work, Sec. 6)
+
+`nodeAcceptS` (Sec6/FactorProgramProcs.lean) realizes `DescCtx.algAcceptG` (Sec6/DescentLawCap.lean)
+with the recursive calls by the induction hypothesis. Layout:
+
+```
+nodeAcceptS = if j + 3 ≤ J then  acceptPre            -- H2 := H ++ [(a,b,f₁,f₂)], ycp, cdS, cdO,
+                                                       -- kids := (side,p).. ++ (other,p)..,
+                                                       -- rels := [], tag := 0, fuel2 := fuel - 1
+                                 acceptLoop            -- for t < |kids|/2: if tag = 0, childCallS
+                                 acceptEnd             -- setOut by the loop state (tag, g, rels)
+              else setOut [2, side, a, b, sig]
+```
+
+The state of the children loop is the triple (`tag`, `g`, `rels`), viewed as `RS = DOut (List ℤ)`
+(`rsView`): `tag = 0` running with `rels`, `tag = 3` split at `g`, otherwise fail.
+The abstract law of the loop is `LL` (`stepL`: one child, gate included); `LL_final` matches it
+to `algAcceptG`.
+
+The procedures table is `(factorProgram pp).prog.procs`; the helper-procedure facts and the
+formula-evaluation leaf are parameters.
+-/
+
+namespace IntegerFactorization
+
+open Model Real Polynomial
+open scoped ENNReal
+
+/-- The procedures of `factorProgram pp`. -/
+noncomputable abbrev PR (pp : ParamProgs) : List Stmt := (factorProgram pp).prog.procs
+
+/-- The leaf entries of `factorProgram pp`. -/
+noncomputable abbrev LIx (pp : ParamProgs) : FP.LibIx := FP.entries pp (FP.stdLib pp)
+
+theorem algFrame_setAr_nil (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) (ι : Side) (q rq : ℕ)
+    (H : List HEntry) (σ : ℤ) (fuel : ℕ) :
+    (algFrame C q₀ c₁ c₂ ι q rq H σ fuel).setAr 0 [] = algFrame C q₀ c₁ c₂ ι q rq H σ fuel := rfl
+
+/-! ### The program text, split -/
+
+open FP FP.RN in
+/-- The statements of `nodeAcceptS` (case `j + 3 ≤ J`) before the children loop. -/
+def acceptPre (L : LibIx) : List Stmt := [
+      copyA H2 H i, .push H2 (V a), .push H2 (V b),
+      formEvalS L (C 0) fi, .push H2 (V fi), formEvalS L (C 1) fi, .push H2 (V fi),
+      yAtS ycp (V kk), .assign cdS (cdE (V side)), .assign cdO (cdE (V other)),
+      .clear kids,
+      .call Idx.childPrimes [B, ycp, cdS] [nil, facC] [] [kt],
+      forS t (C 0) (.len kt) (.seq (.push kids (V side)) (.push kids (ix kt (V t)))),
+      .call Idx.childPrimes [B, ycp, cdO] [nil, facC2] [] [kt],
+      forS t (C 0) (.len kt) (.seq (.push kids (V other)) (.push kids (ix kt (V t)))),
+      .clear rels, .assign tag (C 0), .assign fuel2 (.sub (V fuel) (C 1))]
+
+open FP FP.RN in
+/-- The body of the children loop. -/
+def acceptBody : Stmt :=
+  when (.eq (V tag) (C 0)) (seqs [
+        .assign s2 (ix kids (.mul (C 2) (V t))),
+        .assign p (ix kids (.add (.mul (C 2) (V t)) (C 1))),
+        .ite (.eq (V s2) (V side)) (.assign sig2 (.sub (C 0) (V sig))) (.assign sig2 (V sig)),
+        childCallS H2])
+
+open FP FP.RN in
+/-- The children loop. -/
+def acceptLoop : Stmt := forS t (C 0) (.div (.len kids) (C 2)) acceptBody
+
+open FP FP.RN in
+/-- The output after the children loop. -/
+def acceptEnd : Stmt :=
+  .ite (.eq (V tag) (C 0))
+    (.seq (setOut [C 2, V side, V a, V b, V sig]) (appendA 0 rels i))
+    (.ite (.eq (V tag) (C 3)) (setOut [C 1, V g]) (setOut [C 0]))
+
+open FP FP.RN in
+/-- The output when there are no children (`J < j + 3`). -/
+def acceptShort : Stmt := setOut [C 2, V side, V a, V b, V sig]
+
+open FP FP.RN in
+theorem nodeAcceptS_eq (L : LibIx) : nodeAcceptS L =
+    .ite (le (.add (V j) (C 3)) (V J)) (seqs (acceptPre L ++ [acceptLoop, acceptEnd]))
+      acceptShort := rfl
+
+/-! ### Frame bookkeeping -/
+
+/-- `f'` agrees with `f` outside the listed scalar and array registers. -/
+def Pres (ss as : List ℕ) (f f' : Frame) : Prop :=
+  (∀ x, x ∉ ss → f'.getSc x = f.getSc x) ∧ ∀ a, a ∉ as → f'.getAr a = f.getAr a
+
+theorem Pres.refl (ss as : List ℕ) (f : Frame) : Pres ss as f f := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+
+theorem Pres.trans {ss as ss' as' : List ℕ} {f f₁ f₂ : Frame} (h : Pres ss as f f₁)
+    (h' : Pres ss' as' f₁ f₂) : Pres (ss ++ ss') (as ++ as') f f₂ :=
+  ⟨fun x hx => by
+      rw [h'.1 x (fun hh => hx (List.mem_append_right _ hh)),
+        h.1 x (fun hh => hx (List.mem_append_left _ hh))],
+    fun a ha => by
+      rw [h'.2 a (fun hh => ha (List.mem_append_right _ hh)),
+        h.2 a (fun hh => ha (List.mem_append_left _ hh))]⟩
+
+theorem Pres.mono {ss as ss' as' : List ℕ} {f f' : Frame} (h : Pres ss as f f')
+    (hs : ∀ x, x ∈ ss → x ∈ ss') (ha : ∀ a, a ∈ as → a ∈ as') : Pres ss' as' f f' :=
+  ⟨fun x hx => h.1 x (fun hh => hx (hs x hh)), fun a hx => h.2 a (fun hh => hx (ha a hh))⟩
+
+theorem Pres.setSc (x : ℕ) (v : ℤ) (f : Frame) : Pres [x] [] f (f.setSc x v) :=
+  ⟨fun y hy => by simp [Frame.getSc_setSc, show y ≠ x by simpa using hy], fun a _ => by simp⟩
+
+theorem Pres.setAr (a : ℕ) (l : List ℤ) (f : Frame) : Pres [] [a] f (f.setAr a l) :=
+  ⟨fun y _ => by simp, fun b hb => by simp [Frame.getAr_setAr, show b ≠ a by simpa using hb]⟩
+
+theorem DetRun.append {procs : List Stmt} {l₁ l₂ : List Stmt} {f f₁ f₂ : Frame}
+    (h₁ : DetRun procs l₁ f f₁) (h₂ : DetRun procs l₂ f₁ f₂) : DetRun procs (l₁ ++ l₂) f f₂ := by
+  induction l₁ generalizing f with
+  | nil => rw [show f₁ = f from h₁.symm] at h₂; simpa using h₂
+  | cons s ss ih =>
+    obtain ⟨f', hs, hrest⟩ := h₁
+    exact ⟨f', hs, ih hrest⟩
+
+/-! ### The model of the children loop -/
+
+/-- The state of the children loop: running with `rels`, split at `g`, fail. -/
+inductive RS : Type
+  | fail
+  | split (g : ℤ)
+  | ok (ws : List ℤ)
+
+/-- The encoding of a child's outcome. -/
+def encR : DOut (List NodeRec) → RS
+  | .fail => .fail
+  | .split g => .split g
+  | .ok rs => .ok (rs.flatMap encodeNodeRec)
+
+/-- The loop state after a child with outcome `o`, from the running state `ws`. -/
+def stepRS (ws : List ℤ) : RS → RS
+  | .fail => .fail
+  | .split g => .split g
+  | .ok r => .ok (ws ++ r)
+
+/-- The state read off the frame (`tag`, `g`, `rels`). -/
+def rsView (f : Frame) : RS :=
+  if f.getSc FP.RN.tag = 0 then .ok (f.getAr FP.RN.rels)
+  else if f.getSc FP.RN.tag = 3 then .split (f.getSc FP.RN.g) else .fail
+
+/-- The output word after the loop. -/
+def postW (ι : Side) (σ : ℤ) (w : ℤ × ℤ) : RS → List ℤ
+  | .fail => [0]
+  | .split g => [1, g]
+  | .ok ws => [2, encodeSide ι, w.1, w.2, σ] ++ ws
+
+/-- The law of one child (gate and recursive call). -/
+noncomputable def kidLaw (X : DescCtx) (cp : Caps) (fuel : ℕ) (ι : Side) (σ : ℤ) (w : ℤ × ℤ)
+    (H' : List HEntry) (k : Side × ℕ) : Dist (DOut (List NodeRec)) :=
+  X.childGate k.2 w (X.algNodeCap cp fuel k.1 k.2 (DescCtx.childRes k.2 w) H'
+    (if k.1 = ι then -σ else σ))
+
+/-- One iteration of the loop, as a law on the loop state. -/
+noncomputable def stepL (F : Side × ℕ → Dist (DOut (List NodeRec))) (k : Side × ℕ) :
+    RS → Dist RS
+  | .ok ws => (F k).map fun o => stepRS ws (encR o)
+  | s => Dist.pure s
+
+/-- The law of the loop over the remaining children `l`. -/
+noncomputable def LL (F : Side × ℕ → Dist (DOut (List NodeRec))) : RS → List (Side × ℕ) →
+    Dist RS
+  | s, [] => Dist.pure s
+  | s, k :: l => (stepL F k s).bind fun s' => LL F s' l
+
+/-! ### The invariants -/
+
+/-- The data of the accepting frame (`NC.Acc`), spelled out; `fuel` is the fuel of the children
+(the parent's is `fuel + 1`). -/
+def AccD (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ) (fuel : ℕ)
+    (w : ℤ × ℤ) (f : Frame) : Prop :=
+  LoadD X.C q₀ X.c₁ X.c₂ ι q rq H σ (fuel + 1) f ∧ f.getSc FP.RN.a = w.1 ∧
+  f.getSc FP.RN.b = w.2 ∧ f.getSc FP.RN.j = X.C.P.bucket q ∧
+  f.getSc FP.RN.kk = min (X.C.P.bucket q + 2) X.C.P.J ∧
+  1 ≤ X.fs ι w / q ∧ 1 ≤ X.fs ι.other w ∧
+  f.getAr FP.RN.facC = FP.facWord (X.fs ι w / q).toNat ∧
+  f.getAr FP.RN.facC2 = FP.facWord (X.fs ι.other w).toNat
+
+/-- The registers the children loop never changes. -/
+def KC (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (w : ℤ × ℤ) (H' : List HEntry) (fuel : ℕ)
+    (kl : List (Side × ℕ)) (f : Frame) : Prop :=
+  f.getAr FP.RN.kids = kl.flatMap (fun k => [encodeSide k.1, (k.2 : ℤ)]) ∧
+  f.getSc FP.RN.side = encodeSide ι ∧ f.getSc FP.RN.sig = σ ∧ f.getSc FP.RN.N = X.C.P.N ∧
+  f.getSc FP.RN.a = w.1 ∧ f.getSc FP.RN.b = w.2 ∧ f.getSc FP.RN.fuel2 = fuel ∧
+  f.getAr FP.RN.H2 = FP.histWord H' ∧
+  f.getAr FP.RN.ctx = FactorProgram.descentInput X.C q₀ X.c₁ X.c₂ ∧
+  f.getAr FP.RN.prm = FP.paramWord X.C.P
+
+/-- The child history. -/
+def histOf (X : DescCtx) (H : List HEntry) (w : ℤ × ℤ) : List HEntry :=
+  H ++ [(w, X.fs .one w, X.fs .two w)]
+
+/-! ### Skeleton: the sub-lemmas -/
+
+section Skeleton
+
+variable (pp : ParamProgs)
+
+/-- **The history copy** (`H2 := H ++ [(a, b, f₁(a), f₂(a))]`), the leaf `formEval` twice. -/
+theorem det_hist (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ)
+    (fuel : ℕ) (w : ℤ × ℤ)
+    (hform : ∀ (c : X.C.Vec) (a b : ℤ), ∃ T0 S0 : ℝ, (FP.stdLib pp).formEval.DetFr
+      ⟨[], [X.C.input ++ X.C.encVec c ++ [a, b]]⟩ [X.C.f c a b] T0 S0)
+    (f : Frame) (hf : AccD X q₀ ι q rq H σ fuel w f) :
+    ∃ f₁, DetRun (PR pp) ((acceptPre (LIx pp)).take 7) f f₁ ∧
+      Pres [FP.RN.i, FP.RN.fi] [FP.RN.fin, FP.RN.tmp, FP.RN.H2] f f₁ ∧
+      f₁.getAr FP.RN.H2 = FP.histWord (histOf X H w) := by
+  sorry
+
+/-- **`ycp`, `cdS`, `cdO`**: `Y_{kk} = y(j)` and the leading coefficients of the two sides. -/
+theorem det_ycd (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ)
+    (fuel : ℕ) (w : ℤ × ℤ) (f₀ : Frame) (hf : AccD X q₀ ι q rq H σ fuel w f₀) (f : Frame)
+    (hPres : Pres [FP.RN.i, FP.RN.fi] [FP.RN.fin, FP.RN.tmp, FP.RN.H2] f₀ f) :
+    ∃ f₁, DetRun (PR pp) (((acceptPre (LIx pp)).drop 7).take 4) f f₁ ∧
+      Pres [FP.RN.ycp, FP.RN.cdS, FP.RN.cdO] [FP.RN.kids] f f₁ ∧
+      f₁.getSc FP.RN.ycp = (X.C.P.ycap (X.C.P.bucket q) : ℤ) ∧
+      f₁.getSc FP.RN.cdS = X.cds ι ∧ f₁.getSc FP.RN.cdO = X.cds ι.other ∧
+      f₁.getAr FP.RN.kids = [] := by
+  sorry
+
+/-- **The children list**: two `childPrimes` calls and the copy loops, then `rels := []`,
+`tag := 0`, `fuel2 := fuel - 1`. -/
+theorem det_kids (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ)
+    (fuel : ℕ) (w : ℤ × ℤ)
+    (hcp : (PR pp).getD FP.Idx.childPrimes .skip = FP.childPrimesS)
+    (f₀ : Frame) (hf : AccD X q₀ ι q rq H σ fuel w f₀) (f : Frame)
+    (hPres : Pres [FP.RN.i, FP.RN.fi, FP.RN.ycp, FP.RN.cdS, FP.RN.cdO]
+      [FP.RN.fin, FP.RN.tmp, FP.RN.H2, FP.RN.kids] f₀ f)
+    (hycp : f.getSc FP.RN.ycp = (X.C.P.ycap (X.C.P.bucket q) : ℤ))
+    (hcdS : f.getSc FP.RN.cdS = X.cds ι) (hcdO : f.getSc FP.RN.cdO = X.cds ι.other)
+    (hk : f.getAr FP.RN.kids = []) :
+    ∃ f₁, DetRun (PR pp) ((acceptPre (LIx pp)).drop 11) f f₁ ∧
+      Pres [FP.RN.t, FP.RN.tag, FP.RN.fuel2] [FP.RN.kt, FP.RN.kids, FP.RN.rels, FP.RN.tmp]
+        f f₁ ∧
+      f₁.getAr FP.RN.kids = (X.kidsOf ι q (X.C.P.bucket q) w).flatMap
+        (fun k => [encodeSide k.1, (k.2 : ℤ)]) ∧
+      f₁.getSc FP.RN.tag = 0 ∧ f₁.getAr FP.RN.rels = [] ∧ f₁.getSc FP.RN.fuel2 = fuel := by
+  sorry
+
+/-- **One iteration of the children loop** (`acceptBody; t := t + 1`) at the child `kl[t₀]`. -/
+theorem stage_iter (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
+    (cp : Caps) (H' : List HEntry) (kl : List (Side × ℕ))
+    (hpg : (PR pp).getD FP.Idx.gcd .skip = FP.gcdS)
+    (hpm : (PR pp).getD FP.Idx.modInv .skip = FP.modInvS)
+    (hQ : ∀ k ∈ kl, QOK X.C.P k.2 (DescCtx.childRes k.2 w))
+    (hrecV : ∀ ι' q' rq' H' σ', (X.algNodeCap cp fuel ι' q' rq' H' σ').Valid)
+    (IH : ∀ ι' q' rq' H'' σ', QOK X.C.P q' rq' → ∀ Y : List ℤ,
+      Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip)
+        ((algFrame X.C q₀ X.c₁ X.c₂ ι' q' rq' H'' σ' fuel).setAr 0 Y) (fun _ => True)
+        (fun f => f.getAr 0) ((X.algNodeCap cp fuel ι' q' rq' H'' σ').map encodeAlgOut))
+    (t₀ : ℕ) (ht₀ : t₀ < kl.length) (f : Frame) (hKC : KC X q₀ ι σ w H' fuel kl f)
+    (ht : f.getSc FP.RN.t = t₀) :
+    Stage (PR pp) (.seq acceptBody (.assign FP.RN.t (.add (.var FP.RN.t) (.const 1)))) f
+      (fun f' => KC X q₀ ι σ w H' fuel kl f' ∧ f'.getSc FP.RN.t = t₀ + 1) rsView
+      (stepL (kidLaw X cp fuel ι σ w H') kl[t₀] (rsView f)) := by
+  sorry
+
+/-- **The children loop** (`acceptLoop`) from the running state. -/
+theorem stage_loop (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
+    (cp : Caps) (H' : List HEntry) (kl : List (Side × ℕ))
+    (hpg : (PR pp).getD FP.Idx.gcd .skip = FP.gcdS)
+    (hpm : (PR pp).getD FP.Idx.modInv .skip = FP.modInvS)
+    (hQ : ∀ k ∈ kl, QOK X.C.P k.2 (DescCtx.childRes k.2 w))
+    (hrecV : ∀ ι' q' rq' H' σ', (X.algNodeCap cp fuel ι' q' rq' H' σ').Valid)
+    (IH : ∀ ι' q' rq' H'' σ', QOK X.C.P q' rq' → ∀ Y : List ℤ,
+      Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip)
+        ((algFrame X.C q₀ X.c₁ X.c₂ ι' q' rq' H'' σ' fuel).setAr 0 Y) (fun _ => True)
+        (fun f => f.getAr 0) ((X.algNodeCap cp fuel ι' q' rq' H'' σ').map encodeAlgOut))
+    (f : Frame) (hKC : KC X q₀ ι σ w H' fuel kl f) :
+    Stage (PR pp) acceptLoop f (fun f' => KC X q₀ ι σ w H' fuel kl f') rsView
+      (LL (kidLaw X cp fuel ι σ w H') (rsView f) kl) := by
+  sorry
+
+/-- **The output after the loop** (`acceptEnd`). -/
+theorem stage_end (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
+    (H' : List HEntry) (kl : List (Side × ℕ)) (f : Frame) (hKC : KC X q₀ ι σ w H' fuel kl f) :
+    Stage (PR pp) acceptEnd f (fun _ => True) (fun f => f.getAr 0)
+      (Dist.pure (postW ι σ w (rsView f))) := by
+  sorry
+
+/-- **The model of the loop matches `algAcceptG`** (case `j + 3 ≤ J`). -/
+theorem LL_final (X : DescCtx) (cp : Caps) (fuel : ℕ) (ι : Side) (q : ℕ) (H : List HEntry)
+    (σ : ℤ) (w : ℤ × ℤ) (hj : X.C.P.bucket q + 3 ≤ X.C.P.J) :
+    Dist.EqE ((LL (kidLaw X cp fuel ι σ w (histOf X H w)) (.ok [])
+        (X.kidsOf ι q (X.C.P.bucket q) w)).bind fun s => Dist.pure (postW ι σ w s))
+      ((X.algAcceptG (X.algNodeCap cp fuel) ι q (X.C.P.bucket q) H σ w).map encodeAlgOut) := by
+  sorry
+
+theorem evalE_le_jJ (f : Frame) :
+    evalE f (FP.le (.add (FP.V FP.RN.j) (FP.C 3)) (FP.V FP.RN.J)) ≠ 0 ↔
+      f.getSc FP.RN.j + 3 ≤ f.getSc FP.RN.J := by
+  simp only [FP.le, FP.V, FP.C, evalE]
+  by_cases h : f.getSc FP.RN.J < f.getSc FP.RN.j + 3 <;> simp [h] <;> omega
+
+theorem acceptPre_split (L : FP.LibIx) : acceptPre L = (acceptPre L).take 7 ++
+    (((acceptPre L).drop 7).take 4 ++ (acceptPre L).drop 11) := by
+  have e1 := List.take_append_drop 7 (acceptPre L)
+  have e2 := List.take_append_drop 4 ((acceptPre L).drop 7)
+  rw [List.drop_drop] at e2
+  rw [e2, e1]
+
+/-- **The accepting branch** (`nodeAcceptS`), in terms of the data of the node. -/
+theorem accept_stage (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ)
+    (H : List HEntry) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ) (cp : Caps)
+    (hform : ∀ (c : X.C.Vec) (a b : ℤ), ∃ T0 S0 : ℝ, (FP.stdLib pp).formEval.DetFr
+      ⟨[], [X.C.input ++ X.C.encVec c ++ [a, b]]⟩ [X.C.f c a b] T0 S0)
+    (hy : ∀ j, X.C.P.ycap j ≤ X.C.P.Q0)
+    (hcp : (PR pp).getD FP.Idx.childPrimes .skip = FP.childPrimesS)
+    (hpg : (PR pp).getD FP.Idx.gcd .skip = FP.gcdS)
+    (hpm : (PR pp).getD FP.Idx.modInv .skip = FP.modInvS)
+    (hrecV : ∀ ι' q' rq' H' σ', (X.algNodeCap cp fuel ι' q' rq' H' σ').Valid)
+    (IH : ∀ ι' q' rq' H'' σ', QOK X.C.P q' rq' → ∀ Y : List ℤ,
+      Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip)
+        ((algFrame X.C q₀ X.c₁ X.c₂ ι' q' rq' H'' σ' fuel).setAr 0 Y) (fun _ => True)
+        (fun f => f.getAr 0) ((X.algNodeCap cp fuel ι' q' rq' H'' σ').map encodeAlgOut))
+    (f : Frame) (hf : AccD X q₀ ι q rq H σ fuel w f) :
+    Stage (PR pp) (FP.nodeAcceptS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      ((X.algAcceptG (X.algNodeCap cp fuel) ι q (X.C.P.bucket q) H σ w).map encodeAlgOut) := by
+  classical
+  have hv : ((X.algAcceptG (X.algNodeCap cp fuel) ι q (X.C.P.bucket q) H σ w).map
+      encodeAlgOut).Valid := Dist.valid_map _ (X.valid_algAcceptG hrecV _ _ _ _ _ _)
+  rw [nodeAcceptS_eq]
+  refine Stage.ite ?_
+  have hjv : f.getSc FP.RN.j = X.C.P.bucket q := hf.2.2.2.1
+  have hJf : f.getSc FP.RN.J = X.C.P.J := hf.1.2.2.2.2.2.2.2.2.2.1
+  by_cases hb3 : X.C.P.bucket q + 3 ≤ X.C.P.J
+  · have hc : evalE f (FP.le (.add (FP.V FP.RN.j) (FP.C 3)) (FP.V FP.RN.J)) ≠ 0 := by
+      rw [evalE_le_jJ, hjv, hJf]; exact_mod_cast hb3
+    rw [ite_eq_left hc]
+    obtain ⟨f₁, d1, p1, hH1⟩ := det_hist pp X q₀ ι q rq H σ fuel w hform f hf
+    obtain ⟨f₂, d2, p2, hy2, hcS, hcO, hk2⟩ := det_ycd pp X q₀ ι q rq H σ fuel w f hf f₁ p1
+    have p12 : Pres [FP.RN.i, FP.RN.fi, FP.RN.ycp, FP.RN.cdS, FP.RN.cdO]
+        [FP.RN.fin, FP.RN.tmp, FP.RN.H2, FP.RN.kids] f f₂ :=
+      (p1.trans p2).mono (by simp) (by simp)
+    obtain ⟨f₃, d3, p3, hk3, ht3, hr3, hf3⟩ :=
+      det_kids pp X q₀ ι q rq H σ fuel w hcp f hf f₂ p12 hy2 hcS hcO hk2
+    have hrun : DetRun (PR pp) (acceptPre (LIx pp)) f f₃ := by
+      rw [acceptPre_split]
+      exact DetRun.append d1 (DetRun.append d2 d3)
+    have p123 := (p1.trans (p2.trans p3))
+    have hKC : KC X q₀ ι σ w (histOf X H w) fuel (X.kidsOf ι q (X.C.P.bucket q) w) f₃ := by
+      obtain ⟨⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18,
+        l19, l20, l21, l22, l23⟩, ha, hb, -⟩ := hf
+      refine ⟨hk3, ?_, ?_, ?_, ?_, ?_, hf3, ?_, ?_, ?_⟩
+      · rw [p123.1 _ (by simp)]; exact l1
+      · rw [p123.1 _ (by simp)]; exact l4
+      · rw [p123.1 _ (by simp)]; exact l6
+      · rw [p123.1 _ (by simp)]; exact ha
+      · rw [p123.1 _ (by simp)]; exact hb
+      · rw [(p2.trans p3).2 _ (by simp)]; exact hH1
+      · rw [p123.2 _ (by simp)]; exact l21
+      · rw [p123.2 _ (by simp)]; exact l23
+    have hrs : rsView f₃ = .ok [] := by simp [rsView, ht3, hr3]
+    have hQ : ∀ k ∈ X.kidsOf ι q (X.C.P.bucket q) w, QOK X.C.P k.2 (DescCtx.childRes k.2 w) :=
+      fun k hk => DescCtx.qok_kid (P := X.C.P) hy rfl hk w
+    have hloop := stage_loop pp X q₀ ι σ fuel w cp (histOf X H w)
+      (X.kidsOf ι q (X.C.P.bucket q) w) hpg hpm hQ hrecV IH f₃ hKC
+    rw [hrs] at hloop
+    have hseq : Stage (PR pp) (.seq acceptLoop acceptEnd) f₃ (fun _ => True)
+        (fun f => f.getAr 0)
+        ((LL (kidLaw X cp fuel ι σ w (histOf X H w)) (.ok [])
+          (X.kidsOf ι q (X.C.P.bucket q) w)).bind fun s => Dist.pure (postW ι σ w s)) :=
+      Stage.seq (K := fun s => Dist.pure (postW ι σ w s)) (fun _ => Dist.valid_pure _) hloop
+        (fun f' hf' => stage_end pp X q₀ ι σ fuel w _ _ f' hf')
+    have hfull := Stage.seqs_det (procs := PR pp) [acceptLoop, acceptEnd] (by simp)
+      (acceptPre (LIx pp)) hrun hseq
+    exact hfull.congr hv (LL_final X cp fuel ι q H σ w hb3)
+  · have hc : ¬ evalE f (FP.le (.add (FP.V FP.RN.j) (FP.C 3)) (FP.V FP.RN.J)) ≠ 0 := by
+      rw [evalE_le_jJ, hjv, hJf]; exact_mod_cast hb3
+    rw [ite_eq_right hc]
+    obtain ⟨f', hd, hg'⟩ := DetE.setOut (procs := PR pp)
+      [FP.C 2, FP.V FP.RN.side, FP.V FP.RN.a, FP.V FP.RN.b, FP.V FP.RN.sig]
+      (by
+        intro e he f l
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | rfl | rfl <;> simp [FP.C, FP.V, evalE]) f
+    have hst := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
+      (show LawEx (PR pp) acceptShort f (fun o => o.fr) (Dist.pure f') from hd) trivial
+    refine hst.congr hv ?_
+    obtain ⟨⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18,
+        l19, l20, l21, l22, l23⟩, ha, hb, -⟩ := hf
+    have hev : f'.getAr 0 = [2, encodeSide ι, w.1, w.2, σ] := by
+      rw [hg']; simp [FP.C, FP.V, evalE, l1, l4, ha, hb]
+    intro φ
+    simp only [Dist.expect_map, Dist.expect_pure, Function.comp_def]
+    simp [DescCtx.algAcceptG, hb3, hev, encodeAlgOut, encodeNodeRec, Dist.expect_map]
+
+end Skeleton
+
+end IntegerFactorization
