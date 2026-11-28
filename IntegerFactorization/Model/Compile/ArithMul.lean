@@ -266,6 +266,183 @@ theorem addRound_sp (X h : ℕ) (c : MCfg A) (h2 : c.stk (.W 2) = bitsL A X)
   refine ⟨u1, u2, u3, u4, fun k a b d e => ?_, q6.trans u6, by omega⟩
   rw [u5 k a b d e, q5 k a b d e]
 
+/-! ### Emitting a bit, the round -/
+
+/-- Move the low bit of `W 0` (a zero if `W 0` is empty) onto `inp` (the result stack). -/
+def popPush : Code A :=
+  .seq (.pop (.W 0) fun r y => r.setBuf 0 y) (.push .inp fun r => (r.buf 0).getD .b0)
+
+theorem popPush_sp (t : ℕ) (c : MCfg A) (h0 : c.stk (.W 0) = bitsL A t) :
+    Sp A popPush c (fun c' => c'.stk (.W 0) = bitsL A (t / 2) ∧
+      c'.stk .inp = bitSym A (decide (t % 2 = 1)) :: c.stk .inp ∧
+      (∀ k, k ≠ .W 0 → k ≠ .inp → c'.stk k = c.stk k) ∧
+      RSame (fun _ => True) (fun j => j ≠ 0) c.reg c'.reg ∧
+      c'.size + (bitsL A t).length = c.size + (bitsL A (t / 2)).length + 1) 3 (c.size + 1) := by
+  unfold popPush
+  have hb : (bitsL A t).head?.getD .b0 = bitSym A (decide (t % 2 = 1)) := by
+    by_cases ht : t = 0
+    · subst ht; simp [bitsL_zero, bitSym]
+    · rw [bitsL_cons t ht]; rfl
+  refine Sp.seq (T₁ := 1) (T₂ := 1) (S₂ := c.size + 1) (popTo_sp (.W 0) 0 c)
+    (fun c₁ ⟨q1, q2, q3⟩ => ?_)
+    |>.mono (fun c' h => h) (by omega) (by simp)
+  have hbuf : c₁.reg.buf 0 = (bitsL A t).head? := by rw [q1, h0]; simp [Reg.setBuf]
+  have hs1 := size_frame {Stk.W 0} c c₁ (fun k hk => by
+    rw [q2, Function.update_of_ne (by simpa using hk)])
+  have hW1 : c₁.stk (.W 0) = bitsL A (t / 2) := by
+    rw [q2, Function.update_self, h0, tail_bitsL]
+  simp only [Finset.sum_singleton] at hs1
+  rw [h0, hW1] at hs1
+  refine (Sp.push' .inp (fun r => (r.buf 0).getD .b0) c₁ (c.size + 1) (by omega)).mono
+    (fun c' hc' => ?_) le_rfl le_rfl
+  subst hc'
+  have hsz := size_push c₁ c₁.reg .inp ((c₁.reg.buf 0).getD .b0)
+  refine ⟨?_, ?_, fun k a b => ?_, ?_, by omega⟩
+  · change (Function.update c₁.stk .inp ((c₁.reg.buf 0).getD .b0 :: c₁.stk .inp)) (.W 0) = _
+    rw [Function.update_of_ne (show Stk.W 0 ≠ Stk.inp by simp), q2, Function.update_self, h0]
+    simp [tail_bitsL]
+  · change (Function.update c₁.stk .inp ((c₁.reg.buf 0).getD .b0 :: c₁.stk .inp)) .inp = _
+    rw [Function.update_self, hbuf, hb, q2, Function.update_of_ne (show Stk.inp ≠ Stk.W 0 by simp)]
+  · change (Function.update c₁.stk .inp ((c₁.reg.buf 0).getD .b0 :: c₁.stk .inp)) k = _
+    rw [Function.update_of_ne b, q2, Function.update_of_ne a]
+  · refine ⟨fun _ _ => ?_, fun j hj => ?_, ?_, ?_⟩
+    · rw [q1]; rfl
+    · rw [q1]
+      have : j ≠ 0 := hj
+      simp [Reg.setBuf, Function.update_of_ne this]
+    · show c₁.reg.q = c.reg.q
+      rw [q1]; rfl
+    · show c₁.reg.rd = c.reg.rd
+      rw [q1]; rfl
+
+/-- Add `a` to the accumulator when the bit in `buf 0` is set. -/
+def condAdd : Code A := .ite (fun r => isOne (r.buf 0)) addRound (.op id)
+
+theorem condAdd_sp (a h : ℕ) (bβ : Bool) (c : MCfg A) (hb : c.reg.buf 0 = some (bitSym A bβ))
+    (h2 : c.stk (.W 2) = bitsL A a) (h0 : c.stk (.W 0) = bitsL A h) (h3 : c.stk (.W 3) = [])
+    (hout : c.stk .out = []) :
+    Sp A condAdd c (fun c' => c'.stk (.W 2) = bitsL A a ∧
+      c'.stk (.W 0) = bitsL A (h + bβ.toNat * a) ∧ c'.stk (.W 3) = [] ∧ c'.stk .out = [] ∧
+      (∀ k, k ≠ .W 2 → k ≠ .W 0 → k ≠ .W 3 → k ≠ .out → c'.stk k = c.stk k) ∧
+      RSame (fun i => i ≠ 0 ∧ i ≠ 3) (fun _ => False) c.reg c'.reg ∧
+      c'.size + h.size = c.size + (h + bβ.toNat * a).size)
+      (22 * max a.size h.size + 71) (c.size + 2 * max a.size h.size + 10) := by
+  unfold condAdd
+  have hi : isOne (c.reg.buf 0) = bβ := by rw [hb]; cases bβ <;> simp [isOne, bitSym]
+  refine (Sp.ite (T := 22 * max a.size h.size + 70) (S := c.size + 2 * max a.size h.size + 10)
+    ?_ ?_).mono (fun c' h => h) le_rfl le_rfl
+  · intro hc
+    have hbt : bβ = true := by rw [← hi]; exact hc
+    subst hbt
+    refine (addRound_sp a h c h2 h0 h3 hout).mono (fun c' ⟨u1, u2, u3, u4, u5, u6, u7⟩ => ?_)
+      le_rfl le_rfl
+    refine ⟨u1, ?_, u3, u4, u5, u6, ?_⟩
+    · rw [u2]; simp [bitsL, add_comm]
+    · simpa [add_comm] using u7
+  · intro hc
+    have hbt : bβ = false := by rw [← hi]; exact hc
+    subst hbt
+    refine (Sp.op id c).mono (fun c' hc' => ?_) (by omega) (by omega)
+    subst hc'
+    exact ⟨h2, by simpa using h0, h3, hout, fun _ _ _ _ _ => rfl, RSame.refl _ _ _, by simp⟩
+
+theorem toNat_decide_mod (n : ℕ) : (decide (n % 2 = 1)).toNat = n % 2 := by
+  by_cases h : n % 2 = 1 <;> simp [h] <;> omega
+
+theorem roundTail_sp (a h : ℕ) (bβ : Bool) (c : MCfg A)
+    (hb : c.reg.buf 0 = some (bitSym A bβ)) (h2 : c.stk (.W 2) = bitsL A a)
+    (h0 : c.stk (.W 0) = bitsL A h) (h3 : c.stk (.W 3) = []) (hout : c.stk .out = []) :
+    Sp A (.seq condAdd popPush) c (fun c' => c'.stk (.W 2) = bitsL A a ∧
+      c'.stk (.W 0) = bitsL A ((h + bβ.toNat * a) / 2) ∧ c'.stk (.W 3) = [] ∧
+      c'.stk .out = [] ∧
+      c'.stk .inp = bitSym A (decide ((h + bβ.toNat * a) % 2 = 1)) :: c.stk .inp ∧
+      (∀ k, k ≠ .W 0 → k ≠ .W 2 → k ≠ .W 3 → k ≠ .out → k ≠ .inp → c'.stk k = c.stk k) ∧
+      c'.reg.flag 5 = c.reg.flag 5 ∧
+      c'.size + h.size = c.size + ((h + bβ.toNat * a) / 2).size + 1)
+      (22 * max a.size h.size + 75) (c.size + 2 * max a.size h.size + 10) := by
+  have hsz := size_add_le (h) (bβ.toNat * a)
+  have hba : (bβ.toNat * a).size ≤ a.size := by
+    cases bβ <;> simp [Bool.toNat]
+  have hmax : (h + bβ.toNat * a).size ≤ max a.size h.size + 1 := by
+    have := size_add_le h (bβ.toNat * a)
+    have h5 : max h.size (bβ.toNat * a).size ≤ max a.size h.size := by
+      apply max_le (le_max_right _ _) (le_trans hba (le_max_left _ _))
+    omega
+  refine Sp.seqA (T₁ := 22 * max a.size h.size + 71) (T₂ := 3) (e := 1)
+    (d := max a.size h.size + 1) (condAdd_sp a h bβ c hb h2 h0 h3 hout)
+    (fun c₃ hq => by have := hq.2.2.2.2.2.2; omega)
+    (fun c₃ ⟨q1, q2, q3, q4, q5, q6, q7⟩ => ?_) |>.mono (fun c' h => h) (by omega)
+    (by simp only [max_le_iff]; omega)
+  refine (popPush_sp _ c₃ q2).mono (fun c' ⟨u1, u2, u3, u4, u5⟩ => ?_) le_rfl le_rfl
+  have hl1 := length_bitsL (A := A) (h + bβ.toNat * a)
+  have hl2 := length_bitsL (A := A) ((h + bβ.toNat * a) / 2)
+  refine ⟨?_, u1, ?_, ?_, ?_, fun k k0 k2 k3 k4 k5 => ?_, ?_, by omega⟩
+  · rw [u3 _ (by simp) (by simp), q1]
+  · rw [u3 _ (by simp) (by simp), q3]
+  · rw [u3 _ (by simp) (by simp), q4]
+  · rw [u2, q5 _ (by simp) (by simp) (by simp) (by simp)]
+  · rw [u3 k k0 k5, q5 k k2 k0 k3 k4]
+  · rw [u4.1 5 trivial, q6.1 5 (by simp)]
+
+/-- One round: consume one bit of `b` (flag 5 says whether there was one). -/
+def roundBody : Code A :=
+  .seq (.pop (.W 1) fun r y => r.setBuf 0 y)
+    (.seq (.op fun r => r.setFlag 5 (r.buf 0).isSome)
+      (.ite (fun r => r.flag 5) (.seq condAdd popPush) (.op id)))
+
+theorem round_succ_sp (a h Yr : ℕ) (hY : Yr ≠ 0) (c : MCfg A) (h1 : c.stk (.W 1) = bitsL A Yr)
+    (h2 : c.stk (.W 2) = bitsL A a) (h0 : c.stk (.W 0) = bitsL A h) (h3 : c.stk (.W 3) = [])
+    (hout : c.stk .out = []) :
+    Sp A roundBody c (fun c' => c'.stk (.W 1) = bitsL A (Yr / 2) ∧ c'.stk (.W 2) = bitsL A a ∧
+      c'.stk (.W 0) = bitsL A ((h + (Yr % 2) * a) / 2) ∧ c'.stk (.W 3) = [] ∧ c'.stk .out = [] ∧
+      c'.stk .inp = bitSym A (decide ((h + (Yr % 2) * a) % 2 = 1)) :: c.stk .inp ∧
+      (∀ k, k ≠ .W 0 → k ≠ .W 1 → k ≠ .W 2 → k ≠ .W 3 → k ≠ .out → k ≠ .inp →
+        c'.stk k = c.stk k) ∧ c'.reg.flag 5 = true ∧
+      c'.size + h.size = c.size + ((h + (Yr % 2) * a) / 2).size)
+      (22 * max a.size h.size + 80) (c.size + 2 * max a.size h.size + 10) := by
+  unfold roundBody
+  have hY' : bitsL A Yr = bitSym A (decide (Yr % 2 = 1)) :: bitsL A (Yr / 2) := bitsL_cons Yr hY
+  rw [hY'] at h1
+  refine Sp.seq (T₁ := 1) (T₂ := 22 * max a.size h.size + 78)
+    (S₂ := c.size + 2 * max a.size h.size + 10) (popBuf_sp (.W 1) c _ _ h1)
+    (fun c₁ ⟨p1, p2, p3⟩ => ?_) |>.mono (fun c' h => h) (by omega)
+    (by simp only [max_le_iff]; omega)
+  refine Sp.seq (T₁ := 1) (T₂ := 22 * max a.size h.size + 76)
+    (S₂ := c.size + 2 * max a.size h.size + 10) (Sp.op _ c₁) (fun c₂ hc₂ => ?_)
+    |>.mono (fun c' h => h) (by omega) (by simp only [max_le_iff]; omega)
+  subst hc₂
+  have hbuf : c₁.reg.buf 0 = some (bitSym A (decide (Yr % 2 = 1))) := by
+    rw [p2]; simp [Reg.setBuf]
+  have hf5 : ((⟨(fun r : Reg A => r.setFlag 5 (r.buf 0).isSome) c₁.reg, c₁.stk⟩ :
+      MCfg A).reg).flag 5 = true := by
+    show (c₁.reg.setFlag 5 (c₁.reg.buf 0).isSome).flag 5 = true
+    rw [Reg.setFlag_flag_same, hbuf]; rfl
+  have hc2 : (⟨(fun r : Reg A => r.setFlag 5 (r.buf 0).isSome) c₁.reg, c₁.stk⟩ : MCfg A).size =
+      c₁.size := rfl
+  have hst : ∀ k, k ≠ .W 1 → c₁.stk k = c.stk k := fun k hk => by
+    rw [p1, Function.update_of_ne hk]
+  have hW1 : c₁.stk (.W 1) = bitsL A (Yr / 2) := by rw [p1, Function.update_self]
+  refine (Sp.ite (T := 22 * max a.size h.size + 75) (S := c.size + 2 * max a.size h.size + 10)
+    ?_ ?_).mono (fun c' h => h) (by omega) le_rfl
+  · intro _
+    have := roundTail_sp a h (decide (Yr % 2 = 1))
+      (⟨(fun r : Reg A => r.setFlag 5 (r.buf 0).isSome) c₁.reg, c₁.stk⟩ : MCfg A) (by
+        show (c₁.reg.setFlag 5 _).buf 0 = _; exact hbuf)
+      (by rw [show c₁.stk (.W 2) = c.stk (.W 2) from hst _ (by simp)]; exact h2)
+      (by rw [show c₁.stk (.W 0) = c.stk (.W 0) from hst _ (by simp)]; exact h0)
+      (by rw [show c₁.stk (.W 3) = c.stk (.W 3) from hst _ (by simp)]; exact h3)
+      (by rw [show c₁.stk .out = c.stk .out from hst _ (by simp)]; exact hout)
+    rw [toNat_decide_mod] at this
+    refine this.mono (fun c' ⟨u1, u2, u3, u4, u5, u6, u7, u8⟩ => ?_) le_rfl (by omega)
+    refine ⟨?_, u1, u2, u3, u4, ?_, fun k k0 k1 k2 k3 k4 k5 => ?_, ?_, by omega⟩
+    · rw [u6 _ (by simp) (by simp) (by simp) (by simp) (by simp), hW1]
+    · rw [u5, hst _ (by simp)]
+    · rw [u6 k k0 k2 k3 k4 k5, hst k k1]
+    · rw [u7]; exact hf5
+  · intro hf
+    rw [hf5] at hf
+    exact absurd hf (by simp)
+
 end Compile
 
 end IntegerFactorization.Model
