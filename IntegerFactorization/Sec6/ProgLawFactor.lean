@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.ProgLawSingle
+import IntegerFactorization.Sec6.ProgLawFinal
 
 /-!
 # The `Factor` program law by strong induction on `N`
@@ -23,7 +24,32 @@ factors in increasing order, `sortGroup` groups them into the factorization word
 facWord N`.) -/
 theorem factorP_small (pp : ParamProgs) (N : ℕ) (h2 : 2 ≤ N) (hN : N ≤ Nalg) :
     FactorLawAt pp N := by
-  sorry
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  refine factorLawAt_of_lawEx pp N _ (encodeOut_facWord N) ?_
+  unfold FP.factorS
+  simp only [FP.seqs]
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[]]⟩) (by simp [Frame.setAr, setPad]) ?_
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[], []]⟩)
+    (by simp [Frame.setAr, setPad]) ?_
+  refine lawEx_clear_seq hproj (fr' := ⟨[(N : ℤ)], [[], [], []]⟩)
+    (by simp [Frame.setAr, setPad]) ?_
+  have hle : evalE (⟨[(N : ℤ)], [[], [], []]⟩ : Frame)
+      (FP.le (FP.V 0) (FP.C (Nalg : ℤ))) ≠ 0 := by
+    have hlt : ¬ ((Nalg : ℤ) < (N : ℤ)) := Int.not_lt.2 (by exact_mod_cast hN)
+    show (if (if (Nalg : ℤ) < (N : ℤ) then (1 : ℤ) else 0) = 0 then (1 : ℤ) else 0) ≠ 0
+    rw [ite_eq_right hlt]
+    simp
+  have hT := lawEx_tdFactorP pp (⟨[(N : ℤ)], [[], [], []]⟩ : Frame) 0 2
+    (by simp [Frame.getSc]; omega)
+  simp only [Frame.getSc, List.getD_cons_zero, Int.toNat_natCast] at hT
+  rw [pfZ_eq] at hT
+  refine lawEx_seq_dl hproj
+    (fr₁ := (⟨[(N : ℤ)], [[], [], []]⟩ : Frame).setAr 2 (pfZ N)) ?_ ?_
+  · refine lawEx_ite frameProj_fr ?_
+    rw [ite_eq_left hle]
+    exact hT
+  · exact lawEx_chkTail pp _ N h2 (by simp [Frame.getSc, Frame.setAr])
+      (by simp [Frame.getAr, Frame.setAr, setPad])
 
 /-- **`Factor(N)`, `N > N_alg`.** Strip `2^{v₂(N)}` into `O`; the worklist loop `factorStepS`
 maintains (with `W`, `O` the arrays) `∏ W · ∏ O = N`, every `w ∈ W` odd, `w ≥ 2` and `w ∣ N`, `O`

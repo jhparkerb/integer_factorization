@@ -2,6 +2,8 @@ import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Sec6.DescentLawWhile
 import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawUnifDist
+import IntegerFactorization.Sec6.ProgLawTd
+import IntegerFactorization.Sec6.ProgLawSort
 
 /-!
 # Deterministic helper procedures of `Factor` and `SingleSplit` (program-semantics work, Sec. 6)
@@ -23,11 +25,6 @@ noncomputable def trialDivOut (n lo hi step : ℤ) : List ℤ :=
   open Classical in
   if h : ∃ k : ℕ, lo + k * step ≤ hi ∧ (lo + k * step) ∣ n then [lo + (Nat.find h : ℤ) * step]
   else []
-
-/-- The group-sort word of a multiset of integers: `[p₁, e₁, …, p_k, e_k]`, `p₁ < ⋯ < p_k` the
-distinct entries, `eᵢ` their multiplicities. -/
-noncomputable def groupWord (L : List ℤ) : List ℤ :=
-  (L.toFinset.sort (· ≤ ·)).flatMap fun p => [p, (L.count p : ℤ)]
 
 theorem procs_trialDiv (pp : ParamProgs) :
     (factorProgram pp).prog.procs.getD FP.Idx.trialDiv .skip = FP.trialDivS := by
@@ -328,13 +325,33 @@ theorem lawEx_tdFactorP (pp : ParamProgs) (fr : Frame) (a o : ℕ) (hn : 1 ≤ f
     LawEx (factorProgram pp).prog.procs (FP.callA FP.Idx.tdFactor [a] o) fr (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         ((Nat.primeFactorsList (fr.getSc a).toNat).map fun p => (p : ℤ)))) := by
-  sorry
+  have hcf : calleeFrame fr [a] [] = ⟨[((fr.getSc a).toNat : ℤ)], []⟩ := by
+    simp [calleeFrame, Int.toNat_of_nonneg (by omega : 0 ≤ fr.getSc a)]
+  have h := lawEx_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.tdFactor)
+    (args := [a]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f)
+    (dg := Dist.pure (pfZ (fr.getSc a).toNat))
+    (by rw [procs_tdFactor, hcf]
+        exact lawEx_tdFactorMain _ _ (by omega))
+  unfold FP.callA
+  rw [pfZ_eq]
+  simpa only [Dist.map_pure] using h
 
 /-- **Procedure `sortGroup` (13).** The call `.call sortGroup [] [0, O] [] [0]` replaces array `0`
 by the group-sort word of array `O`. -/
 theorem lawEx_sortGroupP (pp : ParamProgs) (fr : Frame) (O : ℕ) :
     LawEx (factorProgram pp).prog.procs (.call FP.Idx.sortGroup [] [0, O] [] [0]) fr
       (fun o' => o'.fr) (Dist.pure (fr.setAr 0 (groupWord (fr.getAr O)))) := by
-  sorry
+  have hcf : calleeFrame fr [] [0, O] = ⟨[], [fr.getAr 0, fr.getAr O]⟩ := by
+    simp [calleeFrame]
+  have h := lawEx_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.sortGroup)
+    (args := []) (arrArgs := [0, O]) (rets := []) (arrRets := [0]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr 0 l) (fun c => retFrame_out fr c 0)
+    (proj := fun f => f)
+    (dg := Dist.pure (groupWord (fr.getAr O)))
+    (by rw [procs_sortGroup, hcf]
+        exact lawEx_sortGroupMain _ _ _)
+  simpa only [Dist.map_pure] using h
 
 end IntegerFactorization
