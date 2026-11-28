@@ -100,6 +100,50 @@ theorem tuned_ten_le (P : Params) (X : ℚ) (k : ℕ) (h : 2 ^ 100 ≤ (P.tuned 
   rw [hu]
   omega
 
+/-- `wt` through the leaf: `[nu, de] := w̃_{y,u}(m)`. -/
+theorem det_wtS {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
+    (yreg ureg facreg nu de : ℕ) (m y u : ℕ) (hm : 1 ≤ m) (hy : f.getSc yreg = y)
+    (hu : f.getSc ureg = u) (hfac : f.getAr facreg = FP.facWord m) (hy100 : 2 ^ 100 ≤ y)
+    (hu10 : 10 ≤ u) (hnd : nu ≠ de) :
+    ∃ f', DetE (PR pp) (FP.wtS (LIx pp) yreg ureg facreg nu de) f f' ∧
+      f'.getSc nu = (wt y u (m : ℤ)).num ∧ f'.getSc de = ((wt y u (m : ℤ)).den : ℤ) ∧
+      Pres [nu, de] [FP.RN.tmp] f f' := by
+  obtain ⟨hev, hpr, hdec⟩ := facWord_wtShape m hm
+  obtain ⟨T0, S0, hd⟩ := hc.hE.wt y u (FP.facWord m) hy100 hu10 hev hpr (by rw [hdec]; exact hm)
+  rw [hdec] at hd
+  have hcf : calleeFrame f [yreg, ureg] [facreg] = ⟨[(y : ℤ), (u : ℤ)], [FP.facWord m]⟩ := by
+    simp [calleeFrame, hy, hu, hfac]
+  have hi : 15 < ((FP.stdLib pp).progs pp).length := by simp [FP.FactorLib.progs]
+  have s1 : DetE (PR pp) (.call (LIx pp).wt [yreg, ureg] [facreg] [] [FP.RN.tmp]) f
+      (f.setAr FP.RN.tmp [(wt y u (m : ℤ)).num, ((wt y u (m : ℤ)).den : ℤ)]) :=
+    lawEx_leafDet pp 15 hi (args := [yreg, ureg]) (arrArgs := [facreg]) (o := FP.RN.tmp)
+      (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
+  set f1 := f.setAr FP.RN.tmp [(wt y u (m : ℤ)).num, ((wt y u (m : ℤ)).den : ℤ)] with hf1
+  have s2 := DetE.assign (procs := PR pp) nu (FP.ix FP.RN.tmp (FP.C 0)) f1
+  set f2 := f1.setSc nu (evalE f1 (FP.ix FP.RN.tmp (FP.C 0))) with hf2
+  have s3 := DetE.assign (procs := PR pp) de (FP.ix FP.RN.tmp (FP.C 1)) f2
+  set f3 := f2.setSc de (evalE f2 (FP.ix FP.RN.tmp (FP.C 1))) with hf3
+  refine ⟨f3, DetE.seqs_cons (by simp) s1 (DetE.seqs_cons (by simp) s2 s3), ?_, ?_, ?_⟩
+  · simp [hf3, hf2, hf1, Frame.getSc_setSc, evalE, hnd]
+  · simp [hf3, hf2, hf1, Frame.getSc_setSc, evalE]
+  · have := ((Pres.setAr FP.RN.tmp [(wt y u (m : ℤ)).num, ((wt y u (m : ℤ)).den : ℤ)] f).trans
+      (Pres.setSc nu (evalE f1 (FP.ix FP.RN.tmp (FP.C 0))) f1)).trans
+      (Pres.setSc de (evalE f2 (FP.ix FP.RN.tmp (FP.C 1))) f2)
+    exact this.mono (by simp) (by simp)
+
+/-- The tail of `pT8`: `res := 2` on a timeout, `res := 1` on a success. -/
+theorem stage_T8_tail {n : NC} {w : ℤ × ℤ} {k0 : ℤ} {g : Frame}
+    (hg : TB n (Caps.prog pp n.C.P.N) k0 w g)
+    (hC : 1 ≤ n.X.fs n.ι w / n.q) (hC2 : 1 ≤ n.X.fs n.ι.other w)
+    (hfC : g.getAr FP.RN.facC = FP.facWord (n.X.fs n.ι w / n.q).toNat)
+    (hfC2 : g.getAr FP.RN.facC2 = FP.facWord (n.X.fs n.ι.other w).toNat) :
+    Stage (PR pp) (.ite (.eq (.len FP.RN.tmp) (FP.C 0)) (.assign FP.RN.res (FP.C 2))
+      (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (.assign FP.RN.res (FP.C 1)))) g
+      (TJ n (Caps.prog pp n.C.P.N) k0) tview
+      (Dist.pure (if (g.getAr FP.RN.tmp).length = 0 then TrialStep.fail
+        else if (g.getAr FP.RN.tmp).getD 0 0 = 1 then TrialStep.accept w else TrialStep.skip)) := by
+  sorry
+
 /-- **Tier 8** (`pT8`): `wt` twice, the coin `bern`; `res := 1` on a success, `2` on a timeout. -/
 theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
     (hf : TB n (Caps.prog pp n.C.P.N) k0 w f)
