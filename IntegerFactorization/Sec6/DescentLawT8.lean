@@ -182,6 +182,18 @@ def coinK (w : ℤ × ℤ) (l : List ℤ) : Dist (TrialStep (ℤ × ℤ)) :=
   Dist.pure (if l.length = 0 then TrialStep.fail
     else if l.getD 0 0 = 1 then TrialStep.accept w else TrialStep.skip)
 
+theorem bern_tau (a b cap : ℕ) :
+    (1 - ((((a : ℤ) * (b : ℤ)).toNat : ℕ) : ℝ) / 2 ^ Nat.size (((a : ℤ) * (b : ℤ)).toNat - 1)) ^
+      cap = (1 - ((a * b : ℕ) : ℝ) / 2 ^ Nat.size (a * b - 1)) ^ cap := by
+  have : ((a : ℤ) * (b : ℤ)).toNat = a * b := by rw [← Nat.cast_mul, Int.toNat_natCast]
+  rw [this]
+
+theorem coin_arg (p q : ℚ) :
+    (((p.num * q.num : ℤ) : ℝ)) / ((((p.den : ℤ) * (q.den : ℤ) : ℤ)) : ℝ) = (p : ℝ) * (q : ℝ) := by
+  rw [Rat.cast_def p, Rat.cast_def q]
+  push_cast
+  rw [div_mul_div_comm]
+
 /-- The capped coin of `bern` on `(num₁ num₂, den₁ den₂)` followed by `coinK` is the last tier
 `nt6` of the model. -/
 theorem bern_bind_eq {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (cap : ℕ)
@@ -196,7 +208,19 @@ theorem bern_bind_eq {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (cap : ℕ)
         (n.X.tunedNode (n.C.P.bucket n.q) n.q w).2.1 (n.X.fs n.ι.other w)).den : ℤ)) cap).bind
       (coinK w) =
     DescCtx.nt6 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w := by
-  sorry
+  subst hcap
+  unfold bernOut DescCtx.nt6 Dist.bindCap
+  dsimp only
+  rw [Dist.bind_map_eq]
+  congr 1
+  · congr 1
+    · rw [bern_tau]
+      unfold Caps.prog
+      simp only []
+      rw [← hc.hpp]
+    · exact congrArg coin (coin_arg _ _)
+  · funext o
+    cases o <;> simp [coinK]
 
 /-- **Tier 8** (`pT8`): `wt` twice, the coin `bern`; `res := 1` on a success, `2` on a timeout. -/
 theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
