@@ -204,7 +204,7 @@ theorem pad_le_size (fr : Frame) (arr : ℕ) (i : ℕ) (v : ℤ) :
     i + 1 - (fr.getAr arr).length ≤
       (fr.setAr arr (setPad (fr.getAr arr) i v 0)).size := by
   have h1 := Frame.length_getAr_le (fr.setAr arr (setPad (fr.getAr arr) i v 0)) arr
-  simp only [Frame.getAr_setAr, if_true] at h1
+  simp only [Frame.getAr_setAr, ite_true] at h1
   have h2 := length_setPad_ge (fr.getAr arr) i v
   omega
 
