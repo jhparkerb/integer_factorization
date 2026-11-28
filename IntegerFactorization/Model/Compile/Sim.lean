@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.SimAtomic
+import IntegerFactorization.Model.Compile.SimExec
 
 /-!
 # The compiler `Prog → SM` and its simulation theorem (skeleton)
@@ -33,14 +33,32 @@ Proof: the constant is the maximum over the finite list `p.stmts` of the constan
 `Prog.exists_size_le_space`. Then induction on the fuel, following the equations of `exec`
 (as in `exec_mono`): `seq`, `ite`, `while` compose by the rules of `Run`; for `call`, the callee
 runs with context `(encFrame fr).reverse ++ ctx`, whose length `fr.size + 1 + |ctx|` is what
-`exec` accounts for by `fr.size + o.space`. -/
+`exec` accounts for by `fr.size + o.space`.
+
+Generalised (2026-11-27, hypothesis added): `ctx = [] ∨ ctx.head? = some Sym.endF` (the
+hypothesis of `exists_callPostCode`; it holds for the callee context
+`(encFrame fr).reverse ++ ctx`, and `sim_run` starts with `ctx = []`). The original statement
+could not be proved from the (corrected) `exists_callPostCode`; can be undone only with it. -/
 theorem sim_exec (hA : AKSMachineSpec A) (p : Prog) : ∃ C : ℕ, 0 < C ∧
     ∀ (ω : ℕ → Bool) (fuel : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ) (o : Outcome),
       s ∈ p.stmts → exec p.procs ω fuel s fr pos = some o →
-      ∀ (ctx : List (Sym A)) (c : MCfg A), Rep A ctx fr c →
+      ∀ (ctx : List (Sym A)) (c : MCfg A), (ctx = [] ∨ ctx.head? = some Sym.endF) →
+        Rep A ctx fr c →
         ∃ c' t sp, Run (smProcs hA p) ω (compS hA p.procs.length s) c pos c' o.pos t sp ∧
           Rep A ctx o.fr c' ∧ t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space := by
-  sorry
+  obtain ⟨C₀, hC₀⟩ := exists_stmtsOK hA p
+  exact ⟨2 * C₀ + 5, by omega, fun ω fuel s fr pos o hs h ctx c hctx hc =>
+    (sim_exec_aux hA p C₀ _ hC₀ le_rfl ω fuel s fr pos o hs h ctx c hctx hc).1⟩
+
+theorem Prog.run_exec (p : Prog) (input : List ℤ) (ω : ℕ → Bool) (r : Result)
+    (h : p.run input ω = some r) :
+    ∃ (fuel : ℕ) (o : Outcome), exec p.procs ω fuel (p.procs.getD p.main .skip) ⟨input, []⟩ 0 =
+      some o ∧ r = ⟨o.fr.getAr 0, o.time, o.space⟩ := by
+  unfold Prog.run at h
+  split_ifs at h with hH
+  · unfold Prog.runFuel at h
+    obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.1 h
+    exact ⟨_, o, ho, rfl⟩
 
 /-- **The compiled program simulates `Prog.run`** (before the passage to the machine): on input
 `N` and any coin sequence on which `p` halts, the entry procedure halts with `encodeOut` of the
