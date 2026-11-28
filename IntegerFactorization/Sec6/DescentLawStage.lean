@@ -131,12 +131,23 @@ theorem while_exit {c : Expr} {body : Stmt} {fr : Frame} {J : Frame → Prop} (v
     Stage procs (.while c body) fr J view (Dist.pure (view fr)) :=
   Stage.det view ⟨_, _, lawSpec_while_exit hc⟩ hJ
 
+theorem valid_iter' {α : Type} {step : α → Dist α} (cont : α → Prop)
+    (hstep : ∀ a, cont a → (step a).Valid) (n : ℕ) : ∀ a, (Dist.iter step cont n a).Valid := by
+  classical
+  induction n with
+  | zero => intro a; exact Dist.valid_pure a
+  | succ n ih =>
+    intro a
+    by_cases h : cont a
+    · rw [Dist.iter_succ_of_cont h]; exact Dist.valid_bind_all (hstep a h) ih
+    · rw [Dist.iter_of_not_cont h]; exact Dist.valid_pure a
+
 /-- **The `while` rule.** `view` determines the guard (`cont`) on invariant frames; the body is a
 `Stage` realizing the one-step law `step`, with the variant `μ` strictly decreasing and
 vanishing only when the guard is false. The loop realizes the bounded iterate of `step`. -/
 theorem while_ind {c : Expr} {body : Stmt} {J : Frame → Prop} {view : Frame → V}
     (μ : Frame → ℕ) (step : V → Dist V) (cont : V → Prop)
-    (hstep : ∀ v, (step v).Valid)
+    (hstep : ∀ v, cont v → (step v).Valid)
     (hc : ∀ f, J f → (evalE f c ≠ 0 ↔ cont (view f)))
     (hμ0 : ∀ f, J f → μ f = 0 → evalE f c = 0)
     (hbody : ∀ f, J f → evalE f c ≠ 0 →
@@ -157,7 +168,7 @@ theorem while_ind {c : Expr} {body : Stmt} {J : Frame → Prop} {view : Frame �
     · have hcont := (hc f hJ).1 h0
       rw [Dist.iter_succ_of_cont hcont]
       refine Stage.while_step h0 (Stage.seq (K := Dist.iter step cont n)
-        (fun v => Dist.valid_iter cont hstep n v) (hbody f hJ h0) fun f' hf' => ?_)
+        (fun v => valid_iter' cont hstep n v) (hbody f hJ h0) fun f' hf' => ?_)
       exact ih f' hf'.1 (by omega)
 
 end Stage

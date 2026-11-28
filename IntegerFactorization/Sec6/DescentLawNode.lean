@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.DescentLawProg
+import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawStage
 
 /-!
@@ -350,5 +350,141 @@ theorem detRun_setup {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
   sorry
 
 end Stages
+
+/-! ### The trial loop, the accepting branch, and the induction -/
+
+/-- The view of a frame of the trial loop: the counter and the outcome. -/
+def lsView (f : Frame) : LS :=
+  ((f.getSc FP.RN.k).toNat,
+    if f.getSc FP.RN.res = 0 then none
+    else if f.getSc FP.RN.res = 1 then some (.ok (f.getSc FP.RN.a, f.getSc FP.RN.b))
+    else if f.getSc FP.RN.res = 3 then some (.split (f.getSc FP.RN.g).toNat)
+    else some .fail)
+
+/-- The call `n` is realized by `algNodeS`: the strong (finite-space, `Stage`) form of the
+program law. -/
+def NodeStage (pp : ParamProgs) (n : NC) : Prop :=
+  Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip) n.frame (fun _ => True)
+    (fun f => f.getAr 0) (n.law (Caps.prog pp n.C.P.N))
+
+section Stages2
+
+variable (pp : ParamProgs)
+
+/-- **One trial of the trial loop** (`nodeTrialS; k := k + 1`) realizes `nodeTrialCap`:
+`drawS` (the capped draw: `Dist.timeout` of the uniform law on the box, by the leaf `boxProp`),
+`gcd`, `formEval`, `aalg` (modes 0 and 1), the `Δ′_t` factorizations (`factorPos`, by `hF`: the
+arguments are `≤ ⌊½√N⌋` by the mode-0 check, resp. `1 ≤ C_ι, C_ι′ ≤ ⌊½√N⌋`), `tuned`, `wt`, and
+`bern` (`bernP_lawSpec`, matched to `coin`). Only the trial registers change; `LoopInv` is
+preserved, `res = 1` establishes `Acc`. -/
+theorem stage_trialBody {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq)
+    (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) (hres : f.getSc FP.RN.res = 0)
+    (hk : f.getSc FP.RN.k < f.getSc FP.RN.T) :
+    Stage (PR pp)
+      (.seq (FP.nodeTrialS (LIx pp)) (.assign FP.RN.k (.add (.var FP.RN.k) (.const 1)))) f
+      (fun f' => n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.k = f.getSc FP.RN.k + 1)
+      lsView
+      (lsStep (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)
+        (lsView f)) := by
+  sorry
+
+/-- **The accepting branch** (`nodeAcceptS`): after the accepted trial `w`, the children loop
+realizes `algAcceptG`, with the recursive calls of `algNodeS` by the induction hypothesis `IH`
+(the same data at the children, fuel `fuel`): `childPrimesS` (twice), the copy loops of `H`, the
+gate `childCallS` (`gcd`, `modInv`) and the recursive `call`. -/
+theorem stage_accept {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (fuel : ℕ) (hn : n.fuel = fuel + 1) (hQ : QOK P n.q n.rq)
+    (IH : ∀ ι' q' rq' H' σ', QOK P q' rq' → NodeStage pp (n.child ι' q' rq' H' σ' fuel))
+    (w : ℤ × ℤ) (f : Frame) (hf : n.Acc w f) :
+    Stage (PR pp) (FP.nodeAcceptS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
+      ((n.X.algAcceptG (n.X.algNodeCap (Caps.prog pp P.N) fuel) n.ι n.q (P.bucket n.q) n.H n.σ
+        w).map encodeAlgOut) := by
+  sorry
+
+
+theorem lsView_snd_none (f : Frame) : (lsView f).2 = none ↔ f.getSc FP.RN.res = 0 := by
+  unfold lsView
+  split_ifs <;> simp_all
+
+theorem evalE_loopGuard (f : Frame) :
+    evalE f (FP.andE (.eq (.var FP.RN.res) (.const 0)) (.lt (.var FP.RN.k) (.var FP.RN.T))) ≠ 0 ↔
+      f.getSc FP.RN.res = 0 ∧ f.getSc FP.RN.k < f.getSc FP.RN.T := by
+  simp only [FP.andE, evalE]
+  by_cases h1 : f.getSc FP.RN.res = 0 <;> by_cases h2 : f.getSc FP.RN.k < f.getSc FP.RN.T <;>
+    simp [h1, h2]
+
+/-- **The trial loop** realizes the bounded iterate of the one-trial law (`while_ind` on the
+variant `T - k`). -/
+theorem stage_trialLoop {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) (hres : f.getSc FP.RN.res = 0)
+    (hk : f.getSc FP.RN.k = 0) :
+    Stage (PR pp) (nodeLoopS (LIx pp)) f (n.LoopInv (Caps.prog pp P.N)) lsView
+      (Dist.iter (lsStep (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H))
+        (lsCont ((Caps.prog pp P.N).Tn n.q 2)) ((Caps.prog pp P.N).Tn n.q 2) (lsView f)) := by
+  classical
+  set cp := Caps.prog pp P.N with hcp
+  set tr := n.X.nodeTrialCap cp n.ι (P.bucket n.q) n.q n.rq n.H with htr
+  set Tn := cp.Tn n.q 2 with hTn
+  let J : Frame → Prop := fun f' => n.LoopInv cp f' ∧ f'.getSc FP.RN.k ≤ f'.getSc FP.RN.T
+  have hTreg : ∀ f', n.LoopInv cp f' → f'.getSc FP.RN.T = (Tn : ℤ) := fun f' h => h.2.1
+  have hguard : ∀ f', J f' → (evalE f' (FP.andE (.eq (.var FP.RN.res) (.const 0))
+      (.lt (.var FP.RN.k) (.var FP.RN.T))) ≠ 0 ↔ lsCont Tn (lsView f')) := by
+    rintro f' ⟨hl, -⟩
+    have hT' := hTreg f' hl
+    have hk0 : 0 ≤ f'.getSc FP.RN.k := hl.2.2.2.2.2.1
+    rw [evalE_loopGuard]
+    simp only [lsCont, lsView_snd_none, hT']
+    show _ ↔ _ ∧ (f'.getSc FP.RN.k).toNat < Tn
+    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨h1, by omega⟩
+  have hvalid : ∀ s, lsCont Tn s → (lsStep tr s).Valid := by
+    rintro ⟨k', o⟩ ⟨ho, hlt⟩
+    simp only at ho hlt
+    subst ho
+    have hkf : f.getSc FP.RN.k < f.getSc FP.RN.T := by
+      rw [hTreg f hf, hk]; exact_mod_cast (by omega : 0 < Tn)
+    obtain ⟨d, -, -, hv, -⟩ := stage_trialBody pp hE hF hpp n hP hQ hchk f hf hres hkf
+    have hlv : lsView f = (0, none) := by simp [lsView, hres, hk]
+    rw [hlv] at hv
+    simp only [lsStep] at hv ⊢
+    exact Dist.valid_map _ (Dist.valid_of_valid_map hv)
+  have hμ0 : ∀ f', J f' → (f'.getSc FP.RN.T).toNat - (f'.getSc FP.RN.k).toNat = 0 →
+      evalE f' (FP.andE (.eq (.var FP.RN.res) (.const 0))
+        (.lt (.var FP.RN.k) (.var FP.RN.T))) = 0 := by
+    intro f' hJ' h0
+    by_contra hne
+    have := ((evalE_loopGuard f').1 hne).2
+    have hk0 : 0 ≤ f'.getSc FP.RN.k := hJ'.1.2.2.2.2.2.1
+    omega
+  have hbody : ∀ f', J f' → evalE f' (FP.andE (.eq (.var FP.RN.res) (.const 0))
+        (.lt (.var FP.RN.k) (.var FP.RN.T))) ≠ 0 →
+      Stage (PR pp) (.seq (FP.nodeTrialS (LIx pp))
+          (.assign FP.RN.k (.add (.var FP.RN.k) (.const 1)))) f'
+        (fun f'' => J f'' ∧ (f''.getSc FP.RN.T).toNat - (f''.getSc FP.RN.k).toNat <
+          (f'.getSc FP.RN.T).toNat - (f'.getSc FP.RN.k).toNat) lsView (lsStep tr (lsView f')) := by
+    intro f' hJ' hne
+    obtain ⟨hres', hlt⟩ := (evalE_loopGuard f').1 hne
+    have hl := hJ'.1
+    have hT' := hTreg f' hl
+    have hk0 : 0 ≤ f'.getSc FP.RN.k := hl.2.2.2.2.2.1
+    refine (stage_trialBody pp hE hF hpp n hP hQ hchk f' hl hres' hlt).mono ?_
+    rintro f'' ⟨hl'', hk''⟩
+    have hT'' := hTreg f'' hl''
+    refine ⟨⟨hl'', ?_⟩, ?_⟩
+    · rw [hT'', hk'']; rw [hT'] at hlt; omega
+    · rw [hT'', hk'', hT']; rw [hT'] at hlt; omega
+  have hmain := Stage.while_ind (procs := PR pp) (c := FP.andE (.eq (.var FP.RN.res) (.const 0))
+      (.lt (.var FP.RN.k) (.var FP.RN.T)))
+    (body := .seq (FP.nodeTrialS (LIx pp)) (.assign FP.RN.k (.add (.var FP.RN.k) (.const 1))))
+    (J := J) (view := lsView) (fun f' => (f'.getSc FP.RN.T).toNat - (f'.getSc FP.RN.k).toNat)
+    (lsStep tr) (lsCont Tn) hvalid hguard hμ0 hbody Tn f
+    ⟨hf, by rw [hTreg f hf, hk]; omega⟩ (by rw [hTreg f hf, hk]; simp)
+  exact hmain.mono fun f' h => h.1
+
+end Stages2
 
 end IntegerFactorization
