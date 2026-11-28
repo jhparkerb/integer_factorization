@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.DescentLawRootBase
 import IntegerFactorization.Sec6.DescentLawNode
 import IntegerFactorization.Sec6.DescentLawRootAccept
 import IntegerFactorization.Sec6.DescentLawRootDraw
+import IntegerFactorization.Sec6.DescentLawRootForm
 
 /-!
 # The program law of `DescentTree` (program-semantics work, Sec. 6): skeleton
@@ -101,15 +102,12 @@ theorem RC.law_main (r : RC) (cp : Caps) (h : r.C.P.NonSkewed r.q₀ r.rq) :
 namespace DescCtx
 
 open Classical in
-/-- Root tier 2: the range checks, `tuned`, `wt`, the dyadic-prime test, and the coin. -/
-noncomputable def rt2 (X : DescCtx) (cp : Caps) (q₀ : ℕ) (w : ℤ × ℤ) :
+/-- Root tier 3: after the range checks, `tuned`, `wt`, the dyadic-prime test, and the coin. -/
+noncomputable def rt3 (X : DescCtx) (cp : Caps) (q₀ : ℕ) (w : ℤ × ℤ) :
     Dist (TrialStep ((ℤ × ℤ) × ℤ)) :=
   let P := X.C.P
   let nrat := (w.1 * X.C.g₁ - w.2 * X.C.g₀) / q₀
   let nalg := X.fs .one w
-  let nalg' := X.fs .two w
-  if ¬ (1 ≤ nrat ∧ nrat ≤ P.sqrtHalf ∧ 1 ≤ nalg ∧ nalg ≤ P.sqrtHalf ∧ 1 ≤ nalg' ∧
-    nalg' ≤ P.sqrtHalf) then Dist.pure .skip else
   let tr := P.tuned (nrat : ℚ) P.J
   let ta := X.C.tuned0 w
   if tr.2 < 2 ^ 100 ∨ ta.2 < 2 ^ 100 then Dist.pure .skip else
@@ -117,6 +115,17 @@ noncomputable def rt2 (X : DescCtx) (cp : Caps) (q₀ : ℕ) (w : ℤ × ℤ) :
     Dist.pure .skip else
   Dist.bindCap (cp.bern (wt ta.2 ta.1 nalg).den) (coin (wt ta.2 ta.1 nalg : ℝ)) (Dist.pure .fail)
     fun b => Dist.pure (if b then .accept (w, nrat) else .skip)
+
+open Classical in
+/-- Root tier 2: the range checks. -/
+noncomputable def rt2 (X : DescCtx) (cp : Caps) (q₀ : ℕ) (w : ℤ × ℤ) :
+    Dist (TrialStep ((ℤ × ℤ) × ℤ)) :=
+  let P := X.C.P
+  let nrat := (w.1 * X.C.g₁ - w.2 * X.C.g₀) / q₀
+  let nalg := X.fs .one w
+  let nalg' := X.fs .two w
+  if ¬ (1 ≤ nrat ∧ nrat ≤ P.sqrtHalf ∧ 1 ≤ nalg ∧ nalg ≤ P.sqrtHalf ∧ 1 ≤ nalg' ∧
+    nalg' ≤ P.sqrtHalf) then Dist.pure .skip else rt3 X cp q₀ w
 
 open Classical in
 /-- Root tier 1: the `gcd` with `N`. -/
@@ -147,14 +156,11 @@ end DescCtx
 namespace FP
 open RN
 
-/-- Root tier 2 (after `g`): `n_rat`, `f₁(a, b)`, `f₂(a, b)`, the range checks, `FactorPos`,
-`tuned`, `wt`, the dyadic-prime test, and the coin. -/
-def pR2 (L : LibIx) : Stmt :=
+/-- Root tier 3: after the range checks (`FactorPos`, `tuned`, `wt`, the dyadic-prime test, the
+coin). -/
+def pR3 (L : LibIx) : Stmt :=
   seqs [
-    .assign nrat (.div (V X) (V q)),
-    formEvalS L (C 0) nalg, formEvalS L (C 1) nalg2,
-    when (andE (andE (inRange nrat) (inRange nalg)) (inRange nalg2)) (seqs [
-      callA Idx.factorPos [nrat] facs, callA Idx.factorPos [nalg] facC,
+    callA Idx.factorPos [nrat] facs, callA Idx.factorPos [nalg] facC,
       callA L.tuned [N, nrat, one, J] tmp,
       .assign u1 (ix tmp (C 0)), .assign y1 (ix tmp (C 1)),
       powMS, .assign kk (C 2), callA L.tuned [N, X, one, kk] tmp,
@@ -171,7 +177,14 @@ def pR2 (L : LibIx) : Stmt :=
           wtS L y2 u2 facC num den,
           callA Idx.bern [num, den, dcap] tmp,
           .ite (.eq (.len tmp) (C 0)) (.assign res (C 2))
-            (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])])]
+            (when (.eq (ix tmp (C 0)) (C 1)) (.assign res (C 1)))])])]
+
+/-- Root tier 2 (after `g`): `n_rat`, `f₁(a, b)`, `f₂(a, b)`, then the range checks and `pR3`. -/
+def pR2 (L : LibIx) : Stmt :=
+  seqs [
+    .assign nrat (.div (V X) (V q)),
+    formEvalS L (C 0) nalg, formEvalS L (C 1) nalg2,
+    when (andE (andE (inRange nrat) (inRange nalg)) (inRange nalg2)) (pR3 L)]
 
 /-- Root tier 1: `g = gcd(a g₁ - b g₀, N)`: split, or skip if `g = N`, else `pR2`. -/
 def pR1 (L : LibIx) : Stmt :=
@@ -196,12 +209,44 @@ section Trial
 
 variable (pp : ParamProgs)
 
+theorem evalE_andE_ne (f : Frame) (a b : Expr) :
+    evalE f (FP.andE a b) ≠ 0 ↔ evalE f a ≠ 0 ∧ evalE f b ≠ 0 := by
+  simp only [FP.andE, evalE]; exact mul_ne_zero_iff
+
+theorem evalE_le_ne (f : Frame) (a b : Expr) :
+    evalE f (FP.le a b) ≠ 0 ↔ evalE f a ≤ evalE f b := by
+  simp only [FP.le, evalE]
+  by_cases h : evalE f b < evalE f a <;> simp [h] <;> omega
+
+theorem evalE_inRange (f : Frame) (x : ℕ) :
+    evalE f (FP.inRange x) ≠ 0 ↔ 1 ≤ f.getSc x ∧ f.getSc x ≤ f.getSc FP.RN.sh := by
+  simp only [FP.inRange, evalE_andE_ne, evalE_le_ne, evalE, FP.C, FP.V]
+
+/-- **Root tier 3** (`pR3`): from the frame after the range checks (`n_rat`, `n_alg`,
+`n′_alg` in `[1, ⌊½√N⌋]`, registers `nrat`, `nalg`, `nalg2`, `X = a g₁ - b g₀`):
+`FactorPos(n_rat)`, `FactorPos(n_alg)` (by `hF`: the arguments are `≤ ⌊½√N⌋ < N`), `tuned` ×2
+(leaf `tuned`: `x = n_rat ≥ 1`, `y = 1`; resp. `x = M a^d ≥ 1` by `M_pos` and `a ≥ 1`), the
+check `2^100 ≤ y₁, y₂`, `wt` ×2 (leaf `wt`; `10 ≤ u₀` since `tuned` returns `u₀ ≥ 10`), the loop
+over the factorization of `n_rat` (primes in `(y₁/2, y₁]` with exponent `> 1` clear `ok`:
+`dyadicPrimes`), and the coin (`bernP_lawSpec`, matched to `coin`). -/
+theorem stage_RT3 {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (r : RC) (hP : r.C.P = P) (hQ : QOK P r.q₀ r.rq) (hns : P.NonSkewed r.q₀ r.rq)
+    (k0 : ℤ) (w : ℤ × ℤ) (hw : w ∈ P.latBox r.q₀ r.rq) (hg1 : Int.gcd w.1 w.2 = 1)
+    (f : Frame) (hf : TBr r (Caps.prog pp P.N) k0 w f)
+    (hX : f.getSc FP.RN.X = w.1 * r.C.g₁ - w.2 * r.C.g₀)
+    (hnrat : f.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀)
+    (hnalg : f.getSc FP.RN.nalg = r.X.fs .one w) (hnalg2 : f.getSc FP.RN.nalg2 = r.X.fs .two w)
+    (hrng : 1 ≤ (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ∧
+      (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .one w ∧
+      r.X.fs .one w ≤ P.sqrtHalf ∧ 1 ≤ r.X.fs .two w ∧ r.X.fs .two w ≤ P.sqrtHalf) :
+    Stage (PR pp) (FP.pR3 (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
+      (DescCtx.rt3 r.X (Caps.prog pp P.N) r.q₀ w) := by
+  sorry
+
 /-- **Root tier 2** (`pR2`): `n_rat = X / q₀`, `n_alg = f₁(a, b)`, `n′_alg = f₂(a, b)` (leaf
-`formEval`, `det_formEval`), the range checks, `FactorPos(n_rat)`, `FactorPos(n_alg)` (by `hF`:
-the arguments are `≤ ⌊½√N⌋ < N`), `tuned` ×2 (leaf `tuned` with `x = n_rat ≥ 1`, `y = 1`, resp.
-`x = M a^d ≥ 1` by `M_pos` and `a ≥ 1`), `wt` ×2 (leaf `wt`), the loop over the factorization of
-`n_rat` (primes in `(y₁/2, y₁]` with exponent `> 1` clear `ok`: `dyadicPrimes`), and the coin
-(`bernP_lawSpec`, matched to `coin`). `hX` records that `X = a g₁ - b g₀` (set by tier 1). -/
+`formEval`, `det_formEvalN1`, `det_formEvalN2`), the range checks, then `stage_RT3`. `hX` records
+that `X = a g₁ - b g₀` (set by tier 1). -/
 theorem stage_RT2 {P : Params} (hE : NodeEnv pp P)
     (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
     (r : RC) (hP : r.C.P = P) (hQ : QOK P r.q₀ r.rq) (hns : P.NonSkewed r.q₀ r.rq)
@@ -210,7 +255,73 @@ theorem stage_RT2 {P : Params} (hE : NodeEnv pp P)
     (hX : f.getSc FP.RN.X = w.1 * r.C.g₁ - w.2 * r.C.g₀) :
     Stage (PR pp) (FP.pR2 (LIx pp)) f (TJr r (Caps.prog pp P.N) k0) rtview
       (DescCtx.rt2 r.X (Caps.prog pp P.N) r.q₀ w) := by
-  sorry
+  classical
+  subst hP
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  have hL := hJ.1
+  have hL' := hL
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18⟩ := hL'
+  have hseq : FP.pR2 (LIx pp) = .seq (.assign FP.RN.nrat (.div (FP.V FP.RN.X) (FP.V FP.RN.q)))
+      (.seq (FP.formEvalS (LIx pp) (FP.C 0) FP.RN.nalg)
+        (.seq (FP.formEvalS (LIx pp) (FP.C 1) FP.RN.nalg2)
+          (FP.when (FP.andE (FP.andE (FP.inRange FP.RN.nrat) (FP.inRange FP.RN.nalg))
+            (FP.inRange FP.RN.nalg2)) (FP.pR3 (LIx pp))))) := rfl
+  rw [hseq]
+  -- nrat := X / q
+  refine Stage.seq_det (lawEx_assign (PR pp) FP.RN.nrat _ f) ?_
+  set f1 := f.setSc FP.RN.nrat (evalE f (.div (FP.V FP.RN.X) (FP.V FP.RN.q))) with hf1
+  have hnr1 : f1.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ := by
+    simp [hf1, evalE, hX, l1]
+  have P1 : Pres [FP.RN.nrat] [] f f1 := Pres.setSc _ _ _
+  -- formEval
+  have hform := hE.formEval r.C rfl
+  obtain ⟨f2, d2, hv2, p2⟩ := det_formEvalN1 pp r.X r.q₀ w hform .one f1
+    (by rw [P1.1 _ (by decide)]; exact l6) (by rw [P1.1 _ (by decide)]; exact ha)
+    (by rw [P1.1 _ (by decide)]; exact hb) (by rw [P1.2 _ (by decide)]; exact l17)
+  refine Stage.seq_det d2 ?_
+  obtain ⟨f3, d3, hv3, p3⟩ := det_formEvalN2 pp r.X r.q₀ w hform .two f2
+    (by rw [p2.1 _ (by decide), P1.1 _ (by decide)]; exact l6)
+    (by rw [p2.1 _ (by decide), P1.1 _ (by decide)]; exact ha)
+    (by rw [p2.1 _ (by decide), P1.1 _ (by decide)]; exact hb)
+    (by rw [p2.2 _ (by decide), P1.2 _ (by decide)]; exact l17)
+  refine Stage.seq_det d3 ?_
+  have Pt : Pres [FP.RN.nrat, FP.RN.i, FP.RN.nalg, FP.RN.i, FP.RN.nalg2]
+      [FP.RN.fin, FP.RN.tmp, FP.RN.fin, FP.RN.tmp] f f3 := (P1.trans p2).trans p3
+  obtain ⟨hJ3, hr3, hk3⟩ := RC.LoopInv.of_pres hJ hres Pt (by decide) (by decide)
+    (by rw [Pt.1 _ (by decide)]; exact hJ.2.2.2.2.1)
+  have hT3 : TBr r (Caps.prog pp r.C.P.N) k0 w f3 := ⟨⟨hJ3, by rw [hk3]; exact hk⟩, hr3, by
+    rw [Pt.1 _ (by decide)]; exact ha, by rw [Pt.1 _ (by decide)]; exact hb⟩
+  have hnr3 : f3.getSc FP.RN.nrat = (w.1 * r.C.g₁ - w.2 * r.C.g₀) / r.q₀ := by
+    rw [p3.1 _ (by decide), p2.1 _ (by decide)]; exact hnr1
+  have hna3 : f3.getSc FP.RN.nalg = r.X.fs .one w := by
+    rw [p3.1 _ (by decide)]; exact hv2
+  have hnb3 : f3.getSc FP.RN.nalg2 = r.X.fs .two w := hv3
+  have hsh3 : f3.getSc FP.RN.sh = r.C.P.sqrtHalf := by
+    rw [Pt.1 _ (by decide)]; exact l12
+  have hX3 : f3.getSc FP.RN.X = w.1 * r.C.g₁ - w.2 * r.C.g₀ := by
+    rw [Pt.1 _ (by decide)]; exact hX
+  refine Stage.ite ?_
+  unfold DescCtx.rt2
+  by_cases hr : 1 ≤ (w.1 * r.X.C.g₁ - w.2 * r.X.C.g₀) / (r.q₀ : ℤ) ∧
+      (w.1 * r.X.C.g₁ - w.2 * r.X.C.g₀) / (r.q₀ : ℤ) ≤ (r.X.C.P.sqrtHalf : ℤ) ∧
+      1 ≤ r.X.fs .one w ∧ r.X.fs .one w ≤ (r.X.C.P.sqrtHalf : ℤ) ∧ 1 ≤ r.X.fs .two w ∧
+      r.X.fs .two w ≤ (r.X.C.P.sqrtHalf : ℤ)
+  · have hc : evalE f3 (FP.andE (FP.andE (FP.inRange FP.RN.nrat) (FP.inRange FP.RN.nalg))
+        (FP.inRange FP.RN.nalg2)) ≠ 0 := by
+      simp only [evalE_andE_ne, evalE_inRange, hnr3, hna3, hnb3, hsh3]
+      exact ⟨⟨⟨hr.1, hr.2.1⟩, hr.2.2.1, hr.2.2.2.1⟩, hr.2.2.2.2.1, hr.2.2.2.2.2⟩
+    rw [ite_eq_left hc, ite_eq_right (not_not.2 hr)]
+    exact stage_RT3 pp hE hF hpp r rfl hQ hns k0 w hw hg1 f3 hT3 hX3 hnr3 hna3 hnb3 hr
+  · have hc : ¬ evalE f3 (FP.andE (FP.andE (FP.inRange FP.RN.nrat) (FP.inRange FP.RN.nalg))
+        (FP.inRange FP.RN.nalg2)) ≠ 0 := by
+      simp only [evalE_andE_ne, evalE_inRange, hnr3, hna3, hnb3, hsh3]
+      rintro ⟨⟨⟨h1, h2⟩, h3, h4⟩, h5, h6⟩
+      exact hr ⟨h1, h2, h3, h4, h5, h6⟩
+    rw [ite_eq_right hc, ite_eq_left hr]
+    have := Stage.det (procs := PR pp) (J := TJr r (Caps.prog pp r.C.P.N) k0) rtview
+      (lawEx_skip (PR pp) f3) hT3.1
+    have ht : rtview f3 = .skip := by simp [rtview, hr3]
+    rwa [ht] at this
 
 /-- **Root tier 1** (`pR1`): `g = gcd(a g₁ - b g₀, N)`: split, or skip if `g = N`, else
 `stage_RT2`. -/
@@ -343,7 +454,7 @@ theorem valid_rt0 {P : Params} (hE : NodeEnv pp P) (r : RC) (hP : r.C.P = P) (w 
     (DescCtx.rt0 r.X (Caps.prog pp P.N) r.q₀ w).Valid := by
   classical
   have h2 := hE.capsRange.2
-  unfold DescCtx.rt0 DescCtx.rt1 DescCtx.rt2
+  unfold DescCtx.rt0 DescCtx.rt1 DescCtx.rt2 DescCtx.rt3
   repeat valid_cap_step
 
 /-- **The root trial** (`rootTrialS`) realizes `rootTrialCap`, with the outcome view `rtview`. -/
