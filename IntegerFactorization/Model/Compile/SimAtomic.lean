@@ -192,6 +192,108 @@ theorem atom_push (hA : AKSMachineSpec A) (n arr : ℕ) (e : Expr) :
   simp only [exec, Option.some.injEq] at he
   exact he.symm
 
+theorem length_setPad_ge (l : List ℤ) (k : ℕ) (v : ℤ) : k + 1 ≤ (setPad l k v 0).length := by
+  unfold setPad
+  split_ifs with h
+  · simpa using h
+  · simp only [List.length_append, List.length_replicate, List.length_cons, List.length_nil]
+    omega
+
+/-- The padding of `set` is at most the size of the resulting frame. -/
+theorem pad_le_size (fr : Frame) (arr : ℕ) (i : ℕ) (v : ℤ) :
+    i + 1 - (fr.getAr arr).length ≤
+      (fr.setAr arr (setPad (fr.getAr arr) i v 0)).size := by
+  have h1 := Frame.length_getAr_le (fr.setAr arr (setPad (fr.getAr arr) i v 0)) arr
+  simp only [Frame.getAr_setAr, if_true] at h1
+  have h2 := length_setPad_ge (fr.getAr arr) i v
+  omega
+
+theorem atom_set (hA : AKSMachineSpec A) (n arr : ℕ) (i e : Expr) :
+    ∃ C, AtomSpec hA n (.set arr i e) C := by
+  obtain ⟨Ci, hi⟩ := (exists_evalCode A i).choose_spec
+  obtain ⟨Ce, he⟩ := (exists_evalCode A e).choose_spec
+  obtain ⟨Cs, hs⟩ := (exists_setArrCode A arr).choose_spec
+  obtain ⟨ki, hki⟩ := exists_bitlen_evalE_le i
+  obtain ⟨ke, hke⟩ := exists_bitlen_evalE_le e
+  refine ⟨(Ci + Ce + Cs + 2) + (2 * (Ci + 1) + 2 * (2 + Ce + ki) + Cs * (2 * (1 + ki + ke) + 1)),
+    ?_⟩
+  intro procs procs' ω fuel fr pos o hexec ctx c hc
+  obtain ⟨f, rfl⟩ := exec_fuel_pos hexec
+  simp only [exec, Option.some.injEq] at hexec
+  subst hexec
+  set vi := evalE fr i with hvi
+  set ve := evalE fr e with hve
+  set L := fr.getAr arr with hL
+  set fr' := fr.setAr arr (setPad L vi.toNat ve 0) with hfr'
+  set pad := vi.toNat + 1 - L.length with hpad
+  have h1 := hi ctx fr [] c hc
+  set S₃ := ctx.length + Cs * (fr.size + bitlen vi + bitlen ve + pad + 1) with hS₃
+  have key : Sp A (.seq (evalCode A i) (.seq (evalCode A e) (setArrCode A arr))) c
+      (Rep A ctx fr')
+      (Ci * (fr.size + 1 + costE fr i) + (Ce * (fr.size + 1 + costE fr e) +
+        Cs * (fr.size + bitlen vi + bitlen ve + pad + 1) + 1) + 1)
+      (max (c.size + Ci * (fr.size + 1)) (max (c.size + (bitlen vi + 1) + Ce * (fr.size + 1))
+        S₃)) := by
+    refine (Sp.seq (S₂ := max (c.size + (bitlen vi + 1) + Ce * (fr.size + 1)) S₃) h1
+      (fun c₁ h₁ => ?_)).mono (fun _ h => h) le_rfl le_rfl
+    have hs1 := RepE.size_push hc h₁
+    have h2 := he ctx fr [vi] c₁ h₁
+    refine (Sp.seq (S₂ := S₃) h2 (fun c₂ h₂ => ?_)).mono (fun _ h => h) le_rfl ?_
+    · exact hs ctx fr ve vi c₂ h₂
+    · rw [hs1]
+  obtain ⟨c', t, sp, hr, hq, ht, hsp⟩ := key procs' ω pos
+  have hF := Frame.size_pos fr
+  have hb1 : bitlen vi ≤ costE fr i := bitlen_evalE_le_costE fr i
+  have hb2 : bitlen ve ≤ costE fr e := bitlen_evalE_le_costE fr e
+  have hk1 : bitlen vi ≤ ki * (fr.size + 1) := hki fr
+  have hk2 : bitlen ve ≤ ke * (fr.size + 1) := hke fr
+  have hcs := hc.size_eq
+  have hpad := pad_le_size fr arr vi.toNat ve
+  have hLpos : 1 ≤ Frame.listSize L := by unfold Frame.listSize; omega
+  refine ⟨c', t, sp, hr, hq, ?_, ?_⟩
+  · simp only
+    set Y := fr.size + 1 + costE fr i + costE fr e + Frame.listSize L + pad with hY
+    have e1 : Ci * (fr.size + 1 + costE fr i) ≤ Ci * Y := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Ce * (fr.size + 1 + costE fr e) ≤ Ce * Y := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Cs * (fr.size + bitlen vi + bitlen ve + pad + 1) ≤ Cs * Y :=
+      Nat.mul_le_mul_left _ (by omega)
+    have e4 : (Ci + Ce + Cs + 2) * Y ≤
+        ((Ci + Ce + Cs + 2) + (2 * (Ci + 1) + 2 * (2 + Ce + ki) +
+          Cs * (2 * (1 + ki + ke) + 1))) * Y :=
+      Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+    have hY3 : 3 ≤ Y := by omega
+    nlinarith only [ht, e1, e2, e3, e4, hY3, Nat.zero_le Ci, Nat.zero_le Ce, Nat.zero_le Cs]
+  · simp only
+    set Fm := max fr.size fr'.size with hFm
+    have hF1 : fr.size ≤ Fm := le_max_left _ _
+    have hpad' : pad ≤ fr'.size := pad_le_size fr arr vi.toNat ve
+    have hF2 : pad ≤ Fm := hpad'.trans (le_max_right _ _)
+    have hX : fr.size + 1 ≤ 2 * Fm := by omega
+    have s1 : (Ci + 1) * (fr.size + 1) ≤ (Ci + 1) * (2 * Fm) := Nat.mul_le_mul_left _ hX
+    have s2 : (2 + Ce + ki) * (fr.size + 1) ≤ (2 + Ce + ki) * (2 * Fm) :=
+      Nat.mul_le_mul_left _ hX
+    have s3 : (1 + ki + ke) * (fr.size + 1) ≤ (1 + ki + ke) * (2 * Fm) :=
+      Nat.mul_le_mul_left _ hX
+    have s4 : fr.size + bitlen vi + bitlen ve + pad + 1 ≤ (2 * (1 + ki + ke) + 1) * Fm := by
+      nlinarith only [hk1, hk2, s3, hF2, hF1]
+    have s5 : Cs * (fr.size + bitlen vi + bitlen ve + pad + 1) ≤
+        Cs * ((2 * (1 + ki + ke) + 1) * Fm) := Nat.mul_le_mul_left _ s4
+    have hC : (2 * (Ci + 1) + 2 * (2 + Ce + ki) + Cs * (2 * (1 + ki + ke) + 1)) * Fm ≤
+        ((Ci + Ce + Cs + 2) + (2 * (Ci + 1) + 2 * (2 + Ce + ki) +
+          Cs * (2 * (1 + ki + ke) + 1))) * Fm := Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
+    have : sp ≤ ctx.length + (2 * (Ci + 1) + 2 * (2 + Ce + ki) +
+        Cs * (2 * (1 + ki + ke) + 1)) * Fm := by
+      rcases le_max_iff.1 hsp with h | h
+      · nlinarith only [h, s1, hcs, Nat.zero_le ((2 * (2 + Ce + ki) +
+          Cs * (2 * (1 + ki + ke) + 1)) * Fm), Nat.zero_le Ci]
+      · rcases le_max_iff.1 h with h | h
+        · nlinarith only [h, s2, hcs, hk1, Nat.zero_le ((2 * (Ci + 1) +
+            Cs * (2 * (1 + ki + ke) + 1)) * Fm)]
+        · have hS₃' : S₃ ≤ ctx.length + Cs * ((2 * (1 + ki + ke) + 1) * Fm) := by
+            rw [hS₃]; omega
+          nlinarith only [hS₃', h, Nat.zero_le ((2 * (Ci + 1) + 2 * (2 + Ce + ki)) * Fm)]
+    omega
+
 end Compile
 
 end IntegerFactorization.Model
