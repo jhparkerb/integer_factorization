@@ -233,10 +233,67 @@ theorem LoopInv.of_pres {n : NC} {cp : Caps} {f f' : Frame} {ss as : List ℕ}
   · rw [kres]; exact hres
   · rw [kk']
 
+/-- `res := 2` (the trial fails) preserves `LoopInv`. -/
+theorem LoopInv.setRes2 {n : NC} {cp : Caps} {f : Frame} (h : n.LoopInv cp f) :
+    n.LoopInv cp (f.setSc FP.RN.res 2) := by
+  obtain ⟨hl, hT, hEr, hj, hkk, hk0, hg0, -, -, -, hr⟩ := h
+  have hne : ∀ x, x ≠ FP.RN.res → (f.setSc FP.RN.res 2).getSc x = f.getSc x :=
+    fun x hx => by simp [Frame.getSc_setSc, hx]
+  refine ⟨NC.Load_setSc _ (by decide) hl, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr (Or.inr (Or.inl ?_)),
+    fun h => ?_, fun h => ?_, ?_⟩
+  · rw [hne _ (by decide)]; exact hT
+  · rw [hne _ (by decide)]; exact hEr
+  · rw [hne _ (by decide)]; exact hj
+  · rw [hne _ (by decide)]; exact hkk
+  · rw [hne _ (by decide)]; exact hk0
+  · rw [hne _ (by decide)]; exact hg0
+  · simp [Frame.getSc_setSc]
+  · simp [Frame.getSc_setSc] at h
+  · simp [Frame.getSc_setSc] at h
+  · rw [hne _ (by decide)]; exact hr
+
+/-- `k := v` (`v ≥ 0`) preserves `LoopInv`. -/
+theorem LoopInv.setK {n : NC} {cp : Caps} {f : Frame} (h : n.LoopInv cp f) (v : ℤ)
+    (hv : 0 ≤ v) : n.LoopInv cp (f.setSc FP.RN.k v) := by
+  obtain ⟨hl, hT, hEr, hj, hkk, hk0, hg0, hr0, hacc, hspl, hr⟩ := h
+  have hne : ∀ x, x ≠ FP.RN.k → (f.setSc FP.RN.k v).getSc x = f.getSc x :=
+    fun x hx => by simp [Frame.getSc_setSc, hx]
+  have hl' : n.Load (f.setSc FP.RN.k v) := NC.Load_setSc _ (by decide) hl
+  refine ⟨hl', ?_, ?_, ?_, ?_, by simpa using hv, ?_, ?_, fun h => ?_, fun h => ?_, ?_⟩
+  · rw [hne _ (by decide)]; exact hT
+  · rw [hne _ (by decide)]; exact hEr
+  · rw [hne _ (by decide)]; exact hj
+  · rw [hne _ (by decide)]; exact hkk
+  · rw [hne _ (by decide)]; exact hg0
+  · simpa [Frame.getSc_setSc] using hr0
+  · have h' : f.getSc FP.RN.res = 1 := by simpa [Frame.getSc_setSc] using h
+    have hA := hacc h'
+    obtain ⟨-, a1, a2, a3, a4, a5, a6, a7, a8⟩ := hA
+    refine ⟨hl', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simpa [Frame.getSc_setSc] using a1
+    · simpa [Frame.getSc_setSc] using a2
+    · simpa [Frame.getSc_setSc] using a3
+    · simpa [Frame.getSc_setSc] using a4
+    · simpa [Frame.getSc_setSc] using a5
+    · simpa [Frame.getSc_setSc] using a6
+    · simpa using a7
+    · simpa using a8
+  · exact hspl (by simpa [Frame.getSc_setSc] using h) |>.imp (by simpa [Frame.getSc_setSc])
+      (by simpa [Frame.getSc_setSc])
+  · rw [hne _ (by decide)]; exact hr
+
 theorem lsView_succ (n : NC) (cp : Caps) (f : Frame) (hf : n.LoopInv cp f) :
     lsView (f.setSc FP.RN.k (f.getSc FP.RN.k + 1)) =
       lsOfStep (f.getSc FP.RN.k).toNat (tview f) := by
-  sorry
+  have hk0 : 0 ≤ f.getSc FP.RN.k := hf.2.2.2.2.2.1
+  have e : ((f.getSc FP.RN.k + 1).toNat) = (f.getSc FP.RN.k).toNat + 1 := by omega
+  have hne : ∀ x, x ≠ FP.RN.k → (f.setSc FP.RN.k (f.getSc FP.RN.k + 1)).getSc x = f.getSc x :=
+    fun x hx => by simp [Frame.getSc_setSc, hx]
+  unfold lsView tview
+  rw [hne FP.RN.res (by decide), hne FP.RN.a (by decide), hne FP.RN.b (by decide),
+    hne FP.RN.g (by decide)]
+  simp only [Frame.getSc_setSc, ite_true, e]
+  split_ifs <;> simp [lsOfStep]
 
 theorem lsView_of_res0 (f : Frame) (h : f.getSc FP.RN.res = 0) :
     lsView f = ((f.getSc FP.RN.k).toNat, none) := by
@@ -302,7 +359,70 @@ theorem stage_core {P : Params} (hE : NodeEnv pp P)
       (DescCtx.nt0 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H))
     (view₂ := tview) hK hd (J₂ := TJ n (Caps.prog pp n.C.P.N) (f.getSc FP.RN.k)) ?_
   · exact key
-  · sorry
+  · rintro f₁ ⟨hJ, hr1, hbox⟩
+    refine Stage.ite ?_
+    by_cases hg : f₁.getSc FP.RN.got = 0
+    · have hc : evalE f₁ (.eq (FP.V FP.RN.got) (FP.C 0)) ≠ 0 := by simp [evalE, hg]
+      rw [ite_eq_left hc]
+      simp only [hg, ↓reduceIte, Option.elim]
+      have hJ' : TJ n (Caps.prog pp n.C.P.N) (f.getSc FP.RN.k) (f₁.setSc FP.RN.res 2) :=
+        ⟨LoopInv.setRes2 hJ.1, by simp [Frame.getSc_setSc, hJ.2]⟩
+      have := Stage.det (procs := PR pp) tview (lawEx_assign (PR pp) FP.RN.res (FP.C 2) f₁) hJ'
+      have ht : tview (f₁.setSc FP.RN.res (evalE f₁ (FP.C 2))) = .fail := by
+        simp [tview, Frame.getSc_setSc, evalE]
+      rw [ht] at this
+      exact this
+    · have hc : ¬ evalE f₁ (.eq (FP.V FP.RN.got) (FP.C 0)) ≠ 0 := by simp [evalE, hg]
+      rw [ite_eq_right hc]
+      simp only [hg, ↓reduceIte, Option.elim]
+      exact stage_afterDraw pp hE hF hpp n rfl hQ hchk _ _ (hbox hg) f₁
+        ⟨hJ, hr1, rfl, rfl⟩
+
+/-- **One trial of the trial loop** (`nodeTrialS; k := k + 1`), the statement of
+`stage_trialBody` (Sec6/DescentLawNode.lean). -/
+theorem stage_trial {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq)
+    (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) (hres : f.getSc FP.RN.res = 0)
+    (hk : f.getSc FP.RN.k < f.getSc FP.RN.T) :
+    Stage (PR pp)
+      (.seq (FP.nodeTrialS (LIx pp)) (.assign FP.RN.k (.add (.var FP.RN.k) (.const 1)))) f
+      (fun f' => n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.k = f.getSc FP.RN.k + 1)
+      lsView
+      (lsStep (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)
+        (lsView f)) := by
+  have hcore := stage_core pp hE hF hpp n hP hQ hchk f hf hres
+  have hK : ∀ v : TrialStep (ℤ × ℤ),
+      (Dist.pure (lsOfStep (f.getSc FP.RN.k).toNat v)).Valid := fun v => Dist.valid_pure _
+  have hk0 : 0 ≤ f.getSc FP.RN.k := hf.2.2.2.2.2.1
+  have key := Stage.seq (procs := PR pp)
+    (t := .assign FP.RN.k (.add (.var FP.RN.k) (.const 1)))
+    (K := fun v : TrialStep (ℤ × ℤ) => Dist.pure (lsOfStep (f.getSc FP.RN.k).toNat v))
+    (view₂ := lsView)
+    (J₂ := fun f' => n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.k = f.getSc FP.RN.k + 1)
+    hK hcore ?_
+  · refine key.congr ?_ ?_
+    · rw [lsView_of_res0 f hres]
+      subst hP
+      exact Dist.valid_map _ (n.X.valid_nodeTrialCap _ hE.capsRange.1 hE.capsRange.2 _ _ _ _ _)
+    · intro φ
+      rw [lsView_of_res0 f hres]
+      show _ = (Dist.map _ _).expect φ
+      rw [Dist.expect_bind, Dist.expect_map]
+      simp [Dist.expect_pure, Function.comp_def]
+  · rintro f₁ ⟨hJ, hk1⟩
+    have hJ' : n.LoopInv (Caps.prog pp P.N) (f₁.setSc FP.RN.k (f₁.getSc FP.RN.k + 1)) :=
+      LoopInv.setK hJ _ (by rw [hk1]; omega)
+    have hview := lsView_succ n _ f₁ hJ
+    have := Stage.det (procs := PR pp) lsView
+      (lawEx_assign (PR pp) FP.RN.k (.add (.var FP.RN.k) (.const 1)) f₁) (J := fun f' =>
+        n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.k = f.getSc FP.RN.k + 1) (by
+        refine ⟨?_, by simp [Frame.getSc_setSc, evalE, hk1]⟩
+        simpa [evalE] using hJ')
+    simp only [evalE] at this hview ⊢
+    rw [hview, ← hk1] at *
+    exact this
 
 end Trial
 

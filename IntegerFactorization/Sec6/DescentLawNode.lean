@@ -5,6 +5,7 @@ import IntegerFactorization.Sec6.DescentLawNodeCalls
 import IntegerFactorization.Sec6.DescentLawSetup
 import IntegerFactorization.Sec6.DescentLawAccept
 import IntegerFactorization.Sec6.DescentLawNodeBase
+import IntegerFactorization.Sec6.DescentLawTrial
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -168,7 +169,7 @@ theorem stage_trialBody {P : Params} (hE : NodeEnv pp P)
       lsView
       (lsStep (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)
         (lsView f)) := by
-  sorry
+  exact stage_trial pp hE hF hpp n hP hQ hchk f hf hres hk
 
 /-- **The accepting branch** (`nodeAcceptS`): after the accepted trial `w`, the children loop
 realizes `algAcceptG`, with the recursive calls of `algNodeS` by the induction hypothesis `IH`
