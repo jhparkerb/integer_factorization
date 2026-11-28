@@ -1631,33 +1631,92 @@ open Classical in
 def rsOf (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) : List PRel :=
   (List.finRange L.length).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
 
-open Classical in
-/-- The outcome of Step 4 for one `λ`: `(T_x, Y)` if the finisher's square roots give `β̂₁, β̂₂`. -/
-noncomputable def candOf (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
-    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) :
-    Option (Finset ℕ × ZMod P.N) :=
-  match fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs lam))),
-      fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs lam))) with
-  | some β₁, some β₂ =>
-    some (Tset (xvec xs lam),
-      Yval σ (rsOf L (xvec xs lam)) fun ι => match ι with | .one => β₁ | .two => β₂)
-  | _, _ => none
+/-- The outcome of Step 4 for one `λ`, support-wise: `(T_x, Y)` is a possible answer if the
+randomized finisher's square-root samplers can return `β̂₁, β̂₂` on `Γ̃_{T_x,1}, Γ̃_{T_x,2}`. -/
+def CandSupp (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (T : Finset ℕ) (Y : ZMod P.N) :
+    Prop :=
+  ∃ β₁ β₂ : Polynomial ℤ,
+    (fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs lam)))).Supp (some β₁) ∧
+    (fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs lam)))).Supp (some β₂) ∧
+    T = Tset (xvec xs lam) ∧
+    Y = Yval σ (rsOf L (xvec xs lam)) fun ι => match ι with | .one => β₁ | .two => β₂
+
+/-- The check of Step 4 on a candidate `(T, Y)`. -/
+def CandCheck (σ : Setup P) (L : List (ZMod P.N × PRel)) (T : Finset ℕ) (Y : ZMod P.N) : Prop :=
+  IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1
 
 open Classical in
-theorem finish_eq (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel)) :
-    finish fin σ L = match fin.kernel σ (Vmat σ L) with
-      | none => none
-      | some xs => match (lambdas.filterMap (candOf fin σ L xs)).head? with
-        | none => none
-        | some (T, Y) =>
-          if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none := by
-  unfold finish candOf Tset rsOf xvec Vmat
-  dsimp only
-  generalize fin.kernel σ _ = k
-  rcases k with _ | xs
-  · rfl
-  · dsimp only
-    rfl
+/-- Support of the candidate search: any `some` output is a candidate that passed the check. -/
+theorem findCand_supp_some (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) :
+    ∀ (ls : List (Fin 3 → ZMod 2)) {T : Finset ℕ} {Y : ZMod P.N},
+      (findCand fin σ L xs ls).Supp (some (T, Y)) →
+        ∃ lam ∈ ls, CandSupp fin σ L xs lam T Y ∧ CandCheck σ L T Y := by
+  intro ls
+  induction ls with
+  | nil =>
+    intro T Y h
+    simp only [findCand, Dist.supp_pure_iff] at h
+    cases h
+  | cons lam rest ih =>
+    intro T Y h
+    unfold findCand at h
+    obtain ⟨b₁, hb₁, h⟩ := Dist.supp_bind_iff.1 h
+    obtain ⟨b₂, hb₂, h⟩ := Dist.supp_bind_iff.1 h
+    cases b₁ with
+    | none => obtain ⟨lam', hl, hc⟩ := ih h; exact ⟨lam', List.mem_cons_of_mem _ hl, hc⟩
+    | some β₁ =>
+      cases b₂ with
+      | none => obtain ⟨lam', hl, hc⟩ := ih h; exact ⟨lam', List.mem_cons_of_mem _ hl, hc⟩
+      | some β₂ =>
+        simp only [Dist.supp_pure_iff] at h
+        split_ifs at h with hc
+        · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+          exact ⟨lam, List.mem_cons_self, ⟨β₁, β₂, hb₁, hb₂, rfl, rfl⟩, hc⟩
+
+open Classical in
+/-- Support of the candidate search, completeness: if some `λ ∈ ls` has square roots (the
+samplers never fail there) and every candidate passes the check, the search never fails. -/
+theorem findCand_supp_isSome (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) :
+    ∀ (ls : List (Fin 3 → ZMod 2)),
+      (∀ lam ∈ ls, ∀ T Y, CandSupp fin σ L xs lam T Y → CandCheck σ L T Y) →
+      (∃ μ ∈ ls, (∀ o, (fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs μ)))).Supp o → o.isSome) ∧
+        ∀ o, (fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs μ)))).Supp o → o.isSome) →
+      ∀ o, (findCand fin σ L xs ls).Supp o → o.isSome := by
+  intro ls
+  induction ls with
+  | nil => intro _ hex; obtain ⟨μ, hμ, -⟩ := hex; cases hμ
+  | cons lam rest ih =>
+    intro hchk hex o ho
+    have hrest : ∀ lam' ∈ rest, ∀ T Y, CandSupp fin σ L xs lam' T Y → CandCheck σ L T Y :=
+      fun lam' hl => hchk lam' (List.mem_cons_of_mem _ hl)
+    have hskip : (∀ b₁ b₂, (fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs lam)))).Supp b₁ →
+        (fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs lam)))).Supp b₂ →
+        ¬ (b₁.isSome ∧ b₂.isSome) → (findCand fin σ L xs rest).Supp o → o.isSome) := by
+      intro b₁ b₂ h₁ h₂ hn hrest'
+      obtain ⟨μ, hμ, hμ1, hμ2⟩ := hex
+      rcases List.mem_cons.1 hμ with rfl | hμ'
+      · exact absurd ⟨hμ1 _ h₁, hμ2 _ h₂⟩ hn
+      · exact ih hrest ⟨μ, hμ', hμ1, hμ2⟩ o hrest'
+    unfold findCand at ho
+    obtain ⟨b₁, hb₁, ho⟩ := Dist.supp_bind_iff.1 ho
+    obtain ⟨b₂, hb₂, ho⟩ := Dist.supp_bind_iff.1 ho
+    cases b₁ with
+    | none => exact hskip _ _ hb₁ hb₂ (by simp) ho
+    | some β₁ =>
+      cases b₂ with
+      | none => exact hskip _ _ hb₁ hb₂ (by simp) ho
+      | some β₂ =>
+        simp only [Dist.supp_pure_iff] at ho
+        subst ho
+        have hc := hchk lam List.mem_cons_self _ _
+          (⟨β₁, β₂, hb₁, hb₂, rfl, rfl⟩ : CandSupp fin σ L xs lam (Tset (xvec xs lam))
+            (Yval σ (rsOf L (xvec xs lam)) fun ι => match ι with | .one => β₁ | .two => β₂))
+        split_ifs with hc'
+        · rfl
+        · exact absurd hc hc'
 
 theorem kernel3_spec {σ : Setup P} {R : ℕ} {V : Fin R → Fin (Drow σ) → ZMod 2}
     {xs : Fin 3 → Fin R → ZMod 2} (h : kernel3 σ V = some xs) :
@@ -1714,39 +1773,33 @@ theorem mem_Tset {R : ℕ} {x : Fin R → ZMod 2} {i : ℕ} :
   classical
   simp [Tset]
 
-theorem candOf_fst {fin : Finisher P} {σ : Setup P} {L : List (ZMod P.N × PRel)}
+theorem candSupp_fst {fin : Finisher P} {σ : Setup P} {L : List (ZMod P.N × PRel)}
     {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
-    (h : candOf fin σ L xs lam = some (T, Y)) : T = Tset (xvec xs lam) := by
-  classical
-  unfold candOf at h
-  split at h
-  · exact (Prod.mk.inj (Option.some.inj h)).1.symm
-  · cases h
+    (h : CandSupp fin σ L xs lam T Y) : T = Tset (xvec xs lam) := by
+  obtain ⟨-, -, -, -, hT, -⟩ := h
+  exact hT
 
-/-- Properties of `finish` that follow from its definition (for an admissible finisher). -/
+/-- Properties of `finish` that follow from its definition (for an admissible finisher):
+every `some` in the support of the randomized finisher is a valid answer. -/
 theorem finish_spec_of_some {fin : Finisher P} (hadm : Admissible fin) (σ : Setup P)
     (L : List (ZMod P.N × PRel)) {T : Finset ℕ}
-    {Y : ZMod P.N} (h : finish fin σ L = some (T, Y)) :
+    {Y : ZMod P.N} (h : (finish fin σ L).Supp (some (T, Y))) :
     T.Nonempty ∧ (∀ i ∈ T, i < L.length) ∧ IsUnit Y ∧
       Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   classical
-  rw [finish_eq] at h
-  split at h
-  · cases h
-  · rename_i xs hk
-    split at h
-    · cases h
-    · rename_i T' Y' hh
-      split_ifs at h with hc
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-      obtain ⟨lam, hlam, hcand⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hh)
-      have hT := candOf_fst hcand
-      refine ⟨?_, ?_, hc.1, hc.2⟩
-      · obtain ⟨r, hr⟩ := exists_xvec_eq_one (hadm.kernel_sound σ _ hk).1 hlam
-        exact ⟨r, hT ▸ mem_Tset.2 ⟨r, hr, rfl⟩⟩
-      · intro i hi
-        obtain ⟨r, -, rfl⟩ := mem_Tset.1 (hT ▸ hi)
-        exact r.2
+  unfold finish at h
+  obtain ⟨o, hk, h⟩ := Dist.supp_bind_iff.1 h
+  cases o with
+  | none => simp only [Dist.supp_pure_iff] at h; cases h
+  | some xs =>
+    obtain ⟨lam, hlam, hcand, hc⟩ := findCand_supp_some fin σ L xs lambdas h
+    have hT := candSupp_fst hcand
+    refine ⟨?_, ?_, hc.1, hc.2⟩
+    · obtain ⟨r, hr⟩ := exists_xvec_eq_one (hadm.kernel_sound σ _ hk).1 hlam
+      exact ⟨r, hT ▸ mem_Tset.2 ⟨r, hr, rfl⟩⟩
+    · intro i hi
+      obtain ⟨r, -, rfl⟩ := mem_Tset.1 (hT ▸ hi)
+      exact r.2
 
 /-- The data of an accepted list: units `w_m` with `accept rel_m` in the support of the trial. -/
 def AccList (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
@@ -2639,40 +2692,39 @@ theorem sqrtPoly_spec {σ : Setup P} {ι : Side} {Γ β : ℤ[X]} (h : sqrtPoly 
   · obtain rfl := Option.some.inj h
     exact hex.choose_spec.2
 
-/-- The fixed-choice `canonicalFinisher` (`kernel3`, `sqrtPoly`) is admissible: the canonical
-witness for the `∃ fin` of `phaseP_lawSpec`. -/
+/-- The fixed-choice `canonicalFinisher` (`kernel3`, `sqrtPoly`, as point masses) is admissible:
+the canonical witness for the `∃ fin` of `phaseP_lawSpec`. -/
 theorem canonicalFinisher_admissible (P : Params) : Admissible (canonicalFinisher P) where
-  kernel_sound := by intro σ R V xs hxs; exact Phase.kernel3_spec hxs
+  kernel_sound := by
+    intro σ R V xs hxs
+    exact Phase.kernel3_spec (Dist.supp_pure_iff.1 hxs).symm
   kernel_complete := by
-    intro σ R V hex
+    intro σ R V hex o ho
+    rw [show o = kernel3 σ V from Dist.supp_pure_iff.1 ho]
     exact Option.isSome_iff_exists.2 ⟨hex.choose, by
-      show kernel3 σ V = some hex.choose
       unfold kernel3; rw [dif_pos hex]⟩
-  sqrt_sound := by intro σ ι Γ β hβ; exact sqrtPoly_spec hβ
+  sqrt_sound := by
+    intro σ ι Γ β hβ
+    exact sqrtPoly_spec (Dist.supp_pure_iff.1 hβ).symm
   sqrt_complete := by
-    intro σ ι Γ hex
+    intro σ ι Γ hex o ho
+    rw [show o = sqrtPoly σ ι Γ from Dist.supp_pure_iff.1 ho]
     exact Option.isSome_iff_exists.2 ⟨hex.choose, by
-      show sqrtPoly σ ι Γ = some hex.choose
       unfold sqrtPoly; rw [dif_pos hex]⟩
 
-theorem candOf_spec {fin : Finisher P} (hadm : Admissible fin) {σ : Setup P}
+theorem candSupp_spec {fin : Finisher P} (hadm : Admissible fin) {σ : Setup P}
     {L : List (ZMod P.N × PRel)}
     {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
-    (h : candOf fin σ L xs lam = some (T, Y)) :
+    (h : CandSupp fin σ L xs lam T Y) :
     ∃ β : Side → ℤ[X],
       (∀ ι, σ.C.ftil (σ.X.vec ι) ∣ (β ι) ^ 2 - Γpoly σ ι (rsOf L (xvec xs lam))) ∧
       T = Tset (xvec xs lam) ∧ Y = Yval σ (rsOf L (xvec xs lam)) β := by
-  classical
-  unfold candOf at h
-  split at h
-  · rename_i β₁ β₂ h1 h2
-    obtain ⟨hT, hY⟩ := Prod.mk.inj (Option.some.inj h)
-    refine ⟨fun ι => match ι with | .one => β₁ | .two => β₂, ?_, hT.symm, hY.symm⟩
-    intro ι
-    cases ι
-    · exact hadm.sqrt_sound σ .one _ h1
-    · exact hadm.sqrt_sound σ .two _ h2
-  · cases h
+  obtain ⟨β₁, β₂, h1, h2, hT, hY⟩ := h
+  refine ⟨fun ι => match ι with | .one => β₁ | .two => β₂, ?_, hT, hY⟩
+  intro ι
+  cases ι
+  · exact hadm.sqrt_sound σ .one _ h1
+  · exact hadm.sqrt_sound σ .two _ h2
 
 /-- An accepted relation of the trial `w` satisfies the invariant `RelInv`. -/
 theorem accepted_inv [NeZero P.N] (hN : 0 < P.N) (σ : Setup P)
@@ -2940,7 +2992,7 @@ theorem step_6_3_finish_Y : EvParams fun P =>
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
-        ∀ lam ∈ lambdas, ∀ T Y, candOf fin σ L xs lam = some (T, Y) →
+        ∀ lam ∈ lambdas, ∀ T Y, CandSupp fin σ L xs lam T Y →
           IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   obtain ⟨N₁, h1⟩ := tuned_root_facts
   obtain ⟨N₂, h2⟩ := ftil_root_zmod
@@ -2953,7 +3005,7 @@ theorem step_6_3_finish_Y : EvParams fun P =>
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
   have hroot1 := h2 P hP (le_trans (le_max_right _ _) hN) σ.C σ.hP hσ.1 σ.c₁ hσ.2.2.1
   have hroot2 := h2 P hP (le_trans (le_max_right _ _) hN) σ.C σ.hP hσ.1 σ.c₂ hσ.2.2.2.1
-  obtain ⟨β, hβ, hTeq, hYeq⟩ := candOf_spec hadm hcand
+  obtain ⟨β, hβ, hTeq, hYeq⟩ := candSupp_spec hadm hcand
   -- every selected relation satisfies the invariant
   have hsel : ∀ z ∈ selL L (xvec xs lam), IsUnit z.1 ∧ RelInv σ z.1 z.2 := fun z hz => by
     obtain ⟨hu, hs⟩ := hacc z (mem_selL hz)
@@ -3994,7 +4046,9 @@ theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
-        ∃ lam ∈ lambdas, (candOf fin σ L xs lam).isSome := by
+        ∃ lam ∈ lambdas,
+          (∀ o, (fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs lam)))).Supp o → o.isSome) ∧
+          ∀ o, (fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs lam)))).Supp o → o.isSome := by
   classical
   obtain ⟨N₁, h1⟩ := tuned_root_facts
   obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping hC
@@ -4035,9 +4089,7 @@ theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     (fun r hr => hsign _ r hr .one) y₁ (hy₁.trans (gamX_eq_flat F₁ L (xvec xs μ) .one)))
   have hs2 := hadm.sqrt_complete σ .two _ (exists_sqrt_of_sq σ .two F₂ hF₂ hM₂ (rsOf L (xvec xs μ))
     (fun r hr => hsign _ r hr .two) y₂ (hy₂.trans (gamX_eq_flat F₂ L (xvec xs μ) .two)))
-  obtain ⟨β₁, hβ₁⟩ := Option.isSome_iff_exists.1 hs1
-  obtain ⟨β₂, hβ₂⟩ := Option.isSome_iff_exists.1 hs2
-  simp [candOf, hβ₁, hβ₂]
+  exact ⟨hs1, hs2⟩
 
 
 /-- **T6.3 step (Step 4)** (PDF p. 48). On a good setup, Step 4 succeeds on any
@@ -4056,40 +4108,38 @@ theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
   refine ⟨max N₁ N₂, fun P hP hN hB _ palg hpalg fin hadm σ hσ => ?_⟩
   have hc := h1 P hP (le_trans (le_max_left _ _) hN) hB fin hadm σ hσ
   have hy := h2 P hP (le_trans (le_max_right _ _) hN) hB fin hadm σ hσ
-  intro L hlen hacc
-  have hlen' : L.length = Rtot σ := hlen
-  have hacc' : AccList σ L := by
-    intro x hx
+  have hacc'' : ∀ L : List (ZMod P.N × PRel), (∀ x ∈ L, IsUnit x.1 ∧ ∃ ω₁,
+      ((outerPhase P palg hpalg fin).blind σ).trial ω₁ x.1 = .accept x.2) → AccList σ L := by
+    intro L hacc x hx
     obtain ⟨hu, ω₁, hω⟩ := hacc x hx
     refine ⟨hu, ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).1, ?_⟩
     have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
     rw [← hω']
     exact List.getElem_mem _
-  -- three independent null vectors exist, since `R_tot = D_row + 3`, so the finisher returns some
-  have hex := exists_kernel3 (Vmat σ L) (by have h := hlen'.ge; exact h)
-  obtain ⟨xs0, hk⟩ := Option.isSome_iff_exists.1 (hadm.kernel_complete σ (Vmat σ L) hex)
-  obtain ⟨hli, hker⟩ := hadm.kernel_sound σ _ hk
-  -- some `λ` has both square roots
-  obtain ⟨lam, hlam, hsome⟩ := hc L hlen' hacc' xs0 hli hker
-  obtain ⟨⟨T, Y⟩, hTY⟩ := Option.isSome_iff_exists.1 hsome
-  have hmem : (T, Y) ∈ lambdas.filterMap (candOf fin σ L xs0) :=
-    List.mem_filterMap.2 ⟨lam, hlam, hTY⟩
-  -- the first such `λ` is the one `finish` uses
-  obtain ⟨⟨T', Y'⟩, hhead⟩ : ∃ c, (lambdas.filterMap (candOf fin σ L xs0)).head? = some c := by
-    cases hl : lambdas.filterMap (candOf fin σ L xs0) with
-    | nil => rw [hl] at hmem; exact absurd hmem List.not_mem_nil
-    | cons c l => exact ⟨c, rfl⟩
-  obtain ⟨lam', hlam', hT'⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hhead)
-  have hcheck := hy L hlen' hacc' xs0 hli hker lam' hlam' T' Y' hT'
-  have hfin : finish fin σ L = some (T', Y') := by
-    rw [finish_eq fin σ L, hk]
-    dsimp only
-    rw [hhead]
-    dsimp only
-    exact if_pos hcheck
-  obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some hadm σ L hfin
-  exact ⟨T', Y', hfin, hne, fun i hi => by
-    exact lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
+  refine ⟨?_, ?_⟩
+  · -- soundness: every `some` in the support is a valid answer
+    intro L hlen hacc T Y h
+    have hlen' : L.length = Rtot σ := hlen
+    obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some hadm σ L h
+    exact ⟨hne, fun i hi => lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
+  · -- completeness: the support has no `none`
+    intro L hlen hacc o ho
+    have hlen' : L.length = Rtot σ := hlen
+    have hacc' := hacc'' L hacc
+    -- three independent null vectors exist, since `R_tot = D_row + 3`, so the finisher returns some
+    have hex := exists_kernel3 (Vmat σ L) (by have h := hlen'.ge; exact h)
+    change (Dist.bind _ _).Supp o at ho
+    obtain ⟨k, hk, ho⟩ := Dist.supp_bind_iff.1 ho
+    have hks := hadm.kernel_complete σ (Vmat σ L) hex k hk
+    cases k with
+    | none => simp at hks
+    | some xs0 =>
+      obtain ⟨hli, hker⟩ := hadm.kernel_sound σ _ hk
+      -- some `λ` has both square roots
+      obtain ⟨lam, hlam, hs⟩ := hc L hlen' hacc' xs0 hli hker
+      exact findCand_supp_isSome fin σ L xs0 lambdas
+        (fun lam' hlam' T Y hT' => hy L hlen' hacc' xs0 hli hker lam' hlam' T Y hT')
+        ⟨lam, hlam, hs⟩ o ho
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
@@ -4170,7 +4220,8 @@ theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
     simp only [Rtot, Drow, Lch]
     omega
   · -- the trial rate
-    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)).TrialRate p
+    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ)
+      (valid_finish fin σ) (Rtot σ)).TrialRate p
     apply Blind.ofDist_trialRate
     set ε : ℝ := 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))
     have hgood := hσ
