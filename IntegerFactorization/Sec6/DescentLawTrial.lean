@@ -324,11 +324,102 @@ section Trial
 
 variable (pp : ParamProgs)
 
+/-- The cap on proposals of the draw (the value of register `pcap`). -/
+noncomputable def drawPcap (n : NC) : ℕ := ⌈10 ^ 4 * ((n.C.P.L1h : ℝ) + 1) ^ 3⌉₊
+
+/-- The invariant of the draw loop: the trial invariant, `res = 0`, a drawn pair lies in the box,
+and `0 ≤ att ≤ pcap`. -/
+def DrawInv (n : NC) (cp : Caps) (k0 : ℤ) (f : Frame) : Prop :=
+  TJ n cp k0 f ∧ f.getSc FP.RN.res = 0 ∧
+    (f.getSc FP.RN.got ≠ 0 → (f.getSc FP.RN.a, f.getSc FP.RN.b) ∈ n.C.P.latBox n.q n.rq) ∧
+    0 ≤ f.getSc FP.RN.att ∧ f.getSc FP.RN.att ≤ (drawPcap n : ℤ)
+
+/-- The view of the draw loop: the pair drawn so far (`none` while `got = 0`) and the number of
+proposals left. -/
+noncomputable def drawView (n : NC) (f : Frame) : Option (ℤ × ℤ) × ℕ :=
+  ((if f.getSc FP.RN.got = 0 then none else some (f.getSc FP.RN.a, f.getSc FP.RN.b)),
+    drawPcap n - (f.getSc FP.RN.att).toNat)
+
+/-- One proposal: with timeout probability `τ` nothing is drawn; one proposal fewer is left. -/
+noncomputable def drawStep (τ : ℝ) (U : Dist (ℤ × ℤ)) :
+    Option (ℤ × ℤ) × ℕ → Dist (Option (ℤ × ℤ) × ℕ) :=
+  fun v => (Dist.timeout τ U).map fun o => (o, v.2 - 1)
+
+theorem Stage.map_view {V W : Type} {procs : List Stmt} {s : Stmt} {fr : Frame}
+    {J : Frame → Prop} {view : Frame → V} {L : Dist V} (h : Stage procs s fr J view L)
+    (g : V → W) : Stage procs s fr J (fun f => g (view f)) (L.map g) := by
+  obtain ⟨d, hd, hA, hv, he⟩ := h
+  refine ⟨d, hd, hA, Dist.valid_map g hv, fun φ => ?_⟩
+  have := he (φ ∘ g)
+  rw [Dist.expect_map] at this
+  rw [Dist.expect_map, Dist.expect_map]
+  exact this
+
+/-- `m` proposals left, none drawn: the iterate of one proposal is the timeout `τ^m`. -/
+theorem timeout_iter_eq {α : Type} (τ : ℝ) (U : Dist α) :
+    ∀ m : ℕ, Dist.EqE
+      ((Dist.iter (fun v : Option α × ℕ => (Dist.timeout τ U).map fun o => (o, v.2 - 1))
+        (fun v => v.1 = none ∧ 0 < v.2) m (none, m)).map Prod.fst) (Dist.timeout (τ ^ m) U) := by
+  intro m
+  induction m with
+  | zero =>
+    intro φ
+    simp [Dist.expect_timeout, Dist.expect_map]
+  | succ m ih =>
+    intro φ
+    set step : Option α × ℕ → Dist (Option α × ℕ) :=
+      fun v => (Dist.timeout τ U).map fun o => (o, v.2 - 1) with hstep
+    set cont : Option α × ℕ → Prop := fun v => v.1 = none ∧ 0 < v.2 with hcont
+    have hc : cont (none, m + 1) := ⟨rfl, by omega⟩
+    rw [Dist.iter_succ_of_cont hc m, Dist.expect_map, Dist.expect_bind, Dist.expect_map,
+      Dist.expect_timeout, Dist.expect_timeout]
+    have h1 := ih φ
+    rw [Dist.expect_map, Dist.expect_timeout] at h1
+    simp only [Function.comp_def, Nat.add_sub_cancel] at h1 ⊢
+    have h2 : ∀ a : α, (Dist.iter step cont m (some a, m)).expect (fun x => φ x.1) =
+        φ (some a) := by
+      intro a
+      rw [Dist.iter_of_not_cont (by simp [hcont])]
+      simp
+    simp only [h2]
+    rw [h1]
+    ring
+
+section DrawBody
+
+variable (pp : ParamProgs)
+
+/-- **One iteration of the draw loop**: the leaf `boxProp` proposes (`NodeEnv.box`: the law of one
+proposal is `timeout (1 - s)` of the uniform law, `s` the acceptance probability), `(a, b)` and
+`got` are set on success, `att` is incremented. -/
+theorem draw_body {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hns : P.NonSkewed n.q n.rq) (k0 : ℤ)
+    (f : Frame) (hf : DrawInv n (Caps.prog pp P.N) k0 f)
+    (hc : evalE f (FP.andE (.eq (FP.V FP.RN.got) (FP.C 0))
+      (.lt (FP.V FP.RN.att) (FP.V FP.RN.pcap))) ≠ 0) :
+    Stage (PR pp) (FP.seqs [FP.callA (LIx pp).boxProp [FP.RN.q, FP.RN.rq, FP.RN.E] FP.RN.tmp,
+      FP.when (.lt (FP.C 0) (.len FP.RN.tmp))
+        (FP.seqs [.assign FP.RN.a (FP.ix FP.RN.tmp (FP.C 0)),
+          .assign FP.RN.b (FP.ix FP.RN.tmp (FP.C 1)), .assign FP.RN.got (FP.C 1)]),
+      .assign FP.RN.att (.add (FP.V FP.RN.att) (FP.C 1))]) f
+      (fun f' => DrawInv n (Caps.prog pp P.N) k0 f' ∧
+        drawPcap n - (f'.getSc FP.RN.att).toNat < drawPcap n - (f.getSc FP.RN.att).toNat)
+      (drawView n)
+      (drawStep (1 - ((FP.stdLib pp).boxProp.probFr
+          ⟨[(n.q : ℤ), (n.rq : ℤ), (P.Efun n.q : ℤ)], []⟩ {o | o ≠ []}).toReal)
+        (Dist.uniform (P.latBox n.q n.rq)) (drawView n f)) := by
+  sorry
+
+end DrawBody
+
 /-- **The draw** (`drawS`): the capped uniform draw on the box, `Dist.timeout` of the uniform
 law with the timeout `cp.box q rq` of `Caps.prog` (leaf `boxProp`, `NodeEnv.box`: one proposal
 succeeds with probability `s`, the loop makes `pcap` proposals, so it times out with probability
-`(1 - s)^pcap`). Only `got, att, a, b, tmp` change. -/
-theorem stage_draw {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
+`(1 - s)^pcap`). Only `got, att, a, b, tmp` change. (`hpp : P = pp.toParams P.N` is needed to
+identify the registers `E`, `pcap` (from `P`) with the arguments of `Caps.prog` (from
+`pp.toParams P.N`); `stage_core` has it.) -/
+theorem stage_draw {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P)
     (hQ : QOK P n.q n.rq) (hns : P.NonSkewed n.q n.rq) (k0 : ℤ) (f : Frame)
     (hf : TJ n (Caps.prog pp P.N) k0 f) (hres : f.getSc FP.RN.res = 0) :
     Stage (PR pp) (FP.drawS (LIx pp)) f
@@ -492,7 +583,7 @@ theorem stage_core {P : Params} (hE : NodeEnv pp P)
   obtain ⟨hne, -⟩ := hE.box n.q n.rq hQ hns
   have hne' : (n.X.C.P.latBox n.q n.rq).Nonempty := hne
   rw [FP.nodeTrialS_eq', DescCtx.nodeTrialCap_eq, ite_eq_right (not_not.2 hne')]
-  have hd := stage_draw pp hE n rfl hQ hns _ f ⟨hf, rfl⟩ hres
+  have hd := stage_draw pp hE hpp n rfl hQ hns _ f ⟨hf, rfl⟩ hres
   have hK : ∀ o : Option (ℤ × ℤ), (o.elim (Dist.pure TrialStep.fail)
       (DescCtx.nt0 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H)).Valid := by
     intro o
