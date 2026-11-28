@@ -51,6 +51,17 @@ import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Model.Prog
 import IntegerFactorization.Model.TM2Machine
 import IntegerFactorization.Model.Compile
+import IntegerFactorization.Model.Compile.ArithKit
+import IntegerFactorization.Model.Compile.ArithZip
+import IntegerFactorization.Model.Compile.ArithBits
+import IntegerFactorization.Model.Compile.ArithStage
+import IntegerFactorization.Model.Compile.ArithAsm
+import IntegerFactorization.Model.Compile.ArithAdd
+import IntegerFactorization.Model.Compile.ArithDiff
+import IntegerFactorization.Model.Compile.ArithPrep
+import IntegerFactorization.Model.Compile.ArithCmp
+import IntegerFactorization.Model.Compile.ArithMain
+import IntegerFactorization.Model.Compile.ArithMul3
 import IntegerFactorization.Model.Compile.ExecFacts
 import IntegerFactorization.Model.Compile.Layout
 import IntegerFactorization.Model.Compile.Resample
