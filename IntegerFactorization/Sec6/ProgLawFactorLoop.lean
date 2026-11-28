@@ -268,7 +268,115 @@ theorem wl_prefix (N : ℕ) (hN : 2 ≤ N) (rest : Stmt) {Q : Frame → Prop}
           (.seq (FP.when (.lt (FP.C 1) (FP.V FP.RF.n1)) (.push FP.RF.W (FP.V FP.RF.n1)))
             rest)))
       (⟨[(N : ℤ)], [[], [], []]⟩ : Frame) Q := by
-  sorry
+  obtain ⟨k, u, hu, hNk⟩ := Nat.exists_eq_two_pow_mul_odd (n := N) (by omega)
+  have hdiv : ∀ j ≤ k, N / 2 ^ j = 2 ^ (k - j) * u := by
+    intro j hj
+    rw [hNk, show 2 ^ k * u = 2 ^ j * (2 ^ (k - j) * u) by
+      rw [← mul_assoc, ← pow_add]; congr 2; omega]
+    exact Nat.mul_div_cancel_left _ (by positivity)
+  have hdivZ : ∀ j ≤ k, (N : ℤ) / 2 ^ j = ((2 ^ (k - j) * u : ℕ) : ℤ) := by
+    intro j hj
+    rw [← hdiv j hj]
+    norm_cast
+  obtain ⟨G, hG⟩ : ∃ G : Frame → Frame, G = fun f =>
+      (f.setSc FP.RF.n1 (f.getSc FP.RF.n1 / 2)).setAr FP.RF.O (f.getAr FP.RF.O ++ [2]) :=
+    ⟨_, rfl⟩
+  refine lawP_assign_seq ?_
+  have e1 : evalE (⟨[(N : ℤ)], [[], [], []]⟩ : Frame) (FP.V FP.RF.N) = N := rfl
+  rw [e1]
+  obtain ⟨f1, hf1⟩ : ∃ f1 : Frame,
+      f1 = (⟨[(N : ℤ)], [[], [], []]⟩ : Frame).setSc FP.RF.n1 (N : ℤ) := ⟨_, rfl⟩
+  rw [← hf1]
+  have f1_0 : f1.getSc 0 = N := by rw [hf1]; rfl
+  have f1_1 : f1.getSc 1 = N := by rw [hf1]; rfl
+  have f1_a1 : f1.getAr 1 = [] := by rw [hf1]; rfl
+  have f1_a2 : f1.getAr 2 = [] := by rw [hf1]; rfl
+  have hGap : ∀ f, G f = (f.setSc FP.RF.n1 (f.getSc FP.RF.n1 / 2)).setAr FP.RF.O
+      (f.getAr FP.RF.O ++ [2]) := fun f => by rw [hG]
+  have hit : ∀ j ≤ k, (G^[j] f1).getSc 0 = N ∧ (G^[j] f1).getSc 1 = (N : ℤ) / 2 ^ j ∧
+      (G^[j] f1).getAr 1 = [] ∧ (G^[j] f1).getAr 2 = List.replicate j 2 := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      exact ⟨f1_0, by simp [f1_1], f1_a1, f1_a2⟩
+    | succ j ih =>
+      intro hj
+      obtain ⟨i0, i1, i2, i3⟩ := ih (by omega)
+      rw [Function.iterate_succ_apply', hGap]
+      generalize G^[j] f1 = f at i0 i1 i2 i3 ⊢
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · simp [i0, FP.RF.n1, FP.RF.O]
+      · simp [i1, FP.RF.n1, FP.RF.O]
+        exact Int.ediv_ediv_of_nonneg (by positivity)
+      · simp [i2, FP.RF.n1, FP.RF.O]
+      · simp [i3, FP.RF.n1, FP.RF.O, List.replicate_succ']
+  have hloop := lawEx_while_iter (procs := (factorProgram pp).prog.procs)
+    (c := .eq (.mod (FP.V FP.RF.n1) (FP.C 2)) (FP.C 0))
+    (body := .seq (.assign FP.RF.n1 (.div (FP.V FP.RF.n1) (FP.C 2))) (.push FP.RF.O (FP.C 2)))
+    G f1 k ?_ ?_ ?_
+  · refine lawP_seq (lawP_of_pure (P := fun a => a = G^[k] f1) hloop rfl) ?_
+    rintro _ rfl
+    obtain ⟨i0, i1, i2, i3⟩ := hit k le_rfl
+    rw [hdivZ k le_rfl] at i1
+    simp only [Nat.sub_self, pow_zero, one_mul] at i1
+    generalize G^[k] f1 = f2 at i0 i1 i2 i3 ⊢
+    have hu1 : 1 ≤ u := by
+      rcases Nat.eq_zero_or_pos u with h | h
+      · rw [h] at hNk; omega
+      · exact h
+    have hrep : (List.replicate k (2 : ℤ)) = (List.replicate k 2).map (Nat.cast : ℕ → ℤ) := by
+      simp
+    refine lawP_seq (P1 := WlInv N) ?_ fun b hb => hrest b hb
+    by_cases hgt : 1 < u
+    · refine lawP_when_pos (by simp [evalE, i1, FP.RF.n1, hgt]) (lawP_push ?_)
+      refine ⟨[u], List.replicate k 2, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · simpa using i0
+      · simp [evalE, i2, i1, FP.RF.n1, FP.RF.W]
+      · simpa [FP.RF.O, i3] using hrep
+      · intro w hw
+        rw [List.mem_singleton] at hw
+        subst hw
+        exact ⟨hgt, hu⟩
+      · intro p hp
+        rw [(List.mem_replicate.1 hp).2]
+        exact Nat.prime_two
+      · simp only [List.prod_singleton, List.prod_replicate]
+        rw [hNk]; ring
+    · have hu1' : u = 1 := by omega
+      subst hu1'
+      refine lawP_when_neg (by simp [evalE, i1, FP.RF.n1]) ?_
+      refine ⟨[], List.replicate k 2, i0, ?_, ?_, ?_, ?_, ?_⟩
+      · simpa using i2
+      · simpa [FP.RF.O, i3] using hrep
+      · simp
+      · intro p hp
+        rw [(List.mem_replicate.1 hp).2]
+        exact Nat.prime_two
+      · simp only [List.prod_nil, List.prod_replicate]
+        rw [hNk]; ring
+  · intro j hj
+    refine lawEx_seq_dl frameProj_fr (lawEx_assign _ _ _ _) ?_
+    have := lawEx_push (factorProgram pp).prog.procs FP.RF.O (FP.C 2)
+      ((G^[j] f1).setSc FP.RF.n1 (evalE (G^[j] f1) (.div (FP.V FP.RF.n1) (FP.C 2))))
+    rw [hGap]
+    simpa [evalE] using this
+  · intro j hj
+    obtain ⟨i0, i1, i2, i3⟩ := hit j hj.le
+    have h2 : (2 ^ (k - j) * u) % 2 = 0 := by
+      obtain ⟨d, hd⟩ : ∃ d, k - j = d + 1 := ⟨k - j - 1, by omega⟩
+      rw [hd, pow_succ, show 2 ^ d * 2 * u = 2 * (2 ^ d * u) by ring]
+      exact Nat.mul_mod_right _ _
+    rw [hdivZ j hj.le] at i1
+    generalize 2 ^ (k - j) * u = x at i1 h2
+    simp [evalE, i1, FP.RF.n1]
+    omega
+  · obtain ⟨i0, i1, i2, i3⟩ := hit k le_rfl
+    rw [hdivZ k le_rfl] at i1
+    simp only [Nat.sub_self, pow_zero, one_mul] at i1
+    have := Nat.odd_iff.1 hu
+    simp [evalE, i1, FP.RF.n1]
+    omega
 
 theorem wl_stop {N : ℕ} {a : Frame} (h : WlInv N a) (hv : wlVar a = 0) :
     evalE a wlCond = 0 := by
