@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.Machine
 import IntegerFactorization.Sec6.DescentLawWhile
 import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawUnifDist
+import IntegerFactorization.Sec6.ProgLawTd
 
 /-!
 # Deterministic helper procedures of `Factor` and `SingleSplit` (program-semantics work, Sec. 6)
@@ -328,7 +329,18 @@ theorem lawEx_tdFactorP (pp : ParamProgs) (fr : Frame) (a o : ℕ) (hn : 1 ≤ f
     LawEx (factorProgram pp).prog.procs (FP.callA FP.Idx.tdFactor [a] o) fr (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         ((Nat.primeFactorsList (fr.getSc a).toNat).map fun p => (p : ℤ)))) := by
-  sorry
+  have hcf : calleeFrame fr [a] [] = ⟨[((fr.getSc a).toNat : ℤ)], []⟩ := by
+    simp [calleeFrame, Int.toNat_of_nonneg (by omega : 0 ≤ fr.getSc a)]
+  have h := lawEx_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.tdFactor)
+    (args := [a]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f)
+    (dg := Dist.pure (pfZ (fr.getSc a).toNat))
+    (by rw [procs_tdFactor, hcf]
+        exact lawEx_tdFactorMain _ _ (by omega))
+  unfold FP.callA
+  rw [pfZ_eq]
+  simpa only [Dist.map_pure] using h
 
 /-- **Procedure `sortGroup` (13).** The call `.call sortGroup [] [0, O] [] [0]` replaces array `0`
 by the group-sort word of array `O`. -/
