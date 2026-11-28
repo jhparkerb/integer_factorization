@@ -79,6 +79,25 @@ theorem LS.of_fr {rest : List (Sym A)} {base : ℕ} {fa fb : Bool} {Y R R' : ℕ
     List.length_nil, l1, l2, l3] at this
   omega
 
+/-- Strip the leading zeros on top of `Z`. -/
+theorem stripCode_sp (Z : Stk A) (fnz : Fin 8) (hfnz : fnz ≠ 0) (rest : List (Sym A))
+    (hrest : isB0 rest.head? = false) (k : ℕ) (c : MCfg A)
+    (h : c.stk Z = List.replicate k .b0 ++ rest) :
+    Sp A (stripCode Z fnz) c (fun c' => c'.stk = Function.update c.stk Z rest ∧
+      c'.reg.flag fnz = rest.head?.isSome ∧
+      RSame (fun i => i ≠ 0 ∧ i ≠ fnz) (fun j => j ≠ 0) c.reg c'.reg ∧ c'.size ≤ c.size)
+      (1 + (5 * k + 10) + 1) (c.size + 1) := by
+  have h1 := stripLoop_sp Z fnz hfnz rest hrest k
+    (⟨c.reg.setFlag 0 true, c.stk⟩ : MCfg A) h (by simp [Reg.setFlag])
+  have e : (⟨c.reg.setFlag 0 true, c.stk⟩ : MCfg A).size = c.size := rfl
+  have h2 := Sp.op_seq (fun r : Reg A => r.setFlag 0 true) h1 (by omega)
+  unfold stripCode
+  refine (h2.pres (fl := fun i => i ≠ 0 ∧ i ≠ fnz) (bf := fun j => j ≠ 0)
+    ⟨fun r => rsame_setFlag (by simp) r _, pres_stripLoop _ _ (by simp) (by simp) _ _
+      (by simp)⟩).mono ?_ le_rfl le_rfl
+  rintro c' ⟨⟨q1, q2, q3, q4⟩, q5⟩
+  exact ⟨q1, q3, q5, q4⟩
+
 /-- A loop state after changing only `W 3` and `W 2`. -/
 theorem LS.of_upd32 {rest : List (Sym A)} {base : ℕ} {fa fb : Bool} {Y R R' : ℕ}
     {qs : List Bool} {as as' : List Bool} {c c' : MCfg A}

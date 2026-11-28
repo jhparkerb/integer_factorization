@@ -114,17 +114,20 @@ def modFinal : Code A :=
       (.seq (.op fun r => (r.setFlag 1 (r.flag 1 && r.flag 7)).setFlag 2 false)
         (.seq (.ite (fun r => r.flag 1) (.op id) (dropAll (.W 1))) addCore)))
 
+/-- The last part of the fix-up for `div`: `q + 1` when `a < 0` and the remainder is nonzero. -/
+def divTail : Code A :=
+  .seq (.ite (fun r => r.flag 1 && r.flag 7) (.push (.W 1) fun _ => bitSym A true) (.op id))
+    (.seq (moveAll (.W 0) (.W 2))
+      (.seq (.op fun r => (r.setFlag 1 (xor (r.flag 1) (r.flag 2) &&
+          (r.flag 6 || (r.flag 1 && r.flag 7)))).setFlag 2
+          (xor (r.flag 1) (r.flag 2) && (r.flag 6 || (r.flag 1 && r.flag 7))))
+        addCore))
+
 /-- Fix-up for `div`. -/
 def divFinal : Code A :=
   .seq (moveUntil .E (.W 0) isEndL) (.seq (.pop .E fun r _ => r)
     (.seq (stripCode (.W 0) 7) (.seq (.op fun r => r.setFlag 6 (r.flag 7))
-      (.seq (peekNZ (.W 2) 7) (.seq (dropAll (.W 2)) (.seq (dropAll (.W 1))
-        (.seq (.ite (fun r => r.flag 1 && r.flag 7) (.push (.W 1) fun _ => bitSym A true) (.op id))
-          (.seq (moveAll (.W 0) (.W 2))
-            (.seq (.op fun r => (r.setFlag 1 (xor (r.flag 1) (r.flag 2) &&
-                (r.flag 6 || (r.flag 1 && r.flag 7)))).setFlag 2
-                (xor (r.flag 1) (r.flag 2) && (r.flag 6 || (r.flag 1 && r.flag 7))))
-              addCore)))))))))
+      (.seq (peekNZ (.W 2) 7) (.seq (dropAll (.W 2)) (.seq (dropAll (.W 1)) divTail))))))
 
 /-- Fix-up code of the main case. -/
 def finalCode : BinOp → Code A
