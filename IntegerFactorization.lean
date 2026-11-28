@@ -1,4 +1,5 @@
 import IntegerFactorization.CostModel
+import IntegerFactorization.Capped
 import IntegerFactorization.Statement
 import IntegerFactorization.Elementary
 import IntegerFactorization.Dixon

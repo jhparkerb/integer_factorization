@@ -341,6 +341,59 @@ theorem Comp.Meas.measurableSet_out {α : Type} {c : Comp α} (hc : c.Meas) (P :
     MeasurableSet {ω | ∃ v, c.out ω = some v ∧ P v} :=
   hc.2 {o | ∃ v, o.map (·.1) = some v ∧ P v}
 
+open scoped _root_.IntegerFactorization.Comp in
+theorem Comp.out_bind {α β : Type} [Sized α] (c : Comp α) (f : α → Comp β) (ω : ℕ → Bool) :
+    (c >>=ᶜ f).out ω = (c.out (evens ω)).bind fun x => (f x).out (odds ω) := by
+  simp only [Comp.out, Comp.bind_eq, Comp.bindRest]
+  rcases c (evens ω) with _ | ⟨x, k⟩
+  · rfl
+  · simp only [Option.bind_some, Option.map_some, Option.map_map]
+    rfl
+
+open scoped _root_.IntegerFactorization.Comp in
+/-- Probability is computed across a bind by conditioning on the first part's result (the coin
+split makes the two parts independent): the probability that the continuation's output satisfies
+`Q`, averaged over the first part's runs. -/
+theorem Comp.outProb_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
+    (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
+    (c >>=ᶜ f).outProb Q = ∫⁻ ω, (c ω).elim 0 (fun p => (f p.1).outProb Q) ∂coinMeasure := by
+  classical
+  let S : Set ((ℕ → Bool) × (ℕ → Bool)) :=
+    {q | ∃ x, c.out q.1 = some x ∧ ∃ v, (f x).out q.2 = some v ∧ Q v}
+  have hS : MeasurableSet S := by
+    have : S = ⋃ o ∈ Set.range c, (c ⁻¹' {o}) ×ˢ
+        {ω₂ | ∃ x, o.map (·.1) = some x ∧ ∃ v, (f x).out ω₂ = some v ∧ Q v} := by
+      ext ⟨ω₁, ω₂⟩
+      simp only [S, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_prod, exists_prop]
+      constructor
+      · rintro h; exact ⟨c ω₁, ⟨ω₁, rfl⟩, rfl, h⟩
+      · rintro ⟨o, -, ho, h⟩; rw [← ho] at h; exact h
+    rw [this]
+    refine MeasurableSet.biUnion hc.1 fun o _ => (hc.2 {o}).prod ?_
+    rcases o with _ | ⟨x, k⟩
+    · simp
+    · simpa using (hf x).measurableSet_out Q
+  have hpre : {ω | ∃ v, (c >>=ᶜ f).out ω = some v ∧ Q v} = coinSplit ⁻¹' S := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, S, coinSplit, Comp.out_bind]
+    constructor
+    · rintro ⟨v, hv, hQ⟩
+      obtain ⟨x, hx, hv⟩ := Option.bind_eq_some_iff.1 hv
+      exact ⟨x, hx, v, hv, hQ⟩
+    · rintro ⟨x, hx, v, hv, hQ⟩
+      exact ⟨v, by rw [hx]; exact hv, hQ⟩
+  unfold Comp.outProb
+  rw [hpre, measurePreserving_coinSplit.measure_preimage hS.nullMeasurableSet,
+    Measure.prod_apply hS]
+  refine lintegral_congr fun ω₁ => ?_
+  rcases h : c ω₁ with _ | ⟨x, k⟩
+  · have : Prod.mk ω₁ ⁻¹' S = ∅ := by
+      ext ω₂; simp [S, Comp.out, h]
+    simp [this]
+  · have : Prod.mk ω₁ ⁻¹' S = {ω₂ | ∃ v, (f x).out ω₂ = some v ∧ Q v} := by
+      ext ω₂; simp [S, Comp.out, h]
+    simp [this]
+
 /-- Probability that a capped sampler returns the sample `a`. -/
 noncomputable def sampleProb {α : Type} (c : Comp (Option α)) (a : α) : ℝ≥0∞ :=
   coinMeasure {ω | c.out ω = some (some a)}
