@@ -17,13 +17,6 @@ theorem CoreOut.of_fr {rest : List (Sym A)} {z : ℤ} {c c₂ c₃ : MCfg A} {d 
     CoreOut rest z c c₃ d :=
   ⟨h.1, h.2.1, hfr.trans h.2.2.1, by have := h.2.2.2; omega⟩
 
-theorem Fr.of_stk {c c' : MCfg A} (h : c'.stk = c.stk) : Fr c c' := fun k _ => by rw [h]
-
-theorem Fr.of_upd {c c' : MCfg A} {a : Stk A} {l : List (Sym A)} (ha : Wk a = true)
-    (h : c'.stk = Function.update c.stk a l) : Fr c c' := fun k hk => by
-  rw [h, Function.update_of_ne]
-  rintro rfl; simp [ha] at hk
-
 theorem pres_dropThrough {fl bf} (hf : ¬ fl 0) (hb : ¬ bf 0) (src : Stk A)
     (stop : Sym A → Bool) : Pres fl bf (dropThrough src stop) :=
   ⟨fun r => rsame_setFlag hf r _, fun r x => rsame_setBuf hb r x, fun r => rsame_setFlag hf r _⟩

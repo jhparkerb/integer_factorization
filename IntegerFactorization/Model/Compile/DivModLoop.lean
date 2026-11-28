@@ -12,6 +12,13 @@ namespace Compile
 
 variable {A : KTM}
 
+theorem Fr.of_stk {c c' : MCfg A} (h : c'.stk = c.stk) : Fr c c' := fun k _ => by rw [h]
+
+theorem Fr.of_upd {c c' : MCfg A} {a : Stk A} {l : List (Sym A)} (ha : Wk a = true)
+    (h : c'.stk = Function.update c.stk a l) : Fr c c' := fun k hk => by
+  rw [h, Function.update_of_ne]
+  rintro rfl; simp [ha] at hk
+
 theorem size_eq_of_stk {c c' : MCfg A} (h : c'.stk = c.stk) : c'.size = c.size := by
   unfold SM.Cfg.size; rw [h]
 

@@ -177,15 +177,6 @@ def PreIn (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (X Y : ℕ) (c : MCf
     c.stk (.W 2) = [] ∧ c.stk (.W 3) = (bitsL A X).reverse ∧ c.reg.flag 1 = fa ∧
     c.reg.flag 2 = fb ∧ c.size = base + Y.size + X.size
 
-/-- Preloading the top `min |X| |Y|` bits of the dividend. -/
-theorem pre_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (X Y : ℕ) (hY : Y ≠ 0)
-    (c : MCfg A) (h : PreIn rest base fa fb X Y c) :
-    Sp A preCode c (fun c' => LS rest base fa fb Y
-        (bval ((Nat.bits X).reverse.take (min X.size Y.size))) []
-        ((Nat.bits X).reverse.drop (min X.size Y.size)) c' ∧ Fr c c')
-      (30 * (Y.size + 2)) (c.size + 2 * (Y.size + 2)) := by
-  sorry
-
 end Compile
 
 end IntegerFactorization.Model

@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.DivModFin
+import IntegerFactorization.Model.Compile.DivModPre
 
 /-!
 # Long division: the case `b ≠ 0`
