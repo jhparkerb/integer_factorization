@@ -842,7 +842,7 @@ theorem toLV_sim (N : ℕ) (ω : ℕ → Bool) {c' : Cfg P.K P.Γ P.σ} {pos' T 
     intro a
     by_cases ha : a = P.kin
     · subst ha
-      simp only [LVMachine.cfg, LVMachine.initCfg, TM2.init, initCfg, toLV, if_true]
+      simp only [LVMachine.cfg, LVMachine.initCfg, TM2.init, initCfg, toLV, ite_true]
       erw [Function.update_self]
       rfl
     · simp only [LVMachine.cfg, LVMachine.initCfg, TM2.init, initCfg, toLV, ha, ite_false]
