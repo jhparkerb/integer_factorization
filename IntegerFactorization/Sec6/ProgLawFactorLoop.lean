@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.ProgLawPost
 import IntegerFactorization.Sec6.ProgLawFinal
 import IntegerFactorization.Sec6.ProgLawSingle
 import IntegerFactorization.Sec6.DescentLawLeafCall
+import IntegerFactorization.Sec6.ProgLawFactorDd
 
 /-!
 # The worklist loop of `Factor(N)`, `N > N_alg` (program-semantics work, Sec. 6)
@@ -15,8 +16,11 @@ the existence of its law with finite space is used.
 
 namespace IntegerFactorization
 
-open Model
+open Model IntegerFactorization.Phase
 open scoped ENNReal
+
+attribute [local simp] FP.RF.N FP.RF.n1 FP.RF.n2 FP.RF.k2 FP.RF.isP FP.RF.dd FP.RF.B FP.RF.hi
+  FP.RF.i FP.RF.lo FP.RF.step FP.RF.q2 FP.RF.W FP.RF.O FP.RF.tmp FP.RF.prm
 
 /-- The variant `Σ 3^{Ω(w)}` of a worklist. -/
 def wvar (Wn : List ℕ) : ℕ := (Wn.map fun w => 3 ^ w.primeFactorsList.length).sum
@@ -36,6 +40,13 @@ theorem wlVar_eq {fr : Frame} {Wn : List ℕ} (h : fr.getAr 1 = Wn.map (Nat.cast
   unfold wlVar wvar
   rw [h]
   simp [List.map_map, Function.comp_def]
+
+theorem wvar_append (a b : List ℕ) : wvar (a ++ b) = wvar a + wvar b := by
+  simp [wvar, List.map_append, List.sum_append]
+
+theorem wvar_replicate (k d : ℕ) :
+    wvar (List.replicate k d) = k * 3 ^ d.primeFactorsList.length := by
+  simp [wvar, List.map_replicate, List.sum_replicate]
 
 /-- The loop guard. -/
 abbrev wlCond : Expr := .lt (.const 0) (.len 1)
@@ -240,7 +251,71 @@ theorem wl_comp (K : ℝ) (hpp : pp.Good K) (N V0 : ℕ) (hN : Nalg < N)
         FP.pushK FP.RF.W (FP.V FP.RF.dd) (FP.V FP.RF.k2) FP.RF.i,
         FP.pushK FP.RF.W (FP.V FP.RF.q2) (FP.V FP.RF.k2) FP.RF.i]) f
       (fun b => WlInv N b ∧ wlVar b < V0) := by
-  sorry
+  obtain ⟨Wr, On, m, k, h0, h1, h2, hW, hO, hmo, hm2, hk1, hprod, hV, e2, e3, e4⟩ := hM
+  have hnp : ¬ m.Prime := by
+    intro hp'
+    simp [hp'] at e4
+    rw [hp] at e4
+    exact absurd e4 (by norm_num)
+  have hN0 : 0 < N := Nat.lt_of_le_of_lt (Nat.zero_le _) hN
+  have hmN : m ∣ N := by
+    rw [← hprod]
+    exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (dvd_pow_self m (by omega)) _) _
+  have hmle : m ≤ N := Nat.le_of_dvd hN0 hmN
+  refine lawP_assign_seq (lawP_assign_seq (lawP_assign_seq ?_))
+  refine lawP_seq (P1 := DdPost N m k Wr On)
+    (dd_search pp K hpp N m k Wr On hmo hnp hm2
+      (fun hm => hSS m hm hmle hmo hnp) _ ?_ (by simp [evalE])) ?_
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [evalE, h0, h1, h2, e2, e3]
+  · rintro F ⟨p0, p1, p2, pn2, pk2, d, pd, hP⟩
+    obtain ⟨hd1, hdm, hdd⟩ := hP
+    obtain ⟨q, hq⟩ := hdd
+    have hq2 : 2 ≤ q := by
+      by_contra hlt
+      have : q = 0 ∨ q = 1 := by omega
+      rcases this with rfl | rfl <;> omega
+    have hdo : Odd d := Odd.of_dvd_nat hmo ⟨q, hq⟩
+    have hqo : Odd q := Odd.of_dvd_nat hmo ⟨d, by rw [hq]; ring⟩
+    have hmZ : (m : ℤ) = (d : ℤ) * q := by exact_mod_cast hq
+    refine lawP_assign_seq ?_
+    have hqv : evalE F (.div (FP.V FP.RF.n2) (FP.V FP.RF.dd)) = (q : ℤ) := by
+      simp only [evalE, FP.V, FP.RF.n2, FP.RF.dd]
+      rw [pn2, pd, hmZ]
+      exact Int.mul_ediv_cancel_left _ (by omega)
+    rw [hqv]
+    refine lawP_seq (lawP_pushK (factorProgram pp).prog.procs 1 5 3 8 (F.setSc 16 (q : ℤ))
+      (by decide) (by decide) (by simp [pk2])) ?_
+    rintro B1 ⟨b1, b2, b3⟩
+    have hB13 : B1.getSc 3 = (k : ℤ) := by rw [b3 3 (by decide)]; simpa using pk2
+    have hB116 : B1.getSc 16 = (q : ℤ) := by rw [b3 16 (by decide)]; simp
+    refine (lawP_pushK (factorProgram pp).prog.procs 1 16 3 8 B1 (by decide) (by decide)
+      (by rw [hB13]; positivity)).mono ?_
+    rintro B2 ⟨c1, c2, c3⟩
+    have hB1a : B1.getAr 1 = (Wr ++ List.replicate k d).map (Nat.cast : ℕ → ℤ) := by
+      rw [b1]
+      simp [p1, pk2, pd]
+    have hB1b : B1.getAr 2 = On.map (Nat.cast : ℕ → ℤ) := by
+      rw [b2 2 (by decide)]; simpa using p2
+    have hB10 : B1.getSc 0 = (N : ℤ) := by rw [b3 0 (by decide)]; simpa using p0
+    have hB2a : B2.getAr 1 = (Wr ++ List.replicate k d ++ List.replicate k q).map
+        (Nat.cast : ℕ → ℤ) := by
+      rw [c1, hB1a, hB13, hB116]
+      simp
+    refine ⟨⟨Wr ++ List.replicate k d ++ List.replicate k q, On, ?_, hB2a, ?_, ?_, hO, ?_⟩, ?_⟩
+    · rw [c3 0 (by decide)]; exact hB10
+    · rw [c2 2 (by decide)]; exact hB1b
+    · intro w hw
+      rcases List.mem_append.1 hw with hw | hw
+      · rcases List.mem_append.1 hw with hw | hw
+        · exact hW w hw
+        · rw [(List.mem_replicate.1 hw).2]; exact ⟨hd1, hdo⟩
+      · rw [(List.mem_replicate.1 hw).2]; exact ⟨hq2, hqo⟩
+    · simp only [List.prod_append, List.prod_replicate]
+      rw [← hprod, hq, mul_pow]
+      ring
+    · rw [wlVar_eq hB2a, hV, wvar_append, wvar_append, wvar_replicate, wvar_replicate, hq]
+      have := variant_lt (d := d) (q := q) (k := k) hd1 hq2 hk1
+      omega
 
 /-- One iteration of the worklist loop. -/
 theorem wl_step (K : ℝ) (hpp : pp.Good K) (N : ℕ) (hN : Nalg < N)
