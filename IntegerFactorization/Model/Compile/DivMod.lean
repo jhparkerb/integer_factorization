@@ -89,7 +89,7 @@ theorem exists_divMod (op : BinOp) (hop : op = .div ∨ op = .mod) :
       RepE A ctx fr (b :: a :: es) c →
       Sp A code c (RepE A ctx fr (op.eval a b :: es))
         (C * op.cost (bitlen a) (bitlen b)) (c.size + C * (bitlen a + bitlen b + 1)) := by
-  refine ⟨divModCode op, 4000, fun ctx fr es a b c h => ?_⟩
+  refine ⟨divModCode op, 6000, fun ctx fr es a b c h => ?_⟩
   have hcost : op.cost (bitlen a) (bitlen b) = divCost a.natAbs.size b.natAbs.size := by
     rcases hop with rfl | rfl <;> rfl
   have hpure := cost_le_divCost a.natAbs.size b.natAbs.size
