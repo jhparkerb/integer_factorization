@@ -318,8 +318,21 @@ theorem stage_draw {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
       (Dist.timeout ((Caps.prog pp P.N).box n.q n.rq) (Dist.uniform (P.latBox n.q n.rq))) := by
   sorry
 
-/-- **After the draw** (`pT1`, the nine tiers): `Stage` of the rest of the trial at the drawn
-pair `w` against the model tier `nt0`. -/
+/-- **Tiers 2 to 8** (`pT2`): from `gcd(a, b) = 1` on, against the model tier `nt1`: the
+`gcd(a g₁ - b g₀, N)` split, the `A_alg` checks (`pT3`, `pT4`: leaf `aalg`, modes 0 and 1, the
+`Δ′_t` factorizations by `hF`), `f_ι(a)` (`pT5`, `det_formEval`), `C_ι, C_ι′` (`pT6`), the
+`tuned` parameters (`pT7`: `FactorPos` by `hF`, leaf `tuned` with `1 ≤ M a^d` by `M_pos` and
+`a ≥ 1`), and `wt` and the coin (`pT8`: leaf `wt`, `bernP_lawSpec`, `bernOut ↔ coin`). -/
+theorem stage_T2 {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (k0 : ℤ) (w : ℤ × ℤ) (hw : w ∈ P.latBox n.q n.rq) (hg1 : Int.gcd w.1 w.2 = 1)
+    (f : Frame) (hf : TB n (Caps.prog pp P.N) k0 w f) :
+    Stage (PR pp) (FP.pT2 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
+      (DescCtx.nt1 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
+  sorry
+
+/-- **After the draw** (`pT1`): the `gcd(a, b) = 1` test, then `stage_T2`. -/
 theorem stage_afterDraw {P : Params} (hE : NodeEnv pp P)
     (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
     (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
@@ -327,11 +340,42 @@ theorem stage_afterDraw {P : Params} (hE : NodeEnv pp P)
     (hf : TB n (Caps.prog pp P.N) k0 w f) :
     Stage (PR pp) (FP.pT1 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
       (DescCtx.nt0 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
-  sorry
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  have hgcd := lawEx_gcdCall pp f FP.RN.a FP.RN.b FP.RN.tmp
+  set f1 := f.setAr FP.RN.tmp [((Int.gcd (f.getSc FP.RN.a) (f.getSc FP.RN.b) : ℕ) : ℤ)] with hf1
+  have hpres : Pres [] [FP.RN.tmp] f f1 := Pres.setAr _ _ _
+  obtain ⟨hJ1, hr1, hk1⟩ := LoopInv.of_pres hJ hres hpres (by simp [keySc, loadScs])
+    (by simp [arrs]) hJ.2.2.2.2.2.2.1
+  have hT1 : TB n (Caps.prog pp P.N) k0 w f1 := ⟨⟨hJ1, by rw [hk1]; exact hk⟩, hr1, by
+    simpa [hf1, Frame.getSc_setAr] using ha, by simpa [hf1, Frame.getSc_setAr] using hb⟩
+  have hseq : FP.pT1 (LIx pp) = .seq (FP.callA FP.Idx.gcd [FP.RN.a, FP.RN.b] FP.RN.tmp)
+      (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT2 (LIx pp))) := rfl
+  rw [hseq]
+  refine Stage.seq_det hgcd ?_
+  refine Stage.ite ?_
+  have hgw : Int.gcd (f.getSc FP.RN.a) (f.getSc FP.RN.b) = Int.gcd w.1 w.2 := by rw [ha, hb]
+  have hev : evalE f1 (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 ↔ Int.gcd w.1 w.2 = 1 := by
+    simp only [evalE, hf1, hgw]
+    simp [Frame.getAr_setAr]
+  by_cases hg1 : Int.gcd w.1 w.2 = 1
+  · rw [ite_eq_left (hev.2 hg1)]
+    unfold DescCtx.nt0
+    rw [ite_eq_right (not_not.2 hg1)]
+    exact stage_T2 pp hE hF hpp n hP hQ hchk k0 w hw hg1 f1 hT1
+  · rw [ite_eq_right (fun h => hg1 (hev.1 h))]
+    unfold DescCtx.nt0
+    rw [ite_eq_left hg1]
+    have := Stage.det (procs := PR pp) (J := TJ n (Caps.prog pp P.N) k0) tview
+      (lawEx_skip (PR pp) f1) hT1.1
+    have ht : tview f1 = .skip := by simp [tview, hr1]
+    rwa [ht] at this
 
 theorem valid_nt0 {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) (w : ℤ × ℤ) :
     (DescCtx.nt0 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w).Valid := by
-  sorry
+  classical
+  have h2 := hE.capsRange.2
+  unfold DescCtx.nt0 DescCtx.nt1 DescCtx.nt2 DescCtx.nt3 DescCtx.nt4 DescCtx.nt5 DescCtx.nt6
+  repeat valid_cap_step
 
 /-- **The trial** (`nodeTrialS`) realizes `nodeTrialCap`, with the outcome view `tview`. -/
 theorem stage_core {P : Params} (hE : NodeEnv pp P)
