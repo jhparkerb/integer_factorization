@@ -319,8 +319,8 @@ theorem lawEx_childPrimesCall (pp : ParamProgs) (fr : Frame) (lo hi c arr o : �
       (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         ((DescCtx.childPrimes (n : ℤ) (fr.getSc lo).toNat (fr.getSc hi).toNat (fr.getSc c)).map
-          fun p : ℕ => (p : ℤ)))) := by
-  sorry
+          fun p : ℕ => (p : ℤ)))) :=
+  childPrimesCall_law (procs_childPrimes pp) fr lo hi c arr o n hn hfac hnil
 
 /-! ### The statements of `algNodeS`, split along its structure -/
 
