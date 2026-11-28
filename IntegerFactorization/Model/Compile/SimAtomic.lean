@@ -294,6 +294,77 @@ theorem atom_set (hA : AKSMachineSpec A) (n arr : ℕ) (i e : Expr) :
           nlinarith only [hS₃', h, Nat.zero_le ((2 * (Ci + 1) + 2 * (2 + Ce + ki)) * Fm)]
     omega
 
+theorem atom_prime (hA : AKSMachineSpec A) (n x : ℕ) (e : Expr) :
+    ∃ C, AtomSpec hA n (.primeTest x e) C := by
+  obtain ⟨Ce, he⟩ := (exists_evalCode A e).choose_spec
+  obtain ⟨Cp, hp⟩ := (exists_primeCode A hA).choose_spec
+  obtain ⟨Cs, hs⟩ := (exists_storeScCode A x).choose_spec
+  refine ⟨(Ce + Cp + Cs + 2) + (2 * (Ce + 1) + 2 * (Cp + 1) + 3 * Cs), ?_⟩
+  intro procs procs' ω fuel fr pos o hexec ctx c hc
+  obtain ⟨f, rfl⟩ := exec_fuel_pos hexec
+  simp only [exec, Option.some.injEq] at hexec
+  subst hexec
+  set v := evalE fr e with hv
+  set r : ℤ := if v.toNat.Prime ∧ 0 ≤ v then 1 else 0 with hr
+  have hr01 : r = 0 ∨ r = 1 := by rw [hr]; split_ifs <;> simp
+  have hbr := bitlen_zero_one r hr01
+  set B := bitlen v + 1 with hB
+  have h1 := he ctx fr [] c hc
+  have hS₃ : ∀ c₂, RepE A ctx fr [r] c₂ → Sp A (storeScCode A x) c₂ (Rep A ctx (fr.setSc x r))
+      (Cs * (fr.size + 1 + 1)) (ctx.length + Cs * (fr.size + 1 + 1)) := fun c₂ h₂ =>
+    (hs ctx fr r c₂ h₂).mono (fun _ h => h) (Nat.mul_le_mul_left _ (by omega))
+      (Nat.add_le_add_left (Nat.mul_le_mul_left _ (by omega)) _)
+  set S₃ := ctx.length + Cs * (fr.size + 1 + 1) with hS₃d
+  have key : Sp A (.seq (evalCode A e) (.seq (primeCode hA) (storeScCode A x))) c
+      (Rep A ctx (fr.setSc x r))
+      (Ce * (fr.size + 1 + costE fr e) + (Cp * B ^ 11 + Cs * (fr.size + 1 + 1) + 1) + 1)
+      (max (c.size + Ce * (fr.size + 1)) (max (c.size + B + Cp * B ^ 7) S₃)) := by
+    refine (Sp.seq (S₂ := max (c.size + B + Cp * B ^ 7) S₃) h1 (fun c₁ h₁ => ?_)).mono
+      (fun _ h => h) le_rfl le_rfl
+    have hs1 := RepE.size_push hc h₁
+    have h2 := hp ctx fr [] v c₁ h₁
+    refine (Sp.seq (S₂ := S₃) h2 (fun c₂ h₂ => hS₃ c₂ h₂)).mono (fun _ h => h) le_rfl ?_
+    rw [hs1]
+  obtain ⟨c', t, sp, hrun, hq, ht, hsp⟩ := key procs' ω pos
+  have hF := Frame.size_pos fr
+  have hb1 : bitlen v ≤ costE fr e := bitlen_evalE_le_costE fr e
+  have hcs := hc.size_eq
+  have hB1 : 1 ≤ B := by omega
+  have hB7 : B ≤ B ^ 7 := by
+    calc B = B ^ 1 := (pow_one B).symm
+      _ ≤ B ^ 7 := Nat.pow_le_pow_right hB1 (by norm_num)
+  refine ⟨c', t, sp, hrun, hq, ?_, ?_⟩
+  · simp only
+    set Y := fr.size + 1 + costE fr e + B ^ 11 with hY
+    have hB11 : 1 ≤ B ^ 11 := Nat.one_le_pow _ _ hB1
+    have e1 : Ce * (fr.size + 1 + costE fr e) ≤ Ce * Y := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Cp * B ^ 11 ≤ Cp * Y := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Cs * (fr.size + 1 + 1) ≤ Cs * Y := Nat.mul_le_mul_left _ (by omega)
+    have e4 : (Ce + Cp + Cs + 2) * Y ≤
+        ((Ce + Cp + Cs + 2) + (2 * (Ce + 1) + 2 * (Cp + 1) + 3 * Cs)) * Y :=
+      Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+    have hY3 : 3 ≤ Y := by omega
+    nlinarith only [ht, e1, e2, e3, e4, hY3, Nat.zero_le Ce, Nat.zero_le Cp, Nat.zero_le Cs]
+  · simp only
+    set Fm := max (fr.size + B ^ 7) (fr.setSc x r).size with hFm
+    have hF1 : fr.size + B ^ 7 ≤ Fm := le_max_left _ _
+    have hX : fr.size + 1 ≤ 2 * Fm := by omega
+    have s1 : (Ce + 1) * (fr.size + 1) ≤ (Ce + 1) * (2 * Fm) := Nat.mul_le_mul_left _ hX
+    have s2 : (Cp + 1) * (fr.size + 1 + B ^ 7) ≤ (Cp + 1) * (2 * Fm) :=
+      Nat.mul_le_mul_left _ (by omega)
+    have s3 : Cs * (fr.size + 1 + 1) ≤ Cs * (3 * Fm) := Nat.mul_le_mul_left _ (by omega)
+    have hC : (2 * (Ce + 1) + 2 * (Cp + 1) + 3 * Cs) * Fm ≤
+        ((Ce + Cp + Cs + 2) + (2 * (Ce + 1) + 2 * (Cp + 1) + 3 * Cs)) * Fm :=
+      Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
+    have : sp ≤ ctx.length + (2 * (Ce + 1) + 2 * (Cp + 1) + 3 * Cs) * Fm := by
+      rcases le_max_iff.1 hsp with h | h
+      · nlinarith only [h, s1, hcs, Nat.zero_le ((2 * (Cp + 1) + 3 * Cs) * Fm), Nat.zero_le Ce]
+      · rcases le_max_iff.1 h with h | h
+        · nlinarith only [h, s2, hcs, hB7, Nat.zero_le ((2 * (Ce + 1) + 3 * Cs) * Fm),
+            Nat.zero_le Cp, Nat.zero_le (B ^ 7)]
+        · nlinarith only [h, s3, hS₃d, Nat.zero_le ((2 * (Ce + 1) + 2 * (Cp + 1)) * Fm)]
+    omega
+
 end Compile
 
 end IntegerFactorization.Model
