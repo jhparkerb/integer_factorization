@@ -320,4 +320,77 @@ theorem iter_us (K cap nb : ℕ) :
         (cont := fun a => evalE (usRepr K cap nb a) usGuard ≠ 0) hc, Dist.map_pure]
       simp [h0, unifGo, usOut, hg]
 
+/-! ### Assembly -/
+
+theorem lawEx_proj {β : Type} {procs : List Stmt} {s : Stmt} {fr fr' : Frame} (g : Frame → β)
+    (h : LawEx procs s fr (fun o => o.fr) (Dist.pure fr')) :
+    LawEx procs s fr (fun o => g o.fr) (Dist.pure (g fr')) := by
+  simpa [Dist.map_pure] using h.map g
+
+/-- The tail of `unif`: output `[x]` if a value was accepted (`got ≠ 0`), else `[]`. -/
+theorem lawEx_unifTail (procs : List Stmt) (f : Frame) :
+    LawEx procs (.seq (.clear 0) (.ite (.var 6) (.push 0 (.var 4)) .skip)) f
+      (fun o => o.fr.getAr 0)
+      (Dist.pure (if f.getSc 6 ≠ 0 then [f.getSc 4] else [])) := by
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  refine lawEx_seq_dl hproj (lawEx_clear procs 0 f) (lawEx_ite hproj ?_)
+  by_cases h6 : f.getSc 6 ≠ 0
+  · have hc : evalE (f.setAr 0 []) (.var 6) ≠ 0 := by simpa [evalE] using h6
+    rw [ite_eq_left hc]
+    have := lawEx_proj (fun g => g.getAr 0) (lawEx_push procs 0 (.var 4) (f.setAr 0 []))
+    simpa [evalE, h6] using this
+  · have hc : ¬ evalE (f.setAr 0 []) (.var 6) ≠ 0 := by simpa [evalE] using h6
+    rw [ite_eq_right hc]
+    have := lawEx_proj (fun g => g.getAr 0) (lawEx_skip procs (f.setAr 0 []))
+    simpa [h6] using this
+
+/-- **Procedure `unif` (9).** From the call frame `⟨[K, cap], []⟩` with `K ≥ 1`, `unifS` realizes
+the capped uniform draw: the output array is `[x]`, `x` uniform on `[0, K)`, after at most `cap`
+attempts of `size (K - 1)` coins each, and `[]` on timeout. -/
+theorem lawEx_unifS (procs : List Stmt) (K cap : ℕ) (hK : 1 ≤ K) :
+    LawEx procs FP.unifS ⟨[(K : ℤ), (cap : ℤ)], []⟩ (fun o => o.fr.getAr 0)
+      ((unifGo K (Nat.size (K - 1)) cap).map fun o => o.elim [] fun x => [(x : ℤ)]) := by
+  have hproj : FrameProj (fun o : Outcome => o.fr.getAr 0) := fun o o' h => by simp [h]
+  have hK1 : ((K - 1 : ℕ) : ℤ) = (K : ℤ) - 1 := by omega
+  unfold FP.unifS
+  simp only [FP.seqs]
+  refine lawEx_assign_seq hproj (fr' := ⟨[(K : ℤ), (cap : ℤ), 0], []⟩)
+    (by simp [evalE, Frame.setSc, setPad]) ?_
+  refine lawEx_assign_seq hproj (fr' := ⟨[(K : ℤ), (cap : ℤ), 0, ((K - 1 : ℕ) : ℤ)], []⟩)
+    (by simp [evalE, Frame.setSc, setPad, Frame.getSc, hK1]) ?_
+  refine lawEx_seq_dl hproj (fr₁ := ⟨[(K : ℤ), (cap : ℤ), (Nat.size (K - 1) : ℤ), 0], []⟩)
+    (lawEx_nbLoop procs K cap (K - 1)) ?_
+  refine lawEx_assign_seq hproj
+    (fr' := ⟨[(K : ℤ), (cap : ℤ), (Nat.size (K - 1) : ℤ), 0, 0, 0], []⟩)
+    (by simp [evalE, Frame.setSc, setPad]) ?_
+  refine lawEx_assign_seq hproj
+    (fr' := ⟨[(K : ℤ), (cap : ℤ), (Nat.size (K - 1) : ℤ), 0, 0, 0, 0], []⟩)
+    (by simp [evalE, Frame.setSc, setPad]) ?_
+  have e0 : usRepr K cap (Nat.size (K - 1)) ⟨true, 0, 0, 0, 0⟩ =
+      ⟨[(K : ℤ), (cap : ℤ), (Nat.size (K - 1) : ℤ), 0, 0, 0, 0], []⟩ := by simp [usRepr]
+  have hI : UInv cap (Nat.size (K - 1)) cap ⟨true, 0, 0, 0, 0⟩ :=
+    ⟨by simp, by simp, by simp, by simp, by simp, fun _ => by simp⟩
+  have hloop := lawEx_usLoop procs K cap (Nat.size (K - 1)) cap _ hI
+  rw [e0] at hloop
+  have hfin := lawEx_seq_dr' hproj hloop
+    (h := fun a => if (usRepr K cap (Nat.size (K - 1)) a).getSc 6 ≠ 0 then
+      [(usRepr K cap (Nat.size (K - 1)) a).getSc 4] else [])
+    (fun a => lawEx_unifTail procs (usRepr K cap (Nat.size (K - 1)) a))
+  have hout : (Dist.iter (usStep K (Nat.size (K - 1)))
+      (fun a => evalE (usRepr K cap (Nat.size (K - 1)) a) usGuard ≠ 0) cap
+      ⟨true, 0, 0, 0, 0⟩).map (fun a =>
+        if (usRepr K cap (Nat.size (K - 1)) a).getSc 6 ≠ 0 then
+          [(usRepr K cap (Nat.size (K - 1)) a).getSc 4] else []) =
+      (unifGo K (Nat.size (K - 1)) cap).map fun o => o.elim [] fun x => [(x : ℤ)] := by
+    have h1 := iter_us K cap (Nat.size (K - 1)) cap ⟨true, 0, 0, 0, 0⟩ hI rfl
+    simp only [Nat.sub_zero] at h1
+    rw [← h1, Dist.map_map]
+    congr 1
+    funext a
+    by_cases hf : a.fresh = true
+    · simp [usRepr, hf, usOut, Frame.getSc]
+    · by_cases hg : a.got = 0 <;> simp [usRepr, hf, usOut, ufr, Frame.getSc, hg]
+  rw [hout] at hfin
+  exact hfin
+
 end IntegerFactorization.Model
