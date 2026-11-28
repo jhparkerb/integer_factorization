@@ -234,6 +234,9 @@ structure NodeEnv (pp : ParamProgs) (P : Params) : Prop where
     ∃ T0 S0 : ℝ, (FP.stdLib pp).wt.DetFr ⟨[(y₁ : ℤ), (u₀ : ℤ)], [fac]⟩
       [(wt y₁ u₀ (decodeFactored fac)).num, (wt y₁ u₀ (decodeFactored fac)).den] T0 S0
   ycap : YcapLe P
+  /-- The timeouts of the program's capped draws are probabilities (`caps_prog_good`). -/
+  capsRange : (∀ q rq, 0 ≤ (Caps.prog pp P.N).box q rq ∧ (Caps.prog pp P.N).box q rq ≤ 1) ∧
+    ∀ den, 0 ≤ (Caps.prog pp P.N).bern den ∧ (Caps.prog pp P.N).bern den ≤ 1
 
 /-- The leaf facts hold for large `N`. (Instances of the leaf specifications.) -/
 theorem nodeEnv_ev (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
@@ -243,11 +246,55 @@ theorem nodeEnv_ev (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-! ### Procedure laws of the helpers `gcd`, `modInv`, `childPrimes` -/
 
+theorem evalE_setAr_cv (f : Frame) (a : ℕ) (l : List ℤ) (e : Expr)
+    (he : (∃ z, e = .const z) ∨ ∃ x, e = .var x) : evalE (f.setAr a l) e = evalE f e := by
+  rcases he with ⟨z, rfl⟩ | ⟨x, rfl⟩ <;> simp [evalE]
+
+theorem lawEx_pushes (procs : List Stmt) :
+    ∀ (xs : List Expr), (∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) → xs ≠ [] →
+    ∀ f : Frame, ∃ f', LawEx procs (FP.seqs (xs.map (.push 0))) f (fun o => o.fr) (Dist.pure f') ∧
+      f'.getAr 0 = f.getAr 0 ++ xs.map (evalE f) := by
+  intro xs
+  induction xs with
+  | nil => intro _ h; exact absurd rfl h
+  | cons e rest ih =>
+    intro hx _ f
+    have hec := hx e (by simp)
+    by_cases hr : rest = []
+    · subst hr
+      exact ⟨_, lawEx_push procs 0 e f, by simp⟩
+    · obtain ⟨f', hf', hg⟩ := ih (fun e' he' => hx e' (by simp [he'])) hr
+        (f.setAr 0 (f.getAr 0 ++ [evalE f e]))
+      refine ⟨f', ?_, ?_⟩
+      · have : FP.seqs (List.map (Stmt.push 0) (e :: rest)) =
+            .seq (.push 0 e) (FP.seqs (List.map (Stmt.push 0) rest)) := by
+          cases rest with
+          | nil => exact absurd rfl hr
+          | cons r rs => rfl
+        rw [this]
+        exact lawEx_seq_dl frameProj_fr (lawEx_push procs 0 e f) hf'
+      · rw [hg]
+        have hmap : rest.map (evalE (f.setAr 0 (f.getAr 0 ++ [evalE f e]))) = rest.map (evalE f) :=
+          List.map_congr_left fun e' he' =>
+            evalE_setAr_cv f 0 _ e' (hx e' (by simp [he']))
+        simp [hmap]
+
 /-- `setOut` of constants and registers. -/
 theorem lawEx_setOut_cv (procs : List Stmt) (fr : Frame) (xs : List Expr)
     (hx : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) :
-    LawEx procs (FP.setOut xs) fr (fun o => o.fr) (Dist.pure (fr.setAr 0 (xs.map (evalE fr)))) := by
-  sorry
+    ∃ f', LawEx procs (FP.setOut xs) fr (fun o => o.fr) (Dist.pure f') ∧
+      f'.getAr 0 = xs.map (evalE fr) := by
+  by_cases h : xs = []
+  · subst h
+    exact ⟨_, lawEx_seq_dl frameProj_fr (lawEx_clear procs 0 fr)
+      (lawEx_skip procs (fr.setAr 0 []) : LawEx procs (FP.seqs []) _ _ _), by simp⟩
+  · obtain ⟨f', hf', hg⟩ := lawEx_pushes procs xs hx h (fr.setAr 0 [])
+    refine ⟨f', ?_, ?_⟩
+    · exact lawEx_seq_dl frameProj_fr (lawEx_clear procs 0 fr) hf'
+    · rw [hg]
+      have hmap : xs.map (evalE (fr.setAr 0 [])) = xs.map (evalE fr) :=
+        List.map_congr_left fun e' he' => evalE_setAr_cv fr 0 _ e' (hx e' he')
+      simp [hmap]
 
 /-- **Procedure `gcd` (5).** `[a, b] ↦ [gcd(|a|, |b|)]` (Euclid). -/
 theorem lawEx_gcdCall (pp : ParamProgs) (fr : Frame) (x y o : ℕ) :
@@ -576,9 +623,21 @@ theorem stage_setOut (pp : ParamProgs) (f : Frame) (xs : List Expr)
     (hx : ∀ e ∈ xs, (∃ z, e = .const z) ∨ ∃ x, e = .var x) :
     Stage (PR pp) (FP.setOut xs) f (fun _ => True) (fun f => f.getAr 0)
       (Dist.pure (xs.map (evalE f))) := by
-  have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0)
-    (lawEx_setOut_cv (PR pp) f xs hx) trivial
-  simpa using this
+  obtain ⟨f', hf', hg⟩ := lawEx_setOut_cv (PR pp) f xs hx
+  have := Stage.det (procs := PR pp) (J := fun _ => True) (fun f => f.getAr 0) hf' trivial
+  rwa [hg] at this
+
+theorem valid_finK (pp : ParamProgs) {P : Params} (hE : NodeEnv pp P) (n : NC)
+    (hP : n.C.P = P) (fuel : ℕ) :
+    ∀ o, (finK n (Caps.prog pp P.N) fuel o).Valid := by
+  subst hP
+  intro o
+  cases o with
+  | fail => exact Dist.valid_pure _
+  | split g => exact Dist.valid_pure _
+  | ok w =>
+    exact Dist.valid_map _ (n.X.valid_algAcceptG
+      (n.X.valid_algNodeCap _ hE.capsRange.1 hE.capsRange.2 fuel) _ _ _ _ _ _)
 
 /-- **After the loop** (`nodeFinalS`): `nodeAcceptS` on acceptance, `[1, g]` on a split, `[0]`. -/
 theorem stage_final {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
@@ -587,7 +646,45 @@ theorem stage_final {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N)
     (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) :
     Stage (PR pp) (nodeFinalS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
       (finK n (Caps.prog pp P.N) fuel (lsOut (lsView f))) := by
-  sorry
+  subst hP
+  obtain ⟨hl, hT, hEr, hj, hkk, hk0, hg0, hres, hacc, hspl⟩ := hf
+  unfold nodeFinalS
+  refine Stage.ite ?_
+  rcases hres with h0 | h1 | h2 | h3
+  · have hc1 : ¬ evalE f (.eq (.var FP.RN.res) (.const 1)) ≠ 0 := by simp [evalE, h0]
+    have hc3 : ¬ evalE f (.eq (.var FP.RN.res) (.const 3)) ≠ 0 := by simp [evalE, h0]
+    rw [ite_eq_right hc1]
+    refine Stage.ite ?_
+    rw [ite_eq_right hc3]
+    have hlo : lsOut (lsView f) = .fail := by simp [lsOut, lsView, h0]
+    rw [hlo]
+    have := stage_setOut pp f [.const 0] (by simp)
+    simpa [evalE, finK] using this
+  · have hc1 : evalE f (.eq (.var FP.RN.res) (.const 1)) ≠ 0 := by simp [evalE, h1]
+    rw [ite_eq_left hc1]
+    have hlo : lsOut (lsView f) = .ok (f.getSc FP.RN.a, f.getSc FP.RN.b) := by
+      simp [lsOut, lsView, h1]
+    rw [hlo]
+    exact stage_accept pp hE hpp n rfl fuel hn hQ IH _ f (hacc h1)
+  · have hc1 : ¬ evalE f (.eq (.var FP.RN.res) (.const 1)) ≠ 0 := by simp [evalE, h2]
+    have hc3 : ¬ evalE f (.eq (.var FP.RN.res) (.const 3)) ≠ 0 := by simp [evalE, h2]
+    rw [ite_eq_right hc1]
+    refine Stage.ite ?_
+    rw [ite_eq_right hc3]
+    have hlo : lsOut (lsView f) = .fail := by simp [lsOut, lsView, h2]
+    rw [hlo]
+    have := stage_setOut pp f [.const 0] (by simp)
+    simpa [evalE, finK] using this
+  · have hc1 : ¬ evalE f (.eq (.var FP.RN.res) (.const 1)) ≠ 0 := by simp [evalE, h3]
+    have hc3 : evalE f (.eq (.var FP.RN.res) (.const 3)) ≠ 0 := by simp [evalE, h3]
+    rw [ite_eq_right hc1]
+    refine Stage.ite ?_
+    rw [ite_eq_left hc3]
+    have hlo : lsOut (lsView f) = .split (f.getSc FP.RN.g).toNat := by
+      simp [lsOut, lsView, h3]
+    rw [hlo]
+    have := stage_setOut pp f [.const 1, .var FP.RN.g] (by simp)
+    simpa [evalE, finK, Int.toNat_of_nonneg hg0] using this
 
 /-- **Everything after the checks** (`nodeAfterS`): setup, loop, final. -/
 theorem stage_after {P : Params} (hE : NodeEnv pp P)
@@ -600,7 +697,28 @@ theorem stage_after {P : Params} (hE : NodeEnv pp P)
       ((trialLoop ((Caps.prog pp P.N).Tn n.q 2)
         (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)).bind
         (finK n (Caps.prog pp P.N) fuel)) := by
-  sorry
+  obtain ⟨f', hdet, hl', hres, hk⟩ := detRun_setup pp hE n hP hQ f hf hg
+  have hloop := stage_trialLoop pp hE hF hpp n hP hQ hchk f' hl' hres hk
+  have hseq := Stage.seq (K := fun s => finK n (Caps.prog pp P.N) fuel (lsOut s))
+    (fun s => valid_finK pp hE n hP fuel _) hloop
+    (fun f'' hf'' => stage_final pp hE hpp n hP fuel hn hQ IH f'' hf'')
+  have hfull := Stage.seqs_det [nodeLoopS (LIx pp), nodeFinalS (LIx pp)] (by simp)
+    (nodeSetupS (LIx pp)) hdet hseq
+  unfold nodeAfterS
+  refine hfull.congr ?_ ?_
+  · subst hP
+    refine Dist.valid_bind ?_ fun a _ => valid_finK pp hE n rfl fuel a
+    exact valid_trialLoop _ (n.X.valid_nodeTrialCap _ hE.capsRange.1 hE.capsRange.2 _ _ _ _ _)
+  · intro φ
+    have hk' : f'.getSc FP.RN.k = 0 := hk
+    have hlv : lsView f' = (0, none) := by simp [lsView, hres, hk]
+    have := trialLoop_eq_iter (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H)
+      ((Caps.prog pp P.N).Tn n.q 2) ((Caps.prog pp P.N).Tn n.q 2) 0 (by simp)
+    rw [hlv]
+    rw [Dist.expect_bind, Dist.expect_bind]
+    have h2 := this (fun o => (finK n (Caps.prog pp P.N) fuel o).expect φ)
+    rw [Dist.expect_map] at h2
+    exact h2
 
 theorem evalE_btw1 (f : Frame) (x y : ℕ) :
     evalE f (FP.btw (.const 1) (.var x) (.var y)) ≠ 0 ↔ 1 < f.getSc x ∧ f.getSc x < f.getSc y := by
