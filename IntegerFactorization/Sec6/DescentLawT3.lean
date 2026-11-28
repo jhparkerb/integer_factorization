@@ -36,7 +36,66 @@ theorem stage_T3 (pp : ParamProgs) {P : Params} (hE : NodeEnv pp P)
     Stage (PR pp) (FP.pT3 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
       (DescCtx.nt2 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
   subst hP
-  sorry
+  have hc : TCtx pp n w := ⟨hE, hF, hpp, hQ, hw, hg1⟩
+  clear hE hF hpp hQ hw hg1 hchk
+  set cp := Caps.prog pp n.C.P.N with hcp
+  obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
+  have hf : TB n cp k0 w f := ⟨⟨hJ, hk⟩, hres, ha, hb⟩
+  have hr : f.getSc FP.RN.r = n.H.length := hJ.2.2.2.2.2.2.2.2.2.2
+  -- the prefix: `clear facs`, then the input of `aalg`
+  set f0 := f.setAr FP.RN.facs [] with hf0
+  have hp0 : Pres [] [FP.RN.facs] f f0 := Pres.setAr _ _ _
+  have hT0 : TB n cp k0 w f0 := hf.pres hp0 (by simp [keySc, loadScs]) (by simp [arrs])
+  obtain ⟨f1, hrun1, hin1, hpr1⟩ := det_aIn (pp := pp) (n := n) (w := w) 0 f0
+    hT0.1.1.1 hT0.2.2.1 hT0.2.2.2 (by rw [hp0.1 _ (by simp)]; exact hr)
+  have hp1 := hp0.trans hpr1
+  have hT1 : TB n cp k0 w f1 := hf.pres hp1 (by simp [keySc, loadScs]) (by simp [arrs])
+  have hfacs1 : f1.getAr FP.RN.facs = [] := by
+    rw [hpr1.2 _ (by simp), hf0]; simp
+  have hS : FP.pT3 (LIx pp) = FP.seqs ((Stmt.clear FP.RN.facs :: [.clear FP.RN.aIn,
+      .push FP.RN.aIn (FP.C 0), .push FP.RN.aIn (FP.V FP.RN.N), .push FP.RN.aIn (FP.V FP.RN.g0),
+      .push FP.RN.aIn (FP.V FP.RN.g1), .push FP.RN.aIn (FP.V FP.RN.q),
+      .push FP.RN.aIn (FP.V FP.RN.rq), .push FP.RN.aIn (FP.V FP.RN.a),
+      .push FP.RN.aIn (FP.V FP.RN.b), .push FP.RN.aIn (FP.V FP.RN.r),
+      FP.appendA FP.RN.aIn FP.RN.H FP.RN.i]) ++
+      [FP.callB (LIx pp).aalg FP.RN.aIn FP.RN.tmp,
+        FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT4 (LIx pp))]) := rfl
+  rw [hS]
+  refine Stage.seqs_det (procs := PR pp) _ (by simp) _ ⟨f0, DetE.clear _ f, hrun1⟩ ?_
+  show Stage (PR pp) (.seq (FP.callB (LIx pp).aalg FP.RN.aIn FP.RN.tmp)
+    (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT4 (LIx pp)))) f1 _ _ _
+  refine Stage.seq_det (det_aalg0 hc f1 hin1) ?_
+  set D := DescCtx.ancData n.q n.rq n.H with hD
+  set Q0 : Prop := ∀ t : Fin D.r, 1 ≤ D.Δ t w ∧ D.Δ t w ≤ n.C.P.sqrtHalf ∧
+    (D.astar t).1 * n.C.P.Efun n.q ≤ n.C.P.Mwed * D.Δ t w with hQ0
+  classical
+  set f2 := f1.setAr FP.RN.tmp [if Q0 then 1 else 0] with hf2
+  have hp2 : Pres [] [FP.RN.tmp] f1 f2 := Pres.setAr _ _ _
+  have hT2 : TB n cp k0 w f2 := hT1.pres hp2 (by simp [keySc, loadScs]) (by simp [arrs])
+  refine Stage.ite ?_
+  have hev : evalE f2 (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) ≠ 0 ↔ Q0 := by
+    simp [evalE, hf2]
+  by_cases hq0 : Q0
+  · rw [ite_eq_left (hev.2 hq0)]
+    refine stage_T4 hc hT2
+      (by rw [hf2, Frame.getAr_setAr, ite_eq_right (by decide)]; exact hfacs1) ?_
+    intro t
+    exact ⟨(hq0 t).1, (hq0 t).2.1⟩
+  · rw [ite_eq_right (fun h => hq0 (hev.1 h))]
+    have hnt : DescCtx.nt2 n.X cp n.ι (n.C.P.bucket n.q) n.q n.rq n.H w =
+        Dist.pure .skip := by
+      unfold DescCtx.nt2
+      refine ite_eq_left ?_
+      rintro ⟨hR, hA⟩
+      refine hq0 fun t => ⟨(hR t).1, (hR t).2, ?_⟩
+      have hA' := hA
+      unfold Params.Aalg at hA'
+      rw [Finset.mem_filter] at hA'
+      exact (hA'.2.2 t).1
+    rw [hnt]
+    have := Stage.det (procs := PR pp) (J := TJ n cp k0) tview (lawEx_skip (PR pp) f2) hT2.1
+    have ht : tview f2 = .skip := by simp [tview, hT2.2.1]
+    rwa [ht] at this
 
 end T3
 
