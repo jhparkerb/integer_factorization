@@ -276,6 +276,40 @@ noncomputable def Yval (rs : List PRel) (β : Side → ℤ[X]) : ZMod P.N :=
 
 end Step4
 
+/-! ### Lemma 5.2's input (PDF p. 43) -/
+
+/-- `c̃` is the coefficient vector of a `FormField`. -/
+def Matches (C : PolyCtx) (c : C.Vec) (F : FormField) : Prop :=
+  F.d = C.d ∧ (∀ i : Fin (C.d + 1), F.c i = C.coeff c i) ∧ ∀ i, C.d < i → F.c i = 0
+
+/-- Lemma 5.2's hypothesis on a pair (PDF p. 43): "primitive pairs `(a_ν, b_ν) ∈ [1, N]²`". -/
+def PairOK (N : ℕ) (w : ℤ × ℤ) : Prop :=
+  1 ≤ w.1 ∧ w.1 ≤ N ∧ 1 ≤ w.2 ∧ w.2 ≤ N ∧ Int.gcd w.1 w.2 = 1
+
+/-- The pairs `(a_{m,ι,ν}, b_{m,ι,ν})` of side `ι` over the relations `rs`, in order (signs
+dropped): the input of Lemma 5.2 in Step 4, `Γ̃_{x,ι} = f̃′_ι(θ_ι)² ∏_{m ∈ T_x} ∏_ν γ_ι(a, b)`
+(PDF p. 46). -/
+def pairs (rs : List PRel) (ι : Side) : List (ℤ × ℤ) :=
+  (rs.flatMap fun r => sideList r ι).map Prod.fst
+
+/-- `Γ̃ = f̃′(X)² ∏_ν (c_d a_ν − b_ν X)` as a polynomial, for a list of pairs. -/
+noncomputable def Γof {P : Params} (σ : Setup P) (ι : Side) (ab : List (ℤ × ℤ)) : ℤ[X] :=
+  (derivative (σ.C.ftil (σ.X.vec ι))) ^ 2 *
+    ab.foldr (fun x acc => (Polynomial.C (cdS σ ι * x.1) - Polynomial.C x.2 * X) * acc) 1
+
+theorem Γpoly_eq {P : Params} (σ : Setup P) (ι : Side) (rs : List PRel) :
+    Γpoly σ ι rs = Γof σ ι (pairs rs ι) := by
+  simp only [Γpoly, Γof, pairs, List.foldr_map]
+
+/-- Lemma 5.2's hypotheses on side `ι` of a setup (PDF p. 43: "Let `f_ι = f_{c̃⁽ι⁾}` satisfy
+Lemma 4.2(1), with monic minimal polynomial `f̃_ι(X) ∈ ℤ[X]` of `θ_ι` (odd degree `d ≥ 3`)"), in
+the form `lemma_5_2_alg` (Sec5/Lemma52.lean) takes them: a form field of `c̃⁽ι⁾`, `M ≥ 1`, the
+Lemma 4.2(1) coefficient bound `|c_i| ≤ 2M`, and `f̃_ι` irreducible mod 3. -/
+def Setup.SqrtHyp {P : Params} (σ : Setup P) (ι : Side) : Prop :=
+  (∃ F : FormField, F.Hyp ∧ Matches σ.C (σ.X.vec ι) F) ∧ 1 ≤ P.M ∧
+    (∀ i, |σ.C.coeff (σ.X.vec ι) i| ≤ 2 * (P.M : ℤ)) ∧
+    Irreducible ((σ.C.ftil (σ.X.vec ι)).map (Int.castRingHom (ZMod 3)))
+
 /-! ### The Step 4 finisher as a parameter (2026-11-27) -/
 
 /-- A **finisher** for Step 4: the two choices the paper leaves unspecified — a right null-space
@@ -288,15 +322,19 @@ structure Finisher (P : Params) where
   /-- The null-space chooser: three right-null-space vectors of the `R × D_row` parity matrix. -/
   kernel : (σ : Setup P) → {R : ℕ} → (Fin R → Fin (Drow σ) → ZMod 2) →
     Option (Fin 3 → Fin R → ZMod 2)
-  /-- The square-root chooser: `β ∈ ℤ[X]` with `f̃ ∣ β² − Γ` (Lemma 5.2). -/
-  sqrt : (σ : Setup P) → Side → ℤ[X] → Option ℤ[X]
+  /-- The square-root chooser (Lemma 5.2), given the pairs of `Γ̃` (PDF p. 43): `β ∈ ℤ[X]` with
+  `f̃ ∣ β² − Γ̃`. -/
+  sqrt : (σ : Setup P) → Side → List (ℤ × ℤ) → Option ℤ[X]
 
 /-- **Admissibility of a finisher** (2026-11-27): its null-space triple is linearly independent and
 annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
 a value whenever an admissible one exists. These are exactly the leaf specifications
-`kernel3_spec` / `lemma_5_2_alg` (Sec6/LeafSpecs.lean, Sec5/Algorithms.lean): "some admissible
-value". The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
-Sec6/Step3.lean).
+`kernel3_spec` / `lemma_5_2_alg` (Sec6/LeafSpecs.lean, Sec5/Lemma52.lean): "some admissible
+value". The square-root clauses are required only where Lemma 5.2's hypotheses hold
+(`Setup.SqrtHyp`, `PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups,
+PDF p. 48). The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
+Sec6/Step3.lean); so does the paper's finisher (Gaussian elimination and Lemma 5.2,
+`paperFinisher_admissible`, Sec6/Finisher.lean).
 
 Generalised (2026-11-27, finisher parameter) — matches the paper's unspecified choices;
 can be undone. -/
@@ -309,19 +347,23 @@ structure Admissible {P : Params} (fin : Finisher P) : Prop where
   kernel_complete : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2),
     (∃ xs : Fin 3 → Fin R → ZMod 2, LinearIndependent (ZMod 2) xs ∧
       ∀ s, ∑ r, xs s r • V r = 0) → (fin.kernel σ V).isSome
-  /-- The chosen polynomial is a square root of `Γ` modulo `f̃`. -/
-  sqrt_sound : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]) {β : ℤ[X]}, fin.sqrt σ ι Γ = some β →
-      σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γ
-  /-- Whenever a reduced square root exists, the chooser returns one. -/
-  sqrt_complete : ∀ (σ : Setup P) (ι : Side) (Γ : ℤ[X]),
-    (∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γ) →
-      (fin.sqrt σ ι Γ).isSome
+  /-- Under Lemma 5.2's hypotheses (setup and pairs, PDF p. 43), the chosen polynomial is a
+  square root of `Γ̃` modulo `f̃`. -/
+  sqrt_sound : ∀ (σ : Setup P) (ι : Side), σ.SqrtHyp ι → ∀ (ab : List (ℤ × ℤ)),
+    (∀ w ∈ ab, PairOK P.N w) → ∀ {β : ℤ[X]}, fin.sqrt σ ι ab = some β →
+      σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γof σ ι ab
+  /-- Under Lemma 5.2's hypotheses, whenever a reduced square root exists, the chooser returns
+  one. -/
+  sqrt_complete : ∀ (σ : Setup P) (ι : Side), σ.SqrtHyp ι → ∀ (ab : List (ℤ × ℤ)),
+    (∀ w ∈ ab, PairOK P.N w) →
+    (∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γof σ ι ab) →
+      (fin.sqrt σ ι ab).isSome
 
 /-- The fixed-choice finisher of the earlier model (`kernel3`, `sqrtPoly`); a canonical admissible
 witness (`canonicalFinisher_admissible`, Sec6/Step3.lean). -/
 noncomputable def canonicalFinisher (P : Params) : Finisher P where
   kernel σ {_R} V := kernel3 σ V
-  sqrt σ ι Γ := sqrtPoly σ ι Γ
+  sqrt σ ι ab := sqrtPoly σ ι (Γof σ ι ab)
 
 section Step4b
 
@@ -340,7 +382,7 @@ noncomputable def finish (L : List (ZMod P.N × PRel)) : Option (Finset ℕ × Z
       let x : Fin R → ZMod 2 := fun r => ∑ s, lam s * xs s r
       let T : Finset ℕ := (univ.filter fun r : Fin R => x r = 1).map Fin.valEmbedding
       let rs := (List.finRange R).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
-      match fin.sqrt σ .one (Γpoly σ .one rs), fin.sqrt σ .two (Γpoly σ .two rs) with
+      match fin.sqrt σ .one (pairs rs .one), fin.sqrt σ .two (pairs rs .two) with
       | some β₁, some β₂ => some (T, Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂)
       | _, _ => none
     match cands.head? with
@@ -404,10 +446,6 @@ noncomputable def outerPhase (P : Params) [NeZero P.N] (palg : (C : PolyCtx) →
   setup_valid := valid_setupLaw P hpalg
   blind σ := Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)
   M σ := Mcap σ
-
-/-- `c̃` is the coefficient vector of a `FormField`. -/
-def Matches (C : PolyCtx) (c : C.Vec) (F : FormField) : Prop :=
-  F.d = C.d ∧ (∀ i : Fin (C.d + 1), F.c i = C.coeff c i) ∧ ∀ i, C.d < i → F.c i = 0
 
 /-- The certification event of Lemma 5.1(3) for the characters of a setup:
 `dim_{𝔽₂}(E₁ × E₂) ≤ 2`, i.e. `|E₁| |E₂| ≤ 4`. -/

@@ -148,9 +148,36 @@ noncomputable def lv (s : Side) (p : ℕ) (t : ℤ) (w : ℤ × ℤ) : ℕ :=
         ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹
   then (X.fs s w).natAbs.factorization p else 0
 
+/-- A primitive pair of a special-q box `B_q` (`B < q ≤ Q₀`) lies in `[1, N]²`: `a ≤ E_q ≤ q ≤ N`
+(Lemma 2.8(3)), `a ≥ ¾E_q > 0`, `b ≥ ⅛E_q > 0`. -/
+theorem inN_of_Bq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
+    (hqQ : q ≤ P.Q0) {w : ℤ × ℤ} (hw : w ∈ P.Bq q) (hc : Int.gcd w.1 w.2 = 1) :
+    1 ≤ w.1 ∧ w.1 ≤ P.N ∧ 1 ≤ w.2 ∧ w.2 ≤ P.N := by
+  obtain ⟨h1, h2, h3, h4⟩ := Params.Bq_bounds hw
+  obtain ⟨n1, n2⟩ := Params.Bq_nonneg hw
+  have hlam := hL.lam
+  have hL13 : 1 ≤ L13 P.N 6.9 := Real.one_le_exp (mul_nonneg (by norm_num)
+    (by linarith only [hlam]))
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
+  have hE1 : (P.Efun q : ℝ) ≤ q := (Params.E_le hP hL hBq hqQ).trans (div_le_self hq0.le hL13)
+  have hEq : P.Efun q ≤ q := by exact_mod_cast hE1
+  have hqN : q ≤ P.N := hqQ.trans Params.Q0_le_N
+  have hEN : (P.Efun q : ℤ) ≤ P.N := by exact_mod_cast hEq.trans hqN
+  have hE0 : 0 < P.Efun q := by
+    by_contra h0
+    have hE : P.Efun q = 0 := Nat.eq_zero_of_not_pos h0
+    rw [hE] at h1 h2 h3 h4
+    have e1 : w.1 = 0 := by omega
+    have e2 : w.2 = 0 := by omega
+    rw [e1, e2] at hc
+    simp at hc
+  refine ⟨by omega, by omega, by omega, by omega⟩
+
 /-- What the entries of a visited pair satisfy. -/
 structure EntryOK (w : ℤ × ℤ) : Prop where
   cop : Int.gcd w.1 w.2 = 1
+  /-- `(a, b) ∈ [1, N]²` (Lemma 5.2's input, PDF p. 43; from `a ∈ B_q`, `E_q ≤ q ≤ N`). -/
+  inN : 1 ≤ w.1 ∧ w.1 ≤ X.C.P.N ∧ 1 ≤ w.2 ∧ w.2 ≤ X.C.P.N
   pos : ∀ s, 0 < X.fs s w
   smooth : ∀ s, ∀ p ∈ (X.fs s w).natAbs.primeFactors, p ≤ X.C.P.Q0
 
@@ -557,7 +584,7 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
       rw [hCι]; exact (Int.mul_ediv_cancel' hw.dvd).symm
     -- entries
     have hEntry : X.EntryOK w := by
-      refine ⟨hw.cop, fun s => ?_, fun s => ?_⟩
+      refine ⟨hw.cop, inN_of_Bq hP hL hqB hqQ hwBq hw.cop, fun s => ?_, fun s => ?_⟩
       · by_cases hs : s = ι
         · rw [hs, hfsι]; exact mul_pos (by exact_mod_cast hq.pos) (hCpos ι)
         · rw [Side.eq_other_of_ne hs]; exact hpos2
@@ -640,6 +667,8 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
 /-- Entries of the root pair: only side `1` is recorded. -/
 structure EntryOK1 (w : ℤ × ℤ) : Prop where
   cop : Int.gcd w.1 w.2 = 1
+  /-- `(a₀, b₀) ∈ [1, N]²` (Lemma 5.2's input, PDF p. 43). -/
+  inN : 1 ≤ w.1 ∧ w.1 ≤ X.C.P.N ∧ 1 ≤ w.2 ∧ w.2 ≤ X.C.P.N
   pos : 0 < X.fs .one w
   smooth : ∀ p ∈ (X.fs .one w).natAbs.primeFactors, p ≤ X.C.P.Q0
 
@@ -738,7 +767,8 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyY
   have hY2Q : X.C.P.Y 2 ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL 2
   have hEntry : X.EntryOK1 x.1 :=
-    ⟨hx.cop, hpos, fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyQ⟩
+    ⟨hx.cop, inN_of_Bq hP hL (Params.top_range hP hL (by omega) hq₀'.2).1 hq₀'.2 hwBq hx.cop,
+      hpos, fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyQ⟩
   have hIH : ∀ p ∈ childPrimes (X.fs .one x.1) X.C.P.B (X.C.P.Y 2) (X.cds .one),
       (X.childGate p x.1 (X.algNode X.C.P.J .one p (childRes p x.1)
         [(x.1, X.fs .one x.1, X.fs .two x.1)] 1)).All
