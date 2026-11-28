@@ -504,6 +504,65 @@ theorem det_formEval (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (w : ℤ × �
       (Pres.setAr FP.RN.tmp _ g5)).trans (Pres.setSc FP.RN.fi (X.fs s w) g6))
     exact this.mono (by simp) (by simp)
 
+theorem det_pushPairs {procs : List Stmt} (sreg : ℕ) (f : Frame) (sv : ℤ) (ps : List ℤ)
+    (K0 : List ℤ) (hs : f.getSc sreg = sv) (hkt : f.getAr FP.RN.kt = ps)
+    (hK : f.getAr FP.RN.kids = K0) (hsreg : sreg ≠ FP.RN.t) :
+    ∃ f', DetE procs (forS FP.RN.t (FP.C 0) (.len FP.RN.kt)
+        (.seq (.push FP.RN.kids (FP.V sreg)) (.push FP.RN.kids (FP.ix FP.RN.kt (FP.V FP.RN.t)))))
+        f f' ∧
+      f'.getAr FP.RN.kids = K0 ++ ps.flatMap (fun p => [sv, p]) ∧
+      Pres [FP.RN.t] [FP.RN.kids] f f' := by
+  let I : ℕ → Frame → Prop := fun n f' =>
+    (∀ x, x ≠ FP.RN.t → f'.getSc x = f.getSc x) ∧
+    (∀ a, a ≠ FP.RN.kids → f'.getAr a = f.getAr a) ∧
+    f'.getAr FP.RN.kids = K0 ++ (ps.take n).flatMap (fun p => [sv, p]) ∧ f'.getSc FP.RN.t = n
+  obtain ⟨f', hd, hI⟩ := DetE.for_ (procs := procs) (v := FP.RN.t) (lo := FP.C 0)
+    (hi := .len FP.RN.kt)
+    (body := .seq (.push FP.RN.kids (FP.V sreg)) (.push FP.RN.kids (FP.ix FP.RN.kt (FP.V FP.RN.t))))
+    I 0 ps.length (Nat.zero_le _) f (by simp [FP.C, evalE])
+    ⟨fun x hx => by simp [Frame.getSc_setSc, hx], fun a _ => by simp, by simp [hK], by simp⟩
+    (fun n f' hI => ⟨hI.2.2.2, by
+      simp [evalE, hI.2.1 FP.RN.kt (by decide), hkt]⟩)
+    (by
+      intro n f' _ hnH hI
+      obtain ⟨h1, h2, h3, h4⟩ := hI
+      have hkt' : f'.getAr FP.RN.kt = ps := by rw [h2 _ (by decide), hkt]
+      have hsv : f'.getSc sreg = sv := by rw [h1 _ hsreg, hs]
+      set u := f'.setAr FP.RN.kids (f'.getAr FP.RN.kids ++ [evalE f' (FP.V sreg)]) with hu
+      have hu1 : u.getSc FP.RN.t = n := by simp [hu, h4]
+      have hu2 : u.getAr FP.RN.kt = ps := by
+        simp (config := {decide := true}) [hu, hkt']
+      have hu3 : u.getAr FP.RN.kids = f'.getAr FP.RN.kids ++ [sv] := by
+        simp [hu, evalE, FP.V, hsv]
+      have e2 : evalE u (FP.ix FP.RN.kt (FP.V FP.RN.t)) = ps.getD n 0 := by
+        simp [evalE, FP.ix, FP.V, hu1, hu2]
+      have hget : ps.getD n 0 = ps[n] := by simp [List.getD_eq_getElem?_getD, hnH]
+      refine ⟨_, (DetE.push FP.RN.kids _ f').seq (DetE.push FP.RN.kids _ u), ?_, ?_, ?_⟩
+      · simpa [hu, Frame.getSc_setAr] using h4
+      · simp (config := {decide := true}) [evalE, hkt', hkt, hu, Frame.getAr_setAr]
+      · refine ⟨fun x hx => by simp [Frame.getSc_setSc, Frame.getSc_setAr, hu, hx, h1 x hx],
+          fun a ha => by simp [Frame.getAr_setSc, Frame.getAr_setAr, ha, h2 a ha, hu], ?_, by simp⟩
+        simp only [Frame.getAr_setSc, Frame.getAr_setAr, ite_true]
+        have htake : ps.take (n + 1) = ps.take n ++ [ps[n]] := by
+          rw [List.take_add_one, List.getElem?_eq_getElem hnH]; rfl
+        rw [e2, hu3, h3, hget, htake]
+        simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_assoc,
+          List.cons_append, List.nil_append, List.append_nil])
+  obtain ⟨h1, h2, h3, h4⟩ := hI
+  refine ⟨f', hd, ?_, ⟨fun x hx => h1 x (by simpa using hx), fun a ha => h2 a (by simpa using ha)⟩⟩
+  rw [h3, List.take_of_length_le le_rfl]
+
+theorem Side.other_ne (ι : Side) : ι.other ≠ ι := by cases ι <;> simp [Side.other]
+
+theorem kidsOf_flat (X : DescCtx) (ι : Side) (q j : ℕ) (w : ℤ × ℤ) :
+    (X.kidsOf ι q j w).flatMap (fun k => [encodeSide k.1, (k.2 : ℤ)]) =
+      ((DescCtx.childPrimes (X.fs ι w / q) X.C.P.B (X.C.P.ycap j) (X.cds ι)).map
+        (fun p : ℕ => (p : ℤ))).flatMap (fun p => [encodeSide ι, p]) ++
+      ((DescCtx.childPrimes (X.fs ι.other w) X.C.P.B (X.C.P.ycap j) (X.cds ι.other)).map
+        (fun p : ℕ => (p : ℤ))).flatMap (fun p => [encodeSide ι.other, p]) := by
+  simp [DescCtx.kidsOf, DescCtx.Cside, Side.other_ne ι, List.flatMap_append, List.flatMap_map,
+    Function.comp_def]
+
 /-! ### Skeleton: the sub-lemmas -/
 
 section Skeleton
@@ -654,7 +713,86 @@ theorem det_kids (X : DescCtx) (q₀ : ℕ) (ι : Side) (q rq : ℕ) (H : List H
       f₁.getAr FP.RN.kids = (X.kidsOf ι q (X.C.P.bucket q) w).flatMap
         (fun k => [encodeSide k.1, (k.2 : ℤ)]) ∧
       f₁.getSc FP.RN.tag = 0 ∧ f₁.getAr FP.RN.rels = [] ∧ f₁.getSc FP.RN.fuel2 = fuel := by
-  sorry
+  obtain ⟨⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18,
+    l19, l20, l21, l22, l23⟩, ha, hb, hj, hkk, h1, h2, hfc, hfc2⟩ := hf
+  have hsc : ∀ x, x ≠ FP.RN.i → x ≠ FP.RN.fi → x ≠ FP.RN.ycp → x ≠ FP.RN.cdS →
+      x ≠ FP.RN.cdO → f.getSc x = f₀.getSc x :=
+    fun x h1 h2 h3 h4 h5 => hPres.1 x (by simp [h1, h2, h3, h4, h5])
+  have har : ∀ a, a ≠ FP.RN.fin → a ≠ FP.RN.tmp → a ≠ FP.RN.H2 → a ≠ FP.RN.kids →
+      f.getAr a = f₀.getAr a :=
+    fun a h1 h2 h3 h4 => hPres.2 a (by simp [h1, h2, h3, h4])
+  have fB : f.getSc FP.RN.B = X.C.P.B := by
+    rw [hsc _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact l13
+  have fside : f.getSc FP.RN.side = encodeSide ι := by
+    rw [hsc _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact l1
+  have fother : f.getSc FP.RN.other = encodeSide ι.other := by
+    rw [hsc _ (by decide) (by decide) (by decide) (by decide) (by decide), encodeSide_other]
+    exact l20
+  have ffuel : f.getSc FP.RN.fuel = ((fuel + 1 : ℕ) : ℤ) := by
+    rw [hsc _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact l5
+  have ffc : f.getAr FP.RN.facC = FP.facWord (X.fs ι w / q).toNat := by
+    rw [har _ (by decide) (by decide) (by decide) (by decide)]; exact hfc
+  have ffc2 : f.getAr FP.RN.facC2 = FP.facWord (X.fs ι.other w).toNat := by
+    rw [har _ (by decide) (by decide) (by decide) (by decide)]; exact hfc2
+  -- the two lists of primes
+  set M1 : List ℤ := ((DescCtx.childPrimes (X.fs ι w / q) X.C.P.B
+    (X.C.P.ycap (X.C.P.bucket q)) (X.cds ι)).map fun p : ℕ => (p : ℤ)) with hM1
+  set M2 : List ℤ := ((DescCtx.childPrimes (X.fs ι.other w) X.C.P.B
+    (X.C.P.ycap (X.C.P.bucket q)) (X.cds ι.other)).map fun p : ℕ => (p : ℤ)) with hM2
+  have c1 : LawEx (PR pp) (.call FP.Idx.childPrimes [FP.RN.B, FP.RN.ycp, FP.RN.cdS]
+      [FP.RN.nil, FP.RN.facC] [] [FP.RN.kt]) f (fun o' => o'.fr)
+      (Dist.pure (f.setAr FP.RN.kt M1)) := by
+    have := childPrimesCall_law' (procs := PR pp) hcp f FP.RN.B FP.RN.ycp FP.RN.cdS FP.RN.facC
+      FP.RN.kt (X.fs ι w / q).toNat (by omega) ffc
+    rw [fB, hycp, hcdS, Int.toNat_of_nonneg (by omega : 0 ≤ X.fs ι w / q)] at this
+    simpa [hM1] using this
+  set g1 := f.setAr FP.RN.kt M1 with hg1
+  have g1side : g1.getSc FP.RN.side = encodeSide ι := by simp [hg1, fside]
+  obtain ⟨g2, c2, k2, p2⟩ := det_pushPairs (procs := PR pp) FP.RN.side g1 (encodeSide ι) M1 []
+    g1side (by simp [hg1]) (by simp (config := {decide := true}) [hg1, hk]) (by decide)
+  have c3 : LawEx (PR pp) (.call FP.Idx.childPrimes [FP.RN.B, FP.RN.ycp, FP.RN.cdO]
+      [FP.RN.nil, FP.RN.facC2] [] [FP.RN.kt]) g2 (fun o' => o'.fr)
+      (Dist.pure (g2.setAr FP.RN.kt M2)) := by
+    have hB2 : g2.getSc FP.RN.B = X.C.P.B := by rw [p2.1 _ (by decide)]; simp [hg1, fB]
+    have hy2 : g2.getSc FP.RN.ycp = (X.C.P.ycap (X.C.P.bucket q) : ℤ) := by
+      rw [p2.1 _ (by decide)]; simp [hg1, hycp]
+    have hc2 : g2.getSc FP.RN.cdO = X.cds ι.other := by
+      rw [p2.1 _ (by decide)]; simp [hg1, hcdO]
+    have hf2 : g2.getAr FP.RN.facC2 = FP.facWord (X.fs ι.other w).toNat := by
+      rw [p2.2 _ (by decide)]; simp [hg1, ffc2]
+    have := childPrimesCall_law' (procs := PR pp) hcp g2 FP.RN.B FP.RN.ycp FP.RN.cdO FP.RN.facC2
+      FP.RN.kt (X.fs ι.other w).toNat (by omega) hf2
+    rw [hB2, hy2, hc2, Int.toNat_of_nonneg (by omega : 0 ≤ X.fs ι.other w)] at this
+    simpa [hM2] using this
+  set g3 := g2.setAr FP.RN.kt M2 with hg3
+  have g3other : g3.getSc FP.RN.other = encodeSide ι.other := by
+    simp [hg3]; rw [p2.1 _ (by decide)]; simp [hg1, fother]
+  obtain ⟨g4, c4, k4, p4⟩ := det_pushPairs (procs := PR pp) FP.RN.other g3 (encodeSide ι.other)
+    M2 (M1.flatMap fun p => [encodeSide ι, p]) g3other (by simp [hg3])
+    (by simp (config := {decide := true}) [hg3, k2]) (by decide)
+  have c5 := DetE.clear (procs := PR pp) FP.RN.rels g4
+  have c6 := DetE.assign (procs := PR pp) FP.RN.tag (FP.C 0) (g4.setAr FP.RN.rels [])
+  set g5 := g4.setAr FP.RN.rels [] with hg5
+  set g6 := g5.setSc FP.RN.tag (evalE g5 (FP.C 0)) with hg6
+  have c7 := DetE.assign (procs := PR pp) FP.RN.fuel2 (.sub (FP.V FP.RN.fuel) (FP.C 1)) g6
+  have g3fuel : g3.getSc FP.RN.fuel = ((fuel + 1 : ℕ) : ℤ) := by
+    rw [hg3, Frame.getSc_setAr, p2.1 FP.RN.fuel (by decide), hg1, Frame.getSc_setAr, ffuel]
+  have g4fuel : g4.getSc FP.RN.fuel = ((fuel + 1 : ℕ) : ℤ) := by
+    rw [p4.1 FP.RN.fuel (by decide), g3fuel]
+  have g6fuel : g6.getSc FP.RN.fuel = ((fuel + 1 : ℕ) : ℤ) := by
+    rw [hg6, Frame.getSc_setSc, if_neg (by decide), hg5, Frame.getSc_setAr, g4fuel]
+  have hfu : evalE g6 (.sub (FP.V FP.RN.fuel) (FP.C 1)) = fuel := by
+    simp [evalE, FP.V, FP.C, g6fuel]
+  rw [hfu] at c7
+  refine ⟨_, ⟨g1, c1, g2, c2, g3, c3, g4, c4, g5, c5, g6, c6, _, c7, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
+  · have := ((((((Pres.setAr FP.RN.kt M1 f).trans p2).trans (Pres.setAr FP.RN.kt M2 g2)).trans
+      p4).trans (Pres.setAr FP.RN.rels [] g4)).trans (Pres.setSc FP.RN.tag _ g5)).trans
+      (Pres.setSc FP.RN.fuel2 (fuel : ℤ) g6)
+    exact this.mono (by simp) (by simp)
+  · simp (config := {decide := true}) [hg6, hg5, k4, kidsOf_flat X ι q (X.C.P.bucket q) w, hM1, hM2]
+  · simp (config := {decide := true}) [hg6, evalE, FP.C]
+  · simp (config := {decide := true}) [hg6, hg5]
+  · simp
 
 /-- **One iteration of the children loop** (`acceptBody; t := t + 1`) at the child `kl[t₀]`. -/
 theorem stage_iter (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
