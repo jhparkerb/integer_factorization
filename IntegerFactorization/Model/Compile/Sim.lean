@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.Layout
+import IntegerFactorization.Model.Compile.SimExec
 
 /-!
 # The compiler `Prog → SM` and its simulation theorem (skeleton)
@@ -19,99 +19,9 @@ open SM
 namespace Compile
 
 variable (A : KTM)
-
-/-! ### The chosen subroutines -/
-
-noncomputable def evalCode (e : Expr) : Code A := (exists_evalCode A e).choose
-noncomputable def storeScCode (x : ℕ) : Code A := (exists_storeScCode A x).choose
-noncomputable def setArrCode (arr : ℕ) : Code A := (exists_setArrCode A arr).choose
-noncomputable def pushArrCode (arr : ℕ) : Code A := (exists_pushArrCode A arr).choose
-noncomputable def popArrCode (arr : ℕ) : Code A := (exists_popArrCode A arr).choose
-noncomputable def clearArrCode (arr : ℕ) : Code A := (exists_clearArrCode A arr).choose
-noncomputable def flagCode : Code A := (exists_flagCode A).choose
-noncomputable def coinCode (x : ℕ) : Code A := (exists_coinCode A x).choose
-noncomputable def callPreCode (args arrArgs : List ℕ) : Code A :=
-  (exists_callPreCode A args arrArgs).choose
-noncomputable def callPostCode (rets arrRets : List ℕ) : Code A :=
-  (exists_callPostCode A rets arrRets).choose
-noncomputable def initCode : Code A := (exists_initCode A).choose
-noncomputable def outCode : Code A := (exists_outCode A).choose
-
 variable {A}
 
-noncomputable def primeCode (hA : AKSMachineSpec A) : Code A := (exists_primeCode A hA).choose
-
-/-- Evaluate a condition into `flag 0`. -/
-noncomputable def condCode (c : Expr) : Code A := .seq (evalCode A c) (flagCode A)
-
-/-- A call of procedure `i` of a table of `n` procedures (a missing procedure is `skip`). -/
-def callCode (n i : ℕ) : Code A := if i < n then .call i else .op id
-
-/-- **The compiler.** `n` is the number of procedures of the program. -/
-noncomputable def compS (hA : AKSMachineSpec A) (n : ℕ) : Stmt → Code A
-  | .skip => .op id
-  | .assign x e => .seq (evalCode A e) (storeScCode A x)
-  | .set arr i e => .seq (evalCode A i) (.seq (evalCode A e) (setArrCode A arr))
-  | .push arr e => .seq (evalCode A e) (pushArrCode A arr)
-  | .pop arr => popArrCode A arr
-  | .clear arr => clearArrCode A arr
-  | .coin x => coinCode A x
-  | .seq s t => .seq (compS hA n s) (compS hA n t)
-  | .ite c s t => .seq (condCode c) (.ite (fun r => r.flag 0) (compS hA n s) (compS hA n t))
-  | .while c s =>
-      .seq (condCode c) (.while (fun r => r.flag 0) (.seq (compS hA n s) (condCode c)))
-  | .call p args arrArgs rets arrRets =>
-      .seq (callPreCode A args arrArgs) (.seq (callCode n p) (callPostCode A rets arrRets))
-  | .primeTest x e => .seq (evalCode A e) (.seq (primeCode hA) (storeScCode A x))
-
-/-- The procedure table of the compiled program: the compiled procedures of `p`, then the entry
-procedure (index `p.procs.length`). -/
-noncomputable def smProcs (hA : AKSMachineSpec A) (p : Prog) : List (Code A) :=
-  p.procs.map (compS hA p.procs.length) ++
-    [.seq (initCode A) (.seq (callCode p.procs.length p.main) (outCode A))]
-
-/-- The compiled `SM` program. -/
-noncomputable def smProgram (hA : AKSMachineSpec A) (p : Prog) : SM.Program where
-  K := Stk A
-  Γ := Sym A
-  σ := Reg A
-  procs := smProcs hA p
-  main := p.procs.length
-  kin := .inp
-  inEnc := bitSym A
-  kout := .out
-  outDec := fun x => match x with
-    | .o y => y
-    | _ => .sep
-
 /-! ### Simulation -/
-
-/-- Statements simulated without recursion into `exec`. -/
-def Atomic : Stmt → Prop
-  | .seq _ _ | .ite _ _ _ | .while _ _ | .call _ _ _ _ _ => False
-  | _ => True
-
-/-- **Per-constructor lemma (atomic statements).** For each of `skip`, `assign`, `set`, `push`,
-`pop`, `clear`, `coin`, `primeTest`: the compiled code takes a representation of `fr` to a
-representation of the frame `exec` produces, reads the same coins, in time `≤ C · o.time - 1`
-and space `≤ |ctx| + C · o.space`. One case per constructor, each a composition of the `exists_…`
-specifications of `Layout.lean` with `bitlen_evalE_le_costE`. -/
-theorem sim_atomic (hA : AKSMachineSpec A) (n : ℕ) (s : Stmt) (hs : Atomic s) : ∃ C : ℕ,
-    ∀ (procs : List Stmt) (procs' : List (Code A)) (ω : ℕ → Bool) (fuel : ℕ) (fr : Frame)
-      (pos : ℕ) (o : Outcome), exec procs ω fuel s fr pos = some o →
-      ∀ (ctx : List (Sym A)) (c : MCfg A), Rep A ctx fr c →
-        ∃ c' t sp, Run procs' ω (compS hA n s) c pos c' o.pos t sp ∧ Rep A ctx o.fr c' ∧
-          t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space := by
-  sorry
-
-/-- **Per-constructor lemma (conditions of `ite` and `while`).** -/
-theorem sim_cond (c : Expr) : ∃ C : ℕ,
-    ∀ (procs' : List (Code A)) (ω : ℕ → Bool) (pos : ℕ) (ctx : List (Sym A)) (fr : Frame)
-      (m : MCfg A), Rep A ctx fr m →
-      ∃ m' t sp, Run procs' ω (condCode c) m pos m' pos t sp ∧ Rep A ctx fr m' ∧
-        m'.reg.flag 0 = decide (evalE fr c ≠ 0) ∧
-        t + 1 ≤ C * (fr.size + 1 + costE fr c) ∧ sp ≤ ctx.length + C * fr.size := by
-  sorry
 
 /-- **Simulation theorem.** For every statement `s` of the program, every finished run of `s`
 under `exec` is matched by a run of the compiled code: same coins, the frame invariant is
@@ -123,14 +33,32 @@ Proof: the constant is the maximum over the finite list `p.stmts` of the constan
 `Prog.exists_size_le_space`. Then induction on the fuel, following the equations of `exec`
 (as in `exec_mono`): `seq`, `ite`, `while` compose by the rules of `Run`; for `call`, the callee
 runs with context `(encFrame fr).reverse ++ ctx`, whose length `fr.size + 1 + |ctx|` is what
-`exec` accounts for by `fr.size + o.space`. -/
+`exec` accounts for by `fr.size + o.space`.
+
+Generalised (2026-11-27, hypothesis added): `ctx = [] ∨ ctx.head? = some Sym.endF` (the
+hypothesis of `exists_callPostCode`; it holds for the callee context
+`(encFrame fr).reverse ++ ctx`, and `sim_run` starts with `ctx = []`). The original statement
+could not be proved from the (corrected) `exists_callPostCode`; can be undone only with it. -/
 theorem sim_exec (hA : AKSMachineSpec A) (p : Prog) : ∃ C : ℕ, 0 < C ∧
     ∀ (ω : ℕ → Bool) (fuel : ℕ) (s : Stmt) (fr : Frame) (pos : ℕ) (o : Outcome),
       s ∈ p.stmts → exec p.procs ω fuel s fr pos = some o →
-      ∀ (ctx : List (Sym A)) (c : MCfg A), Rep A ctx fr c →
+      ∀ (ctx : List (Sym A)) (c : MCfg A), (ctx = [] ∨ ctx.head? = some Sym.endF) →
+        Rep A ctx fr c →
         ∃ c' t sp, Run (smProcs hA p) ω (compS hA p.procs.length s) c pos c' o.pos t sp ∧
           Rep A ctx o.fr c' ∧ t + 1 ≤ C * o.time ∧ sp ≤ ctx.length + C * o.space := by
-  sorry
+  obtain ⟨C₀, hC₀⟩ := exists_stmtsOK hA p
+  exact ⟨2 * C₀ + 5, by omega, fun ω fuel s fr pos o hs h ctx c hctx hc =>
+    (sim_exec_aux hA p C₀ _ hC₀ le_rfl ω fuel s fr pos o hs h ctx c hctx hc).1⟩
+
+theorem Prog.run_exec (p : Prog) (input : List ℤ) (ω : ℕ → Bool) (r : Result)
+    (h : p.run input ω = some r) :
+    ∃ (fuel : ℕ) (o : Outcome), exec p.procs ω fuel (p.procs.getD p.main .skip) ⟨input, []⟩ 0 =
+      some o ∧ r = ⟨o.fr.getAr 0, o.time, o.space⟩ := by
+  unfold Prog.run at h
+  split_ifs at h with hH
+  · unfold Prog.runFuel at h
+    obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.1 h
+    exact ⟨_, o, ho, rfl⟩
 
 /-- **The compiled program simulates `Prog.run`** (before the passage to the machine): on input
 `N` and any coin sequence on which `p` halts, the entry procedure halts with `encodeOut` of the
@@ -143,7 +71,64 @@ theorem sim_run (hA : AKSMachineSpec A) (p : Prog) : ∃ C : ℕ, 0 < C ∧
           ((smProgram hA p).initCfg N) 0 c' pos' T S ∧
         c'.stk .out = (encodeOut r.out).map Sym.o ∧
         T + 1 ≤ C * (r.time + Nat.size N + 1) ∧ S ≤ C * (r.space + Nat.size N + 1) := by
-  sorry
+  obtain ⟨Cs, hCs, hsim⟩ := sim_exec hA p
+  obtain ⟨Ci, hi⟩ := (exists_initCode A).choose_spec
+  obtain ⟨Co, ho⟩ := (exists_outCode A).choose_spec
+  refine ⟨(Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1), by omega, ?_⟩
+  intro N ω r hr
+  obtain ⟨fuel, o, hexec, rfl⟩ := Prog.run_exec p _ ω r hr
+  have hb := getD_mem_stmts p p.main
+  set fr₀ : Frame := ⟨[(N : ℤ)], []⟩ with hfr₀
+  have hsz₀ : fr₀.size = Nat.size N + 2 := by
+    simp [hfr₀, Frame.size, Frame.listSize, bitlen]
+  -- the initial phase
+  obtain ⟨c₁, t₁, s₁, hr₁, hq₁, ht₁, hs₁⟩ :=
+    hi N ((smProgram hA p).initCfg N) rfl (smProcs hA p) ω 0
+  -- the body of `main`
+  obtain ⟨c₂, t₂, s₂, hr₂, hq₂, ht₂, hs₂⟩ :=
+    hsim ω fuel _ fr₀ 0 o hb hexec [] c₁ (Or.inl rfl) hq₁
+  obtain ⟨t₃, s₃, hr₃, ht₃, hs₃⟩ := callCode_run hA p p.main hr₂
+  -- the output phase
+  obtain ⟨c₄, t₄, s₄, hr₄, hq₄, ht₄, hs₄⟩ := ho o.fr c₂ hq₂ (smProcs hA p) ω o.pos
+  refine ⟨c₄, o.pos, t₁ + (t₃ + t₄ + 1) + 1, max s₁ (max s₃ s₄), ?_, ?_, ?_, ?_⟩
+  · show Run (smProcs hA p) ω ((smProcs hA p).getD p.procs.length (.op id)) _ _ _ _ _ _
+    rw [smProcs_main]
+    exact Run.seq hr₁ (Run.seq hr₃ hr₄)
+  · simpa using hq₄
+  · set sN := Nat.size N with hsN
+    have hof := exec_fr_size_le_space hexec
+    have hot := exec_time_pos hexec
+    have hsz1 := (Run.size_le hr₂).1
+    have hs1 := hq₁.size_eq
+    have hs2 := hq₂.size_eq
+    simp only [List.length_nil, Nat.zero_add] at hs1 hs2
+    set W := o.time + sN + 1 with hW
+    have hW1 : 1 ≤ W := by omega
+    have hfs : o.fr.size + 1 ≤ (3 + Cs) * W := by
+      have : Cs * o.time ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+      nlinarith only [this, hsz1, hs1, hs2, hsz₀, ht₂, hW]
+    have e1 : Ci * (sN + 1) ≤ Ci * W := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Cs * o.time ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Co * (o.fr.size + 1) ≤ Co * ((3 + Cs) * W) := Nat.mul_le_mul_left _ hfs
+    have e4 : (Ci + Cs + 3 * Co + Co * Cs + 5) * W ≤
+        ((Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1)) * W :=
+      Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+    nlinarith only [ht₁, ht₂, ht₃, ht₄, e1, e2, e3, e4, hW1]
+  · set sN := Nat.size N with hsN
+    have hof := exec_fr_size_le_space hexec
+    set W := o.space + sN + 1 with hW
+    have hW1 : 1 ≤ W := by omega
+    have e1 : Ci * (sN + 1) ≤ Ci * W := Nat.mul_le_mul_left _ (by omega)
+    have e2 : Cs * o.space ≤ Cs * W := Nat.mul_le_mul_left _ (by omega)
+    have e3 : Co * (o.fr.size + 1) ≤ Co * W := Nat.mul_le_mul_left _ (by omega)
+    have e4 : (Ci + Cs + Co + 1) * W ≤
+        ((Ci + Cs + 3 * Co + Co * Cs + 5) + (Ci + Cs + Co + 1)) * W :=
+      Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
+    simp only [List.length_nil, Nat.zero_add] at hs₂
+    refine max_le ?_ (max_le ?_ ?_)
+    · nlinarith only [hs₁, e1, e4, hW1, Nat.zero_le Cs, Nat.zero_le Co]
+    · nlinarith only [hs₃, hs₂, e2, e4, hW1, Nat.zero_le Ci, Nat.zero_le Co]
+    · nlinarith only [hs₄, e3, e4, hW1, Nat.zero_le Ci, Nat.zero_le Cs]
 
 end Compile
 
@@ -165,6 +150,40 @@ theorem compile_pointwise (hA : ∃ M : KTM, AKSMachineSpec M) (p : Prog) :
         M.time N ω ≤ ((C * (r.time + Nat.size N + 1) : ℕ) : ℕ∞) ∧
         M.space N ω ≤ ((C * (r.space + Nat.size N + 1) : ℕ) : ℕ∞) ∧
         ∀ t, M.Halted (M.cfg N ω t) → M.output (M.cfg N ω t) = encodeOut r.out := by
-  sorry
+  obtain ⟨A, hA⟩ := hA
+  obtain ⟨C, hC, hrun⟩ := sim_run hA p
+  refine ⟨(smProgram hA p).toLV, C, (smProgram hA p).coinTime, hC, ?_⟩
+  intro N _ hhalt
+  -- on every coin sequence, the compiled program simulates the run on the resampled coins
+  have key : ∀ ω, ∃ (r : Result) (c' : MCfg A) (pos' T S : ℕ),
+      p.run [(N : ℤ)] ((smProgram hA p).resample N ω) = some r ∧
+      Run (smProgram hA p).procs ((smProgram hA p).resample N ω)
+        ((smProgram hA p).body (smProgram hA p).main) ((smProgram hA p).initCfg N) 0 c' pos' T S ∧
+      c'.stk .out = (encodeOut r.out).map Sym.o ∧
+      T + 1 ≤ C * (r.time + Nat.size N + 1) ∧ S ≤ C * (r.space + Nat.size N + 1) := by
+    intro ω
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hhalt ((smProgram hA p).resample N ω))
+    obtain ⟨c', pos', T, S, h1, h2, h3, h4⟩ := hrun N _ r hr
+    exact ⟨r, c', pos', T, S, hr, h1, h2, h3, h4⟩
+  have hfin : ∀ ω, (smProgram hA p).toLV.time N ω ≠ ⊤ := by
+    intro ω
+    obtain ⟨r, c', pos', T, S, -, h1, -⟩ := key ω
+    rw [((smProgram hA p).toLV_sim N ω h1).1]
+    exact ENat.coe_ne_top _
+  refine ⟨(smProgram hA p).coinTime_selection N hfin, fun ω => ?_⟩
+  obtain ⟨r, c', pos', T, S, hr, h1, h2, h3, h4⟩ := key ω
+  obtain ⟨ht, hs, hst⟩ := (smProgram hA p).toLV_sim N ω h1
+  refine ⟨r, hr, ?_, ?_, ?_⟩
+  · rw [ht]
+    exact_mod_cast h3
+  · refine hs.trans ?_
+    exact_mod_cast h4
+  · intro t hh
+    have hs' := hst t hh
+    have e : ((smProgram hA p).toLV.cfg N ω t).stk (some Stk.out) = c'.stk .out := hs' .out
+    show (((smProgram hA p).toLV.cfg N ω t).stk (some Stk.out)).map
+      (smProgram hA p).outDec = _
+    rw [e, h2]
+    simp [List.map_map, Function.comp_def, smProgram]
 
 end IntegerFactorization.Model
