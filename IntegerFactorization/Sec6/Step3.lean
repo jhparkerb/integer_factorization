@@ -767,8 +767,8 @@ noncomputable def goodVal (P : Params) : SetupOut (Setup P) → ℝ
   | .ok σ => if σ.Good then 1 else 0
 
 theorem goodValue_eq (P : Params) [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
-    (hpalg : ∀ C, (palg C).Valid) :
-    (outerPhase P palg hpalg).goodValue Setup.Good = goodVal P := by
+    (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) :
+    (outerPhase P palg hpalg fin).goodValue Setup.Good = goodVal P := by
   funext x
   cases x <;> rfl
 
@@ -1399,11 +1399,12 @@ good setup with probability `≥ (3/4)(98/100)`: Lemma 4.3 (`9/10` over `G_box`)
 `o(1)` losses), the irreducibility of `h₀` and `f̃_ι` (Lemma 4.2(1)), and the support of `P_alg`. -/
 theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
+      (fin : Finisher P),
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
       (3 / 4 : ℝ) * (98 / 100) ≤
-        (outerPhase P palg hpalg).setup.expect
-            ((outerPhase P palg hpalg).goodValue Setup.Good) := by
+        (outerPhase P palg hpalg fin).setup.expect
+            ((outerPhase P palg hpalg fin).goodValue Setup.Good) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_4_3 hC
   obtain ⟨N₂, h2⟩ := lemma_4_6_2 hC
@@ -1411,7 +1412,7 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₄, h4⟩ := step_6_3_setup_form hC
   obtain ⟨N₅, h5⟩ := lemma_5_1_3_cert hC
   refine ⟨max (max (max N₁ N₂) (max N₃ N₄)) N₅,
-    fun P hP hN hodd hnp hpp hB _ palg hpalg hS => ?_⟩
+    fun P hP hN hodd hnp hpp hB _ palg hpalg fin hS => ?_⟩
   have hN₁ : N₁ ≤ P.N := by omega
   have hN₂ : N₂ ≤ P.N := by omega
   have hN₃ : N₃ ≤ P.N := by omega
@@ -1432,8 +1433,8 @@ theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
       linarith
     · exact h0
   show (3 / 4 : ℝ) * (98 / 100) ≤
-    (setupLaw P palg).expect ((outerPhase P palg hpalg).goodValue Setup.Good)
-  rw [goodValue_eq P palg hpalg, setupLaw_eq, if_neg (not_not.2 hGne), Dist.expect_bind]
+    (setupLaw P palg).expect ((outerPhase P palg hpalg fin).goodValue Setup.Good)
+  rw [goodValue_eq P palg hpalg fin, setupLaw_eq, if_neg (not_not.2 hGne), Dist.expect_bind]
   have hφ : ∀ g ∈ P.Gbox.filter (fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
       (P.goodRootPrimes g.1 g.2).card),
       99 / 100 * (9 / 10) ≤ (gLaw P palg g).expect (goodVal P) := by
@@ -1631,28 +1632,28 @@ def rsOf (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) : List PRel
   (List.finRange L.length).filter (fun r => x r = 1) |>.map fun r => (L[r]).2
 
 open Classical in
-/-- The outcome of Step 4 for one `λ`: `(T_x, Y)` if Lemma 5.2 gives `β̂₁, β̂₂`. -/
-noncomputable def candOf (σ : Setup P) (L : List (ZMod P.N × PRel))
+/-- The outcome of Step 4 for one `λ`: `(T_x, Y)` if the finisher's square roots give `β̂₁, β̂₂`. -/
+noncomputable def candOf (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) :
     Option (Finset ℕ × ZMod P.N) :=
-  match sqrtPoly σ .one (Γpoly σ .one (rsOf L (xvec xs lam))),
-      sqrtPoly σ .two (Γpoly σ .two (rsOf L (xvec xs lam))) with
+  match fin.sqrt σ .one (Γpoly σ .one (rsOf L (xvec xs lam))),
+      fin.sqrt σ .two (Γpoly σ .two (rsOf L (xvec xs lam))) with
   | some β₁, some β₂ =>
     some (Tset (xvec xs lam),
       Yval σ (rsOf L (xvec xs lam)) fun ι => match ι with | .one => β₁ | .two => β₂)
   | _, _ => none
 
 open Classical in
-theorem finish_eq (σ : Setup P) (L : List (ZMod P.N × PRel)) :
-    finish σ L = match kernel3 σ (Vmat σ L) with
+theorem finish_eq (fin : Finisher P) (σ : Setup P) (L : List (ZMod P.N × PRel)) :
+    finish fin σ L = match fin.kernel σ (Vmat σ L) with
       | none => none
-      | some xs => match (lambdas.filterMap (candOf σ L xs)).head? with
+      | some xs => match (lambdas.filterMap (candOf fin σ L xs)).head? with
         | none => none
         | some (T, Y) =>
           if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 then some (T, Y) else none := by
   unfold finish candOf Tset rsOf xvec Vmat
   dsimp only
-  generalize kernel3 σ _ = k
+  generalize fin.kernel σ _ = k
   rcases k with _ | xs
   · rfl
   · dsimp only
@@ -1713,18 +1714,19 @@ theorem mem_Tset {R : ℕ} {x : Fin R → ZMod 2} {i : ℕ} :
   classical
   simp [Tset]
 
-theorem candOf_fst {σ : Setup P} {L : List (ZMod P.N × PRel)}
+theorem candOf_fst {fin : Finisher P} {σ : Setup P} {L : List (ZMod P.N × PRel)}
     {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
-    (h : candOf σ L xs lam = some (T, Y)) : T = Tset (xvec xs lam) := by
+    (h : candOf fin σ L xs lam = some (T, Y)) : T = Tset (xvec xs lam) := by
   classical
   unfold candOf at h
   split at h
   · exact (Prod.mk.inj (Option.some.inj h)).1.symm
   · cases h
 
-/-- Properties of `finish` that follow from its definition. -/
-theorem finish_spec_of_some (σ : Setup P) (L : List (ZMod P.N × PRel)) {T : Finset ℕ}
-    {Y : ZMod P.N} (h : finish σ L = some (T, Y)) :
+/-- Properties of `finish` that follow from its definition (for an admissible finisher). -/
+theorem finish_spec_of_some {fin : Finisher P} (hadm : Admissible fin) (σ : Setup P)
+    (L : List (ZMod P.N × PRel)) {T : Finset ℕ}
+    {Y : ZMod P.N} (h : finish fin σ L = some (T, Y)) :
     T.Nonempty ∧ (∀ i ∈ T, i < L.length) ∧ IsUnit Y ∧
       Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   classical
@@ -1740,7 +1742,7 @@ theorem finish_spec_of_some (σ : Setup P) (L : List (ZMod P.N × PRel)) {T : Fi
       obtain ⟨lam, hlam, hcand⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hh)
       have hT := candOf_fst hcand
       refine ⟨?_, ?_, hc.1, hc.2⟩
-      · obtain ⟨r, hr⟩ := exists_xvec_eq_one (kernel3_spec hk).1 hlam
+      · obtain ⟨r, hr⟩ := exists_xvec_eq_one (hadm.kernel_sound σ _ hk).1 hlam
         exact ⟨r, hT ▸ mem_Tset.2 ⟨r, hr, rfl⟩⟩
       · intro i hi
         obtain ⟨r, -, rfl⟩ := mem_Tset.1 (hT ▸ hi)
@@ -2637,9 +2639,26 @@ theorem sqrtPoly_spec {σ : Setup P} {ι : Side} {Γ β : ℤ[X]} (h : sqrtPoly 
   · obtain rfl := Option.some.inj h
     exact hex.choose_spec.2
 
-theorem candOf_spec {σ : Setup P} {L : List (ZMod P.N × PRel)}
+/-- The fixed-choice `canonicalFinisher` (`kernel3`, `sqrtPoly`) is admissible: the canonical
+witness for the `∃ fin` of `phaseP_lawSpec`. -/
+theorem canonicalFinisher_admissible (P : Params) : Admissible (canonicalFinisher P) where
+  kernel_sound := by intro σ R V xs hxs; exact Phase.kernel3_spec hxs
+  kernel_complete := by
+    intro σ R V hex
+    exact Option.isSome_iff_exists.2 ⟨hex.choose, by
+      show kernel3 σ V = some hex.choose
+      unfold kernel3; rw [dif_pos hex]⟩
+  sqrt_sound := by intro σ ι Γ β hβ; exact sqrtPoly_spec hβ
+  sqrt_complete := by
+    intro σ ι Γ hex
+    exact Option.isSome_iff_exists.2 ⟨hex.choose, by
+      show sqrtPoly σ ι Γ = some hex.choose
+      unfold sqrtPoly; rw [dif_pos hex]⟩
+
+theorem candOf_spec {fin : Finisher P} (hadm : Admissible fin) {σ : Setup P}
+    {L : List (ZMod P.N × PRel)}
     {xs : Fin 3 → Fin L.length → ZMod 2} {lam : Fin 3 → ZMod 2} {T : Finset ℕ} {Y : ZMod P.N}
-    (h : candOf σ L xs lam = some (T, Y)) :
+    (h : candOf fin σ L xs lam = some (T, Y)) :
     ∃ β : Side → ℤ[X],
       (∀ ι, σ.C.ftil (σ.X.vec ι) ∣ (β ι) ^ 2 - Γpoly σ ι (rsOf L (xvec xs lam))) ∧
       T = Tset (xvec xs lam) ∧ Y = Yval σ (rsOf L (xvec xs lam)) β := by
@@ -2651,8 +2670,8 @@ theorem candOf_spec {σ : Setup P} {L : List (ZMod P.N × PRel)}
     refine ⟨fun ι => match ι with | .one => β₁ | .two => β₂, ?_, hT.symm, hY.symm⟩
     intro ι
     cases ι
-    · exact sqrtPoly_spec h1
-    · exact sqrtPoly_spec h2
+    · exact hadm.sqrt_sound σ .one _ h1
+    · exact hadm.sqrt_sound σ .two _ h2
   · cases h
 
 /-- An accepted relation of the trial `w` satisfies the invariant `RelInv`. -/
@@ -2917,14 +2936,16 @@ variable {P : Params}
 /-- **T6.3 step (finish, `Y`)**: the returned `Y` passes the check of Step 4. -/
 theorem step_6_3_finish_Y : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ (fin : Finisher P), Admissible fin →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
-        ∀ lam ∈ lambdas, ∀ T Y, candOf σ L xs lam = some (T, Y) →
+        ∀ lam ∈ lambdas, ∀ T Y, candOf fin σ L xs lam = some (T, Y) →
           IsUnit Y ∧ Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   obtain ⟨N₁, h1⟩ := tuned_root_facts
   obtain ⟨N₂, h2⟩ := ftil_root_zmod
-  refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hlen hacc xs hli hker lam hlam T Y hcand => ?_⟩
+  refine ⟨max N₁ N₂,
+    fun P hP hN hB fin hadm σ hσ L hlen hacc xs hli hker lam hlam T Y hcand => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_good hB hσ
@@ -2932,7 +2953,7 @@ theorem step_6_3_finish_Y : EvParams fun P =>
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
   have hroot1 := h2 P hP (le_trans (le_max_right _ _) hN) σ.C σ.hP hσ.1 σ.c₁ hσ.2.2.1
   have hroot2 := h2 P hP (le_trans (le_max_right _ _) hN) σ.C σ.hP hσ.1 σ.c₂ hσ.2.2.2.1
-  obtain ⟨β, hβ, hTeq, hYeq⟩ := candOf_spec hcand
+  obtain ⟨β, hβ, hTeq, hYeq⟩ := candOf_spec hadm hcand
   -- every selected relation satisfies the invariant
   have hsel : ∀ z ∈ selL L (xvec xs lam), IsUnit z.1 ∧ RelInv σ z.1 z.2 := fun z hz => by
     obtain ⟨hu, hs⟩ := hacc z (mem_selL hz)
@@ -3228,13 +3249,13 @@ theorem natDegree_lt_of_degree_lt' {β : ℤ[X]} {d : ℕ} (hd : 0 < d) (h : β.
   · exact (Polynomial.natDegree_lt_iff_degree_lt hb).2 h
 
 /-- **Lemma 5.2, integrality (algebraic part)**: if `Γ_{T_x,ι} ∈ (K_ι^×)²` (with signs `±1`),
-then Lemma 5.2's square root `β` of `Γ̃` modulo `f̃` exists. -/
-theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.Hyp)
+then a reduced square root `β` of `Γ̃` modulo `f̃` exists. Feeds `Admissible.sqrt_complete`. -/
+theorem exists_sqrt_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.Hyp)
     (hM : Matches σ.C (σ.X.vec ι) F) (rs : List PRel)
     (hsign : ∀ r ∈ rs, ∀ y ∈ sideList r ι, y.2 = 1 ∨ y.2 = -1)
     (y₀ : F.K) (hy₀ : y₀ ^ 2 =
       (((rs.flatMap fun r => sideList r ι).map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod)) :
-    (sqrtPoly σ ι (Γpoly σ ι rs)).isSome := by
+    ∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γpoly σ ι rs := by
   classical
   set ents : List ((ℤ × ℤ) × ℤ) := rs.flatMap fun r => sideList r ι with hents
   have hs : ∀ e ∈ ents, e.2 = 1 ∨ e.2 = -1 := by
@@ -3296,8 +3317,7 @@ theorem sqrtPoly_some_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.H
     unfold Γpoly
     rw [hft, hcd]
     exact hdvd
-  unfold sqrtPoly
-  rw [dif_pos hex] <;> rfl
+  exact hex
 
 theorem Phase.Matches.fab_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C c F)
     (a b : ℤ) : F.fab a b = C.f c a b := by
@@ -3970,14 +3990,15 @@ degree-`>1` ideals contribute `0`, each spawned child cancels the odd valuation)
 enter through `P.Spec`). -/
 theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ (fin : Finisher P), Admissible fin →
     ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
-        ∃ lam ∈ lambdas, (candOf σ L xs lam).isSome := by
+        ∃ lam ∈ lambdas, (candOf fin σ L xs lam).isSome := by
   classical
   obtain ⟨N₁, h1⟩ := tuned_root_facts
   obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping hC
-  refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hlen hacc xs hli hker => ?_⟩
+  refine ⟨max N₁ N₂, fun P hP hN hB fin hadm σ hσ L hlen hacc xs hli hker => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_good hB hσ
@@ -4009,11 +4030,11 @@ theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     (fun a b => by simpa only [xvec_add] using gamX_mul F₂ L (xvec xs a) (xvec xs b) .two)
     hmk1 hmk2
   refine ⟨μ, mem_lambdas_of_ne_zero μ hμ0, ?_⟩
-  -- Lemma 5.2: square roots `β̂₁, β̂₂`
-  have hs1 := sqrtPoly_some_of_sq σ .one F₁ hF₁ hM₁ (rsOf L (xvec xs μ))
-    (fun r hr => hsign _ r hr .one) y₁ (hy₁.trans (gamX_eq_flat F₁ L (xvec xs μ) .one))
-  have hs2 := sqrtPoly_some_of_sq σ .two F₂ hF₂ hM₂ (rsOf L (xvec xs μ))
-    (fun r hr => hsign _ r hr .two) y₂ (hy₂.trans (gamX_eq_flat F₂ L (xvec xs μ) .two))
+  -- Lemma 5.2: square roots `β̂₁, β̂₂` exist, so the admissible finisher returns them
+  have hs1 := hadm.sqrt_complete σ .one _ (exists_sqrt_of_sq σ .one F₁ hF₁ hM₁ (rsOf L (xvec xs μ))
+    (fun r hr => hsign _ r hr .one) y₁ (hy₁.trans (gamX_eq_flat F₁ L (xvec xs μ) .one)))
+  have hs2 := hadm.sqrt_complete σ .two _ (exists_sqrt_of_sq σ .two F₂ hF₂ hM₂ (rsOf L (xvec xs μ))
+    (fun r hr => hsign _ r hr .two) y₂ (hy₂.trans (gamX_eq_flat F₂ L (xvec xs μ) .two)))
   obtain ⟨β₁, hβ₁⟩ := Option.isSome_iff_exists.1 hs1
   obtain ⟨β₂, hβ₂⟩ := Option.isSome_iff_exists.1 hs2
   simp [candOf, hβ₁, hβ₂]
@@ -4027,13 +4048,14 @@ gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y�
 theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (σ : Setup P), σ.Good → ((outerPhase P palg hpalg).blind σ).FinishSpec := by
+      (fin : Finisher P), Admissible fin →
+      ∀ (σ : Setup P), σ.Good → ((outerPhase P palg hpalg fin).blind σ).FinishSpec := by
   classical
   obtain ⟨N₁, h1⟩ := step_6_3_finish_cand hC
   obtain ⟨N₂, h2⟩ := step_6_3_finish_Y
-  refine ⟨max N₁ N₂, fun P hP hN hB _ palg hpalg σ hσ => ?_⟩
-  have hc := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ
-  have hy := h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ
+  refine ⟨max N₁ N₂, fun P hP hN hB _ palg hpalg fin hadm σ hσ => ?_⟩
+  have hc := h1 P hP (le_trans (le_max_left _ _) hN) hB fin hadm σ hσ
+  have hy := h2 P hP (le_trans (le_max_right _ _) hN) hB fin hadm σ hσ
   intro L hlen hacc
   have hlen' : L.length = Rtot σ := hlen
   have hacc' : AccList σ L := by
@@ -4043,38 +4065,37 @@ theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
     have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
     rw [← hω']
     exact List.getElem_mem _
-  -- three independent null vectors exist, since `R_tot = D_row + 3`
+  -- three independent null vectors exist, since `R_tot = D_row + 3`, so the finisher returns some
   have hex := exists_kernel3 (Vmat σ L) (by have h := hlen'.ge; exact h)
-  have hk : kernel3 σ (Vmat σ L) = some hex.choose := by
-    unfold kernel3; rw [dif_pos hex]
-  obtain ⟨hli, hker⟩ := hex.choose_spec
+  obtain ⟨xs0, hk⟩ := Option.isSome_iff_exists.1 (hadm.kernel_complete σ (Vmat σ L) hex)
+  obtain ⟨hli, hker⟩ := hadm.kernel_sound σ _ hk
   -- some `λ` has both square roots
-  obtain ⟨lam, hlam, hsome⟩ := hc L hlen' hacc' hex.choose hli hker
+  obtain ⟨lam, hlam, hsome⟩ := hc L hlen' hacc' xs0 hli hker
   obtain ⟨⟨T, Y⟩, hTY⟩ := Option.isSome_iff_exists.1 hsome
-  have hmem : (T, Y) ∈ lambdas.filterMap (candOf σ L hex.choose) :=
+  have hmem : (T, Y) ∈ lambdas.filterMap (candOf fin σ L xs0) :=
     List.mem_filterMap.2 ⟨lam, hlam, hTY⟩
   -- the first such `λ` is the one `finish` uses
-  obtain ⟨⟨T', Y'⟩, hhead⟩ : ∃ c, (lambdas.filterMap (candOf σ L hex.choose)).head? = some c := by
-    cases hl : lambdas.filterMap (candOf σ L hex.choose) with
+  obtain ⟨⟨T', Y'⟩, hhead⟩ : ∃ c, (lambdas.filterMap (candOf fin σ L xs0)).head? = some c := by
+    cases hl : lambdas.filterMap (candOf fin σ L xs0) with
     | nil => rw [hl] at hmem; exact absurd hmem List.not_mem_nil
     | cons c l => exact ⟨c, rfl⟩
   obtain ⟨lam', hlam', hT'⟩ := List.mem_filterMap.1 (List.mem_of_mem_head? hhead)
-  have hcheck := hy L hlen' hacc' hex.choose hli hker lam' hlam' T' Y' hT'
-  have hfin : finish σ L = some (T', Y') := by
-    rw [finish_eq σ L, hk]
+  have hcheck := hy L hlen' hacc' xs0 hli hker lam' hlam' T' Y' hT'
+  have hfin : finish fin σ L = some (T', Y') := by
+    rw [finish_eq fin σ L, hk]
     dsimp only
     rw [hhead]
     dsimp only
     exact if_pos hcheck
-  obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some σ L hfin
+  obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some hadm σ L hfin
   exact ⟨T', Y', hfin, hne, fun i hi => by
     exact lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
 theorem step_6_3_splitsProper {P : Params} [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
-    (hpalg : ∀ C, (palg C).Valid) (σ : Setup P) :
-    ((outerPhase P palg hpalg).blind σ).SplitsProper := by
+    (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) (σ : Setup P) :
+    ((outerPhase P palg hpalg fin).blind σ).SplitsProper := by
   classical
   have hall : ∀ w, (trialLaw σ w).All fun o => ∀ d, o = .split d → Proper P.N d := by
     intro w
@@ -4113,9 +4134,10 @@ conclusion read off at `0.36 ≤ success` (`0.99·0.5·0.75·0.98 = 0.3638`) via
 `IntegerFactorization.step_6_3_abstract` (`Sec6/ProgLaw.lean`). -/
 theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
+      (fin : Finisher P), Admissible fin →
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (0.36 : ℝ) ≤ (outerPhase P palg hpalg).success := by
+      (0.36 : ℝ) ≤ (outerPhase P palg hpalg fin).success := by
   classical
   obtain ⟨N₁, h1⟩ := step_6_3_setup hC
   obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
@@ -4124,7 +4146,7 @@ theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₅, h5⟩ := step_6_3_finish hC
   obtain ⟨N₆, h6⟩ := Params.evLargeN
   refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max (max N₄ N₅) N₆),
-    fun P hP hN' hodd hnp hpp hB _ palg hpalg hS => ?_⟩
+    fun P hP hN' hodd hnp hpp hB _ palg hpalg fin hadm hS => ?_⟩
   have hN := le_trans (le_max_left _ _) hN'
   have hY := le_trans (le_max_right _ _) hN'
   have hL : LargeN P.N := h6 P hP (le_trans (le_max_right _ _) hY)
@@ -4134,21 +4156,21 @@ theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
   have hN1 : 1 < P.N := by omega
   have hk := two_le_card_primeFactors hN1 hpp
   have hset := h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hodd hnp hpp
-    hB palg hpalg hS
+    hB palg hpalg fin hS
   obtain ⟨hε0, hεp⟩ := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
   have hsm := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) hodd hnp hpp hB
-  refine _root_.IntegerFactorization.step_6_3_abstract (outerPhase P palg hpalg) hodd hN1 hk
+  refine _root_.IntegerFactorization.step_6_3_abstract (outerPhase P palg hpalg fin) hodd hN1 hk
     Setup.Good hset ?_
   intro σ hσ
   set p : ℝ := 2 * exp (-(3.1 * P.Λ13h)) with hp
-  refine ⟨p, by positivity, ?_, step_6_3_splitsProper palg hpalg σ, ?_,
-    hfin palg hpalg σ hσ, ?_⟩
+  refine ⟨p, by positivity, ?_, step_6_3_splitsProper palg hpalg fin σ, ?_,
+    hfin palg hpalg fin hadm σ hσ, ?_⟩
   · -- `R_tot ≥ 8`
     change 8 ≤ Rtot σ
     simp only [Rtot, Drow, Lch]
     omega
   · -- the trial rate
-    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish σ) (Rtot σ)).TrialRate p
+    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)).TrialRate p
     apply Blind.ofDist_trialRate
     set ε : ℝ := 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))
     have hgood := hσ
@@ -4206,12 +4228,13 @@ satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Deri
 `step_6_3_abstract_036`. -/
 theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid),
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
+      (fin : Finisher P), Admissible fin →
       (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (1 / 3 : ℝ) < (outerPhase P palg hpalg).success := by
+      (1 / 3 : ℝ) < (outerPhase P palg hpalg fin).success := by
   obtain ⟨N₀, h⟩ := step_6_3_abstract_036 hC
-  exact ⟨N₀, fun P hP hN hodd hnp hpp hB _ palg hpalg hS =>
-    lt_of_lt_of_le (by norm_num) (h P hP hN hodd hnp hpp hB palg hpalg hS)⟩
+  exact ⟨N₀, fun P hP hN hodd hnp hpp hB _ palg hpalg fin hadm hS =>
+    lt_of_lt_of_le (by norm_num) (h P hP hN hodd hnp hpp hB palg hpalg fin hadm hS)⟩
 
 end Phase
 
