@@ -96,4 +96,47 @@ theorem lawEx_forS_nat {procs : List Stmt} (v : ℕ) (hi : Expr) (body : Stmt) (
     rw [h2] at this
     exact this
 
+/-- **`while` loop given by a frame transformer `G`**: `n` rounds. -/
+theorem lawEx_while_iter {procs : List Stmt} {c : Expr} {body : Stmt} (G : Frame → Frame)
+    (a₀ : Frame) (n : ℕ)
+    (hbody : ∀ j < n, LawEx procs body (G^[j] a₀) (fun o => o.fr) (Dist.pure (G (G^[j] a₀))))
+    (hg : ∀ j < n, evalE (G^[j] a₀) c ≠ 0) (hstop : evalE (G^[n] a₀) c = 0) :
+    LawEx procs (.while c body) a₀ (fun o => o.fr) (Dist.pure (G^[n] a₀)) :=
+  lawEx_while_nat (fun j => G^[j] a₀) n
+    (fun j hj => by rw [Function.iterate_succ_apply']; exact hbody j hj) hg hstop
+
+/-- **`for` loop given by a body transformer `B`** (the body does not touch the counter `v`, and
+`hi` evaluates to `n` throughout): `n` rounds, the `j`-th loop-head frame is
+`(F^[j]) (f₀.setSc v 0)`, with `F f = (B f).setSc v ((B f).getSc v + 1)`. -/
+theorem lawEx_forS_iter {procs : List Stmt} (v : ℕ) (hi : Expr) (body : Stmt) (f₀ : Frame)
+    (B : Frame → Frame) (n : ℕ)
+    (hBv : ∀ f, (B f).getSc v = f.getSc v)
+    (hhi : ∀ j ≤ n, evalE ((fun f => (B f).setSc v ((B f).getSc v + 1))^[j] (f₀.setSc v 0)) hi
+      = (n : ℤ))
+    (hbody : ∀ j < n, LawEx procs body
+      ((fun f => (B f).setSc v ((B f).getSc v + 1))^[j] (f₀.setSc v 0)) (fun o => o.fr)
+      (Dist.pure (B ((fun f => (B f).setSc v ((B f).getSc v + 1))^[j] (f₀.setSc v 0))))) :
+    LawEx procs (forS v (.const 0) hi body) f₀ (fun o => o.fr)
+      (Dist.pure ((fun f => (B f).setSc v ((B f).getSc v + 1))^[n] (f₀.setSc v 0))) := by
+  generalize hF : (fun f => (B f).setSc v ((B f).getSc v + 1)) = F at hhi hbody ⊢
+  have hFap : ∀ f, F f = (B f).setSc v ((B f).getSc v + 1) := fun f => by rw [← hF]
+  have hv : ∀ j : ℕ, (F^[j] (f₀.setSc v 0)).getSc v = (j : ℤ) := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [Function.iterate_succ_apply', hFap]
+      simp only [Frame.getSc_setSc, if_true, hBv, ih]
+      push_cast; ring
+  refine lawEx_forS_nat v hi body f₀ (fun j => F^[j] (f₀.setSc v 0))
+    (fun j => B (F^[j] (f₀.setSc v 0))) n rfl hbody ?_ ?_ ?_
+  · intro j hj
+    refine ⟨by rw [hBv, hv], ?_⟩
+    rw [Function.iterate_succ_apply', hFap, hBv, hv]
+  · intro j hj
+    simp only [evalE, hv, hhi j hj.le]
+    simp [hj]
+  · simp only [evalE, hv, hhi n le_rfl]
+    simp
+
 end IntegerFactorization.Model
