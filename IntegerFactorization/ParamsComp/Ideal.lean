@@ -182,17 +182,145 @@ theorem E_mem (P q : ℕ) (hq : 0 < q) (x : ℚ) :
 
 /-! ### Error bounds of the scalars (real analysis) -/
 
+theorem log_ge_of_two_pow_lt {k N : ℕ} (hN : 2 ^ k < N) : (k : ℝ) * 0.6931471803 ≤ log (N : ℝ) := by
+  have h1 : (2 : ℝ) ^ k < N := by exact_mod_cast hN
+  have h2 := Real.log_lt_log (by positivity) h1
+  rw [Real.log_pow] at h2
+  have := Real.log_two_gt_d9
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  nlinarith
+
+theorem Nalg_pos : 0 < Nalg := Nat.two_pow_pos _
+
+theorem logN_ge {N : ℕ} (hN : Nalg < N) : 6931 ≤ log (N : ℝ) := by
+  have h : (10000 : ℕ) ≤ 10000 := le_rfl
+  have := log_ge_of_two_pow_lt (k := 10000) (N := N) hN
+  norm_num at this
+  linarith
+
+theorem abs_log_sub_le {x y m : ℝ} (hm : 0 < m) (hx : m ≤ x) (hy : m ≤ y) :
+    |log x - log y| ≤ |x - y| / m := by
+  have hx0 : 0 < x := by linarith
+  have hy0 : 0 < y := by linarith
+  have h1 : log x - log y ≤ (x - y) / y := by
+    have := Real.log_le_sub_one_of_pos (div_pos hx0 hy0)
+    rw [Real.log_div hx0.ne' hy0.ne'] at this
+    have e : x / y - 1 = (x - y) / y := by field_simp
+    linarith
+  have h2 : log y - log x ≤ (y - x) / x := by
+    have := Real.log_le_sub_one_of_pos (div_pos hy0 hx0)
+    rw [Real.log_div hy0.ne' hx0.ne'] at this
+    have e : y / x - 1 = (y - x) / x := by field_simp
+    linarith
+  have h3 : (x - y) / y ≤ |x - y| / m := by
+    calc (x - y) / y ≤ |x - y| / y := div_le_div_of_nonneg_right (le_abs_self _) hy0.le
+      _ ≤ |x - y| / m := div_le_div_of_nonneg_left (abs_nonneg _) hm hy
+  have h4 : (y - x) / x ≤ |x - y| / m := by
+    calc (y - x) / x ≤ |x - y| / x := by
+          rw [abs_sub_comm]; exact div_le_div_of_nonneg_right (le_abs_self _) hx0.le
+      _ ≤ |x - y| / m := div_le_div_of_nonneg_left (abs_nonneg _) hm hx
+  rw [abs_le]; constructor <;> linarith
+
+theorem toNat_cast_real (z : ℤ) (h : 0 ≤ z) : ((z.toNat : ℕ) : ℝ) = (z : ℝ) := by
+  have : ((z.toNat : ℕ) : ℤ) = z := Int.toNat_of_nonneg h
+  exact_mod_cast this
+
 section scalars
+
+-- `2^64`-scaled real arithmetic needs a deeper recursion limit.
+set_option maxRecDepth 20000
 
 variable {N : ℕ} (hN : Nalg < N)
 
 include hN in
-theorem Lfx_err : |(Lfx N : ℝ) / 2 ^ 64 - log N| ≤ (2 : ℝ)⁻¹ ^ 64 := by
-  sorry
+theorem Lfx_cast : (Lfx N : ℝ) = (lnA 64 N 1 : ℝ) ∧
+    |(Lfx N : ℝ) / 2 ^ 64 - log N| ≤ (2 : ℝ)⁻¹ ^ 64 := by
+  have hN0 : 0 < N := lt_trans Nalg_pos hN
+  have h := lnA_err 64 (num := N) (den := 1) hN0 one_pos
+  have hL := logN_ge hN
+  clear hN
+  have hpos : 0 ≤ lnA 64 N 1 := by
+    have h1 : (0 : ℝ) < (lnA 64 N 1 : ℝ) / 2 ^ 64 := by
+      have := (abs_le.1 h).1
+      simp only [Nat.cast_one, div_one] at this
+      have h2 : (2 : ℝ)⁻¹ ^ 64 < 1 := by norm_num
+      generalize (2 : ℝ)⁻¹ ^ 64 = η at *
+      linarith
+    have : (0 : ℝ) < (lnA 64 N 1 : ℝ) := by
+      by_contra hc; push Not at hc
+      have : (lnA 64 N 1 : ℝ) / 2 ^ 64 ≤ 0 := div_nonpos_of_nonpos_of_nonneg hc (by positivity)
+      linarith
+    exact_mod_cast this.le
+  have hc := toNat_cast_real _ hpos
+  refine ⟨hc, ?_⟩
+  unfold Lfx
+  rw [hc]
+  simpa using h
+
+include hN in
+theorem Lfx_err : |(Lfx N : ℝ) / 2 ^ 64 - log N| ≤ (2 : ℝ)⁻¹ ^ 64 := (Lfx_cast hN).2
+
+include hN in
+theorem Lfx_low : 6930 ≤ (Lfx N : ℝ) / 2 ^ 64 := by
+  have hL := logN_ge hN
+  have hX := Lfx_err hN
+  have h2 : (2 : ℝ)⁻¹ ^ 64 < 1 := by norm_num
+  clear hN
+  have := (abs_le.1 hX).1
+  generalize (2 : ℝ)⁻¹ ^ 64 = η at *
+  linarith
 
 include hN in
 theorem LLfx_err : |(LLfx N : ℝ) / 2 ^ 64 - log (log N)| ≤ 2 * (2 : ℝ)⁻¹ ^ 64 := by
-  sorry
+  have hL := logN_ge hN
+  have hX := Lfx_err hN
+  have hXlow := Lfx_low hN
+  clear hN
+  have hp : (0 : ℝ) < 2 ^ 64 := by positivity
+  have hXpos : 0 < Lfx N := by
+    have : (0 : ℝ) < (Lfx N : ℝ) := by
+      have := div_pos_iff_of_pos_right hp |>.1 (by linarith : (0 : ℝ) < (Lfx N : ℝ) / 2 ^ 64)
+      exact this
+    exact_mod_cast this
+  have h := lnA_err 64 (num := Lfx N) (den := 2 ^ 64) hXpos (by positivity)
+  have hq : ((Lfx N : ℕ) : ℝ) / ((2 ^ 64 : ℕ) : ℝ) = (Lfx N : ℝ) / 2 ^ 64 := by push_cast; ring
+  rw [hq] at h
+  have hl := abs_log_sub_le (x := (Lfx N : ℝ) / 2 ^ 64) (y := log N) (m := 6930) (by norm_num)
+    hXlow (by linarith)
+  have hdiv : |(Lfx N : ℝ) / 2 ^ 64 - log N| / 6930 ≤ (2 : ℝ)⁻¹ ^ 64 := by
+    rw [div_le_iff₀ (by norm_num)]
+    have h0 : (0 : ℝ) < (2 : ℝ)⁻¹ ^ 64 := by positivity
+    generalize (2 : ℝ)⁻¹ ^ 64 = η at *
+    generalize |(Lfx N : ℝ) / 2 ^ 64 - log N| = d at *
+    nlinarith
+  have h8 : (8 : ℝ) < log (log (N : ℝ)) := by
+    have : (8 : ℝ) < log 6931 := by
+      rw [Real.lt_log_iff_exp_lt (by norm_num)]
+      have h1 := Real.exp_one_lt_d9
+      have : (exp 1) ^ 8 = exp 8 := by rw [← Real.exp_nat_mul]; norm_num
+      have h2 : (exp 1) ^ 8 < (2.8 : ℝ) ^ 8 := pow_lt_pow_left₀ (by linarith) (Real.exp_pos 1).le
+        (by norm_num)
+      norm_num at h2 ⊢
+      linarith
+    exact lt_of_lt_of_le this (Real.log_le_log (by norm_num) hL)
+  have hpos : 0 ≤ lnA 64 (Lfx N) (2 ^ 64) := by
+    have : (0 : ℝ) < (lnA 64 (Lfx N) (2 ^ 64) : ℝ) := by
+      by_contra hc; push Not at hc
+      have : (lnA 64 (Lfx N) (2 ^ 64) : ℝ) / 2 ^ 64 ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg hc (by positivity)
+      have h3 := (abs_le.1 h).1
+      have h4 := (abs_le.1 hl).1
+      have h5 : (2 : ℝ)⁻¹ ^ 64 < 1 := by norm_num
+      generalize (2 : ℝ)⁻¹ ^ 64 = η at *
+      linarith
+    exact_mod_cast this.le
+  have hc := toNat_cast_real _ hpos
+  unfold LLfx
+  rw [hc]
+  have := abs_sub_le ((lnA 64 (Lfx N) (2 ^ 64) : ℝ) / 2 ^ 64) (log ((Lfx N : ℝ) / 2 ^ 64))
+    (log (log N))
+  generalize (2 : ℝ)⁻¹ ^ 64 = η at *
+  linarith
 
 include hN in
 theorem Λ13_err : |((r30 (icbrt (Lfx N * LLfx N ^ 2)) : ℚ) : ℝ) - Lambda13 N| ≤ 2⁻¹ ^ 20 := by
