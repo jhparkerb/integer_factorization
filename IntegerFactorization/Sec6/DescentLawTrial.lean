@@ -167,6 +167,143 @@ def pT1 (L : LibIx) : Stmt :=
 theorem nodeTrialS_eq (L : LibIx) :
     nodeTrialS L = seqs [drawS L, .ite (.eq (V got) (C 0)) (.assign res (C 2)) (pT1 L)] := rfl
 
+theorem nodeTrialS_eq' (L : LibIx) :
+    nodeTrialS L = .seq (drawS L) (.ite (.eq (V got) (C 0)) (.assign res (C 2)) (pT1 L)) := rfl
+
 end FP
+
+/-! ### Views and invariants of one trial -/
+
+open FP.RN in
+/-- The outcome of a trial read off a frame (`res = 0`: skip). -/
+def tview (f : Frame) : TrialStep (ℤ × ℤ) :=
+  if f.getSc res = 0 then .skip
+  else if f.getSc res = 1 then .accept (f.getSc a, f.getSc b)
+  else if f.getSc res = 3 then .split (f.getSc g).toNat
+  else .fail
+
+/-- The invariant of the trial body: `LoopInv` and the counter fixed at `k0`. -/
+def TJ (n : NC) (cp : Caps) (k0 : ℤ) (f : Frame) : Prop :=
+  n.LoopInv cp f ∧ f.getSc FP.RN.k = k0
+
+/-- Start of a trial after the draw: `res = 0` and `(a, b) = w`. -/
+def TB (n : NC) (cp : Caps) (k0 : ℤ) (w : ℤ × ℤ) (f : Frame) : Prop :=
+  TJ n cp k0 f ∧ f.getSc FP.RN.res = 0 ∧ f.getSc FP.RN.a = w.1 ∧ f.getSc FP.RN.b = w.2
+
+/-- The registers pinned by `LoopInv` and not written by the trial body (except `g`, whose
+nonnegativity is a separate hypothesis). -/
+def keySc : List ℕ := loadScs ++ [FP.RN.T, FP.RN.E, FP.RN.j, FP.RN.kk, FP.RN.k, FP.RN.res, FP.RN.r]
+
+/-- A frame agreeing with a `res = 0` frame of `LoopInv` outside the scratch registers is a
+`LoopInv` frame with `res = 0` and the same counter, provided `0 ≤ g`. -/
+theorem LoopInv.of_pres {n : NC} {cp : Caps} {f f' : Frame} {ss as : List ℕ}
+    (h : n.LoopInv cp f) (hres : f.getSc FP.RN.res = 0) (hp : Pres ss as f f')
+    (hss : ∀ y ∈ keySc, y ∉ ss) (has : ∀ a ∈ arrs, a ∉ as) (hg : 0 ≤ f'.getSc FP.RN.g) :
+    n.LoopInv cp f' ∧ f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = f.getSc FP.RN.k := by
+  have key : ∀ y ∈ keySc, f'.getSc y = f.getSc y := fun y hy => hp.1 y (hss y hy)
+  have hkey : ∀ y, y ∈ loadScs → f'.getSc y = f.getSc y := fun y hy =>
+    key y (List.mem_append_left _ hy)
+  have kT := key FP.RN.T (by simp [keySc])
+  have kE := key FP.RN.E (by simp [keySc])
+  have kj := key FP.RN.j (by simp [keySc])
+  have kkk := key FP.RN.kk (by simp [keySc])
+  have kk' := key FP.RN.k (by simp [keySc])
+  have kres := key FP.RN.res (by simp [keySc])
+  have kr := key FP.RN.r (by simp [keySc])
+  obtain ⟨hl, hT, hEr, hj, hkk, hk0, hg0, -, -, -, hr⟩ := h
+  have hl' : n.Load f' := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
+      h20, h21, h22, h23⟩ := hl
+    have ka := fun a (ha : a ∈ arrs) => hp.2 a (has a ha)
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_⟩
+    all_goals first
+      | (rw [hkey _ (by simp [loadScs])]; assumption)
+      | (rw [ka _ (by simp [arrs])]; assumption)
+  refine ⟨⟨hl', ?_, ?_, ?_, ?_, ?_, hg, Or.inl ?_, fun h => ?_, fun h => ?_, ?_⟩, ?_, ?_⟩
+  · rw [kT]; exact hT
+  · rw [kE]; exact hEr
+  · rw [kj]; exact hj
+  · rw [kkk]; exact hkk
+  · rw [kk']; exact hk0
+  · rw [kres]; exact hres
+  · rw [kres, hres] at h; exact absurd h (by decide)
+  · rw [kres, hres] at h; exact absurd h (by decide)
+  · rw [kr]; exact hr
+  · rw [kres]; exact hres
+  · rw [kk']
+
+theorem lsView_succ (n : NC) (cp : Caps) (f : Frame) (hf : n.LoopInv cp f) :
+    lsView (f.setSc FP.RN.k (f.getSc FP.RN.k + 1)) =
+      lsOfStep (f.getSc FP.RN.k).toNat (tview f) := by
+  sorry
+
+theorem lsView_of_res0 (f : Frame) (h : f.getSc FP.RN.res = 0) :
+    lsView f = ((f.getSc FP.RN.k).toNat, none) := by
+  simp [lsView, h]
+
+section Trial
+
+variable (pp : ParamProgs)
+
+/-- **The draw** (`drawS`): the capped uniform draw on the box, `Dist.timeout` of the uniform
+law with the timeout `cp.box q rq` of `Caps.prog` (leaf `boxProp`, `NodeEnv.box`: one proposal
+succeeds with probability `s`, the loop makes `pcap` proposals, so it times out with probability
+`(1 - s)^pcap`). Only `got, att, a, b, tmp` change. -/
+theorem stage_draw {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
+    (hQ : QOK P n.q n.rq) (hns : P.NonSkewed n.q n.rq) (k0 : ℤ) (f : Frame)
+    (hf : TJ n (Caps.prog pp P.N) k0 f) (hres : f.getSc FP.RN.res = 0) :
+    Stage (PR pp) (FP.drawS (LIx pp)) f
+      (fun f' => TJ n (Caps.prog pp P.N) k0 f' ∧ f'.getSc FP.RN.res = 0 ∧
+        (f'.getSc FP.RN.got ≠ 0 → (f'.getSc FP.RN.a, f'.getSc FP.RN.b) ∈ P.latBox n.q n.rq))
+      (fun f' => if f'.getSc FP.RN.got = 0 then none
+        else some (f'.getSc FP.RN.a, f'.getSc FP.RN.b))
+      (Dist.timeout ((Caps.prog pp P.N).box n.q n.rq) (Dist.uniform (P.latBox n.q n.rq))) := by
+  sorry
+
+/-- **After the draw** (`pT1`, the nine tiers): `Stage` of the rest of the trial at the drawn
+pair `w` against the model tier `nt0`. -/
+theorem stage_afterDraw {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (k0 : ℤ) (w : ℤ × ℤ) (hw : w ∈ P.latBox n.q n.rq) (f : Frame)
+    (hf : TB n (Caps.prog pp P.N) k0 w f) :
+    Stage (PR pp) (FP.pT1 (LIx pp)) f (TJ n (Caps.prog pp P.N) k0) tview
+      (DescCtx.nt0 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w) := by
+  sorry
+
+theorem valid_nt0 {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) (w : ℤ × ℤ) :
+    (DescCtx.nt0 n.X (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H w).Valid := by
+  sorry
+
+/-- **The trial** (`nodeTrialS`) realizes `nodeTrialCap`, with the outcome view `tview`. -/
+theorem stage_core {P : Params} (hE : NodeEnv pp P)
+    (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
+    (n : NC) (hP : n.C.P = P) (hQ : QOK P n.q n.rq) (hchk : n.X.nodeChecks n.ι n.q n.rq n.H)
+    (f : Frame) (hf : n.LoopInv (Caps.prog pp P.N) f) (hres : f.getSc FP.RN.res = 0) :
+    Stage (PR pp) (FP.nodeTrialS (LIx pp)) f (TJ n (Caps.prog pp P.N) (f.getSc FP.RN.k)) tview
+      (n.X.nodeTrialCap (Caps.prog pp P.N) n.ι (P.bucket n.q) n.q n.rq n.H) := by
+  subst hP
+  have hns : n.C.P.NonSkewed n.q n.rq := hchk.1
+  obtain ⟨hne, -⟩ := hE.box n.q n.rq hQ hns
+  have hne' : (n.X.C.P.latBox n.q n.rq).Nonempty := hne
+  rw [FP.nodeTrialS_eq', DescCtx.nodeTrialCap_eq, ite_eq_right (not_not.2 hne')]
+  have hd := stage_draw pp hE n rfl hQ hns _ f ⟨hf, rfl⟩ hres
+  have hK : ∀ o : Option (ℤ × ℤ), (o.elim (Dist.pure TrialStep.fail)
+      (DescCtx.nt0 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H)).Valid := by
+    intro o
+    cases o with
+    | none => exact Dist.valid_pure _
+    | some w => exact valid_nt0 pp hE n rfl w
+  have key := Stage.seq (procs := PR pp)
+    (s := FP.drawS (LIx pp))
+    (t := .ite (.eq (FP.V FP.RN.got) (FP.C 0)) (.assign FP.RN.res (FP.C 2)) (FP.pT1 (LIx pp)))
+    (K := fun o : Option (ℤ × ℤ) => o.elim (Dist.pure TrialStep.fail)
+      (DescCtx.nt0 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H))
+    (view₂ := tview) hK hd (J₂ := TJ n (Caps.prog pp n.C.P.N) (f.getSc FP.RN.k)) ?_
+  · exact key
+  · sorry
+
+end Trial
 
 end IntegerFactorization
