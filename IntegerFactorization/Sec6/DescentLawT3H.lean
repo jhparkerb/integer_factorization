@@ -200,6 +200,90 @@ theorem det_aalg1 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
   exact lawEx_leafDet pp 16 hi (args := []) (arrArgs := [FP.RN.aIn]) (o := FP.RN.tmp)
     (fr := f) (T0 := T0) (S0 := S0) (by rw [hcf]; exact hd)
 
+theorem factorization_div_pow (Δ q : ℕ) (hq : q.Prime) (hΔ : 1 ≤ Δ) (j : ℕ) (hj : q ^ j ∣ Δ)
+    (hnd : ¬ q ∣ Δ / q ^ j) : Δ.factorization q = j := by
+  obtain ⟨m, hm⟩ := hj
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm; omega
+  have hdiv : Δ / q ^ j = m := by
+    rw [hm]; exact Nat.mul_div_cancel_left _ (pow_pos hq.pos _)
+  rw [hdiv] at hnd
+  rw [hm, Nat.factorization_mul (pow_ne_zero _ hq.ne_zero) hm0, Finsupp.add_apply,
+    hq.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hnd,
+    Nat.add_zero]
+
+/-- The `while` of `pT4` divides `q` out of `dp`. -/
+theorem det_dpLoop (f : Frame) (q Δ : ℕ) (hq : q.Prime) (hΔ : 1 ≤ Δ)
+    (hqr : f.getSc FP.RN.q = q) (hdp : f.getSc FP.RN.dp = Δ) :
+    ∃ f', DetE (PR pp) (.while (.eq (.mod (FP.V FP.RN.dp) (FP.V FP.RN.q)) (FP.C 0))
+      (.assign FP.RN.dp (.div (FP.V FP.RN.dp) (FP.V FP.RN.q)))) f f' ∧
+      f'.getSc FP.RN.dp = ((Δ / q ^ (Δ.factorization q) : ℕ) : ℤ) ∧
+      Pres [FP.RN.dp] [] f f' := by
+  have hq2 := hq.two_le
+  set J : Frame → Prop := fun g => ∃ j : ℕ, g.getSc FP.RN.dp = ((Δ / q ^ j : ℕ) : ℤ) ∧
+    q ^ j ∣ Δ ∧ (∀ x, x ≠ FP.RN.dp → g.getSc x = f.getSc x) ∧
+    (∀ a, g.getAr a = f.getAr a) with hJ
+  have hbody : ∀ g : Frame, J g →
+      evalE g (.eq (.mod (FP.V FP.RN.dp) (FP.V FP.RN.q)) (FP.C 0)) ≠ 0 →
+      ∃ f₁, DetE (PR pp) (.assign FP.RN.dp (.div (FP.V FP.RN.dp) (FP.V FP.RN.q))) g f₁ ∧ J f₁ ∧
+        (fun g : Frame => (g.getSc FP.RN.dp).toNat) f₁ <
+          (fun g : Frame => (g.getSc FP.RN.dp).toNat) g := by
+    rintro g ⟨j, h1, h2, h3, h4⟩ hcg
+    set m := Δ / q ^ j with hm
+    have hgq : g.getSc FP.RN.q = q := by rw [h3 _ (by decide), hqr]
+    have hmz : (m : ℤ) % (q : ℤ) = 0 := by
+      by_contra hne
+      apply hcg
+      simp [evalE, FP.V, FP.C, h1, hgq, hne]
+    obtain ⟨k, hk⟩ : q ∣ m := by exact_mod_cast Int.dvd_of_emod_eq_zero hmz
+    have hΔm : Δ = q ^ j * m := (Nat.mul_div_cancel' h2).symm
+    have hm1 : 1 ≤ m := by
+      rcases Nat.eq_zero_or_pos m with h | h
+      · rw [h] at hΔm; omega
+      · exact h
+    have hk1 : 1 ≤ k := by
+      rcases Nat.eq_zero_or_pos k with h | h
+      · rw [h] at hk; omega
+      · exact h
+    have hnew : ((m : ℤ) / (q : ℤ)) = ((Δ / q ^ (j + 1) : ℕ) : ℤ) := by
+      rw [pow_succ, ← Nat.div_div_eq_div_mul]
+      exact (Int.natCast_div _ _).symm
+    have hkq : m / q = k := by rw [hk]; exact Nat.mul_div_cancel_left _ hq.pos
+    refine ⟨g.setSc FP.RN.dp (evalE g (.div (FP.V FP.RN.dp) (FP.V FP.RN.q))),
+      DetE.assign _ _ _, ⟨j + 1, ?_, ⟨k, ?_⟩, ?_, fun a => by simpa using h4 a⟩, ?_⟩
+    · simp [evalE, FP.V, Frame.getSc_setSc, h1, hgq, hnew]
+    · rw [hΔm, hk, pow_succ]; ring
+    · intro x hx
+      simp [Frame.getSc_setSc, hx, h3 x hx]
+    · have e1 : (g.setSc FP.RN.dp (evalE g (.div (FP.V FP.RN.dp) (FP.V FP.RN.q)))).getSc
+          FP.RN.dp = (k : ℤ) := by
+        have : ((m : ℤ) / (q : ℤ)) = (k : ℤ) := by
+          rw [← Int.natCast_div]; exact_mod_cast hkq
+        simp [evalE, FP.V, Frame.getSc_setSc, h1, hgq, this]
+      dsimp only
+      rw [e1, h1]
+      simp only [Int.toNat_natCast]
+      rw [hk]
+      have := hq.two_le
+      nlinarith
+
+
+  obtain ⟨f', hd, ⟨j, hj1, hj2, hj3, hj4⟩, hc⟩ := DetE.while_ (procs := PR pp)
+    (c := .eq (.mod (FP.V FP.RN.dp) (FP.V FP.RN.q)) (FP.C 0))
+    (body := .assign FP.RN.dp (.div (FP.V FP.RN.dp) (FP.V FP.RN.q)))
+    (J := J) (fun g => (g.getSc FP.RN.dp).toNat) hbody f ⟨0, by simpa using hdp, by simp,
+      fun _ _ => rfl, fun _ => rfl⟩
+  · refine ⟨f', hd, ?_, ?_⟩
+    · have hnd : ¬ q ∣ Δ / q ^ j := by
+        intro hdv
+        have hz : (((Δ / q ^ j : ℕ) : ℤ) % (q : ℤ)) = 0 := by
+          exact_mod_cast Nat.mod_eq_zero_of_dvd hdv
+        have : evalE f' (.eq (.mod (FP.V FP.RN.dp) (FP.V FP.RN.q)) (FP.C 0)) ≠ 0 := by
+          simp only [evalE, FP.V, FP.C, hj1, hj3 FP.RN.q (by decide), hqr, hz]
+          simp
+        exact this hc
+      rw [hj1, factorization_div_pow Δ q hq hΔ j hj2 hnd]
+    · exact ⟨fun x hx => hj3 x (fun h => hx (by simp [h])), fun a _ => hj4 a⟩
+
 /-- The loop of `pT4`: the `Δ′_t` and their factorizations. -/
 def facsLoopS : Stmt :=
   let h (o : Expr) : Expr := FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) o)
