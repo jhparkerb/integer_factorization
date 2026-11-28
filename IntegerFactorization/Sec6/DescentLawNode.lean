@@ -1,5 +1,8 @@
 import IntegerFactorization.Sec6.DescentLawProgBase
 import IntegerFactorization.Sec6.DescentLawStage
+import IntegerFactorization.Sec6.DescentLawProcs
+import IntegerFactorization.Sec6.DescentLawNodeCalls
+import IntegerFactorization.Sec6.DescentLawSetup
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -299,16 +302,16 @@ theorem lawEx_setOut_cv (procs : List Stmt) (fr : Frame) (xs : List Expr)
 /-- **Procedure `gcd` (5).** `[a, b] ↦ [gcd(|a|, |b|)]` (Euclid). -/
 theorem lawEx_gcdCall (pp : ParamProgs) (fr : Frame) (x y o : ℕ) :
     LawEx (PR pp) (FP.callA FP.Idx.gcd [x, y] o) fr (fun o' => o'.fr)
-      (Dist.pure (fr.setAr o [((Int.gcd (fr.getSc x) (fr.getSc y) : ℕ) : ℤ)])) := by
-  sorry
+      (Dist.pure (fr.setAr o [((Int.gcd (fr.getSc x) (fr.getSc y) : ℕ) : ℤ)])) :=
+  gcdCall_law (procs_gcd pp) fr x y o
 
 /-- **Procedure `modInv` (6).** For `m ≥ 1` and `gcd(a, m) = 1`: `[a, m] ↦ [a⁻¹ mod m]`. -/
 theorem lawEx_modInvCall (pp : ParamProgs) (fr : Frame) (x y o : ℕ) (hm : 1 ≤ fr.getSc y)
     (hg : Int.gcd (fr.getSc x) (fr.getSc y) = 1) :
     LawEx (PR pp) (FP.callA FP.Idx.modInv [x, y] o) fr (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
-        [((((fr.getSc x : ℤ) : ZMod (fr.getSc y).toNat)⁻¹).val : ℤ)])) := by
-  sorry
+        [((((fr.getSc x : ℤ) : ZMod (fr.getSc y).toNat)⁻¹).val : ℤ)])) :=
+  modInvCall_law (procs_modInv pp) fr x y o hm hg
 
 /-- **Procedure `childPrimes` (12).** `[lo, hi, c]`, array `1` = `facWord n` (`n ≥ 1`), array `0`
 empty `↦` the list of `DescCtx.childPrimes n lo hi c`. -/
@@ -318,8 +321,8 @@ theorem lawEx_childPrimesCall (pp : ParamProgs) (fr : Frame) (lo hi c arr o : �
       (fun o' => o'.fr)
       (Dist.pure (fr.setAr o
         ((DescCtx.childPrimes (n : ℤ) (fr.getSc lo).toNat (fr.getSc hi).toNat (fr.getSc c)).map
-          fun p : ℕ => (p : ℤ)))) := by
-  sorry
+          fun p : ℕ => (p : ℤ)))) :=
+  childPrimesCall_law (procs_childPrimes pp) fr lo hi c arr o n hn hfac hnil
 
 /-! ### The statements of `algNodeS`, split along its structure -/
 
@@ -376,7 +379,8 @@ deterministically, to a frame with `n.Load` (the leaf `params` gives the paramet
 theorem prologue_det {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) :
     ∃ f₁, DetRun (PR pp) [.clear 0, FP.loadCtxS (LIx pp),
       .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))] n.frame f₁ ∧ n.Load f₁ := by
-  sorry
+  subst hP
+  exact prologue_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ n.fuel hE.params
 
 /-- The checks of `AlgNode` (`nodeChecksS`): deterministic, `ok ≠ 0 ↔ nodeChecks` (leaf `nonSkew`
 and two loops over the history). Only `ok` and scratch registers change. -/
@@ -385,7 +389,10 @@ theorem lawEx_nodeChecks {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P =
     ∃ f', LawEx (PR pp) (FP.nodeChecksS (LIx pp)) f (fun o => o.fr) (Dist.pure f') ∧
       n.Load f' ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g ∧
       (f'.getSc FP.RN.ok ≠ 0 ↔ n.X.nodeChecks n.ι n.q n.rq n.H) := by
-  sorry
+  subst hP
+  obtain ⟨f', hd, hL, hg, hok⟩ := nodeChecks_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ
+    n.fuel (hE.nonSkew n.q n.rq hQ) f hf
+  exact ⟨f', hd, hL, hg, hok⟩
 
 /-- The setup of the trial loop (`nodeSetupS`): the bucket loop (`Params.bucket`), `T = T_try`
 (leaf `ttry`), `E = E_q` (leaf `efun`), `kk = min(j + 2, J)`, `res = k = 0`. -/
@@ -393,7 +400,16 @@ theorem detRun_setup {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
     (hQ : QOK P n.q n.rq) (f : Frame) (hf : n.Load f) (hg : 0 ≤ f.getSc FP.RN.g) :
     ∃ f', DetRun (PR pp) (nodeSetupS (LIx pp)) f f' ∧
       n.LoopInv (Caps.prog pp P.N) f' ∧ f'.getSc FP.RN.res = 0 ∧ f'.getSc FP.RN.k = 0 := by
-  sorry
+  subst hP
+  obtain ⟨f', hd, hL, hT', hE', hj, hkk, hres, hk, hg'⟩ := setup_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι
+    n.q n.rq n.H n.σ n.fuel ((Caps.prog pp n.C.P.N).Tn n.q 2) (n.C.P.Efun n.q)
+    (hE.ttry n.q n.rq hQ) (hE.efun n.q n.rq hQ) f hf
+  refine ⟨f', hd, ⟨hL, hT', hE', hj, ?_, ?_, ?_, Or.inl hres, ?_, ?_⟩, hres, hk⟩
+  · rw [hkk]
+  · rw [hk]
+  · rw [hg']; exact hg
+  · intro h; rw [hres] at h; exact absurd h (by decide)
+  · intro h; rw [hres] at h; exact absurd h (by decide)
 
 end Stages
 
