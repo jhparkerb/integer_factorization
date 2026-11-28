@@ -334,11 +334,66 @@ include hN in
 theorem Υ_err : |((r30 (icbrt (Lfx N * 2 ^ 192 / LLfx N)) : ℚ) : ℝ) - Ups N| ≤ 2⁻¹ ^ 20 := by
   sorry
 
+theorem sqrt_sqrt_bds (M : ℕ) :
+    (Nat.sqrt (Nat.sqrt M)) ^ 4 ≤ M ∧ M < (Nat.sqrt (Nat.sqrt M) + 1) ^ 4 := by
+  have h1 := Nat.sqrt_le' M
+  have h2 := Nat.lt_succ_sqrt' M
+  have h3 := Nat.sqrt_le' (Nat.sqrt M)
+  have h4 := Nat.lt_succ_sqrt' (Nat.sqrt M)
+  constructor
+  · calc Nat.sqrt (Nat.sqrt M) ^ 4 = (Nat.sqrt (Nat.sqrt M) ^ 2) ^ 2 := by ring
+      _ ≤ Nat.sqrt M ^ 2 := Nat.pow_le_pow_left h3 2
+      _ ≤ M := h1
+  · calc M < (Nat.sqrt M + 1) ^ 2 := h2
+      _ ≤ ((Nat.sqrt (Nat.sqrt M) + 1) ^ 2) ^ 2 := Nat.pow_le_pow_left h4 2
+      _ = _ := by ring
+
 include hN in
 theorem L1q_err :
     |((Nat.sqrt (Nat.sqrt ((Lfx N / 2 ^ 34) * 2 ^ 90)) : ℚ) / 2 ^ 30 : ℚ) -
       ((r30 (Lfx N) : ℚ) : ℝ) ^ ((1 : ℝ) / 4)| ≤ 2⁻¹ ^ 20 := by
-  sorry
+  set m : ℕ := Lfx N / 2 ^ 34 with hm
+  set s : ℕ := Nat.sqrt (Nat.sqrt (m * 2 ^ 90)) with hs
+  obtain ⟨hs1, hs2⟩ := sqrt_sqrt_bds (m * 2 ^ 90)
+  rw [← hs] at hs1 hs2
+  have ha : ((r30 (Lfx N) : ℚ) : ℝ) = (m : ℝ) / 2 ^ 30 := by
+    unfold r30; push_cast; rfl
+  rw [ha]
+  set R : ℝ := ((m : ℝ) / 2 ^ 30) ^ ((1 : ℝ) / 4) with hR
+  have hR0 : 0 ≤ R := by rw [hR]; positivity
+  have hR4 : R ^ 4 = (m : ℝ) / 2 ^ 30 := by
+    rw [hR, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+  have h30 : (0 : ℝ) < 2 ^ 30 := by positivity
+  have hM : (R * 2 ^ 30) ^ 4 = (m : ℝ) * 2 ^ 90 := by
+    rw [mul_pow, hR4]; ring
+  have hs1' : ((s : ℝ)) ^ 4 ≤ (m : ℝ) * 2 ^ 90 := by exact_mod_cast hs1
+  have hs2' : (m : ℝ) * 2 ^ 90 < ((s : ℝ) + 1) ^ 4 := by exact_mod_cast hs2
+  have hlo : (s : ℝ) ≤ R * 2 ^ 30 := by
+    rw [← hM] at hs1'
+    exact le_of_pow_le_pow_left₀ (by norm_num) (by positivity) hs1'
+  have hhi : R * 2 ^ 30 < (s : ℝ) + 1 := by
+    rw [← hM] at hs2'
+    exact lt_of_pow_lt_pow_left₀ 4 (by positivity) hs2'
+  have e : (((Nat.sqrt (Nat.sqrt (m * 2 ^ 90)) : ℚ) / 2 ^ 30 : ℚ) : ℝ) = (s : ℝ) / 2 ^ 30 := by
+    rw [hs]; push_cast; rfl
+  rw [e, abs_le]
+  have hp : (2 : ℝ)⁻¹ ^ 20 = 1 / 2 ^ 20 := by rw [inv_pow]; simp
+  have hp2 : (1 : ℝ) / 2 ^ 30 ≤ 1 / 2 ^ 20 := by
+    apply one_div_le_one_div_of_le (by positivity)
+    exact pow_le_pow_right₀ (by norm_num) (by norm_num)
+  rw [hp]
+  have e2 : (s : ℝ) / 2 ^ 30 - R = ((s : ℝ) - R * 2 ^ 30) / 2 ^ 30 := by field_simp
+  rw [e2]
+  have e3 : (1 : ℝ) / 2 ^ 30 = 1 / 2 ^ 30 := rfl
+  constructor
+  · have : -1 < (s : ℝ) - R * 2 ^ 30 := by linarith
+    have := div_le_div_of_nonneg_right this.le h30.le
+    have e4 : (-1 : ℝ) / 2 ^ 30 = -(1 / 2 ^ 30) := by ring
+    linarith
+  · have : (s : ℝ) - R * 2 ^ 30 ≤ 0 := by linarith
+    have := div_nonpos_of_nonpos_of_nonneg this h30.le
+    have : (0 : ℝ) ≤ 1 / 2 ^ 20 := by positivity
+    linarith
 
 end scalars
 
