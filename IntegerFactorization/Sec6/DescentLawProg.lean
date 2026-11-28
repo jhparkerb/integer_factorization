@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.DescentLawRec
 import IntegerFactorization.Sec6.DescentLawNum
 import IntegerFactorization.Sec6.DescentLawUtil
 import IntegerFactorization.Sec6.DescentLawLink
+import IntegerFactorization.Sec6.DescentLawBern
 import IntegerFactorization.Sec6.Machine
 
 /-!
@@ -40,11 +41,17 @@ noncomputable def Caps.prog (pp : ParamProgs) (N : ℕ) : Caps where
     | some r => (r.out.headD 0).toNat
     | none => 0
 
-/-- The capped Bernoulli coin of procedure `bern` on `(num, den, cap)`: `[]` on timeout, else
-`[1]`/`[0]`. -/
-noncomputable def bernOut (num den : ℤ) (cap : ℕ) : Dist (List ℤ) :=
-  (Dist.timeout ((1 - (den.toNat : ℝ) / 2 ^ Nat.size (den.toNat - 1)) ^ cap)
-    (coin ((num : ℝ) / den))).map fun o => o.elim [] fun b => [if b then 1 else 0]
+theorem procs_unif (pp : ParamProgs) :
+    (factorProgram pp).prog.procs.getD FP.Idx.unif .skip = FP.unifS := by
+  show (FP.table pp (FP.stdLib pp)).getD 9 .skip = _
+  rw [FP.table_getD_main pp _ (by decide)]
+  rfl
+
+theorem procs_bern (pp : ParamProgs) :
+    (factorProgram pp).prog.procs.getD FP.Idx.bern .skip = FP.bernS := by
+  show (FP.table pp (FP.stdLib pp)).getD 10 .skip = _
+  rw [FP.table_getD_main pp _ (by decide)]
+  rfl
 
 /-- **Procedure `bern` (10).** A call `bern(num, den, cap)` with `den ≥ 1` realizes the capped coin
 `bernOut`, copied into array `o`. (`unifS`: `Nat.size (den - 1)` coins per attempt, at most `cap`
@@ -54,7 +61,15 @@ theorem bernP_lawSpec (pp : ParamProgs) (fr : Frame) (a b c o : ℕ) (hden : 1 �
     ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).prog.procs (.call FP.Idx.bern [a, b, c] [] [] [o]) fr
       (fun o' => o'.fr)
       ((bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat).map fun l => fr.setAr o l) T S := by
-  sorry
+  have hcf : calleeFrame fr [a, b, c] [] = ⟨[fr.getSc a, fr.getSc b, fr.getSc c], []⟩ := by
+    simp [calleeFrame]
+  have h := lawEx_call_out (procs := (factorProgram pp).prog.procs) (p := FP.Idx.bern)
+    (args := [a, b, c]) (arrArgs := []) (rets := []) (arrRets := [o]) (fr := fr)
+    (g := fun f => f.getAr 0) (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o)
+    (proj := fun f => f) (dg := bernOut (fr.getSc a) (fr.getSc b) (fr.getSc c).toNat)
+    (by rw [procs_bern, hcf]; exact lawEx_bernS _ (procs_unif pp) _ _ _ hden hcap)
+  obtain ⟨T, S, h⟩ := h
+  exact ⟨T, S, h⟩
 
 theorem procs_factorPos (pp : ParamProgs) :
     (factorProgram pp).prog.procs.getD FP.Idx.factorPos .skip = FP.factorPosS := by
@@ -101,14 +116,15 @@ theorem lawSpec_factorPosS (pp : ParamProgs) (n : ℤ) (hF : 2 ≤ n → FactorL
         (proj := fun f => f.getAr 0) (dg := d) (Fo := Fo) (Fr := Fr)
         (by rw [hcf']; exact hL) hFo.le hFr
       have hI := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
-        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by rw [if_pos (hc.2 hn)]; exact hcall)
+        (s := FP.callA FP.Idx.factor [0] 0) (t := .skip)
+        (by rw [ite_eq_left (hc.2 hn)]; exact hcall)
       refine ⟨_, _, ?_, hI.congr_prob (Dist.valid_pure _) ?_⟩
       · exact max_lt (ENNReal.natCast_lt_top _) (max_lt (ENNReal.add_lt_top.2
           ⟨ENNReal.natCast_lt_top _, hS⟩) (ENNReal.natCast_lt_top _))
       · intro P
         have hfun : (fun b : List ℤ => (fr1.setAr 0 b).getAr 0) = fun b => b := by
           funext b; simp
-        rw [hfun, Dist.map_id', if_pos hn]
+        rw [hfun, Dist.map_id', ite_eq_left hn]
         exact (Dist.prob_eq_of_all hL.valid hd P).symm
     · have hI : LawSpec (factorProgram pp).prog.procs .skip fr1 (fun o => o.fr.getAr 0)
           (Dist.pure (fr1.getAr 0)) ((fr1.size + 1 : ℕ) : ℝ≥0∞) (fr1.size : ℕ) :=
@@ -117,12 +133,12 @@ theorem lawSpec_factorPosS (pp : ParamProgs) (n : ℤ) (hF : 2 ≤ n → FactorL
           (fun ω => by simp [exec])
       have hI' := lawSpec_ite hproj (c := .lt (.const 1) (.var 0))
         (s := FP.callA FP.Idx.factor [0] 0) (t := .skip) (by
-          rw [if_neg (fun h => hn (hc.1 h))]; exact hI)
+          rw [ite_eq_right (fun h => hn (hc.1 h))]; exact hI)
       have h0 : fr1.getAr 0 = [] := by simp [hfr1]
       refine ⟨_, _, ?_, hI'.congr_prob (Dist.valid_pure _) ?_⟩
       · simp [max_lt_iff, ENNReal.natCast_lt_top]
       · intro P
-        rw [h0, if_neg hn]
+        rw [h0, ite_eq_right hn]
   obtain ⟨T2, S2, hS2, hI⟩ := h2
   have hfp : FP.factorPosS = .seq (.clear 0)
       (.ite (.lt (.const 1) (.var 0)) (FP.callA FP.Idx.factor [0] 0) .skip) := rfl
@@ -181,9 +197,13 @@ noncomputable def algFrame (C : PolyCtx) (q₀ : ℕ) (c₁ c₂ : C.Vec) (ι : 
 node with `QOK q r_q`, `algNodeS` realizes `DescCtx.algNodeCap` with the program's timeouts:
 the checks (`nodeChecksS`, `bucketS`), the capped trial loop (`nodeTrialS`: `drawS`, the leaves
 `aalg`/`formEval`/`tuned`/`wt`, `factorPos`, and `bern`), the children loop (`nodeAcceptS`,
-`childCallS`, the recursive call by the induction hypothesis). -/
+`childCallS`, the recursive call by the induction hypothesis).
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added: the
+program calls `Factor` (through `factorPos`) only on integers below `N`) — can be undone. -/
 theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
         ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), QOK P q rq →
           ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).prog.procs
@@ -195,9 +215,13 @@ theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 
 /-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root
 trial loop `rootTrialS`, `rootAcceptS` with its calls of `algNodeS`) realizes
-`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`. -/
+`DescCtx.descentTreeCap` with the program's timeouts, on the word `encodeDOut`.
+
+Generalised (2026-11-27, hypothesis `hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m` added, as for
+`algNodeP_lawSpec`) — can be undone. -/
 theorem descentP_lawSpec_cap (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ C : PolyCtx, C.P = P → C.Hyp →
+    EvParams fun P => P = pp.toParams P.N → (∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) →
+      ∀ C : PolyCtx, C.P = P → C.Hyp →
       ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
         ∃ T S : ℝ≥0∞, LawSpec (factorProgram pp).descentP.procs
           ((factorProgram pp).descentP.procs.getD (factorProgram pp).descentP.main .skip)
@@ -218,30 +242,6 @@ theorem cap_le_capDelta {s s₀ : ℝ} {k : ℕ} {L : ℝ} (h0 : 0 ≤ s) (h1 : 
     (hk : 6 * L ^ 2 ≤ s₀ * k) : (1 - s) ^ k ≤ exp (-6 * L ^ 2) := by
   refine (one_sub_pow_le_exp h0 h1 k).trans (Real.exp_le_exp.2 ?_)
   nlinarith only [hs, hk, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-
-/-- The coin's attempt ratio `den / 2^{size(den-1)}` lies in `(1/2, 1]` for `den ≥ 1`
-(`1` for `den = 1`). -/
-theorem bern_ratio {den : ℕ} (hd : 1 ≤ den) :
-    (1 : ℝ) / 2 ≤ (den : ℝ) / 2 ^ Nat.size (den - 1) ∧ (den : ℝ) / 2 ^ Nat.size (den - 1) ≤ 1 := by
-  have hpos : (0 : ℝ) < 2 ^ Nat.size (den - 1) := by positivity
-  rw [le_div_iff₀ hpos, div_le_one hpos]
-  have hlt : den - 1 < 2 ^ Nat.size (den - 1) := Nat.lt_size_self _
-  have hle : den ≤ 2 ^ Nat.size (den - 1) := by omega
-  refine ⟨?_, by exact_mod_cast hle⟩
-  rcases Nat.eq_zero_or_pos (Nat.size (den - 1)) with h | h
-  · have : den - 1 = 0 := Nat.size_eq_zero.1 h
-    rw [h]; have : den = 1 := by omega
-    subst this; norm_num
-  · have h2 : 2 ^ (Nat.size (den - 1) - 1) ≤ den - 1 := by
-      have := Nat.size_le.1 (le_refl (Nat.size (den - 1)))
-      rcases Nat.eq_zero_or_pos (den - 1) with hz | hz
-      · simp [hz] at h
-      · exact Nat.lt_size.1 (by omega)
-    have h3 : (2 : ℝ) ^ Nat.size (den - 1) = 2 * 2 ^ (Nat.size (den - 1) - 1) := by
-      rw [← pow_succ']; congr 1; omega
-    have h4 : (2 : ℝ) ^ (Nat.size (den - 1) - 1) ≤ ((den - 1 : ℕ) : ℝ) := by exact_mod_cast h2
-    have h5 : ((den - 1 : ℕ) : ℝ) = den - 1 := by rw [Nat.cast_sub hd]; simp
-    rw [h3]; nlinarith only [h4, h5]
 
 /-- The timeouts of `Caps.prog` are in `[0, 1]` and at most `capDelta N` where it matters:
 the box draw at a non-skewed `(q, r_q)` accepts with probability `≥ 1/825` per proposal
@@ -331,11 +331,11 @@ theorem caps_prog_tn (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   rcases hκ with rfl | rfl
   · obtain ⟨r, hr, ho, -⟩ := hd1 (fun _ => false)
     simp only [Caps.prog, FP.stdLib]
-    rw [if_neg (by norm_num), hr]
+    rw [ite_eq_right (by norm_num), hr]
     simp [ho]
   · obtain ⟨r, hr, ho, -⟩ := hd0 (fun _ => false)
     simp only [Caps.prog, FP.stdLib]
-    simp only [if_true]
+    simp only [ite_true]
     rw [hr]
     simp [ho]
 

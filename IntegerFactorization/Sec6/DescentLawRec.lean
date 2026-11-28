@@ -298,18 +298,18 @@ theorem close_algNodeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ Tm K
     have hEs := capErr_nonneg hT hK hδ (fuel + 1)
     rw [algNode_succ_cap, algNodeCap_succ_cap, hD.tn q 2 (Or.inl rfl) hq.2.1 hq.2.2.1]
     by_cases hg1 : 1 < q.gcd X.C.P.N ∧ q.gcd X.C.P.N < X.C.P.N
-    · rw [if_pos hg1, if_pos hg1]
+    · rw [ite_eq_left hg1, ite_eq_left hg1]
       exact close_mono (close_refl _) hEs
-    rw [if_neg hg1, if_neg hg1]
+    rw [ite_eq_right hg1, ite_eq_right hg1]
     by_cases hg2 : q.gcd X.C.P.N = X.C.P.N
-    · rw [if_pos hg2, if_pos hg2]
+    · rw [ite_eq_left hg2, ite_eq_left hg2]
       exact close_mono (close_refl _) hEs
-    rw [if_neg hg2, if_neg hg2]
+    rw [ite_eq_right hg2, ite_eq_right hg2]
     by_cases hnc : X.nodeChecks ι q rq H
     swap
-    · rw [if_pos hnc, if_pos hnc]
+    · rw [ite_eq_left hnc, ite_eq_left hnc]
       exact close_mono (close_refl _) hEs
-    rw [if_neg (not_not.2 hnc), if_neg (not_not.2 hnc)]
+    rw [ite_eq_right (not_not.2 hnc), ite_eq_right (not_not.2 hnc)]
     have htr := close_trialLoop (X.valid_nodeTrialCap cp h1 h2 ι (X.C.P.bucket q) q rq H)
       (X.valid_nodeTrial ι (X.C.P.bucket q) q rq H)
       (X.close_nodeTrialCap cp hD.good hq hnc.1) (X.C.P.Ttry q 2)
@@ -343,9 +343,9 @@ theorem close_descentTreeCap (cp : Caps) {δ Tm Km : ℝ} (hD : CapData X cp δ 
   rw [hD.tn q₀ 2.75 (Or.inr rfl) hq.2.1 hq.2.2.1]
   by_cases hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
   swap
-  · rw [if_pos hns, if_pos hns]
+  · rw [ite_eq_left hns, ite_eq_left hns]
     exact close_mono (close_refl _) hF
-  · rw [if_neg (not_not.2 hns), if_neg (not_not.2 hns)]
+  · rw [ite_eq_right (not_not.2 hns), ite_eq_right (not_not.2 hns)]
     have htr := close_trialLoop (X.valid_rootTrialCap cp h1 h2 q₀) (X.valid_rootTrial q₀)
       (X.close_rootTrialCap cp hD.good hq hns) (X.C.P.Ttry q₀ 2.75)
     have hTt : ((X.C.P.Ttry q₀ 2.75 : ℕ) : ℝ) * (2 * δ) ≤ Tm * (2 * δ) :=
