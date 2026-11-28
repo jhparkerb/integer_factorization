@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.ProgLawPost
 import IntegerFactorization.Sec6.ProgLawProcs
 import IntegerFactorization.Sec6.DescentLawLeafCall
 import IntegerFactorization.Sec6.Phase
+import IntegerFactorization.Sec6.ProgLawArith
 
 /-!
 # The program `SingleSplit` (program-semantics work, Sec. 6)
@@ -84,7 +85,33 @@ theorem ss_end (N : ℕ) (hodd : Odd N) (hnp : ¬ N.Prime) (hN : Nalg < N) (f : 
             (.assign FP.RS.dd (FP.ix FP.RS.tmp (FP.C 0)))]))
         (.push 0 (FP.V FP.RS.dd))) f
       (fun b => ∃ g : ℕ, b.getAr 0 = [(g : ℤ)] ∧ Proper N g) := by
-  sorry
+  have hN2 : 2 ≤ N := by
+    have : 1 ≤ Nalg := Nat.one_le_two_pow
+    omega
+  obtain ⟨h0, h1, h2⟩ := h
+  refine lawP_seq (P1 := fun b => b.getSc 0 = (N : ℤ) ∧ b.getAr 0 = [] ∧
+      ∃ g : ℕ, b.getSc 4 = (g : ℤ) ∧ Proper N g) ?_ ?_
+  · by_cases hd : f.getSc 4 = 0
+    · refine lawP_when_pos (by simp [evalE, hd]) ?_
+      simp only [FP.seqs, FP.when]
+      refine lawP_assign_seq ?_
+      refine lawP_assign_seq ?_
+      refine lawP_assign_seq ?_
+      refine lawP_seq (lawP_of_pure (P := fun a => a = _)
+        (lawEx_trialDivP pp _ 0 6 7 8 2 (by simp [evalE])) rfl) ?_
+      rintro _ rfl
+      obtain ⟨t, ht1, ht2⟩ := (td_proper N hodd hnp hN2 ((N : ℤ) - 2)).2 le_rfl
+      simp [evalE, FP.RS.lo, FP.RS.hi, FP.RS.step, FP.RS.N, FP.RS.tmp, FP.RS.dd, h0, ht1]
+      refine lawP_when_pos (by simp [evalE]) (lawP_assign ?_)
+      simp [evalE, FP.RS.tmp, FP.RS.dd, h0, h1, FP.RS.N, FP.RS.hi, FP.RS.lo, FP.RS.step]
+      exact ht2
+    · rcases h2 with h2 | h2
+      · exact absurd h2 hd
+      · obtain ⟨g, hg1, hg2⟩ := h2
+        exact lawP_when_neg (by simp [evalE, hd]) ⟨h0, h1, g, hg1, hg2⟩
+  · rintro b ⟨hb0, hb1, g, hg1, hg2⟩
+    refine lawP_push ⟨g, ?_, hg2⟩
+    simp [evalE, hb1, hg1]
 
 end ss
 

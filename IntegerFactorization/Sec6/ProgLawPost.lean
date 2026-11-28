@@ -90,6 +90,49 @@ theorem lawP_call_ret {procs : List Stmt} {p : ℕ} {args arrArgs : List ℕ} {o
     (ρ := fun l => fr.setAr o l) (fun c => retFrame_out fr c o) (proj := fun f => f) h
   exact ⟨_, this, Dist.all_map_of_supp fun l hl => ⟨l, hl, rfl⟩⟩
 
+theorem lawP_assign_seq {procs : List Stmt} {x : ℕ} {e : Expr} {t : Stmt} {fr : Frame}
+    {Q : Frame → Prop} (ht : LawP procs t (fr.setSc x (evalE fr e)) Q) :
+    LawP procs (.seq (.assign x e) t) fr Q :=
+  lawP_seq (lawP_of_pure (P := fun a => a = fr.setSc x (evalE fr e)) (lawEx_assign procs x e fr)
+    rfl) fun _ ha => ha ▸ ht
+
+theorem lawP_assign {procs : List Stmt} {x : ℕ} {e : Expr} {fr : Frame} {Q : Frame → Prop}
+    (h : Q (fr.setSc x (evalE fr e))) : LawP procs (.assign x e) fr Q :=
+  lawP_of_pure (lawEx_assign procs x e fr) h
+
+theorem lawP_push_seq {procs : List Stmt} {a : ℕ} {e : Expr} {t : Stmt} {fr : Frame}
+    {Q : Frame → Prop} (ht : LawP procs t (fr.setAr a (fr.getAr a ++ [evalE fr e])) Q) :
+    LawP procs (.seq (.push a e) t) fr Q :=
+  lawP_seq (lawP_of_pure (P := fun f => f = fr.setAr a (fr.getAr a ++ [evalE fr e]))
+    (lawEx_push procs a e fr) rfl) fun _ ha => ha ▸ ht
+
+theorem lawP_push {procs : List Stmt} {a : ℕ} {e : Expr} {fr : Frame} {Q : Frame → Prop}
+    (h : Q (fr.setAr a (fr.getAr a ++ [evalE fr e]))) : LawP procs (.push a e) fr Q :=
+  lawP_of_pure (lawEx_push procs a e fr) h
+
+theorem lawP_pop_seq_aux {procs : List Stmt} {a : ℕ} {t : Stmt} {fr : Frame}
+    {Q : Frame → Prop} (ht : LawP procs t (fr.setAr a (fr.getAr a).dropLast) Q) :
+    LawP procs (.seq (.pop a) t) fr Q := by
+  have h : LawEx procs (.pop a) fr (fun o => o.fr) (Dist.pure (fr.setAr a (fr.getAr a).dropLast)) :=
+    ⟨_, _, lawSpec_det (procs := procs) (s := .pop a) (fr := fr) (fun o => o.fr)
+      (o₀ := ⟨fr.setAr a (fr.getAr a).dropLast, 0, fr.size + 1,
+        max fr.size (fr.setAr a (fr.getAr a).dropLast).size⟩) (f := 1)
+      (fun ω => by simp [exec])⟩
+  exact lawP_seq (lawP_of_pure (P := fun f => f = fr.setAr a (fr.getAr a).dropLast) h rfl)
+    fun _ ha => ha ▸ ht
+
+theorem lawP_skip {procs : List Stmt} {fr : Frame} {Q : Frame → Prop} (h : Q fr) :
+    LawP procs .skip fr Q :=
+  lawP_of_pure (lawEx_skip procs fr) h
+
+theorem lawP_when_pos {procs : List Stmt} {c : Expr} {s : Stmt} {fr : Frame} {Q : Frame → Prop}
+    (hc : evalE fr c ≠ 0) (hs : LawP procs s fr Q) : LawP procs (.ite c s .skip) fr Q :=
+  lawP_ite (by rw [ite_eq_left hc]; exact hs)
+
+theorem lawP_when_neg {procs : List Stmt} {c : Expr} {s : Stmt} {fr : Frame} {Q : Frame → Prop}
+    (hc : ¬ evalE fr c ≠ 0) (hQ : Q fr) : LawP procs (.ite c s .skip) fr Q :=
+  lawP_ite (by rw [ite_eq_right hc]; exact lawP_skip hQ)
+
 /-- Layers of the states reachable in `n` loop iterations. -/
 def whileLayer (Inv : Frame → Prop) (c : Expr) (D : Frame → Dist Frame) (f0 : Frame) :
     ℕ → Set Frame
