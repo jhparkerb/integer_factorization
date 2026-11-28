@@ -132,28 +132,6 @@ theorem caps_prog_good (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     nlinarith only [hk2, half_lt_log2, (sq_nonneg (log (P.N : ℝ))), log_two_gt_d9,
       (Nat.cast_nonneg _ : (0 : ℝ) ≤ ((⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℝ))]
 
-/-- The program's trial counts `Caps.prog.Tn` are `Params.Ttry` (leaf `ttry`, `ttry_spec`), for
-`κ ∈ {2, 2.75}` and `B < q ≤ Q₀`. -/
-theorem caps_prog_tn (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
-    EvParams fun P => P = pp.toParams P.N → ∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 →
-      (Caps.prog pp P.N).Tn q κ = P.Ttry q κ := by
-  obtain ⟨K', hK'⟩ := (Classical.choose_spec (ttry_spec pp)).2 K hpp
-  refine ⟨0, fun P hP _ hPe q κ hκ h1 h2 => ?_⟩
-  have hPe' : pp.toParams P.N = P := hPe.symm
-  have hd := hK' P.N hP.N_gt
-  simp only [hPe'] at hd
-  obtain ⟨hd0, hd1⟩ := hd q h1 h2
-  rcases hκ with rfl | rfl
-  · obtain ⟨r, hr, ho, -⟩ := hd1 (fun _ => false)
-    simp only [Caps.prog, FP.stdLib]
-    rw [ite_eq_right (by norm_num), hr]
-    simp [ho]
-  · obtain ⟨r, hr, ho, -⟩ := hd0 (fun _ => false)
-    simp only [Caps.prog, FP.stdLib]
-    simp only [ite_true]
-    rw [hr]
-    simp [ho]
-
 /-- The root prime `q₀ ∈ P₀(g₀, g₁)` satisfies `QOK` (`B < Q₀/2 < q₀ ≤ Q₀`, prime, `r_q < q`). -/
 theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPrimes g₀ g₁ →
     QOK P q₀ (Params.rrat g₀ g₁ q₀) := by
