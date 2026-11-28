@@ -909,6 +909,35 @@ theorem stage_childCall (pp : ParamProgs) (X : DescCtx) (q₀ : ℕ) (ι : Side)
   refine Dist.expect_congr fun o _ => ?_
   rw [psi_enc]
 
+theorem flatMap_pair_getD {α : Type} (u v : α → ℤ) :
+    ∀ (kl : List α) (i : ℕ) (hi : i < kl.length),
+      (kl.flatMap fun k => [u k, v k]).getD (2 * i) 0 = u kl[i] ∧
+      (kl.flatMap fun k => [u k, v k]).getD (2 * i + 1) 0 = v kl[i] := by
+  intro kl
+  induction kl with
+  | nil => intro i hi; simp at hi
+  | cons a l ih =>
+    intro i hi
+    cases i with
+    | zero => simp
+    | succ i =>
+      have h := ih i (by simpa using hi)
+      have e1 : 2 * (i + 1) = 2 * i + 2 := by ring
+      simp only [List.flatMap_cons, List.cons_append, List.nil_append, e1]
+      constructor
+      · simpa using h.1
+      · simpa using h.2
+
+theorem encodeSide_inj (a b : Side) : encodeSide a = encodeSide b ↔ a = b := by
+  cases a <;> cases b <;> simp [encodeSide]
+
+theorem stepL_notok (F : Side × ℕ → Dist (DOut (List NodeRec))) (k : Side × ℕ) (s : RS)
+    (hs : ∀ ws, s ≠ .ok ws) : stepL F k s = Dist.pure s := by
+  cases s with
+  | fail => rfl
+  | split g => rfl
+  | ok ws => exact absurd rfl (hs ws)
+
 /-! ### Skeleton: the sub-lemmas -/
 
 section Skeleton
@@ -1156,7 +1185,111 @@ theorem stage_iter (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ
     Stage (PR pp) (.seq acceptBody (.assign FP.RN.t (.add (.var FP.RN.t) (.const 1)))) f
       (fun f' => KC X q₀ ι σ w H' fuel kl f' ∧ f'.getSc FP.RN.t = t₀ + 1) rsView
       (stepL (kidLaw X cp fuel ι σ w H') kl[t₀] (rsView f)) := by
-  sorry
+  classical
+  set k := kl[t₀] with hk
+  have hkQ : QOK X.C.P k.2 (DescCtx.childRes k.2 w) := hQ k (List.getElem_mem ht₀)
+  have hF : (kidLaw X cp fuel ι σ w H' k).Valid := X.valid_childGate _ _ (hrecV _ _ _ _ _)
+  have hvalid : (stepL (kidLaw X cp fuel ι σ w H') k (rsView f)).Valid := by
+    unfold stepL
+    cases rsView f with
+    | fail => exact Dist.valid_pure _
+    | split g => exact Dist.valid_pure _
+    | ok ws => exact Dist.valid_map _ hF
+  have hbody : Stage (PR pp) acceptBody f
+      (fun f' => KC X q₀ ι σ w H' fuel kl f' ∧ f'.getSc FP.RN.t = t₀) rsView
+      (stepL (kidLaw X cp fuel ι σ w H') k (rsView f)) := by
+    unfold acceptBody FP.when
+    refine Stage.ite ?_
+    by_cases ht0 : f.getSc FP.RN.tag = 0
+    · have hc : evalE f (.eq (FP.V FP.RN.tag) (FP.C 0)) ≠ 0 := by
+        simp [evalE, FP.V, FP.C, ht0]
+      rw [ite_eq_left hc]
+      have hk1 := flatMap_pair_getD (fun k : Side × ℕ => encodeSide k.1) (fun k => (k.2 : ℤ)) kl
+        t₀ ht₀
+      have e1 : evalE f (FP.ix FP.RN.kids (.mul (FP.C 2) (FP.V FP.RN.t))) = encodeSide k.1 := by
+        simp only [evalE, FP.ix, FP.C, FP.V, hKC.1, ht]
+        have : ((2 : ℤ) * (t₀ : ℤ)).toNat = 2 * t₀ := by omega
+        rw [this]; exact hk1.1
+      have d1 := DetE.assign (procs := PR pp) FP.RN.s2
+        (FP.ix FP.RN.kids (.mul (FP.C 2) (FP.V FP.RN.t))) f
+      rw [e1] at d1
+      set f1 := f.setSc FP.RN.s2 (encodeSide k.1) with hf1
+      have e2 : evalE f1 (FP.ix FP.RN.kids (.add (.mul (FP.C 2) (FP.V FP.RN.t)) (FP.C 1))) =
+          k.2 := by
+        simp only [evalE, FP.ix, FP.C, FP.V]
+        have h1 : f1.getAr FP.RN.kids = f.getAr FP.RN.kids := by simp [hf1]
+        have h2 : f1.getSc FP.RN.t = t₀ := by
+          rw [hf1, Frame.getSc_setSc, if_neg (by decide), ht]
+        rw [h1, h2, hKC.1]
+        have : ((2 : ℤ) * (t₀ : ℤ) + 1).toNat = 2 * t₀ + 1 := by omega
+        rw [this]; exact hk1.2
+      have d2 := DetE.assign (procs := PR pp) FP.RN.p
+        (FP.ix FP.RN.kids (.add (.mul (FP.C 2) (FP.V FP.RN.t)) (FP.C 1))) f1
+      rw [e2] at d2
+      set f2 := f1.setSc FP.RN.p (k.2 : ℤ) with hf2
+      have hs2' : f2.getSc FP.RN.s2 = encodeSide k.1 := by simp [hf2, hf1]
+      have hside2 : f2.getSc FP.RN.side = encodeSide ι := by simp [hf2, hf1, hKC.2.1]
+      have hsig2 : f2.getSc FP.RN.sig = σ := by simp [hf2, hf1, hKC.2.2.1]
+      obtain ⟨f3, d3, hsg3, P3⟩ : ∃ f3, DetE (PR pp)
+          (.ite (.eq (FP.V FP.RN.s2) (FP.V FP.RN.side))
+            (.assign FP.RN.sig2 (.sub (FP.C 0) (FP.V FP.RN.sig)))
+            (.assign FP.RN.sig2 (FP.V FP.RN.sig))) f2 f3 ∧
+          f3.getSc FP.RN.sig2 = (if k.1 = ι then -σ else σ) ∧
+          Pres [FP.RN.sig2] [] f2 f3 := by
+        by_cases hkι : k.1 = ι
+        · have hc : evalE f2 (.eq (FP.V FP.RN.s2) (FP.V FP.RN.side)) ≠ 0 := by
+            simp [evalE, FP.V, hs2', hside2, hkι]
+          refine ⟨_, DetE.ite_pos hc (DetE.assign FP.RN.sig2 _ f2), ?_, Pres.setSc _ _ f2⟩
+          simp [hkι, evalE, FP.C, FP.V, hsig2]
+        · have hc : evalE f2 (.eq (FP.V FP.RN.s2) (FP.V FP.RN.side)) = 0 := by
+            have : encodeSide k.1 ≠ encodeSide ι := fun h => hkι ((encodeSide_inj _ _).1 h)
+            simp [evalE, FP.V, hs2', hside2, this]
+          refine ⟨_, DetE.ite_neg hc (DetE.assign FP.RN.sig2 _ f2), ?_, Pres.setSc _ _ f2⟩
+          simp [hkι, evalE, FP.V, hsig2]
+      have P3' : Pres [FP.RN.s2, FP.RN.p, FP.RN.sig2] [] f f3 :=
+        (((Pres.setSc FP.RN.s2 _ f).trans (Pres.setSc FP.RN.p _ f1)).trans P3).mono
+          (by simp) (by simp)
+      have KC3 : KC X q₀ ι σ w H' fuel kl f3 := hKC.pres P3' (by decide) (by decide)
+      have ht3 : f3.getSc FP.RN.tag = 0 := by rw [P3'.1 _ (by decide)]; exact ht0
+      have hp3 : f3.getSc FP.RN.p = k.2 := by
+        rw [P3.1 _ (by decide)]; simp [hf2]
+      have hs23 : f3.getSc FP.RN.s2 = encodeSide k.1 := by
+        rw [P3.1 _ (by decide)]; exact hs2'
+      have hrs3 : rsView f3 = rsView f := by
+        simp only [rsView]
+        rw [P3'.1 FP.RN.tag (by decide), P3'.1 FP.RN.g (by decide),
+          P3'.2 FP.RN.rels (by decide)]
+      have hcc := stage_childCall pp X q₀ ι σ fuel w cp H' kl hpg hpm hrecV IH k hkQ f3 KC3 ht3
+        hp3 hs23 hsg3
+      rw [hrs3] at hcc
+      have ht3t : f3.getSc FP.RN.t = t₀ := by rw [P3'.1 _ (by decide)]; exact ht
+      refine Stage.seqs_det (procs := PR pp) _ (by simp)
+        [.assign FP.RN.s2 _, .assign FP.RN.p _,
+          .ite (.eq (FP.V FP.RN.s2) (FP.V FP.RN.side))
+            (.assign FP.RN.sig2 (.sub (FP.C 0) (FP.V FP.RN.sig)))
+            (.assign FP.RN.sig2 (FP.V FP.RN.sig))] (f' := f3) ⟨f1, d1, f2, d2, f3, d3, rfl⟩ ?_
+      exact hcc.mono (fun f' hf' => ⟨hf'.1, by rw [hf'.2, ht3t]⟩)
+    · have hc : ¬ evalE f (.eq (FP.V FP.RN.tag) (FP.C 0)) ≠ 0 := by
+        simp [evalE, FP.V, FP.C, ht0]
+      rw [ite_eq_right hc]
+      have hnot : ∀ ws, rsView f ≠ RS.ok ws := by
+        intro ws h
+        by_cases h3 : f.getSc FP.RN.tag = 3 <;> simp [rsView, ht0, h3] at h
+      rw [stepL_notok _ _ _ hnot]
+      exact Stage.det (procs := PR pp) rsView (lawEx_skip (PR pp) f) ⟨hKC, ht⟩
+  have hfull := Stage.seq (K := fun s => Dist.pure s) (fun _ => Dist.valid_pure _) hbody
+    (fun f' hf' => by
+      have hd := Stage.det (procs := PR pp)
+        (J := fun f'' => KC X q₀ ι σ w H' fuel kl f'' ∧ f''.getSc FP.RN.t = t₀ + 1) rsView
+        (DetE.assign (procs := PR pp) FP.RN.t (.add (.var FP.RN.t) (.const 1)) f')
+        ⟨hf'.1.pres (Pres.setSc FP.RN.t _ f') (by decide) (by decide), by
+          simp [evalE, hf'.2]⟩
+      have e : rsView (f'.setSc FP.RN.t (evalE f' (.add (.var FP.RN.t) (.const 1)))) =
+          rsView f' := by
+        simp (config := {decide := true}) [rsView]
+      rw [e] at hd
+      exact hd)
+  exact hfull.congr hvalid (eqE_bind_pure _)
 
 /-- **The children loop** (`acceptLoop`) from the running state. -/
 theorem stage_loop (X : DescCtx) (q₀ : ℕ) (ι : Side) (σ : ℤ) (fuel : ℕ) (w : ℤ × ℤ)
