@@ -160,34 +160,12 @@ def LS (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs as : Li
 
 /-! ### Stage lemmas -/
 
-theorem peekNZ_sp (k : Stk A) (f : Fin 8) (c : MCfg A) :
-    Sp A (peekNZ k f) c (fun c' => c'.stk = c.stk ∧ c'.reg.flag f = (c.stk k).head?.isSome ∧
-      (∀ i, i ≠ f → c'.reg.flag i = c.reg.flag i) ∧ c'.size = c.size) 10 (c.size + 1) := by
-  sorry
-
 /-- One round: the divisor is subtracted from the remainder when possible (`divStep`). -/
 theorem round_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs as : List Bool)
     (c : MCfg A) (h : LS rest base fa fb Y R qs as c) :
     Sp A roundCode c (fun c' => LS rest base fa fb Y (divStep Y R).1
         (qs ++ [(divStep Y R).2]) as c' ∧ Fr c c')
       (150 * (max R.size Y.size + 2)) (c.size + 4 * (max R.size Y.size + 3)) := by
-  sorry
-
-/-- Shift the next bit of the dividend into the remainder. -/
-theorem shift_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs : List Bool)
-    (a : Bool) (as : List Bool) (c : MCfg A) (h : LS rest base fa fb Y R qs (a :: as) c) :
-    Sp A shiftCode c (fun c' => LS rest base fa fb Y (2 * R + a.toNat) qs as c' ∧ Fr c c')
-      12 (c.size + 1) := by
-  sorry
-
-/-- All rounds (induction on the remaining dividend bits). -/
-theorem loop_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y : ℕ) (qs : List Bool) :
-    ∀ (as : List Bool) (R : ℕ) (c : MCfg A), R < 2 * Y →
-    LS rest base fa fb Y R qs as c →
-    Sp A loopCode c (fun c' => LS rest base fa fb Y (divRounds Y R as).1
-        (qs ++ (divRounds Y R as).2) [] c' ∧ Fr c c')
-      (200 * ((as.length + 1) * (Y.size + 3)) + 20)
-      (c.size + as.length + 1 + 4 * (Y.size + 4)) := by
   sorry
 
 /-- The state before the preload. -/
