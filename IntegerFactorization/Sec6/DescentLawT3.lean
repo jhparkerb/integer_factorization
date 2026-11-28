@@ -13,16 +13,29 @@ section T3
 
 variable {pp : ParamProgs}
 
-set_option maxHeartbeats 1600000 in
-/-- **Tier 4** (`pT4`): the `Δ′_t` factorizations and `aalg` mode 1 (given the range checks of
-mode 0 and `facs = []`). -/
-theorem stage_T4 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
+theorem pT4_eq (L : FP.LibIx) : FP.pT4 L = FP.seqs ((facsLoopS :: ([.clear FP.RN.aIn,
+      .push FP.RN.aIn (FP.C 1), .push FP.RN.aIn (FP.V FP.RN.N), .push FP.RN.aIn (FP.V FP.RN.g0),
+      .push FP.RN.aIn (FP.V FP.RN.g1), .push FP.RN.aIn (FP.V FP.RN.q),
+      .push FP.RN.aIn (FP.V FP.RN.rq), .push FP.RN.aIn (FP.V FP.RN.a),
+      .push FP.RN.aIn (FP.V FP.RN.b), .push FP.RN.aIn (FP.V FP.RN.r),
+      FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] ++ [FP.appendA FP.RN.aIn FP.RN.facs FP.RN.i])) ++
+      [FP.callB L.aalg FP.RN.aIn FP.RN.tmp,
+        FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT5 L)]) := rfl
+
+theorem T4_prefix {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
     (hf : TB n (Caps.prog pp n.C.P.N) k0 w f) (hfacs : f.getAr FP.RN.facs = [])
     (hR : ∀ t : Fin (DescCtx.ancData n.q n.rq n.H).r,
       1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
         (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf) :
-    Stage (PR pp) (FP.pT4 (LIx pp)) f (TJ n (Caps.prog pp n.C.P.N) k0) tview
-      (DescCtx.nt2 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w) := by
+    ∃ f3, DetRun (PR pp) (facsLoopS :: ([.clear FP.RN.aIn,
+      .push FP.RN.aIn (FP.C 1), .push FP.RN.aIn (FP.V FP.RN.N), .push FP.RN.aIn (FP.V FP.RN.g0),
+      .push FP.RN.aIn (FP.V FP.RN.g1), .push FP.RN.aIn (FP.V FP.RN.q),
+      .push FP.RN.aIn (FP.V FP.RN.rq), .push FP.RN.aIn (FP.V FP.RN.a),
+      .push FP.RN.aIn (FP.V FP.RN.b), .push FP.RN.aIn (FP.V FP.RN.r),
+      FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] ++ [FP.appendA FP.RN.aIn FP.RN.facs FP.RN.i])) f f3 ∧
+      TB n (Caps.prog pp n.C.P.N) k0 w f3 ∧
+      f3.getAr FP.RN.aIn = FP.aalgIn 1 n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H ++
+        FP.facsWord (DescCtx.ancData n.q n.rq n.H) w := by
   set cp := Caps.prog pp n.C.P.N with hcp
   have hf0 := hf
   obtain ⟨⟨hJ, hk⟩, hres, ha, hb⟩ := hf
@@ -43,19 +56,20 @@ theorem stage_T4 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Fr
       FP.facsWord (DescCtx.ancData n.q n.rq n.H) w := by
     rw [e3, hin2, hfacs2]; simp
   have hT3 : TB n cp k0 w f3 := hT2.pres p3 (by simp [keySc, loadScs]) (by simp [arrs])
-  have hS : FP.pT4 (LIx pp) = FP.seqs ((facsLoopS :: ([.clear FP.RN.aIn,
-      .push FP.RN.aIn (FP.C 1), .push FP.RN.aIn (FP.V FP.RN.N), .push FP.RN.aIn (FP.V FP.RN.g0),
-      .push FP.RN.aIn (FP.V FP.RN.g1), .push FP.RN.aIn (FP.V FP.RN.q),
-      .push FP.RN.aIn (FP.V FP.RN.rq), .push FP.RN.aIn (FP.V FP.RN.a),
-      .push FP.RN.aIn (FP.V FP.RN.b), .push FP.RN.aIn (FP.V FP.RN.r),
-      FP.appendA FP.RN.aIn FP.RN.H FP.RN.i] ++ [FP.appendA FP.RN.aIn FP.RN.facs FP.RN.i])) ++
-      [FP.callB (LIx pp).aalg FP.RN.aIn FP.RN.tmp,
-        FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT5 (LIx pp))]) := rfl
-  rw [hS]
-  refine Stage.seqs_det (procs := PR pp) _ (by simp) _
-    ⟨f1, hdet1, detRun_append _ _ hrun2 ⟨f3, hd3, rfl⟩⟩ ?_
-  show Stage (PR pp) (.seq (FP.callB (LIx pp).aalg FP.RN.aIn FP.RN.tmp)
-    (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT5 (LIx pp)))) f3 _ _ _
+  exact ⟨f3, ⟨f1, hdet1, detRun_append _ _ hrun2 ⟨f3, hd3, rfl⟩⟩, hT3, hin3⟩
+
+theorem T4_tail {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f3 : Frame}
+    (hT3 : TB n (Caps.prog pp n.C.P.N) k0 w f3)
+    (hin3 : f3.getAr FP.RN.aIn = FP.aalgIn 1 n.C.P.N n.C.g₀ n.C.g₁ n.q n.rq w n.H ++
+      FP.facsWord (DescCtx.ancData n.q n.rq n.H) w)
+    (hR : ∀ t : Fin (DescCtx.ancData n.q n.rq n.H).r,
+      1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
+        (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf) :
+    Stage (PR pp) (.seq (FP.callB (LIx pp).aalg FP.RN.aIn FP.RN.tmp)
+      (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (FP.pT5 (LIx pp)))) f3
+      (TJ n (Caps.prog pp n.C.P.N) k0) tview
+      (DescCtx.nt2 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w) := by
+  set cp := Caps.prog pp n.C.P.N with hcp
   refine Stage.seq_det (det_aalg1 hc f3 hin3) ?_
   set D := DescCtx.ancData n.q n.rq n.H with hD
   classical
@@ -74,6 +88,19 @@ theorem stage_T4 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Fr
     exact stage_T5 hc hT4
   · rw [ite_eq_right (fun h => hA (hev.1 h)), ite_eq_left (fun h => hA h.2)]
     exact stage_skip (PR pp) (lawEx_skip (PR pp) f4) hT4
+
+/-- **Tier 4** (`pT4`): the `Δ′_t` factorizations and `aalg` mode 1 (given the range checks of
+mode 0 and `facs = []`). -/
+theorem stage_T4 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Frame}
+    (hf : TB n (Caps.prog pp n.C.P.N) k0 w f) (hfacs : f.getAr FP.RN.facs = [])
+    (hR : ∀ t : Fin (DescCtx.ancData n.q n.rq n.H).r,
+      1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
+        (DescCtx.ancData n.q n.rq n.H).Δ t w ≤ n.C.P.sqrtHalf) :
+    Stage (PR pp) (FP.pT4 (LIx pp)) f (TJ n (Caps.prog pp n.C.P.N) k0) tview
+      (DescCtx.nt2 n.X (Caps.prog pp n.C.P.N) n.ι (n.C.P.bucket n.q) n.q n.rq n.H w) := by
+  obtain ⟨f3, hrun, hT3, hin3⟩ := T4_prefix hc hf hfacs hR
+  rw [pT4_eq]
+  exact Stage.seqs_det (procs := PR pp) _ (by simp) _ hrun (T4_tail hc hT3 hin3 hR)
 
 /-- **Tiers 3 to 8** (`pT3`): the `A_alg` checks (`pT3`, `pT4`: leaf `aalg`, modes 0 and 1, the
 `Δ′_t` factorizations by `hF`), `f_ι(a)` (`pT5`, `det_formEval`), `C_ι, C_ι′` (`pT6`), the
