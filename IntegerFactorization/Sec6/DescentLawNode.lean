@@ -388,7 +388,10 @@ theorem lawEx_nodeChecks {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P =
     ∃ f', LawEx (PR pp) (FP.nodeChecksS (LIx pp)) f (fun o => o.fr) (Dist.pure f') ∧
       n.Load f' ∧ f'.getSc FP.RN.g = f.getSc FP.RN.g ∧
       (f'.getSc FP.RN.ok ≠ 0 ↔ n.X.nodeChecks n.ι n.q n.rq n.H) := by
-  sorry
+  subst hP
+  obtain ⟨f', hd, hL, hg, hok⟩ := nodeChecks_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ
+    n.fuel (hE.nonSkew n.q n.rq hQ) f hf
+  exact ⟨f', hd, hL, hg, hok⟩
 
 /-- The setup of the trial loop (`nodeSetupS`): the bucket loop (`Params.bucket`), `T = T_try`
 (leaf `ttry`), `E = E_q` (leaf `efun`), `kk = min(j + 2, J)`, `res = k = 0`. -/
