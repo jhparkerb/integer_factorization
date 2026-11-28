@@ -57,6 +57,14 @@ theorem stage_skip {n : NC} {cp : Caps} {k0 : ℤ} {w : ℤ × ℤ} {f : Frame} 
   have ht : tview f = .skip := by simp [tview, hf.2.1]
   rwa [ht] at this
 
+theorem facWord_if_one (c : ℤ) (hc : 1 ≤ c) :
+    (if 2 ≤ c then FP.facWord c.toNat else []) = FP.facWord c.toNat := by
+  by_cases h2 : 2 ≤ c
+  · rw [if_pos h2]
+  · have : c = 1 := by omega
+    subst this
+    simp [FP.facWord]
+
 /-- **`factorPos` is deterministic** (from `FactorLawAt`). -/
 theorem det_factorPos (fr : Frame) (m o : ℕ)
     (hF : 2 ≤ fr.getSc m → FactorLawAt pp (fr.getSc m).toNat) :
@@ -334,7 +342,8 @@ def facsBodyS : Stmt :=
 def facsLoopS : Stmt := forS FP.RN.t (FP.C 0) (FP.V FP.RN.r) facsBodyS
 
 /-- One iteration of the `Δ′_t` loop. -/
-theorem det_facsBody {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (hL : n.Load f)
+theorem det_facsBody {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame)
+    (hq : f.getSc FP.RN.q = n.q) (hH : f.getAr FP.RN.H = FP.histWord n.H)
     (ha : f.getSc FP.RN.a = w.1) (hb : f.getSc FP.RN.b = w.2)
     (t : Fin (DescCtx.ancData n.q n.rq n.H).r) (ht : f.getSc FP.RN.t = (t : ℕ))
     (hR : 1 ≤ (DescCtx.ancData n.q n.rq n.H).Δ t w ∧
@@ -344,7 +353,88 @@ theorem det_facsBody {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (h
         (((FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)).length : ℤ) ::
           FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)) ∧
       Pres [FP.RN.dl, FP.RN.dp, FP.RN.i] [FP.RN.facs, FP.RN.tmp] f f1 := by
-  sorry
+  have hprime := hc.hQ.1
+  have hqN : n.q ≤ n.C.P.N := hc.hQ.2.2.1.trans Params.Q0_le_N
+  have hlt : n.C.P.sqrtHalf < n.C.P.N := by
+    have h1 : Nat.sqrt n.C.P.N ≤ n.C.P.N := Nat.sqrt_le_self _
+    have := hprime.two_le
+    unfold Params.sqrtHalf; omega
+  set Δ := (DescCtx.ancData n.q n.rq n.H).Δ t w with hΔ
+  -- the hist entries
+  have htn : (t : ℕ) < n.H.length := t.2
+  obtain ⟨hh0, hh1⟩ := histWord_getD n.H t htn
+  have hidx0 : (4 * ((t : ℕ) : ℤ)).toNat = 4 * (t : ℕ) := by omega
+  have hidx1 : (4 * ((t : ℕ) : ℤ) + 1).toNat = 4 * (t : ℕ) + 1 := by omega
+  -- step 1: `dl := |b*_t a - a*_t b|`
+  obtain ⟨f1, d1, e1, p1⟩ := det_assignAbs (pp := pp) FP.RN.dl
+    (.sub (.mul (FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) (FP.C 1))) (FP.V FP.RN.a))
+      (.mul (FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) (FP.C 0))) (FP.V FP.RN.b))) f
+  have hev : evalE f (.sub (.mul (FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) (FP.C 1)))
+      (FP.V FP.RN.a)) (.mul (FP.ix FP.RN.H (.add (.mul (FP.C 4) (FP.V FP.RN.t)) (FP.C 0)))
+        (FP.V FP.RN.b))) = ((DescCtx.ancData n.q n.rq n.H).astar t).2 * w.1 -
+        ((DescCtx.ancData n.q n.rq n.H).astar t).1 * w.2 := by
+    simp only [evalE, FP.ix, FP.C, FP.V, ht, ha, hb, hH, add_zero]
+    rw [hidx0, hidx1, hh0, hh1]
+    rfl
+  have hΔ1 : 1 ≤ Δ := hR.1
+  have hdl1 : f1.getSc FP.RN.dl = (Δ : ℤ) := by rw [e1, hev]; rfl
+  have d2 := DetE.assign (procs := PR pp) FP.RN.dp (FP.V FP.RN.dl) f1
+  set f2 := f1.setSc FP.RN.dp (evalE f1 (FP.V FP.RN.dl)) with hf2
+  have hdp2 : f2.getSc FP.RN.dp = (Δ : ℤ) := by simp [hf2, evalE, FP.V, hdl1]
+  have hq1 : f1.getSc FP.RN.q = n.q := by rw [p1.1 _ (by simp)]; exact hq
+  have hq2 : f2.getSc FP.RN.q = n.q := by
+    rw [hf2, Frame.getSc_setSc, ite_eq_right (by decide)]; exact hq1
+  have hg : evalE f2 (FP.andE (FP.neE (FP.V FP.RN.dp) (FP.C 0))
+      (.lt (FP.C 1) (FP.V FP.RN.q))) ≠ 0 := by
+    have h2 := hprime.two_le
+    rw [evalE_andE]
+    have h0 : (Δ : ℤ) ≠ 0 := by omega
+    constructor
+    · simp [FP.neE, FP.notE, evalE, FP.V, FP.C, hdp2]; omega
+    · simp [evalE, FP.V, FP.C, hq2]; omega
+  obtain ⟨f3, d3w, hdp3, p3⟩ := det_dpLoop (pp := pp) f2 n.q Δ hprime hΔ1 hq2 hdp2
+  have d3 := DetE.when_pos hg d3w
+  set Δ' : ℕ := Δ / n.q ^ Δ.factorization n.q with hΔ'
+  have hΔ'1 : 1 ≤ Δ' := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.ordProj_dvd Δ n.q))
+    (pow_pos hprime.pos _)
+  have hΔ'le : Δ' ≤ Δ := Nat.div_le_self _ _
+  have hF3 : 2 ≤ f3.getSc FP.RN.dp → FactorLawAt pp (f3.getSc FP.RN.dp).toNat := fun h => by
+    rw [hdp3] at h ⊢
+    simp only [Int.toNat_natCast]
+    exact hc.hF Δ' (by exact_mod_cast h) (by have := hR.2; omega)
+  have d4 := det_factorPos (pp := pp) f3 FP.RN.dp FP.RN.tmp hF3
+  rw [hdp3, facWord_if_one _ (by exact_mod_cast hΔ'1)] at d4
+  simp only [Int.toNat_natCast] at d4
+  set f4 := f3.setAr FP.RN.tmp (FP.facWord Δ') with hf4
+  have d5 := DetE.push (procs := PR pp) FP.RN.facs (.len FP.RN.tmp) f4
+  set f5 := f4.setAr FP.RN.facs (f4.getAr FP.RN.facs ++ [evalE f4 (.len FP.RN.tmp)]) with hf5
+  have htmp5 : f5.getAr FP.RN.tmp = FP.facWord Δ' := by simp [hf5, hf4]
+  obtain ⟨f6, d6, e6, p6⟩ := appendRange_det (procs := PR pp) FP.RN.facs FP.RN.tmp FP.RN.i
+    (FP.C 0) (.len FP.RN.tmp) f5 0 (FP.facWord Δ').length (Nat.zero_le _) (by decide)
+    (by simp [FP.C, evalE]) (by rw [htmp5])
+    (fun f' _ h2 => by simp [evalE, h2 FP.RN.tmp (by decide), htmp5])
+  have e1' : ∀ a, a ≠ FP.RN.facs → a ≠ FP.RN.tmp → f4.getAr a = f.getAr a := by
+    intro a h1 h2
+    rw [hf4, Frame.getAr_setAr, ite_eq_right h2, p3.2 a (by simp)]
+    simp [hf2, Frame.getAr_setSc]
+    exact p1.2 a (by simp)
+  refine ⟨f6, DetE.seqs_cons (by simp) d1 (DetE.seqs_cons (by simp) d2
+    (DetE.seqs_cons (by simp) d3 (DetE.seqs_cons (by simp) d4
+      (DetE.seqs_cons (by simp) d5 d6)))), ?_, ?_⟩
+  · have ea : ∀ a, f3.getAr a = f.getAr a := fun a => by
+      rw [p3.2 a (by simp)]
+      simp only [hf2, Frame.getAr_setSc]
+      exact p1.2 a (by simp)
+    have ef4 : f4.getAr FP.RN.facs = f.getAr FP.RN.facs := by
+      rw [hf4, Frame.getAr_setAr, ite_eq_right (by decide), ea]
+    have e5 : f5.getAr FP.RN.facs = f.getAr FP.RN.facs ++ [((FP.facWord Δ').length : ℤ)] := by
+      simp [hf5, evalE, hf4, ea]
+    rw [e6, e5, htmp5]
+    simp
+    exact ⟨rfl, rfl⟩
+  · have := (((p1.trans (Pres.setSc FP.RN.dp _ f1)).trans p3).trans
+      (Pres.setAr FP.RN.tmp _ f3)).trans ((Pres.setAr FP.RN.facs _ f4).trans p6)
+    exact this.mono (by simp) (by simp)
 
 /-- **The `Δ′_t` loop.** With `1 ≤ Δ_t ≤ ⌊½√N⌋` (so `Δ′_t < N`) it builds `facsWord`. -/
 theorem det_facsLoop {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (hL : n.Load f)
@@ -356,7 +446,43 @@ theorem det_facsLoop {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) (f : Frame) (h
     ∃ f1, DetE (PR pp) facsLoopS f f1 ∧
       f1.getAr FP.RN.facs = FP.facsWord (DescCtx.ancData n.q n.rq n.H) w ∧
       Pres [FP.RN.t, FP.RN.dl, FP.RN.dp, FP.RN.i] [FP.RN.facs, FP.RN.tmp] f f1 := by
-  sorry
+  obtain ⟨-, hq, -, -, -, hN, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hH, -⟩ := hL
+  let g : Fin (DescCtx.ancData n.q n.rq n.H).r → List ℤ := fun t =>
+    ((FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)).length : ℤ) ::
+      FP.facWord ((DescCtx.ancData n.q n.rq n.H).Δ' t w)
+  let I : ℕ → Frame → Prop := fun k f' =>
+    (∀ x, x ∉ [FP.RN.t, FP.RN.dl, FP.RN.dp, FP.RN.i] → f'.getSc x = f.getSc x) ∧
+    (∀ a, a ∉ [FP.RN.facs, FP.RN.tmp] → f'.getAr a = f.getAr a) ∧
+    f'.getAr FP.RN.facs = ((List.ofFn g).take k).flatten ∧ f'.getSc FP.RN.t = k
+  obtain ⟨f1, hd, hI⟩ := DetE.for_ (procs := PR pp) (v := FP.RN.t) (lo := FP.C 0)
+    (hi := FP.V FP.RN.r) (body := facsBodyS) I 0 (DescCtx.ancData n.q n.rq n.H).r
+    (Nat.zero_le _) f (by simp [FP.C, evalE])
+    ⟨fun x hx => by rw [Frame.getSc_setSc, ite_eq_right (fun h => hx (by simp [h]))],
+      fun a _ => by simp, by simp [hfacs], by simp⟩
+    (fun k f' hI => ⟨hI.2.2.2, by
+      simp only [evalE, FP.V]
+      rw [hI.1 _ (by decide), hr]; rfl⟩)
+    (fun k f' _ hk hI => by
+      have hq' : f'.getSc FP.RN.q = n.q := by rw [hI.1 _ (by decide), hq]
+      have hH' : f'.getAr FP.RN.H = FP.histWord n.H := by rw [hI.2.1 _ (by decide), hH]
+      have ha' : f'.getSc FP.RN.a = w.1 := by rw [hI.1 _ (by decide), ha]
+      have hb' : f'.getSc FP.RN.b = w.2 := by rw [hI.1 _ (by decide), hb]
+      obtain ⟨f₁, d, e, p⟩ := det_facsBody hc f' hq' hH' ha' hb' ⟨k, hk⟩ (by simpa using hI.2.2.2)
+        (hR ⟨k, hk⟩)
+      refine ⟨f₁, d, ?_, ?_, ?_⟩
+      · rw [p.1 _ (by simp)]; exact hI.2.2.2
+      · simp only [evalE, FP.V]
+        rw [p.1 _ (by simp), hI.1 _ (by decide), hr]; rfl
+      · refine ⟨fun x hx => ?_, fun a ha => ?_, ?_, by simp⟩
+        · rw [Frame.getSc_setSc, ite_eq_right (fun h => hx (by simp [h])),
+            p.1 x (by simp at hx ⊢; tauto), hI.1 x hx]
+        · rw [Frame.getAr_setSc, p.2 a ha, hI.2.1 a ha]
+        · rw [Frame.getAr_setSc, e, hI.2.2.1, List.take_succ]
+          simp [g, List.getElem?_ofFn, hk])
+  refine ⟨f1, hd, ?_, ?_⟩
+  · rw [hI.2.2.1, List.take_of_length_le (by simp)]
+    rfl
+  · exact ⟨fun x hx => hI.1 x hx, fun a ha => hI.2.1 a ha⟩
 
 end T3H
 

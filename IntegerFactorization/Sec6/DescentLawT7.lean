@@ -67,14 +67,6 @@ theorem det_powM (f : Frame) (M a d : ℤ) (hM : f.getSc FP.RN.M = M) (ha : f.ge
   · intro k _
     exact hI.2.2.1 k
 
-theorem facWord_if_one (c : ℤ) (hc : 1 ≤ c) :
-    (if 2 ≤ c then FP.facWord c.toNat else []) = FP.facWord c.toNat := by
-  by_cases h2 : 2 ≤ c
-  · rw [if_pos h2]
-  · have : c = 1 := by omega
-    subst this
-    simp [FP.facWord]
-
 theorem evalE_le (f : Frame) (A B : Expr) :
     evalE f (FP.le A B) ≠ 0 ↔ evalE f A ≤ evalE f B := by
   simp only [FP.le, evalE]
