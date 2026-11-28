@@ -231,7 +231,75 @@ theorem stage_T8 {n : NC} {w : ℤ × ℤ} (hc : TCtx pp n w) {k0 : ℤ} {f : Fr
     (tuned_ten_le _ _ _ hb2) (by decide)
   rw [hCv2n] at hn2 hd2
   have hT2 : TB n cp k0 w f2 := hT1.pres p2 (by simp [keySc, loadScs]) (by simp [arrs])
-  sorry
+  have hn1' : f2.getSc FP.RN.num1 = (wt tn.1.2 tn.1.1 Cv).num := by
+    rw [p2.1 _ (by simp), hn1]
+  have hd1' : f2.getSc FP.RN.den1 = ((wt tn.1.2 tn.1.1 Cv).den : ℤ) := by
+    rw [p2.1 _ (by simp), hd1]
+  have d3 := DetE.assign (procs := PR pp) FP.RN.num
+    (.mul (FP.V FP.RN.num1) (FP.V FP.RN.num2)) f2
+  set f3 := f2.setSc FP.RN.num (evalE f2 (.mul (FP.V FP.RN.num1) (FP.V FP.RN.num2))) with hf3
+  have hT3 : TB n cp k0 w f3 := hT2.pres (Pres.setSc _ _ _) (by simp [keySc, loadScs])
+    (by simp [arrs])
+  have d4 := DetE.assign (procs := PR pp) FP.RN.den
+    (.mul (FP.V FP.RN.den1) (FP.V FP.RN.den2)) f3
+  set f4 := f3.setSc FP.RN.den (evalE f3 (.mul (FP.V FP.RN.den1) (FP.V FP.RN.den2))) with hf4
+  have hT4 : TB n cp k0 w f4 := hT3.pres (Pres.setSc _ _ _) (by simp [keySc, loadScs])
+    (by simp [arrs])
+  have hnum4 : f4.getSc FP.RN.num = (wt tn.1.2 tn.1.1 Cv).num * (wt tn.2.2 tn.2.1 Cv2).num := by
+    simp [hf4, hf3, Frame.getSc_setSc, evalE, FP.V, hn1', hn2]
+  have hden4 : f4.getSc FP.RN.den =
+      ((wt tn.1.2 tn.1.1 Cv).den : ℤ) * ((wt tn.2.2 tn.2.1 Cv2).den : ℤ) := by
+    simp [hf4, hf3, Frame.getSc_setSc, evalE, FP.V, hd1', hd2]
+  have hden : 1 ≤ f4.getSc FP.RN.den := by
+    rw [hden4]
+    have h1 : (1 : ℤ) ≤ ((wt tn.1.2 tn.1.1 Cv).den : ℤ) := by exact_mod_cast Rat.den_pos _
+    have h2 : (1 : ℤ) ≤ ((wt tn.2.2 tn.2.1 Cv2).den : ℤ) := by exact_mod_cast Rat.den_pos _
+    nlinarith
+  have hdcap : f4.getSc FP.RN.dcap = ((⌈10 * ((n.C.P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℤ) := by
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdc, -⟩ := hT4.1.1.1
+    exact hdc
+  have hcapv : (f4.getSc FP.RN.dcap).toNat = ⌈10 * ((n.C.P.L1h : ℝ) + 1) ^ 2⌉₊ := by
+    rw [hdcap]; simp
+  have hcall := lawEx_bernCall (pp := pp) f4 FP.RN.num FP.RN.den FP.RN.dcap FP.RN.tmp hden
+    (by rw [hdcap]; exact Int.natCast_nonneg _)
+  rw [hnum4, hden4, hcapv] at hcall
+  have e1 : ∀ a, a ≠ FP.RN.tmp → f1.getAr a = f.getAr a := fun a h => p1.2 a (by simp [h])
+  have e2 : ∀ a, a ≠ FP.RN.tmp → f2.getAr a = f1.getAr a := fun a h => p2.2 a (by simp [h])
+  have hfC4 : f4.getAr FP.RN.facC = FP.facWord Cv.toNat := by
+    have : f4.getAr FP.RN.facC = f2.getAr FP.RN.facC := by simp [hf4, hf3]
+    rw [this, e2 _ (by decide), e1 _ (by decide), hfC]
+  have hfC24 : f4.getAr FP.RN.facC2 = FP.facWord Cv2.toNat := by
+    have : f4.getAr FP.RN.facC2 = f2.getAr FP.RN.facC2 := by simp [hf4, hf3]
+    rw [this, e2 _ (by decide), e1 _ (by decide), hfC2]
+  let J1 : Frame → Prop := fun g => TB n cp k0 w g ∧ g.getAr FP.RN.facC = FP.facWord Cv.toNat ∧
+    g.getAr FP.RN.facC2 = FP.facWord Cv2.toNat
+  have hS1 : Stage (PR pp) (FP.callA FP.Idx.bern [FP.RN.num, FP.RN.den, FP.RN.dcap] FP.RN.tmp)
+      f4 J1 (fun g => g.getAr FP.RN.tmp) (bernOut
+        ((wt tn.1.2 tn.1.1 Cv).num * (wt tn.2.2 tn.2.1 Cv2).num)
+        (((wt tn.1.2 tn.1.1 Cv).den : ℤ) * ((wt tn.2.2 tn.2.1 Cv2).den : ℤ))
+        ⌈10 * ((n.C.P.L1h : ℝ) + 1) ^ 2⌉₊) := by
+    refine ⟨_, hcall, Dist.all_map fun l => ⟨hT4.pres (Pres.setAr FP.RN.tmp l f4)
+      (by simp [keySc, loadScs]) (by simp [arrs]), by simpa using hfC4, by simpa using hfC24⟩,
+      ?_, ?_⟩
+    · have := valid_bernOut ((wt tn.1.2 tn.1.1 Cv).num * (wt tn.2.2 tn.2.1 Cv2).num)
+        (((wt tn.1.2 tn.1.1 Cv).den : ℤ) * ((wt tn.2.2 tn.2.1 Cv2).den : ℤ))
+        (by rw [← hden4]; exact hden) ⌈10 * ((n.C.P.L1h : ℝ) + 1) ^ 2⌉₊
+      exact this
+    · intro φ
+      simp [Dist.expect_map, Function.comp_def]
+  have hfin := Stage.seq (procs := PR pp) (J₂ := TJ n cp k0) (view₂ := tview)
+    (K := coinK w) (fun _ => Dist.valid_pure _) hS1
+    (fun g hg => stage_T8_tail hg.1 hC hC2 (by simpa using hg.2.1) (by simpa using hg.2.2))
+  rw [bern_bind_eq hc _ rfl] at hfin
+  show Stage (PR pp) (.seq (FP.wtS (LIx pp) FP.RN.y1 FP.RN.u1 FP.RN.facC FP.RN.num1 FP.RN.den1)
+    (.seq (FP.wtS (LIx pp) FP.RN.y2 FP.RN.u2 FP.RN.facC2 FP.RN.num2 FP.RN.den2)
+    (.seq (.assign FP.RN.num (.mul (FP.V FP.RN.num1) (FP.V FP.RN.num2)))
+    (.seq (.assign FP.RN.den (.mul (FP.V FP.RN.den1) (FP.V FP.RN.den2)))
+    (.seq (FP.callA FP.Idx.bern [FP.RN.num, FP.RN.den, FP.RN.dcap] FP.RN.tmp)
+      (.ite (.eq (.len FP.RN.tmp) (FP.C 0)) (.assign FP.RN.res (FP.C 2))
+        (FP.when (.eq (FP.ix FP.RN.tmp (FP.C 0)) (FP.C 1)) (.assign FP.RN.res (FP.C 1)))))))))
+    f _ _ _
+  exact Stage.seq_det d1 (Stage.seq_det d2 (Stage.seq_det d3 (Stage.seq_det d4 hfin)))
 
 end T8
 
