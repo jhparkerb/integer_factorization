@@ -10,8 +10,8 @@ Step 4 (PDF p. 46): "By deterministic `𝔽₂` Gaussian elimination on the `D_r
 right-nullspace vectors `x⁽¹⁾, x⁽²⁾, x⁽³⁾ ∈ 𝔽₂^{R_tot}`. For each nonzero `λ` … invoke Lemma 5.2
 on `Γ̃_{x,1}` and `Γ̃_{x,2}`."
 
-`paperFinisher prim` is that finisher: its null-space chooser is `Gauss.gaussKernel`, and its
-square root is the deterministic output of the Lemma 5.2 algorithm `lemma_5_2_alg prim`
+`paperFinisher` is that finisher: its null-space chooser is `Gauss.gaussKernel`, and its
+square root is the deterministic output of the Lemma 5.2 algorithm `lemma_5_2_alg`
 (Sec5/Lemma52.lean) on the pairs of `Γ̃` (PDF p. 43: "Given `M_fac ≥ 0` primitive pairs
 `(a_ν, b_ν) ∈ [1, N]²` … There is a deterministic algorithm … that decides whether `Γ̃ ∈ (K_ι^×)²`
 and, if so, outputs `β̂(X)` … with `β̂(θ_ι)² = Γ̃`"). Lemma 5.2 is run on a form field of
@@ -26,28 +26,41 @@ namespace Phase
 
 open Polynomial NumberField
 
-/-- The Lemma 5.2 algorithm (`lemma_5_2_alg`). -/
-noncomputable def sqAlg (prim : Primitives) :
-    FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → Comp (Option ℤ[X]) :=
-  Classical.choose (lemma_5_2_alg prim)
+/-- The Lemma 5.2 algorithm (`lemma_5_2_alg`): a deterministic function of its inputs. -/
+noncomputable def sqAlg : FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → Option ℤ[X] :=
+  Classical.choose lemma_5_2_alg
+
+/-- Lemma 5.2's time, as a function of its inputs. -/
+noncomputable def sqTime : FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → ℕ :=
+  Classical.choose (Classical.choose_spec lemma_5_2_alg)
+
+/-- Lemma 5.2's space, as a function of its inputs. -/
+noncomputable def sqSpace : FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → ℕ :=
+  Classical.choose (Classical.choose_spec (Classical.choose_spec lemma_5_2_alg))
+
+/-- Lemma 5.2 as a computation: charge its cost, return its value (no coins read). -/
+noncomputable def lemma52Comp (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+    Comp (Option ℤ[X]) :=
+  Comp.charge (sqTime F N M m ab) (sqSpace F N M m ab) (sqAlg F N M m ab)
+
+theorem meas_lemma52Comp (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+    (lemma52Comp F N M m ab).Meas := Comp.meas_charge _ _ _
 
 open Classical in
 /-- The form field of `c̃⁽ι⁾` on which Lemma 5.2 runs, if `c̃⁽ι⁾` has one. -/
 noncomputable def formOf {P : Params} (σ : Setup P) (ι : Side) : Option FormField :=
   if h : ∃ F : FormField, F.Hyp ∧ Matches σ.C (σ.X.vec ι) F then some h.choose else none
 
-/-- Lemma 5.2's output on the pairs `ab` (the algorithm is deterministic; its value is read on
-any coin sequence). -/
-noncomputable def lemma52Out (prim : Primitives) (F : FormField) (N M : ℕ) (ab : List (ℤ × ℤ)) :
-    Option ℤ[X] :=
-  ((sqAlg prim F N M ab.length fun ν => ab.get ν).out fun _ => false).join
+/-- Lemma 5.2's output on the pair list `ab`. -/
+noncomputable def lemma52Out (F : FormField) (N M : ℕ) (ab : List (ℤ × ℤ)) : Option ℤ[X] :=
+  sqAlg F N M ab.length fun ν => ab.get ν
 
 /-- **The paper's Step 4 finisher**: Gaussian elimination and Lemma 5.2. -/
-noncomputable def paperFinisher (prim : Primitives) (P : Params) : Finisher P where
+noncomputable def paperFinisher (P : Params) : Finisher P where
   kernel _ {_R} V := Gauss.gaussKernel V
   sqrt σ ι ab := match formOf σ ι with
     | none => none
-    | some F => lemma52Out prim F P.N P.M ab
+    | some F => lemma52Out F P.N P.M ab
 
 /-! ### Admissibility -/
 
@@ -81,13 +94,14 @@ theorem aeval_ftil (F : FormField) (hF : F.Hyp) : aeval (F.θ : F.K) F.ftil = 0 
   simp
 
 /-- Lemma 5.2's spec, instantiated on a setup side satisfying its hypotheses. -/
-theorem lemma52Out_spec (prim : Primitives) {P : Params} (σ : Setup P) (ι : Side)
+theorem lemma52Out_spec {P : Params} (σ : Setup P) (ι : Side)
     (hS : σ.SqrtHyp ι) {F : FormField} (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
     (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
-    (lemma52Out prim F P.N P.M ab = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν) ∧
-    ∀ β, lemma52Out prim F P.N P.M ab = some β →
+    (lemma52Out F P.N P.M ab = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν) ∧
+    ∀ β, lemma52Out F P.N P.M ab = some β →
       ((aeval F.θ β : 𝓞 F.K) : F.K) ^ 2 = F.Γtil fun ν => ab.get ν := by
-  obtain ⟨K, hK⟩ := Classical.choose_spec (lemma_5_2_alg prim)
+  obtain ⟨K, hK⟩ := Classical.choose_spec (Classical.choose_spec
+    (Classical.choose_spec lemma_5_2_alg))
   obtain ⟨-, hM1, hcoef, hirr⟩ := hS
   have hd : F.d = σ.C.d := hM.1
   have hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ) := by
@@ -100,19 +114,16 @@ theorem lemma52Out_spec (prim : Primitives) {P : Params} (σ : Setup P) (ι : Si
   have hpairs : ∀ ν : Fin ab.length, 1 ≤ (ab.get ν).1 ∧ (ab.get ν).1 ≤ P.N ∧
       1 ≤ (ab.get ν).2 ∧ (ab.get ν).2 ≤ P.N ∧ Int.gcd (ab.get ν).1 (ab.get ν).2 = 1 :=
     fun ν => hab _ (List.get_mem ab ν)
-  obtain ⟨v, hv⟩ := hK F hF P.N P.M hM1 hc hirr' ab.length (fun ν => ab.get ν) hpairs
-  have hout : lemma52Out prim F P.N P.M ab = v := by
-    unfold lemma52Out sqAlg
-    rw [(hv fun _ => false).1]
-    rfl
-  obtain ⟨-, -, -, hnone, hsome⟩ := hv fun _ => false
-  rw [hout]
+  obtain ⟨-, -, hnone, hsome⟩ := hK F hF P.N P.M hM1 hc hirr' ab.length (fun ν => ab.get ν) hpairs
+  change sqAlg F P.N P.M ab.length (fun ν => ab.get ν) = none ↔ _ at hnone
+  unfold lemma52Out
   refine ⟨hnone, fun β hβ => ?_⟩
   have hex : ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν := by
     by_contra h
     rw [← hnone] at h
     rw [h] at hβ; cases hβ
   obtain ⟨β', hβ', -, -, hsq⟩ := hsome hex
+  change sqAlg F P.N P.M ab.length (fun ν => ab.get ν) = some β' at hβ'
   rw [hβ] at hβ'
   cases hβ'
   exact hsq
@@ -120,8 +131,8 @@ theorem lemma52Out_spec (prim : Primitives) {P : Params} (σ : Setup P) (ι : Si
 /-- **The paper's finisher is admissible.** The kernel clauses are `gaussKernel_sound`/
 `gaussKernel_complete`; the square-root clauses are Lemma 5.2 (`lemma_5_2_alg`) on a side
 satisfying its hypotheses. -/
-theorem paperFinisher_admissible (prim : Primitives) (P : Params) :
-    Admissible (paperFinisher prim P) where
+theorem paperFinisher_admissible (P : Params) :
+    Admissible (paperFinisher P) where
   kernel_sound := by intro σ R V xs h; exact Gauss.gaussKernel_sound V h
   kernel_complete := by intro σ R V hex; exact Gauss.gaussKernel_complete V hex
   sqrt_sound := by
@@ -133,9 +144,9 @@ theorem paperFinisher_admissible (prim : Primitives) (P : Params) :
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none
-      | some F => lemma52Out prim F P.N P.M ab) = some β at hβ
+      | some F => lemma52Out F P.N P.M ab) = some β at hβ
     rw [hform] at hβ
-    have hsq := (lemma52Out_spec prim σ ι hS hF hM ab hab).2 β hβ
+    have hsq := (lemma52Out_spec σ ι hS hF hM ab hab).2 β hβ
     set F := hex.choose
     rw [← hM.ftil_eq]
     apply F.ftil_dvd_of_ψ hF
@@ -151,10 +162,10 @@ theorem paperFinisher_admissible (prim : Primitives) (P : Params) :
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none
-      | some F => lemma52Out prim F P.N P.M ab).isSome
+      | some F => lemma52Out F P.N P.M ab).isSome
     rw [hform]
     set F := hex.choose
-    have hspec := (lemma52Out_spec prim σ ι hS hF hM ab hab).1
+    have hspec := (lemma52Out_spec σ ι hS hF hM ab hab).1
     -- `β₀(θ)` is a square root of `Γ̃`
     have hy : ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν := by
       refine ⟨aeval (F.θ : F.K) β₀, ?_⟩
@@ -163,7 +174,7 @@ theorem paperFinisher_admissible (prim : Primitives) (P : Params) :
         rw [hg, map_mul, ← hM.ftil_eq, aeval_ftil F hF, zero_mul]
       rw [map_sub, map_pow, aeval_Γof σ ι F hM ab, sub_eq_zero] at h0
       exact h0
-    show (lemma52Out prim F P.N P.M ab).isSome
+    show (lemma52Out F P.N P.M ab).isSome
     rw [Option.isSome_iff_ne_none]
     exact fun h => hspec.1 h hy
 
