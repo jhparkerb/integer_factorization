@@ -442,15 +442,37 @@ theorem cfg_succ (t : ℕ) {l : P.Lbl} (h : (P.toLV.cfg N ω t).l = some l) :
   subst h
   rfl
 
-theorem Match.space {c : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {pos : ℕ} {k : List P.St} {t : ℕ}
-    (hm : P.Match N ω c ctl pos k t) :
+theorem cfgSpace_of {c : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {t : ℕ}
+    (h3 : ∀ a : P.K, (P.toLV.cfg N ω t).stk (some a) = c.stk a)
+    (h4 : (P.toLV.cfg N ω t).stk none = ctl) :
     P.toLV.cfgSpace (P.toLV.cfg N ω t) = ctl.length + c.size := by
-  obtain ⟨-, -, h3, h4, -⟩ := hm
   unfold LVMachine.cfgSpace Cfg.size
   refine (Fintype.sum_option (fun k : Option P.K => ((P.toLV.cfg N ω t).stk k).length)).trans ?_
   rw [h4]
   congr 1
   exact Finset.sum_congr rfl fun a _ => congrArg List.length (h3 a)
+
+theorem Match.space {c : Cfg P.K P.Γ P.σ} {ctl : List P.Lbl} {pos : ℕ} {k : List P.St} {t : ℕ}
+    (hm : P.Match N ω c ctl pos k t) :
+    P.toLV.cfgSpace (P.toLV.cfg N ω t) = ctl.length + c.size :=
+  cfgSpace_of hm.2.2.1 hm.2.2.2.1
+
+/-- A halted machine stays put. -/
+theorem cfg_succ_none (t : ℕ) (h : (P.toLV.cfg N ω t).l = none) :
+    P.toLV.cfg N ω (t + 1) = P.toLV.cfg N ω t := by
+  show (TM2.step P.prog _).getD _ = _
+  generalize P.toLV.cfg N ω t = c at h ⊢
+  obtain ⟨l', v, S⟩ := c
+  simp only at h
+  subst h
+  rfl
+
+theorem cfg_add_halted (t : ℕ) (h : (P.toLV.cfg N ω t).l = none) (k : ℕ) :
+    P.toLV.cfg N ω (t + k) = P.toLV.cfg N ω t := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [← Nat.add_assoc, cfg_succ_none (t + k) (by rw [ih]; exact h), ih]
 
 open Classical in
 theorem IsCoinLbl_none : P.IsCoinLbl none := trivial
@@ -794,6 +816,17 @@ theorem toLV_sim_run (N : ℕ) (ω : ℕ → Bool) {s : P.St} {c c' : Cfg P.K P.
         rw [hT, hm'.space]
         exact ⟨by have := hsz.2.2; omega, fun h => by omega⟩
 
+/-- The machine configuration at time `t` depends only on the coins before `t`. -/
+theorem toLV_cfg_congr (N : ℕ) {ω ω' : ℕ → Bool} (t : ℕ) (h : ∀ i < t, ω i = ω' i) :
+    P.toLV.cfg N ω t = P.toLV.cfg N ω' t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    have h1 : P.toLV.cfg N ω t = P.toLV.cfg N ω' t := ih fun i hi => h i (by omega)
+    have h2 : ω t = ω' t := h t (by omega)
+    show (TM2.step P.prog _).getD _ = (TM2.step P.prog _).getD _
+    rw [h1, h2]
+
 /-- **`SM` → `LVMachine`.** If the entry procedure of `P` halts on the resampled coins of
 `(N, ω)` in time `T` and space `S`, then the machine halts at time `T + 1` within space `S`, and
 every halted configuration holds the final stacks of the `SM` run. -/
@@ -802,19 +835,121 @@ theorem toLV_sim (N : ℕ) (ω : ℕ → Bool) {c' : Cfg P.K P.Γ P.σ} {pos' T 
     P.toLV.time N ω = (T + 1 : ℕ) ∧ P.toLV.space N ω ≤ (S : ℕ∞) ∧
     ∀ t, P.toLV.Halted (P.toLV.cfg N ω t) →
       ∀ a : P.K, (P.toLV.cfg N ω t).stk (some a) = c'.stk a := by
-  sorry
-
-/-- The machine configuration at time `t` depends only on the coins before `t`. -/
-theorem toLV_cfg_congr (N : ℕ) {ω ω' : ℕ → Bool} (t : ℕ) (h : ∀ i < t, ω i = ω' i) :
-    P.toLV.cfg N ω t = P.toLV.cfg N ω' t := by
-  sorry
+  classical
+  have hs0 : [P.body P.main] ∈ P.conts := P.body_mem_conts _
+  have hm0 : P.Match N ω (P.initCfg N) [] 0 [P.body P.main] 0 := by
+    refine ⟨rfl, rfl, ?_, rfl, Nat.count_zero _⟩
+    intro a
+    by_cases ha : a = P.kin
+    · subst ha
+      simp only [LVMachine.cfg, LVMachine.initCfg, TM2.init, initCfg, toLV, if_true]
+      erw [Function.update_self]
+      rfl
+    · simp only [LVMachine.cfg, LVMachine.initCfg, TM2.init, initCfg, toLV, ha, ite_false]
+      erw [Function.update_of_ne (show (some a : Option P.K) ≠ some P.kin by simpa using ha)]
+      rfl
+  obtain ⟨hM, hS⟩ := toLV_sim_run N ω h [] [] 0 hs0 hm0
+  obtain ⟨hl, hv, hst, hctl, hcnt⟩ := hM
+  have hp2 : P.prog (P.lbl []) = .pop none (fun v x => (v.1, v.2.1, x))
+      (.branch (fun v => v.2.2.isSome) (.goto fun v => v.2.2.getD default) .halt) := by
+    simp [prog, lbl_val P.nil_mem_conts]
+  have e := cfg_succ (N := N) (ω := ω) (0 + T) hl
+  have hnone : (P.toLV.cfg N ω (T + 1)).l = none := by
+    rw [show T + 1 = 0 + T + 1 by omega, e, hp2]
+    simp only [TM2.stepAux, hctl]
+    rfl
+  have hstk : ∀ a : P.K, (P.toLV.cfg N ω (T + 1)).stk (some a) = c'.stk a := by
+    intro a
+    rw [show T + 1 = 0 + T + 1 by omega, e, hp2]
+    simp only [TM2.stepAux, hctl]
+    exact hst a
+  have hctl' : (P.toLV.cfg N ω (T + 1)).stk none = [] := by
+    rw [show T + 1 = 0 + T + 1 by omega, e, hp2]
+    simp only [TM2.stepAux, hctl]
+    rfl
+  have hbefore : ∀ t, t ≤ T → (P.toLV.cfg N ω t).l ≠ none := by
+    intro t ht
+    by_cases h1 : t < T
+    · exact (hS t (Nat.zero_le _) (by omega)).2 (by omega)
+    · have : t = T := by omega
+      subst this
+      rw [show t = 0 + t by omega, hl]
+      exact Option.some_ne_none _
+  have htime : P.toLV.time N ω = ((T + 1 : ℕ) : ℕ∞) := by
+    apply le_antisymm
+    · exact iInf₂_le (f := fun t (_ : P.toLV.Halted (P.toLV.cfg N ω t)) => ((t : ℕ) : ℕ∞))
+        (T + 1) hnone
+    · refine le_iInf₂ fun t ht => ?_
+      by_contra hlt
+      have : t ≤ T := by
+        have : t < T + 1 := by exact_mod_cast not_le.1 hlt
+        omega
+      exact hbefore t this ht
+  refine ⟨htime, ?_, ?_⟩
+  · unfold LVMachine.space
+    rw [htime]
+    refine iSup₂_le fun t ht => ?_
+    have ht' : t ≤ T + 1 := by exact_mod_cast ht
+    by_cases h1 : t ≤ T
+    · have := (hS t (Nat.zero_le _) (by omega)).1
+      simp only [List.length_nil, Nat.add_zero] at this
+      exact_mod_cast this
+    · have : t = T + 1 := by omega
+      subst this
+      rw [cfgSpace_of hstk hctl']
+      have := (Run.size_le h).2.2
+      have h2 : ([] : List P.Lbl).length + c'.size ≤ S := by simpa using this
+      exact_mod_cast h2
+  · intro t ht a
+    have h1 : T + 1 ≤ t := by
+      by_contra hlt
+      exact hbefore t (by omega) ht
+    have := cfg_add_halted (N := N) (ω := ω) (T + 1) hnone (t - (T + 1))
+    rw [show T + 1 + (t - (T + 1)) = t by omega] at this
+    rw [this]
+    exact hstk a
 
 /-- If the machine halts on every coin sequence, its coin-reading times are a selection rule
 (strictly increasing because after halting every time counts; predictable by
 `toLV_cfg_congr`). -/
 theorem coinTime_selection (N : ℕ) (h : ∀ ω, P.toLV.time N ω ≠ ⊤) :
     Selection (P.coinTime N) := by
-  sorry
+  classical
+  have hinf : ∀ ω, (Set.ofPred fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l).Infinite := by
+    intro ω
+    obtain ⟨t₁, ht₁⟩ : ∃ t, P.toLV.Halted (P.toLV.cfg N ω t) := by
+      by_contra hne
+      push Not at hne
+      apply h ω
+      unfold LVMachine.time
+      exact iInf_eq_top.2 fun t => iInf_eq_top.2 fun ht => absurd ht (hne t)
+    refine Set.infinite_of_forall_exists_gt fun a => ⟨max t₁ a + 1, ?_, by omega⟩
+    show P.IsCoinLbl (P.toLV.cfg N ω (max t₁ a + 1)).l
+    have : P.toLV.cfg N ω (max t₁ a + 1) = P.toLV.cfg N ω t₁ := by
+      have := cfg_add_halted (N := N) (ω := ω) t₁ ht₁ (max t₁ a + 1 - t₁)
+      rwa [show t₁ + (max t₁ a + 1 - t₁) = max t₁ a + 1 by omega] at this
+    rw [this, ht₁]
+    exact trivial
+  refine ⟨fun ω => Nat.nth_strictMono (hinf ω), fun ω ω' j hω => ?_⟩
+  have hpt : P.IsCoinLbl (P.toLV.cfg N ω (P.coinTime N ω j)).l :=
+    Nat.nth_mem_of_infinite (hinf ω) j
+  have hcnt : Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) (P.coinTime N ω j) = j :=
+    Nat.count_nth_of_infinite (hinf ω) j
+  have hagree : ∀ t' ≤ P.coinTime N ω j, P.toLV.cfg N ω t' = P.toLV.cfg N ω' t' :=
+    fun t' h' => toLV_cfg_congr N t' fun i hi => hω i (by omega)
+  have hp' : P.IsCoinLbl (P.toLV.cfg N ω' (P.coinTime N ω j)).l := by
+    rw [← hagree _ le_rfl]; exact hpt
+  have hc0 : Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω' t).l) (P.coinTime N ω j) =
+      Nat.count (fun t => P.IsCoinLbl (P.toLV.cfg N ω t).l) (P.coinTime N ω j) := by
+    rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
+    congr 1
+    apply Finset.filter_congr
+    intro x hx
+    rw [hagree x (by simp only [Finset.mem_range] at hx; omega)]
+  have hc' := hc0.trans hcnt
+  show Nat.nth (fun t => P.IsCoinLbl (P.toLV.cfg N ω' t).l) j = P.coinTime N ω j
+  have := Nat.nth_count (p := fun t => P.IsCoinLbl (P.toLV.cfg N ω' t).l) hp'
+  rwa [hc'] at this
 
 end Program
 
