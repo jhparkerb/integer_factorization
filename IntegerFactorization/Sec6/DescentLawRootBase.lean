@@ -190,10 +190,13 @@ The one new fact is the root's call of the leaf `ttry` with `κ = 0` (exponent `
 structure RootEnv (pp : ParamProgs) (P : Params) : Prop where
   ttry0 : ∀ q rq, QOK P q rq → ∃ T0 S0 : ℝ, (FP.stdLib pp).ttry.DetFr
     ⟨[(P.N : ℤ), (q : ℤ), 0], []⟩ [(((Caps.prog pp P.N).Tn q 2.75 : ℕ) : ℤ)] T0 S0
+  /-- The root's children are `p ∈ (B, Y₂]`, `Y₂ ≤ Q₀` (`Params.Y_le_Q0`, for `N` large). -/
+  Y2 : P.Y 2 ≤ P.Q0
 
 /-- The root leaf facts hold for large `N`. Sources: `ttry_spec` (`κ = 0`), `caps_prog_tn`
 (`Sec6/DescentLawProg.lean`: `Caps.prog.Tn q 2.75 = Params.Ttry q 2.75` for `B < q ≤ Q₀`, with
-`QOK` giving `B < q ≤ Q₀`). TRUE; sorried (a leaf fact, as `nodeEnv_ev`). -/
+`QOK` giving `B < q ≤ Q₀`), `Params.Y_le_Q0` with `Params.evLargeN` (`Y2`). TRUE; sorried (a leaf
+fact, as `nodeEnv_ev`). -/
 theorem rootEnv_ev (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     EvParams fun P => P = pp.toParams P.N → RootEnv pp P := by
   sorry

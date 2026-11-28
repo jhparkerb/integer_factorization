@@ -101,7 +101,7 @@ theorem valid_finKR {P : Params} (hE : NodeEnv pp P) (r : RC) (hP : r.C.P = P) :
       (r.X.valid_algNodeCap _ hE.capsRange.1 hE.capsRange.2 _) _)
 
 /-- **After the loop** (`rootFinalS`): `rootAcceptS` on acceptance, `[1, g]` on a split, `[0]`. -/
-theorem stage_rootFinal {P : Params} (hE : NodeEnv pp P)
+theorem stage_rootFinal {P : Params} (hE : NodeEnv pp P) (hRE : RootEnv pp P)
     (hF : ∀ m, 2 ≤ m → m < P.N → FactorLawAt pp m) (hpp : P = pp.toParams P.N)
     (r : RC) (hP : r.C.P = P) (hQ : QOK P r.q₀ r.rq)
     (IH : ∀ ι' q' rq' H'' σ', QOK P q' rq' → ∀ Y : List ℤ,
@@ -131,7 +131,7 @@ theorem stage_rootFinal {P : Params} (hE : NodeEnv pp P)
         .ok ((f.getSc FP.RN.a, f.getSc FP.RN.b), f.getSc FP.RN.nrat) := by
       simp [lsOutG, rlsView, h1]
     rw [hlo]
-    exact stage_rootAccept pp hE hF hpp r hP hQ IH _ f (hacc h1)
+    exact stage_rootAccept pp hE hRE hF r hP IH _ f (hacc h1)
   · have hc1 : ¬ evalE f (.eq (.var FP.RN.res) (.const 1)) ≠ 0 := by simp [evalE, h2]
     have hc3 : ¬ evalE f (.eq (.var FP.RN.res) (.const 3)) ≠ 0 := by simp [evalE, h2]
     rw [ite_eq_right hc1]
@@ -169,7 +169,7 @@ theorem stage_rootAfter {P : Params} (hE : NodeEnv pp P) (hRE : RootEnv pp P)
   have hloop := stage_rootLoop pp hE hF hpp r hP hQ hns f' hl' hres hk
   have hseq := Stage.seq (K := fun s => finKR r (Caps.prog pp P.N) (lsOutG s))
     (fun s => valid_finKR pp hE r hP _) hloop
-    (fun f'' hf'' => stage_rootFinal pp hE hF hpp r hP hQ IH f'' hf'')
+    (fun f'' hf'' => stage_rootFinal pp hE hRE hF hpp r hP hQ IH f'' hf'')
   have hfull := Stage.seqs_det [rootLoopS (LIx pp), rootFinalS] (by simp)
     (rootSetupS (LIx pp)) hdet hseq
   unfold rootAfterS
