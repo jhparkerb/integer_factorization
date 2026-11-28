@@ -144,11 +144,6 @@ theorem modFinal_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ
 theorem bitsL_one : bitsL A 1 = [bitSym A true] := by
   rw [bitsL_cons 1 (by norm_num)]; simp [bitsL_zero]
 
-theorem pres_moveUntil {fl bf} (hf : ¬ fl 0) (hb : ¬ bf 0) (src dst : Stk A)
-    (stop : Sym A → Bool) : Pres fl bf (moveUntil src dst stop) :=
-  ⟨fun r => rsame_setFlag hf r _, fun r x => rsame_setBuf hb r x, ⟨trivial, fun r =>
-    rsame_setFlag hf r _⟩, trivial⟩
-
 /-- `addCore` on two magnitudes of the same sign. -/
 theorem addCore_same_sp (rest : List (Sym A)) (X Y : ℕ) (fa : Bool)
     (hfa : fa = true → X + Y ≠ 0) (c : MCfg A) (hI : CoreIn rest X Y fa fa c) :

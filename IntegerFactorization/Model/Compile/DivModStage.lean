@@ -163,14 +163,6 @@ def LS (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs as : Li
 
 /-! ### Stage lemmas -/
 
-/-- One round: the divisor is subtracted from the remainder when possible (`divStep`). -/
-theorem round_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y R : ℕ) (qs as : List Bool)
-    (c : MCfg A) (h : LS rest base fa fb Y R qs as c) :
-    Sp A roundCode c (fun c' => LS rest base fa fb Y (divStep Y R).1
-        (qs ++ [(divStep Y R).2]) as c' ∧ Fr c c')
-      (150 * (max R.size Y.size + 2)) (c.size + 4 * (max R.size Y.size + 3)) := by
-  sorry
-
 /-- The state before the preload. -/
 def PreIn (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (X Y : ℕ) (c : MCfg A) : Prop :=
   c.stk .E = .endL :: rest ∧ c.stk (.W 0) = [] ∧ c.stk (.W 1) = bitsL A Y ∧

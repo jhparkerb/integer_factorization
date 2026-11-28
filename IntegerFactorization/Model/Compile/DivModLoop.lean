@@ -19,6 +19,18 @@ theorem Fr.of_upd {c c' : MCfg A} {a : Stk A} {l : List (Sym A)} (ha : Wk a = tr
   rw [h, Function.update_of_ne]
   rintro rfl; simp [ha] at hk
 
+theorem pres_moveUntil {fl bf} (hf : ¬ fl 0) (hb : ¬ bf 0) (src dst : Stk A)
+    (stop : Sym A → Bool) : Pres fl bf (moveUntil src dst stop) :=
+  ⟨fun r => rsame_setFlag hf r _, fun r x => rsame_setBuf hb r x, ⟨trivial, fun r =>
+    rsame_setFlag hf r _⟩, trivial⟩
+
+theorem size_le_size_of_lt {R Y : ℕ} (h : R < Y) : R.size ≤ Y.size := Nat.size_le_size h.le
+
+theorem size_le_of_lt_two_mul {R Y : ℕ} (h : R < 2 * Y) : R.size ≤ Y.size + 1 := by
+  rw [Nat.size_le, pow_succ]
+  have := Nat.lt_size_self Y
+  omega
+
 theorem size_eq_of_stk {c c' : MCfg A} (h : c'.stk = c.stk) : c'.size = c.size := by
   unfold SM.Cfg.size; rw [h]
 

@@ -1,4 +1,4 @@
-import IntegerFactorization.Model.Compile.DivModLoop
+import IntegerFactorization.Model.Compile.DivModRound
 
 /-!
 # Long division: the loop of rounds
@@ -21,13 +21,6 @@ theorem divRounds_eq (Y R : ℕ) (as : List Bool) :
     divRounds Y R as = ((loopF Y (divStep Y R).1 as).1,
       (divStep Y R).2 :: (loopF Y (divStep Y R).1 as).2) := by
   cases as <;> rfl
-
-theorem size_le_size_of_lt {R Y : ℕ} (h : R < Y) : R.size ≤ Y.size := Nat.size_le_size h.le
-
-theorem size_le_of_lt_two_mul {R Y : ℕ} (h : R < 2 * Y) : R.size ≤ Y.size + 1 := by
-  rw [Nat.size_le, pow_succ]
-  have := Nat.lt_size_self Y
-  omega
 
 /-- The `while` loop of the rounds (induction on the remaining dividend bits). -/
 theorem whileLoop_sp (rest : List (Sym A)) (base : ℕ) (fa fb : Bool) (Y : ℕ) :
