@@ -50,8 +50,8 @@ theorem close_ite_gen {α : Type} {c : Prop} [Decidable c] {a a' b b' : Dist α}
     (h1 : c → Close a a' ε) (h2 : ¬ c → Close b b' ε) :
     Close (if c then a else b) (if c then a' else b') ε := by
   by_cases hc : c
-  · rw [if_pos hc, if_pos hc]; exact h1 hc
-  · rw [if_neg hc, if_neg hc]; exact h2 hc
+  · rw [ite_eq_left hc, ite_eq_left hc]; exact h1 hc
+  · rw [ite_eq_right hc, ite_eq_right hc]; exact h2 hc
 
 /-! ### The trial loop, `bindD`, `seqList`, `childGate` -/
 
