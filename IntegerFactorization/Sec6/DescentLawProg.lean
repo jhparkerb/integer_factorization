@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.DescentLawRec
+import IntegerFactorization.Sec6.DescentLawNum
 import IntegerFactorization.Sec6.DescentLawLink
 import IntegerFactorization.Sec6.Machine
 
@@ -37,9 +38,6 @@ noncomputable def Caps.prog (pp : ParamProgs) (N : ℕ) : Caps where
         (fun _ => false) with
     | some r => (r.out.headD 0).toNat
     | none => 0
-
-/-- The cap error per elementary draw: `exp(-6 (ln N)²)`. -/
-noncomputable def capDelta (N : ℕ) : ℝ := exp (-6 * log N ^ 2)
 
 /-- The capped Bernoulli coin of procedure `bern` on `(num, den, cap)`: `[]` on timeout, else
 `[1]`/`[0]`. -/
@@ -221,6 +219,28 @@ theorem caps_prog_good (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     nlinarith only [hk2, half_lt_log2, (sq_nonneg (log (P.N : ℝ))), log_two_gt_d9,
       (Nat.cast_nonneg _ : (0 : ℝ) ≤ ((⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) : ℝ))]
 
+/-- The program's trial counts `Caps.prog.Tn` are `Params.Ttry` (leaf `ttry`, `ttry_spec`), for
+`κ ∈ {2, 2.75}` and `B < q ≤ Q₀`. -/
+theorem caps_prog_tn (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+    EvParams fun P => P = pp.toParams P.N → ∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 →
+      (Caps.prog pp P.N).Tn q κ = P.Ttry q κ := by
+  obtain ⟨K', hK'⟩ := (Classical.choose_spec (ttry_spec pp)).2 K hpp
+  refine ⟨0, fun P hP _ hPe q κ hκ h1 h2 => ?_⟩
+  have hPe' : pp.toParams P.N = P := hPe.symm
+  have hd := hK' P.N hP.N_gt
+  simp only [hPe'] at hd
+  obtain ⟨hd0, hd1⟩ := hd q h1 h2
+  rcases hκ with rfl | rfl
+  · obtain ⟨r, hr, ho, -⟩ := hd1 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    rw [if_neg (by norm_num), hr]
+    simp [ho]
+  · obtain ⟨r, hr, ho, -⟩ := hd0 (fun _ => false)
+    simp only [Caps.prog, FP.stdLib]
+    simp only [if_true]
+    rw [hr]
+    simp [ho]
+
 /-- The root prime `q₀ ∈ P₀(g₀, g₁)` satisfies `QOK` (`B < Q₀/2 < q₀ ≤ Q₀`, prime, `r_q < q`). -/
 theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPrimes g₀ g₁ →
     QOK P q₀ (Params.rrat g₀ g₁ q₀) := by
@@ -236,14 +256,59 @@ theorem qok_root : EvParams fun P => ∀ g₀ g₁ q₀ : ℕ, q₀ ∈ P.rootPr
 
 /-- **The numeric half of the closeness bound.** For large `N` and every descent context, there are
 `Tm` (a bound on the number of trials per node) and `Km` (on the number of children, `log₂ N`)
-such that, for every good `Caps`, the recursion data hold (`ycap ≤ Q₀`, trial counts `≤ Tm`,
-child counts `≤ Km` on accepted nodes) and the accumulated error is below
-`exp(-(ln N)²)`: `Tm·2δ + Km·err(J) ≤ 2δ Tm (Km^{J+1}) ≤ exp(-(ln N)²)` with
-`δ = exp(-6 (ln N)²)`, `J ≤ 1.2 ln ln N` and `Tm = L_N(2/3, ·)`-sized. -/
+such that, for every good `Caps` whose trial counts are those of `Params.Ttry`, the recursion
+data hold (`ycap ≤ Q₀`, trial counts `≤ Tm = N²`, child counts `≤ Km = 2 ln N` on accepted nodes)
+and the accumulated error is below `exp(-(ln N)²)`: `Tm·2δ + Km·err(J) ≤ 2δ Tm (Km+1)^{J+1}`
+with `δ = exp(-6 (ln N)²)` and `J ≤ 1.2 ln ln N`.
+
+Generalised (2026-11-27, hypothesis `cp.Tn q κ = P.Ttry q κ` added, for `κ ∈ {2, 2.75}` and
+`B < q ≤ Q₀`) — the original quantified over every good `cp`, which is false (`CapData.tn`). -/
 theorem capData_numeric : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt, ∀ cp : Caps, cp.Good P (capDelta P.N) →
+      (∀ q κ, (κ = 2 ∨ κ = 2.75) → P.B < q → q ≤ P.Q0 → cp.Tn q κ = P.Ttry q κ) →
       ∃ Tm Km : ℝ, 0 ≤ Tm ∧ 0 ≤ Km ∧ DescCtx.CapData (DescCtx.mk C c₁ c₂) cp (capDelta P.N) Tm Km ∧
         Tm * (2 * capDelta P.N) + Km * capErr Tm Km (capDelta P.N) P.J ≤ descentCapLoss P.N := by
-  sorry
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  have hev : EvParams fun P => 40 * (log (P.N : ℝ) + 2) ^ 3 ≤ P.N :=
+    EvParams.of_eventually (by
+      filter_upwards [eventually_polylog_le] with N hN P hPN _
+      rwa [hPN])
+  refine (hLN.and hev).mono fun P hP ⟨hL, hpoly⟩ C hC hH c₁ hc₁ c₂ hc₂ cp hcp htn => ?_
+  subst hC
+  have hlog := hL.logN
+  have hN1 : 1 ≤ C.P.N := by
+    have := hP.four_le_N; omega
+  have hkid : ∀ n : ℕ, n ≤ Nat.log 2 C.P.N → (n : ℝ) ≤ 2 * log C.P.N := fun n hn =>
+    (Nat.cast_le.2 hn).trans (natLog_le_two_log hN1)
+  refine ⟨(C.P.N : ℝ) ^ 2, 2 * log C.P.N, sq_nonneg _, by linarith only [hlog], ?_,
+    total_small hlog (Params.J_le hP hL)⟩
+  have hTt := fun q (h1 : C.P.B < q) (h2 : q ≤ C.P.Q0) κ (hκ : κ = 2 ∨ κ = 2.75) =>
+    Ttry_le_sq hP hL hpoly h1 h2 hκ
+  refine ⟨hcp, fun j => Params.Y_le_Q0 hP hL _, Params.Y_le_Q0 hP hL 2, htn,
+    fun q h1 h2 => ⟨hTt q h1 h2 2 (Or.inl rfl), hTt q h1 h2 2.75 (Or.inr rfl)⟩, ?_, ?_⟩
+  · intro ι q rq H _
+    have := all_trialLoop' (C.P.Ttry q 2) ((DescCtx.mk C c₁ c₂).nodeTrial_cs ι
+      (C.P.bucket q) q rq H)
+    intro z hz w hw
+    have h := this z hz
+    rw [hw] at h
+    obtain ⟨a, b, c, d⟩ := h
+    exact hkid _ ((DescCtx.mk C c₁ c₂).kidsOf_length_le a b c d)
+  · intro q₀ _
+    have := all_trialLoop' (C.P.Ttry q₀ 2.75) ((DescCtx.mk C c₁ c₂).rootTrial_cs q₀)
+    intro z hz x hx
+    have h := this z hz
+    rw [hx] at h
+    obtain ⟨a, b⟩ := h
+    refine (Nat.cast_le.2 ?_).trans (natLog_le_two_log hN1)
+    set A := (DescCtx.mk C c₁ c₂).fs .one x.1 with hA
+    have b' : A ≤ (C.P.sqrtHalf : ℤ) := b
+    have e : A.natAbs ≤ C.P.sqrtHalf := by omega
+    have e2 : A.natAbs * (1 : ℤ).natAbs ≤ C.P.N :=
+      calc A.natAbs * (1 : ℤ).natAbs ≤ C.P.sqrtHalf * C.P.sqrtHalf := by
+            exact Nat.mul_le_mul e (by have : 1 ≤ A.natAbs := by omega
+                                       simp; omega)
+        _ ≤ C.P.N := DescCtx.sqrtHalf_mul_le _
+    exact (Nat.le_add_right _ _).trans (children_count_le a (le_refl 1) e2 _ _ _ 0)
 
 end IntegerFactorization
