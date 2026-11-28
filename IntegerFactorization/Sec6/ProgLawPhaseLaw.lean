@@ -23,7 +23,7 @@ Decomposition of `phaseP_lawSpec_of` (Sec6/ProgLawPhase.lean) into the sub-lemma
 
 **Resolved (owner-approved change 2026-11-27, finisher parameter).** Formerly `Phase.finish` used
 `Phase.kernel3` (`h.choose`) and `Phase.sqrtPoly` (`h.choose`), while the program runs the leaves
-`kernel3_spec` / `lemma_5_2_alg`, whose outputs are only *some admissible* values (see the
+`kernel3_spec` / `lemma_5_2_prog`, whose outputs are only *some admissible* values (see the
 docstring of `FP.FactorLib.kernel3`), so `outerPhase.success` depended on a choice the program
 never sees. `Phase.finish`/`Phase.outerPhase` are now parametrized by a finisher `fin`
 (`Phase.Finisher`) with admissibility `Phase.Admissible`, and `step_6_3_abstract_036` holds for

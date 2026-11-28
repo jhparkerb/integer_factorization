@@ -38,7 +38,7 @@ Three conventions for a procedure's start frame, the output is always the callee
   cannot be passed in scalars.
 * **(C) scalars and arrays**: fixed parameters in the scalars, the variable-length words in
   arrays `0, 1, …`, as in the frames of `lemma_5_1_3_sampler`, `lemma_3_5_1_eval` and
-  `lemma_5_2_alg`. Called by an explicit `.call p scalars arrays [] [out]`.
+  `lemma_5_2_prog`. Called by an explicit `.call p scalars arrays [] [out]`.
 
 `Factor`, `SingleSplit` and the outer phase take `[N]` in scalars (A), as in Machine.lean;
 `DescentTree` takes `descentInput` in array `0` (B), as `descentFrame` in Sec6/ProgLaw.lean.
@@ -256,7 +256,7 @@ structure FactorLib where
   [`sideList_spec`]. -/
   sideList : Prog
   /-- (C) scalars `[N, M]`, arrays `F.input` and `[a₁, b₁, …]` `↦ [0]` or `1 :: β̂`, the 3-adic
-  square root of Lemma 5.2 (some admissible value of `Phase.sqrtPoly`) [`lemma_5_2_alg`]. -/
+  square root of Lemma 5.2 (some admissible value of `Phase.sqrtPoly`) [`lemma_5_2_prog`]. -/
   sqrt : Prog
   /-- (B) setup word `++` selected relations (each preceded by its length) `++ [d + 1] ++ β₁ ++
   β₂ ↦ [Y]`, `Y ∈ [0, N)` (`Phase.Yval`), where `βᵢ = 1 :: b̂₀ … b̂_{d−1}` are the output words of

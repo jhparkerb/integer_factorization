@@ -57,6 +57,7 @@ import IntegerFactorization.Model.Compile.StackLang
 import IntegerFactorization.ParamsComp
 import IntegerFactorization.Sec3.Algorithms
 import IntegerFactorization.Sec4.Sampler
+import IntegerFactorization.Sec5.Lemma52
 import IntegerFactorization.Sec5.Algorithms
 import IntegerFactorization.Sec6.LeafSpecs
 import IntegerFactorization.Sec6.Machine

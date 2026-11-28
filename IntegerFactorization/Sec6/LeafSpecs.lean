@@ -383,7 +383,7 @@ the sampler program, but `FP.stdLib pp` has only `pp`. This wrapper exposes the 
 sampler program as a function of `pp` alone (the program exists unconditionally; its correctness is
 stated under `pp.Good K`, as for `params_spec`), so `stdLib` can choose it like the other leaves.
 The other three convention-(C)/scalar leaves (`ich`, `wt`, `sqrt`) are chosen directly from
-`lemma_5_1_3_sampler`, `lemma_3_5_1_eval`, `lemma_5_2_alg`, whose program existence needs no `pp`.
+`lemma_5_1_3_sampler`, `lemma_3_5_1_eval`, `lemma_5_2_prog`, whose program existence needs no `pp`.
 -/
 theorem palg_spec (pp : ParamProgs) : ∃ samp : Prog,
     ∀ K, pp.Good K → ∃ (K' : ℝ) (N₀ : ℕ), ∀ C : PolyCtx, C.P = pp.toParams C.N → N₀ ≤ C.N →

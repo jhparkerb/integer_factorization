@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Sec5.Lemma52
 import IntegerFactorization.Model.Prog
 
 /-!
@@ -35,18 +36,18 @@ theorem lemma_5_1_3_sampler :
       (samp.worstSpaceFr fr : ℝ≥0∞) ≤ ENNReal.ofReal (L13 P.N 4) := by
   sorry
 
-/-- `Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)`. -/
-noncomputable def FormField.Γtil (F : FormField) {m : ℕ} (ab : Fin m → ℤ × ℤ) : F.K :=
-  ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 * ∏ ν, F.γK (ab ν).1 (ab ν).2
+/-- **Old program-level form of L5.2** (`Prog`-valued; frame form, round 3b). Used only by the
+bridge (`Sec6/FactorProgram`), and removed with it in the one cut of `docs/plans/v0.md` §4.
+The statement over `Comp` is `lemma_5_2_alg` (`Sec5/Lemma52.lean`).
 
-/-- **L5.2** (algorithm), **frame form (round 3b).** The deterministic 3-adic Newton–Hensel
+The deterministic 3-adic Newton–Hensel
 algorithm decides whether `Γ̃` is a square in `K` and, if so, outputs `[1, b̂₀, …, b̂_{d−1}]` with
 `β̂(θ)² = Γ̃` and `|b̂_j| ≤ 2^{B_bit}`; otherwise outputs `[0]`. The fixed parameters `N, M` go in
 the frame **scalars**; the two variable-length words — the coefficient list `[c₀, …, c_d]` and the
 flattened pair list `[a₁, b₁, …]` — go in **arrays `0` and `1`** (so the algorithm can iterate over
 them). Time `O(d³ B_bit²)`, space `O(d² B_bit)`; deterministic (halts on every coin sequence).
 (Replaces the round-1 `run`-based statement.) -/
-theorem lemma_5_2_alg : ∃ (sq : Prog) (K : ℝ), ∀ (F : FormField) (hF : F.Hyp) (N M : ℕ),
+theorem lemma_5_2_prog : ∃ (sq : Prog) (K : ℝ), ∀ (F : FormField) (hF : F.Hyp) (N M : ℕ),
     1 ≤ M → (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) →
     Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
     ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧

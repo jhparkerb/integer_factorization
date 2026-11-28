@@ -4,7 +4,7 @@ import IntegerFactorization.Model.ProbHoare
 # Library linking: appending and reindexing procedure tables (T0.3 / P3)
 
 Each algorithmic lemma (`prop_2_3_1_cost`, `lemma_3_5_1_eval`, `lemma_4_2_2_sampler`,
-`lemma_5_1_3_sampler`, `lemma_5_2_alg`, the `ParamProgs`) returns its own `Prog` with its own
+`lemma_5_1_3_sampler`, `lemma_5_2_prog`, the `ParamProgs`) returns its own `Prog` with its own
 procedure indices. Assembling them into the single table of `factorProgram` requires relocating
 each library by an index offset and knowing that `Spec`/`LawSpec` survive relocation. Two moves:
 

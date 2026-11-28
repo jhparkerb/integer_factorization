@@ -24,7 +24,7 @@ All leaves are now chosen (`Classical.choose`) from their specifying statement:
   `yval_spec`);
 * the four samplers/evaluators specified by §2–§5 lemmas, now in frame (`runFr`) form: `palg`
   (`lemma_4_2_2_sampler`, via the `pp`-only wrapper `LeafSpecs.palg_spec`), `ich`
-  (`lemma_5_1_3_sampler`), `wt` (`lemma_3_5_1_eval`), `sqrt` (`lemma_5_2_alg`).
+  (`lemma_5_1_3_sampler`), `wt` (`lemma_3_5_1_eval`), `sqrt` (`lemma_5_2_prog`).
 
 The round-1 circular import (the `_fr` restatements lived in Sec6/ProgLaw.lean, which imports
 Sec6/Machine.lean, which imports this file) is gone: the frame forms are now the *main* statements
@@ -76,7 +76,7 @@ noncomputable def stdLib (pp : ParamProgs) : FactorLib where
   parityRow := Classical.choose (parityRow_spec pp)
   kernel3 := Classical.choose kernel3_spec
   sideList := Classical.choose (sideList_spec pp)
-  sqrt := Classical.choose lemma_5_2_alg
+  sqrt := Classical.choose lemma_5_2_prog
   yval := Classical.choose (yval_spec pp)
 
 end FP

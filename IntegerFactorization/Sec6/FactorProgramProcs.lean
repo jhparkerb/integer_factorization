@@ -419,7 +419,7 @@ def selRelsS (dst : ℕ) : Stmt :=
 
 open RZ in
 /-- Side `ι` (`side = 0, 1`) of Step 4: the side list of the selected relations
-(`Phase.sideList`), then Lemma 5.2 into `beta`, entered from the frame of `lemma_5_2_alg`: scalars
+(`Phase.sideList`), then Lemma 5.2 into `beta`, entered from the frame of `lemma_5_2_prog`: scalars
 `[N, M]`, arrays `F.input` (built in `sqIn`) and the pairs `sl`; `coff` is the offset of `c̃⁽ι⁾`
 in the setup word. -/
 def sqrtSideS (L : LibIx) (s : ℤ) (beta : ℕ) (coff : Expr) : Stmt :=
