@@ -37,7 +37,10 @@ theorem algNodeP_lawSpec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   subst hC
   have hn := nodeStage_all pp (hEnv hPe) hF hPe fuel ⟨C, c₁, c₂, q₀, ι, q, rq, H, σ, fuel⟩
     rfl rfl hQ
-  obtain ⟨T, S, h⟩ := Stage.toLawEx (fun f => f.getAr 0) hn
+  unfold NodeStage at hn
+  have hn0 := hn []
+  rw [NC.frame, algFrame_setAr_nil] at hn0
+  obtain ⟨T, S, h⟩ := Stage.toLawEx (fun f => f.getAr 0) hn0
   exact ⟨T, (S : ℝ≥0∞), h⟩
 
 /-- **`DescentTree` program law, capped form.** `descentS` (root checks, the `Ttry`-windowed root

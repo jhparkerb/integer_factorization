@@ -3,6 +3,7 @@ import IntegerFactorization.Sec6.DescentLawStage
 import IntegerFactorization.Sec6.DescentLawProcs
 import IntegerFactorization.Sec6.DescentLawNodeCalls
 import IntegerFactorization.Sec6.DescentLawSetup
+import IntegerFactorization.Sec6.DescentLawAccept
 
 /-!
 # The program law of `AlgNode` (program-semantics work, Sec. 6): skeleton
@@ -33,12 +34,6 @@ namespace IntegerFactorization
 
 open Model Real Polynomial
 open scoped ENNReal
-
-/-- The procedures of `factorProgram pp`. -/
-noncomputable abbrev PR (pp : ParamProgs) : List Stmt := (factorProgram pp).prog.procs
-
-/-- The leaf entries of `factorProgram pp`. -/
-noncomputable abbrev LIx (pp : ParamProgs) : FP.LibIx := FP.entries pp (FP.stdLib pp)
 
 theorem procs_algNode (pp : ParamProgs) :
     (PR pp).getD FP.Idx.algNode .skip = FP.algNodeS (LIx pp) := by
@@ -376,11 +371,13 @@ variable (pp : ParamProgs)
 
 /-- The prologue (`clear 0; loadCtxS; other := 1 - side`): from the start frame `n.frame`,
 deterministically, to a frame with `n.Load` (the leaf `params` gives the parameter word). -/
-theorem prologue_det {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P) :
+theorem prologue_det {P : Params} (hE : NodeEnv pp P) (n : NC) (hP : n.C.P = P)
+    (Y : List ℤ) :
     ∃ f₁, DetRun (PR pp) [.clear 0, FP.loadCtxS (LIx pp),
-      .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))] n.frame f₁ ∧ n.Load f₁ := by
+      .assign FP.RN.other (.sub (.const 1) (.var FP.RN.side))] (n.frame.setAr 0 Y) f₁ ∧
+      n.Load f₁ := by
   subst hP
-  exact prologue_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ n.fuel hE.params
+  exact prologue_gen pp n.C n.q₀ n.c₁ n.c₂ n.ι n.q n.rq n.H n.σ n.fuel hE.params Y
 
 /-- The checks of `AlgNode` (`nodeChecksS`): deterministic, `ok ≠ 0 ↔ nodeChecks` (leaf `nonSkew`
 and two loops over the history). Only `ok` and scratch registers change. -/
@@ -424,10 +421,11 @@ def lsView (f : Frame) : LS :=
     else some .fail)
 
 /-- The call `n` is realized by `algNodeS`: the strong (finite-space, `Stage`) form of the
-program law. -/
+program law. The start frame has an arbitrary array `0` (the callee frame of a `call` carries the
+caller's `nil` array there; `algNodeS` starts with `clear 0`). -/
 def NodeStage (pp : ParamProgs) (n : NC) : Prop :=
-  Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip) n.frame (fun _ => True)
-    (fun f => f.getAr 0) (n.law (Caps.prog pp n.C.P.N))
+  ∀ Y : List ℤ, Stage (PR pp) ((PR pp).getD FP.Idx.algNode .skip) (n.frame.setAr 0 Y)
+    (fun _ => True) (fun f => f.getAr 0) (n.law (Caps.prog pp n.C.P.N))
 
 section Stages2
 
@@ -464,7 +462,20 @@ theorem stage_accept {P : Params} (hE : NodeEnv pp P) (hpp : P = pp.toParams P.N
     Stage (PR pp) (FP.nodeAcceptS (LIx pp)) f (fun _ => True) (fun f => f.getAr 0)
       ((n.X.algAcceptG (n.X.algNodeCap (Caps.prog pp P.N) fuel) n.ι n.q (P.bucket n.q) n.H n.σ
         w).map encodeAlgOut) := by
-  sorry
+  obtain ⟨C, c₁, c₂, q₀, ι, q, rq, H, σ, nf⟩ := n
+  simp only at hn hP
+  subst hn
+  subst hP
+  have hrecV := (NC.X ⟨C, c₁, c₂, q₀, ι, q, rq, H, σ, fuel + 1⟩).valid_algNodeCap _
+    hE.capsRange.1 hE.capsRange.2 fuel
+  refine accept_stage pp ⟨C, c₁, c₂⟩ q₀ ι q rq H σ fuel w (Caps.prog pp C.P.N)
+    (fun c a b => hE.formEval C rfl c a b) hE.ycap (procs_childPrimes pp) (procs_gcd pp)
+    (procs_modInv pp) hrecV ?_ f hf
+  intro ι' q' rq' H'' σ' hq Y
+  have := IH ι' q' rq' H'' σ' hq
+  unfold NodeStage at this
+  exact this Y
+
 
 
 theorem lsView_snd_none (f : Frame) : (lsView f).2 = none ↔ f.getSc FP.RN.res = 0 := by
@@ -835,19 +846,22 @@ theorem nodeStage_all {P : Params} (hE : NodeEnv pp P)
   induction fuel with
   | zero =>
     intro n hn hP hQ
-    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP
+    unfold NodeStage
+    intro Y
+    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP Y
     have hcore := stage_core_zero pp (P := P) n hn f₁ hl
     subst hP
-    unfold NodeStage
     rw [procs_algNode, algNodeS_eq]
     exact Stage.seqs_det [algBodyS (LIx pp)] (by simp) _ hdet hcore
   | succ fuel ih =>
     intro n hn hP hQ
-    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP
-    have hcore := stage_core_succ pp hE hF hpp n hP fuel hn hQ
-      (fun ι' q' rq' H' σ' hQ' => ih _ rfl hP hQ') f₁ hl
-    subst hP
+    have hcore0 := stage_core_succ pp hE hF hpp n hP fuel hn hQ
+      (fun ι' q' rq' H' σ' hQ' => ih _ rfl hP hQ')
     unfold NodeStage
+    intro Y
+    obtain ⟨f₁, hdet, hl⟩ := prologue_det pp hE n hP Y
+    have hcore := hcore0 f₁ hl
+    subst hP
     rw [procs_algNode, algNodeS_eq]
     exact Stage.seqs_det [algBodyS (LIx pp)] (by simp) _ hdet hcore
 

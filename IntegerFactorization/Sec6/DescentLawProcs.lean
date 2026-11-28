@@ -296,11 +296,11 @@ theorem cp_good_iff (n : ℕ) (lo hi c : ℤ) (p : ℕ) :
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩; exact ⟨h1, h2, h3, by omega⟩
 
 open Classical in
-theorem childPrimesS_det {procs : List Stmt} (lo hi c : ℤ) (n : ℕ) :
-    ∃ f', DetE procs FP.childPrimesS ⟨[lo, hi, c], [[], FP.facWord n]⟩ f' ∧
+theorem childPrimesS_det_gen {procs : List Stmt} (X0 : List ℤ) (lo hi c : ℤ) (n : ℕ) :
+    ∃ f', DetE procs FP.childPrimesS ⟨[lo, hi, c], [X0, FP.facWord n]⟩ f' ∧
       f'.getAr 0 = ((n.primeFactors.sort (· ≤ ·)).filter
         (fun p => decide (cpGood n lo hi c p))).map fun p : ℕ => (p : ℤ) := by
-  set f0 : Frame := ⟨[lo, hi, c], [[], FP.facWord n]⟩ with hf0
+  set f0 : Frame := ⟨[lo, hi, c], [X0, FP.facWord n]⟩ with hf0
   set ps := n.primeFactors.sort (· ≤ ·) with hps
   have hfw : FP.facWord n = ps.flatMap fun p : ℕ => [(p : ℤ), (n.factorization p : ℤ)] := rfl
   have hlen : (FP.facWord n).length = 2 * ps.length := by
@@ -404,6 +404,13 @@ theorem childPrimesS_det {procs : List Stmt} (lo hi c : ℤ) (n : ℕ) :
   have := hI.1
   simpa using this
 
+open Classical in
+theorem childPrimesS_det {procs : List Stmt} (lo hi c : ℤ) (n : ℕ) :
+    ∃ f', DetE procs FP.childPrimesS ⟨[lo, hi, c], [[], FP.facWord n]⟩ f' ∧
+      f'.getAr 0 = ((n.primeFactors.sort (· ≤ ·)).filter
+        (fun p => decide (cpGood n lo hi c p))).map fun p : ℕ => (p : ℤ) :=
+  childPrimesS_det_gen [] lo hi c n
+
 theorem childPrimesCall_law {procs : List Stmt}
     (hp : procs.getD FP.Idx.childPrimes .skip = FP.childPrimesS)
     (fr : Frame) (lo hi c arr o : ℕ) (n : ℕ) (hn : 1 ≤ n) (hfac : fr.getAr arr = FP.facWord n)
@@ -419,6 +426,26 @@ theorem childPrimesCall_law {procs : List Stmt}
   have hc : calleeFrame fr [lo, hi, c] [FP.RN.nil, arr] =
       ⟨[fr.getSc lo, fr.getSc hi, fr.getSc c], [[], FP.facWord n]⟩ := by
     simp [calleeFrame, hfac, hnil]
+  have := DetE.call_out (p := FP.Idx.childPrimes) (args := [lo, hi, c])
+    (arrArgs := [FP.RN.nil, arr]) (o := o) (fr := fr) (f' := f') (by rw [hp, hc]; exact h)
+  rw [ho, cp_list_eq n hn] at this
+  exact this
+
+/-- `childPrimes` called with an arbitrary array `0` argument (the procedure clears it). -/
+theorem childPrimesCall_law' {procs : List Stmt}
+    (hp : procs.getD FP.Idx.childPrimes .skip = FP.childPrimesS)
+    (fr : Frame) (lo hi c arr o : ℕ) (n : ℕ) (hn : 1 ≤ n) (hfac : fr.getAr arr = FP.facWord n) :
+    LawEx procs (.call FP.Idx.childPrimes [lo, hi, c] [FP.RN.nil, arr] [] [o]) fr
+      (fun o' => o'.fr)
+      (Dist.pure (fr.setAr o
+        ((DescCtx.childPrimes (n : ℤ) (fr.getSc lo).toNat (fr.getSc hi).toNat (fr.getSc c)).map
+          fun p : ℕ => (p : ℤ)))) := by
+  classical
+  obtain ⟨f', h, ho⟩ := childPrimesS_det_gen (procs := procs) (fr.getAr FP.RN.nil) (fr.getSc lo)
+    (fr.getSc hi) (fr.getSc c) n
+  have hc : calleeFrame fr [lo, hi, c] [FP.RN.nil, arr] =
+      ⟨[fr.getSc lo, fr.getSc hi, fr.getSc c], [fr.getAr FP.RN.nil, FP.facWord n]⟩ := by
+    simp [calleeFrame, hfac]
   have := DetE.call_out (p := FP.Idx.childPrimes) (args := [lo, hi, c])
     (arrArgs := [FP.RN.nil, arr]) (o := o) (fr := fr) (f' := f') (by rw [hp, hc]; exact h)
   rw [ho, cp_list_eq n hn] at this
