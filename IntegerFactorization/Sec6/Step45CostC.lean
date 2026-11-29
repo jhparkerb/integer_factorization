@@ -4,6 +4,21 @@ import IntegerFactorization.Sec6.LapSamplerCost
 
 /-!
 # Steps 4–5 of the outer phase: expected time and worst-case space (PDF pp. 46–49)
+
+Step 4 of the proof of Theorem 1.1 (PDF p. 49): "*Steps 4 and 5:* Gaussian elimination takes
+`O(R_tot³) ≤ L_N(1/3, 55)`, at most 14 invocations of Lemma 5.2 take `≤ L_N(1/3, 38)`, and
+evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`." Step 2 (PDF p. 47): "Step 4 performs
+Gaussian elimination in `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space
+`≤ L_N(1/3, 19)`." Lemma 5.2 (PDF p. 43): "`O(d³ B_bit²)` bit operations and `O(d² B_bit)`
+space".
+
+* `step45C_tb`: expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp` (almost-sure facts);
+* `step45C_sb`: space `≤ L_N(1/3, 37.3)` on every coin sequence under `Step45HypAll`.
+
+Lemma 5.2's cost enters only through `L52 K` (from `lemma_5_2_alg`, `lemma52_spec`), used in
+`tb_sqrtSideC` and `sb_sqrtSideC`. The space of `yzC` is that of its §2.1 primitives
+(`yzComp`, costs.md §B row `yzC`): every integer formed is below `2^E`, so each primitive call
+costs `≤ C E`; the held lists of residues add `(length)(lg N + 1)` bits.
 -/
 
 namespace IntegerFactorization
@@ -1769,9 +1784,9 @@ end Space45
 `a = L_N(1/3, 18.1)`, `x = exp((ln ln N)²)`, `l = L_N(1/3, 0.1)`, `ℓ = ln N`. -/
 theorem space_real {C K ℓ a x l R mm n T Bb d nB s E : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K)
     (hℓ : 1 ≤ ℓ) (ha : 1 ≤ a) (hx : 1 ≤ x) (hl : 1 ≤ l) (hR0 : 0 ≤ R) (hR : R ≤ a)
-    (hmm0 : 0 ≤ mm) (hmm : mm ≤ 8 * ℓ * a * x) (hBb0 : 0 ≤ Bb) (hBb : Bb ≤ 114 * ℓ ^ 4 * a * x)
+    (_hmm0 : 0 ≤ mm) (hmm : mm ≤ 8 * ℓ * a * x) (hBb0 : 0 ≤ Bb) (hBb : Bb ≤ 114 * ℓ ^ 4 * a * x)
     (hT0 : 0 ≤ T) (hT : T ≤ 2 * l) (hn0 : 0 ≤ n) (hn : n ≤ 4 * ℓ) (hd0 : 0 ≤ d) (hd : d ≤ ℓ)
-    (hnB0 : 0 ≤ nB) (hnB : nB ≤ 10 ^ 9 * a) (hs0 : 0 ≤ s) (hs : s ≤ K * d ^ 2 * Bb + K + 1)
+    (_hnB0 : 0 ≤ nB) (hnB : nB ≤ 10 ^ 9 * a) (hs0 : 0 ≤ s) (hs : s ≤ K * d ^ 2 * Bb + K + 1)
     (hE : E = 3 * n + (Bb + 1) + 3 + (2 * d + 3) * (2 * n + 2) + C * n + n + 1 + T + mm +
       mm * T + 2) :
     C * R ^ 2 + ((1 + 3 * R) + (((2 * (d * (Bb + 2) + 2) + 4) + (s + ((d * (Bb + 2) + 2) +
@@ -1889,6 +1904,259 @@ theorem space_real {C K ℓ a x l R mm n T Bb d nB s E : ℝ} (hC : 0 ≤ C) (hK
   rw [hRHS]
   linarith only [hR2, hRZ, hZ1, hboZ, hsZ, hUZ, hnBn, hℓWZ, hmT1, hmn, hWZ, hs0,
     mul_nonneg hK (show 0 ≤ Z by linarith)]
+
+/-- The parameter sizes the space bound uses: `2G ≤ N`, `B < N`, `B ≤ e^{20} L_N(1/3, 18)`. -/
+theorem setup_sizes {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    2 * P.G ≤ P.N ∧ P.B < P.N ∧ (P.B : ℝ) ≤ exp 20 * L13 P.N 18 := by
+  have hN4 := hP.four_le_N
+  have hNpos : (0 : ℝ) < P.N := by exact_mod_cast (show 0 < P.N by omega)
+  have hlogN := hL.logN
+  have hG : 2 * P.G ≤ P.N := by
+    have h := Params.two_G_le hP hL
+    have hpos : (0 : ℝ) < 2 * P.G + 1 := by positivity
+    have h1 : log (2 * P.G + 1) ≤ log P.N := by
+      linarith [log_nonneg (show (1 : ℝ) ≤ P.N by exact_mod_cast (show 1 ≤ P.N by omega))]
+    have h2 : (2 * (P.G : ℝ) + 1) ≤ P.N := (log_le_log_iff hpos hNpos).1 h1
+    have : 2 * (P.G : ℝ) ≤ P.N := by linarith
+    exact_mod_cast this
+  obtain ⟨-, hB1, hB0⟩ := Params.B_log hP hL
+  obtain ⟨-, e2, e1, -⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hlam := hL.lam
+  have hΛ : 18 * Lambda13 (P.N : ℝ) + 20 < log P.N := by
+    rw [e1, e2]
+    have : (10 ^ 6 : ℝ) * 10 ^ 6 ≤ Ups (P.N : ℝ) * Ups (P.N : ℝ) := by nlinarith
+    nlinarith
+  have hBe : (P.B : ℝ) ≤ exp (18 * Lambda13 (P.N : ℝ) + 20) := by
+    rw [← exp_log hB0]; exact exp_le_exp.2 hB1
+  refine ⟨hG, ?_, ?_⟩
+  · have : (P.B : ℝ) < P.N := by
+      calc (P.B : ℝ) ≤ exp (18 * Lambda13 (P.N : ℝ) + 20) := hBe
+        _ < exp (log P.N) := exp_lt_exp.2 hΛ
+        _ = P.N := exp_log hNpos
+    exact_mod_cast this
+  · calc (P.B : ℝ) ≤ exp (18 * Lambda13 (P.N : ℝ) + 20) := hBe
+      _ = exp 20 * L13 P.N 18 := by rw [L13, ← exp_add]; ring_nf
+
+theorem lg_le_four_log {m : ℕ} (hm : 1 ≤ m) (hl : 1 ≤ log (m : ℝ)) :
+    (lg m : ℝ) ≤ 4 * log m := by
+  have hs : 1 ≤ m.size := Nat.size_pos.2 hm
+  have hlg : lg m = m.size := max_eq_right hs
+  have h2 : 2 ^ (m.size - 1) ≤ m := Nat.lt_size.1 (by omega)
+  have h2' : ((m.size - 1 : ℕ) : ℝ) * log 2 ≤ log m := by
+    rw [← Real.log_pow]
+    exact Real.log_le_log (by positivity) (by exact_mod_cast h2)
+  have hlog2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
+  rw [hlg]
+  have : ((m.size - 1 : ℕ) : ℝ) = (m.size : ℝ) - 1 := by rw [Nat.cast_sub hs]; simp
+  rw [this] at h2'
+  have h0 : (0 : ℝ) ≤ (m.size : ℝ) - 1 := by
+    have : (1 : ℝ) ≤ m.size := by exact_mod_cast hs
+    linarith
+  nlinarith
+
+/-- What Steps 4–5 use about their input on **every** coin sequence (for the worst-case space):
+`Step45Hyp`, and the sealed array holds residues `z_m < N` (Step 3(a), PDF p. 45). -/
+structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+    Prop extends Step45Hyp D zs acc where
+  zs_lt : ∀ z ∈ zs, z < P.N
+
+/-- **The space sum of Steps 4–5 is `≤ L_N(1/3, 37.3)`** (PDF p. 47), from the sizes:
+`R ≤ L_N(1/3, 18.1)`, `mm ≤ 8 ℓ L_N(1/3,18.1) X`, `B_bit ≤ 114 ℓ⁴ L_N(1/3,18.1) X`,
+`T ≤ 2 L_N(1/3,0.1)`,
+`lg N ≤ 4ℓ`, `d ≤ ℓ`, `π(B) ≤ 10⁹ L_N(1/3,18.1)` (`ℓ = ln N`, `X = exp((ln ln N)²)`). -/
+theorem space_total (C : ℕ) {K : ℝ} (hK0 : 0 ≤ K) {N R mm n T Bb d nB E : ℕ}
+    (hℓ : 1 ≤ log (N : ℝ)) (hΛ : 0 ≤ Lambda13 (N : ℝ))
+    (hpoly : (C + 10 ^ 11 + 300 * K + 240 * (C + 1) ^ 2 * (220 + 4 * C)) *
+      (log (N : ℝ) + 1) ^ 6 ≤ exp (0.99 * Lambda13 (N : ℝ)))
+    (hx1 : 1 ≤ exp (log (log (N : ℝ)) ^ 2))
+    (hX : exp (log (log (N : ℝ)) ^ 2) ≤ exp (1e-5 * Lambda13 N))
+    (hR : (R : ℝ) ≤ L13 N 18.1)
+    (hmm : (mm : ℝ) ≤ 8 * log (N : ℝ) * L13 N 18.1 * exp (log (log (N : ℝ)) ^ 2))
+    (hBb : (Bb : ℝ) ≤ 114 * log (N : ℝ) ^ 4 * L13 N 18.1 * exp (log (log (N : ℝ)) ^ 2))
+    (hT : (T : ℝ) ≤ 2 * L13 N 0.1) (hn : (n : ℝ) ≤ 4 * log (N : ℝ))
+    (hd : (d : ℝ) ≤ log (N : ℝ)) (hnB : (nB : ℝ) ≤ 10 ^ 9 * L13 N 18.1)
+    (hE : E = 3 * n + (Bb + 1) + 3 + (2 * d + 3) * (2 * n + 2) + C * n + n + 1 + T + mm +
+      mm * T + 2) :
+    C * R ^ 2 + ((1 + 3 * R) + (((2 * (d * (Bb + 2) + 2) + 4) +
+      (⌈K * d ^ 2 * (Bb : ℝ) + K⌉₊ + ((d * (Bb + 2) + 2) + (⌈K * d ^ 2 * (Bb : ℝ) + K⌉₊ +
+      ((d * (Bb + 2) + 2) + 0))))) + ((2 * (d * (Bb + 2) + 2) + 4) +
+      (240 * UE C E + 2 * (nB * (n + 1) + 1) + 2 * (mm * (T + 1) + 1) +
+        2 * (mm * (n + 1) + 1) + 2 * (mm * (n + 1) + 1))))) ≤ ⌈L13 (N : ℝ) 37.3⌉₊ := by
+  have ha1 : 1 ≤ L13 N 18.1 := one_le_exp (by positivity)
+  have hl1 : 1 ≤ L13 N 0.1 := one_le_exp (by positivity)
+  have hs : (⌈K * d ^ 2 * (Bb : ℝ) + K⌉₊ : ℝ) ≤ K * d ^ 2 * Bb + K + 1 :=
+    (Nat.ceil_lt_add_one (by positivity)).le
+  have key := space_real (C := C) (K := K) (ℓ := log (N : ℝ)) (a := L13 N 18.1)
+    (x := exp (log (log (N : ℝ)) ^ 2)) (l := L13 N 0.1)
+    (R := R) (mm := mm) (n := n) (T := T) (Bb := Bb) (d := d) (nB := nB)
+    (s := ⌈K * d ^ 2 * (Bb : ℝ) + K⌉₊) (E := E)
+    (Nat.cast_nonneg _) hK0 hℓ ha1 hx1 hl1 (Nat.cast_nonneg _) hR (Nat.cast_nonneg _) hmm
+    (Nat.cast_nonneg _) hBb (Nat.cast_nonneg _) hT (Nat.cast_nonneg _) hn (Nat.cast_nonneg _)
+    hd (Nat.cast_nonneg _) hnB (Nat.cast_nonneg _) hs (by rw [hE]; push_cast; ring)
+  have hax : L13 N 18.1 ^ 2 * exp (log (log (N : ℝ)) ^ 2) * L13 N 0.1 ≤ L13 N 36.31 := by
+    have hxL : exp (log (log (N : ℝ)) ^ 2) ≤ L13 N 0.01 := hX.trans (exp_le_exp.2 (by nlinarith))
+    have : L13 N 18.1 ^ 2 = L13 N 36.2 := by rw [sq, L13_mul]; norm_num
+    rw [this]
+    calc L13 N 36.2 * exp (log (log (N : ℝ)) ^ 2) * L13 N 0.1
+        ≤ L13 N 36.2 * L13 N 0.01 * L13 N 0.1 :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hxL (L13_pos _ _).le)
+            (L13_pos _ _).le
+      _ = L13 N 36.31 := by rw [L13_mul, L13_mul]; norm_num
+  set cst : ℝ := C + 10 ^ 11 + 300 * K + 240 * (C + 1) ^ 2 * (220 + 4 * C)
+  have hcst : cst * log (N : ℝ) ^ 6 ≤ exp (0.99 * Lambda13 (N : ℝ)) := by
+    have h1 : log (N : ℝ) ^ 6 ≤ (log (N : ℝ) + 1) ^ 6 :=
+      pow_le_pow_left₀ (by linarith) (by linarith) 6
+    have : 0 ≤ cst := by positivity
+    exact (mul_le_mul_of_nonneg_left h1 this).trans hpoly
+  have hfin : cst * (log (N : ℝ) ^ 6 *
+      (L13 N 18.1 ^ 2 * exp (log (log (N : ℝ)) ^ 2) * L13 N 0.1)) ≤ L13 N 37.3 := by
+    calc _ = (cst * log (N : ℝ) ^ 6) *
+          (L13 N 18.1 ^ 2 * exp (log (log (N : ℝ)) ^ 2) * L13 N 0.1) := by ring
+      _ ≤ exp (0.99 * Lambda13 (N : ℝ)) * L13 N 36.31 :=
+          mul_le_mul hcst hax (by positivity) (by positivity)
+      _ = L13 N 37.3 := by
+          show exp (0.99 * Lambda13 (N : ℝ)) * exp (36.31 * Lambda13 (N : ℝ)) =
+            exp (37.3 * Lambda13 (N : ℝ))
+          rw [← exp_add]; ring_nf
+  have htot := key.trans hfin
+  have hc := Nat.le_ceil (L13 (N : ℝ) 37.3)
+  unfold UE
+  rw [← Nat.cast_le (α := ℝ)]
+  push_cast
+  linarith
+
+/-- **Worst-case space of Steps 4–5** (PDF p. 47): "Step 4 performs Gaussian elimination in
+`O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`"; with the
+`λ` loop's state and the §2.1 arithmetic of `Y, Z, gcd(Z − Y, N)`, `≤ L_N(1/3, 37.3)`. -/
+theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : L52 K) {P : Params} (hP : P.Spec)
+    (hL : LargeN P.N)
+    (hpoly : (prim.C + 10 ^ 11 + 300 * K + 240 * (prim.C + 1) ^ 2 * (220 + 4 * prim.C)) *
+      (log (P.N : ℝ) + 1) ^ 6 ≤ exp (0.99 * Lambda13 (P.N : ℝ)))
+    (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) (hS : ∀ ι, SideHyp D.1 ι)
+    (hH : Step45HypAll D zs acc) :
+    (PhaseC.step45C prim D zs acc).SB (⌈L13 P.N 37.3⌉₊ : ℕ∞) (fun _ => True) := by
+  set cst : ℝ := prim.C + 10 ^ 11 + 300 * K + 240 * (prim.C + 1) ^ 2 * (220 + 4 * prim.C)
+  set N := P.N with hNdef
+  have hXN : D.1.X.C.N = N := by show D.1.C.P.N = N; rw [D.1.hP]
+  obtain ⟨hd1, hdl, hM1, hMN, hr0, hX, hlog, hlam⟩ := param_sizes hP hL
+  obtain ⟨hG, hBN, hBr⟩ := setup_sizes hP hL
+  have hN4 : 4 ≤ N := hP.four_le_N
+  -- the data facts
+  have hpair : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, ∀ w ∈ DescCtx.treePairs t.2, PairOK P.N w := by
+    intro y hy t ht w hw
+    have := ((hH.trees y hy).2 t ht).2 w hw
+    rw [hXN] at this
+    exact this
+  set T := ⌈L13 N 0.1⌉₊ with hTdef
+  have hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T := by
+    intro y hy t ht
+    have := ((hH.trees y hy).2 t ht).1.2
+    rw [hXN] at this
+    exact_mod_cast this.trans (Nat.le_ceil _)
+  set mm := (acc.map recCount).sum with hmmdef
+  have hcnt := recCount_sum_le acc P.r0 (exp (log (log (N : ℝ)) ^ 2))
+    (fun y hy => ⟨(hH.trees y hy).1, fun t ht => by
+      have := ((hH.trees y hy).2 t ht).1.1
+      rw [hXN] at this; exact this⟩)
+  set n := lg N with hndef
+  have hNn : P.N < 2 ^ n := LapCost.lt_two_pow_lg N
+  set Bb := FormField.Bbit P.d P.M P.N mm with hBbdef
+  set E := 3 * n + (Bb + 1) + 3 + (2 * P.d + 3) * (2 * n + 2) + prim.C * n + n + 1 + T + mm +
+    mm * T + 2 with hEdef
+  have hT1 : 1 ≤ T := Nat.one_le_iff_ne_zero.2 fun h => by
+    rw [hTdef, Nat.ceil_eq_zero] at h; linarith [L13_pos (N : ℝ) 0.1]
+  have hdN : P.d ≤ P.N := by
+    have : (P.d : ℝ) ≤ N := by
+      have := add_one_le_exp (log (N : ℝ))
+      rw [exp_log (by positivity)] at this; linarith
+    exact_mod_cast this
+  have hCN : D.1.C.P = P := D.1.hP
+  have hgb : D.1.C.g₀ ≤ 2 * P.G ∧ D.1.C.g₁ ≤ 2 * P.G := by
+    obtain ⟨⟨-, -, h1, -, h2, -⟩, -⟩ := hH.ctx
+    rw [hCN] at h1 h2; exact ⟨h1, h2⟩
+  have hcoef : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * P.N := fun ι i => by
+    have h := (hS ι).2.1 i
+    rw [Int.abs_eq_natAbs] at h
+    have : (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * P.M := by exact_mod_cast h
+    omega
+  have hcd : ∀ ι, (cdS D.1 ι).natAbs ≤ 2 * P.N := fun ι => by
+    unfold cdS DescCtx.cds PolyCtx.cd; exact hcoef ι _
+  have hcf : ∀ ι i, (cfN D.1.C (D.1.X.vec ι) i).natAbs ≤ 2 * P.N := fun ι i => by
+    unfold cfN; split
+    · exact hcoef ι _
+    · simp
+  have hEle : mm * T ≤ E := by omega
+  have hTm : mm * T < 2 ^ E := lt_of_le_of_lt hEle Nat.lt_two_pow_self
+  have hgen := sb_step45C_gen (P := P) prim hK D zs acc (n := n) (T := T) (mm := mm) (E := E)
+    (by omega) hNn (by omega) hd1 (by omega) (by omega) (by omega) hdN hBN (by omega)
+    (by omega) hT1 (by omega) hTm (by omega) hS hcd hcf hpair hbits le_rfl hH.zs_lt
+  refine sb_mono hgen ?_ fun _ h => h
+  -- the numerics
+  set ℓ := log (N : ℝ)
+  set a := L13 N 18.1
+  set x := exp (log (log (N : ℝ)) ^ 2)
+  set l := L13 N 0.1
+  set Λ := Lambda13 (N : ℝ)
+  have hΛ : 0 ≤ Λ := by linarith
+  have ha1 : 1 ≤ a := one_le_exp (by positivity)
+  have hx1 : 1 ≤ x := one_le_exp (sq_nonneg _)
+  have hl1 : 1 ≤ l := one_le_exp (by positivity)
+  have hℓ : 1 ≤ ℓ := by linarith
+  have hR : (acc.length : ℝ) ≤ a := le_trans (by exact_mod_cast hH.len) hH.rtot
+  have hmm' : (mm : ℝ) ≤ 8 * ℓ * a * x := by
+    have h1 : (P.r0 : ℝ) * (x + 1) ≤ 2 * ℓ * (2 * x) :=
+      mul_le_mul hr0 (by linarith) (by linarith) (by linarith)
+    have h2 := mul_le_mul_of_nonneg_left h1 (show (0 : ℝ) ≤ acc.length by positivity)
+    have h3 : (acc.length : ℝ) * (2 * ℓ * (2 * x)) ≤ a * (2 * ℓ * (2 * x)) :=
+      mul_le_mul_of_nonneg_right hR (by positivity)
+    calc (mm : ℝ) ≤ acc.length * (2 * P.r0 * (x + 1)) := hcnt
+      _ = 2 * (acc.length * (P.r0 * (x + 1))) := by ring
+      _ ≤ 2 * (a * (2 * ℓ * (2 * x))) := by linarith
+      _ = 8 * ℓ * a * x := by ring
+  have hBb : (Bb : ℝ) ≤ 114 * ℓ ^ 4 * a * x := by
+    have h := Bbit_le hP hL (Nat.cast_nonneg acc.length) (mm := mm) hcnt
+    have : (acc.length : ℝ) + 1 ≤ 2 * a := by linarith
+    calc (Bb : ℝ) ≤ 57 * ℓ ^ 4 * (acc.length + 1) * x := h
+      _ ≤ 57 * ℓ ^ 4 * (2 * a) * x := by gcongr
+      _ = _ := by ring
+  have hT' : (T : ℝ) ≤ 2 * l := by
+    have : (T : ℝ) < l + 1 := by rw [hTdef]; exact Nat.ceil_lt_add_one (L13_pos _ _).le
+    linarith
+  have hn' : (n : ℝ) ≤ 4 * ℓ := lg_le_four_log (by omega) hℓ
+  have hd' : (P.d : ℝ) ≤ ℓ := by linarith
+  have hnB : ((primesB (P := P)).length : ℝ) ≤ 10 ^ 9 * a := by
+    classical
+    have h1 : (primesB (P := P)).length ≤ P.B + 1 := by
+      unfold primesB
+      rw [Finset.length_sort]
+      exact (Finset.card_filter_le _ _).trans (by simp)
+    have h2 : (exp 20 : ℝ) ≤ 10 ^ 9 / 2 := by
+      have := Real.exp_one_lt_d9
+      calc exp (20 : ℝ) = exp 1 ^ 20 := by rw [← exp_nat_mul]; norm_num
+        _ ≤ 2.7182818286 ^ 20 := pow_le_pow_left₀ (exp_pos 1).le this.le 20
+        _ ≤ 10 ^ 9 / 2 := by norm_num
+    have h3 : L13 N 18 ≤ a := L13_mono_arg hΛ (by norm_num)
+    have h4 : (h1.trans le_rfl : (primesB (P := P)).length ≤ P.B + 1) = h1 := rfl
+    have : ((primesB (P := P)).length : ℝ) ≤ P.B + 1 := by exact_mod_cast h1
+    nlinarith [exp_pos (20 : ℝ)]
+  exact space_total prim.C (le_trans (by norm_num) hK.1) hℓ hΛ hpoly hx1 hX hR hmm' hBb hT' hn' hd'
+    hnB rfl
+
+theorem step45C_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+    ∀ (D : SetupData (Params.stage4 N)) (zs : List ℕ) (acc : List (ℕ × Acc)),
+    Step45HypAll D zs acc →
+    (PhaseC.step45C prim D zs acc).SB (⌈L13 N 37.3⌉₊ : ℕ∞) (fun _ => True) := by
+  obtain ⟨K, hK⟩ := lemma52_spec
+  obtain ⟨N₀, hside⟩ := sideHyp_of
+  obtain ⟨N₂, hnum⟩ := Filter.eventually_atTop.1
+    ((polylog_le_L13 (prim.C + 10 ^ 11 + 300 * K + 240 * (prim.C + 1) ^ 2 * (220 + 4 * prim.C))
+      6 (show (0 : ℝ) < 0.99 by norm_num)).and eventually_LargeN)
+  refine ⟨max N₀ N₂, fun N hN hSS D zs acc hH => ?_⟩
+  have hP : (Params.stage4 N).Spec := Params.stage4_spec N hSS.1
+  obtain ⟨hpoly, hL⟩ := hnum N (le_of_max_le_right hN)
+  exact step45C_sb_P prim ⟨hK.1, hK.2⟩ hP hL hpoly D zs acc
+    (hside _ hP (le_of_max_le_left hN) hL D.1 hH.ctx hH.lnb₁ hH.lnb₂) hH
 
 end PhaseC
 
