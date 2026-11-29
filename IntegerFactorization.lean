@@ -101,6 +101,8 @@ import IntegerFactorization.Sec6.NodeTimeoutC
 import IntegerFactorization.Sec6.RootTimeoutC
 import IntegerFactorization.Sec6.TreeMassC
 import IntegerFactorization.Sec6.BoxCost
+import IntegerFactorization.Sec6.TreeLocalCBase
+import IntegerFactorization.Sec6.TreeLocalC
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
