@@ -1,14 +1,14 @@
 name = "IntegerFactorization"
 defaultTargets = ["IntegerFactorization"]
-# Reuse the dependency checkouts of the local Mathlib so nothing is re-fetched or rebuilt.
-packagesDir = "/home/jasonp/src/mathlib4/.lake/packages"
 
 [leanOptions]
 autoImplicit = false
 
 [[require]]
 name = "mathlib"
-path = "/home/jasonp/src/mathlib4"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
 
 [[lean_lib]]
 name = "IntegerFactorization"

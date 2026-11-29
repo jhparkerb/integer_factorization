@@ -35,8 +35,28 @@ Documentation:
 
 ## Building
 
-`lake build`. Toolchain: see `lean-toolchain`. `scripts/status.sh` builds the project and lists
-every declaration that depends on `sorry` or on an axiom other than the three above.
+Toolchain: `lean-toolchain` (Lean v4.36.0; elan installs it). Mathlib is a git dependency at tag
+`v4.36.0` (`lakefile.toml`, `lake-manifest.json`).
+
+```
+lake exe cache get                 # Mathlib's prebuilt .olean files
+lake build
+lake env lean scripts/Audit.lean   # the axiom and sorry check
+```
+
+`scripts/Audit.lean` lists every declaration of the project that depends on `sorry` or on an
+axiom other than the three above, prints the axioms of `theorem_1_1_of_classical`, and fails
+(nonzero exit) if there is any such declaration. `scripts/status.sh` runs `lake build` and the
+audit. CI (`.github/workflows/ci.yml`) does the same on every push and pull request.
+
+Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
+its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
+`scripts/use-local-mathlib.sh [MATHLIB_DIR]` (default `~/src/mathlib4`) writes
+`.lake/package-overrides.json`, Lake's per-workspace override file, so that Lake uses those
+checkouts in place instead of cloning Mathlib; nothing in the Mathlib checkout is modified. Run it
+before the first `lake` command, and do not run `lake exe cache get` with it (that would write
+into the Mathlib checkout). Delete `.lake/package-overrides.json` to return to the git
+dependencies.
 
 ## Licence
 
