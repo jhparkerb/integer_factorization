@@ -8,8 +8,8 @@ import IntegerFactorization.Sec6.Lemma52Newton
 value `L52.sqrtV f̃ Γ̃(X) B_bit` of the proof (Sec5/Lemma52Alg.lean), in time
 `≤ K d³ B_bit² + K` and space `≤ K' d² B_bit + K'` for the explicit constants
 `K = 500000 (C+1)³`, `K' = 5000 (C+1)²` (`C` the constant of §2.1). The statement is
-`lemma_5_2_alg_sqrtC` (it replaces `lemma_5_2_alg` of Sec5/Lemma52.lean once `lemma52Comp`,
-Sec6/Finisher.lean, is re-pointed to `prim.sqrtC`). The time is the paper's count
+`lemma_5_2_alg` (`lemma52Comp`, Sec6/Finisher.lean, is `prim.sqrtC`: `lemma52Comp_eq`).
+The time is the paper's count
 (p. 44): the stated `O(d³ B_bit²)` of computing `Γ̃(X)` in `ℤ[X]/(f̃_ι)`, plus the §2.1 arithmetic
 of the other steps, which is `O(C³ d³ + C d² B_bit²)` (the Newton loop and the final test are
 geometric sums over `k = 0, …, K`).
@@ -940,7 +940,7 @@ irreducible, and primitive pairs `(a_ν, b_ν) ∈ [1, N]²`: the computation re
 `K' = prim.l52S = 5000 (C+1)²` (`C` the constant of §2.1); `v = none` (`NOT_SQUARE`) exactly when
 `Γ̃` is not a square in `K`, and when it is, `v = some β` with `deg β < d`, `|β_j| ≤ 2^{B_bit}` and
 `β(θ)² = Γ̃`. -/
-theorem lemma_5_2_alg_sqrtC (prim : Primitives) (F : FormField) (hF : F.Hyp) (N M : ℕ)
+theorem lemma_5_2_alg (prim : Primitives) (F : FormField) (hF : F.Hyp) (N M : ℕ)
     (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
     (hirr : Irreducible (F.ftil.map (Int.castRingHom (ZMod 3)))) (m : ℕ) (ab : Fin m → ℤ × ℤ)
