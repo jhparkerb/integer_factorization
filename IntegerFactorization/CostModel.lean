@@ -379,6 +379,33 @@ def lg (n : ℕ) : ℕ := max 1 n.size
 /-- Bit length of an integer operand: `n` in "`n`-bit integers" (§2.1). -/
 def ilg (a : ℤ) : ℕ := lg a.natAbs
 
+theorem lg_mono {a b : ℕ} (h : a ≤ b) : lg a ≤ lg b := max_le_max le_rfl (Nat.size_le_size h)
+
+theorem lg_sq_le (n : ℕ) : lg (n ^ 2) ≤ 2 * lg n := by
+  have h3 : (n ^ 2).size ≤ 2 * n.size := by
+    rw [Nat.size_le]
+    have := Nat.lt_size_self n
+    calc n ^ 2 < (2 ^ n.size) ^ 2 := Nat.pow_lt_pow_left this (by norm_num)
+      _ = 2 ^ (2 * n.size) := by rw [← pow_mul, mul_comm]
+  have := le_max_left 1 n.size
+  have := le_max_right 1 n.size
+  exact max_le (by unfold lg; omega) (by unfold lg; omega)
+
+theorem ilg_natCast (n : ℕ) : ilg (n : ℤ) = lg n := by simp [ilg]
+
+/-- `ln N ≤ lg N`: the paper's `(ln N)^{O(1)}` classes are bounded in bit lengths. -/
+theorem log_le_lg (N : ℕ) : Real.log N ≤ lg N := by
+  rcases Nat.eq_zero_or_pos N with h | h
+  · subst h; simp
+  have hlt : (N : ℝ) < 2 ^ N.size := by exact_mod_cast Nat.lt_size_self N
+  have h1 : Real.log N < N.size * Real.log 2 := by
+    rw [← Real.log_pow]; exact Real.log_lt_log (by exact_mod_cast h) hlt
+  have h2 : Real.log 2 ≤ 1 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num); linarith
+  have h3 : (N.size : ℝ) ≤ lg N := by exact_mod_cast le_max_right 1 _
+  have h4 : (0 : ℝ) ≤ N.size := by positivity
+  nlinarith [Real.log_nonneg (show (1 : ℝ) ≤ 2 by norm_num)]
+
 /-- The cost of a deterministic primitive whose result is the value `v` (§2.1: these primitives
 "run deterministically", PDF p. 7, so they read no coins): a time and a space within the stated
 bounds `t`, `s`, and the result fits in `s` (it is written on the output tape, whose cells

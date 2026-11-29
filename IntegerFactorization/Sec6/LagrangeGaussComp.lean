@@ -589,4 +589,59 @@ theorem space_lgOutC_le (N z : ℤ) (ω : ℕ → Bool) :
 end Primitives
 
 
+/-! ### The non-skewness reduction of Lemma 3.6(2) (proof, PDF p. 25)
+
+"Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis
+`(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space": for `r < q ≤ N` the input
+norms are `≤ q + 1` (`lgB0_basis_le`), so Proposition 2.3(1)'s `O((ln B₀)³)` and `O(ln B₀)`
+(`time_lgC_le`, `space_lgC_le`) give `≤ 32 C (lg N)³` time and `≤ 2(C + 13) lg N` space. -/
+
+/-- `B₀` for the basis `(q, 0), (r, 1)` with `r < q`: at most `q + 1`. -/
+theorem lgB0_basis_le {q r : ℕ} (hr : r < q) : lgB0 ((q : ℤ), 0) ((r : ℤ), 1) ≤ q + 1 := by
+  have h1 : (nsq ((q : ℤ), 0)).toNat = q ^ 2 := by
+    simp only [nsq]; rw [show ((q : ℤ) ^ 2 + 0 ^ 2) = ((q ^ 2 : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  have h2 : (nsq ((r : ℤ), 1)).toNat = r ^ 2 + 1 := by
+    simp only [nsq]; rw [show ((r : ℤ) ^ 2 + 1 ^ 2) = ((r ^ 2 + 1 : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  have h3 : r ^ 2 + 1 ≤ q ^ 2 := by nlinarith
+  unfold lgB0
+  rw [h1, h2, max_eq_left h3, Nat.sqrt_eq']
+  omega
+
+/-- `lg B₀ ≤ 2 lg N` for that basis, `r < q ≤ N`, `N ≥ 2`. -/
+theorem lg_lgB0_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) :
+    lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ 2 * lg N :=
+  (lg_mono ((lgB0_basis_le hr).trans (show q + 1 ≤ N ^ 2 by nlinarith))).trans (lg_sq_le N)
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- **The reduced basis of Lemma 3.6(2) in `O((ln N)³)` time** (proof, PDF p. 25):
+`≤ 32 C (lg N)³` for `r < q ≤ N`. -/
+theorem time_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).time ω ≤ ((32 * prim.C) * lg N ^ 3 : ℕ) := by
+  refine (prim.time_lgC_le _ _ ω).trans ?_
+  have h := lg_lgB0_basis_le hr hq hN
+  have : (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3 ≤ (32 * prim.C) * lg N ^ 3 :=
+    calc (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3
+        ≤ (4 * prim.C) * (2 * lg N) ^ 3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 3)
+      _ = (32 * prim.C) * lg N ^ 3 := by ring
+  exact_mod_cast this
+
+/-- **The reduced basis of Lemma 3.6(2) in `O(ln N)` space** (proof, PDF p. 25):
+`≤ 2(C + 13) lg N` for `r < q ≤ N`. -/
+theorem space_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).space ω ≤ ((2 * (prim.C + 13)) * lg N : ℕ) := by
+  refine (prim.space_lgC_le _ _ ω).trans ?_
+  have h := lg_lgB0_basis_le hr hq hN
+  have : (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ (2 * (prim.C + 13)) * lg N :=
+    calc (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1))
+        ≤ (prim.C + 13) * (2 * lg N) := Nat.mul_le_mul_left _ h
+      _ = (2 * (prim.C + 13)) * lg N := by ring
+  exact_mod_cast this
+
+end Primitives
+
 end IntegerFactorization
