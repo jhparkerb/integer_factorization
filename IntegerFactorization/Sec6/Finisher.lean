@@ -1,6 +1,5 @@
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Sec6.Gauss
-import IntegerFactorization.Sec5.Lemma52
 import IntegerFactorization.Sec6.Lemma52Main
 
 /-!
@@ -13,7 +12,7 @@ on `Γ̃_{x,1}` and `Γ̃_{x,2}`."
 
 `paperFinisher` is that finisher: its null-space chooser is `Gauss.gaussKernel`, and its
 square root is the deterministic output `sqrtCV` of the Lemma 5.2 algorithm `prim.sqrtC`
-(Sec6/Lemma52Comp.lean, `lemma_5_2_alg_sqrtC` in Sec6/Lemma52Main.lean) on the pairs of `Γ̃`
+(Sec6/Lemma52Comp.lean, `lemma_5_2_alg` in Sec6/Lemma52Main.lean) on the pairs of `Γ̃`
 (PDF p. 43: "Given `M_fac ≥ 0` primitive pairs `(a_ν, b_ν) ∈ [1, N]²` … There is a deterministic
 algorithm … that decides whether `Γ̃ ∈ (K_ι^×)²` and, if so, outputs `β̂(X)` … with
 `β̂(θ_ι)² = Γ̃`"). Lemma 5.2 is run on a form field of `c̃⁽ι⁾` when one exists (the algorithm reads
@@ -28,23 +27,31 @@ namespace Phase
 
 open Polynomial NumberField
 
-/-- Lemma 5.2's time, as a function of its inputs. -/
-noncomputable def sqTime : FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → ℕ :=
-  Classical.choose (Classical.choose_spec lemma_5_2_alg)
+/-- The one cost of a run of `prim.sqrtC` (it reads no coins, so every run has the same cost,
+`Primitives.detVal_sqrtC`). -/
+noncomputable def lemma52Cost (prim : Primitives) (F : FormField) (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) : Cost :=
+  Classical.choose (prim.detVal_sqrtC F N M m ab)
 
-/-- Lemma 5.2's space, as a function of its inputs. -/
-noncomputable def sqSpace : FormField → ℕ → ℕ → (m : ℕ) → (Fin m → ℤ × ℤ) → ℕ :=
-  Classical.choose (Classical.choose_spec (Classical.choose_spec lemma_5_2_alg))
+/-- **Lemma 5.2 as a computation**: the algorithm `prim.sqrtC` of the proof (PDF pp. 43–44),
+written in its normal form: it reads no coins and returns its value `sqrtCV` at its one cost on
+every coin sequence, so it is the constant computation `charge (cost) (value)`
+(`lemma52Comp_eq`: it *is* `prim.sqrtC`). -/
+noncomputable def lemma52Comp (prim : Primitives) (F : FormField) (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
+  Comp.charge (lemma52Cost prim F N M m ab).time (lemma52Cost prim F N M m ab).space
+    (Primitives.sqrtCV F N M m ab)
 
-/-- Lemma 5.2 as a computation: charge its cost (still the stated total of `lemma_5_2_alg`,
-Sec5/Lemma52.lean, until `lemma52Comp` is re-pointed to `prim.sqrtC`), return the value `sqrtCV`
-of the algorithm `prim.sqrtC` (no coins read). -/
-noncomputable def lemma52Comp (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    Comp (Option ℤ[X]) :=
-  Comp.charge (sqTime F N M m ab) (sqSpace F N M m ab) (Primitives.sqrtCV F N M m ab)
+/-- `lemma52Comp` is the algorithm `prim.sqrtC` (as computations: equal on every coin
+sequence). -/
+theorem lemma52Comp_eq (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+    lemma52Comp prim F N M m ab = prim.sqrtC F N M m ab := by
+  funext ω
+  rw [Classical.choose_spec (prim.detVal_sqrtC F N M m ab) ω]
+  rfl
 
-theorem meas_lemma52Comp (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    (lemma52Comp F N M m ab).Meas := Comp.meas_charge _ _ _
+theorem meas_lemma52Comp (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+    (lemma52Comp prim F N M m ab).Meas := Comp.meas_charge _ _ _
 
 open Classical in
 /-- The form field of `c̃⁽ι⁾` on which Lemma 5.2 runs, if `c̃⁽ι⁾` has one. -/
