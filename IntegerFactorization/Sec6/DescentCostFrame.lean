@@ -101,6 +101,11 @@ theorem Cst.and_allOut {c : Comp α} {a k n : ℕ} {Q Q' : α → Prop} (h : c.C
     (h' : c.AllOut Q') : c.Cst V S₂ T a k n fun x => Q x ∧ Q' x :=
   ⟨h.1, h.2.1, h.2.2.and_allOut h'⟩
 
+/-- An output property known on every coin sequence, added to a bound proved without it. -/
+theorem Cst.of_allOut {c : Comp α} {a k n : ℕ} {Q : α → Prop} (h' : c.AllOut Q)
+    (h : c.Cst V S₂ T a k n fun _ => True) : c.Cst V S₂ T a k n Q :=
+  (h.and_allOut h').weaken fun _ h => h.2
+
 theorem cst_pure {x : α} {Q : α → Prop} (h : Q x) : (Comp.pure x).Cst V S₂ T 0 0 0 Q := by
   refine ⟨meas_pure x, by rw [expTime_pure]; exact zero_le, fun ω => ⟨x, ⟨0, 0⟩, rfl, h, ?_⟩⟩
   exact zero_le
@@ -108,6 +113,9 @@ theorem cst_pure {x : α} {Q : α → Prop} (h : Q x) : (Comp.pure x).Cst V S₂
 theorem cst_pure' {x : α} {Q : α → Prop} (h : Q x) {a k n : ℕ} :
     (Comp.pure x).Cst V S₂ T a k n Q :=
   (cst_pure h).mono (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) fun _ h => h
+
+theorem cst_pure_eq {x : α} {a k n : ℕ} : (Comp.pure x).Cst V S₂ T a k n (· = x) :=
+  cst_pure' (Q := (· = x)) rfl
 
 theorem cst_charge (t s : ℕ) (x : α) {a n : ℕ} (ht : t ≤ a * V) (hs : s ≤ n * V) :
     (Comp.charge t s x).Cst V S₂ T a 0 n (· = x) := by
@@ -167,6 +175,21 @@ theorem Cst.bind_le [Sized α] {c : Comp α} {f : α → Comp β} {a₁ k₁ n�
     (c >>=ᶜ f).Cst V S₂ T a k n R :=
   (hc.bind hb hf).mono ha hk (max_le hn hn') fun _ h => h
 
+/-- `Cst.bind` in budget form: the continuation gets what is left of the counts `(a, k, n)`. -/
+theorem Cst.bind_sub [Sized α] {c : Comp α} {f : α → Comp β} {a₁ k₁ n₁ m a k n : ℕ}
+    {Q : α → Prop} {R : β → Prop} (hc : c.Cst V S₂ T a₁ k₁ n₁ Q)
+    (hb : ∀ x, Q x → Sized.bits x ≤ m * V)
+    (hf : ∀ x, Q x → (f x).Cst V S₂ T (a - a₁) (k - k₁) (n - m) R)
+    (ha : a₁ ≤ a) (hk : k₁ ≤ k) (hn : n₁ ≤ n) (hm : m ≤ n) : (c >>=ᶜ f).Cst V S₂ T a k n R :=
+  (hc.bind hb hf).mono (by omega) (by omega) (max_le hn (by omega)) fun _ h => h
+
+/-- `Cst.bind_sub` on a deterministic first part. -/
+theorem Cst.bind_det_sub [Sized α] {c : Comp α} {f : α → Comp β} {v : α} {a₁ n₁ m a k n : ℕ}
+    {R : β → Prop} (hc : c.Cst V S₂ T a₁ 0 n₁ (· = v)) (hb : Sized.bits v ≤ m * V)
+    (hf : (f v).Cst V S₂ T (a - a₁) k (n - m) R) (ha : a₁ ≤ a) (hn : n₁ ≤ n) (hm : m ≤ n) :
+    (c >>=ᶜ f).Cst V S₂ T a k n R :=
+  hc.bind_sub (fun x hx => hx ▸ hb) (fun x hx => hx ▸ by simpa using hf) ha (Nat.zero_le _) hn hm
+
 /-- A bind on a deterministic first part: the continuation at its value. -/
 theorem Cst.bind_det [Sized α] {c : Comp α} {f : α → Comp β} {v : α} {a₁ n₁ a₂ k₂ n₂ m : ℕ}
     {R : β → Prop} (hc : c.Cst V S₂ T a₁ 0 n₁ (· = v)) (hb : Sized.bits v ≤ m * V)
@@ -176,6 +199,40 @@ theorem Cst.bind_det [Sized α] {c : Comp α} {f : α → Comp β} {v : α} {a�
   simpa using this
 
 /-! ### The overwrite loop -/
+
+/-- One pass of the overwrite loop, then the rest: the state `s` is held during the pass, the
+pass's result is overwritten by the rest. -/
+theorem Cst.iter_cons {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} {x : γ} {xs : List γ}
+    {s : σ} {a₁ k₁ n₁ a₂ k₂ n₂ m : ℕ} {Q R : σ → Prop} (hc : (step x s).Cst V S₂ T a₁ k₁ n₁ Q)
+    (hb : Sized.bits s ≤ m * V) (hf : ∀ s', Q s' → (iterate step xs s').Cst V S₂ T a₂ k₂ n₂ R) :
+    (iterate step (x :: xs) s).Cst V S₂ T (a₁ + a₂) (k₁ + k₂) (max (m + n₁) n₂) R := by
+  classical
+  set f' : σ → Comp σ := fun s' => if Q s' then iterate step xs s' else never
+  have hfm : ∀ s', (f' s').Meas := fun s' => by
+    by_cases h' : Q s'
+    · rw [show f' s' = iterate step xs s' from ite_eq_left h']; exact (hf s' h').1
+    · rw [show f' s' = never from ite_eq_right h']; exact meas_never
+  have hm : (iterate step (x :: xs) s).Meas := by
+    rw [iterate_cons, seqWith_congr_allOut hc.allOut (f' := f') fun s' h' => by simp [f', h']]
+    exact meas_seqWith _ hc.1 hfm
+  have hff : (step x s >>=ᶜ iterate step xs) = (step x s >>=ᶜ f') :=
+    bind_congr_allOut hc.allOut fun s' h' => by simp [f', h']
+  have htb := TB.bind hc.tb hfm (fun s' h' => by
+    rw [show f' s' = iterate step xs s' from ite_eq_left h']; exact (hf s' h').tb)
+  refine ⟨hm, ?_, fun ω => ?_⟩
+  · rw [expTime_congr_time (time_iterate_eq_bind step x xs s), hff]
+    refine htb.2.1.trans (le_of_eq ?_)
+    push_cast; ring
+  · obtain ⟨s', q, h1, h2, h3⟩ := hc.sb (evens ω)
+    obtain ⟨s'', q', g1, g2, g3⟩ := (hf s' h2).sb (odds ω)
+    refine ⟨s'', overCost s s' q q', ?_, g2, ?_⟩
+    · simp [iterate_cons, seqWith_eq, seqRest, h1, g1]
+    · refine max_le ?_ (g3.trans ?_)
+      · calc (Sized.bits s : ℕ∞) + q.space ≤ ((m * V : ℕ) : ℕ∞) + (((n₁ * V : ℕ) : ℕ∞) + T) :=
+              add_le_add (by exact_mod_cast hb) h3
+          _ = (((m + n₁) * V : ℕ) : ℕ∞) + T := by push_cast; ring
+          _ ≤ _ := by gcongr; exact le_max_left _ _
+      · gcongr; exact le_max_right _ _
 
 /-- **The overwrite loop, invariant indexed by the remaining passes**: a pass on `x` from a state
 satisfying `I (x :: xs)` lands in `I xs`, with counts `(a, k, n)`; states satisfying any `I xs`
