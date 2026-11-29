@@ -993,4 +993,145 @@ theorem czRootsC_none_le (T Tcz : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (
 
 end Primitives
 
+/-! ### The sampler of `I_ch(ι)` (PDF p. 42) and its caps (PDF pp. 41, 45)
+
+"To sample uniformly from `I_ch(ι)`, draw `ℓ ∼ Unif((½x_ch, x_ch] ∩ ℤ)` and `k ∼ Unif({1, …, d})`.
+Certify `ℓ` prime deterministically by AKS (Section 2.1) […], and verify `ℓ ∤ 2N` and
+`gcd(f̃_ι, f̃′_ι) = 1` in `𝔽_ℓ[X]` (equivalently `ℓ ∤ Δ̃_ι`). Compute
+`g(X) := gcd(X^ℓ − X, f̃_ι(X))`
+[…] and factor `g(X) = ∏(X − s_m)` […] by Cantor–Zassenhaus […]. Output `(ℓ, s_k)` if
+`k ≤ r_ℓ`" (PDF p. 42), "capping outer proposals at `⌈exp(2Λ̂_{1/3})⌉` and Cantor–Zassenhaus
+splits at `⌈20d(L̂₁+1)²⌉`" (PDF p. 41), each elementary draw at `⌈10(L̂₁+1)²⌉` attempts and
+"restart on timeout" (PDF p. 45).
+
+`ℓ = ⌊x_ch/2⌋ + 1 + v` for `v ∼ Unif{0, …, x_ch − ⌊x_ch/2⌋ − 1}` (one §2.1 addition); `k` is
+drawn as `k − 1 ∼ Unif{0, …, d − 1}` and the output is the `(k−1)`-th entry of the sorted roots.
+A drawn value is used only when it lies in the draw's range (not charged; it fails with
+probability `0`). The branch on `ℓ.Prime` after the AKS answer `true` only supplies the type-class
+witness `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take (AKS returns `decide (ℓ.Prime)`); it is not a
+step of the algorithm. Each proposal returns `none` (a timeout: an elementary draw or the
+Cantor–Zassenhaus cap), `some none` (rejected) or `some (some (ℓ, s))`. -/
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- The steps after AKS certified `ℓ` prime (PDF p. 42): `ℓ ∤ 2N` (`mul`, `divmod`),
+`gcd(f̃, f̃′) = 1` in `𝔽_ℓ[X]`, `g = gcd(f̃, (X^ℓ mod f̃) − X) = gcd(X^ℓ − X, f̃)`, `m = (ℓ−1)/2`
+(`subC`, `divmod`), Cantor–Zassenhaus root finding capped at `Tcz` splits, and the output
+`(ℓ, s_k)` if `k ≤ r_ℓ`. -/
+noncomputable def chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
+    Comp (Option (Option (ℕ × ℕ))) :=
+  (prim.mul 2 P.N).run >>=ᶜ fun n2 =>
+  (prim.divmod n2 ℓ (FlPoly.natCast_ne_zero ℓ)).run >>=ᶜ fun qr =>
+  if qr.2 = 0 then Comp.pure (some none) else
+  prim.flRedC ℓ ft >>=ᶜ fun fb =>
+  prim.flDerivC ℓ fb >>=ᶜ fun fd =>
+  prim.flGcdC ℓ fb fd >>=ᶜ fun g' =>
+  if g' ≠ [1] then Comp.pure (some none) else
+  prim.flPowModC ℓ [0, 1] ℓ fb >>=ᶜ fun xl =>
+  prim.flSubC ℓ xl [0, 1] >>=ᶜ fun w =>
+  prim.flGcdC ℓ fb w >>=ᶜ fun g =>
+  prim.subC ℓ 1 >>=ᶜ fun l1 =>
+  (prim.divmod l1 2 two_ne_zero).run >>=ᶜ fun mq =>
+  prim.czRootsC ℓ P.Tel mq.1.toNat Tcz g >>=ᶜ fun o => Comp.pure (match o with
+    | none => none
+    | some srt => some (if h : k < srt.length then some (ℓ, srt[k]) else none))
+
+/-- **One proposal of the `I_ch(ι)` sampler** (PDF p. 42) for `f̃` stored as `ft` (`repZ f̃`). -/
+noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : Comp (Option (Option (ℕ × ℕ))) :=
+  prim.drawU (P.xch - P.xch / 2) P.Tel >>=ᶜ fun ov =>
+  prim.drawU P.d P.Tel >>=ᶜ fun ok =>
+  match ov, ok with
+  | some v, some k =>
+    if v < P.xch - P.xch / 2 ∧ k < P.d then
+      (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v).run >>=ᶜ fun lz =>
+        if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).run >>=ᶜ fun b =>
+          if b then (if hpr : lz.toNat.Prime then
+              haveI := Fact.mk hpr; prim.chPrime P Tcz ft lz.toNat k
+            else Comp.pure (some none))
+          else Comp.pure (some none)
+        else Comp.pure (some none)
+    else Comp.pure none
+  | _, _ => Comp.pure none
+
+/-- The Cantor–Zassenhaus cap `⌈20d(L̂₁+1)²⌉` (PDF pp. 41, 45). -/
+noncomputable def Tcz (P : Params) : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊
+
+/-- The outer-proposal cap `⌈exp(2Λ̂_{1/3})⌉` (PDF pp. 41, 45). -/
+noncomputable def Tout (P : Params) : ℕ := ⌈Real.exp (2 * (P.Λ13h : ℝ))⌉₊
+
+/-- **The capped sampler of `I_ch(ι)`** (Lemma 5.1(3), PDF pp. 41–42, 45) for `f̃_ι = f`. -/
+noncomputable def chDraw (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
+  Comp.capLoop (Tout P) (prim.chProp P (Tcz P) (FlPoly.repZ f))
+
+theorem mh_pure {α : Type} (a : α) : (Comp.pure a).Meas ∧ (Comp.pure a).Halts :=
+  ⟨Comp.meas_pure a, fun _ => rfl⟩
+
+theorem mh_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas ∧ c.Halts)
+    (hf : ∀ x, (f x).Meas ∧ (f x).Halts) : (c >>=ᶜ f).Meas ∧ (c >>=ᶜ f).Halts :=
+  ⟨Comp.meas_bind hc.1 fun x => (hf x).1, Comp.halts_bind hc.2 fun x => (hf x).2⟩
+
+theorem mh_det {α : Type} {c : Comp α} (h : c.Det) : c.Meas ∧ c.Halts := ⟨h.meas, h.halts⟩
+
+theorem mh_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
+    (prim.chPrime P Tcz ft ℓ k).Meas ∧ (prim.chPrime P Tcz ft ℓ k).Halts := by
+  unfold chPrime
+  refine mh_bind (mh_det (Comp.det_run _)) fun n2 => ?_
+  refine mh_bind (mh_det (Comp.det_run _)) fun qr => ?_
+  split_ifs
+  · exact mh_pure _
+  refine mh_bind (mh_det (by det_tac)) fun fb => ?_
+  refine mh_bind (mh_det (by det_tac)) fun fd => ?_
+  refine mh_bind (mh_det (by det_tac)) fun g' => ?_
+  split_ifs
+  · exact mh_pure _
+  refine mh_bind (mh_det (by det_tac)) fun xl => ?_
+  refine mh_bind (mh_det (by det_tac)) fun w => ?_
+  refine mh_bind (mh_det (by det_tac)) fun g => ?_
+  refine mh_bind (mh_det (Comp.det_run _)) fun l1 => ?_
+  refine mh_bind (mh_det (Comp.det_run _)) fun mq => ?_
+  exact mh_bind ⟨prim.meas_czRootsC _ _ _ _, prim.halts_czRootsC _ _ _ _⟩ fun _ => mh_pure _
+
+theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
+    (prim.chProp P Tcz ft).Meas ∧ (prim.chProp P Tcz ft).Halts := by
+  unfold chProp
+  refine mh_bind ⟨prim.meas_drawU _ _, prim.halts_drawU _ _⟩ fun ov => ?_
+  refine mh_bind ⟨prim.meas_drawU _ _, prim.halts_drawU _ _⟩ fun ok => ?_
+  rcases ov with _ | v <;> rcases ok with _ | k
+  · exact mh_pure _
+  · exact mh_pure _
+  · exact mh_pure _
+  · dsimp only
+    split_ifs
+    · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
+      by_cases h2 : 2 ≤ lz.toNat
+      · rw [dif_pos h2]
+        refine mh_bind (mh_det (Comp.det_run _)) fun b => ?_
+        by_cases hb : b = true
+        · rw [if_pos hb]
+          by_cases hpr : lz.toNat.Prime
+          · rw [dif_pos hpr]
+            exact @Primitives.mh_chPrime prim P Tcz ft _ ⟨hpr⟩ k
+          · rw [dif_neg hpr]; exact mh_pure _
+        · rw [if_neg hb]; exact mh_pure _
+      · rw [dif_neg h2]; exact mh_pure _
+    · exact mh_pure _
+
+theorem meas_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Meas :=
+  (prim.mh_chProp P Tcz ft).1
+
+theorem halts_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Halts :=
+  (prim.mh_chProp P Tcz ft).2
+
+/-- The capped sampler is measurable. -/
+theorem meas_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Meas :=
+  Comp.meas_capLoop (prim.meas_chProp P _ _) _
+
+/-- **The capped sampler halts on every coin sequence.** -/
+theorem halts_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Halts :=
+  Comp.halts_capLoop (prim.halts_chProp P _ _) _
+
+end Primitives
+
 end IntegerFactorization
