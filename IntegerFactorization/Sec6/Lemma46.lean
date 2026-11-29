@@ -11,11 +11,12 @@ namespace IntegerFactorization
 
 open Real Polynomial
 
-/-- The standing hypothesis on the sampler law `P_alg` (Lemma 4.2(2)): a probability law on
-`L̃_N ∩ B̃` within `2 L_N(2/3, −1/2)` of `P_Lap = P₀(· | L̃_N ∩ B̃)` in total variation. -/
+/-- The conclusion of Lemma 4.2(2) on the sampler law `P_alg` (PDF p. 29: "outputting
+`c̃ ∈ L̃_N ∩ B̃` with law `P_alg` obeying `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`"): a probability
+law on `L̃_N ∩ B̃` within `L_N(2/3, −1/2)` of `P_Lap = P₀(· | L̃_N ∩ B̃)` in total variation. -/
 def PolyCtx.SamplerLaw (C : PolyCtx) (μ : Dist C.Vec) : Prop :=
   μ.Valid ∧ (∀ c, μ.Supp c → c ∈ C.LNBt) ∧
-    ∀ S ⊆ C.LNBt, |μ.prob (· ∈ S) - C.P0 C.LNBt S| ≤ 2 * L23 C.N (-1 / 2)
+    ∀ S ⊆ C.LNBt, |μ.prob (· ∈ S) - C.P0 C.LNBt S| ≤ L23 C.N (-1 / 2)
 
 /-- `Q_good(c̃⁽¹⁾, c̃⁽²⁾)`: the `q₀ ∈ Q₀(g₀, g₁)` with `q₀ ∤ c_{1,d} c_{2,d}` and
 `Pr[DescentTree(q₀) ≠ FAIL] ≥ 1 − (ln N)^{−2}`. -/
@@ -103,7 +104,7 @@ noncomputable def Elap (f : C.Vec → ℝ) : ℝ := (∑ c ∈ C.LNBt, C.GLap c 
 
 theorem expect_le_Elap {μ : Dist C.Vec} (hμ : C.SamplerLaw μ) (f : C.Vec → ℝ)
     (hf : ∀ c, f c ∈ Set.Icc (0 : ℝ) 1) :
-    μ.expect f ≤ C.Elap f + 2 * L23 C.N (-1 / 2) := by
+    μ.expect f ≤ C.Elap f + L23 C.N (-1 / 2) := by
   classical
   obtain ⟨hv, hsupp, htv⟩ := hμ
   have hZ : 0 < C.Z0 C.LNBt := C.Z0_LNBt_pos ⟨hv, hsupp, htv⟩
@@ -169,15 +170,15 @@ end PolyCtx
 
 /-- **L4.6(2) step (TV transfer)** (PDF p. 40): "Since
 `d_TV(P_alg^{⊗2}, P_Lap^{⊗2}) ≤ 2L_N(2/3,−1/2)`, we work under `P_Lap^{⊗2}`." For a sampler law
-(TV `≤ 2L_N(2/3,−1/2)` per coordinate, as allowed by `SamplerLaw`) the product expectation of a
-`[0,1]`-valued function moves by at most `4 L_N(2/3,−1/2)`. (Generic; layer-cake plus a hybrid
-argument.) -/
+(TV `≤ L_N(2/3,−1/2)` per coordinate, Lemma 4.2(2)) the product expectation of a `[0,1]`-valued
+function moves by at most `2 L_N(2/3,−1/2)`: the product TV is at most the sum of the per-draw
+TVs (layer-cake plus a hybrid argument). -/
 theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw μ)
     (Φ : C.Vec → C.Vec → ℝ) (hΦ : ∀ x y, Φ x y ∈ Set.Icc 0 1) :
     μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤
-      C.E2 C.LNBt C.LNBt Φ + 4 * L23 C.N (-1 / 2) := by
+      C.E2 C.LNBt C.LNBt Φ + 2 * L23 C.N (-1 / 2) := by
   have hZ := C.Z0_LNBt_pos hμ
-  set ε := 2 * L23 C.N (-1 / 2)
+  set ε := L23 C.N (-1 / 2)
   set g : C.Vec → ℝ := fun c₁ => C.Elap (fun c₂ => Φ c₁ c₂)
   have hg : ∀ c, g c ∈ Set.Icc (0 : ℝ) 1 := fun c => C.Elap_mem _ (fun c₂ => hΦ c c₂) hZ
   have h1 : μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤ μ.expect (fun c₁ => g c₁ + ε) :=
@@ -190,7 +191,7 @@ theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw 
     rw [this, hμ.1.2, mul_one]
   have h3 := C.expect_le_Elap hμ g hg
   rw [show C.Elap g = C.E2 C.LNBt C.LNBt Φ from C.Elap_Elap_eq_E2 Φ] at h3
-  have hε : ε = 2 * L23 C.N (-1 / 2) := rfl
+  have hε : ε = L23 C.N (-1 / 2) := rfl
   linarith
 
 
@@ -292,7 +293,7 @@ theorem lemma_4_6_2_numeric_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 `≤ 1/10`. Uses `∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²} ≤ e^{−23(ln ln N)²} ≪ (ln N)^{−6}`
 and `ω(N) ≤ log₂ N`. -/
 theorem lemma_4_6_2_step_numeric : EvParams fun P =>
-    4 * L23 P.N (-1 / 2) + 2 * L13 P.N (-5 / 2) + 12 * P.N.primeFactors.card * L13 P.N (-5) +
+    2 * L23 P.N (-1 / 2) + 2 * L13 P.N (-5 / 2) + 12 * P.N.primeFactors.card * L13 P.N (-5) +
       16 * (6 * L13 P.N (-5) + (log P.N) ^ 2 *
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
           (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2))) ≤ 1 / 10 := by
@@ -548,8 +549,8 @@ theorem bad_le_badBound (hN : C.N ≠ 0) (hlog : 0 < log C.N)
 end PolyCtx
 
 /-- **L4.6(2)** global descent readiness: if `|Q₀(g₀,g₁)| ≥ (4/5)|P₀(g₀,g₁)|` and `μ` is a law on
-`L̃_N ∩ B̃` within `2 L_N(2/3, −1/2)` of `P_Lap` in total variation, then with `μ ⊗ μ`-probability
-`≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
+`L̃_N ∩ B̃` within `L_N(2/3, −1/2)` of `P_Lap` in total variation (Lemma 4.2(2)), then with
+`μ ⊗ μ`-probability `≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
 `|Q_good| ≥ (3/4)|P₀(g₀,g₁)|`. -/
 theorem lemma_4_6_2 (hC : ClassicalInputs) :
     EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
