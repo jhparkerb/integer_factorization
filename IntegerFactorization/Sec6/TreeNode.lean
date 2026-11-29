@@ -360,18 +360,20 @@ theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List 
     | exact Dist.all_pure (by intro h; cases h)
     | exact Dist.all_map fun t => by cases t <;> simp
 
-/-- **Node bad step (timeout)** (PDF p. 40): at a node satisfying the hypotheses of
-Lemma 4.4(1), on its history slices and locally good, each trial accepts with probability
-`≥ ∑_{a ∈ A_clean} X_a/|Λ_{q,r_q} ∩ B_q| ≥ (μ_node/2)/⌈E_q²/(31q)⌉` (every `a ∈ A_clean` with
-`X_a > 0` passes the filters, `pass_of_aclean`; `|Λ_{q,r_q} ∩ B_q| ≤ E_q²/(31q)` by Lemma 3.6(2),
-`(q, r_q)` non-skewed), and `μ_node ≥ L_N(1/3, 2.04)` (Lemma 4.4(1));
-`T_try(q) = ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(2.00Λ̂_{1/3})⌉` independent trials all skip with probability
-`≤ e^{−4(ln N)²}` (a trial never returns `fail`: `Λ_{q,r_q} ∩ B_q ⊇ A_clean ≠ ∅`). -/
-theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+/-- **Node bad step (one trial)** (PDF p. 40): at a node satisfying the hypotheses of
+Lemma 4.4(1), on its history slices and locally good, "each trial accepts with probability at
+least `μ_node(q)/(2|Λ_{q,r_q} ∩ B_q|)`": `Λ_{q,r_q} ∩ B_q` is nonempty, a trial never returns
+`FAIL`, and a trial skips with probability `≤ 1 − (L_N(1/3, 2.04)/2)/⌈E_q²/(31q)⌉`. -/
+theorem lemma_4_6_2_node_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
-      ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
+      (P.latBox v.q v.rq).Nonempty ∧ 0 < (⌈(P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) ∧
+      ((DescCtx.mk C c c').nodeTrial v.ι (P.bucket v.q) v.q v.rq v.H).prob
+        (fun o => o = .fail) = 0 ∧
+      ((DescCtx.mk C c c').nodeTrial v.ι (P.bucket v.q) v.q v.rq v.H).prob
+        (fun o => o = .skip) ≤
+        1 - L13 (P.N : ℝ) 2.04 / 2 / (⌈(P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
   classical
   obtain ⟨C0, h362⟩ := lemma_3_6_2
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
@@ -449,6 +451,31 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
   have hs : (X.nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H).prob (fun o => o = .skip) ≤
       1 - L13 (C.P.N : ℝ) 2.04 / 2 / (⌈(C.P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
     linarith
+  exact ⟨hne, hKpos, hfail, hs⟩
+
+
+/-- **Node bad step (timeout)** (PDF p. 40): at a node satisfying the hypotheses of
+Lemma 4.4(1), on its history slices and locally good, each trial accepts with probability
+`≥ ∑_{a ∈ A_clean} X_a/|Λ_{q,r_q} ∩ B_q| ≥ (μ_node/2)/⌈E_q²/(31q)⌉` (every `a ∈ A_clean` with
+`X_a > 0` passes the filters, `pass_of_aclean`; `|Λ_{q,r_q} ∩ B_q| ≤ E_q²/(31q)` by Lemma 3.6(2),
+`(q, r_q)` non-skewed), and `μ_node ≥ L_N(1/3, 2.04)` (Lemma 4.4(1));
+`T_try(q) = ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(2.00Λ̂_{1/3})⌉` independent trials all skip with probability
+`≤ e^{−4(ln N)²}` (a trial never returns `fail`: `Λ_{q,r_q} ∩ B_q ⊇ A_clean ≠ ∅`). -/
+theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
+      ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
+      L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
+      ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
+  classical
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  refine (lemma_4_6_2_node_skip.and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
+  obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
+  subst hCP
+  obtain ⟨⟨pp, jj, hD⟩, -, -⟩ := hv
+  obtain ⟨-, -, hqb, -⟩ := hD
+  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
+  have hTv := (DescCtx.mk C c c').valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
   unfold DescCtx.trialOut
   refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
   exact timeout_final hP hL v.q hBq hqQ (Or.inl rfl) (by norm_num) (by norm_num) (by norm_num) hKpos
