@@ -616,4 +616,381 @@ theorem czRootsC_out (T m Tcz : ℕ) (R : Finset (ZMod p)) (ω : ℕ → Bool) :
 
 end Primitives
 
+/-! ### The timeout of the Cantor–Zassenhaus loop
+
+"which splits any factor of degree `≥ 2` with probability `≥ (ℓ−3)/(2ℓ) > 1/3`" (PDF p. 42):
+a pass on a state with a factor of degree `≥ 2` lowers the potential (the number of proper splits
+still needed, at most `d`) with probability `≥ 1/4` (the draw succeeding with probability
+`≥ 3/4`), and times out with probability `< 2^{−T}`. By induction on the passes, a state of
+potential `k ≥ 1` is still unfinished after `n` passes with probability
+`≤ 2^k (7/8)^n + n 2^{−T}` (`czLoop_bad_le`). -/
+
+namespace Comp
+
+variable {α : Type}
+
+theorem measurable_elim {c : Comp α} (hc : c.Meas) (h : α → ℝ≥0∞) :
+    Measurable fun ω => (c.out ω).elim 0 h := by
+  have := hc.measurable_comp (fun r : Option (α × Cost) => (r.map Prod.fst).elim 0 h)
+  exact this
+
+open Classical in
+/-- Integrating an indicator of the output. -/
+theorem lintegral_out_ind [Sized α] {c : Comp α} (hc : c.Meas) (P : α → Prop) :
+    ∫⁻ ω, (c.out ω).elim 0 (fun o => if P o then 1 else 0) ∂coinMeasure = c.outProb P := by
+  have h := outProb_bind' (f := fun x => Comp.pure x) hc (fun _ => meas_pure _) P
+  simp only [outProb_pure] at h
+  rw [← h]
+  simpa using outProb_bind_pure hc id P
+
+open Classical in
+/-- **Three-event bound**: if on every output `F ≤ 1` on `E₀`, `≤ G₁` on `E₁`, `≤ G₂` on `E₂`
+and the outputs lie in `E₀ ∪ E₁ ∪ E₂`, then `∫ F ≤ Pr[E₀] + G₁ Pr[E₁] + G₂ Pr[E₂]`. -/
+theorem lintegral_three_le [Sized α] {c : Comp α} (hc : c.Meas) (F : α → ℝ≥0∞) (E₀ E₁ E₂ : α → Prop)
+    (G₁ G₂ : ℝ≥0∞)
+    (hF : ∀ ω o, c.out ω = some o →
+      F o ≤ (if E₀ o then 1 else 0) + G₁ * (if E₁ o then 1 else 0) + G₂ * (if E₂ o then 1 else 0)) :
+    ∫⁻ ω, (c.out ω).elim 0 F ∂coinMeasure ≤
+      c.outProb E₀ + G₁ * c.outProb E₁ + G₂ * c.outProb E₂ := by
+  calc ∫⁻ ω, (c.out ω).elim 0 F ∂coinMeasure
+      ≤ ∫⁻ ω, ((c.out ω).elim 0 (fun o => if E₀ o then 1 else 0) +
+          G₁ * (c.out ω).elim 0 (fun o => if E₁ o then 1 else 0)) +
+          G₂ * (c.out ω).elim 0 (fun o => if E₂ o then 1 else 0) ∂coinMeasure := by
+        refine lintegral_mono fun ω => ?_
+        rcases h : c.out ω with _ | o
+        · simp
+        · simpa using hF ω o h
+    _ = _ := by
+        rw [lintegral_add_right _ ((measurable_elim hc _).const_mul _),
+          lintegral_add_right _ ((measurable_elim hc _).const_mul _),
+          lintegral_const_mul _ (measurable_elim hc _),
+          lintegral_const_mul _ (measurable_elim hc _),
+          lintegral_out_ind hc, lintegral_out_ind hc, lintegral_out_ind hc]
+
+/-- Two exclusive events have total probability `≤ 1`. -/
+theorem outProb_add_le_one {c : Comp α} (hc : c.Meas) (E₁ E₂ : α → Prop)
+    (h : ∀ o, E₁ o → ¬ E₂ o) : c.outProb E₁ + c.outProb E₂ ≤ 1 := by
+  unfold outProb
+  rw [← measure_union (fun s h1 h2 ω hω => ?_) (hc.measurableSet_out E₂)]
+  · exact prob_le_one
+  · obtain ⟨v, hv, h1v⟩ := h1 hω
+    obtain ⟨w, hw, h2w⟩ := h2 hω
+    rw [hv] at hw; cases hw
+    exact h v h1v h2w
+
+end Comp
+
+namespace Primitives
+
+variable (prim : Primitives) {p : ℕ} [Fact p.Prime]
+
+/-- The loop's final state is a failure: a timeout, or factors of degree `≥ 2` left. -/
+def czBad (o : Option CZState) : Prop := ∀ st, o = some st → st.1 ≠ []
+
+/-- The bound `2^k (7/8)^n + n 2^{−T}` (`0` for `k = 0` in the first term). -/
+noncomputable def czG (T n k : ℕ) : ℝ≥0∞ :=
+  (if k = 0 then 0 else 2 ^ k * (7 * 8⁻¹ : ℝ≥0∞) ^ n) + n * (2⁻¹ : ℝ≥0∞) ^ T
+
+theorem czG_mono (T n : ℕ) {k k' : ℕ} (h : k ≤ k') : czG T n k ≤ czG T n k' := by
+  unfold czG
+  gcongr
+  split_ifs with h1 h2
+  · exact le_rfl
+  · exact zero_le
+  · omega
+  · gcongr
+    norm_num
+
+theorem czPot_eq_zero (R : Finset (ZMod p)) (st : CZState) (hI : CZInv R st)
+    (h : czPot st = 0) : st.1 = [] := by
+  obtain ⟨Sp, Sl, rfl, hp2, -, -⟩ := hI
+  rcases Sp with _ | ⟨S, Sp⟩
+  · rfl
+  · rw [czPot_prl] at h
+    have := hp2 S List.mem_cons_self
+    simp only [List.map_cons, List.sum_cons] at h
+    omega
+
+/-- The number of `u ∈ 𝔽_ℓ` giving a proper split of `∏_{s ∈ S}(X − s)`, `|S| ≥ 2`, is
+`≥ (ℓ − 3)/2` (`cz_split_count`). -/
+theorem czGood_card (S : Finset (ZMod p)) (hS : 2 ≤ S.card) (hp : p ≠ 2) :
+    p - 3 ≤ 2 * ((Finset.range p).filter fun u : ℕ =>
+      0 < (czSet ((p - 1) / 2) (u : ZMod p) S).card ∧
+        (czSet ((p - 1) / 2) (u : ZMod p) S).card < S.card).card := by
+  have h := SamplerAlgebra.cz_split_count hp S hS
+  have hset : ∀ u : ZMod p, (gcd (SamplerAlgebra.czPoly ((p - 1) / 2) u)
+      (∏ s ∈ S, (X - Polynomial.C s))).natDegree = (czSet ((p - 1) / 2) u S).card := by
+    intro u
+    rw [gcd_comm, SamplerAlgebra.gcd_prod_X_sub_C, SamplerAlgebra.natDegree_prod_X_sub_C]
+    rfl
+  simp only [hset, SamplerAlgebra.natDegree_prod_X_sub_C] at h
+  refine h.trans (Nat.mul_le_mul_left _ (le_of_eq ?_))
+  refine Finset.card_bij (fun u _ => u.val) (fun u hu => ?_) (fun a _ b _ hab =>
+    ZMod.val_injective p hab) (fun u hu => ⟨(u : ZMod p), ?_, ?_⟩)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
+    simp only [Finset.mem_filter, Finset.mem_range, ZMod.natCast_zmod_val]
+    exact ⟨ZMod.val_lt u, hu⟩
+  · simp only [Finset.mem_filter, Finset.mem_range] at hu
+    simpa using hu.2
+  · simp only [Finset.mem_filter, Finset.mem_range] at hu
+    exact ZMod.val_cast_of_lt hu.1
+
+/-- **A pass times out with probability `< 2^{−T}`** (the §2.1 capped draw, PDF p. 8). -/
+theorem czPass_none_le (T m : ℕ) (hT : 1 ≤ T) (st : CZState) :
+    (prim.czPass p T m () (some st)).outProb (· = none) ≤ (2⁻¹ : ℝ≥0∞) ^ T := by
+  classical
+  have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
+  obtain ⟨g, lin⟩ := st
+  rcases g with _ | ⟨g₁, rest⟩
+  · rw [Comp.outProb_of_out (v := some ([], lin)) (fun _ => rfl)]
+    simp
+  · simp only [czPass]
+    rw [prim.outProb_drawU_bind p T hp1 hT (fun o => ?_)]
+    · have h0 : ∀ u ∈ Finset.range p, (match some u with
+          | none => Comp.pure none
+          | some u => if u < p then prim.czSplitC p m g₁ u >>=ᶜ fun hq =>
+              Comp.pure (some (czNext g₁ rest lin hq)) else Comp.pure none :
+            Comp (Option CZState)).outProb (· = none) = 0 := by
+        intro u hu
+        dsimp only; rw [if_pos (Finset.mem_range.1 hu)]
+        obtain ⟨v, hv⟩ := prim.det_czSplitC p m g₁ u
+        rw [Comp.outProb_of_out (hv.bind (f := fun hq => Comp.pure (some (czNext g₁ rest lin hq)))
+          (Comp.detVal_pure _)).out]
+        simp
+      rw [Finset.sum_congr rfl fun u hu => by rw [h0 u hu, zero_mul], Finset.sum_const_zero,
+        add_zero, Comp.outProb_pure, if_pos rfl, one_mul]
+      exact ((prim.uniform p T hp1 hT).2.2.1).le
+    · rcases o with _ | u
+      · exact Comp.meas_pure _
+      · simp only
+        split_ifs
+        · exact Comp.meas_bind (prim.det_czSplitC p m g₁ u).meas fun _ => Comp.meas_pure _
+        · exact Comp.meas_pure _
+
+/-- **A pass lowers the potential with probability `≥ 1/4`** (PDF p. 42: a split "splits any
+factor of degree `≥ 2` with probability `≥ (ℓ−3)/(2ℓ) > 1/3`"; the draw succeeds with
+probability `≥ 3/4`): on a state with a factor `∏_{s ∈ S}(X − s)`, `|S| ≥ 2`, to split. -/
+theorem czPass_low_ge (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R S : Finset (ZMod p))
+    (Sp Sl : List (Finset (ZMod p))) (hS : 2 ≤ S.card) (hp2 : ∀ T ∈ Sp, 2 ≤ T.card)
+    (hl1 : ∀ T ∈ Sl, T.card = 1) (hsum : ((S :: Sp ++ Sl).map Finset.val).sum = R.val) :
+    (4⁻¹ : ℝ≥0∞) ≤ (prim.czPass p T ((p - 1) / 2) () (some ((S :: Sp).map prl, Sl.map prl))).outProb
+      (fun o => ∃ st', o = some st' ∧ CZInv R st' ∧
+        czPot st' < czPot ((S :: Sp).map prl, Sl.map prl)) := by
+  classical
+  have hp1 : 1 ≤ p := by omega
+  have hT1 : 1 ≤ T := by omega
+  set m := (p - 1) / 2
+  set good := (Finset.range p).filter fun u : ℕ =>
+    0 < (czSet m (u : ZMod p) S).card ∧ (czSet m (u : ZMod p) S).card < S.card
+  have hgood : p - 3 ≤ 2 * good.card := czGood_card S hS (by omega : p ≠ 2)
+  set f := failProb (prim.uniform p T hp1 hT1).1
+  have hf : f ≤ 4⁻¹ := by
+    refine ((prim.uniform p T hp1 hT1).2.2.1).le.trans ?_
+    calc (2⁻¹ : ℝ≥0∞) ^ T ≤ 2⁻¹ ^ 2 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hT
+      _ = 4⁻¹ := by rw [← ENNReal.inv_pow]; norm_num
+  simp only [List.map_cons, czPass]
+  rw [prim.outProb_drawU_bind p T hp1 hT1 (fun o => ?_)]
+  · refine le_add_left ?_
+    have hterm : ∀ u ∈ good, (match some u with
+        | none => Comp.pure none
+        | some u => if u < p then prim.czSplitC p m (prl S) u >>=ᶜ fun hq =>
+            Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)) else Comp.pure none :
+          Comp (Option CZState)).outProb (fun o => ∃ st', o = some st' ∧ CZInv R st' ∧
+            czPot st' < czPot (prl S :: Sp.map prl, Sl.map prl)) = 1 := by
+      intro u hu
+      obtain ⟨hur, hpr⟩ := Finset.mem_filter.1 hu
+      have hv : ∀ ω, (prim.czSplitC p m (prl S) u >>=ᶜ fun hq =>
+          Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq))).out ω =
+          some (some (czNext (prl S) (Sp.map prl) (Sl.map prl)
+            (prl (czSet m (u : ZMod p) S), prl (czSetC m (u : ZMod p) S)))) :=
+        ((prim.detVal_czSplitC m S (Finset.mem_range.1 hur)).bind (f := fun hq =>
+          Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)))
+          (Comp.detVal_pure _)).out
+      dsimp only; rw [if_pos (Finset.mem_range.1 hur), Comp.outProb_of_out hv]
+      obtain ⟨hI', hpot⟩ := czNext_proper R S Sp Sl hS hp2 hl1 hsum m _ hpr.1 hpr.2
+      rw [if_pos ⟨_, rfl, hI', (Nat.lt_succ_self _).trans_eq hpot⟩]
+    refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg
+      (show good ⊆ Finset.range p from Finset.filter_subset _ _) (fun _ _ _ => zero_le))
+    rw [Finset.sum_congr rfl fun u hu => by rw [hterm u hu]]
+    simp only [one_mul, Finset.sum_const, nsmul_eq_mul]
+    calc (4⁻¹ : ℝ≥0∞) ≤ good.card * ((1 - f) / p) := by
+          rw [← mul_div_assoc, ENNReal.le_div_iff_mul_le (by left; exact_mod_cast
+            (show p ≠ 0 by omega)) (by left; exact ENNReal.natCast_ne_top p)]
+          have h3 : (3 * 4⁻¹ : ℝ≥0∞) ≤ 1 - f := by
+            refine ENNReal.le_sub_of_add_le_left (ne_top_of_le_ne_top (by norm_num) hf) ?_
+            calc f + 3 * 4⁻¹ ≤ 4⁻¹ + 3 * 4⁻¹ := by gcongr
+              _ = 1 := by
+                rw [show (4:ℝ≥0∞)⁻¹ + 3 * 4⁻¹ = ((4⁻¹ + 3 * 4⁻¹ : NNReal) : ℝ≥0∞) by
+                  push_cast; rfl]
+                norm_num
+          have hpg : (p : ℝ≥0∞) ≤ 3 * good.card := by exact_mod_cast (by omega : p ≤ 3 * good.card)
+          calc 4⁻¹ * (p : ℝ≥0∞) ≤ 4⁻¹ * (3 * good.card) := by gcongr
+            _ = good.card * (3 * 4⁻¹) := by ring
+            _ ≤ good.card * (1 - f) := by gcongr
+      _ = _ := rfl
+  · rcases o with _ | u
+    · exact Comp.meas_pure _
+    · simp only
+      split_ifs
+      · exact Comp.meas_bind (prim.det_czSplitC p m _ u).meas fun _ => Comp.meas_pure _
+      · exact Comp.meas_pure _
+
+theorem quarter_add : (4 : ℝ≥0∞)⁻¹ + 3 * 4⁻¹ = 1 := by
+  rw [show (4:ℝ≥0∞)⁻¹ + 3 * 4⁻¹ = ((4⁻¹ + 3 * 4⁻¹ : NNReal) : ℝ≥0∞) by push_cast; rfl]
+  norm_num
+
+theorem seven_eighths : (2 : ℝ≥0∞)⁻¹ * 4⁻¹ + 3 * 4⁻¹ = 7 * 8⁻¹ := by
+  rw [show (2:ℝ≥0∞)⁻¹ * 4⁻¹ + 3 * 4⁻¹ = ((2⁻¹ * 4⁻¹ + 3 * 4⁻¹ : NNReal) : ℝ≥0∞) by push_cast; rfl,
+    show (7 * 8⁻¹ : ℝ≥0∞) = ((7 * 8⁻¹ : NNReal) : ℝ≥0∞) by
+      rw [ENNReal.coe_mul, ENNReal.coe_inv (by norm_num)]; rfl]
+  congr 1; norm_num
+
+/-- The arithmetic of one step of the induction: with `Pr[timeout] ≤ 2^{−T}`, `Pr[lower] ≥ 1/4`,
+`ε + G(n, k−1) a + G(n, k) b ≤ G(n+1, k)`. -/
+theorem czG_step (T n k : ℕ) (hk : 1 ≤ k) (e₀ a b : ℝ≥0∞) (he : e₀ ≤ (2⁻¹ : ℝ≥0∞) ^ T)
+    (ha : 4⁻¹ ≤ a) (hab : a + b ≤ 1) :
+    e₀ + czG T n (k - 1) * a + czG T n k * b ≤ czG T (n + 1) k := by
+  obtain ⟨a', rfl⟩ := le_iff_exists_add.1 ha
+  have hab' : a' + b ≤ 3 * 4⁻¹ := by
+    rw [← quarter_add, add_assoc] at hab
+    exact (ENNReal.add_le_add_iff_left (by norm_num)).1 hab
+  have hG : czG T n (k - 1) ≤ czG T n k := czG_mono T n (Nat.sub_le k 1)
+  set ε := (2⁻¹ : ℝ≥0∞) ^ T
+  set X := (2 : ℝ≥0∞) ^ k * (7 * 8⁻¹) ^ n
+  have hA : czG T n (k - 1) ≤ X * 2⁻¹ + n * ε := by
+    unfold czG
+    gcongr
+    split_ifs
+    · exact zero_le
+    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+      rw [Nat.add_sub_cancel]
+      simp only [X, pow_succ]
+      rw [show (2 : ℝ≥0∞) ^ j * 2 * (7 * 8⁻¹) ^ n * 2⁻¹ =
+        2 ^ j * (7 * 8⁻¹) ^ n * (2 * 2⁻¹) by ring,
+        ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one]
+  have hB : czG T n k = X + n * ε := by
+    unfold czG; rw [if_neg (by omega)]
+  calc e₀ + czG T n (k - 1) * (4⁻¹ + a') + czG T n k * b
+      = e₀ + czG T n (k - 1) * 4⁻¹ + (czG T n (k - 1) * a' + czG T n k * b) := by ring
+    _ ≤ ε + czG T n (k - 1) * 4⁻¹ + (czG T n k * a' + czG T n k * b) := by gcongr
+    _ = ε + czG T n (k - 1) * 4⁻¹ + czG T n k * (a' + b) := by ring
+    _ ≤ ε + (X * 2⁻¹ + n * ε) * 4⁻¹ + (X + n * ε) * (3 * 4⁻¹) := by
+        rw [hB]; gcongr
+    _ = X * (2⁻¹ * 4⁻¹ + 3 * 4⁻¹) + ε * (1 + n * (4⁻¹ + 3 * 4⁻¹)) := by ring
+    _ = czG T (n + 1) k := by
+        rw [seven_eighths, quarter_add]
+        unfold czG
+        rw [if_neg (by omega)]
+        simp only [X, pow_succ, Nat.cast_add, Nat.cast_one]
+        ring
+
+/-- **The Cantor–Zassenhaus loop's failure bound**: from a state of potential `k` satisfying the
+invariant, after `n` passes the loop has timed out or still has factors of degree `≥ 2` with
+probability `≤ 2^k (7/8)^n + n 2^{−T}` (`0` in place of `2^k (7/8)^n` when `k = 0`). -/
+theorem czLoop_bad_le (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (ZMod p)) :
+    ∀ (n : ℕ) (st : CZState), CZInv R st →
+      (Comp.iterate (prim.czPass p T ((p - 1) / 2)) (List.replicate n ()) (some st)).outProb
+        czBad ≤ czG T n (czPot st)
+  | 0, st, hI => by
+    classical
+    rw [List.replicate_zero, Comp.iterate_nil, Comp.outProb_pure]
+    split_ifs with hb
+    · have hk : czPot st ≠ 0 := fun h0 => hb st rfl (czPot_eq_zero R st hI h0)
+      unfold czG
+      rw [if_neg hk, pow_zero, mul_one, Nat.cast_zero, zero_mul, add_zero]
+      exact one_le_pow₀ (by norm_num)
+    · exact zero_le
+  | n + 1, st, hI => by
+    classical
+    have hmeas := fun x o => (prim.det_czPass_meas (p := p) T ((p - 1) / 2) x o).1
+    rw [List.replicate_succ, Comp.outProb_iterate_cons _ hmeas]
+    obtain ⟨Sp, Sl, hst, hp2, hl1, hsum⟩ := hI
+    rcases Sp with _ | ⟨S, Sp⟩
+    · subst hst
+      have hout : ∀ ω, (prim.czPass p T ((p - 1) / 2) ()
+          (some (([] : List (Finset (ZMod p))).map prl, Sl.map prl))).out ω =
+          some (some (([] : List (Finset (ZMod p))).map prl, Sl.map prl)) := fun ω => rfl
+      simp only [hout, Option.elim_some, lintegral_const, measure_univ, mul_one]
+      refine (czLoop_bad_le T hT hp R n _ ⟨[], Sl, rfl, by simp, hl1, hsum⟩).trans ?_
+      unfold czG
+      simp only [List.map_nil, czPot, List.sum_nil, if_true, zero_add, Nat.cast_add,
+        Nat.cast_one]
+      gcongr
+      exact le_self_add
+    · subst hst
+      set st := ((S :: Sp).map prl, Sl.map prl) with hst
+      have hS := hp2 S List.mem_cons_self
+      have hk : 1 ≤ czPot st := by
+        rw [hst, czPot_prl]; simp only [List.map_cons, List.sum_cons]; omega
+      refine (Comp.lintegral_three_le (hmeas () (some st))
+        (fun o => (Comp.iterate (prim.czPass p T ((p - 1) / 2)) (List.replicate n ()) o).outProb
+          czBad)
+        (· = none) (fun o => ∃ st', o = some st' ∧ CZInv R st' ∧ czPot st' < czPot st)
+        (fun o => ∃ st', o = some st' ∧ CZInv R st' ∧ czPot st' = czPot st)
+        (czG T n (czPot st - 1)) (czG T n (czPot st)) (fun ω o h => ?_)).trans ?_
+      · rcases prim.czPass_out T _ R st ⟨S :: Sp, Sl, rfl, hp2, hl1, hsum⟩ ω o h with
+          rfl | ⟨st', rfl, hI', hle⟩
+        · calc _ ≤ (1 : ℝ≥0∞) := by unfold Comp.outProb; exact prob_le_one
+            _ ≤ _ := by simp
+        · have IH := czLoop_bad_le T hT hp R n st' hI'
+          rcases Nat.lt_or_ge (czPot st') (czPot st) with hlt | hge
+          · calc _ ≤ czG T n (czPot st - 1) := IH.trans (czG_mono _ _ (by omega))
+              _ ≤ _ := by simp [hI', hlt, hlt.ne]
+          · have heq : czPot st' = czPot st := le_antisymm hle hge
+            calc _ ≤ czG T n (czPot st) := heq ▸ IH
+              _ ≤ _ := by simp [hI', heq]
+      · exact czG_step T n _ hk _ _ _ (prim.czPass_none_le T _ (by omega) st)
+          (prim.czPass_low_ge T hT hp R S Sp Sl hS
+            (fun T hT => hp2 T (List.mem_cons_of_mem _ hT)) hl1 hsum)
+          (Comp.outProb_add_le_one (hmeas () (some st)) _ _
+            (fun o ⟨s1, h1, _, h1'⟩ ⟨s2, h2, _, h2'⟩ => by rw [h1] at h2; cases h2; omega))
+
+theorem czPot_init_le (R : Finset (ZMod p)) : czPot (czPlace [prl R] ([], [])) ≤ R.card := by
+  have h := czPlace_prl [] [] [R]
+  simp only [List.map_nil, List.map_cons, List.nil_append] at h
+  rw [h, czPot_prl]
+  by_cases h2 : 2 ≤ R.card
+  · simp [List.filter_cons, h2]
+  · simp [List.filter_cons, h2]
+
+/-- **Timeout of Cantor–Zassenhaus root finding** (PDF pp. 41–42, 45): with the splits capped at
+`Tcz` and each draw at `T ≥ 2` attempts, `czRootsC` on `∏_{s ∈ R}(X − s)` (`ℓ > 9`) times out
+with probability `≤ 2^{|R|} (7/8)^{Tcz} + Tcz 2^{−T}`. -/
+theorem czRootsC_none_le (T Tcz : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (ZMod p)) :
+    (prim.czRootsC p T ((p - 1) / 2) Tcz (prl R)).outProb (· = none) ≤
+      2 ^ R.card * (7 * 8⁻¹ : ℝ≥0∞) ^ Tcz + Tcz * (2⁻¹ : ℝ≥0∞) ^ T := by
+  classical
+  have hmeas := fun x o => (prim.det_czPass_meas (p := p) T ((p - 1) / 2) x o).1
+  have hit := Comp.meas_iterate _ hmeas (List.replicate Tcz ()) (some (czPlace [prl R] ([], [])))
+  unfold czRootsC
+  rw [Comp.outProb_bind' hit fun o => (prim.det_czFinishC p _ o).meas]
+  calc _ ≤ ∫⁻ ω, ((Comp.iterate (prim.czPass p T ((p - 1) / 2)) (List.replicate Tcz ())
+        (some (czPlace [prl R] ([], [])))).out ω).elim 0 (fun o => if czBad o then 1 else 0)
+          ∂coinMeasure := by
+        refine lintegral_mono fun ω => ?_
+        rcases h : (Comp.iterate (prim.czPass p T ((p - 1) / 2)) (List.replicate Tcz ())
+          (some (czPlace [prl R] ([], [])))).out ω with _ | o
+        · exact le_rfl
+        · simp only [Option.elim_some]
+          rcases prim.czIter_out T _ R _ _ (czInit_inv R) ω o h with rfl | ⟨st, rfl, hI⟩
+          · rw [Comp.outProb_of_out (v := none) (fun _ => rfl)]
+            simp [czBad]
+          · rw [Comp.outProb_of_out (prim.czFinishC_out R st hI)]
+            by_cases h1 : st.1 = []
+            · simp [h1]
+            · have hb : czBad (some st) := fun st' h' => by cases h'; exact h1
+              simp [h1, hb]
+    _ = _ := Comp.lintegral_out_ind hit _
+    _ ≤ czG T Tcz (czPot (czPlace [prl R] ([], []))) :=
+        prim.czLoop_bad_le T hT hp R Tcz _ (czInit_inv R)
+    _ ≤ czG T Tcz R.card := czG_mono T Tcz (czPot_init_le R)
+    _ ≤ _ := by
+        unfold czG
+        gcongr
+        split_ifs
+        · exact zero_le
+        · exact le_rfl
+
+end Primitives
+
 end IntegerFactorization
