@@ -439,7 +439,7 @@ noncomputable def Ec (P : Params) (L Kc : ℕ) : ℕ := L + PhaseC.Kt P + Kc + 2
 /-- The parity vector's time and space (`bnd_parityC`, `D_row` entries). -/
 noncomputable def tPar (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
   Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
-    Dr * (nT P * (7 * (C * Ec P L Kc ^ 3)))
+    2 * Lch P * (nT P * (7 * (C * Ec P L Kc ^ 3)))
 noncomputable def sPar (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
   Dr + 5 + (nT P + 10) * W C (E1 C P L + Ec P L Kc)
 
@@ -722,11 +722,10 @@ theorem tsp_tTrees {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
     have hps : ps.length * (n * ((Eh P L + 1) * U₁)) ≤ ps.length * X :=
       Nat.mul_le_mul_left _ hX2
     have htP : tPar prim.C P L Kc (Drw P ps fb₁ fb₂) = (Drw P ps fb₁ fb₂) * X +
-        (Drw P ps fb₁ fb₂) * Y := rfl
+        2 * Lch P * Y := rfl
     have e1 : (Drw P ps fb₁ fb₂) * X = 3 * X + ps.length * X + fb₁.length * X +
         fb₂.length * X + Lch P * X + Lch P * X := by unfold Drw; ring
-    have e2 : (Drw P ps fb₁ fb₂) * Y = 3 * Y + ps.length * Y + fb₁.length * Y +
-        fb₂.length * Y + Lch P * Y + Lch P * Y := by unfold Drw; ring
+    have e2 : 2 * Lch P * Y = Lch P * Y + Lch P * Y := by ring
     have htime : 3 * (n * U₁) + ps.length * (n * ((Eh P L + 1) * U₁)) + fb₁.length * X +
         fb₂.length * X + Lch P * Y + Lch P * Y ≤ tPar prim.C P L Kc (Drw P ps fb₁ fb₂) := by
       rw [htP]; omega
@@ -1017,6 +1016,228 @@ theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
   rcases oz with _ | z
   · exact tsp_pure' (trI_restart σ _ _) fun _ => trA_ne σ fun _ _ h => by cases h
   · exact tsp_tZ prim σ fac h (hoz z rfl) _
+
+end PhaseC
+
+/-! ### The collection loop and Step 3 -/
+
+namespace Step3
+
+/-- Bits of an accepted record `a` (`RecI`) and of a stored `(m, a)`, `m < M_cap`. -/
+noncomputable def BrecA (P : Params) (L Dr : ℕ) : ℕ :=
+  (L + 1) + 2 * (P.r0 * (L + 1) + 1) + (2 * P.r0 * (L + 1 + PhaseC.Kt P) + 1) + (Dr + 1)
+noncomputable def Brec (P : Params) (L M Dr : ℕ) : ℕ := lg M + 1 + BrecA P L Dr
+
+/-- Bits of the loop state `ok (zs, acc)`, `|zs| ≤ M_cap`, `|acc| ≤ R_tot`. -/
+noncomputable def Bst (C : ℕ) (P : Params) (L M R Dr : ℕ) : ℕ :=
+  3 + L + M * (C * L + 2) + R * Brec P L M Dr
+
+/-- Bits of a trial's outcome. -/
+noncomputable def Hto (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ := 1 + (C * L + 2) + BrecA P L Dr
+
+end Step3
+
+namespace PhaseC
+
+open _root_.IntegerFactorization.Comp Primitives Phase Step3 LapCost
+
+variable (prim : Primitives) {P : Params} (σ : Setup P) (fac : ℕ → Comp (List (ℕ × ℕ)))
+
+theorem bits_rec_le {L Dr : ℕ} (hNL : P.N < 2 ^ L) {a : Acc} (h : RecI σ Dr a) :
+    Sized.bits a ≤ BrecA P L Dr := by
+  obtain ⟨hw, hA, hB, hq, hts, hy, hpv⟩ := h
+  have hQ : P.Q0 < 2 ^ L := lt_of_le_of_lt (Q0_le_N P) hNL
+  have h1 := bits_nat_lt (lt_trans hw hNL)
+  have hA' := LapCost.bits_list_le (l := a.2.1.1.1) (b := L + 1) fun q hq' =>
+    bits_nat_lt (lt_of_le_of_lt (hq q (List.mem_append_left _ hq')) hQ)
+  have hB' := LapCost.bits_list_le (l := a.2.1.1.2) (b := L + 1) fun q hq' =>
+    bits_nat_lt (lt_of_le_of_lt (hq q (List.mem_append_right _ hq')) hQ)
+  have ht' := LapCost.bits_list_le (l := a.2.1.2) (b := L + 1 + Kt P) fun y hy' => by
+    have h1 := bits_nat_lt (lt_of_le_of_lt (hy y hy').1 hQ)
+    have h2 := bits_tree_le σ (hy y hy').2
+    show Sized.bits y.1 + Sized.bits y.2 ≤ _; omega
+  have hp' := bits_zmod2_list a.2.2
+  rw [hA] at hA'; rw [hB] at hB'; rw [hts] at ht'; rw [hpv] at hp'
+  have : Sized.bits a = Sized.bits a.1 + ((Sized.bits a.2.1.1.1 + Sized.bits a.2.1.1.2) +
+      Sized.bits a.2.1.2 + Sized.bits a.2.2) := rfl
+  rw [this]; unfold BrecA; nlinarith
+
+/-- The loop's invariant on every coin sequence after `n` passes. -/
+def LoopI (Ez M R Dr n : ℕ) (st : LSt) : Prop :=
+  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ n ∧ acc.length ≤ R ∧ (∀ z ∈ zs, z < 2 ^ Ez) ∧
+    ∀ x ∈ acc, x.1 < M ∧ RecI σ Dr x.2) ∧ SplitOK P.N st
+
+/-- The loop's almost-sure invariant: every stored tree is `TreeOK`. -/
+def LoopA (st : LSt) : Prop :=
+  ∀ zs acc, st = .ok (zs, acc) → ∀ x ∈ acc, ∀ y ∈ x.2.2.1.2, σ.X.TreeOK y.2
+
+theorem bits_loop_le {L M R Dr n : ℕ} (hNL : P.N < 2 ^ L) (hn : n ≤ M) {st : LSt}
+    (h : LoopI σ (prim.C * L + 1) M R Dr n st) :
+    Sized.bits st ≤ Bst prim.C P L M R Dr := by
+  rcases st with _ | g | ⟨zs, acc⟩
+  · show 1 ≤ _; unfold Bst; omega
+  · have hg := h.2 g rfl
+    have := bits_nat_lt (lt_trans hg.2.1 hNL)
+    show 1 + Sized.bits g ≤ _
+    unfold Bst; omega
+  · obtain ⟨hz, ha, hzs, hacc⟩ := h.1 zs acc rfl
+    have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * L + 2) fun z hz' => by
+      have := bits_nat_lt (hzs z hz'); omega
+    have h2 := LapCost.bits_list_le (l := acc) (b := Brec P L M Dr) fun x hx => by
+      have hm := bits_nat_lt (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg M).le)
+      have := bits_rec_le σ hNL (hacc x hx).2
+      show Sized.bits x.1 + Sized.bits x.2 ≤ _; unfold Brec; omega
+    have h3 : zs.length * (prim.C * L + 2) ≤ M * (prim.C * L + 2) :=
+      Nat.mul_le_mul_right _ (hz.trans hn)
+    have h4 : acc.length * Brec P L M Dr ≤ R * Brec P L M Dr := Nat.mul_le_mul_right _ ha
+    show 1 + (Sized.bits zs + Sized.bits acc) ≤ _
+    unfold Bst; omega
+
+/-- **One pass `m` of Step 3** (`collectPass`): a trial unless `R_tot` relations are accepted;
+the state (`≤ B_st` bits) is held while the trial runs. -/
+theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
+    {ps : List ℕ} {fb₁ fb₂ : List (ℕ × ℕ)}
+    (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂) {M R : ℕ} (n m : ℕ)
+    (hm : m < M) (hn : n < M) (st : LSt)
+    (hst : LoopI σ (prim.C * L + 1) M R (Drw P ps fb₁ fb₂) n st) :
+    ∃ sp : ℕ∞, (Sized.bits st : ℕ∞) + sp ≤ ((Bst prim.C P L M R (Drw P ps fb₁ fb₂) +
+        (11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
+          Hto prim.C P L (Drw P ps fb₁ fb₂)) : ℕ) : ℕ∞) + T ∧
+      (collectPass prim σ fac s ps fb₁ fb₂ R m st).TSP (LoopA σ st)
+        (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d) sp (LoopA σ)
+        (LoopI σ (prim.C * L + 1) M R (Drw P ps fb₁ fb₂) (n + 1)) := by
+  have hNL := h.NL
+  refine ⟨((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
+    Hto prim.C P L (Drw P ps fb₁ fb₂) : ℕ) : ℕ∞) + T, ?_, ?_⟩
+  · rw [← add_assoc, ← Nat.cast_add]
+    exact sT_le' (by have := bits_loop_le prim σ hNL hn.le hst; omega)
+  rcases st with _ | g | ⟨zs, acc⟩
+  · exact tsp_pure' ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
+  · exact tsp_pure' ⟨fun _ _ h => (by cases h), hst.2⟩ fun _ _ _ h => by cases h
+  obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc rfl
+  by_cases hR : R ≤ acc.length
+  · simp only [collectPass, hR, ↓reduceIte]
+    exact tsp_pure' ⟨fun zs' acc' h' => (by
+      cases h'; exact ⟨by omega, ha, hzs, hacc⟩), splitOK_ok _ _⟩ fun hp => hp
+  simp only [collectPass, hR, ↓reduceIte]
+  have hHto : ∀ t : TrOut, TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂) t →
+      Sized.bits t ≤ Hto prim.C P L (Drw P ps fb₁ fb₂) := by
+    intro t ht
+    rcases t with _ | g | z | ⟨z, a⟩
+    · show 1 ≤ _; unfold Hto; omega
+    · have := bits_nat_lt (lt_trans (ht.1 g rfl).2.1 hNL)
+      show 1 + Sized.bits g ≤ _; unfold Hto BrecA; omega
+    · have := bits_nat_lt (ht.2.1 z rfl)
+      show 1 + Sized.bits z ≤ _; unfold Hto; omega
+    · obtain ⟨hz', ha'⟩ := ht.2.2 z a rfl
+      have h1 := bits_nat_lt hz'
+      have h2 := bits_rec_le σ hNL ha'
+      show 1 + Sized.bits z + Sized.bits a ≤ _; unfold Hto; omega
+  refine TSP.bind_le (b := Hto prim.C P L (Drw P ps fb₁ fb₂)) (e₂ := 0) (s₂ := 0)
+    (tsp_trialC prim σ fac h _) (fun t => ?_) hHto (fun t ht => ?_) (by simp)
+    (sT_le' (by omega)) (by rw [add_zero]; exact sT_le (by omega))
+  · rcases t with _ | g | z | ⟨z, a⟩ <;> exact meas_pure _
+  rcases t with _ | g | z | ⟨z, a⟩
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_split (ht.1 g rfl)⟩
+      fun _ _ _ h => by cases h
+  · refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩ fun hp zs' acc' h' => ?_
+    · cases h'
+      refine ⟨by simp; omega, ha, fun z' hz' => ?_, hacc⟩
+      rcases List.mem_append.1 hz' with hz' | hz'
+      · exact hzs z' hz'
+      · rw [List.mem_singleton.1 hz']; exact ht.2.1 z rfl
+    · cases h'; exact hp.1 zs acc rfl
+  · obtain ⟨hz', ha'⟩ := ht.2.2 z a rfl
+    refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩ fun hp zs' acc' h' => ?_
+    · cases h'
+      refine ⟨by simp; omega, by simp; omega, fun z' hz'' => ?_, fun x hx => ?_⟩
+      · rcases List.mem_append.1 hz'' with hz'' | hz''
+        · exact hzs z' hz''
+        · rw [List.mem_singleton.1 hz'']; exact hz'
+      · rcases List.mem_append.1 hx with hx | hx
+        · exact hacc x hx
+        · rw [List.mem_singleton.1 hx]; exact ⟨hm, ha'⟩
+    · cases h'
+      intro x hx
+      rcases List.mem_append.1 hx with hx | hx
+      · exact hp.1 zs acc rfl x hx
+      · rw [List.mem_singleton.1 hx]; exact hp.2 z a rfl
+
+/-- What Step 3 returns on every coin sequence (with `Ez = C L + 1`): on `ok (zs, acc)`,
+`|zs| ≤ M_cap`, `|acc| = R_tot`, `z_m < 2^{Ez}`, every record indexed below `M_cap` and
+satisfying `RecI`; every split a proper divisor. -/
+def S3I (Ez M R Dr : ℕ) (st : LSt) : Prop :=
+  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ M ∧ acc.length = R ∧ (∀ z ∈ zs, z < 2 ^ Ez) ∧
+    ∀ x ∈ acc, x.1 < M ∧ RecI σ Dr x.2) ∧ SplitOK P.N st
+
+/-- **Step 3** (`step3C`, PDF pp. 45–46): `⌊½√N⌋`, then `M_cap` passes. -/
+theorem tsp_step3C {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} (D : SetupData P)
+    (h : TrialHyp prim D.1 fac S₁ S₂ T L Kc Sd e_d (P.sqrtHalf : ℤ) D.2.2.1 D.2.2.2.1
+      D.2.2.2.2) :
+    (step3C prim fac D).TSP True
+      ((((L + 3) * (3 * (prim.C * (2 * L + 2) ^ 2)) : ℕ) : ℝ≥0∞) +
+        ((D.2.1.2 : ℕ) : ℝ≥0∞) * eTr prim.C P L Kc (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) S₁ e_d)
+      (((9 * W prim.C (2 * L + 2) + (L + 1) +
+        (Bst prim.C P L D.2.1.2 D.2.1.1 (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) +
+        (11 * Htr prim.C P L (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) +
+          Smx prim.C P L Kc (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) Sd +
+          Hto prim.C P L (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2))) : ℕ) : ℕ∞) + T)
+      (LoopA D.1) (S3I D.1 (prim.C * L + 1) D.2.1.2 D.2.1.1 (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2))
+    := by
+  set Dr := Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2
+  set M := D.2.1.2
+  set R := D.2.1.1
+  set X := 11 * Htr prim.C P L Dr + Smx prim.C P L Kc Dr Sd + Hto prim.C P L Dr
+  have hNL := h.NL
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  have hXN : D.1.X.C.N = P.N := by show D.1.C.P.N = P.N; rw [D.1.hP]
+  have hXP : D.1.X.C.P.sqrtHalf = P.sqrtHalf := by show D.1.C.P.sqrtHalf = _; rw [D.1.hP]
+  have hsq := bnd_and_out (prim.bnd_sqrtHalfC D.1.X (L := L) (E := 2 * L + 2)
+    (by rw [hXN]; have := h.N2; omega) (by rw [hXN]; exact hNL) le_rfl)
+    (D.1.X.out_sqrtHalfC prim)
+  unfold step3C
+  refine TSP.bind_le (b := L + 1) (s₂ := (((Bst prim.C P L M R Dr + X : ℕ) : ℕ∞) + T))
+    (tsp_of_bnd hsq (D.1.X.ok_sqrtHalfC prim).1 _) (fun s => ?_) (fun s hs => ?_)
+    (fun s hs => ?_) le_rfl (sT_le (by omega))
+    (by rw [← add_assoc, ← Nat.cast_add]; exact sT_le' (by omega))
+  · refine (Comp.ok_bind (Comp.ok_iterate (ok_collectPass prim D.1 fac h.facB.ok _ _ _ _ _) _ _)
+      fun st => ?_).1
+    rcases st with _ | g | ⟨zs, acc⟩
+    · exact Comp.ok_pure _
+    · exact Comp.ok_pure _
+    · dsimp only; split <;> exact Comp.ok_pure _
+  · have hs' : s = (P.sqrtHalf : ℤ) := hs.1.trans (congrArg (fun n : ℕ => (n : ℤ)) hXP)
+    rw [hs']
+    have hsN : P.sqrtHalf ≤ P.N := le_trans (Nat.div_le_self _ _) (Nat.sqrt_le_self _)
+    exact bits_int_le (by simpa using lt_of_le_of_lt hsN hNL) |>.trans (by omega)
+  have hs' : s = (P.sqrtHalf : ℤ) := hs.1.trans (congrArg (fun n : ℕ => (n : ℤ)) hXP)
+  subst hs'
+  have hit := tsp_iterate (fun m st => (ok_collectPass prim D.1 fac h.facB.ok _ _ _ _ R m st).1)
+    (fun m => m < M) (fun _ st => LoopA D.1 st) (LoopI D.1 (prim.C * L + 1) M R Dr)
+    (eTr prim.C P L Kc Dr S₁ e_d) (((Bst prim.C P L M R Dr + X : ℕ) : ℕ∞) + T) M
+    (fun n m st hm hn hst => tsp_collectPass prim D.1 fac h n m hm hn st hst)
+    (List.range M) 0 (.ok ([], [])) (fun m hm => List.mem_range.1 hm) (by simp)
+    ⟨fun zs acc h' => by cases h'; simp, splitOK_ok _ _⟩
+  rw [List.length_range, zero_add] at hit
+  refine TSP.bind_le (b := Bst prim.C P L M R Dr) (e₂ := 0) (s₂ := 0)
+    (hit.mono (fun _ => fun zs acc h' => by cases h'; simp) le_rfl le_rfl (fun _ _ h => h)
+      fun _ h => h) (fun st => ?_) (fun st hst => bits_loop_le prim D.1 hNL le_rfl hst)
+    (fun st hst => ?_) (by simp) le_rfl (by rw [add_zero]; exact sT_le (by omega))
+  · rcases st with _ | g | ⟨zs, acc⟩
+    · exact meas_pure _
+    · exact meas_pure _
+    · dsimp only; split <;> exact meas_pure _
+  rcases st with _ | g | ⟨zs, acc⟩
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), hst.2⟩ fun _ _ _ h => by cases h
+  obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc rfl
+  dsimp only
+  split
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
+  · next hlt =>
+    exact tsp_pure ⟨fun zs' acc' h' => (by cases h'; exact ⟨hz, by omega, hzs, hacc⟩),
+      splitOK_ok _ _⟩ fun hp => hp.2
 
 end PhaseC
 
