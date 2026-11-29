@@ -144,6 +144,14 @@ import IntegerFactorization.Sec6.WaldC
 import IntegerFactorization.Sec6.BudgetC
 import IntegerFactorization.Sec6.CostFrameC
 import IntegerFactorization.Sec6.SpaceFinC
+import IntegerFactorization.Sec6.DescentCostFrame
+import IntegerFactorization.Sec6.DescentCostOps
+import IntegerFactorization.Sec6.DescentCostNumDef
+import IntegerFactorization.Sec6.DescentCostNum
+import IntegerFactorization.Sec6.DescentCostTrial
+import IntegerFactorization.Sec6.DescentCostTree
+import IntegerFactorization.Sec6.DescentCostRoot
+import IntegerFactorization.Sec6.DescentCostBound
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec4.NonVacuity
