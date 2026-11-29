@@ -1,0 +1,339 @@
+import IntegerFactorization.Sec6.SpaceFinC
+import IntegerFactorization.Sec6.CostFrameC
+import IntegerFactorization.Sec6.LapSamplerCost
+import Mathlib.Algebra.Order.Floor.Extended
+
+/-!
+# `Factor`'s own steps and the worklist count (PDF pp. 47–48)
+
+Step 4 of the proof of Theorem 1.1 (PDF p. 48): "In `Factor(N)`, splitting a composite worklist
+item `N₁ = N₂^{k₂}` into `k₂` copies of `d*` and `k₂` copies of `N₂/d*` decreases the nonnegative
+potential `∑_{x∈W}(Ω(x) − 1) ≤ Ω(N) − 1 < log₂ N` by `2k₂ − 1 ≥ 1`. Hence `SingleSplit` is called
+at most `Ω(N) − 1 < log₂ N` times, and at most `2Ω(N) − 1 < 2 log₂ N` worklist items are ever
+popped. For every worklist item `N₂ ≤ N`, … `B(N₂) ≤ 2B(N)`. Across all `< 2 log₂ N` worklist
+items, preprocessing, perfect-power tests, AKS certifications, and trial divisions up to
+`B(N₂) ≤ 2B(N)` cost at most `L_N(1/3, 19)`, and calls to `SingleSplit(N₂)` with `N₂ ≤ N₀` cost
+at most `C_time`."
+
+Step 2 (PDF p. 47): "In `Factor(N)` for `N > N₀`, the worklist `W` and multiset `O` occupy
+`O((log₂ N)²)` bits, and each call to `SingleSplit(N₂)` overwrites the same tape segment, using at
+most `C_sp` bits if `N₂ ≤ N₀` …".
+
+* `factorC_expTime_le`:
+  `E[T(Factor(N))] ≤ L_N(1/3, 19) + 2 log₂ N · (C₀ + max E[T(SingleSplit(N₂))])`;
+* `factorC_worstSpace_le`: `S(Factor(N)) ≤ L_N(1/3, 1) + (C₀ + max S(SingleSplit(N₂)))`,
+the maxima over the `N₀ < N₂ ≤ N` on which `Factor` calls `SingleSplit` (`SSIn`).
+
+The worklist is the recursion `procC` (Sec6/FactorC.lean): the count `2Ω(N₁) − 1` of popped items
+is proved by strong induction (`procC_expTime_le`), and the space by the potential
+`Ω(N₁) · D` of the held lists (`procC_space_le`). The deterministic steps are bounded with
+`Comp.DetB` (Sec6/LapSamplerCost.lean) on operands below `2^E`, `E = lg N + 1`.
+-/
+
+namespace IntegerFactorization
+
+open MeasureTheory Real Filter LapCost
+open scoped ENNReal _root_.IntegerFactorization.Comp
+
+/-! ### The overwrite loop over listed elements -/
+
+namespace Comp
+
+/-- **The overwrite loop, deterministic passes over elements satisfying `P`** (indexed invariant
+`I k` after `k` passes): `DetB.iterate` with the passes' bounds needed only on the listed
+elements; the final state satisfies the invariant. -/
+theorem DetB.iterate_mem {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ)
+    (P : γ → Prop) (I : ℕ → σ → Prop) (K t S : ℕ)
+    (h : ∀ k x s, P x → k < K → I k s → I (k + 1) (g x s) ∧
+      ∃ sp, DetB (step x s) (g x s) t sp ∧ Sized.bits s + sp ≤ S) :
+    ∀ (xs : List γ) (k : ℕ) (s : σ), (∀ x ∈ xs, P x) → k + xs.length ≤ K → I k s →
+      I (k + xs.length) (xs.foldl (fun s x => g x s) s) ∧
+      DetB (Comp.iterate step xs s) (xs.foldl (fun s x => g x s) s) (xs.length * t) S
+  | [], k, s, _, _, hs => ⟨by simpa using hs, (detB_pure s).mono (by simp) (Nat.zero_le _)⟩
+  | x :: xs, k, s, hP, hk, hs => by
+    simp only [List.length_cons] at hk
+    obtain ⟨hI, sp, hd, hS⟩ := h k x s (hP x (List.mem_cons_self ..)) (by omega) hs
+    obtain ⟨hI', ih⟩ := DetB.iterate_mem g P I K t S h xs (k + 1) (g x s)
+      (fun y hy => hP y (List.mem_cons_of_mem _ hy)) (by omega) hI
+    refine ⟨by rw [List.foldl_cons, List.length_cons, ← add_assoc, add_right_comm]; exact hI',
+      fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
+    · rw [out_iterate_cons, hd.out, Option.bind_some, ih.out, List.foldl_cons]
+    · rw [time_iterate_cons]
+      obtain ⟨q, hq, hqt, -⟩ := hd.eq_some (evens ω)
+      rw [hq]
+      simp only [Option.elim_some, List.length_cons]
+      have := ih.time (odds ω)
+      calc q.time + (Comp.iterate step xs (g x s)).time (odds ω)
+          ≤ (t : ℕ∞) + ((xs.length * t : ℕ) : ℕ∞) := add_le_add hqt this
+        _ = (((xs.length + 1) * t : ℕ) : ℕ∞) := by push_cast; ring
+    · rw [space_iterate_cons]
+      obtain ⟨q, hq, -, hqs⟩ := hd.eq_some (evens ω)
+      rw [hq]
+      simp only [Option.elim_some]
+      refine max_le ?_ (ih.space (odds ω))
+      calc (Sized.bits s : ℕ∞) + q.space ≤ (Sized.bits s : ℕ∞) + (sp : ℕ∞) :=
+            add_le_add le_rfl hqs
+        _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
+        _ ≤ (S : ℕ∞) := by exact_mod_cast hS
+
+end Comp
+
+/-! ### Sizes below `2^E` -/
+
+theorem bits_nat_lt {a E : ℕ} (h : a < 2 ^ E) : Sized.bits a ≤ E + 1 := bits_nat_le h
+
+theorem bits_natInt_le {a E : ℕ} (h : a < 2 ^ E) : Sized.bits (a : ℤ) ≤ E + 1 :=
+  bits_int_le (natAbs_natCast_lt h)
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open _root_.IntegerFactorization.Comp
+
+/-! ### Trial division -/
+
+/-- `divC n t` for `t, n < 2^E`: one §2.1 `divmod` (or nothing for `t = 0`). -/
+theorem detB_divC_nat {n t E : ℕ} (hE : 1 ≤ E) (ht : t < 2 ^ E) (hn : n < 2 ^ E) :
+    DetB (prim.divC n t) ((n : ℤ) / t, (n : ℤ) % t) (prim.C * E ^ 2) (prim.C * E) := by
+  unfold divC
+  split
+  · rename_i h
+    have h0 : t = 0 := by exact_mod_cast h
+    subst h0
+    simpa using (detB_pure ((0 : ℤ), (n : ℤ))).mono (Nat.zero_le (prim.C * E ^ 2))
+      (Nat.zero_le (prim.C * E))
+  · exact prim.detB_divmod _ hE (natAbs_natCast_lt hn) (natAbs_natCast_lt ht)
+
+theorem bits_divmod_nat {n t E : ℕ} (hn : n < 2 ^ E) :
+    Sized.bits (((n : ℤ) / t, (n : ℤ) % t) : ℤ × ℤ) ≤ 2 * (E + 1) := by
+  show Sized.bits ((n : ℤ) / t) + Sized.bits ((n : ℤ) % t) ≤ 2 * (E + 1)
+  rw [← Int.natCast_div, ← Int.natCast_mod]
+  have h1 := bits_natInt_le (lt_of_le_of_lt (Nat.div_le_self n t) hn)
+  have h2 := bits_natInt_le (lt_of_le_of_lt (Nat.mod_le n t) hn)
+  omega
+
+/-- `t ∣ n` by `dvdC` for `t ≤ n < 2^E`. -/
+theorem detB_dvdC_nat {n t E : ℕ} (hE : 1 ≤ E) (ht : t ≤ n) (hn : n < 2 ^ E) :
+    DetB (prim.dvdC t n) (decide ((t : ℤ) ∣ n)) (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1)) := by
+  have h : DetB (prim.dvdC t n) (decide (((n : ℤ) / t, (n : ℤ) % t).2 = 0)) (prim.C * E ^ 2)
+      (prim.C * E + 2 * (E + 1)) := by
+    unfold dvdC
+    refine DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.detB_divC_nat hE (lt_of_le_of_lt ht hn) hn)
+      (detB_pure _)
+      (by omega) ?_
+    have := bits_divmod_nat (t := t) hn
+    omega
+  exact h.of_out (prim.out_dvdC t n)
+
+/-- One trial-division pass for `t ≤ n < 2^E`. -/
+theorem detB_tdPass {n t E : ℕ} (hE : 1 ≤ E) (ht : t ≤ n) (hn : n < 2 ^ E) (s : Option ℕ) :
+    DetB (prim.tdPass n t s) (tdVal n t s) (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1) + 1) := by
+  cases s with
+  | some d => exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  | none =>
+    have h : DetB (prim.tdPass n t none) (if decide ((t : ℤ) ∣ n) then some t else none)
+        (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1) + 1) := by
+      show DetB (prim.dvdC t n >>=ᶜ fun b => Comp.pure (if b then some t else none)) _ _ _
+      refine DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.detB_dvdC_nat hE ht hn) (detB_pure _)
+        (by omega) ?_
+      show max _ (1 + 0) ≤ _
+      omega
+    exact h.of_out (prim.out_tdPass n t none)
+
+/-- **Trial division** of `n < 2^E` by candidates `≤ n`: one `divmod` per candidate. -/
+theorem detB_trialDivC {n E : ℕ} (hE : 1 ≤ E) (hn : n < 2 ^ E) {ts : List ℕ}
+    (hts : ∀ t ∈ ts, t ≤ n) :
+    DetB (prim.trialDivC n ts) (ts.find? fun t => decide (t ∣ n)) (ts.length * (prim.C * E ^ 2))
+      (prim.C * E + 3 * (E + 1) + 2) := by
+  have h := DetB.iterate_mem (step := prim.tdPass n) (fun t s => tdVal n t s) (· ≤ n)
+    (fun _ s => ∀ d, s = some d → d ≤ n) ts.length (prim.C * E ^ 2)
+    (prim.C * E + 3 * (E + 1) + 2) (fun k t s ht _ hs => by
+      refine ⟨?_, _, prim.detB_tdPass hE ht hn s, ?_⟩
+      · intro d hd
+        cases s with
+        | some d' => exact hs d hd
+        | none =>
+          simp only [tdVal] at hd
+          split_ifs at hd with h
+          cases hd; exact ht
+      · cases s with
+        | none => show 1 + 0 + _ ≤ _; omega
+        | some d =>
+          have := bits_nat_lt (lt_of_le_of_lt (hs d rfl) hn)
+          show 1 + Sized.bits d + _ ≤ _
+          omega) ts 0 none hts (by omega) (by simp)
+  exact h.2.of_out (prim.out_trialDivC n ts)
+
+/-! ### Stripping `2^{v₂(N)}` -/
+
+theorem halveStep_inv {N : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 * 2 ^ s.2.1 = N ∧ 1 ≤ s.1) :
+    (halveStep s).1 * 2 ^ (halveStep s).2.1 = N ∧ 1 ≤ (halveStep s).1 := by
+  obtain ⟨m, v, _ | _⟩ := s
+  · simp only [halveStep]
+    split_ifs with h
+    · refine ⟨?_, by simp only at hs ⊢; omega⟩
+      simp only at hs ⊢
+      rw [← hs.1, pow_succ]
+      have : m = 2 * (m / 2) := by omega
+      conv_rhs => rw [this]
+      ring
+    · exact hs
+  · exact hs
+
+theorem bits_state_le {m v E : ℕ} (hm : m < 2 ^ E) (hv : v < 2 ^ E) (b : Bool) :
+    Sized.bits ((m, v, b) : ℕ × ℕ × Bool) ≤ 2 * (E + 1) + 1 := by
+  have h1 := bits_nat_lt hm
+  have h2 := bits_nat_lt hv
+  show Sized.bits m + (Sized.bits v + 1) ≤ _
+  omega
+
+theorem lt_of_mul_two_pow {m v N : ℕ} (h : m * 2 ^ v = N) (hm : 1 ≤ m) : m ≤ N ∧ v < N := by
+  have h2 : 2 ^ v ≤ N := by rw [← h]; exact Nat.le_mul_of_pos_left _ hm
+  exact ⟨by rw [← h]; exact Nat.le_mul_of_pos_right _ (by positivity),
+    lt_of_lt_of_le Nat.lt_two_pow_self h2⟩
+
+/-- **Strip off `2^{v₂(N)}`** (Definition 6.1 (2), PDF p. 44): at most `lg N ≤ E` halvings, one
+`divmod` each. -/
+theorem detB_strip2C {N E : ℕ} (hE : 2 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E) :
+    ∃ v, DetB (prim.strip2C N) v (E * (prim.C * E ^ 2)) (prim.C * E + 5 * (E + 1) + 1) := by
+  have h2E : 2 < 2 ^ E := lt_of_lt_of_le (by norm_num) (Nat.pow_le_pow_right (by norm_num) hE)
+  set S := prim.C * E + 5 * (E + 1) + 1
+  have hit := DetB.iterate_mem (step := prim.halvePass) (fun _ s => halveStep s) (fun _ => True)
+    (fun _ s => s.1 * 2 ^ s.2.1 = N ∧ 1 ≤ s.1) (lg N) (prim.C * E ^ 2) S
+    (fun k u s _ _ hs => by
+      refine ⟨halveStep_inv s hs, ?_⟩
+      obtain ⟨m, v, b⟩ := s
+      obtain ⟨hmN, hvN⟩ := lt_of_mul_two_pow hs.1 hs.2
+      have hb := bits_state_le (lt_of_le_of_lt hmN hNE) (lt_trans hvN hNE) b
+      cases b with
+      | true =>
+        exact ⟨0, (detB_pure _).mono (Nat.zero_le _) le_rfl, by dsimp only at hb ⊢; omega⟩
+      | false =>
+        refine ⟨prim.C * E + 2 * (E + 1), ?_, by dsimp only at hb ⊢; omega⟩
+        have h : DetB (prim.halvePass u (m, v, false))
+            ((fun qr : ℤ × ℤ => if qr.2 = 0 then (qr.1.toNat, v + 1, false) else (m, v, true))
+              ((m : ℤ) / (2 : ℕ), (m : ℤ) % (2 : ℕ))) (prim.C * E ^ 2)
+            (prim.C * E + 2 * (E + 1)) := by
+          show DetB (prim.divC m 2 >>=ᶜ fun qr =>
+            Comp.pure (if qr.2 = 0 then (qr.1.toNat, v + 1, false) else (m, v, true))) _ _ _
+          refine DetB.bind_le (t₂ := 0) (s₂ := 0)
+            (prim.detB_divC_nat (n := m) (t := 2) (by omega) h2E (lt_of_le_of_lt hmN hNE))
+            (detB_pure _) (by omega) ?_
+          have := bits_divmod_nat (t := 2) (lt_of_le_of_lt hmN hNE)
+          dsimp only at this ⊢
+          omega
+        exact h.of_out (prim.out_halvePass u _))
+    (List.range (lg N)) 0 (N, 0, false) (by simp) (by simp) ⟨by simp, hN⟩
+  obtain ⟨hI, hd⟩ := hit
+  set f := (List.range (lg N)).foldl (fun s x => halveStep s) (N, 0, false)
+  obtain ⟨hmN, hvN⟩ := lt_of_mul_two_pow hI.1 hI.2
+  have hb : Sized.bits f ≤ 2 * (E + 1) + 1 :=
+    bits_state_le (lt_of_le_of_lt hmN hNE) (lt_trans hvN hNE) f.2.2
+  have hlg : lg N ≤ E := lg_le_of_lt hNE (by omega)
+  refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) hd (detB_pure (f.1, f.2.1)) ?_ ?_⟩
+  · rw [List.length_range, add_zero]; exact Nat.mul_le_mul_right _ hlg
+  · simp only [add_zero, max_le_iff, le_refl, true_and, S]; omega
+
+/-! ### Perfect-power extraction -/
+
+theorem pow_facts {m k n : ℕ} (h : m ^ k = n) (hm : 2 ≤ m) (hk : 1 ≤ k) : m ≤ n ∧ k < n := by
+  subst h
+  refine ⟨?_, ?_⟩
+  · calc m = m ^ 1 := (pow_one m).symm
+      _ ≤ m ^ k := Nat.pow_le_pow_right (by omega) hk
+  · calc k < 2 ^ k := Nat.lt_two_pow_self
+      _ ≤ m ^ k := Nat.pow_le_pow_left hm k
+
+/-- The invariant of the extraction: `n^k = N₁`, `n ≥ 2`, `k ≥ 1`. -/
+theorem ppStep_inv {N1 : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 ^ s.2.1 = N1 ∧ 2 ≤ s.1 ∧ 1 ≤ s.2.1) :
+    (prim.ppStep s).1 ^ (prim.ppStep s).2.1 = N1 ∧ 2 ≤ (prim.ppStep s).1 ∧
+      1 ≤ (prim.ppStep s).2.1 := by
+  obtain ⟨n, k, b⟩ := s
+  obtain ⟨hs1, hn, hk⟩ := hs
+  dsimp only at hs1 hn hk
+  cases b with
+  | true => simp only [ppStep, if_true]; exact ⟨hs1, hn, hk⟩
+  | false =>
+    simp only [ppStep, Bool.false_eq_true, if_false, dif_pos hn]
+    have hspec := (prim.perfectPower n hn).spec
+    rcases hv : (prim.perfectPower n hn).val with _ | ⟨m, k'⟩
+    · exact ⟨hs1, hn, hk⟩
+    · obtain ⟨hk', hmk⟩ := hspec.2 m k' hv
+      have hm2 : 2 ≤ m := by
+        by_contra hm
+        interval_cases m
+        · rw [zero_pow (by omega)] at hmk; omega
+        · rw [one_pow] at hmk; omega
+      refine ⟨?_, hm2, Nat.mul_pos (by omega) (by omega)⟩
+      show m ^ (k * k') = N1
+      rw [mul_comm, pow_mul, hmk, hs1]
+
+/-- **Perfect-power extraction** of `2 ≤ N₁ < 2^E` (Definition 6.1 (2), PDF p. 45): at most
+`lg N₁ ≤ E` §2.1 perfect-power checks. -/
+theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ E) :
+    ∃ v, DetB (prim.ppExtC N1) v (E * (prim.C * E ^ 4)) (prim.C * E + 5 * (E + 1) + 2) := by
+  set S := prim.C * E + 5 * (E + 1) + 2
+  have hit := DetB.iterate_mem (step := prim.ppPass) (fun _ s => prim.ppStep s) (fun _ => True)
+    (fun _ s => s.1 ^ s.2.1 = N1 ∧ 2 ≤ s.1 ∧ 1 ≤ s.2.1) (lg N1) (prim.C * E ^ 4) S
+    (fun k u s _ _ hs => by
+      refine ⟨prim.ppStep_inv s hs, ?_⟩
+      obtain ⟨n, kk, b⟩ := s
+      obtain ⟨hnN, hkN⟩ := pow_facts hs.1 hs.2.1 hs.2.2
+      have hnE : n < 2 ^ E := lt_of_le_of_lt hnN hNE
+      have hb := bits_state_le hnE (lt_trans hkN hNE) b
+      dsimp only at hb hs
+      cases b with
+      | true =>
+        exact ⟨0, (detB_pure _).mono (Nat.zero_le _) le_rfl, by omega⟩
+      | false =>
+        refine ⟨prim.C * E + 2 * (E + 1) + 1, ?_, by omega⟩
+        have hn := hs.2.1
+        have hlg : lg n ≤ E := lg_le_of_lt hnE hE
+        have hpp := (prim.perfectPower n hn).cost.detB
+        have hval : Sized.bits (prim.perfectPower n hn).val ≤ 2 * (E + 1) + 1 := by
+          rcases hv : (prim.perfectPower n hn).val with _ | ⟨m, k'⟩
+          · show 1 + 0 ≤ _; omega
+          · obtain ⟨hk', hmk⟩ := (prim.perfectPower n hn).spec.2 m k' hv
+            have hm2 : 2 ≤ m := by
+              by_contra hm
+              interval_cases m
+              · rw [zero_pow (by omega)] at hmk; omega
+              · rw [one_pow] at hmk; omega
+            obtain ⟨hmn, hkn⟩ := pow_facts hmk hm2 (by omega)
+            have h1 := bits_nat_lt (lt_of_le_of_lt hmn hnE)
+            have h2 := bits_nat_lt (lt_trans hkn hnE)
+            show 1 + (Sized.bits m + Sized.bits k') ≤ _
+            omega
+        have h : DetB (prim.ppPass u (n, kk, false))
+            ((fun v : Option (ℕ × ℕ) => match v with
+              | none => (n, kk, true)
+              | some (m, k) => (m, kk * k, false)) (prim.perfectPower n hn).val)
+            (prim.C * E ^ 4) (prim.C * E + 2 * (E + 1) + 1) := by
+          show DetB (if (false : Bool) = true then Comp.pure (n, kk, false) else
+            if h : 2 ≤ n then (prim.perfectPower n h).run >>=ᶜ fun v => Comp.pure (match v with
+              | none => (n, kk, true)
+              | some (m, k) => (m, kk * k, false))
+            else Comp.pure (n, kk, true)) _ _ _
+          rw [if_neg (by simp), dif_pos hn]
+          refine DetB.bind_le (t₂ := 0) (s₂ := 0) hpp (detB_pure _) ?_ ?_
+          · have : prim.C * lg n ^ 4 ≤ prim.C * E ^ 4 :=
+              Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg 4)
+            omega
+          · have : prim.C * lg n ≤ prim.C * E := Nat.mul_le_mul_left _ hlg
+            omega
+        exact h.of_out (prim.out_ppPass u _))
+    (List.range (lg N1)) 0 (N1, 1, false) (by simp) (by simp) ⟨by simp, h2, le_rfl⟩
+  obtain ⟨hI, hd⟩ := hit
+  set f := (List.range (lg N1)).foldl (fun s x => prim.ppStep s) (N1, 1, false)
+  obtain ⟨hnN, hkN⟩ := pow_facts hI.1 hI.2.1 hI.2.2
+  have hb : Sized.bits f ≤ 2 * (E + 1) + 1 :=
+    bits_state_le (lt_of_le_of_lt hnN hNE) (lt_trans hkN hNE) f.2.2
+  have hlg : lg N1 ≤ E := lg_le_of_lt hNE hE
+  refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) hd (detB_pure (f.1, f.2.1)) ?_ ?_⟩
+  · rw [List.length_range, add_zero]; exact Nat.mul_le_mul_right _ hlg
+  · simp only [add_zero, max_le_iff, le_refl, true_and, S]; omega
+
+end Primitives
+
+end IntegerFactorization
