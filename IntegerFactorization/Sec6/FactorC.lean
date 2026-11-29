@@ -24,8 +24,10 @@ it only makes the recursion well founded.
 Comparisons, equality tests, the reading of a flag and list bookkeeping (sorting, grouping,
 copying, `min`) are free, as everywhere in the cost model (`docs/plans/costs.md` §A). The free
 guards `x.1 ≤ N₁` and `1 < d* < N₂` make the recursion well founded; the second, with the test
-`d* ∣ N₂` by the §2.1 `divmod` (`dvdC`, whose quotient is `N₂ / d*`), is the paper's own
-verification ("verify deterministically that `1 < d* < N₂` and `d* ∣ N₂`"); both always pass
+`d* ∣ N₂` by the §2.1 `divmod` (`dvdC`, whose quotient is `N₂ / d*`), is the paper's
+verification ("verify deterministically that `1 < d* < N₂` and `d* ∣ N₂`"). The paper states it
+only for the `d*` returned by `SingleSplit`; here it is also run (one extra `divmod`) on the `d*`
+of the trial-division and minimum-divisor branches, where it cannot fail. Both always pass
 (`allOut_procC`).
 
 Step 1 (PDF p. 46): `step_6_1` — on every coin sequence `Factor(N)` halts, and it returns exactly

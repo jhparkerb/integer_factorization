@@ -47,3 +47,17 @@ choice, the coin split, space as `Comp` units) are stated in the module docstrin
   longer has a machine or tapes. `Theorem_1_1` is about the named algorithm `Factor`; its output
   is the returned value, the list `sortedFactorization N` of pairs `(pᵢ, eᵢ)` with
   `p₁ < ⋯ < p_k` (PDF p. 2; the paper fixes no output format).
+- **(e) `M_cf ≈ 16 e^{3.1 Λ̂_{1/3}}` instead of the paper's factor `8`.** The paper (PDF p. 45) sets
+  `M_cap = ⌈8 R_tot e^{3.1 Λ̂_{1/3}}⌉`. The code computes `M_cf` to a window around
+  `16 e^{3.1 Λ̂_{1/3}}` (`Params/Exists.lean`, `Spec.Mcf_win` in `Params/Defs.lean`) and sets
+  `M_cap = R_tot · M_cf` (`Sec6/Phase.lean`), so `M_cap ≥ ⌈8 R_tot e^{3.1 Λ̂_{1/3}}⌉` (`Mcap_ge`).
+  Owner-approved change 2026-11-27; a larger cap only helps the paper's argument.
+- **(f) `ln̂` rounds down.** Definition 2.7(1) (PDF p. 11) approximates to `2^{−P−2}` and rounds to
+  the nearest multiple; the code takes the floor (`dyRound`, `Params/Exists.lean`). The result
+  stays within the stated tolerance, which is all the proofs use.
+- **(g) Free existence test before Lemma 5.2.** `PhaseC.sqrtSideC` looks up the form field of
+  `c̃⁽ι⁾` (`Finisher.formOf`, `Sec6/Finisher.lean`), in effect a free test that `f̃` gives a form
+  field. The sampler's outputs always pass it, so it never changes the run.
+- **(h) Extra divisibility check on every `d*`.** See the `procC` docstring (`Sec6/FactorC.lean`):
+  the paper verifies only `SingleSplit`'s `d*`; the code also verifies (one `divmod`) the `d*` of
+  the trial-division and minimum-divisor branches.

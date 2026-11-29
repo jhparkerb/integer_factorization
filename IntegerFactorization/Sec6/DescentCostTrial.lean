@@ -1069,7 +1069,7 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   exact ⟨⟨t1, t2, t3, t4⟩, hg1, hx ▸ rfl, rfl, rfl, hr1', hr2', hr3', hfr, hfa⟩
 
 /-- **One trial of the root step** (Definition 4.5(1), PDF p. 38): the capped draw (`T_box`
-units), `9d + 14` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
+units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
 theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)

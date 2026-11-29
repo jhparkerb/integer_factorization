@@ -144,8 +144,10 @@ the formalization and is not part of this statement.)
 
 Citation: H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
 (1974), no. 2, 135–152 (publication data verified, doi:10.1007/BF01405166). The quadratic
-subfield statement is Lemma 8 there (verified via a secondary source, which gives the explicit
-form `1 − 1/(8 n_k! g_k) ≤ β`). -/
+subfield statement is Lemma 8 there (p. 145, checked against the original): for `k` of degree
+`n > 1`, a real zero `β` of `ζ_k` with `1 − [c₁(n) ln |D_k|]⁻¹ ≤ β < 1`, where `c₁(n) = 4` if
+`k/ℚ` is normal and `4 n!` otherwise, is a zero of `ζ_F` for a quadratic `F ⊆ k`. So `c_St = 4`
+works; this statement leaves it existential and adds the box hypothesis, so it is weaker. -/
 def StarkLemma : Prop :=
   ∃ cSt > (0 : ℝ), ∀ (E : Type) [Field E] [NumberField E], 1 < Module.finrank ℚ E →
     -- a zero of `ζ_E` in the box very close to `1` comes from a quadratic subfield.
@@ -340,7 +342,7 @@ structure ClassicalInputs : Prop where
   /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, unverified). -/
   zetaCont : DedekindZetaContinuation
   /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), 135–152,
-  Lemmas 3, 8). -/
+  Lemma 8). -/
   stark : StarkLemma
   /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464,
   Thm 1.3, number unverified). -/
