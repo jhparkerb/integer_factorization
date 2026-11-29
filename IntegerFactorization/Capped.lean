@@ -153,55 +153,119 @@ theorem outProb_eq_sampleProb (c : Comp (Option α)) (a : α) :
 
 /-! ### The capped loop -/
 
-/-- Run `prop` up to `T` times (see the module docstring). -/
-noncomputable def capLoop [Sized α] : ℕ → Comp (Option (Option α)) → Comp (Option α)
-  | 0, _ => pure none
-  | T + 1, prop => prop >>=ᶜ fun r => match r with
-    | none => pure none
-    | some none => capLoop T prop
-    | some (some a) => pure (some a)
+theorem halts_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Halts)
+    (hf : ∀ x, (f x).Halts) : (c >>=ᶜ f).Halts := by
+  intro ω
+  rw [bind_eq]
+  obtain ⟨⟨x, k⟩, hx⟩ := Option.isSome_iff_exists.1 (hc (evens ω))
+  rw [hx]
+  simp only [bindRest, Option.bind_some, Option.isSome_map]
+  exact hf x (odds ω)
 
-theorem meas_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Meas) :
-    ∀ T, (capLoop T prop).Meas
-  | 0 => meas_pure _
-  | T + 1 => meas_bind hp fun r => by
-      rcases r with _ | _ | a
-      · exact meas_pure _
-      · exact meas_capLoop hp T
-      · exact meas_pure _
+theorem halts_of_out {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v) : c.Halts := by
+  intro ω
+  have := h ω
+  simp only [out, Option.map_eq_some_iff] at this
+  obtain ⟨p, hp, -⟩ := this
+  rw [hp]; rfl
 
-theorem halts_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Halts) :
-    ∀ T, (capLoop T prop).Halts
-  | 0 => fun _ => rfl
-  | T + 1 => fun ω => by
-      unfold capLoop
-      rw [bind_eq]
-      obtain ⟨⟨r, k⟩, hr⟩ := Option.isSome_iff_exists.1 (hp (evens ω))
-      rw [hr]
-      rcases r with _ | _ | a
-      · rfl
-      · simp only [bindRest, Option.bind_some, Option.isSome_map]
-        exact halts_capLoop hp T (odds ω)
-      · rfl
+/-- A deterministic first part: the bind's law is the continuation's at its value. -/
+theorem outProb_det_bind {β : Type} [Sized α] {c : Comp α} (hc : c.Meas) {v : α}
+    (hv : ∀ ω, c.out ω = some v) {f : α → Comp β} (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
+    (c >>=ᶜ f).outProb Q = (f v).outProb Q :=
+  outProb_bind_const hc hf Q (· = v) (fun ω => ⟨v, hv ω, rfl⟩) (fun _ h => h ▸ rfl)
+
+/-- Run `prop` up to `T` times (see the module docstring). The attempt counter is charged
+(owner rule: nothing the paper counts is free; "Capping at `T` attempts", PDF pp. 8, 45): each
+attempt first tests the counter for zero (`eqC`, a §2.1 subtraction and a zero read) and, on a
+rejection, decrements it (`subC`). Reading the proposal's returned tag is free. -/
+noncomputable def capLoop [Sized α] (prim : Primitives) :
+    ℕ → Comp (Option (Option α)) → Comp (Option α)
+  | 0, _ => prim.eqC 0 0 >>=ᶜ fun _ => pure none
+  | T + 1, prop => prim.eqC ((T + 1 : ℕ) : ℤ) 0 >>=ᶜ fun z => if z then pure none else
+      prop >>=ᶜ fun r => match r with
+      | none => pure none
+      | some none => prim.subC ((T + 1 : ℕ) : ℤ) 1 >>=ᶜ fun _ => capLoop prim T prop
+      | some (some a) => pure (some a)
+
+theorem meas_capLoop [Sized α] (prim : Primitives) {prop : Comp (Option (Option α))}
+    (hp : prop.Meas) : ∀ T, (capLoop prim T prop).Meas
+  | 0 => meas_bind (prim.meas_eqC _ _) fun _ => meas_pure _
+  | T + 1 => meas_bind (prim.meas_eqC _ _) fun z => by
+      split
+      · exact meas_pure _
+      · exact meas_bind hp fun r => by
+          rcases r with _ | _ | a
+          · exact meas_pure _
+          · exact meas_bind (prim.meas_subC _ _) fun _ => meas_capLoop prim hp T
+          · exact meas_pure _
+
+theorem halts_capLoop [Sized α] (prim : Primitives) {prop : Comp (Option (Option α))}
+    (hp : prop.Halts) : ∀ T, (capLoop prim T prop).Halts
+  | 0 => halts_bind (halts_of_out (prim.out_eqC _ _)) fun _ _ => rfl
+  | T + 1 => halts_bind (halts_of_out (prim.out_eqC _ _)) fun z => by
+      split
+      · exact fun _ => rfl
+      · exact halts_bind hp fun r => by
+          rcases r with _ | _ | a
+          · exact fun _ => rfl
+          · exact halts_bind (halts_of_out (prim.out_subC _ _)) fun _ => halts_capLoop prim hp T
+          · exact fun _ => rfl
+
+/-- One attempt of the loop with counter `T + 1`: the counter test reads `false`, so the attempt
+runs the proposal; a rejection decrements the counter and continues with `capLoop T`. -/
+theorem outProb_capLoop_succ [Sized α] (prim : Primitives) (T : ℕ)
+    {prop : Comp (Option (Option α))} (hp : prop.Meas) (Q : Option α → Prop) :
+    (capLoop prim (T + 1) prop).outProb Q =
+      ∫⁻ ω, (prop.out ω).elim 0 (fun r => (match r with
+        | none => pure none
+        | some none => capLoop prim T prop
+        | some (some a) => pure (some a) : Comp (Option α)).outProb Q) ∂coinMeasure := by
+  rw [capLoop, outProb_det_bind (prim.meas_eqC _ _) (prim.out_eqC _ _) (fun z => by
+      split
+      · exact meas_pure _
+      · exact meas_bind hp fun r => by
+          rcases r with _ | _ | a
+          · exact meas_pure _
+          · exact meas_bind (prim.meas_subC _ _) fun _ => meas_capLoop prim hp T
+          · exact meas_pure _)]
+  have h0 : decide (((T + 1 : ℕ) : ℤ) = 0) = false := by simp; omega
+  rw [h0]
+  simp only [Bool.false_eq_true, ite_false]
+  rw [outProb_bind' hp (fun r => by
+      rcases r with _ | _ | b
+      · exact meas_pure _
+      · exact meas_bind (prim.meas_subC _ _) fun _ => meas_capLoop prim hp T
+      · exact meas_pure _)]
+  refine lintegral_congr fun ω => ?_
+  rcases prop.out ω with _ | _ | _ | b
+  · rfl
+  · rfl
+  · simp only [Option.elim_some]
+    exact outProb_det_bind (prim.meas_subC _ _) (prim.out_subC _ _)
+      (fun _ => meas_capLoop prim hp T) Q
+  · rfl
+
+theorem outProb_capLoop_zero [Sized α] (prim : Primitives) (prop : Comp (Option (Option α)))
+    (Q : Option α → Prop) [Decidable (Q none)] :
+    (capLoop prim 0 prop).outProb Q = if Q none then 1 else 0 := by
+  rw [capLoop, outProb_det_bind (prim.meas_eqC _ _) (prim.out_eqC _ _) (fun _ => meas_pure _),
+    outProb_pure]
 
 /-- `Pr[capLoop T prop = some a] = Pr[prop accepts a] · ∑_{k<T} Pr[prop rejects]ᵏ`. -/
-theorem capLoop_some [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} (hp : prop.Meas)
-    (a : α) :
-    (capLoop T prop).outProb (· = some a) =
+theorem capLoop_some [Sized α] (prim : Primitives) (T : ℕ) {prop : Comp (Option (Option α))}
+    (hp : prop.Meas) (a : α) :
+    (capLoop prim T prop).outProb (· = some a) =
       prop.outProb (· = some (some a)) *
         ∑ k ∈ Finset.range T, prop.outProb (· = some none) ^ k := by
   classical
   induction T with
-  | zero => simp [capLoop, outProb_pure]
+  | zero => simp [outProb_capLoop_zero]
   | succ T ih =>
-    rw [capLoop, outProb_bind' hp (fun r => by
-        rcases r with _ | _ | b
-        · exact meas_pure _
-        · exact meas_capLoop hp T
-        · exact meas_pure _)]
+    rw [outProb_capLoop_succ prim T hp]
     refine (lintegral_congr fun ω => ?_).trans
       (lintegral_two hp (v₁ := some none) (v₂ := some (some a)) (by simp)
-        ((capLoop T prop).outProb (· = some a))) |>.trans ?_
+        ((capLoop prim T prop).outProb (· = some a))) |>.trans ?_
     · rcases prop.out ω with _ | _ | _ | b
       · rfl
       · simp only [Option.elim_some]; rw [outProb_pure]; simp
@@ -215,22 +279,19 @@ theorem capLoop_some [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} (hp
     ring
 
 /-- `Pr[capLoop T prop = none] = Pr[prop times out] · ∑_{k<T} rᵏ + r^T`. -/
-theorem capLoop_none [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} (hp : prop.Meas) :
-    (capLoop T prop).outProb (· = none) =
+theorem capLoop_none [Sized α] (prim : Primitives) (T : ℕ) {prop : Comp (Option (Option α))}
+    (hp : prop.Meas) :
+    (capLoop prim T prop).outProb (· = none) =
       prop.outProb (· = none) * ∑ k ∈ Finset.range T, prop.outProb (· = some none) ^ k +
         prop.outProb (· = some none) ^ T := by
   classical
   induction T with
-  | zero => simp [capLoop, outProb_pure]
+  | zero => simp [outProb_capLoop_zero]
   | succ T ih =>
-    rw [capLoop, outProb_bind' hp (fun r => by
-        rcases r with _ | _ | b
-        · exact meas_pure _
-        · exact meas_capLoop hp T
-        · exact meas_pure _)]
+    rw [outProb_capLoop_succ prim T hp]
     refine (lintegral_congr fun ω => ?_).trans
       (lintegral_two hp (v₁ := some none) (v₂ := none) (by simp)
-        ((capLoop T prop).outProb (· = none))) |>.trans ?_
+        ((capLoop prim T prop).outProb (· = none))) |>.trans ?_
     · rcases prop.out ω with _ | _ | _ | b
       · rfl
       · simp only [Option.elim_some]; rw [outProb_pure]; simp
@@ -241,10 +302,11 @@ theorem capLoop_none [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} (hp
 
 /-- The timeout bound: `Pr[capLoop T prop = none] ≤ T · Pr[prop times out] + Pr[prop rejects]^T`
 (each `rᵏ ≤ 1`). -/
-theorem capLoop_none_le [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} (hp : prop.Meas) :
-    (capLoop T prop).outProb (· = none) ≤
+theorem capLoop_none_le [Sized α] (prim : Primitives) (T : ℕ)
+    {prop : Comp (Option (Option α))} (hp : prop.Meas) :
+    (capLoop prim T prop).outProb (· = none) ≤
       T * prop.outProb (· = none) + prop.outProb (· = some none) ^ T := by
-  rw [capLoop_none T hp]
+  rw [capLoop_none prim T hp]
   refine add_le_add ?_ le_rfl
   have hr : prop.outProb (· = some none) ≤ 1 := prob_le_one
   calc prop.outProb (· = none) * ∑ k ∈ Finset.range T, prop.outProb (· = some none) ^ k

@@ -70,15 +70,6 @@ end Primitives
 
 namespace Comp
 
-theorem halts_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Halts)
-    (hf : ∀ x, (f x).Halts) : (c >>=ᶜ f).Halts := by
-  intro ω
-  rw [bind_eq]
-  obtain ⟨⟨x, k⟩, hx⟩ := Option.isSome_iff_exists.1 (hc (evens ω))
-  rw [hx]
-  simp only [bindRest, Option.bind_some, Option.isSome_map]
-  exact hf x (odds ω)
-
 theorem outProb_of_out {α : Type} {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v)
     (Q : α → Prop) [Decidable (Q v)] : c.outProb Q = if Q v then 1 else 0 := by
   unfold outProb
@@ -121,7 +112,7 @@ noncomputable def gboxProp : Comp (Option (Option (ℕ × ℕ))) :=
     | some u₁ => gboxPair prim P u₀ u₁
 
 /-- **The capped `G_box` draw** (Definition 6.1 Step 1, PDF p. 45). -/
-noncomputable def gboxDraw : Comp (Option (ℕ × ℕ)) := Comp.capLoop P.TGbox (gboxProp prim P)
+noncomputable def gboxDraw : Comp (Option (ℕ × ℕ)) := Comp.capLoop prim P.TGbox (gboxProp prim P)
 
 /-! ### The membership test is deterministic -/
 
@@ -177,7 +168,7 @@ theorem meas_gboxProp : (gboxProp prim P).Meas := by
     · exact Comp.meas_pure _
     · exact meas_gboxPair prim P _ _
 
-theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop (meas_gboxProp prim P) _
+theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop prim (meas_gboxProp prim P) _
 
 theorem halts_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Halts := by
   intro ω
@@ -198,7 +189,7 @@ theorem halts_gboxProp : (gboxProp prim P).Halts := by
 
 /-- The capped `G_box` draw halts on every coin sequence. -/
 theorem halts_gboxDraw : (gboxDraw prim P).Halts :=
-  Comp.halts_capLoop (halts_gboxProp prim P) _
+  Comp.halts_capLoop prim (halts_gboxProp prim P) _
 
 /-! ### The proposal's law -/
 
@@ -415,9 +406,9 @@ theorem gboxDraw_some (h1 : 1 ≤ P.Tel) :
   classical
   refine ⟨qG prim P h1 * qG prim P h1 * ∑ k ∈ Finset.range P.TGbox,
     (gboxProp prim P).outProb (· = some none) ^ k, fun g hg => ?_, fun g hg => ?_⟩
-  · rw [gboxDraw, Comp.capLoop_some _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
+  · rw [gboxDraw, Comp.capLoop_some prim _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
       ite_eq_left hg]
-  · rw [gboxDraw, Comp.capLoop_some _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
+  · rw [gboxDraw, Comp.capLoop_some prim _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
       ite_eq_right hg, zero_mul]
 
 /-- **Timeout of the capped `G_box` draw** (Definition 6.1 Step 1, PDF p. 45): with `T_G =
@@ -427,7 +418,7 @@ theorem gboxDraw_none_le (h1 : 1 ≤ P.Tel) (hbox : ((P.G + 1) ^ 2 : ℝ) < 4 * 
     (gboxDraw prim P).outProb (· = none) ≤
       P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox := by
-  refine (Comp.capLoop_none_le _ (meas_gboxProp prim P)).trans ?_
+  refine (Comp.capLoop_none_le prim _ (meas_gboxProp prim P)).trans ?_
   gcongr
   · exact gboxProp_timeout prim P h1
   · exact gboxProp_reject prim P h1 hbox

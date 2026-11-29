@@ -65,13 +65,6 @@ namespace Comp
 
 variable {α β : Type}
 
-theorem halts_of_out {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v) : c.Halts := by
-  intro ω
-  have := h ω
-  simp only [out, Option.map_eq_some_iff] at this
-  obtain ⟨p, hp, -⟩ := this
-  rw [hp]; rfl
-
 open Classical in
 /-- Binding into `pure ∘ φ` transports the event. -/
 theorem outProb_bind_pure [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β) (Q : β → Prop) :
@@ -86,12 +79,6 @@ theorem outProb_bind_pure [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β
     · by_cases hq : Q (φ v) <;> simp [Set.indicator, h, hq]
   rw [this, lintegral_indicator_one (hc.measurableSet_out _)]
   rfl
-
-/-- A deterministic first part: the bind's law is the continuation's at its value. -/
-theorem outProb_det_bind [Sized α] {c : Comp α} (hc : c.Meas) {v : α}
-    (hv : ∀ ω, c.out ω = some v) {f : α → Comp β} (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
-    (c >>=ᶜ f).outProb Q = (f v).outProb Q :=
-  outProb_bind_const hc hf Q (· = v) (fun ω => ⟨v, hv ω, rfl⟩) (fun _ h => h ▸ rfl)
 
 /-- Run `f 0, …, f (n−1)` in order and collect the results (data movement is free). -/
 noncomputable def mapC [Sized α] : (n : ℕ) → (Fin n → Comp α) → Comp (Fin n → α)
@@ -665,12 +652,15 @@ open LatDraw
 /-- `⌊p/q + ½⌋ = (2p + q) div 2q` for `q = N`, the zero test of `2N` charged. -/
 noncomputable def rdC (p : ℤ) (N : ℕ) : Comp ℤ :=
   (prim.mul 2 p).run >>=ᶜ fun a => (prim.add a N).run >>=ᶜ fun b =>
-  (prim.mul 2 N).run >>=ᶜ fun c => prim.eqC c 0 >>=ᶜ fun _ =>
+  (prim.mul 2 N).run >>=ᶜ fun c => prim.eqC c 0 >>=ᶜ fun z =>
+    if z then Comp.pure 0 else
+    -- `z = false` means `c ≠ 0`; the `dite` only supplies `divmod`'s proof argument
     if h : c = 0 then Comp.pure 0 else (prim.divmod b c h).run >>=ᶜ fun r => Comp.pure r.1
 
 theorem out_rdC (p : ℤ) (N : ℕ) (ω : ℕ → Bool) : (prim.rdC p N).out ω = some (roundDiv p N) := by
-  simp only [rdC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_eqC]
-  split_ifs with h
+  simp only [rdC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_eqC,
+    decide_eq_true_eq]
+  split_ifs with h h
   · have hq : (N : ℤ) = 0 := by omega
     simp [Comp.out, Comp.pure, roundDiv, hq]
   · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_pure, roundDiv]
@@ -679,6 +669,7 @@ theorem meas_rdC (p : ℤ) (N : ℕ) : (prim.rdC p N).Meas := by
   refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
     Comp.meas_bind (DetCost.meas_run _) fun c => Comp.meas_bind (prim.meas_eqC _ _) fun _ => ?_
   split_ifs
+  · exact Comp.meas_pure _
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
@@ -1079,7 +1070,7 @@ noncomputable def latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option
   latSetup prim P m >>=ᶜ fun st => match st with
   | none => Comp.pure none
   | some (b, A, η) => latBounds prim P R η >>=ᶜ fun hK =>
-      Comp.capLoop P.Tel (latProp prim P hK b A r R)
+      Comp.capLoop prim P.Tel (latProp prim P hK b A r R)
 
 /-! #### Values, measurability, halting -/
 
@@ -1132,7 +1123,7 @@ theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m
   rcases st with _ | ⟨b, A, η⟩
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (meas_latBounds prim P R η) fun _ =>
-      Comp.meas_capLoop (meas_latProp prim P _ _ _ _ _) _
+      Comp.meas_capLoop prim (meas_latProp prim P _ _ _ _ _) _
 
 /-- **The sampler halts on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
 rejection loop … runs in deterministic `(ln N)^{O(1)}` time", PDF p. 29). -/
@@ -1141,7 +1132,7 @@ theorem halts_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P 
   rcases st with _ | ⟨b, A, η⟩
   · exact fun _ => rfl
   · exact Comp.halts_bind (Comp.halts_of_out (out_latBounds prim P R η)) fun _ =>
-      Comp.halts_capLoop (halts_latProp prim P _ _ _ _ _) _
+      Comp.halts_capLoop prim (halts_latProp prim P _ _ _ _ _) _
 
 end Params
 
@@ -1466,15 +1457,15 @@ theorem latDraw_outProb {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : �
     (hs : latSetupV prim C.P C.mN = some (b, A, η)) (R : Fin (C.d + 1) → ℕ)
     (Q : Option C.Vec → Prop) :
     (latDraw prim C.P C.mN C.rN R).outProb Q =
-      (Comp.capLoop C.P.Tel (latProp prim C.P (latBoundsV C.P R η) b A C.rN R)).outProb Q := by
+      (Comp.capLoop prim C.P.Tel (latProp prim C.P (latBoundsV C.P R η) b A C.rN R)).outProb Q := by
   unfold latDraw
   rw [Comp.outProb_det_bind (meas_latSetup prim C.P _) (out_latSetup prim C.P _) (fun st => by
       rcases st with _ | ⟨b, A, η⟩
       · exact Comp.meas_pure _
       · exact Comp.meas_bind (meas_latBounds prim C.P R η) fun _ =>
-          Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _), hs]
+          Comp.meas_capLoop prim (meas_latProp prim C.P _ _ _ _ _) _), hs]
   exact Comp.outProb_det_bind (meas_latBounds prim C.P R η) (out_latBounds prim C.P R η)
-    (fun _ => Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _) Q
+    (fun _ => Comp.meas_capLoop prim (meas_latProp prim C.P _ _ _ _ _) _) Q
 
 theorem latBoundsV_eq (R : Fin (C.d + 1) → ℕ) (η : ℤ) :
     (fun i => (latBoundsV C.P R η i).1) = hw R η ∧ (fun i => (latBoundsV C.P R η i).2) = kw R η :=
@@ -1534,9 +1525,9 @@ theorem latDraw_some (R : Fin (C.d + 1) → ℕ) :
       rw [C.LNR_eq, mem_lnr]
       exact ⟨hu ▸ cv_inCoset C.N _ _ b _ _ hg.mem (c0_coset C) _, hR⟩
   refine ⟨C.N * Qn * ∑ k ∈ Finset.range C.P.Tel, rr ^ k, fun c hc hR => ?_, fun c hc => ?_⟩
-  · rw [latDraw_outProb prim C hs, Comp.capLoop_some _ (meas_latProp prim C.P _ _ _ _ _), hacc,
+  · rw [latDraw_outProb prim C hs, Comp.capLoop_some prim _ (meas_latProp prim C.P _ _ _ _ _), hacc,
       ite_eq_left (C.mem_LNR.2 ⟨hc, hR⟩)]
-  · rw [latDraw_outProb prim C hs, Comp.capLoop_some _ (meas_latProp prim C.P _ _ _ _ _), hacc,
+  · rw [latDraw_outProb prim C hs, Comp.capLoop_some prim _ (meas_latProp prim C.P _ _ _ _ _), hacc,
       ite_eq_right (fun h => hc (C.mem_LNR.1 h))]
     simp
 
@@ -1858,7 +1849,7 @@ theorem latDraw_none_le (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R 
             Finset.sum_le_sum fun i _ => (prim.fU_lt _ _ (kw_pos C R hη i) hl.T1).le
         _ = _ := by simp
     have hrej := latProp_reject prim C hP hL hB hg R hR
-    refine (Comp.capLoop_none_le _ (meas_latProp prim C.P _ _ _ _ _)).trans ?_
+    refine (Comp.capLoop_none_le prim _ (meas_latProp prim C.P _ _ _ _ _)).trans ?_
     have e2 : (2⁻¹ : ℝ≥0∞) ^ T = ENNReal.ofReal ((1 / 2 : ℝ) ^ T) := by
       rw [ENNReal.ofReal_pow (by norm_num), one_div, ENNReal.ofReal_inv_of_pos two_pos]; simp
     have e4 : (1 / 4 : ℝ≥0∞) ^ T = ENNReal.ofReal ((1 / 4 : ℝ) ^ T) := by
