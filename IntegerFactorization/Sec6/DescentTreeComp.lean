@@ -199,6 +199,14 @@ theorem ok_divC (a b : ℤ) : (prim.divC a b).Ok := by
     · exact Comp.ok_pure _
     · exact DetCost.ok_run _
 
+theorem out_divC (a b : ℤ) (ω : ℕ → Bool) : (prim.divC a b).out ω = some (a / b, a % b) := by
+  unfold divC
+  rw [Comp.out_bind, prim.out_eqC]
+  simp only [Option.bind_some]
+  by_cases h : b = 0
+  · subst h; simp [Comp.out, Comp.pure]
+  · simp [h, DetCost.out_run]
+
 /-- `p ∣ n`: `n mod p` by `divC`, then a zero test. -/
 noncomputable def dvdC (p n : ℤ) : Comp Bool :=
   prim.divC n p >>=ᶜ fun qr => prim.eqC qr.2 0
@@ -206,12 +214,23 @@ noncomputable def dvdC (p n : ℤ) : Comp Bool :=
 theorem ok_dvdC (p n : ℤ) : (prim.dvdC p n).Ok :=
   Comp.ok_bind (prim.ok_divC _ _) fun _ => prim.ok_eqC _ _
 
+/-- The value of `dvdC`: `p ∣ n`. -/
+theorem out_dvdC (p n : ℤ) (ω : ℕ → Bool) : (prim.dvdC p n).out ω = some (decide (p ∣ n)) := by
+  unfold dvdC
+  rw [Comp.out_bind, prim.out_divC]
+  simp only [Option.bind_some, prim.out_eqC, Int.dvd_iff_emod_eq_zero]
+
 /-- `gcd(a, b)` by the §2.1 extended Euclidean primitive. -/
 noncomputable def gcdC (a b : ℤ) : Comp ℕ :=
   (prim.xgcd a b).run >>=ᶜ fun v => Comp.pure v.1
 
 theorem ok_gcdC (a b : ℤ) : (prim.gcdC a b).Ok :=
   Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem out_gcdC (a b : ℤ) (ω : ℕ → Bool) : (prim.gcdC a b).out ω = some (Int.gcd a b) := by
+  simp only [gcdC, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some]
+  have h := (prim.xgcd a b).spec.1
+  simp only [Comp.out, Comp.pure, Option.map_some, h]
 
 /-- `a b⁻¹ mod p`: `xgcd(b, p)` gives `s` with `s b + t p = gcd(b, p)`; then `a s` (`mul`) and
 its residue mod `p` (`divC`). -/
@@ -232,6 +251,14 @@ theorem ok_absC (x : ℤ) : (prim.absC x).Ok :=
     split
     · exact prim.ok_negC _
     · exact Comp.ok_pure _
+
+theorem out_absC (x : ℤ) (ω : ℕ → Bool) : (prim.absC x).out ω = some |x| := by
+  unfold absC
+  rw [Comp.out_bind, prim.out_ltC]
+  simp only [Option.bind_some, decide_eq_true_eq]
+  by_cases h : x < 0
+  · simp only [h, ↓reduceIte, prim.out_negC, abs_of_neg h]
+  · simp only [h, ↓reduceIte, abs_of_nonneg (not_lt.1 h)]; rfl
 
 /-- `⌊√X⌋` for `X ≥ 1`: `c = ⌈√X⌉` by the binary search `csqrtC` (lower end `0`), then the test
 `c² ≤ X` (`mul`, `leC`) and, if it fails, `c − 1`; `X ≤ 0` (charged test) gives `0`. -/
@@ -639,6 +666,15 @@ theorem ok_rangeC (s n : ℤ) : (rangeC prim s n).Ok :=
     split
     · exact prim.ok_leC _ _
     · exact Comp.ok_pure _
+
+theorem out_rangeC (s n : ℤ) (ω : ℕ → Bool) :
+    (rangeC prim s n).out ω = some (decide (1 ≤ n ∧ n ≤ s)) := by
+  unfold rangeC
+  rw [Comp.out_bind, prim.out_leC]
+  simp only [Option.bind_some, decide_eq_true_eq]
+  by_cases h : 1 ≤ n
+  · simp [h, prim.out_leC]
+  · simp [h, Comp.out, Comp.pure]
 
 /-- One trial of the root step (the two bullets of Definition 4.5(1)):
 * draw `a₀` (capped; `FAIL` on timeout); check `gcd(a₀, b₀) = 1` (else skip); `g* = gcd(a₀g₁ −
