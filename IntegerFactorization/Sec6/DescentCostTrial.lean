@@ -427,6 +427,414 @@ theorem fs_natAbs_le (hC : X.C.Hyp) (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 �
             _ = Q ^ X.C.d := by rw [← pow_add]; congr 1; have := i.2; omega
     _ = _ := by simp; ring
 
+theorem Sz.nat_lt_B (hS : X.Sz prim B V) {x : ℕ} (hx : x ≤ X.C.N) : x < 2 ^ B :=
+  hS.lt_of_le_pow (k := 1) (by simpa using hx) (by have := LapCost.one_le_lg X.C.N; omega)
+
+/-- A tuned pair `(u₀, y*)` fits in one unit. -/
+theorem Sz.bits_tuned (hS : X.Sz prim B V) (hX : X.Num) {Y : ℚ} (k : ℕ) (hY : Y.den ≤ X.C.N) :
+    Sized.bits (X.C.P.tuned Y k) ≤ 1 * V := by
+  obtain ⟨h1, h2⟩ := hX.tuned_le Y k hY
+  have hsp := hS.unit.space
+  have hN := lt_two_pow_lg X.C.N
+  have hlB : lg X.C.N ≤ B := by
+    have := hS.lgN_le; have := LapCost.one_le_lg X.C.N; nlinarith
+  have e1 := bits_nat_le (lt_of_le_of_lt h1 (lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.pow_le_pow_right (by norm_num) hlB)))
+  have e2 := bits_nat_le (hS.nat_lt_B h2)
+  show Sized.bits (X.C.P.tuned Y k).1 + Sized.bits (X.C.P.tuned Y k).2 ≤ 1 * V
+  omega
+
+/-- The weight fraction of an in-range tuned pair: both parts below `2^{16 (lg N)² + 1}`. -/
+theorem wt_parts_lt {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {L : ℕ} (huL : u ≤ L) (n : ℤ) :
+    (wt y u n).num.toNat < 2 ^ (16 * L ^ 2 + 1) ∧ (wt y u n).den < 2 ^ (16 * L ^ 2 + 1) := by
+  have h1 := wt_den_le y u n
+  have h2 := wt_num_le hy hu n
+  have h3 : 2 ^ (16 * u ^ 2) ≤ 2 ^ (16 * L ^ 2) :=
+    Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left huL 2))
+  have h4 : 2 ^ (16 * L ^ 2) < 2 ^ (16 * L ^ 2 + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+  omega
+
+/-- The ancestors' entries: pairs in `[0, Q₀]²`, values `|y*| ≤ N`. -/
+def HOK (H : List HEntry) : Prop :=
+  ∀ e ∈ H, (0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0) ∧
+    e.2.1.natAbs ≤ X.C.N ∧ e.2.2.natAbs ≤ X.C.N
+
+/-- What an accepted node trial carries (Definition 4.5(2)): `a ∈ B_q` (the box test),
+`gcd(a, b) = 1`, `f_ι(a)`, `C_{ι′} = f_{ι′}(a)`, `C_ι = f_ι(a)/q` in `[1, s]`, and their
+factorizations. -/
+def NodeAccOK (s : ℤ) (ι : Side) (q : ℕ) (a : NodeAccC) : Prop :=
+  boxTest (X.C.P.Efun q) a.1.1 ∧ Int.gcd a.1.1.1 a.1.1.2 = 1 ∧
+    a.1.2.1 = X.fs ι a.1.1 ∧ a.1.2.2.1 = X.fs ι.other a.1.1 ∧ a.1.2.2.2 = X.fs ι a.1.1 / q ∧
+    (1 ≤ a.1.2.2.2 ∧ a.1.2.2.2 ≤ s) ∧ (1 ≤ a.1.2.2.1 ∧ a.1.2.2.1 ≤ s) ∧
+    a.2.1 = facList a.1.2.2.2.toNat ∧ a.2.2 = facList a.1.2.2.1.toNat
+
+/-- The trial loop's state invariant: accepted payloads satisfy `P`, proper splits are `< N`. -/
+def TrialInv {α : Type} (N : ℕ) (P : α → Prop) (s : TrialStep α) : Prop :=
+  (∀ a, s = .accept a → P a) ∧ ∀ g, s = .split g → g < N
+
+theorem trialInv_skip {α : Type} {N : ℕ} {P : α → Prop} : TrialInv N P .skip := by
+  unfold TrialInv; constructor <;> intro _ h <;> cases h
+
+theorem trialInv_fail {α : Type} {N : ℕ} {P : α → Prop} : TrialInv N P .fail := by
+  unfold TrialInv; constructor <;> intro _ h <;> cases h
+
+/-! ### One trial of `AlgNode` -/
+
+theorem gcd_le_of_ne {a b : ℤ} (ha : a ≠ 0) : Int.gcd a b ≤ a.natAbs :=
+  Nat.le_of_dvd (Int.natAbs_pos.2 ha) (Nat.gcd_dvd_left _ _)
+
+theorem tuned_den_le {M : ℤ} {q N : ℕ} (hq : 0 < q) (hqN : q ≤ N) :
+    (((M : ℚ) / ((q : ℤ) : ℚ))).den ≤ N := by
+  rw [Int.cast_natCast]; exact (rat_den_div_le M hq).trans hqN
+
+variable (X prim) in
+/-- The end of a node trial after the tuned test (Definition 4.5(2), third bullet):
+`FactorPos(C_ι)`, `FactorPos(C_{ι′})`, the weights and the exact `Bernoulli(p_acc)` coin. -/
+noncomputable def nodeCoinC (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ × ℤ) (fι Co C : ℤ)
+    (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccC) :=
+  factorPosC fac C >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
+  X.wtC prim t₁.2 t₁.1 C >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 Co >>=ᶜ fun w₂ =>
+  (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
+  prim.drawB pn.toNat pd.toNat X.C.P.Tel >>=ᶜ fun c => match c with
+    | none => Comp.pure .fail
+    | some true => Comp.pure (.accept ((w, fι, Co, C), fS, fO))
+    | some false => Comp.pure .skip
+
+variable (X prim) in
+/-- The rest of a node trial after the ancestor checks (Definition 4.5(2), third bullet). -/
+noncomputable def nodeTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (ι : Side) (j q : ℕ)
+    (w : ℤ × ℤ) : Comp (TrialStep NodeAccC) :=
+  X.fC prim ι w >>=ᶜ fun fι => prim.divC fι q >>=ᶜ fun qr =>
+  if qr.2 = 0 then X.fC prim ι.other w >>=ᶜ fun Co =>
+  rangeC s qr.1 >>=ᶜ fun r₁ => if r₁ then rangeC s Co >>=ᶜ fun r₂ => if r₂ then
+  prim.powC w.1 X.C.d >>=ᶜ fun ad => (prim.mul X.C.P.M ad).run >>=ᶜ fun Mad =>
+  X.tunedC prim Mad q (if j + 2 ≤ X.C.P.J then j + 2 else X.C.P.J) >>=ᶜ fun t₁ =>
+  X.tunedC prim Mad 1 (if j + 2 ≤ X.C.P.J then j + 2 else X.C.P.J) >>=ᶜ fun t₂ =>
+  if (2 : ℤ) ^ 100 ≤ (t₁.2 : ℤ) ∧ (2 : ℤ) ^ 100 ≤ (t₂.2 : ℤ) then
+    X.nodeCoinC prim fac w fι Co qr.1 t₁ t₂
+  else Comp.pure .skip
+  else Comp.pure .skip else Comp.pure .skip
+  else Comp.pure .skip
+
+theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
+    (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
+      Co = X.fs ι.other w ∧ C = X.fs ι w / q)
+    (hr1' : 1 ≤ C ∧ C ≤ (X.C.P.sqrtHalf : ℤ)) (hr2' : 1 ≤ Co ∧ Co ≤ (X.C.P.sqrtHalf : ℤ))
+    (hC1 : (C : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
+    (hC2 : (Co : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
+    (t₁ t₂ : ℕ × ℕ) (hy₁ : 2 ^ 100 ≤ t₁.2) (hy₂ : 2 ^ 100 ≤ t₂.2) (hu₁ : 10 ≤ t₁.1)
+    (hu₂ : 10 ≤ t₂.1) (hu₁L : t₁.1 ≤ lg X.C.N) (hu₂L : t₂.1 ≤ lg X.C.N) :
+    (X.nodeCoinC prim fac w fι Co C t₁ t₂).Cst V S₂ T 5 2 10
+      (TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q)) := by
+  have h := hS.unit
+  have hsp := h.space
+  have hV1 := hS.one_le_V
+  obtain ⟨hC, hc1, hc2⟩ := hD
+  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hq0 : 0 < q := by have := hX.B_ge; omega
+  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
+  have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
+  have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
+  have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
+  have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
+    hS.int_lt_of_le_pow hx hk
+  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
+  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
+  have hA := hX.coef_le
+  have hM := hX.M_pos
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  unfold nodeCoinC
+  have hsq : ∀ m : ℤ, m ≤ (X.C.P.sqrtHalf : ℤ) → m ≤ ((Nat.sqrt X.C.N / 2 : ℕ) : ℤ) :=
+    fun m hm => by unfold Params.sqrtHalf at hm; exact hm
+  have hfS := cst_factorPosC (V := V) hfac hr1'.1 hC1 (hsq _ hr1'.2)
+  have hfO := cst_factorPosC (V := V) hfac hr2'.1 hC2 (hsq _ hr2'.2)
+  refine hfS.bind_sub (m := 1)
+    (fun fd hfd => by rw [hfd]; exact hS.bits_facList (by omega) (by omega))
+    (fun fS hfS' => ?_) (by omega) (by omega) (by omega) (by omega)
+  refine hfO.bind_sub (m := 1)
+    (fun fd hfd => by rw [hfd]; exact hS.bits_facList (by omega) (by omega))
+    (fun fO hfO' => ?_) (by omega) (by omega) (by omega) (by omega)
+  -- the weights and the coin
+  have hwp := fun (yu : ℕ × ℕ) (hy : 2 ^ 100 ≤ yu.2) (hu : 10 ≤ yu.1) (huL : yu.1 ≤ lg X.C.N)
+      (n : ℤ) => wt_parts_lt hy hu huL n
+  have hbig3 : 3 * (16 * lg X.C.N ^ 2) ≤ B :=
+    le_trans (Nat.mul_le_mul_right _ (by omega : 3 ≤ prim.C + 3)) hS.big
+  have hL2 : 1 ≤ lg X.C.N ^ 2 := Nat.one_le_pow _ _ hlg1
+  have hB16 : 16 * lg X.C.N ^ 2 + 1 ≤ B := by omega
+  have hB32 : 16 * lg X.C.N ^ 2 + 1 + (16 * lg X.C.N ^ 2 + 1) ≤ B := by omega
+  have bw : ∀ (yu : ℕ × ℕ), 2 ^ 100 ≤ yu.2 → 10 ≤ yu.1 → yu.1 ≤ lg X.C.N → ∀ n : ℤ,
+      Sized.bits ((wt yu.2 yu.1 n).num.toNat, (wt yu.2 yu.1 n).den) ≤ 1 * V := by
+    intro yu hy hu huL n
+    obtain ⟨p1, p2⟩ := wt_parts_lt hy hu huL n
+    have := bits_nat_le (lt_of_lt_of_le p1 (Nat.pow_le_pow_right (by norm_num) hB16))
+    have := bits_nat_le (lt_of_lt_of_le p2 (Nat.pow_le_pow_right (by norm_num) hB16))
+    show Sized.bits (wt yu.2 yu.1 n).num.toNat + Sized.bits (wt yu.2 yu.1 n).den ≤ 1 * V
+    omega
+  unfold wtC
+  refine (prim.cst_polyLogC X.C.N ((wt t₁.2 t₁.1 C).num.toNat,
+    (wt t₁.2 t₁.1 C).den) hS.pl).bind_det_sub (m := 1)
+    (bw t₁ hy₁ hu₁ hu₁L _) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_polyLogC X.C.N ((wt t₂.2 t₂.1 Co).num.toNat,
+    (wt t₂.2 t₂.1 Co).den) hS.pl).bind_det_sub (m := 1)
+    (bw t₂ hy₂ hu₂ hu₂L _) ?_ (by omega) (by omega) (by omega)
+  obtain ⟨n1, d1⟩ := wt_parts_lt hy₁ hu₁ hu₁L C
+  obtain ⟨n2, d2⟩ := wt_parts_lt hy₂ hu₂ hu₂L Co
+  have cB : ∀ x : ℕ, x < 2 ^ (16 * lg X.C.N ^ 2 + 1) → ((x : ℤ)).natAbs < 2 ^ B := fun x hx =>
+    natAbs_mono (natAbs_natCast_lt hx) hB16
+  have pB : ∀ x y : ℕ, x < 2 ^ (16 * lg X.C.N ^ 2 + 1) → y < 2 ^ (16 * lg X.C.N ^ 2 + 1) →
+      (((x : ℤ)) * (y : ℤ)).natAbs < 2 ^ B := fun x y hx hy =>
+    natAbs_mono (natAbs_mul_lt (natAbs_natCast_lt hx) (natAbs_natCast_lt hy)) hB32
+  refine (prim.cst_mul h (cB _ n1) (cB _ n2)).bind_det_sub (m := 1)
+    (h.bits_int (pB _ _ n1 n2)) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_mul h (cB _ d1) (cB _ d2)).bind_det_sub (m := 1)
+    (h.bits_int (pB _ _ d1 d2)) ?_ (by omega) (by omega) (by omega)
+  have hlgpd : prim.C * lg (((((wt t₁.2 t₁.1 C).den : ℕ) : ℤ) *
+      (((wt t₂.2 t₂.1 Co).den : ℕ) : ℤ)).toNat) ≤ V := by
+    have hp := pB _ _ d1 d2
+    refine le_trans (Nat.mul_le_mul_left _ (max_le (h.one_le) (Nat.size_le.2 ?_))) ?_
+    · omega
+    · exact le_trans (Nat.le_add_left _ _) h.space
+  refine (prim.cst_drawB _ _ X.C.P.Tel hlgpd).bind_sub (m := 1)
+    (fun c _ => by
+      rcases c with _ | _ | _
+      · show 1 + 0 ≤ 1 * V; omega
+      · show 1 + 1 ≤ 1 * V; omega
+      · show 1 + 1 ≤ 1 * V; omega) (fun c _ => ?_) (by omega) (by omega) (by omega) (by omega)
+  rcases c with _ | _ | _
+  · exact cst_pure' trialInv_fail
+  · exact cst_pure' trialInv_skip
+  · refine cst_pure' ⟨fun a ha => ?_, fun g hg => by cases hg⟩
+    cases ha
+    exact ⟨hpay.1, hpay.2.1, hpay.2.2.1, hpay.2.2.2.1, hpay.2.2.2.2, hr1', hr2', hfS', hfO'⟩
+
+
+
+theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
+    (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) :
+    (X.nodeTailC prim fac (X.C.P.sqrtHalf : ℤ) ι j q w).Cst V S₂ T (9 * X.C.d + 9) 2 25
+      (TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q)) := by
+  have h := hS.unit
+  have hsp := h.space
+  have hV1 := hS.one_le_V
+  obtain ⟨hC, hc1, hc2⟩ := hD
+  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hq0 : 0 < q := by have := hX.B_ge; omega
+  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
+  have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
+  have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
+  have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
+  have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
+    hS.int_lt_of_le_pow hx hk
+  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
+  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
+  have hA := hX.coef_le
+  have hM := hX.M_pos
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  have hwB : w ∈ X.C.P.Bq q := (mem_Bq_iff X.C.P q w).2 hwt
+  obtain ⟨t1, t2, t3, t4⟩ := hwt
+  have w1 : 0 ≤ w.1 := by omega
+  have w2 : w.1 ≤ X.C.P.Q0 := by omega
+  have w3 : 1 ≤ w.2 := by omega
+  have w4 : w.2 ≤ X.C.P.Q0 := by omega
+  have hw1N : w.1.natAbs ≤ X.C.N := by omega
+  have hw2N : w.2.natAbs ≤ X.C.N := by omega
+  unfold nodeTailC
+  -- `f_ι(a)` and `C_ι = f_ι(a)/q`
+  have hbig : (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1) < 2 ^ B := by
+    refine hS.lt_of_le_pow (k := X.C.d + 3) ?_ (by omega)
+    calc (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1)
+        ≤ X.C.N * X.C.N * X.C.N ^ (X.C.d + 1) :=
+          Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
+      _ = X.C.N ^ (X.C.d + 3) := by ring
+  have hfb : ∀ ι', (X.fs ι' w).natAbs ≤ X.C.N ^ (X.C.d + 2) := fun ι' => by
+    refine (X.fs_natAbs_le hC hc hM ι' (Q := X.C.P.Q0) (by omega) (by omega)).trans ?_
+    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ X.C.d
+        ≤ X.C.N * X.C.N * X.C.N ^ X.C.d :=
+          Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
+      _ = X.C.N ^ (X.C.d + 2) := by ring
+  have hfC : ∀ ι', (X.fC prim ι' w).Cst V S₂ T (4 * X.C.d) 0 5 (· = X.fs ι' w) := fun ι' =>
+    Cst.of_allOut (Comp.allOut_of_out (X.out_fC prim ι' w))
+      (cst_hornerC prim h (X.cf ι') w.1 w.2 X.C.d (A := X.C.P.M + 6 * X.C.P.W + 1)
+        (Ew := X.C.P.Q0) (by omega) (by have := hX.two_B_le; have := hX.B_ge; omega)
+        (X.cf_natAbs_le hC hc hM ι') (by omega) (by omega) hbig)
+  have lf := fun ι' => lk _ _ (hfb ι') (by omega)
+  have hqB : ((q : ℕ) : ℤ).natAbs < 2 ^ B := l _ (by simp; omega)
+  refine (hfC ι).bind_det_sub (m := 1) (h.bits_int (lf ι)) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_divC h (lf ι) hqB).bind_det_sub (m := 1) (prim.bits_divmod h (lf ι) hqB) ?_
+    (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun hr0 => ?_) trialInv_skip
+  refine (hfC ι.other).bind_det_sub (m := 1) (h.bits_int (lf ι.other)) ?_ (by omega) (by omega)
+    (by omega)
+  -- the range checks
+  unfold rangeC
+  refine (cst_pure (V := V) (S₂ := S₂) (T := T) (Q := (· = decide (1 ≤ X.fs ι w / q ∧
+    X.fs ι w / q ≤ (X.C.P.sqrtHalf : ℤ)))) rfl).bind_det_sub (m := 1)
+    (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun hr1 => ?_) trialInv_skip
+  refine (cst_pure (V := V) (S₂ := S₂) (T := T) (Q := (· = decide (1 ≤ X.fs ι.other w ∧
+    X.fs ι.other w ≤ (X.C.P.sqrtHalf : ℤ)))) rfl).bind_det_sub (m := 1)
+    (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun hr2 => ?_) trialInv_skip
+  have hr1' := of_decide_eq_true hr1
+  have hr2' := of_decide_eq_true hr2
+  -- `M a^d` and the tuned parameters
+  have hpow : ∀ i ≤ X.C.d, (w.1 ^ i).natAbs ≤ X.C.N ^ X.C.d := fun i hi => by
+    rw [Int.natAbs_pow]
+    calc w.1.natAbs ^ i ≤ X.C.N ^ i := Nat.pow_le_pow_left hw1N _
+      _ ≤ X.C.N ^ X.C.d := Nat.pow_le_pow_right (by omega) hi
+  have hMa : ((X.C.P.M : ℤ) * w.1 ^ X.C.d).natAbs ≤ X.C.N ^ (X.C.d + 1) := by
+    rw [Int.natAbs_mul, pow_succ, mul_comm]
+    exact Nat.mul_le_mul (hpow _ le_rfl) (by simp; omega)
+  refine (prim.cst_powC h w.1 X.C.d fun i hi => lk _ _ (hpow i hi) (by omega)).bind_det_sub
+    (m := 1) (h.bits_int (lk _ _ (hpow _ le_rfl) (by omega))) ?_ (by omega) (by omega)
+    (by omega)
+  refine (prim.cst_mul h (l _ (by simp; omega)) (lk _ _ (hpow _ le_rfl) (by omega))).bind_det_sub
+    (m := 1) (h.bits_int (lk _ _ hMa (by omega))) ?_ (by omega) (by omega) (by omega)
+  set Mad := (X.C.P.M : ℤ) * w.1 ^ X.C.d with hMad
+  set k₁ := (if j + 2 ≤ X.C.P.J then j + 2 else X.C.P.J) with hk₁
+  unfold tunedC
+  refine (prim.cst_polyLogC X.C.N (X.C.P.tuned ((Mad : ℚ) / ((q : ℤ) : ℚ)) k₁)
+    hS.pl).bind_det_sub (m := 1) (hS.bits_tuned hX k₁ (tuned_den_le hq0 (by omega))) ?_
+    (by omega) (by omega) (by omega)
+  refine (prim.cst_polyLogC X.C.N (X.C.P.tuned ((Mad : ℚ) / ((1 : ℤ) : ℚ)) k₁)
+    hS.pl).bind_det_sub (m := 1) (hS.bits_tuned hX k₁ (by simp; omega)) ?_
+    (by omega) (by omega) (by omega)
+  set t₁ := X.C.P.tuned ((Mad : ℚ) / ((q : ℤ) : ℚ)) k₁ with ht₁
+  set t₂ := X.C.P.tuned ((Mad : ℚ) / ((1 : ℤ) : ℚ)) k₁ with ht₂
+  refine cst_ite_pure (fun hty => ?_) trialInv_skip
+  have hy₁ : 2 ^ 100 ≤ t₁.2 := by exact_mod_cast hty.1
+  have hy₂ : 2 ^ 100 ≤ t₂.2 := by exact_mod_cast hty.2
+  have hu₁ : 10 ≤ t₁.1 := Params.ten_le_tuned_fst _ _ _
+  have hu₂ : 10 ≤ t₂.1 := Params.ten_le_tuned_fst _ _ _
+  have hu₁L : t₁.1 ≤ lg X.C.N := (hX.tuned_le _ k₁ (tuned_den_le hq0 (by omega))).1
+  have hu₂L : t₂.1 ≤ lg X.C.N := (hX.tuned_le _ k₁ (by simp; omega)).1
+  -- the two `FactorPos` calls
+  have hfpos : 0 < X.fs ι w := by
+    by_contra hneg; push Not at hneg
+    have e := Int.ediv_mul_le (X.fs ι w) (show (q : ℤ) ≠ 0 by omega)
+    have : X.fs ι w / q ≤ 0 := by nlinarith
+    omega
+  have hC1 : (((X.fs ι w / q : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
+    have e1 : X.fs ι w / q ≤ X.fs ι w := Int.ediv_le_self _ hfpos.le
+    exact (Int.cast_le.2 e1).trans (hX.f_le q hq hqQ w hwB ι)
+  have hC2 : (((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hX.f_le q hq hqQ w hwB ι.other
+  exact (X.cst_nodeCoinC hS hX ⟨hC, hc1, hc2⟩ hfac ι hq hqQ w _ _ _
+    ⟨⟨t1, t2, t3, t4⟩, hg1, rfl, rfl, rfl⟩ hr1' hr2' hC1 hC2 t₁ t₂ hy₁ hy₂ hu₁ hu₂ hu₁L
+    hu₂L).mono (by omega) (by omega) (by omega) fun _ h => h
+
+/-- **One trial of `AlgNode(ι, q, r_q; H)`** (Definition 4.5(2), PDF pp. 38–39): the capped draw
+(`T_box` units), `9d + 30` further units, the `|H|` ancestor checks, and the two `FactorPos`
+calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
+`r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
+theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
+    (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
+    (H : List HEntry) (hH : X.HOK H) :
+    (X.nodeTrialC prim fac (X.C.P.sqrtHalf : ℤ) ι j q (X.C.P.Efun q) bd H).Cst V S₂ T
+      (X.C.P.Tbox + 9 * X.C.d + 30 + H.length * ancA (lg X.C.N) H.length) (H.length + 2) 45
+      (TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q)) := by
+  have h := hS.unit
+  have hsp := h.space
+  have hV1 := hS.one_le_V
+  obtain ⟨hC, hc1, hc2⟩ := hD
+  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hq0 : 0 < q := by have := hX.B_ge; omega
+  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
+  have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
+  have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
+  have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
+  have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
+    hS.int_lt_of_le_pow hx hk
+  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
+  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
+  have hA := hX.coef_le
+  have hM := hX.M_pos
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  unfold nodeTrialC
+  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hS.bx
+    hS.bx').bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega) (by simp) (by omega)
+    (by omega)
+  · rcases o with _ | w
+    · show 1 + 0 ≤ 1 * V; omega
+    · obtain ⟨t1, t2, t3, t4⟩ := ho w rfl
+      have := bits_int_le (show w.1.natAbs < 2 ^ B by
+        have := l w.1 (by omega); exact this)
+      have := bits_int_le (show w.2.natAbs < 2 ^ B by
+        have := l w.2 (by omega); exact this)
+      show 1 + (Sized.bits w.1 + Sized.bits w.2) ≤ 1 * V
+      omega
+  rcases o with _ | w
+  · exact cst_pure' trialInv_fail
+  have hwt := ho w rfl
+  have hwB : w ∈ X.C.P.Bq q := (mem_Bq_iff X.C.P q w).2 hwt
+  obtain ⟨t1, t2, t3, t4⟩ := hwt
+  have w1 : 0 ≤ w.1 := by omega
+  have w2 : w.1 ≤ X.C.P.Q0 := by omega
+  have w3 : 1 ≤ w.2 := by omega
+  have w4 : w.2 ≤ X.C.P.Q0 := by omega
+  have hw1N : w.1.natAbs ≤ X.C.N := by omega
+  have hw2N : w.2.natAbs ≤ X.C.N := by omega
+  dsimp only
+  -- `gcd(a, b) = 1`
+  refine (prim.cst_gcdC h (l _ hw1N) (l _ hw2N)).bind_det_sub (m := 1)
+    (bits_nat_le (hS.nat_lt_B ((gcd_le_of_ne (b := w.2) (by omega)).trans hw1N)) |>.trans
+      (by omega)) ?_ (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun hg1 => ?_) trialInv_skip
+  -- `g* = gcd(a g₁ − b g₀, N)`
+  have m1 : (w.1 * (X.C.g₁ : ℤ)).natAbs ≤ X.C.N ^ 2 := by
+    rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul hw1N (by simpa using hg₁)
+  have m2 : (w.2 * (X.C.g₀ : ℤ)).natAbs ≤ X.C.N ^ 2 := by
+    rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul hw2N (by simpa using hg₀)
+  have m3 : (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)).natAbs ≤ X.C.N ^ 3 := by
+    have : X.C.N ^ 2 + X.C.N ^ 2 ≤ X.C.N ^ 3 := by
+      rw [pow_succ X.C.N 2]; nlinarith [pow_pos (show 0 < X.C.N by omega) 2]
+    omega
+  refine (prim.cst_mul h (l _ hw1N) (l _ (by simpa using hg₁))).bind_det_sub (m := 1)
+    (h.bits_int (lk _ 2 m1 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_mul h (l _ hw2N) (l _ (by simpa using hg₀))).bind_det_sub (m := 1)
+    (h.bits_int (lk _ 2 m2 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_subC h (lk _ 2 m1 (by omega)) (lk _ 2 m2 (by omega))).bind_det_sub (m := 1)
+    (h.bits_int (lk _ 3 m3 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_gcdC h (lk _ 3 m3 (by omega)) (l _ (by simp))).bind_det_sub (m := 1)
+    (bits_nat_le (hS.nat_lt_B (Nat.le_of_dvd (by omega) (by
+      have := Int.gcd_dvd_right (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) (X.C.N : ℤ)
+      exact Int.natCast_dvd_natCast.1 (by simpa using this)))) |>.trans (by omega)) ?_
+    (by omega) (by omega) (by omega)
+  refine cst_gateC ?_ (fun hg => ⟨fun _ h => (by cases h), fun g' h' => (by cases h'; exact hg.2)⟩)
+    (fun _ => trialInv_skip)
+  -- the ancestor checks
+  have hHN : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N := fun e' he' => by
+    obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e' he'; constructor <;> omega
+  have hall := cst_allC (V := V) (S₂ := S₂) (T := T) hV1 H fun e he =>
+    X.cst_ancCheckC hS hX hfac hq hqQ (X.C.P.Efun q) H w e ⟨w1, w2, by omega, w4⟩
+      (hH e he).1 (hH e he).2 hHN
+  refine hall.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun anc _ => ?_)
+    (by omega) (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun _ => ?_) trialInv_skip
+  exact (X.cst_nodeTailC hS hX ⟨hC, hc1, hc2⟩ hfac ι j hq hqQ w ⟨t1, t2, t3, t4⟩ hg1).mono
+    (by omega) (by omega) (by omega) fun _ h => h
+
 end DescCtx
 
 end IntegerFactorization
