@@ -4,7 +4,7 @@ import IntegerFactorization.Sec6.TreeRoot
 # Lemma 4.6(2) — global descent readiness (PDF pp. 39–41), item L4.6(2)
 
 Stated for the abstract `DescentTree` of `Sec6/Descent.lean` (Definition 4.5). The cost part
-Lemma 4.6(1) is a statement about the program (`lemma_4_6_1`, `Sec6/Machine.lean`).
+Lemma 4.6(1) is a statement about the capped tree over `Comp` (`Sec6/DescentCostC.lean`).
 -/
 
 namespace IntegerFactorization
