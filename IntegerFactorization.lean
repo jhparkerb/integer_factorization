@@ -139,6 +139,14 @@ import IntegerFactorization.Sec6.SpaceFinBase
 import IntegerFactorization.Sec6.SpaceFinLeaf
 import IntegerFactorization.Sec6.SpaceFinDesc
 import IntegerFactorization.Sec6.SpaceFinPhase
+import IntegerFactorization.Sec6.DescentCostFrame
+import IntegerFactorization.Sec6.DescentCostOps
+import IntegerFactorization.Sec6.DescentCostNumDef
+import IntegerFactorization.Sec6.DescentCostNum
+import IntegerFactorization.Sec6.DescentCostTrial
+import IntegerFactorization.Sec6.DescentCostTree
+import IntegerFactorization.Sec6.DescentCostRoot
+import IntegerFactorization.Sec6.DescentCostBound
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec6.Step45CostC
