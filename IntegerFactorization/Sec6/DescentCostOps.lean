@@ -441,6 +441,167 @@ theorem cst_boxDrawC (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData) (hE0 : 0 ≤
     show 1 + (1 + (Sized.bits w.1 + Sized.bits w.2)) ≤ 1 * V
     omega
 
+/-! ### `Δ / q^{v_q(Δ)}`, `min(e, v_p(Y))`, products, cross terms -/
+
+theorem ediv_le_half {x q : ℤ} (h : 0 ≤ x) (hq : 2 ≤ q) : x / q ≤ x / 2 := by
+  have h1 : 0 ≤ x / q := Int.ediv_nonneg h (by omega)
+  have h2 : x / q * q ≤ x := Int.ediv_mul_le x (by omega)
+  rw [Int.le_ediv_iff_mul_le (by norm_num)]
+  nlinarith
+
+/-- From a finished state the strip loop costs nothing. -/
+theorem cst_stripC_done (h : prim.UnitOK B V) (q : ℤ) {y : ℤ} (hy : y.natAbs < 2 ^ B) :
+    ∀ f, (Comp.iterate (prim.stripPass q) (List.replicate f ()) (y, true)).Cst V S₂ T 0 0 1
+      (· = (y, true))
+  | 0 => by rw [List.replicate_zero, iterate_nil]; exact cst_pure_eq
+  | f + 1 => by
+    have hb : Sized.bits (y, true) ≤ 1 * V := by
+      have := bits_int_le hy; have := h.space
+      show Sized.bits y + 1 ≤ 1 * V; omega
+    have := Cst.iter_cons (m := 1) (Q := (· = (y, true)))
+      (show (prim.stripPass q () (y, true)).Cst V S₂ T 0 0 0 (· = (y, true)) from cst_pure_eq) hb
+      (fun s' hs' => by subst hs'; exact cst_stripC_done h q hy f)
+    exact this.mono (by simp) (by simp) (by simp) fun _ h => h
+
+/-- The strip loop from `(x, false)`, `1 ≤ x < 2^B`, `2 ≤ q < 2^B`: at most `size(x) + 1` divisions;
+its states stay in `[1, x]`. -/
+theorem cst_stripC_go (h : prim.UnitOK B V) {q : ℤ} (hq : 2 ≤ q) (hqB : q.natAbs < 2 ^ B) :
+    ∀ (f : ℕ) (x : ℤ), 1 ≤ x → x.natAbs < 2 ^ B →
+      (Comp.iterate (prim.stripPass q) (List.replicate f ()) (x, false)).Cst V S₂ T
+        (x.toNat.size + 1) 0 2 (fun s => 1 ≤ s.1 ∧ s.1 ≤ x)
+  | 0, x, hx, _ => by
+    rw [List.replicate_zero, iterate_nil]; exact cst_pure' ⟨hx, le_rfl⟩
+  | f + 1, x, hx, hxB => by
+    have hsp := h.space
+    have hb : Sized.bits (x, false) ≤ 1 * V := by
+      have := bits_int_le hxB
+      show Sized.bits x + 1 ≤ 1 * V; omega
+    have hpass : (prim.stripPass q () (x, false)).Cst V S₂ T 1 0 1
+        (fun s' => (s' = (x / q, false) ∧ q ∣ x) ∨ s' = (x, true)) := by
+      unfold stripPass
+      simp only [Bool.false_eq_true, ite_false]
+      refine (prim.cst_divC h hxB hqB).bind_det_sub (m := 1) (prim.bits_divmod h hxB hqB) ?_
+        (by omega) (by omega) (by omega)
+      exact cst_ite (R := fun s' => (s' = (x / q, false) ∧ q ∣ x) ∨ s' = (x, true))
+        (fun h0 => by refine cst_pure' ?_; exact Or.inl ⟨rfl, Int.dvd_of_emod_eq_zero h0⟩)
+        fun _ => by refine cst_pure' ?_; exact Or.inr rfl
+    refine (Cst.iter_cons (m := 1) (a₂ := x.toNat.size) (k₂ := 0) (n₂ := 2) hpass hb
+      fun s' hs' => ?_).mono (by omega) le_rfl (by omega) fun _ h => h
+    rcases hs' with ⟨rfl, hdvd⟩ | rfl
+    · have hx2 : q ≤ x := Int.le_of_dvd (by omega) hdvd
+      have hy1 : 1 ≤ x / q := by
+        rw [Int.le_ediv_iff_mul_le (by omega)]; omega
+      have hyx : x / q ≤ x / 2 := ediv_le_half (by omega) hq
+      have hyB : (x / q).natAbs < 2 ^ B := natAbs_ediv_lt hxB
+      have hsz : (x / q).toNat.size + 1 ≤ x.toNat.size := by
+        have h1 : (x / q).toNat ≤ x.toNat / 2 := by omega
+        exact (Nat.add_le_add_right (Nat.size_le_size h1) 1).trans (size_half_lt (by omega))
+      exact (cst_stripC_go h hq hqB f (x / q) hy1 hyB).mono (by omega) le_rfl le_rfl
+        fun s hs => ⟨hs.1, hs.2.trans (by omega)⟩
+    · exact (cst_stripC_done prim h q hxB f).mono (Nat.zero_le _) le_rfl (by omega)
+        fun s hs => by rw [hs]; exact ⟨hx, le_rfl⟩
+
+/-- **`Δ′ = Δ / q^{v_q(Δ)}`** (`stripC`): at most `size(Δ) + 1` divisions; `1 ≤ Δ′ ≤ Δ`. -/
+theorem cst_stripC (h : prim.UnitOK B V) {q : ℤ} (hq : 2 ≤ q) (hqB : q.natAbs < 2 ^ B)
+    (f : ℕ) {x : ℤ} (hx : 1 ≤ x) (hxB : x.natAbs < 2 ^ B) :
+    (prim.stripC q f x).Cst V S₂ T (x.toNat.size + 1) 0 2 (fun y => 1 ≤ y ∧ y ≤ x) := by
+  have hsp := h.space
+  unfold stripC
+  refine ((cst_stripC_go prim h hq hqB f x hx hxB).bind (m := 1) (fun s hs => ?_)
+    (fun s hs => cst_pure (Q := fun y => 1 ≤ y ∧ y ≤ x) hs)).mono (by simp) (by simp)
+    (by simp) fun _ h => h
+  have := bits_int_le (show s.1.natAbs < 2 ^ B by omega)
+  show Sized.bits s.1 + 1 ≤ 1 * V; omega
+
+/-- **`min(e, v_p(Y))`** (`vcapC`: at most `k` divisions), `|Y| < 2^B`, `k < 2^B`, `p ≠ 0`
+below `2^B`: the result is `≤ m + k`. -/
+theorem cst_vcapC (h : prim.UnitOK B V) {p Y : ℤ} (hp : p.natAbs < 2 ^ B)
+    (hY : Y.natAbs < 2 ^ B) (k m : ℕ) (hk : m + k < 2 ^ B) :
+    (prim.vcapC p k Y m).Cst V S₂ T k 0 2 (· ≤ m + k) := by
+  have hsp := h.space
+  let I : List Unit → ℤ × ℕ × Bool → Prop := fun xs s =>
+    s.1.natAbs ≤ Y.natAbs ∧ s.2.1 + xs.length ≤ m + k
+  have hbits : ∀ xs s, I xs s → Sized.bits s ≤ 1 * V := fun xs s hs => by
+    have h1 := bits_int_le (show s.1.natAbs < 2 ^ B by have := hs.1; omega)
+    have h2 := bits_nat_le (show s.2.1 < 2 ^ B by have := hs.2; omega)
+    show Sized.bits s.1 + (Sized.bits s.2.1 + 1) ≤ 1 * V; omega
+  have hit := cst_iterate_gen (V := V) (S₂ := S₂) (T := T) (step := prim.vcapPass p) I
+    (a := 1) (k := 0) (n := 1) hbits (fun _ xs s hs => by
+      obtain ⟨h1, h2⟩ := hs
+      simp only [List.length_cons] at h2
+      have hs1 : s.1.natAbs < 2 ^ B := by omega
+      unfold vcapPass
+      split
+      · exact cst_pure' ⟨h1, by omega⟩
+      · refine (prim.cst_divC h hs1 hp).bind_det_sub (m := 1) (prim.bits_divmod h hs1 hp) ?_
+          (by omega) (by omega) (by omega)
+        refine cst_ite (fun _ => cst_pure' ⟨?_, by simp only; omega⟩) fun _ => cst_pure' ⟨h1, by
+          simp only; omega⟩
+        exact (Int.natAbs_ediv_le_natAbs _ _).trans h1) (List.replicate k ()) (Y, m, false)
+    ⟨le_rfl, by simp⟩
+  simp only [List.length_replicate] at hit
+  unfold vcapC
+  refine (hit.bind (m := 1) (fun s hs => hbits _ s hs) (fun s hs =>
+    cst_pure (Q := (· ≤ m + k)) (by have := hs.2; simp at this; omega))).mono (by simp) (by simp)
+    (by omega) fun _ h => h
+
+/-- **A running product** (`prodC`): terms `|term x| ≤ M` with counts `(a, 0, n)`, `M ≥ 1`,
+`M^{|l|} < 2^B`: `|l| (a + 1)` units, the product `≤ M^{|l|}`. -/
+theorem cst_prodC (h : prim.UnitOK B V) {γ : Type} (term : γ → Comp ℤ) (l : List γ) {M a n : ℕ}
+    (hM : 1 ≤ M) (hMB : M ^ l.length < 2 ^ B)
+    (ht : ∀ x ∈ l, (term x).Cst V S₂ T a 0 n fun t => t.natAbs ≤ M) :
+    (prim.prodC term l 1).Cst V S₂ T (l.length * (a + 1)) 0 (1 + max n 2)
+      fun r => r.natAbs ≤ M ^ l.length := by
+  have hsp := h.space
+  let I : List γ → ℤ → Prop := fun xs acc =>
+    (∀ y ∈ xs, y ∈ l) ∧ xs.length ≤ l.length ∧ acc.natAbs ≤ M ^ (l.length - xs.length)
+  have hle : ∀ j ≤ l.length, M ^ j < 2 ^ B := fun j hj =>
+    lt_of_le_of_lt (Nat.pow_le_pow_right hM hj) hMB
+  have hbits : ∀ xs acc, I xs acc → Sized.bits acc ≤ 1 * V := fun xs acc hs =>
+    h.bits_int (lt_of_le_of_lt hs.2.2 (hle _ (by omega)))
+  have hit := cst_iterate_gen (V := V) (S₂ := S₂) (T := T) (step := prim.prodPass term) I
+    (a := a + 1) (k := 0) (n := max n 2) hbits (fun x xs acc hs => by
+      obtain ⟨h1, h2, h3⟩ := hs
+      simp only [List.length_cons] at h2 h3
+      have hx : x ∈ l := h1 x List.mem_cons_self
+      have hacc : acc.natAbs < 2 ^ B := lt_of_le_of_lt h3 (hle _ (by omega))
+      unfold prodPass
+      refine ((ht x hx).bind (m := 1) (a₂ := 1) (k₂ := 0) (n₂ := 1) (fun t htM =>
+        h.bits_int (lt_of_le_of_lt htM (by simpa using hle 1 (by omega)))) (fun t htM => ?_)).mono
+        (by simp) (by simp)
+        (by omega) fun _ h => h
+      have htB : t.natAbs < 2 ^ B := lt_of_le_of_lt htM (by simpa using hle 1 (by omega))
+      refine (prim.cst_mul h hacc htB).weaken fun r hr => ⟨fun y hy => h1 y
+        (List.mem_cons_of_mem _ hy), by omega, ?_⟩
+      rw [hr, Int.natAbs_mul]
+      calc acc.natAbs * t.natAbs ≤ M ^ (l.length - (xs.length + 1)) * M :=
+            Nat.mul_le_mul h3 htM
+        _ = M ^ (l.length - xs.length) := by
+          rw [← pow_succ]; congr 1; omega) l 1 ⟨fun _ h => h, le_rfl, by simp⟩
+  unfold prodC
+  exact hit.weaken fun r hr => by simpa using hr.2.2
+
+/-- `b*_{t₁} a*_{t₂} − a*_{t₁} b*_{t₂}` (`crossC`: two `mul`, one subtraction). -/
+theorem cst_crossC (h : prim.UnitOK B V) {e₁ e₂ : HEntry} {E : ℕ} (hE : 2 * E + 1 ≤ B)
+    (h11 : e₁.1.1.natAbs < 2 ^ E) (h12 : e₁.1.2.natAbs < 2 ^ E) (h21 : e₂.1.1.natAbs < 2 ^ E)
+    (h22 : e₂.1.2.natAbs < 2 ^ E) :
+    (crossC prim e₁ e₂).Cst V S₂ T 3 0 3 fun D => D.natAbs < 2 ^ (2 * E + 1) := by
+  unfold crossC
+  have m1 : (e₁.1.2 * e₂.1.1).natAbs < 2 ^ (2 * E) := by
+    have := natAbs_mul_lt h12 h21; rwa [← two_mul] at this
+  have m2 : (e₁.1.1 * e₂.1.2).natAbs < 2 ^ (2 * E) := by
+    have := natAbs_mul_lt h11 h22; rwa [← two_mul] at this
+  refine (prim.cst_mul h (natAbs_mono h12 (by omega)) (natAbs_mono h21 (by omega))).bind_det_sub
+    (m := 1) (h.bits_int (natAbs_mono m1 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_mul h (natAbs_mono h11 (by omega)) (natAbs_mono h22 (by omega))).bind_det_sub
+    (m := 1) (h.bits_int (natAbs_mono m2 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (prim.cst_subC h (natAbs_mono m1 (by omega)) (natAbs_mono m2 (by omega))).weaken
+    fun D hD => ?_
+  rw [hD, sub_eq_add_neg]
+  have := natAbs_add_lt m1 (show (-(e₁.1.1 * e₂.1.2)).natAbs < 2 ^ (2 * E) by
+    rwa [Int.natAbs_neg])
+  exact this
+
 end DescCtx
 
 end IntegerFactorization
