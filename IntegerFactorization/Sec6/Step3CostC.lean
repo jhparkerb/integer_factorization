@@ -1,4 +1,6 @@
 import IntegerFactorization.Sec6.Step3DetC
+import IntegerFactorization.Sec6.PhaseOneThirdC
+import IntegerFactorization.Asymp.Numeric
 
 /-!
 # Step 3 of the outer phase: expected time and worst-case space (PDF pp. 45–49)
@@ -1240,5 +1242,261 @@ theorem tsp_step3C {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
       splitOK_ok _ _⟩ fun hp => hp.2
 
 end PhaseC
+
+namespace Step3
+
+open PhaseC
+
+/-! ### The statements -/
+
+/-- The trial's deterministic expected-time part (`eTr` without the `Factor` and descent calls). -/
+noncomputable def natTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
+  (C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L +
+    (6 * L + 4) * uT C L + uT C L + tPar C P L Kc Dr
+
+theorem eTr_eq (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) :
+    eTr C P L Kc Dr S₁ e_d = ((natTr C P L Kc Dr : ℕ) : ℝ≥0∞) + 2 * S₁ +
+      ((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d := by
+  unfold eTr natTr; push_cast; ring
+
+/-- The space of Step 3 besides `T` (`tsp_step3C`). -/
+noncomputable def S3nat (C : ℕ) (P : Params) (L Kc M R Dr Sd : ℕ) : ℕ :=
+  9 * W C (2 * L + 2) + (L + 1) + (Bst C P L M R Dr + (11 * Htr C P L Dr + Smx C P L Kc Dr Sd +
+    Hto C P L Dr))
+
+end Step3
+
+open Step3 PhaseC
+
+/-- **What Step 3 uses about the stored data `D` of Steps 1–2** (every field holds on every coin
+sequence of Steps 1–2): the descent context's hypotheses `DescHyp`; `R_tot = D_row + 3` with
+`D_row = 3 + |primes ≤ B| + |F₁(B)| + |F₂(B)| + 2L_ch` as stored (PDF p. 45); `R_tot ≤
+L_N(1/3, 18.1)` and `M_cap ≤ L_N(1/3, 21.15)` (PDF pp. 47, 49); the stored primes and factor-base
+primes, `g₀, g₁`, and the coefficients of `f₁, f₂` at most `N`; the characters' `ℓ, s` at most
+`x_ch`. -/
+structure Step3HypAll {P : Params} (D : SetupData P) : Prop where
+  desc : D.1.X.DescHyp
+  rtot : D.2.1.1 = 3 + D.2.2.1.length + D.2.2.2.1.length + D.2.2.2.2.length + 2 * Lch P + 3
+  rtot_le : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
+  mcap_le : (D.2.1.2 : ℝ) ≤ L13 P.N 21.15
+  ps_le : ∀ p ∈ D.2.2.1, p ≤ P.N
+  fb_le : ∀ e ∈ D.2.2.2.1 ++ D.2.2.2.2, e.1 ≤ P.N
+  g₀_le : D.1.C.g₀ ≤ P.N
+  g₁_le : D.1.C.g₁ ≤ P.N
+  coeff_le : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ P.N
+  ch_le : ∀ ι j, (Phase.chars D.1 ι j).1 ≤ P.xch ∧ (Phase.chars D.1 ι j).2 ≤ P.xch
+
+/-- The hypotheses of the expected-time bound: those of `Step3HypAll` (all of them hold on every
+coin sequence of Steps 1–2, so in particular almost surely). -/
+def Step3Hyp {P : Params} (D : SetupData P) : Prop := Step3HypAll D
+
+/-- **What Step 3 returns, on every coin sequence**: every split is a proper divisor of `N`; on
+`ok (zs, acc)`: `R_tot` accepted records and `≤ M_cap` sealed `z_m`; each record `(m, w_m,
+(A_m, B_m), trees, v_m)` has `m < M_cap`, `w_m < N`, `|A_m| = |B_m| = r₀` with roots `≤ Q₀`,
+`2r₀` trees with roots `≤ Q₀`, each `TreeOKAll`, and a parity vector of length `D_row = R_tot − 3`;
+`zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 36.5)` bits. -/
+def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
+  PhaseC.SplitOK P.N st ∧ ∀ zs acc, st = .ok (zs, acc) →
+    acc.length = D.2.1.1 ∧ zs.length ≤ D.2.1.2 ∧
+    (∀ x ∈ acc, x.1 < D.2.1.2 ∧ x.2.1 < P.N ∧ x.2.2.1.1.1.length = P.r0 ∧
+      x.2.2.1.1.2.length = P.r0 ∧ (∀ q ∈ x.2.2.1.1.1 ++ x.2.2.1.1.2, q ≤ P.Q0) ∧
+      x.2.2.1.2.length = 2 * P.r0 ∧ (∀ y ∈ x.2.2.1.2, y.1 ≤ P.Q0 ∧ D.1.X.TreeOKAll y.2) ∧
+      x.2.2.2.length = D.2.1.1 - 3) ∧
+    (Sized.bits zs : ℝ) ≤ L13 P.N 21.2 ∧ (Sized.bits acc : ℝ) ≤ L13 P.N 36.5
+
+/-- **What Step 3 returns, almost surely**: `Step3OutAll`, and every stored tree is `TreeOK`
+(its pairs primitive in `[1, N]²`). -/
+def Step3Out {P : Params} (D : SetupData P) (st : LSt) : Prop :=
+  Step3OutAll D st ∧ ∀ zs acc, st = .ok (zs, acc) → ∀ x ∈ acc, ∀ y ∈ x.2.2.1.2, D.1.X.TreeOK y.2
+
+/-- The numerical facts behind Step 3's bounds, for large `N` (PDF pp. 47, 49). -/
+theorem step3_numerics (prim : Primitives) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
+    ∀ (R M Dr : ℕ), Dr ≤ R → (R : ℝ) ≤ L13 N 18.1 → (M : ℝ) ≤ L13 N 21.15 →
+      ((((L13 N 2.1) : ℝ)) ≥ 0) ∧
+      (((lg N + 3) * (3 * (prim.C * (2 * lg N + 2) ^ 2)) + M * natTr prim.C (Params.stage4 N) (lg N)
+          ((Params.stage4 N).Kch + 1) Dr : ℕ) : ℝ) +
+        2 * (Params.stage4 N).r0 * M * L13 N 2.1 ≤ L13 N 40 ∧
+      2 * (M : ℝ) ≤ L13 N 21.2 ∧
+      2 * ((Params.stage4 N).r0 : ℝ) * M * L13 N 2.1 ≤ L13 N 23.3 ∧
+      (S3nat prim.C (Params.stage4 N) (lg N) ((Params.stage4 N).Kch + 1) M R Dr
+        ⌈L13 N 0.1⌉₊ : ℝ) ≤ L13 N 37.3 ∧
+      ((M * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2 ∧
+      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 36.5 := by
+  sorry
+
+theorem ennreal_time_bound {ts M natp r0 : ℕ} {a A40 A21 A23 : ℝ} (ha : 0 ≤ a)
+    (h1 : ((ts + M * natp : ℕ) : ℝ) + 2 * r0 * M * a ≤ A40) (h2 : 2 * (M : ℝ) ≤ A21)
+    (h3 : 2 * (r0 : ℝ) * M * a ≤ A23) (S₁ S₂ : ℝ≥0∞) :
+    ((ts : ℕ) : ℝ≥0∞) + ((M : ℕ) : ℝ≥0∞) * (((natp : ℕ) : ℝ≥0∞) + 2 * S₁ +
+      ((2 * r0 : ℕ) : ℝ≥0∞) * (ENNReal.ofReal a * (1 + S₂))) ≤
+      ENNReal.ofReal A40 + ENNReal.ofReal A21 * S₁ + ENNReal.ofReal A23 * S₂ := by
+  have hb : 0 ≤ 2 * (r0 : ℝ) * M * a := by positivity
+  have e1 : ((2 * r0 : ℕ) : ℝ≥0∞) * (M : ℝ≥0∞) * ENNReal.ofReal a =
+      ENNReal.ofReal (2 * r0 * M * a) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity)]
+    simp [ENNReal.ofReal_natCast]
+  have e2 : ((ts : ℕ) : ℝ≥0∞) + ((M : ℕ) : ℝ≥0∞) * ((natp : ℕ) : ℝ≥0∞) =
+      ENNReal.ofReal ((ts + M * natp : ℕ) : ℝ) := by
+    rw [ENNReal.ofReal_natCast]; push_cast; ring
+  have e3 : ((M : ℕ) : ℝ≥0∞) * 2 = ENNReal.ofReal (2 * (M : ℝ)) := by
+    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_natCast]; simp [mul_comm]
+  calc ((ts : ℕ) : ℝ≥0∞) + ((M : ℕ) : ℝ≥0∞) * (((natp : ℕ) : ℝ≥0∞) + 2 * S₁ +
+        ((2 * r0 : ℕ) : ℝ≥0∞) * (ENNReal.ofReal a * (1 + S₂)))
+      = (((ts : ℕ) : ℝ≥0∞) + ((M : ℕ) : ℝ≥0∞) * ((natp : ℕ) : ℝ≥0∞) +
+          ((2 * r0 : ℕ) : ℝ≥0∞) * (M : ℝ≥0∞) * ENNReal.ofReal a) +
+        ((M : ℕ) : ℝ≥0∞) * 2 * S₁ +
+        ((2 * r0 : ℕ) : ℝ≥0∞) * (M : ℝ≥0∞) * ENNReal.ofReal a * S₂ := by ring
+    _ = (ENNReal.ofReal ((ts + M * natp : ℕ) : ℝ) + ENNReal.ofReal (2 * r0 * M * a)) +
+        ENNReal.ofReal (2 * (M : ℝ)) * S₁ + ENNReal.ofReal (2 * r0 * M * a) * S₂ := by
+      rw [e1, e2, e3]
+    _ ≤ ENNReal.ofReal A40 + ENNReal.ofReal A21 * S₁ + ENNReal.ofReal A23 * S₂ := by
+      refine add_le_add (add_le_add ?_ (by gcongr)) (by gcongr)
+      rw [← ENNReal.ofReal_add (by positivity) hb]; exact ENNReal.ofReal_le_ofReal h1
+
+/-- From the loop's output invariant to `Step3OutAll`. -/
+theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N))
+    (hD : Step3HypAll D) {st : LSt}
+    (hst : S3I D.1 (prim.C * lg N + 1) D.2.1.2 D.2.1.1
+      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) st)
+    (h5 : ((D.2.1.2 * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2)
+    (h6 : ((D.2.1.1 * Brec (Params.stage4 N) (lg N) D.2.1.2
+      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) + 1 : ℕ) : ℝ) ≤ L13 N 36.5) :
+    Step3OutAll D st := by
+  have hNL : N < 2 ^ lg N := LapCost.lt_two_pow_lg N
+  have hDr : Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2 = D.2.1.1 - 3 := by
+    rw [hD.rtot]; unfold Drw; omega
+  refine ⟨hst.2, fun zs acc h => ?_⟩
+  obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc h
+  refine ⟨ha, hz, fun x hx => ?_, ?_, ?_⟩
+  · obtain ⟨hm, hw, hA, hB, hq, hts, hy, hpv⟩ := hacc x hx
+    exact ⟨hm, hw, hA, hB, hq, hts, hy, hpv.trans hDr⟩
+  · have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * lg N + 2) fun z hz' => by
+      have := bits_nat_lt (hzs z hz'); omega
+    have h3 : zs.length * (prim.C * lg N + 2) ≤ D.2.1.2 * (prim.C * lg N + 2) :=
+      Nat.mul_le_mul_right _ hz
+    exact le_trans (by exact_mod_cast (show Sized.bits zs ≤ D.2.1.2 * (prim.C * lg N + 2) + 1
+      by omega)) h5
+  · have h2 := LapCost.bits_list_le (l := acc)
+      (b := Brec (Params.stage4 N) (lg N) D.2.1.2
+        (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2)) fun x hx => by
+      have hm := bits_nat_lt (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg _).le)
+      have := bits_rec_le D.1 hNL (hacc x hx).2
+      show Sized.bits x.1 + Sized.bits x.2 ≤ _; unfold Brec; omega
+    rw [ha] at h2
+    exact le_trans (by exact_mod_cast h2) h6
+
+/-- The trial's hypotheses for `P = Params.stage4 N` from `Step3HypAll` and the descent trees'
+bounds (`descentTreeC_tb`, `descentTreeC_sb`, `allOut_descentTreeC_split`). -/
+theorem trialHyp_stage4 (prim : Primitives) {N : ℕ}
+    (hNt : Classical.choose (DescCtx.descentTreeC_tb prim) ≤ N)
+    (hNs : Classical.choose (DescCtx.descentTreeC_sb prim) ≤ N) (hSS : SSIn N)
+    (D : SetupData (Params.stage4 N)) (hD : Step3HypAll D) (fac : ℕ → Comp (List (ℕ × ℕ)))
+    {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} (hfac : FacB fac N S₁ S₂ T) :
+    TrialHyp prim D.1 fac S₁ S₂ T (lg N) ((Params.stage4 N).Kch + 1) ⌈L13 N 0.1⌉₊
+      (ENNReal.ofReal (L13 N 2.1) * (1 + S₂)) ((Params.stage4 N).sqrtHalf : ℤ) D.2.2.1
+      D.2.2.2.1 D.2.2.2.2 := by
+  have htb := Classical.choose_spec (DescCtx.descentTreeC_tb prim)
+  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb prim)
+  have hP : (Params.stage4 N).Spec := Params.stage4_spec N hSS.1
+  have hXP : D.1.X.C.P = Params.stage4 N := D.1.hP
+  have hXN : D.1.X.C.N = N := by show D.1.C.P.N = N; rw [D.1.hP]; rfl
+  have hN2 : 2 ≤ N := by have := hSS.1; unfold Nalg at this; omega
+  have hNL : N < 2 ^ lg N := LapCost.lt_two_pow_lg N
+  have hXS : D.1.X.C.P.Spec := by rw [hXP]; exact hP
+  have hfacX : FacB fac D.1.X.C.N S₁ S₂ T := by rw [hXN]; exact hfac
+  have hd : ∀ q, q.Prime → (Params.stage4 N).Q0 / 2 < q → q ≤ (Params.stage4 N).Q0 →
+      (D.1.X.descentTreeC prim fac q).TSP True (ENNReal.ofReal (L13 N 2.1) * (1 + S₂))
+        ((⌈L13 N 0.1⌉₊ : ℕ∞) + T) (fun o => ∀ t, o = .ok t → D.1.X.TreeOK t)
+        (fun o => (∀ t, o = .ok t → D.1.X.TreeOKAll t) ∧ DSplitP (Params.stage4 N).N o) := by
+    intro q hq hq1 hq2
+    have hq1' : D.1.X.C.P.Q0 / 2 < q := by rw [hXP]; exact hq1
+    have hq2' : q ≤ D.1.X.C.P.Q0 := by rw [hXP]; exact hq2
+    have ht := htb D.1.X hXS (by rw [hXN]; exact hNt) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
+    have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
+    have hsp : (D.1.X.descentTreeC prim fac q).AllOut (DSplitP (Params.stage4 N).N) := by
+      have := D.1.X.allOut_descentTreeC_split prim fac q
+      rw [hXP] at this; exact this
+    rw [hXN] at ht hs
+    refine ⟨fun _ => ?_, hs.and_allOut hsp⟩
+    exact ht.and_aeOut (Comp.aeOut_of_allOut fun ω v hv => ⟨hs.allOut ω v hv, hsp ω v hv⟩)
+  have hcf : ∀ ι i, (D.1.X.cf ι i).natAbs < 2 ^ lg N := by
+    intro ι i
+    unfold DescCtx.cf
+    split
+    · exact lt_of_le_of_lt (hD.coeff_le ι _) hNL
+    · simpa using Nat.one_le_two_pow
+  have hcd : ∀ ι, (Phase.cdS D.1 ι).natAbs < 2 ^ lg N := fun ι =>
+    lt_of_le_of_lt (hD.coeff_le ι _) hNL
+  have hch : ∀ ι j, (Phase.chars D.1 ι j).1 < 2 ^ ((Params.stage4 N).Kch + 1) ∧
+      (Phase.chars D.1 ι j).2 < 2 ^ ((Params.stage4 N).Kch + 1) := by
+    intro ι j
+    have h := hD.ch_le ι j
+    have : (Params.stage4 N).xch < 2 ^ ((Params.stage4 N).Kch + 1) := by
+      show 2 ^ (Params.stage4 N).Kch < _; rw [pow_succ]; have := Nat.one_le_two_pow
+        (n := (Params.stage4 N).Kch); omega
+    exact ⟨lt_of_le_of_lt h.1 this, lt_of_le_of_lt h.2 this⟩
+  exact ⟨hfac, hN2, hNL, le_rfl, rfl, hd, hcf, hcd, lt_of_le_of_lt hD.g₀_le hNL,
+    lt_of_le_of_lt hD.g₁_le hNL, fun p hp => lt_of_le_of_lt (hD.ps_le p hp) hNL,
+    fun e he => lt_of_le_of_lt (hD.fb_le e (List.mem_append_left _ he)) hNL,
+    fun e he => lt_of_le_of_lt (hD.fb_le e (List.mem_append_right _ he)) hNL, hch⟩
+
+/-- **Step 3, expected time and worst-case space together** (PDF pp. 47, 49). -/
+theorem step3C_tsp (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
+    SSIn N → ∀ (D : SetupData (Params.stage4 N)), Step3HypAll D →
+    ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
+    (PhaseC.step3C prim fac D).TSP True
+      (ENNReal.ofReal (L13 N 40) + ENNReal.ofReal (L13 N 21.2) * S₁ +
+        ENNReal.ofReal (L13 N 23.3) * S₂)
+      ((⌈L13 N 37.3⌉₊ : ℕ∞) + T) (LoopA D.1) (Step3OutAll D) := by
+  obtain ⟨N₀, hnum⟩ := step3_numerics prim
+  refine ⟨max (max (Classical.choose (DescCtx.descentTreeC_tb prim))
+    (Classical.choose (DescCtx.descentTreeC_sb prim))) N₀,
+    fun N hN hSS D hD fac S₁ S₂ T hfac => ?_⟩
+  have hTH := trialHyp_stage4 prim (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN)
+    (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN) hSS D hD fac hfac
+  have h3 := tsp_step3C prim fac D hTH
+  have hDr : Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2 ≤ D.2.1.1 := by
+    rw [hD.rtot]; unfold Drw; omega
+  obtain ⟨ha, n1, n2, n3, n4, n5, n6⟩ := hnum N (le_trans (le_max_right _ _) hN) hSS.1
+    D.2.1.1 D.2.1.2 _ hDr hD.rtot_le hD.mcap_le
+  refine h3.mono id ?_ ?_ (fun _ _ h => h) fun st hst => ?_
+  · rw [eTr_eq]
+    exact ennreal_time_bound (ts := (lg N + 3) * (3 * (prim.C * (2 * lg N + 2) ^ 2)))
+      (M := D.2.1.2) (natp := natTr prim.C (Params.stage4 N) (lg N) ((Params.stage4 N).Kch + 1)
+        (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2)) (r0 := (Params.stage4 N).r0)
+      ha n1 n2 n3 S₁ S₂
+  · exact add_le_add (Nat.cast_le.2 (Nat.cast_le.1 (le_trans n4 (Nat.le_ceil _)))) le_rfl
+  · exact step3_out prim D hD hst n5 n6
+
+/-- **Step 3, expected time** (PDF p. 49, Step 4 of the proof of Theorem 1.1): "Step 3
+(smooth-ratio calls): At most `M_cap ≤ L_N(1/3, 21.15)` iterations, each calling `Factor` on at
+most two integers in `[2, ⌊½√N⌋]`" (`L_N(1/3, 21.2) S₁`); "Step 3 (descent trees): At most
+`2r₀M_cap` calls to `DescentTree`" (`2r₀ M_cap L_N(1/3, 2.1)(1 + S₂) ≤ L_N(1/3, 23.3)(1 + S₂)`);
+the rest of every trial, the parity vector's `D_row` coordinates included, is at most
+`L_N(1/3, 18.5)` per trial, `L_N(1/3, 40)` in all. -/
+theorem step3C_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+    ∀ (D : SetupData (Params.stage4 N)), Step3Hyp D →
+    ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
+    (PhaseC.step3C prim fac D).TB
+      (ENNReal.ofReal (L13 N 40) + ENNReal.ofReal (L13 N 21.2) * S₁ +
+        ENNReal.ofReal (L13 N 23.3) * S₂)
+      (Step3Out D) := by
+  obtain ⟨N₁, h⟩ := step3C_tsp hC prim
+  exact ⟨N₁, fun N hN hSS D hD fac S₁ S₂ T hfac =>
+    ((h N hN hSS D hD fac S₁ S₂ T hfac).1 trivial).mono le_rfl fun _ hx => ⟨hx.2, hx.1⟩⟩
+
+/-- **Step 3, worst-case space** (PDF p. 47, Step 2 of the proof of Theorem 1.1): "Step 3 stores
+at most `R_tot ≤ L_N(1/3, 18.1)` accepted relations, each carrying `O(R_tot ln N)` bits of parity
+data and the `2r₀` descent outputs, totaling … `≤ L_N(1/3, 37)` bits. Each `DescentTree` call
+uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame, overwritten between calls. … every
+recursive call `Factor(M)` satisfies `2 ≤ M ≤ ⌊½√N⌋` and reuses a single recursive tape segment"
+(the one `+ T`). -/
+theorem step3C_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+    ∀ (D : SetupData (Params.stage4 N)), Step3HypAll D →
+    ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
+    (PhaseC.step3C prim fac D).SB ((⌈L13 N 37.3⌉₊ : ℕ∞) + T) (Step3OutAll D) := by
+  obtain ⟨N₁, h⟩ := step3C_tsp hC prim
+  exact ⟨N₁, fun N hN hSS D hD fac S₁ S₂ T hfac => (h N hN hSS D hD fac S₁ S₂ T hfac).2⟩
 
 end IntegerFactorization
