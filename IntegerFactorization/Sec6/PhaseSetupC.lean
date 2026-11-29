@@ -1,0 +1,318 @@
+import IntegerFactorization.Sec6.TreeLocalCBase
+import IntegerFactorization.Sec6.CharSampler
+import IntegerFactorization.Sec6.CharTuple
+import IntegerFactorization.Sec6.Phase
+
+/-!
+# Definition 6.1, Steps 1–2, over `Comp` (PDF p. 45)
+
+Definition 6.1 (PDF p. 45): "Each iteration of the outer-phase loop overwrites its phase
+workspace (capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts and
+restarting on timeout) and executes five steps:"
+
+**Step 1** (PDF p. 45): "*Base pair and polynomial setup.* Draw `(g₀, g₁) ∼ Unif(G_box)`
+(Lemma 4.3; capped at `⌈10³(L̂₁+1)²⌉` proposals), draw a monic irreducible `h₀ ∈ 𝔽₃[X]` of odd
+degree `d` (Section 2.1; capped at `⌈20d(L̂₁+1)²⌉` proposals), and draw `c̃⁽¹⁾, c̃⁽²⁾`
+independently from `P_alg` via Lemma 4.2(2) (capping each LLL-box rejection loop at
+`⌈10(L̂₁+1)²⌉` proposals), restarting the phase on any timeout. Set `f_ι := f_{c̃⁽ι⁾}`
+(`ι = 1, 2`). For `ι ∈ {1, 2}`, compute `g* := gcd(c_{ι,d}, N)` and
+`g*′ := gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N)`; if either lies in `(1, N)`, return it, and if either
+equals `N`, restart the phase."
+
+**Step 2** (PDF p. 45): "*Factor base and quadratic characters.* Enumerate all primes `p ≤ B` by
+trial division. For each `ι ∈ {1, 2}` and each prime `p ≤ B` with `p ∤ c_{ι,d}`, enumerate all
+roots `s ∈ {0, …, p − 1}` of `f̃_ι(s) ≡ 0 (mod p)` to build the degree-1 factor base `F_ι(B)`
+(`|F_ι(B)| ≤ dπ(B)`). Sample `2L_ch` character pairs `(ℓ_{ι,j}, s_{ι,j}) ∈ I_ch(ι)`
+(`ι ∈ {1, 2}`, `1 ≤ j ≤ L_ch`) via Lemma 5.1(3) (capped at `⌈exp(2Λ̂_{1/3})⌉` proposals and
+`⌈20d(L̂₁+1)²⌉` Cantor–Zassenhaus splits; restart on timeout). Set
+`D_row := 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch` and `R_tot := D_row + 3`."
+
+The phase's intermediate results are `DOut`: `.fail` is "restart the phase", `.split g` is
+"return `g`", `.ok a` continues with `a`.
+
+## Charges
+* the draws: `gboxDraw` (Lemma 4.3 with the p. 45 caps, Sec6/GboxDraw.lean), the §2.1 `irredF3`
+  primitive capped at `⌈20d(L̂₁+1)²⌉` proposals, `lapSampler` (Lemma 4.2(2), Sec6/LapSampler.lean),
+  the character sampler `chDraw` (Lemma 5.1(3), Sec6/CharSampler.lean) `L_ch` times per side
+  (`Comp.iidDraw`, Sec6/CharTuple.lean);
+* the gcds `g*`, `g*′` by the §2.1 extended Euclidean primitive;
+* the value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)`: the paper states no cost for it on its own; it is part
+  of Step 1, of which PDF p. 48 says "Step 1 uses `(ln N)^{O(1)}` bit operations" (and p. 47:
+  "Step 1 uses `(ln N)^{O(1)}` space"). It is charged at that cost, `C (lg N)^C` (`polyLogC`).
+  **Reported** (docs/plans/costs.md §C).
+* the enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)`: PDF p. 48, "enumerating `F_ι(B)`
+  uses `O(dB²(ln N)²)`", and p. 47, "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space": one charge
+  `C d B² (lg N)²` time, `C d B lg N` space, returning the three lists.
+* `D_row`, `R_tot`, `M_cap = R_tot · M_cf`: §2.1 additions and one multiplication.
+-/
+
+namespace IntegerFactorization
+
+open scoped _root_.IntegerFactorization.Comp
+open Phase
+
+namespace PhaseC
+
+/-- A phase outcome is **zero-error** when every split it returns is a proper divisor of `N`. -/
+def SplitOK (N : ℕ) {α : Type} (o : DOut α) : Prop := ∀ g, o = .split g → Proper N g
+
+theorem splitOK_fail (N : ℕ) {α : Type} : SplitOK N (DOut.fail : DOut α) := by
+  intro g h; cases h
+
+theorem splitOK_ok (N : ℕ) {α : Type} (a : α) : SplitOK N (DOut.ok a) := by
+  intro g h; cases h
+
+theorem splitOK_split {N g : ℕ} {α : Type} (h : Proper N g) :
+    SplitOK N (DOut.split g : DOut α) := by
+  intro g' h'; cases h'; exact h
+
+/-- `bindDC` keeps zero error. -/
+theorem allOut_bindDC {α β : Type} [Sized α] {N : ℕ} {c : Comp (DOut α)}
+    {f : α → Comp (DOut β)} (hc : c.AllOut (SplitOK N)) (hf : ∀ a, (f a).AllOut (SplitOK N)) :
+    (Comp.bindDC c f).AllOut (SplitOK N) := by
+  unfold Comp.bindDC
+  refine Comp.allOut_bind hc fun o ho => ?_
+  rcases o with _ | g | a
+  · exact Comp.allOut_pure (splitOK_fail N)
+  · exact Comp.allOut_pure (splitOK_split (ho g rfl))
+  · exact hf a
+
+theorem proper_of_gcd {N g : ℕ} (h : 1 < g ∧ g < N) (hd : g ∣ N) : Proper N g :=
+  ⟨h.1, h.2, hd⟩
+
+/-! ### Step 1 -/
+
+variable (prim : Primitives) (P : Params)
+
+/-- The cap `⌈20d(L̂₁+1)²⌉` on the proposals of the `h₀` draw (Definition 6.1 Step 1, PDF p. 45). -/
+noncomputable def Th0 : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊
+
+/-- `d = 2⌊Υ̂/4⌋ + 1` is odd. -/
+theorem odd_d : Odd P.d := ⟨⌊P.Υh / 4⌋₊, rfl⟩
+
+/-- "draw a monic irreducible `h₀ ∈ 𝔽₃[X]` of odd degree `d` (Section 2.1; capped at
+`⌈20d(L̂₁+1)²⌉` proposals)" (PDF p. 45): the §2.1 primitive `irredF3` (p. 8). The `dite` only
+supplies `d ≥ 3` to the primitive (a `d < 3` record times out). -/
+noncomputable def drawH0 : Comp (Option (Polynomial (ZMod 3))) :=
+  if h : 3 ≤ P.d then (prim.irredF3 P.d (Th0 P) h (odd_d P)).1 else Comp.pure none
+
+theorem ok_drawH0 : (drawH0 prim P).Ok := by
+  unfold drawH0
+  split
+  · next h =>
+    obtain ⟨⟨hm, -, hv⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h (odd_d P)).2
+    refine ⟨hm, fun ω => ?_⟩
+    obtain ⟨v, hv, -⟩ := hv ω
+    simp only [Comp.out, Option.map_eq_some_iff] at hv
+    obtain ⟨p, hp, -⟩ := hv
+    rw [hp]; rfl
+  · exact Comp.ok_pure _
+
+/-- The Definition 4.1 context of a base pair `g = (g₀, g₁)` and `h₀`: `h̄ᵢ` are the coefficients
+of `h₀` read as integers in `{0, 1, 2}`. -/
+noncomputable def ctxOf (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) : PolyCtx :=
+  ⟨P, g.1, g.2, fun i => (h.coeff i).val⟩
+
+/-- The integer whose gcd with `N` is `g*′`: `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)`. -/
+noncomputable def gateVal (C : PolyCtx) (c : C.Vec) : ℤ :=
+  (C.g₁ : ℤ) ^ (C.d - 1) * (Polynomial.derivative (C.ftil c)).eval (C.cd c * C.mN)
+
+/-- The decision of Step 1 on one side from `g*` and `g*′`: "if either lies in `(1, N)`, return
+it, and if either equals `N`, restart the phase". -/
+def gateRes (N g g' : ℕ) : DOut Bool :=
+  if 1 < g ∧ g < N then .split g else if 1 < g' ∧ g' < N then .split g'
+  else if g = N ∨ g' = N then .fail else .ok true
+
+/-- Step 1's gate on side `ι` (`c = c̃⁽ι⁾`): `g* = gcd(c_{ι,d}, N)` (§2.1 `xgcd`), the value
+`g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` at Step 1's stated cost `(ln N)^{O(1)}` (PDF p. 48), and
+`g*′ = gcd(·, N)` (§2.1 `xgcd`). -/
+noncomputable def gateSideC (C : PolyCtx) (c : C.Vec) : Comp (DOut Bool) :=
+  prim.gcdC (C.cd c) C.N >>=ᶜ fun g => prim.polyLogC C.N (gateVal C c) >>=ᶜ fun v =>
+    prim.gcdC v C.N >>=ᶜ fun g' => Comp.pure (gateRes C.N g g')
+
+/-- The data Step 1 produces: `(g₀, g₁)`, `h₀`, `c̃⁽¹⁾`, `c̃⁽²⁾`. -/
+abbrev S1 := ((ℕ × ℕ) × Polynomial (ZMod 3)) × ((Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) → ℤ))
+
+/-- **Step 1** of Definition 6.1 (PDF p. 45). -/
+noncomputable def step1C : Comp (DOut (S1 P)) :=
+  P.gboxDraw prim >>=ᶜ fun og => match og with
+  | none => Comp.pure .fail
+  | some g => drawH0 prim P >>=ᶜ fun oh => match oh with
+    | none => Comp.pure .fail
+    | some h => (ctxOf P g h).lapSampler prim >>=ᶜ fun o₁ => match o₁ with
+      | none => Comp.pure .fail
+      | some c₁ => (ctxOf P g h).lapSampler prim >>=ᶜ fun o₂ => match o₂ with
+        | none => Comp.pure .fail
+        | some c₂ =>
+          Comp.bindDC (gateSideC prim (ctxOf P g h) c₁) fun _ =>
+          Comp.bindDC (gateSideC prim (ctxOf P g h) c₂) fun _ =>
+            Comp.pure (.ok ((g, h), (c₁, c₂)))
+
+/-! ### Step 2 -/
+
+open Classical in
+/-- The degree-1 factor base `F_ι(B)` of `c̃⁽ι⁾` as Definition 6.1 Step 2 builds it: `(p, s)`,
+`p ≤ B` prime, `p ∤ c_{ι,d}`, `0 ≤ s < p`, `f̃_ι(s) ≡ 0 (mod p)` (equal to `Phase.factorBase`,
+`fbV_eq`). -/
+noncomputable def fbV (C : PolyCtx) (c : C.Vec) : List (ℕ × ℕ) :=
+  (((Finset.range (C.P.B + 1)) ×ˢ Finset.range (C.P.B + 1)).filter fun ps =>
+    ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ C.cd c ∧ ps.2 < ps.1 ∧
+      (ps.1 : ℤ) ∣ (C.ftil c).eval (ps.2 : ℤ)).toList
+
+theorem fbV_eq (σ : Setup P) (ι : Side) : fbV σ.C (σ.X.vec ι) = factorBase σ ι := by
+  obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
+  subst hP
+  rfl
+
+/-- "Enumerate all primes `p ≤ B` by trial division. For each `ι ∈ {1, 2}` and each prime `p ≤ B`
+with `p ∤ c_{ι,d}`, enumerate all roots … to build the degree-1 factor base `F_ι(B)`" (PDF p. 45),
+at its stated cost: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`" (PDF p. 48) bit operations and
+"Step 2 uses `O(dB ln N) + L_N(1/3, 4)`" space (PDF p. 47; the `L_N(1/3, 4)` is the character
+sampler's). Returns `(primes ≤ B, F₁(B), F₂(B))`. -/
+noncomputable def enumC (C : PolyCtx) (c₁ c₂ : C.Vec) :
+    Comp (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) :=
+  Comp.charge (prim.C * C.d * C.P.B ^ 2 * lg C.N ^ 2 : ℕ) (prim.C * C.d * C.P.B * lg C.N : ℕ)
+    (primesB (P := C.P), fbV C c₁, fbV C c₂)
+
+/-- The `L_ch` character pairs of side `ι` (`f = f̃_ι`): `L_ch` i.i.d. capped draws of Lemma
+5.1(3) (`none` on a timeout). -/
+noncomputable def charsC (f : Polynomial ℤ) : Comp (Option (Fin (Lch P) → ℕ × ℕ)) :=
+  Comp.iidDraw (prim.chDraw P f) (Lch P)
+
+/-- `Sized` for a setup: the stored `g₀, g₁`, `h̄`, `c̃⁽¹⁾, c̃⁽²⁾` and the characters. -/
+noncomputable instance (P : Params) : Sized (Setup P) :=
+  ⟨fun σ => Sized.bits (σ.C.g₀, σ.C.g₁) + Sized.bits (List.ofFn fun i : Fin σ.C.d => σ.C.hbar i) +
+    Sized.bits σ.c₁ + Sized.bits σ.c₂ + Sized.bits σ.ch₁ + Sized.bits σ.ch₂⟩
+
+/-- `D_row = 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch`, `R_tot = D_row + 3`, and
+`M_cap = R_tot · M_cf` (Steps 2 and 3, PDF p. 45; `M_cap` as in `Phase.Mcap`), by §2.1 additions
+and multiplications. Returns `(R_tot, M_cap)`. -/
+noncomputable def capsC (np n₁ n₂ : ℕ) : Comp (ℕ × ℕ) :=
+  (prim.mul 2 (Lch P)).run >>=ᶜ fun l2 => (prim.add 3 np).run >>=ᶜ fun a =>
+  (prim.add a n₁).run >>=ᶜ fun b => (prim.add b n₂).run >>=ᶜ fun c =>
+  (prim.add c l2).run >>=ᶜ fun drow => (prim.add drow 3).run >>=ᶜ fun rtot =>
+  (prim.mul rtot P.Mcf).run >>=ᶜ fun mcap => Comp.pure (rtot.toNat, mcap.toNat)
+
+/-- What Steps 1–2 store for the rest of the phase: the setup `σ` (`g₀, g₁, h₀, c̃⁽¹⁾, c̃⁽²⁾` and
+the characters), `(R_tot, M_cap)`, and the enumerated primes `p ≤ B`, `F₁(B)`, `F₂(B)`. -/
+abbrev SetupData (P : Params) :=
+  Setup P × ((ℕ × ℕ) × (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)))
+
+/-- **Step 2** of Definition 6.1 (PDF p. 45) on Step 1's data. -/
+noncomputable def step2C (s : S1 P) : Comp (DOut (SetupData P)) :=
+  let C := ctxOf P s.1.1 s.1.2
+  let c₁ : C.Vec := s.2.1
+  let c₂ : C.Vec := s.2.2
+  enumC prim C c₁ c₂ >>=ᶜ fun en =>
+  charsC prim P (C.ftil c₁) >>=ᶜ fun o₁ => match o₁ with
+  | none => Comp.pure .fail
+  | some ch₁ => charsC prim P (C.ftil c₂) >>=ᶜ fun o₂ => match o₂ with
+    | none => Comp.pure .fail
+    | some ch₂ => capsC prim P en.1.length en.2.1.length en.2.2.length >>=ᶜ fun rm =>
+      Comp.pure (.ok (⟨C, rfl, c₁, c₂, ch₁, ch₂⟩, (rm, en)))
+
+/-- **Steps 1–2** of Definition 6.1. -/
+noncomputable def setupC : Comp (DOut (SetupData P)) :=
+  Comp.bindDC (step1C prim P) (step2C prim P)
+
+/-! ### Measurable, halting, zero-error -/
+
+theorem ok_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).Ok :=
+  Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
+
+theorem ok_lapSampler (C : PolyCtx) : (C.lapSampler prim).Ok :=
+  ⟨C.meas_lapSampler prim, C.halts_lapSampler prim⟩
+
+theorem ok_step1C : (step1C prim P).Ok := by
+  unfold step1C
+  refine Comp.ok_bind ⟨P.meas_gboxDraw prim, P.halts_gboxDraw prim⟩ fun og => ?_
+  rcases og with _ | g
+  · exact Comp.ok_pure _
+  refine Comp.ok_bind (ok_drawH0 prim P) fun oh => ?_
+  rcases oh with _ | h
+  · exact Comp.ok_pure _
+  refine Comp.ok_bind (ok_lapSampler prim _) fun o₁ => ?_
+  rcases o₁ with _ | c₁
+  · exact Comp.ok_pure _
+  refine Comp.ok_bind (ok_lapSampler prim _) fun o₂ => ?_
+  rcases o₂ with _ | c₂
+  · exact Comp.ok_pure _
+  exact Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ =>
+    Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ => Comp.ok_pure _
+
+theorem ok_charsC (f : Polynomial ℤ) : (charsC prim P f).Ok :=
+  ⟨Comp.meas_iidDraw (prim.meas_chDraw P f) _, Comp.halts_iidDraw (prim.halts_chDraw P f) _⟩
+
+theorem ok_capsC (np n₁ n₂ : ℕ) : (capsC prim P np n₁ n₂).Ok := by
+  unfold capsC
+  repeat (first | exact Comp.ok_pure _ | refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_)
+
+theorem ok_step2C (s : S1 P) : (step2C prim P s).Ok := by
+  unfold step2C
+  refine Comp.ok_bind (Comp.ok_charge _ _ _) fun en => ?_
+  refine Comp.ok_bind (ok_charsC prim P _) fun o₁ => ?_
+  rcases o₁ with _ | ch₁
+  · exact Comp.ok_pure _
+  refine Comp.ok_bind (ok_charsC prim P _) fun o₂ => ?_
+  rcases o₂ with _ | ch₂
+  · exact Comp.ok_pure _
+  exact Comp.ok_bind (ok_capsC prim P _ _ _) fun _ => Comp.ok_pure _
+
+/-- **Steps 1–2 halt on every coin sequence and are measurable.** -/
+theorem ok_setupC : (setupC prim P).Ok :=
+  Comp.ok_bindDC (ok_step1C prim P) (ok_step2C prim P)
+
+theorem splitOK_gateRes (N g g' : ℕ) (hg : g ∣ N) (hg' : g' ∣ N) : SplitOK N (gateRes N g g') := by
+  unfold gateRes
+  split_ifs with h1 h2 h3
+  · exact splitOK_split (proper_of_gcd h1 hg)
+  · exact splitOK_split (proper_of_gcd h2 hg')
+  · exact splitOK_fail N
+  · exact splitOK_ok N _
+
+theorem allOut_gcdC (a : ℤ) (N : ℕ) : (prim.gcdC a N).AllOut (· ∣ N) := by
+  intro ω v hv
+  rw [prim.out_gcdC] at hv
+  cases hv
+  exact Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)
+
+theorem allOut_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).AllOut (SplitOK C.N) :=
+  Comp.allOut_bind (allOut_gcdC prim _ _) fun _ hg => Comp.allOut_bind_any fun _ =>
+    Comp.allOut_bind (allOut_gcdC prim _ _) fun _ hg' =>
+      Comp.allOut_pure (splitOK_gateRes _ _ _ hg hg')
+
+theorem allOut_step1C : (step1C prim P).AllOut (SplitOK P.N) := by
+  unfold step1C
+  refine Comp.allOut_bind_any fun og => ?_
+  rcases og with _ | g
+  · exact Comp.allOut_pure (splitOK_fail _)
+  refine Comp.allOut_bind_any fun oh => ?_
+  rcases oh with _ | h
+  · exact Comp.allOut_pure (splitOK_fail _)
+  refine Comp.allOut_bind_any fun o₁ => ?_
+  rcases o₁ with _ | c₁
+  · exact Comp.allOut_pure (splitOK_fail _)
+  refine Comp.allOut_bind_any fun o₂ => ?_
+  rcases o₂ with _ | c₂
+  · exact Comp.allOut_pure (splitOK_fail _)
+  exact allOut_bindDC (allOut_gateSideC prim _ _) fun _ =>
+    allOut_bindDC (allOut_gateSideC prim _ _) fun _ => Comp.allOut_pure (splitOK_ok _ _)
+
+theorem allOut_step2C (s : S1 P) : (step2C prim P s).AllOut (SplitOK P.N) := by
+  unfold step2C
+  refine Comp.allOut_bind_any fun en => Comp.allOut_bind_any fun o₁ => ?_
+  rcases o₁ with _ | ch₁
+  · exact Comp.allOut_pure (splitOK_fail _)
+  refine Comp.allOut_bind_any fun o₂ => ?_
+  rcases o₂ with _ | ch₂
+  · exact Comp.allOut_pure (splitOK_fail _)
+  exact Comp.allOut_bind_any fun _ => Comp.allOut_pure (splitOK_ok _ _)
+
+/-- **Steps 1–2 are zero-error**: a split they return is a proper divisor of `N`. -/
+theorem allOut_setupC : (setupC prim P).AllOut (SplitOK P.N) :=
+  allOut_bindDC (allOut_step1C prim P) (allOut_step2C prim P)
+
+end PhaseC
+
+end IntegerFactorization

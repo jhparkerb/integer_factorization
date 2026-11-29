@@ -61,6 +61,10 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | `w̃_{y,u}(n)` | `wtC` | p. 18, Lemma 3.5(1): "the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | `C·(lg N)^C`; same | none |
 | Bernoulli(`p_acc`) coin | `drawB` | p. 39, Def. 4.5: "flip an exact Bernoulli(`p_acc`) coin"; p. 8 §2.1 | §2.1 `bernoulli` | none |
 | Lemma 5.2 | `Sec6/Finisher.lean` `lemma52Comp` | p. 43, Lemma 5.2: "There is a deterministic algorithm running in `O(d³ B_bit²)` bit operations and `O(d² B_bit)` space" | as stated | none |
+| Enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)` (Def. 6.1 Step 2) | `Sec6/PhaseSetupC.lean` `enumC` | p. 48, proof of Thm 1.1 Step 4: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47 Step 2: "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space" (the `L_N(1/3,4)` is the character sampler's) | one charge `C d B² (lg N)²`; `C d B lg N` (the primes are enumerated within it) | new |
+| `F₂` Gaussian elimination (Def. 6.1 Step 4) | `Sec6/PhaseC.lean` `gaussC` | p. 49: "Gaussian elimination takes `O(R_tot³)`"; p. 47: "Step 4 performs Gaussian elimination in `O(R_tot²)` … space" | `C R_tot³`; `C R_tot²` | new |
+| Lemma 5.2 invocations of Step 4 (2 per `λ`, at most 14) | `Sec6/PhaseC.lean` `sqrtSideC` | p. 49: "at most 14 invocations of Lemma 5.2"; Lemma 5.2's own cost (p. 43) | `lemma52Comp` each | new |
+| `Y`, its two checks, `Z`, `gcd(Z − Y, N)` (Def. 6.1 Steps 4–5) | `Sec6/PhaseC.lean` `yzC` | p. 49: "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" | `⌈L_N(1/3, 19)⌉` time; the paper states no space for it: the same number is charged as space (**reported**) | new |
 
 ## C. Paper silent — charge left as it was (§2.1 arithmetic at §2.1 cost unless noted)
 
@@ -81,6 +85,13 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | `f_ι(a, b)` | DescentTreeComp `fC`, `hornerC` | 38–39 | `mul`, `add` |
 | `r_q = a b⁻¹ mod q`, gcds, divisibility, `Δ` products, `v_p` | DescentTreeComp `resC`, `gcdC`, `divC`, `dvdC`, `crossC`, `prodC`, `vcapC`, `stripC`, `powC` | 38–39 | `xgcd`, `mul`, `add`, `subC`, `divmod` |
 | `L_ch` i.i.d. draws | CharTuple `iidDraw` | 41, 45 | none of its own (the draws' charges) |
+| `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (Def. 6.1 Step 1 gate value) | `Sec6/PhaseSetupC.lean` `gateSideC` | 45, 47–48 | `C (lg N)^C` (`polyLogC`): charged at Step 1's stated total, p. 48 "Step 1 uses `(ln N)^{O(1)}` bit operations", p. 47 "Step 1 uses `(ln N)^{O(1)}` space" (**reported**: the paper states this cost for the whole of Step 1, not for the value alone); `g*`, `g*′` by `xgcd` |
+| `D_row`, `R_tot`, `M_cap = R_tot M_cf` | `Sec6/PhaseSetupC.lean` `capsC` | 45 | `add`, `mul` |
+| `z_m = u + 1`, `w_m = z_m² mod N`, `gcd(z_m, N)`, `gcd(x₁, N)`, `gcd(y₁, N)` (Step 3(a)–(b)) | `Sec6/PhaseTrialC.lean` `drawZC`, `sqModC`, `trialC` | 45 | `add`; `mul`, `divmod`; `xgcd` |
+| `⌊½√N⌋` (once per phase) | `Sec6/PhaseTrialC.lean` `step3C` (`sqrtHalfC`) | 45 | as in DescentTreeComp |
+| Step 3(b) verification `x₁ = ∏ q₀`, `y₁ = ∏ q₀`, `q₀ ∤ 3Ng₀g₁`, `q₀ ∤ c_{1,d}c_{2,d}` | `Sec6/PhaseTrialC.lean` `relCheckC` | 45 | `mul` (`prodC`), `mul`, `divmod` (`dvdC`); counts, disjointness and range tests uncharged |
+| Verification of a descent's `SPLIT(g*)` | `Sec6/PhaseTrialC.lean` `trialC` | 45 | `divmod` (`dvdC`) |
+| Parity vector `v_m` (Step 3(c)) | `Sec6/PhaseTrialC.lean` `parityC` | 46, 48–49 | exponents: `add` (`sumC`); `v_p(n_rat)`: `divmod` (`vcapC`); `l_{𝔭,A_ι}(γ_ι(a,b))` via Lemma 5.1(1): `f_ι(a,b)` (Horner `fC`), `p ∣ f_ι(a,b)` (`dvdC`), `c_d a b⁻¹ mod p` (`mul`, `resC`), `v_p` (`vcapC`); characters: Legendre symbol `((c_d a − b s)/ℓ)` by Euler's criterion (`mul`, `add`, `divmod`, `modpow`); sign assembly and the product of signs uncharged |
 
 ## D. Derived classes (owner, 2026-11-29: confirm each derivation the paper gives)
 
