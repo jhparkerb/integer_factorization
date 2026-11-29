@@ -102,6 +102,26 @@ theorem det_bind {γ : Type} [Sized γ] {c : Comp γ} (hc : c.Meas) {v : γ}
   skip_le := by rw [Comp.outProb_det_bind hc hv hf]; exact h.skip_le
   fail_le := by rw [Comp.outProb_det_bind hc hv hf]; exact h.fail_le
 
+/-- A deterministic first part: the bind only ever runs the continuation at its value. -/
+theorem _root_.IntegerFactorization.Comp.bind_det_eq {γ δ : Type} [Sized γ] {c : Comp γ} {v : γ}
+    (hv : ∀ ω, c.out ω = some v) (f : γ → Comp δ) : (c >>=ᶜ f) = (c >>=ᶜ fun _ => f v) := by
+  funext ω
+  rw [Comp.bind_eq, Comp.bind_eq]
+  have := hv (evens ω)
+  rcases h : c (evens ω) with _ | ⟨x, k⟩
+  · simp [Comp.out, h] at this
+  · simp only [Comp.out, h, Option.map_some, Option.some.injEq] at this
+    subst this
+    rfl
+
+/-- A deterministic step in front of the trial, needing only the continuation at its value. -/
+theorem det_bind_v {γ : Type} [Sized γ] {c : Comp γ} (hc : c.Meas) {v : γ}
+    (hv : ∀ ω, c.out ω = some v) {f : γ → Comp (TrialStep α)}
+    {proj : α → β} {d : Dist (TrialStep β)} {κ δ : ℝ≥0∞} (h : TrialLE (f v) proj d κ δ) :
+    TrialLE (c >>=ᶜ f) proj d κ δ := by
+  rw [Comp.bind_det_eq hv f]
+  exact det_bind hc hv (fun _ => h.meas) h
+
 theorem mono {c : Comp (TrialStep α)} {proj : α → β} {d : Dist (TrialStep β)}
     {κ δ κ' δ' : ℝ≥0∞} (h : TrialLE c proj d κ δ) (hκ : κ' ≤ κ) (hδ : δ ≤ δ') :
     TrialLE c proj d κ' δ' where
