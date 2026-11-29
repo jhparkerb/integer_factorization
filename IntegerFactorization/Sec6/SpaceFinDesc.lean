@@ -86,8 +86,8 @@ theorem finB_facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × ℕ)) 
   · exact Comp.finB_bind (prim.finB_polyLogC _ _) fun _ => prim.finB_powC _ _
   · exact Comp.finB_pure _
 
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact DescCtx.finB_facChecksC _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_facChecksC _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_ancCheckC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)

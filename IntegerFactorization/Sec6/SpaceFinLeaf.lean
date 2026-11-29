@@ -80,11 +80,11 @@ theorem finB_hornerC (cf : ℕ → ℤ) (a b : ℤ) (k : ℕ) (acc bp : ℤ) :
     (prim.hornerC cf a b k acc bp).FinB := by
   unfold hornerC hornerPass; finB_tac
 
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact Primitives.finB_vcapC _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_vcapC _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_stripC _ _ _ _)
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact Primitives.finB_hornerC _ _ _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_hornerC _ _ _ _ _ _ _)
 
 /-! ### The vector loop `mapC` (its other branch is never reached) -/
 
@@ -157,8 +157,8 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lllC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_aadjC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_pow2C _ _)
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact Primitives.finB_csqrtC _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_csqrtC _ _ _ _ _)
 
 theorem finB_etaC (d G : ℕ) : (prim.etaC d G).FinB := by unfold etaC; finB_tac
 

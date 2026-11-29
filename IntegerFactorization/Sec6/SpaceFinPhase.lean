@@ -38,8 +38,8 @@ theorem finB_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz 
   unfold czRootsC czPass czFinishC czSplitC
   finB_fl_tac
 
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact Primitives.finB_czRootsC _ _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_czRootsC _ _ _ _ _ _)
 
 theorem finB_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
     (prim.chPrime P Tcz ft ℓ k).FinB := by
@@ -165,12 +165,12 @@ theorem finB_treesC (hfac : ∀ m, (fac m).FinB) (qs : List ℕ) : (treesC prim 
   Comp.finB_seqC (fun _ => Comp.finB_bindDC (σ.X.finB_descentTreeC prim hfac _) fun _ =>
     Comp.finB_pure _) qs
 
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact PhaseC.finB_parityC _ _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_parityC _ _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_drawZC _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqModC _ _)
-macro_rules | `(tactic| finB_step) =>
-  `(tactic| with_reducible exact PhaseC.finB_relCheckC _ _ _ _ _)
+macro_rules
+  | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_relCheckC _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lgOutC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
