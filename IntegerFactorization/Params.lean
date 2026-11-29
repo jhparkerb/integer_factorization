@@ -15,8 +15,8 @@ open Real Filter
 /-! ### Lemma 2.8 -/
 
 /-- **L2.8(S)** Definition 2.7 is satisfiable: for every `N > N_alg` there is an admissible
-record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, `polyLogC` in
-`Sec6/FactorC.lean`.) -/
+record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, `polyLogC`
+(`Sec6/DescentTreeComp.lean`), in `singleSplitC` and `findDivC` of `Sec6/FactorC.lean`.) -/
 theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec :=
   ⟨Params.stage4 N, rfl, Params.stage4_spec N hN⟩
 

@@ -13,7 +13,8 @@ import Mathlib.Tactic.ReduceModChar
 
 The paper pins `f_c̃(X, 1) ≡ h₀(X) (mod 3)` with `h₀ ∈ 𝔽₃[X]` monic irreducible of degree
 `d ≥ 2`, and claims that then `3 ∤ f(a, b)` for every primitive pair `(a, b)`.
-We prove this (`three_not_dvd_homog`). Irreducibility over `ℚ` is the standard
+This file only defines the binary form `homogEval` and the reduction `reduceMod3`; the claim
+is not proved here. Irreducibility over `ℚ` is the standard
 `Polynomial.Monic.irreducible_of_irreducible_map`-type argument and is not repeated here.
 -/
 

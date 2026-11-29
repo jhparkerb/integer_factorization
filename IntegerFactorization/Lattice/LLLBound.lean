@@ -8,8 +8,8 @@ Let `B0 ≥ 1` bound the squared lengths of the input rows. Along the run:
 * every Gram–Schmidt length satisfies `‖b*_l‖² ≤ B0`, so `d_l ≤ B0^l`;
 * every row outside the one being size-reduced has `‖b_j‖² ≤ n B0`; inside that row the
   coefficients obey `|μ_{jl}| + 1/2 ≤ (3/2)^{j-1-i} (M0 + 1/2)` with `M0 = n B0^{n+1}`;
-* hence every row has `‖b_j‖² ≤ X := B0 (1 + n (2^n (M0 + 1))²)` (`Inv.row_le`), and the integral
-  Gram–Schmidt values obey `|U_l(b_j, b_i)| ≤ B0^n X` (`Inv.Uz_le`).
+* hence every row has `‖b_j‖² ≤ X := B0 (1 + n (2^n (M0 + 1))²)` (`Inv.row_le`); the Gram–Schmidt
+  values obey `|U_l(x, y)| ≤ d_l ‖x‖ ‖y‖` (`abs_U_le`).
 -/
 
 namespace IntegerFactorization.LLL

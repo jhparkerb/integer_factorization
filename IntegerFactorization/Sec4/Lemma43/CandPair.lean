@@ -3,7 +3,7 @@ import IntegerFactorization.Sec4.Lemma43.CandDefs
 /-!
 # Lemma 4.3: the interior pair estimate for candidate tuned pairs
 
-`cand_pair_interior` (statement as in `CandSpec.lean`): the analogue of `small_pair` (`Far.lean`)
+`cand_pair_interior`: the analogue of `small_pair` (`Far.lean`)
 for arbitrary candidate tuned pairs `c₁ ∈ C_{a,b}`, `c₂ ∈ C_{a',b'}` (PDF p. 33: Lemma 3.5(4)(b)
 with `u' = 2` along the lines `g − t σ (a', b')`, then shift averaging).
 

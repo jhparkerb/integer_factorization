@@ -16,15 +16,12 @@ import Mathlib.Tactic.ReduceModChar
 Self-contained algebraic facts used in the paper
 "Unconditional Integer Factorization in Time `L_N[1/3, O(1)]`".
 
-* `congruence_of_squares`      — §1.2: `Z² ≡ Y²`, `Z ≢ ±Y` gives a proper factor.
 * `lagrangeGauss_lower_bound`  — Prop. 2.3(1), the quadratic-form inequality.
 * `four_dvd_three_pow_add_one` — §5 (Lemma 5.2): `4 ∣ 3^d + 1` for odd `d`.
 * `sq_of_pow_quarter`          — Lemma 5.2: explicit square root in `𝔽_q`, `q ≡ 3 (mod 4)`.
 -/
 
 namespace IntegerFactorization
-
-/-! ### Congruence of squares -/
 
 /-! ### Lagrange–Gauss reduced bases (Proposition 2.3(1)) -/
 

@@ -1,5 +1,25 @@
 # Critical review of the paper (2026-11-25)
 
+**Status note (2026-11-29).** This review was written against an earlier design of the
+formalization (a programming language with a frame-local cost model, a compiler and a
+Turing-machine layer), which has since been removed; the current model is the cost-and-coins
+monad `Comp` of `IntegerFactorization/CostModel.lean`. The verdicts on the paper (§§1–3, and the
+literature column of §4) are unaffected. The statements about the Lean code in §§4–7 describe the
+removed design and are out of date:
+* the names `AKSSpec`, `Prog`, `factorProgram`, `factoring_program_exists`,
+  `lemma_5_1_3_sampler`, `ParamProgs.Good` and `Model.compile` no longer exist;
+* there are no sorried statements (§5); `scripts/Audit.lean` checks this;
+* AKS (C8, §4 and §7) is not a field of `ClassicalInputs` charged in a frame-local model: it is
+  the §2.1 primitive `Primitives.aks` with the paper's cost `O((log n)^11)` time,
+  `O((log n)^7)` space (`CostModel.lean`), so the vacuity concern of §4 and §6 about C8 does not
+  apply to the current statement;
+* the quadratic Dedekind zeta factorization ("Missing inputs", §4) is now the input C9,
+  `ClassicalInputs.quadZeta`, and `ClassicalInputs` has the fields C0′, C1–C7, C9–C17;
+* `SingleSplit` is the paper's step-for-step race (`race`, `Sec6/RaceC.lean`), not the phase
+  cap of §7 Option B; `step_6_1` (`Sec6/FactorC.lean`) states termination on every coin
+  sequence, a finite time bound for each `N`, and zero error; the worst-case time
+  `C₁ N (log₂ N)³` (§5) is not formalized (`Statement.lean`).
+
 Goal: decide whether the new estimates hold *before* investing further in the Lean
 instantiation. Verdicts: ✅ checked, convinced · 🟡 plausible, not checked in detail ·
 ❌ gap/false · ⬜ not yet read.

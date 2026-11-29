@@ -4,20 +4,19 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Probability toolkit (capped rejection, geometric tails)
 
-Analytic probability facts used by the `Dist` layer and the §6 law proofs. Three groups:
+Analytic probability facts about `Dist`. The proof of Theorem 1.1 (`theorem_1_1_of_classical`)
+uses none of them. Three groups:
 
 * **Capped rejection sampling.** A loop that draws from a superset and retries on reject, capped
   at `T` iterations, realizes the exact rejection law *conditioned on success* plus a failure mass
   `≤ (reject prob)^T`; with reject prob `≤ 1/2` this is `≤ (1/2)^T = 2^{-T}` (paper §2.1, the
-  capped draws of Definition 6.1, Step 1). This is how `Dist.uniform` is realized by a program
-  `while`, and how the `Ttry`-windowed trial loops lose only `2^{-Ttry}` against the abstract
-  `trialLoop`.
+  capped draws of Definition 6.1, Step 1).
 * **Wald-type expected-time sums.** The expected number of i.i.d. phases to a first success of
-  probability `q > 0` is `1/q`; the capped sum is `≤ 1/q` (used by `step_6_4_singleSplit`).
+  probability `q > 0` is `1/q`; the capped sum is `≤ 1/q`.
 * **Total variation / coupling on `Dist`.** `Dist.Close d d' ε` — expectations of every
-  `[0,1]`-valued test agree within `ε` — is the vehicle that transfers the exact-law results
-  (`phase_success`, `valid_descentTree`, `lemma_4_6_2`) to the capped program laws with an `o(1)`
-  loss. Closure is preserved by `bind` (with additive error) and controls `prob`/`expect`.
+  `[0,1]`-valued test agree within `ε` — transfers exact-law results to approximate laws with
+  an additive loss. Closure is preserved by `bind` (with additive error) and controls
+  `prob`/`expect`.
 
 All the facts below are proved.
 -/

@@ -4,9 +4,10 @@ import IntegerFactorization.Sec4.FiberCount
 /-!
 # L4.2(3)(a): the two counting estimates (PDF p. 31, "For (a)")
 
-* `slice_lower`: `Z₀(F_w) ≥ e^{-5Λ₀/16} (2U_in+1)^m ((2U_in+1)/q₁ − 1)` when `c̃* ∈ B̃_core`
+* `slice_lower_gen` (and `slice_lower_gen2`):
+  `Z₀(F_w) ≥ e^{-5Λ₀/16} (2U_in+1)^m ((2U_in+1)/q₁ − 1)` when `c̃* ∈ B̃_core`
   and `(d+1) ∏(4/3 v₁) U_in ≤ W/16`;
-* `slice_upper`: `Z₀(F_w ∖ B̃_mid) ≤ e^{-Λ₀/2} (2U_out+1)^m ((2U_out+1)/q₁ + 1)` when every
+* `slice_upper_gen`: `Z₀(F_w ∖ B̃_mid) ≤ e^{-Λ₀/2} (2U_out+1)^m ((2U_out+1)/q₁ + 1)` when every
   point of the slice is `c̃* + T u` with `‖u‖∞ ≤ U_out`.
 -/
 

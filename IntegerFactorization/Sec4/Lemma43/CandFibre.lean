@@ -3,7 +3,7 @@ import IntegerFactorization.Sec4.Lemma43.CandDefs
 /-!
 # Lemma 4.3: the fibre estimates for an arbitrary candidate tuned pair
 
-Proofs of `cand_rho_total` and `cand_bdry` (statements in `CandSpec.lean`): the `B*` chain
+`cand_rho_total_sharp` and `cand_bdry_sharp`: the `B*` chain
 `fibre_window_sharp` → `col_upper_sharp` → `rho_total` / `bdry_fibre` run for a candidate
 `c = (u, y) ∈ C_{a,b}` in place of `(ū_{a,b}, ȳ_{a,b})`. For a candidate, `(u, y)` is the tuned
 pair of `z_{a,b}(g')` for some `g' ∈ I` (Lemma 2.8(4), rational case), and every `z_{a,b}(g)`,

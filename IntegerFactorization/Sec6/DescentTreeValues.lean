@@ -14,7 +14,8 @@ the value it returns on every coin sequence:
 * `out_resC`: `a b⁻¹ mod p` is `childRes p w` when `p ∤ b`, `p` prime;
 * `out_vcapC`, `out_stripC`: `min(e, v_p(Y))` and `Δ / q^{v_q(Δ)}` (the fuel `Δ` of `stripC`
   is never reached);
-* `out_bucketC`: the bucket index is `Params.bucket`.
+* `out_bucketC_aux`: the bucket search returns the first `j'` with `Y_{j'+1} < q` (that this
+  is `Params.bucket` is `out_bucketC_bucket`, `Sec6/TreeLocalCBase.lean`).
 -/
 
 namespace IntegerFactorization

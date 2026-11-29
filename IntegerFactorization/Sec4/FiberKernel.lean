@@ -11,7 +11,7 @@ import Mathlib.Tactic.Positivity
 For pairwise non-collinear primitive pairs `v_s = (a_s, b_s)` (`s ∈ S`), the vectors
 `h ∈ ℤ^{d+1}` with `∑ᵢ hᵢ a_sⁱ b_s^{d-i} = 0` for all `s ∈ S` are exactly the coefficient vectors
 of `P_S(X) · Q(X)` with `P_S = ∏ (b_s X − a_s)` and `deg Q ≤ d − |S|`
-(`exists_poly_of_vanish`, `eval_vanish_of_mul`). The linear isomorphism `Tvec` has the
+(`exists_poly_of_vanish`, `homEval_of_mul`). The linear isomorphism `Tvec` has the
 sup-norm bounds `‖T u‖∞ ≤ ‖u‖∞ ∏ (a_s + b_s)` and `‖u‖∞ ≤ ‖T u‖∞ ∏ 3/(2 a_s)`
 (`abs_coeff_pv_mul_le`, `abs_coeff_le_of_mul`).
 -/

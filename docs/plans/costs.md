@@ -7,7 +7,8 @@ cost (constant `prim.C`); a step the paper builds from sub-steps, as that compos
 paper does not charge is charged. Where the paper states no cost, the step is marked
 **paper silent** (pages checked) and its charge is left as it was.
 
-Page numbers are PDF pages of `paper.pdf` (they equal the printed page numbers). Quotes were read
+Page numbers are pages of the paper's PDF (not in the repository; `paper.txt` is its text
+extraction; they equal the printed page numbers). Quotes were read
 from the page images (`pdftoppm -r 100`), checked against `pdftotext -layout`.
 
 `(ln N)^{O(1)}` is read as `C · (lg N)^C` with the one constant `C = prim.C` (as before).

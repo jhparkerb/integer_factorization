@@ -6,9 +6,9 @@ import Mathlib.Data.Nat.Factorial.Basic
 /-!
 # Counting the orderings of a list (multinomial coefficient)
 
-`card_perms_toFinset`: a list `L` has `|L|! / ∏_a (count a L)!` distinct reorderings. Used by
-`weight_formula` (Lemma 3.5(1), PDF p. 19): the representations of `n` are the orderings of the
-multiset of its primes in `P(y₁)`.
+`card_perms_toFinset`: a list `L` has `|L|! / ∏_a (count a L)!` distinct reorderings (for
+Lemma 3.5(1), PDF p. 19: the representations of `n` are the orderings of the multiset of its
+primes in `P(y₁)`). This module is not imported by the library root `IntegerFactorization`.
 -/
 
 namespace IntegerFactorization

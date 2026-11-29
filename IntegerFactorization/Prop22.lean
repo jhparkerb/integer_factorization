@@ -21,7 +21,8 @@ import Mathlib.Tactic.ReduceModChar
 
 `Λₙ = {h ∈ ℤⁿ : ∑ hₛ m^s ≡ 0 (mod N)}` where `g₁ m ≡ g₀ (mod N)`.
 
-* `index_eq`: `ℤⁿ/Λₙ ≅ ℤ/Nℤ` (the defining map is surjective with kernel `Λₙ`).
+* `polyForm_surjective`: the defining map `ℤⁿ → ℤ/Nℤ` is surjective (its kernel is `Λₙ`,
+  `InLambda`), so `ℤⁿ/Λₙ ≅ ℤ/Nℤ`.
 * `dual_char`: every `y ∈ Λₙ*` is `z + (u/N)(1, m, …, m^{n-1})` with `z ∈ ℤⁿ`, `u ∈ ℤ`.
 * `dual_core`: the integer heart of the dual bound — if `tₛ ≡ u m^s (mod N)` and
   `4G|tₛ| < N` for all `s < n`, with `g₁^{n-1} > N/2`, then all `tₛ = 0`.

@@ -24,8 +24,8 @@ We work in an arbitrary commutative ring `R` with an ideal `I` (in the paper
 * `unit_mod_pow`: an element that is a unit modulo `I` is a unit modulo `I^n`.
 * `sqrt_unique_mod_pow`: if `I` is maximal, `2βh ∉ I` and `β² ≡ βh² (mod I^n)`, then
   `β ≡ ±βh (mod I^n)`.
-* `eq_of_sub_mem_pow_of_bounds`: the final exact-recovery step over `ℤ`: if two integers with
-  `|b|, |b̂| < 3^n/2` are congruent modulo `3^n`, they are equal.
+* `eq_of_sub_dvd_of_bounds`: the final exact-recovery step over `ℤ`: if `q ∣ b − b̂` and
+  `2|b|, 2|b̂| < q` (here `q = 3^n`), then `b = b̂`.
 -/
 
 namespace IntegerFactorization

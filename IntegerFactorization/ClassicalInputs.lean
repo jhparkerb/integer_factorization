@@ -13,8 +13,8 @@ import IntegerFactorization.Sec5.FormField
 # Classical inputs (Proposition 2.6, PDF pp. 10–11, and AKS, §2.1, PDF pp. 7–8)
 
 Every cited classical theorem is stated here as a `Prop` and bundled in `ClassicalInputs`
-(items C0′ and C1–C17 below). Downstream results take `(hC : ClassicalInputs)` as a hypothesis;
-**nothing here is an axiom**. Each field is to be discharged separately.
+(items C0′, C1–C7 and C9–C17 below). Downstream results take `(hC : ClassicalInputs)` as a
+hypothesis; **nothing here is an axiom**. Each field is to be discharged separately.
 
 Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical

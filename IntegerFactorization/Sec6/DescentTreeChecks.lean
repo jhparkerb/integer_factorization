@@ -10,7 +10,7 @@ proves the values of the checks of `Sec6/DescentTreeComp.lean` that are read fro
 factorization, on every coin sequence:
 
 * `facList m`: the factorization `Factor(m)` returns (`(p, v_p(m))`, `p ∣ m` prime, increasing;
-  the order of `Statement.lean`'s `encodeFactorization`); `FacSpec fac N`: `Factor(m)` returns it
+  the list `sortedFactorization m` of `Statement.lean`); `FacSpec fac N`: `Factor(m)` returns it
   for `2 ≤ m < N` (the recursive calls of `FactorPos`, PDF p. 38: "a recursive call to our main
   procedure `Factor(m)` (Definition 6.1) if `m ≥ 2`"); `out_factorPosC`.
 * `Comp.out_allC`, `Comp.out_anyC`, `Comp.out_anyPairC`: the list loops compute `List.all`,
