@@ -253,6 +253,180 @@ theorem cst_bucketC (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ}
   exact (hit.bind (m := 1) (fun s hs => hbits _ s hs) (fun s _ => cst_pure (Q := fun _ => True)
     trivial)).mono (by simp) (by simp) (by omega) fun _ _ => trivial
 
+/-! ### The nodes of the tree -/
+
+/-- `∑_{r ≤ ρ} L^r`: the size of an `L`-ary tree of depth `ρ`. -/
+def nodeCnt (L : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | ρ + 1 => 1 + L * nodeCnt L ρ
+
+theorem one_le_nodeCnt (L ρ : ℕ) : 1 ≤ nodeCnt L ρ := by cases ρ <;> simp [nodeCnt]
+
+theorem nodeCnt_mono (L : ℕ) : Monotone (nodeCnt L) := by
+  refine monotone_nat_of_le_succ fun m => ?_
+  induction m with
+  | zero => simp [nodeCnt]
+  | succ m ih => simp only [nodeCnt]; exact Nat.add_le_add_left (Nat.mul_le_mul_left _ ih) _
+
+variable (X) in
+/-- A visited node as `AlgNode` returns it: sign `±1`, a primitive pair in `[1, Q₀]²`, and the
+factorizations of `C_ι, C_{ι′} ∈ [1, N]`. -/
+def NodeOK (nd : NodeOut) : Prop :=
+  (nd.σ = 1 ∨ nd.σ = -1) ∧ (1 ≤ nd.a.1 ∧ nd.a.1 ≤ X.C.P.Q0 ∧ 1 ≤ nd.a.2 ∧ nd.a.2 ≤ X.C.P.Q0) ∧
+    Int.gcd nd.a.1 nd.a.2 = 1 ∧ (∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ nd.facS = facList m) ∧
+    ∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ nd.facO = facList m
+
+theorem Sz.bits_node (hS : X.Sz prim B V) (hX : X.Num) {nd : NodeOut} (h : X.NodeOK nd) :
+    Sized.bits nd ≤ 4 * V := by
+  obtain ⟨hσ, ⟨a1, a2, a3, a4⟩, -, ⟨m, m1, m2, hm⟩, ⟨m', m1', m2', hm'⟩⟩ := h
+  have hsp := hS.unit.space
+  have hQ := hX.Q0_le
+  have e1 := bits_int_le (hS.int_lt_of_le_N (show nd.a.1.natAbs ≤ X.C.N by omega))
+  have e2 := bits_int_le (hS.int_lt_of_le_N (show nd.a.2.natAbs ≤ X.C.N by omega))
+  have e3 : Sized.bits nd.σ ≤ 2 := by
+    rcases hσ with h | h <;> rw [h] <;> decide
+  have e4 := hS.bits_facList m1 m2
+  have e5 := hS.bits_facList m1' m2'
+  rw [← hm] at e4; rw [← hm'] at e5
+  show 1 + (Sized.bits nd.a.1 + Sized.bits nd.a.2) + Sized.bits nd.σ + Sized.bits nd.facS +
+    Sized.bits nd.facO ≤ 4 * V
+  omega
+
+/-- A node has at most `⌊log₂ N⌋` children: `ω(C_ι) + ω(C_{ι′}) ≤ log₂(C_ι C_{ι′}) ≤ log₂ N`
+(PDF p. 40). -/
+theorem children_len_le {N a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hab : a * b ≤ N) :
+    (facList a).length + (facList b).length ≤ Nat.log 2 N := by
+  rw [facList_length, facList_length]
+  have h1 := two_pow_card_le (show 0 < a by omega)
+  have h2 := two_pow_card_le (show 0 < b by omega)
+  refine Nat.le_log_of_pow_le (by norm_num) ?_
+  rw [pow_add]
+  exact (Nat.mul_le_mul h1 h2).trans hab
+
+theorem sqrtHalf_sq_le (P : Params) : P.sqrtHalf * P.sqrtHalf ≤ P.N := by
+  unfold Params.sqrtHalf
+  exact (Nat.mul_le_mul (Nat.div_le_self _ _) (Nat.div_le_self _ _)).trans (Nat.sqrt_le _)
+
+theorem rpow_tenth_le_self {N : ℕ} (hN : 1 ≤ N) : (N : ℝ) ^ ((1 : ℝ) / 10) ≤ N := by
+  have h1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  calc (N : ℝ) ^ ((1 : ℝ) / 10) ≤ (N : ℝ) ^ (1 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le h1 (by norm_num)
+    _ = N := Real.rpow_one _
+
+theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHyp) (ι : Side) : (X.cds ι).natAbs ≤ X.C.N := by
+  obtain ⟨hC, hc1, hc2⟩ := hD
+  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  have h1 := X.cf_natAbs_le hC hc hX.M_pos ι X.C.d
+  unfold cf at h1
+  rw [dite_eq_left (Nat.lt_succ_self _)] at h1
+  unfold cds PolyCtx.cd
+  have h2 := hX.coef_le
+  exact (show (X.C.coeff (X.vec ι) (Fin.last _)).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 1 from
+    h1).trans (by omega)
+
+/-! ### The children of an accepted node -/
+
+/-- The ancestors of the children of a node accepted with `acc` (Definition 4.5(2)). -/
+def newH (H : List HEntry) (ι : Side) (acc : NodeAccC) : List HEntry :=
+  H ++ [(acc.1.1, if ι = .one then acc.1.2.1 else acc.1.2.2.1,
+    if ι = .one then acc.1.2.2.1 else acc.1.2.1)]
+
+variable (X prim) in
+/-- The end of `AlgNode` after an accepted trial (Definition 4.5(2)): the children on side `ι`,
+then on side `ι′`, if `j ≤ J − 3`. -/
+noncomputable def kidsPartC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (fuel : ℕ) (ι : Side)
+    (j : ℕ) (H : List HEntry) (σ : ℤ) (acc : NodeAccC) : Comp (DOut (List NodeOut)) :=
+  if j + 3 ≤ X.C.P.J then
+    Comp.bindDC (X.kidsC prim (X.C.P.ycap j) (X.cds ι) acc.1.1 acc.2.1 fun p r =>
+        X.algNodeC prim fac s fuel ι p r (newH H ι acc) (-σ)) fun rs₁ =>
+    Comp.bindDC (X.kidsC prim (X.C.P.ycap j) (X.cds ι.other) acc.1.1 acc.2.2 fun p r =>
+        X.algNodeC prim fac s fuel ι.other p r (newH H ι acc) σ) fun rs₂ =>
+    Comp.pure (.ok (⟨ι, acc.1.1, σ, acc.2.1, acc.2.2⟩ :: (rs₁ ++ rs₂)))
+  else Comp.pure (.ok [⟨ι, acc.1.1, σ, acc.2.1, acc.2.2⟩])
+
+theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {ι : Side}
+    {acc : NodeAccC} (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {σ : ℤ}
+    (hσ : σ = 1 ∨ σ = -1) : X.NodeOK ⟨ι, acc.1.1, σ, acc.2.1, acc.2.2⟩ := by
+  obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := hacc
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  show (σ = 1 ∨ σ = -1) ∧ (1 ≤ acc.1.1.1 ∧ acc.1.1.1 ≤ X.C.P.Q0 ∧ 1 ≤ acc.1.1.2 ∧
+    acc.1.1.2 ≤ X.C.P.Q0) ∧ Int.gcd acc.1.1.1 acc.1.1.2 = 1 ∧
+    (∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ acc.2.1 = facList m) ∧ ∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ acc.2.2 = facList m
+  refine ⟨hσ, ⟨by omega, by omega, by omega, by omega⟩, hg, ⟨_, by omega, by omega, hfS⟩,
+    ⟨_, by omega, by omega, hfO⟩⟩
+
+theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
+    (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccC}
+    (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
+    (hcall : ∀ ι' σ' p r, X.C.P.B < p → p ≤ X.C.P.ycap j → r < p →
+      (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r (newH H ι acc) σ').Cst V S₂ T
+        ac kc nc (Res X.C.N K' X.NodeOK)) :
+    (X.kidsPartC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι j H σ acc).Cst V S₂ T
+      (Nat.log 2 X.C.N * (ac + 6)) (Nat.log 2 X.C.N * kc)
+      (8 * (Nat.log 2 X.C.N * K') + 4 * K' + nc + 15)
+      (Res X.C.N (1 + Nat.log 2 X.C.N * K') X.NodeOK) := by
+  have hme := nodeOK_of_acc hX hq hqQ hacc hσ
+  have hacc' := hacc
+  obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := hacc'
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  set L := Nat.log 2 X.C.N with hLdef
+  unfold kidsPartC
+  split_ifs with hjJ
+  swap
+  · refine cst_pure' ⟨fun l hl => ?_, fun g hg => (by cases hg)⟩
+    cases hl
+    exact ⟨by simp, fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact hme⟩
+  -- the lengths of the two factorizations
+  have hlen : acc.2.1.length + acc.2.2.length ≤ L := by
+    rw [hfS, hfO]
+    refine children_len_le (by omega) (by omega) ?_
+    have e1 : acc.1.2.2.2.toNat ≤ X.C.P.sqrtHalf := by omega
+    have e2 : acc.1.2.2.1.toNat ≤ X.C.P.sqrtHalf := by omega
+    exact (Nat.mul_le_mul e1 e2).trans (sqrtHalf_sq_le _)
+  have hent : ∀ (m : ℕ), 1 ≤ m → m ≤ X.C.N → ∀ pe ∈ facList m, pe.1 ≤ X.C.N :=
+    fun m h1 h2 pe hpe => (mem_facList_exp_lt h1 h2 hpe).2
+  have hw1 : acc.1.1.1.natAbs ≤ X.C.N := by omega
+  have hw2 : acc.1.1.2.natAbs ≤ X.C.N := by omega
+  have hk1 := cst_kidsC hS hX (y := X.C.P.ycap j) (cds_natAbs_le hX hD ι) hw1 hw2 acc.2.1
+    (by rw [hfS]; exact hent _ (by omega) (by omega)) (fun x hx => hS.bits_node hX hx)
+    (fun p r h1 h2 h3 => hcall ι (-σ) p r h1 h2 h3)
+  have hk2 := cst_kidsC hS hX (y := X.C.P.ycap j) (cds_natAbs_le hX hD ι.other) hw1 hw2 acc.2.2
+    (by rw [hfO]; exact hent _ (by omega) (by omega)) (fun x hx => hS.bits_node hX hx)
+    (fun p r h1 h2 h3 => hcall ι.other σ p r h1 h2 h3)
+  set l₁ := acc.2.1.length
+  set l₂ := acc.2.2.length
+  have e1 : l₁ * (ac + 6) + l₂ * (ac + 6) ≤ L * (ac + 6) := by
+    rw [← add_mul]; exact Nat.mul_le_mul_right _ hlen
+  have e2 : l₁ * kc + l₂ * kc ≤ L * kc := by rw [← add_mul]; exact Nat.mul_le_mul_right _ hlen
+  have e3 : l₁ * K' + l₂ * K' ≤ L * K' := by rw [← add_mul]; exact Nat.mul_le_mul_right _ hlen
+  have e4 : l₁ * K' ≤ L * K' := by omega
+  have e5 : l₂ * K' ≤ L * K' := by omega
+  refine (hk1.bindDC (m := 4 * (l₁ * K') + 2) (a₂ := l₂ * (ac + 6) + 0) (k₂ := l₂ * kc + 0)
+    (n₂ := max ((4 * (l₂ * K') + 2) + (nc + 4 * K' + 11)) (4 * (l₂ * K') + 2 + 0))
+    (fun o ho => hS.bits_res
+    (fun x hx => hS.bits_node hX hx) ho) (fun _ => res_fail) (fun g hg => res_split (hg.2 g rfl))
+    (fun rs₁ hrs₁ => ?_)).mono (by omega) (by omega) (by omega) fun _ h => h
+  refine (hk2.bindDC (m := 4 * (l₂ * K') + 2) (fun o ho => hS.bits_res
+    (fun x hx => hS.bits_node hX hx) ho) (fun _ => res_fail) (fun g hg => res_split (hg.2 g rfl))
+    (fun rs₂ hrs₂ => ?_)).mono le_rfl le_rfl (le_refl _) fun _ h => h
+  obtain ⟨r1, r1'⟩ := hrs₁.1 rs₁ rfl
+  obtain ⟨r2, r2'⟩ := hrs₂.1 rs₂ rfl
+  refine cst_pure (V := V) (S₂ := S₂) (T := T) ⟨fun l hl => ?_, fun g hg => by cases hg⟩
+  cases hl
+  refine ⟨?_, fun x hx => ?_⟩
+  · simp only [List.length_cons, List.length_append]; omega
+  · rcases List.mem_cons.1 hx with rfl | hx
+    · exact hme
+    · rcases List.mem_append.1 hx with hx | hx
+      · exact r1' x hx
+      · exact r2' x hx
+
 end DescCtx
 
 end IntegerFactorization
