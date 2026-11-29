@@ -271,12 +271,12 @@ theorem nodeCnt_mono (L : ℕ) : Monotone (nodeCnt L) := by
 variable (X) in
 /-- A visited node as `AlgNode` returns it: sign `±1`, a primitive pair in `[1, Q₀]²`, and the
 factorizations of `C_ι, C_{ι′} ∈ [1, N]`. -/
-def NodeOK (nd : NodeOut) : Prop :=
+def NodeOKC (nd : NodeOut) : Prop :=
   (nd.σ = 1 ∨ nd.σ = -1) ∧ (1 ≤ nd.a.1 ∧ nd.a.1 ≤ X.C.P.Q0 ∧ 1 ≤ nd.a.2 ∧ nd.a.2 ≤ X.C.P.Q0) ∧
     Int.gcd nd.a.1 nd.a.2 = 1 ∧ (∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ nd.facS = facList m) ∧
     ∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ nd.facO = facList m
 
-theorem Sz.bits_node (hS : X.Sz prim B V) (hX : X.Num) {nd : NodeOut} (h : X.NodeOK nd) :
+theorem Sz.bits_node (hS : X.Sz prim B V) (hX : X.Num) {nd : NodeOut} (h : X.NodeOKC nd) :
     Sized.bits nd ≤ 4 * V := by
   obtain ⟨hσ, ⟨a1, a2, a3, a4⟩, -, ⟨m, m1, m2, hm⟩, ⟨m', m1', m2', hm'⟩⟩ := h
   have hsp := hS.unit.space
@@ -346,7 +346,7 @@ noncomputable def kidsPartC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (
 
 theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {ι : Side}
     {acc : NodeAccC} (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {σ : ℤ}
-    (hσ : σ = 1 ∨ σ = -1) : X.NodeOK ⟨ι, acc.1.1, σ, acc.2.1, acc.2.2⟩ := by
+    (hσ : σ = 1 ∨ σ = -1) : X.NodeOKC ⟨ι, acc.1.1, σ, acc.2.1, acc.2.2⟩ := by
   obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := hacc
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -363,11 +363,11 @@ theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
     (hcall : ∀ ι' σ' p r, (σ' = 1 ∨ σ' = -1) → X.C.P.B < p → p ≤ X.C.P.ycap j → r < p →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r (newH H ι acc) σ').Cst V S₂ T
-        ac kc nc (Res X.C.N K' X.NodeOK)) :
+        ac kc nc (Res X.C.N K' X.NodeOKC)) :
     (X.kidsPartC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι j H σ acc).Cst V S₂ T
       (Nat.log 2 X.C.N * (ac + 6)) (Nat.log 2 X.C.N * kc)
       (8 * (Nat.log 2 X.C.N * K') + 4 * K' + nc + 15)
-      (Res X.C.N (1 + Nat.log 2 X.C.N * K') X.NodeOK) := by
+      (Res X.C.N (1 + Nat.log 2 X.C.N * K') X.NodeOKC) := by
   have hme := nodeOK_of_acc hX hq hqQ hacc hσ
   have hacc' := hacc
   obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := hacc'
@@ -560,7 +560,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
-        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOK))
+        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOKC))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
     (bd : BoxData) (hK1 : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK2 : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
@@ -571,7 +571,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
         ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
       (X.pot q * X.nodeFr + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 50)
-      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOK) := by
+      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOKC) := by
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
@@ -653,7 +653,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       X.C.P.Tbox + 9 * X.C.d + 30 + H.length * ancA (lg X.C.N) H.length := rfl
   refine (hTL.bindDC (m := 4) (a₂ := (nodeCnt L ρ - 1) * U + 6 * L)
     (k₂ := (nodeCnt L ρ - 1) * K) (n₂ := ρ * Fr + 12 * NB + 30)
-    (R := Res X.C.N (nodeCnt L ρ) X.NodeOK) hbo (fun _ => res_fail)
+    (R := Res X.C.N (nodeCnt L ρ) X.NodeOKC) hbo (fun _ => res_fail)
     (fun g ⟨s, hs, hsg⟩ => by
       rcases s with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hsg
       cases hsg; exact res_split (hs.2 _ rfl))
@@ -670,7 +670,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
         p ≤ X.C.P.ycap (X.C.P.bucket q) → r < p →
         (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r (newH H ι acc) σ').Cst V S₂ T
           (nodeCnt L (ρ - 1) * U) (nodeCnt L (ρ - 1) * K) (ρ * Fr)
-          (Res X.C.N (nodeCnt L (ρ - 1)) X.NodeOK) := by
+          (Res X.C.N (nodeCnt L (ρ - 1)) X.NodeOKC) := by
       intro ι' σ' p r hσ' h1 h2 h3
       obtain ⟨j', hj'2, hj'J, hj'b⟩ := hX.ladder _ p (by omega) h1 h2
       have hpQ : p ≤ X.C.P.Q0 := h2.trans (hX.ycap_le _)
@@ -713,7 +713,7 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
-        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOK))
+        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOKC))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
     (v : (ℤ × ℤ) × (ℤ × ℤ)) (hv : v.1.1.natAbs ≤ q + 1 ∧ v.1.2.natAbs ≤ q + 1 ∧
@@ -724,7 +724,7 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
         ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
       (X.pot q * X.nodeFr + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
-      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOK) := by
+      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOKC) := by
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
@@ -816,14 +816,14 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
         (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
-        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOK))
+        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOKC))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
     (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1) (hσ : σ = 1 ∨ σ = -1) :
     (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) (fuel + 1) ι q rq H σ).Cst V S₂ T
       (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU Tm)
       (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr)
-      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOK) := by
+      (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOKC) := by
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
@@ -960,7 +960,7 @@ theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q rq H σ).Cst V S₂ T
         (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU Tm)
         (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr)
-        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOK)
+        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOKC)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _ => by
     unfold algNodeC; exact cst_pure' res_fail
   | fuel + 1, ι, q, rq, H, σ, hq, hqQ, hb, hrq, hH, hlen, hσ =>

@@ -22,12 +22,12 @@ variable {X : DescCtx} {prim : Primitives} {B V : ℕ} {S₂ : ℝ≥0∞} {T : 
 
 variable (X) in
 /-- What a successful `DescentTree(q₀)` returns, on every coin sequence: at most
-`⌊log₂ N⌋ · nodeCnt ⌊log₂ N⌋ ⌊(J − 2)/2⌋` visited nodes, each `NodeOK`; the root pair
+`⌊log₂ N⌋ · nodeCnt ⌊log₂ N⌋ ⌊(J − 2)/2⌋` visited nodes, each `NodeOKC`; the root pair
 `a₀ ∈ [1, Q₀]²` primitive; `n_rat ∈ [1, ⌊½√N⌋]` with its factorization; the factorizations of
 `n_alg`, `n′_alg ∈ [1, N]`. -/
 def RootTree (t : TreeOut) : Prop :=
   t.nodes.length ≤ Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) ∧
-    (∀ nd ∈ t.nodes, X.NodeOK nd) ∧
+    (∀ nd ∈ t.nodes, X.NodeOKC nd) ∧
     (1 ≤ t.a0.1 ∧ t.a0.1 ≤ X.C.P.Q0 ∧ 1 ≤ t.a0.2 ∧ t.a0.2 ≤ X.C.P.Q0) ∧
     Int.gcd t.a0.1 t.a0.2 = 1 ∧ (1 ≤ t.nrat ∧ t.nrat ≤ (X.C.P.sqrtHalf : ℤ)) ∧
     t.facRat = facList t.nrat.toNat ∧ (∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ t.facAlg = facList m) ∧
@@ -147,7 +147,7 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hcall : ∀ p r, X.C.P.B < p → p ≤ X.C.P.Y 2 → r < p →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) X.C.P.J .one p r
         [(acc.1.1, acc.2.1.1, acc.2.1.2)] 1).Cst V S₂ T (NC * X.nodeU Tm) (NC * X.nodeK Tm)
-        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr) (Res X.C.N NC X.NodeOK) := by
+        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr) (Res X.C.N NC X.NodeOKC) := by
     intro p r h1 h2 h3
     obtain ⟨j', hj'2, hj'J, hj'b⟩ := hX.ladder 0 p (by omega) h1 (hY2 ▸ h2)
     have hpQ : p ≤ X.C.P.Q0 := (hY2 ▸ h2).trans (hX.ycap_le _)
