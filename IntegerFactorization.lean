@@ -141,6 +141,7 @@ import IntegerFactorization.Sec6.SpaceFinDesc
 import IntegerFactorization.Sec6.SpaceFinPhase
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
+import IntegerFactorization.Sec6.Step45CostC
 import IntegerFactorization.Sec6.FactorCostC
 import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC
