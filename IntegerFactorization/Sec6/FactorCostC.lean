@@ -466,6 +466,174 @@ theorem detB_finishC {N E : ℕ} (hE : 1 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E)
   · show max _ (1 + max _ (Sized.bits v₂ + 0)) ≤ _
     omega
 
+/-! ### The worklist count (Step 4, PDF p. 48) -/
+
+variable (fac : ℕ → Comp (List (ℕ × ℕ)))
+
+/-- `Factor`'s own cost per popped worklist item below `2^E`: the perfect-power extraction, one
+AKS test and the verification `d* ∣ N₂`. -/
+def ownT (E : ℕ) : ℕ := E * (prim.C * E ^ 4) + prim.C * E ^ 11 + prim.C * E ^ 2
+
+theorem meas_procCont (hfac : ∀ m, (fac m).Ok) (N1 : ℕ) (x : ℕ × ℕ) :
+    (if hx : 2 ≤ x.1 ∧ x.1 ≤ N1 then
+        (prim.aks x.1 hx.1).run >>=ᶜ fun isP =>
+          if isP then Comp.pure (List.replicate x.2 x.1)
+          else prim.findDivC fac x.1 >>=ᶜ fun d => prim.dvdC d x.1 >>=ᶜ fun ok =>
+            if _hd : 1 < d ∧ d < x.1 ∧ ok = true then
+              Comp.iterate (fun (_ : ℕ) (acc : List ℕ) =>
+                prim.procC fac d >>=ᶜ fun a => prim.procC fac (x.1 / d) >>=ᶜ fun b =>
+                  Comp.pure (acc ++ a ++ b)) (List.range x.2) []
+            else Comp.pure []
+      else Comp.pure []).Meas := by
+  split_ifs with hx
+  · refine meas_bind (DetCost.meas_run _) fun isP => ?_
+    split_ifs
+    · exact meas_pure _
+    · refine meas_bind (prim.ok_findDivC fac hfac _).1 fun d =>
+        meas_bind (prim.ok_dvdC _ _).1 fun ok => ?_
+      split_ifs
+      · exact meas_iterate _ (fun _ _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ =>
+          meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _) _ _
+      · exact meas_pure _
+  · exact meas_pure _
+
+open ArithmeticFunction in
+/-- **The worklist count, time** (PDF p. 48): "splitting a composite worklist item
+`N₁ = N₂^{k₂}` into `k₂` copies of `d*` and `k₂` copies of `N₂/d*` decreases the nonnegative
+potential … by `2k₂ − 1 ≥ 1`. Hence … at most `2Ω(N) − 1` worklist items are ever popped." By
+strong induction: `E[procC N₁] ≤ (2Ω(N₁) − 1) · K` with `K` the own cost of one item plus a bound
+`K_fd` on the search for `d*` (which calls `SingleSplit`). -/
+theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
+    (Kfd : ℝ≥0∞)
+    (hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
+      (prim.findDivC fac N2).expTime ≤ Kfd) :
+    ∀ N1, Odd N1 → N1 ≤ N → (prim.procC fac N1).expTime ≤
+      ((2 * cardFactors N1 - 1 : ℕ) : ℝ≥0∞) * ((prim.ownT E : ℝ≥0∞) + Kfd) := by
+  intro N1
+  induction N1 using Nat.strong_induction_on with
+  | _ N1 ih =>
+  intro hodd hN1
+  set K : ℝ≥0∞ := (prim.ownT E : ℝ≥0∞) + Kfd with hK
+  rw [procC]
+  split_ifs with h3
+  swap
+  · rw [expTime_pure]; exact zero_le
+  have hN1E : N1 < 2 ^ E := lt_of_le_of_lt hN1 hNE
+  have hΩ1 : 1 ≤ cardFactors N1 := cardFactors_pos_iff_one_lt.2 (by omega)
+  have hn1 : (1 : ℝ≥0∞) ≤ ((2 * cardFactors N1 - 1 : ℕ) : ℝ≥0∞) := by
+    exact_mod_cast (show 1 ≤ 2 * cardFactors N1 - 1 by omega)
+  obtain ⟨v, hv⟩ := prim.detB_ppExtC (by omega) (by omega : 2 ≤ N1) hN1E
+  obtain ⟨n0, k0, hx, hpow, h2, hk, hnpp⟩ := prim.out_ppExtC (by omega : 2 ≤ N1) (fun _ => false)
+  rw [hv.out] at hx
+  cases hx
+  have hle : n0 ≤ N1 := (pow_facts hpow h2 hk).1
+  have hodd0 : Odd n0 := Odd.of_dvd_nat hodd (hpow ▸ dvd_pow_self n0 (by omega))
+  have hn0E : n0 < 2 ^ E := lt_of_le_of_lt hle hN1E
+  have hlgE : lg n0 ≤ E := lg_le_of_lt hn0E (by omega)
+  have htpp : (prim.ppExtC N1).expTime ≤ ((E * (prim.C * E ^ 4) : ℕ) : ℝ≥0∞) :=
+    (expTime_le_of_time_le hv.time).trans (by exact_mod_cast le_rfl)
+  have haks : ((prim.aks n0 h2).run).expTime ≤ ((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) :=
+    (expTime_le_of_time_le (prim.aks n0 h2).detB.time).trans
+      (by exact_mod_cast Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlgE 11))
+  set m := 2 * cardFactors N1 - 2
+  refine (expTime_bind_le (prim.ok_ppExtC N1).1 (prim.meas_procCont fac hfac N1) htpp
+    (B := ((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) + (Kfd + (((prim.C * E ^ 2 : ℕ) : ℝ≥0∞) +
+      (m : ℝ≥0∞) * K))) fun ω x hx' => ?_).trans ?_
+  · rw [hv.out] at hx'
+    cases hx'
+    simp only [dif_pos (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
+    refine expTime_bind_le (DetCost.meas_run _) (fun isP => ?_) haks fun ω' isP hisP => ?_
+    · split_ifs
+      · exact meas_pure _
+      · refine meas_bind (prim.ok_findDivC fac hfac _).1 fun d =>
+          meas_bind (prim.ok_dvdC _ _).1 fun ok => ?_
+        split_ifs
+        · exact meas_iterate _ (fun _ _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ =>
+            meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _) _ _
+        · exact meas_pure _
+    rw [DetCost.out_run] at hisP
+    cases hisP
+    by_cases hP : n0.Prime
+    · rw [if_pos (decide_eq_true hP), expTime_pure]; exact zero_le
+    rw [if_neg (fun h => hP (of_decide_eq_true h))]
+    have h30 : 3 ≤ n0 := by
+      rcases Nat.eq_or_lt_of_le h2 with h | h
+      · subst h; exact absurd Nat.prime_two hP
+      · omega
+    have hfdn := hfd n0 hodd0 h30 (le_trans hle hN1) hP hnpp
+    refine expTime_bind_le (prim.ok_findDivC fac hfac _).1 (fun d => ?_) hfdn
+      fun ω'' d hd => ?_
+    · refine meas_bind (prim.ok_dvdC _ _).1 fun ok => ?_
+      split_ifs
+      · exact meas_iterate _ (fun _ _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ =>
+          meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _) _ _
+      · exact meas_pure _
+    obtain ⟨hd1, hdn, hdvd⟩ := prim.allOut_findDivC fac hodd0 h30 hP ω'' d hd
+    have hdv := prim.detB_dvdC_nat (by omega) hdn.le hn0E
+    refine expTime_bind_le (prim.ok_dvdC _ _).1 (fun ok => ?_)
+      (expTime_le_of_time_le hdv.time) fun ω₃ ok hok => ?_
+    · split_ifs
+      · exact meas_iterate _ (fun _ _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ =>
+          meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _) _ _
+      · exact meas_pure _
+    rw [hdv.out] at hok
+    cases hok
+    rw [dif_pos ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
+    -- the `k₀` passes
+    have hdo : Odd d := Odd.of_dvd_nat hodd0 hdvd
+    have hqo : Odd (n0 / d) := Odd.of_dvd_nat hodd0 (Nat.div_dvd_of_dvd hdvd)
+    have hqlt : n0 / d < N1 := lt_of_lt_of_le (Nat.div_lt_self (by omega) hd1) hle
+    have hq1 : 1 < n0 / d := by
+      rcases Nat.lt_or_ge 1 (n0 / d) with h | h
+      · exact h
+      · exfalso
+        have := Nat.div_mul_cancel hdvd
+        interval_cases h' : n0 / d <;> omega
+    have hIt := expTime_iterate_le (step := fun (_ : ℕ) (acc : List ℕ) =>
+        prim.procC fac d >>=ᶜ fun a => prim.procC fac (n0 / d) >>=ᶜ fun b =>
+          Comp.pure (acc ++ a ++ b))
+      (fun _ _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ =>
+        meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _) (fun _ => True)
+      (((2 * cardFactors d - 1 : ℕ) : ℝ≥0∞) * K + ((2 * cardFactors (n0 / d) - 1 : ℕ) : ℝ≥0∞) * K)
+      (fun _ _ _ _ _ _ => trivial)
+      (fun _ acc _ => by
+        refine expTime_bind_le (prim.ok_procC fac hfac _).1
+          (fun _ => meas_bind (prim.ok_procC fac hfac _).1 fun _ => meas_pure _)
+          (ih d (by omega) hdo (by omega)) fun _ a _ => ?_
+        rw [expTime_bind_pure (prim.ok_procC fac hfac _).1]
+        exact ih _ hqlt hqo (by omega))
+      (List.range k0) [] trivial
+    rw [List.length_range] at hIt
+    refine hIt.trans ?_
+    -- `k₀ (2Ω(d) − 1 + 2Ω(N₂/d) − 1) ≤ 2Ω(N₁) − 2`
+    have hΩd : 1 ≤ cardFactors d := cardFactors_pos_iff_one_lt.2 hd1
+    have hΩq : 1 ≤ cardFactors (n0 / d) := cardFactors_pos_iff_one_lt.2 hq1
+    have hΩn0 : cardFactors n0 = cardFactors d + cardFactors (n0 / d) := by
+      rw [← cardFactors_mul (by omega) (by omega), Nat.mul_div_cancel' hdvd]
+    have hΩN1 : cardFactors N1 = k0 * cardFactors n0 := by rw [← hpow, cardFactors_pow]
+    have hcount : k0 * ((2 * cardFactors d - 1) + (2 * cardFactors (n0 / d) - 1)) ≤ m := by
+      have : k0 * ((2 * cardFactors d - 1) + (2 * cardFactors (n0 / d) - 1)) + 2 * k0 =
+          2 * cardFactors N1 := by
+        rw [hΩN1, hΩn0]
+        have e : (2 * cardFactors d - 1) + (2 * cardFactors (n0 / d) - 1) + 2 =
+            2 * (cardFactors d + cardFactors (n0 / d)) := by omega
+        calc _ = k0 * ((2 * cardFactors d - 1) + (2 * cardFactors (n0 / d) - 1) + 2) := by ring
+          _ = _ := by rw [e]; ring
+      omega
+    calc (k0 : ℝ≥0∞) * (((2 * cardFactors d - 1 : ℕ) : ℝ≥0∞) * K +
+          ((2 * cardFactors (n0 / d) - 1 : ℕ) : ℝ≥0∞) * K)
+        = ((k0 * ((2 * cardFactors d - 1) + (2 * cardFactors (n0 / d) - 1)) : ℕ) : ℝ≥0∞) * K := by
+          push_cast; ring
+      _ ≤ (m : ℝ≥0∞) * K := by gcongr
+  · -- `tpp + taks + (K_fd + tdv + m K) = (m + 1) K`
+    have hm : 2 * cardFactors N1 - 1 = m + 1 := by omega
+    rw [hm]
+    calc ((E * (prim.C * E ^ 4) : ℕ) : ℝ≥0∞) + (((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) +
+          (Kfd + (((prim.C * E ^ 2 : ℕ) : ℝ≥0∞) + (m : ℝ≥0∞) * K)))
+        = K + (m : ℝ≥0∞) * K := by rw [hK, ownT]; push_cast; ring
+      _ = ((m + 1 : ℕ) : ℝ≥0∞) * K := by push_cast; ring
+      _ ≤ ((m + 1 : ℕ) : ℝ≥0∞) * K := le_rfl
+
 end Primitives
 
 end IntegerFactorization
