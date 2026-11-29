@@ -1763,6 +1763,133 @@ theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData
 
 end Space45
 
+/-! ### Space numerics (PDF p. 47) -/
+
+/-- The real arithmetic of the space sum: every term is `≤ c ℓ⁶ a² x l` with
+`a = L_N(1/3, 18.1)`, `x = exp((ln ln N)²)`, `l = L_N(1/3, 0.1)`, `ℓ = ln N`. -/
+theorem space_real {C K ℓ a x l R mm n T Bb d nB s E : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K)
+    (hℓ : 1 ≤ ℓ) (ha : 1 ≤ a) (hx : 1 ≤ x) (hl : 1 ≤ l) (hR0 : 0 ≤ R) (hR : R ≤ a)
+    (hmm0 : 0 ≤ mm) (hmm : mm ≤ 8 * ℓ * a * x) (hBb0 : 0 ≤ Bb) (hBb : Bb ≤ 114 * ℓ ^ 4 * a * x)
+    (hT0 : 0 ≤ T) (hT : T ≤ 2 * l) (hn0 : 0 ≤ n) (hn : n ≤ 4 * ℓ) (hd0 : 0 ≤ d) (hd : d ≤ ℓ)
+    (hnB0 : 0 ≤ nB) (hnB : nB ≤ 10 ^ 9 * a) (hs0 : 0 ≤ s) (hs : s ≤ K * d ^ 2 * Bb + K + 1)
+    (hE : E = 3 * n + (Bb + 1) + 3 + (2 * d + 3) * (2 * n + 2) + C * n + n + 1 + T + mm +
+      mm * T + 2) :
+    C * R ^ 2 + ((1 + 3 * R) + (((2 * (d * (Bb + 2) + 2) + 4) + (s + ((d * (Bb + 2) + 2) +
+      (s + ((d * (Bb + 2) + 2) + 0))))) + ((2 * (d * (Bb + 2) + 2) + 4) +
+        (240 * ((C + 1) ^ 2 * (E + 1)) + 2 * (nB * (n + 1) + 1) + 2 * (mm * (T + 1) + 1) +
+          2 * (mm * (n + 1) + 1) + 2 * (mm * (n + 1) + 1))))) ≤
+      (C + 10 ^ 11 + 300 * K + 240 * (C + 1) ^ 2 * (220 + 4 * C)) *
+        (ℓ ^ 6 * (a ^ 2 * x * l)) := by
+  set W := ℓ ^ 4 * (a * x * l) with hWdef
+  set Z := ℓ ^ 6 * (a ^ 2 * x * l) with hZdef
+  have hℓ4 : ℓ ≤ ℓ ^ 4 := le_self_pow₀ hℓ (by norm_num)
+  have hℓ2 : ℓ ^ 2 ≤ ℓ ^ 4 := pow_le_pow_right₀ hℓ (by norm_num)
+  have hℓ1 : 1 ≤ ℓ ^ 4 := one_le_pow₀ hℓ
+  have hax : 1 ≤ a * x := one_le_mul_of_one_le_of_one_le ha hx
+  have haxl : 1 ≤ a * x * l := one_le_mul_of_one_le_of_one_le hax hl
+  have h4W : ℓ ^ 4 ≤ W := le_mul_of_one_le_right (by positivity) haxl
+  have hW1 : 1 ≤ W := hℓ1.trans h4W
+  have hℓW : ℓ ≤ W := hℓ4.trans h4W
+  have hℓ2W : ℓ ^ 2 ≤ W := hℓ2.trans h4W
+  have haW : a ≤ W := by
+    have h1 : a ≤ a * x * l := by
+      have := le_mul_of_one_le_right (show 0 ≤ a by linarith) (one_le_mul_of_one_le_of_one_le hx hl)
+      linarith [show a * (x * l) = a * x * l by ring]
+    exact h1.trans (le_mul_of_one_le_left (by positivity) hℓ1)
+  have hlW : l ≤ W := by
+    have h1 : l ≤ a * x * l := le_mul_of_one_le_left (by linarith) hax
+    exact h1.trans (le_mul_of_one_le_left (by positivity) hℓ1)
+  have hℓax : ℓ * a * x ≤ W := by
+    have h1 : ℓ * (a * x) ≤ ℓ ^ 4 * (a * x) := mul_le_mul_of_nonneg_right hℓ4 (by positivity)
+    have h2 : ℓ ^ 4 * (a * x) ≤ ℓ ^ 4 * (a * x * l) :=
+      mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (by positivity) hl) (by positivity)
+    linarith [show ℓ * a * x = ℓ * (a * x) by ring]
+  have hℓaxl : ℓ * a * x * l ≤ W := by
+    have h1 : ℓ * (a * x * l) ≤ ℓ ^ 4 * (a * x * l) :=
+      mul_le_mul_of_nonneg_right hℓ4 (by positivity)
+    linarith [show ℓ * a * x * l = ℓ * (a * x * l) by ring]
+  have hℓ2ax : ℓ ^ 2 * a * x ≤ W := by
+    have h1 : ℓ ^ 2 * (a * x) ≤ ℓ ^ 4 * (a * x) := mul_le_mul_of_nonneg_right hℓ2 (by positivity)
+    have h2 : ℓ ^ 4 * (a * x) ≤ ℓ ^ 4 * (a * x * l) :=
+      mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (by positivity) hl) (by positivity)
+    linarith [show ℓ ^ 2 * a * x = ℓ ^ 2 * (a * x) by ring]
+  have hℓ4ax : ℓ ^ 4 * a * x ≤ W := by
+    have h2 : ℓ ^ 4 * (a * x) ≤ ℓ ^ 4 * (a * x * l) :=
+      mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (by positivity) hl) (by positivity)
+    linarith [show ℓ ^ 4 * a * x = ℓ ^ 4 * (a * x) by ring]
+  have hBW : Bb ≤ 114 * W := by linarith [show 114 * ℓ ^ 4 * a * x = 114 * (ℓ ^ 4 * a * x) by ring]
+  have hmW : mm ≤ 8 * W := by linarith [show 8 * ℓ * a * x = 8 * (ℓ * a * x) by ring]
+  have hmT : mm * T ≤ 16 * W := by
+    have := mul_le_mul hmm hT hT0 (by positivity)
+    linarith [show 8 * ℓ * a * x * (2 * l) = 16 * (ℓ * a * x * l) by ring]
+  have hdn : (2 * d + 3) * (2 * n + 2) ≤ 50 * W := by
+    have h1 : 2 * d + 3 ≤ 5 * ℓ := by linarith
+    have h2 : 2 * n + 2 ≤ 10 * ℓ := by linarith
+    have := mul_le_mul h1 h2 (by positivity) (by positivity)
+    linarith [show 5 * ℓ * (10 * ℓ) = 50 * ℓ ^ 2 by ring]
+  have hCn : C * n ≤ C * (4 * W) := mul_le_mul_of_nonneg_left (by linarith) hC
+  have hEW : E + 1 ≤ (220 + 4 * C) * W := by
+    rw [hE]; linarith [show C * (4 * W) = 4 * (C * W) by ring,
+      show (220 + 4 * C) * W = 220 * W + 4 * (C * W) by ring]
+  set Cc := (C + 1) ^ 2 * (220 + 4 * C)
+  have hCc : 0 ≤ Cc := by positivity
+  have hU : (C + 1) ^ 2 * (E + 1) ≤ Cc * W := by
+    have := mul_le_mul_of_nonneg_left hEW (show 0 ≤ (C + 1) ^ 2 by positivity)
+    linarith [show (C + 1) ^ 2 * ((220 + 4 * C) * W) = Cc * W by ring]
+  have hnBn : nB * (n + 1) ≤ 5 * 10 ^ 9 * (ℓ * W) := by
+    have h1 := mul_le_mul hnB (show n + 1 ≤ 5 * ℓ by linarith) (by positivity) (by positivity)
+    have h2 : a * ℓ ≤ W * ℓ := mul_le_mul_of_nonneg_right haW (by linarith)
+    linarith [show 10 ^ 9 * a * (5 * ℓ) = 5 * 10 ^ 9 * (a * ℓ) by ring,
+      show W * ℓ = ℓ * W by ring]
+  have hmT1 : mm * (T + 1) ≤ 24 * W := by linarith [show mm * (T + 1) = mm * T + mm by ring]
+  have hmn : mm * (n + 1) ≤ 40 * W := by
+    have := mul_le_mul hmm (show n + 1 ≤ 5 * ℓ by linarith) (by positivity) (by positivity)
+    linarith [show 8 * ℓ * a * x * (5 * ℓ) = 40 * (ℓ ^ 2 * a * x) by ring]
+  have hbo : d * (Bb + 2) + 2 ≤ 118 * (ℓ * W) := by
+    have := mul_le_mul hd (show Bb + 2 ≤ 116 * W by linarith) (by positivity) (by positivity)
+    have : 2 ≤ 2 * (ℓ * W) := by linarith [one_le_mul_of_one_le_of_one_le hℓ hW1]
+    linarith [show ℓ * (116 * W) = 116 * (ℓ * W) by ring]
+  have hs' : s ≤ (115 * K + 1) * (ℓ ^ 2 * W) := by
+    have h1 : d ^ 2 ≤ ℓ ^ 2 := pow_le_pow_left₀ hd0 hd 2
+    have h2 : K * d ^ 2 * Bb ≤ K * ℓ ^ 2 * (114 * W) := by gcongr
+    have h3 : 1 ≤ ℓ ^ 2 * W := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hℓ) hW1
+    have h4 : K ≤ K * (ℓ ^ 2 * W) := le_mul_of_one_le_right hK h3
+    linarith [show K * ℓ ^ 2 * (114 * W) = 114 * (K * (ℓ ^ 2 * W)) by ring,
+      show (115 * K + 1) * (ℓ ^ 2 * W) = 115 * (K * (ℓ ^ 2 * W)) + ℓ ^ 2 * W by ring]
+  have hZ : ℓ ^ 2 * W ≤ Z := by
+    have : a ≤ a ^ 2 := le_self_pow₀ ha two_ne_zero
+    have := mul_le_mul_of_nonneg_left this (show 0 ≤ ℓ ^ 6 * x * l by positivity)
+    linarith [show ℓ ^ 2 * W = ℓ ^ 6 * x * l * a by rw [hWdef]; ring,
+      show Z = ℓ ^ 6 * x * l * a ^ 2 by rw [hZdef]; ring]
+  have hZ2 : a ^ 2 ≤ Z := by
+    have : 1 ≤ ℓ ^ 6 * (x * l) := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hℓ)
+      (one_le_mul_of_one_le_of_one_le hx hl)
+    have := le_mul_of_one_le_right (show 0 ≤ a ^ 2 by positivity) this
+    linarith [show a ^ 2 * (ℓ ^ 6 * (x * l)) = Z by rw [hZdef]; ring]
+  have hR2 : C * R ^ 2 ≤ C * Z := by
+    have : R ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ hR0 hR 2
+    exact mul_le_mul_of_nonneg_left (this.trans hZ2) hC
+  have hℓ2W1 : 1 ≤ ℓ ^ 2 * W := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hℓ) hW1
+  have hℓWl : ℓ * W ≤ ℓ ^ 2 * W :=
+    mul_le_mul_of_nonneg_right (le_self_pow₀ hℓ two_ne_zero) (by linarith)
+  have hWl : W ≤ ℓ ^ 2 * W := le_mul_of_one_le_left (by linarith) (one_le_pow₀ hℓ)
+  have hsZ : s ≤ 115 * (K * Z) + Z := by
+    have := mul_le_mul_of_nonneg_left hZ (show 0 ≤ 115 * K + 1 by positivity)
+    linarith [show (115 * K + 1) * Z = 115 * (K * Z) + Z by ring]
+  have hUZ : (C + 1) ^ 2 * (E + 1) ≤ Cc * Z :=
+    hU.trans (mul_le_mul_of_nonneg_left (hWl.trans hZ) hCc)
+  have hWZ : W ≤ Z := hWl.trans hZ
+  have hℓWZ : ℓ * W ≤ Z := hℓWl.trans hZ
+  have hZ1 : 1 ≤ Z := hℓ2W1.trans hZ
+  have hRZ : R ≤ Z := hR.trans (haW.trans hWZ)
+  set bo := d * (Bb + 2) + 2
+  have hboZ : bo ≤ 118 * Z := by linarith only [hbo, hℓWZ]
+  have hRHS : (C + 10 ^ 11 + 300 * K + 240 * (C + 1) ^ 2 * (220 + 4 * C)) * Z =
+      C * Z + 10 ^ 11 * Z + 300 * (K * Z) + 240 * (Cc * Z) := by simp only [Cc]; ring
+  rw [hRHS]
+  linarith only [hR2, hRZ, hZ1, hboZ, hsZ, hUZ, hnBn, hℓWZ, hmT1, hmn, hWZ, hs0,
+    mul_nonneg hK (show 0 ≤ Z by linarith)]
+
 end PhaseC
 
 end IntegerFactorization
