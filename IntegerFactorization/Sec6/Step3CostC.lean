@@ -138,7 +138,7 @@ end Comp
 
 namespace PhaseC
 
-open _root_.IntegerFactorization.Comp Primitives Phase
+open _root_.IntegerFactorization.Comp Primitives Phase Step3 LapCost
 
 variable (prim : Primitives) {P : Params} (σ : Setup P) (fac : ℕ → Comp (List (ℕ × ℕ)))
 
@@ -312,6 +312,440 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
     qs 0 (.ok []) hqs (by simp) ⟨fun acc h => by cases h; simp, fun _ h => by cases h⟩
   exact TSP.mono hit (fun _ => fun acc h => by cases h; simp) le_rfl le_rfl
     (fun _ _ h => h) fun _ h => by simpa using h
+
+/-! ### The trial's first steps -/
+
+theorem bnd_and_out {α : Type} {c : Comp α} {t s : ℕ} {Q : α → Prop} {v : α}
+    (h : c.Bnd t s Q) (hv : ∀ ω, c.out ω = some v) : c.Bnd t s (fun x => x = v ∧ Q x) :=
+  fun ω => by
+    obtain ⟨x, k, h1, h2, h3, h4⟩ := h ω
+    have := hv ω
+    simp only [Comp.out, h1, Option.map_some, Option.some.injEq] at this
+    exact ⟨x, k, h1, ⟨this, h2⟩, h3, h4⟩
+
+theorem bnd_and_allOut {α : Type} {c : Comp α} {t s : ℕ} {Q Q' : α → Prop}
+    (h : c.Bnd t s Q) (h' : c.AllOut Q') : c.Bnd t s (fun x => Q x ∧ Q' x) :=
+  fun ω => by
+    obtain ⟨x, k, h1, h2, h3, h4⟩ := h ω
+    exact ⟨x, k, h1, ⟨h2, h' ω x (by simp [Comp.out, h1])⟩, h3, h4⟩
+
+/-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the capped §2.1 draw and one addition; `z_m` below
+`2^{C L + 1}`. -/
+theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) (hL1 : 1 ≤ L) :
+    (drawZC prim (P := P)).EBnd ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
+      (prim.C * L + prim.C * (prim.C * L + 1))
+      (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
+  have hlg : lg (P.N - 1) ≤ L := le_trans (lg_mono (Nat.sub_le _ _)) hL
+  have hCL : prim.C * lg (P.N - 1) ≤ prim.C * L := Nat.mul_le_mul_left _ hlg
+  set E := prim.C * L + 1
+  have hE1 : 1 ≤ E := by omega
+  unfold drawZC
+  refine (EBnd.bind (b := prim.C * lg (P.N - 1)) (e₂ := ((prim.C * E ^ 2 : ℕ) : ℝ≥0∞))
+    (s₂ := prim.C * E) (prim.ebnd_drawU _ _) (fun o => ?_) (fun o ho => ⟨ho, ?_⟩)).mono ?_ ?_
+    fun _ h => h
+  · rcases o with _ | u
+    · exact meas_pure _
+    · exact (Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _).1
+  · rcases o with _ | u
+    · exact (ebnd_pure (by intro z hz; cases hz)).mono zero_le (Nat.zero_le _) fun _ h => h
+    · have hu : u < 2 ^ (prim.C * L) := by
+        have h1 : Sized.bits (some u) = 1 + Sized.bits u := rfl
+        exact lt_pow_mono (nat_lt_of_bits (show Sized.bits u ≤ prim.C * lg (P.N - 1) by omega))
+          hCL
+      have hu' : ((u : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using lt_pow_mono hu (by omega)
+      have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by simpa using Nat.one_lt_two_pow (by omega)
+      refine (Bnd.bind_le (b := prim.C * E) (t₂ := 0) (s₂ := 0) (prim.bnd_add hE1 hu' h1)
+        (fun x hx => ⟨hx.2, bnd_pure ?_⟩) (by omega) le_rfl (by omega)).ebnd
+        (Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _).1
+      intro z hz
+      cases hz
+      rw [hx.1]
+      have : (u : ℤ) + 1 = ((u + 1 : ℕ) : ℤ) := by push_cast; ring
+      rw [this, Int.toNat_natCast]
+      exact lt_of_le_of_lt (Nat.succ_le_of_lt hu) (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  · push_cast
+    gcongr
+  · exact max_le (by omega) (by omega)
+
+/-- `w_m = z_m² mod N` (`sqModC`), `z_m² < 2^E`, `N < 2^E`. -/
+theorem bnd_sqModC {z E : ℕ} (hE1 : 1 ≤ E) (hz : z < 2 ^ E) (hzz : z * z < 2 ^ E)
+    (hN : P.N < 2 ^ E) (hN0 : 0 < P.N) :
+    (sqModC prim (P := P) z).Bnd (2 * (prim.C * E ^ 2)) (2 * W prim.C E)
+      (fun w => w < P.N) := by
+  have hz' : ((z : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using hz
+  have hN' : ((P.N : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using hN
+  have hCW := C_mul_le_W prim.C E
+  unfold sqModC
+  refine Bnd.bind_le (b := prim.C * E) (t₂ := prim.C * E ^ 2) (s₂ := W prim.C E)
+    (prim.bnd_mul hE1 hz' hz') (fun zz hzz' => ⟨hzz'.2, ?_⟩) (by omega) (by omega) (by omega)
+  have hzzE : zz.natAbs < 2 ^ E := by
+    rw [hzz'.1]; simpa [Int.natAbs_mul] using hzz
+  refine Bnd.bind_le (b := W prim.C E) (t₂ := 0) (s₂ := 0) (prim.bnd_divC hE1 hzzE hN')
+    (fun qr hqr => ⟨hqr ▸ bits_divmod_le_W _ hzzE hN', bnd_pure ?_⟩) (by omega) hCW
+    (by omega)
+  rw [hqr]
+  have h1 := Int.emod_nonneg zz (show ((P.N : ℕ) : ℤ) ≠ 0 by exact_mod_cast hN0.ne')
+  have h2 := Int.emod_lt_of_pos zz (show (0 : ℤ) < ((P.N : ℕ) : ℤ) by exact_mod_cast hN0)
+  simp only
+  omega
+
+theorem sqrtHalf_le (P : Params) : (P.sqrtHalf : ℝ) ≤ √(P.N : ℝ) / 2 := by
+  unfold Params.sqrtHalf
+  calc ((Nat.sqrt P.N / 2 : ℕ) : ℝ) ≤ (Nat.sqrt P.N : ℝ) / 2 := Nat.cast_div_le
+    _ ≤ √(P.N : ℝ) / 2 := by gcongr; exact Real.nat_sqrt_le_real_sqrt
+
+theorem facList_bits {m L : ℕ} (hm : m < 2 ^ L) (hL : 1 ≤ L) :
+    (facList m).length ≤ L ∧ (∀ e ∈ facList m, e.1 < 2 ^ L) ∧
+      Sized.bits (facList m) ≤ L * (2 * L + 2) + 1 := by
+  have hlen : (facList m).length ≤ L := by
+    rw [length_facList]
+    exact le_trans (card_primeFactors_le_lg m) (lg_le_of_lt hL hm)
+  have he : ∀ e ∈ facList m, e.1 < 2 ^ L ∧ e.2 < 2 ^ L := by
+    intro e he
+    obtain ⟨hp, he2⟩ := mem_facList.1 he
+    have hm0 : m ≠ 0 := (Nat.mem_primeFactors.1 hp).2.2
+    have h1 : e.1 ≤ m := Nat.le_of_mem_primeFactors hp
+    refine ⟨lt_of_le_of_lt h1 hm, ?_⟩
+    rw [he2]
+    exact lt_of_le_of_lt (le_trans (factorization_le_lg (Nat.mem_primeFactors.1 hp).1 m)
+      (lg_le_of_lt hL hm)) Nat.lt_two_pow_self
+  refine ⟨hlen, fun e h => (he e h).1, ?_⟩
+  have := LapCost.bits_list_le (l := facList m) (b := 2 * L + 2) fun e h => by
+    have h1 := bits_nat_lt (he e h).1
+    have h2 := bits_nat_lt (he e h).2
+    show Sized.bits e.1 + Sized.bits e.2 ≤ _; omega
+  have h2 := Nat.mul_le_mul_right (2 * L + 2) hlen
+  omega
+
+end PhaseC
+
+/-! ### One trial -/
+
+namespace Step3
+
+/-- The operand bound of the trial's arithmetic outside the parity vector. -/
+def ET (C L : ℕ) : ℕ := 2 * (C * L + L + 2) + L * L + 3 * L + 3
+
+/-- One primitive call on such operands. -/
+def uT (C L : ℕ) : ℕ := C * ET C L ^ 2
+
+/-- The operand bounds of the parity vector (`E_h`, `E₁`, `E_c` of `bnd_parityC`), and the
+bound `n = 2r₀ (K_t + 1)` on its per-relation lists. -/
+noncomputable def Eh (P : Params) (L : ℕ) : ℕ := L + (P.d + 1) * (PhaseC.Kt P + 2)
+noncomputable def nT (P : Params) : ℕ := 2 * P.r0 * (PhaseC.Kt P + 1)
+noncomputable def E1 (C : ℕ) (P : Params) (L : ℕ) : ℕ := (C + 2) * Eh P L + nT P + PhaseC.Kt P
+noncomputable def Ec (P : Params) (L Kc : ℕ) : ℕ := L + PhaseC.Kt P + Kc + 2
+
+/-- The parity vector's time and space (`bnd_parityC`, `D_row` entries). -/
+noncomputable def tPar (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
+  Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
+    Dr * (nT P * (7 * (C * Ec P L Kc ^ 3)))
+noncomputable def sPar (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
+  Dr + 5 + (nT P + 10) * W C (E1 C P L + Ec P L Kc)
+
+/-- A bound on every value a trial holds. -/
+noncomputable def Htr (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ :=
+  W C (ET C L) + (L * (2 * L + 2) + 1) + (2 * P.r0 * (L + 1 + PhaseC.Kt P) + 2) + Dr + 1
+
+/-- A bound on the space of every step of a trial, besides `Factor`'s `T`. -/
+noncomputable def Smx (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) : ℕ :=
+  C * L + C * (C * L + 1) + 2 * W C (ET C L) + 2 * (C + 13) * L + 12 * W C (ET C L) +
+    (Sd + (2 * P.r0 + 3) * (PhaseC.Kt P + L + 4)) + W C (ET C L) + sPar C P L Kc Dr
+
+/-- **The expected time of one trial** (PDF p. 49): the draw, the gcds, `w_m`, Lagrange–Gauss,
+two calls `Factor` on `[2, ⌊½√N⌋]` (`S₁` each), the verification, `2r₀` descent trees (`e_d`
+each), and the split check or the parity vector. -/
+noncomputable def eTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) : ℝ≥0∞ :=
+  ((C * L + C * (C * L + 1) ^ 2 : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
+    ((32 * C * L ^ 3 : ℕ) + ((uT C L : ℕ) + ((uT C L : ℕ) + (S₁ + (S₁ +
+    (((6 * L + 4) * uT C L : ℕ) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
+    ((uT C L : ℕ) + (tPar C P L Kc Dr : ℕ)))))))))))
+
+theorem sT_step {H k A : ℕ} {T : ℕ∞} :
+    (H : ℕ∞) + (((k * H + A : ℕ) : ℕ∞) + T) ≤ (((k + 1) * H + A : ℕ) : ℕ∞) + T :=
+  le_of_eq (by push_cast; ring)
+
+theorem sT_le {a A : ℕ} {T : ℕ∞} (h : a ≤ A) : (a : ℕ∞) ≤ (A : ℕ∞) + T :=
+  le_trans (Nat.cast_le.2 h) le_self_add
+
+theorem sT_le' {a A : ℕ} {T : ℕ∞} (h : a ≤ A) : (a : ℕ∞) + T ≤ (A : ℕ∞) + T :=
+  add_le_add (Nat.cast_le.2 h) le_rfl
+
+theorem sT_le_T {A : ℕ} {T : ℕ∞} : T ≤ (A : ℕ∞) + T := le_add_self
+
+theorem sT_le3 {a b A : ℕ} {T : ℕ∞} (h : a + b ≤ A) :
+    (a : ℕ∞) + T + (b : ℕ∞) ≤ (A : ℕ∞) + T := by
+  rw [add_right_comm, ← Nat.cast_add]; exact sT_le' h
+
+end Step3
+
+namespace PhaseC
+
+open _root_.IntegerFactorization.Comp Primitives Phase Step3 LapCost
+
+variable (prim : Primitives) {P : Params} (σ : Setup P) (fac : ℕ → Comp (List (ℕ × ℕ)))
+
+/-- What an accepted record satisfies on every coin sequence: `w_m < N`; `|A_m| = |B_m| = r₀`
+with roots `≤ Q₀`; `2r₀` trees with roots `≤ Q₀`, each `TreeOKAll`; a parity vector of length
+`D_row`. -/
+def RecI (Dr : ℕ) (a : Acc) : Prop :=
+  a.1 < P.N ∧ a.2.1.1.1.length = P.r0 ∧ a.2.1.1.2.length = P.r0 ∧
+    (∀ q ∈ a.2.1.1.1 ++ a.2.1.1.2, q ≤ P.Q0) ∧ a.2.1.2.length = 2 * P.r0 ∧
+    (∀ y ∈ a.2.1.2, y.1 ≤ P.Q0 ∧ σ.X.TreeOKAll y.2) ∧ a.2.2.length = Dr
+
+/-- A trial's outcome on every coin sequence: splits are proper divisors; `z_m < 2^{Ez}`; an
+accepted record satisfies `RecI`. -/
+def TrI (Ez Dr : ℕ) (o : TrOut) : Prop :=
+  TrSplitOK P.N o ∧ (∀ z, o = .reject z → z < 2 ^ Ez) ∧
+    ∀ z a, o = .accept z a → z < 2 ^ Ez ∧ RecI σ Dr a
+
+/-- A trial's outcome almost surely: an accepted record's trees are `TreeOK`. -/
+def TrA (o : TrOut) : Prop := ∀ z a, o = .accept z a → ∀ y ∈ a.2.1.2, σ.X.TreeOK y.2
+
+theorem trI_restart (Ez Dr : ℕ) : TrI σ Ez Dr .restart :=
+  ⟨fun _ h => (by cases h), fun _ h => (by cases h), fun _ _ h => by cases h⟩
+
+theorem trI_split {Ez Dr g : ℕ} (h : Proper P.N g) : TrI σ Ez Dr (.split g) :=
+  ⟨fun _ h' => (by cases h'; exact h), fun _ h => (by cases h), fun _ _ h => by cases h⟩
+
+theorem trI_reject {Ez Dr z : ℕ} (h : z < 2 ^ Ez) : TrI σ Ez Dr (.reject z) :=
+  ⟨fun _ h' => (by cases h'), fun _ h' => (by cases h'; exact h), fun _ _ h => by cases h⟩
+
+theorem trA_ne {o : TrOut} (h : ∀ z a, o ≠ .accept z a) : TrA σ o := fun z a h' => absurd h' (h z a)
+
+macro "ok_rep" : tactic => `(tactic| repeat (first
+   | exact Comp.ok_pure _
+   | exact DetCost.ok_run _
+   | exact Primitives.ok_gcdC _ _ _
+   | exact Primitives.ok_dvdC _ _ _
+   | exact PhaseC.ok_sqModC _ _
+   | exact ⟨Primitives.meas_lgOutC _ _ _, Primitives.halts_lgOutC _ _ _⟩
+   | exact PhaseC.ok_relCheckC _ _ _ _ _
+   | exact PhaseC.ok_parityC _ _ _ _ _ _
+   | exact PhaseC.ok_treesC _ _ _ ‹_› _
+   | exact ‹∀ m, (_ : Comp _).Ok› _
+   | (refine Comp.ok_bind ?_ fun _ => ?_)
+   | split))
+
+/-! #### The trial, piece by piece -/
+
+/-- `D_row = 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch` from the stored lists. -/
+noncomputable def Drw (P : Params) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) : ℕ :=
+  3 + ps.length + fb₁.length + fb₂.length + 2 * Lch P
+
+/-- After the descent trees: the split check, or the parity vector and the accepted record. -/
+noncomputable def tTrees (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
+    (fa fb : List (ℕ × ℕ)) (o : DOut (List (ℕ × TreeOut))) : Comp TrOut :=
+  match o with
+  | .fail => Comp.pure (.reject z)
+  | .split d => prim.dvdC d P.N >>=ᶜ fun b =>
+      if b = true ∧ 1 < d ∧ d < P.N then Comp.pure (.split d) else Comp.pure (.reject z)
+  | .ok ts =>
+    parityC prim σ ps fb₁ fb₂ (relOf (fa.map Prod.fst) (fb.map Prod.fst) ts) >>=ᶜ fun pv =>
+      Comp.pure (.accept z (w, ((fa.map Prod.fst, fb.map Prod.fst), ts), pv))
+
+/-- From the verification on. -/
+noncomputable def tRel (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ) (v : ℤ × ℤ)
+    (fa fb : List (ℕ × ℕ)) : Comp TrOut :=
+  relCheckC prim σ v fa fb >>=ᶜ fun ok => if ok = false then Comp.pure (.reject z) else
+    treesC prim σ fac (fa.map Prod.fst ++ fb.map Prod.fst) >>=ᶜ fun o =>
+      tTrees prim σ ps fb₁ fb₂ z w fa fb o
+
+/-- From the two calls `Factor(x₁)`, `Factor(y₁)` on. -/
+noncomputable def tFac (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ) (v : ℤ × ℤ) :
+    Comp TrOut :=
+  fac v.1.toNat >>=ᶜ fun fa => fac v.2.toNat >>=ᶜ fun fb => tRel prim σ fac ps fb₁ fb₂ z w v fa fb
+
+/-- From `gcd(x₁, N)`, `gcd(y₁, N)` on. -/
+noncomputable def tV (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ) (v : ℤ × ℤ) :
+    Comp TrOut :=
+  prim.gcdC v.1 P.N >>=ᶜ fun g₁ => prim.gcdC v.2 P.N >>=ᶜ fun g₂ =>
+    if 1 < g₁ ∧ g₁ < P.N then Comp.pure (.split g₁) else
+    if 1 < g₂ ∧ g₂ < P.N then Comp.pure (.split g₂) else
+    if ¬ (2 ≤ v.1 ∧ v.1 ≤ s ∧ 2 ≤ v.2 ∧ v.2 ≤ s ∧ g₁ = 1 ∧ g₂ = 1) then
+      Comp.pure (.reject z) else
+    tFac prim σ fac ps fb₁ fb₂ z w v
+
+/-- From `gcd(z_m, N)` on. -/
+noncomputable def tZ (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z : ℕ) : Comp TrOut :=
+  prim.gcdC z P.N >>=ᶜ fun g =>
+    if 1 < g ∧ g < P.N then Comp.pure (.split g) else if 1 < g then Comp.pure .restart else
+    sqModC prim (P := P) z >>=ᶜ fun w => prim.lgOutC P.N w >>=ᶜ fun v =>
+      tV prim σ fac s ps fb₁ fb₂ z w v
+
+theorem trialC_eq (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
+    trialC prim σ fac s ps fb₁ fb₂ = (drawZC prim (P := P) >>=ᶜ fun oz => match oz with
+      | none => Comp.pure .restart
+      | some z => tZ prim σ fac s ps fb₁ fb₂ z) := rfl
+
+theorem ok_tTrees (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ) (fa fb : List (ℕ × ℕ))
+    (o : DOut (List (ℕ × TreeOut))) : (tTrees prim σ ps fb₁ fb₂ z w fa fb o).Ok := by
+  unfold tTrees; ok_rep
+
+theorem ok_tRel (hfac : ∀ m, (fac m).Ok) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
+    (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (tRel prim σ fac ps fb₁ fb₂ z w v fa fb).Ok :=
+  Comp.ok_bind (ok_relCheckC prim σ _ _ _) fun ok => by
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (ok_treesC prim σ fac hfac _) fun o => ok_tTrees prim σ _ _ _ _ _ _ _ _
+
+theorem ok_tFac (hfac : ∀ m, (fac m).Ok) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
+    (v : ℤ × ℤ) : (tFac prim σ fac ps fb₁ fb₂ z w v).Ok :=
+  Comp.ok_bind (hfac _) fun _ => Comp.ok_bind (hfac _) fun _ =>
+    ok_tRel prim σ fac hfac _ _ _ _ _ _ _ _
+
+theorem ok_tV (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+    (z w : ℕ) (v : ℤ × ℤ) : (tV prim σ fac s ps fb₁ fb₂ z w v).Ok := by
+  unfold tV
+  refine Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (prim.ok_gcdC _ _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  split
+  · exact Comp.ok_pure _
+  split
+  · exact Comp.ok_pure _
+  · exact ok_tFac prim σ fac hfac _ _ _ _ _ _
+
+theorem ok_tZ (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+    (z : ℕ) : (tZ prim σ fac s ps fb₁ fb₂ z).Ok := by
+  unfold tZ
+  refine Comp.ok_bind (prim.ok_gcdC _ _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (ok_sqModC prim _) fun _ =>
+      Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+        ok_tV prim σ fac hfac _ _ _ _ _ _ _
+
+/-- The hypotheses of the trial's bounds: `Factor` (`FacB`), `N < 2^L`, `s = ⌊½√N⌋`, the
+descent trees' bounds (`e_d`, `S_d + T`), and the bit sizes of the stored data. -/
+structure TrialHyp (S₁ S₂ : ℝ≥0∞) (T : ℕ∞) (L Kc Sd : ℕ) (e_d : ℝ≥0∞) (s : ℤ)
+    (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) : Prop where
+  facB : FacB fac P.N S₁ S₂ T
+  N2 : 2 ≤ P.N
+  NL : P.N < 2 ^ L
+  lgL : lg P.N ≤ L
+  s : s = (P.sqrtHalf : ℤ)
+  d : ∀ q, q.Prime → P.Q0 / 2 < q → q ≤ P.Q0 →
+    (σ.X.descentTreeC prim fac q).TSP True e_d ((Sd : ℕ∞) + T)
+      (fun o => ∀ t, o = .ok t → σ.X.TreeOK t)
+      (fun o => (∀ t, o = .ok t → σ.X.TreeOKAll t) ∧ DSplitP P.N o)
+  cf : ∀ ι i, (σ.X.cf ι i).natAbs < 2 ^ L
+  cd : ∀ ι, (cdS σ ι).natAbs < 2 ^ L
+  g₀ : σ.C.g₀ < 2 ^ L
+  g₁ : σ.C.g₁ < 2 ^ L
+  ps : ∀ p ∈ ps, p < 2 ^ L
+  fb₁ : ∀ e ∈ fb₁, e.1 < 2 ^ L
+  fb₂ : ∀ e ∈ fb₂, e.1 < 2 ^ L
+  ch : ∀ ι j, (chars σ ι j).1 < 2 ^ Kc ∧ (chars σ ι j).2 < 2 ^ Kc
+
+/-- The numeric facts the trial's bounds use. -/
+theorem trial_nums (C L Kc Sd : ℕ) (P : Params) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+    (hL1 : 1 ≤ L) :
+    1 ≤ ET C L ∧ L + 1 ≤ ET C L ∧ 2 * (C * L + 1) ≤ ET C L ∧ L * L + 3 * L + 3 ≤ ET C L ∧
+    W C (ET C L) ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
+    Drw P ps fb₁ fb₂ + 1 ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
+    L * (2 * L + 2) + 1 ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
+    2 * P.r0 * (L + 1 + Kt P) + 2 ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
+    C * L + C * (C * L + 1) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    12 * W C (ET C L) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    2 * (C + 13) * L ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    Sd + (2 * P.r0 + 3) * (Kt P + L + 4) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    sPar C P L Kc (Drw P ps fb₁ fb₂) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    C * ET C L ≤ W C (ET C L) ∧ 2 * ET C L + 2 ≤ W C (ET C L) := by
+  have hLL : L ≤ L * L := Nat.le_mul_self L
+  refine ⟨by unfold ET; omega, by unfold ET; omega, by unfold ET; omega, by unfold ET; omega,
+    by unfold Htr; omega, by unfold Htr; omega, by unfold Htr; omega, by unfold Htr; omega,
+    by unfold Smx; omega, by unfold Smx; omega, by unfold Smx; omega, by unfold Smx; omega,
+    by unfold Smx; omega, C_mul_le_W _ _, by unfold W; omega⟩
+
+/-- **Stage 11**: the split check, or the parity vector (PDF p. 46) and the accepted record. -/
+theorem tsp_tTrees {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    {z w m₁ m₂ : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N)
+    (hshape : RelShape P (facList m₁) (facList m₂)) {o : DOut (List (ℕ × TreeOut))}
+    (ho : TreesI σ ((facList m₁).map Prod.fst ++ (facList m₂).map Prod.fst).length o)
+    {p : Prop} (hp : p → TreesA σ o) :
+    (tTrees prim σ ps fb₁ fb₂ z w (facList m₁) (facList m₂) o).TSP p
+      ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))
+      (((1 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ (le_trans (le_max_left _ _) h.lgL)
+  have hNE : P.N < 2 ^ ET prim.C L := lt_pow_mono h.NL (by omega)
+  have hN' : ((P.N : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using hNE
+  have hqlen : ((facList m₁).map Prod.fst ++ (facList m₂).map Prod.fst).length = 2 * P.r0 := by
+    simp only [List.length_append, List.length_map, hshape.2.1, hshape.2.2.1]; ring
+  rw [hqlen] at ho
+  unfold tTrees
+  rcases o with _ | d | ts
+  · exact tsp_pure' (trI_reject σ hz) fun _ => trA_ne σ fun _ _ h => by cases h
+  · have hd' := ho.2 d rfl
+    have hdE : ((d : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using lt_trans hd'.2.1 hNE
+    refine TSP.bind_le (b := 1) (e₂ := 0) (s₂ := 0)
+      (tsp_of_bnd (prim.bnd_dvdC hE1 hdE hN') (prim.ok_dvdC _ _).1 _) (fun b => ?_)
+      (fun b _ => le_rfl) (fun b _ => ?_) ?_ (sT_le (by omega))
+      (le_trans (by simp) (sT_le (show 1 ≤ 1 * _ + _ by omega)))
+    · refine (show Comp.Ok _ from ?_).1; ok_rep
+    · exact TSP.ite (fun _ => tsp_pure (trI_split σ hd') fun _ => trA_ne σ
+        fun _ _ h => by cases h) fun _ => tsp_pure (trI_reject σ hz) fun _ => trA_ne σ
+        fun _ _ h => by cases h
+    · rw [add_zero]; exact le_self_add
+  · obtain ⟨hl, hy⟩ := ho.1 ts rfl
+    have hts : ∀ x ∈ ts, Sized.bits x.2 ≤ Kt P := fun x hx => bits_tree_le σ (hy x hx).2
+    have hEh : L + (P.d + 1) * (Kt P + 2) ≤ Eh P L := le_rfl
+    have hd1 : σ.C.d = P.d := by show σ.C.P.d = P.d; rw [σ.hP]
+    have hE₁ : (prim.C + 1) * Eh P L ≤ E1 prim.C P L := by
+      unfold E1; nlinarith
+    have hn : ts.length * (Kt P + 1) * 2 ^ (Kt P + Eh P L) < 2 ^ E1 prim.C P L := by
+      rw [hl]
+      have h1 : 2 * P.r0 * (Kt P + 1) = nT P := rfl
+      rw [h1]
+      calc nT P * 2 ^ (Kt P + Eh P L) < 2 ^ nT P * 2 ^ (Kt P + Eh P L) :=
+            Nat.mul_lt_mul_of_pos_right Nat.lt_two_pow_self (by positivity)
+        _ = 2 ^ (nT P + (Kt P + Eh P L)) := by rw [← pow_add]
+        _ ≤ 2 ^ E1 prim.C P L := Nat.pow_le_pow_right (by norm_num) (by unfold E1; nlinarith)
+    have hpar := bnd_parityC prim σ ps fb₁ fb₂ ((facList m₁).map Prod.fst)
+      ((facList m₂).map Prod.fst) ts h.cf h.cd h.ps h.fb₁ h.fb₂ h.ch hts
+      (by rw [hd1]; exact le_rfl) hE₁ hn (show L + Kt P + Kc + 1 ≤ Ec P L Kc by unfold Ec; omega)
+      (show 2 ≤ Ec P L Kc by unfold Ec; omega)
+    rw [hl, hd1] at hpar
+    set n := 2 * P.r0 * (Kt P + 1) with hn_def
+    set U₁ := prim.C * E1 prim.C P L ^ 2
+    set X := n * ((4 * P.d + Eh P L + 6) * U₁)
+    set Y := n * (7 * (prim.C * Ec P L Kc ^ 3))
+    have hX1 : n * U₁ ≤ X := Nat.mul_le_mul_left n (Nat.le_mul_of_pos_left U₁ (by omega))
+    have hX2 : n * ((Eh P L + 1) * U₁) ≤ X :=
+      Nat.mul_le_mul_left n (Nat.mul_le_mul_right U₁ (by omega))
+    have hps : ps.length * (n * ((Eh P L + 1) * U₁)) ≤ ps.length * X :=
+      Nat.mul_le_mul_left _ hX2
+    have htP : tPar prim.C P L Kc (Drw P ps fb₁ fb₂) = (Drw P ps fb₁ fb₂) * X +
+        (Drw P ps fb₁ fb₂) * Y := rfl
+    have e1 : (Drw P ps fb₁ fb₂) * X = 3 * X + ps.length * X + fb₁.length * X +
+        fb₂.length * X + Lch P * X + Lch P * X := by unfold Drw; ring
+    have e2 : (Drw P ps fb₁ fb₂) * Y = 3 * Y + ps.length * Y + fb₁.length * Y +
+        fb₂.length * Y + Lch P * Y + Lch P * Y := by unfold Drw; ring
+    have htime : 3 * (n * U₁) + ps.length * (n * ((Eh P L + 1) * U₁)) + fb₁.length * X +
+        fb₂.length * X + Lch P * Y + Lch P * Y ≤ tPar prim.C P L Kc (Drw P ps fb₁ fb₂) := by
+      rw [htP]; omega
+    have hspace : 3 + ps.length + fb₁.length + fb₂.length + 2 * Lch P + 5 +
+        (n + 10) * W prim.C (E1 prim.C P L + Ec P L Kc) = sPar prim.C P L Kc (Drw P ps fb₁ fb₂) :=
+      rfl
+    refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂)) (e₂ := 0) (s₂ := 0)
+      (tsp_of_bnd (hpar.mono htime le_rfl fun _ h => h) (ok_parityC prim σ _ _ _ _).1 _)
+      (fun pv => meas_pure _) (fun pv hpv => ?_) (fun pv hpv => ?_) ?_
+      (sT_le (by rw [hspace]; omega)) (by rw [add_zero]; exact sT_le (by omega))
+    · rw [bits_zmod2_list, hpv]; unfold Drw at hDH ⊢; omega
+    · refine tsp_pure ⟨fun _ h => (by cases h), fun _ h => (by cases h), fun z' a ha => ?_⟩
+        fun hp' z' a ha y hy => ?_
+      · cases ha
+        refine ⟨hz, hw, by simp [hshape.2.1], by simp [hshape.2.2.1], fun q hq =>
+          (hshape.2.2.2.2 q hq).2, hl, hy, hpv⟩
+      · cases ha
+        exact (hp hp'.1) ts rfl y hy
+    · rw [add_zero]; exact le_trans (Nat.cast_le.2 le_rfl) le_add_self
 
 end PhaseC
 
