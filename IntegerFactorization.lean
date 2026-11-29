@@ -130,6 +130,8 @@ import IntegerFactorization.Sec6.PhaseAccC
 import IntegerFactorization.Sec6.PassCoinsC
 import IntegerFactorization.Sec6.DescentSplitC
 import IntegerFactorization.Sec6.PhaseAccPC
+import IntegerFactorization.Sec6.PiCountC
+import IntegerFactorization.Sec6.PhaseBlindC
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
