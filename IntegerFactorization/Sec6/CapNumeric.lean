@@ -12,6 +12,9 @@ Over `T_try(q)` trials, a cap is hit with probability
 `boxDrawC_none_le`, and the coin's, §2.1, PDF p. 8). `capTerm_le`: this is at most
 `e^{−4(ln N)²}/2` (with `ln N ≥ 10⁴`, `|L̂₁ − ln N| ≤ 1`, `E_q ≤ q ≤ Q₀ ≤ N`,
 `T_try(q) ≤ 2 T_try,lo(q)`).
+
+`Params.Ttry_le_L13`: the trial count per node, `T_try(q) ≤ L_N(1/3, 2.05)` (proof of
+Theorem 1.1, Step 4, PDF p. 49).
 -/
 
 namespace IntegerFactorization
@@ -181,5 +184,123 @@ theorem capTerm_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq :
       ENNReal.ofReal_ofNat]
   rw [e]
   exact ENNReal.ofReal_le_ofReal (capTerm_real hP hL hBq hqQ hκ)
+
+/-! ### `T_try ≤ L_N(1/3, 2.05)` (proof of Theorem 1.1, Step 4, PDF p. 49)
+
+Step 4 of the proof of Theorem 1.1 (PDF p. 49) prices the descent trees per node: "At most
+`2r₀M_cap` calls to `DescentTree`, each visiting at most `exp((ln ln N)²)` nodes (Lemma 4.6(1)),
+running at most `T_try ≤ L_N(1/3, 2.05)` trials per node, and calling `Factor` on at most
+`r + 3 ≤ ln ln N` integers in `[2, N^{1/10}]` per trial." The trial count is the number the loop
+`trialLoopC` runs at a node, `T_try(q) = ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(2.00 Λ̂_{1/3})⌉` (Definition
+4.5(2), PDF p. 38; `2.75` at the root, Definition 4.5(1)), computed to the window
+`[T_try,lo, 2 T_try,lo]` (`Params.Spec.Ttry_win`). The paper states the bound without its
+arithmetic; it is filled in from `E_q = 8⌈(1/8)√q exp(2 Λ̂_{1/3})⌉` (`η₀ = 2`, Definition 2.7(4)):
+`E_q ≤ 10√q e^{2Λ̂}`, so `⌈E_q²/(31q)⌉ ≤ 5e^{4Λ̂}` and
+`T_try(q) ≤ 82 (L̂₁+1)³ e^{2Λ̂} ≤ 656 e² (ln N)³ e^{2Λ_{1/3}} ≤ L_N(1/3, 2.05)`. -/
+
+namespace Params
+
+/-- **`T_try ≤ L_N(1/3, 2.05)`** (proof of Theorem 1.1, Step 4, PDF p. 49: "running at most
+`T_try ≤ L_N(1/3, 2.05)` trials per node"), for every node prime `q ∈ (B, Q₀]` and both
+`κ = 2.00` (`AlgNode`) and `κ = 2.75` (the root), for `Spec`, `LargeN`. -/
+theorem Ttry_le_L13 {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
+    (hqQ : q ≤ P.Q0) {κ : ℝ} (hκ : κ = 2 ∨ κ = 2.75) :
+    (P.Ttry q κ : ℝ) ≤ L13 P.N 2.05 := by
+  set y := log (P.N : ℝ) with hy
+  set l := Lambda13 (P.N : ℝ) with hl
+  have hy4 : (10 : ℝ) ^ 4 ≤ y := hL.logN
+  have hl4 : (10 : ℝ) ^ 4 ≤ l := hL.lam
+  have hlly : (105 : ℝ) ≤ log y := hL.loglog
+  have hll : (10 : ℝ) ^ 5 * (log y + 1) ^ 2 ≤ l := hL.lamloglog
+  have hΛ := abs_le.1 hP.Λ13h_near
+  have hnear := abs_le.1 hP.L1h_near
+  set a : ℝ := (P.L1h : ℝ) + 1 with ha
+  have ha0 : 0 ≤ a := by linarith [hnear.1]
+  have ha2 : a ≤ 2 * y := by linarith [hnear.2]
+  set Λh : ℝ := (P.Λ13h : ℝ) with hΛh
+  have hΛ0 : 0 ≤ Λh := by linarith [hΛ.1]
+  set X := exp (2 * Λh) with hX
+  have hX1 : 1 ≤ X := one_le_exp (by linarith)
+  -- `E_q ≤ 10 √q e^{2Λ̂}`
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast (show 1 ≤ q by omega)
+  have hq0 : (0 : ℝ) < q := by linarith
+  set s := sqrt (q : ℝ) with hs
+  have hs1 : 1 ≤ s := by rw [hs]; exact Real.one_le_sqrt.2 hq1
+  have hss : s * s = q := mul_self_sqrt hq0.le
+  have hE : (P.Efun q : ℝ) ≤ 10 * s * X := by
+    obtain ⟨m, hm, hmw⟩ := hP.E_win q hBq hqQ
+    have hm2 := (expWin_bounds hmw).2
+    rw [exp_add, exp_log (by positivity)] at hm2
+    have e : (P.Efun q : ℝ) = 8 * m := by rw [hm]; push_cast; ring
+    rw [e]
+    have : 1 ≤ s * X := one_le_mul_of_one_le_of_one_le hs1 hX1
+    nlinarith
+  have hE0 : (0 : ℝ) ≤ P.Efun q := Nat.cast_nonneg _
+  -- `⌈E_q²/(31q)⌉ ≤ 5 e^{4Λ̂}`
+  have hfrac : (P.Efun q : ℝ) ^ 2 / (31 * q) ≤ 4 * X ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    have h1 : (P.Efun q : ℝ) ^ 2 ≤ (10 * s * X) ^ 2 := pow_le_pow_left₀ hE0 hE 2
+    have h2 : (10 * s * X) ^ 2 = 100 * q * X ^ 2 := by rw [← hss]; ring
+    nlinarith [sq_nonneg X]
+  have hceil : (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) ≤ 5 * X ^ 2 := by
+    have h := Nat.ceil_lt_add_one (show 0 ≤ (P.Efun q : ℝ) ^ 2 / (31 * q) by positivity)
+    nlinarith
+  -- `T_try,lo ≤ 40 (L̂₁+1)³ e^{2Λ̂} + 1`
+  have hκX : X ≤ exp (κ * Λh) := by
+    rw [hX]; apply exp_le_exp.2
+    rcases hκ with h | h
+    · rw [h]
+    · rw [h]; nlinarith
+  have hLo : (P.TtryLo q κ : ℝ) ≤ 40 * a ^ 3 * X + 1 := by
+    have e : (P.TtryLo q κ : ℝ) = (⌈8 * a ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) /
+        exp (κ * Λh)⌉₊ : ℝ) := rfl
+    have h1 := Nat.ceil_lt_add_one (show 0 ≤ 8 * a ^ 3 *
+      (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) / exp (κ * Λh) by positivity)
+    have h2 : 8 * a ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) / exp (κ * Λh) ≤
+        40 * a ^ 3 * X := by
+      rw [div_le_iff₀ (exp_pos _)]
+      have ha3 : 0 ≤ a ^ 3 := pow_nonneg ha0 3
+      calc 8 * a ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) ≤ 8 * a ^ 3 * (5 * X ^ 2) := by
+            gcongr
+        _ = 40 * a ^ 3 * X * X := by ring
+        _ ≤ 40 * a ^ 3 * X * exp (κ * Λh) := by gcongr
+    rw [e]; linarith
+  have hTw : (P.Ttry q κ : ℝ) ≤ 2 * P.TtryLo q κ := by
+    have := (hP.Ttry_win q hBq hqQ κ hκ).2
+    show (P.Tfun q κ : ℝ) ≤ _
+    exact_mod_cast this
+  -- `T_try ≤ 656 e² (ln N)³ e^{2Λ_{1/3}}`
+  have hy0 : 0 < y := by linarith
+  have ha3 : a ^ 3 ≤ 8 * y ^ 3 := by
+    have := pow_le_pow_left₀ ha0 ha2 3
+    nlinarith
+  have hXl : X ≤ exp 2 * exp (2 * l) := by
+    rw [hX, ← exp_add]; exact exp_le_exp.2 (by linarith [hΛ.2])
+  have hy3 : 1 ≤ y ^ 3 := one_le_pow₀ (by linarith)
+  have hT1 : (P.Ttry q κ : ℝ) ≤ 656 * y ^ 3 * (exp 2 * exp (2 * l)) := by
+    have hXa : 1 ≤ a ^ 3 * X := one_le_mul_of_one_le_of_one_le
+      (one_le_pow₀ (by linarith [hnear.1])) hX1
+    have h1 : (P.Ttry q κ : ℝ) ≤ 82 * (a ^ 3 * X) := by linarith
+    have h2 : a ^ 3 * X ≤ 8 * y ^ 3 * (exp 2 * exp (2 * l)) :=
+      mul_le_mul ha3 hXl (by positivity) (by positivity)
+    linarith
+  -- `656 e² (ln N)³ ≤ e^{0.05 Λ_{1/3}}`
+  have h656 : (656 : ℝ) ≤ exp 7 := by
+    have h1 : (2.7 : ℝ) ≤ exp 1 := by have := Real.exp_one_gt_d9; linarith
+    have h2 : (2.7 : ℝ) ^ 7 ≤ exp 1 ^ 7 := pow_le_pow_left₀ (by norm_num) h1 7
+    rw [← exp_nat_mul] at h2
+    norm_num at h2 ⊢
+    linarith
+  have hy3e : y ^ 3 = exp (3 * log y) := by
+    rw [show (3 : ℝ) * log y = ((3 : ℕ) : ℝ) * log y by norm_num, exp_nat_mul, exp_log hy0]
+  have hlog : 9 + 3 * log y ≤ 0.05 * l := by nlinarith
+  calc (P.Ttry q κ : ℝ) ≤ 656 * y ^ 3 * (exp 2 * exp (2 * l)) := hT1
+    _ ≤ exp 7 * exp (3 * log y) * (exp 2 * exp (2 * l)) := by
+        rw [hy3e]; gcongr
+    _ = exp (9 + 3 * log y + 2 * l) := by rw [← exp_add, ← exp_add, ← exp_add]; ring_nf
+    _ ≤ exp (2.05 * l) := exp_le_exp.2 (by linarith)
+    _ = L13 P.N 2.05 := rfl
+
+end Params
 
 end IntegerFactorization
