@@ -85,6 +85,7 @@ import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec6.LapSampler
 import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.LapSamplerDist
+import IntegerFactorization.Sec6.LapSamplerCost
 import IntegerFactorization.Sec6.CharTuple
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.DescentTreeComp
