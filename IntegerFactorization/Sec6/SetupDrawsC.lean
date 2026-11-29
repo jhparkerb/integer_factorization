@@ -477,4 +477,363 @@ theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
 
 end PhaseC
 
+/-! ### Lemma 4.2(2)'s sampler on every coin sequence: outputs and space (PDF pp. 29–30) -/
+
+namespace Params
+
+variable (prim : Primitives) (P : Params)
+
+open LatDraw in
+/-- **A capped lattice draw accepts only points of `B_R`** (PDF p. 30: "accepting iff
+`c̃ ∈ B_R`"): on every coin sequence an output `c̃` has `|c̃ᵢ| ≤ Rᵢ`. -/
+theorem allOut_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
+    (latDraw prim P m r R).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ R i := by
+  unfold latDraw
+  refine Comp.allOut_bind_any fun st => ?_
+  rcases st with _ | ⟨b, A, η⟩
+  · exact Comp.allOut_pure fun c h => by cases h
+  refine Comp.allOut_bind_any fun hK => Comp.allOut_capLoop ?_ _
+  unfold latProp
+  refine Comp.allOut_bind_any fun o => ?_
+  rcases o with _ | u
+  · exact Comp.allOut_pure fun c h => by cases h
+  intro ω v hv c hc
+  subst hc
+  rw [Primitives.out_propDetC, Option.some.injEq] at hv
+  split_ifs at hv with h
+  · cases hv; exact h
+  · cases hv
+
+/-- `W_max = max(W_cut, W + 1) ≤ W + 1` for large `N` (`W_cut ≤ W/8`, `Wcut_bounds`). -/
+theorem ev_Wm_le : EvParams fun P => P.Wm ≤ P.W + 1 :=
+  Params.evLargeN.mono fun P hP hL => by
+    have := (Params.Wcut_bounds hP hL).2
+    show max P.Wcut (P.W + 1) ≤ P.W + 1
+    omega
+
+/-- `9W + 4 ≤ M` and `W ≥ 1` for large `N` (`M ≥ 6 K_ξ W`, `K_ξ ≥ 2`, as in
+`step_6_3_form_bounds`; `W ≥ e^{7.995 Λ_{2/3}}`, `W_ge`). -/
+theorem ev_W_M : EvParams fun P => 9 * P.W + 4 ≤ P.M ∧ 1 ≤ P.W :=
+  Params.evLargeN.mono fun P hP hL => by
+    have hK2 : (2 : ℝ) ≤ P.Kξ := by
+      have hw := (Params.expWin_bounds hP.Kξ_win).1
+      have hL2 := abs_le.1 hP.L2h_near
+      have hll := hL.loglog
+      have h1 : (1 : ℝ) ≤ P.L2h := by linarith
+      have h30 : 30 ≤ 30 * (P.L2h : ℝ) ^ 2 := by nlinarith only [h1]
+      have := Real.add_one_le_exp (30 * (P.L2h : ℝ) ^ 2)
+      linarith
+    have hKn : 2 ≤ P.Kξ := by exact_mod_cast hK2
+    have hW2 : 2 ≤ P.W := by
+      have h := Params.W_ge hP hL
+      obtain ⟨hm, -⟩ := Params.m_facts hP hL
+      have : (2 : ℝ) ≤ P.W := by
+        refine le_trans ?_ h
+        have := Real.add_one_le_exp (7.995 * Lambda23 (P.N : ℝ))
+        linarith
+      exact_mod_cast this
+    have hM12 : 12 * P.W ≤ P.M := by
+      have h1 : P.W * (6 * P.Kξ) ≤ P.M := Nat.div_mul_le_self _ _
+      have h2 : P.W * (6 * 2) ≤ P.W * (6 * P.Kξ) :=
+        Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hKn)
+      omega
+    exact ⟨by omega, by omega⟩
+
+end Params
+
+namespace PolyCtx
+
+variable (prim : Primitives)
+
+/-- **Lemma 4.2(2)'s sampler on every coin sequence** (PDF p. 30: radii `Rᵢ ≤ W_max`, and the
+proposal accepts only `c̃ ∈ B_R`): an output `c̃` has `|c̃ᵢ| ≤ W_max`. -/
+theorem allOut_lapSampler (C : PolyCtx) :
+    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ) := by
+  unfold lapSampler
+  intro ω v hv c hc i
+  subst hc
+  rw [Comp.out_bind] at hv
+  obtain ⟨R, hR, hv⟩ := Option.bind_eq_some_iff.1 hv
+  have hRi := C.P.radiusSampler_inv prim _ R hR i
+  have h := Comp.allOut_bind_any (f := fun m => C.rNC prim >>=ᶜ fun r =>
+      Params.latDraw prim C.P m r R) (c := C.mNC prim) (fun m =>
+    Comp.allOut_bind_any (c := C.rNC prim) fun r => Params.allOut_latDraw prim C.P m r R)
+    _ _ hv c rfl i
+  exact h.trans (by exact_mod_cast hRi)
+
+/-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`"): given the
+parameter facts `LapFacts`, on every coin sequence the sampler halts in space
+`≤ 2^20 (C+1)² (lg N)^(C+8)` (`space_lapSampler_le_of`) with an output of entries
+`|c̃ᵢ| ≤ W_max`. -/
+theorem sb_lapSampler {C : PolyCtx} (hf : C.LapFacts) :
+    (C.lapSampler prim).SB ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞)
+      (fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ)) :=
+  Comp.sb_of_space (C.halts_lapSampler prim) (C.space_lapSampler_le_of prim hf)
+    (allOut_lapSampler prim C)
+
+/-- The coefficients of `f_{c̃}` (`c = c̄ + 3c̃`, `c̄ᵢ = h̄ᵢ < 3` for `i < d`, `c̄_d = M + 3W + 1`)
+are at most `2M` in absolute value when `|c̃ᵢ| ≤ W + 1` and `9W + 4 ≤ M` (as in Lemma 4.2(1),
+PDF p. 42: `|cᵢ| ≤ 2M`). -/
+theorem coeff_le_of {C : PolyCtx} {c : C.Vec} (hhb : ∀ i, C.hbar i < 3)
+    (hc : ∀ i, |c i| ≤ (C.P.W : ℤ) + 1) (hWM : 9 * C.P.W + 4 ≤ C.P.M) :
+    ∀ i, |C.coeff c i| ≤ 2 * (C.P.M : ℤ) := by
+  intro i
+  have hci := abs_le.1 (hc i)
+  have hWM' : 9 * (C.P.W : ℤ) + 4 ≤ C.P.M := by exact_mod_cast hWM
+  rw [abs_le]
+  by_cases hi : (i : ℕ) < C.d
+  · have hco : C.coeff c i = (C.hbar i : ℤ) + 3 * c i := by
+      simp [PolyCtx.coeff, PolyCtx.cbar, hi]
+    have hb : C.hbar i < 3 := hhb i
+    rw [hco]
+    constructor <;> omega
+  · have hil : i = Fin.last C.d := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+    subst hil
+    rw [C.coeff_last c]
+    have hci' := abs_le.1 (hc (Fin.last C.d))
+    constructor <;> omega
+
+end PolyCtx
+
+/-! ### Step 2's characters: outputs, space and time (PDF pp. 45, 47–48) -/
+
+namespace Comp
+
+variable {α : Type} [Sized α]
+
+/-- `L` i.i.d. capped draws: if every output of one draw lies in `S`, so does every entry of the
+tuple. -/
+theorem allOut_iidDraw {s : Comp (Option α)} {S : α → Prop}
+    (hs : s.AllOut fun o => ∀ a, o = some a → S a) (L : ℕ) :
+    (iidDraw s L).AllOut fun o => ∀ t, o = some t → ∀ j, S (t j) := by
+  unfold iidDraw
+  refine Comp.allOut_bind (R := fun st => ∀ l, st = some l → ∀ a ∈ l, S a)
+    (Comp.allOut_iterate (fun x st hst => ?_) _ _ (by simp)) fun st hst => ?_
+  · rcases st with _ | l
+    · exact Comp.allOut_pure fun l h => by cases h
+    · refine Comp.allOut_bind hs fun o ho => Comp.allOut_pure fun l' hl' a ha => ?_
+      rcases o with _ | b
+      · cases hl'
+      · simp only [Option.map_some, Option.some.injEq] at hl'
+        subst hl'
+        rcases List.mem_append.1 ha with h | h
+        · exact hst l rfl a h
+        · rw [List.mem_singleton.1 h]; exact ho b rfl
+  · refine Comp.allOut_pure fun t ht j => ?_
+    rcases st with _ | l
+    · cases ht
+    simp only [Option.bind_some, listToFin] at ht
+    split_ifs at ht with hl
+    cases ht
+    exact hst l rfl _ (List.getElem_mem _)
+
+end Comp
+
+namespace PhaseC
+
+open Polynomial
+
+/-- The `FormField` carrying only the coefficients `cᵢ` of `f_{c̃}` and `d` (any field; only its
+`f̃` is used). It matches `(C, c̃)`. -/
+noncomputable def triv (C : PolyCtx) (c : C.Vec) : FormField :=
+  { K := ℚ, θ := 0, c := cfN C c, d := C.d }
+
+theorem matches_triv (C : PolyCtx) (c : C.Vec) : Phase.Matches C c (triv C c) := by
+  refine ⟨rfl, fun i => ?_, fun i hi => ?_⟩
+  · simp [triv, cfN, i.2]
+  · simp only [triv, cfN]
+    split_ifs with h
+    · omega
+    · rfl
+
+/-- `f̃_{c̃} = X^d + ∑_{i<d} cᵢ c_d^{d−1−i} Xⁱ` is monic (Definition 6.1 Step 1, PDF p. 45:
+`f̃_ι` is the monic polynomial of `θ_ι = c_{ι,d} α_ι`). -/
+theorem ftil_monic (C : PolyCtx) (c : C.Vec) : (C.ftil c).Monic :=
+  (matches_triv C c).ftil_eq ▸ FormField.ftil_monic _
+
+/-- `f̃_{c̃}` has degree `d`. -/
+theorem ftil_natDegree (C : PolyCtx) (c : C.Vec) : (C.ftil c).natDegree = C.d := by
+  rw [← (matches_triv C c).ftil_eq]
+  exact natDegree_eq_of_degree_eq_some (FormField.ftil_degree _)
+
+/-- `I_ch` of the context (`IchV`) is the sampler's `IchF` of `f̃_{c̃}`. -/
+theorem IchV_eq (C : PolyCtx) (c : C.Vec) : Phase.IchV C c = IchF C.N C.P.xch (C.ftil c) := by
+  classical
+  ext x
+  simp [Phase.IchV, IchF]
+
+variable (prim : Primitives)
+
+/-- **The character pairs on every coin sequence** (Definition 6.1 Step 2, PDF p. 45: "Sample
+`2L_ch` character pairs `(ℓ_{ι,j}, s_{ι,j}) ∈ I_ch(ι)` … via Lemma 5.1(3) (capped …; restart on
+timeout)"): every pair of an output tuple lies in `I_ch` (`chDraw_out`). -/
+theorem allOut_charsC (P : Params) (C : PolyCtx) (c : C.Vec) (hCP : C.P = P) :
+    (charsC prim P (C.ftil c)).AllOut fun o => ∀ t, o = some t → ∀ j, t j ∈ Phase.IchV C c := by
+  subst hCP
+  have hd : 0 < (C.ftil c).natDegree := by
+    rw [ftil_natDegree]; show 0 < C.P.d; unfold Params.d; omega
+  rw [IchV_eq]
+  refine Comp.allOut_iidDraw (fun ω o ho a ha => ?_) _
+  subst ha
+  rcases prim.chDraw_out C.P (C.ftil c) (ftil_monic C c) hd ω _ ho with h | ⟨x, hx, h⟩
+  · cases h
+  · cases h; exact hx
+
+/-- The coefficients of `f̃_{c̃}` have `≤ d lg(2M)` bits when `|cᵢ| ≤ 2M` (every coefficient
+`cᵢ c_d^{d−1−i}` or the leading `1` is at most `max(1, 2M)^d`; as `ilg_ftil_le`). -/
+theorem ilg_ftil_le' (C : PolyCtx) (c : C.Vec) (hc : ∀ i, |C.coeff c i| ≤ 2 * (C.P.M : ℤ)) :
+    ∀ a ∈ FlPoly.repZ (C.ftil c), ilg a ≤ C.P.d * lg (2 * C.P.M) := by
+  intro a ha
+  set F := triv C c
+  have hm := matches_triv C c
+  rw [← hm.ftil_eq] at ha
+  have hd : F.d = C.P.d := rfl
+  have hd1 : 1 ≤ C.P.d := by unfold Params.d; omega
+  have hdeg : F.ftil.natDegree = F.d := natDegree_eq_of_degree_eq_some F.ftil_degree
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.1 ha
+  rw [List.mem_range, hdeg] at hi
+  set B := max 1 (2 * C.P.M)
+  have hB1 : 1 ≤ B := le_max_left _ _
+  have hcB : ∀ k, (F.c k).natAbs ≤ B := by
+    intro k
+    show (cfN C c k).natAbs ≤ B
+    unfold cfN
+    split_ifs with hk
+    · have := hc ⟨k, hk⟩
+      rw [Int.abs_eq_natAbs] at this
+      have : (C.coeff c ⟨k, hk⟩).natAbs ≤ 2 * C.P.M := by omega
+      exact this.trans (le_max_right _ _)
+    · simp
+  have hbound : (F.ftil.coeff i).natAbs ≤ B ^ C.P.d := by
+    rw [F.ftil_coeff i]
+    split_ifs with h1 h2
+    · simpa using Nat.one_le_pow _ _ hB1
+    · rw [Int.natAbs_mul, Int.natAbs_pow]
+      calc (F.c i).natAbs * F.cd.natAbs ^ (F.d - 1 - i)
+          ≤ B * B ^ (F.d - 1 - i) := Nat.mul_le_mul (hcB i) (Nat.pow_le_pow_left (hcB _) _)
+        _ = B ^ (F.d - i) := by
+            rw [← pow_succ']; congr 1; omega
+        _ ≤ B ^ C.P.d := Nat.pow_le_pow_right hB1 (by omega)
+    · simp
+  have hlB : lg B = lg (2 * C.P.M) := by
+    rcases Nat.eq_zero_or_pos C.P.M with h0 | h0
+    · simp [B, h0, lg]
+    · show lg (max 1 (2 * C.P.M)) = _
+      rw [max_eq_right (by omega)]
+  exact (lg_mono hbound).trans ((lg_pow_le _ _ hd1).trans (by rw [hlB]))
+
+/-- **The character pairs, space** (Definition 6.1 Step 2, PDF p. 45; Step 2 of the proof of
+Theorem 1.1, PDF p. 47: "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space"): for every large `N`,
+for every context `C` over `P` and `c̃` with `|cᵢ| ≤ 2M`, the `L_ch` capped draws halt in space
+`≤ L_N(1/3, 4)` with every pair in `I_ch` (`lemma_5_1_3_cost_poly`). -/
+theorem sb_charsC : EvParams fun P => ∀ (C : PolyCtx) (c : C.Vec), C.P = P →
+    (∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ)) →
+    (charsC prim P (C.ftil c)).SB (⌊L13 P.N 4⌋₊ : ℕ∞)
+      (fun o => ∀ t, o = some t → ∀ j, t j ∈ Phase.IchV C c) :=
+  (lemma_5_1_3_cost_poly prim).mono fun P _ h C c hCP hc => by
+    subst hCP
+    obtain ⟨-, -, hsp⟩ := h (C.ftil c) (ftil_monic C c) (ftil_natDegree C c)
+      (ilg_ftil_le' C c hc)
+    exact Comp.sb_of_space (ok_charsC prim C.P _).2 hsp (allOut_charsC prim C.P C c rfl)
+
+/-- **The character pairs, time** (Lemma 5.1(3), PDF p. 41; the proof of Theorem 1.1, PDF p. 48:
+the `2L_ch` character draws take `L_N(1/3, 7)` bit operations): under the classical inputs, for
+every large `N` with no prime factor `≤ B`, for a context `C` over `P` satisfying Definition 4.1's
+hypotheses and `c̃ ∈ L̃_N ∩ B̃` with `gcd(c_d, N) = 1`, the `L_ch` draws of one side take expected
+time `≤ L_N(1/3, 7)/2` (`step_6_3_setup_form`, `lemma_5_1_3_cost`). -/
+theorem tb_charsC (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (C : PolyCtx) (c : C.Vec), C.P = P → C.Hyp →
+    c ∈ C.LNBt → Int.gcd (C.cd c) C.N = 1 →
+    (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True) :=
+  ((Phase.step_6_3_setup_form hC).and (lemma_5_1_3_cost hC prim)).mono
+    fun P _ ⟨hform, hcost⟩ hB C c hCP hH hc hg => by
+    obtain ⟨F, hF, hm, hCH, -, -⟩ := hform hB C hCP hH c hc hg
+    obtain ⟨-, -, h2, -⟩ := hcost F hF hCH
+    refine ⟨(ok_charsC prim P _).1, ?_, Comp.aeOut_of_allOut fun _ _ _ => trivial⟩
+    unfold charsC
+    rw [← hm.ftil_eq]
+    rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat,
+      ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num), mul_comm]
+    exact h2
+
+end PhaseC
+
+/-! ### `D_row`, `R_tot`, `M_cap` (Definition 6.1 Steps 2–3, PDF p. 45) -/
+
+namespace PhaseC
+
+variable (prim : Primitives) (P : Params)
+
+open LapCost in
+/-- **`R_tot` and `M_cap` by §2.1 arithmetic** (Definition 6.1 Step 2, PDF p. 45: "Set
+`D_row := 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch` and `R_tot := D_row + 3`"; `M_cap = R_tot M_cf`;
+§2.1, PDF p. 7: addition and multiplication on `n`-bit integers in `O(n²)` time and `O(n)`
+space): deterministic, with value `(R_tot, R_tot M_cf)`, time `≤ 7 C E²` and space
+`≤ 20 (E + 1)(C + 1)`, `E = lg((π(B) + |F₁| + |F₂| + 2L_ch + 6)(M_cf + 1)) + 1` (every operand
+and result is at most `(π(B) + |F₁| + |F₂| + 2L_ch + 6)(M_cf + 1)`). -/
+theorem detB_capsC (np n₁ n₂ : ℕ) : Comp.DetB (capsC prim P np n₁ n₂)
+    ((3 + np + n₁ + n₂ + 2 * Lch P + 3 : ℕ), (3 + np + n₁ + n₂ + 2 * Lch P + 3) * P.Mcf)
+    (7 * (prim.C * (lg ((np + n₁ + n₂ + 2 * Lch P + 6) * (P.Mcf + 1)) + 1) ^ 2))
+    (20 * (lg ((np + n₁ + n₂ + 2 * Lch P + 6) * (P.Mcf + 1)) + 1 + 1) * (prim.C + 1)) := by
+  set S := np + n₁ + n₂ + 2 * Lch P + 6
+  set X := S * (P.Mcf + 1)
+  set E := lg X + 1
+  have hE : 1 ≤ E := by omega
+  have hXE : X < 2 ^ E := pow_lt_pow_add 1 (lt_two_pow_lg X)
+  have hSX : S ≤ X := Nat.le_mul_of_pos_right _ (by omega)
+  have hMX : P.Mcf ≤ X := by
+    have : P.Mcf + 1 ≤ X := Nat.le_mul_of_pos_left _ (by omega)
+    omega
+  have hRX : (3 + np + n₁ + n₂ + 2 * Lch P + 3) * P.Mcf ≤ X :=
+    Nat.mul_le_mul (by omega) (by omega)
+  have hX : ∀ n : ℕ, n ≤ X → ((n : ℤ)).natAbs < 2 ^ E := fun n hn => by
+    simp only [Int.natAbs_natCast]; omega
+  have hb : ∀ n : ℕ, n ≤ X → Sized.bits (n : ℤ) ≤ E + 1 := fun n hn => bits_int_le (hX n hn)
+  have c2 : (2 : ℤ).natAbs < 2 ^ E := hX 2 (by omega)
+  have cL : ((Lch P : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have c3 : (3 : ℤ).natAbs < 2 ^ E := hX 3 (by omega)
+  have cnp : ((np : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cn₁ : ((n₁ : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cn₂ : ((n₂ : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have ca : ((3 + np : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cb : ((3 + np + n₁ : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cc : ((3 + np + n₁ + n₂ : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cl2 : ((2 * Lch P : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cd : ((3 + np + n₁ + n₂ + 2 * Lch P : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cr : ((3 + np + n₁ + n₂ + 2 * Lch P + 3 : ℕ) : ℤ).natAbs < 2 ^ E := hX _ (by omega)
+  have cM : ((P.Mcf : ℕ) : ℤ).natAbs < 2 ^ E := hX _ hMX
+  push_cast at ca cb cc cl2 cd cr
+  have bl2 := hb (2 * Lch P) (by omega)
+  have ba := hb (3 + np) (by omega)
+  have bb := hb (3 + np + n₁) (by omega)
+  have bc := hb (3 + np + n₁ + n₂) (by omega)
+  have bd := hb (3 + np + n₁ + n₂ + 2 * Lch P) (by omega)
+  have br := hb (3 + np + n₁ + n₂ + 2 * Lch P + 3) (by omega)
+  have bm := hb _ hRX
+  push_cast at bl2 ba bb bc bd br bm
+  have key : Comp.DetB (capsC prim P np n₁ n₂)
+      ((3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3).toNat,
+        ((3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3) * P.Mcf).toNat)
+      (7 * (prim.C * E ^ 2)) (20 * (E + 1) * (prim.C + 1)) := by
+    unfold capsC
+    apply Comp.DetB.mono (Comp.DetB.bind (prim.detB_mul hE c2 cL)
+      (Comp.DetB.bind (prim.detB_add hE c3 cnp) (Comp.DetB.bind (prim.detB_add hE ca cn₁)
+      (Comp.DetB.bind (prim.detB_add hE cb cn₂) (Comp.DetB.bind (prim.detB_add hE cc cl2)
+      (Comp.DetB.bind (prim.detB_add hE cd c3) (Comp.DetB.bind (prim.detB_mul hE cr cM)
+      (Comp.detB_pure ((3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3).toNat,
+        ((3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3) * P.Mcf).toNat)))))))))
+    · omega
+    · have : 20 * (E + 1) * (prim.C + 1) = 20 * (prim.C * E) + 20 * E + 20 * prim.C + 20 := by
+        ring
+      rw [this]
+      omega
+  convert key using 2
+  · rw [show (3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3) =
+      ((3 + np + n₁ + n₂ + 2 * Lch P + 3 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
+  · rw [show (3 + (np : ℤ) + n₁ + n₂ + 2 * (Lch P : ℤ) + 3) * P.Mcf =
+      (((3 + np + n₁ + n₂ + 2 * Lch P + 3) * P.Mcf : ℕ) : ℤ) by push_cast; ring,
+      Int.toNat_natCast]
+
+end PhaseC
+
 end IntegerFactorization
