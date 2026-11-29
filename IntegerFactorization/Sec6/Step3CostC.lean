@@ -1588,6 +1588,86 @@ theorem RBrec_le (C : ℕ) (P : Params) (L M R Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P
     Nat.mul_le_mul_left _ (by unfold Brec; omega)
   nlinarith
 
+
+/-! ### The numerical facts -/
+
+theorem L13_pow' (x a : ℝ) (n : ℕ) : L13 x a ^ n = L13 x (n * a) := by
+  unfold L13; rw [← Real.exp_nat_mul]; ring_nf
+
+theorem L13_pos' (x a : ℝ) : 0 < L13 x a := Real.exp_pos _
+
+theorem one_le_L13' {x a : ℝ} (hx : 0 ≤ Lambda13 x) (ha : 0 ≤ a) : 1 ≤ L13 x a :=
+  Real.one_le_exp (mul_nonneg ha hx)
+
+/-- The parameters' sizes for `P = Params.stage4 N`, `N` large: `G ≤ (C + 70)(ln N + 1)²`,
+`1 ≤ K_t ≤ 2 L_N(1/3, 0.1)`, `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
+theorem atoms_ev (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
+    1 ≤ Real.log N ∧ 0 ≤ Lambda13 N ∧
+    (Gp C (Params.stage4 N) (lg N) : ℝ) ≤ ((C : ℝ) + 70) * (Real.log N + 1) ^ 2 ∧
+    1 ≤ PhaseC.Kt (Params.stage4 N) ∧ (PhaseC.Kt (Params.stage4 N) : ℝ) ≤ 2 * L13 N 0.1 ∧
+    ((Params.stage4 N).Kch + 1 : ℝ) ≤ L13 N (3 / 5) := by
+  obtain ⟨NL, hLg⟩ := Params.evLargeN
+  refine ⟨NL, fun N hN hNa => ?_⟩
+  set P := Params.stage4 N
+  have hP : P.Spec := Params.stage4_spec N hNa
+  have hPN : P.N = N := rfl
+  clear_value P
+  have hL : LargeN P.N := hLg P hP (by rw [hPN]; exact hN)
+  rw [hPN] at hL
+  clear hNa hN hLg
+  have hlog : (10 : ℝ) ^ 4 ≤ Real.log N := hL.logN
+  have hl1 : 1 ≤ Real.log N := by linarith
+  have hlam : 0 ≤ Lambda13 (N : ℝ) := by linarith [hL.lam]
+  have he : Real.exp 1 ≤ Real.log N := by
+    have := Real.exp_one_lt_d9; linarith
+  have hL1 : 1 ≤ L13 (N : ℝ) 0.1 := one_le_L13' hlam (by norm_num)
+  have hKt1 : 1 ≤ PhaseC.Kt P := by
+    unfold PhaseC.Kt; exact Nat.one_le_iff_ne_zero.2 (by
+      rw [hPN]; exact (Nat.ceil_pos.2 (by linarith)).ne')
+  have hKt2 : (PhaseC.Kt P : ℝ) ≤ 2 * L13 N 0.1 := by
+    unfold PhaseC.Kt; rw [hPN]
+    have := Nat.ceil_lt_add_one (show 0 ≤ L13 (N : ℝ) 0.1 by linarith)
+    linarith
+  have hKc := Params.Kch_le hP (by rw [hPN]; exact hL)
+  rw [hPN] at hKc
+  refine ⟨hl1, hlam, ?_, hKt1, hKt2, hKc⟩
+  -- the small parameters
+  have hlg : (lg N : ℝ) ≤ 2 * Real.log N + 1 := by
+    unfold lg
+    have := size_le_two_log_add_one N
+    rcases le_total 1 (Nat.size N) with h | h
+    · rw [max_eq_right h]; exact this
+    · rw [max_eq_left h]; push_cast; linarith
+  have hd := (Params.d_near hP (by rw [hPN]; exact hL)).2
+  have hUps : Ups (N : ℝ) ≤ Real.log N := Ups_le_log he
+  rw [hPN] at hd
+  have hΥ := abs_le.1 hP.Υh_near
+  rw [hPN] at hΥ
+  have hU := hL.U
+  have hΥ0 : (0 : ℚ) ≤ P.Υh := by
+    have : (0 : ℝ) ≤ P.Υh := by linarith
+    exact_mod_cast this
+  have hr := (Params.r0_bounds hΥ0).2
+  have hL1h := abs_le.1 hP.L1h_near
+  rw [hPN] at hL1h
+  have hLch : (Lch P : ℝ) ≤ 4 * ((Real.log N + 2) ^ 2 + 1) + 40 := by
+    unfold Lch
+    have h1 := Nat.ceil_lt_add_one (show (0 : ℚ) ≤ (P.L1h + 1) ^ 2 by positivity)
+    have h1' : (⌈(P.L1h + 1) ^ 2⌉₊ : ℝ) < ((P.L1h : ℝ) + 1) ^ 2 + 1 := by exact_mod_cast h1
+    have hsq : ((P.L1h : ℝ) + 1) ^ 2 ≤ (Real.log N + 2) ^ 2 :=
+      pow_le_pow_left₀ (by linarith) (by linarith) 2
+    push_cast
+    nlinarith
+  have hr' : (P.r0 : ℝ) ≤ 1.5 * Real.log N + 2.5 := by linarith
+  have hd' : (P.d : ℝ) ≤ Real.log N / 2 + 2 := by linarith
+  have hC : (C : ℝ) ≤ C * (Real.log N + 1) ^ 2 :=
+    le_mul_of_one_le_right (by positivity) (by nlinarith)
+  have hsq : (Real.log N + 2) ^ 2 ≤ 4 * (Real.log N + 1) ^ 2 := by nlinarith
+  have hl2 : Real.log N + 1 ≤ (Real.log N + 1) ^ 2 := by nlinarith
+  unfold Gp
+  push_cast
+  nlinarith
+
 end Step3
 
 open Step3
