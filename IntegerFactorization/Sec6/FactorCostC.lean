@@ -85,6 +85,30 @@ theorem bits_nat_lt {a E : ℕ} (h : a < 2 ^ E) : Sized.bits a ≤ E + 1 := bits
 theorem bits_natInt_le {a E : ℕ} (h : a < 2 ^ E) : Sized.bits (a : ℤ) ≤ E + 1 :=
   bits_int_le (natAbs_natCast_lt h)
 
+/-! ### `Ω` -/
+
+open ArithmeticFunction in
+/-- `2^{Ω(n)} ≤ n`, so `Ω(n) ≤ log₂ n`. -/
+theorem two_pow_cardFactors_le {n : ℕ} (hn : 1 ≤ n) : 2 ^ cardFactors n ≤ n := by
+  rw [cardFactors_apply]
+  calc 2 ^ n.primeFactorsList.length ≤ n.primeFactorsList.prod :=
+        List.pow_length_le_prod _ _ fun p hp => (Nat.prime_of_mem_primeFactorsList hp).two_le
+    _ = n := Nat.prod_primeFactorsList (by omega)
+
+open ArithmeticFunction in
+theorem length_facList_le (N : ℕ) : (facList N).length ≤ cardFactors N := by
+  rw [facList, List.length_map, Finset.length_sort, cardFactors_apply, Nat.primeFactors]
+  exact List.toFinset_card_le _
+
+theorem mem_facList_facts {N p e : ℕ} (hN : 1 ≤ N) (h : (p, e) ∈ facList N) :
+    p.Prime ∧ 2 ≤ p ∧ 1 ≤ e ∧ p ^ e ≤ N := by
+  obtain ⟨q, hq, hqe⟩ := List.mem_map.1 h
+  cases hqe
+  have hq' := Nat.mem_primeFactors.1 ((Finset.mem_sort _).1 hq)
+  exact ⟨hq'.1, hq'.1.two_le, Nat.one_le_iff_ne_zero.2
+    (Nat.Prime.factorization_pos_of_dvd hq'.1 hq'.2.2 hq'.2.1).ne',
+    Nat.le_of_dvd (by omega) (Nat.ordProj_dvd N p)⟩
+
 namespace Primitives
 
 variable (prim : Primitives)
@@ -333,6 +357,114 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
   refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) hd (detB_pure (f.1, f.2.1)) ?_ ?_⟩
   · rw [List.length_range, add_zero]; exact Nat.mul_le_mul_right _ hlg
   · simp only [add_zero, max_le_iff, le_refl, true_and, S]; omega
+
+/-! ### Step (3): the AKS and product checks -/
+
+/-- The AKS loop of step (3) over entries below `2^E`. -/
+theorem detB_aksLoop {E : ℕ} (hE : 1 ≤ E) {L : List (ℕ × ℕ)} (hL : ∀ x ∈ L, x.1 < 2 ^ E) :
+    ∃ v, DetB (Comp.iterate prim.aksPass L true) v (L.length * (prim.C * E ^ 11))
+      (prim.C * E ^ 7 + 2) := by
+  obtain ⟨-, h⟩ := DetB.iterate_mem (step := prim.aksPass)
+    (fun pe ok => if 2 ≤ pe.1 then (ok && decide pe.1.Prime) else false) (fun x => x.1 < 2 ^ E)
+    (fun _ _ => True) L.length (prim.C * E ^ 11) (prim.C * E ^ 7 + 2)
+    (fun k pe ok hpe _ _ => by
+      refine ⟨trivial, prim.C * E ^ 7 + 1, ?_, by show 1 + _ ≤ _; omega⟩
+      unfold aksPass
+      split_ifs with h2
+      · have hlg : lg pe.1 ≤ E := lg_le_of_lt hpe hE
+        refine DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.aks pe.1 h2).detB (detB_pure _) ?_ ?_
+        · have : prim.C * lg pe.1 ^ 11 ≤ prim.C * E ^ 11 :=
+            Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg 11)
+          omega
+        · have : prim.C * lg pe.1 ^ 7 ≤ prim.C * E ^ 7 :=
+            Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg 7)
+          show max _ (1 + 0) ≤ _
+          omega
+      · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _))
+    L 0 true hL (by omega) trivial
+  exact ⟨_, h⟩
+
+/-- The product loop of step (3) over `p^e ≤ N < 2^E` (`p ≥ 2`), at most `E` entries: the
+running product stays `≤ N^k < 2^{E²}`. -/
+theorem detB_mulLoop {N E : ℕ} (hE : 1 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E)
+    {L : List (ℕ × ℕ)} (hL : ∀ x ∈ L, 2 ≤ x.1 ∧ 1 ≤ x.2 ∧ x.1 ^ x.2 ≤ N) (hlen : L.length ≤ E) :
+    ∃ v, Sized.bits v ≤ E * E + 1 ∧ DetB (Comp.iterate prim.mulPowPass L 1) v
+      (L.length * (2 * (prim.C * E ^ 4)))
+      (E * E + 1 + (E + 1 + prim.C * E + prim.C * (E * E))) := by
+  have hNk : ∀ k ≤ E, N ^ k < 2 ^ (E * E) := fun k hk =>
+    calc N ^ k ≤ N ^ E := Nat.pow_le_pow_right hN hk
+      _ < (2 ^ E) ^ E := Nat.pow_lt_pow_left hNE (by omega)
+      _ = 2 ^ (E * E) := by rw [← pow_mul]
+  have hEE : 1 ≤ E * E := Nat.one_le_iff_ne_zero.2 (by positivity)
+  obtain ⟨hI, h⟩ := DetB.iterate_mem (step := prim.mulPowPass)
+    (fun pe acc => acc * (pe.1 : ℤ) ^ pe.2) (fun x => 2 ≤ x.1 ∧ 1 ≤ x.2 ∧ x.1 ^ x.2 ≤ N)
+    (fun k acc => ∃ a : ℕ, acc = a ∧ 1 ≤ a ∧ a ≤ N ^ k) E (2 * (prim.C * E ^ 4))
+    (E * E + 1 + (E + 1 + prim.C * E + prim.C * (E * E)))
+    (fun k pe acc hpe hk hacc => by
+      obtain ⟨a, rfl, ha1, haN⟩ := hacc
+      obtain ⟨p, e⟩ := pe
+      obtain ⟨hp2, he1, hpe⟩ := hpe
+      dsimp only at hp2 he1 hpe ⊢
+      have hpeE : p ^ e < 2 ^ E := lt_of_le_of_lt hpe hNE
+      have heE : e ≤ E := by
+        have : 2 ^ e < 2 ^ E := lt_of_le_of_lt (Nat.pow_le_pow_left hp2 e) hpeE
+        exact ((Nat.pow_lt_pow_iff_right (by norm_num)).1 this).le
+      have haE : a < 2 ^ (E * E) := lt_of_le_of_lt haN (hNk k hk.le)
+      refine ⟨⟨a * p ^ e, by push_cast; ring, Nat.mul_pos ha1 (by positivity), ?_⟩,
+        E + 1 + prim.C * E + prim.C * (E * E), ?_, ?_⟩
+      · rw [pow_succ]; exact Nat.mul_le_mul haN hpe
+      · have hpj : ∀ j ≤ e, ((p : ℤ) ^ j).natAbs < 2 ^ E := fun j hj => by
+          rw [← Nat.cast_pow]
+          exact natAbs_natCast_lt (lt_of_le_of_lt (Nat.pow_le_pow_right (by omega) hj) hpeE)
+        have hpow := prim.detB_powC (p : ℤ) e hE (by simpa using hpj 1 he1) hpj
+        have hmul := prim.detB_mul (a := (a : ℤ)) (b := (p : ℤ) ^ e) hEE (natAbs_natCast_lt haE)
+          (lt_of_lt_of_le (hpj e le_rfl) (Nat.pow_le_pow_right (by norm_num)
+            (Nat.le_mul_of_pos_left E (by omega))))
+        have hb := bits_int_le (hpj e le_rfl)
+        refine DetB.bind_le hpow hmul ?_ ?_
+        · have h1 : e * (prim.C * E ^ 2) ≤ prim.C * E ^ 4 := by
+            calc e * (prim.C * E ^ 2) ≤ E * (prim.C * E ^ 2) := Nat.mul_le_mul_right _ heE
+              _ = prim.C * E ^ 3 := by ring
+              _ ≤ prim.C * E ^ 4 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hE (by norm_num))
+          have h2 : prim.C * (E * E) ^ 2 = prim.C * E ^ 4 := by ring
+          omega
+        · omega
+      · have := bits_natInt_le haE
+        omega)
+    L 0 1 hL (by omega) ⟨1, by simp, le_rfl, by simp⟩
+  obtain ⟨a, ha, -, haN⟩ := hI
+  refine ⟨_, ?_, h⟩
+  rw [ha]
+  exact bits_natInt_le (lt_of_le_of_lt haN (hNk _ (by omega)))
+
+/-- **Step (3) of `Factor(N)`** (Definition 6.1, PDF p. 45) on the primes `ps` of `N < 2^E`:
+"Sort and group `O` as `p₁^{e₁} ⋯ p_k^{e_k}`, verify AKS primality of each `pᵢ` and exact
+multiplication `∏ pᵢ^{eᵢ} = N`". -/
+theorem detB_finishC {N E : ℕ} (hE : 1 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E) {ps : List ℕ}
+    (hp : ∀ p ∈ ps, p.Prime) (hprod : ps.prod = N) :
+    ∃ v, DetB (prim.finishC N ps) v (E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)))
+      (prim.C * E ^ 7 + 2 + (1 + (E * E + 1 + (E + 1 + prim.C * E + prim.C * (E * E))))) := by
+  have hlen : (facList N).length ≤ E := by
+    have h1 := length_facList_le N
+    have h2 := two_pow_cardFactors_le hN
+    have : ArithmeticFunction.cardFactors N < E :=
+      (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt h2 hNE)
+    omega
+  have hmem := fun (x : ℕ × ℕ) (hx : x ∈ facList N) => mem_facList_facts hN hx
+  obtain ⟨v₁, h₁⟩ := prim.detB_aksLoop hE (L := facList N) fun x hx =>
+    lt_of_le_of_lt (le_trans (Nat.le_self_pow (by have := (hmem x hx).2.2.1; omega) _)
+      (hmem x hx).2.2.2) hNE
+  obtain ⟨v₂, hb₂, h₂⟩ := prim.detB_mulLoop hE hN hNE (L := facList N)
+    (fun x hx => ⟨(hmem x hx).2.1, (hmem x hx).2.2.1, (hmem x hx).2.2.2⟩) hlen
+  have e : prim.finishC N ps = prim.finishLC N (facList N) := by
+    rw [finishC, groupL_eq_facList hp hprod]
+  rw [e]
+  refine ⟨_, DetB.bind_le h₁ (DetB.bind_le (t₂ := 0) (s₂ := 0) h₂ (detB_pure _) le_rfl le_rfl)
+    ?_ ?_⟩
+  · simp only [add_zero]
+    exact add_le_add (Nat.mul_le_mul_right _ hlen) (Nat.mul_le_mul_right _ hlen)
+  · show max _ (1 + max _ (Sized.bits v₂ + 0)) ≤ _
+    omega
 
 end Primitives
 
