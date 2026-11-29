@@ -6,7 +6,7 @@ import IntegerFactorization.Sec5.QuadSubfield
 /-!
 # Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)
 
-Depth 1: `lemma_5_1_3_cert` is proved from sorried skeleton steps `lemma_5_1_3_step_*`.
+Depth 1: `lemma_5_1_3_cert` is proved from the skeleton steps `lemma_5_1_3_step_*`.
 
 Notation (PDF pp. 42–43), for one field `F = K_ι` with `H′ = V′_A/(K^×)²`:
 * `kerSet I q = {(ℓ, s) ∈ I : χ̄_{ℓ,s}(q) = 1}` (for every representative of `q`);
@@ -22,7 +22,7 @@ Steps:
   `|D_q| ≤ Z_Q = exp((ln N)²)` with a real zero `≥ 1 − 20/ln x_ch`, injectively in `q`
   (Stark → quadratic subfield `F_q`, `L_q = K F_q`, C9).
 * `step_LP_numeric`: `20/ln x_ch ≤ c/ln Z_Q` for each fixed `c > 0`.
-* `step_numeric` (proved): `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
+* `step_numeric`: `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
 
 Proved here: `|E*| ≤ 1` from Landau–Page (`card_Eexc_le`), the per-class bound
 `3|kerSet q| ≤ 2|I|` (`kerSet_card`), the union bound in counting form (`card_bad_le`), the

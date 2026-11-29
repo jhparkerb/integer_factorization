@@ -9,7 +9,7 @@ import IntegerFactorization.Sec4.Lemma421
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes
 (PDF pp. 35–38), item L4.4(1)
 
-Depth 1: `lemma_4_4_1` is proved from sorried skeleton steps `lemma_4_4_1_step_*`, one per
+Depth 1: `lemma_4_4_1` is proved from the skeleton steps `lemma_4_4_1_step_*`, one per
 claim of the paper's proof. The assembly does the parts the paper leaves implicit: the
 classification of pairs of `A_clean²`, the variance bound and Chebyshev's inequality, and the
 summation of the `E_sk` bound.
@@ -438,11 +438,11 @@ Each of `step_first_upper`, `step_first_lower`, `step_adm`, `step_close`, `step_
 in the paper into its `P₀` part (a moment bound under `P₀(·|U_S) ⊗ P₀(·|U_O)`, proved one side at a
 time where the paper does so; `lemma_4_4_1_P0_*`) and the transfer to `P_Lap`
 (PDF p. 38). For `[0,1]`-valued functions of the four values `f_{c̃}(a₁), f_{c̃}(a₂)`
-(both sides) the transfer is the single sorried `lemma_4_4_1_transfer` (Lemma 4.2(3)(c) applied
+(both sides) the transfer is the single `lemma_4_4_1_transfer` (Lemma 4.2(3)(c) applied
 side by side), with error `6ε μ + 15ε`, `ε = L_N(1/3,−5)`; the steps `first_upper`,
 `first_lower`, `adm` are then assembled by real-number algebra. For `close` and `esk` (whose
 stated constants have no room for an additive error, and `close` has `E[X_{a₂}]` on the right) the
-transfer is the paper's "preserving every stated inequality", kept as a sorried implication.
+transfer is the paper's "preserving every stated inequality", kept as an implication.
 -/
 
 namespace PolyCtx
@@ -1831,7 +1831,7 @@ end PolyCtx
 /-! #### `P₀` shift bridges (mirroring `Lemma442`) and the proved derivations of the moment bounds
 
 As in L4.4(2): the geometric content (Proposition 2.4 applied to the shift `δ(w)`, Lemma
-4.2(3)(a),(4), the AP-hypothesis checks of Lemma 3.5(4)(a)/(b), 3.6(3)) is one sorried bridge per
+4.2(3)(a),(4), the AP-hypothesis checks of Lemma 3.5(4)(a)/(b), 3.6(3)) is one bridge per
 claim; Lemma 3.5(4)(a), 3.5(3) continuity and the arithmetic are proved. Every bridge is for `P₀`
 (`lap = false`) and for either side `s` (`true` = `U_S`, `false` = `U_O`). -/
 

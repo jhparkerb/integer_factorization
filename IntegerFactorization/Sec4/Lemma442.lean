@@ -6,7 +6,7 @@ import IntegerFactorization.Sec4.BoxWindow
 /-!
 # Lemma 4.4(2) — level-0 rational roots (PDF pp. 35, 37–38), item L4.4(2)
 
-Depth 1: `lemma_4_4_2` is proved from sorried skeleton steps `lemma_4_4_2_step_*`. The
+Depth 1: `lemma_4_4_2` is proved from the skeleton steps `lemma_4_4_2_step_*`. The
 assembly classifies the pairs of `R_{q₀}²` (diagonal, adjacent slope bins counted by the
 rational goodness of `q₀` (Lemma 4.3), non-adjacent bins), bounds the variance, applies
 Chebyshev's inequality, and sums the `E_sk^{(0)}` bound. As in L4.4(1), the moment steps are

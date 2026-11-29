@@ -4,7 +4,7 @@ import IntegerFactorization.Sec3.LatticeBox
 # Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`
 (PDF pp. 24–28), item L3.6(4)
 
-Depth 1: `lemma_3_6_4` is proved from sorried skeleton steps `lemma_3_6_4_step_*`, one per
+Depth 1: `lemma_3_6_4` is proved from the skeleton steps `lemma_3_6_4_step_*`, one per
 claim of the paper's proof.
 
 * **Pruning to `A⁰_clean`** (`lemma_3_6_4_A0clean`, proved): `A₀ \ A⁰_clean` is covered by the
