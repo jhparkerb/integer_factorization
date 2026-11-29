@@ -566,14 +566,14 @@ theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < �
     _ = exp ((c + ε) * Lambda13 N) := by rw [← exp_add]; ring_nf
 
 /-- **T6.2** (§6 Step 2) worst-case workspace `S(N) ≤ L_N[1/3, 38]`. -/
-theorem step_6_2 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+theorem step_6_2_prog (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     LeL13 (fun N => ((factorProgram pp).factorP.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
   obtain ⟨N₀, hrec⟩ := step_6_2_rec pp K hpp
   exact LeL13_of_rec _ (step_6_2_base pp K hpp) 38 37.6 0 0 le_rfl (by norm_num)
     space_constants_close.1 space_constants_close.2 N₀ hrec
 
 /-- **T6.4** (§6 Step 4) expected running time `E[T(N)] ≤ L_N[1/3, 104]`. -/
-theorem step_6_4 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+theorem step_6_4_prog (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     LeL13 (fun N => (factorProgram pp).factorP.expTime [(N : ℤ)]) 104 := by
   obtain ⟨N₀, hrec⟩ := step_6_4_rec hC pp K hpp
   have h := runtime_constants_close
@@ -589,6 +589,6 @@ theorem factoring_program_exists (hC : ClassicalInputs) : ∃ p : Prog,
     LeL13 (fun N => (p.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
   obtain ⟨pp, K, hpp⟩ := lemma_2_8_0
   exact ⟨(factorProgram pp).factorP, step_6_1_prog pp K hpp,
-    step_6_4 hC pp K hpp, step_6_2 pp K hpp⟩
+    step_6_4_prog hC pp K hpp, step_6_2_prog pp K hpp⟩
 
 end IntegerFactorization

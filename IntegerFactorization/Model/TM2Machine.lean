@@ -13,7 +13,7 @@ import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
 import Mathlib.Topology.Sheaves.Presheaf
-import IntegerFactorization.Statement
+import IntegerFactorization.Model.KTM
 
 /-!
 # Las Vegas multi-stack machines (`TM2`) and their simulation by `KTM`

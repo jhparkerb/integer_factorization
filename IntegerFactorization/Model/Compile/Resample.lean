@@ -1,4 +1,4 @@
-import IntegerFactorization.Statement
+import IntegerFactorization.Model.KTM
 
 /-!
 # Resampling of the fair coin sequence along predictable times (skeleton)

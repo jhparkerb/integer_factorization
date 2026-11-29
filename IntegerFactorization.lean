@@ -52,6 +52,7 @@ import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Sec5.SamplerAlgebra
 import IntegerFactorization.Sec5.IchLower
+import IntegerFactorization.Model.KTM
 import IntegerFactorization.Model.Prog
 import IntegerFactorization.Model.TM2Machine
 import IntegerFactorization.Model.Compile.ExecFacts
@@ -140,6 +141,7 @@ import IntegerFactorization.Sec6.PhaseOneThirdC
 import IntegerFactorization.Sec6.RaceC
 import IntegerFactorization.Sec6.FactorC
 import IntegerFactorization.Sec6.WaldC
+import IntegerFactorization.Sec6.BudgetC
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
