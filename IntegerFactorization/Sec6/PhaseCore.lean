@@ -734,6 +734,80 @@ theorem informative_iff {x : (Fin M → B.Ω₁) × (Fin M → Fin (N - 1))} :
   unfold Informative
   cases B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) <;> simp
 
+/-- **T6.3 core, per coin vector** (PDF p. 48): for fixed trial coins `ω`, the draws `z` on which
+the collector is informative (a trial split, a non-unit `z_m`, or `R` accepted relations) are at
+most twice those on which the phase returns a proper divisor (direct splits are proper; on each
+`rel T Y` fibre, `step_dixon`). -/
+theorem informative_le_two_success (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
+    (hsp : B.SplitsProper) (hfin : B.FinishSpec) (ω : Fin M → B.Ω₁) :
+    (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card ≤
+      2 * (univ.filter fun z : Fin M → Fin (N - 1) =>
+        ∃ d, B.outcome ω z = some d ∧ Proper N d).card := by
+  set out : (Fin M → Fin (N - 1)) → BOut N M := fun z =>
+    B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) with hout
+  set I := univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)
+  set G := univ.filter fun z : Fin M → Fin (N - 1) => ∃ d, B.outcome ω z = some d ∧ Proper N d
+  set S := I.image out
+  have hI := card_eq_sum_card_fiberwise (f := out) (s := I) (t := S)
+    (fun z hz => mem_image_of_mem out hz)
+  have hIG := card_eq_sum_card_fiberwise (f := out) (s := I ∩ G) (t := S)
+    (fun z hz => mem_image_of_mem out (mem_inter.1 hz).1)
+  have hfib : ∀ t ∈ S, (I.filter fun z => out z = t).card ≤
+      2 * ((I ∩ G).filter fun z => out z = t).card := by
+    intro t _
+    have memG : ∀ z, (∃ d, B.outcome ω z = some d ∧ Proper N d) → z ∈ G := fun z h =>
+      mem_filter.2 ⟨mem_univ _, h⟩
+    have memI : ∀ z, out z ≠ .fail → z ∈ I := fun z h =>
+      mem_filter.2 ⟨mem_univ _, (B.informative_iff (x := (ω, z))).2 h⟩
+    cases t with
+    | split d =>
+      apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
+      apply card_le_card
+      intro z hz
+      rw [mem_filter] at hz ⊢
+      have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d := hz.2
+      exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨d, B.outcome_split hr,
+        (step_direct B h1 hsp ω z).1 d hr⟩⟩, hz.2⟩
+    | nonunit m =>
+      apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
+      apply card_le_card
+      intro z hz
+      rw [mem_filter] at hz ⊢
+      have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m := hz.2
+      exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨_, B.outcome_nonunit hr,
+        (step_direct B h1 hsp ω z).2 m hr⟩⟩, hz.2⟩
+    | rel T Y =>
+      have hd := step_dixon B hN hk hfin ω T Y
+      have e1 : (I.filter fun z => out z = .rel T Y) =
+          univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y := by
+        ext z
+        simp only [mem_filter, mem_univ, true_and]
+        constructor
+        · exact fun h => h.2
+        · intro h; exact ⟨memI z (by rw [show out z = _ from h]; simp), h⟩
+      have e2 : ((univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y)
+          |>.filter fun z => Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)) ⊆
+          ((I ∩ G).filter fun z => out z = .rel T Y) := by
+        intro z hz
+        simp only [mem_filter, mem_univ, true_and] at hz
+        rw [mem_filter]
+        refine ⟨mem_inter.2 ⟨memI z (by rw [show out z = _ from hz.1]; simp),
+          memG z ⟨_, B.outcome_rel hz.1, hz.2⟩⟩, hz.1⟩
+      rw [e1]
+      have hd' := hd
+      exact hd'.trans (Nat.mul_le_mul_left 2 (card_le_card e2))
+    | fail =>
+      have : (I.filter fun z => out z = .fail) = ∅ := by
+        ext z
+        simp only [mem_filter, notMem_empty, iff_false, not_and]
+        intro h h'
+        exact ((B.informative_iff (x := (ω, z))).1 (mem_filter.1 h).2) h'
+      rw [this, card_empty]; exact Nat.zero_le _
+  calc I.card = ∑ t ∈ S, (I.filter fun z => out z = t).card := hI
+    _ ≤ ∑ t ∈ S, 2 * ((I ∩ G).filter fun z => out z = t).card := sum_le_sum hfib
+    _ = 2 * (I ∩ G).card := by rw [← mul_sum, ← hIG]
+    _ ≤ 2 * G.card := Nat.mul_le_mul_left 2 (card_le_card inter_subset_right)
+
 /-- **T6.3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`. -/
 theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
     (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
@@ -741,75 +815,7 @@ theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFa
     (hM : 16 * (B.R : ℝ) ≤ M * p) :
     (99 / 100 : ℝ) * (1 / 2) ≤ B.success M := by
   -- per `ω`: informative draws are at most twice the successful ones
-  have hper : ∀ ω : Fin M → B.Ω₁,
-      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card ≤
-        2 * (univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card := by
-    intro ω
-    set out : (Fin M → Fin (N - 1)) → BOut N M := fun z =>
-      B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) with hout
-    set I := univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)
-    set G := univ.filter fun z : Fin M → Fin (N - 1) => ∃ d, B.outcome ω z = some d ∧ Proper N d
-    set S := I.image out
-    have hI := card_eq_sum_card_fiberwise (f := out) (s := I) (t := S)
-      (fun z hz => mem_image_of_mem out hz)
-    have hIG := card_eq_sum_card_fiberwise (f := out) (s := I ∩ G) (t := S)
-      (fun z hz => mem_image_of_mem out (mem_inter.1 hz).1)
-    have hfib : ∀ t ∈ S, (I.filter fun z => out z = t).card ≤
-        2 * ((I ∩ G).filter fun z => out z = t).card := by
-      intro t _
-      have memG : ∀ z, (∃ d, B.outcome ω z = some d ∧ Proper N d) → z ∈ G := fun z h =>
-        mem_filter.2 ⟨mem_univ _, h⟩
-      have memI : ∀ z, out z ≠ .fail → z ∈ I := fun z h =>
-        mem_filter.2 ⟨mem_univ _, (B.informative_iff (x := (ω, z))).2 h⟩
-      cases t with
-      | split d =>
-        apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
-        apply card_le_card
-        intro z hz
-        rw [mem_filter] at hz ⊢
-        have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d := hz.2
-        exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨d, B.outcome_split hr,
-          (step_direct B h1 hsp ω z).1 d hr⟩⟩, hz.2⟩
-      | nonunit m =>
-        apply le_trans _ (Nat.le_mul_of_pos_left _ two_pos)
-        apply card_le_card
-        intro z hz
-        rw [mem_filter] at hz ⊢
-        have hr : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .nonunit m := hz.2
-        exact ⟨mem_inter.2 ⟨hz.1, memG z ⟨_, B.outcome_nonunit hr,
-          (step_direct B h1 hsp ω z).2 m hr⟩⟩, hz.2⟩
-      | rel T Y =>
-        have hd := step_dixon B hN hk hfin ω T Y
-        have e1 : (I.filter fun z => out z = .rel T Y) =
-            univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y := by
-          ext z
-          simp only [mem_filter, mem_univ, true_and]
-          constructor
-          · exact fun h => h.2
-          · intro h; exact ⟨memI z (by rw [show out z = _ from h]; simp), h⟩
-        have e2 : ((univ.filter fun z => B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .rel T Y)
-            |>.filter fun z => Proper N (Nat.gcd ((∏ m ∈ T, (zval z m : ZMod N)) - Y).val N)) ⊆
-            ((I ∩ G).filter fun z => out z = .rel T Y) := by
-          intro z hz
-          simp only [mem_filter, mem_univ, true_and] at hz
-          rw [mem_filter]
-          refine ⟨mem_inter.2 ⟨memI z (by rw [show out z = _ from hz.1]; simp),
-            memG z ⟨_, B.outcome_rel hz.1, hz.2⟩⟩, hz.1⟩
-        rw [e1]
-        have hd' := hd
-        exact hd'.trans (Nat.mul_le_mul_left 2 (card_le_card e2))
-      | fail =>
-        have : (I.filter fun z => out z = .fail) = ∅ := by
-          ext z
-          simp only [mem_filter, notMem_empty, iff_false, not_and]
-          intro h h'
-          exact ((B.informative_iff (x := (ω, z))).1 (mem_filter.1 h).2) h'
-        rw [this, card_empty]; exact Nat.zero_le _
-    calc I.card = ∑ t ∈ S, (I.filter fun z => out z = t).card := hI
-      _ ≤ ∑ t ∈ S, 2 * ((I ∩ G).filter fun z => out z = t).card := sum_le_sum hfib
-      _ = 2 * (I ∩ G).card := by rw [← mul_sum, ← hIG]
-      _ ≤ 2 * G.card := Nat.mul_le_mul_left 2 (card_le_card inter_subset_right)
+  have hper := B.informative_le_two_success hN h1 hk hsp hfin (M := M)
   -- sum over `ω`, weighted
   have htot : ∑ ω : Fin M → B.Ω₁, B.W ω *
         ((univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card : ℝ) ≤

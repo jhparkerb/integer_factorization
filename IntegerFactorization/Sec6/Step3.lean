@@ -1872,10 +1872,12 @@ theorem isUnit_of_gcd_one {N : ℕ} (x : ℤ) (h : Int.gcd x N = 1) : IsUnit ((x
   rw [ZMod.natCast_self, mul_zero, add_zero] at this
   exact IsUnit.of_mul_eq_one (u : ZMod N) (by rw [mul_comm]; exact this)
 
-theorem unitsOK_of_good (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Setup P} (hσ : σ.Good) :
-    UnitsOK σ := by
+theorem unitsOK_of_goodF (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Setup P}
+    (hσ : σ.GoodF) : UnitsOK σ := by
   obtain ⟨hCH, -, -, -, hr, -⟩ := hσ
-  obtain ⟨hc1, hc2⟩ := cd_coprime_of_ready hr
+  have hc := Int.isCoprime_iff_gcd_eq_one.2 hr.1
+  have hc1 := Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_left
+  have hc2 := Int.isCoprime_iff_gcd_eq_one.1 hc.of_mul_left_right
   have hN : σ.C.N = P.N := by rw [PolyCtx.N, σ.hP]
   have hcop : Nat.Coprime σ.C.g₁ σ.C.N := by
     have := hCH.1.2.2.2.2.2.2
@@ -1891,6 +1893,10 @@ theorem unitsOK_of_good (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Se
     refine isUnit_of_gcd_one _ ?_
     rw [Int.gcd_natCast_natCast]
     exact (Nat.Prime.coprime_iff_not_dvd hpB.1).2 fun h => by have := hB p hpB.1 h; omega
+
+theorem unitsOK_of_good (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Setup P} (hσ : σ.Good) :
+    UnitsOK σ :=
+  unitsOK_of_goodF hB hσ.toF
 
 theorem expC_cons (A B : Finset ℕ) (x : ℕ × DescRel) (ts : List (ℕ × DescRel)) (ι : Side) :
     expC ⟨A, B, x :: ts⟩ ι = expC ⟨A, B, [x]⟩ ι + expC ⟨A, B, ts⟩ ι := by simp [expC]
@@ -2734,12 +2740,12 @@ theorem relInv_units_signs [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) {w : ZM
     split_ifs <;> rcases hs0 with h1 | h1 <;> rcases hσ with h2 | h2 <;> simp [h1, h2]
 
 /-- The derivative values `f̃_ι′(c_{ι,d} m_N)` are units mod `N`. -/
-theorem deriv_unit (σ : Setup P) (hσ : σ.Good) (ι : Side) :
+theorem deriv_unit_F (σ : Setup P) (hσ : σ.GoodF) (ι : Side) :
     IsUnit (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) :
       ZMod P.N) := by
   obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP
-  obtain ⟨hCH, -, -, -, ⟨-, hr2, hr3, -⟩, -⟩ := hσ
+  obtain ⟨hCH, -, -, -, ⟨-, hr2, hr3⟩, -⟩ := hσ
   have hcop : Nat.Coprime C.g₁ C.P.N :=
     Nat.Coprime.coprime_dvd_left (dvd_mul_left _ _) hCH.1.2.2.2.2.2.2
   have hg1 : IsUnit ((C.g₁ : ℕ) : ZMod C.P.N) := by
@@ -2753,6 +2759,11 @@ theorem deriv_unit (σ : Setup P) (hσ : σ.Good) (ι : Side) :
   · have := isUnit_of_gcd_one _ hr3
     push_cast at this ⊢
     exact isUnit_of_mul_isUnit_right this
+
+theorem deriv_unit (σ : Setup P) (hσ : σ.Good) (ι : Side) :
+    IsUnit (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) :
+      ZMod P.N) :=
+  deriv_unit_F σ hσ.toF ι
 
 end FinishY2
 
@@ -2943,14 +2954,21 @@ section FinishY3
 
 variable {P : Params}
 
+/-- The invariants of an accepted list that Step 4 uses (PDF p. 48): every `w_m` a unit, every
+relation with `RelInv` (Step 3(b)–(c)'s verification and the trees' `TreeInv`) and `RelInv2` (the
+trees' `TreePost`). The exact-draw accepted lists (`AccList.toInv`) and the Comp accepted records
+(`AccInvC`) satisfy it. -/
+def Phase.AccInv (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
+  ∀ x ∈ L, IsUnit x.1 ∧ RelInv σ x.1 x.2 ∧ RelInv2 σ x.2
+
 
 
 /-- **T6.3 step (finish, `Y`)**: the returned `Y` passes the check of Step 4. -/
 theorem step_6_3_finish_Y : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (fin : Finisher P), Admissible fin →
-    ∀ σ : Setup P, σ.Good → (∀ ι, σ.SqrtHyp ι) →
-    ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
+    ∀ σ : Setup P, σ.GoodF → (∀ ι, σ.SqrtHyp ι) →
+    ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccInv σ L →
       (∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι, PairOK P.N y.1) →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
@@ -2962,7 +2980,7 @@ theorem step_6_3_finish_Y : EvParams fun P =>
     fun P hP hN hB fin hadm σ hσ hS L hlen hacc hPL xs hli hker lam hlam T Y hcand => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
-  have hU := unitsOK_of_good hB hσ
+  have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
   have hroot1 := h2 P hP (le_trans (le_max_right _ _) hN) σ.C σ.hP hσ.1 σ.c₁ hσ.2.2.1
@@ -2970,8 +2988,7 @@ theorem step_6_3_finish_Y : EvParams fun P =>
   obtain ⟨β, hβ, hTeq, hYeq⟩ := candOf_spec hadm hS (pairOK_rsOf hPL _) hcand
   -- every selected relation satisfies the invariant
   have hsel : ∀ z ∈ selL L (xvec xs lam), IsUnit z.1 ∧ RelInv σ z.1 z.2 := fun z hz => by
-    obtain ⟨hu, hs⟩ := hacc z (mem_selL hz)
-    exact ⟨hu, accepted_inv hN0 σ hGb hT z.1 z.2 hs⟩
+    exact ⟨(hacc z (mem_selL hz)).1, (hacc z (mem_selL hz)).2.1⟩
   have hrs : ∀ r ∈ rsOf L (xvec xs lam), ∃ z ∈ selL L (xvec xs lam), z.2 = r := by
     intro r hr
     rw [rsOf_eq_selL] at hr
@@ -2991,7 +3008,8 @@ theorem step_6_3_finish_Y : EvParams fun P =>
     intro ι; cases ι
     · exact hroot1
     · exact hroot2
-  have hsq := Yval_sq σ hU (rsOf L (xvec xs lam)) hsign hγ (deriv_unit σ hσ) hrootι hE1 hE2 hEg hEu
+  have hsq := Yval_sq σ hU (rsOf L (xvec xs lam)) hsign hγ (deriv_unit_F σ hσ) hrootι hE1 hE2
+    hEg hEu
     β hβ
   -- `Y² = ∏ w`
   have hRhs : ((rsOf L (xvec xs lam)).map (Rhs σ)).prod =
@@ -3597,7 +3615,7 @@ vanish and the lengths at the factor-base primes `p ≤ B` are even by the parit
 parent (`TreePost`, `Sec6/TreeBal.lean`); the primes dividing `c_d` are excluded from `V′_A`. -/
 theorem step_6_3_finish_VA (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+    ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
         ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
           ∃ (g : F.Kˣ), g ∈ F.VA' hF ∧ (g : F.K) = gamX F L x ι := by
@@ -3613,15 +3631,14 @@ theorem step_6_3_finish_VA (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨-, halg, hroot, -⟩ := h2 P hP (by omega)
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
-  have hU := unitsOK_of_good hB hσ
+  have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
   have hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧
       ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1 := by
     intro z hz
-    obtain ⟨-, hs⟩ := hacc z hz
-    refine ⟨accepted_inv2 σ hP hL halg hroot z.1 z.2 hs, fun ι y hy => ?_⟩
-    exact (relInv_units_signs σ hU (accepted_inv hN0 σ hGb hT3 z.1 z.2 hs) ι y hy).2
+    refine ⟨(hacc z hz).2.2, fun ι y hy => ?_⟩
+    exact (relInv_units_signs σ hU (hacc z hz).2.1 ι y hy).2
   exact finish_VA_core hC hP hL halg hroot σ L hsel ι F hF hM x hx
 
 theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
@@ -3704,7 +3721,7 @@ theorem ents_mem (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (ι
   exact ⟨z, mem_selL hz, he⟩
 
 /-- The character condition: the class of `Γ_{T_x,ι}` lies in the joint kernel. -/
-theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ : σ.Good)
+theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ : σ.GoodF)
     (hxch : P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ))
     (L : List (ZMod P.N × PRel))
     (hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
@@ -3926,7 +3943,7 @@ the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι
 which is `1` by the character coordinates of the parity vector. -/
 theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+    ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
         ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
           ∀ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι →
@@ -3947,15 +3964,14 @@ theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨-, halg, hroot, -⟩ := h2 P hP (by omega)
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
-  have hU := unitsOK_of_good hB hσ
+  have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
   have hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧
       ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1 := by
     intro z hz
-    obtain ⟨-, hs⟩ := hacc z hz
-    refine ⟨accepted_inv2 σ hP hL halg hroot z.1 z.2 hs, fun ι y hy => ?_⟩
-    exact (relInv_units_signs σ hU (accepted_inv hN0 σ hGb hT3 z.1 z.2 hs) ι y hy).2
+    refine ⟨(hacc z hz).2.2, fun ι y hy => ?_⟩
+    exact (relInv_units_signs σ hU (hacc z hz).2.1 ι y hy).2
   have hsm : ∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι,
       ∀ p ∈ (σ.X.fs ι y.1).natAbs.primeFactors, p ≤ P.Q0 :=
     fun z hz ι y hy => sideList_smooth σ (hsel z hz).1 ι y hy
@@ -3971,7 +3987,7 @@ theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
 
 theorem step_6_3_finish_bookkeeping (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ σ : Setup P, σ.Good → ∀ L : List (ZMod P.N × PRel), AccList σ L →
+    ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
         ∀ x : Fin L.length → ZMod 2, (∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) →
           ∃ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι ∧
@@ -4005,8 +4021,8 @@ enter through `P.Spec`). -/
 theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (fin : Finisher P), Admissible fin →
-    ∀ σ : Setup P, σ.Good → (∀ ι, σ.SqrtHyp ι) →
-    ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccList σ L →
+    ∀ σ : Setup P, σ.GoodF → (∀ ι, σ.SqrtHyp ι) →
+    ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccInv σ L →
       (∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι, PairOK P.N y.1) →
       ∀ xs : Fin 3 → Fin L.length → ZMod 2, LinearIndependent (ZMod 2) xs →
         (∀ s, ∑ r, xs s r • Vmat σ L r = 0) →
@@ -4017,15 +4033,14 @@ theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
   refine ⟨max N₁ N₂, fun P hP hN hB fin hadm σ hσ hS L hlen hacc hPL xs hli hker => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
-  have hU := unitsOK_of_good hB hσ
+  have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
   have hBK := h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ L hacc
   obtain ⟨F₁, F₂, hF₁, hF₂, hM₁, hM₂, hcard⟩ := hσ.2.2.2.2.2.1
   -- the signs of the entries of the accepted relations are `±1`
   have hsel : ∀ z ∈ L, IsUnit z.1 ∧ RelInv σ z.1 z.2 := fun z hz => by
-    obtain ⟨hu, hs⟩ := hacc z hz
-    exact ⟨hu, accepted_inv hN0 σ hGb hT z.1 z.2 hs⟩
+    exact ⟨(hacc z hz).1, (hacc z hz).2.1⟩
   have hsign : ∀ (x : Fin L.length → ZMod 2), ∀ r ∈ rsOf L x, ∀ ι, ∀ y ∈ sideList r ι,
       y.2 = 1 ∨ y.2 = -1 := by
     intro x r hr ι y hy
@@ -4085,7 +4100,7 @@ theorem PolyCtx.ftil_map_three (C : PolyCtx) (c : C.Vec) :
 /-- **Lemma 5.2's hypotheses hold on good setups** (PDF p. 43 hypotheses, from Lemma 4.2(1),
 PDF p. 29): a form field (`CertOK`), `|c_i| ≤ 2M` (`step_6_3_form_bounds`), `M ≥ 1`, and `f̃_ι`
 irreducible mod 3 (`f̃_ι ≡ f_ι(X, 1) ≡ h₀`, `h₀` irreducible by Step 1's draw). -/
-theorem step_6_3_sqrtHyp : EvParams fun P => ∀ σ : Setup P, σ.Good → ∀ ι, σ.SqrtHyp ι := by
+theorem step_6_3_sqrtHyp : EvParams fun P => ∀ σ : Setup P, σ.GoodF → ∀ ι, σ.SqrtHyp ι := by
   obtain ⟨N₁, h1⟩ := step_6_3_form_bounds
   refine ⟨N₁, fun P hP hN σ hσ ι => ?_⟩
   obtain ⟨F₁, F₂, hF₁, hF₂, hM₁, hM₂, -⟩ := hσ.2.2.2.2.2.1
@@ -4114,7 +4129,7 @@ theorem step_6_3_sqrtHyp : EvParams fun P => ∀ σ : Setup P, σ.Good → ∀ �
 paper leaves this implicit): every pair of an accepted relation was drawn from a box `B_q` with
 `q ≤ Q₀` (Definition 4.5) and passed the check `gcd(a, b) = 1`. -/
 theorem step_6_3_pairOK : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMod P.N × PRel),
-    AccList σ L → ∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι, PairOK P.N y.1 := by
+    AccInv σ L → ∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι, PairOK P.N y.1 := by
   classical
   obtain ⟨N₁, h1⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN hP
@@ -4128,8 +4143,7 @@ theorem step_6_3_pairOK : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMod
   obtain ⟨-, halg, hroot, -⟩ := h2 C.P hP (by omega)
   have hN0 : 0 < C.P.N := by have := hP.four_le_N; omega
   haveI : NeZero C.P.N := ⟨by omega⟩
-  obtain ⟨-, hs⟩ := hacc z hz
-  have h := accepted_inv2 _ hP hL halg hroot z.1 z.2 hs
+  have h := (hacc z hz).2.2
   unfold sideList at hy
   obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
   obtain ⟨e1, e2, -⟩ := h x hx
@@ -4149,32 +4163,24 @@ theorem step_6_3_pairOK : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMod
 `λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
 gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y² = ∏_{T_x} w_m`.
 (Needs `P.Spec`: the tuned smoothness bounds `y_{s,a} ≤ y(j)`, `y_r ≤ B` of Lemma 2.8(4).) -/
-theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
+theorem finish_spec_of_accInv (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (fin : Finisher P), Admissible fin →
-      ∀ (σ : Setup P), σ.Good → ((outerPhase P palg hpalg fin).blind σ).FinishSpec := by
+    ∀ (fin : Finisher P), Admissible fin → ∀ σ : Setup P, σ.GoodF →
+    ∀ L : List (ZMod P.N × PRel), L.length = Rtot σ → AccInv σ L →
+      ∃ T Y, finish fin σ L = some (T, Y) ∧ T.Nonempty ∧ (∀ i ∈ T, i < Rtot σ) ∧ IsUnit Y ∧
+        Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   classical
   obtain ⟨N₁, h1⟩ := step_6_3_finish_cand hC
   obtain ⟨N₂, h2⟩ := step_6_3_finish_Y
   obtain ⟨N₃, h3⟩ := step_6_3_sqrtHyp
   obtain ⟨N₄, h4⟩ := step_6_3_pairOK
-  refine ⟨max (max N₁ N₂) (max N₃ N₄), fun P hP hN hB _ palg hpalg fin hadm σ hσ => ?_⟩
+  refine ⟨max (max N₁ N₂) (max N₃ N₄), fun P hP hN hB fin hadm σ hσ L hlen' hacc' => ?_⟩
   have hS := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) σ hσ
   have hPL := h4 P hP (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN) σ
   have hc := h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hB fin hadm σ
     hσ hS
   have hy := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN) hB fin hadm σ
     hσ hS
-  intro L hlen hacc
-  have hlen' : L.length = Rtot σ := hlen
-  have hacc' : AccList σ L := by
-    intro x hx
-    obtain ⟨hu, ω₁, hω⟩ := hacc x hx
-    refine ⟨hu, ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).1, ?_⟩
-    have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
-    rw [← hω']
-    exact List.getElem_mem _
   -- three independent null vectors exist, since `R_tot = D_row + 3`, so the finisher returns some
   have hex := exists_kernel3 (Vmat σ L) (by have h := hlen'.ge; exact h)
   obtain ⟨xs0, hk⟩ := Option.isSome_iff_exists.1 (hadm.kernel_complete σ (Vmat σ L) hex)
@@ -4199,8 +4205,60 @@ theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
     dsimp only
     exact if_pos hcheck
   obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some hadm σ L hfin
-  exact ⟨T', Y', hfin, hne, fun i hi => by
-    exact lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
+  exact ⟨T', Y', hfin, hne, fun i hi => lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
+
+/-- An exact-draw accepted list satisfies Step 4's invariants (`accepted_inv`, `accepted_inv2`). -/
+theorem AccList.toInv {P : Params} [NeZero P.N] (hN : 0 < P.N) {σ : Setup P} (hP : P.Spec)
+    (hL : LargeN P.N)
+    (hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox)
+    (hT : ∀ q ∈ P.rootPrimes σ.C.g₀ σ.C.g₁, ∀ w ∈ P.Bq q,
+      2 ^ 100 ≤ (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).2 ∧
+      10 ≤ (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).1 ∧
+      (P.tuned (((w.1 * σ.C.g₁ - w.2 * σ.C.g₀ : ℤ) : ℚ) / q) P.J).2 ≤ P.B)
+    (halg : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
+    (hroot : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
+      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
+    {L : List (ZMod P.N × PRel)} (h : AccList σ L) : AccInv σ L := fun x hx =>
+  ⟨(h x hx).1, accepted_inv hN σ hGb hT x.1 x.2 (h x hx).2,
+    accepted_inv2 σ hP hL halg hroot x.1 x.2 (h x hx).2⟩
+
+/-- **T6.3 step (Step 4)** (PDF p. 48). On a good setup, Step 4 succeeds on any
+`R_tot` accepted relations: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1)),
+`λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
+gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y² = ∏_{T_x} w_m`
+(`finish_spec_of_accInv`). (Needs `P.Spec`: the tuned smoothness bounds `y_{s,a} ≤ y(j)`,
+`y_r ≤ B` of Lemma 2.8(4).) -/
+theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
+      (fin : Finisher P), Admissible fin →
+      ∀ (σ : Setup P), σ.Good → ((outerPhase P palg hpalg fin).blind σ).FinishSpec := by
+  classical
+  obtain ⟨N₁, h1⟩ := finish_spec_of_accInv hC
+  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+    filter_upwards [eventually_LargeN] with N hL P hPN hP
+    subst hPN
+    exact hL)
+  obtain ⟨N₃, h3⟩ := lemma_2_8_4
+  obtain ⟨N₄, h4⟩ := tuned_root_facts
+  refine ⟨max (max N₁ N₂) (max N₃ N₄), fun P hP hN hB _ palg hpalg fin hadm σ hσ => ?_⟩
+  have hL : LargeN P.N := h2 P hP (by omega)
+  obtain ⟨-, halg, hroot, -⟩ := h3 P hP (by omega)
+  have hN0 : 0 < P.N := by have := hP.four_le_N; omega
+  have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
+  have hT := h4 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
+  intro L hlen hacc
+  have hacc' : AccList σ L := by
+    intro x hx
+    obtain ⟨hu, ω₁, hω⟩ := hacc x hx
+    refine ⟨hu, ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).1, ?_⟩
+    have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
+    rw [← hω']
+    exact List.getElem_mem _
+  exact h1 P hP (by omega) hB fin hadm σ hσ.toF L hlen
+    (AccList.toInv hN0 hP hL hGb hT halg hroot hacc')
 
 /-- **T6.3 step (verified splits)**: every split returned by a trial is a proper divisor
 (`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/

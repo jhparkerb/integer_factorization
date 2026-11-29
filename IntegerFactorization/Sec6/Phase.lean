@@ -464,6 +464,23 @@ def Setup.Good {P : Params} (σ : Setup P) : Prop :=
     σ.C.DescentReady σ.c₁ σ.c₂ ∧ σ.CertOK ∧
     (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) ∧ (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂)
 
+/-- The part of `Setup.Good` that Step 4 uses (PDF p. 47–48): `Good` with only the coprimality
+conjuncts of Lemma 4.6(2)'s conclusion (`gcd(c_{1,d}c_{2,d}, N) = 1`,
+`gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1`); the count `|Q_good| ≥ ¾|P₀|` enters Step 3's rate, not
+Step 4. The exact-draw `Good` (`Good.toF`) and the Comp setup's good event both give it. -/
+def Setup.GoodF {P : Params} (σ : Setup P) : Prop :=
+  σ.C.Hyp ∧ (σ.C.g₀, σ.C.g₁) ∈ P.Gbox ∧ σ.c₁ ∈ σ.C.LNBt ∧ σ.c₂ ∈ σ.C.LNBt ∧
+    (Int.gcd (σ.C.cd σ.c₁ * σ.C.cd σ.c₂) σ.C.N = 1 ∧
+      Int.gcd (σ.C.g₁ ^ (σ.C.d - 1) *
+        (Polynomial.derivative (σ.C.ftil σ.c₁)).eval (σ.C.cd σ.c₁ * σ.C.mN)) σ.C.N = 1 ∧
+      Int.gcd (σ.C.g₁ ^ (σ.C.d - 1) *
+        (Polynomial.derivative (σ.C.ftil σ.c₂)).eval (σ.C.cd σ.c₂ * σ.C.mN)) σ.C.N = 1) ∧ σ.CertOK ∧
+    (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) ∧ (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂)
+
+theorem Setup.Good.toF {P : Params} {σ : Setup P} (h : σ.Good) : σ.GoodF :=
+  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, ⟨h.2.2.2.2.1.1, h.2.2.2.2.1.2.1, h.2.2.2.2.1.2.2.1⟩,
+    h.2.2.2.2.2⟩
+
 end Phase
 
 end IntegerFactorization
