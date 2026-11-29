@@ -223,7 +223,8 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₁
     · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₂
   refine ⟨hJ4, hJd.1, hJd.2, hQ.1, hQ.2.1, hQ.2.2.1, fun q h1 h2 => Params.num_E hP hL h1 h2,
-    hQ.2.2.2.1, ?_, hmem, ?_, Params.Q0sq_le_tenth hP hL,
+    hQ.2.2.2.1, ?_, by have : (1 : ℝ) ≤ X.C.P.M := (Params.M_log hP hL).2.2; exact_mod_cast this,
+    hmem, ?_, Params.Q0sq_le_tenth hP hL,
     fun Y k hY => Params.num_tuned hP hL Y k hY hQ.1,
     hlad5, fun j q hj hq => Params.bucket_eq hP hL hj hq,
     fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,

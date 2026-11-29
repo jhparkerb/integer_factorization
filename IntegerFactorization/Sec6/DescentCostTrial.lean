@@ -355,6 +355,78 @@ theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num) {fac : ℕ → Comp (Lis
   subst hfd
   exact X.cst_facChecksC hS H e (by omega) hΔN hey.1 hey.2 hH hX.H0_le
 
+/-! ### Sizes of the values a node trial forms -/
+
+theorem rat_den_div_le (a : ℤ) {b : ℕ} (hb : 0 < b) : ((a : ℚ) / (b : ℚ)).den ≤ b := by
+  have : ((a : ℚ) / (b : ℚ)) = Rat.divInt a b := by rw [Rat.divInt_eq_div]; push_cast; rfl
+  rw [this]
+  have := Rat.den_dvd a b
+  exact Int.le_of_dvd (by omega) this |> fun h => by exact_mod_cast h
+
+/-- `w̃_{y,u}(n) = w_{y,u}(n)/(4u)!` has denominator `≤ 2^{16u²}`. -/
+theorem wt_den_le (y u : ℕ) (n : ℤ) : (wt y u n).den ≤ 2 ^ (16 * u ^ 2) := by
+  have h1 : (wt y u n).den ≤ (4 * u).factorial := by
+    unfold wt
+    split
+    · simpa using rat_den_div_le (weight y u n.toNat : ℤ) (Nat.factorial_pos (4 * u))
+    · simp only [Rat.den_zero]; exact Nat.factorial_pos _
+  have h2 : (4 * u).factorial ≤ (4 * u) ^ (4 * u) := Nat.factorial_le_pow _
+  have h3 : (4 * u) ^ (4 * u) ≤ (2 ^ (4 * u)) ^ (4 * u) :=
+    Nat.pow_le_pow_left (Nat.lt_two_pow_self).le _
+  have h4 : (2 ^ (4 * u)) ^ (4 * u) = 2 ^ (16 * u ^ 2) := by rw [← pow_mul]; ring_nf
+  omega
+
+/-- `0 ≤ w̃ ≤ 1` (`u ≥ 10`, `y ≥ 2^{100}`): the numerator is at most the denominator. -/
+theorem wt_num_le {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) :
+    (wt y u n).num.toNat ≤ (wt y u n).den := by
+  have h1 := wt_le_one hy hu n
+  have h0 := wt_nonneg y u n
+  set x := wt y u n
+  have hn : 0 ≤ x.num := Rat.num_nonneg.2 h0
+  have e : (x.num : ℚ) = x * x.den := by
+    have := Rat.num_div_den x
+    have hd : (x.den : ℚ) ≠ 0 := by exact_mod_cast x.den_pos.ne'
+    field_simp at this ⊢; linarith
+  have : (x.num : ℚ) ≤ x.den := by
+    rw [e]; have : (0 : ℚ) ≤ x.den := by positivity
+    nlinarith
+  have : x.num ≤ (x.den : ℤ) := by exact_mod_cast this
+  omega
+
+/-- The coefficients of `f_ι` are at most `M + 6W + 1` (`c̃ ∈ B̃`, `h̄ᵢ < 3`). -/
+theorem cf_natAbs_le (hC : X.C.Hyp) (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
+    (ι : Side) (i : ℕ) :
+    (X.cf ι i).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 1 := by
+  unfold cf
+  split
+  · next hi =>
+    have hci := Fintype.mem_piFinset.1 (hc ι) ⟨i, hi⟩
+    rw [Finset.mem_Icc] at hci
+    unfold PolyCtx.coeff PolyCtx.cbar
+    split
+    · have := hC.2.2.1 ((⟨i, hi⟩ : Fin (X.C.d + 1)) : ℕ); omega
+    · omega
+  · simp
+
+/-- `|f_ι(a, b)| ≤ (d + 1) (M + 6W + 1) Q^d` for `|a|, |b| ≤ Q`. -/
+theorem fs_natAbs_le (hC : X.C.Hyp) (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
+    (ι : Side) {w : ℤ × ℤ} {Q : ℕ}
+    (h1 : w.1.natAbs ≤ Q) (h2 : w.2.natAbs ≤ Q) :
+    (X.fs ι w).natAbs ≤ (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * Q ^ X.C.d := by
+  unfold fs PolyCtx.f
+  refine (Int.natAbs_sum_le _ _).trans ?_
+  calc ∑ i : Fin (X.C.d + 1), (X.C.coeff (X.vec ι) i * w.1 ^ (i : ℕ) * w.2 ^ (X.C.d - i)).natAbs
+      ≤ ∑ _i : Fin (X.C.d + 1), (X.C.P.M + 6 * X.C.P.W + 1) * Q ^ X.C.d := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow, mul_assoc]
+        refine Nat.mul_le_mul ?_ ?_
+        · have := X.cf_natAbs_le hC hc hM ι i
+          unfold cf at this; simpa [i.isLt] using this
+        · calc w.1.natAbs ^ (i : ℕ) * w.2.natAbs ^ (X.C.d - i) ≤ Q ^ (i : ℕ) * Q ^ (X.C.d - i) :=
+                Nat.mul_le_mul (Nat.pow_le_pow_left h1 _) (Nat.pow_le_pow_left h2 _)
+            _ = Q ^ X.C.d := by rw [← pow_add]; congr 1; have := i.2; omega
+    _ = _ := by simp; ring
+
 end DescCtx
 
 end IntegerFactorization

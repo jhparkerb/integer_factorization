@@ -45,6 +45,7 @@ structure Num (X : DescCtx) : Prop where
   E_rng : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → 8 ≤ X.C.P.Efun q ∧ X.C.P.Efun q ≤ X.C.P.Q0
   G_le : 2 * X.C.P.G ≤ X.C.N
   coef_le : X.C.P.M + 6 * X.C.P.W + 1 ≤ X.C.N
+  M_pos : 1 ≤ X.C.P.M
   /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
   f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
     (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
