@@ -33,6 +33,37 @@ hold. Each is established by Steps 1–2 of the outer phase for `X = σ.X`:
   `L̃_N ∩ B̃`, PDF pp. 29–30, 45). -/
 def DescHyp (X : DescCtx) : Prop := X.C.Hyp ∧ X.c₁ ∈ X.C.Bt ∧ X.c₂ ∈ X.C.Bt
 
+/-- **The hypotheses on the descent context that hold on every coin sequence** (enough for the
+worst-case space, Step 2, PDF p. 47): `g₀, g₁ ≤ N` (the `G_box` draw, PDF p. 32), `h̄ᵢ < 3` (the
+`irredF3` draw), `‖c̃⁽ι⁾‖_∞ ≤ W + 1` (the accepted lattice points of the Lemma 4.2(2) draws lie in
+the box `B_R`, `R ≤ W + 1`, PDF p. 30). Steps 1–2 give these on every coin sequence
+(`SetupOKAll`, Sec6/SetupCostC.lean). -/
+def DescHypAll (X : DescCtx) : Prop :=
+  (X.C.g₀ ≤ X.C.N ∧ X.C.g₁ ≤ X.C.N) ∧ (∀ i, X.C.hbar i < 3) ∧
+    ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1
+
+/-- The almost-sure hypotheses imply those that hold on every coin sequence (with `2G ≤ N`). -/
+theorem DescHyp.all {X : DescCtx} (h : X.DescHyp) (hG : 2 * X.C.P.G ≤ X.C.N) : X.DescHypAll := by
+  obtain ⟨hC, hc₁, hc₂⟩ := h
+  refine ⟨⟨by have := hC.1.2.2.1; omega, by have := hC.1.2.2.2.2.1; omega⟩, hC.2.2.1,
+    fun ι i => ?_⟩
+  have hc : X.vec ι ∈ X.C.Bt := by cases ι; exacts [hc₁, hc₂]
+  have := Fintype.mem_piFinset.1 hc i
+  rw [Finset.mem_Icc] at this
+  rw [abs_le]; constructor <;> omega
+
+/-- The size estimates of the proof of Lemma 4.6(1) (PDF p. 40) used only for the **expected
+time** (the `Factor` calls on `[2, N^{1/10}]`, Step 4, PDF p. 49): they need the polynomials'
+coefficient box `c̃ ∈ B̃`, which holds almost surely. -/
+structure Tenth (X : DescCtx) : Prop where
+  /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
+  f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
+    (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
+  /-- `1 ≤ n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ N^{1/10}` (PDF p. 40). -/
+  nrat_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q,
+    (((w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q : ℤ) : ℤ) : ℝ) ≤
+      (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
+
 /-- The parameter facts the cost of `DescentTree` uses (Lemma 2.8, PDF pp. 12–14; the size
 estimates of the proof of Lemma 4.6(1), PDF p. 40). -/
 structure Num (X : DescCtx) : Prop where
@@ -44,15 +75,8 @@ structure Num (X : DescCtx) : Prop where
   B_ge : 2 ≤ X.C.P.B
   E_rng : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → 8 ≤ X.C.P.Efun q ∧ X.C.P.Efun q ≤ X.C.P.Q0
   G_le : 2 * X.C.P.G ≤ X.C.N
-  coef_le : X.C.P.M + 6 * X.C.P.W + 1 ≤ X.C.N
+  coef_le : X.C.P.M + 6 * X.C.P.W + 4 ≤ X.C.N
   M_pos : 1 ≤ X.C.P.M
-  /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
-  f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
-    (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
-  /-- `1 ≤ n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ N^{1/10}` (PDF p. 40). -/
-  nrat_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q,
-    (((w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q : ℤ) : ℤ) : ℝ) ≤
-      (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
   /-- `Δ_t ≤ E²_{Q₀} ≤ N^{1/10}` (PDF p. 40). -/
   Q0sq : ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
   /-- The tuned pair `(u₀, y*)` (Definition 2.7(3)) has `u₀ ≤ lg N` and `y* ≤ N`. -/

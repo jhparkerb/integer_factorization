@@ -10,8 +10,9 @@ visiting at most `exp((ln ln N)²)` nodes (Lemma 4.6(1)), running at most `T_try
 trials per node, and calling `Factor` on at most `r + 3 ≤ ln ln N` integers in `[2, N^{1/10}]` per
 trial."
 
-`DescHyp X` (Sec6/DescentCostNumDef.lean): the hypotheses on the descent context under which the
-bounds hold (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`, from Steps 1–2 of the outer phase).
+`DescHyp X` (almost surely) and `DescHypAll X` (every coin sequence; enough for the space bound
+`descentTreeC_sb'`), Sec6/DescentCostNumDef.lean: the hypotheses on the descent context under
+which the bounds hold (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`, from Steps 1–2 of the outer phase).
 `TreeOKAll X t` (every coin sequence) and `TreeOK X t` (almost surely; here it also holds on every
 coin sequence): what a returned tree satisfies, used by Steps 2–5 of the phase.
 
@@ -157,14 +158,14 @@ theorem descentTreeC_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X
   obtain ⟨N₀, hN₀⟩ := num_eventually
   obtain ⟨N₂, hN₂⟩ := desc_numeric prim.C
   refine ⟨max N₀ N₂, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
-  have hX := hN₀ X hP (le_of_max_le_left hN) hD
+  obtain ⟨hX, hTen⟩ := hN₀ X hP (le_of_max_le_left hN)
   obtain ⟨hA, hK, -, hbits, hnodes⟩ := hN₂ X hP (le_of_max_le_right hN) hX
   have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
   have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
       X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>
     Nat.le_floor (hX.Ttry_le q h1 h2 κ hκ)
-  have hc := cst_descentTreeC (sz_desc (X := X) (prim := prim)) hX hD hfac (Tmax X.C.N) hTm
-    hB hq2
+  have hc := cst_descentTreeC (sz_desc (X := X) (prim := prim)) hX (hD.all hX.G_le)
+    (Or.inr (hTen hD)) hfac (Tmax X.C.N) hTm hB hq2
   have hL0 : 0 ≤ L13 X.C.N 2.1 := (L13_pos _ _).le
   refine (hc.tb.mono ?_ fun o ho t ht => ?_)
   · rw [mul_add, mul_one]
@@ -177,28 +178,45 @@ theorem descentTreeC_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X
   · have h1 := treeOKAll_of_root (prim := prim) hX (ho t ht) hnodes hbits
     exact ⟨h1, h1.2.2.1⟩
 
-/-- **Worst-case space of one `DescentTree(q₀)`** (PDF p. 47): "Each `DescentTree` call uses
-stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame", plus the space `≤ T` of one `Factor` call
-on `[2, ⌊½√N⌋]` at a time: `≤ L_N(1/3, 0.1) + T`. -/
-theorem descentTreeC_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
-    N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
+/-- **Worst-case space of one `DescentTree(q₀)`**, under the hypotheses that hold on every coin
+sequence (PDF p. 47): "Each `DescentTree` call uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per
+frame", plus the space `≤ T` of one `Factor` call on `[2, ⌊½√N⌋]` at a time:
+`≤ L_N(1/3, 0.1) + T`. Space needs only sizes (`DescHypAll`), not the `N^{1/10}` estimates. -/
+theorem descentTreeC_sb' (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+    N₁ ≤ X.C.N → X.DescHypAll → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
       (fun o => ∀ t, o = .ok t → X.TreeOKAll t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
   obtain ⟨N₂, hN₂⟩ := desc_numeric prim.C
   refine ⟨max N₀ N₂, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
-  have hX := hN₀ X hP (le_of_max_le_left hN) hD
+  have hX := (hN₀ X hP (le_of_max_le_left hN)).1
   obtain ⟨-, -, hsp, hbits, hnodes⟩ := hN₂ X hP (le_of_max_le_right hN) hX
   have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
   have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
       X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>
     Nat.le_floor (hX.Ttry_le q h1 h2 κ hκ)
-  have hc := cst_descentTreeC (sz_desc (X := X) (prim := prim)) hX hD hfac (Tmax X.C.N) hTm
-    hB hq2
+  -- space does not see the expected time: count with `S₂ = ⊤`
+  have hfac' : FacB fac X.C.N S₁ ⊤ T :=
+    ⟨hfac.ok, hfac.out, hfac.time₁, fun m _ _ => le_top, hfac.space⟩
+  have hc := cst_descentTreeC (sz_desc (X := X) (prim := prim)) hX hD (Or.inl rfl) hfac'
+    (Tmax X.C.N) hTm hB hq2
   refine hc.sb.mono ?_ fun o ho t ht => treeOKAll_of_root (prim := prim) hX (ho t ht) hnodes hbits
   gcongr
   exact_mod_cast hsp.trans (Nat.le_ceil _)
+
+/-- **Worst-case space of one `DescentTree(q₀)`** (PDF p. 47): "Each `DescentTree` call uses
+stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame", plus the space `≤ T` of one `Factor` call
+on `[2, ⌊½√N⌋]` at a time: `≤ L_N(1/3, 0.1) + T` (from `descentTreeC_sb'`). -/
+theorem descentTreeC_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+    N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
+    FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
+    (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
+      (fun o => ∀ t, o = .ok t → X.TreeOKAll t) := by
+  obtain ⟨N₀, hN₀⟩ := num_eventually
+  obtain ⟨N₁, hN₁⟩ := descentTreeC_sb' prim
+  exact ⟨max N₀ N₁, fun X hP hN hD => hN₁ X hP (le_of_max_le_right hN)
+    (hD.all (hN₀ X hP (le_of_max_le_left hN)).1.G_le)⟩
 
 end DescCtx
 

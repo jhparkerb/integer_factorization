@@ -123,7 +123,8 @@ def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) 
 
 /-- **The three checks on `Δ′_t` from its factorization**: `facA (lg N) |H|` units. -/
 theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : ℕ}
-    (hm1 : 1 ≤ m) (hmN : m ≤ X.C.N) (he1 : e.2.1.natAbs ≤ X.C.N) (he2 : e.2.2.natAbs ≤ X.C.N)
+    (hm1 : 1 ≤ m) (hmN : m ≤ X.C.N) (he1 : e.2.1.natAbs ≤ X.C.N ^ 2)
+    (he2 : e.2.2.natAbs ≤ X.C.N ^ 2)
     (hH : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N) (hH0 : X.C.P.H0 ≤ X.C.N) :
     (X.facChecksC prim H e (facList m)).Cst V S₂ T (facA (lg X.C.N) H.length) 0 9
       fun _ => True := by
@@ -142,11 +143,12 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
   -- the products are at most `N^{|fd|}`
   have hMB : X.C.N ^ (facList m).length < 2 ^ B :=
     hS.lt_of_le_pow le_rfl (by omega)
-  have hY : (e.2.1 * e.2.2).natAbs ≤ X.C.N ^ 2 := by
-    rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul he1 he2
+  have hY : (e.2.1 * e.2.2).natAbs ≤ X.C.N ^ 4 := by
+    rw [Int.natAbs_mul, show 4 = 2 + 2 from rfl, pow_add]; exact Nat.mul_le_mul he1 he2
   have hYB : (e.2.1 * e.2.2).natAbs < 2 ^ B := hS.lt_of_le_pow hY (by omega)
   unfold facChecksC
-  refine (prim.cst_mul h (hS.int_lt_of_le_N he1) (hS.int_lt_of_le_N he2)).bind_det_sub
+  refine (prim.cst_mul h (hS.int_lt_of_le_pow he1 (by omega))
+    (hS.int_lt_of_le_pow he2 (by omega))).bind_det_sub
     (m := 1) (h.bits_int hYB) ?_ (by unfold facA; omega) (by omega) (by omega)
   -- the first product: `∏ p^{min(e, v_p(Y))}`
   have ht1 : ∀ pe ∈ facList m, (prim.vcapC pe.1 pe.2 (e.2.1 * e.2.2) 0 >>=ᶜ fun k =>
@@ -239,7 +241,8 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
 /-- **`FactorPos(m)`** (PDF p. 38) for `1 ≤ m ≤ ⌊½√N⌋`, `m ≤ N^{1/10}`: one `Factor` call
 (expected time `≤ S₂`, space `≤ T`), returning `facList m` (zero error). -/
 theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ : ℝ≥0∞}
-    (hfac : FacB fac N S₁ S₂ T) {m : ℤ} (h1 : 1 ≤ m) (h2 : (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10))
+    (hfac : FacB fac N S₁ S₂ T) {m : ℤ} (h1 : 1 ≤ m)
+    (h2 : S₂ = ⊤ ∨ (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10))
     (h3 : m ≤ ((Nat.sqrt N / 2 : ℕ) : ℤ)) :
     (factorPosC fac m).Cst V S₂ T 0 1 0 (· = facList m.toNat) := by
   unfold factorPosC
@@ -255,7 +258,11 @@ theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ 
       have e3 : (Nat.sqrt N : ℝ) ≤ √(N : ℝ) := Real.nat_sqrt_le_real_sqrt
       calc ((m.toNat : ℕ) : ℝ) ≤ ((Nat.sqrt N / 2 : ℕ) : ℝ) := by exact_mod_cast e1
         _ ≤ _ := by linarith
-    exact (cst_fac (hfac.ok _) (hfac.time₂ _ hm2 (by rw [hmR]; exact h2))
+    have ht : (fac m.toNat).expTime ≤ S₂ := by
+      rcases h2 with h2 | h2
+      · rw [h2]; exact le_top
+      · exact hfac.time₂ _ hm2 (by rw [hmR]; exact h2)
+    exact (cst_fac (hfac.ok _) ht
       (hfac.space _ hm2 hsq) (hfac.out _ hm2 hsq)).mono (by simp) le_rfl le_rfl fun _ h => h
 
 /-- A factorization `facList m`, `1 ≤ m ≤ N`, fits in one unit. -/
@@ -287,7 +294,7 @@ theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num) {fac : ℕ → Comp (Lis
     (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
     (hw : 0 ≤ w.1 ∧ w.1 ≤ X.C.P.Q0 ∧ 0 ≤ w.2 ∧ w.2 ≤ X.C.P.Q0)
     (he : 0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0)
-    (hey : e.2.1.natAbs ≤ X.C.N ∧ e.2.2.natAbs ≤ X.C.N)
+    (hey : e.2.1.natAbs ≤ X.C.N ^ 2 ∧ e.2.2.natAbs ≤ X.C.N ^ 2)
     (hH : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N) :
     (X.ancCheckC prim fac (X.C.P.sqrtHalf : ℤ) q E H w e).Cst V S₂ T
       (ancA (lg X.C.N) H.length) 1 16 fun _ => True := by
@@ -341,7 +348,7 @@ theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num) {fac : ℕ → Comp (Lis
       have := abs_nonneg D; omega
     calc (Δ' : ℝ) ≤ ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) := by exact_mod_cast this
       _ ≤ _ := hX.Q0sq
-  have hfp := cst_factorPosC (V := V) hfac hΔ1 hΔ10 (by
+  have hfp := cst_factorPosC (V := V) hfac hΔ1 (Or.inr hΔ10) (by
     show Δ' ≤ ((Nat.sqrt X.C.P.N / 2 : ℕ) : ℤ)
     have := hr'.2; unfold Params.sqrtHalf at this; omega)
   have hΔN : Δ'.toNat ≤ X.C.N := by
@@ -393,30 +400,30 @@ theorem wt_num_le {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) :
   have : x.num ≤ (x.den : ℤ) := by exact_mod_cast this
   omega
 
-/-- The coefficients of `f_ι` are at most `M + 6W + 1` (`c̃ ∈ B̃`, `h̄ᵢ < 3`). -/
-theorem cf_natAbs_le (hC : X.C.Hyp) (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
-    (ι : Side) (i : ℕ) :
-    (X.cf ι i).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 1 := by
+/-- The coefficients of `f_ι` are at most `M + 6W + 4` (`‖c̃‖_∞ ≤ W + 1`, `h̄ᵢ < 3`). -/
+theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1)
+    (hM : 1 ≤ X.C.P.M) (ι : Side) (i : ℕ) :
+    (X.cf ι i).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 4 := by
   unfold cf
   split
   · next hi =>
-    have hci := Fintype.mem_piFinset.1 (hc ι) ⟨i, hi⟩
-    rw [Finset.mem_Icc] at hci
+    have hci := abs_le.1 (hc ι ⟨i, hi⟩)
     unfold PolyCtx.coeff PolyCtx.cbar
     split
-    · have := hC.2.2.1 ((⟨i, hi⟩ : Fin (X.C.d + 1)) : ℕ); omega
+    · have := hC ((⟨i, hi⟩ : Fin (X.C.d + 1)) : ℕ); omega
     · omega
   · simp
 
-/-- `|f_ι(a, b)| ≤ (d + 1) (M + 6W + 1) Q^d` for `|a|, |b| ≤ Q`. -/
-theorem fs_natAbs_le (hC : X.C.Hyp) (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
+/-- `|f_ι(a, b)| ≤ (d + 1) (M + 6W + 4) Q^d` for `|a|, |b| ≤ Q`. -/
+theorem fs_natAbs_le (hC : ∀ i, X.C.hbar i < 3)
+    (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1) (hM : 1 ≤ X.C.P.M)
     (ι : Side) {w : ℤ × ℤ} {Q : ℕ}
     (h1 : w.1.natAbs ≤ Q) (h2 : w.2.natAbs ≤ Q) :
-    (X.fs ι w).natAbs ≤ (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * Q ^ X.C.d := by
+    (X.fs ι w).natAbs ≤ (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * Q ^ X.C.d := by
   unfold fs PolyCtx.f
   refine (Int.natAbs_sum_le _ _).trans ?_
   calc ∑ i : Fin (X.C.d + 1), (X.C.coeff (X.vec ι) i * w.1 ^ (i : ℕ) * w.2 ^ (X.C.d - i)).natAbs
-      ≤ ∑ _i : Fin (X.C.d + 1), (X.C.P.M + 6 * X.C.P.W + 1) * Q ^ X.C.d := by
+      ≤ ∑ _i : Fin (X.C.d + 1), (X.C.P.M + 6 * X.C.P.W + 4) * Q ^ X.C.d := by
         refine Finset.sum_le_sum fun i _ => ?_
         rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow, mul_assoc]
         refine Nat.mul_le_mul ?_ ?_
@@ -457,7 +464,7 @@ theorem wt_parts_lt {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {L : ℕ} (
 /-- The ancestors' entries: pairs in `[0, Q₀]²`, values `|y*| ≤ N`. -/
 def HOK (H : List HEntry) : Prop :=
   ∀ e ∈ H, (0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0) ∧
-    e.2.1.natAbs ≤ X.C.N ∧ e.2.2.natAbs ≤ X.C.N
+    e.2.1.natAbs ≤ X.C.N ^ 2 ∧ e.2.2.natAbs ≤ X.C.N ^ 2
 
 /-- What an accepted node trial carries (Definition 4.5(2)): `a ∈ B_q` (the box test),
 `gcd(a, b) = 1`, `f_ι(a)`, `C_{ι′} = f_{ι′}(a)`, `C_ι = f_ι(a)/q` in `[1, s]`, and their
@@ -516,14 +523,15 @@ noncomputable def nodeTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (
   else Comp.pure .skip else Comp.pure .skip
   else Comp.pure .skip
 
-theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
       Co = X.fs ι.other w ∧ C = X.fs ι w / q)
     (hr1' : 1 ≤ C ∧ C ≤ (X.C.P.sqrtHalf : ℤ)) (hr2' : 1 ≤ Co ∧ Co ≤ (X.C.P.sqrtHalf : ℤ))
-    (hC1 : (C : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
-    (hC2 : (Co : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
+    (hC1 : S₂ = ⊤ ∨ (C : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
+    (hC2 : S₂ = ⊤ ∨ (Co : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
     (t₁ t₂ : ℕ × ℕ) (hy₁ : 2 ^ 100 ≤ t₁.2) (hy₂ : 2 ^ 100 ≤ t₂.2) (hu₁ : 10 ≤ t₁.1)
     (hu₂ : 10 ≤ t₂.1) (hu₁L : t₁.1 ≤ lg X.C.N) (hu₂L : t₂.1 ≤ lg X.C.N) :
     (X.nodeCoinC prim fac w fι Co C t₁ t₂).Cst V S₂ T 5 2 10
@@ -531,8 +539,7 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -544,8 +551,6 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
     hS.int_lt_of_le_pow hx hk
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
   have hA := hX.coef_le
   have hM := hX.M_pos
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -616,7 +621,8 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
 
 
 
-theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) :
@@ -625,8 +631,7 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -638,8 +643,6 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
     hS.int_lt_of_le_pow hx hk
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
   have hA := hX.coef_le
   have hM := hX.M_pos
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -654,21 +657,21 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hw2N : w.2.natAbs ≤ X.C.N := by omega
   unfold nodeTailC
   -- `f_ι(a)` and `C_ι = f_ι(a)/q`
-  have hbig : (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1) < 2 ^ B := by
+  have hbig : (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ (X.C.d + 1) < 2 ^ B := by
     refine hS.lt_of_le_pow (k := X.C.d + 3) ?_ (by omega)
-    calc (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1)
+    calc (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ (X.C.d + 1)
         ≤ X.C.N * X.C.N * X.C.N ^ (X.C.d + 1) :=
           Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
       _ = X.C.N ^ (X.C.d + 3) := by ring
   have hfb : ∀ ι', (X.fs ι' w).natAbs ≤ X.C.N ^ (X.C.d + 2) := fun ι' => by
     refine (X.fs_natAbs_le hC hc hM ι' (Q := X.C.P.Q0) (by omega) (by omega)).trans ?_
-    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ X.C.d
+    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ X.C.d
         ≤ X.C.N * X.C.N * X.C.N ^ X.C.d :=
           Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
       _ = X.C.N ^ (X.C.d + 2) := by ring
   have hfC : ∀ ι', (X.fC prim ι' w).Cst V S₂ T (4 * X.C.d) 0 5 (· = X.fs ι' w) := fun ι' =>
     Cst.of_allOut (Comp.allOut_of_out (X.out_fC prim ι' w))
-      (cst_hornerC prim h (X.cf ι') w.1 w.2 X.C.d (A := X.C.P.M + 6 * X.C.P.W + 1)
+      (cst_hornerC prim h (X.cf ι') w.1 w.2 X.C.d (A := X.C.P.M + 6 * X.C.P.W + 4)
         (Ew := X.C.P.Q0) (by omega) (by have := hX.two_B_le; have := hX.B_ge; omega)
         (X.cf_natAbs_le hC hc hM ι') (by omega) (by omega) hbig)
   have lf := fun ι' => lk _ _ (hfb ι') (by omega)
@@ -728,12 +731,13 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     have e := Int.ediv_mul_le (X.fs ι w) (show (q : ℤ) ≠ 0 by omega)
     have : X.fs ι w / q ≤ 0 := by nlinarith
     omega
-  have hC1 : (((X.fs ι w / q : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
-    have e1 : X.fs ι w / q ≤ X.fs ι w := Int.ediv_le_self _ hfpos.le
-    exact (Int.cast_le.2 e1).trans (hX.f_le q hq hqQ w hwB ι)
-  have hC2 : (((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hX.f_le q hq hqQ w hwB ι.other
-  exact (X.cst_nodeCoinC hS hX ⟨hC, hc1, hc2⟩ hfac ι hq hqQ w _ _ _
+  have hC1 : S₂ = ⊤ ∨ (((X.fs ι w / q : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hT.imp id fun hT => by
+      have e1 : X.fs ι w / q ≤ X.fs ι w := Int.ediv_le_self _ hfpos.le
+      exact (Int.cast_le.2 e1).trans (hT.f_le q hq hqQ w hwB ι)
+  have hC2 : S₂ = ⊤ ∨ (((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hT.imp id fun hT => hT.f_le q hq hqQ w hwB ι.other
+  exact (X.cst_nodeCoinC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hT hfac ι hq hqQ w _ _ _
     ⟨⟨t1, t2, t3, t4⟩, hg1, rfl, rfl, rfl⟩ hr1' hr2' hC1 hC2 t₁ t₂ hy₁ hy₂ hu₁ hu₂ hu₁L
     hu₂L).mono (by omega) (by omega) (by omega) fun _ h => h
 
@@ -741,7 +745,8 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
 (`T_box` units), `9d + 30` further units, the `|H|` ancestor checks, and the two `FactorPos`
 calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
-theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
@@ -752,8 +757,7 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -765,8 +769,6 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
     hS.int_lt_of_le_pow hx hk
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
   have hA := hX.coef_le
   have hM := hX.M_pos
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -832,7 +834,7 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   refine hall.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun anc _ => ?_)
     (by omega) (by omega) (by omega) (by omega)
   refine cst_ite_pure (fun _ => ?_) trialInv_skip
-  exact (X.cst_nodeTailC hS hX ⟨hC, hc1, hc2⟩ hfac ι j hq hqQ w ⟨t1, t2, t3, t4⟩ hg1).mono
+  exact (X.cst_nodeTailC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hT hfac ι j hq hqQ w ⟨t1, t2, t3, t4⟩ hg1).mono
     (by omega) (by omega) (by omega) fun _ h => h
 
 /-! ### One trial of the root step -/
@@ -937,7 +939,8 @@ theorem cst_rootCoinC (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ) (nr na na'
     cases ha
     exact hpay
 
-theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) (x : ℤ)
@@ -947,8 +950,7 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -960,8 +962,6 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
     hS.int_lt_of_le_pow hx hk
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
   have hA := hX.coef_le
   have hM := hX.M_pos
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -975,21 +975,21 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hw1N : w.1.natAbs ≤ X.C.N := by omega
   have hw2N : w.2.natAbs ≤ X.C.N := by omega
   unfold rootTailC
-  have hbig : (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1) < 2 ^ B := by
+  have hbig : (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ (X.C.d + 1) < 2 ^ B := by
     refine hS.lt_of_le_pow (k := X.C.d + 3) ?_ (by omega)
-    calc (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ (X.C.d + 1)
+    calc (X.C.d + 2) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ (X.C.d + 1)
         ≤ X.C.N * X.C.N * X.C.N ^ (X.C.d + 1) :=
           Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
       _ = X.C.N ^ (X.C.d + 3) := by ring
   have hfb : ∀ ι', (X.fs ι' w).natAbs ≤ X.C.N ^ (X.C.d + 2) := fun ι' => by
     refine (X.fs_natAbs_le hC hc hM ι' (Q := X.C.P.Q0) (by omega) (by omega)).trans ?_
-    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ X.C.d
+    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ X.C.d
         ≤ X.C.N * X.C.N * X.C.N ^ X.C.d :=
           Nat.mul_le_mul (Nat.mul_le_mul (by omega) hA) (Nat.pow_le_pow_left hQN _)
       _ = X.C.N ^ (X.C.d + 2) := by ring
   have hfC : ∀ ι', (X.fC prim ι' w).Cst V S₂ T (4 * X.C.d) 0 5 (· = X.fs ι' w) := fun ι' =>
     Cst.of_allOut (Comp.allOut_of_out (X.out_fC prim ι' w))
-      (cst_hornerC prim h (X.cf ι') w.1 w.2 X.C.d (A := X.C.P.M + 6 * X.C.P.W + 1)
+      (cst_hornerC prim h (X.cf ι') w.1 w.2 X.C.d (A := X.C.P.M + 6 * X.C.P.W + 4)
         (Ew := X.C.P.Q0) (by omega) (by have := hX.two_B_le; have := hX.B_ge; omega)
         (X.cf_natAbs_le hC hc hM ι') (by omega) (by omega) hbig)
   have lf := fun ι' => lk _ _ (hfb ι') (by omega)
@@ -1019,10 +1019,10 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hr2' := of_decide_eq_true hr2
   have hr3' := of_decide_eq_true hr3
   -- the two `FactorPos` calls
-  have hC1 : ((x / q : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
-    rw [hx]; exact hX.nrat_le q hq hqQ w hwB
-  have hC2 : ((X.fs .one w : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hX.f_le q hq hqQ w hwB .one
+  have hC1 : S₂ = ⊤ ∨ ((x / q : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hT.imp id fun hT => by rw [hx]; exact hT.nrat_le q hq hqQ w hwB
+  have hC2 : S₂ = ⊤ ∨ ((X.fs .one w : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hT.imp id fun hT => hT.f_le q hq hqQ w hwB .one
   have hsq : ∀ m : ℤ, m ≤ (X.C.P.sqrtHalf : ℤ) → m ≤ ((Nat.sqrt X.C.N / 2 : ℕ) : ℤ) :=
     fun m hm => by unfold Params.sqrtHalf at hm; exact hm
   have hfS := cst_factorPosC (V := V) hfac hr1'.1 hC1 (hsq _ hr1'.2)
@@ -1070,7 +1070,8 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
 /-- **One trial of the root step** (Definition 4.5(1), PDF p. 38): the capped draw (`T_box`
 units), `9d + 14` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
-theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
@@ -1080,8 +1081,7 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -1093,8 +1093,6 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lk := fun (x : ℤ) (k : ℕ) (hx : x.natAbs ≤ X.C.N ^ k) (hk : k ≤ 16 * lg X.C.N) =>
     hS.int_lt_of_le_pow hx hk
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
   have hA := hX.coef_le
   have hM := hX.M_pos
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
@@ -1146,7 +1144,7 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     (by omega) (by omega) (by omega)
   refine cst_gateC ?_ (fun hg => ⟨fun _ h => (by cases h), fun g' h' => (by cases h'; exact hg.2)⟩)
     (fun _ => trialInv_skip)
-  exact (X.cst_rootTailC hS hX ⟨hC, hc1, hc2⟩ hfac hq hqQ w ⟨t1, t2, t3, t4⟩ hg1 _ rfl
+  exact (X.cst_rootTailC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hT hfac hq hqQ w ⟨t1, t2, t3, t4⟩ hg1 _ rfl
     m3).mono (by omega) (by omega) (by omega) fun _ h => h
 
 end DescCtx

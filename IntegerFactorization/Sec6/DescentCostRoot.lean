@@ -65,7 +65,8 @@ theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.
     ((Sized.bits a.2.1.1 + Sized.bits a.2.1.2) + (Sized.bits a.2.2.1 + Sized.bits a.2.2.2)) ≤ 3 * V
   omega
 
-theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
     (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) {bd : BoxData}
@@ -101,7 +102,7 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     · have := hS.bits_rootAcc hX hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
   have hTL := cst_trialLoopC (V := V) (S₂ := S₂) (T := T) Tt _ trialInv_skip hst
-    (X.cst_rootTrialC hS hX hD hfac hq hqQ hK₁ hK₂)
+    (X.cst_rootTrialC hS hX hD hT hfac hq hqQ hK₁ hK₂)
   have hbo : ∀ o, (∃ s, TrialInv X.C.N (X.RootAccOK (X.C.P.sqrtHalf : ℤ) q₀) s ∧
       o = s.toDOut) → Sized.bits o ≤ 4 * V := by
     rintro o ⟨s, hs, rfl⟩
@@ -127,8 +128,8 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, hna, hna', ⟨c1, c2⟩, ⟨o1, o2⟩, ⟨p1, p2⟩, hfr, hfa⟩ := hacc2
   have hwB : acc.1.1 ∈ X.C.P.Bq q₀ := (mem_Bq_iff X.C.P q₀ _).2 ⟨t1, t2, t3, t4⟩
   -- `FactorPos(n′_alg)`
-  have hna'10 : ((acc.2.1.2 : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
-    rw [hna']; exact hX.f_le q₀ hq hqQ acc.1.1 hwB .two
+  have hna'10 : S₂ = ⊤ ∨ ((acc.2.1.2 : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
+    hT.imp id fun hT => by rw [hna']; exact hT.f_le q₀ hq hqQ acc.1.1 hwB .two
   have hfp := cst_factorPosC (V := V) hfac p1 hna'10 (by unfold Params.sqrtHalf at p2; exact p2)
   refine hfp.bind_sub (m := 1)
     (fun fd hfd => by rw [hfd]; exact hS.bits_facList (by omega) (by omega))
@@ -141,7 +142,8 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     simp only [List.mem_singleton] at he
     subst he
     show (0 ≤ acc.1.1.1 ∧ acc.1.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ acc.1.1.2 ∧ acc.1.1.2 ≤ X.C.P.Q0) ∧
-      acc.2.1.1.natAbs ≤ X.C.N ∧ acc.2.1.2.natAbs ≤ X.C.N
+      acc.2.1.1.natAbs ≤ X.C.N ^ 2 ∧ acc.2.1.2.natAbs ≤ X.C.N ^ 2
+    have hNN : X.C.N ≤ X.C.N ^ 2 := Nat.le_self_pow (by norm_num) _
     refine ⟨⟨by omega, by omega, by omega, by omega⟩, by omega, by omega⟩
   have hTm' := hTm
   have hcall : ∀ p r, X.C.P.B < p → p ≤ X.C.P.Y 2 → r < p →
@@ -153,7 +155,7 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     have hpQ : p ≤ X.C.P.Q0 := (hY2 ▸ h2).trans (hX.ycap_le _)
     have hpot : X.pot p ≤ (X.C.P.J - 2) / 2 := by
       unfold pot; rw [hX.bucket_eq j' p hj'J hj'b]; omega
-    exact (cst_algNodeC hS hX hD hfac Tm hTm X.C.P.J .one p r _ 1 h1 hpQ ⟨j', hj'J, hj'b⟩ h3
+    exact (cst_algNodeC hS hX hD hT hfac Tm hTm X.C.P.J .one p r _ 1 h1 hpQ ⟨j', hj'J, hj'b⟩ h3
       hH0 (by simp only [List.length_singleton]; omega) (Or.inl rfl)).mono
       (Nat.mul_le_mul_right _ (nodeCnt_mono _ hpot))
       (Nat.mul_le_mul_right _ (nodeCnt_mono _ hpot)) (Nat.mul_le_mul_right _ (by omega))
@@ -226,7 +228,8 @@ noncomputable def descN : ℕ :=
     4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr + 80
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
-theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) → X.C.P.Ttry q κ ≤ Tm)
     {q₀ : ℕ} (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) :
@@ -246,9 +249,8 @@ theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     nlinarith
   have lL := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) =>
     (show x.natAbs < 2 ^ lg X.C.N from lt_of_le_of_lt hx (lt_two_pow_lg X.C.N))
-  have hC := hD.1
-  have hg₀ : X.C.g₀ ≤ X.C.N := by have := hC.1.2.2.1; have := hX.G_le; omega
-  have hg₁ : X.C.g₁ ≤ X.C.N := by have := hC.1.2.2.2.2.1; have := hX.G_le; omega
+  have hg₀ : X.C.g₀ ≤ X.C.N := hD.1.1
+  have hg₁ : X.C.g₁ ≤ X.C.N := hD.1.2
   have hq0 : 0 < q₀ := by have := hX.B_ge; omega
   have hTt : X.C.P.Ttry q₀ 2.75 ≤ Tm := hTm q₀ hq hqQ 2.75 (Or.inr rfl)
   have hTtN : X.C.P.Ttry q₀ 2.75 ≤ X.C.N := by
@@ -310,7 +312,7 @@ theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       omega) ?_ (by unfold descA; omega) (by unfold descN; omega) (by unfold descN; omega)
   have hK1 : 2 * (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1).toNat + 1 ≤ X.C.N := by omega
   have hK2 : 2 * (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2).toNat + 1 ≤ X.C.N := by omega
-  have hr := X.cst_rootPostC hS hX hD hfac Tm (fun q h1 h2 => hTm q h1 h2 2 (Or.inl rfl))
+  have hr := X.cst_rootPostC hS hX hD hT hfac Tm (fun q h1 h2 => hTm q h1 h2 2 (Or.inl rfl))
     hq hqQ (bd := (v, (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2)))
     hK1 hK2 (X.C.P.Ttry q₀ 2.75)
   have hTA : X.C.P.Ttry q₀ 2.75 * (X.C.P.Tbox + 9 * X.C.d + 20) ≤
