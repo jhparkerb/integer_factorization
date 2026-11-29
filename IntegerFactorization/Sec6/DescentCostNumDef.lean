@@ -62,6 +62,7 @@ structure Num (X : DescCtx) : Prop where
     ∃ j', j + 2 ≤ j' ∧ j' < X.C.P.J ∧ X.C.P.InBucket j' p
   bucket_eq : ∀ j q, j < X.C.P.J → X.C.P.InBucket j q → X.C.P.bucket q = j
   ycap_le : ∀ j, X.C.P.ycap j ≤ X.C.P.Q0
+  H0_le : X.C.P.H0 ≤ X.C.N
   Tel_pos : 1 ≤ X.C.P.Tel
   Tbox_le : X.C.P.Tbox ≤ 10 ^ 6 * lg X.C.N ^ 3
   /-- `T_try ≤ L_N(1/3, 2.05)` (PDF p. 49). -/

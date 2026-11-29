@@ -187,6 +187,8 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     fun Y k h hY => Params.num_u hP hL Y k h hY,
     hlad5, fun j q hj hq => Params.bucket_eq hP hL hj hq,
     fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,
+    by have h1 := Params.H0_lt_B hP hL; have h2 := hQ.1; have h3 := hQ.2.1
+       show X.C.P.H0 ≤ X.C.P.N; omega,
     Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_⟩
   · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
     have hM1 := (Params.M_log hP hL).2.2
