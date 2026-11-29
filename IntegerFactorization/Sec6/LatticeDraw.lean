@@ -66,21 +66,6 @@ namespace Comp
 
 variable {α β : Type}
 
-open Classical in
-/-- Binding into `pure ∘ φ` transports the event. -/
-theorem outProb_bind_pure [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β) (Q : β → Prop) :
-    (c >>=ᶜ fun a => pure (φ a)).outProb Q = c.outProb (fun a => Q (φ a)) := by
-  rw [outProb_bind' hc (fun _ => meas_pure _)]
-  have : (fun ω => (c.out ω).elim 0 fun x => (pure (φ x)).outProb Q) =
-      {ω | ∃ v, c.out ω = some v ∧ Q (φ v)}.indicator 1 := by
-    funext ω
-    simp only [outProb_pure]
-    rcases h : c.out ω with _ | v
-    · simp [Set.indicator, h]
-    · by_cases hq : Q (φ v) <;> simp [Set.indicator, h, hq]
-  rw [this, lintegral_indicator_one (hc.measurableSet_out _)]
-  rfl
-
 /-- Run `f 0, …, f (n−1)` in order and collect the results (data movement and the loop counter
 are not charged: the paper charges neither). -/
 noncomputable def mapC [Sized α] : (n : ℕ) → (Fin n → Comp α) → Comp (Fin n → α)

@@ -145,6 +145,20 @@ noncomputable def bind {α β : Type} [Sized α] (c : Comp α) (f : α → Comp 
 /-- `c >>=ᶜ f` is `Comp.bind c f`. -/
 scoped infixl:55 " >>=ᶜ " => Comp.bind
 
+/-- Sequencing under the cost rule `k`: `c` reads the even-indexed coins, the continuation the
+odd-indexed ones (as in `bind`), and the run's cost is `k x (c's cost) (continuation's cost)`,
+`x` the value `c` returned. `bind` is the rule that holds `x` for the whole continuation
+(`bind_eq_seqWith`); the overwrite loop `Comp.iterate` (`Capped.lean`) is the rule whose state is
+replaced by the next pass's state. -/
+noncomputable def seqWith {α β : Type} (k : α → Cost → Cost → Cost) (c : Comp α)
+    (f : α → Comp β) : Comp β := fun ω =>
+  (c (evens ω)).bind fun p => (f p.1 (odds ω)).map fun q => (q.1, k p.1 p.2 q.2)
+
+/-- `bind` is sequencing under the rule "times add; `x` is held while the continuation runs". -/
+theorem bind_eq_seqWith {α β : Type} [Sized α] (c : Comp α) (f : α → Comp β) :
+    (c >>=ᶜ f) = seqWith (fun x p q => ⟨p.time + q.time, max p.space (Sized.bits x + q.space)⟩)
+      c f := rfl
+
 /-- One fair coin: time `1`, space `0` (Def. 2.1: unit cost per bit read; the coin tape is not
 counted in the workspace), value the first coin of the stream it is given. -/
 def coin : Comp Bool := fun ω => some (ω 0, ⟨1, 0⟩)
@@ -214,35 +228,79 @@ noncomputable def bindRest {β : Type} [Sized α] (f : α → Comp β) (v : Opti
 theorem bind_eq {β : Type} [Sized α] (f : α → Comp β) (ω : ℕ → Bool) :
     (c >>=ᶜ f) ω = bindRest f (c (evens ω)) (odds ω) := rfl
 
-theorem meas_bindRest {β : Type} [Sized α] {f : α → Comp β} (hf : ∀ x, (f x).Meas)
-    (v : Option (α × Cost)) : Meas (bindRest f v) := by
+/-- The continuation of a sequencing under the cost rule `k`, given the first part's result. -/
+noncomputable def seqRest {β : Type} (k : α → Cost → Cost → Cost) (f : α → Comp β)
+    (v : Option (α × Cost)) (ω : ℕ → Bool) : Option (β × Cost) :=
+  v.bind fun p => (f p.1 ω).map fun q => (q.1, k p.1 p.2 q.2)
+
+theorem seqWith_eq {β : Type} (k : α → Cost → Cost → Cost) (f : α → Comp β) (ω : ℕ → Bool) :
+    seqWith k c f ω = seqRest k f (c (evens ω)) (odds ω) := rfl
+
+theorem meas_seqRest {β : Type} (k : α → Cost → Cost → Cost) {f : α → Comp β}
+    (hf : ∀ x, (f x).Meas) (v : Option (α × Cost)) : Meas (seqRest k f v) := by
   cases v with
   | none => exact meas_of_const none
   | some p =>
     let g : Option (β × Cost) → Option (β × Cost) := fun o => o.map fun q =>
-      (q.1, ⟨p.2.time + q.2.time, max p.2.space (Sized.bits p.1 + q.2.space)⟩)
+      (q.1, k p.1 p.2 q.2)
     refine ⟨((hf p.1).1.image g).mono ?_, fun s => (hf p.1).2 (g ⁻¹' s)⟩
     rintro _ ⟨ω, rfl⟩
     exact ⟨f p.1 ω, ⟨ω, rfl⟩, rfl⟩
 
-theorem meas_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
-    (hf : ∀ x, (f x).Meas) : (c >>=ᶜ f).Meas := by
-  refine ⟨(hc.1.biUnion fun v _ => (meas_bindRest hf v).1).mono ?_, fun s => ?_⟩
+/-- Sequencing measurable computations under any cost rule is measurable. -/
+theorem meas_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
+    (hc : c.Meas) (hf : ∀ x, (f x).Meas) : (seqWith k c f).Meas := by
+  refine ⟨(hc.1.biUnion fun v _ => (meas_seqRest k hf v).1).mono ?_, fun s => ?_⟩
   · rintro _ ⟨ω, rfl⟩
-    exact Set.mem_biUnion ⟨evens ω, rfl⟩ ⟨odds ω, (bind_eq c f ω).symm⟩
-  · have : (c >>=ᶜ f) ⁻¹' s =
-        ⋃ v ∈ Set.range c, evens ⁻¹' (c ⁻¹' {v}) ∩ odds ⁻¹' (bindRest f v ⁻¹' s) := by
+    exact Set.mem_biUnion ⟨evens ω, rfl⟩ ⟨odds ω, (seqWith_eq c k f ω).symm⟩
+  · have : seqWith k c f ⁻¹' s =
+        ⋃ v ∈ Set.range c, evens ⁻¹' (c ⁻¹' {v}) ∩ odds ⁻¹' (seqRest k f v ⁻¹' s) := by
       ext ω
       simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_inter_iff, exists_prop]
       constructor
       · intro h; exact ⟨c (evens ω), ⟨evens ω, rfl⟩, rfl, h⟩
       · rintro ⟨v, -, hv, h⟩
         have hv' : c (evens ω) = v := hv
-        show (c >>=ᶜ f) ω ∈ s
-        rw [bind_eq, hv']; exact h
+        show seqWith k c f ω ∈ s
+        rw [seqWith_eq, hv']; exact h
     rw [this]
     exact MeasurableSet.biUnion hc.1 fun v _ =>
-      (measurable_evens (hc.2 {v})).inter (measurable_odds ((meas_bindRest hf v).2 s))
+      (measurable_evens (hc.2 {v})).inter (measurable_odds ((meas_seqRest k hf v).2 s))
+
+/-- Sequencing a halting computation into halting continuations halts, under any cost rule. -/
+theorem halts_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
+    (hc : c.Halts) (hf : ∀ x, (f x).Halts) : (seqWith k c f).Halts := by
+  intro ω
+  rw [seqWith_eq]
+  obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 (hc (evens ω))
+  rw [hx]
+  simp only [seqRest, Option.bind_some, Option.isSome_map]
+  exact hf x (odds ω)
+
+/-- The value of a sequencing does not depend on the cost rule. -/
+theorem out_seqWith {β : Type} (k : α → Cost → Cost → Cost) (f : α → Comp β) (ω : ℕ → Bool) :
+    (seqWith k c f).out ω = (c.out (evens ω)).bind fun x => (f x).out (odds ω) := by
+  simp only [out, seqWith_eq, seqRest]
+  rcases c (evens ω) with _ | ⟨x, q⟩
+  · rfl
+  · simp only [Option.bind_some, Option.map_some, Option.map_map]
+    rfl
+
+/-- Two sequencings of the same computations with rules of equal time have equal time. -/
+theorem time_seqWith_eq {β : Type} (k k' : α → Cost → Cost → Cost)
+    (hk : ∀ x p q, (k x p q).time = (k' x p q).time) (f : α → Comp β) (ω : ℕ → Bool) :
+    (seqWith k c f).time ω = (seqWith k' c f).time ω := by
+  simp only [time, seqWith_eq, seqRest]
+  rcases c (evens ω) with _ | ⟨x, q⟩
+  · rfl
+  · simp only [Option.bind_some]
+    rcases f x (odds ω) with _ | ⟨y, r⟩
+    · rfl
+    · simp [hk]
+
+theorem meas_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
+    (hf : ∀ x, (f x).Meas) : (c >>=ᶜ f).Meas := by
+  rw [bind_eq_seqWith]; exact meas_seqWith _ hc hf
 
 /-! ### Expected time -/
 
@@ -390,6 +448,55 @@ theorem Comp.out_bind {α β : Type} [Sized α] (c : Comp α) (f : α → Comp �
   · rfl
   · simp only [Option.bind_some, Option.map_some, Option.map_map]
     rfl
+
+open scoped _root_.IntegerFactorization.Comp in
+theorem Comp.time_bind_eq {α β : Type} [Sized α] (c : Comp α) (f : α → Comp β)
+    (ω : ℕ → Bool) : (c >>=ᶜ f).time ω =
+      (c (evens ω)).elim ⊤ fun p => p.2.time + (f p.1).time (odds ω) := by
+  simp only [Comp.time, Comp.bind_eq, Comp.bindRest]
+  rcases c (evens ω) with _ | ⟨x, k⟩
+  · rfl
+  · simp only [Option.bind_some, Option.elim_some]
+    rcases f x (odds ω) with _ | ⟨y, q⟩ <;> simp
+
+open scoped _root_.IntegerFactorization.Comp in
+theorem Comp.space_bind_eq {α β : Type} [Sized α] (c : Comp α) (f : α → Comp β)
+    (ω : ℕ → Bool) : (c >>=ᶜ f).space ω =
+      (c (evens ω)).elim ⊤ fun p => max p.2.space (Sized.bits p.1 + (f p.1).space (odds ω)) := by
+  simp only [Comp.space, Comp.bind_eq, Comp.bindRest]
+  rcases c (evens ω) with _ | ⟨x, k⟩
+  · rfl
+  · simp only [Option.bind_some, Option.elim_some]
+    rcases f x (odds ω) with _ | ⟨y, q⟩ <;> simp
+
+open scoped _root_.IntegerFactorization.Comp in
+/-- Time across a bind: `≤ t₁ + t₂` when the first part takes `≤ t₁` and the continuation, at
+every value the first part returns, takes `≤ t₂`. -/
+theorem Comp.time_bind_le {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} {t₁ t₂ : ℕ∞}
+    (hc : ∀ ω, c.time ω ≤ t₁) (hf : ∀ ω x, c.out ω = some x → ∀ ω', (f x).time ω' ≤ t₂)
+    (ω : ℕ → Bool) : (c >>=ᶜ f).time ω ≤ t₁ + t₂ := by
+  rw [Comp.time_bind_eq]
+  have h1 := hc (evens ω)
+  rcases hp : c (evens ω) with _ | ⟨x, k⟩
+  · simp only [Comp.time, hp, Option.elim_none, top_le_iff] at h1
+    simp [h1]
+  · simp only [Comp.time, hp, Option.elim_some] at h1
+    exact add_le_add h1 (hf (evens ω) x (by simp [Comp.out, hp]) (odds ω))
+
+open scoped _root_.IntegerFactorization.Comp in
+/-- Space across a bind: `≤ S` when the first part runs in space `≤ S` and, at every value `x`
+it returns, `bits x` plus the continuation's space is `≤ S`. -/
+theorem Comp.space_bind_le {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} {S : ℕ∞}
+    (hc : ∀ ω, c.space ω ≤ S)
+    (hf : ∀ ω x, c.out ω = some x → ∀ ω', Sized.bits x + (f x).space ω' ≤ S)
+    (ω : ℕ → Bool) : (c >>=ᶜ f).space ω ≤ S := by
+  rw [Comp.space_bind_eq]
+  have h1 := hc (evens ω)
+  rcases hp : c (evens ω) with _ | ⟨x, k⟩
+  · simp only [Comp.space, hp, Option.elim_none, top_le_iff] at h1
+    simp [h1]
+  · simp only [Comp.space, hp, Option.elim_some] at h1
+    exact max_le h1 (hf (evens ω) x (by simp [Comp.out, hp]) (odds ω))
 
 open scoped _root_.IntegerFactorization.Comp in
 /-- Probability is computed across a bind by conditioning on the first part's result (the coin

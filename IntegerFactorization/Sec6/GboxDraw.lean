@@ -67,17 +67,6 @@ theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
 
 end Primitives
 
-namespace Comp
-
-theorem outProb_of_out {α : Type} {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v)
-    (Q : α → Prop) [Decidable (Q v)] : c.outProb Q = if Q v then 1 else 0 := by
-  unfold outProb
-  by_cases hq : Q v
-  · simp [h, hq]
-  · simp [h, hq]
-
-end Comp
-
 namespace Params
 
 variable (prim : Primitives) (P : Params)
