@@ -237,6 +237,9 @@ end Comp
 theorem DetCost.finB_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
     k.run.FinB := k.detB.finB
 
+theorem DetPrim.finB_run {α : Type} [Sized α] {P : α → Prop} {t s : ℕ} (p : DetPrim P t s) :
+    p.run.FinB := DetCost.finB_run _
+
 theorem Comp.finB_coin : Comp.coin.FinB :=
   ⟨Set.univ, Set.finite_univ, 0, fun ω => ⟨ω 0, ⟨1, 0⟩, rfl, trivial, le_rfl⟩⟩
 
@@ -250,20 +253,21 @@ syntax "finB_step" : tactic
 
 macro_rules | `(tactic| finB_step) => `(tactic| split)
 macro_rules | `(tactic| finB_step) => `(tactic| intro _)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_iterate)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_bind)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_bindDC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_capLoop)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_seqC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_trialLoopC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_anyC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_allC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_anyPairC)
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_gateC)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_coin)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_charge _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DetCost.finB_run _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_iterate)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_bind)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_bindDC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_capLoop)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_seqC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_trialLoopC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_anyC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_allC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_anyPairC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_gateC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_coin)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_charge _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DetCost.finB_run _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DetPrim.finB_run _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 open Lean Elab Tactic Meta in
 /-- Close a `FinB` goal by a local hypothesis `∀ …, (c …).FinB` whose arguments unification

@@ -35,24 +35,24 @@ theorem finB_drawB (P Q T : ℕ) : (prim.drawB P Q T).FinB := by
       (Comp.finite_bits_option (Comp.finite_bits_bool _))
   · exact Comp.finB_pure _
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_drawU _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_drawB _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_drawU _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_drawB _ _ _ _)
 
 theorem finB_modC (p : ℤ) (N : ℕ) : (prim.modC p N).FinB := by unfold modC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_modC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_modC _ _ _)
 
 theorem finB_powC (a : ℤ) (k : ℕ) : (prim.powC a k).FinB := by unfold powC powPass; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_powC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_powC _ _ _)
 
 theorem finB_divC (a b : ℤ) : (prim.divC a b).FinB := by unfold divC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_divC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_divC _ _ _)
 
 theorem finB_subC (a b : ℤ) : (prim.subC a b).FinB := DetCost.finB_run _
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_subC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_subC _ _ _)
 
 theorem finB_dvdC (p n : ℤ) : (prim.dvdC p n).FinB := by unfold dvdC; finB_tac
 theorem finB_gcdC (a b : ℤ) : (prim.gcdC a b).FinB := by unfold gcdC; finB_tac
@@ -60,10 +60,10 @@ theorem finB_resC (a b : ℤ) (p : ℕ) : (prim.resC a b p).FinB := by unfold re
 theorem finB_polyLogC {α : Type} (N : ℕ) (v : α) : (prim.polyLogC N v).FinB :=
   Comp.finB_charge _ _ _
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_dvdC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_gcdC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_resC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_polyLogC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_dvdC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_gcdC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_resC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_polyLogC _ _ _)
 
 theorem finB_prodC {γ : Type} {term : γ → Comp ℤ} (h : ∀ x, (term x).FinB) (l : List γ)
     (acc : ℤ) : (prim.prodC term l acc).FinB := by
@@ -80,9 +80,11 @@ theorem finB_hornerC (cf : ℕ → ℤ) (a b : ℤ) (k : ℕ) (acc bp : ℤ) :
     (prim.hornerC cf a b k acc bp).FinB := by
   unfold hornerC hornerPass; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_vcapC _ _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_stripC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_hornerC _ _ _ _ _ _ _)
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact Primitives.finB_vcapC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_stripC _ _ _ _)
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact Primitives.finB_hornerC _ _ _ _ _ _ _)
 
 /-! ### The vector loop `mapC` (its other branch is never reached) -/
 
@@ -110,7 +112,7 @@ theorem _root_.IntegerFactorization.Comp.finB_mapC {α : Type} [Sized α] (n : �
   rw [dite_eq_left_of_eq_true (eq_true hl)]
   exact Comp.finB_pure _
 
-macro_rules | `(tactic| finB_step) => `(tactic| apply Comp.finB_mapC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply Comp.finB_mapC)
 
 /-! ### The lattice-point sampler (Lemma 4.2(2), PDF pp. 29–30) -/
 
@@ -124,11 +126,11 @@ theorem finB_drawVec (T n : ℕ) (K : Fin n → ℕ) : (prim.drawVec T n K).FinB
 theorem finB_dotC (n : ℕ) (a b : Fin n → ℤ) : (prim.dotC n a b).FinB := by
   unfold dotC dotPass; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_dotC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_dotC _ _ _ _)
 
 theorem finB_rdC (p : ℤ) (N : ℕ) : (prim.rdC p N).FinB := by unfold rdC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_rdC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_rdC _ _ _)
 
 theorem finB_detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (u : Fin n → ℕ) : (prim.detC N b A c0 h u).FinB := by unfold detC; finB_tac
@@ -151,15 +153,16 @@ theorem finB_pow2C (k : ℕ) : (prim.pow2C k).FinB := by unfold pow2C pow2Pass; 
 theorem finB_csqrtC (X : ℤ) (f : ℕ) (lo hi : ℤ) : (prim.csqrtC X f lo hi).FinB := by
   unfold csqrtC csqrtPass; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_entC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_lllC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_aadjC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_pow2C _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_csqrtC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_entC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lllC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_aadjC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_pow2C _ _)
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact Primitives.finB_csqrtC _ _ _ _ _)
 
 theorem finB_etaC (d G : ℕ) : (prim.etaC d G).FinB := by unfold etaC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Primitives.finB_etaC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_etaC _ _ _)
 
 end Primitives
 

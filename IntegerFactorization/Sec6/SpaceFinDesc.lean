@@ -13,7 +13,7 @@ namespace IntegerFactorization
 
 open scoped _root_.IntegerFactorization.Comp
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 namespace DescCtx
 
@@ -32,7 +32,7 @@ theorem finB_nonSkewC (q rq : ℕ) : (X.nonSkewC prim q rq).FinB := Comp.finB_ch
 
 theorem finB_fsqrtC (Y : ℤ) : (prim.fsqrtC Y).FinB := by unfold fsqrtC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_fsqrtC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_fsqrtC _ _)
 
 theorem finB_sqrtHalfC : (X.sqrtHalfC prim).FinB := by unfold sqrtHalfC; finB_tac
 
@@ -47,13 +47,13 @@ theorem finB_boxDrawC (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).FinB := 
 
 theorem finB_bucketC (q k j : ℕ) : (X.bucketC q k j).FinB := by unfold bucketC bucketPass; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_fC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_nonSkewC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_boxSetupC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_boxDrawC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_bucketC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_sqrtHalfC _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_fC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_nonSkewC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_boxSetupC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_boxDrawC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_bucketC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_sqrtHalfC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_rootTrialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).FinB := by
@@ -63,8 +63,8 @@ theorem finB_rootTrialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q₀ : ℕ) (E :
 
 theorem finB_crossC (e₁ e₂ : HEntry) : (crossC prim e₁ e₂).FinB := by unfold crossC; finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_crossC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_crossC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × ℕ)) :
     (X.facChecksC prim H e fd).FinB := by
@@ -86,8 +86,9 @@ theorem finB_facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × ℕ)) 
   · exact Comp.finB_bind (prim.finB_polyLogC _ _) fun _ => prim.finB_powC _ _
   · exact Comp.finB_pure _
 
-macro_rules | `(tactic| finB_step) => `(tactic| exact DescCtx.finB_facChecksC _ _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact DescCtx.finB_facChecksC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_ancCheckC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) : (X.ancCheckC prim fac s q E H w e).FinB := by

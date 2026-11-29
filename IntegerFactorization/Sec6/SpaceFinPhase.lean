@@ -1,0 +1,289 @@
+import IntegerFactorization.Sec6.SpaceFinDesc
+
+/-!
+# Bounded space with finitely many outputs: one outer phase of `SingleSplit` (Definition 6.1)
+
+Every step of an outer phase (Definition 6.1, PDF pp. 45–46) is a §2.1 primitive, a step charged
+its stated cost, a capped draw ("capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉`
+attempts", the caps of Lemma 4.3, Definition 4.5 and Lemma 5.1(3), PDF p. 45), or a loop with a
+bounded number of passes, so when the recursive `Factor` calls have bounded space and finitely
+many outputs, so does the phase (`PhaseC.finB_phaseC`).
+-/
+
+namespace IntegerFactorization
+
+open scoped _root_.IntegerFactorization.Comp
+
+/-! ### The sampler of `I_ch(ι)` (Lemma 5.1(3), PDF pp. 41–42) -/
+
+namespace Primitives
+
+variable (prim : Primitives) (p : ℕ) [Fact p.Prime]
+
+/-- `finB_tac` with the `𝔽_ℓ[X]` routines unfolded. -/
+macro "finB_fl_tac" : tactic => `(tactic| repeat' (first
+  | finB_step
+  | simp only [DetPrim.run, Primitives.modPC, Primitives.addModC, Primitives.mulModC,
+      Primitives.negModC, Primitives.flMapC, Primitives.flZipC, Primitives.flNormC,
+      Primitives.flAddRawC, Primitives.flNegRawC, Primitives.flSmulRawC, Primitives.flSubRawC,
+      Primitives.flMulRawPass, Primitives.flMulRawC, Primitives.flRedC, Primitives.flAddC,
+      Primitives.flSubC, Primitives.flMulC, Primitives.flInvC, Primitives.flDivPass,
+      Primitives.flDivAuxC, Primitives.flDivModC, Primitives.flRemC, Primitives.flGcdPass,
+      Primitives.flGcdAuxC, Primitives.flGcdC, Primitives.flPowPass, Primitives.flPowAuxC,
+      Primitives.flPowModC, Primitives.flEqC, Primitives.flDerivC, Primitives.flScaleC,
+      Primitives.flScalePass, Primitives.flProdLinPass, Primitives.flProdLinC,
+      Comp.pushPass]))
+
+theorem finB_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).FinB := by
+  unfold czRootsC czPass czFinishC czSplitC
+  finB_fl_tac
+
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact Primitives.finB_czRootsC _ _ _ _ _ _)
+
+theorem finB_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
+    (prim.chPrime P Tcz ft ℓ k).FinB := by
+  unfold chPrime
+  finB_fl_tac
+
+theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).FinB := by
+  unfold chProp
+  refine Comp.finB_bind (prim.finB_drawU _ _) fun ov => Comp.finB_bind (prim.finB_drawU _ _)
+    fun ok => ?_
+  rcases ov with _ | v <;> rcases ok with _ | k
+  · exact Comp.finB_pure _
+  · exact Comp.finB_pure _
+  · exact Comp.finB_pure _
+  · show (prim.chBody P Tcz ft v k).FinB
+    unfold chBody
+    split_ifs
+    · refine Comp.finB_bind (DetCost.finB_run _) fun lz => ?_
+      split
+      · refine Comp.finB_bind (DetCost.finB_run _) fun b => ?_
+        split
+        · split
+          · next hpr => exact @Primitives.finB_chPrime prim P Tcz ft _ ⟨hpr⟩ k
+          · exact Comp.finB_pure _
+        · exact Comp.finB_pure _
+      · exact Comp.finB_pure _
+    · exact Comp.finB_pure _
+
+theorem finB_chDraw (P : Params) (f : Polynomial ℤ) : (prim.chDraw P f).FinB :=
+  Comp.finB_capLoop (prim.finB_chProp P _ _) _
+
+end Primitives
+
+namespace PhaseC
+
+open Phase Polynomial
+
+variable (prim : Primitives) (P : Params)
+
+open Primitives
+
+/-! ### Steps 1–2 (PDF p. 45) -/
+
+theorem finB_drawH0 : (drawH0 prim P).FinB := by
+  unfold drawH0
+  split
+  · next h =>
+    exact Comp.finB_of_samplerSpec (prim.irredF3 P.d (Th0 P) h (odd_d P)).2.1
+      (Comp.finite_bits_option (Comp.finite_bits_polyF3 _))
+  · exact Comp.finB_pure _
+
+theorem finB_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : (fdC prim C c x).FinB := by
+  unfold fdC fdPass; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_fdC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PolyCtx.finB_mNC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PolyCtx.finB_lapSampler _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Params.finB_gboxDraw _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_drawH0 _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).FinB := by
+  unfold gateSideC gateValC; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_gateSideC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_step1C : (step1C prim P).FinB := by unfold step1C; finB_tac
+
+theorem finB_charsC (f : Polynomial ℤ) : (charsC prim P f).FinB :=
+  Comp.finB_iidDraw (prim.finB_chDraw P f) _
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_charsC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_step2C (s : S1 P) : (step2C prim P s).FinB := by
+  unfold step2C enumC capsC; finB_tac
+
+/-- **Steps 1–2 of the outer phase** have bounded space and finitely many outputs. -/
+theorem finB_setupC : (setupC prim P).FinB :=
+  Comp.finB_bindDC (finB_step1C prim P) (finB_step2C prim P)
+
+/-! ### Step 3 (PDF pp. 45–46) -/
+
+theorem finB_sumC (l : List ℤ) : (sumC prim l).FinB := by unfold sumC sumPass; finB_tac
+
+theorem finB_listC {γ β : Type} [Sized β] {f : γ → Comp β} (h : ∀ x, (f x).FinB) (l : List γ) :
+    (listC f l).FinB :=
+  Comp.finB_iterate (fun x _ => Comp.finB_bind (h x) fun _ => Comp.finB_pure _) l []
+
+theorem finB_vpC (p : ℕ) (n : ℤ) : (vpC prim p n).FinB := by unfold vpC; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sumC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible apply PhaseC.finB_listC)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_vpC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_legC (t : ℤ) (ℓ : ℕ) : (legC prim t ℓ).FinB := by unfold legC; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_legC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+variable {P} (σ : Setup P)
+
+theorem finB_parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (r : PRel) :
+    (parityC prim σ ps fb₁ fb₂ r).FinB := by
+  unfold parityC sum2C uEntryC fbEntryC chEntryC lvalC chiC
+  finB_tac
+
+theorem finB_drawZC : (drawZC prim (P := P)).FinB := by unfold drawZC; finB_tac
+
+theorem finB_sqModC (z : ℕ) : (sqModC prim (P := P) z).FinB := by unfold sqModC; finB_tac
+
+theorem finB_relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (relCheckC prim σ v fa fb).FinB := by
+  unfold relCheckC
+  refine Comp.finB_bind (prim.finB_prodC (fun _ => Comp.finB_pure _) _ _) fun _ =>
+    Comp.finB_bind (prim.finB_prodC (fun _ => Comp.finB_pure _) _ _) fun _ => ?_
+  finB_tac
+
+variable {fac : ℕ → Comp (List (ℕ × ℕ))}
+
+theorem finB_treesC (hfac : ∀ m, (fac m).FinB) (qs : List ℕ) : (treesC prim σ fac qs).FinB :=
+  Comp.finB_seqC (fun _ => Comp.finB_bindDC (σ.X.finB_descentTreeC prim hfac _) fun _ =>
+    Comp.finB_pure _) qs
+
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact PhaseC.finB_parityC _ _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_drawZC _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqModC _ _)
+macro_rules | `(tactic| finB_step) =>
+  `(tactic| with_reducible exact PhaseC.finB_relCheckC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lgOutC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_trialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
+    (trialC prim σ fac s ps fb₁ fb₂).FinB := by
+  have hfin := hfac
+  have hfin2 := finB_treesC prim σ hfac
+  unfold trialC
+  finB_tac
+
+/-- **Step 3 of the outer phase** has bounded space and finitely many outputs. -/
+theorem finB_step3C (hfac : ∀ m, (fac m).FinB) (D : SetupData P) : (step3C prim fac D).FinB := by
+  unfold step3C
+  refine Comp.finB_bind (D.1.X.finB_sqrtHalfC prim) fun s => ?_
+  refine Comp.finB_bind (Comp.finB_iterate (fun m st => ?_) _ _) fun st => ?_
+  · rcases st with _ | g | ⟨zs, acc⟩
+    · exact Comp.finB_pure _
+    · exact Comp.finB_pure _
+    · by_cases h : D.2.1.1 ≤ acc.length
+      · simp only [collectPass, h, ↓reduceIte]; exact Comp.finB_pure _
+      · simp only [collectPass, h, ↓reduceIte]
+        refine Comp.finB_bind (finB_trialC prim D.1 hfac _ _ _ _) fun t => ?_
+        rcases t with _ | g | z | ⟨z, a⟩ <;> exact Comp.finB_pure _
+  · rcases st with _ | g | ⟨zs, acc⟩
+    · exact Comp.finB_pure _
+    · exact Comp.finB_pure _
+    · dsimp only
+      split
+      · exact Comp.finB_pure _
+      · exact Comp.finB_pure _
+
+/-! ### Steps 4–5 (PDF p. 46) -/
+
+theorem finB_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.FinB) : (withTime t c).FinB := by
+  unfold withTime
+  exact Comp.finB_seqWith _ (fun _ => 0) (fun _ p q => by
+    show p.space ≤ _
+    simp only [Nat.cast_zero, zero_add]; exact le_self_add) hc fun _ => Comp.finB_pure _
+
+theorem finB_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC σ ι ab).FinB := by
+  unfold sqrtSideC lemma52Comp
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_charge _ _ _
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqrtSideC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).FinB := by
+  unfold mulModC; finB_tac
+
+theorem finB_invModC (N : ℕ) (a : ℤ) : (invModC prim N a).FinB := by unfold invModC; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_mulModC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_invModC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_zpowC (N : ℕ) (x e : ℤ) : (zpowC prim N x e).FinB := by
+  unfold zpowC modpowC; finB_tac
+
+theorem finB_halfSumC (l : List ℤ) : (halfSumC prim l).FinB := by unfold halfSumC; finB_tac
+
+theorem finB_prodModC (N : ℕ) (l : List ℤ) : (prodModC prim N l).FinB := by
+  unfold prodModC prodModPass; finB_tac
+
+theorem finB_hornModC (N : ℕ) (β : Polynomial ℤ) (t : ℤ) : (hornModC prim N β t).FinB := by
+  unfold hornModC hornModPass; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_zpowC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_halfSumC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_prodModC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_hornModC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_yC (rs : List PRel) (β₁ β₂ : Polynomial ℤ) : (yC prim σ rs β₁ β₂).FinB := by
+  have hfin : ∀ ι x, (fdC prim σ.C (σ.X.vec ι) x).FinB := fun ι x => finB_fdC prim _ _ x
+  unfold yC sideYC primeYC gamInvC
+  finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_yC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
+theorem finB_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : Polynomial ℤ) :
+    (yzComp prim σ zs ms L xs lam β₁ β₂).FinB := by
+  unfold yzComp; finB_tac
+
+/-- **Steps 4–5 of the outer phase** have bounded space and finitely many outputs. -/
+theorem finB_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+    (step45C prim D zs acc).FinB := by
+  unfold step45C gaussC
+  refine Comp.finB_bind (Comp.finB_charge _ _ _) fun ok => ?_
+  rcases ok with _ | xs
+  · exact Comp.finB_pure _
+  refine Comp.finB_bind (Comp.finB_iterate (fun lam st => ?_) _ _) fun found => ?_
+  · rcases st with _ | f
+    · simp only [lamPass]
+      finB_tac
+    · exact Comp.finB_pure _
+  rcases found with _ | ⟨lam, β₁, β₂⟩
+  · exact Comp.finB_pure _
+  · exact finB_withTime _ (finB_yzComp prim D.1 _ _ _ _ _ _ _)
+
+/-! ### The outer phase -/
+
+variable (P) in
+/-- **One outer phase of `SingleSplit` has bounded space and finitely many outputs** (Definition
+6.1, PDF pp. 45–46: every draw capped), when the recursive `Factor` calls have. -/
+theorem finB_phaseC (hfac : ∀ m, (fac m).FinB) : (phaseC prim P fac).FinB :=
+  Comp.finB_bind (Comp.finB_bindDC (finB_setupC prim P) fun D =>
+    Comp.finB_bindDC (finB_step3C prim hfac D) fun _ => finB_step45C prim D _ _) fun _ =>
+      Comp.finB_pure _
+
+end PhaseC
+
+end IntegerFactorization
