@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec5.Lemma52Root
+import IntegerFactorization.Sec5.Lemma52Alg
 
 /-!
 # Lemma 5.2 (3-adic Newton–Hensel square root), a deterministic algorithm with its cost
