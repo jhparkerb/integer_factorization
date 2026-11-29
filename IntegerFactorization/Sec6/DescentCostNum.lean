@@ -207,24 +207,26 @@ theorem Params.num_tuned {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) 
     exact ⟨hlg, Nat.zero_le _⟩
 
 /-- **The parameter facts hold for large `N`.** -/
-theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ ≤ X.C.N → X.DescHyp →
-    X.Num := by
+theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ ≤ X.C.N →
+    X.Num ∧ (X.DescHyp → X.Tenth) := by
   obtain ⟨N₀, h⟩ := (lemma_2_8_3_ladder.and Params.evLargeN)
-  refine ⟨N₀, fun X hP hN hD => ?_⟩
+  refine ⟨N₀, fun X hP hN => ?_⟩
   obtain ⟨hlad, hL⟩ := h X.C.P hP hN
   obtain ⟨hJ4, hJle, -, -, -, hlad5⟩ := hlad
-  obtain ⟨hC, hc₁, hc₂⟩ := hD
   have hQ := Params.num_sizes hP hL
   have hJd := Params.num_J_d hP hL
-  have hmem : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
-      (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
-    intro q h1 h2 w hw ι
-    cases ι
-    · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₁
-    · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₂
+  refine ⟨?_, fun hD => ?_⟩
+  swap
+  · obtain ⟨hC, hc₁, hc₂⟩ := hD
+    refine ⟨fun q h1 h2 w hw ι => ?_, fun q h1 h2 w hw => ?_⟩
+    · cases ι
+      · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₁
+      · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₂
+    · obtain ⟨⟨-, -, -, -, hg1, -⟩, -⟩ := hC
+      exact Params.nrat_le_tenth hP hL hg1 h1 h2 hw
   refine ⟨hJ4, hJd.1, hJd.2, hQ.1, hQ.2.1, hQ.2.2.1, fun q h1 h2 => Params.num_E hP hL h1 h2,
     hQ.2.2.2.1, ?_, by have : (1 : ℝ) ≤ X.C.P.M := (Params.M_log hP hL).2.2; exact_mod_cast this,
-    hmem, ?_, Params.Q0sq_le_tenth hP hL,
+    Params.Q0sq_le_tenth hP hL,
     fun Y k hY => Params.num_tuned hP hL Y k hY hQ.1,
     hlad5, fun j q hj hq => Params.bucket_eq hP hL hj hq,
     fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,
@@ -237,11 +239,9 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     have : (1 : ℝ) ≤ X.C.P.M := hM1
     have : 1 ≤ X.C.P.M := by exact_mod_cast this
     have := hQ.2.2.2.2
-    show X.C.P.M + 6 * X.C.P.W + 1 ≤ X.C.P.N
+    have hM3 : X.C.P.M = 3 * X.C.P.Mpre := rfl
+    show X.C.P.M + 6 * X.C.P.W + 4 ≤ X.C.P.N
     omega
-  · intro q h1 h2 w hw
-    obtain ⟨⟨-, -, -, -, hg1, -⟩, -⟩ := hC
-    exact Params.nrat_le_tenth hP hL hg1 h1 h2 hw
   · have hΛ := Params.Lambda23_le_log hP hL
     obtain ⟨h8, e2, -, -⟩ := Params.m_facts hP hL
     have hU := hL.U

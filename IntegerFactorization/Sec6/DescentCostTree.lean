@@ -313,15 +313,15 @@ theorem rpow_tenth_le_self {N : ℕ} (hN : 1 ≤ N) : (N : ℝ) ^ ((1 : ℝ) / 1
         Real.rpow_le_rpow_of_exponent_le h1 (by norm_num)
     _ = N := Real.rpow_one _
 
-theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHyp) (ι : Side) : (X.cds ι).natAbs ≤ X.C.N := by
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHypAll) (ι : Side) :
+    (X.cds ι).natAbs ≤ X.C.N := by
+  obtain ⟨-, hC, hc⟩ := hD
   have h1 := X.cf_natAbs_le hC hc hX.M_pos ι X.C.d
   unfold cf at h1
   rw [dite_eq_left (Nat.lt_succ_self _)] at h1
   unfold cds PolyCtx.cd
   have h2 := hX.coef_le
-  exact (show (X.C.coeff (X.vec ι) (Fin.last _)).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 1 from
+  exact (show (X.C.coeff (X.vec ι) (Fin.last _)).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 4 from
     h1).trans (by omega)
 
 /-! ### The children of an accepted node -/
@@ -357,7 +357,7 @@ theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C
   refine ⟨hσ, ⟨by omega, by omega, by omega, by omega⟩, hg, ⟨_, by omega, by omega, hfS⟩,
     ⟨_, by omega, by omega, hfO⟩⟩
 
-theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
     (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccC}
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
@@ -464,11 +464,11 @@ variable (X) in
 /-- The space of one frame (in units). -/
 noncomputable def nodeFr : ℕ := 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
 
-theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp) {ι : Side} {q : ℕ}
+theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll) {ι : Side}
+    {q : ℕ}
     (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {a : NodeAccC}
     (h : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q a) : Sized.bits a ≤ 3 * V := by
-  obtain ⟨hC, hc1, hc2⟩ := hD
-  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨-, hC, hc⟩ := hD
   obtain ⟨⟨t1, t2, t3, t4⟩, -, hf, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := h
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hsp := hS.unit.space
@@ -480,7 +480,7 @@ theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp) {ι :
     (Nat.size_le.2 Nat.lt_two_pow_self)
   have hfb : (X.fs ι a.1.1).natAbs ≤ X.C.N ^ (X.C.d + 2) := by
     refine (X.fs_natAbs_le hC hc hX.M_pos ι (Q := X.C.P.Q0) (by omega) (by omega)).trans ?_
-    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ X.C.d
+    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * X.C.P.Q0 ^ X.C.d
         ≤ X.C.N * X.C.N * X.C.N ^ X.C.d :=
           Nat.mul_le_mul (Nat.mul_le_mul (by omega) hX.coef_le) (Nat.pow_le_pow_left hQN _)
       _ = X.C.N ^ (X.C.d + 2) := by ring
@@ -517,22 +517,39 @@ theorem hok_newH (hX : X.Num) {H : List HEntry} (hH : X.HOK H) {q : ℕ} (hq : X
     simp only [Int.zero_ediv] at this
     rw [hf] at this
     omega
-  have hfN : acc.1.2.1 ≤ X.C.N := by
-    have h1 := hX.f_le q hq hqQ acc.1.1 hwB ι
-    rw [← hf] at h1
-    have h2 := rpow_tenth_le_self hN1
-    have : (acc.1.2.1 : ℝ) ≤ X.C.N := h1.trans h2
-    exact_mod_cast this
+  -- `f_ι(a) = q C_ι + (f_ι(a) mod q) < q (C_ι + 1) ≤ N²`
+  have hfN : acc.1.2.1 ≤ (X.C.N : ℤ) ^ 2 := by
+    have e1 : (q : ℤ) * (acc.1.2.1 / q) + acc.1.2.1 % q = acc.1.2.1 := by rw [Int.emod_def]; ring
+    have e2 := Int.emod_lt_of_pos acc.1.2.1 (show (0 : ℤ) < q by omega)
+    have e3 : acc.1.2.1 / q = acc.1.2.2.2 := by rw [hf, hC]
+    rw [e3] at e1
+    have hsN : (X.C.P.sqrtHalf : ℤ) + 1 ≤ X.C.N := by
+      have := sqrtHalf_sq_le X.C.P
+      have h4 := hX.Q0_le
+      have : X.C.P.sqrtHalf + 1 ≤ X.C.P.N := by nlinarith
+      exact_mod_cast this
+    have hqN : (q : ℤ) ≤ X.C.N := by have := hX.Q0_le; omega
+    have e4 : (q : ℤ) * acc.1.2.2.2 ≤ (X.C.N : ℤ) * (X.C.N - 1) :=
+      mul_le_mul hqN (by omega) (by omega) (by omega)
+    nlinarith
   intro e he
   rcases List.mem_append.1 he with he | he
   · exact hH e he
   · simp only [List.mem_singleton] at he
     subst he
     show (0 ≤ acc.1.1.1 ∧ acc.1.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ acc.1.1.2 ∧ acc.1.1.2 ≤ X.C.P.Q0) ∧
-      (if ι = .one then acc.1.2.1 else acc.1.2.2.1).natAbs ≤ X.C.N ∧
-      (if ι = .one then acc.1.2.2.1 else acc.1.2.1).natAbs ≤ X.C.N
+      (if ι = .one then acc.1.2.1 else acc.1.2.2.1).natAbs ≤ X.C.N ^ 2 ∧
+      (if ι = .one then acc.1.2.2.1 else acc.1.2.1).natAbs ≤ X.C.N ^ 2
     have hs0' : acc.1.2.2.1 ≤ X.C.N := le_trans o2 hs0
-    refine ⟨⟨by omega, by omega, by omega, by omega⟩, ?_, ?_⟩ <;> split_ifs <;> omega
+    have hNN : (X.C.N : ℤ) ≤ (X.C.N : ℤ) ^ 2 := by nlinarith
+    have h2 : ((X.C.N ^ 2 : ℕ) : ℤ) = (X.C.N : ℤ) ^ 2 := by push_cast; ring
+    have hfN' : acc.1.2.1.natAbs ≤ X.C.N ^ 2 := by
+      have := Int.natAbs_of_nonneg hfpos.le
+      omega
+    have hCN' : acc.1.2.2.1.natAbs ≤ X.C.N ^ 2 := by
+      have := Int.natAbs_of_nonneg (show (0 : ℤ) ≤ acc.1.2.2.1 by omega)
+      omega
+    refine ⟨⟨by omega, by omega, by omega, by omega⟩, ?_, ?_⟩ <;> split_ifs <;> assumption
 
 variable (X prim) in
 /-- The trials of `AlgNode` and, on acceptance, its children (Definition 4.5(2)). -/
@@ -552,7 +569,8 @@ noncomputable def nodeRestC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (
   boxSetupC prim v ET.1 >>=ᶜ fun bd => X.nodeTrialsC prim fac s fuel ι j q ET.1 bd H σ ET.2
 
 /-- The trials of a node and its children. -/
-theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
@@ -576,7 +594,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hsp := h.space
   have hV1 := hS.one_le_V
   have hD' := hD
-  obtain ⟨hC, hc1, hc2⟩ := hD'
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD'
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -638,7 +656,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     · have := hS.bits_nodeAcc hX hD hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
   have hTL := cst_trialLoopC (V := V) (S₂ := S₂) (T := T) (X.C.P.Ttry q 2) _ trialInv_skip hst
-    (X.cst_nodeTrialC hS hX hD hfac ι (X.C.P.bucket q) hq hqQ hK1 hK2 H hH)
+    (X.cst_nodeTrialC hS hX hD hT hfac ι (X.C.P.bucket q) hq hqQ hK1 hK2 H hH)
   have hbo : ∀ o, (∃ s, TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q) s ∧
       o = s.toDOut) → Sized.bits o ≤ 4 * V := by
     rintro o ⟨s, hs, rfl⟩
@@ -705,7 +723,8 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       simp only [List.mem_singleton] at hx; subst hx; exact nodeOK_of_acc hX hq hqQ hacc'' hσ⟩
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
-theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
@@ -729,7 +748,7 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hsp := h.space
   have hV1 := hS.one_le_V
   have hD' := hD
-  obtain ⟨hC, hc1, hc2⟩ := hD'
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD'
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -802,13 +821,14 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
       omega) ?_ (by omega) (by omega) (by omega)
   have hK1 : 2 * (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1).toNat + 1 ≤ X.C.N := by omega
   have hK2 : 2 * (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2).toNat + 1 ≤ X.C.N := by omega
-  have hr := X.cst_nodeTrialsC hS hX hD hfac Tm hTm fuel ih ι H hq hqQ ⟨j₀, hj₀, hjb⟩ hrq hH
+  have hr := X.cst_nodeTrialsC hS hX hD hT hfac Tm hTm fuel ih ι H hq hqQ ⟨j₀, hj₀, hjb⟩ hrq hH
     (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) hK1 hK2 hlen hσ
   simp only [← hLdef, ← hρ, ← hU, ← hK, ← hFr, ← hNB] at hr
   exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
-theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
@@ -828,7 +848,7 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hsp := h.space
   have hV1 := hS.one_le_V
   have hD' := hD
-  obtain ⟨hC, hc1, hc2⟩ := hD'
+  obtain ⟨⟨hg₀, hg₁⟩, hC, hc⟩ := hD'
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -905,11 +925,12 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     (by omega) (by omega) (by omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure' res_fail
   -- `q ∤ y*_{t,ι′}`
-  have hhy : ∀ ι' (e : HEntry), e ∈ H → (hyS ι' e).natAbs ≤ X.C.N := fun ι' e he => by
+  have hhy : ∀ ι' (e : HEntry), e ∈ H → (hyS ι' e).natAbs ≤ X.C.N ^ 2 := fun ι' e he => by
     obtain ⟨-, h1, h2⟩ := hH e he
     cases ι' <;> simpa [hyS, hy]
   have hany := cst_anyC (V := V) (S₂ := S₂) (T := T) hV1 H fun e he =>
-    (prim.cst_dvdC h (l (q : ℤ) (by simp; omega)) (l _ (hhy ι.other e he))).weaken
+    (prim.cst_dvdC h (l (q : ℤ) (by simp; omega))
+      (hS.int_lt_of_le_pow (hhy ι.other e he) (by omega))).weaken
       fun _ _ => trivial
   refine hany.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun b₁ _ => ?_)
     (by omega) (by omega) (by omega) (by omega)
@@ -933,7 +954,7 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   refine hpair.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun b₂ _ => ?_)
     (by omega) (by omega) (by omega) (by omega)
   refine cst_ite (fun _ => cst_pure' res_fail) fun _ => ?_
-  have hr := X.cst_nodeRestC hS hX hD hfac Tm hTm fuel ih ι H hq hqQ ⟨j₀, hj₀, hjb⟩ hrq hH _
+  have hr := X.cst_nodeRestC hS hX hD hT hfac Tm hTm fuel ih ι H hq hqQ ⟨j₀, hj₀, hjb⟩ hrq hH _
     ⟨v11, v12, v21, v22⟩ hlen hσ
   simp only [← hLdef, ← hρ, ← hU, ← hK, ← hFr, ← hNB] at hr
   have hNUe : (nodeCnt L ρ - 1) * U + U = nodeCnt L ρ * U := by
@@ -951,7 +972,8 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
-theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :
     ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), X.C.P.B < q →
@@ -964,9 +986,9 @@ theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _ => by
     unfold algNodeC; exact cst_pure' res_fail
   | fuel + 1, ι, q, rq, H, σ, hq, hqQ, hb, hrq, hH, hlen, hσ =>
-    X.cst_algNodeC_succ hS hX hD hfac Tm hTm fuel
+    X.cst_algNodeC_succ hS hX hD hT hfac Tm hTm fuel
       (fun ι' p r H' σ' h1 h2 h3 h4 h5 h6 h7 =>
-        cst_algNodeC hS hX hD hfac Tm hTm fuel ι' p r H' σ' h1 h2 h3 h4 h5 h6 h7)
+        cst_algNodeC hS hX hD hT hfac Tm hTm fuel ι' p r H' σ' h1 h2 h3 h4 h5 h6 h7)
       ι H hq hqQ hb hrq hH hlen hσ
 
 end DescCtx
