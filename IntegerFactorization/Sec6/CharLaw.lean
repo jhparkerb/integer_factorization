@@ -891,14 +891,16 @@ theorem toReal_q_ge (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
   nlinarith
 
 /-- **The timeout bound in reals**: `Pr[timeout] ≤ T_out (2 · 2^{−T_el} + 2^d (7/8)^{T_cz} +
-T_cz 2^{−T_el}) + (1 − |I_ch| / (4 K d))^{T_out}`, `K = x_ch − ⌊x_ch/2⌋`. -/
+T_cz 2^{−T_el}) + (1 − |I_ch| / (4 K d))^{T_out}`, `K = x_ch − ⌊x_ch/2⌋`, and
+`|I_ch| / (4 K d) ≤ 1`. -/
 theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
     (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d)
     (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
     ((prim.chDraw P f).outProb (· = none)).toReal ≤
       Tout P * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d * (7 / 8 : ℝ) ^ Tcz P +
         Tcz P * (1 / 2 : ℝ) ^ P.Tel)) +
-        (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ Tout P := by
+        (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ Tout P ∧
+      (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d) ≤ 1 := by
   have h1 : 1 ≤ P.Tel := by omega
   have hm := prim.meas_chProp P (Tcz P) (repZ f)
   set t := (prim.chProp P (Tcz P) (repZ f)).outProb (· = none)
@@ -948,8 +950,8 @@ theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.
           field_simp; ring
       _ ≤ q.toReal * q'.toReal := mul_le_mul hqK hqd (by positivity) ENNReal.toReal_nonneg
   have hr0 : 0 ≤ r.toReal := ENNReal.toReal_nonneg
-  refine hF.trans (add_le_add (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
-    (pow_le_pow_left₀ hr0 (by linarith) _))
+  exact ⟨hF.trans (add_le_add (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
+    (pow_le_pow_left₀ hr0 (by linarith) _)), by linarith⟩
 
 end Primitives
 
