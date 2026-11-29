@@ -15,10 +15,191 @@ open Real
 
 namespace DescCtx
 
+
+/-- `5 a ≤ N` when `ln a + 10 ≤ ln N`. -/
+theorem Params.five_mul_le_of_log {N : ℕ} (hN : 0 < N) {a : ℝ} (ha : 0 < a)
+    (h : log a + 10 ≤ log (N : ℝ)) : 5 * a ≤ (N : ℝ) := by
+  have h1 : (11 : ℝ) ≤ exp 10 := by linarith [add_one_le_exp (10 : ℝ)]
+  have h2 : exp (log a + 10) ≤ (N : ℝ) := by
+    calc exp (log a + 10) ≤ exp (log (N : ℝ)) := exp_le_exp.2 h
+      _ = N := exp_log (by exact_mod_cast hN)
+  rw [exp_add, exp_log ha] at h2
+  nlinarith
+
+/-- `Λ_{2/3} ≤ ln N / 10⁶`. -/
+theorem Params.Lambda23_le_log {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    Lambda23 (P.N : ℝ) ≤ log (P.N : ℝ) / 10 ^ 6 := by
+  obtain ⟨h8, -, e1, -⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  rw [le_div_iff₀ (by norm_num), e1]
+  nlinarith
+
+theorem Params.num_J_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    P.J + 2 ≤ lg P.N ∧ P.d + 3 ≤ lg P.N := by
+  have hlg := log_le_lg P.N
+  have hlog := hL.logN
+  have hU := hL.U
+  have hUl : Ups (P.N : ℝ) ≤ log (P.N : ℝ) :=
+    Ups_le_log (by linarith [Real.exp_one_lt_d9])
+  have hJ := Params.J_le hP hL
+  have hUll := hL.Uloglog
+  obtain ⟨-, hd2⟩ := Params.d_near hP hL
+  constructor
+  · have : ((P.J + 2 : ℕ) : ℝ) ≤ (lg P.N : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  · have : ((P.d + 3 : ℕ) : ℝ) ≤ (lg P.N : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+
+theorem Params.num_sizes {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    4 * P.Q0 + 1 ≤ P.N ∧ 2 * P.B ≤ P.Q0 ∧ 2 ≤ P.B ∧ 2 * P.G ≤ P.N ∧ 5 * P.M ≤ P.N := by
+  have hN : 0 < P.N := by have := hP.four_le_N; omega
+  have hΛ := Params.Lambda23_le_log hP hL
+  have hlog := hL.logN
+  obtain ⟨hQ1, hQ2, hQ3⟩ := Params.Q0_facts hP hL
+  obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL
+  obtain ⟨hG1, hG2, hG0⟩ := Params.G_log hP hL
+  obtain ⟨hM1, hM2, hM0⟩ := Params.M_log hP hL
+  obtain ⟨-, e2, -, -⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hl := hL.lam
+  have hQ0 : (0 : ℝ) < P.Q0 := by linarith
+  have hG0' : (0 : ℝ) < P.G := hG0
+  have hM0' : (0 : ℝ) < P.M := by linarith
+  have hΛ0 : 0 ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have := Params.five_mul_le_of_log hN hQ0 (by linarith)
+    have : (5 * P.Q0 : ℝ) ≤ P.N := this
+    have h : 5 * P.Q0 ≤ P.N := by exact_mod_cast this
+    omega
+  · have h6 : 10 ^ 6 * Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [e2]; nlinarith
+    have h2B : (0 : ℝ) < 2 * P.B := by linarith
+    have : (2 * P.B : ℝ) ≤ P.Q0 := by
+      rw [← Real.log_le_log_iff h2B hQ0, log_mul (by norm_num) hB0.ne']
+      linarith [log_two_lt_d9]
+    exact_mod_cast this
+  · have := Params.B_ge hP hL
+    have h : 2 ^ 100 ≤ P.B := this
+    omega
+  · have := Params.five_mul_le_of_log hN hG0' (by linarith)
+    have h : 5 * P.G ≤ P.N := by exact_mod_cast this
+    omega
+  · have := Params.five_mul_le_of_log hN hM0' (by linarith)
+    exact_mod_cast this
+
+theorem Params.num_E {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (h1 : P.B < q)
+    (h2 : q ≤ P.Q0) : 8 ≤ P.Efun q ∧ P.Efun q ≤ P.Q0 := by
+  obtain ⟨-, -, hE⟩ := Params.E_log hP hL h1 h2
+  have hlt := Params.Efun_lt hP hL h1 h2
+  have hq : (q : ℝ) ≤ P.Q0 := by exact_mod_cast h2
+  constructor
+  · have : (8 : ℝ) ≤ P.Efun q := by linarith
+    exact_mod_cast this
+  · have : (P.Efun q : ℝ) ≤ P.Q0 := by linarith
+    exact_mod_cast this
+
+theorem Params.num_Tbox {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    P.Tbox ≤ 10 ^ 6 * lg P.N ^ 3 := by
+  have hlg := log_le_lg P.N
+  have hlog := hL.logN
+  have herr := abs_le.1 hP.L1h_err
+  have h25 : (2⁻¹ : ℝ) ^ 25 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have h1 : (P.L1h : ℝ) + 1 ≤ 2 * log (P.N : ℝ) := by linarith
+  have h0 : 0 ≤ (P.L1h : ℝ) + 1 := by linarith
+  have h3 : ((P.L1h : ℝ) + 1) ^ 3 ≤ (2 * log (P.N : ℝ)) ^ 3 := pow_le_pow_left₀ h0 h1 3
+  have h4 : (2 * log (P.N : ℝ)) ^ 3 ≤ 8 * (lg P.N : ℝ) ^ 3 := by
+    have := pow_le_pow_left₀ (by linarith) hlg 3
+    nlinarith
+  have : (10 : ℝ) ^ 4 * ((P.L1h : ℝ) + 1) ^ 3 ≤ ((10 ^ 6 * lg P.N ^ 3 : ℕ) : ℝ) := by
+    push_cast
+    have : (0 : ℝ) ≤ (lg P.N : ℝ) ^ 3 := by positivity
+    nlinarith
+  exact Nat.ceil_le.2 this
+
+theorem Params.num_u {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k : ℕ)
+    (h : 0 < (P.tuned Y k).2) (hY : Y.den ≤ P.N) : (P.tuned Y k).1 ≤ lg P.N := by
+  obtain ⟨⟨hY2, hYN, hk2, hkJ, h4, -, -, -⟩, hfst⟩ := tuned_fst_of_pos h
+  rw [hfst]
+  have hlog := hL.logN
+  have hlg := log_le_lg P.N
+  have hN4 := hP.four_le_N
+  have hYnum : Y.num ≤ (P.N : ℤ) ^ 2 := by
+    have h1 : (Y : ℚ) * Y.den = Y.num := Rat.mul_den_eq_num Y
+    have h2 : (Y.num : ℚ) ≤ (P.N : ℚ) ^ 2 := by
+      rw [← h1, sq]
+      have : (Y.den : ℚ) ≤ P.N := by exact_mod_cast hY
+      have : (0 : ℚ) ≤ Y.den := by positivity
+      have : (0 : ℚ) ≤ Y := by linarith
+      nlinarith
+    exact_mod_cast h2
+  have hYd : Y.den ≤ P.N ^ 2 := hY.trans (Nat.le_self_pow (by norm_num) _)
+  have hYN2 : Y ≤ (P.N : ℚ) ^ 2 := by
+    have : (P.N : ℚ) ≤ (P.N : ℚ) ^ 2 := by
+      have : (1 : ℚ) ≤ P.N := by exact_mod_cast (show 1 ≤ P.N by omega)
+      nlinarith
+    linarith
+  obtain ⟨-, hlnY⟩ := hP.lnh_spec Y hY2 hYN2 hYnum hYd
+  have hlnY' : (P.lnh Y : ℝ) ≤ log (P.N : ℝ) + 1 := by
+    have hη : (2⁻¹ : ℝ) ^ P.Plog ≤ 1 / 100 := Params.eta_le
+    have hlY : log (Y : ℝ) ≤ log (P.N : ℝ) := by
+      apply log_le_log (by have : (2 : ℚ) ≤ Y := hY2; exact_mod_cast (by linarith : (0 : ℚ) < Y))
+      exact_mod_cast hYN
+    have := (abs_le.1 hlnY).2
+    have hc : ((Y : ℚ) : ℝ) = (Y : ℝ) := rfl
+    linarith
+  have hYk := (Params.Y_le_Q0 hP hL k).trans (Params.Q0_le_N)
+  have hlk := hP.lnh_nat' (m := P.Y k) (by omega) hYk
+  have hl4 : log 4 ≤ log (P.Y k : ℝ) := log_le_log (by norm_num) (by exact_mod_cast h4)
+  have hl4' : (1.38 : ℝ) ≤ log 4 := by
+    have : log (4 : ℝ) = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num
+    linarith [Real.log_two_gt_d9]
+  have hden : (3 : ℝ) ≤ 4 * ((P.lnh (P.Y k) : ℝ) - 1 / 2) := by
+    have := (abs_le.1 hlk).1
+    linarith
+  unfold Params.u0raw
+  apply Int.toNat_le.2
+  apply Int.ceil_le.2
+  have : ((P.lnh Y / (4 * (P.lnh (P.Y k) - 1 / 2)) : ℚ) : ℝ) ≤ ((lg P.N : ℤ) : ℝ) := by
+    push_cast
+    rw [div_le_iff₀ (by linarith)]
+    have : (0 : ℝ) ≤ lg P.N := by positivity
+    nlinarith
+  exact_mod_cast this
+
 /-- **The parameter facts hold for large `N`.** -/
 theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ ≤ X.C.N → X.DescHyp →
     X.Num := by
-  sorry
+  obtain ⟨N₀, h⟩ := (lemma_2_8_3_ladder.and Params.evLargeN)
+  refine ⟨N₀, fun X hP hN hD => ?_⟩
+  obtain ⟨hlad, hL⟩ := h X.C.P hP hN
+  obtain ⟨hJ4, hJle, -, -, -, hlad5⟩ := hlad
+  obtain ⟨hC, hc₁, hc₂⟩ := hD
+  have hQ := Params.num_sizes hP hL
+  have hJd := Params.num_J_d hP hL
+  have hmem : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
+      (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
+    intro q h1 h2 w hw ι
+    cases ι
+    · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₁
+    · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₂
+  refine ⟨hJ4, hJd.1, hJd.2, hQ.1, hQ.2.1, hQ.2.2.1, fun q h1 h2 => Params.num_E hP hL h1 h2,
+    hQ.2.2.2.1, ?_, hmem, ?_, Params.Q0sq_le_tenth hP hL,
+    fun Y k h hY => Params.num_u hP hL Y k h hY,
+    hlad5, fun j q hj hq => Params.bucket_eq hP hL hj hq,
+    fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,
+    Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_⟩
+  · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
+    have hM1 := (Params.M_log hP hL).2.2
+    have : (1 : ℝ) ≤ X.C.P.M := hM1
+    have : 1 ≤ X.C.P.M := by exact_mod_cast this
+    have := hQ.2.2.2.2
+    show X.C.P.M + 6 * X.C.P.W + 1 ≤ X.C.P.N
+    omega
+  · intro q h1 h2 w hw
+    obtain ⟨⟨-, -, -, -, hg1, -⟩, -⟩ := hC
+    exact Params.nrat_le_tenth hP hL hg1 h1 h2 hw
+  · intro q h1 h2 κ hκ
+    exact Params.Ttry_le_L13 hP hL h1 h2 hκ
 
 end DescCtx
 
