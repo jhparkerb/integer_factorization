@@ -1050,18 +1050,108 @@ theorem Lambda13_mono {x y : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : 
   rw [← Lam_eq_Lambda13 hx, ← Lam_eq_Lambda13 hy]
   exact Lam_mono hx1 hxy
 
-/-- `B(N₂) ≤ e^{18 Λ(N) + 20}` for every large `N₂ ≤ N` (PDF p. 48: "For every worklist item
-`N₂ ≤ N`, since `Λ_{1/3}(N₂) ≤ Λ_{1/3}(N)` …"). -/
-theorem B_le_exp {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤ N) :
-    ((Params.stage4 N2).B : ℝ) ≤ exp (18 * Lambda13 N + 20) := by
-  have hspec := Params.stage4_spec N2 hN2
-  obtain ⟨-, h2, h0⟩ := Params.B_log hspec hL
+/-- `2B(N) ≤ e^{18Λ_{1/3}(N) + 20}` (Definition 2.7(2): `B = ⌈exp(18 Λ̂_{1/3})⌉` in its rounding
+window, `|Λ̂_{1/3} − Λ_{1/3}| ≤ 1`). -/
+theorem two_B_le_exp {N : ℕ} (hN : Nalg < N) :
+    2 * ((Params.stage4 N).B : ℝ) ≤ exp (18 * Lambda13 N + 20) := by
+  have h1 := Params.stage4_spec N hN
+  obtain ⟨-, hB⟩ := Params.expWin_bounds h1.B_win
+  have hd := abs_le.1 h1.Λ13h_near
+  rw [show (Params.stage4 N).N = N from rfl] at hd
+  have hX : exp (18 * ((Params.stage4 N).Λ13h : ℝ)) ≤ exp 18 * exp (18 * Lambda13 N) := by
+    rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+  have hG : 1 ≤ exp (18 * Lambda13 N) := by
+    have h3 : (3 : ℝ) ≤ N := by
+      have h3N : 3 ≤ Nalg := by
+        unfold Nalg; exact le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num)
+          (show 2 ≤ 10000 by norm_num))
+      have : 3 ≤ N := le_trans h3N hN.le
+      exact_mod_cast this
+    have he : exp 1 ≤ (N : ℝ) := le_trans (Real.exp_one_lt_d9.le.trans (by norm_num)) h3
+    have hl : (1 : ℝ) ≤ log N := (Real.le_log_iff_exp_le (by linarith)).2 he
+    exact one_le_exp (by have := Lambda13_nonneg_of_one_le_log hl; positivity)
+  have e2 : (4 : ℝ) * exp 18 + 2 ≤ exp 20 := by
+    clear * -
+    have : exp (20 : ℝ) = exp 18 * exp 2 := by rw [← exp_add]; norm_num
+    have h7 : (7 : ℝ) ≤ exp 2 := by
+      have h := Real.exp_one_gt_d9
+      have : exp (2 : ℝ) = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+      nlinarith
+    have h18 : (1 : ℝ) ≤ exp 18 := one_le_exp (by norm_num)
+    nlinarith
+  have hexp : exp (18 * Lambda13 N + 20) = exp 20 * exp (18 * Lambda13 N) := by
+    rw [exp_add]; ring
+  rw [hexp]
+  clear * - hB hX hG e2
+  nlinarith
+
+/-- **`B(N₂) ≤ 2B(N)`** for every worklist item `N_alg < N₂ ≤ N` (PDF p. 48, proof of Theorem 1.1,
+Step 4): "For every worklist item `N₂ ≤ N`, since `Λ_{1/3}(N₂) ≤ Λ_{1/3}(N)` and
+`|Λ̂_{1/3} − Λ_{1/3}| ≤ 2^{−20}`, we have `B(N₂) ≤ e^{18·2^{−19}} B(N) + 2 ≤ 2B(N)`." The rounding
+window of `B = ⌈exp(18 Λ̂_{1/3})⌉` (Definition 2.7(2), `P_log ≥ 40`) enters the `+ 2`. -/
+theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤ N) :
+    ((Params.stage4 N2).B : ℝ) ≤ 2 * (Params.stage4 N).B := by
+  have hN : Nalg < N := lt_of_lt_of_le hN2 hle
+  have h2 := Params.stage4_spec N2 hN2
+  have h1 := Params.stage4_spec N hN
   have hΛ : Lambda13 (N2 : ℝ) ≤ Lambda13 N :=
     Lambda13_mono (by exact_mod_cast (show 1 ≤ N2 by omega)) hL.e_le_log (by exact_mod_cast hle)
-  calc ((Params.stage4 N2).B : ℝ) = exp (log (Params.stage4 N2).B) := (exp_log h0).symm
-    _ ≤ _ := exp_le_exp.2 (by
-      have : log ((Params.stage4 N2).B : ℝ) ≤ 18 * Lambda13 (N2 : ℝ) + 20 := h2
-      linarith)
+  -- the windows, with `2^{−P_log} ≤ 2^{−40}`
+  have hε : ∀ P : Params, (2 : ℝ)⁻¹ ^ P.Plog ≤ 2⁻¹ ^ 40 := fun P =>
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) Params.Plog_ge
+  have e40 : (2 : ℝ)⁻¹ ^ 40 ≤ 1 / 1000 := by norm_num
+  obtain ⟨-, hB2⟩ := h2.B_win
+  obtain ⟨hB1, -⟩ := h1.B_win
+  have hd2 := abs_le.1 h2.Λ13h_err
+  have hd1 := abs_le.1 h1.Λ13h_err
+  rw [show (Params.stage4 N2).N = N2 from rfl] at hd2
+  rw [show (Params.stage4 N).N = N from rfl] at hd1
+  have hlam : (10 : ℝ) ^ 4 ≤ Lambda13 (N2 : ℝ) := hL.lam
+  set Λ₁ : ℝ := ((Params.stage4 N).Λ13h : ℝ)
+  set Λ₂ : ℝ := ((Params.stage4 N2).Λ13h : ℝ)
+  have e2 : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 1000000 := by norm_num
+  have hΛ₂ : Λ₂ ≤ Λ₁ + 2 * 2⁻¹ ^ 20 := by
+    simp only [Λ₁, Λ₂]; push_cast at hd1 hd2 ⊢; linarith
+  -- `e^{18 Λ̂(N₂)} ≤ e^{18·2^{−19}} e^{18 Λ̂(N)}`, `e^{18·2^{−19}} ≤ 1 + 36·2^{−19}`
+  set X : ℝ := exp (18 * Λ₁)
+  have hX : exp (18 * Λ₂) ≤ exp (18 * (2 * 2⁻¹ ^ 20)) * X := by
+    rw [← exp_add]; exact exp_le_exp.2 (by linarith)
+  have hsmall : |18 * (2 * (2 : ℝ)⁻¹ ^ 20)| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]; linarith
+  have hexp : exp (18 * (2 * (2 : ℝ)⁻¹ ^ 20)) ≤ 1 + 2 * (18 * (2 * 2⁻¹ ^ 20)) := by
+    have := Real.exp_bound hsmall (n := 1) (by norm_num)
+    simp only [Finset.sum_range_one, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
+      pow_one, Nat.succ_eq_add_one, Nat.factorial_one, mul_one] at this
+    have := (abs_le.1 this).2
+    rw [abs_of_nonneg (by positivity)] at this
+    norm_num at this ⊢; linarith
+  have hX4 : 4 ≤ X := by
+    have : (2 : ℝ) ≤ 18 * Λ₁ := by
+      simp only [Λ₁]; push_cast at hd1; linarith
+    calc (4 : ℝ) ≤ 1 + 2 + 2 ^ 2 / 2 := by norm_num
+      _ ≤ exp 2 := by
+          have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 2 by norm_num)
+          linarith
+      _ ≤ X := exp_le_exp.2 this
+  have hε2 := hε (Params.stage4 N2)
+  have hε1 := hε (Params.stage4 N)
+  have hX0 : 0 ≤ X := (exp_pos _).le
+  have hE0 : 0 ≤ exp (18 * Λ₂) := (exp_pos _).le
+  have hb2 : ((Params.stage4 N2).B : ℝ) ≤ (1 + 1 / 1000) * exp (18 * Λ₂) + 1 := by
+    refine hB2.trans ?_
+    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) + 2⁻¹ ^ (Params.stage4 N2).Plog ≤
+      1 + 1 / 1000 by linarith) hE0
+    linarith
+  have hb1 : (1 - 1 / 1000) * X - 1 ≤ ((Params.stage4 N).B : ℝ) := by
+    refine le_trans ?_ hB1
+    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) - 1 / 1000 ≤
+      1 - 2⁻¹ ^ (Params.stage4 N).Plog by linarith) hX0
+    linarith
+  have hk : exp (18 * Λ₂) ≤ (1 + 1 / 10000) * X := by
+    refine hX.trans (mul_le_mul_of_nonneg_right ?_ hX0)
+    linarith
+  clear * - hb2 hb1 hk hX4
+  nlinarith
 
 namespace Primitives
 
@@ -1294,7 +1384,9 @@ theorem factorC_expTime_le (prim : Primitives) :
       · refine add_le_add ?_ le_add_self
         rw [← ENNReal.ofReal_natCast]
         refine ENNReal.ofReal_le_ofReal ?_
-        have hB := B_le_exp hN2 hL hle
+        -- PDF p. 48: trial division of `N₂` up to `B(N₂) ≤ 2B(N)`, and `2B(N) ≤ e^{18Λ(N)+20}`
+        have hB : ((Params.stage4 N2).B : ℝ) ≤ exp (18 * Lambda13 N + 20) :=
+          (B_le_two_B hN2 hL hle).trans (two_B_le_exp (lt_of_lt_of_le hN2 hle))
         push_cast
         have : ((Params.stage4 N2).B : ℝ) * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤
             exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2) :=
