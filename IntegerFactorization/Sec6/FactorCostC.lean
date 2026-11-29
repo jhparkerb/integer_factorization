@@ -1179,6 +1179,55 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
           exp (18 * Lambda13 (N : ℝ))) = exp (19 * Lambda13 (N : ℝ))
         rw [← exp_add, ← exp_add]; congr 1; ring
 
+/-- The search for `d*`'s own workspace for `N₂ ≤ N < 2^E` (`bits B(N₂) ≤ E + 1`). -/
+def aS (E : ℕ) : ℕ :=
+  prim.C * E ^ prim.C + (E + 1) + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
+
+/-- Step (3)'s workspace. -/
+def finS (E : ℕ) : ℕ :=
+  prim.C * E ^ 7 + 2 + (1 + (E * E + 1 + (E + 1 + prim.C * E + prim.C * (E * E))))
+
+/-- `Factor`'s whole workspace outside `SingleSplit`: stripping, the held `(m, v₂)`, the worklist
+(`Ω ≤ E` levels), the search for `d*`, the held `O` and step (3). -/
+def sS (E : ℕ) : ℕ :=
+  (prim.C * E + 5 * (E + 1) + 1) + 2 * (E + 1) + (E * potD E + prim.ownS E + prim.aS E) +
+    (E * (E + 1) + 1) + prim.finS E
+
+theorem sS_le {E : ℕ} (hE : 1 ≤ E) : prim.sS E ≤ 100 * ((prim.C + 1) * E ^ (prim.C + 7)) := by
+  set P := (prim.C + 1) * E ^ (prim.C + 7)
+  have hp : ∀ a ≤ prim.C + 7, E ^ a ≤ E ^ (prim.C + 7) := fun a ha => Nat.pow_le_pow_right hE ha
+  have hP : ∀ a ≤ prim.C + 7, E ^ a ≤ P ∧ prim.C * E ^ a ≤ P := fun a ha =>
+    ⟨le_trans (hp a ha) (Nat.le_mul_of_pos_left _ (by omega)),
+      le_trans (Nat.mul_le_mul_left _ (hp a ha)) (Nat.mul_le_mul_right _ (by omega))⟩
+  obtain ⟨h0, -⟩ := hP 0 (by omega)
+  obtain ⟨h1, hc1⟩ := hP 1 (by omega)
+  obtain ⟨h2, hc2⟩ := hP 2 (by omega)
+  obtain ⟨-, hc7⟩ := hP 7 (by omega)
+  obtain ⟨-, hcC⟩ := hP prim.C (by omega)
+  simp only [pow_zero, pow_one] at h0 h1 hc1
+  unfold sS potD ownS aS finS ovh
+  have e1 : E * (E + 1 + (3 * (E + 1) + 2) + 3) = 4 * E ^ 2 + 9 * E := by ring
+  have e2 : E * (E + 1) = E ^ 2 + E := by ring
+  have e3 : E * E = E ^ 2 := by ring
+  rw [e1, e2, e3]
+  omega
+
+/-- **`Factor`'s own workspace is `≤ L_N(1/3, 1)`** (PDF p. 47: "the worklist `W` and multiset
+`O` occupy `O((log₂ N)²)` bits"; the other steps are `(ln N)^{O(1)}`). -/
+theorem space_absorb : ∀ᶠ N : ℕ in atTop, ((prim.sS (lg N + 1) : ℕ) : ℝ) ≤ L13 N 1 := by
+  filter_upwards [polylog_le_L13 (100 * (prim.C + 1) * 4 ^ (prim.C + 7)) (prim.C + 7)
+      (show (0 : ℝ) < 1 by norm_num), eventually_ge_atTop 1] with N hQ hN1
+  have hE := lg_add_one_le hN1
+  have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN1)
+  have h := prim.sS_le (E := lg N + 1) (by omega)
+  calc ((prim.sS (lg N + 1) : ℕ) : ℝ)
+        ≤ 100 * ((prim.C + 1) * ((lg N + 1 : ℕ) : ℝ) ^ (prim.C + 7)) := by exact_mod_cast h
+    _ ≤ 100 * ((prim.C + 1) * (4 * (log N + 1)) ^ (prim.C + 7)) := by
+        gcongr
+    _ = 100 * (prim.C + 1) * 4 ^ (prim.C + 7) * (log N + 1) ^ (prim.C + 7) := by
+        rw [mul_pow]; ring
+    _ ≤ _ := hQ
+
 theorem ok_facBelowC (N m : ℕ) : (prim.facBelow N m).Ok := by
   unfold facBelow
   split_ifs
