@@ -1175,6 +1175,151 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
           exp (18 * Lambda13 (N : ℝ))) = exp (19 * Lambda13 (N : ℝ))
         rw [← exp_add, ← exp_add]; congr 1; ring
 
+theorem ok_facBelowC (N m : ℕ) : (prim.facBelow N m).Ok := by
+  unfold facBelow
+  split_ifs
+  · exact prim.ok_factorC m
+  · exact Comp.ok_pure _
+
 end Primitives
+
+/-! ### Step 4: `Factor`'s own steps and the worklist count -/
+
+open ArithmeticFunction in
+/-- **T6.4 step (worklist, `Factor` Steps 1–3)** (proof of Theorem 1.1, Step 4, PDF p. 48):
+"`SingleSplit` is called at most `Ω(N) − 1 < log₂ N` times, and at most `2Ω(N) − 1 < 2 log₂ N`
+worklist items are ever popped. For every worklist item `N₂ ≤ N`, … `B(N₂) ≤ 2B(N)`. Across all
+`< 2 log₂ N` worklist items, preprocessing, perfect-power tests, AKS certifications, and trial
+divisions up to `B(N₂) ≤ 2B(N)` cost at most `L_N(1/3, 19)`, and calls to `SingleSplit(N₂)` with
+`N₂ ≤ N₀` cost at most `C_time`."
+
+Every item `N₂` on which `SingleSplit` is called with `N₂` above the threshold is a valid input
+(`SSIn`, `ssIn_of_item`); the finitely many items below it (and their searches for `d*`) cost at
+most the constant `C₀`. Each of the `≤ 2Ω(N) − 1` items is charged once its own steps and once
+`C₀ + max E[T(SingleSplit(N₂))]` (`procC_expTime_le`), and `2Ω(N) − 1 ≤ 2 log₂ N`. -/
+theorem factorC_expTime_le (prim : Primitives) :
+    ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
+      (prim.factorC N).expTime ≤ ENNReal.ofReal (L13 N 19) +
+        ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
+          ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
+            (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) := by
+  obtain ⟨NL, hNL⟩ := eventually_atTop.1 eventually_LargeN
+  obtain ⟨NA, hNA⟩ := eventually_atTop.1 prim.time_absorb
+  refine ⟨max (max NL NA) (Nalg + 1), fun N₀ => ?_⟩
+  set Nt := max (max N₀ Nalg) NL
+  obtain ⟨T, hT⟩ := Comp.exists_bound_finset (Finset.range (Nt + 1))
+    (fun N2 => prim.findDivC (prim.facBelow N2) N2) fun N2 _ => prim.timeBdd_findDivC _ N2
+  refine ⟨T, fun N hN => ?_⟩
+  have hNalg : Nalg < N := by omega
+  set E := lg N + 1
+  have hE : 2 ≤ E := by have := one_le_lg N; omega
+  have hNE : N < 2 ^ E := lt_of_lt_of_le (lt_two_pow_lg N) (Nat.pow_le_pow_right (by norm_num)
+    (by omega))
+  set S := ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
+    (prim.singleSplitC (prim.facBelow N₂) N₂).expTime
+  set aR : ℝ := (prim.C : ℝ) * (E : ℝ) ^ prim.C +
+    exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2)
+  set Kfd : ℝ≥0∞ := ENNReal.ofReal aR + (ENNReal.ofReal T + S)
+  have hfac := prim.ok_facBelowC N
+  -- the search for `d*` of every item
+  have hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
+      (prim.findDivC (prim.facBelow N) N2).expTime ≤ Kfd := by
+    intro N2 hodd h3 hle hnp hnpp
+    by_cases hsmall : N2 ≤ Nt
+    · rw [prim.findDivC_facBelow hle]
+      refine (Comp.expTime_le_of_time_le (hT N2 (Finset.mem_range.2 (by omega)))).trans ?_
+      refine le_trans ?_ (le_trans le_self_add le_add_self)
+      rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+    · have hN2 : Nalg < N2 := by omega
+      have hL : LargeN N2 := hNL N2 (by omega)
+      refine (prim.findDivC_expTime_le _ hfac (by omega) hN2 (lt_of_le_of_lt hle hNE) S
+        fun htd => ?_).trans ?_
+      · rw [prim.ite_facBelow hle]
+        exact le_iSup₂_of_le (f := fun N₂ (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂) =>
+          (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) N2
+          ⟨by omega, hle, ssIn_of_item hN2 hodd hnp hnpp htd⟩ le_rfl
+      · refine add_le_add ?_ le_add_self
+        rw [← ENNReal.ofReal_natCast]
+        refine ENNReal.ofReal_le_ofReal ?_
+        have hB := B_le_exp hN2 hL hle
+        push_cast
+        have : ((Params.stage4 N2).B : ℝ) * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤
+            exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2) :=
+          mul_le_mul_of_nonneg_right hB (by positivity)
+        simp only [aR]
+        linarith
+  -- `Factor(N)`: strip, the worklist, step (3)
+  obtain ⟨v, hv⟩ := prim.detB_strip2C hE (by omega : 1 ≤ N) hNE
+  obtain ⟨m, k, hmk, hprod, hodd⟩ := prim.out_strip2C (by omega : 1 ≤ N) (fun _ => false)
+  rw [hv.out] at hmk
+  cases hmk
+  have hm1 : 1 ≤ m := by obtain ⟨j, rfl⟩ := hodd; omega
+  have hmN : m ≤ N := by rw [← hprod]; exact Nat.le_mul_of_pos_right _ (by positivity)
+  set n := 2 * cardFactors m - 1
+  have hproc := prim.procC_expTime_le _ hfac hE hNE Kfd hfd m hodd hmN
+  have hfin : ∀ ω O, (prim.procC (prim.facBelow N) m).out ω = some O →
+      (prim.finishC N (List.replicate k 2 ++ O)).expTime ≤
+        ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞) := by
+    intro ω O hO
+    obtain ⟨hp, hpr⟩ := prim.allOut_procC _ m hodd ω O hO
+    have hp' : ∀ p ∈ List.replicate k 2 ++ O, p.Prime := by
+      intro p hp'
+      rcases List.mem_append.1 hp' with h | h
+      · rw [List.eq_of_mem_replicate h]; exact Nat.prime_two
+      · exact hp p h
+    have hprod' : (List.replicate k 2 ++ O).prod = N := by
+      rw [List.prod_append, List.prod_replicate, hpr, ← hprod, mul_comm]
+    obtain ⟨w, hw⟩ := prim.detB_finishC (by omega) (by omega : 1 ≤ N) hNE hp' hprod'
+    exact (Comp.expTime_le_of_time_le hw.time).trans (by rw [ENat.toENNReal_coe])
+  have hbody : (prim.factorC N).expTime ≤ ((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) +
+      ((n : ℝ≥0∞) * ((prim.ownT E : ℝ≥0∞) + Kfd) +
+        ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞)) := by
+    rw [prim.factorC_eq, if_neg (by omega)]
+    refine Comp.expTime_bind_le (prim.ok_strip2C N).1
+      (fun s => Comp.meas_bind (prim.ok_procC _ hfac _).1 fun O => (prim.ok_finishC _ _).1)
+      ((Comp.expTime_le_of_time_le hv.time).trans (by rw [ENat.toENNReal_coe])) fun ω s hs => ?_
+    rw [hv.out] at hs
+    cases hs
+    exact Comp.expTime_bind_le (prim.ok_procC _ hfac _).1 (fun O => (prim.ok_finishC _ _).1) hproc
+      hfin
+  -- the count `2Ω(m) − 1 ≤ 2 log₂ N` and the absorption into `L_N(1/3, 19)`
+  have hn : (n : ℝ≥0∞) ≤ ENNReal.ofReal (2 * logb 2 N) := by
+    rw [← ENNReal.ofReal_natCast]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have := cardFactors_le_logb hm1 hmN
+    have h2 : ((n : ℕ) : ℝ) ≤ 2 * (cardFactors m : ℝ) := by
+      have : n ≤ 2 * cardFactors m := by omega
+      exact_mod_cast this
+    linarith
+  have habs := hNA N (by omega)
+  have hlog0 : 0 ≤ 2 * logb 2 (N : ℝ) := by
+    have : 0 ≤ logb 2 (N : ℝ) :=
+      Real.logb_nonneg (by norm_num) (by exact_mod_cast (by omega : 1 ≤ N))
+    linarith
+  have haR0 : 0 ≤ aR := by positivity
+  have hkey : ((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) +
+      ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞) +
+      ENNReal.ofReal (2 * logb 2 N) * ((prim.ownT E : ℝ≥0∞) + ENNReal.ofReal aR) ≤
+        ENNReal.ofReal (L13 N 19) := by
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_add (by positivity) haR0, ← ENNReal.ofReal_mul hlog0,
+      ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_) habs)
+    simp only [Primitives.tSF, aR, E]
+    push_cast
+    ring
+  calc (prim.factorC N).expTime
+      ≤ ((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + ((n : ℝ≥0∞) * ((prim.ownT E : ℝ≥0∞) + Kfd) +
+        ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞)) := hbody
+    _ ≤ ((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + (ENNReal.ofReal (2 * logb 2 N) *
+        ((prim.ownT E : ℝ≥0∞) + Kfd) +
+        ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞)) := by gcongr
+    _ = (((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) +
+        ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞) +
+        ENNReal.ofReal (2 * logb 2 N) * ((prim.ownT E : ℝ≥0∞) + ENNReal.ofReal aR)) +
+        ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal T + S) := by
+        simp only [Kfd]; ring
+    _ ≤ _ := by gcongr
 
 end IntegerFactorization
