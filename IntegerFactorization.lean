@@ -142,6 +142,10 @@ import IntegerFactorization.Sec6.RaceC
 import IntegerFactorization.Sec6.FactorC
 import IntegerFactorization.Sec6.WaldC
 import IntegerFactorization.Sec6.BudgetC
+import IntegerFactorization.Sec6.CostFrameC
+import IntegerFactorization.Sec6.SpaceFinC
+import IntegerFactorization.Sec6.DescentCostC
+import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
