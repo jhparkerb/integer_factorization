@@ -660,28 +660,7 @@ variable (prim : Primitives)
 
 open LatDraw
 
-/-- The comparison `a ≤ b`, charged as the subtraction `b − a` and a sign read (owner rule
-2026-11-28: nothing the paper counts is free). -/
-noncomputable def leC (a b : ℤ) : Comp Bool :=
-  (prim.add b (-a)).run >>=ᶜ fun t => Comp.pure (decide (0 ≤ t))
-
-/-- The equality test `a = b`, charged as the subtraction `a − b` and a zero test. -/
-noncomputable def eqC (a b : ℤ) : Comp Bool :=
-  (prim.add a (-b)).run >>=ᶜ fun t => Comp.pure (decide (t = 0))
-
-theorem out_leC (a b : ℤ) (ω : ℕ → Bool) : (prim.leC a b).out ω = some (decide (a ≤ b)) := by
-  simp only [leC, Comp.out_bind, DetCost.out_run, Option.bind_some, out_pure]
-  congr 1; exact decide_eq_decide.2 (by omega)
-
-theorem out_eqC (a b : ℤ) (ω : ℕ → Bool) : (prim.eqC a b).out ω = some (decide (a = b)) := by
-  simp only [eqC, Comp.out_bind, DetCost.out_run, Option.bind_some, out_pure]
-  congr 1; exact decide_eq_decide.2 (by omega)
-
-theorem meas_leC (a b : ℤ) : (prim.leC a b).Meas :=
-  Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
-
-theorem meas_eqC (a b : ℤ) : (prim.eqC a b).Meas :=
-  Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+-- `leC`, `eqC` (charged as the §2.1 subtraction and a sign/zero read) are in CostModel.lean.
 
 /-- `⌊p/q + ½⌋ = (2p + q) div 2q` for `q = N`, the zero test of `2N` charged. -/
 noncomputable def rdC (p : ℤ) (N : ℕ) : Comp ℤ :=
