@@ -17,7 +17,7 @@ For fixed `(c̃⁽¹⁾, c̃⁽²⁾)` (a `DescCtx`) and a node `v`:
 * `badSum r v` (depth `r` below `v`): `badSum 0 = nodeBad`, `badSum (r+1) = nodeStep (badSum r)`;
   `rootSum` is the same at the root.
 
-Steps (each sorried with its paper reference):
+Steps (each with its paper reference; all proved):
 * `tree_local` (failure localization): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSum r`;
   a statement about the program (union bound over `seqList`, depth `≤ r_max`).
 * `tree_node_bad`, `tree_root_bad` (Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4)): on the

@@ -14,7 +14,7 @@ import Mathlib.Tactic.ReduceModChar
 /-!
 # Finitely supported distributions as weighted lists (abstract algorithms of §§4–6)
 
-The abstract (non-`Prog`) versions of `DescentTree` (Definition 4.5) and of the outer phase of
+The abstract (cost-free) versions of `DescentTree` (Definition 4.5) and of the outer phase of
 `SingleSplit` (Definition 6.1) are written as probabilistic programs in the monad `Dist`: a
 distribution is a finite list of weighted outcomes. Only expectations and probabilities are ever
 used, so no quotient by permutation/merging of atoms is needed, and finiteness of the support is
