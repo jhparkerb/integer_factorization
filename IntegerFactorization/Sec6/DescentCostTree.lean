@@ -361,7 +361,7 @@ theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
     (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccC}
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
-    (hcall : ∀ ι' σ' p r, X.C.P.B < p → p ≤ X.C.P.ycap j → r < p →
+    (hcall : ∀ ι' σ' p r, (σ' = 1 ∨ σ' = -1) → X.C.P.B < p → p ≤ X.C.P.ycap j → r < p →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r (newH H ι acc) σ').Cst V S₂ T
         ac kc nc (Res X.C.N K' X.NodeOK)) :
     (X.kidsPartC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι j H σ acc).Cst V S₂ T
@@ -395,10 +395,10 @@ theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   have hw2 : acc.1.1.2.natAbs ≤ X.C.N := by omega
   have hk1 := cst_kidsC hS hX (y := X.C.P.ycap j) (cds_natAbs_le hX hD ι) hw1 hw2 acc.2.1
     (by rw [hfS]; exact hent _ (by omega) (by omega)) (fun x hx => hS.bits_node hX hx)
-    (fun p r h1 h2 h3 => hcall ι (-σ) p r h1 h2 h3)
+    (fun p r h1 h2 h3 => hcall ι (-σ) p r (by rcases hσ with h | h <;> simp [h]) h1 h2 h3)
   have hk2 := cst_kidsC hS hX (y := X.C.P.ycap j) (cds_natAbs_le hX hD ι.other) hw1 hw2 acc.2.2
     (by rw [hfO]; exact hent _ (by omega) (by omega)) (fun x hx => hS.bits_node hX hx)
-    (fun p r h1 h2 h3 => hcall ι.other σ p r h1 h2 h3)
+    (fun p r h1 h2 h3 => hcall ι.other σ p r hσ h1 h2 h3)
   set l₁ := acc.2.1.length
   set l₂ := acc.2.2.length
   have e1 : l₁ * (ac + 6) + l₂ * (ac + 6) ≤ L * (ac + 6) := by
@@ -426,6 +426,75 @@ theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
     · rcases List.mem_append.1 hx with hx | hx
       · exact r1' x hx
       · exact r2' x hx
+
+/-! ### `AlgNode` -/
+
+variable (X) in
+/-- The count of one trial with `h` ancestors (`cst_nodeTrialC`). -/
+noncomputable def trialA (h : ℕ) : ℕ := X.C.P.Tbox + 9 * X.C.d + 30 + h * ancA (lg X.C.N) h
+
+theorem facA_mono {L h h' : ℕ} (hh : h ≤ h') : facA L h ≤ facA L h' := by
+  unfold facA
+  have : (h + 1) * (h * 4) ≤ (h' + 1) * (h' * 4) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  have : L * ((h + 1) * (h * 4) + 1) ≤ L * ((h' + 1) * (h' * 4) + 1) :=
+    Nat.mul_le_mul_left _ (by omega)
+  omega
+
+theorem trialA_mono {h h' : ℕ} (hh : h ≤ h') : X.trialA h ≤ X.trialA h' := by
+  unfold trialA ancA
+  have := facA_mono (L := lg X.C.N) hh
+  have : h * (3 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h) ≤
+      h' * (3 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h') := Nat.mul_le_mul hh (by omega)
+  omega
+
+variable (X) in
+/-- The count of one node with at most `T_m` trials (`cst_algNodeC`): the gate, non-skewness,
+the checks against the ancestors, `E_q` and `T_try`, the sampler's setup, the trials, and six
+units per entry of the factorizations of `C_ι, C_{ι′}`. -/
+noncomputable def nodeU (Tm : ℕ) : ℕ :=
+  4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) + (12 * lg X.C.N + 34) +
+    Tm * X.trialA (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N
+
+variable (X) in
+/-- The `Factor` calls of one node: at most `T_m` trials, `J + 3` calls each. -/
+noncomputable def nodeK (Tm : ℕ) : ℕ := Tm * (X.C.P.J + 3)
+
+variable (X) in
+/-- The space of one frame (in units). -/
+noncomputable def nodeFr : ℕ := 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
+
+theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp) {ι : Side} {q : ℕ}
+    (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {a : NodeAccC}
+    (h : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q a) : Sized.bits a ≤ 3 * V := by
+  obtain ⟨hC, hc1, hc2⟩ := hD
+  have hc : ∀ ι, X.vec ι ∈ X.C.Bt := fun ι => by cases ι; exacts [hc1, hc2]
+  obtain ⟨⟨t1, t2, t3, t4⟩, -, hf, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, hfS, hfO⟩ := h
+  obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
+  have hsp := hS.unit.space
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
+  have hlgN : lg X.C.N ≤ X.C.N := max_le (by have := hX.Q0_le; omega)
+    (Nat.size_le.2 Nat.lt_two_pow_self)
+  have hfb : (X.fs ι a.1.1).natAbs ≤ X.C.N ^ (X.C.d + 2) := by
+    refine (X.fs_natAbs_le hC hc hX.M_pos ι (Q := X.C.P.Q0) (by omega) (by omega)).trans ?_
+    calc (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 1) * X.C.P.Q0 ^ X.C.d
+        ≤ X.C.N * X.C.N * X.C.N ^ X.C.d :=
+          Nat.mul_le_mul (Nat.mul_le_mul (by omega) hX.coef_le) (Nat.pow_le_pow_left hQN _)
+      _ = X.C.N ^ (X.C.d + 2) := by ring
+  have e1 := bits_int_le (hS.int_lt_of_le_N (show a.1.1.1.natAbs ≤ X.C.N by omega))
+  have e2 := bits_int_le (hS.int_lt_of_le_N (show a.1.1.2.natAbs ≤ X.C.N by omega))
+  have e3 := bits_int_le (hS.int_lt_of_le_pow (hf ▸ hfb) (by omega))
+  have e4 := bits_int_le (hS.int_lt_of_le_N (show a.1.2.2.1.natAbs ≤ X.C.N by omega))
+  have e5 := bits_int_le (hS.int_lt_of_le_N (show a.1.2.2.2.natAbs ≤ X.C.N by omega))
+  have e6 := hS.bits_facList (m := a.1.2.2.2.toNat) (by omega) (by omega)
+  have e7 := hS.bits_facList (m := a.1.2.2.1.toNat) (by omega) (by omega)
+  rw [← hfS] at e6; rw [← hfO] at e7
+  show (Sized.bits a.1.1.1 + Sized.bits a.1.1.2) + (Sized.bits a.1.2.1 + (Sized.bits a.1.2.2.1 +
+    Sized.bits a.1.2.2.2)) + (Sized.bits a.2.1 + Sized.bits a.2.2) ≤ 3 * V
+  omega
 
 end DescCtx
 
