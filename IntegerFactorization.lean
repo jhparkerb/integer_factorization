@@ -89,6 +89,7 @@ import IntegerFactorization.Sec6.CharTuple
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.DescentTreeComp
 import IntegerFactorization.Sec6.DescentTreeValues
+import IntegerFactorization.Sec6.BoxSampler
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
