@@ -1085,6 +1085,207 @@ theorem ev_setupFacts (hC : ClassicalInputs) (prim : Primitives) : EvParams (Set
       ⟨hP, hL, hR, hG, hWm, hWM, two_M_le hP hL, d_two_le_lg hP hL, three_le_d hP hL, hS, hT,
         hf, hb⟩
 
+/-! ### Numerics of Steps 1–2 (PDF pp. 47–49) -/
+
+theorem lg_le_two_log' (m : ℕ) (hm : 1 ≤ m) : (lg m : ℝ) ≤ 2 * log m + 1 := by
+  have h := lg_le_log m hm
+  have hl2 := Real.log_two_gt_d9
+  have h0 : 0 ≤ log (m : ℝ) := log_nonneg (by exact_mod_cast hm)
+  have : log m / log 2 ≤ 2 * log m := by
+    rw [div_le_iff₀ (by linarith)]; nlinarith
+  linarith
+
+theorem lambda13_le_log' {x : ℝ} (hx : 1 ≤ log x) : Lambda13 x ≤ log x := by
+  unfold Lambda13
+  have hL0 : 0 < log x := by linarith
+  have h1 : log (log x) ≤ log x := log_le_self hL0.le
+  have h0 : 0 ≤ log (log x) := log_nonneg hx
+  calc (log x) ^ ((1 : ℝ) / 3) * (log (log x)) ^ ((2 : ℝ) / 3)
+      ≤ (log x) ^ ((1 : ℝ) / 3) * (log x) ^ ((2 : ℝ) / 3) :=
+        mul_le_mul_of_nonneg_left (rpow_le_rpow h0 h1 (by norm_num)) (rpow_nonneg hL0.le _)
+    _ = log x := by rw [← rpow_add hL0]; norm_num
+
+theorem exp20_ge : (10 : ℝ) ^ 6 ≤ exp 20 := by
+  have h := e_ge_2
+  calc (10 : ℝ) ^ 6 ≤ 2 ^ 20 := by norm_num
+    _ ≤ exp 1 ^ 20 := pow_le_pow_left₀ (by norm_num) h 20
+    _ = exp 20 := by rw [← exp_nat_mul]; norm_num
+
+/-- The basic size facts used by the numerics, `q = lg N + 1`. -/
+structure NumBase (P : Params) : Prop where
+  q2 : (2 : ℝ) ≤ lg P.N + 1
+  logq : log (P.N : ℝ) + 1 ≤ lg P.N + 1
+  logN : 10 ^ 4 ≤ log (P.N : ℝ)
+  lam0 : 0 ≤ Lambda13 P.N
+  lam : Lambda13 P.N ≤ log P.N
+  d : (P.d : ℝ) ≤ lg P.N + 1
+  B : (P.B : ℝ) + 1 ≤ 2 * exp 20 * L13 P.N 18
+  Lch : (Lch P : ℝ) ≤ 60 * ((lg P.N : ℝ) + 1) ^ 2
+  Kch : (P.Kch : ℝ) + 1 ≤ L13 P.N 18
+  Mcf : (P.Mcf : ℝ) + 1 ≤ 2000 * L13 P.N 3.1
+
+theorem numBase (hP : P.Spec) (hL : LargeN P.N) : NumBase P := by
+  have hN4 := hP.four_le_N
+  have hlogN := hL.logN
+  have hlg := log_le_lg P.N
+  have hlam0 : 0 ≤ Lambda13 P.N := Lambda13_nonneg_of_one_le_log (by linarith)
+  have hlam : Lambda13 P.N ≤ log P.N := lambda13_le_log' (by linarith)
+  have hdL := d_two_le_lg hP hL
+  have hL1 : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (by positivity)
+  have he20 := exp20_ge
+  refine ⟨?_, by linarith, hlogN, hlam0, hlam, ?_, ?_, ?_, ?_, ?_⟩
+  · have : (1 : ℝ) ≤ lg P.N := by exact_mod_cast LapCost.one_le_lg P.N
+    linarith
+  · have : ((P.d + 2 : ℕ) : ℝ) ≤ lg P.N := by exact_mod_cast hdL
+    push_cast at this; linarith
+  · obtain ⟨-, hB, hB0⟩ := Params.B_log hP hL
+    have : (P.B : ℝ) ≤ exp 20 * L13 P.N 18 := by
+      rw [← exp_log hB0, L13, ← exp_add]; exact exp_le_exp.2 (by linarith)
+    nlinarith
+  · have hL1h := abs_le.1 hP.L1h_near
+    have hq0 : (0 : ℚ) ≤ (P.L1h + 1) ^ 2 := sq_nonneg _
+    have hc : (⌈(P.L1h + 1) ^ 2⌉₊ : ℚ) < (P.L1h + 1) ^ 2 + 1 := Nat.ceil_lt_add_one hq0
+    have hc' : (⌈(P.L1h + 1) ^ 2⌉₊ : ℝ) < ((P.L1h : ℝ) + 1) ^ 2 + 1 := by exact_mod_cast hc
+    have h2 : ((P.L1h : ℝ) + 1) ^ 2 ≤ (2 * (lg P.N + 1)) ^ 2 := by
+      have h0 : 0 ≤ (P.L1h : ℝ) + 1 := by linarith
+      have h1 : (P.L1h : ℝ) + 1 ≤ 2 * (lg P.N + 1) := by linarith
+      exact pow_le_pow_left₀ h0 h1 2
+    have hq1 : (1 : ℝ) ≤ (lg P.N + 1) ^ 2 := by nlinarith
+    unfold Lch
+    push_cast
+    nlinarith
+  · have h := Params.Kch_le hP hL
+    have : L13 P.N (3 / 5) ≤ L13 P.N 18 := exp_le_exp.2 (by nlinarith)
+    linarith
+  · obtain ⟨-, h⟩ := Params.expWin_bounds hP.Mcf_win
+    have hΛ := abs_le.1 hP.Λ13h_near
+    have he : exp (log 16 + 3.1 * (P.Λ13h : ℝ)) = 16 * exp (3.1 * P.Λ13h) := by
+      rw [exp_add, exp_log (by norm_num)]
+    rw [he] at h
+    have hE : exp (3.1 * (P.Λ13h : ℝ)) ≤ exp 4 * L13 P.N 3.1 := by
+      rw [L13, ← exp_add]; exact exp_le_exp.2 (by linarith)
+    have he4 : exp 4 ≤ 55 := by
+      have h1 : exp 1 ≤ 2.7182818286 := exp_one_lt_d9.le
+      calc exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
+        _ ≤ 2.7182818286 ^ 4 := pow_le_pow_left₀ (exp_pos _).le h1 4
+        _ ≤ 55 := by norm_num
+    have hL31 : (1 : ℝ) ≤ L13 P.N 3.1 := one_le_exp (by positivity)
+    have hE' : exp (3.1 * (P.Λ13h : ℝ)) ≤ 55 * L13 P.N 3.1 := by nlinarith
+    nlinarith
+
+/-- Eventually `c q^k L_N(1/3, a) ≤ L_N(1/3, b)` for `a < b`, `q = lg N + 1`. -/
+theorem ev_poly {c : ℝ} (hc : 0 ≤ c) (k : ℕ) {a b : ℝ} (hab : a < b) :
+    EvParams fun P => c * ((lg P.N : ℝ) + 1) ^ k * L13 P.N a ≤ L13 P.N b := by
+  refine EvParams.of_eventually ?_
+  filter_upwards [eventually_polylog_mul_L13_le (c * 2 ^ k) k hab, Filter.eventually_ge_atTop 1]
+    with N h hN1 P hPN _
+  subst hPN
+  have hq := lg_le_two_log' P.N hN1
+  have hl0 : 0 ≤ log (P.N : ℝ) := log_nonneg (by exact_mod_cast hN1)
+  have hq' : (lg P.N : ℝ) + 1 ≤ 2 * (log P.N + 1) := by linarith
+  have hk : ((lg P.N : ℝ) + 1) ^ k ≤ 2 ^ k * (log P.N + 1) ^ k := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) hq' k
+  refine le_trans ?_ h
+  have hX : 0 ≤ L13 P.N a := (exp_pos _).le
+  calc c * ((lg P.N : ℝ) + 1) ^ k * L13 P.N a ≤ c * (2 ^ k * (log P.N + 1) ^ k) * L13 P.N a := by
+        gcongr
+    _ = c * 2 ^ k * (log P.N + 1) ^ k * L13 P.N a := by ring
+
+/-- The constant of `R_tot ≤ c_R q² L_N(1/3, 18)`. -/
+noncomputable def cR : ℝ := 6 * exp 20 + 126
+
+theorem Ru_le (hb : NumBase P) :
+    (Ru P : ℝ) ≤ cR * ((lg P.N : ℝ) + 1) ^ 2 * L13 P.N 18 := by
+  have hq := hb.q2
+  have hd := hb.d
+  have hB := hb.B
+  have hLch := hb.Lch
+  have hX : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (mul_nonneg (by norm_num) hb.lam0)
+  set q : ℝ := (lg P.N : ℝ) + 1
+  set X := L13 P.N 18
+  have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have h1 : ((P.B : ℝ) + 1) * (1 + 2 * P.d) ≤ (2 * exp 20 * X) * (3 * q) :=
+    mul_le_mul hB (by linarith) (by positivity) (by positivity)
+  have hqX : q ≤ q ^ 2 * X := by nlinarith
+  have hq2X : q ^ 2 ≤ q ^ 2 * X := by nlinarith
+  have e : (Ru P : ℝ) = ((P.B : ℝ) + 1) * (1 + 2 * P.d) + 2 * Lch P + 6 := by
+    unfold Ru; push_cast; ring
+  rw [e]
+  unfold cR
+  have he : 0 ≤ exp 20 := (exp_pos _).le
+  have hqq : q ≤ q ^ 2 := by nlinarith
+  have : (2 * exp 20 * X) * (3 * q) ≤ 6 * exp 20 * (q ^ 2 * X) := by
+    calc (2 * exp 20 * X) * (3 * q) = 6 * exp 20 * (q * X) := by ring
+      _ ≤ 6 * exp 20 * (q ^ 2 * X) := by gcongr
+  nlinarith
+
+theorem one_le_L13 (hb : NumBase P) {a : ℝ} (ha : 0 ≤ a) : (1 : ℝ) ≤ L13 P.N a :=
+  one_le_exp (mul_nonneg ha hb.lam0)
+
+theorem Xu_le (hb : NumBase P) :
+    (Xu P : ℝ) ≤ 2000 * cR * ((lg P.N : ℝ) + 1) ^ 2 * L13 P.N 21.1 := by
+  have h1 := Ru_le hb
+  have h2 := hb.Mcf
+  have e : (Xu P : ℝ) = Ru P * (P.Mcf + 1) := by unfold Xu; push_cast; ring
+  rw [e]
+  have he : L13 P.N 18 * L13 P.N 3.1 = L13 P.N 21.1 := by rw [L13_mul]; norm_num
+  calc (Ru P : ℝ) * (P.Mcf + 1) ≤ (cR * ((lg P.N : ℝ) + 1) ^ 2 * L13 P.N 18) *
+        (2000 * L13 P.N 3.1) := mul_le_mul h1 h2 (by positivity)
+          (by have := (exp_pos (18 * Lambda13 P.N)).le; unfold cR L13; positivity)
+    _ = 2000 * cR * ((lg P.N : ℝ) + 1) ^ 2 * (L13 P.N 18 * L13 P.N 3.1) := by ring
+    _ = _ := by rw [he]
+
+theorem lgXu_le (hb : NumBase P) : (lg (Xu P) : ℝ) + 2 ≤ 100 * ((lg P.N : ℝ) + 1) := by
+  have hq := hb.q2
+  set q : ℝ := (lg P.N : ℝ) + 1
+  have hX := Xu_le hb
+  have hXu1 : 1 ≤ Xu P := by
+    unfold Xu; exact Nat.mul_pos (by unfold Ru; omega) (by omega)
+  have hlg := lg_le_two_log' (Xu P) hXu1
+  have he20 := exp20_ge
+  have hc : 2000 * cR ≤ exp 40 := by
+    have : exp 40 = exp 20 * exp 20 := by rw [← exp_add]; norm_num
+    rw [this]; unfold cR; nlinarith
+  have hq2 : q ^ 2 ≤ exp (2 * q) := by
+    have := add_one_le_exp q
+    rw [show 2 * q = q + q by ring, exp_add]
+    nlinarith [exp_pos q]
+  have hL : L13 P.N 21.1 ≤ exp (21.1 * q) := exp_le_exp.2 (by nlinarith [hb.lam, hb.logq])
+  have hXe : (Xu P : ℝ) ≤ exp (40 + 2 * q + 21.1 * q) := by
+    refine hX.trans ?_
+    rw [exp_add, exp_add]
+    have h0 : 0 ≤ cR := by unfold cR; positivity
+    have hL0 : 0 ≤ L13 P.N 21.1 := (exp_pos _).le
+    calc 2000 * cR * q ^ 2 * L13 P.N 21.1 = (2000 * cR) * q ^ 2 * L13 P.N 21.1 := by ring
+      _ ≤ exp 40 * exp (2 * q) * exp (21.1 * q) := by gcongr
+  have hlog : log (Xu P : ℝ) ≤ 40 + 2 * q + 21.1 * q := by
+    have hpos : (0 : ℝ) < Xu P := by exact_mod_cast hXu1
+    rw [← log_exp (40 + 2 * q + 21.1 * q)]
+    exact log_le_log hpos hXe
+  nlinarith
+
+/-- **`R_tot ≤ L_N(1/3, 18.1)`** (PDF p. 47: "`R_tot ≤ 4dB ≤ L_N(1/3, 18.1)`") and
+**`M_cap = R_tot M_cf ≤ L_N(1/3, 21.15)`** (PDF p. 49), for large `N`, with `M_cf ≤ 2000
+L_N(1/3, 3.1)` (`M_cf ≈ 16 e^{3.1 Λ̂}`, `|Λ̂ − Λ| ≤ 1`). -/
+theorem ev_Ru : EvParams fun P => (Ru P : ℝ) ≤ L13 P.N 18.1 ∧
+    (Ru P : ℝ) * P.Mcf ≤ L13 P.N 21.15 := by
+  refine (((Params.evLargeN.and (ev_poly (c := cR) (by unfold cR; positivity) 2
+    (show (18 : ℝ) < 18.04 by norm_num))).and
+    (EvParams.of_eventually (Φ := fun P => 2000 * L13 P.N 21.14 ≤ L13 P.N 21.15)
+      (by filter_upwards [eventually_const_mul_L13_le 2000 (show (21.14 : ℝ) < 21.15 by norm_num)]
+            with N h P hPN _
+          subst hPN; exact h)))).mono fun P hP ⟨⟨hL, h1⟩, h2⟩ => ?_
+  have hb := numBase hP hL
+  have hR := (Ru_le hb).trans h1
+  refine ⟨hR.trans (exp_le_exp.2 (by nlinarith [hb.lam0])), ?_⟩
+  have hM : (P.Mcf : ℝ) ≤ 2000 * L13 P.N 3.1 := by linarith [hb.Mcf]
+  have he : L13 P.N 18.04 * L13 P.N 3.1 = L13 P.N 21.14 := by rw [L13_mul]; norm_num
+  calc (Ru P : ℝ) * P.Mcf ≤ L13 P.N 18.04 * (2000 * L13 P.N 3.1) :=
+        mul_le_mul hR hM (Nat.cast_nonneg _) (exp_pos _).le
+    _ = 2000 * (L13 P.N 18.04 * L13 P.N 3.1) := by ring
+    _ = 2000 * L13 P.N 21.14 := by rw [he]
+    _ ≤ _ := h2
+
 end PhaseC
 
 end IntegerFactorization
