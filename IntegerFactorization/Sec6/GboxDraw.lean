@@ -67,17 +67,6 @@ theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
 
 end Primitives
 
-namespace Comp
-
-theorem outProb_of_out {α : Type} {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v)
-    (Q : α → Prop) [Decidable (Q v)] : c.outProb Q = if Q v then 1 else 0 := by
-  unfold outProb
-  by_cases hq : Q v
-  · simp [h, hq]
-  · simp [h, hq]
-
-end Comp
-
 namespace Params
 
 variable (prim : Primitives) (P : Params)
@@ -429,6 +418,194 @@ theorem gboxDraw_none_le_ev : EvParams fun P => (∀ p, p.Prime → p ∣ P.N �
   (lemma_4_3_step_box.and Params.evLargeN).mono fun P hP ⟨hbox, hL⟩ hprime =>
     ⟨one_le_Tel hP (by linarith [hL.logN]), fun prim =>
       gboxDraw_none_le prim P _ (hbox hprime)⟩
+
+end Params
+
+/-! ### The derived class of the `G_box` draw (Definition 6.1 Step 1, PDF pp. 45, 48)
+
+Definition 6.1 Step 1 (PDF p. 45): "Draw `(g₀, g₁) ∼ Unif(G_box)` (Lemma 4.3; capped at
+`⌈10³(L̂₁+1)²⌉` proposals)"; the proof of Theorem 1.1 (PDF p. 48): "Step 1 uses `(ln N)^{O(1)}` bit
+operations". For the `G_box` draw: each proposal is two capped uniform draws on `{0, …, G}`
+(§2.1: expected `O(log₂(K+1))`), two additions and the test (§2.1 `O(n²)`), operands `≤ N²`
+(`2G + 1 ≤ √N`, `Params.two_G_le`), so expected `≤ 11 C (lg N)²` (`expTime_gboxProp_le`); at most
+`T_G ≤ 10⁴ (lg N)²` proposals (`TGbox_le`, `Comp.expTime_capLoop_le`): `expTime_gboxDraw_le`. -/
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- Expected time across the capped uniform draw: the draw's `C lg K` plus a bound `B` on the
+continuation at a timeout and at every value `k < K`. -/
+theorem expTime_drawU_bind_le {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
+    {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) {B : ℝ≥0∞}
+    (hB : ∀ o, (∀ k, o = some k → k < K) → (g o).expTime ≤ B) :
+    (prim.drawU K T >>=ᶜ g).expTime ≤ ((prim.C * lg K : ℕ) : ℝ≥0∞) + B := by
+  obtain ⟨⟨hm, he, -⟩, -, -⟩ := (prim.uniform K T hK hT).2
+  rw [drawU_eq prim K T hK hT, Comp.expTime_bind hm hg]
+  refine add_le_add he ?_
+  rw [Comp.lintegral_elim_fst _ (fun o => (g o).expTime), prim.lintegral_uniform K T hK hT]
+  set f := failProb (prim.uniform K T hK hT).1
+  have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
+  calc (g none).expTime * f + ∑ k ∈ Finset.range K, (g (some k)).expTime * ((1 - f) / K)
+      ≤ B * f + ∑ _k ∈ Finset.range K, B * ((1 - f) / K) := by
+        gcongr with k hk
+        · exact hB none (fun _ h => by cases h)
+        · exact hB (some k) (fun j h => by cases h; exact Finset.mem_range.1 hk)
+    _ = B * (f + (1 - f)) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_left_comm,
+          ENNReal.mul_div_cancel hK0 (ENNReal.natCast_ne_top K), mul_add]
+    _ ≤ B := by
+        have hf : f ≤ 1 := prob_le_one
+        rw [add_tsub_cancel_of_le hf, mul_one]
+
+end Primitives
+
+namespace Params
+
+variable (prim : Primitives) (P : Params)
+
+/-- `T_G = ⌈10³(L̂₁+1)²⌉ ≤ 10⁴ (lg N)²`. -/
+theorem TGbox_le (hP : P.Spec) : P.TGbox ≤ 10 ^ 4 * lg P.N ^ 2 := by
+  have hL := abs_le.1 hP.L1h_near
+  have hN : (4 : ℝ) ≤ P.N := by exact_mod_cast hP.four_le_N
+  have hlog0 : 0 ≤ Real.log P.N := Real.log_nonneg (by linarith)
+  have hlg := log_le_lg P.N
+  have hlg1 : (1 : ℝ) ≤ lg P.N := by exact_mod_cast le_max_left 1 _
+  have hle : (P.TGbox : ℝ) ≤ 10 ^ 3 * ((P.L1h : ℝ) + 1) ^ 2 + 1 :=
+    (Nat.ceil_lt_add_one (by positivity)).le
+  have h1 : 0 ≤ (P.L1h : ℝ) + 1 := by linarith
+  have h2 : (P.L1h : ℝ) + 1 ≤ 3 * lg P.N := by linarith
+  have h3 : ((P.L1h : ℝ) + 1) ^ 2 ≤ (3 * lg P.N) ^ 2 := pow_le_pow_left₀ h1 h2 2
+  have : (P.TGbox : ℝ) ≤ 10 ^ 4 * (lg P.N : ℝ) ^ 2 := by nlinarith
+  exact_mod_cast this
+
+/-- A deterministic primitive followed by a continuation: time `≤ t + (continuation at the
+primitive's value)`. -/
+theorem time_run_bind_le {α β : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s)
+    {f : α → Comp β} {t₂ : ℕ∞} (hf : ∀ ω, (f v).time ω ≤ t₂) (ω : ℕ → Bool) :
+    (k.run >>=ᶜ f).time ω ≤ (t : ℕ∞) + t₂ :=
+  Comp.time_bind_le (fun ω => k.time_run ω) (fun _ x hx ω' => by
+    rw [DetCost.out_run, Option.some.injEq] at hx; subst hx; exact hf ω') ω
+
+/-- The membership test takes time `≤ 7 C (lg N)²` for `g₀, g₁ ≤ N` (two `xgcd`, two `mul`;
+the operands `g₀ g₁ ≤ N²` and `3N ≤ N²` have bit length `≤ 2 lg N`). -/
+theorem time_gboxCheck_le {g₀ g₁ : ℕ} (h₀ : g₀ ≤ P.N) (h₁ : g₁ ≤ P.N) (hN : 4 ≤ P.N)
+    (ω : ℕ → Bool) : (gboxCheck prim P g₀ g₁).time ω ≤ ((7 * (prim.C * lg P.N ^ 2)) : ℕ) := by
+  set L := lg P.N
+  have l0 : ilg (g₀ : ℤ) ≤ L := by rw [ilg_natCast]; exact lg_mono h₀
+  have l1 : ilg (g₁ : ℤ) ≤ L := by rw [ilg_natCast]; exact lg_mono h₁
+  have l3 : ilg (3 : ℤ) ≤ L := by
+    rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) from rfl, ilg_natCast]; exact lg_mono (by omega)
+  have lN : ilg (P.N : ℤ) ≤ L := by rw [ilg_natCast]
+  have l2 : ilg ((g₀ : ℤ) * g₁) ≤ 2 * L := by
+    rw [show ((g₀ : ℤ) * g₁) = ((g₀ * g₁ : ℕ) : ℤ) by push_cast; ring, ilg_natCast]
+    exact (lg_mono (show g₀ * g₁ ≤ P.N ^ 2 by rw [sq]; exact Nat.mul_le_mul h₀ h₁)).trans
+      (lg_sq_le _)
+  have l3N : ilg ((3 : ℤ) * P.N) ≤ 2 * L := by
+    rw [show ((3 : ℤ) * P.N) = ((3 * P.N : ℕ) : ℤ) by push_cast; ring, ilg_natCast]
+    exact (lg_mono (show 3 * P.N ≤ P.N ^ 2 by
+      rw [sq]; exact Nat.mul_le_mul_right _ (by omega))).trans (lg_sq_le _)
+  have m1 : prim.C * max (ilg (g₀ : ℤ)) (ilg (g₁ : ℤ)) ^ 2 ≤ prim.C * L ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l0 l1) 2)
+  have m2 : prim.C * max (ilg (3 : ℤ)) (ilg (P.N : ℤ)) ^ 2 ≤ prim.C * L ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l3 lN) 2)
+  have m3 : prim.C * max (ilg ((g₀ : ℤ) * g₁)) (ilg ((3 : ℤ) * P.N)) ^ 2 ≤
+      4 * (prim.C * L ^ 2) := by
+    have := Nat.mul_le_mul_left prim.C (Nat.pow_le_pow_left (max_le l2 l3N) 2)
+    calc _ ≤ prim.C * (2 * L) ^ 2 := this
+      _ = 4 * (prim.C * L ^ 2) := by ring
+  unfold gboxCheck
+  refine (time_run_bind_le (prim.xgcd _ _).cost (fun ω₁ =>
+    time_run_bind_le (prim.mul _ _) (fun ω₂ =>
+    time_run_bind_le (prim.mul _ _) (fun ω₃ =>
+    time_run_bind_le (prim.xgcd _ _).cost (t₂ := 0)
+      (fun _ => by simp [Comp.time, Comp.pure]) ω₃) ω₂) ω₁) ω).trans ?_
+  have m3' : prim.C * max (ilg ((g₀ * g₁ : ℕ) : ℤ)) (ilg ((3 * P.N : ℕ) : ℤ)) ^ 2 ≤
+      4 * (prim.C * L ^ 2) := by push_cast; exact m3
+  norm_cast
+  omega
+
+/-- `g_i = G + u_i` and the test: time `≤ 9 C (lg N)²` for `u₀, u₁ ≤ G`, `2G ≤ N`. -/
+theorem time_gboxPair_le {u₀ u₁ : ℕ} (h₀ : u₀ ≤ P.G) (h₁ : u₁ ≤ P.G) (hG : 2 * P.G ≤ P.N)
+    (hN : 4 ≤ P.N) (ω : ℕ → Bool) :
+    (gboxPair prim P u₀ u₁).time ω ≤ ((9 * (prim.C * lg P.N ^ 2)) : ℕ) := by
+  have lG : ilg (P.G : ℤ) ≤ lg P.N := by rw [ilg_natCast]; exact lg_mono (by omega)
+  have l0 : ilg (u₀ : ℤ) ≤ lg P.N := by rw [ilg_natCast]; exact lg_mono (by omega)
+  have l1 : ilg (u₁ : ℤ) ≤ lg P.N := by rw [ilg_natCast]; exact lg_mono (by omega)
+  have a0 : prim.C * max (ilg (P.G : ℤ)) (ilg (u₀ : ℤ)) ^ 2 ≤ prim.C * lg P.N ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le lG l0) 2)
+  have a1 : prim.C * max (ilg (P.G : ℤ)) (ilg (u₁ : ℤ)) ^ 2 ≤ prim.C * lg P.N ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le lG l1) 2)
+  have hc := time_gboxCheck_le prim P (g₀ := ((P.G : ℤ) + u₀).toNat)
+    (g₁ := ((P.G : ℤ) + u₁).toNat) (by omega) (by omega) hN
+  unfold gboxPair
+  refine (time_run_bind_le (prim.add _ _) (fun ω₁ =>
+    time_run_bind_le (prim.add _ _) (fun ω₂ => hc ω₂) ω₁) ω).trans ?_
+  norm_cast
+  omega
+
+/-- **One `G_box` proposal has expected time `≤ 11 C (lg N)²`**: two capped uniform draws on
+`{0, …, G}` (§2.1, expected `C lg(G+1)` each) and the shift and test. -/
+theorem expTime_gboxProp_le (hT : 1 ≤ P.Tel) (hG : 2 * P.G ≤ P.N) (hN : 4 ≤ P.N) :
+    (gboxProp prim P).expTime ≤ ((11 * (prim.C * lg P.N ^ 2) : ℕ) : ℝ≥0∞) := by
+  set L := lg P.N
+  have hL : 1 ≤ L := le_max_left _ _
+  have hK : prim.C * lg (P.G + 1) ≤ prim.C * L ^ 2 :=
+    Nat.mul_le_mul_left _ ((lg_mono (by omega)).trans (Nat.le_self_pow (by norm_num) _))
+  unfold gboxProp
+  refine (prim.expTime_drawU_bind_le (P.G + 1) P.Tel (by omega) hT (B :=
+      ((prim.C * lg (P.G + 1) + 9 * (prim.C * L ^ 2) : ℕ) : ℝ≥0∞)) (fun o => ?_)
+      (fun o ho => ?_)).trans ?_
+  · rcases o with _ | u₀
+    · exact Comp.meas_pure _
+    · refine Comp.meas_bind (prim.meas_drawU _ _) fun o₁ => ?_
+      rcases o₁ with _ | u₁
+      · exact Comp.meas_pure _
+      · exact meas_gboxPair prim P _ _
+  · rcases o with _ | u₀
+    · rw [Comp.expTime_pure]; exact zero_le
+    · have hu₀ := ho u₀ rfl
+      simp only
+      refine (prim.expTime_drawU_bind_le (P.G + 1) P.Tel (by omega) hT
+        (B := ((9 * (prim.C * L ^ 2) : ℕ) : ℝ≥0∞)) (fun o => ?_) (fun o ho' => ?_)).trans ?_
+      · rcases o with _ | u₁
+        · exact Comp.meas_pure _
+        · exact meas_gboxPair prim P _ _
+      · rcases o with _ | u₁
+        · rw [Comp.expTime_pure]; exact zero_le
+        · have hu₁ := ho' u₁ rfl
+          exact Comp.expTime_le_of_time_le fun ω =>
+            time_gboxPair_le prim P (by omega) (by omega) hG hN ω
+      · push_cast; exact le_rfl
+  · rw [← Nat.cast_add]
+    exact_mod_cast (by omega : prim.C * lg (P.G + 1) + (prim.C * lg (P.G + 1) +
+      9 * (prim.C * L ^ 2)) ≤ 11 * (prim.C * L ^ 2))
+
+/-- **The capped `G_box` draw has expected time `(ln N)^{O(1)}`** (Definition 6.1 Step 1,
+PDF p. 45: "Draw `(g₀, g₁) ∼ Unif(G_box)` (Lemma 4.3; capped at `⌈10³(L̂₁+1)²⌉` proposals)";
+PDF p. 48: "Step 1 uses `(ln N)^{O(1)}` bit operations"): at most `T_G` proposals of expected
+time `≤ 11 C (lg N)²` each, `T_G ≤ 10⁴ (lg N)²`, so `≤ 110000 C (lg N)⁴` for every large `N`. -/
+theorem expTime_gboxDraw_le (hP : P.Spec) (hL : LargeN P.N) :
+    (gboxDraw prim P).expTime ≤ ((110000 * prim.C * lg P.N ^ 4 : ℕ) : ℝ≥0∞) := by
+  have hT := one_le_Tel hP (by linarith [hL.logN])
+  have hN := hP.four_le_N
+  have hG : 2 * P.G ≤ P.N := by
+    have h := Params.two_G_le hP hL
+    have hpos : (0 : ℝ) < 2 * P.G + 1 := by positivity
+    have hN0 : (0 : ℝ) < P.N := by exact_mod_cast (show 0 < P.N by omega)
+    have h1 : Real.log (2 * P.G + 1) ≤ Real.log P.N := by
+      linarith [Real.log_nonneg (show (1 : ℝ) ≤ P.N by exact_mod_cast (show 1 ≤ P.N by omega))]
+    have h2 : (2 * (P.G : ℝ) + 1) ≤ P.N := (Real.log_le_log_iff hpos hN0).1 h1
+    have : 2 * (P.G : ℝ) ≤ P.N := by linarith
+    exact_mod_cast this
+  refine (Comp.expTime_capLoop_le _ (meas_gboxProp prim P)
+    (expTime_gboxProp_le prim P hT hG hN)).trans ?_
+  have hTG := TGbox_le P hP
+  have : P.TGbox * (11 * (prim.C * lg P.N ^ 2)) ≤ 110000 * prim.C * lg P.N ^ 4 :=
+    calc P.TGbox * (11 * (prim.C * lg P.N ^ 2))
+        ≤ (10 ^ 4 * lg P.N ^ 2) * (11 * (prim.C * lg P.N ^ 2)) := Nat.mul_le_mul_right _ hTG
+      _ = 110000 * prim.C * lg P.N ^ 4 := by ring
+  exact_mod_cast this
 
 end Params
 

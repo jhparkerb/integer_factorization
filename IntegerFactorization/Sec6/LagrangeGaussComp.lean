@@ -1,5 +1,5 @@
 import IntegerFactorization.Prop23
-import IntegerFactorization.CostModel
+import IntegerFactorization.Capped
 
 /-!
 # Lagrange–Gauss reduction as a computation (Proposition 2.3(1), PDF pp. 9, 50)
@@ -22,10 +22,13 @@ separately: the paper charges them nowhere (PDF pp. 45, 50).
 The loop's values are the repository's `lagrangeGauss` (`Lattice2.lean`), whose correctness is
 Proposition 2.3(1) (`lagrangeGauss_spec`): `out_lgAuxC`, `out_lgOutC`.
 
-The recursion carries a natural-number bound `fuel` only so that Lean accepts it as terminating
-(the loop's own termination is the strict decrease of `‖w₁‖²` at every swap); the bound used
-always exceeds the number of iterations (`out_lgAuxC`), so it is never reached and is not part of
-the algorithm.
+The loop overwrites its state, as the paper's machine does: it is the overwrite loop
+`Comp.iterate` (`Capped.lean`) over the state `(w₁, w₂, halted)`, each step's pair replacing the
+last ("each step takes … `O(ln B₀)` space, giving … space `O(ln B₀)`", PDF p. 50). The loop runs at
+most `fuel` passes; a pass from a halted state does nothing. The bound `fuel` is there only
+because a Lean loop needs a length (the loop's own termination is the strict decrease of `‖w₁‖²`
+at every swap); the bound used always exceeds the number of steps (`out_lgAuxC`), so it is never
+reached and is not part of the algorithm.
 -/
 
 namespace IntegerFactorization
@@ -36,6 +39,10 @@ open scoped _root_.IntegerFactorization.Comp
 p. 9: "`max(‖w₁‖₂, ‖w₂‖₂) ≤ B₀` (`B₀ ≥ 2`)"). -/
 def lgB0 (w₁ w₂ : ℤ × ℤ) : ℕ := max 2 (Nat.sqrt (max (nsq w₁).toNat (nsq w₂).toNat) + 1)
 
+/-- The state of the Lagrange–Gauss loop: the current pair `(w₁, w₂)` and whether the loop has
+halted. -/
+abbrev LgState : Type := (ℤ × ℤ) × (ℤ × ℤ) × Bool
+
 namespace Primitives
 
 variable (prim : Primitives)
@@ -45,14 +52,22 @@ operations and `O(ln B₀)` space"): it returns the size-reduced vector `w₂′
 noncomputable def lgStepC (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp (ℤ × ℤ) :=
   Comp.charge (prim.C * lg B₀ ^ 2 : ℕ) (prim.C * lg B₀ : ℕ) (sizeReduce w₁ w₂)
 
-/-- The Lagrange–Gauss loop from an ordered pair `(w₁, w₂)` (PDF p. 50). -/
-noncomputable def lgAuxC (B₀ : ℕ) : ℕ → ℤ × ℤ → ℤ × ℤ → Comp ((ℤ × ℤ) × (ℤ × ℤ))
-  | 0, w₁, w₂ => Comp.pure (w₁, w₂)
-  | fuel + 1, w₁, w₂ =>
-    if w₁ = 0 then Comp.pure (w₁, w₂) else
-    prim.lgStepC B₀ w₁ w₂ >>=ᶜ fun w₂' =>
-      if nsq w₁ ≤ nsq w₂' then Comp.pure (w₁, w₂') else
-      if w₂' = 0 then Comp.pure (w₁, w₂') else lgAuxC B₀ fuel w₂' w₁
+/-- **One pass of the Lagrange–Gauss loop** (PDF p. 50): from `(w₁, w₂)`, one step gives
+`w₂′ = w₂ − k w₁`; "If `‖w₂′‖₂ ≥ ‖w₁‖₂`, halt and return `(w₁, w₂′)`; otherwise swap
+`(w₁, w₂) ← (w₂′, w₁)` and continue" (and halt at `(w₁, w₂′)` when `w₂′ = 0`, a dependent input;
+halt at once when `w₁ = 0`). A halted state is kept. -/
+noncomputable def lgPassC (B₀ : ℕ) (_ : Unit) (s : LgState) : Comp LgState :=
+  if s.2.2 then Comp.pure s else
+  if s.1 = 0 then Comp.pure (s.1, s.2.1, true) else
+  prim.lgStepC B₀ s.1 s.2.1 >>=ᶜ fun w₂' =>
+    if nsq s.1 ≤ nsq w₂' then Comp.pure (s.1, w₂', true) else
+    if w₂' = 0 then Comp.pure (s.1, w₂', true) else Comp.pure (w₂', s.1, false)
+
+/-- The Lagrange–Gauss loop from an ordered pair `(w₁, w₂)` (PDF p. 50): at most `fuel` passes of
+`lgPassC` in the overwrite loop, then the final pair is read off the state. -/
+noncomputable def lgAuxC (B₀ fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
+  Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false) >>=ᶜ fun s =>
+    Comp.pure (s.1, s.2.1)
 
 /-- Lagrange–Gauss on a basis `(w₁, w₂)`: order the input so `‖w₁‖ ≤ ‖w₂‖`, then loop. -/
 noncomputable def lgC (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
@@ -71,24 +86,45 @@ theorem out_pure {α : Type} (a : α) (ω : ℕ → Bool) : (Comp.pure a).out ω
 theorem out_lgStepC (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgStepC B₀ w₁ w₂).out ω = some (sizeReduce w₁ w₂) := rfl
 
-/-- The loop computes `lagrangeGaussAux` when the bound exceeds `‖w₁‖²`. -/
-theorem out_lgAuxC (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (nsq w₁).toNat < fuel →
-    ∀ ω, (prim.lgAuxC B₀ fuel w₁ w₂).out ω = some (lagrangeGaussAux w₁ w₂)
+/-- A halted state is kept by the remaining passes. -/
+theorem out_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true) :
+    ∀ (fuel : ℕ) (ω : ℕ → Bool),
+      (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) s).out ω = some s
+  | 0, _ => rfl
+  | fuel + 1, ω => by
+    have hp : prim.lgPassC B₀ () s = Comp.pure s := by simp [lgPassC, hs]
+    rw [List.replicate_succ, Comp.out_iterate_cons, hp]
+    exact out_iterate_lgPassC_done B₀ hs fuel (odds ω)
+
+/-- The loop's state ends at `lagrangeGaussAux` (halted) when the bound exceeds `‖w₁‖²`. -/
+theorem out_iterate_lgPassC (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (nsq w₁).toNat < fuel →
+    ∀ ω, (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false)).out ω =
+      some ((lagrangeGaussAux w₁ w₂).1, (lagrangeGaussAux w₁ w₂).2, true)
   | 0, _, _, h, _ => absurd h (Nat.not_lt_zero _)
   | fuel + 1, w₁, w₂, h, ω => by
-    rw [lagrangeGaussAux.eq_1]
+    rw [List.replicate_succ, Comp.out_iterate_cons, lagrangeGaussAux.eq_1]
     by_cases hw : w₁ = 0
-    · simp [lgAuxC, hw, out_pure]
-    · simp only [lgAuxC, hw, ite_false, dite_false, Comp.out_bind, out_lgStepC,
-        Option.bind_some]
+    · simp only [lgPassC, hw, Bool.false_eq_true, ite_false, ite_true, out_pure,
+        Option.bind_some, dite_true]
+      exact prim.out_iterate_lgPassC_done B₀ rfl fuel _
+    · simp only [lgPassC, hw, Bool.false_eq_true, ite_false, dite_false, Comp.out_bind,
+        out_lgStepC, Option.bind_some]
       by_cases h1 : nsq w₁ ≤ nsq (sizeReduce w₁ w₂)
-      · simp [h1, out_pure]
+      · simp only [h1, ite_true, dite_true, out_pure, Option.bind_some]
+        exact prim.out_iterate_lgPassC_done B₀ rfl fuel _
       · by_cases h2 : sizeReduce w₁ w₂ = 0
-        · simp [h2, out_pure]
-        · simp only [h1, h2, ite_false, dite_false]
-          apply out_lgAuxC B₀ fuel
+        · rw [ite_eq_right h1, ite_eq_left h2, dite_eq_right h1, dite_eq_left h2]
+          exact prim.out_iterate_lgPassC_done B₀ rfl fuel _
+        · simp only [h1, h2, ite_false, dite_false, out_pure, Option.bind_some]
+          apply out_iterate_lgPassC B₀ fuel
           have := nsq_nonneg (sizeReduce w₁ w₂)
           omega
+
+/-- The loop computes `lagrangeGaussAux` when the bound exceeds `‖w₁‖²`. -/
+theorem out_lgAuxC (B₀ : ℕ) (fuel : ℕ) (w₁ w₂ : ℤ × ℤ) (h : (nsq w₁).toNat < fuel)
+    (ω : ℕ → Bool) : (prim.lgAuxC B₀ fuel w₁ w₂).out ω = some (lagrangeGaussAux w₁ w₂) := by
+  rw [lgAuxC, Comp.out_bind, prim.out_iterate_lgPassC B₀ fuel w₁ w₂ h, Option.bind_some]
+  rfl
 
 theorem out_lgC (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgC w₁ w₂).out ω = some (lagrangeGauss w₁ w₂) := by
@@ -106,17 +142,19 @@ theorem out_lgOutC (N z : ℤ) (ω : ℕ → Bool) : (prim.lgOutC N z).out ω = 
 
 /-! ### Measurability and halting (no coins are read) -/
 
-theorem meas_lgAuxC (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (prim.lgAuxC B₀ fuel w₁ w₂).Meas
-  | 0, _, _ => Comp.meas_pure _
-  | fuel + 1, w₁, w₂ => by
-    unfold lgAuxC
+theorem meas_lgPassC (B₀ : ℕ) (u : Unit) (s : LgState) : (prim.lgPassC B₀ u s).Meas := by
+  unfold lgPassC
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_pure _
+  · refine Comp.meas_bind (Comp.meas_charge _ _ _) fun w₂' => ?_
     split_ifs
     · exact Comp.meas_pure _
-    · refine Comp.meas_bind (Comp.meas_charge _ _ _) fun w₂' => ?_
-      split_ifs
-      · exact Comp.meas_pure _
-      · exact Comp.meas_pure _
-      · exact meas_lgAuxC B₀ fuel _ _
+    · exact Comp.meas_pure _
+    · exact Comp.meas_pure _
+
+theorem meas_lgAuxC (B₀ fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).Meas :=
+  Comp.meas_bind (Comp.meas_iterate _ (prim.meas_lgPassC B₀) _ _) fun _ => Comp.meas_pure _
 
 theorem meas_lgC (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).Meas := by
   unfold lgC
@@ -150,9 +188,7 @@ in norm by `B₀`, so each step takes `O((ln B₀)²)` bit operations …, givin
 `lg_shrink` is the first two sentences; `time_lgAuxC_le` the iteration cap times the per-step
 charge; `time_lgC_le` the total: time `≤ 4C · (lg B₀)³`.
 
-The paper's space bound `O(ln B₀)` is not derived here: in the cost model each pass's vector is
-held (`Comp.bind` charges `bits x` for the whole continuation), so the space of the loop as
-written is the sum over the passes (see `docs/plans/costs.md`, section D). -/
+The space bound `O(ln B₀)` is derived below (`space_lgC_le`). -/
 
 /-- The loop does not halt at `(w₁, w₂)`: the size-reduced `w₂′` is shorter than `w₁` and
 nonzero. -/
@@ -204,70 +240,126 @@ theorem lg_shrink {w₁ w₂ : ℤ × ℤ} (hw : w₁ ≠ 0) (h₁ : LgGo w₁ w
     have := le_abs_self (ip w₁ v)
     nlinarith
 
-/-- One step, then the rest: the time of a bind after a charge. -/
-theorem time_charge_bind {α β : Type} [Sized α] (t s : ℕ∞) (v : α) (f : α → Comp β)
-    (ω : ℕ → Bool) : (Comp.charge t s v >>=ᶜ f).time ω = t + (f v).time (odds ω) := by
-  simp only [Comp.time, Comp.bind_eq, Comp.bindRest, Comp.charge, Option.bind_some]
-  rcases f v (odds ω) with _ | ⟨x, k⟩ <;> simp
+/-- The state after one step from the unhalted pair `(w₁, w₂)`, `w₁ ≠ 0` (PDF p. 50). -/
+def lgNext (w₁ w₂ : ℤ × ℤ) : LgState :=
+  if nsq w₁ ≤ nsq (sizeReduce w₁ w₂) then (w₁, sizeReduce w₁ w₂, true) else
+  if sizeReduce w₁ w₂ = 0 then (w₁, sizeReduce w₁ w₂, true) else (sizeReduce w₁ w₂, w₁, false)
+
+/-- The state after one pass from `s` (`lgPassC`'s value). -/
+def lgPassV (s : LgState) : LgState :=
+  if s.2.2 then s else if s.1 = 0 then (s.1, s.2.1, true) else lgNext s.1 s.2.1
 
 namespace Primitives
 
 variable (prim : Primitives)
 
+/-- One pass from an unhalted pair with `w₁ ≠ 0` is one step: time `C (lg B₀)²`, space the step's
+`C lg B₀` or the held `w₂′`. -/
+theorem lgPassC_go (B₀ : ℕ) {w₁ : ℤ × ℤ} (hw : w₁ ≠ 0) (w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+    prim.lgPassC B₀ () (w₁, w₂, false) ω = some (lgNext w₁ w₂,
+      ⟨(prim.C * lg B₀ ^ 2 : ℕ), max (prim.C * lg B₀ : ℕ) (Sized.bits (sizeReduce w₁ w₂))⟩) := by
+  simp only [lgPassC, hw, Bool.false_eq_true, ite_false, lgStepC, Comp.bind_eq, Comp.bindRest,
+    Comp.charge, Option.bind_some, lgNext]
+  split_ifs <;> simp [Comp.pure]
+
+/-- One pass from a halted state, or from `w₁ = 0`, costs nothing. -/
+theorem lgPassC_stop (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true ∨ s.1 = 0) (ω : ℕ → Bool) :
+    prim.lgPassC B₀ () s ω = some (lgPassV s, ⟨0, 0⟩) := by
+  rcases hs with hs | hs
+  · simp [lgPassC, lgPassV, hs, Comp.pure]
+  · by_cases h : s.2.2 = true
+    · simp [lgPassC, lgPassV, h, Comp.pure]
+    · simp [lgPassC, lgPassV, h, hs, Comp.pure]
+
+theorem out_lgPassC (B₀ : ℕ) (s : LgState) (ω : ℕ → Bool) :
+    (prim.lgPassC B₀ () s).out ω = some (lgPassV s) := by
+  by_cases hs : s.2.2 = true ∨ s.1 = 0
+  · simp [Comp.out, prim.lgPassC_stop B₀ hs ω]
+  · push Not at hs
+    obtain ⟨w₁, w₂, b⟩ := s
+    simp only [Bool.not_eq_true] at hs
+    obtain ⟨rfl, hw⟩ := hs
+    simp [Comp.out, prim.lgPassC_go B₀ hw w₂ ω, lgPassV, hw]
+
+/-- From a halted state the remaining passes take no time. -/
+theorem time_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true) :
+    ∀ (fuel : ℕ) (ω : ℕ → Bool),
+      (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) s).time ω = 0
+  | 0, _ => rfl
+  | fuel + 1, ω => by
+    rw [List.replicate_succ, Comp.time_iterate_cons, prim.lgPassC_stop B₀ (Or.inl hs)]
+    simp only [Option.elim_some, zero_add, lgPassV, hs, ite_true]
+    exact time_iterate_lgPassC_done B₀ hs fuel (odds ω)
+
 /-- **The iteration cap times the per-step charge** (PDF p. 50): from `(w₁, w₂)` with
 `‖w₁‖² ≤ M`, the loop takes at most `2 + log₃ M` steps, each charged `C (lg B₀)²`. -/
-theorem time_lgAuxC_le (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ),
-    nsq w₁ ≤ M → (prim.lgAuxC B₀ fuel w₁ w₂).time ω ≤
+theorem time_iterate_lgPassC_le (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ),
+    nsq w₁ ≤ M →
+    (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false)).time ω ≤
       ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ)
-  | 0, ω, _, _, _, _ => by simp [lgAuxC, Comp.time, Comp.pure]
+  | 0, ω, _, _, _, _ => by simp [Comp.iterate_nil, Comp.time, Comp.pure]
   | fuel + 1, ω, w₁, w₂, M, hM => by
+    rw [List.replicate_succ, Comp.time_iterate_cons]
     by_cases hw : w₁ = 0
-    · simp [lgAuxC, hw, Comp.time, Comp.pure]
-    rw [lgAuxC, ite_eq_right hw, lgStepC, time_charge_bind]
+    · rw [prim.lgPassC_stop B₀ (Or.inr hw)]
+      simp only [Option.elim_some, zero_add]
+      rw [prim.time_iterate_lgPassC_done B₀ (by simp [lgPassV, hw]) fuel]
+      exact bot_le
+    rw [prim.lgPassC_go B₀ hw w₂, Option.elim_some]
     by_cases g₁ : LgGo w₁ w₂
-    · rw [ite_eq_right g₁.1, ite_eq_right g₁.2]
+    · have hn : lgNext w₁ w₂ = (sizeReduce w₁ w₂, w₁, false) := by
+        simp [lgNext, g₁.1, g₁.2]
+      rw [hn]
       -- the rest of the loop, from `(w₂′, w₁)`
-      have hrest : (prim.lgAuxC B₀ fuel (sizeReduce w₁ w₂) w₁).time (odds ω) ≤
+      have hrest : (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ())
+          (sizeReduce w₁ w₂, w₁, false)).time (odds ω) ≤
           ((1 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) := by
         rcases fuel with _ | fuel
-        · simp [lgAuxC, Comp.time, Comp.pure]
+        · simp [Comp.iterate_nil, Comp.time, Comp.pure]
         by_cases g₂ : LgGo (sizeReduce w₁ w₂) w₁
         · have h3 := lg_shrink hw g₁ g₂
-          have hv0 : 0 < nsq (sizeReduce w₁ w₂) :=
-            lt_of_le_of_ne (nsq_nonneg _) (fun h => g₁.2 (nsq_eq_zero.1 h.symm))
           have hM3 : nsq (sizeReduce w₁ w₂) ≤ ((M / 3 : ℕ) : ℤ) := by
             have : 3 * nsq (sizeReduce w₁ w₂) ≤ (M : ℤ) := h3.trans hM
             omega
+          have hv0 : 0 < nsq (sizeReduce w₁ w₂) :=
+            lt_of_le_of_ne (nsq_nonneg _) (fun h => g₁.2 (nsq_eq_zero.1 h.symm))
           have hM3' : 3 ≤ M := by omega
           have hlog : Nat.log 3 (M / 3) + 1 = Nat.log 3 M := by
             rw [Nat.log_div_base]
             exact Nat.sub_add_cancel (Nat.log_pos (by norm_num) hM3')
-          refine (time_lgAuxC_le B₀ (fuel + 1) (odds ω) _ w₁ (M / 3) hM3).trans ?_
+          refine (time_iterate_lgPassC_le B₀ (fuel + 1) (odds ω) _ w₁ (M / 3) hM3).trans ?_
           rw [← hlog]
           exact_mod_cast Nat.mul_le_mul_right _ (by omega)
-        · rw [lgAuxC, ite_eq_right g₁.2, lgStepC, time_charge_bind]
-          by_cases hh : nsq (sizeReduce w₁ w₂) ≤ nsq (sizeReduce (sizeReduce w₁ w₂) w₁)
-          · rw [ite_eq_left hh]
-            simp only [Comp.time, Comp.pure, Option.elim_some, add_zero]
-            exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
-          · have hz : sizeReduce (sizeReduce w₁ w₂) w₁ = 0 := by
-              by_contra hz; exact g₂ ⟨hh, hz⟩
-            rw [ite_eq_right hh, ite_eq_left hz]
-            simp only [Comp.time, Comp.pure, Option.elim_some, add_zero]
-            exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
+        · rw [List.replicate_succ, Comp.time_iterate_cons, prim.lgPassC_go B₀ g₁.2,
+            Option.elim_some, prim.time_iterate_lgPassC_done B₀ (by
+              unfold lgNext; split_ifs with hh hz
+              · rfl
+              · rfl
+              · exact absurd ⟨hh, hz⟩ g₂) fuel, add_zero]
+          dsimp only
+          exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
       calc (((prim.C * lg B₀ ^ 2 : ℕ) : ℕ∞)) +
-            (prim.lgAuxC B₀ fuel (sizeReduce w₁ w₂) w₁).time (odds ω)
+            (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ())
+              (sizeReduce w₁ w₂, w₁, false)).time (odds ω)
           ≤ ((prim.C * lg B₀ ^ 2 : ℕ) : ℕ∞) + ((1 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) :=
             add_le_add le_rfl hrest
         _ = ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) := by push_cast; ring
-    · by_cases hh : nsq w₁ ≤ nsq (sizeReduce w₁ w₂)
-      · rw [ite_eq_left hh]
-        simp only [Comp.time, Comp.pure, Option.elim_some, add_zero]
-        exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
-      · have hz : sizeReduce w₁ w₂ = 0 := by by_contra hz; exact g₁ ⟨hh, hz⟩
-        rw [ite_eq_right hh, ite_eq_left hz]
-        simp only [Comp.time, Comp.pure, Option.elim_some, add_zero]
-        exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
+    · rw [prim.time_iterate_lgPassC_done B₀ (by
+          unfold lgNext; split_ifs with hh hz
+          · rfl
+          · rfl
+          · exact absurd ⟨hh, hz⟩ g₁) fuel, add_zero]
+      dsimp only
+      exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
+
+/-- The loop's time is the passes' time (reading off the final pair is free). -/
+theorem time_lgAuxC_le (B₀ : ℕ) (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ)
+    (hM : nsq w₁ ≤ M) : (prim.lgAuxC B₀ fuel w₁ w₂).time ω ≤
+      ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) := by
+  have := Comp.time_bind_le (t₂ := 0)
+    (fun ω' => prim.time_iterate_lgPassC_le B₀ fuel ω' w₁ w₂ M hM)
+    (f := fun s => Comp.pure (s.1, s.2.1)) (fun _ _ _ _ => by simp [Comp.time, Comp.pure]) ω
+  rwa [add_zero] at this
 
 /-- `2 + log₃(B₀²) ≤ 4 lg B₀` for `B₀ ≥ 2` (`log₃ ≤ log₂ < size`, `size(B₀²) ≤ 2 size B₀`). -/
 theorem log3_sq_le (B₀ : ℕ) (hB : 2 ≤ B₀) : 2 + Nat.log 3 (B₀ ^ 2) ≤ 4 * lg B₀ := by
@@ -333,6 +425,222 @@ theorem time_lgOutC_le (N z : ℤ) (ω : ℕ → Bool) :
     simp only [Option.elim_none, top_le_iff] at h
     exact absurd h (by exact_mod_cast ENat.natCast_ne_top _)
   · rw [hc] at h; simpa [Comp.pure] using h
+
+end Primitives
+
+/-! ### The derived class `O(ln B₀)` for space (proof of Proposition 2.3(1), PDF p. 50)
+
+"All vectors remain bounded in norm by `B₀`, so each step takes `O((ln B₀)²)` bit operations and
+`O(ln B₀)` space, giving total time `O((ln B₀)³)` and space `O(ln B₀)`." The loop overwrites its
+state (`Comp.iterate`), so its space is the largest pass's space plus the state it reads
+(`Comp.space_iterate_le`). `nsq_sizeReduce_le` is "all vectors remain bounded in norm by `B₀`"
+(each step's `w₂′` is no longer than `w₂`); `bits_le_of_nsq_le` turns a norm bound `B` into
+`2 lg B + 2` stored bits; `space_lgC_le` is the total: space `≤ (C + 13) · lg B₀`. -/
+
+/-- A size reduction does not lengthen `w₂`: `‖w₂ − k w₁‖ ≤ ‖w₂‖` for the rounding `k`. -/
+theorem nsq_sizeReduce_le (w₁ w₂ : ℤ × ℤ) : nsq (sizeReduce w₁ w₂) ≤ nsq w₂ := by
+  by_cases hw : w₁ = 0
+  · subst hw; simp [sizeReduce]
+  have hq : 0 < nsq w₁ := lt_of_le_of_ne (nsq_nonneg _) (fun h => hw (nsq_eq_zero.1 h.symm))
+  have hspec := abs_le.1 (roundDiv_spec (ip w₁ w₂) (nsq w₁) hq)
+  have hexp : nsq (sizeReduce w₁ w₂) = nsq w₂ - 2 * roundDiv (ip w₁ w₂) (nsq w₁) * ip w₁ w₂ +
+      roundDiv (ip w₁ w₂) (nsq w₁) ^ 2 * nsq w₁ := by
+    simp only [sizeReduce, nsq, ip, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd,
+      smul_eq_mul]
+    ring
+  rw [hexp]
+  set k := roundDiv (ip w₁ w₂) (nsq w₁)
+  rcases lt_trichotomy k 0 with hk | hk | hk
+  · nlinarith [mul_le_mul_of_nonpos_left hspec.2 hk.le,
+      mul_nonneg (mul_nonneg_of_nonpos_of_nonpos hk.le (show k + 1 ≤ 0 by omega)) hq.le]
+  · rw [hk]; simp
+  · nlinarith [mul_le_mul_of_nonneg_left hspec.1 hk.le,
+      mul_nonneg (mul_nonneg (show (0 : ℤ) ≤ k - 1 by omega) hk.le) hq.le]
+
+/-- A vector of norm `≤ B` is stored in `≤ 2 lg B + 2` bits. -/
+theorem bits_le_of_nsq_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) :
+    Sized.bits w ≤ 2 * lg B + 2 := by
+  have key : ∀ a : ℤ, a ^ 2 ≤ (B : ℤ) ^ 2 → a.natAbs.size ≤ lg B := by
+    intro a ha
+    have h1 : a.natAbs ≤ B := by
+      have h2 : (a.natAbs : ℤ) ^ 2 ≤ (B : ℤ) ^ 2 := by rw [Int.natAbs_sq]; exact ha
+      have h3 : a.natAbs ^ 2 ≤ B ^ 2 := by exact_mod_cast h2
+      exact (Nat.pow_le_pow_iff_left (by norm_num)).1 h3
+    exact (Nat.size_le_size h1).trans (le_max_right _ _)
+  have h1 := key w.1 (by unfold nsq at h; nlinarith [sq_nonneg w.2])
+  have h2 := key w.2 (by unfold nsq at h; nlinarith [sq_nonneg w.1])
+  show (w.1.natAbs.size + 1) + (w.2.natAbs.size + 1) ≤ 2 * lg B + 2
+  omega
+
+/-- The loop's invariant: both vectors have norm `≤ B₀`. -/
+def LgInv (B₀ : ℕ) (s : LgState) : Prop := nsq s.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq s.2.1 ≤ (B₀ : ℤ) ^ 2
+
+/-- "All vectors remain bounded in norm by `B₀`" (PDF p. 50). -/
+theorem lgPassV_inv {B₀ : ℕ} {s : LgState} (hs : LgInv B₀ s) : LgInv B₀ (lgPassV s) := by
+  have hv : nsq (sizeReduce s.1 s.2.1) ≤ (B₀ : ℤ) ^ 2 := (nsq_sizeReduce_le _ _).trans hs.2
+  unfold lgPassV lgNext
+  obtain ⟨h1, h2⟩ := hs
+  split_ifs <;> simp_all [LgInv]
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- One pass, with the state it reads, runs in space `≤ (C + 13) lg B₀`. -/
+theorem space_lgPassC_le (B₀ : ℕ) {s : LgState} (hs : LgInv B₀ s) (ω : ℕ → Bool) :
+    (Sized.bits s : ℕ∞) + (prim.lgPassC B₀ () s).space ω ≤ ((prim.C + 13) * lg B₀ : ℕ) := by
+  obtain ⟨w₁, w₂, b⟩ := s
+  have hl : 1 ≤ lg B₀ := le_max_left _ _
+  have hb1 : Sized.bits w₁ ≤ 2 * lg B₀ + 2 := bits_le_of_nsq_le hs.1
+  have hb2 : Sized.bits w₂ ≤ 2 * lg B₀ + 2 := bits_le_of_nsq_le hs.2
+  have hbs : Sized.bits ((w₁, w₂, b) : LgState) = Sized.bits w₁ + (Sized.bits w₂ + 1) := rfl
+  have hsplit : (prim.C + 13) * lg B₀ = prim.C * lg B₀ + 13 * lg B₀ := by ring
+  rw [hbs, hsplit]
+  by_cases hstop : b = true ∨ w₁ = 0
+  · simp only [Comp.space, prim.lgPassC_stop B₀ (s := (w₁, w₂, b)) hstop ω, Option.elim_some,
+      add_zero]
+    exact_mod_cast (by omega : Sized.bits w₁ + (Sized.bits w₂ + 1) ≤
+      prim.C * lg B₀ + 13 * lg B₀)
+  · push Not at hstop
+    obtain ⟨hb, hw⟩ := hstop
+    simp only [Bool.not_eq_true] at hb
+    subst hb
+    have hv : Sized.bits (sizeReduce w₁ w₂) ≤ 2 * lg B₀ + 2 :=
+      bits_le_of_nsq_le ((nsq_sizeReduce_le w₁ w₂).trans hs.2)
+    simp only [Comp.space, prim.lgPassC_go B₀ hw w₂ ω, Option.elim_some]
+    calc ((Sized.bits w₁ + (Sized.bits w₂ + 1) : ℕ) : ℕ∞) +
+          max ((prim.C * lg B₀ : ℕ) : ℕ∞) ((Sized.bits (sizeReduce w₁ w₂) : ℕ) : ℕ∞)
+        ≤ ((Sized.bits w₁ + (Sized.bits w₂ + 1) : ℕ) : ℕ∞) +
+            ((prim.C * lg B₀ + (2 * lg B₀ + 2) : ℕ) : ℕ∞) := by
+          gcongr
+          exact max_le (by exact_mod_cast Nat.le_add_right _ _)
+            (by exact_mod_cast hv.trans (Nat.le_add_left _ _))
+      _ ≤ ((prim.C * lg B₀ + 13 * lg B₀ : ℕ) : ℕ∞) := by
+          exact_mod_cast (by omega : Sized.bits w₁ + (Sized.bits w₂ + 1) +
+            (prim.C * lg B₀ + (2 * lg B₀ + 2)) ≤ prim.C * lg B₀ + 13 * lg B₀)
+
+/-- The loop's results satisfy the invariant. -/
+theorem out_lgAuxC_inv (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
+    (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) (x : (ℤ × ℤ) × (ℤ × ℤ))
+    (hx : (prim.lgAuxC B₀ fuel w₁ w₂).out ω = some x) :
+    nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 := by
+  rw [lgAuxC, Comp.out_bind] at hx
+  obtain ⟨s, hs, hx⟩ := Option.bind_eq_some_iff.1 hx
+  have hI := Comp.out_iterate_inv (prim.lgPassC B₀) (LgInv B₀)
+    (fun _ s hs ω s' h => by
+      rw [prim.out_lgPassC] at h; cases h; exact lgPassV_inv hs) _ _ ⟨h₁, h₂⟩ _ s hs
+  cases hx
+  exact hI
+
+/-- **The Lagrange–Gauss loop runs in space `O(ln B₀)`** (PDF p. 50): `≤ (C + 13) lg B₀` when
+both input vectors have norm `≤ B₀`. -/
+theorem space_lgAuxC_le (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
+    (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) :
+    (prim.lgAuxC B₀ fuel w₁ w₂).space ω ≤ ((prim.C + 13) * lg B₀ : ℕ) := by
+  have hl : 1 ≤ lg B₀ := le_max_left _ _
+  refine Comp.space_bind_le (fun ω' => Comp.space_iterate_le (prim.lgPassC B₀) (LgInv B₀) _
+    (fun _ s hs ω s' h => by rw [prim.out_lgPassC] at h; cases h; exact lgPassV_inv hs)
+    (fun _ s hs ω => prim.space_lgPassC_le B₀ hs ω) _ _ ⟨h₁, h₂⟩ ω') (fun ω' x hx ω'' => ?_) ω
+  have hI := Comp.out_iterate_inv (prim.lgPassC B₀) (LgInv B₀)
+    (fun _ s hs ω s' h => by
+      rw [prim.out_lgPassC] at h; cases h; exact lgPassV_inv hs) _ _ ⟨h₁, h₂⟩ _ x hx
+  have hb1 := bits_le_of_nsq_le hI.1
+  have hb2 := bits_le_of_nsq_le hI.2
+  have hbs : Sized.bits x = Sized.bits x.1 + (Sized.bits x.2.1 + 1) := rfl
+  have hsplit : (prim.C + 13) * lg B₀ = prim.C * lg B₀ + 13 * lg B₀ := by ring
+  simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
+  rw [hbs, hsplit]
+  exact_mod_cast (by omega : Sized.bits x.1 + (Sized.bits x.2.1 + 1) ≤
+    prim.C * lg B₀ + 13 * lg B₀)
+
+/-- **Lagrange–Gauss runs in space `O(ln B₀)`** (Proposition 2.3(1), PDF pp. 9, 50): at most
+`(C + 13) lg B₀` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
+theorem space_lgC_le (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+    (prim.lgC w₁ w₂).space ω ≤ ((prim.C + 13) * lg (lgB0 w₁ w₂) : ℕ) := by
+  have hb := nsq_le_lgB0 w₁ w₂
+  push_cast at hb
+  unfold lgC
+  split_ifs
+  · exact prim.space_lgAuxC_le _ _ hb.1 hb.2 ω
+  · exact prim.space_lgAuxC_le _ _ hb.2 hb.1 ω
+
+/-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`**: `≤ (C + 13) lg B₀`, `B₀` the bound
+on `‖(N, 0)‖`, `‖(z, 1)‖` (the sign normalisation is free). -/
+theorem space_lgOutC_le (N z : ℤ) (ω : ℕ → Bool) :
+    (prim.lgOutC N z).space ω ≤ ((prim.C + 13) * lg (lgB0 (N, 0) (z, 1)) : ℕ) := by
+  set B₀ := lgB0 (N, 0) (z, 1)
+  have hl : 1 ≤ lg B₀ := le_max_left _ _
+  have hb := nsq_le_lgB0 (N, 0) (z, 1)
+  push_cast at hb
+  refine Comp.space_bind_le (fun ω' => prim.space_lgC_le _ _ ω') (fun ω' x hx ω'' => ?_) ω
+  have hI : nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 := by
+    unfold lgC at hx
+    split_ifs at hx
+    · exact prim.out_lgAuxC_inv _ _ hb.1 hb.2 ω' x hx
+    · exact prim.out_lgAuxC_inv _ _ hb.2 hb.1 ω' x hx
+  have hb1 := bits_le_of_nsq_le hI.1
+  have hb2 := bits_le_of_nsq_le hI.2
+  have hbs : Sized.bits x = Sized.bits x.1 + Sized.bits x.2 := rfl
+  have hsplit : (prim.C + 13) * lg B₀ = prim.C * lg B₀ + 13 * lg B₀ := by ring
+  simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
+  rw [hbs, hsplit]
+  exact_mod_cast (by omega : Sized.bits x.1 + Sized.bits x.2 ≤ prim.C * lg B₀ + 13 * lg B₀)
+
+end Primitives
+
+
+/-! ### The non-skewness reduction of Lemma 3.6(2) (proof, PDF p. 25)
+
+"Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis
+`(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space": for `r < q ≤ N` the input
+norms are `≤ q + 1` (`lgB0_basis_le`), so Proposition 2.3(1)'s `O((ln B₀)³)` and `O(ln B₀)`
+(`time_lgC_le`, `space_lgC_le`) give `≤ 32 C (lg N)³` time and `≤ 2(C + 13) lg N` space. -/
+
+/-- `B₀` for the basis `(q, 0), (r, 1)` with `r < q`: at most `q + 1`. -/
+theorem lgB0_basis_le {q r : ℕ} (hr : r < q) : lgB0 ((q : ℤ), 0) ((r : ℤ), 1) ≤ q + 1 := by
+  have h1 : (nsq ((q : ℤ), 0)).toNat = q ^ 2 := by
+    simp only [nsq]; rw [show ((q : ℤ) ^ 2 + 0 ^ 2) = ((q ^ 2 : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  have h2 : (nsq ((r : ℤ), 1)).toNat = r ^ 2 + 1 := by
+    simp only [nsq]; rw [show ((r : ℤ) ^ 2 + 1 ^ 2) = ((r ^ 2 + 1 : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  have h3 : r ^ 2 + 1 ≤ q ^ 2 := by nlinarith
+  unfold lgB0
+  rw [h1, h2, max_eq_left h3, Nat.sqrt_eq']
+  omega
+
+/-- `lg B₀ ≤ 2 lg N` for that basis, `r < q ≤ N`, `N ≥ 2`. -/
+theorem lg_lgB0_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) :
+    lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ 2 * lg N :=
+  (lg_mono ((lgB0_basis_le hr).trans (show q + 1 ≤ N ^ 2 by nlinarith))).trans (lg_sq_le N)
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- **The reduced basis of Lemma 3.6(2) in `O((ln N)³)` time** (proof, PDF p. 25):
+`≤ 32 C (lg N)³` for `r < q ≤ N`. -/
+theorem time_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).time ω ≤ ((32 * prim.C) * lg N ^ 3 : ℕ) := by
+  refine (prim.time_lgC_le _ _ ω).trans ?_
+  have h := lg_lgB0_basis_le hr hq hN
+  have : (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3 ≤ (32 * prim.C) * lg N ^ 3 :=
+    calc (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3
+        ≤ (4 * prim.C) * (2 * lg N) ^ 3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 3)
+      _ = (32 * prim.C) * lg N ^ 3 := by ring
+  exact_mod_cast this
+
+/-- **The reduced basis of Lemma 3.6(2) in `O(ln N)` space** (proof, PDF p. 25):
+`≤ 2(C + 13) lg N` for `r < q ≤ N`. -/
+theorem space_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).space ω ≤ ((2 * (prim.C + 13)) * lg N : ℕ) := by
+  refine (prim.space_lgC_le _ _ ω).trans ?_
+  have h := lg_lgB0_basis_le hr hq hN
+  have : (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ (2 * (prim.C + 13)) * lg N :=
+    calc (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1))
+        ≤ (prim.C + 13) * (2 * lg N) := Nat.mul_le_mul_left _ h
+      _ = (2 * (prim.C + 13)) * lg N := by ring
+  exact_mod_cast this
 
 end Primitives
 

@@ -36,9 +36,13 @@ list back as an element of `(ZMod ℓ)[X]`. Each routine's value is proved to be
 Mathlib operation on the inputs (`DetVal`: the computation reads no coins and returns that value
 at one fixed cost on every coin sequence, hence halts and is measurable).
 
-The recursions of `flGcdAuxC` and `flPowAuxC` carry a natural-number bound `fuel` only so that
-Lean accepts them as terminating; the bound used always exceeds the number of passes
-(`detVal_flGcdAuxC`, `detVal_flPowAuxC`), so it is never reached.
+Every loop is an overwrite loop (`Comp.iterate`, PDF p. 8 "by overwriting u"): each pass's state
+replaces the last, so space is the maximum over passes, not the sum. Right-recursive builders
+(`flMapC`, `flZipC`, `flMulRawC`, `flDivAuxC`, `flScaleC`, `flProdLinC`) keep an accumulator state;
+those that built from the last entry inwards (`flMulRawC`, `flDivAuxC`, `flProdLinC`) run over the
+reversed list. The loops of `flGcdAuxC` and `flPowAuxC` carry a natural-number bound `fuel` only to
+list their passes; the bound used always exceeds the number of passes (`detVal_flGcdAuxC`,
+`detVal_flPowAuxC`), so it is never reached.
 -/
 
 namespace IntegerFactorization
@@ -50,6 +54,58 @@ namespace Comp
 
 /-- `c` reads no coins and returns `v` at one fixed cost on every coin sequence. -/
 def DetVal {α : Type} (c : Comp α) (v : α) : Prop := ∃ k : Cost, ∀ ω, c ω = some (v, k)
+
+/-- One pass that appends the result of `h x` to the state. -/
+noncomputable def pushPass {γ β : Type} [Sized β] (h : γ → Comp β) (x : γ) (acc : List β) :
+    Comp (List β) :=
+  h x >>=ᶜ fun y => Comp.pure (acc ++ [y])
+
+theorem detVal_pure {α : Type} (a : α) : (Comp.pure a).DetVal a := ⟨⟨0, 0⟩, fun _ => rfl⟩
+
+theorem DetVal.bind {α β : Type} [Sized α] {c : Comp α} {v : α} {f : α → Comp β} {w : β}
+    (hc : c.DetVal v) (hf : (f v).DetVal w) : (c >>=ᶜ f).DetVal w := by
+  obtain ⟨k₁, h₁⟩ := hc
+  obtain ⟨k₂, h₂⟩ := hf
+  exact ⟨⟨k₁.time + k₂.time, max k₁.space (Sized.bits v + k₂.space)⟩, fun ω => by
+    simp only [Comp.bind, h₁, h₂, Option.bind_some, Option.map_some]⟩
+
+section Iterate
+
+variable {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ}
+
+/-- A loop whose first pass and remaining passes are `DetVal` is `DetVal`. -/
+theorem detVal_iterate_cons {x : γ} {xs : List γ} {s s' t : σ} (h1 : (step x s).DetVal s')
+    (h2 : (Comp.iterate step xs s').DetVal t) : (Comp.iterate step (x :: xs) s).DetVal t := by
+  obtain ⟨k1, h1⟩ := h1
+  obtain ⟨k2, h2⟩ := h2
+  exact ⟨⟨k1.time + k2.time, max (Sized.bits s + k1.space) k2.space⟩, fun ω => by
+    simp [Comp.iterate_cons, Comp.seqWith_eq, Comp.seqRest, h1, h2, Comp.overCost]⟩
+
+/-- A loop of deterministic passes that keep an invariant is deterministic and keeps it: `zs` are
+the entries already processed (most recent first), `xs` those still to do, `ok` the entries the
+passes are proved for. -/
+theorem detVal_iterate_inv (ok : γ → Prop) (Inv : List γ → σ → Prop)
+    (h : ∀ zs x s, ok x → Inv zs s → ∃ s', (step x s).DetVal s' ∧ Inv (x :: zs) s') :
+    ∀ (xs zs : List γ) (s : σ), (∀ x ∈ xs, ok x) → Inv zs s →
+      ∃ s', (Comp.iterate step xs s).DetVal s' ∧ Inv (xs.reverse ++ zs) s'
+  | [], zs, s, _, hI => ⟨s, detVal_pure s, by simpa using hI⟩
+  | x :: xs, zs, s, hok, hI => by
+    obtain ⟨s', h1, hI'⟩ := h zs x s (hok x (by simp)) hI
+    obtain ⟨s'', h2, hI''⟩ := detVal_iterate_inv ok Inv h xs (x :: zs) s'
+      (fun y hy => hok y (by simp [hy])) hI'
+    exact ⟨s'', detVal_iterate_cons h1 h2, by simpa using hI''⟩
+
+end Iterate
+
+/-- A loop appending `g x` for each `x` (each `h x` is `DetVal`). -/
+theorem detVal_iterate_push {γ β : Type} [Sized β] {h : γ → Comp β} {g : γ → β}
+    (hh : ∀ x, (h x).DetVal (g x)) :
+    ∀ (xs : List γ) (acc : List β),
+      (Comp.iterate (pushPass h) xs acc).DetVal (acc ++ xs.map g)
+  | [], acc => by rw [Comp.iterate_nil]; simpa using detVal_pure acc
+  | x :: xs, acc => by
+    refine detVal_iterate_cons ((hh x).bind (detVal_pure _)) ?_
+    simpa using detVal_iterate_push hh xs (acc ++ [g x])
 
 end Comp
 
@@ -118,16 +174,17 @@ noncomputable def mulModC (x y : ℤ) : Comp ℤ := (prim.mul x y).run >>=ᶜ pr
 /-- `(−y) mod ℓ`. -/
 noncomputable def negModC (y : ℤ) : Comp ℤ := prim.modPC p (-y)
 
-/-- Apply `f` to every entry. -/
-noncomputable def flMapC (f : ℤ → Comp ℤ) : List ℤ → Comp (List ℤ)
-  | [] => Comp.pure []
-  | a :: l => f a >>=ᶜ fun x => flMapC f l >>=ᶜ fun r => Comp.pure (x :: r)
+/-- Apply `f` to every entry: an overwrite loop (`Comp.iterate`) whose state is the list of results
+so far; one pass is the one call `f a`, then the (uncharged) append of its result. -/
+noncomputable def flMapC (f : ℤ → Comp ℤ) (l : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (Comp.pushPass f) l []
 
-/-- Combine entries pairwise by `f`, passing the longer list's tail through. -/
-noncomputable def flZipC (f : ℤ → ℤ → Comp ℤ) : List ℤ → List ℤ → Comp (List ℤ)
-  | [], b => Comp.pure b
-  | a :: l, [] => Comp.pure (a :: l)
-  | x :: a, y :: b => f x y >>=ᶜ fun z => flZipC f a b >>=ᶜ fun r => Comp.pure (z :: r)
+/-- Combine entries pairwise by `f`, passing the longer list's tail through: an overwrite loop over
+the paired entries (state: the results so far; one pass is the one call `f x y`), then the
+(uncharged) append of the longer list's tail. -/
+noncomputable def flZipC (f : ℤ → ℤ → Comp ℤ) (a b : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (Comp.pushPass fun xy : ℤ × ℤ => f xy.1 xy.2) (a.zip b) [] >>=ᶜ fun r =>
+    Comp.pure (r ++ a.drop b.length ++ b.drop a.length)
 
 /-- Strip trailing zeros (normalisation; not charged: the paper charges no zero test). -/
 noncomputable def flNormC (l : List ℤ) : Comp (List ℤ) := Comp.pure (normV l)
@@ -146,11 +203,15 @@ noncomputable def flSmulRawC (c : ℤ) (b : List ℤ) : Comp (List ℤ) :=
 noncomputable def flSubRawC (a b : List ℤ) : Comp (List ℤ) :=
   prim.flNegRawC p b >>=ᶜ fun nb => prim.flAddRawC p a nb
 
-/-- Schoolbook product `(x + X a) b = x b + X (a b)`. -/
-noncomputable def flMulRawC : List ℤ → List ℤ → Comp (List ℤ)
-  | [], _ => Comp.pure []
-  | x :: a, b => prim.flSmulRawC p x b >>=ᶜ fun xb => flMulRawC a b >>=ᶜ fun r =>
-      prim.flAddRawC p xb (0 :: r)
+/-- One pass of the schoolbook product `(x + X a) b = x b + X (a b)`: from the product `r` of the
+entries after `x` (and `b`), `x b + X r`. -/
+noncomputable def flMulRawPass (b : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
+  prim.flSmulRawC p x b >>=ᶜ fun xb => prim.flAddRawC p xb (0 :: r)
+
+/-- Schoolbook product `(x + X a) b = x b + X (a b)`: an overwrite loop over `a` from its last
+entry to its first, the state the product of the entries seen so far with `b`. -/
+noncomputable def flMulRawC (a b : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.flMulRawPass p b) a.reverse []
 
 /-- **Reduction mod `ℓ`** of an integer polynomial (`f̃_ι mod ℓ`). -/
 noncomputable def flRedC (l : List ℤ) : Comp (List ℤ) :=
@@ -173,18 +234,23 @@ return `s mod ℓ`. -/
 noncomputable def flInvC (c : ℤ) : Comp ℤ :=
   (prim.xgcd c p).run >>=ᶜ fun v => prim.modPC p v.2.1
 
-/-- Long division by `b` (whose top coefficient has inverse `inv`), by recursion on the dividend
-`x + X a`: from `a = q′ b + r′`, set `s = x + X r′`; if `s` has the length of `b`,
-`c = lead(s) · inv`, quotient `c + X q′` and remainder `s − c b`; otherwise quotient `X q′` and
-remainder `s` (the length test is not charged). -/
-noncomputable def flDivAuxC (b : List ℤ) (inv : ℤ) : List ℤ → Comp (List ℤ × List ℤ)
-  | [] => Comp.pure ([], [])
-  | x :: a => flDivAuxC b inv a >>=ᶜ fun qr =>
-      if (x :: qr.2).length = b.length then
-        prim.mulModC p ((x :: qr.2).getLastD 0) inv >>=ᶜ fun c =>
-        prim.flSmulRawC p c b >>=ᶜ fun cb => prim.flSubRawC p (x :: qr.2) cb >>=ᶜ fun t =>
-        flNormC t >>=ᶜ fun r => Comp.pure (c :: qr.1, r)
-      else flNormC (x :: qr.2) >>=ᶜ fun r => Comp.pure (0 :: qr.1, r)
+/-- One pass of long division by `b` (whose top coefficient has inverse `inv`), on the dividend's
+entry `x`: from `a = q′ b + r′` (the state `(q′, r′)`), set `s = x + X r′`; if `s` has the length
+of `b`, `c = lead(s) · inv`, quotient `c + X q′` and remainder `s − c b`; otherwise quotient
+`X q′` and remainder `s` (the length test is not charged). -/
+noncomputable def flDivPass (b : List ℤ) (inv : ℤ) (x : ℤ) (qr : List ℤ × List ℤ) :
+    Comp (List ℤ × List ℤ) :=
+  if (x :: qr.2).length = b.length then
+    prim.mulModC p ((x :: qr.2).getLastD 0) inv >>=ᶜ fun c =>
+    prim.flSmulRawC p c b >>=ᶜ fun cb => prim.flSubRawC p (x :: qr.2) cb >>=ᶜ fun t =>
+    flNormC t >>=ᶜ fun r => Comp.pure (c :: qr.1, r)
+  else flNormC (x :: qr.2) >>=ᶜ fun r => Comp.pure (0 :: qr.1, r)
+
+/-- Long division by `b` (whose top coefficient has inverse `inv`): an overwrite loop over the
+dividend from its last entry to its first, the state the quotient and remainder of the entries
+seen so far (`flDivPass`). -/
+noncomputable def flDivAuxC (b : List ℤ) (inv : ℤ) (a : List ℤ) : Comp (List ℤ × List ℤ) :=
+  Comp.iterate (prim.flDivPass p b inv) a.reverse ([], [])
 
 /-- **Long division** in `𝔽_ℓ[X]`: quotient and remainder. -/
 noncomputable def flDivModC (a b : List ℤ) : Comp (List ℤ × List ℤ) :=
@@ -195,38 +261,54 @@ noncomputable def flDivModC (a b : List ℤ) : Comp (List ℤ × List ℤ) :=
 noncomputable def flRemC (a b : List ℤ) : Comp (List ℤ) :=
   prim.flDivModC p a b >>=ᶜ fun qr => Comp.pure qr.2
 
-/-- Euclid's loop: while `b ≠ 0` (the test is not charged), `(a, b) ← (b, a mod b)`. -/
-noncomputable def flGcdAuxC : ℕ → List ℤ → List ℤ → Comp (List ℤ)
-  | 0, a, _ => Comp.pure a
-  | fuel + 1, a, b => if b.length = 0 then Comp.pure a else
-      prim.flRemC p a b >>=ᶜ fun r => flGcdAuxC fuel b r
+/-- One pass of Euclid's loop on the state `(a, b)`: while `b ≠ 0` (the test is not charged),
+`(a, b) ← (b, a mod b)`; once `b = 0` the pass leaves the state alone (no cost). -/
+noncomputable def flGcdPass (_ : Unit) (ab : List ℤ × List ℤ) : Comp (List ℤ × List ℤ) :=
+  if ab.2.length = 0 then Comp.pure ab else
+    prim.flRemC p ab.1 ab.2 >>=ᶜ fun r => Comp.pure (ab.2, r)
+
+/-- Euclid's loop: an overwrite loop of `fuel` passes (`flGcdPass`) on `(a, b)`, then the first
+component. -/
+noncomputable def flGcdAuxC (fuel : ℕ) (a b : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.flGcdPass p) (List.replicate fuel ()) (a, b) >>=ᶜ fun s => Comp.pure s.1
 
 /-- **gcd** in `𝔽_ℓ[X]`: Euclid's loop, then division by the leading coefficient (monic). -/
 noncomputable def flGcdC (a b : List ℤ) : Comp (List ℤ) :=
   prim.flGcdAuxC p (b.length + 1) a b >>=ᶜ fun g => prim.flInvC p (g.getLastD 0) >>=ᶜ fun inv =>
     prim.flSmulRawC p inv g >>=ᶜ flNormC
 
-/-- Square-and-multiply: `baseⁿ mod g` from `base` already reduced mod `g`. The exponent is the
-loop counter: its zero test, halving and parity test are not charged (the paper charges no loop
-counter or test). -/
-noncomputable def flPowAuxC (g base : List ℤ) : ℕ → ℕ → Comp (List ℤ)
-  | 0, _ => Comp.pure []
-  | fuel + 1, n => if n = 0 then prim.flRemC p [1] g else
-      flPowAuxC g base fuel (n / 2) >>=ᶜ fun h =>
-      prim.flMulC p h h >>=ᶜ fun h2 => prim.flRemC p h2 g >>=ᶜ fun h3 =>
-      if n % 2 = 0 then Comp.pure h3 else
-        prim.flMulC p h3 base >>=ᶜ fun h4 => prim.flRemC p h4 g
+/-- One pass of square-and-multiply, for the exponent prefix `m` (`n / 2ⁱ`): from
+`h = baseᵐ⸍² mod g`, square it (`h² mod g`) and, for odd `m`, multiply by `base` (mod `g`). The
+prefix is the loop counter: its zero test, halving and parity test are not charged (the paper
+charges no loop counter or test); the pass for `m = 0` leaves the state alone (no cost). -/
+noncomputable def flPowPass (g base : List ℤ) (m : ℕ) (h : List ℤ) : Comp (List ℤ) :=
+  if m = 0 then Comp.pure h else
+    prim.flMulC p h h >>=ᶜ fun h2 => prim.flRemC p h2 g >>=ᶜ fun h3 =>
+    if m % 2 = 0 then Comp.pure h3 else
+      prim.flMulC p h3 base >>=ᶜ fun h4 => prim.flRemC p h4 g
+
+/-- The exponent prefixes `n / 2^(fuel-1), …, n / 2, n`, shortest first. -/
+def powExps (n fuel : ℕ) : List ℕ := (List.range fuel).reverse.map fun i => n / 2 ^ i
+
+/-- Square-and-multiply: `baseⁿ mod g` from `base` already reduced mod `g`: `1 mod g`, then an
+overwrite loop over the prefixes of `n` from the shortest (`powExps`, `flPowPass`). The bound
+`fuel` only lists the prefixes; it exceeds `n` whenever used (`detVal_flPowAuxC`). -/
+noncomputable def flPowAuxC (g base : List ℤ) (fuel n : ℕ) : Comp (List ℤ) :=
+  prim.flRemC p [1] g >>=ᶜ fun h0 => Comp.iterate (prim.flPowPass p g base) (powExps n fuel) h0
 
 /-- **`bⁿ mod g`** in `𝔽_ℓ[X]` by square-and-multiply. -/
 noncomputable def flPowModC (b : List ℤ) (n : ℕ) (g : List ℤ) : Comp (List ℤ) :=
   prim.flRemC p b g >>=ᶜ fun b' => prim.flPowAuxC p g b' (n + 1) n
 
+/-- One pass of `flScaleC` on the entry `a`: state `(results so far, index k)`; append `k a` mod
+`ℓ` (one `mulModC`) and advance the index (uncharged). -/
+noncomputable def flScalePass (a : ℤ) (rk : List ℤ × ℤ) : Comp (List ℤ × ℤ) :=
+  prim.mulModC p rk.2 a >>=ᶜ fun x => Comp.pure (rk.1 ++ [x], rk.2 + 1)
+
 /-- `[k a₀, (k+1) a₁, …]` mod `ℓ` (each product by `mulModC`; the index `k` is the loop counter,
-advanced uncharged). -/
-noncomputable def flScaleC : ℤ → List ℤ → Comp (List ℤ)
-  | _, [] => Comp.pure []
-  | k, a :: l => prim.mulModC p k a >>=ᶜ fun x => flScaleC (k + 1) l >>=ᶜ fun r =>
-      Comp.pure (x :: r)
+advanced uncharged): an overwrite loop (`flScalePass`), then the list of results. -/
+noncomputable def flScaleC (k : ℤ) (l : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.flScalePass p) l ([], k) >>=ᶜ fun s => Comp.pure s.1
 
 /-- **Formal derivative** in `𝔽_ℓ[X]`: `[0 a₀, 1 a₁, 2 a₂, …]` without its first entry. -/
 noncomputable def flDerivC (l : List ℤ) : Comp (List ℤ) :=
@@ -236,11 +318,15 @@ noncomputable def flDerivC (l : List ℤ) : Comp (List ℤ) :=
 test). -/
 noncomputable def flEqC (a b : List ℤ) : Comp Bool := Comp.pure (decide (a = b))
 
+/-- One pass of `flProdLinC`: `X − u = [(−u) mod ℓ, 1]` times the product `r` so far. -/
+noncomputable def flProdLinPass (u : ℤ) (r : List ℤ) : Comp (List ℤ) :=
+  prim.negModC p u >>=ᶜ fun v => prim.flMulC p [v, 1] r
+
 /-- **`∏ (X − s_m)`** in `𝔽_ℓ[X]` (the check by multiplication): `X − s = [(−s) mod ℓ, 1]`,
-multiplied in turn. -/
-noncomputable def flProdLinC : List ℤ → Comp (List ℤ)
-  | [] => Comp.pure [1]
-  | u :: s => prim.negModC p u >>=ᶜ fun v => flProdLinC s >>=ᶜ fun r => prim.flMulC p [v, 1] r
+multiplied in turn: an overwrite loop over `s` from its last entry to its first, the state the
+product so far (`flProdLinPass`), starting from `1`. -/
+noncomputable def flProdLinC (s : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.flProdLinPass p) s.reverse [1]
 
 end Primitives
 
@@ -264,14 +350,6 @@ theorem DetVal.meas (h : c.DetVal v) : c.Meas := by
 
 theorem DetVal.congr {w : α} (h : c.DetVal v) (e : v = w) : c.DetVal w := e ▸ h
 
-theorem detVal_pure (a : α) : (Comp.pure a).DetVal a := ⟨⟨0, 0⟩, fun _ => rfl⟩
-
-theorem DetVal.bind [Sized α] {f : α → Comp β} {w : β} (hc : c.DetVal v) (hf : (f v).DetVal w) :
-    (c >>=ᶜ f).DetVal w := by
-  obtain ⟨k₁, h₁⟩ := hc
-  obtain ⟨k₂, h₂⟩ := hf
-  exact ⟨⟨k₁.time + k₂.time, max k₁.space (Sized.bits v + k₂.space)⟩, fun ω => by
-    simp only [Comp.bind, h₁, h₂, Option.bind_some, Option.map_some]⟩
 
 end Comp
 
@@ -561,21 +639,25 @@ open FlPoly
 
 variable (prim : Primitives)
 
-theorem detVal_flMapC {f : ℤ → Comp ℤ} {g : ℤ → ℤ} (hf : ∀ a, (f a).DetVal (g a)) :
-    ∀ l, (flMapC f l).DetVal (l.map g)
-  | [] => by rw [flMapC]; exact (Comp.detVal_pure _)
-  | a :: l => by
-    rw [flMapC]
-    exact ((hf a).bind ((detVal_flMapC hf l).bind (Comp.detVal_pure _)))
+theorem detVal_flMapC {f : ℤ → Comp ℤ} {g : ℤ → ℤ} (hf : ∀ a, (f a).DetVal (g a)) (l : List ℤ) :
+    (flMapC f l).DetVal (l.map g) := by
+  unfold flMapC
+  simpa using Comp.detVal_iterate_push hf l []
+
+theorem zipV_eq_zip (g : ℤ → ℤ → ℤ) : ∀ a b : List ℤ,
+    zipV g a b = (a.zip b).map (fun xy => g xy.1 xy.2) ++ a.drop b.length ++ b.drop a.length
+  | [], b => by simp [zipV]
+  | a :: l, [] => by simp [zipV]
+  | x :: a, y :: b => by simp [zipV, zipV_eq_zip g a b]
 
 theorem detVal_flZipC {f : ℤ → ℤ → Comp ℤ} {g : ℤ → ℤ → ℤ}
-    (hf : ∀ x y, (f x y).DetVal (g x y)) : ∀ a b, (flZipC f a b).DetVal (zipV g a b)
-  | [], b => by rw [flZipC]; exact (Comp.detVal_pure _)
-  | a :: l, [] => by rw [flZipC]; exact (Comp.detVal_pure _)
-  | x :: a, y :: b => by
-    rw [flZipC]
-    exact
-      ((hf x y).bind ((detVal_flZipC hf a b).bind (Comp.detVal_pure _)))
+    (hf : ∀ x y, (f x y).DetVal (g x y)) (a b : List ℤ) : (flZipC f a b).DetVal (zipV g a b) := by
+  unfold flZipC
+  have := Comp.detVal_iterate_push (h := fun xy : ℤ × ℤ => f xy.1 xy.2)
+    (g := fun xy => g xy.1 xy.2) (fun xy => hf xy.1 xy.2) (a.zip b) []
+  rw [zipV_eq_zip]
+  simp only [List.nil_append] at this
+  exact (Comp.DetVal.bind this (Comp.detVal_pure _))
 
 theorem detVal_flNormC (l : List ℤ) : (flNormC l).DetVal (normV l) := Comp.detVal_pure _
 
@@ -666,21 +748,22 @@ theorem computes_flSubRawC {a : List ℤ} (ha : Red p a) (b : List ℤ) :
   obtain ⟨v, hv, h1, h2⟩ := prim.computes_flAddRawC ha hn.1
   exact ⟨v, hv, h1, by rw [h2, hn.2, sub_eq_add_neg]⟩
 
-theorem computes_flMulRawC : ∀ a b : List ℤ,
-    Computes p (prim.flMulRawC p a b) (toPoly p a * toPoly p b)
-  | [], b => ⟨[], by rw [flMulRawC]; exact (Comp.detVal_pure _), red_nil,
-      by simp⟩
-  | x :: a, b => by
-    rw [flMulRawC]
-    obtain ⟨v, hv, h1, h2⟩ := computes_flMulRawC a b
-    have hs := map_smul (p := p) x b
-    have h0 : Red p (0 :: v) := red_cons.2 ⟨⟨le_rfl, by have := one_lt_p (p := p); omega⟩, h1⟩
-    obtain ⟨w, hw, h3, h4⟩ := prim.computes_flAddRawC hs.1 h0
-    refine ⟨w,
-      ((detVal_flMapC (prim.detVal_mulModC x) b).bind (hv.bind hw)), h3, ?_⟩
-    rw [h4, hs.2, toPolyR_cons, h2, toPolyR_cons]
-    simp only [Int.cast_zero, Polynomial.C_0]
-    ring
+theorem computes_flMulRawC (a b : List ℤ) :
+    Computes p (prim.flMulRawC p a b) (toPoly p a * toPoly p b) := by
+  obtain ⟨v, hv, h1, h2⟩ := Comp.detVal_iterate_inv
+    (step := prim.flMulRawPass p b) (fun _ => True) (fun zs (r : List ℤ) => Red p r ∧
+      toPoly p r = toPoly p zs * toPoly p b)
+    (fun zs x r _ hr => by
+      obtain ⟨h1, h2⟩ := hr
+      have hs := map_smul (p := p) x b
+      have h0 : Red p (0 :: r) :=
+        red_cons.2 ⟨⟨le_rfl, by have := one_lt_p (p := p); omega⟩, h1⟩
+      obtain ⟨w, hw, h3, h4⟩ := prim.computes_flAddRawC hs.1 h0
+      refine ⟨w, (detVal_flMapC (prim.detVal_mulModC x) b).bind hw, h3, ?_⟩
+      rw [h4, hs.2, toPolyR_cons, h2, toPolyR_cons]
+      simp only [Int.cast_zero, Polynomial.C_0]
+      ring) a.reverse [] [] (fun _ _ => trivial) ⟨red_nil, by simp⟩
+  exact ⟨v, hv, h1, by simpa using h2⟩
 
 /-- **Reduction mod `ℓ`**: the stored form of `f mod ℓ`, for the coefficient list `l` of `f`. -/
 theorem detVal_flRedC (l : List ℤ) :
@@ -735,71 +818,81 @@ theorem xgcd_inv {c : ℤ} (h0 : 0 < c) (h1 : c < p) :
     add_zero] at this
   rw [cast_emod, this, hg, hcop, Nat.cast_one]
 
-/-- The step of long division keeps `a = q b + r` with `r` stored and shorter than `b`. -/
-theorem detVal_flDivAuxC {b : List ℤ} (hb : Good p b) {inv : ℤ}
-    (hinv : ∀ h : b ≠ [], (inv : ZMod p) * (b.getLast h : ZMod p) = 1) :
-    ∀ a : List ℤ, Red p a → ∃ q r, (prim.flDivAuxC p b inv a).DetVal (q, r) ∧ Red p q ∧
+/-- The passes of long division keep `a = q b + r` with `r` stored and shorter than `b`. -/
+theorem detVal_flDivAuxC {b : List ℤ} (_hb : Good p b) {inv : ℤ}
+    (hinv : ∀ h : b ≠ [], (inv : ZMod p) * (b.getLast h : ZMod p) = 1) (a : List ℤ)
+    (ha : Red p a) : ∃ q r, (prim.flDivAuxC p b inv a).DetVal (q, r) ∧ Red p q ∧
       Good p r ∧ toPoly p a = toPoly p q * toPoly p b + toPoly p r ∧
-      (b ≠ [] → r.length < b.length) ∧ (b = [] → toPoly p q = 0)
-  | [], _ => ⟨[], [], by rw [flDivAuxC]; exact (Comp.detVal_pure _),
-      red_nil, good_nil, by simp, fun h => List.length_pos_iff.2 h, fun _ => rfl⟩
-  | x :: a, ha => by
-    obtain ⟨hx, ha'⟩ := red_cons.1 ha
-    obtain ⟨q', r', hqr, hq', hr', heq, hlen, hnil⟩ := detVal_flDivAuxC hb hinv a ha'
-    have hs : Red p (x :: r') := red_cons.2 ⟨hx, hr'.1⟩
-    rw [flDivAuxC]
-    by_cases he : (x :: r').length = b.length
-    · have hbne : b ≠ [] := by intro h; simp [h] at he
-      have hsm := map_smul (p := p) (((x :: r').getLastD 0 * inv) % p) b
-      obtain ⟨t, ht, htR, htP⟩ := prim.computes_flSubRawC hs
-        (b.map fun y => (((x :: r').getLastD 0 * inv) % p * y) % p)
-      refine ⟨((x :: r').getLastD 0 * inv) % p :: q', rep p (toPoly p t), ?_,
-        red_cons.2 ⟨emod_red _, hq'⟩, good_rep _, ?_, fun _ => ?_, fun h => absurd h hbne⟩
-      · refine (hqr.bind ?_)
-        dsimp only
-        rw [ite_eq_left he]
-        exact (prim.detVal_mulModC _ _).bind ((detVal_flMapC (prim.detVal_mulModC _) b).bind
-          (ht.bind ((detVal_flNormC_rep htR).bind (Comp.detVal_pure _))))
-      · rw [toPoly_rep, htP, hsm.2, toPolyR_cons, heq, toPolyR_cons, toPolyR_cons]
-        ring
-      · -- the top coefficient cancels
-        have hlb := List.length_pos_iff.2 hbne
-        have hdeg : (toPoly p t).degree < ((b.length - 1 : ℕ) : WithBot ℕ) := by
-          rw [degree_lt_iff_coeff_zero]
-          intro m hm
-          rw [htP, hsm.2, coeff_sub, coeff_C_mul]
-          rcases Nat.lt_or_ge m b.length with hmb | hmb
-          · have hm' : m = b.length - 1 := by omega
-            have e1 := coeff_last (R := ZMod p) (x :: r') (List.cons_ne_nil _ _)
-            have e2 := coeff_last (R := ZMod p) b hbne
-            rw [he, ← hm'] at e1
-            rw [← hm'] at e2
-            rw [e1, e2, cast_emod, Int.cast_mul, List.getLastD_eq_getLast?,
-              List.getLast?_eq_some_getLast (List.cons_ne_nil _ _), Option.getD_some, mul_assoc,
-              hinv hbne, mul_one, sub_self]
-          · rw [coeff_eq_zero_of_degree_lt (lt_of_lt_of_le (degree_toPolyR_lt _)
-                (by rw [he]; exact_mod_cast hmb)),
-              coeff_eq_zero_of_degree_lt (lt_of_lt_of_le (degree_toPolyR_lt _)
-                (by exact_mod_cast hmb)), mul_zero, sub_zero]
-        have := (degree_lt_iff (good_rep (toPoly p t)) _).1 (by rwa [toPoly_rep])
-        omega
-    · have hs' := detVal_flNormC_rep hs
-      refine ⟨0 :: q', rep p (toPoly p (x :: r')), ?_,
-        red_cons.2 ⟨⟨le_rfl, by have := one_lt_p (p := p); omega⟩, hq'⟩, good_rep _, ?_,
-        fun h => ?_, fun h => ?_⟩
-      · refine (hqr.bind ?_)
-        dsimp only
-        rw [ite_eq_right he]
-        exact hs'.bind (Comp.detVal_pure _)
-      · rw [toPoly_rep, toPolyR_cons, heq, toPolyR_cons, toPolyR_cons]
-        simp only [Int.cast_zero, Polynomial.C_0]
-        ring
-      · have h1 := length_rep_le hs
-        have h2 := hlen h
-        simp only [List.length_cons] at h1 he ⊢
-        omega
-      · rw [toPolyR_cons, hnil h]
-        simp
+      (b ≠ [] → r.length < b.length) ∧ (b = [] → toPoly p q = 0) := by
+  obtain ⟨⟨q, r⟩, hqr, -, hq, hr, heq, hlen, hnil⟩ := Comp.detVal_iterate_inv
+    (step := prim.flDivPass p b inv) (fun x => 0 ≤ x ∧ x < (p : ℤ))
+    (fun zs (qr : List ℤ × List ℤ) => Red p zs ∧ Red p qr.1 ∧ Good p qr.2 ∧
+      toPoly p zs = toPoly p qr.1 * toPoly p b + toPoly p qr.2 ∧
+      (b ≠ [] → qr.2.length < b.length) ∧ (b = [] → toPoly p qr.1 = 0))
+    (by
+      rintro zs x ⟨q', r'⟩ hx ⟨hz, hq', hr', heq, hlen, hnil⟩
+      dsimp only at hq' hr' heq hlen hnil
+      have hs : Red p (x :: r') := red_cons.2 ⟨hx, hr'.1⟩
+      by_cases he : (x :: r').length = b.length
+      · have hbne : b ≠ [] := by intro h; simp [h] at he
+        have hsm := map_smul (p := p) (((x :: r').getLastD 0 * inv) % p) b
+        obtain ⟨t, ht, htR, htP⟩ := prim.computes_flSubRawC hs
+          (b.map fun y => (((x :: r').getLastD 0 * inv) % p * y) % p)
+        refine ⟨(((x :: r').getLastD 0 * inv) % p :: q', rep p (toPoly p t)), ?_,
+          red_cons.2 ⟨hx, hz⟩, red_cons.2 ⟨emod_red _, hq'⟩, good_rep _, ?_, fun _ => ?_,
+          fun h => absurd h hbne⟩
+        · unfold flDivPass
+          dsimp only
+          rw [ite_eq_left he]
+          exact (prim.detVal_mulModC _ _).bind ((detVal_flMapC (prim.detVal_mulModC _) b).bind
+            (ht.bind ((detVal_flNormC_rep htR).bind (Comp.detVal_pure _))))
+        · dsimp only
+          rw [toPoly_rep, htP, hsm.2, toPolyR_cons, heq, toPolyR_cons, toPolyR_cons]
+          ring
+        · -- the top coefficient cancels
+          have hlb := List.length_pos_iff.2 hbne
+          have hdeg : (toPoly p t).degree < ((b.length - 1 : ℕ) : WithBot ℕ) := by
+            rw [degree_lt_iff_coeff_zero]
+            intro m hm
+            rw [htP, hsm.2, coeff_sub, coeff_C_mul]
+            rcases Nat.lt_or_ge m b.length with hmb | hmb
+            · have hm' : m = b.length - 1 := by omega
+              have e1 := coeff_last (R := ZMod p) (x :: r') (List.cons_ne_nil _ _)
+              have e2 := coeff_last (R := ZMod p) b hbne
+              rw [he, ← hm'] at e1
+              rw [← hm'] at e2
+              rw [e1, e2, cast_emod, Int.cast_mul, List.getLastD_eq_getLast?,
+                List.getLast?_eq_some_getLast (List.cons_ne_nil _ _), Option.getD_some, mul_assoc,
+                hinv hbne, mul_one, sub_self]
+            · rw [coeff_eq_zero_of_degree_lt (lt_of_lt_of_le (degree_toPolyR_lt _)
+                  (by rw [he]; exact_mod_cast hmb)),
+                coeff_eq_zero_of_degree_lt (lt_of_lt_of_le (degree_toPolyR_lt _)
+                  (by exact_mod_cast hmb)), mul_zero, sub_zero]
+          have := (degree_lt_iff (good_rep (toPoly p t)) _).1 (by rwa [toPoly_rep])
+          dsimp only
+          omega
+      · have hs' := detVal_flNormC_rep hs
+        refine ⟨(0 :: q', rep p (toPoly p (x :: r'))), ?_, red_cons.2 ⟨hx, hz⟩,
+          red_cons.2 ⟨⟨le_rfl, by have := one_lt_p (p := p); omega⟩, hq'⟩, good_rep _, ?_,
+          fun h => ?_, fun h => ?_⟩
+        · unfold flDivPass
+          dsimp only
+          rw [ite_eq_right he]
+          exact hs'.bind (Comp.detVal_pure _)
+        · dsimp only
+          rw [toPoly_rep, toPolyR_cons, heq, toPolyR_cons, toPolyR_cons]
+          simp only [Int.cast_zero, Polynomial.C_0]
+          ring
+        · have h1 := length_rep_le hs
+          have h2 := hlen h
+          simp only [List.length_cons] at h1 he ⊢
+          omega
+        · dsimp only
+          rw [toPolyR_cons, hnil h]
+          simp)
+    a.reverse [] ([], []) (fun x hx => ha x (List.mem_reverse.1 hx))
+    ⟨red_nil, red_nil, good_nil, by simp, fun h => List.length_pos_iff.2 h, fun _ => rfl⟩
+  exact ⟨q, r, hqr, hq, hr, by simpa using heq, hlen, hnil⟩
 
 /-- **Long division** in `𝔽_ℓ[X]`: the stored forms of `A / B` and `A % B`. -/
 theorem detVal_flDivModC (A B : (ZMod p)[X]) :
@@ -838,20 +931,34 @@ theorem detVal_flRemC (A B : (ZMod p)[X]) :
     (prim.flRemC p (rep p A) (rep p B)).DetVal (rep p (A % B)) :=
   (prim.detVal_flDivModC A B).bind (Comp.detVal_pure _)
 
-/-- Euclid's loop returns `gcd(B, A)` (Mathlib's `EuclideanDomain.gcd`) when the bound exceeds
-the length of `B`'s stored form (it is never reached). -/
-theorem detVal_flGcdAuxC : ∀ (fuel : ℕ) (A B : (ZMod p)[X]), (rep p B).length < fuel →
-    (prim.flGcdAuxC p fuel (rep p A) (rep p B)).DetVal (rep p (EuclideanDomain.gcd B A))
+/-- Once `b = 0` the passes of Euclid's loop leave the state alone. -/
+theorem detVal_flGcdPass_halted (a : List ℤ) :
+    ∀ fuel : ℕ, (Comp.iterate (prim.flGcdPass p) (List.replicate fuel ()) (a, [])).DetVal (a, [])
+  | 0 => by rw [List.replicate_zero, Comp.iterate_nil]; exact Comp.detVal_pure _
+  | fuel + 1 => by
+    rw [List.replicate_succ]
+    refine Comp.detVal_iterate_cons ?_ (detVal_flGcdPass_halted a fuel)
+    unfold flGcdPass
+    rw [ite_eq_left (by simp)]
+    exact Comp.detVal_pure _
+
+/-- Euclid's loop ends in the state `(gcd(B, A), 0)` when the bound exceeds the length of `B`'s
+stored form (it is never reached). -/
+theorem detVal_flGcdPass_loop : ∀ (fuel : ℕ) (A B : (ZMod p)[X]), (rep p B).length < fuel →
+    (Comp.iterate (prim.flGcdPass p) (List.replicate fuel ()) (rep p A, rep p B)).DetVal
+      (rep p (EuclideanDomain.gcd B A), [])
   | 0, _, _, h => absurd h (Nat.not_lt_zero _)
   | fuel + 1, A, B, h => by
-    rw [flGcdAuxC]
+    rw [List.replicate_succ]
     by_cases hB : B = 0
     · subst hB
-      rw [rep_zero, ite_eq_left (by simp), EuclideanDomain.gcd_zero_left]
+      rw [rep_zero, EuclideanDomain.gcd_zero_left]
+      refine Comp.detVal_iterate_cons ?_ (prim.detVal_flGcdPass_halted (rep p A) fuel)
+      unfold flGcdPass
+      rw [ite_eq_left (by simp)]
       exact Comp.detVal_pure _
     · have hbne : rep p B ≠ [] := fun h => hB (rep_eq_nil.1 h)
       have hlb := List.length_pos_iff.2 hbne
-      rw [ite_eq_right (by omega)]
       have hlt : (rep p (A % B)).length < fuel := by
         have hd : (A % B).degree < ((rep p B).length - 1 : ℕ) := by
           have hdB := degree_eq (good_rep B) hbne
@@ -859,9 +966,19 @@ theorem detVal_flGcdAuxC : ∀ (fuel : ℕ) (A B : (ZMod p)[X]), (rep p B).lengt
           exact hdB ▸ Polynomial.degree_mod_lt A hB
         rw [← toPoly_rep (A % B), degree_lt_iff (good_rep _)] at hd
         omega
-      refine (prim.detVal_flRemC A B).bind ?_
-      rw [EuclideanDomain.gcd_val B A]
-      exact detVal_flGcdAuxC fuel B (A % B) hlt
+      refine Comp.detVal_iterate_cons ?_ (by
+        rw [EuclideanDomain.gcd_val B A]
+        exact detVal_flGcdPass_loop fuel B (A % B) hlt)
+      unfold flGcdPass
+      have hne : ¬ (rep p B).length = 0 := by omega
+      rw [ite_eq_right hne]
+      exact (prim.detVal_flRemC A B).bind (Comp.detVal_pure _)
+
+/-- Euclid's loop returns `gcd(B, A)` (Mathlib's `EuclideanDomain.gcd`) when the bound exceeds
+the length of `B`'s stored form (it is never reached). -/
+theorem detVal_flGcdAuxC (fuel : ℕ) (A B : (ZMod p)[X]) (h : (rep p B).length < fuel) :
+    (prim.flGcdAuxC p fuel (rep p A) (rep p B)).DetVal (rep p (EuclideanDomain.gcd B A)) :=
+  (prim.detVal_flGcdPass_loop fuel A B h).bind (Comp.detVal_pure _)
 
 /-- **gcd** in `𝔽_ℓ[X]`: the stored form of Mathlib's normalized (monic) `gcd A B`. -/
 theorem detVal_flGcdC (A B : (ZMod p)[X]) :
@@ -892,44 +1009,86 @@ theorem detVal_flGcdC (A B : (ZMod p)[X]) :
       · exact dvd_gcd (EuclideanDomain.gcd_dvd_right B A) (EuclideanDomain.gcd_dvd_left B A)
     rw [hn, normalize_apply, coe_normUnit_of_ne_zero hG0, mul_comm]
 
+/-- One pass of square-and-multiply turns `B^(m/2) mod G` into `B^m mod G`. -/
+theorem detVal_flPowPass (B G : (ZMod p)[X]) (m : ℕ) :
+    (prim.flPowPass p (rep p G) (rep p (B % G)) m (rep p (B ^ (m / 2) % G))).DetVal
+      (rep p (B ^ m % G)) := by
+  unfold flPowPass
+  by_cases hn : m = 0
+  · subst hn
+    rw [ite_eq_left rfl]
+    exact (Comp.detVal_pure _).congr (by simp)
+  · rw [ite_eq_right hn]
+    refine (prim.detVal_flMulC _ _).bind ?_
+    refine (prim.detVal_flRemC _ _).bind ?_
+    have h2 : B ^ (m / 2) % G * (B ^ (m / 2) % G) % G = B ^ (2 * (m / 2)) % G := by
+      rw [← Polynomial.mul_mod, ← pow_add, two_mul]
+    rw [h2]
+    by_cases hev : m % 2 = 0
+    · rw [ite_eq_left hev, show 2 * (m / 2) = m by omega]
+      exact Comp.detVal_pure _
+    · rw [ite_eq_right hev]
+      refine (prim.detVal_flMulC _ _).bind ?_
+      have hB : B ^ (2 * (m / 2)) % G * (B % G) % G = B ^ m % G := by
+        rw [← Polynomial.mul_mod, ← pow_succ, show 2 * (m / 2) + 1 = m by omega]
+      rw [← hB]
+      exact prim.detVal_flRemC _ _
+
+theorem powExps_succ (n k : ℕ) : powExps n (k + 1) = n / 2 ^ k :: powExps n k := by
+  simp [powExps, List.range_succ]
+
+/-- The passes over the exponent prefixes, from `B^(n / 2^k) mod G`, end at `Bⁿ mod G`. -/
+theorem detVal_flPowAuxC_loop (B G : (ZMod p)[X]) :
+    ∀ (k n : ℕ) (h : List ℤ), h = rep p (B ^ (n / 2 ^ k) % G) →
+      (Comp.iterate (prim.flPowPass p (rep p G) (rep p (B % G))) (powExps n k) h).DetVal
+        (rep p (B ^ n % G))
+  | 0, n, h, hh => by
+    simp only [powExps, List.range_zero, List.reverse_nil, List.map_nil, pow_zero, Nat.div_one] at *
+    rw [Comp.iterate_nil, hh]
+    exact Comp.detVal_pure _
+  | k + 1, n, h, hh => by
+    rw [powExps_succ]
+    refine Comp.detVal_iterate_cons (s' := rep p (B ^ (n / 2 ^ k) % G)) ?_
+      (detVal_flPowAuxC_loop B G k n _ rfl)
+    have : n / 2 ^ k / 2 = n / 2 ^ (k + 1) := by rw [Nat.div_div_eq_div_mul, pow_succ]
+    rw [hh, ← this]
+    exact prim.detVal_flPowPass B G _
+
 /-- Square-and-multiply returns `Bⁿ mod G` when the bound exceeds `n` (it is never
 reached). -/
-theorem detVal_flPowAuxC (B G : (ZMod p)[X]) : ∀ (fuel n : ℕ), n < fuel →
-    (prim.flPowAuxC p (rep p G) (rep p (B % G)) fuel n).DetVal (rep p (B ^ n % G))
-  | 0, _, h => absurd h (Nat.not_lt_zero _)
-  | fuel + 1, n, h => by
-    rw [flPowAuxC]
-    by_cases hn : n = 0
-    · subst hn
-      rw [ite_eq_left rfl, pow_zero, ← rep_one (p := p)]
-      exact prim.detVal_flRemC 1 G
-    · rw [ite_eq_right hn]
-      refine (detVal_flPowAuxC B G fuel (n / 2) (by omega)).bind ?_
-      refine (prim.detVal_flMulC _ _).bind ?_
-      refine (prim.detVal_flRemC _ _).bind ?_
-      have h2 : B ^ (n / 2) % G * (B ^ (n / 2) % G) % G = B ^ (2 * (n / 2)) % G := by
-        rw [← Polynomial.mul_mod, ← pow_add, two_mul]
-      rw [h2]
-      by_cases hev : n % 2 = 0
-      · rw [ite_eq_left hev, show 2 * (n / 2) = n by omega]
-        exact Comp.detVal_pure _
-      · rw [ite_eq_right hev]
-        refine (prim.detVal_flMulC _ _).bind ?_
-        have hB : B ^ (2 * (n / 2)) % G * (B % G) % G = B ^ n % G := by
-          rw [← Polynomial.mul_mod, ← pow_succ, show 2 * (n / 2) + 1 = n by omega]
-        rw [← hB]
-        exact prim.detVal_flRemC _ _
+theorem detVal_flPowAuxC (B G : (ZMod p)[X]) (fuel n : ℕ) (h : n < fuel) :
+    (prim.flPowAuxC p (rep p G) (rep p (B % G)) fuel n).DetVal (rep p (B ^ n % G)) := by
+  unfold flPowAuxC
+  have h0 : n / 2 ^ fuel = 0 := Nat.div_eq_of_lt (h.trans Nat.lt_two_pow_self)
+  have hr := prim.detVal_flRemC (p := p) 1 G
+  rw [rep_one] at hr
+  refine hr.bind ?_
+  refine prim.detVal_flPowAuxC_loop B G fuel n _ ?_
+  rw [h0, pow_zero]
 
 /-- **`Bⁿ mod G`** in `𝔽_ℓ[X]` by square-and-multiply. -/
 theorem detVal_flPowModC (B : (ZMod p)[X]) (n : ℕ) (G : (ZMod p)[X]) :
     (prim.flPowModC p (rep p B) n (rep p G)).DetVal (rep p (B ^ n % G)) :=
   (prim.detVal_flRemC B G).bind (prim.detVal_flPowAuxC B G (n + 1) n (Nat.lt_succ_self n))
 
-theorem detVal_flScaleC : ∀ (k : ℤ) (l : List ℤ), (prim.flScaleC p k l).DetVal (scaleV p k l)
-  | _, [] => by rw [flScaleC]; exact (Comp.detVal_pure _)
-  | k, a :: l => by
-    rw [flScaleC]
-    exact (prim.detVal_mulModC k a).bind ((detVal_flScaleC (k + 1) l).bind (Comp.detVal_pure _))
+theorem detVal_flScalePass_loop : ∀ (l r : List ℤ) (k : ℤ),
+    (Comp.iterate (prim.flScalePass p) l (r, k)).DetVal (r ++ scaleV p k l, k + l.length)
+  | [], r, k => by
+    rw [Comp.iterate_nil]
+    exact (Comp.detVal_pure _).congr (by simp [scaleV])
+  | a :: l, r, k => by
+    refine Comp.detVal_iterate_cons (s' := (r ++ [(k * a) % p], k + 1)) ?_ ?_
+    · exact (prim.detVal_mulModC k a).bind (Comp.detVal_pure _)
+    · refine (detVal_flScalePass_loop l _ (k + 1)).congr ?_
+      simp only [scaleV, List.length_cons, List.append_assoc, List.singleton_append]
+      push_cast
+      rw [add_assoc, add_comm 1]
+
+theorem detVal_flScaleC (k : ℤ) (l : List ℤ) : (prim.flScaleC p k l).DetVal (scaleV p k l) := by
+  unfold flScaleC
+  have := (prim.detVal_flScalePass_loop (p := p) l [] k).bind (f := fun s => Comp.pure s.1)
+    (Comp.detVal_pure _)
+  simpa using this
 
 theorem scaleV_spec : ∀ (k : ℤ) (l : List ℤ), Red p (scaleV p k l) ∧
     toPoly p (scaleV p k l) =
@@ -969,20 +1128,22 @@ theorem detVal_flEqC (A B : (ZMod p)[X]) :
   exact (Comp.detVal_pure _).congr (decide_eq_decide.2 ⟨rep_inj, fun h => h ▸ rfl⟩)
 
 /-- **`∏ (X − s_m)`** in `𝔽_ℓ[X]` (the check by multiplication). -/
-theorem detVal_flProdLinC : ∀ s : List ℤ,
-    (prim.flProdLinC p s).DetVal (rep p (s.map fun u => X - Polynomial.C (u : ZMod p)).prod)
-  | [] => by
-    rw [flProdLinC]
-    exact ((Comp.detVal_pure _).congr (by simp [rep_one]))
-  | u :: s => by
-    rw [flProdLinC]
-    refine ((prim.detVal_negModC u).bind
-      ((detVal_flProdLinC s).bind ?_))
-    have hg : Good p [(-u) % p, 1] := good_pair (emod_red _)
-    have : [(-u) % (p : ℤ), 1] = rep p (X - Polynomial.C (u : ZMod p)) := by
-      rw [eq_rep hg, toPoly_pair, cast_emod, Int.cast_neg, Polynomial.C_neg, sub_eq_add_neg]
-    rw [this]
-    exact (prim.detVal_flMulC _ _).congr (by simp)
+theorem detVal_flProdLinC (s : List ℤ) :
+    (prim.flProdLinC p s).DetVal (rep p (s.map fun u => X - Polynomial.C (u : ZMod p)).prod) := by
+  obtain ⟨r, hr, hI⟩ := Comp.detVal_iterate_inv (step := prim.flProdLinPass p) (fun _ => True)
+    (fun zs (r : List ℤ) => r = rep p (zs.map fun u => X - Polynomial.C (u : ZMod p)).prod)
+    (fun zs u r _ hr => by
+      refine ⟨rep p ((X - Polynomial.C (u : ZMod p)) *
+        (zs.map fun u => X - Polynomial.C (u : ZMod p)).prod), ?_, by simp⟩
+      refine (prim.detVal_negModC u).bind ?_
+      have hg : Good p [(-u) % p, 1] := good_pair (emod_red _)
+      have : [(-u) % (p : ℤ), 1] = rep p (X - Polynomial.C (u : ZMod p)) := by
+        rw [eq_rep hg, toPoly_pair, cast_emod, Int.cast_neg, Polynomial.C_neg, sub_eq_add_neg]
+      rw [this, hr]
+      exact prim.detVal_flMulC _ _) s.reverse [] [1] (fun _ _ => trivial)
+    (by simp [rep_one])
+  unfold flProdLinC
+  simpa [hI] using hr
 
 end ZMod
 

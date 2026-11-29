@@ -85,6 +85,7 @@ import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec6.LapSampler
 import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.LapSamplerDist
+import IntegerFactorization.Sec6.LapSamplerCost
 import IntegerFactorization.Sec6.CharTuple
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.DescentTreeComp
@@ -99,6 +100,7 @@ import IntegerFactorization.Sec6.CapNumeric
 import IntegerFactorization.Sec6.NodeTimeoutC
 import IntegerFactorization.Sec6.RootTimeoutC
 import IntegerFactorization.Sec6.TreeMassC
+import IntegerFactorization.Sec6.BoxCost
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3

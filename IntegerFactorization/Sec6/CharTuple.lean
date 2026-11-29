@@ -20,8 +20,8 @@ yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`."
 
 This file is the part that does not depend on how one element is drawn:
 * `Comp.iidDraw s L`: `L` draws from a capped sampler `s`, in order, stopping with
-  `none` at the first timeout ("restart on timeout"); the loop counter is not charged (the paper
-  charges none).
+  `none` at the first timeout ("restart on timeout"); an overwrite loop whose state is the list of
+  draws so far (`none` after a timeout); the loop counter is not charged (the paper charges none).
 * `iidDraw_law`: `Pr[iidDraw = some t] = ∏ⱼ Pr[s = some tⱼ]` (the draws are independent).
 * `iid_expect_ge`, `iid_pair_expect_ge`: if one capped draw puts at most the uniform mass
   `1/|I|` on each point of `I` and times out with probability `f` (the capped draw "couples
@@ -41,77 +41,171 @@ namespace Comp
 
 variable {α : Type} [Sized α]
 
+/-- One pass of `iidDraw` from the state `st`: on `some l` (the draws so far), run the capped
+sampler `s` and overwrite the state by `some (l ++ [a])` on a draw `a`, by `none` on a timeout;
+a timed-out state `none` is kept, at no cost (fail fast). Nothing else is charged. -/
+noncomputable def iidPass (s : Comp (Option α)) (_ : Unit) :
+    Option (List α) → Comp (Option (List α))
+  | none => Comp.pure none
+  | some l => s >>=ᶜ fun o => Comp.pure (o.map fun a => l ++ [a])
+
+/-- A list of length `L` as a vector `Fin L → α` (`none` for any other length). -/
+def listToFin (L : ℕ) (l : List α) : Option (Fin L → α) :=
+  if h : l.length = L then some fun j => l[j.1]'(h ▸ j.2) else none
+
+omit [Sized α] in
+theorem listToFin_eq_some (L : ℕ) (l : List α) (t : Fin L → α) :
+    listToFin L l = some t ↔ l = List.ofFn t := by
+  unfold listToFin
+  constructor
+  · intro h
+    split at h
+    · rename_i hl
+      subst hl
+      rw [← Option.some.inj h, List.ofFn_getElem]
+    · exact absurd h (by simp)
+  · rintro rfl
+    rw [dite_eq_left_of_eq_true (eq_true List.length_ofFn)]
+    congr 1
+    funext j
+    simp
+
 /-- `L` i.i.d. draws from the capped sampler `s`, stopping with `none` at the first timeout
-(PDF p. 45, "restart on timeout"); the loop counter is not charged (the paper charges none). -/
-noncomputable def iidDraw (s : Comp (Option α)) : (L : ℕ) → Comp (Option (Fin L → α))
-  | 0 => (Comp.pure (some Fin.elim0))
-  | L + 1 => (s >>=ᶜ fun o => match o with
-    | none => Comp.pure none
-    | some a => iidDraw s L >>=ᶜ fun o' => Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)))
+(PDF p. 45, "restart on timeout"). An overwrite loop (`Comp.iterate`, `iidPass`): the state is
+the list of the draws so far (or `none` after a timeout), each pass overwriting it; the vector
+is read off the final state. The loop counter is not charged (the paper charges none). -/
+noncomputable def iidDraw (s : Comp (Option α)) (L : ℕ) : Comp (Option (Fin L → α)) :=
+  Comp.iterate (iidPass s) (List.replicate L ()) (some []) >>=ᶜ fun st =>
+    Comp.pure (st.bind (listToFin L))
 
-theorem meas_iidDraw {s : Comp (Option α)} (hs : s.Meas) : ∀ L, (iidDraw s L).Meas
-  | 0 => (Comp.meas_pure _)
-  | L + 1 => (Comp.meas_bind hs fun o => by
-      rcases o with _ | a
-      · exact Comp.meas_pure _
-      · exact Comp.meas_bind (meas_iidDraw hs L) fun _ => Comp.meas_pure _)
+theorem meas_iidPass {s : Comp (Option α)} (hs : s.Meas) (x : Unit) (st : Option (List α)) :
+    (iidPass s x st).Meas := by
+  rcases st with _ | l
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind hs fun _ => Comp.meas_pure _
 
-theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) : ∀ L, (iidDraw s L).Halts
-  | 0 => fun _ => rfl
-  | L + 1 => (Comp.halts_bind hs fun o => by
-      rcases o with _ | a
-      · exact fun _ => rfl
-      · exact Comp.halts_bind (halts_iidDraw hs L) fun _ => fun _ => rfl)
+theorem halts_iidPass {s : Comp (Option α)} (hs : s.Halts) (x : Unit) (st : Option (List α)) :
+    (iidPass s x st).Halts := by
+  rcases st with _ | l
+  · exact fun _ => rfl
+  · exact Comp.halts_bind hs fun _ => Comp.halts_pure _
+
+theorem meas_iidDraw {s : Comp (Option α)} (hs : s.Meas) (L : ℕ) : (iidDraw s L).Meas :=
+  Comp.meas_bind (Comp.meas_iterate _ (meas_iidPass hs) _ _) fun _ => Comp.meas_pure _
+
+theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) (L : ℕ) : (iidDraw s L).Halts :=
+  Comp.halts_bind (Comp.halts_iterate _ (halts_iidPass hs) _ _) fun _ => Comp.halts_pure _
+
+/-- A timed-out state is kept by the remaining passes. -/
+theorem out_iterate_iidPass_none (s : Comp (Option α)) :
+    ∀ (k : ℕ) (ω : ℕ → Bool),
+      (Comp.iterate (iidPass s) (List.replicate k ()) none).out ω = some none
+  | 0, _ => rfl
+  | k + 1, ω => by
+    rw [List.replicate_succ, Comp.out_iterate_cons]
+    exact out_iterate_iidPass_none s k (odds ω)
+
+/-- One pass from `some l` returns `none` or `some (l ++ [a])`. -/
+theorem out_iidPass_some (s : Comp (Option α)) (l : List α) (ω : ℕ → Bool)
+    {st : Option (List α)} (h : (iidPass s () (some l)).out ω = some st) :
+    st = none ∨ ∃ a, st = some (l ++ [a]) := by
+  rw [iidPass, Comp.out_bind] at h
+  obtain ⟨o, -, h⟩ := Option.bind_eq_some_iff.1 h
+  simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
+  rcases o with _ | a
+  · exact Or.inl h.symm
+  · exact Or.inr ⟨a, h.symm⟩
+
+/-- `k` passes from `some l` that finish return `l` extended by `k` draws. -/
+theorem out_iterate_iidPass (s : Comp (Option α)) :
+    ∀ (k : ℕ) (l : List α) (ω : ℕ → Bool) (l' : List α),
+      (Comp.iterate (iidPass s) (List.replicate k ()) (some l)).out ω = some (some l') →
+        ∃ m, l' = l ++ m ∧ m.length = k
+  | 0, l, ω, l', h => by
+    rw [List.replicate_zero, Comp.iterate_nil] at h
+    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
+    exact ⟨[], by simp [h], rfl⟩
+  | k + 1, l, ω, l', h => by
+    rw [List.replicate_succ, Comp.out_iterate_cons] at h
+    obtain ⟨st, hst, h⟩ := Option.bind_eq_some_iff.1 h
+    rcases out_iidPass_some s l _ hst with rfl | ⟨a, rfl⟩
+    · rw [out_iterate_iidPass_none] at h
+      cases h
+    · obtain ⟨m, rfl, hm⟩ := out_iterate_iidPass s k (l ++ [a]) _ l' h
+      exact ⟨a :: m, by simp, by simp [hm]⟩
+
+open Classical in
+/-- **`k` passes from `some l`** return `some (l ++ m)` with probability `∏ⱼ Pr[s = some mⱼ]`
+if `m` has length `k`, else `0`. -/
+theorem iterate_iidPass_law {s : Comp (Option α)} (hs : s.Meas) :
+    ∀ (k : ℕ) (l m : List α),
+      (Comp.iterate (iidPass s) (List.replicate k ()) (some l)).outProb (· = some (l ++ m)) =
+        if m.length = k then (m.map fun a => s.outProb (· = some a)).prod else 0
+  | 0, l, m => by
+    rw [List.replicate_zero, Comp.iterate_nil, Comp.outProb_pure]
+    rcases m with _ | ⟨a, m⟩
+    · simp
+    · simp
+  | k + 1, l, [] => by
+    rw [ite_eq_right (by simp)]
+    refine Comp.outProb_eq_zero_of_never fun ω v h hv => ?_
+    subst hv
+    obtain ⟨m, hm, hk⟩ := out_iterate_iidPass s (k + 1) l ω _ h
+    have := congrArg List.length hm
+    simp [hk] at this
+  | k + 1, l, a :: m => by
+    set K : ℝ≥0∞ := if m.length = k then (m.map fun a => s.outProb (· = some a)).prod else 0
+    rw [List.replicate_succ, Comp.outProb_iterate_cons _ (meas_iidPass hs)]
+    have hF : ∀ ω, ((iidPass s () (some l)).out ω).elim 0 (fun st =>
+        (Comp.iterate (iidPass s) (List.replicate k ()) st).outProb (· = some (l ++ a :: m))) =
+        ((iidPass s () (some l)).out ω).elim 0
+          (fun st => if st = some (l ++ [a]) then K else 0) := by
+      intro ω
+      rcases h : (iidPass s () (some l)).out ω with _ | st
+      · rfl
+      · simp only [Option.elim_some]
+        rcases out_iidPass_some s l ω h with rfl | ⟨b, rfl⟩
+        · rw [Comp.outProb_of_out (out_iterate_iidPass_none s k)]
+          simp
+        · by_cases hb : b = a
+          · subst hb
+            rw [ite_eq_left rfl, show l ++ b :: m = (l ++ [b]) ++ m by simp,
+              iterate_iidPass_law hs k (l ++ [b]) m]
+          · rw [ite_eq_right (by simp [hb])]
+            refine Comp.outProb_eq_zero_of_never fun ω' v h' hv => ?_
+            subst hv
+            obtain ⟨m', hm', -⟩ := out_iterate_iidPass s k (l ++ [b]) ω' _ h'
+            simp at hm'
+            exact hb hm'.1.symm
+    rw [MeasureTheory.lintegral_congr hF,
+      Comp.lintegral_out_ite_prop (meas_iidPass hs () (some l)), iidPass,
+      Comp.outProb_bind_pure hs]
+    have hev : (fun o : Option α => o.map (fun x => l ++ [x]) = some (l ++ [a])) =
+        (· = some a) := by
+      funext o
+      rcases o with _ | b
+      · simp
+      · simp [eq_comm]
+    rw [hev, List.map_cons, List.prod_cons, List.length_cons]
+    by_cases hm : m.length = k
+    · simp only [K, hm, ite_true]
+      exact mul_comm _ _
+    · simp [K, hm]
 
 open Classical in
 /-- **The draws are independent**: `Pr[iidDraw = some t] = ∏ⱼ Pr[s = some tⱼ]`. -/
 theorem iidDraw_law {s : Comp (Option α)} (hs : s.Meas) : ∀ (L : ℕ) (t : Fin L → α),
-    (iidDraw s L).outProb (· = some t) = ∏ j, s.outProb (· = some (t j))
-  | 0, t => by
-    rw [iidDraw, Comp.outProb_pure,
-      ite_eq_left (show some Fin.elim0 = some t from congrArg some (funext fun i => i.elim0))]
-    simp
-  | L + 1, t => by
-    have hg : ∀ o : Option α, (match o with
-        | none => Comp.pure none
-        | some a => iidDraw s L >>=ᶜ fun o' =>
-            Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)) :
-          Comp (Option (Fin (L + 1) → α))).Meas := by
-      intro o; rcases o with _ | a
-      · exact Comp.meas_pure _
-      · exact Comp.meas_bind (meas_iidDraw hs L) fun _ => Comp.meas_pure _
-    rw [iidDraw, Comp.outProb_bind' hs hg]
-    have hev : ∀ o : Option α, (match o with
-        | none => Comp.pure none
-        | some a => iidDraw s L >>=ᶜ fun o' =>
-            Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)) :
-          Comp (Option (Fin (L + 1) → α))).outProb (· = some t) =
-        if o = some (t 0) then (iidDraw s L).outProb (· = some (Fin.tail t)) else 0 := by
-      intro o
-      rcases o with _ | a
-      · simp [Comp.outProb_pure]
-      · simp only [Comp.outProb_bind_pure (meas_iidDraw hs L), Option.some.injEq]
-        by_cases ha : a = t 0
-        · rw [ite_eq_left ha]
-          congr 1; funext o'
-          rcases o' with _ | v
-          · simp
-          · simp only [Option.map_some, Option.some.injEq, eq_iff_iff]
-            constructor
-            · rintro rfl; simp
-            · rintro rfl; rw [ha]; exact Fin.cons_self_tail t
-        · rw [ite_eq_right ha]
-          have : (fun o' : Option (Fin L → α) =>
-              o'.map (Fin.cons (α := fun _ => α) a) = some t) = fun _ => False := by
-            funext o'
-            rcases o' with _ | v
-            · simp
-            · simp only [Option.map_some, Option.some.injEq, eq_iff_iff, iff_false]
-              rintro rfl; exact ha (by simp)
-          rw [this]; simp [Comp.outProb]
-    simp only [hev]
-    rw [Comp.lintegral_out_ite hs, iidDraw_law hs L, Fin.prod_univ_succ, mul_comm]
-    rfl
+    (iidDraw s L).outProb (· = some t) = ∏ j, s.outProb (· = some (t j)) := by
+  intro L t
+  rw [iidDraw, Comp.outProb_bind_pure (Comp.meas_iterate _ (meas_iidPass hs) _ _)]
+  have hev : (fun st : Option (List α) => st.bind (listToFin L) = some t) =
+      (· = some ([] ++ List.ofFn t)) := by
+    funext st
+    rcases st with _ | l
+    · simp
+    · simp [listToFin_eq_some]
+  rw [hev, iterate_iidPass_law hs, ite_eq_left (List.length_ofFn), List.map_ofFn, List.prod_ofFn]
+  rfl
 
 end Comp
 
