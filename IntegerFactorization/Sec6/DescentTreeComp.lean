@@ -85,6 +85,15 @@ instance {α : Type} [Sized α] : Sized (TrialStep α) :=
     | .split g => 1 + Sized.bits g
     | .accept a => 1 + Sized.bits a⟩
 
+/-- The output of a trial loop read off its final state (Definition 4.5, PDF p. 38): an accepted
+payload is the output, `FAIL` and `SPLIT` are passed on, and "If no trial accepts, output `FAIL`"
+(a state still `skip`). -/
+def TrialStep.toDOut {α : Type} : TrialStep α → DOut α
+  | .skip => .fail
+  | .fail => .fail
+  | .split g => .split g
+  | .accept a => .ok a
+
 /-- A visited algebraic node: side `ι`, accepted pair `a`, the sign `σ_par` of the parent's
 side-`ι` factor relative to the root, and the factorizations of `C_ι` and `C_{ι′}` returned by
 `FactorPos` (Definition 4.5(2)). -/
@@ -160,47 +169,96 @@ theorem ok_absC (x : ℤ) : (absC x).Ok := ok_pure _
 
 theorem out_absC (x : ℤ) (ω : ℕ → Bool) : (absC x).out ω = some |x| := rfl
 
+/-! #### The loops: overwrite loops (`Comp.iterate`)
+
+Every loop of `DescentTree` is the overwrite loop `Comp.iterate` (`Capped.lean`), as the paper's
+machine overwrites a loop's state: "by overwriting `u`" (§2.1, PDF p. 8); "Each iteration of the
+outer-phase loop overwrites its phase workspace" (Definition 6.1, PDF p. 45). Time is the sum of
+the passes; space is the maximum over the passes of the state read plus the pass's space. A loop
+that stops early (at the first failed test, the first passed test, the first trial that ends the
+loop, the first `FAIL` or `SPLIT`) keeps its final state through the remaining passes, which
+return it unchanged at no cost. Each pass is charged what one step of the loop is charged (the
+loop counter and the reading of the state's tag are not charged: the paper charges neither). -/
+
+theorem ok_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (h : ∀ x s, (step x s).Ok)
+    (l : List γ) (s : σ) : (iterate step l s).Ok :=
+  ⟨meas_iterate step (fun x s => (h x s).1) l s, halts_iterate step (fun x s => (h x s).2) l s⟩
+
+/-- A loop's final state read off at no cost. -/
+theorem ok_bind_pure {α β : Type} [Sized α] {c : Comp α} (hc : c.Ok) (f : α → β) :
+    (c >>=ᶜ fun a => Comp.pure (f a)).Ok :=
+  ok_bind hc fun _ => ok_pure _
+
+/-- One pass of `allC` on the bit "every test so far passed": while it is `true`, test `x`; after
+a failed test the state `false` is kept. -/
+noncomputable def allPass {γ : Type} (test : γ → Comp Bool) (x : γ) (b : Bool) : Comp Bool :=
+  if b then test x else Comp.pure false
+
 /-- Over a list, stopping at the first element whose test fails: `true` iff every test passes
-(the loop counter is not charged). -/
-noncomputable def allC {γ : Type} (test : γ → Comp Bool) : List γ → Comp Bool
-  | [] => Comp.pure true
-  | x :: xs => test x >>=ᶜ fun b => if b then allC test xs else Comp.pure false
+(the overwrite loop `allPass` from `true`; the loop counter is not charged). -/
+noncomputable def allC {γ : Type} (test : γ → Comp Bool) (l : List γ) : Comp Bool :=
+  iterate (allPass test) l true
+
+theorem ok_allPass {γ : Type} {test : γ → Comp Bool} (h : ∀ x, (test x).Ok) (x : γ) (b : Bool) :
+    (allPass test x b).Ok := by
+  unfold allPass
+  split
+  · exact h x
+  · exact ok_pure _
 
 theorem ok_allC {γ : Type} {test : γ → Comp Bool} (h : ∀ x, (test x).Ok) :
-    ∀ l, (allC test l).Ok
-  | [] => ok_pure _
-  | x :: xs => ok_bind (h x) fun b => by
-      split
-      · exact ok_allC h xs
-      · exact ok_pure _
+    ∀ l, (allC test l).Ok :=
+  fun l => ok_iterate (ok_allPass h) l true
+
+/-- One pass of `anyC` on the bit "some test so far passed": while it is `false`, test `x`; after
+a passed test the state `true` is kept. -/
+noncomputable def anyPass {γ : Type} (test : γ → Comp Bool) (x : γ) (b : Bool) : Comp Bool :=
+  if b then Comp.pure true else test x
 
 /-- Over a list, stopping at the first element whose test passes: `true` iff some test passes
-(the loop counter is not charged). -/
-noncomputable def anyC {γ : Type} (test : γ → Comp Bool) : List γ → Comp Bool
-  | [] => Comp.pure false
-  | x :: xs => test x >>=ᶜ fun b => if b then Comp.pure true else anyC test xs
+(the overwrite loop `anyPass` from `false`; the loop counter is not charged). -/
+noncomputable def anyC {γ : Type} (test : γ → Comp Bool) (l : List γ) : Comp Bool :=
+  iterate (anyPass test) l false
+
+theorem ok_anyPass {γ : Type} {test : γ → Comp Bool} (h : ∀ x, (test x).Ok) (x : γ) (b : Bool) :
+    (anyPass test x b).Ok := by
+  unfold anyPass
+  split
+  · exact ok_pure _
+  · exact h x
 
 theorem ok_anyC {γ : Type} {test : γ → Comp Bool} (h : ∀ x, (test x).Ok) :
-    ∀ l, (anyC test l).Ok
-  | [] => ok_pure _
-  | x :: xs => ok_bind (h x) fun b => by
-      split
-      · exact ok_pure _
-      · exact ok_anyC h xs
+    ∀ l, (anyC test l).Ok :=
+  fun l => ok_iterate (ok_anyPass h) l false
+
+/-- One pass of the outer loop of `anyPairC`, at the position `t₁` (the tail `x_{t₁} :: rest` of
+the list): while no pair has passed, the inner loop `anyC` over `x_{t₂}`, `t₂ > t₁`; after a
+passed pair the state `true` is kept. -/
+noncomputable def anyPairPass {γ : Type} (test : γ → γ → Comp Bool) (t : List γ) (b : Bool) :
+    Comp Bool :=
+  if b then Comp.pure true else
+    match t with
+    | [] => Comp.pure false
+    | x :: xs => anyC (test x) xs
 
 /-- Over the pairs `x_{t₁}, x_{t₂}` (`t₁ < t₂`) of a list, stopping at the first pair whose test
-passes: `true` iff some pair's test passes (the loop counter is not charged). -/
-noncomputable def anyPairC {γ : Type} (test : γ → γ → Comp Bool) : List γ → Comp Bool
-  | [] => Comp.pure false
-  | x :: xs => anyC (test x) xs >>=ᶜ fun b => if b then Comp.pure true else anyPairC test xs
+passes: `true` iff some pair's test passes (the overwrite loop `anyPairPass` over the positions
+`t₁`, from `false`; the loop counters are not charged). -/
+noncomputable def anyPairC {γ : Type} (test : γ → γ → Comp Bool) (l : List γ) : Comp Bool :=
+  iterate (anyPairPass test) l.tails false
+
+theorem ok_anyPairPass {γ : Type} {test : γ → γ → Comp Bool} (h : ∀ x y, (test x y).Ok)
+    (t : List γ) (b : Bool) : (anyPairPass test t b).Ok := by
+  unfold anyPairPass
+  split
+  · exact ok_pure _
+  · rcases t with _ | ⟨x, xs⟩
+    · exact ok_pure _
+    · exact ok_anyC (h x) xs
 
 theorem ok_anyPairC {γ : Type} {test : γ → γ → Comp Bool} (h : ∀ x y, (test x y).Ok) :
-    ∀ l, (anyPairC test l).Ok
-  | [] => ok_pure _
-  | x :: xs => ok_bind (ok_anyC (h x) xs) fun b => by
-      split
-      · exact ok_pure _
-      · exact ok_anyPairC h xs
+    ∀ l, (anyPairC test l).Ok :=
+  fun l => ok_iterate (ok_anyPairPass h) l.tails false
 
 /-- The `gcd` gate of Definition 4.5 (PDF pp. 38–39): "if `1 < g* < N`, output `SPLIT(g*)`; if
 `g* = N`, …" (the comparisons are not charged). -/
@@ -215,27 +273,34 @@ theorem ok_gateC {γ : Type} (N g : ℕ) (mkSplit : ℕ → γ) (onN : γ) {k : 
   · exact ok_pure _
   · exact hk
 
-/-- "Repeat up to `T` independent trials" (Definition 4.5, PDF p. 38): a skip runs the next
-trial; `FAIL` (a capped draw timed out) and `SPLIT` are output immediately; an accept exits the
-loop; "If no trial accepts, output `FAIL`". The trial counter is not charged. -/
-noncomputable def trialLoopC {α : Type} [Sized α] (trial : Comp (TrialStep α)) :
-    ℕ → Comp (DOut α)
-  | 0 => Comp.pure .fail
-  | T + 1 => trial >>=ᶜ fun o => match o with
-      | .skip => trialLoopC trial T
-      | .fail => Comp.pure .fail
-      | .split g => Comp.pure (.split g)
-      | .accept a => Comp.pure (.ok a)
+/-- One trial of `trialLoopC` from the loop's state: while no trial has ended the loop (`skip`),
+run the next trial; a `FAIL` (a capped draw timed out), a `SPLIT` or an accept is kept, at no
+cost. -/
+noncomputable def trialPass {α : Type} (trial : Comp (TrialStep α)) (_ : Unit) :
+    TrialStep α → Comp (TrialStep α)
+  | .skip => trial
+  | s => Comp.pure s
+
+/-- "Repeat up to `T` independent trials" (Definition 4.5, PDF p. 38): the overwrite loop
+`trialPass` over `T` trials, the state being the last trial's outcome. A skip runs the next
+trial; `FAIL` and `SPLIT` are output; an accept exits the loop; "If no trial accepts, output
+`FAIL`" (a state still `skip` after `T` trials, `TrialStep.toDOut`). The trial counter and the
+reading of the final state are not charged. -/
+noncomputable def trialLoopC {α : Type} [Sized α] (trial : Comp (TrialStep α)) (T : ℕ) :
+    Comp (DOut α) :=
+  iterate (trialPass trial) (List.replicate T ()) .skip >>=ᶜ fun s => Comp.pure s.toDOut
+
+theorem ok_trialPass {α : Type} {trial : Comp (TrialStep α)} (h : trial.Ok) (u : Unit)
+    (s : TrialStep α) : (trialPass trial u s).Ok := by
+  rcases s with _ | _ | g | a
+  · exact h
+  · exact ok_pure _
+  · exact ok_pure _
+  · exact ok_pure _
 
 theorem ok_trialLoopC {α : Type} [Sized α] {trial : Comp (TrialStep α)} (h : trial.Ok) :
-    ∀ T, (trialLoopC trial T).Ok
-  | 0 => ok_pure _
-  | T + 1 => ok_bind h fun o => by
-      rcases o with _ | _ | g | a
-      · exact ok_trialLoopC h T
-      · exact ok_pure _
-      · exact ok_pure _
-      · exact ok_pure _
+    ∀ T, (trialLoopC trial T).Ok :=
+  fun _ => ok_bind_pure (ok_iterate (ok_trialPass h) _ _) _
 
 /-- Continue on success; propagate `FAIL` and `SPLIT` immediately (reading the tag is free). -/
 noncomputable def bindDC {α β : Type} [Sized α] (c : Comp (DOut α)) (f : α → Comp (DOut β)) :
@@ -253,17 +318,31 @@ theorem ok_bindDC {α β : Type} [Sized α] {c : Comp (DOut α)} {f : α → Com
     · exact ok_pure _
     · exact hf a
 
+/-- One pass of `seqC` from the loop's state: while every earlier `body` succeeded (`ok acc`,
+`acc` the results so far), run `body x` and append its result; a `FAIL` or `SPLIT` is kept, at no
+cost. -/
+noncomputable def seqPass {γ β : Type} [Sized β] (body : γ → Comp (DOut (List β))) (x : γ) :
+    DOut (List β) → Comp (DOut (List β))
+  | .ok acc => bindDC (body x) fun r => Comp.pure (.ok (acc ++ r))
+  | s => Comp.pure s
+
 /-- Run `body` on the elements of a list in order, concatenating the results and stopping at the
-first `FAIL` or `SPLIT` (the loop counter is not charged). -/
-noncomputable def seqC {γ β : Type} [Sized β] (body : γ → Comp (DOut (List β))) :
-    List γ → Comp (DOut (List β))
-  | [] => Comp.pure (.ok [])
-  | x :: xs => bindDC (body x) fun r => bindDC (seqC body xs) fun rs => Comp.pure (.ok (r ++ rs))
+first `FAIL` or `SPLIT` (the overwrite loop `seqPass` from `ok []`; the loop counter is not
+charged). -/
+noncomputable def seqC {γ β : Type} [Sized β] (body : γ → Comp (DOut (List β))) (l : List γ) :
+    Comp (DOut (List β)) :=
+  iterate (seqPass body) l (.ok [])
+
+theorem ok_seqPass {γ β : Type} [Sized β] {body : γ → Comp (DOut (List β))}
+    (h : ∀ x, (body x).Ok) (x : γ) (s : DOut (List β)) : (seqPass body x s).Ok := by
+  rcases s with _ | g | acc
+  · exact ok_pure _
+  · exact ok_pure _
+  · exact ok_bindDC (h x) fun _ => ok_pure _
 
 theorem ok_seqC {γ β : Type} [Sized β] {body : γ → Comp (DOut (List β))}
-    (h : ∀ x, (body x).Ok) : ∀ l, (seqC body l).Ok
-  | [] => ok_pure _
-  | x :: xs => ok_bindDC (h x) fun _ => ok_bindDC (ok_seqC h xs) fun _ => ok_pure _
+    (h : ∀ x, (body x).Ok) : ∀ l, (seqC body l).Ok :=
+  fun l => ok_iterate (ok_seqPass h) l _
 
 end Comp
 
@@ -377,59 +456,92 @@ theorem ok_drawB (P Q T : ℕ) : (prim.drawB P Q T).Ok := by
     rw [hp]; rfl
   · exact Comp.ok_pure _
 
-/-- `acc · ∏_{x ∈ l} term(x)`: one `mul` per element (the loop counter is not charged). -/
-noncomputable def prodC {γ : Type} (term : γ → Comp ℤ) : List γ → ℤ → Comp ℤ
-  | [], acc => Comp.pure acc
-  | x :: xs, acc => term x >>=ᶜ fun t => (prim.mul acc t).run >>=ᶜ fun acc' => prodC term xs acc'
+/-- One pass of `prodC`: `acc ← acc · term(x)` (one `mul`). -/
+noncomputable def prodPass {γ : Type} (term : γ → Comp ℤ) (x : γ) (acc : ℤ) : Comp ℤ :=
+  term x >>=ᶜ fun t => (prim.mul acc t).run
+
+/-- `acc · ∏_{x ∈ l} term(x)`: the overwrite loop `prodPass` on the running product (one `mul`
+per element; the loop counter is not charged). -/
+noncomputable def prodC {γ : Type} (term : γ → Comp ℤ) (l : List γ) (acc : ℤ) : Comp ℤ :=
+  Comp.iterate (prim.prodPass term) l acc
 
 theorem ok_prodC {γ : Type} {term : γ → Comp ℤ} (h : ∀ x, (term x).Ok) :
-    ∀ l acc, (prim.prodC term l acc).Ok
-  | [], _ => Comp.ok_pure _
-  | x :: xs, _ => Comp.ok_bind (h x) fun _ =>
-      Comp.ok_bind (DetCost.ok_run _) fun _ => ok_prodC h xs _
+    ∀ l acc, (prim.prodC term l acc).Ok :=
+  fun l acc => Comp.ok_iterate (fun x _ => Comp.ok_bind (h x) fun _ => DetCost.ok_run _) l acc
 
-/-- `min(e, v_p(Y))`: up to `e` passes, each `divC Y p`; the zero test of the remainder and the
-multiplicity counter `m` are not charged (a loop counter; the paper charges none). -/
-noncomputable def vcapC (p : ℤ) : ℕ → ℤ → ℕ → Comp ℕ
-  | 0, _, m => Comp.pure m
-  | k + 1, Y, m => prim.divC Y p >>=ᶜ fun qr =>
-      if qr.2 = 0 then vcapC p k qr.1 (m + 1) else Comp.pure m
+/-- One pass of `vcapC` on the state `(Y, m, done)`: unless done, `divC Y p`; if `p ∣ Y`, the
+state becomes `(Y/p, m + 1, false)`, else `done` is set. -/
+noncomputable def vcapPass (p : ℤ) (_ : Unit) (s : ℤ × ℕ × Bool) : Comp (ℤ × ℕ × Bool) :=
+  if s.2.2 then Comp.pure s else
+    prim.divC s.1 p >>=ᶜ fun qr =>
+      if qr.2 = 0 then Comp.pure (qr.1, s.2.1 + 1, false) else Comp.pure (s.1, s.2.1, true)
 
-theorem ok_vcapC (p : ℤ) : ∀ k Y m, (prim.vcapC p k Y m).Ok
-  | 0, _, _ => Comp.ok_pure _
-  | k + 1, _, _ => Comp.ok_bind (prim.ok_divC _ _) fun _ => by
-      split
-      · exact ok_vcapC p k _ _
-      · exact Comp.ok_pure _
+/-- `min(e, v_p(Y))`: the overwrite loop `vcapPass` over `e` passes from `(Y, 0, false)`, each
+pass one `divC Y p`; the zero test of the remainder, the multiplicity counter `m` and the loop
+counter are not charged (the paper charges none). The result is the counter of the final state. -/
+noncomputable def vcapC (p : ℤ) (k : ℕ) (Y : ℤ) (m : ℕ) : Comp ℕ :=
+  Comp.iterate (prim.vcapPass p) (List.replicate k ()) (Y, m, false) >>=ᶜ fun s =>
+    Comp.pure s.2.1
 
-/-- `Δ / q^{v_q(Δ)}`: divide by `q` while divisible (each pass `divC`; the zero test of the
-remainder is not charged). `fuel` only bounds the recursion for Lean (each pass divides by
-`q ≥ 2`). -/
-noncomputable def stripC (q : ℤ) : ℕ → ℤ → Comp ℤ
-  | 0, x => Comp.pure x
-  | f + 1, x => prim.divC x q >>=ᶜ fun qr => if qr.2 = 0 then stripC q f qr.1 else Comp.pure x
+theorem ok_vcapPass (p : ℤ) (u : Unit) (s : ℤ × ℕ × Bool) : (prim.vcapPass p u s).Ok := by
+  unfold vcapPass
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind (prim.ok_divC _ _) fun _ => ?_
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_pure _
 
-theorem ok_stripC (q : ℤ) : ∀ f x, (prim.stripC q f x).Ok
-  | 0, _ => Comp.ok_pure _
-  | f + 1, _ => Comp.ok_bind (prim.ok_divC _ _) fun _ => by
-      split
-      · exact ok_stripC q f _
-      · exact Comp.ok_pure _
+theorem ok_vcapC (p : ℤ) : ∀ k Y m, (prim.vcapC p k Y m).Ok :=
+  fun _ _ _ => Comp.ok_bind_pure (Comp.ok_iterate (prim.ok_vcapPass p) _ _) _
 
-/-- Homogeneous Horner for `f(a, b) = ∑ᵢ cf(i) aⁱ b^{d−i}`, from the top coefficient down: with
-`k + 1` passes left, `bp ← bp · b` and `acc ← acc · a + cf(k) · bp` (three `mul`, one `add`; the
-loop counter is not charged). Start: `hornerC cf a b d (cf d) 1`. -/
-noncomputable def hornerC (cf : ℕ → ℤ) (a b : ℤ) : ℕ → ℤ → ℤ → Comp ℤ
-  | 0, acc, _ => Comp.pure acc
-  | k + 1, acc, bp => (prim.mul bp b).run >>=ᶜ fun bp' =>
-      (prim.mul acc a).run >>=ᶜ fun x => (prim.mul (cf k) bp').run >>=ᶜ fun y =>
-      (prim.add x y).run >>=ᶜ fun acc' => hornerC cf a b k acc' bp'
+/-- One pass of `stripC` on the state `(x, done)`: unless done, `divC x q`; if `q ∣ x`, the state
+becomes `(x/q, false)`, else `done` is set. -/
+noncomputable def stripPass (q : ℤ) (_ : Unit) (s : ℤ × Bool) : Comp (ℤ × Bool) :=
+  if s.2 then Comp.pure s else
+    prim.divC s.1 q >>=ᶜ fun qr =>
+      if qr.2 = 0 then Comp.pure (qr.1, false) else Comp.pure (s.1, true)
 
-theorem ok_hornerC (cf : ℕ → ℤ) (a b : ℤ) : ∀ k acc bp, (prim.hornerC cf a b k acc bp).Ok
-  | 0, _, _ => Comp.ok_pure _
-  | k + 1, _, _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-      Comp.ok_bind (DetCost.ok_run _) fun _ => ok_hornerC cf a b k _ _
+/-- `Δ / q^{v_q(Δ)}`: divide by `q` while divisible (the overwrite loop `stripPass` from
+`(Δ, false)`, each pass one `divC`; the zero test of the remainder is not charged). `f` passes
+only bound the loop for Lean (each pass divides by `q ≥ 2`, so `f = Δ` is never reached). -/
+noncomputable def stripC (q : ℤ) (f : ℕ) (x : ℤ) : Comp ℤ :=
+  Comp.iterate (prim.stripPass q) (List.replicate f ()) (x, false) >>=ᶜ fun s => Comp.pure s.1
+
+theorem ok_stripPass (q : ℤ) (u : Unit) (s : ℤ × Bool) : (prim.stripPass q u s).Ok := by
+  unfold stripPass
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind (prim.ok_divC _ _) fun _ => ?_
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_pure _
+
+theorem ok_stripC (q : ℤ) : ∀ f x, (prim.stripC q f x).Ok :=
+  fun _ _ => Comp.ok_bind_pure (Comp.ok_iterate (prim.ok_stripPass q) _ _) _
+
+/-- One pass of `hornerC` for the coefficient `cf(i)` on the state `(acc, bp)`: `bp ← bp · b` and
+`acc ← acc · a + cf(i) · bp` (three `mul`, one `add`). -/
+noncomputable def hornerPass (cf : ℕ → ℤ) (a b : ℤ) (i : ℕ) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
+  (prim.mul s.2 b).run >>=ᶜ fun bp' => (prim.mul s.1 a).run >>=ᶜ fun x =>
+    (prim.mul (cf i) bp').run >>=ᶜ fun y => (prim.add x y).run >>=ᶜ fun acc' =>
+      Comp.pure (acc', bp')
+
+/-- Homogeneous Horner for `f(a, b) = ∑ᵢ cf(i) aⁱ b^{d−i}`, from the top coefficient down: the
+overwrite loop `hornerPass` over `i = k − 1, …, 0` on the state `(acc, bp)` (the loop counter is
+not charged); the result is `acc` of the final state. Start: `hornerC cf a b d (cf d) 1`. -/
+noncomputable def hornerC (cf : ℕ → ℤ) (a b : ℤ) (k : ℕ) (acc bp : ℤ) : Comp ℤ :=
+  Comp.iterate (prim.hornerPass cf a b) (List.range k).reverse (acc, bp) >>=ᶜ fun s =>
+    Comp.pure s.1
+
+theorem ok_hornerPass (cf : ℕ → ℤ) (a b : ℤ) (i : ℕ) (s : ℤ × ℤ) :
+    (prim.hornerPass cf a b i s).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_pure _
+
+theorem ok_hornerC (cf : ℕ → ℤ) (a b : ℤ) : ∀ k acc bp, (prim.hornerC cf a b k acc bp).Ok :=
+  fun _ _ _ => Comp.ok_bind_pure (Comp.ok_iterate (prim.ok_hornerPass cf a b) _ _) _
 
 end Primitives
 
@@ -728,20 +840,20 @@ noncomputable def nodeTrialC (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ) (bd : B
   else Comp.pure .skip else Comp.pure .skip)
   else Comp.pure .skip
 
-/-- The bucket index `j` with `q ∈ I_j = (Y_{j+1}, Y_j]`: the first `j = 0, 1, …` with
-`Y_{j+1} < q` (the `Y_j` are stored Definition 2.7 parameters; the comparisons and the loop
-counter are not charged). -/
-noncomputable def bucketC (q : ℕ) : ℕ → ℕ → Comp ℕ
-  | 0, j => Comp.pure j
-  | k + 1, j => if (X.C.P.Y (j + 1) : ℤ) < (q : ℤ) then Comp.pure j else bucketC q k (j + 1)
+/-- One pass of `bucketC` on the state `(j, found)`: unless found, `j` is the bucket if
+`Y_{j+1} < q`, else the state becomes `(j + 1, false)` (comparisons, not charged). -/
+noncomputable def bucketPass (q : ℕ) (_ : Unit) (s : ℕ × Bool) : Comp (ℕ × Bool) :=
+  Comp.pure (if s.2 then s else
+    if (X.C.P.Y (s.1 + 1) : ℤ) < (q : ℤ) then (s.1, true) else (s.1 + 1, false))
 
-theorem ok_bucketC (q : ℕ) : ∀ k j, (X.bucketC q k j).Ok
-  | 0, _ => Comp.ok_pure _
-  | k + 1, _ => by
-      unfold bucketC
-      split
-      · exact Comp.ok_pure _
-      · exact ok_bucketC q k _
+/-- The bucket index `j` with `q ∈ I_j = (Y_{j+1}, Y_j]`: the first `j = 0, 1, …` with
+`Y_{j+1} < q`, by the overwrite loop `bucketPass` over `k` passes from `(j, false)` (the `Y_j` are
+stored Definition 2.7 parameters; the comparisons and the loop counter are not charged). -/
+noncomputable def bucketC (q k j : ℕ) : Comp ℕ :=
+  Comp.iterate (X.bucketPass q) (List.replicate k ()) (j, false) >>=ᶜ fun s => Comp.pure s.1
+
+theorem ok_bucketC (q : ℕ) : ∀ k j, (X.bucketC q k j).Ok :=
+  fun _ _ => Comp.ok_bind_pure (Comp.ok_iterate (fun _ _ => Comp.ok_pure _) _ _) _
 
 /-- The gate before a child call: `g* = gcd(p, N)` (`SPLIT` if proper, `FAIL` if `N`), then
 `p ∤ b` (else `FAIL`), then `call`. -/
