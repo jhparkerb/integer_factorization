@@ -661,8 +661,11 @@ noncomputable def baseC (N : ℕ) : Comp (List (ℕ × ℕ)) :=
 theorem ok_baseC (N : ℕ) : (prim.baseC N).Ok :=
   Comp.ok_bind (Comp.ok_iterate prim.ok_basePass _ _) fun _ => prim.ok_finishC _ _
 
-theorem out_baseC {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
-    (prim.baseC N).out ω = some (facList N) := by
+/-- The trial-division loop of step (1) on `N ≥ 1` ends with a list of primes whose product is
+`N`. -/
+theorem baseFold_spec {N : ℕ} (hN : 1 ≤ N) :
+    (∀ p ∈ ((List.range (lg N)).foldl (fun s _ => baseStep s) (N, [])).2, p.Prime) ∧
+      ((List.range (lg N)).foldl (fun s _ => baseStep s) (N, [])).2.prod = N := by
   let I : ℕ × List ℕ → Prop := fun s => (∀ p ∈ s.2, p.Prime) ∧ s.2.prod * s.1 = N ∧ 1 ≤ s.1
   have key := foldl_halving (fun _ s => baseStep s) I (fun s => s.1 ≤ 1) (fun s => s.1)
     (fun _ s hs hd => by simp only [baseStep, if_pos hd]; exact ⟨hs, hd⟩)
@@ -691,9 +694,14 @@ theorem out_baseC {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
   set s := (List.range (lg N)).foldl (fun s x => baseStep s) (N, [])
   have hs1 : s.1 = 1 := by have := key.1.2.2; have := key.2; omega
   have hprod : s.2.prod = N := by have := key.1.2.1; rw [hs1, mul_one] at this; exact this
+  exact ⟨key.1.1, hprod⟩
+
+theorem out_baseC {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
+    (prim.baseC N).out ω = some (facList N) := by
+  obtain ⟨hp, hprod⟩ := baseFold_spec hN
   rw [baseC, Comp.out_bind, Comp.out_iterate_foldl _ (fun _ s => baseStep s) (prim.out_basePass),
     Option.bind_some]
-  exact prim.out_finishC key.1.1 hprod _
+  exact prim.out_finishC hp hprod _
 
 /-! ### `SingleSplit(N)` and the search for `d*` -/
 
@@ -1156,8 +1164,8 @@ theorem timeBdd_procC : ∀ N1, (prim.procC fac N1).TimeBdd := by
   · exact (Comp.detFin_pure _).timeBdd
 
 /-- **`Factor(N)` halts within one finite time on every coin sequence** (Step 1, PDF p. 46: "halts
-deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"; the explicit constant
-is not used and not stated). -/
+deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"; that bound, with one
+constant for all `N`, is `factorC_worstTime`, `Sec6/FactorWorstTimeC.lean`). -/
 theorem timeBdd_factorC (N : ℕ) : (prim.factorC N).TimeBdd := by
   rw [factorC_eq]
   split_ifs with hN

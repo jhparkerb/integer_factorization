@@ -18,7 +18,9 @@ removed design and are out of date:
 * `SingleSplit` is the paper's step-for-step race (`race`, `Sec6/RaceC.lean`), not the phase
   cap of §7 Option B; `step_6_1` (`Sec6/FactorC.lean`) states termination on every coin
   sequence, a finite time bound for each `N`, and zero error; the worst-case time
-  `C₁ N (log₂ N)³` (§5) is not formalized (`Statement.lean`).
+  `C₁ N (log₂ N)³` (§5) is achievable in the current model (the race takes `2 · min` of the two
+  threads) and is proved: `factorC_worstTime` (`Sec6/FactorWorstTimeC.lean`), a conjunct of
+  `Theorem_1_1`.
 
 Goal: decide whether the new estimates hold *before* investing further in the Lean
 instantiation. Verdicts: ✅ checked, convinced · 🟡 plausible, not checked in detail ·

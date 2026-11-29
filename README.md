@@ -20,7 +20,9 @@ Theorem 1.1 is proved in the paper's own cost model: `theorem_1_1_of_classical :
 the named algorithm `Factor` of Definition 6.1 (`IntegerFactorization/Sec6/FactorC.lean`), a
 computation in the cost-and-coins monad `Comp` (`IntegerFactorization/CostModel.lean`). For every
 `N ≥ 2`, `Factor(N)` halts on every coin sequence and returns the sorted prime factorization of
-`N`; its expected time is `≤ L_N[1/3, 105]` and its worst-case workspace is `≤ L_N[1/3, 40]`.
+`N`; on every coin sequence its time is `≤ C₁ N (log₂ N)³` for one constant `C₁` (Step 1 of the
+proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-case workspace is
+`≤ L_N[1/3, 40]`.
 
 The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites) and
