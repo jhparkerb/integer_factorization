@@ -93,6 +93,7 @@ import IntegerFactorization.Sec6.CharLaw
 import IntegerFactorization.Sec6.CharStep2
 import IntegerFactorization.Sec6.FlPolyCost
 import IntegerFactorization.Sec6.CharCost
+import IntegerFactorization.Sec6.CharDrawCost
 import IntegerFactorization.Sec6.DescentTreeComp
 import IntegerFactorization.Sec6.DescentTreeValues
 import IntegerFactorization.Sec6.BoxSampler
