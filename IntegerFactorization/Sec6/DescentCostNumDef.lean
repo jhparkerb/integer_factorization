@@ -66,6 +66,8 @@ structure Num (X : DescCtx) : Prop where
   H0_le : X.C.P.H0 ≤ X.C.N
   Tel_pos : 1 ≤ X.C.P.Tel
   Tbox_le : X.C.P.Tbox ≤ 10 ^ 6 * lg X.C.N ^ 3
+  /-- `L_N(1/3, 2.05) ≤ N`. -/
+  L13_le : L13 X.C.N 2.05 ≤ X.C.N
   /-- `T_try ≤ L_N(1/3, 2.05)` (PDF p. 49). -/
   Ttry_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
     (X.C.P.Ttry q κ : ℝ) ≤ L13 X.C.N 2.05

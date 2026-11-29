@@ -230,7 +230,7 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,
     by have h1 := Params.H0_lt_B hP hL; have h2 := hQ.1; have h3 := hQ.2.1
        show X.C.P.H0 ≤ X.C.P.N; omega,
-    Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_⟩
+    Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_, ?_⟩
   · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
     have hM1 := (Params.M_log hP hL).2.2
     have : (1 : ℝ) ≤ X.C.P.M := hM1
@@ -241,6 +241,16 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
   · intro q h1 h2 w hw
     obtain ⟨⟨-, -, -, -, hg1, -⟩, -⟩ := hC
     exact Params.nrat_le_tenth hP hL hg1 h1 h2 hw
+  · have hΛ := Params.Lambda23_le_log hP hL
+    obtain ⟨h8, e2, -, -⟩ := Params.m_facts hP hL
+    have hU := hL.U
+    have hl := hL.lam
+    have h13 : Lambda13 (X.C.P.N : ℝ) ≤ Lambda23 (X.C.P.N : ℝ) := by rw [e2]; nlinarith
+    have hN0 : (0 : ℝ) < X.C.P.N := hL.N_pos
+    show exp (2.05 * Lambda13 (X.C.P.N : ℝ)) ≤ (X.C.P.N : ℝ)
+    calc exp (2.05 * Lambda13 (X.C.P.N : ℝ)) ≤ exp (log (X.C.P.N : ℝ)) :=
+          exp_le_exp.2 (by nlinarith)
+      _ = _ := exp_log hN0
   · intro q h1 h2 κ hκ
     exact Params.Ttry_le_L13 hP hL h1 h2 hκ
 
