@@ -1294,7 +1294,7 @@ def Step3Hyp {P : Params} (D : SetupData P) : Prop := Step3HypAll D
 `ok (zs, acc)`: `R_tot` accepted records and `≤ M_cap` sealed `z_m`; each record `(m, w_m,
 (A_m, B_m), trees, v_m)` has `m < M_cap`, `w_m < N`, `|A_m| = |B_m| = r₀` with roots `≤ Q₀`,
 `2r₀` trees with roots `≤ Q₀`, each `TreeOKAll`, and a parity vector of length `D_row = R_tot − 3`;
-`zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 36.5)` bits. -/
+`zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 37)` bits. -/
 def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
   PhaseC.SplitOK P.N st ∧ ∀ zs acc, st = .ok (zs, acc) →
     acc.length = D.2.1.1 ∧ zs.length ≤ D.2.1.2 ∧
@@ -1302,7 +1302,7 @@ def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
       x.2.2.1.1.2.length = P.r0 ∧ (∀ q ∈ x.2.2.1.1.1 ++ x.2.2.1.1.2, q ≤ P.Q0) ∧
       x.2.2.1.2.length = 2 * P.r0 ∧ (∀ y ∈ x.2.2.1.2, y.1 ≤ P.Q0 ∧ D.1.X.TreeOKAll y.2) ∧
       x.2.2.2.length = D.2.1.1 - 3) ∧
-    (Sized.bits zs : ℝ) ≤ L13 P.N 21.2 ∧ (Sized.bits acc : ℝ) ≤ L13 P.N 36.5
+    (Sized.bits zs : ℝ) ≤ L13 P.N 21.2 ∧ (Sized.bits acc : ℝ) ≤ L13 P.N 37
 
 /-- **What Step 3 returns, almost surely**: `Step3OutAll`, and every stored tree is `TreeOK`
 (its pairs primitive in `[1, N]²`). -/
@@ -1884,17 +1884,17 @@ theorem num_space2 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N �
     _ ≤ L13 N 21.2 / 1 := s5
     _ = L13 N 21.2 := by ring
 
-/-- The stored records' bits: `R_tot B_rec + 1 ≤ L_N(1/3, 36.5)`. -/
+/-- The stored records' bits: `R_tot B_rec + 1 ≤ L_N(1/3, 37)`. -/
 theorem num_space3 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
     ∀ (R M Dr : ℕ), Dr ≤ R → (R : ℝ) ≤ L13 N 18.1 → (M : ℝ) ≤ L13 N 21.15 →
-      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 36.5 := by
+      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 37 := by
   obtain ⟨N₁, hat⟩ := atoms_ev C
-  obtain ⟨N₂, hev⟩ := ev_of _ ((((ev_term 1 0 (show (36.2 : ℝ) < 36.5 by norm_num)
-      (show (0 : ℝ) < 4 by norm_num)).and (ev_term 43 1 (show (18.1 : ℝ) < 36.5 by norm_num)
+  obtain ⟨N₂, hev⟩ := ev_of _ ((((ev_term 1 0 (show (36.2 : ℝ) < 37 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num)).and (ev_term 43 1 (show (18.1 : ℝ) < 37 by norm_num)
       (show (0 : ℝ) < 4 by norm_num))).and
-    (ev_term (32 * ((C : ℝ) + 70) ^ 2) 4 (show (18.2 : ℝ) < 36.5 by norm_num)
+    (ev_term (32 * ((C : ℝ) + 70) ^ 2) 4 (show (18.2 : ℝ) < 37 by norm_num)
       (show (0 : ℝ) < 4 by norm_num))).and
-    (ev_term 1 0 (show (0 : ℝ) < 36.5 by norm_num) (show (0 : ℝ) < 4 by norm_num)))
+    (ev_term 1 0 (show (0 : ℝ) < 37 by norm_num) (show (0 : ℝ) < 4 by norm_num)))
   refine ⟨max N₁ N₂, fun N hN hNa R M Dr hDr hR hM => ?_⟩
   obtain ⟨⟨⟨r1, r2⟩, r3⟩, r4⟩ := hev N (le_trans (le_max_right _ _) hN)
   obtain ⟨hl1, hlam, hG, hK1, hK2, hKc⟩ := hat N (le_trans (le_max_left _ _) hN) hNa
@@ -1931,8 +1931,8 @@ theorem num_space3 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N �
       ≤ 1 * (Real.log N + 1) ^ 0 * L13 N 36.2 + 43 * (Real.log N + 1) ^ 1 * L13 N 18.1 +
         32 * ((C : ℝ) + 70) ^ 2 * (Real.log N + 1) ^ 4 * L13 N 18.2 +
         1 * (Real.log N + 1) ^ 0 * L13 N 0 := by linarith only [hB', hRR, hRl, hGK, h1]
-    _ ≤ L13 N 36.5 / 4 + L13 N 36.5 / 4 + L13 N 36.5 / 4 + L13 N 36.5 / 4 := by gcongr
-    _ = L13 N 36.5 := by ring
+    _ ≤ L13 N 37 / 4 + L13 N 37 / 4 + L13 N 37 / 4 + L13 N 37 / 4 := by gcongr
+    _ = L13 N 37 := by ring
 
 end Step3
 
@@ -1950,7 +1950,7 @@ theorem step3_numerics (prim : Primitives) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N �
       (S3nat prim.C (Params.stage4 N) (lg N) ((Params.stage4 N).Kch + 1) M R Dr
         ⌈L13 N 0.1⌉₊ : ℝ) ≤ L13 N 37.3 ∧
       ((M * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2 ∧
-      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 36.5 := by
+      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 37 := by
   obtain ⟨N₁, h1⟩ := num_time prim.C
   obtain ⟨N₂, h2⟩ := num_space1 prim.C
   obtain ⟨N₃, h3⟩ := num_space2 prim.C
@@ -2000,7 +2000,7 @@ theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N)
       (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) st)
     (h5 : ((D.2.1.2 * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2)
     (h6 : ((D.2.1.1 * Brec (Params.stage4 N) (lg N) D.2.1.2
-      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) + 1 : ℕ) : ℝ) ≤ L13 N 36.5) :
+      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) + 1 : ℕ) : ℝ) ≤ L13 N 37) :
     Step3OutAll D st := by
   have hNL : N < 2 ^ lg N := LapCost.lt_two_pow_lg N
   have hDr : Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2 = D.2.1.1 - 3 := by

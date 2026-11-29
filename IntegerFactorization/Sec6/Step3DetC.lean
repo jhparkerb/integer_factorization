@@ -873,16 +873,16 @@ theorem bnd_anyC {γ : Type} {test : γ → Comp Bool} {l : List γ} {t s : ℕ}
 
 end Comp
 
-theorem csqrtV_le (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), 0 ≤ lo → lo ≤ hi →
+theorem csqrtV_bounds (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), 0 ≤ lo → lo ≤ hi →
     0 ≤ LatDraw.csqrtV X f lo hi ∧ LatDraw.csqrtV X f lo hi ≤ hi
   | 0, lo, hi, h0, h1 => ⟨by simp [LatDraw.csqrtV]; omega, by simp [LatDraw.csqrtV]⟩
   | f + 1, lo, hi, h0, h1 => by
     simp only [LatDraw.csqrtV]
     split_ifs with h2 h3
     · exact ⟨by omega, le_rfl⟩
-    · have := csqrtV_le X f lo ((lo + hi) / 2) h0 (by omega)
+    · have := csqrtV_bounds X f lo ((lo + hi) / 2) h0 (by omega)
       exact ⟨this.1, this.2.trans (by omega)⟩
-    · exact csqrtV_le X f ((lo + hi) / 2) hi (by omega) (by omega)
+    · exact csqrtV_bounds X f ((lo + hi) / 2) hi (by omega) (by omega)
 
 namespace Primitives
 
@@ -904,7 +904,7 @@ theorem bnd_fsqrtC {X : ℤ} {L E : ℕ} (hX1 : 1 ≤ X) (hX : X.natAbs < 2 ^ L)
   have hpot : csqPot (0, X) ≤ L := by
     unfold csqPot; rw [Nat.size_le]; simp only; omega
   have hc := Bnd.of_detB (prim.detB_csqrtC X hX hE X.toNat hinv)
-  have hcv := csqrtV_le X X.toNat 0 X le_rfl (by omega)
+  have hcv := csqrtV_bounds X X.toNat 0 X le_rfl (by omega)
   refine Bnd.bind_le (b := W prim.C E) (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 2 * W prim.C E) hc
     (fun c hc' => ⟨?_, ?_⟩) ?_ (by unfold W; omega) (by omega)
   · rw [hc']; exact bits_int_le_W (lt_of_le_of_lt (by omega) hXE)
