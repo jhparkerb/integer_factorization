@@ -747,6 +747,120 @@ theorem tsp_tTrees {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
         exact (hp hp'.1) ts rfl y hy
     · rw [add_zero]; exact le_trans (Nat.cast_le.2 le_rfl) le_add_self
 
+/-- **Stages 9–10**: the verification (PDF p. 45) and the `2r₀` descent trees. -/
+theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    {z w m₁ m₂ : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) (hm₁ : m₁ < 2 ^ L)
+    (hm₂ : m₂ < 2 ^ L) (v : ℤ × ℤ) (p : Prop) :
+    (tRel prim σ fac ps fb₁ fb₂ z w v (facList m₁) (facList m₂)).TSP p
+      ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
+        ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))
+      (((3 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
+  have hfa := facList_bits hm₁ hL1
+  have hfb := facList_bits hm₂ hL1
+  have hrel := (bnd_and_out (bnd_relCheckC prim σ (v := v) hL1 hfa.2.1 hfb.2.1 hfa.1 hfb.1
+    h.NL h.g₀ h.g₁ h.cd) (out_relCheckC prim σ v _ _)).mono
+    (Nat.mul_le_mul_left _ (U_mono prim.C hEr)) (Nat.mul_le_mul_left _ (W_mono prim.C hEr))
+    fun _ h => h
+  unfold tRel
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((2 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd hrel (ok_relCheckC prim σ _ _ _).1 _) (fun ok => ?_) (fun ok _ => ?_)
+    (fun ok hok => ?_) le_rfl (sT_le (by omega)) sT_step
+  · refine (show Comp.Ok _ from ?_).1
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (ok_treesC prim σ fac h.facB.ok _) fun o =>
+        ok_tTrees prim σ _ _ _ _ _ _ _ _
+  · show 1 ≤ _; omega
+  refine TSP.ite (fun _ => tsp_pure' (trI_reject σ hz)
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun hok' => ?_
+  have hcheck : RelCheckV σ v (facList m₁) (facList m₂) := by
+    have : ok = true := by simpa using hok'
+    rw [hok.1] at this
+    exact @of_decide_eq_true _ (Classical.propDecidable _) this
+  have hshape := hcheck.2.2.2.2
+  have hqlen : ((facList m₁).map Prod.fst ++ (facList m₂).map Prod.fst).length = 2 * P.r0 := by
+    simp only [List.length_append, List.length_map, hshape.2.1, hshape.2.2.1]; ring
+  have hqs : ∀ q ∈ (facList m₁).map Prod.fst ++ (facList m₂).map Prod.fst,
+      q.Prime ∧ P.Q0 / 2 < q ∧ q ≤ P.Q0 := by
+    intro q hq
+    refine ⟨?_, hshape.2.2.2.2 q hq⟩
+    rcases List.mem_append.1 hq with hq | hq
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+      exact (Nat.mem_primeFactors.1 (mem_facList.1 he).1).1
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+      exact (Nat.mem_primeFactors.1 (mem_facList.1 he).1).1
+  have htr := (tsp_treesC prim σ fac h.facB.ok h.NL h.d _ hqs).mono (p' := p ∧ True)
+    (fun _ => trivial) (le_of_eq (by rw [hqlen])) le_rfl (fun _ _ h => h) fun _ h => h
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((1 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T)) htr (fun o => (ok_tTrees prim σ _ _ _ _ _ _ _ o).1)
+    (fun o ho => ?_) (fun o ho => ?_) le_rfl (sT_le3 (by rw [hqlen]; omega)) sT_step
+  · rcases o with _ | d | ts
+    · show 1 ≤ _; omega
+    · have := bits_nat_lt (lt_trans (ho.2 d rfl).2.1 h.NL)
+      show 1 + Sized.bits d ≤ _; omega
+    · obtain ⟨hl, hy⟩ := ho.1 ts rfl
+      have := LapCost.bits_list_le (l := ts) (b := L + 1 + Kt P) fun y h' => by
+        have h1 := bits_nat_lt (lt_of_le_of_lt (hy y h').1 (lt_of_le_of_lt (Q0_le_N P) h.NL))
+        have h2 := bits_tree_le σ (hy y h').2
+        show Sized.bits y.1 + Sized.bits y.2 ≤ _; omega
+      rw [hl, hqlen] at this
+      show 1 + Sized.bits ts ≤ _; omega
+  · exact tsp_tTrees prim σ fac h hz hw hshape ho fun hp' => hp'.2
+
+/-- **Stages 7–8**: `Factor(x₁)`, `Factor(y₁)`, `2 ≤ x₁, y₁ ≤ ⌊½√N⌋` (PDF p. 49). -/
+theorem tsp_tFac {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
+    (hv : 2 ≤ v.1 ∧ v.1 ≤ s ∧ 2 ≤ v.2 ∧ v.2 ≤ s) (p : Prop) :
+    (tFac prim σ fac ps fb₁ fb₂ z w v).TSP p
+      (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
+        ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))))
+      (((5 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
+  obtain ⟨hx2, hxs, hy2, hys⟩ := hv
+  have hs := h.s
+  have hsN : P.sqrtHalf ≤ P.N := le_trans (Nat.div_le_self _ _) (Nat.sqrt_le_self _)
+  have hm₁ : v.1.toNat ≤ P.sqrtHalf := by rw [hs] at hxs; omega
+  have hm₂ : v.2.toNat ≤ P.sqrtHalf := by rw [hs] at hys; omega
+  have hm₁r : (v.1.toNat : ℝ) ≤ √(P.N : ℝ) / 2 :=
+    le_trans (by exact_mod_cast hm₁) (sqrtHalf_le P)
+  have hm₂r : (v.2.toNat : ℝ) ≤ √(P.N : ℝ) / 2 :=
+    le_trans (by exact_mod_cast hm₂) (sqrtHalf_le P)
+  have hm₁L : v.1.toNat < 2 ^ L := lt_of_le_of_lt (hm₁.trans hsN) h.NL
+  have hm₂L : v.2.toNat < 2 ^ L := lt_of_le_of_lt (hm₂.trans hsN) h.NL
+  unfold tFac
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((4 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_fac fac h.facB (by omega) hm₁r _)
+    (fun fa => (Comp.ok_bind (h.facB.ok _) fun _ =>
+      ok_tRel prim σ fac h.facB.ok _ _ _ _ _ _ _ _).1)
+    (fun fa hfa => by rw [hfa]; have := (facList_bits hm₁L hL1).2.2; omega)
+    (fun fa hfa => ?_) le_rfl sT_le_T sT_step
+  subst hfa
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((3 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_fac fac h.facB (by omega) hm₂r _)
+    (fun fb => (ok_tRel prim σ fac h.facB.ok _ _ _ _ _ _ _ _).1)
+    (fun fb hfb => by rw [hfb]; have := (facList_bits hm₂L hL1).2.2; omega)
+    (fun fb hfb => ?_) le_rfl sT_le_T sT_step
+  subst hfb
+  exact tsp_tRel prim σ fac h hz hw hm₁L hm₂L v _
+
 end PhaseC
 
 end IntegerFactorization
