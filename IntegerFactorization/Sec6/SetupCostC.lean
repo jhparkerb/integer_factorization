@@ -698,6 +698,103 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
     unfold bitsU BE rmB
     omega
 
+open LapCost in
+/-- **Step 2, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 2 uses
+`O(dB ln N) + L_N(1/3, 4)` space (Lemma 5.1(3))"): on Step 1's outputs, on every coin sequence
+Step 2 halts in space `≤ sp2` (the enumeration's `C d B lg N`, the lists held, the character
+samplers' `L_N(1/3, 4)` and the characters held, `capsC`) and its `ok` outputs satisfy
+`SetupOKAll`. -/
+theorem sb_step2C (hF : SetupFacts prim P) (hN : SetupNums prim P) {s : S1 P}
+    (hs : Q1 prim P s) :
+    (step2C prim P s).SB (sp2 prim.C P : ℕ) fun o => ∀ D, o = .ok D → SetupOKAll P D := by
+  obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s
+  have hLN := lt_two_pow_lg P.N
+  have hBL : P.B < 2 ^ lg P.N := lt_of_le_of_lt (Params.B_le_N hF.spec hF.large) hLN
+  have hc₁ := hs.2.2.1
+  have hc₂ := hs.2.2.2.1
+  have hch : ∀ c : Fin (P.d + 1) → ℤ, (∀ i, |c i| ≤ (P.Wm : ℤ)) →
+      (charsC prim P ((ctxOf P g h).ftil c)).SB (⌊L13 P.N 4⌋₊ : ℕ∞) fun o =>
+        (∀ t, o = some t → ∀ j, t j ∈ Phase.IchV (ctxOf P g h) c) ∧
+          (Sized.bits o : ℕ∞) ≤ (bch P : ℕ) := by
+    intro c hc
+    refine (hF.chS (ctxOf P g h) c rfl (coeff_le_Q1 hF hc)).mono le_rfl fun o ho => ⟨ho, ?_⟩
+    norm_cast
+    rcases o with _ | t
+    · show 1 ≤ bch P; unfold bch; omega
+    · have := bits_chars_le (P := P) _ _ (ho t rfl) rfl
+      show 1 + Sized.bits t ≤ bch P
+      unfold bch; omega
+  refine Comp.SB.mono (s := ((prim.C * P.d * P.B * lg P.N : ℕ) : ℕ∞) +
+    (((BE P.d P.B (lg P.N) : ℕ) : ℕ∞) + (((⌊L13 P.N 4⌋₊ : ℕ) : ℕ∞) + (((bch P : ℕ) : ℕ∞) +
+    (((⌊L13 P.N 4⌋₊ : ℕ) : ℕ∞) + (((bch P : ℕ) : ℕ∞) + (((capS prim.C P : ℕ) : ℕ∞) +
+    (((rmB P : ℕ) : ℕ∞) + 0)))))))) ?_
+    (le_of_eq (by unfold sp2; push_cast; rfl)) fun _ h => h
+  unfold step2C
+  refine sb_bind_add (Comp.sb_charge _ _ _) fun en hen => ⟨?_, ?_⟩
+  · subst hen
+    have bp := bits_primesB_le P hBL
+    have bf1 : Sized.bits (fbV (ctxOf P g h) c₁) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
+      bits_fbV_le _ _ hBL
+    have bf2 : Sized.bits (fbV (ctxOf P g h) c₂) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
+      bits_fbV_le _ _ hBL
+    norm_cast
+    show Sized.bits (primesB (P := P)) + (Sized.bits (fbV (ctxOf P g h) c₁) +
+      Sized.bits (fbV (ctxOf P g h) c₂)) ≤ BE P.d P.B (lg P.N)
+    unfold BE; omega
+  subst hen
+  refine sb_bind_add (hch c₁ hc₁) fun o₁ ho₁ => ⟨ho₁.2, ?_⟩
+  rcases o₁ with _ | ch₁
+  · exact (Comp.sb_pure fun D hD => by cases hD).mono zero_le fun _ h => h
+  refine sb_bind_add (hch c₂ hc₂) fun o₂ ho₂ => ⟨ho₂.2, ?_⟩
+  rcases o₂ with _ | ch₂
+  · exact (Comp.sb_pure fun D hD => by cases hD).mono zero_le fun _ h => h
+  have hRu := Ru_ge P (ctxOf P g h) rfl c₁ c₂
+  have hX : ((primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 6) * (P.Mcf + 1) ≤ Xu P :=
+    Nat.mul_le_mul_right _ hRu
+  have hcaps := (detB_capsC prim P (primesB (P := P)).length (fbV (ctxOf P g h) c₁).length
+    (fbV (ctxOf P g h) c₂).length).sb
+  have hcS : ((20 * (lg (((primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 6) * (P.Mcf + 1)) + 1 + 1) * (prim.C + 1) : ℕ) :
+      ℕ∞) ≤ (capS prim.C P : ℕ) := by
+    refine Nat.cast_le.2 ?_
+    unfold capS
+    have := lg_mono hX
+    gcongr
+  refine sb_bind_add (hcaps.mono hcS fun rm hrm => hrm) fun rm hrm =>
+    ⟨?_, Comp.sb_pure fun D hD => ?_⟩
+  · subst hrm
+    have hXu : Ru P ≤ Xu P := by unfold Xu; exact Nat.le_mul_of_pos_right _ (by omega)
+    have hX2 : Ru P * P.Mcf ≤ Xu P := by unfold Xu; exact Nat.mul_le_mul_left _ (by omega)
+    have hRle : (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+        (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3 : ℕ) ≤ Ru P := by omega
+    have br1 := (bits_nat_le_lg (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3)).trans
+      (Nat.add_le_add_right (lg_mono (hRle.trans hXu)) 1)
+    have br2 := (bits_nat_le_lg ((3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) * P.Mcf)).trans
+      (Nat.add_le_add_right (lg_mono ((Nat.mul_le_mul_right _ hRle).trans hX2)) 1)
+    refine Nat.cast_le.2 ?_
+    show Sized.bits (_ : ℕ) + Sized.bits (_ : ℕ) ≤ rmB P
+    dsimp only
+    unfold rmB; omega
+  · subst hrm
+    cases hD
+    exact setupOKAll_of hF hN hs (ho₁.1 ch₁ rfl) (ho₂.1 ch₂ rfl)
+
+/-- **Steps 1–2, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 1 uses
+`(ln N)^{O(1)}` space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma
+5.1(3))"), given the parameter facts: on every coin sequence, space `≤ L_N(1/3, 19)` and every
+`ok` output satisfies `SetupOKAll`. -/
+theorem setupC_sb_of (hF : SetupFacts prim P) (hN : SetupNums prim P) :
+    (setupC prim P).SB (⌈L13 P.N 19⌉₊ : ℕ∞) (fun o => ∀ D, o = .ok D → SetupOKAll P D) := by
+  unfold setupC
+  refine (sb_dc_add (b := (b1 prim.C P.d (lg P.N) : ℕ)) (fun D hD => by cases hD)
+    ((sb_step1C hF).mono le_rfl fun o ho =>
+      ⟨ho.1, fun g _ D hD => (by cases hD), Nat.cast_le.2 ho.2⟩)
+    fun s hs => sb_step2C hF hN hs).mono ?_ fun _ h => h
+  exact_mod_cast hN.nsp
+
 end PhaseC
 
 end IntegerFactorization
