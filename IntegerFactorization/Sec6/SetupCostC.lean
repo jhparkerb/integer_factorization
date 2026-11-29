@@ -183,6 +183,521 @@ theorem gateRes_ok {N g g' : ℕ} {a : Bool} (h : gateRes N g g' = .ok a) (hg : 
   split_ifs at h with c1 c2 c3
   refine ⟨?_, ?_⟩ <;> omega
 
+/-! ### Additive space budgets
+
+`SB.bind` charges the value held while the continuation runs; with the budget written as
+`s₁ + (b + s₂)` (first part, held value, continuation) the three parts are proved separately. -/
+
+section Budget
+
+variable {α β : Type}
+
+theorem sb_bind_add [Sized α] {c : Comp α} {f : α → Comp β} {s₁ b s₂ : ℕ∞} {Q : α → Prop}
+    {R : β → Prop} (hc : c.SB s₁ Q) (hf : ∀ x, Q x → (Sized.bits x : ℕ∞) ≤ b ∧ (f x).SB s₂ R) :
+    (c >>=ᶜ f).SB (s₁ + (b + s₂)) R :=
+  hc.bind le_self_add fun x hx =>
+    ⟨s₂, (add_le_add_left (hf x hx).1 s₂).trans le_add_self, (hf x hx).2⟩
+
+theorem sb_opt_add [Sized α] {c : Comp (Option α)} {k : α → Comp (DOut β)} {s₁ b s₂ : ℕ∞}
+    {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail)
+    (hc : c.SB s₁ fun o => (∀ a, o = some a → Q a) ∧ (Sized.bits o : ℕ∞) ≤ b)
+    (hk : ∀ a, Q a → (k a).SB s₂ R) :
+    (c >>=ᶜ fun o => match o with
+      | none => Comp.pure .fail
+      | some a => k a).SB (s₁ + (b + s₂)) R :=
+  sb_bind_add hc fun o ho => ⟨ho.2, by
+    rcases o with _ | a
+    · exact (Comp.sb_pure hfail).mono zero_le fun _ h => h
+    · exact hk a (ho.1 a rfl)⟩
+
+theorem sb_dc_add [Sized α] {c : Comp (DOut α)} {f : α → Comp (DOut β)} {s₁ b s₂ : ℕ∞}
+    {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail)
+    (hc : c.SB s₁ fun o => (∀ a, o = .ok a → Q a) ∧ (∀ g, o = .split g → R (.split g)) ∧
+      (Sized.bits o : ℕ∞) ≤ b)
+    (hf : ∀ a, Q a → (f a).SB s₂ R) : (Comp.bindDC c f).SB (s₁ + (b + s₂)) R := by
+  unfold Comp.bindDC
+  refine sb_bind_add hc fun o ho => ⟨ho.2.2, ?_⟩
+  rcases o with _ | g | a
+  · exact (Comp.sb_pure hfail).mono zero_le fun _ h => h
+  · exact (Comp.sb_pure (ho.2.1 g rfl)).mono zero_le fun _ h => h
+  · exact hf a (ho.1 a rfl)
+
+end Budget
+
+/-! ### The parameter facts used by Steps 1–2 -/
+
+/-- The outputs of the `G_box` draw on every coin sequence (`allOut_gboxDraw`). -/
+def GQ (g : ℕ × ℕ) : Prop :=
+  P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧
+    g.2 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧ Nat.Coprime g.1 g.2 ∧
+    Nat.Coprime (g.1 * g.2) (3 * P.N)
+
+/-- What Steps 1–2 use about the parameters, for large `N`. -/
+structure SetupFacts : Prop where
+  spec : P.Spec
+  large : LargeN P.N
+  rad : Params.RadiusParams P
+  GN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N
+  Wm : P.Wm ≤ P.W + 1
+  WM : 9 * P.W + 4 ≤ P.M
+  MN : 2 * P.M ≤ P.N
+  dL : P.d + 2 ≤ lg P.N
+  d3 : 3 ≤ P.d
+  chS : ∀ (C : PolyCtx) (c : C.Vec), C.P = P → (∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ)) →
+    (charsC prim P (C.ftil c)).SB (⌊L13 P.N 4⌋₊ : ℕ∞)
+      (fun o => ∀ t, o = some t → ∀ j, t j ∈ Phase.IchV C c)
+  chT : (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (C : PolyCtx) (c : C.Vec), C.P = P → C.Hyp →
+    c ∈ C.LNBt → Int.gcd (C.cd c) C.N = 1 →
+    (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True)
+  form : (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P
+  bnd : ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ)
+
+variable {prim P}
+
+open LapCost in
+/-- **Step 1's gate on one side, deterministic cost** (`detB_gateSideC`) on every output of the
+draws: `g₀, g₁ ≤ N` (`G + 2^{C lg(G+1)} ≤ N`), `gcd(g₁, N) = 1`, `|c_i| ≤ 2M ≤ N`. -/
+theorem detB_gate (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    (h : Polynomial (ZMod 3)) {c : Fin (P.d + 1) → ℤ} (hc : ∀ i, |c i| ≤ (P.Wm : ℤ)) :
+    Comp.DetB (gateSideC prim (ctxOf P g h) c)
+      (gateRes P.N (Int.gcd ((ctxOf P g h).cd c) P.N) (Int.gcd (gateVal (ctxOf P g h) c) P.N))
+      (gateT prim.C P.d (lg P.N)) (gateS prim.C P.d (lg P.N)) := by
+  obtain ⟨-, -, hg1, hg2, -, hcop⟩ := hg
+  have hGN := hF.GN
+  have hN2 : 2 ≤ P.N := by have := hF.spec.four_le_N; omega
+  have hcopN : Nat.Coprime g.2 P.N := Nat.Coprime.coprime_mul_left
+    (Nat.Coprime.coprime_dvd_right (dvd_mul_left _ _) hcop)
+  refine detB_gateSideC prim (ctxOf P g h) c hN2 (lt_two_pow_lg _) (one_le_lg _) hF.dL
+    (show g.1 ≤ P.N by omega) (show g.2 ≤ P.N by omega) hcopN fun i => ?_
+  have hW : (P.Wm : ℤ) ≤ P.W + 1 := by exact_mod_cast hF.Wm
+  have hb := PolyCtx.coeff_le_of (C := ctxOf P g h) (c := c)
+    (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _)
+    (fun i => (hc i).trans hW) hF.WM i
+  have : (2 * P.M : ℤ) ≤ P.N := by exact_mod_cast hF.MN
+  exact hb.trans this
+
+/-! ### Sizes of the values held in Steps 1–2 -/
+
+open LapCost in
+theorem bits_vec_le {n E : ℕ} {c : Fin n → ℤ} (h : ∀ i, (c i).natAbs < 2 ^ E) :
+    Sized.bits c ≤ n * (E + 1) := by
+  show ∑ i, Sized.bits (c i) ≤ n * (E + 1)
+  calc ∑ i, Sized.bits (c i) ≤ ∑ _i : Fin n, (E + 1) :=
+        Finset.sum_le_sum fun i _ => bits_int_le (h i)
+    _ = n * (E + 1) := by simp
+
+/-- The decision of a gate splits only at one of its two gcds. -/
+theorem gateRes_split {N g g' x : ℕ} (h : gateRes N g g' = .split x) : x = g ∨ x = g' := by
+  unfold gateRes at h
+  split_ifs at h <;> cases h <;> simp
+
+open LapCost in
+/-- A gate's decision on divisors of `N` has at most `lg N + 2` bits. -/
+theorem bits_gateRes_le {N g g' : ℕ} (hN : 1 ≤ N) (hg : g ∣ N) (hg' : g' ∣ N) :
+    Sized.bits (gateRes N g g') ≤ lg N + 2 := by
+  have hNl := lt_two_pow_lg N
+  have h1 := one_le_lg N
+  unfold gateRes
+  split_ifs
+  · show 1 + Sized.bits g ≤ _
+    have := bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd hN hg) hNl); omega
+  · show 1 + Sized.bits g' ≤ _
+    have := bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd hN hg') hNl); omega
+  · show 1 ≤ _; omega
+  · show 1 + 1 ≤ _; omega
+
+variable (prim P)
+
+/-- The every-coin-sequence facts of a Step 1 output `((g₀, g₁), h₀, c̃⁽¹⁾, c̃⁽²⁾)`: the `G_box`
+draw's range and coprimality, the size of `h₀`, `‖c̃⁽ι⁾‖_∞ ≤ W_max`, and the passed gates. -/
+def Q1 (s : S1 P) : Prop :=
+  GQ prim P s.1.1 ∧ Sized.bits s.1.2 ≤ prim.C * P.d ^ 2 ∧ (∀ i, |s.2.1 i| ≤ (P.Wm : ℤ)) ∧
+    (∀ i, |s.2.2 i| ≤ (P.Wm : ℤ)) ∧
+    Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.1) P.N = 1 ∧
+    Int.gcd (gateVal (ctxOf P s.1.1 s.1.2) s.2.1) P.N = 1 ∧
+    Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.2) P.N = 1 ∧
+    Int.gcd (gateVal (ctxOf P s.1.1 s.1.2) s.2.2) P.N = 1
+
+/-- The bits of a Step 1 outcome. -/
+def b1 (K d L : ℕ) : ℕ := 1 + ((2 * L + 2) + K * d ^ 2) + 2 * ((d + 1) * (L + 1)) + (L + 2)
+
+/-- The predicate of Step 1's outcomes on every coin sequence. -/
+def R1 (o : DOut (S1 P)) : Prop :=
+  (∀ a, o = .ok a → Q1 prim P a) ∧ Sized.bits o ≤ b1 prim.C P.d (lg P.N)
+
+variable {prim P}
+
+theorem r1_fail : R1 prim P .fail :=
+  ⟨fun a ha => (by cases ha), by show 1 ≤ b1 _ _ _; unfold b1; omega⟩
+
+theorem sizes_of (hF : SetupFacts prim P) : P.Wm < 2 ^ lg P.N ∧ 2 ≤ P.N := by
+  have h1 := hF.Wm
+  have h2 := hF.WM
+  have h3 := hF.MN
+  have h4 := LapCost.lt_two_pow_lg P.N
+  have h5 := hF.spec.four_le_N
+  constructor <;> omega
+
+theorem natAbs_lt_of_Wm (hF : SetupFacts prim P) {c : Fin (P.d + 1) → ℤ}
+    (hc : ∀ i, |c i| ≤ (P.Wm : ℤ)) (i : Fin (P.d + 1)) : (c i).natAbs < 2 ^ lg P.N := by
+  have := (sizes_of hF).1
+  have h := hc i
+  rw [abs_le] at h
+  omega
+
+open LapCost in
+/-- **The gates and the result of Step 1, space.** -/
+theorem sb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2)
+    {c₁ c₂ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ))
+    (hc₂ : ∀ i, |c₂ i| ≤ (P.Wm : ℤ)) :
+    (gatesC prim P g h c₁ c₂).SB ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))) (R1 prim P) := by
+  have hN1 : 1 ≤ P.N := by have := (sizes_of hF).2; omega
+  have hgate : ∀ c : Fin (P.d + 1) → ℤ, (∀ i, |c i| ≤ (P.Wm : ℤ)) →
+      (gateSideC prim (ctxOf P g h) c).SB (gateS prim.C P.d (lg P.N) : ℕ∞) fun o =>
+        (∀ a, o = .ok a → Int.gcd ((ctxOf P g h).cd c) P.N = 1 ∧
+          Int.gcd (gateVal (ctxOf P g h) c) P.N = 1) ∧
+        (∀ x, o = .split x → R1 prim P (.split x)) ∧ (Sized.bits o : ℕ∞) ≤ (lg P.N + 2 : ℕ) := by
+    intro c hc
+    refine (detB_gate hF hg h hc).sb.mono le_rfl fun o ho => ?_
+    subst ho
+    have hd1 := Int.ofNat_dvd.1 (Int.gcd_dvd_right ((ctxOf P g h).cd c) P.N)
+    have hd2 := Int.ofNat_dvd.1 (Int.gcd_dvd_right (gateVal (ctxOf P g h) c) P.N)
+    refine ⟨fun a ha => gateRes_ok ha hd1 hd2 hN1, fun x hx => ⟨fun a ha => (by cases ha), ?_⟩,
+      by exact_mod_cast bits_gateRes_le hN1 hd1 hd2⟩
+    have hxN : x ∣ P.N := by rcases gateRes_split hx with rfl | rfl <;> assumption
+    have := bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd hN1 hxN) (lt_two_pow_lg P.N))
+    show 1 + Sized.bits x ≤ b1 prim.C P.d (lg P.N)
+    unfold b1; omega
+  unfold gatesC
+  refine sb_dc_add r1_fail (hgate c₁ hc₁) fun _ hr₁ => ?_
+  refine sb_dc_add r1_fail (hgate c₂ hc₂) fun _ hr₂ => ?_
+  refine Comp.sb_pure ⟨fun a ha => ?_, ?_⟩
+  · cases ha
+    exact ⟨hg, hh, hc₁, hc₂, hr₁.1, hr₁.2, hr₂.1, hr₂.2⟩
+  · have hb1 := bits_vec_le (natAbs_lt_of_Wm hF hc₁)
+    have hb2 := bits_vec_le (natAbs_lt_of_Wm hF hc₂)
+    have hg1 := bits_nat_le (lt_of_lt_of_le hg.2.2.1 (hF.GN.trans (lt_two_pow_lg P.N).le))
+    have hg2 := bits_nat_le (lt_of_lt_of_le hg.2.2.2.1 (hF.GN.trans (lt_two_pow_lg P.N).le))
+    show 1 + ((Sized.bits g.1 + Sized.bits g.2 + Sized.bits h) +
+      (Sized.bits c₁ + Sized.bits c₂)) ≤ b1 prim.C P.d (lg P.N)
+    unfold b1; omega
+
+/-- The Lemma 4.2(2) facts of Step 1's context on every output of the `G_box` draw. -/
+theorem lapFacts_ctx (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    (h : Polynomial (ZMod 3)) : (ctxOf P g h).LapFacts :=
+  PolyCtx.lapFacts_of hF.spec hF.large (show g.1 ≤ P.N by have := hF.GN; have := hg.2.2.1; omega)
+    (show g.2 ≤ P.N by have := hF.GN; have := hg.2.2.2.1; omega)
+    (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _) hF.rad
+
+/-- The space of one Lemma 4.2(2) draw. -/
+def lapS (K L : ℕ) : ℕ := 2 ^ 20 * (K + 1) ^ 2 * L ^ (K + 8)
+
+/-- The bits of a Lemma 4.2(2) draw's outcome. -/
+def lapB (d L : ℕ) : ℕ := 1 + (d + 1) * (L + 1)
+
+/-- One Lemma 4.2(2) draw on every coin sequence: space, the bound `‖c̃‖_∞ ≤ W_max`, and the bits
+of the outcome. -/
+theorem sb_lap (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g) (h : Polynomial (ZMod 3)) :
+    ((ctxOf P g h).lapSampler prim).SB (lapS prim.C (lg P.N) : ℕ) fun o =>
+      (∀ c, o = some c → ∀ i, |c i| ≤ (P.Wm : ℤ)) ∧
+        (Sized.bits o : ℕ∞) ≤ (lapB P.d (lg P.N) : ℕ) := by
+  refine (PolyCtx.sb_lapSampler prim (lapFacts_ctx hF hg h)).mono le_rfl fun o ho => ⟨ho, ?_⟩
+  norm_cast
+  rcases o with _ | c
+  · show 1 ≤ lapB _ _; unfold lapB; omega
+  · show 1 + Sized.bits c ≤ 1 + (P.d + 1) * (lg P.N + 1)
+    exact Nat.add_le_add_left (bits_vec_le (natAbs_lt_of_Wm hF (ho c rfl))) 1
+
+/-- The second draw and the gates, space. -/
+theorem sb_lap2C (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2)
+    {c₁ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) :
+    (lap2C prim P g h c₁).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))))) (R1 prim P) := by
+  unfold lap2C
+  refine sb_bind_add (sb_lap hF hg h) fun o ho => ⟨ho.2, ?_⟩
+  rcases o with _ | c₂
+  · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
+  · exact sb_gatesC hF hg hh hc₁ (ho.1 c₂ rfl)
+
+/-- The two draws and the gates, space. -/
+theorem sb_pairC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2) :
+    (pairC prim P g h).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
+      ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))))))) (R1 prim P) := by
+  rw [pairC_eq]
+  refine sb_bind_add (sb_lap hF hg h) fun o ho => ⟨ho.2, ?_⟩
+  rcases o with _ | c₁
+  · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
+  · exact sb_lap2C hF hg hh (ho.1 c₁ rfl)
+
+/-- The space of Step 1 (with the values held). -/
+def sp1 (K d L : ℕ) : ℕ :=
+  20 * (K + 1) * (L + 1) + ((2 * L + 3) + (K * d ^ 2 + ((1 + K * d ^ 2) + (lapS K L + (lapB d L +
+    (lapS K L + (lapB d L + (gateS K d L + ((L + 2) + (gateS K d L + ((L + 2) + 0)))))))))))
+
+open LapCost in
+/-- **Step 1, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 1 uses
+`(ln N)^{O(1)}` space"): on every coin sequence Step 1 halts in space `≤ sp1` with an outcome
+of `≤ b1` bits whose `ok` values satisfy `Q1`. -/
+theorem sb_step1C (hF : SetupFacts prim P) :
+    (step1C prim P).SB (sp1 prim.C P.d (lg P.N) : ℕ) (R1 prim P) := by
+  have hL := lt_two_pow_lg P.N
+  have hgb : (P.gboxDraw prim).SB ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) fun og =>
+      (∀ g, og = some g → GQ prim P g) ∧ (Sized.bits og : ℕ∞) ≤ (2 * lg P.N + 3 : ℕ) := by
+    refine (Params.sb_gboxDraw prim P hF.GN).mono le_rfl fun og ho => ⟨ho, ?_⟩
+    norm_cast
+    rcases og with _ | g
+    · show 1 ≤ _; omega
+    · obtain ⟨-, -, h1, h2, -⟩ := ho g rfl
+      have b1' := bits_nat_le (lt_of_lt_of_le h1 (hF.GN.trans hL.le))
+      have b2' := bits_nat_le (lt_of_lt_of_le h2 (hF.GN.trans hL.le))
+      show 1 + (Sized.bits g.1 + Sized.bits g.2) ≤ _
+      omega
+  have hh0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞) fun oh =>
+      (∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2) ∧
+        (Sized.bits oh : ℕ∞) ≤ (1 + prim.C * P.d ^ 2 : ℕ) := by
+    refine (sb_drawH0 prim P).mono le_rfl fun oh ho => ⟨ho, ?_⟩
+    norm_cast
+    rcases oh with _ | h
+    · show 1 ≤ _; omega
+    · have := ho h rfl
+      show 1 + Sized.bits h ≤ _
+      omega
+  refine Comp.SB.mono (s := ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) +
+    (((2 * lg P.N + 3 : ℕ) : ℕ∞) + (((prim.C * P.d ^ 2 : ℕ) : ℕ∞) +
+    (((1 + prim.C * P.d ^ 2 : ℕ) : ℕ∞) + ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
+      ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
+      ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))))))))))) ?_
+    (le_of_eq (by unfold sp1; push_cast; rfl)) fun _ h => h
+  rw [step1C_eq]
+  refine sb_bind_add hgb fun og hog => ⟨hog.2, ?_⟩
+  rcases og with _ | g
+  · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
+  have hg := hog.1 g rfl
+  show (h0PairC prim P g).SB _ _
+  rw [h0PairC_eq]
+  refine sb_bind_add hh0 fun oh hoh => ⟨hoh.2, ?_⟩
+  rcases oh with _ | h
+  · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
+  exact sb_pairC hF hg (hoh.1 h rfl)
+
+/-! ### Step 2 on every coin sequence -/
+
+theorem length_primesB_le (P : Params) : (primesB (P := P)).length ≤ P.B + 1 := by
+  unfold primesB
+  rw [Finset.length_sort]
+  exact (Finset.card_filter_le _ _).trans (by simp)
+
+open LapCost in
+theorem bits_primesB_le (P : Params) {L : ℕ} (hBL : P.B < 2 ^ L) :
+    Sized.bits (primesB (P := P)) ≤ (P.B + 1) * (L + 1) + 1 := by
+  refine (bits_list_le (b := L + 1) fun p hp => bits_nat_le ?_).trans ?_
+  · unfold primesB at hp
+    rw [Finset.mem_sort, Finset.mem_filter, Finset.mem_range] at hp
+    omega
+  · have := length_primesB_le P
+    have := Nat.mul_le_mul_right (L + 1) this
+    omega
+
+open LapCost Classical in
+theorem bits_fbV_le (C : PolyCtx) (c : C.Vec) {L : ℕ} (hBL : C.P.B < 2 ^ L) :
+    Sized.bits (fbV C c) ≤ C.d * (C.P.B + 1) * (2 * (L + 1)) + 1 := by
+  refine (bits_list_le (b := 2 * (L + 1)) fun ps hps => ?_).trans ?_
+  · unfold fbV at hps
+    rw [Finset.mem_toList, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
+      Finset.mem_range] at hps
+    have h1 := bits_nat_le (a := ps.1) (E := L) (by omega)
+    have h2 := bits_nat_le (a := ps.2) (E := L) (by omega)
+    show Sized.bits ps.1 + Sized.bits ps.2 ≤ _
+    omega
+  · have h1 := length_fbV_le C c (ftil_monic C c) (ftil_natDegree C c)
+    have h2 := Nat.mul_le_mul_left C.d (length_primesB_le C.P)
+    have := Nat.mul_le_mul_right (2 * (L + 1)) (h1.trans h2)
+    omega
+
+/-- The bits of the enumerated lists. -/
+def BE (d B L : ℕ) : ℕ := (B + 1) * (L + 1) + 1 + 2 * (d * (B + 1) * (2 * (L + 1)) + 1)
+
+/-- A uniform bound on `R_tot = 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch + 3`. -/
+noncomputable def Ru (P : Params) : ℕ := (P.B + 1) + 2 * (P.d * (P.B + 1)) + 2 * Lch P + 6
+
+/-- A uniform bound on the operands of `capsC`. -/
+noncomputable def Xu (P : Params) : ℕ := Ru P * (P.Mcf + 1)
+
+/-- The bits of a character sampler's outcome. -/
+noncomputable def bch (P : Params) : ℕ := 1 + Lch P * (2 * P.Kch + 3)
+
+/-- The space of `capsC`. -/
+noncomputable def capS (K : ℕ) (P : Params) : ℕ := 20 * (lg (Xu P) + 1 + 1) * (K + 1)
+
+/-- The bits of `(R_tot, M_cap)`. -/
+noncomputable def rmB (P : Params) : ℕ := 2 * (lg (Xu P) + 1)
+
+/-- The space of Step 2 (with the values held). -/
+noncomputable def sp2 (K : ℕ) (P : Params) : ℕ :=
+  K * P.d * P.B * lg P.N + (BE P.d P.B (lg P.N) + (⌊L13 P.N 4⌋₊ + (bch P + (⌊L13 P.N 4⌋₊ +
+    (bch P + (capS K P + (rmB P + 0)))))))
+
+/-- The bits of the data Steps 1–2 store. -/
+noncomputable def bitsU (P : Params) : ℕ :=
+  2 * (lg P.N + 1) + (3 * P.d + 1) + 2 * ((P.d + 1) * (lg P.N + 1)) +
+    2 * (Lch P * (2 * P.Kch + 3)) + (rmB P + BE P.d P.B (lg P.N))
+
+theorem lg_mono {a b : ℕ} (h : a ≤ b) : lg a ≤ lg b :=
+  max_le_max le_rfl (Nat.size_le_size h)
+
+open LapCost in
+theorem bits_chars_le (C : PolyCtx) (c : C.Vec) {t : Fin (Lch P) → ℕ × ℕ}
+    (ht : ∀ j, t j ∈ Phase.IchV C c) (hCP : C.P = P) :
+    Sized.bits t ≤ Lch P * (2 * P.Kch + 3) := by
+  show ∑ j, Sized.bits (t j) ≤ _
+  calc ∑ j, Sized.bits (t j) ≤ ∑ _j : Fin (Lch P), (2 * P.Kch + 3) := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        have h := ht j
+        unfold Phase.IchV at h
+        rw [Finset.mem_filter, Finset.mem_product, Finset.mem_Ioc, Finset.mem_range] at h
+        have hx : C.P.xch = 2 ^ P.Kch := by rw [hCP]; rfl
+        have h1 := bits_nat_le (a := (t j).1) (E := P.Kch + 1)
+          (by rw [pow_succ]; have := Nat.two_pow_pos P.Kch; omega)
+        have h2 := bits_nat_le (a := (t j).2) (E := P.Kch) (by omega)
+        show Sized.bits (t j).1 + Sized.bits (t j).2 ≤ _
+        omega
+    _ = Lch P * (2 * P.Kch + 3) := by simp
+
+variable (prim P) in
+/-- The numerical facts of Steps 1–2 (PDF pp. 47–49), for large `N`. -/
+structure SetupNums : Prop where
+  /-- `R_tot ≤ L_N(1/3, 18.1)` (PDF p. 47). -/
+  nR : (Ru P : ℝ) ≤ L13 P.N 18.1
+  /-- `M_cap ≤ L_N(1/3, 21.15)` (PDF p. 49). -/
+  nM : (Ru P : ℝ) * P.Mcf ≤ L13 P.N 21.15
+  /-- the stored data has `≤ L_N(1/3, 18.2)` bits. -/
+  nbits : (bitsU P : ℝ) ≤ L13 P.N 18.2
+  /-- Steps 1–2 use `≤ L_N(1/3, 19)` space (PDF p. 47). -/
+  nsp : sp1 prim.C P.d (lg P.N) + (b1 prim.C P.d (lg P.N) + sp2 prim.C P) ≤ ⌈L13 P.N 19⌉₊
+
+theorem coeff_le_Q1 (hF : SetupFacts prim P) {g : ℕ × ℕ} {h : Polynomial (ZMod 3)}
+    {c : Fin (P.d + 1) → ℤ} (hc : ∀ i, |c i| ≤ (P.Wm : ℤ)) :
+    ∀ i, |(ctxOf P g h).coeff c i| ≤ 2 * (P.M : ℤ) := by
+  have hW : (P.Wm : ℤ) ≤ P.W + 1 := by exact_mod_cast hF.Wm
+  exact PolyCtx.coeff_le_of (C := ctxOf P g h) (c := c)
+    (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _) (fun i => (hc i).trans hW) hF.WM
+
+theorem Ru_ge (P : Params) (C : PolyCtx) (hCP : C.P = P) (c₁ c₂ : C.Vec) :
+    (primesB (P := P)).length + (fbV C c₁).length + (fbV C c₂).length + 2 * Lch P + 6 ≤ Ru P := by
+  subst hCP
+  have h1 : (fbV C c₁).length ≤ C.P.d * (primesB (P := C.P)).length :=
+    length_fbV_le C c₁ (ftil_monic C c₁) (ftil_natDegree C c₁)
+  have h2 : (fbV C c₂).length ≤ C.P.d * (primesB (P := C.P)).length :=
+    length_fbV_le C c₂ (ftil_monic C c₂) (ftil_natDegree C c₂)
+  have h3 := length_primesB_le C.P
+  have h4 := Nat.mul_le_mul_left C.P.d h3
+  unfold Ru
+  omega
+
+theorem bits_nat_le_lg (n : ℕ) : Sized.bits n ≤ lg n + 1 := by
+  show n.size + 1 ≤ max 1 n.size + 1
+  omega
+
+open LapCost in
+/-- **What Steps 1–2 store, on every coin sequence** (`SetupOKAll`) from the facts of the draws
+and the parameter facts. -/
+theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ × ℕ}
+    {h : Polynomial (ZMod 3)} {c₁ c₂ : Fin (P.d + 1) → ℤ}
+    (hs : Q1 prim P ((g, h), (c₁, c₂))) {ch₁ ch₂ : Fin (Lch P) → ℕ × ℕ}
+    (hch₁ : ∀ j, ch₁ j ∈ Phase.IchV (ctxOf P g h) c₁)
+    (hch₂ : ∀ j, ch₂ j ∈ Phase.IchV (ctxOf P g h) c₂) :
+    SetupOKAll P (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩,
+      (((3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+          (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3 : ℕ),
+        (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+          (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) * P.Mcf),
+       (primesB (P := P), fbV (ctxOf P g h) c₁, fbV (ctxOf P g h) c₂))) := by
+  obtain ⟨hg, hhb, hc₁, hc₂, e1, e2, e3, e4⟩ := hs
+  obtain ⟨hG1, hG2, hg1, hg2, hcop, hcop3⟩ := hg
+  dsimp only at hG1 hG2 hg1 hg2 hcop hcop3 hhb hc₁ hc₂ e1 e2 e3 e4
+  have hGN := hF.GN
+  have hW : (P.Wm : ℤ) ≤ P.W + 1 := by exact_mod_cast hF.Wm
+  have hRu := Ru_ge P (ctxOf P g h) rfl c₁ c₂
+  have hRle : (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3 : ℕ) ≤ Ru P := by omega
+  have hRtot : Rtot (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P) =
+      3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+        (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3 := rfl
+  have hLN := lt_two_pow_lg P.N
+  have hBL : P.B < 2 ^ lg P.N := lt_of_le_of_lt (Params.B_le_N hF.spec hF.large) hLN
+  refine ⟨⟨g, h, c₁, c₂, ch₁, ch₂, rfl⟩, rfl, rfl,
+    ⟨hG1, hG2, show g.1 ≤ P.N by omega, show g.2 ≤ P.N by omega⟩, ⟨hcop, hcop3⟩,
+    fun i => show (h.coeff i).val < 3 from ZMod.val_lt _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro ι i
+    cases ι
+    · exact (hc₁ i).trans hW
+    · exact (hc₂ i).trans hW
+  · intro ι i
+    cases ι
+    · exact coeff_le_Q1 hF hc₁ i
+    · exact coeff_le_Q1 hF hc₂ i
+  · intro ι
+    cases ι
+    · exact ⟨e1, e2⟩
+    · exact ⟨e3, e4⟩
+  · exact fun j => ⟨hch₁ j, hch₂ j⟩
+  · intro ι
+    cases ι
+    · exact length_fbV_le (ctxOf P g h) c₁ (ftil_monic _ _) (ftil_natDegree _ _)
+    · exact length_fbV_le (ctxOf P g h) c₂ (ftil_monic _ _) (ftil_natDegree _ _)
+  · rw [hRtot]
+    exact le_trans (by exact_mod_cast hRle) hN.nR
+  · show ((Rtot (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P) * P.Mcf : ℕ) : ℝ) ≤ _
+    rw [hRtot]
+    push_cast
+    refine le_trans ?_ hN.nM
+    gcongr
+    exact_mod_cast hRle
+  · refine le_trans ?_ hN.nbits
+    norm_cast
+    have bg1 := bits_nat_le (a := g.1) (E := lg P.N) (by omega)
+    have bg2 := bits_nat_le (a := g.2) (E := lg P.N) (by omega)
+    have bh : Sized.bits (List.ofFn fun i : Fin P.d => (h.coeff i).val) ≤ P.d * 3 + 1 := by
+      refine (bits_list_le (b := 3) fun a ha => ?_).trans (by rw [List.length_ofFn])
+      obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).1 ha
+      exact bits_nat_le (E := 2) (lt_of_lt_of_le (ZMod.val_lt _) (by norm_num))
+    have bc1 : Sized.bits c₁ ≤ (P.d + 1) * (lg P.N + 1) := bits_vec_le (natAbs_lt_of_Wm hF hc₁)
+    have bc2 : Sized.bits c₂ ≤ (P.d + 1) * (lg P.N + 1) := bits_vec_le (natAbs_lt_of_Wm hF hc₂)
+    have bt1 := bits_chars_le (P := P) _ _ hch₁ rfl
+    have bt2 := bits_chars_le (P := P) _ _ hch₂ rfl
+    have hXu : Ru P ≤ Xu P := by unfold Xu; exact Nat.le_mul_of_pos_right _ (by omega)
+    have hX2 : Ru P * P.Mcf ≤ Xu P := by unfold Xu; exact Nat.mul_le_mul_left _ (by omega)
+    have br1 := (bits_nat_le_lg (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3)).trans
+      (Nat.add_le_add_right (lg_mono (hRle.trans hXu)) 1)
+    have br2 := (bits_nat_le_lg ((3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) * P.Mcf)).trans
+      (Nat.add_le_add_right (lg_mono ((Nat.mul_le_mul_right _ hRle).trans hX2)) 1)
+    have bp := bits_primesB_le P hBL
+    have bf1 : Sized.bits (fbV (ctxOf P g h) c₁) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
+      bits_fbV_le _ _ hBL
+    have bf2 : Sized.bits (fbV (ctxOf P g h) c₂) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
+      bits_fbV_le _ _ hBL
+    show Sized.bits g.1 + Sized.bits g.2 +
+      Sized.bits (List.ofFn fun i : Fin P.d => (h.coeff i).val) +
+      Sized.bits c₁ + Sized.bits c₂ + Sized.bits ch₁ + Sized.bits ch₂ +
+      ((Sized.bits (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+        (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) +
+       Sized.bits ((3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+        (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) * P.Mcf)) +
+       (Sized.bits (primesB (P := P)) + (Sized.bits (fbV (ctxOf P g h) c₁) +
+        Sized.bits (fbV (ctxOf P g h) c₂)))) ≤ bitsU P
+    unfold bitsU BE rmB
+    omega
+
 end PhaseC
 
 end IntegerFactorization
