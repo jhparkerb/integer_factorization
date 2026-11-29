@@ -571,6 +571,12 @@ theorem bits_chars_le (C : PolyCtx) (c : C.Vec) {t : Fin (Lch P) → ℕ × ℕ}
         omega
     _ = Lch P * (2 * P.Kch + 3) := by simp
 
+/-- The expected time of one Lemma 4.2(2) draw. -/
+def lapT (K L : ℕ) : ℕ := 2 ^ 20 * (K + 1) ^ 3 * L ^ (K + 14)
+
+/-- The time of `capsC`, uniformly. -/
+noncomputable def capT (K : ℕ) (P : Params) : ℕ := 7 * (K * (lg (Xu P) + 1) ^ 2)
+
 variable (prim P) in
 /-- The numerical facts of Steps 1–2 (PDF pp. 47–49), for large `N`. -/
 structure SetupNums : Prop where
@@ -582,6 +588,10 @@ structure SetupNums : Prop where
   nbits : (bitsU P : ℝ) ≤ L13 P.N 18.2
   /-- Steps 1–2 use `≤ L_N(1/3, 19)` space (PDF p. 47). -/
   nsp : sp1 prim.C P.d (lg P.N) + (b1 prim.C P.d (lg P.N) + sp2 prim.C P) ≤ ⌈L13 P.N 19⌉₊
+  /-- Steps 1–2 take `≤ L_N(1/3, 37)` expected time (PDF p. 48). -/
+  ntime : ((110000 * prim.C * lg P.N ^ 4 + prim.C * P.d ^ 5 + 2 * lapT prim.C (lg P.N) +
+    2 * gateT prim.C P.d (lg P.N) + prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ) +
+    L13 P.N 7 ≤ L13 P.N 37
 
 theorem coeff_le_Q1 (hF : SetupFacts prim P) {g : ℕ × ℕ} {h : Polynomial (ZMod 3)}
     {c : Fin (P.d + 1) → ℤ} (hc : ∀ i, |c i| ≤ (P.Wm : ℤ)) :
@@ -794,6 +804,236 @@ theorem setupC_sb_of (hF : SetupFacts prim P) (hN : SetupNums prim P) :
       ⟨ho.1, fun g _ D hD => (by cases hD), Nat.cast_le.2 ho.2⟩)
     fun s hs => sb_step2C hF hN hs).mono ?_ fun _ h => h
   exact_mod_cast hN.nsp
+
+/-! ### Expected time, with the draws' laws almost surely -/
+
+variable (prim P) in
+/-- The almost-sure facts of a Step 1 output (with the every-coin-sequence ones the gates use):
+`(g₀, g₁) ∈ G_box`, `h₀ ∈ IrredF3 d`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, and `gcd(c_{ι,d}, N) = 1`. -/
+def A1 (s : S1 P) : Prop :=
+  s.1.1 ∈ P.Gbox ∧ s.1.2 ∈ IrredF3 P.d ∧ s.2.1 ∈ (ctxOf P s.1.1 s.1.2).LNBt ∧
+    s.2.2 ∈ (ctxOf P s.1.1 s.1.2).LNBt ∧ GQ prim P s.1.1 ∧ (∀ i, |s.2.1 i| ≤ (P.Wm : ℤ)) ∧
+    (∀ i, |s.2.2 i| ≤ (P.Wm : ℤ)) ∧ Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.1) P.N = 1 ∧
+    Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.2) P.N = 1
+
+/-- **The gates and the result of Step 1, time.** -/
+theorem tb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g) (hgb : g ∈ P.Gbox)
+    {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) {c₁ c₂ : Fin (P.d + 1) → ℤ}
+    (hl₁ : c₁ ∈ (ctxOf P g h).LNBt) (hl₂ : c₂ ∈ (ctxOf P g h).LNBt)
+    (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) (hc₂ : ∀ i, |c₂ i| ≤ (P.Wm : ℤ)) :
+    (gatesC prim P g h c₁ c₂).TB (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0))
+      (fun o => ∀ a, o = .ok a → A1 prim P a) := by
+  have hN1 : 1 ≤ P.N := by have := (sizes_of hF).2; omega
+  have hgate : ∀ c : Fin (P.d + 1) → ℤ, (∀ i, |c i| ≤ (P.Wm : ℤ)) →
+      (gateSideC prim (ctxOf P g h) c).TB ((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) fun o =>
+        ∀ a, o = .ok a → Int.gcd ((ctxOf P g h).cd c) P.N = 1 := by
+    intro c hc
+    refine ((detB_gate hF hg h hc).tb (ok_gateSideC prim _ _).1).mono le_rfl fun o ho => ?_
+    subst ho
+    intro a ha
+    exact (gateRes_ok ha (Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _))
+      (Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)) hN1).1
+  unfold gatesC
+  refine Comp.TB.bindDC (fun a ha => by cases ha) (fun g' a ha => by cases ha) (hgate c₁ hc₁)
+    (fun _ => (Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ => Comp.ok_pure _).1) fun _ e₁ => ?_
+  refine Comp.TB.bindDC (fun a ha => by cases ha) (fun g' a ha => by cases ha) (hgate c₂ hc₂)
+    (fun _ => Comp.meas_pure _) fun _ e₂ => ?_
+  refine Comp.tb_pure fun a ha => ?_
+  cases ha
+  exact ⟨hgb, hh, hl₁, hl₂, hg, hc₁, hc₂, e₁, e₂⟩
+
+/-- One Lemma 4.2(2) draw, time, with `c̃ ∈ L̃_N ∩ B̃` almost surely and `‖c̃‖_∞ ≤ W_max` on every
+coin sequence. -/
+theorem tb_lap (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {g : ℕ × ℕ} (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) :
+    ((ctxOf P g h).lapSampler prim).TB ((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) fun o =>
+      ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt ∧ ∀ i, |c i| ≤ (P.Wm : ℤ) :=
+  ((PolyCtx.tb_lapSampler prim (C := ctxOf P g h) hF.spec hF.large (hyp_ctxOf P hB hgb hh)
+    hF.rad).and_aeOut (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler prim _))).mono le_rfl
+    fun _ ho c hc => ⟨ho.1 c hc, ho.2 c hc⟩
+
+theorem tb_lap2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {g : ℕ × ℕ} (hg : GQ prim P g) (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)}
+    (hh : h ∈ IrredF3 P.d) {c₁ : Fin (P.d + 1) → ℤ} (hl₁ : c₁ ∈ (ctxOf P g h).LNBt)
+    (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) :
+    (lap2C prim P g h c₁).TB (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0)))
+      (fun o => ∀ a, o = .ok a → A1 prim P a) := by
+  unfold lap2C
+  refine (tb_lap hF hB hgb hh).bind (fun o => ?_) fun o ho => ?_
+  · rcases o with _ | c₂
+    · exact Comp.meas_pure _
+    · exact (ok_gatesC prim P g h c₁ c₂).1
+  · rcases o with _ | c₂
+    · exact (Comp.tb_pure fun a ha => by cases ha).mono zero_le fun _ h => h
+    · exact tb_gatesC hF hg hgb hh hl₁ (ho c₂ rfl).1 hc₁ (ho c₂ rfl).2
+
+theorem tb_pairC (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {g : ℕ × ℕ} (hg : GQ prim P g) (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)}
+    (hh : h ∈ IrredF3 P.d) :
+    (pairC prim P g h).TB (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) :
+      ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0))))
+      (fun o => ∀ a, o = .ok a → A1 prim P a) := by
+  rw [pairC_eq]
+  refine (tb_lap hF hB hgb hh).bind (fun o => ?_) fun o ho => ?_
+  · rcases o with _ | c₁
+    · exact Comp.meas_pure _
+    · exact (ok_lap2C prim P g h c₁).1
+  · rcases o with _ | c₁
+    · exact (Comp.tb_pure fun a ha => by cases ha).mono zero_le fun _ h => h
+    · exact tb_lap2C hF hB hg hgb hh (ho c₁ rfl).1 (ho c₁ rfl).2
+
+/-- **Step 1, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Step 1 uses `(ln N)^{O(1)}` bit
+operations"): expected time `≤ 110000 C (lg N)⁴ + C d⁵ + 2 · 2^20 (C+1)³ (lg N)^(C+14) +
+2 gateT`, with the draws' laws (`A1`) almost surely. -/
+theorem tb_step1C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
+    (step1C prim P).TB (((110000 * prim.C * lg P.N ^ 4 : ℕ) : ℝ≥0∞) +
+      (((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0))))))
+      (fun o => ∀ a, o = .ok a → A1 prim P a) := by
+  have hgb := ((Params.tb_gboxDraw prim P hF.spec hF.large).and_aeOut
+    (Comp.aeOut_of_allOut (Params.allOut_gboxDraw prim P))).mono le_rfl
+    fun (_ : Option (ℕ × ℕ)) ho g hg => (⟨ho.1 g hg, ho.2 g hg⟩ : g ∈ P.Gbox ∧ GQ prim P g)
+  rw [step1C_eq]
+  refine hgb.bind (fun o => ?_) fun o ho => ?_
+  · rcases o with _ | g
+    · exact Comp.meas_pure _
+    · exact (ok_h0PairC prim P g).1
+  rcases o with _ | g
+  · exact (Comp.tb_pure fun a ha => by cases ha).mono zero_le fun _ h => h
+  obtain ⟨hg1, hg2⟩ := ho g rfl
+  show (h0PairC prim P g).TB _ _
+  rw [h0PairC_eq]
+  refine (tb_drawH0 prim P hF.d3).bind (fun o => ?_) fun o ho => ?_
+  · rcases o with _ | h
+    · exact Comp.meas_pure _
+    · exact (ok_pairC prim P g h).1
+  rcases o with _ | h
+  · exact (Comp.tb_pure fun a ha => by cases ha).mono zero_le fun _ h => h
+  exact tb_pairC hF hB hg2 hg1 (ho h rfl)
+
+/-- **What Steps 1–2 store, almost surely** (`SetupOK`) from the draws' laws (`A1`): Definition
+4.1's hypotheses (`hyp_ctxOf`), the form fields of Lemma 5.1(3) (`step_6_3_setup_form`) and Lemma
+5.2's hypotheses (as `step_6_3_sqrtHyp`: `f̃_ι ≡ h₀ (mod 3)`). -/
+theorem setupOK_of (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {g : ℕ × ℕ} {h : Polynomial (ZMod 3)} {c₁ c₂ : Fin (P.d + 1) → ℤ}
+    (hs : A1 prim P ((g, h), (c₁, c₂))) {ch₁ ch₂ : Fin (Lch P) → ℕ × ℕ}
+    (x : (ℕ × ℕ) × (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)))
+    (hall : SetupOKAll P (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩, x)) :
+    SetupOK P (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩, x) := by
+  obtain ⟨hgb, hh, hl₁, hl₂, -, -, -, e₁, e₂⟩ := hs
+  dsimp only at hgb hh hl₁ hl₂ e₁ e₂
+  have hH := hyp_ctxOf P hB hgb hh
+  have hform := hF.form hB
+  have hl : ∀ ι : Side, (⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).X.vec ι ∈
+      (ctxOf P g h).LNBt ∧ Int.gcd ((ctxOf P g h).cd
+        ((⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).X.vec ι)) P.N = 1 := by
+    intro ι; cases ι
+    · exact ⟨hl₁, e₁⟩
+    · exact ⟨hl₂, e₂⟩
+  refine ⟨hall, hgb, ?_, hH, fun ι => (hl ι).1, fun ι => hform _ rfl hH _ (hl ι).1 (hl ι).2,
+    fun ι => ?_⟩
+  · show (ctxOf P g h).h0 ∈ IrredF3 P.d
+    rw [h0_ctxOf P g hh.1 hh.2.2]; exact hh
+  · obtain ⟨F, hFh, hM, -⟩ := hform _ rfl hH _ (hl ι).1 (hl ι).2
+    refine ⟨⟨F, hFh, hM⟩, ?_, hF.bnd _ rfl hH _ (hl ι).1, ?_⟩
+    · have := hF.WM; omega
+    · have h' := (PolyCtx.ftil_map_three (ctxOf P g h)
+        ((⟨ctxOf P g h, rfl, c₁, c₂, ch₁, ch₂⟩ : Setup P).X.vec ι)).trans
+        ((ctxOf P g h).fX_map_three _)
+      show Irreducible (((ctxOf P g h).ftil _).map _)
+      rw [h']
+      exact hH.2.2.2
+
+/-- **Step 2, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "enumerating `F_ι(B)` uses
+`O(dB²(ln N)²)`; character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3))"): on Step 1's
+almost-sure outputs, expected time `≤ C d B² (lg N)² + 2 · L_N(1/3, 7)/2 + capT`, and every
+`ok` output satisfying `SetupOKAll` satisfies `SetupOK`. -/
+theorem tb_step2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {s : S1 P} (hs : A1 prim P s) :
+    (step2C prim P s).TB ((((prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℕ∞) : ℝ≥0∞) +
+      (ENNReal.ofReal (L13 P.N 7 / 2) + (ENNReal.ofReal (L13 P.N 7 / 2) +
+      (((capT prim.C P : ℕ) : ℝ≥0∞) + 0))))
+      (fun o => ∀ D, o = .ok D → SetupOKAll P D → SetupOK P D) := by
+  obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s
+  have hH := hyp_ctxOf P hB hs.1 hs.2.1
+  have hT₁ := hF.chT hB (ctxOf P g h) c₁ rfl hH hs.2.2.1 hs.2.2.2.2.2.2.2.1
+  have hT₂ := hF.chT hB (ctxOf P g h) c₂ rfl hH hs.2.2.2.1 hs.2.2.2.2.2.2.2.2
+  unfold step2C
+  refine (Comp.tb_charge _ _ _).bind (fun en => ?_) fun en hen => ?_
+  · refine Comp.meas_bind (ok_charsC prim P _).1 fun o₁ => ?_
+    rcases o₁ with _ | ch₁
+    · exact Comp.meas_pure _
+    refine Comp.meas_bind (ok_charsC prim P _).1 fun o₂ => ?_
+    rcases o₂ with _ | ch₂
+    · exact Comp.meas_pure _
+    exact Comp.meas_bind (ok_capsC prim P _ _ _).1 fun _ => Comp.meas_pure _
+  subst hen
+  refine hT₁.bind (fun o₁ => ?_) fun o₁ _ => ?_
+  · rcases o₁ with _ | ch₁
+    · exact Comp.meas_pure _
+    refine Comp.meas_bind (ok_charsC prim P _).1 fun o₂ => ?_
+    rcases o₂ with _ | ch₂
+    · exact Comp.meas_pure _
+    exact Comp.meas_bind (ok_capsC prim P _ _ _).1 fun _ => Comp.meas_pure _
+  rcases o₁ with _ | ch₁
+  · exact (Comp.tb_pure fun D hD => by cases hD).mono zero_le fun _ h => h
+  refine hT₂.bind (fun o₂ => ?_) fun o₂ _ => ?_
+  · rcases o₂ with _ | ch₂
+    · exact Comp.meas_pure _
+    exact Comp.meas_bind (ok_capsC prim P _ _ _).1 fun _ => Comp.meas_pure _
+  rcases o₂ with _ | ch₂
+  · exact (Comp.tb_pure fun D hD => by cases hD).mono zero_le fun _ h => h
+  have hRu := Ru_ge P (ctxOf P g h) rfl c₁ c₂
+  have hX : ((primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 6) * (P.Mcf + 1) ≤ Xu P :=
+    Nat.mul_le_mul_right _ hRu
+  have hcaps := (detB_capsC prim P (primesB (P := P)).length (fbV (ctxOf P g h) c₁).length
+    (fbV (ctxOf P g h) c₂).length).tb (ok_capsC prim P _ _ _).1
+  have hcT : ((7 * (prim.C * (lg (((primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
+      (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 6) * (P.Mcf + 1)) + 1) ^ 2) : ℕ) : ℝ≥0∞) ≤
+      ((capT prim.C P : ℕ) : ℝ≥0∞) := by
+    refine Nat.cast_le.2 ?_
+    unfold capT
+    have := lg_mono hX
+    gcongr
+  refine (hcaps.mono hcT fun rm hrm => hrm).bind (fun _ => Comp.meas_pure _) fun rm hrm => ?_
+  refine Comp.tb_pure fun D hD hall => ?_
+  subst hrm
+  cases hD
+  exact setupOK_of hF hB hs _ hall
+
+/-- **Steps 1–2, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Steps 1 and 2: … total
+`≤ L_N(1/3, 37)`"), given the parameter facts, for `N` with no prime factor `≤ B`: expected time
+`≤ L_N(1/3, 37)`, and every `ok` output satisfies `SetupOK` almost surely. -/
+theorem setupC_tb_of (hF : SetupFacts prim P) (hN : SetupNums prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
+    (setupC prim P).TB (ENNReal.ofReal (L13 P.N 37)) (fun o => ∀ D, o = .ok D → SetupOK P D) := by
+  have h := (Comp.TB.bindDC (fun D hD => by cases hD) (fun g D hD => by cases hD)
+    (tb_step1C hF hB) (fun s => (ok_step2C prim P s).1) fun s hs => tb_step2C hF hB hs).and_aeOut
+    (Comp.aeOut_of_allOut (setupC_sb_of hF hN).allOut)
+  refine h.mono ?_ fun o ho D hD => ho.1 D hD (ho.2 D hD)
+  have hx : 0 ≤ L13 P.N 7 / 2 := div_nonneg (exp_pos _).le (by norm_num)
+  have e : (((110000 * prim.C * lg P.N ^ 4 : ℕ) : ℝ≥0∞) +
+      (((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
+      (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0)))))) +
+      ((((prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℕ∞) : ℝ≥0∞) +
+      (ENNReal.ofReal (L13 P.N 7 / 2) + (ENNReal.ofReal (L13 P.N 7 / 2) +
+      (((capT prim.C P : ℕ) : ℝ≥0∞) + 0)))) =
+      ENNReal.ofReal (((110000 * prim.C * lg P.N ^ 4 + prim.C * P.d ^ 5 +
+        2 * lapT prim.C (lg P.N) + 2 * gateT prim.C P.d (lg P.N) +
+        prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ)) +
+      (ENNReal.ofReal (L13 P.N 7 / 2) + ENNReal.ofReal (L13 P.N 7 / 2)) := by
+    rw [ENNReal.ofReal_natCast]
+    simp only [ENat.toENNReal_coe, add_zero]
+    push_cast
+    ring
+  rw [e, ← ENNReal.ofReal_add hx hx, ← ENNReal.ofReal_add (Nat.cast_nonneg _) (by linarith)]
+  exact ENNReal.ofReal_le_ofReal (by linarith [hN.ntime])
 
 end PhaseC
 
