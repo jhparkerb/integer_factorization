@@ -20,11 +20,12 @@ costs added up; it never builds a machine. Version 0 states Theorem 1.1 the same
   Steps between primitive calls are free, as in the paper.
 * The output is the returned value, the sorted factorization `p₁ < ⋯ < p_k` (PDF p. 2), as the
   list `sortedFactorization N` of pairs `(pᵢ, eᵢ)`.
-* The bounds are the paper's square-bracket `limsup` bounds (abstract, PDF p. 1): `LeL13`.
+* The bounds are the paper's square-bracket `limsup` bounds (abstract, PDF p. 1), as the paper
+  defines them: `LeL13Paper` (`Asymp/LNotation.lean`).
 
 **Not formalized:** the effectivity of the constants (Remark 1.2(a), PDF p. 2) and the explicit
-worst-case time constant `C₁ N (log₂ N)³` (Remark 1.2(b)); termination on every coin sequence is
-stated.
+worst-case time constant `C₁ N (log₂ N)³` (Step 1 of the proof, PDF pp. 46–47); termination on
+every coin sequence is stated.
 -/
 
 namespace IntegerFactorization
@@ -46,7 +47,7 @@ def Theorem_1_1 : Prop :=
   ∀ (prim : Primitives) (_hC : ClassicalInputs),
     (∀ N ≥ 2, (Factor prim N).Halts) ∧
     (∀ N ≥ 2, ∀ ω r, (Factor prim N).out ω = some r → r = sortedFactorization N) ∧
-    LeL13 (fun N => (Factor prim N).expTime) 105 ∧
-    LeL13 (fun N => ((Factor prim N).worstSpace : ℝ≥0∞)) 40
+    LeL13Paper (fun N => (Factor prim N).expTime) 105 ∧
+    LeL13Paper (fun N => ((Factor prim N).worstSpace : ℝ≥0∞)) 40
 
 end IntegerFactorization
