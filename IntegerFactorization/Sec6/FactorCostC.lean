@@ -42,7 +42,7 @@ namespace Comp
 /-- **The overwrite loop, deterministic passes over elements satisfying `P`** (indexed invariant
 `I k` after `k` passes): `DetB.iterate` with the passes' bounds needed only on the listed
 elements; the final state satisfies the invariant. -/
-theorem DetB.iterate_mem {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ)
+theorem DetB.iterate_memI {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ)
     (P : γ → Prop) (I : ℕ → σ → Prop) (K t S : ℕ)
     (h : ∀ k x s, P x → k < K → I k s → I (k + 1) (g x s) ∧
       ∃ sp, DetB (step x s) (g x s) t sp ∧ Sized.bits s + sp ≤ S) :
@@ -53,7 +53,7 @@ theorem DetB.iterate_mem {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ
   | x :: xs, k, s, hP, hk, hs => by
     simp only [List.length_cons] at hk
     obtain ⟨hI, sp, hd, hS⟩ := h k x s (hP x (List.mem_cons_self ..)) (by omega) hs
-    obtain ⟨hI', ih⟩ := DetB.iterate_mem g P I K t S h xs (k + 1) (g x s)
+    obtain ⟨hI', ih⟩ := DetB.iterate_memI g P I K t S h xs (k + 1) (g x s)
       (fun y hy => hP y (List.mem_cons_of_mem _ hy)) (by omega) hI
     refine ⟨by rw [List.foldl_cons, List.length_cons, ← add_assoc, add_right_comm]; exact hI',
       fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
@@ -190,7 +190,7 @@ theorem detB_trialDivC {n E : ℕ} (hE : 1 ≤ E) (hn : n < 2 ^ E) {ts : List �
     (hts : ∀ t ∈ ts, t ≤ n) :
     DetB (prim.trialDivC n ts) (ts.find? fun t => decide (t ∣ n)) (ts.length * (prim.C * E ^ 2))
       (prim.C * E + 3 * (E + 1) + 2) := by
-  have h := DetB.iterate_mem (step := prim.tdPass n) (fun t s => tdVal n t s) (· ≤ n)
+  have h := DetB.iterate_memI (step := prim.tdPass n) (fun t s => tdVal n t s) (· ≤ n)
     (fun _ s => ∀ d, s = some d → d ≤ n) ts.length (prim.C * E ^ 2)
     (prim.C * E + 3 * (E + 1) + 2) (fun k t s ht _ hs => by
       refine ⟨?_, _, prim.detB_tdPass hE ht hn s, ?_⟩
@@ -243,7 +243,7 @@ theorem detB_strip2C {N E : ℕ} (hE : 2 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E)
     ∃ v, DetB (prim.strip2C N) v (E * (prim.C * E ^ 2)) (prim.C * E + 5 * (E + 1) + 1) := by
   have h2E : 2 < 2 ^ E := lt_of_lt_of_le (by norm_num) (Nat.pow_le_pow_right (by norm_num) hE)
   set S := prim.C * E + 5 * (E + 1) + 1
-  have hit := DetB.iterate_mem (step := prim.halvePass) (fun _ s => halveStep s) (fun _ => True)
+  have hit := DetB.iterate_memI (step := prim.halvePass) (fun _ s => halveStep s) (fun _ => True)
     (fun _ s => s.1 * 2 ^ s.2.1 = N ∧ 1 ≤ s.1) (lg N) (prim.C * E ^ 2) S
     (fun k u s _ _ hs => by
       refine ⟨halveStep_inv s hs, ?_⟩
@@ -318,7 +318,7 @@ theorem ppStep_inv {N1 : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 ^ s.2.1 = N1 �
 theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ E) :
     ∃ v, DetB (prim.ppExtC N1) v (E * (prim.C * E ^ 4)) (prim.C * E + 5 * (E + 1) + 2) := by
   set S := prim.C * E + 5 * (E + 1) + 2
-  have hit := DetB.iterate_mem (step := prim.ppPass) (fun _ s => prim.ppStep s) (fun _ => True)
+  have hit := DetB.iterate_memI (step := prim.ppPass) (fun _ s => prim.ppStep s) (fun _ => True)
     (fun _ s => s.1 ^ s.2.1 = N1 ∧ 2 ≤ s.1 ∧ 1 ≤ s.2.1) (lg N1) (prim.C * E ^ 4) S
     (fun k u s _ _ hs => by
       refine ⟨prim.ppStep_inv s hs, ?_⟩
@@ -384,7 +384,7 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
 theorem detB_aksLoop {E : ℕ} (hE : 1 ≤ E) {L : List (ℕ × ℕ)} (hL : ∀ x ∈ L, x.1 < 2 ^ E) :
     ∃ v, DetB (Comp.iterate prim.aksPass L true) v (L.length * (prim.C * E ^ 11))
       (prim.C * E ^ 7 + 2) := by
-  obtain ⟨-, h⟩ := DetB.iterate_mem (step := prim.aksPass)
+  obtain ⟨-, h⟩ := DetB.iterate_memI (step := prim.aksPass)
     (fun pe ok => if 2 ≤ pe.1 then (ok && decide pe.1.Prime) else false) (fun x => x.1 < 2 ^ E)
     (fun _ _ => True) L.length (prim.C * E ^ 11) (prim.C * E ^ 7 + 2)
     (fun k pe ok hpe _ _ => by
@@ -416,7 +416,7 @@ theorem detB_mulLoop {N E : ℕ} (hE : 1 ≤ E) (hN : 1 ≤ N) (hNE : N < 2 ^ E)
       _ < (2 ^ E) ^ E := Nat.pow_lt_pow_left hNE (by omega)
       _ = 2 ^ (E * E) := by rw [← pow_mul]
   have hEE : 1 ≤ E * E := Nat.one_le_iff_ne_zero.2 (by positivity)
-  obtain ⟨hI, h⟩ := DetB.iterate_mem (step := prim.mulPowPass)
+  obtain ⟨hI, h⟩ := DetB.iterate_memI (step := prim.mulPowPass)
     (fun pe acc => acc * (pe.1 : ℤ) ^ pe.2) (fun x => 2 ≤ x.1 ∧ 1 ≤ x.2 ∧ x.1 ^ x.2 ≤ N)
     (fun k acc => ∃ a : ℕ, acc = a ∧ 1 ≤ a ∧ a ≤ N ^ k) E (2 * (prim.C * E ^ 4))
     (E * E + 1 + (E + 1 + prim.C * E + prim.C * (E * E)))
