@@ -1309,6 +1309,289 @@ def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
 def Step3Out {P : Params} (D : SetupData P) (st : LSt) : Prop :=
   Step3OutAll D st ∧ ∀ zs acc, st = .ok (zs, acc) → ∀ x ∈ acc, ∀ y ∈ x.2.2.1.2, D.1.X.TreeOK y.2
 
+
+/-! ### The counts, as monomials -/
+
+namespace Step3
+
+/-- `G` bounds the small parameters `lg N, d, r₀, L_ch, C`. -/
+noncomputable def Gp (C : ℕ) (P : Params) (L : ℕ) : ℕ := L + P.d + P.r0 + Lch P + C + 1
+
+theorem arith_tPar {Dr R nT A C E1 Lc Ec G K Kc : ℕ} (h1 : Dr ≤ R) (h2 : nT ≤ 4 * G * K)
+    (h3 : A ≤ 17 * G * K) (h4 : C ≤ G) (h5 : E1 ≤ 26 * G ^ 2 * K) (h6 : Lc ≤ G)
+    (h7 : Ec ≤ 5 * G * K * Kc) :
+    Dr * (nT * (A * (C * E1 ^ 2))) + 2 * Lc * (nT * (7 * (C * Ec ^ 3))) ≤
+      45968 * (G ^ 7 * (R * K ^ 4)) + 7000 * (G ^ 6 * (K ^ 4 * Kc ^ 3)) :=
+  calc Dr * (nT * (A * (C * E1 ^ 2))) + 2 * Lc * (nT * (7 * (C * Ec ^ 3)))
+      ≤ R * ((4 * G * K) * ((17 * G * K) * (G * (26 * G ^ 2 * K) ^ 2))) +
+          2 * G * ((4 * G * K) * (7 * (G * (5 * G * K * Kc) ^ 3))) := by gcongr
+    _ = 45968 * (G ^ 7 * (R * K ^ 4)) + 7000 * (G ^ 6 * (K ^ 4 * Kc ^ 3)) := by ring
+
+theorem arith_uT {C E G : ℕ} (h1 : C ≤ G) (h2 : E ≤ 15 * G ^ 2) : C * E ^ 2 ≤ 225 * G ^ 5 :=
+  calc C * E ^ 2 ≤ G * (15 * G ^ 2) ^ 2 := by gcongr
+    _ = 225 * G ^ 5 := by ring
+
+theorem arith_rest {C L u G : ℕ} (hG1 : 1 ≤ G) (hC : C ≤ G) (hL : L ≤ G) (hu : u ≤ 225 * G ^ 5) :
+    (C * L + C * (C * L + 1) ^ 2) + u + 2 * u + 32 * C * L ^ 3 + u + u + (6 * L + 4) * u + u ≤
+      5000 * G ^ 6 := by
+  have h1 : C * L + C * (C * L + 1) ^ 2 ≤ G * G + G * (G * G + G * G) ^ 2 := by
+    gcongr; nlinarith
+  have h2 : 32 * C * L ^ 3 ≤ 32 * G * G ^ 3 := by gcongr
+  have h3 : (6 * L + 4) * u ≤ (10 * G) * (225 * G ^ 5) := by gcongr; omega
+  have e1 : G * G + G * (G * G + G * G) ^ 2 = G ^ 2 + 4 * G ^ 5 := by ring
+  have e2 : 32 * G * G ^ 3 = 32 * G ^ 4 := by ring
+  have e3 : (10 * G) * (225 * G ^ 5) = 2250 * G ^ 6 := by ring
+  have p2 : G ^ 2 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
+  have p4 : G ^ 4 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
+  have p5 : G ^ 5 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
+  omega
+
+/-- Facts on `G`. -/
+theorem Gp_facts (C : ℕ) (P : Params) (L : ℕ) :
+    1 ≤ Gp C P L ∧ L ≤ Gp C P L ∧ C ≤ Gp C P L ∧ P.d + 1 ≤ Gp C P L ∧ P.r0 ≤ Gp C P L ∧
+      Lch P ≤ Gp C P L := by
+  unfold Gp; omega
+
+theorem ET_le (C L G : ℕ) (hL : L ≤ G) (hC : C ≤ G) (hG1 : 1 ≤ G) : ET C L ≤ 15 * G ^ 2 := by
+  have h1 : C * L ≤ G * G := Nat.mul_le_mul hC hL
+  have h2 : L * L ≤ G * G := Nat.mul_le_mul hL hL
+  have h3 : G ≤ G * G := Nat.le_mul_self G
+  have e : G ^ 2 = G * G := sq G
+  unfold ET; omega
+
+theorem atoms_le (C : ℕ) (P : Params) (L Kc : ℕ) (hK : 1 ≤ PhaseC.Kt P) (hKc : 1 ≤ Kc) :
+    Eh P L ≤ 7 * Gp C P L * PhaseC.Kt P ∧ nT P ≤ 4 * Gp C P L * PhaseC.Kt P ∧
+      4 * P.d + Eh P L + 6 ≤ 17 * Gp C P L * PhaseC.Kt P ∧
+      E1 C P L ≤ 26 * Gp C P L ^ 2 * PhaseC.Kt P ∧
+      Ec P L Kc ≤ 5 * Gp C P L * PhaseC.Kt P * Kc := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  generalize Gp C P L = G at *
+  generalize hKd : PhaseC.Kt P = K at *
+  have hGK : G ≤ G * K := Nat.le_mul_of_pos_right _ hK
+  have hEh : Eh P L ≤ 7 * G * K := by
+    have h1 := Nat.mul_le_mul hdG (show K + 2 ≤ 3 * K by omega)
+    have e : G * (3 * K) = 3 * (G * K) := by ring
+    have e2 : 7 * G * K = 7 * (G * K) := by ring
+    unfold Eh; rw [hKd]; omega
+  have hnT : nT P ≤ 4 * G * K := by
+    have h1 := Nat.mul_le_mul (Nat.mul_le_mul_left 2 hrG) (show K + 1 ≤ 2 * K by omega)
+    have e : 2 * G * (2 * K) = 4 * G * K := by ring
+    unfold nT; rw [hKd]; omega
+  have h4 : 4 * P.d + Eh P L + 6 ≤ 17 * G * K := by
+    have e2 : 7 * G * K = 7 * (G * K) := by ring
+    have e3 : 17 * G * K = 17 * (G * K) := by ring
+    have : 1 ≤ G * K := by nlinarith
+    omega
+  have hE1 : E1 C P L ≤ 26 * G ^ 2 * K := by
+    have h1 : (C + 2) * Eh P L ≤ (3 * G) * (7 * G * K) := Nat.mul_le_mul (by omega) hEh
+    have h2 : G * K ≤ G ^ 2 * K := Nat.mul_le_mul_right _ (by nlinarith)
+    have e1 : (3 * G) * (7 * G * K) = 21 * (G ^ 2 * K) := by ring
+    have e2 : 4 * G * K = 4 * (G * K) := by ring
+    have e3 : 26 * G ^ 2 * K = 26 * (G ^ 2 * K) := by ring
+    have h3 : K ≤ G * K := by nlinarith
+    unfold E1; rw [hKd]; omega
+  have hEc : Ec P L Kc ≤ 5 * G * K * Kc := by
+    have h1 : G ≤ G * K * Kc := le_trans hGK (Nat.le_mul_of_pos_right _ hKc)
+    have h2 : K ≤ G * K * Kc := by nlinarith
+    have h3 : Kc ≤ G * K * Kc := by nlinarith
+    have h4 : 1 ≤ G * K * Kc := by nlinarith
+    have e : 5 * G * K * Kc = 5 * (G * K * Kc) := by ring
+    unfold Ec; rw [hKd]; omega
+  exact ⟨hEh, hnT, h4, hE1, hEc⟩
+
+theorem natTr_le (C : ℕ) (P : Params) {L Kc Dr R : ℕ} (hK : 1 ≤ PhaseC.Kt P)
+    (hKc : 1 ≤ Kc) (hDr : Dr ≤ R) :
+    natTr C P L Kc Dr ≤ 5000 * Gp C P L ^ 6 + (45968 * (Gp C P L ^ 7 * (R * PhaseC.Kt P ^ 4)) +
+      7000 * (Gp C P L ^ 6 * (PhaseC.Kt P ^ 4 * Kc ^ 3))) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  obtain ⟨hEh, hnT, h4, hE1, hEc⟩ := atoms_le C P L Kc hK hKc
+  have hET := ET_le C L _ hLG hCG hG1
+  have hu := arith_uT hCG hET
+  have hr := arith_rest hG1 hCG hLG hu
+  have ht := arith_tPar hDr hnT h4 hCG hE1 hlG hEc
+  have e : natTr C P L Kc Dr = ((C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L +
+      32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
+      (Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
+        2 * Lch P * (nT P * (7 * (C * Ec P L Kc ^ 3)))) := rfl
+  rw [e]
+  exact add_le_add hr ht
+
+
+theorem W_le' {C G E : ℕ} (hC : C ≤ G) (hG : 1 ≤ G) (hE : 1 ≤ E) : W C E ≤ 5 * G * E := by
+  have h1 : C * E ≤ G * E := Nat.mul_le_mul_right _ hC
+  have h2 : E ≤ G * E := Nat.le_mul_of_pos_left _ hG
+  have e : 5 * G * E = 5 * (G * E) := by ring
+  unfold W; omega
+
+theorem ts_le (C : ℕ) (P : Params) (L : ℕ) :
+    (L + 3) * (3 * (C * (2 * L + 2) ^ 2)) ≤ 192 * Gp C P L ^ 4 := by
+  obtain ⟨hG1, hLG, hCG, -, -, -⟩ := Gp_facts C P L
+  calc (L + 3) * (3 * (C * (2 * L + 2) ^ 2)) ≤ (4 * Gp C P L) * (3 * (Gp C P L *
+        (4 * Gp C P L) ^ 2)) := by gcongr <;> omega
+    _ = 192 * Gp C P L ^ 4 := by ring
+
+theorem BrecA_le (C : ℕ) (P : Params) (L Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P) :
+    BrecA P L Dr ≤ Dr + 16 * (Gp C P L ^ 2 * PhaseC.Kt P) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  generalize Gp C P L = G at *
+  generalize hKd : PhaseC.Kt P = K at *
+  have h1 : P.r0 * (L + 1) ≤ G * (2 * G) := Nat.mul_le_mul hrG (by omega)
+  have hGK1 := Nat.le_mul_of_pos_right G hK
+  have hGK2 := Nat.le_mul_of_pos_left K hG1
+  have e0 : 3 * G * K = 3 * (G * K) := by ring
+  have h2 : 2 * P.r0 * (L + 1 + K) ≤ 2 * G * (3 * G * K) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  have e1 : G * (2 * G) = 2 * G ^ 2 := by ring
+  have e2 : 2 * G * (3 * G * K) = 6 * (G ^ 2 * K) := by ring
+  have h3 : G ^ 2 ≤ G ^ 2 * K := Nat.le_mul_of_pos_right _ hK
+  have h4 : G ≤ G ^ 2 := by nlinarith
+  have h5 : 1 ≤ G ^ 2 := by nlinarith
+  unfold BrecA; rw [hKd]; omega
+
+theorem Htr_le (C : ℕ) (P : Params) (L Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P) :
+    Htr C P L Dr ≤ Dr + 100 * (Gp C P L ^ 3 * PhaseC.Kt P) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  have hET := ET_le C L _ hLG hCG hG1
+  have hW := W_le' (E := ET C L) hCG hG1 (by unfold ET; omega)
+  generalize Gp C P L = G at *
+  generalize hKd : PhaseC.Kt P = K at *
+  have h1 : 5 * G * ET C L ≤ 5 * G * (15 * G ^ 2) := Nat.mul_le_mul_left _ hET
+  have e1 : 5 * G * (15 * G ^ 2) = 75 * G ^ 3 := by ring
+  have h2 : L * (2 * L + 2) ≤ G * (4 * G) := Nat.mul_le_mul hLG (by omega)
+  have e2 : G * (4 * G) = 4 * G ^ 2 := by ring
+  have hGK1 := Nat.le_mul_of_pos_right G hK
+  have hGK2 := Nat.le_mul_of_pos_left K hG1
+  have e0 : 3 * G * K = 3 * (G * K) := by ring
+  have h3 : 2 * P.r0 * (L + 1 + K) ≤ 2 * G * (3 * G * K) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  have e3 : 2 * G * (3 * G * K) = 6 * (G ^ 2 * K) := by ring
+  have h4 : G ^ 2 ≤ G ^ 3 := Nat.pow_le_pow_right hG1 (by norm_num)
+  have h5 : G ^ 2 * K ≤ G ^ 3 * K := Nat.mul_le_mul_right _ h4
+  have h6 : G ^ 3 ≤ G ^ 3 * K := Nat.le_mul_of_pos_right _ hK
+  have h7 : 1 ≤ G ^ 2 := by nlinarith
+  unfold Htr; rw [hKd]; omega
+
+theorem Hto_le (C : ℕ) (P : Params) (L Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P) :
+    Hto C P L Dr ≤ Dr + 20 * (Gp C P L ^ 2 * PhaseC.Kt P) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  have hB := BrecA_le C P L Dr hK
+  have h1 : C * L ≤ Gp C P L ^ 2 := by rw [sq]; exact Nat.mul_le_mul hCG hLG
+  have h2 : Gp C P L ^ 2 ≤ Gp C P L ^ 2 * PhaseC.Kt P := Nat.le_mul_of_pos_right _ hK
+  have h3 : 1 ≤ Gp C P L ^ 2 := Nat.one_le_pow _ _ (by omega)
+  unfold Hto; omega
+
+theorem sPar_le (C : ℕ) (P : Params) (L Kc Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P) (hKc : 1 ≤ Kc) :
+    sPar C P L Kc Dr ≤ Dr + 5 + 2170 * (Gp C P L ^ 4 * PhaseC.Kt P ^ 2 * Kc) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  obtain ⟨hEh, hnT, h4, hE1, hEc⟩ := atoms_le C P L Kc hK hKc
+  have hW := W_le' (E := E1 C P L + Ec P L Kc) hCG hG1 (by unfold Ec; omega)
+  generalize Gp C P L = G at *
+  generalize PhaseC.Kt P = K at *
+  have hs : E1 C P L + Ec P L Kc ≤ 31 * (G ^ 2 * K * Kc) := by
+    have a1 : 26 * G ^ 2 * K ≤ 26 * (G ^ 2 * K * Kc) := by
+      have := Nat.le_mul_of_pos_right (G ^ 2 * K) hKc; nlinarith
+    have a2 : 5 * G * K * Kc ≤ 5 * (G ^ 2 * K * Kc) := by
+      have : G ≤ G ^ 2 := by nlinarith
+      have := Nat.mul_le_mul_right (K * Kc) this; nlinarith
+    omega
+  have hn : nT P + 10 ≤ 14 * (G * K) := by
+    have : 1 ≤ G * K := by nlinarith
+    have e : 4 * G * K = 4 * (G * K) := by ring
+    omega
+  calc sPar C P L Kc Dr = Dr + 5 + (nT P + 10) * W C (E1 C P L + Ec P L Kc) := rfl
+    _ ≤ Dr + 5 + (14 * (G * K)) * (5 * G * (31 * (G ^ 2 * K * Kc))) := by
+        gcongr
+        exact le_trans hW (Nat.mul_le_mul_left _ hs)
+    _ = Dr + 5 + 2170 * (G ^ 4 * K ^ 2 * Kc) := by ring
+
+theorem Z_facts {G K Kc : ℕ} (hG1 : 1 ≤ G) (hK : 1 ≤ K) (hKc : 1 ≤ Kc) :
+    1 ≤ G ^ 4 * K ^ 2 * Kc ∧ G ≤ G ^ 4 * K ^ 2 * Kc ∧ G ^ 2 ≤ G ^ 4 * K ^ 2 * Kc ∧
+      G ^ 3 ≤ G ^ 4 * K ^ 2 * Kc ∧ G ^ 2 * K ≤ G ^ 4 * K ^ 2 * Kc ∧
+      G ^ 3 * K ≤ G ^ 4 * K ^ 2 * Kc := by
+  have hK2 : K ≤ K ^ 2 := by nlinarith
+  have h1 : G ≤ G ^ 4 := by nlinarith [Nat.pow_le_pow_right hG1 (show 1 ≤ 4 by norm_num)]
+  have h2 : G ^ 2 ≤ G ^ 4 := Nat.pow_le_pow_right hG1 (by norm_num)
+  have h3 : G ^ 3 ≤ G ^ 4 := Nat.pow_le_pow_right hG1 (by norm_num)
+  have hA : G ^ 4 ≤ G ^ 4 * K ^ 2 * Kc :=
+    le_trans (Nat.le_mul_of_pos_right _ (by positivity)) (Nat.le_mul_of_pos_right _ hKc)
+  have hB : G ^ 4 * K ≤ G ^ 4 * K ^ 2 * Kc :=
+    le_trans (Nat.mul_le_mul_left _ hK2) (Nat.le_mul_of_pos_right _ hKc)
+  refine ⟨le_trans (Nat.one_le_pow _ _ (by omega)) hA, le_trans h1 hA, le_trans h2 hA,
+    le_trans h3 hA, le_trans (Nat.mul_le_mul_right _ h2) hB,
+    le_trans (Nat.mul_le_mul_right _ h3) hB⟩
+
+theorem Smx_le (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) (hK : 1 ≤ PhaseC.Kt P) (hKc : 1 ≤ Kc) :
+    Smx C P L Kc Dr Sd ≤ Sd + 2 * Dr + 5 +
+      3500 * (Gp C P L ^ 4 * PhaseC.Kt P ^ 2 * Kc) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  have hS := sPar_le C P L Kc Dr hK hKc
+  have hET := ET_le C L _ hLG hCG hG1
+  have hWE := W_le' (E := ET C L) hCG hG1 (by unfold ET; omega)
+  have hCL : C * L ≤ Gp C P L ^ 2 := by rw [sq]; exact Nat.mul_le_mul hCG hLG
+  generalize Gp C P L = G at *
+  generalize hKd : PhaseC.Kt P = K at *
+  obtain ⟨z0, z1, z2, z3, z4, z5⟩ := Z_facts hG1 hK hKc
+  have hWE' : 5 * G * ET C L ≤ 75 * G ^ 3 := by
+    have := Nat.mul_le_mul_left (5 * G) hET
+    have e : 5 * G * (15 * G ^ 2) = 75 * G ^ 3 := by ring
+    omega
+  have a1 : C * (C * L + 1) ≤ G * (G ^ 2 + 1) := Nat.mul_le_mul hCG (by omega)
+  have e1 : G * (G ^ 2 + 1) = G ^ 3 + G := by ring
+  have a2 : 2 * (C + 13) * L ≤ (28 * G) * G := Nat.mul_le_mul (by omega) hLG
+  have e2 : (28 * G) * G = 28 * G ^ 2 := by ring
+  have a3 : (2 * P.r0 + 3) * (K + L + 4) ≤ (5 * G) * (6 * (G * K)) := by
+    have hGK1 := Nat.le_mul_of_pos_right G hK
+    have hGK2 := Nat.le_mul_of_pos_left K hG1
+    exact Nat.mul_le_mul (by omega) (by omega)
+  have e3 : (5 * G) * (6 * (G * K)) = 30 * (G ^ 2 * K) := by ring
+  unfold Smx; rw [hKd]; omega
+
+theorem S3nat_le (C : ℕ) (P : Params) (L Kc M R Dr Sd : ℕ) (hK : 1 ≤ PhaseC.Kt P)
+    (hKc : 1 ≤ Kc) (hDr : Dr ≤ R) :
+    S3nat C P L Kc M R Dr Sd ≤ R * R + R * (lg M + 1) + Sd +
+      6000 * (Gp C P L ^ 4 * PhaseC.Kt P ^ 2 * Kc) * (R + M + 1) := by
+  obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
+  have hH := Htr_le C P L Dr hK
+  have hO := Hto_le C P L Dr hK
+  have hA := Smx_le C P L Kc Dr Sd hK hKc
+  have hW2 := W_le' (E := 2 * L + 2) hCG hG1 (by omega)
+  have hRB : R * Brec P L M Dr ≤ R * (lg M + 1) + R * R +
+      R * (16 * (Gp C P L ^ 2 * PhaseC.Kt P)) := by
+    have hB := BrecA_le C P L Dr hK
+    have : R * Brec P L M Dr ≤ R * ((lg M + 1) + R + 16 * (Gp C P L ^ 2 * PhaseC.Kt P)) :=
+      Nat.mul_le_mul_left _ (by unfold Brec; omega)
+    have e : R * ((lg M + 1) + R + 16 * (Gp C P L ^ 2 * PhaseC.Kt P)) = R * (lg M + 1) +
+        R * R + R * (16 * (Gp C P L ^ 2 * PhaseC.Kt P)) := by ring
+    omega
+  have hCL : C * L ≤ Gp C P L ^ 2 := by rw [sq]; exact Nat.mul_le_mul hCG hLG
+  generalize Gp C P L = G at *
+  generalize PhaseC.Kt P = K at *
+  obtain ⟨z0, z1, z2, z3, z4, z5⟩ := Z_facts hG1 hK hKc
+  generalize hZ : G ^ 4 * K ^ 2 * Kc = Z at *
+  have hW2' : 5 * G * (2 * L + 2) ≤ 20 * G ^ 2 := by
+    have := Nat.mul_le_mul_left (5 * G) (show 2 * L + 2 ≤ 4 * G by omega)
+    have e : 5 * G * (4 * G) = 20 * G ^ 2 := by ring
+    omega
+  have hM : M * (C * L + 2) ≤ M * (3 * Z) := Nat.mul_le_mul_left _ (by omega)
+  have hRZ : R * (16 * (G ^ 2 * K)) ≤ R * (16 * Z) := Nat.mul_le_mul_left _ (by omega)
+  have hRZ' : R ≤ R * Z := Nat.le_mul_of_pos_right _ z0
+  have e1 : 6000 * Z * (R + M + 1) = 6000 * (R * Z) + 6000 * (M * Z) + 6000 * Z := by ring
+  have e2 : M * (3 * Z) = 3 * (M * Z) := by ring
+  have e3 : R * (16 * Z) = 16 * (R * Z) := by ring
+  unfold S3nat Bst
+  omega
+
+theorem RBrec_le (C : ℕ) (P : Params) (L M R Dr : ℕ) (hK : 1 ≤ PhaseC.Kt P) (hDr : Dr ≤ R) :
+    R * Brec P L M Dr + 1 ≤ R * R + R * (lg M + 1) + 16 * (Gp C P L ^ 2 * PhaseC.Kt P) * R + 1 := by
+  have hB := BrecA_le C P L Dr hK
+  have : R * Brec P L M Dr ≤ R * (lg M + 1 + R + 16 * (Gp C P L ^ 2 * PhaseC.Kt P)) :=
+    Nat.mul_le_mul_left _ (by unfold Brec; omega)
+  nlinarith
+
+end Step3
+
+open Step3
+
 /-- The numerical facts behind Step 3's bounds, for large `N` (PDF pp. 47, 49). -/
 theorem step3_numerics (prim : Primitives) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
     ∀ (R M Dr : ℕ), Dr ≤ R → (R : ℝ) ≤ L13 N 18.1 → (M : ℝ) ≤ L13 N 21.15 →
