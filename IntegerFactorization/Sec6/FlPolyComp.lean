@@ -45,9 +45,6 @@ namespace IntegerFactorization
 open Polynomial
 open scoped _root_.IntegerFactorization.Comp
 
-/-- A list is stored as its entries (and one cell for its end). -/
-instance {α : Type} [Sized α] : Sized (List α) := ⟨fun l => (l.map Sized.bits).sum + 1⟩
-
 namespace Comp
 
 /-- `c` reads no coins and returns `v` at one fixed cost on every coin sequence. -/

@@ -113,6 +113,8 @@ instance {α β : Type} [Sized α] [Sized β] : Sized (α × β) :=
   ⟨fun p => Sized.bits p.1 + Sized.bits p.2⟩
 instance {α : Type} [Sized α] : Sized (Option α) := ⟨fun o => 1 + o.elim 0 Sized.bits⟩
 instance {n : ℕ} {α : Type} [Sized α] : Sized (Fin n → α) := ⟨fun f => ∑ i, Sized.bits (f i)⟩
+/-- A list is stored as its entries (and one cell for its end). -/
+instance {α : Type} [Sized α] : Sized (List α) := ⟨fun l => (l.map Sized.bits).sum + 1⟩
 noncomputable instance : Sized (Polynomial (ZMod 3)) := ⟨fun h => 2 * (h.natDegree + 1)⟩
 
 /-! ### The cost-and-coins monad (follows Def. 2.1, PDF p. 7) -/

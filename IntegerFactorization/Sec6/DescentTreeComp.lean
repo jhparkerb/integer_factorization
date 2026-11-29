@@ -64,9 +64,6 @@ open scoped _root_.IntegerFactorization.Comp
 
 /-! ### Bit sizes of the stored values -/
 
-instance instSizedList {α : Type} [Sized α] : Sized (List α) :=
-  ⟨fun l => 1 + (l.map Sized.bits).sum⟩
-
 instance : Sized Side := ⟨fun _ => 1⟩
 
 instance {α : Type} [Sized α] : Sized (DOut α) :=
