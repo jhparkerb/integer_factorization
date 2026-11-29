@@ -234,6 +234,127 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
   refine hP3.bind_sub (m := 1) (fun K hK => h.bits_int (lt_of_le_of_lt hK hMB))
     (fun K hK => cst_pure' trivial) (by unfold facA; omega) (by simp) (by omega) (by omega)
 
+/-! ### `FactorPos` and one ancestor check -/
+
+/-- **`FactorPos(m)`** (PDF p. 38) for `1 ≤ m ≤ ⌊½√N⌋`, `m ≤ N^{1/10}`: one `Factor` call
+(expected time `≤ S₂`, space `≤ T`), returning `facList m` (zero error). -/
+theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ : ℝ≥0∞}
+    (hfac : FacB fac N S₁ S₂ T) {m : ℤ} (h1 : 1 ≤ m) (h2 : (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10))
+    (h3 : m ≤ ((Nat.sqrt N / 2 : ℕ) : ℤ)) :
+    (factorPosC fac m).Cst V S₂ T 0 1 0 (· = facList m.toNat) := by
+  unfold factorPosC
+  split
+  · next hm => subst hm; exact cst_pure' (by simp [facList_one])
+  · next hm =>
+    have hm2 : 2 ≤ m.toNat := by omega
+    have hmR : ((m.toNat : ℕ) : ℝ) = (m : ℝ) := by
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+    have hsq : ((m.toNat : ℕ) : ℝ) ≤ √(N : ℝ) / 2 := by
+      have e1 : m.toNat ≤ Nat.sqrt N / 2 := by omega
+      have e2 : ((Nat.sqrt N / 2 : ℕ) : ℝ) ≤ (Nat.sqrt N : ℝ) / 2 := Nat.cast_div_le
+      have e3 : (Nat.sqrt N : ℝ) ≤ √(N : ℝ) := Real.nat_sqrt_le_real_sqrt
+      calc ((m.toNat : ℕ) : ℝ) ≤ ((Nat.sqrt N / 2 : ℕ) : ℝ) := by exact_mod_cast e1
+        _ ≤ _ := by linarith
+    exact (cst_fac (hfac.ok _) (hfac.time₂ _ hm2 (by rw [hmR]; exact h2))
+      (hfac.space _ hm2 hsq) (hfac.out _ hm2 hsq)).mono (by simp) le_rfl le_rfl fun _ h => h
+
+/-- A factorization `facList m`, `1 ≤ m ≤ N`, fits in one unit. -/
+theorem Sz.bits_facList (hS : X.Sz prim B V) {m : ℕ} (hm1 : 1 ≤ m) (hmN : m ≤ X.C.N) :
+    Sized.bits (facList m) ≤ 1 * V := by
+  have hsp := hS.unit.space
+  have hL := hS.lgN_le
+  have hlen := facList_length_le hm1 hmN
+  have hb : ∀ pe ∈ facList m, Sized.bits pe ≤ 2 * lg X.C.N + 2 := fun pe hpe => by
+    obtain ⟨h1, h2⟩ := mem_facList_exp_lt hm1 hmN hpe
+    have e1 := bits_nat_le (lt_of_le_of_lt h2 (lt_two_pow_lg X.C.N))
+    have e2 := bits_nat_le (lt_of_lt_of_le h1 (Nat.lt_two_pow_self).le)
+    show Sized.bits pe.1 + Sized.bits pe.2 ≤ _
+    omega
+  have := bits_list_le hb
+  have h3 : (facList m).length * (2 * lg X.C.N + 2) ≤ lg X.C.N * (2 * lg X.C.N + 2) :=
+    Nat.mul_le_mul_right _ hlen
+  have h4 : 1 ≤ lg X.C.N := LapCost.one_le_lg _
+  nlinarith
+
+/-- The count of `ancCheckC` with `|H| = h`, `L = lg N`. -/
+def ancA (L h : ℕ) : ℕ := 3 + (2 * L + 2) + facA L h
+
+/-- **One ancestor check of the second bullet** (Definition 4.5(2)): `Δ_t`, its range,
+`Δ′_t = Δ_t/q^{v_q(Δ_t)}`, `FactorPos(Δ′_t)` (one `Factor` call, `Δ′_t ≤ Δ_t ≤ E²_{Q₀} ≤
+N^{1/10}`, PDF p. 40) and the checks from its factorization. -/
+theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num) {fac : ℕ → Comp (List (ℕ × ℕ))}
+    {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
+    (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
+    (hw : 0 ≤ w.1 ∧ w.1 ≤ X.C.P.Q0 ∧ 0 ≤ w.2 ∧ w.2 ≤ X.C.P.Q0)
+    (he : 0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0)
+    (hey : e.2.1.natAbs ≤ X.C.N ∧ e.2.2.natAbs ≤ X.C.N)
+    (hH : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N) :
+    (X.ancCheckC prim fac (X.C.P.sqrtHalf : ℤ) q E H w e).Cst V S₂ T
+      (ancA (lg X.C.N) H.length) 1 16 fun _ => True := by
+  have h := hS.unit
+  have hsp := h.space
+  have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
+  obtain ⟨w1, w2, w3, w4⟩ := hw
+  obtain ⟨e1, e2, e3, e4⟩ := he
+  have hQ2 : (X.C.P.Q0 * X.C.P.Q0 : ℕ) ≤ X.C.N ^ 2 := by rw [sq]; exact Nat.mul_le_mul hQN hQN
+  have hx : (e.1.2 * w.1).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by
+    rw [Int.natAbs_mul]; exact Nat.mul_le_mul (by omega) (by omega)
+  have hy : (e.1.1 * w.2).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by
+    rw [Int.natAbs_mul]; exact Nat.mul_le_mul (by omega) (by omega)
+  have hx0 : 0 ≤ e.1.2 * w.1 := mul_nonneg e3 w1
+  have hy0 : 0 ≤ e.1.1 * w.2 := mul_nonneg e1 w3
+  have hD : (e.1.2 * w.1 - e.1.1 * w.2).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by omega
+  have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
+  have lQ := fun (x : ℤ) (hx : x.natAbs ≤ X.C.P.Q0 * X.C.P.Q0) =>
+    hS.int_lt_of_le_pow (k := 2) (hx.trans hQ2) (by have := LapCost.one_le_lg X.C.N; omega)
+  unfold ancCheckC
+  refine (prim.cst_mul h (l _ (by omega)) (l _ (by omega))).bind_det_sub (m := 1)
+    (h.bits_int (lQ _ hx)) ?_ (by unfold ancA; omega) (by omega) (by omega)
+  refine (prim.cst_mul h (l _ (by omega)) (l _ (by omega))).bind_det_sub (m := 1)
+    (h.bits_int (lQ _ hy)) ?_ (by unfold ancA; omega) (by omega) (by omega)
+  refine (prim.cst_subC h (lQ _ hx) (lQ _ hy)).bind_det_sub (m := 1)
+    (h.bits_int (lQ _ hD)) ?_ (by unfold ancA; omega) (by omega) (by omega)
+  set D := e.1.2 * w.1 - e.1.1 * w.2 with hDdef
+  have hΔ : (|D|).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by rw [Int.natAbs_abs]; exact hD
+  refine (cst_pure (V := V) (S₂ := S₂) (T := T) (Q := (· = |D|)) rfl).bind_det_sub (m := 1)
+    (h.bits_int (lQ _ hΔ)) ?_ (by omega)
+    (by omega) (by omega)
+  unfold rangeC
+  refine (cst_pure (V := V) (S₂ := S₂) (T := T)
+    (Q := (· = decide (1 ≤ |D| ∧ |D| ≤ (X.C.P.sqrtHalf : ℤ)))) rfl).bind_det_sub (m := 1)
+    (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
+  refine cst_ite_pure (fun hr => cst_ite_pure (fun _ => ?_) trivial) trivial
+  have hr' := of_decide_eq_true hr
+  have hqB : ((q : ℕ) : ℤ).natAbs < 2 ^ B := l _ (by simp; omega)
+  have hΔB := lQ _ hΔ
+  have hst := cst_stripC prim (V := V) (S₂ := S₂) (T := T) h (q := (q : ℤ))
+    (by have := hX.B_ge; omega) hqB (|D|).toNat hr'.1 hΔB
+  have hsz : (|D|).toNat.size ≤ 2 * lg X.C.N := by
+    refine Nat.size_le.2 (lt_of_le_of_lt (show (|D|).toNat ≤ X.C.N ^ 2 by omega) ?_)
+    rw [mul_comm, pow_mul]; exact Nat.pow_lt_pow_left (lt_two_pow_lg _) (by norm_num)
+  refine (hst.bind (m := 1) (a₂ := facA (lg X.C.N) H.length) (k₂ := 1) (n₂ := 10)
+    (R := fun _ => True) (fun y hy => h.bits_int (by omega)) (fun Δ' hΔ' => ?_)).mono
+    (by unfold ancA; omega) (by simp) (by omega) fun _ h => h
+  obtain ⟨hΔ1, hΔ2⟩ := hΔ'
+  have hΔ10 : (Δ' : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) := by
+    have : Δ' ≤ ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℤ) := by
+      have := abs_nonneg D; omega
+    calc (Δ' : ℝ) ≤ ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) := by exact_mod_cast this
+      _ ≤ _ := hX.Q0sq
+  have hfp := cst_factorPosC (V := V) hfac hΔ1 hΔ10 (by
+    show Δ' ≤ ((Nat.sqrt X.C.P.N / 2 : ℕ) : ℤ)
+    have := hr'.2; unfold Params.sqrtHalf at this; omega)
+  have hΔN : Δ'.toNat ≤ X.C.N := by
+    have : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+      unfold Params.sqrtHalf
+      exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+    have := hr'.2; omega
+  refine (hfp.bind (m := 1) (a₂ := facA (lg X.C.N) H.length) (k₂ := 0) (n₂ := 9)
+    (R := fun _ => True) (fun fd hfd => hfd ▸ hS.bits_facList (by omega) hΔN)
+    (fun fd hfd => ?_)).mono (by simp) (by simp) (by omega) fun _ h => h
+  subst hfd
+  exact X.cst_facChecksC hS H e (by omega) hΔN hey.1 hey.2 hH hX.H0_le
+
 end DescCtx
 
 end IntegerFactorization
