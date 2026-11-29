@@ -2,10 +2,9 @@ import IntegerFactorization.Sec6.Dist
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Probability toolkit for the Prog→Dist bridge (T0.2)
+# Probability toolkit (capped rejection, geometric tails)
 
-The analytic facts the `LawSpec` bridge (`Model/ProbHoare.lean`) and the §6 program obligations
-consume. Three groups:
+Analytic probability facts used by the `Dist` layer and the §6 law proofs. Three groups:
 
 * **Capped rejection sampling.** A loop that draws from a superset and retries on reject, capped
   at `T` iterations, realizes the exact rejection law *conditioned on success* plus a failure mass

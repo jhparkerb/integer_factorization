@@ -7,8 +7,8 @@ import IntegerFactorization.Sec4.FiberLaplace
 
 Definition 4.1 and the data of L4.2(3) are in `Sec4/EvalDef.lean`; the fiber estimates
 L4.2(3)(a),(b) are in `Sec4/FiberLaplace.lean`.
-The sampler half of L4.2(2) (`P_alg`, its cost and `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`) is
-`lemma_4_2_2_sampler` in `Sec4/Sampler.lean`.
+The sampler half of L4.2(2) is over `Comp`: `PolyCtx.lapSampler` (Sec6/LapSampler.lean), its law
+(Sec6/LapSamplerLaw.lean) and cost (Sec6/LapSamplerCost.lean).
 -/
 
 namespace IntegerFactorization

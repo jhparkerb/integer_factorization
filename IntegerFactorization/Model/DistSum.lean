@@ -3,8 +3,8 @@ import IntegerFactorization.Model.Prob
 /-!
 # Weighted-sum identities for `Dist`, in `ℝ≥0∞`
 
-The bridge `LawSpec` (`Model/ProbHoare.lean`) compares measures (valued in `ℝ≥0∞`) with `Dist`
-expectations (real-valued atom lists). These lemmas convert an expectation into a list sum of
+Measures (valued in `ℝ≥0∞`) are compared with `Dist` expectations (real-valued atom lists).
+These lemmas convert an expectation into a list sum of
 `ENNReal.ofReal`s and regroup such a sum by the fibres of a map.
 -/
 

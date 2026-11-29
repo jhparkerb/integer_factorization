@@ -29,7 +29,8 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
 `≤ L_N(1/3, 19)`." Space (PDF p. 47): "Step 4 performs Gaussian elimination in
 `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`."
 * Gaussian elimination (`Gauss.gaussKernel`, Sec6/Gauss.lean): `C R_tot³` time, `C R_tot²` space;
-* each Lemma 5.2 invocation: `lemma52Comp` (its stated cost, Sec6/Finisher.lean), run on the form
+* each Lemma 5.2 invocation: `lemma52Comp` (the algorithm `prim.sqrtC` at the cost of its one run,
+  `lemma52Comp_eq`, Sec6/Finisher.lean), run on the form
   field of `c̃⁽ι⁾` (`formOf`, as `paperFinisher`); 2 invocations per `λ`, at most 14;
 * `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time (p. 49). The
   paper states no space for this evaluation (pp. 46–49 checked; p. 47's space list names Step 4's
@@ -65,9 +66,9 @@ Lemma 5.2 at its cost (`lemma52Comp`), on the form field of `c̃⁽ι⁾` (`form
 noncomputable def sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
   match formOf σ ι with
   | none => Comp.pure none
-  | some F => lemma52Comp F P.N P.M ab.length fun ν => ab.get ν
+  | some F => lemma52Comp prim F P.N P.M ab.length fun ν => ab.get ν
 
-theorem ok_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC σ ι ab).Ok := by
+theorem ok_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).Ok := by
   unfold sqrtSideC
   split
   · exact Comp.ok_pure _
@@ -89,18 +90,19 @@ noncomputable def lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.le
   | some f => Comp.pure (some f)
   | none =>
     let rs := rsOf L (xvec xs lam)
-    sqrtSideC σ .one (pairs rs .one) >>=ᶜ fun o₁ => sqrtSideC σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
-      match o₁, o₂ with
-      | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
-      | _, _ => Comp.pure none
+    sqrtSideC prim σ .one (pairs rs .one) >>=ᶜ fun o₁ =>
+      sqrtSideC prim σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
+        match o₁, o₂ with
+        | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
+        | _, _ => Comp.pure none
 
 theorem ok_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) :
-    (lamPass σ L xs lam st).Ok := by
+    (lamPass prim σ L xs lam st).Ok := by
   rcases st with _ | f
   · simp only [lamPass]
-    refine Comp.ok_bind (ok_sqrtSideC σ _ _) fun o₁ =>
-      Comp.ok_bind (ok_sqrtSideC σ _ _) fun o₂ => ?_
+    refine Comp.ok_bind (ok_sqrtSideC prim σ _ _) fun o₁ =>
+      Comp.ok_bind (ok_sqrtSideC prim σ _ _) fun o₂ => ?_
     rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂ <;> exact Comp.ok_pure _
   · exact Comp.ok_pure _
 
@@ -348,7 +350,7 @@ noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × 
   let L := accList (P := P) acc
   gaussC prim (storedV acc (D.2.1.1 - 3)) >>=ᶜ fun ok => match ok with
   | none => Comp.pure .fail
-  | some xs => Comp.iterate (lamPass D.1 L xs) lambdas none >>=ᶜ fun found => match found with
+  | some xs => Comp.iterate (lamPass prim D.1 L xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
     | some (lam, (β₁, β₂)) => yzC prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
@@ -358,7 +360,7 @@ theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
   refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.ok_pure _
-  refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass D.1 _ xs) _ _) fun found => ?_
+  refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
   · exact ok_withTime _ (ok_yzComp prim D.1 _ _ _ _ _ _ _)

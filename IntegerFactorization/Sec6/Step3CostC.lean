@@ -176,7 +176,7 @@ noncomputable def Kt (P : Params) : ℕ := ⌈L13 P.N 0.1⌉₊
 theorem bits_tree_le {t : TreeOut} (h : σ.X.TreeOKAll t) : Sized.bits t ≤ Kt P := by
   have hN : σ.X.C.N = P.N := by
     show σ.C.P.N = P.N; rw [σ.hP]
-  have := h.2
+  have := h.2.1
   rw [hN] at this
   exact Nat.cast_le.1 (le_trans this (Nat.le_ceil _))
 

@@ -373,7 +373,7 @@ theorem storedV_eq (acc : List (ℕ × Acc)) {Dr : ℕ} (hD : Dr = Drow σ)
 
 /-- Lemma 5.2 on side `ι` returns the paper finisher's square root. -/
 theorem out_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) (ω : ℕ → Bool) :
-    (sqrtSideC σ ι ab).out ω = some ((paperFinisher P).sqrt σ ι ab) := by
+    (sqrtSideC prim σ ι ab).out ω = some ((paperFinisher P).sqrt σ ι ab) := by
   unfold sqrtSideC
   show _ = some (match formOf σ ι with | none => none | some F => lemma52Out F P.N P.M ab)
   rcases formOf σ ι with _ | F
@@ -411,9 +411,9 @@ theorem foldl_firstStep {α β : Type} (f : α → Option β) : ∀ (l : List α
 
 theorem out_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (ω : ℕ → Bool) :
-    (lamPass σ L xs lam st).out ω = some (firstStep (lamV σ L xs) st lam) := by
+    (lamPass prim σ L xs lam st).out ω = some (firstStep (lamV σ L xs) st lam) := by
   rcases st with _ | f
-  · simp only [lamPass, Comp.out_bind, out_sqrtSideC, Option.bind_some, firstStep, lamV]
+  · simp only [lamPass, Comp.out_bind, out_sqrtSideC prim, Option.bind_some, firstStep, lamV]
     rcases (paperFinisher P).sqrt σ .one _ with _ | β₁ <;>
       rcases (paperFinisher P).sqrt σ .two _ with _ | β₂ <;> rfl
   · rfl
@@ -723,7 +723,7 @@ theorem out_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
       Option.bind_some]
     dsimp only
     rw [Comp.out_bind, Comp.out_iterate_foldl _ (fun lam st => firstStep (lamV D.1 _ xs) st lam)
-      (out_lamPass D.1 _ xs), Option.bind_some]
+      (out_lamPass prim D.1 _ xs), Option.bind_some]
     have hf : lambdas.foldl (fun st lam => firstStep (lamV D.1 _ xs) st lam) none =
         (lambdas.filterMap (lamV D.1 (accList (P := P) acc) xs)).head? :=
       foldl_firstStep _ lambdas none
