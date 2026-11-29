@@ -328,7 +328,7 @@ structure Finisher (P : Params) where
 
 /-- **Admissibility of a finisher** (2026-11-27): its null-space triple is linearly independent and
 annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
-a value whenever an admissible one exists. These are exactly the leaf specifications
+a value whenever an admissible one exists. These are exactly the specifications
 `kernel3_spec` / `lemma_5_2_alg` (Sec6/Step3.lean, Sec6/Lemma52Main.lean): "some admissible
 value". The square-root clauses are required only where Lemma 5.2's hypotheses hold
 (`Setup.SqrtHyp`, `PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups,

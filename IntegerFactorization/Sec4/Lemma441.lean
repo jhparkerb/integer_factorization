@@ -440,9 +440,10 @@ time where the paper does so; `lemma_4_4_1_P0_*`) and the transfer to `P_Lap`
 (PDF p. 38). For `[0,1]`-valued functions of the four values `f_{c̃}(a₁), f_{c̃}(a₂)`
 (both sides) the transfer is the single `lemma_4_4_1_transfer` (Lemma 4.2(3)(c) applied
 side by side), with error `6ε μ + 15ε`, `ε = L_N(1/3,−5)`; the steps `first_upper`,
-`first_lower`, `adm` are then assembled by real-number algebra. For `close` and `esk` (whose
-stated constants have no room for an additive error, and `close` has `E[X_{a₂}]` on the right) the
-transfer is the paper's "preserving every stated inequality", kept as an implication.
+`first_lower`, `adm` are then assembled by real-number algebra. For `close` and `esk` the transfer
+is the same single additive application of Lemma 4.2(3)(c) (`lemma_4_4_1_transfer`); its `O(ε)`
+tail is carried into the step and absorbed in the aggregate sum of `lemma_4_4_1`
+(`lemma_4_4_1_step_numeric_add`).
 -/
 
 namespace PolyCtx
@@ -5951,10 +5952,8 @@ theorem close_lap_alg {P e0 eL K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε
   nlinarith only [hP, hc, hεε, mul_le_mul_of_nonneg_left hb hε0, hε0]
 
 /-- Pure algebra for the Lap transfer of the `E_sk` bound. `P = E_Lap`, `e0 = E₀`,
-`K = L_N(1/3,−0.80)ν₁ν₂`.
-Generalised (2026-11-27, `he0` weakened from `e0 ≤ K + 3ε` to `e0 ≤ K + 6ε`, as the owner changed
-the additive constant of `lemma_4_4_1_P0_esk` to `6ε`) — deviates from the original statement;
-can be undone. -/
+`K = L_N(1/3,−0.80)ν₁ν₂`. The hypothesis `he0` allows an additive `6ε` on the `P₀` bound; since
+2026-11-29 `lemma_4_4_1_P0_esk` gives `e0 ≤ K` (plan 3 Track E-P₀), which implies it. -/
 theorem esk_lap_alg_add {P e0 K ε : ℝ} (_hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 6 * ε) :
     P ≤ K + 30 * ε := by
@@ -7003,10 +7002,12 @@ theorem lemma_4_4_1_close_pt (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 (the two sides multiply to the paper's `L_N(1/3,0.08)`). Assembled from the pointwise bound
 `close_pt` (the box shift of `a₂`, as in `shift_pair`).
 
-Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
-sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
-transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. (The additive `3L_N(1/3,−5)` is the box-shift error of `lemma_4_4_1_shift_pair`.) -/
+As in the paper: the moment is proved under `P₀` and carried to `P_Lap` by one additive
+application of Lemma 4.2(3)(c) at the end of the proof (PDF p. 38, "preserving every stated
+inequality"; the transfer error there is additive). The additive `3L_N(1/3,−5)` is the box-shift
+error of `lemma_4_4_1_shift_pair`, the tail the paper writes as `+2L_N(1/3,−5)` on this single-side
+second moment (PDF p. 36); it is absorbed in the aggregate sum of `lemma_4_4_1`. A purely
+multiplicative form would be a strengthening beyond the paper, not a return to it. -/
 theorem lemma_4_4_1_close_side (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₂ ∈ A, ∀ w₁ ∈ P.classB D.anc A w₂, ∀ s : Bool,
       C.E0 (C.sl D s) (fun c => C.gs D w₁ s (C.f c w₁.1 w₁.2) * C.gs D w₂ s (C.f c w₂.1 w₂.2)) ≤
@@ -7118,10 +7119,12 @@ theorem lemma_4_4_1_close_side (hC : ClassicalInputs) : EvParams fun P => ∀ C 
 `E[X_{a₁}X_{a₂}] ≤ L_N(1/3,0.08)ν₁ν₂(a₁)E[X_{a₂}] + 15L_N(1/3,−5)` (from the two one-sided
 bounds, `close_prod_alg`).
 
-Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
-sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
-transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. -/
+As in the paper: the moment is proved under `P₀` and carried to `P_Lap` by one additive
+application of Lemma 4.2(3)(c) at the end of the proof (PDF p. 38, "preserving every stated
+inequality"; the transfer error there is additive). The additive `15L_N(1/3,−5)` is the paper's
+single-side box-shift tail (`+2L_N(1/3,−5)`, PDF p. 36) propagated to the two-sided product; it is
+absorbed in the aggregate sum of `lemma_4_4_1`. A purely multiplicative form would be a
+strengthening beyond the paper, not a return to it. -/
 theorem lemma_4_4_1_P0_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₂ ∈ A, ∀ w₁ ∈ P.classB D.anc A w₂,
       C.E2 (C.sliceS D) (C.sliceO D) (fun cS cO => C.Xa D w₁ cS cO * C.Xa D w₂ cS cO) ≤
@@ -8539,26 +8542,24 @@ open Classical in
 /-- **L4.4(1) `P₀` part (`E_sk`)** (PDF p. 37): `a₁ ≥ (3/4)E_q > √y(j)`,
 `Y_forb(a₁)Y_cross ≤ N^{J²+2J}`, and Lemma 3.6(3) along the shift of an AP-admissible partner
 with `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 4`:
-`E[X_{a} 1_{E_sk(a)}] ≤ L_N(1/3,−0.80)ν₁ν₂(a) + 6L_N(1/3,−5)`.
-(Statement changed 2026-11-27 with owner approval: the additive constant `3L_N(1/3,−5)` became
-`6L_N(1/3,−5)`; the proof gives `≈ 4.04L_N(1/3,−5)`.)
+`E[X_{a} 1_{E_sk(a)}] ≤ L_N(1/3,−0.80)ν₁ν₂(a)`, the paper's displayed `P₀` bound.
 
 Proved from `esk_O` and `esk_SX`: `1_{E_sk} ≤ 1_{E_1 ∨ E_3} + 1_{E_2}`; the `E_2` term factorizes as
-`E_{U_S}[g_U] · E_{U_O}[g_V 1_{E_2}]` with `E_{U_S}[g_U] ≤ min(1, (1+4x)ν₁)` (`P0_side`).
-
-Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
-sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
-transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. (The additive `6L_N(1/3,−5)` is the two box-shift errors `esk_SX`, `esk_O`.) -/
+`E_{U_S}[g_U] · E_{U_O}[g_V 1_{E_2}]` with `E_{U_S}[g_U] ≤ min(1, (1+4x)ν₁)` (`P0_side`). This gives
+`3L_N(1/3,−0.85)ν₁ν₂ + 6L_N(1/3,−5)` (`esk_asm_alg`), where `6L_N(1/3,−5)` is the two box-shift
+tails of `esk_SX` and `esk_O`; the paper leaves that tail implicit. It is folded into the
+`−0.85 → −0.80` slack using `ν₁ν₂ ≥ L_N(1/3,−1.94)` (`lemma_4_4_1_nu`).
+(Statement changed 2026-11-29, plan 3 Track E-P₀: the additive `6L_N(1/3,−5)` is dropped, so the
+statement is the paper's.) -/
 theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E2 (C.sliceS D) (C.sliceO D)
           (fun cS cO => if C.Esk D w cS cO then C.Xa D w cS cO else 0) ≤
-        L13 P.N (-0.80) * C.νν D w + 6 * L13 P.N (-5) := by
-  refine ((lemma_4_4_1_esk_SX hC).and ((lemma_4_4_1_esk_O hC).and
+        L13 P.N (-0.80) * C.νν D w := by
+  refine (((lemma_4_4_1_esk_SX hC).and ((lemma_4_4_1_esk_O hC).and
     ((lemma_4_4_1_P0_side hC).and (lemma_4_4_1_gUV.and (lemma_4_4_1_small.and
-    Params.evLargeN))))).mono ?_
-  rintro P hP ⟨hSX, hO, hside, hg, ⟨hx1, -, -⟩, hL⟩ C hCP D A hset w hw
+    Params.evLargeN))))).and (lemma_4_4_1_nu hC)).mono ?_
+  rintro P hP ⟨⟨hSX, hO, hside, hg, ⟨hx1, -, -⟩, hL⟩, hnu⟩ C hCP D A hset w hw
   subst hCP
   obtain ⟨hgU, hgV⟩ := hg C rfl D A hset w hw
   obtain ⟨Eq, -, -, hEq⟩ := hside C rfl D A hset
@@ -8591,20 +8592,45 @@ theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
     C.E2_mul (C.sliceS D) (C.sliceO D) (fun c => C.gU D w (C.f c w.1 w.2)) ψ
   rw [e2] at hmono
   refine hmono.trans ?_
-  have hK : 3 * L13 C.P.N (-0.85) ≤ L13 C.P.N (-0.80) := by
-    have e : L13 C.P.N (-0.80) = L13 C.P.N (-0.85) * exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
-      unfold L13; rw [← exp_add]; congr 1; ring
-    have h3 : (3 : ℝ) ≤ exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
-      have := add_one_le_exp (0.05 * Lambda13 (C.P.N : ℝ))
-      linarith only [this, hΛ]
-    rw [e]
-    have := mul_le_mul_of_nonneg_left h3 hL0
-    linarith only [this]
   have hS' : C.E2 (C.sliceS D) (C.sliceO D) Φ1 ≤ L13 C.P.N (-0.85) * (C.ν1 D w * C.ν2 D w) +
       4 * L13 C.P.N (-5) := hS
   have ho' := ho
-  exact esk_asm_alg hx1 hε0 hL0 (C.ν1_nonneg D w) (C.ν2_nonneg D w) ha01.1 ha01.2 hb
-    hS' ho' hK
+  refine (esk_asm_alg hx1 hε0 hL0 (C.ν1_nonneg D w) (C.ν2_nonneg D w) ha01.1 ha01.2 hb
+    hS' ho' le_rfl).trans ?_
+  -- fold the box-shift tail `6L_N(1/3,−5)` into the `−0.85 → −0.80` slack
+  have hK : 4 * L13 C.P.N (-0.85) ≤ L13 C.P.N (-0.80) := by
+    have e : L13 C.P.N (-0.80) = L13 C.P.N (-0.85) * exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
+      unfold L13; rw [← exp_add]; congr 1; ring
+    have h4 : (4 : ℝ) ≤ exp (0.05 * Lambda13 (C.P.N : ℝ)) := by
+      have := add_one_le_exp (0.05 * Lambda13 (C.P.N : ℝ))
+      linarith only [this, hΛ]
+    rw [e]
+    have := mul_le_mul_of_nonneg_left h4 hL0
+    linarith only [this]
+  have h6 : 6 * L13 C.P.N (-5) ≤ L13 C.P.N (-0.85) * L13 C.P.N (-1.94) := by
+    have e : L13 C.P.N (-0.85) * L13 C.P.N (-1.94) =
+        L13 C.P.N (-5) * exp (2.21 * Lambda13 (C.P.N : ℝ)) := by
+      unfold L13; rw [← exp_add, ← exp_add]; congr 1; ring
+    have h : (6 : ℝ) ≤ exp (2.21 * Lambda13 (C.P.N : ℝ)) := by
+      have := add_one_le_exp (2.21 * Lambda13 (C.P.N : ℝ))
+      linarith only [this, hΛ]
+    rw [e]
+    have := mul_le_mul_of_nonneg_left h hε0
+    linarith only [this]
+  have hA : C.P.CleanSet C.g₀ C.g₁ D.anc A := hset.2.2.2.2.2
+  obtain ⟨-, hν, -⟩ := hnu C rfl D A hset
+  obtain ⟨hν1, hν2⟩ := hν w (C.A_subset_latBoxPrim hA hw)
+  have hnn : L13 C.P.N (-1.94) ≤ C.ν1 D w * C.ν2 D w := by
+    have e : L13 C.P.N (-1.94) = L13 C.P.N (-0.97) * L13 C.P.N (-0.97) := by
+      rw [L13_mul]; norm_num
+    rw [e]
+    exact mul_le_mul hν1 hν2 (exp_pos _).le (C.ν1_nonneg D w)
+  have hνν0 : 0 ≤ C.ν1 D w * C.ν2 D w := mul_nonneg (C.ν1_nonneg D w) (C.ν2_nonneg D w)
+  have h1 := mul_le_mul_of_nonneg_right hK hνν0
+  have h2 := mul_le_mul_of_nonneg_left hnn hL0
+  show 3 * L13 C.P.N (-0.85) * (C.ν1 D w * C.ν2 D w) + 6 * L13 C.P.N (-5) ≤
+    L13 C.P.N (-0.80) * (C.ν1 D w * C.ν2 D w)
+  nlinarith only [h1, h2, h6]
 
 /-! #### Numerics of the depth-2 assemblies -/
 
@@ -9181,12 +9207,13 @@ theorem lemma_4_4_1_step_adm (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 `0 < |b₂a₁ − a₂b₁| < E_q²/M_pair`, Lemma 3.5(4)(b) with `u′ = ⌈0.52Λ_{2/3}(N)/ln(y_{s,a₁}/2)⌉ + 3`
 gives `E[X_{a₁}X_{a₂}] ≤ L_N(1/3,0.08) ν₁(a₁)ν₂(a₁) E[X_{a₂}] + 100 L_N(1/3,−5)`.
 
-Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
-sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
-transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. (Here the additive term comes from the box shift on `P₀` (`15ε`) and from the
-transfer `P₀ → P_Lap` (`(1 + 6ε)/(1 − 6ε)` and `15ε`, `close_lap_alg`); it is summed over the
-`≤ |A_clean|² ≤ μ²L_N(1/3,1.94)²` pairs in `lemma_4_4_1`.) -/
+As in the paper: the moment is proved under `P₀` and carried to `P_Lap` by one additive
+application of Lemma 4.2(3)(c) at the end of the proof (PDF p. 38, "preserving every stated
+inequality"; the transfer error there is additive). A purely multiplicative form would be a
+strengthening beyond the paper, not a return to it. (Here the additive term comes from the box
+shift on `P₀` (`15ε`) and from the transfer `P₀ → P_Lap` (`(1 + 6ε)/(1 − 6ε)` and `15ε`,
+`close_lap_alg`); it is summed over the `≤ |A_clean|² ≤ μ²L_N(1/3,1.94)²` pairs in
+`lemma_4_4_1`.) -/
 theorem lemma_4_4_1_step_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ lap, ∀ w₂ ∈ A, ∀ w₁ ∈ P.classB D.anc A w₂,
       C.E2 (C.US D lap) (C.UO D lap) (fun cS cO => C.Xa D w₁ cS cO * C.Xa D w₂ cS cO) ≤
@@ -9259,12 +9286,12 @@ open Classical in
 `Y_forb(a₁)Y_cross ≤ N^{J²+2J}`, and Lemma 3.6(3) along the shift of an AP-admissible partner
 bound `E[X_{a₁} 1_{E_sk(a₁)}] ≤ L_N(1/3,−0.80) ν₁(a₁)ν₂(a₁) + 30 L_N(1/3,−5)`.
 
-Departs from the paper's proof (owner decision, option B): additive error absorbed in the pair
-sum. The paper's route (option A: split the probability space by the value of f(a₂), shift and
-transfer per part, keeping the error multiplicative) is preferred and should replace this if at
-all possible. (The additive term is the `P₀` box-shift error `3ε` plus the transfer
-`P₀ → P_Lap` loss, `esk_lap_alg_add`; it is summed over `≤ |A_clean| ≤ μ L_N(1/3,1.94)` points in
-`lemma_4_4_1`.) -/
+As in the paper: the moment is proved under `P₀` and carried to `P_Lap` by one additive
+application of Lemma 4.2(3)(c) at the end of the proof (PDF p. 38, "preserving every stated
+inequality"; the transfer error there is additive). A purely multiplicative form would be a
+strengthening beyond the paper, not a return to it. (The additive term is the transfer
+`P₀ → P_Lap` loss, `esk_lap_alg_add`; the `P₀` bound `lemma_4_4_1_P0_esk` has no additive term.
+It is summed over `≤ |A_clean| ≤ μ L_N(1/3,1.94)` points in `lemma_4_4_1`.) -/
 theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ lap, ∀ w ∈ A,
       C.E2 (C.US D lap) (C.UO D lap)
@@ -9300,7 +9327,8 @@ theorem lemma_4_4_1_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
         split_ifs
         · exact Icc01_mul (hgU _) (hgV _)
         · exact ⟨le_rfl, zero_le_one⟩)
-    exact esk_lap_alg_add (mul_nonneg (exp_pos _).le (C.νν_nonneg D w)) hε0 hε hmem.2 b1 h
+    exact esk_lap_alg_add (mul_nonneg (exp_pos _).le (C.νν_nonneg D w)) hε0 hε hmem.2 b1
+      (by linarith only [h, hε0])
 
 /-- **L4.4(1) step (numerics)** (PDF p. 37): the constants of the variance bound
 `Var(Z̃_clean) ≤ 30e^{−27(ln ln N)²}μ_node²` and of Chebyshev's inequality close. In the assembly:

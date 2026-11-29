@@ -5,10 +5,10 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.Binomial
 
 /-!
-# §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3, skeleton)
+# §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3)
 
-`factorProgram` is not written yet, so T6.3 is first proved for an **abstract outer phase**
-an ordinary Lean model of Definition 6.1 Steps 1–5 in which
+T6.3 is first proved for an **abstract outer phase**, an ordinary Lean model of Definition 6.1
+Steps 1–5 in which
 
 * Steps 1–2 (setup: base pair, `h₀`, `c̃⁽¹⁾, c̃⁽²⁾`, factor bases, characters) are a law `setup` on
   `early d | restart | ok σ`;

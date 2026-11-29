@@ -13,7 +13,7 @@ helpers
 * `acc_le_inv`: on a locally good node, `Pr[accept a] ≤ 1/Z̃_clean ≤ 2/μ_node` for every `a`;
 * `nodeBad_pt` (pointwise bound), `E2_orient` (the history slices in the order `(S, O)`);
 * `node_bad_numeric`;
-and one sorried step `node_bad_timeout` (`Pr[timeout] ≤ e^{−4(ln N)²}`; needs Lemma 3.6(2)).
+and the step `node_bad_timeout` (`Pr[timeout] ≤ e^{−4(ln N)²}`, from Lemma 3.6(2)).
 -/
 
 namespace IntegerFactorization

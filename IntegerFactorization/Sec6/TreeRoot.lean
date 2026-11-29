@@ -22,7 +22,7 @@ proved steps:
 from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments), `root_cancel_acc`, the proved
 helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
 cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
-`root_bad_numeric`, and two sorried steps `root_bad_timeout` (`≤ e^{−4(ln N)²}`) and
+`root_bad_numeric`, and the two steps `root_bad_timeout` (`≤ e^{−4(ln N)²}`) and
 `root_bad_cross` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
 
 The assembly `lemma_4_6_2_step_tree` moved here from `Sec6/TreeCancel.lean` (statement unchanged).

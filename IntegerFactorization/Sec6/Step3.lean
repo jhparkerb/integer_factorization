@@ -7,7 +7,7 @@ import IntegerFactorization.Sec6.TreeBal
 import IntegerFactorization.Sec6.IdealPar
 
 /-!
-# §6 Step 3, concrete steps (item T6.3, skeleton)
+# §6 Step 3, concrete steps (item T6.3)
 
 Steps of the paper's Step 3 that are stated directly in terms of the paper's objects, in the
 form consumed by the abstract core `Phase.OuterPhase.phase_success` (`Sec6/PhaseCore.lean`).
@@ -2656,8 +2656,8 @@ theorem sqrtPoly_spec {σ : Setup P} {ι : Side} {Γ β : ℤ[X]} (h : sqrtPoly 
   · obtain rfl := Option.some.inj h
     exact hex.choose_spec.2
 
-/-- The fixed-choice `canonicalFinisher` (`kernel3`, `sqrtPoly`) is admissible: the canonical
-witness for the `∃ fin` of `phaseP_lawSpec`. -/
+/-- The fixed-choice `canonicalFinisher` (`kernel3`, `sqrtPoly`) is admissible: a canonical
+admissible finisher (the paper's own is `paperFinisher`, Sec6/Finisher.lean). -/
 theorem canonicalFinisher_admissible (P : Params) : Admissible (canonicalFinisher P) where
   kernel_sound := by intro σ R V xs hxs; exact Phase.kernel3_spec hxs
   kernel_complete := by
@@ -3863,7 +3863,7 @@ theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ
 
 /-- **Parameters** (`x_ch` is large): `Q₀ < x_ch/2` and `2M < x_ch/2`, so that every `ℓ ∈ I_ch`
 exceeds `Q₀` and `c_d ≤ 2M` (`x_ch = 2^{K_ch}`, `K_ch ≈ L_N(1/3, 8/15)`). Asymptotic arithmetic
-on the parameter windows, not yet proved. -/
+on the parameter windows. -/
 theorem step_6_3_xch_bounds : EvParams fun P =>
     P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ) := by
   refine EvParams.of_eventually ?_

@@ -6,8 +6,9 @@ import IntegerFactorization.Sec4.Concentration
 
 The bounded-budget randomized descent tree, written as a probabilistic program in the monad
 `Dist` (`Sec6/Dist.lean`), step by step as in Definition 4.5. It is the object of Lemma 4.6(2)
-and of the abstract outer phase (`Sec6/Phase.lean`); the `Prog` implementation in
-`factorProgram` is to be proved a refinement of it.
+and of the abstract outer phase (`Sec6/Phase.lean`); the capped algorithm over `Comp`
+(`DescCtx.descentTreeC`, Sec6/DescentTreeComp.lean) is compared with it trial by trial
+(`nodeTrialC_trialLE`, Sec6/NodeTrialC.lean).
 
 Modelling choices (deviations from the paper's text):
 * **Exact draws.** `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` is an exact uniform draw (`FAIL` if the set is
