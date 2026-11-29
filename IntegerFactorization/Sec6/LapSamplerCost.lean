@@ -735,6 +735,7 @@ theorem detB_rNC {E L : ℕ} (hN1 : 1 ≤ C.N) (hNL : C.N < 2 ^ L) (hg0 : C.g₀
   exact DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.detB_modC _ hN1 hE1 hp hNE) (detB_pure _)
     (by omega) (by omega)
 
+
 end PolyCtx
 
 /-! ### Expected time across a bind -/
@@ -2140,13 +2141,15 @@ structure LapFacts : Prop where
 theorem lg_le_self {N : ℕ} (hN : 1 ≤ N) : lg N ≤ N :=
   max_le hN (Nat.size_le.2 Nat.lt_two_pow_self)
 
-theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
-    (hR : Params.RadiusParams C.P) : C.LapFacts := by
+/-- The facts the cost proofs of Lemma 4.2(2) use, from the parameters and the context's sizes
+only: `g₀, g₁ ≤ N` and `h̄ᵢ < 3` (no other part of Definition 4.1's hypotheses). -/
+theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g₀ ≤ C.N)
+    (hg1 : C.g₁ ≤ C.N) (hhb : ∀ i, C.hbar i < 3) (hR : Params.RadiusParams C.P) :
+    C.LapFacts := by
   have hCN : C.N = C.P.N := rfl
   have hCd : C.d = C.P.d := rfl
   have hl := Params.latLarge hP hL
   have hN4 := hP.four_le_N
-  obtain ⟨⟨-, -, hG0', -, hG1', -, -⟩, -, hhb, -⟩ := hH
   have hlg := log_le_lg C.P.N
   have hlogN := hL.logN
   have hNpos : (0 : ℝ) < C.P.N := by exact_mod_cast (show 0 < C.P.N by omega)
@@ -2240,11 +2243,29 @@ theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
     omega
   · exact_mod_cast hlgN1
 
+/-- `LapFacts` for a context satisfying Definition 4.1's hypotheses (`G ≤ g₀, g₁ ≤ 2G ≤ N`). -/
+theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
+    (hR : Params.RadiusParams C.P) : C.LapFacts := by
+  obtain ⟨⟨-, -, hG0', -, hG1', -, -⟩, -, hhb, -⟩ := hH
+  have hN4 := hP.four_le_N
+  have hG : 2 * C.P.G ≤ C.P.N := by
+    have h := Params.two_G_le hP hL
+    have hpos : (0 : ℝ) < 2 * C.P.G + 1 := by positivity
+    have hNpos : (0 : ℝ) < C.P.N := by exact_mod_cast (show 0 < C.P.N by omega)
+    have h1 : log (2 * C.P.G + 1) ≤ log C.P.N := by
+      linarith [log_nonneg (show (1 : ℝ) ≤ C.P.N by exact_mod_cast (show 1 ≤ C.P.N by omega))]
+    have h2 : (2 * (C.P.G : ℝ) + 1) ≤ C.P.N := (log_le_log_iff hpos hNpos).1 h1
+    have : 2 * (C.P.G : ℝ) ≤ C.P.N := by linarith
+    exact_mod_cast this
+  exact lapFacts_of hP hL (by show C.g₀ ≤ C.P.N; omega) (by show C.g₁ ≤ C.P.N; omega) hhb hR
+
 end PolyCtx
 
 /-! ### The arithmetic of the totals -/
 
 namespace LapCost
+
+
 
 /-- The bit bound `E = 16 (C + 1) L⁵` on every integer of the sampler. -/
 abbrev Ebig (C L : ℕ) : ℕ := 16 * (C + 1) * L ^ 5
@@ -2419,11 +2440,9 @@ theorem expTime_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
 `(ln N)^{O(1)}`"), by the composition of PDF p. 30 (the binary search "space `O(P)`", `A_adj`
 "`O(d³ ln N)` space", the loops overwriting their state): on every coin sequence, space
 `≤ 2^20 (C+1)² (lg N)^(C+8)`, for every context of the law theorems. -/
-theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
-    (hR : Params.RadiusParams C.P) (ω : ℕ → Bool) :
+theorem space_lapSampler_le_of (hf : C.LapFacts) (ω : ℕ → Bool) :
     (C.lapSampler prim).space ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
-  have hf := lapFacts hP hL hH hR
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
   obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
@@ -2489,17 +2508,13 @@ theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
       ≤ (((C.P.d + 1) * (L + 2) : ℕ) : ℕ∞) + _ := add_le_add (by exact_mod_cast hbR) (hrest ω')
     _ ≤ _ := by rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
+/-- `space_lapSampler_le_of` for a context satisfying Definition 4.1's hypotheses. -/
+theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
+    (hR : Params.RadiusParams C.P) (ω : ℕ → Bool) :
+    (C.lapSampler prim).space ω ≤
+      ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) :=
+  space_lapSampler_le_of C prim (lapFacts hP hL hH hR) ω
+
 end PolyCtx
 
 end IntegerFactorization
-
-
-
-
-
-
-
-
-
-
-

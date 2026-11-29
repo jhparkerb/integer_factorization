@@ -286,23 +286,27 @@ space `≤ L_N(1/3, 4)`"), by the count of PDF p. 42, for every sufficiently lar
    Definition 6.1 Step 2, PDF p. 45) for one `ι` take expected time `≤ L_N(1/3, 7)/2` (so the
    draws for `ι ∈ {1, 2}` together `≤ L_N(1/3, 7)`) and space `≤ L_N(1/3, 4)` on every coin
    sequence. -/
-theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
-    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
-      ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
+theorem lemma_5_1_3_cost_poly (prim : Primitives) : EvParams fun P =>
+    ∀ f : ℤ[X], f.Monic → f.natDegree = P.d →
+      (∀ a ∈ FlPoly.repZ f, ilg a ≤ P.d * lg (2 * P.M)) →
+      ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).expTime ≤
           ENNReal.ofReal (L13 P.N 6) ∧
-        ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
+        ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
-      ∑ k ∈ Finset.range (Primitives.Tout P),
-          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
-        ENNReal.ofReal (L13 P.N 0.6) ∧
-      2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
-      ∀ ω, (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
+      (∑ k ∈ Finset.range (Primitives.Tout P),
+          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+        ENNReal.ofReal (16 * P.d * Real.log P.xch) →
+        ∑ k ∈ Finset.range (Primitives.Tout P),
+          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+          ENNReal.ofReal (L13 P.N 0.6) ∧
+        2 * (Comp.iidDraw (prim.chDraw P f) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7)) ∧
+      ∀ ω, (Comp.iidDraw (prim.chDraw P f) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
   refine (((charCost_polylog ((prim.C : ℝ) ^ 3)).and Params.evLargeN).and
-    ((Primitives.chDraw_props_le hC).and char_field_facts)).mono
-    fun P hP hall F hF hH => ?_
-  obtain ⟨⟨⟨p1, p2, p3, p4, p5, p6⟩, hL⟩, hprops, hfacts⟩ := hall
-  obtain ⟨hf, hdeg, hdd, hK, hd, h1, hx20⟩ := hfacts F hF hH
-  have hnum := hprops F hF hH prim
+    (xch_large 20)).mono fun P hP hall f hf hdegd hcoef => ?_
+  obtain ⟨⟨⟨p1, p2, p3, p4, p5, p6⟩, hL⟩, hx20⟩ := hall
+  have hx20' : 20 ≤ P.xch := by exact_mod_cast hx20
+  have hd : 1 ≤ P.d := by unfold Params.d; omega
+  have hdeg : 0 < f.natDegree := by omega
   simp only [pow_one, one_mul] at p2 p4 p5
   set L := log (P.N : ℝ) with hLdef
   set Λ := Lambda13 (P.N : ℝ) with hΛdef
@@ -360,10 +364,8 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
       rw [div_eq_mul_one_div, mul_comm]; exact mul_le_mul_of_nonneg_right hlg2 (by linarith)
     linarith
   have hcd : 1 ≤ 2 * P.M := by
-    have h1 := hF.2.2.2.2.1
-    have h2 := hH.2.1 F.d (by rw [hH.1])
-    rw [Int.abs_eq_natAbs] at h2
-    unfold FormField.cd at h1
+    have h := (Params.M_log hP hL).2.2
+    have : 1 ≤ P.M := by exact_mod_cast h
     omega
   have hlgM : (lg (2 * P.M) : ℝ) ≤ 18 * (L + 1) := by
     have h := lg_le_log (2 * P.M) hcd
@@ -416,12 +418,11 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
   have hΛn1 : 1 ≤ Λn := by rw [hΛn]; omega
   have hn1 : 1 ≤ n := by omega
   -- one proposal
-  have hdeg' : F.ftil.natDegree = P.d := by
-    rw [natDegree_eq_of_degree_eq_some F.ftil_degree, hH.1]
-  have hprop := prim.ebnd_chProp P (Primitives.Tcz P) F.ftil hf (n := n) (Λ := Λn) (by omega)
+  have hdeg' : f.natDegree = P.d := hdegd
+  have hprop := prim.ebnd_chProp P (Primitives.Tcz P) f hf (n := n) (Λ := Λn) (by omega)
     (by omega) (by omega) (by omega)
     ((lg_mono (show P.d ≤ P.xch by omega)).trans (by omega))
-    (fun a ha => (ilg_ftil_le P F hF hH a ha).trans (by omega))
+    (fun a ha => (hcoef a ha).trans (by omega))
   -- its expected time: `≤ L_N(1/3, 6)`
   have hEp := prop_time_simp prim.C Λn n (Primitives.Tcz P) hΛn1 hn1
   have hΛnr' : (Λn : ℝ) ≤ 8 * exp (8 / 15 * Λ + 1) := hΛnr
@@ -448,8 +449,10 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
       (Real.log_two_lt_d9.le.trans (by norm_num))
   have hlx0 : 0 ≤ log (P.xch : ℝ) := Real.log_natCast_nonneg _
   have hpr : ∑ k ∈ Finset.range (Primitives.Tout P),
-      (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
-      ENNReal.ofReal (L13 P.N 0.6) := by
+      (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+      ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (Primitives.Tout P),
+      (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+      ENNReal.ofReal (L13 P.N 0.6) := fun hnum => by
     refine hnum.trans (ENNReal.ofReal_le_ofReal ?_)
     have h := props_real (Nat.cast_nonneg _) hdL hlx0 hlx hKup p2
     unfold L13; rw [← hΛdef]; norm_num; exact h
@@ -461,17 +464,17 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
         _ = ENNReal.ofReal (((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 *
               Λn ^ 11) : ℕ) : ℝ)) := (ENNReal.ofReal_natCast _).symm
         _ ≤ _ := ENNReal.ofReal_le_ofReal hEpr) hSp fun _ h => h)
-  have hdraw := prim.ebnd_chDraw P F.ftil hf hdeg hpropE
+  have hdraw := prim.ebnd_chDraw P f hf hdeg hpropE
   have hiid := Comp.ebnd_iidDraw hdraw (Lch P)
-  refine ⟨⟨hpropE.2.1, fun ω => (hpropE.space_le ω).trans ?_⟩, hpr, ?_, fun ω =>
-    (hiid.space_le ω).trans ?_⟩
+  refine ⟨⟨hpropE.2.1, fun ω => (hpropE.space_le ω).trans ?_⟩, fun hnum => ⟨hpr hnum, ?_⟩,
+    fun ω => (hiid.space_le ω).trans ?_⟩
   · exact_mod_cast Nat.le_floor (by rw [← h38]; exact hSpr)
   · -- expected time `≤ L_ch · L_N(1/3, 6) · L_N(1/3, 0.6)`, twice that `≤ L_N(1/3, 7)`
     have h6 : L13 P.N 6 = exp (6 * Λ) := by unfold L13; rw [← hΛdef]
     have h06 : L13 P.N 0.6 = exp (3 / 5 * Λ) := by unfold L13; rw [← hΛdef]; norm_num
     have h7 : L13 P.N 7 = exp (7 * Λ) := by unfold L13; rw [← hΛdef]
     rw [h7]
-    exact time_final (by rw [← h6]; exact hiid.2.1) (by rw [← h06]; exact hpr) hLch p3
+    exact time_final (by rw [← h6]; exact hiid.2.1) (by rw [← h06]; exact hpr hnum) hLch p3
   · -- space `≤ L_N(1/3, 4)`
     have hB : ((2 * lg P.xch + 2 : ℕ) : ℝ) ≤ 10 * E := by
       rw [hlgx]; push_cast
@@ -499,5 +502,28 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
       refine le_trans (le_of_eq ?_) hS
       push_cast; ring
     exact_mod_cast Nat.le_floor hfin
+
+
+/-- `lemma_5_1_3_cost_poly` on a form field (`F.Hyp`, `CertHyp`): the expected number of
+proposals `≤ 16 d ln x_ch` (`chDraw_props_le`). -/
+theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
+    ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
+      ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
+          ENNReal.ofReal (L13 P.N 6) ∧
+        ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
+          (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
+      ∑ k ∈ Finset.range (Primitives.Tout P),
+          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
+        ENNReal.ofReal (L13 P.N 0.6) ∧
+      2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
+      ∀ ω, (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
+  refine ((lemma_5_1_3_cost_poly prim).and (Primitives.chDraw_props_le hC)).mono
+    fun P hP hall F hF hH => ?_
+  obtain ⟨hpoly, hprops⟩ := hall
+  have hdeg' : F.ftil.natDegree = P.d := by
+    rw [natDegree_eq_of_degree_eq_some F.ftil_degree, hH.1]
+  obtain ⟨h1, h2, h3⟩ := hpoly F.ftil F.ftil_monic hdeg' (ilg_ftil_le P F hF hH)
+  obtain ⟨h21, h22⟩ := h2 (hprops F hF hH prim)
+  exact ⟨h1, h21, h22, h3⟩
 
 end IntegerFactorization
