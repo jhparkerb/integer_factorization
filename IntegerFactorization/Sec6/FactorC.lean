@@ -1220,3 +1220,11 @@ theorem step_6_3 (hC : ClassicalInputs) (prim : Primitives) :
     · exact Comp.ok_pure _)
 
 end IntegerFactorization
+
+namespace IntegerFactorization
+
+/-- **`Factor`** (Definition 6.1, PDF p. 44): the paper's name for `Primitives.factorC`, the
+algorithm Theorem 1.1 is about (`Statement.lean`). -/
+noncomputable abbrev Factor (prim : Primitives) : ℕ → Comp (List (ℕ × ℕ)) := prim.factorC
+
+end IntegerFactorization

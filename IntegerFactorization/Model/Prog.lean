@@ -1,4 +1,4 @@
-import IntegerFactorization.Statement
+import IntegerFactorization.Model.KTM
 
 /-!
 # The frame-local RAM cost model (cost model for §2.1 and Definition 2.1)
