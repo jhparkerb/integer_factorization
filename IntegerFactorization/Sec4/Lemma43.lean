@@ -3,7 +3,7 @@ import IntegerFactorization.Sec4.Lemma43.Final
 /-!
 # Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (PDF pp. 32–35), item L4.3
 
-Depth 1: `lemma_4_3` is proved from sorried skeleton steps `lemma_4_3_step_*`.
+Depth 1: `lemma_4_3` is proved from the skeleton steps `lemma_4_3_step_*`.
 
 * `lemma_4_3_local` (proved from the steps): for a fixed admissible root prime `q₀` and a fixed
   sub-block `I = I^{(s₀)} × I^{(s₁)}` of `[G, 2G]²`, at most `|I|/300` pairs of `I` lie in `G_box`

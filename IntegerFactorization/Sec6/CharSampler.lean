@@ -1038,21 +1038,28 @@ noncomputable def chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [
     | none => none
     | some srt => some (if h : k < srt.length then some (ℓ, srt[k]) else none))
 
-/-- **One proposal of the `I_ch(ι)` sampler** (PDF p. 42) for `f̃` stored as `ft` (`repZ f̃`). -/
+/-- The proposal after the draws `v`, `k` (PDF p. 42): `ℓ = ⌊x_ch/2⌋ + 1 + v` (`add`), AKS, and
+`chPrime`; a draw outside its range (probability `0`) gives `none`. -/
+noncomputable def chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
+    Comp (Option (Option (ℕ × ℕ))) :=
+  if v < P.xch - P.xch / 2 ∧ k < P.d then
+    (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v).run >>=ᶜ fun lz =>
+      if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).run >>=ᶜ fun b =>
+        if b then (if hpr : lz.toNat.Prime then
+            haveI := Fact.mk hpr; prim.chPrime P Tcz ft lz.toNat k
+          else Comp.pure (some none))
+        else Comp.pure (some none)
+      else Comp.pure (some none)
+  else Comp.pure none
+
+/-- **One proposal of the `I_ch(ι)` sampler** (PDF p. 42) for `f̃` stored as `ft` (`repZ f̃`):
+draw `v ∼ Unif{0, …, x_ch − ⌊x_ch/2⌋ − 1}` and `k ∼ Unif{0, …, d − 1}` (each capped at `T_el`
+attempts, PDF p. 45), then `chBody`. -/
 noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : Comp (Option (Option (ℕ × ℕ))) :=
   prim.drawU (P.xch - P.xch / 2) P.Tel >>=ᶜ fun ov =>
   prim.drawU P.d P.Tel >>=ᶜ fun ok =>
   match ov, ok with
-  | some v, some k =>
-    if v < P.xch - P.xch / 2 ∧ k < P.d then
-      (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v).run >>=ᶜ fun lz =>
-        if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).run >>=ᶜ fun b =>
-          if b then (if hpr : lz.toNat.Prime then
-              haveI := Fact.mk hpr; prim.chPrime P Tcz ft lz.toNat k
-            else Comp.pure (some none))
-          else Comp.pure (some none)
-        else Comp.pure (some none)
-    else Comp.pure none
+  | some v, some k => prim.chBody P Tcz ft v k
   | _, _ => Comp.pure none
 
 /-- The Cantor–Zassenhaus cap `⌈20d(L̂₁+1)²⌉` (PDF pp. 41, 45). -/
@@ -1093,6 +1100,24 @@ theorem mh_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact �
   refine mh_bind (mh_det (Comp.det_run _)) fun mq => ?_
   exact mh_bind ⟨prim.meas_czRootsC _ _ _ _, prim.halts_czRootsC _ _ _ _⟩ fun _ => mh_pure _
 
+theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
+    (prim.chBody P Tcz ft v k).Meas ∧ (prim.chBody P Tcz ft v k).Halts := by
+  unfold chBody
+  split_ifs
+  · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
+    by_cases h2 : 2 ≤ lz.toNat
+    · rw [dif_pos h2]
+      refine mh_bind (mh_det (Comp.det_run _)) fun b => ?_
+      by_cases hb : b = true
+      · rw [if_pos hb]
+        by_cases hpr : lz.toNat.Prime
+        · rw [dif_pos hpr]
+          exact @Primitives.mh_chPrime prim P Tcz ft _ ⟨hpr⟩ k
+        · rw [dif_neg hpr]; exact mh_pure _
+      · rw [if_neg hb]; exact mh_pure _
+    · rw [dif_neg h2]; exact mh_pure _
+  · exact mh_pure _
+
 theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
     (prim.chProp P Tcz ft).Meas ∧ (prim.chProp P Tcz ft).Halts := by
   unfold chProp
@@ -1102,21 +1127,7 @@ theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
   · exact mh_pure _
   · exact mh_pure _
   · exact mh_pure _
-  · dsimp only
-    split_ifs
-    · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
-      by_cases h2 : 2 ≤ lz.toNat
-      · rw [dif_pos h2]
-        refine mh_bind (mh_det (Comp.det_run _)) fun b => ?_
-        by_cases hb : b = true
-        · rw [if_pos hb]
-          by_cases hpr : lz.toNat.Prime
-          · rw [dif_pos hpr]
-            exact @Primitives.mh_chPrime prim P Tcz ft _ ⟨hpr⟩ k
-          · rw [dif_neg hpr]; exact mh_pure _
-        · rw [if_neg hb]; exact mh_pure _
-      · rw [dif_neg h2]; exact mh_pure _
-    · exact mh_pure _
+  · exact prim.mh_chBody P Tcz ft v k
 
 theorem meas_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Meas :=
   (prim.mh_chProp P Tcz ft).1

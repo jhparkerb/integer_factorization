@@ -1174,7 +1174,7 @@ theorem LN_tail_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       2 * C.Z0 (C.Bt.filter fun c => P.W < 2 * C.linf c) + L13 P.N (-30) * C.Z0 C.Bt :=
   LN_tails_all.mono fun _ _ h C hCP hH => (h C hCP hH).2
 
-/-! #### L4.2(2): analytic steps (sorried) -/
+/-! #### L4.2(2): analytic steps -/
 
 /-- **L4.2(2)**, global tails of `P₀` and `P_Lap`. -/
 theorem lemma_4_2_2_tails : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →

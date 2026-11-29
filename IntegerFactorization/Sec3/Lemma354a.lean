@@ -5,7 +5,7 @@ import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 /-!
 # Lemma 3.5(4)(a) — Siegel-free short-interval AP asymptotic (PDF pp. 21–23), item L3.5(4a)
 
-Depth 1: `lemma_3_5_4a` is proved from sorried skeleton steps `lemma_3_5_4a_step_*`.
+Depth 1: `lemma_3_5_4a` is proved from the skeleton steps `lemma_3_5_4a_step_*`.
 
 Notation (PDF p. 21): `g = g_AP = gcd(z₀, m_AP)`, `m′ = m_AP/g`, `z₀′ = z₀/g`,
 `H = 2m_AP R`, `X₀ = z₀ − m_AP R`, `δ₁ = H/X₀`, `η₁ = e^{−30(ln ln N)²}`; `w′ = c′₀,m′ ∗ c₁,m′^{∗3}`
@@ -20,7 +20,7 @@ counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁
   pieces, each `≤ ¼e^{−27(ln ln N)²} ν(z₀)` after division by `D = (2R+1)(4u₀)! φ(m′)`.
 * `step_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
 
-Depth 2 (`step_prin`, `step_heavy_each`, `step_rest` are proved from sorried sub-steps):
+Depth 2 (`step_prin`, `step_heavy_each`, `step_rest` are proved from sub-steps):
 * `step_prin` from `prin_brun` (Lemma 3.3(1) on `J_P`), `prin_restore`, `prin_edge`
   (Lemma 3.1(1)), `lemma_3_5_3_continuity` and `prin_numeric` (proved).
 * `step_heavy_each` from `Sχ_eq_tuples` (proved), `heavy_inner` (partial summation + Lemma 3.3(2))
