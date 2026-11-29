@@ -38,20 +38,30 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- `aᵏ` by `k` multiplications (§2.1); the loop counter is not charged. -/
-noncomputable def powC (a : ℤ) : ℕ → Comp ℤ
-  | 0 => Comp.pure 1
-  | k + 1 => powC a k >>=ᶜ fun p => (prim.mul p a).run
+/-- One pass of `powC`: `p ↦ p a` by `mul` (§2.1). -/
+noncomputable def powPass (a : ℤ) (_ : Unit) (p : ℤ) : Comp ℤ := (prim.mul p a).run
 
-theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k)
-  | 0, _ => by rw [powC]; simp [Comp.out, Comp.pure]
-  | k + 1, ω => by
-    rw [powC]
-    simp only [Comp.out_bind, out_powC a k, Option.bind_some, DetCost.out_run, pow_succ]
+/-- `aᵏ` by `k` multiplications (§2.1), as an overwrite loop (`Comp.iterate`) whose state, the
+power so far, is overwritten at each pass; the loop counter is not charged. -/
+noncomputable def powC (a : ℤ) (k : ℕ) : Comp ℤ :=
+  Comp.iterate (prim.powPass a) (List.replicate k ()) 1
 
-theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas
-  | 0 => Comp.meas_pure _
-  | k + 1 => Comp.meas_bind (meas_powC a k) fun _ => DetCost.meas_run _
+theorem out_powPass (a : ℤ) (u : Unit) (p : ℤ) (ω : ℕ → Bool) :
+    (prim.powPass a u p).out ω = some (p * a) := rfl
+
+theorem foldl_mul_pow (a : ℤ) : ∀ (k : ℕ) (s : ℤ),
+    (List.replicate k ()).foldl (fun s _ => s * a) s = s * a ^ k
+  | 0, s => by simp
+  | k + 1, s => by
+    rw [List.replicate_succ, List.foldl_cons, foldl_mul_pow a k]; ring
+
+theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k) := by
+  intro k ω
+  rw [powC, Comp.out_iterate_foldl _ (fun _ p => p * a) (prim.out_powPass a), foldl_mul_pow,
+    one_mul]
+
+theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
+  fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
 
 theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
   Comp.halts_of_out (prim.out_powC a k)
@@ -92,23 +102,40 @@ noncomputable def mNC : Comp ℕ :=
   (prim.xgcd C.g₁ C.N).run >>=ᶜ fun v => (prim.mul v.2.1 C.g₀).run >>=ᶜ fun p =>
     prim.modC p C.N >>=ᶜ fun r => Comp.pure r.toNat
 
-/-- Homogeneous Horner for `f₀(g₀, g₁)`, from the top coefficient down: with `k + 1` passes left
-(the coefficient `h̄_k`), `gp ← gp · g₁` and `acc ← acc · g₀ + h̄_k · gp` (three `mul`, one
-`add`, §2.1); the loop counter is not charged. -/
-noncomputable def hornC : ℕ → ℤ → ℤ → Comp ℤ
-  | 0, acc, _ => Comp.pure acc
-  | k + 1, acc, gp => (prim.mul gp C.g₁).run >>=ᶜ fun gp' =>
-      (prim.mul acc C.g₀).run >>=ᶜ fun x => (prim.mul (C.hbar k) gp').run >>=ᶜ fun y =>
-      (prim.add x y).run >>=ᶜ fun acc' => hornC k acc' gp'
+/-- One pass of homogeneous Horner for `f₀(g₀, g₁)`, coefficient `h̄_j`, on the state
+`(acc, gp)`: `gp ← gp · g₁` and `acc ← acc · g₀ + h̄_j · gp` (three `mul`, one `add`, §2.1). -/
+noncomputable def hornPass (j : ℕ) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
+  (prim.mul s.2 C.g₁).run >>=ᶜ fun gp' =>
+    (prim.mul s.1 C.g₀).run >>=ᶜ fun x => (prim.mul (C.hbar j) gp').run >>=ᶜ fun y =>
+    (prim.add x y).run >>=ᶜ fun acc' => Comp.pure (acc', gp')
 
-theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC prim k acc gp).out ω =
-    some (acc * (C.g₀ : ℤ) ^ k +
-      ∑ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k - i)))
-  | 0, acc, gp, ω => by rw [hornC]; simp [Comp.out, Comp.pure]
-  | k + 1, acc, gp, ω => by
-    rw [hornC]
-    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_hornC k]
-    congr 1
+/-- Homogeneous Horner for `f₀(g₀, g₁)`, from the top coefficient down: `k` passes
+(`hornPass`) over the coefficients `h̄_{k−1}, …, h̄_0`, as an overwrite loop (`Comp.iterate`)
+whose state `(acc, gp)` is overwritten at each pass; the result is the final `acc`. The loop
+counter is not charged. -/
+noncomputable def hornC (k : ℕ) (acc gp : ℤ) : Comp ℤ :=
+  Comp.iterate (C.hornPass prim) (List.range k).reverse (acc, gp) >>=ᶜ fun s => Comp.pure s.1
+
+theorem out_hornPass (j : ℕ) (s : ℤ × ℤ) (ω : ℕ → Bool) :
+    (C.hornPass prim j s).out ω = some (s.1 * (C.g₀ : ℤ) + (C.hbar j : ℤ) * (s.2 * (C.g₁ : ℤ)),
+      s.2 * (C.g₁ : ℤ)) := by
+  simp only [hornPass, Comp.out_bind, DetCost.out_run, Option.bind_some]; rfl
+
+theorem meas_hornPass (j : ℕ) (s : ℤ × ℤ) : (C.hornPass prim j s).Meas :=
+  Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+
+/-- `k` Horner passes from `(acc, gp)`. -/
+theorem hornFold : ∀ (k : ℕ) (acc gp : ℤ),
+    ((List.range k).reverse.foldl (fun s j => (s.1 * (C.g₀ : ℤ) + (C.hbar j : ℤ) *
+      (s.2 * (C.g₁ : ℤ)), s.2 * (C.g₁ : ℤ))) (acc, gp)).1 =
+    acc * (C.g₀ : ℤ) ^ k +
+      ∑ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k - i))
+  | 0, acc, gp => by simp
+  | k + 1, acc, gp => by
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.foldl_cons, hornFold k]
     rw [Finset.sum_range_succ, show k + 1 - k = 1 by omega]
     have h : ∀ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k + 1 - i))
         = (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * C.g₁ * (C.g₁ : ℤ) ^ (k - i)) := fun i hi => by
@@ -116,11 +143,17 @@ theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC p
     rw [Finset.sum_congr rfl h]
     ring
 
-theorem meas_hornC : ∀ (k : ℕ) (acc gp : ℤ), (C.hornC prim k acc gp).Meas
-  | 0, _, _ => Comp.meas_pure _
-  | k + 1, _, _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (DetCost.meas_run _) fun _ => meas_hornC k _ _
+theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC prim k acc gp).out ω =
+    some (acc * (C.g₀ : ℤ) ^ k +
+      ∑ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k - i))) := by
+  intro k acc gp ω
+  rw [hornC, Comp.out_bind, Comp.out_iterate_foldl _ _ (C.out_hornPass prim), Option.bind_some,
+    ← C.hornFold k acc gp]
+  rfl
+
+theorem meas_hornC : ∀ (k : ℕ) (acc gp : ℤ), (C.hornC prim k acc gp).Meas :=
+  fun _ _ _ => Comp.meas_bind (Comp.meas_iterate _ (C.meas_hornPass prim) _ _) fun _ =>
+    Comp.meas_pure _
 
 /-- `f₀(g₀, g₁) = ∑ᵢ c̄ᵢ g₀ⁱ g₁^{d−i}`, `c̄ = (h̄₀, …, h̄_{d−1}, M + 3W + 1)` (Definition 4.1(1),
 PDF p. 28): `M + 3W + 1` by `mul` and `add`, then Horner (`hornC`) from it. -/

@@ -66,31 +66,84 @@ namespace Comp
 
 variable {α β : Type}
 
-/-- Run `f 0, …, f (n−1)` in order and collect the results (data movement and the loop counter
-are not charged: the paper charges neither). -/
-noncomputable def mapC [Sized α] : (n : ℕ) → (Fin n → Comp α) → Comp (Fin n → α)
-  | 0, _ => pure Fin.elim0
-  | n + 1, f => f 0 >>=ᶜ fun a => mapC n (fun i => f i.succ) >>=ᶜ fun v => pure (Fin.cons a v)
+/-- One pass of `mapC`: run `f i` and append its value to the results so far (the append is data
+movement, not charged: the paper charges none). -/
+noncomputable def mapPass [Sized α] {n : ℕ} (f : Fin n → Comp α) (i : Fin n) (l : List α) :
+    Comp (List α) :=
+  f i >>=ᶜ fun a => pure (l ++ [a])
+
+/-- The computation that halts on no coin sequence (used only on an unreachable branch). -/
+def diverge : Comp α := fun _ => none
+
+theorem meas_diverge : (diverge : Comp α).Meas := by
+  refine ⟨(Set.countable_singleton none).mono ?_, fun s => ?_⟩
+  · rintro _ ⟨ω, rfl⟩; rfl
+  · exact MeasurableSet.const (none ∈ s)
+
+/-- Run `f 0, …, f (n−1)` in order and collect the results, as an overwrite loop
+(`Comp.iterate`): the state is the list of the results so far, each pass's list overwriting the
+last. The vector is read off the final list, which has length `n` on every run (`out_mapC`), so
+the other branch is never reached. Data movement and the loop counter are not charged (the paper
+charges neither). -/
+noncomputable def mapC [Sized α] (n : ℕ) (f : Fin n → Comp α) : Comp (Fin n → α) :=
+  iterate (mapPass f) (List.finRange n) [] >>=ᶜ fun l =>
+    if h : l.length = n then pure (fun i => l.get (i.cast h.symm)) else diverge
+
+theorem meas_mapPass [Sized α] {n : ℕ} {f : Fin n → Comp α} (hf : ∀ i, (f i).Meas) (i : Fin n)
+    (l : List α) : (mapPass f i l).Meas :=
+  meas_bind (hf i) fun _ => meas_pure _
 
 theorem meas_mapC [Sized α] : ∀ (n : ℕ) {f : Fin n → Comp α},
-    (∀ i, (f i).Meas) → (mapC n f).Meas
-  | 0, _, _ => meas_pure _
-  | n + 1, _, hf => meas_bind (hf 0) fun _ =>
-      meas_bind (meas_mapC n fun i => hf i.succ) fun _ => meas_pure _
+    (∀ i, (f i).Meas) → (mapC n f).Meas := fun _ _ hf =>
+  meas_bind (meas_iterate _ (meas_mapPass hf) _ _) fun l => by
+    split_ifs
+    · exact meas_pure _
+    · exact meas_diverge
+
+theorem out_mapPass [Sized α] {n : ℕ} {f : Fin n → Comp α} {v : Fin n → α}
+    (hf : ∀ i ω, (f i).out ω = some (v i)) (i : Fin n) (l : List α) (ω : ℕ → Bool) :
+    (mapPass f i l).out ω = some (l ++ [v i]) := by
+  simp only [mapPass, out_bind, hf, Option.bind_some]; rfl
+
+theorem foldl_append_map {γ : Type} (v : γ → α) :
+    ∀ (xs : List γ) (l : List α), xs.foldl (fun l x => l ++ [v x]) l = l ++ xs.map v
+  | [], l => by simp
+  | x :: xs, l => by
+    rw [List.foldl_cons, foldl_append_map v xs, List.map_cons, List.append_assoc]; rfl
+
+theorem out_iterate_mapPass [Sized α] {n : ℕ} {f : Fin n → Comp α} {v : Fin n → α}
+    (hf : ∀ i ω, (f i).out ω = some (v i)) (xs : List (Fin n)) (l : List α) (ω : ℕ → Bool) :
+    (iterate (mapPass f) xs l).out ω = some (l ++ xs.map v) := by
+  rw [out_iterate_foldl _ (fun i l => l ++ [v i]) (out_mapPass hf), foldl_append_map]
 
 theorem out_mapC [Sized α] : ∀ (n : ℕ) {f : Fin n → Comp α} {v : Fin n → α},
-    (∀ i ω, (f i).out ω = some (v i)) → ∀ ω, (mapC n f).out ω = some v
-  | 0, _, v, _, ω => by
-    rw [mapC]
-    simp only [out, pure, Option.map_some]
-    congr 1; funext i; exact i.elim0
-  | n + 1, f, v, hf, ω => by
-    rw [mapC]
-    simp only [out_bind, hf 0, Option.bind_some,
-      out_mapC n (v := fun i => v i.succ) (fun i => hf i.succ)]
-    simp only [out, pure, Option.map_some]
-    congr 1
-    exact Fin.cons_self_tail v
+    (∀ i ω, (f i).out ω = some (v i)) → ∀ ω, (mapC n f).out ω = some v := by
+  intro n f v hf ω
+  rw [mapC, out_bind, out_iterate_mapPass hf, Option.bind_some, List.nil_append,
+    ← List.ofFn_eq_map, dite_eq_left_of_eq_true (eq_true List.length_ofFn)]
+  simp only [out, pure, Option.map_some]
+  congr 1
+  funext i
+  simp
+
+/-- Integrating a function of the output of `c` followed by `pure ∘ φ`. -/
+theorem lintegral_bind_pure [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β)
+    (H : β → ℝ≥0∞) :
+    ∫⁻ ω, ((c >>=ᶜ fun a => pure (φ a)).out ω).elim 0 H ∂coinMeasure =
+      ∫⁻ ω, (c.out ω).elim 0 (fun a => H (φ a)) ∂coinMeasure := by
+  have hF : Measurable fun ω => (c.out ω).elim 0 (fun a => H (φ a)) :=
+    hc.measurable_comp (fun o : Option (α × Cost) => (o.map Prod.fst).elim 0 fun a => H (φ a))
+  have hF2 : Measurable fun p : (ℕ → Bool) × (ℕ → Bool) =>
+      (c.out p.1).elim 0 (fun a => H (φ a)) := hF.comp measurable_fst
+  have hpt : ∀ ω, ((c >>=ᶜ fun a => pure (φ a)).out ω).elim 0 H =
+      (fun p : (ℕ → Bool) × (ℕ → Bool) => (c.out p.1).elim 0 (fun a => H (φ a)))
+        (coinSplit ω) := by
+    intro ω
+    simp only [out_bind, coinSplit]
+    rcases c.out (evens ω) with _ | a <;> rfl
+  rw [lintegral_congr hpt, measurePreserving_coinSplit.lintegral_comp hF2,
+    lintegral_prod _ hF2.aemeasurable]
+  simp only [lintegral_const, measure_univ, mul_one]
 
 end Comp
 
@@ -100,28 +153,47 @@ namespace Primitives
 
 variable (prim : Primitives)
 
+/-- One pass of `drawVec`, coordinate `i`: from a partially filled vector `some v`, the capped
+uniform draw `uᵢ ∈ {0, …, Kᵢ − 1}` (`T` attempts), written into coordinate `i`, or `none` if it
+times out; a timed-out state `none` is kept, at no cost (fail-fast). -/
+noncomputable def vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) :
+    Option (Fin n → ℕ) → Comp (Option (Fin n → ℕ))
+  | none => Comp.pure none
+  | some v => prim.drawU (K i) T >>=ᶜ fun o => Comp.pure (o.map fun a => Function.update v i a)
+
 /-- `d+1` capped uniform draws `uᵢ ∈ {0, …, Kᵢ − 1}`, each capped at `T` attempts, in order;
-`none` if one of them times out. -/
-noncomputable def drawVec (T : ℕ) : (n : ℕ) → (Fin n → ℕ) → Comp (Option (Fin n → ℕ))
-  | 0, _ => (Comp.pure (some Fin.elim0))
-  | n + 1, K => (prim.drawU (K 0) T >>=ᶜ fun o => match o with
-    | none => Comp.pure none
-    | some a => drawVec T n (Fin.tail K) >>=ᶜ fun o' =>
-        Comp.pure (o'.map (Fin.cons (α := fun _ => ℕ) a)))
+`none` if one of them times out. An overwrite loop (`Comp.iterate`): the state is the partially
+filled vector (or `none` after a timeout), each pass's state overwriting the last. -/
+noncomputable def drawVec (T : ℕ) (n : ℕ) (K : Fin n → ℕ) : Comp (Option (Fin n → ℕ)) :=
+  Comp.iterate (prim.vecPass T K) (List.finRange n) (some fun _ => 0)
 
-theorem meas_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Meas
-  | 0, _ => (Comp.meas_pure _)
-  | n + 1, K => (Comp.meas_bind (prim.meas_drawU _ _) fun o => by
-      rcases o with _ | a
-      · exact Comp.meas_pure _
-      · exact Comp.meas_bind (meas_drawVec T n _) fun _ => Comp.meas_pure _)
+theorem meas_vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) (s : Option (Fin n → ℕ)) :
+    (prim.vecPass T K i s).Meas := by
+  rcases s with _ | v
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (prim.meas_drawU _ _) fun _ => Comp.meas_pure _
 
-theorem halts_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Halts
-  | 0, _ => fun _ => rfl
-  | n + 1, K => (Comp.halts_bind (prim.halts_drawU _ _) fun o => by
-      rcases o with _ | a
-      · exact fun _ => rfl
-      · exact Comp.halts_bind (halts_drawVec T n _) fun _ => fun _ => rfl)
+theorem halts_vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) (s : Option (Fin n → ℕ)) :
+    (prim.vecPass T K i s).Halts := by
+  rcases s with _ | v
+  · exact fun _ => rfl
+  · exact Comp.halts_bind (f := fun o => Comp.pure (o.map fun a => Function.update v i a))
+      (prim.halts_drawU _ _) fun _ _ => rfl
+
+theorem meas_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Meas :=
+  fun _ K => Comp.meas_iterate _ (prim.meas_vecPass T K) _ _
+
+theorem halts_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Halts :=
+  fun _ K => Comp.halts_iterate _ (prim.halts_vecPass T K) _ _
+
+/-- A timed-out state is kept by the remaining passes. -/
+theorem out_iterate_vecPass_none (T : ℕ) {n : ℕ} (K : Fin n → ℕ) :
+    ∀ (xs : List (Fin n)) (ω : ℕ → Bool),
+      (Comp.iterate (prim.vecPass T K) xs none).out ω = some none
+  | [], _ => rfl
+  | _ :: xs, ω => by
+    rw [Comp.out_iterate_cons]
+    exact out_iterate_vecPass_none T K xs (odds ω)
 
 /-- The capped uniform draw's timeout probability `f(K)`. -/
 noncomputable def fU (K T : ℕ) : ℝ≥0∞ := failProb (prim.drawU K T)
@@ -165,84 +237,102 @@ noncomputable def fVec (T : ℕ) : (n : ℕ) → (Fin n → ℕ) → ℝ≥0∞
   | 0, _ => 0
   | n + 1, K => prim.fU (K 0) T + (1 - prim.fU (K 0) T) * fVec T n (Fin.tail K)
 
+/-- The timeout probability of the coordinate draws with caps `K₁, K₂, …`, in order. -/
+noncomputable def fList (T : ℕ) : List ℕ → ℝ≥0∞
+  | [] => 0
+  | K :: Ks => prim.fU K T + (1 - prim.fU K T) * fList T Ks
+
+theorem fVec_eq_fList (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ),
+    prim.fVec T n K = prim.fList T (List.ofFn K)
+  | 0, _ => rfl
+  | n + 1, K => by rw [fVec, List.ofFn_succ, fList, fVec_eq_fList T n]; rfl
+
+/-- Integrating against the capped uniform draw (any `K ≥ 1`, `T ≥ 1`). -/
+theorem lintegral_drawU (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) (h : Option ℕ → ℝ≥0∞) :
+    ∫⁻ ω, ((prim.drawU K T).out ω).elim 0 h ∂coinMeasure =
+      h none * prim.fU K T + ∑ k ∈ Finset.range K, h (some k) * prim.qU K T := by
+  rw [prim.drawU_eq K T hK hT, prim.lintegral_uniform K T hK hT, qU, prim.fU_eq K T hK hT]
+
+open Classical in
+/-- **Law of the passes over the coordinates `xs`** (distinct), from the partially filled vector
+`v`: `Pr[some u] = ∏_{i ∈ xs} qᵢ` if `u` agrees with `v` off `xs` and `uᵢ < Kᵢ` on `xs`, else `0`;
+`Pr[none]` is the timeout probability of the draws in order. -/
+theorem iterate_vecPass_law (T : ℕ) (hT : 1 ≤ T) {n : ℕ} (K : Fin n → ℕ) (hK : ∀ i, 1 ≤ K i) :
+    ∀ (xs : List (Fin n)), xs.Nodup → ∀ v : Fin n → ℕ,
+      (∀ u, (Comp.iterate (prim.vecPass T K) xs (some v)).outProb (· = some u) =
+        if (∀ i, i ∉ xs → u i = v i) ∧ (∀ i ∈ xs, u i < K i) then
+          (xs.map fun i => prim.qU (K i) T).prod else 0) ∧
+      (Comp.iterate (prim.vecPass T K) xs (some v)).outProb (· = none) =
+        prim.fList T (xs.map K)
+  | [], _, v => by
+    refine ⟨fun u => ?_, ?_⟩
+    · rw [Comp.iterate_nil, Comp.outProb_pure]
+      by_cases h : u = v
+      · subst h; simp
+      · have h' : ¬ ∀ i, u i = v i := fun h' => h (funext h')
+        have h'' : ¬ some v = some u := fun e => h (Option.some.inj e).symm
+        simp only [h'', ite_false, List.not_mem_nil, not_false_eq_true, forall_const,
+          false_imp_iff, implies_true, and_true, h']
+    · rw [Comp.iterate_nil, Comp.outProb_pure]; simp [fList]
+  | i :: xs, hnd, v => by
+    have hi : i ∉ xs := (List.nodup_cons.1 hnd).1
+    have ih := iterate_vecPass_law T hT K hK xs (List.nodup_cons.1 hnd).2
+    have hm := prim.meas_vecPass T K
+    have hstep : ∀ Q : Option (Fin n → ℕ) → Prop,
+        (Comp.iterate (prim.vecPass T K) (i :: xs) (some v)).outProb Q =
+          (Comp.iterate (prim.vecPass T K) xs none).outProb Q * prim.fU (K i) T +
+            ∑ k ∈ Finset.range (K i), (Comp.iterate (prim.vecPass T K) xs
+              (some (Function.update v i k))).outProb Q * prim.qU (K i) T := by
+      intro Q
+      rw [Comp.outProb_iterate_cons _ hm, vecPass,
+        Comp.lintegral_bind_pure (prim.meas_drawU _ _), prim.lintegral_drawU _ _ (hK i) hT]
+      rfl
+    have hnone : ∀ Q : Option (Fin n → ℕ) → Prop,
+        (Comp.iterate (prim.vecPass T K) xs none).outProb Q = if Q none then 1 else 0 :=
+      fun Q => Comp.outProb_of_out (prim.out_iterate_vecPass_none T K xs) Q
+    refine ⟨fun u => ?_, ?_⟩
+    · rw [hstep, hnone]
+      simp only [reduceCtorEq, ite_false, zero_mul, zero_add, (ih _).1 u]
+      have hc : ∀ k, ((∀ j, j ∉ xs → u j = Function.update v i k j) ∧ (∀ j ∈ xs, u j < K j)) ↔
+          (k = u i ∧ ((∀ j, j ∉ i :: xs → u j = v j) ∧ (∀ j ∈ xs, u j < K j))) := by
+        intro k
+        constructor
+        · rintro ⟨h1, h2⟩
+          have hk : u i = k := by simpa using h1 i hi
+          refine ⟨hk.symm, fun j hj => ?_, h2⟩
+          have hji : j ≠ i := fun e => hj (e ▸ List.mem_cons_self ..)
+          have := h1 j (fun hx => hj (List.mem_cons_of_mem _ hx))
+          rwa [Function.update_of_ne hji] at this
+        · rintro ⟨rfl, h1, h2⟩
+          refine ⟨fun j hj => ?_, h2⟩
+          by_cases hji : j = i
+          · subst hji; simp
+          · rw [Function.update_of_ne hji]; exact h1 j (by simp [hji, hj])
+      simp only [hc, ite_and, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_range,
+        List.forall_mem_cons, List.map_cons, List.prod_cons]
+      split_ifs <;> first | rfl | exact mul_comm _ _
+    · rw [hstep, hnone]
+      simp only [ite_true, one_mul, fun k => (ih (Function.update v i k)).2, Finset.sum_const,
+        Finset.card_range, nsmul_eq_mul, List.map_cons, fList]
+      rw [mul_comm (prim.fList T _), ← mul_assoc, prim.K_mul_qU _ _ (hK i)]
+
 open Classical in
 /-- **Law of the coordinate draws**: `Pr[some u] = ∏ qᵢ` on the box, `0` off it;
 `Pr[none] = fVec`. -/
 theorem drawVec_law (T : ℕ) (hT : 1 ≤ T) : ∀ (n : ℕ) (K : Fin n → ℕ), (∀ i, 1 ≤ K i) →
     (∀ u, (prim.drawVec T n K).outProb (· = some u) =
       if u ∈ ubox K then ∏ i, prim.qU (K i) T else 0) ∧
-    (prim.drawVec T n K).outProb (· = none) = prim.fVec T n K
-  | 0, K, _ => by
-    refine ⟨fun u => ?_, ?_⟩
-    · rw [drawVec, Comp.outProb_pure,
-        ite_eq_left (show some Fin.elim0 = some u from congrArg some (funext fun i => i.elim0)),
-        ite_eq_left (show u ∈ ubox K from Fintype.mem_piFinset.2 fun i => i.elim0)]
-      simp
-    · rw [drawVec, Comp.outProb_pure]; simp [fVec]
-  | n + 1, K, hK => by
-    have ih := drawVec_law T hT n (Fin.tail K) (fun i => hK i.succ)
-    have hg : ∀ o : Option ℕ, (match o with
-        | none => Comp.pure none
-        | some a => prim.drawVec T n (Fin.tail K) >>=ᶜ fun o' =>
-            Comp.pure (o'.map (Fin.cons (α := fun _ => ℕ) a)) :
-          Comp (Option (Fin (n + 1) → ℕ))).Meas := by
-      intro o; rcases o with _ | a
-      · exact Comp.meas_pure _
-      · exact Comp.meas_bind (prim.meas_drawVec T n _) fun _ => Comp.meas_pure _
-    have hm := Comp.meas_bind (prim.meas_drawU (K 0) T) hg
-    refine ⟨fun u => ?_, ?_⟩
-    · rw [drawVec, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
-      simp only [Comp.outProb_pure, reduceCtorEq, ite_false, zero_mul, zero_add]
-      simp only [Comp.outProb_bind_pure (prim.meas_drawVec T n _)]
-      have hev : ∀ a : ℕ, (prim.drawVec T n (Fin.tail K)).outProb
-          (fun o' => o'.map (Fin.cons (α := fun _ => ℕ) a) = some u) =
-          if a = u 0 then (prim.drawVec T n (Fin.tail K)).outProb (· = some (Fin.tail u))
-          else 0 := by
-        intro a
-        by_cases ha : a = u 0
-        · rw [ite_eq_left ha]
-          congr 1; funext o'
-          rcases o' with _ | v
-          · simp
-          · simp only [Option.map_some, Option.some.injEq, eq_iff_iff]
-            constructor
-            · rintro rfl; simp
-            · rintro rfl; rw [ha]; exact Fin.cons_self_tail u
-        · rw [ite_eq_right ha]
-          have : (fun o' : Option (Fin n → ℕ) => o'.map (Fin.cons (α := fun _ => ℕ) a) = some u) =
-              fun _ => False := by
-            funext o'
-            rcases o' with _ | v
-            · simp
-            · simp only [Option.map_some, Option.some.injEq, eq_iff_iff, iff_false]
-              rintro rfl; exact ha (by simp)
-          rw [this]; simp [Comp.outProb]
-      simp only [hev, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_range, ih.1]
-      by_cases hu : u ∈ ubox K
-      · have hu' : ∀ i, u i < K i := by simpa [ubox] using hu
-        have ht : Fin.tail u ∈ ubox (Fin.tail K) := by
-          simp only [ubox, Fintype.mem_piFinset, Finset.mem_range]; exact fun i => hu' i.succ
-        rw [ite_eq_left (hu' 0), ite_eq_left ht, ite_eq_left hu, Fin.prod_univ_succ, mul_comm]
-        rfl
-      · rw [ite_eq_right hu]
-        by_cases h0 : u 0 < K 0
-        · rw [ite_eq_left h0]
-          have ht : Fin.tail u ∉ ubox (Fin.tail K) := by
-            intro ht; apply hu
-            simp only [ubox, Fintype.mem_piFinset, Finset.mem_range] at ht ⊢
-            intro i; refine Fin.cases h0 (fun j => ?_) i; exact ht j
-          simp [ht]
-        · rw [ite_eq_right h0]
-    · rw [drawVec, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
-      simp only [Comp.outProb_pure, ite_true, one_mul]
-      simp only [Comp.outProb_bind_pure (prim.meas_drawVec T n _)]
-      have hev : ∀ a : ℕ, (fun o' : Option (Fin n → ℕ) =>
-          o'.map (Fin.cons (α := fun _ => ℕ) a) = none) =
-          (· = none) := by
-        intro a; funext o'; rcases o' with _ | v <;> simp
-      simp only [hev, ih.2, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      rw [fVec, ← mul_assoc, mul_comm _ (prim.qU (K 0) T), ← mul_assoc,
-        mul_comm (prim.qU (K 0) T), prim.K_mul_qU _ _ (hK 0)]
+    (prim.drawVec T n K).outProb (· = none) = prim.fVec T n K := by
+  intro n K hK
+  obtain ⟨hs, hn⟩ := prim.iterate_vecPass_law T hT K hK (List.finRange n) (List.nodup_finRange n)
+    (fun _ => 0)
+  refine ⟨fun u => ?_, ?_⟩
+  · rw [drawVec, hs u, Fin.prod_univ_def]
+    have : ((∀ i, i ∉ List.finRange n → u i = 0) ∧ (∀ i ∈ List.finRange n, u i < K i)) ↔
+        u ∈ ubox K := by
+      simp [ubox, List.mem_finRange]
+    simp only [this]
+  · rw [drawVec, hn, fVec_eq_fList, List.ofFn_eq_map]
 
 theorem fVec_le (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), prim.fVec T n K ≤ ∑ i, prim.fU (K i) T
   | 0, _ => by simp [fVec]
@@ -568,6 +658,38 @@ theorem csqrtV_spec (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), 0 ≤ lo → lo < h
     · exact csqrtV_spec X f _ hi (by omega) (by omega) (by exact lt_of_not_ge h2) hhi
         (by omega)
 
+/-- One step of the binary search on the bracket `(lo, hi)` (kept once `hi ≤ lo + 1`). -/
+def csqrtStep (X : ℤ) (s : ℤ × ℤ) : ℤ × ℤ :=
+  if s.2 ≤ s.1 + 1 then s else
+    if X ≤ ((s.1 + s.2) / 2) * ((s.1 + s.2) / 2) then (s.1, (s.1 + s.2) / 2)
+    else ((s.1 + s.2) / 2, s.2)
+
+theorem foldl_csqrtStep_fixed (X : ℤ) {s : ℤ × ℤ} (hs : s.2 ≤ s.1 + 1) :
+    ∀ f : ℕ, (List.replicate f ()).foldl (fun s _ => csqrtStep X s) s = s
+  | 0 => rfl
+  | f + 1 => by
+    rw [List.replicate_succ, List.foldl_cons]
+    rw [show csqrtStep X s = s from ite_eq_left hs]
+    exact foldl_csqrtStep_fixed X hs f
+
+/-- `f` steps of the binary search compute `csqrtV`. -/
+theorem csqrtV_foldl (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ),
+    ((List.replicate f ()).foldl (fun s _ => csqrtStep X s) (lo, hi)).2 = csqrtV X f lo hi
+  | 0, _, _ => rfl
+  | f + 1, lo, hi => by
+    rw [List.replicate_succ, List.foldl_cons, csqrtV]
+    by_cases h1 : hi ≤ lo + 1
+    · rw [ite_eq_left h1, show csqrtStep X (lo, hi) = (lo, hi) from ite_eq_left h1,
+        foldl_csqrtStep_fixed X h1]
+    · rw [ite_eq_right h1]
+      by_cases h2 : X ≤ (lo + hi) / 2 * ((lo + hi) / 2)
+      · rw [ite_eq_left h2, show csqrtStep X (lo, hi) = (lo, (lo + hi) / 2) by
+          simp only [csqrtStep]; rw [ite_eq_right h1, ite_eq_left h2]]
+        exact csqrtV_foldl X f _ _
+      · rw [ite_eq_right h2, show csqrtStep X (lo, hi) = ((lo + hi) / 2, hi) by
+          simp only [csqrtStep]; rw [ite_eq_right h1, ite_eq_right h2]]
+        exact csqrtV_foldl X f _ _
+
 /-- `X = (d+1)² 2^{d+2} G²`. -/
 def etaX (d G : ℕ) : ℤ := ((d : ℤ) + 1) * ((d : ℤ) + 1) * 2 ^ (d + 2) * ((G : ℤ) * G)
 
@@ -657,25 +779,37 @@ theorem meas_rdC (p : ℤ) (N : ℕ) : (prim.rdC p N).Meas := by
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
-/-- `∑ᵢ aᵢ bᵢ`: `n` multiplications and `n` additions (§2.1); the loop counter is not charged. -/
-noncomputable def dotC : (n : ℕ) → (Fin n → ℤ) → (Fin n → ℤ) → Comp ℤ
-  | 0, _, _ => Comp.pure 0
-  | n + 1, a, b => (prim.mul (a 0) (b 0)).run >>=ᶜ fun p =>
-      dotC n (Fin.tail a) (Fin.tail b) >>=ᶜ fun s => (prim.add p s).run
+/-- One pass of `dotC`, index `i`, from the partial sum `s = ∑_{j > i} aⱼ bⱼ`: `p = aᵢ bᵢ` by `mul`,
+then `p + s` by `add` (§2.1). -/
+noncomputable def dotPass {n : ℕ} (a b : Fin n → ℤ) (i : Fin n) (s : ℤ) : Comp ℤ :=
+  (prim.mul (a i) (b i)).run >>=ᶜ fun p => (prim.add p s).run
+
+/-- `∑ᵢ aᵢ bᵢ`: `n` multiplications and `n` additions (§2.1), as an overwrite loop
+(`Comp.iterate`) over `i = n − 1, …, 0` whose state, the partial sum, is overwritten at each pass;
+the loop counter is not charged. -/
+noncomputable def dotC (n : ℕ) (a b : Fin n → ℤ) : Comp ℤ :=
+  Comp.iterate (prim.dotPass a b) (List.finRange n).reverse 0
+
+theorem out_dotPass {n : ℕ} (a b : Fin n → ℤ) (i : Fin n) (s : ℤ) (ω : ℕ → Bool) :
+    (prim.dotPass a b i s).out ω = some (a i * b i + s) := rfl
+
+theorem meas_dotPass {n : ℕ} (a b : Fin n → ℤ) (i : Fin n) (s : ℤ) :
+    (prim.dotPass a b i s).Meas :=
+  Comp.meas_bind (DetCost.meas_run _) fun _ => DetCost.meas_run _
+
+theorem foldr_add_sum {γ : Type} (g : γ → ℤ) :
+    ∀ l : List γ, l.foldr (fun x s => g x + s) 0 = (l.map g).sum
+  | [] => rfl
+  | x :: l => by rw [List.foldr_cons, foldr_add_sum g l, List.map_cons, List.sum_cons]
 
 theorem out_dotC : ∀ (n : ℕ) (a b : Fin n → ℤ) (ω : ℕ → Bool),
-    (prim.dotC n a b).out ω = some (∑ i, a i * b i)
-  | 0, _, _, _ => by rw [dotC]; simp [out_pure]
-  | n + 1, a, b, ω => by
-    rw [dotC]
-    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_dotC n,
-      Fin.sum_univ_succ]
-    rfl
+    (prim.dotC n a b).out ω = some (∑ i, a i * b i) := by
+  intro n a b ω
+  rw [dotC, Comp.out_iterate_foldl _ (fun i s => a i * b i + s) (prim.out_dotPass a b),
+    List.foldl_reverse, foldr_add_sum (fun i => a i * b i), Fin.sum_univ_def]
 
-theorem meas_dotC : ∀ (n : ℕ) (a b : Fin n → ℤ), (prim.dotC n a b).Meas
-  | 0, _, _ => Comp.meas_pure _
-  | n + 1, _, _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (meas_dotC n _ _) fun _ => DetCost.meas_run _
+theorem meas_dotC : ∀ (n : ℕ) (a b : Fin n → ℤ), (prim.dotC n a b).Meas :=
+  fun _ a b => Comp.meas_iterate _ (prim.meas_dotPass a b) _ _
 
 /-- `x = u − h`, `z = x − c̃₀`, `y = A_adj z`, `k = ⌊(2y + N)/(2N)⌋`, `c̃ = c̃₀ + B_lat k`
 (PDF p. 30), by the arithmetic primitives. -/
@@ -811,57 +945,73 @@ noncomputable def aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : Co
 theorem meas_aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).Meas :=
   Comp.meas_charge _ _ _
 
-/-- `2ᵏ` by `k` multiplications by `2` (§2.1); the loop counter is not charged. -/
-noncomputable def pow2C : ℕ → Comp ℤ
-  | 0 => Comp.pure 1
-  | k + 1 => pow2C k >>=ᶜ fun p => (prim.mul 2 p).run
+/-- One pass of `pow2C`: `p ↦ 2p` by `mul` (§2.1). -/
+noncomputable def pow2Pass (_ : Unit) (p : ℤ) : Comp ℤ := (prim.mul 2 p).run
 
-theorem out_pow2C : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.pow2C k).out ω = some (2 ^ k)
-  | 0, _ => by rw [pow2C]; rfl
-  | k + 1, ω => by
-    rw [pow2C]
-    simp only [Comp.out_bind, out_pow2C k, Option.bind_some, DetCost.out_run, pow_succ]
-    congr 1; ring
+/-- `2ᵏ` by `k` multiplications by `2` (§2.1), as an overwrite loop (`Comp.iterate`) whose state,
+the power so far, is overwritten at each pass; the loop counter is not charged. -/
+noncomputable def pow2C (k : ℕ) : Comp ℤ := Comp.iterate prim.pow2Pass (List.replicate k ()) 1
 
-theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas
-  | 0 => Comp.meas_pure _
-  | k + 1 => Comp.meas_bind (meas_pow2C k) fun _ => DetCost.meas_run _
+theorem out_pow2Pass (u : Unit) (p : ℤ) (ω : ℕ → Bool) :
+    (prim.pow2Pass u p).out ω = some (2 * p) := rfl
 
-/-- The binary search for `⌈√X⌉`: `mid = (lo + hi) div 2` by `add` and `divmod`, `mid²` by
-`mul` (§2.1); the comparisons `hi ≤ lo + 1` and `X ≤ mid²` are not charged (the paper charges
-no comparison). -/
-noncomputable def csqrtC (X : ℤ) : ℕ → ℤ → ℤ → Comp ℤ
-  | 0, _, hi => Comp.pure hi
-  | f + 1, lo, hi =>
-      if hi ≤ lo + 1 then Comp.pure hi else
-      (prim.add lo hi).run >>=ᶜ fun s => (prim.divmod s 2 (by norm_num)).run >>=ᶜ fun qr =>
-      (prim.mul qr.1 qr.1).run >>=ᶜ fun sq =>
-        if X ≤ sq then csqrtC X f lo qr.1 else csqrtC X f qr.1 hi
+theorem foldl_mul_two : ∀ (k : ℕ) (s : ℤ),
+    (List.replicate k ()).foldl (fun s _ => 2 * s) s = 2 ^ k * s
+  | 0, s => by simp
+  | k + 1, s => by
+    rw [List.replicate_succ, List.foldl_cons, foldl_mul_two k]; ring
+
+theorem out_pow2C : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.pow2C k).out ω = some (2 ^ k) := by
+  intro k ω
+  rw [pow2C, Comp.out_iterate_foldl _ (fun _ p => 2 * p) prim.out_pow2Pass, foldl_mul_two,
+    mul_one]
+
+theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas :=
+  fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
+
+/-- One pass of the binary search for `⌈√X⌉` on the bracket `(lo, hi)`: `mid = (lo + hi) div 2`
+by `add` and `divmod`, `mid²` by `mul` (§2.1), and the bracket becomes `(lo, mid)` or `(mid, hi)`;
+a finished bracket (`hi ≤ lo + 1`) is kept, at no cost. The comparisons `hi ≤ lo + 1` and
+`X ≤ mid²` are not charged (the paper charges no comparison). -/
+noncomputable def csqrtPass (X : ℤ) (_ : Unit) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
+  if s.2 ≤ s.1 + 1 then Comp.pure s else
+  (prim.add s.1 s.2).run >>=ᶜ fun t => (prim.divmod t 2 (by norm_num)).run >>=ᶜ fun qr =>
+  (prim.mul qr.1 qr.1).run >>=ᶜ fun sq =>
+    Comp.pure (if X ≤ sq then (s.1, qr.1) else (qr.1, s.2))
+
+/-- The binary search for `⌈√X⌉` with at most `f` passes, as an overwrite loop (`Comp.iterate`)
+whose state, the bracket `(lo, hi)`, is overwritten at each pass (`csqrtPass`); the result is the
+final `hi`. The loop counter is not charged. -/
+noncomputable def csqrtC (X : ℤ) (f : ℕ) (lo hi : ℤ) : Comp ℤ :=
+  Comp.iterate (prim.csqrtPass X) (List.replicate f ()) (lo, hi) >>=ᶜ fun s => Comp.pure s.2
+
+theorem out_csqrtPass (X : ℤ) (u : Unit) (s : ℤ × ℤ) (ω : ℕ → Bool) :
+    (prim.csqrtPass X u s).out ω = some (csqrtStep X s) := by
+  unfold csqrtPass csqrtStep
+  by_cases h1 : s.2 ≤ s.1 + 1
+  · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+  · rw [ite_eq_right h1, ite_eq_right h1]
+    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
+    rfl
+
+theorem meas_csqrtPass (X : ℤ) (u : Unit) (s : ℤ × ℤ) : (prim.csqrtPass X u s).Meas := by
+  unfold csqrtPass
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
+      fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
 theorem out_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ) (ω : ℕ → Bool),
-    (prim.csqrtC X f lo hi).out ω = some (csqrtV X f lo hi)
-  | 0, _, _, _ => rfl
-  | f + 1, lo, hi, ω => by
-    simp only [csqrtC, csqrtV]
-    by_cases h1 : hi ≤ lo + 1
-    · rw [ite_eq_left h1, ite_eq_left h1]; rfl
-    · rw [ite_eq_right h1, ite_eq_right h1]
-      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
-      by_cases h2 : X ≤ (lo + hi) / 2 * ((lo + hi) / 2)
-      · rw [ite_eq_left h2, ite_eq_left h2]; exact out_csqrtC X f _ _ _
-      · rw [ite_eq_right h2, ite_eq_right h2]; exact out_csqrtC X f _ _ _
+    (prim.csqrtC X f lo hi).out ω = some (csqrtV X f lo hi) := by
+  intro f lo hi ω
+  rw [csqrtC, Comp.out_bind,
+    Comp.out_iterate_foldl _ (fun _ s => csqrtStep X s) (prim.out_csqrtPass X), Option.bind_some,
+    ← csqrtV_foldl X f lo hi]
+  rfl
 
-theorem meas_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), (prim.csqrtC X f lo hi).Meas
-  | 0, _, _ => Comp.meas_pure _
-  | f + 1, lo, hi => by
-    unfold csqrtC
-    split_ifs
-    · exact Comp.meas_pure _
-    · refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
-        fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ => ?_
-      split_ifs
-      · exact meas_csqrtC X f _ _
-      · exact meas_csqrtC X f _ _
+theorem meas_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), (prim.csqrtC X f lo hi).Meas :=
+  fun _ _ _ => Comp.meas_bind (Comp.meas_iterate _ (prim.meas_csqrtPass X) _ _) fun _ =>
+    Comp.meas_pure _
 
 /-- `η_{d+1} := ⌈(d+1) 2^{(d+2)/2} G⌉` (PDF p. 30), computed as `⌈√X⌉`, `X = (d+1)² 2^{d+2} G²`
 (the paper states no cost for it, so its §2.1 arithmetic is charged at §2.1 cost; the
