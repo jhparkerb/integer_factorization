@@ -411,15 +411,64 @@ namespace TrialLE
 
 variable {α β : Type} [Sized α]
 
+theorem meas_trialPass {trial : Comp (TrialStep α)} (h : trial.Meas) (u : Unit)
+    (s : TrialStep α) : (Comp.trialPass trial u s).Meas := by
+  rcases s with _ | _ | g | a
+  · exact h
+  · exact Comp.meas_pure _
+  · exact Comp.meas_pure _
+  · exact Comp.meas_pure _
+
 theorem meas_trialLoopC {trial : Comp (TrialStep α)} (h : trial.Meas) :
-    ∀ T, (Comp.trialLoopC trial T).Meas
-  | 0 => Comp.meas_pure _
-  | T + 1 => Comp.meas_bind h fun o => by
-      rcases o with _ | _ | g | a
-      · exact meas_trialLoopC h T
-      · exact Comp.meas_pure _
-      · exact Comp.meas_pure _
-      · exact Comp.meas_pure _
+    ∀ T, (Comp.trialLoopC trial T).Meas :=
+  fun _ => Comp.meas_bind (Comp.meas_iterate _ (meas_trialPass h) _ _) fun _ => Comp.meas_pure _
+
+/-- From a state that ends the loop (not `skip`), the remaining trials keep it. -/
+theorem out_iterate_trialPass_done (trial : Comp (TrialStep α)) {s : TrialStep α}
+    (hs : s ≠ .skip) : ∀ (T : ℕ) (ω : ℕ → Bool),
+    (Comp.iterate (Comp.trialPass trial) (List.replicate T ()) s).out ω = some s
+  | 0, ω => rfl
+  | T + 1, ω => by
+    have hp : Comp.trialPass trial () s = Comp.pure s := by
+      rcases s with _ | _ | g | a
+      · exact absurd rfl hs
+      · rfl
+      · rfl
+      · rfl
+    rw [List.replicate_succ, Comp.out_iterate_cons, hp]
+    exact out_iterate_trialPass_done trial hs T (odds ω)
+
+/-- No trial: "If no trial accepts, output `FAIL`". -/
+theorem out_trialLoopC_zero (trial : Comp (TrialStep α)) (ω : ℕ → Bool) :
+    (Comp.trialLoopC trial 0).out ω = some .fail := rfl
+
+/-- The trial loop after one trial with outcome `o` (Definition 4.5, PDF p. 38): a skip runs the
+remaining `T` trials; otherwise the outcome is the output. -/
+noncomputable def trialNext (trial : Comp (TrialStep α)) (T : ℕ) : TrialStep α → Comp (DOut α)
+  | .skip => Comp.trialLoopC trial T
+  | o => Comp.pure o.toDOut
+
+/-- **The law of the trial loop, one trial at a time**: the first trial, then `trialNext`. -/
+theorem outProb_trialLoopC_succ {trial : Comp (TrialStep α)} (h : trial.Meas) (T : ℕ)
+    (Q : DOut α → Prop) : (Comp.trialLoopC trial (T + 1)).outProb Q =
+      ∫⁻ ω, (trial.out ω).elim 0 (fun o => (trialNext trial T o).outProb Q) ∂coinMeasure := by
+  classical
+  have hit := Comp.meas_iterate _ (meas_trialPass h)
+  unfold Comp.trialLoopC
+  rw [Comp.outProb_bind_pure (hit _ _), List.replicate_succ,
+    Comp.outProb_iterate_cons _ (meas_trialPass h)]
+  refine lintegral_congr fun ω => ?_
+  change ((trial.out ω).elim 0 fun s' => _) = _
+  rcases trial.out ω with _ | o
+  · rfl
+  · simp only [Option.elim_some]
+    rcases o with _ | _ | g | a
+    · simp only [trialNext]
+      unfold Comp.trialLoopC
+      rw [Comp.outProb_bind_pure (hit _ _)]
+    all_goals
+      simp only [trialNext]
+      rw [Comp.outProb_of_out (out_iterate_trialPass_done trial (by simp) T), Comp.outProb_pure]
 
 /-- One more trial: `Pr[accept b within T+1] = Pr[skip] Pr[accept b within T] + Pr[accept b]`. -/
 theorem trialLoopC_ok_succ {trial : Comp (TrialStep α)} (h : trial.Meas) (proj : α → β) (b : β)
@@ -427,18 +476,13 @@ theorem trialLoopC_ok_succ {trial : Comp (TrialStep α)} (h : trial.Meas) (proj 
       (Comp.trialLoopC trial T).outProb (DOut.IsOk proj b) * trial.outProb (· = .skip) +
         trial.outProb (TrialStep.IsAcc proj b) := by
   classical
-  rw [Comp.trialLoopC, Comp.outProb_bind' h fun o => by
-    rcases o with _ | _ | g | a
-    · exact meas_trialLoopC h T
-    · exact Comp.meas_pure _
-    · exact Comp.meas_pure _
-    · exact Comp.meas_pure _]
+  rw [outProb_trialLoopC_succ h]
   rw [← Comp.lintegral_pred_two h (Q₁ := (· = .skip)) (Q₂ := TrialStep.IsAcc proj b)
     (fun v hv => by subst hv; simp [TrialStep.IsAcc])]
   refine lintegral_congr fun ω => ?_
   rcases trial.out ω with _ | o
   · rfl
-  · rcases o with _ | _ | g | a
+  · rcases o with _ | _ | g | a <;> simp only [trialNext, TrialStep.toDOut]
     · simp
     · simp [outProb_pure_false _ _ (show ¬ DOut.IsOk proj b DOut.fail from id), TrialStep.IsAcc]
     · simp [outProb_pure_false _ _ (show ¬ DOut.IsOk proj b (DOut.split g) from id),
@@ -454,18 +498,13 @@ theorem trialLoopC_fail_succ {trial : Comp (TrialStep α)} (h : trial.Meas) (T :
       (Comp.trialLoopC trial T).outProb (· = .fail) * trial.outProb (· = .skip) +
         trial.outProb (· = .fail) := by
   classical
-  rw [Comp.trialLoopC, Comp.outProb_bind' h fun o => by
-    rcases o with _ | _ | g | a
-    · exact meas_trialLoopC h T
-    · exact Comp.meas_pure _
-    · exact Comp.meas_pure _
-    · exact Comp.meas_pure _]
+  rw [outProb_trialLoopC_succ h]
   rw [← Comp.lintegral_pred_two h (Q₁ := (· = .skip)) (Q₂ := (· = .fail))
     (fun v hv => by subst hv; simp)]
   refine lintegral_congr fun ω => ?_
   rcases trial.out ω with _ | o
   · rfl
-  · rcases o with _ | _ | g | a
+  · rcases o with _ | _ | g | a <;> simp only [trialNext, TrialStep.toDOut]
     · simp
     · simp [Comp.outProb_pure]
     · simp [Comp.outProb_pure]
@@ -499,8 +538,9 @@ theorem trialLoopC_ok_le {trial : Comp (TrialStep α)} {proj : α → β} {d : D
     ∀ T, (Comp.trialLoopC trial T).outProb (DOut.IsOk proj b) ≤
       ENNReal.ofReal ((trialLoop T d).prob (· = .ok b))
   | 0 => by
-    rw [Comp.trialLoopC, outProb_pure_false _ _ (show ¬ DOut.IsOk proj b DOut.fail from id)]
-    exact zero_le
+    classical
+    rw [Comp.outProb_of_out (out_trialLoopC_zero trial)]
+    simp [DOut.IsOk]
   | T + 1 => by
     have hs := Dist.prob_nonneg hd.1 (· = TrialStep.skip)
     have hl := Dist.prob_nonneg (valid_trialLoop T hd).1 (· = DOut.ok b)
@@ -514,7 +554,10 @@ theorem trialLoopC_fail_le {trial : Comp (TrialStep α)} (htm : trial.Meas) {δ 
     (hδ : trial.outProb (· = .fail) ≤ δ) :
     ∀ T, (Comp.trialLoopC trial T).outProb (· = .fail) ≤
       T * δ + trial.outProb (· = .skip) ^ T
-  | 0 => by rw [Comp.trialLoopC, outProb_pure_true (DOut.fail : DOut α) (· = .fail) rfl]; simp
+  | 0 => by
+    classical
+    rw [Comp.outProb_of_out (out_trialLoopC_zero trial)]
+    simp
   | T + 1 => by
     rw [trialLoopC_fail_succ htm]
     have hs1 : trial.outProb (· = .skip) ≤ 1 := prob_le_one

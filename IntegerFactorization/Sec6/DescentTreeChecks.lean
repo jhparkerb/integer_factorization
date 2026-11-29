@@ -115,39 +115,74 @@ theorem pairAny_eq_true_iff {γ : Type} (b : γ → γ → Bool) (l : List γ) :
 
 namespace Comp
 
-theorem out_allC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
+/-- The passes of `allC` from the state `s`. -/
+theorem out_iterate_allPass {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
     ∀ l : List γ, (∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) →
-      ∀ ω, (allC test l).out ω = some (l.all b)
-  | [], _, ω => rfl
-  | x :: xs, h, ω => by
-    rw [allC, Comp.out_bind, h x (by simp), Option.bind_some]
-    cases hb : b x
-    · simp [hb, Comp.out, Comp.pure]
-    · simp only [hb, if_true, List.all_cons, Bool.true_and]
-      exact out_allC b xs (fun y hy => h y (by simp [hy])) _
+      ∀ (s : Bool) (ω : ℕ → Bool), (iterate (allPass test) l s).out ω = some (s && l.all b)
+  | [], _, s, ω => by simp [iterate_nil, Comp.out, Comp.pure]
+  | x :: xs, h, s, ω => by
+    rw [out_iterate_cons]
+    have ih := out_iterate_allPass b xs (fun y hy => h y (by simp [hy]))
+    cases s
+    · simp only [allPass, Bool.false_eq_true, if_false]
+      rw [show (Comp.pure false : Comp Bool).out (evens ω) = some false from rfl,
+        Option.bind_some, ih]
+      simp
+    · simp only [allPass, if_true]
+      rw [h x (by simp), Option.bind_some, ih]
+      simp
 
-theorem out_anyC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
+theorem out_allC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) (l : List γ)
+    (h : ∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) (ω : ℕ → Bool) :
+    (allC test l).out ω = some (l.all b) := by
+  rw [allC, out_iterate_allPass b l h true ω, Bool.true_and]
+
+/-- The passes of `anyC` from the state `s`. -/
+theorem out_iterate_anyPass {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
     ∀ l : List γ, (∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) →
-      ∀ ω, (anyC test l).out ω = some (l.any b)
-  | [], _, ω => rfl
-  | x :: xs, h, ω => by
-    rw [anyC, Comp.out_bind, h x (by simp), Option.bind_some]
-    cases hb : b x
-    · simp only [hb, Bool.false_eq_true, if_false, List.any_cons, Bool.false_or]
-      exact out_anyC b xs (fun y hy => h y (by simp [hy])) _
-    · simp [hb, Comp.out, Comp.pure]
+      ∀ (s : Bool) (ω : ℕ → Bool), (iterate (anyPass test) l s).out ω = some (s || l.any b)
+  | [], _, s, ω => by simp [iterate_nil, Comp.out, Comp.pure]
+  | x :: xs, h, s, ω => by
+    rw [out_iterate_cons]
+    have ih := out_iterate_anyPass b xs (fun y hy => h y (by simp [hy]))
+    cases s
+    · simp only [anyPass, Bool.false_eq_true, if_false]
+      rw [h x (by simp), Option.bind_some, ih]
+      simp
+    · simp only [anyPass, if_true]
+      rw [show (Comp.pure true : Comp Bool).out (evens ω) = some true from rfl,
+        Option.bind_some, ih]
+      simp
 
-theorem out_anyPairC {γ : Type} {test : γ → γ → Comp Bool} (b : γ → γ → Bool) :
+theorem out_anyC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) (l : List γ)
+    (h : ∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) (ω : ℕ → Bool) :
+    (anyC test l).out ω = some (l.any b) := by
+  rw [anyC, out_iterate_anyPass b l h false ω, Bool.false_or]
+
+/-- The passes of `anyPairC` over the positions of `l` from the state `s`. -/
+theorem out_iterate_anyPairPass {γ : Type} {test : γ → γ → Comp Bool} (b : γ → γ → Bool) :
     ∀ l : List γ, (∀ x ∈ l, ∀ y ∈ l, ∀ ω, (test x y).out ω = some (b x y)) →
-      ∀ ω, (anyPairC test l).out ω = some (pairAny b l)
-  | [], _, ω => rfl
-  | x :: xs, h, ω => by
-    rw [anyPairC, Comp.out_bind,
-      out_anyC (b x) xs (fun y hy => h x (by simp) y (by simp [hy])), Option.bind_some]
-    cases hb : xs.any (b x)
-    · simp only [hb, Bool.false_eq_true, if_false, pairAny, Bool.false_or]
-      exact out_anyPairC b xs (fun y hy z hz => h y (by simp [hy]) z (by simp [hz])) _
-    · simp [pairAny, hb, Comp.out, Comp.pure]
+      ∀ (s : Bool) (ω : ℕ → Bool),
+        (iterate (anyPairPass test) l.tails s).out ω = some (s || pairAny b l)
+  | [], _, s, ω => by
+    cases s <;> simp [List.tails, iterate_cons, iterate_nil, anyPairPass, pairAny, seqWith,
+      Comp.out, Comp.pure]
+  | x :: xs, h, s, ω => by
+    rw [List.tails_cons, out_iterate_cons]
+    have ih := out_iterate_anyPairPass b xs (fun y hy z hz => h y (by simp [hy]) z (by simp [hz]))
+    cases s
+    · simp only [anyPairPass, Bool.false_eq_true, if_false]
+      rw [out_anyC (b x) xs (fun y hy => h x (by simp) y (by simp [hy])), Option.bind_some, ih]
+      simp [pairAny]
+    · simp only [anyPairPass, if_true]
+      rw [show (Comp.pure true : Comp Bool).out (evens ω) = some true from rfl,
+        Option.bind_some, ih]
+      simp
+
+theorem out_anyPairC {γ : Type} {test : γ → γ → Comp Bool} (b : γ → γ → Bool) (l : List γ)
+    (h : ∀ x ∈ l, ∀ y ∈ l, ∀ ω, (test x y).out ω = some (b x y)) (ω : ℕ → Bool) :
+    (anyPairC test l).out ω = some (pairAny b l) := by
+  rw [anyPairC, out_iterate_anyPairPass b l h false ω, Bool.false_or]
 
 end Comp
 
@@ -211,10 +246,11 @@ variable (prim : Primitives)
 theorem out_prodC_mem {γ : Type} {term : γ → Comp ℤ} (g : γ → ℤ) :
     ∀ l : List γ, (∀ x ∈ l, ∀ ω, (term x).out ω = some (g x)) →
       ∀ (acc : ℤ) (ω : ℕ → Bool), (prim.prodC term l acc).out ω = some (acc * (l.map g).prod)
-  | [], _, acc, ω => by simp [prodC, Comp.out, Comp.pure]
+  | [], _, acc, ω => by simp [prodC, Comp.iterate_nil, Comp.out, Comp.pure]
   | x :: xs, h, acc, ω => by
-    simp only [prodC, Comp.out_bind, h x (by simp), DetCost.out_run, Option.bind_some]
-    rw [out_prodC_mem g xs (fun y hy => h y (by simp [hy]))]
+    simp only [prodC, Comp.out_iterate_cons, prodPass, Comp.out_bind, h x (by simp),
+      DetCost.out_run, Option.bind_some]
+    rw [← prodC, out_prodC_mem g xs (fun y hy => h y (by simp [hy]))]
     simp [mul_assoc]
 
 end Primitives

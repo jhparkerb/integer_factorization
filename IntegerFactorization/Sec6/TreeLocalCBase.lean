@@ -100,16 +100,20 @@ theorem allOut_capLoop [Sized α] {prop : Comp (Option (Option α))} {Q : α →
 /-- The trial loop returns only accepted payloads. -/
 theorem allOut_trialLoopC [Sized α] {trial : Comp (TrialStep α)} {Q : α → Prop}
     (h : trial.AllOut fun o => ∀ a, o = .accept a → Q a) :
-    ∀ T, (trialLoopC trial T).AllOut fun o => ∀ a, o = .ok a → Q a
-  | 0 => allOut_pure (by intro a ha; cases ha)
-  | T + 1 => by
-    rw [trialLoopC]
-    refine allOut_bind h fun o ho => ?_
-    rcases o with _ | _ | g | a
-    · exact allOut_trialLoopC h T
-    · exact allOut_pure (by intro a ha; cases ha)
-    · exact allOut_pure (by intro a ha; cases ha)
-    · exact allOut_pure (by intro b hb; cases hb; exact ho _ rfl)
+    ∀ T, (trialLoopC trial T).AllOut fun o => ∀ a, o = .ok a → Q a := by
+  intro T
+  unfold trialLoopC
+  refine allOut_bind (R := fun s => ∀ a, s = .accept a → Q a)
+    (allOut_iterate (fun u s hs => ?_) _ _ (by intro a ha; cases ha)) fun s hs => ?_
+  · rcases s with _ | _ | g | a
+    · exact h
+    · exact allOut_pure hs
+    · exact allOut_pure hs
+    · exact allOut_pure hs
+  · refine allOut_pure fun a ha => hs a ?_
+    rcases s with _ | _ | g | b <;>
+      simp only [TrialStep.toDOut, reduceCtorEq, DOut.ok.injEq] at ha
+    exact ha ▸ rfl
 
 /-- A deterministic first part: the law of the bind is the continuation's at its value. -/
 theorem outProb_det [Sized α] {c : Comp α} (hc : c.Meas) {v : α} (hv : ∀ ω, c.out ω = some v)
@@ -218,25 +222,93 @@ theorem fail_bindDC_le_const [Sized α] {c : Comp (DOut α)} {f : α → Comp (D
     mul_le_of_le_one_left hb0 (toReal_outProb_le_one _ _)
   linarith
 
+/-- From a state that ends the loop (`FAIL` or `SPLIT`), the remaining passes of `seqC` keep
+it. -/
+theorem out_iterate_seqPass_done [Sized β] {γ : Type} (body : γ → Comp (DOut (List β)))
+    {s : DOut (List β)} (hs : ∀ acc, s ≠ .ok acc) :
+    ∀ (l : List γ) (ω : ℕ → Bool), (iterate (seqPass body) l s).out ω = some s
+  | [], ω => rfl
+  | x :: xs, ω => by
+    have hp : seqPass body x s = Comp.pure s := by
+      rcases s with _ | g | acc
+      · rfl
+      · rfl
+      · exact absurd rfl (hs acc)
+    rw [out_iterate_cons, hp]
+    exact out_iterate_seqPass_done body hs xs (odds ω)
+
+/-- **Union bound over a list** (`DOut.pfail_seqList_le`), for the passes of `seqC` from a state
+`ok acc`. -/
+theorem fail_iterate_seqPass_le [Sized β] {γ : Type} {body : γ → Comp (DOut (List β))}
+    (hb : ∀ x, (body x).Ok) : ∀ (l : List γ) (acc : List β),
+    (iterate (seqPass body) l (.ok acc)).outProb (· = .fail) ≤
+      (l.map fun x => (body x).outProb (· = .fail)).sum
+  | [], acc => by
+    rw [iterate_nil, TrialLE.outProb_pure_false _ _ (by simp)]
+    exact zero_le
+  | x :: xs, acc => by
+    classical
+    have hm : ∀ x s, (seqPass body x s).Meas := fun x s => (ok_seqPass hb x s).1
+    set S := (xs.map fun x => (body x).outProb (· = .fail)).sum with hS
+    rw [outProb_iterate_cons _ hm, List.map_cons, List.sum_cons]
+    set c := seqPass body x (.ok acc) with hc
+    have hrest : ∀ s', (iterate (seqPass body) xs s').outProb (· = .fail) ≤
+        (Comp.pure s').outProb (· = .fail) + S := by
+      intro s'
+      rcases s' with _ | g | acc'
+      · exact prob_le_one.trans (by
+          rw [TrialLE.outProb_pure_true (DOut.fail : DOut (List β)) (· = .fail) rfl]
+          exact le_self_add)
+      · rw [outProb_of_out (out_iterate_seqPass_done body (by simp) xs)]
+        simp
+      · exact (fail_iterate_seqPass_le hb xs acc').trans le_add_self
+    have hpass : c.outProb (· = .fail) ≤ (body x).outProb (· = .fail) := by
+      have h : (bindDC (body x) fun r => Comp.pure (DOut.ok (acc ++ r))).outProb (· = .fail) ≤
+          (body x).outProb (· = .fail) + ∑ k ∈ ({()} : Finset Unit),
+            (body x).outProb (DOut.IsOk (fun _ => ()) k) * 0 :=
+        fail_bindDC_le (hb x).1 (fun _ => meas_pure _) (fun _ => ()) {()}
+          (fun _ => True) (fun _ _ _ _ _ => ⟨Finset.mem_singleton_self _, trivial⟩) (fun _ => 0)
+          (fun a _ => by
+            rw [TrialLE.outProb_pure_false (DOut.ok (acc ++ a) : DOut (List β)) (· = .fail)
+              (by simp)])
+      simp only [Finset.sum_singleton, mul_zero, add_zero] at h
+      exact h
+    have hlaw : ∫⁻ ω, (c.out ω).elim 0 (fun s' => (Comp.pure s').outProb (· = .fail))
+        ∂coinMeasure = c.outProb (· = .fail) := by
+      rw [← outProb_bind' (hm _ _) (fun _ => meas_pure _)]
+      exact outProb_bind_pure (hm _ _) id _
+    calc ∫⁻ ω, (c.out ω).elim 0
+          (fun s' => (iterate (seqPass body) xs s').outProb (· = .fail)) ∂coinMeasure
+        ≤ ∫⁻ ω, (c.out ω).elim 0 (fun s' => (Comp.pure s').outProb (· = .fail)) + S
+          ∂coinMeasure := by
+          refine lintegral_mono fun ω => ?_
+          rcases c.out ω with _ | s'
+          · simp
+          · exact hrest s'
+      _ = c.outProb (· = .fail) + S := by
+          rw [lintegral_add_right _ measurable_const, hlaw, lintegral_const, measure_univ,
+            mul_one]
+      _ ≤ (body x).outProb (· = .fail) + S := add_le_add hpass le_rfl
+
 /-- **Union bound over a list** (`DOut.pfail_seqList_le`). -/
 theorem fail_seqC_le [Sized β] {γ : Type} {body : γ → Comp (DOut (List β))}
-    (hb : ∀ x, (body x).Ok) : ∀ l : List γ,
+    (hb : ∀ x, (body x).Ok) (l : List γ) :
     ((seqC body l).outProb (· = .fail)).toReal ≤
-      (l.map fun x => ((body x).outProb (· = .fail)).toReal).sum
-  | [] => by
-    rw [seqC, TrialLE.outProb_pure_false _ _ (by simp)]
-    simp
-  | x :: xs => by
-    rw [seqC, List.map_cons, List.sum_cons]
-    have hs0 : 0 ≤ (xs.map fun x => ((body x).outProb (· = .fail)).toReal).sum :=
-      List.sum_nonneg fun z hz => by
-        obtain ⟨y, -, rfl⟩ := List.mem_map.1 hz; exact ENNReal.toReal_nonneg
-    refine fail_bindDC_le_const (hb x).1
-      (fun r => (ok_bindDC (ok_seqC hb xs) fun _ => ok_pure _).1) hs0 fun r => ?_
-    refine (fail_bindDC_le_const (ok_seqC hb xs).1 (fun _ => meas_pure _) le_rfl
-      fun rs => ?_).trans ?_
-    · rw [TrialLE.outProb_pure_false _ _ (by simp)]; simp
-    · rw [add_zero]; exact fail_seqC_le hb xs
+      (l.map fun x => ((body x).outProb (· = .fail)).toReal).sum := by
+  have hsum : ∀ l' : List γ, (l'.map fun x => (body x).outProb (· = .fail)).sum =
+      ENNReal.ofReal ((l'.map fun x => ((body x).outProb (· = .fail)).toReal).sum) := by
+    intro l'
+    induction l' with
+    | nil => simp
+    | cons y ys ih =>
+      rw [List.map_cons, List.sum_cons, List.map_cons, List.sum_cons, ih,
+        ENNReal.ofReal_add ENNReal.toReal_nonneg (List.sum_nonneg fun z hz => by
+          obtain ⟨w, -, rfl⟩ := List.mem_map.1 hz; exact ENNReal.toReal_nonneg),
+        ENNReal.ofReal_toReal (outProb_ne_top _ _)]
+  have h := fail_iterate_seqPass_le hb l []
+  rw [hsum] at h
+  exact ENNReal.toReal_le_of_le_ofReal (List.sum_nonneg fun z hz => by
+    obtain ⟨w, -, rfl⟩ := List.mem_map.1 hz; exact ENNReal.toReal_nonneg) h
 
 end Comp
 
