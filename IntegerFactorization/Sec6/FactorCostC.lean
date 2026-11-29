@@ -912,10 +912,12 @@ noncomputable def fdS (N2 E : ℕ) : ℕ :=
 
 /-- **The search for `d*`, workspace** (Definition 6.1 (2), PDF p. 45; Step 2, PDF p. 47: "each
 call to `SingleSplit(N₂)` overwrites the same tape segment"): on every coin sequence, `B(N₂)`, the
-trial division and the held result, plus the worst-case workspace of `SingleSplit(N₂)`. -/
-theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (ω : ℕ → Bool) :
-    (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) +
-      (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace := by
+trial division and the held result, plus a bound `W` on the worst-case workspace of
+`SingleSplit(N₂)` when it is called (no divisor among the odd `t ≤ min(B, N₂ − 2)`). -/
+theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : ℕ∞)
+    (hss : (∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) →
+      (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace ≤ W)
+    (ω : ℕ → Bool) : (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) + W := by
   have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
   set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
   unfold findDivC
@@ -946,16 +948,18 @@ theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (ω : �
     simp only [polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
     subst hB'
     refine le_trans (add_le_add le_rfl (Comp.space_bind_le
-      (S := ((prim.C * E + 3 * (E + 1) + 2 + (E + 2) : ℕ) : ℕ∞) + ss.worstSpace)
+      (S := ((prim.C * E + 3 * (E + 1) + 2 + (E + 2) : ℕ) : ℕ∞) + W)
       (fun ω => (htd.space ω).trans (le_trans (by exact_mod_cast (by omega)) le_self_add))
       (fun ω o ho ω'' => ?_) ω')) (hold_le _ (by unfold fdS; omega))
     rw [htd.out] at ho
     cases ho
     refine le_trans (add_le_add le_rfl ?_) (hold_le (b := Sized.bits
       ((oddList (min B (N2 - 2))).find? fun t => decide (t ∣ N2))) (r := 0) _ (by omega))
-    rcases (oddList (min B (N2 - 2))).find? (fun t => decide (t ∣ N2)) with _ | d
+    rcases h : (oddList (min B (N2 - 2))).find? (fun t => decide (t ∣ N2)) with _ | d
     · simp only [Nat.cast_zero, zero_add]
-      exact le_iSup (fun ω => ss.space ω) ω''
+      refine le_trans (le_iSup (fun ω => ss.space ω) ω'') (hss fun t ht hdvd => ?_)
+      have := List.find?_eq_none.1 h t ht
+      simp [hdvd] at this
     · simp [Comp.space, Comp.pure]
 
 end Primitives
