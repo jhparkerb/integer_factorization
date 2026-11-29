@@ -1789,6 +1789,151 @@ theorem num_time (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
       _ = L13 N 21.2 := by ring
   · exact h3.trans (by simpa using f7)
 
+
+/-- Step 3's space numerics: `S3nat ≤ L_N(1/3, 37.3)`. -/
+theorem num_space1 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
+    ∀ (R M Dr : ℕ), Dr ≤ R → (R : ℝ) ≤ L13 N 18.1 → (M : ℝ) ≤ L13 N 21.15 →
+      (S3nat C (Params.stage4 N) (lg N) ((Params.stage4 N).Kch + 1) M R Dr
+        ⌈L13 N 0.1⌉₊ : ℝ) ≤ L13 N 37.3 := by
+  obtain ⟨N₁, hat⟩ := atoms_ev C
+  obtain ⟨N₂, hev⟩ := ev_of _ ((((ev_term 1 0 (show (36.2 : ℝ) < 37.3 by norm_num)
+    (show (0 : ℝ) < 4 by norm_num)).and (ev_term 43 1 (show (18.1 : ℝ) < 37.3 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num))).and
+    (ev_term 2 0 (show (0.1 : ℝ) < 37.3 by norm_num) (show (0 : ℝ) < 4 by norm_num))).and
+    (ev_term (72000 * ((C : ℝ) + 70) ^ 4) 8 (show (21.95 : ℝ) < 37.3 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num)))
+  refine ⟨max N₁ N₂, fun N hN hNa R M Dr hDr hR hM => ?_⟩
+  obtain ⟨⟨⟨s1, s2⟩, s3⟩, s4⟩ := hev N (le_trans (le_max_right _ _) hN)
+  obtain ⟨hl1, hlam, hG, hK1, hK2, hKc⟩ := hat N (le_trans (le_max_left _ _) hN) hNa
+  clear hNa hat hev hN
+  have hS := S3nat_le C (Params.stage4 N) (lg N) ((Params.stage4 N).Kch + 1) M R Dr
+    ⌈L13 N 0.1⌉₊ hK1 (by omega) hDr
+  generalize Params.stage4 N = P at *
+  generalize hgd : Gp C P (lg N) = g at *
+  generalize PhaseC.Kt P = K at *
+  have hS' : (S3nat C P (lg N) (P.Kch + 1) M R Dr ⌈L13 N 0.1⌉₊ : ℝ) ≤
+      (R : ℝ) * R + R * ((lg M : ℝ) + 1) + (⌈L13 N 0.1⌉₊ : ℝ) +
+        6000 * ((g : ℝ) ^ 4 * (K : ℝ) ^ 2 * ((P.Kch : ℝ) + 1)) * (R + M + 1) := by
+    exact_mod_cast hS
+  have hA0 : 0 ≤ L13 (N : ℝ) 0.1 := (L13_pos' _ _).le
+  have hA1 : 1 ≤ L13 (N : ℝ) 0.1 := one_le_L13' hlam (by norm_num)
+  have h35 : 0 ≤ L13 (N : ℝ) (3 / 5) := (L13_pos' _ _).le
+  have h181 : 0 ≤ L13 (N : ℝ) 18.1 := (L13_pos' _ _).le
+  have h2115 : 1 ≤ L13 (N : ℝ) 21.15 := one_le_L13' hlam (by norm_num)
+  have hRM : L13 (N : ℝ) 18.1 ≤ L13 N 21.15 := L13_mono_of_nonneg hlam (by norm_num)
+  have hlgM := lgM_le hl1 hM
+  have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
+  have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg _
+  have hceil : (⌈L13 N 0.1⌉₊ : ℝ) ≤ 2 * Real.log N ^ 0 * L13 N 0.1 := by
+    have := Nat.ceil_lt_add_one hA0; rw [pow_zero]; linarith
+  have hZ : (g : ℝ) ^ 4 * (K : ℝ) ^ 2 * ((P.Kch : ℝ) + 1) ≤
+      (((C : ℝ) + 70) * (Real.log N + 1) ^ 2) ^ 4 * (2 * L13 N 0.1) ^ 2 * L13 N (3 / 5) := by
+    gcongr
+  have hRM1 : (R : ℝ) + M + 1 ≤ 3 * L13 N 21.15 := by linarith
+  have hRR : (R : ℝ) * R ≤ 1 * (Real.log N + 1) ^ 0 * L13 N 36.2 := by
+    rw [pow_zero, one_mul, one_mul, show (36.2 : ℝ) = 18.1 + 18.1 by norm_num, ← L13_mul]
+    exact mul_le_mul hR hR hR0 h181
+  have hRl : (R : ℝ) * ((lg M : ℝ) + 1) ≤ 43 * (Real.log N + 1) ^ 1 * L13 N 18.1 := by
+    rw [pow_one]
+    calc (R : ℝ) * ((lg M : ℝ) + 1) ≤ L13 N 18.1 * (43 * (Real.log N + 1)) :=
+          mul_le_mul hR hlgM (by positivity) h181
+      _ = _ := by ring
+  have hL4 : L13 (N : ℝ) 0.1 ^ 2 * L13 N (3 / 5) * L13 N 21.15 = L13 N 21.95 := by
+    rw [L13_pow', L13_mul, L13_mul]; norm_num
+  have hZ' : 6000 * ((g : ℝ) ^ 4 * (K : ℝ) ^ 2 * ((P.Kch : ℝ) + 1)) * (R + M + 1) ≤
+      72000 * ((C : ℝ) + 70) ^ 4 * (Real.log N + 1) ^ 8 * L13 N 21.95 := by
+    calc 6000 * ((g : ℝ) ^ 4 * (K : ℝ) ^ 2 * ((P.Kch : ℝ) + 1)) * (R + M + 1)
+        ≤ 6000 * ((((C : ℝ) + 70) * (Real.log N + 1) ^ 2) ^ 4 * (2 * L13 N 0.1) ^ 2 *
+            L13 N (3 / 5)) * (3 * L13 N 21.15) := by gcongr
+      _ = 72000 * ((C : ℝ) + 70) ^ 4 * (Real.log N + 1) ^ 8 *
+            (L13 (N : ℝ) 0.1 ^ 2 * L13 N (3 / 5) * L13 N 21.15) := by ring
+      _ = _ := by rw [hL4]
+  have hceil' : (⌈L13 N 0.1⌉₊ : ℝ) ≤ 2 * (Real.log N + 1) ^ 0 * L13 N 0.1 := by
+    rw [pow_zero] at hceil ⊢; exact hceil
+  calc (S3nat C P (lg N) (P.Kch + 1) M R Dr ⌈L13 N 0.1⌉₊ : ℝ)
+      ≤ 1 * (Real.log N + 1) ^ 0 * L13 N 36.2 + 43 * (Real.log N + 1) ^ 1 * L13 N 18.1 +
+        2 * (Real.log N + 1) ^ 0 * L13 N 0.1 +
+        72000 * ((C : ℝ) + 70) ^ 4 * (Real.log N + 1) ^ 8 * L13 N 21.95 := by
+        linarith only [hS', hRR, hRl, hceil', hZ']
+    _ ≤ L13 N 37.3 / 4 + L13 N 37.3 / 4 + L13 N 37.3 / 4 + L13 N 37.3 / 4 := by gcongr
+    _ = L13 N 37.3 := by ring
+
+/-- The sealed array's bits: `M_cap (C lg N + 2) + 1 ≤ L_N(1/3, 21.2)`. -/
+theorem num_space2 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N → ∀ M : ℕ,
+    (M : ℝ) ≤ L13 N 21.15 → ((M * (C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2 := by
+  obtain ⟨N₁, hat⟩ := atoms_ev C
+  obtain ⟨N₂, hev⟩ := ev_of _ (ev_term (2 * C + 3) 1 (show (21.15 : ℝ) < 21.2 by norm_num)
+    (show (0 : ℝ) < 1 by norm_num))
+  refine ⟨max N₁ N₂, fun N hN hNa M hM => ?_⟩
+  have s5 := hev N (le_trans (le_max_right _ _) hN)
+  obtain ⟨hl1, hlam, -, -, -, -⟩ := hat N (le_trans (le_max_left _ _) hN) hNa
+  clear hNa hat hev hN
+  have h2115 : 1 ≤ L13 (N : ℝ) 21.15 := one_le_L13' hlam (by norm_num)
+  have hlg : (lg N : ℝ) ≤ 2 * Real.log N + 1 := by
+    unfold lg
+    have := size_le_two_log_add_one N
+    rcases le_total 1 (Nat.size N) with h | h
+    · rw [max_eq_right h]; exact this
+    · rw [max_eq_left h]; push_cast; linarith
+  have hC0 : (0 : ℝ) ≤ C := Nat.cast_nonneg _
+  have h1 : (C : ℝ) * lg N + 2 ≤ (2 * C + 2) * (Real.log N + 1) := by nlinarith
+  push_cast
+  calc (M : ℝ) * (C * lg N + 2) + 1 ≤ L13 N 21.15 * ((2 * C + 2) * (Real.log N + 1)) +
+        L13 N 21.15 := by gcongr
+    _ ≤ (2 * C + 3) * (Real.log N + 1) ^ 1 * L13 N 21.15 := by rw [pow_one]; nlinarith
+    _ ≤ L13 N 21.2 / 1 := s5
+    _ = L13 N 21.2 := by ring
+
+/-- The stored records' bits: `R_tot B_rec + 1 ≤ L_N(1/3, 36.5)`. -/
+theorem num_space3 (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
+    ∀ (R M Dr : ℕ), Dr ≤ R → (R : ℝ) ≤ L13 N 18.1 → (M : ℝ) ≤ L13 N 21.15 →
+      ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 36.5 := by
+  obtain ⟨N₁, hat⟩ := atoms_ev C
+  obtain ⟨N₂, hev⟩ := ev_of _ ((((ev_term 1 0 (show (36.2 : ℝ) < 36.5 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num)).and (ev_term 43 1 (show (18.1 : ℝ) < 36.5 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num))).and
+    (ev_term (32 * ((C : ℝ) + 70) ^ 2) 4 (show (18.2 : ℝ) < 36.5 by norm_num)
+      (show (0 : ℝ) < 4 by norm_num))).and
+    (ev_term 1 0 (show (0 : ℝ) < 36.5 by norm_num) (show (0 : ℝ) < 4 by norm_num)))
+  refine ⟨max N₁ N₂, fun N hN hNa R M Dr hDr hR hM => ?_⟩
+  obtain ⟨⟨⟨r1, r2⟩, r3⟩, r4⟩ := hev N (le_trans (le_max_right _ _) hN)
+  obtain ⟨hl1, hlam, hG, hK1, hK2, hKc⟩ := hat N (le_trans (le_max_left _ _) hN) hNa
+  clear hNa hat hev hN
+  have hB := RBrec_le C (Params.stage4 N) (lg N) M R Dr hK1 hDr
+  generalize Params.stage4 N = P at *
+  generalize Gp C P (lg N) = g at *
+  generalize PhaseC.Kt P = K at *
+  have hB' : ((R * Brec P (lg N) M Dr + 1 : ℕ) : ℝ) ≤ (R : ℝ) * R + R * ((lg M : ℝ) + 1) +
+      16 * ((g : ℝ) ^ 2 * (K : ℝ)) * R + 1 := by exact_mod_cast hB
+  have h181 : 0 ≤ L13 (N : ℝ) 18.1 := (L13_pos' _ _).le
+  have hA0 : 0 ≤ L13 (N : ℝ) 0.1 := (L13_pos' _ _).le
+  have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
+  have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg _
+  have hlgM := lgM_le hl1 hM
+  have hRR : (R : ℝ) * R ≤ 1 * (Real.log N + 1) ^ 0 * L13 N 36.2 := by
+    rw [pow_zero, one_mul, one_mul, show (36.2 : ℝ) = 18.1 + 18.1 by norm_num, ← L13_mul]
+    exact mul_le_mul hR hR hR0 h181
+  have hRl : (R : ℝ) * ((lg M : ℝ) + 1) ≤ 43 * (Real.log N + 1) ^ 1 * L13 N 18.1 := by
+    rw [pow_one]
+    calc (R : ℝ) * ((lg M : ℝ) + 1) ≤ L13 N 18.1 * (43 * (Real.log N + 1)) :=
+          mul_le_mul hR hlgM (by positivity) h181
+      _ = _ := by ring
+  have hL5 : L13 (N : ℝ) 0.1 * L13 N 18.1 = L13 N 18.2 := by rw [L13_mul]; norm_num
+  have hGK : 16 * ((g : ℝ) ^ 2 * (K : ℝ)) * R ≤
+      32 * ((C : ℝ) + 70) ^ 2 * (Real.log N + 1) ^ 4 * L13 N 18.2 := by
+    calc 16 * ((g : ℝ) ^ 2 * (K : ℝ)) * R ≤ 16 * ((((C : ℝ) + 70) * (Real.log N + 1) ^ 2) ^ 2 *
+          (2 * L13 N 0.1)) * L13 N 18.1 := by gcongr
+      _ = 32 * ((C : ℝ) + 70) ^ 2 * (Real.log N + 1) ^ 4 * (L13 (N : ℝ) 0.1 * L13 N 18.1) := by
+          ring
+      _ = _ := by rw [hL5]
+  have h1 : (1 : ℝ) = 1 * (Real.log N + 1) ^ 0 * L13 N 0 := by simp [L13]
+  calc ((R * Brec P (lg N) M Dr + 1 : ℕ) : ℝ)
+      ≤ 1 * (Real.log N + 1) ^ 0 * L13 N 36.2 + 43 * (Real.log N + 1) ^ 1 * L13 N 18.1 +
+        32 * ((C : ℝ) + 70) ^ 2 * (Real.log N + 1) ^ 4 * L13 N 18.2 +
+        1 * (Real.log N + 1) ^ 0 * L13 N 0 := by linarith only [hB', hRR, hRl, hGK, h1]
+    _ ≤ L13 N 36.5 / 4 + L13 N 36.5 / 4 + L13 N 36.5 / 4 + L13 N 36.5 / 4 := by gcongr
+    _ = L13 N 36.5 := by ring
+
 end Step3
 
 open Step3
@@ -1806,7 +1951,17 @@ theorem step3_numerics (prim : Primitives) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N �
         ⌈L13 N 0.1⌉₊ : ℝ) ≤ L13 N 37.3 ∧
       ((M * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2 ∧
       ((R * Brec (Params.stage4 N) (lg N) M Dr + 1 : ℕ) : ℝ) ≤ L13 N 36.5 := by
-  sorry
+  obtain ⟨N₁, h1⟩ := num_time prim.C
+  obtain ⟨N₂, h2⟩ := num_space1 prim.C
+  obtain ⟨N₃, h3⟩ := num_space2 prim.C
+  obtain ⟨N₄, h4⟩ := num_space3 prim.C
+  refine ⟨max (max N₁ N₂) (max N₃ N₄), fun N hN hNa R M Dr hDr hR hM => ?_⟩
+  obtain ⟨a1, a2, a3⟩ := h1 N (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hNa
+    R M Dr hDr hR hM
+  exact ⟨(L13_pos' _ _).le, a1, a2, a3,
+    h2 N (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN) hNa R M Dr hDr hR hM,
+    h3 N (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) hNa M hM,
+    h4 N (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN) hNa R M Dr hDr hR hM⟩
 
 theorem ennreal_time_bound {ts M natp r0 : ℕ} {a A40 A21 A23 : ℝ} (ha : 0 ≤ a)
     (h1 : ((ts + M * natp : ℕ) : ℝ) + 2 * r0 * M * a ≤ A40) (h2 : 2 * (M : ℝ) ≤ A21)
