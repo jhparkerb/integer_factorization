@@ -173,6 +173,86 @@ theorem cst_kidsC (hS : X.Sz prim B V) (hX : X.Num) {y : ℕ} {cd : ℤ}
   unfold kidsC seqC
   exact hit.weaken fun s hs => by simpa using hs.2.2
 
+/-! ### Small facts for one node -/
+
+/-- `K = ⌊√⌊4E²/‖v‖²⌋⌋ ≤ 2E`. -/
+theorem kVal_le {E : ℤ} (hE : 0 ≤ E) (v : ℤ × ℤ) : kVal E v ≤ 2 * E := by
+  unfold kVal
+  have hn : 0 ≤ v.1 * v.1 + v.2 * v.2 := by nlinarith
+  have h1 : 4 * E * E / (v.1 * v.1 + v.2 * v.2) ≤ 4 * E * E :=
+    Int.ediv_le_self _ (by positivity)
+  have h2 : (4 * E * E / (v.1 * v.1 + v.2 * v.2)).toNat ≤ (2 * E).toNat * (2 * E).toNat := by
+    have : (2 * E).toNat * (2 * E).toNat = (4 * E * E).toNat := by
+      have e : ((2 * E).toNat : ℤ) = 2 * E := Int.toNat_of_nonneg (by omega)
+      have : (((2 * E).toNat * (2 * E).toNat : ℕ) : ℤ) = 4 * E * E := by push_cast; rw [e]; ring
+      omega
+    omega
+  have h3 : Nat.sqrt (4 * E * E / (v.1 * v.1 + v.2 * v.2)).toNat ≤ (2 * E).toNat :=
+    (Nat.sqrt_le_sqrt h2).trans (Nat.sqrt_eq _).le
+  omega
+
+/-- The Lagrange–Gauss reduced basis of `(q, 0), (r, 1)`, `r < q`, has entries `≤ q + 1`. -/
+theorem lg_entries_le (prim : Primitives) {q r : ℕ} (hr : r < q) :
+    let v := lagrangeGauss ((q : ℤ), 0) ((r : ℤ), 1)
+    v.1.1.natAbs ≤ q + 1 ∧ v.1.2.natAbs ≤ q + 1 ∧ v.2.1.natAbs ≤ q + 1 ∧ v.2.2.natAbs ≤ q + 1 := by
+  intro v
+  have hB := lgB0_basis_le hr
+  set B₀ := lgB0 ((q : ℤ), 0) ((r : ℤ), 1)
+  obtain ⟨n1, n2⟩ := nsq_le_lgB0 ((q : ℤ), 0) ((r : ℤ), 1)
+  have hout := prim.out_lgC ((q : ℤ), 0) ((r : ℤ), 1) (fun _ => false)
+  have hinv : nsq v.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq v.2 ≤ (B₀ : ℤ) ^ 2 := by
+    unfold Primitives.lgC at hout
+    push_cast at n1 n2
+    split at hout
+    · exact prim.out_lgAuxC_inv _ _ n1 n2 _ _ hout
+    · obtain ⟨a, b⟩ := prim.out_lgAuxC_inv _ _ n2 n1 _ _ hout
+      exact ⟨a, b⟩
+  have key : ∀ a b : ℤ, nsq (a, b) ≤ (B₀ : ℤ) ^ 2 → a.natAbs ≤ q + 1 ∧ b.natAbs ≤ q + 1 := by
+    intro a b h
+    unfold nsq at h
+    have ha : a.natAbs ≤ B₀ := by
+      have : (a.natAbs : ℤ) ^ 2 ≤ (B₀ : ℤ) ^ 2 := by rw [Int.natAbs_sq]; nlinarith [sq_nonneg b]
+      exact_mod_cast (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by norm_num)).1 this
+    have hb : b.natAbs ≤ B₀ := by
+      have : (b.natAbs : ℤ) ^ 2 ≤ (B₀ : ℤ) ^ 2 := by rw [Int.natAbs_sq]; nlinarith [sq_nonneg a]
+      exact_mod_cast (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by norm_num)).1 this
+    omega
+  exact ⟨(key _ _ hinv.1).1, (key _ _ hinv.1).2, (key _ _ hinv.2).1, (key _ _ hinv.2).2⟩
+
+/-- The bucket search (`bucketC`, comparisons only): free, returns `j(q)`. -/
+theorem cst_bucketC (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ}
+    (hq : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) :
+    (X.bucketC q X.C.P.J 0).Cst V S₂ T 0 0 2 (· = X.C.P.bucket q) := by
+  obtain ⟨j, hj, hjb⟩ := hq
+  have hsp := hS.unit.space
+  have hJ : X.C.P.J ≤ X.C.N := by
+    have := hX.J_le; have : lg X.C.N ≤ X.C.N := max_le (by have := hX.Q0_le; omega)
+      (Nat.size_le.2 Nat.lt_two_pow_self)
+    omega
+  refine Cst.of_allOut (Comp.allOut_of_out fun ω => ?_) ?_
+  · rw [hX.bucket_eq j q hj hjb]
+    refine X.out_bucketC_aux q j (by exact_mod_cast hjb.1) X.C.P.J 0 (Nat.zero_le _) (by omega)
+      (fun i _ hi => ?_) ω
+    have h1 := hX.Y_anti (i + 1) j (by omega) hj
+    have h2 := hjb.2
+    exact_mod_cast (show q ≤ X.C.P.Y (i + 1) by omega)
+  let I : List Unit → ℕ × Bool → Prop := fun xs s => s.1 + xs.length ≤ X.C.P.J
+  have hbits : ∀ xs s, I xs s → Sized.bits s ≤ 1 * V := fun xs s hs => by
+    have := bits_nat_le (hS.nat_lt_B (show s.1 ≤ X.C.N by have := hs; omega))
+    show Sized.bits s.1 + 1 ≤ 1 * V; omega
+  have hit := cst_iterate_gen (V := V) (S₂ := S₂) (T := T) (step := X.bucketPass q) I (a := 0)
+    (k := 0) (n := 0) hbits (fun _ xs s hs => by
+      unfold bucketPass
+      refine cst_pure (Q := I xs) ?_
+      have hs' : s.1 + (xs.length + 1) ≤ X.C.P.J := hs
+      show (if s.2 then s else if (X.C.P.Y (s.1 + 1) : ℤ) < (q : ℤ) then (s.1, true)
+        else (s.1 + 1, false)).1 + xs.length ≤ X.C.P.J
+      split_ifs <;> omega) (List.replicate X.C.P.J ()) (0, false) (by
+        show 0 + (List.replicate X.C.P.J ()).length ≤ X.C.P.J; simp)
+  unfold bucketC
+  exact (hit.bind (m := 1) (fun s hs => hbits _ s hs) (fun s _ => cst_pure (Q := fun _ => True)
+    trivial)).mono (by simp) (by simp) (by omega) fun _ _ => trivial
+
 end DescCtx
 
 end IntegerFactorization
