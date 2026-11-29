@@ -1400,6 +1400,157 @@ theorem sb_yzComp {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 �
 
 end YZSpace
 
+/-! ### The data of `T_x` comes from the accepted records -/
+
+omit σ in
+theorem rs_mem {acc : List (ℕ × Acc)} {x : Fin (accList (P := P) acc).length → ZMod 2}
+    {r : PRel} (hr : r ∈ rsOf (accList (P := P) acc) x) : ∃ y ∈ acc, r = accRel y.2 := by
+  have hr' := (rsOf_sublist _ x).subset hr
+  rw [accList_snd] at hr'
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hr'
+  exact ⟨y, hy, rfl⟩
+
+theorem accRel_trees (y : ℕ × Acc) :
+    (accRel y.2).trees = y.2.2.1.2.map fun t => (t.1, treeRel t.2) := rfl
+
+theorem bits_nrat_le (t : TreeOut) : Sized.bits t.nrat ≤ Sized.bits t := by
+  show _ ≤ Sized.bits t.a0 + Sized.bits t.nrat + Sized.bits t.facRat + Sized.bits t.facAlg +
+    Sized.bits t.facAlg' + Sized.bits t.nodes
+  omega
+
+theorem bits_sig_le (t : TreeOut) {nd : NodeOut} (h : nd ∈ t.nodes) :
+    Sized.bits nd.σ ≤ Sized.bits t := by
+  have h1 : Sized.bits nd ≤ Sized.bits t.nodes := by
+    show _ ≤ (t.nodes.map Sized.bits).sum + 1
+    have := List.single_le_sum (l := t.nodes.map Sized.bits) (fun _ _ => Nat.zero_le _) _
+      (List.mem_map_of_mem (f := Sized.bits) h)
+    omega
+  have h2 : Sized.bits nd.σ ≤ Sized.bits nd := by
+    show _ ≤ 1 + Sized.bits nd.a + Sized.bits nd.σ + Sized.bits nd.facS + Sized.bits nd.facO
+    omega
+  have h3 : Sized.bits t.nodes ≤ Sized.bits t := by
+    show _ ≤ Sized.bits t.a0 + Sized.bits t.nrat + Sized.bits t.facRat + Sized.bits t.facAlg +
+      Sized.bits t.facAlg' + Sized.bits t.nodes
+    omega
+  omega
+
+omit σ in
+/-- The trees of `T_x`'s relations: at most as many as all accepted records carry. -/
+theorem trees_length_le (acc : List (ℕ × Acc)) (x : Fin (accList (P := P) acc).length → ZMod 2) :
+    ((rsOf (accList (P := P) acc) x).flatMap fun r => r.trees.map fun t => (r, t)).length ≤
+      (acc.map recCount).sum := by
+  rw [List.length_flatMap]
+  calc ((rsOf (accList (P := P) acc) x).map fun r => (r.trees.map fun t => (r, t)).length).sum
+      ≤ (((accList (P := P) acc).map Prod.snd).map
+          fun r => (r.trees.map fun t => (r, t)).length).sum :=
+        ((rsOf_sublist _ x).map _).sum_le_sum fun _ _ => Nat.zero_le _
+    _ = (acc.map fun y => (y.2.2.1.2).length).sum := by
+        rw [accList_snd, List.map_map]
+        congr 1; apply List.map_congr_left; intro y _
+        simp [accRel_trees]
+    _ ≤ (acc.map recCount).sum := List.sum_le_sum fun y _ => by
+        unfold recCount
+        have := List.length_le_sum_of_one_le (y.2.2.1.2.map fun t => t.2.nodes.length + 1)
+          (fun z hz => by obtain ⟨t, -, rfl⟩ := List.mem_map.1 hz; omega)
+        rwa [List.length_map] at this
+
+omit σ in
+theorem sideList_flat_length_le (acc : List (ℕ × Acc)) (ι : Side)
+    (x : Fin (accList (P := P) acc).length → ZMod 2) :
+    ((rsOf (accList (P := P) acc) x).flatMap fun r => sideList r ι).length ≤
+      (acc.map recCount).sum := by
+  have := pairs_length_le (P := P) acc ι x
+  unfold pairs at this
+  rwa [List.length_map] at this
+
+/-! ### Space of Steps 4–5 -/
+
+section Space45
+
+open LapCost
+
+/-- A square root returned by Lemma 5.2: `deg β̂ < d` and `|β̂_j| ≤ 2^B`. -/
+def Qβ (d B : ℕ) (o : Option ℤ[X]) : Prop :=
+  ∀ β, o = some β → β.degree < d ∧ ∀ j, |β.coeff j| ≤ 2 ^ B
+
+theorem natAbs_coeff_lt {β : ℤ[X]} {B : ℕ} (h : ∀ j, |β.coeff j| ≤ 2 ^ B) (j : ℕ) :
+    (β.coeff j).natAbs < 2 ^ (B + 1) := by
+  have h1 := h j
+  rw [Int.abs_eq_natAbs] at h1
+  have : (β.coeff j).natAbs ≤ 2 ^ B := by exact_mod_cast h1
+  rw [pow_succ]; have := Nat.one_le_two_pow (n := B); omega
+
+theorem bits_poly_le {β : ℤ[X]} {d B : ℕ} (hd1 : 1 ≤ d) (hd : β.degree < d)
+    (hc : ∀ j, |β.coeff j| ≤ 2 ^ B) : Sized.bits β ≤ d * (B + 2) + 1 := by
+  show ((List.range (β.natDegree + 1)).map fun i => Sized.bits (β.coeff i)).sum + 1 ≤ _
+  have hdeg : β.natDegree + 1 ≤ d := by
+    by_cases h0 : β = 0
+    · subst h0; simp; omega
+    · have := (Polynomial.natDegree_lt_iff_degree_lt h0).2 hd; omega
+  have := List.sum_le_length_nsmul ((List.range (β.natDegree + 1)).map fun i =>
+    Sized.bits (β.coeff i)) (B + 2) (fun z hz => by
+      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hz
+      exact bits_int_le (natAbs_coeff_lt hc j))
+  rw [List.length_map, List.length_range, smul_eq_mul] at this
+  have := Nat.mul_le_mul_right (B + 2) hdeg
+  omega
+
+theorem bits_opt_le {d B : ℕ} (hd1 : 1 ≤ d) {o : Option ℤ[X]} (h : Qβ d B o) :
+    Sized.bits o ≤ d * (B + 2) + 2 := by
+  rcases o with _ | β
+  · show 1 + 0 ≤ _; omega
+  · obtain ⟨h1, h2⟩ := h β rfl
+    have := bits_poly_le hd1 h1 h2
+    show 1 + Sized.bits β ≤ _; omega
+
+variable {P : Params} (σ : Setup P)
+
+/-- **Space of one Lemma 5.2 invocation** (`sqrtSideC`): `≤ ⌈K d² B_bit + K⌉`, `B_bit` that of
+`mm ≥ |ab|` pairs. -/
+theorem sb_sqrtSideC {K : ℝ} (hK : L52 K) {ι : Side} (hS : SideHyp σ ι) (hN : 1 ≤ P.N)
+    (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) {mm : ℕ} (hmm : ab.length ≤ mm) :
+    (sqrtSideC σ ι ab).SB (⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ : ℕ)
+      (Qβ P.d (FormField.Bbit P.d P.M P.N mm)) := by
+  have hBm := Bbit_mono P.d P.M P.N hN hS.1 hmm
+  unfold sqrtSideC
+  split
+  · exact sb_mono (Comp.sb_pure (Q := Qβ P.d (FormField.Bbit P.d P.M P.N mm))
+      fun β h => by cases h) (Nat.zero_le _) fun _ h => h
+  · next F hF =>
+    obtain ⟨hFH, hM⟩ := formOf_spec hF
+    have hd := formOf_d σ hF
+    have hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ) := by
+      intro i hi
+      have hd' := hM.1
+      have := hM.2.1 ⟨i, by omega⟩
+      simp only at this
+      rw [this]; exact hS.2.1 _
+    have hirr : Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) := by
+      rw [hM.ftil_eq]; exact hS.2.2
+    obtain ⟨-, hsp, hval⟩ := hK.2 F hFH P.N P.M hS.1 hc hirr ab.length (fun ν => ab.get ν)
+      (fun ν => hab _ (List.get_mem ab ν))
+    rw [hd] at hsp hval
+    have hsp' : sqSpace F P.N P.M ab.length (fun ν => ab.get ν) ≤
+        ⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ := by
+      have h0 : 0 ≤ K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) + K := by
+        have := hK.1; positivity
+      rw [← ENNReal.ofReal_natCast, ENNReal.ofReal_le_ofReal_iff h0] at hsp
+      have hB' : (FormField.Bbit P.d P.M P.N ab.length : ℝ) ≤ FormField.Bbit P.d P.M P.N mm := by
+        exact_mod_cast hBm
+      have : K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) ≤
+          K * P.d ^ 2 * FormField.Bbit P.d P.M P.N mm :=
+        mul_le_mul_of_nonneg_left hB' (by have := hK.1; positivity)
+      have := Nat.le_ceil (K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K)
+      exact_mod_cast (show (sqSpace F P.N P.M ab.length (fun ν => ab.get ν) : ℝ) ≤
+        ⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ by linarith)
+    refine (Comp.sb_charge _ _ _).mono (by exact_mod_cast hsp') fun o ho => ?_
+    intro β hβ
+    rw [ho] at hβ
+    obtain ⟨h1, h2⟩ := hval β hβ
+    exact ⟨h1, fun j => (h2 j).trans (pow_le_pow_right₀ (by norm_num) hBm)⟩
+
+end Space45
+
 end PhaseC
 
 end IntegerFactorization
