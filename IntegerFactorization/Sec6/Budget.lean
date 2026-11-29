@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.Machine
+import IntegerFactorization.Sec6.BudgetC
 import IntegerFactorization.Asymp.LNotation
 
 /-!
@@ -80,45 +81,6 @@ end FactorProgram
 /-- The inputs on which `Factor` calls `SingleSplit` for large `N` (as in `step_6_3`). -/
 def SSInput (pp : ParamProgs) (N : ℕ) : Prop :=
   Odd N ∧ ¬ N.Prime ∧ ¬ IsPrimePow N ∧ ∀ p, p.Prime → p ∣ N → (pp.toParams N).B < p
-
-/-! ### Analytic helpers -/
-
-theorem L13_le_L13 {x y c : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : x ≤ y) (hc : 0 ≤ c) :
-    L13 x c ≤ L13 y c := by
-  have hy : exp 1 ≤ log y := le_trans hx (log_le_log (by linarith) hxy)
-  unfold L13
-  rw [← Lam_eq_Lambda13 hx, ← Lam_eq_Lambda13 hy]
-  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (Lam_mono hx1 hxy) hc)
-
-theorem exp_loglog_sq_mono {x y : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : x ≤ y) :
-    exp (log (log x) ^ 2) ≤ exp (log (log y) ^ 2) := by
-  have hl : 0 < log x := lt_of_lt_of_le (exp_pos 1) hx
-  have h1 : log x ≤ log y := log_le_log (by linarith) hxy
-  have h0 : 0 ≤ log (log x) := log_nonneg (le_trans (by linarith [add_one_le_exp (1 : ℝ)]) hx)
-  have h2 : log (log x) ≤ log (log y) := log_le_log hl h1
-  exact exp_le_exp.2 (pow_le_pow_left₀ h0 h2 2)
-
-/-- `(log₂ x)^K ≤ L_N[1/3, δ]` uniformly for `2 ≤ x ≤ N`, eventually in `N`. -/
-theorem logb_rpow_le_L13 (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ N : ℕ in atTop, ∀ x : ℕ, 2 ≤ x → x ≤ N → logb 2 (x : ℝ) ^ K ≤ exp (δ * Lambda13 N) := by
-  set k := ⌈max K 0⌉₊
-  filter_upwards [polylog_le_L13 (2 ^ k) k hδ] with N hN x hx hxN
-  have hx2 : (2 : ℝ) ≤ x := by exact_mod_cast hx
-  have hxN' : (x : ℝ) ≤ N := by exact_mod_cast hxN
-  have hx1 : 1 ≤ logb 2 (x : ℝ) := by
-    rw [le_logb_iff_rpow_le one_lt_two (by linarith)]; simpa using hx2
-  have hl2 := Real.log_two_gt_d9
-  have hlN : logb 2 (x : ℝ) ≤ 2 * (log N + 1) := by
-    have hlx : log (x : ℝ) ≤ log N := log_le_log (by linarith) hxN'
-    have hl0 : 0 ≤ log (x : ℝ) := log_nonneg (by linarith)
-    rw [logb, div_le_iff₀ (by linarith)]
-    nlinarith
-  calc logb 2 (x : ℝ) ^ K ≤ logb 2 (x : ℝ) ^ (k : ℝ) :=
-        rpow_le_rpow_of_exponent_le hx1 (le_trans (le_max_left _ _) (Nat.le_ceil _))
-    _ = logb 2 (x : ℝ) ^ k := rpow_natCast _ _
-    _ ≤ (2 * (log N + 1)) ^ k := pow_le_pow_left₀ (by linarith) hlN k
-    _ = 2 ^ k * (log N + 1) ^ k := mul_pow _ _ _
-    _ ≤ _ := hN
 
 /-! ### Compactness: halting on every ω ⇒ finite expected time and worst-case space -/
 
@@ -528,42 +490,6 @@ theorem step_6_2_rec (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     _ = _ := by
         simp only [zero_mul, exp_zero, one_mul]
         rw [ENNReal.ofReal_add (by positivity) hS₂, ENNReal.ofReal_add (by positivity) hS₁]
-
-/-! ### Closing the induction -/
-
-/-- A finite-valued (for `N ≥ 2`) cost function satisfying a recurrence of the form
-`strong_induction_closure3` is `L_N[1/3, c]`. -/
-theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < ⊤) (c c₀ c₁ c₂ : ℝ)
-    (hc₁ : 0 ≤ c₁) (h₀ : c₀ < c)
-    (h₁ : c₁ + (2 : ℝ) ^ (-(1 : ℝ) / 3) * c < c)
-    (h₂ : c₂ + (10 : ℝ) ^ (-(1 : ℝ) / 3) * c < c) (N₀ : ℕ)
-    (hrec : ∀ N : ℕ, N₀ < N → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
-      (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → T M ≤ ENNReal.ofReal S₁) →
-      (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) → T M ≤ ENNReal.ofReal S₂) →
-      T N ≤ ENNReal.ofReal (exp (c₀ * Lam N) + exp (c₁ * Lam N) * S₁ + exp (c₂ * Lam N) * S₂)) :
-    LeL13 T c := by
-  have hofr : ∀ M, 2 ≤ M → T M = ENNReal.ofReal (T M).toReal := fun M hM =>
-    (ENNReal.ofReal_toReal (hfin M hM).ne).symm
-  obtain ⟨C, hC⟩ := strong_induction_closure3 (fun N => (T N).toReal)
-      (fun _ => ENNReal.toReal_nonneg)
-    c c₀ c₁ c₂ hc₁ h₀ h₁ h₂ (max N₀ 1) (by
-      intro N hN S₁ S₂ hS₁ hS₂ hb₁ hb₂
-      have hN2 : 2 ≤ N := by omega
-      have := hrec N (lt_of_le_of_lt (le_max_left _ _) hN) S₁ S₂ hS₁ hS₂
-        (fun M hM hMs => (hofr M hM).trans_le (ENNReal.ofReal_le_ofReal (hb₁ M hM hMs)))
-        (fun M hM hMs => (hofr M hM).trans_le (ENNReal.ofReal_le_ofReal (hb₂ M hM hMs)))
-      exact ENNReal.toReal_le_of_le_ofReal (by positivity) this)
-  intro ε hε
-  filter_upwards [polylog_le_L13 C 0 hε, eventually_exp_one_le_log,
-    eventually_ge_atTop 2] with N hCN he hN2
-  simp only [pow_zero, mul_one] at hCN
-  rw [hofr N hN2]
-  apply ENNReal.ofReal_le_ofReal
-  calc (T N).toReal ≤ C * Fc c N := hC N (by omega)
-    _ = C * exp (c * Lambda13 N) := by rw [Fc, Lam_eq_Lambda13 he]
-    _ ≤ exp (ε * Lambda13 N) * exp (c * Lambda13 N) :=
-        mul_le_mul_of_nonneg_right hCN (exp_pos _).le
-    _ = exp ((c + ε) * Lambda13 N) := by rw [← exp_add]; ring_nf
 
 /-- **T6.2** (§6 Step 2) worst-case workspace `S(N) ≤ L_N[1/3, 38]`. -/
 theorem step_6_2_prog (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
