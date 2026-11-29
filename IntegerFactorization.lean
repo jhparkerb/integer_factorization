@@ -94,6 +94,7 @@ import IntegerFactorization.Sec6.CharStep2
 import IntegerFactorization.Sec6.FlPolyCost
 import IntegerFactorization.Sec6.ZPolyComp
 import IntegerFactorization.Sec6.Lemma52Comp
+import IntegerFactorization.Sec6.Lemma52Newton
 import IntegerFactorization.Sec6.CharCost
 import IntegerFactorization.Sec6.CharDrawCost
 import IntegerFactorization.Sec6.CharCostL
