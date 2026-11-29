@@ -1549,6 +1549,218 @@ theorem sb_sqrtSideC {K : ℝ} (hK : L52 K) {ι : Side} (hS : SideHyp σ ι) (hN
     obtain ⟨h1, h2⟩ := hval β hβ
     exact ⟨h1, fun j => (h2 j).trans (pow_le_pow_right₀ (by norm_num) hBm)⟩
 
+omit σ in
+theorem rs_sum_le (acc : List (ℕ × Acc)) (x : Fin (accList (P := P) acc).length → ZMod 2)
+    (f : PRel → ℕ) :
+    ((rsOf (accList (P := P) acc) x).map f).sum ≤ (acc.map fun y => f (accRel y.2)).sum := by
+  calc ((rsOf (accList (P := P) acc) x).map f).sum
+      ≤ (((accList (P := P) acc).map Prod.snd).map f).sum :=
+        ((rsOf_sublist _ x).map _).sum_le_sum fun _ _ => Nat.zero_le _
+    _ = _ := by rw [accList_snd, List.map_map]; rfl
+
+theorem expCTerms_length_le (y : ℕ × Acc) (ι : Side) :
+    (expCTerms (accRel y.2) ι).length ≤ recCount y := by
+  unfold expCTerms recCount
+  rw [accRel_trees, List.length_flatMap, List.map_map]
+  apply List.sum_le_sum
+  intro t _
+  simp [treeRel]
+
+theorem expGTerms_length_le (y : ℕ × Acc) : (expGTerms (accRel y.2)).length ≤ recCount y := by
+  unfold expGTerms recCount
+  rw [accRel_trees, List.length_map, List.length_map]
+  have := List.length_le_sum_of_one_le (y.2.2.1.2.map fun t => t.2.nodes.length + 1)
+    (fun z hz => by obtain ⟨t, -, rfl⟩ := List.mem_map.1 hz; omega)
+  rwa [List.length_map] at this
+
+omit σ in
+/-- The facts `sb_yzComp` uses about `T_x`'s relations, from the accepted records. -/
+theorem yz_data (acc : List (ℕ × Acc)) (x : Fin (accList (P := P) acc).length → ZMod 2)
+    {T mm E : ℕ} (hpair : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, ∀ w ∈ DescCtx.treePairs t.2, PairOK P.N w)
+    (hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T)
+    (hmm : (acc.map recCount).sum ≤ mm) (hTm : mm * T < 2 ^ E) (hTE : T + mm ≤ E) :
+    let rs := rsOf (accList (P := P) acc) x
+    (∀ ι, ∀ y ∈ rs.flatMap fun r => sideList r ι, y.1.1.natAbs ≤ P.N ∧ y.1.2.natAbs ≤ P.N) ∧
+    (∀ r ∈ rs, ∀ x ∈ r.trees, x.2.nrat.natAbs < 2 ^ T) ∧
+    (rs.flatMap fun r => r.trees.map fun x => (r, x)).length * T < 2 ^ E ∧
+    (∀ ι, ((rs.flatMap (expCTerms · ι)).map Int.natAbs).sum < 2 ^ E) ∧
+    ((rs.flatMap expGTerms).map Int.natAbs).sum < 2 ^ E := by
+  intro rs
+  have htr : ∀ r ∈ rs, ∀ z ∈ r.trees, ∃ y ∈ acc, ∃ t ∈ y.2.2.1.2, z = (t.1, treeRel t.2) := by
+    intro r hr z hz
+    obtain ⟨y, hy, rfl⟩ := rs_mem hr
+    rw [accRel_trees] at hz
+    obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hz
+    exact ⟨y, hy, t, ht, rfl⟩
+  have hsig : ∀ r ∈ rs, ∀ z ∈ r.trees, ∀ nd ∈ z.2.nodes, nd.σ.natAbs < 2 ^ T := by
+    intro r hr z hz nd hnd
+    obtain ⟨y, hy, t, ht, rfl⟩ := htr r hr z hz
+    simp only [treeRel] at hnd
+    obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hnd
+    exact natAbs_lt_of_bits ((bits_sig_le t.2 hn).trans (hbits y hy t ht))
+  have hmmE : mm < 2 ^ E := lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.pow_le_pow_right (by norm_num) (by omega))
+  refine ⟨fun ι y hy => ?_, fun r hr z hz => ?_, ?_, fun ι => ?_, ?_⟩
+  · have hw : y.1 ∈ pairs rs ι := List.mem_map_of_mem hy
+    obtain ⟨y', hy', t, ht, hwt⟩ := pairs_mem acc ι x hw
+    obtain ⟨h1, h2, h3, h4, -⟩ := hpair y' hy' t ht y.1 hwt
+    omega
+  · obtain ⟨y, hy, t, ht, rfl⟩ := htr r hr z hz
+    exact natAbs_lt_of_bits ((bits_nrat_le t.2).trans (hbits y hy t ht))
+  · have := trees_length_le (P := P) acc x
+    exact lt_of_le_of_lt (Nat.mul_le_mul_right _ (this.trans hmm)) hTm
+  · have hlen : (rs.flatMap (expCTerms · ι)).length ≤ mm := by
+      rw [List.length_flatMap]
+      exact (rs_sum_le acc x _).trans ((List.sum_le_sum fun y _ =>
+        expCTerms_length_le y ι).trans hmm)
+    have hle : ∀ z ∈ (rs.flatMap (expCTerms · ι)).map Int.natAbs, z ≤ 2 ^ T := by
+      intro z hz
+      obtain ⟨u, hu, rfl⟩ := List.mem_map.1 hz
+      obtain ⟨r, hr, hu⟩ := List.mem_flatMap.1 hu
+      unfold expCTerms at hu
+      obtain ⟨w, hw, hu⟩ := List.mem_flatMap.1 hu
+      rcases List.mem_append.1 hu with hu | hu
+      · rw [List.mem_singleton.1 hu]
+        have := Nat.one_le_two_pow (n := T)
+        split_ifs <;> simp <;> omega
+      · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hu
+        have := hsig r hr w hw nd hnd
+        split_ifs <;> simp <;> omega
+    have := List.sum_le_length_nsmul _ _ hle
+    rw [List.length_map, smul_eq_mul] at this
+    have h2 : mm * 2 ^ T < 2 ^ E := by
+      have : mm * 2 ^ T < 2 ^ mm * 2 ^ T :=
+        Nat.mul_lt_mul_of_pos_right Nat.lt_two_pow_self (Nat.two_pow_pos _)
+      rw [← pow_add] at this
+      exact lt_of_lt_of_le this (Nat.pow_le_pow_right (by norm_num) (by omega))
+    have := Nat.mul_le_mul_right (2 ^ T) hlen
+    omega
+  · have hlen : (rs.flatMap expGTerms).length ≤ mm := by
+      rw [List.length_flatMap]
+      exact (rs_sum_le acc x _).trans ((List.sum_le_sum fun y _ =>
+        expGTerms_length_le y).trans hmm)
+    have hle : ∀ z ∈ (rs.flatMap expGTerms).map Int.natAbs, z ≤ 1 := by
+      intro z hz
+      obtain ⟨u, hu, rfl⟩ := List.mem_map.1 hz
+      obtain ⟨r, hr, hu⟩ := List.mem_flatMap.1 hu
+      unfold expGTerms at hu
+      obtain ⟨w, -, rfl⟩ := List.mem_map.1 hu
+      split_ifs <;> simp
+    have := List.sum_le_length_nsmul _ _ hle
+    rw [List.length_map, smul_eq_mul, mul_one] at this
+    omega
+
+/-- The `λ` loop's state holds square roots returned by Lemma 5.2. -/
+def Ist (d B : ℕ) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) : Prop :=
+  ∀ f, st = some f → Qβ d B (some f.2.1) ∧ Qβ d B (some f.2.2)
+
+theorem bits_st_le {d B : ℕ} (hd1 : 1 ≤ d) {st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))}
+    (h : Ist d B st) : Sized.bits st ≤ 2 * (d * (B + 2) + 2) + 4 := by
+  rcases st with _ | ⟨lam, β₁, β₂⟩
+  · show 1 + 0 ≤ _; omega
+  · obtain ⟨h1, h2⟩ := h _ rfl
+    have b1 := bits_opt_le hd1 h1
+    have b2 := bits_opt_le hd1 h2
+    have bl : Sized.bits lam ≤ 3 * 1 := bits_vec_le fun _ => le_rfl
+    change 1 + Sized.bits β₁ ≤ _ at b1
+    change 1 + Sized.bits β₂ ≤ _ at b2
+    show 1 + (Sized.bits lam + (Sized.bits β₁ + Sized.bits β₂)) ≤ _
+    omega
+
+/-- **One pass of the `λ` loop, space**: two Lemma 5.2 invocations, the first result held. -/
+theorem sb_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+    (lam : Fin 3 → ZMod 2) {d B S52 : ℕ} (hd1 : 1 ≤ d)
+    (h : ∀ ι, (sqrtSideC σ ι (pairs (rsOf L (xvec xs lam)) ι)).SB S52 (Qβ d B))
+    (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (hst : Ist d B st) :
+    (lamPass σ L xs lam st).SB (S52 + ((d * (B + 2) + 2) + (S52 + ((d * (B + 2) + 2) + 0))) : ℕ)
+      (Ist d B) := by
+  rcases st with _ | f
+  · unfold lamPass
+    refine sb_bindN (h .one) (fun o ho => bits_opt_le hd1 ho) fun o₁ h₁ => ?_
+    refine sb_bindN (h .two) (fun o ho => bits_opt_le hd1 ho) fun o₂ h₂ => ?_
+    rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂
+    · exact Comp.sb_pure (Q := Ist d B) fun f hf => by cases hf
+    · exact Comp.sb_pure (Q := Ist d B) fun f hf => by cases hf
+    · exact Comp.sb_pure (Q := Ist d B) fun f hf => by cases hf
+    · exact Comp.sb_pure (Q := Ist d B) fun f hf => by cases hf; exact ⟨h₁, h₂⟩
+  · exact sb_mono (Comp.sb_pure hst) (Nat.zero_le _) fun _ h => h
+
+/-- **Space of Steps 4–5** for given sizes: Gaussian elimination `C R²`, the stored null vectors
+`1 + 3R`, the `λ` loop (state and two Lemma 5.2 invocations), the found square roots and
+`yzComp`. -/
+theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData P) (zs : List ℕ)
+    (acc : List (ℕ × Acc)) {n T mm E : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
+    (hd1 : 1 ≤ P.d)
+    (hE3 : 3 * n + (FormField.Bbit P.d P.M P.N mm + 1) + 3 ≤ E)
+    (hEfd : (2 * P.d + 3) * (2 * n + 2) ≤ E) (hEm : prim.C * n + n + 1 ≤ E) (hdN : P.d ≤ P.N)
+    (hBN : P.B < P.N) (hg₀ : D.1.C.g₀ ≤ P.N) (hg₁ : D.1.C.g₁ ≤ P.N) (hT : 1 ≤ T)
+    (hTE : T ≤ E) (hTm : mm * T < 2 ^ E) (hTmE : T + mm ≤ E)
+    (hS : ∀ ι, SideHyp D.1 ι) (hcd : ∀ ι, (cdS D.1 ι).natAbs ≤ 2 * P.N)
+    (hcf : ∀ ι i, (cfN D.1.C (D.1.X.vec ι) i).natAbs ≤ 2 * P.N)
+    (hpair : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, ∀ w ∈ DescCtx.treePairs t.2, PairOK P.N w)
+    (hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T)
+    (hmm : (acc.map recCount).sum ≤ mm) (hzs : ∀ z ∈ zs, z < P.N) :
+    let B := FormField.Bbit P.d P.M P.N mm
+    let S52 := ⌈K * P.d ^ 2 * (B : ℝ) + K⌉₊
+    let bo := P.d * (B + 2) + 2
+    (step45C prim D zs acc).SB (prim.C * acc.length ^ 2 + ((1 + 3 * acc.length) +
+      (((2 * bo + 4) + (S52 + (bo + (S52 + (bo + 0))))) + ((2 * bo + 4) +
+        (240 * UE prim.C E + 2 * ((primesB (P := P)).length * (n + 1) + 1) +
+          2 * (mm * (T + 1) + 1) + 2 * (mm * (n + 1) + 1) + 2 * (mm * (n + 1) + 1))))) : ℕ)
+      (fun _ => True) := by
+  intro B S52 bo
+  have hN1 : 1 ≤ P.N := by omega
+  have hlen : (accList (P := P) acc).length = acc.length := List.length_map _
+  have hside : ∀ (xs : Fin 3 → Fin (accList (P := P) acc).length → ZMod 2)
+      (lam : Fin 3 → ZMod 2) (ι : Side),
+      (sqrtSideC D.1 ι (pairs (rsOf (accList (P := P) acc) (xvec xs lam)) ι)).SB S52
+        (Qβ P.d B) := fun xs lam ι =>
+    sb_sqrtSideC D.1 hK (hS ι) hN1 _
+      (fun w hw => by
+        obtain ⟨y, hy, t, ht, hwt⟩ := pairs_mem acc ι _ hw
+        exact hpair y hy t ht w hwt)
+      ((pairs_length_le (P := P) acc ι _).trans hmm)
+  have hg : (gaussC prim (storedV (P := P) acc (D.2.1.1 - 3))).SB
+      (prim.C * acc.length ^ 2 : ℕ)
+      (· = Gauss.gaussKernel (storedV (P := P) acc (D.2.1.1 - 3))) := by
+    unfold gaussC; rw [← hlen]; exact Comp.sb_charge _ _ _
+  unfold step45C
+  refine sb_bindN (b := 1 + 3 * acc.length) hg (fun ok _ => ?_) fun ok _ => ?_
+  · rcases ok with _ | xs
+    · show 1 + 0 ≤ _; omega
+    · have : Sized.bits xs ≤ 3 * ((accList (P := P) acc).length * 1) :=
+        bits_vec_le fun i => bits_vec_le fun _ => le_rfl
+      show 1 + Sized.bits xs ≤ _
+      have h3 : 3 * ((accList (P := P) acc).length * 1) = 3 * acc.length := by rw [hlen]; ring
+      omega
+  rcases ok with _ | xs
+  · exact sb_mono (Comp.sb_pure trivial) (Nat.zero_le _) fun _ h => h
+  dsimp only
+  have hit := Comp.sb_iterate (step := lamPass D.1 (accList (P := P) acc) xs) (Ist P.d B)
+    (((2 * bo + 4) + (S52 + (bo + (S52 + (bo + 0)))) : ℕ)) (fun lam st hst =>
+      ⟨(S52 + (bo + (S52 + (bo + 0))) : ℕ), by
+        have := bits_st_le hd1 hst
+        exact_mod_cast (show Sized.bits st + (S52 + (bo + (S52 + (bo + 0)))) ≤
+          (2 * bo + 4) + (S52 + (bo + (S52 + (bo + 0)))) by omega),
+       sb_lamPass D.1 _ xs lam hd1 (hside xs lam) st hst⟩) lambdas none (fun f hf => by cases hf)
+  refine sb_bindN hit (fun st hst => bits_st_le hd1 hst) fun found hfound => ?_
+  rcases found with _ | ⟨lam, β₁, β₂⟩
+  · exact sb_mono (Comp.sb_pure trivial) (Nat.zero_le _) fun _ h => h
+  obtain ⟨hq₁, hq₂⟩ := hfound _ rfl
+  obtain ⟨-, hc₁⟩ := hq₁ β₁ rfl
+  obtain ⟨-, hc₂⟩ := hq₂ β₂ rfl
+  obtain ⟨d1, d2, d3, d4, d5⟩ := yz_data (P := P) acc (xvec xs lam) hpair hbits hmm hTm hTmE
+  have hyz := sb_yzComp prim D.1 (nb := B + 1) hN hNn hE hE3 hEfd hEm hdN hBN hg₀ hg₁ hT hTE
+    zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
+    (fun j => ⟨natAbs_coeff_lt hc₁ j, natAbs_coeff_lt hc₂ j⟩) d1 d2 d3 d4 d5
+  have l1 := trees_length_le (P := P) acc (xvec xs lam)
+  have l2 := sideList_flat_length_le (P := P) acc .one (xvec xs lam)
+  have l3 := sideList_flat_length_le (P := P) acc .two (xvec xs lam)
+  have m1 := Nat.mul_le_mul_right (T + 1) (l1.trans hmm)
+  have m2 := Nat.mul_le_mul_right (n + 1) (l2.trans hmm)
+  have m3 := Nat.mul_le_mul_right (n + 1) (l3.trans hmm)
+  exact sb_mono (sb_withTime _ hyz) (by omega) fun _ h => h
+
 end Space45
 
 end PhaseC
