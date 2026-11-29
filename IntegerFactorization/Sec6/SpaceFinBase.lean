@@ -265,6 +265,29 @@ macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_charge _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| exact DetCost.finB_run _)
 macro_rules | `(tactic| finB_step) => `(tactic| exact Comp.finB_pure _)
 
+open Lean Elab Tactic Meta in
+/-- Close a `FinB` goal by a local hypothesis `∀ …, (c …).FinB` whose arguments unification
+determines (reducible transparency). -/
+elab "finB_hyp" : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+  for ldecl in ← getLCtx do
+    if ldecl.isImplementationDetail then continue
+    let ok ← forallTelescopeReducing ldecl.type fun _ concl =>
+      pure (concl.isAppOf ``Comp.FinB)
+    if !ok then continue
+    let s ← saveState
+    try
+      let gs ← withReducible (goal.apply ldecl.toExpr)
+      if gs.isEmpty then
+        replaceMainGoal []
+        return
+      s.restore
+    catch _ => s.restore
+  throwError "finB_hyp: no hypothesis applies"
+
+macro_rules | `(tactic| finB_step) => `(tactic| finB_hyp)
+
 /-- Close a `FinB` goal for a routine built from proved leaves, `pure`, `bind` and loops. -/
 macro "finB_tac" : tactic => `(tactic| repeat' finB_step)
 
