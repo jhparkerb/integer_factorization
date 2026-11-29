@@ -1,7 +1,7 @@
 # Costs: every charged step, against what the paper says (2026-11-29)
 
 Owner instruction: "Fix. All. Costs. To. What. The. Paper. Says. Cite page and section."
-Binding rule (`docs/plans/v0.md` §1): each step is charged exactly the cost the paper states for
+Binding rule: each step is charged exactly the cost the paper states for
 it; a §2.1 primitive at its §2.1 cost (PDF pp. 7–8); a step whose cost the paper states, at that
 cost (constant `prim.C`); a step the paper builds from sub-steps, as that composition. Nothing the
 paper does not charge is charged. Where the paper states no cost, the step is marked

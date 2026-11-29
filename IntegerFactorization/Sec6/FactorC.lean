@@ -1157,7 +1157,7 @@ theorem timeBdd_procC : ∀ N1, (prim.procC fac N1).TimeBdd := by
 
 /-- **`Factor(N)` halts within one finite time on every coin sequence** (Step 1, PDF p. 46: "halts
 deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"; the explicit constant
-is not used and not stated, `docs/plans/v0.md` §2). -/
+is not used and not stated). -/
 theorem timeBdd_factorC (N : ℕ) : (prim.factorC N).TimeBdd := by
   rw [factorC_eq]
   split_ifs with hN

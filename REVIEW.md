@@ -1,4 +1,4 @@
-# Critical review of the paper (owner-approved, 2026-11-25; `PLAN.md` §9)
+# Critical review of the paper (2026-11-25)
 
 Goal: decide whether the new estimates hold *before* investing further in the Lean
 instantiation. Verdicts: ✅ checked, convinced · 🟡 plausible, not checked in detail ·

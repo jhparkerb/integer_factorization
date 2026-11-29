@@ -32,9 +32,6 @@ Documentation:
 - `docs/plans/costs.md`: every charged step of the algorithm against the cost the paper states.
 - `docs/DEVIATIONS-draft.md`: the differences from the paper.
 - `REVIEW.md`: a critical review of the paper.
-- `FORMALIZATION.md`, `PLAN.md` and `HANDOFF.md` were written before the current cost model. They
-  describe an earlier design (a program language compiled to a Turing machine) that has been
-  removed, and they are out of date.
 
 ## Building
 

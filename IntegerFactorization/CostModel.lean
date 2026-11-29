@@ -6,7 +6,7 @@ import Mathlib.Data.ZMod.Basic
 import IntegerFactorization.Prop22LLL
 
 /-!
-# The cost model (version 0, `docs/plans/v0.md` §1)
+# The cost model (version 0)
 
 The paper proves its bounds for algorithms whose §2.1 primitives (PDF pp. 7–8) have stated costs;
 it builds no machine. We do the same. A computation `Comp α` reads fair coins and, on each coin
