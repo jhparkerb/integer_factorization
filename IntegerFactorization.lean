@@ -86,6 +86,7 @@ import IntegerFactorization.Sec6.LapSampler
 import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.LapSamplerDist
 import IntegerFactorization.Sec6.CharTuple
+import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
