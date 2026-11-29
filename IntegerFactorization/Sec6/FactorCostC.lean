@@ -826,6 +826,138 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
     simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
     exact le_trans (by exact_mod_cast (show Sized.bits b ≤ R4 - ba - bA by omega)) le_self_add
 
+/-! ### The search for `d*` -/
+
+/-- Inside `Factor(N)`, the search for `d*` of an item `N₂ ≤ N` calls `SingleSplit(N₂)` with the
+recursive `Factor(m)`, `m < N₂`. -/
+theorem ite_facBelow {N N2 : ℕ} (h : N2 ≤ N) :
+    (fun m => if m < N2 then prim.facBelow N m else Comp.pure []) = prim.facBelow N2 := by
+  funext m
+  unfold facBelow
+  split_ifs <;> first | rfl | omega
+
+theorem findDivC_facBelow {N N2 : ℕ} (h : N2 ≤ N) :
+    prim.findDivC (prim.facBelow N) N2 = prim.findDivC (prim.facBelow N2) N2 := by
+  unfold findDivC
+  rw [prim.ite_facBelow h, prim.ite_facBelow le_rfl]
+
+theorem length_oddList (U : ℕ) : (oddList U).length = (U - 1) / 2 := by
+  simp [oddList]
+
+/-- **The search for `d*`, time** (Definition 6.1 (2), PDF p. 45), for `N₂ > N_alg`: `B(N₂)`
+(Lemma 2.8, `(ln N₂)^{O(1)}`), trial division by the odd `t ≤ min(B, N₂ − 2)` (at most `B`
+`divmod`s), and `SingleSplit(N₂)` when no divisor is found. -/
+theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ} (hE : 1 ≤ E) (hN : Nalg < N2)
+    (hNE : N2 < 2 ^ E) (K : ℝ≥0∞)
+    (hss : (∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) →
+      (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).expTime ≤ K) :
+    (prim.findDivC fac N2).expTime ≤
+      ((prim.C * E ^ prim.C + (Params.stage4 N2).B * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K := by
+  have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
+  set B := (Params.stage4 N2).B
+  set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
+  have hok : ∀ m, ((fun m => if m < N2 then fac m else Comp.pure []) m).Ok := fun m => by
+    dsimp only; split_ifs
+    · exact hfac m
+    · exact Comp.ok_pure _
+  have hts : ∀ t ∈ oddList (min B (N2 - 2)), t ≤ N2 := fun t ht => by
+    have := mem_oddList ht; omega
+  have htd := prim.detB_trialDivC hE hNE hts
+  have hcont : ∀ o : Option ℕ, (match o with
+      | some d => Comp.pure d
+      | none => ss).Meas := fun o => by
+    rcases o with _ | d
+    · exact (prim.ok_singleSplitC _ hok N2).1
+    · exact meas_pure _
+  unfold findDivC
+  rw [if_neg (by omega)]
+  refine (expTime_bind_le (prim.ok_polyLogC _ _).1 (fun B' => meas_bind (prim.ok_trialDivC _ _).1
+    hcont) (expTime_le_of_time_le (fun ω => (detB_charge _ _ B).time ω))
+    (B := (((oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K)
+    fun ω B' hB' => ?_).trans ?_
+  · simp only [polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
+    subst hB'
+    refine expTime_bind_le (prim.ok_trialDivC _ _).1 hcont (expTime_le_of_time_le htd.time)
+      fun ω' o ho => ?_
+    rw [htd.out] at ho
+    cases ho
+    rcases h : (oddList (min B (N2 - 2))).find? (fun t => decide (t ∣ N2)) with _ | d
+    · refine hss fun t ht hdvd => ?_
+      have := List.find?_eq_none.1 h t ht
+      simp [hdvd] at this
+    · simp only [expTime_pure]; exact zero_le
+  · have hlen : (oddList (min B (N2 - 2))).length ≤ B := by
+      rw [length_oddList]; omega
+    have h1 : prim.C * lg N2 ^ prim.C ≤ prim.C * E ^ prim.C :=
+      Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _)
+    have h2 : (oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) ≤ B * (prim.C * E ^ 2) :=
+      Nat.mul_le_mul_right _ hlen
+    rw [← add_assoc]
+    gcongr
+    push_cast
+    exact_mod_cast add_le_add h1 h2
+
+/-- Bits of a trial-division result below `2^E`. -/
+theorem bits_find_le {n E : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) (hn : n < 2 ^ E) :
+    Sized.bits (ts.find? fun t => decide (t ∣ n)) ≤ E + 2 := by
+  rcases h : ts.find? (fun t => decide (t ∣ n)) with _ | d
+  · show 1 + 0 ≤ _; omega
+  · have := bits_nat_lt (lt_of_le_of_lt (hts d (List.mem_of_find?_eq_some h)) hn)
+    show 1 + Sized.bits d ≤ _; omega
+
+/-- The workspace of the search for `d*` outside `SingleSplit`: `B(N₂)`'s computation and value,
+the trial division and its result. -/
+noncomputable def fdS (N2 E : ℕ) : ℕ :=
+  prim.C * E ^ prim.C + Sized.bits (Params.stage4 N2).B + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
+
+/-- **The search for `d*`, workspace** (Definition 6.1 (2), PDF p. 45; Step 2, PDF p. 47: "each
+call to `SingleSplit(N₂)` overwrites the same tape segment"): on every coin sequence, `B(N₂)`, the
+trial division and the held result, plus the worst-case workspace of `SingleSplit(N₂)`. -/
+theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (ω : ℕ → Bool) :
+    (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) +
+      (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace := by
+  have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
+  set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
+  unfold findDivC
+  split_ifs with hN
+  · -- `N₂ ≤ N_alg`: `min{t ≥ 3 : t ∣ N₂}` by trial division
+    have hts : ∀ t ∈ List.range' 3 (N2 - 3), t ≤ N2 := fun t ht => by
+      rw [List.mem_range'_1] at ht; omega
+    have htd := prim.detB_trialDivC hE hNE hts
+    have hb := bits_find_le hts hNE
+    have h := DetB.bind_le (t₂ := 0) (s₂ := 0) (f := fun o => Comp.pure (o.getD 1)) htd
+      (detB_pure _) le_rfl le_rfl
+    refine (h.space ω).trans (le_trans ?_ le_self_add)
+    unfold fdS
+    exact_mod_cast (show max _ (_ + 0) ≤ _ by omega)
+  · set B := (Params.stage4 N2).B
+    have hBeq : Sized.bits B = Sized.bits (Params.stage4 N2).B := rfl
+    have hts : ∀ t ∈ oddList (min B (N2 - 2)), t ≤ N2 := fun t ht => by
+      have := mem_oddList ht; omega
+    have htd := prim.detB_trialDivC hE hNE hts
+    have hb := bits_find_le hts hNE
+    refine Comp.space_bind_le (fun ω => ?_) (fun ω B' hB' ω' => ?_) ω
+    · simp only [polyLogC, Comp.space, Comp.charge, Option.elim_some]
+      refine le_trans ?_ le_self_add
+      have : prim.C * lg N2 ^ prim.C ≤ prim.C * E ^ prim.C :=
+        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _)
+      unfold fdS
+      exact_mod_cast (show prim.C * lg N2 ^ prim.C ≤ _ by omega)
+    simp only [polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
+    subst hB'
+    refine le_trans (add_le_add le_rfl (Comp.space_bind_le
+      (S := ((prim.C * E + 3 * (E + 1) + 2 + (E + 2) : ℕ) : ℕ∞) + ss.worstSpace)
+      (fun ω => (htd.space ω).trans (le_trans (by exact_mod_cast (by omega)) le_self_add))
+      (fun ω o ho ω'' => ?_) ω')) (hold_le _ (by unfold fdS; omega))
+    rw [htd.out] at ho
+    cases ho
+    refine le_trans (add_le_add le_rfl ?_) (hold_le (b := Sized.bits
+      ((oddList (min B (N2 - 2))).find? fun t => decide (t ∣ N2))) (r := 0) _ (by omega))
+    rcases (oddList (min B (N2 - 2))).find? (fun t => decide (t ∣ N2)) with _ | d
+    · simp only [Nat.cast_zero, zero_add]
+      exact le_iSup (fun ω => ss.space ω) ω''
+    · simp [Comp.space, Comp.pure]
+
 end Primitives
 
 end IntegerFactorization
