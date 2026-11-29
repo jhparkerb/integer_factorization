@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import Mathlib.Data.Nat.Size
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Probability.Distributions.Bernoulli
@@ -18,7 +19,8 @@ import IntegerFactorization.Asymptotics
 `Lambda13` (from `CostModel.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`,
 `L_x(2/3, c)` of paper §2.1 (PDF p. 7), and the asymptotic toolkit: polylogarithmic
 factors are `L_N[1/3, o(1)]` (`polylog_le_L13`), closure of `LeL13` under `+`, `·`, `max`,
-the bridge `Fc = L13`, and `LeL13_transfer`.
+the bridge `Fc = L13`, and `LeL13_transfer`. The paper's own `limsup` definition of
+`f ≤ L_N[1/3, c]` is `LeL13Paper`; `leL13_iff_paper` proves it equivalent to `LeL13` for `c ≥ 0`.
 -/
 
 namespace IntegerFactorization
@@ -219,5 +221,73 @@ theorem LeL13_transfer (f : ℕ → ℝ≥0∞) (c K : ℝ) (hc : 0 ≤ c) (hf :
           _ = A * (3 * max K 0 * (log N + 1)) := by ring
           _ ≤ A * exp Λ := mul_le_mul_of_nonneg_left hpN (by positivity)
           _ = exp ((c + 1 + ε) * Λ) := by rw [← exp_add]; ring_nf
+
+/-! ### The paper's `limsup` definition of `L_N[1/3, c]` -/
+
+/-- `f(N) ≤ L_N[1/3, c]` exactly as the paper defines it (abstract and §1.1, PDF p. 1): "For a
+nonnegative function `T(x)`, we write `T(x) ≤ L_x[α, c]` as `x → ∞` when
+`limsup_{x→∞} ln max(1, T(x)) / ((ln x)^α (ln ln x)^{1−α}) ≤ c`", here with `α = 1/3` and `x = N`
+running over the integers (Theorem 1.1(2), PDF p. 2, takes `N → ∞`). The quotient is taken in
+`EReal`: `ln max(1, ⊤) = ⊤` (an infinite expected time), and the finitely many `N` with
+`Λ_{1/3}(N) ≤ 0` do not affect the `limsup`. -/
+def LeL13Paper (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
+  limsup (fun N : ℕ => ENNReal.log (max 1 (f N)) / (Lambda13 N : EReal)) atTop ≤ (c : EReal)
+
+/-- `Λ_{1/3}(N) > 0` eventually. -/
+theorem eventually_Lambda13_pos : ∀ᶠ N : ℕ in atTop, 0 < Lambda13 N := by
+  filter_upwards [eventually_exp_one_le_log] with N he
+  have h1 : 1 < log (N : ℝ) :=
+    lt_of_lt_of_le (by linarith [add_one_lt_exp (one_ne_zero : (1:ℝ) ≠ 0)]) he
+  unfold Lambda13
+  have : 0 < log (log (N : ℝ)) := log_pos h1
+  positivity
+
+/-- For `L > 0` and `r ≥ 0`: `ln max(1, x) / L ≤ r ↔ x ≤ exp(r L)`, for every `x ∈ [0, ∞]`. -/
+theorem log_max_one_div_le_iff {x : ℝ≥0∞} {r L : ℝ} (hL : 0 < L) (hr : 0 ≤ r) :
+    ENNReal.log (max 1 x) / (L : EReal) ≤ (r : EReal) ↔ x ≤ ENNReal.ofReal (exp (r * L)) := by
+  rw [EReal.div_le_iff_le_mul (EReal.coe_pos.2 hL) (EReal.coe_ne_top L), ← EReal.coe_mul,
+    mul_comm L r, ← Real.log_exp (r * L), ← ENNReal.log_ofReal_of_pos (exp_pos _),
+    ENNReal.log_monotone.strictMono_of_injective ENNReal.log_injective |>.le_iff_le, max_le_iff]
+  have : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (exp (r * L)) := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (one_le_exp (mul_nonneg hr hL.le))
+  simp [this]
+
+/-- For `c ≥ 0`, `LeL13` (`∀ ε > 0`, eventually `f N ≤ exp((c+ε) Λ_{1/3}(N))`) is the paper's
+`limsup` definition `LeL13Paper` (PDF p. 1). -/
+theorem leL13_iff_paper {f : ℕ → ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) : LeL13 f c ↔ LeL13Paper f c := by
+  unfold LeL13Paper
+  rw [limsup_le_iff']
+  constructor
+  · intro h y hy
+    induction y using EReal.rec with
+    | bot => exact absurd hy not_lt_bot
+    | top => exact Eventually.of_forall fun _ => le_top
+    | coe y =>
+      have hy' : c < y := EReal.coe_lt_coe_iff.1 hy
+      filter_upwards [h (y - c) (by linarith), eventually_Lambda13_pos] with N hN hL
+      rw [log_max_one_div_le_iff hL (by linarith)]
+      simpa using hN
+  · intro h ε hε
+    filter_upwards [h ((c + ε : ℝ) : EReal) (EReal.coe_lt_coe_iff.2 (by linarith)),
+      eventually_Lambda13_pos] with N hN hL
+    exact (log_max_one_div_le_iff hL (by linarith)).1 hN
+
+/-- For `c < 0` the paper's definition is never satisfied: `ln max(1, ·) ≥ 0`. -/
+theorem not_leL13Paper_of_neg (f : ℕ → ℝ≥0∞) {c : ℝ} (hc : c < 0) : ¬ LeL13Paper f c := by
+  intro h
+  have h0 : (0 : EReal) ≤
+      limsup (fun N : ℕ => ENNReal.log (max 1 (f N)) / (Lambda13 N : EReal)) atTop := by
+    apply le_limsup_of_frequently_le _ (by isBoundedDefault)
+    refine Eventually.frequently ?_
+    filter_upwards [eventually_Lambda13_pos] with N hL
+    apply EReal.div_nonneg _ (EReal.coe_nonneg.2 hL.le)
+    rw [← ENNReal.log_one]; exact ENNReal.log_monotone (le_max_left _ _)
+  exact absurd (h0.trans h) (not_le.2 (EReal.coe_lt_coe_iff.2 hc))
+
+/-- For every `c`, including `c < 0`, `LeL13` holds for `f = 0`; with `not_leL13Paper_of_neg`,
+`LeL13` and `LeL13Paper` differ for every `c < 0`. -/
+theorem leL13_zero (c : ℝ) : LeL13 (fun _ => 0) c :=
+  fun _ _ => Eventually.of_forall fun _ => bot_le
 
 end IntegerFactorization
