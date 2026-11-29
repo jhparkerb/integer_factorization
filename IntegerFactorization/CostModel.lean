@@ -531,14 +531,15 @@ structure Primitives where
       failProb c ≤ (1 - (2 * d : ℝ≥0∞)⁻¹) ^ T ∧
       ∀ h ∈ IrredF3 d, sampleProb c h = (1 - failProb c) / Nat.card (IrredF3 d)}
 
-/-! ### Comparisons, equality tests and negation are charged (owner rule, 2026-11-28)
+/-! ### Subtraction
 
-The paper counts bit operations (§2.1, PDF p. 7), so no integer comparison, equality test or
-negation is free. Each is charged as the §2.1 addition/subtraction on its operands
-(`C · max(ilg a, ilg b)²` time, `C · max(ilg a, ilg b)` space): a comparison is a subtraction
-and a read of the difference's sign; an equality test is a subtraction and a zero test of the
-difference; `−a` is the subtraction `0 − a`. The subtraction `a − b` is the addition primitive on
-`a` and `−b` (`ilg (−b) = ilg b`). Only passing an already-stored value is free. -/
+§2.1 (PDF p. 7): "Addition, multiplication, division with remainder, and extended Euclidean gcd
+on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space". A
+subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`).
+
+The paper charges no comparison, equality or zero test, negation, loop counter, Boolean
+connective or normalisation test (owner, 2026-11-28: every cost is what the paper says;
+`docs/plans/costs.md`), so the algorithm performs those as free steps between primitives. -/
 
 namespace Primitives
 
@@ -549,69 +550,10 @@ variable (prim : Primitives)
 /-- The §2.1 subtraction `a − b` (the addition primitive on `a` and `−b`). -/
 def subC (a b : ℤ) : Comp ℤ := (prim.add a (-b)).run
 
-/-- The comparison `a ≤ b`: the subtraction `b − a` and a read of its sign. -/
-noncomputable def leC (a b : ℤ) : Comp Bool :=
-  prim.subC b a >>=ᶜ fun d => Comp.pure (decide (0 ≤ d))
-
-/-- The comparison `a < b`: the subtraction `b − a` and a read of its sign. -/
-noncomputable def ltC (a b : ℤ) : Comp Bool :=
-  prim.subC b a >>=ᶜ fun d => Comp.pure (decide (0 < d))
-
-/-- The equality test `a = b`: the subtraction `a − b` and a zero test. -/
-noncomputable def eqC (a b : ℤ) : Comp Bool :=
-  prim.subC a b >>=ᶜ fun d => Comp.pure (decide (d = 0))
-
-/-- The negation `−a`: the subtraction `0 − a`. -/
-def negC (a : ℤ) : Comp ℤ := prim.subC 0 a
-
 theorem out_subC (a b : ℤ) (ω : ℕ → Bool) : (prim.subC a b).out ω = some (a - b) := by
   simp [subC, DetCost.out_run, sub_eq_add_neg]
 
-theorem out_leC (a b : ℤ) (ω : ℕ → Bool) : (prim.leC a b).out ω = some (decide (a ≤ b)) := by
-  rw [leC, Comp.out_bind, out_subC]
-  simp [Comp.out, Comp.pure]
-
-theorem out_ltC (a b : ℤ) (ω : ℕ → Bool) : (prim.ltC a b).out ω = some (decide (a < b)) := by
-  rw [ltC, Comp.out_bind, out_subC]
-  simp [Comp.out, Comp.pure]
-
-theorem out_eqC (a b : ℤ) (ω : ℕ → Bool) : (prim.eqC a b).out ω = some (decide (a = b)) := by
-  rw [eqC, Comp.out_bind, out_subC]
-  simp [Comp.out, Comp.pure, sub_eq_zero]
-
-theorem out_negC (a : ℤ) (ω : ℕ → Bool) : (prim.negC a).out ω = some (-a) := by
-  simp [negC, out_subC]
-
 theorem meas_subC (a b : ℤ) : (prim.subC a b).Meas := DetCost.meas_run _
-
-theorem meas_leC (a b : ℤ) : (prim.leC a b).Meas :=
-  Comp.meas_bind (prim.meas_subC _ _) fun _ => Comp.meas_pure _
-
-theorem meas_ltC (a b : ℤ) : (prim.ltC a b).Meas :=
-  Comp.meas_bind (prim.meas_subC _ _) fun _ => Comp.meas_pure _
-
-theorem meas_eqC (a b : ℤ) : (prim.eqC a b).Meas :=
-  Comp.meas_bind (prim.meas_subC _ _) fun _ => Comp.meas_pure _
-
-theorem meas_negC (a : ℤ) : (prim.negC a).Meas := prim.meas_subC _ _
-
-/-- A comparison costs exactly the subtraction. -/
-theorem time_leC (a b : ℤ) (ω : ℕ → Bool) :
-    (prim.leC a b).time ω = ((prim.add b (-a)).time : ℕ∞) := by
-  simp [leC, subC, Comp.time, Comp.bind_eq, Comp.bindRest, DetCost.run, Comp.charge, Comp.pure]
-
-theorem time_ltC (a b : ℤ) (ω : ℕ → Bool) :
-    (prim.ltC a b).time ω = ((prim.add b (-a)).time : ℕ∞) := by
-  simp [ltC, subC, Comp.time, Comp.bind_eq, Comp.bindRest, DetCost.run, Comp.charge, Comp.pure]
-
-/-- An equality test costs exactly the subtraction. -/
-theorem time_eqC (a b : ℤ) (ω : ℕ → Bool) :
-    (prim.eqC a b).time ω = ((prim.add a (-b)).time : ℕ∞) := by
-  simp [eqC, subC, Comp.time, Comp.bind_eq, Comp.bindRest, DetCost.run, Comp.charge, Comp.pure]
-
-/-- A negation costs exactly the subtraction `0 − a`. -/
-theorem time_negC (a : ℤ) (ω : ℕ → Bool) :
-    (prim.negC a).time ω = ((prim.add 0 (-a)).time : ℕ∞) := rfl
 
 end Primitives
 

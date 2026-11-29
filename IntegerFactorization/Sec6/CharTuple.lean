@@ -19,9 +19,9 @@ Proof of Theorem 1.1, Step 3 (PDF p. 47): "By Lemma 5.1(3), Step 2 finishes with
 yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`."
 
 This file is the part that does not depend on how one element is drawn:
-* `Primitives.iidDraw prim s L`: `L` draws from a capped sampler `s`, in order, stopping with
-  `none` at the first timeout ("restart on timeout"); the loop counter is charged (`loopStep`,
-  `loopStop`).
+* `Comp.iidDraw s L`: `L` draws from a capped sampler `s`, in order, stopping with
+  `none` at the first timeout ("restart on timeout"); the loop counter is not charged (the paper
+  charges none).
 * `iidDraw_law`: `Pr[iidDraw = some t] = ∏ⱼ Pr[s = some tⱼ]` (the draws are independent).
 * `iid_expect_ge`, `iid_pair_expect_ge`: if one capped draw puts at most the uniform mass
   `1/|I|` on each point of `I` and times out with probability `f` (the capped draw "couples
@@ -37,28 +37,28 @@ namespace IntegerFactorization
 
 open scoped ENNReal _root_.IntegerFactorization.Comp
 
-namespace Primitives
+namespace Comp
 
-variable (prim : Primitives) {α : Type} [Sized α]
+variable {α : Type} [Sized α]
 
 /-- `L` i.i.d. draws from the capped sampler `s`, stopping with `none` at the first timeout
-(PDF p. 45, "restart on timeout"); the loop counter is charged (`loopStep`, `loopStop`). -/
+(PDF p. 45, "restart on timeout"); the loop counter is not charged (the paper charges none). -/
 noncomputable def iidDraw (s : Comp (Option α)) : (L : ℕ) → Comp (Option (Fin L → α))
-  | 0 => prim.loopStop (Comp.pure (some Fin.elim0))
-  | L + 1 => prim.loopStep (L + 1) (s >>=ᶜ fun o => match o with
+  | 0 => (Comp.pure (some Fin.elim0))
+  | L + 1 => (s >>=ᶜ fun o => match o with
     | none => Comp.pure none
     | some a => iidDraw s L >>=ᶜ fun o' => Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)))
 
-theorem meas_iidDraw {s : Comp (Option α)} (hs : s.Meas) : ∀ L, (prim.iidDraw s L).Meas
-  | 0 => prim.meas_loopStop (Comp.meas_pure _)
-  | L + 1 => prim.meas_loopStep _ (Comp.meas_bind hs fun o => by
+theorem meas_iidDraw {s : Comp (Option α)} (hs : s.Meas) : ∀ L, (iidDraw s L).Meas
+  | 0 => (Comp.meas_pure _)
+  | L + 1 => (Comp.meas_bind hs fun o => by
       rcases o with _ | a
       · exact Comp.meas_pure _
       · exact Comp.meas_bind (meas_iidDraw hs L) fun _ => Comp.meas_pure _)
 
-theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) : ∀ L, (prim.iidDraw s L).Halts
-  | 0 => prim.halts_loopStop fun _ => rfl
-  | L + 1 => prim.halts_loopStep _ (Comp.halts_bind hs fun o => by
+theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) : ∀ L, (iidDraw s L).Halts
+  | 0 => fun _ => rfl
+  | L + 1 => (Comp.halts_bind hs fun o => by
       rcases o with _ | a
       · exact fun _ => rfl
       · exact Comp.halts_bind (halts_iidDraw hs L) fun _ => fun _ => rfl)
@@ -66,31 +66,31 @@ theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) : ∀ L, (prim.iidDr
 open Classical in
 /-- **The draws are independent**: `Pr[iidDraw = some t] = ∏ⱼ Pr[s = some tⱼ]`. -/
 theorem iidDraw_law {s : Comp (Option α)} (hs : s.Meas) : ∀ (L : ℕ) (t : Fin L → α),
-    (prim.iidDraw s L).outProb (· = some t) = ∏ j, s.outProb (· = some (t j))
+    (iidDraw s L).outProb (· = some t) = ∏ j, s.outProb (· = some (t j))
   | 0, t => by
-    rw [iidDraw, prim.outProb_loopStop (Comp.meas_pure _), Comp.outProb_pure,
+    rw [iidDraw, Comp.outProb_pure,
       ite_eq_left (show some Fin.elim0 = some t from congrArg some (funext fun i => i.elim0))]
     simp
   | L + 1, t => by
     have hg : ∀ o : Option α, (match o with
         | none => Comp.pure none
-        | some a => prim.iidDraw s L >>=ᶜ fun o' =>
+        | some a => iidDraw s L >>=ᶜ fun o' =>
             Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)) :
           Comp (Option (Fin (L + 1) → α))).Meas := by
       intro o; rcases o with _ | a
       · exact Comp.meas_pure _
-      · exact Comp.meas_bind (prim.meas_iidDraw hs L) fun _ => Comp.meas_pure _
-    rw [iidDraw, prim.outProb_loopStep _ (Comp.meas_bind hs hg), Comp.outProb_bind' hs hg]
+      · exact Comp.meas_bind (meas_iidDraw hs L) fun _ => Comp.meas_pure _
+    rw [iidDraw, Comp.outProb_bind' hs hg]
     have hev : ∀ o : Option α, (match o with
         | none => Comp.pure none
-        | some a => prim.iidDraw s L >>=ᶜ fun o' =>
+        | some a => iidDraw s L >>=ᶜ fun o' =>
             Comp.pure (o'.map (Fin.cons (α := fun _ => α) a)) :
           Comp (Option (Fin (L + 1) → α))).outProb (· = some t) =
-        if o = some (t 0) then (prim.iidDraw s L).outProb (· = some (Fin.tail t)) else 0 := by
+        if o = some (t 0) then (iidDraw s L).outProb (· = some (Fin.tail t)) else 0 := by
       intro o
       rcases o with _ | a
       · simp [Comp.outProb_pure]
-      · simp only [Comp.outProb_bind_pure (prim.meas_iidDraw hs L), Option.some.injEq]
+      · simp only [Comp.outProb_bind_pure (meas_iidDraw hs L), Option.some.injEq]
         by_cases ha : a = t 0
         · rw [ite_eq_left ha]
           congr 1; funext o'
@@ -113,7 +113,7 @@ theorem iidDraw_law {s : Comp (Option α)} (hs : s.Meas) : ∀ (L : ℕ) (t : Fi
     rw [Comp.lintegral_out_ite hs, iidDraw_law hs L, Fin.prod_univ_succ, mul_comm]
     rfl
 
-end Primitives
+end Comp
 
 /-! ### The coupling bound (real arithmetic) -/
 

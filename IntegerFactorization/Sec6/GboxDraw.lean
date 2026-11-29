@@ -13,8 +13,7 @@ timeout", with every elementary uniform-integer draw capped at `⌈10(L̂₁+1)�
 
 * `gboxProp`: one proposal — two capped uniform draws `u₀, u₁ ∈ {0, …, G}`, `g_i = G + u_i` (two
   §2.1 additions), and the membership test `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1` by the §2.1
-  primitives `xgcd` and `mul` and two equality tests `gcd = 1`, each charged as the §2.1
-  subtraction (`eqC`; owner rule 2026-11-28: nothing the paper counts is free).
+  primitives `xgcd` and `mul` (the tests `= 1` are not charged: the paper charges none).
 * `gboxDraw = capLoop ⌈10³(L̂₁+1)²⌉ gboxProp`.
 * `gboxDraw_some`: every `g ∈ G_box` has the same probability, and `g ∉ G_box` has probability
   `0`: given success the law is `Unif(G_box)`.
@@ -83,18 +82,21 @@ namespace Params
 
 variable (prim : Primitives) (P : Params)
 
-/-- The membership test `gcd(g₀, g₁) = gcd(g₀ g₁, 3N) = 1`, by `xgcd` and `mul` (§2.1) and the
-two charged equality tests `gcd = 1` (`eqC`). Each test's bit is consumed by a branch: the second
-gcd is computed only if the first test passes (no free Boolean operation). -/
+/-- The result of the membership test of a proposal `(g₀, g₁)` from the two gcds. -/
+def gboxRes (g₀ g₁ r₁ r₂ : ℕ) : Option (Option (ℕ × ℕ)) :=
+  if r₁ = 1 ∧ r₂ = 1 then some (some (g₀, g₁)) else some none
+
+/-- The membership test `gcd(g₀, g₁) = gcd(g₀ g₁, 3N) = 1` (Lemma 4.3, PDF p. 32): the two gcds
+by the §2.1 `xgcd` and the product `g₀ g₁` (and `3N`) by the §2.1 `mul` (§2.1, PDF p. 7:
+"Addition, multiplication, division with remainder, and extended Euclidean gcd on `n`-bit
+integers run deterministically in `O(n²)` bit operations and `O(n)` space"). The tests `= 1` are
+not charged: the paper charges no equality test (PDF pp. 7, 32). -/
 noncomputable def gboxCheck (g₀ g₁ : ℕ) : Comp (Option (Option (ℕ × ℕ))) :=
   (prim.xgcd g₀ g₁).run >>=ᶜ fun r₁ =>
-  prim.eqC r₁.1 1 >>=ᶜ fun t₁ => if t₁ then
-    (prim.mul g₀ g₁).run >>=ᶜ fun m =>
-    (prim.mul 3 P.N).run >>=ᶜ fun n3 =>
-    (prim.xgcd m n3).run >>=ᶜ fun r₂ =>
-    prim.eqC r₂.1 1 >>=ᶜ fun t₂ =>
-    Comp.pure (if t₂ then some (some (g₀, g₁)) else some none)
-  else Comp.pure (some none)
+  (prim.mul g₀ g₁).run >>=ᶜ fun m =>
+  (prim.mul 3 P.N).run >>=ᶜ fun n3 =>
+  (prim.xgcd m n3).run >>=ᶜ fun r₂ =>
+  Comp.pure (gboxRes g₀ g₁ r₁.1 r₂.1)
 
 /-- `g_i = G + u_i` (two §2.1 additions), then the membership test. -/
 noncomputable def gboxPair (u₀ u₁ : ℕ) : Comp (Option (Option (ℕ × ℕ))) :=
@@ -110,7 +112,7 @@ noncomputable def gboxProp : Comp (Option (Option (ℕ × ℕ))) :=
     | some u₁ => gboxPair prim P u₀ u₁
 
 /-- **The capped `G_box` draw** (Definition 6.1 Step 1, PDF p. 45). -/
-noncomputable def gboxDraw : Comp (Option (ℕ × ℕ)) := Comp.capLoop prim P.TGbox (gboxProp prim P)
+noncomputable def gboxDraw : Comp (Option (ℕ × ℕ)) := Comp.capLoop P.TGbox (gboxProp prim P)
 
 /-! ### The membership test is deterministic -/
 
@@ -123,34 +125,14 @@ theorem gboxCheck_out (g₀ g₁ : ℕ) (ω : ℕ → Bool) :
   have h3 : ((g₀ : ℤ) * g₁).gcd (3 * (P.N : ℤ)) = (g₀ * g₁).gcd (3 * P.N) := by
     rw [show ((g₀ : ℤ) * g₁) = ((g₀ * g₁ : ℕ) : ℤ) by push_cast; ring,
       show (3 * (P.N : ℤ)) = ((3 * P.N : ℕ) : ℤ) by push_cast; ring, Int.gcd_natCast_natCast]
-  simp only [gboxCheck, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some,
-    Primitives.out_eqC]
-  rw [h1]
-  by_cases hc : g₀.Coprime g₁
-  · have hc' : (((g₀ : ℤ).gcd (g₁ : ℤ) : ℕ) : ℤ) = 1 := by
-      rw [Int.gcd_natCast_natCast, hc]; rfl
-    simp only [hc', decide_true, ite_true, Comp.out_bind, DetCost.out_run,
-      Option.bind_some, Primitives.out_eqC]
-    rw [h2]
-    simp only [Comp.out, Comp.pure, Option.map_some, h3, Nat.cast_eq_one]
-    by_cases hd : (g₀ * g₁).Coprime (3 * P.N)
-    · simp [hd]; exact hc
-    · simp [hd]
-  · have hc' : ¬ (((g₀ : ℤ).gcd (g₁ : ℤ) : ℕ) : ℤ) = 1 := by
-      rw [Int.gcd_natCast_natCast, Nat.cast_eq_one]; exact hc
-    simp only [hc', decide_false, Bool.false_eq_true, ite_false]
-    simp [Comp.out, Comp.pure, hc]
+  simp only [gboxCheck, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some]
+  rw [h1, h2, h3, Int.gcd_natCast_natCast]
+  rfl
 
-theorem meas_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Meas := by
-  unfold gboxCheck
-  refine Comp.meas_bind (DetCost.meas_run (prim.xgcd g₀ g₁).cost) fun _ =>
-    Comp.meas_bind (prim.meas_eqC _ _) fun (t : Bool) => ?_
-  cases t
-  · exact Comp.meas_pure _
-  · simp only [↓reduceIte]
-    exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (prim.meas_eqC _ _) fun _ =>
-        Comp.meas_pure _
+theorem meas_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Meas :=
+  Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+      Comp.meas_pure _
 
 theorem gboxPair_out (u₀ u₁ : ℕ) (ω : ℕ → Bool) :
     (gboxPair prim P u₀ u₁).out ω =
@@ -181,7 +163,7 @@ theorem meas_gboxProp : (gboxProp prim P).Meas := by
     · exact Comp.meas_pure _
     · exact meas_gboxPair prim P _ _
 
-theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop prim (meas_gboxProp prim P) _
+theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop (meas_gboxProp prim P) _
 
 theorem halts_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Halts := by
   intro ω
@@ -202,7 +184,7 @@ theorem halts_gboxProp : (gboxProp prim P).Halts := by
 
 /-- The capped `G_box` draw halts on every coin sequence. -/
 theorem halts_gboxDraw : (gboxDraw prim P).Halts :=
-  Comp.halts_capLoop prim (halts_gboxProp prim P) _
+  Comp.halts_capLoop (halts_gboxProp prim P) _
 
 /-! ### The proposal's law -/
 
@@ -419,9 +401,9 @@ theorem gboxDraw_some (h1 : 1 ≤ P.Tel) :
   classical
   refine ⟨qG prim P h1 * qG prim P h1 * ∑ k ∈ Finset.range P.TGbox,
     (gboxProp prim P).outProb (· = some none) ^ k, fun g hg => ?_, fun g hg => ?_⟩
-  · rw [gboxDraw, Comp.capLoop_some prim _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
+  · rw [gboxDraw, Comp.capLoop_some _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
       ite_eq_left hg]
-  · rw [gboxDraw, Comp.capLoop_some prim _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
+  · rw [gboxDraw, Comp.capLoop_some _ (meas_gboxProp prim P), gboxProp_accept prim P h1,
       ite_eq_right hg, zero_mul]
 
 /-- **Timeout of the capped `G_box` draw** (Definition 6.1 Step 1, PDF p. 45): with `T_G =
@@ -431,7 +413,7 @@ theorem gboxDraw_none_le (h1 : 1 ≤ P.Tel) (hbox : ((P.G + 1) ^ 2 : ℝ) < 4 * 
     (gboxDraw prim P).outProb (· = none) ≤
       P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox := by
-  refine (Comp.capLoop_none_le prim _ (meas_gboxProp prim P)).trans ?_
+  refine (Comp.capLoop_none_le _ (meas_gboxProp prim P)).trans ?_
   gcongr
   · exact gboxProp_timeout prim P h1
   · exact gboxProp_reject prim P h1 hbox

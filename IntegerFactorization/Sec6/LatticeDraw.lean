@@ -37,11 +37,12 @@ proof). `m_N` and `r_N` (Definition 4.1(2), PDF p. 28) are inputs too.
 * `Params.latSetup`: the standard basis (its entries `−m_Nⁱ mod N` by the §2.1 primitives
   `modpow` and `add`), the §2.1 primitive `lll` on it, `A_adj` charged at the cost the paper
   states, and `η_{d+1}` (computed from `X = (d+1)² 2^{d+2} G²` as `⌈√X⌉` by binary search over the
-  primitives `add`, `divmod`, `mul`; the paper states no cost for it, so it is that loop).
+  primitives `add`, `divmod`, `mul`; the paper states no cost for it, so its §2.1 arithmetic is
+  charged at §2.1 cost and its comparisons are free).
 * `Params.latProp`: one proposal: `d+1` capped uniform draws (`x_i = u_i − (R_i + η)`, `u_i` uniform
   on `{0, …, 2(R_i + η)}`), then `y`, `k`, `c̃` by the arithmetic primitives (the paper derives no
   cost for them, so they are loops of `mul`, `add`, `divmod`), and the test `c̃ ∈ B_R`
-  (`2(d+1)` comparisons, each charged as a subtraction).
+  (comparisons, not charged: the paper charges no comparison, loop counter or zero test).
 * `Params.latDraw = latSetup` then `capLoop ⌈10(L̂₁+1)²⌉ latProp`.
 
 ## The statements
@@ -80,30 +81,28 @@ theorem outProb_bind_pure [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β
   rw [this, lintegral_indicator_one (hc.measurableSet_out _)]
   rfl
 
-/-- Run `f 0, …, f (n−1)` in order and collect the results (data movement is free; the loop
-counter is charged, `loopStep`, `loopStop`). -/
-noncomputable def mapC [Sized α] (prim : Primitives) : (n : ℕ) → (Fin n → Comp α) →
-    Comp (Fin n → α)
-  | 0, _ => prim.loopStop (pure Fin.elim0)
-  | n + 1, f => prim.loopStep (n + 1) (f 0 >>=ᶜ fun a => mapC prim n (fun i => f i.succ) >>=ᶜ
-      fun v => pure (Fin.cons a v))
+/-- Run `f 0, …, f (n−1)` in order and collect the results (data movement and the loop counter
+are not charged: the paper charges neither). -/
+noncomputable def mapC [Sized α] : (n : ℕ) → (Fin n → Comp α) → Comp (Fin n → α)
+  | 0, _ => pure Fin.elim0
+  | n + 1, f => f 0 >>=ᶜ fun a => mapC n (fun i => f i.succ) >>=ᶜ fun v => pure (Fin.cons a v)
 
-theorem meas_mapC [Sized α] (prim : Primitives) : ∀ (n : ℕ) {f : Fin n → Comp α},
-    (∀ i, (f i).Meas) → (mapC prim n f).Meas
-  | 0, _, _ => prim.meas_loopStop (meas_pure _)
-  | n + 1, _, hf => prim.meas_loopStep _ (meas_bind (hf 0) fun _ =>
-      meas_bind (meas_mapC prim n fun i => hf i.succ) fun _ => meas_pure _)
+theorem meas_mapC [Sized α] : ∀ (n : ℕ) {f : Fin n → Comp α},
+    (∀ i, (f i).Meas) → (mapC n f).Meas
+  | 0, _, _ => meas_pure _
+  | n + 1, _, hf => meas_bind (hf 0) fun _ =>
+      meas_bind (meas_mapC n fun i => hf i.succ) fun _ => meas_pure _
 
-theorem out_mapC [Sized α] (prim : Primitives) : ∀ (n : ℕ) {f : Fin n → Comp α} {v : Fin n → α},
-    (∀ i ω, (f i).out ω = some (v i)) → ∀ ω, (mapC prim n f).out ω = some v
+theorem out_mapC [Sized α] : ∀ (n : ℕ) {f : Fin n → Comp α} {v : Fin n → α},
+    (∀ i ω, (f i).out ω = some (v i)) → ∀ ω, (mapC n f).out ω = some v
   | 0, _, v, _, ω => by
-    rw [mapC, prim.out_loopStop]
+    rw [mapC]
     simp only [out, pure, Option.map_some]
     congr 1; funext i; exact i.elim0
   | n + 1, f, v, hf, ω => by
-    rw [mapC, prim.out_loopStep]
+    rw [mapC]
     simp only [out_bind, hf 0, Option.bind_some,
-      out_mapC prim n (v := fun i => v i.succ) (fun i => hf i.succ)]
+      out_mapC n (v := fun i => v i.succ) (fun i => hf i.succ)]
     simp only [out, pure, Option.map_some]
     congr 1
     exact Fin.cons_self_tail v
@@ -119,22 +118,22 @@ variable (prim : Primitives)
 /-- `d+1` capped uniform draws `uᵢ ∈ {0, …, Kᵢ − 1}`, each capped at `T` attempts, in order;
 `none` if one of them times out. -/
 noncomputable def drawVec (T : ℕ) : (n : ℕ) → (Fin n → ℕ) → Comp (Option (Fin n → ℕ))
-  | 0, _ => prim.loopStop (Comp.pure (some Fin.elim0))
-  | n + 1, K => prim.loopStep (n + 1) (prim.drawU (K 0) T >>=ᶜ fun o => match o with
+  | 0, _ => (Comp.pure (some Fin.elim0))
+  | n + 1, K => (prim.drawU (K 0) T >>=ᶜ fun o => match o with
     | none => Comp.pure none
     | some a => drawVec T n (Fin.tail K) >>=ᶜ fun o' =>
         Comp.pure (o'.map (Fin.cons (α := fun _ => ℕ) a)))
 
 theorem meas_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Meas
-  | 0, _ => prim.meas_loopStop (Comp.meas_pure _)
-  | n + 1, K => prim.meas_loopStep _ (Comp.meas_bind (prim.meas_drawU _ _) fun o => by
+  | 0, _ => (Comp.meas_pure _)
+  | n + 1, K => (Comp.meas_bind (prim.meas_drawU _ _) fun o => by
       rcases o with _ | a
       · exact Comp.meas_pure _
       · exact Comp.meas_bind (meas_drawVec T n _) fun _ => Comp.meas_pure _)
 
 theorem halts_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Halts
-  | 0, _ => prim.halts_loopStop fun _ => rfl
-  | n + 1, K => prim.halts_loopStep _ (Comp.halts_bind (prim.halts_drawU _ _) fun o => by
+  | 0, _ => fun _ => rfl
+  | n + 1, K => (Comp.halts_bind (prim.halts_drawU _ _) fun o => by
       rcases o with _ | a
       · exact fun _ => rfl
       · exact Comp.halts_bind (halts_drawVec T n _) fun _ => fun _ => rfl)
@@ -190,11 +189,11 @@ theorem drawVec_law (T : ℕ) (hT : 1 ≤ T) : ∀ (n : ℕ) (K : Fin n → ℕ)
     (prim.drawVec T n K).outProb (· = none) = prim.fVec T n K
   | 0, K, _ => by
     refine ⟨fun u => ?_, ?_⟩
-    · rw [drawVec, prim.outProb_loopStop (Comp.meas_pure _), Comp.outProb_pure,
+    · rw [drawVec, Comp.outProb_pure,
         ite_eq_left (show some Fin.elim0 = some u from congrArg some (funext fun i => i.elim0)),
         ite_eq_left (show u ∈ ubox K from Fintype.mem_piFinset.2 fun i => i.elim0)]
       simp
-    · rw [drawVec, prim.outProb_loopStop (Comp.meas_pure _), Comp.outProb_pure]; simp [fVec]
+    · rw [drawVec, Comp.outProb_pure]; simp [fVec]
   | n + 1, K, hK => by
     have ih := drawVec_law T hT n (Fin.tail K) (fun i => hK i.succ)
     have hg : ∀ o : Option ℕ, (match o with
@@ -207,7 +206,7 @@ theorem drawVec_law (T : ℕ) (hT : 1 ≤ T) : ∀ (n : ℕ) (K : Fin n → ℕ)
       · exact Comp.meas_bind (prim.meas_drawVec T n _) fun _ => Comp.meas_pure _
     have hm := Comp.meas_bind (prim.meas_drawU (K 0) T) hg
     refine ⟨fun u => ?_, ?_⟩
-    · rw [drawVec, prim.outProb_loopStep _ hm, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
+    · rw [drawVec, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
       simp only [Comp.outProb_pure, reduceCtorEq, ite_false, zero_mul, zero_add]
       simp only [Comp.outProb_bind_pure (prim.meas_drawVec T n _)]
       have hev : ∀ a : ℕ, (prim.drawVec T n (Fin.tail K)).outProb
@@ -249,7 +248,7 @@ theorem drawVec_law (T : ℕ) (hT : 1 ≤ T) : ∀ (n : ℕ) (K : Fin n → ℕ)
             intro i; refine Fin.cases h0 (fun j => ?_) i; exact ht j
           simp [ht]
         · rw [ite_eq_right h0]
-    · rw [drawVec, prim.outProb_loopStep _ hm, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
+    · rw [drawVec, prim.outProb_drawU_bind' _ _ (hK 0) hT hg]
       simp only [Comp.outProb_pure, ite_true, one_mul]
       simp only [Comp.outProb_bind_pure (prim.meas_drawVec T n _)]
       have hev : ∀ a : ℕ, (fun o' : Option (Fin n → ℕ) =>
@@ -652,61 +651,56 @@ variable (prim : Primitives)
 
 open LatDraw
 
--- `leC`, `eqC` (charged as the §2.1 subtraction and a sign/zero read) are in CostModel.lean.
-
-/-- `⌊p/q + ½⌋ = (2p + q) div 2q` for `q = N`, the zero test of `2N` charged. -/
+/-- `k = ⌊(2y + N)/(2N)⌋` (PDF p. 30) by the §2.1 `mul`, `add` and `divmod`; the zero test of
+`2N` is not charged (the paper charges no zero test). -/
 noncomputable def rdC (p : ℤ) (N : ℕ) : Comp ℤ :=
   (prim.mul 2 p).run >>=ᶜ fun a => (prim.add a N).run >>=ᶜ fun b =>
-  (prim.mul 2 N).run >>=ᶜ fun c => prim.eqC c 0 >>=ᶜ fun z =>
-    if z then Comp.pure 0 else
-    -- `z = false` means `c ≠ 0`; the `dite` only supplies `divmod`'s proof argument
+  (prim.mul 2 N).run >>=ᶜ fun c =>
     if h : c = 0 then Comp.pure 0 else (prim.divmod b c h).run >>=ᶜ fun r => Comp.pure r.1
 
 theorem out_rdC (p : ℤ) (N : ℕ) (ω : ℕ → Bool) : (prim.rdC p N).out ω = some (roundDiv p N) := by
-  simp only [rdC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_eqC,
-    decide_eq_true_eq]
-  split_ifs with h h
+  simp only [rdC, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  split_ifs with h
   · have hq : (N : ℤ) = 0 := by omega
     simp [Comp.out, Comp.pure, roundDiv, hq]
   · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_pure, roundDiv]
 
 theorem meas_rdC (p : ℤ) (N : ℕ) : (prim.rdC p N).Meas := by
   refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-    Comp.meas_bind (DetCost.meas_run _) fun c => Comp.meas_bind (prim.meas_eqC _ _) fun _ => ?_
+    Comp.meas_bind (DetCost.meas_run _) fun c => ?_
   split_ifs
-  · exact Comp.meas_pure _
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
-/-- `∑ᵢ aᵢ bᵢ`: `n` multiplications and `n` additions; the loop counter is charged. -/
+/-- `∑ᵢ aᵢ bᵢ`: `n` multiplications and `n` additions (§2.1); the loop counter is not charged. -/
 noncomputable def dotC : (n : ℕ) → (Fin n → ℤ) → (Fin n → ℤ) → Comp ℤ
-  | 0, _, _ => prim.loopStop (Comp.pure 0)
-  | n + 1, a, b => prim.loopStep (n + 1) ((prim.mul (a 0) (b 0)).run >>=ᶜ fun p =>
-      dotC n (Fin.tail a) (Fin.tail b) >>=ᶜ fun s => (prim.add p s).run)
+  | 0, _, _ => Comp.pure 0
+  | n + 1, a, b => (prim.mul (a 0) (b 0)).run >>=ᶜ fun p =>
+      dotC n (Fin.tail a) (Fin.tail b) >>=ᶜ fun s => (prim.add p s).run
 
 theorem out_dotC : ∀ (n : ℕ) (a b : Fin n → ℤ) (ω : ℕ → Bool),
     (prim.dotC n a b).out ω = some (∑ i, a i * b i)
-  | 0, _, _, _ => by rw [dotC, prim.out_loopStop]; simp [out_pure]
+  | 0, _, _, _ => by rw [dotC]; simp [out_pure]
   | n + 1, a, b, ω => by
-    rw [dotC, prim.out_loopStep]
+    rw [dotC]
     simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_dotC n,
       Fin.sum_univ_succ]
     rfl
 
 theorem meas_dotC : ∀ (n : ℕ) (a b : Fin n → ℤ), (prim.dotC n a b).Meas
-  | 0, _, _ => prim.meas_loopStop (Comp.meas_pure _)
-  | n + 1, _, _ => prim.meas_loopStep _ (Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (meas_dotC n _ _) fun _ => DetCost.meas_run _)
+  | 0, _, _ => Comp.meas_pure _
+  | n + 1, _, _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+      Comp.meas_bind (meas_dotC n _ _) fun _ => DetCost.meas_run _
 
 /-- `x = u − h`, `z = x − c̃₀`, `y = A_adj z`, `k = ⌊(2y + N)/(2N)⌋`, `c̃ = c̃₀ + B_lat k`
 (PDF p. 30), by the arithmetic primitives. -/
 noncomputable def detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (u : Fin n → ℕ) : Comp (Fin n → ℤ) :=
-  Comp.mapC prim n (fun s => (prim.add (u s) (-h s)).run) >>=ᶜ fun x =>
-  Comp.mapC prim n (fun s => (prim.add (x s) (-c0 s)).run) >>=ᶜ fun z =>
-  Comp.mapC prim n (fun j => prim.dotC n (A j) z) >>=ᶜ fun y =>
-  Comp.mapC prim n (fun j => prim.rdC (y j) N) >>=ᶜ fun k =>
-  Comp.mapC prim n (fun s => prim.dotC n (fun j => b j s) k >>=ᶜ fun t => (prim.add (c0 s) t).run)
+  Comp.mapC n (fun s => (prim.add (u s) (-h s)).run) >>=ᶜ fun x =>
+  Comp.mapC n (fun s => (prim.add (x s) (-c0 s)).run) >>=ᶜ fun z =>
+  Comp.mapC n (fun j => prim.dotC n (A j) z) >>=ᶜ fun y =>
+  Comp.mapC n (fun j => prim.rdC (y j) N) >>=ᶜ fun k =>
+  Comp.mapC n (fun s => prim.dotC n (fun j => b j s) k >>=ᶜ fun t => (prim.add (c0 s) t).run)
 
 /-- The drawn point `x = u − h`. -/
 def xOf {n : ℕ} (h : Fin n → ℤ) (u : Fin n → ℕ) : Fin n → ℤ := fun s => (u s : ℤ) + -h s
@@ -715,95 +709,51 @@ theorem out_detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin
     (u : Fin n → ℕ) (ω : ℕ → Bool) :
     (prim.detC N b A c0 h u).out ω = some (cv N b A c0 (xOf h u)) := by
   simp only [detC, Comp.out_bind]
-  rw [Comp.out_mapC prim n (f := fun s => (prim.add (u s) (-h s)).run) (v := xOf h u)
+  rw [Comp.out_mapC n (f := fun s => (prim.add (u s) (-h s)).run) (v := xOf h u)
     (fun s ω => DetCost.out_run _ ω), Option.bind_some]
-  rw [Comp.out_mapC prim n (f := fun s => (prim.add (xOf h u s) (-c0 s)).run)
+  rw [Comp.out_mapC n (f := fun s => (prim.add (xOf h u s) (-c0 s)).run)
     (v := fun s => xOf h u s + -c0 s) (fun s ω => DetCost.out_run _ ω), Option.bind_some]
-  rw [Comp.out_mapC prim n (f := fun j => prim.dotC n (A j) fun s => xOf h u s + -c0 s)
+  rw [Comp.out_mapC n (f := fun j => prim.dotC n (A j) fun s => xOf h u s + -c0 s)
     (v := yv A c0 (xOf h u)) (fun j ω => prim.out_dotC n _ _ ω), Option.bind_some]
-  rw [Comp.out_mapC prim n (f := fun j => prim.rdC (yv A c0 (xOf h u) j) N)
+  rw [Comp.out_mapC n (f := fun j => prim.rdC (yv A c0 (xOf h u) j) N)
     (v := kv N A c0 (xOf h u)) (fun j ω => prim.out_rdC _ _ ω), Option.bind_some]
-  refine Comp.out_mapC prim n (fun s ω => ?_) _
+  refine Comp.out_mapC n (fun s ω => ?_) _
   simp only [Comp.out_bind, prim.out_dotC, Option.bind_some, DetCost.out_run, cv]
 
 theorem meas_detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (u : Fin n → ℕ) : (prim.detC N b A c0 h u).Meas :=
-  Comp.meas_bind (Comp.meas_mapC prim n fun _ => DetCost.meas_run _) fun _ =>
-  Comp.meas_bind (Comp.meas_mapC prim n fun _ => DetCost.meas_run _) fun _ =>
-  Comp.meas_bind (Comp.meas_mapC prim n fun _ => prim.meas_dotC n _ _) fun _ =>
-  Comp.meas_bind (Comp.meas_mapC prim n fun _ => prim.meas_rdC _ _) fun _ =>
-  Comp.meas_mapC prim n fun _ => Comp.meas_bind (prim.meas_dotC n _ _) fun _ => DetCost.meas_run _
+  Comp.meas_bind (Comp.meas_mapC n fun _ => DetCost.meas_run _) fun _ =>
+  Comp.meas_bind (Comp.meas_mapC n fun _ => DetCost.meas_run _) fun _ =>
+  Comp.meas_bind (Comp.meas_mapC n fun _ => prim.meas_dotC n _ _) fun _ =>
+  Comp.meas_bind (Comp.meas_mapC n fun _ => prim.meas_rdC _ _) fun _ =>
+  Comp.meas_mapC n fun _ => Comp.meas_bind (prim.meas_dotC n _ _) fun _ => DetCost.meas_run _
 
-/-- The test `c̃ ∈ B_R` (PDF p. 30, "accepting iff `c̃ ∈ B_R`"): coordinate by coordinate,
-`−Rₛ ≤ c̃ₛ` and then `c̃ₛ ≤ Rₛ`, each comparison charged as a subtraction (`leC`); each bit is
-consumed by a branch, stopping at the first failing comparison; the loop counter is charged
-(`loopStep`, `loopStop`). -/
-noncomputable def testC : {n : ℕ} → (Fin n → ℕ) → (Fin n → ℤ) → Comp Bool
-  | 0, _, _ => prim.loopStop (Comp.pure true)
-  | n + 1, R, c => prim.loopStep (n + 1) (prim.leC (-(R 0 : ℤ)) (c 0) >>=ᶜ fun a =>
-      if a then prim.leC (c 0) (R 0) >>=ᶜ fun b =>
-        if b then testC (n := n) (Fin.tail R) (Fin.tail c) else Comp.pure false
-      else Comp.pure false)
-
-theorem out_testC : ∀ {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ) (ω : ℕ → Bool),
-    (prim.testC R c).out ω = some (decide (∀ s, |c s| ≤ R s))
-  | 0, R, c, ω => by rw [testC, prim.out_loopStop]; simp [out_pure]
-  | n + 1, R, c, ω => by
-    rw [testC, prim.out_loopStep]
-    simp only [Comp.out_bind, prim.out_leC, Option.bind_some]
-    by_cases h1 : -(R 0 : ℤ) ≤ c 0
-    · by_cases h2 : c 0 ≤ R 0
-      · have h0 : |c 0| ≤ R 0 := abs_le.2 ⟨h1, h2⟩
-        have hall : (∀ s, |c s| ≤ R s) ↔ ∀ s : Fin n, |Fin.tail c s| ≤ Fin.tail R s :=
-          Fin.forall_fin_succ.trans (and_iff_right h0)
-        simp only [decide_eq_true h1, decide_eq_true h2, ↓reduceIte, Comp.out_bind,
-          prim.out_leC, Option.bind_some, out_testC (n := n) (Fin.tail R) (Fin.tail c)]
-        exact congrArg some (decide_eq_decide.2 hall.symm)
-      · have h0 : ¬ |c 0| ≤ R 0 := fun h => h2 (abs_le.1 h).2
-        simp only [decide_eq_true h1, decide_eq_false h2, ↓reduceIte, Bool.false_eq_true,
-          Comp.out_bind, prim.out_leC, Option.bind_some, out_pure]
-        exact congrArg some (decide_eq_false fun h => h0 (h 0)).symm
-    · have h0 : ¬ |c 0| ≤ R 0 := fun h => h1 (abs_le.1 h).1
-      simp only [decide_eq_false h1, Bool.false_eq_true, ↓reduceIte, out_pure]
-      exact congrArg some (decide_eq_false fun h => h0 (h 0)).symm
-
-theorem meas_testC : ∀ {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ), (prim.testC R c).Meas
-  | 0, _, _ => prim.meas_loopStop (Comp.meas_pure _)
-  | n + 1, R, c => prim.meas_loopStep _ (Comp.meas_bind (prim.meas_leC _ _) fun a => by
-      cases a
-      · exact Comp.meas_pure _
-      · simp only [↓reduceIte]
-        exact Comp.meas_bind (prim.meas_leC _ _) fun b => by
-          cases b
-          · exact Comp.meas_pure _
-          · simp only [↓reduceIte]
-            exact meas_testC (n := n) _ _)
-
-/-- The deterministic part of a proposal: `c̃` from `u`, then the test `c̃ ∈ B_R`. -/
+/-- The deterministic part of a proposal: `c̃` from `u`, then the test `c̃ ∈ B_R` (PDF p. 30,
+"accepting iff `c̃ ∈ B_R`"). The test is a set of comparisons, which the paper does not charge. -/
 noncomputable def propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (R : Fin n → ℕ) (u : Fin n → ℕ) : Comp (Option (Option (Fin n → ℤ))) :=
-  prim.detC N b A c0 h u >>=ᶜ fun c => prim.testC R c >>=ᶜ fun ok =>
-    Comp.pure (if ok then some (some c) else some none)
+  prim.detC N b A c0 h u >>=ᶜ fun c =>
+    Comp.pure (if ∀ s, |c s| ≤ R s then some (some c) else some none)
 
 theorem out_propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (R : Fin n → ℕ) (u : Fin n → ℕ) (ω : ℕ → Bool) :
     (prim.propDetC N b A c0 h R u).out ω =
       some (if ∀ s, |cv N b A c0 (xOf h u) s| ≤ R s then some (some (cv N b A c0 (xOf h u)))
         else some none) := by
-  simp only [propDetC, Comp.out_bind, prim.out_detC, Option.bind_some, prim.out_testC, out_pure,
-    decide_eq_true_eq]
+  simp only [propDetC, Comp.out_bind, prim.out_detC, Option.bind_some, out_pure]
 
 theorem meas_propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (R : Fin n → ℕ) (u : Fin n → ℕ) : (prim.propDetC N b A c0 h R u).Meas :=
-  Comp.meas_bind (prim.meas_detC _ _ _ _ _ _) fun _ => Comp.meas_bind (prim.meas_testC _ _)
-    fun _ => Comp.meas_pure _
+  Comp.meas_bind (prim.meas_detC _ _ _ _ _ _) fun _ => Comp.meas_pure _
 
-/-- The entry `−mʲ mod N` of the standard basis: `modpow`, then `N − v` by `add` (`0` for the
-first row, which is `(N, 0, …, 0)`; the index test `j = 0` is charged, `eqC`). -/
+/-- The entry `−mʲ mod N` of the standard basis (PDF p. 30: "`(−m_N^i mod N, 0, …, 1, …, 0)`"):
+`modpow` (§2.1), then `N − v` by `add` (§2.1); `0` for the first row, which is `(N, 0, …, 0)`.
+The paper states no cost for building the basis; its §2.1 operations are charged at §2.1 cost, the
+index and zero tests are not charged (the paper charges no test). -/
 noncomputable def entC {n : ℕ} (N m : ℕ) (j : Fin n) : Comp ℤ :=
-  prim.eqC (j : ℕ) 0 >>=ᶜ fun z => if z then Comp.pure 0 else
+  if (j : ℕ) = 0 then Comp.pure 0 else
   if h : 2 ≤ N ∧ m < N then (prim.modpow m j N h.1 h.2).run >>=ᶜ fun v =>
-    prim.eqC v 0 >>=ᶜ fun z => if z then Comp.pure 0 else (prim.add N (-(v : ℤ))).run
+    if v = 0 then Comp.pure 0 else (prim.add N (-(v : ℤ))).run
   else Comp.pure 0
 
 /-- Its value. -/
@@ -813,17 +763,12 @@ def entV {n : ℕ} (N m : ℕ) (j : Fin n) : ℤ :=
 theorem out_entC {n : ℕ} (N m : ℕ) (j : Fin n) (ω : ℕ → Bool) :
     (prim.entC N m j).out ω = some (entV N m j) := by
   unfold entC entV
-  rw [Comp.out_bind, prim.out_eqC, Option.bind_some]
   by_cases h1 : (j : ℕ) = 0
-  · have hz : decide (((j : ℕ) : ℤ) = 0) = true := by simp [h1]
-    rw [hz, ite_eq_left h1]; rfl
-  · have hz : decide (((j : ℕ) : ℤ) = 0) = false := by simp [h1]
-    rw [hz, ite_eq_right h1]
-    simp only [Bool.false_eq_true, ite_false]
+  · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+  · rw [ite_eq_right h1, ite_eq_right h1]
     by_cases h2 : 2 ≤ N ∧ m < N
     · rw [dite_eq_left h2, ite_eq_left h2]
-      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, negMod, prim.out_eqC,
-        Nat.cast_eq_zero, decide_eq_true_eq]
+      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, negMod]
       by_cases h3 : m ^ (j : ℕ) % N = 0
       · rw [ite_eq_left h3, ite_eq_left h3]; rfl
       · rw [ite_eq_right h3, ite_eq_right h3]; exact DetCost.out_run _ _
@@ -831,11 +776,9 @@ theorem out_entC {n : ℕ} (N m : ℕ) (j : Fin n) (ω : ℕ → Bool) :
 
 theorem meas_entC {n : ℕ} (N m : ℕ) (j : Fin n) : (prim.entC N m j).Meas := by
   unfold entC
-  refine Comp.meas_bind (prim.meas_eqC _ _) fun z => ?_
   split_ifs
   · exact Comp.meas_pure _
-  · exact Comp.meas_bind (DetCost.meas_run _) fun v =>
-      Comp.meas_bind (prim.meas_eqC _ _) fun z => by
+  · exact Comp.meas_bind (DetCost.meas_run _) fun v => by
       split_ifs
       · exact Comp.meas_pure _
       · exact DetCost.meas_run _
@@ -883,43 +826,42 @@ noncomputable def aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : Co
 theorem meas_aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).Meas :=
   Comp.meas_charge _ _ _
 
-/-- `2ᵏ` by `k` multiplications by `2`; the loop counter is charged. -/
+/-- `2ᵏ` by `k` multiplications by `2` (§2.1); the loop counter is not charged. -/
 noncomputable def pow2C : ℕ → Comp ℤ
-  | 0 => prim.loopStop (Comp.pure 1)
-  | k + 1 => prim.loopStep (k + 1) (pow2C k >>=ᶜ fun p => (prim.mul 2 p).run)
+  | 0 => Comp.pure 1
+  | k + 1 => pow2C k >>=ᶜ fun p => (prim.mul 2 p).run
 
 theorem out_pow2C : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.pow2C k).out ω = some (2 ^ k)
-  | 0, _ => by rw [pow2C, prim.out_loopStop]; rfl
+  | 0, _ => by rw [pow2C]; rfl
   | k + 1, ω => by
-    rw [pow2C, prim.out_loopStep]
+    rw [pow2C]
     simp only [Comp.out_bind, out_pow2C k, Option.bind_some, DetCost.out_run, pow_succ]
     congr 1; ring
 
 theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas
-  | 0 => prim.meas_loopStop (Comp.meas_pure _)
-  | k + 1 => prim.meas_loopStep _ (Comp.meas_bind (meas_pow2C k) fun _ => DetCost.meas_run _)
+  | 0 => Comp.meas_pure _
+  | k + 1 => Comp.meas_bind (meas_pow2C k) fun _ => DetCost.meas_run _
 
 /-- The binary search for `⌈√X⌉`: `mid = (lo + hi) div 2` by `add` and `divmod`, `mid²` by
-`mul`, each comparison charged as a subtraction (`leC`). -/
+`mul` (§2.1); the comparisons `hi ≤ lo + 1` and `X ≤ mid²` are not charged (the paper charges
+no comparison). -/
 noncomputable def csqrtC (X : ℤ) : ℕ → ℤ → ℤ → Comp ℤ
   | 0, _, hi => Comp.pure hi
-  | f + 1, lo, hi => (prim.add lo 1).run >>=ᶜ fun l1 => prim.leC hi l1 >>=ᶜ fun stop =>
-      if stop then Comp.pure hi else
+  | f + 1, lo, hi =>
+      if hi ≤ lo + 1 then Comp.pure hi else
       (prim.add lo hi).run >>=ᶜ fun s => (prim.divmod s 2 (by norm_num)).run >>=ᶜ fun qr =>
       (prim.mul qr.1 qr.1).run >>=ᶜ fun sq =>
-        prim.leC X sq >>=ᶜ fun go => if go then csqrtC X f lo qr.1 else csqrtC X f qr.1 hi
+        if X ≤ sq then csqrtC X f lo qr.1 else csqrtC X f qr.1 hi
 
 theorem out_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ) (ω : ℕ → Bool),
     (prim.csqrtC X f lo hi).out ω = some (csqrtV X f lo hi)
   | 0, _, _, _ => rfl
   | f + 1, lo, hi, ω => by
-    simp only [csqrtC, csqrtV, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_leC,
-      decide_eq_true_eq]
+    simp only [csqrtC, csqrtV]
     by_cases h1 : hi ≤ lo + 1
     · rw [ite_eq_left h1, ite_eq_left h1]; rfl
     · rw [ite_eq_right h1, ite_eq_right h1]
-      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_leC,
-        decide_eq_true_eq]
+      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
       by_cases h2 : X ≤ (lo + hi) / 2 * ((lo + hi) / 2)
       · rw [ite_eq_left h2, ite_eq_left h2]; exact out_csqrtC X f _ _ _
       · rw [ite_eq_right h2, ite_eq_right h2]; exact out_csqrtC X f _ _ _
@@ -928,28 +870,25 @@ theorem meas_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), (prim.csqrtC X f lo
   | 0, _, _ => Comp.meas_pure _
   | f + 1, lo, hi => by
     unfold csqrtC
-    refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (prim.meas_leC _ _)
-      fun _ => ?_
     split_ifs
     · exact Comp.meas_pure _
     · refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
-        fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-          Comp.meas_bind (prim.meas_leC _ _) fun _ => ?_
+        fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ => ?_
       split_ifs
       · exact meas_csqrtC X f _ _
       · exact meas_csqrtC X f _ _
 
 /-- `η_{d+1} := ⌈(d+1) 2^{(d+2)/2} G⌉` (PDF p. 30), computed as `⌈√X⌉`, `X = (d+1)² 2^{d+2} G²`
-(the paper states no cost, so it is this loop of primitives). -/
+(the paper states no cost for it, so its §2.1 arithmetic is charged at §2.1 cost; the
+comparison `X ≤ 1` is not charged). -/
 noncomputable def etaC (d G : ℕ) : Comp ℤ :=
   (prim.add d 1).run >>=ᶜ fun d1 => (prim.mul d1 d1).run >>=ᶜ fun a =>
   prim.pow2C (d + 2) >>=ᶜ fun p => (prim.mul a p).run >>=ᶜ fun ap =>
   (prim.mul G G).run >>=ᶜ fun g2 => (prim.mul ap g2).run >>=ᶜ fun X =>
-    prim.leC X 1 >>=ᶜ fun small => if small then Comp.pure X else prim.csqrtC X X.toNat 1 X
+    if X ≤ 1 then Comp.pure X else prim.csqrtC X X.toNat 1 X
 
 theorem out_etaC (d G : ℕ) (ω : ℕ → Bool) : (prim.etaC d G).out ω = some (etaV d G) := by
-  simp only [etaC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_pow2C,
-    prim.out_leC, decide_eq_true_eq]
+  simp only [etaC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_pow2C]
   unfold etaV etaX
   split_ifs <;> first | rfl | exact prim.out_csqrtC _ _ _ _ _
 
@@ -957,7 +896,7 @@ theorem meas_etaC (d G : ℕ) : (prim.etaC d G).Meas := by
   refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
     fun _ => Comp.meas_bind (prim.meas_pow2C _) fun _ => Comp.meas_bind (DetCost.meas_run _)
     fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
-    fun _ => Comp.meas_bind (prim.meas_leC _ _) fun _ => ?_
+    fun _ => ?_
   split_ifs
   · exact Comp.meas_pure _
   · exact prim.meas_csqrtC _ _ _ _
@@ -1067,7 +1006,7 @@ abbrev LatData := (Fin (P.d + 1) → Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) �
 /-- The deterministic setup (PDF p. 30): the standard basis of `Λ_{d+1}`, `(3/4)`-LLL on it,
 `A_adj`, and `η_{d+1}`. -/
 noncomputable def latSetup (m : ℕ) : Comp (Option (LatData P)) :=
-  Comp.mapC prim (P.d + 1) (prim.entC P.N m) >>=ᶜ fun e =>
+  Comp.mapC (P.d + 1) (prim.entC P.N m) >>=ᶜ fun e =>
   prim.lllC P.N e >>=ᶜ fun bo => match bo with
   | none => Comp.pure none
   | some b => prim.aadjC P.N P.d b >>=ᶜ fun A => prim.etaC P.d P.G >>=ᶜ fun η =>
@@ -1081,14 +1020,14 @@ noncomputable def latSetupV (m : ℕ) : Option (LatData P) :=
 
 /-- The half-widths `Rᵢ + η` and sizes `2(Rᵢ + η) + 1` of `B_R⁺`, by `add` and `mul`. -/
 noncomputable def latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) : Comp (Fin (P.d + 1) → ℤ × ℕ) :=
-  Comp.mapC prim (P.d + 1) fun i => (prim.add (R i) η).run >>=ᶜ fun h => (prim.mul 2 h).run >>=ᶜ
+  Comp.mapC (P.d + 1) fun i => (prim.add (R i) η).run >>=ᶜ fun h => (prim.mul 2 h).run >>=ᶜ
     fun t => (prim.add t 1).run >>=ᶜ fun K => Comp.pure (h, K.toNat)
 
 /-- Their value. -/
 def latBoundsV (R : Fin (P.d + 1) → ℕ) (η : ℤ) : Fin (P.d + 1) → ℤ × ℕ :=
   fun i => ((R i : ℤ) + η, (2 * ((R i : ℤ) + η) + 1).toNat)
 
-/-- The value of the acceptance test `c̃ ∈ B_R` (computed and charged by `testC`). -/
+/-- The value of the acceptance test `c̃ ∈ B_R` (computed, uncharged, by `propDetC`). -/
 def latRes (R : Fin (P.d + 1) → ℕ) (c : Fin (P.d + 1) → ℤ) : Option (Option (Fin (P.d + 1) → ℤ)) :=
   if ∀ s, |c s| ≤ R s then some (some c) else some none
 
@@ -1107,14 +1046,14 @@ noncomputable def latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option
   latSetup prim P m >>=ᶜ fun st => match st with
   | none => Comp.pure none
   | some (b, A, η) => latBounds prim P R η >>=ᶜ fun hK =>
-      Comp.capLoop prim P.Tel (latProp prim P hK b A r R)
+      Comp.capLoop P.Tel (latProp prim P hK b A r R)
 
 /-! #### Values, measurability, halting -/
 
 theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
     (latSetup prim P m).out ω = some (latSetupV prim P m) := by
   simp only [latSetup, Comp.out_bind]
-  rw [Comp.out_mapC prim _ (f := prim.entC P.N m) (v := fun j => entV P.N m j)
+  rw [Comp.out_mapC _ (f := prim.entC P.N m) (v := fun j => entV P.N m j)
     (fun j ω => prim.out_entC _ _ j ω), Option.bind_some, prim.out_lllC, Option.bind_some]
   unfold latSetupV
   rcases prim.lllV P.N (fun j : Fin (P.d + 1) => entV P.N m j) with _ | b
@@ -1123,7 +1062,7 @@ theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
     rfl
 
 theorem meas_latSetup (m : ℕ) : (latSetup prim P m).Meas := by
-  refine Comp.meas_bind (Comp.meas_mapC prim _ fun _ => prim.meas_entC _ _ _) fun _ =>
+  refine Comp.meas_bind (Comp.meas_mapC _ fun _ => prim.meas_entC _ _ _) fun _ =>
     Comp.meas_bind (prim.meas_lllC _ _) fun bo => ?_
   rcases bo with _ | b
   · exact Comp.meas_pure _
@@ -1132,12 +1071,12 @@ theorem meas_latSetup (m : ℕ) : (latSetup prim P m).Meas := by
 
 theorem out_latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) (ω : ℕ → Bool) :
     (latBounds prim P R η).out ω = some (latBoundsV P R η) := by
-  refine Comp.out_mapC prim _ (fun i ω => ?_) ω
+  refine Comp.out_mapC _ (fun i ω => ?_) ω
   simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, latBoundsV]
   rfl
 
 theorem meas_latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) : (latBounds prim P R η).Meas :=
-  Comp.meas_mapC prim _ fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+  Comp.meas_mapC _ fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
     Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
       Comp.meas_pure _
 
@@ -1160,7 +1099,7 @@ theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m
   rcases st with _ | ⟨b, A, η⟩
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (meas_latBounds prim P R η) fun _ =>
-      Comp.meas_capLoop prim (meas_latProp prim P _ _ _ _ _) _
+      Comp.meas_capLoop (meas_latProp prim P _ _ _ _ _) _
 
 /-- **The sampler halts on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
 rejection loop … runs in deterministic `(ln N)^{O(1)}` time", PDF p. 29). -/
@@ -1169,7 +1108,7 @@ theorem halts_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P 
   rcases st with _ | ⟨b, A, η⟩
   · exact fun _ => rfl
   · exact Comp.halts_bind (Comp.halts_of_out (out_latBounds prim P R η)) fun _ =>
-      Comp.halts_capLoop prim (halts_latProp prim P _ _ _ _ _) _
+      Comp.halts_capLoop (halts_latProp prim P _ _ _ _ _) _
 
 end Params
 
@@ -1494,15 +1433,15 @@ theorem latDraw_outProb {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : �
     (hs : latSetupV prim C.P C.mN = some (b, A, η)) (R : Fin (C.d + 1) → ℕ)
     (Q : Option C.Vec → Prop) :
     (latDraw prim C.P C.mN C.rN R).outProb Q =
-      (Comp.capLoop prim C.P.Tel (latProp prim C.P (latBoundsV C.P R η) b A C.rN R)).outProb Q := by
+      (Comp.capLoop C.P.Tel (latProp prim C.P (latBoundsV C.P R η) b A C.rN R)).outProb Q := by
   unfold latDraw
   rw [Comp.outProb_det_bind (meas_latSetup prim C.P _) (out_latSetup prim C.P _) (fun st => by
       rcases st with _ | ⟨b, A, η⟩
       · exact Comp.meas_pure _
       · exact Comp.meas_bind (meas_latBounds prim C.P R η) fun _ =>
-          Comp.meas_capLoop prim (meas_latProp prim C.P _ _ _ _ _) _), hs]
+          Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _), hs]
   exact Comp.outProb_det_bind (meas_latBounds prim C.P R η) (out_latBounds prim C.P R η)
-    (fun _ => Comp.meas_capLoop prim (meas_latProp prim C.P _ _ _ _ _) _) Q
+    (fun _ => Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _) Q
 
 theorem latBoundsV_eq (R : Fin (C.d + 1) → ℕ) (η : ℤ) :
     (fun i => (latBoundsV C.P R η i).1) = hw R η ∧ (fun i => (latBoundsV C.P R η i).2) = kw R η :=
@@ -1562,9 +1501,9 @@ theorem latDraw_some (R : Fin (C.d + 1) → ℕ) :
       rw [C.LNR_eq, mem_lnr]
       exact ⟨hu ▸ cv_inCoset C.N _ _ b _ _ hg.mem (c0_coset C) _, hR⟩
   refine ⟨C.N * Qn * ∑ k ∈ Finset.range C.P.Tel, rr ^ k, fun c hc hR => ?_, fun c hc => ?_⟩
-  · rw [latDraw_outProb prim C hs, Comp.capLoop_some prim _ (meas_latProp prim C.P _ _ _ _ _), hacc,
+  · rw [latDraw_outProb prim C hs, Comp.capLoop_some _ (meas_latProp prim C.P _ _ _ _ _), hacc,
       ite_eq_left (C.mem_LNR.2 ⟨hc, hR⟩)]
-  · rw [latDraw_outProb prim C hs, Comp.capLoop_some prim _ (meas_latProp prim C.P _ _ _ _ _), hacc,
+  · rw [latDraw_outProb prim C hs, Comp.capLoop_some _ (meas_latProp prim C.P _ _ _ _ _), hacc,
       ite_eq_right (fun h => hc (C.mem_LNR.1 h))]
     simp
 
@@ -1886,7 +1825,7 @@ theorem latDraw_none_le (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R 
             Finset.sum_le_sum fun i _ => (prim.fU_lt _ _ (kw_pos C R hη i) hl.T1).le
         _ = _ := by simp
     have hrej := latProp_reject prim C hP hL hB hg R hR
-    refine (Comp.capLoop_none_le prim _ (meas_latProp prim C.P _ _ _ _ _)).trans ?_
+    refine (Comp.capLoop_none_le _ (meas_latProp prim C.P _ _ _ _ _)).trans ?_
     have e2 : (2⁻¹ : ℝ≥0∞) ^ T = ENNReal.ofReal ((1 / 2 : ℝ) ^ T) := by
       rw [ENNReal.ofReal_pow (by norm_num), one_div, ENNReal.ofReal_inv_of_pos two_pos]; simp
     have e4 : (1 / 4 : ℝ≥0∞) ^ T = ENNReal.ofReal ((1 / 4 : ℝ) ^ T) := by

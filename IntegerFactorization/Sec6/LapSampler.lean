@@ -22,9 +22,9 @@ draw exactly from `Unif(L̃_N ∩ B_R)`, …". It concludes: "For every `c̃ ∈
   `g₁ m_N ≡ g₀ (mod N)`, and let `r_N ∈ {0, …, N−1}` satisfy `3 g₁^d r_N ≡ −f₀(g₀, g₁) (mod N)`
   (well-defined since `gcd(3g₁, N) = 1`)"). The paper neither states nor derives a cost for
   them, so they are computed by §2.1 primitives (`mNC`, `rNC`): the inverse by `xgcd`, products
-  by `mul`, the reduction mod `N` by `divmod` (after the zero test of `N`, charged), `f₀(g₀, g₁)`
-  by homogeneous Horner from the top coefficient (`hornC`: `mul`, `add`), the negation by `negC`.
-  Every loop counter is charged (`loopStep`, `loopStop`).
+  by `mul`, the reduction mod `N` by `divmod`, `f₀(g₀, g₁)`
+  by homogeneous Horner from the top coefficient (`hornC`: `mul`, `add`). The negation, the zero
+  test of `N` and the loop counters are not charged (the paper charges none of them).
 * `lapSampler`: the radii (`radiusSampler`), then `m_N`, `r_N`, then the capped lattice draw
   (`latDraw`).
 -/
@@ -38,43 +38,40 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- `aᵏ` by `k` multiplications; the loop counter is charged. -/
+/-- `aᵏ` by `k` multiplications (§2.1); the loop counter is not charged. -/
 noncomputable def powC (a : ℤ) : ℕ → Comp ℤ
-  | 0 => prim.loopStop (Comp.pure 1)
-  | k + 1 => prim.loopStep (k + 1) (powC a k >>=ᶜ fun p => (prim.mul p a).run)
+  | 0 => Comp.pure 1
+  | k + 1 => powC a k >>=ᶜ fun p => (prim.mul p a).run
 
 theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k)
-  | 0, _ => by rw [powC, prim.out_loopStop]; simp [Comp.out, Comp.pure]
+  | 0, _ => by rw [powC]; simp [Comp.out, Comp.pure]
   | k + 1, ω => by
-    rw [powC, prim.out_loopStep]
+    rw [powC]
     simp only [Comp.out_bind, out_powC a k, Option.bind_some, DetCost.out_run, pow_succ]
 
 theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas
-  | 0 => prim.meas_loopStop (Comp.meas_pure _)
-  | k + 1 => prim.meas_loopStep _ (Comp.meas_bind (meas_powC a k) fun _ => DetCost.meas_run _)
+  | 0 => Comp.meas_pure _
+  | k + 1 => Comp.meas_bind (meas_powC a k) fun _ => DetCost.meas_run _
 
 theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
   Comp.halts_of_out (prim.out_powC a k)
 
-/-- `p mod N ∈ {0, …, N−1}` by `divmod`, after the zero test of `N` (charged as a subtraction). -/
+/-- `p mod N ∈ {0, …, N−1}` by the §2.1 `divmod` (the zero test of `N` is not charged). -/
 noncomputable def modC (p : ℤ) (N : ℕ) : Comp ℤ :=
-  prim.eqC N 0 >>=ᶜ fun z => if z then Comp.pure 0 else
-    -- `z = false` means `N ≠ 0`; the `dite` only supplies `divmod`'s proof argument
-    if h : (N : ℤ) = 0 then Comp.pure 0 else (prim.divmod p N h).run >>=ᶜ fun qr => Comp.pure qr.2
+  if h : (N : ℤ) = 0 then Comp.pure 0 else (prim.divmod p N h).run >>=ᶜ fun qr => Comp.pure qr.2
 
 /-- Its value. -/
 def modV (p : ℤ) (N : ℕ) : ℤ := if (N : ℤ) = 0 then 0 else p % N
 
 theorem out_modC (p : ℤ) (N : ℕ) (ω : ℕ → Bool) : (prim.modC p N).out ω = some (modV p N) := by
-  simp only [modC, modV, Comp.out_bind, prim.out_eqC, Option.bind_some, decide_eq_true_eq]
+  simp only [modC, modV]
   split_ifs with h
   · rfl
   · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]; rfl
 
 theorem meas_modC (p : ℤ) (N : ℕ) : (prim.modC p N).Meas := by
-  refine Comp.meas_bind (prim.meas_eqC _ _) fun _ => ?_
+  unfold modC
   split_ifs
-  · exact Comp.meas_pure _
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
@@ -97,19 +94,19 @@ noncomputable def mNC : Comp ℕ :=
 
 /-- Homogeneous Horner for `f₀(g₀, g₁)`, from the top coefficient down: with `k + 1` passes left
 (the coefficient `h̄_k`), `gp ← gp · g₁` and `acc ← acc · g₀ + h̄_k · gp` (three `mul`, one
-`add`); the loop counter is charged. -/
+`add`, §2.1); the loop counter is not charged. -/
 noncomputable def hornC : ℕ → ℤ → ℤ → Comp ℤ
-  | 0, acc, _ => prim.loopStop (Comp.pure acc)
-  | k + 1, acc, gp => prim.loopStep (k + 1) ((prim.mul gp C.g₁).run >>=ᶜ fun gp' =>
+  | 0, acc, _ => Comp.pure acc
+  | k + 1, acc, gp => (prim.mul gp C.g₁).run >>=ᶜ fun gp' =>
       (prim.mul acc C.g₀).run >>=ᶜ fun x => (prim.mul (C.hbar k) gp').run >>=ᶜ fun y =>
-      (prim.add x y).run >>=ᶜ fun acc' => hornC k acc' gp')
+      (prim.add x y).run >>=ᶜ fun acc' => hornC k acc' gp'
 
 theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC prim k acc gp).out ω =
     some (acc * (C.g₀ : ℤ) ^ k +
       ∑ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k - i)))
-  | 0, acc, gp, ω => by rw [hornC, prim.out_loopStop]; simp [Comp.out, Comp.pure]
+  | 0, acc, gp, ω => by rw [hornC]; simp [Comp.out, Comp.pure]
   | k + 1, acc, gp, ω => by
-    rw [hornC, prim.out_loopStep]
+    rw [hornC]
     simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_hornC k]
     congr 1
     rw [Finset.sum_range_succ, show k + 1 - k = 1 by omega]
@@ -120,10 +117,10 @@ theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC p
     ring
 
 theorem meas_hornC : ∀ (k : ℕ) (acc gp : ℤ), (C.hornC prim k acc gp).Meas
-  | 0, _, _ => prim.meas_loopStop (Comp.meas_pure _)
-  | k + 1, _, _ => prim.meas_loopStep _ (Comp.meas_bind (DetCost.meas_run _) fun _ =>
+  | 0, _, _ => Comp.meas_pure _
+  | k + 1, _, _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
       Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-      Comp.meas_bind (DetCost.meas_run _) fun _ => meas_hornC k _ _)
+      Comp.meas_bind (DetCost.meas_run _) fun _ => meas_hornC k _ _
 
 /-- `f₀(g₀, g₁) = ∑ᵢ c̄ᵢ g₀ⁱ g₁^{d−i}`, `c̄ = (h̄₀, …, h̄_{d−1}, M + 3W + 1)` (Definition 4.1(1),
 PDF p. 28): `M + 3W + 1` by `mul` and `add`, then Horner (`hornC`) from it. -/
@@ -133,11 +130,11 @@ noncomputable def f0C : Comp ℤ :=
 
 /-- **`r_N`** (Definition 4.1(2), PDF p. 28: "`r_N ∈ {0, …, N−1}` satisfy `3 g₁^d r_N ≡
 −f₀(g₀, g₁) (mod N)`"): `u = 3 g₁^d` by `powC` and `mul`; `xgcd(u, N)` gives `s` with
-`s u + t N = gcd(u, N)`; `r_N = (−f₀(g₀, g₁)) s mod N`. -/
+`s u + t N = gcd(u, N)`; `r_N = (−f₀(g₀, g₁)) s mod N` (the negation is not charged). -/
 noncomputable def rNC : Comp ℕ :=
   C.f0C prim >>=ᶜ fun F => prim.powC C.g₁ C.d >>=ᶜ fun gd => (prim.mul 3 gd).run >>=ᶜ fun u =>
-  (prim.xgcd u C.N).run >>=ᶜ fun v => prim.negC F >>=ᶜ fun nF =>
-  (prim.mul nF v.2.1).run >>=ᶜ fun p => prim.modC p C.N >>=ᶜ fun r => Comp.pure r.toNat
+  (prim.xgcd u C.N).run >>=ᶜ fun v =>
+  (prim.mul (-F) v.2.1).run >>=ᶜ fun p => prim.modC p C.N >>=ᶜ fun r => Comp.pure r.toNat
 
 theorem meas_mNC : (C.mNC prim).Meas :=
   Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
@@ -150,7 +147,7 @@ theorem meas_f0C : (C.f0C prim).Meas :=
 theorem meas_rNC : (C.rNC prim).Meas :=
   Comp.meas_bind (C.meas_f0C prim) fun _ => Comp.meas_bind (prim.meas_powC _ _) fun _ =>
   Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-  Comp.meas_bind (prim.meas_negC _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+  Comp.meas_bind (DetCost.meas_run _) fun _ =>
   Comp.meas_bind (prim.meas_modC _ _) fun _ => Comp.meas_pure _
 
 /-- The value `f₀(g₀, g₁)`. -/
@@ -173,7 +170,6 @@ theorem halts_rNC : (C.rNC prim).Halts :=
   Comp.halts_bind (Comp.halts_of_out (C.out_f0C prim)) fun _ =>
   Comp.halts_bind (prim.halts_powC _ _) fun _ =>
   Comp.halts_bind (DetCost.halts_run _) fun _ => Comp.halts_bind (DetCost.halts_run _) fun _ =>
-  Comp.halts_bind (Comp.halts_of_out (prim.out_negC _)) fun _ =>
   Comp.halts_bind (DetCost.halts_run _) fun _ =>
   Comp.halts_bind (prim.halts_modC _ _) fun _ => Comp.halts_pure _
 
@@ -207,7 +203,7 @@ theorem out_mNC (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) (ω : ℕ → B
 theorem out_rNC (hN : C.N ≠ 0) (hcop : Nat.Coprime (3 * C.g₁ ^ C.d) C.N) (ω : ℕ → Bool) :
     (C.rNC prim).out ω = some C.rN := by
   simp only [rNC, Comp.out_bind, C.out_f0C prim, prim.out_powC, DetPrim.run, DetCost.out_run,
-    Option.bind_some, prim.out_negC, prim.out_modC]
+    Option.bind_some, prim.out_modC]
   obtain ⟨h1, h2⟩ := (prim.xgcd (3 * (C.g₁ : ℤ) ^ C.d) C.N).spec
   have hg : Int.gcd (3 * (C.g₁ : ℤ) ^ C.d) (C.N : ℤ) = 1 := by
     rw [show (3 * (C.g₁ : ℤ) ^ C.d) = ((3 * C.g₁ ^ C.d : ℕ) : ℤ) by push_cast; rfl,
