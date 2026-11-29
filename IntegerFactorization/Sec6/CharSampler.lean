@@ -1,0 +1,619 @@
+import IntegerFactorization.Sec6.FlPolyComp
+import IntegerFactorization.Sec6.GboxDraw
+import IntegerFactorization.Sec5.SamplerAlgebra
+
+/-!
+# Cantor–Zassenhaus root finding in `𝔽_ℓ[X]` (Lemma 5.1(3), PDF pp. 41–42, 45)
+
+Proof of Lemma 5.1(3) (PDF p. 42): "Compute `g(X) := gcd(X^ℓ − X, f̃_ι(X)) ∈ 𝔽_ℓ[X]`
+(`r_ℓ := deg g ≤ d`) and factor `g(X) = ∏_{m=1}^{r_ℓ} (X − s_m)` (`0 ≤ s₁ < ⋯ < s_{r_ℓ} < ℓ`) by
+Cantor–Zassenhaus (taking `gcd((X + u)^{(ℓ−1)/2} − 1, g₁(X))` for `u ∼ Unif(𝔽_ℓ)`, which splits
+any factor of degree `≥ 2` with probability `≥ (ℓ−3)/(2ℓ) > 1/3`, verified zero-error by
+multiplication)." Lemma 5.1(3) (PDF p. 41) and Definition 6.1 Step 2 (PDF p. 45): the
+Cantor–Zassenhaus splits are capped at `⌈20d(L̂₁+1)²⌉` ("restart on timeout"), and every
+elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts (PDF p. 45).
+
+* `czSplitC g₁ u`: one Cantor–Zassenhaus split of the factor `g₁` with `u`: `h = gcd(g₁,
+  ((X + u)^m mod g₁) − 1)` (`m = (ℓ−1)/2`) and `g₁ / h`, by the routines of `FlPolyComp`.
+* `czPass`: one pass of the overwrite loop. The state is the list of factors of degree `≥ 2`
+  still to split and the list of linear factors found; a pass takes the first factor of degree
+  `≥ 2`, draws `u ∼ Unif(𝔽_ℓ)` (the §2.1 capped uniform draw), splits, and keeps the split if it
+  is proper (`0 < deg h < deg g₁`; the degree comparisons are not charged). A timed-out draw
+  ends the loop with `none`. Once no factor of degree `≥ 2` is left, a pass does nothing.
+* `czRootsC`: `⌈20d(L̂₁+1)²⌉` passes (the cap), then the roots `s = −a mod ℓ` of the linear
+  factors `X + a`, sorted (the comparisons are not charged), and the check by multiplication
+  `∏(X − s_m) = g` (`flProdLinC`, `flEqC`). Factors left of degree `≥ 2` after the cap, or a failed
+  check, are a timeout (`none`).
+
+The drawn `u` is used only when it lies in `{0, …, ℓ−1}` (the draw's range; the test is not
+charged and fails with probability `0`, `Primitives.uniform`).
+
+Main facts: `detVal_czSplitC` (a split's value), `czRootsC_out` (on every coin sequence the
+result is a timeout or the sorted roots of `g`), `halts_czRootsC`, `meas_czRootsC`.
+-/
+
+namespace IntegerFactorization
+
+open Polynomial MeasureTheory
+open scoped ENNReal _root_.IntegerFactorization.Comp
+open FlPoly
+
+/-- The loop state of `czPass`: factors of degree `≥ 2` still to split, linear factors found. -/
+abbrev CZState := List (List ℤ) × List (List ℤ)
+
+/-- Put the new factors `fs` into the state: those of degree `≥ 2` (length `> 2`) to the factors
+still to split, the linear ones (length `2`) to the linear factors. -/
+def czPlace (fs : List (List ℤ)) (st : CZState) : CZState :=
+  (st.1 ++ fs.filter (fun f => 2 < f.length), st.2 ++ fs.filter (fun f => f.length = 2))
+
+/-- The state after a split `(h, q)` of `g₁`: if the split is proper (`0 < deg h < deg g₁`, i.e.
+`1 < |h| < |g₁|` as lengths) replace `g₁` by `h` and `q`, else keep the state. -/
+def czNext (g₁ : List ℤ) (rest lin : List (List ℤ)) (hq : List ℤ × List ℤ) : CZState :=
+  if 1 < hq.1.length ∧ hq.1.length < g₁.length then czPlace [hq.1, hq.2] (rest, lin)
+  else (g₁ :: rest, lin)
+
+/-- The potential of a state: `∑ (deg g₁ − 1)` over the factors still to split (the number of
+proper splits still needed). -/
+def czPot (st : CZState) : ℕ := (st.1.map fun f => f.length - 2).sum
+
+namespace Primitives
+
+variable (prim : Primitives) (p : ℕ) [Fact p.Prime]
+
+/-- **One Cantor–Zassenhaus split** of `g₁` with `u` (PDF p. 42, "taking
+`gcd((X + u)^{(ℓ−1)/2} − 1, g₁(X))`"): `w = (X + u)^m mod g₁` (`flPowModC`), `w − 1` (`flSubC`),
+`h = gcd(g₁, w − 1)` (`flGcdC`), and the cofactor `g₁ / h` (`flDivModC`). -/
+noncomputable def czSplitC (m : ℕ) (g₁ : List ℤ) (u : ℕ) : Comp (List ℤ × List ℤ) :=
+  prim.flPowModC p [(u : ℤ), 1] m g₁ >>=ᶜ fun w =>
+  prim.flSubC p w [1] >>=ᶜ fun w₁ =>
+  prim.flGcdC p g₁ w₁ >>=ᶜ fun h =>
+  prim.flDivModC p g₁ h >>=ᶜ fun qr => Comp.pure (h, qr.1)
+
+/-- **One pass of the Cantor–Zassenhaus loop** (PDF p. 42), the draw `u ∼ Unif(𝔽_ℓ)` capped at
+`T` attempts (PDF p. 45). A timed-out draw gives `none`; with no factor of degree `≥ 2` left the
+pass does nothing (no cost). -/
+noncomputable def czPass (T m : ℕ) (_ : Unit) : Option CZState → Comp (Option CZState)
+  | none => Comp.pure none
+  | some ([], lin) => Comp.pure (some ([], lin))
+  | some (g₁ :: rest, lin) => prim.drawU p T >>=ᶜ fun o => match o with
+    | none => Comp.pure none
+    | some u => if u < p then
+        prim.czSplitC p m g₁ u >>=ᶜ fun hq => Comp.pure (some (czNext g₁ rest lin hq))
+      else Comp.pure none
+
+/-- After the passes: the roots `−a mod ℓ` of the linear factors `X + a` (`negModC`), sorted,
+and the check by multiplication `∏(X − s_m) = g` (PDF p. 42, "verified zero-error by
+multiplication"). Factors of degree `≥ 2` left, or a failed check, give `none`. -/
+noncomputable def czFinishC (g : List ℤ) : Option CZState → Comp (Option (List ℕ))
+  | some ([], lin) => flMapC (prim.negModC p) (lin.map fun f => f.headD 0) >>=ᶜ fun rs =>
+      prim.flProdLinC p (((rs.map Int.toNat).insertionSort (· ≤ ·)).map (Nat.cast : ℕ → ℤ)) >>=ᶜ
+        fun pr => flEqC pr g >>=ᶜ fun ok =>
+          Comp.pure (if ok then some ((rs.map Int.toNat).insertionSort (· ≤ ·)) else none)
+  | _ => Comp.pure none
+
+/-- **Cantor–Zassenhaus root finding** of `g` (PDF p. 42), the splits capped at `Tcz` (PDF
+pp. 41, 45: `⌈20d(L̂₁+1)²⌉`): an overwrite loop of `Tcz` passes from `g` placed in the state,
+then `czFinishC`. -/
+noncomputable def czRootsC (T m Tcz : ℕ) (g : List ℤ) : Comp (Option (List ℕ)) :=
+  Comp.iterate (prim.czPass p T m) (List.replicate Tcz ()) (some (czPlace [g] ([], []))) >>=ᶜ
+    prim.czFinishC p g
+
+end Primitives
+
+/-! ### The `𝔽_ℓ[X]` routines read no coins and halt, on every input
+
+`DetVal` (FlPolyComp) is proved for stored forms of polynomials; the loop below also runs them
+on arbitrary lists (states that never occur), where only halting and measurability are needed:
+every routine is built from §2.1 deterministic primitives, `pure`, `bind` and overwrite loops,
+so it returns one value at one cost on every coin sequence (`Det`). -/
+
+namespace Comp
+
+/-- `c` reads no coins: one value at one cost on every coin sequence. -/
+def Det {α : Type} (c : Comp α) : Prop := ∃ v, c.DetVal v
+
+theorem det_pure {α : Type} (a : α) : (Comp.pure a).Det := ⟨a, detVal_pure a⟩
+
+theorem det_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Det :=
+  ⟨v, k.detVal_run⟩
+
+theorem det_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Det)
+    (hf : ∀ x, (f x).Det) : (c >>=ᶜ f).Det := by
+  obtain ⟨v, hv⟩ := hc
+  obtain ⟨w, hw⟩ := hf v
+  exact ⟨w, hv.bind hw⟩
+
+theorem det_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ}
+    (hs : ∀ x s, (step x s).Det) : ∀ (xs : List γ) (s : σ), (Comp.iterate step xs s).Det
+  | [], s => det_pure s
+  | x :: xs, s => by
+    obtain ⟨s', h1⟩ := hs x s
+    obtain ⟨t, h2⟩ := det_iterate hs xs s'
+    exact ⟨t, detVal_iterate_cons h1 h2⟩
+
+theorem Det.meas {α : Type} {c : Comp α} (h : c.Det) : c.Meas := h.choose_spec.meas
+
+theorem Det.halts {α : Type} {c : Comp α} (h : c.Det) : c.Halts := h.choose_spec.halts
+
+end Comp
+
+namespace Primitives
+
+variable (prim : Primitives) (p : ℕ) [Fact p.Prime]
+
+/-- Close a `Det` goal for a routine built from primitives, `pure`, `bind` and loops. -/
+macro "det_tac" : tactic => `(tactic| repeat' (first
+  | exact Comp.det_pure _
+  | exact Comp.det_run _
+  | apply Comp.det_bind
+  | apply Comp.det_iterate
+  | (intro _)
+  | split
+  | simp only [DetPrim.run, modPC, addModC, mulModC, negModC, flMapC, flZipC, flNormC,
+      flAddRawC, flNegRawC, flSmulRawC, flSubRawC, flMulRawPass, flMulRawC, flRedC, flAddC,
+      flSubC, flMulC, flInvC, flDivPass, flDivAuxC, flDivModC, flRemC, flGcdPass, flGcdAuxC,
+      flGcdC, flPowPass, flPowAuxC, flPowModC, flEqC, flProdLinPass, flProdLinC,
+      Comp.pushPass]))
+
+theorem det_czSplitC (m : ℕ) (g₁ : List ℤ) (u : ℕ) : (prim.czSplitC p m g₁ u).Det := by
+  unfold czSplitC; det_tac
+
+theorem det_czFinishC (g : List ℤ) (o : Option CZState) : (prim.czFinishC p g o).Det := by
+  unfold czFinishC; det_tac
+
+end Primitives
+
+/-! ### The algebra of a split -/
+
+namespace FlPoly
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- `∏_{s ∈ S} (X − s)` over `𝔽_ℓ`. -/
+noncomputable def prodLin (S : Finset (ZMod p)) : (ZMod p)[X] := ∏ s ∈ S, (X - C s)
+
+theorem prodLin_monic (S : Finset (ZMod p)) : (prodLin S).Monic :=
+  monic_prod_of_monic _ _ fun s _ => monic_X_sub_C s
+
+theorem natDegree_prodLin (S : Finset (ZMod p)) : (prodLin S).natDegree = S.card :=
+  SamplerAlgebra.natDegree_prod_X_sub_C S
+
+/-- The stored form of a nonzero polynomial has length `deg + 1`. -/
+theorem length_rep {P : (ZMod p)[X]} (hP : P ≠ 0) : (rep p P).length = P.natDegree + 1 := by
+  have hne : rep p P ≠ [] := fun h => hP (rep_eq_nil.1 h)
+  have h := natDegree_eq (good_rep P) hne
+  rw [toPoly_rep] at h
+  have : 0 < (rep p P).length := List.length_pos_of_ne_nil hne
+  omega
+
+theorem length_rep_prodLin (S : Finset (ZMod p)) : (rep p (prodLin S)).length = S.card + 1 := by
+  rw [length_rep (prodLin_monic S).ne_zero, natDegree_prodLin]
+
+/-- `gcd(a, b + k a) = gcd(a, b)` (normalized gcd). -/
+theorem gcd_add_mul_eq {K : Type*} [Field K] [DecidableEq K] (a b k : K[X]) :
+    gcd a (b + k * a) = gcd a b :=
+  dvd_antisymm_of_normalize_eq (normalize_gcd _ _) (normalize_gcd _ _)
+    (dvd_gcd (gcd_dvd_left _ _) ((dvd_add_left (dvd_mul_of_dvd_right (gcd_dvd_left _ _) k)).1
+      (gcd_dvd_right _ _)))
+    (dvd_gcd (gcd_dvd_left _ _) (dvd_add (gcd_dvd_right _ _)
+      (dvd_mul_of_dvd_right (gcd_dvd_left _ _) _)))
+
+/-- The roots of `w − 1`, `w = (X + u)^m mod ∏_S`, in `S` are those of `(X + u)^m − 1`. -/
+theorem filter_mod_eq (S : Finset (ZMod p)) (m : ℕ) (u : ZMod p) :
+    S.filter (fun s => ((X + C u) ^ m % prodLin S - 1).eval s = 0) =
+      S.filter (fun s => (SamplerAlgebra.czPoly m u).eval s = 0) := by
+  refine Finset.filter_congr fun s hs => ?_
+  have hG : (prodLin S).eval s = 0 := by
+    rw [prodLin, eval_prod]
+    exact Finset.prod_eq_zero hs (by simp)
+  have hd := EuclideanDomain.div_add_mod ((X + C u) ^ m) (prodLin S)
+  have : ((X + C u) ^ m % prodLin S).eval s = ((X + C u) ^ m).eval s := by
+    conv_rhs => rw [← hd]
+    rw [eval_add, eval_mul, hG, zero_mul, zero_add]
+  rw [SamplerAlgebra.czPoly, eval_sub, eval_sub, this]
+
+/-- The split set `S' = {s ∈ S : (s + u)^m = 1}`. -/
+noncomputable def czSet (m : ℕ) (u : ZMod p) (S : Finset (ZMod p)) : Finset (ZMod p) :=
+  S.filter (fun s => (SamplerAlgebra.czPoly m u).eval s = 0)
+
+/-- The rest `S \ S'`. -/
+noncomputable def czSetC (m : ℕ) (u : ZMod p) (S : Finset (ZMod p)) : Finset (ZMod p) :=
+  S.filter (fun s => ¬ (SamplerAlgebra.czPoly m u).eval s = 0)
+
+end FlPoly
+
+namespace Primitives
+
+variable (prim : Primitives) {p : ℕ} [Fact p.Prime]
+
+/-- **A split's value** (PDF p. 42): on `g₁ = ∏_{s ∈ S} (X − s)` and `u < ℓ`, `czSplitC` returns
+`h = ∏_{s ∈ S'} (X − s)` and `g₁ / h = ∏_{s ∈ S \ S'} (X − s)`, `S' = {s ∈ S : (s + u)^m = 1}`. -/
+theorem detVal_czSplitC (m : ℕ) (S : Finset (ZMod p)) {u : ℕ} (hu : u < p) :
+    (prim.czSplitC p m (rep p (prodLin S)) u).DetVal
+      (rep p (prodLin (czSet m (u : ZMod p) S)), rep p (prodLin (czSetC m (u : ZMod p) S))) := by
+  have hu' : (0 : ℤ) ≤ (u : ℤ) ∧ (u : ℤ) < p := ⟨by positivity, by exact_mod_cast hu⟩
+  have hX : [(u : ℤ), 1] = rep p (X + Polynomial.C (((u : ℤ)) : ZMod p)) := (rep_X_add_C hu').symm
+  have hU : (((u : ℤ)) : ZMod p) = (u : ZMod p) := by push_cast; rfl
+  rw [hU] at hX
+  unfold czSplitC
+  rw [hX]
+  refine (prim.detVal_flPowModC _ _ _).bind ?_
+  rw [← rep_one (p := p)]
+  refine (prim.detVal_flSubC _ _).bind ?_
+  refine (prim.detVal_flGcdC _ _).bind ?_
+  have hg : gcd (prodLin S) ((X + Polynomial.C (u : ZMod p)) ^ m % prodLin S - 1) =
+      prodLin (czSet m (u : ZMod p) S) := by
+    have h1 := filter_mod_eq S m (u : ZMod p)
+    simp only [prodLin] at h1 ⊢
+    rw [SamplerAlgebra.gcd_prod_X_sub_C]
+    unfold czSet
+    convert congrArg (fun T : Finset (ZMod p) => ∏ s ∈ T, (X - Polynomial.C s)) h1
+    ext s; simp
+  rw [hg]
+  refine (prim.detVal_flDivModC _ _).bind ?_
+  have hsplit : prodLin S = prodLin (czSet m (u : ZMod p) S) *
+      prodLin (czSetC m (u : ZMod p) S) :=
+    (Finset.prod_filter_mul_prod_filter_not S _ _).symm
+  have hq : prodLin S / prodLin (czSet m (u : ZMod p) S) =
+      prodLin (czSetC m (u : ZMod p) S) := by
+    rw [hsplit, mul_div_cancel_left₀ _ (prodLin_monic _).ne_zero]
+  rw [hq]
+  exact Comp.detVal_pure _
+
+end Primitives
+
+/-! ### The loop invariant -/
+
+namespace FlPoly
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- The stored form of `∏_{s ∈ S} (X − s)`. -/
+noncomputable def prl (S : Finset (ZMod p)) : List ℤ := rep p (prodLin S)
+
+/-- **The invariant of the Cantor–Zassenhaus loop** for the root set `R`: the factors are
+`∏_{s ∈ S}(X − s)` for sets `S` (at least two elements for the factors still to split, one for
+the linear factors) whose multiset sum is `R` (so they partition `R`). -/
+def CZInv (R : Finset (ZMod p)) (st : CZState) : Prop :=
+  ∃ Sp Sl : List (Finset (ZMod p)), st = (Sp.map prl, Sl.map prl) ∧
+    (∀ S ∈ Sp, 2 ≤ S.card) ∧ (∀ S ∈ Sl, S.card = 1) ∧ ((Sp ++ Sl).map Finset.val).sum = R.val
+
+/-- The sorted roots `0 ≤ s₁ < ⋯ < s_r < ℓ` of `∏_{s ∈ R}(X − s)`. -/
+def czTarget (R : Finset (ZMod p)) : List ℕ := (R.image ZMod.val).sort (· ≤ ·)
+
+theorem filter_len_gt (l : List (Finset (ZMod p))) :
+    (l.map prl).filter (fun f => 2 < f.length) = (l.filter fun S => 2 ≤ S.card).map prl := by
+  rw [List.filter_map]
+  congr 1
+  refine List.filter_congr fun S _ => ?_
+  simp only [Function.comp, prl, length_rep_prodLin, decide_eq_decide]
+  omega
+
+theorem filter_len_eq (l : List (Finset (ZMod p))) :
+    (l.map prl).filter (fun f => f.length = 2) = (l.filter fun S => S.card = 1).map prl := by
+  rw [List.filter_map]
+  congr 1
+  refine List.filter_congr fun S _ => ?_
+  simp only [Function.comp, prl, length_rep_prodLin, decide_eq_decide]
+  omega
+
+theorem czPlace_prl (Sp Sl new : List (Finset (ZMod p))) :
+    czPlace (new.map prl) (Sp.map prl, Sl.map prl) =
+      ((Sp ++ new.filter fun S => 2 ≤ S.card).map prl,
+        (Sl ++ new.filter fun S => S.card = 1).map prl) := by
+  simp only [czPlace, List.map_append, filter_len_gt, filter_len_eq]
+
+theorem czPot_prl (l : List (Finset (ZMod p))) :
+    ∀ x : List (List ℤ), czPot (l.map prl, x) = (l.map fun S => S.card - 1).sum := by
+  intro x
+  simp only [czPot, List.map_map]
+  congr 1
+  refine List.map_congr_left fun S _ => ?_
+  simp [prl, length_rep_prodLin]
+
+/-- Splitting nonempty sets by `2 ≤ |S|` and `|S| = 1` keeps the multiset sum. -/
+theorem sum_filter_split : ∀ l : List (Finset (ZMod p)), (∀ S ∈ l, S.Nonempty) →
+    ((l.filter fun S => 2 ≤ S.card).map Finset.val).sum +
+        ((l.filter fun S => S.card = 1).map Finset.val).sum = (l.map Finset.val).sum
+  | [], _ => by simp
+  | S :: l, h => by
+    have ih := sum_filter_split l fun T hT => h T (List.mem_cons_of_mem _ hT)
+    have hS := (h S List.mem_cons_self).card_pos
+    by_cases h2 : 2 ≤ S.card
+    · have h1 : decide (S.card = 1) = false := by simp; omega
+      have h2' : decide (2 ≤ S.card) = true := by simp [h2]
+      simp only [List.filter_cons, h2', h1, ite_true, Bool.false_eq_true, ite_false,
+        List.map_cons, List.sum_cons]
+      rw [← ih, add_assoc]
+    · have h1 : decide (S.card = 1) = true := by simp; omega
+      have h2' : decide (2 ≤ S.card) = false := by simp [h2]
+      simp only [List.filter_cons, h2', h1, ite_true, Bool.false_eq_true, ite_false,
+        List.map_cons, List.sum_cons]
+      rw [← ih, add_left_comm]
+
+/-- Dropping sets of one element does not change `∑ (|S| − 1)`. -/
+theorem pot_filter : ∀ l : List (Finset (ZMod p)),
+    ((l.filter fun S => 2 ≤ S.card).map fun S => S.card - 1).sum =
+      (l.map fun S => S.card - 1).sum
+  | [] => rfl
+  | S :: l => by
+    have ih := pot_filter l
+    by_cases h2 : 2 ≤ S.card
+    · simp [List.filter_cons, h2, ih]
+    · have : S.card - 1 = 0 := by omega
+      simp [List.filter_cons, h2, ih, this]
+
+/-- A list of one-element sets is a list of singletons. -/
+theorem exists_singletons : ∀ l : List (Finset (ZMod p)), (∀ S ∈ l, S.card = 1) →
+    ∃ as : List (ZMod p), l = as.map fun a => {a}
+  | [], _ => ⟨[], rfl⟩
+  | S :: l, h => by
+    obtain ⟨a, rfl⟩ := Finset.card_eq_one.1 (h S List.mem_cons_self)
+    obtain ⟨as, rfl⟩ := exists_singletons l fun T hT => h T (List.mem_cons_of_mem _ hT)
+    exact ⟨a :: as, rfl⟩
+
+/-- `X − a` is stored as `[(−a) mod ℓ, 1]`. -/
+theorem prl_singleton (a : ZMod p) : prl {a} = [((-a).val : ℤ), 1] := by
+  have h : prodLin {a} = X + C ((((-a).val : ℤ)) : ZMod p) := by
+    simp [prodLin, sub_eq_add_neg]
+  rw [prl, h, rep_X_add_C ⟨by positivity, by exact_mod_cast ZMod.val_lt _⟩]
+
+/-- The root `(−a′) mod ℓ` read off `X + a′`, `a′ = (−a) mod ℓ`, is `a`. -/
+theorem root_of_singleton (a : ZMod p) : ((-(((-a).val : ℕ) : ℤ)) % p).toNat = a.val := by
+  have h1 : Int.cast (R := ZMod p) (-(((-a).val : ℕ) : ℤ)) = a := by
+    rw [Int.cast_neg, Int.cast_natCast, ZMod.natCast_zmod_val, neg_neg]
+  have h2 := ZMod.val_intCast (n := p) (-(((-a).val : ℕ) : ℤ))
+  rw [h1] at h2
+  rw [← h2, Int.toNat_natCast]
+
+end FlPoly
+
+namespace Primitives
+
+variable (prim : Primitives) {p : ℕ} [Fact p.Prime]
+
+/-- **A proper split** (`0 < |S'| < |S|`) keeps the invariant and lowers the potential by one. -/
+theorem czNext_proper (R S : Finset (ZMod p)) (Sp Sl : List (Finset (ZMod p)))
+    (hS : 2 ≤ S.card) (hp2 : ∀ T ∈ Sp, 2 ≤ T.card) (hl1 : ∀ T ∈ Sl, T.card = 1)
+    (hsum : ((S :: Sp ++ Sl).map Finset.val).sum = R.val) (m : ℕ) (u : ZMod p)
+    (h0 : 0 < (czSet m u S).card) (h1 : (czSet m u S).card < S.card) :
+    CZInv R (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl (czSetC m u S))) ∧
+      czPot (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl (czSetC m u S))) + 1 =
+        czPot ((S :: Sp).map prl, Sl.map prl) := by
+  set A := czSet m u S
+  set B := czSetC m u S
+  have hAB : A.card + B.card = S.card := Finset.card_filter_add_card_filter_not _
+  have hAv : A.val + B.val = S.val := by
+    simp only [A, B, czSet, czSetC, Finset.filter_val]
+    exact Multiset.filter_add_not _ _
+  have hne : ∀ T ∈ [A, B], T.Nonempty := by
+    intro T hT
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hT
+    rcases hT with rfl | rfl
+    · exact Finset.card_pos.1 h0
+    · exact Finset.card_pos.1 (by omega)
+  have hc : czNext (prl S) (Sp.map prl) (Sl.map prl) (prl A, prl B) =
+      ((Sp ++ [A, B].filter fun T => 2 ≤ T.card).map prl,
+        (Sl ++ [A, B].filter fun T => T.card = 1).map prl) := by
+    rw [czNext, if_pos (by simp only [prl, length_rep_prodLin]; omega), ← czPlace_prl]
+    rfl
+  rw [hc]
+  refine ⟨⟨_, _, rfl, fun T hT => ?_, fun T hT => ?_, ?_⟩, ?_⟩
+  · rcases List.mem_append.1 hT with h | h
+    · exact hp2 T h
+    · simpa using (List.mem_filter.1 h).2
+  · rcases List.mem_append.1 hT with h | h
+    · exact hl1 T h
+    · simpa using (List.mem_filter.1 h).2
+  · have hs := sum_filter_split [A, B] hne
+    simp only [List.map_cons, List.sum_cons, List.map_nil, List.sum_nil, add_zero] at hs
+    rw [← hsum]
+    simp only [List.map_append, List.sum_append, List.cons_append, List.map_cons, List.sum_cons]
+    rw [← hAv, ← hs]
+    abel
+  · rw [czPot_prl, czPot_prl, List.map_append, List.sum_append, pot_filter]
+    simp only [List.map_cons, List.sum_cons, List.map_nil, List.sum_nil]
+    omega
+
+/-- An improper split leaves the state unchanged. -/
+theorem czNext_improper (S : Finset (ZMod p)) (rest lin : List (List ℤ)) (m : ℕ) (u : ZMod p)
+    (h : ¬ (0 < (czSet m u S).card ∧ (czSet m u S).card < S.card)) :
+    czNext (prl S) rest lin (prl (czSet m u S), prl (czSetC m u S)) = (prl S :: rest, lin) := by
+  rw [czNext, if_neg (by simp only [prl, length_rep_prodLin]; omega)]
+
+/-- **One pass keeps the invariant** and never raises the potential: on every coin sequence its
+result is a timeout or a state satisfying the invariant. -/
+theorem czPass_out (T m : ℕ) (R : Finset (ZMod p)) (st : CZState) (hI : CZInv R st)
+    (ω : ℕ → Bool) (o : Option CZState) (h : (prim.czPass p T m () (some st)).out ω = some o) :
+    o = none ∨ ∃ st', o = some st' ∧ CZInv R st' ∧ czPot st' ≤ czPot st := by
+  obtain ⟨Sp, Sl, rfl, hp2, hl1, hsum⟩ := hI
+  rcases Sp with _ | ⟨S, Sp⟩
+  · simp only [List.map_nil, czPass, Comp.out, Comp.pure, Option.map_some,
+      Option.some.injEq] at h
+    subst h
+    exact Or.inr ⟨_, rfl, ⟨[], Sl, by simp, by simp, hl1, hsum⟩, le_rfl⟩
+  · simp only [List.map_cons, czPass] at h
+    rw [Comp.out_bind] at h
+    obtain ⟨ou, -, h⟩ := Option.bind_eq_some_iff.1 h
+    rcases ou with _ | u
+    · simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
+      exact Or.inl h.symm
+    · simp only at h
+      split_ifs at h with hu
+      · have hv : (prim.czSplitC p m (prl S) u >>=ᶜ fun hq =>
+            Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq))).out (odds ω) =
+            some (some (czNext (prl S) (Sp.map prl) (Sl.map prl)
+              (prl (czSet m (u : ZMod p) S), prl (czSetC m (u : ZMod p) S)))) :=
+          (Comp.DetVal.bind (f := fun hq =>
+            Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)))
+            (prim.detVal_czSplitC m S hu) (Comp.detVal_pure _)).out _
+        rw [hv] at h
+        cases h
+        have hS := hp2 S List.mem_cons_self
+        have hp2' : ∀ T ∈ Sp, 2 ≤ T.card := fun T hT => hp2 T (List.mem_cons_of_mem _ hT)
+        by_cases hpr : 0 < (czSet m (u : ZMod p) S).card ∧ (czSet m (u : ZMod p) S).card < S.card
+        · obtain ⟨hI', hpot⟩ := czNext_proper R S Sp Sl hS hp2' hl1 hsum m _ hpr.1 hpr.2
+          exact Or.inr ⟨_, rfl, hI', (Nat.le_succ _).trans_eq hpot⟩
+        · rw [czNext_improper S _ _ m _ hpr]
+          exact Or.inr ⟨_, rfl, ⟨S :: Sp, Sl, rfl, hp2, hl1, hsum⟩, le_rfl⟩
+      · simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
+        exact Or.inl h.symm
+
+theorem det_czPass_meas (T m : ℕ) (x : Unit) (o : Option CZState) :
+    (prim.czPass p T m x o).Meas ∧ (prim.czPass p T m x o).Halts := by
+  rcases o with _ | ⟨_ | ⟨g₁, rest⟩, lin⟩
+  · exact ⟨Comp.meas_pure _, fun _ => rfl⟩
+  · exact ⟨Comp.meas_pure _, fun _ => rfl⟩
+  · simp only [czPass]
+    refine ⟨Comp.meas_bind (prim.meas_drawU _ _) fun ou => ?_,
+      Comp.halts_bind (prim.halts_drawU _ _) fun ou => ?_⟩
+    · rcases ou with _ | u
+      · exact Comp.meas_pure _
+      · simp only
+        split_ifs
+        · exact Comp.meas_bind (prim.det_czSplitC p m g₁ u).meas fun _ => Comp.meas_pure _
+        · exact Comp.meas_pure _
+    · rcases ou with _ | u
+      · exact fun _ => rfl
+      · simp only
+        split_ifs
+        · exact Comp.halts_bind (prim.det_czSplitC p m g₁ u).halts fun _ => fun _ => rfl
+        · exact fun _ => rfl
+
+theorem meas_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).Meas :=
+  Comp.meas_bind (Comp.meas_iterate _ (fun x o => (prim.det_czPass_meas T m x o).1) _ _)
+    fun o => (prim.det_czFinishC p g o).meas
+
+theorem halts_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).Halts :=
+  Comp.halts_bind (Comp.halts_iterate _ (fun x o => (prim.det_czPass_meas T m x o).2) _ _)
+    fun o => (prim.det_czFinishC p g o).halts
+
+omit [Fact p.Prime] in
+theorem sum_singletons (as : List (ZMod p)) :
+    ((as.map fun a => ({a} : Finset (ZMod p))).map Finset.val).sum = (as : Multiset (ZMod p)) := by
+  induction as with
+  | nil => rfl
+  | cons a as ih =>
+    simp only [List.map_cons, List.sum_cons, ih, Finset.singleton_val, Multiset.singleton_add,
+      Multiset.cons_coe]
+
+/-- The sorted root list read off singletons `{a}` partitioning `R` is `czTarget R`. -/
+theorem sort_singletons (R : Finset (ZMod p)) (as : List (ZMod p))
+    (h : (as : Multiset (ZMod p)) = R.val) :
+    (as.map ZMod.val).insertionSort (· ≤ ·) = czTarget R := by
+  refine List.Perm.eq_of_pairwise' (List.pairwise_insertionSort _ _)
+    (Finset.pairwise_sort _ _) ?_
+  refine (List.perm_insertionSort _ _).trans (Multiset.coe_eq_coe.1 ?_)
+  rw [czTarget, Finset.sort_eq, Finset.image_val_of_injOn
+    (fun a _ b _ hab => ZMod.val_injective p hab), ← h, Multiset.map_coe]
+
+/-- `∏(X − s_m)` over `czTarget R` is `∏_{s ∈ R}(X − s)`. -/
+theorem prod_czTarget (R : Finset (ZMod p)) (as : List (ZMod p))
+    (h : (as : Multiset (ZMod p)) = R.val) :
+    (((czTarget R).map (Nat.cast : ℕ → ℤ)).map
+      fun u : ℤ => X - Polynomial.C (u : ZMod p)).prod = prodLin R := by
+  rw [← sort_singletons R as h, List.map_map]
+  rw [((List.perm_insertionSort _ _).map _).prod_eq, List.map_map]
+  have : ∀ a ∈ as, (((fun u : ℤ => X - Polynomial.C (u : ZMod p)) ∘ (Nat.cast : ℕ → ℤ)) ∘
+      ZMod.val) a = X - Polynomial.C a := by
+    intro a _
+    simp only [Function.comp, Int.cast_natCast, ZMod.natCast_zmod_val]
+  rw [List.map_congr_left this, prodLin, Finset.prod_eq_multiset_prod, ← h, Multiset.map_coe,
+    Multiset.prod_coe]
+
+/-- **The finishing step**: from a state satisfying the invariant, `czFinishC` returns the sorted
+roots `czTarget R` if no factor of degree `≥ 2` is left, and `none` otherwise. -/
+theorem czFinishC_out (R : Finset (ZMod p)) (st : CZState) (hI : CZInv R st) (ω : ℕ → Bool) :
+    (prim.czFinishC p (prl R) (some st)).out ω =
+      some (if st.1 = [] then some (czTarget R) else none) := by
+  obtain ⟨Sp, Sl, rfl, hp2, hl1, hsum⟩ := hI
+  rcases Sp with _ | ⟨S, Sp⟩
+  · obtain ⟨as, rfl⟩ := exists_singletons Sl hl1
+    have has : (as : Multiset (ZMod p)) = R.val := by
+      rw [← sum_singletons as, ← hsum]; simp
+    have hheads : (((as.map fun a => ({a} : Finset (ZMod p))).map prl).map
+        fun f => f.headD 0) = as.map fun a => (((-a).val : ℕ) : ℤ) := by
+      simp only [List.map_map]
+      refine List.map_congr_left fun a _ => ?_
+      simp [prl_singleton]
+    have hroots : ((as.map fun a => (((-a).val : ℕ) : ℤ)).map fun y => (-y) % (p : ℤ)).map
+        Int.toNat = as.map ZMod.val := by
+      simp only [List.map_map]
+      refine List.map_congr_left fun a _ => ?_
+      exact root_of_singleton a
+    simp only [List.map_nil, if_pos rfl]
+    simp only [czFinishC]
+    rw [hheads]
+    refine Comp.DetVal.out ?_ ω
+    refine (detVal_flMapC (fun y => prim.detVal_negModC (p := p) y) _).bind ?_
+    rw [hroots, sort_singletons R as has]
+    refine (prim.detVal_flProdLinC _).bind ?_
+    have e : ∀ P, P = prodLin R → (flEqC (rep p P) (prl R) >>=ᶜ fun ok =>
+        Comp.pure (if ok = true then some (czTarget R) else none)).DetVal
+          (if True then some (czTarget R) else none) := by
+      rintro P rfl
+      refine (detVal_flEqC (prodLin R) (prodLin R)).bind ?_
+      simpa using Comp.detVal_pure _
+    apply e
+    rw [← prod_czTarget R as has]
+    have hfm : ∀ l : List ℤ, l.flatMap (fun a => [Int.cast (R := ZMod p) a]) =
+        l.map (Int.cast (R := ZMod p)) := by
+      intro l; induction l <;> simp_all [List.flatMap_cons]
+    simp only [List.pure_def, List.bind_eq_flatMap]
+    rw [hfm, List.map_map]
+    rfl
+  · rw [if_neg (by simp)]
+    rfl
+
+/-- The starting state `g` placed in the state satisfies the invariant. -/
+theorem czInit_inv (R : Finset (ZMod p)) : CZInv R (czPlace [prl R] ([], [])) := by
+  have h := czPlace_prl [] [] [R]
+  simp only [List.map_nil, List.map_cons, List.nil_append] at h
+  rw [h]
+  refine ⟨_, _, rfl, fun T hT => by simpa using (List.mem_filter.1 hT).2,
+    fun T hT => by simpa using (List.mem_filter.1 hT).2, ?_⟩
+  rcases R.eq_empty_or_nonempty with rfl | hR
+  · simp
+  · rw [List.map_append, List.sum_append, sum_filter_split [R] (by simpa using hR)]
+    simp
+
+/-- The pass and the loop keep "timeout, or a state satisfying the invariant". -/
+theorem czIter_out (T m : ℕ) (R : Finset (ZMod p)) (xs : List Unit) (st : CZState)
+    (hI : CZInv R st) (ω : ℕ → Bool) (o : Option CZState)
+    (h : (Comp.iterate (prim.czPass p T m) xs (some st)).out ω = some o) :
+    o = none ∨ ∃ st', o = some st' ∧ CZInv R st' := by
+  refine Comp.out_iterate_inv _ (fun o => o = none ∨ ∃ st', o = some st' ∧ CZInv R st')
+    (fun x o ho ω o' h' => ?_) xs (some st) (Or.inr ⟨st, rfl, hI⟩) ω o h
+  rcases ho with rfl | ⟨st₁, rfl, hI₁⟩
+  · simp only [czPass, Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h'
+    exact Or.inl h'.symm
+  · rcases czPass_out prim T m R st₁ hI₁ ω o' h' with h | ⟨st', h, hI', -⟩
+    · exact Or.inl h
+    · exact Or.inr ⟨st', h, hI'⟩
+
+/-- **Cantor–Zassenhaus root finding is zero-error** (PDF p. 42): on every coin sequence,
+`czRootsC` on `g = ∏_{s ∈ R}(X − s)` returns a timeout or the sorted roots `0 ≤ s₁ < ⋯ < s_r < ℓ`
+of `g`. -/
+theorem czRootsC_out (T m Tcz : ℕ) (R : Finset (ZMod p)) (ω : ℕ → Bool) :
+    (prim.czRootsC p T m Tcz (prl R)).out ω = some none ∨
+      (prim.czRootsC p T m Tcz (prl R)).out ω = some (some (czTarget R)) := by
+  unfold czRootsC
+  rw [Comp.out_bind]
+  obtain ⟨⟨o, k⟩, ho⟩ := Option.isSome_iff_exists.1
+    (Comp.halts_iterate _ (fun x o => (prim.det_czPass_meas (p := p) T m x o).2)
+      (List.replicate Tcz ())
+      (some (czPlace [prl R] ([], []))) (evens ω))
+  have ho' : (Comp.iterate (prim.czPass p T m) (List.replicate Tcz ())
+      (some (czPlace [prl R] ([], [])))).out (evens ω) = some o := by
+    simp only [Comp.out, ho, Option.map_some]
+  rw [ho', Option.bind_some]
+  rcases prim.czIter_out T m R _ _ (czInit_inv R) _ o ho' with rfl | ⟨st, rfl, hI⟩
+  · exact Or.inl rfl
+  · rw [prim.czFinishC_out R st hI]
+    split_ifs
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+
+end Primitives
+
+end IntegerFactorization
