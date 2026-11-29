@@ -88,6 +88,26 @@ theorem bits_natInt_le {a E : ℕ} (h : a < 2 ^ E) : Sized.bits (a : ℤ) ≤ E 
 /-! ### `Ω` -/
 
 open ArithmeticFunction in
+/-- A list of primes with product `≤ N < 2^E` takes `≤ Ω(∏) (E + 1) + 1` bits. -/
+theorem bits_primes_le {O : List ℕ} {N E : ℕ} (hp : ∀ p ∈ O, p.Prime) (hle : O.prod ≤ N)
+    (hNE : N < 2 ^ E) : Sized.bits O ≤ cardFactors O.prod * (E + 1) + 1 := by
+  have hpos : 0 < O.prod := List.prod_pos fun p hp' => (hp p hp').pos
+  have hlen : O.length = cardFactors O.prod :=
+    (Nat.primeFactorsList_unique rfl hp).length_eq.trans cardFactors_apply.symm
+  rw [← hlen]
+  exact bits_list_le fun p hp' => bits_nat_lt
+    (lt_of_le_of_lt (le_trans (Nat.le_of_dvd hpos (List.dvd_prod hp')) hle) hNE)
+
+theorem natE_add_le {a b : ℕ} (W : ℕ∞) (h : a ≤ b) : (a : ℕ∞) + W ≤ (b : ℕ∞) + W :=
+  add_le_add_left (by exact_mod_cast h) W
+
+theorem hold_le {b r R : ℕ} (W : ℕ∞) (h : b + r ≤ R) :
+    (b : ℕ∞) + ((r : ℕ∞) + W) ≤ (R : ℕ∞) + W := by
+  rw [← add_assoc]; exact natE_add_le W (by exact_mod_cast h)
+
+theorem le_natE_add {s W : ℕ∞} (a : ℕ) (h : s ≤ W) : s ≤ (a : ℕ∞) + W := h.trans le_add_self
+
+open ArithmeticFunction in
 /-- `2^{Ω(n)} ≤ n`, so `Ω(n) ≤ log₂ n`. -/
 theorem two_pow_cardFactors_le {n : ℕ} (hn : 1 ≤ n) : 2 ^ cardFactors n ≤ n := by
   rw [cardFactors_apply]
@@ -633,6 +653,178 @@ theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E) (
         = K + (m : ℝ≥0∞) * K := by rw [hK, ownT]; push_cast; ring
       _ = ((m + 1 : ℕ) : ℝ≥0∞) * K := by push_cast; ring
       _ ≤ ((m + 1 : ℕ) : ℝ≥0∞) * K := le_rfl
+
+/-- The worklist's per-level overhead in bits: the held `(N₂, k₂)`, the AKS bit, `d*` and the
+verification bit. -/
+def ovh (E : ℕ) : ℕ := 3 * (E + 1) + 2
+
+/-- The potential's weight per prime factor (`Ω` times this bounds the held lists and frames). -/
+def potD (E : ℕ) : ℕ := (E + 1) + ovh E + 3
+
+/-- `Factor`'s own workspace per worklist level: the overhead and the largest of the
+extraction, AKS and verification workspaces. -/
+def ownS (E : ℕ) : ℕ := ovh E + (prim.C * E ^ 7 + prim.C * E + 5 * (E + 1) + 2)
+
+open ArithmeticFunction in
+/-- **The worklist, workspace** (PDF p. 47): "the worklist `W` and multiset `O` occupy
+`O((log₂ N)²)` bits, and each call to `SingleSplit(N₂)` overwrites the same tape segment".
+On every coin sequence, `S(procC N₁) ≤ Ω(N₁) · D + own + W` with `W` a bound on the search for
+`d*` (which calls `SingleSplit`); the held prime lists and frames of the recursion are paid by the
+potential `Ω · D`. -/
+theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
+    (W : ℕ∞)
+    (hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
+      ∀ ω, (prim.findDivC fac N2).space ω ≤ W) :
+    ∀ N1, Odd N1 → N1 ≤ N → ∀ ω, (prim.procC fac N1).space ω ≤
+      ((cardFactors N1 * potD E : ℕ) : ℕ∞) + ((prim.ownS E : ℕ) + W) := by
+  intro N1
+  induction N1 using Nat.strong_induction_on with
+  | _ N1 ih =>
+  intro hodd hN1 ω
+  set W' : ℕ∞ := (prim.ownS E : ℕ) + W with hW'
+  set D := potD E
+  have hD : D = (E + 1) + ovh E + 3 := rfl
+  have hovS : ∀ a : ℕ, a ≤ prim.ownS E → ∀ b : ℕ, (a : ℕ∞) ≤ (b : ℕ∞) + W' := fun a ha b =>
+    le_natE_add b ((show (a : ℕ∞) ≤ (prim.ownS E : ℕ) by exact_mod_cast ha).trans le_self_add)
+  rw [procC]
+  split_ifs with h3
+  swap
+  · simp [Comp.space, Comp.pure]
+  have hN1E : N1 < 2 ^ E := lt_of_le_of_lt hN1 hNE
+  set T := cardFactors N1
+  have hΩ1 : 1 ≤ T := cardFactors_pos_iff_one_lt.2 (by omega)
+  obtain ⟨v, hv⟩ := prim.detB_ppExtC (by omega) (by omega : 2 ≤ N1) hN1E
+  obtain ⟨n0, k0, hx, hpow, h2, hk, hnpp⟩ := prim.out_ppExtC (by omega : 2 ≤ N1) (fun _ => false)
+  rw [hv.out] at hx
+  cases hx
+  have hle : n0 ≤ N1 := (pow_facts hpow h2 hk).1
+  have hkN : k0 < N1 := (pow_facts hpow h2 hk).2
+  have hodd0 : Odd n0 := Odd.of_dvd_nat hodd (hpow ▸ dvd_pow_self n0 (by omega))
+  have hn0E : n0 < 2 ^ E := lt_of_le_of_lt hle hN1E
+  have hlgE : lg n0 ≤ E := lg_le_of_lt hn0E (by omega)
+  have hbx : Sized.bits (n0, k0) ≤ 2 * (E + 1) := by
+    have := bits_nat_lt hn0E
+    have := bits_nat_lt (lt_trans hkN hN1E)
+    show Sized.bits n0 + Sized.bits k0 ≤ _
+    omega
+  have hovh : ovh E = 3 * (E + 1) + 2 := rfl
+  have hTD : ovh E ≤ T * D := le_trans (by omega) (Nat.le_mul_of_pos_left D hΩ1)
+  refine Comp.space_bind_le (fun ω => (hv.space ω).trans (hovS _ (by unfold ownS; omega) _))
+    (fun ω x hx' ω' => ?_) ω
+  rw [hv.out] at hx'
+  cases hx'
+  simp only [dif_pos (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
+  set R1 := T * D - Sized.bits (n0, k0)
+  refine (add_le_add le_rfl (Comp.space_bind_le (S := (R1 : ℕ∞) + W')
+    (fun ω => ((prim.aks n0 h2).detB.space ω).trans (hovS _ ?_ _))
+    (fun ω isP hisP ω'' => ?_) ω')).trans (hold_le W' (by omega))
+  · have : prim.C * lg n0 ^ 7 ≤ prim.C * E ^ 7 :=
+      Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlgE 7)
+    unfold ownS; omega
+  rw [DetCost.out_run] at hisP
+  cases hisP
+  set R2 := R1 - 1
+  refine (add_le_add le_rfl ?_).trans (hold_le (b := Sized.bits (decide n0.Prime)) (r := R2) W'
+    (by show 1 + R2 ≤ R1; omega))
+  by_cases hP : n0.Prime
+  · rw [if_pos (decide_eq_true hP)]
+    simp [Comp.space, Comp.pure]
+  rw [if_neg (fun h => hP (of_decide_eq_true h))]
+  have h30 : 3 ≤ n0 := by
+    rcases Nat.eq_or_lt_of_le h2 with h | h
+    · subst h; exact absurd Nat.prime_two hP
+    · omega
+  refine Comp.space_bind_le
+    (fun ω => (hfd n0 hodd0 h30 (le_trans hle hN1) hP hnpp ω).trans
+      (le_natE_add R2 le_add_self)) (fun ω d hd ω₂ => ?_) ω''
+  obtain ⟨hd1, hdn, hdvd⟩ := prim.allOut_findDivC fac hodd0 h30 hP ω d hd
+  have hbd : Sized.bits d ≤ E + 1 := bits_nat_lt (lt_trans hdn hn0E)
+  set R3 := R2 - Sized.bits d
+  have hdv := prim.detB_dvdC_nat (by omega) hdn.le hn0E
+  refine (add_le_add le_rfl (Comp.space_bind_le (S := (R3 : ℕ∞) + W')
+    (fun ω => (hdv.space ω).trans (hovS _ (by unfold ownS ovh; omega) _))
+    (fun ω ok hok ω₃ => ?_) ω₂)).trans (hold_le W' (by omega))
+  rw [hdv.out] at hok
+  cases hok
+  rw [dif_pos ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
+  set R4 := R3 - 1
+  refine (add_le_add le_rfl ?_).trans (hold_le (b := Sized.bits (decide ((d : ℤ) ∣ n0)))
+    (r := R4) W' (by show 1 + R4 ≤ R3; omega))
+  -- the `k₀` passes
+  have hR4 : T * D ≤ R4 + ovh E := by unfold ovh at hTD ⊢; omega
+  have hdo : Odd d := Odd.of_dvd_nat hodd0 hdvd
+  have hqo : Odd (n0 / d) := Odd.of_dvd_nat hodd0 (Nat.div_dvd_of_dvd hdvd)
+  have hqlt : n0 / d < N1 := lt_of_lt_of_le (Nat.div_lt_self (by omega) hd1) hle
+  have hq1 : 1 < n0 / d := by
+    rcases Nat.lt_or_ge 1 (n0 / d) with h | h
+    · exact h
+    · exfalso
+      have := Nat.div_mul_cancel hdvd
+      interval_cases h' : n0 / d <;> omega
+  have hΩd : 1 ≤ cardFactors d := cardFactors_pos_iff_one_lt.2 hd1
+  have hΩq : 1 ≤ cardFactors (n0 / d) := cardFactors_pos_iff_one_lt.2 hq1
+  have hΩn0 : cardFactors n0 = cardFactors d + cardFactors (n0 / d) := by
+    rw [← cardFactors_mul (by omega) (by omega), Nat.mul_div_cancel' hdvd]
+  have hΩN1 : T = k0 * cardFactors n0 := by
+    rw [show T = cardFactors N1 from rfl, ← hpow, cardFactors_pow]
+  set y := cardFactors d
+  set z := cardFactors (n0 / d)
+  have hy' : ovh E + 3 ≤ y * (ovh E + 3) := Nat.le_mul_of_pos_left _ hΩd
+  have hz' : ovh E + 3 ≤ z * (ovh E + 3) := Nat.le_mul_of_pos_left _ hΩq
+  have hyD : y * D = y * (E + 1) + y * (ovh E + 3) := by rw [hD]; ring
+  have hzD : z * D = z * (E + 1) + z * (ovh E + 3) := by rw [hD]; ring
+  have hNle : ∀ j ≤ k0, n0 ^ j ≤ N := fun j hj =>
+    le_trans (Nat.pow_le_pow_right (by omega) hj) (hpow ▸ hN1)
+  have hpass : ∀ (acc : List ℕ), (∀ p ∈ acc, p.Prime) → (prim.procC fac d >>=ᶜ fun a =>
+      prim.procC fac (n0 / d) >>=ᶜ fun b => Comp.pure (acc ++ a ++ b)).AllOut
+        fun r => (∀ p ∈ r, p.Prime) ∧ r.prod = acc.prod * n0 := fun acc hacc =>
+    Comp.allOut_bind (prim.allOut_procC fac d hdo) fun a ha =>
+      Comp.allOut_bind (prim.allOut_procC fac _ hqo) fun b hb =>
+        Comp.allOut_pure ⟨fun p hp' => by
+          simp only [List.mem_append] at hp'
+          rcases hp' with (h | h) | h
+          · exact hacc p h
+          · exact ha.1 p h
+          · exact hb.1 p h, by
+          rw [List.prod_append, List.prod_append, ha.2, hb.2, mul_assoc,
+            Nat.mul_div_cancel' hdvd]⟩
+  refine Comp.space_iterate_le_idx _ (fun j acc => (∀ p ∈ acc, p.Prime) ∧ acc.prod = n0 ^ j) k0
+    _ (fun j u acc hj hacc ω s' hs' => ?_) (fun j u acc hj hacc ω => ?_) (List.range k0) 0 []
+    (by simp) ⟨by simp, by simp⟩ ω₃
+  · obtain ⟨hp', hpr⟩ := hpass acc hacc.1 ω s' hs'
+    exact ⟨hp', by rw [hpr, hacc.2, pow_succ]⟩
+  · -- the held list `acc` (product `n₀^j`), then `a` (product `d*`), then `b`
+    have hba := bits_primes_le hacc.1 (hacc.2 ▸ hNle j hj.le) hNE
+    rw [hacc.2, cardFactors_pow] at hba
+    set x := j * cardFactors n0
+    have hxyz : (x + y + z) * D ≤ T * D := by
+      refine Nat.mul_le_mul_right _ ?_
+      rw [hΩN1, hΩn0]
+      calc x + y + z = (j + 1) * (y + z) := by rw [show x = j * (y + z) from by rw [← hΩn0]]; ring
+        _ ≤ k0 * (y + z) := Nat.mul_le_mul_right _ (by omega)
+    have hexp : (x + y + z) * D = x * D + y * D + z * D := by ring
+    have hxD : x * (E + 1) ≤ x * D := Nat.mul_le_mul_left _ (by rw [hD]; omega)
+    set P := T * D with hP
+    set ba := Sized.bits acc
+    refine (add_le_add le_rfl (Comp.space_bind_le (S := ((R4 - ba : ℕ) : ℕ∞) + W')
+      (fun ω => (ih d (by omega) hdo (by omega) ω).trans
+        (natE_add_le W' (show y * D ≤ R4 - ba by omega)))
+      (fun ω a ha ω' => ?_) ω)).trans (hold_le W' (by omega))
+    obtain ⟨hpa, hpra⟩ := prim.allOut_procC fac d hdo ω a ha
+    have hbA := bits_primes_le hpa (hpra ▸ (lt_of_lt_of_le hdn hle).le.trans hN1) hNE
+    have hbA' : Sized.bits a ≤ y * (E + 1) + 1 := by rw [hpra] at hbA; exact hbA
+    clear hbA
+    set bA := Sized.bits a
+    refine (add_le_add le_rfl (Comp.space_bind_le (S := ((R4 - ba - bA : ℕ) : ℕ∞) + W')
+      (fun ω => (ih _ hqlt hqo (by omega) ω).trans
+        (natE_add_le W' (show z * D ≤ R4 - ba - bA by omega)))
+      (fun ω b hb ω'' => ?_) ω')).trans (hold_le W' (by omega))
+    obtain ⟨hpb, hprb⟩ := prim.allOut_procC fac _ hqo ω b hb
+    have hbB := bits_primes_le hpb (hprb ▸ (hqlt.le.trans hN1)) hNE
+    have hbB' : Sized.bits b ≤ z * (E + 1) + 1 := by rw [hprb] at hbB; exact hbB
+    clear hbB
+    simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
+    exact le_trans (by exact_mod_cast (show Sized.bits b ≤ R4 - ba - bA by omega)) le_self_add
 
 end Primitives
 
