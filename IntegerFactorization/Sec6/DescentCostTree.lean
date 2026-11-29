@@ -949,6 +949,26 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
   generalize (ρ + 1) * Fr = RF' at *
   exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
+/-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
+`nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
+theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHyp)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :
+    ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), X.C.P.B < q →
+      q ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) → rq < q → X.HOK H →
+      H.length + fuel ≤ X.C.P.J + 1 → (σ = 1 ∨ σ = -1) →
+      (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q rq H σ).Cst V S₂ T
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU Tm)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr)
+        (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOK)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _ => by
+    unfold algNodeC; exact cst_pure' res_fail
+  | fuel + 1, ι, q, rq, H, σ, hq, hqQ, hb, hrq, hH, hlen, hσ =>
+    X.cst_algNodeC_succ hS hX hD hfac Tm hTm fuel
+      (fun ι' p r H' σ' h1 h2 h3 h4 h5 h6 h7 =>
+        cst_algNodeC hS hX hD hfac Tm hTm fuel ι' p r H' σ' h1 h2 h3 h4 h5 h6 h7)
+      ι H hq hqQ hb hrq hH hlen hσ
+
 end DescCtx
 
 end IntegerFactorization
