@@ -724,7 +724,8 @@ theorem detB_newtonC {f Γ : ℤ[X]} (hf : f.Monic) (hd1 : 1 ≤ f.natDegree) (K
         (11008 * (prim.C * (f.natDegree ^ 2 * 4 ^ K))) (prim.newtonS f.natDegree K) ∧
       (toPolyR ℤ (newtonV tbl K s0).1, toPolyR ℤ (newtonV tbl K s0).2) =
         newtonLoop f (red f (2 ^ K) Γ) (toPolyR ℤ s0.1, toPolyR ℤ s0.2) K ∧
-      Red3 (2 ^ K) (newtonV tbl K s0).1 ∧ (newtonV tbl K s0).1.length ≤ f.natDegree := by
+      Red3 (2 ^ K) (newtonV tbl K s0).1 ∧ (newtonV tbl K s0).1.length ≤ f.natDegree ∧
+      Red3 (2 ^ K) (newtonV tbl K s0).2 ∧ (newtonV tbl K s0).2.length ≤ f.natDegree := by
   intro tbl
   set d := f.natDegree with hd
   have hfl : ((List.range d).map f.coeff).length = d := by simp
@@ -758,9 +759,10 @@ theorem detB_newtonC {f Γ : ℤ[X]} (hf : f.Monic) (hd1 : 1 ≤ f.natDegree) (K
         generalize d * (Ek K + 1) = y at *
         omega)
     K 0 s0 (by omega) ⟨by simpa using h1, by simpa using h2, hl1, hl2, by simp [newtonLoop]⟩
-  obtain ⟨⟨r1, -, l1, -, hv⟩, hd⟩ := hit
+  obtain ⟨⟨r1, r2, l1, l2, hv⟩, hd⟩ := hit
   simp only [newtonV]
-  refine ⟨?_, by simpa using hv, by simpa using r1, by simpa using l1⟩
+  refine ⟨?_, by simpa using hv, by simpa using r1, by simpa using l1, by simpa using r2,
+    by simpa using l2⟩
   unfold newtonC
   rw [List.range_eq_range']
   refine hd.mono ?_ le_rfl
