@@ -1146,15 +1146,18 @@ theorem DescCtx.rootF_nofail (X : DescCtx) (q₀ : ℕ) (a : ℤ × ℤ) :
     | exact Dist.all_pure (by intro h; cases h)
     | exact Dist.all_map fun t => by cases t <;> simp
 
-/-- **Root bad step (timeout)** (PDF pp. 38, 40, at the root): on a locally good
-root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
-≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
-(Lemma 4.4(2)); `T_{try,0} = ⌈8(L̂₁+1)³⌈E_{q₀}²/(31q₀)⌉/exp(2.75Λ̂_{1/3})⌉` independent trials all
-fail with probability `≤ e^{−4(ln N)²}`. -/
-theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+/-- **Root bad step (one trial)** (PDF pp. 38, 40, at the root): on a locally good root, each
+trial accepts with probability `≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉`: `Λ_{q₀,r^{rat}} ∩ B_{q₀}` is
+nonempty, a trial never returns `FAIL`, and a trial skips with probability
+`≤ 1 − (L_N(1/3, 2.80)/2)/⌈E_{q₀}²/(31q₀)⌉`. -/
+theorem lemma_4_6_2_root_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
-      ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
+      (P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀)).Nonempty ∧
+      0 < (⌈(P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) ∧
+      ((DescCtx.mk C c c').rootTrial q₀).prob (fun o => o = .fail) = 0 ∧
+      ((DescCtx.mk C c c').rootTrial q₀).prob (fun o => o = .skip) ≤
+        1 - L13 (P.N : ℝ) 2.80 / 2 / (⌈(P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) := by
   classical
   obtain ⟨C0, h362⟩ := lemma_3_6_2
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
@@ -1216,6 +1219,31 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
   have hs : (X.rootTrial q₀).prob (fun o => o = .skip) ≤
       1 - L13 (C.P.N : ℝ) 2.80 / 2 / (⌈(C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) := by
     linarith
+  exact ⟨hne, hKpos, hfail, hs⟩
+
+
+/-- **Root bad step (timeout)** (PDF pp. 38, 40, at the root): on a locally good
+root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
+≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
+(Lemma 4.4(2)); `T_{try,0} = ⌈8(L̂₁+1)³⌈E_{q₀}²/(31q₀)⌉/exp(2.75Λ̂_{1/3})⌉` independent trials all
+fail with probability `≤ e^{−4(ln N)²}`. -/
+theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+    ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
+      (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
+      ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
+  classical
+  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
+  refine ((lemma_4_6_2_root_skip).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  intro C hCP hC q₀ hq c hc c' hc' hLG hμ
+  obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hC q₀ hq c hc c' hc' hLG hμ
+  subst hCP
+  obtain ⟨hqr, -⟩ := Finset.mem_filter.1 hq
+  obtain ⟨hqI, -, -⟩ := Finset.mem_filter.1 hqr
+  have hqI' := Finset.mem_Ioc.1 hqI
+  have hq1 : C.P.Q0 < 2 * q₀ := by omega
+  have hq2 : q₀ ≤ C.P.Q0 := hqI'.2
+  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
+  have hTv := (DescCtx.mk C c c').valid_rootTrial q₀
   unfold DescCtx.rootOut
   refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
   exact timeout_final hP hL q₀ hBq hq2 (Or.inr rfl) (by norm_num) (by norm_num) (by norm_num) hKpos

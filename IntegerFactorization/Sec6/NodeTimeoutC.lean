@@ -28,16 +28,20 @@ open scoped ENNReal
 /-- The exhausted trials: `s₀^{T_try(q)} ≤ e^{−4(ln N)²}/2` from the per-trial skip bound
 `s₀ ≤ 1 − (L_N(1/3,2.04)/2)/K`, `K = ⌈E_q²/(31q)⌉` (`timeout_core` with `2(ln N)²`). -/
 theorem timeout_half {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ)
-    (hBq : P.B < q) (hqQ : q ≤ P.Q0) {s₀ : ℝ}
+    (hBq : P.B < q) (hqQ : q ≤ P.Q0) {κ κ' s₀ : ℝ} (hκT : κ' = 2 ∨ κ' = 2.75)
+    (hκ0 : 0 ≤ κ') (hκκ : κ' ≤ κ) (hκ : κ' ≤ (κ - κ') * 10 ^ 4)
     (hK : 0 < (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) (hs0 : 0 ≤ s₀)
-    (hsk : s₀ ≤ 1 - L13 (P.N : ℝ) 2.04 / 2 / (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) :
-    s₀ ^ P.Ttry q 2 ≤ exp (-4 * log (P.N : ℝ) ^ 2) / 2 := by
+    (hsk : s₀ ≤ 1 - L13 (P.N : ℝ) κ / 2 / (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) :
+    s₀ ^ P.Ttry q κ' ≤ exp (-4 * log (P.N : ℝ) ^ 2) / 2 := by
   have hΛ : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
-  have hle : 2 * (P.Λ13h : ℝ) ≤ 2.04 * Lambda13 (P.N : ℝ) := by
+  have hle : κ' * (P.Λ13h : ℝ) ≤ κ * Lambda13 (P.N : ℝ) := by
     have h1 : (P.Λ13h : ℝ) ≤ Lambda13 (P.N : ℝ) + 1 := by
       linarith [(abs_le.1 hP.Λ13h_near).2]
+    have h2 := mul_le_mul_of_nonneg_left h1 hκ0
+    have h3 : (κ - κ') * 10 ^ 4 ≤ (κ - κ') * Lambda13 (P.N : ℝ) :=
+      mul_le_mul_of_nonneg_left hΛ (by linarith)
     linarith
-  have hE : exp (2 * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) 2.04 := exp_le_exp.2 hle
+  have hE : exp (κ' * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) κ := exp_le_exp.2 hle
   have hy4 : (10 : ℝ) ^ 4 ≤ log (P.N : ℝ) := hL.logN
   have hx : 2 * log (P.N : ℝ) ^ 2 ≤ ((P.L1h : ℝ) + 1) ^ 3 := by
     have h1 := (abs_le.1 hP.L1h_near).1
@@ -47,10 +51,10 @@ theorem timeout_half {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ)
       mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
     have h6 : log (P.N : ℝ) * log (P.N : ℝ) ^ 2 = log (P.N : ℝ) ^ 3 := by ring
     linarith
-  have hW := ((hP.Ttry_win q hBq hqQ 2 (Or.inl rfl)).1 : P.TtryLo q 2 ≤ P.Ttry q 2)
+  have hW := ((hP.Ttry_win q hBq hqQ κ' hκT).1 : P.TtryLo q κ' ≤ P.Ttry q κ')
   have hLo : (8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) /
-      exp (2 * P.Λ13h)) ≤ (P.TtryLo q 2 : ℝ) := Nat.le_ceil _
-  have h := timeout_core (T := P.Ttry q 2) hK (exp_pos _) hE hx
+      exp (κ' * P.Λ13h)) ≤ (P.TtryLo q κ' : ℝ) := Nat.le_ceil _
+  have h := timeout_core (T := P.Ttry q κ') hK (exp_pos _) hE hx
     (by positivity) (hLo.trans (by exact_mod_cast hW)) hs0 hsk
   refine h.trans ?_
   have h2 : (2 : ℝ) ≤ exp (4 * log (P.N : ℝ) ^ 2) := by
@@ -115,7 +119,8 @@ theorem lemma_4_6_2_node_timeoutC : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   have hcap := capTerm_le hP hL hBq hqQ (κ := 2) (Or.inl rfl)
   have hTv := X.valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
   have hsd0 := Dist.prob_nonneg hTv.1 (fun o => o = TrialStep.skip)
-  have hhalf := timeout_half hP hL v.q hBq hqQ hKpos hsd0 hs
+  have hhalf := timeout_half hP hL v.q hBq hqQ (κ' := 2) (Or.inl rfl) (by norm_num)
+    (by norm_num) (by norm_num) hKpos hsd0 hs
   unfold DescCtx.trialOutC
   refine (TrialLE.trialLoopC_fail_le htr.meas htr.fail_le _).trans ?_
   have e : ENNReal.ofReal (exp (-4 * log (C.P.N : ℝ) ^ 2)) =
