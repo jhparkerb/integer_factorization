@@ -31,9 +31,13 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
 * Gaussian elimination (`Gauss.gaussKernel`, Sec6/Gauss.lean): `C R_tot³` time, `C R_tot²` space;
 * each Lemma 5.2 invocation: `lemma52Comp` (its stated cost, Sec6/Finisher.lean), run on the form
   field of `c̃⁽ι⁾` (`formOf`, as `paperFinisher`); 2 invocations per `λ`, at most 14;
-* `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time; the paper
-  states no space for this evaluation, and the same number is charged as its space.
-  **Reported** (docs/plans/costs.md §C).
+* `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time (p. 49). The
+  paper states no space for this evaluation (pp. 46–49 checked; p. 47's space list names Step 4's
+  Gaussian elimination and Lemma 5.2 only); its space is that of the §2.1 primitives computing it
+  (`yzSpace`): every input integer `v` (the coefficients of `β̂₁, β̂₂`, of `f_ι`, the pairs
+  `(a, b)` of `Γ̃`, `c_{ι,d}`, `g₁`) is reduced mod `N` by one `divmod` (space `C·ilg v`), and all
+  further `mul`, `divmod`, `modpow`, `xgcd` act on residues mod `N` and their products (at most
+  `2 lg N` bits, space `C·2 lg N`); the work space is overwritten, so the space is the maximum.
 * the matrix, `x`, `T_x`, `Γ̃`'s pairs, the exponent sums' arrangement: data movement and
   `𝔽₂` bookkeeping inside the stated costs (not charged separately).
 -/
@@ -115,9 +119,25 @@ noncomputable def yzVal (zs : List ℕ) (sel : List (ℕ × Acc)) (β₁ β₂ :
     if 1 < d ∧ d < P.N then .split d else .fail
   else .fail
 
-/-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): one charge. -/
+/-- The input integers of the evaluation of `Y`, `Z`, `gcd(Z − Y, N)`: the coefficients of
+`β̂₁, β̂₂`, of `f₁, f₂`, the pairs `(a, b)` of the selected relations, `c_{1,d}, c_{2,d}`, `g₁`. -/
+noncomputable def yzInputs (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : List ℤ :=
+  let rs := sel.map fun x => accRel x.2
+  (List.range (β₁.natDegree + 1)).map β₁.coeff ++ (List.range (β₂.natDegree + 1)).map β₂.coeff ++
+    List.ofFn (σ.C.coeff σ.c₁) ++ List.ofFn (σ.C.coeff σ.c₂) ++
+    (rs.flatMap fun r => (sideList r .one ++ sideList r .two).flatMap fun x => [x.1.1, x.1.2]) ++
+    [cdS σ .one, cdS σ .two, (σ.C.g₁ : ℤ)]
+
+/-- The space of the §2.1 primitives evaluating `Y`, `Z`, `gcd(Z − Y, N)` (the paper states none):
+`C·n` for the largest operand, `n` the bits of an input integer (reduced mod `N` by `divmod`) or
+`2 lg N` (a product of two residues mod `N`). -/
+noncomputable def yzSpace (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : ℕ :=
+  prim.C * ((yzInputs σ sel β₁ β₂).map ilg).foldr max (2 * lg P.N)
+
+/-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): one charge of that
+time, with the space of the §2.1 primitives computing it (`yzSpace`). -/
 noncomputable def yzC (zs : List ℕ) (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : Comp (DOut Bool) :=
-  Comp.charge (⌈L13 P.N 19⌉₊ : ℕ) (⌈L13 P.N 19⌉₊ : ℕ) (yzVal σ zs sel β₁ β₂)
+  Comp.charge (⌈L13 P.N 19⌉₊ : ℕ) (yzSpace prim σ sel β₁ β₂) (yzVal σ zs sel β₁ β₂)
 
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
@@ -129,7 +149,7 @@ noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × 
   | none => Comp.pure .fail
   | some xs => Comp.iterate (lamPass D.1 acc xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
-    | some (lam, (β₁, β₂)) => yzC D.1 zs (selAcc acc xs lam) β₁ β₂
+    | some (lam, (β₁, β₂)) => yzC prim D.1 zs (selAcc acc xs lam) β₁ β₂
 
 theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by

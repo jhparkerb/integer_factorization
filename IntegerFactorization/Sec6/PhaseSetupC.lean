@@ -36,10 +36,13 @@ The phase's intermediate results are `DOut`: `.fail` is "restart the phase", `.s
   the character sampler `chDraw` (Lemma 5.1(3), Sec6/CharSampler.lean) `L_ch` times per side
   (`Comp.iidDraw`, Sec6/CharTuple.lean);
 * the gcds `g*`, `g*′` by the §2.1 extended Euclidean primitive;
-* the value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)`: the paper states no cost for it on its own; it is part
-  of Step 1, of which PDF p. 48 says "Step 1 uses `(ln N)^{O(1)}` bit operations" (and p. 47:
-  "Step 1 uses `(ln N)^{O(1)}` space"). It is charged at that cost, `C (lg N)^C` (`polyLogC`).
-  **Reported** (docs/plans/costs.md §C).
+* the value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)`: the paper states no cost for it (pp. 45, 47–48 state
+  costs only for the whole of Step 1); it is the composition of §2.1 primitives that computes it
+  (`gateValC`): `m_N` by `xgcd`, `mul`, `divmod` (`mNC`, as in Lemma 4.2(2)'s sampler), `x =
+  c_{ι,d} m_N` by `mul`, `f̃′_ι(x)` by Horner from the stored coefficients `c_i` (`fdC`: per
+  coefficient `i c_i c_d^{d−1−i}` two `mul`, the Horner step one `mul` and one `add`, the power
+  `c_d^{d−1−i}` carried by one `mul`), `g₁^{d−1}` by `d − 1` `mul` (`powC`), and one `mul`
+  (docs/plans/costs.md §C).
 * the enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)`: PDF p. 48, "enumerating `F_ι(B)`
   uses `O(dB²(ln N)²)`", and p. 47, "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space": one charge
   `C d B² (lg N)²` time, `C d B lg N` space, returning the three lists.
@@ -123,11 +126,36 @@ def gateRes (N g g' : ℕ) : DOut Bool :=
   if 1 < g ∧ g < N then .split g else if 1 < g' ∧ g' < N then .split g'
   else if g = N ∨ g' = N then .fail else .ok true
 
+/-- The stored coefficient `c_i` of `f_{c̃}` indexed by `ℕ` (`0` past `d`). -/
+def cfN (C : PolyCtx) (c : C.Vec) (i : ℕ) : ℤ :=
+  if h : i < C.d + 1 then C.coeff c ⟨i, h⟩ else 0
+
+/-- One Horner pass of `fdC` for the index `i` (`1 ≤ i ≤ d − 1`, from the top down) on the state
+`(acc, pw)`, `pw = c_d^{d−1−i}`: the coefficient `i c_i pw` of `X^{i−1}` in `f̃′` (two §2.1
+`mul`), `acc ← acc · x + i c_i pw` (`mul`, `add`), `pw ← pw · c_d` (`mul`). -/
+noncomputable def fdPass (C : PolyCtx) (c : C.Vec) (x : ℤ) (k : ℕ) (st : ℤ × ℤ) :
+    Comp (ℤ × ℤ) :=
+  (prim.mul (cfN C c (k + 1)) st.2).run >>=ᶜ fun a => (prim.mul ((k : ℤ) + 1) a).run >>=ᶜ fun b =>
+    (prim.mul st.1 x).run >>=ᶜ fun y => (prim.add y b).run >>=ᶜ fun acc' =>
+    (prim.mul st.2 (C.cd c)).run >>=ᶜ fun pw' => Comp.pure (acc', pw')
+
+/-- `f̃′_ι(x) = d x^{d−1} + ∑_{1 ≤ i < d} i c_i c_d^{d−1−i} x^{i−1}` by Horner from the leading
+coefficient `d` (the overwrite loop `fdPass` over `i = d − 1, …, 1`; the loop counter is not
+charged). -/
+noncomputable def fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : Comp ℤ :=
+  Comp.iterate (fdPass prim C c x) (List.range (C.d - 1)).reverse ((C.d : ℤ), 1) >>=ᶜ fun st =>
+    Comp.pure st.1
+
+/-- The value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` of Step 1 by §2.1 primitives: `m_N` (`mNC`),
+`x = c_{ι,d} m_N` (`mul`), `f̃′_ι(x)` (`fdC`), `g₁^{d−1}` (`powC`), their product (`mul`). -/
+noncomputable def gateValC (C : PolyCtx) (c : C.Vec) : Comp ℤ :=
+  C.mNC prim >>=ᶜ fun m => (prim.mul (C.cd c) m).run >>=ᶜ fun x => fdC prim C c x >>=ᶜ fun v =>
+    prim.powC C.g₁ (C.d - 1) >>=ᶜ fun gp => (prim.mul gp v).run
+
 /-- Step 1's gate on side `ι` (`c = c̃⁽ι⁾`): `g* = gcd(c_{ι,d}, N)` (§2.1 `xgcd`), the value
-`g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` at Step 1's stated cost `(ln N)^{O(1)}` (PDF p. 48), and
-`g*′ = gcd(·, N)` (§2.1 `xgcd`). -/
+`g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (`gateValC`), and `g*′ = gcd(·, N)` (§2.1 `xgcd`). -/
 noncomputable def gateSideC (C : PolyCtx) (c : C.Vec) : Comp (DOut Bool) :=
-  prim.gcdC (C.cd c) C.N >>=ᶜ fun g => prim.polyLogC C.N (gateVal C c) >>=ᶜ fun v =>
+  prim.gcdC (C.cd c) C.N >>=ᶜ fun g => gateValC prim C c >>=ᶜ fun v =>
     prim.gcdC v C.N >>=ᶜ fun g' => Comp.pure (gateRes C.N g g')
 
 /-- The data Step 1 produces: `(g₀, g₁)`, `h₀`, `c̃⁽¹⁾`, `c̃⁽²⁾`. -/
@@ -217,8 +245,107 @@ noncomputable def setupC : Comp (DOut (SetupData P)) :=
 
 /-! ### Measurable, halting, zero-error -/
 
+theorem ok_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : (fdC prim C c x).Ok :=
+  Comp.ok_bind_pure (Comp.ok_iterate (fun _ _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_pure _) _ _) _
+
+theorem ok_gateValC (C : PolyCtx) (c : C.Vec) : (gateValC prim C c).Ok :=
+  Comp.ok_bind ⟨C.meas_mNC prim, C.halts_mNC prim⟩ fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (ok_fdC prim C c _) fun _ =>
+    Comp.ok_bind ⟨prim.meas_powC _ _, prim.halts_powC _ _⟩ fun _ => DetCost.ok_run _
+
+/-! ### The value of `gateValC` -/
+
+theorem out_fdPass (C : PolyCtx) (c : C.Vec) (x : ℤ) (k : ℕ) (st : ℤ × ℤ) (ω : ℕ → Bool) :
+    (fdPass prim C c x k st).out ω =
+      some (st.1 * x + ((k : ℤ) + 1) * (cfN C c (k + 1) * st.2), st.2 * C.cd c) := rfl
+
+theorem foldl_fd (C : PolyCtx) (c : C.Vec) (x : ℤ) : ∀ (n : ℕ) (a p : ℤ),
+    (List.range n).reverse.foldl
+        (fun st (k : ℕ) => (st.1 * x + ((k : ℤ) + 1) * (cfN C c (k + 1) * st.2), st.2 * C.cd c))
+        (a, p) =
+      (a * x ^ n + ∑ k ∈ Finset.range n,
+          ((k : ℤ) + 1) * (cfN C c (k + 1) * (p * C.cd c ^ (n - 1 - k))) * x ^ k,
+        p * C.cd c ^ n)
+  | 0, a, p => by simp
+  | n + 1, a, p => by
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.foldl_cons, foldl_fd C c x n]
+    simp only [Prod.mk.injEq]
+    refine ⟨?_, by ring⟩
+    rw [Finset.sum_range_succ, Nat.add_sub_cancel, Nat.sub_self, pow_zero, mul_one]
+    have hs : ∀ k ∈ Finset.range n,
+        ((k : ℤ) + 1) * (cfN C c (k + 1) * (p * C.cd c * C.cd c ^ (n - 1 - k))) * x ^ k =
+          ((k : ℤ) + 1) * (cfN C c (k + 1) * (p * C.cd c ^ (n - k))) * x ^ k := by
+      intro k hk
+      have : n - k = (n - 1 - k) + 1 := by have := Finset.mem_range.1 hk; omega
+      rw [this, pow_succ]; ring
+    rw [Finset.sum_congr rfl hs]
+    ring
+
+theorem out_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) (ω : ℕ → Bool) :
+    (fdC prim C c x).out ω = some ((C.d : ℤ) * x ^ (C.d - 1) + ∑ k ∈ Finset.range (C.d - 1),
+      ((k : ℤ) + 1) * (cfN C c (k + 1) * (1 * C.cd c ^ (C.d - 1 - 1 - k))) * x ^ k) := by
+  unfold fdC
+  rw [Comp.out_bind_pure_of (Comp.out_iterate_foldl _ _ (out_fdPass prim C c x) _ _), foldl_fd]
+
+/-- `f̃′_{c̃}(x) = d x^{d−1} + ∑_{1 ≤ i < d} i c_i c_d^{d−1−i} x^{i−1}`. -/
+theorem eval_derivative_ftil (C : PolyCtx) (c : C.Vec) (x : ℤ) (hd : 1 ≤ C.d) :
+    (Polynomial.derivative (C.ftil c)).eval x =
+      (C.d : ℤ) * x ^ (C.d - 1) + ∑ k ∈ Finset.range (C.d - 1),
+        ((k : ℤ) + 1) * (cfN C c (k + 1) * (1 * C.cd c ^ (C.d - 1 - 1 - k))) * x ^ k := by
+  have hterm : ∀ i : Fin (C.d + 1), Polynomial.eval x (Polynomial.derivative
+      (if (i : ℕ) < C.d then Polynomial.C (C.coeff c i * C.coeff c (Fin.last _) ^ (C.d - 1 - i)) *
+        Polynomial.X ^ (i : ℕ) else 0)) =
+      (fun j : ℕ => if j < C.d then cfN C c j * C.cd c ^ (C.d - 1 - j) * j * x ^ (j - 1) else 0)
+        i := by
+    intro i
+    have hc : C.coeff c i = cfN C c i := by simp [cfN, i.2]
+    by_cases h : (i : ℕ) < C.d
+    · rw [if_pos h, Polynomial.derivative_C_mul_X_pow, Polynomial.eval_mul, Polynomial.eval_C,
+        Polynomial.eval_pow, Polynomial.eval_X, hc]
+      show _ = if (i : ℕ) < C.d then _ else _
+      rw [if_pos h]
+      rfl
+    · rw [if_neg h]
+      show _ = if (i : ℕ) < C.d then _ else _
+      rw [if_neg h]
+      simp
+  unfold PolyCtx.ftil
+  rw [Polynomial.derivative_add, Polynomial.derivative_X_pow, Polynomial.derivative_sum,
+    Polynomial.eval_add, Polynomial.eval_finsetSum, Finset.sum_congr rfl fun i _ => hterm i,
+    Fin.sum_univ_eq_sum_range (fun j : ℕ => if j < C.d then
+      cfN C c j * C.cd c ^ (C.d - 1 - j) * j * x ^ (j - 1) else 0) (C.d + 1),
+    Finset.sum_range_succ, if_neg (lt_irrefl _), add_zero]
+  obtain ⟨e, he⟩ : ∃ e, C.d = e + 1 := ⟨C.d - 1, by omega⟩
+  rw [he, Finset.sum_range_succ', if_pos (Nat.succ_pos e)]
+  simp only [Nat.add_sub_cancel, Nat.cast_zero, mul_zero, zero_mul]
+  rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
+  simp only [Nat.cast_add, Nat.cast_one, add_zero]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk' := Finset.mem_range.1 hk
+  rw [if_pos (by omega)]
+  have : e - (k + 1) = e - 1 - k := by omega
+  rw [this]
+  ring
+
+/-- **The value of `gateValC`** is `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (`gateVal`), for `N ≠ 0` and
+`gcd(g₁, N) = 1` (so that `mNC` computes `m_N`). -/
+theorem out_gateValC (C : PolyCtx) (c : C.Vec) (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N)
+    (ω : ℕ → Bool) : (gateValC prim C c).out ω = some (gateVal C c) := by
+  have hd : 1 ≤ C.d := by
+    show 1 ≤ C.P.d
+    unfold Params.d; omega
+  simp only [gateValC, Comp.out_bind, C.out_mNC prim hN hcop, Option.bind_some, DetCost.out_run,
+    out_fdC, prim.out_powC]
+  unfold gateVal
+  rw [eval_derivative_ftil C c _ hd]
+
 theorem ok_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).Ok :=
-  Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ =>
+  Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (ok_gateValC prim _ _) fun _ =>
     Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
 
 theorem ok_lapSampler (C : PolyCtx) : (C.lapSampler prim).Ok :=

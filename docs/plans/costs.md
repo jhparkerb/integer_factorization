@@ -64,7 +64,7 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | Enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)` (Def. 6.1 Step 2) | `Sec6/PhaseSetupC.lean` `enumC` | p. 48, proof of Thm 1.1 Step 4: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47 Step 2: "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space" (the `L_N(1/3,4)` is the character sampler's) | one charge `C d B² (lg N)²`; `C d B lg N` (the primes are enumerated within it) | new |
 | `F₂` Gaussian elimination (Def. 6.1 Step 4) | `Sec6/PhaseC.lean` `gaussC` | p. 49: "Gaussian elimination takes `O(R_tot³)`"; p. 47: "Step 4 performs Gaussian elimination in `O(R_tot²)` … space" | `C R_tot³`; `C R_tot²` | new |
 | Lemma 5.2 invocations of Step 4 (2 per `λ`, at most 14) | `Sec6/PhaseC.lean` `sqrtSideC` | p. 49: "at most 14 invocations of Lemma 5.2"; Lemma 5.2's own cost (p. 43) | `lemma52Comp` each | new |
-| `Y`, its two checks, `Z`, `gcd(Z − Y, N)` (Def. 6.1 Steps 4–5) | `Sec6/PhaseC.lean` `yzC` | p. 49: "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" | `⌈L_N(1/3, 19)⌉` time; the paper states no space for it: the same number is charged as space (**reported**) | new |
+| `Y`, its two checks, `Z`, `gcd(Z − Y, N)` (Def. 6.1 Steps 4–5) | `Sec6/PhaseC.lean` `yzC` | p. 49: "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" | `⌈L_N(1/3, 19)⌉` time; space: the paper states none (pp. 46–49), so the space of the §2.1 primitives computing it, `yzSpace` = `C ·` max(`2 lg N`, bits of each input integer: coefficients of `β̂₁, β̂₂, f₁, f₂`, the pairs `(a, b)`, `c_{ι,d}`, `g₁`) — inputs reduced mod `N` by `divmod`, then operations on residues and their products | new; space corrected 2026-11-29 (was the time number) |
 
 ## C. Paper silent — charge left as it was (§2.1 arithmetic at §2.1 cost unless noted)
 
@@ -85,7 +85,7 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | `f_ι(a, b)` | DescentTreeComp `fC`, `hornerC` | 38–39 | `mul`, `add` |
 | `r_q = a b⁻¹ mod q`, gcds, divisibility, `Δ` products, `v_p` | DescentTreeComp `resC`, `gcdC`, `divC`, `dvdC`, `crossC`, `prodC`, `vcapC`, `stripC`, `powC` | 38–39 | `xgcd`, `mul`, `add`, `subC`, `divmod` |
 | `L_ch` i.i.d. draws | CharTuple `iidDraw` | 41, 45 | none of its own (the draws' charges) |
-| `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (Def. 6.1 Step 1 gate value) | `Sec6/PhaseSetupC.lean` `gateSideC` | 45, 47–48 | `C (lg N)^C` (`polyLogC`): charged at Step 1's stated total, p. 48 "Step 1 uses `(ln N)^{O(1)}` bit operations", p. 47 "Step 1 uses `(ln N)^{O(1)}` space" (**reported**: the paper states this cost for the whole of Step 1, not for the value alone); `g*`, `g*′` by `xgcd` |
+| `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (Def. 6.1 Step 1 gate value) | `Sec6/PhaseSetupC.lean` `gateValC`, `fdC`, `fdPass` | 45, 47–48 | `m_N` by `xgcd`, `mul`, `divmod` (`mNC`); `x = c_{ι,d} m_N` by `mul`; `f̃′_ι(x)` by Horner (`fdPass`: per `i`, `i c_i c_d^{d−1−i}` two `mul`, the step `mul` + `add`, the carried power one `mul`); `g₁^{d−1}` by `powC`; one `mul`. Value `out_gateValC` (= `gateVal`). `g*`, `g*′` by `xgcd` (corrected 2026-11-29: was one `C (lg N)^C` charge, Step 1's total) |
 | `D_row`, `R_tot`, `M_cap = R_tot M_cf` | `Sec6/PhaseSetupC.lean` `capsC` | 45 | `add`, `mul` |
 | `z_m = u + 1`, `w_m = z_m² mod N`, `gcd(z_m, N)`, `gcd(x₁, N)`, `gcd(y₁, N)` (Step 3(a)–(b)) | `Sec6/PhaseTrialC.lean` `drawZC`, `sqModC`, `trialC` | 45 | `add`; `mul`, `divmod`; `xgcd` |
 | `⌊½√N⌋` (once per phase) | `Sec6/PhaseTrialC.lean` `step3C` (`sqrtHalfC`) | 45 | as in DescentTreeComp |

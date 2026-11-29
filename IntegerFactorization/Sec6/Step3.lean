@@ -5,7 +5,6 @@ import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.IrredCount
 import IntegerFactorization.Sec6.TreeBal
 import IntegerFactorization.Sec6.IdealPar
-import IntegerFactorization.Sec6.ProgLaw
 
 /-!
 # §6 Step 3, concrete steps (item T6.3, skeleton)
@@ -4243,7 +4242,7 @@ theorem two_le_card_primeFactors {N : ℕ} (h1 : 1 < N) (hpp : ¬ IsPrimePow N) 
 
 /-- **T6.3, abstract, at `0.36`** (PDF pp. 47–48): the same as `step_6_3_abstract`, with the
 conclusion read off at `0.36 ≤ success` (`0.99·0.5·0.75·0.98 = 0.3638`) via the generic
-`IntegerFactorization.step_6_3_abstract` (`Sec6/ProgLaw.lean`). -/
+`IntegerFactorization.step_6_3_abstract` (`Sec6/PhaseCore.lean`). -/
 theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
