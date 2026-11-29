@@ -1286,6 +1286,345 @@ theorem ev_Ru : EvParams fun P => (Ru P : ℝ) ≤ L13 P.N 18.1 ∧
     _ = 2000 * L13 P.N 21.14 := by rw [he]
     _ ≤ _ := h2
 
+/-- The terms of the stored data and of Step 2, as `c q^j L_N(1/3, 18)`. -/
+theorem terms_le (hb : NumBase P) :
+    let q : ℝ := (lg P.N : ℝ) + 1
+    let X := L13 P.N 18
+    (BE P.d P.B (lg P.N) : ℝ) ≤ (5 * (2 * exp 20) + 3) * (q ^ 2 * X) ∧
+      (Lch P : ℝ) * (2 * P.Kch + 3) ≤ 180 * (q ^ 2 * X) ∧
+      (lg (Xu P) : ℝ) + 2 ≤ 100 * q ∧ 1 ≤ X ∧ 2 ≤ q ∧ (P.d : ℝ) ≤ q ∧
+      (P.B : ℝ) + 1 ≤ 2 * exp 20 * X := by
+  intro q X
+  have hq := hb.q2
+  have hd := hb.d
+  have hB := hb.B
+  have hLch := hb.Lch
+  have hK := hb.Kch
+  have hX : (1 : ℝ) ≤ X := one_le_L13 hb (by norm_num)
+  have hXu := lgXu_le hb
+  have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have hB0 : (0 : ℝ) ≤ P.B := Nat.cast_nonneg _
+  have hK0 : (0 : ℝ) ≤ P.Kch := Nat.cast_nonneg _
+  have he : (0 : ℝ) ≤ exp 20 := (exp_pos _).le
+  set cB := 2 * exp 20
+  have hq2 : 1 ≤ q ^ 2 * X := by nlinarith
+  have hqY : q ≤ q ^ 2 * X := by nlinarith
+  refine ⟨?_, ?_, hXu, hX, hq, hd, hB⟩
+  · have e : (BE P.d P.B (lg P.N) : ℝ) = ((P.B : ℝ) + 1) * q + 1 +
+        2 * (P.d * ((P.B : ℝ) + 1) * (2 * q) + 1) := by
+      unfold BE; push_cast; ring
+    rw [e]
+    have h1 : ((P.B : ℝ) + 1) * q ≤ (cB * X) * q := by gcongr
+    have h2 : (P.d : ℝ) * ((P.B : ℝ) + 1) * (2 * q) ≤ q * (cB * X) * (2 * q) := by gcongr
+    have h3 : (cB * X) * q ≤ cB * (q ^ 2 * X) := by
+      have : X * q ≤ X * q ^ 2 := by nlinarith
+      calc (cB * X) * q = cB * (X * q) := by ring
+        _ ≤ cB * (X * q ^ 2) := by gcongr
+        _ = cB * (q ^ 2 * X) := by ring
+    have h4 : q * (cB * X) * (2 * q) = 2 * cB * (q ^ 2 * X) := by ring
+    nlinarith
+  · have h1 : 2 * (P.Kch : ℝ) + 3 ≤ 3 * X := by linarith
+    calc (Lch P : ℝ) * (2 * P.Kch + 3) ≤ (60 * q ^ 2) * (3 * X) :=
+          mul_le_mul hLch h1 (by positivity) (by positivity)
+      _ = 180 * (q ^ 2 * X) := by ring
+
+/-- **The stored data has `≤ L_N(1/3, 18.2)` bits** for large `N`: `≤ c (lg N + 1)²
+L_N(1/3, 18)` (the lists `F_ι(B)` of `≤ d(B+1)` pairs dominate). -/
+theorem ev_bits : EvParams fun P => (bitsU P : ℝ) ≤ L13 P.N 18.2 := by
+  refine (Params.evLargeN.and (ev_poly (c := 1000 + 10 * exp 20) (by positivity) 2
+    (show (18 : ℝ) < 18.2 by norm_num))).mono fun P hP ⟨hL, h⟩ => le_trans ?_ h
+  have hb := numBase hP hL
+  obtain ⟨hBE, hch, hXu, hX, hq, hd, -⟩ := terms_le hb
+  have e : (bitsU P : ℝ) = 2 * ((lg P.N : ℝ) + 1) + (3 * P.d + 1) +
+      2 * ((P.d + 1) * ((lg P.N : ℝ) + 1)) + 2 * (Lch P * (2 * P.Kch + 3)) +
+      (2 * ((lg (Xu P) : ℝ) + 1) + BE P.d P.B (lg P.N)) := by
+    unfold bitsU rmB; push_cast; ring
+  rw [e]
+  set q : ℝ := (lg P.N : ℝ) + 1
+  set X := L13 P.N 18
+  have hq2 : 1 ≤ q ^ 2 * X := by nlinarith
+  have hqY : q ≤ q ^ 2 * X := by nlinarith
+  have hq2Y : q ^ 2 ≤ q ^ 2 * X := by nlinarith
+  have h1 : ((P.d : ℝ) + 1) * q ≤ (q + q) * q := by gcongr; linarith
+  have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have he : (0 : ℝ) ≤ exp 20 := (exp_pos _).le
+  nlinarith
+
+/-- The monomials `κ^a q^b` (`κ = C + 1`, `q = lg N + 1`, `a ≤ 3`, `b ≤ C + 14`) are at most
+`κ³ q^{C+14}`. -/
+theorem mono_le {κ q : ℝ} (hκ : 1 ≤ κ) (hq : 1 ≤ q) {a b m : ℕ} (ha : a ≤ 3) (hb : b ≤ m) :
+    κ ^ a * q ^ b ≤ κ ^ 3 * q ^ m :=
+  mul_le_mul (pow_le_pow_right₀ hκ ha) (pow_le_pow_right₀ hq hb) (by positivity) (by positivity)
+
+/-- **Step 1's space and held values are polylogarithmic**: `≤ 2^22 (C+1)³ (lg N + 1)^{C+14}`. -/
+theorem poly_sp (K d L : ℕ) (hd : d ≤ L) :
+    ((sp1 K d L + b1 K d L : ℕ) : ℝ) ≤ 2 ^ 22 * ((K : ℝ) + 1) ^ 3 * ((L : ℝ) + 1) ^ (K + 14) := by
+  have hd' : (d : ℝ) ≤ L := by exact_mod_cast hd
+  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg _
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg _
+  have hL0 : (0 : ℝ) ≤ L := Nat.cast_nonneg _
+  set κ : ℝ := (K : ℝ) + 1 with hκdef
+  set q : ℝ := (L : ℝ) + 1 with hqdef
+  have hκ : 1 ≤ κ := by linarith
+  have hq : 1 ≤ q := by linarith
+  set Y := κ ^ 3 * q ^ (K + 14)
+  have m1 : κ ^ 1 * q ^ 1 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m2 : κ ^ 1 * q ^ 2 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m3 : κ ^ 2 * q ^ 2 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m4 : κ ^ 2 * q ^ (K + 8) ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m0 : κ ^ 0 * q ^ 2 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m5 : κ ^ 0 * q ^ 1 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  simp only [pow_one, pow_zero, one_mul] at m1 m2 m5 m0
+  -- the terms
+  have tK : (K : ℝ) * (d : ℝ) ^ 2 ≤ κ * q ^ 2 :=
+    mul_le_mul (by linarith) (pow_le_pow_left₀ hd0 (by linarith) 2) (by positivity) (by linarith)
+  have tL : (L : ℝ) ^ (K + 8) ≤ q ^ (K + 8) := pow_le_pow_left₀ hL0 (by linarith) _
+  have tLS : ((lapS K L : ℕ) : ℝ) ≤ 2 ^ 20 * (κ ^ 2 * q ^ (K + 8)) := by
+    unfold lapS; push_cast
+    have := mul_le_mul_of_nonneg_left tL (show (0 : ℝ) ≤ 2 ^ 20 * κ ^ 2 by positivity)
+    linarith
+  have tLB : ((lapB d L : ℕ) : ℝ) ≤ 3 * q ^ 2 := by
+    unfold lapB; push_cast
+    have : ((d : ℝ) + 1) * q ≤ q * q := by gcongr; linarith
+    nlinarith
+  have tGS : ((gateS K d L : ℕ) : ℝ) ≤ 1600 * (κ ^ 2 * q ^ 2) := by
+    unfold gateS gateE; push_cast
+    have hκq : κ ≤ κ * q := by nlinarith
+    have hqκ : q ≤ κ * q := by nlinarith
+    have h0 : (K : ℝ) + 6 * d + 8 ≤ 15 * (κ * q) := by linarith
+    have h1 : ((K : ℝ) + 6 * d + 8) * q + 1 ≤ 16 * κ * q ^ 2 := by
+      have := mul_le_mul_of_nonneg_right h0 (show 0 ≤ q by linarith)
+      nlinarith
+    calc 100 * κ * (((K : ℝ) + 6 * d + 8) * q + 1) ≤ 100 * κ * (16 * κ * q ^ 2) := by gcongr
+      _ = 1600 * (κ ^ 2 * q ^ 2) := by ring
+  have e : ((sp1 K d L + b1 K d L : ℕ) : ℝ) = 20 * κ * q + (2 * L + 3) + K * d ^ 2 +
+      (1 + K * d ^ 2) + lapS K L + lapB d L + lapS K L + lapB d L + gateS K d L + (L + 2) +
+      gateS K d L + (L + 2) + (1 + ((2 * L + 2) + K * d ^ 2) + 2 * ((d + 1) * q) + (L + 2)) := by
+    unfold sp1 b1; push_cast; ring
+  rw [e]
+  have hdq : ((d : ℝ) + 1) * q ≤ q * q := by gcongr; linarith
+  nlinarith
+
+/-- **Step 1's time is polylogarithmic**: `≤ 2^23 (C+1)³ (lg N + 1)^{C+14}`. -/
+theorem poly_time (K d L : ℕ) (hd : d ≤ L) :
+    ((110000 * K * L ^ 4 + K * d ^ 5 + 2 * lapT K L + 2 * gateT K d L : ℕ) : ℝ) ≤
+      2 ^ 23 * ((K : ℝ) + 1) ^ 3 * ((L : ℝ) + 1) ^ (K + 14) := by
+  have hd' : (d : ℝ) ≤ L := by exact_mod_cast hd
+  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg _
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg _
+  have hL0 : (0 : ℝ) ≤ L := Nat.cast_nonneg _
+  set κ : ℝ := (K : ℝ) + 1 with hκdef
+  set q : ℝ := (L : ℝ) + 1 with hqdef
+  have hκ : 1 ≤ κ := by linarith
+  have hq : 1 ≤ q := by linarith
+  set Y := κ ^ 3 * q ^ (K + 14)
+  have m1 : κ ^ 1 * q ^ 4 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m2 : κ ^ 1 * q ^ 5 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have m3 : κ ^ 3 * q ^ 5 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  simp only [pow_one] at m1 m2
+  have t1 : (K : ℝ) * (L : ℝ) ^ 4 ≤ κ * q ^ 4 :=
+    mul_le_mul (by linarith) (pow_le_pow_left₀ hL0 (by linarith) 4) (by positivity) (by linarith)
+  have t2 : (K : ℝ) * (d : ℝ) ^ 5 ≤ κ * q ^ 5 :=
+    mul_le_mul (by linarith) (pow_le_pow_left₀ hd0 (by linarith) 5) (by positivity) (by linarith)
+  have t3 : ((lapT K L : ℕ) : ℝ) ≤ 2 ^ 20 * Y := by
+    unfold lapT; push_cast
+    have tL : (L : ℝ) ^ (K + 14) ≤ q ^ (K + 14) := pow_le_pow_left₀ hL0 (by linarith) _
+    have := mul_le_mul_of_nonneg_left tL (show (0 : ℝ) ≤ 2 ^ 20 * κ ^ 3 by positivity)
+    nlinarith
+  have t4 : ((gateT K d L : ℕ) : ℝ) ≤ 67500 * (κ ^ 3 * q ^ 5) := by
+    unfold gateT gateE; push_cast
+    have hκq : κ ≤ κ * q := by nlinarith
+    have hqκ : q ≤ κ * q := by nlinarith
+    have h0 : (K : ℝ) + 6 * d + 8 ≤ 15 * (κ * q) := by linarith
+    have h1 : ((K : ℝ) + 6 * d + 8) * q ≤ 15 * κ * q ^ 2 := by
+      have := mul_le_mul_of_nonneg_right h0 (show 0 ≤ q by linarith)
+      nlinarith
+    have h1' : 0 ≤ ((K : ℝ) + 6 * d + 8) * q := by positivity
+    have h2 : (((K : ℝ) + 6 * d + 8) * q) ^ 2 ≤ (15 * κ * q ^ 2) ^ 2 :=
+      pow_le_pow_left₀ h1' h1 2
+    have h3 : (K : ℝ) * (((K : ℝ) + 6 * d + 8) * q) ^ 2 ≤ κ * (15 * κ * q ^ 2) ^ 2 :=
+      mul_le_mul (by linarith) h2 (by positivity) (by linarith)
+    have h4 : (d : ℝ) + 2 ≤ 3 * q := by linarith
+    calc 100 * ((d : ℝ) + 2) * ((K : ℝ) * (((K : ℝ) + 6 * d + 8) * q) ^ 2)
+        ≤ 100 * (3 * q) * (κ * (15 * κ * q ^ 2) ^ 2) := by gcongr
+      _ = 67500 * (κ ^ 3 * q ^ 5) := by ring
+  push_cast
+  nlinarith
+
+/-- **Steps 1–2 use `≤ L_N(1/3, 19)` space** for large `N` (PDF p. 47: "Step 1 uses
+`(ln N)^{O(1)}` space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space"): the total
+is `≤ c (C+1)³ (lg N + 1)^{C+14} L_N(1/3, 18)`. -/
+theorem ev_sp (K : ℕ) : EvParams fun P =>
+    sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) ≤ ⌈L13 P.N 19⌉₊ := by
+  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 23 + 12 * exp 20) * ((K : ℝ) + 1) ^ 3)
+    (by positivity) (K + 14) (show (18 : ℝ) < 19 by norm_num))).mono fun P hP ⟨hL, h⟩ => ?_
+  have hb := numBase hP hL
+  obtain ⟨hBE, hch, hXu, hX, hq, hd, hB⟩ := terms_le hb
+  have hdL := d_two_le_lg hP hL
+  have hpoly := poly_sp K P.d (lg P.N) (by omega)
+  have h4 : (⌊L13 P.N 4⌋₊ : ℝ) ≤ L13 P.N 18 :=
+    (Nat.floor_le (exp_pos _).le).trans (exp_le_exp.2 (by nlinarith [hb.lam0]))
+  have e : ((sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) : ℕ) : ℝ) =
+      ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) + (K : ℝ) * P.d * P.B * lg P.N +
+      BE P.d P.B (lg P.N) + 2 * (⌊L13 P.N 4⌋₊ : ℝ) + 2 * (1 + (Lch P : ℝ) * (2 * P.Kch + 3)) +
+      20 * ((lg (Xu P) : ℝ) + 1 + 1) * ((K : ℝ) + 1) + 2 * ((lg (Xu P) : ℝ) + 1) := by
+    unfold sp2 bch capS rmB; push_cast; ring
+  have hfin : ((sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) : ℕ) : ℝ) ≤ L13 P.N 19 := by
+    rw [e]
+    refine le_trans ?_ h
+    set q : ℝ := (lg P.N : ℝ) + 1
+    set X := L13 P.N 18
+    set κ : ℝ := (K : ℝ) + 1
+    have hκ : 1 ≤ κ := by have := Nat.cast_nonneg (α := ℝ) K; linarith
+    have hq1 : 1 ≤ q := by linarith
+    set Y := κ ^ 3 * q ^ (K + 14) * X
+    have m0 : κ ^ 3 * q ^ (K + 14) ≤ Y := by
+      have : 0 ≤ κ ^ 3 * q ^ (K + 14) := by positivity
+      nlinarith
+    have mq2 : κ ^ 0 * q ^ 2 ≤ κ ^ 3 * q ^ (K + 14) := mono_le hκ hq1 (by norm_num) (by omega)
+    have mq1 : κ ^ 1 * q ^ 1 ≤ κ ^ 3 * q ^ (K + 14) := mono_le hκ hq1 (by norm_num) (by omega)
+    have mq3 : κ ^ 1 * q ^ 2 ≤ κ ^ 3 * q ^ (K + 14) := mono_le hκ hq1 (by norm_num) (by omega)
+    simp only [pow_zero, one_mul, pow_one] at mq2 mq1 mq3
+    have hX0 : 0 ≤ X := by linarith
+    have y1 : q ^ 2 * X ≤ Y := by unfold Y; gcongr
+    have y2 : κ * q ^ 2 * X ≤ Y := by unfold Y; gcongr
+    have y3 : κ * q ≤ Y := by nlinarith
+    have y4 : X ≤ Y := by
+      have : 1 ≤ κ ^ 3 * q ^ (K + 14) := le_trans (by nlinarith) mq1
+      nlinarith
+    have hK : (K : ℝ) ≤ κ := by linarith
+    have hL : (lg P.N : ℝ) ≤ q := by linarith
+    have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+    have hB0 : (0 : ℝ) ≤ P.B := Nat.cast_nonneg _
+    have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg _
+    have hL0 : (0 : ℝ) ≤ lg P.N := Nat.cast_nonneg _
+    have tKdBL : (K : ℝ) * P.d * P.B * lg P.N ≤ κ * q * (2 * exp 20 * X) * q := by
+      have hB' : (P.B : ℝ) ≤ 2 * exp 20 * X := by linarith
+      gcongr
+    have tK2 : κ * q * (2 * exp 20 * X) * q = 2 * exp 20 * (κ * q ^ 2 * X) := by ring
+    have tcap : 20 * ((lg (Xu P) : ℝ) + 1 + 1) * κ ≤ 20 * (100 * q) * κ := by
+      gcongr; linarith
+    have tcap' : 20 * (100 * q) * κ = 2000 * (κ * q) := by ring
+    have he : (0 : ℝ) ≤ exp 20 := (exp_pos _).le
+    have hpoly' : ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) ≤
+        2 ^ 22 * (κ ^ 3 * q ^ (K + 14)) := by
+      have := hpoly; simp only [κ, q] at this ⊢; linarith
+    have hYe : (2 ^ 23 + 12 * exp 20) * κ ^ 3 * q ^ (K + 14) * X =
+        (2 ^ 23 + 12 * exp 20) * Y := by unfold Y; ring
+    rw [hYe]
+    have hY1 : 1 ≤ Y := le_trans hX y4
+    have p1 := mul_le_mul_of_nonneg_left y2 he
+    have p2 := mul_le_mul_of_nonneg_left y1 he
+    have hq2 : q ≤ Y := le_trans (le_mul_of_one_le_left (by linarith) hκ) y3
+    linarith
+  have := hfin.trans (Nat.le_ceil _)
+  exact Nat.cast_le.1 this
+
+/-- **Steps 1–2 take `≤ L_N(1/3, 37)` expected time** for large `N` (PDF p. 48: "enumerating
+`F_ι(B)` uses `O(dB²(ln N)²) ≤ L_N(1/3, 36.5)`; character sampling in Step 2 uses
+`≤ L_N(1/3, 8)` (Lemma 5.1(3)); total `≤ L_N(1/3, 37)`"). -/
+theorem ev_time (K : ℕ) : EvParams fun P =>
+    ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
+    2 * gateT K P.d (lg P.N) + K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) +
+    L13 P.N 7 ≤ L13 P.N 37 := by
+  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 24 + 4 * exp 20 ^ 2) * ((K : ℝ) + 1) ^ 3)
+    (by positivity) (K + 14) (show (36 : ℝ) < 37 by norm_num))).mono fun P hP ⟨hL, h⟩ => ?_
+  have hb := numBase hP hL
+  obtain ⟨-, -, hXu, hX, hq, hd, hB⟩ := terms_le hb
+  have hdL := d_two_le_lg hP hL
+  have hpoly := poly_time K P.d (lg P.N) (by omega)
+  have h7 : L13 P.N 7 ≤ L13 P.N 36 := exp_le_exp.2 (by nlinarith [hb.lam0])
+  have hX2 : L13 P.N 18 * L13 P.N 18 = L13 P.N 36 := by rw [L13_mul]; norm_num
+  have e : ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
+      2 * gateT K P.d (lg P.N) + K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) =
+      ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
+        2 * gateT K P.d (lg P.N) : ℕ) : ℝ) + (K : ℝ) * P.d * (P.B : ℝ) ^ 2 * (lg P.N : ℝ) ^ 2 +
+      7 * ((K : ℝ) * ((lg (Xu P) : ℝ) + 1) ^ 2) := by
+    unfold capT; push_cast; ring
+  rw [e]
+  refine le_trans ?_ h
+  set q : ℝ := (lg P.N : ℝ) + 1
+  set X := L13 P.N 18
+  set κ : ℝ := (K : ℝ) + 1
+  have hκ : 1 ≤ κ := by have := Nat.cast_nonneg (α := ℝ) K; linarith
+  have hq1 : 1 ≤ q := by linarith
+  have hX36 : 1 ≤ L13 P.N 36 := one_le_L13 hb (by norm_num)
+  set Y := κ ^ 3 * q ^ (K + 14) * L13 P.N 36
+  have mq3 : κ ^ 1 * q ^ 3 ≤ κ ^ 3 * q ^ (K + 14) := mono_le hκ hq1 (by norm_num) (by omega)
+  have mq2 : κ ^ 1 * q ^ 2 ≤ κ ^ 3 * q ^ (K + 14) := mono_le hκ hq1 (by norm_num) (by omega)
+  simp only [pow_one] at mq3 mq2
+  have m0 : κ ^ 3 * q ^ (K + 14) ≤ Y := by
+    have : 0 ≤ κ ^ 3 * q ^ (K + 14) := by positivity
+    nlinarith
+  have hX0 : 0 ≤ L13 P.N 36 := by linarith
+  have y1 : κ * q ^ 3 * L13 P.N 36 ≤ Y := by unfold Y; gcongr
+  have y2 : κ * q ^ 2 ≤ Y := by nlinarith
+  have y3 : L13 P.N 36 ≤ Y := by
+    have : 1 ≤ κ ^ 3 * q ^ (K + 14) := le_trans (by nlinarith) mq2
+    nlinarith
+  have hK : (K : ℝ) ≤ κ := by linarith
+  have hL : (lg P.N : ℝ) ≤ q := by linarith
+  have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have hB0 : (0 : ℝ) ≤ P.B := Nat.cast_nonneg _
+  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg _
+  have hL0 : (0 : ℝ) ≤ lg P.N := Nat.cast_nonneg _
+  have he : (0 : ℝ) ≤ exp 20 := (exp_pos _).le
+  have tB : (K : ℝ) * P.d * (P.B : ℝ) ^ 2 * (lg P.N : ℝ) ^ 2 ≤
+      κ * q * (2 * exp 20 * X) ^ 2 * q ^ 2 := by
+    have hB' : (P.B : ℝ) ≤ 2 * exp 20 * X := by linarith
+    gcongr
+  have tB' : κ * q * (2 * exp 20 * X) ^ 2 * q ^ 2 = 4 * exp 20 ^ 2 * (κ * q ^ 3 * L13 P.N 36) := by
+    rw [← hX2]; ring
+  have tcap : 7 * ((K : ℝ) * ((lg (Xu P) : ℝ) + 1) ^ 2) ≤ 7 * (κ * (100 * q) ^ 2) := by
+    have h0 : (0 : ℝ) ≤ (lg (Xu P) : ℝ) + 1 := by positivity
+    gcongr; linarith
+  have tcap' : 7 * (κ * (100 * q) ^ 2) = 70000 * (κ * q ^ 2) := by ring
+  have hpoly' : ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
+      2 * gateT K P.d (lg P.N) : ℕ) : ℝ) ≤ 2 ^ 23 * (κ ^ 3 * q ^ (K + 14)) := by
+    have := hpoly; simp only [κ, q] at this ⊢; linarith
+  have hYe : (2 ^ 24 + 4 * exp 20 ^ 2) * κ ^ 3 * q ^ (K + 14) * L13 P.N 36 =
+      (2 ^ 24 + 4 * exp 20 ^ 2) * Y := by unfold Y; ring
+  rw [hYe]
+  have p1 := mul_le_mul_of_nonneg_left y1 (sq_nonneg (exp 20))
+  linarith
+
+/-- **The numerical facts of Steps 1–2 hold for every large `N`.** -/
+theorem ev_setupNums (prim : Primitives) : EvParams (SetupNums prim) :=
+  (((ev_Ru.and ev_bits).and (ev_sp prim.C)).and (ev_time prim.C)).mono
+    fun _ _ ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ => ⟨h1, h2, h3, h4, h5⟩
+
+/-! ### Steps 1–2 for `P = Params.stage4 N` -/
+
+/-- **Steps 1–2, expected time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Steps 1 and 2: Step 1
+uses `(ln N)^{O(1)}` bit operations; enumerating `F_ι(B)` uses `O(dB²(ln N)²) ≤ L_N(1/3, 36.5)`;
+character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3)); total `≤ L_N(1/3, 37)`"): for
+every large `N` on which `Factor` calls `SingleSplit`, Steps 1–2 take expected time
+`≤ L_N(1/3, 37)`, and their `ok` outputs satisfy `SetupOK` almost surely. -/
+theorem setupC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+    (PhaseC.setupC prim (Params.stage4 N)).TB (ENNReal.ofReal (L13 N 37))
+      (fun o => ∀ D, o = .ok D → SetupOK (Params.stage4 N) D) := by
+  obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim
+  obtain ⟨N₂, h2⟩ := ev_setupNums prim
+  refine ⟨max N₁ N₂, fun N hN hS => ?_⟩
+  have hP := Params.stage4_spec N hS.1
+  have hPN : (Params.stage4 N).N = N := rfl
+  exact setupC_tb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega)) hS.2.2.2.2
+
+/-- **Steps 1–2, space** (proof of Theorem 1.1, Step 2, PDF p. 47: "Step 1 uses `(ln N)^{O(1)}`
+space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma 5.1(3))"): for every
+large `N` on which `Factor` calls `SingleSplit`, on every coin sequence Steps 1–2 halt in space
+`≤ L_N(1/3, 19)`, and their `ok` outputs satisfy `SetupOKAll` (with `R_tot ≤ L_N(1/3, 18.1)`,
+p. 47, and `M_cap ≤ L_N(1/3, 21.15)`, p. 49). -/
+theorem setupC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+    (PhaseC.setupC prim (Params.stage4 N)).SB (⌈L13 N 19⌉₊ : ℕ∞)
+      (fun o => ∀ D, o = .ok D → SetupOKAll (Params.stage4 N) D) := by
+  obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim
+  obtain ⟨N₂, h2⟩ := ev_setupNums prim
+  refine ⟨max N₁ N₂, fun N hN hS => ?_⟩
+  have hP := Params.stage4_spec N hS.1
+  have hPN : (Params.stage4 N).N = N := rfl
+  exact setupC_sb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega))
+
 end PhaseC
 
 end IntegerFactorization
