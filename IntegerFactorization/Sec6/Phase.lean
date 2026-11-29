@@ -303,7 +303,7 @@ theorem Γpoly_eq {P : Params} (σ : Setup P) (ι : Side) (rs : List PRel) :
 
 /-- Lemma 5.2's hypotheses on side `ι` of a setup (PDF p. 43: "Let `f_ι = f_{c̃⁽ι⁾}` satisfy
 Lemma 4.2(1), with monic minimal polynomial `f̃_ι(X) ∈ ℤ[X]` of `θ_ι` (odd degree `d ≥ 3`)"), in
-the form `lemma_5_2_alg` (Sec5/Lemma52.lean) takes them: a form field of `c̃⁽ι⁾`, `M ≥ 1`, the
+the form `lemma_5_2_alg` (Sec6/Lemma52Main.lean) takes them: a form field of `c̃⁽ι⁾`, `M ≥ 1`, the
 Lemma 4.2(1) coefficient bound `|c_i| ≤ 2M`, and `f̃_ι` irreducible mod 3. -/
 def Setup.SqrtHyp {P : Params} (σ : Setup P) (ι : Side) : Prop :=
   (∃ F : FormField, F.Hyp ∧ Matches σ.C (σ.X.vec ι) F) ∧ 1 ≤ P.M ∧
@@ -329,7 +329,7 @@ structure Finisher (P : Params) where
 /-- **Admissibility of a finisher** (2026-11-27): its null-space triple is linearly independent and
 annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
 a value whenever an admissible one exists. These are exactly the leaf specifications
-`kernel3_spec` / `lemma_5_2_alg` (Sec6/LeafSpecs.lean, Sec5/Lemma52.lean): "some admissible
+`kernel3_spec` / `lemma_5_2_alg` (Sec6/Step3.lean, Sec6/Lemma52Main.lean): "some admissible
 value". The square-root clauses are required only where Lemma 5.2's hypotheses hold
 (`Setup.SqrtHyp`, `PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups,
 PDF p. 48). The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
