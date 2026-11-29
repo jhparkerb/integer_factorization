@@ -23,7 +23,8 @@ draw exactly from `Unif(L̃_N ∩ B_R)`, …". It concludes: "For every `c̃ ∈
   (well-defined since `gcd(3g₁, N) = 1`)"). The paper neither states nor derives a cost for
   them, so they are computed by §2.1 primitives (`mNC`, `rNC`): the inverse by `xgcd`, products
   by `mul`, the reduction mod `N` by `divmod` (after the zero test of `N`, charged), `f₀(g₀, g₁)`
-  as the sum of its `d + 1` monomials (`powC`, `mul`, `add`), the negation by `negC`.
+  by homogeneous Horner from the top coefficient (`hornC`: `mul`, `add`), the negation by `negC`.
+  Every loop counter is charged (`loopStep`, `loopStop`).
 * `lapSampler`: the radii (`radiusSampler`), then `m_N`, `r_N`, then the capped lattice draw
   (`latDraw`).
 -/
@@ -37,19 +38,20 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- `aᵏ` by `k` multiplications. -/
+/-- `aᵏ` by `k` multiplications; the loop counter is charged. -/
 noncomputable def powC (a : ℤ) : ℕ → Comp ℤ
-  | 0 => Comp.pure 1
-  | k + 1 => powC a k >>=ᶜ fun p => (prim.mul p a).run
+  | 0 => prim.loopStop (Comp.pure 1)
+  | k + 1 => prim.loopStep (k + 1) (powC a k >>=ᶜ fun p => (prim.mul p a).run)
 
 theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k)
-  | 0, _ => by simp [powC, Comp.out, Comp.pure]
+  | 0, _ => by rw [powC, prim.out_loopStop]; simp [Comp.out, Comp.pure]
   | k + 1, ω => by
-    simp only [powC, Comp.out_bind, out_powC a k, Option.bind_some, DetCost.out_run, pow_succ]
+    rw [powC, prim.out_loopStep]
+    simp only [Comp.out_bind, out_powC a k, Option.bind_some, DetCost.out_run, pow_succ]
 
 theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas
-  | 0 => Comp.meas_pure _
-  | k + 1 => Comp.meas_bind (meas_powC a k) fun _ => DetCost.meas_run _
+  | 0 => prim.meas_loopStop (Comp.meas_pure _)
+  | k + 1 => prim.meas_loopStep _ (Comp.meas_bind (meas_powC a k) fun _ => DetCost.meas_run _)
 
 theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
   Comp.halts_of_out (prim.out_powC a k)
@@ -93,15 +95,41 @@ noncomputable def mNC : Comp ℕ :=
   (prim.xgcd C.g₁ C.N).run >>=ᶜ fun v => (prim.mul v.2.1 C.g₀).run >>=ᶜ fun p =>
     prim.modC p C.N >>=ᶜ fun r => Comp.pure r.toNat
 
+/-- Homogeneous Horner for `f₀(g₀, g₁)`, from the top coefficient down: with `k + 1` passes left
+(the coefficient `h̄_k`), `gp ← gp · g₁` and `acc ← acc · g₀ + h̄_k · gp` (three `mul`, one
+`add`); the loop counter is charged. -/
+noncomputable def hornC : ℕ → ℤ → ℤ → Comp ℤ
+  | 0, acc, _ => prim.loopStop (Comp.pure acc)
+  | k + 1, acc, gp => prim.loopStep (k + 1) ((prim.mul gp C.g₁).run >>=ᶜ fun gp' =>
+      (prim.mul acc C.g₀).run >>=ᶜ fun x => (prim.mul (C.hbar k) gp').run >>=ᶜ fun y =>
+      (prim.add x y).run >>=ᶜ fun acc' => hornC k acc' gp')
+
+theorem out_hornC : ∀ (k : ℕ) (acc gp : ℤ) (ω : ℕ → Bool), (C.hornC prim k acc gp).out ω =
+    some (acc * (C.g₀ : ℤ) ^ k +
+      ∑ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k - i)))
+  | 0, acc, gp, ω => by rw [hornC, prim.out_loopStop]; simp [Comp.out, Comp.pure]
+  | k + 1, acc, gp, ω => by
+    rw [hornC, prim.out_loopStep]
+    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, out_hornC k]
+    congr 1
+    rw [Finset.sum_range_succ, show k + 1 - k = 1 by omega]
+    have h : ∀ i ∈ Finset.range k, (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * (C.g₁ : ℤ) ^ (k + 1 - i))
+        = (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (gp * C.g₁ * (C.g₁ : ℤ) ^ (k - i)) := fun i hi => by
+      rw [show k + 1 - i = k - i + 1 by have := Finset.mem_range.1 hi; omega, pow_succ]; ring
+    rw [Finset.sum_congr rfl h]
+    ring
+
+theorem meas_hornC : ∀ (k : ℕ) (acc gp : ℤ), (C.hornC prim k acc gp).Meas
+  | 0, _, _ => prim.meas_loopStop (Comp.meas_pure _)
+  | k + 1, _, _ => prim.meas_loopStep _ (Comp.meas_bind (DetCost.meas_run _) fun _ =>
+      Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+      Comp.meas_bind (DetCost.meas_run _) fun _ => meas_hornC k _ _)
+
 /-- `f₀(g₀, g₁) = ∑ᵢ c̄ᵢ g₀ⁱ g₁^{d−i}`, `c̄ = (h̄₀, …, h̄_{d−1}, M + 3W + 1)` (Definition 4.1(1),
-PDF p. 28): `M + 3W + 1` by `mul` and `add`, each monomial `g₀ⁱ g₁^{d−i}` by `powC` and `mul`,
-the sum by `dotC` (`d + 1` multiplications and additions). -/
+PDF p. 28): `M + 3W + 1` by `mul` and `add`, then Horner (`hornC`) from it. -/
 noncomputable def f0C : Comp ℤ :=
   (prim.mul 3 C.P.W).run >>=ᶜ fun a => (prim.add C.P.M a).run >>=ᶜ fun b =>
-  (prim.add b 1).run >>=ᶜ fun top =>
-  Comp.mapC (C.d + 1) (fun i => prim.powC C.g₀ i >>=ᶜ fun x =>
-    prim.powC C.g₁ (C.d - i) >>=ᶜ fun y => (prim.mul x y).run) >>=ᶜ fun mono =>
-  prim.dotC (C.d + 1) (fun i => if (i : ℕ) < C.d then (C.hbar i : ℤ) else top) mono
+  (prim.add b 1).run >>=ᶜ fun top => C.hornC prim C.d top 1
 
 /-- **`r_N`** (Definition 4.1(2), PDF p. 28: "`r_N ∈ {0, …, N−1}` satisfy `3 g₁^d r_N ≡
 −f₀(g₀, g₁) (mod N)`"): `u = 3 g₁^d` by `powC` and `mul`; `xgcd(u, N)` gives `s` with
@@ -117,9 +145,7 @@ theorem meas_mNC : (C.mNC prim).Meas :=
 
 theorem meas_f0C : (C.f0C prim).Meas :=
   Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
-  Comp.meas_bind (DetCost.meas_run _) fun _ =>
-  Comp.meas_bind (Comp.meas_mapC _ fun _ => Comp.meas_bind (prim.meas_powC _ _) fun _ =>
-    Comp.meas_bind (prim.meas_powC _ _) fun _ => DetCost.meas_run _) fun _ => prim.meas_dotC _ _ _
+  Comp.meas_bind (DetCost.meas_run _) fun _ => C.meas_hornC prim _ _ _
 
 theorem meas_rNC : (C.rNC prim).Meas :=
   Comp.meas_bind (C.meas_f0C prim) fun _ => Comp.meas_bind (prim.meas_powC _ _) fun _ =>
@@ -129,14 +155,15 @@ theorem meas_rNC : (C.rNC prim).Meas :=
 
 /-- The value `f₀(g₀, g₁)`. -/
 theorem out_f0C (ω : ℕ → Bool) : (C.f0C prim).out ω = some (C.f 0 C.g₀ C.g₁) := by
-  simp only [f0C, Comp.out_bind, DetCost.out_run, Option.bind_some]
-  rw [Comp.out_mapC (C.d + 1) (v := fun i => (C.g₀ : ℤ) ^ (i : ℕ) * (C.g₁ : ℤ) ^ (C.d - i))
-    (fun i ω => by simp only [Comp.out_bind, prim.out_powC, Option.bind_some, DetCost.out_run]),
-    Option.bind_some, prim.out_dotC]
+  simp only [f0C, Comp.out_bind, DetCost.out_run, Option.bind_some, C.out_hornC prim]
   congr 1
   unfold f coeff cbar
-  refine Finset.sum_congr rfl fun i _ => ?_
-  split_ifs <;> simp only [Pi.zero_apply, mul_zero, add_zero] <;> ring
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.val_castSucc, Fin.is_lt, ite_true, Fin.val_last, lt_irrefl, ite_false,
+    Pi.zero_apply, mul_zero, add_zero, Nat.sub_self, pow_zero, mul_one, one_mul]
+  rw [Fin.sum_univ_eq_sum_range
+    (fun i => (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (C.g₁ : ℤ) ^ (C.d - i))]
+  ring
 
 theorem halts_mNC : (C.mNC prim).Halts :=
   Comp.halts_bind (DetCost.halts_run _) fun _ => Comp.halts_bind (DetCost.halts_run _) fun _ =>

@@ -139,30 +139,37 @@ theorem lintegral_out_halts {α : Type} [DecidableEq α] {c : Comp α} (hc : c.M
 
 /-- `n` fair bits, read as an integer `u < 2ⁿ` (`u = 2r + b`: the first coin `b` is the lowest
 bit, `r` is read from the remaining `n − 1` bits): `U = u / 2ⁿ` (PDF p. 30, "Draw
-`U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits"). Each bit costs one coin. -/
-noncomputable def bitsDraw : ℕ → Comp ℕ
-  | 0 => pure 0
-  | n + 1 => coin >>=ᶜ fun b => bitsDraw n >>=ᶜ fun r => pure (2 * r + if b then 1 else 0)
+`U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits"). Each bit costs one coin; the loop counter is
+charged (`loopStep`, `loopStop`: a zero test and a decrement per bit). -/
+noncomputable def bitsDraw (prim : Primitives) : ℕ → Comp ℕ
+  | 0 => prim.loopStop (pure 0)
+  | n + 1 => prim.loopStep (n + 1)
+      (coin >>=ᶜ fun b => bitsDraw prim n >>=ᶜ fun r => pure (2 * r + if b then 1 else 0))
 
-theorem meas_bitsDraw (n : ℕ) : (bitsDraw n).Meas := by
+theorem meas_bitsDraw (prim : Primitives) (n : ℕ) : (bitsDraw prim n).Meas := by
   induction n with
-  | zero => exact meas_pure _
-  | succ n ih => exact meas_bind meas_coin fun _ => meas_bind ih fun _ => meas_pure _
+  | zero => exact prim.meas_loopStop (meas_pure _)
+  | succ n ih =>
+    exact prim.meas_loopStep _ (meas_bind meas_coin fun _ => meas_bind ih fun _ => meas_pure _)
 
-theorem halts_bitsDraw (n : ℕ) : (bitsDraw n).Halts := by
+theorem halts_bitsDraw (prim : Primitives) (n : ℕ) : (bitsDraw prim n).Halts := by
   induction n with
-  | zero => exact halts_pure _
-  | succ n ih => exact halts_bind halts_coin fun _ => halts_bind ih fun _ => halts_pure _
+  | zero => exact prim.halts_loopStop (halts_pure _)
+  | succ n ih =>
+    exact prim.halts_loopStep _ (halts_bind halts_coin fun _ => halts_bind ih fun _ => halts_pure _)
 
-theorem bitsDraw_lt (n : ℕ) : ∀ ω v, (bitsDraw n).out ω = some v → v < 2 ^ n := by
+theorem bitsDraw_lt (prim : Primitives) (n : ℕ) :
+    ∀ ω v, (bitsDraw prim n).out ω = some v → v < 2 ^ n := by
   induction n with
   | zero =>
     intro ω v h
-    simp only [bitsDraw, out, pure, Option.map_some, Option.some.injEq] at h
+    rw [bitsDraw, prim.out_loopStop] at h
+    simp only [out, pure, Option.map_some, Option.some.injEq] at h
     simp [← h]
   | succ n ih =>
     intro ω v h
-    simp only [bitsDraw, out_bind] at h
+    rw [bitsDraw, prim.out_loopStep] at h
+    simp only [out_bind] at h
     obtain ⟨b, -, h⟩ := Option.bind_eq_some_iff.1 h
     obtain ⟨r, hr, h⟩ := Option.bind_eq_some_iff.1 h
     simp only [out, pure, Option.map_some, Option.some.injEq] at h
@@ -186,32 +193,32 @@ theorem sum_range_two_mul_add (n k u : ℕ) (hk : k < 2) (x : ℝ≥0∞) :
     rw [ite_eq_right (by omega), zero_mul]
 
 /-- **The `n` fair bits are uniform** on `{0, …, 2ⁿ − 1}`. -/
-theorem bitsDraw_law (n u : ℕ) :
-    (bitsDraw n).outProb (· = u) = if u < 2 ^ n then 2⁻¹ ^ n else 0 := by
+theorem bitsDraw_law (prim : Primitives) (n u : ℕ) :
+    (bitsDraw prim n).outProb (· = u) = if u < 2 ^ n then 2⁻¹ ^ n else 0 := by
   induction n generalizing u with
   | zero =>
-    rw [bitsDraw, outProb_pure]
+    rw [bitsDraw, prim.outProb_loopStop (meas_pure _), outProb_pure]
     by_cases h : u = 0
     · subst h; simp
     · simp [h, Ne.symm h]
   | succ n ih =>
-    have hm : ∀ b : Bool, (bitsDraw n >>=ᶜ fun r =>
+    have hm : ∀ b : Bool, (bitsDraw prim n >>=ᶜ fun r =>
         pure (2 * r + if b then 1 else 0)).Meas := fun _ =>
-      meas_bind (meas_bitsDraw n) fun _ => meas_pure _
-    rw [bitsDraw, outProb_bind' meas_coin hm]
+      meas_bind (meas_bitsDraw prim n) fun _ => meas_pure _
+    rw [bitsDraw, prim.outProb_loopStep _ (meas_bind meas_coin hm), outProb_bind' meas_coin hm]
     simp only [out, coin, Option.map_some, Option.elim_some]
-    rw [lintegral_head (fun b => (bitsDraw n >>=ᶜ fun r =>
+    rw [lintegral_head (fun b => (bitsDraw prim n >>=ᶜ fun r =>
         pure (2 * r + if b then 1 else 0)).outProb (· = u))]
-    have hin : ∀ b : Bool, (bitsDraw n >>=ᶜ fun r =>
+    have hin : ∀ b : Bool, (bitsDraw prim n >>=ᶜ fun r =>
         pure (2 * r + if b then 1 else 0)).outProb (· = u) =
           if u < 2 ^ (n + 1) ∧ u % 2 = (if b then 1 else 0) then 2⁻¹ ^ n else 0 := by
       intro b
-      rw [outProb_bind' (meas_bitsDraw n) fun _ => meas_pure _]
+      rw [outProb_bind' (meas_bitsDraw prim n) fun _ => meas_pure _]
       simp only [outProb_pure]
-      rw [lintegral_out_halts (meas_bitsDraw n) (halts_bitsDraw n) (Finset.range (2 ^ n))
-        (fun ω v h => Finset.mem_range.2 (bitsDraw_lt n ω v h))]
+      rw [lintegral_out_halts (meas_bitsDraw prim n) (halts_bitsDraw prim n) (Finset.range (2 ^ n))
+        (fun ω v h => Finset.mem_range.2 (bitsDraw_lt prim n ω v h))]
       have : ∀ r ∈ Finset.range (2 ^ n), (if 2 * r + (if b then 1 else 0) = u then
-          (1 : ℝ≥0∞) else 0) * (bitsDraw n).outProb (· = r) =
+          (1 : ℝ≥0∞) else 0) * (bitsDraw prim n).outProb (· = r) =
           (if 2 * r + (if b then 1 else 0) = u then (1 : ℝ≥0∞) else 0) * 2⁻¹ ^ n := by
         intro r hr
         rw [ih, ite_eq_left (Finset.mem_range.1 hr)]
@@ -354,15 +361,16 @@ noncomputable def zetaComp : Comp ℤ :=
 `(ln N)^{O(1)}`, space `O(P)`)." The binary search is charged its stated cost: `C · (lg N)^C` time,
 `C · P` space. `z` is the numerator of `ζ̂`. -/
 noncomputable def radiusDraw (z : ℤ) : Comp ℕ :=
-  Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u =>
+  Comp.bitsDraw prim (4 * P.prec) >>=ᶜ fun u =>
     Comp.charge (prim.C * lg P.N ^ prim.C : ℕ) (prim.C * P.prec : ℕ)
       (bsearch (P.sTil z) u P.Wcut (P.W + 1))
 
-/-- `n` independent radii (PDF p. 30: "independent `R₀, …, R_d ∼ q̃`"). -/
+/-- `n` independent radii (PDF p. 30: "independent `R₀, …, R_d ∼ q̃`"); the loop counter is
+charged (`loopStep`, `loopStop`). -/
 noncomputable def radiiDraw (z : ℤ) : (n : ℕ) → Comp (Fin n → ℕ)
-  | 0 => Comp.pure Fin.elim0
-  | n + 1 => P.radiusDraw prim z >>=ᶜ fun r => radiiDraw z n >>=ᶜ fun rs =>
-      Comp.pure (Fin.cons r rs : Fin (n + 1) → ℕ)
+  | 0 => prim.loopStop (Comp.pure Fin.elim0)
+  | n + 1 => prim.loopStep (n + 1) (P.radiusDraw prim z >>=ᶜ fun r => radiiDraw z n >>=ᶜ fun rs =>
+      Comp.pure (Fin.cons r rs : Fin (n + 1) → ℕ))
 
 /-- **The radius sampler** (PDF p. 30): compute `ζ̂`, then draw `R₀, …, R_d`. -/
 noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
@@ -375,24 +383,24 @@ theorem meas_zetaComp : (P.zetaComp prim).Meas := Comp.meas_charge _ _ _
 theorem halts_zetaComp : (P.zetaComp prim).Halts := Comp.halts_charge _ _ _
 
 theorem meas_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Meas :=
-  Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _
+  Comp.meas_bind (Comp.meas_bitsDraw prim _) fun _ => Comp.meas_charge _ _ _
 
 theorem halts_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Halts :=
-  Comp.halts_bind (Comp.halts_bitsDraw _) fun _ => Comp.halts_charge _ _ _
+  Comp.halts_bind (Comp.halts_bitsDraw prim _) fun _ => Comp.halts_charge _ _ _
 
 theorem meas_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas := by
   induction n with
-  | zero => exact Comp.meas_pure _
+  | zero => exact prim.meas_loopStop (Comp.meas_pure _)
   | succ n ih =>
-    exact Comp.meas_bind (P.meas_radiusDraw prim z) fun _ =>
-      Comp.meas_bind ih fun _ => Comp.meas_pure _
+    exact prim.meas_loopStep _ (Comp.meas_bind (P.meas_radiusDraw prim z) fun _ =>
+      Comp.meas_bind ih fun _ => Comp.meas_pure _)
 
 theorem halts_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Halts := by
   induction n with
-  | zero => exact Comp.halts_pure _
+  | zero => exact prim.halts_loopStop (Comp.halts_pure _)
   | succ n ih =>
-    exact Comp.halts_bind (P.halts_radiusDraw prim z) fun _ =>
-      Comp.halts_bind ih fun _ => Comp.halts_pure _
+    exact prim.halts_loopStep _ (Comp.halts_bind (P.halts_radiusDraw prim z) fun _ =>
+      Comp.halts_bind ih fun _ => Comp.halts_pure _)
 
 theorem meas_radiusSampler : (P.radiusSampler prim).Meas :=
   Comp.meas_bind (P.meas_zetaComp prim) fun z => P.meas_radiiDraw prim z _
@@ -419,12 +427,12 @@ theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       ∑ u ∈ Finset.range (2 ^ (4 * P.prec)),
         (if bsearch (P.sTil z) u P.Wcut (P.W + 1) = R then 1 else 0) * 2⁻¹ ^ (4 * P.prec) := by
-  rw [radiusDraw, Comp.outProb_bind' (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _]
+  rw [radiusDraw, Comp.outProb_bind' (Comp.meas_bitsDraw prim _) fun _ => Comp.meas_charge _ _ _]
   simp only [Comp.outProb_of_out (Comp.out_charge _ _ _)]
-  rw [Comp.lintegral_out_halts (Comp.meas_bitsDraw _) (Comp.halts_bitsDraw _) _
-    (fun ω v h => Finset.mem_range.2 (Comp.bitsDraw_lt _ ω v h))]
+  rw [Comp.lintegral_out_halts (Comp.meas_bitsDraw prim _) (Comp.halts_bitsDraw prim _) _
+    (fun ω v h => Finset.mem_range.2 (Comp.bitsDraw_lt prim _ ω v h))]
   refine Finset.sum_congr rfl fun u hu => ?_
-  rw [Comp.bitsDraw_law, ite_eq_left (Finset.mem_range.1 hu)]
+  rw [Comp.bitsDraw_law prim, ite_eq_left (Finset.mem_range.1 hu)]
 
 /-- Binding `rs ↦ Fin.cons r rs`. -/
 theorem outProb_cons {n : ℕ} {c : Comp (Fin n → ℕ)} (hc : c.Meas) (r : ℕ) (R : Fin (n + 1) → ℕ) :
@@ -461,10 +469,13 @@ theorem radiiDraw_law (z : ℤ) (n : ℕ) (R : Fin n → ℕ) :
   classical
   induction n with
   | zero =>
-    rw [radiiDraw, Comp.outProb_pure, ite_eq_left (Subsingleton.elim _ _)]
+    rw [radiiDraw, prim.outProb_loopStop (Comp.meas_pure _), Comp.outProb_pure,
+      ite_eq_left (Subsingleton.elim _ _)]
     simp
   | succ n ih =>
-    rw [radiiDraw, Comp.outProb_bind' (P.meas_radiusDraw prim z) fun _ =>
+    rw [radiiDraw, prim.outProb_loopStep _ (Comp.meas_bind (P.meas_radiusDraw prim z) fun _ =>
+      Comp.meas_bind (P.meas_radiiDraw prim z n) fun _ => Comp.meas_pure _),
+      Comp.outProb_bind' (P.meas_radiusDraw prim z) fun _ =>
       Comp.meas_bind (P.meas_radiiDraw prim z n) fun _ => Comp.meas_pure _]
     simp only [outProb_cons (P.meas_radiiDraw prim z n), ih]
     rw [Comp.lintegral_out_ite (P.meas_radiusDraw prim z), Fin.prod_univ_succ, mul_comm]

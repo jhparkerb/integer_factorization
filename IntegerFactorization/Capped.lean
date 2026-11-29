@@ -350,4 +350,56 @@ theorem Primitives.lintegral_uniform (prim : Primitives) (K T : ℕ) (hK : 1 ≤
   refine Finset.sum_congr rfl fun k hk => ?_
   rw [outProb_eq_sampleProb, hs k (Finset.mem_range.1 hk)]
 
+/-! ### Counted loops (owner rule, 2026-11-28: nothing the paper counts is free)
+
+A loop of `n` passes keeps a counter. As in `capLoop`, each pass with `k ≥ 1` passes left tests
+the counter for zero (`eqC k 0`, a §2.1 subtraction and a zero read) and decrements it
+(`subC k 1`); the exit tests the counter `0` for zero. The tests read only stored values, so
+the loop's output and law are those of the uncharged loop (`out_loopStep`, `outProb_loopStep`). -/
+
+namespace Primitives
+
+open scoped _root_.IntegerFactorization.Comp
+
+variable (prim : Primitives) {α : Type}
+
+/-- One pass of a counted loop with `k` passes left: test the counter, decrement it, run `c`. -/
+noncomputable def loopStep (k : ℕ) (c : Comp α) : Comp α :=
+  prim.eqC (k : ℤ) 0 >>=ᶜ fun _ => prim.subC (k : ℤ) 1 >>=ᶜ fun _ => c
+
+/-- The exit of a counted loop: the counter's zero test, then `c`. -/
+noncomputable def loopStop (c : Comp α) : Comp α := prim.eqC ((0 : ℕ) : ℤ) 0 >>=ᶜ fun _ => c
+
+theorem out_loopStep (k : ℕ) (c : Comp α) (ω : ℕ → Bool) :
+    (prim.loopStep k c).out ω = c.out (odds (odds ω)) := by
+  simp [loopStep, Comp.out_bind, prim.out_eqC, prim.out_subC]
+
+theorem out_loopStop (c : Comp α) (ω : ℕ → Bool) : (prim.loopStop c).out ω = c.out (odds ω) := by
+  simp [loopStop, Comp.out_bind, prim.out_eqC]
+
+theorem meas_loopStep (k : ℕ) {c : Comp α} (hc : c.Meas) : (prim.loopStep k c).Meas :=
+  Comp.meas_bind (prim.meas_eqC _ _) fun _ => Comp.meas_bind (prim.meas_subC _ _) fun _ => hc
+
+theorem meas_loopStop {c : Comp α} (hc : c.Meas) : (prim.loopStop c).Meas :=
+  Comp.meas_bind (prim.meas_eqC _ _) fun _ => hc
+
+theorem halts_loopStep (k : ℕ) {c : Comp α} (hc : c.Halts) : (prim.loopStep k c).Halts :=
+  Comp.halts_bind (Comp.halts_of_out (prim.out_eqC _ _)) fun _ =>
+    Comp.halts_bind (Comp.halts_of_out (prim.out_subC _ _)) fun _ => hc
+
+theorem halts_loopStop {c : Comp α} (hc : c.Halts) : (prim.loopStop c).Halts :=
+  Comp.halts_bind (Comp.halts_of_out (prim.out_eqC _ _)) fun _ => hc
+
+theorem outProb_loopStep (k : ℕ) {c : Comp α} (hc : c.Meas) (Q : α → Prop) :
+    (prim.loopStep k c).outProb Q = c.outProb Q := by
+  rw [loopStep, Comp.outProb_det_bind (prim.meas_eqC _ _) (prim.out_eqC _ _)
+      (fun _ => Comp.meas_bind (prim.meas_subC _ _) fun _ => hc),
+    Comp.outProb_det_bind (prim.meas_subC _ _) (prim.out_subC _ _) (fun _ => hc)]
+
+theorem outProb_loopStop {c : Comp α} (hc : c.Meas) (Q : α → Prop) :
+    (prim.loopStop c).outProb Q = c.outProb Q := by
+  rw [loopStop, Comp.outProb_det_bind (prim.meas_eqC _ _) (prim.out_eqC _ _) (fun _ => hc)]
+
+end Primitives
+
 end IntegerFactorization
