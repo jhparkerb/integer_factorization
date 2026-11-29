@@ -960,4 +960,103 @@ theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (ω : �
 
 end Primitives
 
+/-! ### The items on which `SingleSplit` is called -/
+
+/-- An item `N₂ > N_alg` on which `Factor` calls `SingleSplit(N₂)` (odd, AKS says composite,
+not a perfect power, no divisor among the odd `t ≤ min(B, N₂ − 2)`) is a valid input of
+`SingleSplit` (Definition 6.1, PDF p. 44: "odd composite non-prime-power integer `N > N_alg` free
+of prime factors `≤ B`"). -/
+theorem ssIn_of_item {N2 : ℕ} (hN : Nalg < N2) (hodd : Odd N2) (hnp : ¬ N2.Prime)
+    (hnpp : ¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2)
+    (htd : ∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) : SSIn N2 := by
+  refine ⟨hN, hodd, hnp, fun hpp => ?_, fun p hp hpN => ?_⟩
+  · obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff _).1 hpp
+    rcases Nat.lt_or_ge k 2 with h | h
+    · have : k = 1 := by omega
+      subst this
+      exact hnp (by simpa using hp)
+    · exact hnpp ⟨p, k, h, rfl⟩
+  · by_contra hB
+    push Not at hB
+    have hpo : Odd p := Odd.of_dvd_nat hodd hpN
+    have hp3 : 3 ≤ p := by
+      rcases Nat.lt_or_ge p 3 with h | h
+      · have := hp.two_le
+        have : p = 2 := by omega
+        subst this; exact absurd hpo (by decide)
+      · exact h
+    obtain ⟨c, hc⟩ := hpN
+    have hc1 : c ≠ 1 := fun h => hnp (by rw [hc, h, mul_one]; exact hp)
+    have hco : Odd c := Odd.of_dvd_nat hodd ⟨p, by rw [hc, mul_comm]⟩
+    have hc3 : 3 ≤ c := by
+      obtain ⟨j, rfl⟩ := hco
+      rcases j with _ | j
+      · omega
+      · omega
+    have hpN2 : p ≤ N2 - 2 := by
+      have : p * 3 ≤ p * c := Nat.mul_le_mul_left _ hc3
+      omega
+    exact htd p (mem_oddList_of hp3 (le_min hB hpN2) hpo) ⟨c, hc⟩
+
+/-! ### Numerics -/
+
+theorem lg_add_one_le {N : ℕ} (hN : 1 ≤ N) : ((lg N + 1 : ℕ) : ℝ) ≤ 4 * (log N + 1) := by
+  have hs : 2 ^ (N.size - 1) ≤ N := by
+    by_contra h
+    push Not at h
+    have h1 := Nat.size_le.2 h
+    have h2 : 0 < N.size := Nat.size_pos.2 (by omega)
+    omega
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
+  have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
+  have hk : ((N.size - 1 : ℕ) : ℝ) * log 2 ≤ log N := by
+    rw [← Real.log_pow]
+    exact log_le_log (by positivity) (by exact_mod_cast hs)
+  have hk' : ((N.size - 1 : ℕ) : ℝ) ≤ 2 * log N := by nlinarith
+  have hsz : (N.size : ℝ) ≤ 2 * log N + 1 := by
+    have : ((N.size - 1 : ℕ) : ℝ) = N.size - 1 := by
+      rw [Nat.cast_sub (Nat.size_pos.2 (by omega))]; simp
+    linarith
+  have hlg : (lg N : ℝ) ≤ 2 * log N + 1 := by
+    unfold lg
+    rw [Nat.cast_max]
+    exact max_le (by simp; linarith) hsz
+  push_cast
+  linarith
+
+open ArithmeticFunction in
+theorem cardFactors_le_logb {m N : ℕ} (hm : 1 ≤ m) (hmN : m ≤ N) :
+    (cardFactors m : ℝ) ≤ logb 2 N := by
+  have h := two_pow_cardFactors_le hm
+  have : ((2 : ℝ) ^ cardFactors m) ≤ N := by exact_mod_cast h.trans hmN
+  calc (cardFactors m : ℝ) = logb 2 ((2 : ℝ) ^ cardFactors m) := by
+        rw [Real.logb_pow, Real.logb_self_eq_one (by norm_num), mul_one]
+    _ ≤ logb 2 N := Real.logb_le_logb_of_le (by norm_num) (by positivity) this
+
+theorem logb_le_four {N : ℕ} (hN : 1 ≤ N) : 2 * logb 2 (N : ℝ) ≤ 4 * (log N + 1) := by
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
+  have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
+  have : logb 2 (N : ℝ) ≤ 2 * log N := by
+    rw [logb, div_le_iff₀ (by linarith)]; nlinarith
+  linarith
+
+theorem Lambda13_mono {x y : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : x ≤ y) :
+    Lambda13 x ≤ Lambda13 y := by
+  have hy : exp 1 ≤ log y := le_trans hx (log_le_log (by linarith) hxy)
+  rw [← Lam_eq_Lambda13 hx, ← Lam_eq_Lambda13 hy]
+  exact Lam_mono hx1 hxy
+
+/-- `B(N₂) ≤ e^{18 Λ(N) + 20}` for every large `N₂ ≤ N` (PDF p. 48: "For every worklist item
+`N₂ ≤ N`, since `Λ_{1/3}(N₂) ≤ Λ_{1/3}(N)` …"). -/
+theorem B_le_exp {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤ N) :
+    ((Params.stage4 N2).B : ℝ) ≤ exp (18 * Lambda13 N + 20) := by
+  have hspec := Params.stage4_spec N2 hN2
+  obtain ⟨-, h2, h0⟩ := Params.B_log hspec hL
+  have hΛ : Lambda13 (N2 : ℝ) ≤ Lambda13 N :=
+    Lambda13_mono (by exact_mod_cast (show 1 ≤ N2 by omega)) hL.e_le_log (by exact_mod_cast hle)
+  calc ((Params.stage4 N2).B : ℝ) = exp (log (Params.stage4 N2).B) := (exp_log h0).symm
+    _ ≤ _ := exp_le_exp.2 (by
+      have : log ((Params.stage4 N2).B : ℝ) ≤ 18 * Lambda13 (N2 : ℝ) + 20 := h2
+      linarith)
+
 end IntegerFactorization
