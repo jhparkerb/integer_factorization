@@ -11,9 +11,10 @@ import Mathlib.Analysis.PSeries
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry
 (PDF pp. 24–28) — items L3.6(1)–(4)
 
-The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is
-`lemma_3_6_2_alg` in `Sec3/Algorithms.lean`. The statement and proof of L3.6(4) (`lemma_3_6_4`)
-are in `Sec3/Lemma364.lean`; the objects it is stated with are here.
+The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is over `Comp`:
+`nonSkewC`, `boxDrawC` (Sec6/DescentTreeComp.lean), costs in Sec6/BoxCost.lean.
+The statement and proof of L3.6(4) (`lemma_3_6_4`) are in `Sec3/Lemma364.lean`; the objects it
+is stated with are here.
 -/
 
 namespace IntegerFactorization
