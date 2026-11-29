@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.FactorC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec6.SpaceFinC
+import IntegerFactorization.Sec6.FactorCostC
 import IntegerFactorization.Sec6.WaldC
 import IntegerFactorization.Asymptotics
 import IntegerFactorization.Sec6.LapSamplerCost
@@ -250,8 +251,8 @@ theorem step_6_4_factorC (prim : Primitives) :
       (prim.factorC N).expTime ≤ ENNReal.ofReal (L13 N 19) +
         ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
           ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-            (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) := by
-  sorry
+            (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) :=
+  factorC_expTime_le prim
 
 /-- The absorption inequalities behind `step_6_4_recC`. -/
 theorem step_6_4_absorbC (C₀ : ℝ) (hC₀ : 0 ≤ C₀) : ∀ᶠ N : ℕ in atTop,
@@ -672,8 +673,8 @@ theorem step_6_2_factorC (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       wsp (prim.factorC N) ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
         ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-          wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) := by
-  sorry
+          wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) :=
+  factorC_worstSpace_le prim
 
 /-- **T6.2 recurrence** (PDF p. 47): `S(N) ≤ e^{37.6Λ} + S₁ + S₂` for large `N`. -/
 theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
