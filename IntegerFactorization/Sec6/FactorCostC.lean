@@ -1375,4 +1375,135 @@ theorem factorC_expTime_le (prim : Primitives) :
         simp only [Kfd]; ring
     _ ≤ _ := by gcongr
 
+/-! ### Step 2: `Factor`'s own workspace -/
+
+open ArithmeticFunction in
+/-- **T6.2 step (worklist)** (proof of Theorem 1.1, Step 2, PDF p. 47): "In `Factor(N)` for
+`N > N₀`, the worklist `W` and multiset `O` occupy `O((log₂ N)²)` bits, and each call to
+`SingleSplit(N₂)` overwrites the same tape segment, using at most `C_sp` bits if `N₂ ≤ N₀` …".
+
+On every coin sequence the workspace of `Factor(N)` is its own `(log₂ N)^{O(1)} ≤ L_N(1/3, 1)`
+(`procC_space_le`, `space_absorb`) plus one `SingleSplit(N₂)` segment: a constant `C₀` for the
+finitely many items below the threshold, else the worst case over the valid inputs
+`N₀ < N₂ ≤ N` (`SSIn`, `ssIn_of_item`). -/
+theorem factorC_worstSpace_le (prim : Primitives) :
+    ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
+      ((prim.factorC N).worstSpace : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
+        ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
+          ((prim.singleSplitC (prim.facBelow N₂) N₂).worstSpace : ℝ≥0∞)) := by
+  obtain ⟨NL, hNL⟩ := eventually_atTop.1 eventually_LargeN
+  obtain ⟨NA, hNA⟩ := eventually_atTop.1 prim.space_absorb
+  refine ⟨max (max NL NA) (Nalg + 1), fun N₀ => ?_⟩
+  set Nt := max (max N₀ Nalg) NL
+  set ss := fun N2 => prim.singleSplitC (prim.facBelow N2) N2
+  set C₀ : ℕ := ∑ N2 ∈ Finset.range (Nt + 1),
+    (prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat)
+  refine ⟨C₀, fun N hN => ?_⟩
+  have hNalg : Nalg < N := by omega
+  set E := lg N + 1
+  have hE : 2 ≤ E := by have := one_le_lg N; omega
+  have hNE : N < 2 ^ E := lt_of_lt_of_le (lt_two_pow_lg N) (Nat.pow_le_pow_right (by norm_num)
+    (by omega))
+  set Wsup : ℕ∞ := ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂), (ss N₂).worstSpace
+  set X : ℕ∞ := (C₀ : ℕ∞) + Wsup
+  set W : ℕ∞ := (prim.aS E : ℕ∞) + X
+  -- the search for `d*` of every item
+  have hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
+      ∀ ω, (prim.findDivC (prim.facBelow N) N2).space ω ≤ W := by
+    intro N2 hodd h3 hle hnp hnpp ω
+    by_cases hsmall : N2 ≤ Nt
+    · rw [prim.findDivC_facBelow hle]
+      have hfin := prim.worstSpace_singleSplitC_lt_top N2
+      refine (prim.findDivC_space_le (fac := prim.facBelow N2) (E := lg N2) (one_le_lg N2)
+        (lt_two_pow_lg N2) (ss N2).worstSpace (fun _ => by rw [prim.ite_facBelow le_rfl]) ω).trans
+        (le_trans ?_ (le_trans le_self_add le_add_self))
+      rw [← ENat.coe_toNat hfin.ne]
+      have : prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat ≤ C₀ :=
+        Finset.single_le_sum (f := fun N2 => prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat)
+          (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+      exact_mod_cast this
+    · have hN2 : Nalg < N2 := by omega
+      have hL : LargeN N2 := hNL N2 (by omega)
+      refine (prim.findDivC_space_le (fac := prim.facBelow N) (by omega)
+        (lt_of_le_of_lt hle hNE) Wsup (fun htd => ?_) ω).trans ?_
+      · rw [prim.ite_facBelow hle]
+        exact le_iSup₂_of_le (f := fun N₂ (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂) =>
+          (ss N₂).worstSpace) N2 ⟨by omega, hle, ssIn_of_item hN2 hodd hnp hnpp htd⟩ le_rfl
+      · have hB : (Params.stage4 N2).B ≤ N2 := Params.B_le_N (Params.stage4_spec N2 hN2) hL
+        have hbB : Sized.bits (Params.stage4 N2).B ≤ E + 1 :=
+          bits_nat_lt (lt_of_le_of_lt (hB.trans hle) hNE)
+        have : prim.fdS N2 E ≤ prim.aS E := by
+          unfold Primitives.fdS Primitives.aS; omega
+        calc (prim.fdS N2 E : ℕ∞) + Wsup ≤ (prim.aS E : ℕ∞) + Wsup := natE_add_le Wsup this
+          _ ≤ W := add_le_add le_rfl le_add_self
+  -- `Factor(N)`: strip, the worklist, step (3)
+  obtain ⟨v, hv⟩ := prim.detB_strip2C hE (by omega : 1 ≤ N) hNE
+  obtain ⟨m, k, hmk, hprod, hodd⟩ := prim.out_strip2C (by omega : 1 ≤ N) (fun _ => false)
+  rw [hv.out] at hmk
+  cases hmk
+  have hm1 : 1 ≤ m := by obtain ⟨j, rfl⟩ := hodd; omega
+  have hmN : m ≤ N := by rw [← hprod]; exact Nat.le_mul_of_pos_right _ (by positivity)
+  have hΩ : cardFactors m ≤ E := by
+    have h := two_pow_cardFactors_le hm1
+    have : cardFactors m < E :=
+      (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt (h.trans hmN) hNE)
+    omega
+  have hkN : k < N := (Primitives.lt_of_mul_two_pow hprod hm1).2
+  have hbs : Sized.bits (m, k) ≤ 2 * (E + 1) := by
+    have := bits_nat_lt (lt_of_le_of_lt hmN hNE)
+    have := bits_nat_lt (lt_trans hkN hNE)
+    show Sized.bits m + Sized.bits k ≤ _
+    omega
+  have hproc := prim.procC_space_le (prim.facBelow N) hE hNE W hfd m hodd hmN
+  have hsp : ∀ ω, (prim.factorC N).space ω ≤ (prim.sS E : ℕ∞) + X := by
+    intro ω
+    rw [prim.factorC_eq, if_neg (by omega)]
+    refine Comp.space_bind_le (fun ω => (hv.space ω).trans (le_trans ?_ le_self_add))
+      (fun ω s hs ω' => ?_) ω
+    · have : prim.C * E + 5 * (E + 1) + 1 ≤ prim.sS E := by unfold Primitives.sS; omega
+      exact_mod_cast this
+    rw [hv.out] at hs
+    cases hs
+    have hsSdef : prim.sS E = (prim.C * E + 5 * (E + 1) + 1) + 2 * (E + 1) +
+        (E * Primitives.potD E + prim.ownS E + prim.aS E) + (E * (E + 1) + 1) + prim.finS E := rfl
+    have hfinS : prim.finS E = prim.C * E ^ 7 + 2 + (1 + (E * E + 1 + (E + 1 + prim.C * E +
+        prim.C * (E * E)))) := rfl
+    set R := prim.sS E - Sized.bits (m, k)
+    refine le_trans (add_le_add le_rfl (Comp.space_bind_le (S := (R : ℕ∞) + X)
+      (fun ω => (hproc ω).trans ?_) (fun ω O hO ω'' => ?_) ω')) (hold_le X (by omega))
+    · have h1 : cardFactors m * Primitives.potD E ≤ E * Primitives.potD E :=
+        Nat.mul_le_mul_right _ hΩ
+      calc ((cardFactors m * Primitives.potD E : ℕ) : ℕ∞) + ((prim.ownS E : ℕ) + W)
+          = ((cardFactors m * Primitives.potD E + prim.ownS E + prim.aS E : ℕ) : ℕ∞) + X := by
+            simp only [W]; push_cast; ring
+        _ ≤ (R : ℕ∞) + X := natE_add_le X (by omega)
+    · obtain ⟨hp, hpr⟩ := prim.allOut_procC _ m hodd ω O hO
+      have hp' : ∀ p ∈ List.replicate k 2 ++ O, p.Prime := by
+        intro p hp'
+        rcases List.mem_append.1 hp' with h | h
+        · rw [List.eq_of_mem_replicate h]; exact Nat.prime_two
+        · exact hp p h
+      have hprod' : (List.replicate k 2 ++ O).prod = N := by
+        rw [List.prod_append, List.prod_replicate, hpr, ← hprod, mul_comm]
+      obtain ⟨w, hw⟩ := prim.detB_finishC (by omega) (by omega : 1 ≤ N) hNE hp' hprod'
+      have hbO := bits_primes_le hp (hpr ▸ hmN) hNE
+      rw [hpr] at hbO
+      have h2 : cardFactors m * (E + 1) ≤ E * (E + 1) := Nat.mul_le_mul_right _ hΩ
+      refine le_trans (add_le_add le_rfl (hw.space ω'')) (le_trans ?_ le_self_add)
+      have : Sized.bits O + (prim.C * E ^ 7 + 2 + (1 + (E * E + 1 + (E + 1 + prim.C * E +
+          prim.C * (E * E))))) ≤ R := by omega
+      exact_mod_cast this
+  -- the worst case, in `ℝ≥0∞`
+  have hW : (prim.factorC N).worstSpace ≤ (prim.sS E : ℕ∞) + X := iSup_le hsp
+  have habs := hNA N (by omega)
+  calc ((prim.factorC N).worstSpace : ℝ≥0∞)
+      ≤ (((prim.sS E : ℕ∞) + X : ℕ∞) : ℝ≥0∞) := by exact_mod_cast hW
+    _ = (prim.sS E : ℝ≥0∞) + ((C₀ : ℝ≥0∞) + ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
+          ((ss N₂).worstSpace : ℝ≥0∞)) := by
+        simp only [X, Wsup, ENat.toENNReal_add, ENat.toENNReal_coe, ENat.toENNReal_iSup]
+    _ ≤ _ := by
+        gcongr
+        · rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal habs
+        · rw [ENNReal.ofReal_natCast]
+
 end IntegerFactorization
