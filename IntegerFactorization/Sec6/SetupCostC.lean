@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC
 import IntegerFactorization.Sec6.Step3
+import IntegerFactorization.Sec6.SetupNumC
 
 /-!
 # Steps 1–2 of the outer phase: expected time and worst-case space (PDF pp. 47–48)
