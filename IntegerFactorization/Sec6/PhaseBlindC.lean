@@ -109,7 +109,7 @@ noncomputable def sanT (s : ℤ) (b : ℕ → Bool) (w : ZMod P.N) : TrialOut PR
 open Classical in
 /-- **The blind collector of Steps 3–4 for frozen tail coins `b`** (PDF pp. 47–48): trial `m` on
 `w` is `sanT` with coins `b m`; Step 4 is `finish (paperFinisher P) σ`; `R = R_tot`. -/
-noncomputable def frozenBlind (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool) : Blind P.N where
+noncomputable abbrev frozenBlind (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool) : Blind P.N where
   Rel := PRel
   Ω₁ := Option (Fin M)
   ρ := fun o => if o = none then 1 else 0
