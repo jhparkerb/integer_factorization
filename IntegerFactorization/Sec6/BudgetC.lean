@@ -1,4 +1,6 @@
 import IntegerFactorization.Sec6.FactorC
+import IntegerFactorization.Sec6.PhaseCostC
+import IntegerFactorization.Sec6.SpaceFinC
 import IntegerFactorization.Sec6.WaldC
 import IntegerFactorization.Asymptotics
 import IntegerFactorization.Sec6.LapSamplerCost
@@ -114,11 +116,6 @@ theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < �
 
 /-! ### The inputs of `SingleSplit` -/
 
-/-- The inputs on which `Factor` calls `SingleSplit` above `N_alg` (Definition 6.1): odd,
-composite, not a prime power, no prime factor `≤ B`. -/
-def SSIn (N : ℕ) : Prop :=
-  Nalg < N ∧ Odd N ∧ ¬ N.Prime ∧ ¬ IsPrimePow N ∧ ∀ p, p.Prime → p ∣ N → (Params.stage4 N).B < p
-
 theorem Primitives.ok_facBelow (prim : Primitives) (N m : ℕ) : (prim.facBelow N m).Ok := by
   unfold Primitives.facBelow
   split_ifs
@@ -138,13 +135,24 @@ elimination takes `O(R_tot³) ≤ L_N(1/3, 55)`, at most 14 invocations of Lemma
 `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`." -/
 theorem step_6_4_phaseC (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
-      ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
+      ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) →
+        (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).AllOut (· = facList m)) →
+        ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).expTime ≤ ENNReal.ofReal S₁) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) →
           (fac m).expTime ≤ ENNReal.ofReal S₂) →
         (PhaseC.phaseC prim (Params.stage4 N) fac).expTime ≤
           ENNReal.ofReal (L13 N 55.1 + L13 N 21.2 * S₁ + L13 N 23.3 * S₂) := by
-  sorry
+  obtain ⟨N₁, h⟩ := phaseC_tb hC prim
+  refine ⟨N₁, fun N hN hSS fac hok hout S₁ S₂ hS₁ hS₂ h₁ h₂ => ?_⟩
+  have hB := (h N hN hSS fac (ENNReal.ofReal S₁) (ENNReal.ofReal S₂) ⊤
+    ⟨hok, hout, h₁, h₂, fun _ _ _ => le_top⟩).expTime_le
+  refine hB.trans (le_of_eq ?_)
+  have h1 : 0 ≤ L13 N 55.1 := (exp_pos _).le
+  have h2 : 0 ≤ L13 N 21.2 := (exp_pos _).le
+  have h3 : 0 ≤ L13 N 23.3 := (exp_pos _).le
+  rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_add h1 (by positivity),
+    ENNReal.ofReal_mul h2, ENNReal.ofReal_mul h3]
 
 /-- **T6.4 step (`SingleSplit`)** (PDF p. 49): "Multiplying by 2 for step-for-step interleaving
 with background trial division and by at most 3 expected outer phases (Wald's identity)"; the
@@ -242,7 +250,7 @@ theorem step_6_4_factorC (prim : Primitives) :
       (prim.factorC N).expTime ≤ ENNReal.ofReal (L13 N 19) +
         ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
           ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-            (prim.singleSplitC (prim.facBelow N) N₂).expTime) := by
+            (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) := by
   sorry
 
 /-- The absorption inequalities behind `step_6_4_recC`. -/
@@ -315,7 +323,7 @@ theorem step_6_4_recC (hC : ClassicalInputs) (prim : Primitives) :
   have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast (show 2 ≤ N by omega)
   set R : ℝ := L13 N 1 + 6 * (L13 N 55.1 + L13 N 21.2 * S₁ + L13 N 23.3 * S₂) with hR
   have key : (⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-      (prim.singleSplitC (prim.facBelow N) N₂).expTime) ≤ ENNReal.ofReal R := by
+      (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) ≤ ENNReal.ofReal R := by
     refine iSup₂_le fun N₂ ⟨hlt, hle, hSS⟩ => ?_
     have hN₂e : exp 1 ≤ log (N₂ : ℝ) := he N₂ (by omega)
     have hN₂1 : (1 : ℝ) ≤ N₂ := by exact_mod_cast (show 1 ≤ N₂ by omega)
@@ -331,23 +339,24 @@ theorem step_6_4_recC (hC : ClassicalInputs) (prim : Primitives) :
       calc (N₂ : ℝ) ^ ((1 : ℝ) / 10) < (N₂ : ℝ) ^ (1 : ℝ) :=
             rpow_lt_rpow_of_exponent_lt h1 (by norm_num)
         _ = N₂ := rpow_one _
-    have hfb : ∀ m : ℕ, (m : ℝ) < N₂ → (prim.facBelow N m).expTime = (prim.factorC m).expTime := by
+    have hfb : ∀ m : ℕ, (m : ℝ) < N₂ → prim.facBelow N₂ m = prim.factorC m := by
       intro m hm
-      have : m < N := by
-        have : (m : ℝ) < N := lt_of_lt_of_le hm hN₂N
-        exact_mod_cast this
+      have : m < N₂ := by exact_mod_cast hm
       simp [Primitives.facBelow, this]
-    have hphN₂ := hph N₂ (by omega) hSS (prim.facBelow N) (prim.ok_facBelow N) S₁ S₂ hS₁ hS₂
+    have hphN₂ := hph N₂ (by omega) hSS (prim.facBelow N₂) (prim.ok_facBelow N₂)
+      (fun (m : ℕ) hm2 hm => by
+        rw [hfb m (lt_of_le_of_lt hm hsq)]
+        exact prim.allOut_factorC (by omega)) S₁ S₂ hS₁ hS₂
       (fun (m : ℕ) hm2 hm => by
         rw [hfb m (lt_of_le_of_lt hm hsq)]
         exact hb₁ m hm2 (hm.trans (by gcongr)))
       (fun (m : ℕ) hm2 hm => by
         rw [hfb m (lt_of_le_of_lt hm hrt)]
         exact hb₂ m hm2 (hm.trans (rpow_le_rpow (by positivity) hN₂N (by norm_num))))
-    calc (prim.singleSplitC (prim.facBelow N) N₂).expTime
+    calc (prim.singleSplitC (prim.facBelow N₂) N₂).expTime
         ≤ ENNReal.ofReal (L13 N₂ 1) +
-            6 * (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N)).expTime :=
-          hs N₂ (by omega) hSS N hle
+            6 * (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N₂)).expTime :=
+          hs N₂ (by omega) hSS N₂ le_rfl
       _ ≤ ENNReal.ofReal (L13 N₂ 1) +
             6 * ENNReal.ofReal (L13 N₂ 55.1 + L13 N₂ 21.2 * S₁ + L13 N₂ 23.3 * S₂) := by
           gcongr
@@ -367,7 +376,7 @@ theorem step_6_4_recC (hC : ClassicalInputs) (prim : Primitives) :
   calc (prim.factorC N).expTime
       ≤ ENNReal.ofReal (L13 N 19) + ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
           ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-            (prim.singleSplitC (prim.facBelow N) N₂).expTime) := hC₀ N (by omega)
+            (prim.singleSplitC (prim.facBelow N₂) N₂).expTime) := hC₀ N (by omega)
     _ ≤ ENNReal.ofReal (L13 N 19) + ENNReal.ofReal (2 * logb 2 N) *
           (ENNReal.ofReal C₀' + ENNReal.ofReal R) := by
         gcongr; exact le_max_left _ _
@@ -410,8 +419,9 @@ noncomputable abbrev wsp (c : Comp α) : ℝ≥0∞ := (c.worstSpace : ℝ≥0�
 /-- **T6.2 step (finiteness)** (PDF p. 47: "`C_sp := max(1, max_{2≤M≤N₀} S_M(M))` (finite and
 effective by Step 1)"): the worst-case workspace of `Factor(N)` is finite for every `N ≥ 2`. -/
 theorem step_6_2_finite (prim : Primitives) :
-    ∀ N, 2 ≤ N → wsp (prim.factorC N) < ⊤ := by
-  sorry
+    ∀ N, 2 ≤ N → wsp (prim.factorC N) < ⊤ := fun N _ => by
+  have := prim.worstSpace_factorC_lt_top N
+  exact ENat.toENNReal_lt_top.2 this
 
 /-- **T6.2 step (one outer phase)** (PDF p. 47): "Step 1 uses `(ln N)^{O(1)}` space; Step 2 uses
 `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma 5.1(3)). Step 3 stores at most
@@ -423,12 +433,38 @@ Lemma 5.2 … in space `≤ L_N(1/3, 19)`. … every recursive call `Factor(M)` 
 trees are on `M ≤ N^{1/10}`. -/
 theorem step_6_2_phaseC (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
-      ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
+      ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) →
+        (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).AllOut (· = facList m)) →
+        ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → wsp (fac m) ≤ ENNReal.ofReal S₁) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) → wsp (fac m) ≤ ENNReal.ofReal S₂) →
         wsp (PhaseC.phaseC prim (Params.stage4 N) fac) ≤
-          ENNReal.ofReal (L13 N 37.4) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂) := by
-  sorry
+          ENNReal.ofReal (L13 N 37.4 + 2) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂) := by
+  obtain ⟨N₁, h⟩ := phaseC_sb hC prim
+  refine ⟨N₁, fun N hN hSS fac hok hout S₁ S₂ hS₁ hS₂ h₁ _ => ?_⟩
+  have hT : ∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).worstSpace ≤ (⌈S₁⌉₊ : ℕ∞) := by
+    intro m hm2 hm
+    have h1 := h₁ m hm2 hm
+    have h2 : ENNReal.ofReal S₁ ≤ ((⌈S₁⌉₊ : ℕ∞) : ℝ≥0∞) := by
+      rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+      exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
+    exact_mod_cast h1.trans h2
+  have hB := (h N hN hSS fac ⊤ ⊤ (⌈S₁⌉₊ : ℕ∞)
+    ⟨hok, hout, fun _ _ _ => le_top, fun _ _ _ => le_top, hT⟩).worstSpace_le
+  have hc : ((⌈L13 N 37.4⌉₊ + ⌈S₁⌉₊ : ℕ) : ℝ≥0∞) ≤
+      ENNReal.ofReal (L13 N 37.4 + 2) + ENNReal.ofReal S₁ := by
+    have h0 : 0 ≤ L13 N 37.4 := (exp_pos _).le
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_add (by positivity) hS₁]
+    refine ENNReal.ofReal_le_ofReal ?_
+    push_cast
+    have := Nat.ceil_lt_add_one h0
+    have := Nat.ceil_lt_add_one hS₁
+    linarith
+  calc wsp (PhaseC.phaseC prim (Params.stage4 N) fac)
+      ≤ (((⌈L13 N 37.4⌉₊ : ℕ∞) + (⌈S₁⌉₊ : ℕ∞) : ℕ∞) : ℝ≥0∞) := by exact_mod_cast hB
+    _ = ((⌈L13 N 37.4⌉₊ + ⌈S₁⌉₊ : ℕ) : ℝ≥0∞) := by push_cast; rfl
+    _ ≤ ENNReal.ofReal (L13 N 37.4 + 2) + ENNReal.ofReal S₁ := hc
+    _ ≤ _ := add_le_add le_rfl le_self_add
 
 /-- Space of one trial division `t ∣ n` with `t ≤ n`: the `divmod` and the held remainder. -/
 theorem space_tdPass_le (prim : Primitives) {n t : ℕ} (ht : t ≤ n) (s : Option ℕ)
@@ -636,7 +672,7 @@ theorem step_6_2_factorC (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       wsp (prim.factorC N) ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
         ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-          wsp (prim.singleSplitC (prim.facBelow N) N₂)) := by
+          wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) := by
   sorry
 
 /-- **T6.2 recurrence** (PDF p. 47): `S(N) ≤ e^{37.6Λ} + S₁ + S₂` for large `N`. -/
@@ -653,9 +689,9 @@ theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
   obtain ⟨N₅, he⟩ := eventually_atTop.1 eventually_exp_one_le_log
   set N₀ := max (max N₂ N₃) (max N₅ (Nalg + 1)) with hN₀
   obtain ⟨C₀, hC₀⟩ := hf N₀
-  have habs : ∀ᶠ N : ℕ in atTop, L13 N 1 + (max C₀ 0 + (L13 N 1 + L13 N 37.4)) ≤
+  have habs : ∀ᶠ N : ℕ in atTop, L13 N 1 + (max C₀ 0 + (L13 N 1 + (L13 N 37.4 + 2))) ≤
       exp (37.6 * Lam N) := by
-    filter_upwards [polylog_le_L13 (max C₀ 0) 0 (show (0 : ℝ) < 0.1 by norm_num),
+    filter_upwards [polylog_le_L13 (max C₀ 0 + 2) 0 (show (0 : ℝ) < 0.1 by norm_num),
       polylog_le_L13 5 0 (show (0 : ℝ) < 0.1 by norm_num), eventually_exp_one_le_log]
       with N h1 h2 he
     simp only [pow_zero, mul_one] at h1 h2
@@ -675,8 +711,8 @@ theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
   have hNN₀ : N₀ < N := by omega
   have hN6 := h6 N (by omega)
   have key : (⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-      wsp (prim.singleSplitC (prim.facBelow N) N₂)) ≤
-      ENNReal.ofReal (L13 N 1 + L13 N 37.4) + ENNReal.ofReal S₁ + ENNReal.ofReal S₂ := by
+      wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) ≤
+      ENNReal.ofReal (L13 N 1 + (L13 N 37.4 + 2)) + ENNReal.ofReal S₁ + ENNReal.ofReal S₂ := by
     refine iSup₂_le fun N₂ ⟨hlt, hle, hSS⟩ => ?_
     have hN₂e : exp 1 ≤ log (N₂ : ℝ) := he N₂ (by omega)
     have hN₂1 : (1 : ℝ) ≤ N₂ := by exact_mod_cast (show 1 ≤ N₂ by omega)
@@ -692,29 +728,32 @@ theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
       calc (N₂ : ℝ) ^ ((1 : ℝ) / 10) < (N₂ : ℝ) ^ (1 : ℝ) :=
             rpow_lt_rpow_of_exponent_lt h1 (by norm_num)
         _ = N₂ := rpow_one _
-    have hfb : ∀ m : ℕ, (m : ℝ) < N₂ → wsp (prim.facBelow N m) = wsp (prim.factorC m) := by
+    have hfb : ∀ m : ℕ, (m : ℝ) < N₂ → prim.facBelow N₂ m = prim.factorC m := by
       intro m hm
-      have : m < N := by
-        have : (m : ℝ) < N := lt_of_lt_of_le hm hN₂N
-        exact_mod_cast this
+      have : m < N₂ := by exact_mod_cast hm
       simp [Primitives.facBelow, this]
-    have hphN₂ := hph N₂ (by omega) hSS (prim.facBelow N) (prim.ok_facBelow N) S₁ S₂ hS₁ hS₂
+    have hphN₂ := hph N₂ (by omega) hSS (prim.facBelow N₂) (prim.ok_facBelow N₂)
+      (fun (m : ℕ) hm2 hm => by
+        rw [hfb m (lt_of_le_of_lt hm hsq)]
+        exact prim.allOut_factorC (by omega)) S₁ S₂ hS₁ hS₂
       (fun (m : ℕ) hm2 hm => by
         rw [hfb m (lt_of_le_of_lt hm hsq)]
         exact hb₁ m hm2 (hm.trans (by gcongr)))
       (fun (m : ℕ) hm2 hm => by
         rw [hfb m (lt_of_le_of_lt hm hrt)]
         exact hb₂ m hm2 (hm.trans (rpow_le_rpow (by positivity) hN₂N (by norm_num))))
-    calc wsp (prim.singleSplitC (prim.facBelow N) N₂)
+    calc wsp (prim.singleSplitC (prim.facBelow N₂) N₂)
         ≤ ENNReal.ofReal (L13 N₂ 1) +
-            wsp (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N)) :=
-          hs N₂ (by omega) hSS N hle
+            wsp (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N₂)) :=
+          hs N₂ (by omega) hSS N₂ le_rfl
       _ ≤ ENNReal.ofReal (L13 N₂ 1) +
-            (ENNReal.ofReal (L13 N₂ 37.4) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by
+            (ENNReal.ofReal (L13 N₂ 37.4 + 2) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by
           gcongr
       _ ≤ ENNReal.ofReal (L13 N 1) +
-            (ENNReal.ofReal (L13 N 37.4) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by
-          gcongr <;> exact L13_le_L13 hN₂1 hN₂e hN₂N (by norm_num)
+            (ENNReal.ofReal (L13 N 37.4 + 2) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by
+          gcongr
+          · exact L13_le_L13 hN₂1 hN₂e hN₂N (by norm_num)
+          · exact L13_le_L13 hN₂1 hN₂e hN₂N (by norm_num)
       _ = _ := by
           rw [ENNReal.ofReal_add (p := L13 N 1) (by unfold L13; positivity)
             (by unfold L13; positivity)]
@@ -722,15 +761,17 @@ theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
   calc wsp (prim.factorC N)
       ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
           ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
-            wsp (prim.singleSplitC (prim.facBelow N) N₂)) := hC₀ N (by omega)
+            wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) := hC₀ N (by omega)
     _ ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal (max C₀ 0) +
-          (ENNReal.ofReal (L13 N 1 + L13 N 37.4) + ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by
+          (ENNReal.ofReal (L13 N 1 + (L13 N 37.4 + 2)) + ENNReal.ofReal S₁ +
+            ENNReal.ofReal S₂)) := by
         gcongr; exact le_max_left _ _
-    _ = ENNReal.ofReal (L13 N 1 + (max C₀ 0 + (L13 N 1 + L13 N 37.4)))
+    _ = ENNReal.ofReal (L13 N 1 + (max C₀ 0 + (L13 N 1 + (L13 N 37.4 + 2))))
           + ENNReal.ofReal S₁ + ENNReal.ofReal S₂ := by
         have hm : 0 ≤ max C₀ 0 := le_max_right _ _
         have h1 : 0 ≤ L13 N 1 := (exp_pos _).le
-        have h2 : 0 ≤ L13 N 37.4 := (exp_pos _).le
+        have h2 : 0 ≤ L13 N 37.4 + 2 := by
+          have := (exp_pos (37.4 * Lambda13 N)); unfold L13; linarith
         rw [ENNReal.ofReal_add h1 (add_nonneg hm (add_nonneg h1 h2)),
           ENNReal.ofReal_add hm (add_nonneg h1 h2)]
         ring

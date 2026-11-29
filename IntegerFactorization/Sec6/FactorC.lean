@@ -718,13 +718,16 @@ noncomputable def singleSplitC (N : ℕ) : Comp ℕ :=
 `N₂ ≤ N_alg`, set `d* := min{t ≥ 3 : t | N₂}`. Otherwise compute `B = B(N₂)` (Definition 2.7)
 and trial-divide `N₂` by all odd `3 ≤ t ≤ min(B, N₂ − 2)`. If a divisor `1 < d* < N₂` is found,
 … Otherwise invoke `d* ← SingleSplit(N₂)`." `B` is charged as one Lemma 2.8 quantity
-(`polyLogC`). -/
+(`polyLogC`). Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
+call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋`, Lemma 4.6(1), PDF p. 40);
+the restriction is how Lean sees that the recursion terminates, and it makes the cost of
+`SingleSplit(N₂)` a function of `N₂` alone. -/
 noncomputable def findDivC (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
   prim.polyLogC N2 (Params.stage4 N2).B >>=ᶜ fun B =>
     prim.trialDivC N2 (oddList (min B (N2 - 2))) >>=ᶜ fun o => match o with
       | some d => Comp.pure d
-      | none => prim.singleSplitC fac N2
+      | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
 
 theorem ok_singleSplitC (hfac : ∀ m, (fac m).Ok) (N : ℕ) : (prim.singleSplitC fac N).Ok := by
   refine Comp.ok_bind (prim.ok_polyLogC _ _) fun v => ?_
@@ -740,7 +743,10 @@ theorem ok_findDivC (hfac : ∀ m, (fac m).Ok) (N2 : ℕ) : (prim.findDivC fac N
   · refine Comp.ok_bind (prim.ok_polyLogC _ _) fun B =>
       Comp.ok_bind (prim.ok_trialDivC _ _) fun o => ?_
     rcases o with _ | d
-    · exact prim.ok_singleSplitC fac hfac N2
+    · exact prim.ok_singleSplitC _ (fun m => by
+        split_ifs
+        · exact hfac m
+        · exact Comp.ok_pure _) N2
     · exact Comp.ok_pure _
 
 /-- **`SingleSplit(N)` returns a proper divisor** of an odd composite `N ≥ 3`, on every coin
@@ -771,7 +777,7 @@ theorem allOut_findDivC {N2 : ℕ} (ho : Odd N2) (h3 : 3 ≤ N2) (hnp : ¬ N2.Pr
       have hdvd : d ∣ N2 := by simpa using List.find?_some hd
       exact ⟨by omega, by omega, hdvd⟩
     · rcases o with _ | d
-      · exact prim.allOut_singleSplitC fac ho h3 hnp
+      · exact prim.allOut_singleSplitC _ ho h3 hnp
       · exact Comp.allOut_pure (ho' d rfl)
 
 /-- Every value trial division with fallback `1` returns is `≤ max 1 n`. -/
@@ -803,7 +809,8 @@ theorem allOut_findDivC_le (N2 : ℕ) : (prim.findDivC fac N2).AllOut (· ≤ ma
         split
         · intro ω y hy
           rcases out_race _ _ hy with ⟨k, hk⟩ | hb
-          · have := PhaseC.phaseC_proper prim (Params.stage4 N2) fac _ y hk
+          · have := PhaseC.phaseC_proper prim (Params.stage4 N2)
+              (fun m => if m < N2 then fac m else Comp.pure []) _ y hk
             exact le_trans (le_of_lt this.2.1) (le_max_right _ _)
           · exact prim.allOut_getD_le (fun t ht => by have := mem_oddList ht; omega) ω y hb
         · exact hmin
@@ -1097,7 +1104,7 @@ theorem timeBdd_findDivC (N2 : ℕ) : (prim.findDivC fac N2).TimeBdd := by
   · refine Comp.timeBdd_bind_detFin (prim.detFin_polyLogC _ _) fun B =>
       Comp.timeBdd_bind_detFin (prim.detFin_trialDivC _ _) fun o => ?_
     rcases o with _ | d
-    · exact prim.timeBdd_singleSplitC fac N2
+    · exact prim.timeBdd_singleSplitC _ N2
     · exact (Comp.detFin_pure _).timeBdd
 
 theorem timeBdd_procC : ∀ N1, (prim.procC fac N1).TimeBdd := by
