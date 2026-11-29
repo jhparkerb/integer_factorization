@@ -54,9 +54,9 @@ structure Num (X : DescCtx) : Prop where
       (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
   /-- `Δ_t ≤ E²_{Q₀} ≤ N^{1/10}` (PDF p. 40). -/
   Q0sq : ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
-  /-- The tuned `u₀` of an in-range scale is at most `lg N` (Definition 2.7(3)). -/
-  u_le : ∀ (Y : ℚ) (k : ℕ), 0 < (X.C.P.tuned Y k).2 → Y.den ≤ X.C.N →
-    (X.C.P.tuned Y k).1 ≤ lg X.C.N
+  /-- The tuned pair `(u₀, y*)` (Definition 2.7(3)) has `u₀ ≤ lg N` and `y* ≤ N`. -/
+  tuned_le : ∀ (Y : ℚ) (k : ℕ), Y.den ≤ X.C.N →
+    (X.C.P.tuned Y k).1 ≤ lg X.C.N ∧ (X.C.P.tuned Y k).2 ≤ X.C.N
   /-- Lemma 2.8(3): the children of a node of bucket `j` lie in buckets `≥ j + 2`. -/
   ladder : ∀ j p, j < X.C.P.J → X.C.P.B < p → p ≤ X.C.P.ycap j →
     ∃ j', j + 2 ≤ j' ∧ j' < X.C.P.J ∧ X.C.P.InBucket j' p

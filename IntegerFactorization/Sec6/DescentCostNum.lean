@@ -116,8 +116,12 @@ theorem Params.num_Tbox {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   exact Nat.ceil_le.2 this
 
 theorem Params.num_u {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k : ℕ)
-    (h : 0 < (P.tuned Y k).2) (hY : Y.den ≤ P.N) : (P.tuned Y k).1 ≤ lg P.N := by
-  obtain ⟨⟨hY2, hYN, hk2, hkJ, h4, -, -, -⟩, hfst⟩ := tuned_fst_of_pos h
+    (hc : 2 ≤ Y ∧ Y ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw Y k ∧
+      0 ≤ P.ℓstar Y k ∧ P.ℓstar Y k ≤ P.Lgrid) (hY : Y.den ≤ P.N) :
+    (P.tuned Y k).1 ≤ lg P.N := by
+  obtain ⟨hY2, hYN, hk2, hkJ, h4, -, -, -⟩ := id hc
+  have hfst : (P.tuned Y k).1 = (P.u0raw Y k).toNat := by
+    unfold Params.tuned; rw [ite_eq_left hc]
   rw [hfst]
   have hlog := hL.logN
   have hlg := log_le_lg P.N
@@ -166,6 +170,42 @@ theorem Params.num_u {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k :
     nlinarith
   exact_mod_cast this
 
+theorem Params.num_tuned {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k : ℕ)
+    (hY : Y.den ≤ P.N) (h4Q : 4 * P.Q0 + 1 ≤ P.N) :
+    (P.tuned Y k).1 ≤ lg P.N ∧ (P.tuned Y k).2 ≤ P.N := by
+  by_cases hc : 2 ≤ Y ∧ Y ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ 10 ≤ P.u0raw Y k ∧
+      0 ≤ P.ℓstar Y k ∧ P.ℓstar Y k ≤ P.Lgrid
+  · refine ⟨Params.num_u hP hL Y k hc hY, ?_⟩
+    obtain ⟨-, -, hk2, hkJ, -, -, h0, hLg⟩ := id hc
+    have hsnd : (P.tuned Y k).2 = P.ygrid k (P.ℓstar Y k).toNat := by
+      unfold Params.tuned; rw [ite_eq_left hc]
+    rw [hsnd]
+    have hℓ : (P.ℓstar Y k).toNat ≤ P.Lgrid := Int.toNat_le.2 (by exact_mod_cast hLg)
+    obtain ⟨-, hup⟩ := hP.ygrid_win k _ hk2 hkJ hℓ
+    have hη : (2⁻¹ : ℝ) ^ P.Plog ≤ 1 / 100 := Params.eta_le
+    have hYk : (P.Y k : ℝ) ≤ P.Q0 := by exact_mod_cast Params.Y_le_Q0 hP hL k
+    have hY0 : (0 : ℝ) < P.Y k := by
+      have : (4 : ℝ) ≤ P.Y k := by obtain ⟨-, -, -, -, h4, -⟩ := hc; exact_mod_cast h4
+      linarith
+    have hx : log (P.Y k : ℝ) - ((P.ℓstar Y k).toNat : ℝ) / (10 * P.ucap) ≤ log (P.Y k : ℝ) := by
+      have : (0 : ℝ) ≤ ((P.ℓstar Y k).toNat : ℝ) / (10 * P.ucap) := by positivity
+      linarith
+    have hex : exp (log (P.Y k : ℝ) - ((P.ℓstar Y k).toNat : ℝ) / (10 * P.ucap)) ≤ P.Y k := by
+      calc _ ≤ exp (log (P.Y k : ℝ)) := exp_le_exp.2 hx
+        _ = _ := exp_log hY0
+    have hep := exp_pos (log (P.Y k : ℝ) - ((P.ℓstar Y k).toNat : ℝ) / (10 * P.ucap))
+    have : (P.ygrid k (P.ℓstar Y k).toNat : ℝ) ≤ 2 * P.Q0 + 1 := by nlinarith
+    have h2 : P.ygrid k (P.ℓstar Y k).toNat ≤ 2 * P.Q0 + 1 := by exact_mod_cast this
+    omega
+  · have : P.tuned Y k = (10, 0) := by unfold Params.tuned; rw [ite_eq_right hc]
+    rw [this]
+    have hlg : 10 ≤ lg P.N := by
+      have := hL.logN
+      have h1 := log_le_lg P.N
+      have : (10 : ℝ) ≤ lg P.N := by linarith
+      exact_mod_cast this
+    exact ⟨hlg, Nat.zero_le _⟩
+
 /-- **The parameter facts hold for large `N`.** -/
 theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ ≤ X.C.N → X.DescHyp →
     X.Num := by
@@ -184,7 +224,7 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     · exact X.C.f_le_tenth hP hL hC h1 h2 hw hc₂
   refine ⟨hJ4, hJd.1, hJd.2, hQ.1, hQ.2.1, hQ.2.2.1, fun q h1 h2 => Params.num_E hP hL h1 h2,
     hQ.2.2.2.1, ?_, hmem, ?_, Params.Q0sq_le_tenth hP hL,
-    fun Y k h hY => Params.num_u hP hL Y k h hY,
+    fun Y k hY => Params.num_tuned hP hL Y k hY hQ.1,
     hlad5, fun j q hj hq => Params.bucket_eq hP hL hj hq,
     fun j => by unfold Params.ycap; exact Params.Y_le_Q0 hP hL _,
     by have h1 := Params.H0_lt_B hP hL; have h2 := hQ.1; have h3 := hQ.2.1
