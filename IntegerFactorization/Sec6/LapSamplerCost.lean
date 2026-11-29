@@ -6,15 +6,16 @@ import IntegerFactorization.Sec6.LapSampler
 Lemma 4.2(2) (PDF p. 29): "There is a uniform zero-error Las Vegas Turing machine outputting
 `c̃ ∈ L̃_N ∩ B̃` with law `P_alg` … in expected time and deterministic space `(ln N)^{O(1)}`."
 
-The proof (PDF p. 30) composes steps whose costs it states: `ζ̂` (charged the lemma's
-`(ln N)^{O(1)}`, `Params.zetaComp`); "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits"; the
+The proof (PDF p. 30) composes steps whose costs it states: "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from
+`4P` fair bits"; the
 binary search "(time `(ln N)^{O(1)}`, space `O(P)`)"; "apply deterministic `(3/4)`-LLL reduction
 (Section 2.1)"; "compute `A_adj := N B_lat⁻¹` … in deterministic `(ln N)^{O(1)}` time and
 `O(d³ ln N)` space"; the proposals "Draw `x ∼ Unif(ℤ^{d+1} ∩ B_R⁺)`, compute `y := A_adj(x − c̃₀)`,
 `k_j := ⌊(2y_j + N)/(2N)⌋` …, and `c̃ := c̃₀ + B_lat k`", capped at `⌈10(L̂₁+1)²⌉` proposals,
 each coordinate draw capped at `⌈10(L̂₁+1)²⌉` attempts (p. 29). The steps the paper is silent on
-(`m_N`, `r_N`, the basis entries, `η_{d+1}`, `B_R⁺`) are compositions of §2.1 arithmetic
-(docs/plans/costs.md §C).
+(`ζ̂`, `m_N`, `r_N`, the basis entries, `η_{d+1}`, `B_R⁺`) are compositions of §2.1 arithmetic
+(docs/plans/costs.md §C); `ζ̂` (`Params.zetaComp`) costs time `≤ (6P + 5) C E²` and space
+`≤ 12(E+1) + C E` (`Params.detB_zetaComp`).
 
 This file proves the class from the definition of big O, with explicit constants
 (`lg = ` bit length, `C = prim.C`, the one constant of the §2.1 primitives):
@@ -24,7 +25,7 @@ This file proves the class from the definition of big O, with explicit constants
 
 for every context covered by the sampler's law theorems (`P.Spec`, `LargeN N`, `C.Hyp`,
 `RadiusParams P`). The exponent contains `C` because the paper's stated costs
-"`(ln N)^{O(1)}`" (`ζ̂`, the binary search, `A_adj`) are charged as `C (lg N)^C`.
+"`(ln N)^{O(1)}`" (the binary search, `A_adj`) are charged as `C (lg N)^C`.
 
 The capped deterministic-time claim of Lemma 4.2(2) ("Capping … runs in deterministic
 `(ln N)^{O(1)}` time") is not proved: the §2.1 uniform sampler (`Primitives.uniform`) is given
@@ -202,6 +203,42 @@ theorem DetB.iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g
       calc q.time + (Comp.iterate step xs (g x s)).time (odds ω)
           ≤ (t : ℕ∞) + ((xs.length * t : ℕ) : ℕ∞) := add_le_add hqt this
         _ = (((xs.length + 1) * t : ℕ) : ℕ∞) := by push_cast; ring
+    · rw [space_iterate_cons]
+      obtain ⟨q, hq, -, hqs⟩ := hd.eq_some (evens ω)
+      rw [hq]
+      simp only [Option.elim_some]
+      refine max_le ?_ (ih.space (odds ω))
+      calc (Sized.bits s : ℕ∞) + q.space ≤ (Sized.bits s : ℕ∞) + (sp : ℕ∞) :=
+            add_le_add le_rfl hqs
+        _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
+        _ ≤ (S : ℕ∞) := by exact_mod_cast hS
+
+/-- **The overwrite loop over `x, x+1, …, x+n−1`, deterministic passes** (invariant `I y` before
+the pass on `y`): if every pass `y < K` from a state satisfying `I y` returns `g y s` (satisfying
+`I (y+1)`) in time `≤ t` and space `sp` with `bits s + sp ≤ S`, the loop over `List.range' x n`
+returns the fold, in time `≤ n t` and space `≤ S` (the maximum over the passes). -/
+theorem DetB.iterate_range' {σ : Type} [Sized σ] {step : ℕ → σ → Comp σ} (g : ℕ → σ → σ)
+    (I : ℕ → σ → Prop) (K t S : ℕ)
+    (h : ∀ y s, y < K → I y s → I (y + 1) (g y s) ∧
+      ∃ sp, DetB (step y s) (g y s) t sp ∧ Sized.bits s + sp ≤ S) :
+    ∀ (n x : ℕ) (s : σ), x + n ≤ K → I x s →
+      DetB (Comp.iterate step (List.range' x n) s)
+        ((List.range' x n).foldl (fun s y => g y s) s) (n * t) S
+  | 0, x, s, _, _ => (detB_pure s).mono (by simp) (Nat.zero_le _)
+  | n + 1, x, s, hk, hs => by
+    obtain ⟨hI, sp, hd, hS⟩ := h x s (by omega) hs
+    have ih := DetB.iterate_range' g I K t S h n (x + 1) (g x s) (by omega) hI
+    rw [List.range'_succ]
+    refine ⟨fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
+    · rw [out_iterate_cons, hd.out, Option.bind_some, ih.out, List.foldl_cons]
+    · rw [time_iterate_cons]
+      obtain ⟨q, hq, hqt, -⟩ := hd.eq_some (evens ω)
+      rw [hq]
+      simp only [Option.elim_some]
+      have := ih.time (odds ω)
+      calc q.time + (Comp.iterate step (List.range' (x + 1) n) (g x s)).time (odds ω)
+          ≤ (t : ℕ∞) + ((n * t : ℕ) : ℕ∞) := add_le_add hqt this
+        _ = (((n + 1) * t : ℕ) : ℕ∞) := by push_cast; ring
     · rw [space_iterate_cons]
       obtain ⟨q, hq, -, hqs⟩ := hd.eq_some (evens ω)
       rw [hq]
@@ -847,25 +884,235 @@ theorem space_radiiDraw_le (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
             (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast hb) hp
       _ = _ := by push_cast; ring
 
-/-- **The radius sampler** (`radiusSampler`: `ζ̂`, then `d + 1` radii): time
-`≤ C (lg N)^C + (d+1)(4P + C (lg N)^C)` on every coin sequence. -/
-theorem time_radiusSampler_le (ω : ℕ → Bool) :
-    (P.radiusSampler prim).time ω ≤ ((prim.C * lg P.N ^ prim.C +
+/-! #### `ζ̂` (PDF p. 30), the composition of §2.1 primitives `zetaComp` -/
+
+/-- Sizes of the state of the series loop for `ζ̂` (`A = 2^{2P}`): `|a_k| ≤ 2^{2P + Lk}`,
+`|b_k| ≤ 2^{(L+P)k}`, `|S_k| ≤ (k+1) 2^{2P + LP}` for `k ≤ P`, when `Λ₀, W < 2^L`. -/
+theorem zetaVal_bounds {L : ℕ} (hΛ : P.Λ0 < 2 ^ L) (hW : P.W < 2 ^ L) :
+    ∀ k ≤ P.prec,
+      (P.zetaVal (2 ^ P.prec * 2 ^ P.prec) k).2.1.natAbs ≤ 2 ^ (2 * P.prec + L * k) ∧
+      (P.zetaVal (2 ^ P.prec * 2 ^ P.prec) k).2.2.natAbs ≤ 2 ^ ((L + P.prec) * k) ∧
+      (P.zetaVal (2 ^ P.prec * 2 ^ P.prec) k).1.natAbs ≤
+        (k + 1) * 2 ^ (2 * P.prec + L * P.prec) := by
+  have ha : ∀ k, (2 ^ P.prec * 2 ^ P.prec * (-(P.Λ0 : ℤ)) ^ k).natAbs ≤
+      2 ^ (2 * P.prec + L * k) := fun k => by
+    rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg, Int.natAbs_natCast, Int.natAbs_mul,
+      Int.natAbs_pow]
+    calc (2 : ℤ).natAbs ^ P.prec * (2 : ℤ).natAbs ^ P.prec * P.Λ0 ^ k
+        = 2 ^ P.prec * 2 ^ P.prec * P.Λ0 ^ k := rfl
+      _ ≤ 2 ^ P.prec * 2 ^ P.prec * (2 ^ L) ^ k := by gcongr
+      _ = 2 ^ (2 * P.prec + L * k) := by rw [← pow_mul, ← pow_add, ← pow_add, two_mul]
+  intro k hk
+  refine ⟨ha k, ?_, ?_⟩
+  · simp only [zetaVal, Int.natAbs_natCast]
+    rw [add_mul, pow_add, pow_mul, pow_mul]
+    refine Nat.mul_le_mul (Nat.pow_le_pow_left hW.le k) ((Nat.factorial_le_pow k).trans ?_)
+    exact Nat.pow_le_pow_left ((Nat.lt_two_pow_self).le.trans
+      (Nat.pow_le_pow_right (by norm_num) hk)) k
+  · simp only [zetaVal]
+    induction k with
+    | zero =>
+      have := (ha 0).trans (Nat.pow_le_pow_right (by norm_num)
+        (show 2 * P.prec + L * 0 ≤ 2 * P.prec + L * P.prec by simp))
+      simpa using this
+    | succ k ih =>
+      rw [Finset.sum_range_succ]
+      have h1 := ih (by omega)
+      have h2 := (Int.natAbs_ediv_le_natAbs (2 ^ P.prec * 2 ^ P.prec * (-(P.Λ0 : ℤ)) ^ (k + 1))
+        ((P.W ^ (k + 1) * (k + 1).factorial : ℕ) : ℤ)).trans ((ha (k + 1)).trans
+          (Nat.pow_le_pow_right (by norm_num)
+            (show 2 * P.prec + L * (k + 1) ≤ 2 * P.prec + L * P.prec by gcongr)))
+      have := Int.natAbs_add_le (∑ i ∈ Finset.range (k + 1), 2 ^ P.prec * 2 ^ P.prec *
+        (-(P.Λ0 : ℤ)) ^ i / ((P.W ^ i * i.factorial : ℕ) : ℤ))
+        (2 ^ P.prec * 2 ^ P.prec * (-(P.Λ0 : ℤ)) ^ (k + 1) /
+          ((P.W ^ (k + 1) * (k + 1).factorial : ℕ) : ℤ))
+      nlinarith
+
+/-- **One pass of the series loop** (`zetaPass`: three `mul`, one `divmod`, one `add`), operands
+below `2^E`: time `≤ 5 C E²`, space `≤ 6(E+1) + C E`. -/
+theorem detB_zetaPass {E : ℕ} (hE : 1 ≤ E) (y : ℕ) (s : ℤ × ℤ × ℤ) (hb0 : 0 ≤ s.2.2)
+    (hS : s.1.natAbs < 2 ^ E) (ha : s.2.1.natAbs < 2 ^ E) (hb : s.2.2.natAbs < 2 ^ E)
+    (hΛ : P.Λ0 < 2 ^ E) (hW : P.W < 2 ^ E) (hy : y < 2 ^ E)
+    (ha' : (s.2.1 * -(P.Λ0 : ℤ)).natAbs < 2 ^ E) (hw : (s.2.2 * (P.W : ℤ)).natAbs < 2 ^ E)
+    (hb' : (s.2.2 * (P.W : ℤ) * (y : ℤ)).natAbs < 2 ^ E)
+    (hS' : (P.zetaStep y s).1.natAbs < 2 ^ E) :
+    DetB (P.zetaPass prim y s) (P.zetaStep y s) (5 * (prim.C * E ^ 2))
+      (6 * (E + 1) + prim.C * E) := by
+  have hΛ' : (-(P.Λ0 : ℤ)).natAbs < 2 ^ E := by rw [Int.natAbs_neg]; exact natAbs_natCast_lt hΛ
+  have ht : ((s.2.1 * -(P.Λ0 : ℤ)) / (s.2.2 * (P.W : ℤ) * (y : ℤ))).natAbs < 2 ^ E :=
+    lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs _ _) ha'
+  have hdiv : DetB (if h : s.2.2 * (P.W : ℤ) * (y : ℤ) = 0 then Comp.pure 0 else
+      (prim.divmod (s.2.1 * -(P.Λ0 : ℤ)) (s.2.2 * (P.W : ℤ) * (y : ℤ)) h).run >>=ᶜ
+        fun qr => Comp.pure qr.1)
+      ((s.2.1 * -(P.Λ0 : ℤ)) / (s.2.2 * (P.W : ℤ) * (y : ℤ)))
+      (prim.C * E ^ 2) (2 * (E + 1) + prim.C * E) := by
+    by_cases h0 : s.2.2 * (P.W : ℤ) * (y : ℤ) = 0
+    · rw [dite_eq_left_of_eq_true (eq_true h0), h0, Int.ediv_zero]
+      exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+    · rw [dite_eq_right_of_eq_false (eq_false h0)]
+      have hpos : 0 < s.2.2 * (P.W : ℤ) * (y : ℤ) := lt_of_le_of_ne (by positivity) (Ne.symm h0)
+      have hr := Primitives.bits_divmod_le ha' hpos hb'
+      exact DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.detB_divmod h0 hE ha' hb') (detB_pure _)
+        (by omega) (by omega)
+  have hbt := bits_int_le ht
+  have hba := bits_int_le ha'
+  have hbw := bits_int_le hw
+  have hbb := bits_int_le hb'
+  have hbS := bits_int_le hS'
+  simp only [zetaStep] at hbS
+  unfold zetaPass
+  refine ((prim.detB_mul hE ha hΛ').bind ((prim.detB_mul hE hb (natAbs_natCast_lt hW)).bind
+    ((prim.detB_mul hE hw (natAbs_natCast_lt hy)).bind (hdiv.bind
+      ((prim.detB_add hE hS ht).bind (detB_pure (P.zetaStep y s))))))).mono
+        (le_of_eq (by ring)) ?_
+  simp only [add_zero]
+  omega
+
+/-- **`ζ̂`** (`zetaComp`, PDF p. 30): with `Λ₀, W < 2^L` and `E ≥ (P+3)(L+P+3)`, every operand is
+below `2^E`, so on every coin sequence it returns `zetaNum` in time `≤ (6P + 5) C E²` (`P` `mul`
+for `2^P`, one for `2^{2P}`, five per term for `P` terms, four for the rounding) and space
+`≤ 12(E+1) + C E`. -/
+theorem detB_zetaComp {L E : ℕ} (hΛ : P.Λ0 < 2 ^ L) (hW : P.W < 2 ^ L)
+    (hE : (P.prec + 3) * (L + P.prec + 3) ≤ E) :
+    DetB (P.zetaComp prim) P.zetaNum ((6 * P.prec + 5) * (prim.C * E ^ 2))
+      (12 * (E + 1) + prim.C * E) := by
+  set p := P.prec with hp
+  have hE' : p * L + p * p + 6 * p + 3 * L + 9 ≤ E := by
+    have : (p + 3) * (L + p + 3) = p * L + p * p + 6 * p + 3 * L + 9 := by ring
+    omega
+  have hE1 : 1 ≤ E := by omega
+  have hLE : L ≤ E := by omega
+  have lt_of : ∀ {x : ℕ} {e : ℕ}, x ≤ 2 ^ e → e + 1 ≤ E → x < 2 ^ E := fun hx he =>
+    lt_of_le_of_lt hx (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  have hΛE : P.Λ0 < 2 ^ E := lt_of_lt_of_le hΛ (Nat.pow_le_pow_right (by norm_num) hLE)
+  have hWE : P.W < 2 ^ E := lt_of_lt_of_le hW (Nat.pow_le_pow_right (by norm_num) hLE)
+  have hpow : ∀ j ≤ p, ((2 : ℤ) ^ j).natAbs < 2 ^ E := fun j hj => by
+    rw [Int.natAbs_pow]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have h2 : (2 : ℤ).natAbs < 2 ^ E := Primitives.two_natAbs_lt (by omega)
+  have hP2 := hpow p le_rfl
+  have hA : ((2 : ℤ) ^ p * 2 ^ p).natAbs < 2 ^ E := by
+    rw [← pow_add, Int.natAbs_pow]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hq : ((2 : ℤ) * 2 ^ p).natAbs < 2 ^ E := by
+    rw [← pow_succ', Int.natAbs_pow]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hk1 : ∀ k ≤ p, (k + 1) * 2 ^ (2 * p + L * p) ≤ 2 ^ (3 * p + L * p + 1) := fun k hk => by
+    have e : 2 ^ (3 * p + L * p + 1) = 2 ^ (p + 1) * 2 ^ (2 * p + L * p) := by
+      rw [← pow_add]; congr 1; ring
+    rw [e]
+    exact Nat.mul_le_mul_right _ ((show k + 1 ≤ p + 1 by omega).trans Nat.lt_two_pow_self.le)
+  have eLp : ∀ k ≤ p, L * k ≤ L * p := fun k hk => Nat.mul_le_mul_left _ hk
+  have eLPp : ∀ k ≤ p, (L + p) * k ≤ (L + p) * p := fun k hk => Nat.mul_le_mul_left _ hk
+  have eLP : (L + p) * p = p * L + p * p := by ring
+  have eLp' : L * p = p * L := by ring
+  -- the loop
+  have hB := P.zetaVal_bounds hΛ hW
+  rw [← hp] at hB
+  have hloop := DetB.iterate_range' (step := P.zetaPass prim) (fun y s => P.zetaStep y s)
+    (fun y s => 1 ≤ y ∧ s = P.zetaVal (2 ^ p * 2 ^ p) (y - 1)) (p + 1)
+    (5 * (prim.C * E ^ 2)) (9 * (E + 1) + prim.C * E) (fun y s hy hs => by
+      obtain ⟨hy1, rfl⟩ := hs
+      obtain ⟨k, rfl⟩ : ∃ k, y = k + 1 := ⟨y - 1, by omega⟩
+      rw [Nat.add_sub_cancel]
+      have hkp : k + 1 ≤ p := by omega
+      obtain ⟨b1, b2, b3⟩ := hB k (by omega)
+      obtain ⟨c1, c2, c3⟩ := hB (k + 1) hkp
+      have hl1 := eLp k (by omega)
+      have hl2 := eLPp k (by omega)
+      have hl3 := eLp (k + 1) hkp
+      have hl4 := eLPp (k + 1) hkp
+      have hs1 : (P.zetaVal (2 ^ p * 2 ^ p) k).1.natAbs < 2 ^ E :=
+        lt_of (b3.trans (hk1 k (by omega))) (by omega)
+      have hs2 : (P.zetaVal (2 ^ p * 2 ^ p) k).2.1.natAbs < 2 ^ E := lt_of b1 (by omega)
+      have hs3 : (P.zetaVal (2 ^ p * 2 ^ p) k).2.2.natAbs < 2 ^ E := lt_of b2 (by omega)
+      refine ⟨⟨by omega, by rw [Nat.add_sub_cancel, P.zetaStep_val]⟩, 6 * (E + 1) + prim.C * E,
+        ?_, ?_⟩
+      · have e := P.zetaStep_val (2 ^ p * 2 ^ p) k
+        have hw : ((P.zetaVal (2 ^ p * 2 ^ p) k).2.2 * (P.W : ℤ)).natAbs ≤
+            2 ^ ((L + p) * k + L) := by
+          rw [Int.natAbs_mul, pow_add, Int.natAbs_natCast]
+          exact Nat.mul_le_mul b2 hW.le
+        have hl5 : (L + p) * (k + 1) = (L + p) * k + L + p := by ring
+        refine P.detB_zetaPass prim hE1 (k + 1) _ (by simp only [zetaVal]; positivity) hs1 hs2 hs3
+          hΛE hWE
+          (lt_of_le_of_lt (show k + 1 ≤ p by omega) (lt_of_lt_of_le Nat.lt_two_pow_self
+            (Nat.pow_le_pow_right (by norm_num) (by omega))))
+          ?_ (lt_of hw (by omega)) ?_ ?_
+        · have := congrArg (fun v => v.2.1) e
+          simp only [zetaStep] at this
+          rw [this]; exact lt_of c1 (by omega)
+        · have := congrArg (fun v => v.2.2) e
+          simp only [zetaStep] at this
+          rw [this]; exact lt_of c2 (by omega)
+        · rw [e]; exact lt_of (c3.trans (hk1 (k + 1) hkp)) (by omega)
+      · have s1 := bits_int_le hs1
+        have s2 := bits_int_le hs2
+        have s3 := bits_int_le hs3
+        show Sized.bits _ + (Sized.bits _ + Sized.bits _) + _ ≤ _
+        omega) p 1 (2 ^ p * 2 ^ p, 2 ^ p * 2 ^ p, 1) (by omega) ⟨le_rfl, by simp [zetaVal]⟩
+  rw [P.zeta_fold] at hloop
+  -- after the loop
+  obtain ⟨-, -, b3⟩ := hB p le_rfl
+  have hSl : (P.zetaVal (2 ^ p * 2 ^ p) p).1.natAbs < 2 ^ (3 * p + L * p + 2) :=
+    lt_of_le_of_lt (b3.trans (hk1 p le_rfl)) (Nat.pow_lt_pow_right (by norm_num) (by omega))
+  have hSE : (P.zetaVal (2 ^ p * 2 ^ p) p).1.natAbs < 2 ^ E :=
+    lt_of_lt_of_le hSl (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have h2S := Primitives.two_mul_natAbs_lt hSl
+  have h2SE : (2 * (P.zetaVal (2 ^ p * 2 ^ p) p).1).natAbs < 2 ^ E :=
+    lt_of_lt_of_le h2S (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have hP2' : ((2 : ℤ) ^ p).natAbs < 2 ^ (p + 1) := by
+    rw [Int.natAbs_pow]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hr : (2 * (P.zetaVal (2 ^ p * 2 ^ p) p).1 + 2 ^ p).natAbs < 2 ^ E := by
+    have := natAbs_add_lt h2S (lt_of_lt_of_le hP2' (Nat.pow_le_pow_right (by norm_num)
+      (show p + 1 ≤ 3 * p + L * p + 2 + 1 by omega)))
+    exact lt_of_lt_of_le this (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have hq0 : (2 : ℤ) * 2 ^ p ≠ 0 := by positivity
+  have hfin : DetB (if h : (2 : ℤ) * 2 ^ p = 0 then Comp.pure 0 else
+      (prim.divmod (2 * (P.zetaVal (2 ^ p * 2 ^ p) p).1 + 2 ^ p) (2 * 2 ^ p) h).run >>=ᶜ
+        fun qr => Comp.pure qr.1)
+      ((2 * (P.zetaVal (2 ^ p * 2 ^ p) p).1 + 2 ^ p) / (2 * 2 ^ p))
+      (prim.C * E ^ 2) (2 * (E + 1) + prim.C * E) := by
+    rw [dite_eq_right_of_eq_false (eq_false hq0)]
+    have hb := Primitives.bits_divmod_le hr (by positivity) hq
+    exact DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.detB_divmod hq0 hE1 hr hq) (detB_pure _)
+      (by omega) (by omega)
+  have bP := bits_int_le hP2
+  have bA := bits_int_le hA
+  have bq := bits_int_le hq
+  have b2S := bits_int_le h2SE
+  have br := bits_int_le hr
+  have bs : Sized.bits (P.zetaVal (2 ^ p * 2 ^ p) p) ≤ 3 * (E + 1) := by
+    obtain ⟨b1, b2, -⟩ := hB p le_rfl
+    have := bits_int_le hSE
+    have := bits_int_le (lt_of b1 (by omega))
+    have := bits_int_le (lt_of b2 (by omega))
+    show Sized.bits _ + (Sized.bits _ + Sized.bits _) ≤ _
+    omega
+  unfold zetaComp
+  refine (((prim.detB_powC 2 p hE1 h2 hpow).bind ((prim.detB_mul hE1 hP2 hP2).bind
+    (hloop.bind ((prim.detB_mul hE1 h2 hP2).bind ((prim.detB_mul hE1 h2 hSE).bind
+      ((prim.detB_add hE1 h2SE hP2).bind hfin)))))).mono (le_of_eq (by ring)) ?_).of_out
+    (P.out_zetaComp prim)
+  omega
+
+/-- **The radius sampler** (`radiusSampler`: `ζ̂`, then `d + 1` radii): given time `≤ t_ζ` for
+`ζ̂` (`detB_zetaComp`), time `≤ t_ζ + (d+1)(4P + C (lg N)^C)` on every coin sequence. -/
+theorem time_radiusSampler_le {tz : ℕ} (hz : ∀ ω, (P.zetaComp prim).time ω ≤ tz)
+    (ω : ℕ → Bool) :
+    (P.radiusSampler prim).time ω ≤ ((tz +
       (P.d + 1) * (4 * P.prec + prim.C * lg P.N ^ prim.C) : ℕ) : ℕ∞) := by
-  have := time_bind_le (c := P.zetaComp prim) (t₁ := (prim.C * lg P.N ^ prim.C : ℕ))
-    (fun ω => by simp [time, zetaComp, charge])
+  have := time_bind_le (c := P.zetaComp prim) (t₁ := (tz : ℕ)) hz
     (fun _ z _ ω' => P.time_radiiDraw_le prim z (P.d + 1) ω') ω
   exact this.trans (by push_cast; exact le_rfl)
 
-/-- Space of the radius sampler, given `|ζ̂ · 2^P| < 2^P` (true for large `N`, `radius_facts`). -/
-theorem space_radiusSampler_le (hz : P.zetaNum.natAbs < 2 ^ P.prec) (ω : ℕ → Bool) :
-    (P.radiusSampler prim).space ω ≤ ((prim.C * lg P.N ^ prim.C + ((P.prec + 1) +
+/-- Space of the radius sampler, given space `≤ s_ζ` for `ζ̂` (`detB_zetaComp`) and
+`|ζ̂ · 2^P| < 2^P` (true for large `N`, `radius_facts`). -/
+theorem space_radiusSampler_le {sz : ℕ} (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz)
+    (hz : P.zetaNum.natAbs < 2 ^ P.prec) (ω : ℕ → Bool) :
+    (P.radiusSampler prim).space ω ≤ ((sz + ((P.prec + 1) +
       ((P.d + 1) * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec))) : ℕ) :
         ℕ∞) := by
   refine space_bind_le (fun ω => ?_) (fun ω z hz' ω' => ?_) ω
-  · simp only [Comp.space, zetaComp, charge, Option.elim_some]
-    exact_mod_cast (by omega)
-  have hzv : z = P.zetaNum := by simpa [zetaComp, Comp.out, charge] using hz'.symm
+  · exact (hzs ω).trans (by exact_mod_cast (by omega))
+  have hzv : z = P.zetaNum := by rw [P.out_zetaComp prim] at hz'; exact (Option.some.inj hz').symm
   subst hzv
   have h1 := bits_int_le hz
   have h2 := P.space_radiiDraw_le prim P.zetaNum (P.d + 1) ω'
@@ -1887,6 +2134,8 @@ structure LapFacts : Prop where
   z : C.P.zetaNum.natAbs < 2 ^ C.P.prec
   p : C.P.prec ≤ 9 * lg C.N
   T : C.P.Tel ≤ 11 * lg C.N ^ 2
+  Λ : C.P.Λ0 ≤ C.N
+  L10 : 10 ≤ lg C.N
 
 theorem lg_le_self {N : ℕ} (hN : 1 ≤ N) : lg N ≤ N :=
   max_le hN (Nat.size_le.2 Nat.lt_two_pow_self)
@@ -1932,7 +2181,7 @@ theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
   have hlgN1 : (10 : ℝ) ≤ lg C.P.N := by linarith
   refine ⟨by omega
       , ?_, ?_, by omega, by omega, by omega, hhb, hMN, by omega, ?_, Params.etaV_nonneg _ _,
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have := hl.dlog
     have : ((C.d + 1 : ℕ) : ℝ) ≤ lg C.P.N := by push_cast; linarith
     exact_mod_cast this
@@ -1982,6 +2231,14 @@ theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
       pow_le_pow_left₀ (by linarith) hlg 2
     have : (C.P.Tel : ℝ) ≤ 11 * (lg C.P.N : ℝ) ^ 2 := by linarith
     exact_mod_cast this
+  · -- `Λ₀ = α_Lap W ≤ W/4 ≤ N` (`RadiusParams`: `α_Lap ≤ 1/4`)
+    obtain ⟨-, hαW, -⟩ := hR.αL_facts
+    obtain ⟨hW2, -, -, hα, -⟩ := hR
+    have hW0 : (0 : ℝ) ≤ C.P.W := by positivity
+    have h1 : (C.P.Λ0 : ℝ) ≤ C.P.W := by nlinarith
+    have h2 : C.P.Λ0 ≤ C.P.W := by exact_mod_cast h1
+    omega
+  · exact_mod_cast hlgN1
 
 end PolyCtx
 
@@ -2004,7 +2261,7 @@ theorem E_conds (C L d : ℕ) (hL : 1 ≤ L) (hd : d + 1 ≤ L) :
 /-- The expected-time total: radii, `m_N`, `r_N`, the capped lattice draw. -/
 theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d ≤ L)
     (hp : p ≤ 9 * L) (hT : T ≤ 11 * L ^ 2) (hL : 1 ≤ L) (hA : 1 ≤ A) :
-    (C * A + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
+    ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
       d * (4 * (C * E ^ 2)) + d * (C * E ^ 2) + (((d + 1) * (C * L ^ 3 + C * E ^ 2) +
       C * (d + 1) ^ 6 * L ^ 3 + (C * A + (5 * (C * E ^ 2) + (d + 2) * (C * E ^ 2) +
       (5 * L + 2) * (3 * (C * E ^ 2))))) + ((d + 1) * (3 * (C * E ^ 2)) +
@@ -2015,7 +2272,8 @@ theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d
   subst hE
   have hd1 : d + 1 ≤ L + 1 := by omega
   have hd2 : d + 2 ≤ L + 2 := by omega
-  calc _ ≤ (C * A + (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
+  calc _ ≤ ((6 * (9 * L) + 5) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
+      (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (7 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + L * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
       L * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (((L + 1) * (C * L ^ 3 +
       C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 + (C * A +
@@ -2037,14 +2295,16 @@ theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d
 /-- The space total (with `P ≤ 9L`, `lg max(W_cut, W+1) ≤ L + 1` already substituted). -/
 theorem space_arith (P : Params) (C L A : ℕ) (hLN : lg P.N = L) (hd : P.d + 1 ≤ L)
     (hA : 1 ≤ A) :
-    C * A + (9 * L + 1) + (P.d + 1) * (L + 2) + (L + 2) + (36 * L + 2 + C * (9 * L)) +
+    (12 * (Ebig C L + 1) + C * Ebig C L) + (9 * L + 1) + (P.d + 1) * (L + 2) + (L + 2) +
+      (36 * L + 2 + C * (9 * L)) +
       (P.d + 1) * (L + 2) + (5 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) +
       (9 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) + P.Slat C L (Ebig C L) ≤
       2 ^ 20 * (C + 1) ^ 2 * (L ^ 8 * A) := by
   simp only [Params.Slat, Params.Sset, Params.Sprop, Params.Ba, Ebig, hLN]
   generalize P.d = d at *
   let F : ℕ → ℕ := fun d =>
-    C * A + (9 * L + 1) + (d + 1) * (L + 2) + (L + 2) + (36 * L + 2 + C * (9 * L)) +
+    (12 * (16 * (C + 1) * L ^ 5 + 1) + C * (16 * (C + 1) * L ^ 5)) + (9 * L + 1) +
+      (d + 1) * (L + 2) + (L + 2) + (36 * L + 2 + C * (9 * L)) +
       (d + 1) * (L + 2) + (5 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) +
       (L + 1) + (9 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) + (L + 1) +
       ((d + 1) * (L + 1) + 1 + (16 * (C + 1) * L ^ 5 + 1 + C * (16 * (C + 1) * L ^ 5)) + (L + 1) +
@@ -2082,6 +2342,19 @@ variable (C : PolyCtx) (prim : Primitives)
 
 open _root_.IntegerFactorization.Comp Primitives LatDraw
 
+/-- `E = Ebig C L` covers the operands of `ζ̂` (`detB_zetaComp`): `(P+3)(L+P+3) ≤ 16(C+1)L⁵`
+for `P ≤ 9L`, `L ≥ 10`. -/
+theorem zeta_cond (c : ℕ) {p L : ℕ} (hp : p ≤ 9 * L) (hL : 10 ≤ L) :
+    (p + 3) * (L + p + 3) ≤ Ebig c L := by
+  have h1 : (p + 3) * (L + p + 3) ≤ (9 * L + 3) * (10 * L + 3) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  have h2 : (9 * L + 3) * (10 * L + 3) ≤ 16 * 1 * L ^ 5 := by
+    obtain ⟨l, rfl⟩ : ∃ l, L = l + 10 := ⟨L - 10, by omega⟩
+    ring_nf; omega
+  have h3 : 16 * 1 * L ^ 5 ≤ Ebig c L := by
+    simp only [Ebig]; gcongr; omega
+  omega
+
 variable {C} in
 include prim in
 theorem lap_conds (hf : C.LapFacts) :
@@ -2109,11 +2382,13 @@ theorem expTime_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, -⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
+  have hz := C.P.detB_zetaComp prim (L := lg C.N) (E := Ebig prim.C (lg C.N))
+    (lt_of_le_of_lt hf.Λ hNL) (lt_of_le_of_lt hf.W hNL) (zeta_cond prim.C hf.p hf.L10)
   unfold lapSampler
   refine (Comp.expTime_bind_le (C.P.meas_radiusSampler prim) (fun _ =>
       Comp.meas_bind (C.meas_mNC prim) fun _ => Comp.meas_bind (C.meas_rNC prim) fun _ =>
         Params.meas_latDraw prim C.P _ _ _)
-    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim))
+    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim hz.time))
     (B := ((3 * (prim.C * Ebig prim.C (lg C.N) ^ 2) : ℕ) : ℝ≥0∞) +
       ((((7 * (prim.C * Ebig prim.C (lg C.N) ^ 2) +
         C.d * (4 * (prim.C * Ebig prim.C (lg C.N) ^ 2)) +
@@ -2155,6 +2430,8 @@ theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, hmN⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
+  have hz := C.P.detB_zetaComp prim (L := lg C.N) (E := Ebig prim.C (lg C.N))
+    (lt_of_le_of_lt hf.Λ hNL) (lt_of_le_of_lt hf.W hNL) (zeta_cond prim.C hf.p hf.L10)
   set L := lg C.N
   set E := Ebig prim.C L
   have hWm : lg C.P.Wm ≤ L + 1 := lg_le_of_lt (lt_of_le_of_lt hf.Wm (by rw [pow_succ]; omega))
@@ -2166,22 +2443,21 @@ theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
     Nat.mul_le_mul_left _ (by omega)
   have hp : C.P.prec ≤ 9 * L := hf.p
   set Slat := C.P.Slat prim.C L E
-  have key : prim.C * L ^ prim.C + (9 * L + 1) + (C.P.d + 1) * (L + 2) + (L + 2) +
+  have key : (12 * (E + 1) + prim.C * E) + (9 * L + 1) + (C.P.d + 1) * (L + 2) + (L + 2) +
       (36 * L + 2 + prim.C * (9 * L)) + (C.P.d + 1) * (L + 2) +
       (5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) +
       Slat ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * (L ^ 8 * L ^ prim.C) :=
     space_arith C.P prim.C L (L ^ prim.C) rfl hf.dL (Nat.one_le_pow _ _ hL1)
-  obtain ⟨S, hS⟩ : ∃ S, S = prim.C * lg C.P.N ^ prim.C + ((C.P.prec + 1) +
+  obtain ⟨S, hS⟩ : ∃ S, S = (12 * (E + 1) + prim.C * E) + ((C.P.prec + 1) +
       ((C.P.d + 1) * (lg C.P.Wm + 1) + (lg C.P.Wm + 1) + (4 * C.P.prec + 2 +
         prim.C * C.P.prec))) + (C.P.d + 1) * (L + 2) + (5 * (E + 1) + 2 * (prim.C * E)) +
       (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + Slat := ⟨_, rfl⟩
   have htot : S ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) := by
     have hpow : lg C.N ^ (prim.C + 8) = L ^ 8 * L ^ prim.C := by ring
     rw [hpow]
-    have e : lg C.P.N = L := rfl
-    rw [e] at hS
     omega
-  refine (space_bind_le (S := (S : ℕ∞)) (fun ω => (C.P.space_radiusSampler_le prim hf.z ω).trans
+  refine (space_bind_le (S := (S : ℕ∞))
+    (fun ω => (C.P.space_radiusSampler_le prim hz.space hf.z ω).trans
     (by exact_mod_cast (by omega))) (fun ω R hRo ω' => ?_) ω).trans (by exact_mod_cast htot)
   have hR' : ∀ i, R i ≤ C.N + 1 := fun i => (C.P.radiusSampler_inv prim ω R hRo i).trans hf.Wm
   have hbR : Sized.bits R ≤ (C.P.d + 1) * (L + 2) := bits_vec_le fun i =>

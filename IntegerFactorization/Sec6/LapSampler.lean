@@ -38,34 +38,6 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- One pass of `powC`: `p ↦ p a` by `mul` (§2.1). -/
-noncomputable def powPass (a : ℤ) (_ : Unit) (p : ℤ) : Comp ℤ := (prim.mul p a).run
-
-/-- `aᵏ` by `k` multiplications (§2.1), as an overwrite loop (`Comp.iterate`) whose state, the
-power so far, is overwritten at each pass; the loop counter is not charged. -/
-noncomputable def powC (a : ℤ) (k : ℕ) : Comp ℤ :=
-  Comp.iterate (prim.powPass a) (List.replicate k ()) 1
-
-theorem out_powPass (a : ℤ) (u : Unit) (p : ℤ) (ω : ℕ → Bool) :
-    (prim.powPass a u p).out ω = some (p * a) := rfl
-
-theorem foldl_mul_pow (a : ℤ) : ∀ (k : ℕ) (s : ℤ),
-    (List.replicate k ()).foldl (fun s _ => s * a) s = s * a ^ k
-  | 0, s => by simp
-  | k + 1, s => by
-    rw [List.replicate_succ, List.foldl_cons, foldl_mul_pow a k]; ring
-
-theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k) := by
-  intro k ω
-  rw [powC, Comp.out_iterate_foldl _ (fun _ p => p * a) (prim.out_powPass a), foldl_mul_pow,
-    one_mul]
-
-theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
-  fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
-
-theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
-  Comp.halts_of_out (prim.out_powC a k)
-
 /-- `p mod N ∈ {0, …, N−1}` by the §2.1 `divmod` (the zero test of `N` is not charged). -/
 noncomputable def modC (p : ℤ) (N : ℕ) : Comp ℤ :=
   if h : (N : ℤ) = 0 then Comp.pure 0 else (prim.divmod p N h).run >>=ᶜ fun qr => Comp.pure qr.2

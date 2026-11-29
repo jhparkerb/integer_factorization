@@ -25,8 +25,9 @@ Define nonincreasing `S̃(a) ∈ 2^{−4P}ℤ` by `S̃(W_cut) := 1`, `S̃(W+1) :
 
 * `zetaNum`: `ζ̂ = zetaNum / 2^P`, the series `∑_{i=0}^{P} (−α_Lap)^i/i!` with every term truncated
   at `2^{−2P}` ("in precision `2P`"), rounded to the nearest multiple of `2^{−P}`. A deterministic
-  step whose cost the paper does not derive; it is charged the lemma's stated cost
-  "`(ln N)^{O(1)}`" (time and space) (`zetaComp`).
+  step whose cost the paper does not state (pp. 29–30): it is the composition of §2.1 primitives
+  (`mul`, `add`, `divmod`, PDF p. 7) that computes it, with the overwrite loop `Comp.iterate` over
+  the terms (`zetaPass`, `zetaComp`; value `out_zetaComp`).
 * `piHat`, `Shat`, `Z1hat`, `qHat`: the paper's `π̂`, `Ŝ`, `Ẑ₁`, `q̂` (as functions of the computed
   numerator `z` of `ζ̂`).
 * `sTil`: `2^{4P} S̃`. `Ŝ(a)/Ẑ₁` is evaluated exactly (error `0 ≤ 2^{−5P}`) and rounded to the
@@ -328,6 +329,42 @@ theorem bracket_unique {s : ℕ → ℤ} {lo hi : ℕ} (hs : ∀ a, lo ≤ a →
     omega
 
 
+/-! ### Powers by `mul` (§2.1) -/
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- One pass of `powC`: `p ↦ p a` by `mul` (§2.1). -/
+noncomputable def powPass (a : ℤ) (_ : Unit) (p : ℤ) : Comp ℤ := (prim.mul p a).run
+
+/-- `aᵏ` by `k` multiplications (§2.1), as an overwrite loop (`Comp.iterate`) whose state, the
+power so far, is overwritten at each pass; the loop counter is not charged. -/
+noncomputable def powC (a : ℤ) (k : ℕ) : Comp ℤ :=
+  Comp.iterate (prim.powPass a) (List.replicate k ()) 1
+
+theorem out_powPass (a : ℤ) (u : Unit) (p : ℤ) (ω : ℕ → Bool) :
+    (prim.powPass a u p).out ω = some (p * a) := rfl
+
+theorem foldl_mul_pow (a : ℤ) : ∀ (k : ℕ) (s : ℤ),
+    (List.replicate k ()).foldl (fun s _ => s * a) s = s * a ^ k
+  | 0, s => by simp
+  | k + 1, s => by
+    rw [List.replicate_succ, List.foldl_cons, foldl_mul_pow a k]; ring
+
+theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).out ω = some (a ^ k) := by
+  intro k ω
+  rw [powC, Comp.out_iterate_foldl _ (fun _ p => p * a) (prim.out_powPass a), foldl_mul_pow,
+    one_mul]
+
+theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
+  fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
+
+theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
+  Comp.halts_of_out (prim.out_powC a k)
+
+end Primitives
+
 /-! ### The tables (PDF p. 30) -/
 
 namespace Params
@@ -381,11 +418,47 @@ noncomputable def qTil (z : ℤ) (R : ℕ) : ℝ := ((P.sTil z R - P.sTil z (R +
 
 variable (prim : Primitives)
 
-/-- Computing `ζ̂` (PDF p. 30). The paper does not derive this step's cost; it is charged the
-lemma's stated cost (Lemma 4.2(2), PDF p. 29: "in expected time and deterministic space
-`(ln N)^{O(1)}`"), `C · (lg N)^C` time and space. -/
+/-- The value of one pass of the series loop (`zetaPass`): from `(S, a, b)`, with
+`a' = a · (−Λ₀)`, `b' = b · W · i`, the new state `(S + ⌊a'/b'⌋, a', b')`. -/
+def zetaStep (i : ℕ) (s : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ :=
+  (s.1 + s.2.1 * -(P.Λ0 : ℤ) / (s.2.2 * (P.W : ℤ) * (i : ℤ)), s.2.1 * -(P.Λ0 : ℤ),
+    s.2.2 * (P.W : ℤ) * (i : ℤ))
+
+/-- **One pass `i` (`1 ≤ i ≤ P`) of the series for `ζ̂`** (PDF p. 30: "truncating
+`∑_{i=0}^{P} (−α_Lap)^i/i!` in precision `2P`"). The paper states no cost for computing `ζ̂`
+(pp. 29–30), so it is the composition of §2.1 primitives (PDF p. 7) that computes it. With
+`α_Lap = Λ₀/W`, the term `i` truncated to a multiple of `2^{−2P}` is
+`2^{−2P} ⌊2^{2P} (−Λ₀)^i / (W^i i!)⌋`. The state `(S, a, b)` holds the partial sum `S` of the
+numerators `⌊a_j/b_j⌋` (`j < i`) and `a = a_{i−1} = 2^{2P} (−Λ₀)^{i−1}`,
+`b = b_{i−1} = W^{i−1} (i−1)!`; the pass forms `a_i = a · (−Λ₀)` (`mul`; the negation is free),
+`b_i = (b · W) · i` (two `mul`), `⌊a_i/b_i⌋` (`divmod`; when `b_i = 0`, i.e. `W = 0`, the term is
+`0`, and the zero test is not charged) and `S + ⌊a_i/b_i⌋` (`add`), overwriting the state. -/
+noncomputable def zetaPass (i : ℕ) (s : ℤ × ℤ × ℤ) : Comp (ℤ × ℤ × ℤ) :=
+  (prim.mul s.2.1 (-(P.Λ0 : ℤ))).run >>=ᶜ fun a =>
+  (prim.mul s.2.2 (P.W : ℤ)).run >>=ᶜ fun w =>
+  (prim.mul w (i : ℤ)).run >>=ᶜ fun b =>
+  (if h : b = 0 then Comp.pure 0 else (prim.divmod a b h).run >>=ᶜ fun qr => Comp.pure qr.1) >>=ᶜ
+    fun t => (prim.add s.1 t).run >>=ᶜ fun S => Comp.pure (S, a, b)
+
+/-- **Computing `ζ̂`** (PDF p. 30): "Compute `ζ̂ ∈ 2^{−P}ℤ ∩ (0, 1)` with `P := ⌈8 ln̂(M)⌉` and
+`|ζ̂ − e^{−α_Lap}| ≤ 2^{−P} ≤ W^{−5}` (as `8 ln 2 > 5.54 > 5`, truncating `∑_{i=0}^{P}
+(−α_Lap)^i/i!` in precision `2P`)". The paper states no cost for this step (pp. 29–30: only the
+lemma's total and the binary search's cost are stated), so it is the composition of §2.1
+primitives (PDF p. 7: `add`, `mul`, `divmod`) that computes it, the loop an overwrite loop
+(`Comp.iterate`; p. 8 "by overwriting `u`"):
+`2^P` by `P` `mul` (`powC`); `2^{2P} = 2^P · 2^P` (`mul`), which is also the term `i = 0`; the
+terms `i = 1, …, P` and their sum (`zetaPass`); then the rounding to the nearest multiple of
+`2^{−P}`, `⌊S/2^P + 1/2⌋ = ⌊(2S + 2^P)/2^{P+1}⌋`: `2^{P+1} = 2 · 2^P`, `2S` (two `mul`),
+`2S + 2^P` (`add`), the quotient (`divmod`; the zero test of `2^{P+1}` is not charged). Its value
+is `zetaNum` (`out_zetaComp`). -/
 noncomputable def zetaComp : Comp ℤ :=
-  Comp.charge (prim.C * lg P.N ^ prim.C : ℕ) (prim.C * lg P.N ^ prim.C : ℕ) P.zetaNum
+  prim.powC 2 P.prec >>=ᶜ fun p =>
+  (prim.mul p p).run >>=ᶜ fun A =>
+  Comp.iterate (P.zetaPass prim) (List.range' 1 P.prec) (A, A, 1) >>=ᶜ fun s =>
+  (prim.mul 2 p).run >>=ᶜ fun q =>
+  (prim.mul 2 s.1).run >>=ᶜ fun s2 =>
+  (prim.add s2 p).run >>=ᶜ fun r =>
+  if h : q = 0 then Comp.pure 0 else (prim.divmod r q h).run >>=ᶜ fun qr => Comp.pure qr.1
 
 /-- **One radius** (PDF p. 30): "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits and locate
 `R_i ∈ {W_cut, …, W}` with `S̃(R_i+1) ≤ U < S̃(R_i)` by binary search in `⌈log₂ W⌉` steps (time
@@ -414,9 +487,96 @@ noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
 
 /-! ### Measurability and halting -/
 
-theorem meas_zetaComp : (P.zetaComp prim).Meas := Comp.meas_charge _ _ _
+theorem out_zetaPass (i : ℕ) (s : ℤ × ℤ × ℤ) (ω : ℕ → Bool) :
+    (P.zetaPass prim i s).out ω = some (P.zetaStep i s) := by
+  unfold zetaPass zetaStep
+  simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
+  split_ifs with h
+  · simp only [h, Int.ediv_zero]; rfl
+  · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]; rfl
 
-theorem halts_zetaComp : (P.zetaComp prim).Halts := Comp.halts_charge _ _ _
+theorem meas_zetaPass (i : ℕ) (s : ℤ × ℤ × ℤ) : (P.zetaPass prim i s).Meas := by
+  unfold zetaPass
+  refine Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun b => Comp.meas_bind ?_ fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+
+/-- `2^{2P} ∑_{i=0}^{k} (−α_Lap)^i/i!` truncated termwise, as integers: the numerators
+`⌊2^{2P} (−Λ₀)^i / (W^i i!)⌋` (`A = 2^{2P}`). -/
+def zetaVal (A : ℤ) (k : ℕ) : ℤ × ℤ × ℤ :=
+  (∑ i ∈ Finset.range (k + 1), A * (-(P.Λ0 : ℤ)) ^ i / ((P.W ^ i * i.factorial : ℕ) : ℤ),
+    A * (-(P.Λ0 : ℤ)) ^ k, ((P.W ^ k * k.factorial : ℕ) : ℤ))
+
+theorem zetaStep_val (A : ℤ) (k : ℕ) :
+    P.zetaStep (k + 1) (P.zetaVal A k) = P.zetaVal A (k + 1) := by
+  have hb : ((P.W ^ k * k.factorial : ℕ) : ℤ) * (P.W : ℤ) * ((k + 1 : ℕ) : ℤ) =
+      ((P.W ^ (k + 1) * (k + 1).factorial : ℕ) : ℤ) := by
+    rw [Nat.factorial_succ]; push_cast; ring
+  simp only [zetaStep, zetaVal]
+  rw [hb, Finset.sum_range_succ (n := k + 1), pow_succ (-(P.Λ0 : ℤ)) k, mul_assoc]
+
+theorem zeta_fold (A : ℤ) : ∀ k : ℕ,
+    (List.range' 1 k).foldl (fun s i => P.zetaStep i s) (A, A, 1) = P.zetaVal A k
+  | 0 => by simp [zetaVal]
+  | k + 1 => by
+    rw [List.range'_concat, List.foldl_append, zeta_fold A k, List.foldl_cons, List.foldl_nil,
+      show 1 + 1 * k = k + 1 by ring, zetaStep_val]
+
+/-- `⌊n/d⌋` of an integer by a natural number, in `ℝ`, is the integer quotient. -/
+theorem floor_int_div_nat (n : ℤ) (d : ℕ) : ⌊(n : ℝ) / (d : ℝ)⌋ = n / (d : ℤ) := by
+  rw [Int.floor_div_natCast, Int.floor_intCast]
+
+/-- The truncated term `i` (PDF p. 30, "in precision `2P`") is the integer quotient
+`⌊2^{2P} (−Λ₀)^i / (W^i i!)⌋` (`α_Lap = Λ₀/W`; for `W = 0` both sides vanish when `i ≥ 1`). -/
+theorem zetaTerm_eq (i : ℕ) :
+    ⌊(2 : ℝ) ^ (2 * P.prec) * ((-P.αL) ^ i / i.factorial)⌋ =
+      (2 : ℤ) ^ (2 * P.prec) * (-(P.Λ0 : ℤ)) ^ i / ((P.W ^ i * i.factorial : ℕ) : ℤ) := by
+  rw [← floor_int_div_nat]
+  congr 1
+  unfold αL
+  push_cast
+  rw [← neg_div, div_pow]
+  ring
+
+theorem zetaSeries_eq :
+    P.zetaSeries = (P.zetaVal ((2 : ℤ) ^ (2 * P.prec)) P.prec).1 := by
+  simp only [zetaSeries, zetaVal, zetaTerm_eq]
+
+/-- The rounding `⌊S/2^P + 1/2⌋ = ⌊(2S + 2^P)/2^{P+1}⌋`. -/
+theorem round_eq (S : ℤ) (p : ℕ) :
+    ⌊(S : ℝ) / 2 ^ p + 1 / 2⌋ = (2 * S + 2 ^ p) / ((2 ^ (p + 1) : ℕ) : ℤ) := by
+  rw [← floor_int_div_nat]
+  congr 1
+  push_cast
+  field_simp
+  ring
+
+/-- **The computed `ζ̂`**: `zetaComp` returns `zetaNum` on every coin sequence. -/
+theorem out_zetaComp (ω : ℕ → Bool) : (P.zetaComp prim).out ω = some P.zetaNum := by
+  unfold zetaComp
+  have hq : (2 : ℤ) * 2 ^ P.prec ≠ 0 := by positivity
+  simp only [Comp.out_bind, prim.out_powC, DetCost.out_run, Option.bind_some,
+    Comp.out_iterate_foldl _ (fun i s => P.zetaStep i s) (P.out_zetaPass prim), zeta_fold, hq,
+    ↓reduceDIte]
+  simp only [Comp.out, Comp.pure, Option.map_some]
+  rw [zetaNum, zetaSeries_eq, round_eq, ← pow_add, show P.prec + P.prec = 2 * P.prec by ring]
+  congr 2
+  push_cast; ring
+
+theorem meas_zetaComp : (P.zetaComp prim).Meas := by
+  unfold zetaComp
+  refine Comp.meas_bind (prim.meas_powC _ _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (Comp.meas_iterate _ (P.meas_zetaPass prim) _ _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun q => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    Comp.meas_bind (DetCost.meas_run _) fun _ => ?_
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+
+theorem halts_zetaComp : (P.zetaComp prim).Halts := Comp.halts_of_out (P.out_zetaComp prim)
 
 theorem meas_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Meas :=
   Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _
@@ -529,7 +689,7 @@ theorem radiusSampler_law (R : Fin (P.d + 1) → ℕ) :
     (P.radiusSampler prim).outProb (· = R) =
       ∏ i, (P.radiusDraw prim P.zetaNum).outProb (· = R i) := by
   refine Comp.outProb_bind_const (P.meas_zetaComp prim) (fun z => P.meas_radiiDraw prim z _) _
-    (· = P.zetaNum) (fun ω => ⟨P.zetaNum, Comp.out_charge _ _ _ _, rfl⟩) ?_
+    (· = P.zetaNum) (fun ω => ⟨P.zetaNum, P.out_zetaComp prim ω, rfl⟩) ?_
   rintro z rfl
   exact P.radiiDraw_law prim _ _ R
 
