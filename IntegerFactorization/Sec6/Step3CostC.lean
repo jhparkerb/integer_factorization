@@ -861,6 +861,163 @@ theorem tsp_tFac {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : �
   subst hfb
   exact tsp_tRel prim σ fac h hz hw hm₁L hm₂L v _
 
+/-- **Stages 5–6**: `gcd(x₁, N)`, `gcd(y₁, N)` and the checks of Step 3(b) (PDF p. 45). -/
+theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
+    (hv : v.1.natAbs ≤ P.N + 1 ∧ v.2.natAbs ≤ P.N + 1) (p : Prop) :
+    (tV prim σ fac s ps fb₁ fb₂ z w v).TSP p
+      ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
+        (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
+        ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))))))
+      (((7 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
+  have hNE : P.N < 2 ^ ET prim.C L := lt_pow_mono h.NL (by omega)
+  have hN' : ((P.N : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using hNE
+  have hN1 : P.N + 1 < 2 ^ (L + 1) := by have := h.NL; rw [pow_succ]; omega
+  have hv1 : v.1.natAbs < 2 ^ ET prim.C L := lt_pow_mono (lt_of_le_of_lt hv.1 hN1) hLE
+  have hv2 : v.2.natAbs < 2 ^ ET prim.C L := lt_pow_mono (lt_of_le_of_lt hv.2 hN1) hLE
+  unfold tV
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((6 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd (bnd_and_allOut (prim.bnd_gcdC hE1 hv1 hN') (allOut_gcdC prim v.1 P.N))
+      (prim.ok_gcdC _ _).1 _) (fun g₁ => ?_) (fun g₁ hg₁ => ?_)
+    (fun g₁ hg₁ => ?_) le_rfl (sT_le (by omega)) sT_step
+  · refine (show Comp.Ok _ from ?_).1
+    refine Comp.ok_bind (prim.ok_gcdC _ _) fun _ => ?_
+    split
+    · exact Comp.ok_pure _
+    split
+    · exact Comp.ok_pure _
+    split
+    · exact Comp.ok_pure _
+    · exact ok_tFac prim σ fac h.facB.ok _ _ _ _ _ _
+  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₁.2) hNE)
+    omega
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((5 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd (bnd_and_allOut (prim.bnd_gcdC hE1 hv2 hN') (allOut_gcdC prim v.2 P.N))
+      (prim.ok_gcdC _ _).1 _) (fun g₂ => ?_) (fun g₂ hg₂ => ?_)
+    (fun g₂ hg₂ => ?_) le_rfl (sT_le (by omega)) sT_step
+  · refine (show Comp.Ok _ from ?_).1
+    split
+    · exact Comp.ok_pure _
+    split
+    · exact Comp.ok_pure _
+    split
+    · exact Comp.ok_pure _
+    · exact ok_tFac prim σ fac h.facB.ok _ _ _ _ _ _
+  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₂.2) hNE)
+    omega
+  refine TSP.ite (fun hh => tsp_pure' (trI_split σ (proper_of_gcd hh hg₁.2))
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
+  refine TSP.ite (fun hh => tsp_pure' (trI_split σ (proper_of_gcd hh hg₂.2))
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
+  refine TSP.ite (fun _ => tsp_pure' (trI_reject σ hz)
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun hchk => ?_
+  push_neg at hchk
+  exact tsp_tFac prim σ fac h hz hw ⟨hchk.1, hchk.2.1, hchk.2.2.1, hchk.2.2.2.1⟩ _
+
+/-- **Stages 2–4**: `gcd(z_m, N)`, `w_m = z_m² mod N`, Lagrange–Gauss (PDF p. 45). -/
+theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    {z : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (p : Prop) :
+    (tZ prim σ fac s ps fb₁ fb₂ z).TSP p
+      ((uT prim.C L : ℕ) + ((2 * uT prim.C L : ℕ) + ((32 * prim.C * L ^ 3 : ℕ) +
+        ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
+        (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
+        ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ)))))))))))
+      (((10 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
+  have hNE : P.N < 2 ^ ET prim.C L := lt_pow_mono h.NL (by omega)
+  have hN' : ((P.N : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using hNE
+  have hz' : ((z : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using lt_pow_mono hz (by omega)
+  have hN2 := h.N2
+  unfold tZ
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((9 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd (bnd_and_allOut (prim.bnd_gcdC hE1 hz' hN') (allOut_gcdC prim z P.N))
+      (prim.ok_gcdC _ _).1 _) (fun g => ?_) (fun g hg => ?_)
+    (fun g hg => ?_) le_rfl (sT_le (by omega)) sT_step
+  · refine (show Comp.Ok _ from ?_).1
+    split
+    · exact Comp.ok_pure _
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (ok_sqModC prim _) fun _ =>
+        Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+          ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _
+  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by omega) hg.2) hNE); omega
+  refine TSP.ite (fun hh => tsp_pure' (trI_split σ (proper_of_gcd hh hg.2))
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
+  refine TSP.ite (fun _ => tsp_pure' (trI_restart σ _ _)
+    fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
+  have hzz : z * z < 2 ^ ET prim.C L := by
+    have := Nat.mul_lt_mul'' hz hz
+    rw [← pow_add] at this
+    exact lt_pow_mono this (by omega)
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((8 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd (bnd_sqModC prim hE1 (lt_pow_mono hz (by omega)) hzz hNE (by omega))
+      (ok_sqModC prim z).1 _)
+    (fun w => (Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+          ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _).1) (fun w hw => ?_)
+    (fun w hw => ?_) le_rfl (sT_le (by omega)) sT_step
+  · have := bits_nat_lt (lt_trans hw hNE); omega
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((7 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_bnd (prim.bnd_lgOutC hw hN2 h.NL) (prim.meas_lgOutC _ _) _)
+    (fun v => (ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _).1)
+    (fun v hv => ?_) (fun v hv => ?_) le_rfl (sT_le (by omega)) sT_step
+  · have hN1 : P.N + 1 < 2 ^ (L + 1) := by have := h.NL; rw [pow_succ]; omega
+    exact le_trans (bits_pair_le_W (lt_pow_mono (lt_of_le_of_lt hv.1 hN1) hLE)
+      (lt_pow_mono (lt_of_le_of_lt hv.2 hN1) hLE)) hWH
+  · exact tsp_tV prim σ fac h hz hw hv _
+
+/-- **One trial of Step 3** (`trialC`, PDF pp. 45–46): expected time `eTr` (PDF p. 49), space
+`11 H + S_max + T` (PDF p. 47): every value it holds is `≤ H` bits, every step's space is
+`≤ S_max` besides the one recursive `Factor` tape `T`. -/
+theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
+    {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
+    (p : Prop) :
+    (trialC prim σ fac s ps fb₁ fb₂).TSP p (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d)
+      (((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
+        ℕ∞) + T)
+      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
+  obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
+    trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
+  rw [trialC_eq]
+  unfold eTr
+  refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
+    (s₂ := (((10 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
+      ℕ) : ℕ∞) + T))
+    (tsp_of_ebnd (ebnd_drawZC prim h.lgL hL1) p) (fun oz => ?_) (fun oz hoz => ?_)
+    (fun oz hoz => ?_) le_rfl (sT_le (by omega)) sT_step
+  · rcases oz with _ | z
+    · exact meas_pure _
+    · exact (ok_tZ prim σ fac h.facB.ok _ _ _ _ _).1
+  · rcases oz with _ | z
+    · show 1 + 0 ≤ _; omega
+    · have := bits_nat_lt (lt_pow_mono (hoz z rfl) (show prim.C * L + 1 ≤ ET prim.C L by omega))
+      show 1 + Sized.bits z ≤ _; omega
+  rcases oz with _ | z
+  · exact tsp_pure' (trI_restart σ _ _) fun _ => trA_ne σ fun _ _ h => by cases h
+  · exact tsp_tZ prim σ fac h (hoz z rfl) _
+
 end PhaseC
 
 end IntegerFactorization
