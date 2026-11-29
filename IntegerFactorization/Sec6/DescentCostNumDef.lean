@@ -1,0 +1,73 @@
+import IntegerFactorization.Sec6.DescentCostOps
+
+/-!
+# The parameter facts behind Lemma 4.6(1) for the capped `DescentTree` (PDF pp. 39–40)
+
+The proof of Lemma 4.6(1) (PDF p. 40): "By Lemma 2.8(3), root children lie in
+`⊔_{j₁=2}^{J−1} I_{j₁}`, and children of `q ∈ I_j` lie in `(B, y(j)] = ⊔_{j′=j+2}^{J−1} I_{j′}` …
+Every evaluated integer obeys `1 ≤ f_ι(a) ≤ 2 M E_{Q₀}^d = N^{δτ/2+o(1)} = N^{1/12+o(1)} ≤
+N^{1/10}`, `1 ≤ n_rat ≤ 4E_{Q₀}G/Q₀ ≤ L_N(2/3, 3) ≤ N^{1/10}`, and `1 ≤ Δ_t ≤ E²_{Q₀} ≤
+L_N(2/3, 0.35) ≤ N^{1/10}`." `DescCtx.Num X` collects these facts (and the crude size facts
+the cost count uses), for the descent context `X` of an outer phase; `num_eventually`
+(Sec6/DescentCostNum.lean) proves them for large `N`.
+
+`DescCtx.DescHyp X` is what Steps 1–2 of the outer phase establish about `X = σ.X` and what the
+proof uses: `X.C.Hyp` (Definition 4.1's hypotheses: `(g₀, g₁) ∈ G_box`, `N` has no prime factor
+`≤ B`, `gcd(g₀ g₁, 3N) = 1`, `h₀` monic irreducible; Lemma 4.3 and Step 1 of Definition 6.1,
+PDF pp. 32, 45) and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃` (the Lemma 4.2(2) draws lie in `L̃_N ∩ B̃`, PDF p. 29).
+-/
+
+namespace IntegerFactorization
+
+open Real
+
+namespace DescCtx
+
+/-- **The hypotheses on the descent context** under which the cost bounds of `DescentTree`
+hold. Each is established by Steps 1–2 of the outer phase for `X = σ.X`:
+* `X.C.Hyp`: `BaseHyp` (no prime factor of `N` is `≤ B`: Definition 6.1's input; `G ≤ g₀, g₁ ≤ 2G`,
+  `gcd(g₀, g₁) = gcd(g₀ g₁, N) = 1`: the `G_box` draw of Step 1, Lemma 4.3, PDF pp. 32, 45),
+  `gcd(g₀ g₁, 3) = 1` (the same draw), `h̄ᵢ < 3` and `h₀` irreducible (the `irredF3` draw of
+  Step 1, §2.1, PDF p. 8);
+* `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃ = [−W, W]^{d+1}` (the two Lemma 4.2(2) draws of Step 1 return points of
+  `L̃_N ∩ B̃`, PDF pp. 29–30, 45). -/
+def DescHyp (X : DescCtx) : Prop := X.C.Hyp ∧ X.c₁ ∈ X.C.Bt ∧ X.c₂ ∈ X.C.Bt
+
+/-- The parameter facts the cost of `DescentTree` uses (Lemma 2.8, PDF pp. 12–14; the size
+estimates of the proof of Lemma 4.6(1), PDF p. 40). -/
+structure Num (X : DescCtx) : Prop where
+  four_le_J : 4 ≤ X.C.P.J
+  J_le : X.C.P.J + 2 ≤ lg X.C.N
+  d_le : X.C.P.d + 3 ≤ lg X.C.N
+  Q0_le : 4 * X.C.P.Q0 + 1 ≤ X.C.N
+  two_B_le : 2 * X.C.P.B ≤ X.C.P.Q0
+  B_ge : 2 ≤ X.C.P.B
+  E_rng : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → 8 ≤ X.C.P.Efun q ∧ X.C.P.Efun q ≤ X.C.P.Q0
+  G_le : 2 * X.C.P.G ≤ X.C.N
+  coef_le : X.C.P.M + 6 * X.C.P.W + 1 ≤ X.C.N
+  /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
+  f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
+    (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
+  /-- `1 ≤ n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ N^{1/10}` (PDF p. 40). -/
+  nrat_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q,
+    (((w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q : ℤ) : ℤ) : ℝ) ≤
+      (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
+  /-- `Δ_t ≤ E²_{Q₀} ≤ N^{1/10}` (PDF p. 40). -/
+  Q0sq : ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
+  /-- The tuned `u₀` of an in-range scale is at most `lg N` (Definition 2.7(3)). -/
+  u_le : ∀ (Y : ℚ) (k : ℕ), 0 < (X.C.P.tuned Y k).2 → Y.den ≤ X.C.N →
+    (X.C.P.tuned Y k).1 ≤ lg X.C.N
+  /-- Lemma 2.8(3): the children of a node of bucket `j` lie in buckets `≥ j + 2`. -/
+  ladder : ∀ j p, j < X.C.P.J → X.C.P.B < p → p ≤ X.C.P.ycap j →
+    ∃ j', j + 2 ≤ j' ∧ j' < X.C.P.J ∧ X.C.P.InBucket j' p
+  bucket_eq : ∀ j q, j < X.C.P.J → X.C.P.InBucket j q → X.C.P.bucket q = j
+  ycap_le : ∀ j, X.C.P.ycap j ≤ X.C.P.Q0
+  Tel_pos : 1 ≤ X.C.P.Tel
+  Tbox_le : X.C.P.Tbox ≤ 10 ^ 6 * lg X.C.N ^ 3
+  /-- `T_try ≤ L_N(1/3, 2.05)` (PDF p. 49). -/
+  Ttry_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
+    (X.C.P.Ttry q κ : ℝ) ≤ L13 X.C.N 2.05
+
+end DescCtx
+
+end IntegerFactorization
