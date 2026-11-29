@@ -210,13 +210,13 @@ theorem finB_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.FinB) : (wi
     show p.space ≤ _
     simp only [Nat.cast_zero, zero_add]; exact le_self_add) hc fun _ => Comp.finB_pure _
 
-theorem finB_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC σ ι ab).FinB := by
+theorem finB_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).FinB := by
   unfold sqrtSideC lemma52Comp
   split
   · exact Comp.finB_pure _
   · exact Comp.finB_charge _ _ _
 
-macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqrtSideC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqrtSideC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).FinB := by
