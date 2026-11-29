@@ -81,6 +81,16 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | `f_ι(a, b)` | DescentTreeComp `fC`, `hornerC` | 38–39 | `mul`, `add` |
 | `r_q = a b⁻¹ mod q`, gcds, divisibility, `Δ` products, `v_p` | DescentTreeComp `resC`, `gcdC`, `divC`, `dvdC`, `crossC`, `prodC`, `vcapC`, `stripC`, `powC` | 38–39 | `xgcd`, `mul`, `add`, `subC`, `divmod` |
 | `L_ch` i.i.d. draws | CharTuple `iidDraw` | 41, 45 | none of its own (the draws' charges) |
+| `ℓ = (⌊x_ch/2⌋ + 1) + v` from the drawn `v` (`⌊x_ch/2⌋ + 1` taken as a parameter) | CharSampler `chBody` | 42 | one `add` |
+| `ℓ ∤ 2N` | CharSampler `chPrime` | 42 | `mul` (`2N`), `divmod` (remainder test uncharged) |
+| `gcd(f̃, f̃′) = 1` in `𝔽_ℓ[X]` | CharSampler `chPrime` | 42 | the `𝔽_ℓ[X]` row (`flRedC`, `flDerivC`, `flGcdC`); the test `= 1` uncharged |
+| `g = gcd(X^ℓ − X, f̃)`, computed as `gcd(f̃, (X^ℓ mod f̃) − X)` | CharSampler `chPrime` | 42 | the `𝔽_ℓ[X]` row (`flPowModC`, `flSubC`, `flGcdC`) |
+| `m = (ℓ − 1)/2` | CharSampler `chPrime` | 42 | `subC`, `divmod` |
+| One Cantor–Zassenhaus split `gcd((X + u)^m mod g₁ − 1, g₁)`, `g₁/h` | CharSampler `czSplitC` | 42 | the `𝔽_ℓ[X]` row (`flPowModC`, `flSubC`, `flGcdC`, `flDivModC`); the draw `u` is the §2.1 capped `uniform` (§B); the properness test `0 < deg h < deg g₁` uncharged |
+| Roots `s = −a mod ℓ` of the linear factors `X + a` | CharSampler `czFinishC` | 42 | `negModC` (one `divmod`) per root |
+| Sorting `s₁ < ⋯ < s_r` | CharSampler `czFinishC` | 42 | uncharged (comparisons) |
+| "verified zero-error by multiplication": `∏(X − s_m) = g` | CharSampler `czFinishC` | 42 | the `𝔽_ℓ[X]` row (`flProdLinC`); the equality test `flEqC` uncharged |
+| Output `(ℓ, s_k)` if `k ≤ r_ℓ` | CharSampler `chPrime` | 42 | uncharged (comparison, list read) |
 
 ## D. Derived classes (owner, 2026-11-29: confirm each derivation the paper gives)
 
@@ -93,6 +103,6 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | Box proposal (Lemma 3.6(2)) | "taking `O((ln N)²)` time and deterministic `O(ln N)` space per proposal" (p. 24) | `DescCtx.expTime_boxPropC_le` (expected `≤ 3 C (lg N)²`: the two §2.1 uniform draws plus `boxPtC`'s stated charge), `DescCtx.space_boxPropC_le` (`≤ 3 C lg N` on every coin sequence), for `2K_i + 1 ≤ N` (Sec6/BoxCost.lean). The paper states no total for the capped box draw; none is proved |
 | `𝔽_ℓ[X]` routines (p. 42) | none: p. 42 states a class only for the whole character sampler of Lemma 5.1(3) ("total expected time `≤ L_N(1/3, 7)`", "deterministic workspace `≤ L_N(1/3, 4)`"), not for any `𝔽_ℓ[X]` routine | nothing proved (see the Lemma 5.1(3) row) |
 | Lemma 4.3 draw / Step 1 | "Step 1 uses `(ln N)^{O(1)}` bit operations" (p. 48), for the `G_box` draw "capped at `⌈10³(L̂₁+1)²⌉` proposals" (p. 45), proposals "by rejection from `(ℤ∩[G, 2G])²`" (p. 32) | `Params.expTime_gboxProp_le` (one proposal: two §2.1 uniform draws, two `add`, the test: expected `≤ 11 C (lg N)²`), `Params.TGbox_le` (`T_G ≤ 10⁴ (lg N)²`), `Comp.expTime_capLoop_le`, **`Params.expTime_gboxDraw_le`**: expected time `≤ 110000 C (lg N)⁴` for `Spec`, `LargeN` (Sec6/GboxDraw.lean). Only the `G_box` part of Step 1; the rest of Step 1 (irreducible `h₀`, the two Lemma 4.2(2) draws, the gcds) is not yet composed |
-| Lemma 5.1(3) | "expected bit operations `≤ L_N(1/3, 7)` and deterministic space `≤ L_N(1/3, 4)`" (p. 41) | not yet (the character sampler is not yet a `Comp`) |
+| Lemma 5.1(3) | "expected bit operations `≤ L_N(1/3, 7)` and deterministic space `≤ L_N(1/3, 4)`" (p. 41), from "AKS (Section 2.1) in `O((log₂ x_ch)¹¹) ≤ L_N(1/3, 6.0)` time and `O((log₂ x_ch)⁷) ≤ L_N(1/3, 3.8)` space", "Each sample therefore needs expected `O(d ln x_ch) ≤ L_N(1/3, 0.6)` proposals, giving total expected time `≤ L_N(1/3, 7)`", "using deterministic workspace `≤ L_N(1/3, 4)`" (p. 42) | not yet. The sampler is a `Comp` (`Primitives.chDraw`, Sec6/CharSampler.lean); its law (`chDraw_some_le`, `chDraw_mass`, Sec6/CharLaw.lean), timeout `≤ L_N(1/3, −1)` (`chDraw_timeout_le`) and Step 2's `98/100` (`step2_char_ge`, Sec6/CharStep2.lean) are proved; the time and space bounds of the `𝔽_ℓ[X]` routines, of `czRootsC`, and the expected number of proposals (`≤ 16 d ln x_ch`, not the cap) are not |
 | Step 4 | "Gaussian elimination takes `O(R_tot³)`", "at most 14 invocations of Lemma 5.2" (p. 49) | not yet (Gaussian elimination is not yet a `Comp`) |
 | DescentTree per node | p. 49, Step 4 of the proof | not yet |
