@@ -79,6 +79,7 @@ import IntegerFactorization.Sec6.Caps
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec6.LagrangeGaussComp
 import IntegerFactorization.Sec6.RadiusDraw
+import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
