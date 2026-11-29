@@ -121,18 +121,18 @@ theorem sort_toFinset_sort (s : Finset ℕ) : (s.sort (· ≤ ·)).toFinset.sort
   rw [Finset.sort_toFinset]
 
 /-- **The deterministic part of an accepted record's invariant**: if the trial's prefix accepted
-the roots `(la, lb)` (`preV`), `gcd(z_m, N) = 1`, and the descents returned trees listed over
-`la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccInvC` (as `inv_trialLaw`). -/
-theorem accInv_of_parts [NeZero P.N] {s : ℤ} {z : ℕ} (hz : Nat.gcd z P.N = 1) {la lb : List ℕ}
-    (hpre : preV σ s (z * z % P.N) = .ok (la, lb)) {ts : List (ℕ × TreeOut)}
+the roots `(la, lb)` (`preV`) on `w < N` with `w` a unit mod `N`, and the descents returned trees
+listed over `la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccInvC` (as
+`inv_trialLaw`). -/
+theorem accInv_of_parts [NeZero P.N] {s : ℤ} {w : ℕ} (hwu : IsUnit ((w : ℕ) : ZMod P.N))
+    (hwN : w < P.N) {la lb : List ℕ}
+    (hpre : preV σ s w = .ok (la, lb)) {ts : List (ℕ × TreeOut)}
     (hts : ts.map Prod.fst = la ++ lb)
     (hinv : ∀ x ∈ ts, σ.X.TreeInv x.1 (treeRel x.2) ∧ σ.X.TreePost (treeRel x.2))
     (pv : List (ZMod 2)) :
-    AccInvC σ (z * z % P.N, ((la, lb), ts), pv) := by
+    AccInvC σ (w, ((la, lb), ts), pv) := by
   classical
   have hN0 : 0 < P.N := Nat.pos_of_ne_zero (NeZero.ne P.N)
-  set w := z * z % P.N with hw
-  have hwN : w < P.N := Nat.mod_lt _ hN0
   unfold preV at hpre
   dsimp only at hpre
   set v := lgOut (P.N : ℤ) (w : ℤ) with hv
@@ -147,13 +147,7 @@ theorem accInv_of_parts [NeZero P.N] {s : ℤ} {z : ℕ} (hz : Nat.gcd z P.N = 1
     rcases Finset.mem_union.1 hq with h | h
     · exact hAsub h
     · exact hBsub h
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · -- `w_m = z_m² mod N` is a unit
-    have hzu : IsUnit ((z : ℕ) : ZMod P.N) := (ZMod.isUnit_iff_coprime z P.N).2 hz
-    have : ((w : ℕ) : ZMod P.N) = ((z : ℕ) : ZMod P.N) ^ 2 := by
-      rw [hw, ZMod.natCast_mod]; push_cast; ring
-    rw [this]
-    exact hzu.pow 2
+  refine ⟨hwu, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · show Disjoint (v.1.toNat.primeFactors.sort (· ≤ ·)).toFinset
       (v.2.toNat.primeFactors.sort (· ≤ ·)).toFinset
     rw [Finset.sort_toFinset, Finset.sort_toFinset]
@@ -321,7 +315,13 @@ theorem aeOut_trialC_acc [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P
   simp only [hpre, ↓reduceIte]
   refine ⟨_, hto, fun hTI => hna ?_⟩
   obtain ⟨h1, h2⟩ := hTI ts rfl
-  exact accInv_of_parts σ hgz hpre h1 h2 pv
+  refine accInv_of_parts σ ?_ (Nat.mod_lt _ hN0) hpre h1 h2 pv
+  -- `w_m = z_m² mod N` is a unit
+  have hzu : IsUnit ((z' : ℕ) : ZMod P.N) := (ZMod.isUnit_iff_coprime z' P.N).2 hgz
+  have : (((z' * z' % P.N : ℕ)) : ZMod P.N) = ((z' : ℕ) : ZMod P.N) ^ 2 := by
+    rw [ZMod.natCast_mod]; push_cast; ring
+  rw [this]
+  exact hzu.pow 2
 
 end PhaseC
 
