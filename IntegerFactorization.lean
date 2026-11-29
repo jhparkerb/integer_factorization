@@ -118,6 +118,7 @@ import IntegerFactorization.Sec6.PhaseStep1C
 import IntegerFactorization.Sec6.PhaseStep2C
 import IntegerFactorization.Sec6.PhaseDrawZC
 import IntegerFactorization.Sec6.PhaseRelCheckC
+import IntegerFactorization.Sec6.PhaseTrialValC
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Main
