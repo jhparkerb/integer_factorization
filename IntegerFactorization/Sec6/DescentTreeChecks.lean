@@ -1,0 +1,424 @@
+import IntegerFactorization.Sec6.BoxSampler
+
+/-!
+# Values of the checks of the capped `DescentTree` (Definition 4.5, PDF pp. 38–39)
+
+Lemma 4.6(2) (PDF p. 39) is about the algorithm of Definition 4.5; its proof (PDF p. 40) reads
+the deterministic filter of `AlgNode` as `A_alg` of Lemma 3.6(4): "the pairs passing the
+deterministic filter of `AlgNode` coincide identically with `A_alg` of Lemma 3.6(4)". This file
+proves the values of the checks of `Sec6/DescentTreeComp.lean` that are read from a prime
+factorization, on every coin sequence:
+
+* `facList m`: the factorization `Factor(m)` returns (`(p, v_p(m))`, `p ∣ m` prime, increasing;
+  the order of `Statement.lean`'s `encodeFactorization`); `FacSpec fac N`: `Factor(m)` returns it
+  for `2 ≤ m < N` (the recursive calls of `FactorPos`, PDF p. 38: "a recursive call to our main
+  procedure `Factor(m)` (Definition 6.1) if `m ≥ 2`"); `out_factorPosC`.
+* `Comp.out_allC`, `Comp.out_anyC`, `Comp.out_anyPairC`: the list loops compute `List.all`,
+  `List.any`, `pairAny`.
+* `out_facChecksC`: the three checks "from its prime factorization" (Definition 4.5(2), PDF
+  p. 39) are the conditions (ii), (iii′) of `A_alg` (Lemma 3.6(4)): `gcd(Δ′_t, y*_t) ≤ E_gcd`
+  (`gcd = ∏_p p^{min(v_p(Δ′_t), v_p(y*_t))}`, `Nat.factorization_gcd`),
+  `∏_{p ∣ gcd(Δ′_t, R_anc)} p ≤ E_gcd` (`p ∣ R_anc` iff `p` divides some cross term), and the
+  `K₀` check.
+* `out_ancCheckC`, `out_allC_ancCheckC`: the per-ancestor checks of the second bullet are
+  `1 ≤ Δ_t ≤ ⌊½√N⌋` and the conditions (i), (ii), (iii′) of `A_alg` for `t`.
+-/
+
+namespace IntegerFactorization
+
+open scoped _root_.IntegerFactorization.Comp
+
+/-! ### The factorization returned by `Factor` -/
+
+/-- The prime factorization of `m` as `Factor(m)` returns it: `(p, v_p(m))` for the primes
+`p ∣ m`, in increasing order. -/
+noncomputable def facList (m : ℕ) : List (ℕ × ℕ) :=
+  (m.primeFactors.sort (· ≤ ·)).map fun p => (p, m.factorization p)
+
+theorem facList_one : facList 1 = [] := by simp [facList]
+
+theorem mem_facList {m : ℕ} {pe : ℕ × ℕ} :
+    pe ∈ facList m ↔ pe.1 ∈ m.primeFactors ∧ pe.2 = m.factorization pe.1 := by
+  unfold facList
+  constructor
+  · intro h
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h
+    exact ⟨(Finset.mem_sort _).1 hp, rfl⟩
+  · rintro ⟨h1, h2⟩
+    refine List.mem_map.2 ⟨pe.1, (Finset.mem_sort _).2 h1, ?_⟩
+    rw [← h2]
+
+/-- A product over `facList m` is the product over the prime factors of `m`. -/
+theorem prod_facList {M : Type} [CommMonoid M] (m : ℕ) (g : ℕ × ℕ → M) :
+    ((facList m).map g).prod = ∏ p ∈ m.primeFactors, g (p, m.factorization p) := by
+  classical
+  unfold facList
+  rw [List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
+  rfl
+
+/-- `Factor(m)` returns the prime factorization of `m` on every coin sequence, for every
+`2 ≤ m < N` (the recursive calls of `FactorPos`, Definition 4.5, PDF p. 38). -/
+def FacSpec (fac : ℕ → Comp (List (ℕ × ℕ))) (N : ℕ) : Prop :=
+  ∀ m, 2 ≤ m → m < N → ∀ ω, (fac m).out ω = some (facList m)
+
+namespace DescCtx
+
+/-- `FactorPos(m)` (PDF p. 38) returns the prime factorization of `m`, `1 ≤ m < N`. -/
+theorem out_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} (hfac : FacSpec fac N) {m : ℤ}
+    (h1 : 1 ≤ m) (h2 : m < N) (ω : ℕ → Bool) :
+    (factorPosC fac m).out ω = some (facList m.toNat) := by
+  unfold factorPosC
+  by_cases hm : m = 1
+  · subst hm; rw [if_pos rfl]; simp [Comp.out, Comp.pure, facList_one]
+  · rw [if_neg hm]; exact hfac _ (by omega) (by omega) ω
+
+end DescCtx
+
+/-! ### List loops -/
+
+/-- Some pair `x_{t₁}, x_{t₂}` (`t₁ < t₂`) of the list passes the test. -/
+def pairAny {γ : Type} (b : γ → γ → Bool) : List γ → Bool
+  | [] => false
+  | x :: xs => xs.any (b x) || pairAny b xs
+
+theorem pairAny_eq_true {γ : Type} (b : γ → γ → Bool) (l : List γ) :
+    pairAny b l = true ↔ ¬ l.Pairwise (fun x y => b x y = false) := by
+  induction l with
+  | nil => simp [pairAny]
+  | cons x xs ih =>
+    simp only [pairAny, Bool.or_eq_true, List.any_eq_true, ih, List.pairwise_cons]
+    constructor
+    · rintro (⟨y, hy, hb⟩ | h) ⟨h1, h2⟩
+      · have := h1 y hy; rw [hb] at this; exact Bool.noConfusion this
+      · exact h h2
+    · intro h
+      by_cases h2 : xs.Pairwise (fun x y => b x y = false)
+      · left
+        by_contra hc
+        push Not at hc
+        exact h ⟨fun y hy => by simpa using hc y hy, h2⟩
+      · right; exact h2
+
+/-- `pairAny` in index form: some `t₁ < t₂` passes. -/
+theorem pairAny_eq_true_iff {γ : Type} (b : γ → γ → Bool) (l : List γ) :
+    pairAny b l = true ↔ ∃ t₁ t₂ : Fin l.length, t₁ < t₂ ∧ b l[t₁] l[t₂] = true := by
+  rw [pairAny_eq_true, List.pairwise_iff_getElem]
+  constructor
+  · intro h
+    push Not at h
+    obtain ⟨i, j, hi, hj, hij, hb⟩ := h
+    exact ⟨⟨i, hi⟩, ⟨j, hj⟩, hij, by simpa using hb⟩
+  · rintro ⟨t₁, t₂, hlt, hb⟩ h
+    have := h t₁ t₂ t₁.2 t₂.2 hlt
+    simp only [Fin.getElem_fin] at hb
+    rw [hb] at this; exact Bool.noConfusion this
+
+namespace Comp
+
+theorem out_allC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
+    ∀ l : List γ, (∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) →
+      ∀ ω, (allC test l).out ω = some (l.all b)
+  | [], _, ω => rfl
+  | x :: xs, h, ω => by
+    rw [allC, Comp.out_bind, h x (by simp), Option.bind_some]
+    cases hb : b x
+    · simp [hb, Comp.out, Comp.pure]
+    · simp only [hb, if_true, List.all_cons, Bool.true_and]
+      exact out_allC b xs (fun y hy => h y (by simp [hy])) _
+
+theorem out_anyC {γ : Type} {test : γ → Comp Bool} (b : γ → Bool) :
+    ∀ l : List γ, (∀ x ∈ l, ∀ ω, (test x).out ω = some (b x)) →
+      ∀ ω, (anyC test l).out ω = some (l.any b)
+  | [], _, ω => rfl
+  | x :: xs, h, ω => by
+    rw [anyC, Comp.out_bind, h x (by simp), Option.bind_some]
+    cases hb : b x
+    · simp only [hb, Bool.false_eq_true, if_false, List.any_cons, Bool.false_or]
+      exact out_anyC b xs (fun y hy => h y (by simp [hy])) _
+    · simp [hb, Comp.out, Comp.pure]
+
+theorem out_anyPairC {γ : Type} {test : γ → γ → Comp Bool} (b : γ → γ → Bool) :
+    ∀ l : List γ, (∀ x ∈ l, ∀ y ∈ l, ∀ ω, (test x y).out ω = some (b x y)) →
+      ∀ ω, (anyPairC test l).out ω = some (pairAny b l)
+  | [], _, ω => rfl
+  | x :: xs, h, ω => by
+    rw [anyPairC, Comp.out_bind,
+      out_anyC (b x) xs (fun y hy => h x (by simp) y (by simp [hy])), Option.bind_some]
+    cases hb : xs.any (b x)
+    · simp only [hb, Bool.false_eq_true, if_false, pairAny, Bool.false_or]
+      exact out_anyPairC b xs (fun y hy z hz => h y (by simp [hy]) z (by simp [hz])) _
+    · simp [pairAny, hb, Comp.out, Comp.pure]
+
+end Comp
+
+/-! ### Arithmetic of the checks -/
+
+/-- `gcd(n, Y) = ∏_{p ∣ n} p^{min(v_p(n), v_p(Y))}` (`Nat.factorization_gcd`). -/
+theorem prod_pow_min_eq_gcd {n Y : ℕ} (hn : n ≠ 0) (hY : Y ≠ 0) :
+    ∏ p ∈ n.primeFactors, p ^ min (n.factorization p) (Y.factorization p) = Nat.gcd n Y := by
+  have hg : Nat.gcd n Y ≠ 0 := Nat.gcd_ne_zero_left hn
+  conv_rhs => rw [Nat.prod_primeFactors_pow_factorization hg]
+  have hf : ∀ p, (Nat.gcd n Y).factorization p =
+      min (n.factorization p) (Y.factorization p) := fun p => by
+    rw [Nat.factorization_gcd hn hY]; rfl
+  simp only [hf]
+  symm
+  refine Finset.prod_subset (fun p hp => ?_) (fun p _ hp => ?_)
+  · exact Nat.primeFactors_mono (Nat.gcd_dvd_left n Y) hn hp
+  · have : (Nat.gcd n Y).factorization p = 0 :=
+      Finsupp.notMem_support_iff.1 (by rwa [Nat.support_factorization])
+    rw [← hf, this, pow_zero]
+
+/-- `∏_{p ∣ gcd(n, R)} p = ∏_{p ∣ n} (p if p ∣ R else 1)` (`n ≠ 0`; `R = 0` allowed). -/
+theorem prod_primeFactors_gcd (n R : ℕ) (hn : n ≠ 0) :
+    ∏ p ∈ (Nat.gcd n R).primeFactors, p = ∏ p ∈ n.primeFactors, if p ∣ R then p else 1 := by
+  classical
+  rw [← Finset.prod_filter]
+  congr 1
+  ext p
+  simp only [Nat.mem_primeFactors, Finset.mem_filter, Nat.dvd_gcd_iff]
+  constructor
+  · rintro ⟨hp, ⟨h1, h2⟩, -⟩; exact ⟨⟨hp, h1, hn⟩, h2⟩
+  · rintro ⟨⟨hp, h1, -⟩, h2⟩; exact ⟨hp, ⟨h1, h2⟩, Nat.gcd_ne_zero_left hn⟩
+
+/-- A prime divides `R_anc` iff it divides one of the cross terms
+`b*_{t₁} a*_{t₂} − a*_{t₁} b*_{t₂}` (`t₁ < t₂`). -/
+theorem prime_dvd_Ranc_iff (H : List HEntry) {p : ℕ} (hp : p.Prime) :
+    p ∣ (DescCtx.ancData 0 0 H).Ranc ↔ ∃ t₁ t₂ : Fin H.length, t₁ < t₂ ∧
+      (p : ℤ) ∣ ((H[t₁]).1.2 * (H[t₂]).1.1 - (H[t₁]).1.1 * (H[t₂]).1.2) := by
+  classical
+  unfold AncestorData.Ranc
+  rw [Prime.dvd_finsetProd_iff hp.prime]
+  simp only [Prime.dvd_finsetProd_iff hp.prime, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨t₁, t₂, h⟩
+    by_cases hlt : t₁ < t₂
+    · rw [if_pos hlt] at h
+      exact ⟨t₁, t₂, hlt, Int.natCast_dvd.2 h⟩
+    · rw [if_neg hlt] at h
+      exact absurd (Nat.le_of_dvd one_pos h) (by have := hp.two_le; omega)
+  · rintro ⟨t₁, t₂, hlt, h⟩
+    refine ⟨t₁, t₂, ?_⟩
+    split_ifs with h'
+    · exact Int.natCast_dvd.1 h
+    · exact absurd hlt h'
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- A product loop whose terms are deterministic on the list's elements. -/
+theorem out_prodC_mem {γ : Type} {term : γ → Comp ℤ} (g : γ → ℤ) :
+    ∀ l : List γ, (∀ x ∈ l, ∀ ω, (term x).out ω = some (g x)) →
+      ∀ (acc : ℤ) (ω : ℕ → Bool), (prim.prodC term l acc).out ω = some (acc * (l.map g).prod)
+  | [], _, acc, ω => by simp [prodC, Comp.out, Comp.pure]
+  | x :: xs, h, acc, ω => by
+    simp only [prodC, Comp.out_bind, h x (by simp), DetCost.out_run, Option.bind_some]
+    rw [out_prodC_mem g xs (fun y hy => h y (by simp [hy]))]
+    simp [mul_assoc]
+
+end Primitives
+
+namespace DescCtx
+
+variable (X : DescCtx) (prim : Primitives)
+
+open Primitives
+
+theorem out_crossC (e₁ e₂ : HEntry) (ω : ℕ → Bool) :
+    (crossC prim e₁ e₂).out ω = some (e₁.1.2 * e₂.1.1 - e₁.1.1 * e₂.1.2) := by
+  simp only [crossC, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_subC]
+
+/-- `p ∣ R_anc` as the history loop computes it (`anyPairC` over the cross terms). -/
+theorem out_anyPair_dvd (H : List HEntry) {p : ℕ} (hp : p.Prime) (ω : ℕ → Bool) :
+    (Comp.anyPairC (fun e₁ e₂ => crossC prim e₁ e₂ >>=ᶜ fun D => prim.dvdC p D) H).out ω =
+      some (decide (p ∣ (ancData 0 0 H).Ranc)) := by
+  classical
+  rw [Comp.out_anyPairC (fun e₁ e₂ => decide ((p : ℤ) ∣ (e₁.1.2 * e₂.1.1 - e₁.1.1 * e₂.1.2))) H
+    (fun x _ y _ ω => by rw [Comp.out_bind, out_crossC, Option.bind_some, prim.out_dvdC])]
+  congr 1
+  rw [Bool.eq_iff_iff, pairAny_eq_true_iff, decide_eq_true_iff, prime_dvd_Ranc_iff H hp]
+  simp only [decide_eq_true_eq, Fin.getElem_fin]
+
+/-- The value of the three checks "from its prime factorization" on `Δ′ = n` (Definition 4.5(2),
+PDF p. 39): the conditions (ii), (iii′) of `A_alg` (Lemma 3.6(4)) for `Δ′ = n`,
+`y* = |y*_{t,1} y*_{t,2}|`. -/
+theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
+    (hY : e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :
+    (X.facChecksC prim H e (facList n)).out ω = some (decide (
+      Nat.gcd n (e.2.1 * e.2.2).natAbs ≤ X.C.P.Egcd ∧
+      (∏ p ∈ (Nat.gcd n (ancData 0 0 H).Ranc).primeFactors, p) ≤ X.C.P.Egcd ∧
+      (∏ p ∈ n.primeFactors.filter (fun p => p ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ n.factorization p),
+        p ^ min (n.factorization p) (X.C.P.eH0 p)) ≤ X.C.P.K0)) := by
+  classical
+  have hY' : (e.2.1 * e.2.2).natAbs ≠ 0 := Int.natAbs_ne_zero.2 hY
+  have hpr : ∀ pe ∈ facList n, pe.1.Prime := fun pe hpe =>
+    Nat.prime_of_mem_primeFactors (mem_facList.1 hpe).1
+  -- the gcd product
+  have hG : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ => prim.vcapC pe.1 pe.2 (e.2.1 * e.2.2) 0 >>=ᶜ
+      fun m => prim.powC pe.1 m) (facList n) 1).out ω' =
+      some ((Nat.gcd n (e.2.1 * e.2.2).natAbs : ℕ) : ℤ) := by
+    intro ω'
+    rw [prim.out_prodC_mem (fun pe : ℕ × ℕ =>
+        (pe.1 : ℤ) ^ min pe.2 ((e.2.1 * e.2.2).natAbs.factorization pe.1)) _ (fun pe hpe ω'' => by
+      rw [Comp.out_bind, prim.out_vcapC (hpr pe hpe) _ _ _ hY, Option.bind_some, prim.out_powC,
+        zero_add]), one_mul, prod_facList, ← prod_pow_min_eq_gcd hn hY']
+    push_cast; rfl
+  -- the `R_anc` product
+  have hR : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ =>
+      Comp.anyPairC (fun e₁ e₂ => crossC prim e₁ e₂ >>=ᶜ fun D => prim.dvdC pe.1 D) H
+        >>=ᶜ fun t => if t then Comp.pure (pe.1 : ℤ) else Comp.pure 1) (facList n) 1).out ω' =
+      some (((∏ p ∈ (Nat.gcd n (ancData 0 0 H).Ranc).primeFactors, p : ℕ)) : ℤ) := by
+    intro ω'
+    rw [prim.out_prodC_mem (fun pe : ℕ × ℕ =>
+        if pe.1 ∣ (ancData 0 0 H).Ranc then (pe.1 : ℤ) else 1) _ (fun pe hpe ω'' => by
+      rw [Comp.out_bind, out_anyPair_dvd prim H (hpr pe hpe), Option.bind_some]
+      by_cases hd : pe.1 ∣ (ancData 0 0 H).Ranc
+      · simp [hd, Comp.out, Comp.pure]
+      · simp [hd, Comp.out, Comp.pure]), one_mul, prod_facList, prod_primeFactors_gcd _ _ hn]
+    push_cast
+    rfl
+  -- the `K₀` product
+  have hK : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ =>
+      if (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
+          prim.polyLogC X.C.N (X.C.P.eH0 pe.1) >>=ᶜ fun eh =>
+            prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
+      else Comp.pure 1) (facList n) 1).out ω' =
+      some (((∏ p ∈ n.primeFactors.filter (fun p => p ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ n.factorization p),
+        p ^ min (n.factorization p) (X.C.P.eH0 p) : ℕ)) : ℤ) := by
+    intro ω'
+    rw [prim.out_prodC_mem (fun pe : ℕ × ℕ =>
+        if pe.1 ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ pe.2 then ((pe.1 ^ min pe.2 (X.C.P.eH0 pe.1) : ℕ) : ℤ)
+        else 1) _ (fun pe hpe ω'' => by
+      by_cases hc : pe.1 ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ pe.2
+      · have hc' : (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) := by
+          constructor
+          · have := hc.1; rw [sq] at this; exact_mod_cast this
+          · exact_mod_cast hc.2
+        rw [if_pos hc', if_pos hc, Comp.out_bind]
+        simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, Option.bind_some]
+        rw [← Comp.out, prim.out_powC]
+        congr 1
+        push_cast
+        congr 1
+        split_ifs with h3
+        · exact (min_eq_left (by exact_mod_cast h3)).symm
+        · exact (min_eq_right (by push Not at h3; exact_mod_cast h3.le)).symm
+      · have hc' : ¬ ((pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ)) := by
+          rintro ⟨h1, h2⟩
+          apply hc
+          constructor
+          · rw [sq]; exact_mod_cast h1
+          · exact_mod_cast h2
+        rw [if_neg hc', if_neg hc]; rfl), one_mul, prod_facList, Finset.prod_filter]
+    push_cast
+    rfl
+  simp only [facChecksC, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  rw [hG, Option.bind_some]
+  by_cases h1 : Nat.gcd n (e.2.1 * e.2.2).natAbs ≤ X.C.P.Egcd
+  · rw [if_pos (by exact_mod_cast h1), Comp.out_bind, hR, Option.bind_some]
+    by_cases h2 : (∏ p ∈ (Nat.gcd n (ancData 0 0 H).Ranc).primeFactors, p) ≤ X.C.P.Egcd
+    · rw [if_pos (by exact_mod_cast h2), Comp.out_bind, hK, Option.bind_some]
+      simp only [Comp.out, Comp.pure, Option.map_some, h1, h2, true_and, Nat.cast_le]
+    · rw [if_neg (by exact_mod_cast h2)]
+      simp [Comp.out, Comp.pure, h2]
+  · rw [if_neg (by exact_mod_cast h1)]
+    simp [Comp.out, Comp.pure, h1]
+
+/-- The per-ancestor checks of the second bullet of Definition 4.5(2) (PDF pp. 38–39) for the
+ancestor `e = (a*_t, y*_{t,1}, y*_{t,2})`, as the conditions they test: `1 ≤ Δ_t ≤ s`,
+`M_wed Δ_t ≥ a*_t E` (Lemma 3.6(4)(i)), and the three checks on `Δ′_t = Δ_t/q^{v_q(Δ_t)}` from its
+prime factorization (Lemma 3.6(4)(ii), (iii′)). -/
+def ancOK (q : ℕ) (s E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry) : Prop :=
+  1 ≤ (e.1.2 * w.1 - e.1.1 * w.2).natAbs ∧ ((e.1.2 * w.1 - e.1.1 * w.2).natAbs : ℤ) ≤ s ∧
+    e.1.1 * E ≤ (X.C.P.Mwed : ℤ) * ((e.1.2 * w.1 - e.1.1 * w.2).natAbs : ℤ) ∧
+    Nat.gcd ((e.1.2 * w.1 - e.1.1 * w.2).natAbs /
+        q ^ (e.1.2 * w.1 - e.1.1 * w.2).natAbs.factorization q) (e.2.1 * e.2.2).natAbs ≤
+      X.C.P.Egcd ∧
+    (∏ p ∈ (Nat.gcd ((e.1.2 * w.1 - e.1.1 * w.2).natAbs /
+        q ^ (e.1.2 * w.1 - e.1.1 * w.2).natAbs.factorization q) (ancData 0 0 H).Ranc).primeFactors,
+        p) ≤ X.C.P.Egcd ∧
+    (∏ p ∈ ((e.1.2 * w.1 - e.1.1 * w.2).natAbs /
+        q ^ (e.1.2 * w.1 - e.1.1 * w.2).natAbs.factorization q).primeFactors.filter (fun p =>
+        p ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ ((e.1.2 * w.1 - e.1.1 * w.2).natAbs /
+          q ^ (e.1.2 * w.1 - e.1.1 * w.2).natAbs.factorization q).factorization p),
+      p ^ min (((e.1.2 * w.1 - e.1.1 * w.2).natAbs /
+          q ^ (e.1.2 * w.1 - e.1.1 * w.2).natAbs.factorization q).factorization p)
+        (X.C.P.eH0 p)) ≤ X.C.P.K0
+
+/-- `Δ / q^{v_q(Δ)} ≥ 1` for `Δ ≥ 1`. -/
+theorem one_le_div_ordProj {x q : ℕ} (hx : 1 ≤ x) : 1 ≤ x / q ^ x.factorization q :=
+  Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.ordProj_dvd x q)) (by
+    rcases Nat.eq_zero_or_pos q with h | h
+    · subst h; simp [Nat.factorization_zero_right]
+    · positivity)
+
+open Classical in
+/-- The value of the per-ancestor checks (`ancCheckC`). -/
+theorem out_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacSpec fac X.C.N) {q : ℕ}
+    (hq : q.Prime) {s : ℤ} (hsN : s < X.C.N) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
+    (hY : e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :
+    (X.ancCheckC prim fac s q E H w e).out ω = some (decide (X.ancOK q s E H w e)) := by
+  classical
+  set D := e.1.2 * w.1 - e.1.1 * w.2 with hD
+  have habs : |D| = ((D.natAbs : ℕ) : ℤ) := Int.abs_eq_natAbs D
+  unfold ancCheckC
+  simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_subC, Comp.out_absC,
+    out_rangeC]
+  rw [← hD, habs]
+  by_cases hr : 1 ≤ ((D.natAbs : ℕ) : ℤ) ∧ ((D.natAbs : ℕ) : ℤ) ≤ s
+  · rw [decide_eq_true hr, if_pos rfl]
+    by_cases hm : e.1.1 * E ≤ (X.C.P.Mwed : ℤ) * ((D.natAbs : ℕ) : ℤ)
+    · rw [if_pos hm, Int.toNat_natCast]
+      have hx : 1 ≤ D.natAbs := by exact_mod_cast hr.1
+      have hv : D.natAbs.factorization q ≤ D.natAbs :=
+        (Nat.factorization_lt _ (by omega)).le
+      have hd1 := one_le_div_ordProj (q := q) hx
+      have hdle : D.natAbs / q ^ D.natAbs.factorization q ≤ D.natAbs := Nat.div_le_self _ _
+      rw [Comp.out_bind, prim.out_stripC hq _ _ hx hv, Option.bind_some, Comp.out_bind,
+        out_factorPosC hfac (by exact_mod_cast hd1) (by
+          have : ((D.natAbs / q ^ D.natAbs.factorization q : ℕ) : ℤ) ≤ (D.natAbs : ℤ) := by
+            exact_mod_cast hdle
+          linarith [hr.2]), Option.bind_some, Int.toNat_natCast,
+        X.out_facChecksC prim H e (by omega) hY]
+      congr 1
+      refine decide_eq_decide.2 ?_
+      unfold ancOK
+      rw [← hD]
+      constructor
+      · rintro ⟨h1, h2, h3⟩; exact ⟨hx, hr.2, hm, h1, h2, h3⟩
+      · rintro ⟨-, -, -, h1, h2, h3⟩; exact ⟨h1, h2, h3⟩
+    · rw [if_neg hm]
+      simp only [Comp.out, Comp.pure, Option.map_some]
+      congr 1
+      symm
+      rw [decide_eq_false_iff_not]
+      unfold ancOK
+      rw [← hD]
+      exact fun h => hm h.2.2.1
+  · rw [decide_eq_false hr]
+    simp only [Bool.false_eq_true, if_false, Comp.out, Comp.pure, Option.map_some]
+    congr 1
+    symm
+    rw [decide_eq_false_iff_not]
+    unfold ancOK
+    rw [← hD]
+    exact fun h => hr ⟨by exact_mod_cast h.1, h.2.1⟩
+
+open Classical in
+/-- The history loop of the second bullet: every ancestor passes its checks. -/
+theorem out_allC_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacSpec fac X.C.N) {q : ℕ}
+    (hq : q.Prime) {s : ℤ} (hsN : s < X.C.N) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ)
+    (hY : ∀ e ∈ H, e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :
+    (Comp.allC (X.ancCheckC prim fac s q E H w) H).out ω =
+      some (decide (∀ e ∈ H, X.ancOK q s E H w e)) := by
+  classical
+  rw [Comp.out_allC (fun e => decide (X.ancOK q s E H w e)) H
+    (fun e he ω' => X.out_ancCheckC prim hfac hq hsN E H w e (hY e he) ω')]
+  congr 1
+  rw [Bool.eq_iff_iff, List.all_eq_true, decide_eq_true_iff]
+  simp only [decide_eq_true_eq]
+
+end DescCtx
+
+end IntegerFactorization
