@@ -687,4 +687,270 @@ theorem chDraw_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
 
 end Primitives
 
+
+/-! ### The timeout of the capped sampler (PDF pp. 41–42, 45)
+
+"capping outer proposals at `⌈exp(2Λ̂_{1/3})⌉` and Cantor–Zassenhaus splits at `⌈20d(L̂₁+1)²⌉`"
+(PDF p. 41); "Each sample therefore needs expected `O(d ln x_ch)` proposals, giving […] capped
+timeout probability `≤ L_N(1/3, −1)`" (PDF p. 42). A proposal times out when one of its two
+elementary draws does (probability `< 2^{−T_el}` each, §2.1, PDF p. 8) or the Cantor–Zassenhaus
+cap is reached (`czRootsC_none_le`, `|R| ≤ d`); the outer cap is reached with probability
+`≤ (1 − |I_ch| q q′)^{T_out}` (`chProp_reject_add_le`). `Comp.capLoop_none_le` gives
+`Pr[timeout] ≤ T_out · t + r^{T_out}` (`chDraw_none_le`, `chDraw_none_real`). -/
+
+namespace Comp
+
+variable {α : Type}
+
+/-- A deterministic first part: the bind's probability of `Q` is at most the continuation's at
+the value (no measurability needed for an upper bound; the odd coins are fair coins). -/
+theorem outProb_bind_det_le {β : Type} [Sized α] {c : Comp α} {v : α}
+    (hv : ∀ ω, c.out ω = some v) (f : α → Comp β) (Q : β → Prop) :
+    (c >>=ᶜ f).outProb Q ≤ (f v).outProb Q := by
+  have hS : {ω | ∃ x, (c >>=ᶜ f).out ω = some x ∧ Q x} =
+      odds ⁻¹' {ω | ∃ x, (f v).out ω = some x ∧ Q x} := by
+    ext ω
+    simp only [Set.mem_setOf_eq, Set.mem_preimage, Comp.out_bind, hv, Option.bind_some]
+  have hmap : coinMeasure.map odds = coinMeasure := by
+    have h : odds = Prod.snd ∘ coinSplit := rfl
+    rw [h, ← Measure.map_map measurable_snd measurePreserving_coinSplit.measurable,
+      measurePreserving_coinSplit.map_eq, Measure.map_snd_prod, measure_univ, one_smul]
+  unfold Comp.outProb
+  rw [hS]
+  calc _ ≤ coinMeasure.map odds {ω | ∃ x, (f v).out ω = some x ∧ Q x} :=
+        Measure.le_map_apply measurable_odds.aemeasurable _
+    _ = _ := by rw [hmap]
+
+theorem outProb_mono {c : Comp α} {Q Q' : α → Prop} (h : ∀ a, Q a → Q' a) :
+    c.outProb Q ≤ c.outProb Q' :=
+  measure_mono fun _ ⟨v, hv, hq⟩ => ⟨v, hv, h v hq⟩
+
+theorem outProb_ne_top' (c : Comp α) (Q : α → Prop) : c.outProb Q ≠ ⊤ :=
+  ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one
+
+end Comp
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- The number of roots of `f̃ mod ℓ` is at most `deg f̃` (`r_ℓ ≤ d`, PDF p. 42). -/
+theorem card_rootsF_le (f : ℤ[X]) (hf : f.Monic) (ℓ : ℕ) [Fact ℓ.Prime] :
+    (rootsF f ℓ).card ≤ f.natDegree := by
+  classical
+  set fb := f.map (Int.castRingHom (ZMod ℓ))
+  have hfb : fb ≠ 0 := (hf.map _).ne_zero
+  have hsub : rootsF f ℓ ⊆ fb.roots.toFinset := fun a ha => by
+    rw [Multiset.mem_toFinset, mem_roots hfb]
+    exact (Finset.mem_filter.1 ha).2
+  calc (rootsF f ℓ).card ≤ fb.roots.toFinset.card := Finset.card_le_card hsub
+    _ ≤ Multiset.card fb.roots := Multiset.toFinset_card_le _
+    _ ≤ fb.natDegree := card_roots' fb
+    _ = f.natDegree := hf.natDegree_map _
+
+/-- The Cantor–Zassenhaus timeout bound `2^d (7/8)^{T_cz} + T_cz 2^{−T}` (`czRootsC_none_le`). -/
+noncomputable def czB (d Tcz T : ℕ) : ℝ≥0∞ :=
+  2 ^ d * (7 * 8⁻¹ : ℝ≥0∞) ^ Tcz + Tcz * (2⁻¹ : ℝ≥0∞) ^ T
+
+/-- **The steps after AKS time out with probability `≤ 2^d (7/8)^{T_cz} + T_cz 2^{−T_el}`**: only
+the Cantor–Zassenhaus root finding of `g = ∏_{s ∈ R}(X − s)` can time out (`|R| ≤ d`, `ℓ > 9`). -/
+theorem chPrime_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
+    (hdd : f.natDegree ≤ P.d) (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : 9 < ℓ) (hT : 2 ≤ P.Tel) (k : ℕ) :
+    (prim.chPrime P Tcz (repZ f) ℓ k).outProb (· = none) ≤ czB P.d Tcz P.Tel := by
+  classical
+  have hℓ1 : 1 ≤ ℓ := by omega
+  unfold chPrime
+  refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+  try dsimp only
+  split_ifs with hr
+  · simp [Comp.outProb_pure]
+  refine (Comp.outProb_bind_det_le (prim.detVal_flRedC_repZ f).out _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (prim.detVal_flDerivC _).out _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (prim.detVal_flGcdC _ _).out _ _).trans ?_
+  try dsimp only
+  split_ifs with hg
+  · simp [Comp.outProb_pure]
+  rw [← rep_X ℓ]
+  refine (Comp.outProb_bind_det_le (prim.detVal_flPowModC _ _ _).out _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (prim.detVal_flSubC _ _).out _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (prim.detVal_flGcdC _ _).out _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (prim.out_subC _ _) _ _).trans ?_
+  refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+  try dsimp only
+  rw [gcd_powmod_eq, half_toNat ℓ hℓ1, Comp.outProb_bind_pure (prim.meas_czRootsC _ _ _ _)]
+  refine (Comp.outProb_mono fun a ha => ?_).trans
+    ((prim.czRootsC_none_le P.Tel Tcz hT hℓ (rootsF f ℓ)).trans ?_)
+  · rcases a with _ | srt
+    · rfl
+    · simp at ha
+  · unfold czB
+    gcongr
+    · norm_num
+    · exact (card_rootsF_le f hf ℓ).trans hdd
+
+/-- **A proposal's body times out with probability `≤ 2^d (7/8)^{T_cz} + T_cz 2^{−T_el}`** (for
+draws in range; `ℓ > ⌊x_ch/2⌋ ≥ 9`). -/
+theorem chBody_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
+    (hdd : f.natDegree ≤ P.d) (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) (v k : ℕ)
+    (hin : v < P.xch - P.xch / 2 ∧ k < P.d) :
+    (prim.chBody P Tcz (repZ f) v k).outProb (· = none) ≤ czB P.d Tcz P.Tel := by
+  classical
+  unfold chBody
+  rw [if_pos hin]
+  refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+  try dsimp only
+  have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = P.xch / 2 + 1 + v := by omega
+  by_cases h2 : 2 ≤ (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat
+  · rw [dif_pos h2]
+    refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+    beta_reduce
+    by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
+    · rw [if_pos (by simpa using hpr), dif_pos hpr]
+      have := Fact.mk hpr
+      exact prim.chPrime_none_le P Tcz f hf hdd _ (by rw [hl]; omega) hT k
+    · rw [if_neg (by simpa using hpr), Comp.outProb_pure]
+      simp
+  · rw [dif_neg h2, Comp.outProb_pure]
+    simp
+
+/-- **A proposal times out with probability `≤ 2 · 2^{−T_el} + 2^d (7/8)^{T_cz} + T_cz 2^{−T_el}`**:
+one of the two elementary draws (`< 2^{−T_el}` each, §2.1) or the Cantor–Zassenhaus cap. -/
+theorem chProp_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
+    (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
+    (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
+    (prim.chProp P Tcz (repZ f)).outProb (· = none) ≤
+      2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d Tcz P.Tel := by
+  classical
+  refine (prim.outProb_chProp_le P Tcz (repZ f) hK hd h1 _).trans ?_
+  simp only [if_true, one_mul]
+  set fK := failProb (prim.uniform (P.xch - P.xch / 2) P.Tel hK h1).1
+  set fD := failProb (prim.uniform P.d P.Tel hd h1).1
+  set B := czB P.d Tcz P.Tel
+  have hfK : fK ≤ 2⁻¹ ^ P.Tel := (prim.uniform _ _ hK h1).2.2.1.le
+  have hfD : fD ≤ 2⁻¹ ^ P.Tel := (prim.uniform _ _ hd h1).2.2.1.le
+  have hin : ∀ v ∈ Finset.range (P.xch - P.xch / 2), ∑ k ∈ Finset.range P.d,
+      (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQ' P hd h1 ≤ B := by
+    intro v hv
+    calc ∑ k ∈ Finset.range P.d,
+          (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQ' P hd h1
+        ≤ ∑ _k ∈ Finset.range P.d, B * prim.chQ' P hd h1 :=
+          Finset.sum_le_sum fun k hk => mul_le_mul_left (prim.chBody_none_le P Tcz f hf hdd h9
+            hT v k ⟨Finset.mem_range.1 hv, Finset.mem_range.1 hk⟩) _
+      _ = B * ((P.d : ℝ≥0∞) * prim.chQ' P hd h1) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
+      _ = B * (1 - fD) := by rw [chQ', prim.K_mul_q]
+      _ ≤ B * 1 := mul_le_mul_right tsub_le_self _
+      _ = B := mul_one B
+  calc fK + ∑ v ∈ Finset.range (P.xch - P.xch / 2), (fD + ∑ k ∈ Finset.range P.d,
+        (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQ' P hd h1) *
+          prim.chQ P hK h1
+      ≤ fK + ∑ _v ∈ Finset.range (P.xch - P.xch / 2), (fD + B) * prim.chQ P hK h1 := by
+        gcongr with v hv
+        exact hin v hv
+    _ = fK + (fD + B) * (((P.xch - P.xch / 2 : ℕ) : ℝ≥0∞) * prim.chQ P hK h1) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
+    _ = fK + (fD + B) * (1 - fK) := by rw [chQ, prim.K_mul_q]
+    _ ≤ fK + (fD + B) * 1 := by gcongr; exact tsub_le_self
+    _ ≤ 2⁻¹ ^ P.Tel + (2⁻¹ ^ P.Tel + B) * 1 := by gcongr
+    _ = 2 * 2⁻¹ ^ P.Tel + B := by ring
+
+/-- **Timeout of the capped sampler** (Lemma 5.1(3), PDF pp. 41–42, 45; `Comp.capLoop_none_le`):
+`Pr[timeout] ≤ T_out (2 · 2^{−T_el} + 2^d (7/8)^{T_cz} + T_cz 2^{−T_el}) +
+(1 − |I_ch| q q′)^{T_out}`. -/
+theorem chDraw_none_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
+    (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
+    (prim.chDraw P f).outProb (· = none) ≤
+      Tout P * (2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d (Tcz P) P.Tel) +
+        (1 - (IchF P.N P.xch f).card * (prim.chQ P hK h1 * prim.chQ' P hd h1)) ^ Tout P := by
+  unfold chDraw
+  refine (Comp.capLoop_none_le _ (prim.meas_chProp _ _ _)).trans ?_
+  gcongr
+  · exact prim.chProp_none_le P (Tcz P) f hf hdd hK hd h1 h9 hT
+  · refine ENNReal.le_sub_of_add_le_right (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+      (ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1))) ?_
+    exact prim.chProp_reject_add_le P (Tcz P) f hf hdeg hdd hK hd h1
+
+theorem toReal_two_inv_pow (T : ℕ) : ((2⁻¹ : ℝ≥0∞) ^ T).toReal = (1 / 2 : ℝ) ^ T := by
+  rw [ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, one_div]
+
+/-- `q ≥ 1/(2K)` in reals (`f < 2^{−T} ≤ 1/2`). -/
+theorem toReal_q_ge (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
+    1 / (2 * (K : ℝ)) ≤ ((1 - failProb (prim.uniform K T hK hT).1) / (K : ℝ≥0∞)).toReal := by
+  set fl := failProb (prim.uniform K T hK hT).1
+  have hf : fl ≤ 2⁻¹ := (prim.uniform K T hK hT).2.2.1.le.trans
+    (pow_le_of_le_one (by norm_num) (by norm_num) (by omega))
+  have hft : fl ≠ ⊤ := ne_top_of_le_ne_top (by norm_num) hf
+  have hfr : fl.toReal ≤ 1 / 2 := by
+    have := ENNReal.toReal_mono (by norm_num) hf
+    rwa [ENNReal.toReal_inv, ENNReal.toReal_ofNat, ← one_div] at this
+  have hK0 : (0 : ℝ) < K := by exact_mod_cast hK
+  rw [ENNReal.toReal_div, ENNReal.toReal_sub_of_le (hf.trans (by norm_num)) ENNReal.one_ne_top,
+    ENNReal.toReal_one, ENNReal.toReal_natCast, div_le_div_iff₀ (by positivity) hK0]
+  nlinarith
+
+/-- **The timeout bound in reals**: `Pr[timeout] ≤ T_out (2 · 2^{−T_el} + 2^d (7/8)^{T_cz} +
+T_cz 2^{−T_el}) + (1 − |I_ch| / (4 K d))^{T_out}`, `K = x_ch − ⌊x_ch/2⌋`. -/
+theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d)
+    (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
+    ((prim.chDraw P f).outProb (· = none)).toReal ≤
+      Tout P * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d * (7 / 8 : ℝ) ^ Tcz P +
+        Tcz P * (1 / 2 : ℝ) ^ P.Tel)) +
+        (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ Tout P := by
+  have h1 : 1 ≤ P.Tel := by omega
+  have hm := prim.meas_chProp P (Tcz P) (repZ f)
+  set t := (prim.chProp P (Tcz P) (repZ f)).outProb (· = none)
+  set r := (prim.chProp P (Tcz P) (repZ f)).outProb (· = some none)
+  set q := prim.chQ P hK h1
+  set q' := prim.chQ' P hd h1
+  have hF : ((prim.chDraw P f).outProb (· = none)).toReal ≤
+      Tout P * t.toReal + r.toReal ^ Tout P := by
+    have h := Comp.capLoop_none_le (Tout P) hm
+    have h' := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top
+      (ENNReal.natCast_ne_top _) (Comp.outProb_ne_top' _ _),
+      ENNReal.pow_ne_top (Comp.outProb_ne_top' _ _)⟩) h
+    rwa [ENNReal.toReal_add (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+      (Comp.outProb_ne_top' _ _)) (ENNReal.pow_ne_top (Comp.outProb_ne_top' _ _)),
+      ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_pow] at h'
+  have ht : t.toReal ≤ 2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d * (7 / 8 : ℝ) ^ Tcz P +
+      Tcz P * (1 / 2 : ℝ) ^ P.Tel) := by
+    have h := prim.chProp_none_le P (Tcz P) f hf hdd hK hd h1 h9 hT
+    have hB : czB P.d (Tcz P) P.Tel ≠ ⊤ := by unfold czB; finiteness
+    have h' := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨by finiteness, hB⟩) h
+    rw [ENNReal.toReal_add (by finiteness) hB, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
+      toReal_two_inv_pow] at h'
+    refine h'.trans_eq ?_
+    unfold czB
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
+      ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_pow, ENNReal.toReal_mul,
+      ENNReal.toReal_inv, ENNReal.toReal_ofNat, ENNReal.toReal_ofNat, ENNReal.toReal_natCast,
+      toReal_two_inv_pow]
+    norm_num
+  have hr : r.toReal + (IchF P.N P.xch f).card * (q.toReal * q'.toReal) ≤ 1 := by
+    have h := prim.chProp_reject_add_le P (Tcz P) f hf hdeg hdd hK hd h1
+    have hq : q * q' ≠ ⊤ := ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1)
+    have h' := ENNReal.toReal_mono ENNReal.one_ne_top h
+    rwa [ENNReal.toReal_add (Comp.outProb_ne_top' _ _) (ENNReal.mul_ne_top
+      (ENNReal.natCast_ne_top _) hq), ENNReal.toReal_mul, ENNReal.toReal_mul,
+      ENNReal.toReal_natCast, ENNReal.toReal_one] at h'
+  have hqK := prim.toReal_q_ge _ _ hK h1
+  have hqd := prim.toReal_q_ge _ _ hd h1
+  have hK0 : (0 : ℝ) < ((P.xch - P.xch / 2 : ℕ) : ℝ) := by exact_mod_cast hK
+  have hd0 : (0 : ℝ) < (P.d : ℝ) := by exact_mod_cast hd
+  have hqq : (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d) ≤
+      (IchF P.N P.xch f).card * (q.toReal * q'.toReal) := by
+    rw [div_eq_mul_inv]
+    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+    calc (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)⁻¹
+        = 1 / (2 * ((P.xch - P.xch / 2 : ℕ) : ℝ)) * (1 / (2 * (P.d : ℝ))) := by
+          field_simp; ring
+      _ ≤ q.toReal * q'.toReal := mul_le_mul hqK hqd (by positivity) ENNReal.toReal_nonneg
+  have hr0 : 0 ≤ r.toReal := ENNReal.toReal_nonneg
+  refine hF.trans (add_le_add (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
+    (pow_le_pow_left₀ hr0 (by linarith) _))
+
+end Primitives
+
 end IntegerFactorization
