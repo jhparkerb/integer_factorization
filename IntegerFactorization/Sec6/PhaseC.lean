@@ -34,10 +34,8 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
 * `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time (p. 49). The
   paper states no space for this evaluation (pp. 46–49 checked; p. 47's space list names Step 4's
   Gaussian elimination and Lemma 5.2 only); its space is that of the §2.1 primitives computing it
-  (`yzSpace`): every input integer `v` (the coefficients of `β̂₁, β̂₂`, of `f_ι`, the pairs
-  `(a, b)` of `Γ̃`, `c_{ι,d}`, `g₁`) is reduced mod `N` by one `divmod` (space `C·ilg v`), and all
-  further `mul`, `divmod`, `modpow`, `xgcd` act on residues mod `N` and their products (at most
-  `2 lg N` bits, space `C·2 lg N`); the work space is overwritten, so the space is the maximum.
+  (`yzComp`: `mul`, `divmod`, `xgcd`, `modpow`, `add` calls combined by `bind` and the overwrite
+  loop `iterate`), the time being the stated one (`withTime`).
 * the matrix, `x`, `T_x`, `Γ̃`'s pairs, the exponent sums' arrangement: data movement and
   `𝔽₂` bookkeeping inside the stated costs (not charged separately).
 -/
@@ -121,28 +119,221 @@ noncomputable def yzVal (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     if 1 < d ∧ d < P.N then .split d else .fail
   else .fail
 
-/-- The input integers of the evaluation of `Y`, `Z`, `gcd(Z − Y, N)`: the coefficients of
-`β̂₁, β̂₂`, of `f₁, f₂`, the pairs `(a, b)` of the relations `rs` of `T_x`, `c_{1,d}, c_{2,d}`,
-`g₁`. -/
-noncomputable def yzInputs (rs : List PRel) (β₁ β₂ : ℤ[X]) : List ℤ :=
-  (List.range (β₁.natDegree + 1)).map β₁.coeff ++ (List.range (β₂.natDegree + 1)).map β₂.coeff ++
-    List.ofFn (σ.C.coeff σ.c₁) ++ List.ofFn (σ.C.coeff σ.c₂) ++
-    (rs.flatMap fun r => (sideList r .one ++ sideList r .two).flatMap fun x => [x.1.1, x.1.2]) ++
-    [cdS σ .one, cdS σ .two, (σ.C.g₁ : ℤ)]
+/-! ### `Y`, its checks, `Z`, `gcd(Z − Y, N)` by §2.1 primitives
 
-/-- The space of the §2.1 primitives evaluating `Y`, `Z`, `gcd(Z − Y, N)` (the paper states none):
-`C·n` for the largest operand, `n` the bits of an input integer (reduced mod `N` by `divmod`) or
-`2 lg N` (a product of two residues mod `N`). -/
-noncomputable def yzSpace (rs : List PRel) (β₁ β₂ : ℤ[X]) : ℕ :=
-  prim.C * ((yzInputs σ rs β₁ β₂).map ilg).foldr max (2 * lg P.N)
+The paper states the time of this evaluation, "evaluating `Y, Z, gcd(Z − Y, N)` takes
+`≤ L_N(1/3, 19)`" (PDF p. 49), and no space for it (pp. 46–49; p. 47's space list names Step 4's
+Gaussian elimination and Lemma 5.2 only). So it is charged the stated time, and its space is that
+of the §2.1 primitives computing it (`yzComp`): residues mod `N` by `mul` and `divmod`
+(`mulModC`, `prodModC`, Horner `hornModC`), inverses mod `N` by `xgcd` (`invModC`), powers by
+`modpow` (`modpowC`, `zpowC`), the exponent sums by `add` (`sumC`) halved by `divmod`
+(`halfSumC`), `v_p(|n_rat|)` by `divmod` (`vpC`), `m_N` by `mNC`, `f̃′_ι(t)` by `fdC`, the gcds by
+`xgcd` (`gcdC`); comparisons and the reading of stored data are not charged (as everywhere). -/
 
-/-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): one charge of that
-time, with the space of the §2.1 primitives computing it (`yzSpace`). -/
+/-- A step whose time the paper states and whose space it does not: the computation `c` (the §2.1
+primitives computing the step, with their space) charged the stated time `t` in place of the
+time of its primitives. -/
+noncomputable def withTime {α : Type} (t : ℕ∞) (c : Comp α) : Comp α :=
+  Comp.seqWith (fun _ p _ => ⟨t, p.space⟩) c Comp.pure
+
+theorem ok_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.Ok) : (withTime t c).Ok :=
+  ⟨Comp.meas_seqWith _ hc.1 fun _ => Comp.meas_pure _,
+    Comp.halts_seqWith _ hc.2 fun _ => Comp.halts_pure _⟩
+
+theorem out_withTime {α : Type} (t : ℕ∞) (c : Comp α) (ω : ℕ → Bool) :
+    (withTime t c).out ω = c.out (evens ω) := by
+  rw [withTime, Comp.out_seqWith]
+  rcases c.out (evens ω) with _ | v <;> rfl
+
+section Residues
+
+variable (N : ℕ)
+
+/-- `a b mod N`: §2.1 `mul`, `divmod`. -/
+noncomputable def mulModC (a b : ℤ) : Comp ℤ :=
+  (prim.mul a b).run >>=ᶜ fun p => prim.modC p N
+
+/-- `a⁻¹ mod N`: §2.1 `xgcd(a, N)` gives `s` with `s a + t N = gcd(a, N)`, then `s mod N`
+(`divmod`). -/
+noncomputable def invModC (a : ℤ) : Comp ℤ :=
+  (prim.xgcd a N).run >>=ᶜ fun v => prim.modC v.2.1 N
+
+/-- `bᵏ mod N` for `b ∈ {0, …, N − 1}`: §2.1 `modpow` (the `dite` only supplies its
+hypotheses). -/
+noncomputable def modpowC (b : ℤ) (k : ℕ) : Comp ℤ :=
+  if h : 2 ≤ N ∧ b.toNat < N then
+    (prim.modpow b.toNat k N h.1 h.2).run >>=ᶜ fun r => Comp.pure (r : ℤ)
+  else Comp.pure 0
+
+/-- `xᵉ` in `ℤ/N` (`Phase.zpowN`), `e ∈ ℤ`: `x mod N` (`divmod`) or `x⁻¹ mod N` (`invModC`) by
+the sign of `e` (not charged), then `modpow` with `|e|`. -/
+noncomputable def zpowC (x e : ℤ) : Comp ℤ :=
+  (if 0 ≤ e then prim.modC x N else invModC prim N x) >>=ᶜ fun b => modpowC prim N b e.natAbs
+
+/-- `(∑ l) / 2`: the sum by §2.1 `add` (`sumC`), halved by `divmod`. -/
+noncomputable def halfSumC (l : List ℤ) : Comp ℤ :=
+  sumC prim l >>=ᶜ fun E => (prim.divmod E 2 two_ne_zero).run >>=ᶜ fun qr => Comp.pure qr.1
+
+/-- One pass of `prodModC`: `acc ← acc · x mod N`. -/
+noncomputable def prodModPass (x acc : ℤ) : Comp ℤ := mulModC prim N acc x
+
+/-- `∏ l mod N` (an overwrite loop of `mulModC`). -/
+noncomputable def prodModC (l : List ℤ) : Comp ℤ := Comp.iterate (prodModPass prim N) l 1
+
+/-- One Horner pass of `hornModC` for the coefficient `c`: `acc ← (acc · t + c) mod N` (§2.1
+`mul`, `add`, `divmod`). -/
+noncomputable def hornModPass (t c acc : ℤ) : Comp ℤ :=
+  (prim.mul acc t).run >>=ᶜ fun y => (prim.add y c).run >>=ᶜ fun s => prim.modC s N
+
+/-- `β(t) mod N` by Horner from the top coefficient (an overwrite loop of `hornModPass`). -/
+noncomputable def hornModC (β : ℤ[X]) (t : ℤ) : Comp ℤ :=
+  Comp.iterate (hornModPass prim N t) ((List.range (β.natDegree + 1)).reverse.map β.coeff) 0
+
+end Residues
+
+/-- `(c_{ι,d}(a − b m_N))⁻¹ mod N` for a pair `(a, b)` (`mul`, `subC`, `mul`, `invModC`). -/
+noncomputable def gamInvC (m : ℤ) (ι : Side) (ab : ℤ × ℤ) : Comp ℤ :=
+  (prim.mul ab.2 m).run >>=ᶜ fun u => prim.subC ab.1 u >>=ᶜ fun v =>
+    (prim.mul (cdS σ ι) v).run >>=ᶜ fun w => invModC prim P.N w
+
+/-- Side `ι`'s factor of `Y`: `β̂_ι(t) f̃′_ι(t)⁻¹ ∏_{σ = −1} (c_{ι,d}(a − b m_N))⁻¹ mod N`,
+`t = c_{ι,d} m_N` (`mul`; `hornModC`; `fdC`, `invModC`; `gamInvC` per pair; `prodModC`). -/
+noncomputable def sideYC (m : ℤ) (rs : List PRel) (ι : Side) (β : ℤ[X]) : Comp ℤ :=
+  (prim.mul (cdS σ ι) m).run >>=ᶜ fun t => hornModC prim P.N β t >>=ᶜ fun bv =>
+    fdC prim σ.C (σ.X.vec ι) t >>=ᶜ fun fd => invModC prim P.N fd >>=ᶜ fun fi =>
+    listC (fun y : (ℤ × ℤ) × ℤ => gamInvC prim σ m ι y.1)
+      ((rs.flatMap fun r => sideList r ι).filter fun y => y.2 = -1) >>=ᶜ fun gs =>
+    prodModC prim P.N (bv :: fi :: gs)
+
+/-- `p^{U_p/2} mod N` for a prime `p ≤ B`: `v_p(|n_rat|)` per tree (`vpC`), signed (not
+charged), summed and halved (`halfSumC`), raised (`zpowC`). -/
+noncomputable def primeYC (rs : List PRel) (p : ℕ) : Comp ℤ :=
+  listC (fun x : PRel × (ℕ × DescRel) => vpC prim p x.2.2.nrat >>=ᶜ fun v =>
+      Comp.pure (-(if x.2.1 ∈ x.1.A then (1 : ℤ) else -1) * v))
+    (rs.flatMap fun r => r.trees.map fun x => (r, x)) >>=ᶜ fun ts =>
+    halfSumC prim ts >>=ᶜ fun e => zpowC prim P.N p e
+
+/-- `Y mod N` (Step 4, PDF p. 46) for the relations `rs` of `T_x` and `β̂₁, β̂₂`, by §2.1
+primitives: `m_N` (`mNC`); `c_{1,d}^{Ẽ₁/2}`, `c_{2,d}^{Ẽ₂/2}`, `g₁^{Ẽ_g/2}`, `p^{U_p/2}`
+(`halfSumC`, `zpowC`, `primeYC`); the two side factors (`sideYC`); their product (`prodModC`). -/
+noncomputable def yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
+  σ.C.mNC prim >>=ᶜ fun m =>
+  halfSumC prim (rs.flatMap (expCTerms · .one)) >>=ᶜ fun e₁ =>
+  zpowC prim P.N (cdS σ .one) e₁ >>=ᶜ fun y₁ =>
+  halfSumC prim (rs.flatMap (expCTerms · .two)) >>=ᶜ fun e₂ =>
+  zpowC prim P.N (cdS σ .two) e₂ >>=ᶜ fun y₂ =>
+  halfSumC prim (rs.flatMap expGTerms) >>=ᶜ fun eg =>
+  zpowC prim P.N σ.C.g₁ eg >>=ᶜ fun yg =>
+  listC (primeYC prim (P := P) rs) (primesB (P := P)) >>=ᶜ fun yp =>
+  sideYC prim σ m rs .one β₁ >>=ᶜ fun s₁ => sideYC prim σ m rs .two β₂ >>=ᶜ fun s₂ =>
+  prodModC prim P.N (y₁ :: y₂ :: yg :: s₁ :: s₂ :: yp)
+
+/-- The positions `T_x` of `x`, increasing. -/
+def tList {R : ℕ} (x : Fin R → ZMod 2) : List ℕ :=
+  ((List.finRange R).filter fun r => x r = 1).map Fin.val
+
+/-- **`Y`, its two checks, `Z`, `d* = gcd(Z − Y, N)`** (Steps 4–5, PDF p. 46) by §2.1
+primitives: `Y` (`yC`); `gcd(Y, N)` (`gcdC`); `Y² mod N` (`mulModC`); `∏_{m ∈ T_x} w_m mod N`
+(`prodModC` on the stored residues); if `gcd(Y, N) = 1` and `Y² ≡ ∏ w_m`, then
+`Z = ∏_{m ∈ T_x} z_m mod N` (`prodModC`), `Z − Y` (`subC`), `d* = gcd(Z − Y, N)` (`gcdC`),
+returned if `1 < d* < N`; otherwise restart. -/
+noncomputable def yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
+    Comp (DOut Bool) :=
+  yC prim σ (rsOf L (xvec xs lam)) β₁ β₂ >>=ᶜ fun Y => prim.gcdC Y P.N >>=ᶜ fun gY =>
+  mulModC prim P.N Y Y >>=ᶜ fun Y2 =>
+  prodModC prim P.N ((tList (xvec xs lam)).map fun i => (((L.map Prod.fst).getD i 1).val : ℤ))
+    >>=ᶜ fun W =>
+  if gY = 1 ∧ Y2 = W then
+    prodModC prim P.N ((tList (xvec xs lam)).map fun i => ((zs.getD (ms.getD i 0) 0 : ℕ) : ℤ))
+      >>=ᶜ fun Z => prim.subC Z Y >>=ᶜ fun D => prim.gcdC D P.N >>=ᶜ fun d =>
+    Comp.pure (if 1 < d ∧ d < P.N then .split d else .fail)
+  else Comp.pure .fail
+
+/-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): `yzComp` charged that
+time, with the space of its §2.1 primitives. -/
 noncomputable def yzC (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     Comp (DOut Bool) :=
-  Comp.charge (⌈L13 P.N 19⌉₊ : ℕ) (yzSpace prim σ (rsOf L (xvec xs lam)) β₁ β₂)
-    (yzVal σ zs ms L xs lam β₁ β₂)
+  withTime (⌈L13 P.N 19⌉₊ : ℕ) (yzComp prim σ zs ms L xs lam β₁ β₂)
+
+theorem ok_modC' (p : ℤ) (N : ℕ) : (prim.modC p N).Ok := ⟨prim.meas_modC p N, prim.halts_modC p N⟩
+
+theorem ok_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => ok_modC' prim _ _
+
+theorem ok_invModC (N : ℕ) (a : ℤ) : (invModC prim N a).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => ok_modC' prim _ _
+
+theorem ok_modpowC (N : ℕ) (b : ℤ) (k : ℕ) : (modpowC prim N b k).Ok := by
+  unfold modpowC
+  split
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+  · exact Comp.ok_pure _
+
+theorem ok_zpowC (N : ℕ) (x e : ℤ) : (zpowC prim N x e).Ok := by
+  unfold zpowC
+  refine Comp.ok_bind ?_ fun _ => ok_modpowC prim _ _ _
+  split
+  · exact ok_modC' prim _ _
+  · exact ok_invModC prim _ _
+
+theorem ok_halfSumC (l : List ℤ) : (halfSumC prim l).Ok :=
+  Comp.ok_bind (ok_sumC prim _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_prodModC (N : ℕ) (l : List ℤ) : (prodModC prim N l).Ok :=
+  Comp.ok_iterate (fun _ _ => ok_mulModC prim _ _ _) _ _
+
+theorem ok_hornModC (N : ℕ) (β : ℤ[X]) (t : ℤ) : (hornModC prim N β t).Ok :=
+  Comp.ok_iterate (fun _ _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => ok_modC' prim _ _) _ _
+
+theorem ok_gamInvC (m : ℤ) (ι : Side) (ab : ℤ × ℤ) : (gamInvC prim σ m ι ab).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => ok_invModC prim _ _
+
+theorem ok_sideYC (m : ℤ) (rs : List PRel) (ι : Side) (β : ℤ[X]) : (sideYC prim σ m rs ι β).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (ok_hornModC prim _ _ _) fun _ =>
+    Comp.ok_bind (ok_fdC prim _ _ _) fun _ => Comp.ok_bind (ok_invModC prim _ _) fun _ =>
+    Comp.ok_bind (ok_listC (fun _ => ok_gamInvC prim σ _ _ _) _) fun _ => ok_prodModC prim _ _
+
+theorem ok_primeYC (rs : List PRel) (p : ℕ) : (primeYC prim (P := P) rs p).Ok :=
+  Comp.ok_bind (ok_listC (fun _ => Comp.ok_bind (ok_vpC prim _ _) fun _ => Comp.ok_pure _) _)
+    fun _ => Comp.ok_bind (ok_halfSumC prim _) fun _ => ok_zpowC prim _ _ _
+
+theorem ok_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : (yC prim σ rs β₁ β₂).Ok :=
+  Comp.ok_bind ⟨σ.C.meas_mNC prim, σ.C.halts_mNC prim⟩ fun _ =>
+    Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
+    Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
+    Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
+    Comp.ok_bind (ok_listC (fun _ => ok_primeYC prim _ _) _) fun _ =>
+    Comp.ok_bind (ok_sideYC prim σ _ _ _ _) fun _ => Comp.ok_bind (ok_sideYC prim σ _ _ _ _)
+      fun _ => ok_prodModC prim _ _
+
+theorem ok_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
+    (yzComp prim σ zs ms L xs lam β₁ β₂).Ok := by
+  unfold yzComp
+  refine Comp.ok_bind (ok_yC prim σ _ _ _) fun _ => Comp.ok_bind (prim.ok_gcdC _ _) fun _ =>
+    Comp.ok_bind (ok_mulModC prim _ _ _) fun _ => Comp.ok_bind (ok_prodModC prim _ _) fun _ => ?_
+  split
+  · exact Comp.ok_bind (ok_prodModC prim _ _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+      Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
+  · exact Comp.ok_pure _
+
+/-- Zero error of `yzComp`: a returned `d*` is a proper divisor of `N`. -/
+theorem allOut_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
+    (yzComp prim σ zs ms L xs lam β₁ β₂).AllOut (SplitOK P.N) := by
+  unfold yzComp
+  refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
+    Comp.allOut_bind_any fun _ => Comp.allOut_ite (fun _ => ?_) fun _ =>
+      Comp.allOut_pure (splitOK_fail _)
+  refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
+    Comp.allOut_bind (allOut_gcdC prim _ _) fun d hd => Comp.allOut_pure ?_
+  split_ifs with h
+  · exact splitOK_split (proper_of_gcd h hd)
+  · exact splitOK_fail _
 
 /-- The stored parity matrix: column `r` is the stored `v_{m_r}` (of length `D_row`). -/
 def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
@@ -170,7 +361,7 @@ theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
   refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass D.1 _ xs) _ _) fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
-  · exact Comp.ok_charge _ _ _
+  · exact ok_withTime _ (ok_yzComp prim D.1 _ _ _ _ _ _ _)
 
 theorem allOut_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
@@ -182,14 +373,8 @@ theorem allOut_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.allOut_pure (splitOK_fail _)
   · intro ω v hv
-    simp only [yzC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hv
-    subst hv
-    unfold yzVal
-    dsimp only
-    split_ifs with h₁ h₂
-    · exact splitOK_split (proper_of_gcd h₂ (Nat.gcd_dvd_right _ _))
-    · exact splitOK_fail _
-    · exact splitOK_fail _
+    exact allOut_yzComp prim D.1 _ _ _ _ _ _ _ _ _
+      ((out_withTime _ (yzComp prim D.1 zs (acc.map Prod.fst) _ xs lam β₁ β₂) ω).symm.trans hv)
 
 /-! ### The outer phase -/
 

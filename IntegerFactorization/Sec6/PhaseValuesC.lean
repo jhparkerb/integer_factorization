@@ -428,13 +428,283 @@ theorem candOf_eq (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length →
   rcases (paperFinisher P).sqrt σ .one _ with _ | β₁ <;>
     rcases (paperFinisher P).sqrt σ .two _ with _ | β₂ <;> rfl
 
+/-! ### The value of `yzComp` -/
+
+section Residues
+
+variable {N : ℕ}
+
+theorem res_cast [NeZero N] (v : ZMod N) : (((v.val : ℤ)) : ZMod N) = v := by
+  rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+
+theorem out_modC_res (hN : N ≠ 0) (p : ℤ) (ω : ℕ → Bool) :
+    (prim.modC p N).out ω = some (((p : ZMod N).val : ℤ)) := by
+  have : NeZero N := ⟨hN⟩
+  rw [prim.out_modC, Primitives.modV, if_neg (by exact_mod_cast hN), ZMod.val_intCast]
+
+theorem out_mulModC (hN : N ≠ 0) (a b : ℤ) (ω : ℕ → Bool) :
+    (mulModC prim N a b).out ω = some ((((a * b : ℤ) : ZMod N)).val : ℤ) := by
+  rw [mulModC, Comp.out_bind, DetCost.out_run, Option.bind_some, out_modC_res prim hN]
+
+theorem out_invModC (hN : N ≠ 0) (a : ℤ) (hu : IsUnit (a : ZMod N)) (ω : ℕ → Bool) :
+    (invModC prim N a).out ω = some ((((a : ZMod N))⁻¹).val : ℤ) := by
+  have : NeZero N := ⟨hN⟩
+  rw [invModC, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some,
+    out_modC_res prim hN]
+  obtain ⟨h1, h2⟩ := (prim.xgcd a N).spec
+  have hg : Int.gcd a N = 1 := by
+    have := (ZMod.isUnit_intCast_iff_isCoprime a N).1 hu
+    rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_comm] at this
+    exact this
+  have h1' : (prim.xgcd a N).val.1 = 1 := by rw [h1, hg]
+  rw [h1', Nat.cast_one] at h2
+  have h3 : (a : ZMod N) * ((prim.xgcd a N).val.2.1 : ZMod N) = 1 := by
+    have := congrArg (fun z : ℤ => (z : ZMod N)) h2
+    push_cast at this
+    rw [ZMod.natCast_self, mul_zero, add_zero] at this
+    rw [mul_comm]; exact this
+  rw [ZMod.inv_eq_of_mul_eq_one N _ _ h3]
+
+theorem out_modpowC (hN : 2 ≤ N) (u : ZMod N) (k : ℕ) (ω : ℕ → Bool) :
+    (modpowC prim N (u.val : ℤ) k).out ω = some (((u ^ k).val : ℤ)) := by
+  have : NeZero N := ⟨by omega⟩
+  have h : 2 ≤ N ∧ ((u.val : ℤ)).toNat < N := ⟨hN, by rw [Int.toNat_natCast]; exact ZMod.val_lt u⟩
+  rw [modpowC, dif_pos h, Comp.out_bind_pure_of (DetCost.out_run _)]
+  congr 2
+  rw [Int.toNat_natCast, ← ZMod.val_natCast, Nat.cast_pow, ZMod.natCast_zmod_val]
+
+theorem out_zpowC (hN : 2 ≤ N) (x e : ℤ) (hu : e < 0 → IsUnit (x : ZMod N)) (ω : ℕ → Bool) :
+    (zpowC prim N x e).out ω = some ((zpowN (x : ZMod N) e).val : ℤ) := by
+  unfold zpowC
+  rw [Comp.out_bind]
+  by_cases he : 0 ≤ e
+  · rw [if_pos he, out_modC_res prim (by omega), Option.bind_some,
+      out_modpowC prim hN, zpowN, if_pos he, show e.natAbs = e.toNat by omega]
+  · rw [if_neg he, out_invModC prim (by omega) _ (hu (by omega)),
+      Option.bind_some, out_modpowC prim hN, zpowN, if_neg he, show e.natAbs = (-e).toNat by omega]
+
+theorem out_halfSumC (l : List ℤ) (ω : ℕ → Bool) :
+    (halfSumC prim l).out ω = some (l.sum / 2) := by
+  unfold halfSumC
+  rw [Comp.out_bind, out_sumC, Option.bind_some, Comp.out_bind_pure_of (DetCost.out_run _)]
+
+theorem out_prodModC (hN : 2 ≤ N) (l : List ℤ) (ω : ℕ → Bool) :
+    (prodModC prim N l).out ω = some (((l.map (Int.cast : ℤ → ZMod N)).prod).val : ℤ) := by
+  have : NeZero N := ⟨by omega⟩
+  have : Fact (1 < N) := ⟨by omega⟩
+  unfold prodModC
+  rw [Comp.out_iterate_foldl (prodModPass prim N)
+    (fun x acc => ((((acc * x : ℤ)) : ZMod N).val : ℤ))
+    (fun x acc ω => out_mulModC prim (by omega) acc x ω)]
+  have key : ∀ (l : List ℤ) (u : ZMod N),
+      l.foldl (fun acc x => (((acc * x : ℤ) : ZMod N).val : ℤ)) (u.val : ℤ) =
+        ((u * (l.map (Int.cast : ℤ → ZMod N)).prod).val : ℤ) := by
+    intro l
+    induction l with
+    | nil => intro u; simp
+    | cons x l ih =>
+      intro u
+      rw [List.foldl_cons, Int.cast_mul, res_cast, ih, List.map_cons, List.prod_cons, mul_assoc]
+  have := key l 1
+  rw [ZMod.val_one, one_mul, Nat.cast_one] at this
+  rw [this]
+
+theorem out_hornModC (hN : 2 ≤ N) (β : ℤ[X]) (t : ℤ) (ω : ℕ → Bool) :
+    (hornModC prim N β t).out ω = some ((((β.eval t : ℤ) : ZMod N)).val : ℤ) := by
+  have : NeZero N := ⟨by omega⟩
+  unfold hornModC
+  rw [Comp.out_iterate_foldl (hornModPass prim N t)
+    (fun c acc => ((((acc * t + c : ℤ)) : ZMod N).val : ℤ))
+    (fun c acc ω => by
+      rw [hornModPass, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+        DetCost.out_run, Option.bind_some, out_modC_res prim (by omega)])]
+  have key : ∀ (k : ℕ) (u : ZMod N),
+      ((List.range k).reverse.map β.coeff).foldl
+          (fun acc c => ((((acc * t + c : ℤ)) : ZMod N).val : ℤ)) (u.val : ℤ) =
+        ((u * (t : ZMod N) ^ k + ∑ i ∈ Finset.range k, (β.coeff i : ZMod N) * (t : ZMod N) ^ i).val
+          : ℤ) := by
+    intro k
+    induction k with
+    | zero => intro u; simp
+    | succ k ih =>
+      intro u
+      rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+        List.map_cons, List.foldl_cons, ih, Finset.sum_range_succ]
+      congr 2
+      rw [Int.cast_add, Int.cast_mul, res_cast]
+      ring
+  have := key (β.natDegree + 1) 0
+  rw [ZMod.val_zero, Nat.cast_zero, zero_mul, zero_add] at this
+  rw [this, eval_eq_sum_range]
+  push_cast
+  rfl
+
+end Residues
+
+theorem out_gamInvC (hN : P.N ≠ 0) (m : ℤ) (ι : Side) (ab : ℤ × ℤ)
+    (hu : IsUnit (((cdS σ ι * (ab.1 - ab.2 * m) : ℤ)) : ZMod P.N)) (ω : ℕ → Bool) :
+    (gamInvC prim σ m ι ab).out ω =
+      some (((((cdS σ ι * (ab.1 - ab.2 * m) : ℤ)) : ZMod P.N)⁻¹).val : ℤ) := by
+  rw [gamInvC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind, prim.out_subC,
+    Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some,
+    out_invModC prim hN _ hu]
+
+theorem one_le_d : 1 ≤ σ.C.d := by
+  show 1 ≤ σ.C.P.d
+  unfold Params.d; omega
+
+theorem out_sideYC (hN : 2 ≤ P.N) (rs : List PRel) (ι : Side) (β : ℤ[X])
+    (hd : IsUnit (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) :
+      ZMod P.N))
+    (hγ : ∀ r ∈ rs, ∀ y ∈ sideList r ι, IsUnit (γv σ ι y.1)) (ω : ℕ → Bool) :
+    (sideYC prim σ σ.C.mN rs ι β).out ω = some
+      ((((β.eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N) *
+        (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) :
+          ZMod P.N)⁻¹ *
+        (((rs.flatMap fun r => sideList r ι).filter (fun x => x.2 = -1)).map fun x =>
+          ((cdS σ ι * (x.1.1 - x.1.2 * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N)⁻¹).prod).val : ℤ) := by
+  have : NeZero P.N := ⟨by omega⟩
+  rw [sideYC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    out_hornModC prim hN, Option.bind_some, Comp.out_bind, out_fdC prim σ.C (σ.X.vec ι),
+    ← eval_derivative_ftil σ.C (σ.X.vec ι) _ (one_le_d σ), Option.bind_some, Comp.out_bind,
+    out_invModC prim (by omega) _ hd, Option.bind_some, Comp.out_bind,
+    out_listC_mem (fun y : (ℤ × ℤ) × ℤ =>
+      (((((cdS σ ι * (y.1.1 - y.1.2 * (σ.C.mN : ℤ)) : ℤ)) : ZMod P.N)⁻¹).val : ℤ))
+      _ (fun y hy ω => out_gamInvC prim σ (by omega) _ ι y.1 ?_ ω), Option.bind_some,
+    out_prodModC prim hN]
+  · simp only [List.map_cons, List.prod_cons, res_cast, List.map_map, Function.comp_def]
+    rw [mul_assoc]
+  · obtain ⟨hy, -⟩ := List.mem_filter.1 hy
+    obtain ⟨r, hr, hy⟩ := List.mem_flatMap.1 hy
+    exact hγ r hr y hy
+
+theorem out_primeYC (hN : 2 ≤ P.N) (rs : List PRel) {p : ℕ} (hp : p.Prime)
+    (hu : IsUnit (((p : ℤ)) : ZMod P.N)) (ω : ℕ → Bool) :
+    (primeYC prim (P := P) rs p).out ω =
+      some ((zpowN (((p : ℤ)) : ZMod P.N) ((rs.map fun r => expU r p).sum / 2)).val : ℤ) := by
+  rw [primeYC, Comp.out_bind, out_listC (fun x : PRel × (ℕ × DescRel) =>
+      -(if x.2.1 ∈ x.1.A then (1 : ℤ) else -1) * (x.2.2.nrat.natAbs.factorization p : ℤ))
+      (fun x ω => Comp.out_bind_pure_of (out_vpC prim hp _) _ ω), Option.bind_some,
+    Comp.out_bind, out_halfSumC, Option.bind_some, out_zpowC prim hN _ _ (fun _ => hu)]
+  congr 4
+  rw [List.map_flatMap, sum_flatMap_int]
+  congr 1
+  refine congrArg (fun l : List ℤ => l.sum) (List.map_congr_left fun r _ => ?_)
+  simp [expU, List.map_map, Function.comp_def]
+
+/-- The hypotheses under which `yzComp` computes `Y`: `N ≥ 2`, the bases raised in `Y` are units
+(`UnitsOK`), and so are `f̃′_ι(c_{ι,d} m_N)` and the values `c_{ι,d}(a − b m_N)` of the pairs of
+the relations `rs` (all true on the good event of the proof of Theorem 1.1, Step 3). -/
+structure YOK (rs : List PRel) : Prop where
+  two_le : 2 ≤ P.N
+  units : UnitsOK σ
+  deriv : ∀ ι, IsUnit
+    (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N)
+  gam : ∀ r ∈ rs, ∀ ι, ∀ y ∈ sideList r ι, IsUnit (γv σ ι y.1)
+
+theorem out_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) (h : YOK σ rs) (ω : ℕ → Bool) :
+    (yC prim σ rs β₁ β₂).out ω =
+      some ((Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂).val : ℤ) := by
+  have hN := h.two_le
+  have : NeZero P.N := ⟨by omega⟩
+  have hNC : σ.C.N = P.N := by rw [PolyCtx.N, σ.hP]
+  have hcop : Nat.Coprime σ.C.g₁ σ.C.N := by
+    rw [hNC]
+    have := h.units.g1
+    rw [Int.cast_natCast] at this
+    exact (ZMod.isUnit_iff_coprime _ _).1 this
+  unfold yC
+  rw [Comp.out_bind, σ.C.out_mNC prim (by omega) hcop, Option.bind_some,
+    Comp.out_bind, out_halfSumC, Option.bind_some,
+    Comp.out_bind, out_zpowC prim hN _ _ (fun _ => h.units.cd1), Option.bind_some,
+    Comp.out_bind, out_halfSumC, Option.bind_some,
+    Comp.out_bind, out_zpowC prim hN _ _ (fun _ => h.units.cd2), Option.bind_some,
+    Comp.out_bind, out_halfSumC, Option.bind_some,
+    Comp.out_bind, out_zpowC prim hN _ _ (fun _ => h.units.g1), Option.bind_some,
+    Comp.out_bind, out_listC_mem (fun p : ℕ =>
+      ((zpowN (((p : ℤ)) : ZMod P.N) ((rs.map fun r => expU r p).sum / 2)).val : ℤ)) _
+      (fun p hp ω => out_primeYC prim hN rs (mem_primesB hp) (h.units.primes p hp) ω),
+    Option.bind_some,
+    Comp.out_bind, out_sideYC prim σ hN rs .one β₁ (h.deriv _) (fun r hr => h.gam r hr _),
+    Option.bind_some,
+    Comp.out_bind, out_sideYC prim σ hN rs .two β₂ (h.deriv _) (fun r hr => h.gam r hr _),
+    Option.bind_some, out_prodModC prim hN]
+  simp only [sum_flatMap_int, sum_expCTerms, sum_expGTerms, List.map_cons, List.prod_cons,
+    res_cast, List.map_map, Function.comp_def]
+  unfold Yval
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
+  ring_nf
+
+open Classical in
+/-- `∏_{m ∈ T_x}` as the product over the increasing list of positions. -/
+theorem prod_Tset {M : Type} [CommMonoid M] {R : ℕ} (x : Fin R → ZMod 2) (f : ℕ → M) :
+    ∏ i ∈ Tset x, f i = ((tList x).map f).prod := by
+  have hnd : (tList x).Nodup :=
+    List.Nodup.map Fin.val_injective (List.Nodup.filter _ (List.nodup_finRange R))
+  have hT : Tset x = (tList x).toFinset := by
+    ext i
+    simp [Tset, tList]
+  rw [hT, List.prod_toFinset f hnd]
+
+theorem mem_rsOf {L : List (ZMod P.N × PRel)} {x : Fin L.length → ZMod 2} {r : PRel}
+    (h : r ∈ rsOf L x) : r ∈ L.map Prod.snd := by
+  obtain ⟨i, -, rfl⟩ := List.mem_map.1 h
+  exact List.mem_map.2 ⟨L[i], List.getElem_mem _, rfl⟩
+
+/-- **The value of `yzComp`** is `yzVal` (Steps 4–5's `Y`, checks, `Z`, `d*`), under `YOK` for
+the relations of `T_x`. -/
+theorem out_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
+    (h : YOK σ (rsOf L (xvec xs lam))) (ω : ℕ → Bool) :
+    (yzComp prim σ zs ms L xs lam β₁ β₂).out ω = some (yzVal σ zs ms L xs lam β₁ β₂) := by
+  have hN := h.two_le
+  have : NeZero P.N := ⟨by omega⟩
+  unfold yzComp yzVal
+  rw [Comp.out_bind, out_yC prim σ _ _ _ h, Option.bind_some, Comp.out_bind, prim.out_gcdC,
+    Option.bind_some, Comp.out_bind, out_mulModC prim (by omega), Option.bind_some,
+    Comp.out_bind, out_prodModC prim hN, Option.bind_some]
+  dsimp only
+  generalize Yval σ (rsOf L (xvec xs lam)) (fun ι => match ι with | .one => β₁ | .two => β₂) = Y
+  have hc : (Int.gcd (Y.val : ℤ) (P.N : ℤ) = 1 ∧
+      ((((Y.val : ℤ) * (Y.val : ℤ) : ℤ) : ZMod P.N).val : ℤ) =
+        ((((tList (xvec xs lam)).map fun i => (((L.map Prod.fst).getD i 1).val : ℤ)).map
+          (Int.cast : ℤ → ZMod P.N)).prod.val : ℤ)) ↔
+      (IsUnit Y ∧ Y ^ 2 = ∏ i ∈ Tset (xvec xs lam), (L.map Prod.fst).getD i 1) := by
+    rw [Int.gcd_natCast_natCast, ← Nat.coprime_iff_gcd_eq_one, ← ZMod.isUnit_iff_coprime,
+      ZMod.natCast_zmod_val, Nat.cast_inj,
+      (ZMod.val_injective P.N).eq_iff, Int.cast_mul, res_cast, prod_Tset, List.map_map,
+      Function.comp_def]
+    simp only [res_cast, sq]
+  by_cases hY : IsUnit Y ∧ Y ^ 2 = ∏ i ∈ Tset (xvec xs lam), (L.map Prod.fst).getD i 1
+  · rw [if_pos (hc.2 hY), if_pos hY, Comp.out_bind, out_prodModC prim hN, Option.bind_some,
+      Comp.out_bind, prim.out_subC, Option.bind_some,
+      Comp.out_bind_pure_of (prim.out_gcdC _ _)]
+    have hd : Int.gcd ((((((tList (xvec xs lam)).map fun i =>
+          ((zs.getD (ms.getD i 0) 0 : ℕ) : ℤ)).map (Int.cast : ℤ → ZMod P.N)).prod.val : ℤ)) -
+          (Y.val : ℤ)) (P.N : ℤ) =
+        Nat.gcd ((∏ i ∈ Tset (xvec xs lam), ((zs.getD (ms.getD i 0) 0 : ℕ) : ZMod P.N)) - Y).val
+          P.N := by
+      rw [← Int.gcd_emod, ← ZMod.val_intCast, Int.gcd_natCast_natCast]
+      congr 2
+      rw [Int.cast_sub, res_cast, res_cast, prod_Tset, List.map_map, Function.comp_def]
+      simp only [Int.cast_natCast]
+    rw [hd]
+  · rw [if_neg (mt hc.1 hY), if_neg hY]
+    rfl
+
+theorem out_yzC (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
+    (h : YOK σ (rsOf L (xvec xs lam))) (ω : ℕ → Bool) :
+    (yzC prim σ zs ms L xs lam β₁ β₂).out ω = some (yzVal σ zs ms L xs lam β₁ β₂) :=
+  (out_withTime _ _ ω).trans (out_yzComp prim σ zs ms L xs lam β₁ β₂ h _)
+
 /-- **Steps 4–5** (Definition 6.1, PDF p. 46) compute `step45V`: when the stored `D_row` is
 `R_tot − 3 = D_row(σ)` and every stored parity vector is `Phase.parity` of its relation,
 `step45C` is Step 4 with the paper's finisher (`Phase.finish (paperFinisher P)`) followed by
-Step 5. -/
+Step 5 (`YOK` for the accepted relations: `Y` is computed in `G_N`). -/
 theorem out_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
     (hD : D.2.1.1 - 3 = Drow D.1) (hpv : ∀ x ∈ acc, x.2.2.2 = parity D.1 (accRel x.2))
-    (ω : ℕ → Bool) :
+    (hY : YOK D.1 ((accList (P := P) acc).map Prod.snd)) (ω : ℕ → Bool) :
     (step45C prim D zs acc).out ω =
       some (step45V D.1 zs (acc.map Prod.fst) (accList (P := P) acc)) := by
   have hk : Gauss.gaussKernel (storedV acc (D.2.1.1 - 3)) =
@@ -462,7 +732,8 @@ theorem out_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
     rcases o with _ | ⟨lam, β₁, β₂⟩
     · rfl
     · simp only [Option.map_some]
-      show some (yzVal D.1 zs (acc.map Prod.fst) _ xs lam β₁ β₂) = _
+      rw [out_yzC prim D.1 _ _ _ xs lam β₁ β₂ ⟨hY.two_le, hY.units, hY.deriv,
+        fun r hr => hY.gam r (mem_rsOf hr)⟩]
       unfold yzVal
       dsimp only
       split_ifs <;> (try dsimp only) <;> (try split_ifs) <;>
