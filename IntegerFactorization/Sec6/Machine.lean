@@ -106,7 +106,7 @@ trial-division fallback.)
 
 Deviation (owner-accepted 2026-11-28): the program's phase cap is `⌈3 L̂₁⌉`, `L̂₁` the parameter
 word's computable approximation of `ln N`, not D9a's `⌈3 ln N⌉`; see `docs/DEVIATIONS-draft.md`. -/
-theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+theorem step_6_1_prog (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∀ N : ℕ, 2 ≤ N → ∀ ω, ∃ r, (factorProgram pp).factorP.run [(N : ℤ)] ω = some r ∧
       encodeOut r.out = encodeFactorization N := by
   sorry
@@ -114,7 +114,7 @@ theorem step_6_1 (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
 /-- **T6.3** (§6 Step 3) for large odd composite `N` that is not a prime power and has no prime
 factor `≤ B`, one outer phase of `SingleSplit(N)` returns a proper divisor with probability
 `> 1/3`. -/
-theorem step_6_3 (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
+theorem step_6_3_prog (hC : ClassicalInputs) (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
       (∀ p, p.Prime → p ∣ N → (pp.toParams N).B < p) →
       (1 / 3 : ℝ≥0∞) < (factorProgram pp).phaseP.prob [(N : ℤ)]

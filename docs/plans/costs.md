@@ -65,6 +65,10 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | `F₂` Gaussian elimination (Def. 6.1 Step 4) | `Sec6/PhaseC.lean` `gaussC` | p. 49: "Gaussian elimination takes `O(R_tot³)`"; p. 47: "Step 4 performs Gaussian elimination in `O(R_tot²)` … space" | `C R_tot³`; `C R_tot²` | new |
 | Lemma 5.2 invocations of Step 4 (2 per `λ`, at most 14) | `Sec6/PhaseC.lean` `sqrtSideC` | p. 49: "at most 14 invocations of Lemma 5.2"; Lemma 5.2's own cost (p. 43) | `lemma52Comp` each | new |
 | `Y`, its two checks, `Z`, `gcd(Z − Y, N)` (Def. 6.1 Steps 4–5) | `Sec6/PhaseC.lean` `yzC` = `withTime ⌈L_N(1/3,19)⌉ yzComp` | p. 49: "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" | `⌈L_N(1/3, 19)⌉` time; space: the paper states none (pp. 46–49), so the space of the §2.1 primitives computing it (`yzComp`, combined by `bind`/`iterate`): `m_N` (`mNC`); exponent sums by `add` (`sumC`) halved by `divmod` (`halfSumC`); `v_p(|n_rat|)` by `divmod` (`vpC`); powers by `modpow` after `divmod` or an `xgcd` inverse (`zpowC`); `β̂_ι(t) mod N` by Horner `mul`, `add`, `divmod` (`hornModC`); `f̃′_ι(t)` (`fdC`) and `c_{ι,d}(a − b m_N)` (`mul`, `subC`) inverted by `xgcd` + `divmod` (`invModC`); products mod `N` by `mul`, `divmod` (`prodModC`, `mulModC`); `gcd(Y, N)`, `gcd(Z − Y, N)` by `xgcd` (`gcdC`); `Z − Y` by `subC`. Value `out_yzC` (= `yzVal`, given `YOK`) | new; space corrected 2026-11-29 (was the time number), again (was the invented `yzSpace`) |
+| Parameters of Definition 2.7 and the test `ParamsValid(N)` in `SingleSplit(N)`; `B(N₂)` in `Factor`'s worklist (Def. 6.1) | `Sec6/FactorC.lean` `singleSplitC`, `findDivC` (`polyLogC`) | p. 12, Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | `C (lg N)^C`; same (one charge for the record and the test; one for `B`) | new |
+| Perfect-power extraction `N₁ = N₂^{k₂}` (Def. 6.1 (2)) | `Sec6/FactorC.lean` `ppPass`, `ppExtC` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`. Iterating writes `n = n₀^{k₀}`" | §2.1 `perfectPower` per iteration (at most `lg N₁`; stops when `n` is not a perfect power) | new |
+| AKS tests of `N₂` and of each grouped `pᵢ` (Def. 6.1 (2), (3)) | `Sec6/FactorC.lean` `procC`, `aksPass` | pp. 7–8, §2.1 | §2.1 `aks` | new |
+| The race of `SingleSplit` (Def. 6.1) | `Sec6/RaceC.lean` `race` | p. 49: "Multiplying by 2 for step-for-step interleaving with background trial division"; p. 45: "Each iteration of the outer-phase loop overwrites its phase workspace" | time `2 · min(foreground, background)`; space `max(sup of the phases' spaces, background's)` (`RaceAdmissible`) | new |
 
 ## C. Paper silent — charge left as it was (§2.1 arithmetic at §2.1 cost unless noted)
 
@@ -102,6 +106,10 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | Sorting `s₁ < ⋯ < s_r` | CharSampler `czFinishC` | 42 | uncharged (comparisons) |
 | "verified zero-error by multiplication": `∏(X − s_m) = g` | CharSampler `czFinishC` | 42 | the `𝔽_ℓ[X]` row (`flProdLinC`); the equality test `flEqC` uncharged |
 | Output `(ℓ, s_k)` if `k ≤ r_ℓ` | CharSampler `chPrime` | 42 | uncharged (comparison, list read) |
+| Trial division (`min{t ≥ 3 : t ∣ N}`, the background thread, the odd `t ≤ min(B, N₂ − 2)`, the base case `N ≤ N_alg`) | `Sec6/FactorC.lean` `tdPass`, `trialDivC`, `minDivC`, `bgC`, `basePass`, `baseC` | 44–46 (p. 46 states only the total `C₀ N₂ (log₂ N₂)²` of the background thread, not used) | one §2.1 `divmod` (`dvdC`) per candidate, stopping at the first divisor; the quotient `m / t` of the base case is the successful `divmod`'s (free); the base case strips one prime per pass |
+| Strip off `2^{v₂(N)}` | `Sec6/FactorC.lean` `halvePass`, `strip2C` | 44 | one `divmod` by `2` per halving |
+| Product check `∏ pᵢ^{eᵢ} = N` | `Sec6/FactorC.lean` `mulPowPass`, `finishLC` | 45 | `pᵢ^{eᵢ}` by `powC` (`eᵢ` `mul`), then one `mul`; the equality test uncharged |
+| Sorting and grouping `O`, the worklist bookkeeping (copies, pops) | `Sec6/FactorC.lean` `groupL`, `procC` | 44–45 | uncharged (comparisons, list bookkeeping) |
 
 ## D. Derived classes (owner, 2026-11-29: confirm each derivation the paper gives)
 
