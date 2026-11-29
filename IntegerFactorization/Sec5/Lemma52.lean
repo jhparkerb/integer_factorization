@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Sec5.Lemma52Root
 
 /-!
 # Lemma 5.2 (3-adic Newton–Hensel square root), a deterministic algorithm with its cost
@@ -8,10 +8,6 @@ namespace IntegerFactorization
 
 open Real Polynomial NumberField
 open scoped ENNReal
-
-/-- `Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)`. -/
-noncomputable def FormField.Γtil (F : FormField) {m : ℕ} (ab : Fin m → ℤ × ℤ) : F.K :=
-  ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 * ∏ ν, F.γK (ab ν).1 (ab ν).2
 
 /-- **Lemma 5.2** (deterministic 3-adic Newton–Hensel algebraic square root), PDF p. 43: "There is
 a deterministic algorithm running in `O(d³ B_bit²)` bit operations and `O(d² B_bit)` space that
