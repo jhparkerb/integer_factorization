@@ -27,8 +27,8 @@ calls in the descent trees). The non-recursive part `L(55.1)` is Steps 1–2 `L(
 elimination `L(55)`, Lemma 5.2 `L(38)`, `Y, Z, gcd` `L(19)`. The recurrence closes:
 `55.3 < 105`, `21.4 + 105·2^{-1/3} < 105`, `23.5 + 105·10^{-1/3} < 105`.
 
-Open (`sorry`): `step_6_4_phaseC` (the per-phase cost, PDF pp. 48–49), `step_6_4_factorC`
-(`Factor`'s own steps), `step_6_2` (Step 2).
+All of these are proved (no `sorry`); `step_6_4_phaseC` and the space of one phase come from
+`phaseC_tb` and `phaseC_sb` (Sec6/PhaseCostC.lean).
 -/
 
 namespace IntegerFactorization

@@ -1331,8 +1331,8 @@ theorem sb_gcdC (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E) (hb : b.natAb
 theorem sb_yzComp {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     (hE3 : 3 * n + nb + 3 ≤ E) (hEfd : (2 * P.d + 3) * (2 * n + 2) ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hdN : P.d ≤ P.N) (hBN : P.B < P.N)
-    (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
-    (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < P.N) (L : List (ZMod P.N × PRel))
+    (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E) (hTnE : T + n ≤ E)
+    (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
@@ -1382,15 +1382,17 @@ theorem sb_yzComp {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 �
       exact ⟨Int.natCast_nonneg _, by exact_mod_cast ZMod.val_lt _⟩)
     (fun y hy => hy.bits_le hNE) (by omega) fun W _ => ?_
   split
-  · refine sb_bindT (b := E + 1) (hprod _ fun y hy => by
+  · refine sb_bindT (b := E + 1) (sb_prodModC prim hN hE hNE _ fun y hy => by
         obtain ⟨i, -, rfl⟩ := List.mem_map.1 hy
-        refine ⟨Int.natCast_nonneg _, ?_⟩
-        have : zs.getD (ms.getD i 0) 0 < P.N := by
+        have : zs.getD (ms.getD i 0) 0 < 2 ^ T := by
           rw [List.getD_eq_getElem?_getD]
           rcases h : zs[ms.getD i 0]? with _ | z
-          · simp; omega
+          · simp
           · simp only [Option.getD_some]; exact hzs z (List.mem_of_getElem? h)
-        exact_mod_cast this)
+        rw [Int.natAbs_natCast]
+        calc zs.getD (ms.getD i 0) 0 * P.N < 2 ^ T * 2 ^ n := Nat.mul_lt_mul'' this hNn
+          _ = 2 ^ (T + n) := (pow_add _ _ _).symm
+          _ ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) hTnE)
       (fun y hy => hy.bits_le hNE) (by omega) fun Z hZ => ?_
     have hZY : (Z - Y).natAbs < 2 ^ E := by
       have := hZ.1; have := hZ.2; have := hY.1; have := hY.2
@@ -1707,7 +1709,7 @@ theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 prim K) (D : Setu
     (hcf : ∀ ι i, (cfN D.1.C (D.1.X.vec ι) i).natAbs ≤ 2 * P.N)
     (hpair : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, ∀ w ∈ DescCtx.treePairs t.2, PairOK P.N w)
     (hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T)
-    (hmm : (acc.map recCount).sum ≤ mm) (hzs : ∀ z ∈ zs, z < P.N) :
+    (hmm : (acc.map recCount).sum ≤ mm) (hTnE : T + n ≤ E) (hzs : ∀ z ∈ zs, z < 2 ^ T) :
     let B := FormField.Bbit P.d P.M P.N mm
     let S52 := ⌈K * P.d ^ 2 * (B : ℝ) + K⌉₊
     let bo := P.d * (B + 2) + 2
@@ -1760,7 +1762,7 @@ theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 prim K) (D : Setu
   obtain ⟨-, hc₂⟩ := hq₂ β₂ rfl
   obtain ⟨d1, d2, d3, d4, d5⟩ := yz_data (P := P) acc (xvec xs lam) hpair hbits hmm hTm hTmE
   have hyz := sb_yzComp prim D.1 (nb := B + 1) hN hNn hE hE3 hEfd hEm hdN hBN hg₀ hg₁ hT hTE
-    zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
+    hTnE zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
     (fun j => ⟨natAbs_coeff_lt hc₁ j, natAbs_coeff_lt hc₂ j⟩) d1 d2 d3 d4 d5
   have l1 := trees_length_le (P := P) acc (xvec xs lam)
   have l2 := sideList_flat_length_le (P := P) acc .one (xvec xs lam)
@@ -1956,7 +1958,9 @@ each a fact of Steps 1–3's output on every coin sequence:
 * `len`, `rtot`: at most `R_tot ≤ L_N(1/3, 18.1)` accepted records;
 * `trees`: every record has `2 r₀` trees, each with `DescCtx.TreeOKAll` (at most
   `exp((ln ln N)²)` nodes, at most `L_N(1/3, 0.1)` bits) and every pair primitive in `[1, N]²`;
-* `zs_lt`: the sealed array holds residues `z_m < N`. -/
+* `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence Step 3's
+  §2.1 uniform draw of `z_m` is bounded only in bits, `z_m < 2^{C lg N + 1}`; `z_m < N` holds
+  almost surely). -/
 structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     Prop where
   g_le : D.1.C.g₀ ≤ P.N ∧ D.1.C.g₁ ≤ P.N
@@ -1965,7 +1969,7 @@ structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : Lis
   rtot : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
   trees : ∀ x ∈ acc, x.2.2.1.2.length = 2 * P.r0 ∧ ∀ y ∈ x.2.2.1.2,
     D.1.X.TreeOKAll y.2 ∧ ∀ w ∈ DescCtx.treePairs y.2, PairOK P.N w
-  zs_lt : ∀ z ∈ zs, z < P.N
+  zs_lt : ∀ z ∈ zs, z < 2 ^ ⌈L13 P.N 0.1⌉₊
 
 /-- **The space sum of Steps 4–5 is `≤ L_N(1/3, 37.3)`** (PDF p. 47), from the sizes:
 `R ≤ L_N(1/3, 18.1)`, `mm ≤ 8 ℓ L_N(1/3,18.1) X`, `B_bit ≤ 114 ℓ⁴ L_N(1/3,18.1) X`,
@@ -2054,7 +2058,7 @@ theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : L52 prim K) {P : Params
   set T := ⌈L13 N 0.1⌉₊ with hTdef
   have hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T := by
     intro y hy t ht
-    have := ((hH.trees y hy).2 t ht).1.2
+    have := ((hH.trees y hy).2 t ht).1.2.1
     rw [hXN] at this
     exact_mod_cast this.trans (Nat.le_ceil _)
   set mm := (acc.map recCount).sum with hmmdef
@@ -2092,7 +2096,7 @@ theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : L52 prim K) {P : Params
   have hg := hH.g_le
   have hgen := sb_step45C_gen (P := P) prim hK D zs acc (n := n) (T := T) (mm := mm) (E := E)
     (by omega) hNn (by omega) hd1 (by omega) (by omega) (by omega) hdN hBN (by omega)
-    (by omega) hT1 (by omega) hTm (by omega) hS hcd hcf hpair hbits le_rfl hH.zs_lt
+    (by omega) hT1 (by omega) hTm (by omega) hS hcd hcf hpair hbits le_rfl (by omega) hH.zs_lt
   refine sb_mono hgen ?_ fun _ h => h
   -- the numerics
   set ℓ := log (N : ℝ)

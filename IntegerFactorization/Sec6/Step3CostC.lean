@@ -204,11 +204,11 @@ expected time `≤ e_d` and space `≤ s_d`, the results held (`≤ (|qs| + 3)(K
 theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d : ℕ∞}
     (hN : P.N < 2 ^ L)
     (hd : ∀ q, q.Prime → P.Q0 / 2 < q → q ≤ P.Q0 →
-      (σ.X.descentTreeC prim fac q).TSP True e_d s_d
+      (σ.X.descentTreeC prim fac q).TSP σ.X.DescHyp e_d s_d
         (fun o => ∀ t, o = .ok t → σ.X.TreeOK t)
         (fun o => (∀ t, o = .ok t → σ.X.TreeOKAll t) ∧ DSplitP P.N o))
     (qs : List ℕ) (hqs : ∀ q ∈ qs, q.Prime ∧ P.Q0 / 2 < q ∧ q ≤ P.Q0) :
-    (treesC prim σ fac qs).TSP True (qs.length * e_d)
+    (treesC prim σ fac qs).TSP σ.X.DescHyp (qs.length * e_d)
       (s_d + ((qs.length + 3) * (Kt P + L + 4) : ℕ)) (TreesA σ) (TreesI σ qs.length) := by
   set K := Kt P
   set B := (qs.length + 3) * (K + L + 4)
@@ -228,14 +228,14 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
   have hcast : ∀ a : ℕ, a ≤ B → (a : ℕ∞) ≤ s_d + (B : ℕ∞) := fun a h =>
     le_trans (by exact_mod_cast h) le_add_self
   have hit := tsp_iterate hs (fun q => q.Prime ∧ P.Q0 / 2 < q ∧ q ≤ P.Q0)
-    (fun _ st => TreesA σ st) (TreesI σ) e_d (s_d + (B : ℕ∞)) qs.length
+    (fun _ st => σ.X.DescHyp ∧ TreesA σ st) (TreesI σ) e_d (s_d + (B : ℕ∞)) qs.length
     (fun n q st hq hn hst => by
       rcases st with _ | d | acc
-      · refine ⟨0, ?_, tsp_pure' (treesI_fail σ _) fun _ => treesA_fail σ⟩
+      · refine ⟨0, ?_, tsp_pure' (treesI_fail σ _) fun h => ⟨h.1, treesA_fail σ⟩⟩
         rw [bits_dout_fail, add_zero]
         exact hcast 1 (by omega)
       · have hd' := hst.2 d rfl
-        refine ⟨0, ?_, tsp_pure' (treesI_split σ _ hst.2) fun _ => treesA_split σ d⟩
+        refine ⟨0, ?_, tsp_pure' (treesI_split σ _ hst.2) fun h => ⟨h.1, treesA_split σ d⟩⟩
         rw [bits_dout_split, add_zero]
         have := bits_nat_lt (lt_trans hd'.2.1 hN)
         exact hcast _ (by omega)
@@ -266,7 +266,7 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
           · -- the body `bindDC (DescentTree q) (fun t => ok [(q, t)])`
             refine (TSP.bind_le (b := K + L + 2) (e₂ := 0) (s₂ := 0) hdq (fun o => ?_)
               (fun o ho => ?_) (fun o ho => ?_) (by simp) le_self_add
-              (by rw [add_zero]; exact hsum)).mono (fun _ => trivial) le_rfl le_rfl
+              (by rw [add_zero]; exact hsum)).mono (fun h => h.1) le_rfl le_rfl
               (fun _ _ h => h) fun _ h => h
             · rcases o with _ | g | t <;> exact meas_pure _
             · rcases o with _ | g | t
@@ -296,11 +296,11 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
                 hbitsT y.1 y.2 (by rw [(h2 y hy).1]; exact hq2) (h2 y hy).2
               rw [h1] at this; omega
           · rcases o with _ | g | r
-            · exact tsp_pure (treesI_fail σ _) fun _ => treesA_fail σ
-            · exact tsp_pure (treesI_split σ _ ho.2) fun _ => treesA_split σ g
+            · exact tsp_pure (treesI_fail σ _) fun h => ⟨h.1.1, treesA_fail σ⟩
+            · exact tsp_pure (treesI_split σ _ ho.2) fun h => ⟨h.1.1, treesA_split σ g⟩
             · obtain ⟨h1, h2⟩ := ho.1 r rfl
               refine tsp_pure ⟨fun acc' hacc' => ?_, fun _ h => by cases h⟩
-                fun h acc' hacc' => ?_
+                fun h => ⟨h.1.1, fun acc' hacc' => ?_⟩
               · cases hacc'
                 refine ⟨by simp [hlen, h1], fun y hy => ?_⟩
                 rcases List.mem_append.1 hy with hy | hy
@@ -309,11 +309,11 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
               · cases hacc'
                 intro y hy
                 rcases List.mem_append.1 hy with hy | hy
-                · exact h.1 acc rfl y hy
+                · exact h.1.2 acc rfl y hy
                 · exact h.2 r rfl y hy)
     qs 0 (.ok []) hqs (by simp) ⟨fun acc h => by cases h; simp, fun _ h => by cases h⟩
-  exact TSP.mono hit (fun _ => fun acc h => by cases h; simp) le_rfl le_rfl
-    (fun _ _ h => h) fun _ h => by simpa using h
+  exact TSP.mono hit (fun hd => ⟨hd, fun acc h => by cases h; simp⟩) le_rfl le_rfl
+    (fun _ _ h => h.2) fun _ h => by simpa using h
 
 /-! ### The trial's first steps -/
 
@@ -630,7 +630,7 @@ structure TrialHyp (S₁ S₂ : ℝ≥0∞) (T : ℕ∞) (L Kc Sd : ℕ) (e_d : 
   lgL : lg P.N ≤ L
   s : s = (P.sqrtHalf : ℤ)
   d : ∀ q, q.Prime → P.Q0 / 2 < q → q ≤ P.Q0 →
-    (σ.X.descentTreeC prim fac q).TSP True e_d ((Sd : ℕ∞) + T)
+    (σ.X.descentTreeC prim fac q).TSP σ.X.DescHyp e_d ((Sd : ℕ∞) + T)
       (fun o => ∀ t, o = .ok t → σ.X.TreeOK t)
       (fun o => (∀ t, o = .ok t → σ.X.TreeOKAll t) ∧ DSplitP P.N o)
   cf : ∀ ι i, (σ.X.cf ι i).natAbs < 2 ^ L
@@ -752,7 +752,7 @@ theorem tsp_tTrees {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
 theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w m₁ m₂ : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) (hm₁ : m₁ < 2 ^ L)
-    (hm₂ : m₂ < 2 ^ L) (v : ℤ × ℤ) (p : Prop) :
+    (hm₂ : m₂ < 2 ^ L) (v : ℤ × ℤ) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tRel prim σ fac ps fb₁ fb₂ z w v (facList m₁) (facList m₂)).TSP p
       ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))
@@ -799,7 +799,7 @@ theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : �
     · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
       exact (Nat.mem_primeFactors.1 (mem_facList.1 he).1).1
   have htr := (tsp_treesC prim σ fac h.facB.ok h.NL h.d _ hqs).mono (p' := p ∧ True)
-    (fun _ => trivial) (le_of_eq (by rw [hqlen])) le_rfl (fun _ _ h => h) fun _ h => h
+    (fun hh => hpd hh.1) (le_of_eq (by rw [hqlen])) le_rfl (fun _ _ h => h) fun _ h => h
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
     (s₂ := (((1 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
       ℕ) : ℕ∞) + T)) htr (fun o => (ok_tTrees prim σ _ _ _ _ _ _ _ o).1)
@@ -821,7 +821,7 @@ theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : �
 theorem tsp_tFac {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
-    (hv : 2 ≤ v.1 ∧ v.1 ≤ s ∧ 2 ≤ v.2 ∧ v.2 ≤ s) (p : Prop) :
+    (hv : 2 ≤ v.1 ∧ v.1 ≤ s ∧ 2 ≤ v.2 ∧ v.2 ≤ s) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tFac prim σ fac ps fb₁ fb₂ z w v).TSP p
       (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))))
@@ -860,13 +860,13 @@ theorem tsp_tFac {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : �
     (fun fb hfb => by rw [hfb]; have := (facList_bits hm₂L hL1).2.2; omega)
     (fun fb hfb => ?_) le_rfl sT_le_T sT_step
   subst hfb
-  exact tsp_tRel prim σ fac h hz hw hm₁L hm₂L v _
+  exact tsp_tRel prim σ fac h hz hw hm₁L hm₂L v _ fun hh => hpd hh.1.1
 
 /-- **Stages 5–6**: `gcd(x₁, N)`, `gcd(y₁, N)` and the checks of Step 3(b) (PDF p. 45). -/
 theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
-    (hv : v.1.natAbs ≤ P.N + 1 ∧ v.2.natAbs ≤ P.N + 1) (p : Prop) :
+    (hv : v.1.natAbs ≤ P.N + 1 ∧ v.2.natAbs ≤ P.N + 1) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tV prim σ fac s ps fb₁ fb₂ z w v).TSP p
       ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
         (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
@@ -924,11 +924,12 @@ theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     fun _ => trA_ne σ fun _ _ h => by cases h) fun hchk => ?_
   push_neg at hchk
   exact tsp_tFac prim σ fac h hz hw ⟨hchk.1, hchk.2.1, hchk.2.2.1, hchk.2.2.2.1⟩ _
+    fun hh => hpd hh.1.1
 
 /-- **Stages 2–4**: `gcd(z_m, N)`, `w_m = z_m² mod N`, Lagrange–Gauss (PDF p. 45). -/
 theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (p : Prop) :
+    {z : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tZ prim σ fac s ps fb₁ fb₂ z).TSP p
       ((uT prim.C L : ℕ) + ((2 * uT prim.C L : ℕ) + ((32 * prim.C * L ^ 3 : ℕ) +
         ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
@@ -986,14 +987,14 @@ theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
   · have hN1 : P.N + 1 < 2 ^ (L + 1) := by have := h.NL; rw [pow_succ]; omega
     exact le_trans (bits_pair_le_W (lt_pow_mono (lt_of_le_of_lt hv.1 hN1) hLE)
       (lt_pow_mono (lt_of_le_of_lt hv.2 hN1) hLE)) hWH
-  · exact tsp_tV prim σ fac h hz hw hv _
+  · exact tsp_tV prim σ fac h hz hw hv _ fun hh => hpd hh.1.1.1
 
 /-- **One trial of Step 3** (`trialC`, PDF pp. 45–46): expected time `eTr` (PDF p. 49), space
 `11 H + S_max + T` (PDF p. 47): every value it holds is `≤ H` bits, every step's space is
 `≤ S_max` besides the one recursive `Factor` tape `T`. -/
 theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    (p : Prop) :
+    (p : Prop) (hpd : p → σ.X.DescHyp) :
     (trialC prim σ fac s ps fb₁ fb₂).TSP p (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d)
       (((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
@@ -1017,7 +1018,7 @@ theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
       show 1 + Sized.bits z ≤ _; omega
   rcases oz with _ | z
   · exact tsp_pure' (trI_restart σ _ _) fun _ => trA_ne σ fun _ _ h => by cases h
-  · exact tsp_tZ prim σ fac h (hoz z rfl) _
+  · exact tsp_tZ prim σ fac h (hoz z rfl) _ fun hh => hpd hh.1
 
 end PhaseC
 
@@ -1105,8 +1106,8 @@ theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e
     ∃ sp : ℕ∞, (Sized.bits st : ℕ∞) + sp ≤ ((Bst prim.C P L M R (Drw P ps fb₁ fb₂) +
         (11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
           Hto prim.C P L (Drw P ps fb₁ fb₂)) : ℕ) : ℕ∞) + T ∧
-      (collectPass prim σ fac s ps fb₁ fb₂ R m st).TSP (LoopA σ st)
-        (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d) sp (LoopA σ)
+      (collectPass prim σ fac s ps fb₁ fb₂ R m st).TSP (σ.X.DescHyp ∧ LoopA σ st)
+        (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d) sp (fun st' => σ.X.DescHyp ∧ LoopA σ st')
         (LoopI σ (prim.C * L + 1) M R (Drw P ps fb₁ fb₂) (n + 1)) := by
   have hNL := h.NL
   refine ⟨((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
@@ -1114,8 +1115,9 @@ theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e
   · rw [← add_assoc, ← Nat.cast_add]
     exact sT_le' (by have := bits_loop_le prim σ hNL hn.le hst; omega)
   rcases st with _ | g | ⟨zs, acc⟩
-  · exact tsp_pure' ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
-  · exact tsp_pure' ⟨fun _ _ h => (by cases h), hst.2⟩ fun _ _ _ h => by cases h
+  · exact tsp_pure' ⟨fun _ _ h => (by cases h), splitOK_fail _⟩
+      fun hp => ⟨hp.1, fun _ _ h => by cases h⟩
+  · exact tsp_pure' ⟨fun _ _ h => (by cases h), hst.2⟩ fun hp => ⟨hp.1, fun _ _ h => by cases h⟩
   obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc rfl
   by_cases hR : R ≤ acc.length
   · simp only [collectPass, hR, ↓reduceIte]
@@ -1136,22 +1138,25 @@ theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e
       have h2 := bits_rec_le σ hNL ha'
       show 1 + Sized.bits z + Sized.bits a ≤ _; unfold Hto; omega
   refine TSP.bind_le (b := Hto prim.C P L (Drw P ps fb₁ fb₂)) (e₂ := 0) (s₂ := 0)
-    (tsp_trialC prim σ fac h _) (fun t => ?_) hHto (fun t ht => ?_) (by simp)
+    (tsp_trialC prim σ fac h _ And.left) (fun t => ?_) hHto (fun t ht => ?_) (by simp)
     (sT_le' (by omega)) (by rw [add_zero]; exact sT_le (by omega))
   · rcases t with _ | g | z | ⟨z, a⟩ <;> exact meas_pure _
   rcases t with _ | g | z | ⟨z, a⟩
-  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_fail _⟩ fun _ _ _ h => by cases h
+  · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_fail _⟩
+      fun hp => ⟨hp.1.1, fun _ _ h => by cases h⟩
   · exact tsp_pure ⟨fun _ _ h => (by cases h), splitOK_split (ht.1 g rfl)⟩
-      fun _ _ _ h => by cases h
-  · refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩ fun hp zs' acc' h' => ?_
+      fun hp => ⟨hp.1.1, fun _ _ h => by cases h⟩
+  · refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩
+      fun hp => ⟨hp.1.1, fun zs' acc' h' => ?_⟩
     · cases h'
       refine ⟨by simp; omega, ha, fun z' hz' => ?_, hacc⟩
       rcases List.mem_append.1 hz' with hz' | hz'
       · exact hzs z' hz'
       · rw [List.mem_singleton.1 hz']; exact ht.2.1 z rfl
-    · cases h'; exact hp.1 zs acc rfl
+    · cases h'; exact hp.1.2 zs acc rfl
   · obtain ⟨hz', ha'⟩ := ht.2.2 z a rfl
-    refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩ fun hp zs' acc' h' => ?_
+    refine tsp_pure ⟨fun zs' acc' h' => ?_, splitOK_ok _ _⟩
+      fun hp => ⟨hp.1.1, fun zs' acc' h' => ?_⟩
     · cases h'
       refine ⟨by simp; omega, by simp; omega, fun z' hz'' => ?_, fun x hx => ?_⟩
       · rcases List.mem_append.1 hz'' with hz'' | hz''
@@ -1163,7 +1168,7 @@ theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e
     · cases h'
       intro x hx
       rcases List.mem_append.1 hx with hx | hx
-      · exact hp.1 zs acc rfl x hx
+      · exact hp.1.2 zs acc rfl x hx
       · rw [List.mem_singleton.1 hx]; exact hp.2 z a rfl
 
 /-- What Step 3 returns on every coin sequence (with `Ez = C L + 1`): on `ok (zs, acc)`,
@@ -1177,7 +1182,7 @@ def S3I (Ez M R Dr : ℕ) (st : LSt) : Prop :=
 theorem tsp_step3C {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} (D : SetupData P)
     (h : TrialHyp prim D.1 fac S₁ S₂ T L Kc Sd e_d (P.sqrtHalf : ℤ) D.2.2.1 D.2.2.2.1
       D.2.2.2.2) :
-    (step3C prim fac D).TSP True
+    (step3C prim fac D).TSP D.1.X.DescHyp
       ((((L + 3) * (3 * (prim.C * (2 * L + 2) ^ 2)) : ℕ) : ℝ≥0∞) +
         ((D.2.1.2 : ℕ) : ℝ≥0∞) * eTr prim.C P L Kc (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) S₁ e_d)
       (((9 * W prim.C (2 * L + 2) + (L + 1) +
@@ -1216,15 +1221,17 @@ theorem tsp_step3C {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
   have hs' : s = (P.sqrtHalf : ℤ) := hs.1.trans (congrArg (fun n : ℕ => (n : ℤ)) hXP)
   subst hs'
   have hit := tsp_iterate (fun m st => (ok_collectPass prim D.1 fac h.facB.ok _ _ _ _ R m st).1)
-    (fun m => m < M) (fun _ st => LoopA D.1 st) (LoopI D.1 (prim.C * L + 1) M R Dr)
+    (fun m => m < M) (fun _ st => D.1.X.DescHyp ∧ LoopA D.1 st)
+    (LoopI D.1 (prim.C * L + 1) M R Dr)
     (eTr prim.C P L Kc Dr S₁ e_d) (((Bst prim.C P L M R Dr + X : ℕ) : ℕ∞) + T) M
     (fun n m st hm hn hst => tsp_collectPass prim D.1 fac h n m hm hn st hst)
     (List.range M) 0 (.ok ([], [])) (fun m hm => List.mem_range.1 hm) (by simp)
     ⟨fun zs acc h' => by cases h'; simp, splitOK_ok _ _⟩
   rw [List.length_range, zero_add] at hit
   refine TSP.bind_le (b := Bst prim.C P L M R Dr) (e₂ := 0) (s₂ := 0)
-    (hit.mono (fun _ => fun zs acc h' => by cases h'; simp) le_rfl le_rfl (fun _ _ h => h)
-      fun _ h => h) (fun st => ?_) (fun st hst => bits_loop_le prim D.1 hNL le_rfl hst)
+    (hit.mono (fun hd => ⟨hd.1, fun zs acc h' => by cases h'; simp⟩) le_rfl le_rfl
+      (fun _ _ h => h.2) fun _ h => h) (fun st => ?_)
+    (fun st hst => bits_loop_le prim D.1 hNL le_rfl hst)
     (fun st hst => ?_) (by simp) le_rfl (by rw [add_zero]; exact sT_le (by omega))
   · rcases st with _ | g | ⟨zs, acc⟩
     · exact meas_pure _
@@ -1269,13 +1276,13 @@ end Step3
 open Step3 PhaseC
 
 /-- **What Step 3 uses about the stored data `D` of Steps 1–2** (every field holds on every coin
-sequence of Steps 1–2): the descent context's hypotheses `DescHyp`; `R_tot = D_row + 3` with
-`D_row = 3 + |primes ≤ B| + |F₁(B)| + |F₂(B)| + 2L_ch` as stored (PDF p. 45); `R_tot ≤
-L_N(1/3, 18.1)` and `M_cap ≤ L_N(1/3, 21.15)` (PDF pp. 47, 49); the stored primes and factor-base
-primes, `g₀, g₁`, and the coefficients of `f₁, f₂` at most `N`; the characters' `ℓ, s` at most
-`x_ch`. -/
+sequence of Steps 1–2): the descent context's every-coin-sequence hypotheses `DescHypAll`;
+`R_tot = D_row + 3` with `D_row = 3 + |primes ≤ B| + |F₁(B)| + |F₂(B)| + 2L_ch` as stored
+(PDF p. 45); `R_tot ≤ L_N(1/3, 18.1)` and `M_cap ≤ L_N(1/3, 21.15)` (PDF pp. 47, 49); the
+stored primes and factor-base primes, `g₀, g₁`, and the coefficients of `f₁, f₂` at most `N`;
+the characters' `ℓ, s` at most `x_ch`. -/
 structure Step3HypAll {P : Params} (D : SetupData P) : Prop where
-  desc : D.1.X.DescHyp
+  desc : D.1.X.DescHypAll
   rtot : D.2.1.1 = 3 + D.2.2.1.length + D.2.2.2.1.length + D.2.2.2.2.length + 2 * Lch P + 3
   rtot_le : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
   mcap_le : (D.2.1.2 : ℝ) ≤ L13 P.N 21.15
@@ -1286,15 +1293,19 @@ structure Step3HypAll {P : Params} (D : SetupData P) : Prop where
   coeff_le : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ P.N
   ch_le : ∀ ι j, (Phase.chars D.1 ι j).1 ≤ P.xch ∧ (Phase.chars D.1 ι j).2 ≤ P.xch
 
-/-- The hypotheses of the expected-time bound: those of `Step3HypAll` (all of them hold on every
-coin sequence of Steps 1–2, so in particular almost surely). -/
-def Step3Hyp {P : Params} (D : SetupData P) : Prop := Step3HypAll D
+/-- The hypotheses of the expected-time bound: those of `Step3HypAll` (every coin sequence of
+Steps 1–2) and the descent context's almost-sure hypotheses `DescHyp` (Definition 4.1's
+hypotheses and `c̃⁽ι⁾ ∈ B̃`, from the laws of the Step 1 draws), which the expected time of
+`DescentTree` uses (`descentTreeC_tb`). -/
+def Step3Hyp {P : Params} (D : SetupData P) : Prop := Step3HypAll D ∧ D.1.X.DescHyp
 
 /-- **What Step 3 returns, on every coin sequence**: every split is a proper divisor of `N`; on
 `ok (zs, acc)`: `R_tot` accepted records and `≤ M_cap` sealed `z_m`; each record `(m, w_m,
 (A_m, B_m), trees, v_m)` has `m < M_cap`, `w_m < N`, `|A_m| = |B_m| = r₀` with roots `≤ Q₀`,
 `2r₀` trees with roots `≤ Q₀`, each `TreeOKAll`, and a parity vector of length `D_row = R_tot − 3`;
-`zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 37)` bits. -/
+`zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 37)` bits; every sealed `z_m` is
+`< 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence the §2.1 uniform draw of `z_m` is bounded only in
+bits, `z_m < 2^{C lg N + 1}`; `z_m < N` holds almost surely). -/
 def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
   PhaseC.SplitOK P.N st ∧ ∀ zs acc, st = .ok (zs, acc) →
     acc.length = D.2.1.1 ∧ zs.length ≤ D.2.1.2 ∧
@@ -1302,7 +1313,8 @@ def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
       x.2.2.1.1.2.length = P.r0 ∧ (∀ q ∈ x.2.2.1.1.1 ++ x.2.2.1.1.2, q ≤ P.Q0) ∧
       x.2.2.1.2.length = 2 * P.r0 ∧ (∀ y ∈ x.2.2.1.2, y.1 ≤ P.Q0 ∧ D.1.X.TreeOKAll y.2) ∧
       x.2.2.2.length = D.2.1.1 - 3) ∧
-    (Sized.bits zs : ℝ) ≤ L13 P.N 21.2 ∧ (Sized.bits acc : ℝ) ≤ L13 P.N 37
+    (Sized.bits zs : ℝ) ≤ L13 P.N 21.2 ∧ (Sized.bits acc : ℝ) ≤ L13 P.N 37 ∧
+    ∀ z ∈ zs, z < 2 ^ ⌈L13 P.N 0.1⌉₊
 
 /-- **What Step 3 returns, almost surely**: `Step3OutAll`, and every stored tree is `TreeOK`
 (its pairs primitive in `[1, N]²`). -/
@@ -2000,14 +2012,16 @@ theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N)
       (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) st)
     (h5 : ((D.2.1.2 * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2)
     (h6 : ((D.2.1.1 * Brec (Params.stage4 N) (lg N) D.2.1.2
-      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) + 1 : ℕ) : ℝ) ≤ L13 N 37) :
+      (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) + 1 : ℕ) : ℝ) ≤ L13 N 37)
+    (h7 : prim.C * lg N + 1 ≤ ⌈L13 N 0.1⌉₊) :
     Step3OutAll D st := by
   have hNL : N < 2 ^ lg N := LapCost.lt_two_pow_lg N
   have hDr : Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2 = D.2.1.1 - 3 := by
     rw [hD.rtot]; unfold Drw; omega
   refine ⟨hst.2, fun zs acc h => ?_⟩
   obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc h
-  refine ⟨ha, hz, fun x hx => ?_, ?_, ?_⟩
+  refine ⟨ha, hz, fun x hx => ?_, ?_, ?_, fun z hz' =>
+    lt_of_lt_of_le (hzs z hz') (Nat.pow_le_pow_right (by norm_num) h7)⟩
   · obtain ⟨hm, hw, hA, hB, hq, hts, hy, hpv⟩ := hacc x hx
     exact ⟨hm, hw, hA, hB, hq, hts, hy, hpv.trans hDr⟩
   · have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * lg N + 2) fun z hz' => by
@@ -2026,17 +2040,18 @@ theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N)
     exact le_trans (by exact_mod_cast h2) h6
 
 /-- The trial's hypotheses for `P = Params.stage4 N` from `Step3HypAll` and the descent trees'
-bounds (`descentTreeC_tb`, `descentTreeC_sb`, `allOut_descentTreeC_split`). -/
+bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb'` under `DescHypAll`,
+`allOut_descentTreeC_split`). -/
 theorem trialHyp_stage4 (prim : Primitives) {N : ℕ}
     (hNt : Classical.choose (DescCtx.descentTreeC_tb prim) ≤ N)
-    (hNs : Classical.choose (DescCtx.descentTreeC_sb prim) ≤ N) (hSS : SSIn N)
+    (hNs : Classical.choose (DescCtx.descentTreeC_sb' prim) ≤ N) (hSS : SSIn N)
     (D : SetupData (Params.stage4 N)) (hD : Step3HypAll D) (fac : ℕ → Comp (List (ℕ × ℕ)))
     {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} (hfac : FacB fac N S₁ S₂ T) :
     TrialHyp prim D.1 fac S₁ S₂ T (lg N) ((Params.stage4 N).Kch + 1) ⌈L13 N 0.1⌉₊
       (ENNReal.ofReal (L13 N 2.1) * (1 + S₂)) ((Params.stage4 N).sqrtHalf : ℤ) D.2.2.1
       D.2.2.2.1 D.2.2.2.2 := by
   have htb := Classical.choose_spec (DescCtx.descentTreeC_tb prim)
-  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb prim)
+  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb' prim)
   have hP : (Params.stage4 N).Spec := Params.stage4_spec N hSS.1
   have hXP : D.1.X.C.P = Params.stage4 N := D.1.hP
   have hXN : D.1.X.C.N = N := by show D.1.C.P.N = N; rw [D.1.hP]; rfl
@@ -2045,19 +2060,20 @@ theorem trialHyp_stage4 (prim : Primitives) {N : ℕ}
   have hXS : D.1.X.C.P.Spec := by rw [hXP]; exact hP
   have hfacX : FacB fac D.1.X.C.N S₁ S₂ T := by rw [hXN]; exact hfac
   have hd : ∀ q, q.Prime → (Params.stage4 N).Q0 / 2 < q → q ≤ (Params.stage4 N).Q0 →
-      (D.1.X.descentTreeC prim fac q).TSP True (ENNReal.ofReal (L13 N 2.1) * (1 + S₂))
+      (D.1.X.descentTreeC prim fac q).TSP D.1.X.DescHyp (ENNReal.ofReal (L13 N 2.1) * (1 + S₂))
         ((⌈L13 N 0.1⌉₊ : ℕ∞) + T) (fun o => ∀ t, o = .ok t → D.1.X.TreeOK t)
         (fun o => (∀ t, o = .ok t → D.1.X.TreeOKAll t) ∧ DSplitP (Params.stage4 N).N o) := by
     intro q hq hq1 hq2
     have hq1' : D.1.X.C.P.Q0 / 2 < q := by rw [hXP]; exact hq1
     have hq2' : q ≤ D.1.X.C.P.Q0 := by rw [hXP]; exact hq2
-    have ht := htb D.1.X hXS (by rw [hXN]; exact hNt) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
     have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
     have hsp : (D.1.X.descentTreeC prim fac q).AllOut (DSplitP (Params.stage4 N).N) := by
       have := D.1.X.allOut_descentTreeC_split prim fac q
       rw [hXP] at this; exact this
-    rw [hXN] at ht hs
-    refine ⟨fun _ => ?_, hs.and_allOut hsp⟩
+    rw [hXN] at hs
+    refine ⟨fun hDH => ?_, hs.and_allOut hsp⟩
+    have ht := htb D.1.X hXS (by rw [hXN]; exact hNt) hDH fac S₁ S₂ T hfacX q hq hq1' hq2'
+    rw [hXN] at ht
     exact ht.and_aeOut (Comp.aeOut_of_allOut fun ω v hv => ⟨hs.allOut ω v hv, hsp ω v hv⟩)
   have hcf : ∀ ι i, (D.1.X.cf ι i).natAbs < 2 ^ lg N := by
     intro ι i
@@ -2080,18 +2096,42 @@ theorem trialHyp_stage4 (prim : Primitives) {N : ℕ}
     fun e he => lt_of_le_of_lt (hD.fb_le e (List.mem_append_left _ he)) hNL,
     fun e he => lt_of_le_of_lt (hD.fb_le e (List.mem_append_right _ he)) hNL, hch⟩
 
+/-- The bits of a sealed `z_m` (`< 2^{C lg N + 1}`, the §2.1 uniform draw) are at most
+`⌈L_N(1/3, 0.1)⌉` for large `N`: `C lg N + 1 ≤ (2C + 1)(ln N + 1) ≤ L_N(1/3, 0.1)`. -/
+theorem ev_zbits (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → C * lg N + 1 ≤ ⌈L13 N 0.1⌉₊ := by
+  obtain ⟨N₀, h⟩ := Filter.eventually_atTop.1
+    (polylog_le_L13 (2 * C + 1) 1 (show (0 : ℝ) < 0.1 by norm_num))
+  refine ⟨max N₀ 1, fun N hN => ?_⟩
+  have h1 := h N (le_of_max_le_left hN)
+  have hN1 : 1 ≤ N := le_of_max_le_right hN
+  have hlg := lg_le_log N hN1
+  have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
+  have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN1)
+  have hdiv : log (N : ℝ) / log 2 ≤ 2 * log N := by
+    rw [div_le_iff₀ (by linarith)]; nlinarith
+  have hC0 : (0 : ℝ) ≤ C := Nat.cast_nonneg _
+  have key : ((C * lg N + 1 : ℕ) : ℝ) ≤ L13 N 0.1 := by
+    push_cast
+    have : (C : ℝ) * lg N ≤ C * (2 * log N + 1) := mul_le_mul_of_nonneg_left (by linarith) hC0
+    have h1' : (2 * (C : ℝ) + 1) * (log N + 1) ^ 1 ≤ L13 N 0.1 := h1
+    nlinarith
+  exact Nat.cast_le.1 (key.trans (Nat.le_ceil _))
+
 /-- **Step 3, expected time and worst-case space together** (PDF pp. 47, 49). -/
 theorem step3C_tsp (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
     SSIn N → ∀ (D : SetupData (Params.stage4 N)), Step3HypAll D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
-    (PhaseC.step3C prim fac D).TSP True
+    (PhaseC.step3C prim fac D).TSP D.1.X.DescHyp
       (ENNReal.ofReal (L13 N 40) + ENNReal.ofReal (L13 N 21.2) * S₁ +
         ENNReal.ofReal (L13 N 23.3) * S₂)
       ((⌈L13 N 37.3⌉₊ : ℕ∞) + T) (LoopA D.1) (Step3OutAll D) := by
   obtain ⟨N₀, hnum⟩ := step3_numerics prim
-  refine ⟨max (max (Classical.choose (DescCtx.descentTreeC_tb prim))
-    (Classical.choose (DescCtx.descentTreeC_sb prim))) N₀,
-    fun N hN hSS D hD fac S₁ S₂ T hfac => ?_⟩
+  obtain ⟨N₇, hz7⟩ := ev_zbits prim.C
+  refine ⟨max (max (max (Classical.choose (DescCtx.descentTreeC_tb prim))
+    (Classical.choose (DescCtx.descentTreeC_sb' prim))) N₀) N₇,
+    fun N hN' hSS D hD fac S₁ S₂ T hfac => ?_⟩
+  have h7 := hz7 N (le_of_max_le_right hN')
+  have hN := le_of_max_le_left hN'
   have hTH := trialHyp_stage4 prim (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN)
     (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN) hSS D hD fac hfac
   have h3 := tsp_step3C prim fac D hTH
@@ -2106,7 +2146,7 @@ theorem step3C_tsp (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, 
         (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2)) (r0 := (Params.stage4 N).r0)
       ha n1 n2 n3 S₁ S₂
   · exact add_le_add (Nat.cast_le.2 (Nat.cast_le.1 (le_trans n4 (Nat.le_ceil _)))) le_rfl
-  · exact step3_out prim D hD hst n5 n6
+  · exact step3_out prim D hD hst n5 n6 h7
 
 /-- **Step 3, expected time** (PDF p. 49, Step 4 of the proof of Theorem 1.1): "Step 3
 (smooth-ratio calls): At most `M_cap ≤ L_N(1/3, 21.15)` iterations, each calling `Factor` on at
@@ -2123,7 +2163,7 @@ theorem step3C_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
       (Step3Out D) := by
   obtain ⟨N₁, h⟩ := step3C_tsp hC prim
   exact ⟨N₁, fun N hN hSS D hD fac S₁ S₂ T hfac =>
-    ((h N hN hSS D hD fac S₁ S₂ T hfac).1 trivial).mono le_rfl fun _ hx => ⟨hx.2, hx.1⟩⟩
+    ((h N hN hSS D hD.1 fac S₁ S₂ T hfac).1 hD.2).mono le_rfl fun _ hx => ⟨hx.2, hx.1⟩⟩
 
 /-- **Step 3, worst-case space** (PDF p. 47, Step 2 of the proof of Theorem 1.1): "Step 3 stores
 at most `R_tot ≤ L_N(1/3, 18.1)` accepted relations, each carrying `O(R_tot ln N)` bits of parity
