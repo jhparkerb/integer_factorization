@@ -157,14 +157,14 @@ theorem prop_space_simp (C Λ n : ℕ) (hn : 1 ≤ n) :
 theorem charCost_polylog (C : ℝ) : EvParams fun P =>
     879040 * 8 ^ 11 * exp 11 * C * (log (P.N : ℝ) + 1) ^ 6 ≤ exp (2 / 15 * Lambda13 P.N) ∧
       64 * exp 1 * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (1 / 15 * Lambda13 P.N) ∧
-      60 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (2 / 5 * Lambda13 P.N) ∧
+      120 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (2 / 5 * Lambda13 P.N) ∧
       670 * 8 ^ 7 * exp 7 * C * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (1 / 15 * Lambda13 P.N) ∧
       630 * exp 1 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (1 * Lambda13 P.N) ∧
       100 * exp 1 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (8 / 15 * Lambda13 P.N) :=
   EvParams.of_eventually (by
     filter_upwards [polylog_le_L13 (879040 * 8 ^ 11 * exp 11 * C) 6 (δ := 2 / 15) (by norm_num),
       polylog_le_L13 (64 * exp 1) 1 (δ := 1 / 15) (by norm_num),
-      polylog_le_L13 60 2 (δ := 2 / 5) (by norm_num),
+      polylog_le_L13 120 2 (δ := 2 / 5) (by norm_num),
       polylog_le_L13 (670 * 8 ^ 7 * exp 7 * C) 1 (δ := 1 / 15) (by norm_num),
       polylog_le_L13 (630 * exp 1) 2 (δ := 1) (by norm_num),
       polylog_le_L13 (100 * exp 1) 2 (δ := 8 / 15) (by norm_num)] with N h1 h2 h3 h4 h5 h6 P hPN _
@@ -219,10 +219,12 @@ theorem props_real {d L lx K Λ : ℝ} (hd0 : 0 ≤ d) (hdL : d ≤ L) (hlx0 : 0
 /-- The total expected time: `L_ch · L_N(1/3, 6) · L_N(1/3, 0.6) ≤ L_N(1/3, 7)`
 (`L_ch ≤ 60(L+1)² ≤ e^{(2/5)Λ_{1/3}}`). -/
 theorem total_real {Lc L Λ : ℝ} (hLc : Lc ≤ 60 * (L + 1) ^ 2)
-    (p3 : 60 * (L + 1) ^ 2 ≤ exp (2 / 5 * Λ)) :
-    Lc * (exp (6 * Λ) * exp (3 / 5 * Λ)) ≤ exp (7 * Λ) := by
-  calc Lc * (exp (6 * Λ) * exp (3 / 5 * Λ)) ≤ exp (2 / 5 * Λ) * (exp (6 * Λ) * exp (3 / 5 * Λ)) :=
-        mul_le_mul_of_nonneg_right (hLc.trans p3) (by positivity)
+    (p3 : 120 * (L + 1) ^ 2 ≤ exp (2 / 5 * Λ)) :
+    2 * (Lc * (exp (6 * Λ) * exp (3 / 5 * Λ))) ≤ exp (7 * Λ) := by
+  calc 2 * (Lc * (exp (6 * Λ) * exp (3 / 5 * Λ)))
+      = (2 * Lc) * (exp (6 * Λ) * exp (3 / 5 * Λ)) := by ring
+    _ ≤ exp (2 / 5 * Λ) * (exp (6 * Λ) * exp (3 / 5 * Λ)) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     _ = exp (7 * Λ) := by rw [← exp_add, ← exp_add]; ring_nf
 
 /-- The total space: the `L_ch` samples and the capped loop's state, `≤ (L_ch + 3) · 10 E`, plus
@@ -252,6 +254,23 @@ theorem total_space_real {Lc L Λ S R : ℝ} (hΛ : 10 ≤ Λ)
     _ ≤ exp (1 / 5 * Λ) * exp (57 / 15 * Λ) := by gcongr
     _ = exp (4 * Λ) := by rw [← exp_add]; ring_nf
 
+/-- The total expected time in `ℝ≥0∞`: `2 · L_ch · L_N(1/3, 6) · (expected proposals) ≤
+L_N(1/3, 7)`. -/
+theorem time_final {X S : ℝ≥0∞} {lc : ℕ} {L Λ : ℝ}
+    (hX : X ≤ (lc : ℝ≥0∞) * (ENNReal.ofReal (exp (6 * Λ)) * S))
+    (hS : S ≤ ENNReal.ofReal (exp (3 / 5 * Λ))) (hLc : (lc : ℝ) ≤ 60 * (L + 1) ^ 2)
+    (p3 : 120 * (L + 1) ^ 2 ≤ exp (2 / 5 * Λ)) :
+    2 * X ≤ ENNReal.ofReal (exp (7 * Λ)) := by
+  calc 2 * X ≤ 2 * ((lc : ℝ≥0∞) * (ENNReal.ofReal (exp (6 * Λ)) * S)) := by gcongr
+    _ ≤ ENNReal.ofReal 2 * (ENNReal.ofReal (lc : ℝ) * (ENNReal.ofReal (exp (6 * Λ)) *
+          ENNReal.ofReal (exp (3 / 5 * Λ)))) := by
+        rw [ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat]
+        gcongr
+    _ = ENNReal.ofReal (2 * ((lc : ℝ) * (exp (6 * Λ) * exp (3 / 5 * Λ)))) := by
+        rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (Nat.cast_nonneg _),
+          ENNReal.ofReal_mul (exp_pos _).le]
+    _ ≤ ENNReal.ofReal (exp (7 * Λ)) := ENNReal.ofReal_le_ofReal (total_real hLc p3)
+
 /-! ### Lemma 5.1(3): the derived classes -/
 
 /-- **Lemma 5.1(3), time and space** (PDF p. 41: "Sampling `L_ch` … i.i.d. uniform elements
@@ -264,8 +283,9 @@ space `≤ L_N(1/3, 4)`"), by the count of PDF p. 42, for every sufficiently lar
 2. "Each sample therefore needs expected `O(d ln x_ch) ≤ L_N(1/3, 0.6)` proposals": the expected
    number of proposals `∑_{k<T_out} rᵏ` of the capped sampler is `≤ L_N(1/3, 0.6)`;
 3. "giving total expected time `≤ L_N(1/3, 7)`": the `L_ch` i.i.d. capped draws (`iidDraw`,
-   Definition 6.1 Step 2, PDF p. 45) take expected time `≤ L_N(1/3, 7)` and space
-   `≤ L_N(1/3, 4)` on every coin sequence. -/
+   Definition 6.1 Step 2, PDF p. 45) for one `ι` take expected time `≤ L_N(1/3, 7)/2` (so the
+   draws for `ι ∈ {1, 2}` together `≤ L_N(1/3, 7)`) and space `≤ L_N(1/3, 4)` on every coin
+   sequence. -/
 theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
@@ -275,7 +295,7 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
       ∑ k ∈ Finset.range (Primitives.Tout P),
           (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (L13 P.N 0.6) ∧
-      (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
+      2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
       ∀ ω, (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
   refine (((charCost_polylog ((prim.C : ℝ) ^ 3)).and Params.evLargeN).and
     ((Primitives.chDraw_props_le hC).and char_field_facts)).mono
@@ -446,22 +466,12 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
   refine ⟨⟨hpropE.2.1, fun ω => (hpropE.space_le ω).trans ?_⟩, hpr, ?_, fun ω =>
     (hiid.space_le ω).trans ?_⟩
   · exact_mod_cast Nat.le_floor (by rw [← h38]; exact hSpr)
-  · -- expected time `≤ L_ch · L_N(1/3, 6) · L_N(1/3, 0.6) ≤ L_N(1/3, 7)`
-    refine hiid.2.1.trans ?_
-    have hL13 : ∀ c, 0 ≤ L13 P.N c := fun c => (exp_pos _).le
-    calc ((Lch P : ℕ) : ℝ≥0∞) * (ENNReal.ofReal (L13 P.N 6) * ∑ k ∈ Finset.range
-          (Primitives.Tout P), (prim.chProp P (Primitives.Tcz P)
-            (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k)
-        ≤ ENNReal.ofReal (Lch P : ℝ) * (ENNReal.ofReal (L13 P.N 6) *
-            ENNReal.ofReal (L13 P.N 0.6)) := by
-          rw [ENNReal.ofReal_natCast]
-          gcongr
-      _ = ENNReal.ofReal ((Lch P : ℝ) * (L13 P.N 6 * L13 P.N 0.6)) := by
-          rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_mul (hL13 _)]
-      _ ≤ ENNReal.ofReal (L13 P.N 7) := by
-          refine ENNReal.ofReal_le_ofReal ?_
-          have h := total_real (Λ := Λ) hLch p3
-          unfold L13; rw [← hΛdef]; norm_num; exact h
+  · -- expected time `≤ L_ch · L_N(1/3, 6) · L_N(1/3, 0.6)`, twice that `≤ L_N(1/3, 7)`
+    have h6 : L13 P.N 6 = exp (6 * Λ) := by unfold L13; rw [← hΛdef]
+    have h06 : L13 P.N 0.6 = exp (3 / 5 * Λ) := by unfold L13; rw [← hΛdef]; norm_num
+    have h7 : L13 P.N 7 = exp (7 * Λ) := by unfold L13; rw [← hΛdef]
+    rw [h7]
+    exact time_final (by rw [← h6]; exact hiid.2.1) (by rw [← h06]; exact hpr) hLch p3
   · -- space `≤ L_N(1/3, 4)`
     have hB : ((2 * lg P.xch + 2 : ℕ) : ℝ) ≤ 10 * E := by
       rw [hlgx]; push_cast
