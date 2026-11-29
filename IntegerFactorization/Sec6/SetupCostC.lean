@@ -1035,6 +1035,56 @@ theorem setupC_tb_of (hF : SetupFacts prim P) (hN : SetupNums prim P)
   rw [e, ← ENNReal.ofReal_add hx hx, ← ENNReal.ofReal_add (Nat.cast_nonneg _) (by linarith)]
   exact ENNReal.ofReal_le_ofReal (by linarith [hN.ntime])
 
+/-! ### The parameter facts for large `N` -/
+
+/-- `2M ≤ N` for large `N` (`ln M ≤ 8Λ_{2/3} + 12`, `ln N = Υ Λ_{2/3}`, `Υ ≥ 10⁶`). -/
+theorem two_M_le (hP : P.Spec) (hL : LargeN P.N) : 2 * P.M ≤ P.N := by
+  obtain ⟨hm, -, eN, -⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  obtain ⟨-, hM2, hM0⟩ := Params.M_log hP hL
+  have hN4 := hP.four_le_N
+  have hNpos : (0 : ℝ) < P.N := by exact_mod_cast (show 0 < P.N by omega)
+  have hl2 : log 2 < 1 := by linarith [Real.log_two_lt_d9]
+  have h2M : (0 : ℝ) < 2 * P.M := by linarith
+  have hlog : log (2 * (P.M : ℝ)) ≤ log P.N := by
+    rw [log_mul (by norm_num) (by linarith), eN]
+    nlinarith
+  have : (2 * P.M : ℝ) ≤ P.N := by
+    rw [← exp_log h2M, ← exp_log hNpos]; exact exp_le_exp.2 hlog
+  exact_mod_cast this
+
+/-- `d + 2 ≤ lg N` for large `N` (`d + 1 ≤ ln N`, `ln N < lg N · ln 2`). -/
+theorem d_two_le_lg (hP : P.Spec) (hL : LargeN P.N) : P.d + 2 ≤ lg P.N := by
+  have hl := Params.latLarge hP hL
+  have hd := hl.dlog
+  have hlogN := hl.logN
+  have hN4 := hP.four_le_N
+  have hNpos : (0 : ℝ) < P.N := by exact_mod_cast (show 0 < P.N by omega)
+  have hlt : (P.N : ℝ) < 2 ^ lg P.N := by exact_mod_cast LapCost.lt_two_pow_lg P.N
+  have h1 : log (P.N : ℝ) < lg P.N * log 2 := by
+    rw [← Real.log_pow]; exact log_lt_log hNpos hlt
+  have hl2 := Real.log_two_lt_d9
+  have hl0 : (0 : ℝ) ≤ lg P.N := Nat.cast_nonneg _
+  have : ((P.d + 2 : ℕ) : ℝ) ≤ lg P.N := by push_cast; nlinarith
+  exact_mod_cast this
+
+/-- `d ≥ 3` for large `N` (`d ≥ Υ/2 − 2`, `Υ ≥ 10⁶`). -/
+theorem three_le_d (hP : P.Spec) (hL : LargeN P.N) : 3 ≤ P.d := by
+  have h := (Params.d_near hP hL).1
+  have hU := hL.U
+  have : (3 : ℝ) ≤ P.d := by linarith
+  exact_mod_cast this
+
+/-- **The parameter facts of Steps 1–2 hold for every large `N`.** -/
+theorem ev_setupFacts (hC : ClassicalInputs) (prim : Primitives) : EvParams (SetupFacts prim) := by
+  refine (((((((Params.evLargeN.and Params.radius_params).and
+    (Params.ev_G_add_pow_le prim)).and Params.ev_Wm_le).and Params.ev_W_M).and
+    (sb_charsC prim)).and (tb_charsC prim hC)).and
+    ((step_6_3_setup_form hC).and step_6_3_form_bounds)).mono
+    fun P hP ⟨⟨⟨⟨⟨⟨⟨hL, hR⟩, hG⟩, hWm⟩, hWM, _⟩, hS⟩, hT⟩, hf, hb⟩ =>
+      ⟨hP, hL, hR, hG, hWm, hWM, two_M_le hP hL, d_two_le_lg hP hL, three_le_d hP hL, hS, hT,
+        hf, hb⟩
+
 end PhaseC
 
 end IntegerFactorization
