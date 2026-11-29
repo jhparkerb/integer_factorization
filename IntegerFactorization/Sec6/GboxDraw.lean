@@ -83,20 +83,18 @@ namespace Params
 
 variable (prim : Primitives) (P : Params)
 
-/-- The result of the membership test of a proposal `(g₀, g₁)`, from the two test bits. -/
-def gboxRes (g₀ g₁ : ℕ) (t₁ t₂ : Bool) : Option (Option (ℕ × ℕ)) :=
-  if t₁ && t₂ then some (some (g₀, g₁)) else some none
-
 /-- The membership test `gcd(g₀, g₁) = gcd(g₀ g₁, 3N) = 1`, by `xgcd` and `mul` (§2.1) and the
-two charged equality tests `gcd = 1` (`eqC`). -/
+two charged equality tests `gcd = 1` (`eqC`). Each test's bit is consumed by a branch: the second
+gcd is computed only if the first test passes (no free Boolean operation). -/
 noncomputable def gboxCheck (g₀ g₁ : ℕ) : Comp (Option (Option (ℕ × ℕ))) :=
   (prim.xgcd g₀ g₁).run >>=ᶜ fun r₁ =>
-  prim.eqC r₁.1 1 >>=ᶜ fun t₁ =>
-  (prim.mul g₀ g₁).run >>=ᶜ fun m =>
-  (prim.mul 3 P.N).run >>=ᶜ fun n3 =>
-  (prim.xgcd m n3).run >>=ᶜ fun r₂ =>
-  prim.eqC r₂.1 1 >>=ᶜ fun t₂ =>
-  Comp.pure (gboxRes g₀ g₁ t₁ t₂)
+  prim.eqC r₁.1 1 >>=ᶜ fun t₁ => if t₁ then
+    (prim.mul g₀ g₁).run >>=ᶜ fun m =>
+    (prim.mul 3 P.N).run >>=ᶜ fun n3 =>
+    (prim.xgcd m n3).run >>=ᶜ fun r₂ =>
+    prim.eqC r₂.1 1 >>=ᶜ fun t₂ =>
+    Comp.pure (if t₂ then some (some (g₀, g₁)) else some none)
+  else Comp.pure (some none)
 
 /-- `g_i = G + u_i` (two §2.1 additions), then the membership test. -/
 noncomputable def gboxPair (u₀ u₁ : ℕ) : Comp (Option (Option (ℕ × ℕ))) :=
@@ -122,20 +120,35 @@ theorem gboxCheck_out (g₀ g₁ : ℕ) (ω : ℕ → Bool) :
         else some none) := by
   have h1 := (prim.xgcd g₀ g₁).spec.1
   have h2 := (prim.xgcd ((g₀ : ℤ) * g₁) (3 * (P.N : ℤ))).spec.1
-  simp only [gboxCheck, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some,
-    Primitives.out_eqC]
-  simp only [Comp.out, Comp.pure, Option.map_some]
-  rw [h1, h2]
   have h3 : ((g₀ : ℤ) * g₁).gcd (3 * (P.N : ℤ)) = (g₀ * g₁).gcd (3 * P.N) := by
     rw [show ((g₀ : ℤ) * g₁) = ((g₀ * g₁ : ℕ) : ℤ) by push_cast; ring,
       show (3 * (P.N : ℤ)) = ((3 * P.N : ℕ) : ℤ) by push_cast; ring, Int.gcd_natCast_natCast]
-  simp only [gboxRes, Int.gcd_natCast_natCast, Nat.Coprime, h3,
-    Bool.and_eq_true, decide_eq_true_eq, Nat.cast_eq_one]
+  simp only [gboxCheck, Comp.out_bind, DetPrim.run, DetCost.out_run, Option.bind_some,
+    Primitives.out_eqC]
+  rw [h1]
+  by_cases hc : g₀.Coprime g₁
+  · have hc' : (((g₀ : ℤ).gcd (g₁ : ℤ) : ℕ) : ℤ) = 1 := by
+      rw [Int.gcd_natCast_natCast, hc]; rfl
+    simp only [hc', decide_true, ite_true, Comp.out_bind, DetCost.out_run,
+      Option.bind_some, Primitives.out_eqC]
+    rw [h2]
+    simp only [Comp.out, Comp.pure, Option.map_some, h3, Nat.cast_eq_one]
+    by_cases hd : (g₀ * g₁).Coprime (3 * P.N)
+    · simp [hd]; exact hc
+    · simp [hd]
+  · have hc' : ¬ (((g₀ : ℤ).gcd (g₁ : ℤ) : ℕ) : ℤ) = 1 := by
+      rw [Int.gcd_natCast_natCast, Nat.cast_eq_one]; exact hc
+    simp only [hc', decide_false, Bool.false_eq_true, ite_false]
+    simp [Comp.out, Comp.pure, hc]
 
 theorem meas_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Meas := by
   unfold gboxCheck
-  exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (prim.meas_eqC _ _) fun _ =>
-    Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+  refine Comp.meas_bind (DetCost.meas_run (prim.xgcd g₀ g₁).cost) fun _ =>
+    Comp.meas_bind (prim.meas_eqC _ _) fun (t : Bool) => ?_
+  cases t
+  · exact Comp.meas_pure _
+  · simp only [↓reduceIte]
+    exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
       Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (prim.meas_eqC _ _) fun _ =>
         Comp.meas_pure _
 

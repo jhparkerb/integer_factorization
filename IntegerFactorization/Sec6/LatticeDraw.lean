@@ -734,25 +734,50 @@ theorem meas_detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fi
   Comp.meas_bind (Comp.meas_mapC prim n fun _ => prim.meas_rdC _ _) fun _ =>
   Comp.meas_mapC prim n fun _ => Comp.meas_bind (prim.meas_dotC n _ _) fun _ => DetCost.meas_run _
 
-/-- The test `c̃ ∈ B_R` (PDF p. 30, "accepting iff `c̃ ∈ B_R`"): `−Rₛ ≤ c̃ₛ` and `c̃ₛ ≤ Rₛ` for
-every coordinate, each comparison charged as a subtraction. -/
-noncomputable def testC {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ) : Comp Bool :=
-  Comp.mapC prim n (fun s => prim.leC (-(R s : ℤ)) (c s) >>=ᶜ fun a =>
-    prim.leC (c s) (R s) >>=ᶜ fun b => Comp.pure (a && b)) >>=ᶜ fun v =>
-  Comp.pure (decide (∀ s, v s = true))
+/-- The test `c̃ ∈ B_R` (PDF p. 30, "accepting iff `c̃ ∈ B_R`"): coordinate by coordinate,
+`−Rₛ ≤ c̃ₛ` and then `c̃ₛ ≤ Rₛ`, each comparison charged as a subtraction (`leC`); each bit is
+consumed by a branch, stopping at the first failing comparison; the loop counter is charged
+(`loopStep`, `loopStop`). -/
+noncomputable def testC : {n : ℕ} → (Fin n → ℕ) → (Fin n → ℤ) → Comp Bool
+  | 0, _, _ => prim.loopStop (Comp.pure true)
+  | n + 1, R, c => prim.loopStep (n + 1) (prim.leC (-(R 0 : ℤ)) (c 0) >>=ᶜ fun a =>
+      if a then prim.leC (c 0) (R 0) >>=ᶜ fun b =>
+        if b then testC (n := n) (Fin.tail R) (Fin.tail c) else Comp.pure false
+      else Comp.pure false)
 
-theorem out_testC {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ) (ω : ℕ → Bool) :
-    (prim.testC R c).out ω = some (decide (∀ s, |c s| ≤ R s)) := by
-  simp only [testC, Comp.out_bind]
-  rw [Comp.out_mapC prim n (v := fun s => decide (|c s| ≤ R s)) (fun s ω => by
-    simp only [Comp.out_bind, prim.out_leC, Option.bind_some, out_pure]
-    congr 1; simp only [abs_le, Bool.decide_and]),
-    Option.bind_some, out_pure]
-  simp
+theorem out_testC : ∀ {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ) (ω : ℕ → Bool),
+    (prim.testC R c).out ω = some (decide (∀ s, |c s| ≤ R s))
+  | 0, R, c, ω => by rw [testC, prim.out_loopStop]; simp [out_pure]
+  | n + 1, R, c, ω => by
+    rw [testC, prim.out_loopStep]
+    simp only [Comp.out_bind, prim.out_leC, Option.bind_some]
+    by_cases h1 : -(R 0 : ℤ) ≤ c 0
+    · by_cases h2 : c 0 ≤ R 0
+      · have h0 : |c 0| ≤ R 0 := abs_le.2 ⟨h1, h2⟩
+        have hall : (∀ s, |c s| ≤ R s) ↔ ∀ s : Fin n, |Fin.tail c s| ≤ Fin.tail R s :=
+          Fin.forall_fin_succ.trans (and_iff_right h0)
+        simp only [decide_eq_true h1, decide_eq_true h2, ↓reduceIte, Comp.out_bind,
+          prim.out_leC, Option.bind_some, out_testC (n := n) (Fin.tail R) (Fin.tail c)]
+        exact congrArg some (decide_eq_decide.2 hall.symm)
+      · have h0 : ¬ |c 0| ≤ R 0 := fun h => h2 (abs_le.1 h).2
+        simp only [decide_eq_true h1, decide_eq_false h2, ↓reduceIte, Bool.false_eq_true,
+          Comp.out_bind, prim.out_leC, Option.bind_some, out_pure]
+        exact congrArg some (decide_eq_false fun h => h0 (h 0)).symm
+    · have h0 : ¬ |c 0| ≤ R 0 := fun h => h1 (abs_le.1 h).1
+      simp only [decide_eq_false h1, Bool.false_eq_true, ↓reduceIte, out_pure]
+      exact congrArg some (decide_eq_false fun h => h0 (h 0)).symm
 
-theorem meas_testC {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ) : (prim.testC R c).Meas :=
-  Comp.meas_bind (Comp.meas_mapC prim n fun _ => Comp.meas_bind (prim.meas_leC _ _) fun _ =>
-    Comp.meas_bind (prim.meas_leC _ _) fun _ => Comp.meas_pure _) fun _ => Comp.meas_pure _
+theorem meas_testC : ∀ {n : ℕ} (R : Fin n → ℕ) (c : Fin n → ℤ), (prim.testC R c).Meas
+  | 0, _, _ => prim.meas_loopStop (Comp.meas_pure _)
+  | n + 1, R, c => prim.meas_loopStep _ (Comp.meas_bind (prim.meas_leC _ _) fun a => by
+      cases a
+      · exact Comp.meas_pure _
+      · simp only [↓reduceIte]
+        exact Comp.meas_bind (prim.meas_leC _ _) fun b => by
+          cases b
+          · exact Comp.meas_pure _
+          · simp only [↓reduceIte]
+            exact meas_testC (n := n) _ _)
 
 /-- The deterministic part of a proposal: `c̃` from `u`, then the test `c̃ ∈ B_R`. -/
 noncomputable def propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)

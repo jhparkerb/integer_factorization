@@ -54,9 +54,10 @@ noncomputable def subMulC (k : ℤ) (w₁ w₂ : ℤ × ℤ) : Comp (ℤ × ℤ)
   (prim.mul k w₁.1).run >>=ᶜ fun a => (prim.mul k w₁.2).run >>=ᶜ fun b =>
   prim.subC w₂.1 a >>=ᶜ fun x => prim.subC w₂.2 b >>=ᶜ fun y => Comp.pure (x, y)
 
-/-- The test `v = 0`: two equality tests. -/
+/-- The test `v = 0`: the equality test `v₁ = 0`, and only if it holds the test `v₂ = 0`
+(each test's bit is consumed by a branch; no free Boolean operation). -/
 noncomputable def isZeroC (v : ℤ × ℤ) : Comp Bool :=
-  prim.eqC v.1 0 >>=ᶜ fun s => prim.eqC v.2 0 >>=ᶜ fun t => Comp.pure (s && t)
+  prim.eqC v.1 0 >>=ᶜ fun s => if s then prim.eqC v.2 0 else Comp.pure false
 
 /-- The Lagrange–Gauss loop from an ordered pair `(w₁, w₂)` (PDF p. 50). -/
 noncomputable def lgAuxC : ℕ → ℤ × ℤ → ℤ × ℤ → Comp ((ℤ × ℤ) × (ℤ × ℤ))
@@ -108,9 +109,11 @@ theorem out_subMulC (k : ℤ) (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
 
 theorem out_isZeroC (v : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.isZeroC v).out ω = some (decide (v = 0)) := by
-  simp only [isZeroC, Comp.out_bind, out_eqC, Option.bind_some, out_pure]
+  simp only [isZeroC, Comp.out_bind, out_eqC, Option.bind_some]
   rcases v with ⟨a, b⟩
-  simp [Prod.ext_iff]
+  by_cases ha : a = 0
+  · simp [ha, out_eqC, Prod.ext_iff]
+  · simp [ha, out_pure, Prod.ext_iff]
 
 /-- The loop computes `lagrangeGaussAux` when the bound exceeds `‖w₁‖²`. -/
 theorem out_lgAuxC : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (nsq w₁).toNat < fuel →
@@ -173,8 +176,10 @@ theorem meas_subMulC (k : ℤ) (w₁ w₂ : ℤ × ℤ) : (prim.subMulC k w₁ w
       Comp.meas_pure _
 
 theorem meas_isZeroC (v : ℤ × ℤ) : (prim.isZeroC v).Meas :=
-  Comp.meas_bind (prim.meas_eqC _ _) fun _ => Comp.meas_bind (prim.meas_eqC _ _) fun _ =>
-    Comp.meas_pure _
+  Comp.meas_bind (prim.meas_eqC _ _) fun s => by
+    cases s
+    · exact Comp.meas_pure _
+    · exact prim.meas_eqC _ _
 
 theorem meas_lgAuxC : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (prim.lgAuxC fuel w₁ w₂).Meas
   | 0, _, _ => Comp.meas_pure _
