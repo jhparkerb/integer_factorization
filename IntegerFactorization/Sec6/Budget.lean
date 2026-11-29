@@ -181,7 +181,7 @@ theorem step_6_4_base (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   intro N hN
   have h : ∀ ω, ((factorProgram pp).factorP.run [(N : ℤ)] ω).isSome := by
     intro ω
-    obtain ⟨r, hr, -⟩ := step_6_1 pp K hpp N hN ω
+    obtain ⟨r, hr, -⟩ := step_6_1_prog pp K hpp N hN ω
     rw [hr]; rfl
   exact (expTime_worstSpace_lt_top_of_halts h).1
 
@@ -230,7 +230,7 @@ theorem step_6_2_base (pp : ParamProgs) (K : ℝ) (hpp : pp.Good K) :
   intro N hN
   have h : ∀ ω, ((factorProgram pp).factorP.run [(N : ℤ)] ω).isSome := by
     intro ω
-    obtain ⟨r, hr, -⟩ := step_6_1 pp K hpp N hN ω
+    obtain ⟨r, hr, -⟩ := step_6_1_prog pp K hpp N hN ω
     rw [hr]; rfl
   exact (expTime_worstSpace_lt_top_of_halts h).2
 
@@ -588,7 +588,7 @@ theorem factoring_program_exists (hC : ClassicalInputs) : ∃ p : Prog,
     LeL13 (fun N => p.expTime [(N : ℤ)]) 104 ∧
     LeL13 (fun N => (p.worstSpace [(N : ℤ)] : ℝ≥0∞)) 38 := by
   obtain ⟨pp, K, hpp⟩ := lemma_2_8_0
-  exact ⟨(factorProgram pp).factorP, step_6_1 pp K hpp,
+  exact ⟨(factorProgram pp).factorP, step_6_1_prog pp K hpp,
     step_6_4 hC pp K hpp, step_6_2 pp K hpp⟩
 
 end IntegerFactorization
