@@ -144,6 +144,10 @@ import IntegerFactorization.Sec6.WaldC
 import IntegerFactorization.Sec6.BudgetC
 import IntegerFactorization.Sec6.CostFrameC
 import IntegerFactorization.Sec6.SpaceFinC
+import IntegerFactorization.Sec6.SpaceFinBase
+import IntegerFactorization.Sec6.SpaceFinLeaf
+import IntegerFactorization.Sec6.SpaceFinDesc
+import IntegerFactorization.Sec6.SpaceFinPhase
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec4.NonVacuity
