@@ -93,6 +93,7 @@ import IntegerFactorization.Sec6.BoxSampler
 import IntegerFactorization.Sec6.DescentTreeChecks
 import IntegerFactorization.Sec6.TrialCompare
 import IntegerFactorization.Sec6.NodeTrialC
+import IntegerFactorization.Sec6.RootTrialC
 import IntegerFactorization.Sec6.Finisher
 import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
