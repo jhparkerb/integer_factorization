@@ -78,27 +78,27 @@ theorem ok_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC σ ι ab)
 /-- The relation of an accepted record. -/
 def accRel (a : Acc) : PRel := relOf a.2.1.1.1 a.2.1.1.2 a.2.1.2
 
-/-- `x = ∑_s λ_s x⁽ˢ⁾` and the accepted records `(m_r, ·)` with `x_r = 1`, in order (`T_x`). -/
-def selAcc (acc : List (ℕ × Acc)) (xs : Fin 3 → Fin acc.length → ZMod 2) (lam : Fin 3 → ZMod 2) :
-    List (ℕ × Acc) :=
-  ((List.finRange acc.length).filter fun r => (∑ s, lam s * xs s r) = 1).map fun r => acc[r]
+/-- The accepted pairs `(w_m, rel_m)` of Step 3, in order (`m₁ < ⋯ < m_{R_tot}`). -/
+def accList (acc : List (ℕ × Acc)) : List (ZMod P.N × PRel) :=
+  acc.map fun x => ((x.2.1 : ZMod P.N), accRel x.2)
 
 /-- One pass of the `λ` loop on the state "first successful `λ` so far, with `β̂₁, β̂₂`": unless
-found, invoke Lemma 5.2 on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
-noncomputable def lamPass (acc : List (ℕ × Acc)) (xs : Fin 3 → Fin acc.length → ZMod 2)
+found, set `x = ∑_s λ_s x⁽ˢ⁾` (`xvec`), take the relations of `T_x` (`rsOf`) and invoke Lemma 5.2
+on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
+noncomputable def lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) :
     Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])) → Comp (Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])))
   | some f => Comp.pure (some f)
   | none =>
-    let rs := (selAcc acc xs lam).map fun x => accRel x.2
+    let rs := rsOf L (xvec xs lam)
     sqrtSideC σ .one (pairs rs .one) >>=ᶜ fun o₁ => sqrtSideC σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
       match o₁, o₂ with
       | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
       | _, _ => Comp.pure none
 
-theorem ok_lamPass (acc : List (ℕ × Acc)) (xs : Fin 3 → Fin acc.length → ZMod 2)
+theorem ok_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) :
-    (lamPass σ acc xs lam st).Ok := by
+    (lamPass σ L xs lam st).Ok := by
   rcases st with _ | f
   · simp only [lamPass]
     refine Comp.ok_bind (ok_sqrtSideC σ _ _) fun o₁ =>
@@ -107,22 +107,24 @@ theorem ok_lamPass (acc : List (ℕ × Acc)) (xs : Fin 3 → Fin acc.length → 
   · exact Comp.ok_pure _
 
 open Classical in
-/-- The value of Step 4's `Y` with its checks and Step 5: `Y` (`Phase.Yval`) for the selected
-relations and `β̂₁, β̂₂`; if `gcd(Y, N) = 1` and `Y² = ∏_{m ∈ T_x} w_m`, then
-`Z = ∏_{m ∈ T_x} z_m`, `d* = gcd(Z − Y, N)`, returned if `1 < d* < N`; otherwise restart. -/
-noncomputable def yzVal (zs : List ℕ) (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : DOut Bool :=
-  let rs := sel.map fun x => accRel x.2
-  let Y : ZMod P.N := Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂
-  if IsUnit Y ∧ Y ^ 2 = (sel.map fun x => (x.2.1 : ZMod P.N)).prod then
-    let Z : ZMod P.N := (sel.map fun x => ((zs.getD x.1 0 : ℕ) : ZMod P.N)).prod
+/-- The value of Step 4's `Y` with its checks and Step 5, for `x = ∑_s λ_s x⁽ˢ⁾`: `Y`
+(`Phase.Yval`) for the relations of `T_x` and `β̂₁, β̂₂`; if `gcd(Y, N) = 1` and
+`Y² = ∏_{m ∈ T_x} w_m`, then `Z = ∏_{m ∈ T_x} z_m` (`zs` the sealed array, `ms` the accepted
+indices), `d* = gcd(Z − Y, N)`, returned if `1 < d* < N`; otherwise restart. -/
+noncomputable def yzVal (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) : DOut Bool :=
+  let x := xvec xs lam
+  let Y : ZMod P.N := Yval σ (rsOf L x) fun ι => match ι with | .one => β₁ | .two => β₂
+  if IsUnit Y ∧ Y ^ 2 = ∏ i ∈ Tset x, (L.map Prod.fst).getD i 1 then
+    let Z : ZMod P.N := ∏ i ∈ Tset x, ((zs.getD (ms.getD i 0) 0 : ℕ) : ZMod P.N)
     let d := Nat.gcd (Z - Y).val P.N
     if 1 < d ∧ d < P.N then .split d else .fail
   else .fail
 
 /-- The input integers of the evaluation of `Y`, `Z`, `gcd(Z − Y, N)`: the coefficients of
-`β̂₁, β̂₂`, of `f₁, f₂`, the pairs `(a, b)` of the selected relations, `c_{1,d}, c_{2,d}`, `g₁`. -/
-noncomputable def yzInputs (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : List ℤ :=
-  let rs := sel.map fun x => accRel x.2
+`β̂₁, β̂₂`, of `f₁, f₂`, the pairs `(a, b)` of the relations `rs` of `T_x`, `c_{1,d}, c_{2,d}`,
+`g₁`. -/
+noncomputable def yzInputs (rs : List PRel) (β₁ β₂ : ℤ[X]) : List ℤ :=
   (List.range (β₁.natDegree + 1)).map β₁.coeff ++ (List.range (β₂.natDegree + 1)).map β₂.coeff ++
     List.ofFn (σ.C.coeff σ.c₁) ++ List.ofFn (σ.C.coeff σ.c₂) ++
     (rs.flatMap fun r => (sideList r .one ++ sideList r .two).flatMap fun x => [x.1.1, x.1.2]) ++
@@ -131,25 +133,33 @@ noncomputable def yzInputs (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : Li
 /-- The space of the §2.1 primitives evaluating `Y`, `Z`, `gcd(Z − Y, N)` (the paper states none):
 `C·n` for the largest operand, `n` the bits of an input integer (reduced mod `N` by `divmod`) or
 `2 lg N` (a product of two residues mod `N`). -/
-noncomputable def yzSpace (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : ℕ :=
-  prim.C * ((yzInputs σ sel β₁ β₂).map ilg).foldr max (2 * lg P.N)
+noncomputable def yzSpace (rs : List PRel) (β₁ β₂ : ℤ[X]) : ℕ :=
+  prim.C * ((yzInputs σ rs β₁ β₂).map ilg).foldr max (2 * lg P.N)
 
 /-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): one charge of that
 time, with the space of the §2.1 primitives computing it (`yzSpace`). -/
-noncomputable def yzC (zs : List ℕ) (sel : List (ℕ × Acc)) (β₁ β₂ : ℤ[X]) : Comp (DOut Bool) :=
-  Comp.charge (⌈L13 P.N 19⌉₊ : ℕ) (yzSpace prim σ sel β₁ β₂) (yzVal σ zs sel β₁ β₂)
+noncomputable def yzC (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
+    Comp (DOut Bool) :=
+  Comp.charge (⌈L13 P.N 19⌉₊ : ℕ) (yzSpace prim σ (rsOf L (xvec xs lam)) β₁ β₂)
+    (yzVal σ zs ms L xs lam β₁ β₂)
+
+/-- The stored parity matrix: column `r` is the stored `v_{m_r}` (of length `D_row`). -/
+def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
+    Fin (accList (P := P) acc).length → Fin Dr → ZMod 2 :=
+  fun r i => ((acc.map fun x => x.2.2.2).getD r []).getD i 0
 
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
 of length `D_row = R_tot − 3`. -/
 noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=
-  let V : Fin acc.length → Fin (D.2.1.1 - 3) → ZMod 2 := fun r i => (acc[r].2.2.2).getD i 0
-  gaussC prim V >>=ᶜ fun ok => match ok with
+  let L := accList (P := P) acc
+  gaussC prim (storedV acc (D.2.1.1 - 3)) >>=ᶜ fun ok => match ok with
   | none => Comp.pure .fail
-  | some xs => Comp.iterate (lamPass D.1 acc xs) lambdas none >>=ᶜ fun found => match found with
+  | some xs => Comp.iterate (lamPass D.1 L xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
-    | some (lam, (β₁, β₂)) => yzC prim D.1 zs (selAcc acc xs lam) β₁ β₂
+    | some (lam, (β₁, β₂)) => yzC prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
 theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
@@ -157,7 +167,7 @@ theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
   refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.ok_pure _
-  refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass D.1 acc xs) _ _) fun found => ?_
+  refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass D.1 _ xs) _ _) fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
   · exact Comp.ok_charge _ _ _
