@@ -1,0 +1,94 @@
+# Costs: every charged step, against what the paper says (2026-11-29)
+
+Owner instruction: "Fix. All. Costs. To. What. The. Paper. Says. Cite page and section."
+Binding rule (`docs/plans/v0.md` §1): each step is charged exactly the cost the paper states for
+it; a §2.1 primitive at its §2.1 cost (PDF pp. 7–8); a step whose cost the paper states, at that
+cost (constant `prim.C`); a step the paper builds from sub-steps, as that composition. Nothing the
+paper does not charge is charged. Where the paper states no cost, the step is marked
+**paper silent** (pages checked) and its charge is left as it was.
+
+Page numbers are PDF pages of `paper.pdf` (they equal the printed page numbers). Quotes were read
+from the page images (`pdftoppm -r 100`), checked against `pdftotext -layout`.
+
+`(ln N)^{O(1)}` is read as `C · (lg N)^C` with the one constant `C = prim.C` (as before).
+
+## A. Charges removed (the paper charges none of these)
+
+The paper counts bit operations of its §2.1 primitives (p. 7: "Addition, multiplication, division
+with remainder, and extended Euclidean gcd on `n`-bit integers run deterministically in `O(n²)`
+bit operations and `O(n)` space") and states costs for named steps; it never charges a
+comparison, equality or zero test, negation, loop counter, Boolean connective or normalisation.
+Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (Lemma 4.3), 38–39
+(Definition 4.5), 41–42 (Lemma 5.1(3)), 44–49 (Definition 6.1, proof of Theorem 1.1), 50
+(Proposition 2.3 proof).
+
+| Removed | Where it was | Now |
+|---|---|---|
+| `leC`, `ltC`, `eqC`, `negC` (comparison / test / negation charged as a §2.1 subtraction) | `CostModel.lean` (section "Comparisons…"), used in every file below | deleted; tests are plain `if`/`decide`, negation is `-x` (free) |
+| `loopStep`, `loopStop` (zero test + decrement per pass) | `Capped.lean`; `bitsDraw`, `radiiDraw` (RadiusDraw); `mapC`, `drawVec`, `dotC`, `testC`, `pow2C` (LatticeDraw); `powC`, `hornC` (LapSampler); `iidDraw` (CharTuple); every list loop of FlPolyComp; `allC`, `anyC`, `anyPairC`, `prodC`, `vcapC`, `hornerC`, `trialLoopC`, `seqC`, `bucketC` (DescentTreeComp) | deleted; loops are plain recursions |
+| `capLoop`'s attempt counter (`eqC` per attempt, `subC` per rejection); `capLoop` took `prim` | `Capped.lean` | `Comp.capLoop T prop`: only the proposals are charged |
+| Boolean tests restructured so that each bit is "consumed by a branch" | `gboxCheck` (GboxDraw), `isZeroC` (Lagrange–Gauss), `testC` (LatticeDraw) | `gboxCheck` computes both gcds and tests `gcd = 1 ∧ gcd = 1` (as the paper writes the test, p. 32); `isZeroC`, `testC` deleted |
+| Normalisation tests (strip trailing zeros, one charged zero test per coefficient) | `flDropC`/`flNormC` (FlPolyComp) | `flNormC l = pure (normV l)` |
+| Equality of stored polynomials, one charged test per coefficient | `flEqListC`/`flEqC` (FlPolyComp) | `flEqC a b = pure (decide (a = b))` |
+| Exponent halving (`divmod` by 2) and parity test in square-and-multiply; index advance `k + 1` (`add`) in the derivative | `flPowAuxC`, `flScaleC` (FlPolyComp) | uncharged (loop control) |
+| Arithmetic done only to feed a comparison (`lo + 1` in `hi ≤ lo + 1`) | `csqrtC` (LatticeDraw) | uncharged with its comparison |
+| Zero tests before `divmod` (`2N = 0`, `N = 0`, `b = 0`) and the index test `j = 0` | `rdC`, `entC` (LatticeDraw), `modC` (LapSampler), `divC` (DescentTreeComp) | uncharged |
+
+## B. Steps whose cost the paper states — charged that cost
+
+| Step | File / def | Paper (page, section, sentence) | Charge (time; space) | Change |
+|---|---|---|---|---|
+| Fair coin | `CostModel.lean` `Comp.coin` | p. 7, Def. 2.1: "independent fair coin flips … at unit cost per bit read" | `1`; `0` | none |
+| `add`, `mul`, `divmod`, `xgcd` (and `subC = add a (−b)`) | `CostModel.lean` `Primitives` | p. 7, §2.1: "Addition, multiplication, division with remainder, and extended Euclidean gcd on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space" | `C·n²`; `C·n` | none |
+| `modpow` | `Primitives.modpow` | p. 7, §2.1: "Modular exponentiation `aᵉ mod m` runs in `O((log₂(e+1))(log₂ m)²)` bit operations and `O(log₂ m)` space" | `C·lg e·lg² m`; `C·lg m` | none |
+| `lll` | `Primitives.lll` | p. 7, §2.1: "in deterministic `O(n⁶(log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space" | as stated | none |
+| `aks` | `Primitives.aks` | pp. 7–8, §2.1: "`O((log₂ n)¹¹)` bit operations and `O((log₂ n)⁷)` space" | as stated | none |
+| `perfectPower` | `Primitives.perfectPower` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`" | as stated | none |
+| `uniform`, `bernoulli` (capped) | `Primitives.uniform/bernoulli` | p. 8, §2.1: "taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`"; "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" | as stated | none |
+| `irredF3` (capped) | `Primitives.irredF3` | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated | none |
+| Capped rejection loop | `Capped.lean` `Comp.capLoop` | p. 8, §2.1: "Capping at `T` attempts …"; p. 45, Def. 6.1: "capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts" — only attempts are charged | sum of the proposals' charges | counter charge removed |
+| One Lagrange–Gauss step | `Sec6/LagrangeGaussComp.lean` `lgStepC`, `lgAuxC`, `lgC`, `lgOutC` | p. 50, proof of Prop. 2.3(1): "All vectors remain bounded in norm by `B₀`, so each step takes `O((ln B₀)²)` bit operations and `O(ln B₀)` space" | per step `C·(lg B₀)²`; `C·lg B₀` (`B₀ = lgB0 w₁ w₂ ≥ 2`, p. 9) | was a loop of `mul`/`add`/`divmod` plus charged tests |
+| Binary search for one radius | `Sec6/RadiusDraw.lean` `radiusDraw` | p. 30, proof of Lemma 4.2(2): "by binary search in `⌈log₂ W⌉` steps (time `(ln N)^{O(1)}`, space `O(P)`)" | `C·(lg N)^C`; `C·P` | none |
+| `4P` fair bits | `Comp.bitsDraw` | p. 30: "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits" (Def. 2.1 unit cost) | `4P`; `0` | counter removed |
+| `A_adj` | `Sec6/LatticeDraw.lean` `aadjC` | p. 30: "compute `A_adj := N B_lat⁻¹` … by exact Gaussian elimination in deterministic `(ln N)^{O(1)}` time and `O(d³ ln N)` space" | `C·(lg N)^C`; `C·d³·lg N` | none |
+| LLL on the standard basis | `lllC` | p. 30: "apply deterministic (3/4)-LLL reduction (Section 2.1)" | §2.1 `lll` | none |
+| Coordinate draws `x ∼ Unif(ℤ^{d+1} ∩ B_R⁺)` | `drawVec` | p. 30 and p. 29: "each coordinate uniform draw at `⌈10(L̂₁+1)²⌉` attempts" | §2.1 `uniform` | counter removed |
+| `G_box` coordinate draws | `Sec6/GboxDraw.lean` `gboxProp` | p. 32 (Lemma 4.3): "sampled by rejection from `(ℤ ∩ [G, 2G])²`"; p. 45 cap | §2.1 `uniform` | none |
+| Non-skewness test and reduced basis | `Sec6/DescentTreeComp.lean` `nonSkewC` | p. 24, Lemma 3.6(2): "A deterministic algorithm tests non-skewness in `O((ln N)³)` time and `O(ln N)` space"; p. 25 (proof): "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … to obtain a reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space, and test non-skewness" | one charge `C·(lg N)³`; `C·lg N`, returning the test and the basis | the sampler set-up's second Lagrange–Gauss run is removed (the paper reuses `(v₁, v₂)`); citation corrected from "p. 21" to pp. 24–25 |
+| One box proposal | `boxPropC`, `boxPtC` | p. 24, Lemma 3.6(2): "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` with per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and deterministic `O(ln N)` space per proposal" | the two coordinate draws (§2.1 `uniform`, they read coins) + one charge `C·(lg N)²`; `C·lg N` for the rest of the proposal | was `mul`/`add`/`subC` plus four charged comparisons |
+| `E_q`, `T_try` window, `e_{H₀}(p)`, `(y*, u₀)` | `eqTtryC`, `tunedC`, `polyLogC` | p. 12, Lemma 2.8: "all algorithmic quantities in Definition 2.7 (evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand, …) are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | `C·(lg N)^C`; same | none |
+| `w̃_{y,u}(n)` | `wtC` | p. 18, Lemma 3.5(1): "the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | `C·(lg N)^C`; same | none |
+| Bernoulli(`p_acc`) coin | `drawB` | p. 39, Def. 4.5: "flip an exact Bernoulli(`p_acc`) coin"; p. 8 §2.1 | §2.1 `bernoulli` | none |
+| Lemma 5.2 | `Sec6/Finisher.lean` `lemma52Comp` | p. 43, Lemma 5.2: "There is a deterministic algorithm running in `O(d³ B_bit²)` bit operations and `O(d² B_bit)` space" | as stated | none |
+
+## C. Paper silent — charge left as it was (§2.1 arithmetic at §2.1 cost unless noted)
+
+| Step | File / def | Pages checked | Current charge |
+|---|---|---|---|
+| `ζ̂` ("truncating `∑(−α_Lap)ⁱ/i!` in precision `2P`") | RadiusDraw `zetaComp` | 29–30 | `C·(lg N)^C` time and space (the lemma's total, p. 29) |
+| `S̃(a)` table | RadiusDraw `sTil` (inside `radiusDraw`) | 30 | none of its own (evaluated within the binary-search charge) |
+| Basis entries `−m_Nⁱ mod N` | LatticeDraw `entC` | 30 | `modpow`, `add` |
+| `η_{d+1} = ⌈(d+1)2^{(d+2)/2}G⌉` | LatticeDraw `etaC`, `pow2C`, `csqrtC` | 30 | `add`, `mul`, `divmod` |
+| `B_R⁺` bounds `Rᵢ + η`, `2(Rᵢ+η)+1` | LatticeDraw `latBounds` | 30 | `add`, `mul` |
+| `y = A_adj(x − c̃₀)`, `k`, `c̃ = c̃₀ + B_lat k` | LatticeDraw `detC`, `dotC`, `rdC` | 30 | `add`, `mul`, `divmod` |
+| `m_N`, `r_N` | LapSampler `mNC`, `rNC`, `modC`, `powC`, `hornC`, `f0C` | 28 | `xgcd`, `mul`, `add`, `divmod` |
+| `g_i = G + u_i`; test `gcd(g₀,g₁) = gcd(g₀g₁,3N) = 1` | GboxDraw `gboxPair`, `gboxCheck` | 32, 45 | `add`; `xgcd`, `mul` |
+| All `𝔽_ℓ[X]` arithmetic (reduction, sum, difference, product, division, gcd, power, derivative, `∏(X − s)`) | FlPolyComp | 41–42 | `add`, `mul`, `divmod`, `xgcd` on coefficients |
+| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`) |
+| `K_i = ⌊2E_q/‖v_i‖⌋` | DescentTreeComp `kC` | 25 | `mul`, `add`, `divmod`, square-root search |
+| `⌊½√N⌋` | DescentTreeComp `sqrtHalfC`, `fsqrtC` | 38 | `mul`, `add`, `divmod`, `subC` |
+| `f_ι(a, b)` | DescentTreeComp `fC`, `hornerC` | 38–39 | `mul`, `add` |
+| `r_q = a b⁻¹ mod q`, gcds, divisibility, `Δ` products, `v_p` | DescentTreeComp `resC`, `gcdC`, `divC`, `dvdC`, `crossC`, `prodC`, `vcapC`, `stripC`, `powC` | 38–39 | `xgcd`, `mul`, `add`, `subC`, `divmod` |
+| `L_ch` i.i.d. draws | CharTuple `iidDraw` | 41, 45 | none of its own (the draws' charges) |
+
+## D. Derived classes (owner, 2026-11-29: confirm each derivation the paper gives)
+
+| Routine | Derived class (paper, page) | Proved by |
+|---|---|---|
+| Lagrange–Gauss, time | `O((ln B₀)³)`: "every non-final swap shrinks `‖w₂′‖₂² ≤ ⅓‖w₁‖₂²`, capping the iteration count at `2 + log₃(B₀²)` … each step takes `O((ln B₀)²)` bit operations …, giving total time `O((ln B₀)³)`" (p. 50) | `lg_shrink` (the shrink argument), `Primitives.time_lgAuxC_le` (at most `2 + log₃ M` steps × `C (lg B₀)²`), `Primitives.time_lgC_le`, `Primitives.time_lgOutC_le`: time `≤ 4C · (lg B₀)³` on every coin sequence (Sec6/LagrangeGaussComp.lean) |
+| Lagrange–Gauss, space | `O(ln B₀)` (p. 50) | **not provable in the current cost model**: `Comp.bind` charges the held value `bits x` for the whole continuation, so a loop written as recursion inside binds holds every pass's vector (`w₂′`) until the end; the space of `lgAuxC` is `C lg B₀ + Σ_passes bits(w₂′) = O((ln B₀)²)`. The paper's step-wise overwrite ("space `O(ln B₀)`") has no counterpart in `Comp`. Not a gap in the paper; a property of the model. Owner decision needed (the same holds for every loop written this way). |
+| Lemma 4.2(2) sampler | expected time and deterministic space `(ln N)^{O(1)}`; capped: deterministic `(ln N)^{O(1)}` time (p. 29) | not yet |
+| Lemma 4.3 draw / Step 1 | "Step 1 uses `(ln N)^{O(1)}` bit operations" (p. 48) | not yet |
+| Lemma 5.1(3) | "expected bit operations `≤ L_N(1/3, 7)` and deterministic space `≤ L_N(1/3, 4)`" (p. 41) | not yet (the character sampler is not yet a `Comp`) |
+| Step 4 | "Gaussian elimination takes `O(R_tot³)`", "at most 14 invocations of Lemma 5.2" (p. 49) | not yet (Gaussian elimination is not yet a `Comp`) |
+| DescentTree per node | p. 49, Step 4 of the proof | not yet |
