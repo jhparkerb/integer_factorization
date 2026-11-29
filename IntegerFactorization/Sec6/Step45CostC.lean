@@ -15,7 +15,7 @@ space".
 * `step45C_tb`: expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp` (almost-sure facts);
 * `step45C_sb`: space `≤ L_N(1/3, 37.3)` on every coin sequence under `Step45HypAll`.
 
-Lemma 5.2's cost enters only through `L52 K` (from `lemma_5_2_alg`, `lemma52_spec`), used in
+Lemma 5.2's cost enters only through `L52 prim K` (from `lemma_5_2_alg`, `lemma52_spec`), used in
 `tb_sqrtSideC` and `sb_sqrtSideC`. The space of `yzC` is that of its §2.1 primitives
 (`yzComp`, costs.md §B row `yzC`): every integer formed is below `2^E`, so each primitive call
 costs `≤ C E`; the held lists of residues add `(length)(lg N + 1)` bits.
@@ -51,41 +51,66 @@ structure Step45Hyp {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (
 
 /-! ### Lemma 5.2's cost, from its statement -/
 
-/-- **Lemma 5.2** (PDF p. 43) as `lemma52Comp` charges it: under its hypotheses, the time
-`sqTime ≤ K d³ B_bit² + K`, the space `sqSpace ≤ K d² B_bit + K`, and a returned `β̂` has
-`deg β̂ < d` and `|β̂_j| ≤ 2^{B_bit}` (`lemma_5_2_alg`, Sec5/Lemma52.lean), with `K ≥ 1`. -/
-theorem lemma52_spec : ∃ K : ℝ, 1 ≤ K ∧ ∀ (F : FormField), F.Hyp → ∀ (N M : ℕ), 1 ≤ M →
+/-- What Steps 4–5 use of **Lemma 5.2** (PDF p. 43: "`O(d³ B_bit²)` bit operations and
+`O(d² B_bit)` space"), for a constant `K ≥ 1`: under its hypotheses, the one cost of
+`lemma52Comp` has time `≤ K d³ B_bit² + K` and space `≤ K d² B_bit + K`, and a returned `β̂`
+has `deg β̂ < d` and `|β̂_j| ≤ 2^{B_bit}`. This is the one place the cost of Lemma 5.2 enters. -/
+def L52 (prim : Primitives) (K : ℝ) : Prop := 1 ≤ K ∧ ∀ (F : FormField), F.Hyp →
+    ∀ (N M : ℕ), 1 ≤ M →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) → Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
     ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧
       (ab ν).2 ≤ N ∧ Int.gcd (ab ν).1 (ab ν).2 = 1) →
-    ((sqTime F N M m ab : ℕ) : ℝ≥0∞) ≤
+    ((lemma52Cost prim F N M m ab).time : ℝ≥0∞) ≤
         ENNReal.ofReal (K * F.d ^ 3 * (FormField.Bbit F.d M N m : ℝ) ^ 2 + K) ∧
-      ((sqSpace F N M m ab : ℕ) : ℝ≥0∞) ≤
+      ((lemma52Cost prim F N M m ab).space : ℝ≥0∞) ≤
         ENNReal.ofReal (K * F.d ^ 2 * (FormField.Bbit F.d M N m : ℝ) + K) ∧
-      ∀ β, sqAlg F N M m ab = some β →
-        β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m := by
-  obtain ⟨K, hK⟩ := Classical.choose_spec (Classical.choose_spec
-    (Classical.choose_spec lemma_5_2_alg))
-  refine ⟨max K 1, le_max_right _ _, fun F hF N M hM hc hirr m ab hab => ?_⟩
-  obtain ⟨h1, h2, h3, h4⟩ := hK F hF N M hM hc hirr m ab hab
-  change _ ≤ ENNReal.ofReal (K * _ * (FormField.Bbit F.d M N m : ℝ) ^ 2 + K) at h1
-  change _ ≤ ENNReal.ofReal (K * _ * (FormField.Bbit F.d M N m : ℝ) + K) at h2
-  change _ → ∃ β : ℤ[X], _ = some β ∧ β.degree < F.d ∧
-    (∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m) ∧ _ at h4
-  have hK' : K ≤ max K 1 := le_max_left _ _
-  refine ⟨h1.trans (ENNReal.ofReal_le_ofReal ?_), h2.trans (ENNReal.ofReal_le_ofReal ?_),
-    fun β hβ => ?_⟩
-  · have : (0 : ℝ) ≤ (F.d : ℝ) ^ 3 * (FormField.Bbit F.d M N m : ℝ) ^ 2 := by positivity
+      ∀ β, Primitives.sqrtCV F N M m ab = some β →
+        β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m
+
+/-- **Lemma 5.2's cost** (`lemma_5_2_alg`, Sec6/Lemma52Main.lean): on every coin sequence
+`prim.sqrtC` (`= lemma52Comp`, `lemma52Comp_eq`) runs in time `≤ l52T d³ B² + l52T` and space
+`≤ l52S d² B + l52S`; `K = l52T + l52S + 1`. -/
+theorem lemma52_spec (prim : Primitives) : ∃ K : ℝ, L52 prim K := by
+  refine ⟨((prim.l52T + prim.l52S + 1 : ℕ) : ℝ), by exact_mod_cast Nat.le_add_left 1 _,
+    fun F hF N M hM hc hirr m ab hab => ?_⟩
+  obtain ⟨hdv, hts, -, h4⟩ := lemma_5_2_alg prim F hF N M hM hc hirr m ab hab
+  set B := FormField.Bbit F.d M N m
+  have hcomp := lemma52Comp_eq prim F N M m ab
+  have hc0 : ∀ ω, lemma52Comp prim F N M m ab ω =
+      some (Primitives.sqrtCV F N M m ab, lemma52Cost prim F N M m ab) := fun _ => rfl
+  obtain ⟨ht, hs⟩ := hts (fun _ => false)
+  rw [← hcomp] at ht hs
+  simp only [Comp.time, Comp.space, hc0, Option.elim_some] at ht hs
+  have hK1 : (prim.l52T : ℝ) ≤ ((prim.l52T + prim.l52S + 1 : ℕ) : ℝ) := by
+    push_cast; linarith [(Nat.cast_nonneg prim.l52S : (0 : ℝ) ≤ _)]
+  have hK2 : (prim.l52S : ℝ) ≤ ((prim.l52T + prim.l52S + 1 : ℕ) : ℝ) := by
+    push_cast; linarith [(Nat.cast_nonneg prim.l52T : (0 : ℝ) ≤ _)]
+  refine ⟨?_, ?_, fun β hβ => ?_⟩
+  · refine (ENat.toENNReal_le.2 ht).trans ?_
+    rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+    apply ENNReal.ofReal_le_ofReal
+    push_cast
+    have : (0 : ℝ) ≤ (F.d : ℝ) ^ 3 * (B : ℝ) ^ 2 := by positivity
     nlinarith
-  · have : (0 : ℝ) ≤ (F.d : ℝ) ^ 2 * (FormField.Bbit F.d M N m : ℝ) := by positivity
+  · refine (ENat.toENNReal_le.2 hs).trans ?_
+    rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+    apply ENNReal.ofReal_le_ofReal
+    push_cast
+    have : (0 : ℝ) ≤ (F.d : ℝ) ^ 2 * (B : ℝ) := by positivity
     nlinarith
-  · have hex : ∃ y : F.K, y ^ 2 = F.Γtil ab := by
+  · -- the value of `lemma52Comp` is that of `prim.sqrtC`, `sqrtV f̃ Γ̃ B`
+    obtain ⟨k, hk⟩ := hdv
+    have hv : Primitives.sqrtCV F N M m ab = L52.sqrtV F.ftil (F.Γpoly ab) B := by
+      have := hk (fun _ => false)
+      rw [← hcomp, hc0] at this
+      exact (Prod.mk.inj (Option.some.inj this)).1
+    rw [hv] at hβ
+    have hex : ∃ y : F.K, y ^ 2 = F.Γtil ab := by
       by_contra h
+      obtain ⟨-, -, h3, -⟩ := lemma_5_2_alg prim F hF N M hM hc hirr m ab hab
       have := h3.2 h
-      change sqAlg F N M m ab = none at this
       rw [this] at hβ; cases hβ
     obtain ⟨β', hβ', hd, hcoef, -⟩ := h4 hex
-    change sqAlg F N M m ab = some β' at hβ'
     rw [hβ] at hβ'
     cases hβ'
     exact ⟨hd, hcoef⟩
@@ -109,18 +134,9 @@ theorem formOf_d {ι : Side} {F : FormField} (h : formOf σ ι = some F) : F.d =
   rw [(formOf_spec h).2.1]; exact congrArg Params.d σ.hP
 
 /-- **Time of one Lemma 5.2 invocation** (`sqrtSideC`), on primitive pairs in `[1, N]²`. -/
-theorem tb_sqrtSideC {K : ℝ} (hK : 1 ≤ K ∧ ∀ (F : FormField), F.Hyp → ∀ (N M : ℕ), 1 ≤ M →
-    (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) → Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
-    ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧
-      (ab ν).2 ≤ N ∧ Int.gcd (ab ν).1 (ab ν).2 = 1) →
-    ((sqTime F N M m ab : ℕ) : ℝ≥0∞) ≤
-        ENNReal.ofReal (K * F.d ^ 3 * (FormField.Bbit F.d M N m : ℝ) ^ 2 + K) ∧
-      ((sqSpace F N M m ab : ℕ) : ℝ≥0∞) ≤
-        ENNReal.ofReal (K * F.d ^ 2 * (FormField.Bbit F.d M N m : ℝ) + K) ∧
-      ∀ β, sqAlg F N M m ab = some β →
-        β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m)
+theorem tb_sqrtSideC (prim : Primitives) {K : ℝ} (hK : L52 prim K)
     {ι : Side} (hS : SideHyp σ ι) (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
-    (sqrtSideC σ ι ab).TB
+    (sqrtSideC prim σ ι ab).TB
       (ENNReal.ofReal (K * P.d ^ 3 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) ^ 2 + K))
       (fun _ => True) := by
   unfold sqrtSideC
@@ -217,18 +233,6 @@ theorem pairs_mem (acc : List (ℕ × Acc)) (ι : Side)
 
 /-! ### Expected time of Steps 4–5 -/
 
-/-- The hypotheses `lemma52_spec` gives, for a fixed constant `K`. -/
-def L52 (K : ℝ) : Prop := 1 ≤ K ∧ ∀ (F : FormField), F.Hyp → ∀ (N M : ℕ), 1 ≤ M →
-    (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) → Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
-    ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧
-      (ab ν).2 ≤ N ∧ Int.gcd (ab ν).1 (ab ν).2 = 1) →
-    ((sqTime F N M m ab : ℕ) : ℝ≥0∞) ≤
-        ENNReal.ofReal (K * F.d ^ 3 * (FormField.Bbit F.d M N m : ℝ) ^ 2 + K) ∧
-      ((sqSpace F N M m ab : ℕ) : ℝ≥0∞) ≤
-        ENNReal.ofReal (K * F.d ^ 2 * (FormField.Bbit F.d M N m : ℝ) + K) ∧
-      ∀ β, sqAlg F N M m ab = some β →
-        β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m
-
 omit σ in
 theorem Bbit_mono (d M N : ℕ) (hN : 1 ≤ N) (hM : 1 ≤ M) {m m' : ℕ} (h : m ≤ m') :
     FormField.Bbit d M N m ≤ FormField.Bbit d M N m' := by
@@ -253,22 +257,23 @@ theorem tb_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.Ok) :
   obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 (hc.2 (evens ω))
   simp [withTime, Comp.seqWith, Comp.time, hp, Comp.pure]
 
-theorem ok_lamCont (lam : Fin 3 → ZMod 2) (rs : List PRel)
+theorem ok_lamCont (prim : Primitives) (lam : Fin 3 → ZMod 2) (rs : List PRel)
     (o₁ : Option ℤ[X]) :
-    (sqrtSideC σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
+    (sqrtSideC prim σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
       (match o₁, o₂ with
       | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
       | _, _ => Comp.pure none : Comp (Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))))).Ok := by
-  refine Comp.ok_bind (ok_sqrtSideC σ _ _) fun o₂ => ?_
+  refine Comp.ok_bind (ok_sqrtSideC prim σ _ _) fun o₂ => ?_
   rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂ <;> exact Comp.ok_pure _
 
 /-- One pass of the `λ` loop: at most two invocations of Lemma 5.2. -/
-theorem tb_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+theorem tb_lamPass (prim : Primitives) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) {e : ℝ≥0∞}
-    (h : ∀ ι, (sqrtSideC σ ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (fun _ => True)) :
-    (lamPass σ L xs lam st).TB (e + e) (fun _ => True) := by
+    (h : ∀ ι, (sqrtSideC prim σ ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (fun _ => True)) :
+    (lamPass prim σ L xs lam st).TB (e + e) (fun _ => True) := by
   rcases st with _ | f
-  · refine (h .one).bind (e₂ := e) (fun o₁ => (ok_lamCont σ lam _ o₁).1) fun o₁ _ =>
+  · refine (h .one).bind (e₂ := e) (fun o₁ => (ok_lamCont σ prim lam _ o₁).1) fun o₁ _ =>
       ((h .two).bind (e₂ := 0) (R := fun _ => True) (fun o₂ => ?_)
         fun o₂ (_ : True) => ?_).mono (by simp) fun _ _ => trivial
     · rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂ <;> exact Comp.meas_pure _
@@ -289,7 +294,7 @@ theorem ok_step45Cont (zs : List ℕ) (acc : List (ℕ × Acc)) (L : List (ZMod 
 
 /-- **Expected time of Steps 4–5** for given per-invocation hypotheses of Lemma 5.2:
 `C R³` (Gaussian elimination) `+ 14` invocations of Lemma 5.2 `+ ⌈L_N(1/3, 19)⌉` (`Y, Z, gcd`). -/
-theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData P) (zs : List ℕ)
+theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 prim K) (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) (hN : 1 ≤ P.N) (hS : ∀ ι, SideHyp D.1 ι)
     (hpair : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, ∀ w ∈ DescCtx.treePairs t.2, PairOK P.N w)
     {mm : ℕ} (hmm : (acc.map recCount).sum ≤ mm) :
@@ -301,10 +306,10 @@ theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData
   set e := ENNReal.ofReal (K * P.d ^ 3 * (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K)
   have hside : ∀ (L : List (ZMod P.N × PRel)) (_ : L = accList (P := P) acc)
       (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (ι : Side),
-      (sqrtSideC D.1 ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (fun _ => True) := by
+      (sqrtSideC prim D.1 ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (fun _ => True) := by
     intro L hL xs lam ι
     subst hL
-    refine (tb_sqrtSideC D.1 hK (hS ι) _ fun w hw => ?_).mono ?_ fun _ _ => trivial
+    refine (tb_sqrtSideC D.1 prim hK (hS ι) _ fun w hw => ?_).mono ?_ fun _ _ => trivial
     · obtain ⟨y, hy, t, ht, hwt⟩ := pairs_mem acc ι _ hw
       exact hpair y hy t ht w hwt
     · apply ENNReal.ofReal_le_ofReal
@@ -323,13 +328,13 @@ theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData
     (by unfold gaussC; rw [← hlen]; exact Comp.tb_charge _ _ _) (fun ok => ?_) (fun ok hok => ?_)
   · rcases ok with _ | xs
     · exact Comp.meas_pure _
-    · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass D.1 _ xs) _ _) fun found =>
+    · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
         ok_step45Cont D.1 zs acc _ xs found prim).1
   rcases ok with _ | xs
   · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
   dsimp only
-  have hit := Comp.tb_iterate (fun lam st => (ok_lamPass D.1 _ xs lam st).1) (fun _ => True)
-    (fun _ => e + e) (fun lam st _ => tb_lamPass D.1 _ xs lam st (hside _ rfl xs lam))
+  have hit := Comp.tb_iterate (fun lam st => (ok_lamPass prim D.1 _ xs lam st).1) (fun _ => True)
+    (fun _ => e + e) (fun lam st _ => tb_lamPass D.1 prim _ xs lam st (hside _ rfl xs lam))
     lambdas none trivial
   refine (hit.bind (e₂ := (((⌈L13 P.N 19⌉₊ : ℕ) : ℕ∞) : ℝ≥0∞)) (R := fun _ => True)
     (fun found => (ok_step45Cont D.1 zs acc _ xs found prim).1)
@@ -591,7 +596,7 @@ gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`"; together `≤ L_N(1/3, 55.05)`. -/
 theorem step45C_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.stage4 N)) (zs : List ℕ) (acc : List (ℕ × Acc)), Step45Hyp D zs acc →
     (PhaseC.step45C prim D zs acc).TB (ENNReal.ofReal (L13 N 55.05)) (fun _ => True) := by
-  obtain ⟨K, hK⟩ := lemma52_spec
+  obtain ⟨K, hK⟩ := lemma52_spec prim
   obtain ⟨N₀, hside⟩ := sideHyp_of
   obtain ⟨N₂, hnum⟩ := Filter.eventually_atTop.1
     ((time_numeric K prim.C (by linarith [hK.1]) (Nat.cast_nonneg _)).and eventually_LargeN)
@@ -1522,9 +1527,10 @@ variable {P : Params} (σ : Setup P)
 
 /-- **Space of one Lemma 5.2 invocation** (`sqrtSideC`): `≤ ⌈K d² B_bit + K⌉`, `B_bit` that of
 `mm ≥ |ab|` pairs. -/
-theorem sb_sqrtSideC {K : ℝ} (hK : L52 K) {ι : Side} (hS : SideHyp σ ι) (hN : 1 ≤ P.N)
+theorem sb_sqrtSideC (prim : Primitives) {K : ℝ} (hK : L52 prim K) {ι : Side} (hS : SideHyp σ ι)
+    (hN : 1 ≤ P.N)
     (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) {mm : ℕ} (hmm : ab.length ≤ mm) :
-    (sqrtSideC σ ι ab).SB (⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ : ℕ)
+    (sqrtSideC prim σ ι ab).SB (⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ : ℕ)
       (Qβ P.d (FormField.Bbit P.d P.M P.N mm)) := by
   have hBm := Bbit_mono P.d P.M P.N hN hS.1 hmm
   unfold sqrtSideC
@@ -1545,20 +1551,20 @@ theorem sb_sqrtSideC {K : ℝ} (hK : L52 K) {ι : Side} (hS : SideHyp σ ι) (hN
     obtain ⟨-, hsp, hval⟩ := hK.2 F hFH P.N P.M hS.1 hc hirr ab.length (fun ν => ab.get ν)
       (fun ν => hab _ (List.get_mem ab ν))
     rw [hd] at hsp hval
-    have hsp' : sqSpace F P.N P.M ab.length (fun ν => ab.get ν) ≤
-        ⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ := by
-      have h0 : 0 ≤ K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) + K := by
-        have := hK.1; positivity
-      rw [← ENNReal.ofReal_natCast, ENNReal.ofReal_le_ofReal_iff h0] at hsp
+    have hsp' : (lemma52Cost prim F P.N P.M ab.length (fun ν => ab.get ν)).space ≤
+        ((⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ : ℕ) : ℕ∞) := by
       have hB' : (FormField.Bbit P.d P.M P.N ab.length : ℝ) ≤ FormField.Bbit P.d P.M P.N mm := by
         exact_mod_cast hBm
       have : K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) ≤
           K * P.d ^ 2 * FormField.Bbit P.d P.M P.N mm :=
         mul_le_mul_of_nonneg_left hB' (by have := hK.1; positivity)
-      have := Nat.le_ceil (K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K)
-      exact_mod_cast (show (sqSpace F P.N P.M ab.length (fun ν => ab.get ν) : ℝ) ≤
-        ⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ by linarith)
-    refine (Comp.sb_charge _ _ _).mono (by exact_mod_cast hsp') fun o ho => ?_
+      have hc' := Nat.le_ceil (K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K)
+      have h2 : ENNReal.ofReal (K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N ab.length : ℝ) + K) ≤
+          (((⌈K * P.d ^ 2 * (FormField.Bbit P.d P.M P.N mm : ℝ) + K⌉₊ : ℕ) : ℕ∞) : ℝ≥0∞) := by
+        rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+        exact ENNReal.ofReal_le_ofReal (by linarith)
+      exact ENat.toENNReal_le.1 (hsp.trans h2)
+    refine (Comp.sb_charge _ _ _).mono hsp' fun o ho => ?_
     intro β hβ
     rw [ho] at hβ
     obtain ⟨h1, h2⟩ := hval β hβ
@@ -1683,11 +1689,13 @@ theorem bits_st_le {d B : ℕ} (hd1 : 1 ≤ d) {st : Option ((Fin 3 → ZMod 2) 
     omega
 
 /-- **One pass of the `λ` loop, space**: two Lemma 5.2 invocations, the first result held. -/
-theorem sb_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+theorem sb_lamPass (prim : Primitives) (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) {d B S52 : ℕ} (hd1 : 1 ≤ d)
-    (h : ∀ ι, (sqrtSideC σ ι (pairs (rsOf L (xvec xs lam)) ι)).SB S52 (Qβ d B))
+    (h : ∀ ι, (sqrtSideC prim σ ι (pairs (rsOf L (xvec xs lam)) ι)).SB S52 (Qβ d B))
     (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (hst : Ist d B st) :
-    (lamPass σ L xs lam st).SB (S52 + ((d * (B + 2) + 2) + (S52 + ((d * (B + 2) + 2) + 0))) : ℕ)
+    (lamPass prim σ L xs lam st).SB
+      (S52 + ((d * (B + 2) + 2) + (S52 + ((d * (B + 2) + 2) + 0))) : ℕ)
       (Ist d B) := by
   rcases st with _ | f
   · unfold lamPass
@@ -1703,7 +1711,7 @@ theorem sb_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length �
 /-- **Space of Steps 4–5** for given sizes: Gaussian elimination `C R²`, the stored null vectors
 `1 + 3R`, the `λ` loop (state and two Lemma 5.2 invocations), the found square roots and
 `yzComp`. -/
-theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData P) (zs : List ℕ)
+theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 prim K) (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) {n T mm E : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     (hd1 : 1 ≤ P.d)
     (hE3 : 3 * n + (FormField.Bbit P.d P.M P.N mm + 1) + 3 ≤ E)
@@ -1728,9 +1736,9 @@ theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData
   have hlen : (accList (P := P) acc).length = acc.length := List.length_map _
   have hside : ∀ (xs : Fin 3 → Fin (accList (P := P) acc).length → ZMod 2)
       (lam : Fin 3 → ZMod 2) (ι : Side),
-      (sqrtSideC D.1 ι (pairs (rsOf (accList (P := P) acc) (xvec xs lam)) ι)).SB S52
+      (sqrtSideC prim D.1 ι (pairs (rsOf (accList (P := P) acc) (xvec xs lam)) ι)).SB S52
         (Qβ P.d B) := fun xs lam ι =>
-    sb_sqrtSideC D.1 hK (hS ι) hN1 _
+    sb_sqrtSideC D.1 prim hK (hS ι) hN1 _
       (fun w hw => by
         obtain ⟨y, hy, t, ht, hwt⟩ := pairs_mem acc ι _ hw
         exact hpair y hy t ht w hwt)
@@ -1751,13 +1759,14 @@ theorem sb_step45C_gen (prim : Primitives) {K : ℝ} (hK : L52 K) (D : SetupData
   rcases ok with _ | xs
   · exact sb_mono (Comp.sb_pure trivial) (Nat.zero_le _) fun _ h => h
   dsimp only
-  have hit := Comp.sb_iterate (step := lamPass D.1 (accList (P := P) acc) xs) (Ist P.d B)
+  have hit := Comp.sb_iterate (step := lamPass prim D.1 (accList (P := P) acc) xs) (Ist P.d B)
     (((2 * bo + 4) + (S52 + (bo + (S52 + (bo + 0)))) : ℕ)) (fun lam st hst =>
       ⟨(S52 + (bo + (S52 + (bo + 0))) : ℕ), by
         have := bits_st_le hd1 hst
         exact_mod_cast (show Sized.bits st + (S52 + (bo + (S52 + (bo + 0)))) ≤
           (2 * bo + 4) + (S52 + (bo + (S52 + (bo + 0)))) by omega),
-       sb_lamPass D.1 _ xs lam hd1 (hside xs lam) st hst⟩) lambdas none (fun f hf => by cases hf)
+       sb_lamPass D.1 prim _ xs lam hd1 (hside xs lam) st hst⟩) lambdas none
+    (fun f hf => by cases hf)
   refine sb_bindN hit (fun st hst => bits_st_le hd1 hst) fun found hfound => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact sb_mono (Comp.sb_pure trivial) (Nat.zero_le _) fun _ h => h
@@ -2029,7 +2038,7 @@ theorem space_total (C : ℕ) {K : ℝ} (hK0 : 0 ≤ K) {N R mm n T Bb d nB E : 
 /-- **Worst-case space of Steps 4–5** (PDF p. 47): "Step 4 performs Gaussian elimination in
 `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`"; with the
 `λ` loop's state and the §2.1 arithmetic of `Y, Z, gcd(Z − Y, N)`, `≤ L_N(1/3, 37.3)`. -/
-theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : L52 K) {P : Params} (hP : P.Spec)
+theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : L52 prim K) {P : Params} (hP : P.Spec)
     (hL : LargeN P.N)
     (hpoly : (prim.C + 10 ^ 11 + 300 * K + 240 * (prim.C + 1) ^ 2 * (220 + 4 * prim.C)) *
       (log (P.N : ℝ) + 1) ^ 6 ≤ exp (0.99 * Lambda13 (P.N : ℝ)))
@@ -2147,7 +2156,7 @@ theorem step45C_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → S
     ∀ (D : SetupData (Params.stage4 N)) (zs : List ℕ) (acc : List (ℕ × Acc)),
     Step45HypAll D zs acc →
     (PhaseC.step45C prim D zs acc).SB (⌈L13 N 37.3⌉₊ : ℕ∞) (fun _ => True) := by
-  obtain ⟨K, hK⟩ := lemma52_spec
+  obtain ⟨K, hK⟩ := lemma52_spec prim
   obtain ⟨N₀, hside⟩ := sideHyp_of
   obtain ⟨N₂, hnum⟩ := Filter.eventually_atTop.1
     ((polylog_le_L13 (prim.C + 10 ^ 11 + 300 * K + 240 * (prim.C + 1) ^ 2 * (220 + 4 * prim.C))
