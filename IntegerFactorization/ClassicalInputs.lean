@@ -17,9 +17,9 @@ Every cited classical theorem is stated here as a `Prop` and bundled in `Classic
 hypothesis; **nothing here is an axiom**. Each field is to be discharged separately.
 
 Each field's docstring gives the source it was checked against (`Citation:`) and the result
-(`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or, where no legal copy of the
-source could be reached, `AS CITED, NOT ACCESSED` (the field is taken on faith from the
-citation: C4, C5, C7, C9, C12, C13, C16). The quotes, the comparisons and the derivations are in
+(`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or `TAKEN ON FAITH` (no legal copy
+of the source was reached, and the field is kept as the citation states it: C4, C5, C7, C9, C12,
+C13, C16). The quotes, the comparisons and the derivations are in
 `docs/classical-inputs.md`.
 
 Deviations from the literal text of Prop 2.6:
@@ -103,8 +103,8 @@ an `L`-function with a real zero `β ≥ 1 − c_LP / ln Z`.
 Citation: H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM 74,
 Springer, 2000, Ch. 14, p. 95 (the paper's citation; the original is A. Page, Proc. London
 Math. Soc. (2) 39 (1935)).
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. The trivial character mod `1`
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. The trivial character mod `1`
 (primitive in Mathlib) never meets the hypothesis, since `ζ` has no zero in `(0, 1)` (C11). -/
 def LandauPage : Prop :=
   ∃ cLP : ℝ, 0 < cLP ∧ cLP < 1 / 4 ∧ ∀ Z : ℝ, 3 ≤ Z →
@@ -121,8 +121,8 @@ and complex `a_n`, `∑_{r ≤ Q} (r/φ(r)) ∑*_{χ mod r} |∑_{M₁<n≤M₁+
 
 Citation: H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloq. Publ. 53, 2004,
 Theorem 7.13 (the paper's citation).
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. The source that was read,
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. The source that was read,
 H. L. Montgomery and R. C. Vaughan, *Mathematika* 20 (1973), Theorem 1, p. 119, gives the
 additive constant `N + δ⁻¹`, which yields this inequality only with `L + Q²` in place of
 `L − 1 + Q²`. -/
@@ -195,8 +195,8 @@ Citation: J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotare
 theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
 Press, 1977, 409–464, the unconditional bound for `π_C` (Theorem 1.3 in the paper's citation;
 other authors cite it as Corollary 1.3).
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. The explicit threshold
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. The explicit threshold
 `exp(10 n_E (ln d_E)²)` is the paper's: J.-P. Serre, Publ. Math. IHÉS 54 (1981), Théorème 2,
 p. 132 (read), restates the result with an unnamed absolute constant `c₃` in its place. -/
 def EffectiveChebotarev : Prop :=
@@ -220,8 +220,8 @@ the paper in Lemma 5.1(3), to pass from Stark's lemma (`ζ_F(β₀) = 0`) to Lan
 
 Citation: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5;
 D. Marcus, *Number Fields*, Ch. 8.
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. -/
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. -/
 def QuadraticZetaFactorization : Prop :=
   ∀ (F : Type) [Field F] [NumberField F], Module.finrank ℚ F = 2 →
     ∃ (m : ℕ) (_ : NeZero m), m = (discr F).natAbs ∧
@@ -268,8 +268,8 @@ positive integer).
 
 Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, Cor. (2.10); D. Marcus, *Number
 Fields*, Ch. 2, Exercise 23.
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. -/
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. -/
 def AbsDiscrPowLe : Prop :=
   ∀ {L : Type} [Field L] [NumberField L] (F : IntermediateField ℚ L),
     |((discr F : ℤ) : ℝ)| ^ Module.finrank F L ≤ |((discr L : ℤ) : ℝ)|
@@ -281,8 +281,8 @@ character `χ_D` determines the fundamental discriminant `D`.)
 
 Citation: D. Marcus, *Number Fields*, Theorem 43, Corollary 5 (chapter unconfirmed);
 J. Neukirch, *Algebraic Number Theory*, Ch. VII, §5.
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. -/
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. -/
 def QuadIsoOfDzetaEq : Prop :=
   DedekindZetaContinuation → ∀ {F₁ F₂ : Type} [Field F₁] [NumberField F₁] [Field F₂]
     [NumberField F₂], Module.finrank ℚ F₁ = 2 → Module.finrank ℚ F₂ = 2 →
@@ -324,8 +324,8 @@ divides `disc(X² − h) = 4h`, and `Δ_L = Δ_K² · N_{K/ℚ}(𝔡_{L/K})`.)
 
 Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
 D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
-Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
-taken on faith from the citation. -/
+Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
+the citation states it. -/
 def AbsDiscrLeOfSq : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (h : 𝓞 K), h ≠ 0 → Module.finrank K L = 2 → (¬ ∃ w : K, w ^ 2 = (h : K)) →
@@ -365,39 +365,35 @@ structure ClassicalInputs : Prop where
   /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Pomerance, Integers 11A (2011), Art. 19,
   Thm 1, with `scripts/classical_small_cases.py` for `r ≤ 10`; IMPLIED (primary)). -/
   polyaVinogradov : PolyaVinogradov
-  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14; AS CITED, NOT
-  ACCESSED). -/
+  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14; TAKEN ON FAITH). -/
   landauPage : LandauPage
-  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13; AS CITED, NOT
-  ACCESSED). -/
+  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13; TAKEN ON FAITH). -/
   largeSieve : LargeSieve
   /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, p. 77; IMPLIED (primary)). -/
   zetaCont : DedekindZetaContinuation
   /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), Lemma 8, p. 145;
   IMPLIED (primary)). -/
   stark : StarkLemma
-  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; AS CITED, NOT
-  ACCESSED). -/
+  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; TAKEN ON
+  FAITH). -/
   chebotarev : EffectiveChebotarev
-  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII, §5; AS CITED, NOT
-  ACCESSED). -/
+  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII, §5; TAKEN ON FAITH). -/
   quadZeta : QuadraticZetaFactorization
   /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Milne, ANT, Thm 3.41; IMPLIED (secondary)). -/
   dedekindKummer : DedekindKummer
   /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (Dirichlet eta function; IMPLIED (secondary)). -/
   riemannZetaNeZero : RiemannZetaNeZeroIoo
-  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); AS CITED, NOT ACCESSED). -/
+  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); TAKEN ON FAITH). -/
   absDiscrPowLe : AbsDiscrPowLe
-  /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus, Thm 43, Cor. 5; AS CITED, NOT
-  ACCESSED). -/
+  /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus, Thm 43, Cor. 5; TAKEN ON
+  FAITH). -/
   quadIsoOfDzetaEq : QuadIsoOfDzetaEq
   /-- C14: for `u` a non-square in `K`, inert iff `u` non-square mod `𝔭` (Milne, ANT, Thm 3.41;
   IMPLIED (secondary)). -/
   inertIffNonsquare : InertIffNonsquare
   /-- C15: odd valuation implies not inert (Milne, ANT, Prop. 3.53; IMPLIED (secondary)). -/
   notInertOfOddOrd : NotInertOfOddOrd
-  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Neukirch, ANT, III (2.9)–(2.10); AS CITED, NOT
-  ACCESSED). -/
+  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Neukirch, ANT, III (2.9)–(2.10); TAKEN ON FAITH). -/
   absDiscrLeOfSq : AbsDiscrLeOfSq
   /-- C17: `disc(H) = [G : H]² disc(G)` for full lattices `H ⊆ G` (Milne, ANT, (2.23),
   Rem. 2.25; IMPLIED (secondary)). -/

@@ -26,10 +26,9 @@ proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-
 
 The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field
-was checked against its source, except seven taken as cited because no legal copy of the source
-could be reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`,
-C12 `absDiscrPowLe`, C13 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked "as cited, not
-accessed") and
+was checked against its source, except seven taken on faith because no legal copy of the source
+was reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`,
+C12 `absDiscrPowLe`, C13 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked TAKEN ON FAITH) and
 `Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
 states for them). Its deterministic part `DetPrimitives` (the constant `C` and the eight
 deterministic primitives) is inhabited: `nonempty_detPrimitives`

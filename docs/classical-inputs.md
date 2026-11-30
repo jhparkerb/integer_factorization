@@ -7,8 +7,8 @@ the comparison with the Lean statement, the derivation where the two forms diffe
 Verdicts:
 - `IMPLIED (primary)`: the original source was read and implies the Lean field.
 - `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
-- `AS CITED, NOT ACCESSED`: no legal copy of a suitable source could be reached, so the field
-  is kept as stated and taken on faith from its citation. This applies to C4, C5, C7, C9, C12,
+- `TAKEN ON FAITH`: no legal copy of a suitable source was reached, so the field is kept as
+  its citation states it. This applies to C4, C5, C7, C9, C12,
   C13 and C16. The list at the end gives, for each, the exact locator to look up.
 - `MISMATCH`: the Lean field says more than the source. No field has this verdict.
 
@@ -34,19 +34,19 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C1 | `pnt` | de la Vallée Poussin 1899, §67, p. 63 | IMPLIED (primary) |
 | C2 | `brunTitchmarsh` | Montgomery–Vaughan 1973, Thm 2, (1.10), p. 121 | IMPLIED (primary) |
 | C3 | `polyaVinogradov` | Pomerance 2011, Thm 1, p. 3, plus the computation for 3 ≤ r ≤ 10 | IMPLIED (primary) |
-| C4 | `landauPage` | none reachable (Davenport Ch. 14; Page 1935) | AS CITED, NOT ACCESSED |
-| C5 | `largeSieve` | none reachable for `L − 1 + Q²` (Iwaniec–Kowalski Thm 7.13) | AS CITED, NOT ACCESSED |
+| C4 | `landauPage` | none reachable (Davenport Ch. 14; Page 1935) | TAKEN ON FAITH |
+| C5 | `largeSieve` | none reachable for `L − 1 + Q²` (Iwaniec–Kowalski Thm 7.13) | TAKEN ON FAITH |
 | C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
 | C6 | `stark` | Stark 1974, Lemma 8, p. 145 (and Lemma 3, p. 139) | IMPLIED (primary) |
-| C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | AS CITED, NOT ACCESSED |
-| C9 | `quadZeta` | none quoted | AS CITED, NOT ACCESSED |
+| C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
+| C9 | `quadZeta` | none quoted | TAKEN ON FAITH |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
 | C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
-| C12 | `absDiscrPowLe` | none quoted | AS CITED, NOT ACCESSED |
-| C13 | `quadIsoOfDzetaEq` | none quoted | AS CITED, NOT ACCESSED |
+| C12 | `absDiscrPowLe` | none quoted | TAKEN ON FAITH |
+| C13 | `quadIsoOfDzetaEq` | none quoted | TAKEN ON FAITH |
 | C14 | `inertIffNonsquare` | Milne, ANT v3.08, Thm 3.41, Rem. 3.43 | IMPLIED (secondary: Milne ANT) |
 | C15 | `notInertOfOddOrd` | Milne, ANT v3.08, Prop. 3.53 | IMPLIED (secondary: Milne ANT) |
-| C16 | `absDiscrLeOfSq` | none quoted | AS CITED, NOT ACCESSED |
+| C16 | `absDiscrLeOfSq` | none quoted | TAKEN ON FAITH |
 | C17 | `discIndex` | Milne, ANT v3.08, (2.23), Prop. 2.24, Rem. 2.25 and p. 31 | IMPLIED (secondary: Milne ANT) |
 
 Numeric small-case checks of C2, C3 and C5 are in `scripts/classical_small_cases.py` (see the
@@ -184,7 +184,7 @@ section.
      `β ≥ 1 − c/ln Z` implies `β > 1 − c_D/ln Z`, and `c < 1/4`.
   2. The trivial character mod 1 never satisfies the hypothesis. A zero would be
      `β ≥ 1 − (1/4)/ln 3 > 0.77` with `ζ(β) = 0`, which contradicts C11.
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C5 `largeSieve` (`LargeSieve`)
 
@@ -225,8 +225,9 @@ section.
 - **Numeric check.** `scripts/classical_small_cases.py` checked 14040 cases (Q ≤ 10, L ≤ 40,
   M₁ ∈ {−7, 0, 5}, random and character-aligned aₙ). The smallest relative margin is 0
   (equality at Q = L = 1), and none is negative.
-- **Verdict.** AS CITED, NOT ACCESSED. This is not a mismatch: the source for `L − 1 + Q²` was
-  not read.
+- **Verdict.** TAKEN ON FAITH. No legal copy of the source for `L − 1 + Q²` was reached. The
+  derivation above proves the weaker `L + Q²`, and the numeric check finds no case that violates
+  `L − 1 + Q²`.
 
 ## C0′ `zetaCont` (`DedekindZetaContinuation`)
 
@@ -324,7 +325,7 @@ section.
   4. So `x^β > e^{18} > 2`, and `Li(x^β)` is a genuine integral over `[2, x^β]`.
   5. The set in the `sSup` is nonempty and bounded above by `Li x`, because `Li` is monotone on
      `[2, ∞)`. The `sSup` is therefore a genuine supremum.
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C9 `quadZeta` (`QuadraticZetaFactorization`)
 
@@ -341,7 +342,7 @@ section.
     for `Re s > 1` (checked in Lean, see below).
   - Extending the identity from `Re s > 1` to `s ≠ 1` needs only the identity theorem: both
     sides are holomorphic on `ℂ ∖ {1}`, because `L(·, χ)` is entire for `χ ≠ 1`.
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C10 `dedekindKummer` (`DedekindKummer`)
 
@@ -415,7 +416,7 @@ section.
 - **Lean statement.** `|Δ_F|^{[L:F]} ≤ |Δ_L|` for an intermediate field `F ⊆ L`.
 - **Comparison (prepared).** This follows from the tower formula, because `N(𝔡_{L/F})` is a
   positive integer.
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C13 `quadIsoOfDzetaEq` (`QuadIsoOfDzetaEq`)
 
@@ -431,7 +432,7 @@ section.
   2. So the two fields have the same split primes.
   3. Same split primes give `F₁ = F₂` (Bauer, the cited corollary), or for quadratic fields
      `χ_{D₁} = χ_{D₂}`, so `D₁ = D₂`.
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C14 `inertIffNonsquare` (`InertIffNonsquare`)
 
@@ -490,7 +491,7 @@ section.
      (unquoted).
   2. Then `|Δ_L| ≤` that discriminant by C17.
   3. `Algebra.norm ℤ` on `𝓞 K` equals `Algebra.norm ℚ` on `K` (checked in Lean, see below).
-- **Verdict.** AS CITED, NOT ACCESSED.
+- **Verdict.** TAKEN ON FAITH.
 
 ## C17 `discIndex` (`DiscIndexFormula`)
 
@@ -555,7 +556,7 @@ These checks were run once, from scratch files (not in the repository) elaborate
 
 ## Sources to look up
 
-For the fields taken as cited, and for the paper's own citations of fields checked against
+For the fields taken on faith, and for the paper's own citations of fields checked against
 another source, this is what to confirm in a library copy.
 
 1. **C7.** Lagarias–Odlyzko, *Algebraic Number Fields* (Academic Press 1977), pp. 409–464. Find
