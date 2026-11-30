@@ -83,8 +83,10 @@ anything but its one stated-cost site (`#audit_stated_costs`). `scripts/DocRefs.
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
 `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
 `docs/factor-vs-paper.md` names no declaration or the wrong file, or a tag is open or cites a
-missing `docs/DEVIATIONS.md` entry. `scripts/status.sh` runs `lake build`, the audit and both
-checks.
+missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a definition of the
+sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,
+`Comp.bind`, `Comp.pure` and `Comp.charge`, or reads the coin sequence directly.
+`scripts/status.sh` runs `lake build`, the audit and the three checks.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),

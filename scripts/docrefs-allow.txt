@@ -33,3 +33,4 @@ loopIndexFree -- a definition of scripts/GlueAudit.lean, which this check does n
 opKey -- a definition of scripts/GlueAudit.lean, which this check does not import
 paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not import
 storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
+witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
