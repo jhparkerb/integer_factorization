@@ -30,11 +30,15 @@ checked against its source, except seven taken on faith because no legal copy of
 reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`, C12 `absDiscrPowLe`, C13
 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked TAKEN ON FAITH), `Primitives`
 (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper states for
-them) and `StatedStepCosts` (below). The deterministic part `DetPrimitives` of `Primitives` (the
-constant `C` and the eight deterministic primitives) is inhabited: `nonempty_detPrimitives`
-(`IntegerFactorization/Model/PrimitivesWitness.lean`). The three samplers (`uniform`, `bernoulli`,
-`irredF3`) are not yet witnessed, so it is not yet shown that `Primitives` itself is inhabited, that
-is, that the theorem is not vacuous; that needs all three. `StatedStepCosts`
+them) and `StatedStepCosts` (below). `Primitives` is inhabited: `nonempty_primitives`
+(`IntegerFactorization/PrimitivesInhabited.lean`). Its witness `primitivesWitness` takes the eight
+deterministic primitives from `detPrimitives` (`IntegerFactorization/Model/PrimitivesWitness.lean`)
+and the three samplers `uniform`, `bernoulli` and `irredF3` from
+`IntegerFactorization/Model/SamplerWitness.lean` and `IntegerFactorization/Model/IrredF3Witness.lean`,
+built from fair coins with `bitsDraw`, `capLoop`, `bind`, `pure` and one charge for the
+irreducibility test of `irredF3`. The same file applies `Theorem_1_1` to `primitivesWitness` and
+`StatedStepCosts.exact`, so the hypotheses `Primitives` and `StatedStepCosts` are satisfiable and
+`ClassicalInputs` is the one hypothesis left. `StatedStepCosts`
 (`IntegerFactorization/StatedStepCosts.lean`) holds the costs of the steps whose cost the paper
 states without deriving it from primitives (Gaussian elimination, `A_adj`, `Γ̃(X)`, the factor-base
 enumeration, the quantities of Lemma 2.8, and the others of `docs/costs.md` §B), each a time and a

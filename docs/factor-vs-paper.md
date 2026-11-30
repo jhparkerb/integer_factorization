@@ -180,4 +180,5 @@ S4.1, T0.1); C4 → D(j) (S2.2, I4); C5 → D(k) (F2.3, F2.8, R1.12, N2.2); N1 �
 F2.4, S3.b1, R1.13, N1.3, N2.4); N2 → D(m) (S0.6, T0.1); N3 → D(n) (S1.6); N4 (S0.5): the race's
 space is the sum, a cost-accounting fix with no entry; N5 (S3.c3, S4.4): `yzComp` at its
 primitives' time, then entry D(o). C3, C6, C7, C8: no entry (see S0.4; F2.6, S1.2, S3.a2; S4.3;
-S3.1, S3.a3).
+S3.1, S3.a3). D(p) is excluded: it is about the witness of the field `Primitives.irredF3`, and
+`Factor` reads that field as a hypothesis (S1.2, I2), so no row of `Factor` changes.
