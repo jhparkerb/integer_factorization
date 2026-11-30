@@ -295,7 +295,7 @@ theorem aeOut_algNodeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec f
     refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (fun _ => rfl) ?_
     refine Comp.aeOut_detOk (ok_boxSetupC prim _ _) (X.out_boxSetupC_lg prim q rq) ?_
     -- the trial loop: an accepted payload carries `NodeAcc`, `NodeAE`, `NodeAccInv`
-    have htrial := ((X.aeOut_nodeTrialC_ae prim hfacOk hN (X.C.P.sqrtHalf : ℤ) ι j q
+    have htrial := ((X.aeOut_nodeTrialC_ae prim hfac hfacOk hN (X.C.P.sqrtHalf : ℤ) hsN ι j q
         (X.C.P.Efun q) (X.lgBD q rq) H).and (Comp.aeOut_of_allOut
         (X.allOut_nodeTrialC prim hfac hsN ι j hq.pos rq H))).mono fun o ho a ha =>
       (⟨X.nodeAcc_of ι ((ho.1) a ha) ((ho.2) a ha), (ho.1) a ha, (ho.2) a ha⟩ :
@@ -491,7 +491,7 @@ theorem aeOut_descentTreeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSp
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro t ht; cases ht))
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (fun _ => rfl) ?_
   refine Comp.aeOut_detOk (ok_boxSetupC prim _ _) (X.out_boxSetupC_lg prim q₀ _) ?_
-  have htrial := ((X.aeOut_rootTrialC_ae prim hfacOk hN (X.C.P.sqrtHalf : ℤ) q₀
+  have htrial := ((X.aeOut_rootTrialC_ae prim hfac hfacOk hN (X.C.P.sqrtHalf : ℤ) hsN q₀
       (X.C.P.Efun q₀) (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))).and (Comp.aeOut_of_allOut
       (X.allOut_rootTrialC prim hfac hsN hq.pos))).mono fun o ho a ha =>
     (⟨(ho.1) a ha, (ho.2) a ha⟩ : X.RootAE a ∧ X.RootAccInv (X.C.P.sqrtHalf : ℤ) q₀ a)

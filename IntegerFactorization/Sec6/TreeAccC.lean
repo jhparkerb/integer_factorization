@@ -70,8 +70,9 @@ theorem out_tunedC (num den : ℤ) (k : ℕ) (ω : ℕ → Bool) :
     (X.tunedC prim num den k).out ω = some (X.C.P.tuned ((num : ℚ) / den) k) := rfl
 
 /-- The value of `wtC` (Lemma 3.5(1)). -/
-theorem out_wtC (y u : ℕ) (n : ℤ) (ω : ℕ → Bool) :
-    (X.wtC prim y u n).out ω = some ((wt y u n).num.toNat, (wt y u n).den) := rfl
+theorem out_wtC (y u : ℕ) (fl : List (ℕ × ℕ)) (ω : ℕ → Bool) :
+    (X.wtC prim y u fl).out ω =
+      some ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den) := rfl
 
 /-- The almost-sure part of a node trial's acceptance: the gate `gcd(a g₁ − b g₀, N) = 1`, the
 tuned smoothness bounds `y ≥ 2¹⁰⁰` and both weights `> 0` (the accepted coin). -/
@@ -86,7 +87,8 @@ theorem ok_ancAllC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ) (H
 
 open Classical in
 /-- **An accepted node trial carries `NodeAE`, almost surely.** -/
-theorem aeOut_nodeTrialC_ae (hfacOk : ∀ m, (fac m).Ok) (hN : 0 < X.C.P.N) (s : ℤ) (ι : Side)
+theorem aeOut_nodeTrialC_ae (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+    (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (ι : Side)
     (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) :
     (X.nodeTrialC prim fac s ι j q E bd H).AEOut
       fun o => ∀ a, o = .accept a → X.NodeAE ι j q a := by
@@ -115,18 +117,22 @@ theorem aeOut_nodeTrialC_ae (hfacOk : ∀ m, (fac m).Ok) (hN : 0 < X.C.P.N) (s :
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (X.ok_fC prim _ _) (X.out_fC prim ι.other w) ?_
   refine Comp.aeOut_detOk (Comp.ok_pure _) (out_rangeC _ _) ?_
-  refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
+  refine Comp.aeOut_ite (fun hr1 => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (Comp.ok_pure _) (out_rangeC _ _) ?_
-  refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
+  refine Comp.aeOut_ite (fun hr2 => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
+  have r1 := of_decide_eq_true hr1
+  have r2 := of_decide_eq_true hr2
   refine Comp.aeOut_detOk (prim.ok_powC _ _) (prim.out_powC _ _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
   refine Comp.aeOut_ite (fun hy => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_anyOk (ok_factorPosC (fac := fac) hfacOk _) fun fS => ?_
-  refine Comp.aeOut_anyOk (ok_factorPosC (fac := fac) hfacOk _) fun fO => ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC prim _ _ _) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
+    (out_factorPosC hfac r1.1 (lt_of_le_of_lt r1.2 hs)) ?_
+  refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
+    (out_factorPosC hfac r2.1 (lt_of_le_of_lt r2.2 hs)) ?_
+  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r1.1) ?_
+  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r2.1) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1
@@ -157,8 +163,8 @@ def RootAE (a : RootAccTuple) : Prop :=
     0 < wt (X.C.tuned0 a.1.1).2 (X.C.tuned0 a.1.1).1 (X.fs .one a.1.1)
 
 /-- **An accepted root trial carries `RootAE`, almost surely.** -/
-theorem aeOut_rootTrialC_ae (hfacOk : ∀ m, (fac m).Ok) (hN : 0 < X.C.P.N) (s : ℤ) (q₀ : ℕ)
-    (E : ℤ) (bd : BoxData) :
+theorem aeOut_rootTrialC_ae (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+    (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).AEOut fun o => ∀ a, o = .accept a → X.RootAE a := by
   unfold rootTrialC
   refine Comp.aeOut_anyOk (X.ok_boxDrawC prim _ _) fun o => ?_
@@ -183,21 +189,25 @@ theorem aeOut_rootTrialC_ae (hfacOk : ∀ m, (fac m).Ok) (hN : 0 < X.C.P.N) (s :
   refine Comp.aeOut_detOk (Comp.ok_pure _) (out_rangeC _ _) ?_
   refine Comp.aeOut_ite (fun hr1 => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (Comp.ok_pure _) (out_rangeC _ _) ?_
-  refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
+  refine Comp.aeOut_ite (fun hr2 => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (Comp.ok_pure _) (out_rangeC _ _) ?_
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_anyOk (ok_factorPosC (fac := fac) hfacOk _) fun fr => ?_
-  refine Comp.aeOut_anyOk (ok_factorPosC (fac := fac) hfacOk _) fun fa => ?_
+  have r1 := of_decide_eq_true hr1
+  have r2 := of_decide_eq_true hr2
+  refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
+    (out_factorPosC hfac r1.1 (lt_of_le_of_lt r1.2 hs)) ?_
+  refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
+    (out_factorPosC hfac r2.1 (lt_of_le_of_lt r2.2 hs)) ?_
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
   refine Comp.aeOut_detOk (prim.ok_powC _ _) (prim.out_powC _ _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
   refine Comp.aeOut_ite (fun hy => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r1.1) ?_
   refine Comp.aeOut_ite (fun hwr => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (Comp.ok_pure _) (fun _ => rfl) ?_
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r2.1) ?_
   refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1 (prim.aeOut_drawB _ _ _) fun c hc => ?_
   rcases c with _ | _ | _
   · exact Comp.aeOut_pure (by intro a ha; cases ha)

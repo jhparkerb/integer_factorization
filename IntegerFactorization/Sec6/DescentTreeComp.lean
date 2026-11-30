@@ -685,10 +685,16 @@ noncomputable def sqfreeDyC (y : ℤ) (fac' : List (ℕ × ℕ)) : Comp Bool :=
 
 theorem ok_sqfreeDyC (y : ℤ) (fac' : List (ℕ × ℕ)) : (sqfreeDyC y fac').Ok := Comp.ok_pure _
 
-/-- `w̃_{y,u}(n)` as a reduced fraction `(numerator, denominator)`, from the factorization of `n`
-(Lemma 3.5(1), PDF p. 18): charged `(ln N)^{O(1)}`. -/
-noncomputable def wtC (y u : ℕ) (n : ℤ) : Comp (ℕ × ℕ) :=
-  prim.polyLogC X.C.N ((wt y u n).num.toNat, (wt y u n).den)
+/-- The integer `∏ p^e` whose prime factorization is the list `fl` of pairs `(p, e)`. -/
+def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).prod : ℕ)
+
+/-- `w̃_{y,u}(n)` as a reduced fraction `(numerator, denominator)`, computed from the prime
+factorization `fl` of `n` (`n = facVal fl`): "Given the complete prime factorization of
+`n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in
+`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 3.5(1), PDF p. 18). The step
+reads only `y`, `u` and the factorization; it is charged `(ln N)^{O(1)}`. -/
+noncomputable def wtC (y u : ℕ) (fl : List (ℕ × ℕ)) : Comp (ℕ × ℕ) :=
+  prim.polyLogC X.C.N ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)
 
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
 Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`; returned as `(u₀, y*)`. -/
@@ -742,9 +748,9 @@ noncomputable def rootTrialC (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
   prim.powC w.1 X.C.d >>=ᶜ fun ad => (prim.mul P.M ad).run >>=ᶜ fun Mad =>
   X.tunedC prim Mad 1 2 >>=ᶜ fun ta =>
   if (2 : ℤ) ^ 100 ≤ (tr.2 : ℤ) ∧ (2 : ℤ) ^ 100 ≤ (ta.2 : ℤ) then
-  X.wtC prim tr.2 tr.1 qr.1 >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
+  X.wtC prim tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
   sqfreeDyC tr.2 fr >>=ᶜ fun sq => if sq then
-  X.wtC prim ta.2 ta.1 na >>=ᶜ fun pa =>
+  X.wtC prim ta.2 ta.1 fa >>=ᶜ fun pa =>
   prim.drawB pa.1 pa.2 P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
     | some true => Comp.pure (.accept ((w, qr.1), (na, na'), fr, fa))
@@ -831,7 +837,7 @@ noncomputable def nodeTrialC (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ) (bd : B
   X.tunedC prim Mad 1 (if j + 2 ≤ P.J then j + 2 else P.J) >>=ᶜ fun t₂ =>
   if (2 : ℤ) ^ 100 ≤ (t₁.2 : ℤ) ∧ (2 : ℤ) ^ 100 ≤ (t₂.2 : ℤ) then
   factorPosC fac qr.1 >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
-  X.wtC prim t₁.2 t₁.1 qr.1 >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 Co >>=ᶜ fun w₂ =>
+  X.wtC prim t₁.2 t₁.1 fS >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
   (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
   prim.drawB pn.toNat pd.toNat P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail

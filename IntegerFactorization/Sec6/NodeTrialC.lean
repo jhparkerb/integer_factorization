@@ -265,8 +265,10 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     (out_factorPosC hfac h6.1 (by linarith [h6.2])) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6'.1 (by linarith [h6'.2])) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
+    (X.out_wtC_facList prim _ _ h6.1) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
+    (X.out_wtC_facList prim _ _ h6'.1) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   try dsimp only

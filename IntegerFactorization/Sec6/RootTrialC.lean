@@ -203,7 +203,8 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   have hy1 : 2 ^ 100 ≤ (X.C.P.tuned (nr : ℚ) X.C.P.J).2 := by exact_mod_cast h7.1
   have hy2 : 2 ^ 100 ≤ (X.C.tuned0 w).2 := by exact_mod_cast h7.2
   -- `w̃_{y_r,u_r}(n_rat) > 0` and `v_p(n_rat) ≤ 1` on `P(y_r)`
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
+    (X.out_wtC_facList prim _ _ h6.1) ?_
   try dsimp only
   have hw0 := wt_nonneg (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
   by_cases h8 : 0 < wt (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
@@ -221,7 +222,8 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true (hsq.2 h9), if_pos rfl, if_neg (not_not.2 ⟨h8, h9⟩)]
   -- `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact coin
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
+    (X.out_wtC_facList prim _ _ h6'.1) ?_
   try dsimp only
   obtain ⟨hPQ, hQ, hr⟩ := rat_frac
     (wt_nonneg (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w))

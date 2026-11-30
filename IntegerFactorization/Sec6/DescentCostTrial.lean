@@ -499,7 +499,7 @@ variable (X prim) in
 noncomputable def nodeCoinC (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ × ℤ) (fι Co C : ℤ)
     (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccTuple) :=
   factorPosC fac C >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
-  X.wtC prim t₁.2 t₁.1 C >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 Co >>=ᶜ fun w₂ =>
+  X.wtC prim t₁.2 t₁.1 fS >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
   (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
   prim.drawB pn.toNat pd.toNat X.C.P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
@@ -582,14 +582,14 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     show Sized.bits (wt yu.2 yu.1 n).num.toNat + Sized.bits (wt yu.2 yu.1 n).den ≤ 1 * V
     omega
   unfold wtC
-  refine (prim.cst_polyLogC X.C.N ((wt t₁.2 t₁.1 C).num.toNat,
-    (wt t₁.2 t₁.1 C).den) hS.pl).bind_det_sub (m := 1)
+  refine (prim.cst_polyLogC X.C.N ((wt t₁.2 t₁.1 (facVal fS)).num.toNat,
+    (wt t₁.2 t₁.1 (facVal fS)).den) hS.pl).bind_det_sub (m := 1)
     (bw t₁ hy₁ hu₁ hu₁L _) ?_ (by omega) (by omega) (by omega)
-  refine (prim.cst_polyLogC X.C.N ((wt t₂.2 t₂.1 Co).num.toNat,
-    (wt t₂.2 t₂.1 Co).den) hS.pl).bind_det_sub (m := 1)
+  refine (prim.cst_polyLogC X.C.N ((wt t₂.2 t₂.1 (facVal fO)).num.toNat,
+    (wt t₂.2 t₂.1 (facVal fO)).den) hS.pl).bind_det_sub (m := 1)
     (bw t₂ hy₂ hu₂ hu₂L _) ?_ (by omega) (by omega) (by omega)
-  obtain ⟨n1, d1⟩ := wt_parts_lt hy₁ hu₁ hu₁L C
-  obtain ⟨n2, d2⟩ := wt_parts_lt hy₂ hu₂ hu₂L Co
+  obtain ⟨n1, d1⟩ := wt_parts_lt hy₁ hu₁ hu₁L (facVal fS)
+  obtain ⟨n2, d2⟩ := wt_parts_lt hy₂ hu₂ hu₂L (facVal fO)
   have cB : ∀ x : ℕ, x < 2 ^ (16 * lg X.C.N ^ 2 + 1) → ((x : ℤ)).natAbs < 2 ^ B := fun x hx =>
     natAbs_mono (natAbs_natCast_lt hx) hB16
   have pB : ∀ x y : ℕ, x < 2 ^ (16 * lg X.C.N ^ 2 + 1) → y < 2 ^ (16 * lg X.C.N ^ 2 + 1) →
@@ -599,8 +599,8 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     (h.bits_int (pB _ _ n1 n2)) ?_ (by omega) (by omega) (by omega)
   refine (prim.cst_mul h (cB _ d1) (cB _ d2)).bind_det_sub (m := 1)
     (h.bits_int (pB _ _ d1 d2)) ?_ (by omega) (by omega) (by omega)
-  have hlgpd : prim.C * lg (((((wt t₁.2 t₁.1 C).den : ℕ) : ℤ) *
-      (((wt t₂.2 t₂.1 Co).den : ℕ) : ℤ)).toNat) ≤ V := by
+  have hlgpd : prim.C * lg (((((wt t₁.2 t₁.1 (facVal fS)).den : ℕ) : ℤ) *
+      (((wt t₂.2 t₂.1 (facVal fO)).den : ℕ) : ℤ)).toNat) ≤ V := by
     have hp := pB _ _ d1 d2
     refine le_trans (Nat.mul_le_mul_left _ (max_le (h.one_le) (Nat.size_le.2 ?_))) ?_
     · omega
@@ -871,9 +871,9 @@ variable (X prim) in
 `v_p(n_rat) ≤ 1` on `P(y_r)`, `p_acc = w̃_{y_a,u_a}(n_alg)` and the coin. -/
 noncomputable def rootCoinC (w : ℤ × ℤ) (nr na na' : ℤ) (fr fa : List (ℕ × ℕ))
     (tr ta : ℕ × ℕ) : Comp (TrialStep RootAccTuple) :=
-  X.wtC prim tr.2 tr.1 nr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
+  X.wtC prim tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
   sqfreeDyC tr.2 fr >>=ᶜ fun sq => if sq then
-  X.wtC prim ta.2 ta.1 na >>=ᶜ fun pa =>
+  X.wtC prim ta.2 ta.1 fa >>=ᶜ fun pa =>
   prim.drawB pa.1 pa.2 X.C.P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
     | some true => Comp.pure (.accept ((w, nr), (na, na'), fr, fa))
@@ -909,7 +909,8 @@ theorem cst_rootCoinC (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ) (nr na na'
   have hsp := h.space
   have hV1 := hS.one_le_V
   unfold rootCoinC wtC
-  refine (prim.cst_polyLogC X.C.N ((wt tr.2 tr.1 nr).num.toNat, (wt tr.2 tr.1 nr).den)
+  refine (prim.cst_polyLogC X.C.N ((wt tr.2 tr.1 (facVal fr)).num.toNat,
+    (wt tr.2 tr.1 (facVal fr)).den)
     hS.pl).bind_det_sub (m := 1) (hS.bits_wt hyr hur hurL _) ?_ (by omega) (by omega)
     (by omega)
   refine cst_ite_pure (fun _ => ?_) trialInv_skip
@@ -918,11 +919,12 @@ theorem cst_rootCoinC (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ) (nr na na'
     ((tr.2 : ℕ) : ℤ) / 2 < (pe.1 : ℤ) → (pe.1 : ℤ) ≤ ((tr.2 : ℕ) : ℤ) → (pe.2 : ℤ) ≤ 1)))
     rfl).bind_det_sub (m := 1) (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
   refine cst_ite_pure (fun _ => ?_) trialInv_skip
-  refine (prim.cst_polyLogC X.C.N ((wt ta.2 ta.1 na).num.toNat, (wt ta.2 ta.1 na).den)
+  refine (prim.cst_polyLogC X.C.N ((wt ta.2 ta.1 (facVal fa)).num.toNat,
+    (wt ta.2 ta.1 (facVal fa)).den)
     hS.pl).bind_det_sub (m := 1) (hS.bits_wt hya hua huaL _) ?_ (by omega) (by omega)
     (by omega)
-  obtain ⟨-, d1⟩ := wt_parts_lt hya hua huaL na
-  have hlg : prim.C * lg (wt ta.2 ta.1 na).den ≤ V := by
+  obtain ⟨-, d1⟩ := wt_parts_lt hya hua huaL (facVal fa)
+  have hlg : prim.C * lg (wt ta.2 ta.1 (facVal fa)).den ≤ V := by
     refine le_trans (Nat.mul_le_mul_left _ (max_le h.one_le (Nat.size_le.2
       (lt_of_lt_of_le d1 (Nat.pow_le_pow_right (by norm_num) hS.hB16))))) ?_
     exact le_trans (Nat.le_add_left _ _) h.space

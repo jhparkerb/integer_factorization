@@ -59,6 +59,14 @@ theorem prod_facList {M : Type} [CommMonoid M] (m : ℕ) (g : ℕ × ℕ → M) 
   rw [List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
   rfl
 
+/-- The factorization `facList m` of `m ≥ 1` multiplies back to `m`. -/
+theorem facVal_facList {m : ℕ} (hm : 1 ≤ m) : DescCtx.facVal (facList m) = m := by
+  unfold DescCtx.facVal
+  rw [prod_facList m (fun pe : ℕ × ℕ => pe.1 ^ pe.2)]
+  have h := Nat.prod_factorization_pow_eq_self (show m ≠ 0 by omega)
+  rw [Finsupp.prod, Nat.support_factorization] at h
+  exact_mod_cast h
+
 /-- `Factor(m)` returns the prime factorization of `m` on every coin sequence, for every
 `2 ≤ m < N` (the recursive calls of `FactorPos`, Definition 4.5, PDF p. 38). -/
 def FacSpec (fac : ℕ → Comp (List (ℕ × ℕ))) (N : ℕ) : Prop :=
@@ -263,6 +271,13 @@ namespace DescCtx
 variable (X : DescCtx) (prim : Primitives)
 
 open Primitives
+
+/-- `wtC` on the factorization of `n ∈ [1, N)` returns `w̃_{y,u}(n)` (Lemma 3.5(1)). -/
+theorem out_wtC_facList (y u : ℕ) {n : ℤ} (hn : 1 ≤ n) (ω : ℕ → Bool) :
+    (X.wtC prim y u (facList n.toNat)).out ω = some ((wt y u n).num.toNat, (wt y u n).den) := by
+  have e : facVal (facList n.toNat) = n := by
+    rw [facVal_facList (by omega)]; omega
+  simp only [wtC, Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, e]
 
 theorem out_crossC (e₁ e₂ : HEntry) (ω : ℕ → Bool) :
     (crossC prim e₁ e₂).out ω = some (e₁.1.2 * e₂.1.1 - e₁.1.1 * e₂.1.2) := by
