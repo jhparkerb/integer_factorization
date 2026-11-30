@@ -22,7 +22,7 @@ is defined by well-founded recursion on `N`; the outer phases inside `Factor(N)`
 it only makes the recursion well founded.
 
 Comparisons, equality tests, the reading of a flag and list bookkeeping (sorting, grouping,
-copying, `min`) are free, as everywhere in the cost model (`docs/plans/costs.md` §A). The free
+copying, `min`) are free, as everywhere in the cost model (`docs/costs.md` §A). The free
 guards `x.1 ≤ N₁` and `1 < d* < N₂` make the recursion well founded; the second, with the test
 `d* ∣ N₂` by the §2.1 `divmod` (`dvdC`, whose quotient is `N₂ / d*`), is the paper's
 verification ("verify deterministically that `1 < d* < N₂` and `d* ∣ N₂`"). The paper states it

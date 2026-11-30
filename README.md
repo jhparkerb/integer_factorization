@@ -27,13 +27,13 @@ proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-
 The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites) and
 `Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
-states for them). In addition, the steps listed in `docs/plans/costs.md` §B are charged
-the cost the paper states for them rather than built from primitives, so the theorem also relies
-on those stated costs. There is no `sorry` in the repository, and `theorem_1_1_of_classical` depends
-only on the axioms `propext`, `Classical.choice` and `Quot.sound`.
+states for them). In addition, the steps listed in `docs/costs.md` §B are charged the cost the
+paper states for them rather than built from primitives, so the theorem also relies on those
+stated costs. There is no `sorry` in the repository, and `theorem_1_1_of_classical` depends only
+on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 Documentation:
-- `docs/plans/costs.md`: every charged step of the algorithm against the cost the paper states.
+- `docs/costs.md`: every charged step of the algorithm against the cost the paper states.
 - `docs/DEVIATIONS.md`: the differences from the paper.
 
 ## Building

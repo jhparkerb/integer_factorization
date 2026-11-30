@@ -5,7 +5,7 @@ import IntegerFactorization.Sec6.CharSampler
 
 Lemma 5.1(3) (PDF p. 41): "Sampling `L_ch` … i.i.d. uniform elements … takes expected bit
 operations `≤ L_N(1/3, 7)` and deterministic space `≤ L_N(1/3, 4)`." The paper states no cost for
-any `𝔽_ℓ[X]` step (paper silent, `docs/plans/costs.md` §C): each routine of `FlPolyComp` performs
+any `𝔽_ℓ[X]` step (paper silent, `docs/costs.md` §C): each routine of `FlPolyComp` performs
 its coefficient arithmetic by the §2.1 integer primitives (PDF p. 7: "Addition, multiplication,
 division with remainder, and extended Euclidean gcd on `n`-bit integers run deterministically in
 `O(n²)` bit operations and `O(n)` space"). This file bounds the composed charges, on every coin

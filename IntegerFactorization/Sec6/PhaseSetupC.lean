@@ -42,7 +42,7 @@ The phase's intermediate results are `DOut`: `.fail` is "restart the phase", `.s
   c_{ι,d} m_N` by `mul`, `f̃′_ι(x)` by Horner from the stored coefficients `c_i` (`fdC`: per
   coefficient `i c_i c_d^{d−1−i}` two `mul`, the Horner step one `mul` and one `add`, the power
   `c_d^{d−1−i}` carried by one `mul`), `g₁^{d−1}` by `d − 1` `mul` (`powC`), and one `mul`
-  (docs/plans/costs.md §C).
+  (docs/costs.md §C).
 * the enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)`: PDF p. 48, "enumerating `F_ι(B)`
   uses `O(dB²(ln N)²)`", and p. 47, "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space": one charge
   `C d B² (lg N)²` time, `C d B lg N` space, returning the three lists.

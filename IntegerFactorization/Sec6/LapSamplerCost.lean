@@ -14,7 +14,7 @@ binary search "(time `(ln N)^{O(1)}`, space `O(P)`)"; "apply deterministic `(3/4
 `k_j := ⌊(2y_j + N)/(2N)⌋` …, and `c̃ := c̃₀ + B_lat k`", capped at `⌈10(L̂₁+1)²⌉` proposals,
 each coordinate draw capped at `⌈10(L̂₁+1)²⌉` attempts (p. 29). The steps the paper is silent on
 (`ζ̂`, `m_N`, `r_N`, the basis entries, `η_{d+1}`, `B_R⁺`) are compositions of §2.1 arithmetic
-(docs/plans/costs.md §C); `ζ̂` (`Params.zetaComp`) costs time `≤ (6P + 5) C E²` and space
+(docs/costs.md §C); `ζ̂` (`Params.zetaComp`) costs time `≤ (6P + 5) C E²` and space
 `≤ 12(E+1) + C E` (`Params.detB_zetaComp`).
 
 This file proves the class from the definition of big O, with explicit constants

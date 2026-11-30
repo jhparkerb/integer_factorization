@@ -17,7 +17,7 @@ costs added up; it never builds a machine. Version 0 states Theorem 1.1 the same
   cited classical results are the hypothesis `ClassicalInputs`. Beyond these, about a dozen
   larger steps whose cost the paper states (e.g. Gaussian elimination, `Y` and `Z`, `Γ̃`) are
   charged that stated cost in one step rather than built from primitives
-  (`docs/plans/costs.md` §B); the theorem relies on those stated costs too.
+  (`docs/costs.md` §B); the theorem relies on those stated costs too.
 * The theorem is about the **named** algorithm `Factor` (Definition 6.1, PDF pp. 44–45;
   `Sec6/FactorC.lean`), which the reader audits to be the paper's algorithm (owner decision M1(a)).
   Steps between primitive calls are free, as in the paper.

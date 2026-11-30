@@ -673,7 +673,7 @@ subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) =
 
 The paper charges no comparison, equality or zero test, negation, loop counter, Boolean
 connective or normalisation test (owner, 2026-11-28: every cost is what the paper says;
-`docs/plans/costs.md`), so the algorithm performs those as free steps between primitives. -/
+`docs/costs.md`), so the algorithm performs those as free steps between primitives. -/
 
 namespace Primitives
 

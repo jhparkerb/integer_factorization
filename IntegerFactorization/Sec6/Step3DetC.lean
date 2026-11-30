@@ -11,7 +11,7 @@ The deterministic steps of one trial of Step 3 (`Sec6/PhaseTrialC.lean`) are com
 Euclidean gcd on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)`
 space"; "Modular exponentiation `aᵉ mod m` runs in `O((log₂(e+1))(log₂ m)²)` bit operations and
 `O(log₂ m)` space"), combined by `bind` (the value held while the rest runs) and by the overwrite
-loop `Comp.iterate`. The paper states no cost of its own for them (docs/plans/costs.md §C: the
+loop `Comp.iterate`. The paper states no cost of its own for them (docs/costs.md §C: the
 `z_m` arithmetic, the gcds, the verification of Step 3(b), the parity vector), so their charges are
 the composed charges. This file bounds them on every coin sequence (`Comp.Bnd`,
 Sec6/FlPolyCost.lean)

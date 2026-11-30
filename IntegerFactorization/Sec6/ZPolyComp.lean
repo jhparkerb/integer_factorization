@@ -10,7 +10,7 @@ The Newton loop of the proof of Lemma 5.2 (PDF p. 43) works "mod `(3^{2^k}, f̃_
 these steps (it states only the lemma's total, p. 43, and the cost of computing `Γ̃`, p. 44), so
 they are compositions of the §2.1 integer primitives (PDF p. 7: "Addition, multiplication,
 division with remainder … on `n`-bit integers run deterministically in `O(n²)` bit operations and
-`O(n)` space") at their §2.1 cost (docs/plans/costs.md §C). Nothing else is charged (no length
+`O(n)` space") at their §2.1 cost (docs/costs.md §C). Nothing else is charged (no length
 or zero test, no loop counter, no data movement).
 
 **Representation.** A residue mod `(3ⁿ, f)` is a list of integers (lowest degree first) with

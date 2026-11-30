@@ -6,7 +6,7 @@ import IntegerFactorization.Sec6.ZPolyComp
 The routines of `Sec6/ZPolyComp.lean` (`zRedC`, `zLinC`, `zMulC`, `zRemC`) are compositions of
 the §2.1 integer primitives (PDF p. 7: "Addition, multiplication, division with remainder … on
 `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space"); the paper
-states no cost for them (it states only the lemma's total, p. 43), docs/plans/costs.md §C. Here
+states no cost for them (it states only the lemma's total, p. 43), docs/costs.md §C. Here
 each is proved to return its value on every coin sequence (`Comp.DetB`) in time a count of
 elementary steps times `U = zU E = 3 C E²` and space `O(L)·(E+1) + W` (`W = zW E = (C+8)E`), for
 lists of `≤ L` entries in `[0, 3ⁿ)` and a bit bound `E` with `4 · 9ⁿ ≤ 2^E`.

@@ -7,7 +7,7 @@ import IntegerFactorization.Sec5.Lemma52Alg
 The last step of the proof of Lemma 5.2 (PDF p. 44): "Let `β̂(X) = ∑_{j=0}^{d−1} b̂_j X^j` be the
 balanced representative of `β_K` with `|b̂_j| ≤ (3^{2^K} − 1)/2`. … Finally, compute `Γ̃(X)`
 sequentially in `ℤ[X]/(f̃_ι)` and test `|b̂_j| ≤ 2^{B_bit}` and `β̂(X)² ≡ Γ̃(X) (mod f̃_ι)`". The
-paper states no cost for forming `β̂`, `β̂²` or its remainder by `f̃_ι` (docs/plans/costs.md §C),
+paper states no cost for forming `β̂`, `β̂²` or its remainder by `f̃_ι` (docs/costs.md §C),
 so they are compositions of the §2.1 integer primitives (PDF p. 7) at their §2.1 cost, over `ℤ`
 (no reduction):
 

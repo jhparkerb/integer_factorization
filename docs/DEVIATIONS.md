@@ -6,7 +6,7 @@ One bullet per deviation (or checked non-deviation). Entries (a)–(d) were deci
 choices of the cost model itself (`Primitives` as a hypothesis, the race `RaceAdmissible` as a
 choice, the coin split, space as `Comp` units) are stated in the module docstrings of
 `CostModel.lean` and `Statement.lean`; every charged step against the paper's stated cost is in
-`docs/plans/costs.md`.
+`docs/costs.md`.
 
 - **Phase cap `⌈3 L̂₁⌉` instead of `⌈3 ln N⌉` — retired.** It concerned the removed program
   `singleSplitS`. `SingleSplit` is now the paper's race (`race`, `raceAdmissible_race`,

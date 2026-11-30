@@ -57,7 +57,7 @@ If fewer than `R_tot` trials are accepted after `m = M_cap`, restart the outer p
   residue by `resC`, §2.1 `xgcd`, `mul`, `divmod`); the characters `χ_{ℓ,s}(γ_ι(a, b))` are the
   Legendre symbols `((c_{ι,d} a − b s)/ℓ)` (Lemma 5.1(3), PDF p. 41), each by Euler's criterion
   with the §2.1 `modpow` (and `mul`, `add`, `divmod`); the product of the signs is not charged.
-  **Reported** (docs/plans/costs.md §C).
+  **Reported** (docs/costs.md §C).
 -/
 
 namespace IntegerFactorization
