@@ -1177,7 +1177,7 @@ theorem lemma_4_6_2_root_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
   have hrlt : Params.rrat C.g₀ C.g₁ q₀ < q₀ := by
     unfold Params.rrat; exact ZMod.val_lt _
   have hcard : (box.card : ℝ) ≤ (C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀) :=
-    (h36 q₀ _ hqp hBq hq2 hrlt hrg.1).2.1  -- UNCHECKED: hrg.1 on the def RationallyGood
+    (h36 q₀ _ hqp hBq hq2 hrlt hrg.1).2.1
   have hRsub : R ⊆ box := fun a ha => (Finset.mem_filter.1 (Finset.mem_filter.1 ha).1).1
   have hμpos : 0 < C.μroot q₀ := lt_of_lt_of_le (exp_pos _) hμ
   have hZ : C.μroot q₀ / 2 ≤ ∑ a ∈ R, C.X0a a c := hLG

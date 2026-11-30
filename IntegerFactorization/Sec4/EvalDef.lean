@@ -144,7 +144,7 @@ def Hyp : Prop :=
 
 end EvalData
 
-/- `lemma_4_2_3` (L4.2(3)) is stated and proved at the end of this file. -/
+/- `lemma_4_2_3` (L4.2(3)) is stated and proved in `Sec4/Laplace.lean`. -/
 
 /-! ### Shift comparison for the Laplace weight (used by L4.2(4)) -/
 

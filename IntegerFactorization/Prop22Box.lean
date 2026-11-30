@@ -27,8 +27,9 @@ import IntegerFactorization.Prop22LLL
 import IntegerFactorization.Lattice.LLLTerm
 
 /-!
-# Proposition 2.2(1′) and 2.2(2) — fundamental parallelepiped and box counts on cosets
-(PDF pp. 8–9, proof pp. 49–50) — items P2.2(1′), P2.2(2)
+# Proposition 2.2(1), its sublattice variant, and 2.2(2) — parallelepipeds and coset box counts
+
+PDF pp. 8–9, proof pp. 49–50; items P2.2(1), P2.2(2).
 -/
 
 namespace IntegerFactorization
@@ -51,7 +52,7 @@ theorem mem_ker_polyFormLin (N m : ℤ) (hN : 0 < N) (h : Fin n → ℤ) :
   rw [LinearMap.mem_ker, polyFormLin_apply, InLambda, polyForm, ← Int.cast_sum,
     ZMod.intCast_zmod_eq_zero_iff_dvd, Int.toNat_of_nonneg hN.le]
 
-/-- **P2.2(1′)**, determinant part: a `ℤ`-basis of `Λₙ` has `|det| = N`. -/
+/-- **P2.2(1), sublattice variant**, determinant part: a `ℤ`-basis of `Λₙ` has `|det| = N`. -/
 theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n → ℤ)
     (hmem : ∀ i, InLambda N m (B i))
     (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
@@ -78,8 +79,8 @@ theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n �
   rw [hq] at h1
   rw [Int.abs_eq_natAbs, h1, Int.toNat_of_nonneg hN.le]
 
-/-- **P2.2(1′)**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL basis `B`:
-`sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
+/-- **P2.2(1), sublattice variant**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL
+basis `B`: `sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
 theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
@@ -127,8 +128,8 @@ theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn :
     _ = n * K * (q1 * G) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
-/-- **P2.2(1′)** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of `prop22_LLL`),
-`Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
+/-- **P2.2(1), sublattice variant** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of
+`prop22_LLL`), `Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
 theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)

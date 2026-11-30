@@ -5,8 +5,10 @@ Project audit: lists every declaration of the project (module prefix `IntegerFac
 that depends on `sorryAx` or on any axiom other than `propext`, `Classical.choice`, `Quot.sound`,
 and prints the axioms of `theorem_1_1_of_classical`. It fails (an error, so `lean` exits with a
 nonzero status) if any such declaration exists, if `theorem_1_1_of_classical` is missing, is not
-a `theorem`, does not have type `Theorem_1_1`, or depends on another axiom, or if no declaration
-was checked. Run with `scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
+a `theorem`, does not have type `Theorem_1_1`, or depends on another axiom, if no declaration
+was checked, or if a `.lean` file under `IntegerFactorization/` is not imported by
+`IntegerFactorization.lean` (such a file would be neither built nor audited). Run with
+`scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
 open Lean Elab Command
@@ -43,6 +45,16 @@ elab "#audit_project" : command => do
       logError m!"{main} depends on an axiom other than {standardAxioms}"
   | some _ => logError m!"{main} is not a theorem"
   | none => logError m!"{main} not found"
+  let files ← System.FilePath.walkDir "IntegerFactorization"
+  let mut unimported : Array String := #[]
+  for f in files do
+    unless f.extension == some "lean" do continue
+    let mod := (f.withExtension "").components.foldl Name.str .anonymous
+    unless env.header.moduleNames.contains mod do unimported := unimported.push f.toString
+  if files.isEmpty then logError "no file found under IntegerFactorization/"
+  unless unimported.isEmpty do
+    logError m!"not imported by IntegerFactorization.lean, so neither built nor audited: \
+      {unimported.qsort (· < ·)}"
   if total == 0 then logError "no project declaration was checked"
   unless sorried.isEmpty do logError m!"{sorried.size} declarations depend on sorryAx"
   unless nonstd.isEmpty do

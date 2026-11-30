@@ -563,9 +563,10 @@ theorem lemma_4_4_1_gUV : EvParams fun P => ∀ C : PolyCtx, C.P = P →
   · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
   · exact ((Rat.cast_le (K := ℝ)).2 (wt_le_one hy2 hu2 _)).trans_eq Rat.cast_one
 
-/-- **L4.4(1) (depth 2, lower bounds for `ν`; extracted from `step_mu`)**: `|Λ_{q,r_q} ∩ B_q ∩
-primitive| ≥ L_N(1/3, 3.99)` (Lemma 4.3) and `ν₁(a), ν₂(a) ≥ L_N(1/3, −0.97)` (Lemma 3.5(3)) at
-an algebraic node (the proof of `step_mu` establishes both; they should be factored out of it). -/
+/-- **L4.4(1) (depth 2)**: at an algebraic node,
+`|Λ_{q,r_q} ∩ B_q ∩ primitive| ≥ L_N(1/3, 3.99)` (Lemma 4.3); `ν₁(a), ν₂(a) ≥ L_N(1/3, −0.97)`
+(Lemma 3.5(3)) for every `a` there; and on both sides the tuned pair `(u, y)` of `tn` is admissible,
+`X_s > 0`, `|4u(ln y − κ₀) − ln X_s| ≤ 1/2` and `2^100 ≤ y ≤ y_cap(j)`. -/
 theorem lemma_4_4_1_nu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A →
       L13 P.N 3.99 ≤ ((P.latBoxPrim D.q D.rq).card : ℝ) ∧
@@ -2766,7 +2767,7 @@ theorem Params.Kξ_ge_exp {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   have e3 : 1 ≤ exp (29.9 * P.llN ^ 2) := one_le_exp (by positivity)
   nlinarith [mul_le_mul_of_nonneg_left e2 (exp_pos (29.9 * P.llN ^ 2)).le]
 
-/-- `f_{c̃}` is `≈ M a^d` on `B_q`, for every `c̃ ∈ B̃` (the algebraic part of Lemma 4.2(1)). -/
+/-- `f_{c̃}` is `≈ M a^d` on `B_q`, for every `c̃ ∈ B̃` (the Archimedean part of Lemma 4.2(1)). -/
 theorem lemma_4_4_1_fbounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ c ∈ C.Bt, ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ w ∈ P.Bq q,
       (P.M : ℝ) * (w.1 : ℝ) ^ P.d * (1 - 1 / P.Kξ) ≤ C.f c w.1 w.2 ∧
@@ -5873,7 +5874,7 @@ theorem lemma_4_4_1_P0_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 
 /-- **L4.4(1) `P₀` part (AP-admissible pairs, one side at a time)** (PDF p. 36): for an
 AP-admissible pair `(a₁, a₂)` (`m₁`, `m₂` have no divisor in `S_bad`),
-`E_{U_S}[U_{a₁}U_{a₂}] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a₁)E_{U_S}[U_{a₂}] + 2L_N(1/3,−5)` and the same
+`E_{U_S}[U_{a₁}U_{a₂}] ≤ (1 + 4e^{−27(ln ln N)²})ν₁(a₁)E_{U_S}[U_{a₂}] + 3L_N(1/3,−5)` and the same
 for `V` on `U_O` with `ν₂(a₁)`. -/
 theorem lemma_4_4_1_P0_pair (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, P.APAdmissible D.anc w₁ w₂ →
@@ -8127,7 +8128,7 @@ open Classical in
 /-- **`E_sk`, `E_2` part (`O` side)** (PDF p. 37): the one-sided average over
 `U_O` of `g_V(f(a₁)) 1[∃ p ∈ P_bad(a₁, Y_forb; y_{2,a₁}), p ∣ f(a₁)]`.
 Lemma 3.6(3) along the box shift of an AP-admissible partner `a₂` (`ap_pt`, `u′ =
-⌈0.52Λ_{2/3}/ln(y_{2,a₁}/2)⌉ + 4`, `Y_forb(a₁) ≤ N^{J²+J}`, `a₁ ≥ ¾E_q > √y(j)`) bounds the window
+⌈0.52Λ_{2/3}/ln(y_{2,a₁}/2)⌉ + 4`, `Y_forb(a₁) ≤ N^{J²+2J}`, `a₁ ≥ ¾E_q > √y(j)`) bounds the window
 averages by `(3(u′+1) ln y)^{u′} L_N(1/3,−0.93) ν(z₀) ≤ L_N(1/3,−0.89) ν₂(a₁)`; `box_window` as in
 `close_pt` and the tail `P₀(B̃ ∖ B̃_mid) ≤ ε` give the additive error. -/
 theorem lemma_4_4_1_esk_O (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
@@ -9119,7 +9120,7 @@ theorem lemma_4_4_1_step_first_lower (hC : ClassicalInputs) : EvParams fun P => 
 /-- **L4.4(1) step (AP-admissible pairs)** (PDF pp. 36–37): there is `E_q ⊆ A_clean`,
 `|E_q| ≤ 1` (the `a₁` with `q² ∣ Δ_{t₀}(a₁)`), such that every AP-admissible pair
 `(a₁, a₂) ∈ (A_clean \ E_q)²` obeys `E[X_{a₁}X_{a₂}] ≤ (1 + 25e^{−27(ln ln N)²})E[X_{a₁}]E[X_{a₂}]`
-(upper moment bound `E[U_{a₁}U_{a₂}] ≤ (1+4e^{−27(ln ln N)²})ν₁(a₁)E[U_{a₂}] + 2L_N(1/3,−5)` plus
+(upper moment bound `E[U_{a₁}U_{a₂}] ≤ (1+4e^{−27(ln ln N)²})ν₁(a₁)E[U_{a₂}] + 3L_N(1/3,−5)` plus
 the matching lower bounds). -/
 theorem lemma_4_4_1_step_adm (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∃ Eq ⊆ A, Eq.card ≤ 1 ∧ ∀ lap,

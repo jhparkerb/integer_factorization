@@ -5193,8 +5193,7 @@ theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ :
   · rw [ite_eq_left (hiff.2 hn), ite_eq_left hn]; push_cast; ring
   · rw [ite_eq_right (mt hiff.1 hn), ite_eq_right hn]; simp
 
-/-- **L3.5(4)(a)** Siegel-free short-interval AP asymptotic (statement as in
-`Sec3/APAsymptotic.lean` before the move). -/
+/-- **L3.5(4)(a)** Siegel-free short-interval AP asymptotic. -/
 theorem lemma_3_5_4a (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
       mAP ≤ QAP y₁ u₀ → (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) →

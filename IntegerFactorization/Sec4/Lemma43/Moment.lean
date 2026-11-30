@@ -346,8 +346,6 @@ theorem mu_card_round : EvParams fun P => ∀ q s, P.LocalSetting q s →
 (`|B_{q₀}| ≈ E²/32`), restricted to primitive pairs (density `6/π²`), minus the skewed residues
 (`≤ 84 S_skew^{-2}E²`, from (3.2)), `B_{bad-a}` (`≤ L_N(1/3,−9.1)E²`) and the rounding-boundary
 pairs (`O(M_G^{-1}E²)`). So `|B*| = (1 − o(1))(6/π²)E²/32 ≥ E²/100`. -/
--- UNCHECKED statement: the constant `1/100` (true density `6/(32π²) ≈ 0.019`, so
--- `1/100` has room) and that all the removed sets are as small as the paper claims.
 theorem mu_step_card (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 100 ≤ ((P.Bstar q s).card : ℝ) := by
   classical
@@ -1451,10 +1449,6 @@ the valid `g₁ ∈ I^{(s₁)}` for fixed `g₀` form a progression `g₁min + q
 `gcd(g₀, a) > B^{1/4}` has probability `≤ L_N(1/3,−0.44) ≪ ν`; then Lemma 3.5(4)(a) and
 Lemma 3.5(3) (`nu` continuity) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀
 ≥ ν_{a,b}/(2q₀)`. -/
--- UNCHECKED statement: `zbar` cast to `ℝ` as the first argument of `nu`; order `(y*, u₀) = (.2,
--- .1)`
--- of `tbar` as in `Yab`; exact fibre/average bookkeeping (via `lemma_3_5_4a`,
--- `lemma_3_5_3_continuity`).
 theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / (2 * q) ≤
@@ -1510,9 +1504,6 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
 
 /-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (PDF p. 33): `ν_{a,b} ≥ L_N(1/3,−0.17)`
 by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
--- UNCHECKED statement: the exponent `−0.17` (Lemma 3.5(3) as formalised gives `L13(−0.97)` from its
--- 3rd/4th conjunct; the paper's `−0.17` needs the first conjunct `ZP^{4u₀−1}/(4u₀)!`); if this is
--- not derivable, the constant `3.82` in `lemma_4_3_step_mu` is the thing to re-check.
 theorem mu_step_nu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       L13 P.N (-0.17) ≤
@@ -1577,7 +1568,6 @@ theorem mu_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq : 
   unfold L13
   generalize Lambda13 (P.N : ℝ) = Λ at hlam hE ⊢
   have hE0 : (0 : ℝ) < P.Efun q := by linarith
-  -- UNCHECKED: name/direction of `Real.le_log_iff_exp_le`
   have hEe : exp (log (q : ℝ) / 2 + 2 * Λ - 6) ≤ P.Efun q := (Real.le_log_iff_exp_le hE0).1 hE
   have hE2 : (q : ℝ) * exp (4 * Λ - 12) ≤ (P.Efun q : ℝ) ^ 2 := by
     have h := pow_le_pow_left₀ (exp_pos _).le hEe 2
@@ -2135,7 +2125,6 @@ theorem prune_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hq
       ≤ (P.Efun q : ℝ) ^ 2 / q * (L13 P.N (-0.17) / (2 * 10 ^ 10)) :=
         mul_le_mul_of_nonneg_left hBr hE0
     _ = 1 / 10 ^ 8 * ((P.Efun q : ℝ) ^ 2 / 100 * (L13 P.N (-0.17) / (2 * q))) := by
-        -- UNCHECKED: `field_simp; ring` closes this identity
         field_simp
         ring
 

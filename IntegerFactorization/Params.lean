@@ -14,8 +14,8 @@ open Real Filter
 
 /-! ### Lemma 2.8 -/
 
-/-- **L2.8(S)** Definition 2.7 is satisfiable: for every `N > N_alg` there is an admissible
-record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, `polyLogC`
+/-- **Definition 2.7 is satisfiable** (used by Lemma 2.8): for every `N > N_alg` there is an
+admissible record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, `polyLogC`
 (`Sec6/DescentTreeComp.lean`), in `singleSplitC` and `findDivC` of `Sec6/FactorC.lean`.) -/
 theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec :=
   ⟨Params.stage4 N, rfl, Params.stage4_spec N hN⟩
@@ -101,7 +101,8 @@ theorem lemma_2_8_3_chain : EvParams fun P =>
   refine Params.evLargeN.mono fun P hP hL => ?_
   exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
-/-- **L2.8(V)** `ParamsValid(N)` holds and `x_ch` has bit length `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
+/-- **Lemma 2.8, "Moreover" clause** `ParamsValid(N)` holds and `x_ch` has bit length
+`K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
 theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
   refine Params.evLargeN.mono fun P hP hL => ?_
   obtain ⟨hd, hr, -, -, -⟩ := Params.core_2_8_1 hP (le_trans (by norm_num) hL.U) hL.pow

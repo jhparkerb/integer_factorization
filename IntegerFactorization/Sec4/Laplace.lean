@@ -514,7 +514,7 @@ theorem avg_lower {α : Type*} [AddCommGroup α] {N : ℕ} [NeZero N] (poly : α
     _ = (N : ℝ) * E * ∑ c ∈ X, w c := by
         rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]; ring
 
-/-! #### Short coset representatives of `Λ_N` (Prop 2.2(1′)) -/
+/-! #### Short coset representatives of `Λ_N` (Prop 2.2(1)) -/
 
 /-- Existence of a `(3/4)`-LLL-reduced basis of `Λₙ = {h : N ∣ ∑ hₛ mˢ}` (LLL run on the standard
 basis `(N,0,…,0)`, `(−mⁱ mod N, 0,…,1,…,0)`; `Lattice/LLLTerm.lean :: lll_correct`). -/
@@ -655,7 +655,7 @@ theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
 
 end PolyCtx
 
-/-- `η = (d+1) 2^{(d+2)/2} G`, the sup-norm bound of Prop 2.2(1′) for `n = d + 1`. -/
+/-- `η = (d+1) 2^{(d+2)/2} G`, the sup-norm bound of Prop 2.2(1) for `n = d + 1`. -/
 noncomputable def Params.etaR (P : Params) : ℝ :=
   ((P.d + 1 : ℕ) : ℝ) * 2 ^ ((((P.d + 1 : ℕ) : ℝ) + 1) / 2) * (P.G : ℝ)
 
@@ -741,7 +741,7 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1′) for `Λ_{d+1}`). -/
+/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1) for `Λ_{d+1}`). -/
 theorem short_rep_C (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
     ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
   obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH

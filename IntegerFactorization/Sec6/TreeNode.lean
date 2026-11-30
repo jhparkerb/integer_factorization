@@ -264,7 +264,7 @@ theorem trialLoop_prob_fail_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) 
   have hk0 : 0 ≤ tr.prob (fun o => o = .skip) := Dist.prob_nonneg htr.1 _
   have hs0 : 0 ≤ s := hk0.trans hs
   induction T with
-  | zero => simp [trialLoop, Dist.prob]  -- UNCHECKED: closes 1 ≤ s^0 (pure .fail)
+  | zero => simp [trialLoop, Dist.prob]
   | succ T ih =>
     have e : (trialLoop (T + 1) tr).prob (fun o => o = .fail) =
         tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail) +
@@ -344,7 +344,7 @@ theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ)
     linarith
   have hE : exp (κ' * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) κ := exp_le_exp.2 hle
   refine timeout_core (T := P.Ttry q κ') hK (exp_pos _) hE (timeout_L1h hP hL)
-    (sq_nonneg _) ?_ hs0 hsk  -- UNCHECKED: unification of x, Lh, T with the goal
+    (sq_nonneg _) ?_ hs0 hsk
   have hW := ((hP.Ttry_win q hBq hqQ κ' hκT).1 : P.TtryLo q κ' ≤ P.Ttry q κ')
   have hLo : (8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) /
       exp (κ' * P.Λ13h)) ≤ (P.TtryLo q κ' : ℝ) := Nat.le_ceil _

@@ -38,7 +38,6 @@ theorem lenAt_eq_zero_of_not_mem {K : Type} [Field K] [NumberField K] {θ : 𝓞
     (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsPrime)
     {x : monoOrder θ} (hx : x ∉ 𝔭) : lenAt 𝔭 h𝔭 x = 0 := by
   haveI := h𝔭
-  -- UNCHECKED: instance args of `lenAt_eq_ord` / `Ring.ord_of_isUnit`
   rw [Lengths.lenAt_eq_ord θ 𝔭 x]
   exact Ring.ord_of_isUnit
     ((IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime 𝔭) 𝔭 x).2 hx)
@@ -205,7 +204,6 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
   have hd1 : 1 ≤ F.d := by have := hF.2.2.2.1; omega
   apply Int.cast_injective (α := ℚ)
   rw [Algebra.coe_norm_int]
-  -- UNCHECKED: coercion simp set for `𝓞 K → K` and `monoOrder → 𝓞 K`
   have hy : (((F.γ a b : monoOrder F.θ) : 𝓞 F.K) : F.K) =
       ((F.cd * a : ℤ) : ℚ) • (1 : F.K) - (b : ℚ) • (F.θ : F.K) := by
     rw [Rat.smul_def, Rat.smul_def]
@@ -308,7 +306,6 @@ theorem not_dvd_b (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
   rcases hpp.dvd_or_dvd hlast with h | h
   · exact hpc h
   · have hpa : (p : ℤ) ∣ a := hpp.dvd_of_dvd_pow h
-    -- UNCHECKED: exact form of `Int.dvd_gcd` and the cast `↑(Int.gcd a b)`
     have h2 := Int.dvd_gcd hpa hpb
     rw [hab] at h2
     have h3 : p ∣ 1 := by exact_mod_cast h2
@@ -580,7 +577,6 @@ theorem lemma_5_1_1 (hC : ClassicalInputs)
   · intro hpf
     refine ⟨F.not_dvd_b a b hab hp hpc hpf, ?_⟩
     intro s₀ 𝔭₀
-    -- UNCHECKED: `s₀`, `𝔭₀` are let-variables defeq to `F.sOf p a b`, `F.pOf p a b`
     have h₀ := F.pOf_isMaximal hF a b hab hp hpc hpf
     exact ⟨h₀, F.len_pOf hC hF a b hab hp hpc hpf h₀,
       fun 𝔭 h𝔭 hpm hne => lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
@@ -848,7 +844,6 @@ theorem lemma_5_1_2_size (hC : ClassicalInputs)
   have hcard := (VA'_card_bound F hF).2
   have hdisc := discTilde_abs_le hC F hF P.M hM hc
   have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
-  -- UNCHECKED: `linarith`/`positivity`/`rw [hd] at hsum` matching of casts and rpow atoms
   have hcdZ : F.cd ≤ 2 * (P.M : ℤ) := (le_abs_self (F.c F.d)).trans (hc F.d le_rfl)
   have hcdle : (F.cd : ℝ) ≤ 2 * (P.M : ℝ) := by exact_mod_cast hcdZ
   have h2 : logb 2 (F.cd : ℝ) ≤ logb 2 (2 * (P.M : ℝ)) :=
@@ -1024,9 +1019,6 @@ theorem exists_mem_of_sq (hF : F.Hyp) {Mfac : ℕ} (ab : Fin Mfac → ℤ × ℤ
     simp [hy0]
   · have hDK : ((D : 𝓞 F.K) : F.K) ≠ 0 := fun h => hD0 (RingOfIntegers.coe_eq_zero_iff.1 h)
     set z : F.K := y / ((D : 𝓞 F.K) : F.K) with hz
-    -- UNCHECKED: `RingOfIntegers.coe_eq_zero_iff` stated with `algebraMap`; `⟨z, hint⟩ : 𝓞 K`;
-    -- `push_cast` for `coe_mul`; `hF.1` vs `algebraMap` form in
-    -- `deriv_mul_ringOfIntegers_mem_adjoin`
     have hz2 : z ^ 2 = ∏ ν, F.γK (ab ν).1 (ab ν).2 := by
       rw [hz, div_pow, hy]; field_simp
     have hint : IsIntegral ℤ z := by
@@ -1090,7 +1082,6 @@ theorem lemma_5_2_bound (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N M
     ∃ β : ℤ[X], β.degree < F.d ∧ (∀ j, |β.coeff j| ≤ 2 ^ Bbit) ∧
       y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by
   intro Bbit
-  -- UNCHECKED: `Bbit` (let) is defeq to `FormField.Bbit F.d M N Mfac` for the final `exact`
   obtain ⟨g, hg⟩ := F.exists_mem_of_sq hF ab y hy
   obtain ⟨β, hβdeg, hβ⟩ := F.exists_reduced hF g
   have hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by rw [hβ]; exact hg.symm

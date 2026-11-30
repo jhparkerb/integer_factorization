@@ -166,8 +166,6 @@ theorem bits_dout_split {α : Type} [Sized α] (g : ℕ) :
 
 theorem bits_dout_fail {α : Type} [Sized α] : Sized.bits (DOut.fail : DOut α) = 1 := rfl
 
-theorem bits_nat_lt {a L : ℕ} (h : a < 2 ^ L) : Sized.bits a ≤ L + 1 := LapCost.bits_nat_le h
-
 theorem Q0_le_N (P : Params) : P.Q0 ≤ P.N := Nat.findGreatest_le _
 
 /-- The bit bound `⌈L_N(1/3, 0.1)⌉` of a returned tree (`TreeOKAll`). -/
@@ -222,7 +220,7 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
     fun q st => (Comp.ok_seqPass hbody_ok q st).1
   have hbitsT : ∀ (q : ℕ) (t : TreeOut), q ≤ P.Q0 → σ.X.TreeOKAll t →
       Sized.bits (q, t) ≤ L + 1 + K := fun q t hq ht => by
-    have h1 := bits_nat_lt (lt_of_le_of_lt hq hQ0)
+    have h1 := LapCost.bits_nat_le (lt_of_le_of_lt hq hQ0)
     have h2 := bits_tree_le σ ht
     show Sized.bits q + Sized.bits t ≤ _; omega
   have hcast : ∀ a : ℕ, a ≤ B → (a : ℕ∞) ≤ s_d + (B : ℕ∞) := fun a h =>
@@ -237,7 +235,7 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
       · have hd' := hst.2 d rfl
         refine ⟨0, ?_, tsp_pure' (treesI_split σ _ hst.2) fun h => ⟨h.1, treesA_split σ d⟩⟩
         rw [bits_dout_split, add_zero]
-        have := bits_nat_lt (lt_trans hd'.2.1 hN)
+        have := LapCost.bits_nat_le (lt_trans hd'.2.1 hN)
         exact hcast _ (by omega)
       · obtain ⟨hlen, hacc⟩ := hst.1 acc rfl
         have hbacc : Sized.bits acc ≤ acc.length * (L + 1 + K) + 1 :=
@@ -272,7 +270,7 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
             · rcases o with _ | g | t
               · rw [bits_dout_fail]; omega
               · rw [bits_dout_split]
-                have := bits_nat_lt (lt_trans (ho.2 g rfl).2.1 hN); omega
+                have := LapCost.bits_nat_le (lt_trans (ho.2 g rfl).2.1 hN); omega
               · rw [bits_dout_ok]; have := bits_tree_le σ (ho.1 t rfl); omega
             · rcases o with _ | g | t
               · exact tsp_pure ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
@@ -289,7 +287,7 @@ theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d 
           · rcases o with _ | g | r
             · rw [bits_dout_fail]; omega
             · rw [bits_dout_split]
-              have := bits_nat_lt (lt_trans (ho.2 g rfl).2.1 hN); omega
+              have := LapCost.bits_nat_le (lt_trans (ho.2 g rfl).2.1 hN); omega
             · rw [bits_dout_ok]
               obtain ⟨h1, h2⟩ := ho.1 r rfl
               have := LapCost.bits_list_le (l := r) (b := L + 1 + K) fun y hy =>
@@ -413,8 +411,8 @@ theorem facList_bits {m L : ℕ} (hm : m < 2 ^ L) (hL : 1 ≤ L) :
       (lg_le_of_lt hL hm)) Nat.lt_two_pow_self
   refine ⟨hlen, fun e h => (he e h).1, ?_⟩
   have := LapCost.bits_list_le (l := facList m) (b := 2 * L + 2) fun e h => by
-    have h1 := bits_nat_lt (he e h).1
-    have h2 := bits_nat_lt (he e h).2
+    have h1 := LapCost.bits_nat_le (he e h).1
+    have h2 := LapCost.bits_nat_le (he e h).2
     show Sized.bits e.1 + Sized.bits e.2 ≤ _; omega
   have h2 := Nat.mul_le_mul_right (2 * L + 2) hlen
   omega
@@ -806,11 +804,12 @@ theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : �
     (fun o ho => ?_) (fun o ho => ?_) le_rfl (sT_le3 (by rw [hqlen]; omega)) sT_step
   · rcases o with _ | d | ts
     · show 1 ≤ _; omega
-    · have := bits_nat_lt (lt_trans (ho.2 d rfl).2.1 h.NL)
+    · have := LapCost.bits_nat_le (lt_trans (ho.2 d rfl).2.1 h.NL)
       show 1 + Sized.bits d ≤ _; omega
     · obtain ⟨hl, hy⟩ := ho.1 ts rfl
       have := LapCost.bits_list_le (l := ts) (b := L + 1 + Kt P) fun y h' => by
-        have h1 := bits_nat_lt (lt_of_le_of_lt (hy y h').1 (lt_of_le_of_lt (Q0_le_N P) h.NL))
+        have h1 := LapCost.bits_nat_le
+          (lt_of_le_of_lt (hy y h').1 (lt_of_le_of_lt (Q0_le_N P) h.NL))
         have h2 := bits_tree_le σ (hy y h').2
         show Sized.bits y.1 + Sized.bits y.2 ≤ _; omega
       rw [hl, hqlen] at this
@@ -898,7 +897,7 @@ theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     split
     · exact Comp.ok_pure _
     · exact ok_tFac prim σ fac h.facB.ok _ _ _ _ _ _
-  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₁.2) hNE)
+  · have := LapCost.bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₁.2) hNE)
     omega
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
     (s₂ := (((5 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
@@ -914,7 +913,7 @@ theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     split
     · exact Comp.ok_pure _
     · exact ok_tFac prim σ fac h.facB.ok _ _ _ _ _ _
-  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₂.2) hNE)
+  · have := LapCost.bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd (by have := h.N2; omega) hg₂.2) hNE)
     omega
   refine TSP.ite (fun hh => tsp_pure' (trI_split σ (proper_of_gcd hh hg₁.2))
     fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
@@ -960,7 +959,7 @@ theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     · exact Comp.ok_bind (ok_sqModC prim _) fun _ =>
         Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
           ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _
-  · have := bits_nat_lt (lt_of_le_of_lt (Nat.le_of_dvd (by omega) hg.2) hNE); omega
+  · have := LapCost.bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd (by omega) hg.2) hNE); omega
   refine TSP.ite (fun hh => tsp_pure' (trI_split σ (proper_of_gcd hh hg.2))
     fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
   refine TSP.ite (fun _ => tsp_pure' (trI_restart σ _ _)
@@ -977,7 +976,7 @@ theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     (fun w => (Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
           ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _).1) (fun w hw => ?_)
     (fun w hw => ?_) le_rfl (sT_le (by omega)) sT_step
-  · have := bits_nat_lt (lt_trans hw hNE); omega
+  · have := LapCost.bits_nat_le (lt_trans hw hNE); omega
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
     (s₂ := (((7 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
       ℕ) : ℕ∞) + T))
@@ -1014,7 +1013,8 @@ theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : 
     · exact (ok_tZ prim σ fac h.facB.ok _ _ _ _ _).1
   · rcases oz with _ | z
     · show 1 + 0 ≤ _; omega
-    · have := bits_nat_lt (lt_pow_mono (hoz z rfl) (show prim.C * L + 1 ≤ ET prim.C L by omega))
+    · have := LapCost.bits_nat_le
+        (lt_pow_mono (hoz z rfl) (show prim.C * L + 1 ≤ ET prim.C L by omega))
       show 1 + Sized.bits z ≤ _; omega
   rcases oz with _ | z
   · exact tsp_pure' (trI_restart σ _ _) fun _ => trA_ne σ fun _ _ h => by cases h
@@ -1050,13 +1050,13 @@ theorem bits_rec_le {L Dr : ℕ} (hNL : P.N < 2 ^ L) {a : Acc} (h : RecI σ Dr a
     Sized.bits a ≤ BrecA P L Dr := by
   obtain ⟨hw, hA, hB, hq, hts, hy, hpv⟩ := h
   have hQ : P.Q0 < 2 ^ L := lt_of_le_of_lt (Q0_le_N P) hNL
-  have h1 := bits_nat_lt (lt_trans hw hNL)
+  have h1 := LapCost.bits_nat_le (lt_trans hw hNL)
   have hA' := LapCost.bits_list_le (l := a.2.1.1.1) (b := L + 1) fun q hq' =>
-    bits_nat_lt (lt_of_le_of_lt (hq q (List.mem_append_left _ hq')) hQ)
+    LapCost.bits_nat_le (lt_of_le_of_lt (hq q (List.mem_append_left _ hq')) hQ)
   have hB' := LapCost.bits_list_le (l := a.2.1.1.2) (b := L + 1) fun q hq' =>
-    bits_nat_lt (lt_of_le_of_lt (hq q (List.mem_append_right _ hq')) hQ)
+    LapCost.bits_nat_le (lt_of_le_of_lt (hq q (List.mem_append_right _ hq')) hQ)
   have ht' := LapCost.bits_list_le (l := a.2.1.2) (b := L + 1 + Kt P) fun y hy' => by
-    have h1 := bits_nat_lt (lt_of_le_of_lt (hy y hy').1 hQ)
+    have h1 := LapCost.bits_nat_le (lt_of_le_of_lt (hy y hy').1 hQ)
     have h2 := bits_tree_le σ (hy y hy').2
     show Sized.bits y.1 + Sized.bits y.2 ≤ _; omega
   have hp' := bits_zmod2_list a.2.2
@@ -1080,14 +1080,14 @@ theorem bits_loop_le {L M R Dr n : ℕ} (hNL : P.N < 2 ^ L) (hn : n ≤ M) {st :
   rcases st with _ | g | ⟨zs, acc⟩
   · show 1 ≤ _; unfold Bst; omega
   · have hg := h.2 g rfl
-    have := bits_nat_lt (lt_trans hg.2.1 hNL)
+    have := LapCost.bits_nat_le (lt_trans hg.2.1 hNL)
     show 1 + Sized.bits g ≤ _
     unfold Bst; omega
   · obtain ⟨hz, ha, hzs, hacc⟩ := h.1 zs acc rfl
     have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * L + 2) fun z hz' => by
-      have := bits_nat_lt (hzs z hz'); omega
+      have := LapCost.bits_nat_le (hzs z hz'); omega
     have h2 := LapCost.bits_list_le (l := acc) (b := Brec P L M Dr) fun x hx => by
-      have hm := bits_nat_lt (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg M).le)
+      have hm := LapCost.bits_nat_le (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg M).le)
       have := bits_rec_le σ hNL (hacc x hx).2
       show Sized.bits x.1 + Sized.bits x.2 ≤ _; unfold Brec; omega
     have h3 : zs.length * (prim.C * L + 2) ≤ M * (prim.C * L + 2) :=
@@ -1129,12 +1129,12 @@ theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e
     intro t ht
     rcases t with _ | g | z | ⟨z, a⟩
     · show 1 ≤ _; unfold Hto; omega
-    · have := bits_nat_lt (lt_trans (ht.1 g rfl).2.1 hNL)
+    · have := LapCost.bits_nat_le (lt_trans (ht.1 g rfl).2.1 hNL)
       show 1 + Sized.bits g ≤ _; unfold Hto BrecA; omega
-    · have := bits_nat_lt (ht.2.1 z rfl)
+    · have := LapCost.bits_nat_le (ht.2.1 z rfl)
       show 1 + Sized.bits z ≤ _; unfold Hto; omega
     · obtain ⟨hz', ha'⟩ := ht.2.2 z a rfl
-      have h1 := bits_nat_lt hz'
+      have h1 := LapCost.bits_nat_le hz'
       have h2 := bits_rec_le σ hNL ha'
       show 1 + Sized.bits z + Sized.bits a ≤ _; unfold Hto; omega
   refine TSP.bind_le (b := Hto prim.C P L (Drw P ps fb₁ fb₂)) (e₂ := 0) (s₂ := 0)
@@ -2025,7 +2025,7 @@ theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N)
   · obtain ⟨hm, hw, hA, hB, hq, hts, hy, hpv⟩ := hacc x hx
     exact ⟨hm, hw, hA, hB, hq, hts, hy, hpv.trans hDr⟩
   · have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * lg N + 2) fun z hz' => by
-      have := bits_nat_lt (hzs z hz'); omega
+      have := LapCost.bits_nat_le (hzs z hz'); omega
     have h3 : zs.length * (prim.C * lg N + 2) ≤ D.2.1.2 * (prim.C * lg N + 2) :=
       Nat.mul_le_mul_right _ hz
     exact le_trans (by exact_mod_cast (show Sized.bits zs ≤ D.2.1.2 * (prim.C * lg N + 2) + 1
@@ -2033,7 +2033,7 @@ theorem step3_out (prim : Primitives) {N : ℕ} (D : SetupData (Params.stage4 N)
   · have h2 := LapCost.bits_list_le (l := acc)
       (b := Brec (Params.stage4 N) (lg N) D.2.1.2
         (Drw (Params.stage4 N) D.2.2.1 D.2.2.2.1 D.2.2.2.2)) fun x hx => by
-      have hm := bits_nat_lt (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg _).le)
+      have hm := LapCost.bits_nat_le (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg _).le)
       have := bits_rec_le D.1 hNL (hacc x hx).2
       show Sized.bits x.1 + Sized.bits x.2 ≤ _; unfold Brec; omega
     rw [ha] at h2

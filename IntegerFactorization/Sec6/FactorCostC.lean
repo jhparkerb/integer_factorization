@@ -80,8 +80,6 @@ end Comp
 
 /-! ### Sizes below `2^E` -/
 
-theorem bits_nat_lt {a E : ℕ} (h : a < 2 ^ E) : Sized.bits a ≤ E + 1 := bits_nat_le h
-
 theorem bits_natInt_le {a E : ℕ} (h : a < 2 ^ E) : Sized.bits (a : ℤ) ≤ E + 1 :=
   bits_int_le (natAbs_natCast_lt h)
 
@@ -95,7 +93,7 @@ theorem bits_primes_le {O : List ℕ} {N E : ℕ} (hp : ∀ p ∈ O, p.Prime) (h
   have hlen : O.length = cardFactors O.prod :=
     (Nat.primeFactorsList_unique rfl hp).length_eq.trans cardFactors_apply.symm
   rw [← hlen]
-  exact bits_list_le fun p hp' => bits_nat_lt
+  exact bits_list_le fun p hp' => LapCost.bits_nat_le
     (lt_of_le_of_lt (le_trans (Nat.le_of_dvd hpos (List.dvd_prod hp')) hle) hNE)
 
 theorem natE_add_le {a b : ℕ} (W : ℕ∞) (h : a ≤ b) : (a : ℕ∞) + W ≤ (b : ℕ∞) + W :=
@@ -204,7 +202,7 @@ theorem detB_trialDivC {n E : ℕ} (hE : 1 ≤ E) (hn : n < 2 ^ E) {ts : List �
       · cases s with
         | none => show 1 + 0 + _ ≤ _; omega
         | some d =>
-          have := bits_nat_lt (lt_of_le_of_lt (hs d rfl) hn)
+          have := LapCost.bits_nat_le (lt_of_le_of_lt (hs d rfl) hn)
           show 1 + Sized.bits d + _ ≤ _
           omega) ts 0 none hts (by omega) (by simp)
   exact h.2.of_out (prim.out_trialDivC n ts)
@@ -227,8 +225,8 @@ theorem halveStep_inv {N : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 * 2 ^ s.2.1 =
 
 theorem bits_state_le {m v E : ℕ} (hm : m < 2 ^ E) (hv : v < 2 ^ E) (b : Bool) :
     Sized.bits ((m, v, b) : ℕ × ℕ × Bool) ≤ 2 * (E + 1) + 1 := by
-  have h1 := bits_nat_lt hm
-  have h2 := bits_nat_lt hv
+  have h1 := LapCost.bits_nat_le hm
+  have h2 := LapCost.bits_nat_le hv
   show Sized.bits m + (Sized.bits v + 1) ≤ _
   omega
 
@@ -345,8 +343,8 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
               · rw [zero_pow (by omega)] at hmk; omega
               · rw [one_pow] at hmk; omega
             obtain ⟨hmn, hkn⟩ := pow_facts hmk hm2 (by omega)
-            have h1 := bits_nat_lt (lt_of_le_of_lt hmn hnE)
-            have h2 := bits_nat_lt (lt_trans hkn hnE)
+            have h1 := LapCost.bits_nat_le (lt_of_le_of_lt hmn hnE)
+            have h2 := LapCost.bits_nat_le (lt_trans hkn hnE)
             show 1 + (Sized.bits m + Sized.bits k') ≤ _
             omega
         have h : DetB (prim.ppPass u (n, kk, false))
@@ -703,8 +701,8 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
   have hn0E : n0 < 2 ^ E := lt_of_le_of_lt hle hN1E
   have hlgE : lg n0 ≤ E := lg_le_of_lt hn0E (by omega)
   have hbx : Sized.bits (n0, k0) ≤ 2 * (E + 1) := by
-    have := bits_nat_lt hn0E
-    have := bits_nat_lt (lt_trans hkN hN1E)
+    have := LapCost.bits_nat_le hn0E
+    have := LapCost.bits_nat_le (lt_trans hkN hN1E)
     show Sized.bits n0 + Sized.bits k0 ≤ _
     omega
   have hovh : ovh E = 3 * (E + 1) + 2 := rfl
@@ -738,7 +736,7 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
     (fun ω => (hfd n0 hodd0 h30 (le_trans hle hN1) hP hnpp ω).trans
       (le_natE_add R2 le_add_self)) (fun ω d hd ω₂ => ?_) ω''
   obtain ⟨hd1, hdn, hdvd⟩ := prim.allOut_findDivC fac hodd0 h30 hP ω d hd
-  have hbd : Sized.bits d ≤ E + 1 := bits_nat_lt (lt_trans hdn hn0E)
+  have hbd : Sized.bits d ≤ E + 1 := LapCost.bits_nat_le (lt_trans hdn hn0E)
   set R3 := R2 - Sized.bits d
   have hdv := prim.detB_dvdC_nat (by omega) hdn.le hn0E
   refine (add_le_add le_rfl (Comp.space_bind_le (S := (R3 : ℕ∞) + W')
@@ -902,7 +900,7 @@ theorem bits_find_le {n E : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) (
     Sized.bits (ts.find? fun t => decide (t ∣ n)) ≤ E + 2 := by
   rcases h : ts.find? (fun t => decide (t ∣ n)) with _ | d
   · show 1 + 0 ≤ _; omega
-  · have := bits_nat_lt (lt_of_le_of_lt (hts d (List.mem_of_find?_eq_some h)) hn)
+  · have := LapCost.bits_nat_le (lt_of_le_of_lt (hts d (List.mem_of_find?_eq_some h)) hn)
     show 1 + Sized.bits d ≤ _; omega
 
 /-- The workspace of the search for `d*` outside `SingleSplit`: `B(N₂)`'s computation and value,
@@ -1523,7 +1521,7 @@ theorem factorC_worstSpace_le (prim : Primitives) :
           (ss N₂).worstSpace) N2 ⟨by omega, hle, ssIn_of_item hN2 hodd hnp hnpp htd⟩ le_rfl
       · have hB : (Params.stage4 N2).B ≤ N2 := Params.B_le_N (Params.stage4_spec N2 hN2) hL
         have hbB : Sized.bits (Params.stage4 N2).B ≤ E + 1 :=
-          bits_nat_lt (lt_of_le_of_lt (hB.trans hle) hNE)
+          LapCost.bits_nat_le (lt_of_le_of_lt (hB.trans hle) hNE)
         have : prim.fdS N2 E ≤ prim.aS E := by
           unfold Primitives.fdS Primitives.aS; omega
         calc (prim.fdS N2 E : ℕ∞) + Wsup ≤ (prim.aS E : ℕ∞) + Wsup := natE_add_le Wsup this
@@ -1542,8 +1540,8 @@ theorem factorC_worstSpace_le (prim : Primitives) :
     omega
   have hkN : k < N := (Primitives.lt_of_mul_two_pow hprod hm1).2
   have hbs : Sized.bits (m, k) ≤ 2 * (E + 1) := by
-    have := bits_nat_lt (lt_of_le_of_lt hmN hNE)
-    have := bits_nat_lt (lt_trans hkN hNE)
+    have := LapCost.bits_nat_le (lt_of_le_of_lt hmN hNE)
+    have := LapCost.bits_nat_le (lt_trans hkN hNE)
     show Sized.bits m + Sized.bits k ≤ _
     omega
   have hproc := prim.procC_space_le (prim.facBelow N) hE hNE W hfd m hodd hmN

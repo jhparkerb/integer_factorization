@@ -225,7 +225,6 @@ theorem ftil_degree_lt : (∑ i ∈ Finset.range F.d,
 
 theorem ftil_monic : F.ftil.Monic := by
   unfold FormField.ftil
-  -- UNCHECKED: `monic_X_pow_add` argument form
   exact monic_X_pow_add (F.ftil_degree_lt)
 
 theorem ftil_degree : F.ftil.degree = F.d := by

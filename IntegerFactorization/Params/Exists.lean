@@ -1,7 +1,7 @@
 import IntegerFactorization.Params.Defs
 
 /-!
-# Lemma 2.8(S): Definition 2.7 is satisfiable
+# Definition 2.7 is satisfiable (used by Lemma 2.8)
 
 For every `N > N_alg` we build a parameter record by exact floor-rounding (dyadic
 approximations `⌊x 2^k⌋ / 2^k`, integer roundings `⌈eˣ⌉`, `⌊eˣ⌋`) and check `Params.Spec`.
