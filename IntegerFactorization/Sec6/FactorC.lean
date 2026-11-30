@@ -10,7 +10,8 @@ Definition 6.1 (PDF pp. 44–45), quoted in the docstrings below:
   and run the worklist, (3) sort, group, certify and return;
 * `Primitives.procC` is the worklist (one popped item and its pushed copies);
 * `Primitives.findDivC` is the search for `d*` of one worklist item;
-* `Primitives.singleSplitC` is `SingleSplit(N)`: parameters and `ParamsValid(N)` (Lemma 2.8), the
+* `Primitives.singleSplitC` is `SingleSplit(N)`: parameters and `ParamsValid(N)` (Lemma 2.8,
+  `Primitives.paramsC`; the record is held while the phases run, `Params.storedBits`), the
   trial-division fallback, and the race (`race`, `Sec6/RaceC.lean`) of the outer phase
   (`PhaseC.phaseC`) against the background trial division (`Primitives.bgC`).
 
@@ -237,6 +238,82 @@ theorem foldl_tdVal (n : ℕ) : ∀ (ts : List ℕ) (s : Option ℕ),
         simp only [decide_eq_true ht, Option.some_or, Option.none_or]
       · rw [show tdVal n t none = none from if_neg ht]
         simp only [decide_eq_false ht, Option.none_or]
+
+/-! ### The parameter record held by `SingleSplit` -/
+
+/-- A list of naturals each at most `N` has bits at most `length · (size N + 1) + 1`. -/
+theorem bits_list_nat_le {N : ℕ} (l : List ℕ) (h : ∀ x ∈ l, x ≤ N) :
+    Sized.bits l ≤ l.length * (N.size + 1) + 1 := by
+  show (l.map Sized.bits).sum + 1 ≤ _
+  have : (l.map Sized.bits).sum ≤ (l.map Sized.bits).length • (N.size + 1) :=
+    List.sum_le_length_nsmul _ _ fun b hb => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hb
+      show x.size + 1 ≤ N.size + 1
+      exact Nat.add_le_add_right (Nat.size_le_size (h x hx)) 1
+  simp only [List.length_map, smul_eq_mul] at this
+  omega
+
+/-- A list of rationals, each with numerator and denominator at most `N`, stored as
+`(numerator, denominator)` pairs, has bits at most `length · 2 (size N + 1) + 1`. -/
+theorem bits_list_rat_le {N : ℕ} (l : List ℚ) (h : ∀ q ∈ l, q.num.natAbs ≤ N ∧ q.den ≤ N) :
+    Sized.bits (l.map fun q => (q.num, q.den)) ≤ l.length * (2 * (N.size + 1)) + 1 := by
+  show ((l.map fun q => (q.num, q.den)).map Sized.bits).sum + 1 ≤ _
+  have : ((l.map fun q => (q.num, q.den)).map Sized.bits).sum ≤
+      ((l.map fun q => (q.num, q.den)).map Sized.bits).length • (2 * (N.size + 1)) :=
+    List.sum_le_length_nsmul _ _ fun b hb => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hb
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hp
+      show (q.num.natAbs.size + 1) + (q.den.size + 1) ≤ 2 * (N.size + 1)
+      have := Nat.size_le_size (h q hq).1
+      have := Nat.size_le_size (h q hq).2
+      omega
+  simp only [List.length_map, smul_eq_mul] at this
+  omega
+
+/-- **The bits of the Definition 2.7 record held by `SingleSplit(N)`** while its phase loop runs
+(Definition 6.1, PDF p. 45: "Compute the parameters of Definition 2.7 and test `ParamsValid(N)`",
+then the phases read them): `N`; the seven dyadic approximations `L̂₁, L̂₂, Λ̂_{1/3}, Λ̂_{2/3}, Υ̂`,
+`L̂₁^{1/4}`, `κ̂₀` (numerator and denominator); the thirteen rounded exponentials `B, G, M_pre,
+K_ξ, W_cut, S_skew, M_bins, M_wed, H₀, K₀, E_gcd, K_ch, M_cf`; the scalars computed once from
+them, `d, r₀, Q₀, J, P_log, u_cap, L_grid, Λ₀, M, W`, the precision `P = ⌈8 ln̂(M)⌉` of the Laplace
+sampler (p. 30) and the caps `⌈10(L̂₁+1)²⌉`, `⌈10³(L̂₁+1)²⌉`, `⌈10⁴(L̂₁+1)³⌉`,
+`⌈20d(L̂₁+1)²⌉` (twice), `L_ch`, `⌈exp(2Λ̂_{1/3})⌉` (pp. 38, 41, 45); and the ladder
+`Y₀, …, Y_J`. The function fields (`ln̂`, `E_q`, the tuned grid, `T_try`) are evaluated on demand
+and charged where they are used. -/
+noncomputable def Params.storedBits (P : Params) : ℕ :=
+  Sized.bits P.N +
+    Sized.bits ([P.L1h, P.L2h, P.Λ13h, P.Λ23h, P.Υh, P.L1qh, P.κ0h].map fun q => (q.num, q.den)) +
+    Sized.bits [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0, P.Egcd,
+      P.Kch, P.Mcf] +
+    Sized.bits [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec, P.Tel,
+      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P] +
+    Sized.bits ((List.range (P.J + 1)).map P.Y)
+
+/-- `Sized` for a parameter record: the bits it holds, `Params.storedBits` (as for a setup,
+`Sized (Setup P)`, `Sec6/PhaseSetupC.lean`). -/
+noncomputable instance : Sized Params := ⟨Params.storedBits⟩
+
+/-- The stored bits are at most `(J + 50)(size N + 1) + 5` when every stored number is at most
+`N`. -/
+theorem Params.storedBits_le {P : Params}
+    (hr : ∀ q ∈ [P.L1h, P.L2h, P.Λ13h, P.Λ23h, P.Υh, P.L1qh, P.κ0h],
+      q.num.natAbs ≤ P.N ∧ q.den ≤ P.N)
+    (hf : ∀ x ∈ [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0, P.Egcd,
+      P.Kch, P.Mcf], x ≤ P.N)
+    (hd : ∀ x ∈ [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec, P.Tel,
+      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P], x ≤ P.N)
+    (hY : ∀ j, P.Y j ≤ P.N) :
+    P.storedBits ≤ (P.J + 50) * (P.N.size + 1) + 5 := by
+  have h1 := bits_list_rat_le _ hr
+  have h2 := bits_list_nat_le _ hf
+  have h3 := bits_list_nat_le _ hd
+  have h4 := bits_list_nat_le ((List.range (P.J + 1)).map P.Y) (fun x hx => by
+    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hx; exact hY j)
+  simp only [List.length_map, List.length_range, List.length_cons, List.length_nil] at h1 h2 h3 h4
+  unfold Params.storedBits
+  have h0 : Sized.bits P.N = P.N.size + 1 := rfl
+  nlinarith
+
 
 namespace Primitives
 
@@ -710,18 +787,25 @@ theorem out_baseC {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
 variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 open Classical in
+/-- **The parameters of Definition 2.7 and the test `ParamsValid(N)`** (Definition 6.1, PDF p. 45:
+"Compute the parameters of Definition 2.7 and test `ParamsValid(N)`"), charged as Lemma 2.8 (PDF
+p. 12) states it: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …)
+are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space".
+Returns the record `Params.ofN N` (Definition 2.7; `Params.ofN_spec`) and the bit
+`ParamsValid(N)`; the caller holds the record (its bits are `Params.storedBits`). -/
+noncomputable def paramsC (N : ℕ) : Comp (Params × Bool) :=
+  prim.polyLogC N (Params.ofN N, decide (Params.ofN N).Valid)
+
 /-- **`SingleSplit(N)`** (Definition 6.1, PDF p. 45): "Compute the parameters of Definition 2.7
 and test `ParamsValid(N)`. If `ParamsValid(N)` is false, find and return `min{t ≥ 3 : t | N}` by
 deterministic trial division. Otherwise, run the randomized outer-phase loop below interleaved
 step-for-step (1 transition for 1 transition) with a deterministic background thread performing
 trial division of `N` by odd integers `3, 5, 7, …, N − 2`."
-The parameters and the test cost `(ln N)^{O(1)}` bit operations and space (Lemma 2.8, PDF p. 12:
-"all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
-deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"),
-charged by `polyLogC`; the record is `Params.ofN N` (Definition 2.7; `Params.ofN_spec`). -/
+The parameters and the test are the charged step `paramsC`; the record it returns is held (and
+its bits counted) while the phase loop, which reads it, runs. -/
 noncomputable def singleSplitC (N : ℕ) : Comp ℕ :=
-  prim.polyLogC N (decide (Params.ofN N).Valid) >>=ᶜ fun v =>
-    if v then race (PhaseC.phaseC prim (Params.ofN N) fac) (prim.bgC N)
+  prim.paramsC N >>=ᶜ fun pv =>
+    if pv.2 then race (PhaseC.phaseC prim pv.1 fac) (prim.bgC N)
     else prim.minDivC N
 
 /-- The search for `d*` of one worklist item `N₂` (Definition 6.1 (2), PDF p. 45): "If
@@ -740,7 +824,7 @@ noncomputable def findDivC (N2 : ℕ) : Comp ℕ :=
       | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
 
 theorem ok_singleSplitC (hfac : ∀ m, (fac m).Ok) (N : ℕ) : (prim.singleSplitC fac N).Ok := by
-  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun v => ?_
+  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun pv => ?_
   split
   · exact ⟨meas_race (PhaseC.ok_phaseC prim _ fac hfac).1 (prim.ok_bgC N).1,
       halts_race _ _ (prim.ok_bgC N).2⟩
@@ -764,7 +848,7 @@ sequence: the fallback and the background thread by trial division, the outer ph
 error (`PhaseC.phaseC_proper`). -/
 theorem allOut_singleSplitC {N : ℕ} (ho : Odd N) (h3 : 3 ≤ N) (hnp : ¬ N.Prime) :
     (prim.singleSplitC fac N).AllOut fun d => 1 < d ∧ d < N ∧ d ∣ N := by
-  refine Comp.allOut_bind_any fun v => ?_
+  refine Comp.allOut_det_bind (v := (Params.ofN N, _)) (fun ω => rfl) ?_
   split
   · intro ω y hy
     rcases out_race _ _ hy with ⟨k, hk⟩ | hb
@@ -815,7 +899,7 @@ theorem allOut_findDivC_le (N2 : ℕ) : (prim.findDivC fac N2).AllOut (· ≤ ma
       have := mem_oddList (List.mem_of_find?_eq_some hd)
       omega
     · rcases o with _ | d
-      · refine Comp.allOut_bind_any fun v => ?_
+      · refine Comp.allOut_det_bind (v := (Params.ofN N2, _)) (fun ω => rfl) ?_
         split
         · intro ω y hy
           rcases out_race _ _ hy with ⟨k, hk⟩ | hb
@@ -1102,7 +1186,7 @@ theorem detFin_baseC (N : ℕ) : (prim.baseC N).DetFin := by
   · exact Comp.detFin_bind (prim.detFin_trialDivC _ _) fun _ => Comp.detFin_pure _
 
 theorem timeBdd_singleSplitC (N : ℕ) : (prim.singleSplitC fac N).TimeBdd := by
-  refine Comp.timeBdd_bind_detFin (prim.detFin_polyLogC _ _) fun v => ?_
+  refine Comp.timeBdd_bind_detFin (prim.detFin_polyLogC _ _) fun pv => ?_
   split
   · exact timeBdd_race (prim.detFin_bgC N).timeBdd
   · exact (prim.detFin_minDivC N).timeBdd

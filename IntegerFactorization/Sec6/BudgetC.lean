@@ -218,17 +218,17 @@ theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives) :
         _ ≤ exp (1 * Lambda13 N) := h5 N (by omega)
         _ = L13 N 1 := rfl
     exact le_trans (le_of_eq (ENNReal.ofReal_natCast _).symm) (ENNReal.ofReal_le_ofReal hreal)
-  unfold Primitives.singleSplitC
+  unfold Primitives.singleSplitC Primitives.paramsC
   refine (Comp.expTime_bind_le (prim.ok_polyLogC _ _).1 (fun v => ?_)
     (A := ENNReal.ofReal (L13 N 1)) (B := 2 * (ph.expTime * 3)) ?_ fun ω v hv => ?_).trans ?_
   · split
-    · exact meas_race hph.1 (prim.ok_bgC N).1
+    · exact meas_race (PhaseC.ok_phaseC prim _ _ (prim.ok_facBelow M)).1 (prim.ok_bgC N).1
     · exact (prim.ok_minDivC N).1
   · refine (Comp.expTime_le_of_time_le (t := ((prim.C * lg N ^ prim.C : ℕ) : ℕ∞))
       fun ω => ?_).trans ?_
     · simp [Primitives.polyLogC, Comp.time, Comp.charge]
     · rw [ENat.toENNReal_coe]; exact hpoly
-  · have : v = true := by
+  · have : v = (Params.ofN N, true) := by
       simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
         Option.some.injEq] at hv
       rw [← hv]; simpa using hvalid
@@ -556,30 +556,423 @@ theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :
     have : N.size + 2 ≤ (prim.C + 6) * (N.size + 2) := by nlinarith
     exact_mod_cast hb.trans this
 
+/-! ### The parameter record is stored in `(ln N)^{O(1)}` bits -/
+
+/-- A natural number at most `3 eˣ + 1`, with `x ≤ ln N − 2` and `N ≥ 2`, is at most `N`. -/
+theorem nat_le_of_le_exp {v N : ℕ} {x : ℝ} (hN : 2 ≤ N) (hv : (v : ℝ) ≤ 3 * exp x + 1)
+    (hx : x ≤ log N - 2) : v ≤ N := by
+  have hN0 : (0 : ℝ) < N := by positivity
+  have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
+  have he2 : 7 * exp (-2) ≤ (1 : ℝ) := by
+    have h1 := Real.exp_one_gt_d9
+    have h2 : exp (2 : ℝ) = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+    have h3 : exp (-2 : ℝ) * exp 2 = 1 := by rw [← exp_add]; norm_num
+    have h4 : (0 : ℝ) < exp (-2) := exp_pos _
+    nlinarith
+  have h1 : exp x ≤ N * exp (-2) := by
+    calc exp x ≤ exp (log N - 2) := exp_le_exp.2 hx
+      _ = N * exp (-2) := by rw [sub_eq_add_neg, exp_add, exp_log hN0]
+  have : (v : ℝ) ≤ N := by nlinarith [exp_pos (-2 : ℝ)]
+  exact_mod_cast this
+
+/-- The numerator and denominator of `dyRound k x = ⌊x 2^k⌋ / 2^k` (`x ≥ 0`) are at most `N` when
+`x 2^k ≤ N` and `2^k ≤ N`. -/
+theorem dyRound_num_den_le {k N : ℕ} {x : ℝ} (hx : 0 ≤ x) (h : x * 2 ^ k ≤ N)
+    (hk : 2 ^ k ≤ N) : (dyRound k x).num.natAbs ≤ N ∧ (dyRound k x).den ≤ N := by
+  set a : ℤ := ⌊x * 2 ^ k⌋ with ha
+  have ha0 : 0 ≤ a := Int.floor_nonneg.2 (by positivity)
+  have hb0 : ((2 : ℤ) ^ k) ≠ 0 := by positivity
+  have hq : dyRound k x = Rat.divInt a (2 ^ k) := by
+    rw [Rat.divInt_eq_div]; unfold dyRound; push_cast; rfl
+  have haN : a.natAbs ≤ N := by
+    have h1 : (a : ℝ) ≤ N := (Int.floor_le _).trans h
+    have h2 : a ≤ (N : ℤ) := by exact_mod_cast h1
+    omega
+  constructor
+  · by_cases hz : a = 0
+    · rw [hq, hz, Rat.zero_divInt]; simp
+    · have hd := Rat.num_dvd a hb0
+      rw [← hq] at hd
+      exact (Nat.le_of_dvd (Int.natAbs_pos.2 hz) (Int.natAbs_dvd_natAbs.2 hd)).trans haN
+  · have hd := Rat.den_dvd a (2 ^ k)
+    rw [← hq] at hd
+    have h1 : ((dyRound k x).den : ℤ) ≤ 2 ^ k := Int.le_of_dvd (by positivity) hd
+    have h2 : ((2 : ℤ) ^ k) ≤ N := by exact_mod_cast hk
+    omega
+
+/-- `⌈x⌉₊ ≤ y + 1` for `x ≤ y`, `0 ≤ y` (rational `x`). -/
+theorem ceil_rat_le {x : ℚ} {y : ℝ} (hxy : (x : ℝ) ≤ y) (hy : 0 ≤ y) : (⌈x⌉₊ : ℝ) ≤ y + 1 := by
+  by_cases hx : 0 ≤ x
+  · have h := Nat.ceil_lt_add_one hx
+    have h' : ((⌈x⌉₊ : ℚ) : ℝ) < ((x + 1 : ℚ) : ℝ) := by exact_mod_cast h
+    push_cast at h'; linarith
+  · rw [Nat.ceil_eq_zero.2 (le_of_lt (not_le.1 hx))]; push_cast; linarith
+
+/-- `⌈x⌉₊ ≤ y + 1` for `x ≤ y`, `0 ≤ y` (real `x`). -/
+theorem ceil_real_le {x y : ℝ} (hxy : x ≤ y) (hy : 0 ≤ y) : (⌈x⌉₊ : ℝ) ≤ y + 1 := by
+  by_cases hx : 0 ≤ x
+  · linarith [Nat.ceil_lt_add_one hx]
+  · rw [Nat.ceil_eq_zero.2 (le_of_lt (not_le.1 hx))]; push_cast; linarith
+
+/-- `(ln N + 1)^{1/4} + 5 ≤ ln N` for `ln N ≥ 10⁴`. -/
+theorem rpow_quarter_add_le {ℓ : ℝ} (hℓ : 10 ^ 4 ≤ ℓ) : (ℓ + 1) ^ ((1 : ℝ) / 4) + 5 ≤ ℓ := by
+  set t := (ℓ + 1) ^ ((1 : ℝ) / 4) with ht
+  have ht0 : 0 ≤ t := by positivity
+  have ht4 : t ^ 4 = ℓ + 1 := by
+    rw [ht, ← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]; norm_num
+  by_contra hc
+  push Not at hc
+  have h1 : (9995 : ℝ) ≤ t := by linarith
+  have h2 : (9995 : ℝ) ^ 3 ≤ t ^ 3 := pow_le_pow_left₀ (by norm_num) h1 3
+  have h3 : t ^ 4 = t * t ^ 3 := by ring
+  nlinarith
+
+/-- **The stored bits of a parameter record are polylogarithmic**: for `P` with `P.Spec`,
+`LargeN P.N`, `10¹⁰ (ln N + 1)³ ≤ N` and the seven dyadic approximations of numerator and
+denominator at most `N`, `Params.storedBits P ≤ 200 (ln N + 1)²`. Every stored number is at most
+`N`, and there are at most `J + 50 ≤ lg N + 50` of them. -/
+theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    (hK : 10 ^ 10 * (log (P.N : ℝ) + 1) ^ 3 ≤ P.N)
+    (hr : ∀ q ∈ [P.L1h, P.L2h, P.Λ13h, P.Λ23h, P.Υh, P.L1qh, P.κ0h],
+      q.num.natAbs ≤ P.N ∧ q.den ≤ P.N) :
+    (P.storedBits : ℝ) ≤ 200 * (log (P.N : ℝ) + 1) ^ 2 := by
+  set ℓ := log (P.N : ℝ) with hℓdef
+  have hℓ : 10 ^ 4 ≤ ℓ := hL.logN
+  have hN0 : (0 : ℝ) < P.N := by
+    have : (1 : ℝ) < P.N := by
+      by_contra h; push Not at h
+      have := log_nonpos (by positivity) h; linarith
+    linarith
+  have hℓ1 : 1 ≤ (ℓ + 1) ^ 3 := one_le_pow₀ (by linarith)
+  have hN2 : 2 ≤ P.N := by
+    have : (2 : ℝ) ≤ P.N := by linarith
+    exact_mod_cast this
+  have small : ∀ v : ℕ, (v : ℝ) ≤ 10 ^ 10 * (ℓ + 1) ^ 3 → v ≤ P.N := fun v hv => by
+    have : (v : ℝ) ≤ P.N := hv.trans hK
+    exact_mod_cast this
+  have hℓ2 : (ℓ + 1) ≤ (ℓ + 1) ^ 3 := by
+    calc ℓ + 1 = (ℓ + 1) ^ 1 := (pow_one _).symm
+      _ ≤ _ := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have hℓ3 : (ℓ + 1) ^ 2 ≤ (ℓ + 1) ^ 3 := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have hΛ0 : 0 ≤ Lambda13 (P.N : ℝ) := Lambda13_nonneg_of_one_le_log (by linarith)
+  have hΛℓ : Lambda13 (P.N : ℝ) ≤ ℓ := Lambda13_le_log (by linarith)
+  -- the scales
+  obtain ⟨hm8, he2, he1, -⟩ := Params.m_facts hP hL
+  have hU := hL.U
+  have hUℓ : Ups (P.N : ℝ) ≤ ℓ := Ups_le_log hL.e_le_log
+  have hΛ23 := DescCtx.Params.Lambda23_le_log hP hL
+  have hΛ13_23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [he2]; nlinarith
+  have hΛ13h := abs_le.1 hP.Λ13h_near
+  have hΛ23h := abs_le.1 hP.Λ23h_near
+  have hΥh := abs_le.1 hP.Υh_near
+  have hL1h := abs_le.1 hP.L1h_near
+  have hll := hL.lamloglog
+  have hll0 := hL.loglog
+  have hlg : (lg P.N : ℝ) ≤ 2 * (ℓ + 1) := lg_le_two_log (by omega)
+  have hsz : (P.N.size : ℝ) ≤ 2 * (ℓ + 1) :=
+    le_trans (by exact_mod_cast le_max_right 1 P.N.size) hlg
+  obtain ⟨hJd1, hJd2⟩ := DescCtx.Params.num_J_d hP hL
+  obtain ⟨hQ, hBQ, -, hGN, hMN⟩ := DescCtx.Params.num_sizes hP hL
+  have hlgN : ∀ v : ℕ, v ≤ lg P.N → v ≤ P.N := fun v hv => small v (by
+    have : (v : ℝ) ≤ lg P.N := by exact_mod_cast hv
+    nlinarith)
+  have hexpN : ∀ (v : ℕ) (x : ℝ), (v : ℝ) ≤ 3 * exp x + 1 → x ≤ ℓ - 2 → v ≤ P.N :=
+    fun v x hv hx => nat_le_of_le_exp hN2 hv hx
+  -- polynomial bounds in `ℓ`
+  have hq2 : (ℓ + 2) ^ 2 ≤ 4 * (ℓ + 1) ^ 2 := by nlinarith only [hℓ]
+  have hq3 : (ℓ + 2) ^ 3 ≤ 8 * (ℓ + 1) ^ 3 := by nlinarith only [hℓ, hq2]
+  have hq12 : (ℓ + 1) * (ℓ + 2) ^ 2 ≤ 4 * (ℓ + 1) ^ 3 := by nlinarith only [hℓ, hq2]
+  have hqq : ℓ * (ℓ + 1) ≤ (ℓ + 1) ^ 2 := by nlinarith only [hℓ]
+  have hlsq : log (log (P.N : ℝ)) ^ 2 ≤ (log (log (P.N : ℝ)) + 1) ^ 2 := by
+    nlinarith only [hll0]
+  -- the rounded exponentials
+  have hf : ∀ x ∈ [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0,
+      P.Egcd, P.Kch, P.Mcf], x ≤ P.N := by
+    have hWM : P.W ≤ P.M := Nat.div_le_self _ _
+    have hWc := (Params.Wcut_bounds hP hL).2
+    have hSk : P.Sskew ≤ P.B := by
+      have h := Sskew_sq_le_B hP hL
+      have h' : P.Sskew ^ 2 ≤ P.B := by exact_mod_cast h
+      exact (Nat.le_self_pow two_ne_zero _).trans h'
+    have hH0 := Params.H0_lt_B hP hL
+    have hL2 := (Params.L2h_sq_bounds hP hL).2
+    have hΛs : Lambda13 (P.N : ℝ) ≤ ℓ / 10 ^ 6 := hΛ13_23.trans hΛ23
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · omega
+    · omega
+    · have : P.M = 3 * P.Mpre := rfl
+      omega
+    · refine hexpN _ (30 * (log (log (P.N : ℝ)) + 1) ^ 2)
+        ((Params.Kξ_le hP hL).trans (by linarith [exp_pos (30 * (log (log (P.N : ℝ)) + 1) ^ 2)]))
+        ?_
+      linarith only [hll, hΛs, hℓ]
+    · omega
+    · omega
+    · obtain ⟨-, h⟩ := Params.Mbins_le hP hL
+      exact hexpN _ (0.191 * Lambda13 (P.N : ℝ))
+        (h.trans (by linarith [exp_pos (0.191 * Lambda13 (P.N : ℝ))]))
+        (by linarith only [hΛs, hℓ, hΛ0])
+    · have h := (Params.expWin_bounds hP.Mwed_win).2
+      exact hexpN _ (45 * (P.L2h : ℝ) ^ 2)
+        (h.trans (by linarith [exp_pos (45 * (P.L2h : ℝ) ^ 2)]))
+        (by linarith only [hL2, hlsq, hll, hΛs, hℓ])
+    · omega
+    · have h := (Params.K0_bounds hP hL).2
+      exact hexpN _ (161 * log (log (P.N : ℝ)) ^ 2) (h.trans (by
+        linarith [exp_pos (161 * log (log (P.N : ℝ)) ^ 2)]))
+        (by linarith only [hlsq, hll, hΛs, hℓ])
+    · have h := Params.Egcd_le hP hL
+      have hq := rpow_quarter_add_le hℓ
+      exact hexpN _ ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 3) (h.trans (by
+        linarith [exp_pos ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 3)])) (by linarith only [hq])
+    · have h := Params.Kch_le hP hL
+      unfold L13 at h
+      exact hexpN _ (3 / 5 * Lambda13 (P.N : ℝ))
+        (by linarith [exp_pos (3 / 5 * Lambda13 (P.N : ℝ))])
+        (by linarith only [hΛs, hℓ, hΛ0])
+    · have h := (Params.expWin_bounds hP.Mcf_win).2
+      have h16 : log (16 : ℝ) < 3 := by
+        rw [show (16 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]
+        have := Real.log_two_lt_d9; push_cast; linarith
+      exact hexpN _ (log 16 + 3.1 * (P.Λ13h : ℝ)) (h.trans (by
+        linarith [exp_pos (log 16 + 3.1 * (P.Λ13h : ℝ))]))
+        (by linarith only [h16, hΛ13h.2, hΛs, hℓ])
+  -- the derived scalars
+  have hd : ∀ x ∈ [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec,
+      P.Tel, P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P],
+      x ≤ P.N := by
+    have hWM : P.W ≤ P.M := Nat.div_le_self _ _
+    have hdl : (P.d : ℝ) ≤ 2 * (ℓ + 1) := by
+      have : (P.d : ℝ) ≤ lg P.N := by exact_mod_cast (show P.d ≤ lg P.N by omega)
+      linarith
+    have hL1p : (P.L1h : ℝ) + 1 ≤ ℓ + 2 := by linarith
+    have hL1p0 : 0 ≤ (P.L1h : ℝ) + 1 := by linarith
+    have hsq : ((P.L1h : ℝ) + 1) ^ 2 ≤ (ℓ + 2) ^ 2 := pow_le_pow_left₀ hL1p0 hL1p 2
+    have hcu : ((P.L1h : ℝ) + 1) ^ 3 ≤ (ℓ + 2) ^ 3 := pow_le_pow_left₀ hL1p0 hL1p 3
+    have h20 : 20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2 ≤ 40 * (ℓ + 1) * (ℓ + 2) ^ 2 := by
+      have := mul_le_mul hdl hsq (by positivity) (by positivity)
+      linarith only [this]
+    have hΛs : Lambda13 (P.N : ℝ) ≤ ℓ / 10 ^ 6 := hΛ13_23.trans hΛ23
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl
+    · exact hlgN _ (by omega)
+    · obtain ⟨-, h⟩ := Params.r0_bounds (P := P) (by
+        have : (0 : ℝ) ≤ P.Υh := by linarith
+        exact_mod_cast this)
+      exact small _ (by linarith only [h, hΥh.2, hUℓ, hℓ2, hℓ])
+    · omega
+    · exact hlgN _ (by omega)
+    · have := Params.Plog_le_lam hP hL
+      exact small _ (by linarith only [this, hΛℓ, hℓ2, hℓ])
+    · have := ucap_le_log hP hL
+      exact small _ (by linarith only [this, hℓ2, hℓ])
+    · have hu := ucap_le_log hP hL
+      have hu0 : (0 : ℝ) ≤ P.ucap := Nat.cast_nonneg _
+      have hQ0 := (Params.Q0_facts hP hL).1
+      have hlq := abs_le.1 (Params.ℓQ_near hP hL)
+      have hlogQ : log (P.Q0 : ℝ) ≤ ℓ := by
+        rw [hℓdef]; exact log_le_log (by linarith) (by exact_mod_cast (by omega : P.Q0 ≤ P.N))
+      have hlQ1 : 1 ≤ log (P.Q0 : ℝ) := by
+        rw [Real.le_log_iff_exp_le (by linarith)]; linarith [Real.exp_one_lt_d9]
+      have hm : (P.ucap : ℝ) * (P.ℓQ : ℝ) ≤ (5 * ℓ) * (ℓ + 1) :=
+        mul_le_mul hu (by linarith [hlq.2]) (by linarith [hlq.1]) (by linarith)
+      have hc := ceil_rat_le (x := 6 * P.ucap * P.ℓQ) (y := 6 * (5 * ℓ) * (ℓ + 1))
+        (by push_cast; linarith only [hm]) (by positivity)
+      have e : (P.Lgrid : ℝ) = (⌈6 * P.ucap * P.ℓQ⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hqq, hℓ3, hℓ1])
+    · have hc := ceil_rat_le (x := 32 * P.Λ13h) (y := 32 * (ℓ + 1))
+        (by push_cast; linarith only [hΛ13h.2, hΛℓ]) (by positivity)
+      have e : (P.Λ0 : ℝ) = (⌈32 * P.Λ13h⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hℓ2, hℓ1])
+    · omega
+    · omega
+    · -- `P = ⌈8 ln̂(M)⌉` (PDF p. 30), `ln̂(M) ≤ ln M + 2^{-P_log}`
+      obtain ⟨-, -, hM1⟩ := Params.M_log hP hL
+      have hlogM : log (P.M : ℝ) ≤ ℓ := by
+        rw [hℓdef]
+        exact log_le_log (by linarith) (by exact_mod_cast (by omega : P.M ≤ P.N))
+      have hdyle : ((P.lnh (P.M : ℚ) : ℚ) : ℝ) ≤ log (P.M : ℝ) + 1 := by
+        have hMN2 : P.M ≤ P.N ^ 2 := le_trans (by omega) (Nat.le_self_pow two_ne_zero _)
+        have hM2 : (2 : ℚ) ≤ P.M := by
+          have h3 := exp_le_exp.2 (Params.M_log hP hL).1
+          have h1 := add_one_le_exp (1 : ℝ)
+          have h2 : exp (log (P.M : ℝ)) = P.M := exp_log (by linarith)
+          have h4 := exp_le_exp.2 (show (1 : ℝ) ≤ 8 * Lambda23 (P.N : ℝ) - 10 by linarith)
+          have : (2 : ℝ) ≤ P.M := by linarith
+          exact_mod_cast this
+        obtain ⟨-, he⟩ := hP.lnh_spec (P.M : ℚ) hM2 (by exact_mod_cast hMN2)
+          (by simp; exact_mod_cast hMN2) (by simp; exact Nat.one_le_iff_ne_zero.2 (by positivity))
+        have := (abs_le.1 he).2
+        have h1 : (2 : ℝ)⁻¹ ^ P.Plog ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+        push_cast at this ⊢
+        linarith
+      have hc := ceil_rat_le (x := 8 * P.lnh (P.M : ℚ)) (y := 8 * (ℓ + 1))
+        (by push_cast; linarith) (by positivity)
+      have e : (P.prec : ℝ) = (⌈8 * P.lnh (P.M : ℚ)⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hℓ2, hℓ1])
+    · have hc := ceil_real_le (x := 10 * ((P.L1h : ℝ) + 1) ^ 2) (y := 10 * (ℓ + 2) ^ 2)
+        (by linarith only [hsq]) (by positivity)
+      have e : (P.Tel : ℝ) = (⌈10 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hq2, hℓ3, hℓ1])
+    · have hc := ceil_real_le (x := 10 ^ 3 * ((P.L1h : ℝ) + 1) ^ 2) (y := 10 ^ 3 * (ℓ + 2) ^ 2)
+        (by linarith only [hsq]) (by positivity)
+      have e : (P.TGbox : ℝ) = (⌈10 ^ 3 * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hq2, hℓ3, hℓ1])
+    · have hc := ceil_real_le (x := 10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3) (y := 10 ^ 4 * (ℓ + 2) ^ 3)
+        (by linarith only [hcu]) (by positivity)
+      have e : (P.Tbox : ℝ) = (⌈10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hq3, hℓ1])
+    · have hc := ceil_real_le (x := 20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2)
+        (y := 40 * (ℓ + 1) * (ℓ + 2) ^ 2) h20 (by positivity)
+      have e : (PhaseC.Th0 P : ℝ) = (⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hq12, hℓ1])
+    · have hc := ceil_real_le (x := 20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2)
+        (y := 40 * (ℓ + 1) * (ℓ + 2) ^ 2) h20 (by positivity)
+      have e : (Primitives.Tcz P : ℝ) = (⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊ : ℕ) := rfl
+      exact small _ (by rw [e]; linarith only [hc, hq12, hℓ1])
+    · have hc := ceil_rat_le (x := (P.L1h + 1) ^ 2) (y := (ℓ + 2) ^ 2) (by push_cast; exact hsq)
+        (by positivity)
+      have e : (Lch P : ℝ) = 4 * (⌈(P.L1h + 1) ^ 2⌉₊ : ℕ) + 40 := by simp [Lch]
+      exact small _ (by rw [e]; linarith only [hc, hq2, hℓ3, hℓ1])
+    · have e : (Primitives.Tout P : ℝ) = (⌈Real.exp (2 * (P.Λ13h : ℝ))⌉₊ : ℕ) := rfl
+      have hc := ceil_real_le (x := Real.exp (2 * (P.Λ13h : ℝ))) (y := Real.exp (2 * (P.Λ13h : ℝ)))
+        le_rfl (exp_pos _).le
+      exact hexpN _ (2 * (P.Λ13h : ℝ)) (by
+        rw [e]; linarith [exp_pos (2 * (P.Λ13h : ℝ))]) (by linarith only [hΛ13h.2, hΛs, hℓ])
+  have hY : ∀ j, P.Y j ≤ P.N := fun j => (Params.Y_le_Q0 hP hL j).trans (by omega)
+  have hb := Params.storedBits_le hr hf hd hY
+  have hb' : ((P.storedBits : ℕ) : ℝ) ≤ (P.J + 50) * (P.N.size + 1) + 5 := by exact_mod_cast hb
+  have hJ : (P.J : ℝ) ≤ 2 * (ℓ + 1) := by
+    have : (P.J : ℝ) ≤ lg P.N := by exact_mod_cast (show P.J ≤ lg P.N by omega)
+    linarith
+  have hm : ((P.J : ℝ) + 50) * ((P.N.size : ℝ) + 1) ≤ (2 * (ℓ + 1) + 50) * (2 * (ℓ + 1) + 1) :=
+    mul_le_mul (by linarith) (by linarith) (by positivity) (by positivity)
+  nlinarith only [hb', hm, hℓ]
+
+/-- The seven dyadic approximations of `Params.ofN N` (`dyRound`, Definition 2.7(1)) have
+numerator and denominator at most `N`, for `LargeN N` and `10¹⁰ (ln N + 1)³ ≤ N`. -/
+theorem Params.ofN_rat_le {N : ℕ} (hL : LargeN N) (hNa : Nalg < N)
+    (hK : 10 ^ 10 * (log (N : ℝ) + 1) ^ 3 ≤ N) :
+    ∀ q ∈ [(Params.ofN N).L1h, (Params.ofN N).L2h, (Params.ofN N).Λ13h, (Params.ofN N).Λ23h,
+      (Params.ofN N).Υh, (Params.ofN N).L1qh, (Params.ofN N).κ0h],
+      q.num.natAbs ≤ N ∧ q.den ≤ N := by
+  have hP : (Params.ofN N).Spec := Params.ofN_spec N hNa
+  have hL' : LargeN (Params.ofN N).N := hL
+  have hℓ : 10 ^ 4 ≤ log (N : ℝ) := hL.logN
+  have hℓ1 : 1 ≤ (log (N : ℝ) + 1) ^ 3 := one_le_pow₀ (by linarith)
+  have hℓ2 : log (N : ℝ) + 1 ≤ (log (N : ℝ) + 1) ^ 3 := by
+    calc log (N : ℝ) + 1 = (log (N : ℝ) + 1) ^ 1 := (pow_one _).symm
+      _ ≤ _ := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have hN0 : (0 : ℝ) < N := by
+    have : (1 : ℝ) < N := by
+      by_contra h; push Not at h
+      have := log_nonpos (by positivity) h; linarith
+    linarith
+  have hdy : ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ log (N : ℝ) + 1 → 2 ^ k ≤ 2 ^ 30 →
+      (dyRound k x).num.natAbs ≤ N ∧ (dyRound k x).den ≤ N := by
+    intro k x hx0 hx hk
+    have hk' : (2 : ℝ) ^ k ≤ 2 ^ 30 := by exact_mod_cast hk
+    refine dyRound_num_den_le hx0 ?_ ?_
+    · have : x * 2 ^ k ≤ (log (N : ℝ) + 1) * 2 ^ 30 :=
+        mul_le_mul hx hk' (by positivity) (by linarith)
+      nlinarith
+    · have : ((2 ^ k : ℕ) : ℝ) ≤ N := by push_cast; nlinarith
+      exact_mod_cast this
+  have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := Lambda13_nonneg_of_one_le_log (by linarith)
+  have hΛℓ : Lambda13 (N : ℝ) ≤ log N := Lambda13_le_log (by linarith)
+  obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL'
+  have hΛ23 := DescCtx.Params.Lambda23_le_log hP hL'
+  have hU := hL.U
+  have hUℓ : Ups (N : ℝ) ≤ log N := Ups_le_log hL.e_le_log
+  have hll0 := hL.loglog
+  intro q hq
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hdy 30 (log N) (by linarith) (by linarith) le_rfl
+  · exact hdy 30 (log (log N)) (by linarith) (by
+      have := log_le_sub_one_of_pos (show 0 < log (N : ℝ) by linarith); linarith) le_rfl
+  · exact hdy 30 (Lambda13 N) hΛ0 (by linarith) le_rfl
+  · exact hdy 30 (Lambda23 N) (by change (10 : ℝ) ^ 8 ≤ Lambda23 (N : ℝ) at hm8; linarith)
+      (by change Lambda23 (N : ℝ) ≤ log (N : ℝ) / 10 ^ 6 at hΛ23; linarith) le_rfl
+  · exact hdy 30 (Ups N) (by linarith) (by linarith) le_rfl
+  · have hL1n : |((dyRound 30 (log N) : ℚ) : ℝ) - log N| ≤ 1 := hP.L1h_near
+    have hL1h0 : 1 ≤ ((dyRound 30 (log N) : ℚ) : ℝ) := by linarith [abs_le.1 hL1n]
+    refine hdy 30 (((dyRound 30 (log N) : ℚ) : ℝ) ^ ((1 : ℝ) / 4)) (by positivity) ?_ le_rfl
+    have h1 : ((dyRound 30 (log N) : ℚ) : ℝ) ^ ((1 : ℝ) / 4) ≤
+        ((dyRound 30 (log N) : ℚ) : ℝ) ^ (1 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_le hL1h0 (by norm_num)
+    rw [Real.rpow_one] at h1
+    exact h1.trans (by linarith [abs_le.1 hL1n])
+  · -- `κ̂₀ = dyRound P_log κ₀`, `2^{P_log} ≤ e^{P_log} ≤ N`
+    have hPl := Params.Plog_le_lam hP hL'
+    change ((Params.ofN N).Plog : ℝ) ≤ Lambda13 (N : ℝ) at hPl
+    have h2P : (2 : ℝ) ^ (Params.ofN N).Plog ≤ N := by
+      calc (2 : ℝ) ^ (Params.ofN N).Plog ≤ exp (Params.ofN N).Plog := two_pow_le_exp _
+        _ ≤ exp (log N) := exp_le_exp.2 (by linarith)
+        _ = N := exp_log hN0
+    have hκ0 : 0 ≤ κ0 ∧ κ0 ≤ 1 := by
+      unfold κ0; constructor
+      · have := Real.log_two_gt_d9; linarith
+      · have := Real.log_two_lt_d9; linarith
+    refine dyRound_num_den_le (k := (Params.ofN N).Plog) hκ0.1 ?_ ?_
+    · nlinarith [pow_pos (show (0 : ℝ) < 2 by norm_num) (Params.ofN N).Plog]
+    · have : ((2 ^ (Params.ofN N).Plog : ℕ) : ℝ) ≤ N := by push_cast; exact h2P
+      exact_mod_cast this
+
+/-- **The record `Params.ofN N` is stored in `(ln N)^{O(1)}` bits** (Lemma 2.8, PDF p. 12: every
+quantity of Definition 2.7 is computed "in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}`
+space"): for large `N`, `Params.storedBits (Params.ofN N) ≤ 200 (ln N + 1)²`. -/
+theorem storedBits_ofN_le : ∀ᶠ N : ℕ in atTop,
+    ((Params.ofN N).storedBits : ℝ) ≤ 200 * (log N + 1) ^ 2 := by
+  filter_upwards [eventually_LargeN, eventually_gt_atTop Nalg,
+    polylog_le_L13 (10 ^ 10) 3 (show (0 : ℝ) < 1 by norm_num)] with N hL hNa hpoly
+  have hP : (Params.ofN N).Spec := Params.ofN_spec N hNa
+  have hℓ : 10 ^ 4 ≤ log (N : ℝ) := hL.logN
+  have hN0 : (0 : ℝ) < N := by
+    have : (1 : ℝ) < N := by
+      by_contra h; push Not at h
+      have := log_nonpos (by positivity) h; linarith
+    linarith
+  have hK : 10 ^ 10 * (log (N : ℝ) + 1) ^ 3 ≤ (N : ℝ) := by
+    have := hpoly; rw [one_mul] at this
+    calc 10 ^ 10 * (log (N : ℝ) + 1) ^ 3 ≤ exp (Lambda13 (N : ℝ)) := this
+      _ ≤ exp (log N) := exp_le_exp.2 (Lambda13_le_log (by linarith))
+      _ = N := exp_log hN0
+  exact Params.storedBits_le_poly (P := Params.ofN N) hP hL hK (Params.ofN_rat_le hL hNa hK)
+
+
 /-- **Step 2 (`SingleSplit`)** (PDF p. 45: "Each iteration of the outer-phase loop overwrites
 its phase workspace"; p. 47: "Failed outer phases overwrite the same workspace"): the parameters,
-the background thread and the held test bit take `(ln N)^{O(1)} ≤ L_N(1/3, 1)`. -/
+the background thread and the held record of Definition 2.7 with the test bit
+(`Params.storedBits`, `storedBits_ofN_le`) take `(ln N)^{O(1)} ≤ L_N(1/3, 1)`. -/
 theorem singleSplitC_wsp_le (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N → ∀ M, N ≤ M →
       wsp (prim.singleSplitC (prim.facBelow M) N) ≤ ENNReal.ofReal (L13 N 1) +
         wsp (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)) := by
   obtain ⟨N₄, hV⟩ := valid_and_Kch_add_one_le
-  have hpl := polylog_le_L13 ((4 * (prim.C : ℝ) + 19) * 2 ^ (prim.C + 1)) (prim.C + 1)
+  have hpl := polylog_le_L13 (2 * ((4 * (prim.C : ℝ) + 19) * 2 ^ (prim.C + 1))) (prim.C + 1)
     (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨N₅, h5⟩ := eventually_atTop.1 hpl
-  refine ⟨max N₄ (max N₅ (Nalg + 1)), fun N hN hSS M hM => ?_⟩
+  obtain ⟨N₆, h6⟩ := eventually_atTop.1 (storedBits_ofN_le.and
+    (polylog_le_L13 402 2 (show (0 : ℝ) < 1 by norm_num)))
+  refine ⟨max N₄ (max (max N₅ N₆) (Nalg + 1)), fun N hN hSS M hM => ?_⟩
   have hNalg := hSS.1
   have hvalid : (Params.ofN N).Valid :=
     (hV (Params.ofN N) (Params.ofN_spec N hNalg) (by show N₄ ≤ N; omega)).1
   set ph := PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)
-  set a : ℕ := prim.C * lg N ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)
+  set a : ℕ := prim.C * lg N ^ prim.C + ((Params.ofN N).storedBits + 1) +
+    (prim.C + 6) * (N.size + 2)
   have hsp : ∀ ω, (prim.singleSplitC (prim.facBelow M) N).space ω ≤ (a : ℕ∞) + ph.worstSpace := by
     intro ω
-    unfold Primitives.singleSplitC
+    unfold Primitives.singleSplitC Primitives.paramsC
     refine Comp.space_bind_le (fun ω => ?_) (fun ω v hv ω' => ?_) ω
     · simp only [Primitives.polyLogC, Comp.space, Comp.charge, Option.elim_some]
       exact le_trans (by exact_mod_cast (show prim.C * lg N ^ prim.C ≤ a by omega)) le_self_add
-    · have : v = true := by
+    · have : v = (Params.ofN N, true) := by
         simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
           Option.some.injEq] at hv
         rw [← hv]; simpa using hvalid
@@ -589,16 +982,20 @@ theorem singleSplitC_wsp_le (prim : Primitives) :
       have h1 : (⨆ j, ph.space (phaseCoins ω' j)) ≤ ph.worstSpace :=
         iSup_le fun j => le_iSup (fun ω => ph.space ω) _
       have h2 := space_bgC_le prim N ω'
-      calc (Sized.bits true : ℕ∞) + (race ph (prim.bgC N)).space ω'
-          ≤ (1 : ℕ∞) + max ph.worstSpace (((prim.C + 6) * (N.size + 2) : ℕ) : ℕ∞) := by
+      have hbits : Sized.bits (Params.ofN N, true) = (Params.ofN N).storedBits + 1 := rfl
+      calc (Sized.bits (Params.ofN N, true) : ℕ∞) + (race ph (prim.bgC N)).space ω'
+          ≤ (((Params.ofN N).storedBits + 1 : ℕ) : ℕ∞) +
+              max ph.worstSpace (((prim.C + 6) * (N.size + 2) : ℕ) : ℕ∞) := by
+            rw [hbits]
             gcongr
-            · rfl
-            · exact hr.trans (max_le_max h1 h2)
-        _ ≤ (1 : ℕ∞) + (((prim.C + 6) * (N.size + 2) : ℕ) + ph.worstSpace) := by
+            exact hr.trans (max_le_max h1 h2)
+        _ ≤ (((Params.ofN N).storedBits + 1 : ℕ) : ℕ∞) +
+              (((prim.C + 6) * (N.size + 2) : ℕ) + ph.worstSpace) := by
             gcongr; exact max_le le_add_self le_self_add
         _ ≤ (a : ℕ∞) + ph.worstSpace := by
             rw [← add_assoc]; gcongr
-            exact_mod_cast (show 1 + (prim.C + 6) * (N.size + 2) ≤ a by omega)
+            exact_mod_cast (show (Params.ofN N).storedBits + 1 + (prim.C + 6) * (N.size + 2) ≤ a
+              by omega)
   have hW : (prim.singleSplitC (prim.facBelow M) N).worstSpace ≤ (a : ℕ∞) + ph.worstSpace :=
     iSup_le hsp
   have ha : (a : ℝ) ≤ L13 N 1 := by
@@ -615,8 +1012,13 @@ theorem singleSplitC_wsp_le (prim : Primitives) :
     have hlgx : (lg N : ℝ) ^ prim.C ≤ x ^ prim.C :=
       pow_le_pow_left₀ (by positivity) hlg _
     have hC0 : (0 : ℝ) ≤ prim.C := by positivity
-    calc (a : ℝ) = prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2) := by
-          simp only [a]; push_cast; ring
+    obtain ⟨hsb, hsb2⟩ := h6 N (by omega)
+    have hsbL : ((Params.ofN N).storedBits : ℝ) + 1 ≤ L13 N 1 / 2 := by
+      have h402 : 402 * (log (N : ℝ) + 1) ^ 2 ≤ L13 N 1 := hsb2
+      have h1 : (1 : ℝ) ≤ (log (N : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith)
+      linarith only [hsb, h402, h1]
+    have hold : prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2) ≤ L13 N 1 / 2 := by
+     calc prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)
       _ ≤ prim.C * x ^ (prim.C + 1) + x ^ (prim.C + 1) + (prim.C + 6) * (3 * x ^ (prim.C + 1)) := by
           have hs : (N.size : ℝ) + 2 ≤ 3 * x ^ (prim.C + 1) := by linarith
           have hc : (prim.C : ℝ) * (lg N : ℝ) ^ prim.C ≤ prim.C * x ^ (prim.C + 1) :=
@@ -627,8 +1029,13 @@ theorem singleSplitC_wsp_le (prim : Primitives) :
       _ = (4 * prim.C + 19) * x ^ (prim.C + 1) := by ring
       _ = (4 * prim.C + 19) * 2 ^ (prim.C + 1) * (log N + 1) ^ (prim.C + 1) := by
           simp only [x, mul_pow]; ring
-      _ ≤ exp (1 * Lambda13 N) := h5 N (by omega)
-      _ = L13 N 1 := rfl
+      _ ≤ L13 N 1 / 2 := by
+          have := h5 N (by omega)
+          rw [L13]; linarith
+    have hae : (a : ℝ) = (prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)) +
+        ((Params.ofN N).storedBits : ℝ) := by
+      simp only [a]; push_cast; ring
+    rw [hae]; linarith
   calc wsp (prim.singleSplitC (prim.facBelow M) N)
       ≤ (((a : ℕ∞) + ph.worstSpace : ℕ∞) : ℝ≥0∞) := by exact_mod_cast hW
     _ = (a : ℝ≥0∞) + wsp ph := by push_cast; rfl

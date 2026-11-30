@@ -68,8 +68,8 @@ variable {fac : ℕ → Comp (List (ℕ × ℕ))}
 calls have: the fallback is trial division; the race's space is at most the maximum of the
 phases' and the background thread's (`finB_race`). -/
 theorem finB_singleSplitC (hfac : ∀ m, (fac m).FinB) (N : ℕ) : (prim.singleSplitC fac N).FinB := by
-  unfold singleSplitC
-  refine Comp.finB_bind (prim.finB_polyLogC _ _) fun v => ?_
+  unfold singleSplitC paramsC
+  refine Comp.finB_bind (prim.finB_polyLogC _ _) fun pv => ?_
   split
   · exact finB_race (PhaseC.finB_phaseC prim _ hfac) (prim.finB_bgC N)
   · exact prim.finB_minDivC N

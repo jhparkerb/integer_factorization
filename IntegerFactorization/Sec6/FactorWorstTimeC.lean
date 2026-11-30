@@ -126,7 +126,7 @@ race, whose time `2 · min(…)` is at most twice the background thread's. -/
 theorem time_singleSplitC_le {N E : ℕ} (hE : 1 ≤ E) (hN : N < 2 ^ E) (ω : ℕ → Bool) :
     (prim.singleSplitC fac N).time ω ≤
       ((prim.C * E ^ prim.C + 2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞) := by
-  unfold singleSplitC
+  unfold singleSplitC paramsC
   refine (Comp.time_bind_le (t₂ := ((2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
     (prim.time_polyLogC_le hE hN _) (fun _ v _ ω' => ?_) ω).trans (by push_cast; exact le_rfl)
   split
