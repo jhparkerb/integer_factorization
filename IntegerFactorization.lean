@@ -156,7 +156,6 @@ import IntegerFactorization.Sec6.FactorCostC
 import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC
 import IntegerFactorization.Sec6.SetupCostC
-import IntegerFactorization.Sec4.NonVacuity
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Lattice.GSProj
 import IntegerFactorization.Lattice.GSInt
@@ -164,10 +163,7 @@ import IntegerFactorization.Lattice.LLLAlg
 import IntegerFactorization.Lattice.LLLStep
 import IntegerFactorization.Lattice.LLLTerm
 import IntegerFactorization.Lattice.LLLBound
-import IntegerFactorization.Model.Prob
-import IntegerFactorization.Model.DistSum
 import IntegerFactorization.Model.PrimitivesWitness
 import IntegerFactorization.Model.SamplerWitness
 import IntegerFactorization.Model.IrredF3Witness
 import IntegerFactorization.PrimitivesInhabited
-import IntegerFactorization.Sec3.LGCount
