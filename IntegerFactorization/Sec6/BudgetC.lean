@@ -118,12 +118,6 @@ theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < �
 
 /-! ### The inputs of `SingleSplit` -/
 
-theorem Primitives.ok_facBelow (prim : Primitives) (N m : ℕ) : (prim.facBelow N m).Ok := by
-  unfold Primitives.facBelow
-  split_ifs
-  · exact prim.ok_factorC m
-  · exact Comp.ok_pure _
-
 /-! ### Step 4 -/
 
 /-- **Step 4 (one outer phase)** (PDF pp. 48–49): "Uniformly over all tuples
@@ -541,17 +535,6 @@ theorem space_trialDivC_le (prim : Primitives) {n : ℕ} {ts : List ℕ} (hts : 
           have : n.size + 2 + (prim.C + 4) * (n.size + 1) ≤ (prim.C + 6) * (n.size + 2) := by
             nlinarith
           exact_mod_cast this
-
-theorem lg_le_two_log {N : ℕ} (hN : 1 ≤ N) : (lg N : ℝ) ≤ 2 * (log N + 1) := by
-  have hlg := lg_le_log N hN
-  have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
-  have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
-  refine hlg.trans ?_
-  have h2 : (0 : ℝ) < log 2 := by linarith
-  have e : log (N : ℝ) / log 2 + 1 = (log N + log 2) / log 2 := by field_simp
-  rw [e, div_le_iff₀ h2]
-  have hl2' : log 2 < (1 : ℝ) := by have := Real.log_two_lt_d9; linarith
-  nlinarith only [mul_nonneg hlN (by linarith : (0 : ℝ) ≤ 2 * log 2 - 1), h2, hl2']
 
 /-- Space of the background thread: `≤ (C + 6)(size N + 2)`. -/
 theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :

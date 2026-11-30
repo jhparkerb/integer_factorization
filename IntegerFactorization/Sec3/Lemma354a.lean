@@ -476,9 +476,6 @@ theorem changeLevel_eq_of_sigma_eq{R : Type*} [CommMonoidWithZero R] {n a b : �
   obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.1 h
   rw [eq_of_heq h2]
 
-theorem dyadicInts_iff {y m : ℕ} : m ∈ dyadicInts y ↔ y < 2 * m ∧ m ≤ y := by
-  simp only [dyadicInts, Finset.mem_Ioc]; omega
-
 /-- `w′(n′) = w(g n′)` for `n′` prime to `m′` when `2g < y₁`. -/
 theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 2 * g z₀ mAP < y₁)
     (hn : Nat.Coprime n (m' z₀ mAP)) :
@@ -493,12 +490,12 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
     simp only [Finset.mem_coe, weightReps, redReps, Finset.mem_filter, Finset.mem_product,
       Fintype.mem_piFinset, redInts, redPrimes, Finset.mem_Icc] at hx ⊢
     obtain ⟨⟨hm, hp⟩, hprod⟩ := hx
-    rw [dyadicInts_iff] at hm
+    rw [Weight.mem_ints] at hm
     -- `g ∣ m₁`
     have hcop : Nat.Coprime gg (∏ i, x.2 i) := by
       refine Nat.Coprime.prod_right fun i _ => ?_
       have hpi := (hp i)
-      rw [dyadicPrimes, Finset.mem_filter, dyadicInts_iff] at hpi
+      rw [dyadicPrimes, Finset.mem_filter, Weight.mem_ints] at hpi
       refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hpi.2).2 fun hd => ?_)
       have := Nat.le_of_dvd hg0 hd
       omega
@@ -531,7 +528,7 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
       Fintype.mem_piFinset, redInts, redPrimes, Finset.mem_Icc] at hx ⊢
     obtain ⟨⟨⟨-, hm1, hm2⟩, hp⟩, -, hprod⟩ := hx
     refine ⟨⟨?_, fun i => (hp i).1⟩, ?_⟩
-    · rw [dyadicInts_iff]; constructor
+    · rw [Weight.mem_ints]; constructor
       · rw [← mul_assoc]; exact hm1
       · exact hm2
     · rw [mul_assoc, hprod]
@@ -542,7 +539,7 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
     have hcop : Nat.Coprime gg (∏ i, x.2 i) := by
       refine Nat.Coprime.prod_right fun i _ => ?_
       have hpi := (hp i)
-      rw [dyadicPrimes, Finset.mem_filter, dyadicInts_iff] at hpi
+      rw [dyadicPrimes, Finset.mem_filter, Weight.mem_ints] at hpi
       refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hpi.2).2 fun hd => ?_)
       have := Nat.le_of_dvd hg0 hd
       omega
@@ -558,11 +555,6 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
 /-! ### Numeric helpers shared by the depth-2 steps -/
 
 namespace APAsymp
-
-theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
-  unfold nu
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
-  split_ifs <;> positivity
 
 theorem llN_sq_le {P : Params} (hL : LargeN P.N) :
     P.llN ^ 2 ≤ Lambda13 (P.N : ℝ) / 10 ^ 5 := by
@@ -1704,13 +1696,6 @@ end APAsymp
 /-! ### Numerical and analytic helpers for the principal and heavy steps -/
 
 namespace APAsymp
-
-theorem exp_le_one_add_two_mul {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
-  have h := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
-  have h2 : 1 / (1 - x) ≤ 1 + 2 * x := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [mul_nonneg h0 (by linarith : (0 : ℝ) ≤ 1 / 2 - x)]
-  exact h.trans h2
 
 /-- No primitive character has conductor `2`. -/
 theorem prim_ne_two {r : ℕ} (χ : DirichletCharacter ℂ r) (hχ : χ.IsPrimitive) (hr : r = 2) :
@@ -2933,7 +2918,7 @@ theorem abs_Mψ_sub_Mψ_indicator_le (hC : ClassicalInputs) : EvParams fun P =>
     have := mul_le_mul_of_nonneg_right hη hδ0.le
     linarith
   have hdx : exp x - exp (-x) ≤ 3 * x := by
-    have h1 : exp x ≤ 1 + 2 * x := exp_le_one_add_two_mul hx0.le (by linarith)
+    have h1 : exp x ≤ 1 + 2 * x := exp_le_one_add_two hx0.le (by linarith)
     have h2 : 1 - x ≤ exp (-x) := by have := add_one_le_exp (-x); linarith
     linarith
   have hdx0 : 0 ≤ exp x - exp (-x) := by
@@ -3355,7 +3340,7 @@ theorem norm_inner_sum_le_heavyBound (hC : ClassicalInputs) : EvParams fun P =>
         exact this
     -- the window width
     have hBA : (1 + δ1 z₀ R mAP) * exp x - exp (-x) ≤ 2 * δ1 z₀ R mAP := by
-      have h1 : exp x ≤ 1 + 2 * x := exp_le_one_add_two_mul hx0.le (by linarith)
+      have h1 : exp x ≤ 1 + 2 * x := exp_le_one_add_two hx0.le (by linarith)
       have h2 : 1 - x ≤ exp (-x) := by have := add_one_le_exp (-x); linarith
       have h3 := mul_le_mul_of_nonneg_left h1 (by linarith : (0 : ℝ) ≤ 1 + δ1 z₀ R mAP)
       have h4 := mul_le_mul_of_nonneg_right hδ hx0.le

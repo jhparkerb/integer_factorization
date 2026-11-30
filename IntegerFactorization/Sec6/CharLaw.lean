@@ -364,17 +364,13 @@ namespace Comp
 
 variable {α : Type}
 
-theorem outProb_eq_zero_of {c : Comp α} {Q : α → Prop} (h : ∀ ω o, c.out ω = some o → ¬ Q o) :
-    c.outProb Q = 0 :=
-  measure_mono_null (fun ω ⟨v, hv, hq⟩ => (h ω v hv hq).elim) measure_empty
-
 open Classical in
 /-- A computation whose outputs all equal `a`: `Pr[Q] ≤ 1_{Q a}`. -/
 theorem outProb_le_ind {c : Comp α} (a : α) (h : ∀ ω o, c.out ω = some o → o = a)
     (Q : α → Prop) : c.outProb Q ≤ if Q a then 1 else 0 := by
   split_ifs with hq
   · exact prob_le_one
-  · exact le_of_eq (outProb_eq_zero_of fun ω o ho hQ => hq (h ω o ho ▸ hQ))
+  · exact le_of_eq (Comp.outProb_eq_zero_of_never fun ω o ho hQ => hq (h ω o ho ▸ hQ))
 
 /-- **Total mass**: a halting computation whose outputs lie in the finite set `s` puts mass `1`
 on `s`. -/
@@ -495,7 +491,7 @@ theorem chProp_accept_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
     intro v k
     by_cases hvk : v = x.1 - (P.xch / 2 + 1) ∧ k = rootIdx f x.1 x.2
     · rw [if_pos hvk.1, if_pos hvk.2, one_mul]; exact prob_le_one
-    · refine le_of_eq_of_le (Comp.outProb_eq_zero_of fun ω o ho hq => ?_) zero_le
+    · refine le_of_eq_of_le (Comp.outProb_eq_zero_of_never fun ω o ho hq => ?_) zero_le
       subst hq
       rcases prim.chBody_out P Tcz f hf hdeg v k ω _ ho with h | h | ⟨y, hy, h, h1', h2'⟩
       · cases h
@@ -574,7 +570,7 @@ theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic
     · obtain ⟨x, hx, hpx⟩ := Finset.mem_image.1 hS
       simp only [pr, Prod.mk.injEq] at hpx
       obtain ⟨-, hlo, -⟩ := IchF_facts P.N P.xch P.d f hf hdeg hdd hx
-      refine le_of_eq (Comp.outProb_eq_zero_of fun ω o ho hq => ?_)
+      refine le_of_eq (Comp.outProb_eq_zero_of_never fun ω o ho hq => ?_)
       subst hq
       rcases prim.chBody_pair P Tcz f hf hdeg hdd x hx v k (by omega) hpx.2.symm ω _ ho with
         h | h <;> cases h

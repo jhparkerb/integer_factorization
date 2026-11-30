@@ -3048,11 +3048,6 @@ section FinishCand2
 
 variable {P : Params}
 
-theorem γK_eq (F : FormField) (a b : ℤ) :
-    F.γK a b = ((F.cd * a : ℤ) : F.K) - (b : F.K) * (F.θ : F.K) := by
-  unfold FormField.γK FormField.γ FormField.θA
-  simp
-
 theorem aeval_foldr (F : FormField) (t : F.K) (ents : List ((ℤ × ℤ) × ℤ)) :
     Polynomial.aeval t (ents.foldr (fun x acc =>
         (Polynomial.C (F.cd * x.1.1) - Polynomial.C x.1.2 * Polynomial.X) * acc) (1 : ℤ[X])) =
@@ -3167,7 +3162,7 @@ theorem exists_sqrt_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.Hyp
     have hmap : (ents.map fun e : (ℤ × ℤ) × ℤ =>
         ((F.cd * e.1.1 : ℤ) : F.K) - (e.1.2 : F.K) * (F.θ : F.K)) =
         ents.map fun e => F.γK e.1.1 e.1.2 :=
-      List.map_congr_left fun e _ => (γK_eq F _ _).symm
+      List.map_congr_left fun e _ => (FormField.γK_eq F _ _).symm
     rw [map_sub, map_pow, map_mul, map_pow, aeval_foldr, hmap, hβy, hDθ, hy, sub_self]
   have hft : σ.C.ftil (σ.X.vec ι) = F.ftil := hM.ftil_eq.symm
   have hcd : cdS σ ι = F.cd := hM.cd_eq.symm

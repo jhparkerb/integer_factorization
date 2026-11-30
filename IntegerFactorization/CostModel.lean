@@ -381,6 +381,8 @@ def ilg (a : ℤ) : ℕ := lg a.natAbs
 
 theorem lg_mono {a b : ℕ} (h : a ≤ b) : lg a ≤ lg b := max_le_max le_rfl (Nat.size_le_size h)
 
+theorem one_le_lg (n : ℕ) : 1 ≤ lg n := le_max_left _ _
+
 theorem lg_sq_le (n : ℕ) : lg (n ^ 2) ≤ 2 * lg n := by
   have h3 : (n ^ 2).size ≤ 2 * n.size := by
     rw [Nat.size_le]

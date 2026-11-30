@@ -13,7 +13,8 @@ step label instead of a name that says what the declaration states).
 It also checks the names of the declarations the proof of `Theorem_1_1` uses (those reachable from
 it), and fails on any, outside `namingExceptions`, that is named by a paper number
 (`hasPaperLabel`), is a version `X'` or `X2` of another name `X`, or carries the `Comp` suffix `C`
-although its type does not mention `Comp`. Run with `scripts/status.sh` (or
+although its type does not mention `Comp`; and on two theorems of the proof with the same
+statement (an alias or a duplicate). Run with `scripts/status.sh` (or
 `lake env lean scripts/Audit.lean`).
 -/
 
@@ -154,6 +155,7 @@ elab "#audit_project" : command => do
   let mut versioned : Array Name := #[]
   let mut cSuffixed : Array Name := #[]
   let mut coneSize : Nat := 0
+  let mut byType : Std.HashMap UInt64 (Array Name) := {}
   for n in used.toList do
     let some idx := env.getModuleIdxFor? n | continue
     unless (`IntegerFactorization).isPrefixOf env.header.moduleNames[idx.toNat]! do continue
@@ -168,6 +170,8 @@ elab "#audit_project" : command => do
         (env.contains (n.getPrefix.str base)) then
       versioned := versioned.push n
     let some ci := env.find? n | continue
+    if let .thmInfo ti := ci then
+      byType := byType.insert (hash ti.type) ((byType.getD (hash ti.type) #[]).push n)
     let isDecl := ci matches .thmInfo _ || ci matches .defnInfo _ || ci matches .inductInfo _
     if isDecl && last.endsWith "C" && last.length > 1 && !mentionsComp env ci.type then
       cSuffixed := cSuffixed.push n
@@ -179,6 +183,16 @@ elab "#audit_project" : command => do
   unless versioned.isEmpty do
     logError m!"{versioned.size} declarations of the proof are a version (`X'`, `X2`) of \
       another name `X`: {versioned.qsort Name.lt}"
+  let mut dups : Array (Array Name) := #[]
+  for (_, ns) in byType.toList do
+    if ns.size < 2 then continue
+    for i in [0:ns.size] do
+      let same := ns.filter fun m =>
+        (env.find? m).map (·.type) == (env.find? ns[i]!).map (·.type)
+      if same.size > 1 && same[0]! == ns[i]! then dups := dups.push (same.qsort Name.lt)
+  unless dups.isEmpty do
+    logError m!"{dups.size} groups of theorems of the proof state the same statement \
+      (keep one): {dups.qsort (fun a b => a[0]!.lt b[0]!)}"
   unless cSuffixed.isEmpty do
     logError m!"{cSuffixed.size} declarations of the proof have the `Comp` suffix `C` but \
       their type does not mention `Comp`: {cSuffixed.qsort Name.lt}"

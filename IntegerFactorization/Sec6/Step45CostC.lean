@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.PhaseC
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.LapSamplerCost
+import IntegerFactorization.Sec6.SetupDrawsC
 
 /-!
 # Steps 4–5 of the outer phase: expected time and worst-case space (PDF pp. 46–49)
@@ -366,10 +367,6 @@ theorem param_sizes {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     have h2 := hL.loglog
     nlinarith
 
-/-- `L_N(1/3, a) L_N(1/3, b) = L_N(1/3, a + b)`. -/
-theorem L13_mul (x a b : ℝ) : L13 x a * L13 x b = L13 x (a + b) := by
-  unfold L13; rw [← exp_add]; ring_nf
-
 theorem logb_two_le {x : ℝ} (hx : 1 ≤ x) : logb 2 x ≤ 2 * log x := by
   have h2 := Real.log_two_gt_d9
   have h0 : 0 ≤ log x := log_nonneg hx
@@ -512,14 +509,14 @@ theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ 
     calc L13 N 36.2 * X ^ 2 ≤ L13 N 36.2 * L13 N 0.01 :=
           mul_le_mul_of_nonneg_left hXL (L13_pos _ _).le
       _ = L13 N 36.21 := by rw [L13_mul]; norm_num
-      _ ≤ L5 := L13_mono_arg hΛ (by norm_num)
+      _ ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
   have hR3 : R ^ 3 ≤ L5 := by
     calc R ^ 3 ≤ A ^ 3 := pow_le_pow_left₀ hR0 hR 3
       _ = L13 N 54.3 := by
         rw [pow_succ, sq, L13_mul, L13_mul]; norm_num
-      _ ≤ L5 := L13_mono_arg hΛ (by norm_num)
+      _ ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
   have h19 : L13 N 19 + 1 ≤ 2 * L5 := by
-    have : L13 N 19 ≤ L5 := L13_mono_arg hΛ (by norm_num)
+    have : L13 N 19 ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
     have : 1 ≤ L5 := one_le_exp (by positivity)
     linarith
   have hℓ11 : 1 ≤ ℓ ^ 11 := one_le_pow₀ hℓ
@@ -656,11 +653,6 @@ theorem sb_bindT [Sized α] {c : Comp α} {f : α → Comp β} {S s₁ b : ℕ} 
 theorem sb_mono {c : Comp α} {s s' : ℕ} {Q Q' : α → Prop} (h : c.SB s Q) (hs : s ≤ s')
     (hQ : ∀ x, Q x → Q' x) : c.SB s' Q' := h.mono (by exact_mod_cast hs) hQ
 
-theorem DetB_sb {c : Comp α} {v : α} {t s : ℕ} (h : Comp.DetB c v t s) :
-    c.SB s (· = v) := fun ω => by
-  obtain ⟨q, hq, -, hs⟩ := h.eq_some ω
-  exact ⟨v, q, hq, rfl, by exact_mod_cast hs⟩
-
 theorem sb_withTime {c : Comp α} {s : ℕ∞} {Q : α → Prop} (t : ℕ∞) (hc : c.SB s Q) :
     (withTime t c).SB s Q := fun ω => by
   obtain ⟨x, k, h1, h2, h3⟩ := hc (evens ω)
@@ -768,13 +760,10 @@ theorem InR.natAbs_lt {r : ℤ} (h : InR N r) (hNE : N < 2 ^ E) : r.natAbs < 2 ^
 theorem InR.bits_le {r : ℤ} (h : InR N r) (hNE : N < 2 ^ E) : Sized.bits r ≤ E + 1 :=
   bits_int_le (h.natAbs_lt hNE)
 
-theorem sb_det {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
-    k.run.SB s (· = v) := Comp.DetCost.sb_run k
-
 theorem sb_modC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) {p : ℤ} (hp : p.natAbs < 2 ^ E) :
     (prim.modC p N).SB (3 * UE prim.C E : ℕ) (InR N) := by
   have hU := UE_facts prim.C E
-  refine sb_mono (DetB_sb (prim.detB_modC p (by omega) (by omega) hp hNE)) (by omega) ?_
+  refine sb_mono (Comp.DetB.sb (prim.detB_modC p (by omega) (by omega) hp hNE)) (by omega) ?_
   rintro r rfl
   exact ⟨Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ (by omega)⟩
 
@@ -782,7 +771,7 @@ theorem sb_mulModC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) {a b : ℤ}
     (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) (hab : (a * b).natAbs < 2 ^ E) :
     (mulModC prim N a b).SB (5 * UE prim.C E : ℕ) (InR N) := by
   have hU := UE_facts prim.C E
-  refine sb_mono (sb_bindN (DetB_sb (prim.detB_mul (by omega) ha hb))
+  refine sb_mono (sb_bindN (Comp.DetB.sb (prim.detB_mul (by omega) ha hb))
     (fun x hx => hx ▸ bits_int_le hab) fun x hx => hx ▸ sb_modC prim hN hE hNE hab)
     (by omega) fun _ h => h
 
@@ -796,10 +785,10 @@ theorem sb_invModC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) {a : ℤ}
   have hs' : (prim.xgcd a N).val.2.1.natAbs < 2 ^ (prim.C * E + E) := natAbs_mono hs (by omega)
   have hNE' : N < 2 ^ (prim.C * E + E) :=
     lt_of_lt_of_le hNE (Nat.pow_le_pow_right (by norm_num) (by omega))
-  have hm := DetB_sb (prim.detB_modC (N := N) (E := prim.C * E + E) _ (by omega) (by omega)
+  have hm := Comp.DetB.sb (prim.detB_modC (N := N) (E := prim.C * E + E) _ (by omega) (by omega)
     hs' hNE')
   refine sb_mono (sb_bindN (s₂ := 2 * (prim.C * E + E + 1) + prim.C * (prim.C * E + E))
-    (DetB_sb (prim.detB_xgcd (by omega) ha hN'))
+    (Comp.DetB.sb (prim.detB_xgcd (by omega) ha hN'))
     (R := InR N) (fun x hx => hx ▸ hv) fun x hx => by
       subst hx
       exact sb_mono hm le_rfl fun r hr => by
@@ -813,7 +802,7 @@ theorem sb_modpowC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) (b : ℤ) (k 
   unfold modpowC
   split
   · next h =>
-    refine sb_mono (sb_bindN (sb_det (prim.modpow b.toNat k N h.1 h.2))
+    refine sb_mono (sb_bindN (Comp.DetCost.sb_run (prim.modpow b.toNat k N h.1 h.2))
       (fun x hx => hx ▸ (prim.modpow b.toNat k N h.1 h.2).fits)
       fun x _ => Comp.sb_pure (Q := InR N) (a := (x : ℤ)) ?_) (by omega) fun _ h => h
     · rename_i hx
@@ -842,7 +831,7 @@ theorem sb_sumC (hE : 2 ≤ E) (l : List ℤ) (hl : (l.map Int.natAbs).sum < 2 ^
       simp only [List.map_cons, List.sum_cons] at hs
       refine ⟨prim.C * E, ?_, ?_⟩
       · have := bits_int_le (show s.natAbs < 2 ^ E by omega); omega
-      · refine sb_mono (DetB_sb (prim.detB_add (by omega) (show s.natAbs < 2 ^ E by omega)
+      · refine sb_mono (Comp.DetB.sb (prim.detB_add (by omega) (show s.natAbs < 2 ^ E by omega)
           (show x.natAbs < 2 ^ E by omega))) le_rfl ?_
         rintro v rfl
         have := Int.natAbs_add_le s x
@@ -855,7 +844,7 @@ theorem sb_halfSumC (hE : 2 ≤ E) (l : List ℤ) (hl : (l.map Int.natAbs).sum <
   have hU := UE_facts prim.C E
   have h2 := Primitives.two_natAbs_lt hE
   refine sb_mono (sb_bindN (sb_sumC prim hE l hl) (fun s hs => bits_int_le hs) fun S hS =>
-    sb_bindN (DetB_sb (prim.detB_divmod two_ne_zero (by omega) hS h2))
+    sb_bindN (Comp.DetB.sb (prim.detB_divmod two_ne_zero (by omega) hS h2))
       (fun qr hqr => hqr ▸ Primitives.bits_divmod_le hS (by norm_num) h2)
       fun qr hqr => Comp.sb_pure (Q := fun q : ℤ => q.natAbs < 2 ^ E) ?_) (by omega)
     fun _ h => h
@@ -901,9 +890,9 @@ theorem sb_hornModC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) (β : ℤ[X]
       have hy : (acc * t).natAbs < 2 ^ E := by omega
       have hs : (acc * t + c).natAbs < 2 ^ E := by have := Int.natAbs_add_le (acc * t) c; omega
       refine ⟨7 * UE prim.C E, by have := hacc.bits_le hNE; omega, ?_⟩
-      refine sb_mono (sb_bindN (DetB_sb (prim.detB_mul (by omega) ha (by omega)))
+      refine sb_mono (sb_bindN (Comp.DetB.sb (prim.detB_mul (by omega) ha (by omega)))
         (fun y hy' => hy' ▸ bits_int_le hy) fun y hy' => hy' ▸ sb_bindN
-          (DetB_sb (prim.detB_add (by omega) hy (by omega)))
+          (Comp.DetB.sb (prim.detB_add (by omega) hy (by omega)))
           (fun z hz => hz ▸ bits_int_le hs) fun z hz => hz ▸ sb_modC prim hN hE hNE hs)
         (by omega) fun r hr => ⟨fun y hy => hc y (List.mem_cons_of_mem _ hy), hr⟩)
     ((List.range (β.natDegree + 1)).reverse.map β.coeff) 0 ⟨fun c hc => by
@@ -912,7 +901,7 @@ theorem sb_hornModC (hN : 2 ≤ N) (hE : 2 ≤ E) (hNE : N < 2 ^ E) (β : ℤ[X]
 
 theorem sb_subC (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
     (prim.subC a b).SB (prim.C * E : ℕ) (· = a - b) :=
-  sb_mono (DetB_sb (prim.detB_add hE ha (show (-b).natAbs < 2 ^ E by simpa using hb))) le_rfl
+  sb_mono (Comp.DetB.sb (prim.detB_add hE ha (show (-b).natAbs < 2 ^ E by simpa using hb))) le_rfl
     fun x hx => by rw [hx, sub_eq_add_neg]
 
 variable {P : Params} (σ : Setup P)
@@ -938,12 +927,12 @@ theorem sb_gamInvC (hN : 2 ≤ P.N) (hE : 2 ≤ E) (hNE : P.N < 2 ^ E) {m : ℤ}
   have hb' : ab.2.natAbs < 2 ^ E := by omega
   have hm'' : m.natAbs < 2 ^ E := by omega
   have ha' : ab.1.natAbs < 2 ^ E := by omega
-  refine sb_mono (sb_bindN (DetB_sb (prim.detB_mul (by omega) hb' hm''))
+  refine sb_mono (sb_bindN (Comp.DetB.sb (prim.detB_mul (by omega) hb' hm''))
     (fun u hu' => hu' ▸ bits_int_le (show (ab.2 * m).natAbs < 2 ^ E by omega))
     fun u hu' => hu' ▸ sb_bindN (sb_subC prim (by omega) ha'
       (show (ab.2 * m).natAbs < 2 ^ E by omega))
     (fun v hv' => hv' ▸ bits_int_le (show (ab.1 - ab.2 * m).natAbs < 2 ^ E by omega))
-    fun v hv' => hv' ▸ sb_bindN (DetB_sb (prim.detB_mul (by omega) hcd'
+    fun v hv' => hv' ▸ sb_bindN (Comp.DetB.sb (prim.detB_mul (by omega) hcd'
       (show (ab.1 - ab.2 * m).natAbs < 2 ^ E by omega)))
     (fun w hw' => hw' ▸ bits_int_le hw) fun w hw' => hw' ▸ sb_invModC prim hN hE hNE hw)
     (by omega) fun _ h => h
@@ -987,23 +976,23 @@ theorem sb_fdC (hE : 2 ≤ E) (C : PolyCtx) (c : C.Vec) (x : ℤ) {a : ℕ} (ha 
         have hb := fun {z : ℤ} {e : ℕ} (hz : z.natAbs < 2 ^ e) (he : e ≤ E) =>
           bits_int_le (natAbs_mono hz he)
         refine sb_mono (sb_bindN (s₂ := 8 * UE prim.C E) (b := E + 1)
-          (DetB_sb (prim.detB_mul (by omega) (L (hcf _) (by omega)) (L h2 (by omega))))
+          (Comp.DetB.sb (prim.detB_mul (by omega) (L (hcf _) (by omega)) (L h2 (by omega))))
           (fun y hy => hy ▸ hb e1 (by omega)) fun y hy => ?_) (by omega) fun _ h => h
         subst hy
         refine sb_mono (sb_bindN (s₂ := 6 * UE prim.C E) (b := E + 1)
-          (DetB_sb (prim.detB_mul (by omega) (L hk1 (by omega)) (L e1 (by omega))))
+          (Comp.DetB.sb (prim.detB_mul (by omega) (L hk1 (by omega)) (L e1 (by omega))))
           (fun y hy => hy ▸ hb e2 (by omega)) fun z hz => ?_) (by omega) fun _ h => h
         subst hz
         refine sb_mono (sb_bindN (s₂ := 4 * UE prim.C E) (b := E + 1)
-          (DetB_sb (prim.detB_mul (by omega) (L h1 (by omega)) (L hx (by omega))))
+          (Comp.DetB.sb (prim.detB_mul (by omega) (L h1 (by omega)) (L hx (by omega))))
           (fun y hy => hy ▸ hb e3 (by omega)) fun w hw => ?_) (by omega) fun _ h => h
         subst hw
         refine sb_mono (sb_bindN (s₂ := 2 * UE prim.C E) (b := E + 1)
-          (DetB_sb (prim.detB_add (by omega) (L e3 (by omega)) (L e2 (by omega))))
+          (Comp.DetB.sb (prim.detB_add (by omega) (L e3 (by omega)) (L e2 (by omega))))
           (fun y hy => hy ▸ hb e4 (by omega)) fun u hu => ?_) (by omega) fun _ h => h
         subst hu
         refine sb_mono (sb_bindN (s₂ := 0) (b := E + 1)
-          (DetB_sb (prim.detB_mul (by omega) (L h2 (by omega)) (L hcd (by omega))))
+          (Comp.DetB.sb (prim.detB_mul (by omega) (L h2 (by omega)) (L hcd (by omega))))
           (fun y hy => hy ▸ hb e5 (by omega)) fun v hv => ?_) (by omega) fun _ h => h
         subst hv
         exact Comp.sb_pure ⟨natAbs_mono e4 (by rw [hsucc]; omega),
@@ -1058,7 +1047,7 @@ theorem sb_vpC (hE : 2 ≤ E) {p : ℕ} (hp : 0 < p) (hpE : p < 2 ^ E) {n : ℤ}
       · unfold Primitives.divC
         simp only [hp0, ↓reduceDIte]
         have hs1 : s.1.natAbs < 2 ^ E := by omega
-        refine sb_mono (sb_bindN (s₂ := 0) (DetB_sb (prim.detB_divmod hp0 (by omega) hs1 hpE'))
+        refine sb_mono (sb_bindN (s₂ := 0) (Comp.DetB.sb (prim.detB_divmod hp0 (by omega) hs1 hpE'))
           (fun qr hqr => hqr ▸ Primitives.bits_divmod_le hs1 (by omega) hpE') fun qr hqr => ?_)
           (by omega) fun _ h => h
         subst hqr
@@ -1163,7 +1152,7 @@ theorem sb_sideYC {n nb : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ 
     Nat.mul_le_mul_right (n + 1) hl
   unfold sideYC
   refine sb_mono (sb_bindN (b := E + 1) (s₂ := 51 * UE prim.C E + 2 * X)
-    (DetB_sb (prim.detB_mul (by omega) (L hcd1 (by omega)) (L hm1 (by omega))))
+    (Comp.DetB.sb (prim.detB_mul (by omega) (L hcd1 (by omega)) (L hm1 (by omega))))
     (fun t ht' => ht' ▸ bits_int_le (L ht (by omega))) fun t ht' => ?_) (by omega) fun _ h => h
   subst ht'
   refine sb_mono (sb_bindN (b := E + 1) (s₂ := 42 * UE prim.C E + 2 * X)
@@ -1285,7 +1274,7 @@ theorem sb_yC {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     exact lt_of_lt_of_le (lt_of_le_of_lt (Nat.mul_le_mul_right _ this) p2)
       (Nat.pow_le_pow_right (by norm_num) (by omega))
   unfold yC
-  refine sb_bindT (b := E + 1) (sb_mono (DetB_sb hmB) (show _ ≤ 7 * UE prim.C E by omega)
+  refine sb_bindT (b := E + 1) (sb_mono (Comp.DetB.sb hmB) (show _ ≤ 7 * UE prim.C E by omega)
     fun x hx => hx) (fun x hx => hx ▸ bits_nat_le (by omega)) (by omega) fun x hx => ?_
   subst hx
   refine sb_bindT (b := E + 1) (sb_halfSumC prim hE _ (hsC .one)) (fun e he => bits_int_le he)
@@ -1323,7 +1312,8 @@ theorem sb_gcdC (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E) (hb : b.natAb
   have hv : Sized.bits (prim.xgcd a b).val ≤ prim.C * E :=
     (prim.xgcd a b).cost.fits.trans (prim.cost_le hE ha hb).2
   unfold Primitives.gcdC
-  refine sb_mono (sb_bindN (s₂ := 0) (DetB_sb (prim.detB_xgcd hE ha hb)) (fun v hv' => hv' ▸ hv)
+  refine sb_mono (sb_bindN (s₂ := 0) (Comp.DetB.sb (prim.detB_xgcd hE ha hb))
+      (fun v hv' => hv' ▸ hv)
     fun v hv' => Comp.sb_pure (Q := fun g : ℕ => Sized.bits g ≤ UE prim.C E) ?_)
     (by omega) fun _ h => h
   subst hv'
@@ -2150,7 +2140,7 @@ theorem step45C_sb_P (prim : Primitives) {K : ℝ} (hK : SqrtCostBound prim K) {
       calc exp (20 : ℝ) = exp 1 ^ 20 := by rw [← exp_nat_mul]; norm_num
         _ ≤ 2.7182818286 ^ 20 := pow_le_pow_left₀ (exp_pos 1).le this.le 20
         _ ≤ 10 ^ 9 / 2 := by norm_num
-    have h3 : L13 N 18 ≤ a := L13_mono_arg hΛ (by norm_num)
+    have h3 : L13 N 18 ≤ a := L13_mono_of_nonneg hΛ (by norm_num)
     have h4 : (h1.trans le_rfl : (primesB (P := P)).length ≤ P.B + 1) = h1 := rfl
     have : ((primesB (P := P)).length : ℝ) ≤ P.B + 1 := by exact_mod_cast h1
     nlinarith [exp_pos (20 : ℝ)]

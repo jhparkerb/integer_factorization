@@ -136,6 +136,8 @@ namespace Comp
 /-- A computation that is measurable and halts on every coin sequence. -/
 def Ok {α : Type} (c : Comp α) : Prop := c.Meas ∧ c.Halts
 
+theorem Ok.meas {α : Type} {c : Comp α} (h : c.Ok) : c.Meas := h.1
+
 theorem ok_pure {α : Type} (a : α) : (Comp.pure a).Ok := ⟨meas_pure a, fun _ => rfl⟩
 
 theorem ok_charge {α : Type} (t s : ℕ∞) (a : α) : (Comp.charge t s a).Ok :=

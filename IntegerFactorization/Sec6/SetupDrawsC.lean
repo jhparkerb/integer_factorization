@@ -88,7 +88,7 @@ theorem tb_drawH0 (h3 : 3 ≤ P.d) :
     (drawH0 prim P).TB ((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞)
       (fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d) := by
   classical
-  set c := prim.irredF3 P.d (Th0 P) h3 (odd_d P)
+  set c := prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))
   obtain ⟨⟨hm, he, -⟩, -, hunif⟩ := c.2
   have hD : drawH0 prim P = c.1 := by unfold drawH0; rw [dite_eq_left_of_eq_true (eq_true h3)]
   rw [hD]
@@ -458,7 +458,7 @@ theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
   · unfold drawH0
     split
     · next h3 =>
-      obtain ⟨⟨-, -, hv⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h3 (odd_d P)).2
+      obtain ⟨⟨-, -, hv⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))).2
       obtain ⟨v, -, -, hs⟩ := hv ω
       exact_mod_cast hs
     · simp [Comp.space, Comp.pure]
@@ -467,7 +467,7 @@ theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
     unfold drawH0 at hv
     split at hv
     · next h3 =>
-      obtain ⟨⟨-, -, hv'⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h3 (odd_d P)).2
+      obtain ⟨⟨-, -, hv'⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))).2
       obtain ⟨v, hv1, hb, -⟩ := hv' ω
       rw [hv, Option.some.injEq] at hv1
       subst hv1

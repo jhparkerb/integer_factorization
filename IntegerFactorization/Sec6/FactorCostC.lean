@@ -1317,7 +1317,7 @@ theorem space_absorb : ∀ᶠ N : ℕ in atTop, ((prim.sS (lg N + 1) : ℕ) : �
         rw [mul_pow]; ring
     _ ≤ _ := hQ
 
-theorem ok_facBelowC (N m : ℕ) : (prim.facBelow N m).Ok := by
+theorem ok_facBelow (N m : ℕ) : (prim.facBelow N m).Ok := by
   unfold facBelow
   split_ifs
   · exact prim.ok_factorC m
@@ -1362,7 +1362,7 @@ theorem factorC_expTime_le_singleSplitC (prim : Primitives) :
   set aR : ℝ := (prim.C : ℝ) * (E : ℝ) ^ prim.C +
     exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2)
   set Kfd : ℝ≥0∞ := ENNReal.ofReal aR + (ENNReal.ofReal T + S)
-  have hfac := prim.ok_facBelowC N
+  have hfac := prim.ok_facBelow N
   -- the search for `d*` of every item
   have hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
       (prim.findDivC (prim.facBelow N) N2).expTime ≤ Kfd := by

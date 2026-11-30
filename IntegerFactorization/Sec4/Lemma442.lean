@@ -359,21 +359,6 @@ theorem exp_27_le {x : ℝ} (h : exp (-1 * x) ≤ 1 / 100) :
 theorem PolyCtx.X0a_nonneg (C : PolyCtx) (w : ℤ × ℤ) (c : C.Vec) : 0 ≤ C.X0a w c := by
   unfold PolyCtx.X0a wt; split_ifs <;> positivity
 
-/-- Pure arithmetic: closeness of `avgW` to `ν₀` from `|avgW − ν(z₀)| ≤ e ν(z₀)` and
-`|ν(z₀) − ν₀| ≤ (e/100) ν₀`. -/
-theorem close_alg {a nz ν e e28 : ℝ} (he0 : 0 ≤ e) (he : e ≤ 1 / 100) (_h28 : 0 ≤ e28)
-    (he28 : e28 ≤ e / 100) (hν : 0 ≤ ν) (h1 : |a - nz| ≤ e * nz) (h2 : |nz - ν| ≤ e28 * ν) :
-    |a - ν| ≤ 11 / 10 * e * ν := by
-  obtain ⟨h1l, h1r⟩ := abs_le.1 h1
-  obtain ⟨h2l, h2r⟩ := abs_le.1 h2
-  have k2 := mul_le_mul_of_nonneg_right he28 hν
-  have hnz : nz ≤ (1 + e / 100) * ν := by nlinarith
-  have k1 := mul_le_mul_of_nonneg_left hnz he0
-  have k3 : e * e * ν ≤ e * (1 / 100) * ν := by
-    nlinarith [mul_nonneg (sub_nonneg.2 he) (mul_nonneg he0 hν)]
-  have k4 := mul_nonneg he0 hν
-  rw [abs_le]; constructor <;> nlinarith
-
 /-- `e^{−31x} ≤ e^{−27x}/100` once `e^{−x} ≤ 1/100`. -/
 theorem exp_31_le {x : ℝ} (hx : 0 ≤ x) (h : exp (-1 * x) ≤ 1 / 100) :
     exp (-31 * x) ≤ exp (-27 * x) / 100 := by
@@ -3680,9 +3665,9 @@ theorem abs_avgW_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
   rintro P hP ⟨h4a, hnu, hs1, hs2, -⟩ C hCP q₀ hR w hw z0 R mAP hA hz0
   have h1 := h4a _ _ z0 R mAP hA
   have h2 := hnu C hCP q₀ hR w hw z0 hz0
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have he28 := exp_28_le hs2
-  exact close_alg (exp_pos _).le hs1 (exp_pos _).le he28 hν0 h1 h2
+  exact avg_alg (exp_pos _).le hs1 (exp_pos _).le he28 hν0 h1 h2
 
 /-! #### The `P₀` moment bounds from the box shifts, and the transfer to `P_Lap` -/
 
@@ -3770,7 +3755,7 @@ theorem abs_E0_Bt_X0a_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ 
   subst hCP
   obtain ⟨W₀, Δ, Rmin, hgeom, hgood⟩ := hdir C rfl q₀ hR w hw
   obtain ⟨hn1, ha, hb, hgcd, hW4, hR1, hRle, hOK, hθ, hηε⟩ := hgeom
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have hν97 := hνl C rfl q₀ hR w hw
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
@@ -3878,7 +3863,7 @@ theorem abs_E0_U0_X0a_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ 
   rintro P hP ⟨h0, htr, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR lap w hw
   subst hCP
   have hP0 := h0 C rfl q₀ hR w hw
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   cases lap
   · have hU : C.U0 false = C.Bt := by simp [PolyCtx.U0]
@@ -3920,7 +3905,7 @@ theorem E0_U0_X0a_bounds (hC : ClassicalInputs) : EvParams fun P => ∀ C : Poly
   rintro P hP ⟨hfs, hs1, hs2, -⟩ C hCP q₀ hR lap w hw
   have h := hfs C hCP q₀ hR lap w hw
   obtain ⟨hl, hr⟩ := abs_le.1 h
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have h27 := exp_27_le hs2
   have k := mul_le_mul_of_nonneg_right h27 hν0
   have k2 := mul_nonneg (exp_pos (-26 * P.llN ^ 2)).le hν0
@@ -3958,8 +3943,8 @@ theorem E0_Bt_X0a_mul_le_of_not_adjBins (hC : ClassicalInputs) : EvParams fun P 
     ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
       (mul_le_of_le_one_left (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₁ hw₁ c)).trans
         (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
-  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hν1 : 0 ≤ C.ν0 w₁ := nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
     exp_31_le (sq_nonneg _) hs2
@@ -4064,8 +4049,8 @@ theorem E0_U0_X0a_mul_le_of_not_adjBins (hC : ClassicalInputs) : EvParams fun P 
     lap w₁ hw₁ w₂ hw₂ hne hna
   subst hCP
   have hP0 := hfar C rfl q₀ hR w₁ hw₁ w₂ hw₂ hne hna
-  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hν1 : 0 ≤ C.ν0 w₁ := nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have hE20 : 0 ≤ C.E0 C.Bt (C.X0a w₂) := C.E0_nonneg fun _ _ => C.X0a_nonneg _ _
   cases lap
@@ -4161,8 +4146,8 @@ theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
     ⟨mul_nonneg (C.X0a_nonneg _ _) (C.X0a_nonneg _ _),
       (mul_le_of_le_one_left (C.X0a_nonneg _ _) (hX1 C rfl q₀ hR w₁ hw₁R c)).trans
         (hX1 C rfl q₀ hR w₂ hw₂ c)⟩
-  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hν1 : 0 ≤ C.ν0 w₁ := nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have he31 : exp (-31 * C.P.llN ^ 2) ≤ exp (-27 * C.P.llN ^ 2) / 100 :=
     exp_31_le (sq_nonneg _) hs2
@@ -4210,7 +4195,7 @@ theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
     rw [C.avgBox_pair (C.d - 1) W₀ (C.pairSh w₁ w₂ (C.d - 1)) w₁ w₂ (pairM w₁ w₂) z0 c hz0
       (fun v _ => C.pairSh_S1 (C.d - 1) hd w₁ w₂ v) (fun v _ => C.pairSh_S2 (C.d - 1) hd w₁ w₂ v)]
     have hnz := hnu C rfl q₀ hR w₁ hw₁R z0 hzz
-    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 := PolyCtx.nu_nonneg _ _ _
+    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 := nu_nonneg _ _ _
     have hnz2 : nu (z0 : ℝ) (C.tuned0 w₁).2 (C.tuned0 w₁).1 ≤ 3 / 2 * C.ν0 w₁ := by
       have := (abs_le.1 hnz).2
       nlinarith [mul_nonneg (sub_nonneg.2 he28') hν1]
@@ -4297,8 +4282,8 @@ theorem E0_U0_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
   have hw₁R : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀ :=
     Finset.mem_of_mem_erase (Finset.mem_filter.1 hw₁).1
   have hP0 := hadj C rfl q₀ hR w₂ hw₂ w₁ hw₁
-  have hν1 : 0 ≤ C.ν0 w₁ := PolyCtx.nu_nonneg _ _ _
-  have hν2 : 0 ≤ C.ν0 w₂ := PolyCtx.nu_nonneg _ _ _
+  have hν1 : 0 ≤ C.ν0 w₁ := nu_nonneg _ _ _
+  have hν2 : 0 ≤ C.ν0 w₂ := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have hE20 : 0 ≤ C.E0 C.Bt (C.X0a w₂) := C.E0_nonneg fun _ _ => C.X0a_nonneg _ _
   have hQ : 0 ≤ C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂) := mul_nonneg hν1 hE20
@@ -4396,7 +4381,7 @@ theorem E0_Bt_Esk0_X0a_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
     · show (if C.Esk0 w c then C.X0a w c else 0) ∈ Set.Icc (0 : ℝ) 1
       rw [ite_eq_right h]
       exact ⟨le_rfl, zero_le_one⟩
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have hx0 : 0 ≤ exp (-27 * C.P.llN ^ 2) := (exp_pos _).le
   have he28 := exp_28_le hs2
   have he28' : exp (-28 * C.P.llN ^ 2) ≤ 1 / 2 := by
@@ -4423,7 +4408,7 @@ theorem E0_Bt_Esk0_X0a_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
     obtain ⟨z0, hz0, hwin, hzz⟩ := hgood c hc
     rw [C.avgBox_esk C.d W₀ (fun v => v) w 3 z0 c hz0 (fun v _ => C.id_S1 w v)]
     have hnz := hnu C rfl q₀ hR w hw z0 hzz
-    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 := PolyCtx.nu_nonneg _ _ _
+    have hnz0 : 0 ≤ nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 := nu_nonneg _ _ _
     have hnz2 : nu (z0 : ℝ) (C.tuned0 w).2 (C.tuned0 w).1 ≤ 3 / 2 * C.ν0 w := by
       have := (abs_le.1 hnz).2
       nlinarith [mul_nonneg (sub_nonneg.2 he28') hν0]
@@ -4500,7 +4485,7 @@ theorem E0_U0_Esk0_X0a_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
   rintro P hP ⟨hesk, htr, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR lap w hw
   subst hCP
   have hP0 := hesk C rfl q₀ hR w hw
-  have hν0 : 0 ≤ C.ν0 w := PolyCtx.nu_nonneg _ _ _
+  have hν0 : 0 ≤ C.ν0 w := nu_nonneg _ _ _
   have hL9 : 0 ≤ L13 C.P.N (-0.90) := (exp_pos _).le
   have hL9ν : 0 ≤ L13 C.P.N (-0.90) * C.ν0 w := mul_nonneg hL9 hν0
   cases lap
@@ -4644,7 +4629,7 @@ theorem lemma_4_4_2 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
   have hX0 : ∀ w c, 0 ≤ C.X0a w c := fun w c => by
     unfold PolyCtx.X0a wt; split_ifs <;> positivity
   have hX1 := hXa C rfl q₀ hset
-  have hν0 : ∀ w, 0 ≤ C.ν0 w := fun w => PolyCtx.nu_nonneg _ _ _
+  have hν0 : ∀ w, 0 ≤ C.ν0 w := fun w => nu_nonneg _ _ _
   set e : ℤ × ℤ → ℝ := fun w => C.E0 U (C.X0a w) with he_def
   have he0 : ∀ w, 0 ≤ e w := fun w => C.E0_nonneg fun _ _ => hX0 w _
   have hfst := hfirst C rfl q₀ hset lap

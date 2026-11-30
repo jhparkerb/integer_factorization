@@ -129,8 +129,8 @@ theorem bits_splitOK_le {α : Type} [Sized α] {N : ℕ} {o : DOut α} (h : Spli
 theorem time_sum_le {N : ℕ} (hΛ : 10 ^ 4 ≤ Lambda13 (N : ℝ)) :
     L13 N 37 + L13 N 40 + L13 N 55.05 ≤ L13 N 55.1 := by
   have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := by linarith
-  have h1 := L13_mono_arg hΛ0 (show (37 : ℝ) ≤ 55.05 by norm_num)
-  have h2 := L13_mono_arg hΛ0 (show (40 : ℝ) ≤ 55.05 by norm_num)
+  have h1 := L13_mono_of_nonneg hΛ0 (show (37 : ℝ) ≤ 55.05 by norm_num)
+  have h2 := L13_mono_of_nonneg hΛ0 (show (40 : ℝ) ≤ 55.05 by norm_num)
   have h3 : 3 ≤ exp (0.05 * Lambda13 (N : ℝ)) := by
     have := add_one_le_exp (0.05 * Lambda13 (N : ℝ)); linarith
   have h4 : L13 N 55.1 = exp (0.05 * Lambda13 (N : ℝ)) * L13 N 55.05 := by
@@ -144,9 +144,9 @@ theorem space_sum_le {N : ℕ} (hΛ : 10 ^ 4 ≤ Lambda13 (N : ℝ)) {b : ℕ}
     (hb : (b : ℝ) ≤ L13 N 18.2) :
     1 + b + (⌈L13 N 37.3⌉₊ + ⌈L13 N 21.2⌉₊ + ⌈L13 N 37⌉₊ + 2) ≤ ⌈L13 N 37.4⌉₊ := by
   have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := by linarith
-  have h1 := L13_mono_arg hΛ0 (show (18.2 : ℝ) ≤ 37.3 by norm_num)
-  have h2 := L13_mono_arg hΛ0 (show (21.2 : ℝ) ≤ 37.3 by norm_num)
-  have h3 := L13_mono_arg hΛ0 (show (37 : ℝ) ≤ 37.3 by norm_num)
+  have h1 := L13_mono_of_nonneg hΛ0 (show (18.2 : ℝ) ≤ 37.3 by norm_num)
+  have h2 := L13_mono_of_nonneg hΛ0 (show (21.2 : ℝ) ≤ 37.3 by norm_num)
+  have h3 := L13_mono_of_nonneg hΛ0 (show (37 : ℝ) ≤ 37.3 by norm_num)
   have h0 : 1 ≤ L13 N 37.3 := one_le_exp (by positivity)
   have c1 := (Nat.ceil_lt_add_one (L13_pos (N : ℝ) 37.3).le).le
   have c2 := (Nat.ceil_lt_add_one (L13_pos (N : ℝ) 21.2).le).le
@@ -252,7 +252,7 @@ theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
     have : ((lg N + 2 : ℕ) : ℝ) ≤ L13 N 21.2 := by push_cast; nlinarith
     exact Nat.cast_le.1 (this.trans (Nat.le_ceil _))
   have hc21 : ⌈L13 N 21.2⌉₊ ≤ ⌈L13 N 37.4⌉₊ :=
-    Nat.ceil_mono (L13_mono_arg hΛ0 (by norm_num))
+    Nat.ceil_mono (L13_mono_of_nonneg hΛ0 (by norm_num))
   have hbo : ∀ o : DOut Bool, PhaseC.SplitOK N o → Sized.bits o ≤ lg N + 2 := by
     intro o ho
     rcases o with _ | g | b
@@ -279,7 +279,7 @@ theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
         rw [bits_dout_ok]
         exact le_trans (by exact_mod_cast (show 1 + Sized.bits D ≤ ⌈L13 N 37.4⌉₊ by omega))
           le_self_add
-    · exact le_trans (by exact_mod_cast Nat.ceil_mono (L13_mono_arg hΛ0 (by norm_num)))
+    · exact le_trans (by exact_mod_cast Nat.ceil_mono (L13_mono_of_nonneg hΛ0 (by norm_num)))
         le_self_add
     refine ⟨(A : ℕ∞) + T, ?_, ?_⟩
     · have hb := space_sum_le hΛ hD.bits_le

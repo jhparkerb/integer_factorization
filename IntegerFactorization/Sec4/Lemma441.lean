@@ -183,11 +183,6 @@ theorem Xa_nonneg (D : NodeData) (w : ℤ × ℤ) (cS cO : C.Vec) : 0 ≤ C.Xa D
     unfold wt; split_ifs <;> positivity
   unfold Xa; exact mul_nonneg (h _ _ _) (h _ _ _)
 
-theorem nu_nonneg (X : ℝ) (y u : ℕ) : 0 ≤ nu X y u := by
-  unfold nu
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
-  split_ifs <;> positivity
-
 theorem νν_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.νν D w :=
   mul_nonneg (nu_nonneg _ _ _) (nu_nonneg _ _ _)
 
@@ -489,16 +484,16 @@ theorem νs_eq (D : NodeData) (w : ℤ × ℤ) (s : Bool) :
   cases s <;> rfl
 
 theorem νs_nonneg (D : NodeData) (w : ℤ × ℤ) (s : Bool) : 0 ≤ C.νs D w s := by
-  rw [C.νs_eq]; exact PolyCtx.nu_nonneg _ _ _
+  rw [C.νs_eq]; exact nu_nonneg _ _ _
 
 theorem US_false (D : NodeData) : C.US D false = C.sliceS D := by simp [US]
 theorem UO_false (D : NodeData) : C.UO D false = C.sliceO D := by simp [UO]
 
 theorem ν1_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.ν1 D w := by
-  unfold PolyCtx.ν1; exact PolyCtx.nu_nonneg _ _ _
+  unfold PolyCtx.ν1; exact nu_nonneg _ _ _
 
 theorem ν2_nonneg (D : NodeData) (w : ℤ × ℤ) : 0 ≤ C.ν2 D w := by
-  unfold PolyCtx.ν2; exact PolyCtx.nu_nonneg _ _ _
+  unfold PolyCtx.ν2; exact nu_nonneg _ _ _
 
 /-- Product law: `E[X_a] = E_{U_S}[U_a] · E_{U_O}[V_a]`. -/
 theorem E2_Xa (U U' : Finset C.Vec) (D : NodeData) (w : ℤ × ℤ) :

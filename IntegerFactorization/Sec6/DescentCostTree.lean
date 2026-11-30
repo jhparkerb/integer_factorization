@@ -92,7 +92,7 @@ theorem cst_kidsC (hS : X.Sz prim B V) (hX : X.Num) {y : ℕ} {cd : ℤ}
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  have hlg := LapCost.one_le_lg X.C.N
+  have hlg := one_le_lg X.C.N
   have hN1 : 1 ≤ X.C.N := by have := hX.Q0_le; omega
   have hEB : (prim.C + 1) * lg X.C.N ≤ B := by
     have := hS.big
@@ -296,7 +296,7 @@ theorem Sz.bits_node (hS : X.Sz prim B V) (hX : X.Num) {nd : NodeOut} (h : X.Nod
 (PDF p. 40). -/
 theorem children_len_le {N a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hab : a * b ≤ N) :
     (facList a).length + (facList b).length ≤ Nat.log 2 N := by
-  rw [facList_length, facList_length]
+  rw [length_facList, length_facList]
   have h1 := two_pow_card_le (show 0 < a by omega)
   have h2 := two_pow_card_le (show 0 < b by omega)
   refine Nat.le_log_of_pow_le (by norm_num) ?_
@@ -598,7 +598,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hlgB : 4 * lg X.C.N + 8 ≤ B := by have := hS.lgN_le; nlinarith
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
@@ -752,7 +752,7 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hlgB : 4 * lg X.C.N + 8 ≤ B := by have := hS.lgN_le; nlinarith
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
@@ -852,7 +852,7 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hlgB : 4 * lg X.C.N + 8 ≤ B := by have := hS.lgN_le; nlinarith
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx

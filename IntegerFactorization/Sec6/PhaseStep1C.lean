@@ -277,7 +277,7 @@ theorem hC_ge (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : ℝ≥0∞)
     (hb : ∀ h ∈ IrredF3 P.d, b ≤ (pairC prim P g h).outProb (Ev1 prim P fac)) :
     (1 - (1 - (2 * P.d : ℝ≥0∞)⁻¹) ^ Th0 P) * b ≤ (h0PairC prim P g).outProb (Ev1 prim P fac) := by
   classical
-  set c := (prim.irredF3 P.d (Th0 P) hd (odd_d P))
+  set c := (prim.irredF3 P.d (Th0 P) hd ((Params.d_odd (P := P))))
   obtain ⟨⟨hm, -⟩, hfail, hunif⟩ := c.2
   have hfin := IrredF3_finite P.d
   set T := hfin.toFinset
@@ -527,7 +527,8 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨⟨h43, h46⟩, ⟨hsamp, hL⟩, hnone, hsh⟩ := hall
   obtain ⟨-, hcnt⟩ := h43 hB
   obtain ⟨h1, hnone⟩ := hnone hB
-  have hd : 3 ≤ P.d := by have := hsh.1; have := odd_d P; obtain ⟨k, hk⟩ := this; omega
+  have hd : 3 ≤ P.d := by
+    have := hsh.1; have := (Params.d_odd (P := P)); obtain ⟨k, hk⟩ := this; omega
   have hN : 1 < P.N := by have := hP.four_le_N; omega
   obtain ⟨c, hc, hc0⟩ := Params.gboxDraw_some prim P h1
   set Ggood := P.Gbox.filter fun g =>

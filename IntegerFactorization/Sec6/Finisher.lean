@@ -94,7 +94,7 @@ theorem aeval_Γof {P : Params} (σ : Setup P) (ι : Side) (F : FormField)
   congr 1
   rw [← Fin.prod_ofFn]
   congr 1
-  apply List.ext_getElem <;> simp [γK_eq]
+  apply List.ext_getElem <;> simp [FormField.γK_eq]
 
 theorem aeval_ftil (F : FormField) (hF : F.Hyp) : aeval (F.θ : F.K) F.ftil = 0 := by
   rw [← hF.2.2.2.2.2, Polynomial.aeval_algebraMap_apply F.K F.θ, minpoly.aeval]

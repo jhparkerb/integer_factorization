@@ -7,6 +7,7 @@ import IntegerFactorization.Sec3.LocalLimit
 import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Asymp.PrimeCount
 import IntegerFactorization.Sec3.HybridLargeSieve
+import IntegerFactorization.Sec5.LiFacts
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval
@@ -68,6 +69,16 @@ noncomputable def nu (X₀ : ℝ) (y₁ u₀ : ℕ) : ℝ :=
   1 / (4 * u₀).factorial * ∑ p ∈ primeTuples y₁ u₀,
     if X₀ / y₁ ≤ (∏ i, p i : ℕ) ∧ ((∏ i, p i : ℕ) : ℝ) ≤ 2 * X₀ / y₁ then
       1 / ((∏ i, p i : ℕ) : ℝ) else 0
+
+/-- `ν ≥ 0`. -/
+theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
+  unfold nu
+  apply mul_nonneg (by positivity)
+  apply Finset.sum_nonneg
+  intro p _
+  split_ifs
+  · positivity
+  · exact le_rfl
 
 /-- The window-averaged density `ν̄(X₀, H; y₁, u₀)`. -/
 noncomputable def nubar (X₀ H : ℝ) (y₁ u₀ : ℕ) : ℝ :=
@@ -1379,21 +1390,6 @@ theorem cont_const {P : Params} (hL : LargeN P.N) {u : ℕ} (hu1 : (1 : ℝ) ≤
 
 /-! ### `tuple_window_mass` from PNT: short-interval prime counts and tuple decomposition -/
 
-theorem Li_sub_le {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) : Li b - Li a ≤ (b - a) / log a := by
-  unfold Li
-  rw [intervalIntegral.integral_interval_sub_left (intervalIntegrable_inv_log le_rfl (by linarith))
-    (intervalIntegrable_inv_log le_rfl (by linarith))]
-  have hla : 0 < log a := log_pos (by linarith)
-  have hmono : ∫ t in a..b, 1 / log t ≤ ∫ _t in a..b, 1 / log a := by
-    apply intervalIntegral.integral_mono_on hab
-      (intervalIntegrable_inv_log (by linarith) (by linarith)) intervalIntegrable_const
-    intro t ht
-    have ht2 : 2 ≤ t := by linarith [ht.1]
-    exact one_div_le_one_div_of_le hla (log_le_log (by linarith) ht.1)
-  rw [intervalIntegral.integral_const, smul_eq_mul] at hmono
-  calc _ ≤ (b - a) * (1 / log a) := hmono
-    _ = (b - a) / log a := by ring
-
 /-- `K (ln ln N)^4 ≤ Λ_{1/3}(N)` eventually. -/
 theorem eventually_Lambda13_ge_loglog_pow_four (K : ℝ) :
     ∀ᶠ N : ℕ in Filter.atTop, K * (log (log (N : ℝ))) ^ 4 ≤ Lambda13 (N : ℝ) := by
@@ -1525,7 +1521,7 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   have hπr := hpnt (r : ℝ) hr2
   have hπs := hpnt (s : ℝ) hs2
   rw [Nat.floor_natCast] at hπr hπs
-  have hLiS := Li_sub_le hs2 hsr'
+  have hLiS := Li_seg_le hs2 hsr'
   obtain ⟨hπr1, hπr2⟩ := abs_le.1 hπr
   obtain ⟨hπs1, hπs2⟩ := abs_le.1 hπs
   -- numerics: `ln y ≥ 17Λ`, `Λ ≥ 10^5 (ll+1)^2`, `Λ ≥ (15/c)² ll⁴`

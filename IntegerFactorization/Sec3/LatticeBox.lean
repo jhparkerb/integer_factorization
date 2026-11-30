@@ -2099,16 +2099,6 @@ theorem sum_inv_Pbad_le (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨-, hQb, -⟩ := h361 hN
   exact recip_main hP hL hp3 hp2 hQb hA ha1 haN hb1 hbN hab hsq hY1 hYN
 
-/-- `ν ≥ 0`. -/
-theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
-  unfold nu
-  apply mul_nonneg (by positivity)
-  apply Finset.sum_nonneg
-  intro p _
-  split_ifs
-  · positivity
-  · exact le_rfl
-
 open Classical in
 /-- **L3.6(3)** bad-child rarity in arithmetic progressions. -/
 theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>

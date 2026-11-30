@@ -68,9 +68,6 @@ theorem prod_facList (m : ℕ) :
   show ((m.primeFactors.sort (· ≤ ·)).map fun p => ((p : ℕ) : ℤ)).prod = _
   rw [Nat.cast_prod, ← List.prod_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
 
-theorem length_facList (m : ℕ) : (facList m).length = m.primeFactors.card := by
-  simp [facList]
-
 theorem exps_facList {m : ℕ} (hm : m ≠ 0) :
     (∀ e ∈ facList m, e.2 = 1) ↔ Squarefree m := by
   rw [Nat.squarefree_iff_factorization_le_one hm]

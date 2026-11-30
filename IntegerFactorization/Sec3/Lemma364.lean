@@ -3226,12 +3226,6 @@ theorem fpp_core_aux (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) (hD : P.A
   rw [hfl]
   exact hF_le.trans (Nat.mul_le_mul_right _ hgp)
 
-/-- `log t ≤ 2 √t`. -/
-theorem log_le_two_sqrt {t : ℝ} (ht : 0 < t) : log t ≤ 2 * Real.sqrt t := by
-  have h1 := Real.log_le_sub_one_of_pos (Real.sqrt_pos.2 ht)
-  rw [Real.log_sqrt ht.le] at h1
-  linarith
-
 /-- Pure real analysis for the number of maps `{p ∣ f♭₀} → V` (PDF p. 27): if
 `(k+1)! ≤ e^{9Λ}`, `V ≤ 2ℓ` and `e^{ℓ/3} ≤ Λ` with `ℓ ≥ 10⁹`, then `V^k ≤ e^{Λ/100}`. -/
 theorem pow_le_exp_aux {ℓ Λ : ℝ} (hℓ : (10 : ℝ) ^ 9 ≤ ℓ) (hΛ : exp (ℓ / 3) ≤ Λ) {V k : ℕ}
@@ -3363,25 +3357,6 @@ namespace Params
 
 variable {P : Params}
 
-/-- (3.2), second half, for a modulus dividing the cross product. -/
-theorem eq_of_dvd_cross {q rq m : ℕ} {w w' : ℤ × ℤ} (hw : w ∈ P.latBoxPrim q rq)
-    (hw' : w' ∈ P.latBoxPrim q rq) (hmq : Nat.Coprime m q)
-    (hm : (m : ℤ) ∣ w'.2 * w.1 - w.2 * w'.1)
-    (hbig : 5 * (P.Efun q : ℤ) ^ 2 < 32 * (q * m : ℕ)) : w = w' := by
-  obtain ⟨hB, -, hp⟩ := mem_latBoxPrim hw
-  obtain ⟨hB', -, hp'⟩ := mem_latBoxPrim hw'
-  have hdet := Bq_det_bound hB hB'
-  have hq := q_dvd_cross hw hw'
-  have hqm : ((q * m : ℕ) : ℤ) ∣ w'.2 * w.1 - w.2 * w'.1 := by
-    push_cast
-    exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmq.symm)).mul_dvd hq hm
-  have hδ0 : w'.2 * w.1 - w.2 * w'.1 = 0 := by
-    by_contra h0
-    have := Int.le_of_dvd (abs_pos.2 h0) ((dvd_abs _ _).2 hqm)
-    linarith
-  exact eq_of_cross_eq_zero (Bq_nonneg hB).1 (Bq_nonneg hB).2 (Bq_nonneg hB').1
-    (Bq_nonneg hB').2 hp hp' hδ0
-
 open Classical in
 /-- One large prime power `p^β > H₀`: at most `|ι|` points (PDF p. 27). -/
 theorem flat_case_one {q rq : ℕ} {ι : Type*} [Fintype ι] (vec : ι → ℤ × ℤ)
@@ -3437,7 +3412,7 @@ theorem flat_case_two {q rq : ℕ} (hqp : q.Prime) {ι : Type*} [Fintype ι] [No
       prod_primePow_dvd _ E U hU fun p hp => Int.natCast_dvd.1 (hdv p hp)
     have hm : ((∏ p ∈ U, p ^ E p : ℕ) : ℤ) ∣ w'.2 * w.1 - w.2 * w'.1 :=
       Int.natCast_dvd.2 hnat
-    exact eq_of_dvd_cross (hA hwA) (hA hwA') hmq hm hbig
+    exact latBoxPrim_eq_of_cross_dvd (hA hwA) (hA hwA') hmq hm hbig
   have hmaps : Set.MapsTo (fun w : ℤ × ℤ => fun p : U => φ w p.1) (A : Set (ℤ × ℤ))
       ((Finset.univ : Finset (U → ι)) : Set (U → ι)) := fun w _ =>
           Finset.mem_coe.2 (Finset.mem_univ _)

@@ -187,7 +187,7 @@ theorem finB_drawH0 : (drawH0 prim P).FinB := by
   unfold drawH0
   split
   · next h =>
-    exact Comp.finB_of_samplerSpec (prim.irredF3 P.d (Th0 P) h (odd_d P)).2.1
+    exact Comp.finB_of_samplerSpec (prim.irredF3 P.d (Th0 P) h ((Params.d_odd (P := P)))).2.1
       (Comp.finite_bits_option (Comp.finite_bits_polyF3 _))
   · exact Comp.finB_pure _
 

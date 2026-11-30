@@ -118,23 +118,23 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
         ((v₁, v₂), (kVal (X.C.P.Efun q₀) v₁, kVal (X.C.P.Efun q₀) v₂))).outProb
           (· = some none) ^ k)
     (fun w => by rw [X.boxDrawC_some prim hT hq0 rfl hb w]; split_ifs <;> simp) le_rfl rfl
-    (fun o => okMeas (by rcases o with _ | w <;> dsimp only <;> ok_tac))
+    (fun o => Comp.Ok.meas (by rcases o with _ | w <;> dsimp only <;> ok_tac))
     (fun w => valid_rootF _ w) (fun w hw => ?_)
   dsimp only
   set s : ℤ := (X.C.P.sqrtHalf : ℤ) with hs
   unfold rootF
   -- `gcd(a₀, b₀) = 1`
-  refine TrialLE.det_bind_v (okMeas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
   try dsimp only
   by_cases h1 : Int.gcd w.1 w.2 = 1
   swap
   · rw [if_neg h1, if_pos h1]; exact TrialLE.pure_skip _ _ _
   rw [if_pos h1, if_neg (not_not.2 h1)]
   -- `g* = gcd(a₀g₁ − b₀g₀, N)` and its gate
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_subC _ _)) (prim.out_subC _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_subC _ _)) (prim.out_subC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
   try dsimp only
   unfold Comp.gateC
   set g := Int.gcd (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) (X.C.P.N : ℤ) with hg'
@@ -145,21 +145,21 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   · rw [if_pos h3, if_pos h3]; exact TrialLE.pure_skip _ _ _
   rw [if_neg h3, if_neg h3]
   -- `n_rat = (a₀g₁ − b₀g₀)/q₀ ∈ ℤ`: the remainder is `0` on the lattice
-  refine TrialLE.det_bind_v (okMeas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
   try dsimp only
   rw [if_pos (Int.emod_eq_zero_of_dvd (dvd_rat_of_latBox hq hg hw))]
   set nr : ℤ := (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / q₀ with hnr
   -- `n_alg`, `n′_alg` and the range checks
-  refine TrialLE.det_bind_v (okMeas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (ok_rangeC _ _)) (out_rangeC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   try dsimp only
   by_cases h6 : 1 ≤ nr ∧ nr ≤ s
   swap
   · rw [decide_eq_false h6, if_neg Bool.false_ne_true, if_pos (fun h => h6 ⟨h.1, h.2.1⟩)]
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6, if_pos rfl]
-  refine TrialLE.det_bind_v (okMeas (ok_rangeC _ _)) (out_rangeC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   try dsimp only
   by_cases h6' : 1 ≤ X.fs .one w ∧ X.fs .one w ≤ s
   swap
@@ -167,7 +167,7 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
       if_pos (fun h => h6' ⟨h.2.2.1, h.2.2.2.1⟩)]
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6', if_pos rfl]
-  refine TrialLE.det_bind_v (okMeas (ok_rangeC _ _)) (out_rangeC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   try dsimp only
   by_cases h6'' : 1 ≤ X.fs .two w ∧ X.fs .two w ≤ s
   swap
@@ -177,15 +177,16 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   rw [decide_eq_true h6'', if_pos rfl,
     if_neg (not_not.2 ⟨h6.1, h6.2, h6'.1, h6'.2, h6''.1, h6''.2⟩)]
   -- `FactorPos(n_rat)`, `FactorPos(n_alg)` and the tuned parameters
-  refine TrialLE.det_bind_v (okMeas (ok_factorPosC fac hfacOk _))
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6.1 (by linarith [h6.2])) ?_
-  refine TrialLE.det_bind_v (okMeas (ok_factorPosC fac hfacOk _))
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6'.1 (by linarith [h6'.2])) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (v := X.C.P.tuned (nr : ℚ) X.C.P.J)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := X.C.P.tuned
+      (nr : ℚ) X.C.P.J)
     (fun ω => by simp [Primitives.polyLogC, Comp.out, Comp.charge]) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (v := X.C.tuned0 w)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := X.C.tuned0 w)
     (fun ω => by
       simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
         PolyCtx.tuned0]
@@ -202,7 +203,7 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   have hy1 : 2 ^ 100 ≤ (X.C.P.tuned (nr : ℚ) X.C.P.J).2 := by exact_mod_cast h7.1
   have hy2 : 2 ^ 100 ≤ (X.C.tuned0 w).2 := by exact_mod_cast h7.2
   -- `w̃_{y_r,u_r}(n_rat) > 0` and `v_p(n_rat) ≤ 1` on `P(y_r)`
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
   try dsimp only
   have hw0 := wt_nonneg (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
   by_cases h8 : 0 < wt (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
@@ -210,7 +211,7 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   · rw [if_neg (fun h => h8 ((rat_num_toNat_pos hw0).1 h)), if_pos (fun h => h8 h.1)]
     exact TrialLE.pure_skip _ _ _
   rw [if_pos ((rat_num_toNat_pos hw0).2 h8)]
-  refine TrialLE.det_bind_v (okMeas (ok_sqfreeDyC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_sqfreeDyC _ _)) (fun ω => rfl) ?_
   try dsimp only
   have hsq := sqfreeDy_iff (X.C.P.tuned (nr : ℚ) X.C.P.J).2 nr.toNat
   by_cases h9 : ∀ p ∈ dyadicPrimes (X.C.P.tuned (nr : ℚ) X.C.P.J).2, nr.toNat.factorization p ≤ 1
@@ -220,7 +221,7 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true (hsq.2 h9), if_pos rfl, if_neg (not_not.2 ⟨h8, h9⟩)]
   -- `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact coin
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
   try dsimp only
   obtain ⟨hPQ, hQ, hr⟩ := rat_frac
     (wt_nonneg (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w))

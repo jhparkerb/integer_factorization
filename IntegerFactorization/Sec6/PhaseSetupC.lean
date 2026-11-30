@@ -90,20 +90,17 @@ variable (prim : Primitives) (P : Params)
 /-- The cap `⌈20d(L̂₁+1)²⌉` on the proposals of the `h₀` draw (Definition 6.1 Step 1, PDF p. 45). -/
 noncomputable def Th0 : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊
 
-/-- `d = 2⌊Υ̂/4⌋ + 1` is odd. -/
-theorem odd_d : Odd P.d := ⟨⌊P.Υh / 4⌋₊, rfl⟩
-
 /-- "draw a monic irreducible `h₀ ∈ 𝔽₃[X]` of odd degree `d` (Section 2.1; capped at
 `⌈20d(L̂₁+1)²⌉` proposals)" (PDF p. 45): the §2.1 primitive `irredF3` (p. 8). The `dite` only
 supplies `d ≥ 3` to the primitive (a `d < 3` record times out). -/
 noncomputable def drawH0 : Comp (Option (Polynomial (ZMod 3))) :=
-  if h : 3 ≤ P.d then (prim.irredF3 P.d (Th0 P) h (odd_d P)).1 else Comp.pure none
+  if h : 3 ≤ P.d then (prim.irredF3 P.d (Th0 P) h ((Params.d_odd (P := P)))).1 else Comp.pure none
 
 theorem ok_drawH0 : (drawH0 prim P).Ok := by
   unfold drawH0
   split
   · next h =>
-    obtain ⟨⟨hm, -, hv⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h (odd_d P)).2
+    obtain ⟨⟨hm, -, hv⟩, -⟩ := (prim.irredF3 P.d (Th0 P) h ((Params.d_odd (P := P)))).2
     refine ⟨hm, fun ω => ?_⟩
     obtain ⟨v, hv, -⟩ := hv ω
     simp only [Comp.out, Option.map_eq_some_iff] at hv

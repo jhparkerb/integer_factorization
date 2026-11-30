@@ -349,38 +349,11 @@ theorem Params.M_add_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 namespace PolyCtx
 variable (C : PolyCtx)
 
-/-- Buckets along a node's history increase by `≥ 2` per step. -/
-theorem NodeHyp.jj_chain {D : NodeData} (hD : C.NodeHyp D) :
-    ∀ t₁ t₂ : Fin D.r, t₁ < t₂ → D.jj t₁ + 2 ≤ D.jj t₂ := by
-  have hstep := hD.2.2.2.2.2.2.2.2.1
-  have key : ∀ k : ℕ, ∀ t₁ t₂ : Fin D.r, (t₂ : ℕ) = t₁ + k + 1 → D.jj t₁ + 2 ≤ D.jj t₂ := by
-    intro k
-    induction k with
-    | zero => intro t₁ t₂ h; exact hstep t₁ t₂ (by omega)
-    | succ k ih =>
-      intro t₁ t₂ h
-      have hlt : (t₁ : ℕ) + k + 1 < D.r := by have := t₂.2; omega
-      have h1 := ih t₁ ⟨t₁ + k + 1, hlt⟩ rfl
-      have h2 := hstep ⟨t₁ + k + 1, hlt⟩ t₂ (by simp; omega)
-      omega
-  intro t₁ t₂ h
-  exact key (t₂ - t₁ - 1) t₁ t₂ (by have : (t₁ : ℕ) < t₂ := h; omega)
-
-theorem NodeHyp.jj_lt_j {D : NodeData} (hD : C.NodeHyp D) : ∀ t : Fin D.r, D.jj t + 2 ≤ D.j := by
-  have hlast := hD.2.2.2.2.2.2.2.2.2.1
-  intro t
-  have hr : 0 < D.r := by have := t.2; omega
-  set l : Fin D.r := ⟨D.r - 1, by omega⟩
-  have hl := hlast l (by simp [l]; omega)
-  rcases eq_or_lt_of_le (show (t : ℕ) ≤ l by simp [l]; omega) with h | h
-  · rw [show t = l from Fin.ext h]; exact hl
-  · have := NodeHyp.jj_chain C hD t l h; omega
-
 /-- A node satisfying the hypotheses of Lemma 4.4(1) satisfies those of Lemma 3.6(4). -/
 theorem NodeHyp.ancestorHyp {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC : C.Hyp)
     (hD : C.NodeHyp D) : C.P.AncestorHyp C.g₀ C.g₁ D.anc := by
-  have hch := NodeHyp.jj_chain C hD
-  have hjj := NodeHyp.jj_lt_j C hD
+  have hch := C.ev_jj_chain hD
+  have hjj := C.ev_jj_lt_j hD
   obtain ⟨hj, hqp, hqb, hqexc, hrq, hns, hr, hall, -, -, -⟩ := hD
   obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
   -- `8 E_q < E_{p_t}` and `8 E_{p_{t'}} < E_{p_t}` for `t < t'`
@@ -1171,26 +1144,6 @@ theorem Params.Q0_mul_sqrtHalf_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 namespace PolyCtx
 variable (C : PolyCtx)
 
-/-- `2r ≤ j` at a node satisfying the hypotheses of Lemma 4.4(1). -/
-theorem NodeHyp.two_mul_r_le {D : NodeData} (hD : C.NodeHyp D) : 2 * D.r ≤ D.j := by
-  have hstep := hD.2.2.2.2.2.2.2.2.1
-  have hlast := hD.2.2.2.2.2.2.2.2.2.1
-  have key : ∀ k : ℕ, ∀ t : Fin D.r, (t : ℕ) = k → 2 * k ≤ D.jj t := by
-    intro k
-    induction k with
-    | zero => intro t _; omega
-    | succ k ih =>
-      intro t ht
-      have hk : k < D.r := by have := t.2; omega
-      have h1 := ih ⟨k, hk⟩ rfl
-      have h2 := hstep ⟨k, hk⟩ t (by show (t : ℕ) = k + 1; omega)
-      omega
-  rcases Nat.eq_zero_or_pos D.r with h0 | hpos
-  · omega
-  · have hl := hlast ⟨D.r - 1, by omega⟩ (by show D.r - 1 + 1 = D.r; omega)
-    have := key (D.r - 1) ⟨D.r - 1, by omega⟩ rfl
-    omega
-
 /-- The hypotheses of Lemma 4.4(1) pass from a node to a child `(ι', p, a b⁻¹ mod p)` with history
 `H ++ [(a, y₁, y₂)]` (ancestor primes and buckets extended by `q` and `j`), given the facts on
 `p` and `a` that `¬E_sk(a)`, `a ∈ A_clean` and `X_a > 0` provide. -/
@@ -1206,7 +1159,7 @@ theorem NodeHyp.child {v : TNode} {pp jj : Fin v.H.length → ℕ}
     C.NodeHyp ((⟨ι', p, DescCtx.childRes p w, v.H ++ [(w, y₁, y₂)]⟩ : TNode).toND C.P
       (fun t => if h : (t : ℕ) < v.H.length then pp ⟨t, h⟩ else v.q)
       (fun t => if h : (t : ℕ) < v.H.length then jj ⟨t, h⟩ else C.P.bucket v.q)) := by
-  have hr2 := NodeHyp.two_mul_r_le C hD
+  have hr2 := C.ev_two_r_le_j hD
   obtain ⟨hj, -, hqb, -, -, -, -, hall, hstep, hlast, -⟩ := hD
   -- `p` divides none of the factors of `Y_forb`
   have hYR : ¬ p ∣ (v.toND C.P pp jj).anc.Ranc := fun h => hY (dvd_mul_of_dvd_left h _)
@@ -1374,7 +1327,7 @@ theorem acc_le_two_mul_Xa_div_μnode (hC : ClassicalInputs) : EvParams fun P => 
     unfold PolyCtx.μnode
     refine lt_of_lt_of_le hterm ?_
     exact Finset.single_le_sum (f := fun a => C.ν1 (X.nd v) a * C.ν2 (X.nd v) a)
-      (fun a _ => mul_nonneg (PolyCtx.nu_nonneg _ _ _) (PolyCtx.nu_nonneg _ _ _)) hwP
+      (fun a _ => mul_nonneg (nu_nonneg _ _ _) (nu_nonneg _ _ _)) hwP
   refine X.acc_le_core v w hw hsub hμ hLG (fun a => C.Xa_nonneg _ _ _ _) ?_ ?_
   · exact (X.nodeF_accept_le v.ι (C.P.bucket v.q) v.q v.rq v.H w).trans (le_of_eq rfl)
   · intro a ha

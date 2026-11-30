@@ -195,7 +195,7 @@ theorem cst_sqrtHalfC (hS : X.Sz prim B V) :
   have h := hS.unit
   have hsp := h.space
   have hlgB : 2 * lg X.C.N + 2 ≤ B := by
-    have := hS.lgN_le; have := LapCost.one_le_lg X.C.N; nlinarith
+    have := hS.lgN_le; have := one_le_lg X.C.N; nlinarith
   have hN : ((X.C.N : ℕ) : ℤ).natAbs < 2 ^ lg X.C.N := by simpa using lt_two_pow_lg X.C.N
   unfold sqrtHalfC
   have hsq : ((Nat.sqrt (X.C.N : ℤ).toNat : ℕ) : ℤ).natAbs < 2 ^ B := by
@@ -241,7 +241,7 @@ theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
   have hQ4 := hX.Q0_le
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q₀ hq hqQ
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgB : 4 * lg X.C.N + 8 ≤ B := by have := hS.lgN_le; nlinarith
   have hEB : (prim.C + 1) * lg X.C.N ≤ B := by
     have := hS.big

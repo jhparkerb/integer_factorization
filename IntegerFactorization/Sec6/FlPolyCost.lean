@@ -148,8 +148,6 @@ theorem lg_le_kap : lg p ≤ prim.kap p := by
   unfold kap
   nlinarith [le_max_left 1 p.size]
 
-theorem one_le_lg (n : ℕ) : 1 ≤ lg n := le_max_left _ _
-
 theorem one_le_uS : 1 ≤ prim.uS p := by
   have h1 := prim.one_le_C
   have h2 := prim.lg_le_kap p

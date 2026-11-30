@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.TreeLocalCBase
+import IntegerFactorization.Sec6.CharLaw
 
 /-!
 # Failure localization for the capped `DescentTree` (Lemma 4.6(2), PDF p. 40)
@@ -22,8 +23,6 @@ namespace IntegerFactorization
 
 open MeasureTheory Real
 open scoped ENNReal _root_.IntegerFactorization.Comp
-
-theorem Comp.Ok.meas {α : Type} {c : Comp α} (h : c.Ok) : c.Meas := h.1
 
 /-- `c.Ok` for the computations of `Sec6/DescentTreeComp.lean` (structural). -/
 macro "okn_tac" : tactic => `(tactic| (try dsimp only) <;> repeat' first
@@ -65,24 +64,10 @@ theorem map_odds : coinMeasure.map odds = coinMeasure := by
   rw [h, ← Measure.map_map measurable_snd measurePreserving_coinSplit.measurable,
     measurePreserving_coinSplit.map_eq, Measure.map_snd_prod, measure_univ, one_smul]
 
-/-- A deterministic first part: the bind's probability of `Q` is at most the continuation's at
-the value (no measurability needed for an upper bound). -/
-theorem outProb_det_le {β : Type} [Sized α] {c : Comp α} {v : α} (hv : ∀ ω, c.out ω = some v)
-    (f : α → Comp β) (Q : β → Prop) : (c >>=ᶜ f).outProb Q ≤ (f v).outProb Q := by
-  have hS : {ω | ∃ x, (c >>=ᶜ f).out ω = some x ∧ Q x} =
-      odds ⁻¹' {ω | ∃ x, (f v).out ω = some x ∧ Q x} := by
-    ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_preimage, Comp.out_bind, hv, Option.bind_some]
-  unfold Comp.outProb
-  rw [hS]
-  calc _ ≤ coinMeasure.map odds {ω | ∃ x, (f v).out ω = some x ∧ Q x} :=
-        Measure.le_map_apply measurable_odds.aemeasurable _
-    _ = _ := by rw [map_odds]
-
 theorem toReal_det_le {β : Type} [Sized α] {c : Comp α} {v : α} (hv : ∀ ω, c.out ω = some v)
     (f : α → Comp β) (Q : β → Prop) :
     ((c >>=ᶜ f).outProb Q).toReal ≤ ((f v).outProb Q).toReal :=
-  ENNReal.toReal_mono (outProb_ne_top _ _) (outProb_det_le hv f Q)
+  ENNReal.toReal_mono (outProb_ne_top _ _) (Comp.outProb_bind_det_le hv f Q)
 
 /-- A halting computation: `Pr[P] + Pr[¬P] = 1`. -/
 theorem outProb_add_not {c : Comp α} (hc : c.Ok) (P : α → Prop) :

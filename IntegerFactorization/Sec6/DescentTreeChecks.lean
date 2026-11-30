@@ -35,6 +35,9 @@ open scoped _root_.IntegerFactorization.Comp
 noncomputable def facList (m : ℕ) : List (ℕ × ℕ) :=
   (m.primeFactors.sort (· ≤ ·)).map fun p => (p, m.factorization p)
 
+theorem length_facList (m : ℕ) : (facList m).length = m.primeFactors.card := by
+  simp [facList]
+
 theorem facList_one : facList 1 = [] := by simp [facList]
 
 theorem mem_facList {m : ℕ} {pe : ℕ × ℕ} :

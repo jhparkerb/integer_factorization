@@ -103,9 +103,6 @@ theorem lemma_4_2_4 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
 
 theorem L13_pos (x c : ℝ) : 0 < L13 x c := exp_pos _
 
-theorem L13_mono_arg {x a b : ℝ} (hΛ : 0 ≤ Lambda13 x) (h : a ≤ b) : L13 x a ≤ L13 x b :=
-  exp_le_exp.2 (mul_le_mul_of_nonneg_right h hΛ)
-
 /-- `L_x(1/3, b) ≤ 1/8` for `b ≤ -1` once `Λ_{1/3}(x) ≥ 10`. -/
 theorem L13_small {x b : ℝ} (hΛ : 10 ≤ Lambda13 x) (hb : b ≤ -1) : L13 x b ≤ 1 / 8 := by
   unfold L13
@@ -120,7 +117,7 @@ theorem L13_small {x b : ℝ} (hΛ : 10 ≤ Lambda13 x) (hb : b ≤ -1) : L13 x 
 theorem L13_le_frac {x a b : ℝ} (hΛ : 10 ≤ Lambda13 x) (hab : b ≤ a - 1) :
     L13 x b ≤ L13 x a / 8 := by
   have h0 : 0 ≤ Lambda13 x := by linarith
-  have h1 : L13 x b ≤ L13 x (a + -1) := L13_mono_arg h0 (by linarith)
+  have h1 : L13 x b ≤ L13 x (a + -1) := L13_mono_of_nonneg h0 (by linarith)
   rw [← L13_mul] at h1
   have h2 := L13_small hΛ (show (-1 : ℝ) ≤ -1 by norm_num)
   have h3 : 0 ≤ L13 x a := (L13_pos _ _).le
@@ -617,16 +614,6 @@ theorem wLap_nonneg (c : C.Vec) : 0 ≤ C.wLap c := (exp_pos _).le
 theorem Z0_eq_sum_w {U : Finset C.Vec} (hU : U ⊆ C.Bt) : C.Z0 U = ∑ c ∈ U, C.wLap c :=
   Finset.sum_congr rfl fun _c hc => C.GLap_of_mem (hU hc)
 
-theorem l1_le_of_bound {v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
-    (C.l1 v : ℝ) ≤ (C.d + 1) * η := by
-  unfold l1
-  push_cast
-  calc ∑ i, ((v i).natAbs : ℝ) ≤ ∑ _i : Fin (C.d + 1), η := by
-        refine Finset.sum_le_sum fun i _ => ?_
-        have := hv i
-        rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at this
-    _ = (C.d + 1) * η := by simp
-
 theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η) :
     C.wLap c ≤ exp (C.αLap * ((C.d + 1) * η)) * C.wLap (c - v) := by
   unfold wLap
@@ -637,7 +624,7 @@ theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   have hn : C.l1 (-v) = C.l1 v := by simp [PolyCtx.l1]
   rw [hn] at h1
   have h1' : (C.l1 (c - v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
-  have h2 := C.l1_le_of_bound hv
+  have h2 := C.l1_le_of_abs_le _ _ hv
   have := C.αLap_nonneg
   nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c - v) : ℝ) ≤ C.l1 c + (C.d + 1) * η)
       this]
@@ -649,7 +636,7 @@ theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   apply exp_le_exp.2
   have h1 := C.l1_add_le_add c v
   have h1' : (C.l1 (c + v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
-  have h2 := C.l1_le_of_bound hv
+  have h2 := C.l1_le_of_abs_le _ _ hv
   have := C.αLap_nonneg
   nlinarith [mul_le_mul_of_nonneg_left (by linarith : (C.l1 (c + v) : ℝ) ≤ C.l1 c + (C.d + 1) * η)
       this]
@@ -1096,7 +1083,7 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         have h1 := C.l1_add_le_add (c - v t) (v t)
         rw [sub_add_cancel] at h1
         have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v t) + C.l1 (v t) := by exact_mod_cast h1
-        have h2 := C.l1_le_of_bound (hvb t)
+        have h2 := C.l1_le_of_abs_le _ _ (hvb t)
         have h4 : (C.P.W : ℝ) < 4 * C.l1 c := by exact_mod_cast hc4
         have : (24 : ℝ) * C.P.W < 100 * (C.l1 (c - v t) : ℝ) := by
           linarith
@@ -1233,7 +1220,7 @@ theorem P0_PLap_tails_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
           C.Z0_mono hsub1
       _ ≤ L13 C.P.N (-7 / 2) * C.Z0 C.Bt := h1
       _ ≤ L13 C.P.N (-5 / 2) * C.Z0 C.Bt :=
-          mul_le_mul_of_nonneg_right (L13_mono_arg hΛ0 (by norm_num)) hX.le
+          mul_le_mul_of_nonneg_right (L13_mono_of_nonneg hΛ0 (by norm_num)) hX.le
   · unfold PolyCtx.P0
     rw [div_le_iff₀ hY]
     refine assemble_ratio (n := (C.P.N : ℝ)) (X := C.Z0 C.Bt)

@@ -309,7 +309,7 @@ theorem aeOut_algNodeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec f
     obtain ⟨hwBq, hlam⟩ := Finset.mem_filter.1 hw.mem
     obtain ⟨hTn1, hTn2⟩ := hT j q hjJ hjb w hwBq
     have hqb : ¬ (q : ℤ) ∣ w.2 := not_dvd_snd_of_lam hq hlam hw.cop
-    have hqy : X.C.P.ycap j < q := lt_of_le_of_lt (Params.ycap_le_Y hP hL hjJ) hjb.1
+    have hqy : X.C.P.ycap j < q := lt_of_le_of_lt (Params.ycap_le hP hL hjJ) hjb.1
     have hycQ : X.C.P.ycap j ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL _
     have hact : ¬ (j + 3 ≤ X.C.P.J) → X.C.P.ycap j ≤ X.C.P.B := by
       intro h

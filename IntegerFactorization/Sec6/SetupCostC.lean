@@ -550,9 +550,6 @@ noncomputable def bitsU (P : Params) : ℕ :=
   2 * (lg P.N + 1) + (3 * P.d + 1) + 2 * ((P.d + 1) * (lg P.N + 1)) +
     2 * (Lch P * (2 * P.Kch + 3)) + (rmB P + BE P.d P.B (lg P.N))
 
-theorem lg_mono {a b : ℕ} (h : a ≤ b) : lg a ≤ lg b :=
-  max_le_max le_rfl (Nat.size_le_size h)
-
 open LapCost in
 theorem bits_chars_le (C : PolyCtx) (c : C.Vec) {t : Fin (Lch P) → ℕ × ℕ}
     (ht : ∀ j, t j ∈ Phase.IchV C c) (hCP : C.P = P) :
@@ -1124,7 +1121,7 @@ theorem numBase (hP : P.Spec) (hL : LargeN P.N) : NumBase P := by
   have hL1 : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (by positivity)
   have he20 := exp20_ge
   refine ⟨?_, by linarith, hlogN, hlam0, hlam, ?_, ?_, ?_, ?_, ?_⟩
-  · have : (1 : ℝ) ≤ lg P.N := by exact_mod_cast LapCost.one_le_lg P.N
+  · have : (1 : ℝ) ≤ lg P.N := by exact_mod_cast one_le_lg P.N
     linarith
   · have : ((P.d + 2 : ℕ) : ℝ) ≤ lg P.N := by exact_mod_cast hdL
     push_cast at this; linarith

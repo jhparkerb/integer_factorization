@@ -116,8 +116,6 @@ theorem ancOK_iff {q rq : ℕ} (H : List HEntry) (hH : ∀ e ∈ H, 0 < e.2.1 �
       refine ⟨a1, ?_, a3, a4⟩
       convert a2 using 2
 
-theorem okMeas {α : Type} {c : Comp α} (h : c.Ok) : c.Meas := h.1
-
 /-- `c.Ok` for the computations of `Sec6/DescentTreeComp.lean` (structural). -/
 macro "ok_tac" : tactic => `(tactic| (try dsimp only) <;> repeat' first
   | exact Comp.ok_pure _
@@ -170,23 +168,23 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
         ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).outProb
           (· = some none) ^ k)
     (fun w => by rw [X.boxDrawC_some prim hT hq0 rfl hb w]; split_ifs <;> simp) le_rfl rfl
-    (fun o => okMeas (by rcases o with _ | w <;> dsimp only <;> ok_tac))
+    (fun o => Comp.Ok.meas (by rcases o with _ | w <;> dsimp only <;> ok_tac))
     (fun w => X.valid_nodeF _ _ _ _ _ w) (fun w hw => ?_)
   dsimp only
   set s : ℤ := (X.C.P.sqrtHalf : ℤ) with hs
   unfold nodeF
   -- `gcd(a, b) = 1`
-  refine TrialLE.det_bind_v (okMeas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
   try dsimp only
   by_cases h1 : Int.gcd w.1 w.2 = 1
   swap
   · rw [if_neg h1, if_pos h1]; exact TrialLE.pure_skip _ _ _
   rw [if_pos h1, if_neg (not_not.2 h1)]
   -- `g* = gcd(a g₁ − b g₀, N)` and its gate
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_subC _ _)) (prim.out_subC _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_subC _ _)) (prim.out_subC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
   try dsimp only
   unfold Comp.gateC
   set g := Int.gcd (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) (X.C.P.N : ℤ) with hg
@@ -206,7 +204,7 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     omega
   -- the second bullet: `A_alg`
   refine TrialLE.det_bind_v
-    (okMeas (Comp.ok_allC (fun _ => X.ok_ancCheckC prim hfacOk _ _ _ _ _ _) _))
+    (Comp.Ok.meas (Comp.ok_allC (fun _ => X.ok_ancCheckC prim hfacOk _ _ _ _ _ _) _))
     (X.out_allC_ancCheckC prim hfac hq hsN _ H w hY) ?_
   try dsimp only
   have hiff := X.ancOK_iff H hH hw h1 hg1
@@ -216,8 +214,8 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h4, if_pos rfl, if_neg (not_not.2 (hiff.2 h4))]
   -- `C_ι = f_ι(a)/q`
-  refine TrialLE.det_bind_v (okMeas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
   try dsimp only
   by_cases h5 : (q : ℤ) ∣ X.fs ι w
   swap
@@ -225,8 +223,8 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     exact TrialLE.pure_skip _ _ _
   rw [if_pos (Int.emod_eq_zero_of_dvd h5), if_neg (not_not.2 h5)]
   -- `C_{ι′}` and the range checks
-  refine TrialLE.det_bind_v (okMeas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (ok_rangeC _ _)) (out_rangeC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   try dsimp only
   by_cases h6 : 1 ≤ X.fs ι w / q ∧ X.fs ι w / q ≤ s
   swap
@@ -234,7 +232,7 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
       if_pos (fun h => h6 ⟨h.1, h.2.1⟩)]
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6, if_pos rfl]
-  refine TrialLE.det_bind_v (okMeas (ok_rangeC _ _)) (out_rangeC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   try dsimp only
   by_cases h6' : 1 ≤ X.fs ι.other w ∧ X.fs ι.other w ≤ s
   swap
@@ -243,13 +241,13 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6', if_pos rfl, if_neg (not_not.2 ⟨h6.1, h6.2, h6'.1, h6'.2⟩)]
   -- the tuned parameters
-  refine TrialLE.det_bind_v (okMeas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).1)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).1)
     (fun ω => by
     simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, tunedNode]
     congr 2 <;> first | rfl | (push_cast; ring) | (split_ifs <;> omega)) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).2)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).2)
     (fun ω => by
     simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, tunedNode]
     congr 2 <;> first | rfl | (push_cast; ring) | (split_ifs <;> omega)) ?_
@@ -263,14 +261,14 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   rw [if_pos h7, if_neg (by
     push Not; exact ⟨by exact_mod_cast h7.1, by exact_mod_cast h7.2⟩)]
   -- `FactorPos(C_ι)`, `FactorPos(C_{ι′})`, `p_acc`
-  refine TrialLE.det_bind_v (okMeas (ok_factorPosC fac hfacOk _))
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6.1 (by linarith [h6.2])) ?_
-  refine TrialLE.det_bind_v (okMeas (ok_factorPosC fac hfacOk _))
+  refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6'.1 (by linarith [h6'.2])) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
-  refine TrialLE.det_bind_v (okMeas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (okMeas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (fun ω => rfl) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   try dsimp only
   have hy1 : 2 ^ 100 ≤ (X.tunedNode j q w).1.2 := by exact_mod_cast h7.1
   have hy2 : 2 ^ 100 ≤ (X.tunedNode j q w).2.2 := by exact_mod_cast h7.2

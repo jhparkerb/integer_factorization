@@ -74,7 +74,7 @@ theorem Sz.int_lt_of_le_pow (h : X.Sz prim B V) {x : ℤ} {k : ℕ} (hx : x.natA
 
 theorem Sz.int_lt_of_le_N (h : X.Sz prim B V) {x : ℤ} (hx : x.natAbs ≤ X.C.N) :
     x.natAbs < 2 ^ B :=
-  h.lt_of_le_pow (k := 1) (by simpa using hx) (by have := LapCost.one_le_lg X.C.N; omega)
+  h.lt_of_le_pow (k := 1) (by simpa using hx) (by have := one_le_lg X.C.N; omega)
 
 /-! ### The factorization returned by `Factor` -/
 
@@ -85,12 +85,9 @@ theorem two_pow_card_le {m : ℕ} (hm : 0 < m) : 2 ^ m.primeFactors.card ≤ m :
           (Nat.mem_primeFactors.1 hp).1.two_le
     _ ≤ m := Nat.le_of_dvd hm (Nat.prod_primeFactors_dvd m)
 
-theorem facList_length (m : ℕ) : (facList m).length = m.primeFactors.card := by
-  unfold facList; simp
-
 /-- `|facList m| ≤ log₂ m < lg N` for `1 ≤ m ≤ N`. -/
 theorem facList_length_le {m N : ℕ} (hm : 1 ≤ m) (hmN : m ≤ N) : (facList m).length ≤ lg N := by
-  rw [facList_length]
+  rw [length_facList]
   have h1 := two_pow_card_le (show 0 < m by omega)
   have h2 := lt_two_pow_lg N
   have : 2 ^ m.primeFactors.card < 2 ^ lg N := by omega
@@ -131,7 +128,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
       fun _ => True := by
   have h := hS.unit
   have hsp := h.space
-  have hL1 := LapCost.one_le_lg X.C.N
+  have hL1 := one_le_lg X.C.N
   set L := lg X.C.N with hLdef
   have hN1 : 1 ≤ X.C.N := by
     by_contra h0; push Not at h0
@@ -163,7 +160,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
       have := Nat.pow_le_pow_left hp.two_le pe.2
       omega
     have hkB : 0 + pe.2 < 2 ^ B := hS.lt_of_le_pow (k := 1) (by simpa using he2)
-      (by have := LapCost.one_le_lg X.C.N; omega)
+      (by have := one_le_lg X.C.N; omega)
     refine ((cst_vcapC prim h hpB hYB pe.2 0 hkB).bind (m := 1) (a₂ := pe.2) (k₂ := 0)
       (n₂ := 1) (fun k hk => h.bits_int (show ((k : ℕ) : ℤ).natAbs < 2 ^ B by simp; omega))
       (fun k hk => ?_)).mono (by omega) (by simp) (by omega) fun _ h => h
@@ -221,7 +218,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
       fun _ h => h
     · have h1 : X.C.P.eH0 pe.1 ≤ X.C.N := (Nat.findGreatest_le _).trans hH0
       have := bits_nat_le (hS.lt_of_le_pow (k := 1) (by simpa using h1)
-        (by have := LapCost.one_le_lg X.C.N; omega))
+        (by have := one_le_lg X.C.N; omega))
       omega
     set k := (if (pe.2 : ℤ) ≤ ((X.C.P.eH0 pe.1 : ℕ) : ℤ) then pe.2 else X.C.P.eH0 pe.1) with hk
     have hke : k ≤ pe.2 := by
@@ -282,7 +279,7 @@ theorem Sz.bits_facList (hS : X.Sz prim B V) {m : ℕ} (hm1 : 1 ≤ m) (hmN : m 
   have := bits_list_le hb
   have h3 : (facList m).length * (2 * lg X.C.N + 2) ≤ lg X.C.N * (2 * lg X.C.N + 2) :=
     Nat.mul_le_mul_right _ hlen
-  have h4 : 1 ≤ lg X.C.N := LapCost.one_le_lg _
+  have h4 : 1 ≤ lg X.C.N := one_le_lg _
   nlinarith
 
 /-- The count of `ancCheckC` with `|H| = h`, `L = lg N`. -/
@@ -315,7 +312,7 @@ theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num) {fac : ℕ → Comp (Lis
   have hD : (e.1.2 * w.1 - e.1.1 * w.2).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by omega
   have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
   have lQ := fun (x : ℤ) (hx : x.natAbs ≤ X.C.P.Q0 * X.C.P.Q0) =>
-    hS.int_lt_of_le_pow (k := 2) (hx.trans hQ2) (by have := LapCost.one_le_lg X.C.N; omega)
+    hS.int_lt_of_le_pow (k := 2) (hx.trans hQ2) (by have := one_le_lg X.C.N; omega)
   unfold ancCheckC
   refine (prim.cst_mul h (l _ (by omega)) (l _ (by omega))).bind_det_sub (m := 1)
     (h.bits_int (lQ _ hx)) ?_ (by unfold ancA; omega) (by omega) (by omega)
@@ -437,7 +434,7 @@ theorem fs_natAbs_le (hC : ∀ i, X.C.hbar i < 3)
     _ = _ := by simp; ring
 
 theorem Sz.nat_lt_B (hS : X.Sz prim B V) {x : ℕ} (hx : x ≤ X.C.N) : x < 2 ^ B :=
-  hS.lt_of_le_pow (k := 1) (by simpa using hx) (by have := LapCost.one_le_lg X.C.N; omega)
+  hS.lt_of_le_pow (k := 1) (by simpa using hx) (by have := one_le_lg X.C.N; omega)
 
 /-- A tuned pair `(u₀, y*)` fits in one unit. -/
 theorem Sz.bits_tuned (hS : X.Sz prim B V) (hX : X.Num) {Y : ℚ} (k : ℕ) (hY : Y.den ≤ X.C.N) :
@@ -446,7 +443,7 @@ theorem Sz.bits_tuned (hS : X.Sz prim B V) (hX : X.Num) {Y : ℚ} (k : ℕ) (hY 
   have hsp := hS.unit.space
   have hN := lt_two_pow_lg X.C.N
   have hlB : lg X.C.N ≤ B := by
-    have := hS.lgN_le; have := LapCost.one_le_lg X.C.N; nlinarith
+    have := hS.lgN_le; have := one_le_lg X.C.N; nlinarith
   have e1 := bits_nat_le (lt_of_le_of_lt h1 (lt_of_lt_of_le Nat.lt_two_pow_self
     (Nat.pow_le_pow_right (by norm_num) hlB)))
   have e2 := bits_nat_le (hS.nat_lt_B h2)
@@ -546,7 +543,7 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hq0 : 0 < q := by have := hX.B_ge; omega
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
   have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
@@ -638,7 +635,7 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hq0 : 0 < q := by have := hX.B_ge; omega
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
   have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
@@ -764,7 +761,7 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hq0 : 0 < q := by have := hX.B_ge; omega
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
   have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
@@ -845,7 +842,7 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
 theorem Sz.hB16 (hS : X.Sz prim B V) : 16 * lg X.C.N ^ 2 + 1 ≤ B := by
   have h3 : 3 * (16 * lg X.C.N ^ 2) ≤ B :=
     le_trans (Nat.mul_le_mul_right _ (by omega : 3 ≤ prim.C + 3)) hS.big
-  have := Nat.one_le_pow 2 _ (LapCost.one_le_lg X.C.N)
+  have := Nat.one_le_pow 2 _ (one_le_lg X.C.N)
   omega
 
 theorem Sz.bits_wt (hS : X.Sz prim B V) {yu : ℕ × ℕ} (hy : 2 ^ 100 ≤ yu.2) (hu : 10 ≤ yu.1)
@@ -958,7 +955,7 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hq0 : 0 < q := by have := hX.B_ge; omega
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
   have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)
@@ -1089,7 +1086,7 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hN2 : 2 ≤ X.C.N := by have := hX.Q0_le; have := hX.two_B_le; have := hX.B_ge; omega
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
   have hq0 : 0 < q := by have := hX.B_ge; omega
-  have hlg1 := LapCost.one_le_lg X.C.N
+  have hlg1 := one_le_lg X.C.N
   have hlgN : lg X.C.N ≤ X.C.N := max_le (by omega) (Nat.size_le.2 Nat.lt_two_pow_self)
   have hd : X.C.d + 3 ≤ lg X.C.N := hX.d_le
   have hEB : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simp; omega)

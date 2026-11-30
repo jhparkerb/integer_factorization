@@ -771,7 +771,7 @@ theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
     intro w hw
     by_cases hZ : C.Z0 U = 0
     · rw [C.E2_of_Z0_eq_zero (Or.inl hZ)]
-      exact mul_nonneg (by positivity) (PolyCtx.nu_nonneg _ _ _)
+      exact mul_nonneg (by positivity) (nu_nonneg _ _ _)
     · have e : Xw w = fun c _ => C.X0a w c := rfl
       rw [e, C.E2_left hZ]; exact hfirst w hw
   -- Step 1: pointwise bound

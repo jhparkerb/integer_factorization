@@ -102,11 +102,6 @@ open NumberField
 
 variable (F : FormField)
 
-theorem cb_ftil_degree : F.ftil.degree = F.d := by
-  unfold FormField.ftil
-  rw [degree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact F.ftil_degree_lt),
-    degree_X_pow]
-
 theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
     F.ftil.coeff i = F.c i * F.cd ^ (F.d - 1 - i) := by
   unfold FormField.ftil
@@ -146,7 +141,7 @@ theorem cb_nodal (hF : F.Hyp) :
     rw [Finset.card_univ, NumberField.Embeddings.card F.K ℂ]; exact hF.2.1
   have hm : (F.ftil.map (Int.castRingHom ℂ)).Monic := F.ftil_monic.map _
   have hdeg : (F.ftil.map (Int.castRingHom ℂ)).degree = F.d := by
-    rw [degree_map_eq_of_injective (RingHom.injective_int _), F.cb_ftil_degree]
+    rw [degree_map_eq_of_injective (RingHom.injective_int _), F.ftil_degree]
   have hn : (Lagrange.nodal Finset.univ (fun σ : F.K →+* ℂ => σ (F.θ : F.K))).Monic := by
     rw [Lagrange.nodal_eq]
     exact monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
@@ -192,7 +187,7 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
   have hlt := IsRoot.norm_lt_cauchyBound hm.ne_zero hroot
   have hnd : (F.ftil.map (Int.castRingHom ℂ)).natDegree = F.d := by
     rw [natDegree_map_eq_of_injective (RingHom.injective_int _), natDegree_eq_of_degree_eq_some
-      F.cb_ftil_degree]
+      F.ftil_degree]
   have hcb : cauchyBound (F.ftil.map (Int.castRingHom ℂ)) ≤
       ((((2 * M) ^ F.d : ℕ)) : NNReal) + 1 := by
     unfold cauchyBound
@@ -299,7 +294,7 @@ open NumberField
 
 variable (F : FormField)
 
-theorem cb_γK (a b : ℤ) :
+theorem γK_eq (a b : ℤ) :
     F.γK a b = ((F.cd * a : ℤ) : F.K) - (b : F.K) * (F.θ : F.K) := by
   unfold FormField.γK FormField.γ FormField.θA
   simp
@@ -309,7 +304,7 @@ theorem cb_γ_bound {M N : ℕ} (hd : 3 ≤ F.d) (hM : 1 ≤ M) (hcd : 1 ≤ F.c
     {a b : ℤ} (ha : 1 ≤ a ∧ a ≤ N) (hb : 1 ≤ b ∧ b ≤ N) (σ : F.K →+* ℂ)
     (hθ : ‖σ (F.θ : F.K)‖ ≤ 1 + (2 * (M : ℝ)) ^ F.d) :
     ‖σ (F.γK a b)‖ ≤ 2 * N * (2 * (M : ℝ)) ^ F.d := by
-  rw [F.cb_γK, map_sub, map_mul, map_intCast, map_intCast]
+  rw [F.γK_eq, map_sub, map_mul, map_intCast, map_intCast]
   have hM' : (1 : ℝ) ≤ M := by exact_mod_cast hM
   have h1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hcd.1
   have h2 : (F.cd : ℝ) ≤ 2 * M := by exact_mod_cast hcd.2

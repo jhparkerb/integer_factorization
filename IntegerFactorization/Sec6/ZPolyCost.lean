@@ -99,12 +99,6 @@ theorem DetB.iterate_T {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} 
         _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
         _ ≤ (S : ℕ∞) := by exact_mod_cast hS
 
-theorem foldl_push {γ : Type} (v : γ → α) : ∀ (xs : List γ) (l : List α),
-    xs.foldl (fun l x => l ++ [v x]) l = l ++ xs.map v
-  | [], l => by simp
-  | x :: xs, l => by
-    rw [List.foldl_cons, foldl_push v xs, List.map_cons, List.append_assoc]; rfl
-
 end Comp
 
 open ZPoly FlPoly
@@ -135,7 +129,7 @@ theorem detB_pushLoop {γ : Type} {h : γ → Comp ℤ} {v : γ → ℤ} {t s E 
         have h3 : (k + 1) * (E + 1) ≤ xs.length * (E + 1) := Nat.mul_le_mul_right _ hk
         have h4 : max s (Sized.bits (v x) + 0) ≤ s + (E + 1) := max_le (by omega) (by omega)
         nlinarith) xs 0 [] hf (by simp) ⟨rfl, by simp⟩
-  rw [Comp.foldl_push, List.nil_append] at hit
+  rw [Comp.foldl_append_map, List.nil_append] at hit
   exact hit
 
 /-- **`flMapC`, deterministic entries.** -/

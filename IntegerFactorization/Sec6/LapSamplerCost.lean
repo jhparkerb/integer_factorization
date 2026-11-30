@@ -70,8 +70,6 @@ theorem nat_lt_of_bits {a : ℕ} {s : ℕ} (h : Sized.bits a ≤ s) : a < 2 ^ s 
 theorem lt_two_pow_lg (n : ℕ) : n < 2 ^ lg n :=
   lt_of_lt_of_le (Nat.lt_size_self n) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
 
-theorem one_le_lg (n : ℕ) : 1 ≤ lg n := le_max_left _ _
-
 theorem pow_lt_pow_add {a b : ℕ} (k : ℕ) (h : a < 2 ^ b) : a < 2 ^ (b + k) :=
   lt_of_lt_of_le h (Nat.pow_le_pow_right (by norm_num) (by omega))
 

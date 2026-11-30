@@ -63,7 +63,7 @@ variable {X : DescCtx} {prim : Primitives}
 theorem sz_desc : X.Sz prim (Bop prim.C (lg X.C.N)) (Vu prim.C (lg X.C.N)) := by
   set n := lg X.C.N with hn
   set C := prim.C
-  have hn1 : 1 ≤ n := LapCost.one_le_lg _
+  have hn1 : 1 ≤ n := one_le_lg _
   set B := Bop C n with hB
   have hB1 : 48 ≤ B := by
     rw [hB]; unfold Bop

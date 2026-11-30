@@ -28,7 +28,7 @@ def Vu (C n : ℕ) : ℕ := (C + 7) * (Bop C n + 1) ^ 2 * n ^ C
 noncomputable def Tmax (N : ℕ) : ℕ := ⌊L13 N 2.05⌋₊
 
 
-theorem lg_le_two_log_aux {N : ℕ} (hN : 1 ≤ N) : (lg N : ℝ) ≤ 2 * (log N + 1) := by
+theorem lg_le_two_log {N : ℕ} (hN : 1 ≤ N) : (lg N : ℝ) ≤ 2 * (log N + 1) := by
   have hlg := lg_le_log N hN
   have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
   have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
@@ -51,7 +51,7 @@ theorem evBound (K : ℝ) (hK : 0 ≤ K) (k : ℕ) {a : ℝ} (ha : 0 < a) :
     eventually_const_le_L13 1 ha, eventually_gt_atTop 1] with N h1 h2 h3 hN1
   intro n T Z hT hTa hZ hZe hn
   have hN : (1 : ℕ) ≤ N := hN1.le
-  have hl := lg_le_two_log_aux hN
+  have hl := lg_le_two_log hN
   have hlg0 : (0 : ℝ) ≤ lg N := Nat.cast_nonneg _
   have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
   have hlk : (lg N : ℝ) ^ k ≤ 2 ^ k * (log N + 1) ^ k := by

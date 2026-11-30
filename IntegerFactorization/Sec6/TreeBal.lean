@@ -94,24 +94,6 @@ namespace Params
 
 variable {P : Params}
 
-theorem ycap_le_Y (hP : P.Spec) (hL : LargeN P.N) {j : ℕ} (hj : j < P.J) :
-    P.ycap j ≤ P.Y (j + 1) := by
-  unfold Params.ycap
-  by_cases h : j + 2 ≤ P.J
-  · rw [min_eq_left h]
-    by_cases h2 : j + 2 < P.J
-    · exact (Params.Y_succ_lt hP hL (j := j + 1) h2).le
-    · have hJ : j + 2 = P.J := by omega
-      have e1 : P.Y (j + 2) = P.B := by rw [hJ]; exact Params.Y_of_ge hP hL le_rfl
-      have h3 := Params.two_B_lt hP hL
-      have h4 : P.J - 1 = j + 1 := by omega
-      rw [h4] at h3
-      have hB1 : 1 ≤ P.B := le_trans Nat.one_le_two_pow (Params.B_ge hP hL)
-      omega
-  · rw [min_eq_right (show P.J ≤ j + 2 by omega)]
-    have : P.J = j + 1 := by omega
-    exact le_of_eq (congrArg P.Y this)
-
 theorem exists_bucket (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} (hBq : P.B < q)
     (hQ : q ≤ P.Q0) : ∃ j, j < P.J ∧ P.InBucket j q := by
   classical
@@ -545,7 +527,7 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     obtain ⟨hwBq, hlam⟩ := Finset.mem_filter.1 hw.mem
     obtain ⟨hTn1, hTn2⟩ := hT j q hjJ hjb w hwBq
     have hqb : ¬ (q : ℤ) ∣ w.2 := not_dvd_snd_of_lam hq hlam hw.cop
-    have hqy : X.C.P.ycap j < q := lt_of_le_of_lt (Params.ycap_le_Y hP hL hjJ) hjb.1
+    have hqy : X.C.P.ycap j < q := lt_of_le_of_lt (Params.ycap_le hP hL hjJ) hjb.1
     have hycQ : X.C.P.ycap j ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL _
     have hact : ¬ (j + 3 ≤ X.C.P.J) → X.C.P.ycap j ≤ X.C.P.B := by
       intro h
