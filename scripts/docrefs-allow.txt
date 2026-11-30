@@ -34,3 +34,4 @@ opKey -- a definition of scripts/GlueAudit.lean, which this check does not impor
 paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not import
 storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
+knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import

@@ -79,14 +79,17 @@ uses have the same statement, or if one takes a classical input (`ClassicalInput
 of it) that its proof does not use, or if a definition other than the six named
 `(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`), or if `Theorem_1_1` does
 not take the hypothesis `StatedStepCosts`, the class has an instance, or a field of it is read by
-anything but its one stated-cost site (`#audit_stated_costs`). `scripts/DocRefs.lean`
+anything but its one stated-cost site (`#audit_stated_costs`). `scripts/GlueAudit.lean` walks
+the code of `Factor` and fails on any computation outside a charge that its allowlist does not
+justify by a `docs/costs.md` row, a paper page or a theorem; it lists every allowed finding, and
+lists and counts apart the known defects, v0 defects whose fix is deferred. `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
 `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
 `docs/factor-vs-paper.md` names no declaration or the wrong file, or a tag is open or cites a
 missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a definition of the
 sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,
 `Comp.bind`, `Comp.pure` and `Comp.charge`, or reads the coin sequence directly.
-`scripts/status.sh` runs `lake build`, the audit and the three checks.
+`scripts/status.sh` runs `lake build`, the two audits and the three checks.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
