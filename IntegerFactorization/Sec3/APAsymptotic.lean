@@ -2868,10 +2868,9 @@ theorem fact_succ_le_pow (u' : ℕ) :
   push_cast
   exact mul_le_mul_of_nonneg_left h (by positivity)
 
-/-- **L3.5(4)(b)** unconditional upper bound, for every modulus (PDF p. 23). The hypothesis
-`hBT` is not needed by this argument (the paper's proof only counts integers in a residue
-class). -/
-theorem lemma_3_5_4b (_hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
+/-- **L3.5(4)(b)** unconditional upper bound, for every modulus (PDF p. 23). The argument needs
+no Brun–Titchmarsh bound (the paper's proof only counts integers in a residue class). -/
+theorem lemma_3_5_4b (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP u' : ℕ, APHyp P y₁ u₀ z₀ mAP →
       1 ≤ u' → u' ≤ 2 * u₀ → 1 ≤ R →
       let H : ℝ := 2 * mAP * R

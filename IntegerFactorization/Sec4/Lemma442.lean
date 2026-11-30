@@ -4129,7 +4129,7 @@ theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           20000 * (log P.N) ^ 3 * (C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂)) := by
-  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((lemma_3_5_4b hC.pnt).and
     ((abs_nu_sub_ν0_le hC).and (exists_pairSh_boxGeom_APHyp.and (E0_Bt_le_of_avgBox_le.and
     (X0a_le_one_of_mem_Rq0.and ((L13_le_ν0 hC).and (root_moment_small_numeric.and
     (root_tail_numeric))))))))).mono ?_

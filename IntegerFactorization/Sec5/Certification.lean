@@ -731,13 +731,6 @@ theorem card_modSquares_VA'_and_discr_le (hC : ClassicalInputs) (F : FormField) 
         (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) :=
   ⟨(VA'_card_bound F hF).1, (VA'_card_bound F hF).2, relDisc_bound hC F hF⟩
 
-/-- Hadamard bound (PDF p. 42): `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)| ≤ d^{3d} (2M)^{d²}`
-when all `|cᵢ| ≤ 2M`. -/
-theorem discTilde_abs_le (_hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
-    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
-    |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
-  exact F.discTilde_abs_le_aux hF M hM hc
-
 /-- Parameter arithmetic (PDF p. 42): `2d log₂(d^{3d}(2M)^{d²} + 4) + d + d log₂ 2M ≪ d³ ln M
 ≍ (ln N)^{5/3} (ln ln N)^{-2/3} < (ln N)²`. -/
 theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
@@ -834,15 +827,15 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
   linarith
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
-theorem card_modSquares_VA'_le_two_pow_log_sq (hC : ClassicalInputs)
-    : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
+theorem card_modSquares_VA'_le_two_pow_log_sq : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp,
+    F.d = P.d →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) →
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤ 2 ^ (log P.N ^ 2) := by
   obtain ⟨N₀, h⟩ := size_numeric
   refine ⟨N₀, fun P hP hN F hF hd hc => ?_⟩
   obtain ⟨hM, hnum⟩ := h P hP hN
   have hcard := (VA'_card_bound F hF).2
-  have hdisc := discTilde_abs_le hC F hF P.M hM hc
+  have hdisc := F.discTilde_abs_le hF P.M hM hc
   have hcd1 : (1 : ℝ) ≤ F.cd := by exact_mod_cast hF.2.2.2.2.1
   have hcdZ : F.cd ≤ 2 * (P.M : ℤ) := (le_abs_self (F.c F.d)).trans (hc F.d le_rfl)
   have hcdle : (F.cd : ℝ) ≤ 2 * (P.M : ℝ) := by exact_mod_cast hcdZ

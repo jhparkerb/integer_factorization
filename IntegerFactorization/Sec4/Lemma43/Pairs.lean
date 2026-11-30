@@ -1517,7 +1517,7 @@ theorem bdry_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     ∀ w ∈ P.Bstar q s, ∑ g ∈ P.Ibdry q s, P.Yab q s w g ≤
       3 * L13 P.N (-0.19) * (P.subBlock s).card * (P.nuB q s w / q) := by
   classical
-  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and col_trivial).and
+  have H := (((fibre_good_g0_tiny.and (col_upper_sharp hC)).and col_trivial).and
     (mu_step_nu hC)).and Params.evLargeN
   refine H.mono fun P hP hH => ?_
   obtain ⟨⟨⟨⟨hgood, hcol⟩, htriv⟩, hnu⟩, hL⟩ := hH
@@ -1635,7 +1635,7 @@ theorem rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
       ∑ g ∈ P.subBlock s, P.Rho q s w g ≤
         (1 + 8 * exp (-27 * P.llN ^ 2)) * (P.subBlock s).card * (P.nuB q s w / q) := by
   classical
-  have H := ((((fibre_good_g0_tiny hC).and (col_upper_sharp hC)).and (mu_step_nu hC)).and
+  have H := (((fibre_good_g0_tiny.and (col_upper_sharp hC)).and (mu_step_nu hC)).and
     Params.evLargeN)
   refine H.mono fun P hP hH => ?_
   obtain ⟨⟨⟨hgood, hcol⟩, hnu⟩, hL⟩ := hH

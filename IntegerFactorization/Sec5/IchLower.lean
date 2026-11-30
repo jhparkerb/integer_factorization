@@ -41,7 +41,7 @@ theorem card_Ich_ge (hC : ClassicalInputs) : EvParams fun P =>
       (1 / 2 - exp (-19)) * Li P.xch ≤ ((F.Ich P.N P.xch).card : ℝ) := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hε)
-  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and (badCount_small hC)).mono
+  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and (badCount_small)).mono
     fun P hspec hP F hF hH => ?_
   obtain ⟨⟨hcheb, hxl⟩, hbad⟩ := hP
   obtain ⟨c1, c2⟩ := hcheb F hF hH

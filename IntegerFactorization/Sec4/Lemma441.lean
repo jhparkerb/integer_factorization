@@ -6745,7 +6745,7 @@ theorem boxAvg_gs_le_of_classB (hC : ClassicalInputs) : EvParams fun P => ∀ C 
   refine ((ap_window_hyps_of_mem_sl_Bmid hC).and (M_pow_mul_le_lam_mul_boxRmin.and
     (M_pow_le_lam_mul_boxRmin_numeric.and (box_shift_numeric.and (boxW0_bounds.and
     (gU_gV_mem_Icc.and ((latBoxPrim_card_ν_tn_bounds hC).and
-        ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and
+        ((lemma_3_5_4b hC.pnt).and
     ((abs_nu_sub_nu_le hC.pnt).and (exp_neg_llN_sq_small.and
     lam_bounds)))))))))).mono ?_
   rintro P hP ⟨hap, hwl, ⟨-, hnum⟩, ⟨hL, h27, h32, -, -, h7⟩, hbp, hgUV, hnu, h4b, hcont,

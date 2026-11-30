@@ -2112,7 +2112,7 @@ theorem ev_zbits (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → C * lg N + 1 
   exact Nat.cast_le.1 (key.trans (Nat.le_ceil _))
 
 /-- **Step 3, expected time and worst-case space together** (PDF pp. 47, 49). -/
-theorem step3C_tsp (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
+theorem step3C_tsp (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
     SSIn N → ∀ (D : SetupData (Params.ofN N)), Step3HypAll D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).TSP D.1.X.DescHyp
@@ -2148,14 +2148,14 @@ most two integers in `[2, ⌊½√N⌋]`" (`L_N(1/3, 21.2) S₁`); "Step 3 (desc
 `2r₀M_cap` calls to `DescentTree`" (`2r₀ M_cap L_N(1/3, 2.1)(1 + S₂) ≤ L_N(1/3, 23.3)(1 + S₂)`);
 the rest of every trial, the parity vector's `D_row` coordinates included, is at most
 `L_N(1/3, 18.5)` per trial, `L_N(1/3, 40)` in all. -/
-theorem step3C_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step3C_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)), Step3Hyp D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).TB
       (ENNReal.ofReal (L13 N 40) + ENNReal.ofReal (L13 N 21.2) * S₁ +
         ENNReal.ofReal (L13 N 23.3) * S₂)
       (Step3Out D) := by
-  obtain ⟨N₁, h⟩ := step3C_tsp hC prim
+  obtain ⟨N₁, h⟩ := step3C_tsp prim
   exact ⟨N₁, fun N hN hSS D hD fac S₁ S₂ T hfac =>
     ((h N hN hSS D hD.1 fac S₁ S₂ T hfac).1 hD.2).mono le_rfl fun _ hx => ⟨hx.2, hx.1⟩⟩
 
@@ -2165,11 +2165,11 @@ data and the `2r₀` descent outputs, totaling … `≤ L_N(1/3, 37)` bits. Each
 uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame, overwritten between calls. … every
 recursive call `Factor(M)` satisfies `2 ≤ M ≤ ⌊½√N⌋` and reuses a single recursive tape segment"
 (the one `+ T`). -/
-theorem step3C_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step3C_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)), Step3HypAll D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).SB ((⌈L13 N 37.3⌉₊ : ℕ∞) + T) (Step3OutAll D) := by
-  obtain ⟨N₁, h⟩ := step3C_tsp hC prim
+  obtain ⟨N₁, h⟩ := step3C_tsp prim
   exact ⟨N₁, fun N hN hSS D hD fac S₁ S₂ T hfac => (h N hN hSS D hD fac S₁ S₂ T hfac).2⟩
 
 end IntegerFactorization

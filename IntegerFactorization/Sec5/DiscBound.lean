@@ -242,8 +242,9 @@ theorem ftil_coeff (k : ℕ) : F.ftil.coeff k =
   · subst h1; simp
   · by_cases h2 : k < F.d <;> simp [h1, h2]
 
-/-- **Hadamard bound** (PDF p. 42): `|Δ̃| ≤ d^{3d} (2M)^{d²}` when all `|cᵢ| ≤ 2M`. -/
-theorem discTilde_abs_le_aux (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
+/-- **Hadamard bound** (PDF p. 42): `|Δ̃| = c_d^{(d−1)(d−2)} |disc f(X,1)| ≤ d^{3d} (2M)^{d²}`
+when all `|cᵢ| ≤ 2M`. -/
+theorem discTilde_abs_le (hF : F.Hyp) (M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) :
     |(discTilde F.θ : ℝ)| ≤ (F.d : ℝ) ^ (3 * F.d) * (2 * (M : ℝ)) ^ (F.d ^ 2) := by
   have hd3 := hF.2.2.2.1

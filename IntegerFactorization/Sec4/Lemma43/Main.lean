@@ -599,7 +599,7 @@ theorem sum_subBlock_Wrat_sq_le (hC : ClassicalInputs) : EvParams fun P => ∀ q
 theorem sum_subBlock_Prune_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     P.LocalSetting q s →
       ∑ g ∈ P.subBlock s, (P.Prune q s g : ℝ) ≤ 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by
-  have H := ((prune_step_pair hC).and (prune_step_sum hC)).and
+  have H := (prune_step_pair.and prune_step_sum).and
     ((mu_lower_E hC).and prune_numeric_ev)
   refine H.mono fun P _ ⟨⟨hpair, hsum⟩, hlow, hnum⟩ => ?_
   intro q s hs

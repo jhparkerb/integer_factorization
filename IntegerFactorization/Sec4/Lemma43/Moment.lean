@@ -1308,7 +1308,7 @@ theorem good_g0_Bq : EvParams fun P => ∀ q s, P.LocalSetting q s →
 open Classical in
 /-- **L4.3 leaf (good `g₀`, sharp)** (PDF p. 33): the case `w ∈ B*` of `good_g0_Bq`: outside a
 proportion `≤ e^{−Λ_{1/3}}` of the block `I^{(s₀)}`, `q₀ ∤ g₀` and `gcd(g₀, a) ≤ B^{1/4}`. -/
-theorem fibre_good_g0_tiny (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem fibre_good_g0_tiny : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
       (1 - exp (-Lambda13 (P.N : ℝ))) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) :=
@@ -1316,11 +1316,11 @@ theorem fibre_good_g0_tiny (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, 
 
 open Classical in
 /-- `fibre_good_g0_tiny` with the weaker proportion `e^{−27(ln ln N)²}`. -/
-theorem fibre_good_g0_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem fibre_good_g0_sharp : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∃ A' ⊆ P.block s.1,
       (1 - exp (-27 * P.llN ^ 2)) * ((P.block s.1).card : ℝ) ≤ A'.card ∧
       ∀ g0 ∈ A', ¬ q ∣ g0 ∧ ((Int.gcd (g0 : ℤ) w.1 : ℕ) : ℝ) ≤ (P.B : ℝ) ^ ((1 : ℝ) / 4) := by
-  refine ((fibre_good_g0_tiny hC).and Params.evLargeN).mono fun P hP ⟨hT, hL⟩ => ?_
+  refine (fibre_good_g0_tiny.and Params.evLargeN).mono fun P hP ⟨hT, hL⟩ => ?_
   intro q s hs w hw
   obtain ⟨A', hsub, hcard, hg⟩ := hT q s hs w hw
   refine ⟨A', hsub, ?_, hg⟩
@@ -1341,7 +1341,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
           (nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / q) ≤
         ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) := by
   classical
-  obtain ⟨N₁, h1⟩ := fibre_good_g0_sharp hC
+  obtain ⟨N₁, h1⟩ := fibre_good_g0_sharp
   obtain ⟨N₂, h2⟩ := fibre_window_sharp hC
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
@@ -1820,7 +1820,7 @@ open Classical in
 modulo `q₀`, then modulo `p²` resp. `p`, with the span `H ≥ q₀p²`). -/
 -- Paper (p. 34): `∑ (2·𝟏_{p|a}/(p q₀) + 2·𝟏_{p∤a}/(p² q₀))` (the extracted text flattens the
 -- stacked `2·𝟏` to `21`; the page image shows the constant is 2).
-theorem prune_step_pair (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem prune_step_pair : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ p ∈ dyadicPrimes (P.tbar q s w).2,
       ∑ g ∈ P.subBlock s, P.pruneInd q s w p g ≤
         (P.subBlock s).card * (2 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 /
@@ -1967,7 +1967,7 @@ open Classical in
 /-- **L4.3 sub-step (pruning, sum over pairs and primes)** (PDF p. 34): since
 `p > ȳ_{a,b}/2 ≥ B^{0.99}/2` (`TunedGood`), `ω(a) ≤ ln N` and `|B*| ≤ E²`, the double sum is
 `≪ B^{−0.9}E²/q₀`. -/
-theorem prune_step_sum (_hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem prune_step_sum : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Bstar q s, ∑ p ∈ dyadicPrimes (P.tbar q s w).2,
       (2 / (q : ℝ) * (if (p : ℤ) ∣ w.1 then 1 / (p : ℝ) else 1 / (p : ℝ) ^ 2)) ≤
         (P.Efun q : ℝ) ^ 2 / q * (P.B : ℝ) ^ (-0.9 : ℝ) := by

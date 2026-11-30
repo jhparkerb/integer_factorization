@@ -176,7 +176,7 @@ theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
       (ENNReal.ofReal (L13 N 55.1) + ENNReal.ofReal (L13 N 21.2) * S₁ +
         ENNReal.ofReal (L13 N 23.3) * S₂) (fun _ => True) := by
   obtain ⟨N₁, h1⟩ := setupC_tb hC prim
-  obtain ⟨N₂, h2⟩ := step3C_tb hC prim
+  obtain ⟨N₂, h2⟩ := step3C_tb prim
   obtain ⟨N₃, h3⟩ := step45C_tb prim
   obtain ⟨N₄, h4⟩ := Filter.eventually_atTop.1 eventually_LargeN
   refine ⟨max (max N₁ N₂) (max N₃ N₄), fun N hN hSS fac S₁ S₂ T hfac => ?_⟩
@@ -223,7 +223,7 @@ theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.phaseC prim (Params.ofN N) fac).SB ((⌈L13 N 37.4⌉₊ : ℕ∞) + T) (fun _ => True) := by
   obtain ⟨N₁, h1⟩ := setupC_sb hC prim
-  obtain ⟨N₂, h2⟩ := step3C_sb hC prim
+  obtain ⟨N₂, h2⟩ := step3C_sb prim
   obtain ⟨N₃, h3⟩ := step45C_sb prim
   obtain ⟨N₄, h4⟩ := Filter.eventually_atTop.1 (eventually_LargeN.and
     (polylog_le_L13 3 1 (show (0 : ℝ) < 21.2 by norm_num)))

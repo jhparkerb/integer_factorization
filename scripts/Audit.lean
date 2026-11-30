@@ -14,7 +14,8 @@ It also checks the names of the declarations the proof of `Theorem_1_1` uses (th
 it), and fails on any, outside `namingExceptions`, that is named by a paper number
 (`hasPaperLabel`), is a version `X'` or `X2` of another name `X`, or carries the `Comp` suffix `C`
 although its type does not mention `Comp`; and on two theorems of the proof with the same
-statement (an alias or a duplicate). Run with `scripts/status.sh` (or
+statement (an alias or a duplicate), and on a theorem of the proof that takes `ClassicalInputs`
+or one of its fields as a hypothesis its proof does not use. Run with `scripts/status.sh` (or
 `lake env lean scripts/Audit.lean`).
 -/
 
@@ -156,22 +157,45 @@ elab "#audit_project" : command => do
   let mut cSuffixed : Array Name := #[]
   let mut coneSize : Nat := 0
   let mut byType : Std.HashMap UInt64 (Array Name) := {}
+  let mut unusedCI : Array Name := #[]
+  -- `ClassicalInputs` and the types of its fields
+  let ciName := `IntegerFactorization.ClassicalInputs
+  let ciTypes : List Name := ciName :: (getStructureFields env ciName).toList.filterMap fun f =>
+    (env.find? (ciName ++ f)).bind fun ci => match ci.type with
+      | .forallE _ _ b _ => b.getAppFn.constName?
+      | _ => none
   for n in used.toList do
     let some idx := env.getModuleIdxFor? n | continue
     unless (`IntegerFactorization).isPrefixOf env.header.moduleNames[idx.toNat]! do continue
-    if n.isInternal || n == main || namingExceptions.contains n then continue
+    if n.isInternal || n == main then continue
     let comps := n.components.map (·.toString)
     if comps.any isAuxComponent then continue
     coneSize := coneSize + 1
+    let some ci := env.find? n | continue
+    if let .thmInfo ti := ci then
+      byType := byType.insert (hash ti.type) ((byType.getD (hash ti.type) #[]).push n)
+      -- a classical input the proof never uses: a leading `fun` binder of the proof term whose
+      -- type is `ClassicalInputs` or a field type of it, not occurring in the rest of the term
+      let mut binders : Array Expr := #[]
+      let mut v := ti.value
+      while v.isLambda do
+        if let .lam _ d body _ := v then
+          binders := binders.push d
+          v := body
+      for h : i in [0:binders.size] do
+        unless (binders[i].getAppFn.constName?.map ciTypes.contains).getD false do continue
+        let k := binders.size
+        let usedLater := (List.range k).any fun j =>
+          i < j && (binders[j]!).hasLooseBVar (j - 1 - i)
+        unless usedLater || v.hasLooseBVar (k - 1 - i) do unusedCI := unusedCI.push n
+    -- the naming checks
+    if namingExceptions.contains n then continue
     if comps.any hasPaperLabel then labelled := labelled.push n
     let last := comps.getLast!
     let base := String.ofList last.toList.dropLast
     if (last.endsWith "'" || last.back.isDigit) && !base.isEmpty &&
         (env.contains (n.getPrefix.str base)) then
       versioned := versioned.push n
-    let some ci := env.find? n | continue
-    if let .thmInfo ti := ci then
-      byType := byType.insert (hash ti.type) ((byType.getD (hash ti.type) #[]).push n)
     let isDecl := ci matches .thmInfo _ || ci matches .defnInfo _ || ci matches .inductInfo _
     if isDecl && last.endsWith "C" && last.length > 1 && !mentionsComp env ci.type then
       cSuffixed := cSuffixed.push n
@@ -193,6 +217,9 @@ elab "#audit_project" : command => do
   unless dups.isEmpty do
     logError m!"{dups.size} groups of theorems of the proof state the same statement \
       (keep one): {dups.qsort (fun a b => a[0]!.lt b[0]!)}"
+  unless unusedCI.isEmpty do
+    logError m!"{unusedCI.size} theorems of the proof take a classical input they do not use: \
+      {unusedCI.qsort Name.lt}"
   unless cSuffixed.isEmpty do
     logError m!"{cSuffixed.size} declarations of the proof have the `Comp` suffix `C` but \
       their type does not mention `Comp`: {cSuffixed.qsort Name.lt}"

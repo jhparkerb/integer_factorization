@@ -587,7 +587,7 @@ theorem diff_le_Ich_card (hC : ClassicalInputs)
 /-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ ln N`,
 `ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ 6 (ln N)²` (Hadamard, `size_numeric`), while `ln x_ch ≥ 50 (ln N + 1)`.
 The hypothesis `F.Hyp` is needed: without it `Δ̃` is unconstrained for an arbitrary `θ`. -/
-theorem badCount_small (hC : ClassicalInputs) : EvParams fun P =>
+theorem badCount_small : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
   have hev : EvParams fun P => LargeN P.N ∧ 100 * (log (P.N : ℝ) + 1) ≤ P.Kch := by
     refine EvParams.of_eventually ?_
@@ -608,7 +608,7 @@ theorem badCount_small (hC : ClassicalInputs) : EvParams fun P =>
       rw [← hd]; exact (by have := hF.2.2.2.1; omega)
     exact_mod_cast this
   -- the discriminant
-  have hΔ := discTilde_abs_le hC F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  have hΔ := F.discTilde_abs_le hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
   rw [hd] at hΔ
   set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
   have hlb : 0 ≤ logb 2 (2 * (P.M : ℝ)) :=
@@ -838,8 +838,7 @@ theorem factorial_two_d_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 
 
 /-- `ln D ∈ [0, 3 (ln N)²]` for `D = 4^d c_d^d |Δ̃|^{d+3}`. -/
-theorem logD_bounds (hC : ClassicalInputs)
-    (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+theorem logD_bounds (F : FormField) (hF : F.Hyp) {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     (hsz : 1 ≤ P.M ∧ 2 * (P.d : ℝ) * logb 2 ((P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2)
       + 4) + P.d + P.d * logb 2 (2 * (P.M : ℝ)) ≤ log P.N ^ 2) (hH : CertHyp P F) :
     0 ≤ log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ∧
@@ -855,7 +854,7 @@ theorem logD_bounds (hC : ClassicalInputs)
   have hd3 : (3 : ℝ) ≤ P.d := by
     have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
     exact_mod_cast this
-  have hΔ := discTilde_abs_le hC F hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
+  have hΔ := F.discTilde_abs_le hF P.M hM1 (fun i hi => hH.2.1 i (hd ▸ hi))
   rw [hd] at hΔ
   set X : ℝ := (P.d : ℝ) ^ (3 * P.d) * (2 * (P.M : ℝ)) ^ (P.d ^ 2) with hX
   have hM1' : (1 : ℝ) ≤ P.M := by exact_mod_cast hM1
@@ -1061,7 +1060,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
       calc |(discTilde F.θ : ℝ)| = |(discTilde F.θ : ℝ)| ^ 1 := (pow_one _).symm
         _ ≤ _ := pow_le_pow_right₀ hΔt (by omega)
     nlinarith [abs_nonneg (discTilde F.θ : ℝ)]
-  obtain ⟨-, hlogD⟩ := logD_bounds hC F hF hP hL hsz hH
+  obtain ⟨-, hlogD⟩ := logD_bounds F hF hP hL hsz hH
   have hlogΔ : log |(discr F.K : ℝ)| ≤ 3 * t ^ 2 := by
     have h2 : 2 < |(discr F.K : ℝ)| := by
       have := NumberField.abs_discr_gt_two (K := F.K) (by rw [hfd]; omega)
@@ -1359,7 +1358,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have h1 : (1 : ℝ) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d :=
       one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (one_le_pow₀ hcd1)
     exact one_le_mul_of_one_le_of_one_le h1 (one_le_pow₀ hΔt)
-  obtain ⟨-, hlogD⟩ := logD_bounds hC F hF hP hL hsz hH
+  obtain ⟨-, hlogD⟩ := logD_bounds F hF hP hL hsz hH
   have hΔ2 : 2 < |(discr L : ℝ)| := by
     have := NumberField.abs_discr_gt_two (K := L) (by rw [hfrQ]; omega)
     exact_mod_cast this
@@ -1469,7 +1468,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
 (since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
 bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`.
 The hypothesis `F.Hyp` is needed: without it `Δ̃` is unconstrained. -/
-theorem stark_numeric (hC : ClassicalInputs) (cSt : ℝ) : EvParams fun P =>
+theorem stark_numeric (cSt : ℝ) : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F →
       max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
         log (4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ≤ log P.xch ∧
@@ -1486,7 +1485,7 @@ theorem stark_numeric (hC : ClassicalInputs) (cSt : ℝ) : EvParams fun P =>
     exact ⟨hL, hK⟩
   refine (size_numeric.and (Kch_ge_exp.and hev)).mono fun P hP hQ F hF hH => ?_
   obtain ⟨hsz, hKe, hL, hpoly⟩ := hQ
-  have hb := logD_bounds hC F hF hP hL hsz hH
+  have hb := logD_bounds F hF hP hL hsz hH
   have hd : F.d = P.d := hH.1
   have hd3 : (3 : ℝ) ≤ P.d := by
     have : 3 ≤ P.d := by rw [← hd]; exact hF.2.2.2.1
@@ -1771,7 +1770,7 @@ theorem Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hε)
-  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and (badCount_small hC)).mono
+  refine (((cheb_K_close hC hε).and (xch_large (max X 4))).and (badCount_small)).mono
     fun P hspec hP F hF hH => ?_
   obtain ⟨⟨hcheb, hxl⟩, hbad⟩ := hP
   obtain ⟨c1, c2⟩ := hcheb F hF hH
@@ -1806,7 +1805,7 @@ theorem card_Ich_sdiff_kerSet_ge (hC : ClassicalInputs) : EvParams fun P =>
   have hδ : (0 : ℝ) < exp (-20) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hc)
   refine (((cheb_L_close hC hδ).and (xch_large (max X 6))).and
-    (ell_range.and (badCount_small hC))).mono fun P hspec hP F hF hH q hq => ?_
+    (ell_range.and (badCount_small))).mono fun P hspec hP F hF hH q hq => ?_
   obtain ⟨⟨hCL, hxl⟩, ⟨hr, hbad⟩⟩ := hP
   have hN : P.N ≠ 0 := by have := hspec.N_gt; omega
   have hxX : X ≤ (P.xch : ℝ) := le_trans (le_max_left _ _) hxl
@@ -1856,7 +1855,7 @@ theorem exists_injective_char_with_real_zero (hC : ClassicalInputs) : EvParams f
         ∀ q, ((φ q).1 : ℝ) ≤ exp (log P.N ^ 2) ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
           ∃ β : ℝ, 1 - 20 / log P.xch ≤ β ∧ β < 1 ∧ (φ q).2.LFunction β = 0 := by
   obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
-  refine (stark_numeric hC cSt).mono fun P _ hP F hF hH => ?_
+  refine (stark_numeric cSt).mono fun P _ hP F hF hH => ?_
   exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
     (fun E _ _ h => hSt3 E h) (hP F hF hH) rfl
 
@@ -2043,7 +2042,7 @@ theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P
   obtain ⟨cLP, hcLP, -, hLP⟩ := hC.landauPage
   have HH := (((card_Ich_le hC).and (card_Ich_sdiff_kerSet_ge hC)).and
     ((exists_injective_char_with_real_zero hC).and (landauPage_numeric cLP hcLP))).and
-    ((card_modSquares_VA'_le_two_pow_log_sq hC).and certFail_numeric)
+    ((card_modSquares_VA'_le_two_pow_log_sq).and certFail_numeric)
   refine HH.mono fun P _ hP => ?_
   obtain ⟨⟨⟨hup, hin⟩, ⟨hst, hZ3, hLPn⟩⟩, ⟨hsize, hnum⟩⟩ := hP
   intro F₁ F₂ h₁ h₂ hd₁ hd₂ hc hg₁ hg₂ n I₁ I₂
