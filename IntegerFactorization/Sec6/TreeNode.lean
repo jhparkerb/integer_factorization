@@ -3,7 +3,7 @@ import IntegerFactorization.Sec6.TreeCancel
 /-!
 # Lemma 4.6(2), the bad node (PDF p. 40) — `tree_node_bad`
 
-`lemma_4_6_2_tree_node_bad` (moved here from `Sec6/Lemma46Tree.lean`, statement unchanged) is proved
+`lemma_4_6_2_tree_node_bad` is proved
 from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass), `cancel_clean`
 (Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `cancel_acc`, `pass_of_aclean`, the proved
 helpers

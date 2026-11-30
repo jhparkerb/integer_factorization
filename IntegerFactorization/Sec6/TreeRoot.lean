@@ -18,14 +18,14 @@ proved steps:
   (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child
   prime).
 
-`lemma_4_6_2_tree_root_bad` (moved here from `Sec6/Lemma46Tree.lean`, statement unchanged) is proved
+`lemma_4_6_2_tree_root_bad` is proved
 from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments), `root_cancel_acc`, the proved
 helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
 cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
 `root_bad_numeric`, and the two steps `root_bad_timeout` (`≤ e^{−4(ln N)²}`) and
 `root_bad_cross` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
 
-The assembly `lemma_4_6_2_step_tree` moved here from `Sec6/TreeCancel.lean` (statement unchanged).
+This file also proves the assembly `lemma_4_6_2_step_tree`.
 -/
 
 namespace IntegerFactorization

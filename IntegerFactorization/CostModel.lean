@@ -30,9 +30,9 @@ namespace IntegerFactorization
 open MeasureTheory
 open scoped ENNReal
 
-/-! ### L-notation and the fair-coin law (moved verbatim from `Statement.lean`) -/
+/-! ### L-notation and the fair-coin law -/
 
-section Moved
+section LNotationCoins
 
 open Filter Real
 
@@ -53,7 +53,7 @@ this form holds whenever `f N` tends to `0` fast enough (e.g. `f = 0`, `leL13_ze
 def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
   ∀ ε > 0, ∀ᶠ N : ℕ in atTop, f N ≤ ENNReal.ofReal (exp ((c + ε) * Lambda13 N))
 
-end Moved
+end LNotationCoins
 
 instance : IsProbabilityMeasure coinMeasure := by
   unfold coinMeasure; infer_instance

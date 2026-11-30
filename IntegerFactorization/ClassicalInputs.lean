@@ -243,8 +243,7 @@ positive integer).
 
 Citation: Neukirch, *Algebraic Number Theory*, Ch. III, Cor. 2.10 (citation unverified);
 Marcus, *Number Fields*, Ch. 2, Exercise 23 (the relative discriminant satisfies
-`disc_K(α₁β₁, …) = (disc_L(α₁, …))^m N_{L/K}(disc_M(β₁, …))`; verified in the text). The
-earlier citation of Ch. 2, Exercise 11 was wrong (that exercise is about roots of modulus 1). -/
+`disc_K(α₁β₁, …) = (disc_L(α₁, …))^m N_{L/K}(disc_M(β₁, …))`; verified in the text). -/
 def AbsDiscrPowLe : Prop :=
   ∀ {L : Type} [Field L] [NumberField L] (F : IntermediateField ℚ L),
     |((discr F : ℤ) : ℝ)| ^ Module.finrank F L ≤ |((discr L : ℤ) : ℝ)|
@@ -284,8 +283,7 @@ at `𝔭`, so `𝔭 𝓞_L = 𝔓²` is ramified.
 
 Citation: Marcus, *Number Fields*, Ch. 3, Theorem 21 (`∑ eᵢfᵢ = n`; verified), together with
 the Eisenstein criterion at `𝔭` (Marcus, appendix A; Serre, *Local Fields*, Ch. I, §6, Prop. 17,
-citation unverified) giving `e = 2`. The earlier citation of Marcus Thm 21 as the Eisenstein
-statement itself was inaccurate: Thm 21 is the `efg` formula. -/
+citation unverified) giving `e = 2`. -/
 def NotInertOfOddOrd : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal], (2 : 𝓞 K) ∉ 𝔭 → ∀ (ϖ w : 𝓞 K), ϖ ∈ 𝔭 → ϖ ∉ 𝔭 ^ 2 →
@@ -324,7 +322,7 @@ def DiscIndexFormula : Prop :=
 /-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
 `ζ_K` (C0′), the further inputs C9–C16 (the quadratic
 factorization of `ζ_F` (C9), and the rest, see the fields below; C8, the AKS primality test of
-§2.1, is now `Primitives.aks` in `CostModel.lean`) and the discriminant-index
+§2.1, is `Primitives.aks` in `CostModel.lean`) and the discriminant-index
 formula (C17, `discIndex`). -/
 structure ClassicalInputs : Prop where
   /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (Davenport, MNT, Ch. 18). -/
