@@ -28,3 +28,7 @@ hasPaperLabel -- a definition of scripts/Audit.lean, which this check does not i
 polyLogCharges -- a definition of scripts/Audit.lean, which this check does not import
 statedCostSites -- a definition of scripts/Audit.lean, which this check does not import
 auditStatedCosts -- a definition of scripts/Audit.lean, which this check does not import
+baseFree -- a definition of scripts/GlueAudit.lean, which this check does not import
+loopIndexFree -- a definition of scripts/GlueAudit.lean, which this check does not import
+opKey -- a definition of scripts/GlueAudit.lean, which this check does not import
+paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not import
