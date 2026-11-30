@@ -85,7 +85,7 @@ theorem measurableSet {f : X → β} (h : CMeas f) (p : β → Prop) : Measurabl
 
 end CMeas
 
-theorem Comp.out_isSome {α : Type} {c : Comp α} (hc : c.Halts) (ω : ℕ → Bool) :
+theorem Comp.out_isSome {α : Type} {c : Comp α} (hc : c.Returns) (ω : ℕ → Bool) :
     (c.out ω).isSome := by
   unfold Comp.out
   rw [Option.isSome_map]

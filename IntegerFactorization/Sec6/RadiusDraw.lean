@@ -46,8 +46,8 @@ Define nonincreasing `S̃(a) ∈ 2^{−4P}ℤ` by `S̃(W_cut) := 1`, `S̃(W+1) :
 
 ## What is proved
 
-* `meas_*`, `halts_*`: every piece is measurable and halts on every coin sequence (no caps are
-  needed: `4P` fair bits are always enough).
+* `meas_*`, `returns_*`: every piece is measurable and returns a value on every coin sequence (no
+  caps are needed: `4P` fair bits are always enough).
 * `bitsDraw_law`: the `4P` bits give `U` uniform on `2^{−4P}ℤ ∩ [0, 1)`.
 * `radiiDraw_law`, `radiusSampler_law`: the radii are independent, each with law `radiusDraw`.
 * `radiusDraw_law`: under `RadiusGood` (`S̃` strictly decreasing on `{W_cut, …, W+1}`), one radius
@@ -104,11 +104,11 @@ theorem lintegral_head (g : Bool → ℝ≥0∞) :
     lintegral_indicator (hm true), lintegral_indicator (hm false), setLIntegral_const,
     setLIntegral_const, coinMeasure_head, coinMeasure_head, mul_comm (g true), mul_comm (g false)]
 
-theorem halts_coin : coin.Halts := fun _ => rfl
+theorem returns_coin : coin.Returns := fun _ => rfl
 
-theorem halts_charge {α : Type} (t s : ℕ∞) (a : α) : (charge t s a).Halts := fun _ => rfl
+theorem returns_charge {α : Type} (t s : ℕ∞) (a : α) : (charge t s a).Returns := fun _ => rfl
 
-theorem halts_pure {α : Type} (a : α) : (pure a).Halts := fun _ => rfl
+theorem returns_pure {α : Type} (a : α) : (pure a).Returns := fun _ => rfl
 
 theorem out_charge {α : Type} (t s : ℕ∞) (a : α) (ω : ℕ → Bool) :
     (charge t s a).out ω = some a := rfl
@@ -128,10 +128,10 @@ theorem lintegral_out_ite {α : Type} [DecidableEq α] {c : Comp α} (hc : c.Mea
   rw [hfun, lintegral_indicator (measurableSet_out_eq hc a), setLIntegral_const]
   simp [outProb]
 
-/-- An integral over a halting run whose output always lies in the finite set `s` is a finite
-sum over `s`. -/
-theorem lintegral_out_halts {α : Type} [DecidableEq α] {c : Comp α} (hc : c.Meas)
-    (hh : c.Halts) (s : Finset α) (hs : ∀ ω v, c.out ω = some v → v ∈ s) (h : α → ℝ≥0∞) :
+/-- An integral over a computation that returns a value on every coin sequence, whose output always
+lies in the finite set `s` is a finite sum over `s`. -/
+theorem lintegral_out_returns {α : Type} [DecidableEq α] {c : Comp α} (hc : c.Meas)
+    (hh : c.Returns) (s : Finset α) (hs : ∀ ω v, c.out ω = some v → v ∈ s) (h : α → ℝ≥0∞) :
     ∫⁻ ω, (c.out ω).elim 0 h ∂coinMeasure = ∑ v ∈ s, h v * c.outProb (· = v) := by
   refine lintegral_out_eq_sum hc s ?_ h
   have : {ω | ∀ v ∈ s, c.out ω ≠ some v} = ∅ := by
@@ -189,14 +189,14 @@ noncomputable def bitsDraw (n : ℕ) : Comp ℕ :=
 theorem meas_bitPass (x : Unit) (r : ℕ) : (bitPass x r).Meas :=
   meas_bind meas_coin fun _ => meas_pure _
 
-theorem halts_bitPass (x : Unit) (r : ℕ) : (bitPass x r).Halts :=
-  halts_bind halts_coin fun _ => halts_pure _
+theorem returns_bitPass (x : Unit) (r : ℕ) : (bitPass x r).Returns :=
+  returns_bind returns_coin fun _ => returns_pure _
 
 theorem meas_bitsDraw (n : ℕ) : (bitsDraw n).Meas :=
   meas_iterate _ meas_bitPass _ _
 
-theorem halts_bitsDraw (n : ℕ) : (bitsDraw n).Halts :=
-  halts_iterate _ halts_bitPass _ _
+theorem returns_bitsDraw (n : ℕ) : (bitsDraw n).Returns :=
+  returns_iterate _ returns_bitPass _ _
 
 /-- `n` passes from `r` return `u` with `u / 2ⁿ = r`. -/
 theorem iterate_bitPass_div (n : ℕ) :
@@ -360,8 +360,8 @@ theorem out_powC (a : ℤ) : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.powC a k).
 theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
   fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
 
-theorem halts_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Halts :=
-  Comp.halts_of_out (prim.out_powC a k)
+theorem returns_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Returns :=
+  Comp.returns_of_out (prim.out_powC a k)
 
 end Primitives
 
@@ -485,7 +485,7 @@ noncomputable def radiiDraw (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
 noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
   P.zetaComp prim >>=ᶜ fun z => P.radiiDraw prim z (P.d + 1)
 
-/-! ### Measurability and halting -/
+/-! ### Measurability and returning a value -/
 
 theorem out_zetaPass (i : ℕ) (s : ℤ × ℤ × ℤ) (ω : ℕ → Bool) :
     (P.zetaPass prim i s).out ω = some (P.zetaStep i s) := by
@@ -576,34 +576,34 @@ theorem meas_zetaComp : (P.zetaComp prim).Meas := by
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
-theorem halts_zetaComp : (P.zetaComp prim).Halts := Comp.halts_of_out (P.out_zetaComp prim)
+theorem returns_zetaComp : (P.zetaComp prim).Returns := Comp.returns_of_out (P.out_zetaComp prim)
 
 theorem meas_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Meas :=
   Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _
 
-theorem halts_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Halts :=
-  Comp.halts_bind (Comp.halts_bitsDraw _) fun _ => Comp.halts_charge _ _ _
+theorem returns_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Returns :=
+  Comp.returns_bind (Comp.returns_bitsDraw _) fun _ => Comp.returns_charge _ _ _
 
 theorem meas_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
     (P.radiusPass prim z i rs).Meas :=
   Comp.meas_bind (P.meas_radiusDraw prim z) fun _ => Comp.meas_pure _
 
-theorem halts_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
-    (P.radiusPass prim z i rs).Halts :=
-  Comp.halts_bind (P.halts_radiusDraw prim z) fun _ => Comp.halts_pure _
+theorem returns_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
+    (P.radiusPass prim z i rs).Returns :=
+  Comp.returns_bind (P.returns_radiusDraw prim z) fun _ => Comp.returns_pure _
 
 theorem meas_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas :=
   Comp.meas_iterate _ (P.meas_radiusPass prim z) _ _
 
-theorem halts_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Halts :=
-  Comp.halts_iterate _ (P.halts_radiusPass prim z) _ _
+theorem returns_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Returns :=
+  Comp.returns_iterate _ (P.returns_radiusPass prim z) _ _
 
 theorem meas_radiusSampler : (P.radiusSampler prim).Meas :=
   Comp.meas_bind (P.meas_zetaComp prim) fun z => P.meas_radiiDraw prim z _
 
-/-- The radius sampler halts on every coin sequence. -/
-theorem halts_radiusSampler : (P.radiusSampler prim).Halts :=
-  Comp.halts_bind (P.halts_zetaComp prim) fun z => P.halts_radiiDraw prim z _
+/-- The radius sampler returns a value on every coin sequence. -/
+theorem returns_radiusSampler : (P.radiusSampler prim).Returns :=
+  Comp.returns_bind (P.returns_zetaComp prim) fun z => P.returns_radiiDraw prim z _
 
 /-! ### The laws -/
 
@@ -625,7 +625,7 @@ theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
         (if bsearch (P.sTil z) u P.Wcut (P.W + 1) = R then 1 else 0) * 2⁻¹ ^ (4 * P.prec) := by
   rw [radiusDraw, Comp.outProb_bind_out (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _]
   simp only [Comp.outProb_of_out (Comp.out_charge _ _ _)]
-  rw [Comp.lintegral_out_halts (Comp.meas_bitsDraw _) (Comp.halts_bitsDraw _) _
+  rw [Comp.lintegral_out_returns (Comp.meas_bitsDraw _) (Comp.returns_bitsDraw _) _
     (fun ω v h => Finset.mem_range.2 (Comp.bitsDraw_lt _ ω v h))]
   refine Finset.sum_congr rfl fun u hu => ?_
   rw [Comp.bitsDraw_law, ite_eq_left (Finset.mem_range.1 hu)]

@@ -44,7 +44,7 @@ theorem drawU_eq (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     prim.drawU K T = (prim.uniform K T hK hT).1 := by
   unfold drawU; rw [dite_eq_left_of_eq_true (eq_true ⟨hK, hT⟩)]
 
-theorem halts_drawU (K T : ℕ) : (prim.drawU K T).Halts := by
+theorem returns_drawU (K T : ℕ) : (prim.drawU K T).Returns := by
   unfold drawU
   split_ifs with h
   · intro ω
@@ -135,7 +135,7 @@ theorem meas_gboxPair (u₀ u₁ : ℕ) : (gboxPair prim P u₀ u₁).Meas :=
   Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
     meas_gboxCheck prim P _ _
 
-theorem halts_gboxPair (u₀ u₁ : ℕ) : (gboxPair prim P u₀ u₁).Halts := by
+theorem returns_gboxPair (u₀ u₁ : ℕ) : (gboxPair prim P u₀ u₁).Returns := by
   intro ω
   have := gboxPair_out prim P u₀ u₁ ω
   simp only [Comp.out, Option.map_eq_some_iff] at this
@@ -154,26 +154,26 @@ theorem meas_gboxProp : (gboxProp prim P).Meas := by
 
 theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop (meas_gboxProp prim P) _
 
-theorem halts_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Halts := by
+theorem returns_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Returns := by
   intro ω
   have := gboxCheck_out prim P g₀ g₁ ω
   simp only [Comp.out, Option.map_eq_some_iff] at this
   obtain ⟨p, hp, -⟩ := this
   rw [hp]; rfl
 
-theorem halts_gboxProp : (gboxProp prim P).Halts := by
+theorem returns_gboxProp : (gboxProp prim P).Returns := by
   unfold gboxProp
-  refine Comp.halts_bind (prim.halts_drawU _ _) fun o₀ => ?_
+  refine Comp.returns_bind (prim.returns_drawU _ _) fun o₀ => ?_
   rcases o₀ with _ | u₀
   · exact fun _ => rfl
-  · refine Comp.halts_bind (prim.halts_drawU _ _) fun o₁ => ?_
+  · refine Comp.returns_bind (prim.returns_drawU _ _) fun o₁ => ?_
     rcases o₁ with _ | u₁
     · exact fun _ => rfl
-    · exact halts_gboxPair prim P _ _
+    · exact returns_gboxPair prim P _ _
 
-/-- The capped `G_box` draw halts on every coin sequence. -/
-theorem halts_gboxDraw : (gboxDraw prim P).Halts :=
-  Comp.halts_capLoop (halts_gboxProp prim P) _
+/-- The capped `G_box` draw returns a value on every coin sequence. -/
+theorem returns_gboxDraw : (gboxDraw prim P).Returns :=
+  Comp.returns_capLoop (returns_gboxProp prim P) _
 
 /-! ### The proposal's law -/
 

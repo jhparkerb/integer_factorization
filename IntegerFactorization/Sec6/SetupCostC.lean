@@ -443,8 +443,8 @@ def sp1 (K d L : ℕ) : ℕ :=
 
 open LapCost in
 /-- **Step 1, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 1 uses
-`(ln N)^{O(1)}` space"): on every coin sequence Step 1 halts in space `≤ sp1` with an outcome
-of `≤ b1` bits whose `ok` values satisfy `Q1`. -/
+`(ln N)^{O(1)}` space"): on every coin sequence Step 1 returns a value in space `≤ sp1` with an
+outcome of `≤ b1` bits whose `ok` values satisfy `Q1`. -/
 theorem sb_step1C (hF : SetupFacts prim P) :
     (step1C prim P).SB (sp1 prim.C P.d (lg P.N) : ℕ) (R1 prim P) := by
   have hL := lt_two_pow_lg P.N
@@ -708,8 +708,8 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
 open LapCost in
 /-- **Step 2, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 2 uses
 `O(dB ln N) + L_N(1/3, 4)` space (Lemma 5.1(3))"): on Step 1's outputs, on every coin sequence
-Step 2 halts in space `≤ sp2` (the enumeration's `C d B lg N`, the lists held, the character
-samplers' `L_N(1/3, 4)` and the characters held, `capsC`) and its `ok` outputs satisfy
+Step 2 returns a value in space `≤ sp2` (the enumeration's `C d B lg N`, the lists held, the
+character samplers' `L_N(1/3, 4)` and the characters held, `capsC`) and its `ok` outputs satisfy
 `SetupOKAll`. -/
 theorem sb_step2C (hF : SetupFacts prim P) (hN : SetupNums prim P) {s : S1 P}
     (hs : Q1 prim P s) :

@@ -34,7 +34,7 @@ degree first, each an integer in `{0, …, ℓ−1}`, with no trailing zeros (`r
 (one more than the degree, `0` for the zero polynomial) is stored with it. `toPoly ℓ l` reads a
 list back as an element of `(ZMod ℓ)[X]`. Each routine's value is proved to be `rep` of the
 Mathlib operation on the inputs (`DetVal`: the computation reads no coins and returns that value
-at one fixed cost on every coin sequence, hence halts and is measurable).
+at one fixed cost on every coin sequence, hence returns a value and is measurable).
 
 Every loop is an overwrite loop (`Comp.iterate`, PDF p. 8 "by overwriting u"): each pass's state
 replaces the last, so space is the maximum over passes, not the sum. Right-recursive builders
@@ -340,7 +340,7 @@ theorem DetVal.out (h : c.DetVal v) (ω : ℕ → Bool) : c.out ω = some v := b
   obtain ⟨k, hk⟩ := h
   simp [Comp.out, hk]
 
-theorem DetVal.halts (h : c.DetVal v) : c.Halts := Comp.halts_of_out h.out
+theorem DetVal.returns (h : c.DetVal v) : c.Returns := Comp.returns_of_out h.out
 
 theorem DetVal.meas (h : c.DetVal v) : c.Meas := by
   obtain ⟨k, hk⟩ := h
@@ -630,7 +630,7 @@ end FlPoly
 /-! ### Values of the routines
 
 Each routine reads no coins and returns, at a fixed cost, the stored form of the Mathlib
-operation on its inputs (`DetVal`); so it halts (`Comp.DetVal.halts`) and is measurable
+operation on its inputs (`DetVal`); so it returns a value (`Comp.DetVal.returns`) and is measurable
 (`Comp.DetVal.meas`). -/
 
 namespace Primitives

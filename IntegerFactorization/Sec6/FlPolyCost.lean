@@ -13,9 +13,9 @@ sequence, for the count of p. 42: polynomials of degree `< n` over `𝔽_ℓ` (l
 with entries in `{0, …, ℓ−1}`), every primitive call on integers of at most `κ = 2 C lg ℓ` bits,
 so one call costs at most `U = C κ²` bit operations and `W = C κ` space (`uT`, `uS`).
 
-* `Comp.Bnd c t s Q`: on every coin sequence `c` halts within time `t` and space `s` with a result
-  satisfying `Q`; `Comp.Bnd.bind`, `Comp.bnd_iterate` (the overwrite loop: time adds, space is
-  the maximum over the passes of state + pass).
+* `Comp.Bnd c t s Q`: on every coin sequence `c` returns a value within time `t` and space `s` with
+  a result satisfying `Q`; `Comp.Bnd.bind`, `Comp.bnd_iterate` (the overwrite loop: time adds, space
+  is the maximum over the passes of state + pass).
 * The bounds (`n ≥ 1`): sum, difference `O(n) U`; product `O(n²) U`; long division and remainder
   `O(n²) U`; gcd `O(n³) U`; `bᵉ mod g` `O(n² lg e) U`; derivative `O(n) U`; `∏(X − sₘ)` over
   `k` roots `O(k³) U`; every routine in space `O(n) W` (`O(k) W` for the product of linear

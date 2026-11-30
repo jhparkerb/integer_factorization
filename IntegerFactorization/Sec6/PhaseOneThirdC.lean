@@ -600,7 +600,7 @@ theorem restC_ge_third (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **Step 3 of the proof of Theorem 1.1** (PDF pp. 47–48): for all large `N` that are odd,
 composite, not prime powers, and have no prime factor `≤ B`, if `Factor` returns prime
-factorizations (`FacSpec`) and halts measurably, one outer phase returns a proper divisor of `N`
+factorizations (`FacSpec`) and return measurably, one outer phase returns a proper divisor of `N`
 with probability `> 1/3`: "Overall, each outer phase splits `N` independently with probability at
 least `3/4 · 98/100 · 99/100 · 1/2 − o(1) > 1/3`". -/
 theorem phaseC_one_third (hC : ClassicalInputs) : EvParams fun P =>

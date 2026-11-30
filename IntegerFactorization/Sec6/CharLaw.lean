@@ -372,9 +372,9 @@ theorem outProb_le_ind {c : Comp α} (a : α) (h : ∀ ω o, c.out ω = some o �
   · exact prob_le_one
   · exact le_of_eq (Comp.outProb_eq_zero_of_never fun ω o ho hQ => hq (h ω o ho ▸ hQ))
 
-/-- **Total mass**: a halting computation whose outputs lie in the finite set `s` puts mass `1`
-on `s`. -/
-theorem sum_outProb_eq_one_of_out [DecidableEq α] {c : Comp α} (hc : c.Meas) (hh : c.Halts)
+/-- **Total mass**: a computation returning a value on every coin sequence, whose outputs lie in the
+finite set `s` puts mass `1` on `s`. -/
+theorem sum_outProb_eq_one_of_out [DecidableEq α] {c : Comp α} (hc : c.Meas) (hh : c.Returns)
     (s : Finset α) (hs : ∀ ω o, c.out ω = some o → o ∈ s) :
     ∑ v ∈ s, c.outProb (· = v) = 1 := by
   have hU : (⋃ v ∈ s, {ω | c.out ω = some v}) = Set.univ := by
@@ -649,7 +649,7 @@ theorem chDraw_mass (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
     (prim.chDraw P f).outProb (· = none) +
       ∑ x ∈ IchF P.N P.xch f, (prim.chDraw P f).outProb (· = some x) = 1 := by
   classical
-  have h := Comp.sum_outProb_eq_one_of_out (prim.meas_chDraw P f) (prim.halts_chDraw P f)
+  have h := Comp.sum_outProb_eq_one_of_out (prim.meas_chDraw P f) (prim.returns_chDraw P f)
     (insert none ((IchF P.N P.xch f).image some)) (fun ω o ho => ?_)
   · rwa [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)] at h
   · rcases prim.chDraw_out P f hf hdeg ω o ho with rfl | ⟨x, hx, rfl⟩

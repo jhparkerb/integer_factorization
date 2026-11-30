@@ -258,10 +258,10 @@ theorem meas_iterate (hs : ∀ x s, (step x s).Meas) : ∀ (xs : List γ) (s : �
   | [], s => meas_pure s
   | _ :: xs, _ => meas_seqWith _ (hs _ _) fun s' => meas_iterate hs xs s'
 
-theorem halts_iterate (hs : ∀ x s, (step x s).Halts) : ∀ (xs : List γ) (s : σ),
-    (iterate step xs s).Halts
+theorem returns_iterate (hs : ∀ x s, (step x s).Returns) : ∀ (xs : List γ) (s : σ),
+    (iterate step xs s).Returns
   | [], _ => fun _ => rfl
-  | _ :: xs, _ => halts_seqWith _ (hs _ _) fun s' => halts_iterate hs xs s'
+  | _ :: xs, _ => returns_seqWith _ (hs _ _) fun s' => returns_iterate hs xs s'
 
 /-- The loop's law, one pass at a time: condition on the first pass's state. -/
 theorem outProb_iterate_cons (hs : ∀ x s, (step x s).Meas) (x : γ) (xs : List γ) (s : σ)
@@ -379,8 +379,8 @@ example (ω : ℕ → Bool) :
 
 /-! ### The capped loop -/
 
-theorem halts_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Halts)
-    (hf : ∀ x, (f x).Halts) : (c >>=ᶜ f).Halts := by
+theorem returns_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Returns)
+    (hf : ∀ x, (f x).Returns) : (c >>=ᶜ f).Returns := by
   intro ω
   rw [bind_eq]
   obtain ⟨⟨x, k⟩, hx⟩ := Option.isSome_iff_exists.1 (hc (evens ω))
@@ -388,7 +388,7 @@ theorem halts_bind {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc
   simp only [bindRest, Option.bind_some, Option.isSome_map]
   exact hf x (odds ω)
 
-theorem halts_of_out {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v) : c.Halts := by
+theorem returns_of_out {c : Comp α} {v : α} (h : ∀ ω, c.out ω = some v) : c.Returns := by
   intro ω
   have := h ω
   simp only [out, Option.map_eq_some_iff] at this
@@ -426,8 +426,8 @@ theorem meas_capPass [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Me
   · exact hp
   · exact meas_pure _
 
-theorem halts_capPass [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Halts) (u : Unit)
-    (s : Option (Option α)) : (capPass prop u s).Halts := by
+theorem returns_capPass [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Returns) (u : Unit)
+    (s : Option (Option α)) : (capPass prop u s).Returns := by
   rcases s with _ | _ | a
   · exact fun _ => rfl
   · exact hp
@@ -437,9 +437,9 @@ theorem meas_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Me
     ∀ T, (capLoop T prop).Meas := fun _ =>
   meas_bind (meas_iterate _ (meas_capPass hp) _ _) fun _ => meas_pure _
 
-theorem halts_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Halts) :
-    ∀ T, (capLoop T prop).Halts := fun _ =>
-  halts_bind (halts_iterate _ (halts_capPass hp) _ _) fun _ => fun _ => rfl
+theorem returns_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Returns) :
+    ∀ T, (capLoop T prop).Returns := fun _ =>
+  returns_bind (returns_iterate _ (returns_capPass hp) _ _) fun _ => fun _ => rfl
 
 /-- A finished state is kept by the remaining attempts. -/
 theorem out_iterate_capPass_done [Sized α] (prop : Comp (Option (Option α)))

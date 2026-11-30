@@ -13,7 +13,7 @@ integers in `[2, N^{1/10}]` per trial"; Step 2 (PDF p. 47) bounds the workspace 
 
 The judgment `Comp.Cst V S₂ T c a k n Q` records such counts: `c` is measurable, its expected time
 is at most `a` units `V` plus `k` calls of expected time `S₂` (the recursive `Factor` on
-`[2, N^{1/10}]`), and on every coin sequence it halts with an output satisfying `Q` in space at
+`[2, N^{1/10}]`), and on every coin sequence it returns an output satisfying `Q` in space at
 most `n` units `V` plus the space `T` of one `Factor` call. Counts add along `bind` (time) and
 take the maximum of the held values plus the continuation (space), as `Comp.bind` charges; the
 overwrite loop `Comp.iterate` multiplies the time counts by the number of passes and takes the
@@ -67,7 +67,7 @@ theorem meas_never : (never : Comp α).Meas := meas_of_const _
 /-! ### The judgment -/
 
 /-- **Counted cost bound.** `c` is measurable; its expected time is at most `a · V + k · S₂`; on
-every coin sequence it halts with an output satisfying `Q` in space at most `n · V + T`. -/
+every coin sequence it returns an output satisfying `Q` in space at most `n · V + T`. -/
 def Cst (V : ℕ) (S₂ : ℝ≥0∞) (T : ℕ∞) (c : Comp α) (a k n : ℕ) (Q : α → Prop) : Prop :=
   c.Meas ∧ c.expTime ≤ ((a * V : ℕ) : ℝ≥0∞) + (k : ℝ≥0∞) * S₂ ∧
     c.SB (((n * V : ℕ) : ℕ∞) + T) Q
@@ -288,7 +288,7 @@ theorem cst_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (I 
 /-! ### `Factor` calls -/
 
 /-- One call of the recursive `Factor` with expected time `≤ S₂` and space `≤ T`. -/
-theorem cst_fac {c : Comp α} {v : α} (hc : c.Meas ∧ c.Halts) (ht : c.expTime ≤ S₂)
+theorem cst_fac {c : Comp α} {v : α} (hc : c.Meas ∧ c.Returns) (ht : c.expTime ≤ S₂)
     (hs : c.worstSpace ≤ T) (hv : c.AllOut (· = v)) : c.Cst V S₂ T 0 1 0 (· = v) := by
   refine ⟨hc.1, by simpa using ht, fun ω => ?_⟩
   obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 (hc.2 ω)

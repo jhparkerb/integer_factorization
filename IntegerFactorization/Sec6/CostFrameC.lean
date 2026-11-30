@@ -12,7 +12,7 @@ Two judgments carry those sums through `bind` and the overwrite loop `iterate`:
   **almost surely** (`AEOut`). Expected time ignores null sets, and the paper's facts about the
   samplers' outputs are facts of their laws (§2.1, PDF p. 8), so the invariants used for time are
   almost-sure ones.
-* `Comp.SB c s Q`: on **every** coin sequence `c` halts, in space `≤ s`, with an output
+* `Comp.SB c s Q`: on **every** coin sequence `c` returns a value, in space `≤ s`, with an output
   satisfying `Q` (the worst-case workspace is a supremum over all coin sequences, Def. 2.1).
 
 `FacB` bundles what the phase uses about the recursive `Factor` it calls: zero error (its
@@ -32,7 +32,8 @@ variable {α β : Type}
 /-- **Time bound**: measurable, expected time `≤ e`, outputs satisfy `Q` almost surely. -/
 def TB (c : Comp α) (e : ℝ≥0∞) (Q : α → Prop) : Prop := c.Meas ∧ c.expTime ≤ e ∧ c.AEOut Q
 
-/-- **Space bound**: on every coin sequence, halts in space `≤ s` with an output satisfying `Q`. -/
+/-- **Space bound**: on every coin sequence, returns a value in space `≤ s` with an output
+satisfying `Q`. -/
 def SB (c : Comp α) (s : ℕ∞) (Q : α → Prop) : Prop :=
   ∀ ω, ∃ x k, c ω = some (x, k) ∧ Q x ∧ k.space ≤ s
 
@@ -58,7 +59,7 @@ theorem SB.allOut {c : Comp α} {s : ℕ∞} {Q : α → Prop} (h : c.SB s Q) : 
   simp only [Comp.out, h1, Option.map_some, Option.some.injEq] at hv
   exact hv ▸ h2
 
-theorem SB.halts {c : Comp α} {s : ℕ∞} {Q : α → Prop} (h : c.SB s Q) : c.Halts := fun ω => by
+theorem SB.returns {c : Comp α} {s : ℕ∞} {Q : α → Prop} (h : c.SB s Q) : c.Returns := fun ω => by
   obtain ⟨x, k, h1, -, -⟩ := h ω
   simp [h1]
 
@@ -201,7 +202,7 @@ theorem Bnd.tb {c : Comp α} {t s : ℕ} {Q : α → Prop} (h : c.Bnd t s Q) (hm
 end Comp
 
 /-- What one outer phase of `SingleSplit(N)` uses about the recursive `Factor` it calls
-(PDF pp. 46–49): it halts and is measurable on every input; zero error on `2 ≤ m ≤ ⌊½√N⌋`
+(PDF pp. 46–49): it returns a value and is measurable on every input; zero error on `2 ≤ m ≤ ⌊½√N⌋`
 ("Because `Factor` has zero error", p. 47); expected time `≤ S₁` on that range (Step 3's
 smooth-ratio calls, p. 49) and `≤ S₂` on `2 ≤ m ≤ N^{1/10}` (the descent trees' calls, p. 49,
 Lemma 4.6(1)); worst-case space `≤ T` on `2 ≤ m ≤ ⌊½√N⌋` (Step 2, p. 47). -/

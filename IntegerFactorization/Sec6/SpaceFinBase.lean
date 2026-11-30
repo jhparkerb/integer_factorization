@@ -12,7 +12,7 @@ Lemma 5.1(3) (Definition 6.1, PDF p. 45), so every loop of `Factor(N)` runs a bo
 passes, and every §2.1 sampler runs in bounded space with an output of bounded size (§2.1, PDF
 p. 8: "deterministic space").
 
-`Comp.FinB c`: on every coin sequence `c` halts, in space `≤ B` (one `B` for all coin
+`Comp.FinB c`: on every coin sequence `c` returns a value, in space `≤ B` (one `B` for all coin
 sequences), with an output in one finite set `S`. It is closed under `pure`, `charge` with a
 finite space, `bind`, the overwrite loop `iterate`, the capped loop `capLoop`, `bindDC`, the
 race (`finB_race`), and holds for the §2.1 samplers (`finB_of_samplerSpec`). The space bound of a
@@ -28,7 +28,8 @@ namespace Comp
 
 variable {α β : Type}
 
-/-- **Bounded space with finitely many outputs**: on every coin sequence, `c` halts in space
+/-- **Bounded space with finitely many outputs**: on every coin sequence, `c` returns a value in
+space
 `≤ B` with an output in the finite set `S`. -/
 def FinB (c : Comp α) : Prop := ∃ S : Set α, S.Finite ∧ ∃ B : ℕ, c.SB (B : ℕ∞) (· ∈ S)
 
@@ -36,9 +37,9 @@ theorem FinB.worstSpace_lt_top {c : Comp α} (h : c.FinB) : c.worstSpace < ⊤ :
   obtain ⟨S, -, B, hB⟩ := h
   exact lt_of_le_of_lt hB.worstSpace_le (ENat.natCast_lt_top B)
 
-theorem FinB.halts {c : Comp α} (h : c.FinB) : c.Halts := by
+theorem FinB.returns {c : Comp α} (h : c.FinB) : c.Returns := by
   obtain ⟨S, -, B, hB⟩ := h
-  exact hB.halts
+  exact hB.returns
 
 theorem FinB.space_le {c : Comp α} (h : c.FinB) : ∃ B : ℕ, ∀ ω, c.space ω ≤ B := by
   obtain ⟨S, -, B, hB⟩ := h
@@ -307,7 +308,7 @@ theorem finB_race {α : Type} {phase : Comp (Option α)} {b : Comp α} (hp : pha
   obtain ⟨Sb, hSb, Bb, hBb⟩ := hb
   refine ⟨(some ⁻¹' Sp) ∪ Sb, (hSp.preimage (Option.some_injective _).injOn).union hSb,
     Bp + Bb, fun ω => ?_⟩
-  obtain ⟨⟨y, k⟩, hyk⟩ := Option.isSome_iff_exists.1 (halts_race phase b hBb.halts ω)
+  obtain ⟨⟨y, k⟩, hyk⟩ := Option.isSome_iff_exists.1 (returns_race phase b hBb.returns ω)
   have hout : (race phase b).out ω = some y := by simp [Comp.out, hyk]
   refine ⟨y, k, hyk, ?_, ?_⟩
   · rcases out_race phase b hout with ⟨j, hj⟩ | hj

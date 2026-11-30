@@ -240,7 +240,7 @@ noncomputable def step2C (s : S1 P) : Comp (DOut (SetupData P)) :=
 noncomputable def setupC : Comp (DOut (SetupData P)) :=
   Comp.bindDC (step1C prim P) (step2C prim P)
 
-/-! ### Measurable, halting, zero-error -/
+/-! ### Measurable, returning a value, zero-error -/
 
 theorem ok_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : (fdC prim C c x).Ok :=
   Comp.ok_bind_pure (Comp.ok_iterate (fun _ _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
@@ -249,9 +249,10 @@ theorem ok_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : (fdC prim C c x).Ok :=
     Comp.ok_pure _) _ _) _
 
 theorem ok_gateValC (C : PolyCtx) (c : C.Vec) : (gateValC prim C c).Ok :=
-  Comp.ok_bind ⟨C.meas_mNC prim, C.halts_mNC prim⟩ fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+  Comp.ok_bind ⟨C.meas_mNC prim, C.returns_mNC prim⟩ fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (ok_fdC prim C c _) fun _ =>
-    Comp.ok_bind ⟨prim.meas_powC _ _, prim.halts_powC _ _⟩ fun _ => DetCost.ok_run _
+    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ => DetCost.ok_run _
 
 /-! ### The value of `gateValC` -/
 
@@ -346,11 +347,11 @@ theorem ok_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).Ok :=
     Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
 
 theorem ok_lapSampler (C : PolyCtx) : (C.lapSampler prim).Ok :=
-  ⟨C.meas_lapSampler prim, C.halts_lapSampler prim⟩
+  ⟨C.meas_lapSampler prim, C.returns_lapSampler prim⟩
 
 theorem ok_step1C : (step1C prim P).Ok := by
   unfold step1C
-  refine Comp.ok_bind ⟨P.meas_gboxDraw prim, P.halts_gboxDraw prim⟩ fun og => ?_
+  refine Comp.ok_bind ⟨P.meas_gboxDraw prim, P.returns_gboxDraw prim⟩ fun og => ?_
   rcases og with _ | g
   · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_drawH0 prim P) fun oh => ?_
@@ -366,7 +367,7 @@ theorem ok_step1C : (step1C prim P).Ok := by
     Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ => Comp.ok_pure _
 
 theorem ok_charsC (f : Polynomial ℤ) : (charsC prim P f).Ok :=
-  ⟨Comp.meas_iidDraw (prim.meas_chDraw P f) _, Comp.halts_iidDraw (prim.halts_chDraw P f) _⟩
+  ⟨Comp.meas_iidDraw (prim.meas_chDraw P f) _, Comp.returns_iidDraw (prim.returns_chDraw P f) _⟩
 
 theorem ok_capsC (np n₁ n₂ : ℕ) : (capsC prim P np n₁ n₂).Ok := by
   unfold capsC

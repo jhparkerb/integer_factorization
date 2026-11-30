@@ -170,9 +170,10 @@ namespace Comp
 
 variable {α : Type}
 
-/-- A computation that halts on every coin sequence in space `≤ s`, with every output satisfying
+/-- A computation that returns a value on every coin sequence in space `≤ s`, with every output
+satisfying
 `Q`, is a space bound. -/
-theorem sb_of_space {c : Comp α} {s : ℕ∞} {Q : α → Prop} (hh : c.Halts)
+theorem sb_of_space {c : Comp α} {s : ℕ∞} {Q : α → Prop} (hh : c.Returns)
     (hs : ∀ ω, c.space ω ≤ s) (hQ : c.AllOut Q) : c.SB s Q := fun ω => by
   rcases h : c ω with _ | ⟨x, k⟩
   · have := hh ω; rw [h] at this; cases this
@@ -365,8 +366,8 @@ theorem space_gboxProp_le (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) (ω 
 
 /-- **The `G_box` draw, space** (Definition 6.1 Step 1, PDF p. 45; Step 2 of the proof of
 Theorem 1.1, PDF p. 47: the workspace of Step 1 is `(ln N)^{O(1)}`): for `G + 2^{C lg(G+1)} ≤ N`,
-on every coin sequence the capped draw halts in space `≤ 20 (C + 1)(lg N + 1)` (the overwritten
-state is the last proposal's result), with an output as in `allOut_gboxDraw`. -/
+on every coin sequence the capped draw returns a value in space `≤ 20 (C + 1)(lg N + 1)` (the
+overwritten state is the last proposal's result), with an output as in `allOut_gboxDraw`. -/
 theorem sb_gboxDraw (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) :
     (P.gboxDraw prim).SB ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) (fun og => ∀ g,
       og = some g → P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧
@@ -385,7 +386,7 @@ theorem sb_gboxDraw (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) :
       have b2 := LapCost.bits_nat_le (show g.2 < 2 ^ L by omega)
       show 1 + (1 + (Sized.bits g.1 + Sized.bits g.2)) ≤ _
       omega
-  refine Comp.sb_of_space (halts_gboxDraw prim P) (fun ω => ?_) (allOut_gboxDraw prim P)
+  refine Comp.sb_of_space (returns_gboxDraw prim P) (fun ω => ?_) (allOut_gboxDraw prim P)
   refine (Comp.space_capLoop_le P.TGbox (by omega) hout (space_gboxProp_le prim P hGN) ω).trans ?_
   have : 2 * L + 4 + (2 * (prim.C * L + 1) + (3 * (prim.C * (2 * L + 2)) + 2 * (2 * L + 3) +
       2 * (L + 1))) ≤ 20 * (prim.C + 1) * (L + 1) := by
@@ -450,7 +451,8 @@ namespace PhaseC
 variable (prim : Primitives) (P : Params)
 
 /-- **The `h₀` draw, space** (Definition 6.1 Step 1, PDF p. 45; §2.1, PDF p. 8: "deterministic
-`O(d²)` space"): on every coin sequence it halts in space `≤ C d²` with `none` (timeout) or an
+`O(d²)` space"): on every coin sequence it returns a value in space `≤ C d²` with `none` (timeout)
+or an
 `h₀` of at most `C d²` bits. -/
 theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
     (fun oh => ∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2) := by
@@ -562,13 +564,13 @@ theorem allOut_lapSampler (C : PolyCtx) :
   exact h.trans (by exact_mod_cast hRi)
 
 /-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`"): given the
-parameter facts `LapFacts`, on every coin sequence the sampler halts in space
+parameter facts `LapFacts`, on every coin sequence the sampler returns a value in space
 `≤ 2^20 (C+1)² (lg N)^(C+8)` (`space_lapSampler_le_of`) with an output of entries
 `|c̃ᵢ| ≤ W_max`. -/
 theorem sb_lapSampler {C : PolyCtx} (hf : C.LapFacts) :
     (C.lapSampler prim).SB ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞)
       (fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ)) :=
-  Comp.sb_of_space (C.halts_lapSampler prim) (C.space_lapSampler_le_of prim hf)
+  Comp.sb_of_space (C.returns_lapSampler prim) (C.space_lapSampler_le_of prim hf)
     (allOut_lapSampler prim C)
 
 /-- The coefficients of `f_{c̃}` (`c = c̄ + 3c̃`, `c̄ᵢ = h̄ᵢ < 3` for `i < d`, `c̄_d = M + 3W + 1`)

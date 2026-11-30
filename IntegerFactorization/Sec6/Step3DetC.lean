@@ -847,8 +847,8 @@ namespace Comp
 
 variable {α : Type}
 
-/-- A bound from halting and per-coin-sequence time and space bounds. -/
-theorem Bnd.of_le {c : Comp α} {t s : ℕ} {Q : α → Prop} (hh : c.Halts)
+/-- A bound from returning a value and per-coin-sequence time and space bounds. -/
+theorem Bnd.of_le {c : Comp α} {t s : ℕ} {Q : α → Prop} (hh : c.Returns)
     (ht : ∀ ω, c.time ω ≤ t) (hs : ∀ ω, c.space ω ≤ s) (hQ : c.AllOut Q) : c.Bnd t s Q :=
   fun ω => by
     rcases h : c ω with _ | ⟨x, k⟩
@@ -948,7 +948,7 @@ theorem bnd_lgOutC {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N) (hNL : N < 2 ^ L) 
     rcases Nat.eq_zero_or_pos L with h | h
     · subst h; simp at hNL; omega
     · omega) hNL
-  refine Bnd.of_le (prim.halts_lgOutC _ _) (fun ω => (prim.time_lgOutC_le _ _ ω).trans ?_)
+  refine Bnd.of_le (prim.returns_lgOutC _ _) (fun ω => (prim.time_lgOutC_le _ _ ω).trans ?_)
     (fun ω => (prim.space_lgOutC_le _ _ ω).trans ?_) ?_
   · have : (4 * prim.C) * lg (lgB0 ((N : ℤ), 0) ((w : ℤ), 1)) ^ 3 ≤ 32 * prim.C * L ^ 3 := by
       have := Nat.pow_le_pow_left (hlg.trans (Nat.mul_le_mul_left 2 hLN)) 3

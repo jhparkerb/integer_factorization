@@ -20,10 +20,10 @@ totaling `O(R_tot² ln N) ≤ L_N(1/3, 37)` bits. Each `DescentTree` call uses s
 ## The judgment `TSP`
 
 `c.TSP p e s R R'`: if `p` holds, `c` is measurable with expected time `≤ e` and its outputs
-satisfy `R ∧ R'` almost surely; and on every coin sequence `c` halts in space `≤ s` with an output
-satisfying `R'`. The premise `p` carries an almost-sure fact about the values a continuation
-receives (the trees' `TreeOK`), which the expected-time part may use and the worst-case part may
-not. `TSP.bind` and `tsp_iterate` compose it along `bind` and the overwrite loop.
+satisfy `R ∧ R'` almost surely; and on every coin sequence `c` returns a value in space `≤ s` with
+an output satisfying `R'`. The premise `p` carries an almost-sure fact about the values a
+continuation receives (the trees' `TreeOK`), which the expected-time part may use and the worst-case
+part may not. `TSP.bind` and `tsp_iterate` compose it along `bind` and the overwrite loop.
 -/
 
 namespace IntegerFactorization
@@ -515,7 +515,7 @@ macro "ok_rep" : tactic => `(tactic| repeat (first
    | exact Primitives.ok_gcdC _ _ _
    | exact Primitives.ok_dvdC _ _ _
    | exact PhaseC.ok_sqModC _ _
-   | exact ⟨Primitives.meas_lgOutC _ _ _, Primitives.halts_lgOutC _ _ _⟩
+   | exact ⟨Primitives.meas_lgOutC _ _ _, Primitives.returns_lgOutC _ _ _⟩
    | exact PhaseC.ok_relCheckC _ _ _ _ _
    | exact PhaseC.ok_parityC _ _ _ _ _ _
    | exact PhaseC.ok_treesC _ _ _ ‹_› _
@@ -611,7 +611,7 @@ theorem ok_tZ (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ) (fb₁ fb₂ 
   split
   · exact Comp.ok_pure _
   · exact Comp.ok_bind (ok_sqModC prim _) fun _ =>
-      Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+      Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.returns_lgOutC _ _⟩ fun _ =>
         ok_tV prim σ fac hfac _ _ _ _ _ _ _
 
 /-- The hypotheses of the trial's bounds: `Factor` (`FacB`), `N < 2^L`, `s = ⌊½√N⌋`, the
@@ -953,7 +953,7 @@ theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     split
     · exact Comp.ok_pure _
     · exact Comp.ok_bind (ok_sqModC prim _) fun _ =>
-        Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+        Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.returns_lgOutC _ _⟩ fun _ =>
           ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _
   · have := LapCost.bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd (by omega) hg.2) hNE); omega
   refine TSP.ite (fun hh => tsp_pure_any (trI_split σ (proper_of_gcd hh hg.2))
@@ -969,7 +969,7 @@ theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
       ℕ) : ℕ∞) + T))
     (tsp_of_bnd (bnd_sqModC prim hE1 (lt_pow_mono hz (by omega)) hzz hNE (by omega))
       (ok_sqModC prim z).1 _)
-    (fun w => (Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun _ =>
+    (fun w => (Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.returns_lgOutC _ _⟩ fun _ =>
           ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _).1) (fun w hw => ?_)
     (fun w hw => ?_) le_rfl (sT_le (by omega)) sT_step
   · have := LapCost.bits_nat_le (lt_trans hw hNE); omega

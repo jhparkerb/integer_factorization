@@ -57,8 +57,8 @@ theorem meas_modC (p : ℤ) (N : ℕ) : (prim.modC p N).Meas := by
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
 
-theorem halts_modC (p : ℤ) (N : ℕ) : (prim.modC p N).Halts :=
-  Comp.halts_of_out (prim.out_modC p N)
+theorem returns_modC (p : ℤ) (N : ℕ) : (prim.modC p N).Returns :=
+  Comp.returns_of_out (prim.out_modC p N)
 
 end Primitives
 
@@ -167,16 +167,18 @@ theorem out_f0C (ω : ℕ → Bool) : (C.f0C prim).out ω = some (C.f 0 C.g₀ C
     (fun i => (C.hbar i : ℤ) * (C.g₀ : ℤ) ^ i * (C.g₁ : ℤ) ^ (C.d - i))]
   ring
 
-theorem halts_mNC : (C.mNC prim).Halts :=
-  Comp.halts_bind (DetCost.halts_run _) fun _ => Comp.halts_bind (DetCost.halts_run _) fun _ =>
-    Comp.halts_bind (prim.halts_modC _ _) fun _ => Comp.halts_pure _
+theorem returns_mNC : (C.mNC prim).Returns :=
+  Comp.returns_bind (DetCost.returns_run _) fun _ =>
+    Comp.returns_bind (DetCost.returns_run _) fun _ =>
+    Comp.returns_bind (prim.returns_modC _ _) fun _ => Comp.returns_pure _
 
-theorem halts_rNC : (C.rNC prim).Halts :=
-  Comp.halts_bind (Comp.halts_of_out (C.out_f0C prim)) fun _ =>
-  Comp.halts_bind (prim.halts_powC _ _) fun _ =>
-  Comp.halts_bind (DetCost.halts_run _) fun _ => Comp.halts_bind (DetCost.halts_run _) fun _ =>
-  Comp.halts_bind (DetCost.halts_run _) fun _ =>
-  Comp.halts_bind (prim.halts_modC _ _) fun _ => Comp.halts_pure _
+theorem returns_rNC : (C.rNC prim).Returns :=
+  Comp.returns_bind (Comp.returns_of_out (C.out_f0C prim)) fun _ =>
+  Comp.returns_bind (prim.returns_powC _ _) fun _ =>
+  Comp.returns_bind (DetCost.returns_run _) fun _ =>
+  Comp.returns_bind (DetCost.returns_run _) fun _ =>
+  Comp.returns_bind (DetCost.returns_run _) fun _ =>
+  Comp.returns_bind (prim.returns_modC _ _) fun _ => Comp.returns_pure _
 
 /-- `s a ≡ 1 (mod N)` makes `s ≡ a⁻¹` in `ZMod N`, so `(x s mod N)` is `x a⁻¹` read in
 `{0, …, N−1}`. -/
@@ -234,12 +236,12 @@ theorem meas_lapSampler : (C.lapSampler prim).Meas :=
   Comp.meas_bind (C.P.meas_radiusSampler prim) fun _ => Comp.meas_bind (C.meas_mNC prim) fun _ =>
     Comp.meas_bind (C.meas_rNC prim) fun _ => Params.meas_latDraw prim C.P _ _ _
 
-/-- **The capped sampler halts on every coin sequence** (Lemma 4.2(2), PDF p. 29: "Capping … runs
-in deterministic `(ln N)^{O(1)}` time"). -/
-theorem halts_lapSampler : (C.lapSampler prim).Halts :=
-  Comp.halts_bind (C.P.halts_radiusSampler prim) fun _ =>
-    Comp.halts_bind (C.halts_mNC prim) fun _ => Comp.halts_bind (C.halts_rNC prim) fun _ =>
-      Params.halts_latDraw prim C.P _ _ _
+/-- **The capped sampler returns a value on every coin sequence** (Lemma 4.2(2), PDF p. 29: "Capping
+… runs in deterministic `(ln N)^{O(1)}` time"). -/
+theorem returns_lapSampler : (C.lapSampler prim).Returns :=
+  Comp.returns_bind (C.P.returns_radiusSampler prim) fun _ =>
+    Comp.returns_bind (C.returns_mNC prim) fun _ => Comp.returns_bind (C.returns_rNC prim) fun _ =>
+      Params.returns_latDraw prim C.P _ _ _
 
 /-- **`L̃_N ∩ B_R ⊆ L̃_N ∩ B̃` when every `Rᵢ ≤ W`** (`B_R ⊆ B̃ = [−W, W]^{d+1}`). -/
 theorem LNR_subset_LNBt {R : Fin (C.d + 1) → ℕ} (hR : ∀ i, R i ≤ C.P.W) : C.LNR R ⊆ C.LNBt := by

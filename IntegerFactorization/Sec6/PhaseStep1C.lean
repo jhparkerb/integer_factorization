@@ -338,7 +338,7 @@ theorem gbox_mass (h1 : 1 ≤ P.Tel) {c : ℝ≥0∞}
     (h0 : ∀ g ∉ P.Gbox, (P.gboxDraw prim).outProb (· = some g) = 0) :
     1 ≤ (P.gboxDraw prim).outProb (· = none) + P.Gbox.card * c := by
   classical
-  have hhalt := P.halts_gboxDraw prim
+  have hhalt := P.returns_gboxDraw prim
   have he : ∀ o, (P.gboxDraw prim).outProb (· = o) =
       coinMeasure {ω | (P.gboxDraw prim).out ω = some o} :=
     fun o => by unfold Comp.outProb; congr 1; ext ω; simp

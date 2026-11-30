@@ -238,7 +238,7 @@ noncomputable def yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     Comp.pure (if 1 < d ∧ d < P.N then .split d else .fail)
   else Comp.pure .fail
 
-theorem ok_modC' (p : ℤ) (N : ℕ) : (prim.modC p N).Ok := ⟨prim.meas_modC p N, prim.halts_modC p N⟩
+theorem ok_modC' (p : ℤ) (N : ℕ) : (prim.modC p N).Ok := ⟨prim.meas_modC p N, prim.returns_modC p N⟩
 
 theorem ok_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).Ok :=
   Comp.ok_bind (DetCost.ok_run _) fun _ => ok_modC' prim _ _
@@ -283,7 +283,7 @@ theorem ok_primeYC (rs : List PRel) (p : ℕ) : (primeYC prim (P := P) rs p).Ok 
     fun _ => Comp.ok_bind (ok_halfSumC prim _) fun _ => ok_zpowC prim _ _ _
 
 theorem ok_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : (yC prim σ rs β₁ β₂).Ok :=
-  Comp.ok_bind ⟨σ.C.meas_mNC prim, σ.C.halts_mNC prim⟩ fun _ =>
+  Comp.ok_bind ⟨σ.C.meas_mNC prim, σ.C.returns_mNC prim⟩ fun _ =>
     Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
     Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
     Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
@@ -369,8 +369,8 @@ noncomputable def phaseC : Comp (Option ℕ) :=
       | .split d => some d
       | _ => none)
 
-/-- **The outer phase halts on every coin sequence and is measurable**, given that `Factor`
-does on every input. -/
+/-- **The outer phase returns a value on every coin sequence and is measurable**, given that
+`Factor` does on every input. -/
 theorem ok_phaseC (hfac : ∀ m, (fac m).Ok) : (phaseC prim P fac).Ok :=
   Comp.ok_bind (Comp.ok_bindDC (ok_setupC prim P) fun D =>
     Comp.ok_bindDC (ok_step3C prim fac hfac D) fun _ => ok_step45C prim D _ _) fun _ =>

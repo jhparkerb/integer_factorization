@@ -46,7 +46,7 @@ proof). `m_N` and `r_N` (Definition 4.1(2), PDF p. 28) are inputs too.
 * `Params.latDraw = latSetup` then `capLoop ⌈10(L̂₁+1)²⌉ latProp`.
 
 ## The statements
-* `halts_latDraw`, `meas_latDraw`: it halts on every coin sequence.
+* `returns_latDraw`, `meas_latDraw`: it returns a value on every coin sequence.
 * `latDraw_some`: given acceptance the output is exactly `Unif(L̃_N ∩ B_R)`.
 * `latCount`: `|N |L̃_N ∩ B_R| − ∏(2Rᵢ+1)| ≤ L_N(2/3, −3.8) ∏(2Rᵢ+1)`.
 * `latAccept`: a proposal `x ∼ Unif(ℤ^{d+1} ∩ B_R⁺)` accepts with probability
@@ -72,7 +72,8 @@ noncomputable def mapPass [Sized α] {n : ℕ} (f : Fin n → Comp α) (i : Fin 
     Comp (List α) :=
   f i >>=ᶜ fun a => pure (l ++ [a])
 
-/-- The computation that halts on no coin sequence (used only on an unreachable branch). -/
+/-- The computation that returns a value on no coin sequence (used only on an unreachable branch).
+-/
 def diverge : Comp α := fun _ => none
 
 theorem meas_diverge : (diverge : Comp α).Meas := by
@@ -173,18 +174,18 @@ theorem meas_vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) (s : Op
   · exact Comp.meas_pure _
   · exact Comp.meas_bind (prim.meas_drawU _ _) fun _ => Comp.meas_pure _
 
-theorem halts_vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) (s : Option (Fin n → ℕ)) :
-    (prim.vecPass T K i s).Halts := by
+theorem returns_vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) (s : Option (Fin n → ℕ)) :
+    (prim.vecPass T K i s).Returns := by
   rcases s with _ | v
   · exact fun _ => rfl
-  · exact Comp.halts_bind (f := fun o => Comp.pure (o.map fun a => Function.update v i a))
-      (prim.halts_drawU _ _) fun _ _ => rfl
+  · exact Comp.returns_bind (f := fun o => Comp.pure (o.map fun a => Function.update v i a))
+      (prim.returns_drawU _ _) fun _ _ => rfl
 
 theorem meas_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Meas :=
   fun _ K => Comp.meas_iterate _ (prim.meas_vecPass T K) _ _
 
-theorem halts_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Halts :=
-  fun _ K => Comp.halts_iterate _ (prim.halts_vecPass T K) _ _
+theorem returns_drawVec (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ), (prim.drawVec T n K).Returns :=
+  fun _ K => Comp.returns_iterate _ (prim.returns_vecPass T K) _ _
 
 /-- A timed-out state is kept by the remaining passes. -/
 theorem out_iterate_vecPass_none (T : ℕ) {n : ℕ} (K : Fin n → ℕ) :
@@ -1183,7 +1184,7 @@ noncomputable def latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option
   | some (b, A, η) => latBounds prim P R η >>=ᶜ fun hK =>
       Comp.capLoop P.Tel (latProp prim P hK b A r R)
 
-/-! #### Values, measurability, halting -/
+/-! #### Values, measurability, returning a value -/
 
 theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
     (latSetup prim P m).out ω = some (latSetupV prim P m) := by
@@ -1222,12 +1223,12 @@ theorem meas_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) �
   · exact Comp.meas_pure _
   · exact prim.meas_propDetC _ _ _ _ _ _ _
 
-theorem halts_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) → Fin (P.d + 1) → ℤ)
-    (r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latProp prim P hK b A r R).Halts := by
-  refine Comp.halts_bind (prim.halts_drawVec _ _ _) fun o => ?_
+theorem returns_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) → Fin (P.d + 1) → ℤ)
+    (r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latProp prim P hK b A r R).Returns := by
+  refine Comp.returns_bind (prim.returns_drawVec _ _ _) fun o => ?_
   rcases o with _ | u
   · exact fun _ => rfl
-  · exact Comp.halts_of_out (prim.out_propDetC _ _ _ _ _ _ _)
+  · exact Comp.returns_of_out (prim.out_propDetC _ _ _ _ _ _ _)
 
 theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Meas := by
   refine Comp.meas_bind (meas_latSetup prim P m) fun st => ?_
@@ -1236,14 +1237,14 @@ theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m
   · exact Comp.meas_bind (meas_latBounds prim P R η) fun _ =>
       Comp.meas_capLoop (meas_latProp prim P _ _ _ _ _) _
 
-/-- **The sampler halts on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
+/-- **The sampler returns a value on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
 rejection loop … runs in deterministic `(ln N)^{O(1)}` time", PDF p. 29). -/
-theorem halts_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Halts := by
-  refine Comp.halts_bind (Comp.halts_of_out (out_latSetup prim P m)) fun st => ?_
+theorem returns_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Returns := by
+  refine Comp.returns_bind (Comp.returns_of_out (out_latSetup prim P m)) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
   · exact fun _ => rfl
-  · exact Comp.halts_bind (Comp.halts_of_out (out_latBounds prim P R η)) fun _ =>
-      Comp.halts_capLoop (halts_latProp prim P _ _ _ _ _) _
+  · exact Comp.returns_bind (Comp.returns_of_out (out_latBounds prim P R η)) fun _ =>
+      Comp.returns_capLoop (returns_latProp prim P _ _ _ _ _) _
 
 end Params
 

@@ -16,7 +16,7 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
   are stated with the input and output tapes Def. 2.1 also counts: `Comp.tapeTime` (one more
   transition per output bit), `Comp.tapeSpace` (input bits `+` workspace `+` output bits),
   `Comp.worstTapeSpace` (`S_M(N) = sup_ω S_M(N; ω)`), `Comp.expTapeTime` (`E_ω[T_M(N; ω)]`);
-  `Comp.Halts` (termination on every coin sequence, Remark 1.2(b–c)).
+  `Comp.Halts` (termination within finite time on every coin sequence, Remark 1.2(b–c)).
 * The §2.1 primitives are the hypothesis `Primitives`, each with its stated cost; the paper's
   cited classical results are the hypothesis `ClassicalInputs`. Beyond these, about a dozen
   larger steps whose cost the paper states (e.g. Gaussian elimination, `Y` and `Z`, `Γ̃`) are
@@ -38,7 +38,7 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 **Not formalized:** the effectivity of the constants (Remark 1.2(a), PDF p. 2).
 
 The proof follows "Proof of Theorem 1.1 … in four steps" (PDF pp. 46–49):
-* Step 1: `factorC_halts_meas_out_eq` (zero error, termination on every coin sequence,
+* Step 1: `factorC_returns_meas_out_eq` (zero error, termination on every coin sequence,
   measurability) and `exists_factorC_time_le` (the worst-case time `C₁ N (log₂ N)³`);
 * Step 2: `factorC_worstSpace_leL13` (workspace);
 * Step 3: `phaseC_facBelow_one_third` (one outer phase succeeds with probability `> 1/3`, used
@@ -210,7 +210,7 @@ theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
     LeL13Paper (fun N => (prim.factorC N).expTapeTime) 105 ∧
     LeL13Paper (fun N => ((prim.factorC N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 := by
   have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
-    (factorC_halts_meas_out_eq prim).2.2
+    (factorC_returns_meas_out_eq prim).2.2
   refine ⟨?_, ?_, ?_⟩
   · obtain ⟨C₁, hT⟩ := exists_factorC_time_le prim
     refine ⟨max C₁ 0 + 18, fun N hN ω => ?_⟩
@@ -252,7 +252,7 @@ theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
       (LeL13.add (by norm_num) (factorC_expTime_leL13 hC prim) (leL13_polylog 27 2 (by norm_num)))
       ?_
     filter_upwards [eventually_ge_atTop 2] with N hN
-    refine (Comp.expTapeTime_le ((factorC_halts_meas_out_eq prim).2.1 N) (hout N hN)).trans ?_
+    refine (Comp.expTapeTime_le ((factorC_returns_meas_out_eq prim).2.1 N) (hout N hN)).trans ?_
     gcongr
     refine le_trans ?_ (inout_le N (by omega))
     exact_mod_cast Nat.le_add_left _ _
@@ -292,10 +292,10 @@ theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) :
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
     LeL13Paper (fun N => (Factor prim N).expTapeTime) 105 ∧
     LeL13Paper (fun N => ((Factor prim N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
-  ⟨fun N _ => (factorC_halts_meas_out_eq prim).1 N,
-    fun N _ => (factorC_halts_meas_out_eq prim).2.1 N,
+  ⟨fun N _ => halts_factorC prim N,
+    fun N _ => (factorC_returns_meas_out_eq prim).2.1 N,
     fun N hN ω r hr => by
-      rw [(factorC_halts_meas_out_eq prim).2.2 N hN ω] at hr
+      rw [(factorC_returns_meas_out_eq prim).2.2 N hN ω] at hr
       exact (Option.some.inj hr).symm,
     tapeBounds prim hC⟩
 

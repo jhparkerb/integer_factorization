@@ -61,8 +61,8 @@ PDF p. 39), so the bound is never reached. The `Δ'_t` loop carries `fuel = Δ_t
 reason (each pass divides by `q ≥ 2`).
 
 ## Statements
-* `ok_descentTreeC`: the capped `DescentTree` is measurable and halts on every coin sequence
-  (given that `Factor` does on every input it is called on).
+* `ok_descentTreeC`: the capped `DescentTree` is measurable and returns a value on every coin
+  sequence (given that `Factor` does on every input it is called on).
 -/
 
 namespace IntegerFactorization
@@ -130,12 +130,12 @@ noncomputable def Tbox (P : Params) : ℕ := ⌈10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3
 
 end Params
 
-/-! ### `Ok`: measurable and halting -/
+/-! ### `Ok`: measurable and returning a value -/
 
 namespace Comp
 
-/-- A computation that is measurable and halts on every coin sequence. -/
-def Ok {α : Type} (c : Comp α) : Prop := c.Meas ∧ c.Halts
+/-- A computation that is measurable and returns a value on every coin sequence. -/
+def Ok {α : Type} (c : Comp α) : Prop := c.Meas ∧ c.Returns
 
 theorem Ok.meas {α : Type} {c : Comp α} (h : c.Ok) : c.Meas := h.1
 
@@ -146,15 +146,15 @@ theorem ok_charge {α : Type} (t s : ℕ∞) (a : α) : (Comp.charge t s a).Ok :
 
 theorem ok_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Ok)
     (hf : ∀ x, (f x).Ok) : (c >>=ᶜ f).Ok :=
-  ⟨meas_bind hc.1 fun x => (hf x).1, halts_bind hc.2 fun x => (hf x).2⟩
+  ⟨meas_bind hc.1 fun x => (hf x).1, returns_bind hc.2 fun x => (hf x).2⟩
 
 theorem ok_of_out {α : Type} {c : Comp α} (hm : c.Meas) {v : α} (h : ∀ ω, c.out ω = some v) :
-    c.Ok := ⟨hm, halts_of_out h⟩
+    c.Ok := ⟨hm, returns_of_out h⟩
 
 end Comp
 
 theorem DetCost.ok_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Ok :=
-  ⟨k.meas_run, k.halts_run⟩
+  ⟨k.meas_run, k.returns_run⟩
 
 /-! ### Uncharged helpers
 
@@ -185,7 +185,7 @@ loop counter and the reading of the state's tag are not charged: the paper charg
 
 theorem ok_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (h : ∀ x s, (step x s).Ok)
     (l : List γ) (s : σ) : (iterate step l s).Ok :=
-  ⟨meas_iterate step (fun x s => (h x s).1) l s, halts_iterate step (fun x s => (h x s).2) l s⟩
+  ⟨meas_iterate step (fun x s => (h x s).1) l s, returns_iterate step (fun x s => (h x s).2) l s⟩
 
 /-- A loop's final state read off at no cost. -/
 theorem ok_bind_pure {α β : Type} [Sized α] {c : Comp α} (hc : c.Ok) (f : α → β) :
@@ -357,9 +357,9 @@ variable (prim : Primitives)
 
 theorem ok_subC (a b : ℤ) : (prim.subC a b).Ok := DetCost.ok_run _
 
-theorem ok_drawU (K T : ℕ) : (prim.drawU K T).Ok := ⟨prim.meas_drawU K T, prim.halts_drawU K T⟩
+theorem ok_drawU (K T : ℕ) : (prim.drawU K T).Ok := ⟨prim.meas_drawU K T, prim.returns_drawU K T⟩
 
-theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.halts_powC a k⟩
+theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
 (Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18): a step returning its value `v`, charged
@@ -438,7 +438,7 @@ theorem ok_fsqrtC (X : ℤ) : (prim.fsqrtC X).Ok := by
   split
   · exact Comp.ok_pure _
   · refine Comp.ok_bind ⟨prim.meas_csqrtC _ _ _ _,
-      Comp.halts_of_out (prim.out_csqrtC _ _ _ _)⟩ fun _ => ?_
+      Comp.returns_of_out (prim.out_csqrtC _ _ _ _)⟩ fun _ => ?_
     refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
     split
     · exact Comp.ok_pure _
@@ -677,7 +677,7 @@ noncomputable def boxDrawC (E : ℤ) (bd : BoxData) : Comp (Option (ℤ × ℤ))
 
 theorem ok_boxDrawC (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
   ⟨Comp.meas_capLoop (X.ok_boxPropC prim E bd).1 _,
-    Comp.halts_capLoop (X.ok_boxPropC prim E bd).2 _⟩
+    Comp.returns_capLoop (X.ok_boxPropC prim E bd).2 _⟩
 
 /-! #### Checks read from a prime factorization (uncharged comparisons) -/
 
@@ -973,7 +973,7 @@ noncomputable def descentTreeC (q₀ : ℕ) : Comp (DOut TreeOut) :=
     Comp.pure (.ok ⟨w, acc.1.2, acc.2.2.1, acc.2.2.2, fa', rs⟩)
   else Comp.pure .fail
 
-/-! ### The capped `DescentTree` halts on every coin sequence and is measurable -/
+/-! ### The capped `DescentTree` returns a value on every coin sequence and is measurable -/
 
 variable {fac}
 
@@ -1112,8 +1112,8 @@ theorem ok_algNodeC (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
       fun p r => ok_algNodeC hfac s fuel _ _ _ _ _) fun _ => Comp.ok_bindDC (X.ok_kidsC prim
         _ _ _ _ fun p r => ok_algNodeC hfac s fuel _ _ _ _ _) fun _ => Comp.ok_pure _
 
-/-- **The capped `DescentTree` is measurable and halts on every coin sequence** (given that the
-recursive `Factor` calls are). -/
+/-- **The capped `DescentTree` is measurable and returns a value on every coin sequence** (given
+that the recursive `Factor` calls are). -/
 theorem ok_descentTreeC (hfac : ∀ m, (fac m).Ok) (q₀ : ℕ) : (X.descentTreeC prim fac q₀).Ok := by
   unfold descentTreeC
   refine Comp.ok_bind (X.ok_sqrtHalfC prim) fun s => Comp.ok_bind (prim.ok_resC _ _ _) fun rr =>

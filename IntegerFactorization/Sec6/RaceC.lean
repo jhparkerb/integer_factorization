@@ -20,7 +20,7 @@ admissible; every later bound uses only `RaceAdmissible`.
 
 * `race`, `raceAdmissible_race`;
 * `out_race` (an answer is the first successful phase's or the background's);
-* `halts_race` (halts whenever the background thread does), `meas_race`.
+* `returns_race` (returns a value whenever the background thread does), `meas_race`.
 -/
 
 namespace IntegerFactorization
@@ -110,8 +110,8 @@ theorem out_race {ω : ℕ → Bool} {y : α} (h : (race phase b).out ω = some 
     · exact Or.inl (loopOut_some phase hl)
     · exact Or.inr rfl
 
-/-- The race halts whenever the background thread halts. -/
-theorem halts_race (hb : b.Halts) : (race phase b).Halts := by
+/-- The race returns a value whenever the background thread does. -/
+theorem returns_race (hb : b.Returns) : (race phase b).Returns := by
   intro ω
   have := hb ω
   simp only [race, raceVal]

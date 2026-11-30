@@ -304,7 +304,7 @@ with the same probability `u` and nothing else but `none` (timeout, probability 
 exact trial "draw `w ∼ Unif(S)`, then `F w`", each accept keeps the fraction `(1 − δ_b) κ` and
 `FAIL` has probability `≤ δ_b + δ`. -/
 theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset γ} (hS : S.Nonempty)
-    {bx : Comp (Option γ)} (hbx : bx.Meas) (hhalt : bx.Halts) {u : ℝ≥0∞}
+    {bx : Comp (Option γ)} (hbx : bx.Meas) (hhalt : bx.Returns) {u : ℝ≥0∞}
     (hu : ∀ w, bx.outProb (· = some w) = if w ∈ S then u else 0)
     {δb : ℝ≥0∞} (hnone : bx.outProb (· = none) ≤ δb)
     {k : Option γ → Comp (TrialStep α)} (hk0 : k none = Comp.pure .fail)

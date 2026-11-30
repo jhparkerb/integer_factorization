@@ -69,7 +69,7 @@ theorem toReal_det_le {β : Type} [Sized α] {c : Comp α} {v : α} (hv : ∀ ω
     ((c >>=ᶜ f).outProb Q).toReal ≤ ((f v).outProb Q).toReal :=
   ENNReal.toReal_mono (outProb_ne_top _ _) (Comp.outProb_bind_det_le hv f Q)
 
-/-- A halting computation: `Pr[P] + Pr[¬P] = 1`. -/
+/-- A computation that returns a value on every coin sequence: `Pr[P] + Pr[¬P] = 1`. -/
 theorem outProb_add_not {c : Comp α} (hc : c.Ok) (P : α → Prop) :
     c.outProb P + c.outProb (fun v => ¬ P v) = 1 := by
   unfold Comp.outProb
@@ -90,7 +90,7 @@ theorem outProb_add_not {c : Comp α} (hc : c.Ok) (P : α → Prop) :
     cases hv'
     exact hn hp
 
-/-- `Pr[≠ FAIL] = 1 − Pr[FAIL]` for a halting computation. -/
+/-- `Pr[≠ FAIL] = 1 − Pr[FAIL]` for a computation that returns a value on every coin sequence. -/
 theorem toReal_notFail {β : Type} {c : Comp (DOut β)} (hc : c.Ok) :
     (c.outProb DOut.NotFail).toReal = 1 - (c.outProb (· = .fail)).toReal := by
   have h := outProb_add_not hc (· = DOut.fail)

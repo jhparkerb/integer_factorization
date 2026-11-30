@@ -11,7 +11,8 @@ exponents from the stored descent trees (`v_p(|n_rat|)` for every `p ≤ B` on e
 `T_x`) and evaluates `β̂_ι` by Horner on its `B_bit`-bit coefficients, so it is charged the time
 of the §2.1 primitives it executes, which is more than the stated `L_N(1/3, 19)`:
 
-* `Comp.TimeB c t Q`: on every coin sequence `c` halts within time `t` with a result satisfying
+* `Comp.TimeB c t Q`: on every coin sequence `c` returns a value within time `t` with a result
+  satisfying
   `Q` (`Comp.Bnd` without the space); `TimeB.bind`, `timeB_iterate`, `TimeB.tb`;
 * `tm_yzComp`: `yzComp` within `tYZ = 6 d C Eb² + (45 + 20 mm + 10 d + 2 π(B) mm + 6 π(B) + 4 R)
   (C + 1)³ (E + 1)³` for operands below `2^E` (`2^{Eb}` in Horner);
@@ -28,8 +29,8 @@ namespace Comp
 
 variable {α β : Type}
 
-/-- **Worst-case time bound**: on every coin sequence `c` halts within time `t` with a result
-satisfying `Q` (`Bnd` without the space). -/
+/-- **Worst-case time bound**: on every coin sequence `c` returns a value within time `t` with a
+result satisfying `Q` (`Bnd` without the space). -/
 def TimeB (c : Comp α) (t : ℕ) (Q : α → Prop) : Prop :=
   ∀ ω, ∃ x k, c ω = some (x, k) ∧ Q x ∧ k.time ≤ t
 

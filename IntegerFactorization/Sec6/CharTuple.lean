@@ -85,17 +85,17 @@ theorem meas_iidPass {s : Comp (Option α)} (hs : s.Meas) (x : Unit) (st : Optio
   · exact Comp.meas_pure _
   · exact Comp.meas_bind hs fun _ => Comp.meas_pure _
 
-theorem halts_iidPass {s : Comp (Option α)} (hs : s.Halts) (x : Unit) (st : Option (List α)) :
-    (iidPass s x st).Halts := by
+theorem returns_iidPass {s : Comp (Option α)} (hs : s.Returns) (x : Unit) (st : Option (List α)) :
+    (iidPass s x st).Returns := by
   rcases st with _ | l
   · exact fun _ => rfl
-  · exact Comp.halts_bind hs fun _ => Comp.halts_pure _
+  · exact Comp.returns_bind hs fun _ => Comp.returns_pure _
 
 theorem meas_iidDraw {s : Comp (Option α)} (hs : s.Meas) (L : ℕ) : (iidDraw s L).Meas :=
   Comp.meas_bind (Comp.meas_iterate _ (meas_iidPass hs) _ _) fun _ => Comp.meas_pure _
 
-theorem halts_iidDraw {s : Comp (Option α)} (hs : s.Halts) (L : ℕ) : (iidDraw s L).Halts :=
-  Comp.halts_bind (Comp.halts_iterate _ (halts_iidPass hs) _ _) fun _ => Comp.halts_pure _
+theorem returns_iidDraw {s : Comp (Option α)} (hs : s.Returns) (L : ℕ) : (iidDraw s L).Returns :=
+  Comp.returns_bind (Comp.returns_iterate _ (returns_iidPass hs) _ _) fun _ => Comp.returns_pure _
 
 /-- A timed-out state is kept by the remaining passes. -/
 theorem out_iterate_iidPass_none (s : Comp (Option α)) :

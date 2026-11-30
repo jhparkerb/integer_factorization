@@ -141,7 +141,7 @@ variable {X prim}
 open Classical in
 /-- **One trial of the capped `AlgNode` against the exact trial** (see the module docstring).
 `q` prime, `(v₁, v₂)` the reduced basis of `Λ_{q,r_q}` (Proposition 2.3(1)), `Λ_{q,r_q} ∩ B_q`
-nonempty, the ancestor values positive, `Factor` correct below `N` and halting. -/
+nonempty, the ancestor values positive, `Factor` correct below `N` and returning a value. -/
 theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel) (hN : 1 < X.C.P.N)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) (ι : Side) (j : ℕ) {q rq : ℕ} (hq : q.Prime)

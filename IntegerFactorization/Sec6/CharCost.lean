@@ -16,7 +16,7 @@ bound `Λ` of every integer it handles (`lg ℓ`, `lg N + 1`, the coefficients o
 bound `n` of the polynomials (`deg f̃ + 2`) and the Cantor–Zassenhaus cap `T_cz`:
 
 * `Comp.EBnd c e s Q`: `c` is measurable, has expected time `≤ e`, and on every coin sequence
-  halts in space `≤ s` with a result satisfying `Q`; `EBnd.bind`, `Comp.ebnd_iterate`.
+  returns a value in space `≤ s` with a result satisfying `Q`; `EBnd.bind`, `Comp.ebnd_iterate`.
 * `ebnd_czRootsC`: Cantor–Zassenhaus root finding, `T_cz` passes of one capped uniform draw and
   one split, then the check by multiplication.
 * `ebnd_chProp`: one proposal, expected time `≤ C Λ¹¹ + 1400 (T_cz + 1) n³ C³ Λ³ + 3 C Λ²` (AKS
@@ -33,8 +33,8 @@ namespace Comp
 
 variable {α β : Type}
 
-/-- `c` is measurable, has expected time `≤ e`, and on every coin sequence halts in space `≤ s`
-with a result satisfying `Q`. -/
+/-- `c` is measurable, has expected time `≤ e`, and on every coin sequence returns a value in space
+`≤ s` with a result satisfying `Q`. -/
 def EBnd (c : Comp α) (e : ℝ≥0∞) (s : ℕ) (Q : α → Prop) : Prop :=
   c.Meas ∧ c.expTime ≤ e ∧ ∀ ω, ∃ x k, c ω = some (x, k) ∧ Q x ∧ k.space ≤ s
 

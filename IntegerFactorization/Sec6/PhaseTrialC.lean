@@ -363,7 +363,7 @@ theorem ok_trialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ) (fb₁ fb
   split
   · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_sqModC prim z) fun w => ?_
-  refine Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.halts_lgOutC _ _⟩ fun v => ?_
+  refine Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.returns_lgOutC _ _⟩ fun v => ?_
   refine Comp.ok_bind (prim.ok_gcdC _ _) fun g₁ => Comp.ok_bind (prim.ok_gcdC _ _) fun g₂ => ?_
   split
   · exact Comp.ok_pure _

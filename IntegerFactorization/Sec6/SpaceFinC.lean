@@ -10,7 +10,8 @@ Definition 4.5 and Lemma 5.1(3)), so on every coin sequence each step runs in a 
 with an output among finitely many values; the race's space is the supremum of its phases' and
 the background thread's (`RaceAdmissible`).
 
-The judgment is `Comp.FinB` (Sec6/SpaceFinBase.lean: on every coin sequence, halts in space
+The judgment is `Comp.FinB` (Sec6/SpaceFinBase.lean: on every coin sequence, returns a value in
+space
 `≤ B` with an output in a finite set); one outer phase is `FinB` when the recursive `Factor`
 calls are (`PhaseC.finB_phaseC`, Sec6/SpaceFinPhase.lean). Here: the race, `SingleSplit`, the
 search for `d*` and the worklist, and `Factor(N)` by strong induction on `N` (the outer phases

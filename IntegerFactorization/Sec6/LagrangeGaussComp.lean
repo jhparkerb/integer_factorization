@@ -140,7 +140,7 @@ theorem out_lgOutC (N z : ℤ) (ω : ℕ → Bool) : (prim.lgOutC N z).out ω = 
   simp only [lgOutC, Comp.out_bind, out_lgC, Option.bind_some, lgOut]
   rfl
 
-/-! ### Measurability and halting (no coins are read) -/
+/-! ### Measurability and returning a value (no coins are read) -/
 
 theorem meas_lgPassC (B₀ : ℕ) (u : Unit) (s : LgState) : (prim.lgPassC B₀ u s).Meas := by
   unfold lgPassC
@@ -165,7 +165,7 @@ theorem meas_lgC (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).Meas := by
 theorem meas_lgOutC (N z : ℤ) : (prim.lgOutC N z).Meas :=
   Comp.meas_bind (prim.meas_lgC _ _) fun _ => Comp.meas_pure _
 
-theorem halts_lgOutC (N z : ℤ) : (prim.lgOutC N z).Halts := by
+theorem returns_lgOutC (N z : ℤ) : (prim.lgOutC N z).Returns := by
   intro ω
   have := prim.out_lgOutC N z ω
   simp only [Comp.out, Option.map_eq_some_iff] at this

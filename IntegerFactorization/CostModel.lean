@@ -119,7 +119,8 @@ noncomputable instance : Sized (Polynomial (ZMod 3)) := ⟨fun h => 2 * (h.natDe
 
 /-! ### The cost-and-coins monad (follows Def. 2.1, PDF p. 7) -/
 
-/-- Resources of one halting run: `time` = number of unit charges (Def. 2.1 "transitions");
+/-- Resources of one run that returns a value: `time` = number of unit charges (Def. 2.1
+"transitions");
 `space` = peak workspace (Def. 2.1 "cells visited across the input, work and output tapes,
 excluding the coin tape"). -/
 structure Cost where
@@ -179,8 +180,13 @@ noncomputable def space (ω : ℕ → Bool) : ℕ∞ := (c ω).elim ⊤ (·.2.sp
 /-- Value returned on `ω`, if any. -/
 def out (ω : ℕ → Bool) : Option α := (c ω).map (·.1)
 
-/-- Terminates on every coin sequence. -/
-def Halts : Prop := ∀ ω, (c ω).isSome
+/-- Returns a value on every coin sequence (the run's time may still be `⊤`; `Halts` asks it to
+be finite). -/
+def Returns : Prop := ∀ ω, (c ω).isSome
+
+/-- Halts on every coin sequence: every run returns a value after finitely many transitions
+(`Comp.time < ⊤`; a diverging run has time `⊤`). -/
+def Halts : Prop := ∀ ω, c.time ω < ⊤
 
 /-- `E_ω[T_M(N;ω)]` over the fair-coin law. -/
 noncomputable def expTime : ℝ≥0∞ := ∫⁻ ω, (c.time ω : ℝ≥0∞) ∂coinMeasure
@@ -267,9 +273,10 @@ theorem meas_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp �
     exact MeasurableSet.biUnion hc.1 fun v _ =>
       (measurable_evens (hc.2 {v})).inter (measurable_odds ((meas_seqRest k hf v).2 s))
 
-/-- Sequencing a halting computation into halting continuations halts, under any cost rule. -/
-theorem halts_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
-    (hc : c.Halts) (hf : ∀ x, (f x).Halts) : (seqWith k c f).Halts := by
+/-- Sequencing a computation that returns a value into continuations that do returns a value, under
+any cost rule. -/
+theorem returns_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
+    (hc : c.Returns) (hf : ∀ x, (f x).Returns) : (seqWith k c f).Returns := by
   intro ω
   rw [seqWith_eq]
   obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 (hc (evens ω))
@@ -435,7 +442,7 @@ def run : Comp α := Comp.charge k.time k.space v
 
 theorem meas_run : k.run.Meas := Comp.meas_charge _ _ _
 
-theorem halts_run : k.run.Halts := fun _ => rfl
+theorem returns_run : k.run.Returns := fun _ => rfl
 
 theorem out_run (ω : ℕ → Bool) : k.run.out ω = some v := rfl
 
@@ -579,7 +586,7 @@ noncomputable def sampleProb {α : Type} (c : Comp (Option α)) (a : α) : ℝ�
   coinMeasure {ω | c.out ω = some (some a)}
 
 /-- A capped sampler's resources: it is measurable (assumed), has
-expected time `≤ t`, and on every coin sequence halts with a result (a sample or `none` for
+expected time `≤ t`, and on every coin sequence returns a result (a sample or `none` for
 timeout) that fits in space `s`, within space `s` (§2.1 "deterministic space"). -/
 def SamplerSpec {α : Type} [Sized α] (c : Comp (Option α)) (t : ℝ≥0∞) (s : ℕ) : Prop :=
   c.Meas ∧ c.expTime ≤ t ∧ ∀ ω, ∃ v, c.out ω = some v ∧ Sized.bits v ≤ s ∧ c.space ω ≤ s
@@ -648,8 +655,8 @@ structure DetPrimitives where
 /-- The §2.1 primitives (PDF pp. 7–8): the deterministic ones (`DetPrimitives`) and the three
 samplers, each with the cost the paper states for it, with the same constant `C`. The samplers
 are the **capped** forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every
-draw): each takes a cap `T`, halts on every coin sequence, returns `none` on timeout, and given
-success has the exact law. -/
+draw): each takes a cap `T`, returns a value on every coin sequence, returns `none` on timeout, and
+given success has the exact law. -/
 structure Primitives extends DetPrimitives where
   /-- Uniform sampling on `{0, …, K-1}` capped at `T ≥ 1` attempts: fails with probability
   `< 2⁻ᵀ`; given success the law is `Unif({0, …, K-1})`; expected time and deterministic space

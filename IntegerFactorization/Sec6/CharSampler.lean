@@ -29,7 +29,7 @@ The drawn `u` is used only when it lies in `{0, …, ℓ−1}` (the draw's range
 charged and fails with probability `0`, `Primitives.uniform`).
 
 Main facts: `detVal_czSplitC` (a split's value), `czRootsC_out` (on every coin sequence the
-result is a timeout or the sorted roots of `g`), `halts_czRootsC`, `meas_czRootsC`.
+result is a timeout or the sorted roots of `g`), `returns_czRootsC`, `meas_czRootsC`.
 -/
 
 namespace IntegerFactorization
@@ -103,9 +103,9 @@ end Primitives
 /-! ### The `𝔽_ℓ[X]` routines read no coins and halt, on every input
 
 `DetVal` (FlPolyComp) is proved for stored forms of polynomials; the loop below also runs them
-on arbitrary lists (states that never occur), where only halting and measurability are needed:
-every routine is built from §2.1 deterministic primitives, `pure`, `bind` and overwrite loops,
-so it returns one value at one cost on every coin sequence (`Det`). -/
+on arbitrary lists (states that never occur), where only returning a value and measurability are
+needed: every routine is built from §2.1 deterministic primitives, `pure`, `bind` and overwrite
+loops, so it returns one value at one cost on every coin sequence (`Det`). -/
 
 namespace Comp
 
@@ -133,7 +133,7 @@ theorem det_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ}
 
 theorem Det.meas {α : Type} {c : Comp α} (h : c.Det) : c.Meas := h.choose_spec.meas
 
-theorem Det.halts {α : Type} {c : Comp α} (h : c.Det) : c.Halts := h.choose_spec.halts
+theorem Det.returns {α : Type} {c : Comp α} (h : c.Det) : c.Returns := h.choose_spec.returns
 
 end Comp
 
@@ -462,13 +462,13 @@ theorem czPass_out (T m : ℕ) (R : Finset (ZMod p)) (st : CZState) (hI : CZInv 
         exact Or.inl h.symm
 
 theorem det_czPass_meas (T m : ℕ) (x : Unit) (o : Option CZState) :
-    (prim.czPass p T m x o).Meas ∧ (prim.czPass p T m x o).Halts := by
+    (prim.czPass p T m x o).Meas ∧ (prim.czPass p T m x o).Returns := by
   rcases o with _ | ⟨_ | ⟨g₁, rest⟩, lin⟩
   · exact ⟨Comp.meas_pure _, fun _ => rfl⟩
   · exact ⟨Comp.meas_pure _, fun _ => rfl⟩
   · simp only [czPass]
     refine ⟨Comp.meas_bind (prim.meas_drawU _ _) fun ou => ?_,
-      Comp.halts_bind (prim.halts_drawU _ _) fun ou => ?_⟩
+      Comp.returns_bind (prim.returns_drawU _ _) fun ou => ?_⟩
     · rcases ou with _ | u
       · exact Comp.meas_pure _
       · simp only
@@ -479,16 +479,16 @@ theorem det_czPass_meas (T m : ℕ) (x : Unit) (o : Option CZState) :
       · exact fun _ => rfl
       · simp only
         split_ifs
-        · exact Comp.halts_bind (prim.det_czSplitC p m g₁ u).halts fun _ => fun _ => rfl
+        · exact Comp.returns_bind (prim.det_czSplitC p m g₁ u).returns fun _ => fun _ => rfl
         · exact fun _ => rfl
 
 theorem meas_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).Meas :=
   Comp.meas_bind (Comp.meas_iterate _ (fun x o => (prim.det_czPass_meas T m x o).1) _ _)
     fun o => (prim.det_czFinishC p g o).meas
 
-theorem halts_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).Halts :=
-  Comp.halts_bind (Comp.halts_iterate _ (fun x o => (prim.det_czPass_meas T m x o).2) _ _)
-    fun o => (prim.det_czFinishC p g o).halts
+theorem returns_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz g).Returns :=
+  Comp.returns_bind (Comp.returns_iterate _ (fun x o => (prim.det_czPass_meas T m x o).2) _ _)
+    fun o => (prim.det_czFinishC p g o).returns
 
 omit [Fact p.Prime] in
 theorem sum_singletons (as : List (ZMod p)) :
@@ -602,7 +602,7 @@ theorem czRootsC_out (T m Tcz : ℕ) (R : Finset (ZMod p)) (ω : ℕ → Bool) :
   unfold czRootsC
   rw [Comp.out_bind]
   obtain ⟨⟨o, k⟩, ho⟩ := Option.isSome_iff_exists.1
-    (Comp.halts_iterate _ (fun x o => (prim.det_czPass_meas (p := p) T m x o).2)
+    (Comp.returns_iterate _ (fun x o => (prim.det_czPass_meas (p := p) T m x o).2)
       (List.replicate Tcz ())
       (some (czPlace [prl R] ([], []))) (evens ω))
   have ho' : (Comp.iterate (prim.czPass p T m) (List.replicate Tcz ())
@@ -1074,17 +1074,17 @@ noncomputable def Tout (P : Params) : ℕ := ⌈Real.exp (2 * (P.Λ13h : ℝ))�
 noncomputable def chDraw (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
   Comp.capLoop (Tout P) (prim.chProp P (Tcz P) (FlPoly.repZ f))
 
-theorem mh_pure {α : Type} (a : α) : (Comp.pure a).Meas ∧ (Comp.pure a).Halts :=
+theorem mh_pure {α : Type} (a : α) : (Comp.pure a).Meas ∧ (Comp.pure a).Returns :=
   ⟨Comp.meas_pure a, fun _ => rfl⟩
 
-theorem mh_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas ∧ c.Halts)
-    (hf : ∀ x, (f x).Meas ∧ (f x).Halts) : (c >>=ᶜ f).Meas ∧ (c >>=ᶜ f).Halts :=
-  ⟨Comp.meas_bind hc.1 fun x => (hf x).1, Comp.halts_bind hc.2 fun x => (hf x).2⟩
+theorem mh_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas ∧ c.Returns)
+    (hf : ∀ x, (f x).Meas ∧ (f x).Returns) : (c >>=ᶜ f).Meas ∧ (c >>=ᶜ f).Returns :=
+  ⟨Comp.meas_bind hc.1 fun x => (hf x).1, Comp.returns_bind hc.2 fun x => (hf x).2⟩
 
-theorem mh_det {α : Type} {c : Comp α} (h : c.Det) : c.Meas ∧ c.Halts := ⟨h.meas, h.halts⟩
+theorem mh_det {α : Type} {c : Comp α} (h : c.Det) : c.Meas ∧ c.Returns := ⟨h.meas, h.returns⟩
 
 theorem mh_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
-    (prim.chPrime P Tcz ft ℓ k).Meas ∧ (prim.chPrime P Tcz ft ℓ k).Halts := by
+    (prim.chPrime P Tcz ft ℓ k).Meas ∧ (prim.chPrime P Tcz ft ℓ k).Returns := by
   unfold chPrime
   refine mh_bind (mh_det (Comp.det_run _)) fun n2 => ?_
   refine mh_bind (mh_det (Comp.det_run _)) fun qr => ?_
@@ -1100,10 +1100,10 @@ theorem mh_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact �
   refine mh_bind (mh_det (by det_tac)) fun g => ?_
   refine mh_bind (mh_det (Comp.det_run _)) fun l1 => ?_
   refine mh_bind (mh_det (Comp.det_run _)) fun mq => ?_
-  exact mh_bind ⟨prim.meas_czRootsC _ _ _ _, prim.halts_czRootsC _ _ _ _⟩ fun _ => mh_pure _
+  exact mh_bind ⟨prim.meas_czRootsC _ _ _ _, prim.returns_czRootsC _ _ _ _⟩ fun _ => mh_pure _
 
 theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
-    (prim.chBody P Tcz ft v k).Meas ∧ (prim.chBody P Tcz ft v k).Halts := by
+    (prim.chBody P Tcz ft v k).Meas ∧ (prim.chBody P Tcz ft v k).Returns := by
   unfold chBody
   split_ifs
   · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
@@ -1121,10 +1121,10 @@ theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
   · exact mh_pure _
 
 theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
-    (prim.chProp P Tcz ft).Meas ∧ (prim.chProp P Tcz ft).Halts := by
+    (prim.chProp P Tcz ft).Meas ∧ (prim.chProp P Tcz ft).Returns := by
   unfold chProp
-  refine mh_bind ⟨prim.meas_drawU _ _, prim.halts_drawU _ _⟩ fun ov => ?_
-  refine mh_bind ⟨prim.meas_drawU _ _, prim.halts_drawU _ _⟩ fun ok => ?_
+  refine mh_bind ⟨prim.meas_drawU _ _, prim.returns_drawU _ _⟩ fun ov => ?_
+  refine mh_bind ⟨prim.meas_drawU _ _, prim.returns_drawU _ _⟩ fun ok => ?_
   rcases ov with _ | v <;> rcases ok with _ | k
   · exact mh_pure _
   · exact mh_pure _
@@ -1134,16 +1134,16 @@ theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
 theorem meas_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Meas :=
   (prim.mh_chProp P Tcz ft).1
 
-theorem halts_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Halts :=
+theorem returns_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Returns :=
   (prim.mh_chProp P Tcz ft).2
 
 /-- The capped sampler is measurable. -/
 theorem meas_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Meas :=
   Comp.meas_capLoop (prim.meas_chProp P _ _) _
 
-/-- **The capped sampler halts on every coin sequence.** -/
-theorem halts_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Halts :=
-  Comp.halts_capLoop (prim.halts_chProp P _ _) _
+/-- **The capped sampler returns a value on every coin sequence.** -/
+theorem returns_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Returns :=
+  Comp.returns_capLoop (prim.returns_chProp P _ _) _
 
 end Primitives
 

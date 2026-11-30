@@ -31,8 +31,8 @@ only for the `d*` returned by `SingleSplit`; here it is also run (one extra `div
 of the trial-division and minimum-divisor branches, where it cannot fail. Both always pass
 (`allOut_procC`).
 
-Step 1 (PDF p. 46): `factorC_halts_meas_out_eq` — on every coin sequence `Factor(N)` halts, and it
-returns exactly the sorted prime factorization `facList N`; `Factor(N)` is measurable.
+Step 1 (PDF p. 46): `factorC_returns_meas_out_eq` — on every coin sequence `Factor(N)` returns a
+value, and it returns exactly the sorted prime factorization `facList N`; `Factor(N)` is measurable.
 -/
 
 namespace IntegerFactorization
@@ -81,7 +81,7 @@ variable {α β : Type}
 in effect). -/
 def DetFin (c : Comp α) : Prop := ∃ v : α, ∃ t : ℕ, ∀ ω, c.out ω = some v ∧ c.time ω ≤ t
 
-/-- `c` halts within one finite time on every coin sequence. -/
+/-- `c` returns a value within one finite time on every coin sequence. -/
 def TimeBdd (c : Comp α) : Prop := ∃ T : ℕ, ∀ ω, c.time ω ≤ T
 
 theorem detFin_pure (a : α) : (Comp.pure a).DetFin :=
@@ -834,7 +834,7 @@ theorem ok_singleSplitC (hfac : ∀ m, (fac m).Ok) (N : ℕ) : (prim.singleSplit
   refine Comp.ok_bind (prim.ok_polyLogC _ _) fun pv => ?_
   split
   · exact ⟨meas_race (PhaseC.ok_phaseC prim _ fac hfac).1 (prim.ok_bgC N).1,
-      halts_race _ _ (prim.ok_bgC N).2⟩
+      returns_race _ _ (prim.ok_bgC N).2⟩
   · exact prim.ok_minDivC N
 
 theorem ok_findDivC (hfac : ∀ m, (fac m).Ok) (N2 : ℕ) : (prim.findDivC fac N2).Ok := by
@@ -1077,7 +1077,7 @@ theorem factorC_eq (N : ℕ) : prim.factorC N =
       prim.finishC N (List.replicate s.2 2 ++ O) := by
   rw [factorC]; rfl
 
-/-- **`Factor` halts on every coin sequence and is measurable**, for every input. -/
+/-- **`Factor` returns a value on every coin sequence and is measurable**, for every input. -/
 theorem ok_factorC : ∀ N, (prim.factorC N).Ok := by
   intro N
   induction N using Nat.strong_induction_on with
@@ -1293,14 +1293,20 @@ end Primitives
 
 /-! ### Step 1 of the proof of Theorem 1.1 -/
 
+/-- **`Factor(N)` halts on every coin sequence**: it returns a value within one finite time on
+every coin sequence (`timeBdd_factorC`; Step 1, PDF p. 46). -/
+theorem halts_factorC (prim : Primitives) (N : ℕ) : (prim.factorC N).Halts := fun ω => by
+  obtain ⟨T, hT⟩ := prim.timeBdd_factorC N
+  exact lt_of_le_of_lt (hT ω) (ENat.coe_lt_top T)
+
 /-- **Proof of Theorem 1.1, Step 1** (PDF p. 46): "Every prime factor output by `Factor(N)`
 is certified deterministically by AKS, and `∏ pᵢ^{eᵢ} = N` is verified directly, ensuring zero
 error. … either the `ParamsValid(N₂)` fallback or the interleaved background trial-division thread
-halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." `Factor(N)` halts on every coin
-sequence and is measurable, and for `N ≥ 2` it returns on every coin sequence exactly the sorted
-prime factorization of `N`. -/
-theorem factorC_halts_meas_out_eq (prim : Primitives) :
-    (∀ N, (prim.factorC N).Halts) ∧ (∀ N, (prim.factorC N).Meas) ∧
+halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." `Factor(N)` returns a value on every
+coin sequence and is measurable, and for `N ≥ 2` it returns on every coin sequence exactly the
+sorted prime factorization of `N` (it halts, in finite time, by `halts_factorC`). -/
+theorem factorC_returns_meas_out_eq (prim : Primitives) :
+    (∀ N, (prim.factorC N).Returns) ∧ (∀ N, (prim.factorC N).Meas) ∧
       ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) := by
   refine ⟨fun N => (prim.ok_factorC N).2, fun N => (prim.ok_factorC N).1, fun N hN ω => ?_⟩
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (Comp.out_isSome (prim.ok_factorC N).2 ω)
