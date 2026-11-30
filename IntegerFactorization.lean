@@ -4,8 +4,6 @@ import IntegerFactorization.Statement
 import IntegerFactorization.Elementary
 import IntegerFactorization.Dixon
 import IntegerFactorization.Asymptotics
-import IntegerFactorization.Driver
-import IntegerFactorization.PinnedMod3
 import IntegerFactorization.Lattice2
 import IntegerFactorization.Prop22
 import IntegerFactorization.Prop23Comb
@@ -52,7 +50,6 @@ import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Sec5.SamplerAlgebra
 import IntegerFactorization.Sec5.IchLower
-import IntegerFactorization.Sec5.Lemma52
 import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec6.Descent
@@ -166,3 +163,5 @@ import IntegerFactorization.Lattice.LLLStep
 import IntegerFactorization.Lattice.LLLTerm
 import IntegerFactorization.Lattice.LLLBound
 import IntegerFactorization.Model.Prob
+import IntegerFactorization.Model.DistSum
+import IntegerFactorization.Sec3.LGCount

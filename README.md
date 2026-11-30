@@ -34,7 +34,7 @@ only on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 Documentation:
 - `docs/plans/costs.md`: every charged step of the algorithm against the cost the paper states.
-- `docs/DEVIATIONS-draft.md`: the differences from the paper.
+- `docs/DEVIATIONS.md`: the differences from the paper.
 - `REVIEW.md`: a critical review of the paper.
 
 ## Building

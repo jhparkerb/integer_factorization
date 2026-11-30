@@ -1,4 +1,4 @@
-# Deviations from the paper (draft)
+# Deviations from the paper
 
 One bullet per deviation (or checked non-deviation). Entries (a)–(d) were decided by the owner on
 2026-11-28; the record was updated on 2026-11-29 for version 0 (the `Comp` cost model of
