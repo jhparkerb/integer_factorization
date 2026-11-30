@@ -91,7 +91,10 @@ fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothi
 missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a definition of the
 sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,
 `Comp.bind`, `Comp.pure` and `Comp.charge`, or reads the coin sequence directly.
-`scripts/status.sh` runs `lake build`, the two audits and the three checks.
+`scripts/status.sh` runs `lake build`, the two audits and the three checks, then prints the report
+of `scripts/Unused.lean`: the declarations of the project that neither the proof of `Theorem_1_1`,
+the witnesses of its hypotheses, the scripts nor its keep-list (supporting evidence that
+`docs/costs.md` cites) need. The report does not fail the run.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
