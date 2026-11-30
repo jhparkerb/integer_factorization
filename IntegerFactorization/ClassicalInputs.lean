@@ -65,13 +65,16 @@ def BrunTitchmarsh : Prop :=
 /-- **C3** — Prop. 2.6(2), Pólya–Vinogradov: for a primitive Dirichlet character `χ` of conductor
 `r > 1`, any `M₁ ∈ ℤ` and `L ≥ 1`, `‖∑_{M₁ < n ≤ M₁+L} χ(n)‖ < √r ln r` (strict).
 
-Citation (explicit form): H. Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74,
-Springer, 2000, Ch. 23 (primitive characters) and C. Pomerance, "Remarks on the
-Pólya–Vinogradov inequality", *Integers* 11 (2011), no. 4, 531–542, doi:10.1515/integ.2011.039
-(bibliographic data verified online; the exact strict constant-1 form `< √r ln r` was not
-verified in either source: citation unverified). Note: the paper cites Montgomery–Vaughan,
-*Multiplicative Number Theory I*, CUP 2007, Thm 9.18, which gives only the `≪ √r ln r` form, not
-this explicit one. -/
+Citation: C. Pomerance, "Remarks on the Pólya–Vinogradov inequality", *Integers* 11A (2011),
+Article 19 (Proceedings of the Integers Conference 2009), doi:10.1515/integ.2011.039, Theorem 1,
+p. 3.
+Verdict: IMPLIED (primary). Theorem 1 there: for `χ` primitive mod `q > 1`,
+`max_{M,N} |∑_{a=M}^{N} χ(a)|` is at most `q^{1/2}((2/π²) ln q + (4/π²) ln ln q + 3/2)` for even
+`χ` and `q^{1/2}((1/2π) ln q + (1/π) ln ln q + 1)` for odd `χ`, both `< √q ln q` once `q ≥ 11`.
+The moduli `3 ≤ q ≤ 10` (there is no primitive character mod `2`) are checked exhaustively by
+`scripts/classical_small_cases.py`. The paper cites H. L. Montgomery and R. C. Vaughan,
+*Multiplicative Number Theory I*, CUP 2007, Thm 9.18 (see also H. Davenport, *Multiplicative
+Number Theory*, 3rd ed., GTM 74, Ch. 23); neither was accessed. -/
 def PolyaVinogradov : Prop :=
   ∀ (r : ℕ) (χ : DirichletCharacter ℂ r), 1 < r → χ.IsPrimitive →
     ∀ (M₁ : ℤ) (L : ℕ), 1 ≤ L →
@@ -330,8 +333,8 @@ structure ClassicalInputs : Prop where
   /-- C2, Prop. 2.6(1): `π(u+h) − π(u) < 2h/ln h` (Montgomery–Vaughan,
   Mathematika 20 (1973), 119–134, Thm 2). -/
   brunTitchmarsh : BrunTitchmarsh
-  /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Davenport Ch. 23; Pomerance 2011;
-  the paper cites Montgomery–Vaughan Thm 9.18, only a `≪` form). -/
+  /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Pomerance, Integers 11A (2011), Art. 19,
+  Thm 1, with `scripts/classical_small_cases.py` for `r ≤ 10`; IMPLIED (primary)). -/
   polyaVinogradov : PolyaVinogradov
   /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14). -/
   landauPage : LandauPage
