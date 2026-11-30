@@ -24,20 +24,24 @@ factorization of `N`; on every coin sequence its time is `≤ C₁ N (log₂ N)�
 proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-case workspace is
 `≤ L_N[1/3, 40]`.
 
-The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
-(`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field
-was checked against its source, except seven taken on faith because no legal copy of the source
-was reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`,
-C12 `absDiscrPowLe`, C13 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked TAKEN ON FAITH) and
-`Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
-states for them). Its deterministic part `DetPrimitives` (the constant `C` and the eight
-deterministic primitives) is inhabited: `nonempty_detPrimitives`
+The theorem has three hypotheses, all stated plainly in Lean: `ClassicalInputs`
+(`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field was
+checked against its source, except seven taken on faith because no legal copy of the source was
+reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`, C12 `absDiscrPowLe`, C13
+`quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked TAKEN ON FAITH), `Primitives`
+(`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper states for
+them) and `StatedStepCosts` (below). The deterministic part `DetPrimitives` of `Primitives` (the
+constant `C` and the eight deterministic primitives) is inhabited: `nonempty_detPrimitives`
 (`IntegerFactorization/Model/PrimitivesWitness.lean`). The three samplers (`uniform`, `bernoulli`,
-`irredF3`) are not yet witnessed, so it is not yet shown that `Primitives` itself is inhabited,
-that is, that the theorem is not vacuous; that needs all three. In addition, the steps listed in `docs/costs.md` §B are charged the cost the
-paper states for them rather than built from primitives, so the theorem also relies on those
-stated costs. There is no `sorry` in the repository, and `Theorem_1_1` depends only
-on the axioms `propext`, `Classical.choice` and `Quot.sound`.
+`irredF3`) are not yet witnessed, so it is not yet shown that `Primitives` itself is inhabited, that
+is, that the theorem is not vacuous; that needs all three. `StatedStepCosts`
+(`IntegerFactorization/StatedStepCosts.lean`) holds the costs of the steps whose cost the paper
+states without deriving it from primitives (Gaussian elimination, `A_adj`, `Γ̃(X)`, the factor-base
+enumeration, the quantities of Lemma 2.8, and the others of `docs/costs.md` §B), each a time and a
+space within the paper's stated bound; the theorem holds for every such choice. It is inhabited for
+every constant: `StatedStepCosts.exact` charges each step exactly its bound. There is no `sorry` in
+the repository, and `Theorem_1_1` depends only on the axioms `propext`, `Classical.choice` and
+`Quot.sound`.
 
 Documentation:
 - `docs/costs.md`: every charged step of the algorithm against the cost the paper states.
@@ -69,7 +73,9 @@ proof uses is named by a paper number, is a version (`X'`, `X2`) of another name
 suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
 uses have the same statement, or if one takes a classical input (`ClassicalInputs` or a field
 of it) that its proof does not use, or if a definition other than the six named
-`(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`). `scripts/DocRefs.lean`
+`(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`), or if `Theorem_1_1` does
+not take the hypothesis `StatedStepCosts`, the class has an instance, or a field of it is read by
+anything but its one stated-cost site (`#audit_stated_costs`). `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
 `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
 `docs/factor-vs-paper.md` names no declaration or the wrong file, or a tag is open or cites a

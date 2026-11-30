@@ -62,7 +62,7 @@ theorem out_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) (ω : ℕ →
   rfl
 
 /-- `boxPtC` returns the point if it passes the test, `some none` otherwise. -/
-theorem out_boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) (ω : ℕ → Bool) :
+theorem out_boxPtC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) (ω : ℕ → Bool) :
     (X.boxPtC prim E bd u₁ u₂).out ω =
       some (if boxTest E (boxPt bd u₁ u₂) then some (some (boxPt bd u₁ u₂)) else some none) := by
   rfl
@@ -339,7 +339,7 @@ def boxRes (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : Option (Option (ℤ × �
 open Classical in
 /-- The law of one proposal: average over the two capped coordinate draws (each `none` with
 probability `f_i`, else uniform on `{0, …, 2K_i}`). -/
-theorem outProb_boxPropC (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
+theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
     (Q : Option (Option (ℤ × ℤ)) → Prop) :
     (X.boxPropC prim E bd).outProb Q =
       (if Q none then 1 else 0) *
@@ -444,7 +444,8 @@ open Classical in
 rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)`"): every point of `Λ_{q,r_q} ∩ B_q` is
 accepted with the same probability `c₂ c₁`, `c_i = (1 − f_i)/(2K_i + 1)`, and nothing else is
 accepted. -/
-theorem boxPropC_accept (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxPropC_accept [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
     (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
       (if w ∈ X.C.P.latBox q rq then 1 else 0) *
@@ -523,7 +524,7 @@ theorem nn_mul_cc_le (K₁ K₂ T : ℕ) (hT : 1 ≤ T) :
 open Classical in
 /-- One proposal times out (an inner coordinate draw timed out) with probability
 `≤ f₁ + f₂ ≤ 2 · 2^{−T_el}`. -/
-theorem boxPropC_timeout (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
+theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
     (X.boxPropC prim E bd).outProb (· = none) ≤ 2 * 2⁻¹ ^ X.C.P.Tel := by
   rw [X.outProb_boxPropC prim hT]
   have hn : ∀ u₁ u₂, (boxRes E bd u₁ u₂ = none) = False := by
@@ -547,7 +548,8 @@ theorem boxPropC_timeout (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
 
 open Classical in
 /-- One proposal is rejected with probability `((2K₁+1)(2K₂+1) − |Λ_{q,r_q} ∩ B_q|) c₂c₁`. -/
-theorem boxPropC_reject (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxPropC_reject [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
     (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) =
       (((2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) -
@@ -587,7 +589,8 @@ open Classical in
 /-- **Per-proposal acceptance `≥ 1/825`** (Lemma 3.6(2), PDF p. 24), in the form the capped loop
 uses: given `∏(2K_i + 1) ≤ 825 |Λ_{q,r_q} ∩ B_q|`, a proposal is rejected with probability
 `≤ 824/825`. -/
-theorem boxPropC_reject_le (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxPropC_reject_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
     (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
       825 * (X.C.P.latBox q rq).card) :
@@ -611,7 +614,8 @@ theorem boxPropC_reject_le (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E :
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` times out with probability
 `≤ T_box · 2 · 2^{−T_el} + (824/825)^{T_box}`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
 `FAIL` if exceeded", Definition 4.5, PDF p. 38; `Comp.capLoop_none_le`). -/
-theorem boxDrawC_none_le (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxDrawC_none_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
     (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
       825 * (X.C.P.latBox q rq).card) :
@@ -624,7 +628,7 @@ theorem boxDrawC_none_le (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : �
 open Classical in
 /-- **The capped draw is uniform on `Λ_{q,r_q} ∩ B_q` given success** (`Comp.capLoop_some`):
 every point of `Λ_{q,r_q} ∩ B_q` is returned with the same probability, nothing else is. -/
-theorem boxDrawC_some (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
     (X.boxDrawC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some w) =
       (if w ∈ X.C.P.latBox q rq then 1 else 0) *
@@ -649,7 +653,8 @@ theorem one_sub_mul_geom_le (r : ℝ≥0∞) (hr : r ≤ 1) :
 open Classical in
 /-- Each point is returned with probability `≤ 1/|Λ_{q,r_q} ∩ B_q|`, the weight of the exact
 uniform draw: `|Λ ∩ B_q| c₂c₁ + r ≤ 1` and `(1 − r) ∑_{k<T} rᵏ ≤ 1`. -/
-theorem boxDrawC_some_le (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxDrawC_some_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
     ((X.C.P.latBox q rq).card : ℝ≥0∞) *
       (X.boxDrawC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some w) ≤ 1 := by

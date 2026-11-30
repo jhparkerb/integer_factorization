@@ -28,7 +28,8 @@ theorem finB_factorPosC (hfac : ∀ m, (fac m).FinB) (m : ℤ) : (factorPosC fac
   · exact Comp.finB_pure _
   · exact hfac _
 
-theorem finB_nonSkewC (q rq : ℕ) : (X.nonSkewC prim q rq).FinB := Comp.finB_charge _ _ _
+theorem finB_nonSkewC {_sc : StatedStepCosts prim.C}
+    (q rq : ℕ) : (X.nonSkewC prim q rq).FinB := Comp.finB_charge _ _ _
 
 theorem finB_fsqrtC (Y : ℤ) : (prim.fsqrtC Y).FinB := by unfold fsqrtC; finB_tac
 
@@ -39,7 +40,8 @@ theorem finB_sqrtHalfC : (X.sqrtHalfC prim).FinB := by unfold sqrtHalfC; finB_ta
 theorem finB_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : (boxSetupC prim v E).FinB := by
   unfold boxSetupC kC; finB_tac
 
-theorem finB_boxDrawC (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).FinB := by
+theorem finB_boxDrawC {_sc : StatedStepCosts prim.C} (E : ℤ)
+    (bd : BoxData) : (X.boxDrawC prim E bd).FinB := by
   unfold boxDrawC
   refine Comp.finB_capLoop ?_ _
   unfold boxPropC boxPtC
@@ -55,7 +57,8 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.fin
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_sqrtHalfC _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_rootTrialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+theorem finB_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q₀ : ℕ)
+    (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).FinB := by
   have hfin := finB_factorPosC hfac
   unfold rootTrialC rangeC sqfreeDyC tunedC wtC
@@ -66,7 +69,8 @@ theorem finB_crossC (e₁ e₂ : HEntry) : (crossC prim e₁ e₂).FinB := by un
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_crossC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × ℕ)) :
+theorem finB_facChecksC {_sc : StatedStepCosts prim.C} (H : List HEntry) (e : HEntry)
+    (fd : List (ℕ × ℕ)) :
     (X.facChecksC prim H e fd).FinB := by
   unfold facChecksC
   refine Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (prim.finB_prodC (fun _ =>
@@ -90,13 +94,15 @@ macro_rules
   | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_facChecksC _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_ancCheckC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
+theorem finB_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) (q : ℕ) (E : ℤ)
+    (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) : (X.ancCheckC prim fac s q E H w e).FinB := by
   have hfin := finB_factorPosC hfac
   unfold ancCheckC rangeC Comp.absC
   finB_tac
 
-theorem finB_nodeTrialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
+theorem finB_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) (ι : Side)
+    (j q : ℕ) (E : ℤ)
     (bd : BoxData) (H : List HEntry) : (X.nodeTrialC prim fac s ι j q E bd H).FinB := by
   have hfin := finB_factorPosC hfac
   have hfin2 := X.finB_ancCheckC prim hfac s q E H
@@ -109,7 +115,7 @@ theorem finB_kidsC {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ) 
   unfold kidsC childOkC childGateC
   finB_tac
 
-theorem finB_algNodeC (hfac : ∀ m, (fac m).FinB) (s : ℤ) :
+theorem finB_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).FinB
   | 0, _, _, _, _, _ => Comp.finB_pure _
   | fuel + 1, ι, q, rq, H, σ => by
@@ -140,7 +146,7 @@ theorem finB_algNodeC (hfac : ∀ m, (fac m).FinB) (s : ℤ) :
 
 /-- **The capped `DescentTree(q₀)` has bounded space and finitely many outputs** (Definition
 4.5, PDF pp. 38–39: every loop capped), when the recursive `Factor` calls have. -/
-theorem finB_descentTreeC (hfac : ∀ m, (fac m).FinB) (q₀ : ℕ) :
+theorem finB_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (q₀ : ℕ) :
     (X.descentTreeC prim fac q₀).FinB := by
   unfold descentTreeC eqTtryC
   refine Comp.finB_bind (X.finB_sqrtHalfC prim) fun s =>

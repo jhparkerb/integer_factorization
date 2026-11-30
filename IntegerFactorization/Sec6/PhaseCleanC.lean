@@ -119,12 +119,12 @@ theorem tunedFacts_of {X : DescCtx} (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   exact hYk
 
 /-- The trial on `w` with the stored primes and factor bases (`tailV`). -/
-noncomputable abbrev tailS (s : ℤ) (w : ℕ) (b : ℕ → Bool) : Option TrOut :=
+noncomputable abbrev tailS [StatedStepCosts prim.C] (s : ℤ) (w : ℕ) (b : ℕ → Bool) : Option TrOut :=
   tailV prim σ fac (primesB (P := P)) (factorBase σ .one) (factorBase σ .two) s w b
 
 /-- **Tail coins clean on `w`**: an accepted record of the trial on `w` with tail coins `b`
 satisfies what `sanOut` checks, so sanitising does not change the trial. -/
-def TailClean (s : ℤ) (w : ZMod P.N) (b : ℕ → Bool) : Prop :=
+def TailClean [StatedStepCosts prim.C] (s : ℤ) (w : ZMod P.N) (b : ℕ → Bool) : Prop :=
   ∀ z a, tailS prim σ fac s w.val b = some (.accept z a) →
     AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val
 
@@ -134,7 +134,8 @@ Step 3(b)–(c), PDF pp. 45–46; used on PDF p. 48): the record stores `w`; its
 `AccRecordInv` fails
 only where the descents' invariants fail (`aeOut_treesC`), a null set of the coins
 `evens (odds^[6] b)`, which are fair coins. -/
-theorem tailClean_ae [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
+theorem tailClean_ae [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+    (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) (s : ℤ)
     {w : ZMod P.N} (hw : IsUnit w) :
@@ -207,7 +208,7 @@ variable (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
 
 /-- **The trial's value on `w` is a measurable function of its tail coins** with countable range
 (`treesC` and `parityC` are measurable computations). -/
-theorem cmeas_tailV (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ) :
+theorem cmeas_tailV [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ) :
     CMeas (tailV prim σ fac ps fb₁ fb₂ s w) := by
   unfold tailV
   rcases preV σ s w with _ | g | ⟨la, lb⟩
@@ -231,7 +232,8 @@ theorem cmeas_tailV (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ) :
           (Option.map fun pv => TrOut.accept 0 (w, ((la, lb), ts), pv))
 
 /-- The trial's value on `w` is defined on every coin sequence (`treesC`, `parityC` halt). -/
-theorem tailV_isSome (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ) (b : ℕ → Bool) :
+theorem tailV_isSome [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ)
+    (b : ℕ → Bool) :
     (tailV prim σ fac ps fb₁ fb₂ s w b).isSome := by
   unfold tailV
   rcases preV σ s w with _ | g | ⟨la, lb⟩
@@ -249,7 +251,7 @@ theorem tailV_isSome (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (w : ℕ) (b : ℕ �
       exact Comp.out_isSome (ok_parityC prim σ ps fb₁ fb₂ _).2 (evens (odds^[7] b))
 
 /-- The trial's value on `w` is never a restart. -/
-theorem tailV_ne_restart (s : ℤ) (w : ℕ) (b : ℕ → Bool) :
+theorem tailV_ne_restart [StatedStepCosts prim.C] (s : ℤ) (w : ℕ) (b : ℕ → Bool) :
     tailV prim σ fac ps fb₁ fb₂ s w b ≠ some .restart := by
   intro h
   unfold tailV at h

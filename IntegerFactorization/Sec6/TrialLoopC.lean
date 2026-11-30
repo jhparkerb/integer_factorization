@@ -42,28 +42,29 @@ theorem out_boxSetupC_lg (q rq : ℕ) (ω : ℕ → Bool) :
 
 /-- The capped trial loop of `AlgNode` at `v` (Definition 4.5(2)): `T_try(q)` capped trials in
 bucket `j(q)`. -/
-noncomputable def trialOutC (v : TNode) : Comp (DOut NodeAccTuple) :=
+noncomputable def trialOutC [StatedStepCosts prim.C] (v : TNode) : Comp (DOut NodeAccTuple) :=
   Comp.trialLoopC (X.nodeTrialC prim fac X.C.P.sqrtHalf v.ι (X.C.P.bucket v.q) v.q
     (X.C.P.Efun v.q) (X.lgBD v.q v.rq) v.H) (X.C.P.Ttry v.q 2)
 
 /-- `Pr[the capped AlgNode(v) accepts a]`. -/
-noncomputable def accC (v : TNode) (w : ℤ × ℤ) : ℝ≥0∞ :=
+noncomputable def accC [StatedStepCosts prim.C] (v : TNode) (w : ℤ × ℤ) : ℝ≥0∞ :=
   (X.trialOutC prim fac v).outProb (DOut.IsOk (fun a : NodeAccTuple => a.1.1) w)
 
 /-- The capped trial loop of the root step (Definition 4.5(1)): `T_try(q₀)` capped trials. -/
-noncomputable def rootOutC (q₀ : ℕ) : Comp (DOut RootAccTuple) :=
+noncomputable def rootOutC [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOut RootAccTuple) :=
   Comp.trialLoopC (X.rootTrialC prim fac X.C.P.sqrtHalf q₀ (X.C.P.Efun q₀)
     (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))) (X.C.P.Ttry q₀ 2.75)
 
 /-- `Pr[the capped root step accepts a₀]` (with `n_rat = (a₀g₁ − b₀g₀)/q₀`). -/
-noncomputable def accRootC (q₀ : ℕ) (w : ℤ × ℤ) : ℝ≥0∞ :=
+noncomputable def accRootC [StatedStepCosts prim.C] (q₀ : ℕ) (w : ℤ × ℤ) : ℝ≥0∞ :=
   (X.rootOutC prim fac q₀).outProb (DOut.IsOk (fun a : RootAccTuple => (a.1.1, a.1.2))
     (w, Params.zab X.C.g₀ X.C.g₁ q₀ w))
 
 variable {X prim fac}
 
 /-- **The capped `AlgNode` accepts `a` at most as often as the exact one.** -/
-theorem accC_le (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel)
+theorem accC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+    (hT : 1 ≤ X.C.P.Tel)
     (hN : 1 < X.C.P.N) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) (v : TNode) (hq : v.q.Prime)
     (hH : ∀ e ∈ v.H, 0 < e.2.1 ∧ 0 < e.2.2) (hne : (X.C.P.latBox v.q v.rq).Nonempty)
     (w : ℤ × ℤ) : X.accC prim fac v w ≤ ENNReal.ofReal (X.acc v w) :=
@@ -73,7 +74,8 @@ theorem accC_le (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok) (hT : 1 
     (X.valid_nodeTrial _ _ _ _ _) w _
 
 /-- **The capped root step accepts `a₀` at most as often as the exact one.** -/
-theorem accRootC_le (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel)
+theorem accRootC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+    (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁)
     (hne : (X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)).Nonempty) (w : ℤ × ℤ) :
     X.accRootC prim fac q₀ w ≤ ENNReal.ofReal (X.accRoot q₀ w) := by

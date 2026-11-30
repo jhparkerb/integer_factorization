@@ -144,18 +144,20 @@ noncomputable def gatesC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ c₂ :
     Comp.pure (.ok ((g, h), (c₁, c₂)))
 
 /-- The second Lemma 4.2(2) draw, then the gates. -/
-noncomputable def lap2C (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ : Fin (P.d + 1) → ℤ) :
+noncomputable def lap2C [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3))
+    (c₁ : Fin (P.d + 1) → ℤ) :
     Comp (DOut (S1 P)) :=
   (ctxOf P g h).lapSampler prim >>=ᶜ fun o₂ => match o₂ with
     | none => Comp.pure .fail
     | some c₂ => gatesC prim P g h c₁ c₂
 
-theorem pairC_eq (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) :
+theorem pairC_eq [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) :
     pairC prim P g h = (ctxOf P g h).lapSampler prim >>=ᶜ fun o₁ => match o₁ with
       | none => Comp.pure .fail
       | some c₁ => lap2C prim P g h c₁ := rfl
 
-theorem h0PairC_eq (g : ℕ × ℕ) : h0PairC prim P g = drawH0 prim P >>=ᶜ fun oh => match oh with
+theorem h0PairC_eq [StatedStepCosts prim.C]
+    (g : ℕ × ℕ) : h0PairC prim P g = drawH0 prim P >>=ᶜ fun oh => match oh with
     | none => Comp.pure .fail
     | some h => pairC prim P g h := rfl
 
@@ -164,7 +166,8 @@ theorem ok_gatesC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ c₂ : Fin (P
   Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ =>
     Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ => Comp.ok_pure _
 
-theorem ok_lap2C (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ : Fin (P.d + 1) → ℤ) :
+theorem ok_lap2C [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3))
+    (c₁ : Fin (P.d + 1) → ℤ) :
     (lap2C prim P g h c₁).Ok := by
   unfold lap2C
   refine Comp.ok_bind (ok_lapSampler prim _) fun o₂ => ?_
@@ -399,7 +402,8 @@ def lapB (d L : ℕ) : ℕ := 1 + (d + 1) * (L + 1)
 
 /-- One Lemma 4.2(2) draw on every coin sequence: space, the bound `‖c̃‖_∞ ≤ W_max`, and the bits
 of the outcome. -/
-theorem sb_lap (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g) (h : Polynomial (ZMod 3)) :
+theorem sb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+    (h : Polynomial (ZMod 3)) :
     ((ctxOf P g h).lapSampler prim).SB (lapS prim.C (lg P.N) : ℕ) fun o =>
       (∀ c, o = some c → ∀ i, |c i| ≤ (P.Wm : ℤ)) ∧
         (Sized.bits o : ℕ∞) ≤ (lapB P.d (lg P.N) : ℕ) := by
@@ -411,7 +415,7 @@ theorem sb_lap (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g) (h :
     exact Nat.add_le_add_left (bits_vec_le (natAbs_lt_of_Wm hF (ho c rfl))) 1
 
 /-- The second draw and the gates, space. -/
-theorem sb_lap2C (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+theorem sb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
     {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2)
     {c₁ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) :
     (lap2C prim P g h c₁).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
@@ -424,7 +428,7 @@ theorem sb_lap2C (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
   · exact sb_gatesC hF hg hh hc₁ (ho.1 c₂ rfl)
 
 /-- The two draws and the gates, space. -/
-theorem sb_pairC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
+theorem sb_pairC [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g)
     {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2) :
     (pairC prim P g h).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
       ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
@@ -445,7 +449,7 @@ open LapCost in
 /-- **Step 1, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 1 uses
 `(ln N)^{O(1)}` space"): on every coin sequence Step 1 returns a value in space `≤ sp1` with an
 outcome of `≤ b1` bits whose `ok` values satisfy `Q1`. -/
-theorem sb_step1C (hF : SetupFacts prim P) :
+theorem sb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P) :
     (step1C prim P).SB (sp1 prim.C P.d (lg P.N) : ℕ) (R1 prim P) := by
   have hL := lt_two_pow_lg P.N
   have hgb : (P.gboxDraw prim).SB ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) fun og =>
@@ -711,7 +715,8 @@ open LapCost in
 Step 2 returns a value in space `≤ sp2` (the enumeration's `C d B lg N`, the lists held, the
 character samplers' `L_N(1/3, 4)` and the characters held, `capsC`) and its `ok` outputs satisfy
 `SetupOKAll`. -/
-theorem sb_step2C (hF : SetupFacts prim P) (hN : SetupNums prim P) {s : S1 P}
+theorem sb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P)
+    {s : S1 P}
     (hs : Q1 prim P s) :
     (step2C prim P s).SB (sp2 prim.C P : ℕ) fun o => ∀ D, o = .ok D → SetupOKAll P D := by
   obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s
@@ -737,7 +742,7 @@ theorem sb_step2C (hF : SetupFacts prim P) (hN : SetupNums prim P) {s : S1 P}
     (((rmB P : ℕ) : ℕ∞) + 0)))))))) ?_
     (le_of_eq (by unfold sp2; push_cast; rfl)) fun _ h => h
   unfold step2C
-  refine sb_bind_add (Comp.sb_charge _ _ _) fun en hen => ⟨?_, ?_⟩
+  refine sb_bind_add (StatedCost.sb_charge _ _) fun en hen => ⟨?_, ?_⟩
   · subst hen
     have bp := bits_primesB_le P hBL
     have bf1 : Sized.bits (fbV (ctxOf P g h) c₁) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
@@ -793,7 +798,7 @@ theorem sb_step2C (hF : SetupFacts prim P) (hN : SetupNums prim P) {s : S1 P}
 `(ln N)^{O(1)}` space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma
 5.1(3))"), given the parameter facts: on every coin sequence, space `≤ L_N(1/3, 19)` and every
 `ok` output satisfies `SetupOKAll`. -/
-theorem setupC_sb_of (hF : SetupFacts prim P) (hN : SetupNums prim P) :
+theorem setupC_sb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P) :
     (setupC prim P).SB (⌈L13 P.N 19⌉₊ : ℕ∞) (fun o => ∀ D, o = .ok D → SetupOKAll P D) := by
   unfold setupC
   refine (sb_dc_add (b := (b1 prim.C P.d (lg P.N) : ℕ)) (fun D hD => by cases hD)
@@ -842,7 +847,8 @@ theorem tb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ prim P g) (
 
 /-- One Lemma 4.2(2) draw, time, with `c̃ ∈ L̃_N ∩ B̃` almost surely and `‖c̃‖_∞ ≤ W_max` on every
 coin sequence. -/
-theorem tb_lap (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+theorem tb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) :
     ((ctxOf P g h).lapSampler prim).TB ((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) fun o =>
       ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt ∧ ∀ i, |c i| ≤ (P.Wm : ℤ) :=
@@ -850,7 +856,8 @@ theorem tb_lap (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P
     hF.rad).and_aeOut (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler prim _))).mono le_rfl
     fun _ ho c hc => ⟨ho.1 c hc, ho.2 c hc⟩
 
-theorem tb_lap2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+theorem tb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} (hg : GQ prim P g) (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)}
     (hh : h ∈ IrredF3 P.d) {c₁ : Fin (P.d + 1) → ℤ} (hl₁ : c₁ ∈ (ctxOf P g h).LNBt)
     (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) :
@@ -866,7 +873,8 @@ theorem tb_lap2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N →
     · exact (Comp.tb_pure fun a ha => by cases ha).mono zero_le fun _ h => h
     · exact tb_gatesC hF hg hgb hh hl₁ (ho c₂ rfl).1 hc₁ (ho c₂ rfl).2
 
-theorem tb_pairC (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+theorem tb_pairC [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} (hg : GQ prim P g) (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)}
     (hh : h ∈ IrredF3 P.d) :
     (pairC prim P g h).TB (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) :
@@ -885,7 +893,8 @@ theorem tb_pairC (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N →
 /-- **Step 1, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Step 1 uses `(ln N)^{O(1)}` bit
 operations"): expected time `≤ 110000 C (lg N)⁴ + C d⁵ + 2 · 2^20 (C+1)³ (lg N)^(C+14) +
 2 gateT`, with the draws' laws (`A1`) almost surely. -/
-theorem tb_step1C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
+theorem tb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
     (step1C prim P).TB (((110000 * prim.C * lg P.N ^ 4 : ℕ) : ℝ≥0∞) +
       (((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) +
       (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
@@ -949,7 +958,8 @@ theorem setupOK_of (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
 `O(dB²(ln N)²)`; character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3))"): on Step 1's
 almost-sure outputs, expected time `≤ C d B² (lg N)² + 2 · L_N(1/3, 7)/2 + capT`, and every
 `ok` output satisfying `SetupOKAll` satisfies `SetupOK`. -/
-theorem tb_step2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+theorem tb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {s : S1 P} (hs : A1 prim P s) :
     (step2C prim P s).TB ((((prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℕ∞) : ℝ≥0∞) +
       (ENNReal.ofReal (L13 P.N 7 / 2) + (ENNReal.ofReal (L13 P.N 7 / 2) +
@@ -960,7 +970,7 @@ theorem tb_step2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
   have hT₁ := hF.chT hB (ctxOf P g h) c₁ rfl hH hs.2.2.1 hs.2.2.2.2.2.2.2.1
   have hT₂ := hF.chT hB (ctxOf P g h) c₂ rfl hH hs.2.2.2.1 hs.2.2.2.2.2.2.2.2
   unfold step2C
-  refine (Comp.tb_charge _ _ _).bind (fun en => ?_) fun en hen => ?_
+  refine (StatedCost.tb_charge _ _).bind (fun en => ?_) fun en hen => ?_
   · refine Comp.meas_bind (ok_charsC prim P _).1 fun o₁ => ?_
     rcases o₁ with _ | ch₁
     · exact Comp.meas_pure _
@@ -1006,7 +1016,7 @@ theorem tb_step2C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
 /-- **Steps 1–2, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Steps 1 and 2: … total
 `≤ L_N(1/3, 37)`"), given the parameter facts, for `N` with no prime factor `≤ B`: expected time
 `≤ L_N(1/3, 37)`, and every `ok` output satisfies `SetupOK` almost surely. -/
-theorem setupC_tb_of (hF : SetupFacts prim P) (hN : SetupNums prim P)
+theorem setupC_tb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
     (setupC prim P).TB (ENNReal.ofReal (L13 P.N 37)) (fun o => ∀ D, o = .ok D → SetupOK P D) := by
   have h := (Comp.TB.bindDC (fun D hD => by cases hD) (fun g D hD => by cases hD)
@@ -1587,7 +1597,8 @@ uses `(ln N)^{O(1)}` bit operations; enumerating `F_ι(B)` uses `O(dB²(ln N)²)
 character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3)); total `≤ L_N(1/3, 37)`"): for
 every large `N` on which `Factor` calls `SingleSplit`, Steps 1–2 take expected time
 `≤ L_N(1/3, 37)`, and their `ok` outputs satisfy `SetupOK` almost surely. -/
-theorem setupC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem setupC_tb (hC : ClassicalInputs) (prim : Primitives)
+    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     (PhaseC.setupC prim (Params.ofN N)).TB (ENNReal.ofReal (L13 N 37))
       (fun o => ∀ D, o = .ok D → SetupOK (Params.ofN N) D) := by
   obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim
@@ -1602,7 +1613,8 @@ space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma 5.1(
 large `N` on which `Factor` calls `SingleSplit`, on every coin sequence Steps 1–2 halt in space
 `≤ L_N(1/3, 19)`, and their `ok` outputs satisfy `SetupOKAll` (with `R_tot ≤ L_N(1/3, 18.1)`,
 p. 47, and `M_cap ≤ L_N(1/3, 21.15)`, p. 49). -/
-theorem setupC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem setupC_sb (hC : ClassicalInputs) (prim : Primitives)
+    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     (PhaseC.setupC prim (Params.ofN N)).SB (⌈L13 N 19⌉₊ : ℕ∞)
       (fun o => ∀ D, o = .ok D → SetupOKAll (Params.ofN N) D) := by
   obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim

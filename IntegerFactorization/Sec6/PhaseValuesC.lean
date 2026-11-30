@@ -372,7 +372,7 @@ theorem storedV_eq (acc : List (ℕ × Acc)) {Dr : ℕ} (hD : Dr = Drow σ)
   rfl
 
 /-- Lemma 5.2 on side `ι` returns the paper finisher's square root. -/
-theorem out_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) (ω : ℕ → Bool) :
+theorem out_sqrtSideC [StatedStepCosts prim.C] (ι : Side) (ab : List (ℤ × ℤ)) (ω : ℕ → Bool) :
     (sqrtSideC prim σ ι ab).out ω = some ((paperFinisher P).sqrt σ ι ab) := by
   unfold sqrtSideC
   show _ = some (match formOf σ ι with | none => none | some F => sqrtCVList F P.N P.M ab)
@@ -409,7 +409,8 @@ theorem foldl_firstStep {α β : Type} (f : α → Option β) : ∀ (l : List α
       | none => simp [h]
       | some y => simp [h]
 
-theorem out_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+theorem out_lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (ω : ℕ → Bool) :
     (lamPass prim σ L xs lam st).out ω = some (firstStep (lamV σ L xs) st lam) := by
   rcases st with _ | f
@@ -696,7 +697,7 @@ theorem out_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
 `R_tot − 3 = D_row(σ)` and every stored parity vector is `Phase.parity` of its relation,
 `step45C` is Step 4 with the paper's finisher (`Phase.finish (paperFinisher P)`) followed by
 Step 5 (`YOK` for the accepted relations: `Y` is computed in `G_N`). -/
-theorem out_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
+theorem out_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
     (hD : D.2.1.1 - 3 = Drow D.1) (hpv : ∀ x ∈ acc, x.2.2.2 = parity D.1 (accRel x.2))
     (hY : YOK D.1 ((accList (P := P) acc).map Prod.snd)) (ω : ℕ → Bool) :
     (step45C prim D zs acc).out ω =

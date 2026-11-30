@@ -938,12 +938,13 @@ theorem meas_lllC {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : (prim.lllC N e).Meas
 
 /-- "compute `A_adj := N B_lat⁻¹ ∈ ℤ^{(d+1)×(d+1)}` by exact Gaussian elimination in deterministic
 `(ln N)^{O(1)}` time and `O(d³ ln N)` space" (PDF p. 30). The paper states this cost without
-deriving it, so `A_adj` is charged at it (charging rule): time `C · (lg N)^C`, space
-`C · d³ · lg N`. -/
-noncomputable def aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
-  Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * d ^ 3 * lg N : ℕ) (aadj N b)
-
-theorem meas_aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).Meas :=
+deriving it, so `A_adj` is charged at it, the field `aadj` of `StatedStepCosts`: time within
+`C · (lg N)^C`, space within `C · d³ · lg N`. -/
+noncomputable def aadjC [sc : StatedStepCosts prim.C] {n : ℕ} (N d : ℕ)
+    (b : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
+  Comp.charge (sc.aadj N d).time (sc.aadj N d).space (aadj N b)
+theorem meas_aadjC [StatedStepCosts prim.C] {n : ℕ} (N d : ℕ)
+    (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).Meas :=
   Comp.meas_charge _ _ _
 
 /-- One pass of `pow2C`: `p ↦ 2p` by `mul` (§2.1). -/
@@ -1141,7 +1142,7 @@ abbrev LatData := (Fin (P.d + 1) → Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) �
 
 /-- The deterministic setup (PDF p. 30): the standard basis of `Λ_{d+1}`, `(3/4)`-LLL on it,
 `A_adj`, and `η_{d+1}`. -/
-noncomputable def latSetup (m : ℕ) : Comp (Option (LatData P)) :=
+noncomputable def latSetup [StatedStepCosts prim.C] (m : ℕ) : Comp (Option (LatData P)) :=
   Comp.mapC (P.d + 1) (prim.entC P.N m) >>=ᶜ fun e =>
   prim.lllC P.N e >>=ᶜ fun bo => match bo with
   | none => Comp.pure none
@@ -1178,7 +1179,8 @@ noncomputable def latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 
 /-- **The lattice-point sampler of Lemma 4.2(2)** given the radii `R` (PDF p. 30), with its
 rejection loop capped at `⌈10(L̂₁+1)²⌉` proposals and each coordinate draw at `⌈10(L̂₁+1)²⌉`
 attempts (PDF p. 29). Inputs: `m = m_N`, `r = r_N`. -/
-noncomputable def latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option (Fin (P.d + 1) → ℤ)) :=
+noncomputable def latDraw [StatedStepCosts prim.C] (m r : ℕ)
+    (R : Fin (P.d + 1) → ℕ) : Comp (Option (Fin (P.d + 1) → ℤ)) :=
   latSetup prim P m >>=ᶜ fun st => match st with
   | none => Comp.pure none
   | some (b, A, η) => latBounds prim P R η >>=ᶜ fun hK =>
@@ -1186,7 +1188,7 @@ noncomputable def latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option
 
 /-! #### Values, measurability, returning a value -/
 
-theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
+theorem out_latSetup [StatedStepCosts prim.C] (m : ℕ) (ω : ℕ → Bool) :
     (latSetup prim P m).out ω = some (latSetupV prim P m) := by
   simp only [latSetup, Comp.out_bind]
   rw [Comp.out_mapC _ (f := prim.entC P.N m) (v := fun j => entV P.N m j)
@@ -1197,7 +1199,7 @@ theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
   · simp only [Comp.out_bind, aadjC, prim.out_etaC, Option.bind_some]
     rfl
 
-theorem meas_latSetup (m : ℕ) : (latSetup prim P m).Meas := by
+theorem meas_latSetup [StatedStepCosts prim.C] (m : ℕ) : (latSetup prim P m).Meas := by
   refine Comp.meas_bind (Comp.meas_mapC _ fun _ => prim.meas_entC _ _ _) fun _ =>
     Comp.meas_bind (prim.meas_lllC _ _) fun bo => ?_
   rcases bo with _ | b
@@ -1230,7 +1232,8 @@ theorem returns_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1)
   · exact fun _ => rfl
   · exact Comp.returns_of_out (prim.out_propDetC _ _ _ _ _ _ _)
 
-theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Meas := by
+theorem meas_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+    (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Meas := by
   refine Comp.meas_bind (meas_latSetup prim P m) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
   · exact Comp.meas_pure _
@@ -1239,7 +1242,8 @@ theorem meas_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m
 
 /-- **The sampler returns a value on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
 rejection loop … runs in deterministic `(ln N)^{O(1)}` time", PDF p. 29). -/
-theorem returns_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Returns := by
+theorem returns_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+    (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Returns := by
   refine Comp.returns_bind (Comp.returns_of_out (out_latSetup prim P m)) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
   · exact fun _ => rfl
@@ -1566,7 +1570,7 @@ theorem c0_coset : InCoset C.N (C.mN : ℤ) (C.rN : ℤ) (c0v C.P C.rN) := by
   simp
 
 /-- The lattice sampler reduces to the capped loop on its setup's values. -/
-theorem latDraw_outProb {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : ℤ}
+theorem latDraw_outProb [StatedStepCosts prim.C] {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : ℤ}
     (hs : latSetupV prim C.P C.mN = some (b, A, η)) (R : Fin (C.d + 1) → ℕ)
     (Q : Option C.Vec → Prop) :
     (latDraw prim C.P C.mN C.rN R).outProb Q =
@@ -1603,7 +1607,7 @@ include hP hL hB in
 /-- **Given acceptance, the output is exactly `Unif(L̃_N ∩ B_R)`** (PDF p. 30: "so accepted
 samples follow `Unif(L̃_N ∩ B_R)` exactly"): every `c̃ ∈ L̃_N ∩ B_R` has the same probability
 `κ`, every other vector probability `0`. -/
-theorem latDraw_some (R : Fin (C.d + 1) → ℕ) :
+theorem latDraw_some [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) :
     ∃ κ : ℝ≥0∞, (∀ c : C.Vec, C.InLN c → (∀ s, |c s| ≤ R s) →
         (latDraw prim C.P C.mN C.rN R).outProb (· = some c) = κ) ∧
       ∀ c : C.Vec, ¬ (C.InLN c ∧ ∀ s, |c s| ≤ R s) →
@@ -1935,7 +1939,8 @@ include hP hL hB in
 /-- **The capped timeout**: with `T = ⌈10(L̂₁+1)²⌉` proposals and coordinate attempts, the
 sampler times out with probability `≤ (1/4)^{10(ln N)²} + 11(ln N)²(d+1) 2^{−10(ln N)²} ≤
 e^{−5(ln N)²}` (PDF p. 30). -/
-theorem latDraw_none_le (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R i) :
+theorem latDraw_none_le [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ)
+    (hR : ∀ i, C.P.Wcut ≤ R i) :
     (latDraw prim C.P C.mN C.rN R).outProb (· = none) ≤
       ENNReal.ofReal ((1 / 4 : ℝ) ^ (10 * log C.N ^ 2) +
         11 * log C.N ^ 2 * ((C.d : ℝ) + 1) * 2 ^ (-(10 * log C.N ^ 2))) ∧

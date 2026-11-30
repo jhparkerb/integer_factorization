@@ -68,14 +68,16 @@ variable {fac : ℕ → Comp (List (ℕ × ℕ))}
 /-- **`SingleSplit(N)` has bounded space and finitely many outputs** when the recursive `Factor`
 calls have: the fallback is trial division; the race's space is at most the sum of the largest
 phase space and the background thread's (`finB_race`). -/
-theorem finB_singleSplitC (hfac : ∀ m, (fac m).FinB) (N : ℕ) : (prim.singleSplitC fac N).FinB := by
+theorem finB_singleSplitC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
+    (N : ℕ) : (prim.singleSplitC fac N).FinB := by
   unfold singleSplitC paramsC
   refine Comp.finB_bind (prim.finB_polyLogC _ _) fun pv => ?_
   split
   · exact finB_race (PhaseC.finB_phaseC prim _ hfac) (prim.finB_bgC N)
   · exact prim.finB_minDivC N
 
-theorem finB_findDivC (hfac : ∀ m, (fac m).FinB) (N2 : ℕ) : (prim.findDivC fac N2).FinB := by
+theorem finB_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
+    (N2 : ℕ) : (prim.findDivC fac N2).FinB := by
   unfold findDivC
   split
   · exact prim.finB_minDivC N2
@@ -90,7 +92,8 @@ theorem finB_findDivC (hfac : ∀ m, (fac m).FinB) (N2 : ℕ) : (prim.findDivC f
 
 /-- **The worklist** (one popped item and its pushed copies) has bounded space and finitely many
 outputs, by strong induction on the item (`k₂` pairs of copies, each strictly smaller). -/
-theorem finB_procC (hfac : ∀ m, (fac m).FinB) : ∀ N1, (prim.procC fac N1).FinB := by
+theorem finB_procC [StatedStepCosts prim.C]
+    (hfac : ∀ m, (fac m).FinB) : ∀ N1, (prim.procC fac N1).FinB := by
   intro N1
   induction N1 using Nat.strong_induction_on with
   | _ N1 ih =>
@@ -114,7 +117,7 @@ theorem finB_procC (hfac : ∀ m, (fac m).FinB) : ∀ N1, (prim.procC fac N1).Fi
 /-- **`Factor(N)` has bounded space and finitely many outputs**, for every `N`, by strong
 induction on `N`: the outer phases inside `Factor(N)` call `Factor(m)` for `m < N` only
 (`facBelow`). -/
-theorem finB_factorC : ∀ N, (prim.factorC N).FinB := by
+theorem finB_factorC [StatedStepCosts prim.C] : ∀ N, (prim.factorC N).FinB := by
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
@@ -131,12 +134,13 @@ theorem finB_factorC : ∀ N, (prim.factorC N).FinB := by
       Comp.finB_bind (prim.finB_procC hfac _) fun O => prim.finB_finishC _ _
 
 /-- **The worst-case workspace of `Factor(N)` is finite**, for every `N`. -/
-theorem worstSpace_factorC_lt_top (N : ℕ) : (prim.factorC N).worstSpace < ⊤ :=
+theorem worstSpace_factorC_lt_top [StatedStepCosts prim.C]
+    (N : ℕ) : (prim.factorC N).worstSpace < ⊤ :=
   (prim.finB_factorC N).worstSpace_lt_top
 
 /-- **The worst-case workspace of `SingleSplit(N₂)` inside `Factor` is finite**, for every `N₂`
 (the recursive `Factor` is `Factor(m)` for `m < N₂`, `findDivC`). -/
-theorem worstSpace_singleSplitC_lt_top (N₂ : ℕ) :
+theorem worstSpace_singleSplitC_lt_top [StatedStepCosts prim.C] (N₂ : ℕ) :
     (prim.singleSplitC (prim.facBelow N₂) N₂).worstSpace < ⊤ := by
   refine (prim.finB_singleSplitC (fun m => ?_) N₂).worstSpace_lt_top
   unfold facBelow

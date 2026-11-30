@@ -75,7 +75,7 @@ noncomputable def postV (w : ℕ) (la lb : List ℕ) (o : DOut (List (ℕ × Tre
 /-- **The trial on `w_m` with coins `b`** (Step 3(b)–(c), PDF p. 45), given `Factor` returns
 prime factorizations: `preV`, then the descents `treesC` on the coins `evens (odds^[6] b)`, then
 `postV` on `odds^[7] b`. -/
-noncomputable def tailV (s : ℤ) (w : ℕ) (b : ℕ → Bool) : Option TrOut :=
+noncomputable def tailV [StatedStepCosts prim.C] (s : ℤ) (w : ℕ) (b : ℕ → Bool) : Option TrOut :=
   match preV σ s w with
   | .fail => some (.reject 0)
   | .split g => some (.split g)
@@ -98,7 +98,8 @@ returns prime factorizations below `N` (`FacSpec`) and `s < N`: the draw `z_m` o
 `split gcd(z_m, N)` if that gcd is in `(1, N)` (restart if it is `N`); otherwise the trial on
 `w_m = z_m² mod N` (`tailV`) on the coins `odds^[3] c`, with `z_m` as the stored
 tag. -/
-theorem out_trialC (hfac : FacSpec fac P.N) (s : ℤ) (hs : s < P.N) (c : ℕ → Bool) :
+theorem out_trialC [StatedStepCosts prim.C] (hfac : FacSpec fac P.N) (s : ℤ) (hs : s < P.N)
+    (c : ℕ → Bool) :
     (trialC prim σ fac s ps fb₁ fb₂).out c =
       ((drawZC prim (P := P)).out (evens c)).bind fun oz => match oz with
       | none => some .restart

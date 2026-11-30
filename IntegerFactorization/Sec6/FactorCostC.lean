@@ -493,7 +493,7 @@ variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 AKS test and the verification `d* ∣ N₂`. -/
 def ownT (E : ℕ) : ℕ := E * (prim.C * E ^ 4) + prim.C * E ^ 11 + prim.C * E ^ 2
 
-theorem meas_procCont (hfac : ∀ m, (fac m).Ok) (N1 : ℕ) (x : ℕ × ℕ) :
+theorem meas_procCont [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (N1 : ℕ) (x : ℕ × ℕ) :
     (if hx : 2 ≤ x.1 ∧ x.1 ≤ N1 then
         (prim.aks x.1 hx.1).run >>=ᶜ fun isP =>
           if isP then Comp.pure (List.replicate x.2 x.1)
@@ -522,7 +522,8 @@ open ArithmeticFunction in
 potential … by `2k₂ − 1 ≥ 1`. Hence … at most `2Ω(N) − 1` worklist items are ever popped." By
 strong induction: `E[procC N₁] ≤ (2Ω(N₁) − 1) · K` with `K` the own cost of one item plus a bound
 `K_fd` on the search for `d*` (which calls `SingleSplit`). -/
-theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
+theorem procC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E)
+    (hNE : N < 2 ^ E)
     (Kfd : ℝ≥0∞)
     (hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
       (prim.findDivC fac N2).expTime ≤ Kfd) :
@@ -670,7 +671,7 @@ open ArithmeticFunction in
 On every coin sequence, `S(procC N₁) ≤ Ω(N₁) · D + own + W` with `W` a bound on the search for
 `d*` (which calls `SingleSplit`); the held prime lists and frames of the recursion are paid by the
 potential `Ω · D`. -/
-theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
+theorem procC_space_le [StatedStepCosts prim.C] {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
     (W : ℕ∞)
     (hfd : ∀ N2, Odd N2 → 3 ≤ N2 → N2 ≤ N → ¬ N2.Prime → (¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2) →
       ∀ ω, (prim.findDivC fac N2).space ω ≤ W) :
@@ -829,13 +830,13 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
 
 /-- Inside `Factor(N)`, the search for `d*` of an item `N₂ ≤ N` calls `SingleSplit(N₂)` with the
 recursive `Factor(m)`, `m < N₂`. -/
-theorem ite_facBelow {N N2 : ℕ} (h : N2 ≤ N) :
+theorem ite_facBelow [StatedStepCosts prim.C] {N N2 : ℕ} (h : N2 ≤ N) :
     (fun m => if m < N2 then prim.facBelow N m else Comp.pure []) = prim.facBelow N2 := by
   funext m
   unfold facBelow
   split_ifs <;> first | rfl | omega
 
-theorem findDivC_facBelow {N N2 : ℕ} (h : N2 ≤ N) :
+theorem findDivC_facBelow [StatedStepCosts prim.C] {N N2 : ℕ} (h : N2 ≤ N) :
     prim.findDivC (prim.facBelow N) N2 = prim.findDivC (prim.facBelow N2) N2 := by
   unfold findDivC
   rw [prim.ite_facBelow h, prim.ite_facBelow le_rfl]
@@ -846,7 +847,8 @@ theorem length_oddList (U : ℕ) : (oddList U).length = (U - 1) / 2 := by
 /-- **The search for `d*`, time** (Definition 6.1 (2), PDF p. 45), for `N₂ > N_alg`: `B(N₂)`
 (Lemma 2.8, `(ln N₂)^{O(1)}`), trial division by the odd `t ≤ min(B, N₂ − 2)` (at most `B`
 `divmod`s), and `SingleSplit(N₂)` when no divisor is found. -/
-theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ} (hE : 1 ≤ E) (hN : Nalg < N2)
+theorem findDivC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ}
+    (hE : 1 ≤ E) (hN : Nalg < N2)
     (hNE : N2 < 2 ^ E) (K : ℝ≥0∞)
     (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).expTime ≤ K) :
@@ -887,8 +889,9 @@ theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ} (hE : 1 ≤ 
     · simp only [expTime_pure]; exact zero_le
   · have hlen : (oddList (min B (N2 - 2))).length ≤ B := by
       rw [length_oddList]; omega
-    have h1 : prim.C * lg N2 ^ prim.C ≤ prim.C * E ^ prim.C :=
-      Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _)
+    have h1 : (StatedStepCosts.smoothnessBound (C := prim.C) N2).time ≤ prim.C * E ^ prim.C :=
+      (StatedStepCosts.smoothnessBound (C := prim.C) N2).time_le.trans
+        (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _))
     have h2 : (oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) ≤ B * (prim.C * E ^ 2) :=
       Nat.mul_le_mul_right _ hlen
     rw [← add_assoc]
@@ -913,7 +916,8 @@ noncomputable def fdS (N2 E : ℕ) : ℕ :=
 call to `SingleSplit(N₂)` overwrites the same tape segment"): on every coin sequence, `B(N₂)`, the
 trial division and the held result, plus a bound `W` on the worst-case workspace of
 `SingleSplit(N₂)` when it is called (no divisor among the odd `t ≤ min(B, N₂ − 2)`). -/
-theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : ℕ∞)
+theorem findDivC_space_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E)
+    (W : ℕ∞)
     (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace ≤ W)
     (ω : ℕ → Bool) : (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) + W := by
@@ -940,10 +944,11 @@ theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : �
     refine Comp.space_bind_le (fun ω => ?_) (fun ω B' hB' ω' => ?_) ω
     · simp only [paramBC, polyLogC, Comp.space, Comp.charge, Option.elim_some]
       refine le_trans ?_ le_self_add
-      have : prim.C * lg N2 ^ prim.C ≤ prim.C * E ^ prim.C :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _)
+      have : (StatedStepCosts.smoothnessBound (C := prim.C) N2).space ≤ prim.C * E ^ prim.C :=
+        (StatedStepCosts.smoothnessBound (C := prim.C) N2).space_le.trans
+          (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _))
       unfold fdS
-      exact_mod_cast (show prim.C * lg N2 ^ prim.C ≤ _ by omega)
+      exact_mod_cast (show (StatedStepCosts.smoothnessBound (C := prim.C) N2).space ≤ _ by omega)
     simp only [paramBC, polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
     subst hB'
     refine le_trans (add_le_add le_rfl (Comp.space_bind_le
@@ -1317,7 +1322,7 @@ theorem space_absorb : ∀ᶠ N : ℕ in atTop, ((prim.sS (lg N + 1) : ℕ) : �
         rw [mul_pow]; ring
     _ ≤ _ := hQ
 
-theorem ok_facBelow (N m : ℕ) : (prim.facBelow N m).Ok := by
+theorem ok_facBelow [StatedStepCosts prim.C] (N m : ℕ) : (prim.facBelow N m).Ok := by
   unfold facBelow
   split_ifs
   · exact prim.ok_factorC m
@@ -1339,7 +1344,7 @@ Every item `N₂` on which `SingleSplit` is called with `N₂` above the thresho
 (`SSIn`, `ssIn_of_item`); the finitely many items below it (and their searches for `d*`) cost at
 most the constant `C₀`. Each of the `≤ 2Ω(N) − 1` items is charged once its own steps and once
 `C₀ + max E[T(SingleSplit(N₂))]` (`procC_expTime_le`), and `2Ω(N) − 1 ≤ 2 log₂ N`. -/
-theorem factorC_expTime_le_singleSplitC (prim : Primitives) :
+theorem factorC_expTime_le_singleSplitC (prim : Primitives) [StatedStepCosts prim.C] :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       (prim.factorC N).expTime ≤ ENNReal.ofReal (L13 N 19) +
         ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
@@ -1477,7 +1482,7 @@ On every coin sequence the workspace of `Factor(N)` is its own `(log₂ N)^{O(1)
 (`procC_space_le`, `space_absorb`) plus one `SingleSplit(N₂)` segment: a constant `C₀` for the
 finitely many items below the threshold, else the worst case over the valid inputs
 `N₀ < N₂ ≤ N` (`SSIn`, `ssIn_of_item`). -/
-theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
+theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) [StatedStepCosts prim.C] :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       ((prim.factorC N).worstSpace : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
         ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),

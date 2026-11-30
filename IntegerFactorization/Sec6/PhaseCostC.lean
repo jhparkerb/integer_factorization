@@ -171,7 +171,8 @@ open PhaseC
 total `≤ L_N(1/3, 37)`" (`setupC_tb`); Step 3, `L_N(1/3, 40) + L_N(1/3, 21.2) S₁ +
 L_N(1/3, 23.3) S₂` (`step3C_tb`); "Steps 4 and 5", `≤ L_N(1/3, 55.05)` (`step45C_tb`); and
 `L_N(1/3, 37) + L_N(1/3, 40) + L_N(1/3, 55.05) ≤ L_N(1/3, 55.1)`. -/
-theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives)
+    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.phaseC prim (Params.ofN N) fac).TB
       (ENNReal.ofReal (L13 N 55.1) + ENNReal.ofReal (L13 N 21.2) * S₁ +
@@ -220,7 +221,8 @@ theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
 Steps 3–5; Step 3 uses `≤ L_N(1/3, 37.3) + T` (`step3C_sb`), and its output `(z_m)`, the accepted
 records (`≤ L_N(1/3, 21.2) + L_N(1/3, 37)` bits) is held through Steps 4–5, which use
 `≤ L_N(1/3, 37.3)` (`step45C_sb`); a returned divisor has `≤ lg N + 2` bits. -/
-theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives)
+    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.phaseC prim (Params.ofN N) fac).SB ((⌈L13 N 37.4⌉₊ : ℕ∞) + T) (fun _ => True) := by
   obtain ⟨N₁, h1⟩ := setupC_sb hC prim

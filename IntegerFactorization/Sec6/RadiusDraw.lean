@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec4.FiberNumeric
 import IntegerFactorization.Sec4.Laplace
+import IntegerFactorization.StatedStepCosts
 
 /-!
 # Lemma 4.2(2), the radius draw (PDF p. 30)
@@ -462,27 +463,29 @@ noncomputable def zetaComp : Comp ℤ :=
 
 /-- **One radius** (PDF p. 30): "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits and locate
 `R_i ∈ {W_cut, …, W}` with `S̃(R_i+1) ≤ U < S̃(R_i)` by binary search in `⌈log₂ W⌉` steps (time
-`(ln N)^{O(1)}`, space `O(P)`)." The binary search is charged its stated cost: `C · (lg N)^C` time,
-`C · P` space. `z` is the numerator of `ζ̂`. -/
-noncomputable def radiusDraw (z : ℤ) : Comp ℕ :=
+`(ln N)^{O(1)}`, space `O(P)`)." The binary search is charged within its stated cost, the field
+`radiusSearch` of `StatedStepCosts`: within `C · (lg N)^C` time and `C · P` space. `z` is the
+numerator of `ζ̂`. -/
+noncomputable def radiusDraw [sc : StatedStepCosts prim.C] (z : ℤ) : Comp ℕ :=
   Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u =>
-    Comp.charge (prim.C * lg P.N ^ prim.C : ℕ) (prim.C * P.prec : ℕ)
+    Comp.charge (sc.radiusSearch P.N P.prec).time (sc.radiusSearch P.N P.prec).space
       (bsearch (P.sTil z) u P.Wcut (P.W + 1))
 
 /-- One pass of `radiiDraw`: draw one radius `r` (`radiusDraw`) and overwrite entry `i` of the
 vector of radii by `r`; nothing else is charged. -/
-noncomputable def radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) : Comp (Fin n → ℕ) :=
+noncomputable def radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n)
+    (rs : Fin n → ℕ) : Comp (Fin n → ℕ) :=
   P.radiusDraw prim z >>=ᶜ fun r => Comp.pure (Function.update rs i r)
 
 /-- `n` independent radii (PDF p. 30: "independent `R₀, …, R_d ∼ q̃`"). An overwrite loop
 (`Comp.iterate`) over `i = 0, …, n − 1`: the state is the vector of radii, pass `i` overwriting
 it with radius `i` drawn (`radiusPass`; entries not yet drawn are `0`). The loop counter is not
 charged (the paper charges none). -/
-noncomputable def radiiDraw (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
+noncomputable def radiiDraw [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
   Comp.iterate (P.radiusPass prim z) (List.finRange n) fun _ => 0
 
 /-- **The radius sampler** (PDF p. 30): compute `ζ̂`, then draw `R₀, …, R_d`. -/
-noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
+noncomputable def radiusSampler [StatedStepCosts prim.C] : Comp (Fin (P.d + 1) → ℕ) :=
   P.zetaComp prim >>=ᶜ fun z => P.radiiDraw prim z (P.d + 1)
 
 /-! ### Measurability and returning a value -/
@@ -578,37 +581,39 @@ theorem meas_zetaComp : (P.zetaComp prim).Meas := by
 
 theorem returns_zetaComp : (P.zetaComp prim).Returns := Comp.returns_of_out (P.out_zetaComp prim)
 
-theorem meas_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Meas :=
+theorem meas_radiusDraw [StatedStepCosts prim.C] (z : ℤ) : (P.radiusDraw prim z).Meas :=
   Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _
 
-theorem returns_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Returns :=
+theorem returns_radiusDraw [StatedStepCosts prim.C] (z : ℤ) : (P.radiusDraw prim z).Returns :=
   Comp.returns_bind (Comp.returns_bitsDraw _) fun _ => Comp.returns_charge _ _ _
 
-theorem meas_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
+theorem meas_radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
     (P.radiusPass prim z i rs).Meas :=
   Comp.meas_bind (P.meas_radiusDraw prim z) fun _ => Comp.meas_pure _
 
-theorem returns_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
+theorem returns_radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
     (P.radiusPass prim z i rs).Returns :=
   Comp.returns_bind (P.returns_radiusDraw prim z) fun _ => Comp.returns_pure _
 
-theorem meas_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas :=
+theorem meas_radiiDraw [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas :=
   Comp.meas_iterate _ (P.meas_radiusPass prim z) _ _
 
-theorem returns_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Returns :=
+theorem returns_radiiDraw [StatedStepCosts prim.C] (z : ℤ)
+    (n : ℕ) : (P.radiiDraw prim z n).Returns :=
   Comp.returns_iterate _ (P.returns_radiusPass prim z) _ _
 
-theorem meas_radiusSampler : (P.radiusSampler prim).Meas :=
+theorem meas_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).Meas :=
   Comp.meas_bind (P.meas_zetaComp prim) fun z => P.meas_radiiDraw prim z _
 
 /-- The radius sampler returns a value on every coin sequence. -/
-theorem returns_radiusSampler : (P.radiusSampler prim).Returns :=
+theorem returns_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).Returns :=
   Comp.returns_bind (P.returns_zetaComp prim) fun z => P.returns_radiiDraw prim z _
 
 /-! ### The laws -/
 
 /-- One radius lies in `[W_cut, max W_cut (W+1)]`. -/
-theorem radiusDraw_mem (z : ℤ) : ∀ ω v, (P.radiusDraw prim z).out ω = some v →
+theorem radiusDraw_mem [StatedStepCosts prim.C]
+    (z : ℤ) : ∀ ω v, (P.radiusDraw prim z).out ω = some v →
     v ∈ Finset.Icc P.Wcut (max P.Wcut (P.W + 1)) := by
   intro ω v h
   simp only [radiusDraw, Comp.out_bind, Comp.out_charge] at h
@@ -619,7 +624,7 @@ theorem radiusDraw_mem (z : ℤ) : ∀ ω v, (P.radiusDraw prim z).out ω = some
 
 /-- One radius: the probability of `R` is `2^{−4P}` times the number of `u < 2^{4P}` the
 search sends to `R`. -/
-theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
+theorem radiusDraw_outProb [StatedStepCosts prim.C] (z : ℤ) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       ∑ u ∈ Finset.range (2 ^ (4 * P.prec)),
         (if bsearch (P.sTil z) u P.Wcut (P.W + 1) = R then 1 else 0) * 2⁻¹ ^ (4 * P.prec) := by
@@ -632,7 +637,7 @@ theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
 
 /-- **The passes over distinct indices `l`**, from the vector `rs`: the result is `R` with
 probability `∏_{i ∈ l} Pr[one radius = Rᵢ]` if `rs` agrees with `R` off `l`, else `0`. -/
-theorem iterate_radiusPass_law (z : ℤ) {n : ℕ} (R : Fin n → ℕ) :
+theorem iterate_radiusPass_law [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (R : Fin n → ℕ) :
     ∀ (l : List (Fin n)), l.Nodup → ∀ rs : Fin n → ℕ,
       (Comp.iterate (P.radiusPass prim z) l rs).outProb (· = R) =
         if ∀ j, j ∉ l → rs j = R j then
@@ -678,14 +683,14 @@ theorem iterate_radiusPass_law (z : ℤ) {n : ℕ} (R : Fin n → ℕ) :
       rw [Comp.outProb_eq_zero_of_never (fun _ _ _ h => h), mul_zero]
 
 /-- **The radii are independent**: `Pr[(R₀, …, R_{n−1}) = R] = ∏ᵢ Pr[one radius = Rᵢ]`. -/
-theorem radiiDraw_law (z : ℤ) (n : ℕ) (R : Fin n → ℕ) :
+theorem radiiDraw_law [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (R : Fin n → ℕ) :
     (P.radiiDraw prim z n).outProb (· = R) =
       ∏ i, (P.radiusDraw prim z).outProb (· = R i) := by
   rw [radiiDraw, P.iterate_radiusPass_law prim z R _ (List.nodup_finRange n),
     ite_eq_left (fun j hj => absurd (List.mem_finRange j) hj), Fin.prod_univ_def]
 
 /-- **The radius sampler's law**: `Pr[(R₀, …, R_d) = R] = ∏ᵢ Pr[radiusDraw(ζ̂) = Rᵢ]`. -/
-theorem radiusSampler_law (R : Fin (P.d + 1) → ℕ) :
+theorem radiusSampler_law [StatedStepCosts prim.C] (R : Fin (P.d + 1) → ℕ) :
     (P.radiusSampler prim).outProb (· = R) =
       ∏ i, (P.radiusDraw prim P.zetaNum).outProb (· = R i) := by
   refine Comp.outProb_bind_const (P.meas_zetaComp prim) (fun z => P.meas_radiiDraw prim z _) _
@@ -708,7 +713,7 @@ theorem sTil_W_succ (z : ℤ) (h : P.Wcut ≤ P.W) : P.sTil z (P.W + 1) = 0 := b
 /-- **One radius has law `q̃`** (PDF p. 30: "locate `R_i ∈ {W_cut, …, W}` with
 `S̃(R_i + 1) ≤ U < S̃(R_i)`"; `U` uniform on `2^{−4P}ℤ ∩ [0,1)`): when `S̃` decreases strictly,
 `Pr[R] = q̃(R) = S̃(R) − S̃(R+1)` for `R ∈ {W_cut, …, W}`, and `0` otherwise. -/
-theorem radiusDraw_law {z : ℤ} (hg : P.RadiusGood z) (R : ℕ) :
+theorem radiusDraw_law [StatedStepCosts prim.C] {z : ℤ} (hg : P.RadiusGood z) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       if P.Wcut ≤ R ∧ R ≤ P.W then ENNReal.ofReal (P.qTil z R) else 0 := by
   classical
@@ -1296,10 +1301,11 @@ theorem radius_facts : EvParams fun P =>
 /-- **The radius sampler's law, for part (c)** (PDF p. 30, "independent `R₀, …, R_d ∼ q̃`"): for
 every sufficiently large `N`, `Pr[(R₀, …, R_d) = R] = ∏ᵢ q̃(Rᵢ)` when every `Rᵢ ∈ {W_cut, …, W}`,
 and `0` otherwise. -/
-theorem radiusSampler_law_q : EvParams fun P => ∀ (prim : Primitives) (R : Fin (P.d + 1) → ℕ),
+theorem radiusSampler_law_q : EvParams fun P => ∀ (prim : Primitives) [StatedStepCosts prim.C]
+  (R : Fin (P.d + 1) → ℕ),
     (P.radiusSampler prim).outProb (· = R) =
       ∏ i, if P.Wcut ≤ R i ∧ R i ≤ P.W then ENNReal.ofReal (P.qTil P.zetaNum (R i)) else 0 :=
-  radius_params.mono fun P _ hR prim R => by
+  radius_params.mono fun P _ hR prim _ R => by
     rw [radiusSampler_law]
     exact Finset.prod_congr rfl fun i _ => P.radiusDraw_law prim hR.radiusGood (R i)
 

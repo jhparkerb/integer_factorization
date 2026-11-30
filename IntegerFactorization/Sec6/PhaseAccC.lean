@@ -91,7 +91,8 @@ def TunedFacts (X : DescCtx) : Prop :=
 
 /-- **The `2r₀` descents of Step 3(c)** on roots `qs ⊆ P₀(g₀, g₁)`: almost surely, an `ok`
 output lists one tree per root in order, each with `TreeInv` and `TreePost`. -/
-theorem aeOut_treesC (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N) (hfac : FacSpec fac σ.X.C.N)
+theorem aeOut_treesC [StatedStepCosts prim.C] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
+    (hfac : FacSpec fac σ.X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) (qs : List ℕ)
     (hqs : ∀ q ∈ qs, q ∈ σ.X.C.P.rootPrimes σ.X.C.g₀ σ.X.C.g₁) :
     (treesC prim σ fac qs).AEOut fun o => ∀ ts, o = .ok ts → ts.map Prod.fst = qs ∧
@@ -231,7 +232,8 @@ Step 3(b)–(c), PDF pp. 45–46; used on PDF p. 48), given that `Factor` return
 factorizations (`FacSpec`) and the tuned-parameter facts. The record is determined by `z_m` and the
 descents' coins (`out_trialC`), and the descents' invariants fail only on a null set
 (`aeOut_treesC`); the union over the countably many `w_m` is null. -/
-theorem aeOut_trialC_acc [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
+theorem aeOut_trialC_acc [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+    (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
     (hs : s < P.N) :
     (trialC prim σ fac s ps fb₁ fb₂).AEOut fun o => ∀ z a, o = .accept z a → AccRecordInv σ a := by

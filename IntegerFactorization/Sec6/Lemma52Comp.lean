@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.ZPolyInt
 import IntegerFactorization.Sec5.Lemma52Bounds
+import IntegerFactorization.StatedStepCosts
 
 /-!
 # Lemma 5.2 as a computation (PDF pp. 43–44)
@@ -7,10 +8,10 @@ import IntegerFactorization.Sec5.Lemma52Bounds
 The algorithm of the proof of Lemma 5.2 (PDF pp. 43–44) as a deterministic `Comp`, built from
 the §2.1 integer primitives (PDF p. 7) and the one step whose cost the paper states:
 
-1. **`Γ̃(X) mod f̃`** (`Γlist`), charged the paper's cost (p. 44: "compute `Γ̃(X)` sequentially in
-   `ℤ[X]/(f̃_ι)` … Each linear-factor update multiplies `O(d)` coefficients of `O(B_bit)` bits by
-   `O(ln N + d ln M)`-bit integers, taking total time `O(d³ B²_bit)` and space `O(d² B_bit)`"),
-   `C d³ B²` time and `C d² B` space.
+1. **`Γ̃(X) mod f̃`** (`Γlist`), charged within the paper's cost (p. 44: "compute `Γ̃(X)`
+   sequentially in `ℤ[X]/(f̃_ι)` … Each linear-factor update multiplies `O(d)` coefficients of
+   `O(B_bit)` bits by `O(ln N + d ln M)`-bit integers, taking total time `O(d³ B²_bit)` and space
+   `O(d² B_bit)`"), the field `gammaTilde` of `StatedStepCosts`: time `≤ C d³ B²`, space `≤ C d² B`.
 2. **`B_bit`** (`bbitC`; paper silent on computing it): `Q = (2dM)^{4d³}(2N)^{M_fac}(2M)^{dM_fac}`
    by §2.1 multiplications (square-and-multiply, `powSqC`), then `B_bit = ⌈log₂ Q⌉`, the bit
    length of `Q − 1` (one §2.1 subtraction; the bit length is read, not charged).
@@ -223,10 +224,10 @@ open _root_.IntegerFactorization.Comp
 
 /-- **The algorithm of Lemma 5.2** (PDF pp. 43–44) on the form field `F` (it reads `f̃_ι`), `N`,
 `M` and the `M_fac = m` pairs `ab`: steps 1–7 of the file docstring. `none` is `NOT_SQUARE`. -/
-noncomputable def sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    Comp (Option ℤ[X]) :=
-  Comp.charge (prim.C * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2 : ℕ)
-    (prim.C * F.d ^ 2 * FormField.Bbit F.d M N m : ℕ) (F.Γlist ab) >>=ᶜ fun Γl =>
+noncomputable def sqrtC [sc : StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
+  Comp.charge (sc.gammaTilde F.d (FormField.Bbit F.d M N m)).time
+    (sc.gammaTilde F.d (FormField.Bbit F.d M N m)).space (F.Γlist ab) >>=ᶜ fun Γl =>
   prim.bbitC F.d M N m >>=ᶜ fun B =>
   prim.initC F.flist Γl F.d >>=ᶜ fun o =>
   match o with

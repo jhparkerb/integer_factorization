@@ -53,7 +53,8 @@ variable (prim : Primitives) (σ) (fac : ℕ → Comp (List (ℕ × ℕ)))
 coin sequence: if the trial runs on the stored primes `≤ B` and factor bases and the characters lie
 in `I_ch`, an accepted record whose relation has coprime pairs (`RelTreesPost`) stores
 `parity σ (accRel a)` (`out_parityC`). -/
-theorem allOut_trialC_parity (hfac : FacSpec fac P.N) {s : ℤ} (hs : s < P.N)
+theorem allOut_trialC_parity [StatedStepCosts prim.C] (hfac : FacSpec fac P.N) {s : ℤ}
+    (hs : s < P.N)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
     (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AllOut
       fun o => ∀ z a, o = .accept z a → RelTreesPost σ (accRel a) → a.2.2 = parity σ (accRel a) :=
@@ -96,7 +97,8 @@ theorem allOut_trialC_parity (hfac : FacSpec fac P.N) {s : ℤ} (hs : s < P.N)
 /-- **Accepted records, almost surely** (Definition 6.1, Step 3(b)–(c), PDF pp. 45–46; used on
 PDF p. 48): `AccRecordInv` (`aeOut_trialC_acc`) and the stored parity vector is `parity`
 (`allOut_trialC_parity`). -/
-theorem aeOut_trialC_accP [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
+theorem aeOut_trialC_accP [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+    (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
     (hs : s < P.N) (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
     (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AEOut
@@ -108,7 +110,8 @@ theorem aeOut_trialC_accP [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.
 /-- **The units of `Y` from Step 1's good event** (PDF p. 47: Step 1 produces `(g₀, g₁, f₁, f₂)`
 with `gcd(c_{ι,d} f̃′_ι(c_{ι,d} m_N), N) = 1`; `gcd(g₁, N) = 1` is part of `Hyp`; no prime `≤ B`
 divides `N`): `UnitsOK` and `f̃′_ι(c_{ι,d} m_N)` a unit modulo `N`. -/
-theorem good2_units (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {D : SetupData P}
+theorem good2_units [StatedStepCosts prim.C] (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+    {D : SetupData P}
     (hD : Good2 prim P fac D) :
     UnitsOK D.1 ∧ ∀ ι, IsUnit
       (((derivative (D.1.C.ftil (D.1.X.vec ι))).eval (cdS D.1 ι * (D.1.C.mN : ℤ)) : ℤ) :

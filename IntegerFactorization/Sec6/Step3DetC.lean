@@ -940,7 +940,8 @@ theorem bnd_sqrtHalfC (X : DescCtx) {L E : ℕ} (hN1 : 1 ≤ X.C.N) (hN : X.C.N 
 /-- Step 3(b)'s Lagrange–Gauss on `L_w`, `0 ≤ w < N`, `2 ≤ N < 2^L`: time `≤ 32 C L³`, space
 `≤ 2 (C + 13) L` (Proposition 2.3(1), `time_lgOutC_le`, `space_lgOutC_le`); the output's entries
 are at most `N + 1` in absolute value. -/
-theorem bnd_lgOutC {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N) (hNL : N < 2 ^ L) :
+theorem bnd_lgOutC [StatedStepCosts prim.C] {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N)
+    (hNL : N < 2 ^ L) :
     (prim.lgOutC N w).Bnd (32 * prim.C * L ^ 3) (2 * (prim.C + 13) * L)
       (fun v => v.1.natAbs ≤ N + 1 ∧ v.2.natAbs ≤ N + 1) := by
   have hlg := lg_lgB0_basis_le hw le_rfl hN2

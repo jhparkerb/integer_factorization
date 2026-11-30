@@ -18,10 +18,11 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
   `Comp.worstTapeSpace` (`S_M(N) = sup_ω S_M(N; ω)`), `Comp.expTapeTime` (`E_ω[T_M(N; ω)]`);
   `Comp.Halts` (termination within finite time on every coin sequence, Remark 1.2(b–c)).
 * The §2.1 primitives are the hypothesis `Primitives`, each with its stated cost; the paper's
-  cited classical results are the hypothesis `ClassicalInputs`. Beyond these, about a dozen
-  larger steps whose cost the paper states (e.g. Gaussian elimination, `Y` and `Z`, `Γ̃`) are
-  charged that stated cost in one step rather than built from primitives
-  (`docs/costs.md` §B); the theorem relies on those stated costs too.
+  cited classical results are the hypothesis `ClassicalInputs`. The larger steps whose cost the
+  paper states without deriving it from primitives (e.g. Gaussian elimination, `A_adj`, `Γ̃`;
+  `docs/costs.md` §B) are each charged in one step, at a cost within the stated bound given by
+  the hypothesis `sc : StatedStepCosts prim.C`; the theorem holds for every such `sc`, and
+  `StatedStepCosts.exact` (each step at exactly its bound) shows the hypothesis is satisfiable.
 * The theorem is about the **named** algorithm `Factor` (Definition 6.1, PDF pp. 44–45;
   `Sec6/FactorC.lean`), which the reader audits to be the paper's algorithm.
   Steps between primitive calls are free, as in the paper.
@@ -204,7 +205,7 @@ p. 7): the worst-case `tapeTime` within `C₁ N (log₂ N)³` (Step 1, PDF pp. 4
 the work tape's bounds (`exists_factorC_time_le`, `factorC_expTime_leL13`,
 `factorC_worstSpace_leL13`) plus the input and output, `≤ 3 (lg N + 1)²` bits
 (`inout_bits_le`). -/
-theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
+theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalInputs) :
     (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((prim.factorC N).tapeTime ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
     LeL13Paper (fun N => (prim.factorC N).expTapeTime) 105 ∧
@@ -274,24 +275,25 @@ theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
 end Tapes
 
 /-- **Theorem 1.1** (PDF p. 2), in the cost model, about the named algorithm `Factor`. Modulo
-`ClassicalInputs` and the §2.1 primitive costs `Primitives`, for every `N ≥ 2`, `Factor(N)`
-(1) terminates on every coin sequence, is measurable (so its expected time is the Lebesgue
-integral of its time, not a lower integral), and, whenever it halts, returns exactly the sorted
-prime factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every coin
-sequence, for one constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47); (3) has
-expected time `≤ L_N[1/3, 105]` and worst-case space `≤ L_N[1/3, 40]` (Steps 4 and 2,
+`ClassicalInputs`, the §2.1 primitive costs `Primitives` and the costs `sc` of the steps whose
+cost the paper states (`StatedStepCosts`, each within its stated bound), for every `N ≥ 2`,
+`Factor(N)` (1) terminates on every coin sequence, is measurable (so its expected time is the
+Lebesgue integral of its time, not a lower integral), and, whenever it halts, returns exactly
+the sorted prime factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every
+coin sequence, for one constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47);
+(3) has expected time `≤ L_N[1/3, 105]` and worst-case space `≤ L_N[1/3, 40]` (Steps 4 and 2,
 PDF pp. 46–49; the `L`-bounds are proved in the form `LeL13` and converted to the paper's
 `limsup` form by `leL13_iff_paper`). Time and space are Def. 2.1's `T_M` and `S_M` with the input
 and output tapes (`Comp.tapeTime`, `Comp.expTapeTime`, `Comp.worstTapeSpace` on the input's
 `Sized.bits N` bits). -/
-theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) :
-    (∀ N ≥ 2, (Factor prim N).Halts) ∧
-    (∀ N ≥ 2, (Factor prim N).Meas) ∧
-    (∀ N ≥ 2, ∀ ω r, (Factor prim N).out ω = some r → r = sortedFactorization N) ∧
-    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim N).tapeTime ω : ℝ≥0∞) ≤
+theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) (sc : StatedStepCosts prim.C) :
+    (∀ N ≥ 2, (Factor prim sc N).Halts) ∧
+    (∀ N ≥ 2, (Factor prim sc N).Meas) ∧
+    (∀ N ≥ 2, ∀ ω r, (Factor prim sc N).out ω = some r → r = sortedFactorization N) ∧
+    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim sc N).tapeTime ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
-    LeL13Paper (fun N => (Factor prim N).expTapeTime) 105 ∧
-    LeL13Paper (fun N => ((Factor prim N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
+    LeL13Paper (fun N => (Factor prim sc N).expTapeTime) 105 ∧
+    LeL13Paper (fun N => ((Factor prim sc N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
   ⟨fun N _ => halts_factorC prim N,
     fun N _ => (factorC_returns_meas_out_eq prim).2.1 N,
     fun N hN ω r hr => by

@@ -1,5 +1,6 @@
 import IntegerFactorization.Prop23
 import IntegerFactorization.Capped
+import IntegerFactorization.StatedStepCosts
 
 /-!
 # Lagrange–Gauss reduction as a computation (Proposition 2.3(1), PDF pp. 9, 50)
@@ -47,16 +48,18 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- One Lagrange–Gauss step, at its stated cost (PDF p. 50: "each step takes `O((ln B₀)²)` bit
-operations and `O(ln B₀)` space"): it returns the size-reduced vector `w₂′ = w₂ − k w₁`. -/
-noncomputable def lgStepC (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp (ℤ × ℤ) :=
-  Comp.charge (prim.C * lg B₀ ^ 2 : ℕ) (prim.C * lg B₀ : ℕ) (sizeReduce w₁ w₂)
+/-- One Lagrange–Gauss step, within its stated cost (PDF p. 50: "each step takes `O((ln B₀)²)` bit
+operations and `O(ln B₀)` space"), the field `lgStep` of `StatedStepCosts`: it returns the
+size-reduced vector `w₂′ = w₂ − k w₁`. -/
+noncomputable def lgStepC [sc : StatedStepCosts prim.C] (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp (ℤ × ℤ) :=
+  Comp.charge (sc.lgStep B₀).time (sc.lgStep B₀).space (sizeReduce w₁ w₂)
 
 /-- **One pass of the Lagrange–Gauss loop** (PDF p. 50): from `(w₁, w₂)`, one step gives
 `w₂′ = w₂ − k w₁`; "If `‖w₂′‖₂ ≥ ‖w₁‖₂`, halt and return `(w₁, w₂′)`; otherwise swap
 `(w₁, w₂) ← (w₂′, w₁)` and continue" (and halt at `(w₁, w₂′)` when `w₂′ = 0`, a dependent input;
 halt at once when `w₁ = 0`). A halted state is kept. -/
-noncomputable def lgPassC (B₀ : ℕ) (_ : Unit) (s : LgState) : Comp LgState :=
+noncomputable def lgPassC [StatedStepCosts prim.C] (B₀ : ℕ) (_ : Unit)
+    (s : LgState) : Comp LgState :=
   if s.2.2 then Comp.pure s else
   if s.1 = 0 then Comp.pure (s.1, s.2.1, true) else
   prim.lgStepC B₀ s.1 s.2.1 >>=ᶜ fun w₂' =>
@@ -65,29 +68,31 @@ noncomputable def lgPassC (B₀ : ℕ) (_ : Unit) (s : LgState) : Comp LgState :
 
 /-- The Lagrange–Gauss loop from an ordered pair `(w₁, w₂)` (PDF p. 50): at most `fuel` passes of
 `lgPassC` in the overwrite loop, then the final pair is read off the state. -/
-noncomputable def lgAuxC (B₀ fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
+noncomputable def lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
+    (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
   Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false) >>=ᶜ fun s =>
     Comp.pure (s.1, s.2.1)
 
 /-- Lagrange–Gauss on a basis `(w₁, w₂)`: order the input so `‖w₁‖ ≤ ‖w₂‖`, then loop. -/
-noncomputable def lgC (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
+noncomputable def lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
   if nsq w₁ ≤ nsq w₂ then prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₁ w₂
   else prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₂ w₁
 
 /-- Step 3(b)'s blind smoothing: a shortest nonzero vector of `L_z = {(x, y) : x ≡ z y (mod N)}`
 from the basis `(N, 0), (z, 1)`, with sign flipped if its first coordinate is negative. -/
-noncomputable def lgOutC (N z : ℤ) : Comp (ℤ × ℤ) :=
+noncomputable def lgOutC [StatedStepCosts prim.C] (N z : ℤ) : Comp (ℤ × ℤ) :=
   prim.lgC (N, 0) (z, 1) >>=ᶜ fun r => Comp.pure (if r.1.1 < 0 then -r.1 else r.1)
 
 /-! ### Values -/
 
 theorem out_pure {α : Type} (a : α) (ω : ℕ → Bool) : (Comp.pure a).out ω = some a := rfl
 
-theorem out_lgStepC (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+theorem out_lgStepC [StatedStepCosts prim.C] (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgStepC B₀ w₁ w₂).out ω = some (sizeReduce w₁ w₂) := rfl
 
 /-- A halted state is kept by the remaining passes. -/
-theorem out_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true) :
+theorem out_iterate_lgPassC_done [StatedStepCosts prim.C] (B₀ : ℕ) {s : LgState}
+    (hs : s.2.2 = true) :
     ∀ (fuel : ℕ) (ω : ℕ → Bool),
       (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) s).out ω = some s
   | 0, _ => rfl
@@ -97,7 +102,8 @@ theorem out_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true) 
     exact out_iterate_lgPassC_done B₀ hs fuel (odds ω)
 
 /-- The loop's state ends at `lagrangeGaussAux` (halted) when the bound exceeds `‖w₁‖²`. -/
-theorem out_iterate_lgPassC (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (nsq w₁).toNat < fuel →
+theorem out_iterate_lgPassC [StatedStepCosts prim.C]
+    (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × ℤ), (nsq w₁).toNat < fuel →
     ∀ ω, (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false)).out ω =
       some ((lagrangeGaussAux w₁ w₂).1, (lagrangeGaussAux w₁ w₂).2, true)
   | 0, _, _, h, _ => absurd h (Nat.not_lt_zero _)
@@ -121,12 +127,13 @@ theorem out_iterate_lgPassC (B₀ : ℕ) : ∀ (fuel : ℕ) (w₁ w₂ : ℤ × 
           omega
 
 /-- The loop computes `lagrangeGaussAux` when the bound exceeds `‖w₁‖²`. -/
-theorem out_lgAuxC (B₀ : ℕ) (fuel : ℕ) (w₁ w₂ : ℤ × ℤ) (h : (nsq w₁).toNat < fuel)
+theorem out_lgAuxC [StatedStepCosts prim.C] (B₀ : ℕ) (fuel : ℕ) (w₁ w₂ : ℤ × ℤ)
+    (h : (nsq w₁).toNat < fuel)
     (ω : ℕ → Bool) : (prim.lgAuxC B₀ fuel w₁ w₂).out ω = some (lagrangeGaussAux w₁ w₂) := by
   rw [lgAuxC, Comp.out_bind, prim.out_iterate_lgPassC B₀ fuel w₁ w₂ h, Option.bind_some]
   rfl
 
-theorem out_lgC (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+theorem out_lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgC w₁ w₂).out ω = some (lagrangeGauss w₁ w₂) := by
   unfold lgC lagrangeGauss
   by_cases h : nsq w₁ ≤ nsq w₂
@@ -136,13 +143,15 @@ theorem out_lgC (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     exact prim.out_lgAuxC _ _ _ _ (by omega) _
 
 /-- **Step 3(b)'s Lagrange–Gauss returns `lgOut N z`** (Proposition 2.3(1)). -/
-theorem out_lgOutC (N z : ℤ) (ω : ℕ → Bool) : (prim.lgOutC N z).out ω = some (lgOut N z) := by
+theorem out_lgOutC [StatedStepCosts prim.C] (N z : ℤ)
+    (ω : ℕ → Bool) : (prim.lgOutC N z).out ω = some (lgOut N z) := by
   simp only [lgOutC, Comp.out_bind, out_lgC, Option.bind_some, lgOut]
   rfl
 
 /-! ### Measurability and returning a value (no coins are read) -/
 
-theorem meas_lgPassC (B₀ : ℕ) (u : Unit) (s : LgState) : (prim.lgPassC B₀ u s).Meas := by
+theorem meas_lgPassC [StatedStepCosts prim.C] (B₀ : ℕ) (u : Unit)
+    (s : LgState) : (prim.lgPassC B₀ u s).Meas := by
   unfold lgPassC
   split_ifs
   · exact Comp.meas_pure _
@@ -153,19 +162,20 @@ theorem meas_lgPassC (B₀ : ℕ) (u : Unit) (s : LgState) : (prim.lgPassC B₀ 
     · exact Comp.meas_pure _
     · exact Comp.meas_pure _
 
-theorem meas_lgAuxC (B₀ fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).Meas :=
+theorem meas_lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
+    (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).Meas :=
   Comp.meas_bind (Comp.meas_iterate _ (prim.meas_lgPassC B₀) _ _) fun _ => Comp.meas_pure _
 
-theorem meas_lgC (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).Meas := by
+theorem meas_lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).Meas := by
   unfold lgC
   split_ifs
   · exact prim.meas_lgAuxC _ _ _ _
   · exact prim.meas_lgAuxC _ _ _ _
 
-theorem meas_lgOutC (N z : ℤ) : (prim.lgOutC N z).Meas :=
+theorem meas_lgOutC [StatedStepCosts prim.C] (N z : ℤ) : (prim.lgOutC N z).Meas :=
   Comp.meas_bind (prim.meas_lgC _ _) fun _ => Comp.meas_pure _
 
-theorem returns_lgOutC (N z : ℤ) : (prim.lgOutC N z).Returns := by
+theorem returns_lgOutC [StatedStepCosts prim.C] (N z : ℤ) : (prim.lgOutC N z).Returns := by
   intro ω
   have := prim.out_lgOutC N z ω
   simp only [Comp.out, Option.map_eq_some_iff] at this
@@ -253,17 +263,21 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- One pass from an unhalted pair with `w₁ ≠ 0` is one step: time `C (lg B₀)²`, space the step's
-`C lg B₀` or the held `w₂′`. -/
-theorem lgPassC_go (B₀ : ℕ) {w₁ : ℤ × ℤ} (hw : w₁ ≠ 0) (w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+/-- One pass from an unhalted pair with `w₁ ≠ 0` is one step: the step's time (`≤ C (lg B₀)²`),
+space the step's (`≤ C lg B₀`) or the held `w₂′`. -/
+theorem lgPassC_go [StatedStepCosts prim.C] (B₀ : ℕ) {w₁ : ℤ × ℤ} (hw : w₁ ≠ 0) (w₂ : ℤ × ℤ)
+    (ω : ℕ → Bool) :
     prim.lgPassC B₀ () (w₁, w₂, false) ω = some (lgNext w₁ w₂,
-      ⟨(prim.C * lg B₀ ^ 2 : ℕ), max (prim.C * lg B₀ : ℕ) (Sized.bits (sizeReduce w₁ w₂))⟩) := by
+      ⟨((StatedStepCosts.lgStep (C := prim.C) B₀).time : ℕ),
+        max ((StatedStepCosts.lgStep (C := prim.C) B₀).space : ℕ)
+          (Sized.bits (sizeReduce w₁ w₂))⟩) := by
   simp only [lgPassC, hw, Bool.false_eq_true, ite_false, lgStepC, Comp.bind_eq, Comp.bindRest,
     Comp.charge, Option.bind_some, lgNext]
   split_ifs <;> simp [Comp.pure]
 
 /-- One pass from a halted state, or from `w₁ = 0`, costs nothing. -/
-theorem lgPassC_stop (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true ∨ s.1 = 0) (ω : ℕ → Bool) :
+theorem lgPassC_stop [StatedStepCosts prim.C] (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true ∨ s.1 = 0)
+    (ω : ℕ → Bool) :
     prim.lgPassC B₀ () s ω = some (lgPassV s, ⟨0, 0⟩) := by
   rcases hs with hs | hs
   · simp [lgPassC, lgPassV, hs, Comp.pure]
@@ -271,7 +285,7 @@ theorem lgPassC_stop (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true ∨ s.1 = 0) 
     · simp [lgPassC, lgPassV, h, Comp.pure]
     · simp [lgPassC, lgPassV, h, hs, Comp.pure]
 
-theorem out_lgPassC (B₀ : ℕ) (s : LgState) (ω : ℕ → Bool) :
+theorem out_lgPassC [StatedStepCosts prim.C] (B₀ : ℕ) (s : LgState) (ω : ℕ → Bool) :
     (prim.lgPassC B₀ () s).out ω = some (lgPassV s) := by
   by_cases hs : s.2.2 = true ∨ s.1 = 0
   · simp [Comp.out, prim.lgPassC_stop B₀ hs ω]
@@ -282,7 +296,8 @@ theorem out_lgPassC (B₀ : ℕ) (s : LgState) (ω : ℕ → Bool) :
     simp [Comp.out, prim.lgPassC_go B₀ hw w₂ ω, lgPassV, hw]
 
 /-- From a halted state the remaining passes take no time. -/
-theorem time_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true) :
+theorem time_iterate_lgPassC_done [StatedStepCosts prim.C] (B₀ : ℕ) {s : LgState}
+    (hs : s.2.2 = true) :
     ∀ (fuel : ℕ) (ω : ℕ → Bool),
       (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) s).time ω = 0
   | 0, _ => rfl
@@ -293,7 +308,8 @@ theorem time_iterate_lgPassC_done (B₀ : ℕ) {s : LgState} (hs : s.2.2 = true)
 
 /-- **The iteration cap times the per-step charge** (PDF p. 50): from `(w₁, w₂)` with
 `‖w₁‖² ≤ M`, the loop takes at most `2 + log₃ M` steps, each charged `C (lg B₀)²`. -/
-theorem time_iterate_lgPassC_le (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ),
+theorem time_iterate_lgPassC_le [StatedStepCosts prim.C]
+    (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ),
     nsq w₁ ≤ M →
     (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false)).time ω ≤
       ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ)
@@ -337,12 +353,13 @@ theorem time_iterate_lgPassC_le (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bo
               · rfl
               · exact absurd ⟨hh, hz⟩ g₂) fuel, add_zero]
           dsimp only
-          exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
-      calc (((prim.C * lg B₀ ^ 2 : ℕ) : ℕ∞)) +
+          have := (StatedStepCosts.lgStep (C := prim.C) B₀).time_le
+          exact_mod_cast this.trans (Nat.le_mul_of_pos_left _ (by omega))
+      calc (((StatedStepCosts.lgStep (C := prim.C) B₀).time : ℕ) : ℕ∞) +
             (Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ())
               (sizeReduce w₁ w₂, w₁, false)).time (odds ω)
           ≤ ((prim.C * lg B₀ ^ 2 : ℕ) : ℕ∞) + ((1 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) :=
-            add_le_add le_rfl hrest
+            add_le_add (by exact_mod_cast (StatedStepCosts.lgStep (C := prim.C) B₀).time_le) hrest
         _ = ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) := by push_cast; ring
     · rw [prim.time_iterate_lgPassC_done B₀ (by
           unfold lgNext; split_ifs with hh hz
@@ -350,10 +367,12 @@ theorem time_iterate_lgPassC_le (B₀ : ℕ) : ∀ (fuel : ℕ) (ω : ℕ → Bo
           · rfl
           · exact absurd ⟨hh, hz⟩ g₁) fuel, add_zero]
       dsimp only
-      exact_mod_cast Nat.le_mul_of_pos_left _ (by omega)
+      have := (StatedStepCosts.lgStep (C := prim.C) B₀).time_le
+      exact_mod_cast this.trans (Nat.le_mul_of_pos_left _ (by omega))
 
 /-- The loop's time is the passes' time (reading off the final pair is free). -/
-theorem time_lgAuxC_le (B₀ : ℕ) (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ) (M : ℕ)
+theorem time_lgAuxC_le [StatedStepCosts prim.C] (B₀ : ℕ) (fuel : ℕ) (ω : ℕ → Bool) (w₁ w₂ : ℤ × ℤ)
+    (M : ℕ)
     (hM : nsq w₁ ≤ M) : (prim.lgAuxC B₀ fuel w₁ w₂).time ω ≤
       ((2 + Nat.log 3 M) * (prim.C * lg B₀ ^ 2) : ℕ) := by
   have := Comp.time_bind_le (t₂ := 0)
@@ -399,7 +418,7 @@ theorem nsq_le_lgB0 (w₁ w₂ : ℤ × ℤ) :
 
 /-- **Lagrange–Gauss runs in time `O((ln B₀)³)`** (Proposition 2.3(1), PDF pp. 9, 50): at most
 `4C (lg B₀)³` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
-theorem time_lgC_le (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+theorem time_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgC w₁ w₂).time ω ≤ ((4 * prim.C) * lg (lgB0 w₁ w₂) ^ 3 : ℕ) := by
   have hB : 2 ≤ lgB0 w₁ w₂ := le_max_left _ _
   have hb := nsq_le_lgB0 w₁ w₂
@@ -416,7 +435,7 @@ theorem time_lgC_le (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
 
 /-- **Step 3(b)'s Lagrange–Gauss runs in time `O((ln B₀)³)`**, `B₀` the bound on `‖(N, 0)‖`,
 `‖(z, 1)‖` (the sign normalisation is free). -/
-theorem time_lgOutC_le (N z : ℤ) (ω : ℕ → Bool) :
+theorem time_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
     (prim.lgOutC N z).time ω ≤ ((4 * prim.C) * lg (lgB0 (N, 0) (z, 1)) ^ 3 : ℕ) := by
   have h := prim.time_lgC_le (N, 0) (z, 1) (evens ω)
   simp only [lgOutC, Comp.time, Comp.bind_eq, Comp.bindRest] at h ⊢
@@ -487,7 +506,8 @@ namespace Primitives
 variable (prim : Primitives)
 
 /-- One pass, with the state it reads, runs in space `≤ (C + 13) lg B₀`. -/
-theorem space_lgPassC_le (B₀ : ℕ) {s : LgState} (hs : LgInv B₀ s) (ω : ℕ → Bool) :
+theorem space_lgPassC_le [StatedStepCosts prim.C] (B₀ : ℕ) {s : LgState} (hs : LgInv B₀ s)
+    (ω : ℕ → Bool) :
     (Sized.bits s : ℕ∞) + (prim.lgPassC B₀ () s).space ω ≤ ((prim.C + 13) * lg B₀ : ℕ) := by
   obtain ⟨w₁, w₂, b⟩ := s
   have hl : 1 ≤ lg B₀ := le_max_left _ _
@@ -508,19 +528,22 @@ theorem space_lgPassC_le (B₀ : ℕ) {s : LgState} (hs : LgInv B₀ s) (ω : �
     have hv : Sized.bits (sizeReduce w₁ w₂) ≤ 2 * lg B₀ + 2 :=
       bits_le_of_nsq_le ((nsq_sizeReduce_le w₁ w₂).trans hs.2)
     simp only [Comp.space, prim.lgPassC_go B₀ hw w₂ ω, Option.elim_some]
+    have hsp := (StatedStepCosts.lgStep (C := prim.C) B₀).space_le
     calc ((Sized.bits w₁ + (Sized.bits w₂ + 1) : ℕ) : ℕ∞) +
-          max ((prim.C * lg B₀ : ℕ) : ℕ∞) ((Sized.bits (sizeReduce w₁ w₂) : ℕ) : ℕ∞)
+          max (((StatedStepCosts.lgStep (C := prim.C) B₀).space : ℕ) : ℕ∞)
+            ((Sized.bits (sizeReduce w₁ w₂) : ℕ) : ℕ∞)
         ≤ ((Sized.bits w₁ + (Sized.bits w₂ + 1) : ℕ) : ℕ∞) +
             ((prim.C * lg B₀ + (2 * lg B₀ + 2) : ℕ) : ℕ∞) := by
           gcongr
-          exact max_le (by exact_mod_cast Nat.le_add_right _ _)
+          exact max_le (by exact_mod_cast hsp.trans (Nat.le_add_right _ _))
             (by exact_mod_cast hv.trans (Nat.le_add_left _ _))
       _ ≤ ((prim.C * lg B₀ + 13 * lg B₀ : ℕ) : ℕ∞) := by
           exact_mod_cast (by omega : Sized.bits w₁ + (Sized.bits w₂ + 1) +
             (prim.C * lg B₀ + (2 * lg B₀ + 2)) ≤ prim.C * lg B₀ + 13 * lg B₀)
 
 /-- The loop's results satisfy the invariant. -/
-theorem out_lgAuxC_inv (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
+theorem out_lgAuxC_inv [StatedStepCosts prim.C] (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ}
+    (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
     (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) (x : (ℤ × ℤ) × (ℤ × ℤ))
     (hx : (prim.lgAuxC B₀ fuel w₁ w₂).out ω = some x) :
     nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 := by
@@ -534,7 +557,8 @@ theorem out_lgAuxC_inv (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w�
 
 /-- **The Lagrange–Gauss loop runs in space `O(ln B₀)`** (PDF p. 50): `≤ (C + 13) lg B₀` when
 both input vectors have norm `≤ B₀`. -/
-theorem space_lgAuxC_le (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
+theorem space_lgAuxC_le [StatedStepCosts prim.C] (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ}
+    (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
     (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) :
     (prim.lgAuxC B₀ fuel w₁ w₂).space ω ≤ ((prim.C + 13) * lg B₀ : ℕ) := by
   have hl : 1 ≤ lg B₀ := le_max_left _ _
@@ -555,7 +579,7 @@ theorem space_lgAuxC_le (B₀ fuel : ℕ) {w₁ w₂ : ℤ × ℤ} (h₁ : nsq w
 
 /-- **Lagrange–Gauss runs in space `O(ln B₀)`** (Proposition 2.3(1), PDF pp. 9, 50): at most
 `(C + 13) lg B₀` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
-theorem space_lgC_le (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
+theorem space_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgC w₁ w₂).space ω ≤ ((prim.C + 13) * lg (lgB0 w₁ w₂) : ℕ) := by
   have hb := nsq_le_lgB0 w₁ w₂
   push_cast at hb
@@ -566,7 +590,7 @@ theorem space_lgC_le (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
 
 /-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`**: `≤ (C + 13) lg B₀`, `B₀` the bound
 on `‖(N, 0)‖`, `‖(z, 1)‖` (the sign normalisation is free). -/
-theorem space_lgOutC_le (N z : ℤ) (ω : ℕ → Bool) :
+theorem space_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
     (prim.lgOutC N z).space ω ≤ ((prim.C + 13) * lg (lgB0 (N, 0) (z, 1)) : ℕ) := by
   set B₀ := lgB0 (N, 0) (z, 1)
   have hl : 1 ≤ lg B₀ := le_max_left _ _
@@ -620,7 +644,8 @@ variable (prim : Primitives)
 
 /-- **The reduced basis of Lemma 3.6(2) in `O((ln N)³)` time** (proof, PDF p. 25):
 `≤ 32 C (lg N)³` for `r < q ≤ N`. -/
-theorem time_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+theorem time_lgC_basis_le [StatedStepCosts prim.C] {q r N : ℕ} (hr : r < q) (hq : q ≤ N)
+    (hN : 2 ≤ N) (ω : ℕ → Bool) :
     (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).time ω ≤ ((32 * prim.C) * lg N ^ 3 : ℕ) := by
   refine (prim.time_lgC_le _ _ ω).trans ?_
   have h := lg_lgB0_basis_le hr hq hN
@@ -632,7 +657,8 @@ theorem time_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ 
 
 /-- **The reduced basis of Lemma 3.6(2) in `O(ln N)` space** (proof, PDF p. 25):
 `≤ 2(C + 13) lg N` for `r < q ≤ N`. -/
-theorem space_lgC_basis_le {q r N : ℕ} (hr : r < q) (hq : q ≤ N) (hN : 2 ≤ N) (ω : ℕ → Bool) :
+theorem space_lgC_basis_le [StatedStepCosts prim.C] {q r N : ℕ} (hr : r < q) (hq : q ≤ N)
+    (hN : 2 ≤ N) (ω : ℕ → Bool) :
     (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).space ω ≤ ((2 * (prim.C + 13)) * lg N : ℕ) := by
   refine (prim.space_lgC_le _ _ ω).trans ?_
   have h := lg_lgB0_basis_le hr hq hN

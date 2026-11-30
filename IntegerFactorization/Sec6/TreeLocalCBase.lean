@@ -351,7 +351,8 @@ theorem out_childOkC (y : ℕ) (cd : ℤ) (pe : ℕ × ℕ) (ω : ℕ → Bool) 
 
 open Classical in
 /-- The capped draw returns only points of `Λ_{q,r_q} ∩ B_q`. -/
-theorem allOut_boxDrawC {q rq : ℕ} {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
+theorem allOut_boxDrawC [StatedStepCosts prim.C] {q rq : ℕ} {v₁ v₂ : ℤ × ℤ}
+    (hb : RedBasis q rq v₁ v₂) :
     (X.boxDrawC prim (X.C.P.Efun q)
         ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).AllOut
       fun o => ∀ w, o = some w → w ∈ X.C.P.latBox q rq := by
@@ -385,7 +386,8 @@ def NodeAccInv (s : ℤ) (ι : Side) (q rq : ℕ) (a : NodeAccTuple) : Prop :=
     a.2.1 = facList a.1.2.2.2.toNat ∧ a.2.2 = facList a.1.2.2.1.toNat
 
 /-- Every payload accepted by a capped node trial satisfies `NodeAccInv`. -/
-theorem allOut_nodeTrialC (hfac : FacSpec fac X.C.N) {s : ℤ} (hsN : s < X.C.N) (ι : Side)
+theorem allOut_nodeTrialC [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) {s : ℤ}
+    (hsN : s < X.C.N) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : 0 < q) (rq : ℕ) (H : List HEntry) :
     (X.nodeTrialC prim fac s ι j q (X.C.P.Efun q) (X.lgBD q rq) H).AllOut
       fun o => ∀ a, o = .accept a → X.NodeAccInv s ι q rq a := by
@@ -439,7 +441,8 @@ def RootAccInv (s : ℤ) (q₀ : ℕ) (a : RootAccTuple) : Prop :=
     a.2.2.2 = facList a.2.1.1.toNat
 
 /-- Every payload accepted by a capped root trial satisfies `RootAccInv`. -/
-theorem allOut_rootTrialC (hfac : FacSpec fac X.C.N) {s : ℤ} (hsN : s < X.C.N) {q₀ : ℕ}
+theorem allOut_rootTrialC [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) {s : ℤ}
+    (hsN : s < X.C.N) {q₀ : ℕ}
     (hq : 0 < q₀) :
     (X.rootTrialC prim fac s q₀ (X.C.P.Efun q₀)
         (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))).AllOut

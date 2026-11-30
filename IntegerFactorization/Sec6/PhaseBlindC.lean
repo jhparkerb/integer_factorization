@@ -82,7 +82,8 @@ theorem preV_split_proper {s : ℤ} {w g : ℕ} (h : preV σ s w = .split g) : P
 
 /-- The Comp trial's value on `w` splits only at proper divisors: `preV`'s gcds, or a descent
 `SPLIT(d)` that passed the check `d ∣ N`, `1 < d < N`. -/
-theorem tailV_split_proper (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) {s : ℤ} {w : ℕ}
+theorem tailV_split_proper [StatedStepCosts prim.C] (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) {s : ℤ}
+    {w : ℕ}
     {b : ℕ → Bool} {g : ℕ} (h : tailV prim σ fac ps fb₁ fb₂ s w b = some (.split g)) :
     Proper P.N g := by
   unfold tailV at h
@@ -103,13 +104,15 @@ theorem tailV_split_proper (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) {s 
       cases hpv
 
 /-- The sanitised Comp trial on `w` with tail coins `b`, on the stored primes and factor bases. -/
-noncomputable def sanT (s : ℤ) (b : ℕ → Bool) (w : ZMod P.N) : TrialOut PRel :=
+noncomputable def sanT [StatedStepCosts prim.C] (s : ℤ) (b : ℕ → Bool)
+    (w : ZMod P.N) : TrialOut PRel :=
   sanOut σ w (tailV prim σ fac (primesB (P := P)) (factorBase σ .one) (factorBase σ .two) s w.val b)
 
 open Classical in
 /-- **The blind collector of Steps 3–4 for frozen tail coins `b`** (PDF pp. 47–48): trial `m` on
 `w` is `sanT` with coins `b m`; Step 4 is `finish (paperFinisher P) σ`; `R = R_tot`. -/
-noncomputable abbrev frozenBlind (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool) : Blind P.N where
+noncomputable abbrev frozenBlind [StatedStepCosts prim.C] (s : ℤ) (M : ℕ)
+    (b : Fin M → ℕ → Bool) : Blind P.N where
   Rel := PRel
   Ω₁ := Option (Fin M)
   ρ := fun o => if o = none then 1 else 0
@@ -121,7 +124,7 @@ noncomputable abbrev frozenBlind (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool
   finish := finish (paperFinisher P) σ
   R := Rtot σ
 
-theorem frozenBlind_splitsProper (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool) :
+theorem frozenBlind_splitsProper [StatedStepCosts prim.C] (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool) :
     (frozenBlind σ prim fac s M b).SplitsProper := by
   intro o w g h
   rcases o with _ | i
@@ -129,7 +132,8 @@ theorem frozenBlind_splitsProper (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool
   · exact tailV_split_proper σ prim fac _ _ _ (sanOut_split σ h)
 
 /-- The setup of Step 2's good event is good for Step 4 (`Setup.GoodF`). -/
-theorem good2_goodF {D : SetupData P} (hD : Good2 prim P fac D) : D.1.GoodF :=
+theorem good2_goodF [StatedStepCosts prim.C] {D : SetupData P}
+    (hD : Good2 prim P fac D) : D.1.GoodF :=
   ⟨hD.2.1, hD.1, hD.2.2.1, hD.2.2.2.1,
     ⟨hD.2.2.2.2.1.1, hD.2.2.2.2.1.2.1, hD.2.2.2.2.1.2.2.1⟩, hD.2.2.2.2.2.2.2.1,
     hD.2.2.2.2.2.1, hD.2.2.2.2.2.2.1⟩
@@ -138,11 +142,12 @@ theorem good2_goodF {D : SetupData P} (hD : Good2 prim P fac D) : D.1.GoodF :=
 `finish_spec_of_accInv`): every accepted relation comes from a sanitised record, so the accepted
 list satisfies `AccInv`. -/
 theorem frozenBlind_finishSpec (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      (fac : ℕ → Comp (List (ℕ × ℕ)))
       (D : SetupData P), Good2 prim P fac D → ∀ (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool),
         (frozenBlind D.1 prim fac s M b).FinishSpec := by
   obtain ⟨N₀, h⟩ := finish_spec_of_accInv hC
-  refine ⟨N₀, fun P hP hN hB prim fac D hD s M b L hlen hacc => ?_⟩
+  refine ⟨N₀, fun P hP hN hB prim _ fac D hD s M b L hlen hacc => ?_⟩
   have : NeZero P.N := ⟨by have := hP.four_le_N; omega⟩
   refine h P hP hN hB (paperFinisher P) (paperFinisher_admissible P) D.1 (good2_goodF prim fac hD)
     L hlen fun x hx => ?_
@@ -160,7 +165,8 @@ open Classical in
 `Blind.informative_le_two_success` on `frozenBlind` with trial `m` on coins `b m`. -/
 theorem frozen_informative_le (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → Odd P.N → 2 ≤ P.N.primeFactors.card →
-    ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))) (D : SetupData P),
+    ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      (fac : ℕ → Comp (List (ℕ × ℕ))) (D : SetupData P),
       Good2 prim P fac D → ∀ (s : ℤ) (M : ℕ) (b : Fin M → ℕ → Bool),
         (univ.filter fun z : Fin M → Fin (P.N - 1) =>
           (frozenBlind D.1 prim fac s M b).Informative (fun m => some m, z)).card ≤
@@ -168,7 +174,7 @@ theorem frozen_informative_le (hC : ClassicalInputs) : EvParams fun P =>
           ∃ d, (frozenBlind D.1 prim fac s M b).outcome (fun m => some m) z = some d ∧
             Proper P.N d).card := by
   obtain ⟨N₀, h⟩ := frozenBlind_finishSpec hC
-  refine ⟨N₀, fun P hP hN hB hodd hk prim fac D hD s M b => ?_⟩
+  refine ⟨N₀, fun P hP hN hB hodd hk prim _ fac D hD s M b => ?_⟩
   have h1 : 1 < P.N := by have := hP.four_le_N; omega
   exact (frozenBlind D.1 prim fac s M b).informative_le_two_success hodd h1 hk
     (frozenBlind_splitsProper D.1 prim fac s M b) (h P hP hN hB prim fac D hD s M b) _

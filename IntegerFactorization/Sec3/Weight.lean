@@ -4,7 +4,7 @@ import IntegerFactorization.Params
 /-!
 # Definition 3.4 — single-integer hybrid smooth weight; Lemma 3.5(1) (PDF pp. 18–19)
 
-Items D3.4 and L3.5(1). The computability half of L3.5(1) is charged at its stated cost
+Items D3.4 and L3.5(1). The computability half of L3.5(1) is charged within its stated cost
 (`wtC`, Sec6/DescentTreeComp.lean). -/
 
 namespace IntegerFactorization

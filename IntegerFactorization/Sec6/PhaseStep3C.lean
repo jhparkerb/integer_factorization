@@ -73,10 +73,11 @@ theorem outProb_mono_of_allOut {α : Type} {c : Comp α} {R Q Q' : α → Prop} 
 variable (prim : Primitives) (P : Params) (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- Steps 3–5 on the stored data `D` (the part of `phaseC` after Steps 1–2). -/
-noncomputable def restC (D : SetupData P) : Comp (DOut Bool) :=
+noncomputable def restC [StatedStepCosts prim.C] (D : SetupData P) : Comp (DOut Bool) :=
   Comp.bindDC (step3C prim fac D) fun za => step45C prim D za.1 za.2
 
-theorem ok_restC (hfac : ∀ m, (fac m).Ok) (D : SetupData P) : (restC prim P fac D).Ok :=
+theorem ok_restC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+    (D : SetupData P) : (restC prim P fac D).Ok :=
   Comp.ok_bindDC (ok_step3C prim fac hfac D) fun _ => ok_step45C prim D _ _
 
 /-- **The product of the per-step bounds** (PDF pp. 47–48, Step 3 of the proof of Theorem 1.1):
@@ -84,7 +85,7 @@ if Step 1 produces a tuple with property `G₁` with probability `≥ a₁`, Ste
 tuple produces stored data with property `G₂` with probability `≥ a₂`, and Steps 3–5 from every
 such data return a split with probability `≥ a₃`, then one outer phase returns a proper divisor
 of `N` with probability `≥ a₁ a₂ a₃`. -/
-theorem phaseC_ge_of_parts (hfac : ∀ m, (fac m).Ok) (G₁ : S1 P → Prop)
+theorem phaseC_ge_of_parts [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (G₁ : S1 P → Prop)
     (G₂ : SetupData P → Prop) (a₁ a₂ a₃ : ℝ≥0∞)
     (h₁ : a₁ ≤ (step1C prim P).outProb fun o => ∃ s, o = .ok s ∧ G₁ s)
     (h₂ : ∀ s, G₁ s → a₂ ≤ (step2C prim P s).outProb fun o => ∃ D, o = .ok D ∧ G₂ D)
@@ -112,7 +113,8 @@ theorem phaseC_ge_of_parts (hfac : ∀ m, (fac m).Ok) (G₁ : S1 P → Prop)
 Step 2's `98/100`, and Steps 3–5's `99/100 · 1/2 − ε` for `ε ≤ 1/100` (the `o(1)`: the `z`-draw
 timeouts `M_cap 2^{−10(ln N)²}` and the like), one outer phase returns a proper divisor of `N`
 with probability `> 1/3` (`3/4 · 98/100 · (99/200 − 1/100) = 0.3564…`). -/
-theorem phaseC_one_third_of_parts (hfac : ∀ m, (fac m).Ok) (G₁ : S1 P → Prop)
+theorem phaseC_one_third_of_parts [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+    (G₁ : S1 P → Prop)
     (G₂ : SetupData P → Prop) (ε : ℝ) (hε : ε ≤ 1 / 100)
     (h₁ : (3 / 4 : ℝ≥0∞) ≤ (step1C prim P).outProb fun o => ∃ s, o = .ok s ∧ G₁ s)
     (h₂ : ∀ s, G₁ s → (98 / 100 : ℝ≥0∞) ≤

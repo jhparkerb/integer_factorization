@@ -149,10 +149,12 @@ theorem cst_powC (h : prim.UnitOK B V) (a : ℤ) (k : ℕ) (hpow : ∀ j ≤ k, 
     · exact Nat.mul_le_mul_left _ h.time
     · have := h.space; omega
 
-/-- A step charged `(ln N)^{O(1)}` (Lemma 2.8, Lemma 3.5(1); `polyLogC`). -/
-theorem cst_polyLogC {α : Type} (N : ℕ) (v : α) (h : prim.C * lg N ^ prim.C ≤ V) :
-    (prim.polyLogC N v).Cst V S₂ T 1 0 1 (· = v) :=
-  cst_charge _ _ _ (by omega) (by omega)
+/-- A step charged `(ln N)^{O(1)}` (Lemma 2.8, Lemma 3.5(1); `polyLogC`), at any cost `k` within
+`C (lg N)^C`. -/
+theorem cst_polyLogC {α : Type} (N : ℕ)
+    {k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)} (v : α)
+    (h : prim.C * lg N ^ prim.C ≤ V) : (prim.polyLogC k v).Cst V S₂ T 1 0 1 (· = v) :=
+  cst_charge _ _ _ (by have := k.time_le; omega) (by have := k.space_le; omega)
 
 /-- The capped Bernoulli coin (§2.1, PDF p. 8: expected time and deterministic space
 `O(log₂(Q+1))`). -/
@@ -383,7 +385,7 @@ theorem cst_hornerC (h : prim.UnitOK B V) (cf : ℕ → ℤ) (a b : ℤ) (k : �
 variable (X : DescCtx)
 
 /-- The box proposal's outputs pass the box test. -/
-theorem allOut_boxPropC (E : ℤ) (bd : BoxData) :
+theorem allOut_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
     (X.boxPropC prim E bd).AllOut fun o => ∀ w, o = some (some w) → boxTest E w := by
   unfold boxPropC
   refine Comp.allOut_bind_any fun o₁ => ?_
@@ -403,7 +405,7 @@ theorem allOut_boxPropC (E : ℤ) (bd : BoxData) :
 
 /-- **One box proposal** (Lemma 3.6(2), PDF p. 24: "`O((ln N)²)` time and deterministic `O(ln N)`
 space per proposal"): one unit, for `2K_i + 1 ≤ N`. -/
-theorem cst_boxPropC (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
+theorem cst_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
     (X.boxPropC prim E bd).Cst V S₂ T 1 0 1 fun o => ∀ w, o = some (some w) → boxTest E w := by
@@ -419,7 +421,8 @@ theorem cst_boxPropC (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
 
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals",
 PDF p. 38): `T_box` units; its output passes the box test. -/
-theorem cst_boxDrawC (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData) (hE0 : 0 ≤ E)
+theorem cst_boxDrawC [StatedStepCosts prim.C] (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData)
+    (hE0 : 0 ≤ E)
     (hEB : E.natAbs < 2 ^ B) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :

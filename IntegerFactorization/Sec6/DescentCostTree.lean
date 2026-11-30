@@ -192,7 +192,7 @@ theorem kVal_le {E : ℤ} (hE : 0 ≤ E) (v : ℤ × ℤ) : kVal E v ≤ 2 * E :
   omega
 
 /-- The Lagrange–Gauss reduced basis of `(q, 0), (r, 1)`, `r < q`, has entries `≤ q + 1`. -/
-theorem lg_entries_le (prim : Primitives) {q r : ℕ} (hr : r < q) :
+theorem lg_entries_le (prim : Primitives) [StatedStepCosts prim.C] {q r : ℕ} (hr : r < q) :
     let v := lagrangeGauss ((q : ℤ), 0) ((r : ℤ), 1)
     v.1.1.natAbs ≤ q + 1 ∧ v.1.2.natAbs ≤ q + 1 ∧ v.2.1.natAbs ≤ q + 1 ∧ v.2.2.natAbs ≤ q + 1 := by
   intro v
@@ -334,7 +334,8 @@ def newH (H : List HEntry) (ι : Side) (acc : NodeAccTuple) : List HEntry :=
 variable (X prim) in
 /-- The end of `AlgNode` after an accepted trial (Definition 4.5(2)): the children on side `ι`,
 then on side `ι′`, if `j ≤ J − 3`. -/
-noncomputable def kidsPartC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (fuel : ℕ) (ι : Side)
+noncomputable def kidsPartC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+    (fuel : ℕ) (ι : Side)
     (j : ℕ) (H : List HEntry) (σ : ℤ) (acc : NodeAccTuple) : Comp (DOut (List NodeOut)) :=
   if j + 3 ≤ X.C.P.J then
     Comp.bindDC (X.kidsC prim (X.C.P.ycap j) (X.cds ι) acc.1.1 acc.2.1 fun p r =>
@@ -357,7 +358,7 @@ theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C
   refine ⟨hσ, ⟨by omega, by omega, by omega, by omega⟩, hg, ⟨_, by omega, by omega, hfS⟩,
     ⟨_, by omega, by omega, hfO⟩⟩
 
-theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_kidsPartC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
     (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccTuple}
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
@@ -553,7 +554,8 @@ theorem hok_newH (hX : X.Num) {H : List HEntry} (hH : X.HOK H) {q : ℕ} (hq : X
 
 variable (X prim) in
 /-- The trials of `AlgNode` and, on acceptance, its children (Definition 4.5(2)). -/
-noncomputable def nodeTrialsC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (fuel : ℕ) (ι : Side)
+noncomputable def nodeTrialsC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+    (fuel : ℕ) (ι : Side)
     (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) (σ : ℤ) (Tt : ℕ) :
     Comp (DOut (List NodeOut)) :=
   Comp.bindDC (Comp.trialLoopC (X.nodeTrialC prim fac s ι j q E bd H) Tt) fun acc =>
@@ -562,14 +564,16 @@ noncomputable def nodeTrialsC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
 variable (X prim) in
 /-- `AlgNode` after its checks (Definition 4.5(2)): the bucket `j(q)`, `E_q` and `T_try(q)`, the
 sampler's setup from the reduced basis `v`, the trials, and the children. -/
-noncomputable def nodeRestC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (fuel : ℕ) (ι : Side) (q : ℕ)
+noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+    (fuel : ℕ) (ι : Side) (q : ℕ)
     (v : (ℤ × ℤ) × (ℤ × ℤ)) (H : List HEntry) (σ : ℤ) : Comp (DOut (List NodeOut)) :=
   X.bucketC q X.C.P.J 0 >>=ᶜ fun j =>
   X.eqTtryC prim q 2 >>=ᶜ fun ET =>
   boxSetupC prim v ET.1 >>=ᶜ fun bd => X.nodeTrialsC prim fac s fuel ι j q ET.1 bd H σ ET.2
 
 /-- The trials of a node and its children. -/
-theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+    (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -723,7 +727,7 @@ theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
       simp only [List.mem_singleton] at hx; subst hx; exact nodeOK_of_acc hX hq hqQ hacc'' hσ⟩
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
-theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -827,7 +831,8 @@ theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
-theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+    (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -920,6 +925,8 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     show 1 + Sized.bits v ≤ 1 * V
     omega
   unfold nonSkewC
+  have hnt := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).time_le
+  have hns := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).space_le
   refine (cst_charge (V := V) (S₂ := S₂) (T := T) _ _ _ (a := 1) (n := 1) (by
     have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
         (hvb _) ?_
@@ -973,7 +980,7 @@ theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
-theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :

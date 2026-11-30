@@ -55,21 +55,24 @@ noncomputable instance : Sized ℤ[X] :=
 
 variable (prim : Primitives) {P : Params} (σ : Setup P)
 
-/-- **Gaussian elimination** (Step 4) at its stated cost, `O(R_tot³)` time (PDF p. 49) and
-`O(R_tot²)` space (PDF p. 47), returning `Gauss.gaussKernel`'s three null vectors. -/
-noncomputable def gaussC {R D : ℕ} (V : Fin R → Fin D → ZMod 2) :
+/-- **Gaussian elimination** (Step 4) within its stated cost, `O(R_tot³)` time (PDF p. 49) and
+`O(R_tot²)` space (PDF p. 47), the field `gauss` of `StatedStepCosts`, returning
+`Gauss.gaussKernel`'s three null vectors. -/
+noncomputable def gaussC [sc : StatedStepCosts prim.C] {R D : ℕ} (V : Fin R → Fin D → ZMod 2) :
     Comp (Option (Fin 3 → Fin R → ZMod 2)) :=
-  Comp.charge (prim.C * R ^ 3 : ℕ) (prim.C * R ^ 2 : ℕ) (Gauss.gaussKernel V)
+  Comp.charge (sc.gauss R).time (sc.gauss R).space (Gauss.gaussKernel V)
 
 /-- One invocation of **Lemma 5.2** on side `ι` with the pairs `ab` of `Γ̃_{x,ι}`: the algorithm of
 Lemma 5.2 at its cost (`sqrtChargeC`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
 `paperFinisher`; without one there is no square root to return). -/
-noncomputable def sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
+noncomputable def sqrtSideC [StatedStepCosts prim.C] (ι : Side)
+    (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
   match formOf σ ι with
   | none => Comp.pure none
   | some F => sqrtChargeC prim F P.N P.M ab.length fun ν => ab.get ν
 
-theorem ok_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).Ok := by
+theorem ok_sqrtSideC [StatedStepCosts prim.C] (ι : Side)
+    (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).Ok := by
   unfold sqrtSideC
   split
   · exact Comp.ok_pure _
@@ -85,7 +88,8 @@ def accList (acc : List (ℕ × Acc)) : List (ZMod P.N × PRel) :=
 /-- One pass of the `λ` loop on the state "first successful `λ` so far, with `β̂₁, β̂₂`": unless
 found, set `x = ∑_s λ_s x⁽ˢ⁾` (`xvec`), take the relations of `T_x` (`rsOf`) and invoke Lemma 5.2
 on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
-noncomputable def lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+noncomputable def lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) :
     Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])) → Comp (Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])))
   | some f => Comp.pure (some f)
@@ -97,7 +101,8 @@ noncomputable def lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.le
         | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
         | _, _ => Comp.pure none
 
-theorem ok_lamPass (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
+theorem ok_lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+    (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) :
     (lamPass prim σ L xs lam st).Ok := by
   rcases st with _ | f
@@ -324,7 +329,8 @@ def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
 of length `D_row = R_tot − 3`. -/
-noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
+    (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=
   let L := accList (P := P) acc
   gaussC prim (storedV acc (D.2.1.1 - 3)) >>=ᶜ fun ok => match ok with
@@ -333,7 +339,7 @@ noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × 
     | none => Comp.pure .fail
     | some (lam, (β₁, β₂)) => yzComp prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
-theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
   unfold step45C
   refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
@@ -344,7 +350,8 @@ theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
   · exact Comp.ok_pure _
   · exact ok_yzComp prim D.1 _ _ _ _ _ _ _
 
-theorem allOut_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+theorem allOut_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
+    (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
   unfold step45C
   refine Comp.allOut_bind_any fun ok => ?_
@@ -363,7 +370,7 @@ variable (P) (fac : ℕ → Comp (List (ℕ × ℕ)))
 parameters `P` of `N = P.N` and the recursive `Factor` `fac`: `some d` returns the divisor `d`,
 `none` restarts the phase (the paper's "restart"; a timeout of any capped draw restarts it,
 p. 45). -/
-noncomputable def phaseC : Comp (Option ℕ) :=
+noncomputable def phaseC [StatedStepCosts prim.C] : Comp (Option ℕ) :=
   Comp.bindDC (setupC prim P) (fun D => Comp.bindDC (step3C prim fac D) fun za =>
     step45C prim D za.1 za.2) >>=ᶜ fun o => Comp.pure (match o with
       | .split d => some d
@@ -371,14 +378,15 @@ noncomputable def phaseC : Comp (Option ℕ) :=
 
 /-- **The outer phase returns a value on every coin sequence and is measurable**, given that
 `Factor` does on every input. -/
-theorem ok_phaseC (hfac : ∀ m, (fac m).Ok) : (phaseC prim P fac).Ok :=
+theorem ok_phaseC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) : (phaseC prim P fac).Ok :=
   Comp.ok_bind (Comp.ok_bindDC (ok_setupC prim P) fun D =>
     Comp.ok_bindDC (ok_step3C prim fac hfac D) fun _ => ok_step45C prim D _ _) fun _ =>
       Comp.ok_pure _
 
 /-- **Zero error** (PDF p. 46, proof of Theorem 1.1, Step 1: "ensuring zero error"): on every coin
 sequence, a divisor the outer phase returns is a proper divisor of `N`. -/
-theorem phaseC_proper (ω : ℕ → Bool) (d : ℕ) (h : (phaseC prim P fac).out ω = some (some d)) :
+theorem phaseC_proper [StatedStepCosts prim.C] (ω : ℕ → Bool) (d : ℕ)
+    (h : (phaseC prim P fac).out ω = some (some d)) :
     Proper P.N d := by
   have hall : (Comp.bindDC (setupC prim P) fun D => Comp.bindDC (step3C prim fac D) fun za =>
       step45C prim D za.1 za.2).AllOut (SplitOK P.N) :=

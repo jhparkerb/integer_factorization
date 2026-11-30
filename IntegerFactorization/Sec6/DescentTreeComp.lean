@@ -15,7 +15,8 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
   PDF p. 7) where they compute a value the algorithm uses; comparisons, equality and zero tests,
   signs, negations, loop counters and Boolean connectives are not charged (the paper charges
   none of them), and neither is arithmetic done only to feed a comparison;
-* steps whose cost the paper states are charged at that cost:
+* steps whose cost the paper states are charged a cost within that bound, given by one field
+  each of the hypothesis `StatedStepCosts`:
   - the non-skewness test together with the reduced basis it computes, "A deterministic
     algorithm tests non-skewness in `O((ln N)³)` time and `O(ln N)` space" (Lemma 3.6(2), PDF
     p. 24; proof p. 25: "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … to obtain a
@@ -29,8 +30,8 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
     the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is
     deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
     (Lemma 3.5(1), PDF p. 18): the named charges `eqTtryC` (`E_q`, with `T_try`), `eH0C`,
-    `tunedC` and `wtC`, each `polyLogC` (`(ln N)^{O(1)}` read as `C (lg N)^C`, with the one
-    constant `C` of `Primitives`, as in `Sec6/RadiusDraw.lean`);
+    `tunedC` and `wtC`, each `polyLogC` of its own field (`(ln N)^{O(1)}` read as
+    `≤ C (lg N)^C`, with the one constant `C` of `Primitives`, as in `Sec6/RadiusDraw.lean`);
   - `T_try(q)` (Definition 4.5, PDF p. 38) is the arithmetic expression
     `⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` in `E_q` and Definition 2.7 quantities; the paper
     states no separate cost for it. It is evaluated on demand together with `E_q` and charged
@@ -362,14 +363,18 @@ theorem ok_drawU (K T : ℕ) : (prim.drawU K T).Ok := ⟨prim.meas_drawU K T, pr
 theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-(Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18): a step returning its value `v`, charged
-`C (lg N)^C` time and space. It is used only by the six named charges, each one paper quantity
-from the paper's inputs: `wtC`, `tunedC`, `eqTtryC`, `eH0C` (this file), `paramsC`, `paramBC`
-(`Sec6/FactorC.lean`); `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
-noncomputable def polyLogC {α : Type} (N : ℕ) (v : α) : Comp α :=
-  Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ) v
+(Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18): a step returning its value `v`, charged a cost
+`k` within `C (lg N)^C` time and space. It is used only by the six named charges, each one paper
+quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`: `wtC`,
+`tunedC`, `eqTtryC`, `eH0C` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
+`#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
+noncomputable def polyLogC {α : Type} {N : ℕ}
+    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) : Comp α :=
+  Comp.charge k.time k.space v
 
-theorem ok_polyLogC {α : Type} (N : ℕ) (v : α) : (prim.polyLogC N v).Ok := Comp.ok_charge _ _ _
+theorem ok_polyLogC {α : Type} {N : ℕ}
+    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
+    (prim.polyLogC k v).Ok := Comp.ok_charge _ _ _
 
 /-- `(a div b, a mod b)` (`Int.ediv`, `Int.emod`) by the §2.1 `divmod` (§2.1, PDF p. 7:
 "division with remainder … in `O(n²)` bit operations and `O(n)` space"); `b = 0` returns
@@ -586,14 +591,17 @@ cost the paper states. Lemma 3.6(2) (PDF p. 24): "A deterministic algorithm test
 `O((ln N)³)` time and `O(ln N)` space." Its proof (PDF p. 25): "Apply Proposition 2.3(1) to the
 basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis `(v₁, v₂)` in deterministic
 `O((ln N)³)` time and `O(ln N)` space, and test non-skewness by checking
-`‖v₁‖₂² S_skew² ≥ q`." One charge, `C · (lg N)³` time and `C · lg N` space, returns the test's
-bit and the reduced basis `(v₁, v₂)` (reused by the sampler, as in the proof). -/
-noncomputable def nonSkewC (q rq : ℕ) : Comp (Bool × ((ℤ × ℤ) × (ℤ × ℤ))) :=
+`‖v₁‖₂² S_skew² ≥ q`." One charge, the field `nonSkew` of `StatedStepCosts` (within
+`C · (lg N)³` time and `C · lg N` space), returns the test's bit and the reduced basis `(v₁, v₂)`
+(reused by the sampler, as in the proof). -/
+noncomputable def nonSkewC [sc : StatedStepCosts prim.C] (q rq : ℕ) :
+    Comp (Bool × ((ℤ × ℤ) × (ℤ × ℤ))) :=
   haveI := Classical.dec (X.C.P.NonSkewed q rq)
-  Comp.charge (prim.C * lg X.C.N ^ 3 : ℕ) (prim.C * lg X.C.N : ℕ)
+  Comp.charge (sc.nonSkew X.C.N).time (sc.nonSkew X.C.N).space
     (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1))
 
-theorem ok_nonSkewC (q rq : ℕ) : (X.nonSkewC prim q rq).Ok := Comp.ok_charge _ _ _
+theorem ok_nonSkewC [StatedStepCosts prim.C]
+    (q rq : ℕ) : (X.nonSkewC prim q rq).Ok := Comp.ok_charge _ _ _
 
 /-- `⌊½√N⌋`: `⌊√N⌋` (`fsqrtC`) then `divC` by `2`. -/
 noncomputable def sqrtHalfC : Comp ℤ :=
@@ -631,36 +639,41 @@ noncomputable def boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : Comp 
 theorem ok_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : (boxSetupC prim v E).Ok :=
   Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_pure _
 
-/-- The deterministic part of one proposal, at the cost the paper states per proposal. Lemma
+/-- The deterministic part of one proposal, within the cost the paper states per proposal. Lemma
 3.6(2) (PDF p. 24): "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` with
 per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and deterministic
 `O(ln N)` space per proposal." From the draws `u₁, u₂`: `x_i = u_i − K_i`, the point
 `(a, b) = x₁v₁ + x₂v₂`, accepted iff `(a, b) ∈ B_q = (ℤ ∩ [¾E_q, E_q]) × (ℤ ∩ [⅛E_q, ¼E_q])`
-(Definition 2.7(4), PDF p. 11). One charge, `C · (lg N)²` time and `C · lg N` space. -/
-noncomputable def boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : Comp (Option (Option (ℤ × ℤ))) :=
+(Definition 2.7(4), PDF p. 11). One charge, the field `boxPoint` of `StatedStepCosts` (within
+`C · (lg N)²` time and `C · lg N` space). -/
+noncomputable def boxPtC [sc : StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) :
+    Comp (Option (Option (ℤ × ℤ))) :=
   let x₁ : ℤ := (u₁ : ℤ) - bd.2.1
   let x₂ : ℤ := (u₂ : ℤ) - bd.2.2
   let a : ℤ := x₁ * bd.1.1.1 + x₂ * bd.1.2.1
   let b : ℤ := x₁ * bd.1.1.2 + x₂ * bd.1.2.2
-  Comp.charge (prim.C * lg X.C.N ^ 2 : ℕ) (prim.C * lg X.C.N : ℕ)
+  Comp.charge (sc.boxPoint X.C.N).time (sc.boxPoint X.C.N).space
     (if 3 * E ≤ 4 * a ∧ a ≤ E ∧ E ≤ 8 * b ∧ 4 * b ≤ E then some (some (a, b)) else some none)
 
-theorem ok_boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : (X.boxPtC prim E bd u₁ u₂).Ok :=
+theorem ok_boxPtC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
+    (u₁ u₂ : ℕ) : (X.boxPtC prim E bd u₁ u₂).Ok :=
   Comp.ok_charge _ _ _
 
 /-- One proposal (proof of Lemma 3.6(2), PDF p. 25: "Drawing `(x₁, x₂) ∼ Unif([−K₁, K₁] ×
 [−K₂, K₂])` and accepting iff `x₁v₁ + x₂v₂ ∈ B_q` yields the exact rejection sampler"): the two
 coordinate draws `u_i` uniform on `{0, …, 2K_i}` are the §2.1 capped uniform primitive (cap
-`⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`, at the stated
+`⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`, within the stated
 per-proposal cost. -/
-noncomputable def boxPropC (E : ℤ) (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
+noncomputable def boxPropC [StatedStepCosts prim.C] (E : ℤ)
+    (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
   prim.drawU (2 * bd.2.1.toNat + 1) X.C.P.Tel >>=ᶜ fun o₁ => match o₁ with
   | none => Comp.pure none
   | some u₁ => prim.drawU (2 * bd.2.2.toNat + 1) X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
     | none => Comp.pure none
     | some u₂ => X.boxPtC prim E bd u₁ u₂
 
-theorem ok_boxPropC (E : ℤ) (bd : BoxData) : (X.boxPropC prim E bd).Ok := by
+theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
+    (bd : BoxData) : (X.boxPropC prim E bd).Ok := by
   unfold boxPropC
   refine Comp.ok_bind (prim.ok_drawU _ _) fun o₁ => ?_
   rcases o₁ with _ | u₁
@@ -672,10 +685,11 @@ theorem ok_boxPropC (E : ℤ) (bd : BoxData) : (X.boxPropC prim E bd).Ok := by
 
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
 `FAIL` if exceeded", PDF p. 38): `none` on timeout. -/
-noncomputable def boxDrawC (E : ℤ) (bd : BoxData) : Comp (Option (ℤ × ℤ)) :=
+noncomputable def boxDrawC [StatedStepCosts prim.C] (E : ℤ)
+    (bd : BoxData) : Comp (Option (ℤ × ℤ)) :=
   Comp.capLoop X.C.P.Tbox (X.boxPropC prim E bd)
 
-theorem ok_boxDrawC (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
+theorem ok_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
   ⟨Comp.meas_capLoop (X.ok_boxPropC prim E bd).1 _,
     Comp.returns_capLoop (X.ok_boxPropC prim E bd).2 _⟩
 
@@ -695,26 +709,31 @@ def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).pro
 factorization `fl` of `n` (`n = facVal fl`): "Given the complete prime factorization of
 `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in
 `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 3.5(1), PDF p. 18). The step
-reads only `y`, `u` and the factorization; it is charged `(ln N)^{O(1)}`. -/
-noncomputable def wtC (y u : ℕ) (fl : List (ℕ × ℕ)) : Comp (ℕ × ℕ) :=
-  prim.polyLogC X.C.N ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)
+reads only `y`, `u` and the factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of
+`StatedStepCosts`. -/
+noncomputable def wtC [sc : StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) :
+    Comp (ℕ × ℕ) :=
+  prim.polyLogC (sc.wTilde X.C.N) ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)
 
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
-Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`; returned as `(u₀, y*)`. -/
-noncomputable def tunedC (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
-  prim.polyLogC X.C.N (X.C.P.tuned ((num : ℚ) / den) k)
+Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`, the field `tuned` of `StatedStepCosts`;
+returned as `(u₀, y*)`. -/
+noncomputable def tunedC [sc : StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
+  prim.polyLogC (sc.tuned X.C.N) (X.C.P.tuned ((num : ℚ) / den) k)
 
 /-- `E_q` (Definition 2.7(4)) and `T_try(q, κ)` (Definition 4.5), evaluated on demand: charged
-`(ln N)^{O(1)}` (Lemma 2.8; `T_try` see the module docstring). -/
-noncomputable def eqTtryC (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
-  prim.polyLogC X.C.N (X.C.P.Efun q, X.C.P.Ttry q κ)
+`(ln N)^{O(1)}`, the field `eqTtry` of `StatedStepCosts` (Lemma 2.8; `T_try` see the module
+docstring). -/
+noncomputable def eqTtryC [sc : StatedStepCosts prim.C] (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
+  prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.Ttry q κ)
 
 /-- `e_{H₀}(p) = max{e : p^e ≤ H₀}` (Definition 2.7(4)), evaluated on demand: "evaluating `E_q`,
 `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in `(ln N)^{O(1)}` bit operations and
 `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12; the proof, p. 13: "Binary search and
-multiplication compute … `e_{H₀}(p)`"). Charged `(ln N)^{O(1)}`. -/
-noncomputable def eH0C (p : ℕ) : Comp ℕ :=
-  prim.polyLogC X.C.N (X.C.P.eH0 p)
+multiplication compute … `e_{H₀}(p)`"). Charged `(ln N)^{O(1)}`, the field `eH0` of
+`StatedStepCosts`. -/
+noncomputable def eH0C [sc : StatedStepCosts prim.C] (p : ℕ) : Comp ℕ :=
+  prim.polyLogC (sc.eH0 X.C.N) (X.C.P.eH0 p)
 
 /-! #### The root step (Definition 4.5(1), PDF p. 38) -/
 
@@ -739,7 +758,7 @@ theorem out_rangeC (s n : ℤ) (ω : ℕ → Bool) :
   `y_r, y_a ≥ 2¹⁰⁰`; `w̃_{y_r,u_r}(n_rat) > 0` and `v_p(n_rat) ≤ 1` for `p ∈ P(y_r)`;
   `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact `Bernoulli(p_acc)` coin (`FAIL` on timeout).
 The tests and comparisons are not charged (the paper charges none). -/
-noncomputable def rootTrialC (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+noncomputable def rootTrialC [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     Comp (TrialStep RootAccTuple) :=
   let P := X.C.P
   X.boxDrawC prim E bd >>=ᶜ fun o => match o with
@@ -795,7 +814,8 @@ bullet): `gcd(Δ′_t, y*_{t,1}y*_{t,2}) = ∏_{(p,e)} p^{min(e, v_p(y*_{t,1}y*_
 `∏_{p ∣ Δ′_t : p² ≤ H₀, v_p(Δ′_t) ≥ 2} p^{min(v_p(Δ′_t), e_{H₀}(p))} ≤ K₀`. The products and
 powers are §2.1 `mul`; the comparisons with `E_gcd`, `H₀`, `K₀` (and `p²`, computed only for the
 comparison) are not charged. -/
-noncomputable def facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × ℕ)) : Comp Bool :=
+noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
+    (fd : List (ℕ × ℕ)) : Comp Bool :=
   let P := X.C.P
   (prim.mul e.2.1 e.2.2).run >>=ᶜ fun Y =>
   prim.prodC (fun pe : ℕ × ℕ => prim.vcapC pe.1 pe.2 Y 0 >>=ᶜ fun m => prim.powC pe.1 m) fd 1
@@ -816,7 +836,8 @@ noncomputable def facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × �
 `1 ≤ Δ_t ≤ ⌊½√N⌋`, `M_wed Δ_t ≥ a*_t E_q`, `Δ′_t = Δ_t/q^{v_q(Δ_t)}`, `FactorPos(Δ′_t)` and the
 checks from its factorization. The comparisons (and the products `M_wed Δ_t`, `a*_t E_q`, computed
 only for the comparison) are not charged. -/
-noncomputable def ancCheckC (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry) :
+noncomputable def ancCheckC [StatedStepCosts prim.C] (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
+    (w : ℤ × ℤ) (e : HEntry) :
     Comp Bool :=
   (prim.mul e.1.2 w.1).run >>=ᶜ fun x => (prim.mul e.1.1 w.2).run >>=ᶜ fun y =>
   prim.subC x y >>=ᶜ fun D => Comp.absC D >>=ᶜ fun Δ =>
@@ -828,7 +849,8 @@ noncomputable def ancCheckC (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry) (w :
 
 /-- One trial of `AlgNode(ι, q, r_q; H)` in bucket `j` (the three bullets of Definition 4.5(2)).
 The tests and comparisons are not charged (the paper charges none). -/
-noncomputable def nodeTrialC (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ) (bd : BoxData)
+noncomputable def nodeTrialC [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
+    (bd : BoxData)
     (H : List HEntry) : Comp (TrialStep NodeAccTuple) :=
   let P := X.C.P
   X.boxDrawC prim E bd >>=ᶜ fun o => match o with
@@ -928,7 +950,7 @@ non-skewness (with the reduced basis, `nonSkewC`), `q ∤ y*_{t,ι′}`,
 the trials; on acceptance, if `j ≤ J − 3`, the children on side `ι` (sign `−σ_par`, not charged)
 then side `ι′` (sign `σ_par`), primes in the order of the factorization. `fuel` bounds the depth
 for Lean only. -/
-noncomputable def algNodeC (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry → ℤ →
+noncomputable def algNodeC [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry → ℤ →
     Comp (DOut (List NodeOut))
   | 0, _, _, _, _, _ => Comp.pure .fail
   | fuel + 1, ι, q, rq, H, σ =>
@@ -958,7 +980,7 @@ noncomputable def algNodeC (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEn
 
 /-- **`DescentTree(q₀)`** with the paper's caps (Definition 4.5(1)). Preconditions (not checked,
 as in the paper): `gcd(c_{1,d} c_{2,d}, N) = 1`, `q₀ ∈ P₀(g₀, g₁)`, `q₀ ∤ c_{1,d} c_{2,d}`. -/
-noncomputable def descentTreeC (q₀ : ℕ) : Comp (DOut TreeOut) :=
+noncomputable def descentTreeC [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOut TreeOut) :=
   let P := X.C.P
   X.sqrtHalfC prim >>=ᶜ fun s =>
   prim.resC X.C.g₀ X.C.g₁ q₀ >>=ᶜ fun rr =>
@@ -977,7 +999,8 @@ noncomputable def descentTreeC (q₀ : ℕ) : Comp (DOut TreeOut) :=
 
 variable {fac}
 
-theorem ok_rootTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+theorem ok_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q₀ : ℕ) (E : ℤ)
+    (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).Ok := by
   unfold rootTrialC
   refine Comp.ok_bind (X.ok_boxDrawC prim E bd) fun o => ?_
@@ -1018,7 +1041,7 @@ theorem ok_rootTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q₀ : ℕ) (E : ℤ
   refine Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _
 
-theorem ok_facChecksC (H : List HEntry) (e : HEntry)
+theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) : (X.facChecksC prim H e fd).Ok := by
   unfold facChecksC
   refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_prodC (fun _ =>
@@ -1037,7 +1060,8 @@ theorem ok_facChecksC (H : List HEntry) (e : HEntry)
   · exact Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => prim.ok_powC _ _
   · exact Comp.ok_pure _
 
-theorem ok_ancCheckC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
+theorem ok_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
+    (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) : (X.ancCheckC prim fac s q E H w e).Ok := by
   unfold ancCheckC
   refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
@@ -1050,7 +1074,8 @@ theorem ok_ancCheckC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ) (H
   exact Comp.ok_bind (prim.ok_stripC _ _ _) fun _ => Comp.ok_bind (ok_factorPosC fac hfac _)
     fun _ => X.ok_facChecksC prim _ _ _
 
-theorem ok_nodeTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
+theorem ok_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ι : Side)
+    (j q : ℕ) (E : ℤ)
     (bd : BoxData) (H : List HEntry) : (X.nodeTrialC prim fac s ι j q E bd H).Ok := by
   unfold nodeTrialC
   refine Comp.ok_bind (X.ok_boxDrawC prim E bd) fun o => ?_
@@ -1086,7 +1111,7 @@ theorem ok_nodeTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ι : Side) (j q : �
     Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _
 
-theorem ok_algNodeC (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
+theorem ok_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).Ok
   | 0, _, _, _, _, _ => Comp.ok_pure _
   | fuel + 1, ι, q, rq, H, σ => by
@@ -1114,7 +1139,8 @@ theorem ok_algNodeC (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
 
 /-- **The capped `DescentTree` is measurable and returns a value on every coin sequence** (given
 that the recursive `Factor` calls are). -/
-theorem ok_descentTreeC (hfac : ∀ m, (fac m).Ok) (q₀ : ℕ) : (X.descentTreeC prim fac q₀).Ok := by
+theorem ok_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+    (q₀ : ℕ) : (X.descentTreeC prim fac q₀).Ok := by
   unfold descentTreeC
   refine Comp.ok_bind (X.ok_sqrtHalfC prim) fun s => Comp.ok_bind (prim.ok_resC _ _ _) fun rr =>
     Comp.ok_bind (X.ok_nonSkewC prim _ _) fun ns => ?_
@@ -1143,7 +1169,8 @@ open Real
 "`Q_good := {q₀ ∈ Q₀(g₀, g₁) : q₀ ∤ c_{1,d} c_{2,d}, Pr_{ω_tree}[DescentTree(q₀) ≠ FAIL] ≥
 1 − (ln N)^{−2}}`". The probability is over the coins of the whole call (the recursive `Factor`
 calls included; `Factor` has zero error, so their outputs do not depend on their coins). -/
-noncomputable def QgoodC (C : PolyCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
+noncomputable def QgoodC (C : PolyCtx) (prim : Primitives) [StatedStepCosts prim.C]
+    (fac : ℕ → Comp (List (ℕ × ℕ)))
     (c₁ c₂ : C.Vec) : Finset ℕ := by
   classical exact (C.P.goodRootPrimes C.g₀ C.g₁).filter fun (q₀ : ℕ) =>
     ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
@@ -1153,7 +1180,8 @@ noncomputable def QgoodC (C : PolyCtx) (prim : Primitives) (fac : ℕ → Comp (
 /-- The conclusion of Lemma 4.6(2) (PDF p. 39) for a pair `(c̃⁽¹⁾, c̃⁽²⁾)`, with `Q_good` for the
 capped `DescentTree`: "`gcd(c_{1,d} c_{2,d}, N) = 1`, `gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1`
 (`ι = 1, 2`), and the subset `Q_good` … satisfies `|Q_good| ≥ ¾|P₀(g₀, g₁)|`". -/
-def DescentReadyC (C : PolyCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
+def DescentReadyC (C : PolyCtx) (prim : Primitives) [StatedStepCosts prim.C]
+    (fac : ℕ → Comp (List (ℕ × ℕ)))
     (c₁ c₂ : C.Vec) : Prop :=
   Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 ∧
     Int.gcd (C.g₁ ^ (C.d - 1) * (Polynomial.derivative (C.ftil c₁)).eval (C.cd c₁ * C.mN)) C.N = 1 ∧

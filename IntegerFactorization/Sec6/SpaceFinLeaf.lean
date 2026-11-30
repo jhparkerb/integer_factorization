@@ -57,7 +57,9 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.
 theorem finB_dvdC (p n : ℤ) : (prim.dvdC p n).FinB := by unfold dvdC; finB_tac
 theorem finB_gcdC (a b : ℤ) : (prim.gcdC a b).FinB := by unfold gcdC; finB_tac
 theorem finB_resC (a b : ℤ) (p : ℕ) : (prim.resC a b p).FinB := by unfold resC; finB_tac
-theorem finB_polyLogC {α : Type} (N : ℕ) (v : α) : (prim.polyLogC N v).FinB :=
+theorem finB_polyLogC {α : Type} {N : ℕ}
+    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
+    (prim.polyLogC k v).FinB :=
   Comp.finB_charge _ _ _
 
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_dvdC _ _ _)
@@ -145,7 +147,8 @@ theorem finB_entC {n : ℕ} (N m : ℕ) (j : Fin n) : (prim.entC N m j).FinB := 
 theorem finB_lllC {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : (prim.lllC N e).FinB := by
   unfold lllC; finB_tac
 
-theorem finB_aadjC {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).FinB :=
+theorem finB_aadjC {_sc : StatedStepCosts prim.C} {n : ℕ} (N d : ℕ)
+    (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).FinB :=
   Comp.finB_charge _ _ _
 
 theorem finB_pow2C (k : ℕ) : (prim.pow2C k).FinB := by unfold pow2C pow2Pass; finB_tac
@@ -172,7 +175,8 @@ variable (prim : Primitives) (P : Params)
 
 open Primitives
 
-theorem finB_latSetup (m : ℕ) : (latSetup prim P m).FinB := by unfold latSetup; finB_tac
+theorem finB_latSetup [StatedStepCosts prim.C]
+    (m : ℕ) : (latSetup prim P m).FinB := by unfold latSetup; finB_tac
 
 theorem finB_latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) : (latBounds prim P R η).FinB := by
   unfold latBounds; finB_tac
@@ -185,7 +189,8 @@ theorem finB_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) �
   · exact Comp.finB_pure _
   · exact prim.finB_propDetC _ _ _ _ _ _ _
 
-theorem finB_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).FinB := by
+theorem finB_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+    (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).FinB := by
   unfold latDraw
   refine Comp.finB_bind (finB_latSetup prim P m) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
@@ -197,7 +202,7 @@ theorem finB_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m
 
 theorem finB_zetaComp : (P.zetaComp prim).FinB := by unfold zetaComp zetaPass; finB_tac
 
-theorem finB_radiusSampler : (P.radiusSampler prim).FinB := by
+theorem finB_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).FinB := by
   unfold radiusSampler radiiDraw radiusPass radiusDraw Comp.bitsDraw Comp.bitPass
   refine Comp.finB_bind (finB_zetaComp prim P) fun z => ?_
   finB_tac
@@ -218,7 +223,7 @@ theorem finB_mNC : (C.mNC prim).FinB := by unfold mNC; finB_tac
 theorem finB_rNC : (C.rNC prim).FinB := by unfold rNC f0C hornC hornPass; finB_tac
 
 /-- **The sampler of Lemma 4.2(2)** (PDF pp. 29–30), capped. -/
-theorem finB_lapSampler : (C.lapSampler prim).FinB := by
+theorem finB_lapSampler {_sc : StatedStepCosts prim.C} : (C.lapSampler prim).FinB := by
   unfold lapSampler
   exact Comp.finB_bind (C.P.finB_radiusSampler prim) fun _ =>
     Comp.finB_bind (C.finB_mNC prim) fun _ => Comp.finB_bind (C.finB_rNC prim) fun _ =>
@@ -232,13 +237,14 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-theorem finB_lgAuxC (B₀ fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).FinB := by
+theorem finB_lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
+    (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).FinB := by
   unfold lgAuxC
   refine Comp.finB_bind (Comp.finB_iterate (fun _ s => ?_) _ _) fun _ => Comp.finB_pure _
   unfold lgPassC lgStepC
   finB_tac
 
-theorem finB_lgOutC (N z : ℤ) : (prim.lgOutC N z).FinB := by
+theorem finB_lgOutC {_sc : StatedStepCosts prim.C} (N z : ℤ) : (prim.lgOutC N z).FinB := by
   unfold lgOutC lgC
   refine Comp.finB_bind ?_ fun _ => Comp.finB_pure _
   split

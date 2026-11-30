@@ -151,7 +151,7 @@ variable {C : PolyCtx} (prim : Primitives)
 outputting `c̃ ∈ L̃_N ∩ B̃` … in expected time … `(ln N)^{O(1)}`"): expected time
 `≤ 2^20 (C+1)³ (lg N)^(C+14)` (`expTime_lapSampler_le`), and an output lies in `L̃_N ∩ B̃` almost
 surely (`lapSampler_some_out`). -/
-theorem tb_lapSampler (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
+theorem tb_lapSampler [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
     (hR : Params.RadiusParams C.P) :
     (C.lapSampler prim).TB ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 14) : ℕ) : ℝ≥0∞)
       (fun o => ∀ c, o = some c → c ∈ C.LNBt) := by
@@ -488,7 +488,7 @@ variable (prim : Primitives) (P : Params)
 open LatDraw in
 /-- **A capped lattice draw accepts only points of `B_R`** (PDF p. 30: "accepting iff
 `c̃ ∈ B_R`"): on every coin sequence an output `c̃` has `|c̃ᵢ| ≤ Rᵢ`. -/
-theorem allOut_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
+theorem allOut_latDraw [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
     (latDraw prim P m r R).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ R i := by
   unfold latDraw
   refine Comp.allOut_bind_any fun st => ?_
@@ -549,7 +549,7 @@ variable (prim : Primitives)
 
 /-- **Lemma 4.2(2)'s sampler on every coin sequence** (PDF p. 30: radii `Rᵢ ≤ W_max`, and the
 proposal accepts only `c̃ ∈ B_R`): an output `c̃` has `|c̃ᵢ| ≤ W_max`. -/
-theorem allOut_lapSampler (C : PolyCtx) :
+theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
     (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ) := by
   unfold lapSampler
   intro ω v hv c hc i
@@ -567,7 +567,7 @@ theorem allOut_lapSampler (C : PolyCtx) :
 parameter facts `LapFacts`, on every coin sequence the sampler returns a value in space
 `≤ 2^20 (C+1)² (lg N)^(C+8)` (`space_lapSampler_le_of`) with an output of entries
 `|c̃ᵢ| ≤ W_max`. -/
-theorem sb_lapSampler {C : PolyCtx} (hf : C.LapFacts) :
+theorem sb_lapSampler [StatedStepCosts prim.C] {C : PolyCtx} (hf : C.LapFacts) :
     (C.lapSampler prim).SB ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞)
       (fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ)) :=
   Comp.sb_of_space (C.returns_lapSampler prim) (C.space_lapSampler_le_of prim hf)

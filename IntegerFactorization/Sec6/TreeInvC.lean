@@ -257,7 +257,8 @@ open Classical in
 /-- **The capped `AlgNode(ι, q, r_q)` satisfies `NodeOutPost`, almost surely** (Definition 4.5(2),
 PDF pp. 38–39; the balance of PDF p. 48), for `q` prime in `(B, Q₀]` and `σ_par = ±1`, under the
 tuned-parameter facts of Lemma 2.8 (`hT`, as for the exact tree, `inv_algNode2`). -/
-theorem aeOut_algNodeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
+theorem aeOut_algNodeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hT : ∀ j q : ℕ, j < X.C.P.J → X.C.P.InBucket j q → ∀ ab ∈ X.C.P.Bq q,
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d / q) (min (j + 2) X.C.P.J) 0.96 ∧
@@ -454,7 +455,8 @@ open Classical in
 (Definition 4.5, PDF pp. 38–39; the relation and balance read on PDF p. 48), for
 `q₀ ∈ P₀(g₀, g₁)`, under the tuned-parameter facts of Lemma 2.8 (as for the exact tree:
 `hT` at the nodes, `hTr` for `(M a₀ᵈ, Y₂)`, `hT0` for `(n_rat, B)`). -/
-theorem aeOut_descentTreeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
+theorem aeOut_descentTreeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hT : ∀ j q : ℕ, j < X.C.P.J → X.C.P.InBucket j q → ∀ ab ∈ X.C.P.Bq q,
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d / q) (min (j + 2) X.C.P.J) 0.96 ∧

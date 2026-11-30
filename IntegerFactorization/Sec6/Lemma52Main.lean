@@ -171,7 +171,7 @@ theorem noCoins_finalC (N B : ℕ) (fl Γl βK : List ℤ) : (prim.finalC N B fl
     fun _ => noCoins_bind (prim.noCoins_zRemZC _ _) fun _ => noCoins_pure _
 
 /-- **The algorithm of Lemma 5.2 reads no coins** (it is deterministic, PDF p. 43). -/
-theorem noCoins_sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem noCoins_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).NoCoins := by
   unfold sqrtC
   refine noCoins_bind (noCoins_charge _ _ _) fun _ => noCoins_bind (prim.noCoins_bbitC _ _ _ _)
@@ -365,12 +365,13 @@ noncomputable def sqrtCV (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × �
         (chainV (Kf (bbitV F.d M N m)) F.flist (F.Γlist ab)) k s) s0).1
 
 /-- **`sqrtC` reads no coins and returns `sqrtCV`** on every input. -/
-theorem detVal_sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem detVal_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).DetVal (sqrtCV F N M m ab) := by
   unfold sqrtC sqrtCV
-  apply (show (Comp.charge (prim.C * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2 : ℕ)
-    (prim.C * F.d ^ 2 * FormField.Bbit F.d M N m : ℕ) (F.Γlist ab)).DetVal (F.Γlist ab) from
-      ⟨_, fun _ => rfl⟩).bind
+  apply (show (Comp.charge
+    (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time
+    (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space
+      (F.Γlist ab)).DetVal (F.Γlist ab) from ⟨_, fun _ => rfl⟩).bind
   apply (prim.detVal_bbitC _ _ _ _).bind
   apply (prim.detVal_initC _ _ _).bind
   generalize initV F.flist (F.Γlist ab) F.d = o
@@ -477,7 +478,7 @@ open Classical in
 value `sqrtV f̃ Γ̃(X) B_bit` of the algorithm of the proof (pp. 43–44), in time
 `≤ sqrtTimeConst · d³ B_bit² + sqrtTimeConst` and space
 `≤ sqrtSpaceConst · d² B_bit + sqrtSpaceConst`. -/
-theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
+theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) (m : ℕ) (ab : Fin m → ℤ × ℤ)
     (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
     DetB (prim.sqrtC F N M m ab) (sqrtV F.ftil (F.Γpoly ab) (FormField.Bbit F.d M N m))
@@ -529,7 +530,13 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
   have hflF : ∀ c ∈ fl, Fits E0 c := fun c h => fits_of_le hQE0 ((hfH c h).trans hHQ)
   have hΓF : ∀ c ∈ Γl, Fits E0 c := fun c h => fits_of_le hQ3 (hΓQ c h)
   -- steps 1–3
-  have c1 := detB_charge (prim.C * d ^ 3 * B ^ 2) (prim.C * d ^ 2 * B) Γl
+  have c1 : DetB (Comp.charge
+      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time
+      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space Γl) Γl
+      (prim.C * d ^ 3 * B ^ 2) (prim.C * d ^ 2 * B) :=
+    (detB_charge _ _ Γl).mono
+      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time_le
+      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space_le
   have c2 := prim.detB_bbitC (d := d) (M := M) (N := N) (m := m) (by omega) hM hN
   have c3 := prim.detB_initC (fl := fl) (Γl := Γl) (d := d) (A := E0) (by omega) hflen hΓlen
     (by omega) (fun a ha => ilg_le_of_fits hE0p (hflF a ha))
@@ -767,6 +774,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
         rw [← hBdef, huT]
         refine le_trans ?_ (le_trans htime (le_of_eq (by unfold sqrtTimeConst; ring)))
         rw [hE0]
+        clear c1
         generalize prim.C * d ^ 3 * B ^ 2 = t1 at *
         omega
       case hS =>
@@ -945,7 +953,8 @@ with
 exactly when
 `Γ̃` is not a square in `K`, and when it is, `v = some β` with `deg β < d`, `|β_j| ≤ 2^{B_bit}` and
 `β(θ)² = Γ̃`. -/
-theorem lemma_5_2_alg (prim : Primitives) (F : FormField) (hF : F.Hyp) (N M : ℕ)
+theorem lemma_5_2_alg (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp)
+    (N M : ℕ)
     (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
     (hirr : Irreducible (F.ftil.map (Int.castRingHom (ZMod 3)))) (m : ℕ) (ab : Fin m → ℤ × ℤ)

@@ -115,7 +115,7 @@ theorem out_gateSideC_ok (C : PolyCtx) (c : C.Vec) (hN : 1 < C.N) (hcop : Nat.Co
 
 /-- The good event of Step 1 (`G₁`): `(g₀, g₁) ∈ G_box`, `Hyp`, `c̃⁽¹⁾, c̃⁽²⁾ ∈ L̃_N ∩ B̃`, and the
 conclusion of Lemma 4.6(2) over `Comp` (`DescentReadyC`). -/
-def Good1 (s : S1 P) : Prop :=
+def Good1 [StatedStepCosts prim.C] (s : S1 P) : Prop :=
   s.1.1 ∈ P.Gbox ∧ (ctxOf P s.1.1 s.1.2).Hyp ∧ s.2.1 ∈ (ctxOf P s.1.1 s.1.2).LNBt ∧
     s.2.2 ∈ (ctxOf P s.1.1 s.1.2).LNBt ∧ (ctxOf P s.1.1 s.1.2).DescentReadyC prim fac s.2.1 s.2.2
 
@@ -134,7 +134,8 @@ theorem gcd_right_of_mul {a b : ℤ} {N : ℕ} (h : Int.gcd (a * b) N = 1) : Int
 
 /-- **The tail of Step 1** (the two gates and the result) on a tuple in `G₁` returns `ok` of it
 on every coin sequence, so it lands in `G₁` with probability `1`. -/
-theorem outProb_gates (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ c₂ : Fin (P.d + 1) → ℤ)
+theorem outProb_gates [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3))
+    (c₁ c₂ : Fin (P.d + 1) → ℤ)
     (hG : Good1 prim P fac ((g, h), (c₁, c₂))) (hN : 1 < P.N) :
     (Comp.bindDC (gateSideC prim (ctxOf P g h) c₁) fun _ =>
       Comp.bindDC (gateSideC prim (ctxOf P g h) c₂) fun _ =>
@@ -159,7 +160,8 @@ theorem outProb_gates (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (c₁ c₂ : Fi
 /-! ### The two Lemma 4.2(2) draws -/
 
 /-- Step 1 after `(g₀, g₁)` and `h₀`: the two capped Lemma 4.2(2) draws and the gates. -/
-noncomputable def pairC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) : Comp (DOut (S1 P)) :=
+noncomputable def pairC [StatedStepCosts prim.C] (g : ℕ × ℕ)
+    (h : Polynomial (ZMod 3)) : Comp (DOut (S1 P)) :=
   (ctxOf P g h).lapSampler prim >>=ᶜ fun o₁ => match o₁ with
     | none => Comp.pure .fail
     | some c₁ => (ctxOf P g h).lapSampler prim >>=ᶜ fun o₂ => match o₂ with
@@ -170,16 +172,18 @@ noncomputable def pairC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) : Comp (DOut 
           Comp.pure (.ok ((g, h), (c₁, c₂)))
 
 /-- `drawH0` and `pairC`. -/
-noncomputable def h0PairC (g : ℕ × ℕ) : Comp (DOut (S1 P)) :=
+noncomputable def h0PairC [StatedStepCosts prim.C] (g : ℕ × ℕ) : Comp (DOut (S1 P)) :=
   drawH0 prim P >>=ᶜ fun oh => match oh with
     | none => Comp.pure .fail
     | some h => pairC prim P g h
 
-theorem step1C_eq : step1C prim P = P.gboxDraw prim >>=ᶜ fun og => match og with
+theorem step1C_eq
+    [StatedStepCosts prim.C] : step1C prim P = P.gboxDraw prim >>=ᶜ fun og => match og with
     | none => Comp.pure .fail
     | some g => h0PairC prim P g := rfl
 
-theorem ok_pairC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) : (pairC prim P g h).Ok := by
+theorem ok_pairC [StatedStepCosts prim.C] (g : ℕ × ℕ)
+    (h : Polynomial (ZMod 3)) : (pairC prim P g h).Ok := by
   unfold pairC
   refine Comp.ok_bind (ok_lapSampler prim _) fun o₁ => ?_
   rcases o₁ with _ | c₁
@@ -190,7 +194,7 @@ theorem ok_pairC (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) : (pairC prim P g h)
   exact Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ =>
     Comp.ok_bindDC (ok_gateSideC prim _ _) fun _ => Comp.ok_pure _
 
-theorem ok_h0PairC (g : ℕ × ℕ) : (h0PairC prim P g).Ok := by
+theorem ok_h0PairC [StatedStepCosts prim.C] (g : ℕ × ℕ) : (h0PairC prim P g).Ok := by
   unfold h0PairC
   refine Comp.ok_bind (ok_drawH0 prim P) fun oh => ?_
   rcases oh with _ | h
@@ -198,13 +202,13 @@ theorem ok_h0PairC (g : ℕ × ℕ) : (h0PairC prim P g).Ok := by
   · exact ok_pairC prim P g h
 
 /-- The event "Step 1 returned a tuple in `G₁`". -/
-def Ev1 (o : DOut (S1 P)) : Prop := ∃ s, o = .ok s ∧ Good1 prim P fac s
+def Ev1 [StatedStepCosts prim.C] (o : DOut (S1 P)) : Prop := ∃ s, o = .ok s ∧ Good1 prim P fac s
 
 open Classical in
 /-- **The two Lemma 4.2(2) draws** for fixed `(g₀, g₁) ∈ G_box` and `h₀` with `Hyp`: Step 1 lands in
 `G₁` with probability at least `∑_{c̃⁽¹⁾, c̃⁽²⁾ ∈ L̃_N ∩ B̃} Pr_cap[c̃⁽¹⁾] Pr_cap[c̃⁽²⁾]
 1_{DescentReadyC}`. -/
-theorem pairC_ge (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (hg : g ∈ P.Gbox)
+theorem pairC_ge [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (hg : g ∈ P.Gbox)
     (hH : (ctxOf P g h).Hyp) (hN : 1 < P.N) :
     ∑ c₁ ∈ (ctxOf P g h).LNBt, ∑ c₂ ∈ (ctxOf P g h).LNBt,
         ((ctxOf P g h).lapSampler prim).outProb (· = some c₁) *
@@ -273,7 +277,7 @@ theorem IrredF3_card_pos {d : ℕ} (hd : 2 ≤ d) : 0 < Nat.card (IrredF3 d) := 
 /-- **The `h₀` draw** (Definition 6.1 Step 1, §2.1 primitive): if, for every monic irreducible `h₀`
 of degree `d`, the rest of Step 1 lands in `G₁` with probability `≥ b`, then from `(g₀, g₁)`
 Step 1 does with probability `≥ (1 − (1 − 1/(2d))^{T_{h₀}}) b`. -/
-theorem hC_ge (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : ℝ≥0∞)
+theorem hC_ge [StatedStepCosts prim.C] (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : ℝ≥0∞)
     (hb : ∀ h ∈ IrredF3 P.d, b ≤ (pairC prim P g h).outProb (Ev1 prim P fac)) :
     (1 - (1 - (2 * P.d : ℝ≥0∞)⁻¹) ^ Th0 P) * b ≤ (h0PairC prim P g).outProb (Ev1 prim P fac) := by
   classical
@@ -309,7 +313,8 @@ theorem hC_ge (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : ℝ≥0∞)
 
 open Classical in
 /-- `pairC_ge` with the capped output probabilities as reals (`pcap`). -/
-theorem pairC_ge_real (g : ℕ × ℕ) (h : Polynomial (ZMod 3)) (hg : g ∈ P.Gbox)
+theorem pairC_ge_real [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial (ZMod 3))
+    (hg : g ∈ P.Gbox)
     (hH : (ctxOf P g h).Hyp) (hN : 1 < P.N) (x : ℝ)
     (hx : x ≤ ∑ c₁ ∈ (ctxOf P g h).LNBt, ∑ c₂ ∈ (ctxOf P g h).LNBt,
       (ctxOf P g h).pcap prim c₁ * (ctxOf P g h).pcap prim c₂ *
@@ -377,7 +382,8 @@ theorem gbox_mass (h1 : 1 ≤ P.Tel) {c : ℝ≥0∞}
 /-- **The `G_box` draw** (Lemma 4.3 with the p. 45 cap): if from every `(g₀, g₁)` in `Ggood ⊆ G_box`
 Step 1 lands in `G₁` with probability `≥ B`, then Step 1 does with probability
 `≥ |Ggood| · c · B`, `c` the probability of each point of `G_box`. -/
-theorem step1C_ge_of (c : ℝ≥0∞) (hc : ∀ g ∈ P.Gbox, (P.gboxDraw prim).outProb (· = some g) = c)
+theorem step1C_ge_of [StatedStepCosts prim.C] (c : ℝ≥0∞)
+    (hc : ∀ g ∈ P.Gbox, (P.gboxDraw prim).outProb (· = some g) = c)
     (Ggood : Finset (ℕ × ℕ)) (hsub : Ggood ⊆ P.Gbox) (B : ℝ≥0∞)
     (hB : ∀ g ∈ Ggood, B ≤ (h0PairC prim P g).outProb (Ev1 prim P fac)) :
     (Ggood.card : ℝ≥0∞) * c * B ≤ (step1C prim P).outProb (Ev1 prim P fac) := by
@@ -518,12 +524,13 @@ produces `(g₀, g₁, f₁, f₂)` satisfying `gcd(c_{ι,d} f̃′_ι(c_{ι,d} 
 pair law within `2e^{−5(ln N)²}`; the `o(1)` are the `G_box`, `h₀` and sampler timeouts:
 `(9/10)(99/100) · (99/100)(9/10 − 1/100) ≥ 3/4`. -/
 theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))),
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      (fac : ℕ → Comp (List (ℕ × ℕ))),
       FacSpec fac P.N → (∀ m, (fac m).Ok) →
       (3 / 4 : ℝ≥0∞) ≤ (step1C prim P).outProb (Ev1 prim P fac) := by
   refine (((lemma_4_3 hC).and (lemma_4_6_2C_palg hC)).and ((palgDist_samplerLaw_and_pair_ge.and
     Params.evLargeN).and (Params.gboxDraw_none_le_ev.and shift_basic))).mono
-    fun P hP hall hB prim fac hfac hfacOk => ?_
+    fun P hP hall hB prim _ fac hfac hfacOk => ?_
   obtain ⟨⟨h43, h46⟩, ⟨hsamp, hL⟩, hnone, hsh⟩ := hall
   obtain ⟨-, hcnt⟩ := h43 hB
   obtain ⟨h1, hnone⟩ := hnone hB

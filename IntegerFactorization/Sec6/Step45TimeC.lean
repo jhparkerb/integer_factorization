@@ -692,7 +692,8 @@ theorem ok_step45Cont (σ : Setup P) (zs : List ℕ) (acc : List (ℕ × Acc))
 
 /-- One pass of the `λ` loop (PDF p. 46), time: two Lemma 5.2 invocations; the square roots
 it holds are those Lemma 5.2 returns (`Ist`). -/
-theorem tb_lamPass (σ : Setup P) (prim : Primitives) (L : List (ZMod P.N × PRel))
+theorem tb_lamPass (σ : Setup P) (prim : Primitives) [StatedStepCosts prim.C]
+    (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2)
     (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) {e : ℝ≥0∞} {d B : ℕ}
     (h : ∀ ι, (sqrtSideC prim σ ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (Qβ d B))
@@ -802,7 +803,8 @@ def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
 
 /-- **Expected time of Steps 4–5** for given sizes, `yzComp` at its primitives' time:
 `C R³` (Gaussian elimination) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF p. 49). -/
-theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : SqrtCostBound prim K)
+theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+    (hK : SqrtCostBound prim K)
     (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
     (hNn : P.N < 2 ^ n) (hE : 2 ≤ E) (hd1 : 1 ≤ P.d) (hE3 : 3 * n + 2 ≤ E)
     (hEfd : 2 * ((n + P.d + 2) * P.d) + 3 * (n + P.d + 2) + P.d + 4 ≤ E)
@@ -848,7 +850,8 @@ theorem tb_step45C_gen (prim : Primitives) {K : ℝ} (hK : SqrtCostBound prim K)
     linarith
   unfold step45C
   refine Comp.TB.bind (Q := (· = Gauss.gaussKernel (storedV acc (D.2.1.1 - 3))))
-    (by unfold gaussC; rw [← hlen]; exact Comp.tb_charge _ _ _) (fun ok => ?_) (fun ok hok => ?_)
+    (by unfold gaussC; rw [← hlen]; exact StatedCost.tb_charge _ _) (fun ok => ?_)
+    (fun ok hok => ?_)
   · rcases ok with _ | xs
     · exact Comp.meas_pure _
     · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
@@ -1208,7 +1211,8 @@ theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ 
 
 /-- **Expected time of Steps 4–5** (PDF p. 49) for `P` with `P.Spec`, `LargeN P.N`, the polylog
 and time sums, Lemma 5.2's hypotheses `hS` and the sealed array's bound. -/
-theorem step45C_tb_P (prim : Primitives) {K : ℝ} (hK : SqrtCostBound prim K) {P : Params}
+theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+    (hK : SqrtCostBound prim K) {P : Params}
     (hP : P.Spec) (hL : LargeN P.N)
     (hpoly : (6 * prim.C * (283 + 4 * prim.C) ^ 2 +
       3 * 10 ^ 10 * (prim.C + 1) ^ 3 * (153 + 4 * prim.C) ^ 3) *
@@ -1350,7 +1354,7 @@ L_N(1/3, 55)`, at most 14 invocations of Lemma 5.2 take `≤ L_N(1/3, 38)`", and
 gcd(Z − Y, N)` by its §2.1 primitives (`yzComp`) takes `≤ L_N(1/3, 37)` (`yz_total`; the paper
 states `L_N(1/3, 19)`, below the primitives' count); together `≤ L_N(1/3, 55.05)`. Uses the
 sealed array's bound `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (`Step3OutAll`). -/
-theorem step45C_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step45C_tb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)) (zs : List ℕ) (acc : List (ℕ × Acc)),
     Step45Hyp D zs acc → (∀ z ∈ zs, z < 2 ^ ⌈L13 N 0.1⌉₊) →
     (step45C prim D zs acc).TB (ENNReal.ofReal (L13 N 55.05)) (fun _ => True) := by

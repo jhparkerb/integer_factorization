@@ -36,7 +36,8 @@ def RootTree (t : TreeOut) : Prop :=
 variable (X prim) in
 /-- `DescentTree(q₀)` after its setup (Definition 4.5(1)): the root trials, `FactorPos(n′_alg)`,
 the children of `n_alg`. -/
-noncomputable def rootPostC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (q₀ : ℕ) (E : ℤ)
+noncomputable def rootPostC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+    (q₀ : ℕ) (E : ℤ)
     (bd : BoxData) (Tt : ℕ) : Comp (DOut TreeOut) :=
   Comp.bindDC (Comp.trialLoopC (X.rootTrialC prim fac s q₀ E bd) Tt) fun acc =>
     factorPosC fac acc.2.1.2 >>=ᶜ fun fa' =>
@@ -65,7 +66,7 @@ theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.
     ((Sized.bits a.2.1.1 + Sized.bits a.2.1.2) + (Sized.bits a.2.2.1 + Sized.bits a.2.2.2)) ≤ 3 * V
   omega
 
-theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
@@ -228,7 +229,8 @@ noncomputable def descN : ℕ :=
     4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr + 80
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
-theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+    (hD : X.DescHypAll)
     (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) → X.C.P.Ttry q κ ≤ Tm)
@@ -276,6 +278,8 @@ theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     have := bits_int_le (l v.2.2 (by omega))
     show (Sized.bits v.1.1 + Sized.bits v.1.2) + (Sized.bits v.2.1 + Sized.bits v.2.2) ≤ _
     omega
+  have hnt := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).time_le
+  have hns := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).space_le
   unfold nonSkewC
   refine (cst_charge (V := V) (S₂ := S₂) (T := T) _ _ _ (a := 1) (n := 1) (by
     have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)

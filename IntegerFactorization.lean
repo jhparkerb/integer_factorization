@@ -1,4 +1,6 @@
 import IntegerFactorization.CostModel
+import IntegerFactorization.StatedStepCosts
+import IntegerFactorization.StatedStepCostsExact
 import IntegerFactorization.Capped
 import IntegerFactorization.Statement
 import IntegerFactorization.Elementary

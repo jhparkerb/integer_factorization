@@ -811,24 +811,26 @@ abbrev Wm : ℕ := max P.Wcut (P.W + 1)
 
 /-- **One radius** (PDF p. 30: "Draw `U` … from `4P` fair bits and locate `R_i` … by binary search
 … (time `(ln N)^{O(1)}`, space `O(P)`)"): time `≤ 4P + C (lg N)^C`, space `≤ 4P + 2 + C P`. -/
-theorem time_radiusDraw_le (z : ℤ) (ω : ℕ → Bool) :
+theorem time_radiusDraw_le [StatedStepCosts prim.C] (z : ℤ) (ω : ℕ → Bool) :
     (P.radiusDraw prim z).time ω ≤ ((4 * P.prec + prim.C * lg P.N ^ prim.C : ℕ) : ℕ∞) := by
   unfold radiusDraw
   refine (time_bind_le (t₁ := (4 * P.prec : ℕ)) (t₂ := (prim.C * lg P.N ^ prim.C : ℕ))
-    (fun ω => time_bitsDraw_le _ ω) (fun _ _ _ _ => by simp [time, charge]) ω).trans ?_
+    (fun ω => time_bitsDraw_le _ ω) (fun _ _ _ ω => StatedCost.time_charge_le _ _ ω) ω).trans ?_
   push_cast; exact le_rfl
 
-theorem space_radiusDraw_le (z : ℤ) (ω : ℕ → Bool) :
+theorem space_radiusDraw_le [StatedStepCosts prim.C] (z : ℤ) (ω : ℕ → Bool) :
     (P.radiusDraw prim z).space ω ≤ ((4 * P.prec + 2 + prim.C * P.prec : ℕ) : ℕ∞) := by
   refine space_bind_le (fun ω => (space_bitsDraw_le _ ω).trans (by exact_mod_cast (by omega)))
     (fun ω u hu ω' => ?_) ω
   have h1 := bits_nat_le (bitsDraw_lt _ ω u hu)
+  have h2 := (StatedStepCosts.radiusSearch (C := prim.C) P.N P.prec).space_le
   simp only [space, charge, Option.elim_some]
-  exact_mod_cast (show Sized.bits u + prim.C * P.prec ≤ 4 * P.prec + 2 + prim.C * P.prec by
-    omega)
+  exact_mod_cast (show Sized.bits u +
+    (StatedStepCosts.radiusSearch (C := prim.C) P.N P.prec).space ≤
+      4 * P.prec + 2 + prim.C * P.prec by omega)
 
 /-- **The `d + 1` radii** (`radiiDraw`, an overwrite loop whose state is the vector of radii). -/
-theorem radiiDraw_inv (z : ℤ) (n : ℕ) (ω : ℕ → Bool) (R : Fin n → ℕ)
+theorem radiiDraw_inv [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) (R : Fin n → ℕ)
     (h : (P.radiiDraw prim z n).out ω = some R) : ∀ i, R i ≤ P.Wm := by
   refine out_iterate_inv (P.radiusPass prim z) (fun rs => ∀ i, rs i ≤ P.Wm)
     (fun i rs hrs ω' rs' h' => ?_) (List.finRange n) _ (fun _ => Nat.zero_le _) ω R h
@@ -841,7 +843,7 @@ theorem radiiDraw_inv (z : ℤ) (n : ℕ) (ω : ℕ → Bool) (R : Fin n → ℕ
   · rw [Function.update_self]; exact (Finset.mem_Icc.1 (P.radiusDraw_mem prim z _ r hr)).2
   · rw [Function.update_of_ne hj]; exact hrs j
 
-theorem time_radiiDraw_le (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
+theorem time_radiiDraw_le [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
     (P.radiiDraw prim z n).time ω ≤ ((n * (4 * P.prec + prim.C * lg P.N ^ prim.C) : ℕ) : ℕ∞) := by
   have := time_iterate_le (P.radiusPass prim z) (fun _ => True)
     (fun _ => ((4 * P.prec + prim.C * lg P.N ^ prim.C : ℕ) : ℕ∞)) (fun _ _ _ _ _ _ => trivial)
@@ -853,7 +855,7 @@ theorem time_radiiDraw_le (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
       unfold radiusPass; simpa using this) (List.finRange n) (fun _ => 0) trivial ω
   unfold radiiDraw; simpa [mul_add] using this
 
-theorem space_radiiDraw_le (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
+theorem space_radiiDraw_le [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
     (P.radiiDraw prim z n).space ω ≤
       ((n * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := by
   refine space_iterate_le (P.radiusPass prim z) (fun rs => ∀ i, rs i ≤ P.Wm) _
@@ -1094,7 +1096,8 @@ theorem detB_zetaComp {L E : ℕ} (hΛ : P.Λ0 < 2 ^ L) (hW : P.W < 2 ^ L)
 
 /-- **The radius sampler** (`radiusSampler`: `ζ̂`, then `d + 1` radii): given time `≤ t_ζ` for
 `ζ̂` (`detB_zetaComp`), time `≤ t_ζ + (d+1)(4P + C (lg N)^C)` on every coin sequence. -/
-theorem time_radiusSampler_le {tz : ℕ} (hz : ∀ ω, (P.zetaComp prim).time ω ≤ tz)
+theorem time_radiusSampler_le [StatedStepCosts prim.C] {tz : ℕ}
+    (hz : ∀ ω, (P.zetaComp prim).time ω ≤ tz)
     (ω : ℕ → Bool) :
     (P.radiusSampler prim).time ω ≤ ((tz +
       (P.d + 1) * (4 * P.prec + prim.C * lg P.N ^ prim.C) : ℕ) : ℕ∞) := by
@@ -1104,7 +1107,8 @@ theorem time_radiusSampler_le {tz : ℕ} (hz : ∀ ω, (P.zetaComp prim).time ω
 
 /-- Space of the radius sampler, given space `≤ s_ζ` for `ζ̂` (`detB_zetaComp`) and
 `|ζ̂ · 2^P| < 2^P` (true for large `N`, `radius_facts`). -/
-theorem space_radiusSampler_le {sz : ℕ} (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz)
+theorem space_radiusSampler_le [StatedStepCosts prim.C] {sz : ℕ}
+    (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz)
     (hz : P.zetaNum.natAbs < 2 ^ P.prec) (ω : ℕ → Bool) :
     (P.radiusSampler prim).space ω ≤ ((sz + ((P.prec + 1) +
       ((P.d + 1) * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec))) : ℕ) :
@@ -1120,7 +1124,7 @@ theorem space_radiusSampler_le {sz : ℕ} (hzs : ∀ ω, (P.zetaComp prim).space
           (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast h1) h2
     _ ≤ _ := by exact_mod_cast (by omega)
 
-theorem radiusSampler_inv (ω : ℕ → Bool) (R : Fin (P.d + 1) → ℕ)
+theorem radiusSampler_inv [StatedStepCosts prim.C] (ω : ℕ → Bool) (R : Fin (P.d + 1) → ℕ)
     (h : (P.radiusSampler prim).out ω = some R) : ∀ i, R i ≤ P.Wm := by
   rw [radiusSampler, out_bind] at h
   obtain ⟨z, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -1538,7 +1542,8 @@ theorem latSetupV_A_lt {m L : ℕ} (hNL : P.N < 2 ^ L) (hL : lg P.N ≤ L)
 
 /-- **The set-up** (PDF p. 30: the standard basis, "apply deterministic `(3/4)`-LLL reduction",
 "compute `A_adj` … in deterministic `(ln N)^{O(1)}` time and `O(d³ ln N)` space", `η_{d+1}`). -/
-theorem detB_latSetup (m : ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N) (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L)
+theorem detB_latSetup [StatedStepCosts prim.C] (m : ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N)
+    (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L)
     (hd : P.d + 1 ≤ L)
     (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L) (hE : 10 * L + 6 ≤ E)
     (hη : (etaV P.d P.G).natAbs < 2 ^ L) :
@@ -1574,6 +1579,8 @@ theorem detB_latSetup (m : ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N) (hNL : P.N < 2 ^ L
         bits_vec_le fun j => bits_vec_le fun i => bits_int_le (hA j i)
       have hηb := bits_int_le (natAbs_mono hη hLE)
       simp only [aadjC]
+      have := (StatedStepCosts.aadj (C := prim.C) P.N P.d).time_le
+      have := (StatedStepCosts.aadj (C := prim.C) P.N P.d).space_le
       refine DetB.bind_le (detB_charge _ _ _) ?_ (t₂ := 5 * (prim.C * E ^ 2) +
         (P.d + 2) * (prim.C * E ^ 2) + (5 * L + 2) * (3 * (prim.C * E ^ 2)))
         (s₂ := 12 * (E + 1) + prim.C * E + (E + 1)) (by omega) (by omega)
@@ -2003,7 +2010,8 @@ abbrev Slat (C L E : ℕ) : ℕ :=
 /-- **The capped lattice draw of Lemma 4.2(2)** (`latDraw`: the set-up, the bounds of `B_R⁺`, and
 at most `⌈10(L̂₁+1)²⌉` proposals): expected time `≤ Tlat`, space `≤ Slat` on every coin
 sequence. -/
-theorem latDraw_costs (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N)
+theorem latDraw_costs [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
+    (hN1 : 1 ≤ P.N)
     (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L) (hd : P.d + 1 ≤ L) (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L)
     (hE10 : 10 * L + 6 ≤ E) (hR : ∀ i, R i ≤ P.N + 1) (hr : r < P.N)
     (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E) :
@@ -2390,7 +2398,8 @@ PDF p. 30: `ζ̂` and the `d + 1` radii ("`4P` fair bits", binary search "time `
 and at most `⌈10(L̂₁+1)²⌉ ≤ 11 (lg N)²` proposals: expected time
 `≤ 2^20 (C+1)³ (lg N)^(C+14)`, for every context of the law theorems (`P.Spec`, `LargeN N`,
 `C.Hyp`, `RadiusParams P`). -/
-theorem expTime_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
+theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hH : C.Hyp)
     (hR : Params.RadiusParams C.P) :
     (C.lapSampler prim).expTime ≤
       ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 14) : ℕ) : ℝ≥0∞) := by
@@ -2438,7 +2447,7 @@ theorem expTime_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
 `(ln N)^{O(1)}`"), by the composition of PDF p. 30 (the binary search "space `O(P)`", `A_adj`
 "`O(d³ ln N)` space", the loops overwriting their state): on every coin sequence, space
 `≤ 2^20 (C+1)² (lg N)^(C+8)`, for every context of the law theorems. -/
-theorem space_lapSampler_le_of (hf : C.LapFacts) (ω : ℕ → Bool) :
+theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : ℕ → Bool) :
     (C.lapSampler prim).space ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
@@ -2507,7 +2516,8 @@ theorem space_lapSampler_le_of (hf : C.LapFacts) (ω : ℕ → Bool) :
     _ ≤ _ := by rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
 /-- `space_lapSampler_le_of` for a context satisfying Definition 4.1's hypotheses. -/
-theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
+theorem space_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hH : C.Hyp)
     (hR : Params.RadiusParams C.P) (ω : ℕ → Bool) :
     (C.lapSampler prim).space ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) :=

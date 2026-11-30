@@ -66,11 +66,11 @@ namespace DescCtx
 variable (X : DescCtx) (prim : Primitives) {fac : ℕ → Comp (List (ℕ × ℕ))}
 
 /-- The value of `tunedC` (Lemma 2.8's on-demand evaluation). -/
-theorem out_tunedC (num den : ℤ) (k : ℕ) (ω : ℕ → Bool) :
+theorem out_tunedC [StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) (ω : ℕ → Bool) :
     (X.tunedC prim num den k).out ω = some (X.C.P.tuned ((num : ℚ) / den) k) := rfl
 
 /-- The value of `wtC` (Lemma 3.5(1)). -/
-theorem out_wtC (y u : ℕ) (fl : List (ℕ × ℕ)) (ω : ℕ → Bool) :
+theorem out_wtC [StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) (ω : ℕ → Bool) :
     (X.wtC prim y u fl).out ω =
       some ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den) := rfl
 
@@ -81,13 +81,15 @@ def NodeAE (ι : Side) (j q : ℕ) (a : NodeAccTuple) : Prop :=
     0 < wt (X.tunedNode j q a.1.1).1.2 (X.tunedNode j q a.1.1).1.1 (X.fs ι a.1.1 / q) ∧
     0 < wt (X.tunedNode j q a.1.1).2.2 (X.tunedNode j q a.1.1).2.1 (X.fs ι.other a.1.1)
 
-theorem ok_ancAllC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
+theorem ok_ancAllC [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
+    (H : List HEntry)
     (w : ℤ × ℤ) : (Comp.allC (X.ancCheckC prim fac s q E H w) H).Ok :=
   Comp.ok_allC (fun _ => X.ok_ancCheckC prim hfacOk _ _ _ _ _ _) _
 
 open Classical in
 /-- **An accepted node trial carries `NodeAE`, almost surely.** -/
-theorem aeOut_nodeTrialC_ae (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
+    (hfacOk : ∀ m, (fac m).Ok)
     (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (ι : Side)
     (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) :
     (X.nodeTrialC prim fac s ι j q E bd H).AEOut
@@ -163,7 +165,8 @@ def RootAE (a : RootAccTuple) : Prop :=
     0 < wt (X.C.tuned0 a.1.1).2 (X.C.tuned0 a.1.1).1 (X.fs .one a.1.1)
 
 /-- **An accepted root trial carries `RootAE`, almost surely.** -/
-theorem aeOut_rootTrialC_ae (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
+    (hfacOk : ∀ m, (fac m).Ok)
     (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).AEOut fun o => ∀ a, o = .accept a → X.RootAE a := by
   unfold rootTrialC

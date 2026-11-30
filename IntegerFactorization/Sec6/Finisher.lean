@@ -29,7 +29,7 @@ open Polynomial NumberField
 
 /-- The one cost of a run of `prim.sqrtC` (it reads no coins, so every run has the same cost,
 `Primitives.detVal_sqrtC`). -/
-noncomputable def sqrtCost (prim : Primitives) (F : FormField) (N M m : ℕ)
+noncomputable def sqrtCost (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Cost :=
   Classical.choose (prim.detVal_sqrtC F N M m ab)
 
@@ -37,20 +37,23 @@ noncomputable def sqrtCost (prim : Primitives) (F : FormField) (N M m : ℕ)
 written in its normal form: it reads no coins and returns its value `sqrtCV` at its one cost on
 every coin sequence, so it is the constant computation `charge (cost) (value)`
 (`sqrtChargeC_eq`: it *is* `prim.sqrtC`). -/
-noncomputable def sqrtChargeC (prim : Primitives) (F : FormField) (N M m : ℕ)
+noncomputable def sqrtChargeC (prim : Primitives) [StatedStepCosts prim.C] (F : FormField)
+    (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
   Comp.charge (sqrtCost prim F N M m ab).time (sqrtCost prim F N M m ab).space
     (Primitives.sqrtCV F N M m ab)
 
 /-- `sqrtChargeC` is the algorithm `prim.sqrtC` (as computations: equal on every coin
 sequence). -/
-theorem sqrtChargeC_eq (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem sqrtChargeC_eq (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) :
     sqrtChargeC prim F N M m ab = prim.sqrtC F N M m ab := by
   funext ω
   rw [Classical.choose_spec (prim.detVal_sqrtC F N M m ab) ω]
   rfl
 
-theorem meas_lemma52Comp (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem meas_lemma52Comp (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) :
     (sqrtChargeC prim F N M m ab).Meas := Comp.meas_charge _ _ _
 
 open Classical in
