@@ -31,7 +31,11 @@ could be reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZet
 C12 `absDiscrPowLe`, C13 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked "as cited, not
 accessed") and
 `Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
-states for them). In addition, the steps listed in `docs/costs.md` §B are charged the cost the
+states for them). Its deterministic part `DetPrimitives` (the constant `C` and the eight
+deterministic primitives) is inhabited: `nonempty_detPrimitives`
+(`IntegerFactorization/Model/PrimitivesWitness.lean`). The three samplers (`uniform`, `bernoulli`,
+`irredF3`) are not yet witnessed, so it is not yet shown that `Primitives` itself is inhabited,
+that is, that the theorem is not vacuous; that needs all three. In addition, the steps listed in `docs/costs.md` §B are charged the cost the
 paper states for them rather than built from primitives, so the theorem also relies on those
 stated costs. There is no `sorry` in the repository, and `Theorem_1_1` depends only
 on the axioms `propext`, `Classical.choice` and `Quot.sound`.

@@ -353,7 +353,7 @@ def DiscIndexFormula : Prop :=
 /-- All classical inputs used by the paper: Proposition 2.6 (C1–C7), the continuation of
 `ζ_K` (C0′), the further inputs C9–C16 (the quadratic
 factorization of `ζ_F` (C9), and the rest, see the fields below; C8, the AKS primality test of
-§2.1, is `Primitives.aks` in `CostModel.lean`) and the discriminant-index
+§2.1, is `DetPrimitives.aks` in `CostModel.lean`) and the discriminant-index
 formula (C17, `discIndex`). -/
 structure ClassicalInputs : Prop where
   /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (de la Vallée Poussin 1899, n° 67,

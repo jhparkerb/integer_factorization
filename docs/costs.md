@@ -39,10 +39,10 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 |---|---|---|---|
 | Fair coin | `CostModel.lean` `Comp.coin` | p. 7, Def. 2.1: "independent fair coin flips … at unit cost per bit read" | `1`; `0` |
 | `add`, `mul`, `divmod`, `xgcd` (and `subC = add a (−b)`) | `CostModel.lean` `Primitives` | p. 7, §2.1: "Addition, multiplication, division with remainder, and extended Euclidean gcd on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space" | `C·n²`; `C·n` |
-| `modpow` | `Primitives.modpow` | p. 7, §2.1: "Modular exponentiation `aᵉ mod m` runs in `O((log₂(e+1))(log₂ m)²)` bit operations and `O(log₂ m)` space" | `C·lg e·lg² m`; `C·lg m` |
-| `lll` | `Primitives.lll` | p. 7, §2.1: "in deterministic `O(n⁶(log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space" | as stated |
-| `aks` | `Primitives.aks` | pp. 7–8, §2.1: "`O((log₂ n)¹¹)` bit operations and `O((log₂ n)⁷)` space" | as stated |
-| `perfectPower` | `Primitives.perfectPower` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`" | as stated |
+| `modpow` | `DetPrimitives.modpow` | p. 7, §2.1: "Modular exponentiation `aᵉ mod m` runs in `O((log₂(e+1))(log₂ m)²)` bit operations and `O(log₂ m)` space" | `C·lg e·lg² m`; `C·lg m` |
+| `lll` | `DetPrimitives.lll` | p. 7, §2.1: "in deterministic `O(n⁶(log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space" | as stated |
+| `aks` | `DetPrimitives.aks` | pp. 7–8, §2.1: "`O((log₂ n)¹¹)` bit operations and `O((log₂ n)⁷)` space" | as stated |
+| `perfectPower` | `DetPrimitives.perfectPower` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`" | as stated |
 | `uniform`, `bernoulli` (capped) | `Primitives.uniform/bernoulli` | p. 8, §2.1: "taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`"; "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" | as stated |
 | `irredF3` (capped) | `Primitives.irredF3` | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated |
 | Capped rejection loop | `Capped.lean` `Comp.capLoop` | p. 8, §2.1: "Capping at `T` attempts …"; p. 45, Def. 6.1: "capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts" — only attempts are charged | sum of the proposals' charges |
@@ -69,6 +69,23 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | Perfect-power extraction `N₁ = N₂^{k₂}` (Def. 6.1 (2)) | `Sec6/FactorC.lean` `ppPass`, `ppExtC` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`. Iterating writes `n = n₀^{k₀}`" | §2.1 `perfectPower` per iteration (at most `lg N₁`; stops when `n` is not a perfect power) |
 | AKS tests of `N₂` and of each grouped `pᵢ` (Def. 6.1 (2), (3)) | `Sec6/FactorC.lean` `procC`, `aksPass` | pp. 7–8, §2.1 | §2.1 `aks` |
 | The race of `SingleSplit` (Def. 6.1) | `Sec6/RaceC.lean` `race` | p. 49: "Multiplying by 2 for step-for-step interleaving with background trial division"; p. 45: "Each iteration of the outer-phase loop overwrites its phase workspace" | time `2 · min(foreground, background)`; space `max(sup of the phases' spaces, background's)` (`RaceAdmissible`) |
+
+The deterministic §2.1 primitives can be had at these costs: `detPrimitives`
+(`IntegerFactorization/Model/PrimitivesWitness.lean`) is a `DetPrimitives` (the constant `C`,
+any `C ≥ 7`, and the eight deterministic fields of `Primitives`), each field charged exactly its
+stated bound (`nonempty_detPrimitives`). No stated bound is below the standard one:
+
+| Primitive | Standard reference |
+|---|---|
+| `add`, `mul`, `divmod` | V. Shoup, *A Computational Introduction to Number Theory and Algebra*, 2nd ed., Thm 3.3(i)–(iii): `O(len a + len b)`, `O(len a · len b)`, `O(len b · len q)` |
+| `xgcd` | Shoup, Thm 4.4: `O(len a · len b)`; the coefficients are bounded as in Thm 4.3(vi) |
+| `modpow` | Shoup, §3.4, repeated squaring: `O(len(e) len(n)²)` (text, no theorem number) |
+| `lll` | Lenstra–Lenstra–Lovász, Math. Ann. 261 (1982), Prop. 1.26 (as cited by the paper; not checked) |
+| `aks` | Agrawal–Kayal–Saxena, Ann. Math. 160 (2004), Thm 5.1: `Õ(log^{21/2} n)` with fast multiplication (as cited by the paper; not checked); with schoolbook arithmetic Shoup, Thm 21.3, gives `O(len(n)^{16.5})` |
+| `perfectPower` | Shoup, Exercise 3.31: `O(ℓ³ len ℓ)`, `ℓ = len n` |
+
+Shoup's bounds are for a RAM; they are cited as the standard values, not as proofs about Turing
+machines. The three samplers are not witnessed yet.
 
 ## C. Paper silent — §2.1 arithmetic at §2.1 cost unless noted
 

@@ -593,18 +593,16 @@ def ReducedBasis {n : ℕ} (b : Fin n → Fin n → ℤ) : Prop :=
 def IrredF3 (d : ℕ) : Set (Polynomial (ZMod 3)) :=
   {h | h.Monic ∧ Irreducible h ∧ h.natDegree = d}
 
-/-- The standard primitives of §2.1 (PDF pp. 7–8), each returning the correct value within the
-paper's stated cost; taken as a hypothesis, as the paper cites them (Harvey–van der
-Hoeven, LLL [11, Prop. 1.26], AKS [1, Thm 5.1; 2]). Every `O(·)` is `C · (…)` with the one constant
-`C` (the paper's `O(·)` read as "for some constant"; one constant for all primitives loses
-nothing, take the maximum). Logarithms are `lg` (bit lengths). The samplers are the **capped**
-forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every draw): each takes a
-cap `T`, halts on every coin sequence, returns `none` on timeout, and given success has the exact
-law. The deterministic primitives ("run deterministically", PDF p. 7) are plain functions of
-their inputs: where the result is unique the field is its cost (`DetCost` of that value), where it
-is not, one fixed value meeting the spec with its cost (`DetPrim`); `DetCost.run` makes either a
-`Comp`. -/
-structure Primitives where
+/-- The deterministic primitives of §2.1 (PDF pp. 7–8) and the one constant `C` of every `O(·)`
+there: each returns the correct value within the paper's stated cost; taken as a hypothesis, as
+the paper cites them (Harvey–van der Hoeven, LLL [11, Prop. 1.26], AKS [1, Thm 5.1; 2]). Every
+`O(·)` is `C · (…)` with the one constant `C` (the paper's `O(·)` read as "for some constant"; one
+constant for all primitives loses nothing, take the maximum). Logarithms are `lg` (bit lengths).
+These primitives "run deterministically" (PDF p. 7), so they are plain functions of their inputs:
+where the result is unique the field is its cost (`DetCost` of that value), where it is not, one
+fixed value meeting the spec with its cost (`DetPrim`); `DetCost.run` makes either a `Comp`. An
+inhabitant is `detPrimitives` (`Model/PrimitivesWitness.lean`). -/
+structure DetPrimitives where
   /-- The constant in every `O(·)` of §2.1. -/
   C : ℕ
   /-- Addition of `n`-bit integers: `O(n²)` bit operations, `O(n)` space. -/
@@ -646,6 +644,13 @@ structure Primitives where
       DetPrim (α := Option (ℕ × ℕ)) (fun v => (v = none ↔ ¬ ∃ m k, 2 ≤ k ∧ m ^ k = n) ∧
           ∀ m k, v = some (m, k) → 2 ≤ k ∧ m ^ k = n)
       (C * lg n ^ 4) (C * lg n)
+
+/-- The §2.1 primitives (PDF pp. 7–8): the deterministic ones (`DetPrimitives`) and the three
+samplers, each with the cost the paper states for it, with the same constant `C`. The samplers
+are the **capped** forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every
+draw): each takes a cap `T`, halts on every coin sequence, returns `none` on timeout, and given
+success has the exact law. -/
+structure Primitives extends DetPrimitives where
   /-- Uniform sampling on `{0, …, K-1}` capped at `T ≥ 1` attempts: fails with probability
   `< 2⁻ᵀ`; given success the law is `Unif({0, …, K-1})`; expected time and deterministic space
   `O(log₂(K+1))`. -/
