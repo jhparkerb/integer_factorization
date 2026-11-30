@@ -7,8 +7,8 @@ import IntegerFactorization.Alg.Lengths
 /-!
 # `|A/γA| = |N(γ)|` from the index formula `disc(H) = [G : H]² disc(G)` (PDF p. 42)
 
-For `A = ℤ[θ] ⊆ 𝓞_K` with `ℚ(θ) = K` and `0 ≠ γ ∈ A`: apply `DiscIndexFormula` (Marcus, Ch. 2,
-Ex. 27(c)) to `G = A` and `H = γA`, using `disc(γ b) = N(γ)² disc(b)`.
+For `A = ℤ[θ] ⊆ 𝓞_K` with `ℚ(θ) = K` and `0 ≠ γ ∈ A`: apply `DiscIndexFormula` (C17) to
+`G = A` and `H = γA`, using `disc(γ b) = N(γ)² disc(b)`.
 -/
 
 namespace IntegerFactorization

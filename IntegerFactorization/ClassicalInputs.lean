@@ -16,6 +16,12 @@ Every cited classical theorem is stated here as a `Prop` and bundled in `Classic
 (items C0′, C1–C7 and C9–C17 below). Downstream results take `(hC : ClassicalInputs)` as a
 hypothesis; **nothing here is an axiom**. Each field is to be discharged separately.
 
+Each field's docstring gives the source it was checked against (`Citation:`) and the result
+(`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or, where no legal copy of the
+source could be reached, `AS CITED, NOT ACCESSED` (the field is taken on faith from the
+citation: C4, C5, C7, C9, C12, C13, C16). The quotes, the comparisons and the derivations are in
+`docs/classical-inputs.md`.
+
 Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical
   input `DedekindZetaContinuation` (Hecke) and use the chosen continuation `dzeta`.
@@ -43,10 +49,14 @@ noncomputable def primChars (r : ℕ) : Finset (DirichletCharacter ℂ r) := by
 /-- **C1** — Prop. 2.6(1): the prime number theorem with the de la Vallée Poussin error term. There
 are constants `c > 0`, `C ≥ 1` with `|π(x) − Li(x)| ≤ C x exp(−c √(ln x))` for all real `x ≥ 2`.
 
-Citation: H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM 74,
-Springer, 2000, Ch. 18, p. 113 (chapter and page as cited in the paper; not independently
-verified). Original: C.-J. de la Vallée Poussin, Mém. Couronnés Acad. Roy. Belg. 59 (1899)
-(citation unverified). -/
+Citation: Ch.-J. de la Vallée Poussin, "Sur la fonction ζ(s) de Riemann et le nombre des nombres
+premiers inférieurs à une limite donnée", *Mém. couronnés et autres mém. publ. par l'Acad. roy.
+des sci., des lettres et des beaux-arts de Belgique*, coll. in-8°, t. 59 (1899–1900), end of
+n° 67, p. 63.
+Verdict: IMPLIED (primary). There `π(x) − Li(x)` (primes `< x`; `Li` the principal value from
+`0`) is of order at most `(x/ln x)√(ρ ln x) e^{−√(ρ ln x)}` with `ρ = 0.03282`. Shrinking `c` and
+enlarging `C` (absorbing `li(2)` and the range `2 ≤ x ≤ x₀`) gives this form. The paper cites
+H. Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74, Ch. 18, p. 113 (not accessed). -/
 def PNTWithError : Prop :=
   ∃ c > (0 : ℝ), ∃ C ≥ (1 : ℝ), ∀ x : ℝ, 2 ≤ x →
     |(Nat.primeCounting ⌊x⌋₊ : ℝ) - Li x| ≤ C * x * exp (-c * sqrt (log x))
@@ -56,8 +66,10 @@ def PNTWithError : Prop :=
 real `x ≥ 0`.)
 
 Citation: H. L. Montgomery and R. C. Vaughan, "The large sieve", *Mathematika* 20 (1973),
-no. 2, 119–134, Theorem 2 (journal, year and pages as in the paper's bibliography; the theorem
-number was not independently verified). -/
+119–134, Theorem 2, inequality (1.10), p. 121.
+Verdict: IMPLIED (primary). (1.10) with `k = l = 1` reads `π(x + y) − π(x) < 2y / log y` for
+real `x > 0`, `y > 1`, strict. The special case (1.12) on the same page is printed with `⩽`; the
+strict form is (1.10). -/
 def BrunTitchmarsh : Prop :=
   ∀ u h : ℝ, 1 ≤ u → 1 < h →
     (Nat.primeCounting ⌊u + h⌋₊ : ℝ) - Nat.primeCounting ⌊u⌋₊ < 2 * h / log h
@@ -88,9 +100,12 @@ def HasRealZeroNearOne {r : ℕ} [NeZero r] (χ : DirichletCharacter ℂ r) (c Z
 for every real `Z ≥ 3`, among the real primitive characters of conductor `≤ Z`, at most one has
 an `L`-function with a real zero `β ≥ 1 − c_LP / ln Z`.
 
-Citation: Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74, Ch. 14, p. 95 (as cited in
-the paper; not independently verified). Originals: E. Landau, Nachr. Ges. Wiss. Göttingen
-(1918); A. Page, Proc. London Math. Soc. 39 (1935) (citation unverified). -/
+Citation: H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM 74,
+Springer, 2000, Ch. 14, p. 95 (the paper's citation; the original is A. Page, Proc. London
+Math. Soc. (2) 39 (1935)).
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. The trivial character mod `1`
+(primitive in Mathlib) never meets the hypothesis, since `ζ` has no zero in `(0, 1)` (C11). -/
 def LandauPage : Prop :=
   ∃ cLP : ℝ, 0 < cLP ∧ cLP < 1 / 4 ∧ ∀ Z : ℝ, 3 ≤ Z →
     ∀ (r₁ r₂ : ℕ) [NeZero r₁] [NeZero r₂]
@@ -105,9 +120,12 @@ and complex `a_n`, `∑_{r ≤ Q} (r/φ(r)) ∑*_{χ mod r} |∑_{M₁<n≤M₁+
 ∑ |a_n|²`, the starred sum running over primitive characters.
 
 Citation: H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloq. Publ. 53, 2004,
-Theorem 7.13 (as cited in the paper; one secondary source also cites Thm 7.13 for the
-multiplicative large sieve, but the book itself was not checked). Original: P. X. Gallagher,
-"The large sieve", *Mathematika* 14 (1967) (citation unverified). -/
+Theorem 7.13 (the paper's citation).
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. The source that was read,
+H. L. Montgomery and R. C. Vaughan, *Mathematika* 20 (1973), Theorem 1, p. 119, gives the
+additive constant `N + δ⁻¹`, which yields this inequality only with `L + Q²` in place of
+`L − 1 + Q²`. -/
 def LargeSieve : Prop :=
   ∀ (Q : ℕ) (M₁ : ℤ) (L : ℕ) (a : ℤ → ℂ), 1 ≤ Q → 1 ≤ L →
     ∑ r ∈ Finset.Icc 1 Q, ((r : ℝ) / Nat.totient r) *
@@ -127,10 +145,9 @@ analytically to `ℂ ∖ {1}` (indeed meromorphically to `ℂ` with a simple pol
 continuation is unique, so `dzeta` is well defined.
 
 Citation: E. Hecke, "Über die Zetafunktion beliebiger algebraischer Zahlkörper", Nachr. Ges.
-Wiss. Göttingen (1917), 77–89 (citation unverified); J. Neukirch, *Algebraic Number Theory*,
-Springer 1999, Ch. VII, §5 (unverified). Mathlib has only the Dirichlet series. D. Marcus,
-*Number Fields*, Ch. 6, Theorem 42, gives only the meromorphic continuation to
-`Re s > 1 − 1/[K:ℚ]` (verified in the text), which does not suffice. -/
+Wiss. Göttingen, Math.-Phys. Kl. 1917, 77–89, p. 77.
+Verdict: IMPLIED (primary). There `(s − 1) ζ_k(s)` is entire for every number field `k`.
+Mathlib has only the Dirichlet series. -/
 def DedekindZetaContinuation : Prop :=
   ∀ (K : Type) [Field K] [NumberField K], ∃ Z, IsDedekindZetaCont K Z
 
@@ -146,11 +163,11 @@ number field `E` of degree `> 1`, if a real zero `β₀ < 1` of `ζ_E` in the bo
 the formalization and is not part of this statement.)
 
 Citation: H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
-(1974), no. 2, 135–152 (publication data verified, doi:10.1007/BF01405166). The quadratic
-subfield statement is Lemma 8 there (p. 145, checked against the original): for `k` of degree
-`n > 1`, a real zero `β` of `ζ_k` with `1 − [c₁(n) ln |D_k|]⁻¹ ≤ β < 1`, where `c₁(n) = 4` if
-`k/ℚ` is normal and `4 n!` otherwise, is a zero of `ζ_F` for a quadratic `F ⊆ k`. So `c_St = 4`
-works; this statement leaves it existential and adds the box hypothesis, so it is weaker. -/
+(1974), 135–152, Lemma 8, p. 145 (and Lemma 3, p. 139).
+Verdict: IMPLIED (primary). Lemma 8: for `k` of degree `n > 1`, a real zero `β` of `ζ_k` with
+`1 − [c₁(n) log |D_k|]⁻¹ ≤ β < 1`, where `c₁(n) = 4` if `k/ℚ` is normal and `4 n!` otherwise, is
+a zero of `ζ_F` for a quadratic `F ⊆ k`. So `c_St = 4` works (`|d_E| ≥ 3`); this statement
+leaves it existential and adds the box hypothesis (Lemma 3), so it is weaker. -/
 def StarkLemma : Prop :=
   ∃ cSt > (0 : ℝ), ∀ (E : Type) [Field E] [NumberField E], 1 < Module.finrank ℚ E →
     -- a zero of `ζ_E` in the box very close to `1` comes from a quadratic subfield.
@@ -175,10 +192,13 @@ primes. For `x ≥ exp(10 n_E (ln d_E)²)`, the count differs from `|C|/|G| · L
 Stark-box zero.
 
 Citation: J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotarev density
-theorem", in *Algebraic Number Fields: L-functions and Galois Properties* (Proc. Sympos. Durham
-1975, ed. A. Fröhlich), Academic Press, 1977, 409–464, Theorem 1.3 (bibliographic data as in the
-paper; not independently verified, and secondary sources variously cite this result as Thm 1.1,
-1.2 or Cor. 1.3, so the theorem number is uncertain). -/
+theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
+Press, 1977, 409–464, the unconditional bound for `π_C` (Theorem 1.3 in the paper's citation;
+other authors cite it as Corollary 1.3).
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. The explicit threshold
+`exp(10 n_E (ln d_E)²)` is the paper's: J.-P. Serre, Publ. Math. IHÉS 54 (1981), Théorème 2,
+p. 132 (read), restates the result with an unnamed absolute constant `c₃` in its place. -/
 def EffectiveChebotarev : Prop :=
   ∃ cLO > (0 : ℝ), ∃ CLO ≥ (1 : ℝ),
     (∀ (K : Type) [Field K] [NumberField K], 1 < Module.finrank ℚ K →
@@ -198,10 +218,10 @@ def EffectiveChebotarev : Prop :=
 `χ_D` is a nontrivial real primitive Dirichlet character of conductor `|D|`. Used implicitly by
 the paper in Lemma 5.1(3), to pass from Stark's lemma (`ζ_F(β₀) = 0`) to Landau–Page.
 
-Citation: Neukirch, *Algebraic Number Theory*, Springer 1999, Ch. VII, §5 (the Artin/abelian
-case; citation unverified); D. Marcus, *Number Fields*, Ch. 8 (class number formula via
-Dirichlet characters for quadratic fields, Thm 47 there; the factorization itself is
-unverified). -/
+Citation: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5;
+D. Marcus, *Number Fields*, Ch. 8.
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. -/
 def QuadraticZetaFactorization : Prop :=
   ∀ (F : Type) [Field F] [NumberField F], Module.finrank ℚ F = 2 →
     ∃ (m : ℕ) (_ : NeZero m), m = (discr F).natAbs ∧
@@ -217,13 +237,13 @@ Let `θ ∈ 𝓞_K` generate `K`, `ℓ` a prime with `ℓ ∤ disc(minpoly_ℤ �
 This is the index-prime case of Dedekind–Kummer (`ℓ ∤ disc(minpoly θ)` implies
 `ℓ ∤ [𝓞_K : ℤ[θ]]`).
 
-Citation: D. A. Marcus, *Number Fields*, Universitext, Springer, Ch. 3, Theorem 27 (verified
-in the text: for `p ∤ |S/R[α]|`, `pS = ∏ Qᵢ^{eᵢ}` with `Qᵢ = (P, gᵢ(α))` and `f(Qᵢ|P) = deg gᵢ`);
-J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. I, Prop. 8.3 (the
-Dedekind–Kummer theorem, pp. 48–49 per a secondary citation; the number 8.3 itself was not
-verified); H. Cohen, *A Course in Computational Algebraic Number Theory*, GTM 138, Thm 4.8.13
-(citation unverified). The step `ℓ ∤ disc(minpoly θ) ⟹ ℓ ∤ [𝓞_K : ℤ[θ]]` is because
-`disc(minpoly θ) = [𝓞_K : ℤ[θ]]² Δ_K`. -/
+Citation: J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Theorem 3.41 (p. 62),
+Remarks 3.42–3.43 (p. 63), Proposition 2.24 and Remark 2.25 (pp. 33–34).
+Verdict: IMPLIED (secondary: Milne ANT). By Remark 2.25, `disc(minpoly θ) = [𝓞_K : ℤ[θ]]² Δ_K`,
+so `ℓ ∤ disc(minpoly θ)` makes Remark 3.43 apply and makes `f̄` squarefree; the factor `X − s`
+gives `𝔏 = (ℓ, θ − s)` with `e = f = 1`, and the field `rep` of `QuadData` follows from
+`ord_𝔏 ℓ = 1`. D. A. Marcus, *Number Fields*, Ch. 3, Thm 27, J. Neukirch, *Algebraic Number
+Theory*, Ch. I, Prop. 8.3, and H. Cohen, GTM 138, Thm 4.8.13, were not accessed. -/
 def DedekindKummer : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] (θ : 𝓞 K), Algebra.adjoin ℚ {(θ : K)} = ⊤ →
     ∀ (ℓ s : ℕ), ℓ.Prime → ¬ (ℓ : ℤ) ∣ discTilde θ → (ℓ : ℤ) ∣ (minpoly ℤ θ).eval (s : ℤ) →
@@ -233,10 +253,12 @@ def DedekindKummer : Prop :=
 /-- **C11** — the Riemann zeta function has no real zero in `(0, 1)` (indeed `ζ(β) < 0` there,
 from `(1 − 2^{1−β}) ζ(β) = ∑ (−1)^{n−1} n^{−β} > 0`).
 
-Citation: E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, 2nd ed. (rev.
-D. R. Heath-Brown), Oxford, 1986, §2.2 (citation unverified); H. M. Edwards, *Riemann's Zeta
-Function*, Academic Press, 1974, §1.8 (citation unverified). The identity `(1 − 2^{1−s}) ζ(s) =
-η(s)` (alternating series) is standard (verified, e.g. Wikipedia "Dirichlet eta function"). -/
+Citation: Wikipedia, "Dirichlet eta function", for the identity `η(s) = (1 − 2^{1−s}) ζ(s)`
+(`Re s > 0`).
+Verdict: IMPLIED (secondary: Wikipedia, Dirichlet eta function). For `0 < β < 1` the
+alternating series gives `η(β) ≥ 1 − 2^{−β} > 0`, while `1 − 2^{1−β} < 0`, so `ζ(β) < 0`.
+E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, §2.2, and H. M. Edwards, *Riemann's
+Zeta Function*, §1.8, were not accessed. -/
 def RiemannZetaNeZeroIoo : Prop :=
   ∀ {β : ℝ}, 0 < β → β < 1 → riemannZeta (β : ℂ) ≠ 0
 
@@ -244,9 +266,10 @@ def RiemannZetaNeZeroIoo : Prop :=
 `|Δ_F|^{[L:F]} ≤ |Δ_L|` (from `Δ_L = Δ_F^{[L:F]} · N_{F/ℚ}(𝔡_{L/F})` with `N(𝔡_{L/F})` a
 positive integer).
 
-Citation: Neukirch, *Algebraic Number Theory*, Ch. III, Cor. 2.10 (citation unverified);
-Marcus, *Number Fields*, Ch. 2, Exercise 23 (the relative discriminant satisfies
-`disc_K(α₁β₁, …) = (disc_L(α₁, …))^m N_{L/K}(disc_M(β₁, …))`; verified in the text). -/
+Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, Cor. (2.10); D. Marcus, *Number
+Fields*, Ch. 2, Exercise 23.
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. -/
 def AbsDiscrPowLe : Prop :=
   ∀ {L : Type} [Field L] [NumberField L] (F : IntermediateField ℚ L),
     |((discr F : ℤ) : ℝ)| ^ Module.finrank F L ≤ |((discr L : ℤ) : ℝ)|
@@ -256,10 +279,10 @@ function: if `ζ_{F₁} = ζ_{F₂}` (the chosen continuations `dzeta`, away fro
 `F₁, F₂`, then `F₁ ≃ₐ[ℚ] F₂`. (For quadratic fields `ζ_F = ζ · L(·, χ_D)` and the real primitive
 character `χ_D` determines the fundamental discriminant `D`.)
 
-Citation: Marcus, *Number Fields*, Ch. 7, Theorem 43, Corollary 5 (a normal extension is
-determined by its set of completely split primes; verified in the text, chapter number not
-checked), applied to the primes split in `F₁, F₂` read off from `ζ_F = ζ L(·, χ_D)`;
-Neukirch, *Algebraic Number Theory*, Ch. VII, §5 (citation unverified). -/
+Citation: D. Marcus, *Number Fields*, Theorem 43, Corollary 5 (chapter unconfirmed);
+J. Neukirch, *Algebraic Number Theory*, Ch. VII, §5.
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. -/
 def QuadIsoOfDzetaEq : Prop :=
   DedekindZetaContinuation → ∀ {F₁ F₂ : Type} [Field F₁] [NumberField F₁] [Field F₂]
     [NumberField F₂], Module.finrank ℚ F₁ = 2 → Module.finrank ℚ F₂ = 2 →
@@ -270,9 +293,11 @@ def QuadIsoOfDzetaEq : Prop :=
 iff `u` is a non-square modulo `𝔭`. (The hypothesis that `u` is a non-square in `K` is what makes
 `L = K(z)`; without it `z ∈ K` is possible and the statement fails, e.g. `K = ℚ`, `u = 1`.)
 
-Citation: Marcus, *Number Fields*, Ch. 3, Theorem 27 (verified; `X² − u` irreducible mod `𝔭`
-iff `u` is a non-square, and `𝓞_K[z]` has index prime to `𝔭` since `disc = 4u` is a `𝔭`-unit);
-Neukirch, Ch. I, Prop. 8.3 (number unverified); Cohen, GTM 138, Thm 4.8.13 (unverified). -/
+Citation: J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Theorem 3.41 (p. 62) and
+Remark 3.43 (p. 63).
+Verdict: IMPLIED (secondary: Milne ANT), applied to `A = 𝓞_K`, `α = z`, `f = X² − u`:
+`D(1, z) = 4u` is prime to `𝔭`, and `X² − ū` is irreducible over `𝓞_K/𝔭` iff `ū` is a
+non-square. D. A. Marcus, *Number Fields*, Ch. 3, Thm 27, was not accessed. -/
 def InertIffNonsquare : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal], (2 : 𝓞 K) ∉ 𝔭 → ∀ (u : 𝓞 K), u ∉ 𝔭 →
@@ -284,9 +309,9 @@ def InertIffNonsquare : Prop :=
 `π ∈ 𝔭 ∖ 𝔭²` and `w ∉ 𝔭` (so `ord_𝔭(z²)` is odd), is not inert in `L`: `X² − πw` is Eisenstein
 at `𝔭`, so `𝔭 𝓞_L = 𝔓²` is ramified.
 
-Citation: Marcus, *Number Fields*, Ch. 3, Theorem 21 (`∑ eᵢfᵢ = n`; verified), together with
-the Eisenstein criterion at `𝔭` (Marcus, appendix A; Serre, *Local Fields*, Ch. I, §6, Prop. 17,
-citation unverified) giving `e = 2`. -/
+Citation: J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Proposition 3.53 (p. 66).
+Verdict: IMPLIED (secondary: Milne ANT). An Eisenstein polynomial relative to `𝔭` makes `𝔭`
+totally ramified in `K[α]`, and `X² − ϖw` is Eisenstein at `𝔭`. -/
 def NotInertOfOddOrd : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal], (2 : 𝓞 K) ∉ 𝔭 → ∀ (ϖ w : 𝓞 K), ϖ ∈ 𝔭 → ϖ ∉ 𝔭 ^ 2 →
@@ -297,9 +322,10 @@ def NotInertOfOddOrd : Prop :=
 square in `K`: `|Δ_L| ≤ |Δ_K|² |N_{K/ℚ}(4h)|`. (The relative discriminant ideal `𝔡_{L/K}`
 divides `disc(X² − h) = 4h`, and `Δ_L = Δ_K² · N_{K/ℚ}(𝔡_{L/K})`.)
 
-Citation: Neukirch, *Algebraic Number Theory*, Ch. III, (2.9), (2.10) and Ch. I (2.12)
-(citation unverified); Marcus, *Number Fields*, Ch. 2, Exercise 23 (tower formula for relative
-discriminants; verified in the text). -/
+Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
+D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
+Verdict: AS CITED, NOT ACCESSED. No legal copy of the source could be reached, so this field is
+taken on faith from the citation. -/
 def AbsDiscrLeOfSq : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (h : 𝓞 K), h ≠ 0 → Module.finrank K L = 2 → (¬ ∃ w : K, w ^ 2 = (h : K)) →
@@ -312,9 +338,11 @@ in a number field `K` (the `ℤ`-spans of two `ℚ`-bases `b'`, `b` of `K`), the
 `disc(H) = [G : H]² disc(G)`, where `disc` is the discriminant of the trace form
 (`Algebra.discr ℚ` of the basis; it does not depend on the choice of `ℤ`-basis of the lattice).
 
-Citation: Marcus, *Number Fields*, Ch. 2, Exercise 27(c) (verified in the text: for free abelian
-groups `H ⊆ G` of rank `n`, `disc(H) = [G : H]² disc(G)`). This is used (Lemma 5.1(3), PDF
-p. 42) with `G = A = ℤ[θ]` and `H = γA`, giving `|A/γA| = |N(γ)|`. -/
+Citation: J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), (2.23) in the proof of
+Proposition 2.24 (pp. 33–34), Remark 2.25 (p. 34), and the index statement on p. 31.
+Verdict: IMPLIED (secondary: Milne ANT). D. A. Marcus, *Number Fields*, Ch. 2, Exercise 27(c),
+was not accessed. This is used (Lemma 5.1(3), PDF p. 42) with `G = A = ℤ[θ]` and `H = γA`,
+giving `|A/γA| = |N(γ)|`. -/
 def DiscIndexFormula : Prop :=
   ∀ (K : Type) [Field K] [NumberField K] (b b' : Module.Basis (Fin (Module.finrank ℚ K)) ℚ K),
     Submodule.span ℤ (Set.range b') ≤ Submodule.span ℤ (Set.range b) →
@@ -328,44 +356,51 @@ factorization of `ζ_F` (C9), and the rest, see the fields below; C8, the AKS pr
 §2.1, is `Primitives.aks` in `CostModel.lean`) and the discriminant-index
 formula (C17, `discIndex`). -/
 structure ClassicalInputs : Prop where
-  /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (Davenport, MNT, Ch. 18). -/
+  /-- C1, Prop. 2.6(1): PNT, de la Vallée Poussin error term (de la Vallée Poussin 1899, n° 67,
+  p. 63; IMPLIED (primary)). -/
   pnt : PNTWithError
-  /-- C2, Prop. 2.6(1): `π(u+h) − π(u) < 2h/ln h` (Montgomery–Vaughan,
-  Mathematika 20 (1973), 119–134, Thm 2). -/
+  /-- C2, Prop. 2.6(1): `π(u+h) − π(u) < 2h/ln h` (Montgomery–Vaughan, Mathematika 20 (1973),
+  Thm 2, (1.10); IMPLIED (primary)). -/
   brunTitchmarsh : BrunTitchmarsh
   /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Pomerance, Integers 11A (2011), Art. 19,
   Thm 1, with `scripts/classical_small_cases.py` for `r ≤ 10`; IMPLIED (primary)). -/
   polyaVinogradov : PolyaVinogradov
-  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14). -/
+  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14; AS CITED, NOT
+  ACCESSED). -/
   landauPage : LandauPage
-  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13). -/
+  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13; AS CITED, NOT
+  ACCESSED). -/
   largeSieve : LargeSieve
-  /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, unverified). -/
+  /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, p. 77; IMPLIED (primary)). -/
   zetaCont : DedekindZetaContinuation
-  /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), 135–152,
-  Lemma 8). -/
+  /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), Lemma 8, p. 145;
+  IMPLIED (primary)). -/
   stark : StarkLemma
-  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464,
-  Thm 1.3, number unverified). -/
+  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; AS CITED, NOT
+  ACCESSED). -/
   chebotarev : EffectiveChebotarev
-  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII; unverified). -/
+  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII, §5; AS CITED, NOT
+  ACCESSED). -/
   quadZeta : QuadraticZetaFactorization
-  /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Marcus, Ch. 3, Thm 27; Neukirch I.8.3). -/
+  /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Milne, ANT, Thm 3.41; IMPLIED (secondary)). -/
   dedekindKummer : DedekindKummer
-  /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (Titchmarsh §2.2, unverified). -/
+  /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (Dirichlet eta function; IMPLIED (secondary)). -/
   riemannZetaNeZero : RiemannZetaNeZeroIoo
-  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Marcus Ch. 2, Ex. 23; Neukirch III.2.10). -/
+  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); AS CITED, NOT ACCESSED). -/
   absDiscrPowLe : AbsDiscrPowLe
-  /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus Thm 43, Cor. 5). -/
+  /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus, Thm 43, Cor. 5; AS CITED, NOT
+  ACCESSED). -/
   quadIsoOfDzetaEq : QuadIsoOfDzetaEq
-  /-- C14: for `u` a non-square in `K`, inert iff `u` non-square mod `𝔭` (Marcus Ch. 3,
-  Thm 27). -/
+  /-- C14: for `u` a non-square in `K`, inert iff `u` non-square mod `𝔭` (Milne, ANT, Thm 3.41;
+  IMPLIED (secondary)). -/
   inertIffNonsquare : InertIffNonsquare
-  /-- C15: odd valuation implies not inert (Marcus Ch. 3, Thm 21 + Eisenstein). -/
+  /-- C15: odd valuation implies not inert (Milne, ANT, Prop. 3.53; IMPLIED (secondary)). -/
   notInertOfOddOrd : NotInertOfOddOrd
-  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Marcus Ch. 2, Ex. 23; Neukirch III.2.9–2.10). -/
+  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Neukirch, ANT, III (2.9)–(2.10); AS CITED, NOT
+  ACCESSED). -/
   absDiscrLeOfSq : AbsDiscrLeOfSq
-  /-- C17: `disc(H) = [G : H]² disc(G)` for full lattices `H ⊆ G` (Marcus Ch. 2, Ex. 27(c)). -/
+  /-- C17: `disc(H) = [G : H]² disc(G)` for full lattices `H ⊆ G` (Milne, ANT, (2.23),
+  Rem. 2.25; IMPLIED (secondary)). -/
   discIndex : DiscIndexFormula
 
 end IntegerFactorization

@@ -25,7 +25,11 @@ proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-
 `≤ L_N[1/3, 40]`.
 
 The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
-(`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites) and
+(`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field
+was checked against its source, except seven taken as cited because no legal copy of the source
+could be reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`,
+C12 `absDiscrPowLe`, C13 `quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked "as cited, not
+accessed") and
 `Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
 states for them). In addition, the steps listed in `docs/costs.md` §B are charged the cost the
 paper states for them rather than built from primitives, so the theorem also relies on those
@@ -35,6 +39,9 @@ on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 Documentation:
 - `docs/costs.md`: every charged step of the algorithm against the cost the paper states.
 - `docs/DEVIATIONS.md`: the differences from the paper.
+- `docs/classical-inputs.md`: each field of `ClassicalInputs` against its source (quote,
+  comparison, derivation, verdict). The small-case checks of C2, C3 and C5 are
+  `scripts/classical_small_cases.py`, run by hand.
 
 ## Building
 

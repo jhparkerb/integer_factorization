@@ -1,0 +1,594 @@
+# Classical inputs: each field checked against its source
+
+This file records, for each of the 17 fields of `ClassicalInputs`
+(`IntegerFactorization/ClassicalInputs.lean`), the source that was read, a short verbatim quote,
+the comparison with the Lean statement, the derivation where the two forms differ, and a verdict.
+
+Verdicts:
+- `IMPLIED (primary)`: the original source was read and implies the Lean field.
+- `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
+- `AS CITED, NOT ACCESSED`: no legal copy of a suitable source could be reached, so the field
+  is kept as stated and taken on faith from its citation. This applies to C4, C5, C7, C9, C12,
+  C13 and C16. The list at the end gives, for each, the exact locator to look up.
+- `MISMATCH`: the Lean field says more than the source. No field has this verdict.
+
+Every field had the same five comparison checks:
+- (a) every hypothesis of the source is present in Lean or implied by Lean's hypotheses;
+- (b) each explicit constant in Lean is no stronger than the source's;
+- (c) quantifier order: constants are existential only where the source's are absolute;
+- (d) normalization;
+- (e) strict versus non-strict inequalities.
+
+"Lean" below means the `Prop` as it stands in `ClassicalInputs.lean`, re-read from the code.
+Each field's docstring there gives the same locator, word for word, after `Citation:`, and the
+verdict after `Verdict:`.
+
+Sources were obtained only from publisher open access, author pages, GDZ (Göttinger
+Digitalisierungszentrum), the Internet Archive public-domain scans, Numdam and arXiv. Springer, AMS,
+Wiley and CUP pages were behind bot challenges or paywalls and were not used.
+
+## Summary
+
+| # | Field | Source read | Verdict |
+|---|---|---|---|
+| C1 | `pnt` | de la Vallée Poussin 1899, §67, p. 63 | IMPLIED (primary) |
+| C2 | `brunTitchmarsh` | Montgomery–Vaughan 1973, Thm 2, (1.10), p. 121 | IMPLIED (primary) |
+| C3 | `polyaVinogradov` | Pomerance 2011, Thm 1, p. 3, plus the computation for 3 ≤ r ≤ 10 | IMPLIED (primary) |
+| C4 | `landauPage` | none reachable (Davenport Ch. 14; Page 1935) | AS CITED, NOT ACCESSED |
+| C5 | `largeSieve` | none reachable for `L − 1 + Q²` (Iwaniec–Kowalski Thm 7.13) | AS CITED, NOT ACCESSED |
+| C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
+| C6 | `stark` | Stark 1974, Lemma 8, p. 145 (and Lemma 3, p. 139) | IMPLIED (primary) |
+| C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | AS CITED, NOT ACCESSED |
+| C9 | `quadZeta` | none quoted | AS CITED, NOT ACCESSED |
+| C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
+| C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
+| C12 | `absDiscrPowLe` | none quoted | AS CITED, NOT ACCESSED |
+| C13 | `quadIsoOfDzetaEq` | none quoted | AS CITED, NOT ACCESSED |
+| C14 | `inertIffNonsquare` | Milne, ANT v3.08, Thm 3.41, Rem. 3.43 | IMPLIED (secondary: Milne ANT) |
+| C15 | `notInertOfOddOrd` | Milne, ANT v3.08, Prop. 3.53 | IMPLIED (secondary: Milne ANT) |
+| C16 | `absDiscrLeOfSq` | none quoted | AS CITED, NOT ACCESSED |
+| C17 | `discIndex` | Milne, ANT v3.08, (2.23), Prop. 2.24, Rem. 2.25 and p. 31 | IMPLIED (secondary: Milne ANT) |
+
+Numeric small-case checks of C2, C3 and C5 are in `scripts/classical_small_cases.py` (see the
+"Numeric checks" section). Lean-side normalization checks are in the "Lean-side normalization"
+section.
+
+---
+
+## C1 `pnt` (`PNTWithError`)
+
+- **Locator.** Ch.-J. de la Vallée Poussin, "Sur la fonction ζ(s) de Riemann et le nombre des
+  nombres premiers inférieurs à une limite donnée", *Mém. couronnés et autres mém. publ. par l'Acad.
+  roy. des sci., des lettres et des beaux-arts de Belgique*, coll. in-8°, t. 59 (1899–1900), end of
+  n° 67, p. 63.
+  - The copy read is the public-domain scan at archive.org, item `memoirescouronnesetautrinoc59`,
+    PDF page 73.
+  - The paper's own citation, Davenport, *Multiplicative Number Theory*, 3rd ed., Ch. 18, p. 113,
+    was not accessed.
+- **Source statement** (p. 63): "Si l'on désigne par F (x) la fonction qui exprime combien il y a
+  de nombres premiers < x, F (x) aura pour valeur asymptotique Li (x) quand x tendra vers
+  l'infini. De plus, la différence entre ces deux fonctions ne pourra pas être d'un ordre de
+  grandeur supérieur à celui de la fonction (x / lx) √(ρ lx) e^{−√(ρ lx)}, où ρ = 0,03282."
+  Li is defined on p. 60 as the principal value lim_{ε→0}(∫₀^{1−ε} + ∫_{1+ε}^x) dt/lt.
+- **Lean statement.** There exist `c > 0` and `C ≥ 1` such that for every real `x ≥ 2`,
+  `|π(⌊x⌋) − Li x| ≤ C x exp(−c √(ln x))`, where `Li x = ∫₂ˣ dt/ln t`.
+- **Comparison.**
+  - (a) The source has no hypotheses.
+  - (b) The constants are existential in Lean and absolute in the source.
+  - (c) The quantifier order matches.
+  - (d) There are four normalization differences:
+    - the source's `Li` is the principal value from 0, while Lean's starts at 2;
+    - the source counts primes `< x`, while Lean counts primes `≤ ⌊x⌋`;
+    - the source's bound is an order-of-magnitude bound as `x → ∞`, while Lean's holds for every `x ≥ 2`;
+    - the error shapes differ.
+  - (e) Both are non-strict.
+- **Derivation.**
+  1. `(x/ln x)√(ρ ln x) e^{−√(ρ ln x)} = √ρ · x (ln x)^{−1/2} e^{−√ρ √(ln x)} ≤ x e^{−√ρ √(ln x)}`
+     for `x ≥ e`. So for `x ≥ x₀`, `|F(x) − li(x)| ≤ A x e^{−c√(ln x)}` with `c = √ρ`.
+  2. `li(x) − Li(x) = li(2)`, a constant. Also `|π(⌊x⌋) − F(x)| ≤ 1`.
+  3. `g(x) = x e^{−c√(ln x)}` is continuous and positive on `[2, ∞)` and tends to ∞, so it has
+     a positive minimum `m` there. The constants `li(2) + 1` and the bounded quantity
+     `|π(⌊x⌋) − Li x|` on `[2, x₀]` are therefore each at most `(const/m)·g(x)`.
+  4. Enlarging `C` absorbs everything, and `C ≥ 1` is free.
+- **Verdict.** IMPLIED (primary).
+
+## C2 `brunTitchmarsh` (`BrunTitchmarsh`)
+
+- **Locator.** H. L. Montgomery and R. C. Vaughan, "The large sieve", *Mathematika* 20 (1973),
+  119–134, Theorem 2, inequality (1.10), p. 121.
+  - `π(x, k, l)` is defined on p. 120.
+  - The copy read is the author-hosted PDF at
+    personal.science.psu.edu/rcv4/personal/Publications/large_sieve.pdf
+    (doi:10.1112/S0025579300004708).
+- **Source statement** (p. 121): "THEOREM 2. Let x and y be positive real numbers, and let k and
+  l be relatively prime positive integers. Then π(x + y, k, l) − π(x, k, l) < 2y / (φ(k) log
+  (y/k)) (1.10) provided only that y > k." On p. 120: "Let π(x, k, l) be the number of primes
+  p ⩽ x with p ≡ l (mod k)."
+- **Lean statement.** For all real `u ≥ 1` and `h > 1`, `π(⌊u + h⌋) − π(⌊u⌋) < 2h / ln h`.
+- **Comparison.**
+  - (a) Take `k = l = 1` (coprime, `φ(1) = 1`). The source needs `x > 0` and `y > 1`, and Lean
+    has `u ≥ 1` and `h > 1`.
+  - (b) The constant is 2 in both.
+  - (c) The statement is universal, with no constants.
+  - (d) `π(x, 1, 1)` counts all primes `≤ x`, which equals `π(⌊x⌋)` for real `x`. The log is
+    the natural log.
+  - (e) Both are strict. Note that the "particular case" (1.12) on the same page is printed with
+    `⩽`, so only (1.10) gives Lean's strict `<`.
+- **Derivation.** (1.10) with `k = l = 1`, `x = u`, `y = h`.
+- **Verdict.** IMPLIED (primary). The theorem number "Theorem 2" in the paper and the docstring
+  is correct.
+
+## C3 `polyaVinogradov` (`PolyaVinogradov`)
+
+- **Locator.** C. Pomerance, "Remarks on the Pólya–Vinogradov inequality", *Integers* 11A (2011),
+  Article 19 (Proceedings of the Integers Conference 2009), doi:10.1515/integ.2011.039, Theorem 1,
+  p. 3.
+  - The copy read is integers-ejcnt.org/a16int2009/a16int2009.pdf. Crossref gives
+    doi:10.1515/integ.2011.039 as *Integers* vol. 11, issue 4 (de Gruyter print), with no page
+    numbers.
+  - The paper's own citation, Montgomery–Vaughan, *Multiplicative Number Theory I*, Thm 9.18, was
+    not accessed.
+  - Davenport Ch. 23 was not accessed.
+- **Source statement** (p. 1): "S(χ) = max_{M,N} |∑_{a=M}^{N} χ(a)|". On p. 3: "Theorem 1. For χ
+  a primitive character to the modulus q > 1, we have S(χ) ≤ (2/π²) q^{1/2} log q + (4/π²)
+  q^{1/2} log log q + (3/2) q^{1/2}, χ even; (1/(2π)) q^{1/2} log q + (1/π) q^{1/2} log log q +
+  q^{1/2}, χ odd."
+- **Lean statement.** For every `r > 1`, every primitive `χ` mod `r` (that is, conductor `r`),
+  every `M₁ ∈ ℤ` and every `L ≥ 1`, `‖∑_{M₁<n≤M₁+L} χ(n)‖ < √r ln r`.
+- **Comparison.**
+  - (a) Primitive with `q > 1` matches.
+  - (b) Lean's constant 1 is weaker than Pomerance's bound once `q ≥ 11`. For `q ≤ 10` it is
+    not implied by Theorem 1 alone, so the small cases are checked by computation (see the
+    derivation).
+  - (c) The statement is universal.
+  - (d) Lean's intervals `(M₁, M₁+L]` are integer intervals `[M₁+1, M₁+L]`, which are covered by
+    Pomerance's max over `M, N`. The log is the natural log.
+  - (e) Pomerance gives `≤`, while Lean needs `<`. The derivation closes this gap.
+- **Derivation.** Write `f_e(q) = (2/π²)ln q + (4/π²)ln ln q + 3/2` and
+  `f_o(q) = (1/2π)ln q + (1/π)ln ln q + 1`.
+  1. Theorem 1 gives `S(χ) ≤ √q f(q)`. So `S(χ) < √q ln q` whenever `f(q) < ln q`.
+  2. The difference `ln q − f_e(q)` has derivative `((1 − 2/π²) − (4/π²)/ln q)/q`, which is
+     positive for `q ≥ 2`. Its value is −0.0020 at `q = 10` and +0.0575 at `q = 11`.
+  3. The difference `ln q − f_o(q)` is increasing for `q ≥ 2`. Its value is −0.106 at `q = 3`
+     and +0.062 at `q = 4`.
+  4. Hence Theorem 1 implies Lean's strict inequality for all `q ≥ 11`.
+  5. For `3 ≤ q ≤ 10`, every primitive character was checked exhaustively by
+     `scripts/classical_small_cases.py`. The check covers `3 ≤ r ≤ 300`, and its smallest
+     margin is `√3 ln 3 − 1 = 0.903` at `r = 3`. No primitive character mod 2 exists.
+- **Verdict.** IMPLIED (primary). The source is Pomerance Thm 1 together with the computation
+  for `3 ≤ r ≤ 10`.
+
+## C4 `landauPage` (`LandauPage`)
+
+- **Locator.** H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM
+  74, Springer, 2000, Ch. 14, p. 95 (the paper's citation; the original is A. Page, Proc. London
+  Math. Soc. (2) 39 (1935)).
+  - Neither Davenport nor Page was accessed.
+  - E. Landau, "Über die Klassenzahl imaginär-quadratischer Zahlkörper", Nachr. Ges. Wiss.
+    Göttingen 1918, 285–295 (GDZ PPN252457811_1918, LOG_0026) was opened. It treats only
+    imaginary-quadratic discriminants (p. 286: "wo χ(n) der Charakter (−k/n) mod. k ist"). It
+    therefore does not cover all real primitive characters and is not used as the source.
+- **Source statement.** Not accessed.
+- **Lean statement.** There is `c ∈ (0, 1/4)` such that for every real `Z ≥ 3` the following
+  holds. Let `χ₁` mod `r₁` and `χ₂` mod `r₂` be primitive with `χᵢ² = 1` and `rᵢ ≤ Z`. If each
+  `L(s, χᵢ)` (Mathlib's `LFunction`) has a real zero `β ∈ [1 − c/ln Z, 1)`, then `r₁ = r₂` and
+  `χ₁ = χ₂`.
+- **Comparison.** These are prepared for when the source is read.
+  - (a) Lean includes the trivial character mod 1, which is primitive in Mathlib (checked in
+    Lean, see below) and whose `LFunction` is `riemannZeta`.
+  - (b) and (c) `c` is existential and absolute in both.
+  - (d) The conductor is Mathlib's `conductor`, and the log is the natural log.
+  - (e) The paper has `β ≥ 1 − c/ln Z`. The expected source form is `β > 1 − c/log z`.
+- **Derivation (ready for the source).**
+  1. If the source gives `c_D` with strict `>`, take `c = min(c_D/2, 1/5)`. Then
+     `β ≥ 1 − c/ln Z` implies `β > 1 − c_D/ln Z`, and `c < 1/4`.
+  2. The trivial character mod 1 never satisfies the hypothesis. A zero would be
+     `β ≥ 1 − (1/4)/ln 3 > 0.77` with `ζ(β) = 0`, which contradicts C11.
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C5 `largeSieve` (`LargeSieve`)
+
+- **Locator.** H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloq. Publ. 53, 2004,
+  Theorem 7.13 (the paper's citation).
+  - Iwaniec–Kowalski was not accessed.
+  - Montgomery–Vaughan 1973 (the same PDF as C2) was read. Its Theorem 1, (1.4), p. 119, gives
+    only the additive constant `N + δ⁻¹`. On p. 120 it says that "Bombieri and Davenport [3]
+    have given examples in which Δ(N, δ) = N + δ⁻¹ − 1". It does not prove `N − 1 + δ⁻¹`.
+  - Montgomery–Vaughan, "Hilbert's inequality", J. London Math. Soc. (2) 8 (1974) 73–82
+    (author-hosted) was also read. It proves the Hilbert-type inequality, not the `N − 1 + δ⁻¹`
+    form.
+- **Source statement.** For `L − 1 + Q²`: not accessed. For the weaker constant, MV 1973 p. 119:
+  "THEOREM 1. Let S(x) and δ be as in (1.1) and (1.3), respectively. Then ∑_{r=1}^{R} |S(x_r)|² ⩽
+  (N + δ⁻¹) ∑_{M+1}^{M+N} |a_n|². (1.4)"
+- **Lean statement.** For all `Q, L ≥ 1`, `M₁ ∈ ℤ` and `a : ℤ → ℂ`:
+  `∑_{r=1}^{Q} (r/φ(r)) ∑_{χ primitive mod r} ‖∑_{M₁<n≤M₁+L} a_n χ(n)‖² ≤ (L − 1 + Q²) ∑ ‖a_n‖²`.
+  The sum includes `r = 1` with the trivial character.
+- **Comparison.**
+  - (a) Not assessable without IK.
+  - (b) Lean's constant `L − 1 + Q²` is exactly the paper's. The source read (MV 1973) supports
+    only `L + Q²`.
+  - (c) The statement is universal.
+  - (d) The weight is `r/φ(r)`, characters are primitive including the trivial character mod 1,
+    and the interval is `(M₁, M₁+L]`.
+  - (e) Both are non-strict.
+- **Derivation of the weaker `L + Q²` form**, which is what the sources read support.
+  1. For primitive `χ` mod `q`: `τ(χ̄) χ(n) = ∑_{a mod q} χ̄(a) e(an/q)` for all `n`, and
+     `|τ|² = q`.
+  2. So `q |∑ aₙχ(n)|² = |∑_{(a,q)=1} χ̄(a) S(a/q)|²`.
+  3. Summing over all characters mod `q` (a superset of the primitive ones) and using
+     orthogonality gives `(q/φ(q)) ∑*_χ |∑ aₙχ(n)|² ≤ ∑_{(a,q)=1} |S(a/q)|²`.
+  4. The Farey points `a/q` with `q ≤ Q` are `Q⁻²`-spaced. MV (1.4) then gives
+     `≤ (L + Q²) ∑|aₙ|²`. For `Q = 1`, Cauchy–Schwarz gives the same bound.
+  5. This derivation does not reach `L − 1`. The consumer
+     `stepG_LS` (`Sec3/HybridLargeSieve.lean`) uses the `L − 1` to get `2δX + Q²`
+     exactly, as the paper does on PDF p. 16.
+- **Numeric check.** `scripts/classical_small_cases.py` checked 14040 cases (Q ≤ 10, L ≤ 40,
+  M₁ ∈ {−7, 0, 5}, random and character-aligned aₙ). The smallest relative margin is 0
+  (equality at Q = L = 1), and none is negative.
+- **Verdict.** AS CITED, NOT ACCESSED. This is not a mismatch: the source for `L − 1 + Q²` was
+  not read.
+
+## C0′ `zetaCont` (`DedekindZetaContinuation`)
+
+- **Locator.** E. Hecke, "Über die Zetafunktion beliebiger algebraischer Zahlkörper", Nachr. Ges.
+  Wiss. Göttingen, Math.-Phys. Kl. 1917, 77–89, p. 77.
+  - The copy read is GDZ PPN252457811_1917, LOG_0010, scan page 83.
+- **Source statement** (p. 77): "Ist k ein beliebiger algebraischer Zahlkörper und ζ_k(s) die zu k
+  gehörige Dirichlet-Dedekindsche Zetafunktion, so ist (s−1)ζ_k(s) eine ganze transzendente
+  Funktion von s und genügt einer Funktionalgleichung, ähnlich der bekannten für die
+  Riemannsche Funktion ζ(s) gültigen."
+- **Lean statement.** For every number field `K` there is `Z : ℂ → ℂ`, differentiable on
+  `ℂ ∖ {1}`, with `Z s = dedekindZeta K s` for `Re s > 1`.
+- **Comparison.**
+  - (a) The source covers every number field.
+  - (b) and (c) There are no constants.
+  - (d) Mathlib's `dedekindZeta K s` is `LSeries (n ↦ #{I : absNorm I = n}) s`
+    (`Mathlib/NumberTheory/NumberField/DedekindZeta.lean`). This is ζ_k for `Re s > 1`.
+  - (e) Not applicable.
+- **Derivation.** Take `Z(s) = E(s)/(s−1)`, where `E` is Hecke's entire function `(s−1)ζ_k(s)`.
+  `Z` is holomorphic on `ℂ ∖ {1}`. The continuation is unique because `ℂ ∖ {1}` is connected,
+  so `dzeta K` is this function.
+- **Verdict.** IMPLIED (primary).
+
+## C6 `stark` (`StarkLemma`)
+
+- **Locator.** H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
+  (1974), 135–152, Lemma 8, p. 145 (and Lemma 3, p. 139).
+  - The copy read is the GDZ scan PPN356556735_0023, LOG_0016, scan pages 145 and 151.
+- **Source statement** (p. 145): "Lemma 8. Let k be a field of degree n > 1 and let c₁(n) = 4 if
+  k/Q is normal, c₁(n) = 4n! otherwise. Suppose there is a real β in the range
+  1 − [c₁(n) log |D_k|]⁻¹ ≦ β < 1 such that ζ_k(β) = 0. Then there is a quadratic field F
+  contained in k such that ζ_F(β) = 0 also." On p. 139, Lemma 3: "Also if M ≠ Q, ζ_M(s) has at
+  most one zero in the region S given by all s with σ ≧ 1 − (4 log |D_M|)⁻¹,
+  |t| ≦ (4 log |D_M|)⁻¹; if such a zero exists, it is real and simple."
+- **Lean statement.** There is `c > 0` such that the following holds for every number field `E`
+  with `[E:ℚ] > 1`. Suppose `β < 1` is real, `β ∈ starkBox E`, `dzeta E β = 0` and
+  `β ≥ 1 − 1/(c · n_E! · ln |d_E|)`. Then some intermediate field `F` with `[F:ℚ] = 2` has
+  `dzeta F β = 0`.
+- **Comparison.**
+  - (a) Degree > 1 is present. The box hypothesis is extra, which only weakens Lean.
+  - (b) Take `c = 4`. Then `c₁(n) ≤ 4 n!` in both cases, and `ln |d_E| > 0` because
+    `|d_E| ≥ 3` (Mathlib `abs_discr_gt_two`). So `1 − 1/(4 n! ln d) ≥ 1 − 1/(c₁(n) ln d)`.
+  - (c) The constant is existential in Lean and absolute in the source.
+  - (d) The log is the natural log and `D_k` is used in absolute value. `dzeta` is the
+    continuation (C0′).
+  - (e) Both are non-strict (`≦ β`).
+- **Derivation.** As in (b).
+- **Verdict.** IMPLIED (primary). The locators "Lemma 8, p. 145" and "Lemma 3" in the docstring
+  are correct.
+
+## C7 `chebotarev` (`EffectiveChebotarev`)
+
+- **Locator.** J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotarev density
+  theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
+  Press, 1977, 409–464, the unconditional bound for `π_C` (Theorem 1.3 in the paper's citation;
+  other authors cite it as Corollary 1.3).
+  - Not accessed. It is not on Odlyzko's publication page, Lagarias's page returns 403, and the
+    volume is not open access.
+- **Secondary statements seen.** They are not accepted as the source (secondary sources are
+  accepted only for C0′ and C9–C17) and are recorded for a later check against the original.
+  - J.-P. Serre, "Quelques applications du théorème de densité de Chebotarev", Publ. Math. IHÉS
+    54 (1981), Théorème 2, p. 132 (Numdam). It gives
+    `|π_C(x) − (|C|/|G|)Li(x)| ≤ (|C|/|G|)Li(x^β) + c₁|C̃| x exp(−c₂ n_E^{−1/2} log^{1/2} x)`
+    "pour tout x ⩾ 2 tel que log x ⩾ c₃ n_E log² d_E", with "Li(x) = ∫₂^x dt/log t". It also
+    says "Le cas traité dans [23] est celui où C est une classe de conjugaison".
+  - Pierce, Turnage-Butterbaugh and Wood, arXiv:1709.09637, Theorem B, cite "[LO75, Corollary
+    1.3]". They state the threshold as "For all x ≥ exp(10 n_L (log D_L)²)", with coefficient
+    |C|/|G| on Li(x^{β₀}) and `C₁ x exp(−C₂ n_L^{−1/2} (log x)^{1/2})`.
+  - Das, Kadiri and Ng, arXiv:2508.09480, p. 2, cite the π_C bound as "[33, Theorem 1.3]".
+  - So the theorem number is still unsettled (Theorem 1.3 versus Corollary 1.3), and Serre's
+    restatement leaves the threshold constant as an unnamed absolute `c₃`.
+- **Lean statement.** There are `c > 0` and `C ≥ 1` with two properties.
+  - (a) For every `K` with `n_K > 1` and every `x ≥ exp(10 n_K (ln d_K)²)`:
+    `|#{𝔭 ≠ 0 prime : N𝔭 ≤ x} − Li x| ≤ exceptionalTerm K x + C x exp(−c n_K^{−1/2} √(ln x))`.
+  - (b) For every quadratic `E/K` and every `x ≥ exp(10 n_E (ln d_E)²)`:
+    `|#{𝔭 of K : N𝔭 ≤ x, 𝔭𝓞_E prime} − Li x / 2| ≤ exceptionalTerm E x / 2 + C x exp(−c n_E^{−1/2} √(ln x))`.
+- **Comparison** (prepared, and to be finished against LO).
+  - (a) Galois: `E/E` and quadratic `E/K` are Galois. `n > 1` holds. Lean counts all nonzero
+    primes of `K` with `N𝔭 ≤ x`. In (b), `𝔭𝓞_E` prime means inert, which is exactly the
+    unramified primes with Frobenius the non-trivial class.
+  - (b) The coefficient on the exceptional term is `|C|/|G|` (1 in case (a), ½ in case (b)), as
+    in both secondaries. Serre has a `|C̃|` factor, which equals 1 for a single class. Lean
+    requires the explicit threshold constant 10. This must be confirmed in LO. If LO has an
+    unnamed `c₃`, Lean (and Prop 2.6(5)(ii)) say more than the source. That would be a finding
+    for `DEVIATIONS.md`.
+  - (c) The constants are existential.
+  - (d) `Li = ∫₂ˣ` as in Serre. `exceptionalTerm` is a sup over all real Stark-box zeros, which
+    is ≥ the single β₀ term, so the Lean bound is no stronger.
+  - (e) The inequality is non-strict.
+- **Amendment check (ix), done.** Every `Li(x^β)` inside `exceptionalTerm` has a genuine
+  argument, not a junk value.
+  1. `n_E > 1` gives `|d_E| ≥ 3` (Mathlib `abs_discr_gt_two`).
+  2. A box zero then has `β ≥ 1 − 1/(4 ln 3) > 0.77`.
+  3. The threshold gives `x ≥ exp(10·2·(ln 3)²) > e^{24}`.
+  4. So `x^β > e^{18} > 2`, and `Li(x^β)` is a genuine integral over `[2, x^β]`.
+  5. The set in the `sSup` is nonempty and bounded above by `Li x`, because `Li` is monotone on
+     `[2, ∞)`. The `sSup` is therefore a genuine supremum.
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C9 `quadZeta` (`QuadraticZetaFactorization`)
+
+- **Locator.** J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5; D.
+  Marcus, *Number Fields*, Ch. 8.
+  - Neither was accessed.
+  - Milne, *Class Field Theory* v4.03, Example V.3.29 (conductor-discriminant for `Q[√d]`) was
+    seen. No source stating `ζ_F = ζ · L(·, χ_D)` with `χ_D` of conductor `|D|` was quoted.
+- **Source statement.** Not accessed.
+- **Lean statement.** For quadratic `F` there is a primitive `χ` mod `|disc F|` with `χ² = 1`,
+  `χ ≠ 1` and `dzeta F s = ζ(s) L(s, χ)` for all `s ≠ 1`.
+- **Comparison (prepared).**
+  - (d) The level is `|D|` and `χ` is primitive. Mathlib's `LFunction` agrees with the L-series
+    for `Re s > 1` (checked in Lean, see below).
+  - Extending the identity from `Re s > 1` to `s ≠ 1` needs only the identity theorem: both
+    sides are holomorphic on `ℂ ∖ {1}`, because `L(·, χ)` is entire for `χ ≠ 1`.
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C10 `dedekindKummer` (`DedekindKummer`)
+
+- **Locator.** J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Theorem 3.41 (p. 62), Remarks
+  3.42–3.43 (p. 63), Proposition 2.24 and Remark 2.25 (pp. 33–34).
+  - This is a secondary source (secondary sources are accepted for C0′ and C9–C17).
+    The copy read is the author-hosted PDF at jmilne.org.
+  - Marcus Ch. 3 Thm 27, Neukirch I.8.3 and Cohen 4.8.13 were not accessed.
+- **Source statement** (p. 62): "THEOREM 3.41 Suppose that B = A[α], and let f(X) be the minimal
+  polynomial of α over K. Let p be a prime ideal in A. Choose monic polynomials g₁(X), …,
+  g_r(X) in A[X] that are distinct and irreducible modulo p, and such that f(X) ≡ ∏ gᵢ(X)^{eᵢ}
+  modulo p. Then pB = ∏ (p, gᵢ(α))^{eᵢ} is the factorization of pB into a product of powers of
+  distinct prime ideals. Moreover, the residue field B/(p, gᵢ(α)) ≃ (A/p)[X]/(ḡᵢ), and so the
+  residue class degree fᵢ is equal to the degree of gᵢ." On p. 63, Remark 3.43: "The
+  conclusion of the theorem holds for a particular prime p of A under the following weaker
+  hypothesis: D(1, α, …, α^{m−1}) = a · disc(B/A) with a an ideal of A not divisible by p." On
+  p. 34, Remark 2.25: "D(α₁, …, α_m) = (B : N)² · disc(B/Z)."
+- **Lean statement.** Let `θ ∈ 𝓞_K` generate `K`, let `ℓ` be prime with `ℓ ∤ disc(minpoly_ℤ θ)`,
+  and let `s ∈ ℕ` with `ℓ ∣ minpoly_ℤ θ (s)`. Then there is a `QuadData` `Q` with
+  `Q.𝔏 = (ℓ, θ − s)`, `Q.π θ = s` and `ℓ ∉ Q.𝔏²`. `QuadData` (`Sec5/QuadChar.lean`)
+  bundles three things:
+  - a surjective ring map `π : 𝓞_K → ZMod ℓ`;
+  - its kernel, which is `𝔏`;
+  - the field `rep`: every `x ≠ 0` is `ℓ^k a/b` with `a, b ∉ 𝔏`.
+- **Comparison.**
+  - (a) The source needs a degree-1 factor of `f` mod `ℓ` and squarefree `f̄`, and both follow.
+  - (b) and (c) There are no constants.
+  - (d) `disc(minpoly θ) = D(1, θ, …, θ^{n−1})`.
+  - (e) Not applicable.
+- **Derivation.**
+  1. By Rem. 2.25, `disc f = [𝓞_K : ℤ[θ]]² Δ_K`, so `ℓ ∤ [𝓞_K : ℤ[θ]]`, and Rem. 3.43 applies
+     with `a = ([𝓞_K : ℤ[θ]]²)`.
+  2. `ℓ ∤ disc f` gives `disc f̄ ≠ 0` in `𝔽_ℓ` (since `f` is monic), so `f̄` is squarefree and
+     every `eᵢ = 1`.
+  3. `ℓ ∣ f(s)` makes `X − s` one of the `gᵢ`. So `𝔏 = (ℓ, θ − s)` is prime, with residue field
+     `𝔽_ℓ` (`f = 1`) and `e = 1`.
+  4. This gives `π` (surjective, kernel `𝔏`, `π θ = s`) and `ℓ ∉ 𝔏²`.
+  5. For `rep`: with `k = ord_𝔏(x)` (`ord_𝔏 ℓ = 1`), `y = xℓ^{−k}` has `ord_𝔏 y = 0`. Since
+     `(𝓞_K)_𝔏` is a DVR, `y = a/b` with `a, b ∈ 𝓞_K` and `b ∉ 𝔏`, and then `a ∉ 𝔏`.
+- **Verdict.** IMPLIED (secondary: Milne ANT).
+
+## C11 `riemannZetaNeZero` (`RiemannZetaNeZeroIoo`)
+
+- **Locator.** Wikipedia, "Dirichlet eta function", for the identity `η(s) = (1 − 2^{1−s}) ζ(s)`
+  (`Re s > 0`).
+  - Titchmarsh §2.2 and Edwards §1.8 were not accessed.
+- **Source statement.** "The following relation holds: η(s)=(1−2^{1−s})ζ(s)", and the series
+  "converges for any complex number having real part greater than zero".
+- **Lean statement.** `riemannZeta β ≠ 0` for real `β ∈ (0, 1)`.
+- **Comparison.**
+  - (a) Not applicable.
+  - (b) and (c) There are no constants.
+  - (d) `riemannZeta` is Mathlib's continuation. The identity holds on `Re s > 0`, `s ≠ 1`, by
+    the identity theorem.
+  - (e) Not applicable.
+- **Derivation.**
+  1. For `0 < β < 1`, `η(β) = ∑(−1)^{n−1} n^{−β}` is an alternating series with decreasing
+     terms, so `η(β) ≥ 1 − 2^{−β} > 0`.
+  2. `1 − 2^{1−β} < 0`.
+  3. Hence `ζ(β) < 0`.
+- **Verdict.** IMPLIED (secondary: Wikipedia, Dirichlet eta function).
+
+## C12 `absDiscrPowLe` (`AbsDiscrPowLe`)
+
+- **Locator.** J. Neukirch, *Algebraic Number Theory*, Ch. III, Cor. (2.10); D. Marcus, *Number
+  Fields*, Ch. 2, Exercise 23.
+  - Neither was accessed. No free source stating the tower formula
+    `d_L = d_F^{[L:F]} N_{F/ℚ}(𝔡_{L/F})` was quoted. Conrad's "The different ideal" (Remark 4.26)
+    states `N_{E/F}(D_{E/F}) = d_{E/F}` but not the tower formula.
+- **Source statement.** Not accessed.
+- **Lean statement.** `|Δ_F|^{[L:F]} ≤ |Δ_L|` for an intermediate field `F ⊆ L`.
+- **Comparison (prepared).** This follows from the tower formula, because `N(𝔡_{L/F})` is a
+  positive integer.
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C13 `quadIsoOfDzetaEq` (`QuadIsoOfDzetaEq`)
+
+- **Locator.** D. Marcus, *Number Fields*, Theorem 43, Corollary 5 (chapter unconfirmed); J.
+  Neukirch, *Algebraic Number Theory*, Ch. VII, §5.
+  - Neither was accessed.
+- **Source statement.** Not accessed.
+- **Lean statement.** Under C0′, if quadratic `F₁` and `F₂` have `dzeta F₁ = dzeta F₂` on
+  `ℂ ∖ {1}`, then `F₁ ≃ₐ[ℚ] F₂`.
+- **Comparison (prepared).**
+  1. Equal `dzeta` on `Re s > 1` gives equal Dirichlet coefficients, and hence equal counts of
+     ideals of norm `p`.
+  2. So the two fields have the same split primes.
+  3. Same split primes give `F₁ = F₂` (Bauer, the cited corollary), or for quadratic fields
+     `χ_{D₁} = χ_{D₂}`, so `D₁ = D₂`.
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C14 `inertIffNonsquare` (`InertIffNonsquare`)
+
+- **Locator.** J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Theorem 3.41 (p. 62) and Remark
+  3.43 (p. 63).
+  - The statements are quoted under C10. Marcus Ch. 3 Thm 27 was not accessed.
+- **Lean statement.** Suppose:
+  - `𝔭` is a maximal ideal of `𝓞_K` with `2 ∉ 𝔭`;
+  - `u ∈ 𝓞_K ∖ 𝔭` is not a square in `K`;
+  - `[L:K] = 2` and `z ∈ L` with `z² = u`.
+
+  Then `𝔭𝓞_L` is prime if and only if no `w ∈ 𝓞_K` has `w² ≡ u (mod 𝔭)`.
+- **Comparison.**
+  - (a) Apply the theorem with `A = 𝓞_K`, `B = 𝓞_L` and `α = z`. `z` is integral, its minimal
+    polynomial is `X² − u` (irreducible since `u` is not a square), and `L = K(z)`.
+    `D(1, z) = 4u` is prime to `𝔭`, so the ideal `a` of Rem. 3.43 is prime to `𝔭`.
+  - (b) and (c) There are no constants.
+  - (d) Residues of `𝓞_K` mod `𝔭` are exactly `𝓞_K/𝔭`.
+  - (e) Not applicable.
+- **Derivation.** `X² − ū` over the finite field `𝓞_K/𝔭` of odd characteristic has two cases.
+  - It is irreducible if and only if `ū` is a non-square. Then `𝔭B = (𝔭, f(z)) = 𝔭B` (since `f(z) = 0`) is prime,
+    that is, `𝔭` is inert.
+  - Otherwise `X² − ū = (X − w̄)(X + w̄)` with distinct factors (`ū ≠ 0`, odd characteristic).
+    Then `𝔭` splits and `𝔭B` is not prime.
+- **Verdict.** IMPLIED (secondary: Milne ANT).
+
+## C15 `notInertOfOddOrd` (`NotInertOfOddOrd`)
+
+- **Locator.** J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Proposition 3.53 (p. 66).
+- **Source statement.** "A polynomial X^m + a₁X^{m−1} + ⋯ + a_m, aᵢ ∈ A, is said to be Eisenstein
+  relative to p if ord_p(a₁) > 0, …, ord_p(a_{m−1}) > 0, ord_p(a_m) = 1. PROPOSITION 3.53 Let
+  f(X) ∈ A[X] be an Eisenstein polynomial with respect to p. Then f(X) is irreducible, and if α
+  is a root of f(X), then p is totally ramified in K[α]; in fact pB = P^m with P = (p, α) and
+  m = deg(f)."
+- **Lean statement.** Suppose `𝔭` is a maximal ideal with `2 ∉ 𝔭`, `ϖ ∈ 𝔭 ∖ 𝔭²`, `w ∉ 𝔭`,
+  `[L:K] = 2` and `z² = ϖw`. Then `𝔭𝓞_L` is not prime.
+- **Comparison.**
+  - (a) `X² − ϖw` is Eisenstein at `𝔭`: `a₁ = 0` and `ord_𝔭(ϖw) = 1`. Its root `z` generates
+    `L`, because the polynomial is irreducible and `[L:K] = 2`.
+  - (b) and (c) There are no constants.
+  - (d) and (e) Not applicable.
+- **Derivation.** `𝔭𝓞_L = 𝔓²`, and `𝔓²` is not prime. The hypothesis `2 ∉ 𝔭` is not needed.
+- **Verdict.** IMPLIED (secondary: Milne ANT).
+
+## C16 `absDiscrLeOfSq` (`AbsDiscrLeOfSq`)
+
+- **Locator.** J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
+  D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
+  - None was accessed.
+- **Source statement.** Not accessed.
+- **Lean statement.** Suppose `h ∈ 𝓞_K`, `h ≠ 0`, `h` is not a square in `K`, `[L:K] = 2` and
+  `z² = h`. Then `|Δ_L| ≤ |Δ_K|² · |N_{𝓞K/ℤ}(4h)|`.
+- **Comparison (prepared).**
+  1. Take the ℤ-basis `{ωᵢ, ωᵢz}` of `𝓞_K[z]` built from a ℤ-basis `ωᵢ` of `𝓞_K`. Its
+     discriminant is `Δ_K² · N_{K/ℚ}(disc(1, z)) = Δ_K² N(4h)` by the tower formula for bases
+     (unquoted).
+  2. Then `|Δ_L| ≤` that discriminant by C17.
+  3. `Algebra.norm ℤ` on `𝓞 K` equals `Algebra.norm ℚ` on `K` (checked in Lean, see below).
+- **Verdict.** AS CITED, NOT ACCESSED.
+
+## C17 `discIndex` (`DiscIndexFormula`)
+
+- **Locator.** J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), (2.23) in the proof of
+  Proposition 2.24 (pp. 33–34), Remark 2.25 (p. 34), and the index statement on p. 31.
+  - Marcus, *Number Fields*, Ch. 2, Ex. 27(c), was not accessed.
+- **Source statement.** p. 34: "D(γ₁, …, γ_m) = det(a_ij)² · D(β₁, …, β_m)" (2.23). p. 31: "In
+  the case that A = Z, the index of N = Zf₁ + Zf₂ + ⋯ + Zf_n in M is |det(a_ij)| (assuming this
+  is nonzero)."
+- **Lean statement.** Let `b` and `b'` be ℚ-bases of `K` with `span_ℤ b' ⊆ span_ℤ b`. Then
+  `Algebra.discr ℚ b' = (relIndex (span b') (span b))² · Algebra.discr ℚ b`.
+- **Comparison.**
+  - (a) `b'_j = ∑ a_ji b_i` with `a_ji ∈ ℤ`, by inclusion and ℚ-independence of `b`.
+  - (b) and (c) There are no constants.
+  - (d) `relIndex H G = [G : H ∩ G] = [G : H]` (`Mathlib/GroupTheory/Index.lean` at
+    the pinned Mathlib). `Algebra.discr` is the determinant of the trace matrix, which is Milne's `D`.
+  - (e) Not applicable.
+- **Derivation.** `disc(b') = det(A)² disc(b)` by (2.23), and `|det A| = [G : H]` by p. 31.
+- **Verdict.** IMPLIED (secondary: Milne ANT).
+
+---
+
+## Numeric checks (C2, C3, C5)
+
+The script is `scripts/classical_small_cases.py`. It is pure Python plus numpy, reads no files,
+and is run by hand from the repository root (it is not part of `scripts/status.sh`):
+`python3 -I scripts/classical_small_cases.py`. Each run takes about 14 s and uses about 39 MB of
+RAM. The primitive-character count is cross-checked against `∑_{d|r} μ(r/d)φ(d)`.
+
+Red runs (`--plant c2`, `--plant c3`, `--plant c5`: one planted defect each; each named check
+fails and the script exits 1):
+
+```
+--plant c2: C2 FAIL: 12460011 runs p<=q<=10^6, q-p<=2000, constant 1; min(bound - count) = -40.2161 at (p, q, count, bound) = (2, 1999, 303, 262.7838578834971)
+--plant c3: C3 FAIL: 16670 primitive characters, 3<=r<=300, factor 0.5; min(bound - max|sum|) = -0.200594 at (r, max|sum|, bound) = (5, 2.0, 1.799406)
+--plant c5: C5 FAIL: 14040 cases Q<=10, L<=40, M1 in {-7,0,5}, rhs Q^2; min relative margin = -3.900e+01 at (Q, L, M1, lhs, rhs) = (1, 40, -7, np.float64(1600.0), 40.0)
+```
+
+Real run (exit 0):
+
+```
+C2 PASS: 12460011 runs p<=q<=10^6, q-p<=2000, constant 2; min(bound - count) = 2.2133 at (p, q, count, bound) = (2, 7, 4, 6.213349345596119)
+C3 PASS: 16670 primitive characters, 3<=r<=300, factor 1; min(bound - max|sum|) = 0.902852 at (r, max|sum|, bound) = (3, 1.0, 1.902852)
+C5 PASS: 14040 cases Q<=10, L<=40, M1 in {-7,0,5}, rhs L-1+Q^2; min relative margin = 0.000e+00 at (Q, L, M1, lhs, rhs) = (1, 1, -7, np.float64(1.754434), 1.754434)
+```
+
+## Lean-side normalization
+
+These checks were run once, from scratch files (not in the repository) elaborated with
+`lake env lean` from the repository root.
+- Green file: all four `example`s elaborate (exit 0).
+  1. `(1 : DirichletCharacter ℂ 1) ∈ primChars 1`.
+  2. `(1 : DirichletCharacter ℂ 2) ∉ primChars 2`.
+  3. `χ.LFunction s = LSeries (fun n => χ n) s` for `1 < s.re`
+     (`DirichletCharacter.LFunction_eq_LSeries`).
+  4. `((Algebra.norm ℤ x : ℤ) : ℚ) = Algebra.norm ℚ (x : K)` for `x : 𝓞 K`
+     (`Algebra.coe_norm_int`).
+- Red file: three planted variants all fail.
+  - `1 ∈ primChars 2`: "decide proved that the proposition 1 = 2 is false".
+  - The `LFunction` identity with `0 < s.re`: argument type mismatch.
+  - The norm identity with `(x : K) ^ 2`: type mismatch.
+
+## Sources to look up
+
+For the fields taken as cited, and for the paper's own citations of fields checked against
+another source, this is what to confirm in a library copy.
+
+1. **C7.** Lagarias–Odlyzko, *Algebraic Number Fields* (Academic Press 1977), pp. 409–464. Find
+   the unconditional π_C bound (Theorem 1.3 or Corollary 1.3: say which). Confirm or refute:
+   - the threshold is exactly `x ≥ exp(10 n_L (log d_L)²)` (Serre writes an unnamed `c₃`);
+   - the coefficient on `Li(x^{β₀})` is `|C|/|G|`, with no other G-dependent factor;
+   - `Li(x) = ∫₂ˣ`;
+   - π_C counts all prime ideals of K unramified in L with `N𝔭 ≤ x`;
+   - β₀ is the zero in Stark's region;
+   - whether there is any "d_L sufficiently large" hypothesis;
+   - the constants are absolute.
+2. **C5.** Iwaniec–Kowalski, *Analytic Number Theory*, AMS Colloq. 53 (2004), Theorem 7.13.
+   Confirm:
+   - the weight `q/φ(q)`;
+   - primitive characters, with `q = 1` included;
+   - the constant `Q² + N − 1`;
+   - the support `M < n ≤ M + N`.
+3. **C4.** Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74, Ch. 14, p. 95.
+   Alternatively, A. Page, Proc. London Math. Soc. (2) 39 (1935). Confirm:
+   - the form "at most one real primitive χ of modulus ≤ z with a real zero β > 1 − c/log z";
+   - the range of z;
+   - that c is absolute.
+4. **C1, C3** (paper citations only; the fields are already IMPLIED by the primaries).
+   - Davenport Ch. 18, p. 113 (PNT with the de la Vallée Poussin error term).
+   - Davenport Ch. 23 and Montgomery–Vaughan, *Multiplicative Number Theory I* (CUP 2007),
+     Thm 9.18: does it give an explicit constant, or only `≪`?
+5. **C9.** Any of:
+   - Neukirch, *ANT*, Ch. VII §5;
+   - Marcus, *Number Fields*, Ch. 7–8;
+   - Washington, *Introduction to Cyclotomic Fields*, Thm 4.3.
+
+   The statement to confirm is `ζ_F = ζ · L(·, χ_D)` with `χ_D` primitive of conductor `|D|`.
+6. **C12, C16.** Neukirch, *ANT*, Ch. III, (2.9), Cor. (2.10); Marcus, *Number Fields*, Ch. 2,
+   Ex. 23. The statements to confirm are the discriminant tower formula and the
+   relative-discriminant formula for bases.
+7. **C13.** Marcus, *Number Fields*, Thm 43 Cor. 5 (confirm the chapter).
