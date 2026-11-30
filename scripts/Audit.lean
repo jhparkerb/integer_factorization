@@ -3,12 +3,11 @@ import IntegerFactorization
 /-!
 Project audit: lists every declaration of the project (module prefix `IntegerFactorization`)
 that depends on `sorryAx` or on any axiom other than `propext`, `Classical.choice`, `Quot.sound`,
-and prints the axioms of `theorem_1_1_of_classical`. It fails (an error, so `lean` exits with a
-nonzero status) if any such declaration exists, if `theorem_1_1_of_classical` is missing, is not
-a `theorem`, does not have type `Theorem_1_1`, or depends on another axiom, if no declaration
-was checked, or if a `.lean` file under `IntegerFactorization/` is not imported by
-`IntegerFactorization.lean` (such a file would be neither built nor audited). Run with
-`scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
+and prints the axioms of the root theorem `Theorem_1_1`. It fails (an error, so `lean` exits with
+a nonzero status) if any such declaration exists, if `Theorem_1_1` is missing, is not a `theorem`,
+or depends on another axiom, if no declaration was checked, or if a `.lean` file under
+`IntegerFactorization/` is not imported by `IntegerFactorization.lean` (such a file would be
+neither built nor audited). Run with `scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
 open Lean Elab Command
@@ -33,12 +32,9 @@ elab "#audit_project" : command => do
   logInfo m!"declarations checked: {total}"
   logInfo m!"depending on sorryAx ({sorried.size}): {sorried.qsort Name.lt}"
   logInfo m!"depending on non-standard axioms ({nonstd.size}): {nonstd.map (·.1)}"
-  let main := `IntegerFactorization.theorem_1_1_of_classical
-  let stmt := `IntegerFactorization.Theorem_1_1
+  let main := `IntegerFactorization.Theorem_1_1
   match env.find? main with
-  | some (.thmInfo info) =>
-    unless info.type.isConstOf stmt do
-      logError m!"{main} does not have type {stmt}"
+  | some (.thmInfo _) =>
     let axs ← liftCoreM <| Lean.collectAxioms main
     logInfo m!"axioms of {main}: {axs.qsort Name.lt}"
     unless axs.all standardAxioms.contains do

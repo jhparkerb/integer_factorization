@@ -15,9 +15,9 @@ The formalization follows the paper's structure.
 
 ## Status
 
-Theorem 1.1 is proved in the paper's own cost model: `theorem_1_1_of_classical : Theorem_1_1`
-(`IntegerFactorization/Main.lean`). `Theorem_1_1` (`IntegerFactorization/Statement.lean`) is about
-the named algorithm `Factor` of Definition 6.1 (`IntegerFactorization/Sec6/FactorC.lean`), a
+Theorem 1.1 is proved in the paper's own cost model as the theorem `Theorem_1_1`
+(`IntegerFactorization/Statement.lean`), whose statement is written out in its signature. It is
+about the named algorithm `Factor` of Definition 6.1 (`IntegerFactorization/Sec6/FactorC.lean`), a
 computation in the cost-and-coins monad `Comp` (`IntegerFactorization/CostModel.lean`). For every
 `N ≥ 2`, `Factor(N)` halts on every coin sequence, is measurable, and returns the sorted prime
 factorization of `N`; on every coin sequence its time is `≤ C₁ N (log₂ N)³` for one constant `C₁` (Step 1 of the
@@ -29,7 +29,7 @@ The theorem has two hypotheses, both stated plainly in Lean: `ClassicalInputs`
 `Primitives` (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper
 states for them). In addition, the steps listed in `docs/costs.md` §B are charged the cost the
 paper states for them rather than built from primitives, so the theorem also relies on those
-stated costs. There is no `sorry` in the repository, and `theorem_1_1_of_classical` depends only
+stated costs. There is no `sorry` in the repository, and `Theorem_1_1` depends only
 on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 Documentation:
@@ -48,10 +48,10 @@ lake env lean scripts/Audit.lean   # the axiom and sorry check
 ```
 
 `scripts/Audit.lean` lists every declaration of the project that depends on `sorry` or on an
-axiom other than the three above, prints the axioms of `theorem_1_1_of_classical`, and fails
-(nonzero exit) if there is any such declaration, if `theorem_1_1_of_classical` is not a theorem
-of type `Theorem_1_1`, or if a file under `IntegerFactorization/` is not imported by
-`IntegerFactorization.lean`. `scripts/status.sh` runs `lake build` and the audit.
+axiom other than the three above, prints the axioms of `Theorem_1_1`, and fails (nonzero exit) if
+there is any such declaration, if `Theorem_1_1` is not a `theorem`, or if a file under
+`IntegerFactorization/` is not imported by `IntegerFactorization.lean`. `scripts/status.sh` runs `lake build` and the
+audit.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),

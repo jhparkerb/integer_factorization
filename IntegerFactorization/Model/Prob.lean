@@ -4,8 +4,8 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Probability toolkit (capped rejection, geometric tails)
 
-Analytic probability facts about `Dist`. The proof of Theorem 1.1 (`theorem_1_1_of_classical`)
-uses none of them. Three groups:
+Analytic probability facts about `Dist`. The proof of Theorem 1.1 (`Theorem_1_1`) uses
+none of them. Three groups:
 
 * **Capped rejection sampling.** A loop that draws from a superset and retries on reject, capped
   at `T` iterations, realizes the exact rejection law *conditioned on success* plus a failure mass
