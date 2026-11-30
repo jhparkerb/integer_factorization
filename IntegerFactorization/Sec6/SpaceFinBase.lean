@@ -298,7 +298,7 @@ macro "finB_tac" : tactic => `(tactic| repeat' finB_step)
 /-! ### The race -/
 
 /-- **The race has bounded space and finitely many outputs** when the phase and the background
-thread do: its space is at most the maximum of the phases' and the background thread's
+thread do: its space is at most the sum of the largest phase space and the background thread's
 (`RaceAdmissible`, PDF p. 45), and its answer is a phase's divisor or the background thread's
 (`out_race`). -/
 theorem finB_race {α : Type} {phase : Comp (Option α)} {b : Comp α} (hp : phase.FinB)
@@ -306,7 +306,7 @@ theorem finB_race {α : Type} {phase : Comp (Option α)} {b : Comp α} (hp : pha
   obtain ⟨Sp, hSp, Bp, hBp⟩ := hp
   obtain ⟨Sb, hSb, Bb, hBb⟩ := hb
   refine ⟨(some ⁻¹' Sp) ∪ Sb, (hSp.preimage (Option.some_injective _).injOn).union hSb,
-    max Bp Bb, fun ω => ?_⟩
+    Bp + Bb, fun ω => ?_⟩
   obtain ⟨⟨y, k⟩, hyk⟩ := Option.isSome_iff_exists.1 (halts_race phase b hBb.halts ω)
   have hout : (race phase b).out ω = some y := by simp [Comp.out, hyk]
   refine ⟨y, k, hyk, ?_, ?_⟩
@@ -316,9 +316,9 @@ theorem finB_race {α : Type} {phase : Comp (Option α)} {b : Comp α} (hp : pha
   · have hS := (raceAdmissible_race phase b ω).2.2
     have hk : (race phase b).space ω = k.space := by simp [Comp.space, hyk]
     rw [hk] at hS
-    refine hS.trans (max_le ?_ ?_)
-    · exact iSup_le fun j => (hBp.space_le _).trans (by exact_mod_cast le_max_left _ _)
-    · exact (hBb.space_le ω).trans (by exact_mod_cast le_max_right _ _)
+    refine hS.trans ?_
+    push_cast
+    exact add_le_add (iSup_le fun j => hBp.space_le _) (hBb.space_le ω)
 
 end IntegerFactorization
 

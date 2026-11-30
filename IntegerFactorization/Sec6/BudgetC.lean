@@ -985,13 +985,13 @@ theorem singleSplitC_wsp_le (prim : Primitives) :
       have hbits : Sized.bits (Params.ofN N, true) = (Params.ofN N).storedBits + 1 := rfl
       calc (Sized.bits (Params.ofN N, true) : ℕ∞) + (race ph (prim.bgC N)).space ω'
           ≤ (((Params.ofN N).storedBits + 1 : ℕ) : ℕ∞) +
-              max ph.worstSpace (((prim.C + 6) * (N.size + 2) : ℕ) : ℕ∞) := by
+              (ph.worstSpace + (((prim.C + 6) * (N.size + 2) : ℕ) : ℕ∞)) := by
             rw [hbits]
             gcongr
-            exact hr.trans (max_le_max h1 h2)
-        _ ≤ (((Params.ofN N).storedBits + 1 : ℕ) : ℕ∞) +
+            exact hr.trans (add_le_add h1 h2)
+        _ = (((Params.ofN N).storedBits + 1 : ℕ) : ℕ∞) +
               (((prim.C + 6) * (N.size + 2) : ℕ) + ph.worstSpace) := by
-            gcongr; exact max_le le_add_self le_self_add
+            rw [add_comm ph.worstSpace]
         _ ≤ (a : ℕ∞) + ph.worstSpace := by
             rw [← add_assoc]; gcongr
             exact_mod_cast (show (Params.ofN N).storedBits + 1 + (prim.C + 6) * (N.size + 2) ≤ a

@@ -735,8 +735,9 @@ race result when on every `ω`:
 * `r` returns the first successful phase's divisor or `b`'s answer (either, when both exist), and
   diverges only when both do;
 * `r.time ω = 2 · min (loopTime phase ω) (b.time ω)` ("× 2 for step-for-step", Step 4, p. 49);
-* `r.space ω ≤ max (⨆ j, phase.space (phaseCoins ω j)) (b.space ω)` (phases overwrite their
-  workspace, p. 45).
+* `r.space ω ≤ (⨆ j, phase.space (phaseCoins ω j)) + b.space ω`: the two threads run
+  interleaved on one machine (p. 45), so both workspaces are held at once; the foreground's is
+  the largest phase workspace, since each phase overwrites the previous one's (p. 45).
 Every bound is proved for every admissible `r`. -/
 def RaceAdmissible {α : Type} (phase : Comp (Option α)) (b r : Comp α) : Prop :=
   ∀ ω,
@@ -746,6 +747,6 @@ def RaceAdmissible {α : Type} (phase : Comp (Option α)) (b r : Comp α) : Prop
       | none, some y => r.out ω = some y
       | none, none => r.out ω = none) ∧
     r.time ω = 2 * min (loopTime phase ω) (b.time ω) ∧
-    r.space ω ≤ max (⨆ j, phase.space (phaseCoins ω j)) (b.space ω)
+    r.space ω ≤ (⨆ j, phase.space (phaseCoins ω j)) + b.space ω
 
 end IntegerFactorization

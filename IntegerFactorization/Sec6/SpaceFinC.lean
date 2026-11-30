@@ -65,8 +65,8 @@ theorem finB_baseC (N : ℕ) : (prim.baseC N).FinB := by
 variable {fac : ℕ → Comp (List (ℕ × ℕ))}
 
 /-- **`SingleSplit(N)` has bounded space and finitely many outputs** when the recursive `Factor`
-calls have: the fallback is trial division; the race's space is at most the maximum of the
-phases' and the background thread's (`finB_race`). -/
+calls have: the fallback is trial division; the race's space is at most the sum of the largest
+phase space and the background thread's (`finB_race`). -/
 theorem finB_singleSplitC (hfac : ∀ m, (fac m).FinB) (N : ℕ) : (prim.singleSplitC fac N).FinB := by
   unfold singleSplitC paramsC
   refine Comp.finB_bind (prim.finB_polyLogC _ _) fun pv => ?_

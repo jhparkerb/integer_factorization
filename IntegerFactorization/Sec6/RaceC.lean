@@ -11,10 +11,11 @@ its phase workspace".
 
 The race is a choice (`RaceAdmissible`, `CostModel.lean`): either thread's answer is allowed, the
 time is `2 · min` of the two threads' times ("Multiplying by 2 for step-for-step interleaving",
-PDF p. 49), the space is at most the maximum of the phases' spaces and the background thread's.
+PDF p. 49), the space is at most the sum of the largest phase space and the background thread's
+(the two threads are interleaved on one machine, so both workspaces are held at once).
 `race phase b` is one admissible race: it returns the thread that finishes first (the foreground
 on a tie), at time exactly `2 · min (loopTime phase ω) (b.time ω)` and space exactly
-`max (⨆ j, phase.space (phaseCoins ω j)) (b.space ω)`. `raceAdmissible_race` proves it
+`(⨆ j, phase.space (phaseCoins ω j)) + b.space ω`. `raceAdmissible_race` proves it
 admissible; every later bound uses only `RaceAdmissible`.
 
 * `race`, `raceAdmissible_race`;
@@ -31,7 +32,8 @@ variable {α : Type}
 
 /-- The race's result from the foreground answer `lo`, the foreground time `lt`, the phases'
 space `ss` and the background run `bv`: the first thread to finish answers (the foreground on a
-tie); time `2 · min lt (background time)`, space `max ss (background space)`. -/
+tie); time `2 · min lt (background time)`, space `ss + background space` (both threads'
+workspaces are held). -/
 noncomputable def raceVal (lo : Option α) (lt ss : ℕ∞) (bv : Option (α × Cost)) :
     Option (α × Cost) :=
   let bt : ℕ∞ := bv.elim ⊤ (·.2.time)
@@ -41,7 +43,7 @@ noncomputable def raceVal (lo : Option α) (lt ss : ℕ∞) (bv : Option (α × 
     | some x, none => some x
     | none, some (y, _) => some y
     | none, none => none
-  ans.map fun a => (a, ⟨2 * min lt bt, max ss bs⟩)
+  ans.map fun a => (a, ⟨2 * min lt bt, ss + bs⟩)
 
 /-- **The race** of `SingleSplit` (Definition 6.1, PDF p. 45) between the outer-phase loop
 (`phase`, repeated; phase `j` reads `phaseCoins ω j`) and the background thread `b`. -/
@@ -87,7 +89,7 @@ theorem raceAdmissible_race : RaceAdmissible phase b (race phase b) := by
     rcases hl : loopOut phase ω with _ | x <;> rcases hb : b ω with _ | ⟨y, k⟩ <;> simp
     rw [loopTime_of_none phase hl]; simp
   have hS : (race phase b).space ω ≤
-      max (⨆ j, phase.space (phaseCoins ω j)) (b.space ω) := by
+      (⨆ j, phase.space (phaseCoins ω j)) + b.space ω := by
     simp only [Comp.space, race, raceVal]
     rcases hl : loopOut phase ω with _ | x <;> rcases hb : b ω with _ | ⟨y, k⟩ <;> simp
   refine ⟨?_, hT, hS⟩
