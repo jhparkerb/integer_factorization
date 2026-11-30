@@ -571,7 +571,7 @@ theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
 /-- **L3.5(2)**, first half (the paper's proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
 (`LargeSieve`) with `Q = ⌊y₁^{3/5}⌋`, `X = y₁²`, `T = T_Mel`, the fourth-moment bound
 `≤ 6000 (ln y₁)³ |P(y₁)|⁴ ≤ (ln N)³ |P(y₁)|⁴` (leaf `xheavy_moment`), and Chebyshev (proved
-here; UNCHECKED, never compiled). -/
+here). -/
 theorem card_Xheavy_le (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 := by
   refine ((xheavy_moment hLS hPNT).and (EvParams.of_eventually
@@ -677,7 +677,7 @@ theorem mem_Fbad {N : ℝ} {y u : ℕ} {r : ℕ} :
 
 /-- **L3.5(2)**, second half (the paper's proof of (2)): `|F_bad| ≤ L_N(1/3, 1.46)`, via Lemma 3.2
 with `Q = Q_AP`, `X = x₁`, second moment `≤ 240 (ln N)(3u₀ ln y₁)^{u₀} |P(y₁)|^{2u₀}`
-(leaf `fbad_moment`), `θ_ls⁻² = L_N(1/3,1.20)` and Chebyshev (proved here; UNCHECKED). -/
+(leaf `fbad_moment`), `θ_ls⁻² = L_N(1/3,1.20)` and Chebyshev (proved here). -/
 theorem card_Fbad_le (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ((Fbad P.N y₁ u₀).card : ℝ) ≤ L13 P.N 1.46 := by
   refine ((fbad_moment hLS hPNT).and (EvParams.of_eventually
@@ -780,7 +780,6 @@ theorem lemma_3_5_2 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
       ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 ∧
       ((Fbad P.N y₁ u₀).card : ℝ) ≤ L13 P.N 1.46 :=
-  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order of the `fun`).
   ((card_Xheavy_le hLS hPNT).and (card_Fbad_le hLS hPNT)).mono fun _P _ h y₁ u₀ hA =>
     ⟨h.1 y₁ u₀ hA, h.2 y₁ u₀ hA⟩
 
@@ -1139,8 +1138,7 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
     _ ≤ ν := hν
 
 /-- **L3.5(3)** `ν ≥ ½ (5 u₀ ln y₁)^{-4u₀}` (the paper's local-limit lower bound combined with
-`Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`;
-UNCHECKED). -/
+`Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`). -/
 theorem half_rpow_le_nu (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
@@ -1177,7 +1175,6 @@ theorem nu_bounds_ZP_pow_and_lower (hPNT : PNTWithError) : EvParams fun P =>
       nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
       L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
       (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
-  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (`h.1.1`/`h.1.2`/`h.2` projections).
   (((nu_sandwich_ZP_pow hPNT).and L13_neg097_le_half_rpow).and (half_rpow_le_nu hPNT)).mono
     fun _P _ h y₁ u₀ hA X₀ hX hs =>
       ⟨(h.1.1 y₁ u₀ hA X₀ hX hs).1, (h.1.1 y₁ u₀ hA X₀ hX hs).2, h.1.2 y₁ u₀ hA,
@@ -1837,7 +1834,7 @@ theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 �
 /-- **L3.5(3)** continuity of `ν` (PDF pp. 20–21: shifting `X₀` by a factor
 `1 ± e^{-29 (ln ln N)²}` changes the window `[X₀/y₁, 2X₀/y₁]` only on a set of relative `Q`-mass
 `≪ e^{-28.5 (ln ln N)²}` by the local limit bound). Proved from the sandwich bound, the leaf
-`tuple_window_mass`, and the pointwise lemma `pt_nu` (UNCHECKED). -/
+`tuple_window_mass`, and the pointwise lemma `pt_nu`. -/
 theorem abs_nu_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
@@ -1877,8 +1874,7 @@ theorem abs_nu_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
         mul_le_mul_of_nonneg_left (hS y u hA X hX hs).1 (Real.exp_pos _).le
 
 /-- **L3.5(3)** continuity of `ν̄` against `ν` (same argument; `ν̄` is an average of
-window-overlap fractions of width `H' ≤ X₀ e^{-29 (ln ln N)²}`; pointwise lemma `pt_nubar`;
-UNCHECKED). -/
+window-overlap fractions of width `H' ≤ X₀ e^{-29 (ln ln N)²}`; pointwise lemma `pt_nubar`). -/
 theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
@@ -1935,7 +1931,6 @@ theorem abs_nu_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
         H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
         |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
         |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
-  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order).
   ((abs_nu_sub_nu_le hPNT).and (abs_nubar_sub_nu_le hPNT)).mono
     fun _P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
       ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩

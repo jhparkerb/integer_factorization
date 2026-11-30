@@ -560,11 +560,10 @@ theorem gU_gV_mem_Icc : EvParams fun P => ∀ C : PolyCtx, C.P = P →
   · exact (Rat.cast_nonneg (K := ℝ)).2 (wt_nonneg _ _ _)
   · exact ((Rat.cast_le (K := ℝ)).2 (wt_le_one hy2 hu2 _)).trans_eq Rat.cast_one
 
-/-- **L4.4(1) (depth 2, lower bounds for `ν`; extracted from `L13_le_μnode_and_νν_comparable`)**:
-`|Λ_{q,r_q} ∩ B_q ∩
-primitive| ≥ L_N(1/3, 3.99)` (Lemma 4.3) and `ν₁(a), ν₂(a) ≥ L_N(1/3, −0.97)` (Lemma 3.5(3)) at
-an algebraic node (the proof of `L13_le_μnode_and_νν_comparable` establishes both; they should be
-factored out of it). -/
+/-- **L4.4(1) (depth 2)**: at an algebraic node,
+`|Λ_{q,r_q} ∩ B_q ∩ primitive| ≥ L_N(1/3, 3.99)` (Lemma 4.3); `ν₁(a), ν₂(a) ≥ L_N(1/3, −0.97)`
+(Lemma 3.5(3)) for every `a` there; and on both sides the tuned pair `(u, y)` of `tn` is admissible,
+`X_s > 0`, `|4u(ln y − κ₀) − ln X_s| ≤ 1/2` and `2^100 ≤ y ≤ y_cap(j)`. -/
 theorem latBoxPrim_card_ν_tn_bounds (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P →
     ∀ D A, C.NodeSetting D A →
@@ -2766,7 +2765,7 @@ theorem Params.Kξ_ge_exp {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   have e3 : 1 ≤ exp (29.9 * P.llN ^ 2) := one_le_exp (by positivity)
   nlinarith [mul_le_mul_of_nonneg_left e2 (exp_pos (29.9 * P.llN ^ 2)).le]
 
-/-- `f_{c̃}` is `≈ M a^d` on `B_q`, for every `c̃ ∈ B̃` (the algebraic part of Lemma 4.2(1)). -/
+/-- `f_{c̃}` is `≈ M a^d` on `B_q`, for every `c̃ ∈ B̃` (the Archimedean part of Lemma 4.2(1)). -/
 theorem f_bounds_of_mem_Bq : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ c ∈ C.Bt, ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ w ∈ P.Bq q,
       (P.M : ℝ) * (w.1 : ℝ) ^ P.d * (1 - 1 / P.Kξ) ≤ C.f c w.1 w.2 ∧

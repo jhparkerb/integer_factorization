@@ -20,7 +20,6 @@ X₁X₂ -- the product X₁X₂ (a local in Sec4/Lemma441.lean)
 ev_ -- a name prefix, not a name (Sec4/Lemma441.lean)
 finB_tac -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
 finB_step -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
-push_cast -- a Mathlib tactic, not a constant
 Aclean -- a local set name (Sec3/LatticeBox.lean)
 paper.txt -- a file
 lakefile.toml -- a file

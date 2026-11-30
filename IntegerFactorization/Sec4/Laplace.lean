@@ -729,7 +729,7 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1′) for `Λ_{d+1}`). -/
+/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1) for `Λ_{d+1}`). -/
 theorem short_rep_polyHom (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
     ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
   obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH

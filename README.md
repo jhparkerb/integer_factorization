@@ -52,7 +52,8 @@ axiom other than the three above, prints the axioms of `Theorem_1_1`, and fails 
 there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file under
 `IntegerFactorization/` is not imported by `IntegerFactorization.lean`, or if a declaration the
 proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
-suffix `C` without involving `Comp` (exceptions: `namingExceptions`). `scripts/DocRefs.lean`
+suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
+uses have the same statement. `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
 `scripts/docrefs-allow.txt`). `scripts/status.sh` runs `lake build`, the audit and that check.
 

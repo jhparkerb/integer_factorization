@@ -1098,7 +1098,7 @@ theorem Fbad_not_dvd_of_le_rpow {N : ℝ} {y u m : ℕ} (hm0 : 0 < m)
   have h3 := Nat.le_of_dvd hm0 hdvd
   omega
 
-/-- `3 ≤ y^{3/5}` and `3 ≤ y^{3/10}` for `log y ≥ 10`. -/
+/-- `3 ≤ y^s` for every `s ≥ 3/10`, when `log y ≥ 10`. -/
 theorem three_le_rpow_of_ten_le_log {y : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ))
     (s : ℝ)
     (hs : 3 / 10 ≤ s) : (3 : ℝ) ≤ (y : ℝ) ^ s := by
@@ -3921,8 +3921,8 @@ theorem PolyCtx.avgBox_pair_zero (C : PolyCtx) (n W₀ : ℕ) (sh : (Fin (n + 1)
     rw [h v hv, zero_mul]), zero_div]
 
 /-- `P₀` bound for non-adjacent pairs (PDF p. 37): shifting by `σ(b₂X − a₂Y)·Q` fixes `f(a₂)`
-and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 +
-3x)ν₂(a₁)E[X_{a₂}]`. -/
+and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives
+`E[X_{a₁}X_{a₂}] ≤ (1 + 3x)ν₂(a₁)E[X_{a₂}]` with `x = e^{−27(ln ln N)²}`. -/
 theorem E0_Bt_X0a_mul_le_of_not_adjBins (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ →
       ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →

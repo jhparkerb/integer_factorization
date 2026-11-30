@@ -2027,7 +2027,7 @@ theorem jointKernel_subset {n : ℕ} (I : Finset (ℕ × ℕ)) (ls : Fin n → �
 
 end Cert
 
-/-- **L5.1(3)**, certification (statement as in `Sec5/Certification.lean` before the move). -/
+/-- **L5.1(3)**, certification. -/
 theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
       (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
