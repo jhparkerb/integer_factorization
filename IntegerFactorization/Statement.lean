@@ -12,9 +12,11 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 * The model (`CostModel.lean`) is the cost-and-coins monad `Comp`: on a fair-coin sequence
   `ω ∈ {0,1}^ℕ` (Def. 2.1, PDF p. 7) a computation diverges or returns a value with its time
   (Def. 2.1 "transitions") and peak space (Def. 2.1 "cells visited …, excluding the coin tape").
-  `Comp.time`, `Comp.space`, `Comp.worstSpace` (`S_M(N) = sup_ω S_M(N; ω)`), `Comp.expTime`
-  (`E_ω[T_M(N; ω)]`) and `Comp.Halts` (termination on every coin sequence, Remark 1.2(b–c)) follow
-  Def. 2.1.
+  `Comp.time` and `Comp.space` are the charged steps' time and the work tape's space; the bounds
+  are stated with the input and output tapes Def. 2.1 also counts: `Comp.tapeTime` (one more
+  transition per output bit), `Comp.tapeSpace` (input bits `+` workspace `+` output bits),
+  `Comp.worstTapeSpace` (`S_M(N) = sup_ω S_M(N; ω)`), `Comp.expTapeTime` (`E_ω[T_M(N; ω)]`);
+  `Comp.Halts` (termination on every coin sequence, Remark 1.2(b–c)).
 * The §2.1 primitives are the hypothesis `Primitives`, each with its stated cost; the paper's
   cited classical results are the hypothesis `ClassicalInputs`. Beyond these, about a dozen
   larger steps whose cost the paper states (e.g. Gaussian elimination, `Y` and `Z`, `Γ̃`) are
@@ -31,7 +33,7 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 * The worst-case time is the bound of Step 1 of the proof (PDF pp. 46–47): "`Factor(N)` … halts
   deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`", i.e. one constant
   `C₁` (depending on the primitives' constant) with `T(Factor(N); ω) ≤ C₁ N (log₂ N)³` for every
-  `N ≥ 2` and every coin sequence `ω` (`Comp.time`, `⊤` on a diverging run).
+  `N ≥ 2` and every coin sequence `ω` (`Comp.tapeTime`, `⊤` on a diverging run).
 
 **Not formalized:** the effectivity of the constants (Remark 1.2(a), PDF p. 2).
 
@@ -54,30 +56,247 @@ open scoped ENNReal
 noncomputable def sortedFactorization (N : ℕ) : List (ℕ × ℕ) :=
   (N.primeFactors.sort (· ≤ ·)).map fun p => (p, N.factorization p)
 
+section Tapes
+
+open Real Filter
+
+
+/-! ### The input and output tapes (Def. 2.1, PDF p. 7) -/
+
+namespace Comp
+
+variable {α : Type} [Sized α] (c : Comp α)
+
+/-- `T_M(N; ω)` of Def. 2.1 (PDF p. 7, "transitions"): the run's time plus one transition per
+bit of the returned value written on the output tape; `⊤` on a diverging run. -/
+noncomputable def tapeTime (ω : ℕ → Bool) : ℕ∞ :=
+  (c ω).elim ⊤ fun p => p.2.time + Sized.bits p.1
+
+/-- `S_M(N; ω)` of Def. 2.1 (PDF p. 7: "cells visited across the input, work and output tapes,
+excluding the coin tape"), for an input of `input` bits: the input's bits, the workspace
+(`Comp.space`) and the bits of the returned value; `⊤` on a diverging run. -/
+noncomputable def tapeSpace (input : ℕ) (ω : ℕ → Bool) : ℕ∞ :=
+  (c ω).elim ⊤ fun p => (input : ℕ∞) + p.2.space + Sized.bits p.1
+
+/-- `E_ω[T_M(N; ω)]` with the output tape (`tapeTime`). -/
+noncomputable def expTapeTime : ℝ≥0∞ := ∫⁻ ω, (c.tapeTime ω : ℝ≥0∞) ∂coinMeasure
+
+/-- `S_M(N) = sup_ω S_M(N; ω)` with the input and output tapes (`tapeSpace`). -/
+noncomputable def worstTapeSpace (input : ℕ) : ℕ∞ := ⨆ ω, c.tapeSpace input ω
+
+variable {c}
+
+theorem tapeTime_eq {v : α} (h : ∀ ω, c.out ω = some v) (ω : ℕ → Bool) :
+    c.tapeTime ω = c.time ω + Sized.bits v := by
+  have hω := h ω
+  unfold out at hω
+  rcases hc : c ω with _ | ⟨w, k⟩
+  · simp [hc] at hω
+  · simp only [hc, Option.map_some, Option.some.injEq] at hω
+    subst hω
+    simp [tapeTime, time, hc]
+
+theorem tapeSpace_eq {v : α} (h : ∀ ω, c.out ω = some v) (input : ℕ) (ω : ℕ → Bool) :
+    c.tapeSpace input ω = input + c.space ω + Sized.bits v := by
+  have hω := h ω
+  unfold out at hω
+  rcases hc : c ω with _ | ⟨w, k⟩
+  · simp [hc] at hω
+  · simp only [hc, Option.map_some, Option.some.injEq] at hω
+    subst hω
+    simp [tapeSpace, space, hc]
+
+theorem expTapeTime_le {v : α} (hm : c.Meas) (h : ∀ ω, c.out ω = some v) :
+    c.expTapeTime ≤ c.expTime + Sized.bits v := by
+  unfold expTapeTime expTime
+  simp_rw [tapeTime_eq h, ENat.toENNReal_add]
+  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
+  push_cast; exact le_rfl
+
+theorem worstTapeSpace_le {v : α} (h : ∀ ω, c.out ω = some v) (input : ℕ) :
+    c.worstTapeSpace input ≤ c.worstSpace + (input + Sized.bits v : ℕ) := by
+  refine iSup_le fun ω => ?_
+  rw [tapeSpace_eq h]
+  push_cast
+  have : c.space ω ≤ c.worstSpace := le_iSup (fun ω => c.space ω) ω
+  calc (input : ℕ∞) + c.space ω + Sized.bits v = c.space ω + (input + Sized.bits v) := by ring
+    _ ≤ c.worstSpace + (input + Sized.bits v) := by gcongr
+
+end Comp
+
+/-- The sorted factorization of `N ≥ 1` (`facList N`) has at most `2 (lg N + 1)²` bits: at most
+`lg N` pairs `(p, e)`, each with `p, e ≤ N`. -/
+theorem bits_facList_le (N : ℕ) (hN : 1 ≤ N) : Sized.bits (facList N) ≤ 2 * (lg N + 1) ^ 2 := by
+  show ((facList N).map Sized.bits).sum + 1 ≤ _
+  have hpe : ∀ pe ∈ facList N, Sized.bits pe ≤ 2 * (lg N + 1) := by
+    intro pe hpe
+    obtain ⟨hp, he⟩ := mem_facList.1 hpe
+    have hpN : pe.1 ≤ N := Nat.le_of_mem_primeFactors hp
+    have hpr := (Nat.mem_primeFactors.1 hp).1
+    have heN : pe.2 ≤ N := by
+      rw [he]
+      have h1 : pe.1 ^ N.factorization pe.1 ≤ N := Nat.ordProj_le pe.1 (by omega)
+      have h2 : N.factorization pe.1 < pe.1 ^ N.factorization pe.1 :=
+        Nat.lt_pow_self hpr.one_lt
+      omega
+    show (pe.1.size + 1) + (pe.2.size + 1) ≤ _
+    have := Nat.size_le_size hpN
+    have := Nat.size_le_size heN
+    have : N.size ≤ lg N := le_max_right 1 N.size
+    omega
+  have hs : ((facList N).map Sized.bits).sum ≤ ((facList N).map Sized.bits).length •
+      (2 * (lg N + 1)) :=
+    List.sum_le_length_nsmul _ _ fun b hb => by
+      obtain ⟨pe, hpe', rfl⟩ := List.mem_map.1 hb
+      exact hpe pe hpe'
+  simp only [List.length_map, smul_eq_mul, length_facList] at hs
+  have hc := Primitives.card_primeFactors_le_lg N
+  have : N.primeFactors.card * (2 * (lg N + 1)) ≤ lg N * (2 * (lg N + 1)) :=
+    Nat.mul_le_mul_right _ hc
+  nlinarith
+
+/-- The input and output tapes of `Factor(N)` together hold `≤ 3 (lg N + 1)²` bits. -/
+theorem inout_bits_le (N : ℕ) (hN : 1 ≤ N) :
+    Sized.bits N + Sized.bits (facList N) ≤ 3 * (lg N + 1) ^ 2 := by
+  have h1 := bits_facList_le N hN
+  have h2 : Sized.bits N ≤ lg N + 1 := by
+    show N.size + 1 ≤ _; have : N.size ≤ lg N := le_max_right 1 N.size; omega
+  nlinarith
+
+/-- A polylogarithmic function is `≤ L_N[1/3, c]` for every `c ≥ 0`. -/
+theorem leL13_polylog (K : ℝ) (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
+    LeL13 (fun N => ENNReal.ofReal (K * (log (N : ℝ) + 1) ^ k)) c := by
+  intro ε hε
+  filter_upwards [polylog_le_L13 K k (show 0 < c + ε by linarith)] with N h
+  exact ENNReal.ofReal_le_ofReal h
+
+/-- `3 (lg N + 1)² ≤ 27 (ln N + 1)²` for `N ≥ 1`. -/
+theorem lg_sq_le_log_sq (N : ℕ) (hN : 1 ≤ N) :
+    ((3 * (lg N + 1) ^ 2 : ℕ) : ℝ) ≤ 27 * (log (N : ℝ) + 1) ^ 2 := by
+  have h := lg_le_two_log hN
+  have hl : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN)
+  push_cast
+  have h0 : (0 : ℝ) ≤ (lg N : ℝ) + 1 := by positivity
+  have h1 : ((lg N : ℝ) + 1) ≤ 3 * (log (N : ℝ) + 1) := by linarith
+  nlinarith [pow_le_pow_left₀ h0 h1 2]
+
+
+
+/-- `f ≤ g` eventually and `g ≤ L_N[1/3, c]` give `f ≤ L_N[1/3, c]`. -/
+theorem LeL13.of_eventually_le {f g : ℕ → ℝ≥0∞} {c : ℝ} (hg : LeL13 g c)
+    (h : ∀ᶠ N : ℕ in atTop, f N ≤ g N) : LeL13 f c := by
+  intro ε hε
+  filter_upwards [hg ε hε, h] with N h1 h2
+  exact h2.trans h1
+
+/-- The input and output tapes of `Factor(N)` hold `≤ 27 (ln N + 1)²` bits. -/
+theorem inout_le (N : ℕ) (hN : 1 ≤ N) :
+    ((Sized.bits N + Sized.bits (facList N) : ℕ) : ℝ≥0∞) ≤
+      ENNReal.ofReal (27 * (log (N : ℝ) + 1) ^ 2) := by
+  rw [← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal ((by exact_mod_cast inout_bits_le N hN :
+    ((Sized.bits N + Sized.bits (facList N) : ℕ) : ℝ) ≤ ((3 * (lg N + 1) ^ 2 : ℕ) : ℝ)).trans
+    (lg_sq_le_log_sq N hN))
+
+/-- The time and space bounds of Theorem 1.1 with the input and output tapes of Def. 2.1 (PDF
+p. 7): the worst-case `tapeTime` within `C₁ N (log₂ N)³` (Step 1, PDF pp. 46–47), and
+`E[tapeTime] ≤ L_N[1/3, 105]`, `sup tapeSpace ≤ L_N[1/3, 40]` (Steps 4 and 2, PDF pp. 46–49):
+the work tape's bounds (`exists_factorC_time_le`, `factorC_expTime_leL13`,
+`factorC_worstSpace_leL13`) plus the input and output, `≤ 3 (lg N + 1)²` bits
+(`inout_bits_le`). -/
+theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
+    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((prim.factorC N).tapeTime ω : ℝ≥0∞) ≤
+      ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
+    LeL13Paper (fun N => (prim.factorC N).expTapeTime) 105 ∧
+    LeL13Paper (fun N => ((prim.factorC N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 := by
+  have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
+    (factorC_halts_meas_out_eq prim).2.2
+  refine ⟨?_, ?_, ?_⟩
+  · obtain ⟨C₁, hT⟩ := exists_factorC_time_le prim
+    refine ⟨max C₁ 0 + 18, fun N hN ω => ?_⟩
+    rw [Comp.tapeTime_eq (hout N hN) ω, ENat.toENNReal_add]
+    have hl1 : 1 ≤ logb 2 (N : ℝ) := by
+      rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
+      norm_num; exact_mod_cast hN
+    have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
+    have hx0 : 0 ≤ (N : ℝ) * logb 2 N ^ 3 := by positivity
+    have hlg : (lg N : ℝ) ≤ logb 2 N + 1 := by
+      have := lg_le_log N (by omega); rwa [Real.log_div_log] at this
+    have hb : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 18 * ((N : ℝ) * logb 2 N ^ 3) := by
+      have h := bits_facList_le N (by omega)
+      have h' : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 2 * ((lg N : ℝ) + 1) ^ 2 := by
+        exact_mod_cast h
+      have h3 : (lg N : ℝ) + 1 ≤ 3 * logb 2 N := by linarith
+      have h4 : ((lg N : ℝ) + 1) ^ 2 ≤ 9 * logb 2 N ^ 2 := by
+        nlinarith [pow_le_pow_left₀ (by positivity : (0 : ℝ) ≤ (lg N : ℝ) + 1) h3 2]
+      have h5 : logb 2 (N : ℝ) ^ 2 ≤ (N : ℝ) * logb 2 N ^ 3 := by
+        have : logb 2 (N : ℝ) ^ 2 ≤ logb 2 (N : ℝ) ^ 3 :=
+          pow_le_pow_right₀ hl1 (by norm_num)
+        nlinarith [pow_pos (by linarith : (0 : ℝ) < logb 2 N) 3]
+      linarith
+    calc ((prim.factorC N).time ω : ℝ≥0∞) + ((Sized.bits (facList N) : ℕ∞) : ℝ≥0∞)
+        ≤ ENNReal.ofReal (max C₁ 0 * N * logb 2 N ^ 3) +
+            ENNReal.ofReal (18 * ((N : ℝ) * logb 2 N ^ 3)) := by
+          gcongr
+          · exact (hT N hN ω).trans (ENNReal.ofReal_le_ofReal (by
+              have := le_max_left C₁ 0
+              nlinarith))
+          · rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+            exact ENNReal.ofReal_le_ofReal hb
+      _ = ENNReal.ofReal ((max C₁ 0 + 18) * N * logb 2 N ^ 3) := by
+          rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+          congr 1; ring
+  · refine (leL13_iff_paper (by norm_num)).1 ?_
+    refine LeL13.of_eventually_le (g := fun N => (prim.factorC N).expTime +
+      ENNReal.ofReal (27 * (log (N : ℝ) + 1) ^ 2))
+      (LeL13.add (by norm_num) (factorC_expTime_leL13 hC prim) (leL13_polylog 27 2 (by norm_num)))
+      ?_
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    refine (Comp.expTapeTime_le ((factorC_halts_meas_out_eq prim).2.1 N) (hout N hN)).trans ?_
+    gcongr
+    refine le_trans ?_ (inout_le N (by omega))
+    exact_mod_cast Nat.le_add_left _ _
+  · refine (leL13_iff_paper (by norm_num)).1 ?_
+    refine LeL13.of_eventually_le (g := fun N => ((prim.factorC N).worstSpace : ℝ≥0∞) +
+      ENNReal.ofReal (27 * (log (N : ℝ) + 1) ^ 2))
+      (LeL13.add (by norm_num) (factorC_worstSpace_leL13 hC prim)
+        (leL13_polylog 27 2 (by norm_num))) ?_
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    have h := Comp.worstTapeSpace_le (hout N hN) (Sized.bits N)
+    calc (((prim.factorC N).worstTapeSpace (Sized.bits N) : ℕ∞) : ℝ≥0∞)
+        ≤ (((prim.factorC N).worstSpace + ((Sized.bits N + Sized.bits (facList N) : ℕ) : ℕ∞) :
+            ℕ∞) : ℝ≥0∞) := by exact_mod_cast h
+      _ = ((prim.factorC N).worstSpace : ℝ≥0∞) +
+            ((Sized.bits N + Sized.bits (facList N) : ℕ) : ℝ≥0∞) := by
+          rw [ENat.toENNReal_add, ENat.toENNReal_coe]
+      _ ≤ _ := by gcongr; exact inout_le N (by omega)
+
+end Tapes
+
 /-- **Theorem 1.1** (PDF p. 2), in the cost model, about the named algorithm `Factor`. Modulo
 `ClassicalInputs` and the §2.1 primitive costs `Primitives`, for every `N ≥ 2`, `Factor(N)`
 (1) terminates on every coin sequence, is measurable (so its expected time is the Lebesgue
 integral of its time, not a lower integral), and, whenever it halts, returns exactly the sorted
 prime factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every coin
 sequence, for one constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47); (3) has
-expected time `≤ L_N[1/3, 105]` and worst-case workspace `≤ L_N[1/3, 40]` (Steps 4 and 2,
+expected time `≤ L_N[1/3, 105]` and worst-case space `≤ L_N[1/3, 40]` (Steps 4 and 2,
 PDF pp. 46–49; the `L`-bounds are proved in the form `LeL13` and converted to the paper's
-`limsup` form by `leL13_iff_paper`). -/
+`limsup` form by `leL13_iff_paper`). Time and space are Def. 2.1's `T_M` and `S_M` with the input
+and output tapes (`Comp.tapeTime`, `Comp.expTapeTime`, `Comp.worstTapeSpace` on the input's
+`Sized.bits N` bits). -/
 theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) :
     (∀ N ≥ 2, (Factor prim N).Halts) ∧
     (∀ N ≥ 2, (Factor prim N).Meas) ∧
     (∀ N ≥ 2, ∀ ω r, (Factor prim N).out ω = some r → r = sortedFactorization N) ∧
-    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim N).time ω : ℝ≥0∞) ≤
+    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim N).tapeTime ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
-    LeL13Paper (fun N => (Factor prim N).expTime) 105 ∧
-    LeL13Paper (fun N => ((Factor prim N).worstSpace : ℝ≥0∞)) 40 :=
+    LeL13Paper (fun N => (Factor prim N).expTapeTime) 105 ∧
+    LeL13Paper (fun N => ((Factor prim N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
   ⟨fun N _ => (factorC_halts_meas_out_eq prim).1 N,
     fun N _ => (factorC_halts_meas_out_eq prim).2.1 N,
     fun N hN ω r hr => by
       rw [(factorC_halts_meas_out_eq prim).2.2 N hN ω] at hr
       exact (Option.some.inj hr).symm,
-    exists_factorC_time_le prim,
-    (leL13_iff_paper (by norm_num)).1 (factorC_expTime_leL13 hC prim),
-    (leL13_iff_paper (by norm_num)).1 (factorC_worstSpace_leL13 hC prim)⟩
+    tapeBounds prim hC⟩
 
 end IntegerFactorization

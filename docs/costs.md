@@ -33,6 +33,14 @@ Checked pages: 7–8 (§2.1), 24–25 (Lemma 3.6(2)), 28–30 (Lemma 4.2), 32 (L
 | Arithmetic done only to feed a comparison (`lo + 1` in `hi ≤ lo + 1`) | `csqrtC` (LatticeDraw) | uncharged with its comparison |
 | Zero tests before `divmod` (`2N = 0`, `N = 0`, `b = 0`) and the index test `j = 0` | `rdC`, `entC` (LatticeDraw), `modC` (LapSampler), `divC` (DescentTreeComp) | uncharged |
 
+The input and output tapes. Def. 2.1 (p. 7) counts in `S_M(N; ω)` the cells visited across the
+input, work and output tapes (excluding the coin tape), and in `T_M(N; ω)` every transition,
+including those that write the output. `Comp.space` and `Comp.time` are the work tape's space and
+the charged steps' time; `Theorem_1_1` states its bounds for `Comp.tapeSpace` (the input's bits
+`+` the workspace `+` the returned value's bits) and `Comp.tapeTime` (the time `+` one transition
+per bit of the returned value), `Statement.lean`. Both tapes of `Factor(N)` hold
+`≤ 3 (lg N + 1)²` bits (`inout_bits_le`).
+
 ## B. Steps whose cost the paper states — charged that cost
 
 | Step | File / def | Paper (page, section, sentence) | Charge (time; space) |
