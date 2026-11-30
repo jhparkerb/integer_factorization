@@ -32,3 +32,4 @@ baseFree -- a definition of scripts/GlueAudit.lean, which this check does not im
 loopIndexFree -- a definition of scripts/GlueAudit.lean, which this check does not import
 opKey -- a definition of scripts/GlueAudit.lean, which this check does not import
 paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not import
+storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
