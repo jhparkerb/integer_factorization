@@ -49,3 +49,79 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   `exp` of a rational is not computable. More trials only help the success bounds; the cost bound
   `T_try ≤ L_N(1/3, 2.05)` (p. 49) is proved for the whole window (`Params.Ttry_le_L13`,
   `Sec6/CapNumeric.lean`).
+- **(h) The recursive `Factor` inside a phase is cut off at `N₂` (no deviation).** Definition 6.1
+  calls `Factor` with no restriction (Step 3(b), PDF p. 45; `FactorPos`, p. 38). The code gives
+  the outer phases of `SingleSplit(N₂)` the function `Factor(m)` for `m < N₂` and the empty list
+  otherwise (`factorC`, `findDivC`, `Sec6/FactorC.lean`), so that Lean sees the recursion
+  terminate. Every call comes after a check `m ≤ ⌊½√N₂⌋` that the paper makes first (`trialC`,
+  `Sec6/PhaseTrialC.lean`; `rootTrialC`, `descentTreeC`, `ancCheckC`, `nodeTrialC`,
+  `Sec6/DescentTreeComp.lean`), and `⌊½√N₂⌋ < N₂`, so the cut-off never applies; the proofs use
+  the phase's `Factor` only through `FacSpec` (`facSpec_facBelow`).
+- **(i) Checks that cannot fail end in a value, not in a failure (no deviation).** Where the
+  paper verifies something and names no action on failure, and the check always passes, the code
+  returns a harmless value:
+  - step (3) of `Factor` and its base case return `[]` if the AKS or product check fails
+    (`finishLC`; `aksPass` answers `false` below 2);
+  - the worklist returns `[]` if the extracted base is not in `[2, N₁]` or `d*` fails
+    `1 < d* < N₂`, `d* ∣ N₂` (`procC`);
+  - the trial-division searches return `1` if nothing divides (`minDivC`, `bgC`) (all
+    `Sec6/FactorC.lean`);
+  - Step 3(c) rejects `m` if a `SPLIT` fails its verification (`trialC`,
+    `Sec6/PhaseTrialC.lean`);
+  - Step 4 restarts if Gaussian elimination finds fewer than three null vectors (`step45C`,
+    `Sec6/PhaseC.lean`);
+  - the Bernoulli coin times out if `p_acc` is not in `[0,1]` (`drawB`,
+    `Sec6/DescentTreeComp.lean`).
+
+  None of these branches runs (`allOut_factorC`, `allOut_procC`, `allOut_minDivC`, `allOut_bgC`,
+  `allOut_descentTreeC_split`, `gaussKernel_complete`, `wt_le_one`).
+- **(j) The Cantor–Zassenhaus cap counts split attempts per proposal (no deviation).** Lemma 5.1(3)
+  and Definition 6.1 Step 2 (PDF pp. 41, 45) cap the character sampler "at `⌈exp(2Λ̂_{1/3})⌉`
+  proposals and `⌈20d(L̂₁+1)²⌉` Cantor–Zassenhaus splits" without saying whether the second cap is
+  per proposal or per draw, or whether a split is an attempt or a proper split. The code caps the
+  attempts (each one draw of `u` and one gcd) of each proposal's root finding (`czRootsC`,
+  `chPrime`, `Sec6/CharSampler.lean`). Counting only proper splits would make the cap vacuous (at
+  most `d − 1` are needed); the timeout bound is proved for this reading (`czRootsC_none_le`).
+- **(k) The worklist is recursion, and orders the paper leaves free are fixed (no deviation).**
+  Definition 6.1 (2) (PDF pp. 44–45) pushes `k₂` copies of `d*` and of `N₂/d*` onto a worklist
+  and pops in any order. `procC` (`Sec6/FactorC.lean`) processes each pushed pair by recursion,
+  depth first, once per copy, so the multiset `O` and the steps executed are the paper's; the
+  recursion's space is in `docs/costs.md` ("`Factor`'s own workspace"). Likewise the `2r₀`
+  descent trees of Step 3(c) run for `A_m` then `B_m`, each in increasing order (`trialC`,
+  `Sec6/PhaseTrialC.lean`), and a node's children run on side `ι` before side `ι′`, each in
+  increasing prime order (`algNodeC`, `descentTreeC`, `Sec6/DescentTreeComp.lean`).
+- **(l) Loop bounds that only make Lean's recursion terminate (no deviation for large `N`).** The
+  paper's loops run until done. The code bounds some by a count:
+  - `AlgNode`'s depth by `J` (`algNodeC`; children lie at least two buckets deeper and are spawned
+    only for `j ≤ J − 3`, so the depth is at most `⌊(J − 1)/2⌋ + 1`, as in the proof of Lemma
+    4.6(1), PDF p. 39) and the bucket search by `J` passes (`bucketC`): never reached for large
+    `N` (`algNodeC_fail`, `out_bucketC_bucket`, under `Spec` and `LargeN`). For the finitely many
+    `N > N_alg` below that threshold no theorem shows it; there the paper's own analysis also
+    holds only up to a constant (PDF p. 48: calls with `N₂ ≤ N₀` "cost at most `C_time`"), and the
+    output of `Factor` is exact on every coin sequence regardless (`allOut_factorC`);
+  - the strip `Δ_t/q^{v_q(Δ_t)}` by `Δ_t` passes (`stripC`, `out_stripC`);
+  - Lagrange–Gauss by `‖w₁‖² + ‖w₂‖² + 1` passes (`lgC`, `out_lgAuxC`);
+  - the base case, the strip of `2^{v₂(N)}` and the perfect-power extraction by `lg N` passes
+    (`baseFold_spec`, `out_strip2C`, `out_ppExtC`).
+- **(m) A timeout inside `DescentTree` rejects the trial instead of restarting the phase (no
+  deviation).** Definition 6.1 (PDF p. 45) caps "every elementary uniform-integer draw … and
+  restart[s] on timeout"; Definition 4.5 (PDF p. 38), which Step 3(c) runs, caps "every internal
+  coordinate or Bernoulli uniform draw …, returning FAIL on timeout", and Step 3(c) rejects `m` on
+  FAIL. The code follows Definition 4.5 inside `DescentTree` (`boxDrawC`, `drawB`,
+  `Sec6/DescentTreeComp.lean`; `trialC`, `Sec6/PhaseTrialC.lean`) and restarts the phase on every
+  other timeout.
+- **(n) Step 1's gate returns a proper gcd before restarting on `gcd = N` (no deviation).**
+  Definition 6.1 Step 1 (PDF p. 45) computes `g* = gcd(c_{ι,d}, N)` and
+  `g*′ = gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N)`: "if either lies in `(1, N)`, return it, and if
+  either equals `N`, restart the phase", without an order for one proper and one equal to `N`.
+  The code (`gateRes`, `Sec6/PhaseSetupC.lean`) returns `g*` if proper, else `g*′` if proper,
+  else restarts if either equals `N`, side 1 before side 2.
+- **(o) Step 4 recomputes the exponents of (6.1) instead of reading recorded ones.** Step 3(c)
+  (PDF p. 46) records `e_{m,1}, e_{m,2}, e_{m,g}, (u_{m,p})_{p ≤ B}` with each accepted relation,
+  and Step 4 sums them over `T_x`; p. 49 states "evaluating `Y, Z, gcd(Z − Y, N)` takes
+  `≤ L_N(1/3, 19)`" for that. The code records the descent trees (with `n_rat` and the
+  factorizations `FactorPos` returned) and the parity vector, and Step 4 recomputes the exponents
+  from the trees (`yC`, `primeYC`, `Sec6/PhaseC.lean`). This is charged at the time of the §2.1
+  primitives that do it, `≤ L_N(1/3, 37)` (`tm_yzComp`, `yz_total`, `Sec6/Step45TimeC.lean`),
+  more than the stated `L_N(1/3, 19)` and still inside Step 4's `L_N(1/3, 55.05)`
+  (`step45C_tb`). The values are the paper's (`Yval`).

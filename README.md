@@ -42,6 +42,10 @@ on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 Documentation:
 - `docs/costs.md`: every charged step of the algorithm against the cost the paper states.
 - `docs/DEVIATIONS.md`: the differences from the paper.
+- `docs/factor-vs-paper.md`: the algorithm `Factor` against Definitions 6.1 and 4.5, clause by
+  clause: the Lean that executes each clause and a verdict citing `docs/DEVIATIONS.md` or
+  `docs/costs.md`. `scripts/FactorMap.lean` (run by `scripts/status.sh`) checks that every
+  anchor names a declaration in the cited file and every tag cites an existing entry.
 - `docs/classical-inputs.md`: each field of `ClassicalInputs` against its source (quote,
   comparison, derivation, verdict). The small-case checks of C2, C3 and C5 are
   `scripts/classical_small_cases.py`, run by hand.
@@ -64,9 +68,13 @@ there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file un
 proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
 suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
 uses have the same statement, or if one takes a classical input (`ClassicalInputs` or a field
-of it) that its proof does not use. `scripts/DocRefs.lean`
+of it) that its proof does not use, or if a definition other than the six named
+`(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`). `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
-`scripts/docrefs-allow.txt`). `scripts/status.sh` runs `lake build`, the audit and that check.
+`scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
+`docs/factor-vs-paper.md` names no declaration or the wrong file, or a tag is open or cites a
+missing `docs/DEVIATIONS.md` entry. `scripts/status.sh` runs `lake build`, the audit and both
+checks.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
