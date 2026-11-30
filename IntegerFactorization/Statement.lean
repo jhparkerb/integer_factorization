@@ -35,10 +35,13 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 
 **Not formalized:** the effectivity of the constants (Remark 1.2(a), PDF p. 2).
 
-The proof follows "Proof of Theorem 1.1 … in four steps" (PDF pp. 46–49): Step 1 (`step_6_1`,
-zero error, termination and measurability on every coin sequence; `factorC_worstTime`, the
-worst-case time `C₁ N (log₂ N)³`), Step 2 (`step_6_2`, workspace), Step 3 (`step_6_3`, one outer
-phase succeeds with probability `> 1/3`, used inside Step 4), Step 4 (`step_6_4`, expected time).
+The proof follows "Proof of Theorem 1.1 … in four steps" (PDF pp. 46–49):
+* Step 1: `factorC_halts_meas_out_eq` (zero error, termination on every coin sequence,
+  measurability) and `exists_factorC_time_le` (the worst-case time `C₁ N (log₂ N)³`);
+* Step 2: `factorC_worstSpace_leL13` (workspace);
+* Step 3: `phaseC_facBelow_one_third` (one outer phase succeeds with probability `> 1/3`, used
+  inside Step 4);
+* Step 4: `factorC_expTime_leL13` (expected time).
 -/
 
 namespace IntegerFactorization
@@ -68,13 +71,13 @@ theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) :
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
     LeL13Paper (fun N => (Factor prim N).expTime) 105 ∧
     LeL13Paper (fun N => ((Factor prim N).worstSpace : ℝ≥0∞)) 40 :=
-  ⟨fun N _ => (step_6_1 prim).1 N,
-    fun N _ => (step_6_1 prim).2.1 N,
+  ⟨fun N _ => (factorC_halts_meas_out_eq prim).1 N,
+    fun N _ => (factorC_halts_meas_out_eq prim).2.1 N,
     fun N hN ω r hr => by
-      rw [(step_6_1 prim).2.2.2 N hN ω] at hr
+      rw [(factorC_halts_meas_out_eq prim).2.2 N hN ω] at hr
       exact (Option.some.inj hr).symm,
-    factorC_worstTime prim,
-    (leL13_iff_paper (by norm_num)).1 (step_6_4 hC prim),
-    (leL13_iff_paper (by norm_num)).1 (step_6_2 hC prim)⟩
+    exists_factorC_time_le prim,
+    (leL13_iff_paper (by norm_num)).1 (factorC_expTime_leL13 hC prim),
+    (leL13_iff_paper (by norm_num)).1 (factorC_worstSpace_leL13 hC prim)⟩
 
 end IntegerFactorization

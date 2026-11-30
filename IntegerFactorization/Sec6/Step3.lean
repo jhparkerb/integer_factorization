@@ -9,12 +9,13 @@ import IntegerFactorization.Sec6.IdealPar
 /-!
 # §6 Step 3, concrete steps
 
-Steps of the paper's Step 3 that are stated directly in terms of the paper's objects, in the
-form consumed by the abstract core `Phase.OuterPhase.phase_success` (`Sec6/PhaseCore.lean`).
+Steps of the paper's Step 3 that are stated directly in terms of the paper's objects. The proof
+of Theorem 1.1 reaches this file through `PhaseC.phaseC_one_third` (`Sec6/PhaseOneThirdC.lean`),
+not through the abstract core `Phase.OuterPhase.phase_success` (`Sec6/PhaseCore.lean`).
 
-* `step_6_3_smoothRate` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (PDF pp. 47–48),
+* `L13_mul_card_le_card_splitEvent` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (PDF pp. 47–48),
   in the shape of `Phase.Blind.TrialRate`. Proved from `prop23_2` and the numerical step
-  `step_6_3_p23_numeric`.
+  `L13_le_splitEventBound`.
 -/
 
 namespace IntegerFactorization
@@ -99,7 +100,7 @@ with `(3/4)|P₀(g₀,g₁)| ≤ m ≤ |P₀(g₀,g₁)|`: `m ≥ 16` (PNT, C1),
 Proposition 2.3(2) with `r = r₀`, `s = 1` is `≥ L_N(1/3, −3.05)`:
 `C(2r₀,r₀)/|Q_N| · (C(m,2r₀)/2^{ω(N)} − m^{r₀} e^{3r₀+1})
   ≥ (1/8)(4 r₀ ln Q₀)^{−2r₀} − N^{−1/2+o(1)}`. -/
-theorem step_6_3_p23_numeric (hC : ClassicalInputs) : EvParams fun P =>
+theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ g ∈ P.Gbox, ∀ m : ℕ, 3 * (P.rootPrimes g.1 g.2).card ≤ 4 * m →
       m ≤ (P.rootPrimes g.1 g.2).card →
@@ -313,12 +314,12 @@ theorem step_6_3_p23_numeric (hC : ClassicalInputs) : EvParams fun P =>
 /-- **Step 3 (smooth rate)** (PDF pp. 47–48). For a good base pair and any
 `Q ⊆ P₀(g₀,g₁)` with `|Q| ≥ (3/4)|P₀(g₀,g₁)|` (e.g. `Q_good` of L4.6(2)), a uniform
 `t ∈ G_N` gives `SplitEvent N Q r₀ (t²)` with probability `≥ L_N(1/3, −3.05)`. -/
-theorem step_6_3_smoothRate (hC : ClassicalInputs) : EvParams fun P =>
+theorem L13_mul_card_le_card_splitEvent (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ g ∈ P.Gbox, ∀ Q ⊆ P.rootPrimes g.1 g.2, 3 * (P.rootPrimes g.1 g.2).card ≤ 4 * Q.card →
       L13 P.N (-3.05) * Nat.card (ZMod P.N)ˣ ≤
         Nat.card {t : (ZMod P.N)ˣ // SplitEvent P.N Q P.r0 ((t ^ 2 : (ZMod P.N)ˣ) : ZMod P.N)} := by
-  obtain ⟨N₀, hN₀⟩ := step_6_3_p23_numeric hC
+  obtain ⟨N₀, hN₀⟩ := L13_le_splitEventBound hC
   refine ⟨max N₀ 4, fun P hP hN hodd hnp hpp hB g hg Q hQ hQc => ?_⟩
   have h4 : 4 ≤ P.N := le_trans (le_max_right _ _) hN
   haveI : NeZero P.N := ⟨by omega⟩
@@ -753,7 +754,7 @@ open Real Finset
 
 namespace Phase
 
-/-! #### Helpers for `step_6_3_setup`: the structure of `setupLaw` -/
+/-! #### The structure of `setupLaw` -/
 
 /-- The polynomial context of a pair `(g₀, g₁)` and a coefficient vector `h̄` (as in `setupLaw`). -/
 abbrev mkC (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ) : PolyCtx := ⟨P, g₀, g₁, hb⟩
@@ -1168,7 +1169,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
 
 /-- **Step 3 (form field, existence)** (PDF p. 47). For `c̃ ∈ L̃_N ∩ B̃`:
 `f_{c̃}` is irreducible over `ℚ` (Lemma 4.2(1)), `d` is odd `≥ 3`, `c_d ≥ M + 1 ≥ 1`. -/
-theorem step_6_3_form_exists : EvParams fun P =>
+theorem exists_formField_matches : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt,
       Int.gcd (C.cd c) C.N = 1 → ∃ F : FormField, F.Hyp ∧ Matches C c F := by
   obtain ⟨N₁, h1⟩ := lemma_4_2_1
@@ -1191,7 +1192,7 @@ theorem step_6_3_form_exists : EvParams fun P =>
 /-- **Step 3 (coefficient bound)** (Lemma 4.2(1), PDF p. 42): the coefficients of
 `f_{c̃}` for `c̃ ∈ B̃` satisfy `|c_i| ≤ 2M` (`c_i = c̄_i + 3 c̃_i`, `c̄_i < 3`, `|c̃_i| ≤ W ≪ M`,
 `c_d ≤ M(1 + 2/K_ξ)`). -/
-theorem step_6_3_form_bounds : EvParams fun P =>
+theorem abs_coeff_le_two_M : EvParams fun P =>
     ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ) := by
   refine Params.evLargeN.mono fun P hP hL => ?_
   intro C hCP hC c hc i
@@ -1236,10 +1237,10 @@ theorem step_6_3_form_bounds : EvParams fun P =>
 
 /-- **Step 3 (form field)** (PDF p. 47): `FormStmt`, from existence, the
 coefficient bounds, and the nonemptiness of `I_ch`. -/
-theorem step_6_3_setup_form (hC : ClassicalInputs) : EvParams fun P =>
+theorem formStmt_of_B_lt (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
-  obtain ⟨N₁, h1⟩ := step_6_3_form_exists
-  obtain ⟨N₂, h2⟩ := step_6_3_form_bounds
+  obtain ⟨N₁, h1⟩ := exists_formField_matches
+  obtain ⟨N₂, h2⟩ := abs_coeff_le_two_M
   obtain ⟨N₃, h3⟩ := lemma_5_1_3_step_Ich_nonempty hC
   refine ⟨max (max N₁ N₂) N₃, fun P hP hN hB C hCP hHyp c hc hg => ?_⟩
   have hN₁ : N₁ ≤ P.N := by omega
@@ -1390,189 +1391,9 @@ theorem midLaw_ge (P : Params) (hcert : CertStmt P) (hform : FormStmt P)
       · rw [if_neg hr, mul_zero]
         exact expect_goodVal_nonneg (valid_innerLaw P g₀ g₁ hb c₁ c₂)
 
-
-open Classical in
-/-- **Step 3 (setup)** (PDF p. 47). Steps 1–2 end in a proper early split or a
-good setup with probability `≥ (3/4)(98/100)`: Lemma 4.3 (`9/10` over `G_box`), Lemma 4.6(2)
-(`9/10` over `P_alg ⊗ P_alg`), Lemma 5.1(3) (`99/100` over the characters, `≥ 98/100` after the
-`o(1)` losses), the irreducibility of `h₀` and `f̃_ι` (Lemma 4.2(1)), and the support of `P_alg`. -/
-theorem step_6_3_setup (hC : ClassicalInputs) : EvParams fun P =>
-    Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (fin : Finisher P),
-      (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (3 / 4 : ℝ) * (98 / 100) ≤
-        (outerPhase P palg hpalg fin).setup.expect
-            ((outerPhase P palg hpalg fin).goodValue Setup.Good) := by
-  classical
-  obtain ⟨N₁, h1⟩ := lemma_4_3 hC
-  obtain ⟨N₂, h2⟩ := lemma_4_6_2 hC
-  obtain ⟨N₃, h3⟩ := shift_basic
-  obtain ⟨N₄, h4⟩ := step_6_3_setup_form hC
-  obtain ⟨N₅, h5⟩ := lemma_5_1_3_cert hC
-  refine ⟨max (max (max N₁ N₂) (max N₃ N₄)) N₅,
-    fun P hP hN hodd hnp hpp hB _ palg hpalg fin hS => ?_⟩
-  have hN₁ : N₁ ≤ P.N := by omega
-  have hN₂ : N₂ ≤ P.N := by omega
-  have hN₃ : N₃ ≤ P.N := by omega
-  have hN₄ : N₄ ≤ P.N := by omega
-  have hN₅ : N₅ ≤ P.N := by omega
-  obtain ⟨hbox, hcnt⟩ := h1 P hP hN₁ hB
-  have hready := h2 P hP hN₂
-  have hd2 : 2 ≤ P.d := (h3 P hP hN₃).1
-  have hform : FormStmt P := h4 P hP hN₄ hB
-  have hcert : CertStmt P := h5 P hP hN₅
-  have hirr : (irrF3 P.d).Nonempty := irrF3_nonempty P.d hd2
-  have hGne : P.Gbox.Nonempty := by
-    apply Finset.card_pos.1
-    rcases Nat.eq_zero_or_pos P.Gbox.card with h0 | h0
-    · exfalso
-      have hsq : (0 : ℝ) ≤ ((P.G : ℝ) + 1) ^ 2 := sq_nonneg _
-      rw [h0, Nat.cast_zero, mul_zero] at hbox
-      linarith
-    · exact h0
-  show (3 / 4 : ℝ) * (98 / 100) ≤
-    (setupLaw P palg).expect ((outerPhase P palg hpalg fin).goodValue Setup.Good)
-  rw [goodValue_eq P palg hpalg fin, setupLaw_eq, if_neg (not_not.2 hGne), Dist.expect_bind]
-  have hφ : ∀ g ∈ P.Gbox.filter (fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
-      (P.goodRootPrimes g.1 g.2).card),
-      99 / 100 * (9 / 10) ≤ (gLaw P palg g).expect (goodVal P) := by
-    intro g hgS
-    obtain ⟨hgB, hgq⟩ := Finset.mem_filter.1 hgS
-    have hQ : 4 * (P.rootPrimes g.1 g.2).card ≤ 5 * (P.goodRootPrimes g.1 g.2).card := by
-      have : (4 : ℝ) * (P.rootPrimes g.1 g.2).card ≤ 5 * (P.goodRootPrimes g.1 g.2).card := by
-        linarith
-      exact_mod_cast this
-    have hg' : (g.1, g.2) ∈ P.Gbox := by simpa using hgB
-    unfold gLaw
-    rw [if_neg (not_not.2 hirr), Dist.expect_bind]
-    have := uniform_expect_lower (irrF3 P.d) (irrF3 P.d) hirr subset_rfl
-      (fun h => (midLaw P palg g.1 g.2 (hbarOf h)).expect (goodVal P)) (99 / 100 * (9 / 10)) 1
-      (by norm_num)
-      (fun h hh => by
-        have hHyp := hyp_of_mem hB hgB hh
-        have hS' := hS (mkC P g.1 g.2 (hbarOf h)) rfl hHyp
-        exact midLaw_ge P hcert hform palg hpalg g.1 g.2 (hbarOf h) hHyp hg' hS'
-          (hready (mkC P g.1 g.2 (hbarOf h)) rfl hHyp hg' hQ _ hS'))
-      (fun h _ => expect_goodVal_nonneg (valid_midLaw P hpalg _ _ _)) (by simp)
-    rwa [mul_one] at this
-  have key := uniform_expect_lower P.Gbox
-    (P.Gbox.filter fun g => (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
-      (P.goodRootPrimes g.1 g.2).card) hGne (Finset.filter_subset _ _)
-    (fun g => (gLaw P palg g).expect (goodVal P)) (99 / 100 * (9 / 10)) (9 / 10) (by norm_num)
-    hφ (fun g _ => expect_goodVal_nonneg (valid_gLaw P hpalg g)) hcnt
-  linarith
-
-/-- **Step 3 (descents)** (PDF p. 48). On a good setup, if `w` gives the splitting
-event for `Q_good` (`x₁ = ∏_A q₀`, `y₁ = ∏_B q₀`, `A, B ⊆ Q_good` disjoint `r₀`-sets), the trial
-hits (accepts, or returns a verified split) unless one of the `2r₀` descent trees fails: union
-bound, `≥ 1 − 2r₀ (ln N)^{−2}`. (The checks of Step 3(b) pass: `r₀ ≥ 1`, `4x₁² ≤ N`, and the
-`q₀ ∈ Q_good` are coprime to `N` and to `c_{1,d} c_{2,d}`; descent splits are proper.) -/
-theorem step_6_3_descents : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ σ : Setup P, σ.Good → ∀ w : ZMod P.N,
-      SplitEvent P.N (σ.C.Qgood σ.c₁ σ.c₂) P.r0 w →
-      1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ≤ (trialLaw σ w).prob TrialOut.IsHit := by
-  classical
-  refine Params.evLargeN.mono fun P hP hL => ?_
-  intro _ σ hσ w hsplit
-  obtain ⟨A, B, hA, hB, hAB, hAc, hBc, hlg⟩ := hsplit
-  have hsubQ : ∀ q ∈ σ.C.Qgood σ.c₁ σ.c₂, q ∈ P.rootPrimes σ.C.g₀ σ.C.g₁ := by
-    intro q hq
-    have := (Finset.mem_filter.1 hq).1
-    have h2 := (Finset.mem_filter.1 this).1
-    rw [σ.hP] at h2; exact h2
-  have hA' : A ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ := fun q hq => hsubQ q (hA hq)
-  have hB' : B ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ := fun q hq => hsubQ q (hB hq)
-  obtain ⟨gA, twoA, leA, sqA, pfA⟩ := side_facts hP hL hA' hAc
-  obtain ⟨gB, twoB, leB, sqB, pfB⟩ := side_facts hP hL hB' hBc
-  unfold trialLaw
-  dsimp only
-  rw [hlg]
-  dsimp only
-  rw [gA, gB, if_neg (by omega), if_neg (by omega),
-      if_neg (by push Not; exact ⟨twoA, leA, twoB, leB, rfl, rfl⟩)]
-  simp only [Int.toNat_natCast, pfA, pfB]
-  rw [if_neg]
-  swap
-  · push Not
-    refine ⟨sqA, sqB, hAc, hBc, hA', hB', hAB, fun q hq => ?_⟩
-    rcases Finset.mem_union.1 hq with hq | hq
-    · exact (Finset.mem_filter.1 (hA hq)).2.1
-    · exact (Finset.mem_filter.1 (hB hq)).2.1
-  set L := A.sort (· ≤ ·) ++ B.sort (· ≤ ·) with hLdef
-  set f : ℕ → Dist (DOut (List (ℕ × DescRel))) := fun q =>
-    DOut.bindD (σ.X.descentTree q) fun t => Dist.pure (.ok [(q, t)]) with hfdef
-  have hfv : ∀ q, (f q).Valid := fun q =>
-    DOut.valid_bindD (σ.X.valid_descentTree q) fun _ => Dist.valid_pure _
-  have hSv : (DOut.seqList L f).Valid := DOut.valid_seqList L hfv
-  have hN : σ.X.C.N = P.N := by
-    show σ.C.P.N = P.N; rw [σ.hP]
-  have hall : (DOut.seqList L f).All (SplitOK P.N) := by
-    rw [← hN]
-    exact DOut.all_seqList L fun q =>
-      DOut.all_bindD (σ.X.all_descentTree q) fun _ => Dist.all_pure trivial
-  -- the hit probability is `1 − Pr[FAIL]`
-  have hprob : (Dist.map (fun r => match r with
-      | .fail => TrialOut.reject
-      | .split d => if Proper P.N d then .split d else .reject
-      | .ok l => TrialOut.accept (⟨A, B, l⟩ : PRel)) (DOut.seqList L f)).prob TrialOut.IsHit =
-      1 - DOut.pfail (DOut.seqList L f) := by
-    unfold Dist.prob DOut.pfail Dist.prob
-    rw [Dist.expect_map, ← Dist.expect_one_sub hSv]
-    apply Dist.expect_congr
-    intro o ho
-    obtain ⟨wt, hw⟩ := ho
-    have hok := hall _ hw
-    simp only [Function.comp]
-    cases o with
-    | fail => simp [TrialOut.IsHit, DOut.IsFail]
-    | split d =>
-      have hd : Proper P.N d := hok
-      simp [TrialOut.IsHit, DOut.IsFail, hd]
-    | ok l => simp [TrialOut.IsHit, DOut.IsFail]
-  refine le_trans ?_ (le_of_eq (Eq.trans hprob.symm (by congr 1)))
-  -- union bound
-  set ε : ℝ := (log P.N) ^ (-(2 : ℝ)) with hε
-  have hε0 : 0 ≤ ε := by positivity
-  have hq : ∀ q ∈ L, DOut.pfail (f q) ≤ ε := by
-    intro q hqL
-    have hqAB : q ∈ A ∪ B := by
-      rcases List.mem_append.1 hqL with h | h
-      · exact Finset.mem_union_left _ ((Finset.mem_sort _).1 h)
-      · exact Finset.mem_union_right _ ((Finset.mem_sort _).1 h)
-    have hqQ : q ∈ σ.C.Qgood σ.c₁ σ.c₂ := by
-      rcases Finset.mem_union.1 hqAB with h | h
-      · exact hA h
-      · exact hB h
-    have hgood := (Finset.mem_filter.1 hqQ).2.2
-    have h1 := DOut.pfail_bindD_le (d := σ.X.descentTree q)
-      (f := fun t => (Dist.pure (.ok [(q, t)]) : Dist (DOut (List (ℕ × DescRel)))))
-      (σ.X.valid_descentTree q) le_rfl (fun _ => by simp [DOut.pfail, Dist.prob, DOut.IsFail])
-    rw [pfail_add_notFail] at h1
-    have : σ.C.N = P.N := by show σ.C.P.N = P.N; rw [σ.hP]
-    rw [this] at hgood
-    show DOut.pfail (f q) ≤ ε
-    simp only [hfdef]
-    have e : σ.X = DescCtx.mk σ.C σ.c₁ σ.c₂ := rfl
-    rw [e] at h1 ⊢
-    linarith
-  have hsum := DOut.pfail_seqList_le L hfv
-  have hsum2 : (L.map fun q => DOut.pfail (f q)).sum ≤ L.length * ε := by
-    have := List.sum_le_card_nsmul (L.map fun q => DOut.pfail (f q)) ε (by
-      intro y hy
-      obtain ⟨q, hq', rfl⟩ := List.mem_map.1 hy
-      exact hq q hq')
-    simpa using this
-  have hlen : (L.length : ℝ) = 2 * P.r0 := by
-    rw [hLdef, List.length_append, Finset.length_sort, Finset.length_sort, hAc, hBc]; push_cast;
-        ring
-  rw [hlen] at hsum2
-  linarith
-
-
 /-- **Step 3 (rate numerics)** (PDF p. 48):
 `(1 − 2r₀(ln N)^{−2}) L_N(1/3, −3.05) ≥ (3/4) L_N(1/3, −3.05) ≥ 2 exp(−3.1 Λ̂_{1/3})`. -/
-theorem step_6_3_rate_numeric : EvParams fun P =>
+theorem two_exp_le_hitProb_mul_L13 : EvParams fun P =>
     0 ≤ 1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ)) ∧
     2 * exp (-(3.1 * P.Λ13h)) ≤ (1 - 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))) * L13 P.N (-3.05) := by
   refine EvParams.of_eventually ?_
@@ -1605,7 +1426,7 @@ theorem step_6_3_rate_numeric : EvParams fun P =>
     _ ≤ 3 / 4 * L13 P.N (-3.05) := by linarith
     _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hL13
 
-/-! #### Helpers for `step_6_3_finish`: the structure of `finish` (Step 4) -/
+/-! #### The structure of `finish` (Step 4) -/
 
 section FinishHelpers
 
@@ -2964,7 +2785,7 @@ def Phase.AccInv (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
 
 
 /-- **Step 3 (finish, `Y`)**: the returned `Y` passes the check of Step 4. -/
-theorem step_6_3_finish_Y : EvParams fun P =>
+theorem candOf_isUnit_sq_eq : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (fin : Finisher P), Admissible fin →
     ∀ σ : Setup P, σ.GoodF → (∀ ι, σ.SqrtHyp ι) →
@@ -3613,7 +3434,7 @@ matched by `c̃⁽ι⁾` and lies in the enlarged group `V′_A`: the lengths at
 vanish and the lengths at the factor-base primes `p ≤ B` are even by the parity coordinates
 (Lemma 5.1(1)); at primes `p > B`, `p ∤ c_d`, each spawned child cancels the odd valuation of its
 parent (`TreePost`, `Sec6/TreeBal.lean`); the primes dividing `c_d` are excluded from `V′_A`. -/
-theorem step_6_3_finish_VA (hC : ClassicalInputs) : EvParams fun P =>
+theorem gamX_mem_VA (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3864,7 +3685,7 @@ theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ
 /-- **Parameters** (`x_ch` is large): `Q₀ < x_ch/2` and `2M < x_ch/2`, so that every `ℓ ∈ I_ch`
 exceeds `Q₀` and `c_d ≤ 2M` (`x_ch = 2^{K_ch}`, `K_ch ≈ L_N(1/3, 8/15)`). Asymptotic arithmetic
 on the parameter windows. -/
-theorem step_6_3_xch_bounds : EvParams fun P =>
+theorem Q0_lt_half_xch : EvParams fun P =>
     P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ) := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN, polylog_le_L13 1000 1 (δ := 1 / 2) (by norm_num)]
@@ -3941,7 +3762,7 @@ theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r
 the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
 (`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
 which is `1` by the character coordinates of the parity vector. -/
-theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
+theorem gamX_class_mem_jointKernel (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3956,8 +3777,8 @@ theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
     exact hL)
   obtain ⟨N₂, h2⟩ := lemma_2_8_4
   obtain ⟨N₃, h3⟩ := tuned_root_facts
-  obtain ⟨N₄, h4⟩ := step_6_3_xch_bounds
-  obtain ⟨N₅, h5⟩ := step_6_3_form_bounds
+  obtain ⟨N₄, h4⟩ := Q0_lt_half_xch
+  obtain ⟨N₅, h5⟩ := abs_coeff_le_two_M
   refine ⟨max (max (max N₁ N₂) (max N₃ N₄)) N₅,
     fun P hP hN hB σ hσ L hacc ι F hF hM x hx g hg hgx => ?_⟩
   have hL : LargeN P.N := h1 P hP (by omega)
@@ -3985,7 +3806,11 @@ theorem step_6_3_finish_char (hC : ClassicalInputs) : EvParams fun P =>
     exact (le_abs_self _).trans (hb _ hc (Fin.last _))
   exact finish_char_core hC σ hσ (h4 P hP (by omega)) L hsel hsm ι F hF hM hcd2 x hx g hg hgx
 
-theorem step_6_3_finish_bookkeeping (hC : ClassicalInputs) : EvParams fun P =>
+/-- **Step 3 (length bookkeeping, Lemma 5.1(1) and (3))**, parts 1 and 2 together: on a good setup,
+for accepted relations and a null vector `x` of the parity matrix, `Γ_{T_x,ι}` is a unit `g` of
+`V′_{A_ι}` (`gamX_mem_VA`) whose class lies in the joint kernel `E_ι` of the setup's characters
+(`gamX_class_mem_jointKernel`). -/
+theorem exists_gamX_mem_VA_jointKernel (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ σ : Setup P, σ.GoodF → ∀ L : List (ZMod P.N × PRel), AccInv σ L →
       ∀ (ι : Side) (F : FormField) (hF : F.Hyp), Matches σ.C (σ.X.vec ι) F →
@@ -3993,8 +3818,8 @@ theorem step_6_3_finish_bookkeeping (hC : ClassicalInputs) : EvParams fun P =>
           ∃ (g : F.Kˣ) (hg : g ∈ F.VA' hF), (g : F.K) = gamX F L x ι ∧
             (QuotientGroup.mk (⟨g, hg⟩ : F.VA' hF) : modSquares (F.VA' hF)) ∈
               F.jointKernel hF (chars σ ι) := by
-  obtain ⟨N₁, h1⟩ := step_6_3_finish_VA hC
-  obtain ⟨N₂, h2⟩ := step_6_3_finish_char hC
+  obtain ⟨N₁, h1⟩ := gamX_mem_VA hC
+  obtain ⟨N₂, h2⟩ := gamX_class_mem_jointKernel hC
   refine ⟨max N₁ N₂, fun P hP hN hB σ hσ L hacc ι F hF hM x hx => ?_⟩
   obtain ⟨g, hg, hgx⟩ := h1 P hP (le_trans (le_max_left _ _) hN) hB σ hσ L hacc ι F hF hM x hx
   exact ⟨g, hg, hgx, h2 P hP (le_trans (le_max_right _ _) hN) hB σ hσ L hacc ι F hF hM x hx g hg
@@ -4018,7 +3843,7 @@ degree-`>1` ideals contribute `0`, each spawned child cancels the odd valuation)
 `λ ≠ 0` has image `0`, `Γ_{T_x,ι} ∈ (K_ι^×)²`, and Lemma 5.2 (`lemma_5_2_bound`) returns `β̂_ι`
 (`β̂² ≡ Γ̃ (mod f̃)`, `deg β̂ < d`; the tuned bounds `y_{s,a} ≤ y(j)`, `y_r ≤ B` of Lemma 2.8(4)
 enter through `P.Spec`). -/
-theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
+theorem exists_lambda_candOf_isSome (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (fin : Finisher P), Admissible fin →
     ∀ σ : Setup P, σ.GoodF → (∀ ι, σ.SqrtHyp ι) →
@@ -4029,7 +3854,7 @@ theorem step_6_3_finish_cand (hC : ClassicalInputs) : EvParams fun P =>
         ∃ lam ∈ lambdas, (candOf fin σ L xs lam).isSome := by
   classical
   obtain ⟨N₁, h1⟩ := tuned_root_facts
-  obtain ⟨N₂, h2⟩ := step_6_3_finish_bookkeeping hC
+  obtain ⟨N₂, h2⟩ := exists_gamX_mem_VA_jointKernel hC
   refine ⟨max N₁ N₂, fun P hP hN hB fin hadm σ hσ hS L hlen hacc hPL xs hli hker => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
   haveI : NeZero P.N := ⟨by omega⟩
@@ -4098,10 +3923,10 @@ theorem PolyCtx.ftil_map_three (C : PolyCtx) (c : C.Vec) :
   rw [add_comm]
 
 /-- **Lemma 5.2's hypotheses hold on good setups** (PDF p. 43 hypotheses, from Lemma 4.2(1),
-PDF p. 29): a form field (`CertOK`), `|c_i| ≤ 2M` (`step_6_3_form_bounds`), `M ≥ 1`, and `f̃_ι`
+PDF p. 29): a form field (`CertOK`), `|c_i| ≤ 2M` (`abs_coeff_le_two_M`), `M ≥ 1`, and `f̃_ι`
 irreducible mod 3 (`f̃_ι ≡ f_ι(X, 1) ≡ h₀`, `h₀` irreducible by Step 1's draw). -/
-theorem step_6_3_sqrtHyp : EvParams fun P => ∀ σ : Setup P, σ.GoodF → ∀ ι, σ.SqrtHyp ι := by
-  obtain ⟨N₁, h1⟩ := step_6_3_form_bounds
+theorem sqrtHyp_of_goodF : EvParams fun P => ∀ σ : Setup P, σ.GoodF → ∀ ι, σ.SqrtHyp ι := by
+  obtain ⟨N₁, h1⟩ := abs_coeff_le_two_M
   refine ⟨N₁, fun P hP hN σ hσ ι => ?_⟩
   obtain ⟨F₁, F₂, hF₁, hF₂, hM₁, hM₂, -⟩ := hσ.2.2.2.2.2.1
   have hc : σ.X.vec ι ∈ σ.C.LNBt := by
@@ -4128,7 +3953,7 @@ theorem step_6_3_sqrtHyp : EvParams fun P => ∀ σ : Setup P, σ.GoodF → ∀ 
 /-- **Accepted pairs lie in `[1, N]²` and are primitive** (Lemma 5.2's input, PDF p. 43; the
 paper leaves this implicit): every pair of an accepted relation was drawn from a box `B_q` with
 `q ≤ Q₀` (Definition 4.5) and passed the check `gcd(a, b) = 1`. -/
-theorem step_6_3_pairOK : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMod P.N × PRel),
+theorem pairOK_of_accInv : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMod P.N × PRel),
     AccInv σ L → ∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι, PairOK P.N y.1 := by
   classical
   obtain ⟨N₁, h1⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
@@ -4170,10 +3995,10 @@ theorem finish_spec_of_accInv (hC : ClassicalInputs) : EvParams fun P =>
       ∃ T Y, finish fin σ L = some (T, Y) ∧ T.Nonempty ∧ (∀ i ∈ T, i < Rtot σ) ∧ IsUnit Y ∧
         Y ^ 2 = ∏ i ∈ T, (L.map Prod.fst).getD i 1 := by
   classical
-  obtain ⟨N₁, h1⟩ := step_6_3_finish_cand hC
-  obtain ⟨N₂, h2⟩ := step_6_3_finish_Y
-  obtain ⟨N₃, h3⟩ := step_6_3_sqrtHyp
-  obtain ⟨N₄, h4⟩ := step_6_3_pairOK
+  obtain ⟨N₁, h1⟩ := exists_lambda_candOf_isSome hC
+  obtain ⟨N₂, h2⟩ := candOf_isUnit_sq_eq
+  obtain ⟨N₃, h3⟩ := sqrtHyp_of_goodF
+  obtain ⟨N₄, h4⟩ := pairOK_of_accInv
   refine ⟨max (max N₁ N₂) (max N₃ N₄), fun P hP hN hB fin hadm σ hσ L hlen' hacc' => ?_⟩
   have hS := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) σ hσ
   have hPL := h4 P hP (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN) σ
@@ -4224,186 +4049,12 @@ theorem AccList.toInv {P : Params} [NeZero P.N] (hN : 0 < P.N) {σ : Setup P} (h
   ⟨(h x hx).1, accepted_inv hN σ hGb hT x.1 x.2 (h x hx).2,
     accepted_inv2 σ hP hL halg hroot x.1 x.2 (h x hx).2⟩
 
-/-- **Step 3 (Step 4)** (PDF p. 48). On a good setup, Step 4 succeeds on any
-`R_tot` accepted relations: the parity bookkeeping puts `Γ_{T_x,ι}` in `V′_{A_ι}` (Lemma 5.1(1)),
-`λ ↦ ([Γ_{T_x,1}], [Γ_{T_x,2}])` is `𝔽₂`-linear into `E₁ × E₂` of dimension `≤ 2`, so some `λ`
-gives squares; Lemma 5.2 returns `β̂_ι`, and (6.1) gives `Y ∈ G_N` with `Y² = ∏_{T_x} w_m`
-(`finish_spec_of_accInv`). (Needs `P.Spec`: the tuned smoothness bounds `y_{s,a} ≤ y(j)`,
-`y_r ≤ B` of Lemma 2.8(4).) -/
-theorem step_6_3_finish (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (fin : Finisher P), Admissible fin →
-      ∀ (σ : Setup P), σ.Good → ((outerPhase P palg hpalg fin).blind σ).FinishSpec := by
-  classical
-  obtain ⟨N₁, h1⟩ := finish_spec_of_accInv hC
-  obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
-    filter_upwards [eventually_LargeN] with N hL P hPN hP
-    subst hPN
-    exact hL)
-  obtain ⟨N₃, h3⟩ := lemma_2_8_4
-  obtain ⟨N₄, h4⟩ := tuned_root_facts
-  refine ⟨max (max N₁ N₂) (max N₃ N₄), fun P hP hN hB _ palg hpalg fin hadm σ hσ => ?_⟩
-  have hL : LargeN P.N := h2 P hP (by omega)
-  obtain ⟨-, halg, hroot, -⟩ := h3 P hP (by omega)
-  have hN0 : 0 < P.N := by have := hP.four_le_N; omega
-  have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
-  have hT := h4 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
-  intro L hlen hacc
-  have hacc' : AccList σ L := by
-    intro x hx
-    obtain ⟨hu, ω₁, hω⟩ := hacc x hx
-    refine ⟨hu, ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).1, ?_⟩
-    have hω' : ((trialLaw σ x.1).atoms[(ω₁ x.1).1]).2 = TrialOut.accept x.2 := hω
-    rw [← hω']
-    exact List.getElem_mem _
-  exact h1 P hP (by omega) hB fin hadm σ hσ.toF L hlen
-    (AccList.toInv hN0 hP hL hGb hT halg hroot hacc')
-
-/-- **Step 3 (verified splits)**: every split returned by a trial is a proper divisor
-(`gcd(x₁, N)`, `gcd(y₁, N)` in `(1, N)`, and descent splits are verified). -/
-theorem step_6_3_splitsProper {P : Params} [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
-    (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) (σ : Setup P) :
-    ((outerPhase P palg hpalg fin).blind σ).SplitsProper := by
-  classical
-  have hall : ∀ w, (trialLaw σ w).All fun o => ∀ d, o = .split d → Proper P.N d := by
-    intro w
-    unfold trialLaw
-    dsimp only
-    refine Dist.all_ite (fun h => Dist.all_pure ?_) fun _ =>
-        Dist.all_ite (fun h => Dist.all_pure ?_)
-      fun _ => Dist.all_ite (fun _ => Dist.all_pure ?_) fun _ =>
-        Dist.all_ite (fun _ => Dist.all_pure ?_) fun _ => Dist.all_map ?_
-    · rintro d ⟨⟩
-      refine ⟨h.1, h.2, ?_⟩
-      exact Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)
-    · rintro d ⟨⟩
-      refine ⟨h.1, h.2, ?_⟩
-      exact Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)
-    · rintro d ⟨⟩
-    · rintro d ⟨⟩
-    · intro r d hd
-      split at hd
-      · cases hd
-      · split_ifs at hd with hp
-        · cases hd; exact hp
-      · cases hd
-  intro ω₁ w d h
-  exact hall w _ (List.getElem_mem _) d h
-
 theorem two_le_card_primeFactors {N : ℕ} (h1 : 1 < N) (hpp : ¬ IsPrimePow N) :
     2 ≤ N.primeFactors.card := by
   have hne : N.primeFactors.Nonempty := Nat.nonempty_primeFactors.2 h1
   have h0 := hne.card_pos
   have : N.primeFactors.card ≠ 1 := fun h => hpp (isPrimePow_iff_card_primeFactors_eq_one.2 h)
   omega
-
-/-- **Step 3, abstract, at `0.36`** (PDF pp. 47–48): the same as `step_6_3_abstract`, with the
-conclusion read off at `0.36 ≤ success` (`0.99·0.5·0.75·0.98 = 0.3638`) via the generic
-`IntegerFactorization.step_6_3_abstract` (`Sec6/PhaseCore.lean`). -/
-theorem step_6_3_abstract_036 (hC : ClassicalInputs) : EvParams fun P =>
-    Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (fin : Finisher P), Admissible fin →
-      (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (0.36 : ℝ) ≤ (outerPhase P palg hpalg fin).success := by
-  classical
-  obtain ⟨N₁, h1⟩ := step_6_3_setup hC
-  obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
-  obtain ⟨N₃, h3⟩ := step_6_3_smoothRate hC
-  obtain ⟨N₄, h4⟩ := step_6_3_descents
-  obtain ⟨N₅, h5⟩ := step_6_3_finish hC
-  obtain ⟨N₆, h6⟩ := Params.evLargeN
-  refine ⟨max (max (max N₁ N₂) (max N₃ 4)) (max (max N₄ N₅) N₆),
-    fun P hP hN' hodd hnp hpp hB _ palg hpalg fin hadm hS => ?_⟩
-  have hN := le_trans (le_max_left _ _) hN'
-  have hY := le_trans (le_max_right _ _) hN'
-  have hL : LargeN P.N := h6 P hP (le_trans (le_max_right _ _) hY)
-  have hdesc := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_left _ _) hY)) hB
-  have hfin := h5 P hP (le_trans (le_max_right _ _) (le_trans (le_max_left _ _) hY)) hB
-  have hN4 : 4 ≤ P.N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
-  have hN1 : 1 < P.N := by omega
-  have hk := two_le_card_primeFactors hN1 hpp
-  have hset := h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hodd hnp hpp
-    hB palg hpalg fin hS
-  obtain ⟨hε0, hεp⟩ := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
-  have hsm := h3 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN) hodd hnp hpp hB
-  refine _root_.IntegerFactorization.step_6_3_abstract (outerPhase P palg hpalg fin) hodd hN1 hk
-    Setup.Good hset ?_
-  intro σ hσ
-  set p : ℝ := 2 * exp (-(3.1 * P.Λ13h)) with hp
-  refine ⟨p, by positivity, ?_, step_6_3_splitsProper palg hpalg fin σ, ?_,
-    hfin palg hpalg fin hadm σ hσ, ?_⟩
-  · -- `R_tot ≥ 8`
-    change 8 ≤ Rtot σ
-    simp only [Rtot, Drow, Lch]
-    omega
-  · -- the trial rate
-    change (Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)).TrialRate p
-    apply Blind.ofDist_trialRate
-    set ε : ℝ := 2 * P.r0 * (log P.N) ^ (-(2 : ℝ))
-    have hgood := hσ
-    obtain ⟨hCH, hgb, -, -, ⟨-, -, -, hQ⟩, -⟩ := hgood
-    obtain ⟨C, hCP, c₁, c₂, ch₁, ch₂⟩ := σ
-    subst hCP
-    have hQsub : C.Qgood c₁ c₂ ⊆ C.P.rootPrimes C.g₀ C.g₁ := by
-      intro q hq
-      simp only [PolyCtx.Qgood, Params.goodRootPrimes, Finset.mem_filter] at hq
-      exact hq.1.1
-    have hrate := hsm (C.g₀, C.g₁) hgb (C.Qgood c₁ c₂) hQsub hQ
-    have hper : ∀ t : (ZMod C.P.N)ˣ,
-        (1 - ε) * (if SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0 ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)
-          then 1 else 0) ≤
-        (trialLaw ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)).prob
-          TrialOut.IsHit := by
-      intro t
-      split_ifs with hs
-      · rw [mul_one]
-        exact hdesc _ hσ _ hs
-      · rw [mul_zero]
-        exact Dist.prob_nonneg (valid_trialLaw _ _).1 _
-    have hsum := Finset.sum_le_sum fun t (_ : t ∈ Finset.univ) => hper t
-    rw [← Finset.mul_sum, Finset.sum_boole] at hsum
-    have hcard : (Nat.card {t : (ZMod C.P.N)ˣ // SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0
-        ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)} : ℝ) =
-        ((Finset.univ.filter fun t : (ZMod C.P.N)ˣ => SplitEvent C.P.N (C.Qgood c₁ c₂) C.P.r0
-          ((t ^ 2 : (ZMod C.P.N)ˣ) : ZMod C.P.N)).card : ℝ) := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    rw [Nat.card_eq_fintype_card, hcard] at hrate
-    have hU : (0 : ℝ) ≤ Fintype.card (ZMod C.P.N)ˣ := by positivity
-    calc p * Fintype.card (ZMod C.P.N)ˣ
-        ≤ (1 - ε) * L13 C.P.N (-3.05) * Fintype.card (ZMod C.P.N)ˣ :=
-          mul_le_mul_of_nonneg_right hεp hU
-      _ = (1 - ε) * (L13 C.P.N (-3.05) * Fintype.card (ZMod C.P.N)ˣ) := by ring
-      _ ≤ (1 - ε) * _ := mul_le_mul_of_nonneg_left hrate hε0
-      _ ≤ _ := hsum
-  · -- `16 R_tot ≤ M_cap p`
-    change 16 * (Rtot σ : ℝ) ≤ (Mcap σ : ℝ) * p
-    have hΛ0 : (0 : ℝ) ≤ P.Λ13h := by
-      have h1 := (abs_le.1 hP.Λ13h_near).1
-      have h2 : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
-      linarith only [h1, h2]
-    have hM : 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) ≤ Mcap σ := Mcap_ge σ hP hΛ0
-    have he : exp (3.1 * (P.Λ13h : ℝ)) * exp (-(3.1 * P.Λ13h)) = 1 := by
-      rw [← exp_add]; simp
-    have hpos : 0 ≤ exp (-(3.1 * (P.Λ13h : ℝ))) := (exp_pos _).le
-    calc 16 * (Rtot σ : ℝ) = 8 * (Rtot σ : ℝ) * exp (3.1 * P.Λ13h) * p := by
-          rw [hp]; linear_combination (-16 * (Rtot σ : ℝ)) * he
-      _ ≤ (Mcap σ : ℝ) * p := mul_le_mul_of_nonneg_right hM (by positivity)
-
-/-- **Step 3, abstract** (PDF pp. 47–48): for large odd composite `N` that is not a prime
-power and has no prime factor `≤ B`, one abstract outer phase (Definition 6.1, for any sampler law
-satisfying Lemma 4.2(2)) returns a proper divisor with probability `> 1/3`. Derived from
-`step_6_3_abstract_036`. -/
-theorem step_6_3_abstract (hC : ClassicalInputs) : EvParams fun P =>
-    Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec) (hpalg : ∀ C, (palg C).Valid)
-      (fin : Finisher P), Admissible fin →
-      (∀ C : PolyCtx, C.P = P → C.Hyp → C.SamplerLaw (palg C)) →
-      (1 / 3 : ℝ) < (outerPhase P palg hpalg fin).success := by
-  obtain ⟨N₀, h⟩ := step_6_3_abstract_036 hC
-  exact ⟨N₀, fun P hP hN hodd hnp hpp hB _ palg hpalg fin hadm hS =>
-    lt_of_lt_of_le (by norm_num) (h P hP hN hodd hnp hpp hB palg hpalg fin hadm hS)⟩
 
 end Phase
 

@@ -18,7 +18,7 @@ All bounds hold on every coin sequence. Operands are below `2^E`, `E = lg N + 1`
 * `procC_time_le`: the worklist on `N₁` takes `≤ (2Ω(N₁) − 1)(ownT E + K)`, `K` a bound on the
   search for `d*` (the count of popped items of `procC_expTime_le`, Step 4, PDF p. 48);
 * `factorC_time_le`: `T(Factor(N); ω) ≤ fQ E + 6 N C E³`, `fQ` a polynomial in `E`;
-* `factorC_worstTime`: there is `C₁` with `T(Factor(N); ω) ≤ C₁ N (log₂ N)³` for every `N ≥ 2`
+* `exists_factorC_time_le`: there is `C₁` with `T(Factor(N); ω) ≤ C₁ N (log₂ N)³` for every `N ≥ 2`
   and every `ω` (the polynomial part is `≤ c 2^E ≤ 4cN`).
 -/
 
@@ -416,7 +416,7 @@ end Primitives
 /-- **Step 1 of the proof of Theorem 1.1, the worst-case time** (PDF pp. 46–47): "`Factor(N)` …
 halts deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`": one constant
 `C₁` such that on every coin sequence `ω`, `T(Factor(N); ω) ≤ C₁ N (log₂ N)³`. -/
-theorem factorC_worstTime (prim : Primitives) :
+theorem exists_factorC_time_le (prim : Primitives) :
     ∃ C₁ : ℝ, ∀ N, 2 ≤ N → ∀ ω, ((prim.factorC N).time ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * logb 2 N ^ 3) := by
   obtain ⟨c, hc⟩ := exists_pow_le_mul_two_pow (prim.C + 12)

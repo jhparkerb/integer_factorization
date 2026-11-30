@@ -916,8 +916,8 @@ theorem tb_step1C (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
   exact tb_pairC hF hB hg2 hg1 (ho h rfl)
 
 /-- **What Steps 1–2 store, almost surely** (`SetupOK`) from the draws' laws (`A1`): Definition
-4.1's hypotheses (`hyp_ctxOf`), the form fields of Lemma 5.1(3) (`step_6_3_setup_form`) and Lemma
-5.2's hypotheses (as `step_6_3_sqrtHyp`: `f̃_ι ≡ h₀ (mod 3)`). -/
+4.1's hypotheses (`hyp_ctxOf`), the form fields of Lemma 5.1(3) (`formStmt_of_B_lt`) and Lemma
+5.2's hypotheses (as `sqrtHyp_of_goodF`: `f̃_ι ≡ h₀ (mod 3)`). -/
 theorem setupOK_of (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} {h : Polynomial (ZMod 3)} {c₁ c₂ : Fin (P.d + 1) → ℤ}
     (hs : A1 prim P ((g, h), (c₁, c₂))) {ch₁ ch₂ : Fin (Lch P) → ℕ × ℕ}
@@ -1080,7 +1080,7 @@ theorem ev_setupFacts (hC : ClassicalInputs) (prim : Primitives) : EvParams (Set
   refine (((((((Params.evLargeN.and Params.radius_params).and
     (Params.ev_G_add_pow_le prim)).and Params.ev_Wm_le).and Params.ev_W_M).and
     (sb_charsC prim)).and (tb_charsC prim hC)).and
-    ((step_6_3_setup_form hC).and step_6_3_form_bounds)).mono
+    ((formStmt_of_B_lt hC).and abs_coeff_le_two_M)).mono
     fun P hP ⟨⟨⟨⟨⟨⟨⟨hL, hR⟩, hG⟩, hWm⟩, hWM, _⟩, hS⟩, hT⟩, hf, hb⟩ =>
       ⟨hP, hL, hR, hG, hWm, hWM, two_M_le hP hL, d_two_le_lg hP hL, three_le_d hP hL, hS, hT,
         hf, hb⟩

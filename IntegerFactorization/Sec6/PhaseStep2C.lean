@@ -128,12 +128,12 @@ open Classical in
 /-- **Step 2 of the outer phase lands in `G₂` with probability `≥ 98/100`** from every tuple in
 `G₁` (proof of Theorem 1.1, Step 3, PDF p. 47: "By Lemma 5.1(3), Step 2 finishes without timeout
 and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"): `step2_char_ge`
-(Sec6/CharStep2.lean) on the form fields of `c̃⁽¹⁾, c̃⁽²⁾` (`step_6_3_setup_form`). -/
+(Sec6/CharStep2.lean) on the form fields of `c̃⁽¹⁾, c̃⁽²⁾` (`formStmt_of_B_lt`). -/
 theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
       (s : S1 P), Good1 prim P fac s →
       (98 / 100 : ℝ≥0∞) ≤ (step2C prim P s).outProb (Ev2 prim P fac) := by
-  refine ((step_6_3_setup_form hC).and (step2_char_ge hC)).mono
+  refine ((formStmt_of_B_lt hC).and (step2_char_ge hC)).mono
     fun P hP hall hB prim fac s hs => ?_
   obtain ⟨hform, hchar⟩ := hall
   obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s

@@ -996,48 +996,4 @@ end OuterPhase
 
 end Phase
 
-/-! ### Step 3, abstract, at 0.36 -/
-
-open Phase in
-/-- **Step 3 (abstract), at `0.36`.** The same hypotheses as `OuterPhase.phase_success`, but the
-conclusion is strengthened from `1/3 < success` to `0.36 ≤ success`. The raw proof already gives
-`99/100 · 1/2 · (3/4 · 98/100) = 0.36015… ≥ 0.36`; stating it at `0.36` leaves a `> 0.02` cushion
-for the capped draws. -/
-theorem step_6_3_abstract {N : ℕ} [NeZero N] (Φ : OuterPhase N) (hN : Odd N) (h1 : 1 < N)
-    (hk : 2 ≤ N.primeFactors.card) (Good : Φ.S → Prop)
-    (hsetup : (3 / 4 : ℝ) * (98 / 100) ≤ Φ.setup.expect (Φ.goodValue Good))
-    (hgood : ∀ σ, Good σ → ∃ p : ℝ, 0 < p ∧ 8 ≤ (Φ.blind σ).R ∧ (Φ.blind σ).SplitsProper ∧
-      (Φ.blind σ).TrialRate p ∧ (Φ.blind σ).FinishSpec ∧ 16 * ((Φ.blind σ).R : ℝ) ≤ Φ.M σ * p) :
-    (0.36 : ℝ) ≤ Φ.success := by
-  classical
-  -- Same chain as `OuterPhase.phase_success`, but reading off the raw lower bound
-  -- `0.99·0.5·0.75·0.98 = 0.3638… ≥ 0.36` rather than discarding it to `1/3 < success`.
-  have hval : ∀ x : SetupOut Φ.S,
-      (99 / 100 * (1 / 2) : ℝ) * Φ.goodValue Good x ≤ Φ.value x := by
-    intro x
-    cases x with
-    | early d => simp only [OuterPhase.goodValue, OuterPhase.value]; split_ifs <;> norm_num
-    | restart => simp [OuterPhase.goodValue, OuterPhase.value]
-    | ok σ =>
-      simp only [OuterPhase.goodValue, OuterPhase.value]
-      split_ifs with hg
-      · obtain ⟨p, hp, hR, hsp, hrate, hfin, hM⟩ := hgood σ hg
-        have := (Φ.blind σ).blind_success hN h1 hk p hp hR hsp hrate hfin hM
-        linarith
-      · rw [mul_zero]
-        unfold Blind.success
-        refine Finset.sum_nonneg fun ω _ =>
-          mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg (by positivity) ?_)
-        have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast h1.le
-        have : (0 : ℝ) ≤ (N : ℝ) - 1 := by linarith
-        positivity
-  have key : (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) ≤ Φ.success := by
-    rw [← Dist.expect_const_mul]
-    exact Dist.expect_mono Φ.setup_valid.1 fun x _ => hval x
-  have hm : (99 / 100 * (1 / 2) : ℝ) * (3 / 4 * (98 / 100)) ≤
-      (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) :=
-    mul_le_mul_of_nonneg_left hsetup (by norm_num)
-  have hnum : (0.36 : ℝ) ≤ (99 / 100 * (1 / 2) : ℝ) * (3 / 4 * (98 / 100)) := by norm_num
-  linarith
-
 end IntegerFactorization

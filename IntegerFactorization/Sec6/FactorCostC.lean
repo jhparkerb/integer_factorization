@@ -19,9 +19,10 @@ Step 2 (PDF p. 47): "In `Factor(N)` for `N > N₀`, the worklist `W` and multise
 `O((log₂ N)²)` bits, and each call to `SingleSplit(N₂)` overwrites the same tape segment, using at
 most `C_sp` bits if `N₂ ≤ N₀` …".
 
-* `factorC_expTime_le`:
+* `factorC_expTime_le_singleSplitC`:
   `E[T(Factor(N))] ≤ L_N(1/3, 19) + 2 log₂ N · (C₀ + max E[T(SingleSplit(N₂))])`;
-* `factorC_worstSpace_le`: `S(Factor(N)) ≤ L_N(1/3, 1) + (C₀ + max S(SingleSplit(N₂)))`,
+* `factorC_worstSpace_le_singleSplitC`:
+  `S(Factor(N)) ≤ L_N(1/3, 1) + (C₀ + max S(SingleSplit(N₂)))`,
 the maxima over the `N₀ < N₂ ≤ N` on which `Factor` calls `SingleSplit` (`SSIn`).
 
 The worklist is the recursion `procC` (Sec6/FactorC.lean): the count `2Ω(N₁) − 1` of popped items
@@ -1338,7 +1339,7 @@ Every item `N₂` on which `SingleSplit` is called with `N₂` above the thresho
 (`SSIn`, `ssIn_of_item`); the finitely many items below it (and their searches for `d*`) cost at
 most the constant `C₀`. Each of the `≤ 2Ω(N) − 1` items is charged once its own steps and once
 `C₀ + max E[T(SingleSplit(N₂))]` (`procC_expTime_le`), and `2Ω(N) − 1 ≤ 2 log₂ N`. -/
-theorem factorC_expTime_le (prim : Primitives) :
+theorem factorC_expTime_le_singleSplitC (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       (prim.factorC N).expTime ≤ ENNReal.ofReal (L13 N 19) +
         ENNReal.ofReal (2 * logb 2 N) * (ENNReal.ofReal C₀ +
@@ -1476,7 +1477,7 @@ On every coin sequence the workspace of `Factor(N)` is its own `(log₂ N)^{O(1)
 (`procC_space_le`, `space_absorb`) plus one `SingleSplit(N₂)` segment: a constant `C₀` for the
 finitely many items below the threshold, else the worst case over the valid inputs
 `N₀ < N₂ ≤ N` (`SSIn`, `ssIn_of_item`). -/
-theorem factorC_worstSpace_le (prim : Primitives) :
+theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N₀ : ℕ, ∃ C₀ : ℝ, ∀ N, max N₀ N₁ < N →
       ((prim.factorC N).worstSpace : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 1) + (ENNReal.ofReal C₀ +
         ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),

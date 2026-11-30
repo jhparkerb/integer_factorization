@@ -7,10 +7,11 @@ import IntegerFactorization.Sec6.Step3
 
 Proof of Theorem 1.1, Step 3 (PDF pp. 47–48): for `t` uniform in `G_N`, `SplitEvent(t²)` (the
 shortest vector of `L_{t²}` is `(∏_A p, ∏_B q)` for `r₀`-subsets `A, B ⊆ Q_good`) has probability
-`≥ L_N(1/3, −3.05)` (Proposition 2.3(2), `step_6_3_smoothRate`); on that event all `2 r₀` descents
-succeed with probability `≥ 1 − 2 r₀ (ln N)^{−2}` (Lemma 4.6(2): each `q₀ ∈ Q_good` fails with
-probability `≤ (ln N)^{−2}`; union bound). So trial `m` "is accepted with probability at least
-`p`", `p = 2 e^{−3.1 Λ̂_{1/3}}` (`step_6_3_rate_numeric`). Here over `Comp`:
+`≥ L_N(1/3, −3.05)` (Proposition 2.3(2), `L13_mul_card_le_card_splitEvent`); on that event all
+`2 r₀` descents succeed with probability `≥ 1 − 2 r₀ (ln N)^{−2}` (Lemma 4.6(2): each
+`q₀ ∈ Q_good` fails with probability `≤ (ln N)^{−2}`; union bound). So trial `m` "is accepted
+with probability at least `p`", `p = 2 e^{−3.1 Λ̂_{1/3}}` (`two_exp_le_hitProb_mul_L13`). Here
+over `Comp`:
 
 * `tailS_hit_ge`: on `SplitEvent(w)` for `Q = Q_good` (`QgoodC`), the trial on `w` splits or
   accepts with probability `≥ 1 − 2 r₀ (ln N)^{−2}` over its tail coins (`fail_seqC_le`);
@@ -249,8 +250,9 @@ open Classical in
 /-- **The per-trial rate** (PDF pp. 47–48): for `t` uniform in `{1, …, N − 1}` and fair tail coins,
 the trial hits (`hitSet`) with probability `≥ p = 2 e^{−3.1 Λ̂_{1/3}}`: a non-unit hits; a unit `t`
 gives `SplitEvent(t²)` for `Q_good` with probability `≥ L_N(1/3, −3.05)` among units
-(`step_6_3_smoothRate`), and then the trial hits with probability `≥ 1 − 2 r₀ (ln N)^{−2}`
-(`tailS_hit_ge`, `sanT_hit_ge`); `step_6_3_rate_numeric` gives the product `≥ p`. -/
+(`L13_mul_card_le_card_splitEvent`), and then the trial hits with probability
+`≥ 1 − 2 r₀ (ln N)^{−2}` (`tailS_hit_ge`, `sanT_hit_ge`); `two_exp_le_hitProb_mul_L13` gives the
+product `≥ p`. -/
 theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))) (σ : Setup P),
@@ -259,8 +261,8 @@ theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
       (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) → (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) →
       ENNReal.ofReal (2 * exp (-(3.1 * P.Λ13h))) ≤
         (coinMeasure.prod (unifF (P.N - 1))) (hitSet prim fac σ (P.sqrtHalf : ℤ)) := by
-  obtain ⟨N₂, h2⟩ := step_6_3_rate_numeric
-  obtain ⟨N₃, h3⟩ := step_6_3_smoothRate hC
+  obtain ⟨N₂, h2⟩ := two_exp_le_hitProb_mul_L13
+  obtain ⟨N₃, h3⟩ := L13_mul_card_le_card_splitEvent hC
   obtain ⟨N₆, h6⟩ := Params.evLargeN
   refine ⟨max (max N₂ N₃) (max N₆ 4), fun P hP hN hodd hnp hpp hB prim fac σ hfac hfacOk hg
     hQc hch₁ hch₂ => ?_⟩

@@ -545,11 +545,11 @@ theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ 
 
 /-- **Lemma 5.2's hypotheses on both sides** used for its cost (PDF p. 43, from Lemma 4.2(1),
 PDF p. 29): for `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` and the context hypotheses, `M ≥ 1` and `|c_i| ≤ 2M`
-(`step_6_3_form_bounds`). (The cost and the bounds on the output need no irreducibility mod 3,
+(`abs_coeff_le_two_M`). (The cost and the bounds on the output need no irreducibility mod 3,
 `Primitives.detB_sqrtC`, `L52.sqrtV_some`.) -/
 theorem sideHyp_of : ∃ N₀ : ℕ, ∀ P : Params, P.Spec → N₀ ≤ P.N → LargeN P.N →
     ∀ σ : Setup P, σ.C.Hyp → σ.c₁ ∈ σ.C.LNBt → σ.c₂ ∈ σ.C.LNBt → ∀ ι, SideHyp σ ι := by
-  obtain ⟨N₀, h⟩ := step_6_3_form_bounds
+  obtain ⟨N₀, h⟩ := abs_coeff_le_two_M
   refine ⟨N₀, fun P hP hN hL σ hH h₁ h₂ ι => ⟨(param_sizes hP hL).2.2.1, ?_⟩⟩
   have hc : σ.X.vec ι ∈ σ.C.LNBt := by cases ι <;> assumption
   exact h P hP hN σ.C σ.hP hH _ hc

@@ -30,8 +30,8 @@ only for the `d*` returned by `SingleSplit`; here it is also run (one extra `div
 of the trial-division and minimum-divisor branches, where it cannot fail. Both always pass
 (`allOut_procC`).
 
-Step 1 (PDF p. 46): `step_6_1` — on every coin sequence `Factor(N)` halts, and it returns exactly
-the sorted prime factorization `facList N`.
+Step 1 (PDF p. 46): `factorC_halts_meas_out_eq` — on every coin sequence `Factor(N)` halts, and it
+returns exactly the sorted prime factorization `facList N`; `Factor(N)` is measurable.
 -/
 
 namespace IntegerFactorization
@@ -1167,7 +1167,7 @@ theorem timeBdd_procC : ∀ N1, (prim.procC fac N1).TimeBdd := by
 
 /-- **`Factor(N)` halts within one finite time on every coin sequence** (Step 1, PDF p. 46: "halts
 deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"; that bound, with one
-constant for all `N`, is `factorC_worstTime`, `Sec6/FactorWorstTimeC.lean`). -/
+constant for all `N`, is `exists_factorC_time_le`, `Sec6/FactorWorstTimeC.lean`). -/
 theorem timeBdd_factorC (N : ℕ) : (prim.factorC N).TimeBdd := by
   rw [factorC_eq]
   split_ifs with hN
@@ -1205,15 +1205,13 @@ end Primitives
 /-- **Proof of Theorem 1.1, Step 1** (PDF p. 46): "Every prime factor output by `Factor(N)`
 is certified deterministically by AKS, and `∏ pᵢ^{eᵢ} = N` is verified directly, ensuring zero
 error. … either the `ParamsValid(N₂)` fallback or the interleaved background trial-division thread
-halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." On every coin sequence, `Factor(N)`
-halts, within one finite time `T(N)`, and returns exactly the sorted prime factorization of `N`;
-it is measurable. -/
-theorem step_6_1 (prim : Primitives) :
+halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." `Factor(N)` halts on every coin
+sequence and is measurable, and for `N ≥ 2` it returns on every coin sequence exactly the sorted
+prime factorization of `N`. -/
+theorem factorC_halts_meas_out_eq (prim : Primitives) :
     (∀ N, (prim.factorC N).Halts) ∧ (∀ N, (prim.factorC N).Meas) ∧
-      (∀ N, ∃ T : ℕ, ∀ ω, (prim.factorC N).time ω ≤ T) ∧
       ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) := by
-  refine ⟨fun N => (prim.ok_factorC N).2, fun N => (prim.ok_factorC N).1,
-    fun N => prim.timeBdd_factorC N, fun N hN ω => ?_⟩
+  refine ⟨fun N => (prim.ok_factorC N).2, fun N => (prim.ok_factorC N).1, fun N hN ω => ?_⟩
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (Comp.out_isSome (prim.ok_factorC N).2 ω)
   rw [hr, prim.allOut_factorC (by omega) ω r hr]
 
@@ -1221,7 +1219,7 @@ theorem step_6_1 (prim : Primitives) :
 runs inside `Factor(M)` (`M ≥ N`, the phase's recursive `Factor` being `facBelow M`): for large
 odd composite `N`, not a prime power, free of prime factors `≤ B`, one outer phase returns a
 proper divisor with probability `> 1/3`. -/
-theorem step_6_3 (hC : ClassicalInputs) (prim : Primitives) :
+theorem phaseC_facBelow_one_third (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
       (∀ p, p.Prime → p ∣ N → (Params.stage4 N).B < p) → ∀ M, N ≤ M →
         1 / 3 < (PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)).outProb

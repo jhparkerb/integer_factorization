@@ -400,7 +400,7 @@ theorem restC_ge (hC : ClassicalInputs) : EvParams fun P =>
   have hrate := h3 P hP hN3 hodd hnp hpp hB prim fac σ hfac hfacOk hg hQc hch₁ hch₂
   rw [hs0] at hrate
   have hT1 : 1 ≤ P.Tel := Params.one_le_Tel hP (by linarith [hL.logN])
-  -- `R_tot ≥ 8` and `16 R_tot ≤ M_cap p` (as in `step_6_3_abstract_036`)
+  -- `R_tot ≥ 8` and `16 R_tot ≤ M_cap p`
   have hR8 : 8 ≤ Rtot σ := by simp only [Rtot, Drow, Lch]; omega
   set p : ℝ := 2 * exp (-(3.1 * P.Λ13h)) with hp
   have hM16 : 16 * (Rtot σ : ℝ) ≤ (Mcap σ : ℝ) * p := by

@@ -217,8 +217,8 @@ theorem close_bind {α β : Type} {d d' : Dist α} {f g : α → Dist β} {ε δ
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- A `0.36 ≤ exact` success, transported across a `Close ε` bound with `ε ≤ 0.02`, still clears
-`1/3`. The numeric cushion `0.36 − 0.333… > 0.02` is why `step_6_3_abstract` is stated at `0.36`
-rather than at the raw `> 1/3` of `phase_success`. -/
+`1/3`: the numeric cushion `0.36 − 0.333… > 0.02` absorbs the transport, which the raw `> 1/3` of
+`phase_success` could not. -/
 theorem success_survives {α : Type} {d d' : Dist α} {ε : ℝ} (φ : α → ℝ)
     (hb : ∀ a, 0 ≤ φ a ∧ φ a ≤ 1) (h : Close d d' ε)
     (hexact : (0.36 : ℝ) ≤ d'.expect φ) (hε : ε ≤ 0.02) : (1 / 3 : ℝ) < d.expect φ := by

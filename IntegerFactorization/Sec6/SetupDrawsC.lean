@@ -512,7 +512,7 @@ theorem ev_Wm_le : EvParams fun P => P.Wm ≤ P.W + 1 :=
     omega
 
 /-- `9W + 4 ≤ M` and `W ≥ 1` for large `N` (`M ≥ 6 K_ξ W`, `K_ξ ≥ 2`, as in
-`step_6_3_form_bounds`; `W ≥ e^{7.995 Λ_{2/3}}`, `W_ge`). -/
+`abs_coeff_le_two_M`; `W ≥ e^{7.995 Λ_{2/3}}`, `W_ge`). -/
 theorem ev_W_M : EvParams fun P => 9 * P.W + 4 ≤ P.M ∧ 1 ≤ P.W :=
   Params.evLargeN.mono fun P hP hL => by
     have hK2 : (2 : ℝ) ≤ P.Kξ := by
@@ -740,12 +740,12 @@ theorem sb_charsC : EvParams fun P => ∀ (C : PolyCtx) (c : C.Vec), C.P = P →
 the `2L_ch` character draws take `L_N(1/3, 7)` bit operations): under the classical inputs, for
 every large `N` with no prime factor `≤ B`, for a context `C` over `P` satisfying Definition 4.1's
 hypotheses and `c̃ ∈ L̃_N ∩ B̃` with `gcd(c_d, N) = 1`, the `L_ch` draws of one side take expected
-time `≤ L_N(1/3, 7)/2` (`step_6_3_setup_form`, `lemma_5_1_3_cost`). -/
+time `≤ L_N(1/3, 7)/2` (`formStmt_of_B_lt`, `lemma_5_1_3_cost`). -/
 theorem tb_charsC (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (C : PolyCtx) (c : C.Vec), C.P = P → C.Hyp →
     c ∈ C.LNBt → Int.gcd (C.cd c) C.N = 1 →
     (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True) :=
-  ((Phase.step_6_3_setup_form hC).and (lemma_5_1_3_cost hC prim)).mono
+  ((Phase.formStmt_of_B_lt hC).and (lemma_5_1_3_cost hC prim)).mono
     fun P _ ⟨hform, hcost⟩ hB C c hCP hH hc hg => by
     obtain ⟨F, hF, hm, hCH, -, -⟩ := hform hB C hCP hH c hc hg
     obtain ⟨-, -, h2, -⟩ := hcost F hF hCH
