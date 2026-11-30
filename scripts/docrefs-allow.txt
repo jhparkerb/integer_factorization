@@ -25,3 +25,4 @@ paper.txt -- a file
 lakefile.toml -- a file
 namingExceptions -- a definition of scripts/Audit.lean, which this check does not import
 hasPaperLabel -- a definition of scripts/Audit.lean, which this check does not import
+polyLogCharges -- a definition of scripts/Audit.lean, which this check does not import

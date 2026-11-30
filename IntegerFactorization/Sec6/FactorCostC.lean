@@ -874,7 +874,7 @@ theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ} (hE : 1 ≤ 
     hcont) (expTime_le_of_time_le (fun ω => (detB_charge _ _ B).time ω))
     (B := (((oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K)
     fun ω B' hB' => ?_).trans ?_
-  · simp only [polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
+  · simp only [paramBC, polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
     subst hB'
     refine expTime_bind_le (prim.ok_trialDivC _ _).1 hcont (expTime_le_of_time_le htd.time)
       fun ω' o ho => ?_
@@ -938,13 +938,13 @@ theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : �
     have htd := prim.detB_trialDivC hE hNE hts
     have hb := bits_find_le hts hNE
     refine Comp.space_bind_le (fun ω => ?_) (fun ω B' hB' ω' => ?_) ω
-    · simp only [polyLogC, Comp.space, Comp.charge, Option.elim_some]
+    · simp only [paramBC, polyLogC, Comp.space, Comp.charge, Option.elim_some]
       refine le_trans ?_ le_self_add
       have : prim.C * lg N2 ^ prim.C ≤ prim.C * E ^ prim.C :=
         Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _)
       unfold fdS
       exact_mod_cast (show prim.C * lg N2 ^ prim.C ≤ _ by omega)
-    simp only [polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
+    simp only [paramBC, polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
     subst hB'
     refine le_trans (add_le_add le_rfl (Comp.space_bind_le
       (S := ((prim.C * E + 3 * (E + 1) + 2 + (E + 2) : ℕ) : ℕ∞) + W)

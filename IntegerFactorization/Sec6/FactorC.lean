@@ -808,17 +808,24 @@ noncomputable def singleSplitC (N : ℕ) : Comp ℕ :=
     if pv.2 then race (PhaseC.phaseC prim pv.1 fac) (prim.bgC N)
     else prim.minDivC N
 
+/-- `B = B(N₂)` (Definition 2.7(2); Definition 6.1 (2), PDF p. 45: "Otherwise compute
+`B = B(N₂)` (Definition 2.7)"), charged as Lemma 2.8 (PDF p. 12) states it: "all algorithmic
+quantities in Definition 2.7 … are deterministically computable in `(ln N)^{O(1)}` bit operations
+and `(ln N)^{O(1)}` space". -/
+noncomputable def paramBC (N2 : ℕ) : Comp ℕ :=
+  prim.polyLogC N2 (Params.ofN N2).B
+
 /-- The search for `d*` of one worklist item `N₂` (Definition 6.1 (2), PDF p. 45): "If
 `N₂ ≤ N_alg`, set `d* := min{t ≥ 3 : t | N₂}`. Otherwise compute `B = B(N₂)` (Definition 2.7)
 and trial-divide `N₂` by all odd `3 ≤ t ≤ min(B, N₂ − 2)`. If a divisor `1 < d* < N₂` is found,
 … Otherwise invoke `d* ← SingleSplit(N₂)`." `B` is charged as one Lemma 2.8 quantity
-(`polyLogC`). Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
+(`paramBC`). Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
 call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋`, Lemma 4.6(1), PDF p. 40);
 the restriction is how Lean sees that the recursion terminates, and it makes the cost of
 `SingleSplit(N₂)` a function of `N₂` alone. -/
 noncomputable def findDivC (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
-  prim.polyLogC N2 (Params.ofN N2).B >>=ᶜ fun B =>
+  prim.paramBC N2 >>=ᶜ fun B =>
     prim.trialDivC N2 (oddList (min B (N2 - 2))) >>=ᶜ fun o => match o with
       | some d => Comp.pure d
       | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2

@@ -15,8 +15,9 @@ it), and fails on any, outside `namingExceptions`, that is named by a paper numb
 (`hasPaperLabel`), is a version `X'` or `X2` of another name `X`, or carries the `Comp` suffix `C`
 although its type does not mention `Comp`; and on two theorems of the proof with the same
 statement (an alias or a duplicate), and on a theorem of the proof that takes `ClassicalInputs`
-or one of its fields as a hypothesis its proof does not use. Run with `scripts/status.sh` (or
-`lake env lean scripts/Audit.lean`).
+or one of its fields as a hypothesis its proof does not use. `#audit_polylog` fails if a
+definition other than the six named `(ln N)^{O(1)}` charges uses `Primitives.polyLogC`. Run with
+`scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
 open Lean Elab Command
@@ -231,3 +232,35 @@ elab "#audit_project" : command => do
     logError m!"{nonstd.size} declarations depend on an axiom other than {standardAxioms}"
 
 #audit_project
+
+/-- The named charges that may use `Primitives.polyLogC`, the one reading of the paper's
+"`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, Lemma 3.5(1)). Each is one
+paper quantity at the paper's stated cost (`docs/costs.md` §B). -/
+def polyLogCharges : List Name := [
+  `IntegerFactorization.DescCtx.wtC, `IntegerFactorization.DescCtx.tunedC,
+  `IntegerFactorization.DescCtx.eqTtryC, `IntegerFactorization.DescCtx.eH0C,
+  `IntegerFactorization.Primitives.paramBC, `IntegerFactorization.Primitives.paramsC]
+
+/-- Fails if a definition of the project other than the `polyLogCharges` (and `polyLogC` itself)
+mentions `Primitives.polyLogC` in its value: every `(ln N)^{O(1)}` charge must be one of the named
+charges, whose value and inputs are the paper's. -/
+elab "#audit_polylog" : command => do
+  let env ← getEnv
+  let pl := `IntegerFactorization.Primitives.polyLogC
+  let mut users : Array Name := #[]
+  for (n, ci) in env.constants.map₁.toList do
+    let some idx := env.getModuleIdxFor? n | continue
+    unless (`IntegerFactorization).isPrefixOf env.header.moduleNames[idx.toNat]! do continue
+    if n.isInternal || n == pl then continue
+    let .defnInfo di := ci | continue
+    if di.value.foldConsts false (fun c b => b || c == pl) then users := users.push n
+  let extra := users.filter fun n => !polyLogCharges.contains n
+  let missing := polyLogCharges.filter fun n => !users.contains n
+  logInfo m!"definitions charging `polyLogC` ({users.size}): {users.qsort Name.lt}"
+  unless extra.isEmpty do
+    logError m!"{extra.size} definitions use `polyLogC` outside the named charges \
+      {polyLogCharges}: {extra.qsort Name.lt}"
+  unless missing.isEmpty do
+    logError m!"named charges that no longer use `polyLogC` (update `polyLogCharges`): {missing}"
+
+#audit_polylog

@@ -335,7 +335,7 @@ theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
   -- the `K₀` product
   have hK : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ =>
       if (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
-          prim.polyLogC X.C.N (X.C.P.eH0 pe.1) >>=ᶜ fun eh =>
+          X.eH0C prim pe.1 >>=ᶜ fun eh =>
             prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
       else Comp.pure 1) (facList n) 1).out ω' =
       some (((∏ p ∈ n.primeFactors.filter (fun p => p ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ n.factorization p),
@@ -350,7 +350,8 @@ theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
           · have := hc.1; rw [sq] at this; exact_mod_cast this
           · exact_mod_cast hc.2
         rw [if_pos hc', if_pos hc, Comp.out_bind]
-        simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, Option.bind_some]
+        simp only [eH0C, Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
+          Option.bind_some]
         rw [← Comp.out, prim.out_powC]
         congr 1
         push_cast

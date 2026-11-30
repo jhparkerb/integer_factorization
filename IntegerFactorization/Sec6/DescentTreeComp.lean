@@ -28,7 +28,8 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
     `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12), and "given
     the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is
     deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-    (Lemma 3.5(1), PDF p. 18): `polyLogC` (`(ln N)^{O(1)}` read as `C (lg N)^C`, with the one
+    (Lemma 3.5(1), PDF p. 18): the named charges `eqTtryC` (`E_q`, with `T_try`), `eH0C`,
+    `tunedC` and `wtC`, each `polyLogC` (`(ln N)^{O(1)}` read as `C (lg N)^C`, with the one
     constant `C` of `Primitives`, as in `Sec6/RadiusDraw.lean`);
   - `T_try(q)` (Definition 4.5, PDF p. 38) is the arithmetic expression
     `⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` in `E_q` and Definition 2.7 quantities; the paper
@@ -360,9 +361,11 @@ theorem ok_drawU (K T : ℕ) : (prim.drawU K T).Ok := ⟨prim.meas_drawU K T, pr
 
 theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.halts_powC a k⟩
 
-/-- A step the paper prices at "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-(Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18), returning its value `v`: charged
-`C (lg N)^C` time and space. -/
+/-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
+(Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18): a step returning its value `v`, charged
+`C (lg N)^C` time and space. It is used only by the six named charges, each one paper quantity
+from the paper's inputs: `wtC`, `tunedC`, `eqTtryC`, `eH0C` (this file), `paramsC`, `paramBC`
+(`Sec6/FactorC.lean`); `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
 noncomputable def polyLogC {α : Type} (N : ℕ) (v : α) : Comp α :=
   Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ) v
 
@@ -706,6 +709,13 @@ noncomputable def tunedC (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
 noncomputable def eqTtryC (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
   prim.polyLogC X.C.N (X.C.P.Efun q, X.C.P.Ttry q κ)
 
+/-- `e_{H₀}(p) = max{e : p^e ≤ H₀}` (Definition 2.7(4)), evaluated on demand: "evaluating `E_q`,
+`e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in `(ln N)^{O(1)}` bit operations and
+`(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12; the proof, p. 13: "Binary search and
+multiplication compute … `e_{H₀}(p)`"). Charged `(ln N)^{O(1)}`. -/
+noncomputable def eH0C (p : ℕ) : Comp ℕ :=
+  prim.polyLogC X.C.N (X.C.P.eH0 p)
+
 /-! #### The root step (Definition 4.5(1), PDF p. 38) -/
 
 /-- What an accepted root trial carries: `a₀`, `n_rat`, `n_alg`, `n′_alg` and the factorizations
@@ -796,7 +806,7 @@ noncomputable def facChecksC (H : List HEntry) (e : HEntry) (fd : List (ℕ × �
     >>=ᶜ fun R => if R ≤ (P.Egcd : ℤ) then
   prim.prodC (fun pe : ℕ × ℕ =>
       if (pe.1 : ℤ) * pe.1 ≤ (P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
-          prim.polyLogC X.C.N (P.eH0 pe.1) >>=ᶜ fun eh =>
+          X.eH0C prim pe.1 >>=ᶜ fun eh =>
             prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
       else Comp.pure 1) fd 1
     >>=ᶜ fun K => Comp.pure (decide (K ≤ (P.K0 : ℤ)))

@@ -206,7 +206,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
   refine cst_ite_pure (fun _ => ?_) trivial
   -- the third product: the high prime powers
   have ht3 : ∀ pe ∈ facList m, (if (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
-      prim.polyLogC X.C.N (X.C.P.eH0 pe.1) >>=ᶜ fun eh =>
+      X.eH0C prim pe.1 >>=ᶜ fun eh =>
         prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
       else Comp.pure 1).Cst V S₂ T (L + 1) 0 2 fun t => t.natAbs ≤ X.C.N := by
     intro pe hpe
