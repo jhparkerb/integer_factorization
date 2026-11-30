@@ -32,11 +32,12 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
 * each Lemma 5.2 invocation: `sqrtChargeC` (the algorithm `prim.sqrtC` at the cost of its one run,
   `sqrtChargeC_eq`, Sec6/Finisher.lean), run on the form
   field of `c̃⁽ι⁾` (`formOf`, as `paperFinisher`); 2 invocations per `λ`, at most 14;
-* `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time (p. 49). The
-  paper states no space for this evaluation (pp. 46–49 checked; p. 47's space list names Step 4's
-  Gaussian elimination and Lemma 5.2 only); its space is that of the §2.1 primitives computing it
-  (`yzComp`: `mul`, `divmod`, `xgcd`, `modpow`, `add` calls combined by `bind` and the overwrite
-  loop `iterate`), the time being the stated one (`withTime`).
+* `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: the §2.1 primitives computing them (`yzComp`:
+  `mul`, `divmod`, `xgcd`, `modpow`, `add` calls combined by `bind` and the overwrite loop
+  `iterate`), at their own time and space. The paper states `≤ L_N(1/3, 19)` time (p. 49) for the
+  evaluation from the recorded exponents; `yzComp` recomputes the exponents from the stored trees,
+  which takes more; the time bound is `tm_yzComp` (`Sec6/Step45TimeC.lean`).
+  The paper states no space for it (pp. 46–49 checked).
 * the matrix, `x`, `T_x`, `Γ̃`'s pairs, the exponent sums' arrangement: data movement and
   `𝔽₂` bookkeeping inside the stated costs (not charged separately).
 -/
@@ -123,29 +124,14 @@ noncomputable def yzVal (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
 
 /-! ### `Y`, its checks, `Z`, `gcd(Z − Y, N)` by §2.1 primitives
 
-The paper states the time of this evaluation, "evaluating `Y, Z, gcd(Z − Y, N)` takes
-`≤ L_N(1/3, 19)`" (PDF p. 49), and no space for it (pp. 46–49; p. 47's space list names Step 4's
-Gaussian elimination and Lemma 5.2 only). So it is charged the stated time, and its space is that
-of the §2.1 primitives computing it (`yzComp`): residues mod `N` by `mul` and `divmod`
+The paper states the time of this evaluation from the exponents recorded in Step 3(c),
+"evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49), and no space for it
+(pp. 46–49). Here it is the composition of the §2.1 primitives that computes it (`yzComp`), at
+their own time and space: residues mod `N` by `mul` and `divmod`
 (`mulModC`, `prodModC`, Horner `hornModC`), inverses mod `N` by `xgcd` (`invModC`), powers by
 `modpow` (`modpowC`, `zpowC`), the exponent sums by `add` (`sumC`) halved by `divmod`
 (`halfSumC`), `v_p(|n_rat|)` by `divmod` (`vpC`), `m_N` by `mNC`, `f̃′_ι(t)` by `fdC`, the gcds by
 `xgcd` (`gcdC`); comparisons and the reading of stored data are not charged (as everywhere). -/
-
-/-- A step whose time the paper states and whose space it does not: the computation `c` (the §2.1
-primitives computing the step, with their space) charged the stated time `t` in place of the
-time of its primitives. -/
-noncomputable def withTime {α : Type} (t : ℕ∞) (c : Comp α) : Comp α :=
-  Comp.seqWith (fun _ p _ => ⟨t, p.space⟩) c Comp.pure
-
-theorem ok_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.Ok) : (withTime t c).Ok :=
-  ⟨Comp.meas_seqWith _ hc.1 fun _ => Comp.meas_pure _,
-    Comp.halts_seqWith _ hc.2 fun _ => Comp.halts_pure _⟩
-
-theorem out_withTime {α : Type} (t : ℕ∞) (c : Comp α) (ω : ℕ → Bool) :
-    (withTime t c).out ω = c.out (evens ω) := by
-  rw [withTime, Comp.out_seqWith]
-  rcases c.out (evens ω) with _ | v <;> rfl
 
 section Residues
 
@@ -252,13 +238,6 @@ noncomputable def yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     Comp.pure (if 1 < d ∧ d < P.N then .split d else .fail)
   else Comp.pure .fail
 
-/-- "evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`" (PDF p. 49): `yzComp` charged that
-time, with the space of its §2.1 primitives. -/
-noncomputable def yzC (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
-    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
-    Comp (DOut Bool) :=
-  withTime (⌈L13 P.N 19⌉₊ : ℕ) (yzComp prim σ zs ms L xs lam β₁ β₂)
-
 theorem ok_modC' (p : ℤ) (N : ℕ) : (prim.modC p N).Ok := ⟨prim.meas_modC p N, prim.halts_modC p N⟩
 
 theorem ok_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).Ok :=
@@ -352,7 +331,7 @@ noncomputable def step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × 
   | none => Comp.pure .fail
   | some xs => Comp.iterate (lamPass prim D.1 L xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
-    | some (lam, (β₁, β₂)) => yzC prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
+    | some (lam, (β₁, β₂)) => yzComp prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
 theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
@@ -363,7 +342,7 @@ theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
   refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
-  · exact ok_withTime _ (ok_yzComp prim D.1 _ _ _ _ _ _ _)
+  · exact ok_yzComp prim D.1 _ _ _ _ _ _ _
 
 theorem allOut_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
@@ -374,9 +353,7 @@ theorem allOut_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc
   refine Comp.allOut_bind_any fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.allOut_pure (splitOK_fail _)
-  · intro ω v hv
-    exact allOut_yzComp prim D.1 _ _ _ _ _ _ _ _ _
-      ((out_withTime _ (yzComp prim D.1 zs (acc.map Prod.fst) _ xs lam β₁ β₂) ω).symm.trans hv)
+  · exact allOut_yzComp prim D.1 _ _ _ _ _ _ _
 
 /-! ### The outer phase -/
 

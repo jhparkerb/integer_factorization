@@ -692,12 +692,6 @@ theorem out_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
   · rw [if_neg (mt hc.1 hY), if_neg hY]
     rfl
 
-theorem out_yzC (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
-    (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
-    (h : YOK σ (rsOf L (xvec xs lam))) (ω : ℕ → Bool) :
-    (yzC prim σ zs ms L xs lam β₁ β₂).out ω = some (yzVal σ zs ms L xs lam β₁ β₂) :=
-  (out_withTime _ _ ω).trans (out_yzComp prim σ zs ms L xs lam β₁ β₂ h _)
-
 /-- **Steps 4–5** (Definition 6.1, PDF p. 46) compute `step45V`: when the stored `D_row` is
 `R_tot − 3 = D_row(σ)` and every stored parity vector is `Phase.parity` of its relation,
 `step45C` is Step 4 with the paper's finisher (`Phase.finish (paperFinisher P)`) followed by
@@ -732,7 +726,7 @@ theorem out_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
     rcases o with _ | ⟨lam, β₁, β₂⟩
     · rfl
     · simp only [Option.map_some]
-      rw [out_yzC prim D.1 _ _ _ xs lam β₁ β₂ ⟨hY.two_le, hY.units, hY.deriv,
+      rw [out_yzComp prim D.1 _ _ _ xs lam β₁ β₂ ⟨hY.two_le, hY.units, hY.deriv,
         fun r hr => hY.gam r (mem_rsOf hr)⟩]
       unfold yzVal
       dsimp only

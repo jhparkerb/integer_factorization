@@ -149,6 +149,7 @@ import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec6.Step3DetC
 import IntegerFactorization.Sec6.Step3CostC
 import IntegerFactorization.Sec6.Step45CostC
+import IntegerFactorization.Sec6.Step45TimeC
 import IntegerFactorization.Sec6.FactorCostC
 import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC

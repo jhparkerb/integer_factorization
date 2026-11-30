@@ -3,6 +3,7 @@ import IntegerFactorization.Sec6.FactorC
 import IntegerFactorization.Sec6.SetupCostC
 import IntegerFactorization.Sec6.Step3CostC
 import IntegerFactorization.Sec6.Step45CostC
+import IntegerFactorization.Sec6.Step45TimeC
 
 /-!
 # One outer phase of `SingleSplit(N)`: expected time and worst-case space (PDF pp. 47–49)
@@ -15,8 +16,8 @@ workspace of one phase.
 The phase is `bindDC setupC (fun D => bindDC (step3C fac D) fun za => step45C D za.1 za.2)`
 followed by reading off the divisor. The parts' bounds are `setupC_tb`/`setupC_sb`
 (Sec6/SetupCostC.lean), `step3C_tb`/`step3C_sb` (Sec6/Step3CostC.lean) and
-`step45C_tb`/`step45C_sb` (Sec6/Step45CostC.lean); the bridges below turn the output invariants
-of each part into the hypotheses of the next.
+`step45C_tb` (Sec6/Step45TimeC.lean), `step45C_sb` (Sec6/Step45CostC.lean); the bridges below
+turn the output invariants of each part into the hypotheses of the next.
 -/
 
 namespace IntegerFactorization
@@ -198,7 +199,7 @@ theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
       ((h2 N hN2 hSS D (step3Hyp_of hP hL hD) fac S₁ S₂ T hfac).mono le_rfl
         (Q' := fun o => ∀ za, o = .ok za → Step3Out D (.ok za)) fun o ho za hza => hza ▸ ho)
       (fun za => (ok_step45C prim D _ _).1) fun za hza => ?_
-    exact h3 N hN3 hSS D za.1 za.2 (step45Hyp_of hD hza)
+    exact h3 N hN3 hSS D za.1 za.2 (step45Hyp_of hD hza) (hza.1.2 za.1 za.2 rfl).2.2.2.2.2
   unfold PhaseC.phaseC
   refine (Comp.TB.bind hin (fun o => Comp.meas_pure _) fun o _ =>
     Comp.tb_pure (Q := fun _ : Option ℕ => True) trivial).mono ?_ fun _ _ => trivial

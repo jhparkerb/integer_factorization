@@ -304,12 +304,6 @@ theorem finB_step3C (hfac : ∀ m, (fac m).FinB) (D : SetupData P) : (step3C pri
 
 /-! ### Steps 4–5 (PDF p. 46) -/
 
-theorem finB_withTime {α : Type} (t : ℕ∞) {c : Comp α} (hc : c.FinB) : (withTime t c).FinB := by
-  unfold withTime
-  exact Comp.finB_seqWith _ (fun _ => 0) (fun _ p q => by
-    show p.space ≤ _
-    simp only [Nat.cast_zero, zero_add]; exact le_self_add) hc fun _ => Comp.finB_pure _
-
 theorem finB_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).FinB := by
   unfold sqrtSideC
   split
@@ -372,7 +366,7 @@ theorem finB_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
     · exact Comp.finB_pure _
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.finB_pure _
-  · exact finB_withTime _ (finB_yzComp prim D.1 _ _ _ _ _ _ _)
+  · exact finB_yzComp prim D.1 _ _ _ _ _ _ _
 
 /-! ### The outer phase -/
 
