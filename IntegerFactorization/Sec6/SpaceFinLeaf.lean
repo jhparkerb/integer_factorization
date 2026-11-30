@@ -245,8 +245,12 @@ theorem finB_lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
   finB_tac
 
 theorem finB_lgOutC {_sc : StatedStepCosts prim.C} (N z : ℤ) : (prim.lgOutC N z).FinB := by
-  unfold lgOutC lgC
+  unfold lgOutC lgC nsqC
   refine Comp.finB_bind ?_ fun _ => Comp.finB_pure _
+  refine Comp.finB_bind (Comp.finB_bind (DetCost.finB_run _) fun _ =>
+    Comp.finB_bind (DetCost.finB_run _) fun _ => DetCost.finB_run _) fun _ =>
+    Comp.finB_bind (Comp.finB_bind (DetCost.finB_run _) fun _ =>
+      Comp.finB_bind (DetCost.finB_run _) fun _ => DetCost.finB_run _) fun _ => ?_
   split
   · exact prim.finB_lgAuxC _ _ _ _
   · exact prim.finB_lgAuxC _ _ _ _

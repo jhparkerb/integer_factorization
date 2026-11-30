@@ -559,23 +559,6 @@ theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :
 
 /-! ### The parameter record is stored in `(ln N)^{O(1)}` bits -/
 
-/-- A natural number at most `3 eˣ + 1`, with `x ≤ ln N − 2` and `N ≥ 2`, is at most `N`. -/
-theorem nat_le_of_le_exp {v N : ℕ} {x : ℝ} (hN : 2 ≤ N) (hv : (v : ℝ) ≤ 3 * exp x + 1)
-    (hx : x ≤ log N - 2) : v ≤ N := by
-  have hN0 : (0 : ℝ) < N := by positivity
-  have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
-  have he2 : 7 * exp (-2) ≤ (1 : ℝ) := by
-    have h1 := Real.exp_one_gt_d9
-    have h2 : exp (2 : ℝ) = exp 1 * exp 1 := by rw [← exp_add]; norm_num
-    have h3 : exp (-2 : ℝ) * exp 2 = 1 := by rw [← exp_add]; norm_num
-    have h4 : (0 : ℝ) < exp (-2) := exp_pos _
-    nlinarith
-  have h1 : exp x ≤ N * exp (-2) := by
-    calc exp x ≤ exp (log N - 2) := exp_le_exp.2 hx
-      _ = N * exp (-2) := by rw [sub_eq_add_neg, exp_add, exp_log hN0]
-  have : (v : ℝ) ≤ N := by nlinarith [exp_pos (-2 : ℝ)]
-  exact_mod_cast this
-
 /-- The numerator and denominator of `dyRound k x = ⌊x 2^k⌋ / 2^k` (`x ≥ 0`) are at most `N` when
 `x 2^k ≤ N` and `2^k ≤ N`. -/
 theorem dyRound_num_den_le {k N : ℕ} {x : ℝ} (hx : 0 ≤ x) (h : x * 2 ^ k ≤ N)

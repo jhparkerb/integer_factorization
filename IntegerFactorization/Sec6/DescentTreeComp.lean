@@ -14,7 +14,8 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
 * the §2.1 primitives (`add`, `mul`, `divmod`, `xgcd`) are charged their §2.1 costs (§2.1,
   PDF p. 7) where they compute a value the algorithm uses; comparisons, equality and zero tests,
   signs, negations, loop counters and Boolean connectives are not charged (the paper charges
-  none of them), and neither is arithmetic done only to feed a comparison;
+  none of them), and neither is linear arithmetic done only to feed a comparison (a product
+  fed to a comparison is a §2.1 `mul`, charged);
 * steps whose cost the paper states are charged a cost within that bound, given by one field
   each of the hypothesis `StatedStepCosts`:
   - the non-skewness test together with the reduced basis it computes, "A deterministic
@@ -811,9 +812,9 @@ theorem ok_crossC (e₁ e₂ : HEntry) : (crossC prim e₁ e₂).Ok :=
 /-- The three checks "from its prime factorization" on `Δ′_t` (Definition 4.5(2), second
 bullet): `gcd(Δ′_t, y*_{t,1}y*_{t,2}) = ∏_{(p,e)} p^{min(e, v_p(y*_{t,1}y*_{t,2}))} ≤ E_gcd`;
 `∏_{p ∣ Δ′_t : ∃ t₁<t₂<r, p ∣ (b*_{t₁}a*_{t₂} − a*_{t₁}b*_{t₂})} p ≤ E_gcd`;
-`∏_{p ∣ Δ′_t : p² ≤ H₀, v_p(Δ′_t) ≥ 2} p^{min(v_p(Δ′_t), e_{H₀}(p))} ≤ K₀`. The products and
-powers are §2.1 `mul`; the comparisons with `E_gcd`, `H₀`, `K₀` (and `p²`, computed only for the
-comparison) are not charged. -/
+`∏_{p ∣ Δ′_t : p² ≤ H₀, v_p(Δ′_t) ≥ 2} p^{min(v_p(Δ′_t), e_{H₀}(p))} ≤ K₀`. The products,
+powers and squares `p²` are §2.1 `mul`; the comparisons with `E_gcd`, `H₀`, `K₀` are not
+charged. -/
 noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) : Comp Bool :=
   let P := X.C.P
@@ -824,8 +825,8 @@ noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEn
       Comp.anyPairC (fun e₁ e₂ => crossC prim e₁ e₂ >>=ᶜ fun D => prim.dvdC pe.1 D) H
         >>=ᶜ fun t => if t then Comp.pure (pe.1 : ℤ) else Comp.pure 1) fd 1
     >>=ᶜ fun R => if R ≤ (P.Egcd : ℤ) then
-  prim.prodC (fun pe : ℕ × ℕ =>
-      if (pe.1 : ℤ) * pe.1 ≤ (P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
+  prim.prodC (fun pe : ℕ × ℕ => (prim.mul pe.1 pe.1).run >>=ᶜ fun p2 =>
+      if p2 ≤ (P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
           X.eH0C prim pe.1 >>=ᶜ fun eh =>
             prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
       else Comp.pure 1) fd 1
@@ -834,15 +835,16 @@ noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEn
 
 /-- The per-ancestor checks of the second bullet for one `t`: `Δ_t = |b*_t a − a*_t b|`,
 `1 ≤ Δ_t ≤ ⌊½√N⌋`, `M_wed Δ_t ≥ a*_t E_q`, `Δ′_t = Δ_t/q^{v_q(Δ_t)}`, `FactorPos(Δ′_t)` and the
-checks from its factorization. The comparisons (and the products `M_wed Δ_t`, `a*_t E_q`, computed
-only for the comparison) are not charged. -/
+checks from its factorization. The products `a*_t E_q` and `M_wed Δ_t` are §2.1 `mul`; the
+comparisons are not charged. -/
 noncomputable def ancCheckC [StatedStepCosts prim.C] (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) :
     Comp Bool :=
   (prim.mul e.1.2 w.1).run >>=ᶜ fun x => (prim.mul e.1.1 w.2).run >>=ᶜ fun y =>
   prim.subC x y >>=ᶜ fun D => Comp.absC D >>=ᶜ fun Δ =>
   rangeC s Δ >>=ᶜ fun r => if r then
-  if e.1.1 * E ≤ (X.C.P.Mwed : ℤ) * Δ then
+  (prim.mul e.1.1 E).run >>=ᶜ fun aE => (prim.mul (X.C.P.Mwed : ℤ) Δ).run >>=ᶜ fun mΔ =>
+  if aE ≤ mΔ then
   prim.stripC q Δ.toNat Δ >>=ᶜ fun Δ' => factorPosC fac Δ' >>=ᶜ fun fd =>
     X.facChecksC prim H e fd
   else Comp.pure false else Comp.pure false
@@ -1055,7 +1057,8 @@ theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
     · exact Comp.ok_pure _
   split
   swap; · exact Comp.ok_pure _
-  refine Comp.ok_bind (prim.ok_prodC (fun _ => ?_) _ _) fun _ => Comp.ok_pure _
+  refine Comp.ok_bind (prim.ok_prodC (fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_) _ _)
+    fun _ => Comp.ok_pure _
   split
   · exact Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => prim.ok_powC _ _
   · exact Comp.ok_pure _
@@ -1069,6 +1072,7 @@ theorem ok_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
     Comp.ok_bind (ok_rangeC _ _) fun r => ?_
   split
   swap; · exact Comp.ok_pure _
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
   split
   swap; · exact Comp.ok_pure _
   exact Comp.ok_bind (prim.ok_stripC _ _ _) fun _ => Comp.ok_bind (ok_factorPosC fac hfac _)

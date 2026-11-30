@@ -117,7 +117,7 @@ theorem mem_facList_exp_lt {m N : ℕ} (hm : 1 ≤ m) (hmN : m ≤ N) {pe : ℕ 
 /-! ### The checks on `Δ′_t` (Definition 4.5(2), second bullet) -/
 
 /-- The count of `facChecksC` with `|H| = h`, `L = lg N`. -/
-def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) + L * (L + 2)
+def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) + L * (L + 3)
 
 /-- **The three checks on `Δ′_t` from its factorization**: `facA (lg N) |H|` units. -/
 theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry)
@@ -205,14 +205,20 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
   refine hP2.bind_sub (m := 1) (fun R hR => h.bits_int (lt_of_le_of_lt hR hMB))
     (fun R hR => ?_) (by unfold facA; omega) (by simp) (by omega) (by omega)
   refine cst_ite_pure (fun _ => ?_) trivial
-  -- the third product: the high prime powers
-  have ht3 : ∀ pe ∈ facList m, (if (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
+  -- the third product: the high prime powers (the square `p²` is one `mul`)
+  have ht3 : ∀ pe ∈ facList m, ((prim.mul (pe.1 : ℤ) (pe.1 : ℤ)).run >>=ᶜ fun p2 =>
+      if p2 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
       X.eH0C prim pe.1 >>=ᶜ fun eh =>
         prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
-      else Comp.pure 1).Cst V S₂ T (L + 1) 0 2 fun t => t.natAbs ≤ X.C.N := by
+      else Comp.pure 1).Cst V S₂ T (L + 2) 0 3 fun t => t.natAbs ≤ X.C.N := by
     intro pe hpe
     obtain ⟨hpL, hpN⟩ := hent pe hpe
     obtain ⟨hp, -, hpm⟩ := hent' pe hpe
+    have hpB : ((pe.1 : ℕ) : ℤ).natAbs < 2 ^ B := hS.int_lt_of_le_N (by simpa using hpN)
+    have hp2 : (((pe.1 : ℕ) : ℤ) * ((pe.1 : ℕ) : ℤ)).natAbs ≤ X.C.N ^ 2 := by
+      rw [Int.natAbs_mul, Int.natAbs_natCast, sq]; exact Nat.mul_le_mul hpN hpN
+    refine (prim.cst_mul h hpB hpB).bind_det_sub (m := 1)
+      (h.bits_int (hS.int_lt_of_le_pow hp2 (by omega))) ?_ (by omega) (by omega) (by omega)
     refine cst_ite (fun _ => ?_) fun _ => cst_pure_any (by simp; omega)
     refine ((prim.cst_polyLogC X.C.N (X.C.P.eH0 pe.1) hS.pl).bind_det (m := 1)
       (a₂ := L) (k₂ := 0) (n₂ := 1) ?_ ?_).mono (by omega) le_rfl (by omega)
@@ -232,7 +238,7 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
     exact (prim.cst_powC h _ k fun j hj => hS.int_lt_of_le_N (hpow j hj)).mono (by omega)
       le_rfl le_rfl fun t ht => by rw [ht]; exact hpow k le_rfl
   have hP3 := cst_prodC prim (V := V) (S₂ := S₂) (T := T) h _ (facList m) hN1 hMB ht3
-  have hA3 : (facList m).length * (L + 1 + 1) ≤ L * (L + 2) := Nat.mul_le_mul hlen (by omega)
+  have hA3 : (facList m).length * (L + 2 + 1) ≤ L * (L + 3) := Nat.mul_le_mul hlen (by omega)
   refine hP3.bind_sub (m := 1) (fun K hK => h.bits_int (lt_of_le_of_lt hK hMB))
     (fun K hK => cst_pure_any trivial) (by unfold facA; omega) (by simp) (by omega) (by omega)
 
@@ -284,21 +290,22 @@ theorem Sz.bits_facList (hS : X.Sz prim B V) {m : ℕ} (hm1 : 1 ≤ m) (hmN : m 
   nlinarith
 
 /-- The count of `ancCheckC` with `|H| = h`, `L = lg N`. -/
-def ancA (L h : ℕ) : ℕ := 3 + (2 * L + 2) + facA L h
+def ancA (L h : ℕ) : ℕ := 5 + (2 * L + 2) + facA L h
 
-/-- **One ancestor check of the second bullet** (Definition 4.5(2)): `Δ_t`, its range,
-`Δ′_t = Δ_t/q^{v_q(Δ_t)}`, `FactorPos(Δ′_t)` (one `Factor` call, `Δ′_t ≤ Δ_t ≤ E²_{Q₀} ≤
+/-- **One ancestor check of the second bullet** (Definition 4.5(2)): `Δ_t`, its range, the
+products `a*_t E_q` and `M_wed Δ_t` (two `mul`) compared, `Δ′_t = Δ_t/q^{v_q(Δ_t)}`,
+`FactorPos(Δ′_t)` (one `Factor` call, `Δ′_t ≤ Δ_t ≤ E²_{Q₀} ≤
 N^{1/10}`, PDF p. 40) and the checks from its factorization. -/
 theorem cst_ancCheckC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     {fac : ℕ → Comp (List (ℕ × ℕ))}
     {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
-    (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
+    (E : ℤ) (hE : 0 ≤ E ∧ E ≤ X.C.P.Q0) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
     (hw : 0 ≤ w.1 ∧ w.1 ≤ X.C.P.Q0 ∧ 0 ≤ w.2 ∧ w.2 ≤ X.C.P.Q0)
     (he : 0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0)
     (hey : e.2.1.natAbs ≤ X.C.N ^ 2 ∧ e.2.2.natAbs ≤ X.C.N ^ 2)
     (hH : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N) :
     (X.ancCheckC prim fac (X.C.P.sqrtHalf : ℤ) q E H w e).Cst V S₂ T
-      (ancA (lg X.C.N) H.length) 1 16 fun _ => True := by
+      (ancA (lg X.C.N) H.length) 1 18 fun _ => True := by
   have h := hS.unit
   have hsp := h.space
   have hQN : X.C.P.Q0 ≤ X.C.N := by have := hX.Q0_le; omega
@@ -331,8 +338,21 @@ theorem cst_ancCheckC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   refine (cst_pure (V := V) (S₂ := S₂) (T := T)
     (Q := (· = decide (1 ≤ |D| ∧ |D| ≤ (X.C.P.sqrtHalf : ℤ)))) rfl).bind_det_sub (m := 1)
     (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
-  refine cst_ite_pure (fun hr => cst_ite_pure (fun _ => ?_) trivial) trivial
+  refine cst_ite_pure (fun hr => ?_) trivial
   have hr' := of_decide_eq_true hr
+  -- the products `a*_t E_q ≤ Q₀²` and `M_wed Δ_t ≤ N Q₀² ≤ N³`, compared
+  have hMw := hX.Mwed_le
+  have haE : (e.1.1 * E).natAbs ≤ X.C.P.Q0 * X.C.P.Q0 := by
+    rw [Int.natAbs_mul]; exact Nat.mul_le_mul (by omega) (by omega)
+  have hmΔ : ((X.C.P.Mwed : ℤ) * |D|).natAbs ≤ X.C.N ^ 3 := by
+    rw [Int.natAbs_mul, Int.natAbs_natCast, pow_succ, mul_comm (X.C.N ^ 2)]
+    exact Nat.mul_le_mul hMw (hΔ.trans hQ2)
+  refine (prim.cst_mul h (l _ (by omega)) (l _ (by omega))).bind_det_sub (m := 1)
+    (h.bits_int (lQ _ haE)) ?_ (by unfold ancA; omega) (by omega) (by omega)
+  refine (prim.cst_mul h (l _ (by simpa using hMw)) (lQ _ hΔ)).bind_det_sub (m := 1)
+    (h.bits_int (hS.int_lt_of_le_pow hmΔ (by have := one_le_lg X.C.N; omega))) ?_
+    (by unfold ancA; omega) (by omega) (by omega)
+  refine cst_ite_pure (fun _ => ?_) trivial
   have hqB : ((q : ℕ) : ℤ).natAbs < 2 ^ B := l _ (by simp; omega)
   have hΔB := lQ _ hΔ
   have hst := cst_stripC prim (V := V) (S₂ := S₂) (T := T) h (q := (q : ℤ))
@@ -834,7 +854,8 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hHN : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N := fun e' he' => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e' he'; constructor <;> omega
   have hall := cst_allC (V := V) (S₂ := S₂) (T := T) hV1 H fun e he =>
-    X.cst_ancCheckC hS hX hfac hq hqQ (X.C.P.Efun q) H w e ⟨w1, w2, by omega, w4⟩
+    X.cst_ancCheckC hS hX hfac hq hqQ (X.C.P.Efun q) ⟨by omega, by omega⟩ H w e
+      ⟨w1, w2, by omega, w4⟩
       (hH e he).1 (hH e he).2 hHN
   refine hall.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun anc _ => ?_)
     (by omega) (by omega) (by omega) (by omega)

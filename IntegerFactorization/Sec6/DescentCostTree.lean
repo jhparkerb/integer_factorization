@@ -201,12 +201,8 @@ theorem lg_entries_le (prim : Primitives) [StatedStepCosts prim.C] {q r : ℕ} (
   obtain ⟨n1, n2⟩ := nsq_le_lgB0 ((q : ℤ), 0) ((r : ℤ), 1)
   have hout := prim.out_lgC ((q : ℤ), 0) ((r : ℤ), 1) (fun _ => false)
   have hinv : nsq v.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq v.2 ≤ (B₀ : ℤ) ^ 2 := by
-    unfold Primitives.lgC at hout
     push_cast at n1 n2
-    split at hout
-    · exact prim.out_lgAuxC_inv _ _ n1 n2 _ _ hout
-    · obtain ⟨a, b⟩ := prim.out_lgAuxC_inv _ _ n2 n1 _ _ hout
-      exact ⟨a, b⟩
+    exact prim.out_lgC_inv n1 n2 _ _ hout
   have key : ∀ a b : ℤ, nsq (a, b) ≤ (B₀ : ℤ) ^ 2 → a.natAbs ≤ q + 1 ∧ b.natAbs ≤ q + 1 := by
     intro a b h
     unfold nsq at h
@@ -445,8 +441,8 @@ theorem facA_mono {L h h' : ℕ} (hh : h ≤ h') : facA L h ≤ facA L h' := by
 theorem trialA_mono {h h' : ℕ} (hh : h ≤ h') : X.trialA h ≤ X.trialA h' := by
   unfold trialA ancA
   have := facA_mono (L := lg X.C.N) hh
-  have : h * (3 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h) ≤
-      h' * (3 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h') := Nat.mul_le_mul hh (by omega)
+  have : h * (5 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h) ≤
+      h' * (5 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h') := Nat.mul_le_mul hh (by omega)
   omega
 
 variable (X) in

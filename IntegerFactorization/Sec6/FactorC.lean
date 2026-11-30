@@ -499,13 +499,15 @@ def ppStep (s : ℕ × ℕ × Bool) : ℕ × ℕ × Bool :=
 
 /-- One pass of "extract `N₁ = N₂^{k₂}` deterministically (Section 2.1)" (Definition 6.1 (2),
 PDF p. 45; §2.1, p. 8: "Iterating writes `n = n₀^{k₀}` with `k₀ ∈ ℕ` and `n₀ ≥ 2` not a perfect
-power"): one §2.1 perfect-power check, stopped once `n` is not a perfect power. -/
+power"): one §2.1 perfect-power check `n = m^k`, then the accumulated exponent `k₀ · k` (one §2.1
+`mul`); stopped once `n` is not a perfect power. -/
 noncomputable def ppPass (_ : ℕ) (s : ℕ × ℕ × Bool) : Comp (ℕ × ℕ × Bool) :=
   if s.2.2 then Comp.pure s else
   if h : 2 ≤ s.1 then
-    (prim.perfectPower s.1 h).run >>=ᶜ fun v => Comp.pure (match v with
-      | none => (s.1, s.2.1, true)
-      | some (m, k) => (m, s.2.1 * k, false))
+    (prim.perfectPower s.1 h).run >>=ᶜ fun v => match v with
+      | none => Comp.pure (s.1, s.2.1, true)
+      | some (m, k) => (prim.mul (s.2.1 : ℤ) (k : ℤ)).run >>=ᶜ fun k₂ =>
+          Comp.pure (m, k₂.toNat, false)
   else Comp.pure (s.1, s.2.1, true)
 
 theorem out_ppPass (u : ℕ) (s : ℕ × ℕ × Bool) (ω : ℕ → Bool) :
@@ -515,14 +517,21 @@ theorem out_ppPass (u : ℕ) (s : ℕ × ℕ × Bool) (ω : ℕ → Bool) :
   · rfl
   · rw [Comp.out_bind]
     simp only [DetPrim.run, DetCost.out_run, Option.bind_some]
-    rfl
+    rcases (prim.perfectPower s.1 h2).val with _ | ⟨m, k⟩
+    · rfl
+    · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
+      show some (m, ((s.2.1 : ℤ) * (k : ℤ)).toNat, false) = some (m, s.2.1 * k, false)
+      rw [← Nat.cast_mul, Int.toNat_natCast]
   · rfl
 
 theorem ok_ppPass (u : ℕ) (s : ℕ × ℕ × Bool) : (prim.ppPass u s).Ok := by
   unfold ppPass
   split_ifs
   · exact Comp.ok_pure _
-  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+  · refine Comp.ok_bind (DetCost.ok_run _) fun v => ?_
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
   · exact Comp.ok_pure _
 
 /-- **Perfect-power extraction** of `N₁` (Definition 6.1 (2), PDF p. 45): returns `(N₂, k₂)` with
@@ -1183,7 +1192,10 @@ theorem detFin_ppExtC (N1 : ℕ) : (prim.ppExtC N1).DetFin := by
   unfold ppPass
   split_ifs
   · exact Comp.detFin_pure _
-  · exact Comp.detFin_bind (Comp.DetCost.detFin_run _) fun _ => Comp.detFin_pure _
+  · refine Comp.detFin_bind (Comp.DetCost.detFin_run _) fun v => ?_
+    split
+    · exact Comp.detFin_pure _
+    · exact Comp.detFin_bind (Comp.DetCost.detFin_run _) fun _ => Comp.detFin_pure _
   · exact Comp.detFin_pure _
 
 theorem detFin_finishLC (N : ℕ) (L : List (ℕ × ℕ)) : (prim.finishLC N L).DetFin := by

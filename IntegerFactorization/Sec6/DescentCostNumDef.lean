@@ -96,6 +96,9 @@ structure Num (X : DescCtx) : Prop where
   /-- `T_try ≤ L_N(1/3, 2.05)` (PDF p. 49). -/
   Ttry_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
     (X.C.P.Ttry q κ : ℝ) ≤ L13 X.C.N 2.05
+  /-- `M_wed ≤ N` (the operand `M_wed` of the product `M_wed Δ_t` in the ancestor check,
+  Definition 4.5(2), PDF pp. 38–39). -/
+  Mwed_le : X.C.P.Mwed ≤ X.C.N
 
 end DescCtx
 

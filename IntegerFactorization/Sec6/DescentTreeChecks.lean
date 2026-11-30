@@ -333,8 +333,8 @@ theorem out_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry) {
     push_cast
     rfl
   -- the `K₀` product
-  have hK : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ =>
-      if (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
+  have hK : ∀ ω', (prim.prodC (fun pe : ℕ × ℕ => (prim.mul pe.1 pe.1).run >>=ᶜ fun p2 =>
+      if p2 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
           X.eH0C prim pe.1 >>=ᶜ fun eh =>
             prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
       else Comp.pure 1) (facList n) 1).out ω' =
@@ -344,6 +344,7 @@ theorem out_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry) {
     rw [prim.out_prodC_mem (fun pe : ℕ × ℕ =>
         if pe.1 ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ pe.2 then ((pe.1 ^ min pe.2 (X.C.P.eH0 pe.1) : ℕ) : ℤ)
         else 1) _ (fun pe hpe ω'' => by
+      simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
       by_cases hc : pe.1 ^ 2 ≤ X.C.P.H0 ∧ 2 ≤ pe.2
       · have hc' : (pe.1 : ℤ) * pe.1 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) := by
           constructor
@@ -424,6 +425,7 @@ theorem out_ancCheckC [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ ×
   rw [← hD, habs]
   by_cases hr : 1 ≤ ((D.natAbs : ℕ) : ℤ) ∧ ((D.natAbs : ℕ) : ℤ) ≤ s
   · rw [decide_eq_true hr, if_pos rfl]
+    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
     by_cases hm : e.1.1 * E ≤ (X.C.P.Mwed : ℤ) * ((D.natAbs : ℕ) : ℤ)
     · rw [if_pos hm, Int.toNat_natCast]
       have hx : 1 ≤ D.natAbs := by exact_mod_cast hr.1

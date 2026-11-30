@@ -137,7 +137,7 @@ theorem Vu_le (C : ℕ) {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
         Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ h2)
     _ = _ := by ring
 
-theorem facA_le {ℓ h : ℕ} (hℓ : 1 ≤ ℓ) (hh : h ≤ ℓ) : facA ℓ h ≤ 16 * ℓ ^ 3 := by
+theorem facA_le {ℓ h : ℕ} (hℓ : 1 ≤ ℓ) (hh : h ≤ ℓ) : facA ℓ h ≤ 17 * ℓ ^ 3 := by
   unfold facA
   have h1 : (h + 1) * (h * 4) ≤ 8 * ℓ ^ 2 := by nlinarith
   have h2 : ℓ * ((h + 1) * (h * 4) + 1) ≤ ℓ * (8 * ℓ ^ 2 + 1) :=
@@ -146,7 +146,7 @@ theorem facA_le {ℓ h : ℕ} (hℓ : 1 ≤ ℓ) (hh : h ≤ ℓ) : facA ℓ h �
   have h4 : ℓ ^ 2 ≤ ℓ ^ 3 := by nlinarith
   nlinarith
 
-theorem ancA_le {ℓ h : ℕ} (hℓ : 1 ≤ ℓ) (hh : h ≤ ℓ) : ancA ℓ h ≤ 23 * ℓ ^ 3 := by
+theorem ancA_le {ℓ h : ℕ} (hℓ : 1 ≤ ℓ) (hh : h ≤ ℓ) : ancA ℓ h ≤ 26 * ℓ ^ 3 := by
   have := facA_le hℓ hh
   unfold ancA
   have h3 : ℓ ≤ ℓ ^ 3 := by nlinarith [Nat.pow_le_pow_right hℓ (show 1 ≤ 3 by norm_num)]
@@ -161,11 +161,11 @@ theorem trialA_le {X : DescCtx} (hX : X.Num) {h : ℕ} (hh : h ≤ lg X.C.N) :
   have hd := hX.d_le
   unfold trialA
   set ℓ := lg X.C.N
-  have h1 : h * ancA ℓ h ≤ ℓ * (23 * ℓ ^ 3) := Nat.mul_le_mul hh ha
+  have h1 : h * ancA ℓ h ≤ ℓ * (26 * ℓ ^ 3) := Nat.mul_le_mul hh ha
   have h3 : ℓ ≤ ℓ ^ 3 := by nlinarith [Nat.pow_le_pow_right hℓ (show 1 ≤ 3 by norm_num)]
   have h5 : ℓ ^ 3 ≤ ℓ ^ 4 := Nat.pow_le_pow_right hℓ (by norm_num)
   have h6 : 1 ≤ ℓ ^ 3 := Nat.one_le_pow _ _ hℓ
-  have h7 : ℓ * (23 * ℓ ^ 3) = 23 * ℓ ^ 4 := by ring
+  have h7 : ℓ * (26 * ℓ ^ 3) = 26 * ℓ ^ 4 := by ring
   show X.C.P.Tbox + 9 * X.C.d + 30 + h * ancA ℓ h ≤ _
   have : X.C.d = X.C.P.d := rfl
   nlinarith

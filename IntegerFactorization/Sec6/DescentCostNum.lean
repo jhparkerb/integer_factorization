@@ -13,6 +13,23 @@ namespace IntegerFactorization
 
 open Real
 
+/-- A natural number at most `3 eˣ + 1`, with `x ≤ ln N − 2` and `N ≥ 2`, is at most `N`. -/
+theorem nat_le_of_le_exp {v N : ℕ} {x : ℝ} (hN : 2 ≤ N) (hv : (v : ℝ) ≤ 3 * exp x + 1)
+    (hx : x ≤ log N - 2) : v ≤ N := by
+  have hN0 : (0 : ℝ) < N := by positivity
+  have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
+  have he2 : 7 * exp (-2) ≤ (1 : ℝ) := by
+    have h1 := Real.exp_one_gt_d9
+    have h2 : exp (2 : ℝ) = exp 1 * exp 1 := by rw [← exp_add]; norm_num
+    have h3 : exp (-2 : ℝ) * exp 2 = 1 := by rw [← exp_add]; norm_num
+    have h4 : (0 : ℝ) < exp (-2) := exp_pos _
+    nlinarith
+  have h1 : exp x ≤ N * exp (-2) := by
+    calc exp x ≤ exp (log N - 2) := exp_le_exp.2 hx
+      _ = N * exp (-2) := by rw [sub_eq_add_neg, exp_add, exp_log hN0]
+  have : (v : ℝ) ≤ N := by nlinarith [exp_pos (-2 : ℝ)]
+  exact_mod_cast this
+
 namespace DescCtx
 
 
@@ -233,7 +250,7 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     fun i j hij hj => Params.Y_anti hP hL hij hj,
     by have h1 := Params.H0_lt_B hP hL; have h2 := hQ.1; have h3 := hQ.2.1
        show X.C.P.H0 ≤ X.C.P.N; omega,
-    Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_, ?_⟩
+    Params.one_le_Tel hP (by linarith [hL.logN]), Params.num_Tbox hP hL, ?_, ?_, ?_⟩
   · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
     have hM1 := (Params.M_log hP hL).2.2
     have : (1 : ℝ) ≤ X.C.P.M := hM1
@@ -254,6 +271,24 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
       _ = _ := exp_log hN0
   · intro q h1 h2 κ hκ
     exact Params.Ttry_le_L13 hP hL h1 h2 hκ
+  · -- `M_wed ≤ 3 exp(45 L̂₂²) + 1`, `45 L̂₂² ≤ 46 (ln ln N)² ≤ Λ_{1/3}(N) ≤ ln N / 10⁶`
+    have hΛ := Params.Lambda23_le_log hP hL
+    obtain ⟨h8, e2, -, -⟩ := Params.m_facts hP hL
+    have hU := hL.U
+    have hl := hL.lam
+    have h13 : Lambda13 (X.C.P.N : ℝ) ≤ Lambda23 (X.C.P.N : ℝ) := by rw [e2]; nlinarith
+    have hΛs : Lambda13 (X.C.P.N : ℝ) ≤ log (X.C.P.N : ℝ) / 10 ^ 6 := h13.trans hΛ
+    have hℓ : 10 ^ 4 ≤ log (X.C.P.N : ℝ) := hL.logN
+    have hL2 := (Params.L2h_sq_bounds hP hL).2
+    have hll := hL.lamloglog
+    have hll0 := hL.loglog
+    have hlsq : log (log (X.C.P.N : ℝ)) ^ 2 ≤ (log (log (X.C.P.N : ℝ)) + 1) ^ 2 := by
+      nlinarith only [hll0]
+    have hN2 : 2 ≤ X.C.P.N := by
+      have := hQ.1; have := hQ.2.1; have := hQ.2.2.1; omega
+    have h := (Params.expWin_bounds hP.Mwed_win).2
+    exact nat_le_of_le_exp hN2 (h.trans (by linarith [exp_pos (45 * (X.C.P.L2h : ℝ) ^ 2)]))
+      (by linarith only [hL2, hlsq, hll, hΛs, hℓ])
 
 end DescCtx
 

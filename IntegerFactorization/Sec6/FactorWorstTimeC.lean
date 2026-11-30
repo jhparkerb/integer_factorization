@@ -200,7 +200,7 @@ theorem procC_time_le [StatedStepCosts prim.C] {N E : ℕ} (hE : 2 ≤ E) (hNE :
   have hlgE : lg n0 ≤ E := lg_le_of_lt hn0E (by omega)
   set Kt := prim.ownT E + K with hKt
   set m := 2 * cardFactors N1 - 2 with hm
-  refine (Comp.time_bind_le (t₁ := ((E * (prim.C * E ^ 4) : ℕ) : ℕ∞))
+  refine (Comp.time_bind_le (t₁ := ((E * (prim.C * E ^ 4 + prim.C * E ^ 2) : ℕ) : ℕ∞))
     (t₂ := ((prim.C * E ^ 11 + (K + (prim.C * E ^ 2 + m * Kt)) : ℕ) : ℕ∞)) hv.time
     (fun ω' x hx' ω'' => ?_) ω).trans ?_
   · rw [hv.out] at hx'
@@ -280,7 +280,8 @@ theorem procC_time_le [StatedStepCosts prim.C] {N E : ℕ} (hE : 2 ≤ E) (hNE :
   · -- `E C E⁴ + C E¹¹ + K + C E² + m Kt = (m + 1) Kt`
     have h1 : 2 * cardFactors N1 - 1 = m + 1 := by omega
     rw [h1]
-    have : E * (prim.C * E ^ 4) + (prim.C * E ^ 11 + (K + (prim.C * E ^ 2 + m * Kt))) =
+    have : E * (prim.C * E ^ 4 + prim.C * E ^ 2) +
+        (prim.C * E ^ 11 + (K + (prim.C * E ^ 2 + m * Kt))) =
         (m + 1) * Kt := by
       simp only [hKt, ownT]; ring
     rw [← this]
@@ -296,17 +297,19 @@ def fQ (E : ℕ) : ℕ :=
   E * (prim.C * E ^ 2) + 2 * E * (prim.ownT E + 2 * (prim.C * E ^ prim.C)) +
     (E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)))
 
-theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 14 * prim.C * E ^ (prim.C + 12) := by
+theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 16 * prim.C * E ^ (prim.C + 12) := by
   have h3 := pow_le_pow_of hE (show 3 ≤ prim.C + 12 by omega)
+  have h4 := pow_le_pow_of hE (show 4 ≤ prim.C + 12 by omega)
   have h5 := pow_le_pow_of hE (show 5 ≤ prim.C + 12 by omega)
   have h6 := pow_le_pow_of hE (show 6 ≤ prim.C + 12 by omega)
   have h12 := pow_le_pow_of hE (show 12 ≤ prim.C + 12 by omega)
   have hc := pow_le_pow_of hE (show prim.C + 1 ≤ prim.C + 12 by omega)
-  have e : prim.fQ E = 3 * (prim.C * E ^ 3) + 2 * (prim.C * E ^ 5) + 2 * (prim.C * E ^ 6) +
-      3 * (prim.C * E ^ 12) + 4 * (prim.C * E ^ (prim.C + 1)) := by
+  have e : prim.fQ E = 3 * (prim.C * E ^ 3) + 2 * (prim.C * E ^ 4) + 2 * (prim.C * E ^ 5) +
+      2 * (prim.C * E ^ 6) + 3 * (prim.C * E ^ 12) + 4 * (prim.C * E ^ (prim.C + 1)) := by
     unfold fQ ownT; ring
   rw [e]
   have := Nat.mul_le_mul_left prim.C h3
+  have := Nat.mul_le_mul_left prim.C h4
   have := Nat.mul_le_mul_left prim.C h5
   have := Nat.mul_le_mul_left prim.C h6
   have := Nat.mul_le_mul_left prim.C h12
@@ -425,20 +428,20 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
     ∃ C₁ : ℝ, ∀ N, 2 ≤ N → ∀ ω, ((prim.factorC N).time ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * logb 2 N ^ 3) := by
   obtain ⟨c, hc⟩ := exists_pow_le_mul_two_pow (prim.C + 12)
-  refine ⟨56 * prim.C * c + 162 * prim.C, fun N hN ω => ?_⟩
+  refine ⟨64 * prim.C * c + 162 * prim.C, fun N hN ω => ?_⟩
   have hT := prim.factorC_time_le (by omega : 1 ≤ N) ω
   set E := lg N + 1
   have hE : 1 ≤ E := by omega
-  -- the polynomial part: `fQ E ≤ 14 C E^{C+12} ≤ 14 C c 2^E ≤ 56 C c N`
-  have hQ : prim.fQ E ≤ 56 * prim.C * c * N := by
+  -- the polynomial part: `fQ E ≤ 16 C E^{C+12} ≤ 16 C c 2^E ≤ 64 C c N`
+  have hQ : prim.fQ E ≤ 64 * prim.C * c * N := by
     have h1 := prim.fQ_le hE
-    have h2 := Nat.mul_le_mul_left (14 * prim.C) (hc E)
-    have h3 := Nat.mul_le_mul_left (14 * prim.C * c) (two_pow_lg_succ_le (by omega : 1 ≤ N))
-    calc prim.fQ E ≤ 14 * prim.C * E ^ (prim.C + 12) := h1
-      _ ≤ 14 * prim.C * (c * 2 ^ E) := h2
-      _ = 14 * prim.C * c * 2 ^ E := by ring
-      _ ≤ 14 * prim.C * c * (4 * N) := h3
-      _ = 56 * prim.C * c * N := by ring
+    have h2 := Nat.mul_le_mul_left (16 * prim.C) (hc E)
+    have h3 := Nat.mul_le_mul_left (16 * prim.C * c) (two_pow_lg_succ_le (by omega : 1 ≤ N))
+    calc prim.fQ E ≤ 16 * prim.C * E ^ (prim.C + 12) := h1
+      _ ≤ 16 * prim.C * (c * 2 ^ E) := h2
+      _ = 16 * prim.C * c * 2 ^ E := by ring
+      _ ≤ 16 * prim.C * c * (4 * N) := h3
+      _ = 64 * prim.C * c * N := by ring
   have hL1 : (1 : ℝ) ≤ logb 2 N := by
     rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
     simp only [Real.rpow_one]; exact_mod_cast hN
@@ -449,13 +452,13 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
     calc (E : ℝ) ^ 3 ≤ (3 * logb 2 N) ^ 3 := pow_le_pow_left₀ hE0 hEL 3
       _ = 27 * logb 2 N ^ 3 := by ring
   have hreal : ((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℝ) ≤
-      (56 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3 := by
-    have hQ' : (prim.fQ E : ℝ) ≤ 56 * prim.C * c * N := by exact_mod_cast hQ
+      (64 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3 := by
+    have hQ' : (prim.fQ E : ℝ) ≤ 64 * prim.C * c * N := by exact_mod_cast hQ
     have hN0 : (0 : ℝ) ≤ N := by positivity
     have hC0 : (0 : ℝ) ≤ prim.C := by positivity
     have hc0 : (0 : ℝ) ≤ c := by positivity
     push_cast
-    have a1 : 56 * (prim.C : ℝ) * c * N ≤ 56 * prim.C * c * N * logb 2 N ^ 3 :=
+    have a1 : 64 * (prim.C : ℝ) * c * N ≤ 64 * prim.C * c * N * logb 2 N ^ 3 :=
       le_mul_of_one_le_right (by positivity) hL3
     have a2 : 6 * ((N : ℝ) * (prim.C * E ^ 3)) ≤ 162 * prim.C * N * logb 2 N ^ 3 := by
       have := mul_le_mul_of_nonneg_left hE3 (show (0 : ℝ) ≤ 6 * N * prim.C by positivity)
@@ -465,7 +468,7 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
       ≤ (((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℕ∞) : ℝ≥0∞) := ENat.toENNReal_le.2 hT
     _ = ENNReal.ofReal ((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℝ) := by
         rw [ENat.toENNReal_coe, ENNReal.ofReal_natCast]
-    _ ≤ ENNReal.ofReal ((56 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3) :=
+    _ ≤ ENNReal.ofReal ((64 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3) :=
         ENNReal.ofReal_le_ofReal hreal
 
 end IntegerFactorization

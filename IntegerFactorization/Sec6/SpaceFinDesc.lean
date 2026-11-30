@@ -85,7 +85,8 @@ theorem finB_facChecksC {_sc : StatedStepCosts prim.C} (H : List HEntry) (e : HE
     · exact Comp.finB_pure _
   split
   swap; · exact Comp.finB_pure _
-  refine Comp.finB_bind (prim.finB_prodC (fun _ => ?_) _ _) fun _ => Comp.finB_pure _
+  refine Comp.finB_bind (prim.finB_prodC (fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => ?_)
+    _ _) fun _ => Comp.finB_pure _
   split
   · exact Comp.finB_bind (prim.finB_polyLogC _ _) fun _ => prim.finB_powC _ _
   · exact Comp.finB_pure _

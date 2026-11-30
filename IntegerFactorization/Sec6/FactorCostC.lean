@@ -313,12 +313,15 @@ theorem ppStep_inv {N1 : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 ^ s.2.1 = N1 �
       rw [mul_comm, pow_mul, hmk, hs1]
 
 /-- **Perfect-power extraction** of `2 ≤ N₁ < 2^E` (Definition 6.1 (2), PDF p. 45): at most
-`lg N₁ ≤ E` §2.1 perfect-power checks. -/
+`lg N₁ ≤ E` passes, each one §2.1 perfect-power check and one §2.1 `mul` (the exponent
+`k₀ · k`). -/
 theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ E) :
-    ∃ v, DetB (prim.ppExtC N1) v (E * (prim.C * E ^ 4)) (prim.C * E + 5 * (E + 1) + 2) := by
+    ∃ v, DetB (prim.ppExtC N1) v (E * (prim.C * E ^ 4 + prim.C * E ^ 2))
+      (prim.C * E + 5 * (E + 1) + 2) := by
   set S := prim.C * E + 5 * (E + 1) + 2
   have hit := DetB.iterate_memI (step := prim.ppPass) (fun _ s => prim.ppStep s) (fun _ => True)
-    (fun _ s => s.1 ^ s.2.1 = N1 ∧ 2 ≤ s.1 ∧ 1 ≤ s.2.1) (lg N1) (prim.C * E ^ 4) S
+    (fun _ s => s.1 ^ s.2.1 = N1 ∧ 2 ≤ s.1 ∧ 1 ≤ s.2.1) (lg N1) (prim.C * E ^ 4 + prim.C * E ^ 2)
+    S
     (fun k u s _ _ hs => by
       refine ⟨prim.ppStep_inv s hs, ?_⟩
       obtain ⟨n, kk, b⟩ := s
@@ -330,7 +333,7 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
       | true =>
         exact ⟨0, (detB_pure _).mono (Nat.zero_le _) le_rfl, by omega⟩
       | false =>
-        refine ⟨prim.C * E + 2 * (E + 1) + 1, ?_, by omega⟩
+        refine ⟨prim.C * E + 3 * (E + 1) + 1, ?_, by omega⟩
         have hn := hs.2.1
         have hlg : lg n ≤ E := lg_le_of_lt hnE hE
         have hpp := (prim.perfectPower n hn).cost.detB
@@ -348,18 +351,50 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
             have h2 := LapCost.bits_nat_le (lt_trans hkn hnE)
             show 1 + (Sized.bits m + Sized.bits k') ≤ _
             omega
-        have h : DetB (prim.ppPass u (n, kk, false))
-            ((fun v : Option (ℕ × ℕ) => match v with
-              | none => (n, kk, true)
-              | some (m, k) => (m, kk * k, false)) (prim.perfectPower n hn).val)
-            (prim.C * E ^ 4) (prim.C * E + 2 * (E + 1) + 1) := by
+        -- the continuation: the exponent `kk · k'` (one `mul`), `kk · k' < N₁ < 2^E`
+        have hcont : ∃ w, DetB ((fun v : Option (ℕ × ℕ) => match v with
+              | none => Comp.pure (n, kk, true)
+              | some (m, k) => (prim.mul (kk : ℤ) (k : ℤ)).run >>=ᶜ fun k₂ =>
+                  Comp.pure (m, k₂.toNat, false)) (prim.perfectPower n hn).val) w
+            (prim.C * E ^ 2) (prim.C * E + (E + 1)) := by
+          rcases hv : (prim.perfectPower n hn).val with _ | ⟨m, k'⟩
+          · exact ⟨_, (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)⟩
+          · obtain ⟨hk', hmk⟩ := (prim.perfectPower n hn).spec.2 m k' hv
+            have hm2 : 2 ≤ m := by
+              by_contra hm
+              interval_cases m
+              · rw [zero_pow (by omega)] at hmk; omega
+              · rw [one_pow] at hmk; omega
+            have hk'n := (pow_facts hmk hm2 (by omega)).2
+            have hmkk : m ^ (kk * k') = N1 := by rw [mul_comm, pow_mul, hmk, hs.1]
+            have hkkN := (pow_facts hmkk hm2 (Nat.mul_pos (by omega) (by omega))).2
+            have l1 : ilg (kk : ℤ) ≤ E := by
+              rw [ilg_natCast]; exact lg_le_of_lt (lt_trans hkN hNE) hE
+            have l2 : ilg (k' : ℤ) ≤ E := by
+              rw [ilg_natCast]; exact lg_le_of_lt (lt_trans hk'n hnE) hE
+            have hb2 : Sized.bits ((kk : ℤ) * (k' : ℤ)) ≤ E + 1 := by
+              show ((kk : ℤ) * (k' : ℤ)).natAbs.size + 1 ≤ E + 1
+              rw [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
+              have := Nat.size_le.2 (lt_trans hkkN hNE)
+              omega
+            refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.mul _ _).detB (detB_pure _) ?_ ?_⟩
+            · have : prim.C * max (ilg (kk : ℤ)) (ilg (k' : ℤ)) ^ 2 ≤ prim.C * E ^ 2 :=
+                Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l1 l2) 2)
+              omega
+            · have : prim.C * max (ilg (kk : ℤ)) (ilg (k' : ℤ)) ≤ prim.C * E :=
+                Nat.mul_le_mul_left _ (max_le l1 l2)
+              omega
+        obtain ⟨w, hw⟩ := hcont
+        have h : DetB (prim.ppPass u (n, kk, false)) w
+            (prim.C * E ^ 4 + prim.C * E ^ 2) (prim.C * E + 3 * (E + 1) + 1) := by
           show DetB (if (false : Bool) = true then Comp.pure (n, kk, false) else
-            if h : 2 ≤ n then (prim.perfectPower n h).run >>=ᶜ fun v => Comp.pure (match v with
-              | none => (n, kk, true)
-              | some (m, k) => (m, kk * k, false))
+            if h : 2 ≤ n then (prim.perfectPower n h).run >>=ᶜ fun v => match v with
+              | none => Comp.pure (n, kk, true)
+              | some (m, k) => (prim.mul (kk : ℤ) (k : ℤ)).run >>=ᶜ fun k₂ =>
+                  Comp.pure (m, k₂.toNat, false)
             else Comp.pure (n, kk, true)) _ _ _
           rw [if_neg (by simp), dif_pos hn]
-          refine DetB.bind_le (t₂ := 0) (s₂ := 0) hpp (detB_pure _) ?_ ?_
+          refine DetB.bind_le hpp hw ?_ ?_
           · have : prim.C * lg n ^ 4 ≤ prim.C * E ^ 4 :=
               Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg 4)
             omega
@@ -491,7 +526,7 @@ variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- `Factor`'s own cost per popped worklist item below `2^E`: the perfect-power extraction, one
 AKS test and the verification `d* ∣ N₂`. -/
-def ownT (E : ℕ) : ℕ := E * (prim.C * E ^ 4) + prim.C * E ^ 11 + prim.C * E ^ 2
+def ownT (E : ℕ) : ℕ := E * (prim.C * E ^ 4 + prim.C * E ^ 2) + prim.C * E ^ 11 + prim.C * E ^ 2
 
 theorem meas_procCont [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (N1 : ℕ) (x : ℕ × ℕ) :
     (if hx : 2 ≤ x.1 ∧ x.1 ≤ N1 then
@@ -550,7 +585,7 @@ theorem procC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) {N 
   have hodd0 : Odd n0 := Odd.of_dvd_nat hodd (hpow ▸ dvd_pow_self n0 (by omega))
   have hn0E : n0 < 2 ^ E := lt_of_le_of_lt hle hN1E
   have hlgE : lg n0 ≤ E := lg_le_of_lt hn0E (by omega)
-  have htpp : (prim.ppExtC N1).expTime ≤ ((E * (prim.C * E ^ 4) : ℕ) : ℝ≥0∞) :=
+  have htpp : (prim.ppExtC N1).expTime ≤ ((E * (prim.C * E ^ 4 + prim.C * E ^ 2) : ℕ) : ℝ≥0∞) :=
     (expTime_le_of_time_le hv.time).trans (by exact_mod_cast le_rfl)
   have haks : ((prim.aks n0 h2).run).expTime ≤ ((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) :=
     (expTime_le_of_time_le (prim.aks n0 h2).detB.time).trans
@@ -648,7 +683,7 @@ theorem procC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) {N 
   · -- `tpp + taks + (K_fd + tdv + m K) = (m + 1) K`
     have hm : 2 * cardFactors N1 - 1 = m + 1 := by omega
     rw [hm]
-    calc ((E * (prim.C * E ^ 4) : ℕ) : ℝ≥0∞) + (((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) +
+    calc ((E * (prim.C * E ^ 4 + prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + (((prim.C * E ^ 11 : ℕ) : ℝ≥0∞) +
           (Kfd + (((prim.C * E ^ 2 : ℕ) : ℝ≥0∞) + (m : ℝ≥0∞) * K)))
         = K + (m : ℝ≥0∞) * K := by rw [hK, ownT]; push_cast; ring
       _ = ((m + 1 : ℕ) : ℝ≥0∞) * K := by push_cast; ring
@@ -1169,7 +1204,7 @@ theorem pow_le_pow_of {E a b : ℕ} (hE : 1 ≤ E) (h : a ≤ b) : E ^ a ≤ E ^
 
 theorem tSF_ownT_le {E : ℕ} (hE : 1 ≤ E) :
     prim.tSF E ≤ 4 * (prim.C * E ^ (prim.C + 13)) ∧
-      prim.ownT E ≤ 3 * (prim.C * E ^ (prim.C + 13)) ∧
+      prim.ownT E ≤ 4 * (prim.C * E ^ (prim.C + 13)) ∧
       prim.C * E ^ prim.C ≤ prim.C * E ^ (prim.C + 13) ∧
       prim.C * E ^ 2 ≤ prim.C * E ^ (prim.C + 13) := by
   have m : ∀ a ≤ prim.C + 13, prim.C * E ^ a ≤ prim.C * E ^ (prim.C + 13) := fun a ha =>
@@ -1177,7 +1212,7 @@ theorem tSF_ownT_le {E : ℕ} (hE : 1 ≤ E) :
   have e3 : E * (prim.C * E ^ 2) = prim.C * E ^ 3 := by ring
   have e12 : E * (prim.C * E ^ 11) = prim.C * E ^ 12 := by ring
   have e5 : E * (2 * (prim.C * E ^ 4)) = 2 * (prim.C * E ^ 5) := by ring
-  have e5' : E * (prim.C * E ^ 4) = prim.C * E ^ 5 := by ring
+  have e5' : E * (prim.C * E ^ 4 + prim.C * E ^ 2) = prim.C * E ^ 5 + prim.C * E ^ 3 := by ring
   have h3 := m 3 (by omega)
   have h12 := m 12 (by omega)
   have h5 := m 5 (by omega)
@@ -1196,7 +1231,7 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
       ((prim.C : ℝ) * ((lg N + 1 : ℕ) : ℝ) ^ prim.C +
         exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * ((lg N + 1 : ℕ) : ℝ) ^ 2))) ≤ L13 N 19 := by
   set k := prim.C + 13
-  filter_upwards [polylog_le_L13 ((8 + exp 20) * prim.C * 4 ^ (k + 1)) (k + 1)
+  filter_upwards [polylog_le_L13 ((9 + exp 20) * prim.C * 4 ^ (k + 1)) (k + 1)
       (show (0 : ℝ) < 0.5 by norm_num), polylog_le_L13 2 0 (show (0 : ℝ) < 0.5 by norm_num),
     eventually_exp_one_le_log, eventually_ge_atTop 1] with N hQ h2 he hN1
   simp only [pow_zero, mul_one] at h2
@@ -1212,7 +1247,7 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
     have : 0 ≤ logb 2 (N : ℝ) := Real.logb_nonneg (by norm_num) (by exact_mod_cast hN1)
     linarith
   have hT' : ((prim.tSF E : ℕ) : ℝ) ≤ 4 * ((prim.C : ℝ) * (E : ℝ) ^ k) := by exact_mod_cast hT
-  have hO' : ((prim.ownT E : ℕ) : ℝ) ≤ 3 * ((prim.C : ℝ) * (E : ℝ) ^ k) := by exact_mod_cast hO
+  have hO' : ((prim.ownT E : ℕ) : ℝ) ≤ 4 * ((prim.C : ℝ) * (E : ℝ) ^ k) := by exact_mod_cast hO
   have hC' : (prim.C : ℝ) * (E : ℝ) ^ prim.C ≤ (prim.C : ℝ) * (E : ℝ) ^ k := by exact_mod_cast hC
   have h2' : (prim.C : ℝ) * (E : ℝ) ^ 2 ≤ (prim.C : ℝ) * (E : ℝ) ^ k := by exact_mod_cast h2E
   set Y : ℝ := (prim.C : ℝ) * (E : ℝ) ^ k
@@ -1233,38 +1268,38 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
   set I := ((prim.ownT E : ℕ) : ℝ) + ((prim.C : ℝ) * (E : ℝ) ^ prim.C +
       exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2))
   have hI0 : 0 ≤ I := by positivity
-  have hin : I ≤ (4 + exp 20) * Y * G := by
+  have hin : I ≤ (5 + exp 20) * Y * G := by
     have h1 : exp 20 * G * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤ exp 20 * G * Y :=
       mul_le_mul_of_nonneg_left h2' (by positivity)
-    have h2 : (4 + exp 20) * Y * G = 4 * (Y * G) + exp 20 * G * Y := by ring
+    have h2 : (5 + exp 20) * Y * G = 5 * (Y * G) + exp 20 * G * Y := by ring
     simp only [I]
     rw [hexp, h2]
     linarith
-  have hQ' : (8 + exp 20) * prim.C * X ^ (k + 1) ≤ exp (0.5 * Lambda13 N) := by
-    calc (8 + exp 20) * prim.C * X ^ (k + 1)
-        = (8 + exp 20) * prim.C * 4 ^ (k + 1) * (log N + 1) ^ (k + 1) := by
+  have hQ' : (9 + exp 20) * prim.C * X ^ (k + 1) ≤ exp (0.5 * Lambda13 N) := by
+    calc (9 + exp 20) * prim.C * X ^ (k + 1)
+        = (9 + exp 20) * prim.C * 4 ^ (k + 1) * (log N + 1) ^ (k + 1) := by
           simp only [X, mul_pow]; ring
       _ ≤ _ := hQ
   have hXY : X * Y ≤ prim.C * X ^ (k + 1) := by
     calc X * Y ≤ X * (prim.C * X ^ k) := mul_le_mul_of_nonneg_left hYX (by linarith)
       _ = _ := by ring
-  have hstep : 2 * logb 2 (N : ℝ) * I ≤ X * ((4 + exp 20) * Y * G) :=
+  have hstep : 2 * logb 2 (N : ℝ) * I ≤ X * ((5 + exp 20) * Y * G) :=
     mul_le_mul hLg hin hI0 (by linarith)
-  have hsum : ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I ≤ (8 + exp 20) * (X * Y) * G := by
+  have hsum : ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I ≤ (9 + exp 20) * (X * Y) * G := by
     have hXYG : Y * G ≤ X * Y * G := by
       have := mul_le_mul_of_nonneg_right hX1 (by positivity : 0 ≤ Y * G)
       linarith
-    have e : X * ((4 + exp 20) * Y * G) = 4 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
-    have e' : (8 + exp 20) * (X * Y) * G = 8 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
+    have e : X * ((5 + exp 20) * Y * G) = 5 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
+    have e' : (9 + exp 20) * (X * Y) * G = 9 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
     rw [e] at hstep
     rw [e']
     linarith
   have h05 : 1 ≤ exp (0.5 * Lambda13 (N : ℝ)) := le_trans (by norm_num) h2
   calc ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I
-      ≤ (8 + exp 20) * (X * Y) * G := hsum
-    _ ≤ (8 + exp 20) * (prim.C * X ^ (k + 1)) * G :=
+      ≤ (9 + exp 20) * (X * Y) * G := hsum
+    _ ≤ (9 + exp 20) * (prim.C * X ^ (k + 1)) * G :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hXY (by positivity)) (by linarith)
-    _ = ((8 + exp 20) * prim.C * X ^ (k + 1)) * G := by ring
+    _ = ((9 + exp 20) * prim.C * X ^ (k + 1)) * G := by ring
     _ ≤ exp (0.5 * Lambda13 N) * G := mul_le_mul_of_nonneg_right hQ' (by linarith)
     _ ≤ exp (0.5 * Lambda13 N) * (exp (0.5 * Lambda13 N) * G) :=
         le_mul_of_one_le_left (by positivity) h05

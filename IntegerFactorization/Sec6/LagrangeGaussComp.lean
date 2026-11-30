@@ -16,9 +16,11 @@ operations and `O(ln B₀)` space, giving total time `O((ln B₀)³)` and space 
 So each pass of the loop is one step charged `C · (lg B₀)²` time and `C · lg B₀` space
 (`lgStepC`; `C` the constant of `Primitives`, logarithms as bit lengths `lg`), where `B₀ ≥ 2`
 bounds both input norms (Proposition 2.3(1), PDF p. 9: "`max(‖w₁‖₂, ‖w₂‖₂) ≤ B₀` (`B₀ ≥ 2`)";
-here `lgB0`, the least such integer of the form `max 2 (⌊√·⌋ + 1)`). The initial ordering, the
-halting test, the swap and the sign normalisation `x₁ > 0` of Step 3(b) are not charged
-separately: the paper charges them nowhere (PDF pp. 45, 50).
+here `lgB0`, the least such integer of the form `max 2 (⌊√·⌋ + 1)`). The initial ordering
+"Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" computes the two squared norms by §2.1 arithmetic
+(`nsqC`: two `mul`, one `add` each; the paper states no cost for it, so it is charged at §2.1
+cost); their comparison, the halting test, the swap and the sign normalisation `x₁ > 0` of
+Step 3(b) are not charged separately: the paper charges them nowhere (PDF pp. 45, 50).
 
 The loop's values are the repository's `lagrangeGauss` (`Lattice2.lean`), whose correctness is
 Proposition 2.3(1) (`lagrangeGauss_spec`): `out_lgAuxC`, `out_lgOutC`.
@@ -73,10 +75,17 @@ noncomputable def lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
   Comp.iterate (prim.lgPassC B₀) (List.replicate fuel ()) (w₁, w₂, false) >>=ᶜ fun s =>
     Comp.pure (s.1, s.2.1)
 
-/-- Lagrange–Gauss on a basis `(w₁, w₂)`: order the input so `‖w₁‖ ≤ ‖w₂‖`, then loop. -/
+/-- The squared norm `‖w‖₂² = w₁² + w₂²` by §2.1 arithmetic: two `mul`, one `add`. -/
+noncomputable def nsqC (w : ℤ × ℤ) : Comp ℤ :=
+  (prim.mul w.1 w.1).run >>=ᶜ fun a => (prim.mul w.2 w.2).run >>=ᶜ fun b => (prim.add a b).run
+
+/-- Lagrange–Gauss on a basis `(w₁, w₂)`: "Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" (PDF p. 50)
+from the squared norms `nsqC w₁`, `nsqC w₂`, then loop (with the loop bound
+`‖w₁‖² + ‖w₂‖² + 1` on the number of passes). -/
 noncomputable def lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
-  if nsq w₁ ≤ nsq w₂ then prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₁ w₂
-  else prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₂ w₁
+  prim.nsqC w₁ >>=ᶜ fun n₁ => prim.nsqC w₂ >>=ᶜ fun n₂ =>
+  if n₁ ≤ n₂ then prim.lgAuxC (lgB0 w₁ w₂) (n₁.toNat + n₂.toNat + 1) w₁ w₂
+  else prim.lgAuxC (lgB0 w₁ w₂) (n₁.toNat + n₂.toNat + 1) w₂ w₁
 
 /-- Step 3(b)'s blind smoothing: a shortest nonzero vector of `L_z = {(x, y) : x ≡ z y (mod N)}`
 from the basis `(N, 0), (z, 1)`, with sign flipped if its first coordinate is negative. -/
@@ -133,9 +142,16 @@ theorem out_lgAuxC [StatedStepCosts prim.C] (B₀ : ℕ) (fuel : ℕ) (w₁ w₂
   rw [lgAuxC, Comp.out_bind, prim.out_iterate_lgPassC B₀ fuel w₁ w₂ h, Option.bind_some]
   rfl
 
+theorem out_nsqC (w : ℤ × ℤ) (ω : ℕ → Bool) : (prim.nsqC w).out ω = some (nsq w) := by
+  simp only [nsqC, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  unfold nsq
+  congr 1
+  ring
+
 theorem out_lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
     (prim.lgC w₁ w₂).out ω = some (lagrangeGauss w₁ w₂) := by
-  unfold lgC lagrangeGauss
+  simp only [lgC, Comp.out_bind, out_nsqC, Option.bind_some]
+  unfold lagrangeGauss
   by_cases h : nsq w₁ ≤ nsq w₂
   · simp only [h, ite_true]
     exact prim.out_lgAuxC _ _ _ _ (by omega) _
@@ -166,8 +182,13 @@ theorem meas_lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
     (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).Meas :=
   Comp.meas_bind (Comp.meas_iterate _ (prim.meas_lgPassC B₀) _ _) fun _ => Comp.meas_pure _
 
+theorem meas_nsqC (w : ℤ × ℤ) : (prim.nsqC w).Meas :=
+  Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+    DetCost.meas_run _
+
 theorem meas_lgC [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).Meas := by
   unfold lgC
+  refine Comp.meas_bind (prim.meas_nsqC _) fun _ => Comp.meas_bind (prim.meas_nsqC _) fun _ => ?_
   split_ifs
   · exact prim.meas_lgAuxC _ _ _ _
   · exact prim.meas_lgAuxC _ _ _ _
@@ -196,7 +217,8 @@ in norm by `B₀`, so each step takes `O((ln B₀)²)` bit operations …, givin
 `O((ln B₀)³)`."
 
 `lg_shrink` is the first two sentences; `time_lgAuxC_le` the iteration cap times the per-step
-charge; `time_lgC_le` the total: time `≤ 4C · (lg B₀)³`.
+charge; `time_lgC_le` the total with the two squared norms of the ordering (`nsqC`,
+`≤ 6C (lg B₀)²` each): time `≤ 4C · (lg B₀)³ + 12C · (lg B₀)²`.
 
 The space bound `O(ln B₀)` is derived below (`space_lgC_le`). -/
 
@@ -416,27 +438,142 @@ theorem nsq_le_lgB0 (w₁ w₂ : ℤ × ℤ) :
   unfold lgB0
   constructor <;> omega
 
+/-- A coordinate of a vector of norm `≤ B` has bit length `≤ lg B`, its square `≤ 2 lg B`. -/
+theorem ilg_coord_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) :
+    ilg w.1 ≤ lg B ∧ ilg w.2 ≤ lg B ∧ ilg (w.1 * w.1) ≤ 2 * lg B ∧
+      ilg (w.2 * w.2) ≤ 2 * lg B := by
+  have key : ∀ a : ℤ, a ^ 2 ≤ (B : ℤ) ^ 2 → a.natAbs ≤ B := fun a ha => by
+    have h2 : (a.natAbs : ℤ) ^ 2 ≤ (B : ℤ) ^ 2 := by rw [Int.natAbs_sq]; exact ha
+    have h3 : a.natAbs ^ 2 ≤ B ^ 2 := by exact_mod_cast h2
+    exact (Nat.pow_le_pow_iff_left (by norm_num)).1 h3
+  have h1 := key w.1 (by unfold nsq at h; nlinarith [sq_nonneg w.2])
+  have h2 := key w.2 (by unfold nsq at h; nlinarith [sq_nonneg w.1])
+  have hsq : ∀ a : ℤ, a.natAbs ≤ B → ilg (a * a) ≤ 2 * lg B := fun a ha => by
+    unfold ilg
+    rw [Int.natAbs_mul]
+    exact (lg_mono (show a.natAbs * a.natAbs ≤ B ^ 2 by rw [sq]; exact Nat.mul_le_mul ha ha)).trans
+      (lg_sq_le B)
+  exact ⟨lg_mono h1, lg_mono h2, hsq _ h1, hsq _ h2⟩
+
+/-- A squared norm `≤ B²` is stored in `≤ 2 lg B + 1` bits. -/
+theorem bits_nsq_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) :
+    Sized.bits (nsq w) ≤ 2 * lg B + 1 := by
+  have h0 := nsq_nonneg w
+  have hle : (nsq w).natAbs ≤ B ^ 2 := by
+    have : ((nsq w).natAbs : ℤ) ≤ ((B ^ 2 : ℕ) : ℤ) := by
+      rw [Int.natCast_natAbs, abs_of_nonneg h0]; push_cast; exact h
+    exact_mod_cast this
+  have hs : (nsq w).natAbs.size ≤ lg (nsq w).natAbs := le_max_right _ _
+  have := (lg_mono hle).trans (lg_sq_le B)
+  show (nsq w).natAbs.size + 1 ≤ _
+  omega
+
+/-- **The squared norm `‖w‖₂²`** (`nsqC`, two `mul` and one `add`) of a vector of norm `≤ B`: time
+`≤ 6C (lg B)²`. -/
+theorem time_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (ω : ℕ → Bool) :
+    (prim.nsqC w).time ω ≤ ((6 * (prim.C * lg B ^ 2) : ℕ) : ℕ∞) := by
+  obtain ⟨l1, l2, l3, l4⟩ := ilg_coord_le h
+  have t1 : prim.C * max (ilg w.1) (ilg w.1) ^ 2 ≤ prim.C * lg B ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l1 l1) 2)
+  have t2 : prim.C * max (ilg w.2) (ilg w.2) ^ 2 ≤ prim.C * lg B ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l2 l2) 2)
+  have t3 : prim.C * max (ilg (w.1 * w.1)) (ilg (w.2 * w.2)) ^ 2 ≤ 4 * (prim.C * lg B ^ 2) :=
+    calc _ ≤ prim.C * (2 * lg B) ^ 2 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l3 l4) 2)
+      _ = 4 * (prim.C * lg B ^ 2) := by ring
+  unfold nsqC
+  refine (Comp.time_bind_le (t₂ := ((5 * (prim.C * lg B ^ 2) : ℕ) : ℕ∞))
+    (fun ω => (prim.mul w.1 w.1).time_run ω) (fun _ a ha ω' => ?_) ω).trans ?_
+  · rw [DetCost.out_run, Option.some.injEq] at ha
+    subst ha
+    refine (Comp.time_bind_le (t₂ := ((4 * (prim.C * lg B ^ 2) : ℕ) : ℕ∞))
+      (fun ω => (prim.mul w.2 w.2).time_run ω) (fun _ b hb ω'' => ?_) ω').trans ?_
+    · rw [DetCost.out_run, Option.some.injEq] at hb
+      subst hb
+      exact ((prim.add _ _).time_run ω'').trans (by exact_mod_cast t3)
+    · exact_mod_cast (by omega : prim.C * max (ilg w.2) (ilg w.2) ^ 2 + 4 * (prim.C * lg B ^ 2) ≤
+        5 * (prim.C * lg B ^ 2))
+  · exact_mod_cast (by omega : prim.C * max (ilg w.1) (ilg w.1) ^ 2 + 5 * (prim.C * lg B ^ 2) ≤
+      6 * (prim.C * lg B ^ 2))
+
+/-- The squared norm `‖w‖₂²` of a vector of norm `≤ B`: space `≤ (2C + 4) lg B + 2` (the two
+squares held, the `add` on them). -/
+theorem space_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (ω : ℕ → Bool) :
+    (prim.nsqC w).space ω ≤ (((2 * prim.C + 4) * lg B + 2 : ℕ) : ℕ∞) := by
+  obtain ⟨l1, l2, l3, l4⟩ := ilg_coord_le h
+  have hl := one_le_lg B
+  have bsq : ∀ a : ℤ, ilg (a * a) ≤ 2 * lg B → Sized.bits (a * a) ≤ 2 * lg B + 1 := fun a ha => by
+    have hs : (a * a).natAbs.size ≤ ilg (a * a) := le_max_right _ _
+    show (a * a).natAbs.size + 1 ≤ _
+    omega
+  have s1 : prim.C * max (ilg w.1) (ilg w.1) ≤ prim.C * lg B :=
+    Nat.mul_le_mul_left _ (max_le l1 l1)
+  have s2 : prim.C * max (ilg w.2) (ilg w.2) ≤ prim.C * lg B :=
+    Nat.mul_le_mul_left _ (max_le l2 l2)
+  have s3 : prim.C * max (ilg (w.1 * w.1)) (ilg (w.2 * w.2)) ≤ 2 * (prim.C * lg B) :=
+    calc _ ≤ prim.C * (2 * lg B) := Nat.mul_le_mul_left _ (max_le l3 l4)
+      _ = 2 * (prim.C * lg B) := by ring
+  have hC : prim.C * lg B ≤ 2 * (prim.C * lg B) := by omega
+  have e : (2 * prim.C + 4) * lg B + 2 = 2 * (prim.C * lg B) + 4 * lg B + 2 := by ring
+  unfold nsqC
+  refine Comp.space_bind_le (fun ω => ((prim.mul w.1 w.1).space_run ω).trans
+    (by exact_mod_cast (by omega : prim.C * max (ilg w.1) (ilg w.1) ≤ (2 * prim.C + 4) * lg B + 2)))
+    (fun _ a ha ω' => ?_) ω
+  rw [DetCost.out_run, Option.some.injEq] at ha
+  subst ha
+  have ba := bsq w.1 l3
+  have hin : ((prim.mul w.2 w.2).run >>=ᶜ fun b => (prim.add (w.1 * w.1) b).run).space ω' ≤
+      ((2 * (prim.C * lg B) + (2 * lg B + 1) : ℕ) : ℕ∞) := by
+    refine Comp.space_bind_le (fun ω => ((prim.mul w.2 w.2).space_run ω).trans
+      (by exact_mod_cast (by omega : prim.C * max (ilg w.2) (ilg w.2) ≤
+        2 * (prim.C * lg B) + (2 * lg B + 1)))) (fun _ b hb ω'' => ?_) ω'
+    rw [DetCost.out_run, Option.some.injEq] at hb
+    subst hb
+    have bb := bsq w.2 l4
+    calc (Sized.bits (w.2 * w.2) : ℕ∞) + ((prim.add (w.1 * w.1) (w.2 * w.2)).run).space ω''
+        ≤ ((2 * lg B + 1 : ℕ) : ℕ∞) + ((2 * (prim.C * lg B) : ℕ) : ℕ∞) :=
+          add_le_add (by exact_mod_cast bb) (((prim.add _ _).space_run ω'').trans
+            (by exact_mod_cast s3))
+      _ = ((2 * (prim.C * lg B) + (2 * lg B + 1) : ℕ) : ℕ∞) := by push_cast; ring
+  calc (Sized.bits (w.1 * w.1) : ℕ∞) + _ ≤ ((2 * lg B + 1 : ℕ) : ℕ∞) +
+        ((2 * (prim.C * lg B) + (2 * lg B + 1) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast ba) hin
+    _ = (((2 * prim.C + 4) * lg B + 2 : ℕ) : ℕ∞) := by rw [e]; push_cast; ring
+
 /-- **Lagrange–Gauss runs in time `O((ln B₀)³)`** (Proposition 2.3(1), PDF pp. 9, 50): at most
-`4C (lg B₀)³` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
+`4C (lg B₀)³` for the loop and `12C (lg B₀)²` for the two squared norms of the ordering, on every
+coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
 theorem time_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
-    (prim.lgC w₁ w₂).time ω ≤ ((4 * prim.C) * lg (lgB0 w₁ w₂) ^ 3 : ℕ) := by
+    (prim.lgC w₁ w₂).time ω ≤
+      ((4 * prim.C) * lg (lgB0 w₁ w₂) ^ 3 + 12 * (prim.C * lg (lgB0 w₁ w₂) ^ 2) : ℕ) := by
   have hB : 2 ≤ lgB0 w₁ w₂ := le_max_left _ _
   have hb := nsq_le_lgB0 w₁ w₂
+  have hb' := hb
+  push_cast at hb'
   have hlog := log3_sq_le (lgB0 w₁ w₂) hB
-  have hfin : (2 + Nat.log 3 (lgB0 w₁ w₂ ^ 2)) * (prim.C * lg (lgB0 w₁ w₂) ^ 2) ≤
-      (4 * prim.C) * lg (lgB0 w₁ w₂) ^ 3 := by
-    calc (2 + Nat.log 3 (lgB0 w₁ w₂ ^ 2)) * (prim.C * lg (lgB0 w₁ w₂) ^ 2)
-        ≤ (4 * lg (lgB0 w₁ w₂)) * (prim.C * lg (lgB0 w₁ w₂) ^ 2) := Nat.mul_le_mul_right _ hlog
-      _ = (4 * prim.C) * lg (lgB0 w₁ w₂) ^ 3 := by ring
+  set ℓ := lg (lgB0 w₁ w₂)
+  have hfin : (2 + Nat.log 3 (lgB0 w₁ w₂ ^ 2)) * (prim.C * ℓ ^ 2) ≤ (4 * prim.C) * ℓ ^ 3 := by
+    calc (2 + Nat.log 3 (lgB0 w₁ w₂ ^ 2)) * (prim.C * ℓ ^ 2)
+        ≤ (4 * ℓ) * (prim.C * ℓ ^ 2) := Nat.mul_le_mul_right _ hlog
+      _ = (4 * prim.C) * ℓ ^ 3 := by ring
   unfold lgC
-  split_ifs
-  · exact (prim.time_lgAuxC_le _ _ ω w₁ w₂ _ hb.1).trans (by exact_mod_cast hfin)
-  · exact (prim.time_lgAuxC_le _ _ ω w₂ w₁ _ hb.2).trans (by exact_mod_cast hfin)
+  refine (Comp.time_bind_le (t₁ := ((6 * (prim.C * ℓ ^ 2) : ℕ) : ℕ∞))
+    (t₂ := ((6 * (prim.C * ℓ ^ 2) + (4 * prim.C) * ℓ ^ 3 : ℕ) : ℕ∞))
+    (fun ω => prim.time_nsqC_le hb'.1 ω) (fun _ n₁ _ ω' => ?_) ω).trans ?_
+  · refine (Comp.time_bind_le (t₁ := ((6 * (prim.C * ℓ ^ 2) : ℕ) : ℕ∞))
+      (t₂ := (((4 * prim.C) * ℓ ^ 3 : ℕ) : ℕ∞))
+      (fun ω => prim.time_nsqC_le hb'.2 ω) (fun _ n₂ _ ω'' => ?_) ω').trans ?_
+    · split_ifs
+      · exact (prim.time_lgAuxC_le _ _ ω'' w₁ w₂ _ hb.1).trans (by exact_mod_cast hfin)
+      · exact (prim.time_lgAuxC_le _ _ ω'' w₂ w₁ _ hb.2).trans (by exact_mod_cast hfin)
+    · exact_mod_cast le_rfl
+  · exact_mod_cast (by omega : 6 * (prim.C * ℓ ^ 2) + (6 * (prim.C * ℓ ^ 2) +
+      (4 * prim.C) * ℓ ^ 3) ≤ (4 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2))
 
 /-- **Step 3(b)'s Lagrange–Gauss runs in time `O((ln B₀)³)`**, `B₀` the bound on `‖(N, 0)‖`,
 `‖(z, 1)‖` (the sign normalisation is free). -/
 theorem time_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
-    (prim.lgOutC N z).time ω ≤ ((4 * prim.C) * lg (lgB0 (N, 0) (z, 1)) ^ 3 : ℕ) := by
+    (prim.lgOutC N z).time ω ≤ ((4 * prim.C) * lg (lgB0 (N, 0) (z, 1)) ^ 3 +
+      12 * (prim.C * lg (lgB0 (N, 0) (z, 1)) ^ 2) : ℕ) := by
   have h := prim.time_lgC_le (N, 0) (z, 1) (evens ω)
   simp only [lgOutC, Comp.time, Comp.bind_eq, Comp.bindRest] at h ⊢
   rcases hc : prim.lgC (N, 0) (z, 1) (evens ω) with _ | ⟨x, k⟩
@@ -454,7 +591,9 @@ end Primitives
 state (`Comp.iterate`), so its space is the largest pass's space plus the state it reads
 (`Comp.space_iterate_le`). `nsq_sizeReduce_le` is "all vectors remain bounded in norm by `B₀`"
 (each step's `w₂′` is no longer than `w₂`); `bits_le_of_nsq_le` turns a norm bound `B` into
-`2 lg B + 2` stored bits; `space_lgC_le` is the total: space `≤ (C + 13) · lg B₀`. -/
+`2 lg B + 2` stored bits; `space_lgAuxC_le` is the loop: space `≤ (C + 13) · lg B₀`;
+`space_lgC_le` adds the two squared norms of the ordering (`nsqC`, held during the loop): space
+`≤ (2C + 19) · lg B₀`. -/
 
 /-- A size reduction does not lengthen `w₂`: `‖w₂ − k w₁‖ ≤ ‖w₂‖` for the rounding `k`. -/
 theorem nsq_sizeReduce_le (w₁ w₂ : ℤ × ℤ) : nsq (sizeReduce w₁ w₂) ≤ nsq w₂ := by
@@ -577,38 +716,88 @@ theorem space_lgAuxC_le [StatedStepCosts prim.C] (B₀ fuel : ℕ) {w₁ w₂ : 
   exact_mod_cast (by omega : Sized.bits x.1 + (Sized.bits x.2.1 + 1) ≤
     prim.C * lg B₀ + 13 * lg B₀)
 
+/-- The results of `lgC` satisfy the invariant: both vectors have norm `≤ B₀` when both inputs
+do. -/
+theorem out_lgC_inv [StatedStepCosts prim.C] {B₀ : ℕ} {w₁ w₂ : ℤ × ℤ}
+    (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2) (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool)
+    (x : (ℤ × ℤ) × (ℤ × ℤ)) (hx : (prim.lgC w₁ w₂).out ω = some x) :
+    nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 := by
+  rw [prim.out_lgC, Option.some.injEq] at hx
+  subst hx
+  have h0 := nsq_nonneg w₁
+  have h0' := nsq_nonneg w₂
+  unfold lagrangeGauss
+  split_ifs
+  · exact prim.out_lgAuxC_inv B₀ ((nsq w₁).toNat + 1) h₁ h₂ ω _
+      (prim.out_lgAuxC _ _ _ _ (by omega) ω)
+  · exact prim.out_lgAuxC_inv B₀ ((nsq w₂).toNat + 1) h₂ h₁ ω _
+      (prim.out_lgAuxC _ _ _ _ (by omega) ω)
+
 /-- **Lagrange–Gauss runs in space `O(ln B₀)`** (Proposition 2.3(1), PDF pp. 9, 50): at most
-`(C + 13) lg B₀` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms. -/
+`(2C + 19) lg B₀` on every coin sequence, `B₀ = lgB0 w₁ w₂` the bound on the input norms: the
+loop's `(C + 13) lg B₀` with the two squared norms held, or one squared norm held while the other
+is computed. -/
 theorem space_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ → Bool) :
-    (prim.lgC w₁ w₂).space ω ≤ ((prim.C + 13) * lg (lgB0 w₁ w₂) : ℕ) := by
+    (prim.lgC w₁ w₂).space ω ≤ ((2 * prim.C + 19) * lg (lgB0 w₁ w₂) : ℕ) := by
   have hb := nsq_le_lgB0 w₁ w₂
   push_cast at hb
+  set ℓ := lg (lgB0 w₁ w₂)
+  have hl : 1 ≤ ℓ := one_le_lg _
+  have e1 : (2 * prim.C + 4) * ℓ + 2 = 2 * (prim.C * ℓ) + 4 * ℓ + 2 := by ring
+  have e2 : (2 * prim.C + 19) * ℓ = 2 * (prim.C * ℓ) + 19 * ℓ := by ring
+  have e3 : (prim.C + 13) * ℓ = prim.C * ℓ + 13 * ℓ := by ring
   unfold lgC
-  split_ifs
-  · exact prim.space_lgAuxC_le _ _ hb.1 hb.2 ω
-  · exact prim.space_lgAuxC_le _ _ hb.2 hb.1 ω
+  refine Comp.space_bind_le (fun ω => (prim.space_nsqC_le hb.1 ω).trans
+    (by exact_mod_cast (by omega : (2 * prim.C + 4) * ℓ + 2 ≤ (2 * prim.C + 19) * ℓ)))
+    (fun _ n₁ hn₁ ω' => ?_) ω
+  rw [prim.out_nsqC, Option.some.injEq] at hn₁
+  subst hn₁
+  have b1 := bits_nsq_le hb.1
+  have hin : (prim.nsqC w₂ >>=ᶜ fun n₂ =>
+      if nsq w₁ ≤ n₂ then prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + n₂.toNat + 1) w₁ w₂
+      else prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + n₂.toNat + 1) w₂ w₁).space ω' ≤
+      ((2 * (prim.C * ℓ) + 17 * ℓ - 1 : ℕ) : ℕ∞) := by
+    refine Comp.space_bind_le (fun ω => (prim.space_nsqC_le hb.2 ω).trans
+      (by exact_mod_cast (by omega : (2 * prim.C + 4) * ℓ + 2 ≤ 2 * (prim.C * ℓ) + 17 * ℓ - 1)))
+      (fun _ n₂ hn₂ ω'' => ?_) ω'
+    rw [prim.out_nsqC, Option.some.injEq] at hn₂
+    subst hn₂
+    have b2 := bits_nsq_le hb.2
+    have hloop : (if nsq w₁ ≤ nsq w₂ then
+        prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₁ w₂
+        else prim.lgAuxC (lgB0 w₁ w₂) ((nsq w₁).toNat + (nsq w₂).toNat + 1) w₂ w₁).space ω'' ≤
+        ((prim.C + 13) * ℓ : ℕ) := by
+      split_ifs
+      · exact prim.space_lgAuxC_le _ _ hb.1 hb.2 ω''
+      · exact prim.space_lgAuxC_le _ _ hb.2 hb.1 ω''
+    calc (Sized.bits (nsq w₂) : ℕ∞) + _ ≤ ((2 * ℓ + 1 : ℕ) : ℕ∞) + (((prim.C + 13) * ℓ : ℕ) : ℕ∞) :=
+          add_le_add (by exact_mod_cast b2) hloop
+      _ ≤ ((2 * (prim.C * ℓ) + 17 * ℓ - 1 : ℕ) : ℕ∞) := by
+          exact_mod_cast (by omega : 2 * ℓ + 1 + (prim.C + 13) * ℓ ≤ 2 * (prim.C * ℓ) + 17 * ℓ - 1)
+  calc (Sized.bits (nsq w₁) : ℕ∞) + _ ≤ ((2 * ℓ + 1 : ℕ) : ℕ∞) +
+        ((2 * (prim.C * ℓ) + 17 * ℓ - 1 : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast b1) hin
+    _ ≤ ((2 * prim.C + 19) * ℓ : ℕ) := by
+        exact_mod_cast (by omega : 2 * ℓ + 1 + (2 * (prim.C * ℓ) + 17 * ℓ - 1) ≤
+          (2 * prim.C + 19) * ℓ)
 
-/-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`**: `≤ (C + 13) lg B₀`, `B₀` the bound
+/-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`**: `≤ (2C + 19) lg B₀`, `B₀` the bound
 on `‖(N, 0)‖`, `‖(z, 1)‖` (the sign normalisation is free). -/
 theorem space_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
-    (prim.lgOutC N z).space ω ≤ ((prim.C + 13) * lg (lgB0 (N, 0) (z, 1)) : ℕ) := by
+    (prim.lgOutC N z).space ω ≤ ((2 * prim.C + 19) * lg (lgB0 (N, 0) (z, 1)) : ℕ) := by
   set B₀ := lgB0 (N, 0) (z, 1)
   have hl : 1 ≤ lg B₀ := le_max_left _ _
   have hb := nsq_le_lgB0 (N, 0) (z, 1)
   push_cast at hb
   refine Comp.space_bind_le (fun ω' => prim.space_lgC_le _ _ ω') (fun ω' x hx ω'' => ?_) ω
-  have hI : nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 := by
-    unfold lgC at hx
-    split_ifs at hx
-    · exact prim.out_lgAuxC_inv _ _ hb.1 hb.2 ω' x hx
-    · exact prim.out_lgAuxC_inv _ _ hb.2 hb.1 ω' x hx
+  have hI : nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 :=
+    prim.out_lgC_inv hb.1 hb.2 ω' x hx
   have hb1 := bits_le_of_nsq_le hI.1
   have hb2 := bits_le_of_nsq_le hI.2
   have hbs : Sized.bits x = Sized.bits x.1 + Sized.bits x.2 := rfl
-  have hsplit : (prim.C + 13) * lg B₀ = prim.C * lg B₀ + 13 * lg B₀ := by ring
+  have hsplit : (2 * prim.C + 19) * lg B₀ = 2 * (prim.C * lg B₀) + 19 * lg B₀ := by ring
   simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
   rw [hbs, hsplit]
-  exact_mod_cast (by omega : Sized.bits x.1 + Sized.bits x.2 ≤ prim.C * lg B₀ + 13 * lg B₀)
+  exact_mod_cast (by omega : Sized.bits x.1 + Sized.bits x.2 ≤ 2 * (prim.C * lg B₀) + 19 * lg B₀)
 
 end Primitives
 
@@ -618,7 +807,7 @@ end Primitives
 "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis
 `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space": for `r < q ≤ N` the input
 norms are `≤ q + 1` (`lgB0_basis_le`), so Proposition 2.3(1)'s `O((ln B₀)³)` and `O(ln B₀)`
-(`time_lgC_le`, `space_lgC_le`) give `≤ 32 C (lg N)³` time and `≤ 2(C + 13) lg N` space. -/
+(`time_lgC_le`, `space_lgC_le`) give `≤ 80 C (lg N)³` time and `≤ 2(2C + 19) lg N` space. -/
 
 /-- `B₀` for the basis `(q, 0), (r, 1)` with `r < q`: at most `q + 1`. -/
 theorem lgB0_basis_le {q r : ℕ} (hr : r < q) : lgB0 ((q : ℤ), 0) ((r : ℤ), 1) ≤ q + 1 := by
@@ -643,29 +832,38 @@ namespace Primitives
 variable (prim : Primitives)
 
 /-- **The reduced basis of Lemma 3.6(2) in `O((ln N)³)` time** (proof, PDF p. 25):
-`≤ 32 C (lg N)³` for `r < q ≤ N`. -/
+`≤ 80 C (lg N)³` for `r < q ≤ N`. -/
 theorem time_lgC_basis_le [StatedStepCosts prim.C] {q r N : ℕ} (hr : r < q) (hq : q ≤ N)
     (hN : 2 ≤ N) (ω : ℕ → Bool) :
-    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).time ω ≤ ((32 * prim.C) * lg N ^ 3 : ℕ) := by
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).time ω ≤ ((80 * prim.C) * lg N ^ 3 : ℕ) := by
   refine (prim.time_lgC_le _ _ ω).trans ?_
   have h := lg_lgB0_basis_le hr hq hN
-  have : (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3 ≤ (32 * prim.C) * lg N ^ 3 :=
-    calc (4 * prim.C) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ^ 3
-        ≤ (4 * prim.C) * (2 * lg N) ^ 3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 3)
-      _ = (32 * prim.C) * lg N ^ 3 := by ring
-  exact_mod_cast this
+  set ℓ := lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1))
+  have hl := one_le_lg N
+  have h3 : prim.C * ℓ ^ 3 ≤ prim.C * (2 * lg N) ^ 3 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 3)
+  have h2 : prim.C * ℓ ^ 2 ≤ prim.C * (2 * lg N) ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h 2)
+  have h23 : prim.C * lg N ^ 2 ≤ prim.C * lg N ^ 3 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hl (by norm_num))
+  have e3 : prim.C * (2 * lg N) ^ 3 = 8 * (prim.C * lg N ^ 3) := by ring
+  have e2 : prim.C * (2 * lg N) ^ 2 = 4 * (prim.C * lg N ^ 2) := by ring
+  have e4 : (4 * prim.C) * ℓ ^ 3 = 4 * (prim.C * ℓ ^ 3) := by ring
+  have e80 : (80 * prim.C) * lg N ^ 3 = 80 * (prim.C * lg N ^ 3) := by ring
+  exact_mod_cast (show (4 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2) ≤ (80 * prim.C) * lg N ^ 3 by
+    omega)
 
 /-- **The reduced basis of Lemma 3.6(2) in `O(ln N)` space** (proof, PDF p. 25):
-`≤ 2(C + 13) lg N` for `r < q ≤ N`. -/
+`≤ 2(2C + 19) lg N` for `r < q ≤ N`. -/
 theorem space_lgC_basis_le [StatedStepCosts prim.C] {q r N : ℕ} (hr : r < q) (hq : q ≤ N)
     (hN : 2 ≤ N) (ω : ℕ → Bool) :
-    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).space ω ≤ ((2 * (prim.C + 13)) * lg N : ℕ) := by
+    (prim.lgC ((q : ℤ), 0) ((r : ℤ), 1)).space ω ≤ ((2 * (2 * prim.C + 19)) * lg N : ℕ) := by
   refine (prim.space_lgC_le _ _ ω).trans ?_
   have h := lg_lgB0_basis_le hr hq hN
-  have : (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ (2 * (prim.C + 13)) * lg N :=
-    calc (prim.C + 13) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1))
-        ≤ (prim.C + 13) * (2 * lg N) := Nat.mul_le_mul_left _ h
-      _ = (2 * (prim.C + 13)) * lg N := by ring
+  have : (2 * prim.C + 19) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1)) ≤ (2 * (2 * prim.C + 19)) * lg N :=
+    calc (2 * prim.C + 19) * lg (lgB0 ((q : ℤ), 0) ((r : ℤ), 1))
+        ≤ (2 * prim.C + 19) * (2 * lg N) := Nat.mul_le_mul_left _ h
+      _ = (2 * (2 * prim.C + 19)) * lg N := by ring
   exact_mod_cast this
 
 end Primitives

@@ -448,7 +448,7 @@ noncomputable def Htr (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ :=
 
 /-- A bound on the space of every step of a trial, besides `Factor`'s `T`. -/
 noncomputable def Smx (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) : ℕ :=
-  C * L + C * (C * L + 1) + 2 * W C (ET C L) + 2 * (C + 13) * L + 12 * W C (ET C L) +
+  C * L + C * (C * L + 1) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L + 12 * W C (ET C L) +
     (Sd + (2 * P.r0 + 3) * (PhaseC.Kt P + L + 4)) + W C (ET C L) + sPar C P L Kc Dr
 
 /-- **The expected time of one trial** (PDF p. 49): the draw, the gcds, `w_m`, Lagrange–Gauss,
@@ -655,7 +655,7 @@ theorem trial_nums (C L Kc Sd : ℕ) (P : Params) (ps : List ℕ) (fb₁ fb₂ :
     2 * P.r0 * (L + 1 + Kt P) + 2 ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
     C * L + C * (C * L + 1) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     12 * W C (ET C L) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
-    2 * (C + 13) * L ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    2 * (2 * C + 19) * L ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     Sd + (2 * P.r0 + 3) * (Kt P + L + 4) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     sPar C P L Kc (Drw P ps fb₁ fb₂) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     C * ET C L ≤ W C (ET C L) ∧ 2 * ET C L + 2 ≤ W C (ET C L) := by
@@ -1562,8 +1562,8 @@ theorem Smx_le (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) (hK : 1 ≤ PhaseC.Kt P
     omega
   have a1 : C * (C * L + 1) ≤ G * (G ^ 2 + 1) := Nat.mul_le_mul hCG (by omega)
   have e1 : G * (G ^ 2 + 1) = G ^ 3 + G := by ring
-  have a2 : 2 * (C + 13) * L ≤ (28 * G) * G := Nat.mul_le_mul (by omega) hLG
-  have e2 : (28 * G) * G = 28 * G ^ 2 := by ring
+  have a2 : 2 * (2 * C + 19) * L ≤ (42 * G) * G := Nat.mul_le_mul (by omega) hLG
+  have e2 : (42 * G) * G = 42 * G ^ 2 := by ring
   have a3 : (2 * P.r0 + 3) * (K + L + 4) ≤ (5 * G) * (6 * (G * K)) := by
     have hGK1 := Nat.le_mul_of_pos_right G hK
     have hGK2 := Nat.le_mul_of_pos_left K hG1
