@@ -1,7 +1,7 @@
 import IntegerFactorization.Asymp.LNotation
 
 /-!
-# Growth of the scales `ln N`, `ln ln N`, `Υ`, `Λ_{1/3}`, `Λ_{2/3}` (T0.1)
+# Growth of the scales `ln N`, `ln ln N`, `Υ`, `Λ_{1/3}`, `Λ_{2/3}`
 
 Write `a = (ln x)^{1/3}` and `b = (ln ln x)^{1/3}`. Then
 `ln x = a³`, `ln ln x = b³`, `Υ(x) = a/b`, `Λ_{1/3}(x) = a b²`, `Λ_{2/3}(x) = a² b`

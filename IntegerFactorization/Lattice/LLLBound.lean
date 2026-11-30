@@ -1,7 +1,7 @@
 import IntegerFactorization.Lattice.LLLTerm
 
 /-!
-# The integral LLL algorithm (T0.4b, part 6): size bounds along the run
+# The integral LLL algorithm (part 6): size bounds along the run
 
 Let `B0 ≥ 1` bound the squared lengths of the input rows. Along the run:
 

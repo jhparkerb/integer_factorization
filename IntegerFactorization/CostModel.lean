@@ -6,7 +6,7 @@ import Mathlib.Data.ZMod.Basic
 import IntegerFactorization.Prop22LLL
 
 /-!
-# The cost model (version 0)
+# The cost model
 
 The paper proves its bounds for algorithms whose §2.1 primitives (PDF pp. 7–8) have stated costs;
 it builds no machine. We do the same. A computation `Comp α` reads fair coins and, on each coin
@@ -573,7 +573,7 @@ theorem Comp.outProb_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Co
 noncomputable def sampleProb {α : Type} (c : Comp (Option α)) (a : α) : ℝ≥0∞ :=
   coinMeasure {ω | c.out ω = some (some a)}
 
-/-- A capped sampler's resources: it is measurable (assumed, owner decision 2026-11-28), has
+/-- A capped sampler's resources: it is measurable (assumed), has
 expected time `≤ t`, and on every coin sequence halts with a result (a sample or `none` for
 timeout) that fits in space `s`, within space `s` (§2.1 "deterministic space"). -/
 def SamplerSpec {α : Type} [Sized α] (c : Comp (Option α)) (t : ℝ≥0∞) (s : ℕ) : Prop :=
@@ -598,7 +598,7 @@ cap `T`, halts on every coin sequence, returns `none` on timeout, and given succ
 law. The deterministic primitives ("run deterministically", PDF p. 7) are plain functions of
 their inputs: where the result is unique the field is its cost (`DetCost` of that value), where it
 is not, one fixed value meeting the spec with its cost (`DetPrim`); `DetCost.run` makes either a
-`Comp` (owner decision 2026-11-28). -/
+`Comp`. -/
 structure Primitives where
   /-- The constant in every `O(·)` of §2.1. -/
   C : ℕ
@@ -672,8 +672,8 @@ on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` 
 subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`).
 
 The paper charges no comparison, equality or zero test, negation, loop counter, Boolean
-connective or normalisation test (owner, 2026-11-28: every cost is what the paper says;
-`docs/costs.md`), so the algorithm performs those as free steps between primitives. -/
+connective or normalisation test (`docs/costs.md` §A), so the algorithm performs those as free
+steps between primitives. -/
 
 namespace Primitives
 

@@ -1202,7 +1202,7 @@ end Primitives
 
 /-! ### Step 1 of the proof of Theorem 1.1 -/
 
-/-- **T6.1** (proof of Theorem 1.1, Step 1, PDF p. 46): "Every prime factor output by `Factor(N)`
+/-- **Proof of Theorem 1.1, Step 1** (PDF p. 46): "Every prime factor output by `Factor(N)`
 is certified deterministically by AKS, and `∏ pᵢ^{eᵢ} = N` is verified directly, ensuring zero
 error. … either the `ParamsValid(N₂)` fallback or the interleaved background trial-division thread
 halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." On every coin sequence, `Factor(N)`
@@ -1217,7 +1217,7 @@ theorem step_6_1 (prim : Primitives) :
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (Comp.out_isSome (prim.ok_factorC N).2 ω)
   rw [hr, prim.allOut_factorC (by omega) ω r hr]
 
-/-- **T6.3** (proof of Theorem 1.1, Step 3, PDF pp. 47–48) for the outer phase `SingleSplit(N)`
+/-- **Proof of Theorem 1.1, Step 3** (PDF pp. 47–48) for the outer phase `SingleSplit(N)`
 runs inside `Factor(M)` (`M ≥ N`, the phase's recursive `Factor` being `facBelow M`): for large
 odd composite `N`, not a prime power, free of prime factors `≤ B`, one outer phase returns a
 proper divisor with probability `> 1/3`. -/

@@ -24,7 +24,7 @@ Deviations from the literal text of Prop 2.6:
   the non-trivial Artin class consists of the inert primes. This is a special case of the cited
   theorem.
 * C8 (the AKS primality test of §2.1, PDF pp. 7–8, with cost `O((log n)^11)` time and
-  `O((log n)^7)` space) is no longer a field of `ClassicalInputs`: it is the `aks` field of
+  `O((log n)^7)` space) is not a field of `ClassicalInputs`: it is the `aks` field of
   `Primitives` in `CostModel.lean`.
 * C9 (quadratic Dedekind zeta factorization) is used implicitly by the paper in Lemma 5.1(3).
 -/

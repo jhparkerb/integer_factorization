@@ -15,7 +15,7 @@ namespace IntegerFactorization
 
 open scoped ENNReal
 
-/-- **T6.5** Theorem 1.1 (PDF p. 2), from Steps 1, 2 and 4 of its proof (PDF pp. 46–49). The two
+/-- **Theorem 1.1** (PDF p. 2), from Steps 1, 2 and 4 of its proof (PDF pp. 46–49). The two
 `L`-bounds are proved in the form `LeL13` and converted to the paper's `limsup` form by
 `leL13_iff_paper` (`105, 40 ≥ 0`). -/
 theorem theorem_1_1_of_classical : Theorem_1_1 := fun prim hC =>

@@ -3028,9 +3028,7 @@ theorem Params.APAdmissible.cross_ne {P : Params} {D : AncestorData} {w₁ w₂ 
   push_cast at h1
   exact absurd h1 (not_le.2 this)
 
-/-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
-the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
-hypothesis). -/
+/-- Takes `cross ≠ 0`, which AP-admissibility implies (`Params.APAdmissible.cross_ne`). -/
 theorem lemma_4_4_1_lam_size : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
     C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 →
       0 < (C.lam D w₁ w₂).natAbs ∧
@@ -3206,10 +3204,8 @@ theorem Params.Egcd_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   refine hEg.trans ((two_exp_add_one_le (by linarith)).trans (exp_le_exp.2 ?_))
   linarith
 
-/-- Generalised (2026-11-27, takes `cross ≠ 0` instead of AP-admissibility) — deviates from
-the original statement; can be undone (`Params.APAdmissible.cross_ne` recovers the old
-hypothesis).
-Strengthened (2026-11-27): the conclusion is `≤ min B y^{3/10}` (was `≤ y^{3/10}`), as the paper
+/-- Takes `cross ≠ 0`, which AP-admissibility implies (`Params.APAdmissible.cross_ne`).
+The conclusion is `≤ min B y^{3/10}`, as the paper
 states (`g_AP ≤ L_N(1/3,4.02) ≤ min(B, y^{3/10})`); needed by Lemma 3.6(3) in `E_sk`. -/
 theorem lemma_4_4_1_gcd (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w₁ ∈ A, ∀ w₂ ∈ A, w₂.2 * w₁.1 - w₂.1 * w₁.2 ≠ 0 → ∀ s : Bool,
@@ -5553,10 +5549,7 @@ end PolyCtx
 open Classical in
 /-- **The box mixture on the slice** (Lemma 4.2(4) with the tail of Lemma 4.2(3)(a)): for every
 `[0,1]`-valued `Φ`, `E_{U_s}[box average of Φ]` is within `e^{±ε_lip}` and the additive error
-`L_N(1/3,−5)` of `E_{U_s}[Φ]`, `ε_lip ≤ e^{−32(ln ln N)²}`.
-
-Generalised (2026-11-27, the unused `hC` and `w₁` arguments and the admissibility
-hypothesis removed) — deviates from the original statement; can be undone. -/
+`L_N(1/3,−5)` of `E_{U_s}[Φ]`, `ε_lip ≤ e^{−32(ln ln N)²}`. -/
 theorem lemma_4_4_1_slice_mix : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w₂ ∈ A, ∀ s : Bool,
       ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) →
@@ -5952,8 +5945,8 @@ theorem close_lap_alg {P e0 eL K ε : ℝ} (hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε
   nlinarith only [hP, hc, hεε, mul_le_mul_of_nonneg_left hb hε0, hε0]
 
 /-- Pure algebra for the Lap transfer of the `E_sk` bound. `P = E_Lap`, `e0 = E₀`,
-`K = L_N(1/3,−0.80)ν₁ν₂`. The hypothesis `he0` allows an additive `6ε` on the `P₀` bound; since
-2026-11-29 `lemma_4_4_1_P0_esk` gives `e0 ≤ K` (plan 3 Track E-P₀), which implies it. -/
+`K = L_N(1/3,−0.80)ν₁ν₂`. The hypothesis `he0` allows an additive `6ε` on the `P₀` bound;
+`lemma_4_4_1_P0_esk` gives `e0 ≤ K`, which implies it. -/
 theorem esk_lap_alg_add {P e0 K ε : ℝ} (_hK : 0 ≤ K) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hP1 : P ≤ 1) (hP : P ≤ (1 + 6 * ε) * e0 + 15 * ε) (he0 : e0 ≤ K + 6 * ε) :
     P ≤ K + 30 * ε := by
@@ -8548,9 +8541,8 @@ Proved from `esk_O` and `esk_SX`: `1_{E_sk} ≤ 1_{E_1 ∨ E_3} + 1_{E_2}`; the 
 `E_{U_S}[g_U] · E_{U_O}[g_V 1_{E_2}]` with `E_{U_S}[g_U] ≤ min(1, (1+4x)ν₁)` (`P0_side`). This gives
 `3L_N(1/3,−0.85)ν₁ν₂ + 6L_N(1/3,−5)` (`esk_asm_alg`), where `6L_N(1/3,−5)` is the two box-shift
 tails of `esk_SX` and `esk_O`; the paper leaves that tail implicit. It is folded into the
-`−0.85 → −0.80` slack using `ν₁ν₂ ≥ L_N(1/3,−1.94)` (`lemma_4_4_1_nu`).
-(Statement changed 2026-11-29, plan 3 Track E-P₀: the additive `6L_N(1/3,−5)` is dropped, so the
-statement is the paper's.) -/
+`−0.85 → −0.80` slack using `ν₁ν₂ ≥ L_N(1/3,−1.94)` (`lemma_4_4_1_nu`), so the statement is the
+paper's. -/
 theorem lemma_4_4_1_P0_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ D A, C.NodeSetting D A → ∀ w ∈ A,
       C.E2 (C.sliceS D) (C.sliceO D)

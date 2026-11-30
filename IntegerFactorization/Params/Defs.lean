@@ -197,9 +197,11 @@ structure Spec : Prop where
   K0_win : (P.K0 : ℝ) ∈ expWin P.Plog (160 * P.L2h ^ 2)
   Egcd_win : (P.Egcd : ℝ) ∈ expWin P.Plog P.L1qh
   Kch_win : (P.Kch : ℝ) ∈ expWin P.Plog (8 / 15 * P.Λ13h)
-  /-- `M_cap = R_tot · Mcf` is computed to a window (owner-approved change 2026-11-27). -/
+  /-- `M_cap = R_tot · Mcf` is computed to a window (deviation (c) of `docs/DEVIATIONS.md`).
+  -/
   Mcf_win : (P.Mcf : ℝ) ∈ expWin P.Plog (log 16 + 3.1 * P.Λ13h)
-  /-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (owner-approved change 2026-11-27). -/
+  /-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (deviation (g) of
+  `docs/DEVIATIONS.md`). -/
   Ttry_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
     P.TtryLo q κ ≤ P.Tfun q κ ∧ P.Tfun q κ ≤ 2 * P.TtryLo q κ
 

@@ -8,7 +8,7 @@ import Mathlib.Tactic.ENatToNat
 import Mathlib.Tactic.Polynomial.Basic
 
 /-!
-# Gauss's lemma, mod-`p` form (part of T0.7)
+# Gauss's lemma, mod-`p` form
 
 `irreducible_rat_of_irreducible_mod`: an integer polynomial whose reduction mod a prime `p`
 (not dividing the leading coefficient) is irreducible is irreducible over `ℚ`.

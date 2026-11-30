@@ -14,7 +14,7 @@ import IntegerFactorization.CostModel
 import IntegerFactorization.Asymptotics
 
 /-!
-# Subexponential notation (T0.1)
+# Subexponential notation
 
 `Lambda13` (from `CostModel.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`,
 `L_x(2/3, c)` of paper §2.1 (PDF p. 7), and the asymptotic toolkit: polylogarithmic
@@ -68,7 +68,7 @@ theorem tendsto_log_rpow_third (δ : ℝ) (hδ : 0 < δ) :
   ((tendsto_rpow_atTop (by norm_num)).comp
     (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).const_mul_atTop hδ
 
-/-- **T0.1** Polylogarithmic factors are `L_N[1/3, o(1)]`: for every `K`, `k` and `δ > 0`,
+/-- Polylogarithmic factors are `L_N[1/3, o(1)]`: for every `K`, `k` and `δ > 0`,
 eventually `K (log N + 1)^k ≤ exp(δ Λ_{1/3}(N))`. -/
 theorem polylog_le_L13 (K : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ N : ℕ in atTop, K * (log (N : ℝ) + 1) ^ k ≤ exp (δ * Lambda13 N) := by
@@ -97,7 +97,7 @@ theorem polylog_le_L13 (K : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     _ ≤ exp (δ * Lambda13 N) :=
         exp_le_exp.2 (mul_le_mul_of_nonneg_left (rpow_third_le_Lambda13 he) hδ.le)
 
-/-- **T0.1** `exp((ln ln N)²) = L_N[1/3, o(1)]` (the descent tree size of Lemma 4.6(1)). -/
+/-- `exp((ln ln N)²) = L_N[1/3, o(1)]` (the descent tree size of Lemma 4.6(1)). -/
 theorem exp_loglog_sq_le_L13 {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ N : ℕ in atTop, exp (log (log (N : ℝ)) ^ 2) ≤ exp (δ * Lambda13 N) := by
   have hb := (isLittleO_pow_exp_atTop (n := 2)).bound (show 0 < δ / 9 by positivity)
@@ -182,11 +182,11 @@ theorem LeL13.add {f g : ℕ → ℝ≥0∞} {c : ℝ} (_hc : 0 ≤ c) (hf : LeL
         ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right h3 (exp_pos _).le)
     _ = _ := by rw [← exp_add]; ring_nf
 
-/-- **T0.1** The paper's `F_c` agrees with `L_x(1/3, c)` once `ln x ≥ e`. -/
+/-- The paper's `F_c` agrees with `L_x(1/3, c)` once `ln x ≥ e`. -/
 theorem Lam_eq_Lambda13 {x : ℝ} (hx : exp 1 ≤ log x) : Lam x = Lambda13 x := by
   unfold Lam Lambda13; rw [max_eq_right hx]
 
-/-- **T0.1** `f ≤ L_N[1/3, c]` implies `K (f + size N + 1) ≤ L_N[1/3, c + 1]`: a constant
+/-- `f ≤ L_N[1/3, c]` implies `K (f + size N + 1) ≤ L_N[1/3, c + 1]`: a constant
 factor and the input length cost one unit of exponent. -/
 theorem LeL13_transfer (f : ℕ → ℝ≥0∞) (c K : ℝ) (hc : 0 ≤ c) (hf : LeL13 f c) :
     LeL13 (fun N => ENNReal.ofReal K * (f N + (Nat.size N : ℝ≥0∞) + 1)) (c + 1) := by

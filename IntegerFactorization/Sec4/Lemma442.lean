@@ -3352,13 +3352,12 @@ moves `f(a₁)` by `m₂·S_{d−1}(q)`, `m₂ = 3|b₂a₁ − a₂b₁|` (`pai
 (`q₀ ∉ Q_exc`, `|b₂a₁ − a₂b₁|/q₀ ≤ L_N(1/3,4.01) < y_{2,a₁}`); `H/X₀ ≥ L_N(1/3,−0.195)` on `R ≥
 R_min`.
 
-**Corrected statement** (the original per-core claim was false for the cores below). `q₀ ∣ pairM w₁
-w₂`
-(both points lie in `Λ_{q₀,r}`, so `q₀ ∣ a₁b₂ − a₂b₁`), but `AP4aHyp` asks `gcd(z₀, m_AP) ≤
-y^{3/10}`
-for *every* core `c̃`, and some core has `q₀ ∣ z₀ = f_{c̃}(a₁)` (take `c̃ = k e_d`, `|k| ≤ W/4`,
+**Cores with `q₀ ∣ f_{c̃}(a₁)` are excluded** (the paper treats them separately, p. 37): for them
+the per-core claim is false. `q₀ ∣ pairM w₁ w₂` (both points lie in `Λ_{q₀,r}`, so
+`q₀ ∣ a₁b₂ − a₂b₁`), but `AP4aHyp` asks `gcd(z₀, m_AP) ≤ y^{3/10}` for *every* core `c̃`, and
+some core has `q₀ ∣ z₀ = f_{c̃}(a₁)` (take `c̃ = k e_d`, `|k| ≤ W/4`,
 `3k a₁ᵈ ≡ −f₀(a₁) (mod q₀)`; `q₀ ∤ 3a₁` and `W/4 > Q₀`), where `gcd ≥ q₀ > Q₀^{3/10} ≥ y^{3/10}`.
-Fix: claim the per-core clause only for `¬ (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2`, and in the consumer treat
+So the per-core clause is claimed only for `¬ (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2`, and the consumer treats
 `q₀ ∣ f_{c̃}(a₁)` separately: then `q₀ ∣ f_{c̃+δ}(a₁)` for every shift `δ` (as `q₀ ∣ m₂`) and
 `w̃_{y,u}(n) = 0` when a prime `q₀ > y` divides `n`, so `X_{a₁}^{(0)}(c̃ + δ) = 0`. -/
 theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
@@ -3396,8 +3395,9 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
 Lemma 3.5(4)(b) for `u′ = 2` (`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`), for all `R ∈ [R_min,
 R_n]`.
 
-**Corrected statement**, same reason as `lemma_4_4_2_dir_far` (`AP4Hyp` contains
-`gcd(z₀, m₂) ≤ y^{3/10}`, false for the cores with `q₀ ∣ f_{c̃}(a₁)`); same fix. -/
+**Cores with `q₀ ∣ f_{c̃}(a₁)` are excluded**, for the same reason as `lemma_4_4_2_dir_far`
+(`AP4Hyp` contains `gcd(z₀, m₂) ≤ y^{3/10}`, false for the cores with `q₀ ∣ f_{c̃}(a₁)`), and
+treated the same way. -/
 theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ →
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,

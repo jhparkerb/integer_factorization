@@ -13,7 +13,7 @@ import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Prop22LLL
 
 /-!
-# Gram–Schmidt data via projections (T0.4b, part 1)
+# Gram–Schmidt data via projections (part 1)
 
 For a family `b : ℕ → E` (only the first `n` entries matter), `K b l` is the span of
 `b 0, …, b (l-1)` and `proj b l x` is the projection of `x` onto `(K b l)ᗮ`. Then

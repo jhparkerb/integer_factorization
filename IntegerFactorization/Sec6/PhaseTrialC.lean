@@ -33,8 +33,8 @@ If fewer than `R_tot` trials are accepted after `m = M_cap`, restart the outer p
 
 (PDF p. 46 for the part of (c) after "assign sign".)
 
-`M_cap` is `R_tot · M_cf` (`Phase.Mcap`, owner-approved 2026-11-27; `≥ ⌈8R_tot exp(3.1Λ̂_{1/3})⌉`,
-`Phase.Mcap_ge`).
+`M_cap` is `R_tot · M_cf` (`Phase.Mcap`, deviation (c) of `docs/DEVIATIONS.md`;
+`≥ ⌈8R_tot exp(3.1Λ̂_{1/3})⌉`, `Phase.Mcap_ge`).
 
 ## Charges
 * the draw of `z_m`: the §2.1 uniform primitive on `{0, …, N − 2}` capped at `⌈10(L̂₁+1)²⌉`

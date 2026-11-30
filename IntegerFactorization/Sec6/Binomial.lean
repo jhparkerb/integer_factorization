@@ -2,7 +2,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic
 
 /-!
-# Binomial tail by Chebyshev (used by T6.3 `step_count`)
+# Binomial tail by Chebyshev (used by `step_count`)
 
 Product weights over `Fin M → α` factorize; first and second moments of the number of
 coordinates in an event; Chebyshev gives `Pr[#hits ≥ R] ≥ 99/100` when `16R ≤ Mq`, `R ≥ 8`.

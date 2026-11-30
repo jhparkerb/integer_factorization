@@ -14,7 +14,7 @@ import Mathlib.Topology.Sheaves.Presheaf
 import IntegerFactorization.Lattice.GSProj
 
 /-!
-# Gram determinants, integrality and the integral Gram–Schmidt recurrence (T0.4b, part 2)
+# Gram determinants, integrality and the integral Gram–Schmidt recurrence (part 2)
 
 * `dd_eq_det`: `dd b l` is the determinant of the Gram matrix of `b 0, …, b (l-1)`.
 * For integer vectors, `dd b l • proj b l x` is an integer vector (Cramer's rule), hence

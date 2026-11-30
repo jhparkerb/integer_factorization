@@ -125,7 +125,7 @@ theorem Primitives.ok_facBelow (prim : Primitives) (N m : ℕ) : (prim.facBelow 
 
 /-! ### Step 4 -/
 
-/-- **T6.4 step (one outer phase)** (PDF pp. 48–49): "Uniformly over all tuples
+/-- **Step 4 (one outer phase)** (PDF pp. 48–49): "Uniformly over all tuples
 `(g₀, g₁, f₁, f₂)`, one outer phase of `SingleSplit(N)` has expected cost: Steps 1 and 2 …
 `≤ L_N(1/3, 37)`; Step 3 (smooth-ratio calls): At most `M_cap ≤ L_N(1/3, 21.15)` iterations,
 each calling `Factor` on at most two integers in `[2, ⌊½√N⌋]` …; Step 3 (descent trees): At most
@@ -155,7 +155,7 @@ theorem step_6_4_phaseC (hC : ClassicalInputs) (prim : Primitives) :
   rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_add h1 (by positivity),
     ENNReal.ofReal_mul h2, ENNReal.ofReal_mul h3]
 
-/-- **T6.4 step (`SingleSplit`)** (PDF p. 49): "Multiplying by 2 for step-for-step interleaving
+/-- **Step 4 (`SingleSplit`)** (PDF p. 49): "Multiplying by 2 for step-for-step interleaving
 with background trial division and by at most 3 expected outer phases (Wald's identity)"; the
 parameters and `ParamsValid(N)` cost `(ln N)^{O(1)} ≤ L_N(1/3, 1)` (Lemma 2.8). -/
 theorem step_6_4_singleSplitC (hC : ClassicalInputs) (prim : Primitives) :
@@ -241,7 +241,7 @@ theorem step_6_4_singleSplitC (hC : ClassicalInputs) (prim : Primitives) :
     exact hrace
   · rw [show 2 * (ph.expTime * 3) = 6 * ph.expTime by ring]
 
-/-- **T6.4 step (worklist, `Factor` Steps 1–3)** (PDF p. 48): "`SingleSplit` is called at most
+/-- **Step 4 (worklist, `Factor` Steps 1–3)** (PDF p. 48): "`SingleSplit` is called at most
 `Ω(N) − 1 < log₂ N` times, and at most `2Ω(N) − 1 < 2 log₂ N` worklist items are ever popped. …
 Across all `< 2 log₂ N` worklist items, preprocessing, perfect-power tests, AKS certifications,
 and trial divisions up to `B(N₂) ≤ 2B(N)` cost at most `L_N(1/3, 19)`, and calls to
@@ -299,7 +299,7 @@ theorem step_6_4_absorbC (C₀ : ℝ) (hC₀ : 0 ≤ C₀) : ∀ᶠ N : ℕ in a
       _ = exp (23.4 * Λ) := by rw [← exp_add]; ring_nf
       _ ≤ _ := exp_le_exp.2 (by nlinarith)
 
-/-- **T6.4 recurrence** (PDF p. 49): for large `N`,
+/-- **Step 4 recurrence** (PDF p. 49): for large `N`,
 `E[T(N)] ≤ e^{55.3Λ} + e^{21.4Λ} S₁ + e^{23.5Λ} S₂` with `S₁`, `S₂` bounds on `E[T(M)]` for
 `M ≤ √N/2`, resp. `M ≤ N^{1/10}`. -/
 theorem step_6_4_recC (hC : ClassicalInputs) (prim : Primitives) :
@@ -397,7 +397,7 @@ theorem step_6_4_recC (hC : ClassicalInputs) (prim : Primitives) :
         rw [this]
         linarith
 
-/-- **T6.4** (proof of Theorem 1.1, Step 4, PDF pp. 48–49): the expected time of `Factor(N)` is
+/-- **Proof of Theorem 1.1, Step 4** (PDF pp. 48–49): the expected time of `Factor(N)` is
 `≤ L_N[1/3, 105]`. "We prove `E_ω[T_M(N; ω)] ≤ C_time (log₂ N) F₁₀₄(N)` by strong induction on
 `N`"; here the strong induction is `LeL13_of_rec` with the recurrence `step_6_4_recC`. -/
 theorem step_6_4 (hC : ClassicalInputs) (prim : Primitives) :
@@ -417,14 +417,14 @@ theorem step_6_4 (hC : ClassicalInputs) (prim : Primitives) :
 /-- Worst-case space as a real-valued bound target. -/
 noncomputable abbrev wsp (c : Comp α) : ℝ≥0∞ := (c.worstSpace : ℝ≥0∞)
 
-/-- **T6.2 step (finiteness)** (PDF p. 47: "`C_sp := max(1, max_{2≤M≤N₀} S_M(M))` (finite and
+/-- **Step 2 (finiteness)** (PDF p. 47: "`C_sp := max(1, max_{2≤M≤N₀} S_M(M))` (finite and
 effective by Step 1)"): the worst-case workspace of `Factor(N)` is finite for every `N ≥ 2`. -/
 theorem step_6_2_finite (prim : Primitives) :
     ∀ N, 2 ≤ N → wsp (prim.factorC N) < ⊤ := fun N _ => by
   have := prim.worstSpace_factorC_lt_top N
   exact ENat.toENNReal_lt_top.2 this
 
-/-- **T6.2 step (one outer phase)** (PDF p. 47): "Step 1 uses `(ln N)^{O(1)}` space; Step 2 uses
+/-- **Step 2 (one outer phase)** (PDF p. 47): "Step 1 uses `(ln N)^{O(1)}` space; Step 2 uses
 `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma 5.1(3)). Step 3 stores at most
 `R_tot ≤ 4dB ≤ L_N(1/3, 18.1)` accepted relations … totaling `O(R_tot² ln N) ≤ L_N(1/3, 37)` bits.
 Each `DescentTree` call uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame, overwritten
@@ -585,7 +585,7 @@ theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :
     have : N.size + 2 ≤ (prim.C + 6) * (N.size + 2) := by nlinarith
     exact_mod_cast hb.trans this
 
-/-- **T6.2 step (`SingleSplit`)** (PDF p. 45: "Each iteration of the outer-phase loop overwrites
+/-- **Step 2 (`SingleSplit`)** (PDF p. 45: "Each iteration of the outer-phase loop overwrites
 its phase workspace"; p. 47: "Failed outer phases overwrite the same workspace"): the parameters,
 the background thread and the held test bit take `(ln N)^{O(1)} ≤ L_N(1/3, 1)`. -/
 theorem step_6_2_singleSplitC (prim : Primitives) :
@@ -665,7 +665,7 @@ theorem step_6_2_singleSplitC (prim : Primitives) :
         gcongr
         rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal ha
 
-/-- **T6.2 step (worklist)** (PDF p. 47): "In `Factor(N)` for `N > N₀`, the worklist `W` and
+/-- **Step 2 (worklist)** (PDF p. 47): "In `Factor(N)` for `N > N₀`, the worklist `W` and
 multiset `O` occupy `O((log₂ N)²)` bits, and each call to `SingleSplit(N₂)` overwrites the same
 tape segment, using at most `C_sp` bits if `N₂ ≤ N₀` and at most `L_N(1/3, 37.4) +
 max_{2≤M≤⌊½√N⌋} S_M(M)` bits if `N₀ < N₂ ≤ N`." -/
@@ -676,7 +676,7 @@ theorem step_6_2_factorC (prim : Primitives) :
           wsp (prim.singleSplitC (prim.facBelow N₂) N₂)) :=
   factorC_worstSpace_le prim
 
-/-- **T6.2 recurrence** (PDF p. 47): `S(N) ≤ e^{37.6Λ} + S₁ + S₂` for large `N`. -/
+/-- **Step 2 recurrence** (PDF p. 47): `S(N) ≤ e^{37.6Λ} + S₁ + S₂` for large `N`. -/
 theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ < N → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
       (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → wsp (prim.factorC M) ≤ ENNReal.ofReal S₁) →
@@ -782,7 +782,7 @@ theorem step_6_2_recC (hC : ClassicalInputs) (prim : Primitives) :
         simp only [zero_mul, exp_zero, one_mul]
         rw [ENNReal.ofReal_add (by positivity) hS₂, ENNReal.ofReal_add (by positivity) hS₁]
 
-/-- **T6.2** (proof of Theorem 1.1, Step 2, PDF pp. 46–47): the worst-case workspace of
+/-- **Proof of Theorem 1.1, Step 2** (PDF pp. 46–47): the worst-case workspace of
 `Factor(N)` is `≤ L_N[1/3, 40]`: "strong induction on `N ≥ 2` gives `S_M(N) ≤ C_sp F₃₈(N)`,
 proving `S_M(N) ≤ L_N[1/3, 38] ≤ L_N[1/3, 40]`." -/
 theorem step_6_2 (hC : ClassicalInputs) (prim : Primitives) :

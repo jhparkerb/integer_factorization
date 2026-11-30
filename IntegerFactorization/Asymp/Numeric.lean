@@ -1,7 +1,7 @@
 import IntegerFactorization.Asymp.Growth
 
 /-!
-# Eventual numerical comparisons (T0.1)
+# Eventual numerical comparisons
 
 Toolkit for the `*_numeric` skeleton steps: comparisons between constants, polylogarithmic
 factors, `exp(c (ln ln N)²)` and `L_N(1/3, c)`, all eventually in `N : ℕ`.

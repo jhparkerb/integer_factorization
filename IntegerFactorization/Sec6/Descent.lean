@@ -134,8 +134,9 @@ noncomputable def bucket (q : ℕ) : ℕ :=
   if h : ∃ j, j < P.J ∧ P.InBucket j q then Nat.find h else P.J
 
 /-- `T_try(q, κ)` (`κ = 2.75` at the root, `2.00` at algebraic nodes): the computed trial-loop
-length, any value in the window `[TtryLo, 2·TtryLo]` (`Params.Spec.Ttry_win`; owner-approved
-change 2026-11-27: the exact ceiling of a real involving `exp` of a rational is not computable). -/
+length, any value in the window `[TtryLo, 2·TtryLo]` (`Params.Spec.Ttry_win`; deviation (g) of
+`docs/DEVIATIONS.md`: the exact ceiling of a real involving `exp` of a rational is not
+computable). -/
 def Ttry (q : ℕ) (κ : ℝ) : ℕ := P.Tfun q κ
 
 /-- `⌊½√N⌋`. -/

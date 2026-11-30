@@ -42,3 +42,10 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
 - **(f) Extra divisibility check on every `d*`.** See the `procC` docstring (`Sec6/FactorC.lean`):
   the paper verifies only `SingleSplit`'s `d*`; the code also verifies (one `divmod`) the `d*` of
   the trial-division and minimum-divisor branches.
+- **(g) `T_try` computed to a window.** Definition 4.5 (PDF p. 38) sets
+  `T_try(q) := ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` exactly (`κ = 2.75` at the root, `2.00` at
+  algebraic nodes). The code's `Params.Ttry` may be any value in `[T_try(q), 2 T_try(q)]`
+  (`Spec.Ttry_win`, `TtryLo` in `Params/Defs.lean`), because the exact ceiling of a real involving
+  `exp` of a rational is not computable. More trials only help the success bounds; the cost bound
+  `T_try ≤ L_N(1/3, 2.05)` (p. 49) is proved for the whole window (`Params.Ttry_le_L13`,
+  `Sec6/CapNumeric.lean`).

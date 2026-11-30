@@ -1,7 +1,7 @@
 import IntegerFactorization.Lattice.LLLAlg
 
 /-!
-# The integral LLL algorithm (T0.4b, part 4): effect of one step
+# The integral LLL algorithm (part 4): effect of one step
 
 * Size reduction `b_j ← b_j - r b_i` (`i < j`) leaves all spans `K l`, all Gram–Schmidt vectors and
   all `d_l` unchanged, and changes `λ_{j·}` by `-r λ_{i·}`.

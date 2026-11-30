@@ -592,9 +592,7 @@ on one lattice with `D = |ab' − a'b|/q₀ < D_min`, and a valid `g ∈ I`, the
 along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ 2·20√u·3·(9 ln y)² T ν_{a,b}`: Lemma 3.5(4)(b)
 with `u' = 2` and modulus `D`, `H = 2D⌊T_min/2⌋`, `6Dz₀/H = 3z₀/⌊T_min/2⌋ ≤ (y/2)³`, and the
-continuity of `ν`.
-Generalised (2026-11-27, the unused hypothesis `pairD < Dmin` removed) — deviates from the
-original statement; can be undone. -/
+continuity of `ν`. -/
 theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
       w' ≠ w → ∀ σ : ℤ, (σ = 1 ∨ σ = -1) →
@@ -1235,9 +1233,7 @@ open Classical in
 `(a₁, b₁), (a₂, b₂) ∈ B*` on one lattice with `D < D_min`, Lemma 3.5(4)(b) with `u' = 2` along
 the lines `(g₀ + a₂ t, g₁ + b₂ t)` gives `E_I[1_{I∖I_bdry} Y_{a₁}Y_{a₂}] ≤ (ln N)⁴ ν_{a₁}ν_{a₂}/q₀`
 (shift averaging, `pair_AP_small` and `rho_total`, as for `far_pair`; the common work is
-`pair_of_AP`).
-Generalised (2026-11-27, the unused hypothesis `pairD < Dmin` removed) — deviates from the
-original statement; can be undone. -/
+`pair_of_AP`). -/
 theorem small_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, w' ≠ w → (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
       ∑ g ∈ P.subBlock s \ P.Ibdry q s, P.Yab q s w g * P.Yab q s w' g ≤

@@ -1329,7 +1329,7 @@ end Primitives
 /-! ### Step 4: `Factor`'s own steps and the worklist count -/
 
 open ArithmeticFunction in
-/-- **T6.4 step (worklist, `Factor` Steps 1–3)** (proof of Theorem 1.1, Step 4, PDF p. 48):
+/-- **Step 4 (worklist, `Factor` Steps 1–3)** (proof of Theorem 1.1, Step 4, PDF p. 48):
 "`SingleSplit` is called at most `Ω(N) − 1 < log₂ N` times, and at most `2Ω(N) − 1 < 2 log₂ N`
 worklist items are ever popped. For every worklist item `N₂ ≤ N`, … `B(N₂) ≤ 2B(N)`. Across all
 `< 2 log₂ N` worklist items, preprocessing, perfect-power tests, AKS certifications, and trial
@@ -1470,7 +1470,7 @@ theorem factorC_expTime_le (prim : Primitives) :
 /-! ### Step 2: `Factor`'s own workspace -/
 
 open ArithmeticFunction in
-/-- **T6.2 step (worklist)** (proof of Theorem 1.1, Step 2, PDF p. 47): "In `Factor(N)` for
+/-- **Step 2 (worklist)** (proof of Theorem 1.1, Step 2, PDF p. 47): "In `Factor(N)` for
 `N > N₀`, the worklist `W` and multiset `O` occupy `O((log₂ N)²)` bits, and each call to
 `SingleSplit(N₂)` overwrites the same tape segment, using at most `C_sp` bits if `N₂ ≤ N₀` …".
 

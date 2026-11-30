@@ -584,8 +584,7 @@ theorem diff_le_Ich_card (hC : ClassicalInputs)
 
 /-- **Numerics** (PDF p. 42): `d √x_ch + d ω(2NΔ̃) = o(Li x_ch)`: `d ≤ ln N`,
 `ω(2NΔ̃) ≤ log₂(2N|Δ̃|) ≤ 6 (ln N)²` (Hadamard, `size_numeric`), while `ln x_ch ≥ 50 (ln N + 1)`.
-Generalised (2026-11-27, hypothesis `F.Hyp` added) — the statement without it is false (`Δ̃` is
-unconstrained for an arbitrary `θ`); both uses have `F.Hyp` in scope. -/
+The hypothesis `F.Hyp` is needed: without it `Δ̃` is unconstrained for an arbitrary `θ`. -/
 theorem badCount_small (hC : ClassicalInputs) : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F → badCount F P.N P.xch ≤ exp (-22) * Li P.xch := by
   have hev : EvParams fun P => LargeN P.N ∧ 100 * (log (P.N : ℝ) + 1) ≤ P.Kch := by
@@ -1467,8 +1466,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
 /-- **Stark numerics** (PDF p. 42, "`c_St (2d)! ln|Δ_L| = L_N(1/3, 1/3 + o(1)) ≪ (1/20) ln x_ch`
 (since `1/3 < 8/15`)", and `|D| ≤ |Δ_L|^{1/d} ≤ Z_Q`): with `D = 4^d c_d^d |Δ̃|^{d+3}` the
 bound of L5.1(2) on `|Δ_L|`, `max(80, 20 c_St (2d)!) ln D ≤ ln x_ch` and `ln D ≤ d (ln N)²`.
-Generalised (2026-11-27, hypothesis `F.Hyp` added) — false without it (`Δ̃` unconstrained);
-the only use has `F.Hyp` in scope. -/
+The hypothesis `F.Hyp` is needed: without it `Δ̃` is unconstrained. -/
 theorem stark_numeric (hC : ClassicalInputs) (cSt : ℝ) : EvParams fun P =>
     ∀ F : FormField, F.Hyp → CertHyp P F →
       max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *
@@ -1702,9 +1700,9 @@ fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q`"; by C
 `L(s, χ_{D})`), conditional on the numerics of `stark_numeric`.
 Proved from C6, C9 and the STANDARD facts of `Standard.lean` (`ζ(β) ≠ 0` on `(0, 1)`, tower
 discriminant, quadratic fields determined by `ζ`) plus Kummer theory (`QuadSubfield.lean`).
-Generalised (2026-11-27, hypothesis `hSt : StarkThird cSt` added) — the original statement left
-`cSt` an arbitrary positive constant, for which the claim is false (take `cSt` tiny); `cSt` must be
-Stark's constant (the only use takes it from `hC.stark`). -/
+The hypothesis `hSt : StarkThird cSt` is needed: for an arbitrary positive constant `cSt` the claim
+is false (take `cSt` tiny); `cSt` must be Stark's constant (the only use takes it from
+`hC.stark`). -/
 theorem stark_alg (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch : ℕ)
     (Zq : ℝ) (cSt : ℝ) (hcSt : 0 < cSt) (hSt : StarkThird cSt)
     (hnum : max 80 (20 * cSt * ((2 * F.d).factorial : ℝ)) *

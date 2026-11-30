@@ -213,7 +213,7 @@ noncomputable def Drow : ℕ :=
 noncomputable def Rtot : ℕ := Drow σ + 3
 
 /-- `M_cap = R_tot · Mcf`, `Mcf ≈ 16 exp(3.1 Λ̂_{1/3})` computed to the window `Spec.Mcf_win`
-(owner-approved change 2026-11-27); this is `≥ ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉` (`Mcap_ge`). -/
+(deviation (c) of `docs/DEVIATIONS.md`); this is `≥ ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉` (`Mcap_ge`). -/
 noncomputable def Mcap : ℕ := Rtot σ * P.Mcf
 
 /-- The window lower bound: `8 R_tot exp(3.1 Λ̂_{1/3}) ≤ M_cap` (for `Λ̂_{1/3} ≥ 0`). -/
@@ -310,14 +310,11 @@ def Setup.SqrtHyp {P : Params} (σ : Setup P) (ι : Side) : Prop :=
     (∀ i, |σ.C.coeff (σ.X.vec ι) i| ≤ 2 * (P.M : ℤ)) ∧
     Irreducible ((σ.C.ftil (σ.X.vec ι)).map (Int.castRingHom (ZMod 3)))
 
-/-! ### The Step 4 finisher as a parameter (2026-11-27) -/
+/-! ### The Step 4 finisher as a parameter -/
 
 /-- A **finisher** for Step 4: the two choices the paper leaves unspecified — a right null-space
 triple of the parity matrix (Step 4, "deterministic Gaussian elimination") and a square root
-`β` of `Γ̃` modulo `f̃` (Lemma 5.2). It replaces the earlier fixed choices `kernel3`/`sqrtPoly`.
-
-Generalised (2026-11-27, finisher parameter) — deviates from the earlier fixed-choice model,
-matches the paper's unspecified choices (Sec. 6, Steps 4–5, and Lemma 5.2); can be undone. -/
+`β` of `Γ̃` modulo `f̃` (Lemma 5.2). -/
 structure Finisher (P : Params) where
   /-- The null-space chooser: three right-null-space vectors of the `R × D_row` parity matrix. -/
   kernel : (σ : Setup P) → {R : ℕ} → (Fin R → Fin (Drow σ) → ZMod 2) →
@@ -326,7 +323,7 @@ structure Finisher (P : Params) where
   `f̃ ∣ β² − Γ̃`. -/
   sqrt : (σ : Setup P) → Side → List (ℤ × ℤ) → Option ℤ[X]
 
-/-- **Admissibility of a finisher** (2026-11-27): its null-space triple is linearly independent and
+/-- **Admissibility of a finisher**: its null-space triple is linearly independent and
 annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
 a value whenever an admissible one exists. These are exactly the specifications
 `kernel3_spec` / `lemma_5_2_alg` (Sec6/Step3.lean, Sec6/Lemma52Main.lean): "some admissible
@@ -334,10 +331,7 @@ value". The square-root clauses are required only where Lemma 5.2's hypotheses h
 (`Setup.SqrtHyp`, `PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups,
 PDF p. 48). The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
 Sec6/Step3.lean); so does the paper's finisher (Gaussian elimination and Lemma 5.2,
-`paperFinisher_admissible`, Sec6/Finisher.lean).
-
-Generalised (2026-11-27, finisher parameter) — matches the paper's unspecified choices;
-can be undone. -/
+`paperFinisher_admissible`, Sec6/Finisher.lean). -/
 structure Admissible {P : Params} (fin : Finisher P) : Prop where
   /-- The chosen triple is linearly independent and in the right null space. -/
   kernel_sound : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2)
@@ -359,7 +353,7 @@ structure Admissible {P : Params} (fin : Finisher P) : Prop where
     (∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γof σ ι ab) →
       (fin.sqrt σ ι ab).isSome
 
-/-- The fixed-choice finisher of the earlier model (`kernel3`, `sqrtPoly`); a canonical admissible
+/-- The fixed-choice finisher (`kernel3`, `sqrtPoly`); a canonical admissible
 witness (`canonicalFinisher_admissible`, Sec6/Step3.lean). -/
 noncomputable def canonicalFinisher (P : Params) : Finisher P where
   kernel σ {_R} V := kernel3 σ V
@@ -435,10 +429,7 @@ namespace IntegerFactorization
 namespace Phase
 
 /-- **D6.1** One outer phase of `SingleSplit(N)` (Steps 1–5), abstract, for the sampler law
-`palg` and the Step 4 finisher `fin`.
-
-Generalised (2026-11-27, finisher parameter) — deviates from the earlier fixed-choice model,
-matches the paper's unspecified choices; can be undone. -/
+`palg` and the Step 4 finisher `fin`. -/
 noncomputable def outerPhase (P : Params) [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
     (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) : OuterPhase P.N where
   S := Setup P

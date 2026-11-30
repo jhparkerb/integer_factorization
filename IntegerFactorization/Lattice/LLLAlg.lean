@@ -1,7 +1,7 @@
 import IntegerFactorization.Lattice.GSInt
 
 /-!
-# The integral LLL algorithm (T0.4b, part 3): definitions and one-step analysis
+# The integral LLL algorithm (part 3): definitions and one-step analysis
 
 The state is an integer basis `bz : ℕ → Fin m → ℤ` (rows `0, …, n-1` matter). One step:
 

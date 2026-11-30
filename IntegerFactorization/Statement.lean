@@ -5,7 +5,7 @@ import IntegerFactorization.ClassicalInputs
 # Statement of Theorem 1.1 (PDF p. 2), in the paper's cost model
 
 The paper proves its bounds for algorithms whose §2.1 primitives have stated costs (PDF pp. 7–8),
-costs added up; it never builds a machine. Version 0 states Theorem 1.1 the same way.
+costs added up; it never builds a machine. This formalization states Theorem 1.1 the same way.
 
 * The model (`CostModel.lean`) is the cost-and-coins monad `Comp`: on a fair-coin sequence
   `ω ∈ {0,1}^ℕ` (Def. 2.1, PDF p. 7) a computation diverges or returns a value with its time
@@ -19,7 +19,7 @@ costs added up; it never builds a machine. Version 0 states Theorem 1.1 the same
   charged that stated cost in one step rather than built from primitives
   (`docs/costs.md` §B); the theorem relies on those stated costs too.
 * The theorem is about the **named** algorithm `Factor` (Definition 6.1, PDF pp. 44–45;
-  `Sec6/FactorC.lean`), which the reader audits to be the paper's algorithm (owner decision M1(a)).
+  `Sec6/FactorC.lean`), which the reader audits to be the paper's algorithm.
   Steps between primitive calls are free, as in the paper.
 * The output is the returned value, the sorted factorization `p₁ < ⋯ < p_k` (PDF p. 2), as the
   list `sortedFactorization N` of pairs `(pᵢ, eᵢ)`.

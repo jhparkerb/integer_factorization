@@ -2,7 +2,7 @@ import Mathlib.Data.Nat.Size
 import IntegerFactorization.Lattice.LLLStep
 
 /-!
-# The integral LLL algorithm (T0.4b, part 5): termination, step count, correctness
+# The integral LLL algorithm (part 5): termination, step count, correctness
 
 * Between two swaps there are at most `n(n+1)` size-reduction steps: the position of the first
   size violation strictly advances (`key_reduce`).

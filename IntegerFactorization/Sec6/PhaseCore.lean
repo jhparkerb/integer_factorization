@@ -5,9 +5,9 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.Binomial
 
 /-!
-# §6 Step 3, abstract layer: the outer phase as an experiment (item T6.3)
+# §6 Step 3, abstract layer: the outer phase as an experiment
 
-T6.3 is first proved for an **abstract outer phase**, an ordinary Lean model of Definition 6.1
+Step 3 is first proved for an **abstract outer phase**, an ordinary Lean model of Definition 6.1
 Steps 1–5 in which
 
 * Steps 1–2 (setup: base pair, `h₀`, `c̃⁽¹⁾, c̃⁽²⁾`, factor bases, characters) are a law `setup` on
@@ -305,7 +305,7 @@ theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 
     exact code_zval hN (z m)
   · simp [twistF, h]
 
-/-- **T6.3 step 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness_prob`
+/-- **Step 3, part 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness_prob`
 for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which
 the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper
 `gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w`. -/
@@ -591,7 +591,7 @@ theorem card_filter_univ_eq_length {M : ℕ} (p : Fin M → Prop) [DecidablePred
   rw [← List.toFinset_card_of_nodup ((List.nodup_finRange M).filter _)]
   congr 1; ext; simp
 
-/-- **T6.3 step 3 (count)** (PDF p. 47). Trial indices are i.i.d.; index `m` hits
+/-- **Step 3, part 3 (count)** (PDF p. 47). Trial indices are i.i.d.; index `m` hits
 when `z_m` is not a unit, or `z_m` is a unit and the trial hits (probability `≥ p` since `z_m²` is
 then distributed as `t²`, `t ∼ Unif(G_N)`). If `16 R ≤ M p` and `R ≥ 8`, Chebyshev gives
 `Pr[#hits < R] ≤ 16/(15² R) < 1/100`; when `#hits ≥ R` the run is informative (the first hit
@@ -686,7 +686,7 @@ theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
         · split at h <;> cases h
         · exact (ih _).2 m' h
 
-/-- **T6.3 step (direct splits)**: trial splits are proper (verified), and a non-unit `w_m`
+/-- **Step 3 (direct splits)**: trial splits are proper (verified), and a non-unit `w_m`
 gives `1 < gcd(z_m, N) < N` since `1 ≤ z_m ≤ N − 1`. -/
 theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
     (z : Fin M → Fin (N - 1)) :
@@ -734,7 +734,7 @@ theorem informative_iff {x : (Fin M → B.Ω₁) × (Fin M → Fin (N - 1))} :
   unfold Informative
   cases B.run x.1 (fun m => ((zval x.2 m : ZMod N)) ^ 2) <;> simp
 
-/-- **T6.3 core, per coin vector** (PDF p. 48): for fixed trial coins `ω`, the draws `z` on which
+/-- **Step 3 core, per coin vector** (PDF p. 48): for fixed trial coins `ω`, the draws `z` on which
 the collector is informative (a trial split, a non-unit `z_m`, or `R` accepted relations) are at
 most twice those on which the phase returns a proper divisor (direct splits are proper; on each
 `rel T Y` fibre, `step_dixon`). -/
@@ -808,7 +808,7 @@ theorem informative_le_two_success (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.prime
     _ = 2 * (I ∩ G).card := by rw [← mul_sum, ← hIG]
     _ ≤ 2 * G.card := Nat.mul_le_mul_left 2 (card_le_card inter_subset_right)
 
-/-- **T6.3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`. -/
+/-- **Step 3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`. -/
 theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
     (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
     (hsp : B.SplitsProper) (hrate : B.TrialRate p) (hfin : B.FinishSpec)
@@ -956,7 +956,7 @@ noncomputable def goodValue (Good : Φ.S → Prop) : SetupOut Φ.S → ℝ
   | .restart => 0
   | .ok σ => if Good σ then 1 else 0
 
-/-- **T6.3 assembly** (PDF p. 48): if Steps 1–2 end in a proper early split or a good
+/-- **Step 3 assembly** (PDF p. 48): if Steps 1–2 end in a proper early split or a good
 setup with probability `≥ (3/4)(98/100)`, and every good setup satisfies the core's hypotheses,
 the phase splits with probability `> 1/3`. -/
 theorem phase_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
@@ -995,10 +995,10 @@ end OuterPhase
 
 end Phase
 
-/-! ### T6.3, abstract, at 0.36 -/
+/-! ### Step 3, abstract, at 0.36 -/
 
 open Phase in
-/-- **T6.3 (abstract), at `0.36`.** The same hypotheses as `OuterPhase.phase_success`, but the
+/-- **Step 3 (abstract), at `0.36`.** The same hypotheses as `OuterPhase.phase_success`, but the
 conclusion is strengthened from `1/3 < success` to `0.36 ≤ success`. The raw proof already gives
 `99/100 · 1/2 · (3/4 · 98/100) = 0.36015… ≥ 0.36`; stating it at `0.36` leaves a `> 0.02` cushion
 for the capped draws. -/
