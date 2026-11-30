@@ -225,7 +225,7 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
   obtain ⟨hPQ, hQ, hr⟩ := rat_frac
     (wt_nonneg (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w))
     (wt_le_one hy2 (X.C.P.ten_le_tuned_fst _ _) _)
-  refine TrialLE.drawB (α := RootAccC) (proj := fun a => (a.1.1, a.1.2)) prim hPQ hQ hT
+  refine TrialLE.drawB (α := RootAccTuple) (proj := fun a => (a.1.1, a.1.2)) prim hPQ hQ hT
     ((w, nr), (X.fs .one w, X.fs .two w), facList nr.toNat, facList (X.fs .one w).toNat)
     ?_ ?_ ?_ hr.symm <;> rfl
 

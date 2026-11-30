@@ -5,10 +5,10 @@ import IntegerFactorization.Sec6.Lemma52Newton
 
 `Primitives.detB_sqrtC`: on a form field satisfying the hypotheses of Lemma 5.2, the algorithm
 `prim.sqrtC` (Sec6/Lemma52Comp.lean) reads no coins and returns, on every coin sequence, the
-value `L52.sqrtV f̃ Γ̃(X) B_bit` of the proof (Sec5/Lemma52Alg.lean), in time
+value `HenselSqrt.sqrtV f̃ Γ̃(X) B_bit` of the proof (Sec5/Lemma52Alg.lean), in time
 `≤ K d³ B_bit² + K` and space `≤ K' d² B_bit + K'` for the explicit constants
 `K = 500000 (C+1)³`, `K' = 5000 (C+1)²` (`C` the constant of §2.1). The statement is
-`lemma_5_2_alg` (`lemma52Comp`, Sec6/Finisher.lean, is `prim.sqrtC`: `lemma52Comp_eq`).
+`lemma_5_2_alg` (`sqrtChargeC`, Sec6/Finisher.lean, is `prim.sqrtC`: `sqrtChargeC_eq`).
 The time is the paper's count
 (p. 44): the stated `O(d³ B_bit²)` of computing `Γ̃(X)` in `ℤ[X]/(f̃_ι)`, plus the §2.1 arithmetic
 of the other steps, which is `O(C³ d³ + C d² B_bit²)` (the Newton loop and the final test are
@@ -17,10 +17,10 @@ geometric sums over `k = 0, …, K`).
 
 namespace IntegerFactorization
 
-open Polynomial FlPoly ZPoly L52
+open Polynomial FlPoly ZPoly HenselSqrt
 open scoped _root_.IntegerFactorization.Comp
 
-namespace L52
+namespace HenselSqrt
 
 theorem liftZ_eq_rep (P : (ZMod 3)[X]) : liftZ P = toPolyR ℤ (rep 3 P) := by
   rw [rep, toPolyR_normV]
@@ -36,7 +36,7 @@ theorem red3_rep (P : (ZMod 3)[X]) : Red3 1 (rep 3 P) := fun a ha => by
   have := (good_rep P).1 a ha
   simpa using this
 
-end L52
+end HenselSqrt
 
 namespace FormField
 
@@ -218,7 +218,7 @@ theorem detVal_addMod3C (n : ℕ) (x y : ℤ) : (prim.addMod3C n x y).DetVal (ad
 theorem detVal_zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) : (prim.zLinC n t a b).DetVal (linV n t a b) :=
   detVal_flZipC (prim.detVal_subMulMod3C n t) _ _
 
-theorem detVal_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC n a b).DetVal (mulV' n a b) :=
+theorem detVal_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC n a b).DetVal (polyMulV n a b) :=
   detVal_iterate_foldl (fun x r => mulPassV n b x r) (fun x r =>
     (detVal_flMapC (prim.detVal_mulMod3C n x) b).bind
       (detVal_flZipC (prim.detVal_addMod3C n) _ _)) _ _
@@ -383,10 +383,10 @@ theorem detVal_sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     exact prim.detVal_finalC _ _ _ _ _
 
 /-- The constant of the time bound: `500000 (C+1)³`. -/
-def l52T : ℕ := 500000 * (prim.C + 1) ^ 3
+def sqrtTimeConst : ℕ := 500000 * (prim.C + 1) ^ 3
 
 /-- The constant of the space bound: `5000 (C+1)²`. -/
-def l52S : ℕ := 5000 * (prim.C + 1) ^ 2
+def sqrtSpaceConst : ℕ := 5000 * (prim.C + 1) ^ 2
 
 /-- The hypotheses on the pairs, as in `FormField.sqrtV_spec` without coprimality. -/
 theorem pairs_N {N m : ℕ} {ab : Fin m → ℤ × ℤ}
@@ -400,7 +400,7 @@ theorem prod3_le {a b c a' b' c' : ℕ} (h1 : a ≤ a') (h2 : b ≤ b') (h3 : c 
     a * b * c ≤ a' * b' * c' := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
 
 /-- **The time count of Lemma 5.2** (PDF p. 44): the step costs sum to `O(d³ B²)`. -/
-theorem l52_time_le (C d B K : ℕ) (hC : 1 ≤ C) (hd : 1 ≤ d) (hB : 3 ≤ B)
+theorem sqrt_time_numeric (C d B K : ℕ) (hC : 1 ≤ C) (hd : 1 ≤ d) (hB : 3 ≤ B)
     (h2K : 2 ^ K ≤ 2 * B + 4) :
     C * d ^ 3 * B ^ 2 + (60 * (C * (B + 1) ^ 2) + (2 * ((d + 1) * (C * (3 * B + 2) ^ 2)) +
       700 * ((d + 1) ^ 3 * (16 * C ^ 3)) + (8 * (C * (B + 2) ^ 2) +
@@ -475,13 +475,14 @@ open Classical in
 /-- **Lemma 5.2 as a computation** (PDF p. 43): on a form field `F` (`F.Hyp`), `M ≥ 1`,
 `|c_i| ≤ 2M`, and pairs `(a_ν, b_ν) ∈ [1, N]²`, `prim.sqrtC` returns on every coin sequence the
 value `sqrtV f̃ Γ̃(X) B_bit` of the algorithm of the proof (pp. 43–44), in time
-`≤ l52T · d³ B_bit² + l52T` and space `≤ l52S · d² B_bit + l52S`. -/
+`≤ sqrtTimeConst · d³ B_bit² + sqrtTimeConst` and space
+`≤ sqrtSpaceConst · d² B_bit + sqrtSpaceConst`. -/
 theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) (m : ℕ) (ab : Fin m → ℤ × ℤ)
     (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
     DetB (prim.sqrtC F N M m ab) (sqrtV F.ftil (F.Γpoly ab) (FormField.Bbit F.d M N m))
-      (prim.l52T * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2 + prim.l52T)
-      (prim.l52S * F.d ^ 2 * FormField.Bbit F.d M N m + prim.l52S) := by
+      (prim.sqrtTimeConst * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2 + prim.sqrtTimeConst)
+      (prim.sqrtSpaceConst * F.d ^ 2 * FormField.Bbit F.d M N m + prim.sqrtSpaceConst) := by
   -- the data
   have hN := pairs_N hab
   set d := F.d with hd
@@ -544,7 +545,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
       (let β0 := α0 ^ ((3 ^ d + 1) / 4) % h0f
        let γ0 := (2 * β0) ^ (3 ^ d - 2) % h0f
        let s := newtonLoop f (red f (2 ^ Kf B) Γ) (liftZ β0, liftZ γ0) (Kf B)
-       let βh := balC (2 ^ Kf B) s.1
+       let βh := coeffBal (2 ^ Kf B) s.1
        if (βh ^ 2 - Γ) %ₘ f = 0 ∧ ∀ j, |βh.coeff j| ≤ 2 ^ B then some βh else none)
       else none := by
     unfold sqrtV; rw [hfd]; rfl
@@ -562,7 +563,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
   have hC1 := prim.one_le_C
   have huT : prim.uT 3 = 16 * prim.C ^ 3 := by unfold uT kap; rw [lg_three]; ring
   have huS : prim.uS 3 = 4 * prim.C ^ 2 := by unfold uS kap; rw [lg_three]; ring
-  have htime := l52_time_le prim.C d B (Kf B) hC1 (by omega) hB3 (two_pow_Kf_le B)
+  have htime := sqrt_time_numeric prim.C d B (Kf B) hC1 (by omega) hB3 (two_pow_Kf_le B)
   set Y := (prim.C + 1) ^ 2 * d ^ 2 * B with hY
   have hC2 : 1 ≤ (prim.C + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
   have hd2 : 1 ≤ d ^ 2 := Nat.one_le_pow _ _ (by omega)
@@ -584,10 +585,11 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
   have hdB1 : d ≤ d * B := Nat.le_mul_of_pos_right _ (by omega)
   have hCB1 : prim.C ≤ prim.C * B := Nat.le_mul_of_pos_right _ (by omega)
   have hC2d : prim.C ^ 2 ≤ prim.C ^ 2 * d := Nat.le_mul_of_pos_right _ (by omega)
-  have hl52S : prim.l52S * d ^ 2 * B + prim.l52S = 5000 * Y + prim.l52S := by
-    unfold l52S; ring
-  have hl52S1 : 5000 ≤ prim.l52S := by
-    unfold l52S; have := Nat.one_le_pow 2 (prim.C + 1) (by omega); omega
+  have hl52S : prim.sqrtSpaceConst * d ^ 2 * B + prim.sqrtSpaceConst = 5000 * Y +
+      prim.sqrtSpaceConst := by
+    unfold sqrtSpaceConst; ring
+  have hl52S1 : 5000 ≤ prim.sqrtSpaceConst := by
+    unfold sqrtSpaceConst; have := Nat.one_le_pow 2 (prim.C + 1) (by omega); omega
   -- the space of the steps up to the test
   have sp1 : Sized.bits Γl ≤ 6 * Y + 1 := by
     have e : d * (E0 + 1) = 3 * (d * B) + 3 * d := by rw [hE0]; ring
@@ -637,13 +639,14 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
       rfl
     rw [hs1] at hfin
     have key : ∃ T S, DetB (prim.sqrtC F N M m ab)
-        (if (balC (2 ^ K) (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K).1 ^ 2 - Γ) %ₘ f
-            = 0 ∧ ∀ j, |(balC (2 ^ K)
+        (if (coeffBal (2 ^ K) (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0,
+            liftZ γ0) K).1 ^ 2 - Γ) %ₘ f
+            = 0 ∧ ∀ j, |(coeffBal (2 ^ K)
               (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K).1).coeff j| ≤ 2 ^ B
-          then some (balC (2 ^ K) (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K).1)
+          then some (coeffBal (2 ^ K) (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K).1)
           else none) T S ∧
-        T ≤ prim.l52T * d ^ 3 * B ^ 2 + prim.l52T ∧
-        S ≤ prim.l52S * d ^ 2 * B + prim.l52S := by
+        T ≤ prim.sqrtTimeConst * d ^ 3 * B ^ 2 + prim.sqrtTimeConst ∧
+        S ≤ prim.sqrtSpaceConst * d ^ 2 * B + prim.sqrtSpaceConst := by
       apply Exists.intro; apply Exists.intro
       refine ⟨?hd, ?hT, ?hS⟩
       case hd =>
@@ -653,7 +656,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
         exact c7.of_eq hfin
       case hT =>
         rw [← hBdef, huT]
-        exact le_trans (le_of_eq rfl) (le_trans htime (le_of_eq (by unfold l52T; ring)))
+        exact le_trans (le_of_eq rfl) (le_trans htime (le_of_eq (by unfold sqrtTimeConst; ring)))
       case hS =>
         rw [← hBdef, hl52S]
         -- the remaining held values and steps
@@ -752,8 +755,8 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     rw [hV0]
     have bo : Sized.bits (none : Option (List ℤ × List ℤ)) = 1 := rfl
     have key : ∃ T S, DetB (prim.sqrtC F N M m ab) none T S ∧
-        T ≤ prim.l52T * d ^ 3 * B ^ 2 + prim.l52T ∧
-        S ≤ prim.l52S * d ^ 2 * B + prim.l52S := by
+        T ≤ prim.sqrtTimeConst * d ^ 3 * B ^ 2 + prim.sqrtTimeConst ∧
+        S ≤ prim.sqrtSpaceConst * d ^ 2 * B + prim.sqrtSpaceConst := by
       apply Exists.intro; apply Exists.intro
       refine ⟨?hd, ?hT, ?hS⟩
       case hd =>
@@ -762,7 +765,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
         exact detB_pure _
       case hT =>
         rw [← hBdef, huT]
-        refine le_trans ?_ (le_trans htime (le_of_eq (by unfold l52T; ring)))
+        refine le_trans ?_ (le_trans htime (le_of_eq (by unfold sqrtTimeConst; ring)))
         rw [hE0]
         generalize prim.C * d ^ 3 * B ^ 2 = t1 at *
         omega
@@ -872,7 +875,7 @@ theorem newton_fold {f Γ : ℤ[X]} (hf : f.Monic) {K : ℕ} (tbl : List (List �
 (PDF pp. 43–44). -/
 theorem sqrtCV_eq (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M) (m : ℕ)
     (ab : Fin m → ℤ × ℤ) (hN : m = 0 ∨ 1 ≤ N) :
-    sqrtCV F N M m ab = L52.sqrtV F.ftil (F.Γpoly ab) (FormField.Bbit F.d M N m) := by
+    sqrtCV F N M m ab = HenselSqrt.sqrtV F.ftil (F.Γpoly ab) (FormField.Bbit F.d M N m) := by
   have hd3 : 3 ≤ F.d := hF.2.2.2.1
   have hfm : F.ftil.Monic := F.ftil_monic
   have hfd : F.ftil.natDegree = F.d := F.natDegree_ftil
@@ -936,8 +939,10 @@ from the §2.1 primitives and the one step whose cost the paper states (`Γ̃(X)
 p. 44). For a form field `F` satisfying the hypotheses, `M ≥ 1`, `|c_i| ≤ 2M`, `f̃ mod 3`
 irreducible, and primitive pairs `(a_ν, b_ν) ∈ [1, N]²`: the computation reads no coins and returns
 `v = sqrtV f̃ Γ̃(X) B_bit` with one fixed cost (`DetVal`); on every coin sequence its time is
-`≤ K d³ B_bit² + K` with `K = prim.l52T = 500000 (C+1)³` and its space `≤ K' d² B_bit + K'` with
-`K' = prim.l52S = 5000 (C+1)²` (`C` the constant of §2.1); `v = none` (`NOT_SQUARE`) exactly when
+`≤ K d³ B_bit² + K` with `K = prim.sqrtTimeConst = 500000 (C+1)³` and its space `≤ K' d² B_bit + K'`
+with
+`K' = prim.sqrtSpaceConst = 5000 (C+1)²` (`C` the constant of §2.1); `v = none` (`NOT_SQUARE`)
+exactly when
 `Γ̃` is not a square in `K`, and when it is, `v = some β` with `deg β < d`, `|β_j| ≤ 2^{B_bit}` and
 `β(θ)² = Γ̃`. -/
 theorem lemma_5_2_alg (prim : Primitives) (F : FormField) (hF : F.Hyp) (N M : ℕ)
@@ -947,10 +952,12 @@ theorem lemma_5_2_alg (prim : Primitives) (F : FormField) (hF : F.Hyp) (N M : �
     (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
       Int.gcd (ab ν).1 (ab ν).2 = 1) :
     let B := FormField.Bbit F.d M N m
-    let v := L52.sqrtV F.ftil (F.Γpoly ab) B
+    let v := HenselSqrt.sqrtV F.ftil (F.Γpoly ab) B
     (prim.sqrtC F N M m ab).DetVal v ∧
-      (∀ ω, (prim.sqrtC F N M m ab).time ω ≤ (prim.l52T * F.d ^ 3 * B ^ 2 + prim.l52T : ℕ) ∧
-        (prim.sqrtC F N M m ab).space ω ≤ (prim.l52S * F.d ^ 2 * B + prim.l52S : ℕ)) ∧
+      (∀ ω, (prim.sqrtC F N M m ab).time ω ≤
+          (prim.sqrtTimeConst * F.d ^ 3 * B ^ 2 + prim.sqrtTimeConst : ℕ) ∧
+        (prim.sqrtC F N M m ab).space ω ≤
+            (prim.sqrtSpaceConst * F.d ^ 2 * B + prim.sqrtSpaceConst : ℕ)) ∧
       (v = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil ab) ∧
       ((∃ y : F.K, y ^ 2 = F.Γtil ab) →
         ∃ β : ℤ[X], v = some β ∧ β.degree < F.d ∧ (∀ j, |β.coeff j| ≤ 2 ^ B) ∧

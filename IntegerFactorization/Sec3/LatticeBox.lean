@@ -86,7 +86,7 @@ theorem QAP_le_N {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
   have hU6 : (1000000 : ℝ) ≤ Ups (P.N : ℝ) := le_trans (by norm_num) hL.U
   have hU40 : (40 : ℝ) ≤ Ups (P.N : ℝ) := by linarith
   obtain ⟨hr1, -, -, hQ160, -, -, -⟩ := Params.logQ0_bounds hP hU40 hL.pow
-  obtain ⟨-, -, -, hQr, -⟩ := Params.core_2_8_1 hP hU40 hL.pow
+  obtain ⟨-, -, -, hQr, -⟩ := Params.d_r0_Q0_bounds_of_Ups_ge hP hU40 hL.pow
   have hB1 : (1 : ℝ) ≤ P.B := by
     have : 2 ^ 100 ≤ P.B := Params.B_ge hP hL
     exact_mod_cast le_trans Nat.one_le_two_pow this
@@ -284,7 +284,7 @@ theorem lemma_3_6_1 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     (P.Sbad.card : ℝ) ≤ L13 P.N 1.48 ∧ (P.Qexc.card : ℝ) ≤ L13 P.N 1.49 ∧
     ∀ q, q.Prime → P.B < q → q ≤ P.Q0 → q ∉ P.Qexc → ¬ q ∣ 3 * P.N ∧ ∀ f ∈ P.Sbad, ¬ q ∣ f := by
-  have hF := lemma_3_5_2_fbad hLS hPNT
+  have hF := card_Fbad_le hLS hPNT
   have h2 : EvParams fun P : Params => LargeN P.N ∧
       72 * (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.02 * Lambda13 P.N) ∧
       4 * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N) := by
@@ -1436,7 +1436,7 @@ theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
   exact latBoxPrim_rel hP hL hpoly hq hBq hqQ hns
 
 /-- **L3.6(2)** non-skewed special-q box counts. -/
-theorem lemma_3_6_2 : ∃ C : ℝ, EvParams fun P =>
+theorem card_latBox_bounds_of_nonSkewed : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       (P.Efun q : ℝ) ^ 2 / (33 * q) ≤ (P.latBox q rq).card ∧
       ((P.latBox q rq).card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 / (31 * q) ∧
@@ -1465,11 +1465,12 @@ noncomputable def Params.Pbad (P : Params) (a b : ℤ) (Yforb y₁ : ℕ) : Fins
 /-! ### Proof of L3.6(3)
 
 Two inputs, then a numerical assembly:
-* `lemma_3_6_3_recip` — `∑_{p ∈ P_bad} 1/p ≤ L_N(1/3, −0.94)` (skewed primes in a dyadic block
+* `sum_inv_Pbad_le` — `∑_{p ∈ P_bad} 1/p ≤ L_N(1/3, −0.94)` (skewed primes in a dyadic block
   `(P₁/2, P₁]` are at most `8 log₂N · P₁ S_skew^{-2}`, since each yields `(u,v) ≠ 0` of norm
   `< √y₁ ≤ max(a,b)` with `p ∣ ub − va ≠ 0`; plus `|Q_exc| ≤ L_N(1/3,1.49)` (L3.6(1)),
   `ω(b) ≤ log₂N`, `ω(Y_forb) ≤ 4 ln N (ln ln N)²`; then dyadic summation);
-* `lemma_3_6_3_core` — the proof of L3.5(4)(b) repeated with the excluded prime set (cases (A)
+* `avg_wt_dvd_prime_le_sum_inv` — the proof of L3.5(4)(b) repeated with the excluded prime set
+  (cases (A)
   `p = pᵢ` and (B) `p ∣ m₁'`), giving a bound by `∑_{p∈S} 1/p` times a polylogarithmic factor. -/
 
 /-! #### Reciprocal sum over `P_bad`
@@ -2003,7 +2004,7 @@ theorem recip_main {P : Params} (hP : P.Spec) (hL : LargeN P.N)
 prime of `S` dividing `z₀ + m_AP t` is at most
 `(3(u'+1) ln y₁)^{u'} · 80 u₀^{3/2} (2 ln y₁) · (∑_{p∈S} 1/p) · ν(z₀)`; we state it with the
 (eventually larger) polylogarithmic factor `(ln N)³`. -/
-theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
+theorem avg_wt_dvd_prime_le_sum_inv (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (y₁ u₀ : ℕ) (S : Finset ℕ) (z₀ R mAP u' : ℕ), P.Admissible y₁ u₀ →
       (∀ p ∈ S, p.Prime ∧ P.B < p ∧ p ≤ y₁) →
       (Nat.gcd z₀ mAP : ℝ) ≤ min (P.B : ℝ) ((y₁ : ℝ) ^ ((3 : ℝ) / 10)) →
@@ -2015,7 +2016,7 @@ theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
         (3 * (u' + 1) * log y₁) ^ u' * (log P.N) ^ 3 * (∑ p ∈ S, (1 : ℝ) / p) *
           nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hC.pnt
-  refine ((lemma_3_5_3_bounds hC.pnt).and (EvParams.of_eventually
+  refine ((nu_bounds_ZP_pow_and_lower hC.pnt).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _
@@ -2077,7 +2078,7 @@ theorem lemma_3_6_3_core (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **L3.6(3), reciprocal sum**: `∑_{p ∈ P_bad(a, Y_forb; y₁)} 1/p ≤ L_N(1/3, −0.94)`
 (the paper's proof of (3), first paragraph; uses `lemma_3_6_1` for `|Q_exc|`). -/
-theorem lemma_3_6_3_recip (hC : ClassicalInputs) : EvParams fun P =>
+theorem sum_inv_Pbad_le (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∀ (y₁ u₀ : ℕ) (a b : ℤ) (Yforb : ℕ), P.Admissible y₁ u₀ →
       1 ≤ a → a ≤ P.N → 1 ≤ b → b ≤ P.N → Int.gcd a b = 1 → sqrt y₁ ≤ max a b →
@@ -2123,8 +2124,8 @@ theorem lemma_3_6_3 (hC : ClassicalInputs) : EvParams fun P =>
           (if ∃ p ∈ P.Pbad a b Yforb y₁, (p : ℤ) ∣ z₀ + mAP * t then
             (wt y₁ u₀ (z₀ + mAP * t) : ℝ) else 0) ≤
         (3 * (u' + 1) * log y₁) ^ u' * L13 P.N (-0.93) * nu z₀ y₁ u₀ := by
-  have h1 := lemma_3_6_3_core hC
-  have h2 := lemma_3_6_3_recip hC
+  have h1 := avg_wt_dvd_prime_le_sum_inv hC
+  have h2 := sum_inv_Pbad_le hC
   have h3 : EvParams fun P : Params => LargeN P.N ∧
       1 * (log (P.N : ℝ) + 1) ^ 3 ≤ exp (0.01 * Lambda13 P.N) := by
     apply EvParams.of_eventually

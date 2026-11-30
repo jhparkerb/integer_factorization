@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec4.Lemma43.Lattice
 
 /-!
-# Lemma 4.3, part 5: depth-3 assemblies, slope-bin clustering, `lemma_4_3_local`, `lemma_4_3`.
+# Lemma 4.3, part 5: depth-3 assemblies, slope-bin clustering, `card_subBlock_fail_le`, `lemma_4_3`.
 -/
 
 namespace IntegerFactorization
@@ -516,7 +516,8 @@ theorem var_cross (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
 fibers with `D ≥ D_min` (L3.5(4)(a)) and `D < D_min` (L3.5(4)(b)), and the uniform comparison of
 `∑_{a ∈ Λ_{q₀,r} ∩ B*} ν_a` with `μ_rat` give `Var_I(W_rat) ≤ 10^{−5}μ_rat²`, i.e.
 `E_I[W_rat²] ≤ (1 + 10^{−5})μ_rat²`. -/
-theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem sum_subBlock_Wrat_sq_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
+    P.LocalSetting q s →
     ∑ g ∈ P.subBlock s, P.Wrat q s g ^ 2 ≤
       (1 + 1 / 100000) * (P.subBlock s).card * P.μrat q s ^ 2 := by
   classical
@@ -525,7 +526,7 @@ theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     filter_upwards [eventually_LargeN, eventually_const_le_L13 ((10 : ℝ) ^ 8) (δ := 3.82)
       (by norm_num)] with N hL hK P hPN _
     subst hPN; exact ⟨hL, hK⟩)
-  have H := (var_cross hC).and (lemma_4_3_step_mu hC)
+  have H := (var_cross hC).and (L13_le_μrat hC)
   obtain ⟨N₁, h1⟩ := H
   refine ⟨max N₀ N₁, fun P hP hN q s hs => ?_⟩
   obtain ⟨hL, hK⟩ := h0 P hP (le_trans (le_max_left _ _) hN)
@@ -595,7 +596,7 @@ theorem lemma_4_3_step_var (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
 /-- **L4.3 step (squarefree pruning)** (PDF p. 34): the expected number of
 `(a, b) ∈ B*_{q₀}` with `p² ∣ z_{a,b}` for some `p ∈ P(ȳ_{a,b})` is `≪ B^{−0.9}E²_{q₀}/q₀ ≪
 10^{−8}μ_rat`. -/
-theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
+theorem sum_subBlock_Prune_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     P.LocalSetting q s →
       ∑ g ∈ P.subBlock s, (P.Prune q s g : ℝ) ≤ 1 / 10 ^ 8 * P.μrat q s * (P.subBlock s).card := by
   have H := ((prune_step_pair hC).and (prune_step_sum hC)).and
@@ -630,7 +631,7 @@ theorem lemma_4_3_step_prune (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
 every `(a, b) ∈ B*_{q₀}` with `Y_{a,b} ≠ 0` that is not pruned lies in `R_{q₀}(g₀, g₁)`, except
 at most `ω(N) ≤ log₂ N` pairs with `gcd(ag₁ − bg₀, N) > 1` (by (3.2), as `ℓ > B > E²_{q₀}/q₀`);
 and `Y_{a,b} ≤ 1` (Lemma 3.5(1)). -/
-theorem lemma_4_3_step_det : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem Wrat_sub_Prune_le_card_Rq0 : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ g ∈ P.subBlock s, g ∈ P.Gbox → ¬ P.Eskew q g →
       P.Wrat q s g - P.Prune q s g - log P.N / log 2 ≤ (P.Rq0 g.1 g.2 q).card := by
   classical

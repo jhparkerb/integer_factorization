@@ -151,7 +151,7 @@ theorem Params.num_u {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k :
     have hc : ((Y : ℚ) : ℝ) = (Y : ℝ) := rfl
     linarith
   have hYk := (Params.Y_le_Q0 hP hL k).trans (Params.Q0_le_N)
-  have hlk := hP.lnh_nat' (m := P.Y k) (by omega) hYk
+  have hlk := hP.lnh_nat_err_le_hundredth (m := P.Y k) (by omega) hYk
   have hl4 : log 4 ≤ log (P.Y k : ℝ) := log_le_log (by norm_num) (by exact_mod_cast h4)
   have hl4' : (1.38 : ℝ) ≤ log 4 := by
     have : log (4 : ℝ) = 2 * log 2 := by
@@ -209,7 +209,7 @@ theorem Params.num_tuned {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) 
 /-- **The parameter facts hold for large `N`.** -/
 theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ ≤ X.C.N →
     X.Num ∧ (X.DescHyp → X.Tenth) := by
-  obtain ⟨N₀, h⟩ := (lemma_2_8_3_ladder.and Params.evLargeN)
+  obtain ⟨N₀, h⟩ := (descent_ladder_bounds.and Params.evLargeN)
   refine ⟨N₀, fun X hP hN => ?_⟩
   obtain ⟨hlad, hL⟩ := h X.C.P hP hN
   obtain ⟨hJ4, hJle, -, -, -, hlad5⟩ := hlad

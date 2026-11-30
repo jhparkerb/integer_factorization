@@ -105,7 +105,7 @@ noncomputable def P0 (U A : Finset C.Vec) : ℝ := C.Z0 (U ∩ A) / C.Z0 U
 
 end PolyCtx
 
-/- `lemma_4_2_2_tails` (L4.2(2) global tails) is stated and proved at the end of this file. -/
+/- `P0_PLap_tails_le` (L4.2(2) global tails) is stated and proved at the end of this file. -/
 
 /-- Data of Lemma 4.2(3): evaluation points `v₁, …, v_R` and an optional special prime
 `(q, r_q)` whose condition `f_{c̃}(r_q, 1) ≡ 0 (mod q)` is intersected into the fibers. -/
@@ -184,14 +184,14 @@ theorem l1_le_linf (δ : C.Vec) : (C.l1 δ : ℝ) ≤ (C.d + 1) * C.linf δ := b
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at this
   exact_mod_cast this
 
-theorem l1_add_le (c δ : C.Vec) : C.l1 c ≤ C.l1 (c + δ) + C.l1 δ := by
+theorem l1_le_l1_add_add (c δ : C.Vec) : C.l1 c ≤ C.l1 (c + δ) + C.l1 δ := by
   unfold l1
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_le_sum; intro i _
   have := Int.natAbs_sub_le (c i + δ i) (δ i)
   simp only [Pi.add_apply, add_sub_cancel_right] at this ⊢; omega
 
-theorem l1_add_le' (c δ : C.Vec) : C.l1 (c + δ) ≤ C.l1 c + C.l1 δ := by
+theorem l1_add_le_add (c δ : C.Vec) : C.l1 (c + δ) ≤ C.l1 c + C.l1 δ := by
   unfold l1
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_le_sum; intro i _
@@ -208,7 +208,7 @@ theorem GLap_shift_le {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) 
   unfold GLap
   rw [ite_eq_left hc, ite_eq_left hcδ, ← exp_add]
   apply exp_le_exp.2
-  have h := C.l1_add_le' c δ
+  have h := C.l1_add_le_add c δ
   have h' : (C.l1 (c + δ) : ℝ) ≤ C.l1 c + C.l1 δ := by exact_mod_cast h
   have := C.αLap_nonneg
   nlinarith
@@ -218,7 +218,7 @@ theorem GLap_shift_ge {c δ : C.Vec} (hc : c ∈ C.Bt) (hcδ : c + δ ∈ C.Bt) 
   unfold GLap
   rw [ite_eq_left hc, ite_eq_left hcδ, ← exp_add]
   apply exp_le_exp.2
-  have h := C.l1_add_le c δ
+  have h := C.l1_le_l1_add_add c δ
   have h' : (C.l1 c : ℝ) ≤ C.l1 (c + δ) + C.l1 δ := by exact_mod_cast h
   have := C.αLap_nonneg
   nlinarith

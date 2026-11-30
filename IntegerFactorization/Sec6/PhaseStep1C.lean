@@ -29,7 +29,7 @@ namespace PhaseC
 theorem outProb_bind_ge_sum {α β : Type} [Sized α] [DecidableEq α] {c : Comp α}
     {f : α → Comp β} (hc : c.Meas) (hf : ∀ x, (f x).Meas) (Q : β → Prop) (S : Finset α) :
     ∑ x ∈ S, c.outProb (· = x) * (f x).outProb Q ≤ (c >>=ᶜ f).outProb Q := by
-  rw [Comp.outProb_bind' hc hf]
+  rw [Comp.outProb_bind_out hc hf]
   have hm : ∀ x, MeasurableSet {ω | c.out ω = some x} := fun x => Comp.measurableSet_out_eq hc x
   have he : ∀ x, c.outProb (· = x) = coinMeasure {ω | c.out ω = some x} := fun x => by
     unfold Comp.outProb
@@ -521,7 +521,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))),
       FacSpec fac P.N → (∀ m, (fac m).Ok) →
       (3 / 4 : ℝ≥0∞) ≤ (step1C prim P).outProb (Ev1 prim P fac) := by
-  refine (((lemma_4_3 hC).and (lemma_4_6_2C_palg hC)).and ((lemma_4_2_2_samplerLaw.and
+  refine (((lemma_4_3 hC).and (lemma_4_6_2C_palg hC)).and ((palgDist_samplerLaw_and_pair_ge.and
     Params.evLargeN).and (Params.gboxDraw_none_le_ev.and shift_basic))).mono
     fun P hP hall hB prim fac hfac hfacOk => ?_
   obtain ⟨⟨h43, h46⟩, ⟨hsamp, hL⟩, hnone, hsh⟩ := hall

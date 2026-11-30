@@ -22,12 +22,12 @@ variable {X : DescCtx} {prim : Primitives} {B V : ℕ} {S₂ : ℝ≥0∞} {T : 
 
 variable (X) in
 /-- What a successful `DescentTree(q₀)` returns, on every coin sequence: at most
-`⌊log₂ N⌋ · nodeCnt ⌊log₂ N⌋ ⌊(J − 2)/2⌋` visited nodes, each `NodeOKC`; the root pair
+`⌊log₂ N⌋ · nodeCnt ⌊log₂ N⌋ ⌊(J − 2)/2⌋` visited nodes, each `NodeOutRangeOK`; the root pair
 `a₀ ∈ [1, Q₀]²` primitive; `n_rat ∈ [1, ⌊½√N⌋]` with its factorization; the factorizations of
 `n_alg`, `n′_alg ∈ [1, N]`. -/
 def RootTree (t : TreeOut) : Prop :=
   t.nodes.length ≤ Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) ∧
-    (∀ nd ∈ t.nodes, X.NodeOKC nd) ∧
+    (∀ nd ∈ t.nodes, X.NodeOutRangeOK nd) ∧
     (1 ≤ t.a0.1 ∧ t.a0.1 ≤ X.C.P.Q0 ∧ 1 ≤ t.a0.2 ∧ t.a0.2 ≤ X.C.P.Q0) ∧
     Int.gcd t.a0.1 t.a0.2 = 1 ∧ (1 ≤ t.nrat ∧ t.nrat ≤ (X.C.P.sqrtHalf : ℤ)) ∧
     t.facRat = facList t.nrat.toNat ∧ (∃ m, 1 ≤ m ∧ m ≤ X.C.N ∧ t.facAlg = facList m) ∧
@@ -45,7 +45,7 @@ noncomputable def rootPostC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (
     Comp.pure (.ok ⟨acc.1.1, acc.1.2, acc.2.2.1, acc.2.2.2, fa', rs⟩)
 
 theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q)
-    (hqQ : q ≤ X.C.P.Q0) {a : RootAccC} (h : X.RootAccOK (X.C.P.sqrtHalf : ℤ) q a) :
+    (hqQ : q ≤ X.C.P.Q0) {a : RootAccTuple} (h : X.RootAccOK (X.C.P.sqrtHalf : ℤ) q a) :
     Sized.bits a ≤ 3 * V := by
   obtain ⟨⟨t1, t2, t3, t4⟩, -, -, -, -, ⟨c1, c2⟩, ⟨o1, o2⟩, ⟨p1, p2⟩, hfr, hfa⟩ := h
   obtain ⟨hE8, hEQ⟩ := hX.E_rng q hq hqQ
@@ -149,7 +149,7 @@ theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
   have hcall : ∀ p r, X.C.P.B < p → p ≤ X.C.P.Y 2 → r < p →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) X.C.P.J .one p r
         [(acc.1.1, acc.2.1.1, acc.2.1.2)] 1).Cst V S₂ T (NC * X.nodeU Tm) (NC * X.nodeK Tm)
-        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr) (Res X.C.N NC X.NodeOKC) := by
+        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr) (Res X.C.N NC X.NodeOutRangeOK) := by
     intro p r h1 h2 h3
     obtain ⟨j', hj'2, hj'J, hj'b⟩ := hX.ladder 0 p (by omega) h1 (hY2 ▸ h2)
     have hpQ : p ≤ X.C.P.Q0 := (hY2 ▸ h2).trans (hX.ycap_le _)
@@ -208,7 +208,7 @@ theorem cst_sqrtHalfC (hS : X.Sz prim B V) :
   refine (prim.cst_fsqrtC h _ hN hlgB).bind_det_sub (m := 1) (h.bits_int hsq) ?_ (by omega)
     (by omega) (by omega)
   refine (prim.cst_divC h hsq h2).bind_det_sub (m := 1) (prim.bits_divmod h hsq h2)
-    (cst_pure' trivial) (by omega) (by omega) (by omega)
+    (cst_pure_any trivial) (by omega) (by omega) (by omega)
 
 variable (X) in
 /-- The count of one `DescentTree(q₀)` (units `V`). -/
@@ -278,10 +278,10 @@ theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     omega
   unfold nonSkewC
   refine (cst_charge (V := V) (S₂ := S₂) (T := T) _ _ _ (a := 1) (n := 1) (by
-    have := hS.ns; omega) (by have := hS.bx'; omega)).bind_det_sub (m := 1)
+    have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
     (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by unfold descA; omega) (by unfold descN; omega)
     (by unfold descN; omega)
-  refine cst_ite (fun _ => ?_) fun _ => cst_pure' fun t ht => by cases ht
+  refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
   unfold eqTtryC
   refine (prim.cst_polyLogC X.C.N (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75) hS.pl).bind_det_sub (m := 1)
     (by

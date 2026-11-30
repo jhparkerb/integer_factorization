@@ -74,8 +74,8 @@ theorem finB_chDraw (P : Params) (f : Polynomial ℤ) : (prim.chDraw P f).FinB :
 /-! ### Lemma 5.2's algorithm (proof of Lemma 5.2, PDF pp. 43–44)
 
 `prim.sqrtC` is built from §2.1 primitives, one stated charge, and overwrite loops with a fixed
-number of passes, so it has bounded space and finitely many outputs; `lemma52Comp` is it
-(`lemma52Comp_eq`). -/
+number of passes, so it has bounded space and finitely many outputs; `sqrtChargeC` is it
+(`sqrtChargeC_eq`). -/
 
 theorem finB_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C n a).FinB := by unfold mod3C; finB_tac
 
@@ -314,7 +314,7 @@ theorem finB_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ
   unfold sqrtSideC
   split
   · exact Comp.finB_pure _
-  · rw [lemma52Comp_eq]; exact prim.finB_sqrtC _ _ _ _ _
+  · rw [sqrtChargeC_eq]; exact prim.finB_sqrtC _ _ _ _ _
 
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqrtSideC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)

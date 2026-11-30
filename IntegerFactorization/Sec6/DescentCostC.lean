@@ -11,7 +11,8 @@ trials per node, and calling `Factor` on at most `r + 3 ≤ ln ln N` integers in
 trial."
 
 `DescHyp X` (almost surely) and `DescHypAll X` (every coin sequence; enough for the space bound
-`descentTreeC_sb'`), Sec6/DescentCostNumDef.lean: the hypotheses on the descent context under
+`descentTreeC_sb_of_descHypAll`), Sec6/DescentCostNumDef.lean: the hypotheses on the descent context
+under
 which the bounds hold (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`, from Steps 1–2 of the outer phase).
 `TreeOKAll X t` (every coin sequence) and `TreeOK X t` (almost surely; here it also holds on every
 coin sequence): what a returned tree satisfies, used by Steps 2–5 of the phase.
@@ -182,7 +183,7 @@ theorem descentTreeC_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X
 sequence (PDF p. 47): "Each `DescentTree` call uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per
 frame", plus the space `≤ T` of one `Factor` call on `[2, ⌊½√N⌋]` at a time:
 `≤ L_N(1/3, 0.1) + T`. Space needs only sizes (`DescHypAll`), not the `N^{1/10}` estimates. -/
-theorem descentTreeC_sb' (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+theorem descentTreeC_sb_of_descHypAll (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHypAll → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
@@ -207,14 +208,14 @@ theorem descentTreeC_sb' (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, 
 
 /-- **Worst-case space of one `DescentTree(q₀)`** (PDF p. 47): "Each `DescentTree` call uses
 stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame", plus the space `≤ T` of one `Factor` call
-on `[2, ⌊½√N⌋]` at a time: `≤ L_N(1/3, 0.1) + T` (from `descentTreeC_sb'`). -/
+on `[2, ⌊½√N⌋]` at a time: `≤ L_N(1/3, 0.1) + T` (from `descentTreeC_sb_of_descHypAll`). -/
 theorem descentTreeC_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
       (fun o => ∀ t, o = .ok t → X.TreeOKAll t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
-  obtain ⟨N₁, hN₁⟩ := descentTreeC_sb' prim
+  obtain ⟨N₁, hN₁⟩ := descentTreeC_sb_of_descHypAll prim
   exact ⟨max N₀ N₁, fun X hP hN hD => hN₁ X hP (le_of_max_le_right hN)
     (hD.all (hN₀ X hP (le_of_max_le_left hN)).1.G_le)⟩
 

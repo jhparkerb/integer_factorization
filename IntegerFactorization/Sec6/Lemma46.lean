@@ -60,7 +60,7 @@ theorem Params.rootPrimes_gt_B : EvParams fun P => ∀ g₀ g₁, ∀ q ∈ P.ro
   obtain ⟨hq1, hq2⟩ := Finset.mem_Ioc.1 hq1
   exact (Params.top_range hP hL (by omega) hq2).1
 
-/-! ### Total-variation transfer (used by `step_tv`) -/
+/-! ### Total-variation transfer (used by `expect_expect_le_E2_of_samplerLaw`) -/
 
 namespace Dist
 variable {α : Type} [DecidableEq α]
@@ -173,7 +173,7 @@ end PolyCtx
 (TV `≤ L_N(2/3,−1/2)` per coordinate, Lemma 4.2(2)) the product expectation of a `[0,1]`-valued
 function moves by at most `2 L_N(2/3,−1/2)`: the product TV is at most the sum of the per-draw
 TVs (layer-cake plus a hybrid argument). -/
-theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw μ)
+theorem expect_expect_le_E2_of_samplerLaw (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw μ)
     (Φ : C.Vec → C.Vec → ℝ) (hΦ : ∀ x y, Φ x y ∈ Set.Icc 0 1) :
     μ.expect (fun c₁ => μ.expect fun c₂ => Φ c₁ c₂) ≤
       C.E2 C.LNBt C.LNBt Φ + 2 * L23 C.N (-1 / 2) := by
@@ -195,26 +195,6 @@ theorem lemma_4_6_2_step_tv (C : PolyCtx) (μ : Dist C.Vec) (hμ : C.SamplerLaw 
   linarith
 
 
-/-- **L4.6(2) step (leading coefficient)** (PDF p. 40): for a prime `p > B` with
-`p ∤ g₀ g₁` (all `p ∣ N` and all `q₀ ∈ Q₀(g₀,g₁)`), shifting `f_{c̃}` by
-`3(g₁X − g₀Y)uX^{d−1}`, `u ∼ Unif([−U₀,U₀])`, preserves `L̃_N` and moves `c_d` by `3g₁u`;
-Lemma 4.2(2),(4) give `P_Lap(p ∣ c_{ι,d}) ≤ e^{1/16}(2/B + L_N(1/3,−5)) ≤ 3L_N(1/3,−5)`. -/
-theorem lemma_4_6_2_step_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
-    (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → P.B < p → ¬ p ∣ C.g₀ * C.g₁ →
-      C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.cd c) ≤ 3 * L13 P.N (-5) := by
-  exact shiftSteps_lead
-
-/-- **L4.6(2) step (derivative)** (PDF p. 40): for a prime `p ∣ N`,
-`g₁^{d−1} f̃′_ι(c_{ι,d} m_N) ≡ c_{ι,d}^{d−2} ∂f_ι/∂X(g₀,g₁) (mod N)`; the shift
-`3(g₁X − g₀Y)uY^{d−1}` fixes `c_{ι,d}` and moves `∂f_ι/∂X(g₀,g₁)` by `3g₁^d u`, so
-`P_Lap(p ∤ c_{ι,d}, p ∣ g₁^{d−1} f̃′_ι(c_{ι,d} m_N)) ≤ 3L_N(1/3,−5)`. -/
-theorem lemma_4_6_2_step_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
-    (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → p ∣ P.N →
-      C.P0 C.LNBt (C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
-          (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) ≤
-        3 * L13 P.N (-5) := by
-  exact shiftSteps_deriv
-
 /-- `Λ_{1/3}(x) ≤ Λ_{2/3}(x)` once `Υ(x) ≥ 1`. -/
 theorem Lambda13_le_Lambda23 {x : ℝ} (hx : 1 < log x) (hU : 1 ≤ Ups x) :
     Lambda13 x ≤ Lambda23 x := by
@@ -228,7 +208,7 @@ theorem six_le_exp_two : (6 : ℝ) ≤ exp 2 := by
   nlinarith
 
 /-- The sum of the L4.6(2) numerics. -/
-theorem lemma_4_6_2_numeric_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+theorem descentReady_tree_sum_numeric {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     16 * ((log P.N) ^ 2 * ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
       (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2))) ≤ 1 / 80 := by
   have hJ := Params.J_le hP hL
@@ -292,7 +272,7 @@ theorem lemma_4_6_2_numeric_sum {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 `|Q₀|/16` applied to `E[1_{B̃²_core}|Q₀ \ Q_good|] ≤ |Q₀|(6L_N(1/3,−5) + (ln N)² ∑ …)`) is
 `≤ 1/10`. Uses `∑_{r ≤ r_max} (3log₂N)^r 2e^{−25(ln ln N)²} ≤ e^{−23(ln ln N)²} ≪ (ln N)^{−6}`
 and `ω(N) ≤ log₂ N`. -/
-theorem lemma_4_6_2_step_numeric : EvParams fun P =>
+theorem descentReady_numeric : EvParams fun P =>
     2 * L23 P.N (-1 / 2) + 2 * L13 P.N (-5 / 2) + 12 * P.N.primeFactors.card * L13 P.N (-5) +
       16 * (6 * L13 P.N (-5) + (log P.N) ^ 2 *
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
@@ -305,7 +285,7 @@ theorem lemma_4_6_2_step_numeric : EvParams fun P =>
     eventually_polylog_L13_le 96 0 (ε := 5) (η := 1 / 80) (by norm_num) (by norm_num)]
     with N hL h1 h2 h3 h4 P hPN hP
   subst hPN
-  have hS := lemma_4_6_2_numeric_sum hP hL
+  have hS := descentReady_tree_sum_numeric hP hL
   simp only [pow_zero, mul_one, one_mul, pow_one] at h1 h2 h3 h4
   have hl1 : 1 < log (P.N : ℝ) := by linarith [hL.logN]
   have h23 : L23 P.N (-1 / 2) ≤ L13 P.N (-1 / 2) := by
@@ -559,9 +539,9 @@ theorem lemma_4_6_2 (hC : ClassicalInputs) :
       ∀ μ : Dist C.Vec, C.SamplerLaw μ →
         (9 / 10 : ℝ) ≤ μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReady c₁ c₂ := by
   classical
-  have H := (lemma_4_2_2_tails.and lemma_4_6_2_step_lead).and
-    ((lemma_4_6_2_step_deriv.and (lemma_4_6_2_step_tree hC)).and
-      (lemma_4_6_2_step_numeric.and (Params.rootPrimes_gt_B.and
+  have H := (P0_PLap_tails_le.and P0_prime_dvd_cd_le).and
+    ((P0_prime_dvd_deriv_le.and (lemma_4_6_2_step_tree hC)).and
+      (descentReady_numeric.and (Params.rootPrimes_gt_B.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6, h7⟩ => ?_
   intro C hCP hHyp hg hQ μ hμ
@@ -626,7 +606,8 @@ theorem lemma_4_6_2 (hC : ClassicalInputs) :
               mul_le_mul_of_nonneg_left hsum (by positivity)
           _ = _ := by field_simp
     linarith
-  have htv := lemma_4_6_2_step_tv C μ hμ (fun c₁ c₂ => if C.DescentReady c₁ c₂ then 0 else 1)
+  have htv := expect_expect_le_E2_of_samplerLaw C μ hμ
+      (fun c₁ c₂ => if C.DescentReady c₁ c₂ then 0 else 1)
     (fun x y => by constructor <;> split_ifs <;> norm_num)
   have hprob : (μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReady c₁ c₂) =
       1 - μ.expect (fun c₁ => μ.expect fun c₂ => if C.DescentReady c₁ c₂ then 0 else 1) := by

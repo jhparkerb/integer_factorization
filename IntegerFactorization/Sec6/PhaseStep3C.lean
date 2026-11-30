@@ -32,7 +32,7 @@ probability `≥ b`, the bind satisfies `Q` with probability `≥ a b`. -/
 theorem outProb_bind_ge {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
     (hf : ∀ x, (f x).Meas) (G : α → Prop) (Q : β → Prop) (b : ℝ≥0∞)
     (hb : ∀ x, G x → b ≤ (f x).outProb Q) : c.outProb G * b ≤ (c >>=ᶜ f).outProb Q := by
-  rw [Comp.outProb_bind' hc hf]
+  rw [Comp.outProb_bind_out hc hf]
   set S := {ω | ∃ v, c.out ω = some v ∧ G v}
   have hS : MeasurableSet S := hc.measurableSet_out G
   calc c.outProb G * b = (∫⁻ ω, S.indicator 1 ω ∂coinMeasure) * b := by

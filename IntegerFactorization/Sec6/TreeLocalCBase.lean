@@ -133,9 +133,6 @@ theorem outProb_congr_allOut {c : Comp α} {R P Q : α → Prop} (hc : c.AllOut 
   · rintro ⟨v, hv, hp⟩; exact ⟨v, hv, (h v (hc _ _ hv)).1 hp⟩
   · rintro ⟨v, hv, hq⟩; exact ⟨v, hv, (h v (hc _ _ hv)).2 hq⟩
 
-theorem outProb_ne_top (c : Comp α) (P : α → Prop) : c.outProb P ≠ ⊤ :=
-  ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one
-
 theorem toReal_outProb_le_one (c : Comp α) (P : α → Prop) : (c.outProb P).toReal ≤ 1 := by
   have h : c.outProb P ≤ 1 := prob_le_one
   simpa using ENNReal.toReal_mono ENNReal.one_ne_top h
@@ -151,7 +148,7 @@ theorem fail_bindDC_le [Sized α] {κ : Type} {c : Comp (DOut α)} {f : α → C
       c.outProb (· = .fail) + ∑ k ∈ s, c.outProb (DOut.IsOk key k) * b k := by
   classical
   unfold bindDC
-  rw [outProb_bind' hc (fun o => by
+  rw [outProb_bind_out hc (fun o => by
     rcases o with _ | g | a
     · exact meas_pure _
     · exact meas_pure _
@@ -275,7 +272,7 @@ theorem fail_iterate_seqPass_le [Sized β] {γ : Type} {body : γ → Comp (DOut
       exact h
     have hlaw : ∫⁻ ω, (c.out ω).elim 0 (fun s' => (Comp.pure s').outProb (· = .fail))
         ∂coinMeasure = c.outProb (· = .fail) := by
-      rw [← outProb_bind' (hm _ _) (fun _ => meas_pure _)]
+      rw [← outProb_bind_out (hm _ _) (fun _ => meas_pure _)]
       exact outProb_bind_pure (hm _ _) id _
     calc ∫⁻ ω, (c.out ω).elim 0
           (fun s' => (iterate (seqPass body) xs s').outProb (· = .fail)) ∂coinMeasure
@@ -380,7 +377,7 @@ theorem allOut_boxDrawC {q rq : ℕ} {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q r
 /-- What an accepted node trial carries (Definition 4.5(2), PDF pp. 38–39): the pair
 `a ∈ Λ_{q,r_q} ∩ B_q` with `gcd(a, b) = 1`, `f_ι(a)`, `C_{ι′} = f_{ι′}(a)`, `C_ι = f_ι(a)/q`
 (`q ∣ f_ι(a)`), `C_ι, C_{ι′} ∈ [1, ⌊½√N⌋]` and the factorizations of `C_ι`, `C_{ι′}`. -/
-def NodeAccInv (s : ℤ) (ι : Side) (q rq : ℕ) (a : NodeAccC) : Prop :=
+def NodeAccInv (s : ℤ) (ι : Side) (q rq : ℕ) (a : NodeAccTuple) : Prop :=
   a.1.1 ∈ X.C.P.latBox q rq ∧ Int.gcd a.1.1.1 a.1.1.2 = 1 ∧
     a.1.2.1 = X.fs ι a.1.1 ∧ a.1.2.2.1 = X.fs ι.other a.1.1 ∧
     a.1.2.2.2 = X.fs ι a.1.1 / q ∧ (q : ℤ) ∣ X.fs ι a.1.1 ∧
@@ -434,7 +431,7 @@ theorem allOut_nodeTrialC (hfac : FacSpec fac X.C.N) {s : ℤ} (hsN : s < X.C.N)
 /-- What an accepted root trial carries (Definition 4.5(1), PDF p. 38): `a₀ ∈ Λ_{q₀,r^{rat}} ∩
 B_{q₀}` with `gcd(a₀, b₀) = 1`, `n_rat = (a₀g₁ − b₀g₀)/q₀`, `n_alg = f₁(a₀)`, `n′_alg = f₂(a₀)`
 in `[1, ⌊½√N⌋]`, and the factorization of `n_alg`. -/
-def RootAccInv (s : ℤ) (q₀ : ℕ) (a : RootAccC) : Prop :=
+def RootAccInv (s : ℤ) (q₀ : ℕ) (a : RootAccTuple) : Prop :=
   a.1.1 ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) ∧ Int.gcd a.1.1.1 a.1.1.2 = 1 ∧
     a.1.2 = Params.zab X.C.g₀ X.C.g₁ q₀ a.1.1 ∧
     a.2.1.1 = X.fs .one a.1.1 ∧ a.2.1.2 = X.fs .two a.1.1 ∧

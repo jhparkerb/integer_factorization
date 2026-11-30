@@ -4,7 +4,7 @@ import IntegerFactorization.Sec4.FiberCount
 /-!
 # L4.2(3)(a): the two counting estimates (PDF p. 31, "For (a)")
 
-* `slice_lower_gen` (and `slice_lower_gen2`):
+* `slice_lower_gen` (and `slice_lower_gen_of_l1_le_mul`):
   `Z₀(F_w) ≥ e^{-5Λ₀/16} (2U_in+1)^m ((2U_in+1)/q₁ − 1)` when `c̃* ∈ B̃_core`
   and `(d+1) ∏(4/3 v₁) U_in ≤ W/16`;
 * `slice_upper_gen`: `Z₀(F_w ∖ B̃_mid) ≤ e^{-Λ₀/2} (2U_out+1)^m ((2U_out+1)/q₁ + 1)` when every
@@ -85,7 +85,8 @@ theorem Z0_le_card (hW : 0 < C.P.W) (A : Finset C.Vec) (hA : ∀ c ∈ A, c ∈ 
 
 /-- Lower bound for the slice (the lattice points with `‖u‖∞ ≤ U_in` lie in
 `B̃_{s₀} + B̃_{1/16}`, where `‖c̃₀‖₁ ≤ s₀ W`, `s₀ ≤ 15/16`). -/
-theorem slice_lower_gen2 (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin n → ℤ) →+ C.Vec)
+theorem slice_lower_gen_of_l1_le_mul (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin n →
+    ℤ) →+ C.Vec)
     (hT : Function.Injective T) (Pup : ℝ)
     (hup : ∀ (u : Fin n → ℤ) (M : ℤ), (∀ j, |u j| ≤ M) → ∀ i, |(T u i : ℝ)| ≤ Pup * M)
     (c0 : C.Vec) (s0 : ℝ) (hs0 : s0 ≤ 15 / 16) (hc0 : (C.l1 c0 : ℝ) ≤ s0 * C.P.W) (q1 : ℕ)
@@ -105,7 +106,7 @@ theorem slice_lower_gen2 (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin
       have := hup u Ui hb i
       simpa using this)
     have h2 : (C.l1 (c0 + T u) : ℝ) ≤ C.l1 c0 + C.l1 (T u) := by
-      exact_mod_cast C.l1_add_le' c0 (T u)
+      exact_mod_cast C.l1_add_le_add c0 (T u)
     have h4 : (C.l1 (c0 + T u) : ℝ) ≤ (s0 + 1 / 16) * C.P.W := by linarith
     refine ⟨C.mem_Bt_of_l1_le ?_, h4⟩
     have : (C.l1 (c0 + T u) : ℝ) ≤ C.P.W := by
@@ -137,7 +138,8 @@ theorem slice_lower_gen (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1) (T : (Fin 
     exp (-5 * (C.P.Λ0 : ℝ) / 16) * ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / q1 - 1)) ≤
       C.Z0 U := by
   have h4 : (4 : ℝ) * C.l1 c0 ≤ C.P.W := by exact_mod_cast hc0
-  have := C.slice_lower_gen2 hW hm T hT Pup hup c0 (1 / 4) (by norm_num) (by linarith) q1 hq ρ Ui
+  have := C.slice_lower_gen_of_l1_le_mul hW hm T hT Pup hup c0 (1 / 4) (by norm_num)
+      (by linarith) q1 hq ρ Ui
     hUi U hU
   have e : -((1 / 4 + 1 / 16 : ℝ) * (C.P.Λ0 : ℝ)) = -5 * (C.P.Λ0 : ℝ) / 16 := by ring
   rwa [e] at this

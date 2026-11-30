@@ -241,20 +241,20 @@ def NodeOK (nd : NodeOut) : Prop := X.EntryOK nd.a ∧ X.NodeG nd.a ∧ (nd.σ =
 open Classical in
 /-- The postcondition of the capped `AlgNode(ι, q, r_q)` (as `NodePost`): the nodes satisfy
 `NodeOK`, and the lengths balance to `[s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q] (mod 2)`. -/
-def NodePostC (ι : Side) (q rq : ℕ) (l : List NodeOut) : Prop :=
+def NodeOutPost (ι : Side) (q rq : ℕ) (l : List NodeOut) : Prop :=
   (∀ nd ∈ l, X.NodeOK nd) ∧ ∀ i, X.ParIdx i →
     (l.map fun nd => X.lv i.1 i.2.1 i.2.2 nd.a).sum % 2 =
       if i.1 = ι ∧ i.2.1 = q ∧ ((i.2.2 : ℤ) : ZMod i.2.1) =
         ((X.cds i.1 : ℤ) : ZMod i.2.1) * (rq : ZMod i.2.1) then 1 else 0
 
-theorem nodeAcc_of (ι : Side) {j q rq : ℕ} {s : ℤ} {a : NodeAccC} (hae : X.NodeAE ι j q a)
+theorem nodeAcc_of (ι : Side) {j q rq : ℕ} {s : ℤ} {a : NodeAccTuple} (hae : X.NodeAE ι j q a)
     (hinv : X.NodeAccInv s ι q rq a) : X.NodeAcc ι j q rq a.1.1 := by
   obtain ⟨hmem, hcop, -, h2, h3, hdvd, ⟨r1, -⟩, ⟨r2, -⟩, -, -⟩ := hinv
   obtain ⟨-, y1, y2, wt1, wt2⟩ := hae
   exact ⟨hmem, hcop, hdvd, ⟨h3 ▸ r1, h2 ▸ r2⟩, y1, y2, wt1, wt2⟩
 
 open Classical in
-/-- **The capped `AlgNode(ι, q, r_q)` satisfies `NodePostC`, almost surely** (Definition 4.5(2),
+/-- **The capped `AlgNode(ι, q, r_q)` satisfies `NodeOutPost`, almost surely** (Definition 4.5(2),
 PDF pp. 38–39; the balance of PDF p. 48), for `q` prime in `(B, Q₀]` and `σ_par = ±1`, under the
 tuned-parameter facts of Lemma 2.8 (`hT`, as for the exact tree, `inv_algNode2`). -/
 theorem aeOut_algNodeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
@@ -264,7 +264,7 @@ theorem aeOut_algNodeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec f
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) (min (j + 2) X.C.P.J) 0.96)
     (fuel : ℕ) : ∀ ι q rq H σ, q.Prime → X.C.P.B < q → q ≤ X.C.P.Q0 → (σ = 1 ∨ σ = -1) →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q rq H σ).AEOut
-        fun o => ∀ l, o = .ok l → X.NodePostC ι q rq l := by
+        fun o => ∀ l, o = .ok l → X.NodeOutPost ι q rq l := by
   have hN : 0 < X.C.P.N := by have := hP.four_le_N; omega
   have hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N := by
     have : X.C.P.sqrtHalf < X.C.N := by
@@ -535,7 +535,7 @@ theorem aeOut_descentTreeC (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSp
   have hsm : ∀ p ∈ (X.fs .one w).natAbs.primeFactors, p ≤ X.C.P.Y 2 :=
     fun p hp => (smooth_of_wt hya hu' hpos hwa p hp).trans hyY
   have hY2Q : X.C.P.Y 2 ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL 2
-  have hEntry : X.EntryOK1 w :=
+  have hEntry : X.EntryOKSideOne w :=
     ⟨hcop, inN_of_Bq hP hL (Params.top_range hP hL (by omega) hq₀'.2).1 hq₀'.2 hwBq hcop,
       hpos, fun p hp => (smooth_of_wt hya hu' hpos hwa p hp).trans hyQ⟩
   -- the children

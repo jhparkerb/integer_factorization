@@ -39,7 +39,7 @@ theorem DetB.iterate_range_lt {σ : Type} [Sized σ] {step : ℕ → σ → Comp
 
 end Comp
 
-namespace L52
+namespace HenselSqrt
 
 /-- Table entry `k`: `(fl mod 3^{2^k}, Γl mod 3^{2^k})`, coefficientwise. -/
 def tblE (fl Γl : List ℤ) (k : ℕ) : List ℤ × List ℤ :=
@@ -144,7 +144,7 @@ theorem map_red {f : ℤ[X]} {n N : ℕ} (h : n ≤ N) (P : ℤ[X]) :
     (red f N P).map (Int.castRingHom (ZMod (3 ^ n))) =
       (P %ₘ f).map (Int.castRingHom (ZMod (3 ^ n))) := by
   ext j
-  simp only [coeff_map, red, modC, coeff_mapCoeff, eq_intCast]
+  simp only [coeff_map, red, coeffMod, coeff_mapCoeff, eq_intCast]
   exact cast_emod_pow h _
 
 /-- **A stored residue is `red`**: a list with entries in `[0, 3ⁿ)` and at most `deg f` entries
@@ -163,11 +163,11 @@ theorem toPolyR_eq_red {f : ℤ[X]} (hf : f.Monic) {n : ℕ} {r : List ℤ} (hr 
     by_cases hj : j < r.length
     · rw [List.getD_eq_getElem _ _ hj]; exact hr _ (List.getElem_mem hj)
     · rw [List.getD_eq_default _ _ (by omega)]; exact ⟨le_rfl, by positivity⟩
-  have hb := modC_bound n (P %ₘ f) j
+  have hb := coeffMod_bound n (P %ₘ f) j
   rw [red]
   have h2 : ((r.getD j 0 : ℤ) : ZMod (3 ^ n)) =
-      (((modC n (P %ₘ f)).coeff j : ℤ) : ZMod (3 ^ n)) := by
-    rw [h1]; simp only [modC, coeff_mapCoeff]; exact (cast_emod_pow le_rfl _).symm
+      (((coeffMod n (P %ₘ f)).coeff j : ℤ) : ZMod (3 ^ n)) := by
+    rw [h1]; simp only [coeffMod, coeff_mapCoeff]; exact (cast_emod_pow le_rfl _).symm
   rw [ZMod.intCast_eq_intCast_iff'] at h2
   push_cast at h2
   rwa [Int.emod_eq_of_lt ha.1 ha.2, Int.emod_eq_of_lt hb.1 hb.2] at h2
@@ -184,13 +184,13 @@ theorem red3_remV {n : ℕ} {fl : List ℤ} (hfl : Red3 n fl) :
 /-- **One Newton pass on stored residues** (PDF p. 43), as values: the lists of `newtonPassC`. -/
 def newtonPassV (tbl : List (List ℤ × List ℤ)) (k : ℕ) (s : List ℤ × List ℤ) :
     List ℤ × List ℤ :=
-  let t1 := mulV' (2 ^ k) s.1 s.2
+  let t1 := polyMulV (2 ^ k) s.1 s.2
   let t2 := linV (2 ^ k) 2 [2] t1
-  let t3 := mulV' (2 ^ k) s.2 t2
+  let t3 := polyMulV (2 ^ k) s.2 t2
   let γ' := remV (2 ^ k) (tbl.getD k ([], [])).1 t3
-  let u1 := mulV' (2 ^ (k + 1)) s.1 s.1
+  let u1 := polyMulV (2 ^ (k + 1)) s.1 s.1
   let u2 := linV (2 ^ (k + 1)) 1 (tbl.getD (k + 1) ([], [])).2 u1
-  let u3 := mulV' (2 ^ (k + 1)) u2 γ'
+  let u3 := polyMulV (2 ^ (k + 1)) u2 γ'
   let u4 := linV (2 ^ (k + 1)) (-1) s.1 u3
   (remV (2 ^ (k + 1)) (tbl.getD (k + 1) ([], [])).1 u4, γ')
 
@@ -252,10 +252,10 @@ theorem newtonPassV_spec {f Γ : ℤ[X]} (hf : f.Monic) {K k : ℕ} (hk : k < K)
     calc (2 : ℤ) < 3 ^ 1 := by norm_num
       _ ≤ 3 ^ n := pow_le_pow_right₀ (by norm_num) hn1
   -- the `γ` half
-  obtain ⟨t1z, t1r, t1l⟩ := mulV'_spec n γ hγ β
+  obtain ⟨t1z, t1r, t1l⟩ := polyMulV_spec n γ hγ β
   have t2 := linV_spec n 2 h2red t1r
-  obtain ⟨t3z, t3r, t3l⟩ := mulV'_spec n (linV n 2 [2] (mulV' n β γ)) t2.2.1 γ
-  set γ1 := remV n (fl.map (· % 3 ^ n)) (mulV' n γ (linV n 2 [2] (mulV' n β γ))) with hγ1
+  obtain ⟨t3z, t3r, t3l⟩ := polyMulV_spec n (linV n 2 [2] (polyMulV n β γ)) t2.2.1 γ
+  set γ1 := remV n (fl.map (· % 3 ^ n)) (polyMulV n γ (linV n 2 [2] (polyMulV n β γ))) with hγ1
   have hγ1r : Red3 n γ1 := red3_remV hfred t3r
   have hγ1l : γ1.length ≤ d := (remV_spec n _ _).1.trans hflen.le
   have hγ1z : zp n γ1 = ((toPolyR ℤ γ * (2 - 2 * toPolyR ℤ β * toPolyR ℤ γ)).map
@@ -266,13 +266,13 @@ theorem newtonPassV_spec {f Γ : ℤ[X]} (hf : f.Monic) {K k : ℕ} (hk : k < K)
   have hγ1v : toPolyR ℤ γ1 = red f n (toPolyR ℤ γ * (2 - 2 * toPolyR ℤ β * toPolyR ℤ γ)) :=
     toPolyR_eq_red hf hγ1r hγ1l hγ1z
   -- the `β` half
-  obtain ⟨u1z, u1r, u1l⟩ := mulV'_spec n' β hβ' β
+  obtain ⟨u1z, u1r, u1l⟩ := polyMulV_spec n' β hβ' β
   have u2 := linV_spec n' 1 hΓred u1r
-  obtain ⟨u3z, u3r, u3l⟩ := mulV'_spec n' γ1 (red3_mono hnn hγ1r)
-    (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β))
+  obtain ⟨u3z, u3r, u3l⟩ := polyMulV_spec n' γ1 (red3_mono hnn hγ1r)
+    (linV n' 1 (Γl.map (· % 3 ^ n')) (polyMulV n' β β))
   have u4 := linV_spec n' (-1) hβ' u3r
   set β1 := remV n' (fl.map (· % 3 ^ n')) (linV n' (-1) β
-    (mulV' n' (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β)) γ1)) with hβ1
+    (polyMulV n' (linV n' 1 (Γl.map (· % 3 ^ n')) (polyMulV n' β β)) γ1)) with hβ1
   have hβ1r : Red3 n' β1 := red3_remV hfred' u4.2.1
   have hβ1l : β1.length ≤ d := (remV_spec n' _ _).1.trans hflen'.le
   have hβ1z : zp n' β1 = ((toPolyR ℤ β + (red f (2 ^ K) Γ - toPolyR ℤ β ^ 2) * toPolyR ℤ γ1).map
@@ -330,9 +330,9 @@ representative. -/
 theorem finalV_eq {f Γ : ℤ[X]} (hf : f.Monic) (N B : ℕ) (βK : List ℤ) :
     finalV N B ((List.range f.natDegree).map f.coeff)
         ((List.range f.natDegree).map (Γ %ₘ f).coeff) βK =
-      if (balC N (toPolyR ℤ βK) ^ 2 - Γ) %ₘ f = 0 ∧
-          ∀ j, |(balC N (toPolyR ℤ βK)).coeff j| ≤ 2 ^ B
-        then some (balC N (toPolyR ℤ βK)) else none := by
+      if (coeffBal N (toPolyR ℤ βK) ^ 2 - Γ) %ₘ f = 0 ∧
+          ∀ j, |(coeffBal N (toPolyR ℤ βK)).coeff j| ≤ 2 ^ B
+        then some (coeffBal N (toPolyR ℤ βK)) else none := by
   set d := f.natDegree
   set fl := (List.range d).map f.coeff with hfl
   set Γl := (List.range d).map (Γ %ₘ f).coeff with hΓl
@@ -343,7 +343,7 @@ theorem finalV_eq {f Γ : ℤ[X]} (hf : f.Monic) (N B : ℕ) (βK : List ℤ) :
     rwa [degree_eq_natDegree hf.ne_zero] at this
   have hΓv : toPolyR ℤ Γl = Γ %ₘ f := toPolyR_range_coeff _ hΓdeg
   set βh := βK.map (balZ N)
-  have hβh : toPolyR ℤ βh = balC N (toPolyR ℤ βK) := tz_map_balZ N βK
+  have hβh : toPolyR ℤ βh = coeffBal N (toPolyR ℤ βK) := tz_map_balZ N βK
   have hr : toPolyR ℤ (remZV fl (mulZV βh βh)) = (toPolyR ℤ βh) ^ 2 %ₘ f := by
     rw [remZV_eq_modByMonic, hfZ, (mulZV_spec βh βh).1, sq]
   have hrl : (remZV fl (mulZV βh βh)).length ≤ Γl.length := by
@@ -391,9 +391,9 @@ theorem entries_of_cb {h : ℕ} {l : List ℤ} (hl : CB h (toPolyR ℤ l)) : ∀
   have := hl j
   rwa [coeff_toPolyR, Int.cast_id, List.getD_eq_getElem _ _ hj] at this
 
-end L52
+end HenselSqrt
 
-open L52
+open HenselSqrt
 
 namespace Primitives
 
@@ -578,24 +578,26 @@ theorem detB_newtonPassC {fl Γl : List ℤ} {d K k : ℕ} (hk : k < K) (hd1 : 1
         _ ≤ 3 ^ m := Nat.pow_le_pow_right (by norm_num) hm
     simp; omega
   -- the values
-  obtain ⟨-, t1r, t1l⟩ := mulV'_spec n γ hγ β
+  obtain ⟨-, t1r, t1l⟩ := polyMulV_spec n γ hγ β
   obtain ⟨-, t2r, t2l⟩ := linV_spec n 2 h2red t1r
-  obtain ⟨-, t3r, t3l⟩ := mulV'_spec n (linV n 2 [2] (mulV' n β γ)) t2r γ
+  obtain ⟨-, t3r, t3l⟩ := polyMulV_spec n (linV n 2 [2] (polyMulV n β γ)) t2r γ
   have g1r := red3_remV hfk t3r
-  have g1l := (remV_spec n (fl.map (· % 3 ^ n)) (mulV' n γ (linV n 2 [2] (mulV' n β γ)))).1
-  set γ1 := remV n (fl.map (· % 3 ^ n)) (mulV' n γ (linV n 2 [2] (mulV' n β γ))) with hγ1
+  have g1l := (remV_spec n (fl.map (· % 3 ^ n)) (polyMulV n γ (linV n 2 [2] (polyMulV n β γ)))).1
+  set γ1 := remV n (fl.map (· % 3 ^ n)) (polyMulV n γ (linV n 2 [2] (polyMulV n β γ))) with hγ1
   have g1r' : Red3 n' γ1 := red3_mono hnn g1r
-  obtain ⟨-, u1r, u1l⟩ := mulV'_spec n' β hβ' β
+  obtain ⟨-, u1r, u1l⟩ := polyMulV_spec n' β hβ' β
   obtain ⟨-, u2r, u2l⟩ := linV_spec n' 1 hΓk' u1r
-  obtain ⟨-, u3r, u3l⟩ := mulV'_spec n' γ1 g1r' (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β))
+  obtain ⟨-, u3r, u3l⟩ := polyMulV_spec n' γ1 g1r' (linV n' 1 (Γl.map (· % 3 ^ n'))
+      (polyMulV n' β β))
   obtain ⟨-, u4r, u4l⟩ := linV_spec n' (-1) hβ' u3r
   have hfkl : (fl.map (· % 3 ^ n)).length = d := by simp [hfl]
   have hl4 : γ1.length ≤ d := g1l.trans (by simp [hfl])
-  have hl7 : (mulV' n' (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β)) γ1).length ≤ 3 * d := by
+  have hl7 : (polyMulV n' (linV n' 1 (Γl.map (· % 3 ^ n')) (polyMulV n' β β)) γ1).length ≤ 3 * d :=
+      by
     have : (Γl.map (· % 3 ^ n')).length = d := by simp [hΓ]
     omega
-  have hl8 : (linV n' (-1) β (mulV' n' (linV n' 1 (Γl.map (· % 3 ^ n'))
-      (mulV' n' β β)) γ1)).length ≤ 3 * d := by omega
+  have hl8 : (linV n' (-1) β (polyMulV n' (linV n' 1 (Γl.map (· % 3 ^ n'))
+      (polyMulV n' β β)) γ1)).length ≤ 3 * d := by omega
   have hfkl' : (fl.map (· % 3 ^ n')).length = d := by simp [hfl]
   have hΓkl' : (Γl.map (· % 3 ^ n')).length = d := by simp [hΓ]
   have h2l : [(2 : ℤ)].length = 1 := rfl
@@ -625,7 +627,7 @@ theorem detB_newtonPassC {fl Γl : List ℤ} {d K k : ℕ} (hk : k < K) (hd1 : 1
   have b7 := hb le_rfl u3r
   have b8 := hb le_rfl u4r
   set β1 := remV n' (fl.map (· % 3 ^ n')) (linV n' (-1) β
-    (mulV' n' (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β)) γ1)) with hβ1
+    (polyMulV n' (linV n' 1 (Γl.map (· % 3 ^ n')) (polyMulV n' β β)) γ1)) with hβ1
   have b9 : Sized.bits β1 ≤ β1.length * (E + 1) + 1 := hb le_rfl (red3_remV hfk' u4r)
   have l9 : β1.length ≤ (fl.map (· % 3 ^ n')).length := (remV_spec n' _ _).1
   have hv : newtonPassV (tblV fl Γl K) k (β, γ) = (β1, γ1) := by
@@ -660,14 +662,14 @@ theorem detB_newtonPassC {fl Γl : List ℤ} {d K k : ℕ} (hk : k < K) (hd1 : 1
       rw [← hγ1]
       have f5 : ∀ L, L ≤ 3 * d → L * (E + 1) ≤ 3 * (d * (E + 1)) := fun L hL => by
         have := Nat.mul_le_mul_right (E + 1) hL; linarith
-      have g1 := f5 _ (show (mulV' n β γ).length ≤ 3 * d by omega)
-      have g2 := f5 _ (show (linV n 2 [2] (mulV' n β γ)).length ≤ 3 * d by omega)
-      have g3 := f5 _ (show (mulV' n γ (linV n 2 [2] (mulV' n β γ))).length ≤ 3 * d by omega)
+      have g1 := f5 _ (show (polyMulV n β γ).length ≤ 3 * d by omega)
+      have g2 := f5 _ (show (linV n 2 [2] (polyMulV n β γ)).length ≤ 3 * d by omega)
+      have g3 := f5 _ (show (polyMulV n γ (linV n 2 [2] (polyMulV n β γ))).length ≤ 3 * d by omega)
       have g4 := f5 _ (show γ1.length ≤ 3 * d by omega)
       have g7 := f5 _ hl7
       have g8 := f5 _ hl8
-      have g5 := f5 _ (show (mulV' n' β β).length ≤ 3 * d by omega)
-      have g6 := f5 _ (show (linV n' 1 (Γl.map (· % 3 ^ n')) (mulV' n' β β)).length ≤ 3 * d by
+      have g5 := f5 _ (show (polyMulV n' β β).length ≤ 3 * d by omega)
+      have g6 := f5 _ (show (linV n' 1 (Γl.map (· % 3 ^ n')) (polyMulV n' β β)).length ≤ 3 * d by
         omega)
       have g9 := f5 _ (show β1.length ≤ 3 * d by rw [hfkl'] at l9; omega)
       have f1 : (5 * d + 2) * (E + 1) = 5 * (d * (E + 1)) + 2 * (E + 1) := by ring

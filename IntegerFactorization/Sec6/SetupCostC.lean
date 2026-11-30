@@ -1095,16 +1095,6 @@ theorem lg_le_two_log' (m : ℕ) (hm : 1 ≤ m) : (lg m : ℝ) ≤ 2 * log m + 1
     rw [div_le_iff₀ (by linarith)]; nlinarith
   linarith
 
-theorem lambda13_le_log' {x : ℝ} (hx : 1 ≤ log x) : Lambda13 x ≤ log x := by
-  unfold Lambda13
-  have hL0 : 0 < log x := by linarith
-  have h1 : log (log x) ≤ log x := log_le_self hL0.le
-  have h0 : 0 ≤ log (log x) := log_nonneg hx
-  calc (log x) ^ ((1 : ℝ) / 3) * (log (log x)) ^ ((2 : ℝ) / 3)
-      ≤ (log x) ^ ((1 : ℝ) / 3) * (log x) ^ ((2 : ℝ) / 3) :=
-        mul_le_mul_of_nonneg_left (rpow_le_rpow h0 h1 (by norm_num)) (rpow_nonneg hL0.le _)
-    _ = log x := by rw [← rpow_add hL0]; norm_num
-
 theorem exp20_ge : (10 : ℝ) ^ 6 ≤ exp 20 := by
   have h := e_ge_2
   calc (10 : ℝ) ^ 6 ≤ 2 ^ 20 := by norm_num
@@ -1116,7 +1106,7 @@ structure NumBase (P : Params) : Prop where
   q2 : (2 : ℝ) ≤ lg P.N + 1
   logq : log (P.N : ℝ) + 1 ≤ lg P.N + 1
   logN : 10 ^ 4 ≤ log (P.N : ℝ)
-  lam0 : 0 ≤ Lambda13 P.N
+  lam_nonneg : 0 ≤ Lambda13 P.N
   lam : Lambda13 P.N ≤ log P.N
   d : (P.d : ℝ) ≤ lg P.N + 1
   B : (P.B : ℝ) + 1 ≤ 2 * exp 20 * L13 P.N 18
@@ -1129,7 +1119,7 @@ theorem numBase (hP : P.Spec) (hL : LargeN P.N) : NumBase P := by
   have hlogN := hL.logN
   have hlg := log_le_lg P.N
   have hlam0 : 0 ≤ Lambda13 P.N := Lambda13_nonneg_of_one_le_log (by linarith)
-  have hlam : Lambda13 P.N ≤ log P.N := lambda13_le_log' (by linarith)
+  have hlam : Lambda13 P.N ≤ log P.N := Lambda13_le_log (by linarith)
   have hdL := d_two_le_lg hP hL
   have hL1 : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (by positivity)
   have he20 := exp20_ge
@@ -1200,7 +1190,7 @@ theorem Ru_le (hb : NumBase P) :
   have hd := hb.d
   have hB := hb.B
   have hLch := hb.Lch
-  have hX : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (mul_nonneg (by norm_num) hb.lam0)
+  have hX : (1 : ℝ) ≤ L13 P.N 18 := one_le_exp (mul_nonneg (by norm_num) hb.lam_nonneg)
   set q : ℝ := (lg P.N : ℝ) + 1
   set X := L13 P.N 18
   have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
@@ -1220,7 +1210,7 @@ theorem Ru_le (hb : NumBase P) :
   nlinarith
 
 theorem one_le_L13 (hb : NumBase P) {a : ℝ} (ha : 0 ≤ a) : (1 : ℝ) ≤ L13 P.N a :=
-  one_le_exp (mul_nonneg ha hb.lam0)
+  one_le_exp (mul_nonneg ha hb.lam_nonneg)
 
 theorem Xu_le (hb : NumBase P) :
     (Xu P : ℝ) ≤ 2000 * cR * ((lg P.N : ℝ) + 1) ^ 2 * L13 P.N 21.1 := by
@@ -1277,7 +1267,7 @@ theorem ev_Ru : EvParams fun P => (Ru P : ℝ) ≤ L13 P.N 18.1 ∧
           subst hPN; exact h)))).mono fun P hP ⟨⟨hL, h1⟩, h2⟩ => ?_
   have hb := numBase hP hL
   have hR := (Ru_le hb).trans h1
-  refine ⟨hR.trans (exp_le_exp.2 (by nlinarith [hb.lam0])), ?_⟩
+  refine ⟨hR.trans (exp_le_exp.2 (by nlinarith [hb.lam_nonneg])), ?_⟩
   have hM : (P.Mcf : ℝ) ≤ 2000 * L13 P.N 3.1 := by linarith [hb.Mcf]
   have he : L13 P.N 18.04 * L13 P.N 3.1 = L13 P.N 21.14 := by rw [L13_mul]; norm_num
   calc (Ru P : ℝ) * P.Mcf ≤ L13 P.N 18.04 * (2000 * L13 P.N 3.1) :=
@@ -1463,7 +1453,7 @@ theorem ev_sp (K : ℕ) : EvParams fun P =>
   have hdL := d_two_le_lg hP hL
   have hpoly := poly_sp K P.d (lg P.N) (by omega)
   have h4 : (⌊L13 P.N 4⌋₊ : ℝ) ≤ L13 P.N 18 :=
-    (Nat.floor_le (exp_pos _).le).trans (exp_le_exp.2 (by nlinarith [hb.lam0]))
+    (Nat.floor_le (exp_pos _).le).trans (exp_le_exp.2 (by nlinarith [hb.lam_nonneg]))
   have e : ((sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) : ℕ) : ℝ) =
       ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) + (K : ℝ) * P.d * P.B * lg P.N +
       BE P.d P.B (lg P.N) + 2 * (⌊L13 P.N 4⌋₊ : ℝ) + 2 * (1 + (Lch P : ℝ) * (2 * P.Kch + 3)) +
@@ -1533,7 +1523,7 @@ theorem ev_time (K : ℕ) : EvParams fun P =>
   obtain ⟨-, -, hXu, hX, hq, hd, hB⟩ := terms_le hb
   have hdL := d_two_le_lg hP hL
   have hpoly := poly_time K P.d (lg P.N) (by omega)
-  have h7 : L13 P.N 7 ≤ L13 P.N 36 := exp_le_exp.2 (by nlinarith [hb.lam0])
+  have h7 : L13 P.N 7 ≤ L13 P.N 36 := exp_le_exp.2 (by nlinarith [hb.lam_nonneg])
   have hX2 : L13 P.N 18 * L13 P.N 18 = L13 P.N 36 := by rw [L13_mul]; norm_num
   have e : ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
       2 * gateT K P.d (lg P.N) + K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) =
@@ -1593,7 +1583,7 @@ theorem ev_setupNums (prim : Primitives) : EvParams (SetupNums prim) :=
   (((ev_Ru.and ev_bits).and (ev_sp prim.C)).and (ev_time prim.C)).mono
     fun _ _ ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ => ⟨h1, h2, h3, h4, h5⟩
 
-/-! ### Steps 1–2 for `P = Params.stage4 N` -/
+/-! ### Steps 1–2 for `P = Params.ofN N` -/
 
 /-- **Steps 1–2, expected time** (proof of Theorem 1.1, Step 4, PDF p. 48: "Steps 1 and 2: Step 1
 uses `(ln N)^{O(1)}` bit operations; enumerating `F_ι(B)` uses `O(dB²(ln N)²) ≤ L_N(1/3, 36.5)`;
@@ -1601,13 +1591,13 @@ character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3)); total `≤ L
 every large `N` on which `Factor` calls `SingleSplit`, Steps 1–2 take expected time
 `≤ L_N(1/3, 37)`, and their `ok` outputs satisfy `SetupOK` almost surely. -/
 theorem setupC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
-    (PhaseC.setupC prim (Params.stage4 N)).TB (ENNReal.ofReal (L13 N 37))
-      (fun o => ∀ D, o = .ok D → SetupOK (Params.stage4 N) D) := by
+    (PhaseC.setupC prim (Params.ofN N)).TB (ENNReal.ofReal (L13 N 37))
+      (fun o => ∀ D, o = .ok D → SetupOK (Params.ofN N) D) := by
   obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim
   obtain ⟨N₂, h2⟩ := ev_setupNums prim
   refine ⟨max N₁ N₂, fun N hN hS => ?_⟩
-  have hP := Params.stage4_spec N hS.1
-  have hPN : (Params.stage4 N).N = N := rfl
+  have hP := Params.ofN_spec N hS.1
+  have hPN : (Params.ofN N).N = N := rfl
   exact setupC_tb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega)) hS.2.2.2.2
 
 /-- **Steps 1–2, space** (proof of Theorem 1.1, Step 2, PDF p. 47: "Step 1 uses `(ln N)^{O(1)}`
@@ -1616,13 +1606,13 @@ large `N` on which `Factor` calls `SingleSplit`, on every coin sequence Steps 1�
 `≤ L_N(1/3, 19)`, and their `ok` outputs satisfy `SetupOKAll` (with `R_tot ≤ L_N(1/3, 18.1)`,
 p. 47, and `M_cap ≤ L_N(1/3, 21.15)`, p. 49). -/
 theorem setupC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
-    (PhaseC.setupC prim (Params.stage4 N)).SB (⌈L13 N 19⌉₊ : ℕ∞)
-      (fun o => ∀ D, o = .ok D → SetupOKAll (Params.stage4 N) D) := by
+    (PhaseC.setupC prim (Params.ofN N)).SB (⌈L13 N 19⌉₊ : ℕ∞)
+      (fun o => ∀ D, o = .ok D → SetupOKAll (Params.ofN N) D) := by
   obtain ⟨N₁, h1⟩ := ev_setupFacts hC prim
   obtain ⟨N₂, h2⟩ := ev_setupNums prim
   refine ⟨max N₁ N₂, fun N hN hS => ?_⟩
-  have hP := Params.stage4_spec N hS.1
-  have hPN : (Params.stage4 N).N = N := rfl
+  have hP := Params.ofN_spec N hS.1
+  have hPN : (Params.ofN N).N = N := rfl
   exact setupC_sb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega))
 
 end PhaseC

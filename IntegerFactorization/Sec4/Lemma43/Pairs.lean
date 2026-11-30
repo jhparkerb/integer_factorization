@@ -48,7 +48,7 @@ variable (P : Params)
 noncomputable def nuB (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : ℝ :=
   nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1
 
-theorem nuB_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : 0 ≤ P.nuB q s w := nu_nonneg43 _ _ _
+theorem nuB_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : 0 ≤ P.nuB q s w := nu_nonneg _ _ _
 
 end Params
 
@@ -296,7 +296,7 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
         4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu zb y u) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -308,7 +308,7 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
   have hL := h3 P hP hN3
   have h4a := h1 P hP hN1
   have hcont := h2 P hP hN2
-  have hAP : AP4Hyp P y u z0 m := ⟨hAdm, hω, hgcd, le_trans hlog' (by norm_num)⟩
+  have hAP : APHyp P y u z0 m := ⟨hAdm, hω, hgcd, le_trans hlog' (by norm_num)⟩
   have key : ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * L13 P.N (-1 / 5) ≤ 2 * (m : ℝ) * R →
       2 * (m : ℝ) * R ≤ ((z0 : ℝ) - (m : ℝ) * (R : ℝ)) * exp (-29 * P.llN ^ 2) →
       |avgW y u z0 m R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
@@ -322,8 +322,8 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
   have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) :=
     exp_le_exp.2 (by linarith only [hL.llN_sq])
   have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
-  have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg43 _ _ _
-  have hνb : 0 ≤ nu zb y u := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg _ _ _
+  have hνb : 0 ≤ nu zb y u := nu_nonneg _ _ _
   obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
@@ -565,13 +565,13 @@ theorem col_trivial_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {
 
 open Classical in
 /-- **L4.3 depth-3 leaf (`ν` comparability on `B*`)** (PDF p. 33, Lemma 3.5(3)): for
-`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `lemma_3_5_3_comparability` with
+`(a, b), (a', b') ∈ B*`, `ν_{a',b'} ≤ (ln N)^5 ν_{a,b}`: `nu_tuned_le_log_pow_mul` with
 `k = J`, `X = z̄_{a,b}`, `X' = z̄_{a',b'}` (`zbar_facts`), and `|ln z̄' − ln z̄| ≤ ln 8 ≤ Υ`, since
 `E G/(4q) ≤ z̄ ≤ 2 E G/q`. -/
 theorem nu_comp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s,
       P.nuB q s w' ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w := by
-  have H := (lemma_3_5_3_comparability hC.pnt).and Params.evLargeN
+  have H := (nu_tuned_le_log_pow_mul hC.pnt).and Params.evLargeN
   refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
   intro q s hs w hw w' hw'
   obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs (Finset.mem_filter.1 hw).1
@@ -1366,7 +1366,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hweq := Params.Yab_window_eq (P := P) (s := s) hqp hg0q hb hm hc hz
   have hνlow := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)) q s hs0 w hw
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by

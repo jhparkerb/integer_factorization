@@ -29,7 +29,8 @@ This file is the part that does not depend on how one element is drawn:
   the capped tuples lose at most `L f` (one `ι`) and `L f₁ + L f₂` (both) against the uniform
   tuples.
 * `iid_pair_cert_ge`: with the count form of Lemma 5.1(3)'s `99/100` (`CertStmt`, proved as
-  `lemma_5_1_3_cert`), Step 2 finishes without timeout with good characters with probability
+  `jointKernel_card_le_four_frac_ge`), Step 2 finishes without timeout with good characters with
+  probability
   `≥ 99/100 − L(f₁ + f₂)`, hence `≥ 98/100` once `L(f₁ + f₂) ≤ 1/100` (PDF p. 47).
 -/
 
@@ -333,7 +334,8 @@ end Coupling
 /-- **Step 2 finishes without timeout with good characters with probability `≥ 99/100 −
 L(f₁ + f₂)`** (PDF p. 47, "By Lemma 5.1(3), Step 2 finishes without timeout and yields
 `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"): from the count form of Lemma 5.1(3)'s
-`99/100` for uniform tuples (`hcert`, the form of `lemma_5_1_3_cert`) and the coupling bound
+`99/100` for uniform tuples (`hcert`, the form of `jointKernel_card_le_four_frac_ge`) and the
+coupling bound
 `iid_pair_expect_ge`. The second conclusion is the `98/100` once `L(f₁ + f₂) ≤ 1/100`. -/
 theorem iid_pair_cert_ge {α : Type} [DecidableEq α] (I₁ I₂ : Finset α) (hI₁ : I₁.Nonempty)
     (hI₂ : I₂.Nonempty) (p₁ p₂ : α → ℝ) (f₁ f₂ : ℝ)

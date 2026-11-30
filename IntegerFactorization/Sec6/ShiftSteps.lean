@@ -95,13 +95,6 @@ theorem deriv_cong (p : ℕ) (hm : (C.g₁ : ZMod p) * (C.mN : ZMod p) = C.g₀)
   push_cast [Dg]
   exact this
 
-theorem mN_mul (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
-    (C.g₁ : ZMod C.N) * (C.mN : ZMod C.N) = C.g₀ := by
-  haveI : NeZero C.N := ⟨hN⟩
-  unfold mN
-  rw [ZMod.natCast_zmod_val, ← mul_assoc, mul_comm (C.g₁ : ZMod C.N) (C.g₀ : ZMod C.N), mul_assoc,
-    ZMod.coe_mul_inv_eq_one _ hcop, mul_one]
-
 theorem mN_mul_dvd (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) (p : ℕ) (hp : p ∣ C.N) :
     (C.g₁ : ZMod p) * (C.mN : ZMod p) = C.g₀ := by
   have := congrArg (ZMod.castHom hp (ZMod p)) (C.mN_mul hN hcop)
@@ -240,7 +233,7 @@ theorem g_facts (hH : C.Hyp) :
 
 end PolyCtx
 
-theorem shiftSteps_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem P0_prime_dvd_cd_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → P.B < p → ¬ p ∣ C.g₀ * C.g₁ →
       C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.cd c) ≤ 3 * L13 P.N (-5) := by
   refine (shift_prob.and shift_basic).mono fun P _ ⟨hsp, hd2, hN0, hB⟩ => ?_
@@ -282,7 +275,7 @@ theorem shiftSteps_lead : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp �
     rw [Finset.filter_congr hfe]
     exact this
 
-theorem shiftSteps_deriv : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem P0_prime_dvd_deriv_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ p : ℕ, p.Prime → p ∣ P.N →
       C.P0 C.LNBt (C.Bt.filter fun c => ¬ (p : ℤ) ∣ C.cd c ∧
           (p : ℤ) ∣ C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) ≤

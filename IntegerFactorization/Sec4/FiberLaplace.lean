@@ -21,7 +21,7 @@ open Real Polynomial
 theorem fiber_setup : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ V : EvalData C, V.Hyp → ∀ r : ℕ, r ≤ V.R →
       r ≤ C.d ∧ 1 ≤ P.Q0 ∧ C.N ≠ 0 ∧ Nat.Coprime C.g₁ C.N ∧ 0 < P.W := by
-  obtain ⟨N₀, hN₀⟩ := (lemma_2_8_valid.and lemma_2_8_1).and lemma_2_8_2
+  obtain ⟨N₀, hN₀⟩ := (valid_and_Kch_add_one_le.and d_odd_r0_Q0_bounds).and lemma_2_8_2
   refine ⟨N₀, fun P hS hN C hCP hH V hV r hr => ?_⟩
   subst hCP
   obtain ⟨⟨⟨hval, -⟩, -, -, -, -, hQ⟩, -, hWge, -⟩ := hN₀ C.P hS hN
@@ -283,7 +283,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         |C.Z0 (V.slice r w ∩ C.LNBt) - C.Z0 (V.slice r w) / P.N| ≤
           L13 P.N (-5) * C.Z0 (V.slice r w) / P.N := by
   obtain ⟨N₀, h⟩ := (((tail_numeric.and fiber_setup).and Params.evLargeN).and lemma_2_8_2).and
-    lemma_2_8_valid
+    valid_and_Kch_add_one_le
   refine ⟨N₀, fun P hS hN C hCP hH V hV r hr w c0 F hc0 => ?_⟩
   obtain ⟨⟨⟨⟨hnum, hset⟩, hLarge⟩, hGpow, hW7, -, hGq, -⟩, hval, -⟩ := h P hS hN
   subst hCP
@@ -313,7 +313,8 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hc0mid : (2 : ℝ) * C.l1 c0 ≤ C.P.W := by exact_mod_cast (Finset.mem_filter.1 hc0).2
   have hlow : exp (-((1 / 2 + 1 / 16) * (C.P.Λ0 : ℝ))) *
       ((2 * Ui + 1 : ℝ) ^ m * ((2 * Ui + 1 : ℝ) / F.q1 - 1)) ≤ C.Z0 (V.slice r w) :=
-    C.slice_lower_gen2 hW hm F.T F.inj Pup F.up c0 (1 / 2) (by norm_num) (by linarith) F.q1 hq1
+    C.slice_lower_gen_of_l1_le_mul hW hm F.T F.inj Pup F.up c0 (1 / 2) (by norm_num)
+        (by linarith) F.q1 hq1
       F.ρ Ui hUi' _ fun u hd hb hBt => (F.slice_iff _).2 ⟨hBt, u, rfl, hd⟩
   -- parameter sizes
   have hPupL : Pup ≤ exp (0.8 * Lambda23 (C.P.N : ℝ)) := pup_le hV r

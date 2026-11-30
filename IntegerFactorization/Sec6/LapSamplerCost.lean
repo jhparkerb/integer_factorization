@@ -2218,7 +2218,7 @@ theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g
     have h1' : C.P.zetaNum < 2 ^ C.P.prec := by exact_mod_cast h1
     rw [← Int.ofNat_lt, Int.natCast_natAbs, abs_of_pos h0']
     exact_mod_cast h1'
-  · have hlnh := abs_le.1 (hP.lnh_nat' hM2' hMN)
+  · have hlnh := abs_le.1 (hP.lnh_nat_err_le_hundredth hM2' hMN)
     have h0r : (0 : ℝ) ≤ 8 * ((C.P.lnh (C.P.M : ℚ) : ℚ) : ℝ) := by
       have : (0 : ℝ) ≤ log (C.P.M : ℝ) := by linarith
       linarith [hlnh.1]

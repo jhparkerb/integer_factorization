@@ -18,16 +18,16 @@ open Real Filter
 admissible record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, `polyLogC`
 (`Sec6/DescentTreeComp.lean`), in `singleSplitC` and `findDivC` of `Sec6/FactorC.lean`.) -/
 theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec :=
-  ⟨Params.stage4 N, rfl, Params.stage4_spec N hN⟩
+  ⟨Params.ofN N, rfl, Params.ofN_spec N hN⟩
 
 /-- **L2.8(1)** -/
-theorem lemma_2_8_1 : EvParams fun P =>
+theorem d_odd_r0_Q0_bounds : EvParams fun P =>
     9 ≤ P.d ∧ Odd P.d ∧ 10 ≤ P.r0 ∧
     (P.Q0 : ℝ) ^ P.r0 ≤ sqrt P.N / 2 ∧ (P.N : ℝ) / 8 ≤ (P.Q0 : ℝ) ^ (2 * P.r0) := by
   apply EvParams.of_eventually
   filter_upwards [eventually_Ups_ge 40, eventually_Ups_pow_le] with N hU hpow P hPN hP
   subst hPN
-  obtain ⟨h1, h2, -, h4, h5⟩ := Params.core_2_8_1 hP hU hpow
+  obtain ⟨h1, h2, -, h4, h5⟩ := Params.d_r0_Q0_bounds_of_Ups_ge hP hU hpow
   exact ⟨h1, Params.d_odd, h2, h4, h5⟩
 
 
@@ -73,7 +73,7 @@ theorem lemma_2_8_2 : EvParams fun P =>
   exact le_trans (exp_le_exp.2 (by nlinarith)) hWc
 
 /-- **L2.8(3)**, ladder part. -/
-theorem lemma_2_8_3_ladder : EvParams fun P =>
+theorem descent_ladder_bounds : EvParams fun P =>
     4 ≤ P.J ∧ (P.J : ℝ) ≤ 1.2 * log (log P.N) ∧ 2 * P.B - 1 < P.Y (P.J - 1) ∧
     (∀ j, j + 1 < P.J → P.Y (j + 1) < P.Y j) ∧
     (∀ j q, j < P.J → P.InBucket j q →
@@ -101,11 +101,12 @@ theorem lemma_2_8_3_chain : EvParams fun P =>
   refine Params.evLargeN.mono fun P hP hL => ?_
   exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
-/-- **Lemma 2.8, "Moreover" clause** `ParamsValid(N)` holds and `x_ch` has bit length
-`K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
-theorem lemma_2_8_valid : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
+/-- **L2.8(V)** `ParamsValid(N)` holds and `x_ch` has bit length `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/
+theorem valid_and_Kch_add_one_le : EvParams fun P => P.Valid ∧ (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) :=
+    by
   refine Params.evLargeN.mono fun P hP hL => ?_
-  obtain ⟨hd, hr, -, -, -⟩ := Params.core_2_8_1 hP (le_trans (by norm_num) hL.U) hL.pow
+  obtain ⟨hd, hr, -, -, -⟩ := Params.d_r0_Q0_bounds_of_Ups_ge hP (le_trans
+      (by norm_num) hL.U) hL.pow
   obtain ⟨hm, -, -, -⟩ := Params.m_facts hP hL
   obtain ⟨hWc, h8⟩ := Params.Wcut_bounds hP hL
   refine ⟨⟨hd, hr, Params.four_le_J hP hL, Params.B_ge hP hL, Params.two_B_lt hP hL,

@@ -61,7 +61,7 @@ theorem outProb_drawZC_bind {β : Type} (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel)
     (drawZC prim (P := P) >>=ᶜ g).outProb Q =
       (g none).outProb Q * prim.fU (P.N - 1) P.Tel +
         ∑ k ∈ Finset.range (P.N - 1), (g (some (k + 1))).outProb Q * prim.qU (P.N - 1) P.Tel := by
-  rw [Comp.outProb_bind' (ok_drawZC prim).1 hg, lintegral_drawZC prim hN hT]
+  rw [Comp.outProb_bind_out (ok_drawZC prim).1 hg, lintegral_drawZC prim hN hT]
 
 /-- §2.1 (PDF p. 8): "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" — one draw `z_m`
 times out with probability `< 2^{−T_el}`. -/

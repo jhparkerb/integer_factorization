@@ -92,7 +92,7 @@ theorem eta_U : (2 : ℝ)⁻¹ ^ P.Plog * Ups (P.N : ℝ) ≤ 1 / 10 ^ 6 := by
     push_cast at this; exact this
   have hPl2 : log (log (P.N : ℝ)) / 3 + 15 ≤ (P.Plog : ℝ) / 2 := by nlinarith only [hll, hL2, hPl]
   have h15 : (10 ^ 6 : ℝ) ≤ exp 15 := by
-    have h2 := e_ge_27
+    have h2 := two_point_seven_le_exp_one
     have : exp 15 = exp 1 ^ 15 := by rw [← exp_nat_mul]; norm_num
     rw [this]
     calc (10 ^ 6 : ℝ) ≤ 2.7 ^ 15 := by norm_num

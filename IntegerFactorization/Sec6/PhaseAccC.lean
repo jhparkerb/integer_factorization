@@ -9,12 +9,12 @@ If all `2r₀` trees succeed, accept `m`". The proof of Theorem 1.1, Step 3 (PDF
 accepted relation: its roots are `A_m ⊔ B_m ⊆ P₀(g₀, g₁)` with `w_m ∏_{B_m} q₀ = ∏_{A_m} q₀`
 (`x₁ ≡ w_m y₁`), each tree satisfies the descent relation and the parity balance ("leaving even
 total valuation"). For the exact-draw trial these are `RelInv` (Sec6/Step3.lean, `inv_trialLaw`)
-and `RelInv2` (Sec6/TreeBal.lean, `inv_trialLaw2`). Here, for the Comp trial `trialC`, almost
+and `RelTreesPost` (Sec6/TreeBal.lean, `inv_trialLaw2`). Here, for the Comp trial `trialC`, almost
 surely (the descents' invariants hold a.s., Sec6/TreeInvC.lean):
 
 * `aeOut_iterate_seqPass_map`, `aeOut_treesC`: the `2r₀` descents return trees listed over their
   roots in order, each with `TreeInv` and `TreePost`;
-* `aeOut_trialC_acc`: an accepted record has a unit `w_m`, `RelInv σ w_m` and `RelInv2 σ`.
+* `aeOut_trialC_acc`: an accepted record has a unit `w_m`, `RelInv σ w_m` and `RelTreesPost σ`.
 -/
 
 namespace IntegerFactorization
@@ -112,9 +112,11 @@ theorem aeOut_treesC (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N) (hfac : FacSp
   · obtain ⟨h1, h2⟩ := hv ts hts
     exact ⟨by simpa using h1, h2⟩
 
-/-- The invariant of an accepted trial record `a` (PDF p. 48): `w_m` a unit, `RelInv`, `RelInv2`. -/
-def AccInvC (a : Acc) : Prop :=
-  IsUnit ((a.1 : ℕ) : ZMod P.N) ∧ RelInv σ ((a.1 : ℕ) : ZMod P.N) (accRel a) ∧ RelInv2 σ (accRel a)
+/-- The invariant of an accepted trial record `a` (PDF p. 48): `w_m` a unit, `RelInv`,
+`RelTreesPost`. -/
+def AccRecordInv (a : Acc) : Prop :=
+  IsUnit ((a.1 : ℕ) : ZMod P.N) ∧ RelInv σ ((a.1 : ℕ) : ZMod P.N) (accRel a) ∧ RelTreesPost σ
+      (accRel a)
 
 theorem sort_toFinset_sort (s : Finset ℕ) : (s.sort (· ≤ ·)).toFinset.sort (· ≤ ·) =
     s.sort (· ≤ ·) := by
@@ -122,7 +124,7 @@ theorem sort_toFinset_sort (s : Finset ℕ) : (s.sort (· ≤ ·)).toFinset.sort
 
 /-- **The deterministic part of an accepted record's invariant**: if the trial's prefix accepted
 the roots `(la, lb)` (`preV`) on `w < N` with `w` a unit mod `N`, and the descents returned trees
-listed over `la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccInvC` (as
+listed over `la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccRecordInv` (as
 `inv_trialLaw`). -/
 theorem accInv_of_parts [NeZero P.N] {s : ℤ} {w : ℕ} (hwu : IsUnit ((w : ℕ) : ZMod P.N))
     (hwN : w < P.N) {la lb : List ℕ}
@@ -130,7 +132,7 @@ theorem accInv_of_parts [NeZero P.N] {s : ℤ} {w : ℕ} (hwu : IsUnit ((w : ℕ
     (hts : ts.map Prod.fst = la ++ lb)
     (hinv : ∀ x ∈ ts, σ.X.TreeInv x.1 (treeRel x.2) ∧ σ.X.TreePost (treeRel x.2))
     (pv : List (ZMod 2)) :
-    AccInvC σ (w, ((la, lb), ts), pv) := by
+    AccRecordInv σ (w, ((la, lb), ts), pv) := by
   classical
   have hN0 : 0 < P.N := Nat.pos_of_ne_zero (NeZero.ne P.N)
   unfold preV at hpre
@@ -224,7 +226,7 @@ namespace PhaseC
 variable (prim : Primitives) {P : Params} (σ : Setup P) (fac : ℕ → Comp (List (ℕ × ℕ)))
 variable (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
 
-/-- **The accepted records of a Comp trial satisfy `AccInvC`, almost surely** (Definition 6.1,
+/-- **The accepted records of a Comp trial satisfy `AccRecordInv`, almost surely** (Definition 6.1,
 Step 3(b)–(c), PDF pp. 45–46; used on PDF p. 48), given that `Factor` returns prime
 factorizations (`FacSpec`) and the tuned-parameter facts. The record is determined by `z_m` and the
 descents' coins (`out_trialC`), and the descents' invariants fail only on a null set
@@ -232,7 +234,7 @@ descents' coins (`out_trialC`), and the descents' invariants fail only on a null
 theorem aeOut_trialC_acc [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
     (hs : s < P.N) :
-    (trialC prim σ fac s ps fb₁ fb₂).AEOut fun o => ∀ z a, o = .accept z a → AccInvC σ a := by
+    (trialC prim σ fac s ps fb₁ fb₂).AEOut fun o => ∀ z a, o = .accept z a → AccRecordInv σ a := by
   classical
   have hσP : σ.C.P = P := σ.hP
   have hfac' : FacSpec fac σ.X.C.N := by

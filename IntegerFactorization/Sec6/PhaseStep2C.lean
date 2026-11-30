@@ -12,7 +12,7 @@ condition on this event as well."
 `step2C_ge`: from every tuple in `G₁` (`Good1`), Step 2 returns stored data in `G₂` (`Good2`: the
 tuple's `G₁` facts, characters in `I_ch(ι)`, `dim(E₁ × E₂) ≤ 2` (`CertOK`), the enumerated primes
 and factor bases, `R_tot`, `M_cap`) with probability `≥ 98/100`. The character law is
-`step2_char_ge` (Sec6/CharStep2.lean).
+`chDraw_jointKernel_card_le_four_ge` (Sec6/CharStep2.lean).
 -/
 
 namespace IntegerFactorization
@@ -37,7 +37,7 @@ theorem out_capsC (np n₁ n₂ : ℕ) (ω : ℕ → Bool) :
 theorem outProb_charge_bind {α β : Type} [Sized α] (t s : ℕ∞) (v : α) {f : α → Comp β}
     (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
     (Comp.charge t s v >>=ᶜ f).outProb Q = (f v).outProb Q := by
-  rw [Comp.outProb_bind' (Comp.meas_charge _ _ _) hf]
+  rw [Comp.outProb_bind_out (Comp.meas_charge _ _ _) hf]
   simp [Comp.out, Comp.charge, lintegral_const]
 
 /-- The good event of Step 2 (`G₂`) on the stored data. -/
@@ -127,13 +127,14 @@ theorem step2C_ge_sum (s : S1 P) (hs : Good1 prim P fac s) (F₁ F₂ : FormFiel
 open Classical in
 /-- **Step 2 of the outer phase lands in `G₂` with probability `≥ 98/100`** from every tuple in
 `G₁` (proof of Theorem 1.1, Step 3, PDF p. 47: "By Lemma 5.1(3), Step 2 finishes without timeout
-and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"): `step2_char_ge`
+and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"):
+`chDraw_jointKernel_card_le_four_ge`
 (Sec6/CharStep2.lean) on the form fields of `c̃⁽¹⁾, c̃⁽²⁾` (`formStmt_of_B_lt`). -/
 theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
       (s : S1 P), Good1 prim P fac s →
       (98 / 100 : ℝ≥0∞) ≤ (step2C prim P s).outProb (Ev2 prim P fac) := by
-  refine ((formStmt_of_B_lt hC).and (step2_char_ge hC)).mono
+  refine ((formStmt_of_B_lt hC).and (chDraw_jointKernel_card_le_four_ge hC)).mono
     fun P hP hall hB prim fac s hs => ?_
   obtain ⟨hform, hchar⟩ := hall
   obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s
@@ -163,7 +164,7 @@ theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
 /-- **One outer phase splits `N` with probability `> 1/3`, modulo Steps 3–5** (proof of Theorem
 1.1, Step 3, PDF pp. 47–48): Step 1 (`step1C_ge`, `≥ 3/4`) and Step 2 (`step2C_ge`, `≥ 98/100`)
 are proved; the bound of Steps 3–5 from `G₂` (`99/100 · 1/2 − ε`) is the hypothesis `h₃`. -/
-theorem phaseC_one_third_of_step3 (hC : ClassicalInputs) : EvParams fun P =>
+theorem phaseC_one_third_of_restC (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))),
       FacSpec fac P.N → (∀ m, (fac m).Ok) → ∀ ε : ℝ, ε ≤ 1 / 100 →
       (∀ D, Good2 prim P fac D → ENNReal.ofReal (99 / 100 * (1 / 2) - ε) ≤

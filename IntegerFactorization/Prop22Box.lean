@@ -79,9 +79,10 @@ theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n �
   rw [hq] at h1
   rw [Int.abs_eq_natAbs, h1, Int.toNat_of_nonneg hN.le]
 
-/-- **P2.2(1), sublattice variant**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL
-basis `B`: `sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
-theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
+/-- **P2.2(1′)**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL basis `B`:
+`sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
+theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
+    (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
     (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
@@ -105,7 +106,8 @@ theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn :
   have hq1r : (0 : ℝ) < q1 := by exact_mod_cast hq1
   have hrow : ∀ j, |(B j s : ℝ)| ≤ 2 * K * (q1 * G) := by
     intro j
-    have h := prop22_LLL_gen N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN S hsub B hspan hli
+    have h := lll_norm_sq_le_of_scaled_lambda_sub N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN S
+        hsub B hspan hli
       hLLL j
     set b : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (fun s => (B j s : ℝ))
     have hbs : |(B j s : ℝ)| ≤ ‖b‖ := by
@@ -128,9 +130,9 @@ theorem prop22_bound_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn :
     _ = n * K * (q1 * G) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
-/-- **P2.2(1), sublattice variant** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of
-`prop22_LLL`), `Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
-theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
+/-- **P2.2(1′)** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of `prop22_LLL`),
+`Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
+theorem lambda_lll_det_and_tile_sup_le (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
     (B : Fin n → Fin n → ℤ)
@@ -155,7 +157,8 @@ theorem prop22_parallelepiped (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤
       exact_mod_cast this) i
     exact_mod_cast this
   refine ⟨lambda_det N m hN (by omega) B hmem hspan hind, ?_⟩
-  have := prop22_bound_gen N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN (InLambda N m)
+  have := lll_tile_sup_le_of_scaled_lambda_sub N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN
+      (InLambda N m)
     (fun h hh => by simpa using hh) B hspan hli hLLL
   simpa using this
 
@@ -743,7 +746,8 @@ theorem prop22_box (N G g₀ g₁ m : ℤ) (d₀ : ℕ) (hN : 3 ≤ N) (hd : 2 �
   have hd0 : 0 < d₀ := by omega
   have hN0 : 0 < N := by omega
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_lll_basis (n := d₀) N m hN0 hd0
-  obtain ⟨hdet, hbound⟩ := prop22_parallelepiped (n := d₀) N G g₀ g₁ m hd (by omega) hg₀ hg₁
+  obtain ⟨hdet, hbound⟩ := lambda_lll_det_and_tile_sup_le (n := d₀) N G g₀ g₁ m hd
+      (by omega) hg₀ hg₁
     hcop hm hbig hN0 B hmem hspan hli hLLL
   have hd2 : (2 : ℝ) ≤ d₀ := by exact_mod_cast hd
   have hηdef : η = (d₀ : ℝ) * 2 ^ (((d₀ : ℝ) + 1) / 2) * G := rfl

@@ -848,12 +848,12 @@ theorem length_oddList (U : ℕ) : (oddList U).length = (U - 1) / 2 := by
 `divmod`s), and `SingleSplit(N₂)` when no divisor is found. -/
 theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ} (hE : 1 ≤ E) (hN : Nalg < N2)
     (hNE : N2 < 2 ^ E) (K : ℝ≥0∞)
-    (hss : (∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) →
+    (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).expTime ≤ K) :
     (prim.findDivC fac N2).expTime ≤
-      ((prim.C * E ^ prim.C + (Params.stage4 N2).B * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K := by
+      ((prim.C * E ^ prim.C + (Params.ofN N2).B * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K := by
   have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
-  set B := (Params.stage4 N2).B
+  set B := (Params.ofN N2).B
   set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
   have hok : ∀ m, ((fun m => if m < N2 then fac m else Comp.pure []) m).Ok := fun m => by
     dsimp only; split_ifs
@@ -907,14 +907,14 @@ theorem bits_find_le {n E : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) (
 /-- The workspace of the search for `d*` outside `SingleSplit`: `B(N₂)`'s computation and value,
 the trial division and its result. -/
 noncomputable def fdS (N2 E : ℕ) : ℕ :=
-  prim.C * E ^ prim.C + Sized.bits (Params.stage4 N2).B + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
+  prim.C * E ^ prim.C + Sized.bits (Params.ofN N2).B + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
 
 /-- **The search for `d*`, workspace** (Definition 6.1 (2), PDF p. 45; Step 2, PDF p. 47: "each
 call to `SingleSplit(N₂)` overwrites the same tape segment"): on every coin sequence, `B(N₂)`, the
 trial division and the held result, plus a bound `W` on the worst-case workspace of
 `SingleSplit(N₂)` when it is called (no divisor among the odd `t ≤ min(B, N₂ − 2)`). -/
 theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : ℕ∞)
-    (hss : (∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) →
+    (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace ≤ W)
     (ω : ℕ → Bool) : (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) + W := by
   have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
@@ -931,8 +931,8 @@ theorem findDivC_space_le {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E) (W : �
     refine (h.space ω).trans (le_trans ?_ le_self_add)
     unfold fdS
     exact_mod_cast (show max _ (_ + 0) ≤ _ by omega)
-  · set B := (Params.stage4 N2).B
-    have hBeq : Sized.bits B = Sized.bits (Params.stage4 N2).B := rfl
+  · set B := (Params.ofN N2).B
+    have hBeq : Sized.bits B = Sized.bits (Params.ofN N2).B := rfl
     have hts : ∀ t ∈ oddList (min B (N2 - 2)), t ≤ N2 := fun t ht => by
       have := mem_oddList ht; omega
     have htd := prim.detB_trialDivC hE hNE hts
@@ -971,7 +971,7 @@ not a perfect power, no divisor among the odd `t ≤ min(B, N₂ − 2)`) is a v
 of prime factors `≤ B`"). -/
 theorem ssIn_of_item {N2 : ℕ} (hN : Nalg < N2) (hodd : Odd N2) (hnp : ¬ N2.Prime)
     (hnpp : ¬ ∃ m k, 2 ≤ k ∧ m ^ k = N2)
-    (htd : ∀ t ∈ oddList (min (Params.stage4 N2).B (N2 - 2)), ¬ t ∣ N2) : SSIn N2 := by
+    (htd : ∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) : SSIn N2 := by
   refine ⟨hN, hodd, hnp, fun hpp => ?_, fun p hp hpN => ?_⟩
   · obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff _).1 hpp
     rcases Nat.lt_or_ge k 2 with h | h
@@ -1052,12 +1052,12 @@ theorem Lambda13_mono {x y : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : 
 /-- `2B(N) ≤ e^{18Λ_{1/3}(N) + 20}` (Definition 2.7(2): `B = ⌈exp(18 Λ̂_{1/3})⌉` in its rounding
 window, `|Λ̂_{1/3} − Λ_{1/3}| ≤ 1`). -/
 theorem two_B_le_exp {N : ℕ} (hN : Nalg < N) :
-    2 * ((Params.stage4 N).B : ℝ) ≤ exp (18 * Lambda13 N + 20) := by
-  have h1 := Params.stage4_spec N hN
+    2 * ((Params.ofN N).B : ℝ) ≤ exp (18 * Lambda13 N + 20) := by
+  have h1 := Params.ofN_spec N hN
   obtain ⟨-, hB⟩ := Params.expWin_bounds h1.B_win
   have hd := abs_le.1 h1.Λ13h_near
-  rw [show (Params.stage4 N).N = N from rfl] at hd
-  have hX : exp (18 * ((Params.stage4 N).Λ13h : ℝ)) ≤ exp 18 * exp (18 * Lambda13 N) := by
+  rw [show (Params.ofN N).N = N from rfl] at hd
+  have hX : exp (18 * ((Params.ofN N).Λ13h : ℝ)) ≤ exp 18 * exp (18 * Lambda13 N) := by
     rw [← exp_add]; exact exp_le_exp.2 (by linarith)
   have hG : 1 ≤ exp (18 * Lambda13 N) := by
     have h3 : (3 : ℝ) ≤ N := by
@@ -1089,10 +1089,10 @@ Step 4): "For every worklist item `N₂ ≤ N`, since `Λ_{1/3}(N₂) ≤ Λ_{1/
 `|Λ̂_{1/3} − Λ_{1/3}| ≤ 2^{−20}`, we have `B(N₂) ≤ e^{18·2^{−19}} B(N) + 2 ≤ 2B(N)`." The rounding
 window of `B = ⌈exp(18 Λ̂_{1/3})⌉` (Definition 2.7(2), `P_log ≥ 40`) enters the `+ 2`. -/
 theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤ N) :
-    ((Params.stage4 N2).B : ℝ) ≤ 2 * (Params.stage4 N).B := by
+    ((Params.ofN N2).B : ℝ) ≤ 2 * (Params.ofN N).B := by
   have hN : Nalg < N := lt_of_lt_of_le hN2 hle
-  have h2 := Params.stage4_spec N2 hN2
-  have h1 := Params.stage4_spec N hN
+  have h2 := Params.ofN_spec N2 hN2
+  have h1 := Params.ofN_spec N hN
   have hΛ : Lambda13 (N2 : ℝ) ≤ Lambda13 N :=
     Lambda13_mono (by exact_mod_cast (show 1 ≤ N2 by omega)) hL.e_le_log (by exact_mod_cast hle)
   -- the windows, with `2^{−P_log} ≤ 2^{−40}`
@@ -1103,11 +1103,11 @@ theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤
   obtain ⟨hB1, -⟩ := h1.B_win
   have hd2 := abs_le.1 h2.Λ13h_err
   have hd1 := abs_le.1 h1.Λ13h_err
-  rw [show (Params.stage4 N2).N = N2 from rfl] at hd2
-  rw [show (Params.stage4 N).N = N from rfl] at hd1
+  rw [show (Params.ofN N2).N = N2 from rfl] at hd2
+  rw [show (Params.ofN N).N = N from rfl] at hd1
   have hlam : (10 : ℝ) ^ 4 ≤ Lambda13 (N2 : ℝ) := hL.lam
-  set Λ₁ : ℝ := ((Params.stage4 N).Λ13h : ℝ)
-  set Λ₂ : ℝ := ((Params.stage4 N2).Λ13h : ℝ)
+  set Λ₁ : ℝ := ((Params.ofN N).Λ13h : ℝ)
+  set Λ₂ : ℝ := ((Params.ofN N2).Λ13h : ℝ)
   have e2 : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 1000000 := by norm_num
   have hΛ₂ : Λ₂ ≤ Λ₁ + 2 * 2⁻¹ ^ 20 := by
     simp only [Λ₁, Λ₂]; push_cast at hd1 hd2 ⊢; linarith
@@ -1132,19 +1132,19 @@ theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤
           have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 2 by norm_num)
           linarith
       _ ≤ X := exp_le_exp.2 this
-  have hε2 := hε (Params.stage4 N2)
-  have hε1 := hε (Params.stage4 N)
+  have hε2 := hε (Params.ofN N2)
+  have hε1 := hε (Params.ofN N)
   have hX0 : 0 ≤ X := (exp_pos _).le
   have hE0 : 0 ≤ exp (18 * Λ₂) := (exp_pos _).le
-  have hb2 : ((Params.stage4 N2).B : ℝ) ≤ (1 + 1 / 1000) * exp (18 * Λ₂) + 1 := by
+  have hb2 : ((Params.ofN N2).B : ℝ) ≤ (1 + 1 / 1000) * exp (18 * Λ₂) + 1 := by
     refine hB2.trans ?_
-    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) + 2⁻¹ ^ (Params.stage4 N2).Plog ≤
+    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) + 2⁻¹ ^ (Params.ofN N2).Plog ≤
       1 + 1 / 1000 by linarith) hE0
     linarith
-  have hb1 : (1 - 1 / 1000) * X - 1 ≤ ((Params.stage4 N).B : ℝ) := by
+  have hb1 : (1 - 1 / 1000) * X - 1 ≤ ((Params.ofN N).B : ℝ) := by
     refine le_trans ?_ hB1
     have := mul_le_mul_of_nonneg_right (show (1 : ℝ) - 1 / 1000 ≤
-      1 - 2⁻¹ ^ (Params.stage4 N).Plog by linarith) hX0
+      1 - 2⁻¹ ^ (Params.ofN N).Plog by linarith) hX0
     linarith
   have hk : exp (18 * Λ₂) ≤ (1 + 1 / 10000) * X := by
     refine hX.trans (mul_le_mul_of_nonneg_right ?_ hX0)
@@ -1384,10 +1384,10 @@ theorem factorC_expTime_le_singleSplitC (prim : Primitives) :
         rw [← ENNReal.ofReal_natCast]
         refine ENNReal.ofReal_le_ofReal ?_
         -- PDF p. 48: trial division of `N₂` up to `B(N₂) ≤ 2B(N)`, and `2B(N) ≤ e^{18Λ(N)+20}`
-        have hB : ((Params.stage4 N2).B : ℝ) ≤ exp (18 * Lambda13 N + 20) :=
+        have hB : ((Params.ofN N2).B : ℝ) ≤ exp (18 * Lambda13 N + 20) :=
           (B_le_two_B hN2 hL hle).trans (two_B_le_exp (lt_of_lt_of_le hN2 hle))
         push_cast
-        have : ((Params.stage4 N2).B : ℝ) * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤
+        have : ((Params.ofN N2).B : ℝ) * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤
             exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2) :=
           mul_le_mul_of_nonneg_right hB (by positivity)
         simp only [aR]
@@ -1520,8 +1520,8 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
       · rw [prim.ite_facBelow hle]
         exact le_iSup₂_of_le (f := fun N₂ (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂) =>
           (ss N₂).worstSpace) N2 ⟨by omega, hle, ssIn_of_item hN2 hodd hnp hnpp htd⟩ le_rfl
-      · have hB : (Params.stage4 N2).B ≤ N2 := Params.B_le_N (Params.stage4_spec N2 hN2) hL
-        have hbB : Sized.bits (Params.stage4 N2).B ≤ E + 1 :=
+      · have hB : (Params.ofN N2).B ≤ N2 := Params.B_le_N (Params.ofN_spec N2 hN2) hL
+        have hbB : Sized.bits (Params.ofN N2).B ≤ E + 1 :=
           LapCost.bits_nat_le (lt_of_le_of_lt (hB.trans hle) hNE)
         have : prim.fdS N2 E ≤ prim.aS E := by
           unfold Primitives.fdS Primitives.aS; omega

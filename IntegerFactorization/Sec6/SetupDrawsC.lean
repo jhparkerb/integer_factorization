@@ -725,12 +725,12 @@ theorem ilg_ftil_le' (C : PolyCtx) (c : C.Vec) (hc : ∀ i, |C.coeff c i| ≤ 2 
 /-- **The character pairs, space** (Definition 6.1 Step 2, PDF p. 45; Step 2 of the proof of
 Theorem 1.1, PDF p. 47: "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space"): for every large `N`,
 for every context `C` over `P` and `c̃` with `|cᵢ| ≤ 2M`, the `L_ch` capped draws halt in space
-`≤ L_N(1/3, 4)` with every pair in `I_ch` (`lemma_5_1_3_cost_poly`). -/
+`≤ L_N(1/3, 4)` with every pair in `I_ch` (`chDraw_cost_le_of_props_le`). -/
 theorem sb_charsC : EvParams fun P => ∀ (C : PolyCtx) (c : C.Vec), C.P = P →
     (∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ)) →
     (charsC prim P (C.ftil c)).SB (⌊L13 P.N 4⌋₊ : ℕ∞)
       (fun o => ∀ t, o = some t → ∀ j, t j ∈ Phase.IchV C c) :=
-  (lemma_5_1_3_cost_poly prim).mono fun P _ h C c hCP hc => by
+  (chDraw_cost_le_of_props_le prim).mono fun P _ h C c hCP hc => by
     subst hCP
     obtain ⟨-, -, hsp⟩ := h (C.ftil c) (ftil_monic C c) (ftil_natDegree C c)
       (ilg_ftil_le' C c hc)
@@ -740,12 +740,12 @@ theorem sb_charsC : EvParams fun P => ∀ (C : PolyCtx) (c : C.Vec), C.P = P →
 the `2L_ch` character draws take `L_N(1/3, 7)` bit operations): under the classical inputs, for
 every large `N` with no prime factor `≤ B`, for a context `C` over `P` satisfying Definition 4.1's
 hypotheses and `c̃ ∈ L̃_N ∩ B̃` with `gcd(c_d, N) = 1`, the `L_ch` draws of one side take expected
-time `≤ L_N(1/3, 7)/2` (`formStmt_of_B_lt`, `lemma_5_1_3_cost`). -/
+time `≤ L_N(1/3, 7)/2` (`formStmt_of_B_lt`, `chDraw_cost_le`). -/
 theorem tb_charsC (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (C : PolyCtx) (c : C.Vec), C.P = P → C.Hyp →
     c ∈ C.LNBt → Int.gcd (C.cd c) C.N = 1 →
     (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True) :=
-  ((Phase.formStmt_of_B_lt hC).and (lemma_5_1_3_cost hC prim)).mono
+  ((Phase.formStmt_of_B_lt hC).and (chDraw_cost_le hC prim)).mono
     fun P _ ⟨hform, hcost⟩ hB C c hCP hH hc hg => by
     obtain ⟨F, hF, hm, hCH, -, -⟩ := hform hB C hCP hH c hc hg
     obtain ⟨-, -, h2, -⟩ := hcost F hF hCH

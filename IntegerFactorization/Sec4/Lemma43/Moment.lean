@@ -2,7 +2,7 @@ import IntegerFactorization.Sec4.Lemma43.Basic
 
 /-!
 # Lemma 4.3, part 2: first moment and pruning (rounding boundary, sharp fibre chain,
-`mu_step_*`, `prune_step_*`, `lemma_4_3_step_mu`).
+`mu_step_*`, `prune_step_*`, `L13_le_μrat`).
 -/
 
 namespace IntegerFactorization
@@ -412,11 +412,6 @@ theorem exists_window {S : Finset ℕ} {lo hi q : ℕ} (hS : S = Finset.Icc lo h
       Nat.mul_le_mul_left q (by omega)
     omega
 
-theorem nu_nonneg43 (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
-  unfold nu
-  refine mul_nonneg (by positivity) (Finset.sum_nonneg fun p _ => ?_)
-  split_ifs <;> positivity
-
 /-- The fibre progression `c + q k` (`0 ≤ k ≤ 2R`) of valid second coordinates for a fixed
 `g₀` and `(a, b) ∈ B_{q₀}`, with the size facts of the block it lives in
 (`w ∈ B_{q₀}` suffices: only the box facts are used; `Params.fibre_prog` is the case `w ∈ B*`). -/
@@ -526,7 +521,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
           nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -814,7 +809,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     linarith only [hl1, hl2, hlm, hly, hlq, hukap, hΛ23, hlogz, hlog4, hE2, hGlo, hlq1,
       hlq2, hQhi, hlam, hm23, hm2, hm1]
   -- the hypotheses of Lemma 3.5(4)(a)
-  have hAP : AP4Hyp P yb ub z0 m :=
+  have hAP : APHyp P yb ub z0 m :=
     ⟨hAdm, omega_le_two_log hmpos0 hmN, hgcd, le_trans hlog' (by norm_num)⟩
   have hF : ∀ f ∈ Fbad P.N yb ub, ¬ f ∣ m := by
     intro f hf hfm
@@ -884,8 +879,8 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
   have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) :=
     exp_le_exp.2 (by linarith only [hL.llN_sq])
   have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
-  have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg43 _ _ _
-  have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg _ _ _
+  have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg _ _ _
   obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
@@ -1369,7 +1364,7 @@ theorem mu_exp_fibre_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
     (fun g1 => (Params.Yab_mem hP hL hs0 hw (g0, g1)).1)
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
   set Sg := ∑ g1 ∈ P.block s.2, P.Yab q s w (g0, g1) with hSg
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by
@@ -1432,7 +1427,7 @@ theorem mu_exp_fibre (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Local
     have : (9 : ℝ) * (P.block s.1).card ≤ 10 * A'.card := by
       linarith only [hcard, mul_le_mul_of_nonneg_right e27 h0, h0]
     exact_mod_cast this
-  · have hν0 := nu_nonneg43 ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1
+  · have hν0 := nu_nonneg ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1
     have hnn : 0 ≤ ((P.block s.2).card : ℝ) *
         (nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / q) :=
       mul_nonneg (Nat.cast_nonneg _) (div_nonneg hν0 (Nat.cast_nonneg _))
@@ -1449,6 +1444,10 @@ the valid `g₁ ∈ I^{(s₁)}` for fixed `g₀` form a progression `g₁min + q
 `gcd(g₀, a) > B^{1/4}` has probability `≤ L_N(1/3,−0.44) ≪ ν`; then Lemma 3.5(4)(a) and
 Lemma 3.5(3) (`nu` continuity) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀
 ≥ ν_{a,b}/(2q₀)`. -/
+-- UNCHECKED statement: `zbar` cast to `ℝ` as the first argument of `nu`; order `(y*, u₀) = (.2,
+-- .1)`
+-- of `tbar` as in `Yab`; exact fibre/average bookkeeping (via `lemma_3_5_4a`,
+-- `abs_nu_nubar_sub_nu_le`).
 theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 / (2 * q) ≤
@@ -1464,7 +1463,7 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   set A := P.block s.1 with hA
   set B1 := P.block s.2 with hB1
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 with hν
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   obtain ⟨g', hgs, -⟩ := Params.exists_mem_subBlock hP hL hs
   have hApos : 0 < A.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).1⟩
   have hBpos : 0 < B1.card := Finset.card_pos.2 ⟨_, (Finset.mem_product.1 hgs).2⟩
@@ -1503,12 +1502,15 @@ theorem mu_step_exp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   nlinarith
 
 /-- **L4.3 sub-step (`ν_{a,b}` lower bound)** (PDF p. 33): `ν_{a,b} ≥ L_N(1/3,−0.17)`
-by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`lemma_3_5_3_bounds`). -/
+by Lemma 2.8(4) (`TunedGood`) and Lemma 3.5(3) (`nu_bounds_ZP_pow_and_lower`). -/
+-- UNCHECKED statement: the exponent `−0.17` (Lemma 3.5(3) as formalised gives `L13(−0.97)` from its
+-- 3rd/4th conjunct; the paper's `−0.17` needs the first conjunct `ZP^{4u₀−1}/(4u₀)!`); if this is
+-- not derivable, the constant `3.82` in `L13_le_μrat` is the thing to re-check.
 theorem mu_step_nu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       L13 P.N (-0.17) ≤
         nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 := by
-  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -1649,7 +1651,7 @@ theorem card_le_of_dvd {A F : Finset ℕ} {D M : ℕ} (hM : 0 < M)
   push_cast at h2
   exact sub_eq_zero.1 h2
 
-theorem nat_div_add_one_le' {D m : ℕ} (hm : 0 < m) (h : 4 * m ≤ D) :
+theorem nat_div_add_one_le_five_div_four {D m : ℕ} (hm : 0 < m) (h : 4 * m ≤ D) :
     (((D / m + 1 : ℕ)) : ℝ) ≤ 5 / 4 * (D : ℝ) / m := by
   have hmr : (0 : ℝ) < m := by exact_mod_cast hm
   have h1 : ((D / m : ℕ) : ℝ) ≤ (D : ℝ) / m := Nat.cast_div_le
@@ -1757,11 +1759,11 @@ theorem prune_count {A B : Finset ℕ} {D q p : ℕ} (hq : q.Prime) (hp : p.Prim
         _ = q * p ^ 2 := by ring
         _ ≤ D := hD
     have h1 : (A'.card : ℝ) ≤ 5 / 4 * D / p :=
-      le_trans (by exact_mod_cast hA'card) (nat_div_add_one_le' hp0 h4p)
+      le_trans (by exact_mod_cast hA'card) (nat_div_add_one_le_five_div_four hp0 h4p)
     have h2 : (((A ×ˢ B).filter fun g : ℕ × ℕ => (q : ℤ) ∣ a * g.2 - b * g.1 ∧
         (p : ℤ) ^ 2 ∣ (a * g.2 - b * g.1) / q).card : ℝ) ≤
         (A'.card : ℝ) * ((D / q + 1 : ℕ) : ℝ) := by exact_mod_cast hcard1
-    have h3 := nat_div_add_one_le' hq0 h4q
+    have h3 := nat_div_add_one_le_five_div_four hq0 h4q
     have hDD : (D : ℝ) * D ≤ (A.card : ℝ) * B.card := mul_le_mul hDr hDr' hD0 (Nat.cast_nonneg _)
     have hk : (0 : ℝ) ≤ 1 / ((q : ℝ) * p) := (one_div_pos.2 (mul_pos hqr hpr)).le
     calc _ ≤ (A'.card : ℝ) * ((D / q + 1 : ℕ) : ℝ) := h2
@@ -2143,7 +2145,7 @@ theorem prune_numeric_ev : EvParams fun P => ∀ q ∈ P.admPrimes,
 /-- **L4.3 step (first moment)** (PDF p. 33): along each progression of `g₁`,
 Lemma 3.5(4)(a),(3) give `E_I[Y_{a,b}] = (1 + O(e^{−27(ln ln N)²}))ν_{a,b}/q₀`, with
 `ν_{a,b} ≥ L_N(1/3,−0.17)`; summing over `B*_{q₀}` gives `μ_rat ≥ L_N(1/3,3.82)`. -/
-theorem lemma_4_3_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem L13_le_μrat (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     L13 P.N 3.82 ≤ P.μrat q s := by
   have H := (mu_lower_E hC).and mu_numeric_ev
   refine H.mono fun P _ ⟨hlow, hnum⟩ => ?_

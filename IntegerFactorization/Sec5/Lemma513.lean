@@ -6,7 +6,7 @@ import IntegerFactorization.Sec5.QuadSubfield
 /-!
 # Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)
 
-Depth 1: `lemma_5_1_3_cert` is proved from the skeleton steps `lemma_5_1_3_step_*`.
+Depth 1: `jointKernel_card_le_four_frac_ge` is proved from skeleton steps, one theorem per step.
 
 Notation (PDF pp. 42–43), for one field `F = K_ι` with `H′ = V′_A/(K^×)²`:
 * `kerSet I q = {(ℓ, s) ∈ I : χ̄_{ℓ,s}(q) = 1}` (for every representative of `q`);
@@ -15,13 +15,15 @@ Notation (PDF pp. 42–43), for one field `F = K_ι` with `H′ = V′_A/(K^×)�
 * `E* = {q ≠ 1 : some representative is NearZero}`, `E_exc = E* ∪ {1}`.
 
 Steps:
-* `step_Ich_upper`: `|I_ch| ≤ (½ + e^{−19}) Li(x_ch)` (Stark + Chebotarev on `K/K`; `d` odd).
-* `step_inert`: for `q ∉ E_exc`, `#{χ̄_{ℓ,s}(q) = −1} ≥ (¼ − e^{−19}) Li(x_ch)` (`χ̄ = −1` iff `𝔏`
+* `card_Ich_le`: `|I_ch| ≤ (½ + e^{−19}) Li(x_ch)` (Stark + Chebotarev on `K/K`; `d` odd).
+* `card_Ich_sdiff_kerSet_ge`: for `q ∉ E_exc`, `#{χ̄_{ℓ,s}(q) = −1} ≥ (¼ − e^{−19}) Li(x_ch)`
+  (`χ̄ = −1` iff `𝔏`
   inert in `K(√x)/K`; Chebotarev on `L/K` without exceptional term).
-* `step_stark`: each `q ∈ E*` yields a real primitive character `χ_q` of conductor
+* `exists_injective_char_with_real_zero`: each `q ∈ E*` yields a real primitive character `χ_q` of
+  conductor
   `|D_q| ≤ Z_Q = exp((ln N)²)` with a real zero `≥ 1 − 20/ln x_ch`, injectively in `q`
   (Stark → quadratic subfield `F_q`, `L_q = K F_q`, C9).
-* `step_LP_numeric`: `20/ln x_ch ≤ c/ln Z_Q` for each fixed `c > 0`.
+* `landauPage_numeric`: `20/ln x_ch ≤ c/ln Z_Q` for each fixed `c > 0`.
 * `step_numeric`: `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
 
 Proved here: `|E*| ≤ 1` from Landau–Page (`card_Eexc_le`), the per-class bound
@@ -1347,7 +1349,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9, hL.logN])
     have := hL.U
     rw [hd]; linarith
-  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 hC F hF
+  obtain ⟨-, -, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x₀ : F.Kˣ) hx₀ hnsq L hfr hy
   have hΔt : (1 : ℝ) ≤ |(discTilde F.θ : ℝ)| := by
     have : (1 : ℤ) ≤ |discTilde F.θ| := Int.one_le_abs (discTilde_ne_zero F hF)
@@ -1614,7 +1616,7 @@ theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch 
     intro h
     obtain ⟨z, hz⟩ := mem_sqSub.1 h
     exact hnsq (z : F.K) (by rw [← hz]; simp)
-  obtain ⟨-, -, hrel⟩ := lemma_5_1_2 hC F hF
+  obtain ⟨-, -, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x : F.Kˣ) x.2 hnsq' L hfr ⟨y, hy⟩
   set D : ℝ := 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) with hD
   obtain ⟨hnum1, hnum2⟩ := hnum
@@ -1744,7 +1746,7 @@ theorem exp_neg19_le : exp (-19 : ℝ) ≤ 1 / 16 := by
 quadratic subfield; hence Stark's lemma and effective Chebotarev applied to `K_ι/K_ι` yield
 `|I_ch(ι)| = (½ + o(1)) Li(x_ch)`" (degree-1 primes `(ℓ, θ − s)`; ideals of degree `≥ 2` or
 dividing `2NΔ̃` contribute `O(d x_ch^{1/2})`). Only the upper bound is used. -/
-theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_Ich_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       ((F.Ich P.N P.xch).card : ℝ) ≤ (1 / 2 + exp (-19)) * Li P.xch := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
@@ -1765,7 +1767,7 @@ theorem lemma_5_1_3_step_Ich_upper (hC : ClassicalInputs) : EvParams fun P =>
 /-- **L5.1(3) step (`I_ch` nonempty)** (PDF p. 42): the lower half of
 `|I_ch(ι)| = (½ + o(1)) Li(x_ch)` (same Chebotarev/Stark application as `…_Ich_upper`), used by
 Step 2 of Definition 6.1 (an empty `I_ch` restarts the phase). -/
-theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
+theorem Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
   obtain ⟨X, hX⟩ := Filter.eventually_atTop.1 (Li_diff_half hε)
@@ -1796,7 +1798,7 @@ theorem lemma_5_1_3_step_Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
 `χ̄_{ℓ,s}([x]) = −1` iff `𝔏` is inert in `L_{[x]} = K(√x_𝔏)/K`; every real zero of `ζ_{L_{[x]}}`
 is `< 1 − 20/ln x_ch`, so `Li(x_ch^β) ≤ (e^{−20} + o(1)) Li(x_ch)`, and effective Chebotarev on
 `L_{[x]}/K` gives `#{(ℓ, s) ∈ I_ch : χ̄_{ℓ,s}([x]) = −1} ≥ (¼ − e^{−19}) Li(x_ch)`. -/
-theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_Ich_sdiff_kerSet_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (hF : F.Hyp), CertHyp P F → ∀ q, q ∉ Eexc F hF P.xch →
       (1 / 4 - exp (-19)) * Li P.xch ≤
         ((F.Ich P.N P.xch \ kerSet F hF (F.Ich P.N P.xch) q).card : ℝ) := by
@@ -1837,7 +1839,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
     have := Real.add_one_le_exp (2 : ℝ)
     rw [Real.exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]; linarith
   have hcL : 0 ≤ exp (-20) * Li (P.xch : ℝ) := by positivity
-  have hA := mul_le_mul_of_nonneg_right e_ge_27 hcL
+  have hA := mul_le_mul_of_nonneg_right two_point_seven_le_exp_one hcL
   have hB := mul_le_mul_of_nonneg_right hE2 hcL
   rw [hE19] at *
   rw [hE22] at hb
@@ -1848,7 +1850,7 @@ theorem lemma_5_1_3_step_inert (hC : ClassicalInputs) : EvParams fun P =>
 `ζ_{F_{[x]}}(β) = 0`; since `d` is odd, `L_{[x]} = K F_{[x]}`, so distinct classes have distinct
 fundamental discriminants `D_{[x]}`, `|D_{[x]}| ≤ |Δ_L|^{1/d} ≤ Z_Q = exp((ln N)²)`. By C9, `β` is
 a zero of `L(s, χ_{D_{[x]}})`. -/
-theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
+theorem exists_injective_char_with_real_zero (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (hF : F.Hyp), CertHyp P F →
       ∃ φ : Estar F hF P.xch → Σ m : ℕ+, DirichletCharacter ℂ (m : ℕ), Function.Injective φ ∧
         ∀ q, ((φ q).1 : ℝ) ≤ exp (log P.N ^ 2) ∧ (φ q).2.IsPrimitive ∧ (φ q).2 ^ 2 = 1 ∧
@@ -1860,7 +1862,7 @@ theorem lemma_5_1_3_step_stark (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
-theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
+theorem landauPage_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
     3 ≤ exp (log P.N ^ 2) ∧ 20 / log P.xch ≤ c / log (exp (log P.N ^ 2)) := by
   have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
   refine EvParams.of_eventually ?_
@@ -1898,7 +1900,7 @@ theorem lemma_5_1_3_step_LP_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
 
 /-- **L5.1(3) step (numerics)** (PDF p. 43): `2 · 2^{D} (2/3)^{L_ch} ≤
 2 (32/81)^{(ln N)²} (2/3)^{40} < 1/100`, using `(L̂₁ + 1)² ≥ (ln N)²`. -/
-theorem lemma_5_1_3_step_numeric : EvParams fun P =>
+theorem certFail_numeric : EvParams fun P =>
     2 * (2 : ℝ) ^ (log P.N ^ 2) * (2 / 3 : ℝ) ^ Lch P ≤ 1 / 100 := by
   refine ⟨1, fun P hP hN => ?_⟩
   set a := log (P.N : ℝ) ^ 2 with ha
@@ -2025,8 +2027,8 @@ theorem jointKernel_subset {n : ℕ} (I : Finset (ℕ × ℕ)) (ls : Fin n → �
 
 end Cert
 
-/-- **L5.1(3)**, certification. -/
-theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
+/-- **L5.1(3)**, certification (statement as in `Sec5/Certification.lean` before the move). -/
+theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
       (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
       Int.gcd F₁.cd P.N = 1 → Int.gcd F₂.cd P.N = 1 →
@@ -2039,9 +2041,9 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
             Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4).card := by
   classical
   obtain ⟨cLP, hcLP, -, hLP⟩ := hC.landauPage
-  have HH := (((lemma_5_1_3_step_Ich_upper hC).and (lemma_5_1_3_step_inert hC)).and
-    ((lemma_5_1_3_step_stark hC).and (lemma_5_1_3_step_LP_numeric cLP hcLP))).and
-    ((lemma_5_1_2_size hC).and lemma_5_1_3_step_numeric)
+  have HH := (((card_Ich_le hC).and (card_Ich_sdiff_kerSet_ge hC)).and
+    ((exists_injective_char_with_real_zero hC).and (landauPage_numeric cLP hcLP))).and
+    ((card_modSquares_VA'_le_two_pow_log_sq hC).and certFail_numeric)
   refine HH.mono fun P _ hP => ?_
   obtain ⟨⟨⟨hup, hin⟩, ⟨hst, hZ3, hLPn⟩⟩, ⟨hsize, hnum⟩⟩ := hP
   intro F₁ F₂ h₁ h₂ hd₁ hd₂ hc hg₁ hg₂ n I₁ I₂
@@ -2061,7 +2063,7 @@ theorem lemma_5_1_3_cert (hC : ClassicalInputs) : EvParams fun P =>
       ∀ q, q ∉ Eexc F hF P.xch →
         3 * (kerSet F hF (F.Ich P.N P.xch) q).card ≤ 2 * (F.Ich P.N P.xch).card := by
     intro F hF hH
-    have hfin := (lemma_5_1_2 hC F hF).1
+    have hfin := (card_modSquares_VA'_and_discr_le hC F hF).1
     refine ⟨hfin, hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi)), ?_, fun q hq =>
       kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩
     obtain ⟨φ, hinj, hφ⟩ := hst F hF hH

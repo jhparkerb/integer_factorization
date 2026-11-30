@@ -417,7 +417,7 @@ theorem inv_rootTrial2 (q₀ : ℕ) :
 theorem smooth_of_wt {y u : ℕ} {n : ℤ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (hn : 0 < n)
     (hw : 0 < wt y u n) : ∀ p ∈ n.natAbs.primeFactors, p ≤ y := by
   have hw' : 0 < wt y u (n.toNat : ℤ) := by rwa [Int.toNat_of_nonneg hn.le]
-  have hsm := (lemma_3_5_1 y u n.toNat hy hu hw').1
+  have hsm := (wt_support_range y u n.toNat hy hu hw').1
   intro p hp
   have : n.natAbs = n.toNat := by omega
   rw [this] at hp
@@ -665,7 +665,7 @@ theorem inv_algNode2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
 /-! #### The root -/
 
 /-- Entries of the root pair: only side `1` is recorded. -/
-structure EntryOK1 (w : ℤ × ℤ) : Prop where
+structure EntryOKSideOne (w : ℤ × ℤ) : Prop where
   cop : Int.gcd w.1 w.2 = 1
   /-- `(a₀, b₀) ∈ [1, N]²` (Lemma 5.2's input, PDF p. 43). -/
   inN : 1 ≤ w.1 ∧ w.1 ≤ X.C.P.N ∧ 1 ≤ w.2 ∧ w.2 ≤ X.C.P.N
@@ -675,7 +675,7 @@ structure EntryOK1 (w : ℤ × ℤ) : Prop where
 open Classical in
 /-- The postcondition of `DescentTree(q₀)`. -/
 def TreePost (r : DescRel) : Prop :=
-  X.EntryOK1 r.a0 ∧ (∀ nd ∈ r.nodes, X.EntryOK nd.a) ∧
+  X.EntryOKSideOne r.a0 ∧ (∀ nd ∈ r.nodes, X.EntryOK nd.a) ∧
   ∀ (s : Side) (p : ℕ) (t : ℤ), p.Prime → X.C.P.B < p → ¬ (p : ℤ) ∣ X.cds s →
     ((if s = .one then X.lv s p t r.a0 else 0) + (r.nodes.map fun nd => X.lv s p t nd.a).sum) % 2
       = 0
@@ -766,7 +766,7 @@ theorem inv_descentTree2 (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   have hsm : ∀ p ∈ (X.fs .one x.1).natAbs.primeFactors, p ≤ X.C.P.Y 2 :=
     fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyY
   have hY2Q : X.C.P.Y 2 ≤ X.C.P.Q0 := Params.Y_le_Q0 hP hL 2
-  have hEntry : X.EntryOK1 x.1 :=
+  have hEntry : X.EntryOKSideOne x.1 :=
     ⟨hx.cop, inN_of_Bq hP hL (Params.top_range hP hL (by omega) hq₀'.2).1 hq₀'.2 hwBq hx.cop,
       hpos, fun p hp => (smooth_of_wt hx.y hu' hpos hx.wt p hp).trans hyQ⟩
   have hIH : ∀ p ∈ childPrimes (X.fs .one x.1) X.C.P.B (X.C.P.Y 2) (X.cds .one),
@@ -820,7 +820,7 @@ section TrialInv
 variable {P : Params}
 
 /-- Every tree of an accepted relation satisfies the tree postcondition. -/
-def RelInv2 (σ : Setup P) (r : PRel) : Prop := ∀ x ∈ r.trees, σ.X.TreePost x.2
+def RelTreesPost (σ : Setup P) (r : PRel) : Prop := ∀ x ∈ r.trees, σ.X.TreePost x.2
 
 /-- `Q` holds on every accepted trial outcome. -/
 def OutAcc {α : Type} (Q : α → Prop) : TrialOut α → Prop
@@ -833,7 +833,7 @@ theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
     (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
-    (w : ZMod P.N) : (trialLaw σ w).All (OutAcc (RelInv2 σ)) := by
+    (w : ZMod P.N) : (trialLaw σ w).All (OutAcc (RelTreesPost σ)) := by
   classical
   obtain ⟨C, hP', c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP'
@@ -867,7 +867,7 @@ theorem inv_trialLaw2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
     | fail => trivial
     | split d => dsimp only; split_ifs <;> trivial
     | ok l =>
-      show RelInv2 ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ⟨_, _, l⟩
+      show RelTreesPost ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩ ⟨_, _, l⟩
       exact hr
 
 end TrialInv

@@ -1,19 +1,21 @@
 import IntegerFactorization.Sec6.TreeCancel
 
 /-!
-# Lemma 4.6(2), the bad node (PDF p. 40) — `tree_node_bad`
+# Lemma 4.6(2), the bad node (PDF p. 40) — `E2_nodeBadC_le`
 
 `lemma_4_6_2_tree_node_bad` is proved
-from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass), `cancel_clean`
-(Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `cancel_acc`, `pass_of_aclean`, the proved
+from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass),
+`cleanSet_AcleanSet_of_goodNode`
+(Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `acc_le_two_mul_Xa_div_μnode`,
+`pass_of_aclean`, the proved
 helpers
 * `NodeHyp.entry_ok`: a node satisfying the hypotheses of Lemma 4.4(1) passes the entry checks of
   `AlgNode` (`gcd(q, N) ≠ N`, `(q, r_q)` non-skewed, `q ∤ y*_{t,ι′}`, `q ∤ R_anc`);
 * `acc_eq_zero_of_not_Aalg`: accepted pairs lie in `A_alg`;
 * `acc_le_inv`: on a locally good node, `Pr[accept a] ≤ 1/Z̃_clean ≤ 2/μ_node` for every `a`;
 * `nodeBad_pt` (pointwise bound), `E2_orient` (the history slices in the order `(S, O)`);
-* `node_bad_numeric`;
-and the step `node_bad_timeout` (`Pr[timeout] ≤ e^{−4(ln N)²}`, from Lemma 3.6(2)).
+* `nodeBad_numeric`;
+and the step `trialOutC_fail_le` (`Pr[timeout] ≤ e^{−4(ln N)²}`, from Lemma 3.6(2)).
 -/
 
 namespace IntegerFactorization
@@ -364,7 +366,7 @@ theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List 
 Lemma 4.4(1), on its history slices and locally good, "each trial accepts with probability at
 least `μ_node(q)/(2|Λ_{q,r_q} ∩ B_q|)`": `Λ_{q,r_q} ∩ B_q` is nonempty, a trial never returns
 `FAIL`, and a trial skips with probability `≤ 1 − (L_N(1/3, 2.04)/2)/⌈E_q²/(31q)⌉`. -/
-theorem lemma_4_6_2_node_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem nodeTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
@@ -375,7 +377,7 @@ theorem lemma_4_6_2_node_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
         (fun o => o = .skip) ≤
         1 - L13 (P.N : ℝ) 2.04 / 2 / (⌈(P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
   classical
-  obtain ⟨C0, h362⟩ := lemma_3_6_2
+  obtain ⟨C0, h362⟩ := card_latBox_bounds_of_nonSkewed
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
@@ -468,7 +470,7 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
       ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine (lemma_4_6_2_node_skip.and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  refine (nodeTrial_prob_skip_le.and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
   obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
   subst hCP
@@ -483,7 +485,7 @@ theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
 
 /-- **Node bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 10L_N(1/3,1.50)/L_N(1/3,2.04) + 2L_N(1/3,−0.4) ≤ 2e^{−25(ln ln N)²}`. -/
-theorem lemma_4_6_2_node_bad_numeric : EvParams fun P =>
+theorem nodeBad_numeric : EvParams fun P =>
     exp (-25 * P.llN ^ 2) + exp (-4 * log P.N ^ 2) + 10 * L13 P.N 1.50 / L13 P.N 2.04 +
       2 * L13 P.N (-0.4) ≤ 2 * exp (-25 * P.llN ^ 2) := by
   refine EvParams.of_eventually ?_
@@ -527,9 +529,9 @@ theorem lemma_4_6_2_tree_node_bad (hC : ClassicalInputs) : EvParams fun P => ∀
         2 * exp (-25 * P.llN ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := (((lemma_4_6_2_cancel_acc hC).and lemma_4_6_2_node_bad_timeout).and
-    ((lemma_4_6_2_cancel_clean hC).and (lemma_4_4_1 hC))).and
-    (lemma_4_6_2_node_bad_numeric.and hLN)
+  have H := (((acc_le_two_mul_Xa_div_μnode hC).and lemma_4_6_2_node_bad_timeout).and
+    ((cleanSet_AcleanSet_of_goodNode hC).and (lemma_4_4_1 hC))).and
+    (nodeBad_numeric.and hLN)
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcl, h441⟩, hnum, hL⟩ => ?_
   intro C hCP hHyp hg v hv
   subst hCP

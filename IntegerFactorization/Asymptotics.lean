@@ -249,7 +249,7 @@ Suppose for all `N > N₀`, whenever `S₁` bounds `T(M)` for `2 ≤ M ≤ √N/
 for `2 ≤ M ≤ N^{1/10}`, we have `T(N) ≤ e^{c₀Λ} + e^{c₁Λ} S₁ + e^{c₂Λ} S₂` (`Λ = Lam N`). If
 `c₀ < c`, `c₁ + 2^{-1/3} c < c` and `c₂ + 10^{-1/3} c < c`, then `T(N) ≤ C · F_c(N)` for all
 `N ≥ 1`. -/
-theorem strong_induction_closure3 (T : ℕ → ℝ) (hT0 : ∀ N, 0 ≤ T N) (c c₀ c₁ c₂ : ℝ)
+theorem strong_induction_closure_two_scales (T : ℕ → ℝ) (hT0 : ∀ N, 0 ≤ T N) (c c₀ c₁ c₂ : ℝ)
     (hc₁ : 0 ≤ c₁) (h₀ : c₀ < c)
     (h₁ : c₁ + (2 : ℝ) ^ (-(1 : ℝ) / 3) * c < c)
     (h₂ : c₂ + (10 : ℝ) ^ (-(1 : ℝ) / 3) * c < c) (N₀ : ℕ)

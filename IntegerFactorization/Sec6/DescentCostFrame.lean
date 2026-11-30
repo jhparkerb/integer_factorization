@@ -110,12 +110,12 @@ theorem cst_pure {x : α} {Q : α → Prop} (h : Q x) : (Comp.pure x).Cst V S₂
   refine ⟨meas_pure x, by rw [expTime_pure]; exact zero_le, fun ω => ⟨x, ⟨0, 0⟩, rfl, h, ?_⟩⟩
   exact zero_le
 
-theorem cst_pure' {x : α} {Q : α → Prop} (h : Q x) {a k n : ℕ} :
+theorem cst_pure_any {x : α} {Q : α → Prop} (h : Q x) {a k n : ℕ} :
     (Comp.pure x).Cst V S₂ T a k n Q :=
   (cst_pure h).mono (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) fun _ h => h
 
 theorem cst_pure_eq {x : α} {a k n : ℕ} : (Comp.pure x).Cst V S₂ T a k n (· = x) :=
-  cst_pure' (Q := (· = x)) rfl
+  cst_pure_any (Q := (· = x)) rfl
 
 theorem cst_charge (t s : ℕ) (x : α) {a n : ℕ} (ht : t ≤ a * V) (hs : s ≤ n * V) :
     (Comp.charge t s x).Cst V S₂ T a 0 n (· = x) := by
@@ -309,9 +309,9 @@ theorem cst_capLoop [Sized α] (Tc : ℕ) {prop : Comp (Option (Option α))} {a 
   have hit := cst_iterate (V := V) (S₂ := S₂) (T := T) (step := capPass prop) I (a := a) (k := k)
     (n := n) hb (fun _ s hs => by
       rcases s with _ | _ | x
-      · exact cst_pure' hs
+      · exact cst_pure_any hs
       · exact hp
-      · exact cst_pure' hs) (List.replicate Tc ()) _ hI
+      · exact cst_pure_any hs) (List.replicate Tc ()) _ hI
   simp only [List.length_replicate] at hit
   refine (hit.bind hb (fun s hs => cst_pure (Q := fun o => ∀ x, o = some x → I (some (some x)))
     ?_)).mono (by simp) (by simp) (max_le le_rfl (by omega)) fun _ h => h
@@ -332,9 +332,9 @@ theorem cst_trialLoopC [Sized α] {trial : Comp (TrialStep α)} (Tt : ℕ) {a k 
     (k := k) (n := n) hb (fun _ s hs => by
       rcases s with _ | _ | g | x
       · exact ht
-      · exact cst_pure' hs
-      · exact cst_pure' hs
-      · exact cst_pure' hs) (List.replicate Tt ()) _ hI
+      · exact cst_pure_any hs
+      · exact cst_pure_any hs
+      · exact cst_pure_any hs) (List.replicate Tt ()) _ hI
   simp only [List.length_replicate] at hit
   exact (hit.bind hb (fun s hs => cst_pure (Q := fun o => ∃ s, I s ∧ o = s.toDOut)
     ⟨s, hs, rfl⟩)).mono (by simp) (by simp) (max_le le_rfl (by omega)) fun _ h => h
@@ -349,8 +349,8 @@ theorem Cst.bindDC [Sized α] {c : Comp (DOut α)} {f : α → Comp (DOut β)}
   unfold Comp.bindDC
   refine hc.bind hb fun o ho => ?_
   rcases o with _ | g | x
-  · exact cst_pure' (hfail ho)
-  · exact cst_pure' (hsplit g ho)
+  · exact cst_pure_any (hfail ho)
+  · exact cst_pure_any (hsplit g ho)
   · exact hf x ho
 
 /-- The `gcd` gate (`gateC`): its two exits are free. -/
@@ -359,8 +359,8 @@ theorem cst_gateC {N g : ℕ} {mk : ℕ → α} {onN : α} {k : Comp α} {a k' n
     (gateC N g mk onN k).Cst V S₂ T a k' n R := by
   unfold gateC
   split_ifs with ha hb
-  · exact cst_pure' (h1 ha)
-  · exact cst_pure' (h2 hb)
+  · exact cst_pure_any (h1 ha)
+  · exact cst_pure_any (h2 hb)
   · exact hk
 
 theorem cst_ite {p : Prop} [Decidable p] {c₁ c₂ : Comp α} {a k n : ℕ} {R : α → Prop}
@@ -374,7 +374,7 @@ theorem cst_ite {p : Prop} [Decidable p] {c₁ c₂ : Comp α} {a k n : ℕ} {R 
 theorem cst_ite_pure {p : Prop} [Decidable p] {c : Comp α} {x : α} {a k n : ℕ} {R : α → Prop}
     (h : p → c.Cst V S₂ T a k n R) (hx : R x) :
     (if p then c else Comp.pure x).Cst V S₂ T a k n R :=
-  cst_ite h fun _ => cst_pure' hx
+  cst_ite h fun _ => cst_pure_any hx
 
 /-- `allC` (stop at the first failed test). -/
 theorem cst_allC {γ : Type} {test : γ → Comp Bool} {a k n : ℕ} (hV : 1 ≤ V) (l : List γ)
@@ -388,7 +388,7 @@ theorem cst_allC {γ : Type} {test : γ → Comp Bool} {a k n : ℕ} (hV : 1 ≤
       split
       · exact (ht x (hb x (List.mem_cons_self))).weaken fun _ _ y hy =>
           hb y (List.mem_cons_of_mem _ hy)
-      · exact cst_pure' fun y hy => hb y (List.mem_cons_of_mem _ hy)) l true (fun _ h => h)
+      · exact cst_pure_any fun y hy => hb y (List.mem_cons_of_mem _ hy)) l true (fun _ h => h)
     |>.weaken fun _ _ => trivial
 
 /-- `anyC` (stop at the first passed test). -/
@@ -401,7 +401,7 @@ theorem cst_anyC {γ : Type} {test : γ → Comp Bool} {a k n : ℕ} (hV : 1 ≤
     (fun x xs b hb => by
       unfold anyPass
       split
-      · exact cst_pure' fun y hy => hb y (List.mem_cons_of_mem _ hy)
+      · exact cst_pure_any fun y hy => hb y (List.mem_cons_of_mem _ hy)
       · exact (ht x (hb x (List.mem_cons_self))).weaken fun _ _ y hy =>
           hb y (List.mem_cons_of_mem _ hy)) l false (fun _ h => h)
     |>.weaken fun _ _ => trivial
@@ -421,9 +421,9 @@ theorem cst_anyPairC {γ : Type} {test : γ → γ → Comp Bool} {a k n : ℕ} 
   have hrest : ∀ t' ∈ ts, t' ∈ l.tails := fun t' h => hb t' (List.mem_cons_of_mem _ h)
   unfold anyPairPass
   split
-  · exact cst_pure' hrest
+  · exact cst_pure_any hrest
   · rcases t with _ | ⟨x, xs⟩
-    · exact cst_pure' hrest
+    · exact cst_pure_any hrest
     · have hsub : x :: xs <:+ l := (List.mem_tails _ _).1 ht'
       have hx : x ∈ l := hsub.subset List.mem_cons_self
       have hxs : ∀ y ∈ xs, y ∈ l := fun y hy => hsub.subset (List.mem_cons_of_mem _ hy)

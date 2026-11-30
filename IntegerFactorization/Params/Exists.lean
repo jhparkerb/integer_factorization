@@ -5,7 +5,8 @@ import IntegerFactorization.Params.Defs
 
 For every `N > N_alg` we build a parameter record by exact floor-rounding (dyadic
 approximations `⌊x 2^k⌋ / 2^k`, integer roundings `⌈eˣ⌉`, `⌊eˣ⌋`) and check `Params.Spec`.
-The record is assembled in four stages (`Params.stage1`–`Params.stage4`), because the ladder `Yfun`,
+The record is assembled in four stages (`Params.scalarRecord`–`Params.ofN`), because the ladder
+`Yfun`,
 `W_cut`, `E_q`, the grid `y_{k,ℓ}` and `T_try` refer to derived parameters of the earlier fields.
 -/
 
@@ -32,7 +33,7 @@ theorem dyRound_err (k : ℕ) (x : ℝ) : |(dyRound k x : ℝ) - x| ≤ (2 : ℝ
   rw [he, abs_div, abs_of_pos hk, inv_pow, div_le_iff₀ hk, inv_mul_cancel₀ hk.ne', abs_le]
   constructor <;> linarith
 
-theorem dyRound_err' {k k' : ℕ} (h : k' ≤ k) (x : ℝ) :
+theorem dyRound_err_of_le {k k' : ℕ} (h : k' ≤ k) (x : ℝ) :
     |(dyRound k x : ℝ) - x| ≤ (2 : ℝ)⁻¹ ^ k' :=
   (dyRound_err k x).trans (pow_le_pow_of_le_one (by norm_num) (by norm_num) h)
 
@@ -51,7 +52,7 @@ theorem floor_exp_mem (P : ℕ) (x : ℝ) : ((⌊exp x⌋₊ : ℕ) : ℝ) ∈ e
   constructor <;> nlinarith
 
 /-- Stage 1: the record without `Yfun`, `W_cut`, `E_q`, `y_{k,ℓ}`. -/
-noncomputable def Params.stage1 (N : ℕ) : Params :=
+noncomputable def Params.scalarRecord (N : ℕ) : Params :=
   let L1h := dyRound 30 (log N)
   let L2h := dyRound 30 (log (log N))
   let Λ13h := dyRound 30 (Lambda13 N)
@@ -77,33 +78,33 @@ noncomputable def Params.stage1 (N : ℕ) : Params :=
     Tfun := fun _ _ => 0 }
 
 /-- Stage 2: add `Yfun`, `W_cut`, `E_q`. -/
-noncomputable def Params.stage2 (N : ℕ) : Params :=
-  let P := Params.stage1 N
+noncomputable def Params.ladderRecord (N : ℕ) : Params :=
+  let P := Params.scalarRecord N
   { P with
     Yfun := fun j => ⌊exp ((3 / 4 : ℝ) ^ j * P.ℓQ)⌋₊
     Wcut := ⌈exp (log P.W - P.Λ23h)⌉₊
     Efun := fun q => 8 * ⌈exp (log (sqrt q / 8) + 2 * P.Λ13h)⌉₊ }
 
 /-- Stage 3: add the tuned grid. -/
-noncomputable def Params.stage3 (N : ℕ) : Params :=
-  let P := Params.stage2 N
+noncomputable def Params.gridRecord (N : ℕ) : Params :=
+  let P := Params.ladderRecord N
   { P with ygrid := fun k ℓ => ⌊exp (log (P.Y k) - ℓ / (10 * P.ucap))⌋₊ }
 
 /-- Stage 4: add the windowed `T_try` (the exact value, the lower end of its window). -/
-noncomputable def Params.stage4 (N : ℕ) : Params :=
-  let P := Params.stage3 N
+noncomputable def Params.ofN (N : ℕ) : Params :=
+  let P := Params.gridRecord N
   { P with Tfun := fun q κ => P.TtryLo q κ }
 
-theorem Params.stage4_spec (N : ℕ) (hN : Nalg < N) : (Params.stage4 N).Spec where
+theorem Params.ofN_spec (N : ℕ) (hN : Nalg < N) : (Params.ofN N).Spec where
   N_gt := hN
   dyadic := ⟨dyRound_dyadic _ _, dyRound_dyadic _ _, dyRound_dyadic _ _, dyRound_dyadic _ _,
     dyRound_dyadic _ _⟩
-  L1h_err := dyRound_err' (by norm_num) _
-  L2h_err := dyRound_err' (by norm_num) _
-  Λ13h_err := dyRound_err' (by norm_num) _
-  Λ23h_err := dyRound_err' (by norm_num) _
-  Υh_err := dyRound_err' (by norm_num) _
-  L1qh_err := dyRound_err' (by norm_num) _
+  L1h_err := dyRound_err_of_le (by norm_num) _
+  L2h_err := dyRound_err_of_le (by norm_num) _
+  Λ13h_err := dyRound_err_of_le (by norm_num) _
+  Λ23h_err := dyRound_err_of_le (by norm_num) _
+  Υh_err := dyRound_err_of_le (by norm_num) _
+  L1qh_err := dyRound_err_of_le (by norm_num) _
   κ0h_spec := ⟨dyRound_dyadic _ _, dyRound_err _ _⟩
   lnh_spec := fun x _ _ _ _ => ⟨dyRound_dyadic _ _, dyRound_err _ _⟩
   B_win := ceil_exp_mem _ _

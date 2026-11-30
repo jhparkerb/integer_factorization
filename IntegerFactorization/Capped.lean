@@ -54,7 +54,7 @@ theorem lintegral_elim_fst (c : Comp α) (g : α → ℝ≥0∞) :
   rcases c ω with _ | ⟨x, k⟩ <;> rfl
 
 /-- `outProb_bind` with the integrand read off the first part's output. -/
-theorem outProb_bind' {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
+theorem outProb_bind_out {β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Meas)
     (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
     (c >>=ᶜ f).outProb Q = ∫⁻ ω, (c.out ω).elim 0 (fun x => (f x).outProb Q) ∂coinMeasure := by
   rw [outProb_bind hc hf Q]
@@ -98,7 +98,7 @@ theorem outProb_bind_const {β : Type} [Sized α] {c : Comp α} {f : α → Comp
     (hf : ∀ x, (f x).Meas) (Q : β → Prop) (R : α → Prop)
     (hdet : ∀ ω, ∃ v, c.out ω = some v ∧ R v) {x : ℝ≥0∞}
     (hx : ∀ v, R v → (f v).outProb Q = x) : (c >>=ᶜ f).outProb Q = x := by
-  rw [outProb_bind' hc hf Q]
+  rw [outProb_bind_out hc hf Q]
   have : ∀ ω, (c.out ω).elim 0 (fun v => (f v).outProb Q) = x := by
     intro ω
     obtain ⟨v, hv, hR⟩ := hdet ω
@@ -163,7 +163,7 @@ open Classical in
 /-- Binding into `pure ∘ φ` transports the event. -/
 theorem outProb_bind_pure {β : Type} [Sized α] {c : Comp α} (hc : c.Meas) (φ : α → β)
     (Q : β → Prop) : (c >>=ᶜ fun a => pure (φ a)).outProb Q = c.outProb (fun a => Q (φ a)) := by
-  rw [outProb_bind' hc (fun _ => meas_pure _)]
+  rw [outProb_bind_out hc (fun _ => meas_pure _)]
   have : (fun ω => (c.out ω).elim 0 fun x => (pure (φ x)).outProb Q) =
       {ω | ∃ v, c.out ω = some v ∧ Q (φ v)}.indicator 1 := by
     funext ω
@@ -272,7 +272,7 @@ theorem outProb_iterate_cons (hs : ∀ x s, (step x s).Meas) (x : γ) (xs : List
   have : (iterate step (x :: xs) s).outProb Q = (step x s >>=ᶜ iterate step xs).outProb Q := by
     unfold outProb
     simp only [out_iterate_eq_bind]
-  rw [this, outProb_bind' (hs x s) (fun s' => meas_iterate step hs xs s')]
+  rw [this, outProb_bind_out (hs x s) (fun s' => meas_iterate step hs xs s')]
 
 /-- Expected time, one pass at a time (`expTime_bind`). -/
 theorem expTime_iterate_cons (hs : ∀ x s, (step x s).Meas) (x : γ) (xs : List γ) (s : σ) :

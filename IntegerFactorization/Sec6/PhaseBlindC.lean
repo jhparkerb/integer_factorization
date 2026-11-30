@@ -10,7 +10,7 @@ sees only `w_m = z_m² mod N`.
 
 For tail coins `b : Fin M → (ℕ → Bool)` (trial `m`'s coins after its `z`-draw, `out_trialC`),
 `frozenBlind` is that collector: trial `m` on `w` is the Comp trial's value `tailV` on `w` with
-coins `b m`, sanitised by `sanOut` (an accepted record that violates the invariant `AccInvC`,
+coins `b m`, sanitised by `sanOut` (an accepted record that violates the invariant `AccRecordInv`,
 stores a parity vector other than `parity`, or stores a `w` other than `w_m` is read as a
 rejection; by `aeOut_trialC_accP` this changes the trial only on a null set of coins). Its coin
 space is the one-point law on `Option (Fin M)` (the coins are frozen; trial `m` uses the index
@@ -34,13 +34,13 @@ namespace PhaseC
 variable {P : Params} (σ : Setup P)
 
 /-- A trial value read as a blind-collector trial outcome on `w`: splits are kept, an accepted
-record counts only if it satisfies `AccInvC`, stores `parity` of its relation and stores `w`;
+record counts only if it satisfies `AccRecordInv`, stores `parity` of its relation and stores `w`;
 everything else (rejection, no value) is a rejection. -/
 noncomputable def sanOut (w : ZMod P.N) : Option TrOut → TrialOut PRel
   | some (.split g) => .split g
   | some (.accept _ a) =>
-    haveI := Classical.dec (AccInvC σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val)
-    if AccInvC σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val then .accept (accRel a)
+    haveI := Classical.dec (AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val)
+    if AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val then .accept (accRel a)
     else .reject
   | _ => .reject
 
@@ -56,7 +56,7 @@ theorem sanOut_split {w : ZMod P.N} {o : Option TrOut} {g : ℕ} (h : sanOut σ 
 
 theorem sanOut_accept {w : ZMod P.N} {o : Option TrOut} {r : PRel}
     (h : sanOut σ w o = .accept r) : ∃ z a, o = some (.accept z a) ∧ r = accRel a ∧
-      AccInvC σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val := by
+      AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val := by
   rcases o with _ | (_ | g' | z | ⟨z, a⟩)
   · cases h
   · cases h

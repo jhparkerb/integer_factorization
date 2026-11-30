@@ -82,7 +82,7 @@ theorem logb_rpow_le_L13 (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
 /-! ### Closing the induction -/
 
 /-- A finite-valued (for `N ≥ 2`) cost function satisfying a recurrence of the form
-`strong_induction_closure3` is `L_N[1/3, c]`. -/
+`strong_induction_closure_two_scales` is `L_N[1/3, c]`. -/
 theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < ⊤) (c c₀ c₁ c₂ : ℝ)
     (hc₁ : 0 ≤ c₁) (h₀ : c₀ < c)
     (h₁ : c₁ + (2 : ℝ) ^ (-(1 : ℝ) / 3) * c < c)
@@ -94,7 +94,7 @@ theorem LeL13_of_rec (T : ℕ → ℝ≥0∞) (hfin : ∀ N, 2 ≤ N → T N < �
     LeL13 T c := by
   have hofr : ∀ M, 2 ≤ M → T M = ENNReal.ofReal (T M).toReal := fun M hM =>
     (ENNReal.ofReal_toReal (hfin M hM).ne).symm
-  obtain ⟨C, hC⟩ := strong_induction_closure3 (fun N => (T N).toReal)
+  obtain ⟨C, hC⟩ := strong_induction_closure_two_scales (fun N => (T N).toReal)
       (fun _ => ENNReal.toReal_nonneg)
     c c₀ c₁ c₂ hc₁ h₀ h₁ h₂ (max N₀ 1) (by
       intro N hN S₁ S₂ hS₁ hS₂ hb₁ hb₂
@@ -143,7 +143,7 @@ theorem phaseC_expTime_le (hC : ClassicalInputs) (prim : Primitives) :
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).expTime ≤ ENNReal.ofReal S₁) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) →
           (fac m).expTime ≤ ENNReal.ofReal S₂) →
-        (PhaseC.phaseC prim (Params.stage4 N) fac).expTime ≤
+        (PhaseC.phaseC prim (Params.ofN N) fac).expTime ≤
           ENNReal.ofReal (L13 N 55.1 + L13 N 21.2 * S₁ + L13 N 23.3 * S₂) := by
   obtain ⟨N₁, h⟩ := phaseC_tb hC prim
   refine ⟨N₁, fun N hN hSS fac hok hout S₁ S₂ hS₁ hS₂ h₁ h₂ => ?_⟩
@@ -162,17 +162,17 @@ parameters and `ParamsValid(N)` cost `(ln N)^{O(1)} ≤ L_N(1/3, 1)` (Lemma 2.8)
 theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N → ∀ M, N ≤ M →
       (prim.singleSplitC (prim.facBelow M) N).expTime ≤ ENNReal.ofReal (L13 N 1) +
-        6 * (PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)).expTime := by
+        6 * (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)).expTime := by
   obtain ⟨N₃, h3⟩ := phaseC_facBelow_one_third hC prim
-  obtain ⟨N₄, hV⟩ := lemma_2_8_valid
+  obtain ⟨N₄, hV⟩ := valid_and_Kch_add_one_le
   have hpl := polylog_le_L13 ((prim.C : ℝ) * 2 ^ prim.C) prim.C (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨N₅, h5⟩ := eventually_atTop.1 hpl
   refine ⟨max (max N₃ N₄) (max N₅ (Nalg + 1)), fun N hN hSS M hM => ?_⟩
   obtain ⟨hNalg, hodd, hnp, hpp, hB⟩ := hSS
-  have hspec := Params.stage4_spec N hNalg
-  have hvalid : (Params.stage4 N).Valid := (hV (Params.stage4 N) hspec (by
+  have hspec := Params.ofN_spec N hNalg
+  have hvalid : (Params.ofN N).Valid := (hV (Params.ofN N) hspec (by
     show N₄ ≤ N; omega)).1
-  set ph := PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)
+  set ph := PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)
   have hph : ph.Ok := PhaseC.ok_phaseC prim _ _ (prim.ok_facBelow M)
   -- the phase fails with probability `≤ 2/3`
   have hsucc := h3 N (by omega) hodd hnp hpp hB M hM
@@ -344,7 +344,7 @@ theorem factorC_expTime_rec (hC : ClassicalInputs) (prim : Primitives) :
         exact hb₂ m hm2 (hm.trans (rpow_le_rpow (by positivity) hN₂N (by norm_num))))
     calc (prim.singleSplitC (prim.facBelow N₂) N₂).expTime
         ≤ ENNReal.ofReal (L13 N₂ 1) +
-            6 * (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N₂)).expTime :=
+            6 * (PhaseC.phaseC prim (Params.ofN N₂) (prim.facBelow N₂)).expTime :=
           hs N₂ (by omega) hSS N₂ le_rfl
       _ ≤ ENNReal.ofReal (L13 N₂ 1) +
             6 * ENNReal.ofReal (L13 N₂ 55.1 + L13 N₂ 21.2 * S₁ + L13 N₂ 23.3 * S₂) := by
@@ -427,7 +427,7 @@ theorem phaseC_wsp_le (hC : ClassicalInputs) (prim : Primitives) :
         ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → wsp (fac m) ≤ ENNReal.ofReal S₁) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) → wsp (fac m) ≤ ENNReal.ofReal S₂) →
-        wsp (PhaseC.phaseC prim (Params.stage4 N) fac) ≤
+        wsp (PhaseC.phaseC prim (Params.ofN N) fac) ≤
           ENNReal.ofReal (L13 N 37.4 + 2) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂) := by
   obtain ⟨N₁, h⟩ := phaseC_sb hC prim
   refine ⟨N₁, fun N hN hSS fac hok hout S₁ S₂ hS₁ hS₂ h₁ _ => ?_⟩
@@ -449,7 +449,7 @@ theorem phaseC_wsp_le (hC : ClassicalInputs) (prim : Primitives) :
     have := Nat.ceil_lt_add_one h0
     have := Nat.ceil_lt_add_one hS₁
     linarith
-  calc wsp (PhaseC.phaseC prim (Params.stage4 N) fac)
+  calc wsp (PhaseC.phaseC prim (Params.ofN N) fac)
       ≤ (((⌈L13 N 37.4⌉₊ : ℕ∞) + (⌈S₁⌉₊ : ℕ∞) : ℕ∞) : ℝ≥0∞) := by exact_mod_cast hB
     _ = ((⌈L13 N 37.4⌉₊ + ⌈S₁⌉₊ : ℕ) : ℝ≥0∞) := by push_cast; rfl
     _ ≤ ENNReal.ofReal (L13 N 37.4 + 2) + ENNReal.ofReal S₁ := hc
@@ -579,16 +579,16 @@ the background thread and the held test bit take `(ln N)^{O(1)} ≤ L_N(1/3, 1)`
 theorem singleSplitC_wsp_le (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N → ∀ M, N ≤ M →
       wsp (prim.singleSplitC (prim.facBelow M) N) ≤ ENNReal.ofReal (L13 N 1) +
-        wsp (PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)) := by
-  obtain ⟨N₄, hV⟩ := lemma_2_8_valid
+        wsp (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)) := by
+  obtain ⟨N₄, hV⟩ := valid_and_Kch_add_one_le
   have hpl := polylog_le_L13 ((4 * (prim.C : ℝ) + 19) * 2 ^ (prim.C + 1)) (prim.C + 1)
     (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨N₅, h5⟩ := eventually_atTop.1 hpl
   refine ⟨max N₄ (max N₅ (Nalg + 1)), fun N hN hSS M hM => ?_⟩
   have hNalg := hSS.1
-  have hvalid : (Params.stage4 N).Valid :=
-    (hV (Params.stage4 N) (Params.stage4_spec N hNalg) (by show N₄ ≤ N; omega)).1
-  set ph := PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)
+  have hvalid : (Params.ofN N).Valid :=
+    (hV (Params.ofN N) (Params.ofN_spec N hNalg) (by show N₄ ≤ N; omega)).1
+  set ph := PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)
   set a : ℕ := prim.C * lg N ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)
   have hsp : ∀ ω, (prim.singleSplitC (prim.facBelow M) N).space ω ≤ (a : ℕ∞) + ph.worstSpace := by
     intro ω
@@ -722,7 +722,7 @@ theorem factorC_wsp_rec (hC : ClassicalInputs) (prim : Primitives) :
         exact hb₂ m hm2 (hm.trans (rpow_le_rpow (by positivity) hN₂N (by norm_num))))
     calc wsp (prim.singleSplitC (prim.facBelow N₂) N₂)
         ≤ ENNReal.ofReal (L13 N₂ 1) +
-            wsp (PhaseC.phaseC prim (Params.stage4 N₂) (prim.facBelow N₂)) :=
+            wsp (PhaseC.phaseC prim (Params.ofN N₂) (prim.facBelow N₂)) :=
           hs N₂ (by omega) hSS N₂ le_rfl
       _ ≤ ENNReal.ofReal (L13 N₂ 1) +
             (ENNReal.ofReal (L13 N₂ 37.4 + 2) + (ENNReal.ofReal S₁ + ENNReal.ofReal S₂)) := by

@@ -252,7 +252,7 @@ that every product of `r` of them is `≤ √N/2`, and `s ∈ Q_N` a square. For
 `G_N = (ℤ/N)ˣ` and `z = s t²`, the normalised shortest vector of `L_z` is `(∏_A p, ∏_B q)` for
 disjoint `r`-subsets `A, B ⊆ Q` with probability at least
 `C(2r,r)/|Q_N| · (C(M,2r)/2^{ω(N)} - M^r e^{3r+1})`. -/
-theorem prop23_2 (hN : Odd N)
+theorem splitEvent_prob_ge (hN : Odd N)
     (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime ∧ p.Coprime N) (r : ℕ) (hM : 16 ≤ Q.card)
     (hsize : ∀ A ⊆ Q, A.card = r → 4 * (∏ p ∈ A, p) ^ 2 ≤ N)
     (s : (ZMod N)ˣ) (hs : s ∈ sqSub (ZMod N)ˣ) :

@@ -623,7 +623,7 @@ theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       ∑ u ∈ Finset.range (2 ^ (4 * P.prec)),
         (if bsearch (P.sTil z) u P.Wcut (P.W + 1) = R then 1 else 0) * 2⁻¹ ^ (4 * P.prec) := by
-  rw [radiusDraw, Comp.outProb_bind' (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _]
+  rw [radiusDraw, Comp.outProb_bind_out (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _]
   simp only [Comp.outProb_of_out (Comp.out_charge _ _ _)]
   rw [Comp.lintegral_out_halts (Comp.meas_bitsDraw _) (Comp.halts_bitsDraw _) _
     (fun ω v h => Finset.mem_range.2 (Comp.bitsDraw_lt _ ω v h))]
@@ -1075,7 +1075,7 @@ theorem radius_params : EvParams RadiusParams := by
     have : (P.M : ℝ) ≤ P.N := by
       rw [← exp_log hM0, ← exp_log hL.N_pos]; exact exp_le_exp.2 hlN
     exact_mod_cast this
-  have hlnh := abs_le.1 (hP.lnh_nat' hM2' hMN)
+  have hlnh := abs_le.1 (hP.lnh_nat_err_le_hundredth hM2' hMN)
   have hprec : 8 * (log (P.M : ℝ) - 1 / 100) ≤ P.prec := by
     have h1 : ((8 * P.lnh (P.M : ℚ) : ℚ) : ℝ) ≤ (P.prec : ℝ) := by
       have := Nat.le_ceil (8 * P.lnh (P.M : ℚ))

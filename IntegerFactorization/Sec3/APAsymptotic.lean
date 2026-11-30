@@ -156,7 +156,7 @@ theorem Params.Admissible.log_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y
   rw [Real.log_rpow hB0] at this
   linarith
 
-/-- `5 u₀ ln y₁ ≤ ln N` for an admissible pair (as in `lemma_3_5_3_Lbound`). -/
+/-- `5 u₀ ln y₁ ≤ ln N` for an admissible pair (as in `L13_neg097_le_half_rpow`). -/
 theorem Params.Admissible.five_u_log_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
     (hA : P.Admissible y u) : 5 * (u : ℝ) * log (y : ℝ) ≤ log (P.N : ℝ) := by
   have hA' := hA
@@ -560,8 +560,8 @@ theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
 /-- **L3.5(2)**, first half (the paper's proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
 (`LargeSieve`) with `Q = ⌊y₁^{3/5}⌋`, `X = y₁²`, `T = T_Mel`, the fourth-moment bound
 `≤ 6000 (ln y₁)³ |P(y₁)|⁴ ≤ (ln N)³ |P(y₁)|⁴` (leaf `xheavy_moment`), and Chebyshev (proved
-here). -/
-theorem lemma_3_5_2_xheavy (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
+here; UNCHECKED, never compiled). -/
+theorem card_Xheavy_le (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 := by
   refine ((xheavy_moment hLS hPNT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N) (by
@@ -666,8 +666,8 @@ theorem mem_Fbad {N : ℝ} {y u : ℕ} {r : ℕ} :
 
 /-- **L3.5(2)**, second half (the paper's proof of (2)): `|F_bad| ≤ L_N(1/3, 1.46)`, via Lemma 3.2
 with `Q = Q_AP`, `X = x₁`, second moment `≤ 240 (ln N)(3u₀ ln y₁)^{u₀} |P(y₁)|^{2u₀}`
-(leaf `fbad_moment`), `θ_ls⁻² = L_N(1/3,1.20)` and Chebyshev (proved here). -/
-theorem lemma_3_5_2_fbad (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
+(leaf `fbad_moment`), `θ_ls⁻² = L_N(1/3,1.20)` and Chebyshev (proved here; UNCHECKED). -/
+theorem card_Fbad_le (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ((Fbad P.N y₁ u₀).card : ℝ) ≤ L13 P.N 1.46 := by
   refine ((fbad_moment hLS hPNT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ 240 * log (P.N : ℝ) ≤ L13 P.N 0.01) (by
@@ -769,7 +769,8 @@ theorem lemma_3_5_2 (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
       ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 ∧
       ((Fbad P.N y₁ u₀).card : ℝ) ≤ L13 P.N 1.46 :=
-  ((lemma_3_5_2_xheavy hLS hPNT).and (lemma_3_5_2_fbad hLS hPNT)).mono fun _P _ h y₁ u₀ hA =>
+  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order of the `fun`).
+  ((card_Xheavy_le hLS hPNT).and (card_Fbad_le hLS hPNT)).mono fun _P _ h y₁ u₀ hA =>
     ⟨h.1 y₁ u₀ hA, h.2 y₁ u₀ hA⟩
 
 theorem ZP_eq_Zsum (y : ℕ) : ZP y = Zsum y := rfl
@@ -829,7 +830,7 @@ theorem nu_eq_Qwin {X : ℝ} {u : ℕ} (yn : ℕ) (hX : 0 < X) (hy : 0 < (yn : �
 `(5 u₀ ln y₁)^{4u₀} ≤ (ln N)^{4u₀} = exp(4u₀ ln ln N) ≤ exp(0.96 Υ ln ln N) = exp(0.96 Λ)`,
 and `exp(0.01 Λ) ≥ 2`. (The admissibility hypothesis `(8u₀ ln y₁)^{u₀} ≤ L_N(1/3,0.25)` is not
 needed.) -/
-theorem lemma_3_5_3_Lbound : EvParams fun P =>
+theorem L13_neg097_le_half_rpow : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ →
       L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) := by
   apply EvParams.of_eventually
@@ -924,7 +925,7 @@ theorem ZP_lower (hPNT : PNTWithError) :
 /-- **L3.5(3)** two-sided local-limit bound `ν ≍ u₀^{-1/2} Z_P^{4u₀-1}/(4u₀)!`
 (the paper's "Proof of (3): local limit bounds"; `ν = Z_P^m/(4u₀)! · Q[|S − x*| ≤ κ₀]` and the
 local limit bound `prime_LLT` for `Q`). -/
-theorem lemma_3_5_3_sandwich (hPNT : PNTWithError) : EvParams fun P =>
+theorem nu_sandwich_ZP_pow (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
@@ -1127,13 +1128,14 @@ theorem lower_arith (u : ℕ) (hu : 10 ≤ u) (L Z ν : ℝ) (hL : 1 ≤ L) (hZ 
     _ ≤ ν := hν
 
 /-- **L3.5(3)** `ν ≥ ½ (5 u₀ ln y₁)^{-4u₀}` (the paper's local-limit lower bound combined with
-`Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`). -/
-theorem lemma_3_5_3_lower (hPNT : PNTWithError) : EvParams fun P =>
+`Z_P ≥ 1/(3 ln y₁)` and `(4u₀)! ≤ 6√u₀ (4u₀/e)^{4u₀}`; the arithmetic is `lower_arith`;
+UNCHECKED). -/
+theorem half_rpow_le_nu (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
-  refine ((lemma_3_5_3_sandwich hPNT).and (EvParams.of_eventually
+  refine ((nu_sandwich_ZP_pow hPNT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _
@@ -1157,14 +1159,15 @@ theorem lemma_3_5_3_lower (hPNT : PNTWithError) : EvParams fun P =>
 
 
 /-- **L3.5(3)** bounds for the universal density `ν`. -/
-theorem lemma_3_5_3_bounds (hPNT : PNTWithError) : EvParams fun P =>
+theorem nu_bounds_ZP_pow_and_lower (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
       nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
       L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
       (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
-  (((lemma_3_5_3_sandwich hPNT).and lemma_3_5_3_Lbound).and (lemma_3_5_3_lower hPNT)).mono
+  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (`h.1.1`/`h.1.2`/`h.2` projections).
+  (((nu_sandwich_ZP_pow hPNT).and L13_neg097_le_half_rpow).and (half_rpow_le_nu hPNT)).mono
     fun _P _ h y₁ u₀ hA X₀ hX hs =>
       ⟨(h.1.1 y₁ u₀ hA X₀ hX hs).1, (h.1.1 y₁ u₀ hA X₀ hX hs).2, h.1.2 y₁ u₀ hA,
         h.2 y₁ u₀ hA X₀ hX hs⟩
@@ -1392,7 +1395,7 @@ theorem Li_sub_le {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) : Li b - Li a ≤ (
     _ = (b - a) / log a := by ring
 
 /-- `K (ln ln N)^4 ≤ Λ_{1/3}(N)` eventually. -/
-theorem eventually_Lambda13_ge_loglog4 (K : ℝ) :
+theorem eventually_Lambda13_ge_loglog_pow_four (K : ℝ) :
     ∀ᶠ N : ℕ in Filter.atTop, K * (log (log (N : ℝ))) ^ 4 ≤ Lambda13 (N : ℝ) := by
   have h := (isLittleO_log_rpow_rpow_atTop (4 : ℝ) (show (0 : ℝ) < 1 / 3 by norm_num)).bound
     (show (0 : ℝ) < 1 / (|K| + 1) by positivity)
@@ -1423,7 +1426,7 @@ theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
   refine (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ (15 / c) ^ 2 * (log (log (P.N : ℝ))) ^ 4 ≤ Lambda13 (P.N : ℝ) ∧
       log (4 * C) ≤ log (log (P.N : ℝ))) (by
-      filter_upwards [eventually_LargeN, eventually_Lambda13_ge_loglog4 ((15 / c) ^ 2),
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge_loglog_pow_four ((15 / c) ^ 2),
         eventually_loglog_ge (log (4 * C))] with N hL hK hC P hPN _
       subst hPN; exact ⟨hL, hK, hC⟩)).mono ?_
   rintro P hP ⟨hL, hK, hCll⟩ y u hA α h hh0 hhy
@@ -1838,13 +1841,13 @@ theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 �
 /-- **L3.5(3)** continuity of `ν` (PDF pp. 20–21: shifting `X₀` by a factor
 `1 ± e^{-29 (ln ln N)²}` changes the window `[X₀/y₁, 2X₀/y₁]` only on a set of relative `Q`-mass
 `≪ e^{-28.5 (ln ln N)²}` by the local limit bound). Proved from the sandwich bound, the leaf
-`tuple_window_mass`, and the pointwise lemma `pt_nu`. -/
-theorem lemma_3_5_3_continuity_nu (hPNT : PNTWithError) : EvParams fun P =>
+`tuple_window_mass`, and the pointwise lemma `pt_nu` (UNCHECKED). -/
+theorem abs_nu_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       ∀ X₀' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ →
         |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ := by
-  refine (((lemma_3_5_3_sandwich hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
+  refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -1878,14 +1881,15 @@ theorem lemma_3_5_3_continuity_nu (hPNT : PNTWithError) : EvParams fun P =>
         mul_le_mul_of_nonneg_left (hS y u hA X hX hs).1 (Real.exp_pos _).le
 
 /-- **L3.5(3)** continuity of `ν̄` against `ν` (same argument; `ν̄` is an average of
-window-overlap fractions of width `H' ≤ X₀ e^{-29 (ln ln N)²}`; pointwise lemma `pt_nubar`). -/
-theorem lemma_3_5_3_continuity_nubar (hPNT : PNTWithError) : EvParams fun P =>
+window-overlap fractions of width `H' ≤ X₀ e^{-29 (ln ln N)²}`; pointwise lemma `pt_nubar`;
+UNCHECKED). -/
+theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
         H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
         |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ := by
-  refine (((lemma_3_5_3_sandwich hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
+  refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -1928,14 +1932,15 @@ theorem lemma_3_5_3_continuity_nubar (hPNT : PNTWithError) : EvParams fun P =>
 
 
 /-- **L3.5(3)** continuity of `ν` and `ν̄`. -/
-theorem lemma_3_5_3_continuity (hPNT : PNTWithError) : EvParams fun P =>
+theorem abs_nu_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
         H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
         |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
         |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
-  ((lemma_3_5_3_continuity_nu hPNT).and (lemma_3_5_3_continuity_nubar hPNT)).mono
+  -- UNCHECKED: `.and`/`.mono` assembly never elaborated (binder order).
+  ((abs_nu_sub_nu_le hPNT).and (abs_nubar_sub_nu_le hPNT)).mono
     fun _P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
       ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩
 
@@ -2696,7 +2701,7 @@ theorem tuned_u0_close_aux {P : Params} (hP : P.Spec) (hL : LargeN P.N) {k : ℕ
 /-- **Leaf (Definition 2.7(3))**: `u₀ = ⌈ln̂ X*/(4(ln̂ Y_k − ½))⌉` depends on `X*` only through
 `ln̂ X*`; for `|ln X*′ − ln X*| ≤ Υ(N)` and `ln Y_k ≥ 17 Λ_{1/3} ≫ Υ(N)` the two ceilings differ by
 at most `1`. This needs `lnh_spec` for `X*`, i.e. `2 ≤ X*`, `num, den ≤ N²`; the statement of
-`lemma_3_5_3_comparability` assumes the numerator/denominator bounds for this reason. -/
+`nu_tuned_le_log_pow_mul` assumes the numerator/denominator bounds for this reason. -/
 theorem tuned_u0_close : EvParams fun P =>
     ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
       P.TunedGood X k b → P.TunedGood X' k b' →
@@ -2741,7 +2746,7 @@ rationals `M w^d / q`). So the numerator/denominator hypotheses `X.num ≤ N² �
 both `X`, `X'`) are the explicit form of that tacit restriction; without them `lnh X` is
 unconstrained and the statement is not provable. Proved from the sandwich bounds and the
 leaves `comparability_core` and `tuned_u0_close`. -/
-theorem lemma_3_5_3_comparability (hPNT : PNTWithError) : EvParams fun P =>
+theorem nu_tuned_le_log_pow_mul (hPNT : PNTWithError) : EvParams fun P =>
     ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
       P.TunedGood X k b → P.TunedGood X' k b' →
       (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
@@ -2749,7 +2754,7 @@ theorem lemma_3_5_3_comparability (hPNT : PNTWithError) : EvParams fun P =>
       (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
       nu X' (P.tuned X' k).2 (P.tuned X' k).1 ≤
         (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 := by
-  refine ((((lemma_3_5_3_sandwich hPNT).and (comparability_core hPNT)).and tuned_u0_close).and
+  refine ((((nu_sandwich_ZP_pow hPNT).and (comparability_core hPNT)).and tuned_u0_close).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -2795,14 +2800,15 @@ theorem lemma_3_5_3_comparability (hPNT : PNTWithError) : EvParams fun P =>
 
 
 /-- Common hypotheses of Lemma 3.5(4). -/
-def AP4Hyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
+def APHyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
   P.Admissible y₁ u₀ ∧ (omega mAP : ℝ) ≤ 2 * log P.N ∧
     (Nat.gcd z₀ mAP : ℝ) ≤ (y₁ : ℝ) ^ ((3 : ℝ) / 10) ∧ |4 * u₀ * (log y₁ - κ0) - log z₀| ≤ 2
 
 /- **L3.5(4)(a)** `lemma_3_5_4a` is in `Sec3/Lemma354a.lean`. -/
 
 /-- Elementary consequences of the hypotheses of L3.5(4)(b). -/
-theorem ap4b_prelim {y u z m R u' : ℕ} (hy0 : (0 : ℝ) < y) (hl : 100 * log 2 ≤ log (y : ℝ))
+theorem ap_upper_window_facts {y u z m R u' : ℕ} (hy0 : (0 : ℝ) < y) (hl : 100 * log 2 ≤ log
+    (y : ℝ))
     (hy1 : 1 ≤ log (y : ℝ))
     (hu : 10 ≤ u) (hgcd : (Nat.gcd z m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10))
     (habs : |4 * u * (log y - κ0) - log z| ≤ 2) (hR : 1 ≤ R)
@@ -2875,14 +2881,14 @@ theorem fact_succ_le_pow (u' : ℕ) :
 `hBT` is not needed by this argument (the paper's proof only counts integers in a residue
 class). -/
 theorem lemma_3_5_4b (_hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP u' : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
+    ∀ y₁ u₀ z₀ R mAP u' : ℕ, APHyp P y₁ u₀ z₀ mAP →
       1 ≤ u' → u' ≤ 2 * u₀ → 1 ≤ R →
       let H : ℝ := 2 * mAP * R
       6 * mAP * (z₀ / H) ≤ ((y₁ : ℝ) / 2) ^ (u' + 1) → H ≤ z₀ / 2 →
       avgW y₁ u₀ z₀ mAP R ≤
         20 * sqrt u₀ * (u' + 1) * (3 * (u' + 1) * log y₁) ^ u' * nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
-  refine ((lemma_3_5_3_sandwich hPNT).and (EvParams.of_eventually
+  refine ((nu_sandwich_ZP_pow hPNT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _
@@ -2904,7 +2910,7 @@ theorem lemma_3_5_4b (_hBT : BrunTitchmarsh) (hPNT : PNTWithError) : EvParams fu
     have := Real.log_le_log (by positivity) h2y
     rwa [Real.log_pow, Nat.cast_ofNat] at this
   have hu10' : 10 ≤ u := by exact_mod_cast hu10
-  obtain ⟨hz, hm, hp, hH4, hcap3⟩ := ap4b_prelim hy0 hl hLy hu10' hg habs hR hcap hHz
+  obtain ⟨hz, hm, hp, hH4, hcap3⟩ := ap_upper_window_facts hy0 hl hLy hu10' hg habs hR hcap hHz
   have hu' : u' ≤ 4 * u - 1 := by omega
   have hy4 : 4 ≤ y := by
     have : (4 : ℝ) ≤ y := le_trans (by norm_num) h2y

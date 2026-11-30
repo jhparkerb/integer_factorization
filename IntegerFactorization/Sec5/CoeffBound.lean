@@ -121,7 +121,7 @@ theorem cb_eval_map (σ : F.K →+* ℂ) (q : ℤ[X]) :
   rw [aeval_def, eval_map, hom_eval₂]
   congr 1 <;> exact RingHom.ext_int _ _
 
-theorem cb_eval_map' (σ : F.K →+* ℂ) (q : ℤ[X]) :
+theorem cb_eval_map_ringOfIntegers (σ : F.K →+* ℂ) (q : ℤ[X]) :
     σ ((aeval F.θ q : 𝓞 F.K) : F.K) =
       eval (σ (F.θ : F.K)) (q.map (Int.castRingHom ℂ)) := by
   rw [← F.cb_eval_map σ q]
@@ -165,7 +165,7 @@ theorem cb_nodal (hF : F.Hyp) :
     obtain ⟨σ, _, rfl⟩ := Finset.mem_image.1 hx
     have hroot : aeval F.θ F.ftil = 0 := by
       rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
-    rw [← F.cb_eval_map' σ, hroot, Lagrange.eval_nodal]
+    rw [← F.cb_eval_map_ringOfIntegers σ, hroot, Lagrange.eval_nodal]
     simp only [ZeroMemClass.coe_zero, map_zero]
     exact (Finset.prod_eq_zero (Finset.mem_univ σ) (sub_self _)).symm
 
@@ -188,7 +188,7 @@ theorem cb_root_bound (hF : F.Hyp) {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d,
   have hroot : (F.ftil.map (Int.castRingHom ℂ)).IsRoot (σ (F.θ : F.K)) := by
     have hr : aeval F.θ F.ftil = 0 := by
       rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
-    rw [IsRoot.def, ← F.cb_eval_map' σ, hr]; simp
+    rw [IsRoot.def, ← F.cb_eval_map_ringOfIntegers σ, hr]; simp
   have hlt := IsRoot.norm_lt_cauchyBound hm.ne_zero hroot
   have hnd : (F.ftil.map (Int.castRingHom ℂ)).natDegree = F.d := by
     rw [natDegree_map_eq_of_injective (RingHom.injective_int _), natDegree_eq_of_degree_eq_some
@@ -369,7 +369,7 @@ theorem coeff_bound_core (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
   have hW : ∀ σ : F.K →+* ℂ, ‖eval (σ (F.θ : F.K)) (β.map (Int.castRingHom ℂ))‖ ≤
       R * ‖eval (σ (F.θ : F.K)) (derivative (F.ftil.map (Int.castRingHom ℂ)))‖ := by
     intro σ
-    rw [derivative_map, ← F.cb_eval_map' σ, ← F.cb_eval_map' σ, ← hβy]
+    rw [derivative_map, ← F.cb_eval_map_ringOfIntegers σ, ← F.cb_eval_map_ringOfIntegers σ, ← hβy]
     have hy2 := congrArg σ hy
     rw [map_pow, map_mul, map_pow, map_prod] at hy2
     have hP : ∏ ν, ‖σ (F.γK (ab ν).1 (ab ν).2)‖ ≤ R := by

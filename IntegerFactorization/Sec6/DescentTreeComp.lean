@@ -702,7 +702,7 @@ noncomputable def eqTtryC (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
 
 /-- What an accepted root trial carries: `a₀`, `n_rat`, `n_alg`, `n′_alg` and the factorizations
 of `n_rat`, `n_alg`. -/
-abbrev RootAccC := ((ℤ × ℤ) × ℤ) × (ℤ × ℤ) × List (ℕ × ℕ) × List (ℕ × ℕ)
+abbrev RootAccTuple := ((ℤ × ℤ) × ℤ) × (ℤ × ℤ) × List (ℕ × ℕ) × List (ℕ × ℕ)
 
 /-- "Check `n ∈ ℤ ∩ [1, ⌊½√N⌋]`" (comparisons, not charged). -/
 noncomputable def rangeC (s n : ℤ) : Comp Bool := Comp.pure (decide (1 ≤ n ∧ n ≤ s))
@@ -722,7 +722,7 @@ theorem out_rangeC (s n : ℤ) (ω : ℕ → Bool) :
   `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact `Bernoulli(p_acc)` coin (`FAIL` on timeout).
 The tests and comparisons are not charged (the paper charges none). -/
 noncomputable def rootTrialC (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
-    Comp (TrialStep RootAccC) :=
+    Comp (TrialStep RootAccTuple) :=
   let P := X.C.P
   X.boxDrawC prim E bd >>=ᶜ fun o => match o with
   | none => Comp.pure .fail
@@ -757,7 +757,7 @@ noncomputable def rootTrialC (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
 
 /-- What an accepted node trial carries: `a`, `f_ι(a)`, `C_{ι′} = f_{ι′}(a)`, `C_ι = f_ι(a)/q`,
 and the factorizations of `C_ι`, `C_{ι′}`. -/
-abbrev NodeAccC := ((ℤ × ℤ) × ℤ × ℤ × ℤ) × List (ℕ × ℕ) × List (ℕ × ℕ)
+abbrev NodeAccTuple := ((ℤ × ℤ) × ℤ × ℤ × ℤ) × List (ℕ × ℕ) × List (ℕ × ℕ)
 
 /-- `y*_{t,ι}`. -/
 def hyS (ι : Side) (e : HEntry) : ℤ := DescCtx.hy ι e
@@ -811,7 +811,7 @@ noncomputable def ancCheckC (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry) (w :
 /-- One trial of `AlgNode(ι, q, r_q; H)` in bucket `j` (the three bullets of Definition 4.5(2)).
 The tests and comparisons are not charged (the paper charges none). -/
 noncomputable def nodeTrialC (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ) (bd : BoxData)
-    (H : List HEntry) : Comp (TrialStep NodeAccC) :=
+    (H : List HEntry) : Comp (TrialStep NodeAccTuple) :=
   let P := X.C.P
   X.boxDrawC prim E bd >>=ᶜ fun o => match o with
   | none => Comp.pure .fail

@@ -6,15 +6,15 @@ import IntegerFactorization.Sec6.TreeLocalC
 The proof of Lemma 4.6(2) (PDF pp. 40–41), for the capped `DescentTree` (Definition 4.5 with the
 caps of p. 45), step by step as for the exact tree (`Sec6/TreeNode.lean`, `Sec6/TreeRoot.lean`):
 
-* `lemma_4_6_2_tree_node_badC`, `lemma_4_6_2_tree_root_badC`: as `lemma_4_6_2_tree_node_bad`,
+* `E2_nodeBadC_le`, `E2_rootBadC_le`: as `lemma_4_6_2_tree_node_bad`,
   `lemma_4_6_2_tree_root_bad`, with the pointwise bounds `nodeBadC_pt`, `rootBadC_pt`, the
-  capped timeouts `lemma_4_6_2_node_timeoutC`, `lemma_4_6_2_root_timeoutC` ("Exhausting
+  capped timeouts `trialOutC_fail_le`, `rootOutC_fail_le` ("Exhausting
   `T_try(q)` trials or hitting any internal proposal/coin cap has probability at most
   `e^{−4(ln N)²}`", p. 40) and the capped acceptance probabilities at most the exact ones
   (`accC_le`, `accRootC_le`);
-* `lemma_4_6_2_step_treeC`: the telescoping, as `lemma_4_6_2_step_tree`, with one capped level
+* `E2_treeFailC_le`: the telescoping, as `lemma_4_6_2_step_tree`, with one capped level
   weighing at most one exact level (`nodeStepC_le`, `rootStepC_le`) and the cancellation steps
-  `lemma_4_6_2_tree_node_cancel`, `lemma_4_6_2_tree_root_cancel` of the exact tree.
+  `E2_nodeStep_le`, `E2_rootStep_le` of the exact tree.
 -/
 
 namespace IntegerFactorization
@@ -40,7 +40,7 @@ theorem Params.capFacts {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 satisfying the hypotheses of Lemma 4.4(1), conditioned on its history slices,
 `E[1_{B̃²_core} nodeBadC] ≤ e^{−25(ln ln N)²} + e^{−4(ln N)²} + L_N(1/3,−0.50) + 2L_N(1/3,−0.4)
 ≤ 2e^{−25(ln ln N)²}`. -/
-theorem lemma_4_6_2_tree_node_badC (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E2_nodeBadC_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
@@ -49,9 +49,9 @@ theorem lemma_4_6_2_tree_node_badC (hC : ClassicalInputs) : EvParams fun P => �
         2 * exp (-25 * P.llN ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := (((lemma_4_6_2_cancel_acc hC).and lemma_4_6_2_node_timeoutC).and
-    ((lemma_4_6_2_cancel_clean hC).and (lemma_4_4_1 hC))).and
-    (lemma_4_6_2_node_bad_numeric.and hLN)
+  have H := (((acc_le_two_mul_Xa_div_μnode hC).and trialOutC_fail_le).and
+    ((cleanSet_AcleanSet_of_goodNode hC).and (lemma_4_4_1 hC))).and
+    (nodeBad_numeric.and hLN)
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcl, h441⟩, hnum, hL⟩ => ?_
   intro C hCP hHyp hg v hv prim fac hfac hfacOk
   subst hCP
@@ -149,7 +149,7 @@ theorem lemma_4_6_2_tree_node_badC (hC : ClassicalInputs) : EvParams fun P => �
 
 /-- **Tree step (bad root), capped** (PDF p. 40; as `lemma_4_6_2_tree_root_bad`):
 `E[1_{B̃²_core} rootBadC] ≤ 2e^{−25(ln ln N)²}`. -/
-theorem lemma_4_6_2_tree_root_badC (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E2_rootBadC_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
@@ -157,9 +157,9 @@ theorem lemma_4_6_2_tree_root_badC (hC : ClassicalInputs) : EvParams fun P => �
         2 * exp (-25 * P.llN ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := ((lemma_4_6_2_root_cancel_acc.and lemma_4_6_2_root_timeoutC).and
-    (lemma_4_6_2_root_bad_cross.and (lemma_4_4_2 hC))).and
-    ((lemma_4_6_2_root_bad_numeric.and lemma_4_6_2_cancel_numeric).and
+  have H := ((accRoot_le_two_mul_X0a_div_μroot.and rootOutC_fail_le).and
+    (P0_prime_dvd_f_le.and (lemma_4_4_2 hC))).and
+    ((rootBad_numeric.and two_mul_one_add_exp_loglog_le_three).and
       (hLN.and (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcross, h442⟩, ⟨hnum, hnum2⟩, hL, hN3⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀ prim fac hfac hfacOk
@@ -276,7 +276,7 @@ end PolyCtx
 `E[treeFailC] ≤ ∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`.
 One capped level weighs at most one exact level (`nodeStepC_le`, `rootStepC_le`), then the
 cancellation steps of the exact tree apply. -/
-theorem lemma_4_6_2_step_treeC (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E2_treeFailC_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
@@ -284,9 +284,9 @@ theorem lemma_4_6_2_step_treeC (hC : ClassicalInputs) : EvParams fun P => ∀ C 
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
           (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
   classical
-  have H := (lemma_4_6_2_tree_localC.and (lemma_4_6_2_tree_root_badC hC)).and
-    (((lemma_4_6_2_tree_node_badC hC).and (lemma_4_6_2_tree_root_cancel hC)).and
-      ((lemma_4_6_2_tree_node_cancel hC).and
+  have H := (descentTreeC_fail_le_sum_rootSumC.and (E2_rootBadC_le hC)).and
+    (((E2_nodeBadC_le hC).and (E2_rootStep_le hC)).and
+      ((E2_nodeStep_le hC).and
         ((show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩).and Params.evLargeN)))
   refine H.mono fun P hP ⟨⟨hloc, hrb⟩, ⟨hnb, hrc⟩, hnc, hN, hL⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀ prim fac hfac hfacOk

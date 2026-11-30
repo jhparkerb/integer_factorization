@@ -29,29 +29,29 @@ open Polynomial NumberField
 
 /-- The one cost of a run of `prim.sqrtC` (it reads no coins, so every run has the same cost,
 `Primitives.detVal_sqrtC`). -/
-noncomputable def lemma52Cost (prim : Primitives) (F : FormField) (N M m : ℕ)
+noncomputable def sqrtCost (prim : Primitives) (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Cost :=
   Classical.choose (prim.detVal_sqrtC F N M m ab)
 
 /-- **Lemma 5.2 as a computation**: the algorithm `prim.sqrtC` of the proof (PDF pp. 43–44),
 written in its normal form: it reads no coins and returns its value `sqrtCV` at its one cost on
 every coin sequence, so it is the constant computation `charge (cost) (value)`
-(`lemma52Comp_eq`: it *is* `prim.sqrtC`). -/
-noncomputable def lemma52Comp (prim : Primitives) (F : FormField) (N M m : ℕ)
+(`sqrtChargeC_eq`: it *is* `prim.sqrtC`). -/
+noncomputable def sqrtChargeC (prim : Primitives) (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
-  Comp.charge (lemma52Cost prim F N M m ab).time (lemma52Cost prim F N M m ab).space
+  Comp.charge (sqrtCost prim F N M m ab).time (sqrtCost prim F N M m ab).space
     (Primitives.sqrtCV F N M m ab)
 
-/-- `lemma52Comp` is the algorithm `prim.sqrtC` (as computations: equal on every coin
+/-- `sqrtChargeC` is the algorithm `prim.sqrtC` (as computations: equal on every coin
 sequence). -/
-theorem lemma52Comp_eq (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    lemma52Comp prim F N M m ab = prim.sqrtC F N M m ab := by
+theorem sqrtChargeC_eq (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+    sqrtChargeC prim F N M m ab = prim.sqrtC F N M m ab := by
   funext ω
   rw [Classical.choose_spec (prim.detVal_sqrtC F N M m ab) ω]
   rfl
 
 theorem meas_lemma52Comp (prim : Primitives) (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    (lemma52Comp prim F N M m ab).Meas := Comp.meas_charge _ _ _
+    (sqrtChargeC prim F N M m ab).Meas := Comp.meas_charge _ _ _
 
 open Classical in
 /-- The form field of `c̃⁽ι⁾` on which Lemma 5.2 runs, if `c̃⁽ι⁾` has one. -/
@@ -59,7 +59,7 @@ noncomputable def formOf {P : Params} (σ : Setup P) (ι : Side) : Option FormFi
   if h : ∃ F : FormField, F.Hyp ∧ Matches σ.C (σ.X.vec ι) F then some h.choose else none
 
 /-- Lemma 5.2's output on the pair list `ab`. -/
-noncomputable def lemma52Out (F : FormField) (N M : ℕ) (ab : List (ℤ × ℤ)) : Option ℤ[X] :=
+noncomputable def sqrtCVList (F : FormField) (N M : ℕ) (ab : List (ℤ × ℤ)) : Option ℤ[X] :=
   Primitives.sqrtCV F N M ab.length fun ν => ab.get ν
 
 /-- **The paper's Step 4 finisher**: Gaussian elimination and Lemma 5.2. -/
@@ -67,7 +67,7 @@ noncomputable def paperFinisher (P : Params) : Finisher P where
   kernel _ {_R} V := Gauss.gaussKernel V
   sqrt σ ι ab := match formOf σ ι with
     | none => none
-    | some F => lemma52Out F P.N P.M ab
+    | some F => sqrtCVList F P.N P.M ab
 
 /-! ### Admissibility -/
 
@@ -101,11 +101,11 @@ theorem aeval_ftil (F : FormField) (hF : F.Hyp) : aeval (F.θ : F.K) F.ftil = 0 
   simp
 
 /-- Lemma 5.2's spec, instantiated on a setup side satisfying its hypotheses. -/
-theorem lemma52Out_spec {P : Params} (σ : Setup P) (ι : Side)
+theorem sqrtCVList_spec {P : Params} (σ : Setup P) (ι : Side)
     (hS : σ.SqrtHyp ι) {F : FormField} (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
     (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
-    (lemma52Out F P.N P.M ab = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν) ∧
-    ∀ β, lemma52Out F P.N P.M ab = some β →
+    (sqrtCVList F P.N P.M ab = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν) ∧
+    ∀ β, sqrtCVList F P.N P.M ab = some β →
       ((aeval F.θ β : 𝓞 F.K) : F.K) ^ 2 = F.Γtil fun ν => ab.get ν := by
   obtain ⟨-, hM1, hcoef, hirr⟩ := hS
   have hd : F.d = σ.C.d := hM.1
@@ -119,8 +119,8 @@ theorem lemma52Out_spec {P : Params} (σ : Setup P) (ι : Side)
   have hpairs : ∀ ν : Fin ab.length, 1 ≤ (ab.get ν).1 ∧ (ab.get ν).1 ≤ P.N ∧
       1 ≤ (ab.get ν).2 ∧ (ab.get ν).2 ≤ P.N ∧ Int.gcd (ab.get ν).1 (ab.get ν).2 = 1 :=
     fun ν => hab _ (List.get_mem ab ν)
-  have heq : lemma52Out F P.N P.M ab =
-      L52.sqrtV F.ftil (F.Γpoly fun ν => ab.get ν) (FormField.Bbit F.d P.M P.N ab.length) :=
+  have heq : sqrtCVList F P.N P.M ab =
+      HenselSqrt.sqrtV F.ftil (F.Γpoly fun ν => ab.get ν) (FormField.Bbit F.d P.M P.N ab.length) :=
     Primitives.sqrtCV_eq F hF P.N P.M hM1 ab.length _ (Primitives.pairs_N fun ν =>
       ⟨(hpairs ν).1, (hpairs ν).2.1, (hpairs ν).2.2.1, (hpairs ν).2.2.2.1⟩)
   obtain ⟨hnone, hsome⟩ := F.sqrtV_spec hF P.N P.M hM1 hc hirr' ab.length (fun ν => ab.get ν)
@@ -153,9 +153,9 @@ theorem paperFinisher_admissible (P : Params) :
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none
-      | some F => lemma52Out F P.N P.M ab) = some β at hβ
+      | some F => sqrtCVList F P.N P.M ab) = some β at hβ
     rw [hform] at hβ
-    have hsq := (lemma52Out_spec σ ι hS hF hM ab hab).2 β hβ
+    have hsq := (sqrtCVList_spec σ ι hS hF hM ab hab).2 β hβ
     set F := hex.choose
     rw [← hM.ftil_eq]
     apply F.ftil_dvd_of_ψ hF
@@ -171,10 +171,10 @@ theorem paperFinisher_admissible (P : Params) :
     obtain ⟨hF, hM⟩ := hex.choose_spec
     change (match formOf σ ι with
       | none => none
-      | some F => lemma52Out F P.N P.M ab).isSome
+      | some F => sqrtCVList F P.N P.M ab).isSome
     rw [hform]
     set F := hex.choose
-    have hspec := (lemma52Out_spec σ ι hS hF hM ab hab).1
+    have hspec := (sqrtCVList_spec σ ι hS hF hM ab hab).1
     -- `β₀(θ)` is a square root of `Γ̃`
     have hy : ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν := by
       refine ⟨aeval (F.θ : F.K) β₀, ?_⟩
@@ -183,7 +183,7 @@ theorem paperFinisher_admissible (P : Params) :
         rw [hg, map_mul, ← hM.ftil_eq, aeval_ftil F hF, zero_mul]
       rw [map_sub, map_pow, aeval_Γof σ ι F hM ab, sub_eq_zero] at h0
       exact h0
-    show (lemma52Out F P.N P.M ab).isSome
+    show (sqrtCVList F P.N P.M ab).isSome
     rw [Option.isSome_iff_ne_none]
     exact fun h => hspec.1 h hy
 

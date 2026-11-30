@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec4.Lemma43.Bins
 
 /-!
-# Lemma 4.3, part 7: slope-bin step, `lemma_4_3_local`, `lemma_4_3`.
+# Lemma 4.3, part 7: slope-bin step, `card_subBlock_fail_le`, `lemma_4_3`.
 -/
 
 namespace IntegerFactorization
@@ -19,7 +19,7 @@ theorem bins_good (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
         ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 else 0) ≤
       (log (P.N : ℝ)) ^ 14 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card := by
   classical
-  have H := (((bins_good_diag hC).and (bins_good_off hC)).and (lemma_4_3_step_mu hC)).and
+  have H := (((bins_good_diag hC).and (bins_good_off hC)).and (L13_le_μrat hC)).and
     Params.evLargeN
   refine H.mono fun P hP ⟨⟨⟨hd, ho⟩, hμ⟩, hL⟩ => ?_
   intro q s hs
@@ -118,7 +118,7 @@ open Classical in
 `N_α` over `B_bad-a`; the bad part has `E_I ≤ L_N(1/3,−8.5)μ_rat²`; the good part, expanded
 over the `≤ 16` candidate tuned pairs (diagonal, boundary fibers, interior fibers by
 L3.5(4)(b)), gives `E_I[3∑N_α²] ≤ (ln N)^{15}M_bins^{−1}μ_rat² ≤ L_N(1/3,−0.185)μ_rat²`. -/
-theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
+theorem sum_subBlock_adjSum_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     P.LocalSetting q s →
       ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then P.adjSum g.1 g.2 q else 0) ≤
         L13 P.N (-0.185) * P.μrat q s ^ 2 * (P.subBlock s).card := by
@@ -159,7 +159,7 @@ theorem lemma_4_3_step_bins (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   nlinarith [h4, hb, hg]
 
 /-- **L4.3 step (numerics)**. -/
-theorem lemma_4_3_step_numeric : EvParams fun P =>
+theorem card_subBlock_fail_numeric : EvParams fun P =>
     2 * L13 P.N 3.80 ≤ L13 P.N 3.82 ∧ 8 * (log P.N / log 2) ≤ L13 P.N 3.82 ∧
       40000 * L13 P.N (-0.005) ≤ 1 := by
   refine EvParams.of_eventually ?_
@@ -220,11 +220,11 @@ end Params
 open Classical in
 /-- **L4.3 local statement** (PDF p. 32): for admissible `q₀` and a sub-block `I`,
 `Pr_I[(g₀, g₁) ∈ G_box and (q₀ ∣ g₀g₁ or q₀ ∉ Q₀(g₀, g₁))] ≤ 1/300`. -/
-theorem lemma_4_3_local (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem card_subBlock_fail_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     300 * (((P.subBlock s).filter (P.Fail q)).card : ℝ) ≤ (P.subBlock s).card := by
-  have H := ((lemma_4_3_step_skew.and (lemma_4_3_step_mu hC)).and
-    ((lemma_4_3_step_var hC).and (lemma_4_3_step_prune hC))).and
-    ((lemma_4_3_step_det.and (lemma_4_3_step_bins hC)).and lemma_4_3_step_numeric)
+  have H := ((card_subBlock_eskew_le.and (L13_le_μrat hC)).and
+    ((sum_subBlock_Wrat_sq_le hC).and (sum_subBlock_Prune_le hC))).and
+    ((Wrat_sub_Prune_le_card_Rq0.and (sum_subBlock_adjSum_le hC)).and card_subBlock_fail_numeric)
   refine H.mono fun P _ ⟨⟨⟨hskew, hmu⟩, hvar, hprune⟩, ⟨hdet, hbins⟩, n1, n2, n3⟩ => ?_
   intro q s hset
   set I := P.subBlock s with hI
@@ -358,7 +358,8 @@ theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
     (9 / 10 : ℝ) * P.Gbox.card ≤
       (P.Gbox.filter fun g =>
         (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card).card := by
-  have H := (lemma_4_3_step_box.and (lemma_4_3_step_primes hC)).and (lemma_4_3_local hC)
+  have H := (card_Gbox_gt_quarter.and (card_admPrimes_lt_rootPrimes hC)).and
+      (card_subBlock_fail_le hC)
   refine H.mono fun P _ ⟨⟨hbox, hprimes⟩, hloc⟩ => ?_
   intro hN
   have hbox := hbox hN

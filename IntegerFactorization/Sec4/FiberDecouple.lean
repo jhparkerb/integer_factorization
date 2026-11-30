@@ -199,8 +199,8 @@ theorem decouple_slice [NeZero C.N] (hW : 0 < C.P.W) {n m : ℕ} (hm : n = m + 1
     intro u _ t
     have hl := C.l1_le_of_abs_le (T (v t)) ηT (hv3 t)
     have e : c0 + T (u + v t) = (c0 + T u) + T (v t) := by rw [map_add, add_assoc]
-    have h1 := C.l1_add_le' (c0 + T u) (T (v t))
-    have h2 := C.l1_add_le (c0 + T u) (T (v t))
+    have h1 := C.l1_add_le_add (c0 + T u) (T (v t))
+    have h2 := C.l1_le_l1_add_add (c0 + T u) (T (v t))
     have h1' : (C.l1 ((c0 + T u) + T (v t)) : ℝ) ≤ C.l1 (c0 + T u) + C.l1 (T (v t)) := by
       exact_mod_cast h1
     have h2' : (C.l1 (c0 + T u) : ℝ) ≤ C.l1 ((c0 + T u) + T (v t)) + C.l1 (T (v t)) := by

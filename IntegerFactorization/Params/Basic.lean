@@ -33,7 +33,7 @@ theorem EvParams.mono {Φ Ψ : Params → Prop} (h : EvParams Φ)
 
 theorem e_ge_2 : (2 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
 
-theorem e_ge_27 : (2.7 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
+theorem two_point_seven_le_exp_one : (2.7 : ℝ) ≤ exp 1 := by linarith only [exp_one_gt_d9]
 
 theorem half_lt_log2 : (1 / 2 : ℝ) < log 2 := by linarith only [log_two_gt_d9]
 
@@ -111,7 +111,7 @@ theorem Spec.four_le_N (hP : P.Spec) : 4 ≤ P.N :=
     (Nat.pow_le_pow_right (show 0 < 2 by norm_num) (show 2 ≤ 10000 by norm_num))) hP.N_gt.le
 
 /-- The common core of Lemma 2.8(1): for `Υ ≥ 40` and `4(8Υ)^{4Υ} ≤ N`. -/
-theorem core_2_8_1 (hP : P.Spec) (hU : 40 ≤ Ups P.N)
+theorem d_r0_Q0_bounds_of_Ups_ge (hP : P.Spec) (hU : 40 ≤ Ups P.N)
     (hpow : 4 * (8 * Ups P.N) ^ (4 * Ups P.N) ≤ (P.N : ℝ)) :
     9 ≤ P.d ∧ 10 ≤ P.r0 ∧ 4 * P.r0 ≤ P.Q0 ∧
     (P.Q0 : ℝ) ^ P.r0 ≤ sqrt P.N / 2 ∧ (P.N : ℝ) / 8 ≤ (P.Q0 : ℝ) ^ (2 * P.r0) := by
@@ -163,7 +163,7 @@ theorem logQ0_bounds (hP : P.Spec) (hU : 40 ≤ Ups P.N)
     3 * Ups P.N - 3 ≤ 2 * (P.r0 : ℝ) ∧ 2 * (P.r0 : ℝ) ≤ 3 * Ups P.N + 5 ∧
     (40 : ℝ) ≤ P.r0 ∧ 160 ≤ (P.Q0 : ℝ) ∧ 0 ≤ log (P.Q0 : ℝ) ∧
     log (P.N : ℝ) - 3 ≤ 2 * P.r0 * log P.Q0 ∧ 2 * P.r0 * log P.Q0 ≤ log (P.N : ℝ) := by
-  obtain ⟨-, -, hQ, hQ1, hQ2⟩ := core_2_8_1 hP hU hpow
+  obtain ⟨-, -, hQ, hQ1, hQ2⟩ := d_r0_Q0_bounds_of_Ups_ge hP hU hpow
   have hΥ := abs_le.1 hP.Υh_near
   have hΥ0' : (0 : ℚ) ≤ P.Υh := by
     have : (0 : ℝ) ≤ P.Υh := by linarith

@@ -69,9 +69,9 @@ theorem iteratedDeriv_eq_zero_of_notMem {φ : ℝ → ℝ} (hsupp : ∀ x, x ∉
   rw [iteratedDeriv_eq_iteratedFDeriv, this]; rfl
 
 /-- `F(z) = e^{-1/z}`, the holomorphic extension of `h` to `Re z > 0`. -/
-noncomputable def glueC (z : ℂ) : ℂ := Complex.exp (-z⁻¹)
+noncomputable def glueComplex (z : ℂ) : ℂ := Complex.exp (-z⁻¹)
 
-theorem glueC_analyticOnNhd : AnalyticOnNhd ℂ glueC {z : ℂ | 0 < z.re} := by
+theorem glueComplex_analyticOnNhd : AnalyticOnNhd ℂ glueComplex {z : ℂ | 0 < z.re} := by
   have hU : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
   refine DifferentiableOn.analyticOnNhd (fun z hz => ?_) hU
   have hz0 : z ≠ 0 := fun h => by simp [h] at hz
@@ -94,28 +94,29 @@ theorem glue_iteratedDeriv_nonpos (k : ℕ) {s : ℝ} (hs : s ≤ 0) :
 
 /-- On `t > 0`, `h^{(k)}(t) = Re F^{(k)}(t)`. -/
 theorem glue_iteratedDeriv_eq_re (k : ℕ) : ∀ t : ℝ, 0 < t →
-    iteratedDeriv k expNegInvGlue t = (iteratedDeriv k glueC (t : ℂ)).re := by
-  have han : ∀ n, AnalyticOnNhd ℂ (iteratedDeriv n glueC) {z : ℂ | 0 < z.re} := fun n => by
-    rw [iteratedDeriv_eq_iterate]; exact glueC_analyticOnNhd.iterated_deriv n
+    iteratedDeriv k expNegInvGlue t = (iteratedDeriv k glueComplex (t : ℂ)).re := by
+  have han : ∀ n, AnalyticOnNhd ℂ (iteratedDeriv n glueComplex) {z : ℂ | 0 < z.re} := fun n => by
+    rw [iteratedDeriv_eq_iterate]; exact glueComplex_analyticOnNhd.iterated_deriv n
   induction k with
   | zero =>
     intro t ht
-    simp only [iteratedDeriv_zero, glueC, expNegInvGlue, not_le.2 ht, ↓reduceIte]
+    simp only [iteratedDeriv_zero, glueComplex, expNegInvGlue, not_le.2 ht, ↓reduceIte]
     rw [← Complex.ofReal_inv, ← Complex.ofReal_neg, ← Complex.ofReal_exp, Complex.ofReal_re]
   | succ k ih =>
     intro t ht
     have hev : iteratedDeriv k expNegInvGlue =ᶠ[nhds t]
-        fun x : ℝ => (iteratedDeriv k glueC (x : ℂ)).re :=
+        fun x : ℝ => (iteratedDeriv k glueComplex (x : ℂ)).re :=
       Filter.eventually_of_mem (Ioi_mem_nhds ht) fun x hx => ih x hx
-    have hd : HasDerivAt (iteratedDeriv k glueC) (deriv (iteratedDeriv k glueC) (t : ℂ)) (t : ℂ) :=
+    have hd : HasDerivAt (iteratedDeriv k glueComplex) (deriv (iteratedDeriv k glueComplex) (t : ℂ))
+        (t : ℂ) :=
       ((han k (t : ℂ) (by simpa using ht)).differentiableAt).hasDerivAt
     rw [iteratedDeriv_succ, hev.deriv_eq, hd.real_of_complex.deriv, ← iteratedDeriv_succ]
 
 /-- On the circle `|z - s| = s/2`: `Re(1/z) ≥ 1/(5s)`, so `|F(z)| ≤ e^{-1/(5s)}`
 (PDF p. 15). -/
-theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ}
+theorem norm_glueComplex_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ}
     (hz : z ∈ Metric.sphere (s : ℂ) (s / 2)) :
-    ‖glueC z‖ ≤ exp (-(1 / (5 * s))) := by
+    ‖glueComplex z‖ ≤ exp (-(1 / (5 * s))) := by
   rw [mem_sphere_iff_norm] at hz
   have hn : (z.re - s) ^ 2 + z.im ^ 2 = (s / 2) ^ 2 := by
     rw [← hz, Complex.sq_norm, Complex.normSq_apply]
@@ -130,12 +131,12 @@ theorem norm_glueC_le_on_sphere {s : ℝ} (hs : 0 < s) {z : ℂ}
   have key : 1 / (5 * s) ≤ z.re / Complex.normSq z := by
     rw [div_le_div_iff₀ (by positivity) hNpos, hN]
     nlinarith [(abs_le.1 hu).1, (abs_le.1 hu).2]
-  rw [glueC, Complex.norm_exp, Complex.neg_re, Complex.inv_re]
+  rw [glueComplex, Complex.norm_exp, Complex.neg_re, Complex.inv_re]
   exact Real.exp_le_exp.2 (by linarith)
 
 /-- Cauchy's estimate on the disk `|z - s| ≤ s/2` (PDF p. 15). -/
-theorem norm_iteratedDeriv_glueC_le (k : ℕ) {s : ℝ} (hs : 0 < s) :
-    ‖iteratedDeriv k glueC (s : ℂ)‖ ≤ k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k := by
+theorem norm_iteratedDeriv_glueComplex_le (k : ℕ) {s : ℝ} (hs : 0 < s) :
+    ‖iteratedDeriv k glueComplex (s : ℂ)‖ ≤ k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k := by
   have hR : 0 < s / 2 := by positivity
   have hsub : closure (Metric.ball (s : ℂ) (s / 2)) ⊆ {z : ℂ | 0 < z.re} := by
     rw [closure_ball _ hR.ne']
@@ -146,11 +147,11 @@ theorem norm_iteratedDeriv_glueC_le (k : ℕ) {s : ℝ} (hs : 0 < s) :
     show 0 < z.re
     have := (abs_le.1 (h1.trans hz)).1
     linarith
-  have hdc : DiffContOnCl ℂ glueC (Metric.ball (s : ℂ) (s / 2)) :=
+  have hdc : DiffContOnCl ℂ glueComplex (Metric.ball (s : ℂ) (s / 2)) :=
     DifferentiableOn.diffContOnCl fun z hz =>
-      (glueC_analyticOnNhd z (hsub hz)).differentiableAt.differentiableWithinAt
+      (glueComplex_analyticOnNhd z (hsub hz)).differentiableAt.differentiableWithinAt
   exact Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k hR hdc
-    fun z hz => norm_glueC_le_on_sphere hs hz
+    fun z hz => norm_glueComplex_le_on_sphere hs hz
 
 theorem glue_arith (k : ℕ) {s : ℝ} (hs : 0 < s) :
     k.factorial * exp (-(1 / (5 * s))) / (s / 2) ^ k ≤ 10 ^ k * (k.factorial : ℝ) ^ 2 := by
@@ -177,7 +178,7 @@ theorem glue_iteratedDeriv_le (k : ℕ) (s : ℝ) :
   · rw [glue_iteratedDeriv_nonpos k hs, abs_zero]; positivity
   · rw [glue_iteratedDeriv_eq_re k s hs]
     exact (Complex.abs_re_le_norm _).trans
-      ((norm_iteratedDeriv_glueC_le k hs).trans (glue_arith k hs))
+      ((norm_iteratedDeriv_glueComplex_le k hs).trans (glue_arith k hs))
 
 /-- Leibniz: `|ϕ₀^{(k)}(x)| ≤ 20^k (k!)²` (PDF p. 15). -/
 theorem phi0_iteratedDeriv_le (k : ℕ) (x : ℝ) :
@@ -682,7 +683,7 @@ theorem fourier_Gfun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab :
   exact hcl (mem_univ w)
 
 /-- `|𝓕 G(w)| ≤ |φ̂(σ w)| / (π |w|)` (the `2/|t|` bound of PDF p. 15). -/
-theorem fourier_Gfun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {w : ℝ}
+theorem fourier_Gfun_le_div_pi_abs (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {w : ℝ}
     (hw : w ≠ 0) :
     ‖𝓕 (fun v => (Gfun φ σ a b v : ℂ)) w‖ ≤ ‖𝓕 (fun x => (φ x : ℂ)) (σ * w)‖ / (π * |w|) := by
   have h := congrArg norm (fourier_Gfun_eq hφ hσ hab w)
@@ -720,13 +721,14 @@ theorem mellin_psiFun_le (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab 
   rw [two_pi_abs_sigma_mul hσ]
 
 /-- `|ψ̂(it)| ≤ (2/|t|) min(1, 2e⁶ exp(-√(σ|t|)/10))` (PDF p. 15). -/
-theorem mellin_psiFun_le' (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b) {t : ℝ}
+theorem mellin_psiFun_le_two_div_abs (hφ : GoodBump φ) {σ a b : ℝ} (hσ : 0 < σ) (hab : a ≤ b)
+    {t : ℝ}
     (ht : t ≠ 0) :
     ‖mellin (fun u => (psiFun φ σ a b u : ℂ)) (Complex.I * t)‖ ≤
       2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := by
   rw [mellin_psiFun]
   have hw : t / (2 * π) ≠ 0 := div_ne_zero ht (by positivity)
-  have h := fourier_Gfun_le' hφ hσ (neg_le_neg hab) hw
+  have h := fourier_Gfun_le_div_pi_abs hφ hσ (neg_le_neg hab) hw
   have hpi : π * |t / (2 * π)| = |t| / 2 := by
     rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]; field_simp
   rw [hpi] at h
@@ -1073,7 +1075,7 @@ theorem psiFun_common {φ : ℝ → ℝ} (hφ : GoodBump φ) {δ₁ η₁ a b : 
   have h1 : ∀ t, f t ≤ 2 * δ₁ * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) := fun t =>
     (mellin_psiFun_le hφ hσ hab' t).trans (mul_le_mul_of_nonneg_right hlen (hm0 t))
   have h2 : ∀ t, t ≠ 0 → f t ≤ 2 / |t| * min 1 (2 * exp 6 * exp (-sqrt (σ * |t|) / 10)) :=
-    fun t ht => mellin_psiFun_le' hφ hσ hab' ht
+    fun t ht => mellin_psiFun_le_two_div_abs hφ hσ hab' ht
   have hfi : Integrable f := numeric_integrable hδ.1 hσ hfc h0 h1
   have hint : Integrable (fun t : ℝ => mellin (fun u => (ψ u : ℂ)) (Complex.I * t)) :=
     (integrable_norm_iff (continuous_mellin_psiFun hφ hσ hab').aestronglyMeasurable).1 hfi

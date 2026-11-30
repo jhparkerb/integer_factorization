@@ -217,7 +217,7 @@ noncomputable def czSet (m : ℕ) (u : ZMod p) (S : Finset (ZMod p)) : Finset (Z
   S.filter (fun s => (SamplerAlgebra.czPoly m u).eval s = 0)
 
 /-- The rest `S \ S'`. -/
-noncomputable def czSetC (m : ℕ) (u : ZMod p) (S : Finset (ZMod p)) : Finset (ZMod p) :=
+noncomputable def czSetCompl (m : ℕ) (u : ZMod p) (S : Finset (ZMod p)) : Finset (ZMod p) :=
   S.filter (fun s => ¬ (SamplerAlgebra.czPoly m u).eval s = 0)
 
 end FlPoly
@@ -230,7 +230,8 @@ variable (prim : Primitives) {p : ℕ} [Fact p.Prime]
 `h = ∏_{s ∈ S'} (X − s)` and `g₁ / h = ∏_{s ∈ S \ S'} (X − s)`, `S' = {s ∈ S : (s + u)^m = 1}`. -/
 theorem detVal_czSplitC (m : ℕ) (S : Finset (ZMod p)) {u : ℕ} (hu : u < p) :
     (prim.czSplitC p m (rep p (prodLin S)) u).DetVal
-      (rep p (prodLin (czSet m (u : ZMod p) S)), rep p (prodLin (czSetC m (u : ZMod p) S))) := by
+      (rep p (prodLin (czSet m (u : ZMod p) S)), rep p (prodLin (czSetCompl m (u : ZMod p) S))) :=
+          by
   have hu' : (0 : ℤ) ≤ (u : ℤ) ∧ (u : ℤ) < p := ⟨by positivity, by exact_mod_cast hu⟩
   have hX : [(u : ℤ), 1] = rep p (X + Polynomial.C (((u : ℤ)) : ZMod p)) := (rep_X_add_C hu').symm
   have hU : (((u : ℤ)) : ZMod p) = (u : ZMod p) := by push_cast; rfl
@@ -252,10 +253,10 @@ theorem detVal_czSplitC (m : ℕ) (S : Finset (ZMod p)) {u : ℕ} (hu : u < p) :
   rw [hg]
   refine (prim.detVal_flDivModC _ _).bind ?_
   have hsplit : prodLin S = prodLin (czSet m (u : ZMod p) S) *
-      prodLin (czSetC m (u : ZMod p) S) :=
+      prodLin (czSetCompl m (u : ZMod p) S) :=
     (Finset.prod_filter_mul_prod_filter_not S _ _).symm
   have hq : prodLin S / prodLin (czSet m (u : ZMod p) S) =
-      prodLin (czSetC m (u : ZMod p) S) := by
+      prodLin (czSetCompl m (u : ZMod p) S) := by
     rw [hsplit, mul_div_cancel_left₀ _ (prodLin_monic _).ne_zero]
   rw [hq]
   exact Comp.detVal_pure _
@@ -377,14 +378,15 @@ theorem czNext_proper (R S : Finset (ZMod p)) (Sp Sl : List (Finset (ZMod p)))
     (hS : 2 ≤ S.card) (hp2 : ∀ T ∈ Sp, 2 ≤ T.card) (hl1 : ∀ T ∈ Sl, T.card = 1)
     (hsum : ((S :: Sp ++ Sl).map Finset.val).sum = R.val) (m : ℕ) (u : ZMod p)
     (h0 : 0 < (czSet m u S).card) (h1 : (czSet m u S).card < S.card) :
-    CZInv R (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl (czSetC m u S))) ∧
-      czPot (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl (czSetC m u S))) + 1 =
+    CZInv R (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl (czSetCompl m u S))) ∧
+      czPot (czNext (prl S) (Sp.map prl) (Sl.map prl) (prl (czSet m u S), prl
+          (czSetCompl m u S))) + 1 =
         czPot ((S :: Sp).map prl, Sl.map prl) := by
   set A := czSet m u S
-  set B := czSetC m u S
+  set B := czSetCompl m u S
   have hAB : A.card + B.card = S.card := Finset.card_filter_add_card_filter_not _
   have hAv : A.val + B.val = S.val := by
-    simp only [A, B, czSet, czSetC, Finset.filter_val]
+    simp only [A, B, czSet, czSetCompl, Finset.filter_val]
     exact Multiset.filter_add_not _ _
   have hne : ∀ T ∈ [A, B], T.Nonempty := by
     intro T hT
@@ -418,7 +420,7 @@ theorem czNext_proper (R S : Finset (ZMod p)) (Sp Sl : List (Finset (ZMod p)))
 /-- An improper split leaves the state unchanged. -/
 theorem czNext_improper (S : Finset (ZMod p)) (rest lin : List (List ℤ)) (m : ℕ) (u : ZMod p)
     (h : ¬ (0 < (czSet m u S).card ∧ (czSet m u S).card < S.card)) :
-    czNext (prl S) rest lin (prl (czSet m u S), prl (czSetC m u S)) = (prl S :: rest, lin) := by
+    czNext (prl S) rest lin (prl (czSet m u S), prl (czSetCompl m u S)) = (prl S :: rest, lin) := by
   rw [czNext, if_neg (by simp only [prl, length_rep_prodLin]; omega)]
 
 /-- **One pass keeps the invariant** and never raises the potential: on every coin sequence its
@@ -443,7 +445,7 @@ theorem czPass_out (T m : ℕ) (R : Finset (ZMod p)) (st : CZState) (hI : CZInv 
       · have hv : (prim.czSplitC p m (prl S) u >>=ᶜ fun hq =>
             Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq))).out (odds ω) =
             some (some (czNext (prl S) (Sp.map prl) (Sl.map prl)
-              (prl (czSet m (u : ZMod p) S), prl (czSetC m (u : ZMod p) S)))) :=
+              (prl (czSet m (u : ZMod p) S), prl (czSetCompl m (u : ZMod p) S)))) :=
           (Comp.DetVal.bind (f := fun hq =>
             Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)))
             (prim.detVal_czSplitC m S hu) (Comp.detVal_pure _)).out _
@@ -638,7 +640,7 @@ open Classical in
 /-- Integrating an indicator of the output. -/
 theorem lintegral_out_ind [Sized α] {c : Comp α} (hc : c.Meas) (P : α → Prop) :
     ∫⁻ ω, (c.out ω).elim 0 (fun o => if P o then 1 else 0) ∂coinMeasure = c.outProb P := by
-  have h := outProb_bind' (f := fun x => Comp.pure x) hc (fun _ => meas_pure _) P
+  have h := outProb_bind_out (f := fun x => Comp.pure x) hc (fun _ => meas_pure _) P
   simp only [outProb_pure] at h
   rw [← h]
   simpa using outProb_bind_pure hc id P
@@ -802,7 +804,7 @@ theorem czPass_low_ge (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R S : Finset (ZMod 
       have hv : ∀ ω, (prim.czSplitC p m (prl S) u >>=ᶜ fun hq =>
           Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq))).out ω =
           some (some (czNext (prl S) (Sp.map prl) (Sl.map prl)
-            (prl (czSet m (u : ZMod p) S), prl (czSetC m (u : ZMod p) S)))) :=
+            (prl (czSet m (u : ZMod p) S), prl (czSetCompl m (u : ZMod p) S)))) :=
         ((prim.detVal_czSplitC m S (Finset.mem_range.1 hur)).bind (f := fun hq =>
           Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)))
           (Comp.detVal_pure _)).out
@@ -963,7 +965,7 @@ theorem czRootsC_none_le (T Tcz : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (
   have hmeas := fun x o => (prim.det_czPass_meas (p := p) T ((p - 1) / 2) x o).1
   have hit := Comp.meas_iterate _ hmeas (List.replicate Tcz ()) (some (czPlace [prl R] ([], [])))
   unfold czRootsC
-  rw [Comp.outProb_bind' hit fun o => (prim.det_czFinishC p _ o).meas]
+  rw [Comp.outProb_bind_out hit fun o => (prim.det_czFinishC p _ o).meas]
   calc _ ≤ ∫⁻ ω, ((Comp.iterate (prim.czPass p T ((p - 1) / 2)) (List.replicate Tcz ())
         (some (czPlace [prl R] ([], [])))).out ω).elim 0 (fun o => if czBad o then 1 else 0)
           ∂coinMeasure := by

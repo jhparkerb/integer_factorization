@@ -4,26 +4,28 @@ import IntegerFactorization.Sec4.Lemma43
 import IntegerFactorization.Sec6.ShiftSteps
 
 /-!
-# Lemma 4.6(2), one telescoping level at the root (PDF p. 40) — `tree_root_cancel`
+# Lemma 4.6(2), one telescoping level at the root (PDF p. 40) — `E2_rootStep_le`
 
-`lemma_4_6_2_tree_root_cancel` is proved from Lemma 4.4(2) (first moments, `μ_root > 0`) and three
+`E2_rootStep_le` is proved from Lemma 4.4(2) (first moments, `μ_root > 0`) and three
 proved steps:
-* `root_cancel_acc`: on a locally good root,
+* `accRoot_le_two_mul_X0a_div_μroot`: on a locally good root,
   `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`
   for `a₀ ∈ R_{q₀}` (every `a₀ ∈ R_{q₀}` passes all filters of the root trial,
   `f_{c̃}(a₀) ∈ [1, ½√N]` for every `c̃ ∈ B̃`);
-* `root_cancel_count`: at most `log₂ N` candidate children;
-* `root_cancel_kid`: the child slices are `L̃_N ∩ B̃` cut by `f(a₀) = y`, and for a nice pick with
+* `length_rootKids_le_logb`: at most `log₂ N` candidate children;
+* `slice_rootKid_eq_and_goodNode`: the child slices are `L̃_N ∩ B̃` cut by `f(a₀) = y`, and for a
+  nice pick with
   `X_{a₀}^{(0)} > 0` a child whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1)
   (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child
   prime).
 
 `lemma_4_6_2_tree_root_bad` is proved
-from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments), `root_cancel_acc`, the proved
+from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments),
+`accRoot_le_two_mul_X0a_div_μroot`, the proved
 helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
 cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
-`root_bad_numeric`, and the two steps `root_bad_timeout` (`≤ e^{−4(ln N)²}`) and
-`root_bad_cross` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
+`rootBad_numeric`, and the two steps `rootOutC_fail_le` (`≤ e^{−4(ln N)²}`) and
+`P0_prime_dvd_f_le` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
 
 This file also proves the assembly `lemma_4_6_2_step_tree`.
 -/
@@ -479,7 +481,7 @@ theorem DescCtx.root_pass {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC 
 good root, for `a₀ ∈ R_{q₀}`, `Pr[accept a₀] ≤ X_{a₀}^{(0)}/Z^{(0)} ≤ 2X_{a₀}^{(0)}/μ_root`. Each
 trial draws `a₀` uniformly from `Λ_{q₀,r^{rat}} ∩ B_{q₀}`; every `a₀ ∈ R_{q₀}` passes the filters
 and is then accepted with probability `X_{a₀}^{(0)}` (`root_pass`). -/
-theorem lemma_4_6_2_root_cancel_acc : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem accRoot_le_two_mul_X0a_div_μroot : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → 0 < C.μroot q₀ →
       ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, (DescCtx.mk C c c').accRoot q₀ w ≤ 2 * C.X0a w c / C.μroot q₀ := by
@@ -537,7 +539,7 @@ theorem Params.Y_one_lt {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ}
 
 /-- **Root cancel step (child count)** (PDF p. 40): the candidate children of the root
 are primes `> B` dividing `f₁(a₀) ∈ [1, ½√N]`, so there are at most `log₂ N`. -/
-theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem length_rootKids_le_logb : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' : C.Vec, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       (((DescCtx.mk C c c').rootKids w).length : ℝ) ≤ logb 2 P.N := by
   classical
@@ -583,7 +585,7 @@ theorem lemma_4_6_2_root_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P =
 `B̃_core` satisfies the hypotheses of Lemma 4.4(1) (ancestor `q₀ ∈ I₀`; `X_{a₀}^{(0)} > 0` makes
 `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` excludes exceptional and skewed `p₁`; no
 cross-divisibility gives `p₁ ∤ f₂(a₀)`). -/
-theorem lemma_4_6_2_root_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem slice_rootKid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.LNBt, ∀ c' ∈ C.LNBt, ∀ w : ℤ × ℤ,
       (DescCtx.mk C c c').NiceRoot q₀ w → 0 < C.X0a w c →
       ∀ k ∈ (DescCtx.mk C c c').rootKids w,
@@ -640,7 +642,7 @@ theorem lemma_4_6_2_root_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P
     have e : C.f c w.1 w.2 = (((C.f c w.1 w.2).toNat : ℕ) : ℤ) :=
         (Int.toNat_of_nonneg (by omega)).symm
     rw [e] at hwt
-    have hsm := (lemma_3_5_1 _ _ _ hya' hua' hwt).1
+    have hsm := (wt_support_range _ _ _ hya' hua' hwt).1
     apply hsm p
     rw [Nat.mem_primeFactors]
     refine ⟨hpp, ?_, by omega⟩
@@ -729,7 +731,7 @@ the root level has mass `≤ 3 log₂ N · K`. Condition on `(f₁(a₀), f₂(a
 determined, nice picks give `GoodNode` children (or a child slice missing `B̃_core`),
 `Pr[accept a₀] ≤ 2X_{a₀}/μ_root` on locally good roots with `X_{a₀}` constant on the slice, at most
 `log₂ N` children, and `∑_{a₀} 2E[X_{a₀}]/μ_root ≤ 2(1 + e^{−26(ln ln N)²}) < 3` (Lemma 4.4(2)). -/
-theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
       ∀ (φ : TNode → C.Vec → C.Vec → ℝ) (K : ℝ), 0 ≤ K → (∀ k c₁ c₂, 0 ≤ φ k c₁ c₂) →
       (∀ k, C.GoodNode k →
@@ -738,8 +740,9 @@ theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => 
           C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootStep q₀ (fun k => φ k c₁ c₂)) ≤
         3 * logb 2 P.N * K := by
   classical
-  have H := (lemma_4_6_2_root_cancel_acc.and lemma_4_6_2_root_cancel_count).and
-    (lemma_4_6_2_root_cancel_kid.and ((lemma_4_4_2 hC).and (lemma_4_6_2_cancel_numeric.and
+  have H := (accRoot_le_two_mul_X0a_div_μroot.and length_rootKids_le_logb).and
+    (slice_rootKid_eq_and_goodNode.and ((lemma_4_4_2 hC).and
+        (two_mul_one_add_exp_loglog_le_three.and
       (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨hacc, hcnt⟩, hkid, h442, hnum, hN3⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀ φ K hK hφ hgood
@@ -905,7 +908,7 @@ theorem lemma_4_6_2_tree_root_cancel (hC : ClassicalInputs) : EvParams fun P => 
     _ ≤ 3 * (Lg * K) := mul_le_mul_of_nonneg_right hnum (mul_nonneg hLg0 hK)
     _ = 3 * logb 2 C.P.N * K := by ring
 
-/-! ### The bad root (`tree_root_bad`) -/
+/-! ### The bad root (`E2_rootBadC_le`) -/
 
 namespace DescCtx
 variable (X : DescCtx)
@@ -1150,7 +1153,7 @@ theorem DescCtx.rootF_nofail (X : DescCtx) (q₀ : ℕ) (a : ℤ × ℤ) :
 trial accepts with probability `≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉`: `Λ_{q₀,r^{rat}} ∩ B_{q₀}` is
 nonempty, a trial never returns `FAIL`, and a trial skips with probability
 `≤ 1 − (L_N(1/3, 2.80)/2)/⌈E_{q₀}²/(31q₀)⌉`. -/
-theorem lemma_4_6_2_root_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem rootTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
       (P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀)).Nonempty ∧
@@ -1159,7 +1162,7 @@ theorem lemma_4_6_2_root_skip : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
       ((DescCtx.mk C c c').rootTrial q₀).prob (fun o => o = .skip) ≤
         1 - L13 (P.N : ℝ) 2.80 / 2 / (⌈(P.Efun q₀ : ℝ) ^ 2 / (31 * q₀)⌉₊ : ℝ) := by
   classical
-  obtain ⟨C0, h362⟩ := lemma_3_6_2
+  obtain ⟨C0, h362⟩ := card_latBox_bounds_of_nonSkewed
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
   intro C hCP hC q₀ hq c hc c' hc' hLG hμ
@@ -1233,7 +1236,7 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
       ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((lemma_4_6_2_root_skip).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  refine ((rootTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
   intro C hCP hC q₀ hq c hc c' hc' hLG hμ
   obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hC q₀ hq c hc c' hc' hLG hμ
   subst hCP
@@ -1254,7 +1257,7 @@ theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = 
 `P_Lap(p₁ ∣ f_{c̃}(a₀)) ≤ 3L_N(1/3,−5)`. The shift `3(g₁X − g₀Y)uY^{d−1}` preserves `L̃_N` and
 moves `f_{c̃}(a₀)` by `3q₀n_{rat}ub₀^{d−1}`, and `p₁ ∤ 3q₀n_{rat}b₀` (`p₁ ≤ Y₂ < q₀`, `n_{rat}` is
 `B`-smooth); Lemma 4.2(2),(4) give `≤ e^{1/16}(2/B + L_N(1/3,−5)) ≤ 3L_N(1/3,−5)`. -/
-theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem P0_prime_dvd_f_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       ∀ p : ℕ, p.Prime → P.B < p → p ≤ P.Y 2 → ¬ (p : ℤ) ∣ w.2 →
         C.P0 C.LNBt (C.Bt.filter fun c => (p : ℤ) ∣ C.f c w.1 w.2) ≤ 3 * L13 P.N (-5) := by
@@ -1298,7 +1301,7 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
     have e : ((z.toNat : ℕ) : ℤ) = z := Int.toNat_of_nonneg hz1.le
     have hwt' : 0 < wt (C.P.tuned ((z : ℤ) : ℚ) C.P.J).2 (C.P.tuned ((z : ℤ) : ℚ) C.P.J).1
         ((z.toNat : ℕ) : ℤ) := by rw [e]; exact hwt
-    have hS := (lemma_3_5_1 _ _ z.toNat hy100 hu10 hwt').1
+    have hS := (wt_support_range _ _ z.toNat hy100 hu10 hwt').1
     have hdz : p ∣ z.toNat := by
       have : (p : ℤ) ∣ ((z.toNat : ℕ) : ℤ) := by rw [e]; exact h
       exact Int.natCast_dvd_natCast.1 this
@@ -1336,7 +1339,7 @@ theorem lemma_4_6_2_root_bad_cross : EvParams fun P => ∀ C : PolyCtx, C.P = P 
 
 /-- **Root bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 2L_N(1/3,−0.4) + 9 log₂N · L_N(1/3,−5) ≤ 2e^{−25(ln ln N)²}`. -/
-theorem lemma_4_6_2_root_bad_numeric : EvParams fun P =>
+theorem rootBad_numeric : EvParams fun P =>
     exp (-25 * P.llN ^ 2) + exp (-4 * log P.N ^ 2) + 2 * L13 P.N (-0.4) +
       9 * logb 2 P.N * L13 P.N (-5) ≤ 2 * exp (-25 * P.llN ^ 2) := by
   refine EvParams.of_eventually ?_
@@ -1376,9 +1379,9 @@ theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀
         2 * exp (-25 * P.llN ^ 2) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := ((lemma_4_6_2_root_cancel_acc.and lemma_4_6_2_root_bad_timeout).and
-    (lemma_4_6_2_root_bad_cross.and (lemma_4_4_2 hC))).and
-    ((lemma_4_6_2_root_bad_numeric.and lemma_4_6_2_cancel_numeric).and
+  have H := ((accRoot_le_two_mul_X0a_div_μroot.and lemma_4_6_2_root_bad_timeout).and
+    (P0_prime_dvd_f_le.and (lemma_4_4_2 hC))).and
+    ((rootBad_numeric.and two_mul_one_add_exp_loglog_le_three).and
       (hLN.and (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcross, h442⟩, ⟨hnum, hnum2⟩, hL, hN3⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀
@@ -1471,8 +1474,8 @@ theorem lemma_4_6_2_step_tree (hC : ClassicalInputs) : EvParams fun P => ∀ C :
         ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
           (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
   have H := (lemma_4_6_2_tree_local.and (lemma_4_6_2_tree_root_bad hC)).and
-    (((lemma_4_6_2_tree_node_bad hC).and (lemma_4_6_2_tree_root_cancel hC)).and
-      ((lemma_4_6_2_tree_node_cancel hC).and
+    (((lemma_4_6_2_tree_node_bad hC).and (E2_rootStep_le hC)).and
+      ((E2_nodeStep_le hC).and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
   refine H.mono fun P _ ⟨⟨hloc, hrb⟩, ⟨hnb, hrc⟩, hnc, hN⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀

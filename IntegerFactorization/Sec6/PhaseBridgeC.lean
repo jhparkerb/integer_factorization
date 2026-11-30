@@ -55,7 +55,7 @@ theorem measurePreserving_loopCoins : MeasurePreserving loopCoins coinMeasure co
   measurePreserving_evens.comp ((measurePreserving_odds_iterate 1).comp measurePreserving_evens)
 
 /-- A trial's draw coins and tail coins are independent fair coin sequences. -/
-theorem measurePreserving_drawTail1 :
+theorem measurePreserving_trialDrawTail :
     MeasurePreserving (fun c => (evens (evens c), odds^[3] (evens c))) coinMeasure
       (coinMeasure.prod coinMeasure) := by
   have h := ((MeasurePreserving.id coinMeasure).prod (measurePreserving_odds_iterate 2)).comp
@@ -74,7 +74,7 @@ theorem measurePreserving_drawTail (M : ℕ) :
         (Measure.pi fun _ : Fin M => coinMeasure)) := by
   have h1 := (Comp.measurePreserving_passCoins M).comp measurePreserving_loopCoins
   have h2 := measurePreserving_pi (fun _ : Fin M => coinMeasure)
-    (fun _ : Fin M => coinMeasure.prod coinMeasure) fun _ => measurePreserving_drawTail1
+    (fun _ : Fin M => coinMeasure.prod coinMeasure) fun _ => measurePreserving_trialDrawTail
   have h3 := measurePreserving_arrowProdEquivProdArrow (ℕ → Bool) (ℕ → Bool) (Fin M)
     (fun _ => coinMeasure) (fun _ => coinMeasure)
   exact (h3.comp h2).comp h1
@@ -182,7 +182,7 @@ pairs `acc`, after the trials `pre`. -/
 def BInv (pre : List (Fin M)) (accC : List (ℕ × Acc)) (acc : List (Fin M × PRel)) : Prop :=
   accList (P := P) accC = acc.map (fun y => (wOf z y.1, y.2)) ∧
   accC.map Prod.fst = acc.map (fun y => y.1.val) ∧
-  (∀ x ∈ accC, AccInvC σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2)) ∧
+  (∀ x ∈ accC, AccRecordInv σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2)) ∧
   (∀ y ∈ acc, IsUnit (wOf z y.1) ∧ (fzB prim fac σ (s := s) C).trial (some y.1) (wOf z y.1) =
     .accept y.2) ∧
   (acc.map Prod.fst).Sublist pre
@@ -194,7 +194,7 @@ def BridgeOK (r : BOut P.N M) (o : Option LSt) : Prop :=
   | .split d => o = some (.split d)
   | .nonunit m => o = some (.split (Nat.gcd (Blind.zval z m) P.N))
   | .rel T Y => ∃ zs accC, o = some (.ok (zs, accC)) ∧ Rtot σ ≤ accC.length ∧
-      (∀ x ∈ accC, AccInvC σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2)) ∧
+      (∀ x ∈ accC, AccRecordInv σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2)) ∧
       step45V σ zs (accC.map Prod.fst) (accList (P := P) accC) =
         if 1 < Nat.gcd ((∏ m ∈ T, (Blind.zval z m : ZMod P.N)) - Y).val P.N ∧
           Nat.gcd ((∏ m ∈ T, (Blind.zval z m : ZMod P.N)) - Y).val P.N < P.N
@@ -295,7 +295,7 @@ theorem bridge_scan (hs : s < P.N) (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fa
           simp [hwa]
         have hF' : accC'.map Prod.fst = (acc ++ [(m, accRel a)]).map (fun y => y.1.val) := by
           rw [List.map_append, List.map_append, hF]; rfl
-        have hA' : ∀ x ∈ accC', AccInvC σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2) := by
+        have hA' : ∀ x ∈ accC', AccRecordInv σ x.2 ∧ x.2.2.2 = parity σ (accRel x.2) := by
           intro x hx
           rcases List.mem_append.1 hx with hx | hx
           · exact hA x hx

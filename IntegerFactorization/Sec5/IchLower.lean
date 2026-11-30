@@ -12,10 +12,10 @@ the size of `I_ch(ι)`:
 > therefore needs expected `O(d ln x_ch) ≤ L_N(1/3, 0.6)` proposals, giving total expected time
 > `≤ L_N(1/3, 7)` and capped timeout probability `≤ L_N(1/3, −1)`."
 
-`lemma_5_1_3_step_Ich_upper` (Lemma513.lean) is the upper half of `(½ + o(1)) Li(x_ch)`; this
-file proves the lower half, `lemma_5_1_3_step_Ich_lower`, from the same inputs
+`card_Ich_le` (Lemma513.lean) is the upper half of `(½ + o(1)) Li(x_ch)`; this
+file proves the lower half, `card_Ich_ge`, from the same inputs
 (`cheb_K_close`, `diff_le_Ich_card`, `badCount_small`, `Li_diff_half`), and its consequence
-`|I_ch(ι)| ≥ x_ch / (4 ln x_ch)` (`lemma_5_1_3_step_Ich_ge_div_log`), which is the form the
+`|I_ch(ι)| ≥ x_ch / (4 ln x_ch)` (`xch_div_four_log_le_card_Ich`), which is the form the
 "expected `O(d ln x_ch)` proposals" count uses.
 -/
 
@@ -35,8 +35,8 @@ theorem exp_neg22_le_quarter : exp (-22 : ℝ) ≤ exp (-19) / 4 := by
 /-- **L5.1(3) step (size of `I_ch`, lower half)** (PDF p. 42): "Stark's lemma and effective
 Chebotarev (Proposition 2.6(5)) applied to `K_ι/K_ι` yield `|I_ch(ι)| = (½ + o(1)) Li(x_ch)`
 (ideals of degree `≥ 2` or dividing `2NΔ̃_ι` contribute `O(d x_ch^{1/2})`)": the lower half,
-`|I_ch(ι)| ≥ (½ − e^{−19}) Li(x_ch)`, by the same argument as `lemma_5_1_3_step_Ich_nonempty`. -/
-theorem lemma_5_1_3_step_Ich_lower (hC : ClassicalInputs) : EvParams fun P =>
+`|I_ch(ι)| ≥ (½ − e^{−19}) Li(x_ch)`, by the same argument as `Ich_nonempty`. -/
+theorem card_Ich_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       (1 / 2 - exp (-19)) * Li P.xch ≤ ((F.Ich P.N P.xch).card : ℝ) := by
   have hε : (0 : ℝ) < exp (-19) / 4 := by positivity
@@ -59,12 +59,12 @@ theorem lemma_5_1_3_step_Ich_lower (hC : ClassicalInputs) : EvParams fun P =>
   linarith [hd.1, hd.2, hc1.1, hc1.2, hc2.1, hc2.2]
 
 /-- **`|I_ch(ι)| ≥ x_ch / (4 ln x_ch)`** (PDF p. 42, the bound behind "each sample therefore
-needs expected `O(d ln x_ch)` proposals"): from `lemma_5_1_3_step_Ich_lower` and
+needs expected `O(d ln x_ch)` proposals"): from `card_Ich_ge` and
 `Li(x) ≥ (x − 2)/ln x`. -/
-theorem lemma_5_1_3_step_Ich_ge_div_log (hC : ClassicalInputs) : EvParams fun P =>
+theorem xch_div_four_log_le_card_Ich (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       (P.xch : ℝ) / (4 * log P.xch) ≤ ((F.Ich P.N P.xch).card : ℝ) := by
-  refine ((lemma_5_1_3_step_Ich_lower hC).and (xch_large 5)).mono fun P _ hP F hF hH => ?_
+  refine ((card_Ich_ge hC).and (xch_large 5)).mono fun P _ hP F hF hH => ?_
   obtain ⟨hlow, hx5⟩ := hP
   have hI := hlow F hF hH
   have hlog : 0 < log (P.xch : ℝ) := log_pos (by linarith)

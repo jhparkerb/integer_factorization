@@ -10,12 +10,12 @@ relation (6.1). Proof of Theorem 1.1, Step 3 (PDF p. 48): Step 4 forms `Y` from 
 relations, inverting `c_{ι,d}`, `g₁`, `f̃′_ι(c_{ι,d} m_N)` and `c_{ι,d}(a − b m_N)` modulo `N`.
 
 * `pairs_cop_of_relInv2`: every pair `(a, b)` of an accepted relation's side lists is coprime
-  (`TreePost`'s `EntryOK1.cop`, `EntryOK.cop`);
+  (`TreePost`'s `EntryOKSideOne.cop`, `EntryOK.cop`);
 * `allOut_trialC_parity`, `aeOut_trialC_accP`: almost surely every accepted record of `trialC`
-  run on the stored primes and factor bases has `AccInvC` and stored parity vector
+  run on the stored primes and factor bases has `AccRecordInv` and stored parity vector
   `= Phase.parity` of its relation (`out_parityC`);
 * `good2_units`: from Step 2's good event `Good2`, the units `UnitsOK` and `f̃′_ι(c_{ι,d} m_N)`;
-* `yok_of_accInv`: hence `YOK` for any list of accepted records with `AccInvC`.
+* `yok_of_accInv`: hence `YOK` for any list of accepted records with `AccRecordInv`.
 -/
 
 namespace IntegerFactorization
@@ -27,9 +27,10 @@ namespace PhaseC
 
 variable {P : Params} {σ : Setup P}
 
-/-- The pairs of an accepted relation are coprime (the descents' `TreePost`: `EntryOK1.cop` for
+/-- The pairs of an accepted relation are coprime (the descents' `TreePost`: `EntryOKSideOne.cop`
+for
 the root pair `(a₀, b₀)`, `EntryOK.cop` for every node). -/
-theorem pairs_cop_of_relInv2 {r : PRel} (h : RelInv2 σ r) :
+theorem pairs_cop_of_relInv2 {r : PRel} (h : RelTreesPost σ r) :
     ∀ ι, ∀ x ∈ sideList r ι, Int.gcd x.1.1 x.1.2 = 1 := by
   intro ι x hx
   unfold sideList at hx
@@ -50,12 +51,13 @@ variable (prim : Primitives) (σ) (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- **The stored parity vector is `Phase.parity`** (Definition 6.1, Step 3(c), PDF p. 46), on every
 coin sequence: if the trial runs on the stored primes `≤ B` and factor bases and the characters lie
-in `I_ch`, an accepted record whose relation has coprime pairs (`RelInv2`) stores
+in `I_ch`, an accepted record whose relation has coprime pairs (`RelTreesPost`) stores
 `parity σ (accRel a)` (`out_parityC`). -/
 theorem allOut_trialC_parity (hfac : FacSpec fac P.N) {s : ℤ} (hs : s < P.N)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
     (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AllOut
-      fun o => ∀ z a, o = .accept z a → RelInv2 σ (accRel a) → a.2.2 = parity σ (accRel a) := by
+      fun o => ∀ z a, o = .accept z a → RelTreesPost σ (accRel a) → a.2.2 = parity σ (accRel a) :=
+          by
   intro c v hv z a hza hR2
   subst hza
   rw [out_trialC prim σ fac _ _ _ hfac s hs] at hv
@@ -92,13 +94,13 @@ theorem allOut_trialC_parity (hfac : FacSpec fac P.N) {s : ℤ} (hs : s < P.N)
   exact (Option.some.inj hpv).symm
 
 /-- **Accepted records, almost surely** (Definition 6.1, Step 3(b)–(c), PDF pp. 45–46; used on
-PDF p. 48): `AccInvC` (`aeOut_trialC_acc`) and the stored parity vector is `parity`
+PDF p. 48): `AccRecordInv` (`aeOut_trialC_acc`) and the stored parity vector is `parity`
 (`allOut_trialC_parity`). -/
 theorem aeOut_trialC_accP [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
     (hs : s < P.N) (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
     (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AEOut
-      fun o => ∀ z a, o = .accept z a → AccInvC σ a ∧ a.2.2 = parity σ (accRel a) :=
+      fun o => ∀ z a, o = .accept z a → AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) :=
   ((aeOut_trialC_acc prim σ fac _ _ _ hP hL hfac hfacOk hTF hs).and
     (Comp.aeOut_of_allOut (allOut_trialC_parity σ prim fac hfac hs hch₁ hch₂))).mono
     fun _ h z a hza => ⟨h.1 z a hza, h.2 z a hza (h.1 z a hza).2.2⟩
@@ -141,7 +143,7 @@ the setup's units, `f̃′_ι(c_{ι,d} m_N)`, and every `c_{ι,d}(a − b m_N)` 
 theorem yok_of_accInv [NeZero P.N] (hN : 2 ≤ P.N) (hU : UnitsOK σ)
     (hd : ∀ ι, IsUnit
       (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N))
-    (acc : List (ℕ × Acc)) (hacc : ∀ x ∈ acc, AccInvC σ x.2) :
+    (acc : List (ℕ × Acc)) (hacc : ∀ x ∈ acc, AccRecordInv σ x.2) :
     YOK σ ((accList (P := P) acc).map Prod.snd) := by
   refine ⟨hN, hU, hd, fun r hr ι y hy => ?_⟩
   simp only [accList, List.map_map, List.mem_map, Function.comp_apply] at hr

@@ -14,7 +14,7 @@ import Mathlib.Tactic.ReduceModChar
 import Mathlib.Topology.Sheaves.Presheaf
 
 /-!
-# Counting coprime pairs in a box (for `lemma_4_3_step_box`)
+# Counting coprime pairs in a box (for `card_Gbox_gt_quarter`)
 
 Pure number theory (no `Params`): for `G ≥ 15`, the number of pairs `(a, b) ∈ [G, 2G]²` with
 `gcd(a, b) = 1` and `3 ∤ ab` is `≥ 0.27 (G+1)² − O(G log G)`. Proof: truncated Möbius inversion

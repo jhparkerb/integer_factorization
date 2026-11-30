@@ -718,10 +718,10 @@ trial division of `N` by odd integers `3, 5, 7, …, N − 2`."
 The parameters and the test cost `(ln N)^{O(1)}` bit operations and space (Lemma 2.8, PDF p. 12:
 "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
 deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"),
-charged by `polyLogC`; the record is `Params.stage4 N` (Definition 2.7; `Params.stage4_spec`). -/
+charged by `polyLogC`; the record is `Params.ofN N` (Definition 2.7; `Params.ofN_spec`). -/
 noncomputable def singleSplitC (N : ℕ) : Comp ℕ :=
-  prim.polyLogC N (decide (Params.stage4 N).Valid) >>=ᶜ fun v =>
-    if v then race (PhaseC.phaseC prim (Params.stage4 N) fac) (prim.bgC N)
+  prim.polyLogC N (decide (Params.ofN N).Valid) >>=ᶜ fun v =>
+    if v then race (PhaseC.phaseC prim (Params.ofN N) fac) (prim.bgC N)
     else prim.minDivC N
 
 /-- The search for `d*` of one worklist item `N₂` (Definition 6.1 (2), PDF p. 45): "If
@@ -734,7 +734,7 @@ the restriction is how Lean sees that the recursion terminates, and it makes the
 `SingleSplit(N₂)` a function of `N₂` alone. -/
 noncomputable def findDivC (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
-  prim.polyLogC N2 (Params.stage4 N2).B >>=ᶜ fun B =>
+  prim.polyLogC N2 (Params.ofN N2).B >>=ᶜ fun B =>
     prim.trialDivC N2 (oddList (min B (N2 - 2))) >>=ᶜ fun o => match o with
       | some d => Comp.pure d
       | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
@@ -768,7 +768,7 @@ theorem allOut_singleSplitC {N : ℕ} (ho : Odd N) (h3 : 3 ≤ N) (hnp : ¬ N.Pr
   split
   · intro ω y hy
     rcases out_race _ _ hy with ⟨k, hk⟩ | hb
-    · have := PhaseC.phaseC_proper prim (Params.stage4 N) fac _ y hk
+    · have := PhaseC.phaseC_proper prim (Params.ofN N) fac _ y hk
       exact this
     · exact prim.allOut_bgC ho h3 hnp ω y hb
   · exact prim.allOut_minDivC ho h3 hnp
@@ -819,7 +819,7 @@ theorem allOut_findDivC_le (N2 : ℕ) : (prim.findDivC fac N2).AllOut (· ≤ ma
         split
         · intro ω y hy
           rcases out_race _ _ hy with ⟨k, hk⟩ | hb
-          · have := PhaseC.phaseC_proper prim (Params.stage4 N2)
+          · have := PhaseC.phaseC_proper prim (Params.ofN N2)
               (fun m => if m < N2 then fac m else Comp.pure []) _ y hk
             exact le_trans (le_of_lt this.2.1) (le_max_right _ _)
           · exact prim.allOut_getD_le (fun t ht => by have := mem_oddList ht; omega) ω y hb
@@ -1221,13 +1221,13 @@ odd composite `N`, not a prime power, free of prime factors `≤ B`, one outer p
 proper divisor with probability `> 1/3`. -/
 theorem phaseC_facBelow_one_third (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
-      (∀ p, p.Prime → p ∣ N → (Params.stage4 N).B < p) → ∀ M, N ≤ M →
-        1 / 3 < (PhaseC.phaseC prim (Params.stage4 N) (prim.facBelow M)).outProb
+      (∀ p, p.Prime → p ∣ N → (Params.ofN N).B < p) → ∀ M, N ≤ M →
+        1 / 3 < (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)).outProb
           fun o => ∃ d, o = some d ∧ Phase.Proper N d := by
   obtain ⟨N₀, h⟩ := PhaseC.phaseC_one_third hC
   refine ⟨max N₀ (Nalg + 1), fun N hN hodd hnp hpp hB M hM => ?_⟩
-  have hspec := Params.stage4_spec N (by omega)
-  have hP := h (Params.stage4 N) hspec (le_trans (le_max_left _ _) hN)
+  have hspec := Params.ofN_spec N (by omega)
+  have hP := h (Params.ofN N) hspec (le_trans (le_max_left _ _) hN)
   exact hP hodd hnp hpp hB prim _ (prim.facSpec_facBelow hM) (fun m => by
     unfold Primitives.facBelow
     split_ifs

@@ -14,14 +14,15 @@ probability `≤ L_N(1/3, −1)`."
 * `chDraw_timeout_le`: for every sufficiently large `N`, the capped sampler of `I_ch(ι)` times out
   with probability `≤ L_N(1/3, −1)`, from `chDraw_none_real` (`Pr[timeout] ≤ T_out(2 · 2^{−T_el} +
   2^d (7/8)^{T_cz} + T_cz 2^{−T_el}) + (1 − |I_ch|/(4Kd))^{T_out}`), `|I_ch| ≥ x_ch/(4 ln x_ch)`
-  (`lemma_5_1_3_step_Ich_ge_div_log`), `ln x_ch ≤ K_ch ≤ L_N(1/3, 3/5)` (`Params.Kch_le`):
+  (`xch_div_four_log_le_card_Ich`), `ln x_ch ≤ K_ch ≤ L_N(1/3, 3/5)` (`Params.Kch_le`):
   the outer cap `T_out ≥ e^{2Λ−2}` is `e^{1.4Λ}/(16e² ln N)` times the expected number
   `≤ 16 d ln x_ch` of proposals.
 * `Lch_timeout_le`: `2 L_ch L_N(1/3, −1) ≤ 1/100` for large `N`.
-* `step2_char_ge`: Proof of Theorem 1.1, Step 3 (PDF p. 47): "By Lemma 5.1(3), Step 2 finishes
+* `chDraw_jointKernel_card_le_four_ge`: Proof of Theorem 1.1, Step 3 (PDF p. 47): "By Lemma 5.1(3),
+  Step 2 finishes
   without timeout and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`", for the `L_ch`
   i.i.d. capped draws `iidDraw (chDraw P f̃_ι) L_ch` (`ι = 1, 2`): `iid_pair_cert_ge` with
-  `lemma_5_1_3_cert`, `chDraw_real` and `chDraw_timeout_le`.
+  `jointKernel_card_le_four_frac_ge`, `chDraw_real` and `chDraw_timeout_le`.
 -/
 
 namespace IntegerFactorization
@@ -181,7 +182,7 @@ theorem chDraw_timeout_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → ∀ prim : Primitives,
       ((prim.chDraw P F.ftil).outProb (· = none)).toReal ≤ L13 P.N (-1) := by
   refine (((char_polylog.and Params.evLargeN).and (xch_large 20)).and
-    ((lemma_5_1_3_step_Ich_ge_div_log hC).and lemma_2_8_valid)).mono
+    ((xch_div_four_log_le_card_Ich hC).and valid_and_Kch_add_one_le)).mono
     fun P hP hall F hF hH prim => ?_
   obtain ⟨⟨⟨hpoly, hL⟩, hx20⟩, hI, -, hKch⟩ := hall
   obtain ⟨hp1, hp2, hp3, -⟩ := hpoly
@@ -321,9 +322,10 @@ finishes without timeout and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with pro
 the `L_ch` i.i.d. capped draws from `I_ch(1)` and `I_ch(2)` (`Comp.iidDraw (chDraw P f̃_ι) L_ch`,
 Definition 6.1 Step 2, PDF p. 45), the probability that both finish without timeout with
 `|E₁| |E₂| ≤ 4` (`dim_{𝔽₂}(E₁ × E₂) ≤ 2`) is `≥ 98/100`. From `iid_pair_cert_ge` with
-Lemma 5.1(3)'s count (`lemma_5_1_3_cert`), the law of one capped draw (`chDraw_real`), its timeout
+Lemma 5.1(3)'s count (`jointKernel_card_le_four_frac_ge`), the law of one capped draw
+(`chDraw_real`), its timeout
 `≤ L_N(1/3, −1)` (`chDraw_timeout_le`) and `2 L_ch L_N(1/3, −1) ≤ 1/100` (`Lch_timeout_le`). -/
-theorem step2_char_ge (hC : ClassicalInputs) : EvParams fun P =>
+theorem chDraw_jointKernel_card_le_four_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), CertHyp P F₁ → CertHyp P F₂ →
       ∀ prim : Primitives,
       (98 / 100 : ℝ) ≤ ∑ t ∈ Fintype.piFinset (fun _ : Fin (Lch P) => F₁.Ich P.N P.xch),
@@ -332,8 +334,9 @@ theorem step2_char_ge (hC : ClassicalInputs) : EvParams fun P =>
           ((Comp.iidDraw (prim.chDraw P F₂.ftil) (Lch P)).outProb (· = some u)).toReal *
           (if Nat.card (F₁.jointKernel h₁ t) * Nat.card (F₂.jointKernel h₂ u) ≤ 4 then 1
             else 0) := by
-  refine ((((lemma_5_1_3_cert hC).and (chDraw_timeout_le hC)).and Lch_timeout_le).and
-    ((lemma_5_1_3_step_Ich_ge_div_log hC).and char_field_facts)).mono
+  refine ((((jointKernel_card_le_four_frac_ge hC).and
+      (chDraw_timeout_le hC)).and Lch_timeout_le).and
+    ((xch_div_four_log_le_card_Ich hC).and char_field_facts)).mono
     fun P hP hall F₁ F₂ h₁ h₂ hH₁ hH₂ prim => ?_
   obtain ⟨⟨⟨hcert, htime⟩, hLch⟩, hI, hfacts⟩ := hall
   classical

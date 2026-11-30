@@ -1,16 +1,18 @@
 import IntegerFactorization.Sec6.Lemma46Tree
 
 /-!
-# Lemma 4.6(2), one telescoping level at a node (PDF p. 40) — `tree_node_cancel`
+# Lemma 4.6(2), one telescoping level at a node (PDF p. 40) — `E2_nodeStep_le`
 
-`lemma_4_6_2_tree_node_cancel` is proved from Lemma 4.4(1) (first moments, `μ_node > 0`) and four
+`E2_nodeStep_le` is proved from Lemma 4.4(1) (first moments, `μ_node > 0`) and four
 steps:
-* `cancel_acc`: on a locally good node, `Pr[accept a] ≤ X_a / Z̃_clean ≤ 2X_a/μ_node`;
-* `cancel_count`: at most `log₂ N` candidate children;
-* `cancel_kid`: child slices are the parent's slices cut by `f(a) = y`, and if `X_a > 0`, a child
+* `acc_le_two_mul_Xa_div_μnode`: on a locally good node,
+  `Pr[accept a] ≤ X_a / Z̃_clean ≤ 2X_a/μ_node`;
+* `length_kids_le_logb`: at most `log₂ N` candidate children;
+* `slice_kid_eq_and_goodNode`: child slices are the parent's slices cut by `f(a) = y`, and if
+  `X_a > 0`, a child
   whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1);
-* `cancel_clean`: `A_clean` is a clean set (Lemma 3.6(4));
-plus `cancel_numeric` (`2(1 + e^{−26(ln ln N)²}) ≤ 3`).
+* `cleanSet_AcleanSet_of_goodNode`: `A_clean` is a clean set (Lemma 3.6(4));
+plus `two_mul_one_add_exp_loglog_le_three` (`2(1 + e^{−26(ln ln N)²}) ≤ 3`).
 
 Proved here: the tower property for `E2` (`PolyCtx.E2_tower`, conditioning on the values
 `(f_{c̃}(a), f_{c̃'}(a))`), invariance of the children and of niceness under equal values, the
@@ -245,7 +247,7 @@ theorem slice_eq (v : TNode) (p jj : Fin v.H.length → ℕ) (hD : C.NodeHyp (v.
 
 end PolyCtx
 
-/-! ### Size of the candidate children (used by `cancel_count`) -/
+/-! ### Size of the candidate children (used by `length_kids_le_logb`) -/
 
 namespace DescCtx
 
@@ -487,7 +489,7 @@ theorem trialLoop_prob_ok_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (h
 
 end IntegerFactorization
 
-/-! ### Acceptance probabilities at an algebraic node (used by `cancel_acc`) -/
+/-! ### Acceptance probabilities at an algebraic node (used by `acc_le_two_mul_Xa_div_μnode`) -/
 
 namespace IntegerFactorization
 open Real
@@ -991,7 +993,7 @@ theorem PolyCtx.Xa_pos_range {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) {
       by_contra h; unfold wt at hpos'; rw [if_neg h] at hpos'; exact lt_irrefl _ hpos'
     have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
     rw [e] at hpos'
-    have h35 := lemma_3_5_1 y u n.toNat hy hu hpos'
+    have h35 := wt_support_range y u n.toNat hy hu hpos'
     refine ⟨by omega, ?_, h35.1⟩
     rw [e]; exact_mod_cast h35.2.2.1.trans hyu
   exact ⟨⟨hy1, hu1, hrange _ _ _ hy1 hu1 hw1' hp1⟩, ⟨hy2, hu2, hrange _ _ _ hy2 hu2 hw2' hp2⟩⟩
@@ -1130,7 +1132,7 @@ theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
 end IntegerFactorization
 
 
-/-! ### The child of a node (used by `cancel_kid`) -/
+/-! ### The child of a node (used by `slice_kid_eq_and_goodNode`) -/
 
 namespace IntegerFactorization
 open Real
@@ -1308,7 +1310,7 @@ for `a ∈ A_clean`, `Pr[AlgNode accepts a] ≤ X_a / Z̃_alg ≤ X_a / Z̃_clea
 draws `a` uniformly from `Λ_{q,r_q} ∩ B_q` and accepts with probability `X_a` exactly when `a`
 passes the filters; on the slices every `a ∈ A_clean` passes them (`q ∣ f_ι(a)` from
 `q ∣ f(r_q,1)`, the range guards for `N ≥ N₀`, `A_clean ⊆ A_alg`). -/
-theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem acc_le_two_mul_Xa_div_μnode (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
@@ -1317,7 +1319,7 @@ theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C 
           2 * C.Xa ((DescCtx.mk C c c').nd v) w ((DescCtx.mk C c c').vec v.ι)
             ((DescCtx.mk C c c').vec v.ι.other) / C.μnode ((DescCtx.mk C c c').nd v) := by
   classical
-  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP _ _ v hv c hc c' hc' hLG w hw => ?_⟩
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)
@@ -1382,7 +1384,7 @@ theorem lemma_4_6_2_cancel_acc (hC : ClassicalInputs) : EvParams fun P => ∀ C 
 
 /-- **Cancel step (child count)** (PDF p. 40): the candidate children are primes
 `> B` dividing `C_ι, C_{ι′} ∈ [1, N^{1/10}]`, so there are at most `2 log_B N^{1/10} ≤ log₂ N`. -/
-theorem lemma_4_6_2_cancel_count : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem length_kids_le_logb : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, ∀ w ∈ (DescCtx.mk C c c').aclean v,
         (((DescCtx.mk C c c').kids v w).length : ℝ) ≤ logb 2 P.N := by
@@ -1545,7 +1547,7 @@ meet `B̃_core` and `X_a > 0`, the child satisfies the hypotheses of Lemma 4.4(1
 child is valid": `E_sk(a)` excludes the forbidden primes, skewed and exceptional primes up to
 `y_{s,a}`; `X_a > 0` makes `C_s` `y_{s,a}`-smooth, so every child prime is `≤ y_{s,a}`; without it,
 children in `(y_{s,a}, y(j)]` escape `E_sk`, since `y_{s,a} < y(j)`). -/
-theorem lemma_4_6_2_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem slice_kid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, ∀ w ∈ (DescCtx.mk C c c').aclean v,
       (DescCtx.mk C c c').Nice v w → ∀ k ∈ (DescCtx.mk C c c').kids v w,
@@ -1721,11 +1723,11 @@ theorem lemma_4_6_2_cancel_kid : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
 
 /-- **Cancel step (clean set)** (Lemma 3.6(4)): at a node satisfying the hypotheses of
 Lemma 4.4(1), `A_clean` is a clean set for its ancestor data. -/
-theorem lemma_4_6_2_cancel_clean (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem cleanSet_AcleanSet_of_goodNode (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       P.CleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc
         (P.AcleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc) := by
-  obtain ⟨N₁, h1⟩ := lemma_3_6_4_AcleanSet hC
+  obtain ⟨N₁, h1⟩ := cleanSet_AcleanSet hC
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP hC' _ v hv => ?_⟩
   subst hCP
@@ -1736,7 +1738,8 @@ theorem lemma_4_6_2_cancel_clean (hC : ClassicalInputs) : EvParams fun P => ∀ 
 
 
 /-- **Cancel step (numerics)**: `2(1 + e^{−26(ln ln N)²}) ≤ 3`. -/
-theorem lemma_4_6_2_cancel_numeric : EvParams fun P => 2 * (1 + exp (-26 * P.llN ^ 2)) ≤ 3 := by
+theorem two_mul_one_add_exp_loglog_le_three : EvParams fun P => 2 * (1 + exp
+    (-26 * P.llN ^ 2)) ≤ 3 := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_exp_loglog_le (a := 26) (η := 1 / 2) (by norm_num) (by norm_num)]
     with N h P hPN _
@@ -1746,13 +1749,13 @@ theorem lemma_4_6_2_cancel_numeric : EvParams fun P => 2 * (1 + exp (-26 * P.llN
 
 open Classical in
 /-- **Tree step (one telescoping level at a node)** (PDF p. 40): as
-`lemma_4_6_2_tree_root_cancel`, at a node satisfying the hypotheses of Lemma 4.4(1), using
+`E2_rootStep_le`, at a node satisfying the hypotheses of Lemma 4.4(1), using
 `Pr[accept a] ≤ X_a/Z̃_alg ≤ 2X_a/μ_node` on locally good nodes, at most `log₂ N` children on
 the two sides together (primes `> B` of two integers `≤ √N/2`), and Lemma 4.4(1) for the first
 moments. The slices refine exactly: for an accepted `a` (primitive, `a ∈ Λ_{q,r_q}`, `q ∣ y_ι`)
 and a child `k`, `slice v s ∩ {f(a) = y_s} = slice k s` (`q ∣ f(r_q,1)` and `p ∣ f(r_p,1)` follow
 from `q ∤ b`, `p ∤ b`). -/
-theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ (φ : TNode → C.Vec → C.Vec → ℝ) (K : ℝ), 0 ≤ K → (∀ k c₁ c₂, 0 ≤ φ k c₁ c₂) →
       (∀ k, C.GoodNode k →
@@ -1760,9 +1763,9 @@ theorem lemma_4_6_2_tree_node_cancel (hC : ClassicalInputs) : EvParams fun P => 
       C.E2 (C.slice v .one) (C.slice v .two) (fun c₁ c₂ =>
           C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeStep (fun k => φ k c₁ c₂) v) ≤
         3 * logb 2 P.N * K := by
-  have H := ((lemma_4_6_2_cancel_acc hC).and lemma_4_6_2_cancel_count).and
-    ((lemma_4_6_2_cancel_kid.and (lemma_4_6_2_cancel_clean hC)).and
-      ((lemma_4_4_1 hC).and (lemma_4_6_2_cancel_numeric.and
+  have H := ((acc_le_two_mul_Xa_div_μnode hC).and length_kids_le_logb).and
+    ((slice_kid_eq_and_goodNode.and (cleanSet_AcleanSet_of_goodNode hC)).and
+      ((lemma_4_4_1 hC).and (two_mul_one_add_exp_loglog_le_three.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨hacc, hcnt⟩, ⟨hkid, hcl⟩, h441, hnum, hN3⟩ => ?_
   intro C hCP hHyp hg v hv φ K hK hφ hgood

@@ -75,7 +75,7 @@ theorem out_wtC (y u : ℕ) (n : ℤ) (ω : ℕ → Bool) :
 
 /-- The almost-sure part of a node trial's acceptance: the gate `gcd(a g₁ − b g₀, N) = 1`, the
 tuned smoothness bounds `y ≥ 2¹⁰⁰` and both weights `> 0` (the accepted coin). -/
-def NodeAE (ι : Side) (j q : ℕ) (a : NodeAccC) : Prop :=
+def NodeAE (ι : Side) (j q : ℕ) (a : NodeAccTuple) : Prop :=
   X.NodeG a.1.1 ∧ 2 ^ 100 ≤ (X.tunedNode j q a.1.1).1.2 ∧ 2 ^ 100 ≤ (X.tunedNode j q a.1.1).2.2 ∧
     0 < wt (X.tunedNode j q a.1.1).1.2 (X.tunedNode j q a.1.1).1.1 (X.fs ι a.1.1 / q) ∧
     0 < wt (X.tunedNode j q a.1.1).2.2 (X.tunedNode j q a.1.1).2.1 (X.fs ι.other a.1.1)
@@ -150,7 +150,7 @@ theorem aeOut_nodeTrialC_ae (hfacOk : ∀ m, (fac m).Ok) (hN : 0 < X.C.P.N) (s :
 /-- The almost-sure part of a root trial's acceptance (Definition 4.5(1), PDF p. 38): the gate
 `gcd(a₀g₁ − b₀g₀, N) = 1`; for `n_rat` the tuned `y_r ≥ 2¹⁰⁰` and `w̃_{y_r,u_r}(n_rat) > 0`; for
 `n_alg = f₁(a₀)` the tuned `y_a ≥ 2¹⁰⁰` and `w̃_{y_a,u_a}(n_alg) > 0` (the accepted coin). -/
-def RootAE (a : RootAccC) : Prop :=
+def RootAE (a : RootAccTuple) : Prop :=
   X.NodeG a.1.1 ∧ 1 ≤ a.1.2 ∧ 2 ^ 100 ≤ (X.C.P.tuned (a.1.2 : ℚ) X.C.P.J).2 ∧
     0 < wt (X.C.P.tuned (a.1.2 : ℚ) X.C.P.J).2 (X.C.P.tuned (a.1.2 : ℚ) X.C.P.J).1 a.1.2 ∧
     2 ^ 100 ≤ (X.C.tuned0 a.1.1).2 ∧

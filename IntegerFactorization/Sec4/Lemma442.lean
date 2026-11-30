@@ -6,7 +6,7 @@ import IntegerFactorization.Sec4.BoxWindow
 /-!
 # Lemma 4.4(2) — level-0 rational roots (PDF pp. 35, 37–38), item L4.4(2)
 
-Depth 1: `lemma_4_4_2` is proved from the skeleton steps `lemma_4_4_2_step_*`. The
+Depth 1: `lemma_4_4_2` is proved from skeleton steps, one theorem per step. The
 assembly classifies the pairs of `R_{q₀}²` (diagonal, adjacent slope bins counted by the
 rational goodness of `q₀` (Lemma 4.3), non-adjacent bins), bounds the variance, applies
 Chebyshev's inequality, and sums the `E_sk^{(0)}` bound. As in L4.4(1), the moment steps are
@@ -118,7 +118,7 @@ theorem Params.root_X_range {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q₀ :
 /-! ### Skeleton steps of Lemma 4.4(2) -/
 
 /-- **L4.4(2) step (`X_a^{(0)} ≤ 1`)**: Lemma 3.5(1). -/
-theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem X0a_le_one_of_mem_Rq0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ c, C.X0a w c ≤ 1 := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP q₀ hR w hw c
@@ -153,7 +153,7 @@ theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       by_contra h; unfold wt at h0; rw [ite_eq_right h] at h0; exact lt_irrefl _ h0
     have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
     rw [e] at h0 ⊢
-    exact (lemma_3_5_1 y u n.toNat hy100 hu10 h0).2.2.2.1
+    exact (wt_support_range y u n.toNat hy100 hu10 h0).2.2.2.1
   exact_mod_cast hq
 
 
@@ -161,13 +161,14 @@ theorem lemma_4_4_2_step_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
 `ν₂(a) ≥ L_N(1/3,−0.47)` (Lemmas 2.8(4) and 3.5(3)) give `μ_root(q₀) ≥ L_N(1/3,3.30) >
 L_N(1/3,2.80)`,
 with `(ln N)^5` comparability across `B_{q₀}`." -/
-theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+theorem L13_le_μroot_and_ν0_comparable (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+    C.P = P →
     ∀ q₀, C.RootSetting q₀ →
       L13 P.N 2.80 ≤ C.μroot q₀ ∧
       ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w' ∈ P.Rq0 C.g₀ C.g₁ q₀, C.ν0 w ≤ (log P.N) ^ 5 * C.ν0 w' := by
   classical
-  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
-  obtain ⟨N₂, h2⟩ := lemma_3_5_3_comparability hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
+  obtain ⟨N₂, h2⟩ := nu_tuned_le_log_pow_mul hC.pnt
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -271,7 +272,7 @@ theorem lemma_4_4_2_step_mu (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
 
 /-- **L4.4(2) step (slope bins)**: every `a ∈ R_{q₀}` has `a/b ∈ [3, 8)`, so its slope bin is
 `< M_bins` (`a/b = 8` would force `b = 1`). -/
-theorem lemma_4_4_2_step_bins : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem slopeBin_lt_Mbins : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, P.slopeBin w < P.Mbins := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP q₀ hR w hw
@@ -391,7 +392,7 @@ theorem exp_le_one_add {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1 
   linarith
 
 /-- Pure arithmetic for the non-adjacent pairs. -/
-theorem far_alg2 {E E1 E2 ν x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100)
+theorem le_one_add_eight_mul_of_abs_sub_le {E E1 E2 ν x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100)
     (hE : E ≤ (1 + 3 * x) * ν * E2) (hE2 : 0 ≤ E2) (hν : 0 ≤ ν) (hE1 : |E1 - ν| ≤ 2 * x * ν) :
     E ≤ (1 + 8 * x) * E1 * E2 := by
   have hE1l : (1 - 2 * x) * ν ≤ E1 := by have := (abs_le.1 hE1).1; linarith
@@ -519,7 +520,7 @@ theorem adj_up_alg {E Q lN e31 ε x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) 
 
 /-- Eventual numerics for `E_sk^{(0)}`: `48(ln N + 1)L_N(1/3,−0.93) ≤ L_N(1/3,−0.90)` and
 `2L_N(1/3,−3) ≤ L_N(1/3,−0.90)`. -/
-theorem lemma_4_4_2_num_esk : EvParams fun P =>
+theorem root_esk_numeric : EvParams fun P =>
     48 * (log (P.N : ℝ) + 1) ^ 1 * L13 P.N (-0.93) ≤ L13 P.N (-0.90) ∧
       2 * L13 P.N (-3) ≤ L13 P.N (-0.90) := by
   refine EvParams.of_eventually ?_
@@ -530,7 +531,7 @@ theorem lemma_4_4_2_num_esk : EvParams fun P =>
 
 /-- Eventual smallness: `e^{−27(ln ln N)²} ≤ 1/100`, `e^{−(ln ln N)²} ≤ 1/100`, `N` large and
 `10⁵ ≤ ln N`. -/
-theorem lemma_4_4_2_small : EvParams fun P =>
+theorem root_moment_small_numeric : EvParams fun P =>
     exp (-27 * P.llN ^ 2) ≤ 1 / 100 ∧ exp (-1 * P.llN ^ 2) ≤ 1 / 100 ∧ LargeN P.N ∧
       (10 : ℝ) ^ 5 ≤ log (P.N : ℝ) := by
   refine EvParams.of_eventually ?_
@@ -540,7 +541,8 @@ theorem lemma_4_4_2_small : EvParams fun P =>
   subst hPN
   exact ⟨h1, h2, hL, h3⟩
 
-/-- Facts at a root `a ∈ R_{q₀}` (as in `lemma_4_4_2_step_mu`): admissibility of the tuned
+/-- Facts at a root `a ∈ R_{q₀}` (as in `L13_le_μroot_and_ν0_comparable`): admissibility of the
+tuned
 `(y_{2,a}, u_{2,a})`, `M a^d > 0`, `|4u(ln y − κ₀) − ln(M a^d)| ≤ 2`, `1 ≤ y ≤ N`. -/
 theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P.Spec)
     (hL : LargeN C.P.N) (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁)
@@ -576,7 +578,7 @@ theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P
   exact ⟨hadm, hX0', key, hy1, hyN⟩
 
 /-- The hypotheses of Lemma 3.6(3), in the order of `lemma_3_6_3`. -/
-def Esk36Hyp (P : Params) (y₁ u₀ : ℕ) (a b : ℤ) (Yforb z₀ R mAP u' : ℕ) : Prop :=
+def BadChildHyp (P : Params) (y₁ u₀ : ℕ) (a b : ℤ) (Yforb z₀ R mAP u' : ℕ) : Prop :=
   P.Admissible y₁ u₀ ∧ 1 ≤ a ∧ a ≤ P.N ∧ 1 ≤ b ∧ b ≤ P.N ∧ Int.gcd a b = 1 ∧
     sqrt y₁ ≤ max a b ∧ 1 ≤ Yforb ∧ (Yforb : ℝ) ≤ (P.N : ℝ) ^ (P.J ^ 2 + 2 * P.J) ∧
     (Nat.gcd z₀ mAP : ℝ) ≤ min (P.B : ℝ) ((y₁ : ℝ) ^ ((3 : ℝ) / 10)) ∧
@@ -668,7 +670,7 @@ def PolyCtx.BoxGeom (C : PolyCtx) (n : ℕ) (a b : ℤ) (W₀ Rmin Δ : ℕ)
 
 /-- **Shift lemma, box version** (Lemma 4.2(4) for `μ` = the image of the uniform law on the box;
 `P₀ = P₀(· | B̃)`, so no lattice condition on the shifts). -/
-theorem lemma_4_4_2_shift_box : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem E0_Bt_avgBox_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) → C.Vec),
       (∀ v ∈ boxZ n W₀, C.linf (sh v) ≤ Δ) → 1 ≤ Δ → 8 * Δ ≤ P.W →
       ((P.d : ℝ) + 1) * P.Λ0 * (Δ : ℝ) / P.W ≤ 1 / 2 →
@@ -678,7 +680,7 @@ theorem lemma_4_4_2_shift_box : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
         C.E0 C.Bt (C.avgBox n W₀ sh Φ) ≤
           exp (((P.d : ℝ) + 1) * P.Λ0 * (Δ : ℝ) / P.W) * C.E0 C.Bt Φ + L13 P.N (-5 / 2) := by
   classical
-  refine (lemma_4_2_4.and lemma_4_2_2_tails).mono fun P _ ⟨h4, htails⟩ => ?_
+  refine (lemma_4_2_4.and P0_PLap_tails_le).mono fun P _ ⟨h4, htails⟩ => ?_
   intro C hCP hHyp n W₀ Δ sh hlin hΔ1 hΔW hlip Φ hΦ
   subst hCP
   have hK0 : (0 : ℝ) < (2 * (W₀ : ℝ) + 1) ^ (n + 1) := by positivity
@@ -743,22 +745,22 @@ theorem lemma_4_4_2_shift_box : EvParams fun P => ∀ C : PolyCtx, C.P = P → C
   exact ⟨hlow, hup⟩
 
 /-- The tail `P₀(· ∉ B̃_core)` under `P₀(· | B̃)`. -/
-theorem lemma_4_4_2_tailP0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem P0_Bt_sdiff_Bcore_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.P0 C.Bt (C.Bt \ C.Bcore) ≤ L13 P.N (-5 / 2) := by
-  refine lemma_4_2_2_tails.mono fun P _ h => ?_
+  refine P0_PLap_tails_le.mono fun P _ h => ?_
   intro C hCP hHyp
   exact (h C hCP hHyp).1
 
 /-- Shift upper bound under `P₀`: `E[Φ] ≤ (1 + 2e^{−31(ln ln N)²})(E[B] + 2L_N(1/3,−5/2))` whenever
 the
 box average of `Φ` is `≤ B` on the core. -/
-theorem lemma_4_4_2_shift_upper : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem E0_Bt_le_of_avgBox_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) → C.Vec), C.BoxOK n W₀ Δ sh →
     ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) → ∀ B : C.Vec → ℝ, (∀ c, 0 ≤ B c) →
     (∀ c ∈ C.Bcore, C.avgBox n W₀ sh Φ c ≤ B c) →
       C.E0 C.Bt Φ ≤ (1 + 2 * exp (-31 * P.llN ^ 2)) *
         (C.E0 C.Bt B + 2 * L13 P.N (-5 / 2)) := by
-  refine (lemma_4_4_2_shift_box.and (lemma_4_4_2_tailP0.and lemma_4_4_2_small)).mono ?_
+  refine (E0_Bt_avgBox_bounds.and (P0_Bt_sdiff_Bcore_le.and root_moment_small_numeric)).mono ?_
   rintro P hP ⟨hgen, htail, hs1, hs2, -⟩ C hCP hHyp n W₀ Δ sh hok Φ hΦ B hB0 hAB
   subst hCP
   obtain ⟨hlin, hΔ1, h8, hlip⟩ := hok
@@ -787,13 +789,13 @@ theorem lemma_4_4_2_shift_upper : EvParams fun P => ∀ C : PolyCtx, C.P = P →
 /-- Shift lower bound under `P₀`: `E[Φ] ≥ (1 − e^{−31(ln ln N)²})(k(1−ε) − ε)` whenever the box
 average
 of `Φ` is `≥ k ≥ 0` on the core. -/
-theorem lemma_4_4_2_shift_lower : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem le_E0_Bt_of_le_avgBox : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ (n W₀ Δ : ℕ) (sh : (Fin (n + 1) → ℤ) → C.Vec), C.BoxOK n W₀ Δ sh →
     ∀ Φ : C.Vec → ℝ, (∀ x, Φ x ∈ Set.Icc (0 : ℝ) 1) → ∀ k : ℝ, 0 ≤ k →
     (∀ c ∈ C.Bcore, k ≤ C.avgBox n W₀ sh Φ c) →
       (1 - exp (-31 * P.llN ^ 2)) * (k * (1 - L13 P.N (-5 / 2)) - L13 P.N (-5 / 2)) ≤
         C.E0 C.Bt Φ := by
-  refine (lemma_4_4_2_shift_box.and (lemma_4_4_2_tailP0.and lemma_4_4_2_small)).mono ?_
+  refine (E0_Bt_avgBox_bounds.and (P0_Bt_sdiff_Bcore_le.and root_moment_small_numeric)).mono ?_
   rintro P hP ⟨hgen, htail, hs1, hs2, -⟩ C hCP hHyp n W₀ Δ sh hok Φ hΦ k hk hAk
   subst hCP
   obtain ⟨hlin, hΔ1, h8, hlip⟩ := hok
@@ -984,7 +986,7 @@ theorem PolyCtx.id_S1 (C : PolyCtx) (w : ℤ × ℤ) (v : Fin (C.d + 1) → ℤ)
 /-! #### Elementary real-analysis helpers for the box parameters -/
 
 /-- `e^{−c ℓ²} ≤ 10⁻⁴` for `c ≥ 1`, `ℓ ≥ 105`. -/
-theorem b442_exp_negc_le {c ℓ : ℝ} (hc : 1 ≤ c) (hℓ : 105 ≤ ℓ) :
+theorem exp_neg_mul_sq_le_inv_10000 {c ℓ : ℝ} (hc : 1 ≤ c) (hℓ : 105 ≤ ℓ) :
     exp (-c * ℓ ^ 2) ≤ 1 / 10000 := by
   have h1 : exp (-c * ℓ ^ 2) ≤ exp (-ℓ ^ 2) :=
     exp_le_exp.2 (by nlinarith [mul_nonneg (sub_nonneg.2 hc) (sq_nonneg ℓ)])
@@ -996,7 +998,7 @@ theorem b442_exp_negc_le {c ℓ : ℝ} (hc : 1 ≤ c) (hℓ : 105 ≤ ℓ) :
       rw [inv_eq_one_div]; exact one_div_le_one_div_of_le (by norm_num) h3
 
 /-- `x² ≤ e^{x/m}` for `x ≥ 8m²`. -/
-theorem b442_sq_le_exp_div {m x : ℝ} (hm : 0 < m) (hx : 8 * m ^ 2 ≤ x) :
+theorem sq_le_exp_div {m x : ℝ} (hm : 0 < m) (hx : 8 * m ^ 2 ≤ x) :
     x ^ 2 ≤ exp (x / m) := by
   obtain ⟨y, hy⟩ : ∃ y : ℝ, y = x / (2 * m) := ⟨_, rfl⟩
   have h4 : x = 2 * m * y := by rw [hy]; field_simp
@@ -1012,11 +1014,11 @@ theorem b442_sq_le_exp_div {m x : ℝ} (hm : 0 < m) (hx : 8 * m ^ 2 ≤ x) :
   rw [h3, h4]
   nlinarith only [h2, mul_nonneg (sq_nonneg y) (sub_nonneg.2 h5)]
 
-theorem b442_sq_le_exp_div20 {x : ℝ} (hx : (10 : ℝ) ^ 4 ≤ x) : x ^ 2 ≤ exp (x / 20) :=
-  b442_sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
+theorem sq_le_exp_div_20 {x : ℝ} (hx : (10 : ℝ) ^ 4 ≤ x) : x ^ 2 ≤ exp (x / 20) :=
+  sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
 
 /-- `∑_{i ≤ n} aⁱ β^{n−i} ≤ (3/2) aⁿ` when `3β ≤ a`. -/
-theorem b442_geom_sum_le {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β) (h3 : 3 * β ≤ a) (n : ℕ) :
+theorem sum_pow_mul_pow_sub_le {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β) (h3 : 3 * β ≤ a) (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), a ^ i * β ^ (n - i) ≤ 3 / 2 * a ^ n := by
   induction n with
   | zero => norm_num [Finset.sum_range_one]
@@ -1041,7 +1043,7 @@ theorem b442_geom_sum_le {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β) (h3 : 3 * 
     nlinarith
 
 /-- `|log x − log D| ≤ 2ε` if `|x − D| ≤ εD`, `ε ≤ 1/2`. -/
-theorem b442_abs_log_close {x D ε : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2)
+theorem abs_log_sub_log_le_of_abs_sub_le {x D ε : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2)
     (h : |x - D| ≤ ε * D) : |log x - log D| ≤ 2 * ε := by
   obtain ⟨h1, h2⟩ := abs_le.1 h
   have hεD : 0 ≤ ε * D := mul_nonneg hε0 hD.le
@@ -1067,7 +1069,7 @@ theorem b442_abs_log_close {x D ε : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : 
 
 /-- The window arithmetic for `m_AP = 3`: with `D = M aᵈ`, `|z₀ − D| ≤ εD`, `R ≤ εD/18`,
 `D·Lm ≤ 3R`: `X₀·Lm ≤ H` and `H ≤ X₀·ε` for `H = 2·3·R`, `X₀ = z₀ − 3R`. -/
-theorem b442_ap_window_alg {D ε Lm z0 R : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+theorem ap_window_width_bounds_three {D ε Lm z0 R : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hLm : 0 ≤ Lm) (hz : |z0 - D| ≤ ε * D) (hR0 : 0 ≤ R) (hR : R ≤ ε * D / 18)
     (hRL : D * Lm ≤ 3 * R) :
     (z0 - 3 * R) * Lm ≤ 2 * 3 * R ∧ 2 * 3 * R ≤ (z0 - 3 * R) * ε := by
@@ -1086,7 +1088,7 @@ theorem b442_ap_window_alg {D ε Lm z0 R : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (
     nlinarith
 
 /-- `3 ≤ Q_AP(y, u)` for `log y ≥ 10`, `u ≥ 1`. -/
-theorem b442_three_le_QAP {y u : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ))
+theorem three_le_QAP {y u : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ))
     (hu : 1 ≤ u) : 3 ≤ QAP y u := by
   unfold QAP x1
   apply Nat.le_floor
@@ -1100,7 +1102,7 @@ theorem b442_three_le_QAP {y u : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤
   linarith
 
 /-- No `f ∈ F_bad(y,u)` divides `m` when `m ≤ y^{3/5}`. -/
-theorem b442_Fbad_not_dvd {N : ℝ} {y u m : ℕ} (hm0 : 0 < m)
+theorem Fbad_not_dvd_of_le_rpow {N : ℝ} {y u m : ℕ} (hm0 : 0 < m)
     (hy : (m : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 5)) :
     ∀ f ∈ Fbad N y u, ¬ f ∣ m := by
   classical
@@ -1111,8 +1113,9 @@ theorem b442_Fbad_not_dvd {N : ℝ} {y u m : ℕ} (hm0 : 0 < m)
   have h3 := Nat.le_of_dvd hm0 hdvd
   omega
 
-/-- `3 ≤ y^s` for every `s ≥ 3/10`, when `log y ≥ 10`. -/
-theorem b442_three_le_rpow {y : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ)) (s : ℝ)
+/-- `3 ≤ y^{3/5}` and `3 ≤ y^{3/10}` for `log y ≥ 10`. -/
+theorem three_le_rpow_of_ten_le_log {y : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : ℝ) ≤ log (y : ℝ))
+    (s : ℝ)
     (hs : 3 / 10 ≤ s) : (3 : ℝ) ≤ (y : ℝ) ^ s := by
   rw [rpow_def_of_pos hy0]
   have := add_one_le_exp (log (y : ℝ) * s)
@@ -1230,9 +1233,9 @@ theorem PolyCtx.ap_pt (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : 
   obtain ⟨-, hD, -, -, -⟩ := C.root_point hP hL hq hw
   have hhalf := C.root_half hP hL hq hw
   have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 10000 :=
-    b442_exp_negc_le (by norm_num) hL.loglog
+    exp_neg_mul_sq_le_inv_10000 (by norm_num) hL.loglog
   have hε0 := (exp_pos (-29 * C.P.llN ^ 2)).le
-  have hclose := b442_abs_log_close hD hε0 (by linarith) hz
+  have hclose := abs_log_sub_log_le_of_abs_sub_le hD hε0 (by linarith) hz
   obtain ⟨h1a, h1b⟩ := abs_le.1 hhalf
   obtain ⟨h2a, h2b⟩ := abs_le.1 hclose
   rw [abs_le]
@@ -1252,7 +1255,7 @@ theorem PolyCtx.linf_id_le (C : PolyCtx) (W₀ : ℕ) :
   omega
 
 /-- `R_n` as a real sum, for `a > 0`, `b = −β < 0`. -/
-theorem b442_boxRn_cast (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀ : ℕ) :
+theorem cast_boxRn₀_neg (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀ : ℕ) :
     ((boxRn₀ n a (-β) W₀ : ℕ) : ℝ) =
       (W₀ : ℝ) * ∑ i ∈ Finset.range (n + 1), (a : ℝ) ^ i * (β : ℝ) ^ (n - i) := by
   unfold boxRn
@@ -1266,11 +1269,11 @@ theorem b442_boxRn_cast (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (W₀
   rw [h1, abs_of_pos ha, abs_neg, abs_of_pos hβ, Int.cast_mul, Int.cast_pow, Int.cast_pow]
 
 /-- `W₀ aⁿ ≤ R_n ≤ (3/2) W₀ aⁿ` for `3β ≤ a`. -/
-theorem b442_boxRn_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3 : 3 * β ≤ a)
+theorem boxRn₀_neg_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3 : 3 * β ≤ a)
     (W₀ : ℕ) :
     (W₀ : ℝ) * (a : ℝ) ^ n ≤ (boxRn₀ n a (-β) W₀ : ℝ) ∧
       (boxRn₀ n a (-β) W₀ : ℝ) ≤ (W₀ : ℝ) * (3 / 2 * (a : ℝ) ^ n) := by
-  rw [b442_boxRn_cast n ha hβ W₀]
+  rw [cast_boxRn₀_neg n ha hβ W₀]
   have ha0 : (0 : ℝ) ≤ a := by exact_mod_cast ha.le
   have hβ0 : (0 : ℝ) ≤ β := by exact_mod_cast hβ.le
   have h3' : 3 * (β : ℝ) ≤ a := by exact_mod_cast h3
@@ -1281,7 +1284,7 @@ theorem b442_boxRn_bounds (n : ℕ) {a β : ℤ} (ha : 0 < a) (hβ : 0 < β) (h3
       (fun i _ => mul_nonneg (pow_nonneg ha0 _) (pow_nonneg hβ0 _))
       (Finset.mem_range.2 (Nat.lt_succ_self n))
     simpa using this
-  · exact mul_le_mul_of_nonneg_left (b442_geom_sum_le ha0 hβ0 h3' n) hW0
+  · exact mul_le_mul_of_nonneg_left (sum_pow_mul_pow_sub_le ha0 hβ0 h3' n) hW0
 
 /-- Deviation of `f_{c̃}(a, b)` from `M aᵈ` on the core: `|f − M aᵈ| ≤ (5 + 6W) aᵈ` for `3b ≤ a`. -/
 theorem PolyCtx.f_dev_le (C : PolyCtx) (hHyp : C.Hyp) {a b : ℤ} (hb : 0 < b) (h3 : 3 * b ≤ a)
@@ -1345,7 +1348,7 @@ theorem PolyCtx.f_dev_le (C : PolyCtx) (hHyp : C.Hyp) {a b : ℤ} (hb : 0 < b) (
   have hS : ∑ i : Fin (C.d + 1), (a : ℝ) ^ (i : ℕ) * (b : ℝ) ^ (C.d - (i : ℕ)) ≤
       3 / 2 * (a : ℝ) ^ C.d := by
     rw [Fin.sum_univ_eq_sum_range (fun i => (a : ℝ) ^ i * (b : ℝ) ^ (C.d - i)) (C.d + 1)]
-    exact b442_geom_sum_le hA0.le hb0.le h3' C.d
+    exact sum_pow_mul_pow_sub_le hA0.le hb0.le h3' C.d
   have hl1 : ∑ i : Fin (C.d + 1), |(c i : ℝ)| = (C.l1 c : ℝ) := by
     have e : ∀ i : Fin (C.d + 1), |(c i : ℝ)| = (((c i).natAbs : ℕ) : ℝ) := fun i => by
       rw [Nat.cast_natAbs, Int.cast_abs]
@@ -1400,7 +1403,7 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   obtain ⟨-, hM2, hM0⟩ := Params.M_log hP hL
   have hMpos : (0 : ℝ) < C.P.M := by linarith
   have hD : 0 < (C.P.M : ℝ) * (a : ℝ) ^ C.d := mul_pos hMpos (pow_pos hA0 _)
-  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
+  have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 10000 := exp_neg_mul_sq_le_inv_10000 (by norm_num) hll
   have hε0 := exp_pos (-29 * C.P.llN ^ 2)
   have hεE : exp (-29 * C.P.llN ^ 2) * exp (29 * (log (log (C.P.N : ℝ))) ^ 2) = 1 := by
     rw [← exp_add, hllN, show -29 * (log (log (C.P.N : ℝ))) ^ 2 +
@@ -1520,7 +1523,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   have hTpos : 0 < T := by linarith only [hT1]
   have hTne : T ≠ 0 := hTpos.ne'
   have hTle : T ≤ 34 * exp (l3 / 20) := by
-    have h1 := b442_sq_le_exp_div20 (show (10 : ℝ) ^ 4 ≤ l3 by linarith only [hl9])
+    have h1 := sq_le_exp_div_20 (show (10 : ℝ) ^ 4 ≤ l3 by linarith only [hl9])
     have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
       mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith only [hl9])
     rw [hTdef]
@@ -1529,7 +1532,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   -- `V = W e^{−32ℓ²}/T`, `W₀ = ⌊V⌋`
   have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
   have he32 : exp (-32 * ℓ ^ 2) ≤ 1 / 8 :=
-    le_trans (b442_exp_negc_le (by norm_num) hll) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hll) (by norm_num)
   have he32pos : 0 < exp (-32 * ℓ ^ 2) := exp_pos _
   obtain ⟨V, hVdef⟩ : ∃ V : ℝ, V = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) / T := ⟨_, rfl⟩
   have hV0 : 0 ≤ V := by
@@ -1596,7 +1599,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       linarith only [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
     linarith only [h3, h4, hV7]
   -- bounds on `R_n`
-  obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds C.P.d (by omega : (0 : ℤ) < a) hb h3 W₀
+  obtain ⟨hRn1, hRn2⟩ := boxRn₀_neg_bounds C.P.d (by omega : (0 : ℤ) < a) hb h3 W₀
   -- `x = e^{−32ℓ²} W₀ aᵈ`, `R_min = ⌊x⌋`
   obtain ⟨x, hxdef⟩ : ∃ x : ℝ, x = exp (-32 * ℓ ^ 2) * W₀ * (a : ℝ) ^ C.P.d := ⟨_, rfl⟩
   have hx0 : 0 ≤ x := by
@@ -1707,7 +1710,7 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     rw [hllN]
     have h32 : exp (-32 * ℓ ^ 2) = exp (-29 * ℓ ^ 2) * exp (-3 * ℓ ^ 2) := by
       rw [← exp_add]; congr 1; ring
-    have h3s : exp (-3 * ℓ ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
+    have h3s : exp (-3 * ℓ ^ 2) ≤ 1 / 10000 := exp_neg_mul_sq_le_inv_10000 (by norm_num) hll
     have hε0 := exp_pos (-29 * ℓ ^ 2)
     have hp0 : 0 ≤ exp (-29 * ℓ ^ 2) * ((C.P.M : ℝ) * (a : ℝ) ^ C.P.d) :=
       mul_nonneg hε0.le (mul_nonneg hMpos.le hAdnn)
@@ -1771,18 +1774,18 @@ theorem PolyCtx.dirId_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
 
 /-- Lemma 3.5(4)(a) hypotheses at a root `a ∈ R_{q₀}` for `m_AP = 3`, from the window bounds
 `R ≤ ε M aᵈ/18` and `M aᵈ L_N(1/3,−1/5) ≤ 3R` and `|z₀ − M aᵈ| ≤ ε M aᵈ`. -/
-theorem PolyCtx.ap4a_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
+theorem PolyCtx.apAsympHyp_root_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
     (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
     {z0 R : ℕ}
     (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d| ≤
       exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d))
     (hRu : (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) / 18)
     (hRl : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R) :
-    AP4aHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3 := by
+    APAsympHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3 := by
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw
   have hadm' := hadm
   obtain ⟨hBy, -, -, -, -, -⟩ := hadm'
-  have hly := AP4a.logy_ge hP hL hBy
+  have hly := APAsymp.logy_ge hP hL hBy
   obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
   have hl := hL.lam
   have hy0 : (0 : ℝ) < ((C.tuned0 w).2 : ℝ) := by
@@ -1793,28 +1796,29 @@ theorem PolyCtx.ap4a_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     have : (1 : ℝ) ≤ ((C.tuned0 w).1 : ℝ) := by linarith
     exact_mod_cast this
   have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
-    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hL.loglog) (by norm_num)
   have hLm0 : 0 ≤ L13 C.P.N (-1 / 5) := (exp_pos _).le
-  obtain ⟨h1, h2⟩ := b442_ap_window_alg (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
+  obtain ⟨h1, h2⟩ := ap_window_width_bounds_three (Lm := L13 C.P.N (-1 / 5)) hD
+      (exp_pos _).le hε hLm0 hz
     (Nat.cast_nonneg R) hRu hRl
   have hgcd : (Nat.gcd z0 3 : ℝ) ≤ 3 := by
     have h := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right z0 3)
     exact_mod_cast h
-  have h3rpow := b442_three_le_rpow hy0 hlogy10
-  unfold AP4aHyp AP4Hyp
+  have h3rpow := three_le_rpow_of_ten_le_log hy0 hlogy10
+  unfold APAsympHyp APHyp
   refine ⟨⟨hadm, ?_, ?_, C.ap_pt hP hL hq hw hz⟩, ?_, ?_, ?_, ?_⟩
   · exact omega_le_two_log (n := 3) (N := C.P.N) (by norm_num)
       (by have := hP.four_le_N; omega)
   · exact hgcd.trans (h3rpow _ (by norm_num))
-  · exact b442_three_le_QAP hy0 hlogy10 hu1
-  · exact b442_Fbad_not_dvd (by norm_num) (by
+  · exact three_le_QAP hy0 hlogy10 hu1
+  · exact Fbad_not_dvd_of_le_rpow (by norm_num) (by
       have := h3rpow ((3 : ℝ) / 5) (by norm_num)
       push_cast
       exact this)
-  · unfold AP4a.X0 AP4a.H
+  · unfold APAsymp.X0 APAsymp.H
     push_cast
     linarith [h1]
-  · unfold AP4a.X0 AP4a.H
+  · unfold APAsymp.X0 APAsymp.H
     push_cast
     linarith [h2]
 
@@ -1827,12 +1831,12 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     (hR1 : 1 ≤ R)
     (hRu : (R : ℝ) ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) / 18)
     (hRl : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ 3 * R) :
-    Esk36Hyp C.P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1 := by
+    BadChildHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1 := by
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw
   obtain ⟨hb, h3, h750, hg, hae, hsq⟩ := Params.root_geom hP hL hq hw
   have hadm' := hadm
   obtain ⟨hBy, hyQ, -, -, -, -⟩ := hadm'
-  have hly := AP4a.logy_ge hP hL hBy
+  have hly := APAsymp.logy_ge hP hL hBy
   obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
   have hl := hL.lam
   obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
@@ -1851,14 +1855,15 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       linarith
     exact_mod_cast this
   have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
-    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hL.loglog) (by norm_num)
   have hLm0 : 0 ≤ L13 C.P.N (-1 / 5) := (exp_pos _).le
-  obtain ⟨h1, h2⟩ := b442_ap_window_alg (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
+  obtain ⟨h1, h2⟩ := ap_window_width_bounds_three (Lm := L13 C.P.N (-1 / 5)) hD
+      (exp_pos _).le hε hLm0 hz
     (Nat.cast_nonneg R) hRu hRl
   have hgcd : (Nat.gcd z0 3 : ℝ) ≤ 3 := by
     have h := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right z0 3)
     exact_mod_cast h
-  have h3rpow := b442_three_le_rpow hy0 hlogy10
+  have h3rpow := three_le_rpow_of_ten_le_log hy0 hlogy10
   have hN1 : (1 : ℝ) ≤ C.P.N := by
     have := hP.four_le_N
     have : (1 : ℕ) ≤ C.P.N := by omega
@@ -1919,7 +1924,7 @@ theorem PolyCtx.esk_three (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       linarith [hz3]
     rw [pow_one]
     linarith only [hq1, hbig, hyge]
-  unfold Esk36Hyp
+  unfold BadChildHyp
   refine ⟨hadm, by omega, haN', by omega, by omega, hg, ?_, le_refl 1, ?_, ?_,
     C.ap_pt hP hL hq hw hz,
     by norm_num, hR1, ?_, le_refl 1, by omega, ?_⟩
@@ -1986,7 +1991,7 @@ theorem PolyCtx.evalData_Hyp (C : PolyCtx) {R : ℕ} (hR : R ≤ 2) (v : Fin R �
       | cases h
 
 /-- The product bound `∏ 2aₛ ≤ L_N(2/3, 0.80)` for at most two points with `a ≤ e^{Λ_{2/3}/4}`. -/
-theorem b442_prod_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 ≤ y)
+theorem prod_two_mul_le_exp_of_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 ≤ y)
     (hxe : x ≤ exp (m / 4)) (hye : y ≤ exp (m / 4)) :
     2 * x * (2 * y) ≤ exp (0.80 * m) ∧ 2 * x ≤ exp (0.80 * m) := by
   have hxy : x * y ≤ exp (m / 4) * exp (m / 4) := mul_le_mul hxe hye (by linarith) (exp_pos _).le
@@ -2004,7 +2009,8 @@ theorem b442_prod_le {x y m : ℝ} (hm : 10 ^ 8 ≤ m) (hx : 1 ≤ x) (hy : 1 �
 
 
 /-- `w̃_{y,u}(n) = 0` if a prime `q > y` divides `n`. -/
-theorem b442_wt_eq_zero {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hdvd : (q : ℤ) ∣ n) :
+theorem wt_eq_zero_of_prime_dvd {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hdvd :
+    (q : ℤ) ∣ n) :
     wt y u n = 0 := by
   unfold wt
   split_ifs with hn
@@ -2030,8 +2036,8 @@ theorem b442_wt_eq_zero {y u q : ℕ} (hq : q.Prime) (hqy : y < q) (n : ℤ) (hd
   · rfl
 
 /-- `x² ≤ e^{x/200}` for `x ≥ 10⁶`. -/
-theorem b442_sq_le_exp_div200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) :=
-  b442_sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
+theorem sq_le_exp_div_200 {x : ℝ} (hx : (10 : ℝ) ^ 6 ≤ x) : x ^ 2 ≤ exp (x / 200) :=
+  sq_le_exp_div (by norm_num) (by norm_num at hx ⊢; linarith)
 
 /-- **Box parameters, general shift** (PDF p. 37): for `‖sh v‖_∞ ≤ K W₀` on the box
 `[−W₀,W₀]^{n+1}`, `W₀ ≈ e^{−32ℓ²} W/((d+1)Λ₀ K)`, `Δ = K W₀`, `R_min = ⌊e^{−32ℓ²} W₀ aⁿ⌋`. -/
@@ -2105,7 +2111,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
     nlinarith only [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hΛ0r), h1, hΛ0r]
   have hTpos : 0 < T := by linarith only [hT1]
   have hTle : T ≤ 34 * exp (l3 / 200) := by
-    have h1 := b442_sq_le_exp_div200 (show (10 : ℝ) ^ 6 ≤ l3 by linarith only [hl9])
+    have h1 := sq_le_exp_div_200 (show (10 : ℝ) ^ 6 ≤ l3 by linarith only [hl9])
     have h2 : ((C.P.d : ℝ) + 1) * C.P.Λ0 ≤ l3 * (34 * l3) :=
       mul_le_mul hdl hΛ0 (Nat.cast_nonneg _) (by linarith only [hl9])
     rw [hTdef]
@@ -2120,7 +2126,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
   have hTKne : T * (K : ℝ) ≠ 0 := hTKpos.ne'
   have hWpos : (0 : ℝ) < C.P.W := lt_of_lt_of_le (exp_pos _) hW
   have he32 : exp (-32 * ℓ ^ 2) ≤ 1 / 8 :=
-    le_trans (b442_exp_negc_le (by norm_num) hll) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hll) (by norm_num)
   have he32pos : 0 < exp (-32 * ℓ ^ 2) := exp_pos _
   obtain ⟨V, hVdef⟩ : ∃ V : ℝ, V = (C.P.W : ℝ) * exp (-32 * ℓ ^ 2) / (T * K) := ⟨_, rfl⟩
   have hV0 : 0 ≤ V := by
@@ -2193,7 +2199,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
       rw [e1']
       linarith only [mul_le_mul_of_nonneg_left e2' (mul_pos (exp_pos m) (exp_pos m)).le]
     linarith only [h3, h4, hV7]
-  obtain ⟨hRn1, hRn2⟩ := b442_boxRn_bounds n (by omega : (0 : ℤ) < a) hb h3 W₀
+  obtain ⟨hRn1, hRn2⟩ := boxRn₀_neg_bounds n (by omega : (0 : ℤ) < a) hb h3 W₀
   obtain ⟨x, hxdef⟩ : ∃ x : ℝ, x = exp (-32 * ℓ ^ 2) * W₀ * (a : ℝ) ^ n := ⟨_, rfl⟩
   have hx0 : 0 ≤ x := by
     rw [hxdef]; exact mul_nonneg (mul_nonneg he32pos.le hW₀pos.le) hAdnn
@@ -2307,7 +2313,7 @@ theorem PolyCtx.boxPar_exists (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N)
 
 /-! #### Pair geometry: the determinant `b₂a₁ − a₂b₁`, slope bins, the shift `pairSh` -/
 
-theorem b442_natAbs_cast (z : ℤ) : ((z.natAbs : ℕ) : ℝ) = |(z : ℝ)| := by
+theorem natAbs_cast_eq_abs (z : ℤ) : ((z.natAbs : ℕ) : ℝ) = |(z : ℝ)| := by
   rw [Nat.cast_natAbs, Int.cast_abs]
 
 /-- A point of `R_{q₀}` lies in the lattice: `q ∣ a − r·b`. -/
@@ -2327,7 +2333,7 @@ theorem Params.Rq0_det_dvd {P : Params} {g₀ g₁ q : ℕ} {w₁ w₂ : ℤ × 
   exact ⟨w₂.2 * k₁ - w₁.2 * k₂, by linear_combination w₂.2 * hk₁ - w₁.2 * hk₂⟩
 
 /-- Sharper facts about a root: `a ≤ 8b` and `a ≤ e^{ln q₀/2 + 2Λ_{1/3} + 2}`. -/
-theorem Params.root_geom2 {P : Params} (hP : P.Spec) (hL : LargeN P.N) {g₀ g₁ q₀ : ℕ}
+theorem Params.root_fst_upper_bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {g₀ g₁ q₀ : ℕ}
     (hq : q₀ ∈ P.goodRootPrimes g₀ g₁) {w : ℤ × ℤ} (hw : w ∈ P.Rq0 g₀ g₁ q₀) :
     (w.1 : ℝ) ≤ 8 * w.2 ∧
       (w.1 : ℝ) ≤ exp (log (q₀ : ℝ) / 2 + 2 * Lambda13 (P.N : ℝ) + 2) := by
@@ -2361,7 +2367,7 @@ theorem Params.Mbins_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   · linarith [hw.2, e0, e1, e2]
 
 /-- Non-adjacent slope bins force a large determinant. -/
-theorem b442_bins_det {b₁ b₂ r₁ r₂ M : ℝ} (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hM : 0 < M)
+theorem le_abs_det_of_not_adjBins {b₁ b₂ r₁ r₂ M : ℝ} (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hM : 0 < M)
     (hr₁ : 3 ≤ r₁) (hr₂ : 3 ≤ r₂)
     (hna : ¬ (⌊(r₁ - 3) * M / 5⌋₊ ≤ ⌊(r₂ - 3) * M / 5⌋₊ + 1 ∧
       ⌊(r₂ - 3) * M / 5⌋₊ ≤ ⌊(r₁ - 3) * M / 5⌋₊ + 1)) :
@@ -2409,8 +2415,8 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
   obtain ⟨hb1, h31, h7501, hg1, hae1, -⟩ := Params.root_geom hP hL hq hw₁
   obtain ⟨hb2, h32, h7502, hg2, hae2, -⟩ := Params.root_geom hP hL hq hw₂
   obtain ⟨-, -, hq1, hq2⟩ := Params.Rq0_facts hq hw₁
-  obtain ⟨-, e1a⟩ := Params.root_geom2 hP hL hq hw₁
-  obtain ⟨-, e2a⟩ := Params.root_geom2 hP hL hq hw₂
+  obtain ⟨-, e1a⟩ := Params.root_fst_upper_bounds hP hL hq hw₁
+  obtain ⟨-, e2a⟩ := Params.root_fst_upper_bounds hP hL hq hw₂
   have hqpos : (0 : ℝ) < q₀ := by
     have : (0 : ℝ) < C.P.Q0 := by
       have := (Params.Q0_facts hP hL).1; linarith
@@ -2435,7 +2441,7 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
       have h : ((w₂.2 * w₁.1 - w₂.1 * w₁.2 : ℤ) : ℝ) = (q₀ : ℝ) * k := by
         rw [hk, Int.cast_mul, Int.cast_natCast]
       push_cast at h
-      rw [h, abs_mul, abs_of_pos hqpos, b442_natAbs_cast]
+      rw [h, abs_mul, abs_of_pos hqpos, natAbs_cast_eq_abs]
     have hb1r : (3 : ℝ) * w₁.2 ≤ w₁.1 := by exact_mod_cast h31
     have hb2r : (3 : ℝ) * w₂.2 ≤ w₂.1 := by exact_mod_cast h32
     have hb1p : (0 : ℝ) < w₁.2 := by exact_mod_cast hb1
@@ -2464,7 +2470,7 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
     have ha2p : (0 : ℝ) < w₂.1 := by linarith
     have hM : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
-      rw [Nat.cast_mul, b442_natAbs_cast]
+      rw [Nat.cast_mul, natAbs_cast_eq_abs]
       (try push_cast)
       (try ring)
     rw [hM]
@@ -2480,7 +2486,7 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
     have ha2p : (0 : ℝ) < w₂.1 := by linarith
     have hM : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
-      rw [Nat.cast_mul, b442_natAbs_cast]
+      rw [Nat.cast_mul, natAbs_cast_eq_abs]
       (try push_cast)
       (try ring)
     have hdb : |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| ≤ (w₁.1 : ℝ) * w₂.1 / 3 := by
@@ -2528,7 +2534,7 @@ theorem PolyCtx.pairSh_linf (C : PolyCtx) (w₁ w₂ : ℤ × ℤ) (n W₀ : ℕ
 /-! #### Window algebra for the pair shifts -/
 
 /-- Window arithmetic for a general `m_AP = m`. -/
-theorem b442_ap_window_gen {D ε Lm z0 R m : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+theorem ap_window_width_bounds {D ε Lm z0 R m : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
     (hLm : 0 ≤ Lm) (hz : |z0 - D| ≤ ε * D) (hm : 0 ≤ m) (hR0 : 0 ≤ R)
     (hR : m * R ≤ ε * D / 6) (hRL : D * Lm ≤ m * R) :
     (z0 - m * R) * Lm ≤ 2 * m * R ∧ 2 * m * R ≤ (z0 - m * R) * ε := by
@@ -2547,7 +2553,8 @@ theorem b442_ap_window_gen {D ε Lm z0 R m : ℝ} (hD : 0 < D) (hε0 : 0 ≤ ε)
     nlinarith
 
 /-- Upper window bound for the pair shift: `3|det|·R ≤ ε M aᵈ / 6`. -/
-theorem b442_pair_up {a A K W0 W M e ε det R : ℝ} (ha : 0 < a) (hA : 0 ≤ A) (hK : 0 < K)
+theorem pairSh_window_upper_numeric {a A K W0 W M e ε det R : ℝ} (ha : 0 < a) (hA : 0 ≤ A)
+    (hK : 0 < K)
     (_hdet0 : 0 ≤ det) (hdet : 3 * det ≤ 2 * a * K) (hR : R ≤ 3 / 2 * W0 * A) (hR0 : 0 ≤ R)
     (_hW0 : 0 ≤ W0) (hKW : K * W0 ≤ W * e) (hWM : W ≤ M) (he0 : 0 ≤ e) (hM : 0 ≤ M)
     (he : 18 * e ≤ ε) : 3 * det * R ≤ ε * (M * (a * A)) / 6 := by
@@ -2563,7 +2570,7 @@ theorem b442_pair_up {a A K W0 W M e ε det R : ℝ} (ha : 0 < a) (hA : 0 ≤ A)
   nlinarith
 
 /-- Lower window bound for the pair shift: `M aᵈ L ≤ m R_min`. -/
-theorem b442_pair_low {a A a₂ K W0 W M e T Mb E Lm m Rmin : ℝ}
+theorem pairSh_window_lower_numeric {a A a₂ K W0 W M e T Mb E Lm m Rmin : ℝ}
     (ha : 0 < a) (hA : 0 ≤ A) (hK : 0 < K) (hT : 0 < T) (hMb : 0 < Mb) (_hE : 0 ≤ E)
     (hLm : 0 ≤ Lm) (he : 0 ≤ e) (hW : 0 ≤ W) (_hW0 : 0 ≤ W0) (_hm : 0 ≤ m) (hR : 0 ≤ Rmin)
     (_hM : 0 ≤ M)
@@ -2603,7 +2610,7 @@ theorem b442_pair_low {a A a₂ K W0 W M e T Mb E Lm m Rmin : ℝ}
 /-! #### The tuned smoothness parameter at a root: `S_bad`, size of `y`, `Q_AP` -/
 
 /-- `m ≤ Q_AP(y, u)` from a logarithmic bound. -/
-theorem b442_le_QAP {y u m : ℕ} (hm : 0 < m) (hy0 : (0 : ℝ) < y)
+theorem le_QAP_of_log_le {y u m : ℕ} (hm : 0 < m) (hy0 : (0 : ℝ) < y)
     (h : log (m : ℝ) ≤ (u : ℝ) * log (y : ℝ) * (1 / 2) + log (y : ℝ) * (-(1 : ℝ) / 16)) :
     m ≤ QAP y u := by
   unfold QAP x1
@@ -2664,7 +2671,7 @@ theorem PolyCtx.root_y_bounds (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) 
     exact lt_of_le_of_lt h4 h5
 
 
-/-! #### `dir_far` -/
+/-! #### `exists_pairSh_boxGeom_APAsympHyp` -/
 
 /-- `u ln y ≥ 2Λ_{2/3} − 3` at a root. -/
 theorem PolyCtx.root_u_logy (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
@@ -2687,7 +2694,7 @@ theorem PolyCtx.root_u_logy (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
   nlinarith [mul_nonneg hu0 hκ]
 
 /-- Lemma 3.5(4)(a) hypotheses at a root for a general modulus `m`. -/
-theorem PolyCtx.ap4a_gen (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
+theorem PolyCtx.apAsympHyp_root (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
     (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w : ℤ × ℤ} (hw : w ∈ C.P.Rq0 C.g₀ C.g₁ q₀)
     {z0 R m : ℕ}
     (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d| ≤
@@ -2698,22 +2705,23 @@ theorem PolyCtx.ap4a_gen (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀
     (hF : ∀ f ∈ Fbad C.P.N (C.tuned0 w).2 (C.tuned0 w).1, ¬ f ∣ m)
     (hRu : (m : ℝ) * R ≤ exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d) / 6)
     (hRl : (C.P.M : ℝ) * (w.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ m * R) :
-    AP4aHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 z0 R m := by
+    APAsympHyp C.P (C.tuned0 w).2 (C.tuned0 w).1 z0 R m := by
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw
   have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
-    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hL.loglog) (by norm_num)
   have hLm0 : 0 ≤ L13 C.P.N (-1 / 5) := (exp_pos _).le
-  obtain ⟨h1, h2⟩ := b442_ap_window_gen (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
+  obtain ⟨h1, h2⟩ := ap_window_width_bounds (Lm := L13 C.P.N (-1 / 5)) hD (exp_pos _).le hε hLm0 hz
     (Nat.cast_nonneg m) (Nat.cast_nonneg R) hRu hRl
-  unfold AP4aHyp AP4Hyp
+  unfold APAsympHyp APHyp
   refine ⟨⟨hadm, omega_le_two_log hm hmN, hgcd, C.ap_pt hP hL hq hw hz⟩, hQ, hF, ?_, ?_⟩
-  · unfold AP4a.X0 AP4a.H
+  · unfold APAsymp.X0 APAsymp.H
     linarith [h1]
-  · unfold AP4a.X0 AP4a.H
+  · unfold APAsymp.X0 APAsymp.H
     linarith [h2]
 
 /-- Shared arithmetic of the pair modulus `m = q₀ · 3t`: `gcd(z₀, m) ≤ 3t` if `q₀ ∤ z₀`. -/
-theorem b442_gcd_le {q t z0 m : ℕ} (hqp : q.Prime) (hMt : m = q * (3 * t)) (ht : 0 < t)
+theorem gcd_le_cofactor_of_not_dvd {q t z0 m : ℕ} (hqp : q.Prime) (hMt : m = q * (3 * t))
+    (ht : 0 < t)
     (hnot : ¬ q ∣ z0) : Nat.gcd z0 m ≤ 3 * t := by
   have hcop : Nat.Coprime (Nat.gcd z0 m) q := by
     refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hqp).2 fun h => hnot ?_)
@@ -2723,7 +2731,7 @@ theorem b442_gcd_le {q t z0 m : ℕ} (hqp : q.Prime) (hMt : m = q * (3 * t)) (ht
     rw [← hMt]; exact Nat.gcd_dvd_right _ _
   exact Nat.le_of_dvd (by omega) hdv
 
-/-- `dir_far`, case `q₀ ∤ f_c(a₁)`: the `AP4aHyp` clause. -/
+/-- `exists_pairSh_boxGeom_APAsympHyp`, case `q₀ ∤ f_c(a₁)`: the `APAsympHyp` clause. -/
 theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ : ℕ}
     (hq : q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁) {w₁ w₂ : ℤ × ℤ}
     (hw₁ : w₁ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hw₂ : w₂ ∈ C.P.Rq0 C.g₀ C.g₁ q₀) (hne : w₁ ≠ w₂)
@@ -2734,13 +2742,13 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     (hRu : (pairM w₁ w₂ : ℝ) * R ≤
       exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) / 6)
     (hRl : (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d * L13 C.P.N (-1 / 5) ≤ pairM w₁ w₂ * R) :
-    AP4aHyp C.P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂) := by
+    APAsympHyp C.P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂) := by
   classical
   obtain ⟨t, ht0, hMt, ht3, hMle, hMexp⟩ := C.pair_t hP hL hq hw₁ hw₂ hne
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁
   have hadm' := hadm
   obtain ⟨hBy, hyQ, -, -, -, -⟩ := hadm'
-  have hly := AP4a.logy_ge hP hL hBy
+  have hly := APAsymp.logy_ge hP hL hBy
   obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
   have hl := hL.lam
   obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL
@@ -2776,12 +2784,12 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
     exact_mod_cast h1
   have h3t : (3 * t : ℝ) ≤ exp (4 * Lambda13 (C.P.N : ℝ) + 4) := ht3
   have hgcd : (Nat.gcd z0 (pairM w₁ w₂) : ℝ) ≤ ((C.tuned0 w₁).2 : ℝ) ^ ((3 : ℝ) / 10) := by
-    have hle := b442_gcd_le hqp hMt ht0 hnot
+    have hle := gcd_le_cofactor_of_not_dvd hqp hMt ht0 hnot
     have h1 : (Nat.gcd z0 (pairM w₁ w₂) : ℝ) ≤ 3 * t := by exact_mod_cast hle
     exact h1.trans (h3t.trans ((exp_le_exp.2 (by linarith)).trans (hyS _ (by norm_num))))
   have hmpos : (0 : ℝ) < pairM w₁ w₂ := by exact_mod_cast hm0
   have hQ : pairM w₁ w₂ ≤ QAP (C.tuned0 w₁).2 (C.tuned0 w₁).1 := by
-    refine b442_le_QAP hm0 hy0 ?_
+    refine le_QAP_of_log_le hm0 hy0 ?_
     have hlogm : log (pairM w₁ w₂ : ℝ) ≤ Lambda23 (C.P.N : ℝ) / 2 :=
       (log_le_iff_le_exp hmpos).2 hMexp
     have hul := C.root_u_logy hP hL hq hw₁
@@ -2810,13 +2818,13 @@ theorem PolyCtx.far_clause (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
       exact h3t.trans ((exp_le_exp.2 (by linarith)).trans (hyS _ (by norm_num)))
     have h3 : 3 * t ≤ ⌊((C.tuned0 w₁).2 : ℝ) ^ ((3 : ℝ) / 5)⌋₊ := Nat.le_floor h2
     omega
-  exact C.ap4a_gen hP hL hq hw₁ hz hm0 hmN hgcd hQ hF hRu hRl
+  exact C.apAsympHyp_root hP hL hq hw₁ hz hm0 hmN hgcd hQ hF hRu hRl
 
 
 /-! #### Box and windows for the pair shift -/
 
 /-- Adjacent-bin window: `3·1.01·D ≤ Y₃ R`. -/
-theorem b442_adj_alg {a A K W0 W M e T E Y3 R : ℝ} (ha : 0 < a) (hA : 0 < A) (hK : 0 < K)
+theorem adjBins_window_numeric {a A K W0 W M e T E Y3 R : ℝ} (ha : 0 < a) (hA : 0 < A) (hK : 0 < K)
     (hT : 0 < T) (_hE : 0 ≤ E) (hW : 0 ≤ W) (_hW0 : 0 ≤ W0) (he : 0 ≤ e) (hY3 : 0 ≤ Y3)
     (_hM : 0 ≤ M) (hRm : e * W0 * A ≤ 2 * R) (hWe : W * e ≤ 2 * T * K * W0)
     (hMW : M ≤ 36 * E * W) (hkey : 437 * E * a * T * K ≤ Y3 * (e * e)) :
@@ -2866,8 +2874,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
   classical
   obtain ⟨hb1, h31, h7501, hg1, hae1, -⟩ := Params.root_geom hP hL hq hw₁
   obtain ⟨hb2, h32, h7502, hg2, hae2, -⟩ := Params.root_geom hP hL hq hw₂
-  obtain ⟨hab1, -⟩ := Params.root_geom2 hP hL hq hw₁
-  obtain ⟨hab2, -⟩ := Params.root_geom2 hP hL hq hw₂
+  obtain ⟨hab1, -⟩ := Params.root_fst_upper_bounds hP hL hq hw₁
+  obtain ⟨hab2, -⟩ := Params.root_fst_upper_bounds hP hL hq hw₂
   obtain ⟨t, ht0, hMt, ht3, hMle, hMexp⟩ := C.pair_t hP hL hq hw₁ hw₂ hne
   obtain ⟨hm8, e2, e1, hmU⟩ := Params.m_facts hP hL
   have hl := hL.lam
@@ -2891,7 +2899,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
   have ha2p : (0 : ℝ) < w₂.1 := by linarith only [h32r, hb2p]
   have h7502r : (750 : ℝ) ≤ w₂.1 := by exact_mod_cast h7502
   have hKr : (K : ℝ) = (w₂.1 : ℝ) + w₂.2 := by
-    rw [hKdef, Nat.cast_add, b442_natAbs_cast, b442_natAbs_cast, abs_of_pos ha2p, abs_of_pos hb2p]
+    rw [hKdef, Nat.cast_add, natAbs_cast_eq_abs, natAbs_cast_eq_abs, abs_of_pos ha2p,
+        abs_of_pos hb2p]
   have hK1 : 1 ≤ K := by
     have : (1 : ℝ) ≤ K := by rw [hKr]; linarith only [h7502r, hb2p]
     exact_mod_cast this
@@ -2921,7 +2930,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
   have he18 : 18 * exp (-32 * C.P.llN ^ 2) ≤ exp (-29 * C.P.llN ^ 2) := by
     have h32 : exp (-32 * C.P.llN ^ 2) = exp (-29 * C.P.llN ^ 2) * exp (-3 * C.P.llN ^ 2) := by
       rw [← exp_add]; congr 1; ring
-    have h3s : exp (-3 * C.P.llN ^ 2) ≤ 1 / 10000 := b442_exp_negc_le (by norm_num) hll
+    have h3s : exp (-3 * C.P.llN ^ 2) ≤ 1 / 10000 := exp_neg_mul_sq_le_inv_10000 (by norm_num) hll
     rw [h32]
     linarith only [mul_le_mul_of_nonneg_left h3s hε0.le, hε0]
   have hMpos : (0 : ℝ) < C.P.M := by linarith only [hM0]
@@ -2951,7 +2960,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
   · -- upper bound
     intro R hR2
     have hRR : (R : ℝ) ≤ 3 / 2 * W₀ * (w₁.1 : ℝ) ^ (C.P.d - 1) := hRn R hR2
-    have hup := b442_pair_up (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1)) (K := (K : ℝ))
+    have hup := pairSh_window_upper_numeric (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1)) (K :=
+        (K : ℝ))
       (W0 := (W₀ : ℝ)) (W := (C.P.W : ℝ)) (M := (C.P.M : ℝ)) (e := exp (-32 * C.P.llN ^ 2))
       (ε := exp (-29 * C.P.llN ^ 2)) (det := (pairM w₁ w₂ : ℝ) / 3) (R := (R : ℝ)) ha1p
       (by linarith only [hA1]) hKpos (by positivity) (by linarith only [hpair_le]) hRR
@@ -2965,11 +2975,11 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     unfold AdjBins Params.slopeBin at hna'
     have hr1 : 3 ≤ (w₁.1 : ℝ) / w₁.2 := (le_div_iff₀ hb1p).2 (by linarith only [h31r])
     have hr2 : 3 ≤ (w₂.1 : ℝ) / w₂.2 := (le_div_iff₀ hb2p).2 (by linarith only [h32r])
-    have hbins := b442_bins_det hb1p hb2p hMb0 hr1 hr2 hna'
+    have hbins := le_abs_det_of_not_adjBins hb1p hb2p hMb0 hr1 hr2 hna'
     rw [div_mul_cancel₀ _ hb1p.ne', div_mul_cancel₀ _ hb2p.ne'] at hbins
     have hM3 : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
-      rw [Nat.cast_mul, b442_natAbs_cast]
+      rw [Nat.cast_mul, natAbs_cast_eq_abs]
       (try push_cast)
       (try ring)
     have hdet15 : 15 * (w₁.1 : ℝ) * w₂.1 ≤ 64 * (C.P.Mbins : ℝ) * pairM w₁ w₂ := by
@@ -3012,7 +3022,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
         _ ≤ exp (-32 * C.P.llN ^ 2) * exp (-32 * C.P.llN ^ 2) := by
             rw [hee]
             exact exp_le_exp.2 (by linarith only [hlll', hll', sq_nonneg C.P.llN])
-    have hlow := b442_pair_low (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1))
+    have hlow := pairSh_window_lower_numeric (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1))
       (a₂ := (w₂.1 : ℝ)) (K := (K : ℝ)) (W0 := (W₀ : ℝ)) (W := (C.P.W : ℝ))
       (M := (C.P.M : ℝ)) (e := exp (-32 * C.P.llN ^ 2))
       (T := ((C.P.d : ℝ) + 1) * C.P.Λ0) (Mb := (C.P.Mbins : ℝ))
@@ -3086,7 +3096,7 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     have hRm' : exp (-32 * C.P.llN ^ 2) * W₀ * (w₁.1 : ℝ) ^ (C.P.d - 1) ≤ 2 * (R : ℝ) := by
       have : (Rmin : ℝ) ≤ R := by exact_mod_cast hR
       linarith only [this, hRm]
-    have := b442_adj_alg (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1)) (K := (K : ℝ))
+    have := adjBins_window_numeric (a := (w₁.1 : ℝ)) (A := (w₁.1 : ℝ) ^ (C.P.d - 1)) (K := (K : ℝ))
       (W0 := (W₀ : ℝ)) (W := (C.P.W : ℝ)) (M := (C.P.M : ℝ)) (e := exp (-32 * C.P.llN ^ 2))
       (T := ((C.P.d : ℝ) + 1) * C.P.Λ0) (E := exp (30 * (C.P.llN + 1) ^ 2))
       (Y3 := (((C.tuned0 w₁).2 : ℝ) / 2) ^ 3) (R := (R : ℝ)) ha1p (by linarith only [hA1]) hKpos hT0
@@ -3124,7 +3134,7 @@ theorem PolyCtx.pair_vanish (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     push_cast
     exact dvd_mul_right _ _
   unfold PolyCtx.X0a
-  rw [b442_wt_eq_zero hqp hylt _ hdvf]
+  rw [wt_eq_zero_of_prime_dvd hqp hylt _ hdvf]
   simp
 
 /-- Size, positivity and `gcd` facts for the pair modulus. -/
@@ -3139,7 +3149,7 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁
   have hadm' := hadm
   obtain ⟨hBy, hyQ, -, -, -, -⟩ := hadm'
-  have hly := AP4a.logy_ge hP hL hBy
+  have hly := APAsymp.logy_ge hP hL hBy
   obtain ⟨hyexp, hy2, hu10, hulog⟩ := Params.Admissible.facts hP hL hadm
   have hl := hL.lam
   have hy0 : (0 : ℝ) < ((C.tuned0 w₁).2 : ℝ) := by
@@ -3164,7 +3174,7 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
         _ = C.P.N := exp_log hNpos
     exact_mod_cast h1
   · intro z0 hnot
-    have hle := b442_gcd_le hqp hMt ht0 hnot
+    have hle := gcd_le_cofactor_of_not_dvd hqp hMt ht0 hnot
     have h1 : (Nat.gcd z0 (pairM w₁ w₂) : ℝ) ≤ 3 * t := by exact_mod_cast hle
     have hyS : exp (17 * Lambda13 (C.P.N : ℝ) * ((3 : ℝ) / 10)) ≤
         ((C.tuned0 w₁).2 : ℝ) ^ ((3 : ℝ) / 10) := by
@@ -3173,7 +3183,7 @@ theorem PolyCtx.pair_gcd_N (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q�
         linarith only [mul_le_mul_of_nonneg_right hly (by norm_num : (0 : ℝ) ≤ 3 / 10)])
     exact h1.trans (ht3.trans ((exp_le_exp.2 (by linarith)).trans hyS))
 
-/-- `dir_adj`, case `q₀ ∤ f_c(a₁)`: the per-`R` clause. -/
+/-- `exists_pairSh_boxGeom_APHyp`, case `q₀ ∤ f_c(a₁)`: the per-`R` clause. -/
 theorem PolyCtx.adj_clause (C : PolyCtx) (_hP : C.P.Spec) (hL : LargeN C.P.N) {w₁ : ℤ × ℤ}
     {z0 R m : ℕ} (hm : 0 < m)
     (hz : |(z0 : ℝ) - (C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d| ≤
@@ -3185,7 +3195,7 @@ theorem PolyCtx.adj_clause (C : PolyCtx) (_hP : C.P.Spec) (hL : LargeN C.P.N) {w
     1 ≤ R ∧ 6 * m * ((z0 : ℝ) / (2 * m * R : ℝ)) ≤ (((C.tuned0 w₁).2 : ℝ) / 2) ^ (2 + 1) ∧
       (2 * m * R : ℝ) ≤ z0 / 2 := by
   have hε : exp (-29 * C.P.llN ^ 2) ≤ 1 / 100 :=
-    le_trans (b442_exp_negc_le (by norm_num) hL.loglog) (by norm_num)
+    le_trans (exp_neg_mul_sq_le_inv_10000 (by norm_num) hL.loglog) (by norm_num)
   have hε0 := (exp_pos (-29 * C.P.llN ^ 2)).le
   obtain ⟨hz1, hz2⟩ := abs_le.1 hz
   have hεD : exp (-29 * C.P.llN ^ 2) * ((C.P.M : ℝ) * (w₁.1 : ℝ) ^ C.P.d) ≤
@@ -3234,8 +3244,8 @@ prime, such that `V.slice 0 w = B̃`, `B̃ ∩ B̃_core ≠ ∅`, and `V.Hyp` ho
 (J+1)/2 + 3`;
 non-proportionality of distinct `a₁, a₂ ∈ B_{q₀}`; `gcd(a,b) = 1`, `3b ≤ a`, `b ≥ 1` from `B_q`;
 `∏ 2a ≤ L_N(2/3, 0.80)` from `a ≤ L_N(1/3,…)`; `gcd(a g₁ − b g₀, N) = 1` since `q₀ ∤ N`-roots are
-`N`-coprime). Same shape as `lemma_4_4_1_evalData`. -/
-theorem lemma_4_4_2_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀, C.RootSetting q₀ →
+`N`-coprime). Same shape as `exists_evalData_of_nodeSetting`. -/
+theorem exists_evalData_Rq0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀, C.RootSetting q₀ →
     ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀,
       ∃ (V : EvalData C) (r : ℕ) (w : Fin V.R → ℤ) (i j : Fin V.R), V.Hyp ∧ r ≤ V.R ∧
         V.slice r w = C.Bt ∧ (V.slice r w ∩ C.Bcore).Nonempty ∧
@@ -3259,7 +3269,7 @@ theorem lemma_4_4_2_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
   have ha2 : (1 : ℝ) ≤ w₂.1 := by
     have : (1 : ℤ) ≤ w₂.1 := by omega
     exact_mod_cast this
-  obtain ⟨hp2, hp1⟩ := b442_prod_le hm8 ha1 ha2 hae1 hae2
+  obtain ⟨hp2, hp1⟩ := prod_two_mul_le_exp_of_le hm8 ha1 ha2 hae1 hae2
   by_cases heq : w₁ = w₂
   · have hE1 : ∀ c : C.Vec, (⟨1, fun _ => w₁, none⟩ : EvalData C).E c 0 = C.f c w₁.1 w₁.2 :=
       fun c => rfl
@@ -3295,14 +3305,14 @@ theorem lemma_4_4_2_evalData : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
 /-- **Transfer `P₀ → P_Lap`** (PDF p. 38, Lemma 4.2(3)(c)): for any `[0,1]`-valued function
 of `f_{c̃}(a₁), f_{c̃}(a₂)`, `a₁, a₂ ∈ R_{q₀}` (`a₁ = a₂` allowed),
 `|E_{P_Lap(·|L̃_N ∩ B̃)} − E_{P₀(·|B̃)}| ≤ 2ε E_{P₀} + 5ε`, `ε = L_N(1/3,−5)`. -/
-theorem lemma_4_4_2_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem abs_E0_LNBt_sub_E0_Bt_le_of_Rq0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀,
       ∀ g : ℤ → ℤ → ℝ, (∀ m n, g m n ∈ Set.Icc (0 : ℝ) 1) →
         |C.E0 C.LNBt (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)) -
             C.E0 C.Bt (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2))| ≤
           2 * L13 P.N (-5) * C.E0 C.Bt (fun c => g (C.f c w₁.1 w₁.2) (C.f c w₂.1 w₂.2)) +
             5 * L13 P.N (-5) := by
-  refine (lemma_4_4_2_evalData.and lemma_4_2_3).mono ?_
+  refine (exists_evalData_Rq0.and lemma_4_2_3).mono ?_
   rintro P hP ⟨hev, h423⟩ C hCP q₀ hR w₁ hw₁ w₂ hw₂ g hg
   obtain ⟨V, r, w, i, j, hVH, hr, hsl, hne, hE⟩ := hev C hCP q₀ hR w₁ hw₁ w₂ hw₂
   have h := (h423 C hCP hR.1 V hVH w).2.2 r hr hne (fun x => g (x i) (x j)) (fun x => hg _ _)
@@ -3321,12 +3331,12 @@ theorem lemma_4_4_2_transfer0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
 `z₀ = f_{c̃}(a) ≈ M aᵈ` and `H/X₀ ∈ [L_N(1/3,−1/5), e^{−29(ln ln N)²}]` for all `R ∈ [R_min, R_n]`,
 i.e.
 the hypotheses of Lemma 3.5(4)(a) hold. -/
-theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem exists_idShift_boxGeom_APAsympHyp : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ W₀ Δ Rmin : ℕ,
       C.BoxGeom C.d w.1 (-w.2) W₀ Rmin Δ (fun v => v) ∧
       ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
         (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
-          AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3) ∧
+          APAsympHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R 3) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
   refine EvParams.of_eventually ?_
@@ -3343,7 +3353,7 @@ theorem lemma_4_4_2_dir_one : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
   refine ⟨z0, hz0, ?_, hzc⟩
   intro R hR1 hR2
   obtain ⟨hRu, hRl⟩ := hwin R hR1 hR2
-  exact C.ap4a_three hP hL hq hw hzc hRu hRl
+  exact C.apAsympHyp_root_three hP hL hq hw hzc hRu hRl
 
 /-- **Box geometry for non-adjacent pairs** (PDF p. 37): the shift
 `σ(b₂X − a₂Y)·∑ⱼ qⱼ Xʲ Y^{d−1−j}`, `q ∼ Unif([−W₀,W₀]^d)` (`n = d − 1`, `sh = pairSh`) fixes
@@ -3354,13 +3364,13 @@ R_min`.
 
 **Cores with `q₀ ∣ f_{c̃}(a₁)` are excluded** (the paper treats them separately, p. 37): for them
 the per-core claim is false. `q₀ ∣ pairM w₁ w₂` (both points lie in `Λ_{q₀,r}`, so
-`q₀ ∣ a₁b₂ − a₂b₁`), but `AP4aHyp` asks `gcd(z₀, m_AP) ≤ y^{3/10}` for *every* core `c̃`, and
+`q₀ ∣ a₁b₂ − a₂b₁`), but `APAsympHyp` asks `gcd(z₀, m_AP) ≤ y^{3/10}` for *every* core `c̃`, and
 some core has `q₀ ∣ z₀ = f_{c̃}(a₁)` (take `c̃ = k e_d`, `|k| ≤ W/4`,
 `3k a₁ᵈ ≡ −f₀(a₁) (mod q₀)`; `q₀ ∤ 3a₁` and `W/4 > Q₀`), where `gcd ≥ q₀ > Q₀^{3/10} ≥ y^{3/10}`.
 So the per-core clause is claimed only for `¬ (q₀ : ℤ) ∣ C.f c w₁.1 w₁.2`, and the consumer treats
 `q₀ ∣ f_{c̃}(a₁)` separately: then `q₀ ∣ f_{c̃+δ}(a₁)` for every shift `δ` (as `q₀ ∣ m₂`) and
 `w̃_{y,u}(n) = 0` when a prime `q₀ > y` divides `n`, so `X_{a₁}^{(0)}(c̃ + δ) = 0`. -/
-theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem exists_pairSh_boxGeom_APAsympHyp : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ →
       ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
         ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) →
@@ -3369,7 +3379,7 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
           ∀ c ∈ C.Bcore,
             (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
               (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
-                AP4aHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂)) ∧
+                APAsympHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 R (pairM w₁ w₂)) ∧
               |(z0 : ℝ) - (P.M : ℝ) * (w₁.1 : ℝ) ^ P.d| ≤
                 exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w₁.1 : ℝ) ^ P.d)) ∧
             ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2 →
@@ -3395,17 +3405,18 @@ theorem lemma_4_4_2_dir_far : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
 Lemma 3.5(4)(b) for `u′ = 2` (`(y_{2,a₁}/2)³ ≥ L_N(2/3, 0.55) ≫ 6m₂(z₀/H)`), for all `R ∈ [R_min,
 R_n]`.
 
-**Cores with `q₀ ∣ f_{c̃}(a₁)` are excluded**, for the same reason as `lemma_4_4_2_dir_far`
-(`AP4Hyp` contains `gcd(z₀, m₂) ≤ y^{3/10}`, false for the cores with `q₀ ∣ f_{c̃}(a₁)`), and
+**Cores with `q₀ ∣ f_{c̃}(a₁)` are excluded**, for the same reason as
+`exists_pairSh_boxGeom_APAsympHyp`
+(`APHyp` contains `gcd(z₀, m₂) ≤ y^{3/10}`, false for the cores with `q₀ ∣ f_{c̃}(a₁)`), and
 treated the same way. -/
-theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem exists_pairSh_boxGeom_APHyp : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ →
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         ∃ W₀ Δ Rmin : ℕ,
           C.BoxGeom (C.d - 1) w₁.1 (-w₁.2) W₀ Rmin Δ (C.pairSh w₁ w₂ (C.d - 1)) ∧
           ∀ c ∈ C.Bcore,
             (¬ ((q₀ : ℤ) ∣ C.f c w₁.1 w₁.2) → ∃ z0 : ℕ, (z0 : ℤ) = C.f c w₁.1 w₁.2 ∧
-              AP4Hyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 (pairM w₁ w₂) ∧
+              APHyp P (C.tuned0 w₁).2 (C.tuned0 w₁).1 z0 (pairM w₁ w₂) ∧
               (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ (C.d - 1) w₁.1 (-w₁.2) W₀ →
                 1 ≤ R ∧
                 6 * (pairM w₁ w₂) * ((z0 : ℝ) / (2 * (pairM w₁ w₂) * R : ℝ)) ≤
@@ -3434,7 +3445,7 @@ theorem lemma_4_4_2_dir_adj : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀
     rw [← hz0]; exact_mod_cast Int.natCast_dvd_natCast.2 h)
   obtain ⟨hadm, hD, -, -, -⟩ := C.root_point hP hL hq hw₁R
   refine ⟨z0, hz0, ?_, ?_, hzc⟩
-  · unfold AP4Hyp
+  · unfold APHyp
     exact ⟨hadm, omega_le_two_log hm0 hmN, hgcdf z0 hnot, C.ap_pt hP hL hq hw₁R hzc⟩
   · intro R hR1 hR2
     have hRm1 : 1 ≤ Rmin := hbox.2.2.2.2.2.1
@@ -3444,12 +3455,12 @@ open Classical in
 /-- **Box geometry for `E_sk^{(0)}`** (PDF p. 37): `n = d`, `sh = id`, `m_AP = 3`, `Y_forb = 1`,
 `u′ = 1`; the hypotheses of Lemma 3.6(3) hold at `z₀ = f_{c̃}(a)` for every core `c̃` and every
 `R ∈ [R_min, R_n]`. -/
-theorem lemma_4_4_2_dir_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem exists_idShift_boxGeom_BadChildHyp : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∃ W₀ Δ Rmin : ℕ,
       C.BoxGeom C.d w.1 (-w.2) W₀ Rmin Δ (fun v => v) ∧
       ∀ c ∈ C.Bcore, ∃ z0 : ℕ, (z0 : ℤ) = C.f c w.1 w.2 ∧
         (∀ R : ℕ, Rmin ≤ R → R ≤ boxRn₀ C.d w.1 (-w.2) W₀ →
-          Esk36Hyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1) ∧
+          BadChildHyp P (C.tuned0 w).2 (C.tuned0 w).1 w.1 w.2 1 z0 R 3 1) ∧
         |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
           exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) := by
   refine EvParams.of_eventually ?_
@@ -3601,14 +3612,14 @@ theorem first_lap_alg {x ε ν E0 EL : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100)
 
 
 /-- Lower bound `ν₂(a) ≥ L_N(1/3,−0.97)` (Lemma 3.5(3)). -/
-theorem lemma_4_4_2_nu_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem L13_le_ν0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       L13 P.N (-0.97) ≤ C.ν0 w := by
   have hL' : EvParams fun P => LargeN P.N := by
     refine EvParams.of_eventually ?_
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL
-  refine ((lemma_3_5_3_bounds hC.pnt).and hL').mono ?_
+  refine ((nu_bounds_ZP_pow_and_lower hC.pnt).and hL').mono ?_
   rintro P hP ⟨hb, hL⟩ C hCP q₀ hR w hw
   subst hCP
   obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
@@ -3617,7 +3628,7 @@ theorem lemma_4_4_2_nu_lower (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 
 /-- Eventual relations between the tail `ε = L_N(1/3,−5/2)` and the other scales (with room
 `1000`). -/
-theorem lemma_4_4_2_tail_num : EvParams fun P =>
+theorem root_tail_numeric : EvParams fun P =>
     1000 * L13 P.N (-5 / 2) ≤ exp (-31 * P.llN ^ 2) * L13 P.N (-1.94) ∧
     1000 * L13 P.N (-5 / 2) ≤ L13 P.N (-0.90) * L13 P.N (-0.97) := by
   refine EvParams.of_eventually ?_
@@ -3640,15 +3651,8 @@ theorem lemma_4_4_2_tail_num : EvParams fun P =>
   · calc 1000 * L13 P.N (-5 / 2) ≤ L13 P.N (-1.87) := h3
       _ = L13 P.N (-0.90) * L13 P.N (-0.97) := by rw [L13_mul]; norm_num
 
-/-- Lemma 3.5(4)(a) in the form used here (`AP4aHyp` bundled). -/
-theorem lemma_4_4_2_4a_of (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y u z0 R mAP : ℕ, AP4aHyp P y u z0 R mAP →
-      |avgW y u z0 mAP R - nu (z0 : ℝ) y u| ≤ exp (-27 * P.llN ^ 2) * nu (z0 : ℝ) y u :=
-  (lemma_3_5_4a hC).mono fun _P _ h y u z0 R mAP hA =>
-    h y u z0 R mAP hA.1 hA.2.1 hA.2.2.1 hA.2.2.2.1 hA.2.2.2.2
-
 /-- Continuity of `ν` from `z₀ ≈ M a^d` to the tuned density `ν₂(a)` (Lemma 3.5(3)). -/
-theorem lemma_4_4_2_nu_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem abs_nu_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ z0 : ℕ,
       |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
         exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) →
@@ -3657,7 +3661,7 @@ theorem lemma_4_4_2_nu_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
     refine EvParams.of_eventually ?_
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL
-  refine ((lemma_3_5_3_continuity_nu hC.pnt).and hL').mono ?_
+  refine ((abs_nu_sub_nu_le hC.pnt).and hL').mono ?_
   rintro P hP ⟨hcont, hL⟩ C hCP q₀ hR w hw z0 hz0
   subst hCP
   obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
@@ -3665,14 +3669,14 @@ theorem lemma_4_4_2_nu_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 
 /-- `avgW` is within `1.1 e^{−27(ln ln N)²} ν₂(a)` of `ν₂(a)` under the hypotheses of
 Lemma 3.5(4)(a) with `z₀ ≈ M a^d`. -/
-theorem lemma_4_4_2_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem abs_avgW_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ z0 R mAP : ℕ,
-      AP4aHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R mAP →
+      APAsympHyp P (C.tuned0 w).2 (C.tuned0 w).1 z0 R mAP →
       |(z0 : ℝ) - (P.M : ℝ) * (w.1 : ℝ) ^ P.d| ≤
         exp (-29 * P.llN ^ 2) * ((P.M : ℝ) * (w.1 : ℝ) ^ P.d) →
       |avgW (C.tuned0 w).2 (C.tuned0 w).1 z0 mAP R - C.ν0 w| ≤
         11 / 10 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
-  refine ((lemma_4_4_2_4a_of hC).and ((lemma_4_4_2_nu_close hC).and lemma_4_4_2_small)).mono ?_
+  refine ((abs_avgW_sub_nu_le hC).and ((abs_nu_sub_ν0_le hC).and root_moment_small_numeric)).mono ?_
   rintro P hP ⟨h4a, hnu, hs1, hs2, -⟩ C hCP q₀ hR w hw z0 R mAP hA hz0
   have h1 := h4a _ _ z0 R mAP hA
   have h2 := hnu C hCP q₀ hR w hw z0 hz0
@@ -3683,23 +3687,23 @@ theorem lemma_4_4_2_avg_close (hC : ClassicalInputs) : EvParams fun P => ∀ C :
 /-! #### The `P₀` moment bounds from the box shifts, and the transfer to `P_Lap` -/
 
 /-- Transfer of a single first moment. -/
-theorem lemma_4_4_2_transfer_X0a : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem abs_E0_LNBt_sub_E0_Bt_X0a_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 C.LNBt (C.X0a w) - C.E0 C.Bt (C.X0a w)| ≤
         2 * L13 P.N (-5) * C.E0 C.Bt (C.X0a w) + 5 * L13 P.N (-5) := by
-  refine (lemma_4_4_2_transfer0.and lemma_4_4_2_small).mono ?_
+  refine (abs_E0_LNBt_sub_E0_Bt_le_of_Rq0.and root_moment_small_numeric).mono ?_
   rintro P hP ⟨htr, hs1, hs2, hL, hlog⟩ C hCP q₀ hR w hw
   subst hCP
   exact htr C rfl q₀ hR w hw w hw (fun m _ => (wt (C.tuned0 w).2 (C.tuned0 w).1 m : ℝ))
     (fun m _ => C.wt0_mem hP hL hR.2.2 hw m)
 
 /-- Transfer of a pair moment. -/
-theorem lemma_4_4_2_transfer_pair : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem abs_E0_LNBt_sub_E0_Bt_X0a_mul_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 C.LNBt (fun c => C.X0a w₁ c * C.X0a w₂ c) -
           C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c)| ≤
         2 * L13 P.N (-5) * C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c) + 5 * L13 P.N (-5) := by
-  refine (lemma_4_4_2_transfer0.and lemma_4_4_2_small).mono ?_
+  refine (abs_E0_LNBt_sub_E0_Bt_le_of_Rq0.and root_moment_small_numeric).mono ?_
   rintro P hP ⟨htr, hs1, hs2, hL, hlog⟩ C hCP q₀ hR w₁ hw₁ w₂ hw₂
   subst hCP
   refine htr C rfl q₀ hR w₁ hw₁ w₂ hw₂
@@ -3711,13 +3715,13 @@ theorem lemma_4_4_2_transfer_pair : EvParams fun P => ∀ C : PolyCtx, C.P = P �
 
 open Classical in
 /-- Transfer of the `E_sk` moment. -/
-theorem lemma_4_4_2_transfer_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
+theorem abs_E0_LNBt_sub_E0_Bt_Esk0_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q₀,
     C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 C.LNBt (fun c => if C.Esk0 w c then C.X0a w c else 0) -
           C.E0 C.Bt (fun c => if C.Esk0 w c then C.X0a w c else 0)| ≤
         2 * L13 P.N (-5) * C.E0 C.Bt (fun c => if C.Esk0 w c then C.X0a w c else 0) +
           5 * L13 P.N (-5) := by
-  refine (lemma_4_4_2_transfer0.and lemma_4_4_2_small).mono ?_
+  refine (abs_E0_LNBt_sub_E0_Bt_le_of_Rq0.and root_moment_small_numeric).mono ?_
   rintro P hP ⟨htr, hs1, hs2, hL, hlog⟩ C hCP q₀ hR w hw
   subst hCP
   have hg : ∀ m n : ℤ, (fun m (_ : ℤ) =>
@@ -3752,15 +3756,16 @@ theorem lemma_4_4_2_transfer_esk : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   exact ht
 
 /-- `P₀` first moment: `|E[X_a^{(0)}] − ν₂(a)| ≤ 2e^{−27(ln ln N)²}ν₂(a)` (PDF p. 37),
-from the box shift along `3∑ wₛ X^s(−Y)^{d−s}` (`lemma_4_4_2_dir_one`,
-`lemma_4_4_2_shift_upper/lower`),
+from the box shift along `3∑ wₛ X^s(−Y)^{d−s}` (`exists_idShift_boxGeom_APAsympHyp`,
+`E0_Bt_le_of_avgBox_le/lower`),
 Lemma 3.5(4)(a) and Lemma 3.5(3) pointwise on the core, `box_window` and the core tail. -/
-theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem abs_E0_Bt_X0a_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 C.Bt (C.X0a w) - C.ν0 w| ≤ 2 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
-  refine ((lemma_4_4_2_avg_close hC).and (lemma_4_4_2_dir_one.and (lemma_4_4_2_shift_upper.and
-    (lemma_4_4_2_shift_lower.and (lemma_4_4_2_step_X0a.and ((lemma_4_4_2_nu_lower hC).and
-    (lemma_4_4_2_small.and lemma_4_4_2_tail_num))))))).mono ?_
+  refine ((abs_avgW_sub_ν0_le hC).and (exists_idShift_boxGeom_APAsympHyp.and
+      (E0_Bt_le_of_avgBox_le.and
+    (le_E0_Bt_of_le_avgBox.and (X0a_le_one_of_mem_Rq0.and ((L13_le_ν0 hC).and
+    (root_moment_small_numeric.and root_tail_numeric))))))).mono ?_
   rintro P hP ⟨hav, hdir, hup, hlo, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR w hw
   subst hCP
   obtain ⟨W₀, Δ, Rmin, hgeom, hgood⟩ := hdir C rfl q₀ hR w hw
@@ -3864,12 +3869,12 @@ theorem lemma_4_4_2_first_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   constructor <;> linarith
 
 /-- Sharp first moment under both laws: `|E[X_a^{(0)}] − ν₂(a)| ≤ 3e^{−27(ln ln N)²}ν₂(a)`
-(`P₀` by `lemma_4_4_2_first_P0`, `P_Lap` by the transfer Lemma 4.2(3)(c)). -/
-theorem lemma_4_4_2_first_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+(`P₀` by `abs_E0_Bt_X0a_sub_ν0_le`, `P_Lap` by the transfer Lemma 4.2(3)(c)). -/
+theorem abs_E0_U0_X0a_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       |C.E0 (C.U0 lap) (C.X0a w) - C.ν0 w| ≤ 3 * exp (-27 * P.llN ^ 2) * C.ν0 w := by
-  refine ((lemma_4_4_2_first_P0 hC).and (lemma_4_4_2_transfer_X0a.and ((lemma_4_4_2_nu_lower hC).and
-    (lemma_4_4_2_small.and lemma_4_4_2_tail_num)))).mono ?_
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and (abs_E0_LNBt_sub_E0_Bt_X0a_le.and ((L13_le_ν0 hC).and
+    (root_moment_small_numeric.and root_tail_numeric)))).mono ?_
   rintro P hP ⟨h0, htr, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR lap w hw
   subst hCP
   have hP0 := h0 C rfl q₀ hR w hw
@@ -3907,11 +3912,11 @@ theorem lemma_4_4_2_first_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ C
 `3∑ w_s X^s(−Y)^{d−s}` (`m_AP = 3`, `w ∼ Unif([−W₀,W₀]^{d+1})`, Proposition 2.4), Lemma 3.5(4)(a)
 gives
 `E[X_a^{(0)}] = (1 + O(e^{−27(ln ln N)²}))ν(M a^d; y_{2,a}, u_{2,a})`. -/
-theorem lemma_4_4_2_step_first (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E0_U0_X0a_bounds (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       (1 - exp (-26 * P.llN ^ 2)) * C.ν0 w ≤ C.E0 (C.U0 lap) (C.X0a w) ∧
       C.E0 (C.U0 lap) (C.X0a w) ≤ (1 + exp (-26 * P.llN ^ 2)) * C.ν0 w := by
-  refine ((lemma_4_4_2_first_sharp hC).and lemma_4_4_2_small).mono ?_
+  refine ((abs_E0_U0_X0a_sub_ν0_le hC).and root_moment_small_numeric).mono ?_
   rintro P hP ⟨hfs, hs1, hs2, -⟩ C hCP q₀ hR lap w hw
   have h := hfs C hCP q₀ hR lap w hw
   obtain ⟨hl, hr⟩ := abs_le.1 h
@@ -3931,17 +3936,17 @@ theorem PolyCtx.avgBox_pair_zero (C : PolyCtx) (n W₀ : ℕ) (sh : (Fin (n + 1)
     rw [h v hv, zero_mul]), zero_div]
 
 /-- `P₀` bound for non-adjacent pairs (PDF p. 37): shifting by `σ(b₂X − a₂Y)·Q` fixes `f(a₂)`
-and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives
-`E[X_{a₁}X_{a₂}] ≤ (1 + 3x)ν₂(a₁)E[X_{a₂}]` with `x = e^{−27(ln ln N)²}`. -/
-theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+and moves `f(a₁)` by `m₂·S_{d−1}(q)`; Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 +
+3x)ν₂(a₁)E[X_{a₂}]`. -/
+theorem E0_Bt_X0a_mul_le_of_not_adjBins (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ →
       ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
         ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) →
         C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (1 + 3 * exp (-27 * P.llN ^ 2)) * C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂) := by
-  refine ((lemma_4_4_2_first_P0 hC).and ((lemma_4_4_2_avg_close hC).and
-    (lemma_4_4_2_dir_far.and (lemma_4_4_2_shift_upper.and (lemma_4_4_2_step_X0a.and
-    ((lemma_4_4_2_nu_lower hC).and (lemma_4_4_2_small.and lemma_4_4_2_tail_num))))))).mono ?_
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((abs_avgW_sub_ν0_le hC).and
+    (exists_pairSh_boxGeom_APAsympHyp.and (E0_Bt_le_of_avgBox_le.and (X0a_le_one_of_mem_Rq0.and
+    ((L13_le_ν0 hC).and (root_moment_small_numeric.and root_tail_numeric))))))).mono ?_
   rintro P hP ⟨hf0, hav, hdir, hup, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR
     w₁ hw₁ w₂ hw₂ hne hna
   subst hCP
@@ -4043,18 +4048,18 @@ theorem lemma_4_4_2_far_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
 /-- **L4.4(2) step (non-adjacent bins)** (PDF p. 37): for distinct `a₁, a₂` with
 `|α − β| ≥ 2`, `m₂ = 3|b₂a₁ − a₂b₁|` is free of `S_bad`, `H/X₀ ≥ L_N(1/3,−0.195)`, and
 Lemma 3.5(4)(a) gives `E[X_{a₁}X_{a₂}] ≤ (1 + 8e^{−27(ln ln N)²})E[X_{a₁}]E[X_{a₂}]`
-(`P₀` by `lemma_4_4_2_far_P0`; `P_Lap` by the transfer). -/
-theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+(`P₀` by `E0_Bt_X0a_mul_le_of_not_adjBins`; `P_Lap` by the transfer). -/
+theorem E0_U0_X0a_mul_le_of_not_adjBins (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap,
       ∀ w₁ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, w₁ ≠ w₂ →
         ¬ AdjBins (P.slopeBin w₁) (P.slopeBin w₂) →
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (1 + 8 * exp (-27 * P.llN ^ 2)) * C.E0 (C.U0 lap) (C.X0a w₁) *
             C.E0 (C.U0 lap) (C.X0a w₂) := by
-  refine ((lemma_4_4_2_first_P0 hC).and ((lemma_4_4_2_first_sharp hC).and
-    ((lemma_4_4_2_far_P0 hC).and (lemma_4_4_2_transfer_pair.and
-    (lemma_4_4_2_transfer_X0a.and ((lemma_4_4_2_nu_lower hC).and
-    (lemma_4_4_2_small.and (lemma_4_4_2_tail_num)))))))).mono ?_
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((abs_E0_U0_X0a_sub_ν0_le hC).and
+    ((E0_Bt_X0a_mul_le_of_not_adjBins hC).and (abs_E0_LNBt_sub_E0_Bt_X0a_mul_le.and
+    (abs_E0_LNBt_sub_E0_Bt_X0a_le.and ((L13_le_ν0 hC).and
+    (root_moment_small_numeric.and (root_tail_numeric)))))))).mono ?_
   rintro P hP ⟨hf0, hfs, hfar, htp, htx, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR
     lap w₁ hw₁ w₂ hw₂ hne hna
   subst hCP
@@ -4066,7 +4071,7 @@ theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
   cases lap
   · have hU : C.U0 false = C.Bt := by simp [PolyCtx.U0]
     rw [hU]
-    exact far_alg2 hx0 hs1 hP0 hE20 hν1 (hf0 C rfl q₀ hR w₁ hw₁)
+    exact le_one_add_eight_mul_of_abs_sub_le hx0 hs1 hP0 hE20 hν1 (hf0 C rfl q₀ hR w₁ hw₁)
   · have hU : C.U0 true = C.LNBt := by simp [PolyCtx.U0]
     rw [hU]
     have h1L := hfs C rfl q₀ hR true w₁ hw₁
@@ -4134,15 +4139,15 @@ theorem lemma_4_4_2_step_far (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 
 /-- `P₀` bound for adjacent pairs (PDF p. 37): Lemma 3.5(4)(b) with `u′ = 2` along the pair
 shift gives `E[X_{a₁}X_{a₂}] ≤ 20000 (ln N)³ ν₂(a₁) E[X_{a₂}]`. -/
-theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ →
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           20000 * (log P.N) ^ 3 * (C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂)) := by
-  refine ((lemma_4_4_2_first_P0 hC).and ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and
-    ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_dir_adj.and (lemma_4_4_2_shift_upper.and
-    (lemma_4_4_2_step_X0a.and ((lemma_4_4_2_nu_lower hC).and (lemma_4_4_2_small.and
-    (lemma_4_4_2_tail_num))))))))).mono ?_
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((lemma_3_5_4b hC.brunTitchmarsh hC.pnt).and
+    ((abs_nu_sub_ν0_le hC).and (exists_pairSh_boxGeom_APHyp.and (E0_Bt_le_of_avgBox_le.and
+    (X0a_le_one_of_mem_Rq0.and ((L13_le_ν0 hC).and (root_moment_small_numeric.and
+    (root_tail_numeric))))))))).mono ?_
   rintro P hP ⟨hf0, h4b, hnu, hdir, hup, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP
     q₀ hR w₂ hw₂ w₁ hw₁
   subst hCP
@@ -4278,14 +4283,14 @@ theorem lemma_4_4_2_adj_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
 
 /-- **L4.4(2) step (adjacent bins)** (PDF p. 37): for distinct `a₁, a₂` in adjacent
 bins, Lemma 3.5(4)(b) with `u′ = 2` gives `E[X_{a₁}X_{a₂}] ≤ (ln N)^4 ν₂(a₁) E[X_{a₂}]`. -/
-theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E0_U0_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap,
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 (C.U0 lap) (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           (log P.N) ^ 4 * C.ν0 w₁ * C.E0 (C.U0 lap) (C.X0a w₂) := by
-  refine ((lemma_4_4_2_first_P0 hC).and ((lemma_4_4_2_adj_P0 hC).and
-    (lemma_4_4_2_transfer_pair.and (lemma_4_4_2_transfer_X0a.and ((lemma_4_4_2_nu_lower hC).and
-    (lemma_4_4_2_small.and (lemma_4_4_2_tail_num))))))).mono ?_
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((E0_Bt_X0a_mul_le_of_adjPartners hC).and
+    (abs_E0_LNBt_sub_E0_Bt_X0a_mul_le.and (abs_E0_LNBt_sub_E0_Bt_X0a_le.and ((L13_le_ν0 hC).and
+    (root_moment_small_numeric.and (root_tail_numeric))))))).mono ?_
   rintro P hP ⟨hf0, hadj, htp, htx, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR lap w₂ hw₂
     w₁ hw₁
   subst hCP
@@ -4368,14 +4373,14 @@ theorem lemma_4_4_2_step_adj (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 open Classical in
 /-- `P₀` bound for `E_sk^{(0)}` (PDF p. 37): Lemma 3.6(3) with `u′ = 1` along the box shift
 gives `E[X_a 1_{E_sk}] ≤ L_N(1/3,−0.90)ν₂(a)/2`. -/
-theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E0_Bt_Esk0_X0a_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       C.E0 C.Bt (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
         L13 P.N (-0.90) * C.ν0 w / 2 := by
-  refine ((lemma_3_6_3 hC).and ((lemma_4_4_2_nu_close hC).and (lemma_4_4_2_dir_esk.and
-    (lemma_4_4_2_shift_upper.and (lemma_4_4_2_step_X0a.and
-    ((lemma_4_4_2_nu_lower hC).and (lemma_4_4_2_small.and (lemma_4_4_2_num_esk.and
-    lemma_4_4_2_tail_num)))))))).mono ?_
+  refine ((lemma_3_6_3 hC).and ((abs_nu_sub_ν0_le hC).and (exists_idShift_boxGeom_BadChildHyp.and
+    (E0_Bt_le_of_avgBox_le.and (X0a_le_one_of_mem_Rq0.and
+    ((L13_le_ν0 hC).and (root_moment_small_numeric.and (root_esk_numeric.and
+    root_tail_numeric)))))))).mono ?_
   rintro P hP ⟨h36, hnu, hdir, hup, hX1, hνl, ⟨hs1, hs2, hL, hlog⟩, ⟨hn1, hn2⟩, htn1, htn2⟩
     C hCP q₀ hR w hw
   subst hCP
@@ -4484,14 +4489,14 @@ theorem lemma_4_4_2_esk_P0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : Po
 
 open Classical in
 /-- **L4.4(2) step (`E_sk^{(0)}`)** (PDF p. 37): Lemma 3.6(3) with `u′ = 1` gives
-`E[X_a^{(0)} 1_{E_sk^{(0)}(a)}] ≤ L_N(1/3,−0.90)ν₂(a)` (`P₀` by `lemma_4_4_2_esk_P0`, `P_Lap` by the
+`E[X_a^{(0)} 1_{E_sk^{(0)}(a)}] ≤ L_N(1/3,−0.90)ν₂(a)` (`P₀` by `E0_Bt_Esk0_X0a_le`, `P_Lap` by the
 transfer). -/
-theorem lemma_4_4_2_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem E0_U0_Esk0_X0a_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → ∀ q₀, C.RootSetting q₀ → ∀ lap, ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀,
       C.E0 (C.U0 lap) (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
         L13 P.N (-0.90) * C.ν0 w := by
-  refine ((lemma_4_4_2_esk_P0 hC).and (lemma_4_4_2_transfer_esk.and ((lemma_4_4_2_nu_lower hC).and
-    (lemma_4_4_2_small.and lemma_4_4_2_tail_num)))).mono ?_
+  refine ((E0_Bt_Esk0_X0a_le hC).and (abs_E0_LNBt_sub_E0_Bt_Esk0_le.and ((L13_le_ν0 hC).and
+    (root_moment_small_numeric.and root_tail_numeric)))).mono ?_
   rintro P hP ⟨hesk, htr, hνl, ⟨hs1, hs2, hL, hlog⟩, htn1, htn2⟩ C hCP q₀ hR lap w hw
   subst hCP
   have hP0 := hesk C rfl q₀ hR w hw
@@ -4526,7 +4531,7 @@ theorem lemma_4_4_2_step_esk (hC : ClassicalInputs) : EvParams fun P => ∀ C : 
 /-- **L4.4(2) step (numerics)**: the constants of the variance bound and Chebyshev's inequality
 close. In the assembly:
 `Pr[Z^{(0)} < μ/2] ≤ 288e^{−27(ln ln N)²} + 18/μ + 36(ln N)^{14}L_N(1/3,−0.18)`. -/
-theorem lemma_4_4_2_step_numeric : EvParams fun P =>
+theorem root_concentration_numeric : EvParams fun P =>
     exp (-26 * P.llN ^ 2) ≤ 1 / 6 ∧
     288 * exp (-27 * P.llN ^ 2) + 18 * L13 P.N (-2.80) +
       36 * ((log P.N) ^ 14 * L13 P.N (-0.18)) ≤ exp (-25 * P.llN ^ 2) ∧
@@ -4593,7 +4598,7 @@ theorem sum_adjPartners_le {P : Params} {g₀ g₁ q₀ : ℕ} (hg : P.Rationall
   unfold AdjBins
   split_ifs <;> simp [Nb, Params.binCount, R, mul_comm]
 
-theorem cancel_aux2 {L r K4 K5 μ : ℝ} (hr : r ≠ 0) :
+theorem mul_sq_mul_two_div_sq_eq {L r K4 K5 μ : ℝ} (hr : r ≠ 0) :
     (L * r ^ 2) * (K4 * (K5 * μ / r) * (2 * (K5 * μ / r))) = 2 * (K4 * K5 ^ 2 * L) * μ ^ 2 := by
   field_simp
 
@@ -4611,10 +4616,10 @@ theorem lemma_4_4_2 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
           ≤ exp (-25 * P.llN ^ 2) ∧
         C.E0 U (fun c => ∑ w ∈ P.Rq0 C.g₀ C.g₁ q₀, if C.Esk0 w c then C.X0a w c else 0) ≤
           L13 P.N (-0.4) * C.μroot q₀ := by
-  have H := ((lemma_4_4_2_step_X0a.and (lemma_4_4_2_step_mu hC)).and
-    (lemma_4_4_2_step_bins.and (lemma_4_4_2_step_first hC))).and
-    (((lemma_4_4_2_step_far hC).and (lemma_4_4_2_step_adj hC)).and
-      ((lemma_4_4_2_step_esk hC).and lemma_4_4_2_step_numeric))
+  have H := ((X0a_le_one_of_mem_Rq0.and (L13_le_μroot_and_ν0_comparable hC)).and
+    (slopeBin_lt_Mbins.and (E0_U0_X0a_bounds hC))).and
+    (((E0_U0_X0a_mul_le_of_not_adjBins hC).and (E0_U0_X0a_mul_le_of_adjPartners hC)).and
+      ((E0_U0_Esk0_X0a_le hC).and root_concentration_numeric))
   refine H.mono fun P _ ⟨⟨⟨hXa, hmu⟩, hbins, hfirst⟩, ⟨hfar, hadj⟩, hesk, hnum⟩ => ?_
   intro C hCP hHyp hg q₀ hq₀
   subst hCP
@@ -4782,7 +4787,7 @@ theorem lemma_4_4_2 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx, 
           rw [Finset.sum_mul]
       _ ≤ (L13 C.P.N (-0.18) * (R.card : ℝ) ^ 2) * (K4 * Cm * (2 * Cm)) :=
           mul_le_mul_of_nonneg_right hcount (by positivity)
-      _ = _ := cancel_aux2 hRpos.ne'
+      _ = _ := mul_sq_mul_two_div_sq_eq hRpos.ne'
   -- variance bound
   set K := K4 * K5 ^ 2 * L13 C.P.N (-0.18) with hK
   have hK0 : 0 ≤ K := mul_nonneg (mul_nonneg hK4 (sq_nonneg _)) (exp_pos _).le

@@ -462,6 +462,9 @@ it). Used for the success probability of an outer phase, Step 3 of the proof of 
 noncomputable def Comp.outProb {α : Type} (c : Comp α) (P : α → Prop) : ℝ≥0∞ :=
   coinMeasure {ω | ∃ v, c.out ω = some v ∧ P v}
 
+theorem Comp.outProb_ne_top {α : Type} (c : Comp α) (P : α → Prop) : c.outProb P ≠ ⊤ :=
+  ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one
+
 /-- For a measurable computation, the event `outProb` measures is measurable. -/
 theorem Comp.Meas.measurableSet_out {α : Type} {c : Comp α} (hc : c.Meas) (P : α → Prop) :
     MeasurableSet {ω | ∃ v, c.out ω = some v ∧ P v} :=

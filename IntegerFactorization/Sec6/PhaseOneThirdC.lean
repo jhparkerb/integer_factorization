@@ -456,16 +456,6 @@ theorem restC_ge (hC : ClassicalInputs) : EvParams fun P =>
 
 /-! ### The union bound over the draws is `o(1)` (PDF p. 47) -/
 
-theorem lambda13_le_log {x : ℝ} (hx : 1 ≤ log x) : Lambda13 x ≤ log x := by
-  unfold Lambda13
-  have hL0 : 0 < log x := by linarith
-  have h1 : log (log x) ≤ log x := log_le_self hL0.le
-  have h0 : 0 ≤ log (log x) := log_nonneg hx
-  calc (log x) ^ ((1 : ℝ) / 3) * (log (log x)) ^ ((2 : ℝ) / 3)
-      ≤ (log x) ^ ((1 : ℝ) / 3) * (log x) ^ ((2 : ℝ) / 3) :=
-        mul_le_mul_of_nonneg_left (rpow_le_rpow h0 h1 (by norm_num)) (rpow_nonneg hL0.le _)
-    _ = log x := by rw [← rpow_add hL0]; norm_num
-
 /-- **The union bound over the `z`-draws is `o(1)`** (PDF p. 47: the draws time out with
 probability `≤ M_cap 2^{−10(ln N)²}`): `M_cap · 2^{−T_el} ≤ 1/50` for large `N`, since
 `M_cap ≤ 3600 e^{39.1 ln N + 43.1}` (`B ≤ e^{18 Λ_{1/3} + 20}`, `Λ_{1/3} ≤ ln N`) and
@@ -477,7 +467,7 @@ theorem Mcap_tel_le : EvParams fun P => ∀ σ : Setup P,
   have hL4 : (10 : ℝ) ^ 4 ≤ L := hL.logN
   have hL1 : 1 ≤ L := by linarith
   obtain ⟨-, hBl, hB0⟩ := Params.B_log hP hL
-  have hΛ := lambda13_le_log hL1
+  have hΛ := Lambda13_le_log hL1
   have hΛh := abs_le.1 hP.Λ13h_near
   have hL1h := abs_le.1 hP.L1h_near
   have hη := Params.eta_le (P := P)
@@ -618,7 +608,7 @@ theorem phaseC_one_third (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
       (∀ m, (fac m).Ok) →
         1 / 3 < (phaseC prim P fac).outProb fun o => ∃ d, o = some d ∧ Proper P.N d :=
-  ((phaseC_one_third_of_step3 hC).and (restC_ge_third hC)).mono
+  ((phaseC_one_third_of_restC hC).and (restC_ge_third hC)).mono
     fun _ _ ⟨h1, h3⟩ hodd hnp hpp hB prim fac hfac hfacOk =>
       h1 hB prim fac hfac hfacOk (1 / 100) le_rfl fun D hD =>
         h3 hodd hnp hpp hB prim fac hfac hfacOk D hD

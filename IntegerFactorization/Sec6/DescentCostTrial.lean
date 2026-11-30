@@ -39,7 +39,7 @@ structure Sz (B V : ℕ) : Prop where
 
 variable {X prim}
 
-theorem Sz.bx' (h : X.Sz prim B V) : 3 * (prim.C * lg X.C.N) ≤ V :=
+theorem Sz.three_mul_C_mul_lg_le (h : X.Sz prim B V) : 3 * (prim.C * lg X.C.N) ≤ V :=
   le_trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
     (Nat.le_self_pow (by norm_num) _))) h.bx
 
@@ -199,7 +199,8 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
     refine (hap.bind (m := 1) (a₂ := 0) (k₂ := 0) (n₂ := 0) (R := fun t => t.natAbs ≤ X.C.N)
       (fun _ _ => by show 1 ≤ 1 * V; omega) (fun t _ => ?_)).mono (by simp) (by simp) (by omega)
       fun _ h => h
-    exact cst_ite (fun _ => cst_pure' (by simpa using hpN)) fun _ => cst_pure' (by simp; omega)
+    exact cst_ite (fun _ => cst_pure_any (by simpa using hpN)) fun _ => cst_pure_any
+        (by simp; omega)
   have hP2 := cst_prodC prim (V := V) (S₂ := S₂) (T := T) h _ (facList m) hN1 hMB ht2
   have hA2 : (facList m).length * ((H.length + 1) * (H.length * 4) + 1) ≤
       L * ((H.length + 1) * (H.length * 4) + 1) := Nat.mul_le_mul_right _ hlen
@@ -214,7 +215,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
     intro pe hpe
     obtain ⟨hpL, hpN⟩ := hent pe hpe
     obtain ⟨hp, -, hpm⟩ := hent' pe hpe
-    refine cst_ite (fun _ => ?_) fun _ => cst_pure' (by simp; omega)
+    refine cst_ite (fun _ => ?_) fun _ => cst_pure_any (by simp; omega)
     refine ((prim.cst_polyLogC X.C.N (X.C.P.eH0 pe.1) hS.pl).bind_det (m := 1)
       (a₂ := L) (k₂ := 0) (n₂ := 1) ?_ ?_).mono (by omega) le_rfl (by omega)
       fun _ h => h
@@ -235,7 +236,7 @@ theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry) {m : 
   have hP3 := cst_prodC prim (V := V) (S₂ := S₂) (T := T) h _ (facList m) hN1 hMB ht3
   have hA3 : (facList m).length * (L + 1 + 1) ≤ L * (L + 2) := Nat.mul_le_mul hlen (by omega)
   refine hP3.bind_sub (m := 1) (fun K hK => h.bits_int (lt_of_le_of_lt hK hMB))
-    (fun K hK => cst_pure' trivial) (by unfold facA; omega) (by simp) (by omega) (by omega)
+    (fun K hK => cst_pure_any trivial) (by unfold facA; omega) (by simp) (by omega) (by omega)
 
 /-! ### `FactorPos` and one ancestor check -/
 
@@ -248,7 +249,7 @@ theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ 
     (factorPosC fac m).Cst V S₂ T 0 1 0 (· = facList m.toNat) := by
   unfold factorPosC
   split
-  · next hm => subst hm; exact cst_pure' (by simp [facList_one])
+  · next hm => subst hm; exact cst_pure_any (by simp [facList_one])
   · next hm =>
     have hm2 : 2 ≤ m.toNat := by omega
     have hmR : ((m.toNat : ℕ) : ℝ) = (m : ℝ) := by
@@ -470,7 +471,7 @@ def HOK (H : List HEntry) : Prop :=
 /-- What an accepted node trial carries (Definition 4.5(2)): `a ∈ B_q` (the box test),
 `gcd(a, b) = 1`, `f_ι(a)`, `C_{ι′} = f_{ι′}(a)`, `C_ι = f_ι(a)/q` in `[1, s]`, and their
 factorizations. -/
-def NodeAccOK (s : ℤ) (ι : Side) (q : ℕ) (a : NodeAccC) : Prop :=
+def NodeAccOK (s : ℤ) (ι : Side) (q : ℕ) (a : NodeAccTuple) : Prop :=
   boxTest (X.C.P.Efun q) a.1.1 ∧ Int.gcd a.1.1.1 a.1.1.2 = 1 ∧
     a.1.2.1 = X.fs ι a.1.1 ∧ a.1.2.2.1 = X.fs ι.other a.1.1 ∧ a.1.2.2.2 = X.fs ι a.1.1 / q ∧
     (1 ≤ a.1.2.2.2 ∧ a.1.2.2.2 ≤ s) ∧ (1 ≤ a.1.2.2.1 ∧ a.1.2.2.1 ≤ s) ∧
@@ -499,7 +500,7 @@ variable (X prim) in
 /-- The end of a node trial after the tuned test (Definition 4.5(2), third bullet):
 `FactorPos(C_ι)`, `FactorPos(C_{ι′})`, the weights and the exact `Bernoulli(p_acc)` coin. -/
 noncomputable def nodeCoinC (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ × ℤ) (fι Co C : ℤ)
-    (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccC) :=
+    (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccTuple) :=
   factorPosC fac C >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
   X.wtC prim t₁.2 t₁.1 C >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 Co >>=ᶜ fun w₂ =>
   (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
@@ -511,7 +512,7 @@ noncomputable def nodeCoinC (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ ×
 variable (X prim) in
 /-- The rest of a node trial after the ancestor checks (Definition 4.5(2), third bullet). -/
 noncomputable def nodeTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (ι : Side) (j q : ℕ)
-    (w : ℤ × ℤ) : Comp (TrialStep NodeAccC) :=
+    (w : ℤ × ℤ) : Comp (TrialStep NodeAccTuple) :=
   X.fC prim ι w >>=ᶜ fun fι => prim.divC fι q >>=ᶜ fun qr =>
   if qr.2 = 0 then X.fC prim ι.other w >>=ᶜ fun Co =>
   rangeC s qr.1 >>=ᶜ fun r₁ => if r₁ then rangeC s Co >>=ᶜ fun r₂ => if r₂ then
@@ -614,9 +615,9 @@ theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
       · show 1 + 1 ≤ 1 * V; omega
       · show 1 + 1 ≤ 1 * V; omega) (fun c _ => ?_) (by omega) (by omega) (by omega) (by omega)
   rcases c with _ | _ | _
-  · exact cst_pure' trialInv_fail
-  · exact cst_pure' trialInv_skip
-  · refine cst_pure' ⟨fun a ha => ?_, fun g hg => by cases hg⟩
+  · exact cst_pure_any trialInv_fail
+  · exact cst_pure_any trialInv_skip
+  · refine cst_pure_any ⟨fun a ha => ?_, fun g hg => by cases hg⟩
     cases ha
     exact ⟨hpay.1, hpay.2.1, hpay.2.2.1, hpay.2.2.2.1, hpay.2.2.2.2, hr1', hr2', hfS', hfO'⟩
 
@@ -776,7 +777,8 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold nodeTrialC
   refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hS.bx
-    hS.bx').bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega) (by simp) (by omega)
+    hS.three_mul_C_mul_lg_le).bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega)
+        (by simp) (by omega)
     (by omega)
   · rcases o with _ | w
     · show 1 + 0 ≤ 1 * V; omega
@@ -788,7 +790,7 @@ theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
       show 1 + (Sized.bits w.1 + Sized.bits w.2) ≤ 1 * V
       omega
   rcases o with _ | w
-  · exact cst_pure' trialInv_fail
+  · exact cst_pure_any trialInv_fail
   have hwt := ho w rfl
   have hwB : w ∈ X.C.P.Bq q := (mem_Bq_iff X.C.P q w).2 hwt
   obtain ⟨t1, t2, t3, t4⟩ := hwt
@@ -860,7 +862,7 @@ theorem Sz.bits_wt (hS : X.Sz prim B V) {yu : ℕ × ℕ} (hy : 2 ^ 100 ≤ yu.2
 /-- What an accepted root trial carries (Definition 4.5(1)): `a₀ ∈ B_{q₀}` (the box test),
 `gcd(a₀, b₀) = 1`, `n_rat = (a₀g₁ − b₀g₀)/q₀`, `n_alg = f₁(a₀)`, `n′_alg = f₂(a₀)`, all three in
 `[1, s]`, and the factorizations of `n_rat` and `n_alg`. -/
-def RootAccOK (s : ℤ) (q₀ : ℕ) (a : RootAccC) : Prop :=
+def RootAccOK (s : ℤ) (q₀ : ℕ) (a : RootAccTuple) : Prop :=
   boxTest (X.C.P.Efun q₀) a.1.1 ∧ Int.gcd a.1.1.1 a.1.1.2 = 1 ∧
     a.1.2 = (a.1.1.1 * X.C.g₁ - a.1.1.2 * X.C.g₀) / q₀ ∧
     a.2.1.1 = X.fs .one a.1.1 ∧ a.2.1.2 = X.fs .two a.1.1 ∧
@@ -871,7 +873,7 @@ variable (X prim) in
 /-- The end of a root trial (Definition 4.5(1), second bullet): `w̃_{y_r,u_r}(n_rat) > 0`,
 `v_p(n_rat) ≤ 1` on `P(y_r)`, `p_acc = w̃_{y_a,u_a}(n_alg)` and the coin. -/
 noncomputable def rootCoinC (w : ℤ × ℤ) (nr na na' : ℤ) (fr fa : List (ℕ × ℕ))
-    (tr ta : ℕ × ℕ) : Comp (TrialStep RootAccC) :=
+    (tr ta : ℕ × ℕ) : Comp (TrialStep RootAccTuple) :=
   X.wtC prim tr.2 tr.1 nr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
   sqfreeDyC tr.2 fr >>=ᶜ fun sq => if sq then
   X.wtC prim ta.2 ta.1 na >>=ᶜ fun pa =>
@@ -884,7 +886,7 @@ noncomputable def rootCoinC (w : ℤ × ℤ) (nr na na' : ℤ) (fr fa : List (�
 variable (X prim) in
 /-- The root trial after the gate (Definition 4.5(1), second bullet). -/
 noncomputable def rootTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ) (q₀ : ℕ) (w : ℤ × ℤ)
-    (x : ℤ) : Comp (TrialStep RootAccC) :=
+    (x : ℤ) : Comp (TrialStep RootAccTuple) :=
   prim.divC x q₀ >>=ᶜ fun qr => if qr.2 = 0 then
   X.fC prim .one w >>=ᶜ fun na => X.fC prim .two w >>=ᶜ fun na' =>
   rangeC s qr.1 >>=ᶜ fun r₁ => if r₁ then rangeC s na >>=ᶜ fun r₂ => if r₂ then
@@ -934,9 +936,9 @@ theorem cst_rootCoinC (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ) (nr na na'
       · show 1 + 1 ≤ 1 * V; omega
       · show 1 + 1 ≤ 1 * V; omega) (fun c _ => ?_) (by omega) (by omega) (by omega) (by omega)
   rcases c with _ | _ | _
-  · exact cst_pure' trialInv_fail
-  · exact cst_pure' trialInv_skip
-  · refine cst_pure' ⟨fun a ha => ?_, fun g hg => by cases hg⟩
+  · exact cst_pure_any trialInv_fail
+  · exact cst_pure_any trialInv_skip
+  · refine cst_pure_any ⟨fun a ha => ?_, fun g hg => by cases hg⟩
     cases ha
     exact hpay
 
@@ -1100,7 +1102,8 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold rootTrialC
   refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hS.bx
-    hS.bx').bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega) (by simp) (by omega)
+    hS.three_mul_C_mul_lg_le).bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega)
+        (by simp) (by omega)
     (by omega)
   · rcases o with _ | w
     · show 1 + 0 ≤ 1 * V; omega
@@ -1110,7 +1113,7 @@ theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
       show 1 + (Sized.bits w.1 + Sized.bits w.2) ≤ 1 * V
       omega
   rcases o with _ | w
-  · exact cst_pure' trialInv_fail
+  · exact cst_pure_any trialInv_fail
   have hwt := ho w rfl
   obtain ⟨t1, t2, t3, t4⟩ := hwt
   have w1 : 0 ≤ w.1 := by omega

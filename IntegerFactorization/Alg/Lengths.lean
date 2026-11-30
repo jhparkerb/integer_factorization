@@ -310,7 +310,7 @@ end Lengths
 /-- **P2.5(1)** lengths are finite and additive on `A ∖ 0`, extend to homomorphisms `K^× → ℤ`,
 and for `p ∤ Δ̃` agree with the lengths (= valuations) of `𝓞_K` under the bijection
 `𝔓 ↦ 𝔓 ∩ A`. -/
-theorem prop_2_5_1 (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
+theorem lenAt_mul_and_comap_eq (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     (∀ (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsMaximal) (x y : monoOrder θ), x ≠ 0 → y ≠ 0 →
       lenAt 𝔭 h𝔭.isPrime x ≠ ⊤ ∧
       lenAt 𝔭 h𝔭.isPrime (x * y) = lenAt 𝔭 h𝔭.isPrime x + lenAt 𝔭 h𝔭.isPrime y) ∧
@@ -405,7 +405,7 @@ theorem lenK_eq_ordO (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
   obtain ⟨a, b, ha, hb, rfl⟩ := exists_rep θ hθ hx
   have := hmax.isPrime
   rw [lenK_eq θ _ ha hb rfl]
-  obtain ⟨_, hlen⟩ := (prop_2_5_1 θ hθ).2.2 p hp hd
+  obtain ⟨_, hlen⟩ := (lenAt_mul_and_comap_eq θ hθ).2.2 p hp hd
   have ha' : (a : 𝓞 K) ≠ 0 := fun h => ha (Subtype.ext h)
   have hb' : (b : 𝓞 K) ≠ 0 := fun h => hb (Subtype.ext h)
   have hK : ∀ z : 𝓞 K, z ≠ 0 → (z : K) ≠ 0 := fun z hz h => hz (by exact_mod_cast h)
@@ -422,7 +422,7 @@ theorem lenK_eq_ordO (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
 theorem even_ordO_of_mem_VA (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {x : Kˣ} (hx : x ∈ VA θ hθ 1) (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) (hp : p.Prime)
     (hd : ¬ (p : ℤ) ∣ discTilde θ) (hpv : (p : 𝓞 K) ∈ v.asIdeal) : Even (ordO v (x : K)) := by
-  obtain ⟨⟨hmaps, -, -⟩, -⟩ := (prop_2_5_1 θ hθ).2.2 p hp hd
+  obtain ⟨⟨hmaps, -, -⟩, -⟩ := (lenAt_mul_and_comap_eq θ hθ).2.2 p hp hd
   have hmax : (v.asIdeal.comap (monoOrder θ).val).IsMaximal :=
     (hmaps ⟨v.isPrime, v.ne_bot, hpv⟩).1
   have h := hx _ hmax (fun q hq _ h1 => hq.one_lt.ne' (Nat.eq_one_of_dvd_one h1))
@@ -501,7 +501,7 @@ open ClassBound
 
 /-- **P2.5(2)** `(K^×)² ⊆ V_A` and `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃| + 4) + d`, stated as
 `#(V_A/(K^×)²) ≤ 2^{2d log₂(|Δ̃|+4) + d}`. -/
-theorem prop_2_5_2 (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
+theorem sqSub_le_VA_and_card_modSquares_le (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     sqSub Kˣ ≤ VA θ hθ 1 ∧ Finite (modSquares (VA θ hθ 1)) ∧
     (Nat.card (modSquares (VA θ hθ 1)) : ℝ) ≤
       2 ^ (2 * Module.finrank ℚ K * Real.logb 2 (|(discTilde θ : ℝ)| + 4) +

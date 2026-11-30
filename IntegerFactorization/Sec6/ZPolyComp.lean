@@ -126,7 +126,7 @@ def mulPassV (n : ℕ) (b : List ℤ) (x : ℤ) (r : List ℤ) : List ℤ :=
   zipV (addV n) (b.map (mulV n x)) (0 :: r)
 
 /-- The value of `zMulC`. -/
-def mulV' (n : ℕ) (a b : List ℤ) : List ℤ := a.reverse.foldl (fun r x => mulPassV n b x r) []
+def polyMulV (n : ℕ) (a b : List ℤ) : List ℤ := a.reverse.foldl (fun r x => mulPassV n b x r) []
 
 /-- One pass of the remainder by `Xᵈ + fl` mod `3ⁿ`, on the entry `x`. -/
 def remPassV (n : ℕ) (fl : List ℤ) (x : ℤ) (r : List ℤ) : List ℤ :=
@@ -345,13 +345,13 @@ theorem foldl_reverse_cons {σ : Type} (f : σ → ℤ → σ) (s : σ) (x : ℤ
 
 /-- **The product mod `3ⁿ`**: `zMulC`'s value reads as the product in `(ℤ/3ⁿ)[X]`, with entries
 in `[0, 3ⁿ)` (for `b` reduced) and length `≤ |a| + |b|`. -/
-theorem mulV'_spec (n : ℕ) (b : List ℤ) (hb : Red3 n b) : ∀ a : List ℤ,
-    zp n (mulV' n a b) = zp n a * zp n b ∧ Red3 n (mulV' n a b) ∧
-      (mulV' n a b).length ≤ a.length + b.length
-  | [] => ⟨by simp [mulV'], by simp [mulV', Red3], by simp [mulV']⟩
+theorem polyMulV_spec (n : ℕ) (b : List ℤ) (hb : Red3 n b) : ∀ a : List ℤ,
+    zp n (polyMulV n a b) = zp n a * zp n b ∧ Red3 n (polyMulV n a b) ∧
+      (polyMulV n a b).length ≤ a.length + b.length
+  | [] => ⟨by simp [polyMulV], by simp [polyMulV, Red3], by simp [polyMulV]⟩
   | x :: a => by
-    obtain ⟨h1, h2, h3⟩ := mulV'_spec n b hb a
-    have e : mulV' n (x :: a) b = mulPassV n b x (mulV' n a b) := foldl_reverse_cons _ _ _ _
+    obtain ⟨h1, h2, h3⟩ := polyMulV_spec n b hb a
+    have e : polyMulV n (x :: a) b = mulPassV n b x (polyMulV n a b) := foldl_reverse_cons _ _ _ _
     rw [e]
     refine ⟨?_, ?_, ?_⟩
     · rw [mulPassV, zp_zipV_add, zp_map_mul, zp_cons, h1, zp_cons]

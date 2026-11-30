@@ -191,7 +191,7 @@ theorem Spec.lnh_nat (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
       (lt_of_lt_of_le (by norm_num) hP.four_le_N)))).2
   simpa using this
 
-theorem Spec.lnh_nat' (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
+theorem Spec.lnh_nat_err_le_hundredth (hP : P.Spec) {m : ℕ} (h2 : 2 ≤ m) (hm : m ≤ P.N) :
     |(P.lnh m : ℝ) - log m| ≤ 1 / 100 :=
   (hP.lnh_nat h2 hm).trans eta_le
 
@@ -259,7 +259,7 @@ theorem B_le_N : P.B ≤ P.N := by
 
 theorem ℓB_near : |(P.ℓB : ℝ) - log (P.B : ℝ)| ≤ 1 / 100 := by
   have h2 : 2 ≤ P.B := le_trans (by norm_num) (B_ge hP hL)
-  have h := hP.lnh_nat' h2 (B_le_N hP hL)
+  have h := hP.lnh_nat_err_le_hundredth h2 (B_le_N hP hL)
   unfold ℓB
   rwa [max_eq_right (by exact_mod_cast h2 : (2 : ℚ) ≤ P.B)]
 
@@ -286,7 +286,7 @@ theorem ℓQ_near : |(P.ℓQ : ℝ) - log (P.Q0 : ℝ)| ≤ 1 / 100 := by
   have h2 : 2 ≤ P.Q0 := by
     have : (2 : ℝ) ≤ P.Q0 := by linarith
     exact_mod_cast this
-  have h := hP.lnh_nat' h2 Q0_le_N
+  have h := hP.lnh_nat_err_le_hundredth h2 Q0_le_N
   unfold ℓQ
   rwa [max_eq_right (by exact_mod_cast h2 : (2 : ℚ) ≤ P.Q0)]
 
@@ -544,7 +544,7 @@ theorem E_le {q : ℕ} (hBq : P.B < q) (hqQ : q ≤ P.Q0) :
     have h1 : exp (2 * l3 + 2) * exp 2 ≤ exp (2.1 * l3 - 10) := by
       rw [← exp_add]; exact exp_le_exp.2 (by linarith)
     have h2 : (4 : ℝ) ≤ exp 2 := by
-      have h3 := e_ge_27
+      have h3 := two_point_seven_le_exp_one
       have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
       nlinarith
     nlinarith
@@ -671,7 +671,7 @@ theorem K_ge : (16 : ℝ) ≤ exp (2 * (P.Λ13h : ℝ)) / 8 := by
 omit hP hL in
 theorem exp8_ge : (2048 : ℝ) ≤ exp 8 := by
   have h : exp 8 = exp 1 ^ 8 := by rw [← exp_nat_mul]; norm_num
-  have he := e_ge_27
+  have he := two_point_seven_le_exp_one
   rw [h]
   calc (2048 : ℝ) ≤ 2.7 ^ 8 := by norm_num
     _ ≤ exp 1 ^ 8 := pow_le_pow_left₀ (by norm_num) he 8
@@ -774,7 +774,7 @@ theorem chain_term {t j p : ℕ} (hj : j < P.J) (hjt : 2 * t ≤ j) (hq : P.InBu
     linarith
   have hl6 : log (6 : ℝ) ≤ 2 := by
     rw [log_le_iff_le_exp (by norm_num)]
-    have h2 := e_ge_27
+    have h2 := two_point_seven_le_exp_one
     have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
     nlinarith
   have : P.ℓQ / 2 * (9 / 16 : ℝ) ^ t = ((9 / 16 : ℝ) ^ t * P.ℓQ) / 2 := by ring

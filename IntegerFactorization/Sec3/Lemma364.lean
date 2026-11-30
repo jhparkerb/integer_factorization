@@ -4,20 +4,20 @@ import IntegerFactorization.Sec3.LatticeBox
 # Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`
 (PDF pp. 24–28), item L3.6(4)
 
-Depth 1: `lemma_3_6_4` is proved from the skeleton steps `lemma_3_6_4_step_*`, one per
+Depth 1: `lemma_3_6_4` is proved from skeleton steps, one theorem per
 claim of the paper's proof.
 
-* **Pruning to `A⁰_clean`** (`lemma_3_6_4_A0clean`, proved): `A₀ \ A⁰_clean` is covered by the
+* **Pruning to `A⁰_clean`** (`card_A0clean_ge`, proved): `A₀ \ A⁰_clean` is covered by the
   five deletions of the paper (coprimality to `N`, (i), (iii′), (ii) on points obeying (iii′),
   and `A_alg \ A⁰_clean`), so `|A₀ \ A⁰_clean| ≤ e^{−35(ln ln N)²}|A₀|` with `|A₀| ≥ L_N(1/3,3.99)`.
-* **The `f♭` dichotomy** (`lemma_3_6_4_flat_small`, proved): for `f ∈ S_bad` dividing
-  `m_AP(a₁, a₂)` on `A⁰_clean`, `f'' := f/gcd(f,3)` obeys `f'' ≥ L_N(1/3,10.6)` (`step_fpp_lower`)
-  and `f'' ≤ f♭ K₀^r E_gcd^r L_N(1/3,4.01)` (`step_fpp_upper`, the classes (a)–(c)); so
-  `f♭ > H₀`, and the pairs with `f♭ > H₀` are few (`step_flat_large`).
+* **The `f♭` dichotomy** (`H0_lt_fflat_of_dvd_mAP`, proved): for `f ∈ S_bad` dividing
+  `m_AP(a₁, a₂)` on `A⁰_clean`, `f'' := f/gcd(f,3)` obeys `f'' ≥ L_N(1/3,10.6)` (`L13_le_fpp`)
+  and `f'' ≤ f♭ K₀^r E_gcd^r L_N(1/3,4.01)` (`fpp_le_fflat_mul`, the classes (a)–(c)); so
+  `f♭ > H₀`, and the pairs with `f♭ > H₀` are few (`card_A0clean_flat_large_le`).
 * **Final pruning** (`lemma_3_6_4`, proved): `A_clean` is the set of `a₁ ∈ A⁰_clean` with at most
   `¼|A⁰_clean|` partners `a₂` failing the `S_bad` condition; Markov's inequality (by double
   counting the ordered pairs) bounds `|A⁰_clean \ A_clean| ≤ 4L_N(1/3,1.50)`, and the partner count
-  uses the wedge bound `step_wedge`.
+  uses the wedge bound `card_A0clean_wedge_le`.
 -/
 
 namespace IntegerFactorization
@@ -173,7 +173,7 @@ theorem latBoxPrim_eq_of_dvd {q rq g₀ g₁ m : ℕ} {w w' : ℤ × ℤ}
   exact (Int.isCoprime_iff_gcd_eq_one.2 (by simpa using hmg)).dvd_of_dvd_mul_left h1
 
 /-- (3.2) with a general line `m ∣ u a − v b`, `gcd(u, v) = 1`. -/
-theorem latBoxPrim_eq_of_dvd' {q rq m : ℕ} {u v : ℤ} {w w' : ℤ × ℤ}
+theorem latBoxPrim_eq_of_dvd_isCoprime {q rq m : ℕ} {u v : ℤ} {w w' : ℤ × ℤ}
     (hw : w ∈ P.latBoxPrim q rq) (hw' : w' ∈ P.latBoxPrim q rq)
     (hmq : Nat.Coprime m q) (huv : IsCoprime u v)
     (hd : (m : ℤ) ∣ u * w.1 - v * w.2) (hd' : (m : ℤ) ∣ u * w'.1 - v * w'.2)
@@ -284,7 +284,7 @@ theorem Params.omega_Sbad_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 /-- `|Λ_{q,r_q} ∩ B_q|_{prim} ≥ L_N(1/3, 3.99)` for non-skewed `(q, r_q)` (from L3.6(2)). -/
 theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.B < q →
     q ≤ P.Q0 → rq < q → P.NonSkewed q rq → L13 P.N 3.99 ≤ (P.latBoxPrim q rq).card := by
-  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => 100 ≤ Lambda13 P.N ∧
       C * L13 P.N (-1 / 2) ≤ 1 / 2 ∧ 10 ^ 7 * exp 4 * L13 P.N 3.99 ≤ L13 P.N 4) (by
     filter_upwards [eventually_Lambda13_ge 100,
@@ -347,7 +347,7 @@ theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime �
 
 /-- **L3.6(4) step (size of `A₀`)** (PDF p. 26): by (2), `|A₀| ≥ E_q²/(60q) ≥
 L_N(1/3,3.99)`. -/
-theorem lemma_3_6_4_step_A0 : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+theorem L13_le_card_latBoxPrim : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     L13 P.N 3.99 ≤ (P.latBoxPrim D.q D.rq).card :=
   Params.latBoxPrim_card_ge.mono fun _ _ h _ _ _ hD =>
     h _ _ hD.2.1 hD.2.2.1 hD.2.2.2.1 hD.2.2.2.2.2.1 hD.2.2.2.2.2.2.1
@@ -355,7 +355,7 @@ theorem lemma_3_6_4_step_A0 : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g
 open Classical in
 /-- **L3.6(4) step (coprimality to `N`)** (PDF p. 26): each prime `p ∣ N` has
 `p > B > H₀ > E_q²/q`, so by (3.2) it deletes at most one point; `ω(N) ≤ log₂ N`. -/
-theorem lemma_3_6_4_step_N : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+theorem card_not_CondN_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w => ¬ P.CondN g₀ g₁ w).card : ℝ) ≤
       log P.N / log 2 := by
   classical
@@ -767,7 +767,7 @@ theorem Params.Mwed_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 theorem Params.latBoxPrim_card_ge_E : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.B < q →
     q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
     (P.Efun q : ℝ) ^ 2 / (110 * q) ≤ (P.latBoxPrim q rq).card := by
-  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => C * L13 P.N (-1 / 2) ≤ 1 / 2) (by
     filter_upwards [eventually_polylog_L13_le C 0 (ε := 1 / 2) (η := 1 / 2) (by norm_num)
       (by norm_num)] with N hC P hPN _
@@ -1679,12 +1679,14 @@ theorem condIII_fail_card_le : EvParams fun P =>
   linarith
 
 open Classical in
-/-- **L3.6(4) step (iii′)**. -/
-theorem lemma_3_6_4_step_iii_proof : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+/-- **L3.6(4) step (condition (iii′))** (PDF p. 27): a failing product has a
+powerful prefix `s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)`; counting powerful integers and (3.2) give
+at most `r(120E_q²/(qK₀^{1/2}) + 3(K₀H₀)^{1/2}) ≤ e^{−78(ln ln N)²}|A₀|` points. -/
+theorem card_not_CondIII_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondIII D t w).card : ℝ) ≤
       exp (-78 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
   have H := condIII_fail_card_le.and (Params.stepIII_numeric.and
-    (Params.latBoxPrim_card_ge_E.and lemma_3_6_4_step_A0))
+    (Params.latBoxPrim_card_ge_E.and L13_le_card_latBoxPrim))
   refine H.mono fun P hP ⟨hc, hnum, hE, hA0⟩ => ?_
   intro g₀ g₁ D hD
   have hA0' := hA0 g₀ g₁ D hD
@@ -2603,7 +2605,7 @@ theorem condII_fail_card_le : EvParams fun P =>
       ∀ w ∈ A, ∀ w' ∈ A, s ∣ D.Δ' t w → s ∣ D.Δ' t w' → w = w' := by
     intro s hs hbig w hw w' hw' h h'
     rw [hA] at hw hw'
-    exact Params.latBoxPrim_eq_of_dvd' hw hw' hs huv (hdv s w h) (hdv s w' h') hbig
+    exact Params.latBoxPrim_eq_of_dvd_isCoprime hw hw' hs huv (hdv s w h) (hdv s w' h') hbig
   -- the bounds `ω(Y) ≤ W`
   obtain ⟨Kth, hKth⟩ : ∃ Kth, Kth = P.Egcd / P.K0 := ⟨_, rfl⟩
   obtain ⟨W, hW⟩ : ∃ W, W = ⌈(log (P.N : ℝ)) ^ 2⌉₊ := ⟨_, rfl⟩
@@ -2768,9 +2770,12 @@ theorem condII_fail_card_le : EvParams fun P =>
   have hε : (0 : ℝ) ≤ exp (-39 * P.llN ^ 2) * (A.card : ℝ) := by positivity
   linarith [hn1, hn2, hn3]
 open Classical in
-/-- **L3.6(4) step (ii)** from the per-index bound: the union over `t < r`,
-`4 r ≤ e^{(ln ln N)²}`. -/
-theorem lemma_3_6_4_step_ii_proof : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+/-- **L3.6(4) step (condition (ii))** (PDF p. 27): for `Y ∈ {y*_t, R_anc}`, large
+prime factors and high prime powers delete `≤ e^{−150(ln ln N)²}|A₀|` points each; on the
+remaining points obeying (iii′), the `m`-th moment of `S(a) = ∑_{p ∈ P_Y, p ∣ Δ_t(a)} ln p` and
+Markov's inequality delete `≤ e^{−39(ln ln N)²}|A₀|` more. Summed over the `2r` choices of
+`(t, Y)`. -/
+theorem card_not_CondII_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w =>
         (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w).card : ℝ) ≤
       exp (-38 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
@@ -3396,7 +3401,7 @@ theorem flat_case_one {q rq : ℕ} {ι : Type*} [Fintype ι] (vec : ι → ℤ �
     intro a ha b hb
     obtain ⟨haA, had⟩ := Finset.mem_filter.1 ha
     obtain ⟨hbA, hbd⟩ := Finset.mem_filter.1 hb
-    exact latBoxPrim_eq_of_dvd' (hA haA) (hA hbA) hmq (hvec i) had hbd hbig
+    exact latBoxPrim_eq_of_dvd_isCoprime (hA haA) (hA hbA) hmq (hvec i) had hbd hbig
   have h2 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
   have h4 : ∑ i : ι, (A.filter fun w => (m : ℤ) ∣ (vec i).2 * w.1 - (vec i).1 * w.2).card ≤
       ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ => h1 i
@@ -3693,8 +3698,12 @@ theorem Params.flatNum : EvParams fun P =>
   rw [L13_mul]; exact h
 
 open Classical in
-/-- **L3.6(4) `f♭ > H₀`** from the per-`f` count and `|S_bad| ≤ L_N(1/3,1.48)` (L3.6(1)). -/
-theorem lemma_3_6_4_step_flat_large_proof (hC : ClassicalInputs) : EvParams fun P =>
+/-- **L3.6(4) step (`f♭ > H₀`)** (PDF p. 27): with `V = {a*_0, …, a*_{r−1}, a₂}`,
+pigeonhole puts each `p^{⌈α/V⌉}` on some `|b_v a₁ − a_v b₁|`. Either some `p^β ∥ f♭` exceeds
+`H₀ > E_q²/q` (at most `V` points by (3.2)), or a prefix `f♭₀ ∈ (H₀, H₀²]` with
+`V^{ω(f♭₀)} = L_N(1/3, o(1))` maps `{p ∣ f♭₀} → V`, each a congruence modulo `f♭₀` hitting at
+most one point. Summing over `|S_bad| ≤ L_N(1/3,1.48)`. -/
+theorem card_A0clean_flat_large_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
       ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
           ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ ∧ P.H0 < Params.fflat (D.r + 1) f).card : ℝ) ≤
@@ -3775,9 +3784,12 @@ theorem fpp_core : EvParams fun P =>
   exact fpp_core_aux P g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
 
 open Classical in
-/-- **L3.6(4) step (upper bound on `f''`)** from `fpp_core` and
-`|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
-theorem lemma_3_6_4_step_fpp_upper_proof : EvParams fun P =>
+/-- **L3.6(4) step (upper bound on `f''`)** (PDF pp. 27–28): `f''` is prime to `q`
+(`q ∉ Q_exc`) and divides `(∏_t Δ'_t(a₁)) · |b₂a₁ − a₂b₁|/q`. The prime-power factors of
+`∏_t gcd(f'', Δ'_t(a₁))` split into (a) `γ_t(p) ≥ 2` (at most `K₀^r`, by (iii′) and
+`A⁰_clean`), (b) `γ_t(p) = 1` at `≥ 2` indices (at most `E_gcd^r`, as `p ∣ R_anc`, by (ii)),
+(c) `γ_t(p) = 1` at one index (dividing `f♭`); and `|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
+theorem fpp_le_fflat_mul : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D,
       w₁ ≠ w₂ → ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ →
         (Params.fpp f : ℝ) ≤
@@ -3798,10 +3810,10 @@ open Classical in
 /-- **L3.6(4) step (condition (i))** (PDF p. 26): if `a*_t/b*_t ≥ 9`, (i) holds on
 all of `B_q`; otherwise failure confines `(a, b)` to a strip of area `≤ 3E_q²/M_wed`, deleting at
 most `3rE_q²/(qM_wed) ≤ e^{−44(ln ln N)²}|A₀|` points. -/
-theorem lemma_3_6_4_step_i : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+theorem card_not_CondI_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondI D t w).card : ℝ) ≤
       exp (-44 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by
-  have H := Params.latBoxPrim_card_ge_E.and (Params.stepI_num.and lemma_3_6_4_step_A0)
+  have H := Params.latBoxPrim_card_ge_E.and (Params.stepI_num.and L13_le_card_latBoxPrim)
   refine H.mono fun P hP ⟨hE, ⟨hL, hnum⟩, hA0⟩ => ?_
   intro g₀ g₁ D hD
   have hA0' := hA0 g₀ g₁ D hD
@@ -3854,31 +3866,10 @@ theorem lemma_3_6_4_step_i : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g�
   rw [hexpn]
   exact hcnt.trans (stepI_real hq' hMp hu hr0 hE2 hA2 hMu)
 
-open Classical in
-/-- **L3.6(4) step (condition (iii′))** (PDF p. 27): a failing product has a
-powerful prefix `s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)`; counting powerful integers and (3.2) give
-at most `r(120E_q²/(qK₀^{1/2}) + 3(K₀H₀)^{1/2}) ≤ e^{−78(ln ln N)²}|A₀|` points. -/
-theorem lemma_3_6_4_step_iii : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
-    (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondIII D t w).card : ℝ) ≤
-      exp (-78 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card :=
-  lemma_3_6_4_step_iii_proof
-
-open Classical in
-/-- **L3.6(4) step (condition (ii))** (PDF p. 27): for `Y ∈ {y*_t, R_anc}`, large
-prime factors and high prime powers delete `≤ e^{−150(ln ln N)²}|A₀|` points each; on the
-remaining points obeying (iii′), the `m`-th moment of `S(a) = ∑_{p ∈ P_Y, p ∣ Δ_t(a)} ln p` and
-Markov's inequality delete `≤ e^{−39(ln ln N)²}|A₀|` more. Summed over the `2r` choices of
-`(t, Y)`. -/
-theorem lemma_3_6_4_step_ii : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
-    (((P.latBoxPrim D.q D.rq).filter fun w =>
-        (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w).card : ℝ) ≤
-      exp (-38 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card :=
-  lemma_3_6_4_step_ii_proof
-
 /-- **L3.6(4) step (`A_alg \ A⁰_clean`)** (PDF pp. 26–27): each prime `p` dividing some
 `f ∈ S_bad` has `p ≠ q` and `p^{e_{H₀}(p)+1} > H₀ > E_q²/q`, so by (3.2) it deletes at most one
 point per `(t, p)`: at most `r (log₂ N) |S_bad| ≤ L_N(1/3,1.50)` points (L3.6(1)). -/
-theorem lemma_3_6_4_step_clean (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_Aalg_sdiff_A0clean_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
       ((P.Aalg g₀ g₁ D \ P.A0clean g₀ g₁ D).card : ℝ) ≤ L13 P.N 1.50 := by
   classical
@@ -3969,7 +3960,7 @@ theorem lemma_3_6_4_step_clean (hC : ClassicalInputs) : EvParams fun P =>
       (Int.isCoprime_iff_gcd_eq_one.2 (hast t).2.2.2.2.1).symm
     have hwB := (Finset.mem_filter.1 (Finset.mem_sdiff.1 hw).1).1
     have hwB' := (Finset.mem_filter.1 (Finset.mem_sdiff.1 hw').1).1
-    exact Params.latBoxPrim_eq_of_dvd' hwB hwB' hmq huv (hΔ w hm) (hΔ w' hm')
+    exact Params.latBoxPrim_eq_of_dvd_isCoprime hwB hwB' hmq huv (hΔ w hm) (hΔ w' hm')
       (Params.five_Efun_sq_lt hP hL1 hqp hBq hqQ (le_trans hH0 (by exact_mod_cast hmH.le)))
   -- counting
   have hcard : bad.card ≤ T.card :=
@@ -4003,22 +3994,9 @@ theorem lemma_3_6_4_step_clean (hC : ClassicalInputs) : EvParams fun P =>
     _ ≤ L13 P.N 1.50 := hK
 
 
-open Classical in
-/-- **L3.6(4) step (`f♭ > H₀`)** (PDF p. 27): with `V = {a*_0, …, a*_{r−1}, a₂}`,
-pigeonhole puts each `p^{⌈α/V⌉}` on some `|b_v a₁ − a_v b₁|`. Either some `p^β ∥ f♭` exceeds
-`H₀ > E_q²/q` (at most `V` points by (3.2)), or a prefix `f♭₀ ∈ (H₀, H₀²]` with
-`V^{ω(f♭₀)} = L_N(1/3, o(1))` maps `{p ∣ f♭₀} → V`, each a congruence modulo `f♭₀` hitting at
-most one point. Summing over `|S_bad| ≤ L_N(1/3,1.48)`. -/
-theorem lemma_3_6_4_step_flat_large (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
-      ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
-          ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ ∧ P.H0 < Params.fflat (D.r + 1) f).card : ℝ) ≤
-        L13 P.N 1.50 :=
-  lemma_3_6_4_step_flat_large_proof hC
-
 /-- **L3.6(4) step (lower bound on `f''`)** (PDF p. 27): `f ∈ F_bad(y, u₀)` has
 `f > y^{3/5} ≥ (B^{0.99})^{3/5}`, so `f'' ≥ f/3 ≥ L_N(1/3,10.6)`. -/
-theorem lemma_3_6_4_step_fpp_lower : EvParams fun P =>
+theorem L13_le_fpp : EvParams fun P =>
     ∀ f ∈ P.Sbad, L13 P.N 10.6 ≤ Params.fpp f := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_Lambda13_ge 1000,
@@ -4073,20 +4051,8 @@ theorem lemma_3_6_4_step_fpp_lower : EvParams fun P =>
   linarith
 
 
-/-- **L3.6(4) step (upper bound on `f''`)** (PDF pp. 27–28): `f''` is prime to `q`
-(`q ∉ Q_exc`) and divides `(∏_t Δ'_t(a₁)) · |b₂a₁ − a₂b₁|/q`. The prime-power factors of
-`∏_t gcd(f'', Δ'_t(a₁))` split into (a) `γ_t(p) ≥ 2` (at most `K₀^r`, by (iii′) and
-`A⁰_clean`), (b) `γ_t(p) = 1` at `≥ 2` indices (at most `E_gcd^r`, as `p ∣ R_anc`, by (ii)),
-(c) `γ_t(p) = 1` at one index (dividing `f♭`); and `|b₂a₁ − a₂b₁|/q ≤ L_N(1/3,4.01)`. -/
-theorem lemma_3_6_4_step_fpp_upper : EvParams fun P =>
-    ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D,
-      w₁ ≠ w₂ → ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ →
-        (Params.fpp f : ℝ) ≤
-          Params.fflat (D.r + 1) f * (P.K0 : ℝ) ^ D.r * (P.Egcd : ℝ) ^ D.r * L13 P.N 4.01 :=
-  lemma_3_6_4_step_fpp_upper_proof
-
 /-- Part of the L3.6(4) numerics: `H₀ K₀^r E_gcd^r L_N(1/3, 4.01) < L_N(1/3, 10.6)`. -/
-theorem lemma_3_6_4_numeric_prod {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+theorem H0_K0_Egcd_prod_lt_L13 {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     (hcube : 165 * (log (log (P.N : ℝ)) + 2) ^ 3 * ((log (P.N : ℝ) + 1) ^ ((1 : ℝ) / 4) + 1)
       ≤ Lambda13 P.N)
     (hK : 6 * exp 6.2 * L13 P.N 9.21 ≤ L13 P.N 10.6) :
@@ -4161,7 +4127,7 @@ theorem lemma_3_6_4_numeric_prod {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   linarith
 
 /-- **L3.6(4) step (numerics)**. -/
-theorem lemma_3_6_4_step_numeric : EvParams fun P =>
+theorem cleanSet_numeric : EvParams fun P =>
     (∀ r ≤ (P.J + 1) / 2,
       (P.H0 : ℝ) * (P.K0 : ℝ) ^ r * (P.Egcd : ℝ) ^ r * L13 P.N 4.01 < L13 P.N 10.6) ∧
     log P.N / log 2 + L13 P.N 1.50 ≤ exp (-36 * P.llN ^ 2) * L13 P.N 3.99 ∧
@@ -4191,7 +4157,7 @@ theorem lemma_3_6_4_step_numeric : EvParams fun P =>
   have hL15 : 1 ≤ L13 P.N 1.50 := one_le_exp (mul_nonneg (by norm_num) hLam0)
   unfold Params.llN
   refine ⟨?_, ?_, ?_, ?_, h5, by simpa using h6, ?_⟩
-  · exact lemma_3_6_4_numeric_prod hP hL hcube hK
+  · exact H0_K0_Egcd_prod_lt_L13 hP hL hcube hK
   · have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
     have : log (P.N : ℝ) / log 2 ≤ L13 P.N 1.50 := by
       refine le_trans ?_ (hlog : _ ≤ L13 P.N 1.50)
@@ -4214,13 +4180,13 @@ theorem lemma_3_6_4_step_numeric : EvParams fun P =>
 open Classical in
 /-- **L3.6(4) pruning to `A⁰_clean`** (PDF pp. 26–27): summing the five deletions,
 `|A₀ \ A⁰_clean| ≤ e^{−35(ln ln N)²}|A₀|`. -/
-theorem lemma_3_6_4_A0clean (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_A0clean_ge (hC : ClassicalInputs) : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
       L13 P.N 3.99 ≤ (P.latBoxPrim D.q D.rq).card ∧
       (1 - exp (-35 * P.llN ^ 2)) * (P.latBoxPrim D.q D.rq).card ≤ (P.A0clean g₀ g₁ D).card := by
-  have H := ((lemma_3_6_4_step_A0.and lemma_3_6_4_step_N).and
-    (lemma_3_6_4_step_i.and lemma_3_6_4_step_iii)).and
-    ((lemma_3_6_4_step_ii.and (lemma_3_6_4_step_clean hC)).and lemma_3_6_4_step_numeric)
+  have H := ((L13_le_card_latBoxPrim.and card_not_CondN_le).and
+    (card_not_CondI_le.and card_not_CondIII_le)).and
+    ((card_not_CondII_le.and (card_Aalg_sdiff_A0clean_le hC)).and cleanSet_numeric)
   refine H.mono fun P _ ⟨⟨⟨hA0, hN⟩, hi, hiii⟩, ⟨hii, hcl⟩, _, n2, n3, _⟩ => ?_
   intro g₀ g₁ D hD
   set A0 := P.latBoxPrim D.q D.rq with hA0def
@@ -4300,12 +4266,12 @@ open Classical in
 /-- **L3.6(4) step (wedge)** (PDF p. 27): `|b₂a₁ − a₂b₁| < E_q²/M_pair` confines
 `(a₁, b₁) ∈ B_q` to a strip `|a₁ − (a₂/b₂)b₁| < 8E_q/M_pair`, hitting at most
 `9E_q²/(qM_pair) ≤ ½L_N(1/3,−0.14)|A⁰_clean|` points. -/
-theorem lemma_3_6_4_step_wedge (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_A0clean_wedge_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
       ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
           ((w₂.2 * w₁.1 - w₁.2 * w₂.1).natAbs : ℝ) < (P.Efun D.q : ℝ) ^ 2 / Mpair P.N).card :
           ℝ) ≤ 1 / 2 * L13 P.N (-0.14) * (P.A0clean g₀ g₁ D).card := by
-  have H := (lemma_3_6_4_A0clean hC).and (Params.latBoxPrim_card_ge_E.and Params.stepW_num)
+  have H := (card_A0clean_ge hC).and (Params.latBoxPrim_card_ge_E.and Params.stepW_num)
   refine H.mono fun P hP ⟨hA, hE, hn1, hn2, hn3⟩ => ?_
   intro g₀ g₁ D hD w₂ hw₂
   obtain ⟨hA0, hcl⟩ := hA g₀ g₁ D hD
@@ -4358,11 +4324,11 @@ theorem lemma_3_6_4_step_wedge (hC : ClassicalInputs) : EvParams fun P =>
 
 open Classical in
 /-- **L3.6(4) `f♭ ≤ H₀` is impossible on `A⁰_clean`** (PDF pp. 27–28). -/
-theorem lemma_3_6_4_flat_small : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
+theorem H0_lt_fflat_of_dvd_mAP : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     ∀ w₁ ∈ P.A0clean g₀ g₁ D, ∀ w₂ ∈ P.A0clean g₀ g₁ D, w₁ ≠ w₂ →
       ∀ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂ → P.H0 < Params.fflat (D.r + 1) f := by
-  have H := (lemma_3_6_4_step_fpp_lower.and lemma_3_6_4_step_fpp_upper).and
-    lemma_3_6_4_step_numeric
+  have H := (L13_le_fpp.and fpp_le_fflat_mul).and
+    cleanSet_numeric
   refine H.mono fun P _ ⟨⟨hlo, hup⟩, n1, _⟩ => ?_
   intro g₀ g₁ D hD w₁ hw₁ w₂ hw₂ hne f hf hdvd
   by_contra hle
@@ -4381,11 +4347,11 @@ theorem lemma_3_6_4_flat_small : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHy
 open Classical in
 /-- **L3.6(4)(a) on `A⁰_clean`**: for `a₂ ∈ A⁰_clean`, at most `L_N(1/3,1.50)` points
 `a₁ ∈ A⁰_clean \ {a₂}` have `m_AP(a₁, a₂)` divisible by some `f ∈ S_bad`. -/
-theorem lemma_3_6_4_sbad_pairs (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_A0clean_Sbad_dvd_mAP_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D → ∀ w₂ ∈ P.A0clean g₀ g₁ D,
       ((((P.A0clean g₀ g₁ D).erase w₂).filter fun w₁ =>
           ∃ f ∈ P.Sbad, f ∣ Params.mAP D w₁ w₂).card : ℝ) ≤ L13 P.N 1.50 := by
-  have H := (lemma_3_6_4_step_flat_large hC).and lemma_3_6_4_flat_small
+  have H := (card_A0clean_flat_large_le hC).and H0_lt_fflat_of_dvd_mAP
   refine H.mono fun P _ ⟨hl, hs⟩ => ?_
   intro g₀ g₁ D hD w₂ hw₂
   refine le_trans ?_ (hl g₀ g₁ D hD w₂ hw₂)
@@ -4397,11 +4363,11 @@ theorem lemma_3_6_4_sbad_pairs (hC : ClassicalInputs) : EvParams fun P =>
 -- The final assembly (Markov by double counting, partner count) is one long proof.
 open Classical in
 /-- **L3.6(4)** composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`. -/
-theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
+theorem cleanSet_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
       P.CleanSet g₀ g₁ D (P.AcleanSet g₀ g₁ D) := by
-  have H := ((lemma_3_6_4_A0clean hC).and (lemma_3_6_4_step_clean hC)).and
-    (((lemma_3_6_4_step_wedge hC).and (lemma_3_6_4_sbad_pairs hC)).and lemma_3_6_4_step_numeric)
+  have H := ((card_A0clean_ge hC).and (card_Aalg_sdiff_A0clean_le hC)).and
+    (((card_A0clean_wedge_le hC).and (card_A0clean_Sbad_dvd_mAP_le hC)).and cleanSet_numeric)
   refine H.mono fun P _ ⟨⟨hA, hcl⟩, ⟨hwed, hpairs⟩, _, _, _, n4, n5, n6, n7⟩ => ?_
   intro g₀ g₁ D hD
   obtain ⟨hx, hc⟩ := hA g₀ g₁ D hD
@@ -4531,6 +4497,6 @@ theorem lemma_3_6_4_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
 theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
       ∃ Aclean, P.CleanSet g₀ g₁ D Aclean :=
-  (lemma_3_6_4_AcleanSet hC).mono fun _ _ h g₀ g₁ D hD => ⟨_, h g₀ g₁ D hD⟩
+  (cleanSet_AcleanSet hC).mono fun _ _ h g₀ g₁ D hD => ⟨_, h g₀ g₁ D hD⟩
 
 end IntegerFactorization

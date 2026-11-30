@@ -6,7 +6,8 @@ import IntegerFactorization.Sec6.PhaseBlindC
 Proof of Theorem 1.1, Step 3 (PDF p. 48): "Because `Factor` has zero error, its returned
 factorizations depend solely on `w_m`", so the collection of Steps 3–4 is the blind collector
 `frozenBlind` for the trials' tail coins `b` (Sec6/PhaseBlindC.lean). That collector reads each
-trial through `sanOut`, which turns an accepted record violating the invariant `AccInvC`, storing a
+trial through `sanOut`, which turns an accepted record violating the invariant `AccRecordInv`,
+storing a
 parity vector other than `parity`, or storing a `w` other than `w_m` into a rejection. Here:
 
 * `TailClean`, `tailClean_ae`: for a unit `w`, the tail coins on which sanitising changes the trial
@@ -125,11 +126,12 @@ noncomputable abbrev tailS (s : ℤ) (w : ℕ) (b : ℕ → Bool) : Option TrOut
 satisfies what `sanOut` checks, so sanitising does not change the trial. -/
 def TailClean (s : ℤ) (w : ZMod P.N) (b : ℕ → Bool) : Prop :=
   ∀ z a, tailS prim σ fac s w.val b = some (.accept z a) →
-    AccInvC σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val
+    AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) ∧ a.1 = w.val
 
 /-- **Sanitising changes the trial on a unit `w` only on a null set of tail coins** (Definition 6.1,
 Step 3(b)–(c), PDF pp. 45–46; used on PDF p. 48): the record stores `w`; its parity vector is
-`parity` on every coin sequence (`out_parityC`, coprime pairs from `RelInv2`); and `AccInvC` fails
+`parity` on every coin sequence (`out_parityC`, coprime pairs from `RelTreesPost`); and
+`AccRecordInv` fails
 only where the descents' invariants fail (`aeOut_treesC`), a null set of the coins
 `evens (odds^[6] b)`, which are fair coins. -/
 theorem tailClean_ae [NeZero P.N] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)

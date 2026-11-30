@@ -15,14 +15,14 @@ namespace IntegerFactorization
 open Finset
 
 /-- The box `[−W₀,W₀]^{n+1} ∩ ℤ^{n+1}`. -/
-abbrev boxZ (n W₀ : ℕ) : Finset (Fin (n + 1) → ℤ) := P24.box W₀ n
+abbrev boxZ (n W₀ : ℕ) : Finset (Fin (n + 1) → ℤ) := LinearFormSum.box W₀ n
 
 /-- `R_n = W₀ ∑ |a|ⁱ|b|^{n−i}` (Proposition 2.4). -/
 def boxRn (n : ℕ) (a b : ℤ) (W₀ : ℕ) : ℕ :=
   W₀ * ∑ i ∈ Finset.range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat
 
 /-- `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}` (Proposition 2.4). -/
-abbrev boxS (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) : ℤ := P24.S a b n w
+abbrev boxS (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) : ℤ := LinearFormSum.S a b n w
 
 /-- `E_w F(w)` for `w` uniform in the box. -/
 noncomputable def boxEf (n W₀ : ℕ) (F : (Fin (n + 1) → ℤ) → ℝ) : ℝ :=
@@ -41,7 +41,7 @@ noncomputable def boxRho (n : ℕ) (a b : ℤ) (W₀ Rmin : ℕ) : ℝ :=
   (2 * (Rmin : ℝ) + 1) / (2 * W₀ * ((max |a| |b| : ℤ) : ℝ) ^ n)
 
 theorem card_boxZ (n W₀ : ℕ) : (boxZ n W₀).card = (2 * W₀ + 1) ^ (n + 1) := by
-  unfold boxZ P24.box
+  unfold boxZ LinearFormSum.box
   rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin, Int.card_Icc]
   congr 1
   omega
@@ -81,7 +81,7 @@ theorem winAvg_le_one {f : ℤ → ℝ} (hf : ∀ z, f z ≤ 1) (R : ℕ) : winA
 
 theorem boxS_neg (n : ℕ) (a b : ℤ) (w : Fin (n + 1) → ℤ) :
     boxS n a (-b) w = ∑ i : Fin (n + 1), w i * (a ^ (i : ℕ) * b ^ (n - (i : ℕ))) := by
-  unfold boxS P24.S P24.coef
+  unfold boxS LinearFormSum.S LinearFormSum.coef
   simp only [neg_neg]
 
 theorem boxEta_nonneg (n : ℕ) (a b : ℤ) (W₀ : ℕ) : 0 ≤ boxEta n a b W₀ := by

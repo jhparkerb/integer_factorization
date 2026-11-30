@@ -18,7 +18,7 @@ Proof (paper): partition `B_{q₀}` into `M_G²` equal sub-boxes `S` of side `�
 Möbius over `gcd` (`e ≤ E₁ = ⌊L_N(1/3,1/2)⌋`, `scaled_count_estimate`/`prim_main_est` with
 `q₀` and with `1`) compares `#(Λ ∩ S prim)` with `#(S prim)/q₀` up to `1 + O(L_N(1/3,−0.49))`;
 `ν_{a'}` varies by `1 + O(e^{−28(ln ln N)²})` over `S` off the `O(M_G)` sub-boxes meeting a jump
-threshold of `u₀(·,B), ℓ_*(·,B)` (`thresholds_card`, `tuned_threshold`, `lemma_3_5_3_continuity`),
+threshold of `u₀(·,B), ℓ_*(·,B)` (`thresholds_card`, `tuned_threshold`, `abs_nu_nubar_sub_nu_le`),
 which cost `≪ (ln N)^5 M_G^{-1} μ_rat` (`nu_comp`, `nuB_le_avg`); the tail `e > E₁` costs
 `(ln N)^5 L_N(1/3,−1/2) μ_rat` (Lemma 3.6(2)); the primitive pairs outside `B*` cost
 `(ln N)^5 e^{−28(ln ln N)²} μ_rat` (skewed primitive pairs, `B_bad-a`, rounding boundary).

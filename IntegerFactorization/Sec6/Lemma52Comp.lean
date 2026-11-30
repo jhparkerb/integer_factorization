@@ -406,22 +406,22 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
       (60 * (prim.C * (FormField.Bbit d M N m + 1) ^ 2))
       (40 * (FormField.Bbit d M N m + 2) + 4 * (prim.C * (FormField.Bbit d M N m + 1))) := by
   set B := FormField.Bbit d M N m with hBdef
-  set Q := L52.Qv d M N m with hQdef
-  have hBQ : B = Nat.clog 2 Q := L52.Bbit_eq_clog (by omega) hM hN
-  have hQ1 : 1 ≤ Q := L52.Qv_pos (by omega) hM hN
-  have hQB : Q ≤ 2 ^ B := hBQ ▸ L52.le_two_pow_clog Q
+  set Q := HenselSqrt.Qv d M N m with hQdef
+  have hBQ : B = Nat.clog 2 Q := HenselSqrt.Bbit_eq_clog (by omega) hM hN
+  have hQ1 : 1 ≤ Q := HenselSqrt.Qv_pos (by omega) hM hN
+  have hQB : Q ≤ 2 ^ B := hBQ ▸ HenselSqrt.le_two_pow_clog Q
   set E := B + 1 with hEdef
   have hE : 1 ≤ E := by omega
   have hQE : Q < 2 ^ E := lt_of_le_of_lt hQB (Nat.pow_lt_pow_right (by norm_num) (by omega))
   have hQE' : Q ≤ 2 ^ E := hQE.le
   -- the sizes, all `≤ Q`
-  have hAQ := L52.A_le_Qv (N := N) (m := m) hN (by omega : 1 ≤ d) hM
-  have hBnQ := L52.Bn_le_Qv (d := d) (M := M) (N := N) (m := m) (by omega) hM
-  have hCmQ := L52.Cm_le_Qv (d := d) (M := M) (N := N) (m := m) hN (by omega) hM
-  obtain ⟨hX2, hXM, hdX, h2dX⟩ := L52.X_ge (d := d) (by omega) hM
+  have hAQ := HenselSqrt.A_le_Qv (N := N) (m := m) hN (by omega : 1 ≤ d) hM
+  have hBnQ := HenselSqrt.Bn_le_Qv (d := d) (M := M) (N := N) (m := m) (by omega) hM
+  have hCmQ := HenselSqrt.Cm_le_Qv (d := d) (M := M) (N := N) (m := m) hN (by omega) hM
+  obtain ⟨hX2, hXM, hdX, h2dX⟩ := HenselSqrt.X_ge (d := d) (by omega) hM
   have hXA : 2 * d * M ≤ (2 * d * M) ^ (4 * d ^ 3) :=
     Nat.le_self_pow (by positivity) _
-  have he3A : 4 * d ^ 3 ≤ (2 * d * M) ^ (4 * d ^ 3) := L52.le_pow_self_of_two_le hX2 _
+  have he3A : 4 * d ^ 3 ≤ (2 * d * M) ^ (4 * d ^ 3) := HenselSqrt.le_pow_self_of_two_le hX2 _
   have hd3 : d ≤ 4 * d ^ 3 := by have := Nat.le_self_pow (show 3 ≠ 0 by norm_num) d; omega
   have h4d : 4 * d ≤ 4 * d ^ 3 := by nlinarith [Nat.le_self_pow (show 3 ≠ 0 by norm_num) d]
   have h4dd : 4 * d * d ≤ 4 * d ^ 3 := by nlinarith
@@ -432,20 +432,21 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
     · exact Nat.one_le_pow _ _ (by omega)
   have hA1 : 1 ≤ (2 * d * M) ^ (4 * d ^ 3) := Nat.one_le_pow _ _ (by omega)
   have hABQ : (2 * d * M) ^ (4 * d ^ 3) * (2 * N) ^ m ≤ Q := by
-    rw [hQdef, L52.Qv]; exact Nat.le_mul_of_pos_right _ hCm1
-  have hdm : d * m ≤ (2 * M) ^ (d * m) := L52.le_pow_self_of_two_le (by omega) _
+    rw [hQdef, HenselSqrt.Qv]; exact Nat.le_mul_of_pos_right _ hCm1
+  have hdm : d * m ≤ (2 * M) ^ (d * m) := HenselSqrt.le_pow_self_of_two_le (by omega) _
   have hmdm : m ≤ d * m := Nat.le_mul_of_pos_left _ (by omega)
   have h2M : 2 * M ≤ 2 * d * M := hXM
   -- the steps
-  have s1 := prim.detB_prim2' (a := 2) (b := d) hE hQE (by simp; omega) (by simp; omega)
+  have s1 := prim.detB_prim2_of_natAbs_le (a := 2) (b := d) hE hQE (by simp; omega) (by simp; omega)
     (prim.mul 2 d)
-  have s2 := prim.detB_prim2' (a := 2 * d) (b := M) hE hQE
+  have s2 := prim.detB_prim2_of_natAbs_le (a := 2 * d) (b := M) hE hQE
     (by simp [Int.natAbs_mul]; omega) (by simp; omega) (prim.mul (2 * d) M)
-  have s3 := prim.detB_prim2' (a := 4) (b := d) hE hQE (by simp; omega) (by simp; omega)
+  have s3 := prim.detB_prim2_of_natAbs_le (a := 4) (b := d) hE hQE (by simp; omega) (by simp; omega)
     (prim.mul 4 d)
-  have s4 := prim.detB_prim2' (a := 4 * d) (b := d) hE hQE (by simp [Int.natAbs_mul]; omega)
+  have s4 := prim.detB_prim2_of_natAbs_le (a := 4 * d) (b := d) hE hQE
+      (by simp [Int.natAbs_mul]; omega)
     (by simp; omega) (prim.mul (4 * d) d)
-  have s5 := prim.detB_prim2' (a := 4 * d * d) (b := d) hE hQE
+  have s5 := prim.detB_prim2_of_natAbs_le (a := 4 * d * d) (b := d) hE hQE
     (by simp [Int.natAbs_mul]; omega) (by simp; omega) (prim.mul (4 * d * d) d)
   have he3 : (4 * (d : ℤ) * d * d).toNat = 4 * d ^ 3 := by
     rw [show (4 * (d : ℤ) * d * d) = ((4 * d ^ 3 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
@@ -461,15 +462,16 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
       have hN1 : 1 ≤ N := by omega
       have hNQ : 2 * N ≤ Q := (Nat.le_self_pow hm _).trans hBnQ
       have hNabs : (2 * (N : ℤ)).natAbs = 2 * N := by simp [Int.natAbs_mul]
-      have t1 := prim.detB_prim2' (a := 2) (b := N) hE hQE (by simp; omega) (by simp; omega)
+      have t1 := prim.detB_prim2_of_natAbs_le (a := 2) (b := N) hE hQE (by simp; omega)
+          (by simp; omega)
         (prim.mul 2 N)
       have t2 := prim.detB_powSqC_le (x := 2 * N) (e := m) (by push_cast; omega)
         (by rw [hNabs]; omega) (by rw [hNabs]; omega) hE
       have hb := bits_le_of_fits (fits_of_le hQE (by rw [hNabs]; exact hNQ))
       exact (t1.bind t2).mono (by nlinarith) (max_le (by nlinarith) (by omega))
-  have s8 := prim.detB_prim2' (a := 2) (b := M) hE hQE (by simp; omega) (by simp; omega)
+  have s8 := prim.detB_prim2_of_natAbs_le (a := 2) (b := M) hE hQE (by simp; omega) (by simp; omega)
     (prim.mul 2 M)
-  have s9 := prim.detB_prim2' (a := d) (b := m) hE hQE (by simp; omega) (by simp; omega)
+  have s9 := prim.detB_prim2_of_natAbs_le (a := d) (b := m) hE hQE (by simp; omega) (by simp; omega)
     (prim.mul d m)
   have hdmt : ((d : ℤ) * m).toNat = d * m := by
     rw [show ((d : ℤ) * m) = ((d * m : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
@@ -482,18 +484,19 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
   have hAv : A = (((2 * d * M) ^ (4 * d ^ 3) : ℕ) : ℤ) := by rw [hAdef, he3]; push_cast; ring
   have hBnv : Bn = (((2 * N) ^ m : ℕ) : ℤ) := by rw [hBndef]; push_cast; ring
   have hCmv : Cm = (((2 * M) ^ (d * m) : ℕ) : ℤ) := by rw [hCmdef, hdmt]; push_cast; ring
-  have hQv : A * Bn * Cm = (Q : ℤ) := by rw [hAv, hBnv, hCmv, hQdef, L52.Qv]; push_cast; ring
-  have s11 := prim.detB_prim2' (a := A) (b := Bn) hE hQE
+  have hQv : A * Bn * Cm = (Q : ℤ) := by rw [hAv, hBnv, hCmv, hQdef, HenselSqrt.Qv]; push_cast; ring
+  have s11 := prim.detB_prim2_of_natAbs_le (a := A) (b := Bn) hE hQE
     (by rw [hAv]; exact natAbs_cast_le hAQ) (by rw [hBnv]; exact natAbs_cast_le hBnQ)
     (prim.mul A Bn)
-  have s12 := prim.detB_prim2' (a := A * Bn) (b := Cm) hE hQE
+  have s12 := prim.detB_prim2_of_natAbs_le (a := A * Bn) (b := Cm) hE hQE
     (by rw [hAv, hBnv]; push_cast; exact natAbs_cast_le (by exact_mod_cast hABQ))
     (by rw [hCmv]; exact natAbs_cast_le hCmQ) (prim.mul (A * Bn) Cm)
   have s13 : DetB (prim.subC (A * Bn * Cm) 1) (A * Bn * Cm - 1) (prim.C * E ^ 2) (prim.C * E) :=
-    (prim.detB_prim2' (a := A * Bn * Cm) (b := -1) hE hQE (by rw [hQv]; exact natAbs_cast_le le_rfl)
+    (prim.detB_prim2_of_natAbs_le (a := A * Bn * Cm) (b := -1) hE hQE
+        (by rw [hQv]; exact natAbs_cast_le le_rfl)
       (by simp; omega) (prim.add (A * Bn * Cm) (-1))).of_out (prim.out_subC _ 1)
   have hval : (A * Bn * Cm - 1).natAbs.size = B := by
-    rw [hQv, hBQ, ← L52.size_pred_eq_clog hQ1]
+    rw [hQv, hBQ, ← HenselSqrt.size_pred_eq_clog hQ1]
     congr 1; omega
   -- bits of the held values
   have b1 := bits_le_of_fits (E := E) (a := 2 * d) (fits_of_le hQE
@@ -547,7 +550,8 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
 
 /-! ### Cost of the initialization in `𝔽_{3^d}` -/
 
-theorem _root_.IntegerFactorization.Comp.Bnd.detB' {α : Type} {c : Comp α} {t s : ℕ} {v : α}
+theorem _root_.IntegerFactorization.Comp.Bnd.detB_of_post_eq {α : Type} {c : Comp α} {t s : ℕ}
+    {v : α}
     {P : α → Prop} (h : c.Bnd t s (fun x => x = v ∧ P x)) : DetB c v t s :=
   ⟨fun ω => by
     obtain ⟨x, k, h1, ⟨rfl, -⟩, -, -⟩ := h ω
@@ -556,7 +560,7 @@ theorem _root_.IntegerFactorization.Comp.Bnd.detB' {α : Type} {c : Comp α} {t 
 theorem _root_.IntegerFactorization.Comp.Bnd.detB {α : Type} {c : Comp α} {t s : ℕ} {v : α}
     {P : α → Prop} (h : c.Bnd t s P) (hv : c.DetVal v) : DetB c v t s ∧ P v := by
   have h2 := h.det hv
-  refine ⟨h2.detB', ?_⟩
+  refine ⟨h2.detB_of_post_eq, ?_⟩
   obtain ⟨x, k, h1, ⟨rfl, hP⟩, -, -⟩ := h2 (fun _ => false)
   exact hP
 
@@ -633,9 +637,10 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     rw [Int.natAbs_pow]; simp only [Int.reduceAbs]
     exact lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) hj) (by omega))
   have hlt : 2 * (3 : ℕ) ^ d < 2 ^ (2 * d + 1) := h3d
-  have r4 := (prim.detB_prim2' (a := 3 ^ d) (b := -1) hE hlt (by rw [hq, Int.natAbs_natCast]; omega)
+  have r4 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := -1) hE hlt
+      (by rw [hq, Int.natAbs_natCast]; omega)
     (by simp; omega) (prim.add (3 ^ d) (-1))).of_out (prim.out_subC _ 1)
-  have r5 := prim.detB_prim2' (a := 3 ^ d - 1) (b := 2) hE hlt (by rw [hq]; omega)
+  have r5 := prim.detB_prim2_of_natAbs_le (a := 3 ^ d - 1) (b := 2) hE hlt (by rw [hq]; omega)
     (by simp; omega) (prim.divmod (3 ^ d - 1) 2 two_ne_zero)
   have he1 : (((3 : ℤ) ^ d - 1) / 2).toNat = (3 ^ d - 1) / 2 := by rw [hq]; omega
   have he2 : (((3 : ℤ) ^ d + 1) / 4).toNat = (3 ^ d + 1) / 4 := by rw [hq]; omega
@@ -692,7 +697,8 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     have := length_rep_mod_lt P hh0; omega
   have r6 : DetB (prim.flPowModC 3 (rep 3 α) (((3 : ℤ) ^ d - 1) / 2).toNat (rep 3 h))
       (rep 3 (α ^ ((3 ^ d - 1) / 2) % h)) (212 * (n ^ 3 * u)) (42 * (n * w)) :=
-    ((prim.bnd_flPowModC (p := 3) hn1 α h hh0 hlra hlrh (((3 : ℤ) ^ d - 1) / 2).toNat).detB'.of_eq
+    ((prim.bnd_flPowModC (p := 3) hn1 α h hh0 hlra hlrh
+        (((3 : ℤ) ^ d - 1) / 2).toNat).detB_of_post_eq.of_eq
         (by rw [he1])).mono
       (hpow (((3 : ℤ) ^ d - 1) / 2).toNat (by rw [he1]; omega)) (by ring_nf; exact le_rfl)
   have hV : initV fl Γl d = if α ^ ((3 ^ d - 1) / 2) % h = 1 then
@@ -718,15 +724,15 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
   · have htest' : rep 3 (α ^ ((3 ^ d - 1) / 2) % h) = [1] := by rw [htest, rep_one]
     rw [hV, if_pos htest]
     set β0 := α ^ ((3 ^ d + 1) / 4) % h with hβ0
-    have r7 := (prim.detB_prim2' (a := 3 ^ d) (b := 1) hE hlt
+    have r7 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := 1) hE hlt
         (by rw [hq, Int.natAbs_natCast]; omega)
       (by simp; omega) (prim.add (3 ^ d) 1)).mono hX hS2
-    have r8 := (prim.detB_prim2' (a := 3 ^ d + 1) (b := 4) hE hlt (by rw [hq]; omega)
+    have r8 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d + 1) (b := 4) hE hlt (by rw [hq]; omega)
       (by simp; omega) (prim.divmod (3 ^ d + 1) 4 four_ne_zero)).mono hX hS2
     have r9 : DetB (prim.flPowModC 3 (rep 3 α) (((3 : ℤ) ^ d + 1) / 4).toNat (rep 3 h))
         (rep 3 β0) (212 * (n ^ 3 * u)) (42 * (n * w)) :=
       ((prim.bnd_flPowModC (p := 3) hn1 α h hh0 hlra hlrh
-        (((3 : ℤ) ^ d + 1) / 4).toNat).detB'.of_eq (by rw [he2])).mono
+        (((3 : ℤ) ^ d + 1) / 4).toNat).detB_of_post_eq.of_eq (by rw [he2])).mono
         (hpow (((3 : ℤ) ^ d + 1) / 4).toNat (by rw [he2]; omega)) (by ring_nf; exact le_rfl)
     have hlb : (rep 3 β0).length ≤ d := hmod _
     have hm10 := prim.detVal_flMulC (p := 3) 2 β0
@@ -741,7 +747,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
         omega : n * ((6 * n + 2) * u) ≤ 8 * (n ^ 3 * u))
       (by have e : (5 * n + 6) * w = 5 * (n * w) + 6 * w := by ring
           omega : (5 * n + 6) * w ≤ 11 * (n * w))
-    have r11 := ((prim.detB_prim2' (a := 3 ^ d) (b := -2) hE hlt
+    have r11 := ((prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := -2) hE hlt
         (by rw [hq, Int.natAbs_natCast]; omega)
       (by simp; omega) (prim.add (3 ^ d) (-2))).of_out (prim.out_subC _ 2)).mono hX hS2
     have hl2b : (rep 3 (2 * β0)).length ≤ n := by
@@ -749,7 +755,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     have r12 : DetB (prim.flPowModC 3 (rep 3 (2 * β0)) ((3 : ℤ) ^ d - 2).toNat (rep 3 h))
         (rep 3 ((2 * β0) ^ (3 ^ d - 2) % h)) (212 * (n ^ 3 * u)) (42 * (n * w)) :=
       ((prim.bnd_flPowModC (p := 3) hn1 (2 * β0) h hh0 hl2b hlrh
-        ((3 : ℤ) ^ d - 2).toNat).detB'.of_eq
+        ((3 : ℤ) ^ d - 2).toNat).detB_of_post_eq.of_eq
         (by rw [he3])).mono (hpow ((3 : ℤ) ^ d - 2).toNat (by rw [he3]; omega))
             (by ring_nf; exact le_rfl)
     have bq2 := hbi ((3 : ℤ) ^ d + 1) (by rw [hq]; omega)
@@ -842,11 +848,11 @@ theorem sum_range_four_pow (K : ℕ) : ∀ n : ℕ,
 
 /-- **The search for `K`** (PDF p. 43): returns `(3^{2^K}, K)`, time `≤ 8C(B+2)²`. -/
 theorem detB_kC (B : ℕ) :
-    DetB (prim.kC B) ((3 : ℤ) ^ 2 ^ L52.Kf B, L52.Kf B) (8 * (prim.C * (B + 2) ^ 2))
+    DetB (prim.kC B) ((3 : ℤ) ^ 2 ^ HenselSqrt.Kf B, HenselSqrt.Kf B) (8 * (prim.C * (B + 2) ^ 2))
       (10 * (B + 3) + 2 * (prim.C * (B + 2))) := by
-  set K := L52.Kf B with hK
-  have hKB : K ≤ B + 2 := L52.Kf_le B
-  have h2K : 2 ^ K ≤ 2 * B + 4 := L52.two_pow_Kf_le B
+  set K := HenselSqrt.Kf B with hK
+  have hKB : K ≤ B + 2 := HenselSqrt.Kf_le B
+  have h2K : 2 ^ K ≤ 2 * B + 4 := HenselSqrt.two_pow_Kf_le B
   have hfit : ∀ j, Fits (2 ^ (j + 1)) ((3 : ℤ) ^ 2 ^ j) := fun j => by
     unfold Fits
     rw [Int.natAbs_pow]
@@ -866,7 +872,7 @@ theorem detB_kC (B : ℕ) :
       by_cases hy : y < K
       · have hnd : ¬ (2 : ℤ) ^ (B + 2) < (3 : ℤ) ^ 2 ^ min y K := by
           rw [show min y K = y by omega]
-          exact_mod_cast L52.Kf_min B hy
+          exact_mod_cast HenselSqrt.Kf_min B hy
         simp only [hnd, ↓reduceIte, if_pos hy]
         have hyK : 2 ^ (y + 1) ≤ 2 ^ K := Nat.pow_le_pow_right (by norm_num) hy
         unfold kPass
@@ -897,7 +903,7 @@ theorem detB_kC (B : ℕ) :
           omega
       · have hd : (2 : ℤ) ^ (B + 2) < (3 : ℤ) ^ 2 ^ min y K := by
           rw [show min y K = K by omega]
-          exact_mod_cast L52.Kf_spec B
+          exact_mod_cast HenselSqrt.Kf_spec B
         simp only [hd, ↓reduceIte, if_neg hy]
         unfold kPass
         rw [if_pos hd]

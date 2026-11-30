@@ -117,7 +117,7 @@ theorem W_ge : exp (7.995 * Lambda23 (P.N : ℝ)) ≤ P.W := by
   have hsplit : exp (8 * m - 8) = exp (7.995 * m) * exp c * exp (0.005 * m - c - 8) := by
     rw [← exp_add, ← exp_add]; ring_nf
   have h4 : (36 : ℝ) ≤ exp (0.005 * m - c - 8) := by
-    have h2 := e_ge_27
+    have h2 := two_point_seven_le_exp_one
     have : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
     have : (36 : ℝ) ≤ exp 4 := by rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
     exact this.trans (exp_le_exp.2 (by linarith))
@@ -204,7 +204,7 @@ theorem lll_slack :
     have := one_le_exp (show 0 ≤ 2 * U + 3 * m + 5 by positivity)
     linarith
   have h32 : (32 : ℝ) ≤ exp 4 := by
-    have h2 := e_ge_27
+    have h2 := two_point_seven_le_exp_one
     have : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
     rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
   unfold L23
@@ -228,7 +228,7 @@ theorem Kch_le : (P.Kch : ℝ) + 1 ≤ L13 P.N (3 / 5) := by
   have h2 : exp (8 / 15 * l3 + 1) * exp 2 ≤ exp (3 / 5 * l3) := by
     rw [← exp_add]; exact exp_le_exp.2 (by linarith)
   have h3 : (4 : ℝ) ≤ exp 2 := by
-    have h2 := e_ge_27
+    have h2 := two_point_seven_le_exp_one
     have : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
     nlinarith
   have h4 := exp_pos (8 / 15 * l3 + 1)

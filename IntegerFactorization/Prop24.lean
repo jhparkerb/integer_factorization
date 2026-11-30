@@ -32,7 +32,7 @@ namespace IntegerFactorization
 open Finset MeasureTheory Set
 
 /-- The conclusion of P2.4 (verbatim the body of `prop_2_4`). -/
-def P24Body (n : ℕ) (a b : ℤ) (W₀ : ℕ) : Prop :=
+def LinearFormEquidist (n : ℕ) (a b : ℤ) (W₀ : ℕ) : Prop :=
     let C : ℤ := max |a| |b|
     let coef : Fin (n + 1) → ℤ := fun i => a ^ (i : ℕ) * (-b) ^ (n - i)
     let Rn : ℕ := W₀ * ∑ i ∈ range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat
@@ -52,7 +52,7 @@ def P24Body (n : ℕ) (a b : ℤ) (W₀ : ℕ) : Prop :=
       ∀ R₀ : ℕ, 1 ≤ R₀ →
         ∑ R ∈ range R₀, (2 * R + 1) * (q R - q (R + 1)) ≤ R₀ / (W₀ * (C : ℝ) ^ n)
 
-namespace P24
+namespace LinearFormSum
 
 /-- `coef a b k i = aⁱ(−b)^{k−i}` (PDF p. 9). -/
 def coef (a b : ℤ) (k : ℕ) (i : Fin (k + 1)) : ℤ := a ^ (i : ℕ) * (-b) ^ (k - i)
@@ -1098,8 +1098,8 @@ lemma final_numeric (n : ℕ) (C W Rn : ℝ) (hn : 1 ≤ n) (hC : 1 ≤ C) (hW :
 /-- P2.4 under `|b| ≤ |a|`. -/
 theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (hb : b ≠ 0)
     (hab : Int.gcd a b = 1) (hW : 4 * n * max |a| |b| ≤ W₀) (hba : |b| ≤ |a|) :
-    P24Body n a b W₀ := by
-  unfold P24Body
+    LinearFormEquidist n a b W₀ := by
+  unfold LinearFormEquidist
   intro C coef Rn box Ef
   have hC : C = |a| := max_eq_left hba
   have ha1 : (1 : ℝ) ≤ |(a : ℝ)| := by
@@ -1212,8 +1212,8 @@ theorem core (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0) (h
           nlinarith
 
 /-- Reversing `i ↔ n − i` swaps `(a, −b)` with `(−b, a)` (PDF p. 51). -/
-theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W₀) :
-    P24Body n a b W₀ := by
+theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : LinearFormEquidist n (-b) (-a) W₀) :
+    LinearFormEquidist n a b W₀ := by
   have hC : max |-b| |-a| = max |a| |b| := by rw [abs_neg, abs_neg, max_comm]
   have hR : W₀ * ∑ i ∈ range (n + 1), (|-b| ^ i * |-a| ^ (n - i)).toNat =
       W₀ * ∑ i ∈ range (n + 1), (|a| ^ i * |b| ^ (n - i)).toNat := by
@@ -1279,7 +1279,7 @@ theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W�
       exact ⟨fun i => by simpa using h1 (Fin.rev i), h2⟩
     · rintro ⟨h1, h2⟩
       exact ⟨fun i => h1 _, h2⟩
-  unfold P24Body at h ⊢
+  unfold LinearFormEquidist at h ⊢
   obtain ⟨q, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
   beta_reduce at h1 h8
   intro C coef Rn box Ef
@@ -1301,7 +1301,7 @@ theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : P24Body n (-b) (-a) W�
   · rw [hR, hC] at h9; exact h9
   · rw [hC] at h10; exact h10
 
-end P24
+end LinearFormSum
 
 /-- **P2.4** For `S_n(w) = ∑ wᵢ aⁱ(−b)^{n−i}`, `w ∼ Unif([−W₀,W₀]^{n+1} ∩ ℤ^{n+1})`, the density
 `q̃_n` of the continuous analogue is continuous, even, nonincreasing on `[0,∞)`, supported on
@@ -1328,10 +1328,10 @@ theorem prop_2_4 (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠ 0
       |∑ R ∈ range (Rn + 1), (2 * R + 1) * (q R - q (R + 1)) - 1| ≤ 9 * n * (n + 1) * C / W₀ ∧
       ∀ R₀ : ℕ, 1 ≤ R₀ →
         ∑ R ∈ range R₀, (2 * R + 1) * (q R - q (R + 1)) ≤ R₀ / (W₀ * (C : ℝ) ^ n) := by
-  show P24Body n a b W₀
+  show LinearFormEquidist n a b W₀
   rcases le_total |b| |a| with h | h
-  · exact P24.core n a b W₀ hn ha hb hab hW h
-  · refine P24.body_symm n a b W₀ (P24.core n (-b) (-a) W₀ hn (neg_ne_zero.2 hb)
+  · exact LinearFormSum.core n a b W₀ hn ha hb hab hW h
+  · refine LinearFormSum.body_symm n a b W₀ (LinearFormSum.core n (-b) (-a) W₀ hn (neg_ne_zero.2 hb)
       (neg_ne_zero.2 ha) ?_ ?_ (by simpa using h))
     · rw [Int.gcd_neg, Int.neg_gcd, Int.gcd_comm, hab]
     · simpa [abs_neg, max_comm] using hW

@@ -29,8 +29,8 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
 `≤ L_N(1/3, 19)`." Space (PDF p. 47): "Step 4 performs Gaussian elimination in
 `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`."
 * Gaussian elimination (`Gauss.gaussKernel`, Sec6/Gauss.lean): `C R_tot³` time, `C R_tot²` space;
-* each Lemma 5.2 invocation: `lemma52Comp` (the algorithm `prim.sqrtC` at the cost of its one run,
-  `lemma52Comp_eq`, Sec6/Finisher.lean), run on the form
+* each Lemma 5.2 invocation: `sqrtChargeC` (the algorithm `prim.sqrtC` at the cost of its one run,
+  `sqrtChargeC_eq`, Sec6/Finisher.lean), run on the form
   field of `c̃⁽ι⁾` (`formOf`, as `paperFinisher`); 2 invocations per `λ`, at most 14;
 * `Y`, the two checks, `Z` and `gcd(Z − Y, N)`: one charge `⌈L_N(1/3, 19)⌉` time (p. 49). The
   paper states no space for this evaluation (pp. 46–49 checked; p. 47's space list names Step 4's
@@ -61,12 +61,12 @@ noncomputable def gaussC {R D : ℕ} (V : Fin R → Fin D → ZMod 2) :
   Comp.charge (prim.C * R ^ 3 : ℕ) (prim.C * R ^ 2 : ℕ) (Gauss.gaussKernel V)
 
 /-- One invocation of **Lemma 5.2** on side `ι` with the pairs `ab` of `Γ̃_{x,ι}`: the algorithm of
-Lemma 5.2 at its cost (`lemma52Comp`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
+Lemma 5.2 at its cost (`sqrtChargeC`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
 `paperFinisher`; without one there is no square root to return). -/
 noncomputable def sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
   match formOf σ ι with
   | none => Comp.pure none
-  | some F => lemma52Comp prim F P.N P.M ab.length fun ν => ab.get ν
+  | some F => sqrtChargeC prim F P.N P.M ab.length fun ν => ab.get ν
 
 theorem ok_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).Ok := by
   unfold sqrtSideC
@@ -220,9 +220,9 @@ primitives: `m_N` (`mNC`); `c_{1,d}^{Ẽ₁/2}`, `c_{2,d}^{Ẽ₂/2}`, `g₁^{�
 (`halfSumC`, `zpowC`, `primeYC`); the two side factors (`sideYC`); their product (`prodModC`). -/
 noncomputable def yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
   σ.C.mNC prim >>=ᶜ fun m =>
-  halfSumC prim (rs.flatMap (expCTerms · .one)) >>=ᶜ fun e₁ =>
+  halfSumC prim (rs.flatMap (cdExponentTerms · .one)) >>=ᶜ fun e₁ =>
   zpowC prim P.N (cdS σ .one) e₁ >>=ᶜ fun y₁ =>
-  halfSumC prim (rs.flatMap (expCTerms · .two)) >>=ᶜ fun e₂ =>
+  halfSumC prim (rs.flatMap (cdExponentTerms · .two)) >>=ᶜ fun e₂ =>
   zpowC prim P.N (cdS σ .two) e₂ >>=ᶜ fun y₂ =>
   halfSumC prim (rs.flatMap expGTerms) >>=ᶜ fun eg =>
   zpowC prim P.N σ.C.g₁ eg >>=ᶜ fun yg =>

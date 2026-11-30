@@ -7,14 +7,14 @@ import IntegerFactorization.Sec6.CapNumeric
 The proof of Lemma 4.6(2) (PDF p. 40): "Exhausting `T_try(q)` trials or hitting any internal
 proposal/coin cap has probability at most `e^{−4(ln N)²}`."
 
-`lemma_4_6_2_node_timeoutC`: at a node satisfying the hypotheses of Lemma 4.4(1), on its history
+`trialOutC_fail_le`: at a node satisfying the hypotheses of Lemma 4.4(1), on its history
 slices and locally good, the capped trial loop of `AlgNode` (Definition 4.5(2), PDF pp. 38–39)
 returns `FAIL` with probability `≤ e^{−4(ln N)²}`. The capped loop's `FAIL` is
 `≤ T_try(q) δ + Pr_C[skip]^{T_try(q)}` (`TrialLE.trialLoopC_fail_le`), with `δ` the caps' share of
 one trial (`nodeTrialC_trialLE`): the draw's timeout (`boxDrawC_none_le`, with
 `(2K₁+1)(2K₂+1) ≤ 825|Λ_{q,r_q} ∩ B_q|`, `prodK_le_825`) and the coin's `2^{−T_el}`; and
 `Pr_C[skip] ≤ Pr[skip]` of the exact trial, which is `≤ 1 − (L_N(1/3,2.04)/2)/⌈E_q²/(31q)⌉`
-(`lemma_4_6_2_node_skip`, "each trial accepts with probability at least
+(`nodeTrial_prob_skip_le`, "each trial accepts with probability at least
 `μ_node(q)/(2|Λ_{q,r_q} ∩ B_q|)`"). The exhausted trials take `e^{−4(ln N)²}/2`
 (`timeout_half`: `T_try(q) ≥ 8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(2.00 Λ̂_{1/3})` and
 `exp(2.00 Λ̂_{1/3}) ≤ L_N(1/3, 2.04)`), the caps the other `e^{−4(ln N)²}/2` (`capTerm_le`).
@@ -80,7 +80,7 @@ theorem TNode.hpos_of_nodeHyp {C : PolyCtx} {v : TNode} {pp jj : Fin v.H.length 
     simp only [Side.other, DescCtx.hy] at hS hO <;> constructor <;> omega
 
 /-- **Timeout of the capped `AlgNode`** (PDF p. 40; see the module docstring). -/
-theorem lemma_4_6_2_node_timeoutC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
@@ -90,7 +90,7 @@ theorem lemma_4_6_2_node_timeoutC : EvParams fun P => ∀ C : PolyCtx, C.P = P �
           ENNReal.ofReal (exp (-4 * log P.N ^ 2)) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((lemma_4_6_2_node_skip).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  refine ((nodeTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ prim fac hfac hfacOk
   obtain ⟨hne, hKpos, -, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
   subst hCP

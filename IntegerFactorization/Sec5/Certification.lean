@@ -596,7 +596,7 @@ theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
   have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
   have hc0 : F.cd.toNat ≠ 0 := by omega
   obtain ⟨hfin, hle⟩ := card_modSquares_VA_le F.θ hF.1 F.cd.toNat hc0
-  obtain ⟨-, -, hb⟩ := prop_2_5_2 F.θ hF.1
+  obtain ⟨-, -, hb⟩ := sqSub_le_VA_and_card_modSquares_le F.θ hF.1
   refine ⟨hfin, ?_⟩
   have hd : Module.finrank ℚ F.K = F.d := hF.2.1
   have hb' : (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) ≤
@@ -720,7 +720,7 @@ theorem relDisc_bound (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) :
 
 /-- **L5.1(2)** `D = dim H′ ≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, and every non-square
 `x ∈ V′_A` gives a quadratic extension `L = K(√x)` with `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}`. -/
-theorem lemma_5_1_2 (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) :
+theorem card_modSquares_VA'_and_discr_le (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) :
     Finite (modSquares (F.VA' hF)) ∧
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤
       2 ^ (2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd) ∧
@@ -834,7 +834,7 @@ theorem size_numeric : EvParams fun P => 1 ≤ P.M ∧
   linarith
 
 /-- **L5.1(2)**, size: under the coefficient bounds of Lemma 4.2(1), `D ≤ (ln N)²`. -/
-theorem lemma_5_1_2_size (hC : ClassicalInputs)
+theorem card_modSquares_VA'_le_two_pow_log_sq (hC : ClassicalInputs)
     : EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) →
     (Nat.card (modSquares (F.VA' hF)) : ℝ) ≤ 2 ^ (log P.N ^ 2) := by
@@ -981,7 +981,7 @@ theorem char_core (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch Q�
 well-defined homomorphism `H′ → {±1}`, and on products of `γ(a_ν, b_ν)^{±1}` whose norms have prime
 factors in `[1, Q₀] ∪ {p ∣ c_d}` it equals `∏ ((c_d a_ν − b_ν s)/ℓ)` (Legendre = Jacobi symbol, `ℓ`
 prime). -/
-theorem lemma_5_1_3_char (hC : ClassicalInputs)
+theorem charVal_hom_eq_prod_jacobiSym (hC : ClassicalInputs)
     (F : FormField) (hF : F.Hyp) (N xch Q₀ : ℕ) (ℓ s : ℕ)
     (hls : (ℓ, s) ∈ F.Ich N xch) (hℓ : Q₀ < ℓ) (hcd : F.cd < ℓ) :
     (∀ x y : F.VA' hF, F.charVal ℓ s (((x * y : F.VA' hF) : F.Kˣ) : F.K) =
@@ -996,7 +996,7 @@ theorem lemma_5_1_3_char (hC : ClassicalInputs)
         ∏ ν, jacobiSym (F.cd * (ab ν).1 - (ab ν).2 * s) ℓ :=
   char_core hC F hF N xch Q₀ ℓ s hls hℓ hcd
 
--- **L5.1(3)**, certification: `lemma_5_1_3_cert` is in `Sec5/Lemma513.lean`.
+-- **L5.1(3)**, certification: `jointKernel_card_le_four_frac_ge` is in `Sec5/Lemma513.lean`.
 
 namespace FormField
 

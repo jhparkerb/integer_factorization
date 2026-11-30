@@ -91,11 +91,11 @@ theorem mulZV_spec (b : List ℤ) : ∀ a : List ℤ,
       simp only [Int.cast_zero, map_zero, zero_add, Int.cast_id]; ring
     · rw [length_mulZPassV]; simp only [List.length_cons]; omega
 
-theorem toPolyR_append_single' (y : ℤ) : ∀ l : List ℤ,
+theorem toPolyR_int_append_single (y : ℤ) : ∀ l : List ℤ,
     tz (l ++ [y]) = tz l + C y * X ^ l.length
   | [] => by simp
   | a :: l => by
-    simp only [List.cons_append, toPolyR_cons, toPolyR_append_single' y l, List.length_cons]
+    simp only [List.cons_append, toPolyR_cons, toPolyR_int_append_single y l, List.length_cons]
     simp only [Int.cast_id]; ring
 
 /-- The monic `Xᵈ + fl` in `ℤ[X]`. -/
@@ -120,7 +120,7 @@ theorem remZPassV_spec (fl : List ℤ) (x : ℤ) (r : List ℤ) (hr : r.length �
       have e2 : tz (x :: r) = tz ((x :: r).dropLast) +
           C ((x :: r).getLast (by simp)) * X ^ fl.length := by
         conv_lhs => rw [hs]
-        rw [toPolyR_append_single', hlen]
+        rw [toPolyR_int_append_single, hlen]
       rw [e2]
       rcases r.eq_nil_or_concat with hr0 | ⟨r', y, rfl⟩
       · subst hr0
@@ -159,9 +159,9 @@ theorem remZV_eq_modByMonic (fl a : List ℤ) : tz (remZV fl a) = tz a %ₘ fZ f
     exact (degree_toPolyR_lt _).trans_le (by exact_mod_cast h1)
   rw [modByMonic_eq_of_dvd_sub hm h2, (modByMonic_eq_self_iff hm).2 hdeg]
 
-theorem tz_map_balZ (N : ℕ) (l : List ℤ) : tz (l.map (balZ N)) = L52.balC N (tz l) := by
+theorem tz_map_balZ (N : ℕ) (l : List ℤ) : tz (l.map (balZ N)) = HenselSqrt.coeffBal N (tz l) := by
   ext j
-  rw [coeff_toPolyR, L52.balC, L52.coeff_mapCoeff, coeff_toPolyR]
+  rw [coeff_toPolyR, HenselSqrt.coeffBal, HenselSqrt.coeff_mapCoeff, coeff_toPolyR]
   have h0 : balZ N 0 = 0 := by simp [balZ]
   simp only [Int.cast_id]
   rw [← h0, List.getD_map, h0]
@@ -299,7 +299,7 @@ theorem detB_balListC (N : ℕ) {E : ℕ} (hE : 1 ≤ E) (h3 : Fits E (3 ^ N)) {
     · have : a.natAbs < 3 ^ N := red3_natAbs hl ha
       omega
 
-theorem detB_prim2' {α : Type} [Sized α] {v : α} {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E)
+theorem detB_prim2_of_natAbs_le {α : Type} [Sized α] {v : α} {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E)
     (hA : A < 2 ^ E) (ha : a.natAbs ≤ A) (hb : b.natAbs ≤ A)
     (k : DetCost v (prim.C * max (ilg a) (ilg b) ^ 2) (prim.C * max (ilg a) (ilg b))) :
     DetB k.run v (prim.C * E ^ 2) (prim.C * E) :=
@@ -336,7 +336,7 @@ theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L
             (by nlinarith)), by rw [length_mulZPassV]; omega⟩,
         (3 * L + 2) * (E + 1) + 2 + prim.C * E, ?_, ?_⟩
       · have h1 := detB_flMapC (E := E) (g := (x * ·)) b fun y hy =>
-          ⟨prim.detB_prim2' hE (lt_of_le_of_lt hAA hAE) hx (hb y hy) (prim.mul x y),
+          ⟨prim.detB_prim2_of_natAbs_le hE (lt_of_le_of_lt hAA hAE) hx (hb y hy) (prim.mul x y),
             fits_of_le hAE (by
               rw [Int.natAbs_mul]
               calc x.natAbs * y.natAbs ≤ A * A := Nat.mul_le_mul hx (hb y hy)
@@ -348,7 +348,8 @@ theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L
             have hu' := hxb u hu
             have hv' := hr0 v hv
             have hs := Int.natAbs_add_le u v
-            refine ⟨prim.detB_prim2' hE hAE (by nlinarith) (by nlinarith) (prim.add u v),
+            refine ⟨prim.detB_prim2_of_natAbs_le hE hAE (by nlinarith) (by nlinarith)
+                (prim.add u v),
               fits_of_le hAE (by nlinarith)⟩)
           ⟨by simp; omega, by simp; omega⟩
         have hbits := bits_list_fits (E := E) (l := b.map (x * ·)) fun u hu =>
@@ -376,8 +377,9 @@ theorem detB_subMulC {t s c : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA : A < 2 ^ E) (
     DetB (prim.subMulC t s c) (s - t * c) (2 * (prim.C * E ^ 2)) (2 * (E + 1) + prim.C * E) := by
   have hn : (-(t * c)).natAbs ≤ A := by rwa [Int.natAbs_neg]
   have h2 : DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) :=
-    (prim.detB_prim2' hE hA hs hn (prim.add s (-(t * c)))).of_out (prim.out_subC s (t * c))
-  refine ((prim.detB_prim2' hE hA ht hc (prim.mul t c)).bind h2).mono (by omega) ?_
+    (prim.detB_prim2_of_natAbs_le hE hA hs hn (prim.add s (-(t * c)))).of_out (prim.out_subC s
+        (t * c))
+  refine ((prim.detB_prim2_of_natAbs_le hE hA ht hc (prim.mul t c)).bind h2).mono (by omega) ?_
   have := bits_le_of_fits (fits_of_le hA htc)
   exact max_le (by omega) (by omega)
 

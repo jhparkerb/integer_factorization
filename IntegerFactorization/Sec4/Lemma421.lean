@@ -252,7 +252,8 @@ theorem lemma_4_2_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   intro C hCP hC c hcL
   subst hCP
   classical
-  obtain ⟨hd9, -, -, -, -⟩ := Params.core_2_8_1 hP (le_trans (by norm_num) hL.U) hL.pow
+  obtain ⟨hd9, -, -, -, -⟩ := Params.d_r0_Q0_bounds_of_Ups_ge hP (le_trans
+      (by norm_num) hL.U) hL.pow
   obtain ⟨hBH, -, -, -, -, -, hg⟩ := hC.1
   have hB := Params.B_ge hP hL
   have hc : c ∈ C.Bt := (Finset.mem_filter.1 hcL).1

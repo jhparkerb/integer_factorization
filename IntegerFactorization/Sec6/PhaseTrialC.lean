@@ -186,8 +186,9 @@ theorem ok_chEntryC (ι : Side) (xs : List ((ℤ × ℤ) × ℤ)) (ls : ℕ × �
     (chEntryC prim σ ι xs ls).Ok :=
   Comp.ok_bind (ok_listC (fun _ => ok_chiC prim σ _ _ _) _) fun _ => Comp.ok_pure _
 
-/-- The terms of `e_{m,ι}` (Phase.expC): `−σ₀` for the root on side 1, `±σ₀σ_par` for the nodes. -/
-def expCTerms (r : PRel) (ι : Side) : List ℤ :=
+/-- The terms of `e_{m,ι}` (Phase.cdExponent): `−σ₀` for the root on side 1, `±σ₀σ_par` for the
+nodes. -/
+def cdExponentTerms (r : PRel) (ι : Side) : List ℤ :=
   r.trees.flatMap fun x =>
     let σ₀ : ℤ := if x.1 ∈ r.A then 1 else -1
     [if ι = .one then -σ₀ else 0] ++
@@ -219,7 +220,8 @@ over the stored primes `ps`, the `F₁(B)` and `F₂(B)` coordinates over the st
 and the `2L_ch` character coordinates. -/
 noncomputable def parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (r : PRel) :
     Comp (List (ZMod 2)) :=
-  sum2C prim (expCTerms r .one) >>=ᶜ fun e₁ => sum2C prim (expCTerms r .two) >>=ᶜ fun e₂ =>
+  sum2C prim (cdExponentTerms r .one) >>=ᶜ fun e₁ => sum2C prim
+      (cdExponentTerms r .two) >>=ᶜ fun e₂ =>
   sum2C prim (expGTerms r) >>=ᶜ fun eg =>
   listC (uEntryC prim r) ps >>=ᶜ fun us =>
   listC (fbEntryC prim σ .one (sideList r .one)) fb₁ >>=ᶜ fun l₁ =>

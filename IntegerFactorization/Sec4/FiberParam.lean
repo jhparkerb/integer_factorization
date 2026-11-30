@@ -150,7 +150,7 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-theorem mN_mul' (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
+theorem mN_mul (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
     (C.g₁ : ZMod C.N) * (C.mN : ZMod C.N) = C.g₀ := by
   have : NeZero C.N := ⟨hN⟩
   unfold mN
@@ -159,7 +159,7 @@ theorem mN_mul' (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
 
 theorem dvd_g1_mN_sub (hN : C.N ≠ 0) (hcop : Nat.Coprime C.g₁ C.N) :
     (C.N : ℤ) ∣ (C.g₁ : ℤ) * (C.mN : ℤ) - C.g₀ := by
-  have := C.mN_mul' hN hcop
+  have := C.mN_mul hN hcop
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
   push_cast
   rw [this, sub_self]

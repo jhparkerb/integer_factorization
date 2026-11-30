@@ -16,16 +16,16 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   of Lemma 4.2(3)(c) at the end of the proof (PDF p. 38: "transfers every single-side first
   moment, second moment, and `E_sk` expectation … within error `≪ e^{−30(ln ln N)²}ν₁ν₂`,
   preserving every stated inequality"; Lemma 4.2(3)(c) itself, p. 29, is additive:
-  `|E_Lap − E_P₀| ≤ 2ε·E_P₀ + 5ε`). The code's additive steps (`lemma_4_4_1_step_close`,
-  `lemma_4_4_1_step_esk`, and the `P₀` sub-lemmas, `Sec4/Lemma441.lean`) render this faithfully.
+  `|E_Lap − E_P₀| ≤ 2ε·E_P₀ + 5ε`). The code's additive steps (`E2_Xa_mul_le_of_classB`,
+  `E2_Esk_Xa_le`, and the `P₀` sub-lemmas, `Sec4/Lemma441.lean`) render this faithfully.
   Read as an isolated two-sided `P_Lap` bound, the paper's close inequality is not meaningful: the
   transfer additive `e^{−30(ln ln N)²}ν₁ν₂` exceeds the close right-hand side
   `≈ L_N(1/3,−3.80)` by a factor `→ ∞`; it is correct only aggregated into the variance sum, where
   the independent part cancels. The code's explicit additive, absorbed in that sum
-  (`lemma_4_4_1_step_numeric_add`), is that reading. `lemma_4_4_1_P0_esk` states the paper's
+  (`node_concentration_add_numeric`), is that reading. `E2_Esk_Xa_le_P0` states the paper's
   displayed clean `P₀` bound `L_N(1/3,−0.80)ν₁ν₂` (its box-shift tail `6L_N(1/3,−5)` is folded
   into the `−0.85 → −0.80` slack). Code-only differences: the single-side pair additive is
-  `3L_N(1/3,−5)` where the paper writes `2L_N(1/3,−5)` (`lemma_4_4_1_P0_pair`; same tail, looser
+  `3L_N(1/3,−5)` where the paper writes `2L_N(1/3,−5)` (`E0_gU_gV_mul_le_of_APAdmissible`; same tail, looser
   constant), and the box-shift and transfer tails are carried explicitly (`+3ε`, `+15ε` under
   `P₀`; `+100ε`, `+30ε` under `P_Lap`). The public `lemma_4_4_1` is paper-exact.
 - **(c) `M_cf ≈ 16 e^{3.1 Λ̂_{1/3}}` instead of the paper's factor `8`.** The paper (PDF p. 45) sets

@@ -45,7 +45,7 @@ theorem Bnd.ite {p : Prop} [Decidable p] {a b : Comp α} {t s : ℕ} {Q : α →
   · next h => exact ha h
   · next h => exact hb h
 
-theorem bnd_pure' {a : α} {t s : ℕ} {Q : α → Prop} (h : Q a) : (Comp.pure a).Bnd t s Q :=
+theorem bnd_pure_any {a : α} {t s : ℕ} {Q : α → Prop} (h : Q a) : (Comp.pure a).Bnd t s Q :=
   (bnd_pure h).mono (Nat.zero_le _) (Nat.zero_le _) fun _ h => h
 
 /-- `Bnd.bind` with the bounds stated by the caller. -/
@@ -59,7 +59,7 @@ end Comp
 
 /-! ### Sizes -/
 
-namespace Step3
+namespace CollectCost
 
 /-- The space unit for operands below `2^E`: one primitive's space `C E`, or a held pair of such
 integers. -/
@@ -92,9 +92,9 @@ theorem lt_pow_mono {a e e' : ℕ} (h : a < 2 ^ e) (he : e ≤ e') : a < 2 ^ e' 
 theorem lg_le_of_lt {n E : ℕ} (hE : 1 ≤ E) (h : n < 2 ^ E) : lg n ≤ E :=
   max_le hE (Nat.size_le.2 h)
 
-end Step3
+end CollectCost
 
-open Step3
+open CollectCost
 
 /-! ### The §2.1 primitives on operands below `2^E` -/
 
@@ -128,7 +128,7 @@ theorem bnd_divC {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (h
     (prim.divC a b).Bnd (prim.C * E ^ 2) (prim.C * E) (· = (a / b, a % b)) := by
   unfold divC
   split
-  · next h => subst h; exact bnd_pure' (by simp)
+  · next h => subst h; exact bnd_pure_any (by simp)
   · next h =>
     exact (bnd_dc (prim.divmod a b h) (prim.cost_le hE ha hb).1
       (prim.cost_le hE ha hb).2).mono le_rfl le_rfl fun x hx => hx.1
@@ -204,7 +204,7 @@ theorem bnd_vpC {p : ℕ} {n : ℤ} {E : ℕ} (hE : 1 ≤ E) (hp : p < 2 ^ E)
     (PhaseC.vpC prim p n).Bnd (E * (prim.C * E ^ 2)) (2 * W prim.C E + 1) (· ≤ E) := by
   unfold PhaseC.vpC
   split
-  · exact bnd_pure' (Nat.zero_le _)
+  · exact bnd_pure_any (Nat.zero_le _)
   · have hp' : ((p : ℤ)).natAbs < 2 ^ E := by simpa using hp
     have hk : lg n.natAbs ≤ E := lg_le_of_lt hE hn
     have hit := bnd_iterate (step := prim.vcapPass (p : ℤ)) (fun _ => True)
@@ -220,7 +220,7 @@ theorem bnd_vpC {p : ℕ} {n : ℤ} {E : ℕ} (hE : 1 ≤ E) (hp : p < 2 ^ E)
         refine ⟨W prim.C E, by omega, ?_⟩
         unfold vcapPass
         split
-        · exact bnd_pure' ⟨hs.1, by simp only [List.length_cons]; omega⟩
+        · exact bnd_pure_any ⟨hs.1, by simp only [List.length_cons]; omega⟩
         · refine Bnd.bind_le (b := W prim.C E) (t₂ := 0) (s₂ := 0)
             (prim.bnd_divC hE hs.1 hp') (fun qr hqr => ⟨hqr ▸ bits_divmod_le_W _ hs.1 hp', ?_⟩)
             (by omega) (C_mul_le_W _ _) (by omega)
@@ -410,13 +410,13 @@ theorem bnd_legC {t : ℤ} {ℓ : ℕ} {E : ℕ} (hE : 2 ≤ E) (ht : t.natAbs <
       (bnd_dc (prim.modpow qr.2.toNat e.1.toNat ℓ h.1 h.2) hT hS)
       (fun r hr => ⟨hr.2, bnd_pure ?_⟩) (by omega) (by omega) (by omega)
     split_ifs <;> simp
-  · exact bnd_pure' (by simp)
+  · exact bnd_pure_any (by simp)
 
 end Primitives
 
 /-! ### The sizes of a returned tree -/
 
-namespace Step3
+namespace CollectCost
 
 theorem length_flatMap_le {γ δ : Type} {l : List γ} {f : γ → List δ} {k : ℕ}
     (h : ∀ x ∈ l, (f x).length ≤ k) : (l.flatMap f).length ≤ l.length * k := by
@@ -453,7 +453,7 @@ theorem tree_bits {t : TreeOut} {K : ℕ} (h : Sized.bits t ≤ K) :
   exact ⟨natAbs_lt_of_bits (by omega), natAbs_lt_of_bits (by omega),
     natAbs_lt_of_bits (by omega)⟩
 
-end Step3
+end CollectCost
 
 namespace PhaseC
 
@@ -473,13 +473,13 @@ theorem sideList_bits {A B : List ℕ} {ts : List (ℕ × TreeOut)} {K : ℕ}
   unfold sideList
   rw [trees_relOf, List.flatMap_map]
   constructor
-  · refine Step3.length_flatMap_le fun x hx => ?_
-    have := (Step3.tree_bits (hts x hx)).2.2.2.1
+  · refine CollectCost.length_flatMap_le fun x hx => ?_
+    have := (CollectCost.tree_bits (hts x hx)).2.2.2.1
     simp only [treeRel, List.length_append, List.length_map]
     split <;> simp <;> omega
   · intro y hy
     obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
-    have hb := Step3.tree_bits (hts x hx)
+    have hb := CollectCost.tree_bits (hts x hx)
     simp only [treeRel, List.mem_append, List.map_map, List.mem_map, Function.comp] at hy
     rcases hy with hy | ⟨nd, hnd, rfl⟩
     · split at hy
@@ -489,18 +489,18 @@ theorem sideList_bits {A B : List ℕ} {ts : List (ℕ × TreeOut)} {K : ℕ}
 
 theorem expCTerms_bits {A B : List ℕ} {ts : List (ℕ × TreeOut)} {K : ℕ}
     (hts : ∀ x ∈ ts, Sized.bits x.2 ≤ K) (ι : Side) :
-    (expCTerms (relOf A B ts) ι).length ≤ ts.length * (K + 1) ∧
-      ∀ x ∈ expCTerms (relOf A B ts) ι, x.natAbs ≤ 2 ^ K := by
-  unfold expCTerms
+    (cdExponentTerms (relOf A B ts) ι).length ≤ ts.length * (K + 1) ∧
+      ∀ x ∈ cdExponentTerms (relOf A B ts) ι, x.natAbs ≤ 2 ^ K := by
+  unfold cdExponentTerms
   rw [trees_relOf, List.flatMap_map]
   constructor
-  · refine Step3.length_flatMap_le fun x hx => ?_
-    have := (Step3.tree_bits (hts x hx)).2.2.2.1
+  · refine CollectCost.length_flatMap_le fun x hx => ?_
+    have := (CollectCost.tree_bits (hts x hx)).2.2.2.1
     simp only [treeRel, List.length_append, List.length_map, List.length_singleton]
     omega
   · intro y hy
     obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
-    have hb := Step3.tree_bits (hts x hx)
+    have hb := CollectCost.tree_bits (hts x hx)
     have h1 : 1 ≤ 2 ^ K := Nat.one_le_two_pow
     simp only [treeRel, List.mem_append, List.mem_singleton, List.map_map, List.mem_map,
       Function.comp] at hy
@@ -542,7 +542,7 @@ theorem bnd_lvalC {ι : Side} {ps : ℕ × ℕ} {w : ℤ × ℤ} {L K Eh E₁ : 
     ring
   refine Bnd.bind_le (b := 1) (t₂ := (Eh + 4) * (prim.C * E₁ ^ 2)) (s₂ := 6 * W prim.C E₁)
     (prim.bnd_dvdC hEh1 hp' hn) (fun bb _ => ⟨le_rfl, ?_⟩) (by nlinarith) (by omega) (by omega)
-  refine Bnd.ite (fun _ => ?_) (fun _ => bnd_pure' (by simp))
+  refine Bnd.ite (fun _ => ?_) (fun _ => bnd_pure_any (by simp))
   have hca : (cdS σ ι).natAbs < 2 ^ Eh := lt_pow_mono hcd hLE
   have hw1' : w.1.natAbs < 2 ^ Eh := lt_pow_mono hw1 (by omega)
   refine Bnd.bind_le (b := prim.C * Eh) (t₂ := (Eh + 3) * (prim.C * E₁ ^ 2))
@@ -556,7 +556,7 @@ theorem bnd_lvalC {ι : Side} {ps : ℕ × ℕ} {w : ℤ × ℤ} {L K Eh E₁ : 
     (s₂ := 3 * W prim.C E₁) (prim.bnd_resC hEh1 hca2 hw2' hp2 hE₁)
     (fun r hr => ⟨?_, ?_⟩) (by nlinarith) (by omega) (by omega)
   · have := bits_nat_le hr; unfold W at *; omega
-  refine Bnd.ite (fun _ => ?_) (fun _ => bnd_pure' (by simp))
+  refine Bnd.ite (fun _ => ?_) (fun _ => bnd_pure_any (by simp))
   have hn' : n.natAbs < 2 ^ Eh := hn
   refine Bnd.bind_le (b := W prim.C Eh) (t₂ := 0) (s₂ := 0) (prim.bnd_vpC hEh1 hp2 hn')
     (fun v hv => ⟨bits_int_le_W (a := (v : ℤ)) (C := prim.C) (E := Eh)
@@ -742,7 +742,7 @@ theorem bnd_parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (A B : Lis
   have hb1 : ∀ y : ZMod 2, True → Sized.bits y ≤ 1 := fun _ _ => le_rfl
   have hbl : ∀ l : List (ZMod 2), Sized.bits l = l.length + 1 := bits_zmod2_list
   -- the three exponents
-  have he : ∀ ι, (sum2C prim (expCTerms r ι)).Bnd (n * U₁) (W prim.C E₁) (fun _ => True) :=
+  have he : ∀ ι, (sum2C prim (cdExponentTerms r ι)).Bnd (n * U₁) (W prim.C E₁) (fun _ => True) :=
     fun ι => (prim.bnd_sum2C hE1 (hexp ι).2 (lt_of_le_of_lt
       (Nat.mul_le_mul_right _ (hexp ι).1) hnK)).mono (Nat.mul_le_mul_right _ (hexp ι).1) le_rfl
       fun _ h => h
@@ -760,7 +760,7 @@ theorem bnd_parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (A B : Lis
       intro x hx
       simp only [r, trees_relOf, List.mem_map] at hx
       obtain ⟨y, hy, rfl⟩ := hx
-      exact lt_pow_mono (Step3.tree_bits (hts y hy)).2.2.1 hKE
+      exact lt_pow_mono (CollectCost.tree_bits (hts y hy)).2.2.1 hKE
     refine (bnd_uEntryC prim hEh1 (lt_pow_mono (hps p hp) hLE) hnr hEE
       (by rw [htl]; exact lt_of_le_of_lt (Nat.mul_le_mul_right _ hts1) hnE)).mono ?_ ?_
       fun _ h => h
@@ -867,7 +867,7 @@ theorem bnd_anyC {γ : Type} {test : γ → Comp Bool} {l : List γ} {t s : ℕ}
       show 1 + s ≤ 1 + s; exact le_rfl, by
         unfold anyPass
         split
-        · exact bnd_pure' trivial
+        · exact bnd_pure_any trivial
         · exact h x hx⟩) l [] false (fun x hx => hx) (by simp) trivial
   exact hit.mono (by simp [List.map_const', List.sum_replicate]) le_rfl fun _ _ => trivial
 
@@ -912,7 +912,7 @@ theorem bnd_fsqrtC {X : ℤ} {L E : ℕ} (hX1 : 1 ≤ X) (hX : X.natAbs < 2 ^ L)
     refine Bnd.bind_le (b := prim.C * E) (t₂ := prim.C * E ^ 2) (s₂ := W prim.C E)
       (prim.bnd_mul hE1 hcE hcE) (fun c2 hc2 => ⟨hc2.2, ?_⟩) (by omega) (by omega) (by omega)
     split
-    · exact bnd_pure' hcE
+    · exact bnd_pure_any hcE
     · have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by simpa using Nat.one_lt_two_pow (by omega)
       refine (prim.bnd_subC hE1 hcE h1).mono le_rfl (by omega) fun x hx => ?_
       rw [hx.1]; rw [hc'] at hcE ⊢; omega

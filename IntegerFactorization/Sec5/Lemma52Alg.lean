@@ -25,7 +25,7 @@ monic `f̃` with coefficients reduced into `[0, 3^n)`.
 
 namespace IntegerFactorization
 
-namespace L52
+namespace HenselSqrt
 
 open Polynomial Ideal
 
@@ -49,40 +49,41 @@ theorem degree_mapCoeff_lt (g : ℤ → ℤ) (hg : g 0 = 0) {P : ℤ[X]} {n : �
   intro j hj; rw [coeff_mapCoeff, h j hj, hg]
 
 /-- Coefficients reduced into `[0, 3^n)`. -/
-noncomputable def modC (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
+noncomputable def coeffMod (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
   mapCoeff (fun a => a % 3 ^ n) (by simp) P
 
-/-- Coefficients divided by `3^n` (the quotients of `modC`). -/
-noncomputable def divC (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
+/-- Coefficients divided by `3^n` (the quotients of `coeffMod`). -/
+noncomputable def coeffDiv (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
   mapCoeff (fun a => a / 3 ^ n) (by simp) P
 
-theorem modC_add_divC (n : ℕ) (P : ℤ[X]) : modC n P + C (3 ^ n) * divC n P = P := by
+theorem coeffMod_add_coeffDiv (n : ℕ) (P : ℤ[X]) : coeffMod n P + C (3 ^ n) * coeffDiv n P = P := by
   ext j
-  simp only [modC, divC, coeff_add, coeff_C_mul, coeff_mapCoeff]
+  simp only [coeffMod, coeffDiv, coeff_add, coeff_C_mul, coeff_mapCoeff]
   rw [Int.emod_def]; ring
 
 /-- The balanced representative: `a ↦ a − 3^n` when `2a > 3^n`. -/
-noncomputable def balC (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
+noncomputable def coeffBal (n : ℕ) (P : ℤ[X]) : ℤ[X] :=
   mapCoeff (fun a => if 3 ^ n < 2 * a then a - 3 ^ n else a) (by simp) P
 
-/-- `balC` changes each coefficient by `0` or `−3^n`. -/
-theorem balC_sub (n : ℕ) (P : ℤ[X]) :
-    P - balC n P = C (3 ^ n) * mapCoeff (fun a => if 3 ^ n < 2 * a then 1 else 0) (by simp) P := by
-  ext j; simp only [balC, coeff_sub, coeff_mapCoeff, coeff_C_mul]; split_ifs <;> ring
+/-- `coeffBal` changes each coefficient by `0` or `−3^n`. -/
+theorem coeffBal_sub (n : ℕ) (P : ℤ[X]) :
+    P - coeffBal n P = C (3 ^ n) * mapCoeff (fun a => if 3 ^ n < 2 * a then 1 else 0) (by simp) P :=
+        by
+  ext j; simp only [coeffBal, coeff_sub, coeff_mapCoeff, coeff_C_mul]; split_ifs <;> ring
 
-theorem balC_bound (n : ℕ) {P : ℤ[X]} (hP : ∀ j, 0 ≤ P.coeff j ∧ P.coeff j < 3 ^ n) (j : ℕ) :
-    2 * |(balC n P).coeff j| < 3 ^ n := by
+theorem coeffBal_bound (n : ℕ) {P : ℤ[X]} (hP : ∀ j, 0 ≤ P.coeff j ∧ P.coeff j < 3 ^ n) (j : ℕ) :
+    2 * |(coeffBal n P).coeff j| < 3 ^ n := by
   obtain ⟨h0, h1⟩ := hP j
   have hodd : (3 : ℤ) ^ n % 2 = 1 := by
     exact Int.odd_iff.1 (Odd.pow ⟨1, by norm_num⟩)
-  simp only [balC, coeff_mapCoeff]
+  simp only [coeffBal, coeff_mapCoeff]
   split_ifs with h
   · rw [abs_of_neg (by linarith)]; linarith
   · rw [abs_of_nonneg h0]; omega
 
-theorem modC_bound (n : ℕ) (P : ℤ[X]) (j : ℕ) :
-    0 ≤ (modC n P).coeff j ∧ (modC n P).coeff j < 3 ^ n := by
-  simp only [modC, coeff_mapCoeff]
+theorem coeffMod_bound (n : ℕ) (P : ℤ[X]) (j : ℕ) :
+    0 ≤ (coeffMod n P).coeff j ∧ (coeffMod n P).coeff j < 3 ^ n := by
+  simp only [coeffMod, coeff_mapCoeff]
   exact ⟨Int.emod_nonneg _ (by positivity), Int.emod_lt_of_pos _ (by positivity)⟩
 
 /-- Coefficients `0, 1, 2` of a polynomial over `𝔽₃`, as an integer polynomial. -/
@@ -105,7 +106,7 @@ variable (f : ℤ[X])
 noncomputable abbrev I3 : Ideal (AdjoinRoot f) := Ideal.span {(3 : AdjoinRoot f)}
 
 /-- Residue `mod (3^n, f)`: remainder by `f`, coefficients in `[0, 3^n)`. -/
-noncomputable def red (n : ℕ) (P : ℤ[X]) : ℤ[X] := modC n (P %ₘ f)
+noncomputable def red (n : ℕ) (P : ℤ[X]) : ℤ[X] := coeffMod n (P %ₘ f)
 
 variable {f}
 
@@ -123,11 +124,11 @@ theorem mem_pow_of_C (n : ℕ) (Q : ℤ[X]) :
 
 theorem red_sub_mem (hf : f.Monic) (n : ℕ) (P : ℤ[X]) :
     AdjoinRoot.mk f (red f n P) - AdjoinRoot.mk f P ∈ I3 f ^ n := by
-  have h := modC_add_divC n (P %ₘ f)
-  have h2 : red f n P = P %ₘ f - C (3 ^ n) * divC n (P %ₘ f) := by
+  have h := coeffMod_add_coeffDiv n (P %ₘ f)
+  have h2 : red f n P = P %ₘ f - C (3 ^ n) * coeffDiv n (P %ₘ f) := by
     rw [red]; linear_combination h
   have : AdjoinRoot.mk f (red f n P) - AdjoinRoot.mk f P =
-      -AdjoinRoot.mk f (C (3 ^ n) * divC n (P %ₘ f)) := by
+      -AdjoinRoot.mk f (C (3 ^ n) * coeffDiv n (P %ₘ f)) := by
     rw [h2, map_sub, mk_modByMonic hf P]; ring
   rw [this]; exact neg_mem (mem_pow_of_C n _)
 
@@ -232,19 +233,19 @@ theorem mem_of_phi_eq_zero (P : ℤ[X]) (h : phi f (AdjoinRoot.mk f P) = 0) :
   set R := P - f * liftZ Q
   have hR : R.map (Int.castRingHom (ZMod 3)) = 0 := by
     simp only [R, Polynomial.map_sub, Polynomial.map_mul, map_liftZ, hQ, sub_self]
-  have hm : modC 1 R = 0 := by
+  have hm : coeffMod 1 R = 0 := by
     ext j
     have := congrArg (fun p => p.coeff j) hR
     simp only [coeff_map, eq_intCast, coeff_zero, ZMod.intCast_zmod_eq_zero_iff_dvd] at this
-    simp only [modC, coeff_mapCoeff, coeff_zero, pow_one]
+    simp only [coeffMod, coeff_mapCoeff, coeff_zero, pow_one]
     exact Int.emod_eq_zero_of_dvd (by exact_mod_cast this)
-  have hRe := modC_add_divC 1 R
+  have hRe := coeffMod_add_coeffDiv 1 R
   rw [hm, zero_add] at hRe
-  have : AdjoinRoot.mk f P = AdjoinRoot.mk f (C (3 ^ 1) * divC 1 R) := by
+  have : AdjoinRoot.mk f P = AdjoinRoot.mk f (C (3 ^ 1) * coeffDiv 1 R) := by
     rw [hRe, AdjoinRoot.mk_eq_mk]
     exact ⟨liftZ Q, by simp [R]⟩
   rw [this]
-  simpa using mem_pow_of_C (f := f) 1 (divC 1 R)
+  simpa using mem_pow_of_C (f := f) 1 (coeffDiv 1 R)
 
 theorem phi_liftZ (P : (ZMod 3)[X]) :
     phi f (AdjoinRoot.mk f (liftZ P)) = AdjoinRoot.mk (h0 f) P := by
@@ -272,7 +273,7 @@ noncomputable def sqrtV (f Γ : ℤ[X]) (B : ℕ) : Option ℤ[X] :=
     let γ0 := (2 * β0) ^ (q - 2) % h0 f
     let K := Nat.find (exists_K B)
     let s := newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K
-    let βh := balC (2 ^ K) s.1
+    let βh := coeffBal (2 ^ K) s.1
     if (βh ^ 2 - Γ) %ₘ f = 0 ∧ ∀ j, |βh.coeff j| ≤ 2 ^ B then some βh else none
   else none
 
@@ -402,19 +403,19 @@ theorem sqrtV_of_root (hf : f.Monic) (hirr : Irreducible (h0 f)) (hodd : Odd f.n
     linear_combination (-1 : AdjoinRoot (h0 f)) * hγ0
   obtain ⟨i1, i2⟩ := newtonLoop_inv hf ΓK (liftZ β0, liftZ γ0) hs1 hs2 K
   set s := newtonLoop f ΓK (liftZ β0, liftZ γ0) K
-  set βh := balC (2 ^ K) s.1
+  set βh := coeffBal (2 ^ K) s.1
   -- `s.1` is a residue `mod (3^{2^K}, f)`
   obtain ⟨P, hP⟩ : ∃ P, s.1 = red f (2 ^ K) P := by
     have e : s = newtonLoop f ΓK (liftZ β0, liftZ γ0) (K' + 1) := by
       show newtonLoop f ΓK (liftZ β0, liftZ γ0) K = _; rw [hK']
     rw [e, hK']; exact ⟨_, rfl⟩
   have hcoef : ∀ j, 0 ≤ s.1.coeff j ∧ s.1.coeff j < 3 ^ 2 ^ K := by
-    intro j; rw [hP]; exact modC_bound _ _ j
+    intro j; rw [hP]; exact coeffMod_bound _ _ j
   have hβhd : βh.degree < f.natDegree := by
-    simp only [βh, balC]; rw [hP]; exact degree_mapCoeff_lt _ _ (degree_red_lt hf _ _)
+    simp only [βh, coeffBal]; rw [hP]; exact degree_mapCoeff_lt _ _ (degree_red_lt hf _ _)
   -- `β̂ ≡ β_K (mod 3^{2^K})`
   have hbal : AdjoinRoot.mk f βh - AdjoinRoot.mk f s.1 ∈ I3 f ^ (2 ^ K) := by
-    rw [← map_sub, ← neg_sub, map_neg, balC_sub]; exact neg_mem (mem_pow_of_C _ _)
+    rw [← map_sub, ← neg_sub, map_neg, coeffBal_sub]; exact neg_mem (mem_pow_of_C _ _)
   have hβhsq : AdjoinRoot.mk f βh ^ 2 - AdjoinRoot.mk f Γ ∈ I3 f ^ (2 ^ K) := by
     set u := AdjoinRoot.mk f βh - AdjoinRoot.mk f s.1
     have : AdjoinRoot.mk f βh ^ 2 - AdjoinRoot.mk f Γ =
@@ -447,8 +448,9 @@ theorem sqrtV_of_root (hf : f.Monic) (hirr : Irreducible (h0 f)) (hodd : Odd f.n
     linarith
   have htrue : AdjoinRoot.mk f β ^ 2 = AdjoinRoot.mk f Γ := by
     rw [← map_pow, AdjoinRoot.mk_eq_mk]; exact hβ
-  have hpm := lemma52_exact f hf hirr (AdjoinRoot.mk f Γ) β βh (hfdeg ▸ hβd) (hfdeg ▸ hβhd) K
-    hbound (balC_bound _ hcoef) htrue hβhsq h2βh
+  have hpm := eq_or_eq_neg_of_three_adic_sqrt f hf hirr (AdjoinRoot.mk f Γ) β βh (hfdeg ▸ hβd)
+      (hfdeg ▸ hβhd) K
+    hbound (coeffBal_bound _ hcoef) htrue hβhsq h2βh
   have hsq : βh ^ 2 = β ^ 2 := by rcases hpm with h | h <;> rw [h]; ring
   have hcoefβh : ∀ j, |βh.coeff j| ≤ 2 ^ B := by
     intro j; rcases hpm with h | h
@@ -461,13 +463,13 @@ theorem sqrtV_of_root (hf : f.Monic) (hirr : Irreducible (h0 f)) (hodd : Odd f.n
   rw [ite_eq_left_of_eq_true _ _ (eq_true htest),
     ite_eq_left_of_eq_true _ _ (eq_true ⟨hc1, hcoefβh⟩)]
 
-end L52
+end HenselSqrt
 
 /-! ### The form field (PDF p. 43: `f̃_ι`, `Γ̃`, `B_bit`) -/
 
 namespace FormField
 
-open L52 Polynomial NumberField
+open HenselSqrt Polynomial NumberField
 
 variable (F : FormField)
 

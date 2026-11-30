@@ -157,7 +157,7 @@ end PolyCtx
 sufficiently large `N` and every `(g₀, g₁, h₀)` satisfying Definition 4.1: `P_alg` satisfies
 `SamplerLaw` (`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`, PDF p. 29), and two independent capped draws
 lose at most `2 e^{−5(ln N)²}` against `P_alg ⊗ P_alg` (PDF p. 47, Step 1's "`− o(1)`"). -/
-theorem lemma_4_2_2_samplerLaw : EvParams fun P => ∀ (prim : Primitives) (C : PolyCtx),
+theorem palgDist_samplerLaw_and_pair_ge : EvParams fun P => ∀ (prim : Primitives) (C : PolyCtx),
     C.P = P → C.Hyp → C.SamplerLaw C.palgDist ∧
       ∀ Φ : C.Vec → C.Vec → ℝ, (∀ x y, Φ x y ∈ Set.Icc (0 : ℝ) 1) →
         C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) -

@@ -356,7 +356,7 @@ B_{q₀}`, `ν_{a,b} ≤ (ln N)^5 ν_{a',b'}`. The proof of `nu_comp` uses only 
 (via `zbar_facts`). -/
 theorem nu_comp_box (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.nuB q s w ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
-  have H := (lemma_3_5_3_comparability hC.pnt).and Params.evLargeN
+  have H := (nu_tuned_le_log_pow_mul hC.pnt).and Params.evLargeN
   refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
   intro q s hs w' hw' w hw
   obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs hw
@@ -444,11 +444,11 @@ theorem Params.cellErr_nonneg (P : Params) {q : ℕ} (hE : 1 ≤ (P.Efun q : ℝ
 
 /-- **`ν` is nearly constant on a cell** (PDF p. 34, "`ν_a` varies by `1 + O(e^{−28(ln ln N)²})`
 across each `S`"): two points of one cell with the same tuned pair have `z̄` within a factor
-`1 ± 16h/E ⊆ 1 ± e^{−29(ln ln N)²}`, so `lemma_3_5_3_continuity_nu` applies. -/
+`1 ± 16h/E ⊆ 1 ± e^{−29(ln ln N)²}`, so `abs_nu_sub_nu_le` applies. -/
 theorem nuB_cell_cont (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.cellIdx q w = P.cellIdx q w' → P.tbar q s w = P.tbar q s w' →
       P.nuB q s w ≤ (1 + exp (-28 * P.llN ^ 2)) * P.nuB q s w' := by
-  have H := (lemma_3_5_3_continuity_nu hC.pnt).and Params.evLargeN
+  have H := (abs_nu_sub_nu_le hC.pnt).and Params.evLargeN
   refine H.mono fun P hP ⟨hcont, hL⟩ => ?_
   intro q s hs w hw w' hw' hc ht
   obtain ⟨hT', -, -, hlow', -, -⟩ := zbar_facts hP hL hs hw'
@@ -1403,7 +1403,7 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
         ¬ P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) ≤
       (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
-  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ exp (-29 * P.llN ^ 2) ∧
       (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N)) (by

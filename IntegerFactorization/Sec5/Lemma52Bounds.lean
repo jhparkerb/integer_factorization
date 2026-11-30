@@ -21,7 +21,7 @@ namespace IntegerFactorization
 
 open Polynomial Real
 
-namespace L52
+namespace HenselSqrt
 
 /-! ### `Q` and `B_bit` -/
 
@@ -360,11 +360,11 @@ theorem Γrem_numeric (hN : m = 0 ∨ 1 ≤ N) (hd : 2 ≤ d) (hM : 1 ≤ M) :
 
 end Numeric
 
-end L52
+end HenselSqrt
 
 namespace FormField
 
-open L52
+open HenselSqrt
 
 variable (F : FormField)
 

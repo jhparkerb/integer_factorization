@@ -214,7 +214,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
       ∑ k ∈ Finset.range (Tout P),
           (prim.chProp P (Tcz P) (repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) := by
-  refine ((lemma_5_1_3_step_Ich_ge_div_log hC).and char_field_facts).mono
+  refine ((xch_div_four_log_le_card_Ich hC).and char_field_facts).mono
     fun P _ hall F hF hH prim => ?_
   obtain ⟨hI, hfacts⟩ := hall
   obtain ⟨hf, hdeg, hdd, hK, hd, h1, hx20⟩ := hfacts F hF hH
@@ -223,7 +223,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
   set I := IchF P.N P.xch F.ftil
   set r := (prim.chProp P (Tcz P) (repZ F.ftil)).outProb (· = some none)
   set q := prim.chQ P hK h1
-  set q' := prim.chQ' P hd h1
+  set q' := prim.chQk P hd h1
   have hrc := prim.chProp_reject_add_le P (Tcz P) F.ftil hf hdeg hdd hK hd h1
   have hqt : q * q' ≠ ⊤ := ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1)
   have hct : (I.card : ℝ≥0∞) * (q * q') ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hqt

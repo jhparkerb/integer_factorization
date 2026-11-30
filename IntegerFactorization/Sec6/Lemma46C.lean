@@ -10,9 +10,10 @@ import IntegerFactorization.Sec6.LapSamplerDist
 `DescentTree` (`PolyCtx.QgoodC`, `PolyCtx.DescentReadyC`, `Sec6/DescentTreeComp.lean`).
 
 The assembly is that of `lemma_4_6_2` (`Sec6/Lemma46.lean`): the Markov bound over `Q₀(g₀,g₁)`
-(`bad_le_badBoundC`), the total-variation step (`lemma_4_6_2_step_tv`), the leading-coefficient
+(`bad_le_badBoundC`), the total-variation step (`expect_expect_le_E2_of_samplerLaw`), the
+leading-coefficient
 and derivative steps, the numerics, and the path telescoping for the capped tree
-(`lemma_4_6_2_step_treeC`). `μ` is any law obeying the conclusion of Lemma 4.2(2)
+(`E2_treeFailC_le`). `μ` is any law obeying the conclusion of Lemma 4.2(2)
 (`PolyCtx.SamplerLaw`: "outputting `c̃ ∈ L̃_N ∩ B̃` with law `P_alg` obeying
 `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`", PDF p. 29).
 -/
@@ -196,7 +197,7 @@ end PolyCtx
 `L̃_N ∩ B̃` within `L_N(2/3, −1/2)` of `P_Lap` in total variation (Lemma 4.2(2)), then with
 `μ ⊗ μ`-probability `≥ 9/10` the leading coefficients and derivative values are coprime to `N` and
 `|Q_good| ≥ (3/4)|P₀(g₀,g₁)|`. -/
-theorem lemma_4_6_2C (hC : ClassicalInputs) :
+theorem descentReadyC_prob_ge_of_samplerLaw (hC : ClassicalInputs) :
     EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       (C.g₀, C.g₁) ∈ P.Gbox →
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
@@ -205,9 +206,9 @@ theorem lemma_4_6_2C (hC : ClassicalInputs) :
       ∀ μ : Dist C.Vec, C.SamplerLaw μ →
         (9 / 10 : ℝ) ≤ μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReadyC prim fac c₁ c₂ := by
   classical
-  have H := (lemma_4_2_2_tails.and lemma_4_6_2_step_lead).and
-    ((lemma_4_6_2_step_deriv.and (lemma_4_6_2_step_treeC hC)).and
-      (lemma_4_6_2_step_numeric.and (Params.rootPrimes_gt_B.and
+  have H := (P0_PLap_tails_le.and P0_prime_dvd_cd_le).and
+    ((P0_prime_dvd_deriv_le.and (E2_treeFailC_le hC)).and
+      (descentReady_numeric.and (Params.rootPrimes_gt_B.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6, h7⟩ => ?_
   intro C hCP hHyp hg prim fac hfac hfacOk hQ μ hμ
@@ -272,7 +273,7 @@ theorem lemma_4_6_2C (hC : ClassicalInputs) :
               mul_le_mul_of_nonneg_left hsum (by positivity)
           _ = _ := by field_simp
     linarith
-  have htv := lemma_4_6_2_step_tv C μ hμ
+  have htv := expect_expect_le_E2_of_samplerLaw C μ hμ
     (fun c₁ c₂ => if C.DescentReadyC prim fac c₁ c₂ then 0 else 1)
     (fun x y => by constructor <;> split_ifs <;> norm_num)
   have hprob : (μ.expect fun c₁ => μ.prob fun c₂ => C.DescentReadyC prim fac c₁ c₂) =
@@ -289,8 +290,9 @@ theorem lemma_4_6_2C (hC : ClassicalInputs) :
 
 /-- **Lemma 4.6(2) for the capped `DescentTree`, over `P_alg ⊗ P_alg`** (PDF p. 39): "Draw
 `c̃⁽¹⁾, c̃⁽²⁾` independently from `P_alg` (Lemma 4.2(2)). … with probability at least `9/10` …
-`|Q_good| ≥ ¾|P₀(g₀, g₁)|`" — `lemma_4_6_2C` with `μ = P_alg` (`palgDist`, which satisfies
-`SamplerLaw` by Lemma 4.2(2), `lemma_4_2_2_samplerLaw`). -/
+`|Q_good| ≥ ¾|P₀(g₀, g₁)|`" — `descentReadyC_prob_ge_of_samplerLaw` with `μ = P_alg` (`palgDist`,
+which satisfies
+`SamplerLaw` by Lemma 4.2(2), `palgDist_samplerLaw_and_pair_ge`). -/
 theorem lemma_4_6_2C_palg (hC : ClassicalInputs) :
     EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       (C.g₀, C.g₁) ∈ P.Gbox →
@@ -299,7 +301,8 @@ theorem lemma_4_6_2C_palg (hC : ClassicalInputs) :
       4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
         (9 / 10 : ℝ) ≤ C.palgDist.expect fun c₁ =>
           C.palgDist.prob fun c₂ => C.DescentReadyC prim fac c₁ c₂ :=
-  ((lemma_4_6_2C hC).and lemma_4_2_2_samplerLaw).mono fun P _ ⟨h, hs⟩ C hCP hH hg prim fac
+  ((descentReadyC_prob_ge_of_samplerLaw hC).and palgDist_samplerLaw_and_pair_ge).mono fun P _ ⟨h,
+      hs⟩ C hCP hH hg prim fac
     hfac hfacOk hQ => h C hCP hH hg prim fac hfac hfacOk hQ C.palgDist (hs prim C hCP hH).1
 
 end IntegerFactorization

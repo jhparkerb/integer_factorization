@@ -279,7 +279,7 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacS
     (wt_le_one hy1 (X.C.P.ten_le_tuned_fst _ _) _)
     (wt_nonneg (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w))
     (wt_le_one hy2 (X.C.P.ten_le_tuned_fst _ _) _)
-  refine TrialLE.drawB (α := NodeAccC) (proj := fun a => a.1.1) prim hPQ hQ hT
+  refine TrialLE.drawB (α := NodeAccTuple) (proj := fun a => a.1.1) prim hPQ hQ hT
     ((w, X.fs ι w, X.fs ι.other w, X.fs ι w / q), facList (X.fs ι w / q).toNat,
       facList (X.fs ι.other w).toNat) ?_ ?_ ?_ hr.symm <;> rfl
 

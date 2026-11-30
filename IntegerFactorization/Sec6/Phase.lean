@@ -147,7 +147,7 @@ def sideList (r : PRel) (ι : Side) : List ((ℤ × ℤ) × ℤ) :=
       x.2.nodes.map fun nd => (nd.a, if nd.side = ι then -(σ₀ * nd.σ) else σ₀ * nd.σ)
 
 /-- Exponent `e_{m,ι}` of `c_{ι,d}` in (6.1). -/
-def expC (r : PRel) (ι : Side) : ℤ :=
+def cdExponent (r : PRel) (ι : Side) : ℤ :=
   (r.trees.map fun x =>
     let σ₀ : ℤ := if x.1 ∈ r.A then 1 else -1
     (if ι = .one then -σ₀ else 0) +
@@ -195,7 +195,7 @@ def charProd (r : PRel) (ι : Side) (ls : ℕ × ℕ) : ℤ :=
 open Classical in
 /-- The parity vector `v_m ∈ 𝔽₂^{D_row}` of an accepted relation (Step 3(c)), as a list. -/
 noncomputable def parity (r : PRel) : List (ZMod 2) :=
-  [(expC r .one : ZMod 2), (expC r .two : ZMod 2), (expG r : ZMod 2)] ++
+  [(cdExponent r .one : ZMod 2), (cdExponent r .two : ZMod 2), (expG r : ZMod 2)] ++
   (primesB (P := P)).map (fun p => (expU r p : ZMod 2)) ++
   (factorBase σ .one).map (fun ps =>
     (((sideList r .one).map fun x => (lval σ .one ps x.1 : ZMod 2)).sum)) ++
@@ -263,8 +263,8 @@ def zpowN {N : ℕ} (x : ZMod N) (e : ℤ) : ZMod N :=
 noncomputable def Yval (rs : List PRel) (β : Side → ℤ[X]) : ZMod P.N :=
   let E (f : PRel → ℤ) : ℤ := (rs.map f).sum
   let mN : ℤ := σ.C.mN
-  zpowN ((cdS σ .one : ℤ) : ZMod P.N) (E (expC · .one) / 2) *
-  zpowN ((cdS σ .two : ℤ) : ZMod P.N) (E (expC · .two) / 2) *
+  zpowN ((cdS σ .one : ℤ) : ZMod P.N) (E (cdExponent · .one) / 2) *
+  zpowN ((cdS σ .two : ℤ) : ZMod P.N) (E (cdExponent · .two) / 2) *
   zpowN ((σ.C.g₁ : ℤ) : ZMod P.N) (E expG / 2) *
   ((primesB (P := P)).map fun (p : ℕ) => zpowN ((p : ℤ) : ZMod P.N) (E (expU · p) / 2)).prod *
   ([Side.one, Side.two].map fun ι =>

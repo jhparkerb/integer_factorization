@@ -42,22 +42,22 @@ theorem out_boxSetupC_lg (q rq : ℕ) (ω : ℕ → Bool) :
 
 /-- The capped trial loop of `AlgNode` at `v` (Definition 4.5(2)): `T_try(q)` capped trials in
 bucket `j(q)`. -/
-noncomputable def trialOutC (v : TNode) : Comp (DOut NodeAccC) :=
+noncomputable def trialOutC (v : TNode) : Comp (DOut NodeAccTuple) :=
   Comp.trialLoopC (X.nodeTrialC prim fac X.C.P.sqrtHalf v.ι (X.C.P.bucket v.q) v.q
     (X.C.P.Efun v.q) (X.lgBD v.q v.rq) v.H) (X.C.P.Ttry v.q 2)
 
 /-- `Pr[the capped AlgNode(v) accepts a]`. -/
 noncomputable def accC (v : TNode) (w : ℤ × ℤ) : ℝ≥0∞ :=
-  (X.trialOutC prim fac v).outProb (DOut.IsOk (fun a : NodeAccC => a.1.1) w)
+  (X.trialOutC prim fac v).outProb (DOut.IsOk (fun a : NodeAccTuple => a.1.1) w)
 
 /-- The capped trial loop of the root step (Definition 4.5(1)): `T_try(q₀)` capped trials. -/
-noncomputable def rootOutC (q₀ : ℕ) : Comp (DOut RootAccC) :=
+noncomputable def rootOutC (q₀ : ℕ) : Comp (DOut RootAccTuple) :=
   Comp.trialLoopC (X.rootTrialC prim fac X.C.P.sqrtHalf q₀ (X.C.P.Efun q₀)
     (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))) (X.C.P.Ttry q₀ 2.75)
 
 /-- `Pr[the capped root step accepts a₀]` (with `n_rat = (a₀g₁ − b₀g₀)/q₀`). -/
 noncomputable def accRootC (q₀ : ℕ) (w : ℤ × ℤ) : ℝ≥0∞ :=
-  (X.rootOutC prim fac q₀).outProb (DOut.IsOk (fun a : RootAccC => (a.1.1, a.1.2))
+  (X.rootOutC prim fac q₀).outProb (DOut.IsOk (fun a : RootAccTuple => (a.1.1, a.1.2))
     (w, Params.zab X.C.g₀ X.C.g₁ q₀ w))
 
 variable {X prim fac}

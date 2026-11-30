@@ -229,7 +229,7 @@ theorem outProb_bernoulli_bind (prim : Primitives) {P Q T : ℕ} (hPQ : P ≤ Q)
       · exact ⟨some false, by simp, by simp [ho]⟩
       · exact ⟨some true, by simp, by simp [ho]⟩
     rw [this, measure_empty]
-  rw [Comp.outProb_bind' hm hk, Comp.lintegral_out_eq_sum hm _ hs]
+  rw [Comp.outProb_bind_out hm hk, Comp.lintegral_out_eq_sum hm _ hs]
   rw [Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton,
     Comp.outProb_eq_failProb, Comp.outProb_eq_sampleProb, Comp.outProb_eq_sampleProb, ht, hf]
 
@@ -331,7 +331,7 @@ theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset �
   have hlaw : ∀ R : TrialStep α → Prop, (bx >>=ᶜ k).outProb R =
       (k none).outProb R * bx.outProb (· = none) + ∑ w ∈ S, (k (some w)).outProb R * u := by
     intro R
-    rw [Comp.outProb_bind' hbx hkm, Comp.lintegral_out_eq_sum hbx _ hae,
+    rw [Comp.outProb_bind_out hbx hkm, Comp.lintegral_out_eq_sum hbx _ hae,
       Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)]
     congr 1
     exact Finset.sum_congr rfl fun w hw => by rw [hu w, if_pos hw]

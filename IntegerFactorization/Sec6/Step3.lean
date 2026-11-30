@@ -14,7 +14,7 @@ of Theorem 1.1 reaches this file through `PhaseC.phaseC_one_third` (`Sec6/PhaseO
 not through the abstract core `Phase.OuterPhase.phase_success` (`Sec6/PhaseCore.lean`).
 
 * `L13_mul_card_le_card_splitEvent` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (PDF pp. 47–48),
-  in the shape of `Phase.Blind.TrialRate`. Proved from `prop23_2` and the numerical step
+  in the shape of `Phase.Blind.TrialRate`. Proved from `splitEvent_prob_ge` and the numerical step
   `L13_le_splitEventBound`.
 -/
 
@@ -52,7 +52,7 @@ theorem card_sqSub_mul_le {N : ℕ} [NeZero N] (hN : Odd N) :
 
 
 /-- The real-number core of the Step 3 smoothness-rate numerics. -/
-theorem p23_real_ineq (U x lQ lm lk k r ω lN lB l2 : ℝ)
+theorem splitEventBound_numeric (U x lQ lm lk k r ω lN lB l2 : ℝ)
     (hk : k = 2 * r) (hr1 : 1 ≤ r) (hr2 : r ≤ 3 / 2 * U + 5 / 2) (hU : 10 ^ 6 ≤ U)
     (hx : 300 ≤ x) (hUx : 200 * x ≤ U) (hlN : lN = U * U * U * x)
     (h8 : lN - 3 - k < k * lQ) (h9 : lQ - 2 - x + lk ≤ lm) (hlk : lk ≤ k)
@@ -86,13 +86,15 @@ theorem p23_real_ineq (U x lQ lm lk k r ω lN lB l2 : ℝ)
     rw [hgoal]
     nlinarith
 
-theorem p23_m20 (Q lQ lN : ℝ) (hQ : 100 * (lN + 1) ^ 2 ≤ Q) (hlQ1 : 1 ≤ lQ) (hlQN : lQ ≤ lN) :
+theorem twenty_mul_le_div_five_mul (Q lQ lN : ℝ) (hQ : 100 * (lN + 1) ^ 2 ≤ Q) (hlQ1 : 1 ≤ lQ)
+    (hlQN : lQ ≤ lN) :
     20 * lN ≤ Q / (5 * lQ) := by
   rw [le_div_iff₀ (by linarith)]
   have h1 : 20 * lN * (5 * lQ) ≤ 100 * lN * lN := by nlinarith
   nlinarith
 
-theorem p23_A2 (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m / (2 * k) ≤ (m - k) / k := by
+theorem div_two_mul_le_sub_div (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m / (2 * k) ≤
+    (m - k) / k := by
   rw [div_le_div_iff₀ (by positivity) hk0]; nlinarith
 
 /-- **Step 3 (P2.3(2) numerics)** (PDF pp. 47–48). For a set `Q` of `m` root primes
@@ -204,14 +206,14 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
   have hUlN : Ups (P.N : ℝ) ≤ lN := hUl
   have hk3 : (k : ℝ) ≤ 3 * Ups P.N + 5 := by rw [hk]; linarith
   have hm20 : 20 * lN ≤ m := by
-    have := p23_m20 (P.Q0 : ℝ) (log P.Q0) lN (by linarith) hlQ1 hQN
+    have := twenty_mul_le_div_five_mul (P.Q0 : ℝ) (log P.Q0) lN (by linarith) hlQ1 hQN
     linarith
   have hm2k : 2 * (k : ℝ) ≤ m := by linarith
   refine ⟨by exact_mod_cast (show (16 : ℝ) ≤ m by linarith), ?_⟩
   -- `T = ((m − k)/k)^k ≤ C(m, k)`
   set A : ℝ := ((m : ℝ) - k) / k with hAdef
   have hk0 : (0 : ℝ) < k := by linarith
-  have hA2 : (m : ℝ) / (2 * k) ≤ A := p23_A2 m k hk0 hm2k
+  have hA2 : (m : ℝ) / (2 * k) ≤ A := div_two_mul_le_sub_div m k hk0 hm2k
   have hApos : 0 < A := lt_of_lt_of_le (by positivity) hA2
   have hchoose : A ^ k ≤ (m.choose k : ℝ) := by
     have h1 := Nat.pow_le_choose (α := ℝ) k m
@@ -248,7 +250,7 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
   have hlB : (100 : ℝ) ≤ log P.B := by linarith
   have hω0 : (0 : ℝ) ≤ P.N.primeFactors.card := Nat.cast_nonneg _
   have hU6 : (10 : ℝ) ^ 6 ≤ Ups P.N := hU
-  obtain ⟨hE, hCc⟩ := p23_real_ineq (Ups P.N) x (log P.Q0) (log m) (log k) k r
+  obtain ⟨hE, hCc⟩ := splitEventBound_numeric (Ups P.N) x (log P.Q0) (log m) (log k) k r
     P.N.primeFactors.card lN (log P.B) (log 2) hk hr0 hr hU6 hll hUx hlNe h8 hlm hlk hω
     hlB hω0 hl2 hl2'
   -- exponentiate
@@ -346,7 +348,7 @@ theorem L13_mul_card_le_card_splitEvent (hC : ClassicalInputs) : EvParams fun P 
           Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left this 2)
       _ = 4 * P.Q0 ^ (2 * P.r0) := by rw [← pow_mul, mul_comm P.r0 2]
       _ ≤ P.N := P.Q0_spec h4
-  have h23 := prop23_2 hodd Q hQp P.r0 h16 hsize 1 (one_mem _)
+  have h23 := splitEvent_prob_ge hodd Q hQp P.r0 h16 hsize 1 (one_mem _)
   have hcpos : (0 : ℝ) < Fintype.card (ZMod P.N)ˣ := by exact_mod_cast Fintype.card_pos
   rw [le_div_iff₀ hcpos] at h23
   classical
@@ -599,7 +601,7 @@ theorem rootAcc_of (hN : 0 < X.C.P.N) {q₀ : ℕ} (hq : q₀.Prime) (hg1 : ¬ q
   obtain ⟨hy1, hu1, hyB⟩ := hT w hwB
   rw [← hcast] at hy1 hu1 hyB
   have hwt := (not_not.1 h7).1
-  have hsm := (lemma_3_5_1 _ _ ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).toNat hy1 hu1
+  have hsm := (wt_support_range _ _ ((w.1 * X.C.g₁ - w.2 * X.C.g₀) / (q₀ : ℤ)).toNat hy1 hu1
     (by rwa [Int.toNat_of_nonneg hpos.le])).1
   unfold RootAcc
   refine ⟨hrel, hpos, fun p hp => ?_, int_gcd_eq_one_of hN h3 h4⟩
@@ -932,7 +934,7 @@ theorem innerLaw_expect_ge (P : Params) (g₀ g₁ : ℕ) (hb : ℕ → ℕ)
   rw [← Finset.sum_div, div_div, le_div_iff₀ (mul_pos hB hA), ca₁, ca₂]
   linarith
 
-/-- The statement of Lemma 5.1(3) (`lemma_5_1_3_cert`) at the parameters `P`. -/
+/-- The statement of Lemma 5.1(3) (`jointKernel_card_le_four_frac_ge`) at the parameters `P`. -/
 def CertStmt (P : Params) : Prop :=
   ∀ (F₁ F₂ : FormField) (h₁ : F₁.Hyp) (h₂ : F₂.Hyp), F₁.d = P.d → F₂.d = P.d →
       (∀ i ≤ P.d, |F₁.c i| ≤ 2 * (P.M : ℤ) ∧ |F₂.c i| ≤ 2 * (P.M : ℤ)) →
@@ -1241,7 +1243,7 @@ theorem formStmt_of_B_lt (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P := by
   obtain ⟨N₁, h1⟩ := exists_formField_matches
   obtain ⟨N₂, h2⟩ := abs_coeff_le_two_M
-  obtain ⟨N₃, h3⟩ := lemma_5_1_3_step_Ich_nonempty hC
+  obtain ⟨N₃, h3⟩ := Ich_nonempty hC
   refine ⟨max (max N₁ N₂) N₃, fun P hP hN hB C hCP hHyp c hc hg => ?_⟩
   have hN₁ : N₁ ≤ P.N := by omega
   have hN₂ : N₂ ≤ P.N := by omega
@@ -1679,8 +1681,8 @@ def γv (σ : Setup P) (ι : Side) (y : ℤ × ℤ) : ZMod P.N :=
 
 /-- The right side of (6.1) for the relation `r`. -/
 noncomputable def Rhs (σ : Setup P) (r : PRel) : ZMod P.N :=
-  zpowN ((cdS σ .one : ℤ) : ZMod P.N) (expC r .one) *
-  zpowN ((cdS σ .two : ℤ) : ZMod P.N) (expC r .two) *
+  zpowN ((cdS σ .one : ℤ) : ZMod P.N) (cdExponent r .one) *
+  zpowN ((cdS σ .two : ℤ) : ZMod P.N) (cdExponent r .two) *
   zpowN ((σ.C.g₁ : ℤ) : ZMod P.N) (expG r) *
   ((primesB (P := P)).map fun p : ℕ => zpowN ((p : ℤ) : ZMod P.N) (expU r p)).prod *
   ([Side.one, Side.two].map fun ι =>
@@ -1719,8 +1721,9 @@ theorem unitsOK_of_good (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {σ : Se
     UnitsOK σ :=
   unitsOK_of_goodF hB hσ.toF
 
-theorem expC_cons (A B : Finset ℕ) (x : ℕ × DescRel) (ts : List (ℕ × DescRel)) (ι : Side) :
-    expC ⟨A, B, x :: ts⟩ ι = expC ⟨A, B, [x]⟩ ι + expC ⟨A, B, ts⟩ ι := by simp [expC]
+theorem cdExponent_cons (A B : Finset ℕ) (x : ℕ × DescRel) (ts : List (ℕ × DescRel)) (ι : Side) :
+    cdExponent ⟨A, B, x :: ts⟩ ι = cdExponent ⟨A, B, [x]⟩ ι + cdExponent ⟨A, B, ts⟩ ι := by simp
+        [cdExponent]
 
 theorem expG_cons (A B : Finset ℕ) (x : ℕ × DescRel) (ts : List (ℕ × DescRel)) :
     expG ⟨A, B, x :: ts⟩ = expG ⟨A, B, [x]⟩ + expG ⟨A, B, ts⟩ := by simp [expG]
@@ -1736,7 +1739,8 @@ theorem rhs_cons (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (x : ℕ ×
     (ts : List (ℕ × DescRel)) :
     Rhs σ ⟨A, B, x :: ts⟩ = Rhs σ ⟨A, B, [x]⟩ * Rhs σ ⟨A, B, ts⟩ := by
   unfold Rhs
-  rw [expC_cons A B x ts .one, expC_cons A B x ts .two, expG_cons A B x ts, zpowN_add hU.cd1,
+  rw [cdExponent_cons A B x ts .one, cdExponent_cons A B x ts .two, expG_cons A B x ts,
+      zpowN_add hU.cd1,
     zpowN_add hU.cd2, zpowN_add hU.g1]
   have hp : ((primesB (P := P)).map fun p : ℕ =>
         zpowN ((p : ℤ) : ZMod P.N) (expU ⟨A, B, x :: ts⟩ p)).prod =
@@ -1768,7 +1772,7 @@ theorem rhs_nil (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) : Rhs σ ⟨
     simpa [expU] using hp p hp'
   have hg : zpowN ((σ.C.g₁ : ℕ) : ZMod P.N) 0 = 1 := zpowN_zero (by simpa using hU.g1)
   rw [hpr]
-  simp [expC, expG, sideList, zpowN_zero hU.cd1, zpowN_zero hU.cd2, hg]
+  simp [cdExponent, expG, sideList, zpowN_zero hU.cd1, zpowN_zero hU.cd2, hg]
 
 end Rel61
 
@@ -1868,12 +1872,12 @@ section Rel61c
 
 variable {P : Params}
 
-theorem expC_single (A B : Finset ℕ) (q : ℕ) (t : DescRel) (ι : Side) :
-    expC ⟨A, B, [(q, t)]⟩ ι =
+theorem cdExponent_single (A B : Finset ℕ) (q : ℕ) (t : DescRel) (ι : Side) :
+    cdExponent ⟨A, B, [(q, t)]⟩ ι =
       (if ι = Side.one then -(if q ∈ A then (1 : ℤ) else -1) else 0) +
       (t.nodes.map fun nd => if nd.side = ι then (if q ∈ A then (1 : ℤ) else -1) * nd.σ
         else -((if q ∈ A then (1 : ℤ) else -1) * nd.σ)).sum := by
-  simp [expC]
+  simp [cdExponent]
 
 theorem expG_single (A B : Finset ℕ) (q : ℕ) (t : DescRel) :
     expG ⟨A, B, [(q, t)]⟩ = if q ∈ A then (1 : ℤ) else -1 := by
@@ -1924,7 +1928,7 @@ theorem root_alg {N : ℕ} {Q G U Nn C : ZMod N} (hQ : IsUnit Q) (hG : IsUnit G)
 
 /-- Equation (6.1) for one tree: `q^{σ₀} = Rhs ⟨A, B, [(q, t)]⟩`, where `σ₀ = ±1` is the sign of
 `q`. -/
-theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (q : ℕ)
+theorem zpowN_eq_Rhs_of_treeInv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ) (q : ℕ)
     (t : DescRel) (hq : IsUnit ((q : ℕ) : ZMod P.N)) (hI : σ.X.TreeInv q t) :
     zpowN ((q : ℕ) : ZMod P.N) (if q ∈ A then 1 else -1) = Rhs σ ⟨A, B, [(q, t)]⟩ := by
   classical
@@ -1973,7 +1977,7 @@ theorem tree_rel61 [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset �
         ((t.a0.1 - t.a0.2 * (C.mN : ℤ) : ℤ) : ZMod C.P.N) := γv_eq _ _ _
   unfold Rhs
   simp only [Int.cast_natCast] at hpp ⊢
-  simp only [expC_single, expG_single, expU_single, sideList_single]
+  simp only [cdExponent_single, expG_single, expU_single, sideList_single]
   simp only [if_true, ite_true, eq_self_iff_true, reduceCtorEq, if_false, ite_false,
     List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, List.map_append,
     List.prod_append, List.nil_append, zero_add]
@@ -2009,7 +2013,8 @@ theorem rhs_prod [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A B : Finset ℕ
       ih (fun y hy => hts y (List.mem_cons_of_mem _ hy))]
     congr 1
     obtain ⟨q, t⟩ := x
-    exact tree_rel61 σ hU A B q t (hts _ List.mem_cons_self).1 (hts _ List.mem_cons_self).2
+    exact zpowN_eq_Rhs_of_treeInv σ hU A B q t (hts _ List.mem_cons_self).1
+        (hts _ List.mem_cons_self).2
 
 /-- The invariant of an accepted relation of the trial `w`. -/
 def RelInv (σ : Setup P) (w : ZMod P.N) (r : PRel) : Prop :=
@@ -2025,7 +2030,7 @@ theorem prod_sort_map {M : Type*} [CommMonoid M] (s : Finset ℕ) (f : ℕ → M
   rw [← List.prod_toFinset f (Finset.sort_nodup _ _), Finset.sort_toFinset]
 
 /-- (6.1): an accepted relation satisfies `w ≡ Rhs`. -/
-theorem rel61_of_inv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (w : ZMod P.N) (r : PRel)
+theorem eq_Rhs_of_relInv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (w : ZMod P.N) (r : PRel)
     (hI : RelInv σ w r) : w = Rhs σ r := by
   obtain ⟨A, B, ts⟩ := r
   obtain ⟨hdis, hunit, hmap, hts, hw⟩ := hI
@@ -2221,8 +2226,8 @@ variable {P : Params}
 
 /-- The aggregate right side of (6.1) for a list of relations (what `Y²` must equal). -/
 noncomputable def Agg (σ : Setup P) (rs : List PRel) : ZMod P.N :=
-  zpowN ((cdS σ .one : ℤ) : ZMod P.N) ((rs.map fun r => expC r .one).sum) *
-  zpowN ((cdS σ .two : ℤ) : ZMod P.N) ((rs.map fun r => expC r .two).sum) *
+  zpowN ((cdS σ .one : ℤ) : ZMod P.N) ((rs.map fun r => cdExponent r .one).sum) *
+  zpowN ((cdS σ .two : ℤ) : ZMod P.N) ((rs.map fun r => cdExponent r .two).sum) *
   zpowN ((σ.C.g₁ : ℤ) : ZMod P.N) ((rs.map expG).sum) *
   ((primesB (P := P)).map fun p : ℕ =>
     zpowN ((p : ℤ) : ZMod P.N) ((rs.map fun r => expU r p).sum)).prod *
@@ -2342,7 +2347,8 @@ theorem Yval_sq [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (rs : List PRel)
       (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N))
     (hroot : ∀ ι,
       (((σ.C.ftil (σ.X.vec ι)).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N) = 0)
-    (hE1 : 2 ∣ (rs.map fun r => expC r .one).sum) (hE2 : 2 ∣ (rs.map fun r => expC r .two).sum)
+    (hE1 : 2 ∣ (rs.map fun r => cdExponent r .one).sum) (hE2 : 2 ∣
+        (rs.map fun r => cdExponent r .two).sum)
     (hEg : 2 ∣ (rs.map expG).sum)
     (hEu : ∀ p ∈ primesB (P := P), 2 ∣ (rs.map fun r => expU r p).sum)
     (β : Side → ℤ[X]) (hβ : ∀ ι, σ.C.ftil (σ.X.vec ι) ∣ (β ι) ^ 2 - Γpoly σ ι rs) :
@@ -2607,7 +2613,7 @@ theorem getD_append4 {α : Type*} (A f1 f2 c1 c2 : List α) (d : α) (n : ℕ) (
 /-- The first `3 + π(B)` coordinates of the parity vector. -/
 theorem parity_getD_pre (σ : Setup P) (r : PRel) (n : ℕ) (hn : n < 3 + (primesB (P := P)).length) :
     (parity σ r).getD n 0 =
-      (([(expC r .one : ZMod 2), (expC r .two : ZMod 2), (expG r : ZMod 2)] ++
+      (([(cdExponent r .one : ZMod 2), (cdExponent r .two : ZMod 2), (expG r : ZMod 2)] ++
         (primesB (P := P)).map fun p => (expU r p : ZMod 2)).getD n 0) := by
   unfold parity
   exact getD_append4 _ _ _ _ _ _ _ (by simp only [List.length_append, List.length_cons,
@@ -2639,8 +2645,8 @@ theorem sum_sel (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (f :
 theorem parity_even (σ : Setup P) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (hker : ∀ s, ∑ r, xs s r • Vmat σ L r = 0)
     (lam : Fin 3 → ZMod 2) :
-    2 ∣ ((rsOf L (xvec xs lam)).map fun r => expC r .one).sum ∧
-    2 ∣ ((rsOf L (xvec xs lam)).map fun r => expC r .two).sum ∧
+    2 ∣ ((rsOf L (xvec xs lam)).map fun r => cdExponent r .one).sum ∧
+    2 ∣ ((rsOf L (xvec xs lam)).map fun r => cdExponent r .two).sum ∧
     2 ∣ ((rsOf L (xvec xs lam)).map expG).sum ∧
     ∀ p ∈ primesB (P := P), 2 ∣ ((rsOf L (xvec xs lam)).map fun r => expU r p).sum := by
   classical
@@ -2776,11 +2782,12 @@ section FinishY3
 variable {P : Params}
 
 /-- The invariants of an accepted list that Step 4 uses (PDF p. 48): every `w_m` a unit, every
-relation with `RelInv` (Step 3(b)–(c)'s verification and the trees' `TreeInv`) and `RelInv2` (the
+relation with `RelInv` (Step 3(b)–(c)'s verification and the trees' `TreeInv`) and `RelTreesPost`
+(the
 trees' `TreePost`). The exact-draw accepted lists (`AccList.toInv`) and the Comp accepted records
-(`AccInvC`) satisfy it. -/
+(`AccRecordInv`) satisfy it. -/
 def Phase.AccInv (σ : Setup P) (L : List (ZMod P.N × PRel)) : Prop :=
-  ∀ x ∈ L, IsUnit x.1 ∧ RelInv σ x.1 x.2 ∧ RelInv2 σ x.2
+  ∀ x ∈ L, IsUnit x.1 ∧ RelInv σ x.1 x.2 ∧ RelTreesPost σ x.2
 
 
 
@@ -2838,7 +2845,7 @@ theorem candOf_isUnit_sq_eq : EvParams fun P =>
     rw [rsOf_eq_selL, List.map_map]
     congr 1
     refine List.map_congr_left fun z hz => ?_
-    exact (rel61_of_inv σ hU z.1 z.2 (hsel z hz).2).symm
+    exact (eq_Rhs_of_relInv σ hU z.1 z.2 (hsel z hz).2).symm
   have hY2 : Y ^ 2 = ((selL L (xvec xs lam)).map Prod.fst).prod := by
     rw [hYeq, hsq, ← rhs_list_prod σ hU, hRhs]
   have hunitprod : IsUnit ((selL L (xvec xs lam)).map Prod.fst).prod := by
@@ -3215,7 +3222,7 @@ theorem even_list_sum (l : List ℕ) (h : ∀ x ∈ l, Even x) : Even l.sum := b
     exact (h a List.mem_cons_self).add (ih fun x hx => h x (List.mem_cons_of_mem _ hx))
 
 /-- Each accepted relation is balanced at every prime `p > B` (`TreePost`). -/
-theorem relation_even [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side)
+theorem relation_even [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost σ r) (ι : Side)
     (p : ℕ) (t : ℤ) (hp : p.Prime) (hpB : P.B < p) (hpc : ¬ (p : ℤ) ∣ σ.X.cds ι) :
     Even (((sideList r ι).map fun y => σ.X.lv ι p t y.1).sum) := by
   obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
@@ -3241,7 +3248,7 @@ theorem relation_even [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) 
     exact this
 
 /-- Entries of accepted relations: `gcd(a, b) = 1`, `f_ι(a, b) > 0`. -/
-theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side) :
+theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost σ r) (ι : Side) :
     ∀ y ∈ sideList r ι, Int.gcd y.1.1 y.1.2 = 1 ∧ 0 < σ.X.fs ι y.1 := by
   intro y hy
   unfold sideList at hy
@@ -3294,7 +3301,7 @@ theorem accepted_inv2 [NeZero P.N] (σ : Setup P) (hP : P.Spec) (hL : LargeN P.N
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
     (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
-    (w : ZMod P.N) (r : PRel) (hs : (trialLaw σ w).Supp (.accept r)) : RelInv2 σ r := by
+    (w : ZMod P.N) (r : PRel) (hs : (trialLaw σ w).Supp (.accept r)) : RelTreesPost σ r := by
   obtain ⟨wt, hwt⟩ := hs
   exact inv_trialLaw2 σ hP hL hT hTr w _ hwt
 
@@ -3307,7 +3314,7 @@ theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N] (hP : P.Spec) (hL : L
     (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
       P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
     (σ : Setup P) (L : List (ZMod P.N × PRel))
-    (hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
+    (hsel : ∀ z ∈ L, RelTreesPost σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
     (ι : Side) (F : FormField) (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
     (x : Fin L.length → ZMod 2) (hx : ∀ i : Fin (Drow σ), ∑ r, x r * Vmat σ L r i = 0) :
     ∃ (g : F.Kˣ), g ∈ F.VA' hF ∧ (g : F.K) = gamX F L x ι := by
@@ -3455,7 +3462,7 @@ theorem gamX_mem_VA (hC : ClassicalInputs) : EvParams fun P =>
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
-  have hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧
+  have hsel : ∀ z ∈ L, RelTreesPost σ z.2 ∧
       ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1 := by
     intro z hz
     refine ⟨(hacc z hz).2.2, fun ι y hy => ?_⟩
@@ -3545,7 +3552,7 @@ theorem ents_mem (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (ι
 theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ : σ.GoodF)
     (hxch : P.Q0 < P.xch / 2 ∧ 2 * (P.M : ℤ) < ((P.xch / 2 : ℕ) : ℤ))
     (L : List (ZMod P.N × PRel))
-    (hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
+    (hsel : ∀ z ∈ L, RelTreesPost σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
     (hsm : ∀ z ∈ L, ∀ ι, ∀ y ∈ sideList z.2 ι,
       ∀ p ∈ (σ.X.fs ι y.1).natAbs.primeFactors, p ≤ P.Q0)
     (ι : Side) (F : FormField) (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
@@ -3577,7 +3584,8 @@ theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ
     have : ((P.xch / 2 : ℕ) : ℤ) < ((chars σ ι j).1 : ℤ) := by exact_mod_cast hl1
     linarith [hxch.2]
   obtain ⟨hmul, hpm, hsqc, hprod⟩ :=
-    lemma_5_1_3_char hC F hF P.N P.xch P.Q0 (chars σ ι j).1 (chars σ ι j).2 hlsF hQℓ hcdℓ
+    charVal_hom_eq_prod_jacobiSym hC F hF P.N P.xch P.Q0 (chars σ ι j).1
+        (chars σ ι j).2 hlsF hQℓ hcdℓ
   -- the entries
   set ents : List ((ℤ × ℤ) × ℤ) := (rsOf L x).flatMap fun r => sideList r ι with hents
   have hgx' : (g : F.K) = (ents.map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod := by
@@ -3739,7 +3747,7 @@ theorem Q0_lt_half_xch : EvParams fun P =>
   have hMM : 2 * (P.M : ℝ) < ((P.xch / 2 : ℕ) : ℝ) := by nlinarith
   exact ⟨by exact_mod_cast hQM, by exact_mod_cast hMM⟩
 
-theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r) (ι : Side) :
+theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost σ r) (ι : Side) :
     ∀ y ∈ sideList r ι, ∀ p ∈ (σ.X.fs ι y.1).natAbs.primeFactors, p ≤ P.Q0 := by
   obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP
@@ -3760,7 +3768,8 @@ theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelInv2 σ r
 
 /-- **Step 3 (length bookkeeping, Lemma 5.1(3))**, part 2: the class of `Γ_{T_x,ι}` lies in
 the joint kernel `E_ι` of the characters of the setup: `χ̄_{ℓ,s}(Γ_{T_x,ι}) = ∏ ((c_d a − b s)/ℓ)`
-(`lemma_5_1_3_char`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`, `c_d < ℓ`),
+(`charVal_hom_eq_prod_jacobiSym`, with the prime factors of `f_ι(a, b)` below `Q₀ < x_ch/2 < ℓ`,
+`c_d < ℓ`),
 which is `1` by the character coordinates of the parity vector. -/
 theorem gamX_class_mem_jointKernel (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
@@ -3788,7 +3797,7 @@ theorem gamX_class_mem_jointKernel (hC : ClassicalInputs) : EvParams fun P =>
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
-  have hsel : ∀ z ∈ L, RelInv2 σ z.2 ∧
+  have hsel : ∀ z ∈ L, RelTreesPost σ z.2 ∧
       ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1 := by
     intro z hz
     refine ⟨(hacc z hz).2.2, fun ι y hy => ?_⟩

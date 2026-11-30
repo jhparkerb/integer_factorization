@@ -425,7 +425,7 @@ theorem lapSampler_outProb (Q : Option C.Vec → Prop) :
       ENNReal.ofReal (C.qR R) * (Params.latDraw prim C.P C.mN C.rN R).outProb Q := by
   classical
   obtain ⟨hN, hc1, hc3⟩ := ctx_facts hP hL hH
-  rw [lapSampler, Comp.outProb_bind' (C.P.meas_radiusSampler prim) fun R =>
+  rw [lapSampler, Comp.outProb_bind_out (C.P.meas_radiusSampler prim) fun R =>
     Comp.meas_bind (C.meas_mNC prim) fun _ => Comp.meas_bind (C.meas_rNC prim) fun _ =>
       Params.meas_latDraw prim C.P _ _ _]
   have hinner : ∀ R, (C.mNC prim >>=ᶜ fun m => C.rNC prim >>=ᶜ fun r =>

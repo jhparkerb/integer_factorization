@@ -199,7 +199,7 @@ theorem ZOK.one_le {n E : ℕ} (h : ZOK n E) : 1 ≤ E := by
   unfold ZOK at h; rw [this] at h
   have := Nat.one_le_pow n 9 (by norm_num); omega
 
-theorem ZOK.fits3 {n E : ℕ} (h : ZOK n E) : Fits E (3 ^ n) := by
+theorem ZOK.fits_three_pow {n E : ℕ} (h : ZOK n E) : Fits E (3 ^ n) := by
   refine h.fits ?_
   rw [Int.natAbs_pow]
   have : (3 : ℕ) ^ n ≤ 9 ^ n := Nat.pow_le_pow_left (by norm_num) n
@@ -277,13 +277,13 @@ theorem zRedC_spec (n : ℕ) (l : List ℤ) :
   ⟨zp_map_mod n l, fun a ha => by
     obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha; exact emod_three_pow n x, by simp⟩
 
-theorem detB_subMulMod3C' {n E : ℕ} (hE : ZOK n E) {t s c : ℤ} (ht : t.natAbs ≤ 3 ^ n)
+theorem detB_subMulMod3C_and_fits {n E : ℕ} (hE : ZOK n E) {t s c : ℤ} (ht : t.natAbs ≤ 3 ^ n)
     (hs : s.natAbs ≤ 3 ^ n) (hc : c.natAbs ≤ 3 ^ n) :
     DetB (prim.subMulMod3C n t s c) (subMulV n t s c) (prim.zU E) (prim.zW E) ∧
       Fits E (subMulV n t s c) := by
   refine ⟨prim.detB_subMulMod3C n hE.one_le (hE.fits (le_nine ht)) (hE.fits (le_nine hs))
     (hE.fits (le_nine hc)) (hE.fits (le_nine_mul ht hc)) (hE.fits (le_nine_subMul ht hs hc))
-    hE.fits3, fits_mod hE.fits3 _⟩
+    hE.fits_three_pow, fits_mod hE.fits_three_pow _⟩
 
 /-- **`a − t b` mod `3ⁿ`** (`|t| ≤ 3ⁿ`, entries in `[0, 3ⁿ)`, lists of `≤ L` entries). -/
 theorem detB_zLinC {n E : ℕ} (hE : ZOK n E) {t : ℤ} (ht : t.natAbs ≤ 3 ^ n) {a b : List ℤ}
@@ -291,20 +291,21 @@ theorem detB_zLinC {n E : ℕ} (hE : ZOK n E) {t : ℤ} (ht : t.natAbs ≤ 3 ^ n
     DetB (prim.zLinC n t a b) (linV n t a b) (L * prim.zU E)
       ((L + 1) * (E + 1) + 1 + prim.zW E) := by
   have hp := red3_pad ha b.length
-  exact detB_flZipC (fun x hx y hy => prim.detB_subMulMod3C' hE ht (red3_le hp hx) (red3_le hb hy))
+  exact detB_flZipC (fun x hx y hy => prim.detB_subMulMod3C_and_fits hE ht (red3_le hp hx)
+      (red3_le hb hy))
     ⟨by rw [length_pad]; omega, hL.2⟩
 
-theorem detB_mulMod3C' {n E : ℕ} (hE : ZOK n E) {x y : ℤ} (hx : x.natAbs ≤ 3 ^ n)
+theorem detB_mulMod3C_and_fits {n E : ℕ} (hE : ZOK n E) {x y : ℤ} (hx : x.natAbs ≤ 3 ^ n)
     (hy : y.natAbs ≤ 3 ^ n) :
     DetB (prim.mulMod3C n x y) (mulV n x y) (prim.zU E) (prim.zW E) ∧ Fits E (mulV n x y) :=
   ⟨prim.detB_mulMod3C n hE.one_le (hE.fits (le_nine hx)) (hE.fits (le_nine hy))
-    (hE.fits (le_nine_mul hx hy)) hE.fits3, fits_mod hE.fits3 _⟩
+    (hE.fits (le_nine_mul hx hy)) hE.fits_three_pow, fits_mod hE.fits_three_pow _⟩
 
-theorem detB_addMod3C' {n E : ℕ} (hE : ZOK n E) {x y : ℤ} (hx : x.natAbs ≤ 3 ^ n)
+theorem detB_addMod3C_and_fits {n E : ℕ} (hE : ZOK n E) {x y : ℤ} (hx : x.natAbs ≤ 3 ^ n)
     (hy : y.natAbs ≤ 3 ^ n) :
     DetB (prim.addMod3C n x y) (addV n x y) (prim.zU E) (prim.zW E) ∧ Fits E (addV n x y) :=
   ⟨prim.detB_addMod3C n hE.one_le (hE.fits (le_nine hx)) (hE.fits (le_nine hy))
-    (hE.fits (le_nine_add hx hy)) hE.fits3, fits_mod hE.fits3 _⟩
+    (hE.fits (le_nine_add hx hy)) hE.fits_three_pow, fits_mod hE.fits_three_pow _⟩
 
 theorem red3_mulPassV {n : ℕ} {b r : List ℤ} (hr : Red3 n r) (x : ℤ) :
     Red3 n (mulPassV n b x r) := by
@@ -329,7 +330,7 @@ theorem length_mulPassV (n : ℕ) (b r : List ℤ) (x : ℤ) :
 `≤ 3L` steps. -/
 theorem detB_zMulC {n E : ℕ} (hE : ZOK n E) {a b : List ℤ} (ha : Red3 n a) (hb : Red3 n b)
     {L : ℕ} (hL : a.length ≤ L ∧ b.length ≤ L) :
-    DetB (prim.zMulC n a b) (mulV' n a b) (L * (3 * L * prim.zU E))
+    DetB (prim.zMulC n a b) (polyMulV n a b) (L * (3 * L * prim.zU E))
       ((5 * L + 2) * (E + 1) + 3 + prim.zW E) := by
   have hE1 := hE.one_le
   have hit := DetB.iterate_mem (step := prim.zMulPass n b) (fun x r => mulPassV n b x r)
@@ -349,10 +350,11 @@ theorem detB_zMulC {n E : ℕ} (hE : ZOK n E) {a b : List ℤ} (ha : Red3 n a) (
         intro z hz; obtain ⟨w, -, rfl⟩ := List.mem_map.1 hz; exact emod_three_pow n _
       refine ⟨⟨red3_mulPassV hI.1 x, by rw [length_mulPassV]; omega⟩,
         (3 * L + 2) * (E + 1) + 2 + prim.zW E, ?_, ?_⟩
-      · have h1 := detB_flMapC (E := E) b fun y hy => prim.detB_mulMod3C' hE hxl (red3_le hb hy)
+      · have h1 := detB_flMapC (E := E) b fun y hy => prim.detB_mulMod3C_and_fits hE hxl
+          (red3_le hb hy)
         have h2 := detB_flZipC (n := 2 * L) (f := prim.addMod3C n) (g := addV n)
           (a := b.map (mulV n x)) (b := 0 :: r)
-          (fun u hu v hv => prim.detB_addMod3C' hE (red3_le hxb hu) (red3_le hr0 hv))
+          (fun u hu v hv => prim.detB_addMod3C_and_fits hE (red3_le hxb hu) (red3_le hr0 hv))
           ⟨by simp; omega, by simp; omega⟩
         have hbits := bits_list_fits (red3_fits hE hxb)
         simp only [List.length_map] at hbits
@@ -410,7 +412,7 @@ theorem detB_zRemC {n E : ℕ} (hE : ZOK n E) {fl a : List ℤ} (hfl : Red3 n fl
             · rw [show (r'.concat y).getLastD 0 = y by simp]
               exact red3_le hI.1 (by simp)
           have hdl : Red3 n (x :: r).dropLast := fun z hz => hxr z (List.mem_of_mem_dropLast hz)
-          exact detB_flZipC (n := d) (fun u hu v hv => prim.detB_subMulMod3C' hE ht
+          exact detB_flZipC (n := d) (fun u hu v hv => prim.detB_subMulMod3C_and_fits hE ht
             (red3_le hdl hu) (red3_le hfl hv)) ⟨by simp; omega, hd⟩
         · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
       · have hbits := bits_list_fits (red3_fits hE hI.1)

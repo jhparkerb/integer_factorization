@@ -62,7 +62,7 @@ theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
       (g none).outProb Q * failProb (prim.uniform K T hK hT).1 +
         ∑ k ∈ Finset.range K, (g (some k)).outProb Q *
           ((1 - failProb (prim.uniform K T hK hT).1) / K) := by
-  rw [drawU_eq prim K T hK hT, Comp.outProb_bind' (prim.uniform K T hK hT).2.1.1 hg,
+  rw [drawU_eq prim K T hK hT, Comp.outProb_bind_out (prim.uniform K T hK hT).2.1.1 hg,
     prim.lintegral_uniform K T hK hT]
 
 end Primitives
@@ -407,7 +407,7 @@ theorem gboxDraw_none_le (h1 : 1 ≤ P.Tel) (hbox : ((P.G + 1) ^ 2 : ℝ) < 4 * 
   · exact gboxProp_timeout prim P h1
   · exact gboxProp_reject prim P h1 hbox
 
-/-- **The timeout bound with Lemma 4.3's acceptance `> 1/4` discharged** (`lemma_4_3_step_box`,
+/-- **The timeout bound with Lemma 4.3's acceptance `> 1/4` discharged** (`card_Gbox_gt_quarter`,
 PDF p. 32: "`|G_box| > |G₀|/4`"): for every sufficiently large `N` with no prime factor `≤ B`
 (Definition 4.1's hypothesis, PDF p. 28), the cap `T_el ≥ 1` and the capped `G_box` draw times
 out with probability `≤ T_G · 2f + (3/4)^{T_G}`. -/
@@ -415,7 +415,7 @@ theorem gboxDraw_none_le_ev : EvParams fun P => (∀ p, p.Prime → p ∣ P.N �
     ∃ h1 : 1 ≤ P.Tel, ∀ prim : Primitives, (gboxDraw prim P).outProb (· = none) ≤
       P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox :=
-  (lemma_4_3_step_box.and Params.evLargeN).mono fun P hP ⟨hbox, hL⟩ hprime =>
+  (card_Gbox_gt_quarter.and Params.evLargeN).mono fun P hP ⟨hbox, hL⟩ hprime =>
     ⟨one_le_Tel hP (by linarith [hL.logN]), fun prim =>
       gboxDraw_none_le prim P _ (hbox hprime)⟩
 

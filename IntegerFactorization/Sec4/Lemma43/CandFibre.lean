@@ -160,7 +160,7 @@ C_{a,b}`, `ν(z̄_{a,b}; y, u) ≥ L_N(1/3, −0.17)` (Lemma 2.8(4) gives `4u �
 theorem cand_nu_lower (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ u y : ℕ, (u, y) ∈ P.candSet q s w →
       L13 P.N (-0.17) ≤ nu ((P.zbar q s w : ℚ) : ℝ) y u := by
-  obtain ⟨N₁, h1⟩ := lemma_3_5_3_bounds hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN q s hs w hw u y hc => ?_⟩
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)
@@ -475,7 +475,7 @@ theorem cand_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
         4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -590,7 +590,7 @@ theorem cand_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     obtain ⟨hl1, hl2⟩ := abs_le.1 hlog'
     linarith
   -- the hypotheses of Lemma 3.5(4)(a)
-  have hAP : AP4Hyp P yb ub z0 m :=
+  have hAP : APHyp P yb ub z0 m :=
     ⟨hAdm, omega_le_two_log hmpos0 hmN, hgcd, le_trans hlog' (by norm_num)⟩
   have hF : ∀ f ∈ Fbad P.N yb ub, ¬ f ∣ m := by
     intro f hf hfm
@@ -613,8 +613,8 @@ theorem cand_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   have he28le : exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) :=
     exp_le_exp.2 (by linarith only [hL.llN_sq])
   have he27nn : 0 ≤ exp (-27 * P.llN ^ 2) := (exp_pos _).le
-  have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg43 _ _ _
-  have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ nu (z0 : ℝ) yb ub := nu_nonneg _ _ _
+  have hνb : 0 ≤ nu ((P.zbar q s w : ℚ) : ℝ) yb ub := nu_nonneg _ _ _
   obtain ⟨hk1, hk2⟩ := abs_le.1 hkey
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hνb
@@ -802,7 +802,7 @@ theorem cand_col_upper (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   have hνlow := h4 P hP (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)) q s hs0 w hw
     ub yb hcd
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) yb ub with hν
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   set ε := exp (-27 * P.llN ^ 2) with hε
   have hε0 : 0 < ε := exp_pos _
   have hε1 : ε ≤ 1 / 100000 := by
@@ -868,7 +868,7 @@ theorem cand_rho_total_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   set A := P.block s.1 with hA
   set B1 := P.block s.2 with hB1
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) y u with hν
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw u y hcd
   set K : ℝ := (B1.card : ℝ) with hK
   have hK0 : 0 ≤ K := Nat.cast_nonneg _
@@ -953,7 +953,7 @@ theorem cand_bdry_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   set A := P.block s.1 with hA
   set B1 := P.block s.2 with hB1
   set ν := nu ((P.zbar q s w : ℚ) : ℝ) y u with hν
-  have hν0 : 0 ≤ ν := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ ν := nu_nonneg _ _ _
   have hνlow : L13 P.N (-0.17) ≤ ν := hnu q s hs w hw u y hcd
   set K : ℝ := (B1.card : ℝ) with hK
   have hK0 : 0 ≤ K := Nat.cast_nonneg _
@@ -1061,17 +1061,17 @@ theorem cand_rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
     ∀ w ∈ P.Bq q, Int.gcd w.1 w.2 = 1 → (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w.1) →
     ∀ c ∈ P.candSet q s w,
       ∑ g ∈ P.subBlock s, Rc q w c g ≤
-        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuC q s w c / q) := by
+        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuCand q s w c / q) := by
   refine ((cand_rho_total_sharp hC).and Params.evLargeN).mono fun P _ hH => ?_
   obtain ⟨h, hL⟩ := hH
   rintro q s hs w hw hwgcd hwS ⟨u, y⟩ hc
   refine (h q s hs w hw hwgcd hwS u y hc).trans ?_
-  have hnn : 0 ≤ ((P.subBlock s).card : ℝ) * (P.nuC q s w (u, y) / q) :=
+  have hnn : 0 ≤ ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q) :=
     mul_nonneg (Nat.cast_nonneg _) (div_nonneg (P.nuC_nonneg _ _ _ _) (Nat.cast_nonneg _))
   have e1 : (1 + 8 * exp (-27 * P.llN ^ 2)) * ((P.subBlock s).card : ℝ) *
       (nu ((P.zbar q s w : ℚ) : ℝ) y u / q) = (1 + 8 * exp (-27 * P.llN ^ 2)) *
-      (((P.subBlock s).card : ℝ) * (P.nuC q s w (u, y) / q)) := by
-    unfold Params.nuC; ring
+      (((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q)) := by
+    unfold Params.nuCand; ring
   rw [e1, mul_assoc]
   exact mul_le_mul_of_nonneg_right (logN_pow4_ge hL) hnn
 
@@ -1083,24 +1083,24 @@ theorem cand_bdry (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
     ∀ c ∈ P.candSet q s w,
       ∑ g ∈ P.Ibdry q s, Rc q w c g ≤
         (log (P.N : ℝ)) ^ 4 * (3 * L13 P.N (-0.19)) * (P.subBlock s).card *
-          (P.nuC q s w c / q) := by
+          (P.nuCand q s w c / q) := by
   refine ((cand_bdry_sharp hC).and Params.evLargeN).mono fun P _ hH => ?_
   obtain ⟨h, hL⟩ := hH
   rintro q s hs w hw hwgcd hwS ⟨u, y⟩ hc
   refine (h q s hs w hw hwgcd hwS u y hc).trans ?_
   have hL190 : 0 ≤ L13 P.N (-0.19) := by unfold L13; positivity
-  have hnn : 0 ≤ 3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuC q s w (u, y) / q) :=
+  have hnn : 0 ≤ 3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q) :=
     mul_nonneg (mul_nonneg (by positivity) (Nat.cast_nonneg _))
       (div_nonneg (P.nuC_nonneg _ _ _ _) (Nat.cast_nonneg _))
   have h1 : (1 : ℝ) ≤ (log (P.N : ℝ)) ^ 4 :=
     le_trans (by linarith [exp_pos (-27 * P.llN ^ 2)]) (logN_pow4_ge hL)
   have e1 : (log (P.N : ℝ)) ^ 4 * (3 * L13 P.N (-0.19)) * (P.subBlock s).card *
-      (P.nuC q s w (u, y) / q) = (log (P.N : ℝ)) ^ 4 *
-      (3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuC q s w (u, y) / q)) := by ring
+      (P.nuCand q s w (u, y) / q) = (log (P.N : ℝ)) ^ 4 *
+      (3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q)) := by ring
   rw [e1]
   have e2 : 3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) *
       (nu ((P.zbar q s w : ℚ) : ℝ) y u / q) =
-      3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuC q s w (u, y) / q) := rfl
+      3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q) := rfl
   rw [e2]
   exact le_mul_of_one_le_left hnn h1
 

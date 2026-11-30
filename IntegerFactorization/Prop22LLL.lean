@@ -184,7 +184,8 @@ theorem LLLReduced.norm_sq_le {b : Fin n → E} (h : LLLReduced b) (A : ℝ) (hA
 /-- **Prop. 2.2(1), LLL bound, for a sublattice.** Let `S` be a sublattice of `ℤⁿ` containing
 `q₁ Λₙ` (`q₁ ≥ 1`), and `B` the rows of a `(3/4)`-LLL-reduced basis of `S`. Then every row has
 `‖bⱼ‖² ≤ 2^{n-1}(4 q₁ G)²` (the dual lattice `S*` satisfies `q₁ S* ⊆ Λₙ*`; PDF p. 31). -/
-theorem prop22_LLL_gen (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n) (hG : 1 ≤ G)
+theorem lll_norm_sq_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
+    (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
     (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
@@ -281,7 +282,8 @@ theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
       EuclideanSpace ℝ (Fin n)))) (j : Fin n) :
     ‖(WithLp.toLp 2 (fun s => (B j s : ℝ)) : EuclideanSpace ℝ (Fin n))‖ ^ 2 ≤
       2 ^ (n - 1) * (4 * G : ℝ) ^ 2 := by
-  have := prop22_LLL_gen N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN (InLambda N m)
+  have := lll_norm_sq_le_of_scaled_lambda_sub N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN
+      (InLambda N m)
     (fun h hh => by simpa using hh) B hspan hli hLLL j
   simpa using this
 

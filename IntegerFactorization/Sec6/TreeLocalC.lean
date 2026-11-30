@@ -14,7 +14,7 @@ quantities `nodeBadC`, `badSumC`, `rootSumC` (`Sec6/TreeMassC.lean`):
   `j(q)`, `E_q`, `T_try(q)`, the sampler set-up) costs at most the indicator of `nodeBad`;
 * `algNodeC_fail`: `Pr[AlgNode(v) = FAIL] ≤ ∑_{r < depth(v)} badSumC r v` (the fuel `J` is never
   reached: the depth is at most `(J − j(q) + 1)/2`);
-* `descentTreeC_fail`, `lemma_4_6_2_tree_localC`: `1 − Pr[DescentTree(q₀) ≠ FAIL] ≤
+* `descentTreeC_fail`, `descentTreeC_fail_le_sum_rootSumC`: `1 − Pr[DescentTree(q₀) ≠ FAIL] ≤
   ∑_{r ≤ r_max} rootSumC r`.
 -/
 
@@ -126,7 +126,7 @@ variable (X : DescCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ
 /-- The continuation of the capped `AlgNode` after an accepted payload (Definition 4.5(2), PDF
 p. 39): "if `j ≤ J − 3`, recurse on the children" on side `ι` (sign `−σ_par`) and side `ι′`. -/
 noncomputable def nodeContC (s : ℤ) (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) (σ : ℤ)
-    (acc : NodeAccC) : Comp (DOut (List NodeOut)) :=
+    (acc : NodeAccTuple) : Comp (DOut (List NodeOut)) :=
   let w := acc.1.1
   let me : NodeOut := ⟨ι, w, σ, acc.2.1, acc.2.2⟩
   if j + 3 ≤ X.C.P.J then
@@ -140,7 +140,7 @@ noncomputable def nodeContC (s : ℤ) (fuel : ℕ) (ι : Side) (j : ℕ) (H : Li
   else Comp.pure (.ok [me])
 
 /-- The continuation of the capped `DescentTree(q₀)` after the root pick (Definition 4.5(1)). -/
-noncomputable def rootContC (s : ℤ) (acc : RootAccC) : Comp (DOut TreeOut) :=
+noncomputable def rootContC (s : ℤ) (acc : RootAccTuple) : Comp (DOut TreeOut) :=
   let w := acc.1.1
   factorPosC fac acc.2.1.2 >>=ᶜ fun fa' =>
   Comp.bindDC (X.kidsC prim (X.C.P.Y 2) (X.cds .one) w acc.2.2.2 fun p r =>
@@ -150,12 +150,12 @@ noncomputable def rootContC (s : ℤ) (acc : RootAccC) : Comp (DOut TreeOut) :=
 variable {X prim fac}
 
 theorem ok_nodeContC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (fuel : ℕ) (ι : Side) (j : ℕ)
-    (H : List HEntry) (σ : ℤ) (acc : NodeAccC) :
+    (H : List HEntry) (σ : ℤ) (acc : NodeAccTuple) :
     (X.nodeContC prim fac s fuel ι j H σ acc).Ok := by
   unfold nodeContC
   okn_tac
 
-theorem ok_rootContC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (acc : RootAccC) :
+theorem ok_rootContC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (acc : RootAccTuple) :
     (X.rootContC prim fac s acc).Ok := by
   unfold rootContC
   okn_tac
@@ -261,7 +261,7 @@ open Classical in
 the program's children are among the relaxed children `kids v a`, and their gates pass; union
 bound over the two sides. -/
 theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode) (F : ℕ) (σ : ℤ)
-    (a : NodeAccC) (ha : X.NodeAccInv s v.ι v.q v.rq a) (hq0 : 0 < v.q)
+    (a : NodeAccTuple) (ha : X.NodeAccInv s v.ι v.q v.rq a) (hq0 : 0 < v.q)
     (hyc : X.C.P.ycap (X.C.P.bucket v.q) < X.C.N) (Ψ : TNode → ℝ) (hΨ0 : ∀ k, 0 ≤ Ψ k)
     (Hrec : ∀ (s' : Side) (p : ℕ) (σ' : ℤ), p.Prime → X.C.P.B < p →
       p ≤ X.C.P.ycap (X.C.P.bucket v.q) →
@@ -455,10 +455,11 @@ theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fa
     have h1 := Comp.fail_bindDC_le_real (c := X.trialOutC prim fac v)
       (f := X.nodeContC prim fac (X.C.P.sqrtHalf : ℤ) F v.ι (X.C.P.bucket v.q) v.H σ)
       (Comp.ok_trialLoopC (X.ok_nodeTrialC prim hfacOk _ _ _ _ _ _ _) _).1
-      (fun a => (ok_nodeContC hfacOk _ _ _ _ _ _ a).1) (fun a : NodeAccC => a.1.1)
+      (fun a => (ok_nodeContC hfacOk _ _ _ _ _ _ a).1) (fun a : NodeAccTuple => a.1.1)
       (X.C.P.latBox v.q v.rq) (X.NodeAccInv (X.C.P.sqrtHalf : ℤ) v.ι v.q v.rq)
       (fun ω o ho a ha => ⟨(hs ω o ho a ha).1, hs ω o ho a ha⟩) bnd hbnd0 Hexp
-    have hacc : ∀ w, (X.trialOutC prim fac v).outProb (DOut.IsOk (fun a : NodeAccC => a.1.1) w) =
+    have hacc : ∀ w, (X.trialOutC prim fac v).outProb (DOut.IsOk
+        (fun a : NodeAccTuple => a.1.1) w) =
         X.accC prim fac v w := fun w => rfl
     simp only [hacc] at h1
     have h3 : ∑ w ∈ X.C.P.latBox v.q v.rq, (X.accC prim fac v w).toReal * bnd w =
@@ -524,7 +525,7 @@ open Classical in
 /-- **The children of the root pick in the capped tree** (Definition 4.5(1), PDF p. 38; proof,
 p. 40): among the relaxed children `rootKids a₀`, gates passing; union bound. -/
 theorem rootContC_fail (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok) {s : ℤ}
-    (hsN : s < X.C.N) (q₀ : ℕ) (a : RootAccC) (ha : X.RootAccInv s q₀ a)
+    (hsN : s < X.C.N) (q₀ : ℕ) (a : RootAccTuple) (ha : X.RootAccInv s q₀ a)
     (hY : X.C.P.Y 2 < X.C.N) (Ψ : TNode → ℝ) (hΨ0 : ∀ k, 0 ≤ Ψ k)
     (Hrec : ∀ p : ℕ, p.Prime → X.C.P.B < p → p ≤ X.C.P.Y 2 →
       ((X.algNodeC prim fac s X.C.P.J .one p (childRes p a.1.1)
@@ -647,10 +648,10 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpe
   have h1 := Comp.fail_bindDC_le_real (c := X.rootOutC prim fac q₀)
     (f := X.rootContC prim fac (X.C.P.sqrtHalf : ℤ))
     (Comp.ok_trialLoopC (X.ok_rootTrialC prim hfacOk _ _ _ _) _).1
-    (fun a => (ok_rootContC hfacOk _ a).1) (fun a : RootAccC => a.1.1)
+    (fun a => (ok_rootContC hfacOk _ a).1) (fun a : RootAccTuple => a.1.1)
     (X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) (X.RootAccInv (X.C.P.sqrtHalf : ℤ) q₀)
     (fun ω o ho a ha => ⟨(hs ω o ho a ha).1, hs ω o ho a ha⟩) bnd hbnd0 Hexp
-  have hacc : ∀ w, (X.rootOutC prim fac q₀).outProb (DOut.IsOk (fun a : RootAccC => a.1.1) w) =
+  have hacc : ∀ w, (X.rootOutC prim fac q₀).outProb (DOut.IsOk (fun a : RootAccTuple => a.1.1) w) =
       X.accRootC prim fac q₀ w := fun w =>
     Comp.outProb_congr_allOut hs fun o ho => by
       rcases o with _ | g | a
@@ -704,7 +705,7 @@ open Classical in
 `lemma_4_6_2_tree_local`): `DescentTree(q₀) = FAIL` implies that some node `r ≤ r_max =
 ⌊(J−1)/2⌋ + 1` of a chain of nice picks goes bad: `1 − Pr[DescentTree(q₀) ≠ FAIL] ≤
 ∑_{r ≤ r_max} rootSumC r`. -/
-theorem lemma_4_6_2_tree_localC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem descentTreeC_fail_le_sum_rootSumC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt,
       ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ → Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 →
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →

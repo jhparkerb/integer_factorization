@@ -459,10 +459,10 @@ theorem cp_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
           (wt c.2 c.1
             ((w.1 * ((g.2 : ℤ) - t * (σ * w'.2)) - w.2 * ((g.1 : ℤ) - t * (σ * w'.1))) / q) : ℝ) ≤
         (2 * (20 * Real.sqrt (c.1 : ℝ) * 3 * (9 * Real.log (c.2 : ℝ)) ^ 2)) *
-          ((2 * (P.Tmin q / 2) + 1 : ℕ) : ℝ) * P.nuC q s w c := by
+          ((2 * (P.Tmin q / 2) + 1 : ℕ) : ℝ) * P.nuCand q s w c := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4b hC.brunTitchmarsh hC.pnt
-  obtain ⟨N₂, h2⟩ := lemma_3_5_3_continuity_nu hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -616,7 +616,7 @@ theorem cp_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     have := mul_le_mul_of_nonneg_right hy3' hRpos.le
     linarith only [h3z, this]
   -- Lemma 3.5(4)(b)
-  have hAP4 : AP4Hyp P y u z0 D := ⟨hAdm, hωD, hgcd, le_trans hlogc (by norm_num)⟩
+  have hAP4 : APHyp P y u z0 D := ⟨hAdm, hωD, hgcd, le_trans hlogc (by norm_num)⟩
   have hbk := hap y u z0 R D 2 hAP4 (by norm_num) (by omega) hR1
   have key : avgW y u z0 D R ≤ 20 * Real.sqrt u * (((2 : ℕ) : ℝ) + 1) *
       (3 * (((2 : ℕ) : ℝ) + 1) * Real.log y) ^ 2 * nu (z0 : ℝ) y u := hbk h6c hHz
@@ -626,8 +626,8 @@ theorem cp_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
   rw [hK4] at key
   have hcn := hcont y u hAdm (z0 : ℝ) hz0pos (le_trans hlogc (by norm_num)) zb hdist
   have e28 : exp (-28 * P.llN ^ 2) ≤ 1 / 200 := exp_le_inv_200 (by linarith only [hL.llN_sq])
-  have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg43 _ _ _
-  have hνb : 0 ≤ nu zb y u := nu_nonneg43 _ _ _
+  have hν0 : 0 ≤ nu (z0 : ℝ) y u := nu_nonneg _ _ _
+  have hνb : 0 ≤ nu zb y u := nu_nonneg _ _ _
   obtain ⟨hc1, hc2⟩ := abs_le.1 hcn
   have f2 := mul_le_mul_of_nonneg_right e28 hν0
   have hν0le : nu (z0 : ℝ) y u ≤ 2 * nu zb y u := by linarith only [hc1, hc2, f2, hν0, hνb]
@@ -652,7 +652,7 @@ theorem cp_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
     simp only [hterm]
     have := sum_range_AP (fun x : ℤ => (wt y u x : ℝ)) z δ' R
     rw [this, hδ'abs, hz0Z, hzcZ]
-  have hnu : P.nuC q s w c = nu zb y u := rfl
+  have hnu : P.nuCand q s w c = nu zb y u := rfl
   have hcast : ((2 * (P.Tmin q / 2) + 1 : ℕ) : ℝ) = 2 * (R : ℝ) + 1 := by push_cast; ring
   show ∑ t ∈ Finset.range (2 * R + 1), _ ≤ _
   rw [hsum, hcast, hnu, hS]
@@ -967,10 +967,10 @@ theorem cand_pair_interior (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
     w' ≠ w → (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
     ∀ c₁ ∈ P.candSet q s w, ∀ c₂ ∈ P.candSet q s w',
       ∑ g ∈ P.subBlock s, Rc q w' c₂ g ≤
-        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuC q s w' c₂ / q) →
+        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuCand q s w' c₂ / q) →
       ∑ g ∈ P.subBlock s \ P.Ibdry q s, Rc q w c₁ g * Rc q w' c₂ g ≤
         (log (P.N : ℝ)) ^ 8 * (P.subBlock s).card *
-          (P.nuC q s w c₁ * P.nuC q s w' c₂ / q) := by
+          (P.nuCand q s w c₁ * P.nuCand q s w' c₂ / q) := by
   classical
   have H := (cp_AP_small hC).and Params.evLargeN
   refine H.mono fun P hP hH => ?_
@@ -980,9 +980,9 @@ theorem cand_pair_interior (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   set C : ℝ := 2 * (20 * Real.sqrt (c₁.1 : ℝ) * 3 * (9 * Real.log (c₁.2 : ℝ)) ^ 2) with hC'
   have hC0 : 0 ≤ C := by rw [hC']; positivity
-  set ν : ℝ := P.nuC q s w c₁ with hν
+  set ν : ℝ := P.nuCand q s w c₁ with hν
   have hν0 : 0 ≤ ν := P.nuC_nonneg q s w c₁
-  set ν' : ℝ := P.nuC q s w' c₂ with hν'
+  set ν' : ℝ := P.nuCand q s w' c₂ with hν'
   have hν'0 : 0 ≤ ν' := P.nuC_nonneg q s w' c₂
   set Lg := Real.log (P.N : ℝ) with hLg
   have hSfin := cp_pair_of_AP hP hL hs hw hw' hcr c₁ c₂ ν

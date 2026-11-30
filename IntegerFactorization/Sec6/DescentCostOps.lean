@@ -81,7 +81,7 @@ theorem cst_divC (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
     (hb : b.natAbs < 2 ^ B) : (prim.divC a b).Cst V S₂ T 1 0 1 (· = (a / b, a % b)) := by
   unfold divC
   split
-  · next h0 => subst h0; exact cst_pure' (by simp)
+  · next h0 => subst h0; exact cst_pure_any (by simp)
   · next h0 => exact DetCost.cst _ (h.cost ha hb).1 (h.cost ha hb).2
 
 theorem bits_divmod (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
@@ -170,7 +170,7 @@ theorem cst_drawB (P Q T' : ℕ) (h : prim.C * lg Q ≤ V) :
       · refine ⟨x, k, rfl, trivial, ?_⟩
         simp only [Comp.space, hc, Option.elim_some] at hv3
         exact le_add_right (hv3.trans (by exact_mod_cast (show prim.C * lg Q ≤ 1 * V by omega)))
-  · exact cst_pure' trivial
+  · exact cst_pure_any trivial
 
 theorem csqrtV_le {X : ℤ} (h0 : 0 < X) :
     1 ≤ LatDraw.csqrtV X X.toNat 0 X ∧ LatDraw.csqrtV X X.toNat 0 X ≤ X := by
@@ -191,7 +191,7 @@ theorem cst_fsqrtC (h : prim.UnitOK B V) (X : ℤ) {EX : ℕ} (hX : X.natAbs < 2
   refine Cst.of_allOut (Comp.allOut_of_out (prim.out_fsqrtC X)) ?_
   unfold fsqrtC
   split
-  · exact cst_pure' trivial
+  · exact cst_pure_any trivial
   · next h0 =>
     push Not at h0
     have hcs := prim.detB_csqrtC X hX hB X.toNat (lo := 0) (hi := X)
@@ -220,7 +220,7 @@ theorem cst_fsqrtC (h : prim.UnitOK B V) (X : ℤ) {EX : ℕ} (hX : X.natAbs < 2
         (h.bits_int hcc) (f := fun c2 => if c2 ≤ X then Comp.pure c else prim.subC c 1)
         ?_).mono le_rfl le_rfl
         (by omega) fun _ _ => trivial
-      refine cst_ite (fun _ => cst_pure' trivial) fun _ => ?_
+      refine cst_ite (fun _ => cst_pure_any trivial) fun _ => ?_
       exact (prim.cst_subC h hcB (by simpa using (show (1 : ℕ) < 2 ^ B from
         Nat.one_lt_two_pow (by have := h.one_le; omega)))).weaken fun _ _ => trivial
     exact (hcsC.bind_det (m := 1) (h.bits_int hcB) hrest).mono (by omega) le_rfl (by omega)
@@ -370,7 +370,7 @@ theorem cst_hornerC (h : prim.UnitOK B V) (cf : ℕ → ℤ) (a b : ℤ) (k : �
         (by omega) (by omega)
       refine (prim.cst_add h l2 l3).bind_det_sub (m := 1) (h.bits_int l4) ?_ (by omega)
         (by omega) (by omega)
-      refine cst_pure' ⟨by omega, ?_, ?_⟩
+      refine cst_pure_any ⟨by omega, ?_, ?_⟩
       · show (s.2 * b).natAbs ≤ Ew ^ (k - xs.length); rw [hj']; exact e1
       · show (s.1 * a + cf i * (s.2 * b)).natAbs ≤ (k - xs.length + 1) * A * Ew ^ (k - xs.length)
         rw [hj']; exact e4)
@@ -470,7 +470,7 @@ theorem cst_stripC_go (h : prim.UnitOK B V) {q : ℤ} (hq : 2 ≤ q) (hqB : q.na
       (Comp.iterate (prim.stripPass q) (List.replicate f ()) (x, false)).Cst V S₂ T
         (x.toNat.size + 1) 0 2 (fun s => 1 ≤ s.1 ∧ s.1 ≤ x)
   | 0, x, hx, _ => by
-    rw [List.replicate_zero, iterate_nil]; exact cst_pure' ⟨hx, le_rfl⟩
+    rw [List.replicate_zero, iterate_nil]; exact cst_pure_any ⟨hx, le_rfl⟩
   | f + 1, x, hx, hxB => by
     have hsp := h.space
     have hb : Sized.bits (x, false) ≤ 1 * V := by
@@ -483,8 +483,8 @@ theorem cst_stripC_go (h : prim.UnitOK B V) {q : ℤ} (hq : 2 ≤ q) (hqB : q.na
       refine (prim.cst_divC h hxB hqB).bind_det_sub (m := 1) (prim.bits_divmod h hxB hqB) ?_
         (by omega) (by omega) (by omega)
       exact cst_ite (R := fun s' => (s' = (x / q, false) ∧ q ∣ x) ∨ s' = (x, true))
-        (fun h0 => by refine cst_pure' ?_; exact Or.inl ⟨rfl, Int.dvd_of_emod_eq_zero h0⟩)
-        fun _ => by refine cst_pure' ?_; exact Or.inr rfl
+        (fun h0 => by refine cst_pure_any ?_; exact Or.inl ⟨rfl, Int.dvd_of_emod_eq_zero h0⟩)
+        fun _ => by refine cst_pure_any ?_; exact Or.inr rfl
     refine (Cst.iter_cons (m := 1) (a₂ := x.toNat.size) (k₂ := 0) (n₂ := 2) hpass hb
       fun s' hs' => ?_).mono (by omega) le_rfl (by omega) fun _ h => h
     rcases hs' with ⟨rfl, hdvd⟩ | rfl
@@ -532,10 +532,11 @@ theorem cst_vcapC (h : prim.UnitOK B V) {p Y : ℤ} (hp : p.natAbs < 2 ^ B)
       have hs1 : s.1.natAbs < 2 ^ B := by omega
       unfold vcapPass
       split
-      · exact cst_pure' ⟨h1, by omega⟩
+      · exact cst_pure_any ⟨h1, by omega⟩
       · refine (prim.cst_divC h hs1 hp).bind_det_sub (m := 1) (prim.bits_divmod h hs1 hp) ?_
           (by omega) (by omega) (by omega)
-        refine cst_ite (fun _ => cst_pure' ⟨?_, by simp only; omega⟩) fun _ => cst_pure' ⟨h1, by
+        refine cst_ite (fun _ => cst_pure_any ⟨?_, by simp only; omega⟩) fun _ => cst_pure_any ⟨h1,
+            by
           simp only; omega⟩
         exact (Int.natAbs_ediv_le_natAbs _ _).trans h1) (List.replicate k ()) (Y, m, false)
     ⟨le_rfl, by simp⟩

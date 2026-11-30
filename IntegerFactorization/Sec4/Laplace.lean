@@ -534,7 +534,8 @@ theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G
     ∃ v : Fin n → ℤ, N ∣ (∑ s, v s * m ^ (s : ℕ)) - t ∧
       ∀ s, |(v s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_LLL_basis N m n hN hn
-  obtain ⟨hdet, hbound⟩ := prop22_parallelepiped N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN B
+  obtain ⟨hdet, hbound⟩ := lambda_lll_det_and_tile_sup_le N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN
+      B
     hmem hspan hli hLLL
   have hn0 : 0 < n := by omega
   obtain ⟨z, hzdef⟩ : ∃ z : Fin n → ℤ, z = Pi.single (⟨0, hn0⟩ : Fin n) t := ⟨_, rfl⟩
@@ -631,7 +632,7 @@ theorem wLap_shift_le {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   unfold wLap
   rw [← exp_add]
   apply exp_le_exp.2
-  have h1 := C.l1_add_le' c (-v)
+  have h1 := C.l1_add_le_add c (-v)
   rw [← sub_eq_add_neg] at h1
   have hn : C.l1 (-v) = C.l1 v := by simp [PolyCtx.l1]
   rw [hn] at h1
@@ -646,7 +647,7 @@ theorem wLap_shift_ge {c v : C.Vec} {η : ℝ} (hv : ∀ i, |(v i : ℝ)| ≤ η
   unfold wLap
   rw [← exp_add]
   apply exp_le_exp.2
-  have h1 := C.l1_add_le' c v
+  have h1 := C.l1_add_le_add c v
   have h1' : (C.l1 (c + v) : ℝ) ≤ C.l1 c + C.l1 v := by exact_mod_cast h1
   have h2 := C.l1_le_of_bound hv
   have := C.αLap_nonneg
@@ -741,8 +742,8 @@ namespace PolyCtx
 
 variable (C : PolyCtx)
 
-/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1) for `Λ_{d+1}`). -/
-theorem short_rep_C (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
+/-- Short representatives of every class mod `N` (L4.2: Prop 2.2(1′) for `Λ_{d+1}`). -/
+theorem short_rep_polyHom (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : ZMod C.N) :
     ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
   obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
@@ -804,7 +805,7 @@ theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
   haveI : NeZero C.N := ⟨hNpos.ne'⟩
   have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
-  choose v hv hvb using fun t : ZMod C.N => C.short_rep_C hP hL hH ((C.rN : ZMod C.N) - t)
+  choose v hv hvb using fun t : ZMod C.N => C.short_rep_polyHom hP hL hH ((C.rN : ZMod C.N) - t)
   have hη0 := C.P.etaR_nonneg
   have hΛ0pos : (0 : ℝ) < C.P.Λ0 := by linarith
   have hE1 : C.αLap * (((C.d : ℝ) + 1) * C.P.etaR) ≤ 1 / 10 := by
@@ -938,7 +939,7 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
   haveI : NeZero C.N := ⟨hNpos.ne'⟩
   have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
-  choose v hv hvb using fun t : ZMod C.N => C.short_rep_C hP hL hH ((C.rN : ZMod C.N) - t)
+  choose v hv hvb using fun t : ZMod C.N => C.short_rep_polyHom hP hL hH ((C.rN : ZMod C.N) - t)
   have hη0 := C.P.etaR_nonneg
   have hΛ0pos : (0 : ℝ) < C.P.Λ0 := by linarith
   have hα0 : 0 < C.αLap := div_pos hΛ0pos hW0
@@ -1092,7 +1093,7 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         obtain ⟨hcL, hc4⟩ := Finset.mem_filter.1 hcX
         obtain ⟨hcB, -⟩ := Finset.mem_filter.1 hcL
         refine Finset.mem_filter.2 ⟨hshift_mem c t hcB hcW, ?_⟩
-        have h1 := C.l1_add_le' (c - v t) (v t)
+        have h1 := C.l1_add_le_add (c - v t) (v t)
         rw [sub_add_cancel] at h1
         have h1' : (C.l1 c : ℝ) ≤ C.l1 (c - v t) + C.l1 (v t) := by exact_mod_cast h1
         have h2 := C.l1_le_of_bound (hvb t)
@@ -1177,7 +1178,7 @@ theorem LN_tail_linf : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
 /-! #### L4.2(2): analytic steps -/
 
 /-- **L4.2(2)**, global tails of `P₀` and `P_Lap`. -/
-theorem lemma_4_2_2_tails : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem P0_PLap_tails_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     C.P0 C.Bt (C.Bt \ C.Bcore) ≤ L13 P.N (-5 / 2) ∧
     C.P0 C.LNBt (C.Bt \ C.Bcore) ≤ L13 P.N (-5 / 2) ∧
     C.P0 C.LNBt (C.Bt.filter fun c => 8 * C.linf c > 5 * P.W) ≤ L13 P.N (-5) := by

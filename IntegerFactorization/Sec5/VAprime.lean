@@ -71,7 +71,7 @@ theorem maxOverDvd_card (θ : 𝓞 K) (c : ℕ) :
     (maxOver_card θ p (Nat.prime_of_mem_primeFactors hp)).2
 
 /-- `x ↦ (l_𝔭(x) mod 2)_{𝔭 ∈ maxOverDvd c}`. -/
-noncomputable def parMapC (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (c : ℕ) :
+noncomputable def parMapOverDvd (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (c : ℕ) :
     Kˣ →* Multiplicative (maxOverDvd θ c → ZMod 2) where
   toFun x := Multiplicative.ofAdd fun 𝔭 => ((lenK θ 𝔭.1 𝔭.2.1.isPrime (x : K) : ℤ) : ZMod 2)
   map_one' := by
@@ -90,15 +90,15 @@ theorem card_modSquares_VA_le (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)}
     Nat.card (modSquares (VA θ hθ c)) ≤ Nat.card (modSquares (VA θ hθ 1)) *
       2 ^ (Module.finrank ℚ K * c.primeFactors.card) := by
   classical
-  obtain ⟨hsq, hfin1, -⟩ := prop_2_5_2 θ hθ
+  obtain ⟨hsq, hfin1, -⟩ := sqSub_le_VA_and_card_modSquares_le θ hθ
   obtain ⟨hSfin, hScard⟩ := maxOverDvd_card θ c
   have : Finite (maxOverDvd θ c) := hSfin.to_subtype
   set sq := sqSub Kˣ
   set V1 := VA θ hθ 1
   set Vc := VA θ hθ c
   have hle : V1 ≤ Vc := VA_one_le θ hθ c
-  obtain ⟨hk0, hk⟩ := ClassBound.relIndex_ker_le Vc ((parMapC θ hθ c).comp Vc.subtype)
-  have hker : (((parMapC θ hθ c).comp Vc.subtype).ker).map Vc.subtype = V1 := by
+  obtain ⟨hk0, hk⟩ := ClassBound.relIndex_ker_le Vc ((parMapOverDvd θ hθ c).comp Vc.subtype)
+  have hker : (((parMapOverDvd θ hθ c).comp Vc.subtype).ker).map Vc.subtype = V1 := by
     ext x
     simp only [Subgroup.mem_map, MonoidHom.mem_ker, MonoidHom.coe_comp, Subgroup.coe_subtype,
       Function.comp_apply]
@@ -112,7 +112,7 @@ theorem card_modSquares_VA_le (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)}
         have hmem : 𝔭 ∈ maxOverDvd θ c :=
           ⟨h𝔭, p, Nat.mem_primeFactors.2 ⟨hp, hpc, hc⟩, hpm⟩
         have h0 := congrFun (congrArg Multiplicative.toAdd hy) ⟨𝔭, hmem⟩
-        simp only [parMapC, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, toAdd_one,
+        simp only [parMapOverDvd, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, toAdd_one,
           Pi.zero_apply] at h0
         exact even_iff_two_dvd.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
     · intro hx

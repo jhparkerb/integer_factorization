@@ -7,10 +7,10 @@ The proof of Lemma 4.6(2) (PDF p. 40): "Exhausting `T_try(q)` trials or hitting 
 proposal/coin cap has probability at most `e^{−4(ln N)²}`", at the root (Definition 4.5(1),
 PDF p. 38, `T_try,0 = T_try(q₀, 2.75)`).
 
-`lemma_4_6_2_root_timeoutC`: on a locally good root with `μ_root ≥ L_N(1/3, 2.80)`, the capped
+`rootOutC_fail_le`: on a locally good root with `μ_root ≥ L_N(1/3, 2.80)`, the capped
 trial loop of the root step returns `FAIL` with probability `≤ e^{−4(ln N)²}`, as for a node
 (`Sec6/NodeTimeoutC.lean`): the exhausted trials take `e^{−4(ln N)²}/2` (`timeout_half`,
-with the exact trial's skip bound `lemma_4_6_2_root_skip` and `Pr_C[skip] ≤ Pr[skip]`), the caps
+with the exact trial's skip bound `rootTrial_prob_skip_le` and `Pr_C[skip] ≤ Pr[skip]`), the caps
 the other `e^{−4(ln N)²}/2` (`capTerm_le`).
 -/
 
@@ -20,7 +20,7 @@ open Real MeasureTheory
 open scoped ENNReal
 
 /-- **Timeout of the capped root step** (PDF p. 40; see the module docstring). -/
-theorem lemma_4_6_2_root_timeoutC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
+theorem rootOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
       (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
       ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
@@ -29,7 +29,7 @@ theorem lemma_4_6_2_root_timeoutC : EvParams fun P => ∀ C : PolyCtx, C.P = P �
           ENNReal.ofReal (exp (-4 * log P.N ^ 2)) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((lemma_4_6_2_root_skip).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  refine ((rootTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
   intro C hCP hC q₀ hq c hc c' hc' hLG hμ prim fac hfac hfacOk
   obtain ⟨hne, hKpos, -, hs⟩ := hsk C hCP hC q₀ hq c hc c' hc' hLG hμ
   subst hCP

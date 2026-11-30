@@ -243,7 +243,7 @@ theorem span_three_isMaximal (f : ℤ[X])
 /-- **Lemma 5.2 (uniqueness and exactness), assembled.** With `f̃` monic and `f̃ mod 3`
 irreducible: the Newton iterate `β̂` (balanced, `|b̂ⱼ| < 3^{2^K}/2`, `2β̂ ∉ (3)`) and any true
 square root `β` of the same `Γ̃` with `|bⱼ| < 3^{2^K}/2` satisfy `β = ±β̂` in `ℤ[X]`. -/
-theorem lemma52_exact (f : ℤ[X]) (hf : f.Monic)
+theorem eq_or_eq_neg_of_three_adic_sqrt (f : ℤ[X]) (hf : f.Monic)
     (hirr : Irreducible (f.map (Int.castRingHom (ZMod 3))))
     (Γ : AdjoinRoot f) (β βh : ℤ[X]) (hβ : β.degree < f.degree) (hβh : βh.degree < f.degree)
     (K : ℕ) (hbβ : ∀ j, 2 * |β.coeff j| < 3 ^ 2 ^ K) (hbβh : ∀ j, 2 * |βh.coeff j| < 3 ^ 2 ^ K)

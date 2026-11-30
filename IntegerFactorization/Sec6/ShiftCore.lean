@@ -4,7 +4,8 @@ import IntegerFactorization.Params
 /-!
 # Shift argument of Lemma 4.6(2) (PDF pp. 39–40)
 
-Common core of `step_lead`, `step_deriv` and `root_bad_cross`: if a vector `v ∈ L̃_N`-direction
+Common core of `P0_prime_dvd_cd_le`, `P0_prime_dvd_deriv_le` and `P0_prime_dvd_f_le`: if a vector
+`v ∈ L̃_N`-direction
 (`∑ vᵢ m_Nⁱ ≡ 0`) is such that the shifts `c ↦ c + u v`, `|u| ≤ U₀`, hit a predicate at most `K`
 times for every `c`, then `P₀(pred | L̃_N ∩ B̃) ≤ e^{1/16}(K/(2U₀+1) + L_N(1/3,−5))`
 (Lemma 4.2(2),(4)).
@@ -48,7 +49,7 @@ theorem LNBt_eq : C.LNBt = C.Bt.filter fun c => c - C.cstar ∈ C.latHom.ker := 
 
 open Classical in
 open Classical in
-theorem LNBt_eq' (inst : DecidablePred fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) :
+theorem filter_mem_ker_eq_LNBt (inst : DecidablePred fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) :
     @Finset.filter _ (fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) inst C.Bt = C.LNBt := by
   ext c
   simp only [LNBt, Finset.mem_filter, InLN_iff_latHom, AddMonoidHom.mem_ker, map_sub, latHom_cstar,
@@ -97,7 +98,7 @@ theorem shift_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         ≤ K) →
       C.P0 C.LNBt (C.Bt.filter pred) ≤ exp (1 / 16) * (K / (2 * U0 + 1) + L13 P.N (-5)) := by
   classical
-  refine (lemma_4_2_4.and lemma_4_2_2_tails).mono fun P _ ⟨h4, htails⟩ => ?_
+  refine (lemma_4_2_4.and P0_PLap_tails_le).mono fun P _ ⟨h4, htails⟩ => ?_
   intro C hCP hHyp v U0 Δ pred _ K hv hlin hΔ1 hΔW hlip hcount
   subst hCP
   have hm : (0 : ℝ) < 2 * U0 + 1 := by positivity
@@ -165,9 +166,10 @@ theorem shift_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
         · rintro ⟨h1, h3⟩; exact ⟨h1, C.LNBt_subset h1, h3⟩
       rw [this] at h3
       exact h3
-  obtain ⟨hlow, -⟩ := key hε0 (by rw [C.LNBt_eq']; convert tailMain using 2) hsupp hnn hmass hΔ1
+  obtain ⟨hlow, -⟩ := key hε0 (by rw [C.filter_mem_ker_eq_LNBt]; convert tailMain using 2) hsupp hnn
+      hmass hΔ1
     hΔW hlip2 Φ hΦ
-  rw [C.LNBt_eq'] at hlow
+  rw [C.filter_mem_ker_eq_LNBt] at hlow
   have hK0 : 0 ≤ K := le_trans (Nat.cast_nonneg _) (hcount 0)
   have hsumE : ∀ Ψ : ℤ → C.Vec → ℝ, ∑ u ∈ Finset.Icc (-(U0 : ℤ)) U0, C.E0 C.LNBt (Ψ u) =
       C.E0 C.LNBt (fun c => ∑ u ∈ Finset.Icc (-(U0 : ℤ)) U0, Ψ u c) := by

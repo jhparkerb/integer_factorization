@@ -215,6 +215,6 @@ structure FacB (fac : ℕ → Comp (List (ℕ × ℕ))) (N : ℕ) (S₁ S₂ : �
 /-- The inputs on which `Factor` calls `SingleSplit` above `N_alg` (Definition 6.1): odd,
 composite, not a prime power, no prime factor `≤ B`. -/
 def SSIn (N : ℕ) : Prop :=
-  Nalg < N ∧ Odd N ∧ ¬ N.Prime ∧ ¬ IsPrimePow N ∧ ∀ p, p.Prime → p ∣ N → (Params.stage4 N).B < p
+  Nalg < N ∧ Odd N ∧ ¬ N.Prime ∧ ¬ IsPrimePow N ∧ ∀ p, p.Prime → p ∣ N → (Params.ofN N).B < p
 
 end IntegerFactorization

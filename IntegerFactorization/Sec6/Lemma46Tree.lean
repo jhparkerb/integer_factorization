@@ -18,16 +18,17 @@ For fixed `(c̃⁽¹⁾, c̃⁽²⁾)` (a `DescCtx`) and a node `v`:
   `rootSum` is the same at the root.
 
 Steps (each with its paper reference; all proved):
-* `tree_local` (failure localization): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSum r`;
+* `descentTreeC_fail_le_sum_rootSumC` (failure localization):
+  `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSum r`;
   a statement about the program (union bound over `seqList`, depth `≤ r_max`).
-* `tree_node_bad`, `tree_root_bad` (Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4)): on the
+* `E2_nodeBadC_le`, `E2_rootBadC_le` (Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4)): on the
   history slices, `E[1_{B̃²_core} nodeBad] ≤ 2e^{−25(ln ln N)²}`.
-* `tree_node_cancel`, `tree_root_cancel` (tower property, `Pr[accept a] ≤ 2X_a/μ` on locally good
+* `E2_nodeStep_le`, `E2_rootStep_le` (tower property, `Pr[accept a] ≤ 2X_a/μ` on locally good
   nodes, `≤ log₂ N` candidate children, smoothness-cancelling bound `< 3`): one level of the
   backward telescoping costs a factor `3 log₂ N`.
 
-`tree_node_cancel` (expanded) is in `Sec6/TreeCancel.lean`, `tree_node_bad` (expanded) in
-`Sec6/TreeNode.lean`; `tree_root_cancel`, `tree_root_bad` (both
+`E2_nodeStep_le` (expanded) is in `Sec6/TreeCancel.lean`, `E2_nodeBadC_le` (expanded) in
+`Sec6/TreeNode.lean`; `E2_rootStep_le`, `E2_rootBadC_le` (both
 expanded) and the assembly `lemma_4_6_2_step_tree` (induction on the depth, proved) are in
 `Sec6/TreeRoot.lean`. -/
 
@@ -287,7 +288,7 @@ end PolyCtx
 
 end IntegerFactorization
 
-/-! ### Failure probabilities of the descent (used by `tree_local`) -/
+/-! ### Failure probabilities of the descent (used by `descentTreeC_fail_le_sum_rootSumC`) -/
 
 namespace IntegerFactorization
 open Real

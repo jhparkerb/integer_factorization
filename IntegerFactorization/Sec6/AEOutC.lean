@@ -9,7 +9,7 @@ which is not "never". So a fact that the algorithm learns from an accepted coin 
 `w̃_{y,u}(n) > 0` in `DescentTree`'s trials, Definition 4.5, PDF p. 38, hence the smoothness of
 `n`, Lemma 3.5(1)) holds on the outputs **almost surely**. `Comp.AEOut c P` says that the outputs
 of `c` satisfy `P` outside a null set of coin sequences; it composes along `bind` (the coin split
-makes the parts independent, `Comp.outProb_bind'`) and along the overwrite loop `iterate`. Every
+makes the parts independent, `Comp.outProb_bind_out`) and along the overwrite loop `iterate`. Every
 probability in the proof of Theorem 1.1, Step 3 (PDF pp. 47–48) is unchanged by a null set.
 
 * `AEOut`, `aeOut_of_allOut`, `AEOut.mono`, `AEOut.and`, `aeOut_bind`, `aeOut_bind_any`,

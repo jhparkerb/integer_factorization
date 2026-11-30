@@ -5,28 +5,34 @@ import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 /-!
 # Lemma 3.5(4)(a) — Siegel-free short-interval AP asymptotic (PDF pp. 21–23), item L3.5(4a)
 
-Depth 1: `lemma_3_5_4a` is proved from the skeleton steps `lemma_3_5_4a_step_*`.
+Depth 1: `lemma_3_5_4a` is proved from skeleton steps, one theorem per step.
 
 Notation (PDF p. 21): `g = g_AP = gcd(z₀, m_AP)`, `m′ = m_AP/g`, `z₀′ = z₀/g`,
 `H = 2m_AP R`, `X₀ = z₀ − m_AP R`, `δ₁ = H/X₀`, `η₁ = e^{−30(ln ln N)²}`; `w′ = c′₀,m′ ∗ c₁,m′^{∗3}`
 counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁ ∈ I′ = (y₁/2g, y₁/g]`,
 `gcd(m′₁, m′) = 1` and `pᵢ ∈ P_{m′}(y₁) = {p ∈ P(y₁) : p ∤ m′}`.
 
-* `step_reduce`: `∑_{|t| ≤ R} w(z₀ + m_AP t) = ∑_{n′ ≡ z₀′ (m′)} w′(n′) 1_{[1,1+δ₁]}(g n′/X₀)`.
+* `F_mul_avgW_eq_Sig`:
+  `∑_{|t| ≤ R} w(z₀ + m_AP t) = ∑_{n′ ≡ z₀′ (m′)} w′(n′) 1_{[1,1+δ₁]}(g n′/X₀)`.
 * Sandwich `Σ₋ ≤ Σ ≤ Σ₊` with the cutoffs `ψ±` of Lemma 3.1 (proved here: `Sig_mono`).
-* `step_orth` (proved): orthogonality mod `m′`,
+* `Sig_eq_Mψ_add_charSum` (proved): orthogonality mod `m′`,
   `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ≠ χ₀} χ̄(z₀′) S±(χ))`.
-* `step_prin`, `step_heavy_each` + `step_heavy_count` + `step_numeric`, `step_rest`: the three
+* `abs_Mψ_div_D_sub_nu_le`, `norm_Sχ_div_D_le` + `card_X1_le` + `step_numeric`,
+  `norm_charSum_X2_div_D_le`: the three
   pieces, each `≤ ¼e^{−27(ln ln N)²} ν(z₀)` after division by `D = (2R+1)(4u₀)! φ(m′)`.
-* `step_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
+* `mAP_X0_pos_and_cutoff_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
 
-Depth 2 (`step_prin`, `step_heavy_each`, `step_rest` are proved from sub-steps):
-* `step_prin` from `prin_brun` (Lemma 3.3(1) on `J_P`), `prin_restore`, `prin_edge`
-  (Lemma 3.1(1)), `lemma_3_5_3_continuity` and `prin_numeric` (proved).
-* `step_heavy_each` from `Sχ_eq_tuples` (proved), `heavy_inner` (partial summation + Lemma 3.3(2))
-  and `heavy_sum`.
-* `step_rest` from `rest_mellin`, `rest_pointwise`, `rest_L2` (combined by the proved
-  `sum_tbound`) and `rest_numeric`.
+Depth 2 (`abs_Mψ_div_D_sub_nu_le`, `norm_Sχ_div_D_le`, `norm_charSum_X2_div_D_le` are proved from
+sub-steps):
+* `abs_Mψ_div_D_sub_nu_le` from `abs_Mψ_indicator_sub_nubarRed_le` (Lemma 3.3(1) on `J_P`),
+  `abs_nubarRed_sub_nubar_le`, `abs_Mψ_sub_Mψ_indicator_le`
+  (Lemma 3.1(1)), `abs_nu_nubar_sub_nu_le` and `principal_err_numeric` (proved).
+* `norm_Sχ_div_D_le` from `Sχ_eq_tuples` (proved), `norm_inner_sum_le_heavyBound` (partial summation
+  + Lemma 3.3(2))
+  and `sum_heavyBound_div_D_le`.
+* `norm_charSum_X2_div_D_le` from `norm_charSum_X2_le_mellin`, `norm_Qpoly_pow_le_θls`,
+  `sum_norm_Qpoly_pow_le` (combined by the proved
+  `sum_tbound`) and `rest_mellin_terms_le`.
 
 The assembly gives `|avgW − ν(z₀)| ≤ ¾ e^{−27(ln ln N)²} ν(z₀)`.
 -/
@@ -35,7 +41,7 @@ namespace IntegerFactorization
 
 open Real
 
-namespace AP4a
+namespace APAsymp
 
 /-! ### Objects of the proof -/
 
@@ -447,16 +453,16 @@ theorem admissible_y_ge (x₀ : ℝ) : EvParams fun P =>
   exact le_trans (le_max_left _ _)
     ((log_le_log_iff (lt_of_lt_of_le one_pos (le_max_right _ _)) hy0).1 h2)
 
-end AP4a
+end APAsymp
 
-open AP4a
+open APAsymp
 
 /-- All hypotheses of Lemma 3.5(4)(a). -/
-def AP4aHyp (P : Params) (y₁ u₀ z₀ R mAP : ℕ) : Prop :=
-  AP4Hyp P y₁ u₀ z₀ mAP ∧ mAP ≤ QAP y₁ u₀ ∧ (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) ∧
+def APAsympHyp (P : Params) (y₁ u₀ z₀ R mAP : ℕ) : Prop :=
+  APHyp P y₁ u₀ z₀ mAP ∧ mAP ≤ QAP y₁ u₀ ∧ (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) ∧
     X0 z₀ R mAP * L13 P.N (-1 / 5) ≤ H mAP R ∧ H mAP R ≤ X0 z₀ R mAP * exp (-29 * P.llN ^ 2)
 
-theorem AP4aHyp.one_le_u₀ {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (h : AP4aHyp P y₁ u₀ z₀ R mAP) :
+theorem APAsympHyp.one_le_u₀ {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (h : APAsympHyp P y₁ u₀ z₀ R mAP) :
     1 ≤ u₀ := by
   obtain ⟨⟨⟨-, -, hu, -, -, -⟩, -, -, -⟩, -, -, -, -⟩ := h
   have : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu
@@ -551,7 +557,7 @@ theorem w'_eq_weight {y₁ u₀ z₀ mAP n : ℕ} (hg0 : 0 < g z₀ mAP) (hgy : 
 
 /-! ### Numeric helpers shared by the depth-2 steps -/
 
-namespace AP4a
+namespace APAsymp
 
 theorem nu_nonneg (X₀ : ℝ) (y₁ u₀ : ℕ) : 0 ≤ nu X₀ y₁ u₀ := by
   unfold nu
@@ -599,7 +605,7 @@ theorem one_lt_of_logy_ge {P : Params} (hL : LargeN P.N) {y₁ : ℕ}
   have := Real.log_nonpos hy0 hcon
   linarith
 
-end AP4a
+end APAsymp
 
 /-! ### Helpers for the pointwise bound on `Q` -/
 
@@ -607,7 +613,7 @@ theorem mem_primChars {r : ℕ} {χ : DirichletCharacter ℂ r} : χ ∈ primCha
   unfold primChars
   exact Set.Finite.mem_toFinset _
 
-namespace AP4a
+namespace APAsymp
 
 theorem m'_dvd (z₀ mAP : ℕ) : m' z₀ mAP ∣ mAP :=
   Nat.div_dvd_of_dvd (Nat.gcd_dvd_right _ _)
@@ -692,11 +698,11 @@ theorem norm_Qpoly_le_Pchi (y₁ z₀ mAP : ℕ) (hm : 0 < mAP)
         norm_sub_le _ _
     _ ≤ _ := by linarith
 
-end AP4a
+end APAsymp
 
 /-! ### Helpers for the Mellin-inversion step -/
 
-namespace AP4a
+namespace APAsymp
 
 open MeasureTheory
 
@@ -786,11 +792,11 @@ theorem sum_sum_integral {ι κ : Type*} (s : Finset ι) (t : Finset κ) (f : ι
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [integral_finsetSum _ (fun j hj => hf i hi j hj)]
 
-end AP4a
+end APAsymp
 
-/-! ### Helpers for the restored tuples (`prin_restore_gap`) -/
+/-! ### Helpers for the restored tuples (`nubar_sub_nubarRed_le`) -/
 
-namespace AP4a
+namespace APAsymp
 
 theorem sum_pi_inv (S : Finset ℕ) (n : ℕ) :
     ∑ p ∈ Fintype.piFinset (fun _ : Fin n => S), (1 : ℝ) / ((∏ i, p i : ℕ) : ℝ) =
@@ -919,11 +925,11 @@ theorem gap_key {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ : ℕ}
     _ ≤ exp (log (y₁ : ℝ)) := exp_le_exp.2 (by linarith)
     _ = y₁ := exp_log hy0
 
-end AP4a
+end APAsymp
 
 /-! ### Helpers for the heavy characters -/
 
-namespace AP4a
+namespace APAsymp
 
 /-- `∏_{p ∈ S} p/(p−1) ≤ |S| + 1` for a finite set of integers `≥ 2`. -/
 theorem prod_div_le_card_add_one (S : Finset ℕ) (hS : ∀ p ∈ S, 2 ≤ p) :
@@ -1065,11 +1071,11 @@ theorem heavy_num2 {Lm ly zc s L ll2 uk : ℝ} (hLm : 10 ^ 4 ≤ Lm) (hly : 17 *
     rw [exp_le_one_iff]; linarith
   linarith
 
-end AP4a
+end APAsymp
 
 
 /-- `z₀ ≥ exp(4u₀(ln y₁ − κ₀) − 2)` and `z₀ > 0`. -/
-theorem AP4aHyp.z_lower {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (hA : AP4aHyp P y₁ u₀ z₀ R mAP)
+theorem APAsympHyp.z_lower {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (hA : APAsympHyp P y₁ u₀ z₀ R mAP)
     (hX : 0 < X0 z₀ R mAP) :
     (0 : ℝ) < z₀ ∧ exp (4 * u₀ * (log y₁ - κ0) - 2) ≤ z₀ := by
   have hz := hA.1.2.2.2
@@ -1081,19 +1087,19 @@ theorem AP4aHyp.z_lower {P : Params} {y₁ u₀ z₀ R mAP : ℕ} (hA : AP4aHyp 
   exact ⟨hz0, (Real.le_log_iff_exp_le hz0).1 hlogz⟩
 
 /-- `X₀ ≥ z₀/2` (from `H ≤ X₀ e^{−29(ln ln N)²}`). -/
-theorem AP4aHyp.X0_ge_half {P : Params} (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
-    (hA : AP4aHyp P y₁ u₀ z₀ R mAP) (hX : 0 < X0 z₀ R mAP) :
+theorem APAsympHyp.X0_ge_half {P : Params} (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
+    (hA : APAsympHyp P y₁ u₀ z₀ R mAP) (hX : 0 < X0 z₀ R mAP) :
     (z₀ : ℝ) / 2 ≤ X0 z₀ R mAP := by
   have hhi := hA.2.2.2.2
-  have he29 := AP4a.exp_neg29_le_half hL
+  have he29 := APAsymp.exp_neg29_le_half hL
   have hHdef : H mAP R = 2 * ((mAP : ℝ) * R) := by unfold H; ring
   have h1 := hhi.trans (mul_le_mul_of_nonneg_left he29 hX.le)
   have h2 : X0 z₀ R mAP = z₀ - mAP * R := rfl
   linarith
 
 /-- `2R + 1 ≥ 4 e^{34 (ln ln N)²}` (the paper's `R ≥ y₁^{20}`, PDF p. 22). -/
-theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
-    (hA : AP4aHyp P y₁ u₀ z₀ R mAP) (_hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) :
+theorem APAsymp.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
+    (hA : APAsympHyp P y₁ u₀ z₀ R mAP) (_hm : 0 < mAP) (hX : 0 < X0 z₀ R mAP) :
     4 * exp (34 * P.llN ^ 2) ≤ 2 * (R : ℝ) + 1 := by
   have hX2 := hA.X0_ge_half hL hX
   obtain ⟨hz0, hz1⟩ := hA.z_lower hX
@@ -1101,12 +1107,12 @@ theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z�
   obtain ⟨hBy, -, hu, -, -, -⟩ := hadm
   have hu10 : (10 : ℝ) ≤ u₀ := le_trans (le_max_left _ _) hu
   have hl := hL.lam
-  have hly := AP4a.logy_ge hP hL hBy
-  have hy1' := AP4a.one_lt_of_logy_ge hL hly
+  have hly := APAsymp.logy_ge hP hL hBy
+  have hy1' := APAsymp.one_lt_of_logy_ge hL hly
   have hy0 : (0 : ℝ) < y₁ := by linarith
   have hy1 : 1 ≤ y₁ := by exact_mod_cast hy1'.le
   have hκ := Params.κ0_bounds
-  have hll2 := AP4a.llN_sq_le hL
+  have hll2 := APAsymp.llN_sq_le hL
   have hHdef : H mAP R = 2 * ((mAP : ℝ) * R) := by unfold H; ring
   have hyp : (y₁ : ℝ) ^ u₀ = exp (u₀ * log y₁) := by rw [exp_nat_mul, exp_log hy0]
   have hmq : (mAP : ℝ) ≤ exp (u₀ * log y₁) := by
@@ -1151,8 +1157,8 @@ theorem AP4a.R_large {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z�
 /-- **L3.5(4a) step (parameters)** (PDF p. 21): `m_AP ≥ 1` and `X₀ > 0` (both
 because `g_AP ≤ y₁^{3/10}` while `z₀ ≈ y₁^{4u₀}`, and `L_N(1/3,−1/5) < e^{−29(ln ln N)²}`), and
 `δ₁ ∈ (0, 1/2]`, `η₁ ∈ (0, 1/8]`, so Lemma 3.1 applies. -/
-theorem lemma_3_5_4a_step_params : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem mAP_X0_pos_and_cutoff_params : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       0 < mAP ∧ 0 < X0 z₀ R mAP ∧ δ1 z₀ R mAP ∈ Set.Ioc 0 (1 / 2) ∧ η1 P ∈ Set.Ioc 0 (1 / 8) := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN, eventually_exp_loglog_le (a := 30) (η := 1 / 8) (by norm_num)
@@ -1206,11 +1212,11 @@ theorem lemma_3_5_4a_step_params : EvParams fun P =>
 y₁/2`, every representation `n = m₁p₁⋯p_{4u₀−1}` with `g_AP ∣ n` has `gcd(g_AP, p₁⋯p_{4u₀−1}) = 1`,
 forcing `g_AP ∣ m₁`", so
 `Σ := ∑_{t=−R}^{R} w(z₀ + m_AP t) = ∑_{n′ ≡ z₀′ (m′)} w′(n′) 1_{[1,1+δ₁]}(g_AP n′/X₀)`. -/
-theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem F_mul_avgW_eq_Sig : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       F u₀ R * avgW y₁ u₀ z₀ mAP R =
         Sig y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) := by
-  refine (lemma_3_5_4a_step_params.and (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+  refine (mAP_X0_pos_and_cutoff_params.and (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL))).mono fun P hP ⟨hpar, hL⟩ y₁ u₀ z₀ R mAP hA => ?_
   classical
@@ -1391,10 +1397,7 @@ theorem lemma_3_5_4a_step_reduce : EvParams fun P =>
 
 /-! ### Early helpers -/
 
-namespace AP4a
-
-theorem exp_one_ge : (2.7 : ℝ) ≤ exp 1 :=
-  (lt_of_le_of_lt (by norm_num) Real.exp_one_gt_d9).le
+namespace APAsymp
 
 theorem w'_coprime {y₁ u₀ z₀ mAP n : ℕ} (h : w' y₁ u₀ z₀ mAP n ≠ 0) :
     Nat.Coprime n (m' z₀ mAP) := by
@@ -1422,15 +1425,15 @@ theorem nubarRed_le_nubar (X₀ H : ℝ) (hH : 0 ≤ H) (y₁ u₀ m : ℕ) :
   · intro p _ _
     positivity
 
-end AP4a
+end APAsymp
 
 /-! ### Counting infrastructure for the tuple sums (principal and heavy terms) -/
 
-namespace AP4a
+namespace APAsymp
 
 /-- `2 g_AP < y₁` (`g_AP ≤ y₁^{3/10}` and `y₁ ≥ 1024`). -/
 theorem two_g_lt {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y₁ u₀ z₀ R mAP : ℕ}
-    (hA : AP4aHyp P y₁ u₀ z₀ R mAP) : 2 * g z₀ mAP < y₁ := by
+    (hA : APAsympHyp P y₁ u₀ z₀ R mAP) : 2 * g z₀ mAP < y₁ := by
   obtain ⟨⟨hadm, -, hgy, -⟩, -, -, -, -⟩ := hA
   obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
   have hl := hL.lam
@@ -1696,11 +1699,11 @@ theorem Mψ_eq_tuples (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z
   refine Finset.sum_congr rfl fun p hp => Finset.sum_congr rfl fun k hk => ?_
   rw [hone p hp k hk, one_mul]
 
-end AP4a
+end APAsymp
 
 /-! ### Numerical and analytic helpers for the principal and heavy steps -/
 
-namespace AP4a
+namespace APAsymp
 
 theorem exp_le_one_add_two_mul {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : exp x ≤ 1 + 2 * x := by
   have h := Real.exp_bound_div_one_sub_of_interval h0 (by linarith)
@@ -1729,19 +1732,19 @@ theorem exp_two_ge : (4 : ℝ) ≤ exp 2 := by
   have h : exp 2 = exp 1 ^ 2 := by rw [← exp_nat_mul]; norm_num
   rw [h]
   calc (4 : ℝ) ≤ 2.7 ^ 2 := by norm_num
-    _ ≤ exp 1 ^ 2 := pow_le_pow_left₀ (by norm_num) exp_one_ge 2
+    _ ≤ exp 1 ^ 2 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 2
 
 theorem exp_seven_ge : (1000 : ℝ) ≤ exp 7 := by
   have h : exp 7 = exp 1 ^ 7 := by rw [← exp_nat_mul]; norm_num
   rw [h]
   calc (1000 : ℝ) ≤ 2.7 ^ 7 := by norm_num
-    _ ≤ exp 1 ^ 7 := pow_le_pow_left₀ (by norm_num) exp_one_ge 7
+    _ ≤ exp 1 ^ 7 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 7
 
 theorem exp_four_ge : (41 : ℝ) ≤ exp 4 := by
   have h : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
   rw [h]
   calc (41 : ℝ) ≤ 2.7 ^ 4 := by norm_num
-    _ ≤ exp 1 ^ 4 := pow_le_pow_left₀ (by norm_num) exp_one_ge 4
+    _ ≤ exp 1 ^ 4 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 4
 
 /-- `4 ln N ≤ e^{5 (ln ln N)²}` and `96 ln N ≤ e^{(ln ln N)²}`. -/
 theorem lnN_le_exp {P : Params} (hL : LargeN P.N) :
@@ -1953,11 +1956,11 @@ theorem win_cnt_le {y₁ g m P : ℕ} (hg : 0 < g) (hm : 1 ≤ m) {X0' z : ℝ} 
   have := mul_le_mul_of_nonneg_left hLp1 hC0
   nlinarith [h2, this, hLp0]
 
-end AP4a
+end APAsymp
 
 /-! ### Algebraic helpers for the tuple sums of the principal term -/
 
-namespace AP4a
+namespace APAsymp
 
 /-- `ω/z + e^{−ℓ₀} ≤ (3/2) e^{−35(ln ln N)²}` for `ω ≤ 2 ln N`. -/
 theorem coef_le {P : Params} (hL : LargeN P.N) {w : ℝ} (hw : w ≤ 2 * log (P.N : ℝ)) :
@@ -2017,9 +2020,9 @@ theorem brun_E1_bound {E1 e S1 F φ m R nbr lnN ν D e34 : ℝ} (hE1 : E1 ≤ 3 
     nlinarith [this]
   linarith
 
-end AP4a
+end APAsymp
 
-namespace AP4a
+namespace APAsymp
 
 /-- Final algebra of the edge step. -/
 theorem edge_E_bound {φ m E1 η g Sinv F ν R u lnN D e29 : ℝ}
@@ -2062,18 +2065,18 @@ theorem edge_E_bound {φ m E1 η g Sinv F ν R u lnN D e29 : ℝ}
   have h10 : 16 * η * R * (2 * φ) * (10 * lnN * F * ν) = 320 * (η * lnN * R * φ * F * ν) := by ring
   nlinarith [h5, h6, h7, h8, h9, h10, hT0]
 
-end AP4a
+end APAsymp
 
 /-- **L3.5(4a) step (tuple-count error terms)**: the per-tuple additive errors of Lemma 3.3 (at most
 `12 z^{2ℓ₀} y₁^{3/5}` each, e.g. `6 z^{2ℓ₀} √r ln r` with `r ≤ y₁^{3/5}`) summed over all tuples
 in `P(y₁)^{4u₀−1}` and divided by `D` are `≤ ½ e^{−34(ln ln N)²} ν(z₀)` (this is the second part of
-`heavy_sum`, stated generally). -/
-theorem lemma_3_5_4a_step_card_err (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ A2 : ℝ,
+`sum_heavyBound_div_D_le`, stated generally). -/
+theorem tuple_err_sum_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ A2 : ℝ,
       A2 ≤ 12 * zc P * (y₁ : ℝ) ^ ((3 : ℝ) / 5) →
         A2 * ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) ≤
           (1 / 2) * (exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ * D u₀ z₀ R mAP) := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_sandwich hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
     (EvParams.of_eventually
       (Φ := fun P => LargeN P.N ∧ P.llN ^ 4 ≤ (1 / 30000) * Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_ll4_le (δ := 1 / 30000) (by norm_num)]
@@ -2294,14 +2297,14 @@ cancellation `(g_AP m′)^{-1} = m_AP^{-1} = 2R/H`, `m′/φ(m′) ≤ 3 ln N`,
 `Z_𝒫(y₁)^{4u₀−1}/(4u₀)! ≤ 10 √u₀ ν(z₀;y₁,u₀)` give
 `|M_prin/D − (2R/(2R+1)) ν̄_{m′}(X₀, H)| ≤ e^{−34(ln ln N)²} ν(z₀)`
 (`ν̄_{m′}` = `nubarRed`, the sum over `P_{m′}(y₁)^{4u₀−1}`). -/
-theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem abs_Mψ_indicator_sub_nubarRed_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       |Mψ y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) / D u₀ z₀ R mAP -
           (2 * (R : ℝ) / (2 * R + 1)) *
             nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP)| ≤
         exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_continuity hC.pnt)).and
-    ((lemma_3_5_4a_step_card_err hC).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
+    ((tuple_err_sum_le hC).and
       (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
         filter_upwards [eventually_LargeN] with N hL P hPN _
         subst hPN; exact hL)))).mono ?_
@@ -2544,13 +2547,13 @@ theorem lemma_3_5_4a_step_prin_brun (hC : ClassicalInputs) : EvParams fun P =>
 /-- **L3.5(4a) step (principal term, restored tuples)** (PDF p. 22): restoring the
 tuples with some `pᵢ ∣ m′` adds at most `(4u₀−1) 2^{ω(m′)} y₁^{-1} Z_P^{4u₀−2}/(4u₀)! ≪
 y₁^{-1/2} ν(z₀)` (part (3)). -/
-theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem nubar_sub_nubarRed_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ -
           nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) ≤
         (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hC.pnt
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_sandwich hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
     ((admissible_y_ge y₀).and (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL)))).mono ?_
@@ -2759,11 +2762,11 @@ theorem lemma_3_5_4a_step_prin_restore_gap (hC : ClassicalInputs) : EvParams fun
 
 /-- **L3.5(4a) step (principal term, the factor `2R/(2R+1)`)** (PDF p. 22):
 `(2R+1)^{-1} ≤ y₁^{-20}` (as `R ≥ y₁^{20}`) and `ν̄ ≤ 2ν` (part (3)). -/
-theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem nubar_div_two_R_add_one_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       1 / (2 * (R : ℝ) + 1) * nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ ≤
         (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_continuity hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -2794,7 +2797,7 @@ theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams 
     have h1 := (abs_le.1 hc).2
     nlinarith [mul_le_mul_of_nonneg_right h28 hν0]
   -- `1/(2R+1) ≤ ¼ e^{−34 (ln ln N)²}`
-  have hR := AP4a.R_large hP hL hA hm hX
+  have hR := APAsymp.R_large hP hL hA hm hX
   have h2R : (0 : ℝ) < 2 * R + 1 := by positivity
   have hinv : 1 / (2 * (R : ℝ) + 1) ≤ (1 / 4) * exp (-34 * P.llN ^ 2) := by
     rw [div_le_iff₀ h2R]
@@ -2810,12 +2813,12 @@ theorem lemma_3_5_4a_step_prin_restore_factor (hC : ClassicalInputs) : EvParams 
 
 /-- **L3.5(4a) step (principal term, restoring tuples)** (PDF p. 22): `2R/(2R+1) =
 1 − O(y₁^{-20})` and the restored tuples. Proved from `_gap` and `_factor`. -/
-theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem abs_nubarRed_sub_nubar_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       |(2 * (R : ℝ) / (2 * R + 1)) * nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) -
           nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀| ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_4a_step_prin_restore_gap hC)).and
-    (lemma_3_5_4a_step_prin_restore_factor hC)).mono fun P _ h y₁ u₀ z₀ R mAP hA => ?_
+  refine ((mAP_X0_pos_and_cutoff_params.and (nubar_sub_nubarRed_le hC)).and
+    (nubar_div_two_R_add_one_le hC)).mono fun P _ h y₁ u₀ z₀ R mAP hA => ?_
   obtain ⟨⟨hpar, hgap⟩, hfac⟩ := h
   obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
   have hHpos : 0 < H mAP R := lt_of_lt_of_le (mul_pos hX (exp_pos _)) hA.2.2.2.1
@@ -2843,14 +2846,14 @@ theorem lemma_3_5_4a_step_prin_restore (hC : ClassicalInputs) : EvParams fun P =
 `|M±_prin − M_prin|` by the sum of `w′(n′)` over two intervals `g n′ ∈ [X₀ e^{−η₁δ₁}, X₀ e^{η₁δ₁}]`,
 `[(X₀+H)e^{−η₁δ₁}, (X₀+H)e^{η₁δ₁}]` of length `≤ 6η₁H`; Lemma 3.3(1) as above gives
 `≤ (240 √u₀ η₁ + O(y₁^{-0.65})) ν(z₀) ≤ e^{−29(ln ln N)²} ν(z₀)` after division by `D`. -/
-theorem lemma_3_5_4a_step_prin_edge (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem abs_Mψ_sub_Mψ_indicator_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP -
             Mψ y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) / D u₀ z₀ R mAP| ≤
           exp (-29 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_sandwich hC.pnt)).and
-    ((lemma_3_5_4a_step_card_err hC).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+    ((tuple_err_sum_le hC).and
       (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
         filter_upwards [eventually_LargeN] with N hL P hPN _
         subst hPN; exact hL)))).mono ?_
@@ -3205,7 +3208,7 @@ theorem lemma_3_5_4a_step_prin_edge (hC : ClassicalInputs) : EvParams fun P =>
   linarith [hsumabs, hsumC, hK, hN, hνD, hνD2, hνD3]
 
 /-- **L3.5(4a) step (principal term, numerics)**: the four errors add up to `¼e^{−27(ln ln N)²}`. -/
-theorem lemma_3_5_4a_step_prin_numeric : EvParams fun P =>
+theorem principal_err_numeric : EvParams fun P =>
     exp (-29 * P.llN ^ 2) + 2 * exp (-34 * P.llN ^ 2) + exp (-28 * P.llN ^ 2) ≤
       (1 / 4) * exp (-27 * P.llN ^ 2) := by
   refine EvParams.of_eventually ?_
@@ -3235,14 +3238,14 @@ theorem lemma_3_5_4a_step_prin_numeric : EvParams fun P =>
 `J_P`, the `φ(m′)` cancellation, restoring tuples with `pᵢ ∣ m′`, part (3) (`ν̄ ≈ ν`) and
 Lemma 3.1(1) for `ψ± − 1` give
 `|M±_prin/((2R+1)(4u₀)! φ(m′)) − ν(z₀)| ≤ ¼e^{−27(ln ln N)²} ν(z₀)`. -/
-theorem lemma_3_5_4a_step_prin (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem abs_Mψ_div_D_sub_nu_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP - nu z₀ y₁ u₀| ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_continuity hC.pnt)).and
-    (((lemma_3_5_4a_step_prin_brun hC).and (lemma_3_5_4a_step_prin_restore hC)).and
-      ((lemma_3_5_4a_step_prin_edge hC).and lemma_3_5_4a_step_prin_numeric))).mono
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
+    (((abs_Mψ_indicator_sub_nubarRed_le hC).and (abs_nubarRed_sub_nubar_le hC)).and
+      ((abs_Mψ_sub_Mψ_indicator_le hC).and principal_err_numeric))).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
   obtain ⟨⟨hpar, hcont⟩, ⟨hbrun, hrest⟩, hedge, hnum⟩ := h
   obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
@@ -3279,14 +3282,14 @@ with product `P`, the inner sum `∑_{m′₁ ∈ I′, (m′₁,m′)=1} χ*(m�
 interval of length `≤ 2H/(gP)` and nonempty only for `P ≤ 4X₀/y₁`; Riemann–Stieltjes partial
 summation (`∫ |f_P′| ≤ ∫ |ψ±′| = 2`, Lemma 3.1(1)) and Lemma 3.3(2) with
 `z = ⌈e^{40(ln ln N)²}⌉`, `ℓ₀ = ⌈35(ln ln N)²⌉` bound it by `3 sup|A| ≤ heavyBound`. -/
-theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem norm_inner_sum_le_heavyBound (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ∀ χ ∈ X1 P.N y₁ z₀ mAP, ∀ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
           ‖∑ k ∈ redIntsCop y₁ (g z₀ mAP) (m' z₀ mAP), χ (k : ZMod (m' z₀ mAP)) *
               (ψ (g z₀ mAP * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) : ℂ)‖ ≤
             heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i) := by
-  refine (lemma_3_5_4a_step_params.and
+  refine (mAP_X0_pos_and_cutoff_params.and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -3574,18 +3577,18 @@ theorem lemma_3_5_4a_step_heavy_inner (hC : ClassicalInputs) : EvParams fun P =>
 `|P(y₁)|^{4u₀−1} y₁/(X₀ (4u₀)! ν) ≤ L_N(1/3, 0.005)` and
 `z^{2ℓ₀} √r ln r · g X₀/(y₁ H) ≤ y₁^{−0.37}` (`r ≤ y₁^{3/5}`, `g ≤ y₁^{3/10}`), gives `≤
 e^{−34(ln ln N)²} ν(z₀)`. -/
-theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem sum_heavyBound_div_D_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       ∀ χ ∈ X1 P.N y₁ z₀ mAP,
         (∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
             heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i)) / D u₀ z₀ R mAP ≤
           exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine (((lemma_3_5_4a_step_params.and (lemma_3_5_3_sandwich hC.pnt)).and
+  refine (((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
     (EvParams.of_eventually
       (Φ := fun P => LargeN P.N ∧ P.llN ^ 4 ≤ (1 / 30000) * Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_ll4_le (δ := 1 / 30000) (by norm_num)]
         with N hL h4 P hPN _
-      subst hPN; exact ⟨hL, h4⟩))).and (lemma_3_5_4a_step_card_err hC)).mono ?_
+      subst hPN; exact ⟨hL, h4⟩))).and (tuple_err_sum_le hC)).mono ?_
   rintro P hP ⟨⟨⟨hpar, hsand⟩, hL, hll4⟩, hcard⟩ y₁ u₀ z₀ R mAP hA χ hχ
   obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
   have hX2 := hA.X0_ge_half hL hX
@@ -3817,13 +3820,13 @@ theorem lemma_3_5_4a_step_heavy_sum (hC : ClassicalInputs) : EvParams fun P =>
 /-- **L3.5(4a) step (one heavy character)** (PDF p. 22): for `χ ∈ X₁`, partial
 summation in `m′₁` against Lemma 3.3(2) (Pólya–Vinogradov, conductor `r ≤ y₁^{3/5}`) gives
 `|S±(χ)|/((2R+1)(4u₀)! φ(m′)) ≤ e^{−34(ln ln N)²} ν(z₀)`. -/
-theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem norm_Sχ_div_D_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ∀ χ ∈ X1 P.N y₁ z₀ mAP,
           ‖Sχ y₁ u₀ z₀ R mAP χ ψ‖ / D u₀ z₀ R mAP ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_4a_step_heavy_inner hC)).and
-    (lemma_3_5_4a_step_heavy_sum hC)).mono
+  refine ((mAP_X0_pos_and_cutoff_params.and (norm_inner_sum_le_heavyBound hC)).and
+    (sum_heavyBound_div_D_le hC)).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ χ hχ => ?_
   obtain ⟨⟨hpar, hin⟩, hsum⟩ := h
   obtain ⟨hm, hX, ⟨-, hδ⟩, -⟩ := hpar y₁ u₀ z₀ R mAP hA
@@ -3858,8 +3861,8 @@ theorem lemma_3_5_4a_step_heavy_each (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **L3.5(4a) step (number of heavy characters)** (PDF p. 22): `|X₁| ≤ (ln N)^83`
 by part (2) (a character mod `m′` is determined by its primitive character). -/
-theorem lemma_3_5_4a_step_heavy_count (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem card_X1_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       ((X1 P.N y₁ z₀ mAP).card : ℝ) ≤ (log P.N) ^ 83 := by
   refine (lemma_3_5_2 hC.largeSieve hC.pnt).mono fun P _ h y₁ u₀ z₀ R mAP hA => ?_
   classical
@@ -3881,8 +3884,8 @@ trivial bounds `|A| ≤ y₁/g`, `|Q| ≤ |P(y₁)|` on the tail `|t| > T_Mel`, 
 `∑_{χ ∈ X₂} |A||Q|^{4u₀−1}` on `|t| ≤ T_Mel`, then
 `|∑_{χ ∈ X₂} χ̄(z₀′) S±(χ)| ≤ (2π)^{−1} ‖ψ̂‖₁ K + (2π)^{−1} |X₂| (y₁/g) |P(y₁)|^{4u₀−1}
 ∫_{|t|>T_Mel} |ψ̂|`. -/
-theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem norm_charSum_X2_le_mellin : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ∀ K : ℝ, (∀ t : ℝ, |t| ≤ TMel P.N →
             ∑ χ ∈ X2 P.N y₁ z₀ mAP,
@@ -3891,7 +3894,7 @@ theorem lemma_3_5_4a_step_rest_mellin : EvParams fun P =>
             (1 / (2 * π)) * mnorm ψ * K +
               (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
                 ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ := by
-  refine lemma_3_5_4a_step_params.mono ?_
+  refine mAP_X0_pos_and_cutoff_params.mono ?_
   intro P hP hpar y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ K hK
   obtain ⟨hm, hX, ⟨-, hδ⟩, -⟩ := hpar y₁ u₀ z₀ R mAP hA
   have hmR : (0 : ℝ) ≤ mAP * R := by positivity
@@ -4106,12 +4109,12 @@ induced by `χ*` mod `r` (`r ∣ m′ ∣ m_AP`, so `r ≤ Q_AP`) and `|t| ≤ T
 `χ* ∉ X_heavy(y₁)` gives `|P_{y₁}(χ*,it)| ≤ (ln N)^{−20}|P(y₁)|`; if `r > y₁^{3/5}` then
 `r ∉ F_bad` gives `|P_{y₁}(χ*,it)|^{u₀} ≤ θ_ls |P(y₁)|^{u₀}`; removing the `≤ 2 ln N` primes
 `p ∣ m′` gives `|Q(χ,it)|^{u₀} ≤ (11/10)θ_ls |P(y₁)|^{u₀}` (we state the constant `2`). -/
-theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem norm_Qpoly_pow_le_θls (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       ∀ χ ∈ X2 P.N y₁ z₀ mAP, ∀ t : ℝ, |t| ≤ TMel P.N →
         ‖Qpoly y₁ z₀ mAP χ t‖ ^ u₀ ≤ 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by
   obtain ⟨x₀, hx4, hx₀⟩ := dyadicPrimes_card_ge hC.pnt
-  refine ((lemma_3_5_4a_step_params.and (admissible_y_ge x₀)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (admissible_y_ge x₀)).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -4261,9 +4264,9 @@ theorem lemma_3_5_4a_step_rest_pointwise (hC : ClassicalInputs) : EvParams fun P
     _ ≤ 2 * s ^ u₀ := pow_add_le u₀ hspos hb0 hub
     _ = 2 * θls P.N * ((dyadicPrimes y₁).card : ℝ) ^ u₀ := by rw [hspow]; ring
 
-/-! ### Proof of the `L²` count (`rest_L2`) -/
+/-! ### Proof of the `L²` count (`sum_norm_Qpoly_pow_le`) -/
 
-namespace AP4a
+namespace APAsymp
 
 /-- Ordered `k`-tuples of primes with product `n`: at most `k!`. -/
 theorem card_tuple_prod_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (k n : ℕ) :
@@ -4490,7 +4493,7 @@ theorem sum_norm_pow_le (m : ℕ) [NeZero m] (S : Finset ℕ) (hS : ∀ p ∈ S,
         · rw [ite_eq_right (mt (hiff f g).1 hc)]
           simp [hc]
 
-end AP4a
+end APAsymp
 
 /-- **L3.5(4a) step (remaining characters, `L²` count)** (PDF p. 23): orthogonality
 `φ(m′)^{-1}∑_χ |Q(χ,it)|^{2u₀} ≤ ∑_{n₁} c₁(n₁) ∑_{n₂ ≡ n₁ (m′)} c₁(n₂)`, and for fixed `n₁` and
@@ -4498,14 +4501,14 @@ end AP4a
 (`k = ⌈ln m′/ln(y₁/2)⌉ ≤ u₀`, `m′ < y₁^{u₀/2}`), at most `2y₁^k/m′` integers with `≤ k!`
 representations each: `∑_{χ ∈ X} |Q(χ,it)|^{2u₀} ≤ φ(m′) · 2(3u₀ ln y₁)^{u₀}|P(y₁)|^{2u₀}/m′`
 for any set `X` of characters mod `m′`. -/
-theorem lemma_3_5_4a_step_rest_L2 (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP →
+theorem sum_norm_Qpoly_pow_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       ∀ (X : Finset (DirichletCharacter ℂ (m' z₀ mAP))) (t : ℝ),
         ∑ χ ∈ X, ‖Qpoly y₁ z₀ mAP χ t‖ ^ (2 * u₀) ≤
           Nat.totient (m' z₀ mAP) *
             (2 * (3 * u₀ * log y₁) ^ u₀ * ((dyadicPrimes y₁).card : ℝ) ^ (2 * u₀) / m' z₀ mAP) := by
   obtain ⟨x₀, hx4, hx₀⟩ := dyadicPrimes_card_ge hC.pnt
-  refine (lemma_3_5_4a_step_params.and (admissible_y_ge x₀)).mono
+  refine (mAP_X0_pos_and_cutoff_params.and (admissible_y_ge x₀)).mono
     fun P _ h y₁ u₀ z₀ R mAP hA X t => ?_
   obtain ⟨hpar, hyge⟩ := h
   obtain ⟨hm, -, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
@@ -4571,21 +4574,21 @@ theorem lemma_3_5_4a_step_rest_L2 (hC : ClassicalInputs) : EvParams fun P =>
         gcongr
     _ = _ := by ring
 
-/-! ### Helpers for `rest_numeric` -/
+/-! ### Helpers for `rest_mellin_terms_le` -/
 
-namespace AP4a
+namespace APAsymp
 
 theorem exp_ten_ge : (12800 : ℝ) ≤ exp 10 := by
   have h : exp 10 = exp 1 ^ 10 := by rw [← exp_nat_mul]; norm_num
   rw [h]
   calc (12800 : ℝ) ≤ 2.7 ^ 10 := by norm_num
-    _ ≤ exp 1 ^ 10 := pow_le_pow_left₀ (by norm_num) exp_one_ge 10
+    _ ≤ exp 1 ^ 10 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 10
 
 theorem exp_18_ge : (26700000 : ℝ) ≤ exp 18 := by
   have h : exp 18 = exp 1 ^ 18 := by rw [← exp_nat_mul]; norm_num
   rw [h]
   calc (26700000 : ℝ) ≤ 2.7 ^ 18 := by norm_num
-    _ ≤ exp 1 ^ 18 := pow_le_pow_left₀ (by norm_num) exp_one_ge 18
+    _ ≤ exp 1 ^ 18 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 18
 
 /-- `(1 + s) e^{−s/10} ≤ e^{−s/20}` for `s ≥ 1000`. -/
 theorem tail_exp_bound {s : ℝ} (hs : 1000 ≤ s) : (1 + s) * exp (-s / 10) ≤ exp (-s / 20) := by
@@ -4626,7 +4629,7 @@ theorem card_X2_le (N : ℝ) (y₁ z₀ mAP : ℕ) (hm : 0 < mAP) :
     exact DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity ℂ (m' z₀ mAP)
   exact_mod_cast h1.trans h2.le
 
-/-- First numerical core of `rest_numeric` (the `‖ψ̂‖₁ K` term), in log-space form. -/
+/-- First numerical core of `rest_mellin_terms_le` (the `‖ψ̂‖₁ K` term), in log-space form. -/
 theorem rest_num1 {Λ a u ly κ Cq sq : ℝ} (_hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ Λ / 10 ^ 5) (ha1 : 1 ≤ a)
     (hu : u ≤ Λ / 400) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2)
     (hCq : Cq ≤ exp (Λ / 4)) (hCq0 : 0 ≤ Cq) (hsq : sq ≤ u) (hsq0 : 0 ≤ sq) :
@@ -4671,7 +4674,7 @@ theorem rest_num1 {Λ a u ly κ Cq sq : ℝ} (_hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ 
     _ ≤ (1 / 16) * exp (-27 * a) * exp (4 * u * (ly - κ) - 2 - Λ / 5) := by
         rw [hZ]; linarith [hkey]
 
-/-- Second numerical core of `rest_numeric` (the tail `|t| > T_Mel` term). -/
+/-- Second numerical core of `rest_mellin_terms_le` (the tail `|t| > T_Mel` term). -/
 theorem rest_num2 {Λ a u ly lnN s sq : ℝ} (hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ Λ / 10 ^ 5)
     (hu : u ≤ Λ / 400) (hsq : sq ≤ u) (hsq0 : 0 ≤ sq)
     (hq : 4 * u * ly ≤ lnN / 2) (hlnN : lnN ≤ exp (Λ / 10 ^ 6))
@@ -4727,23 +4730,23 @@ theorem rest_num2 {Λ a u ly lnN s sq : ℝ} (hΛ : 10 ^ 4 ≤ Λ) (ha : a ≤ �
     _ = (10 ^ 7 / 3) * exp (Λ / 400 + 4 * u * ly + 30 * a + -s / 20) := step2
     _ ≤ (1 / 8) * exp (-27 * a) := by rw [hW]; nlinarith [h5]
 
-end AP4a
+end APAsymp
 
 /-- **L3.5(4a) step (remaining characters, numerics)** (PDF pp. 22–23):
 with `‖ψ̂±‖₁ ≤ 120 + 4 ln(1/η₁) ≤ 130(ln ln N)²` and the tail bound of Lemma 3.1(2)
 (`T_Mel ≥ 2000/σ`, `σ = η₁δ₁/2 ≥ L_N(1/3,−0.21)`, `exp(−√(σT_Mel)/10) ≪ N^{−100}`), the bound
 `y₁|P(y₁)|^{4u₀−1}/(X₀(4u₀)! ν(z₀)) ≤ L_N(1/3, 0.005)` from part (3), `δ₁ ≥ L_N(1/3,−1/5)`,
 `θ_ls = L_N(1/3,−3/5)`, `(3u₀ ln y₁)^{u₀} ≤ L_N(1/3, 0.25)`, `φ(m′) ≤ m′`,
-`(2R+1) ≥ H/(g m′)`: the two terms of `step_rest_mellin` with `K = restK` are at most
+`(2R+1) ≥ H/(g m′)`: the two terms of `norm_charSum_X2_le_mellin` with `K = restK` are at most
 `¼e^{−27(ln ln N)²} ν(z₀) D` (the first is `≤ L_N(1/3,−0.14) ν D`, the tail `≤ N^{−50} ν D`). -/
-theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem rest_mellin_terms_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         (1 / (2 * π)) * mnorm ψ * restK P y₁ u₀ z₀ mAP +
             (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
               ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ * D u₀ z₀ R mAP := by
-  refine ((lemma_3_5_4a_step_params.and (lemma_3_5_3_sandwich hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -5054,14 +5057,14 @@ theorem lemma_3_5_4a_step_rest_numeric (hC : ClassicalInputs) : EvParams fun P =
 (off `X_heavy` and `F_bad`), the `L²` count of `k`-fold prime products in a residue class, and
 part (3) give `|∑_{χ ∈ X₂} χ̄(z₀′)S±(χ)|/((2R+1)(4u₀)! φ(m′)) ≤ L_N(1/3,−0.14) ν(z₀) ≤
 ¼e^{−27(ln ln N)²} ν(z₀)`. -/
-theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4aHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
+theorem norm_charSum_X2_div_D_le (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP → ∀ ψm ψp : ℝ → ℝ,
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         ‖charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ‖ / D u₀ z₀ R mAP ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((lemma_3_5_4a_step_params.and lemma_3_5_4a_step_rest_mellin).and
-    ((lemma_3_5_4a_step_rest_pointwise hC).and ((lemma_3_5_4a_step_rest_L2 hC).and
-      (lemma_3_5_4a_step_rest_numeric hC)))).mono
+  refine ((mAP_X0_pos_and_cutoff_params.and norm_charSum_X2_le_mellin).and
+    ((norm_Qpoly_pow_le_θls hC).and ((sum_norm_Qpoly_pow_le hC).and
+      (rest_mellin_terms_le hC)))).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
   obtain ⟨⟨hpar, hmel⟩, hpt, hL2, hnum⟩ := h
   obtain ⟨hm, -, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
@@ -5079,7 +5082,7 @@ theorem lemma_3_5_4a_step_rest (hC : ClassicalInputs) : EvParams fun P =>
 
 /-- **L3.5(4a) step (numerics)** (PDF p. 22): `(ln N)^83 e^{−34(ln ln N)²} ≤
 ¼e^{−27(ln ln N)²}`. -/
-theorem lemma_3_5_4a_step_numeric : EvParams fun P =>
+theorem log_pow_83_mul_exp_neg34_le : EvParams fun P =>
     (log P.N) ^ 83 * exp (-34 * P.llN ^ 2) ≤ (1 / 4) * exp (-27 * P.llN ^ 2) := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_loglog_ge 20, eventually_log_ge 1] with N h h1 P hPN _
@@ -5096,7 +5099,7 @@ theorem lemma_3_5_4a_step_numeric : EvParams fun P =>
 
 /-! ### Assembly -/
 
-namespace AP4a
+namespace APAsymp
 
 theorem w'_nonneg (y₁ u₀ z₀ mAP n : ℕ) : 0 ≤ w' y₁ u₀ z₀ mAP n := Nat.cast_nonneg _
 
@@ -5137,12 +5140,12 @@ theorem charSum_split (N : ℝ) (y₁ u₀ z₀ R mAP : ℕ) (ψ : ℝ → ℝ) 
   rw [hX2, X1, Finset.sum_filter_add_sum_filter_not]
 
 
-end AP4a
+end APAsymp
 
 /-- **L3.5(4a) step (orthogonality)** (PDF p. 22): "By Dirichlet character
 orthogonality modulo `m′`, `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ∈ X₁} χ̄(z₀′)S±(χ) +
 ∑_{χ ∈ X₂} χ̄(z₀′)S±(χ))`" (here for any weight `ψ`, all nonprincipal `χ` at once). -/
-theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ : ℝ → ℝ) :
+theorem Sig_eq_Mψ_add_charSum (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ : ℝ → ℝ) :
     ((Sig y₁ u₀ z₀ R mAP ψ : ℝ) : ℂ) = (1 / (Nat.totient (m' z₀ mAP) : ℂ)) *
       ((Mψ y₁ u₀ z₀ R mAP ψ : ℂ) + charSum y₁ u₀ z₀ R mAP (Xall z₀ mAP) ψ) := by
   classical
@@ -5195,20 +5198,20 @@ theorem lemma_3_5_4a_step_orth (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (ψ :
 
 /-- **L3.5(4)(a)** Siegel-free short-interval AP asymptotic. -/
 theorem lemma_3_5_4a (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ y₁ u₀ z₀ R mAP : ℕ, AP4Hyp P y₁ u₀ z₀ mAP →
+    ∀ y₁ u₀ z₀ R mAP : ℕ, APHyp P y₁ u₀ z₀ mAP →
       mAP ≤ QAP y₁ u₀ → (∀ f ∈ Fbad P.N y₁ u₀, ¬ f ∣ mAP) →
       let H : ℝ := 2 * mAP * R
       let X₀ : ℝ := (z₀ : ℝ) - mAP * R
       X₀ * L13 P.N (-1 / 5) ≤ H → H ≤ X₀ * exp (-29 * P.llN ^ 2) →
       |avgW y₁ u₀ z₀ mAP R - nu z₀ y₁ u₀| ≤ exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  have HH := ((lemma_3_5_4a_step_params.and lemma_3_5_4a_step_reduce).and
-    ((lemma_3_5_4a_step_prin hC).and (lemma_3_5_4a_step_heavy_each hC))).and
-    (((lemma_3_5_4a_step_heavy_count hC).and (lemma_3_5_4a_step_rest hC)).and
-      lemma_3_5_4a_step_numeric)
+  have HH := ((mAP_X0_pos_and_cutoff_params.and F_mul_avgW_eq_Sig).and
+    ((abs_Mψ_div_D_sub_nu_le hC).and (norm_Sχ_div_D_le hC))).and
+    (((card_X1_le hC).and (norm_charSum_X2_div_D_le hC)).and
+      log_pow_83_mul_exp_neg34_le)
   refine HH.mono fun P _ hP => ?_
   obtain ⟨⟨⟨hpar, hred⟩, ⟨hprin, heach⟩⟩, ⟨hcount, hrest⟩, hnum⟩ := hP
   intro y₁ u₀ z₀ R mAP h4 hQ hF H X₀ hlo hhi
-  have hA : AP4aHyp P y₁ u₀ z₀ R mAP := ⟨h4, hQ, hF, hlo, hhi⟩
+  have hA : APAsympHyp P y₁ u₀ z₀ R mAP := ⟨h4, hQ, hF, hlo, hhi⟩
   obtain ⟨hm, hX, hδ, hη⟩ := hpar y₁ u₀ z₀ R mAP hA
   obtain ⟨ψm, ψp, hψ⟩ := cutoffPair_exists _ _ hδ hη
   set ν := nu z₀ y₁ u₀ with hν
@@ -5251,7 +5254,7 @@ theorem lemma_3_5_4a (hC : ClassicalInputs) : EvParams fun P =>
     set M := Mψ y₁ u₀ z₀ R mAP ψ
     set E1 := charSum y₁ u₀ z₀ R mAP (X1 P.N y₁ z₀ mAP) ψ
     set E2 := charSum y₁ u₀ z₀ R mAP (X2 P.N y₁ z₀ mAP) ψ
-    have ho := lemma_3_5_4a_step_orth y₁ u₀ z₀ R mAP hm ψ
+    have ho := Sig_eq_Mψ_add_charSum y₁ u₀ z₀ R mAP hm ψ
     rw [charSum_split P.N] at ho
     -- `S φ − M = Re(E1 + E2)`
     have hre : S * Nat.totient (m' z₀ mAP) - M = (E1 + E2).re := by

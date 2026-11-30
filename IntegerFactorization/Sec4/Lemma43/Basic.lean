@@ -137,7 +137,7 @@ theorem Params.two_G_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     have h1 : 1 ≤ exp x := one_le_exp hx0
     rw [exp_add]
     have : (7 : ℝ) ≤ exp 3 := by
-      have he := e_ge_27
+      have he := two_point_seven_le_exp_one
       have h2 : exp 3 = exp 1 ^ 3 := by rw [← exp_nat_mul]; norm_num
       rw [h2]
       calc (7 : ℝ) ≤ 2.7 ^ 3 := by norm_num
@@ -259,7 +259,7 @@ theorem Params.rootPrimes_card_ge (hPNT : PNTWithError) : EvParams fun P => ∀ 
 /-- **L4.3 step (box density)** (PDF p. 32): Möbius inversion gives
 `#{gcd(g₀,g₁) = gcd(g₀g₁,3) = 1} = (3/π²)G² + O(G ln G)`; deleting `gcd(g₀g₁,N) > 1` removes
 `≪ B^{−1/2}G²` pairs; so `|G_box| > |G₀|/4`. -/
-theorem lemma_4_3_step_box : EvParams fun P =>
+theorem card_Gbox_gt_quarter : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP hprime
@@ -321,7 +321,7 @@ theorem lemma_4_3_step_box : EvParams fun P =>
 (L3.6(1)), and at most `O(ln N / ln Q₀)` primes of `(Q₀/2, Q₀]` divide `3Ng₀g₁`, while the
 prime number theorem gives `|(Q₀/2, Q₀] ∩ ℙ| ≫ Q₀/ln Q₀`. Hence the inadmissible primes are a
 negligible part of `P₀(g₀, g₁)`. (The constants `40, 300, 60` are what the Markov step uses.) -/
-theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
+theorem card_admPrimes_lt_rootPrimes (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ g ∈ P.Gbox,
       40 * (P.admPrimes.card : ℝ) + 300 * ((P.halfPrimes \ P.admPrimes).card : ℝ) <
         60 * (P.rootPrimes g.1 g.2).card := by
@@ -415,7 +415,7 @@ theorem lemma_4_3_step_primes (hC : ClassicalInputs) : EvParams fun P =>
   linarith
 
 
-/-! ### Skewed residues (`lemma_4_3_step_skew`) -/
+/-! ### Skewed residues (`card_subBlock_eskew_le`) -/
 
 namespace Params
 
@@ -977,7 +977,7 @@ theorem tbar_range (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
   exact ⟨h5, h6⟩
 
 /-- `L_N(1/3, −0.17) ≤ ½ (5 u₀ ln y)^{−4u₀}` when `4u₀ ≤ 0.16 Υ` (rational case; same proof as
-`lemma_3_5_3_Lbound` with `0.96 → 0.16`). -/
+`L13_neg097_le_half_rpow` with `0.96 → 0.16`). -/
 theorem nu_rat_Lbound (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
     (hB : (P.B : ℝ) ^ (0.99 : ℝ) ≤ y) (hyQ : y ≤ P.Q0) (hu : (10 : ℝ) ≤ u)
     (h4u : 4 * (u : ℝ) ≤ 0.16 * Ups (P.N : ℝ)) :
@@ -1247,7 +1247,7 @@ open Classical in
 /-- **L4.3 step (skewed residues)** (PDF p. 32): at most `4q₀S_skew^{−2}` residues are
 skewed; since `L_G ≫ q₀`, each residue occurs on `I` with probability `q₀^{−1+o(1)}`, so
 `Pr_I[q₀ ∣ g₀g₁ or r^{rat}_{q₀} ∉ F^{ns}_{q₀}] ≤ 3/q₀ + 5S_skew^{−2} < 10^{−5}`. -/
-theorem lemma_4_3_step_skew : EvParams fun P => ∀ q s, P.LocalSetting q s →
+theorem card_subBlock_eskew_le : EvParams fun P => ∀ q s, P.LocalSetting q s →
     100000 * (((P.subBlock s).filter (P.Eskew q)).card : ℝ) ≤ (P.subBlock s).card := by
   refine EvParams.of_eventually ?_
   filter_upwards [eventually_LargeN] with N hL P hPN hP q s hs
@@ -1315,12 +1315,13 @@ open Classical in
 /-- **L4.3 sub-step (`|B*|`, primitive and non-skewed part)**: the primitive `(a, b) ∈ B_{q₀}`
 with `a b⁻¹ mod q₀` non-skewed number at least `E²/55`. Proof: they are the disjoint union over
 the non-skewed residues `r` of the primitive points of `Λ_{q₀,r} ∩ B_{q₀}`, each of size
-`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²` residues are
+`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`card_latBox_bounds_of_nonSkewed`); at most `9q₀/S_skew²`
+residues are
 skewed (`skew_card`); and `6/(32π²) > 1/55`. -/
 theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 55 ≤ (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
       P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
-  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2
+  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ 1 / 100) (by
     filter_upwards [eventually_LargeN,
@@ -1901,7 +1902,7 @@ theorem thresholds_card (k : ℕ) : (P.thresholds k).card ≤ P.ucap * (P.Lgrid 
         Nat.add_le_add h3 (Nat.mul_le_mul_right _ h3)
     _ = P.ucap * (P.Lgrid + 2) := by ring
 
-theorem tuned_spec' {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
+theorem tuned_eq_of_pos {X : ℚ} {k : ℕ} (h : 0 < (P.tuned X k).2) :
     (10 ≤ P.u0raw X k ∧ 0 ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ P.Lgrid) ∧
       P.tuned X k = ((P.u0raw X k).toNat, P.ygrid k (P.ℓstar X k).toNat) := by
   classical
@@ -1922,8 +1923,8 @@ theorem tuned_threshold {X X' : ℚ} {k : ℕ} (hY : (1 / 2 : ℚ) < P.lnh (P.Y 
     (hne : P.tuned X k ≠ P.tuned X' k) :
     ∃ θ ∈ P.thresholds k, |θ - P.lnh X| ≤ 2 * |P.lnh X - P.lnh X'| := by
   classical
-  obtain ⟨⟨hX10, hX0, hXL⟩, hXe⟩ := tuned_spec' hp
-  obtain ⟨⟨hX10', hX0', hXL'⟩, hXe'⟩ := tuned_spec' hp'
+  obtain ⟨⟨hX10, hX0, hXL⟩, hXe⟩ := tuned_eq_of_pos hp
+  obtain ⟨⟨hX10', hX0', hXL'⟩, hXe'⟩ := tuned_eq_of_pos hp'
   have hu1 : (P.u0raw X k).toNat ≤ P.ucap := by rw [hXe] at hu; exact hu
   have hu1' : (P.u0raw X' k).toNat ≤ P.ucap := by rw [hXe'] at hu'; exact hu'
   have hc : (0 : ℚ) < 4 * (P.lnh (P.Y k) - 1 / 2) := by linarith

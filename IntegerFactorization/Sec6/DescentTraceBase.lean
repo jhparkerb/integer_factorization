@@ -360,7 +360,7 @@ noncomputable def Params.descentNodes (P : Params) : ℝ := logb 2 P.N ^ ((P.J +
 /-- The numeric half of the node bound: `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` for large `N`
 (`⌈J/2⌉ + 1 ≤ 0.65 ln ln N`, PDF p. 39). -/
 theorem descentNodes_le_exp : EvParams fun P => P.descentNodes ≤ exp (P.llN ^ 2) := by
-  refine (lemma_2_8_3_ladder.and Params.evLargeN).mono fun P _ h => ?_
+  refine (descent_ladder_bounds.and Params.evLargeN).mono fun P _ h => ?_
   obtain ⟨⟨-, hJ, -⟩, hL⟩ := h
   have hx : (105 : ℝ) ≤ P.llN := hL.loglog
   have hN : (0 : ℝ) < P.N := hL.N_pos

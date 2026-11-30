@@ -82,7 +82,7 @@ theorem sub_basis (N G g₀ g₁ m ρ : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 �
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_lll_basis (n := n) (N * q1) μ hNq hn0
   have hind := lattice_basis_ind (N * q1) μ hNq hn0 B hmem hspan
   refine ⟨μ, B, h1, h2, hmem, hspan, lambda_det (N * q1) μ hNq hn0 B hmem hspan hind, ?_⟩
-  refine prop22_bound_gen N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN
+  refine lll_tile_sup_le_of_scaled_lambda_sub N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN
     (InLambda (N * q1) μ) ?_ B hspan hli hLLL
   intro h hh
   have e := sum_pow_dvd N μ m h1 h

@@ -172,7 +172,7 @@ L_N(1/3, 23.3) S₂` (`step3C_tb`); "Steps 4 and 5", `≤ L_N(1/3, 55.05)` (`ste
 `L_N(1/3, 37) + L_N(1/3, 40) + L_N(1/3, 55.05) ≤ L_N(1/3, 55.1)`. -/
 theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
-    (PhaseC.phaseC prim (Params.stage4 N) fac).TB
+    (PhaseC.phaseC prim (Params.ofN N) fac).TB
       (ENNReal.ofReal (L13 N 55.1) + ENNReal.ofReal (L13 N 21.2) * S₁ +
         ENNReal.ofReal (L13 N 23.3) * S₂) (fun _ => True) := by
   obtain ⟨N₁, h1⟩ := setupC_tb hC prim
@@ -184,9 +184,9 @@ theorem phaseC_tb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
   have hN2 : N₂ ≤ N := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN
   have hN3 : N₃ ≤ N := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN
   have hN4 : N₄ ≤ N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
-  have hP : (Params.stage4 N).Spec := Params.stage4_spec N hSS.1
-  have hL : LargeN (Params.stage4 N).N := h4 N hN4
-  have hin : (Comp.bindDC (setupC prim (Params.stage4 N)) fun D =>
+  have hP : (Params.ofN N).Spec := Params.ofN_spec N hSS.1
+  have hL : LargeN (Params.ofN N).N := h4 N hN4
+  have hin : (Comp.bindDC (setupC prim (Params.ofN N)) fun D =>
       Comp.bindDC (step3C prim fac D) fun za => step45C prim D za.1 za.2).TB
       (ENNReal.ofReal (L13 N 37) + ((ENNReal.ofReal (L13 N 40) +
         ENNReal.ofReal (L13 N 21.2) * S₁ + ENNReal.ofReal (L13 N 23.3) * S₂) +
@@ -221,7 +221,7 @@ records (`≤ L_N(1/3, 21.2) + L_N(1/3, 37)` bits) is held through Steps 4–5, 
 `≤ L_N(1/3, 37.3)` (`step45C_sb`); a returned divisor has `≤ lg N + 2` bits. -/
 theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
-    (PhaseC.phaseC prim (Params.stage4 N) fac).SB ((⌈L13 N 37.4⌉₊ : ℕ∞) + T) (fun _ => True) := by
+    (PhaseC.phaseC prim (Params.ofN N) fac).SB ((⌈L13 N 37.4⌉₊ : ℕ∞) + T) (fun _ => True) := by
   obtain ⟨N₁, h1⟩ := setupC_sb hC prim
   obtain ⟨N₂, h2⟩ := step3C_sb hC prim
   obtain ⟨N₃, h3⟩ := step45C_sb prim
@@ -232,10 +232,10 @@ theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
   have hN2 : N₂ ≤ N := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN
   have hN3 : N₃ ≤ N := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN
   have hN4 : N₄ ≤ N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
-  have hP : (Params.stage4 N).Spec := Params.stage4_spec N hSS.1
+  have hP : (Params.ofN N).Spec := Params.ofN_spec N hSS.1
   obtain ⟨hL, hpl⟩ := h4 N hN4
-  have hL : LargeN (Params.stage4 N).N := hL
-  have hPN : (Params.stage4 N).N = N := rfl
+  have hL : LargeN (Params.ofN N).N := hL
+  have hPN : (Params.ofN N).N = N := rfl
   have hΛ : 10 ^ 4 ≤ Lambda13 (N : ℝ) := hL.lam
   have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := by linarith
   set S : ℕ∞ := (⌈L13 N 37.4⌉₊ : ℕ∞) + T with hSdef
@@ -259,20 +259,20 @@ theorem phaseC_sb (hC : ClassicalInputs) (prim : Primitives) : ∃ N₁ : ℕ, �
     · show 1 ≤ _; omega
     · exact bits_splitOK_le ho fun _ h => by cases h
     · show 1 + 1 ≤ _; omega
-  have hall : (Comp.bindDC (setupC prim (Params.stage4 N)) fun D =>
+  have hall : (Comp.bindDC (setupC prim (Params.ofN N)) fun D =>
       Comp.bindDC (step3C prim fac D) fun za => step45C prim D za.1 za.2).AllOut
       (PhaseC.SplitOK N) :=
     allOut_bindDC (allOut_setupC prim _) fun D =>
       allOut_bindDC (allOut_step3C prim fac D) fun _ => allOut_step45C prim D _ _
-  have hin : (Comp.bindDC (setupC prim (Params.stage4 N)) fun D =>
+  have hin : (Comp.bindDC (setupC prim (Params.ofN N)) fun D =>
       Comp.bindDC (step3C prim fac D) fun za => step45C prim D za.1 za.2).SB S
       (fun _ => True) := by
-    refine sb_bindDC trivial (fun _ => trivial) (Q := SetupOKAll (Params.stage4 N))
+    refine sb_bindDC trivial (fun _ => trivial) (Q := SetupOKAll (Params.ofN N))
       (((h1 N hN1 hSS).and_allOut (allOut_setupC prim _)).mono le_rfl fun o ho => ⟨ho.1, ?_⟩)
       ?_ fun D hD => ?_
     · rcases o with _ | g | D
       · exact le_trans (by exact_mod_cast (show Sized.bits (DOut.fail : DOut (SetupData
-          (Params.stage4 N))) ≤ ⌈L13 N 37.4⌉₊ by show 1 ≤ _; omega)) le_self_add
+          (Params.ofN N))) ≤ ⌈L13 N 37.4⌉₊ by show 1 ≤ _; omega)) le_self_add
       · have := bits_splitOK_le ho.2 fun _ h => by cases h
         exact le_trans (by exact_mod_cast this.trans (hlg.trans hc21)) le_self_add
       · have hb := space_sum_le hΛ (ho.1 D rfl).bits_le

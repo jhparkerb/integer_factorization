@@ -89,8 +89,8 @@ theorem sum_flatMap_int {γ : Type} (l : List γ) (f : γ → List ℤ) :
   | nil => simp
   | cons x l ih => rw [List.flatMap_cons, List.sum_append, ih, List.map_cons, List.sum_cons]
 
-theorem sum_expCTerms (r : PRel) (ι : Side) : (expCTerms r ι).sum = expC r ι := by
-  unfold expCTerms expC
+theorem sum_expCTerms (r : PRel) (ι : Side) : (cdExponentTerms r ι).sum = cdExponent r ι := by
+  unfold cdExponentTerms cdExponent
   rw [sum_flatMap_int]
   congr 1
 
@@ -375,7 +375,7 @@ theorem storedV_eq (acc : List (ℕ × Acc)) {Dr : ℕ} (hD : Dr = Drow σ)
 theorem out_sqrtSideC (ι : Side) (ab : List (ℤ × ℤ)) (ω : ℕ → Bool) :
     (sqrtSideC prim σ ι ab).out ω = some ((paperFinisher P).sqrt σ ι ab) := by
   unfold sqrtSideC
-  show _ = some (match formOf σ ι with | none => none | some F => lemma52Out F P.N P.M ab)
+  show _ = some (match formOf σ ι with | none => none | some F => sqrtCVList F P.N P.M ab)
   rcases formOf σ ι with _ | F
   · rfl
   · rfl

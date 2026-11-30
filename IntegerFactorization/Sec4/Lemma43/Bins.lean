@@ -339,7 +339,7 @@ theorem one_le_Yab {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     unfold wt at hpos; rw [ite_eq_right h] at hpos; exact lt_irrefl _ hpos
   have e : zab g.1 g.2 q w = ((zab g.1 g.2 q w).toNat : ℤ) := (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
-  have h35 := lemma_3_5_1 (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
+  have h35 := wt_support_range (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
   rw [← e] at h35 hpos
   have hwt : (1 : ℚ) / (4 * (P.tbar q s w).1) ≤ wt (P.tbar q s w).2 (P.tbar q s w).1
       (zab g.1 g.2 q w) := by
@@ -642,7 +642,7 @@ theorem one_le_cand (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
   have e : Params.zab g.1 g.2 q w = ((Params.zab g.1 g.2 q w).toNat : ℤ) :=
     (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
-  have h35 := lemma_3_5_1 c0.2 c0.1 _ hy hu hpos
+  have h35 := wt_support_range c0.2 c0.1 _ hy hu hpos
   rw [← e] at h35 hpos
   have hwt : (1 : ℚ) / (4 * c0.1) ≤ wt c0.2 c0.1 (Params.zab g.1 g.2 q w) := by
     rcases h35.2.2.2.2.2 hsq with h | h
@@ -842,8 +842,8 @@ theorem zrat_B40 (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
 the realising point `g'`: PDF p. 34 "all `ν(z̄_a; y, u)` agree within `(ln N)⁵`"). -/
 theorem cand_nu_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ c ∈ P.candSet q s w, ∀ w' ∈ P.Bstar q s,
-      P.nuC q s w c ≤ 30 * (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
-  have H := ((lemma_3_5_3_comparability hC.pnt).and (lemma_3_5_3_sandwich hC.pnt)).and
+      P.nuCand q s w c ≤ 30 * (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
+  have H := ((nu_tuned_le_log_pow_mul hC.pnt).and (nu_sandwich_ZP_pow hC.pnt)).and
     Params.evLargeN
   refine H.mono fun P hP ⟨⟨hcomp, hsand⟩, hL⟩ => ?_
   intro q s hs w hw c hc w' hw'
@@ -897,8 +897,8 @@ theorem cand_nu_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
   have hs2 := (hsand c.2 c.1 hAdm _ hXp (by
     obtain ⟨a, b⟩ := abs_le.1 hlg
     rw [abs_le]; constructor <;> linarith)).1
-  have hν : P.nuC q s w c ≤ 30 * nu ((zrat q g w : ℚ) : ℝ) c.2 c.1 := by
-    unfold Params.nuC
+  have hν : P.nuCand q s w c ≤ 30 * nu ((zrat q g w : ℚ) : ℝ) c.2 c.1 := by
+    unfold Params.nuCand
     have hu0 : (0 : ℝ) < c.1 := by
       have : (10 : ℝ) ≤ c.1 := by exact_mod_cast hu
       linarith
@@ -947,8 +947,12 @@ namespace Params
 variable {P : Params}
 
 open Classical in
-/-- **Diagonal, rounding-boundary part** (proof via the candidate pairs; see `one_le_cand`). -/
-theorem bins_diag_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+/-- **Diagonal, rounding-boundary part** (the paper's "`≤ 16` candidate tuned pairs"): for
+`(a,b)` whose tuned pair varies over `I`, `1_{R} ≤ 4u_cap ∑_{c ∈ C_a} w̃_c(z_{a,b}(g))` over the
+`≤ 4` candidate pairs; each fibre sum is `≪ (ln N)^{9/2}(|I|/q₀)ν` by Lemma 3.5(4)(b) with
+`u' = 2`, comparability (3.5(3)) gives `ν ≤ (ln N)^5 ν_{B*}`, `|Rd| ≤ E² e^{−28t²}`
+(`mu_card_round_sharp`), `ν E²/100 ≤ (ln N)^5 2q₀μ_rat` (`nuB_le_avg`). -/
+theorem bins_diag_round (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w ∈ P.Rd q s, (P.cntR q s w : ℝ) ≤
       (log (P.N : ℝ)) ^ 8 / 2 * P.μrat q s * (P.subBlock s).card := by
   have H := (((((cand_rho_total hC).and (Params.cand_nu_le hC)).and (nuB_le_avg hC)).and
@@ -1060,17 +1064,6 @@ theorem bins_diag_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.L
 end Params
 
 open Classical in
-/-- **Diagonal, rounding-boundary part** (the paper's "`≤ 16` candidate tuned pairs"): for
-`(a,b)` whose tuned pair varies over `I`, `1_{R} ≤ 4u_cap ∑_{c ∈ C_a} w̃_c(z_{a,b}(g))` over the
-`≤ 4` candidate pairs; each fibre sum is `≪ (ln N)^{9/2}(|I|/q₀)ν` by Lemma 3.5(4)(b) with
-`u' = 2`, comparability (3.5(3)) gives `ν ≤ (ln N)^5 ν_{B*}`, `|Rd| ≤ E² e^{−28t²}`
-(`mu_card_round_sharp`), `ν E²/100 ≤ (ln N)^5 2q₀μ_rat` (`nuB_le_avg`). -/
-theorem bins_diag_round (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∑ w ∈ P.Rd q s, (P.cntR q s w : ℝ) ≤
-      (log (P.N : ℝ)) ^ 8 / 2 * P.μrat q s * (P.subBlock s).card := by
-  exact Params.bins_diag_round' hC
-
-open Classical in
 /-- **L4.3 depth-3 leaf (diagonal of the good bins)** (PDF p. 34): the diagonal
 `a₁ = a₂` of `E_I[∑_α N_{α,good}²]` is `E_I[∑_α N_{α,good}] ≤ (ln N)^8 μ_rat` (each `a ∈ R_{q₀}`
 satisfies `1 ≤ 4u_cap ∑_{(y,u) ∈ C_a} w̃_{y,u}(z_a)` over the `≤ 16` candidate tuned pairs, and the
@@ -1079,7 +1072,7 @@ theorem bins_good_diag (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
     ∑ g ∈ P.subBlock s, (if g ∈ P.Gbox ∧ ¬ P.Eskew q g then
         ∑ α ∈ Finset.range P.Mbins, ((P.binGood g.1 g.2 q α : ℕ) : ℝ) else 0) ≤
       (log (P.N : ℝ)) ^ 8 * P.μrat q s * (P.subBlock s).card := by
-  refine (((bins_diag_reduce.and (bins_diag_star hC)).and (bins_diag_round hC)).and
+  refine (((bins_diag_reduce.and (bins_diag_star hC)).and (Params.bins_diag_round hC)).and
     Params.evLargeN).mono ?_
   rintro P hP ⟨⟨⟨hr, hs⟩, hd⟩, hL⟩ q s hq
   have h1 := hr q s hq
@@ -1691,25 +1684,25 @@ theorem cnt2_round_le (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
     (hbd : ∀ w ∈ P.Bq q, Int.gcd w.1 w.2 = 1 → (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w.1) →
       ∀ c ∈ P.candSet q s w, ∑ g ∈ P.Ibdry q s, Rc q w c g ≤
         (log (P.N : ℝ)) ^ 4 * (3 * L13 P.N (-0.19)) * (P.subBlock s).card *
-          (P.nuC q s w c / q))
+          (P.nuCand q s w c / q))
     (hpair : ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, Int.gcd w.1 w.2 = 1 → Int.gcd w'.1 w'.2 = 1 →
       (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w.1) → (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w'.1) →
       w' ≠ w → (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →
       ∀ c₁ ∈ P.candSet q s w, ∀ c₂ ∈ P.candSet q s w',
         ∑ g ∈ P.subBlock s, Rc q w' c₂ g ≤
-          (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuC q s w' c₂ / q) →
+          (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuCand q s w' c₂ / q) →
         ∑ g ∈ P.subBlock s \ P.Ibdry q s, Rc q w c₁ g * Rc q w' c₂ g ≤
           (log (P.N : ℝ)) ^ 8 * (P.subBlock s).card *
-            (P.nuC q s w c₁ * P.nuC q s w' c₂ / q))
+            (P.nuCand q s w c₁ * P.nuCand q s w' c₂ / q))
     (htot : ∀ w ∈ P.Bq q, Int.gcd w.1 w.2 = 1 → (∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w.1) →
       ∀ c ∈ P.candSet q s w, ∑ g ∈ P.subBlock s, Rc q w c g ≤
-        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuC q s w c / q))
+        (log (P.N : ℝ)) ^ 4 * (P.subBlock s).card * (P.nuCand q s w c / q))
     {w₁ w₂ : ℤ × ℤ} (h₁ : w₁ ∈ P.Bq q) (h₂ : w₂ ∈ P.Bq q)
     (hg₁ : Int.gcd w₁.1 w₁.2 = 1) (hg₂ : Int.gcd w₂.1 w₂.2 = 1)
     (hb₁ : ∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w₁.1) (hb₂ : ∀ f ∈ P.Sbad, ¬ (f : ℤ) ∣ w₂.1)
     (hne : w₂ ≠ w₁) (hcr : (q : ℤ) ∣ w₁.1 * w₂.2 - w₁.2 * w₂.1) {Y : ℝ} (hY0 : 0 ≤ Y)
-    (hY₁ : ∀ c ∈ P.candSet q s w₁, P.nuC q s w₁ c ≤ Y)
-    (hY₂ : ∀ c ∈ P.candSet q s w₂, P.nuC q s w₂ c ≤ Y) :
+    (hY₁ : ∀ c ∈ P.candSet q s w₁, P.nuCand q s w₁ c ≤ Y)
+    (hY₂ : ∀ c ∈ P.candSet q s w₂, P.nuCand q s w₂ c ≤ Y) :
     (P.cnt2 q s w₁ w₂ : ℝ) ≤ (4 * (P.ucap : ℝ)) ^ 2 * (20 * (log (P.N : ℝ)) ^ 3) ^ 2 *
       ((log (P.N : ℝ)) ^ 4 * (3 * L13 P.N (-0.19)) * (P.subBlock s).card * (Y / q) +
         (log (P.N : ℝ)) ^ 8 * (P.subBlock s).card * (Y * Y / q)) := by
@@ -1888,8 +1881,10 @@ theorem cnt2_pos_gcd {q : ℕ} {s : ℕ × ℕ} {w₁ w₂ : ℤ × ℤ} (h : 0 
     (Finset.mem_filter.1 (Finset.mem_filter.1 hR2).1).2⟩
 
 open Classical in
-/-- **Off-diagonal, pairs meeting the rounding boundary** (the paper's `≤ 16` candidate pairs). -/
-theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
+/-- **Off-diagonal, pairs meeting the rounding boundary** (the paper's `≤ 16` candidate pairs):
+as `bins_diag_round` with two candidate sets and Lemma 3.5(4)(b) (`u' = 2`) along the shifted
+lines; `≤ (ln N)^{30} e^{−28t²}M^{-1}μ²` using `|Rd| ≤ E²e^{−28t²}` and `lattice_bin_count`. -/
+theorem bins_off_round (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∑ w₁ ∈ P.Bstar q s ∪ P.Rd q s, ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s,
         (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
           (P.cnt2 q s w₁ w₂ : ℝ) else 0) ≤
@@ -1913,7 +1908,7 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hpoly : 25600000000000 * (log (P.N : ℝ)) ^ 23 * exp (-28 * P.llN ^ 2) ≤ 1 :=
     polylog_mul_exp_le hL (c := 25600000000000) (by
       calc (25600000000000 : ℝ) ≤ (2.7 : ℝ) ^ 100 := by norm_num
-        _ ≤ (exp 1) ^ 100 := pow_le_pow_left₀ (by norm_num) e_ge_27 100
+        _ ≤ (exp 1) ^ 100 := pow_le_pow_left₀ (by norm_num) two_point_seven_le_exp_one 100
         _ = exp 100 := by rw [← Real.exp_nat_mul]; norm_num) (k := 23) (by norm_num)
   have hexp0 := exp_pos (-28 * P.llN ^ 2)
   set L := log (P.N : ℝ) with hLdef
@@ -1944,7 +1939,7 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     · exact (Finset.mem_filter.1 h).2.2 ⟨f, hf, hd⟩
   set Y : ℝ := 30 * L ^ 5 * ν0 with hYdef
   have hY0 : 0 ≤ Y := by positivity
-  have hY : ∀ w ∈ U, ∀ c ∈ P.candSet q s w, P.nuC q s w c ≤ Y := fun w hw c hc =>
+  have hY : ∀ w ∈ U, ∀ c ∈ P.candSet q s w, P.nuCand q s w c ≤ Y := fun w hw c hc =>
     hnu q s hs w (hUsub hw) c hc w0 hw0
   have hℓ : L13 P.N (-0.19) ≤ ν0 := by
     have : L13 P.N (-0.19) ≤ L13 P.N (-0.17) := by
@@ -2054,17 +2049,6 @@ theorem bins_off_round' (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
 end Params
 
 open Classical in
-/-- **Off-diagonal, pairs meeting the rounding boundary** (the paper's `≤ 16` candidate pairs):
-as `bins_diag_round` with two candidate sets and Lemma 3.5(4)(b) (`u' = 2`) along the shifted
-lines; `≤ (ln N)^{30} e^{−28t²}M^{-1}μ²` using `|Rd| ≤ E²e^{−28t²}` and `lattice_bin_count`. -/
-theorem bins_off_round (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
-    ∑ w₁ ∈ P.Bstar q s ∪ P.Rd q s, ∑ w₂ ∈ P.Bstar q s ∪ P.Rd q s,
-        (if P.binPair q w₁ w₂ ∧ (w₁ ∈ P.Rd q s ∨ w₂ ∈ P.Rd q s) then
-          (P.cnt2 q s w₁ w₂ : ℝ) else 0) ≤
-      (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) / 2 * P.μrat q s ^ 2 * (P.subBlock s).card := by
-  exact Params.bins_off_round' hC
-
-open Classical in
 /-- **L4.3 depth-3 leaf (off-diagonal of the good bins)** (PDF pp. 34–35):
 `E_I[∑_α N_{α,good}(N_{α,good} − 1)] ≤ (ln N)^{13} M_bins^{−1} μ_rat²`: ordered pairs of distinct
 points of `R_{q₀}(g₀,g₁) ∖ B_{bad-a}` in one slope bin. The paper's bound for the interior
@@ -2075,7 +2059,7 @@ theorem bins_good_off (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
         ∑ α ∈ Finset.range P.Mbins, (((P.binGood g.1 g.2 q α : ℕ) : ℝ) ^ 2 -
           ((P.binGood g.1 g.2 q α : ℕ) : ℝ)) else 0) ≤
       (log (P.N : ℝ)) ^ 13 / (P.Mbins : ℝ) * P.μrat q s ^ 2 * (P.subBlock s).card := by
-  refine (((bins_off_reduce.and (bins_off_star hC)).and (bins_off_round hC)).and
+  refine (((bins_off_reduce.and (bins_off_star hC)).and (Params.bins_off_round hC)).and
     Params.evLargeN).mono ?_
   rintro P hP ⟨⟨⟨hr, hs⟩, hd⟩, hL⟩ q s hq
   have h1 := hr q s hq

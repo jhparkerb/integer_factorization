@@ -18,7 +18,7 @@ deterministic space `≤ L_N(1/3, 4)`". The count of the proof (PDF p. 42):
   (`chDraw_props_le`: `≤ 16 d ln x_ch`; `props_real`: `≤ L_N(1/3, 0.6)`),
 * "giving total expected time `≤ L_N(1/3, 7)`": `L_ch ≤ L_N(1/3, 0.4)` samples
   (`total_real`), "using deterministic workspace `≤ L_N(1/3, 4)`" (`total_space_real`).
-  All in `lemma_5_1_3_cost`.
+  All in `chDraw_cost_le`.
 
 Every integer the proposal handles has `≤ Λ = lg x_ch + lg N + 1 + d lg(2M)` bits
 (`x_ch = 2^{K_ch}`, coefficients of `f̃` at most `(2M)^d` in absolute value), and
@@ -286,7 +286,7 @@ space `≤ L_N(1/3, 4)`"), by the count of PDF p. 42, for every sufficiently lar
    Definition 6.1 Step 2, PDF p. 45) for one `ι` take expected time `≤ L_N(1/3, 7)/2` (so the
    draws for `ι ∈ {1, 2}` together `≤ L_N(1/3, 7)`) and space `≤ L_N(1/3, 4)` on every coin
    sequence. -/
-theorem lemma_5_1_3_cost_poly (prim : Primitives) : EvParams fun P =>
+theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     ∀ f : ℤ[X], f.Monic → f.natDegree = P.d →
       (∀ a ∈ FlPoly.repZ f, ilg a ≤ P.d * lg (2 * P.M)) →
       ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).expTime ≤
@@ -504,9 +504,9 @@ theorem lemma_5_1_3_cost_poly (prim : Primitives) : EvParams fun P =>
     exact_mod_cast Nat.le_floor hfin
 
 
-/-- `lemma_5_1_3_cost_poly` on a form field (`F.Hyp`, `CertHyp`): the expected number of
+/-- `chDraw_cost_le_of_props_le` on a form field (`F.Hyp`, `CertHyp`): the expected number of
 proposals `≤ 16 d ln x_ch` (`chDraw_props_le`). -/
-theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
+theorem chDraw_cost_le (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
           ENNReal.ofReal (L13 P.N 6) ∧
@@ -517,7 +517,7 @@ theorem lemma_5_1_3_cost (hC : ClassicalInputs) (prim : Primitives) : EvParams f
         ENNReal.ofReal (L13 P.N 0.6) ∧
       2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
       ∀ ω, (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
-  refine ((lemma_5_1_3_cost_poly prim).and (Primitives.chDraw_props_le hC)).mono
+  refine ((chDraw_cost_le_of_props_le prim).and (Primitives.chDraw_props_le hC)).mono
     fun P hP hall F hF hH => ?_
   obtain ⟨hpoly, hprops⟩ := hall
   have hdeg' : F.ftil.natDegree = P.d := by

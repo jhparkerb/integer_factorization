@@ -1402,7 +1402,7 @@ theorem latSetupV_good {g₀ g₁ m : ℕ} (hN3 : 3 ≤ P.N) (hG : 2 ≤ P.G) (h
     rw [show blat b = (Matrix.of b).transpose by ext s j; rfl, Matrix.det_transpose, hdet]
   obtain ⟨hL, hR⟩ := aadj_inv P.N b hN0 hdet'
   have hli := real_li_of_lattice_basis (n := P.d + 1) (P.N : ℤ) m hNz (by omega) b hmem hspan hind
-  have hpar := prop22_parallelepiped (n := P.d + 1) (P.N : ℤ) (P.G : ℤ) g₀ g₁ m (by omega)
+  have hpar := lambda_lll_det_and_tile_sup_le (n := P.d + 1) (P.N : ℤ) (P.G : ℤ) g₀ g₁ m (by omega)
     (by exact_mod_cast (show 1 ≤ P.G by omega))
     ⟨by exact_mod_cast (show 1 ≤ g₀ by omega), by exact_mod_cast hg0.2⟩
     ⟨by exact_mod_cast (show 1 ≤ g₁ by omega), by exact_mod_cast hg1.2⟩
@@ -1427,7 +1427,7 @@ theorem outProb_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1)
         (if Q (latRes P R (cv P.N b A (c0v P r) (xOf (fun i => (hK i).1) u))) then 1 else 0) *
           ∏ i, prim.qU (hK i).2 P.Tel := by
   unfold latProp
-  rw [Comp.outProb_bind' (prim.meas_drawVec _ _ _) (fun o => by
+  rw [Comp.outProb_bind_out (prim.meas_drawVec _ _ _) (fun o => by
       rcases o with _ | u
       · exact Comp.meas_pure _
       · exact prim.meas_propDetC _ _ _ _ _ _ _),
@@ -1477,7 +1477,8 @@ theorem latLarge (hP : P.Spec) (hL : LargeN P.N) : LatLarge P := by
         _ ≤ exp (log P.G) := exp_le_exp.2 this
         _ = P.G := exp_log hG0
     exact_mod_cast h2
-  · exact le_trans (by norm_num) (Params.core_2_8_1 hP (le_trans (by norm_num) hU) hL.pow).1
+  · exact le_trans (by norm_num) (Params.d_r0_Q0_bounds_of_Ups_ge hP (le_trans
+      (by norm_num) hU) hL.pow).1
   · have herr := abs_le.1 hP.L1h_err
     have h25 : (2⁻¹ : ℝ) ^ 25 ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
     have hc := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ 10 * ((P.L1h : ℝ) + 1) ^ 2 by positivity)
@@ -1661,7 +1662,7 @@ theorem LatLarge.Lc_pos (_hl : LatLarge P) : 0 < L23 P.N (-3.8) := exp_pos _
 
 /-- `16 (d+1) ⌈(d+1) 2^{(d+3)/2} G⌉ ≤ L_N(2/3, 3.01) ≤ W_cut / L_N(2/3, 3.9)` (Lemma 2.8(2)),
 read as `(d+1)⌈(d+1) 2^{(d+3)/2} G⌉ ≤ W_cut L_N(2/3, −3.8) / 16`. -/
-theorem LatLarge.slack' (hl : LatLarge P) :
+theorem LatLarge.slack_le_Wcut (hl : LatLarge P) :
     ((P.d : ℝ) + 1) * ⌈((P.d + 1 : ℝ) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G)⌉₊ ≤
       P.Wcut * L23 P.N (-3.8) / 16 := by
   have h1 := hl.slack
@@ -1701,7 +1702,8 @@ theorem eta_le_slack (d G : ℕ) :
 end Slack
 
 /-- Proposition 2.2(2) with `W_min` replaced by a lower bound `W₀`. -/
-theorem prop22_box_W (N G g₀ g₁ m : ℤ) (d₀ : ℕ) (hN : 3 ≤ N) (hd : 2 ≤ d₀) (hG : 2 ≤ G)
+theorem boxCoset_card_bounds_of_width_ge (N G g₀ g₁ m : ℤ) (d₀ : ℕ) (hN : 3 ≤ N) (hd : 2 ≤ d₀)
+    (hG : 2 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
     (hcopN : IsCoprime g₁ N) (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (d₀ - 1))
     (A Bd : Fin d₀ → ℤ) (hAB : ∀ i, A i < Bd i) (rN : ℤ) (W₀ : ℝ) (hW0 : 0 < W₀)
@@ -1775,7 +1777,7 @@ theorem latCount (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R i) :
   have hN0 : C.N ≠ 0 := by have := hl.N3; show C.P.N ≠ 0; omega
   have hc1 : Nat.Coprime C.g₁ C.N := Nat.Coprime.coprime_mul_left hcopN
   have hW1 := hl.Wcut_ge
-  have hS := hl.slack'
+  have hS := hl.slack_le_Wcut
   have hE := (eta_le_slack C.P.d C.P.G).1
   have hLc := hl.Lc_le
   have hLc0 := hl.Lc_pos
@@ -1788,7 +1790,7 @@ theorem latCount (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R i) :
   have hdη0 : 0 ≤ ((C.d + 1 : ℕ) : ℝ) * (((C.d + 1 : ℕ) : ℝ) *
       2 ^ ((((C.d + 1 : ℕ) : ℝ) + 1) / 2) * ((C.P.G : ℤ) : ℝ)) := by
     rw [Int.cast_natCast]; positivity
-  have key := prop22_box_W (C.N : ℤ) (C.P.G : ℤ) C.g₀ C.g₁ C.mN (C.d + 1)
+  have key := boxCoset_card_bounds_of_width_ge (C.N : ℤ) (C.P.G : ℤ) C.g₀ C.g₁ C.mN (C.d + 1)
     (by exact_mod_cast hl.N3) (by have := hl.d1; show 2 ≤ C.P.d + 1; omega)
     (by exact_mod_cast hl.G2)
     ⟨by exact_mod_cast (show 1 ≤ C.g₀ by have := hl.G2; omega), by exact_mod_cast hG0'⟩
@@ -1837,7 +1839,7 @@ theorem latAccept (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R i) :
   set W : ℝ := (C.P.Wcut : ℝ)
   set t := η / W
   have ht : ((C.d : ℝ) + 1) * t ≤ Lc := by
-    have h1 := hl.slack'
+    have h1 := hl.slack_le_Wcut
     have h2 := (eta_le_slack C.P.d C.P.G).2
     have : ((C.d : ℝ) + 1) * η ≤ W * Lc / 16 :=
       le_trans (mul_le_mul_of_nonneg_left h2 (by positivity)) h1
