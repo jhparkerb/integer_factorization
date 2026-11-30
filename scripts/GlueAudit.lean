@@ -44,14 +44,16 @@ A `stored` entry covers the reads of a quantity stored with the Definition 2.7 r
 checked against `Params.storedBits` (`storedOk`). Each `race`'s background thread must read no
 coins (item 3, R1-10): a K-finding otherwise.
 
-A `knownDefect` entry covers a finding that is a v0 defect, work the paper charges and `Factor`
-does free, whose fix the owner deferred. Its reason names the class (`v0 defect V-B` …) and the
-fix brief. Known defects are counted and listed apart from the allowed findings, as a warning, on
-every run; a known-defect entry that covers nothing is stale like any other entry.
+A `knownDefect` entry covers a finding that is a v0 defect, work the paper charges and `Factor` does
+free, whose fix the owner deferred. Its reason names the class (`v0 defect V-B` …) and cites the
+class's section of `docs/known-defects.md` (`docs/known-defects.md#v-b`), which describes the
+defect, its sites and its fix. Known defects are counted and listed apart from the allowed findings,
+as a warning, on every run; a known-defect entry that covers nothing is stale like any other entry.
 
 The audit fails on a finding, K-finding, oracle or ledger line that no entry covers, on an entry
 that covers nothing (stale), on a `stored` entry that is not stored, on a reason that cites no
-`docs/costs.md` row or PDF page (for a known defect: that names no class and brief), on a missing
+`docs/costs.md` row or PDF page (for a known defect: that names no class, or cites no anchor of
+`docs/known-defects.md`, or one of another class), on a missing
 root and on zero sites walked. It prints the ledger, the free-closed helpers, every allowed
 finding with its reason and every known defect with its class.
 
@@ -114,7 +116,7 @@ inductive Entry where
   | stored (h : Name) (reason : String)
   /-- The op `op` at `sites` (op or oracle findings): a v0 defect found by this audit whose fix the
   owner deferred. It is counted and listed apart from the allowed findings. Its reason names the
-  defect's class (`v0 defect V-x`) and the fix brief (`plans/v1/item7/brief-V…`). -/
+  defect's class (`v0 defect V-X`) and cites its section `docs/known-defects.md#v-x`. -/
   | knownDefect (op : String) (sites : List Name) (reason : String)
 
 /-- The op key of a constant. -/
@@ -520,9 +522,27 @@ def hasSub (r k : String) : Bool := (r.splitOn k).length > 1
 def reasonOk (r : String) : Bool :=
   ["costs.md §A", "costs.md §B", "costs.md §C", "PDF p."].any (hasSub r)
 
-/-- Whether a known-defect reason names its class and fix brief. -/
-def knownReasonOk (r : String) : Bool :=
-  hasSub r "v0 defect V-" && hasSub r "plans/v1/item7/brief-V"
+/-- The document that describes the known defects, class by class. -/
+def knownDoc : System.FilePath := "docs/known-defects.md"
+
+/-- The anchors of the known-defects document: the ids of its `<a id="…"></a>` tags. -/
+def docAnchors (doc : String) : List String :=
+  (doc.splitOn "<a id=\"").drop 1 |>.map fun t => (t.splitOn "\"").headD ""
+
+/-- The anchor a reason cites: what follows `docs/known-defects.md#`, up to the first character
+that is neither alphanumeric nor `-`. -/
+def citedAnchor? (r : String) : Option String :=
+  match r.splitOn "docs/known-defects.md#" with
+  | [_, rest] => some (String.mk (rest.toList.takeWhile fun c => c.isAlphanum || c == '-'))
+  | _ => none
+
+/-- Whether a known-defect reason names its class and cites the class's section of the
+known-defects document: the reason cites `docs/known-defects.md#v-x`, `v-x` is one of `anchors`,
+and the reason names the class `v0 defect V-X`. -/
+def knownReasonOk (anchors : List String) (r : String) : Bool :=
+  match citedAnchor? r with
+  | some a => anchors.contains a && hasSub r s!"v0 defect {a.toUpper}"
+  | none => false
 
 /-- Whether an entry is a known defect. -/
 def Entry.isKnown : Entry → Bool
@@ -544,10 +564,11 @@ def Entry.reason : Entry → String
   | .allow _ _ r | .ledger _ _ r | .kernel _ _ r | .oracle _ _ _ r | .stored _ r
   | .knownDefect _ _ r => r
 
-/-- Whether the reason of an entry is well formed: a known defect names its class and brief, any
-other entry cites a `docs/costs.md` row or a paper page. -/
-def Entry.reasonWellFormed (e : Entry) : Bool :=
-  if e.isKnown then knownReasonOk e.reason else reasonOk e.reason
+/-- Whether the reason of an entry is well formed: a known defect names its class and cites its
+section of the known-defects document (whose anchors are `anchors`), any other entry cites a
+`docs/costs.md` row or a paper page. -/
+def Entry.reasonWellFormed (anchors : List String) (e : Entry) : Bool :=
+  if e.isKnown then knownReasonOk anchors e.reason else reasonOk e.reason
 
 /-- The single (site, op) items of an entry, for the staleness check: an `.all` entry is one
 item, an `.only` entry one item per site. -/
@@ -568,8 +589,8 @@ structure Verdict where
   stale : Array (Option Name × String)
   badReason : Array String
 
-/-- Check `r` against `allow`. -/
-def check (r : Result) (allow : List Entry) : Verdict := Id.run do
+/-- Check `r` against `allow`; `anchors` are the anchors of the known-defects document. -/
+def check (anchors : List String) (r : Result) (allow : List Entry) : Verdict := Id.run do
   let uncovered := r.findings.filter fun f => !allow.any (·.covers f)
   let known := r.findings.filter fun f => allow.any fun e => e.isKnown && e.covers f
   let mut stale := #[]
@@ -577,7 +598,7 @@ def check (r : Result) (allow : List Entry) : Verdict := Id.run do
     for (s?, o) in e.items do
       let hit := r.findings.any fun f => e.covers f && f.op == o && (s?.all (· == f.site))
       unless hit do stale := stale.push (s?, o)
-  let badReason := (allow.filter fun e => !e.reasonWellFormed).toArray.map fun e =>
+  let badReason := (allow.filter fun e => !e.reasonWellFormed anchors).toArray.map fun e =>
     toString (e.items.map fun (s, o) => s!"{s.getD `all} | {o}")
   return ⟨uncovered, known, stale, badReason⟩
 
@@ -669,25 +690,30 @@ elab "#glue_selftest" : command => liftTermElabM do
   let missingL := plantLedger.filter fun f => !ledger.contains f
   let controls := [``Plant.n1, ``Plant.n2, ``Plant.n3, ``Plant.n4, ``Plant.n5, ``Plant.n6]
   let dirty := controls.filter fun c => got.any (·.site == c)
-  let v := check r [.allow "Nat.nonexistent" (.only [``Plant.p1]) "costs.md §A (stale test)"]
+  let v := check ["v-x"] r
+    [.allow "Nat.nonexistent" (.only [``Plant.p1]) "costs.md §A (stale test)"]
   let staleOk := v.stale.size == 1
   -- known defects: one covering P1 (counted apart, uncovered no more), one covering nothing
-  -- (stale), one covering P7 whose reason names no class (bad reason)
-  let kr := "v0 defect V-X (self-test), deferred; plans/v1/item7/brief-VX.md"
-  let vk := check r [.knownDefect (op ``Nat.gcd) [``Plant.p1] kr,
+  -- (stale), and three covering P7 with bad reasons: one names no class, one cites an anchor the
+  -- document lacks, one names a class other than its anchor's
+  let kr := "v0 defect V-X (self-test), deferred; docs/known-defects.md#v-x"
+  let vk := check ["v-x"] r [.knownDefect (op ``Nat.gcd) [``Plant.p1] kr,
     .knownDefect "Nat.nonexistent" [``Plant.p1] kr,
-    .knownDefect (op ``Nat.gcd) [``Plant.p7] "costs.md §A (no class)"]
+    .knownDefect (op ``Nat.gcd) [``Plant.p7] "costs.md §A (no class)",
+    .knownDefect (op ``Nat.gcd) [``Plant.p7]
+      "v0 defect V-Y (self-test); docs/known-defects.md#v-y",
+    .knownDefect (op ``Nat.gcd) [``Plant.p7] "v0 defect V-Z (self-test); docs/known-defects.md#v-x"]
   let p1 : Finding := ⟨``Plant.p1, op ``Nat.gcd, .op⟩
   let p7 : Finding := ⟨``Plant.p7, op ``Nat.gcd, .op⟩
   let knownOk := vk.known.toList == [p1, p7] || vk.known.toList == [p7, p1]
   let knownCovOk := !vk.uncovered.contains p1 && !vk.uncovered.contains p7
   let knownStaleOk := vk.stale.toList == [(some ``Plant.p1, "Nat.nonexistent")]
-  let knownReasonOk := vk.badReason.size == 1
+  let knownReasonOk := vk.badReason.size == 3
   if missing.isEmpty && extra.isEmpty && missingL.isEmpty && dirty.isEmpty && staleOk &&
       knownOk && knownCovOk && knownStaleOk && knownReasonOk then
     logInfo m!"self-test: {plantExpected.length} planted findings flagged, {controls.length} \
-      controls clean, stale entry detected; known defects counted apart, a stale one and one \
-      without a class detected"
+      controls clean, stale entry detected; known defects counted apart, a stale one and the \
+      three with a bad reason detected"
   else
     logError m!"self-test failed: missing {missing.map fun f => s!"{f.site} | {f.op} | {f.kind}"}; \
       extra {extra.toList.map fun f => s!"{f.site} | {f.op} | {f.kind}"}; missing ledger \
@@ -695,7 +721,7 @@ elab "#glue_selftest" : command => liftTermElabM do
       detected {v.stale.size} (expected 1); known defects \
       {vk.known.toList.map fun f => s!"{f.site} | {f.op}"} (expected P1 and P7 Nat.gcd), \
       covered {knownCovOk}, stale {vk.stale.toList.map fun (s, o) => s!"{s.getD `all} | {o}"} \
-      (expected P1 Nat.nonexistent), bad reasons {vk.badReason.size} (expected 1)"
+      (expected P1 Nat.nonexistent), bad reasons {vk.badReason.size} (expected 3)"
 
 #glue_selftest
 
@@ -744,23 +770,23 @@ def rStored : String :=
   "a quantity stored with the Definition 2.7 record, read (costs.md §A, stored parameters; \
   costs.md §B, parameters row)"
 
-/-! Known-defect reasons: the class of the v0 defect and its fix brief (on branch `v1-plans`). -/
+/-! Known-defect reasons: the class of the v0 defect and its section of `docs/known-defects.md`. -/
 
 def rVB : String :=
   "v0 defect V-B, deferred: operands of primitives (draw bounds 2K_i + 1, G + 1, N − 1; x_ch \
-  arithmetic; D_row) computed outside a charge; plans/v1/item7/brief-VB.md (branch v1-plans)"
+  arithmetic; D_row) computed outside a charge; docs/known-defects.md#v-b"
 def rVC : String :=
   "v0 defect V-C, deferred: chBody decides ℓ prime again, free, after the AKS primitive; \
-  plans/v1/item7/brief-VB.md (branch v1-plans)"
+  docs/known-defects.md#v-c"
 def rVD : String :=
   "v0 defect V-D, deferred: Step 4 reads the list of primes p ≤ B instead of the stored one; \
-  plans/v1/item7/brief-VD.md (branch v1-plans)"
+  docs/known-defects.md#v-d"
 def rVE : String :=
   "v0 defect V-E, deferred: the moduli 3^{2^k} of Lemma 5.2 computed outside a charge; \
-  plans/v1/item7/brief-VE.md (branch v1-plans)"
+  docs/known-defects.md#v-e"
 def rVF : String :=
   "v0 defect V-F, deferred: the coefficient vectors c(c̃) and the coefficients of f̃_ι are never \
-  computed by the run; plans/v1/item7/brief-VF.md (branch v1-plans)"
+  computed by the run; docs/known-defects.md#v-f"
 
 open IntegerFactorization in
 /-- The allowlist of the audit of `Factor`. -/
@@ -989,7 +1015,8 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
     unless (← getEnv).contains root do logError m!"root {root} not found"; return
   let r ← liftTermElabM <| walkRoot roots
   if r.sites == 0 then logError "no site walked"; return
-  let v := check r allow
+  let anchors := docAnchors (← IO.FS.readFile knownDoc)
+  let v := check anchors r allow
   let show1 := fun (f : Finding) => s!"{f.site} | {f.op} | {f.kind}"
   let ledger := r.findings.filter (·.kind == .ledger)
   let other := r.findings.filter (·.kind != .ledger)
@@ -1005,7 +1032,7 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
     {"\n".intercalate allowed.toList}"
   unless v.known.isEmpty do
     logWarning m!"known defects, {v.known.size}: v0 defects whose fix is deferred \
-      (site | op | class and brief):\n{"\n".intercalate (lines true v.known).toList}"
+      (site | op | class and section):\n{"\n".intercalate (lines true v.known).toList}"
   logInfo m!"free-closed helpers: {r.helpersFree}"
   logInfo m!"charge wrappers (charged parameters inferred): {r.wrappers}"
   unless v.uncovered.isEmpty do
@@ -1021,7 +1048,7 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
         logError m!"{h} is not a quantity stored with the parameter record (Params.storedBits)"
   unless v.badReason.isEmpty do
     logError m!"entries whose reason cites no costs.md row or PDF page, or (known defects) names \
-      no class and brief: {v.badReason}"
+      no class or cites no section of {knownDoc}: {v.badReason}"
   if v.uncovered.isEmpty && v.stale.isEmpty && v.badReason.isEmpty then
     logInfo m!"glue audit: 0 unexplained findings, 0 stale entries; {allowed.size} allowed \
       findings, {v.known.size} known defects"
