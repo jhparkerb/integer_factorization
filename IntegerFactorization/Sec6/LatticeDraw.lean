@@ -1348,6 +1348,26 @@ theorem rej_card :
 
 end Count
 
+/-- **The branch of `lllC` is always taken in `latSetup`**: for `2 ≤ N` and `m < N`, the basis
+entries `entV N m` (the values of `entC`) satisfy `LLLOk`, so the `else` branch of `lllC`
+(`Comp.pure none`) is never reached there. The standard basis is in `Λ_{n+1}` and spans it
+(`std_mem`, `std_span`), so it is independent (`lattice_basis_ind`), and its columns have norm
+`≤ N` (`std_norm`). -/
+theorem lllOk_entV {n N m : ℕ} (hN : 2 ≤ N) (hm : m < N) :
+    Primitives.LLLOk N (fun j : Fin (n + 1) => Primitives.entV N m j) := by
+  set e : Fin (n + 1) → ℤ := fun j => Primitives.entV N m j with he_def
+  have hesucc : ∀ t : Fin n, e t.succ = negMod N (m ^ ((t : ℕ) + 1) % N) := by
+    intro t
+    simp only [he_def, Primitives.entV, Fin.val_succ]
+    rw [ite_eq_right (by omega), ite_eq_left ⟨hN, hm⟩]
+  have he : ∀ t : Fin n, (N : ℤ) ∣ e t.succ + (m : ℤ) ^ ((t : ℕ) + 1) := fun t => by
+    rw [hesucc]; exact (negMod_spec N m _ (by omega)).2.2
+  have he' : ∀ t : Fin n, 0 ≤ e t.succ ∧ e t.succ ≤ N - 1 := fun t => by
+    rw [hesucc]; exact ⟨(negMod_spec N m _ (by omega)).1, (negMod_spec N m _ (by omega)).2.1⟩
+  have hNz : (0 : ℤ) < N := by exact_mod_cast (show 0 < N by omega)
+  exact ⟨by omega, hN, lattice_basis_ind (n := n + 1) (N : ℤ) m hNz (by omega) _
+    (std_mem N (m : ℤ) e he) (std_span N (m : ℤ) e he), std_norm N e (by omega) he'⟩
+
 end LatDraw
 
 namespace Params

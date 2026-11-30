@@ -292,6 +292,10 @@ def RelShape (P : Params) (fa fb : List (ℕ × ℕ)) : Prop :=
     (fa.map Prod.fst ++ fb.map Prod.fst).Nodup ∧
     ∀ q ∈ fa.map Prod.fst ++ fb.map Prod.fst, P.Q0 / 2 < q ∧ q ≤ P.Q0
 
+/-- `RelShape` is decided by comparisons, counts and equality tests on the stored lists (the
+conjunction of its clauses), not by classical choice. -/
+instance (P : Params) (fa fb : List (ℕ × ℕ)) : Decidable (RelShape P fa fb) := instDecidableAnd
+
 /-- Step 3(b)'s verification on `(x₁, y₁)` and the factorizations `fa`, `fb` returned by
 `Factor`: `x₁ = ∏_{q₀ ∈ A} q₀`, `y₁ = ∏_{q₀ ∈ B} q₀` (`prodC`), `q₀ ∤ 3Ng₀g₁` and
 `q₀ ∤ c_{1,d}c_{2,d}` (`mul`, `dvdC`), and `RelShape`. -/
@@ -304,7 +308,6 @@ noncomputable def relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : Comp 
   (prim.mul (cdS σ .one) (cdS σ .two)).run >>=ᶜ fun cc =>
   Comp.anyC (fun q : ℕ => prim.dvdC q t) qs >>=ᶜ fun b₁ =>
   Comp.anyC (fun q : ℕ => prim.dvdC q cc) qs >>=ᶜ fun b₂ =>
-    haveI := Classical.dec (RelShape P fa fb)
     Comp.pure (decide (px = v.1 ∧ py = v.2 ∧ b₁ = false ∧ b₂ = false ∧ RelShape P fa fb))
 
 theorem ok_relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (relCheckC prim σ v fa fb).Ok := by

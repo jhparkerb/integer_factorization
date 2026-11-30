@@ -130,6 +130,29 @@ variable {P : Params} (σ : Setup P)
 theorem formOf_d {ι : Side} {F : FormField} (h : formOf σ ι = some F) : F.d = P.d := by
   rw [(formOf_spec h).2.1]; exact congrArg Params.d σ.hP
 
+/-- **The classical choice of `formOf` does not reach the computation**: Lemma 5.2's algorithm
+`prim.sqrtC` reads only `F.d` and the coefficients `F.c`, which `Matches` pins to the setup's
+coefficient vector, so every matching form field gives the same computation (value and cost).
+With the field `sqrt` of `SetupOKAll` (a matching field exists on the setups the phase accepts),
+the branch of `sqrtSideC` on `formOf` is decided by values the run holds. -/
+theorem sqrtChargeC_eq_of_matches (prim : Primitives) [StatedStepCosts prim.C] {C : PolyCtx}
+    {c : C.Vec} {F F' : FormField} (h : Matches C c F) (h' : Matches C c F') (N M m : ℕ)
+    (ab : Fin m → ℤ × ℤ) : sqrtChargeC prim F N M m ab = sqrtChargeC prim F' N M m ab := by
+  have hd : F.d = F'.d := h.1.trans h'.1.symm
+  have hc : F.c = F'.c := by
+    funext i
+    by_cases hi : i ≤ C.d
+    · have := (h.2.1 ⟨i, by omega⟩).trans (h'.2.1 ⟨i, by omega⟩).symm
+      exact this
+    · rw [h.2.2 i (by omega), h'.2.2 i (by omega)]
+  have hf : F.ftil = F'.ftil := by simp only [FormField.ftil, FormField.cd, hd, hc]
+  have hl : F.flist = F'.flist := by simp only [FormField.flist, hf, hd]
+  have hΓ : F.Γlist ab = F'.Γlist ab := by
+    simp only [FormField.Γlist, FormField.Γpoly, FormField.cd, hf, hd, hc]
+  rw [sqrtChargeC_eq, sqrtChargeC_eq]
+  unfold Primitives.sqrtC
+  rw [hΓ, hl, hd]
+
 /-- **Time of one Lemma 5.2 invocation** (`sqrtSideC`), on primitive pairs in `[1, N]²`. -/
 theorem tb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hK : SqrtCostBound prim K)
