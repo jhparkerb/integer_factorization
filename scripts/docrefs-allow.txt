@@ -1,0 +1,28 @@
+-- Backticked tokens in the documentation that look like Lean names but are not declarations,
+-- read by scripts/DocRefs.lean. One token per line, then `--` and the reason.
+DescentTree -- the paper's subroutine (Definition 4.5); the Lean program is `DescCtx.descentTreeC`
+AlgNode -- the paper's subroutine inside DescentTree (Definition 4.5)
+SingleSplit -- the paper's subroutine (Definition 6.1); the Lean program is `Primitives.singleSplitC`
+FactorPos -- the paper's notation FactorPos(m) for a factorization of m, introduced before Definition 4.5
+ParamsValid -- the paper's predicate ParamsValid(N) on the parameters
+Slow -- local set name in the proof of the two-sided shift averaging (Sec4/Lemma43/Pairs.lean)
+Shigh -- local set name in the proof of the two-sided shift averaging (Sec4/Lemma43/Pairs.lean)
+Kth -- local threshold in the proof of (E3) (Sec3/Lemma364.lean)
+Lg -- local bound on the number of candidates (Sec6/TreeRoot.lean)
+Pn -- local product in Sec3/Lemma354a.lean
+Zr -- local name in a proof (Sec3/Lemma354a.lean)
+cX -- local constant in Sec4/FiberDecouple.lean
+cSt -- the constant of Stark's third clause, a local variable (Sec5/Lemma513.lean)
+B2 -- local name in a proof (Sec4/Lemma43/Moment.lean)
+S0 -- local set name in proofs (Sec4/Lemma43/CandPair.lean, Far.lean)
+R' -- local predicate name (Sec6/Step3CostC.lean)
+X₁X₂ -- the product X₁X₂ (a local in Sec4/Lemma441.lean)
+ev_ -- a name prefix, not a name (Sec4/Lemma441.lean)
+finB_tac -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
+finB_step -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
+push_cast -- a Mathlib tactic, not a constant
+Aclean -- a local set name (Sec3/LatticeBox.lean)
+paper.txt -- a file
+lakefile.toml -- a file
+namingExceptions -- a definition of scripts/Audit.lean, which this check does not import
+hasPaperLabel -- a definition of scripts/Audit.lean, which this check does not import

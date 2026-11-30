@@ -49,9 +49,12 @@ lake env lean scripts/Audit.lean   # the axiom and sorry check
 
 `scripts/Audit.lean` lists every declaration of the project that depends on `sorry` or on an
 axiom other than the three above, prints the axioms of `Theorem_1_1`, and fails (nonzero exit) if
-there is any such declaration, if `Theorem_1_1` is not a `theorem`, or if a file under
-`IntegerFactorization/` is not imported by `IntegerFactorization.lean`. `scripts/status.sh` runs `lake build` and the
-audit.
+there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file under
+`IntegerFactorization/` is not imported by `IntegerFactorization.lean`, or if a declaration the
+proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
+suffix `C` without involving `Comp` (exceptions: `namingExceptions`). `scripts/DocRefs.lean`
+fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
+`scripts/docrefs-allow.txt`). `scripts/status.sh` runs `lake build`, the audit and that check.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
