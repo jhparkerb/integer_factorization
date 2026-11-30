@@ -46,13 +46,15 @@ noncomputable def sortedFactorization (N : ℕ) : List (ℕ × ℕ) :=
 
 /-- **Theorem 1.1** (PDF p. 2), in the cost model, about the named algorithm `Factor`. Modulo
 `ClassicalInputs` and the §2.1 primitive costs `Primitives`, for every `N ≥ 2`, `Factor(N)`
-(1) terminates on every coin sequence and, whenever it halts, returns exactly the sorted prime
-factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every coin sequence, for one
-constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47); (3) has expected time
-`≤ L_N[1/3, 105]` and worst-case workspace `≤ L_N[1/3, 40]`. -/
+(1) terminates on every coin sequence, is measurable (so its expected time is the Lebesgue
+integral of its time, not a lower integral), and, whenever it halts, returns exactly the sorted
+prime factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every coin
+sequence, for one constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47); (3) has
+expected time `≤ L_N[1/3, 105]` and worst-case workspace `≤ L_N[1/3, 40]`. -/
 def Theorem_1_1 : Prop :=
   ∀ (prim : Primitives) (_hC : ClassicalInputs),
     (∀ N ≥ 2, (Factor prim N).Halts) ∧
+    (∀ N ≥ 2, (Factor prim N).Meas) ∧
     (∀ N ≥ 2, ∀ ω r, (Factor prim N).out ω = some r → r = sortedFactorization N) ∧
     (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim N).time ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧

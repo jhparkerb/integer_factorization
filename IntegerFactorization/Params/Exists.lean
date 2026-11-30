@@ -5,8 +5,8 @@ import IntegerFactorization.Params.Defs
 
 For every `N > N_alg` we build a parameter record by exact floor-rounding (dyadic
 approximations `⌊x 2^k⌋ / 2^k`, integer roundings `⌈eˣ⌉`, `⌊eˣ⌋`) and check `Params.Spec`.
-The record is assembled in two stages: the ladder `Yfun`, `W_cut`, `E_q` and the grid `y_{k,ℓ}`
-refer to derived parameters of the earlier fields.
+The record is assembled in four stages (`Params.stage1`–`Params.stage4`), because the ladder `Yfun`,
+`W_cut`, `E_q`, the grid `y_{k,ℓ}` and `T_try` refer to derived parameters of the earlier fields.
 -/
 
 namespace IntegerFactorization

@@ -20,6 +20,7 @@ open scoped ENNReal
 `leL13_iff_paper` (`105, 40 ≥ 0`). -/
 theorem theorem_1_1_of_classical : Theorem_1_1 := fun prim hC =>
   ⟨fun N _ => (step_6_1 prim).1 N,
+    fun N _ => (step_6_1 prim).2.1 N,
     fun N hN ω r hr => by
       rw [(step_6_1 prim).2.2.2 N hN ω] at hr
       exact (Option.some.inj hr).symm,

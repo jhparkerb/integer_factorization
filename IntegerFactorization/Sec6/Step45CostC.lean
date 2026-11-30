@@ -15,10 +15,10 @@ space".
 * `step45C_tb`: expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp` (almost-sure facts);
 * `step45C_sb`: space `≤ L_N(1/3, 37.3)` on every coin sequence under `Step45HypAll`.
 
-Lemma 5.2's cost enters only through `L52 prim K` (from `lemma_5_2_alg`, `lemma52_spec`), used in
-`tb_sqrtSideC` and `sb_sqrtSideC`. The space of `yzC` is that of its §2.1 primitives
-(`yzComp`, costs.md §B row `yzC`): every integer formed is below `2^E`, so each primitive call
-costs `≤ C E`; the held lists of residues add `(length)(lg N + 1)` bits.
+Lemma 5.2's cost enters only through `L52 prim K` (from `lemma52_spec`, via
+`Primitives.detB_sqrtC`), used in `tb_sqrtSideC` and `sb_sqrtSideC`. The space of `yzC` is that
+of its §2.1 primitives (`yzComp`, costs.md §B row `yzC`): every integer formed is below `2^E`,
+so each primitive call costs `≤ C E`; the held lists of residues add `(length)(lg N + 1)` bits.
 -/
 
 namespace IntegerFactorization
@@ -67,7 +67,7 @@ def L52 (prim : Primitives) (K : ℝ) : Prop := 1 ≤ K ∧ ∀ (F : FormField),
       ∀ β, Primitives.sqrtCV F N M m ab = some β →
         β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m
 
-/-- **Lemma 5.2's cost** (`lemma_5_2_alg`, Sec6/Lemma52Main.lean): on every coin sequence
+/-- **Lemma 5.2's cost** (`Primitives.detB_sqrtC`, Sec6/Lemma52Main.lean): on every coin sequence
 `prim.sqrtC` (`= lemma52Comp`, `lemma52Comp_eq`) runs in time `≤ l52T d³ B² + l52T` and space
 `≤ l52S d² B + l52S`; `K = l52T + l52S + 1`. -/
 theorem lemma52_spec (prim : Primitives) : ∃ K : ℝ, L52 prim K := by

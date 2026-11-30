@@ -305,10 +305,11 @@ theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 
     exact code_zval hN (z m)
   · simp [twistF, h]
 
-/-- **Step 3, part 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness_prob`
-for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which
-the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper
-`gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w`. -/
+/-- **Step 3, part 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness` (Lemma 5.3,
+Dixon.lean) for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws
+`z` on which the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give
+a proper `gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes
+`w`. -/
 theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.FinishSpec)
     (ω : Fin M → B.Ω₁) (T : Finset (Fin M)) (Y : ZMod N) :
     let A := univ.filter fun z : Fin M → Fin (N - 1) =>

@@ -37,7 +37,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   the nearest multiple; the code takes the floor (`dyRound`, `Params/Exists.lean`). The result
   stays within the stated tolerance, which is all the proofs use.
 - **(e) Free existence test before Lemma 5.2.** `PhaseC.sqrtSideC` looks up the form field of
-  `c̃⁽ι⁾` (`Finisher.formOf`, `Sec6/Finisher.lean`), in effect a free test that `f̃` gives a form
+  `c̃⁽ι⁾` (`Phase.formOf`, `Sec6/Finisher.lean`), in effect a free test that `f̃` gives a form
   field. The sampler's outputs always pass it, so it never changes the run.
 - **(f) Extra divisibility check on every `d*`.** See the `procC` docstring (`Sec6/FactorC.lean`):
   the paper verifies only `SingleSplit`'s `d*`; the code also verifies (one `divmod`) the `d*` of
