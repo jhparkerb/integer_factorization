@@ -167,4 +167,7 @@ import IntegerFactorization.Lattice.LLLBound
 import IntegerFactorization.Model.Prob
 import IntegerFactorization.Model.DistSum
 import IntegerFactorization.Model.PrimitivesWitness
+import IntegerFactorization.Model.SamplerWitness
+import IntegerFactorization.Model.IrredF3Witness
+import IntegerFactorization.PrimitivesInhabited
 import IntegerFactorization.Sec3.LGCount

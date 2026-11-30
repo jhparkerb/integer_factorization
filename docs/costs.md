@@ -67,8 +67,8 @@ checks that each field is read by its one site and that the class has no instanc
 | `lll` | `DetPrimitives.lll` | p. 7, §2.1: "in deterministic `O(n⁶(log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space" | as stated |
 | `aks` | `DetPrimitives.aks` | pp. 7–8, §2.1: "`O((log₂ n)¹¹)` bit operations and `O((log₂ n)⁷)` space" | as stated |
 | `perfectPower` | `DetPrimitives.perfectPower` | p. 8, §2.1: "This takes total time `O((log₂ n)⁴)` and space `O(log₂ n)`" | as stated |
-| `uniform`, `bernoulli` (capped) | `Primitives.uniform/bernoulli` | p. 8, §2.1: "taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`"; "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" | as stated |
-| `irredF3` (capped) | `Primitives.irredF3` | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated |
+| `uniform`, `bernoulli` (capped) | `Primitives.uniform/bernoulli`; witnesses `Witness.uniformC`, `Witness.bernoulliC` (`Model/SamplerWitness.lean`) | p. 8, §2.1: "taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`"; "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" | as stated |
+| `irredF3` (capped) | `Primitives.irredF3`; witness `Witness.irredC` (`Model/IrredF3Witness.lean`) | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated; in the witness, the decoding and irreducibility test of one raw attempt are one charge `Ci d⁴`; `Ci d²` (Shoup, Thm 20.1: `O(d³)` operations in `𝔽₃`) |
 | Capped rejection loop | `Capped.lean` `Comp.capLoop` | p. 8, §2.1: "Capping at `T` attempts …"; p. 45, Def. 6.1: "capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts" — only attempts are charged | sum of the proposals' charges |
 | Every loop (state overwritten) | `Capped.lean` `Comp.iterate` | p. 8, §2.1: "by overwriting `u`"; p. 45, Def. 6.1: "Each iteration of the outer-phase loop overwrites its phase workspace"; p. 50: "each step takes … `O(ln B₀)` space, giving … space `O(ln B₀)`" | time: sum of the passes; space: max over the passes of (bits of the state read + the pass's space) |
 | One Lagrange–Gauss step | `Sec6/LagrangeGaussComp.lean` `lgStepC`, `lgAuxC`, `lgC`, `lgOutC` | p. 50, proof of Prop. 2.3(1): "All vectors remain bounded in norm by `B₀`, so each step takes `O((ln B₀)²)` bit operations and `O(ln B₀)` space" | field `lgStep` of `StatedStepCosts`: per step `≤ C·(lg B₀)²`; `≤ C·lg B₀` (`B₀ = lgB0 w₁ w₂ ≥ 2`, p. 9) |
@@ -109,7 +109,9 @@ stated bound (`nonempty_detPrimitives`). No stated bound is below the standard o
 | `perfectPower` | Shoup, Exercise 3.31: `O(ℓ³ len ℓ)`, `ℓ = len n` |
 
 Shoup's bounds are for a RAM; they are cited as the standard values, not as proofs about Turing
-machines. The three samplers are not witnessed yet.
+machines. The three samplers are witnessed in `Model/SamplerWitness.lean` and
+`Model/IrredF3Witness.lean`, and `primitivesWitness` (`PrimitivesInhabited.lean`) assembles a
+`Primitives` for every `C ≥ 6 Ci + 12`.
 
 ## C. Paper silent — §2.1 arithmetic at §2.1 cost unless noted
 

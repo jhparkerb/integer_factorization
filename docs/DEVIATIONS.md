@@ -125,3 +125,15 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   primitives that do it, `≤ L_N(1/3, 37)` (`tm_yzComp`, `yz_total`, `Sec6/Step45TimeC.lean`),
   more than the stated `L_N(1/3, 19)` and still inside Step 4's `L_N(1/3, 55.05)`
   (`step45C_tb`). The values are the paper's (`Yval`).
+- **(p) The `irredF3` witness proposes with up to 3 raw draws.** §2.1 (PDF p. 8) draws `h₀`
+  "uniformly from the `3ᵈ` monic degree-`d` polynomials" and counts `≥ 3ᵈ/(2d)` irreducibles, "so
+  each proposal succeeds with probability `≥ 1/(2d)`". From fair coins, a draw uniform on `3ᵈ`
+  values that halts on every coin sequence must fail with positive probability (`3ᵈ` is not a
+  power of 2), and a proposal of one such draw then succeeds with probability below
+  `|IrredF3 d|/3ᵈ`, which the paper's count does not place above `1/(2d)` (the true count, about
+  `3ᵈ/d`, has room for one draw; `exists_many_irreducible` proves the paper's count). The witness
+  (`Witness.irredProp`, `Model/IrredF3Witness.lean`) makes a proposal of up to 3 raw draws of
+  `⌈log₂ 3ᵈ⌉` bits, each accepting each irreducible with probability `2^{−⌈log₂ 3ᵈ⌉}` and so some
+  irreducible with probability `≥ 1/(4d)`; three succeed with probability `≥ 1/(2d)`. The law
+  given success, the failure bound `(1 − 1/(2d))ᵀ` and the `O(d⁵)` time and `O(d²)` space of the
+  field `Primitives.irredF3` hold as stated; the constant is 3 times larger.
