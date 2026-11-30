@@ -6,7 +6,7 @@ that depends on `sorryAx` or on any axiom other than `propext`, `Classical.choic
 and prints the axioms of `theorem_1_1_of_classical`. It fails (an error, so `lean` exits with a
 nonzero status) if any such declaration exists, if `theorem_1_1_of_classical` is missing or
 depends on another axiom, or if no declaration was checked. Run with `scripts/status.sh` (or
-`lake env lean scripts/Audit.lean`); CI runs it (`.github/workflows/ci.yml`).
+`lake env lean scripts/Audit.lean`).
 -/
 
 open Lean Elab Command

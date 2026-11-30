@@ -51,7 +51,7 @@ lake env lean scripts/Audit.lean   # the axiom and sorry check
 `scripts/Audit.lean` lists every declaration of the project that depends on `sorry` or on an
 axiom other than the three above, prints the axioms of `theorem_1_1_of_classical`, and fails
 (nonzero exit) if there is any such declaration. `scripts/status.sh` runs `lake build` and the
-audit. CI (`.github/workflows/ci.yml`) does the same on every push and pull request.
+audit.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
