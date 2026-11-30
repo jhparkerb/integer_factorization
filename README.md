@@ -53,7 +53,8 @@ there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file un
 `IntegerFactorization/` is not imported by `IntegerFactorization.lean`, or if a declaration the
 proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
 suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
-uses have the same statement. `scripts/DocRefs.lean`
+uses have the same statement, or if one takes a classical input (`ClassicalInputs` or a field
+of it) that its proof does not use. `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
 `scripts/docrefs-allow.txt`). `scripts/status.sh` runs `lake build`, the audit and that check.
 
