@@ -51,7 +51,7 @@ theorem E2_nodeBadC_le
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   have H := (((acc_le_two_mul_Xa_div_μnode hC).and trialOutC_fail_le).and
-    ((cleanSet_AcleanSet_of_goodNode hC).and (lemma_4_4_1 hC))).and
+    ((cleanSet_acleanOf_of_goodNode hC).and (lemma_4_4_1 hC))).and
     (nodeBad_numeric.and hLN)
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcl, h441⟩, hnum, hL⟩ => ?_
   intro C hCP hHyp hg v hv prim _ fac hfac hfacOk
@@ -62,7 +62,7 @@ theorem E2_nodeBadC_le
   have hH := TNode.hpos_of_nodeHyp hD
   have hqp : v.q.Prime := hD.2.1
   set D := v.toND C.P pp jj with hDdef
-  set A := C.P.AcleanSet C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
+  set A := C.P.acleanOf C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
   set Al := C.P.Aalg C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hAl
   set U1 := C.slice v .one
   set U2 := C.slice v .two
@@ -106,7 +106,7 @@ theorem E2_nodeBadC_le
     set X := DescCtx.mk C c c' with hX
     have hanc := X.ancData_eq_anc v hpos
     have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
-      (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
+      (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.acleanOf_subset _ _ _ ha)).1).1
     have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
       (Finset.mem_filter.1 (hsubP ha)).1
     have hpass : ∀ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) ≤

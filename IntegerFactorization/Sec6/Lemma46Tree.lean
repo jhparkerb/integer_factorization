@@ -97,7 +97,7 @@ noncomputable def acc (v : TNode) (w : ℤ × ℤ) : ℝ := (X.trialOut v).prob 
 
 /-- `A_clean` at `v` (Lemma 3.6(4)). -/
 noncomputable def aclean (v : TNode) : Finset (ℤ × ℤ) :=
-  X.C.P.AcleanSet X.C.g₀ X.C.g₁ (X.nd v).anc
+  X.C.P.acleanOf X.C.g₀ X.C.g₁ (X.nd v).anc
 
 /-- Local goodness: `Z̃_clean ≥ μ_node(q)/2`. -/
 def LocGood (v : TNode) : Prop :=

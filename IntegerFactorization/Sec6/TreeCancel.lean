@@ -11,7 +11,7 @@ steps:
 * `slice_kid_eq_and_goodNode`: child slices are the parent's slices cut by `f(a) = y`, and if
   `X_a > 0`, a child
   whose slices meet `B̃_core` satisfies the hypotheses of Lemma 4.4(1);
-* `cleanSet_AcleanSet_of_goodNode`: `A_clean` is a clean set (Lemma 3.6(4));
+* `cleanSet_acleanOf_of_goodNode`: `A_clean` is a clean set (Lemma 3.6(4));
 plus `two_mul_one_add_exp_loglog_le_three` (`2(1 + e^{−26(ln ln N)²}) ≤ 3`).
 
 Proved here: the tower property for `E2` (`PolyCtx.E2_tower`, conditioning on the values
@@ -1001,7 +1001,7 @@ theorem DescCtx.pass_of_aclean {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N)
     · rw [hι] at k1 k3; exact ⟨k3, k1⟩
   have hanc := X.ancData_eq_anc v hpos
   -- `a ∈ A_alg`, `a ∈ Λ ∩ B_q` primitive
-  have haA0 : a ∈ C.P.A0clean C.g₀ C.g₁ (X.nd v).anc := Params.AcleanSet_subset _ _ _ ha
+  have haA0 : a ∈ C.P.A0clean C.g₀ C.g₁ (X.nd v).anc := Params.acleanOf_subset _ _ _ ha
   have haAlg : a ∈ C.P.Aalg C.g₀ C.g₁ (X.nd v).anc := (Finset.mem_filter.1 haA0).1
   have haLBP := (Finset.mem_filter.1 haAlg).1
   have hAcond := (Finset.mem_filter.1 haAlg).2
@@ -1286,7 +1286,7 @@ theorem acc_le_two_mul_Xa_div_μnode (hC : ClassicalInputs) : EvParams fun P => 
   change C.P.B < v.q at hBq
   change v.q ≤ C.P.Q0 at hqQ
   have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
-    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.acleanOf_subset _ _ _ ha)).1).1
   have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
     (Finset.mem_filter.1 (hsubP ha)).1
   -- `μ_node > 0`
@@ -1353,7 +1353,7 @@ theorem length_kids_le_logb : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
   change v.q ≤ P.Q0 at hqQ
   -- `w ∈ B_q`
   have hwB : w ∈ P.Bq v.q := by
-    have h1 := (Finset.mem_filter.1 hw).1
+    have h1 := Params.acleanOf_subset _ _ _ hw
     have h2 := (Finset.mem_filter.1 h1).1
     have h3 := (Finset.mem_filter.1 h2).1
     exact (Finset.mem_filter.1 (Finset.mem_filter.1 h3).1).1
@@ -1521,7 +1521,7 @@ theorem slice_kid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   have hqb : C.P.InBucket (C.P.bucket v.q) v.q := hNH.2.2.1
   obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
   -- `a ∈ A_alg`: `a ∈ Λ_{q,r_q} ∩ B_q` primitive, `gcd(a g₁ − b g₀, N) = 1`
-  have haA0 : w ∈ C.P.A0clean C.g₀ C.g₁ (X.nd v).anc := Params.AcleanSet_subset _ _ _ hw
+  have haA0 : w ∈ C.P.A0clean C.g₀ C.g₁ (X.nd v).anc := Params.acleanOf_subset _ _ _ hw
   have haAlg : w ∈ C.P.Aalg C.g₀ C.g₁ (X.nd v).anc := (Finset.mem_filter.1 haA0).1
   have haLBP := (Finset.mem_filter.1 haAlg).1
   have hgcd : Int.gcd w.1 w.2 = 1 := (Finset.mem_filter.1 haLBP).2
@@ -1676,11 +1676,11 @@ theorem slice_kid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P �
 
 /-- **Cancel step (clean set)** (Lemma 3.6(4)): at a node satisfying the hypotheses of
 Lemma 4.4(1), `A_clean` is a clean set for its ancestor data. -/
-theorem cleanSet_AcleanSet_of_goodNode (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
+theorem cleanSet_acleanOf_of_goodNode (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       P.CleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc
-        (P.AcleanSet C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc) := by
-  obtain ⟨N₁, h1⟩ := cleanSet_AcleanSet hC
+        (P.acleanOf C.g₀ C.g₁ (v.toND P (fun _ => 0) (fun _ => 0)).anc) := by
+  obtain ⟨N₁, h1⟩ := cleanSet_acleanOf hC
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP hC' _ v hv => ?_⟩
   subst hCP
@@ -1717,7 +1717,7 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
           C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeStep (fun k => φ k c₁ c₂) v) ≤
         3 * logb 2 P.N * K := by
   have H := ((acc_le_two_mul_Xa_div_μnode hC).and length_kids_le_logb).and
-    ((slice_kid_eq_and_goodNode.and (cleanSet_AcleanSet_of_goodNode hC)).and
+    ((slice_kid_eq_and_goodNode.and (cleanSet_acleanOf_of_goodNode hC)).and
       ((lemma_4_4_1 hC).and (two_mul_one_add_exp_loglog_le_three.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨hacc, hcnt⟩, ⟨hkid, hcl⟩, h441, hnum, hN3⟩ => ?_
@@ -1726,7 +1726,7 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
   obtain ⟨⟨p, jj, hD⟩, hS1, hS2⟩ := hv
   have hv : C.GoodNode v := ⟨⟨p, jj, hD⟩, hS1, hS2⟩
   set D := v.toND C.P p jj with hDdef
-  set A := C.P.AcleanSet C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
+  set A := C.P.acleanOf C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
   set U1 := C.slice v .one
   set U2 := C.slice v .two
   set Lg := logb 2 (C.P.N : ℝ) with hLg

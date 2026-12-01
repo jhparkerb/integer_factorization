@@ -5,7 +5,7 @@ import IntegerFactorization.Sec3.LatticeBox
 (PDF pp. 24–28), item L3.6(4)
 
 The steps of the paper's proof, one theorem per claim; the proof of Theorem 1.1 uses them through
-the capped descent (`cleanSet_AcleanSet_of_goodNode`, Sec6/TreeCancel.lean).
+the capped descent (`cleanSet_acleanOf_of_goodNode`, Sec6/TreeCancel.lean).
 
 * **Pruning to `A⁰_clean`** (`card_A0clean_ge`, proved): `A₀ \ A⁰_clean` is covered by the
   five deletions of the paper (coprimality to `N`, (i), (iii′), (ii) on points obeying (iii′),
@@ -4467,5 +4467,38 @@ theorem cleanSet_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
       · have := mul_le_mul_of_nonneg_left hc2a hL'pos.le
         have h' : 1 / 2 * L' * (C.card : ℝ) ≤ L' * A.card := by linarith
         convert h' using 2
+
+/-- **Lemma 3.6(4)** (composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`; PDF pp. 24–25,
+`paper.txt:1991-2034`): from some threshold on, for `(g₀, g₁)`, the special prime `q` and the
+ancestors satisfying the lemma's hypotheses (`AncestorHyp`), there exists a subset
+`A_clean ⊆ A⁰_clean ⊆ A_alg` with the lemma's size bounds, AP-admissible partners and (a), (b)
+(`CleanSet`). Proved with the explicit set `AcleanSet` (`cleanSet_AcleanSet`). -/
+theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
+      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean :=
+  (cleanSet_AcleanSet hC).mono fun _ _ h g₀ g₁ D hD => ⟨_, h g₀ g₁ D hD⟩
+
+open Classical in
+/-- The set `A_clean` of Lemma 3.6(4): a clean set when one exists (`lemma_3_6_4`), else `∅`. -/
+noncomputable def Params.acleanOf (P : Params) (g₀ g₁ : ℕ) (D : AncestorData) :
+    Finset (ℤ × ℤ) :=
+  if h : ∃ A, P.CleanSet g₀ g₁ D A then h.choose else ∅
+
+theorem Params.acleanOf_subset {P : Params} (g₀ g₁ : ℕ) (D : AncestorData) :
+    P.acleanOf g₀ g₁ D ⊆ P.A0clean g₀ g₁ D := by
+  unfold Params.acleanOf
+  split_ifs with h
+  · exact h.choose_spec.1
+  · exact Finset.empty_subset _
+
+/-- `A_clean` of Lemma 3.6(4) is a clean set under the lemma's hypotheses. -/
+theorem cleanSet_acleanOf (hC : ClassicalInputs) : EvParams fun P =>
+    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
+      P.CleanSet g₀ g₁ D (P.acleanOf g₀ g₁ D) :=
+  (lemma_3_6_4 hC).mono fun P _ h g₀ g₁ D hD => by
+    have hex := h g₀ g₁ D hD
+    unfold Params.acleanOf
+    rw [dite_cond_eq_true (eq_true hex)]
+    exact hex.choose_spec
 
 end IntegerFactorization

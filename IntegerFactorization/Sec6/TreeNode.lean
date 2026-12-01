@@ -5,7 +5,7 @@ import IntegerFactorization.Sec6.TreeCancel
 
 `E2_nodeBadC_le` is proved
 from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass),
-`cleanSet_AcleanSet_of_goodNode`
+`cleanSet_acleanOf_of_goodNode`
 (Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `acc_le_two_mul_Xa_div_μnode`,
 `pass_of_aclean`, the proved
 helpers
@@ -334,7 +334,7 @@ theorem nodeTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     rw [h, Finset.sum_empty] at hZ
     linarith
   have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
-    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
+    (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.acleanOf_subset _ _ _ ha)).1).1
   have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
     (Finset.mem_filter.1 (hsubP ha)).1
   have hne : (C.P.latBox v.q v.rq).Nonempty := hAne.mono hsub
