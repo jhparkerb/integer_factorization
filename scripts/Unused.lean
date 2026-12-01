@@ -16,17 +16,29 @@ values use. The roots are:
 * the keep-list `keep`: supporting evidence that `docs/costs.md` cites, each entry with its reason.
 
 Instances and lemmas that a proof uses, through type-class search, `simp` or a tactic, appear in
-its term and are followed with it. Two kinds of use leave no trace in a term and are followed
-explicitly: a `@[simp]` lemma proved by `rfl` (`dsimp` and `simp` rewrite with it by unfolding)
-is needed when a needed declaration that can see it (in a module that imports its module) mentions
-the head of its left side; and a declaration of a meta-level type (notation,
-macros, elaborators: a type in the `Lean` namespace) is a root. A constant generated with another
-(constructors, recursors, projections, `ext` lemmas, `where` functions: see `owner`) is reported
-with the declaration it belongs to, which is needed if any of its parts is.
+its term and are followed with it. Three kinds of use leave no trace in a term and are followed
+from the source:
 
-A self-test runs first: planted declarations (a needed chain, a dead one, an `rfl` simp lemma
-on a needed head and one on a dead head, a notation, a structure used only through a projection)
-must be classified exactly.
+* a declaration is needed if the source text of a needed one names it (comments and strings
+  removed; a token is resolved as Lean would, in the innermost namespace of the declaration that
+  has it, else among the declarations whose name ends with it that the module can see, the needed
+  ones if any: nameIn). This keeps a lemma named to `simp only` or `dsimp`, which may rewrite
+  with an `rfl` lemma by unfolding, and a lemma named to a tactic alternative that failed;
+* a `@[simp]` lemma proved by `rfl` is needed if a needed declaration that can see it (in a module
+  that imports its module) mentions the head of its left side;
+* a syntax declaration (`syntax`, `notation`, `macro`) is needed if the source of a needed
+  declaration that can see it contains one of its atoms; its macros and elaborators then are, with
+  the names in their source.
+
+A constant generated with another (constructors, recursors, projections, `ext` lemmas, `where`
+functions: see `owner`) is reported with the declaration it belongs to, which is needed if any of
+its parts is.
+
+A self-test runs first: planted declarations (a needed chain, a dead one, an `rfl` simp lemma on a
+needed head and one on a dead head, an `rfl` lemma named only to `simp only`, a notation and a
+tactic a root uses, a tactic only a dead theorem uses and the lemma only its expansion names, a
+structure used only through a projection) must be classified exactly, and the source readers must
+skip comments and strings.
 
 The report is informational: `scripts/status.sh` prints it and does not fail on it. Run with
 `lake env lean scripts/Unused.lean` from the repository root.
@@ -85,12 +97,48 @@ def cone (env : Environment) (roots : Array Name) : NameSet := Id.run do
       unless seen.contains c do stack := stack.push c
   return seen
 
-/-- Whether `ty`, after its binders, is a meta-level type (notation, macro, elaborator): its head
-is in the `Lean` namespace and it is not a proposition or data type of the object level. -/
+/-- Whether `ty`, after its binders, is a meta-level type (syntax, macro, elaborator, unexpander):
+its head is in the `Lean` namespace. -/
 def isMetaType (ty : Expr) : Bool :=
   match ty.getForallBody.getAppFn.constName? with
   | some h => (`Lean).isPrefixOf h
   | none => false
+
+/-- Whether a constant is a syntax declaration (`syntax`, `notation`, `macro`): its type is a
+parser description. -/
+def isSyntaxDecl (ci : ConstantInfo) : Bool :=
+  ci.type.isConstOf ``ParserDescr || ci.type.isConstOf ``TrailingParserDescr
+
+/-- The atoms of a syntax declaration: the symbols of its parser description, trimmed. -/
+def atoms (ci : ConstantInfo) : Array String := Id.run do
+  let some v := ci.value? | return #[]
+  let syms := [``ParserDescr.symbol, ``ParserDescr.nonReservedSymbol, ``ParserDescr.unicodeSymbol]
+  let mut out := #[]
+  let mut stack := #[v]
+  while !stack.isEmpty do
+    let e := stack.back!
+    stack := stack.pop
+    match e with
+    | .app .. =>
+      let f := e.getAppFn
+      if f.isConst && syms.contains f.constName! then
+        for x in e.getAppArgs do
+          if let .lit (.strVal str) := x then
+            let t := str.trimAscii.toString
+            unless t.isEmpty do out := out.push t
+      else
+        stack := stack ++ e.getAppArgs.push f
+    | .lam _ t b _ | .forallE _ t b _ => stack := stack.push t |>.push b
+    | .letE _ t x b _ => stack := stack.push t |>.push x |>.push b
+    | .mdata _ b | .proj _ _ b => stack := stack.push b
+    | _ => pure ()
+  return out
+
+/-- The declarations that implement the syntax kind `k`: its macros and elaborators. -/
+def implementations (env : Environment) (k : Name) : List Name :=
+  (macroAttribute.getEntries env k).map (·.declName) ++
+    (Tactic.tacticElabAttribute.getEntries env k).map (·.declName) ++
+    (Term.termElabAttribute.getEntries env k).map (·.declName)
 
 /-- The head constant of the left side of a `@[simp]` lemma's statement (`=` or `↔`). -/
 def lhsHead (ty : Expr) : MetaM (Option Name) :=
@@ -127,72 +175,7 @@ partial def owner (n : Name) : MetaM Name := do
       owner p
     else return n
 
-/-- The verdict of a walk: the reported declarations in scope, each needed or not. -/
-structure Verdict where
-  needed : NameSet
-  dead : Array Name
-
-/-- Walk from `roots`, following `rfl` simp lemmas and meta-level declarations, and classify the
-declarations of `scope` (by their owners). -/
-def classify (scope : Name → Bool) (roots : Array Name) : MetaM Verdict := do
-  let env ← getEnv
-  let simpLemmas := (simpExtension.getState env).lemmaNames
-  let mut decls : Array Name := #[]
-  for (n, ci) in env.constants.toList do
-    unless scope n do continue
-    if ((privateToUserName? n).getD n).isInternalDetail then continue
-    if isMetaType ci.type then continue
-    decls := decls.push n
-  let metaRoots := (env.constants.toList.filter fun (n, ci) => scope n && isMetaType ci.type).map
-    (·.1)
-  -- rfl simp lemmas in scope, with the head of their left side
-  let mut rflSimp : Array (Name × Name) := #[]
-  for n in decls do
-    if simpLemmas.contains (.decl n) && (← isRflTheorem n) then
-      if let some ci := env.find? n then
-        if let some h ← lhsHead ci.type then rflSimp := rflSimp.push (n, h)
-  -- for each of their modules, which modules import it (the current module imports every one)
-  let idx : Std.HashMap Name Nat := env.header.moduleNames.zipIdx.foldl (init := {})
-    fun m (n, i) => m.insert n i
-  let mut importers : Std.HashMap Nat (Array Bool) := {}
-  for (n, _) in rflSimp do
-    let some m := env.getModuleIdxFor? n | continue
-    if importers.contains m.toNat then continue
-    let mut imp : Array Bool := #[]
-    for (d, i) in env.header.moduleData.zipIdx do
-      imp := imp.push (i == m.toNat || d.imports.any fun j => (idx.get? j.module).any (imp[·]!))
-    importers := importers.insert m.toNat imp
-  -- the lemma is needed if a needed declaration that sees it (in a module importing its module)
-  -- mentions the head of its left side
-  let sees := fun (n c : Name) => match env.getModuleIdxFor? n, env.getModuleIdxFor? c with
-    | some m, some k => ((importers.get? m.toNat).map (·[k.toNat]!)).getD true
-    | _, _ => true
-  let mut rs := roots ++ metaRoots.toArray
-  let mut live := cone env rs
-  let mut changed := true
-  while changed do
-    changed := false
-    for (n, h) in rflSimp do
-      if live.contains n || !live.contains h then continue
-      let users := live.toList.filter fun c => scope c && sees n c &&
-        ((env.find? c).map fun ci => (uses ci).contains h).getD false
-      unless users.isEmpty do
-        rs := rs.push n; changed := true
-    if changed then live := cone env rs
-  -- owners: a declaration is needed if any of its parts is
-  let mut owners : Std.HashMap Name Bool := {}
-  for n in decls do
-    let o ← owner n
-    -- a generated lemma about a declaration of another project (`ZMod.chineseRemainder.congr_simp`)
-    if (← findDeclarationRanges? o).isNone then continue
-    owners := owners.insert o (owners.getD o false || live.contains n)
-  let mut needed : NameSet := {}
-  let mut dead := #[]
-  for (o, l) in owners.toList do
-    if l then needed := needed.insert o else dead := dead.push o
-  return ⟨needed, dead.qsort Name.lt⟩
-
-/-! ### Roots read from the source -/
+/-! ### Reading the source -/
 
 /-- The code of a Lean source, with comments and string literals replaced by spaces. -/
 def leanCode (src : String) : String := Id.run do
@@ -266,17 +249,18 @@ def examples (code : String) : Array String := Id.run do
   if let some b := cur then out := out.push b
   return out
 
-/-- The project constants a token can name: those whose name ends with the token's components;
-if there are none, those that end with the token without its first component (dot notation on a
-variable, `prim.sqrtC`), and so on. -/
-def resolve (byLast : Std.HashMap String (Array Name)) (t : String) : Array Name := Id.run do
+/-- The project constants a token can name, among those `ok` accepts: those whose name ends with
+the token's components; if there are none, those that end with the token without its first
+component (dot notation on a variable, `prim.sqrtC`), and so on. -/
+def resolve (byLast : Std.HashMap String (Array Name)) (t : String)
+    (ok : Name → Bool := fun _ => true) : Array Name := Id.run do
   let comps := (t.splitOn ".").filter (!·.isEmpty)
   let mut cs := comps
   while !cs.isEmpty do
     let some last := cs.getLast? | break
     let cands := (byLast.getD last #[]).filter fun n =>
       let nc := n.components.map toString
-      nc.length ≥ cs.length && nc.drop (nc.length - cs.length) == cs
+      ok n && nc.length ≥ cs.length && nc.drop (nc.length - cs.length) == cs
     unless cands.isEmpty do return cands
     cs := cs.drop 1
   return #[]
@@ -290,6 +274,130 @@ def byLastComponent (env : Environment) (scope : Name → Bool) : Std.HashMap St
         | _ => ""
       m.insert k ((m.getD k #[]).push n)
     else m
+
+/-- Whether `s` contains `t`. -/
+def hasSub (s t : String) : Bool := (s.splitOn t).length > 1
+
+/-- The declarations a token in the source of the declaration `u` can name. As Lean resolves a
+name, the innermost namespace of `u` in which the token names a constant wins (`out_pure` in
+`Primitives.out_rdC` is `Primitives.out_pure`). Otherwise (an opened namespace, dot notation on a
+variable), the candidates are the declarations whose name ends with the token (`resolve`) that
+`ok` accepts, narrowed to the needed ones (`live`) if there are any. -/
+def nameIn (env : Environment) (byLast : Std.HashMap String (Array Name)) (live : NameSet)
+    (ok : Name → Bool) (u : Name) (t : String) : Array Name := Id.run do
+  let tn := t.toName
+  if tn.isAnonymous then return #[]
+  let mut ns := u.getPrefix
+  repeat
+    if env.contains (ns ++ tn) then return #[ns ++ tn]
+    if ns.isAnonymous then break
+    ns := ns.getPrefix
+  let cs := resolve byLast t ok
+  let l := cs.filter live.contains
+  return if l.isEmpty then cs else l
+
+/-- The verdict of a walk: the reported declarations in scope, each needed or not. -/
+structure Verdict where
+  needed : NameSet
+  dead : Array Name
+
+/-- What a walk classifies: the declarations reported (`decl`), the imported modules they live in
+(`mod`), and the source file of a module (`file`; the current module is `Name.anonymous`). -/
+structure Scope where
+  decl : Name → Bool
+  mod : Name → Bool
+  file : Name → Option System.FilePath
+
+/-- Walk from `roots` through the constants of types and values and the three uses read from the
+source (module doc), and classify the declarations of the scope by their owners. -/
+def classify (sc : Scope) (roots : Array Name) : MetaM Verdict := do
+  let env ← getEnv
+  let simpLemmas := (simpExtension.getState env).lemmaNames
+  let mut decls : Array Name := #[]
+  for (n, ci) in env.constants.toList do
+    unless sc.decl n do continue
+    if ((privateToUserName? n).getD n).isInternalDetail then continue
+    if isMetaType ci.type && !isSyntaxDecl ci then continue
+    decls := decls.push n
+  -- syntax declarations in scope, with their atoms
+  let syntaxDecls := decls.filterMap fun n =>
+    (env.find? n).bind fun ci => if isSyntaxDecl ci then some (n, atoms ci) else none
+  -- the in-scope modules each in-scope module imports, itself included (imports precede)
+  let names := env.header.moduleNames
+  let idx : Std.HashMap Name Nat := names.zipIdx.foldl (init := {}) fun m (n, i) => m.insert n i
+  let mut closure : Std.HashMap Nat (Std.HashSet Nat) := {}
+  for (d, i) in env.header.moduleData.zipIdx do
+    unless sc.mod names[i]! do continue
+    let mut c : Std.HashSet Nat := ({} : Std.HashSet Nat).insert i
+    for j in d.imports do
+      if let some k := idx.get? j.module then
+        if let some cj := closure.get? k then c := cj.fold (·.insert ·) c
+    closure := closure.insert i c
+  -- whether a declaration of the module of `u` can see `c`
+  let sees := fun (u c : Name) => match env.getModuleIdxFor? u, env.getModuleIdxFor? c with
+    | none, _ => true
+    | some _, none => false
+    | some m, some k => ((closure.get? m.toNat).map (·.contains k.toNat)).getD false
+  -- rfl simp lemmas in scope, with the head of their left side
+  let mut rflSimp : Array (Name × Name) := #[]
+  for n in decls do
+    if simpLemmas.contains (.decl n) && (← isRflTheorem n) then
+      if let some ci := env.find? n then
+        if let some h ← lhsHead ci.type then rflSimp := rflSimp.push (n, h)
+  let byLast := byLastComponent env sc.decl
+  let mut code : Std.HashMap System.FilePath (Array String) := {}
+  let mut scanned : NameSet := {}
+  let mut rs := roots
+  let mut live := cone env rs
+  let mut texts : Array (Name × String) := #[]
+  let mut changed := true
+  while changed do
+    changed := false
+    for (n, h) in rflSimp do
+      if live.contains n || !live.contains h then continue
+      let users := live.toList.filter fun c => sc.decl c && sees c n &&
+        ((env.find? c).map fun ci => (uses ci).contains h).getD false
+      unless users.isEmpty do
+        rs := rs.push n; changed := true
+    -- the names in the source text of each needed declaration
+    for u in live.toList do
+      unless sc.decl u && !scanned.contains u do continue
+      scanned := scanned.insert u
+      let some r ← findDeclarationRanges? u | continue
+      let m := match env.getModuleIdxFor? u with
+        | some i => names[i.toNat]!
+        | none => .anonymous
+      let some f := sc.file m | continue
+      let lines ← match code.get? f with
+        | some ls => pure ls
+        | none => do
+          let ls := ((leanCode (← IO.FS.readFile f)).splitOn "\n").toArray
+          code := code.insert f ls
+          pure ls
+      let text := "\n".intercalate (lines.extract (r.range.pos.line - 1) r.range.endPos.line).toList
+      texts := texts.push (u, text)
+      for t in tokens text do
+        for c in nameIn env byLast live (sees u) u t do
+          unless live.contains c do rs := rs.push c; changed := true
+    -- a syntax declaration is needed if a needed declaration that can see it uses one of its
+    -- atoms; its macros and elaborators then are, with the names in their source
+    for (k, as) in syntaxDecls do
+      if live.contains k || as.isEmpty then continue
+      if texts.any fun (u, t) => sees u k && as.any fun a => hasSub t a then
+        rs := rs.push k |>.append (implementations env k).toArray; changed := true
+    if changed then live := cone env rs
+  -- owners: a declaration is needed if any of its parts is
+  let mut owners : Std.HashMap Name Bool := {}
+  for n in decls do
+    let o ← owner n
+    -- a generated lemma about a declaration of another project (`ZMod.chineseRemainder.congr_simp`)
+    if (← findDeclarationRanges? o).isNone then continue
+    owners := owners.insert o (owners.getD o false || live.contains n)
+  let mut needed : NameSet := {}
+  let mut dead := #[]
+  for (o, l) in owners.toList do
+    if l then needed := needed.insert o else dead := dead.push o
+  return ⟨needed, dead.qsort Name.lt⟩
 
 /-! ### Self-test -/
 
@@ -308,23 +416,48 @@ def dead (n : Nat) : Nat := n + 2
 @[ext] structure S where
   a : Nat
   b : Nat
-/-- A notation: a root. -/
-scoped notation "⟦" x "⟧ᵤ" => used x
+/-- A notation a root uses: needed. -/
+scoped notation (name := plantNotation) "⟦" x "⟧ᵤ" => used x
+/-- Named only by the expansion of plant_live_tac. -/
+theorem viaMacro : used 2 = 3 := rfl
+/-- Named only by the expansion of plant_dead_tac. -/
+theorem macroOnly : used 0 = 1 := rfl
+/-- A tactic a root uses: needed, with the lemma its expansion names. -/
+syntax (name := plantLiveTac) "plant_live_tac" : tactic
+macro_rules | `(tactic| plant_live_tac) => `(tactic| exact viaMacro)
+/-- A tactic only a dead theorem uses: dead, with the lemma only its expansion names. -/
+syntax (name := plantDeadTac) "plant_dead_tac" : tactic
+macro_rules | `(tactic| plant_dead_tac) => `(tactic| exact macroOnly)
+/-- A dead theorem that uses plant_dead_tac. -/
+theorem deadByMacro : used 0 = 1 := by plant_dead_tac
+/-- The third root: uses the notation and plant_live_tac. -/
+theorem rootMeta : ⟦2⟧ᵤ = 3 := by plant_live_tac
 /-- The root. -/
 theorem rootThm (s : S) : head s.a = s.a + 1 := by simp
+/-- A definition the second root reads. -/
+def wrap (n : Nat) : Nat := n + 3
+/-- An `rfl` lemma without `@[simp]`: needed, as rootSimp names it to `simp only`, which
+rewrites with it leaving no trace in the term. -/
+theorem rflNamed (n : Nat) : wrap n = n + 3 := rfl
+/-- The second root. -/
+theorem rootSimp (n : Nat) : wrap n = n + 3 := by simp only [rflNamed]
 /-- A dead theorem about a needed definition. -/
 theorem deadThm : used 0 = 1 := rfl
 end Plant
 
 /-- The planted declarations the self-test must report dead. -/
-def plantDead : List Name := [``Plant.dead, ``Plant.rflDead, ``Plant.deadThm]
+def plantDead : List Name := [``Plant.dead, ``Plant.rflDead, ``Plant.deadThm, ``Plant.plantDeadTac,
+  ``Plant.macroOnly, ``Plant.deadByMacro]
 
 /-- The planted declarations the self-test must report needed. -/
 def plantNeeded : List Name := [``Plant.used, ``Plant.head, ``Plant.rflHead, ``Plant.S,
-  ``Plant.rootThm]
+  ``Plant.rootThm, ``Plant.wrap, ``Plant.rflNamed, ``Plant.rootSimp, ``Plant.plantNotation,
+  ``Plant.plantLiveTac, ``Plant.viaMacro, ``Plant.rootMeta]
 
 elab "#unused_selftest" : command => liftTermElabM do
-  let v ← classify (fun n => (`Unused.Plant).isPrefixOf n) #[``Plant.rootThm]
+  let sc : Scope := ⟨fun n => (`Unused.Plant).isPrefixOf n, fun _ => false,
+    fun m => if m.isAnonymous then some "scripts/Unused.lean" else none⟩
+  let v ← classify sc #[``Plant.rootThm, ``Plant.rootSimp, ``Plant.rootMeta]
   let wrongDead := plantNeeded.filter v.dead.contains
   let missedDead := plantDead.filter (!v.dead.contains ·)
   let extraDead := v.dead.toList.filter (!plantDead.contains ·)
@@ -371,9 +504,10 @@ elab "#unused" : command => liftTermElabM do
     unless env.contains k.name do logError m!"keep-list entry {k.name} names nothing"
   for r in fixedRoots do
     unless env.contains r do logError m!"root {r} not found"
-  -- examples of the project
+  -- examples of the project and the scripts
   let mut nEx : Nat := 0
-  for f in ← leanFiles "IntegerFactorization" do
+  for f in (← leanFiles "IntegerFactorization") ++ (← leanFiles "scripts") do
+    if f.fileName == some "Unused.lean" then continue
     for b in examples (leanCode (← IO.FS.readFile f)) do
       nEx := nEx + 1
       for t in tokens b do roots := roots ++ resolve byLast t
@@ -390,7 +524,9 @@ elab "#unused" : command => liftTermElabM do
     for (s, i) in (l.splitOn "`").zipIdx do
       if i % 2 == 1 then
         for t in tokens s do roots := roots ++ resolve byLast t
-  let v ← classify scope roots
+  let sc : Scope := ⟨scope, (`IntegerFactorization).isPrefixOf,
+    fun m => some (System.mkFilePath (m.components.map toString) |>.addExtension "lean")⟩
+  let v ← classify sc roots
   let mut byMod : Std.HashMap Name (Array Name) := {}
   for n in v.dead do
     let m := moduleOf env n
