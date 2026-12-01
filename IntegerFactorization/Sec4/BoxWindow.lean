@@ -108,7 +108,7 @@ theorem box_window (n : ℕ) (a b : ℤ) (W₀ : ℕ) (hn : 1 ≤ n) (ha : a ≠
         hi * (1 + boxEta n a b W₀ + boxRho n a b W₀ Rmin) + boxEta n a b W₀ ∧
       lo * (1 - boxEta n a b W₀ - boxRho n a b W₀ Rmin) - boxEta n a b W₀ ≤
         boxEf n W₀ (fun w => f (boxS n a b w)) := by
-  obtain ⟨q, -, -, -, hanti, hsupp, -, hq0, hlayer, hmass, hlow⟩ :=
+  obtain ⟨-, q, -, -, -, hanti, hsupp, -, hq0, hlayer, hmass, hlow⟩ :=
     prop_2_4 n a b W₀ hn ha hb hab hW
   -- restate the pieces of Proposition 2.4 in our vocabulary
   have hq_anti : ∀ x y : ℝ, 0 ≤ x → x ≤ y → q y ≤ q x := fun x y hx hxy =>
