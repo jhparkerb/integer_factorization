@@ -208,13 +208,6 @@ def All (d : Dist α) (Q : α → Prop) : Prop := ∀ x ∈ d.atoms, Q x.2
 theorem all_pure {a : α} {Q : α → Prop} (h : Q a) : (pure a).All Q := by
   simp [All, pure, h]
 
-theorem all_bind {d : Dist α} {f : α → Dist β} {Q : β → Prop} (h : ∀ a, (f a).All Q) :
-    (bind d f).All Q := by
-  intro z hz
-  simp only [bind, List.mem_flatMap, List.mem_map] at hz
-  obtain ⟨x, _, y, hy, rfl⟩ := hz
-  exact h x.2 y hy
-
 theorem all_map {d : Dist α} {f : α → β} {Q : β → Prop} (h : ∀ a, Q (f a)) :
     (map f d).All Q := by
   intro z hz
@@ -229,23 +222,11 @@ theorem all_bind_supp {α β : Type} {d : Dist α} {f : α → Dist β} {Q : β 
   obtain ⟨x, hx, y, hy, rfl⟩ := hz
   exact h x.2 ⟨x.1, hx⟩ y hy
 
-theorem all_map_of_supp {α β : Type} {d : Dist α} {f : α → β} {Q : β → Prop}
-    (h : ∀ a, d.Supp a → Q (f a)) : (d.map f).All Q := by
-  intro z hz
-  simp only [map, List.mem_map] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  exact h x.2 ⟨x.1, hx⟩
-
 theorem all_ite {c : Prop} [Decidable c] {a b : Dist α} {Q : α → Prop} (ha : c → a.All Q)
     (hb : ¬ c → b.All Q) : (if c then a else b).All Q := by
   split_ifs with h
   · exact ha h
   · exact hb h
-
-/-- A guard `if c then pure x else b`: the pure branch satisfies `Q`, the other under `¬ c`. -/
-theorem all_guard {c : Prop} [Decidable c] {x : α} {b : Dist α} {Q : α → Prop} (hx : Q x)
-    (hb : ¬ c → b.All Q) : (if c then Dist.pure x else b).All Q :=
-  all_ite (fun _ => all_pure hx) hb
 
 /-! ### Probabilities -/
 

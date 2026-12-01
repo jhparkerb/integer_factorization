@@ -19,15 +19,13 @@ proved steps:
   (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child
   prime).
 
-`lemma_4_6_2_tree_root_bad` is proved
+`E2_rootBadC_le` is proved
 from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments),
 `accRoot_le_two_mul_X0a_div_μroot`, the proved
 helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
 cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
 `rootBad_numeric`, and the two steps `rootOutC_fail_le` (`≤ e^{−4(ln N)²}`) and
 `P0_prime_dvd_f_le` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
-
-This file also proves the assembly `lemma_4_6_2_step_tree`.
 -/
 
 namespace IntegerFactorization
@@ -1225,33 +1223,6 @@ theorem rootTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   exact ⟨hne, hKpos, hfail, hs⟩
 
 
-/-- **Root bad step (timeout)** (PDF pp. 38, 40, at the root): on a locally good
-root, each trial accepts with probability `≥ ∑_{a₀ ∈ R_{q₀}} X_{a₀}^{(0)}/|Λ_{q₀,r^{rat}} ∩ B_{q₀}|
-≥ (μ_root/2)/⌈E_{q₀}²/(31q₀)⌉` (Lemma 3.6(2), `q₀` non-skewed), and `μ_root ≥ L_N(1/3, 2.80)`
-(Lemma 4.4(2)); `T_{try,0} = ⌈8(L̂₁+1)³⌈E_{q₀}²/(31q₀)⌉/exp(2.75Λ̂_{1/3})⌉` independent trials all
-fail with probability `≤ e^{−4(ln N)²}`. -/
-theorem lemma_4_6_2_root_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
-    ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c ∈ C.Bt, ∀ c' ∈ C.Bt,
-      (DescCtx.mk C c c').LocGoodRoot q₀ → L13 P.N 2.80 ≤ C.μroot q₀ →
-      ((DescCtx.mk C c c').rootOut q₀).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
-  classical
-  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((rootTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
-  intro C hCP hC q₀ hq c hc c' hc' hLG hμ
-  obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hC q₀ hq c hc c' hc' hLG hμ
-  subst hCP
-  obtain ⟨hqr, -⟩ := Finset.mem_filter.1 hq
-  obtain ⟨hqI, -, -⟩ := Finset.mem_filter.1 hqr
-  have hqI' := Finset.mem_Ioc.1 hqI
-  have hq1 : C.P.Q0 < 2 * q₀ := by omega
-  have hq2 : q₀ ≤ C.P.Q0 := hqI'.2
-  obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
-  have hTv := (DescCtx.mk C c c').valid_rootTrial q₀
-  unfold DescCtx.rootOut
-  refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
-  exact timeout_final hP hL q₀ hBq hq2 (Or.inr rfl) (by norm_num) (by norm_num) (by norm_num) hKpos
-    (Dist.prob_nonneg hTv.1 _) hs
-
 /-- **Root bad step (cross-divisibility)** (PDF p. 40, with p. 39): for
 `a₀ = (a₀, b₀) ∈ R_{q₀}` and a prime `p₁ ∈ (B, Y₂]` with `p₁ ∤ b₀`,
 `P_Lap(p₁ ∣ f_{c̃}(a₀)) ≤ 3L_N(1/3,−5)`. The shift `3(g₁X − g₀Y)uY^{d−1}` preserves `L̃_N` and
@@ -1367,169 +1338,6 @@ theorem rootBad_numeric : EvParams fun P =>
     nlinarith
   linarith
 
-/-- **Tree step (bad root)** (PDF p. 40): under `P_Lap^{⊗2}`,
-`E[1_{B̃²_core} rootBad] ≤ 2e^{−25(ln ln N)²}`: not locally good `≤ e^{−25(ln ln N)²}`
-(Lemma 4.4(2)); `q₀` is non-skewed (rationally good); timeout `≤ e^{−4(ln N)²}`; accepted
-`a₀ ∈ R_{q₀}` (the trial's filters); `Pr[accept a₀] ≤ 2X_{a₀}/μ_root` and Lemma 4.4(2) give
-`E_sk^{(0)}` mass `≤ 2L_N(1/3,−0.4)`; cross-divisibility `≤ 3L_N(1/3,−5)` per `p₁ ∤ b₀`
-(Lemma 4.2(2),(4), shift `3(g₁X − g₀Y)uY^{d−1}`). -/
-theorem lemma_4_6_2_tree_root_bad (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      C.E2 C.LNBt C.LNBt (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootBad q₀) ≤
-        2 * exp (-25 * P.llN ^ 2) := by
-  classical
-  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := ((accRoot_le_two_mul_X0a_div_μroot.and lemma_4_6_2_root_bad_timeout).and
-    (P0_prime_dvd_f_le.and (lemma_4_4_2 hC))).and
-    ((rootBad_numeric.and two_mul_one_add_exp_loglog_le_three).and
-      (hLN.and (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
-  refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcross, h442⟩, ⟨hnum, hnum2⟩, hL, hN3⟩ => ?_
-  intro C hCP hHyp hg q₀ hq₀
-  subst hCP
-  set U := C.LNBt with hU
-  set R := C.P.Rq0 C.g₀ C.g₁ q₀ with hR
-  obtain ⟨hμ, hmom⟩ := h442 C rfl hHyp hg q₀ hq₀
-  obtain ⟨hfirst, hloc, hesk⟩ := hmom true
-  simp only [ite_true] at hfirst hloc hesk
-  have hμpos : 0 < C.μroot q₀ := lt_of_lt_of_le (exp_pos _) hμ
-  have hN0 : C.P.N ≠ 0 := by omega
-  have hns : C.P.NonSkewed q₀ (Params.rrat C.g₀ C.g₁ q₀) := (Finset.mem_filter.1 hq₀).2.1
-  have he25 : 0 ≤ exp (-25 * C.P.llN ^ 2) := (exp_pos _).le
-  by_cases hZ : C.Z0 U = 0
-  · rw [C.E2_of_Z0_eq_zero (Or.inl hZ)]; linarith
-  set T := exp (-4 * log (C.P.N : ℝ) ^ 2) with hT
-  set Lg := logb 2 (C.P.N : ℝ) with hLg
-  set μ := C.μroot q₀ with hμd
-  have hLg0 : 0 ≤ Lg := Real.logb_nonneg one_lt_two (by exact_mod_cast (by omega : 1 ≤ C.P.N))
-  have hL5 : 0 ≤ L13 (C.P.N : ℝ) (-5) := (exp_pos _).le
-  -- Step 1: pointwise bound
-  have hpt : ∀ c ∈ U, ∀ c' ∈ U, C.core c c' * (DescCtx.mk C c c').rootBad q₀ ≤
-      ((if C.Zroot q₀ c < μ / 2 then 1 else 0) + T) +
-        ∑ w ∈ R, (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
-          2 / μ * (C.X0a w c * C.crossInd w c c')) := fun c hc c' hc' =>
-    DescCtx.rootBad_pt (C.LNBt_subset hc') hμpos (exp_pos _).le hns
-      (fun hLG => htime C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμ)
-      (fun hLG => hacc C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμpos)
-      (fun w hw => (DescCtx.mk C c c').accRoot_eq_zero hN0 q₀ hw)
-  refine (C.E2_mono hpt).trans ?_
-  rw [C.E2_add, C.E2_add, C.E2_sum]
-  -- local goodness
-  have hA : C.E2 U U (fun c _ => if C.Zroot q₀ c < μ / 2 then (1 : ℝ) else 0) ≤
-      exp (-25 * C.P.llN ^ 2) := by
-    rw [C.E2_left hZ (fun c => if C.Zroot q₀ c < μ / 2 then (1 : ℝ) else 0)]
-    exact hloc
-  -- timeout
-  have hTe : C.E2 U U (fun _ _ => T) = T := by
-    have := C.E2_const_mul U U T (fun _ _ => 1)
-    simp only [mul_one] at this
-    rw [this, C.E2_one hZ hZ, mul_one]
-  -- the sum over `R_{q₀}`
-  have hterm : ∀ w ∈ R, C.E2 U U (fun c c' => 2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
-        2 / μ * (C.X0a w c * C.crossInd w c c')) =
-      2 / μ * C.E0 U (fun c => if C.Esk0 w c then C.X0a w c else 0) +
-        2 / μ * C.E2 U U (fun c c' => C.X0a w c * C.crossInd w c c') := by
-    intro w _
-    rw [C.E2_add, C.E2_const_mul, C.E2_const_mul,
-      C.E2_left hZ (fun c => if C.Esk0 w c then C.X0a w c else 0)]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
-  have hS1 : ∑ w ∈ R, 2 / μ * C.E0 U (fun c => if C.Esk0 w c then C.X0a w c else 0) ≤
-      2 * L13 C.P.N (-0.4) := by
-    have e := C.E0_sum R U (fun w c => if C.Esk0 w c then C.X0a w c else 0)
-    calc _ = 2 / μ * C.E0 U (fun c => ∑ w ∈ R, if C.Esk0 w c then C.X0a w c else 0) := by
-          rw [← Finset.mul_sum, e]
-      _ ≤ 2 / μ * (L13 C.P.N (-0.4) * μ) := mul_le_mul_of_nonneg_left hesk (by positivity)
-      _ = _ := by field_simp
-  set e := exp (-26 * C.P.llN ^ 2) with he
-  have hS2 : ∑ w ∈ R, 2 / μ * C.E2 U U (fun c c' => C.X0a w c * C.crossInd w c c') ≤
-      2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) := by
-    calc _ ≤ ∑ w ∈ R, 2 / μ * (3 * L13 C.P.N (-5) * Lg * ((1 + e) * C.ν0 w)) :=
-          Finset.sum_le_sum fun w hw => mul_le_mul_of_nonneg_left
-            ((C.E2_X0a_crossInd_le U w (by positivity)
-              (fun p hp hB hY hb => hcross C rfl hHyp hg q₀ hq₀ w hw p hp hB hY hb)
-              (fun c hc => C.crossP_card_le hP hL hHyp hq₀ hw (C.LNBt_subset hc))).trans
-              (mul_le_mul_of_nonneg_left (hfirst w hw) (by positivity))) (by positivity)
-      _ = 2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) / μ * ∑ w ∈ R, C.ν0 w := by
-          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun w _ => by ring
-      _ = _ := by
-          have hνsum : ∑ w ∈ R, C.ν0 w = μ := rfl
-          rw [hνsum]; field_simp
-  have hS3 : 2 * (1 + e) * (3 * L13 C.P.N (-5) * Lg) ≤ 9 * Lg * L13 C.P.N (-5) := by
-    have : 0 ≤ 3 * L13 C.P.N (-5) * Lg := by positivity
-    nlinarith
-  rw [hTe]
-  linarith
-
 /-! ### Assembly of the path telescoping -/
-
-/-- **L4.6(2) step (path telescoping)** (PDF pp. 40–41): for `q₀ ∈ Q₀(g₀,g₁)`, on
-`B̃²_core ∩ {q₀ ∤ c_{1,d}c_{2,d}}` (and `gcd(c_{1,d}c_{2,d},N) = 1`), `DescentTree(q₀) = FAIL`
-forces a failure at some node `r ≤ r_max` of a valid chain (local goodness, timeout,
-`a* ∉ A_clean`, `E_sk`, or cross-divisibility at the root), each of conditional probability
-`≤ 2e^{−25(ln ln N)²}` by Lemma 4.4(1),(2), Lemma 3.6(4), Lemma 4.2(2),(4); telescoping backwards
-with `≤ log₂N` candidate children and the smoothness-cancelling bound `< 3` gives
-`∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
-theorem lemma_4_6_2_step_tree (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      C.E2 C.LNBt C.LNBt (C.treeFail q₀) ≤
-        ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2),
-          (3 * logb 2 P.N) ^ r * (2 * exp (-25 * P.llN ^ 2)) := by
-  have H := (lemma_4_6_2_tree_local.and (lemma_4_6_2_tree_root_bad hC)).and
-    (((lemma_4_6_2_tree_node_bad hC).and (E2_rootStep_le hC)).and
-      ((E2_nodeStep_le hC).and
-        (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
-  refine H.mono fun P _ ⟨⟨hloc, hrb⟩, ⟨hnb, hrc⟩, hnc, hN⟩ => ?_
-  intro C hCP hHyp hg q₀ hq₀
-  subst hCP
-  set K0 := 2 * exp (-25 * C.P.llN ^ 2) with hK0
-  set L := 3 * logb 2 (C.P.N : ℝ) with hL
-  have hK0n : 0 ≤ K0 := by positivity
-  have hLn : 0 ≤ L := mul_nonneg (by norm_num)
-    (Real.logb_nonneg one_lt_two (by exact_mod_cast (by omega : 1 ≤ C.P.N)))
-  -- depth induction below a good node
-  have claim : ∀ r, ∀ v, C.GoodNode v →
-      C.E2 (C.slice v .one) (C.slice v .two)
-        (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).badSum r v) ≤ L ^ r * K0 := by
-    intro r
-    induction r with
-    | zero =>
-      intro v hv
-      simpa [DescCtx.badSum] using hnb C rfl hHyp hg v hv
-    | succ r ih =>
-      intro v hv
-      have := hnc C rfl hHyp hg v hv (fun k c₁ c₂ => (DescCtx.mk C c₁ c₂).badSum r k)
-        (L ^ r * K0) (by positivity) (fun k c₁ c₂ => DescCtx.badSum_nonneg _ r k) ih
-      simp only [DescCtx.badSum]
-      calc _ ≤ L * (L ^ r * K0) := this
-        _ = L ^ (r + 1) * K0 := by ring
-  have hroot : ∀ r, C.E2 C.LNBt C.LNBt
-      (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) ≤ L ^ r * K0 := by
-    intro r
-    cases r with
-    | zero => simpa [DescCtx.rootSum] using hrb C rfl hHyp hg q₀ hq₀
-    | succ r =>
-      have := hrc C rfl hHyp hg q₀ hq₀ (fun k c₁ c₂ => (DescCtx.mk C c₁ c₂).badSum r k)
-        (L ^ r * K0) (by positivity) (fun k c₁ c₂ => DescCtx.badSum_nonneg _ r k) (claim r)
-      simp only [DescCtx.rootSum]
-      calc _ ≤ L * (L ^ r * K0) := this
-        _ = L ^ (r + 1) * K0 := by ring
-  calc C.E2 C.LNBt C.LNBt (C.treeFail q₀)
-      ≤ C.E2 C.LNBt C.LNBt (fun c₁ c₂ => ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2),
-          C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) := by
-        refine C.E2_mono fun c₁ h₁ c₂ h₂ => ?_
-        unfold PolyCtx.treeFail
-        split_ifs with hc
-        · obtain ⟨hb₁, hb₂, hq, hgcd⟩ := hc
-          have hcore : C.core c₁ c₂ = 1 := by unfold PolyCtx.core; simp [hb₁, hb₂]
-          simp only [hcore, one_mul]
-          exact hloc C rfl hHyp hg q₀ hq₀ c₁ h₁ c₂ h₂ hq hgcd
-        · exact Finset.sum_nonneg fun r _ =>
-            mul_nonneg (C.core_nonneg c₁ c₂) (DescCtx.rootSum_nonneg _ q₀ r)
-    _ = ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2), C.E2 C.LNBt C.LNBt
-          (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r) :=
-        C.E2_sum _ _ _ (fun r c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootSum q₀ r)
-    _ ≤ _ := Finset.sum_le_sum fun r _ => by
-        have := hroot r
-        simp only [hL, hK0] at this
-        exact this
 
 end IntegerFactorization

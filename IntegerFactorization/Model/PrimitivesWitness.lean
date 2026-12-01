@@ -410,9 +410,6 @@ noncomputable def detPrimitives (C : ℕ) (hC : 7 ≤ C) : DetPrimitives where
   aks := Witness.aks C (by omega)
   perfectPower := Witness.perfectPower C (by omega)
 
-/-- Every `C ≥ 7` is the constant of some `DetPrimitives`. -/
-theorem detPrimitives_C (C : ℕ) (hC : 7 ≤ C) : (detPrimitives C hC).C = C := rfl
-
 /-- The deterministic part of `Primitives` is satisfiable. -/
 theorem nonempty_detPrimitives : Nonempty DetPrimitives := ⟨detPrimitives 7 le_rfl⟩
 

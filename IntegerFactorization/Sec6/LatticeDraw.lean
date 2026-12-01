@@ -215,20 +215,6 @@ theorem K_mul_qU (K T : ℕ) (hK : 1 ≤ K) : (K : ℝ≥0∞) * prim.qU K T = 1
   unfold qU
   rw [ENNReal.mul_div_cancel (by exact_mod_cast (show K ≠ 0 by omega)) (ENNReal.natCast_ne_top _)]
 
-theorem qU_le (K T : ℕ) : prim.qU K T ≤ (K : ℝ≥0∞)⁻¹ := by
-  unfold qU
-  rw [div_eq_mul_inv]
-  calc (1 - prim.fU K T) * (K : ℝ≥0∞)⁻¹ ≤ 1 * (K : ℝ≥0∞)⁻¹ := by gcongr; exact tsub_le_self
-    _ = _ := one_mul _
-
-/-- Binding the capped uniform draw (any `K`, `T ≥ 1`). -/
-theorem outProb_drawU_bind' {γ : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
-    {g : Option ℕ → Comp γ} (hg : ∀ o, (g o).Meas) (Q : γ → Prop) :
-    (prim.drawU K T >>=ᶜ g).outProb Q =
-      (g none).outProb Q * prim.fU K T +
-        ∑ k ∈ Finset.range K, (g (some k)).outProb Q * prim.qU K T := by
-  rw [prim.outProb_drawU_bind K T hK hT hg, qU, prim.fU_eq K T hK hT]
-
 /-- The box `∏ {0, …, Kᵢ − 1}` of drawn vectors. -/
 def ubox {n : ℕ} (K : Fin n → ℕ) : Finset (Fin n → ℕ) :=
   Fintype.piFinset fun i => Finset.range (K i)
@@ -1603,10 +1589,6 @@ theorem latDraw_outProb [StatedStepCosts prim.C] {b A : Fin (C.d + 1) → Fin (C
           Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _), hs]
   exact Comp.outProb_det_bind (meas_latBounds prim C.P R η) (out_latBounds prim C.P R η)
     (fun _ => Comp.meas_capLoop (meas_latProp prim C.P _ _ _ _ _) _) Q
-
-theorem latBoundsV_eq (R : Fin (C.d + 1) → ℕ) (η : ℤ) :
-    (fun i => (latBoundsV C.P R η i).1) = hw R η ∧ (fun i => (latBoundsV C.P R η i).2) = kw R η :=
-  ⟨rfl, rfl⟩
 
 theorem kw_pos (R : Fin (C.d + 1) → ℕ) {η : ℤ} (hη : 0 ≤ η) :
     ∀ i, 1 ≤ (latBoundsV C.P R η i).2 := by

@@ -3,17 +3,13 @@ import IntegerFactorization.Sec6.PhaseValuesC
 import IntegerFactorization.Sec6.PhaseStep2C
 
 /-!
-# Accepted records of the Comp trial: stored parity vector and the unit facts of `Y` (p. 48)
+# Accepted records of the Comp trial: the unit facts of `Y` (p. 48)
 
-Definition 6.1, Step 3(c) (PDF p. 46): an accepted trial stores "the parity vector `v_m`" of
-relation (6.1). Proof of Theorem 1.1, Step 3 (PDF p. 48): Step 4 forms `Y` from the stored
+Proof of Theorem 1.1, Step 3 (PDF p. 48): Step 4 forms `Y` from the stored
 relations, inverting `c_{ι,d}`, `g₁`, `f̃′_ι(c_{ι,d} m_N)` and `c_{ι,d}(a − b m_N)` modulo `N`.
 
 * `pairs_cop_of_relInv2`: every pair `(a, b)` of an accepted relation's side lists is coprime
   (`TreePost`'s `EntryOKSideOne.cop`, `EntryOK.cop`);
-* `allOut_trialC_parity`, `aeOut_trialC_accP`: almost surely every accepted record of `trialC`
-  run on the stored primes and factor bases has `AccRecordInv` and stored parity vector
-  `= Phase.parity` of its relation (`out_parityC`);
 * `good2_units`: from Step 2's good event `Good2`, the units `UnitsOK` and `f̃′_ι(c_{ι,d} m_N)`;
 * `yok_of_accInv`: hence `YOK` for any list of accepted records with `AccRecordInv`.
 -/
@@ -48,64 +44,6 @@ theorem pairs_cop_of_relInv2 {r : PRel} (h : RelTreesPost σ r) :
     exact (hnodes nd hnd).cop
 
 variable (prim : Primitives) (σ) (fac : ℕ → Comp (List (ℕ × ℕ)))
-
-/-- **The stored parity vector is `Phase.parity`** (Definition 6.1, Step 3(c), PDF p. 46), on every
-coin sequence: if the trial runs on the stored primes `≤ B` and factor bases and the characters lie
-in `I_ch`, an accepted record whose relation has coprime pairs (`RelTreesPost`) stores
-`parity σ (accRel a)` (`out_parityC`). -/
-theorem allOut_trialC_parity [StatedStepCosts prim.C] (hfac : FacSpec fac P.N) {s : ℤ}
-    (hs : s < P.N)
-    (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
-    (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AllOut
-      fun o => ∀ z a, o = .accept z a → RelTreesPost σ (accRel a) → a.2.2 = parity σ (accRel a) :=
-          by
-  intro c v hv z a hza hR2
-  subst hza
-  rw [out_trialC prim σ fac _ _ _ hfac s hs] at hv
-  rcases hd : (drawZC prim (P := P)).out (evens c) with _ | _ | z'
-  · rw [hd] at hv; cases hv
-  · rw [hd] at hv; cases hv
-  rw [hd, Option.bind_some] at hv
-  dsimp only at hv
-  split_ifs at hv with g1 g2
-  · cases hv
-  · cases hv
-  obtain ⟨o', ho', hset⟩ := Option.map_eq_some_iff.1 hv
-  obtain ⟨z'', rfl⟩ : ∃ z'', o' = .accept z'' a := by
-    rcases o' with _ | _ | _ | ⟨z'', a'⟩ <;> simp [setZ] at hset
-    exact ⟨z'', by rw [hset.2]⟩
-  unfold tailV at ho'
-  rcases hpre : preV σ s (z' * z' % P.N) with _ | g | ⟨la, lb⟩
-  · rw [hpre] at ho'; cases ho'
-  · rw [hpre] at ho'; cases ho'
-  rw [hpre] at ho'
-  dsimp only at ho'
-  obtain ⟨o, -, hpost⟩ := Option.bind_eq_some_iff.1 ho'
-  rcases o with _ | d | ts
-  · cases hpost
-  · unfold postV at hpost
-    have h' := Option.some.inj hpost
-    split at h' <;> cases h'
-  unfold postV at hpost
-  obtain ⟨pv, hpv, hacc⟩ := Option.map_eq_some_iff.1 hpost
-  cases hacc
-  have hcop := pairs_cop_of_relInv2 hR2
-  rw [show relOf la lb ts = accRel (z' * z' % P.N, ((la, lb), ts), pv) from rfl,
-    out_parityC prim σ _ hch₁ hch₂ hcop] at hpv
-  exact (Option.some.inj hpv).symm
-
-/-- **Accepted records, almost surely** (Definition 6.1, Step 3(b)–(c), PDF pp. 45–46; used on
-PDF p. 48): `AccRecordInv` (`aeOut_trialC_acc`) and the stored parity vector is `parity`
-(`allOut_trialC_parity`). -/
-theorem aeOut_trialC_accP [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
-    (hL : LargeN σ.X.C.P.N)
-    (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
-    (hs : s < P.N) (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) :
-    (trialC prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two)).AEOut
-      fun o => ∀ z a, o = .accept z a → AccRecordInv σ a ∧ a.2.2 = parity σ (accRel a) :=
-  ((aeOut_trialC_acc prim σ fac _ _ _ hP hL hfac hfacOk hTF hs).and
-    (Comp.aeOut_of_allOut (allOut_trialC_parity σ prim fac hfac hs hch₁ hch₂))).mono
-    fun _ h z a hza => ⟨h.1 z a hza, h.2 z a hza (h.1 z a hza).2.2⟩
 
 /-- **The units of `Y` from Step 1's good event** (PDF p. 47: Step 1 produces `(g₀, g₁, f₁, f₂)`
 with `gcd(c_{ι,d} f̃′_ι(c_{ι,d} m_N), N) = 1`; `gcd(g₁, N) = 1` is part of `Hyp`; no prime `≤ B`

@@ -268,23 +268,4 @@ theorem lll_norm_sq_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (
   have hgs := hLLL.gs_le ((4 * (q1 : ℝ) * G) ^ 2) last (by simp [last]; omega) hbsle
   exact hLLL.norm_sq_le _ (by positivity) hgs j
 
-/-- **Prop. 2.2(1), LLL bound.** Let `B : Fin n → Fin n → ℤ` be the rows of a `(3/4)`-LLL-reduced
-basis of `Λₙ` (every `h ∈ Λₙ` is an integer combination of the rows). Then every row has
-`‖bⱼ‖² ≤ 2^{n-1}(4G)² = 2^{n+3} G²`. -/
-theorem prop22_LLL (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
-    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
-    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
-    (B : Fin n → Fin n → ℤ)
-    (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
-    (hli : LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
-      EuclideanSpace ℝ (Fin n))))
-    (hLLL : LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
-      EuclideanSpace ℝ (Fin n)))) (j : Fin n) :
-    ‖(WithLp.toLp 2 (fun s => (B j s : ℝ)) : EuclideanSpace ℝ (Fin n))‖ ^ 2 ≤
-      2 ^ (n - 1) * (4 * G : ℝ) ^ 2 := by
-  have := lll_norm_sq_le_of_scaled_lambda_sub N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN
-      (InLambda N m)
-    (fun h hh => by simpa using hh) B hspan hli hLLL j
-  simpa using this
-
 end IntegerFactorization

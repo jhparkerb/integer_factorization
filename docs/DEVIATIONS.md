@@ -7,9 +7,8 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
 
 - **(a) Order of the `Δ′_t` checks follows the paper (no deviation).** The paper (§4.5, PDF
   pp. 38–39) checks `1 ≤ Δ_t ≤ ⌊½√N⌋` and `M_wed` (condition (i)) BEFORE calling `Factor` on
-  `Δ′_t`. Both the trace `nodeTrialT` (`Sec6/DescentTraceBase.lean`) and the computation
-  `ancCheckC` (`Sec6/DescentTreeComp.lean`, called by `nodeTrialC`) check first and call
-  `FactorPos(Δ′_t)` only after both checks pass. The cofactor bound `2 ≤ m ≤ N^{1/10}` for `Δ′_t`
+  `Δ′_t`. The computation `ancCheckC` (`Sec6/DescentTreeComp.lean`, called by `nodeTrialC`)
+  checks first and calls `FactorPos(Δ′_t)` only after both checks pass. The cofactor bound `2 ≤ m ≤ N^{1/10}` for `Δ′_t`
   relies on the check coming first.
 - **(b) Lemma 4.4(1) `close`/`esk` transfer follows the paper (no deviation).** The paper proves
   the moments of Lemma 4.4(1) under `P₀` and transfers them to `P_Lap` in one additive application

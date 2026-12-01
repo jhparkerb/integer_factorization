@@ -131,8 +131,7 @@ theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) 
     _ = n * K * (q1 * G) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
-/-- **P2.2(1), sublattice variant** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n` (hypotheses of
-`prop22_LLL`),
+/-- **P2.2(1), sublattice variant** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n`,
 `Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
 theorem lambda_lll_det_and_tile_sup_le (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)

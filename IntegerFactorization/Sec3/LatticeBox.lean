@@ -13,8 +13,7 @@ import Mathlib.Analysis.PSeries
 
 The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is over `Comp`:
 `nonSkewC`, `boxDrawC` (Sec6/DescentTreeComp.lean), costs in Sec6/BoxCost.lean.
-The statement and proof of L3.6(4) (`lemma_3_6_4`) are in `Sec3/Lemma364.lean`; the objects it
-is stated with are here.
+The steps of L3.6(4) are in `Sec3/Lemma364.lean`; the objects they are stated with are here.
 -/
 
 namespace IntegerFactorization

@@ -16,7 +16,7 @@ Modelling choices (deviations from the paper's text):
   elementary draw only adds a timeout probability `o(1)` that belongs to the refinement step.
   `Bernoulli(p_acc)` is exact (`p_acc ∈ [0,1]` by Lemma 3.5(1); the coin clamps `p` to `[0,1]`;
   for `p ≤ 0` it has the single atom `false`, so that every `true` atom has positive mass: the
-  collector `Blind.ofDist` also indexes zero-weight atoms, and `Dist.All` is over all atoms).
+  collector also indexes zero-weight atoms, and `Dist.All` is over all atoms).
 * **`FactorPos`.** `Factor` is zero-error, so its output is the true factorization; the abstract
   descent reads factorizations directly. Costs are not modelled here (Lemma 4.6(1) is a cost
   statement about the program).
@@ -168,16 +168,6 @@ noncomputable def childPrimes (n : ℤ) (lo hi : ℕ) (c : ℤ) : List ℕ :=
 /-- The residue `a b⁻¹ mod p` of a child. -/
 def childRes (p : ℕ) (w : ℤ × ℤ) : ℕ := ((w.1 : ZMod p) * (w.2 : ZMod p)⁻¹).val
 
-/-- Gate before a child call: `g* = gcd(p, N)` (`SPLIT` if proper, `FAIL` if `N`), then
-`p ∤ b` (else `FAIL`), then `call`. -/
-noncomputable def childGate {β : Type} (p : ℕ) (w : ℤ × ℤ) (call : Dist (DOut β)) :
-    Dist (DOut β) :=
-  let g := Nat.gcd p X.C.N
-  if 1 < g ∧ g < X.C.N then Dist.pure (.split g)
-  else if g = X.C.N then Dist.pure .fail
-  else if (p : ℤ) ∣ w.2 then Dist.pure .fail
-  else call
-
 /-- The ancestor data of a node (`y*_t = y*_{t,1} y*_{t,2}`). -/
 def ancData (q rq : ℕ) (H : List HEntry) : AncestorData :=
   ⟨q, rq, H.length, fun t => (H[t]).1, fun t => ((H[t]).2.1 * (H[t]).2.2).toNat⟩
@@ -231,30 +221,6 @@ noncomputable def nodeTrial (ι : Side) (j q rq : ℕ) (H : List HEntry) :
     Dist.map (fun b => if b then .accept w else .skip) (coin pacc)
 
 open Classical in
-/-- **`AlgNode(ι, q, r_q; H)`** with sign `σ_par` (Definition 4.5(2)); `fuel` bounds the depth. -/
-noncomputable def algNode : ℕ → Side → ℕ → ℕ → List HEntry → ℤ → Dist (DOut (List NodeRec))
-  | 0, _, _, _, _, _ => Dist.pure .fail
-  | fuel + 1, ι, q, rq, H, σ =>
-    let P := X.C.P
-    let g := Nat.gcd q P.N
-    if 1 < g ∧ g < P.N then Dist.pure (.split g) else
-    if g = P.N then Dist.pure .fail else
-    if ¬ X.nodeChecks ι q rq H then Dist.pure .fail else
-    let j := P.bucket q
-    DOut.bindD (trialLoop (P.Ttry q 2) (X.nodeTrial ι j q rq H)) fun w =>
-      let me : NodeRec := ⟨ι, w, σ⟩
-      if j + 3 ≤ P.J then
-        let kids : List (Side × ℕ) :=
-          ((childPrimes (X.Cside ι q w ι) P.B (P.ycap j) (X.cds ι)).map fun p => (ι, p)) ++
-          ((childPrimes (X.Cside ι q w ι.other) P.B (P.ycap j) (X.cds ι.other)).map
-            fun p => (ι.other, p))
-        DOut.bindD (DOut.seqList kids fun k =>
-            X.childGate k.2 w (algNode fuel k.1 k.2 (childRes k.2 w)
-              (H ++ [(w, X.fs .one w, X.fs .two w)]) (if k.1 = ι then -σ else σ)))
-          fun rs => Dist.pure (.ok (me :: rs))
-      else Dist.pure (.ok [me])
-
-open Classical in
 /-- One trial of the root step (Definition 4.5(1)); accepts `(a₀, n_rat)`. -/
 noncomputable def rootTrial (q₀ : ℕ) : Dist (TrialStep ((ℤ × ℤ) × ℤ)) :=
   let P := X.C.P
@@ -276,25 +242,6 @@ noncomputable def rootTrial (q₀ : ℕ) : Dist (TrialStep ((ℤ × ℤ) × ℤ)
     if ¬ (0 < wt tr.2 tr.1 nrat ∧ ∀ p ∈ dyadicPrimes tr.2, nrat.toNat.factorization p ≤ 1) then
       Dist.pure .skip else
     Dist.map (fun b => if b then .accept (w, nrat) else .skip) (coin (wt ta.2 ta.1 nalg : ℝ))
-
-open Classical in
-/-- **`DescentTree(q₀)`** (Definition 4.5(1)). Preconditions (not checked):
-`gcd(c_{1,d} c_{2,d}, N) = 1`, `q₀ ∈ P₀(g₀, g₁)`, `q₀ ∤ c_{1,d} c_{2,d}`. -/
-noncomputable def descentTree (q₀ : ℕ) : Dist (DOut DescRel) :=
-  let P := X.C.P
-  if ¬ P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then Dist.pure .fail else
-  DOut.bindD (trialLoop (P.Ttry q₀ 2.75) (X.rootTrial q₀)) fun x =>
-    let w := x.1
-    let nalg := X.fs .one w
-    let kids := childPrimes nalg P.B (P.Y 2) (X.cds .one)
-    DOut.bindD (DOut.seqList kids fun p =>
-        X.childGate p w (X.algNode P.J .one p (childRes p w) [(w, nalg, X.fs .two w)] 1))
-      fun rs => Dist.pure (.ok ⟨w, x.2, rs⟩)
-
-/-- `DescentTree(q₀)` does not fail. -/
-def NotFail : DOut DescRel → Prop
-  | .fail => False
-  | _ => True
 
 end DescCtx
 
@@ -357,40 +304,14 @@ namespace DescCtx
 
 variable (X : DescCtx)
 
-theorem valid_childGate {β : Type} (p : ℕ) (w : ℤ × ℤ) {call : Dist (DOut β)} (h : call.Valid) :
-    (X.childGate p w call).Valid := by
-  classical
-  unfold childGate; repeat valid_step
-  exact h
-
 theorem valid_nodeTrial (ι : Side) (j q rq : ℕ) (H : List HEntry) :
     (X.nodeTrial ι j q rq H).Valid := by
   classical
   unfold nodeTrial; repeat valid_step
 
-theorem valid_algNode (fuel : ℕ) : ∀ ι q rq H σ, (X.algNode fuel ι q rq H σ).Valid := by
-  induction fuel with
-  | zero => intro _ _ _ _ _; exact valid_pure _
-  | succ fuel ih =>
-    intro ι q rq H σ
-    classical
-    unfold algNode
-    repeat valid_step
-    all_goals first
-      | exact X.valid_nodeTrial _ _ _ _ _
-      | exact DOut.valid_seqList _ fun _ => X.valid_childGate _ _ (ih _ _ _ _ _)
-
 theorem valid_rootTrial (q₀ : ℕ) : (X.rootTrial q₀).Valid := by
   classical
   unfold rootTrial; repeat valid_step
-
-theorem valid_descentTree (q₀ : ℕ) : (X.descentTree q₀).Valid := by
-  classical
-  unfold descentTree
-  repeat valid_step
-  all_goals first
-    | exact X.valid_rootTrial _
-    | exact DOut.valid_seqList _ fun _ => X.valid_childGate _ _ (X.valid_algNode _ _ _ _ _ _)
 
 end DescCtx
 

@@ -12,7 +12,7 @@ a shortest nonzero vector `(x₁, y₁)` with `x₁ > 0`. Compute `g* := gcd(x�
 `m`). (c) … For each `q₀ ∈ A_m ∪ B_m`, run `DescentTree(q₀)` …"
 
 Here, when `Factor` returns prime factorizations (`FacSpec`), the value of the Comp trial
-`trialC` is written as the exact-draw trial's branch structure (`Phase.trialLaw`, PDF p. 45):
+`trialC` is written as the branch structure of Step 3(b)–(c) (PDF p. 45):
 
 * `preV`: the deterministic part after `w_m` up to the descents — the gcd splits of `(x₁, y₁)`
   (`lgOut`), the range/gcd rejection, and the verification on the factor *sets*

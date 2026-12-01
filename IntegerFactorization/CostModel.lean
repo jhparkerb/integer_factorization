@@ -48,8 +48,8 @@ noncomputable def Lambda13 (x : ℝ) : ℝ := (log x) ^ ((1 : ℝ) / 3) * (log (
 `limsup` bound: `limsup_{N→∞} ln max(1, f N) / Λ_{1/3}(N) ≤ c` (`LeL13Paper`, Asymp/LNotation.lean).
 It is phrased here as: for every `ε > 0`, eventually `f N ≤ exp((c + ε) Λ_{1/3}(N))`. For `c ≥ 0`
 (the case of Theorem 1.1: `c = 105` and `c = 40`) the two are equivalent (`leL13_iff_paper`). For
-`c < 0` they are not: the `limsup` form is then never satisfied (`not_leL13Paper_of_neg`), while
-this form holds whenever `f N` tends to `0` fast enough (e.g. `f = 0`, `leL13_zero`). -/
+`c < 0` they are not: the `limsup` form is then never satisfied, while this form holds whenever
+`f N` tends to `0` fast enough (e.g. `f = 0`). -/
 def LeL13 (f : ℕ → ℝ≥0∞) (c : ℝ) : Prop :=
   ∀ ε > 0, ∀ᶠ N : ℕ in atTop, f N ≤ ENNReal.ofReal (exp ((c + ε) * Lambda13 N))
 

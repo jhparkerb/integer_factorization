@@ -12,16 +12,14 @@ import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
 
 /-!
-# Lemma 5.3: transcript-symmetric Dixon congruence-of-squares fruitfulness
+# Lemma 5.3 (Dixon): square roots of one and splitting
 
-We formalize Lemma 5.3 of the paper. For odd `N` with `k = ω(N)` distinct prime factors:
+The counting facts behind Lemma 5.3 of the paper, for odd `N` with `k = ω(N)` distinct prime
+factors; the Dixon step of Step 3 itself is `Phase.Blind.step_dixon` (Sec6/PhaseCore.lean), for
+draws in `{1, …, N−1}`:
 
 * `card_sqrt_one`: `x² = 1` has exactly `2^k` solutions in `ZMod N`;
-* `split_iff`: for units `Y, Z` with `Z² = Y²`, `1 < gcd(Z - Y, N) < N ↔ Z ≠ ±Y`;
-* `dixon_fruitfulness`: for *any* procedure that only sees the squares `w_m = z_m²` of
-  uniformly random units `z_m` and outputs `(T, Y)` with `Y² = ∏_{m∈T} w_m`, the fraction
-  of `z` (within every fiber of the procedure's output) for which
-  `Z = ∏_{m∈T} z_m` splits `N` is exactly `1 - 2^{1-k}`.
+* `split_iff`: for units `Y, Z` with `Z² = Y²`, `1 < gcd(Z - Y, N) < N ↔ Z ≠ ±Y`.
 -/
 
 namespace IntegerFactorization
@@ -196,128 +194,5 @@ theorem card_muTwo {N : ℕ} [NeZero N] (hN : Odd N) : (muTwo N).card = 2 ^ N.pr
       right_inv := fun x => by ext; simp }
 
 /-! ### The fruitfulness lemma -/
-
-section Fruitfulness
-
-variable {N : ℕ} [NeZero N] {M : ℕ}
-
-/-- Multiply coordinate `m₀` by `η`. -/
-def twist (m₀ : Fin M) (η : (ZMod N)ˣ) (z : Fin M → (ZMod N)ˣ) : Fin M → (ZMod N)ˣ :=
-  Function.update z m₀ (η * z m₀)
-
-omit [NeZero N] in
-theorem twist_sq {m₀ : Fin M} {η : (ZMod N)ˣ} (hη : η ^ 2 = 1) (z : Fin M → (ZMod N)ˣ) :
-    (fun m => twist m₀ η z m ^ 2) = fun m => z m ^ 2 := by
-  funext m
-  by_cases h : m = m₀
-  · subst h; simp [twist, mul_pow, hη]
-  · simp [twist, h]
-
-omit [NeZero N] in
-theorem twist_twist (m₀ : Fin M) (η : (ZMod N)ˣ) (z : Fin M → (ZMod N)ˣ) :
-    twist m₀ η⁻¹ (twist m₀ η z) = z := by
-  funext m
-  by_cases h : m = m₀
-  · subst h; simp [twist]
-  · simp [twist, h]
-
-omit [NeZero N] in
-theorem prod_twist {T : Finset (Fin M)} {m₀ : Fin M} (hm₀ : m₀ ∈ T) (η : (ZMod N)ˣ)
-    (z : Fin M → (ZMod N)ˣ) : ∏ m ∈ T, twist m₀ η z m = η * ∏ m ∈ T, z m := by
-  rw [twist, prod_update_of_mem hm₀, sdiff_singleton_eq_erase, ← mul_prod_erase T z hm₀,
-    mul_assoc]
-
-/-- **Lemma 5.3 (transcript-symmetric Dixon fruitfulness).**
-Let `N` be odd with `k = ω(N)` distinct prime factors. Let `B` be any procedure (the random
-string `ω'` is a fixed parameter) which sees only the squares `w_m = z_m²` of the secret units
-`z_1, …, z_M`, and which on output `(T, Y)` guarantees `Y² = ∏_{m∈T} w_m`, `T ≠ ∅`.
-Then within the set `A` of secret vectors `z` on which `B` outputs `(T, Y)`, the number of `z`
-for which `Z = ∏_{m∈T} z_m` gives a proper factor `gcd(Z - Y, N)` is exactly
-`(2^k - 2)/2^k · |A|`, i.e. the conditional splitting probability is `1 - 2^{1-k}`. -/
-theorem dixon_fruitfulness (hN : Odd N) (h1 : 1 < N) {Ω : Type*} (ω' : Ω)
-    (B : Ω → (Fin M → (ZMod N)ˣ) → Option (Finset (Fin M) × (ZMod N)ˣ))
-    (T : Finset (Fin M)) (Y : (ZMod N)ˣ) (hT : T.Nonempty)
-    (hB : ∀ w, B ω' w = some (T, Y) → Y ^ 2 = ∏ m ∈ T, w m) :
-    let A := univ.filter fun z : Fin M → (ZMod N)ˣ => B ω' (fun m => z m ^ 2) = some (T, Y)
-    2 ^ N.primeFactors.card * (A.filter fun z => Splits N ↑(∏ m ∈ T, z m) ↑Y).card =
-      (2 ^ N.primeFactors.card - 2) * A.card := by
-  intro A
-  obtain ⟨m₀, hm₀⟩ := hT
-  -- `ε(z) = Z Y⁻¹`
-  set ε : (Fin M → (ZMod N)ˣ) → (ZMod N)ˣ := fun z => (∏ m ∈ T, z m) * Y⁻¹ with hε
-  have hZsq : ∀ z ∈ A, (∏ m ∈ T, z m) ^ 2 = Y ^ 2 := by
-    intro z hz
-    rw [hB _ (mem_filter.1 hz).2, prod_pow]
-  have hεmem : ∀ z ∈ A, ε z ∈ muTwo N := by
-    intro z hz
-    simp only [muTwo, mem_filter, mem_univ, true_and, hε, mul_pow, hZsq z hz, inv_pow,
-      mul_inv_cancel]
-  have hεtwist : ∀ η z, ε (twist m₀ η z) = η * ε z := by
-    intro η z; simp only [hε, prod_twist hm₀, mul_assoc]
-  have hAtwist : ∀ η ∈ muTwo N, ∀ z, z ∈ A ↔ twist m₀ η z ∈ A := by
-    intro η hη z
-    have hη' : η ^ 2 = 1 := (mem_filter.1 hη).2
-    simp only [A, mem_filter, mem_univ, true_and, twist_sq hη']
-  -- all fibres of `ε` over `μ₂` have the same size `c`
-  set c := (A.filter fun z => ε z = 1).card with hc
-  have hfib : ∀ η ∈ muTwo N, (A.filter fun z => ε z = η).card = c := by
-    intro η hη
-    have hηi : η⁻¹ ∈ muTwo N := by
-      simp only [muTwo, mem_filter, mem_univ, true_and, inv_pow, (mem_filter.1 hη).2, inv_one]
-    symm
-    apply card_nbij' (twist m₀ η) (twist m₀ η⁻¹)
-    · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
-      exact ⟨(hAtwist η hη z).1 hz.1, by rw [hεtwist, hz.2, mul_one]⟩
-    · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz ⊢
-      exact ⟨(hAtwist η⁻¹ hηi z).1 hz.1, by rw [hεtwist, hz.2, inv_mul_cancel]⟩
-    · intro z _; exact twist_twist m₀ η z
-    · intro z _; simpa using twist_twist m₀ η⁻¹ z
-  have hAcard : A.card = (muTwo N).card * c := by
-    rw [card_eq_sum_card_fiberwise (f := ε) (t := muTwo N) (fun z hz => hεmem z hz)]
-    exact sum_const_nat hfib
-  -- splitting ↔ `ε ∉ {1, -1}`
-  have hne : (1 : (ZMod N)ˣ) ≠ -1 := by
-    intro h
-    apply neg_one_ne_one_of_odd hN h1
-    have := congrArg (fun u : (ZMod N)ˣ => (u : ZMod N)) h
-    simpa using this.symm
-  have hsplit : ∀ z ∈ A, Splits N ↑(∏ m ∈ T, z m) ↑Y ↔ ε z ∈ ((muTwo N).erase 1).erase (-1) := by
-    intro z hz
-    have hsq : ((∏ m ∈ T, z m : (ZMod N)ˣ) : ZMod N) ^ 2 = (Y : ZMod N) ^ 2 := by
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, hZsq z hz]
-    rw [split_iff hN h1 Y _ hsq]
-    simp only [mem_erase, hεmem z hz, and_true, hε, ne_eq]
-    rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul, neg_one_mul]
-    tauto
-  have hSplitCard : (A.filter fun z => Splits N ↑(∏ m ∈ T, z m) ↑Y).card =
-      (((muTwo N).erase 1).erase (-1)).card * c := by
-    rw [card_eq_sum_card_fiberwise (f := ε) (t := ((muTwo N).erase 1).erase (-1))]
-    · rw [← sum_const_nat (s := ((muTwo N).erase 1).erase (-1)) (m := c)
-        (f := fun η => (A.filter fun z => ε z = η).card)]
-      · apply sum_congr rfl
-        intro η hη
-        rw [filter_filter]
-        congr 1
-        apply filter_congr
-        intro z hz
-        constructor
-        · rintro ⟨_, rfl⟩; rfl
-        · rintro rfl; exact ⟨by simpa [Units.coe_prod] using (hsplit z hz).2 hη, rfl⟩
-      · intro η hη
-        exact hfib η (mem_of_mem_erase (mem_of_mem_erase hη))
-    · intro z hz
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz
-      exact (hsplit z hz.1).1 (by simpa [Units.coe_prod] using hz.2)
-  have h1mem : (1 : (ZMod N)ˣ) ∈ muTwo N := by simp [muTwo]
-  have hm1mem : (-1 : (ZMod N)ˣ) ∈ (muTwo N).erase 1 := by
-    simp [muTwo, hne.symm]
-  have hcard2 : (((muTwo N).erase 1).erase (-1)).card = (muTwo N).card - 2 := by
-    rw [card_erase_of_mem hm1mem, card_erase_of_mem h1mem]; omega
-  rw [hSplitCard, hAcard, hcard2, card_muTwo hN]
-  ring
-
-end Fruitfulness
 
 end IntegerFactorization

@@ -13,7 +13,7 @@ import IntegerFactorization.Sec6.Lemma46
   is accounted for as in the proof of Theorem 6.3, Step 3 (PDF p. 47): "By Lemmas 4.2(2), 4.3,
   and 4.6(2), Step 1 finishes without timeout and produces … with probability
   `≥ 9/10 · 9/10 − o(1)`". The `o(1)` of the two capped draws is `2 e^{−5(ln N)²}`:
-  `lapSampler_expect_ge` (one draw) and `lapSampler_pair_ge` (two independent draws) bound the
+  `lapSampler_pair_ge` (two independent draws) bounds the
   capped draws' success-weighted expectation of a `[0, 1]`-valued event below by its
   `P_alg`-expectation minus the timeout mass.
 -/
@@ -90,26 +90,6 @@ theorem pcap_facts [StatedStepCosts prim.C] :
   rw [ENNReal.toReal_add hne0 (ENNReal.sum_ne_top.2 fun c _ => hne c),
     ENNReal.toReal_sum fun c _ => hne c, ENNReal.toReal_one] at this
   exact this
-
-include hP hL hH hR in
-/-- **One capped draw** (PDF p. 47, Step 1's "`− o(1)`"): for every `[0, 1]`-valued `φ`,
-`∑_{c̃} Pr_cap[c̃] φ(c̃) ≥ E_{P_alg}[φ] − e^{−5(ln N)²}`. -/
-theorem lapSampler_expect_ge [StatedStepCosts prim.C] (φ : C.Vec → ℝ)
-    (hφ : ∀ c, φ c ∈ Set.Icc (0 : ℝ) 1) :
-    C.palgDist.expect φ - exp (-5 * log C.N ^ 2) ≤ ∑ c ∈ C.LNBt, C.pcap prim c * φ c := by
-  obtain ⟨hp, hf0, hf, hm⟩ := pcap_facts prim hP hL hH hR
-  have h1 := sum_Palg hP hL hH hR
-  rw [palgDist_expect]
-  have key : ∑ c ∈ C.LNBt, (C.Palg c - C.pcap prim c) * φ c ≤
-      ∑ c ∈ C.LNBt, (C.Palg c - C.pcap prim c) :=
-    Finset.sum_le_sum fun c _ => by
-      have := hp c
-      nlinarith [(hφ c).1, (hφ c).2]
-  have e1 : ∑ c ∈ C.LNBt, (C.Palg c - C.pcap prim c) * φ c =
-      ∑ c ∈ C.LNBt, C.Palg c * φ c - ∑ c ∈ C.LNBt, C.pcap prim c * φ c := by
-    rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun c _ => by ring
-  rw [e1, Finset.sum_sub_distrib] at key
-  linarith
 
 include hP hL hH hR in
 /-- **Two independent capped draws** (PDF p. 47, Step 1: `c̃⁽¹⁾, c̃⁽²⁾` drawn independently, the

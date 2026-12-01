@@ -37,14 +37,6 @@ theorem FinB.worstSpace_lt_top {c : Comp α} (h : c.FinB) : c.worstSpace < ⊤ :
   obtain ⟨S, -, B, hB⟩ := h
   exact lt_of_le_of_lt hB.worstSpace_le (ENat.natCast_lt_top B)
 
-theorem FinB.returns {c : Comp α} (h : c.FinB) : c.Returns := by
-  obtain ⟨S, -, B, hB⟩ := h
-  exact hB.returns
-
-theorem FinB.space_le {c : Comp α} (h : c.FinB) : ∃ B : ℕ, ∀ ω, c.space ω ≤ B := by
-  obtain ⟨S, -, B, hB⟩ := h
-  exact ⟨B, hB.space_le⟩
-
 /-- A computation that returns one value at one finite cost on every coin sequence. -/
 theorem finB_of_const {c : Comp α} (v : α) (t : ℕ∞) (s : ℕ)
     (h : ∀ ω, c ω = some (v, ⟨t, s⟩)) : c.FinB :=
@@ -61,10 +53,6 @@ theorem DetB.finB {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s) : c.FinB
   refine ⟨{v}, Set.finite_singleton v, s, fun ω => ?_⟩
   obtain ⟨q, hq, -, hs⟩ := h.eq_some ω
   exact ⟨v, q, hq, rfl, hs⟩
-
-theorem FinB.mono_set {c : Comp α} (h : c.FinB) : ∃ S : Set α, S.Finite ∧ c.AllOut (· ∈ S) := by
-  obtain ⟨S, hS, B, hB⟩ := h
-  exact ⟨S, hS, hB.allOut⟩
 
 /-- **Sequencing** under a cost rule whose space is at most a value-dependent amount plus the two
 parts' spaces, the continuation being bounded at the values satisfying `R` (every value of the

@@ -219,56 +219,6 @@ noncomputable def balListC (N : ℕ) (l : List ℤ) : Comp (List ℤ) := flMapC 
 
 /-! ### Reading no coins -/
 
-theorem noCoins_flMapC {f : ℤ → Comp ℤ} (hf : ∀ a, (f a).NoCoins) (l : List ℤ) :
-    (flMapC f l).NoCoins :=
-  noCoins_iterate (fun _ _ => noCoins_bind (hf _) fun _ => noCoins_pure _) _ _
-
-theorem noCoins_flZipC {f : ℤ → ℤ → Comp ℤ} (hf : ∀ a b, (f a b).NoCoins) (a b : List ℤ) :
-    (flZipC f a b).NoCoins :=
-  noCoins_bind (noCoins_iterate (fun _ _ => noCoins_bind (hf _ _) fun _ => noCoins_pure _) _ _)
-    fun _ => noCoins_pure _
-
-theorem noCoins_subC (a b : ℤ) : (prim.subC a b).NoCoins := DetCost.noCoins_run _
-
-theorem noCoins_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C n a).NoCoins :=
-  noCoins_bind (DetCost.noCoins_run _) fun _ => noCoins_pure _
-
-theorem noCoins_subMulMod3C (n : ℕ) (t s c : ℤ) : (prim.subMulMod3C n t s c).NoCoins :=
-  noCoins_bind (DetCost.noCoins_run _) fun _ => noCoins_bind (prim.noCoins_subC _ _)
-    fun _ => prim.noCoins_mod3C _ _
-
-theorem noCoins_zRedC (n : ℕ) (l : List ℤ) : (prim.zRedC n l).NoCoins :=
-  noCoins_flMapC (prim.noCoins_mod3C n) l
-
-theorem noCoins_zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) : (prim.zLinC n t a b).NoCoins :=
-  noCoins_flZipC (prim.noCoins_subMulMod3C n t) _ _
-
-theorem noCoins_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC n a b).NoCoins :=
-  noCoins_iterate (fun _ _ => noCoins_bind (noCoins_flMapC (fun _ => noCoins_bind
-    (DetCost.noCoins_run _) fun _ => prim.noCoins_mod3C _ _) _) fun _ => noCoins_flZipC
-      (fun _ _ => noCoins_bind (DetCost.noCoins_run _) fun _ => prim.noCoins_mod3C _ _) _ _) _ _
-
-theorem noCoins_zRemC (n : ℕ) (fl a : List ℤ) : (prim.zRemC n fl a).NoCoins :=
-  noCoins_iterate (fun _ _ => by
-    unfold zRemPass
-    exact noCoins_ite (noCoins_flZipC (prim.noCoins_subMulMod3C n _) _ _) (noCoins_pure _)) _ _
-
-theorem noCoins_subMulC (t s c : ℤ) : (prim.subMulC t s c).NoCoins :=
-  noCoins_bind (DetCost.noCoins_run _) fun _ => prim.noCoins_subC _ _
-
-theorem noCoins_zMulZC (a b : List ℤ) : (prim.zMulZC a b).NoCoins :=
-  noCoins_iterate (fun _ _ => noCoins_bind (noCoins_flMapC (fun _ => DetCost.noCoins_run _) _)
-    fun _ => noCoins_flZipC (fun _ _ => DetCost.noCoins_run _) _ _) _ _
-
-theorem noCoins_zRemZC (fl a : List ℤ) : (prim.zRemZC fl a).NoCoins :=
-  noCoins_iterate (fun _ _ => by
-    unfold zRemZPass
-    exact noCoins_ite (noCoins_flZipC (prim.noCoins_subMulC _) _ _) (noCoins_pure _)) _ _
-
-theorem noCoins_balListC (N : ℕ) (l : List ℤ) : (prim.balListC N l).NoCoins :=
-  noCoins_flMapC (fun _ => by
-    unfold balStepC; exact noCoins_ite (prim.noCoins_subC _ _) (noCoins_pure _)) l
-
 /-! ### Costs -/
 
 /-- **The balanced representative** (entries in `[0, 3^N)`, `3^N` of `≤ E` bits): one

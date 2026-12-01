@@ -52,10 +52,6 @@ theorem sqrtChargeC_eq (prim : Primitives) [StatedStepCosts prim.C] (F : FormFie
   rw [Classical.choose_spec (prim.detVal_sqrtC F N M m ab) ω]
   rfl
 
-theorem meas_lemma52Comp (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
-    (ab : Fin m → ℤ × ℤ) :
-    (sqrtChargeC prim F N M m ab).Meas := Comp.meas_charge _ _ _
-
 open Classical in
 /-- The form field of `c̃⁽ι⁾` on which Lemma 5.2 runs, if `c̃⁽ι⁾` has one. -/
 noncomputable def formOf {P : Params} (σ : Setup P) (ι : Side) : Option FormField :=

@@ -226,9 +226,6 @@ theorem fits_mod {n : ℕ} (h3 : Fits E (3 ^ n)) (a : ℤ) : Fits E (a % 3 ^ n) 
   have h1 := emod_three_pow n a
   omega
 
-theorem zW_ge (hE : 1 ≤ E) : prim.C * E + 4 * (E + 1) ≤ prim.zW E + 4 := by
-  unfold zW; nlinarith
-
 theorem detB_mulMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy : Fits E y)
     (hxy : Fits E (x * y)) (h3 : Fits E (3 ^ n)) :
     Comp.DetB (prim.mulMod3C n x y) (mulV n x y) (prim.zU E) (prim.zW E) := by
@@ -323,10 +320,6 @@ theorem zp_map_mul (n : ℕ) (x : ℤ) : ∀ b : List ℤ,
   | y :: b => by
     simp only [List.map_cons, zp_cons, mulV, cast_emod3, zp_map_mul n x b]
     push_cast; simp only [map_mul]; ring
-
-theorem zp_map_mod (n : ℕ) : ∀ l : List ℤ, zp n (l.map fun a => a % 3 ^ n) = zp n l
-  | [] => rfl
-  | a :: l => by simp only [List.map_cons, zp_cons, cast_emod3, zp_map_mod n l]
 
 theorem red3_zipV {n : ℕ} {g : ℤ → ℤ → ℤ} (hg : ∀ x y, 0 ≤ g x y ∧ g x y < 3 ^ n) :
     ∀ a b : List ℤ, Red3 n a → Red3 n b → Red3 n (zipV g a b)

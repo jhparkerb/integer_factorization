@@ -154,13 +154,6 @@ theorem meas_gboxProp : (gboxProp prim P).Meas := by
 
 theorem meas_gboxDraw : (gboxDraw prim P).Meas := Comp.meas_capLoop (meas_gboxProp prim P) _
 
-theorem returns_gboxCheck (g₀ g₁ : ℕ) : (gboxCheck prim P g₀ g₁).Returns := by
-  intro ω
-  have := gboxCheck_out prim P g₀ g₁ ω
-  simp only [Comp.out, Option.map_eq_some_iff] at this
-  obtain ⟨p, hp, -⟩ := this
-  rw [hp]; rfl
-
 theorem returns_gboxProp : (gboxProp prim P).Returns := by
   unfold gboxProp
   refine Comp.returns_bind (prim.returns_drawU _ _) fun o₀ => ?_

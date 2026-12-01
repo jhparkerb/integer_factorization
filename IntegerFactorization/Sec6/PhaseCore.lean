@@ -18,9 +18,9 @@ Steps 1–5 in which
 * Steps 4–5 are `finish`, which from the `R` accepted `(w, rel)` pairs computes a nonempty subset
   `T` of positions and `Y` with `Y² = ∏_{i∈T} w_i`; then `gcd(∏_{T} z − Y, N)` is returned.
 
-`blind_success` is the Chebyshev + Dixon core of the paper's Step 3 (PDF pp. 47–48).
-`phase_success` multiplies in the setup probability. The interface hypotheses (`TrialRate`,
-`FinishSpec`, the setup bound) are what the concrete Steps 1–4 must provide (next pass).
+The Chebyshev + Dixon core of the paper's Step 3 (PDF pp. 47–48) is `step_dixon` (the Dixon
+count) and `hit_mass` (the hit rate); the interface hypotheses (`TrialRate`, `FinishSpec`) are what
+the concrete steps provide.
 
 Deviation from the paper: the abstract phase draws exact uniforms; the capped draws of
 the program and their `o(1)` timeouts are handled by the refinement step, not here.
@@ -115,16 +115,6 @@ def outcome (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)) : Option ℕ :=
 
 /-- The weight `∏_m ρ(ω_m)` of the coins of `M` independent trials. -/
 noncomputable def W (ω : Fin M → B.Ω₁) : ℝ := ∏ m, B.ρ (ω m)
-
-theorem W_nonneg (ω : Fin M → B.Ω₁) : 0 ≤ B.W ω :=
-  Finset.prod_nonneg fun m _ => B.ρ_nonneg (ω m)
-
-open Classical in
-/-- Success probability of Steps 3–5 for `M` trials (coins `ω ∼ ρ^{⊗M}`, `z` uniform). -/
-noncomputable def success (M : ℕ) : ℝ :=
-  ∑ ω : Fin M → B.Ω₁, B.W ω *
-    (((univ.filter fun z : Fin M → Fin (N - 1) =>
-      ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) / (N - 1) ^ M)
 
 /-! ### Interface hypotheses (provided by the concrete Steps 3–4) -/
 
@@ -305,11 +295,10 @@ theorem twistF_twistF (hN : 1 < N) (m₀ : Fin M) {η : ZMod N} (hη : η ^ 2 = 
     exact code_zval hN (z m)
   · simp [twistF, h]
 
-/-- **Step 3, part 5 (Dixon)** (PDF p. 48), a variant of `dixon_fruitfulness` (Lemma 5.3,
-Dixon.lean) for draws in `{1, …, N−1}` instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws
-`z` on which the collector outputs `rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give
-a proper `gcd(∏_T z − Y, N)` when `ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes
-`w`. -/
+/-- **Step 3, part 5 (Dixon)** (PDF p. 48), Lemma 5.3 (Dixon.lean) for draws in `{1, …, N−1}`
+instead of `G_N`. Fix `ω`, `T ≠ ∅`, `Y`. Among the draws `z` on which the collector outputs
+`rel T Y` (all `z_m`, `m ∈ T`, are units), at least half give a proper `gcd(∏_T z − Y, N)` when
+`ω(N) ≥ 2`: twisting `z_{m₀}` (`m₀ ∈ T`) by `η ∈ μ₂` fixes `w`. -/
 theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.FinishSpec)
     (ω : Fin M → B.Ω₁) (T : Finset (Fin M)) (Y : ZMod N) :
     let A := univ.filter fun z : Fin M → Fin (N - 1) =>
@@ -447,7 +436,6 @@ theorem step_dixon (hN : Odd N) (hk : 2 ≤ N.primeFactors.card) (hfin : B.Finis
   have : 4 * c ≤ A.card := by rw [hAcard]; exact Nat.mul_le_mul_right c h4
   show A.card ≤ 2 * (A.filter fun z => Proper N (Nat.gcd (Z z - Y).val N)).card
   omega
-
 
 open Classical in
 /-- A trial index hits: a non-unit `w`, or a hit of the trial. -/
@@ -592,70 +580,6 @@ theorem card_filter_univ_eq_length {M : ℕ} (p : Fin M → Prop) [DecidablePred
   rw [← List.toFinset_card_of_nodup ((List.nodup_finRange M).filter _)]
   congr 1; ext; simp
 
-/-- **Step 3, part 3 (count)** (PDF p. 47). Trial indices are i.i.d.; index `m` hits
-when `z_m` is not a unit, or `z_m` is a unit and the trial hits (probability `≥ p` since `z_m²` is
-then distributed as `t²`, `t ∼ Unif(G_N)`). If `16 R ≤ M p` and `R ≥ 8`, Chebyshev gives
-`Pr[#hits < R] ≤ 16/(15² R) < 1/100`; when `#hits ≥ R` the run is informative (the first hit
-that is not an accept ends it, and otherwise `R` accepts reach `finish`). -/
-theorem step_count [NeZero N] (hN : 1 < N) (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
-    (hrate : B.TrialRate p) (hfin : B.FinishSpec) (hM : 16 * (B.R : ℝ) ≤ M * p) :
-    (99 / 100 : ℝ) * (N - 1) ^ M ≤ ∑ ω : Fin M → B.Ω₁, B.W ω *
-      (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card := by
-  have hN1 : (0 : ℝ) < (N : ℝ) - 1 := by
-    have : (1 : ℝ) < N := by exact_mod_cast hN
-    linarith
-  have hcastN : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
-  set π : B.Ω₁ × Fin (N - 1) → ℝ := fun a => B.ρ a.1 / ((N : ℝ) - 1) with hπ
-  set E : B.Ω₁ × Fin (N - 1) → Prop :=
-    fun a => B.IdxHit a.1 ((((a.2 : ℕ) + 1 : ℕ) : ZMod N) ^ 2) with hE
-  have hπ0 : ∀ a, 0 ≤ π a := fun a => div_nonneg (B.ρ_nonneg _) hN1.le
-  have hπ1 : ∑ a, π a = 1 := by
-    rw [Fintype.sum_prod_type]
-    simp only [hπ, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hcastN]
-    have : ∀ ω₁, ((N : ℝ) - 1) * (B.ρ ω₁ / ((N : ℝ) - 1)) = B.ρ ω₁ := fun ω₁ => by
-      field_simp
-    simp only [this, B.ρ_sum]
-  have hq : p ≤ ∑ a, if E a then π a else 0 := B.hit_mass hN hrate
-  have hbt := binomial_tail π hπ0 hπ1 E p hq M B.R hR hM
-  -- `R` hits make the run informative
-  have hinf : ∀ (ω : Fin M → B.Ω₁) (z : Fin M → Fin (N - 1)),
-      B.R ≤ (univ.filter fun i => E (ω i, z i)).card → B.Informative (ω, z) := by
-    intro ω z h
-    have hne := B.scan_ne_fail hfin ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) []
-      (by simp) (by simp; omega) (by
-        simp only [List.length_nil, zero_add]
-        rw [← card_filter_univ_eq_length]; exact h)
-    unfold Informative
-    simp only
-    revert hne
-    unfold run
-    cases B.scan ω (fun m => ((zval z m : ZMod N)) ^ 2) (List.finRange M) [] <;> simp
-  -- transfer
-  have hle : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
-      (if B.R ≤ (univ.filter fun i => E (x i)).card then (1 : ℝ) else 0) ≤
-      ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
-      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) := by
-    refine sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hπ0 _)
-    split_ifs with h1 h2 <;> norm_num
-    exact h2 (hinf _ _ h1)
-  have heq : ∑ x : Fin M → B.Ω₁ × Fin (N - 1), (∏ i, π (x i)) *
-      (if B.Informative ((fun i => (x i).1), (fun i => (x i).2)) then (1 : ℝ) else 0) =
-      (∑ ω : Fin M → B.Ω₁, B.W ω *
-        (univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card) /
-        ((N : ℝ) - 1) ^ M := by
-    rw [← Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow (Fin M) (fun _ => B.Ω₁)
-      (fun _ => Fin (N - 1))).symm _ _ (fun _ => rfl)]
-    rw [Fintype.sum_prod_type, sum_div]
-    refine sum_congr rfl fun ω _ => ?_
-    rw [card_filter, Nat.cast_sum, mul_sum, sum_div]
-    refine sum_congr rfl fun z _ => ?_
-    simp only [hπ, Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, prod_div_distrib,
-      prod_const, card_univ, Fintype.card_fin, W]
-    by_cases h : B.Informative (ω, z) <;> simp [h]
-  have hpow : (0 : ℝ) < ((N : ℝ) - 1) ^ M := pow_pos hN1 M
-  rw [heq, le_div_iff₀ hpow] at hle
-  linarith [mul_le_mul_of_nonneg_right hbt hpow.le]
-
 /-- A trial split comes from some trial; a `nonunit` output has `gcd(w_m, N) ≠ 1`. -/
 theorem scan_split_or_nonunit (ω : Fin M → B.Ω₁) (w : Fin M → ZMod N) :
     ∀ (ms : List (Fin M)) (acc : List (Fin M × B.Rel)),
@@ -714,7 +638,6 @@ theorem step_direct (hN : 1 < N) (hsp : B.SplitsProper) (ω : Fin M → B.Ω₁)
         exact (ZMod.isUnit_iff_coprime _ _).1 hu2
       omega
     · exact lt_of_le_of_lt (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left _ _)) hzN
-
 
 theorem outcome_split {ω : Fin M → B.Ω₁} {z : Fin M → Fin (N - 1)} {d : ℕ}
     (h : B.run ω (fun m => ((zval z m : ZMod N)) ^ 2) = .split d) : B.outcome ω z = some d := by
@@ -809,113 +732,7 @@ theorem informative_le_two_success (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.prime
     _ = 2 * (I ∩ G).card := by rw [← mul_sum, ← hIG]
     _ ≤ 2 * G.card := Nat.mul_le_mul_left 2 (card_le_card inter_subset_right)
 
-/-- **Step 3 core** (Steps 3–5 for a good setup): success probability `≥ (99/100)·(1/2)`. -/
-theorem blind_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
-    (p : ℝ) (hp : 0 < p) (hR : 8 ≤ B.R)
-    (hsp : B.SplitsProper) (hrate : B.TrialRate p) (hfin : B.FinishSpec)
-    (hM : 16 * (B.R : ℝ) ≤ M * p) :
-    (99 / 100 : ℝ) * (1 / 2) ≤ B.success M := by
-  -- per `ω`: informative draws are at most twice the successful ones
-  have hper := B.informative_le_two_success hN h1 hk hsp hfin (M := M)
-  -- sum over `ω`, weighted
-  have htot : ∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card : ℝ) ≤
-      2 * ∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) := by
-    rw [mul_sum]
-    refine sum_le_sum fun ω _ => ?_
-    have h := hper ω
-    have h' : ((univ.filter fun z : Fin M → Fin (N - 1) => B.Informative (ω, z)).card : ℝ) ≤
-        2 * ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) := by exact_mod_cast h
-    have := mul_le_mul_of_nonneg_left h' (B.W_nonneg ω)
-    linarith
-  have hc := step_count B h1 p hp hR hrate hfin hM
-  have hpos : (0 : ℝ) < ((N : ℝ) - 1) ^ M := by
-    have : (1 : ℝ) < N := by exact_mod_cast h1
-    have : (0 : ℝ) < (N : ℝ) - 1 := by linarith
-    positivity
-  unfold success
-  have e : ∑ ω : Fin M → B.Ω₁, B.W ω *
-      (((univ.filter fun z : Fin M → Fin (N - 1) =>
-        ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ) / (N - 1) ^ M) =
-      (∑ ω : Fin M → B.Ω₁, B.W ω *
-        ((univ.filter fun z : Fin M → Fin (N - 1) =>
-          ∃ d, B.outcome ω z = some d ∧ Proper N d).card : ℝ)) / (N - 1) ^ M := by
-    rw [sum_div]; refine sum_congr rfl fun ω _ => by ring
-  rw [e, le_div_iff₀ hpos]
-  linarith
-
 /-! ### Collectors given by a trial law -/
-
-theorem Dist.sum_atoms {α : Type} (d : Dist α) (f : ℝ × α → ℝ) :
-    ∑ j : Fin d.atoms.length, f d.atoms[j.1] = (d.atoms.map f).sum :=
-  Fin.sum_univ_fun_getElem d.atoms f
-
-/-- The collector whose trial on `w` has law `law w`. Its coins are a table that picks, for every
-`w`, an atom of `law w`, with product weight; so the trial on `w` is distributed as `law w`
-(`ofDist_marginal`). -/
-noncomputable def ofDist [NeZero N] (Rel : Type) [DecidableEq Rel]
-    (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ) : Blind N where
-  Rel := Rel
-  Ω₁ := (w : ZMod N) → Fin (law w).atoms.length
-  ρ ω₁ := ∏ w, ((law w).atoms[(ω₁ w).1]).1
-  ρ_nonneg ω₁ := prod_nonneg fun w _ => (hlaw w).1 _ (List.getElem_mem _)
-  ρ_sum := by
-    rw [← Fintype.prod_sum (fun w (j : Fin (law w).atoms.length) => ((law w).atoms[j.1]).1)]
-    refine prod_eq_one fun w _ => ?_
-    rw [Dist.sum_atoms (law w) Prod.fst]
-    have := (hlaw w).2
-    simpa [Dist.mass, Dist.expect] using this
-  trial ω₁ w := ((law w).atoms[(ω₁ w).1]).2
-  finish := finish
-  R := R
-
-theorem ofDist_marginal [NeZero N] (Rel : Type) [DecidableEq Rel]
-    (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ)
-    (w₀ : ZMod N) (φ : TrialOut Rel → ℝ) :
-    let B := ofDist Rel law hlaw finish R
-    ∑ ω₁ : B.Ω₁, B.ρ ω₁ * φ (B.trial ω₁ w₀) = (law w₀).expect φ := by
-  classical
-  intro B
-  set t : (w : ZMod N) → Fin (law w).atoms.length → ℝ := fun w j =>
-    ((law w).atoms[j.1]).1 * (if w = w₀ then φ ((law w).atoms[j.1]).2 else 1) with ht
-  have hprod : ∀ ω₁ : B.Ω₁, B.ρ ω₁ * φ (B.trial ω₁ w₀) = ∏ w, t w (ω₁ w) := by
-    intro ω₁
-    simp only [ht, prod_mul_distrib, prod_ite_eq', mem_univ, ite_true]
-    rfl
-  simp_rw [hprod]
-  change ∑ ω₁ : (w : ZMod N) → Fin (law w).atoms.length, ∏ w, t w (ω₁ w) = _
-  rw [← Fintype.prod_sum, ← mul_prod_erase univ _ (mem_univ w₀)]
-  have h1 : ∀ w ∈ univ.erase w₀, ∑ j, t w j = 1 := by
-    intro w hw
-    have hne : w ≠ w₀ := ne_of_mem_erase hw
-    simp only [ht, hne, ite_false, mul_one]
-    rw [Dist.sum_atoms (law w) Prod.fst]
-    have := (hlaw w).2
-    simpa [Dist.mass, Dist.expect] using this
-  rw [prod_congr rfl h1, prod_const_one, mul_one]
-  simp only [ht, ite_true]
-  rw [Dist.sum_atoms (law w₀) fun x => x.1 * φ x.2]
-  rfl
-
-/-- `TrialRate` for a collector given by a law: the average over `t ∈ G_N` of the probability
-that the trial on `t²` hits. -/
-theorem ofDist_trialRate [NeZero N] (Rel : Type) [DecidableEq Rel]
-    (law : ZMod N → Dist (TrialOut Rel)) (hlaw : ∀ w, (law w).Valid)
-    (finish : List (ZMod N × Rel) → Option (Finset ℕ × ZMod N)) (R : ℕ) (p : ℝ)
-    (h : p * Fintype.card (ZMod N)ˣ ≤
-      ∑ t : (ZMod N)ˣ, (law ((t ^ 2 : (ZMod N)ˣ) : ZMod N)).prob TrialOut.IsHit) :
-    (ofDist Rel law hlaw finish R).TrialRate p := by
-  classical
-  unfold TrialRate
-  refine h.trans (le_of_eq (sum_congr rfl fun t _ => ?_))
-  have := ofDist_marginal Rel law hlaw finish R ((t ^ 2 : (ZMod N)ˣ) : ZMod N)
-    (fun o => if TrialOut.IsHit o then 1 else 0)
-  exact this.symm
 
 end Blind
 
@@ -935,64 +752,6 @@ structure OuterPhase (N : ℕ) where
   setup_valid : setup.Valid
   blind : S → Blind N
   M : S → ℕ
-
-namespace OuterPhase
-
-variable {N : ℕ} (Φ : OuterPhase N)
-
-open Classical in
-/-- Value of a setup outcome: success probability of the rest of the phase. -/
-noncomputable def value : SetupOut Φ.S → ℝ
-  | .early d => if Proper N d then 1 else 0
-  | .restart => 0
-  | .ok σ => (Φ.blind σ).success (Φ.M σ)
-
-/-- Success probability of one outer phase. -/
-noncomputable def success : ℝ := Φ.setup.expect Φ.value
-
-open Classical in
-/-- Steps 1–2 end in a proper early split or in a setup satisfying `Good`. -/
-noncomputable def goodValue (Good : Φ.S → Prop) : SetupOut Φ.S → ℝ
-  | .early d => if Proper N d then 1 else 0
-  | .restart => 0
-  | .ok σ => if Good σ then 1 else 0
-
-/-- **Step 3 assembly** (PDF p. 48): if Steps 1–2 end in a proper early split or a good
-setup with probability `≥ (3/4)(98/100)`, and every good setup satisfies the core's hypotheses,
-the phase splits with probability `> 1/3`. -/
-theorem phase_success [NeZero N] (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.primeFactors.card)
-    (Good : Φ.S → Prop)
-    (hsetup : (3 / 4 : ℝ) * (98 / 100) ≤ Φ.setup.expect (Φ.goodValue Good))
-    (hgood : ∀ σ, Good σ → ∃ p : ℝ, 0 < p ∧ 8 ≤ (Φ.blind σ).R ∧ (Φ.blind σ).SplitsProper ∧
-      (Φ.blind σ).TrialRate p ∧ (Φ.blind σ).FinishSpec ∧ 16 * ((Φ.blind σ).R : ℝ) ≤ Φ.M σ * p) :
-    (1 / 3 : ℝ) < Φ.success := by
-  classical
-  have hval : ∀ x : SetupOut Φ.S, (99 / 100 * (1 / 2) : ℝ) * Φ.goodValue Good x ≤ Φ.value x := by
-    intro x
-    cases x with
-    | early d => simp only [goodValue, value]; split_ifs <;> norm_num
-    | restart => simp [goodValue, value]
-    | ok σ =>
-      simp only [goodValue, value]
-      split_ifs with hg
-      · obtain ⟨p, hp, hR, hsp, hrate, hfin, hM⟩ := hgood σ hg
-        have := (Φ.blind σ).blind_success hN h1 hk p hp hR hsp hrate hfin hM
-        linarith
-      · rw [mul_zero]
-        unfold Blind.success
-        refine sum_nonneg fun ω _ => mul_nonneg (Blind.W_nonneg _ ω) (div_nonneg (by positivity) ?_)
-        have : (1 : ℝ) ≤ N := by exact_mod_cast h1.le
-        have : (0 : ℝ) ≤ (N : ℝ) - 1 := by linarith
-        positivity
-  have key : (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) ≤ Φ.success := by
-    rw [← Dist.expect_const_mul]
-    exact Dist.expect_mono Φ.setup_valid.1 fun x _ => hval x
-  have : (99 / 100 * (1 / 2) : ℝ) * (3 / 4 * (98 / 100)) ≤
-      (99 / 100 * (1 / 2) : ℝ) * Φ.setup.expect (Φ.goodValue Good) :=
-    mul_le_mul_of_nonneg_left hsetup (by norm_num)
-  linarith
-
-end OuterPhase
 
 end Phase
 

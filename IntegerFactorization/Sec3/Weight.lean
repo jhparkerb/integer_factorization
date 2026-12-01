@@ -256,11 +256,6 @@ theorem lst_length (x : ℕ × (Fin (4 * u₀ - 1) → ℕ)) (hu : 1 ≤ u₀) :
     (lst x).length = 4 * u₀ := by
   simp [lst]; omega
 
-/-- `v_r(n) = v_r(m₁)` for primes `r ≤ y/2`. -/
-theorem fact_small {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n) {r : ℕ}
-    (hr : r.Prime) (hry : 2 * r ≤ y) : n.factorization r = x.1.factorization r :=
-  Head.fact_small hx hr hry
-
 theorem lst_perm {x x' : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x ∈ weightReps y u₀ n)
     (hx' : x' ∈ weightReps y u₀ n) (hy : 4 ≤ y) : (lst x).Perm (lst x') :=
   Head.lst_perm hx hx' hy

@@ -303,12 +303,6 @@ theorem sqrtHalf_sq_le (P : Params) : P.sqrtHalf * P.sqrtHalf ≤ P.N := by
   unfold Params.sqrtHalf
   exact (Nat.mul_le_mul (Nat.div_le_self _ _) (Nat.div_le_self _ _)).trans (Nat.sqrt_le _)
 
-theorem rpow_tenth_le_self {N : ℕ} (hN : 1 ≤ N) : (N : ℝ) ^ ((1 : ℝ) / 10) ≤ N := by
-  have h1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  calc (N : ℝ) ^ ((1 : ℝ) / 10) ≤ (N : ℝ) ^ (1 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le h1 (by norm_num)
-    _ = N := Real.rpow_one _
-
 theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHypAll) (ι : Side) :
     (X.cds ι).natAbs ≤ X.C.N := by
   obtain ⟨-, hC, hc⟩ := hD

@@ -19,8 +19,6 @@ We work in an arbitrary commutative ring `R` with an ideal `I` (in the paper
   `γ' = γ(2 - 2βγ)`, `β' = β + (Γ - β²)γ'` maps the invariants
   `β² ≡ Γ (mod I^m)`, `2βγ ≡ 1 (mod I^n)` with `m ≤ 2n` to
   `β'² ≡ Γ (mod I^{2m})`, `2β'γ' ≡ 1 (mod I^m)`.
-* `newton_iterate`: after `K` steps from `β₀² ≡ Γ`, `2β₀γ₀ ≡ 1 (mod I)`:
-  `β_K² ≡ Γ (mod I^{2^K})`.
 * `unit_mod_pow`: an element that is a unit modulo `I` is a unit modulo `I^n`.
 * `sqrt_unique_mod_pow`: if `I` is maximal, `2βh ∉ I` and `β² ≡ βh² (mod I^n)`, then
   `β ≡ ±βh (mod I^n)`.
@@ -59,33 +57,6 @@ theorem newton_step (Γ β γ : R) (m n : ℕ) (hmn : m ≤ 2 * n)
       simp only [β']; ring
     rw [e3]
     exact Ideal.sub_mem _ h3 (Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ hΓ))
-
-/-- The Newton sequence `(β_k, γ_k)`. -/
-def newtonSeq (Γ β₀ γ₀ : R) : ℕ → R × R
-  | 0 => (β₀, γ₀)
-  | k + 1 =>
-    let p := newtonSeq Γ β₀ γ₀ k
-    let γ' := p.2 * (2 - 2 * p.1 * p.2)
-    (p.1 + (Γ - p.1 ^ 2) * γ', γ')
-
-/-- **Quadratic convergence.** If `β₀² ≡ Γ` and `2β₀γ₀ ≡ 1 (mod I)`, then for all `k`,
-`β_k² ≡ Γ (mod I^{2^k})` and `2β_kγ_k ≡ 1 (mod I^{2^{k-1}})`. -/
-theorem newton_iterate (Γ β₀ γ₀ : R) (h1 : β₀ ^ 2 - Γ ∈ I) (h2 : 1 - 2 * β₀ * γ₀ ∈ I) (k : ℕ) :
-    (newtonSeq Γ β₀ γ₀ k).1 ^ 2 - Γ ∈ I ^ (2 ^ k) ∧
-      1 - 2 * (newtonSeq Γ β₀ γ₀ k).1 * (newtonSeq Γ β₀ γ₀ k).2 ∈ I ^ (2 ^ (k - 1)) := by
-  induction k with
-  | zero => simpa using ⟨h1, h2⟩
-  | succ k ih =>
-    obtain ⟨ih1, ih2⟩ := ih
-    have hmn : 2 ^ k ≤ 2 * 2 ^ (k - 1) := by
-      rcases k with _ | k
-      · simp
-      · simp [pow_succ]; omega
-    have := newton_step I Γ _ _ _ _ hmn ih1 ih2
-    simp only [newtonSeq]
-    refine ⟨?_, ?_⟩
-    · rw [pow_succ, mul_comm]; exact this.1
-    · simpa using this.2
 
 /-- An element which is a unit modulo `I` is a unit modulo every power `I^n`. -/
 theorem unit_mod_pow (u v : R) (huv : u * v - 1 ∈ I) (n : ℕ) :

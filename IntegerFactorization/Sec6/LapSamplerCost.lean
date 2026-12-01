@@ -1106,7 +1106,7 @@ theorem time_radiusSampler_le [StatedStepCosts prim.C] {tz : ℕ}
   exact this.trans (by push_cast; exact le_rfl)
 
 /-- Space of the radius sampler, given space `≤ s_ζ` for `ζ̂` (`detB_zetaComp`) and
-`|ζ̂ · 2^P| < 2^P` (true for large `N`, `radius_facts`). -/
+`|ζ̂ · 2^P| < 2^P` (true for large `N`). -/
 theorem space_radiusSampler_le [StatedStepCosts prim.C] {sz : ℕ}
     (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz)
     (hz : P.zetaNum.natAbs < 2 ^ P.prec) (ω : ℕ → Bool) :

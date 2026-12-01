@@ -122,15 +122,6 @@ theorem det_bind_v {γ : Type} [Sized γ] {c : Comp γ} (hc : c.Meas) {v : γ}
   rw [Comp.bind_det_eq hv f]
   exact det_bind hc hv (fun _ => h.meas) h
 
-theorem mono {c : Comp (TrialStep α)} {proj : α → β} {d : Dist (TrialStep β)}
-    {κ δ κ' δ' : ℝ≥0∞} (h : TrialLE c proj d κ δ) (hκ : κ' ≤ κ) (hδ : δ ≤ δ') :
-    TrialLE c proj d κ' δ' where
-  meas := h.meas
-  acc_le := h.acc_le
-  acc_ge b := (mul_le_mul' hκ le_rfl).trans (h.acc_ge b)
-  skip_le := h.skip_le
-  fail_le := h.fail_le.trans hδ
-
 end TrialLE
 
 /-! ### Integrals over a run split by two disjoint events -/
@@ -160,28 +151,6 @@ theorem lintegral_pred_two {α : Type} {c : Comp α} (hc : c.Meas) {Q₁ Q₂ : 
     lintegral_indicator (hc.measurableSet_out Q₁), lintegral_indicator (hc.measurableSet_out Q₂),
     setLIntegral_const, setLIntegral_const, one_mul]
   rfl
-
-/-- Probabilities of disjoint events of one run add up to at most `1`. -/
-theorem outProb_add_sum_le {α κ : Type} {c : Comp α} (hc : c.Meas) (Q : α → Prop)
-    (R : κ → α → Prop) (S : Finset κ) (hQR : ∀ b ∈ S, ∀ v, Q v → ¬ R b v)
-    (hRR : ∀ b ∈ S, ∀ b' ∈ S, b ≠ b' → ∀ v, R b v → ¬ R b' v) :
-    c.outProb Q + ∑ b ∈ S, c.outProb (R b) ≤ 1 := by
-  classical
-  unfold outProb
-  rw [← measure_biUnion_finset (fun b hb b' hb' hbb' => ?_)
-    (fun b _ => hc.measurableSet_out (R b)), ← measure_union ?_
-    (Finset.measurableSet_biUnion S fun b _ => hc.measurableSet_out (R b))]
-  · exact prob_le_one
-  · rw [Set.disjoint_left]
-    rintro ω ⟨v, hv, hq⟩ h
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at h
-    obtain ⟨b, hb, v', hv', hr⟩ := h
-    rw [hv] at hv'; cases hv'
-    exact hQR b hb v hq hr
-  · rw [Function.onFun, Set.disjoint_left]
-    rintro ω ⟨v, hv, hr⟩ ⟨v', hv', hr'⟩
-    rw [hv] at hv'; cases hv'
-    exact hRR b hb b' hb' hbb' v hr hr'
 
 end Comp
 
@@ -419,10 +388,6 @@ theorem meas_trialPass {trial : Comp (TrialStep α)} (h : trial.Meas) (u : Unit)
   · exact Comp.meas_pure _
   · exact Comp.meas_pure _
 
-theorem meas_trialLoopC {trial : Comp (TrialStep α)} (h : trial.Meas) :
-    ∀ T, (Comp.trialLoopC trial T).Meas :=
-  fun _ => Comp.meas_bind (Comp.meas_iterate _ (meas_trialPass h) _ _) fun _ => Comp.meas_pure _
-
 /-- From a state that ends the loop (not `skip`), the remaining trials keep it. -/
 theorem out_iterate_trialPass_done (trial : Comp (TrialStep α)) {s : TrialStep α}
     (hs : s ≠ .skip) : ∀ (T : ℕ) (ω : ℕ → Bool),
@@ -571,18 +536,6 @@ theorem trialLoopC_fail_le {trial : Comp (TrialStep α)} (htm : trial.Meas) {δ 
       _ ≤ T * δ * 1 + trial.outProb (· = .skip) ^ (T + 1) + δ := by gcongr
       _ = ((T + 1 : ℕ) : ℝ≥0∞) * δ + trial.outProb (· = .skip) ^ (T + 1) := by
           push_cast; ring
-
-/-- A skip and the accepts of distinct payloads are disjoint: `Pr[skip] + ∑_b Pr[accept b] ≤ 1`. -/
-theorem skip_add_acc_le (trial : Comp (TrialStep α)) (htm : trial.Meas) (proj : α → β)
-    (S : Finset β) :
-    trial.outProb (· = .skip) + ∑ b ∈ S, trial.outProb (TrialStep.IsAcc proj b) ≤ 1 :=
-  Comp.outProb_add_sum_le htm _ _ S (fun b _ v hv => by subst hv; simp [TrialStep.IsAcc])
-    (fun b _ b' _ hbb' v h1 h2 => by
-      rcases v with _ | _ | g | a
-      · exact h1
-      · exact h1
-      · exact h1
-      · exact hbb' (h1.symm.trans h2))
 
 end TrialLE
 

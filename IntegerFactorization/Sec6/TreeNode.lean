@@ -3,7 +3,7 @@ import IntegerFactorization.Sec6.TreeCancel
 /-!
 # Lemma 4.6(2), the bad node (PDF p. 40) — `E2_nodeBadC_le`
 
-`lemma_4_6_2_tree_node_bad` is proved
+`E2_nodeBadC_le` is proved
 from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass),
 `cleanSet_AcleanSet_of_goodNode`
 (Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `acc_le_two_mul_Xa_div_μnode`,
@@ -256,40 +256,6 @@ end PolyCtx
 
 /-! ### Timeout helpers (shared by the node and the root) -/
 
-/-- `Pr[trialLoop = FAIL] ≤ s^T` if a trial never returns `FAIL` and skips with probability
-`≤ s`. -/
-theorem trialLoop_prob_fail_le {α : Type} (T : ℕ) (tr : Dist (TrialStep α)) (htr : tr.Valid)
-    (hf : tr.prob (fun o => o = .fail) = 0) (s : ℝ)
-    (hs : tr.prob (fun o => o = .skip) ≤ s) :
-    (trialLoop T tr).prob (fun o => o = .fail) ≤ s ^ T := by
-  classical
-  have hk0 : 0 ≤ tr.prob (fun o => o = .skip) := Dist.prob_nonneg htr.1 _
-  have hs0 : 0 ≤ s := hk0.trans hs
-  induction T with
-  | zero => simp [trialLoop, Dist.prob]
-  | succ T ih =>
-    have e : (trialLoop (T + 1) tr).prob (fun o => o = .fail) =
-        tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail) +
-          tr.prob (fun o => o = .fail) := by
-      unfold Dist.prob
-      simp only [trialLoop]
-      rw [Dist.expect_bind]
-      refine (Dist.expect_congr (ψ := fun o =>
-          (trialLoop T tr).expect (fun o => if o = DOut.fail then (1 : ℝ) else 0) *
-            (if o = TrialStep.skip then 1 else 0) + (if o = TrialStep.fail then 1 else 0))
-          fun o _ => ?_).trans ?_
-      · cases o with
-        | skip => simp
-        | fail => simp
-        | split g => simp
-        | accept b => simp
-      rw [Dist.expect_add, Dist.expect_const_mul, mul_comm]
-    rw [e, hf, add_zero]
-    calc tr.prob (fun o => o = .skip) * (trialLoop T tr).prob (fun o => o = .fail)
-        ≤ tr.prob (fun o => o = .skip) * s ^ T := mul_le_mul_of_nonneg_left ih hk0
-      _ ≤ s * s ^ T := mul_le_mul_of_nonneg_right hs (pow_nonneg hs0 T)
-      _ = s ^ (T + 1) := (pow_succ' s T).symm
-
 /-- Arithmetic of the timeout: `(1 − p)^T ≤ e^{−pT}` with `p = L/(2K)` and
 `T ≥ 8 (L̂₁+1)³ K / E`, `E ≤ L`, `(ln N)² ≤ (L̂₁+1)³`. -/
 theorem timeout_core {T : ℕ} {K L sk E x Lh : ℝ} (hK : 0 < K) (hE : 0 < E)
@@ -316,41 +282,6 @@ theorem timeout_core {T : ℕ} {K L sk E x Lh : ℝ} (hK : 0 < K) (hE : 0 < E)
       _ ≤ p * T := mul_le_mul_of_nonneg_left hT hp0.le
   calc sk ^ T ≤ exp (-(p * T)) := h1.trans (h3.trans h4.le)
     _ ≤ exp (-4 * x) := exp_le_exp.2 (by linarith)
-
-/-- `(ln N)² ≤ (L̂₁ + 1)³`. -/
-theorem timeout_L1h {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
-    log (P.N : ℝ) ^ 2 ≤ ((P.L1h : ℝ) + 1) ^ 3 := by
-  have h1 := (abs_le.1 hP.L1h_near).1
-  have h2 : (10 : ℝ) ^ 4 ≤ log (P.N : ℝ) := hL.logN
-  norm_num at h2
-  have h3 : log (P.N : ℝ) ≤ (P.L1h : ℝ) + 1 := by linarith
-  have h4 : 1 ≤ log (P.N : ℝ) := by linarith
-  calc log (P.N : ℝ) ^ 2 ≤ log (P.N : ℝ) ^ 3 := pow_le_pow_right₀ h4 (by norm_num)
-    _ ≤ _ := pow_le_pow_left₀ (by linarith) h3 3
-
-/-- The trial loop's failure probability from the per-trial skip bound `s₀ ≤ 1 − L_N(1/3,κ)/2/K`,
-`K = ⌈E_q²/(31q)⌉`, `T = T_try(q, κ')`, `κ' < κ`. -/
-theorem timeout_final {P : Params} (hP : P.Spec) (hL : LargeN P.N) (q : ℕ)
-    (hBq : P.B < q) (hqQ : q ≤ P.Q0) {κ κ' s₀ : ℝ} (hκT : κ' = 2 ∨ κ' = 2.75)
-    (hκ0 : 0 ≤ κ') (hκκ : κ' ≤ κ) (hκ : κ' ≤ (κ - κ') * 10 ^ 4)
-    (hK : 0 < (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) (hs0 : 0 ≤ s₀)
-    (hsk : s₀ ≤ 1 - L13 (P.N : ℝ) κ / 2 / (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ)) :
-    s₀ ^ P.Ttry q κ' ≤ exp (-4 * log (P.N : ℝ) ^ 2) := by
-  have hΛ : (10 : ℝ) ^ 4 ≤ Lambda13 (P.N : ℝ) := hL.lam
-  have hle : κ' * (P.Λ13h : ℝ) ≤ κ * Lambda13 (P.N : ℝ) := by
-    have h1 : (P.Λ13h : ℝ) ≤ Lambda13 (P.N : ℝ) + 1 := by
-      linarith [(abs_le.1 hP.Λ13h_near).2]
-    have h2 := mul_le_mul_of_nonneg_left h1 hκ0
-    have h3 : (κ - κ') * 10 ^ 4 ≤ (κ - κ') * Lambda13 (P.N : ℝ) :=
-      mul_le_mul_of_nonneg_left hΛ (by linarith)
-    linarith
-  have hE : exp (κ' * (P.Λ13h : ℝ)) ≤ L13 (P.N : ℝ) κ := exp_le_exp.2 hle
-  refine timeout_core (T := P.Ttry q κ') hK (exp_pos _) hE (timeout_L1h hP hL)
-    (sq_nonneg _) ?_ hs0 hsk
-  have hW := ((hP.Ttry_win q hBq hqQ κ' hκT).1 : P.TtryLo q κ' ≤ P.Ttry q κ')
-  have hLo : (8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) /
-      exp (κ' * P.Λ13h)) ≤ (P.TtryLo q κ' : ℝ) := Nat.le_ceil _
-  exact hLo.trans (by exact_mod_cast hW)
 
 /-- A trial of `AlgNode` after the uniform draw never returns `FAIL`. -/
 theorem DescCtx.nodeF_nofail (X : DescCtx) (ι : Side) (j q rq : ℕ) (H : List HEntry)
@@ -456,33 +387,6 @@ theorem nodeTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   exact ⟨hne, hKpos, hfail, hs⟩
 
 
-/-- **Node bad step (timeout)** (PDF p. 40): at a node satisfying the hypotheses of
-Lemma 4.4(1), on its history slices and locally good, each trial accepts with probability
-`≥ ∑_{a ∈ A_clean} X_a/|Λ_{q,r_q} ∩ B_q| ≥ (μ_node/2)/⌈E_q²/(31q)⌉` (every `a ∈ A_clean` with
-`X_a > 0` passes the filters, `pass_of_aclean`; `|Λ_{q,r_q} ∩ B_q| ≤ E_q²/(31q)` by Lemma 3.6(2),
-`(q, r_q)` non-skewed), and `μ_node ≥ L_N(1/3, 2.04)` (Lemma 4.4(1));
-`T_try(q) = ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(2.00Λ̂_{1/3})⌉` independent trials all skip with probability
-`≤ e^{−4(ln N)²}` (a trial never returns `fail`: `Λ_{q,r_q} ∩ B_q ⊇ A_clean ≠ ∅`). -/
-theorem lemma_4_6_2_node_bad_timeout : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
-    (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
-      ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
-      L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
-      ((DescCtx.mk C c c').trialOut v).prob (fun o => o = .fail) ≤ exp (-4 * log P.N ^ 2) := by
-  classical
-  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine (nodeTrial_prob_skip_le.and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
-  intro C hCP hHyp hg v hv c hc c' hc' hLG hμ
-  obtain ⟨-, hKpos, hfail, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
-  subst hCP
-  obtain ⟨⟨pp, jj, hD⟩, -, -⟩ := hv
-  obtain ⟨-, -, hqb, -⟩ := hD
-  obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
-  have hTv := (DescCtx.mk C c c').valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
-  unfold DescCtx.trialOut
-  refine (trialLoop_prob_fail_le _ _ hTv hfail _ le_rfl).trans ?_
-  exact timeout_final hP hL v.q hBq hqQ (Or.inl rfl) (by norm_num) (by norm_num) (by norm_num) hKpos
-    (Dist.prob_nonneg hTv.1 _) hs
-
 /-- **Node bad step (numerics)** (PDF p. 40): `e^{−25(ln ln N)²} + e^{−4(ln N)²} +
 10L_N(1/3,1.50)/L_N(1/3,2.04) + 2L_N(1/3,−0.4) ≤ 2e^{−25(ln ln N)²}`. -/
 theorem nodeBad_numeric : EvParams fun P =>
@@ -514,110 +418,6 @@ theorem nodeBad_numeric : EvParams fun P =>
     have : exp (-0.54 * Lambda13 (P.N : ℝ)) ≤ exp (-0.4 * Lambda13 (P.N : ℝ)) :=
       exp_le_exp.2 (by nlinarith)
     linarith
-  linarith
-
-/-- **Tree step (bad node)** (PDF p. 40): at a node satisfying the
-hypotheses of Lemma 4.4(1), conditioned on its history slices,
-`E[1_{B̃²_core} nodeBad] ≤ e^{−25(ln ln N)²} + e^{−4(ln N)²} + L_N(1/3,−0.50) + 2L_N(1/3,−0.4)
-≤ 2e^{−25(ln ln N)²}`: entry checks pass (`NodeHyp`), local goodness and `E_sk` by Lemma 4.4(1),
-timeout by the size of `T_try`, the accepted pair lies in `A_alg` and
-`Pr[a ∈ A_alg \ A_clean] ≤ 5L_N(1/3,1.50)/μ_node ·2` by Lemma 3.6(4). -/
-theorem lemma_4_6_2_tree_node_bad (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
-    C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
-      C.E2 (C.slice v .one) (C.slice v .two)
-          (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).nodeBad v) ≤
-        2 * exp (-25 * P.llN ^ 2) := by
-  classical
-  have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  have H := (((acc_le_two_mul_Xa_div_μnode hC).and lemma_4_6_2_node_bad_timeout).and
-    ((cleanSet_AcleanSet_of_goodNode hC).and (lemma_4_4_1 hC))).and
-    (nodeBad_numeric.and hLN)
-  refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcl, h441⟩, hnum, hL⟩ => ?_
-  intro C hCP hHyp hg v hv
-  subst hCP
-  obtain ⟨⟨pp, jj, hD⟩, hS1, hS2⟩ := hv
-  have hv : C.GoodNode v := ⟨⟨pp, jj, hD⟩, hS1, hS2⟩
-  set D := v.toND C.P pp jj with hDdef
-  set A := C.P.AcleanSet C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
-  set Al := C.P.Aalg C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hAl
-  set U1 := C.slice v .one
-  set U2 := C.slice v .two
-  have hSne := C.sliceSO_core_nonempty v pp jj hD hS1 hS2
-  have hclean : C.P.CleanSet C.g₀ C.g₁ D.anc A := hcl C rfl hHyp hg v hv
-  have hcard : ((Al \ A).card : ℝ) ≤ 5 * L13 C.P.N 1.50 := hclean.2.2.1
-  obtain ⟨hμ, hmom⟩ := h441 C rfl hHyp hg D hD hSne.1 hSne.2 A hclean
-  obtain ⟨-, hloc, hesk⟩ := hmom true
-  simp only [ite_true] at hloc hesk
-  set μ := C.μnode D with hμdef
-  have hμpos : 0 < μ := lt_of_lt_of_le (exp_pos _) hμ
-  have he25 : 0 ≤ exp (-25 * C.P.llN ^ 2) := (exp_pos _).le
-  by_cases hZ : C.Z0 U1 = 0 ∨ C.Z0 U2 = 0
-  · rw [C.E2_of_Z0_eq_zero hZ]; linarith
-  push Not at hZ
-  obtain ⟨hZ1, hZ2⟩ := hZ
-  set T := exp (-4 * log (C.P.N : ℝ) ^ 2) with hT
-  -- facts on the node
-  have hD2 := hD
-  obtain ⟨-, -, -, -, -, -, -, hall, -, -, -⟩ := hD2
-  have hpos : ∀ t : Fin v.H.length, 0 ≤ (v.H[t]).2.1 ∧ 0 ≤ (v.H[t]).2.2 := by
-    intro t
-    obtain ⟨-, -, -, -, -, h1, -, h3, -, -⟩ := hall t
-    change 1 ≤ (DescCtx.hy v.ι v.H[t]).toNat at h1
-    change 1 ≤ (DescCtx.hy v.ι.other v.H[t]).toNat at h3
-    have key : ∀ x : ℤ, 1 ≤ x.toNat → 0 ≤ x := fun x h => by omega
-    have k1 := key _ h1
-    have k3 := key _ h3
-    cases hι : v.ι
-    · rw [hι] at k1 k3; exact ⟨k1, k3⟩
-    · rw [hι] at k1 k3; exact ⟨k3, k1⟩
-  -- the two functions of Lemma 4.4(1), in the order `(S, O)`
-  let Φ1 : C.Vec → C.Vec → ℝ := fun cS cO =>
-    if C.Zclean D A cS cO < μ / 2 then 1 else 0
-  let Φ2 : C.Vec → C.Vec → ℝ := fun cS cO =>
-    ∑ w ∈ A, if C.Esk D w cS cO then C.Xa D w cS cO else 0
-  -- Step 1: pointwise bound
-  have hpt : ∀ c ∈ U1, ∀ c' ∈ U2, C.core c c' * (DescCtx.mk C c c').nodeBad v ≤
-      (Φ1 ((DescCtx.mk C c c').vec v.ι) ((DescCtx.mk C c c').vec v.ι.other) + T) +
-        (2 / μ * ((Al \ A).card : ℝ) +
-          2 / μ * Φ2 ((DescCtx.mk C c c').vec v.ι) ((DescCtx.mk C c c').vec v.ι.other)) := by
-    intro c hc c' hc'
-    set X := DescCtx.mk C c c' with hX
-    have hanc := X.ancData_eq_anc v hpos
-    have hsubP : X.aclean v ⊆ C.P.latBoxPrim v.q v.rq := fun a ha =>
-      (Finset.mem_filter.1 (Finset.mem_filter.1 (Params.AcleanSet_subset _ _ _ ha)).1).1
-    have hsub : X.aclean v ⊆ C.P.latBox v.q v.rq := fun a ha =>
-      (Finset.mem_filter.1 (hsubP ha)).1
-    have hpass : ∀ a ∈ X.aclean v, C.Xa (X.nd v) a (X.vec v.ι) (X.vec v.ι.other) ≤
-        (X.nodeF v.ι (C.P.bucket v.q) v.q v.rq v.H a).prob (fun o => o = .accept a) := by
-      intro a ha
-      rcases (C.Xa_nonneg (X.nd v) a (X.vec v.ι) (X.vec v.ι.other)).lt_or_eq with hp | h0
-      · exact DescCtx.pass_of_aclean hP hL v hD hc hc' ha hp
-      · rw [← h0]; exact Dist.prob_nonneg (X.valid_nodeF _ _ _ _ _ _).1 _
-    exact X.nodeBad_pt v (exp_pos _).le hμpos
-      (DescCtx.NodeHyp.entry_ok X hP hL v hD)
-      (fun hLG => htime C rfl hHyp hg v hv c hc c' hc' hLG hμ)
-      (fun w hw => X.acc_eq_zero_of_not_Aalg v (by rw [hanc]; exact hw))
-      (fun hLG w hw => X.acc_le_inv v w hw hsub hμpos hLG hpass)
-      (fun hLG w hw => hacc C rfl hHyp hg v hv c hc c' hc' hLG w hw)
-  refine (C.E2_mono hpt).trans ?_
-  rw [C.E2_add, C.E2_add, C.E2_add, C.E2_const_mul, C.E2_const_mul,
-    C.E2_orient v pp jj hD Φ1, C.E2_orient v pp jj hD Φ2]
-  have hconst : ∀ a : ℝ, C.E2 U1 U2 (fun _ _ => a) = a := fun a => by
-    have := C.E2_const_mul U1 U2 a (fun _ _ => 1)
-    simp only [mul_one] at this
-    rw [this, C.E2_one hZ1 hZ2, mul_one]
-  rw [hconst, hconst]
-  have h1 : C.E2 (C.sliceS D ∩ C.LNBt) (C.sliceO D ∩ C.LNBt) Φ1 ≤ exp (-25 * C.P.llN ^ 2) := hloc
-  have h2 : 2 / μ * C.E2 (C.sliceS D ∩ C.LNBt) (C.sliceO D ∩ C.LNBt) Φ2 ≤
-      2 * L13 C.P.N (-0.4) := by
-    calc _ ≤ 2 / μ * (L13 C.P.N (-0.4) * μ) := mul_le_mul_of_nonneg_left hesk (by positivity)
-      _ = _ := by field_simp
-  have hL0 : 0 < L13 (C.P.N : ℝ) 2.04 := exp_pos _
-  have h3 : 2 / μ * ((Al \ A).card : ℝ) ≤ 10 * L13 C.P.N 1.50 / L13 C.P.N 2.04 := by
-    calc 2 / μ * ((Al \ A).card : ℝ) ≤ 2 / L13 C.P.N 2.04 * (5 * L13 C.P.N 1.50) :=
-          mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hL0 hμ) hcard
-            (by positivity) (by positivity)
-      _ = _ := by ring
   linarith
 
 end IntegerFactorization

@@ -8,13 +8,14 @@ Definition 6.1, Step 3(c) (PDF pp. 45–46): "For each `q₀ ∈ A_m ∪ B_m`, r
 If all `2r₀` trees succeed, accept `m`". The proof of Theorem 1.1, Step 3 (PDF p. 48) uses of an
 accepted relation: its roots are `A_m ⊔ B_m ⊆ P₀(g₀, g₁)` with `w_m ∏_{B_m} q₀ = ∏_{A_m} q₀`
 (`x₁ ≡ w_m y₁`), each tree satisfies the descent relation and the parity balance ("leaving even
-total valuation"). For the exact-draw trial these are `RelInv` (Sec6/Step3.lean, `inv_trialLaw`)
-and `RelTreesPost` (Sec6/TreeBal.lean, `inv_trialLaw2`). Here, for the Comp trial `trialC`, almost
-surely (the descents' invariants hold a.s., Sec6/TreeInvC.lean):
+total valuation"). These are `RelInv` (Sec6/Step3.lean) and `RelTreesPost` (Sec6/TreeBal.lean).
+Here, for the Comp trial `trialC`:
 
-* `aeOut_iterate_seqPass_map`, `aeOut_treesC`: the `2r₀` descents return trees listed over their
-  roots in order, each with `TreeInv` and `TreePost`;
-* `aeOut_trialC_acc`: an accepted record has a unit `w_m`, `RelInv σ w_m` and `RelTreesPost σ`.
+* `aeOut_iterate_seqPass_map`, `aeOut_treesC`: almost surely (the descents' invariants hold a.s.,
+  Sec6/TreeInvC.lean), the `2r₀` descents return trees listed over their roots in order, each with
+  `TreeInv` and `TreePost`;
+* `accInv_of_parts`: a record with a unit `w_m` whose trees have these properties satisfies
+  `AccRecordInv`.
 -/
 
 namespace IntegerFactorization
@@ -125,8 +126,7 @@ theorem sort_toFinset_sort (s : Finset ℕ) : (s.sort (· ≤ ·)).toFinset.sort
 
 /-- **The deterministic part of an accepted record's invariant**: if the trial's prefix accepted
 the roots `(la, lb)` (`preV`) on `w < N` with `w` a unit mod `N`, and the descents returned trees
-listed over `la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccRecordInv` (as
-`inv_trialLaw`). -/
+listed over `la ++ lb` with `TreeInv`, `TreePost`, the record satisfies `AccRecordInv`. -/
 theorem accInv_of_parts [NeZero P.N] {s : ℤ} {w : ℕ} (hwu : IsUnit ((w : ℕ) : ZMod P.N))
     (hwN : w < P.N) {la lb : List ℕ}
     (hpre : preV σ s w = .ok (la, lb)) {ts : List (ℕ × TreeOut)}
@@ -221,112 +221,5 @@ theorem map_odds_iterate : ∀ k : ℕ, coinMeasure.map (odds^[k]) = coinMeasure
       map_odds, map_odds_iterate k]
 
 end Comp
-
-namespace PhaseC
-
-variable (prim : Primitives) {P : Params} (σ : Setup P) (fac : ℕ → Comp (List (ℕ × ℕ)))
-variable (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
-
-/-- **The accepted records of a Comp trial satisfy `AccRecordInv`, almost surely** (Definition 6.1,
-Step 3(b)–(c), PDF pp. 45–46; used on PDF p. 48), given that `Factor` returns prime
-factorizations (`FacSpec`) and the tuned-parameter facts. The record is determined by `z_m` and the
-descents' coins (`out_trialC`), and the descents' invariants fail only on a null set
-(`aeOut_treesC`); the union over the countably many `w_m` is null. -/
-theorem aeOut_trialC_acc [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
-    (hL : LargeN σ.X.C.P.N)
-    (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) {s : ℤ}
-    (hs : s < P.N) :
-    (trialC prim σ fac s ps fb₁ fb₂).AEOut fun o => ∀ z a, o = .accept z a → AccRecordInv σ a := by
-  classical
-  have hσP : σ.C.P = P := σ.hP
-  have hfac' : FacSpec fac σ.X.C.N := by
-    show FacSpec fac σ.C.P.N
-    rw [hσP]; exact hfac
-  have hN0 : 0 < P.N := Nat.pos_of_ne_zero (NeZero.ne P.N)
-  set ψ : (ℕ → Bool) → (ℕ → Bool) := fun c => evens (odds^[6] (odds^[3] c)) with hψdef
-  have hψm : Measurable ψ :=
-    measurable_evens.comp ((Comp.measurable_odds_iterate 6).comp (Comp.measurable_odds_iterate 3))
-  have hψ : coinMeasure.map ψ = coinMeasure := by
-    have : ψ = evens ∘ (odds^[6]) ∘ (odds^[3]) := rfl
-    rw [this, ← Measure.map_map measurable_evens ((Comp.measurable_odds_iterate 6).comp
-      (Comp.measurable_odds_iterate 3)), ← Measure.map_map (Comp.measurable_odds_iterate 6)
-      (Comp.measurable_odds_iterate 3), Comp.map_odds_iterate, Comp.map_odds_iterate,
-      Comp.map_evens]
-  let TI : List ℕ → DOut (List (ℕ × TreeOut)) → Prop := fun qs o => ∀ ts, o = .ok ts →
-    ts.map Prod.fst = qs ∧ ∀ x ∈ ts, σ.X.TreeInv x.1 (treeRel x.2) ∧ σ.X.TreePost (treeRel x.2)
-  let TB : List ℕ → Set (ℕ → Bool) := fun qs =>
-    {b | ∃ v, (treesC prim σ fac qs).out b = some v ∧ ¬ TI qs v}
-  have hTB : ∀ (w : ℕ) (p : List ℕ × List ℕ), preV σ s w = .ok p →
-      coinMeasure (ψ ⁻¹' TB (p.1 ++ p.2)) = 0 := by
-    intro w p hp
-    refine le_antisymm ((Measure.le_map_apply hψm.aemeasurable _).trans ?_) bot_le
-    rw [hψ]
-    have hroots := roots_of_preV σ hp
-    have := aeOut_treesC prim σ fac hP hL hfac' hfacOk hTF (p.1 ++ p.2) (fun q hq => by
-      have := hroots q hq
-      show q ∈ σ.C.P.rootPrimes σ.C.g₀ σ.C.g₁
-      rw [hσP]; exact this)
-    exact this.le
-  let U : Set (ℕ → Bool) := ⋃ (w : ℕ), ⋃ (p : List ℕ × List ℕ),
-    if preV σ s w = .ok p then ψ ⁻¹' TB (p.1 ++ p.2) else ∅
-  have hU : coinMeasure U = 0 := by
-    refine measure_iUnion_null fun w => measure_iUnion_null fun p => ?_
-    split_ifs with h
-    · exact hTB w p h
-    · exact measure_empty
-  unfold Comp.AEOut Comp.outProb
-  refine le_antisymm ((measure_mono ?_).trans hU.le) bot_le
-  rintro c ⟨v, hv, hbad⟩
-  simp only [not_forall] at hbad
-  obtain ⟨z, a, rfl, hna⟩ := hbad
-  rw [out_trialC prim σ fac ps fb₁ fb₂ hfac s hs] at hv
-  rcases hd : (drawZC prim (P := P)).out (evens c) with _ | _ | z'
-  · rw [hd] at hv; cases hv
-  · rw [hd] at hv; cases hv
-  rw [hd, Option.bind_some] at hv
-  dsimp only at hv
-  split_ifs at hv with g1 g2
-  · cases hv
-  · cases hv
-  have hgz : Nat.gcd z' P.N = 1 := by
-    have h0 : Nat.gcd z' P.N ≠ 0 := by
-      intro h; rw [Nat.gcd_eq_zero_iff] at h; omega
-    omega
-  obtain ⟨o', ho', hset⟩ := Option.map_eq_some_iff.1 hv
-  have ho'' : o' = .accept 0 a ∨ ∃ z'', o' = .accept z'' a := by
-    rcases o' with _ | _ | _ | ⟨z'', a'⟩ <;> simp [setZ] at hset
-    exact Or.inr ⟨z'', by rw [hset.2]⟩
-  obtain ⟨z'', rfl⟩ : ∃ z'', o' = .accept z'' a := by
-    rcases ho'' with h | h
-    · exact ⟨0, h⟩
-    · exact h
-  unfold tailV at ho'
-  rcases hpre : preV σ s (z' * z' % P.N) with _ | g | ⟨la, lb⟩
-  · rw [hpre] at ho'; cases ho'
-  · rw [hpre] at ho'; cases ho'
-  rw [hpre] at ho'
-  dsimp only at ho'
-  obtain ⟨o, hto, hpost⟩ := Option.bind_eq_some_iff.1 ho'
-  rcases o with _ | d | ts
-  · cases hpost
-  · unfold postV at hpost
-    have h' := Option.some.inj hpost
-    split at h' <;> cases h'
-  unfold postV at hpost
-  obtain ⟨pv, -, hpv⟩ := Option.map_eq_some_iff.1 hpost
-  cases hpv
-  refine Set.mem_iUnion₂.2 ⟨z' * z' % P.N, (la, lb), ?_⟩
-  simp only [hpre, ↓reduceIte]
-  refine ⟨_, hto, fun hTI => hna ?_⟩
-  obtain ⟨h1, h2⟩ := hTI ts rfl
-  refine accInv_of_parts σ ?_ (Nat.mod_lt _ hN0) hpre h1 h2 pv
-  -- `w_m = z_m² mod N` is a unit
-  have hzu : IsUnit ((z' : ℕ) : ZMod P.N) := (ZMod.isUnit_iff_coprime z' P.N).2 hgz
-  have : (((z' * z' % P.N : ℕ)) : ZMod P.N) = ((z' : ℕ) : ZMod P.N) ^ 2 := by
-    rw [ZMod.natCast_mod]; push_cast; ring
-  rw [this]
-  exact hzu.pow 2
-
-end PhaseC
 
 end IntegerFactorization

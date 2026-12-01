@@ -6,13 +6,12 @@ import IntegerFactorization.Sec6.TreeLocalC
 The proof of Lemma 4.6(2) (PDF pp. 40–41), for the capped `DescentTree` (Definition 4.5 with the
 caps of p. 45), step by step as for the exact tree (`Sec6/TreeNode.lean`, `Sec6/TreeRoot.lean`):
 
-* `E2_nodeBadC_le`, `E2_rootBadC_le`: as `lemma_4_6_2_tree_node_bad`,
-  `lemma_4_6_2_tree_root_bad`, with the pointwise bounds `nodeBadC_pt`, `rootBadC_pt`, the
-  capped timeouts `trialOutC_fail_le`, `rootOutC_fail_le` ("Exhausting
-  `T_try(q)` trials or hitting any internal proposal/coin cap has probability at most
+* `E2_nodeBadC_le`, `E2_rootBadC_le`: the bad node and the bad root, with the pointwise bounds
+  `nodeBadC_pt`, `rootBadC_pt`, the capped timeouts `trialOutC_fail_le`, `rootOutC_fail_le`
+  ("Exhausting `T_try(q)` trials or hitting any internal proposal/coin cap has probability at most
   `e^{−4(ln N)²}`", p. 40) and the capped acceptance probabilities at most the exact ones
   (`accC_le`, `accRootC_le`);
-* `E2_treeFailC_le`: the telescoping, as `lemma_4_6_2_step_tree`, with one capped level
+* `E2_treeFailC_le`: the telescoping, with one capped level
   weighing at most one exact level (`nodeStepC_le`, `rootStepC_le`) and the cancellation steps
   `E2_nodeStep_le`, `E2_rootStep_le` of the exact tree.
 -/
@@ -36,7 +35,7 @@ theorem Params.capFacts {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     exact_mod_cast this
   exact ⟨hT, hN, hsN⟩
 
-/-- **Tree step (bad node), capped** (PDF p. 40; as `lemma_4_6_2_tree_node_bad`): at a node
+/-- **Tree step (bad node), capped** (PDF p. 40): at a node
 satisfying the hypotheses of Lemma 4.4(1), conditioned on its history slices,
 `E[1_{B̃²_core} nodeBadC] ≤ e^{−25(ln ln N)²} + e^{−4(ln N)²} + L_N(1/3,−0.50) + 2L_N(1/3,−0.4)
 ≤ 2e^{−25(ln ln N)²}`. -/
@@ -149,7 +148,7 @@ theorem E2_nodeBadC_le
       _ = _ := by ring
   linarith
 
-/-- **Tree step (bad root), capped** (PDF p. 40; as `lemma_4_6_2_tree_root_bad`):
+/-- **Tree step (bad root), capped** (PDF p. 40):
 `E[1_{B̃²_core} rootBadC] ≤ 2e^{−25(ln ln N)²}`. -/
 theorem E2_rootBadC_le
     (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
@@ -256,8 +255,8 @@ namespace PolyCtx
 variable (C : PolyCtx)
 
 open Classical in
-/-- The failure term of the path telescoping for the capped `DescentTree` (PDF pp. 40–41; as
-`treeFail`): `1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1}
+/-- The failure term of the path telescoping for the capped `DescentTree` (PDF pp. 40–41):
+`1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1}
 (1 − Pr[DescentTree(q₀) ≠ FAIL])`. -/
 noncomputable def treeFailC (prim : Primitives) [StatedStepCosts prim.C]
     (fac : ℕ → Comp (List (ℕ × ℕ))) (q₀ : ℕ)
@@ -278,7 +277,7 @@ theorem treeFailC_nonneg (prim : Primitives) [StatedStepCosts prim.C]
 
 end PolyCtx
 
-/-- **L4.6(2) step (path telescoping), capped** (PDF pp. 40–41; as `lemma_4_6_2_step_tree`):
+/-- **L4.6(2) step (path telescoping), capped** (PDF pp. 40–41):
 `E[treeFailC] ≤ ∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`.
 One capped level weighs at most one exact level (`nodeStepC_le`, `rootStepC_le`), then the
 cancellation steps of the exact tree apply. -/

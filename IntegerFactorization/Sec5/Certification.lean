@@ -1039,45 +1039,6 @@ theorem exists_reduced (hF : F.Hyp) (g : monoOrder F.θ) :
     rwa [F.ftil_degree] at this
   · rw [aeval_modByMonic_eq_self_of_root hroot]; exact hp
 
-/-- Lagrange interpolation bound (PDF p. 43): the reduced `β` with `β(θ) = y`,
-`y² = f̃′(θ)² ∏ γ(a_ν, b_ν)`, has `|b_j| ≤ 2^{B_bit}`. Roots satisfy `|θ_s| ≤ (2M)^d`,
-`|f̃′(θ_s)| ≤ d (2M)^{d²}`, `|f̃′(θ_s)|⁻¹ ≤ (d(2M)^{d²})^{d−1}` (as `∏ |f̃′(θ_s)| = |Δ̃| ≥ 1`),
-`|β(θ_s)| ≤ d (2M)^{d²} (2N (2M)^d)^{M_fac/2}`, and
-`β = ∑_s β(θ_s) f̃′(θ_s)⁻¹ ∏_{t ≠ s} (X − θ_t)`. -/
-theorem coeff_bound_reduced (_hC : ClassicalInputs) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
-    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
-    (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ)
-    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
-      Int.gcd (ab ν).1 (ab ν).2 = 1)
-    (y : F.K)
-    (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
-      ∏ ν, F.γK (ab ν).1 (ab ν).2)
-    (β : ℤ[X]) (hβ : β.degree < F.d) (hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K)) :
-    ∀ j, |β.coeff j| ≤ 2 ^ Bbit F.d M N Mfac := by
-  exact F.coeff_bound_core hF N M hM hc Mfac ab hab y hy β hβ hβy
-
 end FormField
-
-/-- **L5.2(bound)** integrality and the Lagrange-interpolation coefficient bound: if
-`Γ̃ = f̃′(θ)² ∏_ν (c_d a_ν − b_ν θ)` is a square in `K`, its square roots are `β(θ)` with
-`β ∈ ℤ[X]`, `deg β < d`, `|b_j| ≤ 2^{B_bit}`,
-`B_bit = ⌈4d³ log₂(2dM) + M_fac (log₂(2N) + d log₂(2M))⌉`. -/
-theorem lemma_5_2_bound (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
-    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
-    (Mfac : ℕ) (ab : Fin Mfac → ℤ × ℤ)
-    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N ∧
-      Int.gcd (ab ν).1 (ab ν).2 = 1)
-    (y : F.K)
-    (hy : y ^ 2 = ((aeval F.θ (derivative F.ftil) : 𝓞 F.K) : F.K) ^ 2 *
-      ∏ ν, F.γK (ab ν).1 (ab ν).2) :
-    let Bbit : ℕ := ⌈4 * (F.d : ℝ) ^ 3 * logb 2 (2 * F.d * M) +
-      Mfac * (logb 2 (2 * N) + F.d * logb 2 (2 * M))⌉₊
-    ∃ β : ℤ[X], β.degree < F.d ∧ (∀ j, |β.coeff j| ≤ 2 ^ Bbit) ∧
-      y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by
-  intro Bbit
-  obtain ⟨g, hg⟩ := F.exists_mem_of_sq hF ab y hy
-  obtain ⟨β, hβdeg, hβ⟩ := F.exists_reduced hF g
-  have hβy : y = ((aeval F.θ β : 𝓞 F.K) : F.K) := by rw [hβ]; exact hg.symm
-  exact ⟨β, hβdeg, F.coeff_bound_reduced hC hF N M hM hc Mfac ab hab y hy β hβdeg hβy, hβy⟩
 
 end IntegerFactorization

@@ -97,11 +97,6 @@ theorem _root_.IntegerFactorization.StatedCost.sb_charge {t s : ℕ} (k : Stated
     (Comp.charge k.time k.space a).SB (s : ℕ∞) (· = a) :=
   (Comp.sb_charge _ _ a).mono (by exact_mod_cast k.space_le) fun _ h => h
 
-theorem DetCost.tb_run [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
-    k.run.TB (t : ℝ≥0∞) (· = v) :=
-  ⟨DetCost.meas_run k, (expTime_le_of_time_le (DetCost.time_run k)).trans (by simp),
-    aeOut_of_allOut fun ω x hx => by rw [DetCost.out_run] at hx; exact (Option.some.inj hx).symm⟩
-
 theorem DetCost.sb_run [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
     k.run.SB (s : ℕ∞) (· = v) := fun ω =>
   ⟨v, ⟨k.time, k.space⟩, rfl, rfl, by show (k.space : ℕ∞) ≤ s; exact_mod_cast k.space_le⟩

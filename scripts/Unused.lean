@@ -19,11 +19,12 @@ Instances and lemmas that a proof uses, through type-class search, `simp` or a t
 its term and are followed with it. Three kinds of use leave no trace in a term and are followed
 from the source:
 
-* a declaration is needed if the source text of a needed one names it (comments and strings
-  removed; a token is resolved as Lean would, in the innermost namespace of the declaration that
-  has it, else among the declarations whose name ends with it that the module can see, the needed
-  ones if any: nameIn). This keeps a lemma named to `simp only` or `dsimp`, which may rewrite
-  with an `rfl` lemma by unfolding, and a lemma named to a tactic alternative that failed;
+* a declaration is needed if the source text of a needed one names it (comments, strings and case
+  tags such as `| nil =>` removed; a token is resolved as Lean would, in the innermost namespace
+  of the declaration that has it, then in a namespace the file opens, else among the declarations
+  whose name ends with it that the module can see, the needed ones if any: nameIn). This keeps a
+  lemma named to `simp only` or `dsimp`, which may rewrite with an `rfl` lemma by unfolding, and
+  a lemma named to a tactic alternative that failed;
 * a `@[simp]` lemma proved by `rfl` is needed if a needed declaration that can see it (in a module
   that imports its module) mentions the head of its left side;
 * a syntax declaration (`syntax`, `notation`, `macro`) is needed if the source of a needed
@@ -83,9 +84,9 @@ def uses (ci : ConstantInfo) : Array Name :=
   | .inductInfo v => base ++ v.ctors.toArray ++ v.all.toArray
   | _ => base
 
-/-- The constants reachable from `roots`. -/
-def cone (env : Environment) (roots : Array Name) : NameSet := Id.run do
-  let mut seen : NameSet := {}
+/-- The constants reachable from `roots`, added to `seen` (closed already). -/
+def cone (env : Environment) (roots : Array Name) (seen : NameSet := {}) : NameSet := Id.run do
+  let mut seen := seen
   let mut stack := roots
   while !stack.isEmpty do
     let n := stack.back!
@@ -226,6 +227,24 @@ def tokens (s : String) : Array String := Id.run do
       cur := ""
   return out
 
+/-- `s` with the case tags blanked: the identifier after `|` (an alternative, `| nil =>`) and after
+`case` and `next`. A tag names a constructor or a goal, so it is no use of a declaration (a
+constructor counts with its type). -/
+def dropTags (s : String) : String := Id.run do
+  let cs := s.toList.toArray
+  let mut out : Array Char := #[]
+  let mut i := 0
+  while i < cs.size do
+    let c := cs[i]!
+    let word := fun (w : String) => String.ofList (cs.extract i (i + w.length)).toList == w &&
+      (i == 0 || !nameChar cs[i-1]!) && !nameChar (cs[i + w.length]?.getD ' ')
+    let n := if c == '|' then 1 else if word "case" || word "next" then 4 else 0
+    if n == 0 then out := out.push c; i := i + 1; continue
+    out := out ++ cs.extract i (i + n); i := i + n
+    while i < cs.size && cs[i]! == ' ' do out := out.push ' '; i := i + 1
+    while i < cs.size && nameChar cs[i]! do out := out.push ' '; i := i + 1
+  return String.ofList out.toList
+
 /-- The tokens of `code` quoted by a backtick (`` `X `` or ``` ``X ```). -/
 def quoted (code : String) : Array String := Id.run do
   let parts := code.splitOn "`"
@@ -278,20 +297,43 @@ def byLastComponent (env : Environment) (scope : Name → Bool) : Std.HashMap St
 /-- Whether `s` contains `t`. -/
 def hasSub (s t : String) : Bool := (s.splitOn t).length > 1
 
+/-- The namespaces a source opens: the names after each `open` (up to `in`, `hiding` or
+`renaming`; `scoped` skipped), wherever it stands in the file. -/
+def opens (lines : Array String) : Array Name := Id.run do
+  let mut out := #[]
+  for l in lines do
+    let ws := (l.splitOn " ").filter (!·.isEmpty)
+    match ws with
+    | "open" :: rest =>
+      for w in rest do
+        if w == "in" || w == "hiding" || w == "renaming" || w.startsWith "(" then break
+        unless w == "scoped" do out := out.push w.toName
+    | _ => pure ()
+  return out
+
 /-- The declarations a token in the source of the declaration `u` can name. As Lean resolves a
 name, the innermost namespace of `u` in which the token names a constant wins (`out_pure` in
-`Primitives.out_rdC` is `Primitives.out_pure`). Otherwise (an opened namespace, dot notation on a
-variable), the candidates are the declarations whose name ends with the token (`resolve`) that
-`ok` accepts, narrowed to the needed ones (`live`) if there are any. -/
+`Primitives.out_rdC` is `Primitives.out_pure`), then a namespace the file opens (`log` under
+`open Real` is `Real.log`), taken relative to the namespaces of `u` too. Otherwise (dot notation
+on a variable), the candidates are the declarations whose name ends with the token (`resolve`)
+that `ok` accepts, narrowed to the needed ones (`live`) if there are any. The opens of the whole
+file are used, so a name can be taken for an opened one where that `open` is not in force; the
+build is the check of that case. -/
 def nameIn (env : Environment) (byLast : Std.HashMap String (Array Name)) (live : NameSet)
-    (ok : Name → Bool) (u : Name) (t : String) : Array Name := Id.run do
+    (ok : Name → Bool) (os : Array Name) (u : Name) (t : String) : Array Name := Id.run do
   let tn := t.toName
   if tn.isAnonymous then return #[]
+  let mut nss := #[]
   let mut ns := u.getPrefix
   repeat
-    if env.contains (ns ++ tn) then return #[ns ++ tn]
+    nss := nss.push ns
     if ns.isAnonymous then break
     ns := ns.getPrefix
+  for p in nss do
+    if env.contains (p ++ tn) then return #[p ++ tn]
+  for o in os do
+    for p in nss do
+      if env.contains (p ++ o ++ tn) then return #[p ++ o ++ tn]
   let cs := resolve byLast t ok
   let l := cs.filter live.contains
   return if l.isEmpty then cs else l
@@ -345,47 +387,50 @@ def classify (sc : Scope) (roots : Array Name) : MetaM Verdict := do
       if let some ci := env.find? n then
         if let some h ← lhsHead ci.type then rflSimp := rflSimp.push (n, h)
   let byLast := byLastComponent env sc.decl
-  let mut code : Std.HashMap System.FilePath (Array String) := {}
+  let mut code : Std.HashMap System.FilePath (Array String × Array Name) := {}
   let mut scanned : NameSet := {}
   let mut rs := roots
   let mut live := cone env rs
   let mut texts : Array (Name × String) := #[]
+  let mut seen := 0
   let mut changed := true
   while changed do
     changed := false
-    for (n, h) in rflSimp do
-      if live.contains n || !live.contains h then continue
-      let users := live.toList.filter fun c => sc.decl c && sees c n &&
-        ((env.find? c).map fun ci => (uses ci).contains h).getD false
-      unless users.isEmpty do
-        rs := rs.push n; changed := true
-    -- the names in the source text of each needed declaration
-    for u in live.toList do
-      unless sc.decl u && !scanned.contains u do continue
+    rs := #[]
+    let liveScope := live.toList.filter sc.decl
+    for u in liveScope do
+      unless !scanned.contains u do continue
       scanned := scanned.insert u
+      -- the rfl simp lemmas whose head `u` mentions and can see
+      let us := ((env.find? u).map uses).getD #[]
+      for (n, h) in rflSimp do
+        if !live.contains n && sees u n && us.contains h then rs := rs.push n; changed := true
+      -- the names in the source text of `u`
       let some r ← findDeclarationRanges? u | continue
       let m := match env.getModuleIdxFor? u with
         | some i => names[i.toNat]!
         | none => .anonymous
       let some f := sc.file m | continue
-      let lines ← match code.get? f with
-        | some ls => pure ls
+      let (lines, os) ← match code.get? f with
+        | some c => pure c
         | none => do
           let ls := ((leanCode (← IO.FS.readFile f)).splitOn "\n").toArray
-          code := code.insert f ls
-          pure ls
+          code := code.insert f (ls, opens ls)
+          pure (ls, opens ls)
       let text := "\n".intercalate (lines.extract (r.range.pos.line - 1) r.range.endPos.line).toList
       texts := texts.push (u, text)
-      for t in tokens text do
-        for c in nameIn env byLast live (sees u) u t do
+      for t in tokens (dropTags text) do
+        for c in nameIn env byLast live (sees u) os u t do
           unless live.contains c do rs := rs.push c; changed := true
     -- a syntax declaration is needed if a needed declaration that can see it uses one of its
     -- atoms; its macros and elaborators then are, with the names in their source
+    let fresh := texts.extract seen texts.size
+    seen := texts.size
     for (k, as) in syntaxDecls do
-      if live.contains k || as.isEmpty then continue
-      if texts.any fun (u, t) => sees u k && as.any fun a => hasSub t a then
+      if live.contains k || rs.contains k || as.isEmpty then continue
+      if fresh.any fun (u, t) => sees u k && as.any fun a => hasSub t a then
         rs := rs.push k |>.append (implementations env k).toArray; changed := true
-    if changed then live := cone env rs
+    if changed then live := cone env rs live
   -- owners: a declaration is needed if any of its parts is
   let mut owners : Std.HashMap Name Bool := {}
   for n in decls do
@@ -430,6 +475,13 @@ syntax (name := plantDeadTac) "plant_dead_tac" : tactic
 macro_rules | `(tactic| plant_dead_tac) => `(tactic| exact macroOnly)
 /-- A dead theorem that uses plant_dead_tac. -/
 theorem deadByMacro : used 0 = 1 := by plant_dead_tac
+namespace Aux
+/-- A dead definition whose name is also that of an opened one (`Nat.succ`): dead. -/
+def succ (n : Nat) : Nat := n + 1
+end Aux
+open Nat in
+/-- The fourth root: `succ` under `open Nat` is `Nat.succ`. -/
+theorem rootOpen : succ 0 = 1 := rfl
 /-- The third root: uses the notation and plant_live_tac. -/
 theorem rootMeta : ⟦2⟧ᵤ = 3 := by plant_live_tac
 /-- The root. -/
@@ -447,17 +499,17 @@ end Plant
 
 /-- The planted declarations the self-test must report dead. -/
 def plantDead : List Name := [``Plant.dead, ``Plant.rflDead, ``Plant.deadThm, ``Plant.plantDeadTac,
-  ``Plant.macroOnly, ``Plant.deadByMacro]
+  ``Plant.macroOnly, ``Plant.deadByMacro, ``Plant.Aux.succ]
 
 /-- The planted declarations the self-test must report needed. -/
 def plantNeeded : List Name := [``Plant.used, ``Plant.head, ``Plant.rflHead, ``Plant.S,
   ``Plant.rootThm, ``Plant.wrap, ``Plant.rflNamed, ``Plant.rootSimp, ``Plant.plantNotation,
-  ``Plant.plantLiveTac, ``Plant.viaMacro, ``Plant.rootMeta]
+  ``Plant.plantLiveTac, ``Plant.viaMacro, ``Plant.rootMeta, ``Plant.rootOpen]
 
 elab "#unused_selftest" : command => liftTermElabM do
   let sc : Scope := ⟨fun n => (`Unused.Plant).isPrefixOf n, fun _ => false,
     fun m => if m.isAnonymous then some "scripts/Unused.lean" else none⟩
-  let v ← classify sc #[``Plant.rootThm, ``Plant.rootSimp, ``Plant.rootMeta]
+  let v ← classify sc #[``Plant.rootThm, ``Plant.rootSimp, ``Plant.rootMeta, ``Plant.rootOpen]
   let wrongDead := plantNeeded.filter v.dead.contains
   let missedDead := plantDead.filter (!v.dead.contains ·)
   let extraDead := v.dead.toList.filter (!plantDead.contains ·)
@@ -466,7 +518,10 @@ elab "#unused_selftest" : command => liftTermElabM do
     "example : Plant.used 0 = 1 := rfl\ntheorem t := ``Plant.dead \"``Plant.nope\"\n")
   let ex := examples code
   let q := quoted code
-  let srcOk := ex.size == 1 && (tokens ex[0]!).contains "Plant.used" && q.toList == ["Plant.dead"]
+  let tagOk := tokens (dropTags "induction l with\n  | nil => simp [f]\n  case cons => g\n  | x||y")
+    == #["induction", "l", "with", "simp", "f", "case", "g"]
+  let srcOk := ex.size == 1 && (tokens ex[0]!).contains "Plant.used" &&
+    q.toList == ["Plant.dead"] && tagOk
   if wrongDead.isEmpty && missedDead.isEmpty && extraDead.isEmpty && srcOk then
     logInfo m!"self-test: {plantDead.length} planted dead declarations reported, \
       {plantNeeded.length} needed ones not; source readers ok"
@@ -504,26 +559,31 @@ elab "#unused" : command => liftTermElabM do
     unless env.contains k.name do logError m!"keep-list entry {k.name} names nothing"
   for r in fixedRoots do
     unless env.contains r do logError m!"root {r} not found"
-  -- examples of the project and the scripts
+  -- the names in the examples of the project and the scripts, and the names the scripts quote,
+  -- resolved as in a declaration of the namespace `IntegerFactorization` (nameIn)
+  let u := `IntegerFactorization.«example»
+  let res := fun (os : Array Name) (t : String) => nameIn env byLast {} (fun _ => true) os u t
   let mut nEx : Nat := 0
+  let mut nScript : Nat := 0
   for f in (← leanFiles "IntegerFactorization") ++ (← leanFiles "scripts") do
     if f.fileName == some "Unused.lean" then continue
-    for b in examples (leanCode (← IO.FS.readFile f)) do
+    let code := leanCode (← IO.FS.readFile f)
+    let os := opens (code.splitOn "\n").toArray
+    for b in examples code do
       nEx := nEx + 1
-      for t in tokens b do roots := roots ++ resolve byLast t
-  -- names the scripts quote
-  let mut nScript : Nat := 0
-  for f in ← leanFiles "scripts" do
-    if f.fileName == some "Unused.lean" then continue
-    for t in quoted (leanCode (← IO.FS.readFile f)) do
-      let r := resolve byLast t
-      nScript := nScript + r.size
-      roots := roots ++ r
-  -- the names of docs/factor-vs-paper.md (anchors checked by scripts/FactorMap.lean)
+      for t in tokens (dropTags b) do roots := roots ++ res os t
+    if f.components.head? == some "scripts" then
+      for t in quoted code do
+        let r := res os t
+        nScript := nScript + r.size
+        roots := roots ++ r
+  -- the names of docs/factor-vs-paper.md (anchors checked by scripts/FactorMap.lean): its
+  -- backticked tokens that look like declaration names (a `_`, a `.` or a capital)
   for l in (← IO.FS.readFile "docs/factor-vs-paper.md").splitOn "\n" do
     for (s, i) in (l.splitOn "`").zipIdx do
       if i % 2 == 1 then
-        for t in tokens s do roots := roots ++ resolve byLast t
+        for t in tokens s do
+          if t.contains '_' || t.contains '.' || t.any Char.isUpper then roots := roots ++ res #[] t
   let sc : Scope := ⟨scope, (`IntegerFactorization).isPrefixOf,
     fun m => some (System.mkFilePath (m.components.map toString) |>.addExtension "lean")⟩
   let v ← classify sc roots

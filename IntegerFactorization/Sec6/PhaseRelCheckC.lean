@@ -10,9 +10,9 @@ Sec6/PhaseTrialC.lean). Here:
 * `out_relCheckC`: the value of `relCheckC` (`RelCheckV`: the two products, the two
   divisibility scans, `RelShape`);
 * `relCheckV_facList_iff`: when `Factor` returned the prime factorizations of `x₁, y₁ ≥ 1`
-  (`facList`, which `FacSpec` gives), the check holds exactly when the conditions of the exact-draw
-  trial (`Phase.trialLaw`, on the factor *sets*) hold: `x₁, y₁` squarefree, `|A| = |B| = r₀`,
-  `A, B ⊆ rootPrimes`, `A ∩ B = ∅`, no `q₀ ∈ A ∪ B` divides `c_{1,d} c_{2,d}` (`RelOK`).
+  (`facList`, which `FacSpec` gives), the check holds exactly when Step 3(b)'s conditions on the
+  factor *sets* hold: `x₁, y₁` squarefree, `|A| = |B| = r₀`, `A, B ⊆ rootPrimes`, `A ∩ B = ∅`, no
+  `q₀ ∈ A ∪ B` divides `c_{1,d} c_{2,d}` (`RelOK`).
 -/
 
 namespace IntegerFactorization
@@ -50,8 +50,8 @@ theorem out_relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) (ω : ℕ →
   simp only [Comp.out_bind, h1, h2, h3, DetCost.out_run, Option.bind_some, one_mul]
   exact congrArg some (decide_eq_decide.2 Iff.rfl)
 
-/-- Step 3(b)'s acceptance conditions as the exact-draw trial states them (`Phase.trialLaw`), on
-the factor sets `A = primeFactors x₁`, `B = primeFactors y₁`. -/
+/-- Step 3(b)'s acceptance conditions (PDF p. 45), on the factor sets `A = primeFactors x₁`,
+`B = primeFactors y₁`. -/
 def RelOK (x y : ℕ) : Prop :=
   Squarefree x ∧ Squarefree y ∧ x.primeFactors.card = P.r0 ∧ y.primeFactors.card = P.r0 ∧
     x.primeFactors ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ ∧ y.primeFactors ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ ∧

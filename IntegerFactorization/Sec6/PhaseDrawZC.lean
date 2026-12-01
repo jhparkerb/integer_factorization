@@ -10,7 +10,7 @@ Step 3). All `M_cap` draws succeed without coin timeout with probability
 
 One draw (`drawZC`, Definition 6.1 Step 3(a), PDF p. 45: "Draw `z_m ∼ Unif({1, …, N − 1})`") is
 the §2.1 capped uniform draw `u ∼ Unif({0, …, N − 2})` read as `z_m = u + 1`. Its law:
-* `lintegral_drawZC`, `outProb_drawZC_bind`: it times out (`none`) with probability
+* `lintegral_drawZC`: it times out (`none`) with probability
   `f = fU (N − 1) T_el` and returns `some z`, `1 ≤ z ≤ N − 1`, with probability `(1 − f)/(N − 1)`
   each (`qU`);
 * `drawZC_timeout_lt`: `f < 2^{−T_el}` (§2.1, PDF p. 8: "Capping at `T` attempts fails with
@@ -53,15 +53,6 @@ theorem lintegral_drawZC (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel) (h : Option ℕ →
   rw [lintegral_congr hpt, Comp.lintegral_bind_pure (prim.meas_drawU _ _),
     prim.lintegral_drawU _ _ (by omega) hT]
   rfl
-
-/-- **Binding one capped draw `z_m`**: the continuation's law averaged over the timeout
-(probability `fU (N − 1) T_el`) and `z ∈ {1, …, N − 1}` (probability `qU (N − 1) T_el` each). -/
-theorem outProb_drawZC_bind {β : Type} (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel)
-    {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) (Q : β → Prop) :
-    (drawZC prim (P := P) >>=ᶜ g).outProb Q =
-      (g none).outProb Q * prim.fU (P.N - 1) P.Tel +
-        ∑ k ∈ Finset.range (P.N - 1), (g (some (k + 1))).outProb Q * prim.qU (P.N - 1) P.Tel := by
-  rw [Comp.outProb_bind_out (ok_drawZC prim).1 hg, lintegral_drawZC prim hN hT]
 
 /-- §2.1 (PDF p. 8): "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" — one draw `z_m`
 times out with probability `< 2^{−T_el}`. -/

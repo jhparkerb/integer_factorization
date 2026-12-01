@@ -53,14 +53,11 @@ Define nonincreasing `S̃(a) ∈ 2^{−4P}ℤ` by `S̃(W_cut) := 1`, `S̃(W+1) :
 * `radiiDraw_law`, `radiusSampler_law`: the radii are independent, each with law `radiusDraw`.
 * `radiusDraw_law`: under `RadiusGood` (`S̃` strictly decreasing on `{W_cut, …, W+1}`), one radius
   takes `R ∈ {W_cut, …, W}` with probability `q̃(R) = S̃(R) − S̃(R+1)` and no other value.
-* `sum_piHat_Icc` (telescoping `∑_{R=m}^{W} π̂(R) = ζ̂^m`) and `Shat_closed` (the closed form of
-  `Ŝ(a)`).
-* `radius_facts` (for every sufficiently large `N`): `ζ̂ ∈ (0, 1)`, `|ζ̂ − e^{−α_Lap}| ≤ 2^{−P} ≤
+* `sum_piHat_Icc` (telescoping `∑_{R=m}^{W} π̂(R) = ζ̂^m`).
+* For every sufficiently large `N`: `ζ̂ ∈ (0, 1)`, `|ζ̂ − e^{−α_Lap}| ≤ 2^{−P} ≤
   W^{−5}`, `q̂(R) ≥ W^{−2} e^{−2Λ₀}`, `|q̃(R) − q̂(R)| ≤ W^{−2} q̂(R)` for `R ∈ {W_cut, …, W}` (the
   paper's `q̃ = (1 + O(W^{−2})) q̂`, with constant `1`), and `RadiusGood` (so `radiusDraw_law`
   applies). These follow from `RadiusParams` (`radius_params`: Lemma 2.8(2), Definition 4.1).
-* `radiusSampler_law_q` (for every sufficiently large `N`): `Pr[(R₀, …, R_d) = R] = ∏ᵢ q̃(Rᵢ)` on
-  `{W_cut, …, W}^{d+1}`, `0` elsewhere.
 * Of the paper's "`ζ̂^W = (1 + O(W^{−4})) e^{−Λ₀}`" only the lower half `ζ̂^W ≥ e^{−Λ₀}/2` is used
   (and proved, `RadiusParams.zetaW_ge`); "`≥ L_N(1/3, −32.1) ≫ 2^{−P}`" and
   "`≫ 2^{1−4P} W²`" enter only through the final bound `|q̃ − q̂| ≤ W^{−2} q̂`.
@@ -699,7 +696,7 @@ theorem radiusSampler_law [StatedStepCosts prim.C] (R : Fin (P.d + 1) → ℕ) :
   exact P.radiiDraw_law prim _ _ R
 
 /-- `S̃` strictly decreasing on `{W_cut, …, W + 1}` (the paper's "nonincreasing `S̃`", with every
-`q̃(R) > 0`; it holds for every sufficiently large `N`, `radius_facts`). -/
+`q̃(R) > 0`; it holds for every sufficiently large `N`). -/
 def RadiusGood (z : ℤ) : Prop :=
   P.Wcut ≤ P.W ∧ ∀ a, P.Wcut ≤ a → a ≤ P.W → P.sTil z (a + 1) < P.sTil z a
 
@@ -798,26 +795,6 @@ theorem Shat_succ (z : ℤ) {a : ℕ} (ha : a ≤ P.W) :
 /-- `Ŝ(W + 1) = 0` (the empty sum). -/
 theorem Shat_W_succ (z : ℤ) : P.Shat z (P.W + 1) = 0 := by
   simp [Shat]
-
-/-- **The closed form** (PDF p. 30): `Ŝ(a) = (2a+1) ζ̂^a + 2(ζ̂^{a+1} − ζ̂^{W+1})/(1 − ζ̂)` for
-`a ≤ W`, `ζ̂ ≠ 1`. -/
-theorem Shat_closed (z : ℤ) (hz : P.zq z ≠ 1) {a : ℕ} (ha : a ≤ P.W) :
-    P.Shat z a = (2 * (a : ℝ) + 1) * P.zq z ^ a +
-      2 * (P.zq z ^ (a + 1) - P.zq z ^ (P.W + 1)) / (1 - P.zq z) := by
-  have h1 : (1 : ℝ) - P.zq z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-  obtain ⟨k, rfl⟩ : ∃ k, a = P.W - k := ⟨P.W - a, by omega⟩
-  induction k with
-  | zero =>
-    rw [Nat.sub_zero, Shat_succ P z le_rfl, Shat_W_succ, piHat, ite_eq_right (lt_irrefl _)]
-    simp
-  | succ k ih =>
-    by_cases hk : k < P.W
-    · rw [Shat_succ P z (by omega), show P.W - (k + 1) + 1 = P.W - k by omega, ih (by omega),
-        piHat, ite_eq_left (by omega), show P.W - k = P.W - (k + 1) + 1 by omega]
-      field_simp
-      push_cast
-      ring
-    · rw [show P.W - (k + 1) = P.W - k by omega]; exact ih (by omega)
 
 section Bounds
 
@@ -1281,33 +1258,6 @@ theorem RadiusParams.radiusGood : P.RadiusGood P.zetaNum := by
   omega
 
 end Facts
-
-/-- **The facts of PDF p. 30 about the radius draw**, for every sufficiently large `N`:
-* `ζ̂ ∈ (0, 1)` and `|ζ̂ − e^{−α_Lap}| ≤ 2^{−P} ≤ W^{−5}`;
-* every `R ∈ {W_cut, …, W}` satisfies `q̂(R) ≥ W^{−2} e^{−2Λ₀}`, and
-  `|q̃(R) − q̂(R)| ≤ W^{−2} q̂(R)` ("`q̃(R) = (1 + O(W^{−2})) q̂(R)` pointwise");
-* `S̃` decreases strictly on `{W_cut, …, W + 1}` (`RadiusGood`, so `radiusDraw_law` applies). -/
-theorem radius_facts : EvParams fun P =>
-    0 < P.zq P.zetaNum ∧ P.zq P.zetaNum < 1 ∧
-    |P.zq P.zetaNum - exp (-P.αL)| ≤ 1 / 2 ^ P.prec ∧ 1 / (2 : ℝ) ^ P.prec ≤ 1 / (P.W : ℝ) ^ 5 ∧
-    (∀ R, P.Wcut ≤ R → R ≤ P.W →
-      exp (-(2 * (P.Λ0 : ℝ))) / (P.W : ℝ) ^ 2 ≤ P.qHat P.zetaNum R ∧
-      |P.qTil P.zetaNum R - P.qHat P.zetaNum R| ≤ P.qHat P.zetaNum R / (P.W : ℝ) ^ 2) ∧
-    P.RadiusGood P.zetaNum :=
-  radius_params.mono fun _ _ hR =>
-    ⟨hR.zeta_facts.1, hR.zeta_facts.2.1, hR.zeta_facts.2.2.1, hR.rho_facts.1,
-      fun _ _ h2 => ⟨hR.qHat_ge h2, hR.qTil_near ‹_› h2⟩, hR.radiusGood⟩
-
-/-- **The radius sampler's law, for part (c)** (PDF p. 30, "independent `R₀, …, R_d ∼ q̃`"): for
-every sufficiently large `N`, `Pr[(R₀, …, R_d) = R] = ∏ᵢ q̃(Rᵢ)` when every `Rᵢ ∈ {W_cut, …, W}`,
-and `0` otherwise. -/
-theorem radiusSampler_law_q : EvParams fun P => ∀ (prim : Primitives) [StatedStepCosts prim.C]
-  (R : Fin (P.d + 1) → ℕ),
-    (P.radiusSampler prim).outProb (· = R) =
-      ∏ i, if P.Wcut ≤ R i ∧ R i ≤ P.W then ENNReal.ofReal (P.qTil P.zetaNum (R i)) else 0 :=
-  radius_params.mono fun P _ hR prim _ R => by
-    rw [radiusSampler_law]
-    exact Finset.prod_congr rfl fun i _ => P.radiusDraw_law prim hR.radiusGood (R i)
 
 end Params
 

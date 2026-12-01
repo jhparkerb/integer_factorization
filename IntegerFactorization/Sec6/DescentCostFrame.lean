@@ -74,9 +74,6 @@ def Cst (V : ℕ) (S₂ : ℝ≥0∞) (T : ℕ∞) (c : Comp α) (a k n : ℕ) (
 
 variable {V : ℕ} {S₂ : ℝ≥0∞} {T : ℕ∞}
 
-theorem Cst.meas {c : Comp α} {a k n : ℕ} {Q : α → Prop} (h : c.Cst V S₂ T a k n Q) : c.Meas :=
-  h.1
-
 theorem Cst.allOut {c : Comp α} {a k n : ℕ} {Q : α → Prop} (h : c.Cst V S₂ T a k n Q) :
     c.AllOut Q := h.2.2.allOut
 
@@ -166,14 +163,6 @@ theorem Cst.bind [Sized α] {c : Comp α} {f : α → Comp β} {a₁ k₁ n₁ a
       have h2 : m * V + n₂ * V ≤ max n₁ (m + n₂) * V := by
         rw [← add_mul]; exact Nat.mul_le_mul_right _ (le_max_right _ _)
       exact_mod_cast (show Sized.bits x + n₂ * V ≤ max n₁ (m + n₂) * V by omega)
-
-/-- `Cst.bind` with the counts stated by the caller. -/
-theorem Cst.bind_le [Sized α] {c : Comp α} {f : α → Comp β} {a₁ k₁ n₁ a₂ k₂ n₂ m a k n : ℕ}
-    {Q : α → Prop} {R : β → Prop} (hc : c.Cst V S₂ T a₁ k₁ n₁ Q)
-    (hb : ∀ x, Q x → Sized.bits x ≤ m * V) (hf : ∀ x, Q x → (f x).Cst V S₂ T a₂ k₂ n₂ R)
-    (ha : a₁ + a₂ ≤ a) (hk : k₁ + k₂ ≤ k) (hn : n₁ ≤ n) (hn' : m + n₂ ≤ n) :
-    (c >>=ᶜ f).Cst V S₂ T a k n R :=
-  (hc.bind hb hf).mono ha hk (max_le hn hn') fun _ h => h
 
 /-- `Cst.bind` in budget form: the continuation gets what is left of the counts `(a, k, n)`. -/
 theorem Cst.bind_sub [Sized α] {c : Comp α} {f : α → Comp β} {a₁ k₁ n₁ m a k n : ℕ}

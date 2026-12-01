@@ -48,36 +48,6 @@ theorem L13_le_L13 {x y c : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : x
   rw [← Lam_eq_Lambda13 hx, ← Lam_eq_Lambda13 hy]
   exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (Lam_mono hx1 hxy) hc)
 
-theorem exp_loglog_sq_mono {x y : ℝ} (hx1 : 1 ≤ x) (hx : exp 1 ≤ log x) (hxy : x ≤ y) :
-    exp (log (log x) ^ 2) ≤ exp (log (log y) ^ 2) := by
-  have hl : 0 < log x := lt_of_lt_of_le (exp_pos 1) hx
-  have h1 : log x ≤ log y := log_le_log (by linarith) hxy
-  have h0 : 0 ≤ log (log x) := log_nonneg (le_trans (by linarith [add_one_le_exp (1 : ℝ)]) hx)
-  have h2 : log (log x) ≤ log (log y) := log_le_log hl h1
-  exact exp_le_exp.2 (pow_le_pow_left₀ h0 h2 2)
-
-/-- `(log₂ x)^K ≤ L_N[1/3, δ]` uniformly for `2 ≤ x ≤ N`, eventually in `N`. -/
-theorem logb_rpow_le_L13 (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ N : ℕ in atTop, ∀ x : ℕ, 2 ≤ x → x ≤ N → logb 2 (x : ℝ) ^ K ≤ exp (δ * Lambda13 N) := by
-  set k := ⌈max K 0⌉₊
-  filter_upwards [polylog_le_L13 (2 ^ k) k hδ] with N hN x hx hxN
-  have hx2 : (2 : ℝ) ≤ x := by exact_mod_cast hx
-  have hxN' : (x : ℝ) ≤ N := by exact_mod_cast hxN
-  have hx1 : 1 ≤ logb 2 (x : ℝ) := by
-    rw [le_logb_iff_rpow_le one_lt_two (by linarith)]; simpa using hx2
-  have hl2 := Real.log_two_gt_d9
-  have hlN : logb 2 (x : ℝ) ≤ 2 * (log N + 1) := by
-    have hlx : log (x : ℝ) ≤ log N := log_le_log (by linarith) hxN'
-    have hl0 : 0 ≤ log (x : ℝ) := log_nonneg (by linarith)
-    rw [logb, div_le_iff₀ (by linarith)]
-    nlinarith
-  calc logb 2 (x : ℝ) ^ K ≤ logb 2 (x : ℝ) ^ (k : ℝ) :=
-        rpow_le_rpow_of_exponent_le hx1 (le_trans (le_max_left _ _) (Nat.le_ceil _))
-    _ = logb 2 (x : ℝ) ^ k := rpow_natCast _ _
-    _ ≤ (2 * (log N + 1)) ^ k := pow_le_pow_left₀ (by linarith) hlN k
-    _ = 2 ^ k * (log N + 1) ^ k := mul_pow _ _ _
-    _ ≤ _ := hN
-
 
 /-! ### Closing the induction -/
 

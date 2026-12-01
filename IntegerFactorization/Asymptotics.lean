@@ -13,10 +13,8 @@ import Mathlib.Topology.Sheaves.Presheaf
   function `F_c` of §2.1 (agreeing with `L_x(1/3, c)` for `x ≥ e^e`).
 * `Lam_half_sqrt_le`: `Lam(√N/2) ≤ 2^{-1/3} Lam(N)` — the contraction used for recursive calls
   on the cofactors `x₁, y₁ ≤ √N/2`.
-* `strong_induction_closure`: the abstract form of §6 Step 4: if
-  `T(N) ≤ exp(c' Lam N) · (1 + max_{M ≤ √N/2} T(M))` for large `N` and
-  `c' + 2^{-1/3} c < c`, then `T(N) ≤ C · exp(c Lam N)` for all `N`.
-* `paper_constants`: the specific numerology `21.2 + 104 · 2^{-1/3} < 104`.
+* `strong_induction_closure_two_scales`: the strong-induction closure of §6 Step 4 for a
+  recursion on two scales.
 -/
 
 namespace IntegerFactorization
@@ -111,88 +109,6 @@ theorem Lam_eventually_ge (K : ℝ) : ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N �
         apply rpow_le_rpow (by positivity) (by exact_mod_cast hlog) (by norm_num)
     _ ≤ Lam N := Lam_ge hN1
 
-/-- **Strong-induction closure (§6, Step 4).**
-Suppose for all `N > N₀`, whenever `S` bounds `T(M)` for all `2 ≤ M ≤ √N/2`, we have
-`T(N) ≤ exp(c' Λ(N)) (1 + S)`. If `c' + 2^{-1/3} c < c`, then `T(N) ≤ C · F_c(N)` for all
-`N ≥ 1`. -/
-theorem strong_induction_closure (T : ℕ → ℝ) (hT0 : ∀ N, 0 ≤ T N) (c c' : ℝ) (hc' : 0 ≤ c')
-    (hcc : c' + (2 : ℝ) ^ (-(1 : ℝ) / 3) * c < c) (N₀ : ℕ)
-    (hrec : ∀ N : ℕ, N₀ < N → ∀ S : ℝ,
-      (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → T M ≤ S) →
-      T N ≤ exp (c' * Lam N) * (1 + S)) :
-    ∃ C : ℝ, ∀ N : ℕ, 1 ≤ N → T N ≤ C * Fc c N := by
-  set ρ : ℝ := (2 : ℝ) ^ (-(1 : ℝ) / 3) with hρ
-  have hρ0 : 0 < ρ := by positivity
-  have hρ1 : ρ < 1 := rpow_lt_one_of_one_lt_of_neg (by norm_num) (by norm_num)
-  have hc0 : 0 < c := by
-    by_contra h; push Not at h; nlinarith
-  set δ := c - c' - ρ * c with hδ
-  have hδ0 : 0 < δ := by linarith
-  obtain ⟨N₁, hN₁⟩ := Lam_eventually_ge (log 2 / δ)
-  set N₂ := max (max N₀ N₁) 4
-  set C : ℝ := 1 + ∑ n ∈ Finset.range (N₂ + 1), T n with hC
-  have hC1 : 1 ≤ C := by
-    have := Finset.sum_nonneg (fun n (_ : n ∈ Finset.range (N₂ + 1)) => hT0 n); linarith
-  have hF1 : ∀ x : ℝ, 1 ≤ x → 1 ≤ Fc c x := fun x hx =>
-    one_le_exp (mul_nonneg hc0.le (Lam_nonneg hx))
-  refine ⟨C, fun N => ?_⟩
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-  intro hN
-  by_cases hsmall : N ≤ N₂
-  · have : T N ≤ ∑ n ∈ Finset.range (N₂ + 1), T n :=
-      Finset.single_le_sum (fun n _ => hT0 n) (Finset.mem_range.2 (by omega))
-    have hF := hF1 N (by exact_mod_cast hN)
-    nlinarith
-  push Not at hsmall
-  have hN4 : (4 : ℝ) ≤ N := by
-    have : 4 ≤ N₂ := le_max_right _ _
-    exact_mod_cast (by omega : 4 ≤ N)
-  have hN0 : N₀ < N := lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_left _ _)) hsmall
-  have hNN₁ : N₁ ≤ N := by
-    have : N₁ ≤ N₂ := le_trans (le_max_right _ _) (le_max_left _ _)
-    omega
-  set S := C * exp (c * (ρ * Lam N)) with hS
-  have hbound : ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → T M ≤ S := by
-    intro M hM2 hMs
-    have hMN : M < N := by
-      have hsq : sqrt (N : ℝ) / 2 < N := by
-        have h1 : sqrt (N : ℝ) ≤ N := by
-          rw [sqrt_le_left (by linarith)]
-          nlinarith
-        have : 0 < sqrt (N : ℝ) := sqrt_pos.2 (by linarith)
-        linarith
-      exact_mod_cast lt_of_le_of_lt hMs hsq
-    have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast (by omega : 1 ≤ M)
-    calc T M ≤ C * Fc c M := ih M hMN (by omega)
-      _ ≤ C * exp (c * (ρ * Lam N)) := by
-        apply mul_le_mul_of_nonneg_left _ (by linarith)
-        apply exp_le_exp.2
-        apply mul_le_mul_of_nonneg_left _ hc0.le
-        exact le_trans (Lam_mono hM1 hMs) (Lam_half_sqrt_le hN4)
-  have hstep := hrec N hN0 S hbound
-  have hLam : log 2 / δ ≤ Lam N := hN₁ N hNN₁
-  have h2 : 2 ≤ exp (δ * Lam N) := by
-    have : log 2 ≤ δ * Lam N := by
-      rw [div_le_iff₀ hδ0] at hLam; linarith
-    calc (2 : ℝ) = exp (log 2) := (exp_log (by norm_num)).symm
-      _ ≤ _ := exp_le_exp.2 this
-  have hLam0 : 0 ≤ Lam N := Lam_nonneg (by linarith)
-  -- `1 + S ≤ 2 C exp(ρ c Λ)`
-  have hE1 : 1 ≤ exp (c * (ρ * Lam N)) := one_le_exp (by positivity)
-  have h1S : 1 + S ≤ 2 * C * exp (c * (ρ * Lam N)) := by
-    rw [hS]; nlinarith
-  calc T N ≤ exp (c' * Lam N) * (1 + S) := hstep
-    _ ≤ exp (c' * Lam N) * (2 * C * exp (c * (ρ * Lam N))) :=
-        mul_le_mul_of_nonneg_left h1S (exp_pos _).le
-    _ = C * (2 * exp ((c' + ρ * c) * Lam N)) := by
-        rw [show (c' + ρ * c) * Lam N = c' * Lam N + c * (ρ * Lam N) by ring, exp_add]; ring
-    _ ≤ C * (exp (δ * Lam N) * exp ((c' + ρ * c) * Lam N)) := by
-        apply mul_le_mul_of_nonneg_left _ (by linarith)
-        exact mul_le_mul_of_nonneg_right h2 (exp_pos _).le
-    _ = C * Fc c N := by
-        rw [Fc, ← exp_add]; congr 2; rw [hδ]; ring
-
 /-- The paper's numerology (§1.2, §6 Step 4): `2^{-1/3} < 0.7938`, hence
 `104 · 2^{-1/3} < 82.56` and `21.15 + 82.56 = 103.71 < 104`. -/
 theorem two_rpow_neg_third_lt : (2 : ℝ) ^ (-(1 : ℝ) / 3) < 0.7938 := by
@@ -205,10 +121,6 @@ theorem two_rpow_neg_third_lt : (2 : ℝ) ^ (-(1 : ℝ) / 3) < 0.7938 := by
     pow_le_pow_left₀ (by norm_num) hge 3
   rw [h] at this
   norm_num at this
-
-theorem paper_constants : (21.15 : ℝ) + (2 : ℝ) ^ (-(1 : ℝ) / 3) * 104 < 104 := by
-  have := two_rpow_neg_third_lt
-  linarith
 
 /-- Contraction of the subexponential scale under `N ↦ N^{1/10}` (the descent's recursive calls
 on integers `≤ N^{1/10}`, §6 Step 4). -/
@@ -361,13 +273,6 @@ theorem strong_induction_closure_two_scales (T : ℕ → ℝ) (hT0 : ∀ N, 0 �
         exact mul_le_mul_of_nonneg_right h3 hEpos.le
     _ = C * Fc c N := by
         rw [Fc, hE, ← exp_add]; congr 2; ring
-
-/-- The exponents of §6 Step 4 close: `104·2^{-1/3} < 82.56` and `104·10^{-1/3} < 48.28`. -/
-theorem runtime_constants_close : (21.4 : ℝ) + (2 : ℝ) ^ (-(1 : ℝ) / 3) * 104 < 104 ∧
-    (55 : ℝ) + (10 : ℝ) ^ (-(1 : ℝ) / 3) * 104 < 104 := by
-  have := two_rpow_neg_third_lt
-  have := ten_rpow_neg_third_lt
-  constructor <;> nlinarith
 
 /-- The space exponent of §6 Step 2 closes (additive recursion): `0 + 2^{-1/3}·38 < 38`. -/
 theorem space_constants_close : (0 : ℝ) + (2 : ℝ) ^ (-(1 : ℝ) / 3) * 38 < 38 ∧

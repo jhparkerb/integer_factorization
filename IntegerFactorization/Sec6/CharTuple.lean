@@ -28,7 +28,7 @@ This file is the part that does not depend on how one element is drawn:
   identically to the uncapped sampler off probability" `f`), then for every `[0, 1]`-valued `Φ`
   the capped tuples lose at most `L f` (one `ι`) and `L f₁ + L f₂` (both) against the uniform
   tuples.
-* `iid_pair_cert_ge`: with the count form of Lemma 5.1(3)'s `99/100` (`CertStmt`, proved as
+* `iid_pair_cert_ge`: with the count form of Lemma 5.1(3)'s `99/100` (proved as
   `jointKernel_card_le_four_frac_ge`), Step 2 finishes without timeout with good characters with
   probability
   `≥ 99/100 − L(f₁ + f₂)`, hence `≥ 98/100` once `L(f₁ + f₂) ≤ 1/100` (PDF p. 47).

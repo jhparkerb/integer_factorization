@@ -41,13 +41,6 @@ theorem latHom_cstar : C.latHom C.cstar = (C.rN : ZMod C.N) := by
   · simp
 
 open Classical in
-theorem LNBt_eq : C.LNBt = C.Bt.filter fun c => c - C.cstar ∈ C.latHom.ker := by
-  unfold LNBt
-  apply Finset.filter_congr
-  intro c _
-  rw [C.InLN_iff_latHom, AddMonoidHom.mem_ker, map_sub, C.latHom_cstar, sub_eq_zero]
-
-open Classical in
 open Classical in
 theorem filter_mem_ker_eq_LNBt (inst : DecidablePred fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) :
     @Finset.filter _ (fun c : C.Vec => c - C.cstar ∈ C.latHom.ker) inst C.Bt = C.LNBt := by

@@ -20,14 +20,14 @@ The proof of Lemma 5.1(3) (PDF p. 42) samples `(ℓ, s) ∈ I_ch(ι)` as follows
 
 This file proves the three algebraic facts that paragraph uses:
 
-* `gcd_X_pow_card_sub_X`, `natDegree_gcd_X_pow_card_sub_X_le`: over a finite field with `q`
+* `gcd_X_pow_card_sub_X`: over a finite field with `q`
   elements, `gcd(X^q − X, f) = ∏_{s : f(s) = 0} (X − s)`, of degree `r ≤ deg f`
   ("`g(X) := gcd(X^ℓ − X, f̃_ι(X))` (`r_ℓ := deg g ≤ d`)", "`g(X) = ∏ (X − s_m)`");
-* `cz_split_count`, `cz_split_prob`, `cz_third_lt`: for `g₁` a product of `≥ 2` distinct linear
+* `cz_split_count`: for `g₁` a product of `≥ 2` distinct linear
   factors, `gcd((X + u)^{(ℓ−1)/2} − 1, g₁)` is a proper nontrivial factor for at least
   `(ℓ − 3)/2` of the `u ∈ F_ℓ` ("splits any factor of degree `≥ 2` with probability
   `≥ (ℓ−3)/(2ℓ) > 1/3`");
-* `coprime_mod_iff_not_dvd_discr`, `ftil_coprime_mod_iff`: for monic `f̃ ∈ ℤ[X]` of positive
+* `coprime_mod_iff_not_dvd_discr`: for monic `f̃ ∈ ℤ[X]` of positive
   degree, `gcd(f̃ mod ℓ, f̃′ mod ℓ) = 1` in `F_ℓ[X]` iff `ℓ ∤ disc(f̃)` ("`gcd(f̃_ι, f̃′_ι) = 1`
   in `F_ℓ[X]` (equivalently `ℓ ∤ Δ̃_ι`)"), with `Δ̃ = discTilde θ = disc(minpoly_ℤ θ)`.
 
@@ -104,16 +104,6 @@ theorem gcd_X_pow_card_sub_X (f : K[X]) :
     gcd (X ^ Fintype.card K - X : K[X]) f =
       ∏ s ∈ (univ : Finset K).filter (fun s => f.eval s = 0), (X - C s) := by
   rw [X_pow_card_sub_X_eq_prod, gcd_prod_X_sub_C]
-
-/-- **`r_ℓ := deg g ≤ d`** (PDF p. 42): for `f ≠ 0`, `deg gcd(X^q − X, f)` is the number of
-distinct roots of `f` in `K`, at most `deg f`. -/
-theorem natDegree_gcd_X_pow_card_sub_X_le {f : K[X]} (hf : f ≠ 0) :
-    (gcd (X ^ Fintype.card K - X : K[X]) f).natDegree = f.roots.toFinset.card ∧
-      (gcd (X ^ Fintype.card K - X : K[X]) f).natDegree ≤ f.natDegree := by
-  have hT : (univ : Finset K).filter (fun s => f.eval s = 0) = f.roots.toFinset := by
-    ext s; simp [mem_roots hf]
-  rw [gcd_X_pow_card_sub_X, natDegree_prod_X_sub_C, hT]
-  exact ⟨rfl, (Multiset.toFinset_card_le _).trans (card_roots' f)⟩
 
 end FiniteField
 
@@ -278,38 +268,6 @@ theorem cz_split_count {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ 2) (S : Fins
   rw [hodd]
   omega
 
-/-- **Cantor–Zassenhaus split probability** (PDF p. 42): for `u ∼ Unif(F_ℓ)` the split succeeds
-with probability `≥ (ℓ−3)/(2ℓ)`. -/
-theorem cz_split_prob {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ ≠ 2) (S : Finset (ZMod ℓ))
-    (hS : 2 ≤ S.card) :
-    ((ℓ : ℝ) - 3) / (2 * ℓ) ≤ (((univ : Finset (ZMod ℓ)).filter fun u =>
-      0 < (gcd (czPoly ((ℓ - 1) / 2) u) (∏ s ∈ S, (X - C s))).natDegree ∧
-      (gcd (czPoly ((ℓ - 1) / 2) u) (∏ s ∈ S, (X - C s))).natDegree <
-        (∏ s ∈ S, (X - C s)).natDegree).card : ℝ) / (Fintype.card (ZMod ℓ)) := by
-  have h := cz_split_count hℓ S hS
-  have hl : (0 : ℝ) < ℓ := by exact_mod_cast (Fact.out : ℓ.Prime).pos
-  rw [ZMod.card, div_le_div_iff₀ (by positivity) hl]
-  have h' : ((ℓ : ℝ) - 3) ≤ 2 * ((univ : Finset (ZMod ℓ)).filter fun u =>
-      0 < (gcd (czPoly ((ℓ - 1) / 2) u) (∏ s ∈ S, (X - C s))).natDegree ∧
-      (gcd (czPoly ((ℓ - 1) / 2) u) (∏ s ∈ S, (X - C s))).natDegree <
-        (∏ s ∈ S, (X - C s)).natDegree).card := by
-    have := (Nat.cast_le (α := ℝ)).2 h
-    push_cast at this
-    have h3 : (ℓ : ℝ) - 3 ≤ ((ℓ - 3 : ℕ) : ℝ) := by
-      rcases le_or_gt 3 ℓ with h3 | h3
-      · rw [Nat.cast_sub h3]; simp
-      · rw [Nat.sub_eq_zero_of_le h3.le]; push_cast
-        have : (ℓ : ℝ) < 3 := by exact_mod_cast h3
-        linarith
-    linarith
-  nlinarith
-
-/-- **`(ℓ−3)/(2ℓ) > 1/3`** (PDF p. 42), for `ℓ > 9` (here `ℓ > x_ch/2`). -/
-theorem cz_third_lt {ℓ : ℕ} (hℓ : 9 < ℓ) : (1 : ℝ) / 3 < ((ℓ : ℝ) - 3) / (2 * ℓ) := by
-  have hl : (9 : ℝ) < ℓ := by exact_mod_cast hℓ
-  rw [div_lt_div_iff₀ (by norm_num) (by linarith)]
-  linarith
-
 end CantorZassenhaus
 
 section Discriminant
@@ -356,34 +314,6 @@ theorem coprime_mod_iff_not_dvd_discr {f : ℤ[X]} (hf : f.Monic) (hdeg : 0 < f.
     rw [resultant_eq_zero_iff]; simp [hfb0]
   rw [← hz, ← hpad, hmap, map_mul, hsign.mul_right_eq_zero]
   rfl
-
-/-- **`gcd(f̃_ι, f̃′_ι) = 1` in `F_ℓ[X]` iff `ℓ ∤ Δ̃_ι`** (PDF p. 42) for the repository's
-`f̃ = FormField.ftil` and `Δ̃ = discTilde θ = disc(minpoly_ℤ θ)` (equal to `disc(f̃)` under
-`F.Hyp`). -/
-theorem ftil_coprime_mod_iff (F : FormField) (hF : F.Hyp) (ℓ : ℕ) [Fact ℓ.Prime] :
-    gcd (F.ftil.map (Int.castRingHom (ZMod ℓ)))
-        (derivative (F.ftil.map (Int.castRingHom (ZMod ℓ)))) = 1 ↔
-      ¬ (ℓ : ℤ) ∣ discTilde F.θ := by
-  have hdeg : F.ftil.natDegree = F.d := natDegree_eq_of_degree_eq_some F.ftil_degree
-  rw [discTilde, hF.2.2.2.2.2]
-  exact coprime_mod_iff_not_dvd_discr F.ftil_monic (by have := hF.2.2.2.1; omega) ℓ
-
-/-- **`r_ℓ := deg g ≤ d`** (PDF p. 42) for the repository's `f̃ = FormField.ftil`: over `F_ℓ`,
-`g = gcd(X^ℓ − X, f̃ mod ℓ) = ∏_{s : f̃(s) ≡ 0} (X − s)` and `deg g ≤ d`. -/
-theorem ftil_gcd_X_pow_sub_X (F : FormField) (ℓ : ℕ) [Fact ℓ.Prime] :
-    gcd (X ^ ℓ - X : (ZMod ℓ)[X]) (F.ftil.map (Int.castRingHom (ZMod ℓ))) =
-      ∏ s ∈ (univ : Finset (ZMod ℓ)).filter
-        (fun s => (F.ftil.map (Int.castRingHom (ZMod ℓ))).eval s = 0), (X - C s) ∧
-    (gcd (X ^ ℓ - X : (ZMod ℓ)[X]) (F.ftil.map (Int.castRingHom (ZMod ℓ)))).natDegree ≤ F.d := by
-  have hdeg : F.ftil.natDegree = F.d := natDegree_eq_of_degree_eq_some F.ftil_degree
-  have hm := F.ftil_monic.map (Int.castRingHom (ZMod ℓ))
-  have hcard := ZMod.card ℓ
-  refine ⟨?_, ?_⟩
-  · have h := gcd_X_pow_card_sub_X (F.ftil.map (Int.castRingHom (ZMod ℓ)))
-    rwa [hcard] at h
-  · have := (natDegree_gcd_X_pow_card_sub_X_le hm.ne_zero).2
-    rw [hcard, F.ftil_monic.natDegree_map, hdeg] at this
-    exact this
 
 end Discriminant
 

@@ -3202,26 +3202,6 @@ theorem PolyCtx.adj_clause (C : PolyCtx) (_hP : C.P.Spec) (hL : LargeN C.P.N) {w
 
 /-! #### Sorried geometric inputs (paper `3083–3128`): box directions, windows and AP parameters -/
 
-/-- `Z₀(B̃) ≠ 0` and `Z₀(L̃_N ∩ B̃) ≠ 0` (non-degeneracy of both laws). -/
-theorem lemma_4_4_2_Z0_ne : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ lap : Bool,
-    C.Z0 (C.U0 lap) ≠ 0 := by
-  refine LN_mass.mono fun P _ h => ?_
-  intro C hCP hHyp lap
-  have hpos : 0 < C.Z0 C.Bt := by
-    unfold PolyCtx.Z0
-    exact Finset.sum_pos' (fun c _ => C.GLap_nonneg c)
-      ⟨0, C.zero_mem_Bt, C.GLap_pos C.zero_mem_Bt⟩
-  cases lap
-  · have hU0 : C.U0 false = C.Bt := by simp [PolyCtx.U0]
-    rw [hU0]
-    exact hpos.ne'
-  · have hU0 : C.U0 true = C.LNBt := by simp [PolyCtx.U0]
-    rw [hU0]
-    intro h0
-    have hle := h C hCP hHyp
-    rw [h0, mul_zero] at hle
-    linarith
-
 /-- **Evaluation data for the transfer `P₀ → P_Lap`** (Lemma 4.2(3)(c) at `r = 0`, no conditioning):
 the data `V` of Lemma 4.2(3) with evaluation points `a₁, a₂` (a single point if `a₁ = a₂`), no
 special

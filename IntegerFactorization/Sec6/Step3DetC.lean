@@ -75,17 +75,6 @@ theorem bits_pair_le_W {a b : ℤ} {C E : ℕ} (ha : a.natAbs < 2 ^ E) (hb : b.n
   show Sized.bits a + Sized.bits b ≤ _
   unfold W; omega
 
-theorem natAbs_ediv_lt {a b : ℤ} {E : ℕ} (ha : a.natAbs < 2 ^ E) : (a / b).natAbs < 2 ^ E :=
-  lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs a b) ha
-
-theorem natAbs_emod_lt {a b : ℤ} {E : ℕ} (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
-    (a % b).natAbs < 2 ^ E := by
-  rcases eq_or_ne b 0 with rfl | hb0
-  · simpa using ha
-  · have h1 := Int.emod_nonneg a hb0
-    have h2 := Int.emod_lt a hb0
-    omega
-
 theorem lt_pow_mono {a e e' : ℕ} (h : a < 2 ^ e) (he : e ≤ e') : a < 2 ^ e' :=
   lt_of_lt_of_le h (Nat.pow_le_pow_right (by norm_num) he)
 

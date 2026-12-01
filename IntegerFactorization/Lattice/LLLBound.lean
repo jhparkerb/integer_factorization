@@ -8,8 +8,7 @@ Let `B0 ≥ 1` bound the squared lengths of the input rows. Along the run:
 * every Gram–Schmidt length satisfies `‖b*_l‖² ≤ B0`, so `d_l ≤ B0^l`;
 * every row outside the one being size-reduced has `‖b_j‖² ≤ n B0`; inside that row the
   coefficients obey `|μ_{jl}| + 1/2 ≤ (3/2)^{j-1-i} (M0 + 1/2)` with `M0 = n B0^{n+1}`;
-* hence every row has `‖b_j‖² ≤ X := B0 (1 + n (2^n (M0 + 1))²)` (`Inv.row_le`); the Gram–Schmidt
-  values obey `|U_l(x, y)| ≤ d_l ‖x‖ ‖y‖` (`abs_U_le`).
+* hence every row has `‖b_j‖² ≤ X := B0 (1 + n (2^n (M0 + 1))²)`.
 -/
 
 namespace IntegerFactorization.LLL
@@ -23,9 +22,6 @@ variable {m : ℕ}
 
 /-- `M0 = n B0^{n+1}`. -/
 noncomputable def M0 (n B0 : ℕ) : ℝ := n * (B0 : ℝ) ^ (n + 1)
-
-/-- The global squared-length bound `X = B0 (1 + n (2^n (M0 + 1))²)`. -/
-noncomputable def Xb (n B0 : ℕ) : ℝ := B0 * (1 + n * (2 ^ n * (M0 n B0 + 1)) ^ 2)
 
 /-- Row part of the invariant. -/
 def RowsInv (n B0 : ℕ) (bz : ℕ → Fin m → ℤ) : Prop :=
@@ -325,76 +321,6 @@ theorem Inv_step {n B0 : ℕ} (hB : 1 ≤ B0) {bz bz' : ℕ → Fin m → ℤ} (
         nlinarith
 
 /-! ### Consequences -/
-
-theorem Inv.row_le {n B0 : ℕ} (hB : 1 ≤ B0) {bz : ℕ → Fin m → ℤ} (hI : Inv n B0 bz)
-    {j : ℕ} (hj : j < n) : ‖bR bz j‖ ^ 2 ≤ Xb n B0 := by
-  obtain ⟨hP, hgs, hrows⟩ := hI
-  have hB' : (1 : ℝ) ≤ B0 := by exact_mod_cast hB
-  have hMpos : 0 ≤ M0 n B0 := by unfold M0; positivity
-  have hX : (n : ℝ) * B0 ≤ Xb n B0 := by
-    unfold Xb
-    have : (n : ℝ) ≤ n * (2 ^ n * (M0 n B0 + 1)) ^ 2 := by
-      have : (1 : ℝ) ≤ (2 ^ n * (M0 n B0 + 1)) ^ 2 := by
-        have : (1 : ℝ) ≤ 2 ^ n * (M0 n B0 + 1) := by
-          have := one_le_pow₀ (M₀ := ℝ) (a := 2) (n := n) (by norm_num); nlinarith
-        nlinarith
-      have : (0 : ℝ) ≤ n := by positivity
-      nlinarith
-    nlinarith
-  cases hs : findSize n bz with
-  | none =>
-    simp only [RowsInv, hs] at hrows
-    exact (hrows j hj).trans hX
-  | some p =>
-    obtain ⟨j0, i0⟩ := p
-    simp only [RowsInv, hs] at hrows
-    obtain ⟨hj0, hi0, -, hprev, hcol⟩ := findSize_some hs
-    obtain ⟨hgt, hμ⟩ := hrows
-    rcases Nat.lt_trichotomy j j0 with h1 | h1 | h1
-    · exact (row_le_of_noviol hP hgs hj (hprev j h1)).trans hX
-    · subst h1
-      have hc : 0 ≤ 2 ^ n * (M0 n B0 + 1) := by positivity
-      have := norm_sq_row_le (b := bR bz) (j := j) (B0 := B0) (c := 2 ^ n * (M0 n B0 + 1))
-        (fun l hl => hgs l (by omega)) hc (fun l hl => by
-          rcases Nat.lt_or_ge i0 l with h2 | h2
-          · have h := hcol l h2 hl
-            have : ¬ (1 / 2 < |gsMu (bR bz) j l|) := by
-              rw [← sizeViol_iff hP j (by omega : l < n)]; simp [h]
-            have : (1 : ℝ) ≤ 2 ^ n * (M0 n B0 + 1) := by
-              have := one_le_pow₀ (M₀ := ℝ) (a := 2) (n := n) (by norm_num); nlinarith
-            linarith [not_lt.1 ‹¬ (1 / 2 < |gsMu (bR bz) j l|)›]
-          · have h := hμ l h2
-            have : (3 / 2 : ℝ) ^ (j - 1 - i0) ≤ 2 ^ n := by
-              calc (3 / 2 : ℝ) ^ (j - 1 - i0) ≤ 2 ^ (j - 1 - i0) :=
-                    pow_le_pow_left₀ (by norm_num) (by norm_num) _
-                _ ≤ 2 ^ n := pow_le_pow_right₀ (by norm_num) (by omega)
-            have : (3 / 2 : ℝ) ^ (j - 1 - i0) * (M0 n B0 + 1 / 2) ≤ 2 ^ n * (M0 n B0 + 1) := by
-              apply mul_le_mul this (by linarith) (by positivity) (by positivity)
-            linarith)
-      unfold Xb
-      have hj' : (j : ℝ) ≤ n := by exact_mod_cast hj.le
-      have : (j : ℝ) * (2 ^ n * (M0 n B0 + 1)) ^ 2 ≤ n * (2 ^ n * (M0 n B0 + 1)) ^ 2 :=
-        mul_le_mul_of_nonneg_right hj' (sq_nonneg _)
-      have hB0 : (0 : ℝ) ≤ B0 := by positivity
-      nlinarith
-    · exact (hgt j h1 hj).trans hX
-
-theorem norm_proj_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (b : ℕ → E) (l : ℕ) (x : E) : ‖proj b l x‖ ≤ ‖x‖ := by
-  have h : ⟪proj b l x, x - proj b l x⟫ = 0 :=
-    (mem_orthogonal' _ _).1 (proj_mem_orth b l x) _ (sub_proj_mem b l x)
-  have := pyth h
-  rw [add_sub_cancel] at this
-  have : ‖proj b l x‖ ^ 2 ≤ ‖x‖ ^ 2 := by rw [this]; nlinarith [sq_nonneg ‖x - proj b l x‖]
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
-
-theorem abs_U_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (b : ℕ → E) (l : ℕ) (x y : E) : |U b l x y| ≤ dd b l * (‖x‖ * ‖y‖) := by
-  rw [U, abs_mul, abs_of_nonneg (dd_nonneg b l)]
-  apply mul_le_mul_of_nonneg_left _ (dd_nonneg b l)
-  calc _ ≤ ‖proj b l x‖ * ‖proj b l y‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖x‖ * ‖y‖ := mul_le_mul (norm_proj_le b l x) (norm_proj_le b l y)
-        (norm_nonneg _) (norm_nonneg _)
 
 theorem abs_coord_le (x : Fin m → ℤ) (s : Fin m) : ((x s : ℝ)) ^ 2 ≤ ‖toE x‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]

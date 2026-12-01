@@ -180,8 +180,6 @@ theorem dd_zero (b : ℕ → E) : dd b 0 = 1 := by simp [dd]
 theorem dd_succ (b : ℕ → E) (l : ℕ) : dd b (l + 1) = dd b l * ‖gs b l‖ ^ 2 := by
   simp [dd, prod_range_succ]
 
-theorem dd_nonneg (b : ℕ → E) (l : ℕ) : 0 ≤ dd b l := prod_nonneg fun _ _ => by positivity
-
 theorem U_self (b : ℕ → E) (l : ℕ) : U b l (b l) (b l) = dd b (l + 1) := by
   rw [U, dd_succ, ← gs_eq_proj, real_inner_self_eq_norm_sq]
 

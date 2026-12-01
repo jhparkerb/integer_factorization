@@ -9,7 +9,7 @@ import IntegerFactorization.Sec6.LapSamplerDist
 `|Q_good| ≥ ¾|P₀(g₀, g₁)|`" (Lemma 4.6(2), PDF p. 39), with `Q_good` for the capped
 `DescentTree` (`PolyCtx.QgoodC`, `PolyCtx.DescentReadyC`, `Sec6/DescentTreeComp.lean`).
 
-The assembly is that of `lemma_4_6_2` (`Sec6/Lemma46.lean`): the Markov bound over `Q₀(g₀,g₁)`
+The assembly is that of the paper's proof: the Markov bound over `Q₀(g₀,g₁)`
 (`bad_le_badBoundC`), the total-variation step (`expect_expect_le_E2_of_samplerLaw`), the
 leading-coefficient
 and derivative steps, the numerics, and the path telescoping for the capped tree

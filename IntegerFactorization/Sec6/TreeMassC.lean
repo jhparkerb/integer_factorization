@@ -3,14 +3,14 @@ import IntegerFactorization.Sec6.RootTimeoutC
 /-!
 # The failure mass of the capped relaxed tree (Lemma 4.6(2), PDF pp. 40–41)
 
-The proof of Lemma 4.6(2) (PDF pp. 40–41) telescopes the failure probability of `DescentTree`
-along the relaxed tree (`Sec6/Lemma46Tree.lean`: `nodeBad`, `nodeStep`, `badSum`, `rootBad`,
-`rootStep`, `rootSum`). For the capped `DescentTree` (Definition 4.5 with the caps of p. 45) the
-same quantities are taken with the capped trial loops: the acceptance probabilities `accC`,
-`accRootC` (`Sec6/TrialLoopC.lean`) and the capped loops' `FAIL` probabilities.
+The proof of Lemma 4.6(2) (PDF pp. 40–41) telescopes the failure probability of `DescentTree` along
+the relaxed tree (`Sec6/Lemma46Tree.lean`: `nodeBad`, `nodeStep`, `rootBad`, `rootStep`). For the
+capped `DescentTree` (Definition 4.5 with the caps of p. 45) the same quantities are taken with the
+capped trial loops: the acceptance probabilities `accC`, `accRootC` (`Sec6/TrialLoopC.lean`) and the
+capped loops' `FAIL` probabilities.
 
-* `nodeBadC`, `nodeStepC`, `badSumC`, `rootBadC`, `rootStepC`, `rootSumC`: as in
-  `Sec6/Lemma46Tree.lean`, with the capped loops.
+* `nodeBadC`, `nodeStepC`, `rootBadC`, `rootStepC`: as in `Sec6/Lemma46Tree.lean`, with the
+  capped loops; `badSumC`, `rootSumC`: their iterates down the tree.
 * `nodeStepC_le`, `rootStepC_le`: one level of the capped tree weighs at most as much as one
   level of the exact tree, for a nonnegative weight (`accC_le`, `accRootC_le`: the capped loops
   accept each pair at most as often).

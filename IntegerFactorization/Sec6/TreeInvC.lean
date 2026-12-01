@@ -14,8 +14,7 @@ valuation". For the exact-draw tree this is `DescCtx.TreeInv` (Sec6/Step3.lean) 
 `descentTreeC` (Definition 4.5 with the caps of p. 45), almost surely (`Comp.AEOut`; the accepted
 coins give `w̃ > 0` only almost surely, Sec6/AEOutC.lean):
 
-* `aeOut_iterate_seqPass`: the parity bookkeeping of a loop over children (as
-  `DOut.all_seqList_par`);
+* `aeOut_iterate_seqPass`: the parity bookkeeping of a loop over children;
 * `aeOut_algNodeC`: the output of `AlgNode(ι, q, r_q)` satisfies `NodePost ι q r_q` (entries fine,
   lengths balance to `[s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q]`) and every node has `gcd(a g₁ − b g₀, N)
   = 1` and sign `±1`;
@@ -30,7 +29,7 @@ open Phase
 
 namespace Comp
 
-/-- **Parity bookkeeping over a loop of children** (`DOut.all_seqList_par` for `seqC`): if each
+/-- **Parity bookkeeping over a loop of children** (for `seqC`): if each
 body's `ok` output `r` has `R` on its entries and `∑_{y ∈ r} g i y ≡ c x i (mod 2)`, then from an
 accumulated list with the same properties (total `K i`), the loop's `ok` output has them with total
 `K i + ∑_x c x i`, almost surely. -/
@@ -239,7 +238,7 @@ input (`EntryOK`), `gcd(a g₁ − b g₀, N) = 1` and the sign `σ_par = ±1`. 
 def NodeOK (nd : NodeOut) : Prop := X.EntryOK nd.a ∧ X.NodeG nd.a ∧ (nd.σ = 1 ∨ nd.σ = -1)
 
 open Classical in
-/-- The postcondition of the capped `AlgNode(ι, q, r_q)` (as `NodePost`): the nodes satisfy
+/-- The postcondition of the capped `AlgNode(ι, q, r_q)` : the nodes satisfy
 `NodeOK`, and the lengths balance to `[s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q] (mod 2)`. -/
 def NodeOutPost (ι : Side) (q rq : ℕ) (l : List NodeOut) : Prop :=
   (∀ nd ∈ l, X.NodeOK nd) ∧ ∀ i, X.ParIdx i →
@@ -256,7 +255,7 @@ theorem nodeAcc_of (ι : Side) {j q rq : ℕ} {s : ℤ} {a : NodeAccTuple} (hae 
 open Classical in
 /-- **The capped `AlgNode(ι, q, r_q)` satisfies `NodeOutPost`, almost surely** (Definition 4.5(2),
 PDF pp. 38–39; the balance of PDF p. 48), for `q` prime in `(B, Q₀]` and `σ_par = ±1`, under the
-tuned-parameter facts of Lemma 2.8 (`hT`, as for the exact tree, `inv_algNode2`). -/
+tuned-parameter facts of Lemma 2.8 (`hT`). -/
 theorem aeOut_algNodeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
@@ -306,7 +305,7 @@ theorem aeOut_algNodeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X
       (Comp.aeOut_trialLoopC (Comp.Ok.meas (by okn_tac)) htrial _) fun acc hacc => ?_
     obtain ⟨hw, hae, hinv⟩ := hacc
     set w := acc.1.1 with hwdef
-    -- facts about the accepted pair (as `inv_algNode2`)
+    -- facts about the accepted pair
     obtain ⟨hwBq, hlam⟩ := Finset.mem_filter.1 hw.mem
     obtain ⟨hTn1, hTn2⟩ := hT j q hjJ hjb w hwBq
     have hqb : ¬ (q : ℤ) ∣ w.2 := not_dvd_snd_of_lam hq hlam hw.cop

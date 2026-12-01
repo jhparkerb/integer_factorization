@@ -4,8 +4,8 @@ import IntegerFactorization.Sec3.LatticeBox
 # Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`
 (PDF pp. 24–28), item L3.6(4)
 
-Depth 1: `lemma_3_6_4` is proved from skeleton steps, one theorem per
-claim of the paper's proof.
+The steps of the paper's proof, one theorem per claim; the proof of Theorem 1.1 uses them through
+the capped descent (`cleanSet_AcleanSet_of_goodNode`, Sec6/TreeCancel.lean).
 
 * **Pruning to `A⁰_clean`** (`card_A0clean_ge`, proved): `A₀ \ A⁰_clean` is covered by the
   five deletions of the paper (coprimality to `N`, (i), (iii′), (ii) on points obeying (iii′),
@@ -14,7 +14,7 @@ claim of the paper's proof.
   `m_AP(a₁, a₂)` on `A⁰_clean`, `f'' := f/gcd(f,3)` obeys `f'' ≥ L_N(1/3,10.6)` (`L13_le_fpp`)
   and `f'' ≤ f♭ K₀^r E_gcd^r L_N(1/3,4.01)` (`fpp_le_fflat_mul`, the classes (a)–(c)); so
   `f♭ > H₀`, and the pairs with `f♭ > H₀` are few (`card_A0clean_flat_large_le`).
-* **Final pruning** (`lemma_3_6_4`, proved): `A_clean` is the set of `a₁ ∈ A⁰_clean` with at most
+* **Final pruning**: `A_clean` is the set of `a₁ ∈ A⁰_clean` with at most
   `¼|A⁰_clean|` partners `a₂` failing the `S_bad` condition; Markov's inequality (by double
   counting the ordered pairs) bounds `|A⁰_clean \ A_clean| ≤ 4L_N(1/3,1.50)`, and the partner count
   uses the wedge bound `card_A0clean_wedge_le`.
@@ -4467,11 +4467,5 @@ theorem cleanSet_AcleanSet (hC : ClassicalInputs) : EvParams fun P =>
       · have := mul_le_mul_of_nonneg_left hc2a hL'pos.le
         have h' : 1 / 2 * L' * (C.card : ℝ) ≤ L' * A.card := by linarith
         convert h' using 2
-
-/-- **L3.6(4)** (existential form). -/
-theorem lemma_3_6_4 (hC : ClassicalInputs) : EvParams fun P =>
-    ∀ (g₀ g₁ : ℕ) (D : AncestorData), P.AncestorHyp g₀ g₁ D →
-      ∃ Aclean, P.CleanSet g₀ g₁ D Aclean :=
-  (cleanSet_AcleanSet hC).mono fun _ _ h g₀ g₁ D hD => ⟨_, h g₀ g₁ D hD⟩
 
 end IntegerFactorization

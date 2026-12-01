@@ -14,13 +14,6 @@ open Real Filter
 
 /-! ### Lemma 2.8 -/
 
-/-- **Definition 2.7 is satisfiable** (used by Lemma 2.8): for every `N > N_alg` there is an
-admissible
-record. (Its `(ln N)^{O(1)}` computation is charged as Lemma 2.8 states it, by the named
-charges `paramsC` and `paramBC` of `Sec6/FactorC.lean`.) -/
-theorem Params.exists_spec (N : ℕ) (hN : Nalg < N) : ∃ P : Params, P.N = N ∧ P.Spec :=
-  ⟨Params.ofN N, rfl, Params.ofN_spec N hN⟩
-
 /-- **L2.8(1)** -/
 theorem d_odd_r0_Q0_bounds : EvParams fun P =>
     9 ≤ P.d ∧ Odd P.d ∧ 10 ≤ P.r0 ∧
@@ -31,31 +24,6 @@ theorem d_odd_r0_Q0_bounds : EvParams fun P =>
   obtain ⟨h1, h2, -, h4, h5⟩ := Params.d_r0_Q0_bounds_of_Ups_ge hP hU hpow
   exact ⟨h1, Params.d_odd, h2, h4, h5⟩
 
-
-/-- **L2.8(1)**, asymptotic part: `d = (½ + o(1))Υ`, `ln Q₀ = (⅓ + o(1))Λ_{2/3}`. -/
-theorem lemma_2_8_1_asymp (ε : ℝ) (hε : 0 < ε) : EvParams fun P =>
-    |(P.d : ℝ) / Ups P.N - 1 / 2| ≤ ε ∧ |log P.Q0 / Lambda23 P.N - 1 / 3| ≤ ε := by
-  apply EvParams.of_eventually
-  filter_upwards [eventually_Ups_ge (max 40 (4 / ε)), eventually_Ups_pow_le,
-    eventually_log_ge (max (exp 1) (9 / ε))] with N hU hpow hl P hPN hP
-  subst hPN
-  have hU40 : 40 ≤ Ups (P.N : ℝ) := le_trans (le_max_left _ _) hU
-  have hUε : 4 / ε ≤ Ups (P.N : ℝ) := le_trans (le_max_right _ _) hU
-  have hle : exp 1 ≤ log (P.N : ℝ) := le_trans (le_max_left _ _) hl
-  have hlε : 9 / ε ≤ log (P.N : ℝ) := le_trans (le_max_right _ _) hl
-  have hεU : 4 ≤ ε * Ups (P.N : ℝ) := by rwa [div_le_iff₀ hε, mul_comm] at hUε
-  have hεl : 9 ≤ ε * log (P.N : ℝ) := by rwa [div_le_iff₀ hε, mul_comm] at hlε
-  refine ⟨?_, Params.logQ0_near hP hU40 hpow hle hε hεU hεl⟩
-  have hU0 : 0 < Ups (P.N : ℝ) := by linarith
-  have hΥ := abs_le.1 hP.Υh_near
-  have hΥ0' : (0 : ℚ) ≤ P.Υh := by
-    have : (0 : ℝ) ≤ P.Υh := by linarith
-    exact_mod_cast this
-  obtain ⟨hd1, hd2⟩ := Params.d_bounds hΥ0'
-  rw [abs_le]
-  constructor
-  · rw [le_sub_iff_add_le, le_div_iff₀ hU0]; nlinarith
-  · rw [sub_le_iff_le_add, div_le_iff₀ hU0]; nlinarith
 
 /-- **L2.8(2)** -/
 theorem lemma_2_8_2 : EvParams fun P =>
@@ -88,19 +56,6 @@ theorem descent_ladder_bounds : EvParams fun P =>
   obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hq
   exact ⟨Params.ycap_le hP hL hj, Params.B_le_ycap hP hL j, Params.E_le hP hL hBq hqQ,
     Params.log_ratio hP hL hj hq⟩
-
-/-- **L2.8(3)**, descent chains: every chain `p_t ∈ I_{j_t}` with `j_{t+1} ≥ j_t + 2` has length
-`≤ ⌈J/2⌉ ≤ 0.65 ln ln N`, `E_{p_t} > 8 E_{p_{t+1}}`, and `∑ ln(2E_{p_t}) ≤ 0.40 Λ_{2/3}`. -/
-theorem lemma_2_8_3_chain : EvParams fun P =>
-    ∀ (r : ℕ) (p j : ℕ → ℕ), (∀ t < r, j t < P.J ∧ P.InBucket (j t) (p t)) →
-      (∀ t, t + 1 < r → j t + 2 ≤ j (t + 1)) →
-      r ≤ (P.J + 1) / 2 ∧ ((P.J + 1) / 2 : ℕ) ≤ 0.65 * log (log P.N) ∧
-      (∀ t, t + 1 < r → 8 * P.Efun (p (t + 1)) < P.Efun (p t)) ∧
-      ∑ t ∈ Finset.range r, log (2 * P.Efun (p t)) ≤
-        8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ∧
-      8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ≤ 0.40 * Lambda23 P.N := by
-  refine Params.evLargeN.mono fun P hP hL => ?_
-  exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
 /-- **Lemma 2.8, "Moreover" clause** `ParamsValid(N)` holds and `x_ch` has bit length
 `K_ch + 1 ≤ L_N(1/3, 3/5)`. -/

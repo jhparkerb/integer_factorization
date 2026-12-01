@@ -16,8 +16,8 @@ coin therefore has `p_acc > 0` almost surely (`Primitives.aeOut_drawB`), which w
   of `Sec6/TreeBal.lean`: `a ∈ Λ_{q,r_q} ∩ B_q`, `gcd(a, b) = 1`, `q ∣ f_ι(a)`, the ranges, the
   tuned `y ≥ 2¹⁰⁰`, both weights `> 0`), `NodeG` (`gcd(a g₁ − b g₀, N) = 1`, the gate) and
   `NodeAccInv` (the recorded values), almost surely;
-* `aeOut_rootTrialC_ae`: an accepted root payload satisfies `RootAcc`
-  (`n_rat = (a₀g₁ − b₀g₀)/q₀ > 0`, `B`-smooth, `NodeG`), `RootAcc2` (the exact-draw root data)
+* `aeOut_rootTrialC_ae`: an accepted root payload satisfies
+  `n_rat = (a₀g₁ − b₀g₀)/q₀ > 0`, `B`-smooth and `NodeG`, `RootAcc2` (the root data)
   and `RootAccInv`, almost surely.
 -/
 
@@ -68,11 +68,6 @@ variable (X : DescCtx) (prim : Primitives) {fac : ℕ → Comp (List (ℕ × ℕ
 /-- The value of `tunedC` (Lemma 2.8's on-demand evaluation). -/
 theorem out_tunedC [StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) (ω : ℕ → Bool) :
     (X.tunedC prim num den k).out ω = some (X.C.P.tuned ((num : ℚ) / den) k) := rfl
-
-/-- The value of `wtC` (Lemma 3.5(1)). -/
-theorem out_wtC [StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) (ω : ℕ → Bool) :
-    (X.wtC prim y u fl).out ω =
-      some ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den) := rfl
 
 /-- The almost-sure part of a node trial's acceptance: the gate `gcd(a g₁ − b g₀, N) = 1`, the
 tuned smoothness bounds `y ≥ 2¹⁰⁰` and both weights `> 0` (the accepted coin). -/

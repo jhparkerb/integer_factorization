@@ -86,37 +86,6 @@ section Comb
 
 variable {α β : Type}
 
-/-- Time across `c >>= (none ↦ restart | some a ↦ k a)`. -/
-theorem tb_bindOpt [Sized α] {c : Comp (Option α)} {k : α → Comp (DOut β)} {e₁ e₂ : ℝ≥0∞}
-    {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail)
-    (hc : c.TB e₁ fun o => ∀ a, o = some a → Q a) (hkm : ∀ a, (k a).Meas)
-    (hk : ∀ a, Q a → (k a).TB e₂ R) :
-    (c >>=ᶜ fun o => match o with
-      | none => Comp.pure .fail
-      | some a => k a).TB (e₁ + e₂) R := by
-  refine hc.bind (fun o => ?_) fun o ho => ?_
-  · rcases o with _ | a
-    · exact Comp.meas_pure _
-    · exact hkm a
-  · rcases o with _ | a
-    · exact (Comp.tb_pure hfail).mono zero_le fun _ h => h
-    · exact hk a (ho a rfl)
-
-/-- Space across `c >>= (none ↦ restart | some a ↦ k a)`. -/
-theorem sb_bindOpt [Sized α] {c : Comp (Option α)} {k : α → Comp (DOut β)} {s₁ S : ℕ∞}
-    {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail) (h1 : 1 ≤ S)
-    (hc : c.SB s₁ fun o => ∀ a, o = some a → Q a) (hS : s₁ ≤ S)
-    (hk : ∀ a, Q a → ∃ s₂ : ℕ∞, (Sized.bits (some a) : ℕ∞) + s₂ ≤ S ∧ (k a).SB s₂ R) :
-    (c >>=ᶜ fun o => match o with
-      | none => Comp.pure .fail
-      | some a => k a).SB S R := by
-  refine hc.bind hS fun o ho => ?_
-  rcases o with _ | a
-  · refine ⟨0, ?_, Comp.sb_pure hfail⟩
-    show ((1 + 0 : ℕ) : ℕ∞) + 0 ≤ S
-    simpa using h1
-  · exact hk a (ho a rfl)
-
 /-- Space across `bindDC`: `fail` and `split` stop at no cost. -/
 theorem sb_bindDC [Sized α] {c : Comp (DOut α)} {f : α → Comp (DOut β)} {s₁ S : ℕ∞}
     {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail) (hsplit : ∀ g, R (.split g))
@@ -200,18 +169,6 @@ theorem sb_bind_add [Sized α] {c : Comp α} {f : α → Comp β} {s₁ b s₂ :
     (c >>=ᶜ f).SB (s₁ + (b + s₂)) R :=
   hc.bind le_self_add fun x hx =>
     ⟨s₂, (add_le_add_left (hf x hx).1 s₂).trans le_add_self, (hf x hx).2⟩
-
-theorem sb_opt_add [Sized α] {c : Comp (Option α)} {k : α → Comp (DOut β)} {s₁ b s₂ : ℕ∞}
-    {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail)
-    (hc : c.SB s₁ fun o => (∀ a, o = some a → Q a) ∧ (Sized.bits o : ℕ∞) ≤ b)
-    (hk : ∀ a, Q a → (k a).SB s₂ R) :
-    (c >>=ᶜ fun o => match o with
-      | none => Comp.pure .fail
-      | some a => k a).SB (s₁ + (b + s₂)) R :=
-  sb_bind_add hc fun o ho => ⟨ho.2, by
-    rcases o with _ | a
-    · exact (Comp.sb_pure hfail).mono zero_le fun _ h => h
-    · exact hk a (ho.1 a rfl)⟩
 
 theorem sb_dc_add [Sized α] {c : Comp (DOut α)} {f : α → Comp (DOut β)} {s₁ b s₂ : ℕ∞}
     {Q : α → Prop} {R : DOut β → Prop} (hfail : R .fail)

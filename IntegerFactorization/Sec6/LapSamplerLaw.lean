@@ -909,34 +909,5 @@ theorem lawNum : EvParams LawNum := by
 
 end Params
 
-/-- **Lemma 4.2(2), the sampler and its law** (PDF pp. 29–30), for every sufficiently large `N`
-and every `(g₀, g₁, h₀)` satisfying Definition 4.1:
-* the capped sampler is measurable and returns a value on every coin sequence;
-* it outputs `c̃` with probability at most `P_alg(c̃)`, times out with probability
-  `≤ e^{−5(ln N)²}` ("Capping … fails with probability `≤ e^{−5(ln N)²}`"), and timeout plus the
-  outputs in `L̃_N ∩ B̃` have probability `1`;
-* `P_alg` is a probability law on `L̃_N ∩ B̃`;
-* `P_alg(c̃) = N Ẑ₁^{−(d+1)} (1 + O(L_N(2/3, −0.98))) G_Lap(c̃)` (with `O`-constant `1`);
-* `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`. -/
-theorem lemma_4_2_2 : EvParams fun P => ∀ (prim : Primitives) [StatedStepCosts prim.C]
-  (C : PolyCtx), C.P = P → C.Hyp →
-    (C.lapSampler prim).Meas ∧ (C.lapSampler prim).Returns ∧
-    (∀ c, (C.lapSampler prim).outProb (· = some c) ≤ ENNReal.ofReal (C.Palg c)) ∧
-    (C.lapSampler prim).outProb (· = none) ≤ ENNReal.ofReal (Real.exp (-5 * Real.log C.N ^ 2)) ∧
-    (C.lapSampler prim).outProb (· = none) +
-      ∑ c ∈ C.LNBt, (C.lapSampler prim).outProb (· = some c) = 1 ∧
-    (∀ c, 0 ≤ C.Palg c) ∧ (∀ c, c ∉ C.LNBt → C.Palg c = 0) ∧ ∑ c ∈ C.LNBt, C.Palg c = 1 ∧
-    (∀ c ∈ C.LNBt, |C.Palg c - (C.N : ℝ) / C.P.Z1hat C.P.zetaNum ^ (C.d + 1) * C.GLap c| ≤
-      L23 C.N (-0.98) * ((C.N : ℝ) / C.P.Z1hat C.P.zetaNum ^ (C.d + 1) * C.GLap c)) ∧
-    ∀ S ⊆ C.LNBt, |∑ c ∈ S, C.Palg c - C.P0 C.LNBt S| ≤ L23 C.N (-1 / 2) :=
-  ((Params.radius_params.and Params.evLargeN).and Params.lawNum).mono
-    fun P hP ⟨⟨hR, hL⟩, hN⟩ prim _ C hCP hH => by
-      subst hCP
-      exact ⟨C.meas_lapSampler prim, C.returns_lapSampler prim,
-        PolyCtx.lapSampler_some_le prim hP hL hH hR, PolyCtx.lapSampler_none_le prim hP hL hH hR,
-        PolyCtx.lapSampler_mass prim hP hL hH hR, C.Palg_nonneg hR, fun _ hc => C.Palg_out hc,
-        PolyCtx.sum_Palg hP hL hH hR, fun _ hc => PolyCtx.Palg_near hP hL hH hR hN hc,
-        fun S hS => PolyCtx.Palg_tv hP hL hH hR hN S hS⟩
-
 end IntegerFactorization
 

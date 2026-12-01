@@ -32,12 +32,6 @@ theorem roundQ_spec (l d : ℤ) (hd : 0 < d) : 2 * |l - roundQ l d * d| ≤ d :=
   rw [← abs_two, ← abs_mul, abs_le]
   constructor <;> nlinarith
 
-theorem roundQ_abs_le (l d : ℤ) (hd : 0 < d) : |roundQ l d * d| ≤ |l| + d := by
-  have := roundQ_spec l d hd
-  have h := abs_sub_abs_le_abs_sub (roundQ l d * d) l
-  rw [abs_sub_comm] at h
-  linarith [abs_nonneg (l - roundQ l d * d)]
-
 /-! ### The position of the first size violation -/
 
 /-- Position of the first size violation (`n(n+1)` if there is none). -/

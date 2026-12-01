@@ -6,8 +6,7 @@ import IntegerFactorization.Sec6.CharLaw
 
 The proof of Lemma 4.6(2) (PDF p. 40): "If `DescentTree(q₀)` outputs `FAIL`, then along the
 chain of picks some node `r ≤ r_max` goes bad: its local goodness fails, it times out, its pick
-lies outside `A_clean`, or `E_sk` holds." For the exact tree this is `algNode_pfail` and
-`lemma_4_6_2_tree_local` (`Sec6/Lemma46Tree.lean`); here the same induction for the capped
+lies outside `A_clean`, or `E_sk` holds." Here this is the induction for the capped
 program `algNodeC`, `descentTreeC` (Definition 4.5 with the caps of p. 45), with the capped
 quantities `nodeBadC`, `badSumC`, `rootSumC` (`Sec6/TreeMassC.lean`):
 
@@ -247,7 +246,7 @@ theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok)
   exact Comp.toReal_det_le (X.out_boxSetupC_lg prim v.q v.rq) _ _
 
 open Classical in
-/-- **The children of an accepted pair in the capped tree** (as `pfail_kids_le`, PDF p. 40):
+/-- **The children of an accepted pair in the capped tree** (PDF p. 40):
 the program's children are among the relaxed children `kids v a`, and their gates pass; union
 bound over the two sides. -/
 theorem nodeContC_fail [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
@@ -363,8 +362,8 @@ theorem Q0_lt_N (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hQ1 : 1 ≤ X.C.P.Q0) :
   show X.C.P.Q0 < X.C.P.N; omega
 
 open Classical in
-/-- **Failure localization at an algebraic node of the capped tree** (as `algNode_pfail`,
-PDF p. 40): `Pr[AlgNode(v) = FAIL] ≤ ∑_{r < depth(v)} badSumC r v`. Union bound over the
+/-- **Failure localization at an algebraic node of the capped tree** (PDF
+p. 40): `Pr[AlgNode(v) = FAIL] ≤ ∑_{r < depth(v)} badSumC r v`. Union bound over the
 children (`nodeContC_fail`) along the relaxed tree; the bucket index rises by `≥ 2` per level,
 so the depth is `≤ (J − j(q) + 1)/2` and the fuel is never reached. -/
 theorem algNodeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
@@ -566,8 +565,8 @@ theorem rootContC_fail [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
           rw [List.sum_toFinset _ hn2]; unfold rootKids; rw [List.map_map]; rfl
 
 open Classical in
-/-- **Failure localization for the capped `DescentTree(q₀)`** (as `lemma_4_6_2_tree_local`,
-PDF p. 40): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSumC r`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
+/-- **Failure localization for the capped `DescentTree(q₀)`** (PDF
+p. 40): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSumC r`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
 theorem descentTreeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime)
@@ -695,8 +694,8 @@ theorem descentTreeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : Large
 end DescCtx
 
 open Classical in
-/-- **Tree step (failure localization) for the capped `DescentTree`** (PDF p. 40; as
-`lemma_4_6_2_tree_local`): `DescentTree(q₀) = FAIL` implies that some node `r ≤ r_max =
+/-- **Tree step (failure localization) for the capped `DescentTree`** (PDF p. 40):
+`DescentTree(q₀) = FAIL` implies that some node `r ≤ r_max =
 ⌊(J−1)/2⌋ + 1` of a chain of nice picks goes bad: `1 − Pr[DescentTree(q₀) ≠ FAIL] ≤
 ∑_{r ≤ r_max} rootSumC r`. -/
 theorem descentTreeC_fail_le_sum_rootSumC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →

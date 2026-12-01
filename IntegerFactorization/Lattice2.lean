@@ -104,8 +104,6 @@ theorem quad_ge_b (a b c x₁ x₂ : ℤ) (ha : 0 ≤ a) (hab : a ≤ b) (hc : 2
     have hb : 0 ≤ b := le_trans ha hab
     nlinarith
 
-theorem LGReduced.nonneg {v₁ v₂ : ℤ × ℤ} (_h : LGReduced v₁ v₂) : 0 ≤ nsq v₁ := nsq_nonneg _
-
 /-- Every lattice vector with nonzero `v₂`-coordinate has norm at least `‖v₂‖`. -/
 theorem LGReduced.norm_ge_v2 {v₁ v₂ : ℤ × ℤ} (h : LGReduced v₁ v₂) (x₁ x₂ : ℤ) (hx₂ : x₂ ≠ 0) :
     nsq v₂ ≤ nsq (x₁ • v₁ + x₂ • v₂) := by

@@ -12,8 +12,7 @@ elementary steps times `U = zU E = 3 C E²` and space `O(L)·(E+1) + W` (`W = zW
 lists of `≤ L` entries in `[0, 3ⁿ)` and a bit bound `E` with `4 · 9ⁿ ≤ 2^E`.
 
 Also: `Comp.NoCoins` (the computation reads no coins: it returns the same result with the same
-cost on every coin sequence), closed under `pure`, `charge`, `bind` and the overwrite loop, and
-`Comp.DetB.iterate_T` (the overwrite loop with a per-entry time bound).
+cost on every coin sequence), closed under `pure`, `charge`, `bind` and the overwrite loop.
 -/
 
 namespace IntegerFactorization
@@ -34,10 +33,6 @@ theorem noCoins_charge (t s : ℕ∞) (a : α) : (Comp.charge t s a).NoCoins := 
 
 theorem _root_.IntegerFactorization.DetCost.noCoins_run {α : Type} [Sized α] {v : α} {t s : ℕ}
     (k : DetCost v t s) : k.run.NoCoins := noCoins_charge _ _ _
-
-theorem DetVal.noCoins {c : Comp α} {v : α} (h : c.DetVal v) : c.NoCoins := by
-  obtain ⟨k, hk⟩ := h
-  intro ω ω'; rw [hk ω, hk ω']
 
 theorem noCoins_seqWith (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
     (hc : c.NoCoins) (hf : ∀ x, (f x).NoCoins) : (seqWith k c f).NoCoins := by
@@ -60,44 +55,6 @@ theorem noCoins_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ}
 theorem noCoins_ite {p : Prop} [Decidable p] {c₁ c₂ : Comp α} (h₁ : c₁.NoCoins)
     (h₂ : c₂.NoCoins) : (if p then c₁ else c₂).NoCoins := by
   split_ifs <;> assumption
-
-theorem NoCoins.meas {c : Comp α} (h : c.NoCoins) : c.Meas := by
-  have : c = fun _ => c (fun _ => false) := funext fun ω => h ω _
-  rw [this]; exact meas_of_const _
-
-/-- **The overwrite loop, deterministic passes, per-entry time**: as `DetB.iterate_mem`, with the
-time of the pass on `x` bounded by `T x`; the loop's time is `∑_{x ∈ xs} T x`. -/
-theorem DetB.iterate_T {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ)
-    (I : ℕ → σ → Prop) (K : ℕ) (T : γ → ℕ) (S : ℕ) (ok : γ → Prop)
-    (h : ∀ k x s, ok x → k < K → I k s → I (k + 1) (g x s) ∧
-      ∃ sp, DetB (step x s) (g x s) (T x) sp ∧ Sized.bits s + sp ≤ S) :
-    ∀ (xs : List γ) (k : ℕ) (s : σ), (∀ x ∈ xs, ok x) → k + xs.length ≤ K → I k s →
-      DetB (Comp.iterate step xs s) (xs.foldl (fun s x => g x s) s) (xs.map T).sum S
-  | [], k, s, _, _, _ => (detB_pure s).mono (by simp) (Nat.zero_le _)
-  | x :: xs, k, s, hok, hk, hs => by
-    simp only [List.length_cons] at hk
-    obtain ⟨hI, sp, hd, hS⟩ := h k x s (hok x (by simp)) (by omega) hs
-    have ih := DetB.iterate_T g I K T S ok h xs (k + 1) (g x s)
-      (fun y hy => hok y (by simp [hy])) (by omega) hI
-    refine ⟨fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
-    · rw [out_iterate_cons, hd.out, Option.bind_some, ih.out, List.foldl_cons]
-    · rw [time_iterate_cons]
-      obtain ⟨q, hq, hqt, -⟩ := hd.eq_some (evens ω)
-      rw [hq]
-      simp only [Option.elim_some, List.map_cons, List.sum_cons]
-      have := ih.time (odds ω)
-      calc q.time + (Comp.iterate step xs (g x s)).time (odds ω)
-          ≤ (T x : ℕ∞) + (((xs.map T).sum : ℕ) : ℕ∞) := add_le_add hqt this
-        _ = ((T x + (xs.map T).sum : ℕ) : ℕ∞) := by push_cast; rfl
-    · rw [space_iterate_cons]
-      obtain ⟨q, hq, -, hqs⟩ := hd.eq_some (evens ω)
-      rw [hq]
-      simp only [Option.elim_some]
-      refine max_le ?_ (ih.space (odds ω))
-      calc (Sized.bits s : ℕ∞) + q.space ≤ (Sized.bits s : ℕ∞) + (sp : ℕ∞) :=
-            add_le_add le_rfl hqs
-        _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
-        _ ≤ (S : ℕ∞) := by exact_mod_cast hS
 
 end Comp
 
@@ -264,12 +221,6 @@ theorem detB_zRedC (n : ℕ) {E : ℕ} (hE : 1 ≤ E) (h3 : Fits E (3 ^ n)) (l :
     DetB (prim.zRedC n l) (l.map (· % 3 ^ n)) (l.length * (prim.C * E ^ 2))
       ((l.length + 1) * (E + 1) + (prim.C * E + 2 * (E + 1))) :=
   detB_flMapC l fun a ha => ⟨prim.detB_mod3C n hE (hl a ha) h3, fits_mod h3 a⟩
-
-theorem zRedC_spec (n : ℕ) (l : List ℤ) :
-    zp n (l.map (· % 3 ^ n)) = zp n l ∧ Red3 n (l.map (· % 3 ^ n)) ∧
-      (l.map (· % 3 ^ n)).length = l.length :=
-  ⟨zp_map_mod n l, fun a ha => by
-    obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha; exact emod_three_pow n x, by simp⟩
 
 theorem detB_subMulMod3C_and_fits {n E : ℕ} (hE : ZOK n E) {t s c : ℤ} (ht : t.natAbs ≤ 3 ^ n)
     (hs : s.natAbs ≤ 3 ^ n) (hc : c.natAbs ≤ 3 ^ n) :

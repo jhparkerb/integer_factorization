@@ -73,12 +73,6 @@ theorem Bnd.space_le {c : Comp α} {t s : ℕ} {Q : α → Prop} (h : c.Bnd t s 
   obtain ⟨x, k, h1, -, -, h4⟩ := h ω
   simp only [space, h1, Option.elim_some]; exact h4
 
-theorem Bnd.out {c : Comp α} {t s : ℕ} {Q : α → Prop} (h : c.Bnd t s Q) (ω : ℕ → Bool) (x : α)
-    (hx : c.out ω = some x) : Q x := by
-  obtain ⟨y, k, h1, h2, -, -⟩ := h ω
-  simp only [Comp.out, h1, Option.map_some, Option.some.injEq] at hx
-  exact hx ▸ h2
-
 theorem Bnd.expTime_le {c : Comp α} {t s : ℕ} {Q : α → Prop} (h : c.Bnd t s Q) :
     c.expTime ≤ ((t : ℕ∞) : ENNReal) :=
   expTime_le_of_time_le h.time_le

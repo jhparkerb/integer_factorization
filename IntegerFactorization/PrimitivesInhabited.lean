@@ -27,9 +27,6 @@ noncomputable def primitivesWitness (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) : Prim
   bernoulli := Witness.bernoulliWitness C (by omega)
   irredF3 := Witness.irredWitness Ci C hC
 
-theorem primitivesWitness_C (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) :
-    (primitivesWitness Ci C hC).C = C := rfl
-
 /-- The hypothesis `Primitives` of `Theorem_1_1` is satisfiable. -/
 theorem nonempty_primitives : Nonempty Primitives := ⟨primitivesWitness 1 18 (by norm_num)⟩
 

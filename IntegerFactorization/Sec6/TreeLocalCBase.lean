@@ -5,9 +5,8 @@ import IntegerFactorization.Sec6.TreeMassC
 
 The proof of Lemma 4.6(2) (PDF p. 40) localizes `DescentTree(q₀) = FAIL` along the tree: "If
 `DescentTree(q₀)` outputs `FAIL`, some node `r ≤ r_max` of a chain of nice picks goes bad" — a
-union bound over the children, each child's failure bounded by the failure mass below it. For the
-exact tree this is `Sec6/Lemma46Tree.lean` (`DOut.pfail_bindD_le`, `pfail_seqList_le`,
-`expect_ok_le`, `pfail_kids_le`). Here the same steps for the capped program over `Comp`:
+union bound over the children, each child's failure bounded by the failure mass below it. Here
+are these steps for the capped program over `Comp`:
 
 * `Comp.AllOut c P`: every output of `c` (on every coin sequence) satisfies `P`; `allOut_bind`,
   `allOut_capLoop`, `allOut_trialLoopC`.
@@ -137,7 +136,7 @@ theorem toReal_outProb_le_one (c : Comp α) (P : α → Prop) : (c.outProb P).to
   have h : c.outProb P ≤ 1 := prob_le_one
   simpa using ENNReal.toReal_mono ENNReal.one_ne_top h
 
-/-- **Failure of `c >>=_D f`** (`DOut.pfail_bindD_le` with a key): `Pr[FAIL] ≤ Pr[c = FAIL] +
+/-- **Failure of `c >>=_D f`** (with a key): `Pr[FAIL] ≤ Pr[c = FAIL] +
 ∑_{k ∈ s} Pr[c = ok a, key a = k] · b k`, if every `ok a` of `c` has `key a ∈ s` and `R a`, and
 `Pr[f a = FAIL] ≤ b (key a)` for `R a`. -/
 theorem fail_bindDC_le [Sized α] {κ : Type} {c : Comp (DOut α)} {f : α → Comp (DOut β)}
@@ -234,7 +233,7 @@ theorem out_iterate_seqPass_done [Sized β] {γ : Type} (body : γ → Comp (DOu
     rw [out_iterate_cons, hp]
     exact out_iterate_seqPass_done body hs xs (odds ω)
 
-/-- **Union bound over a list** (`DOut.pfail_seqList_le`), for the passes of `seqC` from a state
+/-- **Union bound over a list**, for the passes of `seqC` from a state
 `ok acc`. -/
 theorem fail_iterate_seqPass_le [Sized β] {γ : Type} {body : γ → Comp (DOut (List β))}
     (hb : ∀ x, (body x).Ok) : ∀ (l : List γ) (acc : List β),
@@ -287,7 +286,7 @@ theorem fail_iterate_seqPass_le [Sized β] {γ : Type} {body : γ → Comp (DOut
             mul_one]
       _ ≤ (body x).outProb (· = .fail) + S := add_le_add hpass le_rfl
 
-/-- **Union bound over a list** (`DOut.pfail_seqList_le`). -/
+/-- **Union bound over a list**. -/
 theorem fail_seqC_le [Sized β] {γ : Type} {body : γ → Comp (DOut (List β))}
     (hb : ∀ x, (body x).Ok) (l : List γ) :
     ((seqC body l).outProb (· = .fail)).toReal ≤

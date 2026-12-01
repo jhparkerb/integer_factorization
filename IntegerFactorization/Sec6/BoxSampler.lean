@@ -640,57 +640,6 @@ theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : �
   rw [Comp.capLoop_some _ (X.ok_boxPropC prim _ _).1, X.boxPropC_accept prim hT hq hE hb,
     mul_assoc]
 
-/-- `(1 − r) ∑_{k<T} rᵏ ≤ 1`. -/
-theorem one_sub_mul_geom_le (r : ℝ≥0∞) (hr : r ≤ 1) :
-    ∀ T : ℕ, (1 - r) * ∑ k ∈ Finset.range T, r ^ k ≤ 1
-  | 0 => by simp
-  | T + 1 => by
-    rw [Finset.sum_range_succ', pow_zero, Comp.geom_shift, mul_add, mul_one, mul_left_comm]
-    calc r * ((1 - r) * ∑ k ∈ Finset.range T, r ^ k) + (1 - r) ≤ r * 1 + (1 - r) :=
-          add_le_add_left (_root_.mul_le_mul_right (one_sub_mul_geom_le r hr T) _) _
-      _ = 1 := by rw [mul_one, add_tsub_cancel_of_le hr]
-
-open Classical in
-/-- Each point is returned with probability `≤ 1/|Λ_{q,r_q} ∩ B_q|`, the weight of the exact
-uniform draw: `|Λ ∩ B_q| c₂c₁ + r ≤ 1` and `(1 − r) ∑_{k<T} rᵏ ≤ 1`. -/
-theorem boxDrawC_some_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
-    {E : ℤ}
-    (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
-    ((X.C.P.latBox q rq).card : ℝ≥0∞) *
-      (X.boxDrawC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some w) ≤ 1 := by
-  rw [X.boxDrawC_some prim hT hq hE hb w]
-  have hnc := nn_mul_cc_le prim (kVal E v₁).toNat (kVal E v₂).toNat X.C.P.Tel hT
-  have hr : (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) =
-      (((2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) -
-        (X.C.P.latBox q rq).card : ℕ) : ℝ≥0∞) *
-        (cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) :=
-    X.boxPropC_reject prim hT hq hE hb
-  have hle : (X.C.P.latBox q rq).card ≤
-      (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) := by
-    rw [← X.card_accept hq hE hb]
-    refine (Finset.card_filter_le _ _).trans ?_
-    rw [Finset.card_product, Finset.card_range, Finset.card_range]
-  set n := (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1)
-  set c := cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT
-  set r := (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none)
-  -- `|box| c ≤ 1 − r`
-  have hsum : ((X.C.P.latBox q rq).card : ℝ≥0∞) * c + r ≤ 1 := by
-    rw [hr, ← add_mul]
-    have : ((X.C.P.latBox q rq).card : ℝ≥0∞) + ((n - (X.C.P.latBox q rq).card : ℕ) : ℝ≥0∞) =
-        ((n : ℕ) : ℝ≥0∞) := by
-      rw [← Nat.cast_add, Nat.add_sub_cancel' hle]
-    rw [this]; exact hnc
-  have hrt : r ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_trans le_add_self hsum)
-  have hbox : ((X.C.P.latBox q rq).card : ℝ≥0∞) * c ≤ 1 - r :=
-    ENNReal.le_sub_of_add_le_right hrt hsum
-  have hr1 : r ≤ 1 := prob_le_one
-  split_ifs
-  · rw [one_mul, ← mul_assoc]
-    calc ((X.C.P.latBox q rq).card : ℝ≥0∞) * c * ∑ k ∈ Finset.range X.C.P.Tbox, r ^ k
-        ≤ (1 - r) * ∑ k ∈ Finset.range X.C.P.Tbox, r ^ k := _root_.mul_le_mul_left hbox _
-      _ ≤ 1 := one_sub_mul_geom_le r hr1 _
-  · simp
-
 end DescCtx
 
 end IntegerFactorization

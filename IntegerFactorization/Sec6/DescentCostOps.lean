@@ -236,9 +236,6 @@ variable (prim : Primitives) {B V : ℕ} {S₂ : ℝ≥0∞} {T : ℕ∞}
 
 open _root_.IntegerFactorization.Comp Primitives
 
-theorem natAbs_lt_of_le {x : ℤ} {y : ℕ} {e : ℕ} (h : x.natAbs ≤ y) (hy : y < 2 ^ e) :
-    x.natAbs < 2 ^ e := lt_of_le_of_lt h hy
-
 /-- `K = ⌊√⌊4E²/‖v‖²⌋⌋` (`kC`: four `mul`, one `add`, `divC`, `fsqrtC`). -/
 theorem cst_kC (h : prim.UnitOK B V) {Ek : ℕ} (hEB : 4 * Ek + 8 ≤ B) {E : ℤ} {v : ℤ × ℤ}
     (hE : E.natAbs < 2 ^ Ek) (hv1 : v.1.natAbs < 2 ^ Ek) (hv2 : v.2.natAbs < 2 ^ Ek) :

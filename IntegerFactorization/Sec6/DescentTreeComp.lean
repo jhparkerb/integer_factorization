@@ -73,8 +73,6 @@ open scoped _root_.IntegerFactorization.Comp
 
 /-! ### Bit sizes of the stored values -/
 
-instance : Sized Side := ⟨fun _ => 1⟩
-
 instance {α : Type} [Sized α] : Sized (DOut α) :=
   ⟨fun o => match o with
     | .fail => 1
@@ -149,9 +147,6 @@ theorem ok_charge {α : Type} (t s : ℕ∞) (a : α) : (Comp.charge t s a).Ok :
 theorem ok_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Ok)
     (hf : ∀ x, (f x).Ok) : (c >>=ᶜ f).Ok :=
   ⟨meas_bind hc.1 fun x => (hf x).1, returns_bind hc.2 fun x => (hf x).2⟩
-
-theorem ok_of_out {α : Type} {c : Comp α} (hm : c.Meas) {v : α} (h : ∀ ω, c.out ω = some v) :
-    c.Ok := ⟨hm, returns_of_out h⟩
 
 end Comp
 

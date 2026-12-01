@@ -12,7 +12,7 @@ For tail coins `b : Fin M → (ℕ → Bool)` (trial `m`'s coins after its `z`-d
 `frozenBlind` is that collector: trial `m` on `w` is the Comp trial's value `tailV` on `w` with
 coins `b m`, sanitised by `sanOut` (an accepted record that violates the invariant `AccRecordInv`,
 stores a parity vector other than `parity`, or stores a `w` other than `w_m` is read as a
-rejection; by `aeOut_trialC_accP` this changes the trial only on a null set of coins). Its coin
+rejection). Its coin
 space is the one-point law on `Option (Fin M)` (the coins are frozen; trial `m` uses the index
 `some m`).
 

@@ -521,15 +521,6 @@ theorem leadingCoeff_eq {l : List ℤ} (hl : Good p l) (h : l ≠ []) :
     (toPoly p l).leadingCoeff = (l.getLast h : ZMod p) := by
   rw [leadingCoeff, natDegree_eq hl h, coeff_last l h]
 
-theorem toPoly_eq_zero_iff {l : List ℤ} (hl : Good p l) : toPoly p l = 0 ↔ l = [] := by
-  constructor
-  · intro h0
-    by_contra h
-    have := leadingCoeff_eq hl h
-    rw [h0, leadingCoeff_zero] at this
-    exact last_ne hl h this.symm
-  · rintro rfl; rfl
-
 /-- Two stored polynomials with the same value are the same list. -/
 theorem good_ext {a b : List ℤ} (ha : Good p a) (hb : Good p b) (h : toPoly p a = toPoly p b) :
     a = b := by
@@ -777,12 +768,6 @@ theorem detVal_flRedC_repZ (f : ℤ[X]) :
   have := prim.detVal_flRedC (p := p) (repZ f)
   rwa [toPolyR_repZ] at this
 
-/-- **Sum** in `𝔽_ℓ[X]`. -/
-theorem detVal_flAddC (A B : (ZMod p)[X]) :
-    (prim.flAddC p (rep p A) (rep p B)).DetVal (rep p (A + B)) := by
-  have := Computes.norm (prim.computes_flAddRawC (good_rep A).1 (good_rep B).1)
-  rwa [toPoly_rep, toPoly_rep] at this
-
 /-- **Difference** in `𝔽_ℓ[X]`. -/
 theorem detVal_flSubC (A B : (ZMod p)[X]) :
     (prim.flSubC p (rep p A) (rep p B)).DetVal (rep p (A - B)) := by
@@ -794,11 +779,6 @@ theorem detVal_flMulC (A B : (ZMod p)[X]) :
     (prim.flMulC p (rep p A) (rep p B)).DetVal (rep p (A * B)) := by
   have := Computes.norm (prim.computes_flMulRawC (p := p) (rep p A) (rep p B))
   rwa [toPoly_rep, toPoly_rep] at this
-
-theorem detVal_flMulC' {a b : List ℤ} (ha : Good p a) (hb : Good p b) :
-    (prim.flMulC p a b).DetVal (rep p (toPoly p a * toPoly p b)) := by
-  have := prim.detVal_flMulC (toPoly p a) (toPoly p b)
-  rwa [← eq_rep ha, ← eq_rep hb] at this
 
 /-- The inverse of `c` mod `ℓ`. -/
 theorem detVal_flInvC (c : ℤ) :

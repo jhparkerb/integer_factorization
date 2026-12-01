@@ -8,12 +8,12 @@ item D6.1
 
 Steps 1–4 of the outer phase written as an instance of `Phase.OuterPhase` (`Sec6/PhaseCore.lean`):
 
-* **Steps 1–2** (`setupLaw`): `(g₀, g₁) ∼ Unif(G_box)`, `h₀` uniform among the monic irreducible
+* **Steps 1–2**: `(g₀, g₁) ∼ Unif(G_box)`, `h₀` uniform among the monic irreducible
   polynomials of degree `d` over `𝔽₃`, `c̃⁽¹⁾, c̃⁽²⁾ ∼ P_alg` (any law `palg`, see below), the gcd
   gates, and `2 L_ch` characters `(ℓ, s) ∼ Unif(I_ch(ι))`. The factor bases are deterministic and
   are recomputed in Step 4.
-* **Step 3(b–c)** (`trialLaw`): Lagrange–Gauss on `L_w`, the factorization check of `x₁, y₁`, and
-  the `2r₀` descent trees (`DescCtx.descentTree`, Definition 4.5). Step 3(a) (draws, the unit test,
+* **Step 3(b–c)**: Lagrange–Gauss on `L_w`, the factorization check of `x₁, y₁`, and
+  the `2r₀` descent trees (Definition 4.5). Step 3(a) (draws, the unit test,
   the sealed `z_m`) and the stopping rule are the generic collector of `PhaseCore`.
 * **Step 4** (`finish`): sign assembly, the exponents of (6.1), parity vectors, three independent
   null-space vectors, the 3-adic square roots (as the existence of `β ∈ ℤ[X]` with
@@ -37,14 +37,6 @@ open Real Polynomial Finset
 namespace Phase
 
 /-! ### Parameters of Definition 6.1 -/
-
-/-- Monic irreducible `h₀ ∈ 𝔽₃[X]` of degree `d`, as coefficient vectors `(h̄₀, …, h̄_{d−1})`. -/
-noncomputable def irrF3 (d : ℕ) : Finset (Fin d → Fin 3) := by
-  classical exact univ.filter fun h =>
-    Irreducible (X ^ d + ∑ i : Fin d, Polynomial.C ((h i : ℕ) : ZMod 3) * X ^ (i : ℕ))
-
-/-- `h̄ : ℕ → ℕ` from a coefficient vector. -/
-def hbarOf {d : ℕ} (h : Fin d → Fin 3) (i : ℕ) : ℕ := if hi : i < d then h ⟨i, hi⟩ else 0
 
 /-- `I_ch(ι)` read from `f̃`: primes `x_ch/2 < ℓ ≤ x_ch`, `ℓ ∤ 2NΔ̃`, roots `s < ℓ` of `f̃ mod ℓ`
 (equal to `FormField.Ich` when `minpoly θ = f̃`). -/
@@ -71,31 +63,6 @@ def gate (N : ℕ) : List ℕ → Option (SetupOut Unit)
   | [] => none
   | g :: gs => if g = 1 then gate N gs else if g < N then some (.early g) else some .restart
 
-/-- The four gcds of Step 1. -/
-noncomputable def gates (C : PolyCtx) (c₁ c₂ : C.Vec) : List ℕ :=
-  [c₁, c₂].flatMap fun c =>
-    [Int.gcd (C.cd c) C.N,
-     Int.gcd (C.g₁ ^ (C.d - 1) * (derivative (C.ftil c)).eval (C.cd c * C.mN)) C.N]
-
-open Classical in
-/-- **Steps 1–2** of an outer phase, for a sampler law `palg`. -/
-noncomputable def setupLaw (P : Params) (palg : (C : PolyCtx) → Dist C.Vec) :
-    Dist (SetupOut (Setup P)) :=
-  if ¬ P.Gbox.Nonempty then Dist.pure .restart else
-  Dist.bind (Dist.uniform P.Gbox) fun g =>
-  if ¬ (irrF3 P.d).Nonempty then Dist.pure .restart else
-  Dist.bind (Dist.uniform (irrF3 P.d)) fun h =>
-    let C : PolyCtx := ⟨P, g.1, g.2, hbarOf h⟩
-    Dist.bind (palg C) fun c₁ => Dist.bind (palg C) fun c₂ =>
-      match gate P.N (gates C c₁ c₂) with
-      | some (.early d) => Dist.pure (.early d)
-      | some _ => Dist.pure .restart
-      | none =>
-        if ¬ (IchV C c₁).Nonempty ∨ ¬ (IchV C c₂).Nonempty then Dist.pure .restart else
-        Dist.bind (Dist.uniform (Fintype.piFinset fun _ : Fin (Lch P) => IchV C c₁)) fun ch₁ =>
-        Dist.bind (Dist.uniform (Fintype.piFinset fun _ : Fin (Lch P) => IchV C c₂)) fun ch₂ =>
-          Dist.pure (.ok ⟨C, rfl, c₁, c₂, ch₁, ch₂⟩)
-
 /-! ### Step 3(b–c): one trial -/
 
 /-- Data of an accepted trial: the root sets `A_m, B_m` and the descent outputs `(q₀, tree)`. -/
@@ -104,29 +71,6 @@ structure PRel where
   B : Finset ℕ
   trees : List (ℕ × DescRel)
   deriving DecidableEq
-
-open Classical in
-/-- **Step 3(b–c)** on a unit `w`: blind smoothing and the `2r₀` descent trees. -/
-noncomputable def trialLaw {P : Params} (σ : Setup P) (w : ZMod P.N) : Dist (TrialOut PRel) :=
-  let N := P.N
-  let v := lgOut N (w.val : ℤ)
-  let g := Int.gcd v.1 N
-  let g' := Int.gcd v.2 N
-  if 1 < g ∧ g < N then Dist.pure (.split g) else
-  if 1 < g' ∧ g' < N then Dist.pure (.split g') else
-  if ¬ (2 ≤ v.1 ∧ v.1 ≤ P.sqrtHalf ∧ 2 ≤ v.2 ∧ v.2 ≤ P.sqrtHalf ∧ g = 1 ∧ g' = 1) then
-    Dist.pure .reject else
-  let A := v.1.toNat.primeFactors
-  let B := v.2.toNat.primeFactors
-  if ¬ (Squarefree v.1.toNat ∧ Squarefree v.2.toNat ∧ A.card = P.r0 ∧ B.card = P.r0 ∧
-      A ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ ∧ B ⊆ P.rootPrimes σ.C.g₀ σ.C.g₁ ∧ Disjoint A B ∧
-      ∀ q ∈ A ∪ B, ¬ (q : ℤ) ∣ σ.C.cd σ.c₁ * σ.C.cd σ.c₂) then Dist.pure .reject else
-  Dist.map (fun r => match r with
-      | .fail => .reject
-      | .split d => if Proper N d then .split d else .reject
-      | .ok l => .accept ⟨A, B, l⟩)
-    (DOut.seqList (A.sort (· ≤ ·) ++ B.sort (· ≤ ·)) fun q =>
-      DOut.bindD (σ.X.descentTree q) fun t => Dist.pure (.ok [(q, t)]))
 
 /-! ### Step 4 -/
 
@@ -231,14 +175,6 @@ theorem Mcap_ge (hP : P.Spec) (hΛ : 0 ≤ (P.Λ13h : ℝ)) :
   push_cast
   nlinarith only [mul_le_mul_of_nonneg_left hM hR]
 
-open Classical in
-/-- Three linearly independent right-null-space vectors of the parity matrix (Gaussian
-elimination; any fixed choice). -/
-noncomputable def kernel3 {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2) :
-    Option (Fin 3 → Fin R → ZMod 2) :=
-  if h : ∃ x : Fin 3 → Fin R → ZMod 2, LinearIndependent (ZMod 2) x ∧
-      ∀ s, ∑ r, x s r • V r = 0 then some h.choose else none
-
 /-- The nonzero `λ ∈ 𝔽₂³` in lexicographic order. -/
 def lambdas : List (Fin 3 → ZMod 2) :=
   [![0, 0, 1], ![0, 1, 0], ![0, 1, 1], ![1, 0, 0], ![1, 0, 1], ![1, 1, 0], ![1, 1, 1]]
@@ -248,12 +184,6 @@ noncomputable def Γpoly (ι : Side) (rs : List PRel) : ℤ[X] :=
   (derivative (σ.C.ftil (σ.X.vec ι))) ^ 2 *
     (rs.flatMap fun r => sideList r ι).foldr
       (fun x acc => (Polynomial.C (cdS σ ι * x.1.1) - Polynomial.C x.1.2 * X) * acc) 1
-
-open Classical in
-/-- Lemma 5.2: a square root `β ∈ ℤ[X]`, `deg β < d`, of `Γ̃` modulo `f̃`, if one exists. -/
-noncomputable def sqrtPoly (ι : Side) (Γ : ℤ[X]) : Option ℤ[X] :=
-  if h : ∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γ then some h.choose
-  else none
 
 /-- `x^e` in `ℤ/N` for `e ∈ ℤ` (inverse for `e < 0`). -/
 def zpowN {N : ℕ} (x : ZMod N) (e : ℤ) : ZMod N :=
@@ -325,13 +255,12 @@ structure Finisher (P : Params) where
 
 /-- **Admissibility of a finisher**: its null-space triple is linearly independent and
 annihilates the parity matrix, its square root really is one modulo `f̃`, and each chooser returns
-a value whenever an admissible one exists. These are exactly the specifications
-`kernel3_spec` / `lemma_5_2_alg` (Sec6/Step3.lean, Sec6/Lemma52Main.lean): "some admissible
-value". The square-root clauses are required only where Lemma 5.2's hypotheses hold
-(`Setup.SqrtHyp`, `PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups,
-PDF p. 48). The fixed-choice `canonicalFinisher` satisfies them (`canonicalFinisher_admissible`,
-Sec6/Step3.lean); so does the paper's finisher (Gaussian elimination and Lemma 5.2,
-`paperFinisher_admissible`, Sec6/Finisher.lean). -/
+a value whenever an admissible one exists. These are exactly the specifications of Gaussian
+elimination and of `lemma_5_2_alg` (Sec6/Lemma52Main.lean): "some admissible value". The
+square-root clauses are required only where Lemma 5.2's hypotheses hold (`Setup.SqrtHyp`,
+`PairOK`, PDF p. 43), which is all Step 3 of the proof uses (good setups, PDF p. 48). The paper's
+finisher (Gaussian elimination and Lemma 5.2) satisfies them (`paperFinisher_admissible`,
+Sec6/Finisher.lean). -/
 structure Admissible {P : Params} (fin : Finisher P) : Prop where
   /-- The chosen triple is linearly independent and in the right null space. -/
   kernel_sound : ∀ (σ : Setup P) {R : ℕ} (V : Fin R → Fin (Drow σ) → ZMod 2)
@@ -352,12 +281,6 @@ structure Admissible {P : Params} (fin : Finisher P) : Prop where
     (∀ w ∈ ab, PairOK P.N w) →
     (∃ β : ℤ[X], β.natDegree < P.d ∧ σ.C.ftil (σ.X.vec ι) ∣ β ^ 2 - Γof σ ι ab) →
       (fin.sqrt σ ι ab).isSome
-
-/-- The fixed-choice finisher (`kernel3`, `sqrtPoly`); a canonical admissible
-witness (`canonicalFinisher_admissible`, Sec6/Step3.lean). -/
-noncomputable def canonicalFinisher (P : Params) : Finisher P where
-  kernel σ {_R} V := kernel3 σ V
-  sqrt σ ι ab := sqrtPoly σ ι (Γof σ ι ab)
 
 section Step4b
 
@@ -394,50 +317,6 @@ namespace IntegerFactorization
 
 namespace Phase
 
-open Dist
-
-theorem valid_trialLaw {P : Params} (σ : Setup P) (w : ZMod P.N) : (trialLaw σ w).Valid := by
-  classical
-  unfold trialLaw
-  repeat valid_step
-  all_goals first
-    | exact valid_map _ (DOut.valid_seqList _ fun _ =>
-        DOut.valid_bindD (σ.X.valid_descentTree _) fun _ => valid_pure _)
-
-theorem valid_setupLaw (P : Params) {palg : (C : PolyCtx) → Dist C.Vec}
-    (hpalg : ∀ C, (palg C).Valid) : (setupLaw P palg).Valid := by
-  classical
-  unfold setupLaw
-  repeat valid_step
-  refine valid_bind_all (hpalg _) fun c₁ => valid_bind_all (hpalg _) fun c₂ => ?_
-  split
-  · exact valid_pure _
-  · exact valid_pure _
-  · apply valid_ite (fun _ => valid_pure _)
-    intro h
-    rw [not_or, not_not, not_not] at h
-    exact valid_bind_all (valid_uniform (Fintype.piFinset_nonempty.2 fun _ => h.1)) fun _ =>
-      valid_bind_all (valid_uniform (Fintype.piFinset_nonempty.2 fun _ => h.2)) fun _ =>
-        valid_pure _
-
-end Phase
-
-end IntegerFactorization
-
-namespace IntegerFactorization
-
-namespace Phase
-
-/-- **D6.1** One outer phase of `SingleSplit(N)` (Steps 1–5), abstract, for the sampler law
-`palg` and the Step 4 finisher `fin`. -/
-noncomputable def outerPhase (P : Params) [NeZero P.N] (palg : (C : PolyCtx) → Dist C.Vec)
-    (hpalg : ∀ C, (palg C).Valid) (fin : Finisher P) : OuterPhase P.N where
-  S := Setup P
-  setup := setupLaw P palg
-  setup_valid := valid_setupLaw P hpalg
-  blind σ := Blind.ofDist PRel (trialLaw σ) (valid_trialLaw σ) (finish fin σ) (Rtot σ)
-  M σ := Mcap σ
-
 /-- The certification event of Lemma 5.1(3) for the characters of a setup:
 `dim_{𝔽₂}(E₁ × E₂) ≤ 2`, i.e. `|E₁| |E₂| ≤ 4`. -/
 def Setup.CertOK {P : Params} (σ : Setup P) : Prop :=
@@ -445,20 +324,10 @@ def Setup.CertOK {P : Params} (σ : Setup P) : Prop :=
     Matches σ.C σ.c₁ F₁ ∧ Matches σ.C σ.c₂ F₂ ∧
     Nat.card (F₁.jointKernel h₁ σ.ch₁) * Nat.card (F₂.jointKernel h₂ σ.ch₂) ≤ 4
 
-/-- A good setup (PDF p. 47): Steps 1–2 produced `(g₀, g₁, f₁, f₂)` with
-`(g₀, g₁) ∈ G_box`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`, the conclusion of Lemma 4.6(2), and characters with
-`dim(E₁ × E₂) ≤ 2`. The characters are drawn from `I_ch(ι)` (last two conjuncts; without them
-`CertOK` is about junk characters, e.g. `ℓ = 1`, and the Jacobi-symbol parity coordinates of
-Step 4 are unrelated to `χ̄_{ℓ,s}`). -/
-def Setup.Good {P : Params} (σ : Setup P) : Prop :=
-  σ.C.Hyp ∧ (σ.C.g₀, σ.C.g₁) ∈ P.Gbox ∧ σ.c₁ ∈ σ.C.LNBt ∧ σ.c₂ ∈ σ.C.LNBt ∧
-    σ.C.DescentReady σ.c₁ σ.c₂ ∧ σ.CertOK ∧
-    (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) ∧ (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂)
-
-/-- The part of `Setup.Good` that Step 4 uses (PDF p. 47–48): `Good` with only the coprimality
-conjuncts of Lemma 4.6(2)'s conclusion (`gcd(c_{1,d}c_{2,d}, N) = 1`,
+/-- The part of the good-setup event that Step 4 uses (PDF p. 47–48): `Good` with only the
+coprimality conjuncts of Lemma 4.6(2)'s conclusion (`gcd(c_{1,d}c_{2,d}, N) = 1`,
 `gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1`); the count `|Q_good| ≥ ¾|P₀|` enters Step 3's rate, not
-Step 4. The exact-draw `Good` (`Good.toF`) and the Comp setup's good event both give it. -/
+Step 4. The Comp setup's good event gives it. -/
 def Setup.GoodF {P : Params} (σ : Setup P) : Prop :=
   σ.C.Hyp ∧ (σ.C.g₀, σ.C.g₁) ∈ P.Gbox ∧ σ.c₁ ∈ σ.C.LNBt ∧ σ.c₂ ∈ σ.C.LNBt ∧
     (Int.gcd (σ.C.cd σ.c₁ * σ.C.cd σ.c₂) σ.C.N = 1 ∧
@@ -467,10 +336,6 @@ def Setup.GoodF {P : Params} (σ : Setup P) : Prop :=
       Int.gcd (σ.C.g₁ ^ (σ.C.d - 1) *
         (Polynomial.derivative (σ.C.ftil σ.c₂)).eval (σ.C.cd σ.c₂ * σ.C.mN)) σ.C.N = 1) ∧ σ.CertOK ∧
     (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) ∧ (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂)
-
-theorem Setup.Good.toF {P : Params} {σ : Setup P} (h : σ.Good) : σ.GoodF :=
-  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, ⟨h.2.2.2.2.1.1, h.2.2.2.2.1.2.1, h.2.2.2.2.1.2.2.1⟩,
-    h.2.2.2.2.2⟩
 
 end Phase
 

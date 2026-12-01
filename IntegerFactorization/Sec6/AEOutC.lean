@@ -13,7 +13,7 @@ makes the parts independent, `Comp.outProb_bind_out`) and along the overwrite lo
 probability in the proof of Theorem 1.1, Step 3 (PDF pp. 47–48) is unchanged by a null set.
 
 * `AEOut`, `aeOut_of_allOut`, `AEOut.mono`, `AEOut.and`, `aeOut_bind`, `aeOut_bind_any`,
-  `aeOut_det_bind`, `aeOut_ite`, `aeOut_gateC`, `aeOut_iterate`, `aeOut_trialLoopC`,
+  `aeOut_det_bind`, `aeOut_ite`, `aeOut_iterate`, `aeOut_trialLoopC`,
   `aeOut_bindDC`;
 * `aeOut_drawB`: an accepted capped `Bernoulli(P/Q)` coin has `P > 0` almost surely.
 -/
@@ -117,12 +117,6 @@ theorem aeOut_ite {p : Prop} [Decidable p] {a b : Comp α} {P : α → Prop}
   by_cases h : p
   · simp only [h, ite_true]; exact ha h
   · simp only [h, ite_false]; exact hb h
-
-theorem aeOut_gateC {N g : ℕ} {mk : ℕ → α} {onN : α} {k : Comp α} {P : α → Prop}
-    (h1 : P (mk g)) (h2 : P onN) (hk : k.AEOut P) : (gateC N g mk onN k).AEOut P := by
-  unfold gateC
-  exact aeOut_ite (fun _ => aeOut_pure h1) fun _ =>
-    aeOut_ite (fun _ => aeOut_pure h2) fun _ => hk
 
 /-- **Almost-sure invariants of the overwrite loop.** -/
 theorem aeOut_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} {I : σ → Prop}
