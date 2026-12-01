@@ -2,7 +2,7 @@ import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.Lemma46
 
 /-!
-# Lemma 4.2(2) for Lemma 4.6(2) and Step 1 of the proof of Theorem 6.3
+# Lemma 4.2(2) for Lemma 4.6(2) and Step 1 of the proof of Theorem 1.1
 
 * `palgDist`: `P_alg` (the law of the zero-error Las Vegas sampler, `Palg`) as a finite law on
   `L̃_N ∩ B̃`. `samplerLaw_palgDist`: it satisfies `SamplerLaw`, the conclusion of Lemma 4.2(2)
@@ -10,7 +10,7 @@ import IntegerFactorization.Sec6.Lemma46
   PDF p. 39).
 * The capped sampler (Definition 6.1 Step 1, PDF p. 45: "draw `c̃⁽¹⁾, c̃⁽²⁾` independently from
   `P_alg` via Lemma 4.2(2) (capping each LLL-box rejection loop at `⌈10(L̂₁+1)²⌉` proposals)")
-  is accounted for as in the proof of Theorem 6.3, Step 3 (PDF p. 47): "By Lemmas 4.2(2), 4.3,
+  is accounted for as in the proof of Theorem 1.1, Step 3 (PDF p. 47): "By Lemmas 4.2(2), 4.3,
   and 4.6(2), Step 1 finishes without timeout and produces … with probability
   `≥ 9/10 · 9/10 − o(1)`". The `o(1)` of the two capped draws is `2 e^{−5(ln N)²}`:
   `lapSampler_pair_ge` (two independent draws) bounds the
@@ -136,7 +136,7 @@ theorem lapSampler_pair_ge [StatedStepCosts prim.C] (Φ : C.Vec → C.Vec → �
 
 end PolyCtx
 
-/-- **Lemma 4.2(2) as Lemma 4.6(2) and Step 1 of Theorem 6.3 consume it**, for every
+/-- **Lemma 4.2(2) as Lemma 4.6(2) and Step 1 of Theorem 1.1 consume it**, for every
 sufficiently large `N` and every `(g₀, g₁, h₀)` satisfying Definition 4.1: `P_alg` satisfies
 `SamplerLaw` (`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`, PDF p. 29), and two independent capped draws
 lose at most `2 e^{−5(ln N)²}` against `P_alg ⊗ P_alg` (PDF p. 47, Step 1's "`− o(1)`"). -/
