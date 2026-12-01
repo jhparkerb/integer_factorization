@@ -7,7 +7,8 @@ module.
 A declaration is needed if it is reachable from a root through the constants that types and
 values use. The roots are:
 
-* `Theorem_1_1`, `nonempty_primitives`, `primitivesWitness` and `StatedStepCosts.nonempty`;
+* `Theorem_1_1`, the stronger facts stated after it (`factor_halts`, `factor_halts_within`),
+  `nonempty_primitives`, `primitivesWitness` and `StatedStepCosts.nonempty`;
 * the names in the `example`s of the project (`PrimitivesInhabited.lean`,
   `StatedStepCostsExact.lean` and the smoke tests), read from the source;
 * the names the scripts in `scripts/` quote (``` ``X ``` and `` `X `` in their code, outside
@@ -71,7 +72,8 @@ def keep : List Keep := [
 
 /-- The fixed roots. -/
 def fixedRoots : List Name :=
-  [`IntegerFactorization.Theorem_1_1, `IntegerFactorization.nonempty_primitives,
+  [`IntegerFactorization.Theorem_1_1, `IntegerFactorization.factor_halts,
+   `IntegerFactorization.factor_halts_within, `IntegerFactorization.nonempty_primitives,
    `IntegerFactorization.primitivesWitness, `IntegerFactorization.StatedStepCosts.nonempty]
 
 /-! ### The walk -/

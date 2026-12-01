@@ -31,16 +31,19 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 * The bounds are the paper's square-bracket `limsup` bounds (abstract, PDF p. 1), as the paper
   defines them: `LeL13Paper` (`Asymp/LNotation.lean`).
 
-* The worst-case time is the bound of Step 1 of the proof (PDF pp. 46–47): "`Factor(N)` … halts
-  deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`", i.e. one constant
-  `C₁` (depending on the primitives' constant) with `T(Factor(N); ω) ≤ C₁ N (log₂ N)³` for every
-  `N ≥ 2` and every coin sequence `ω` (`Comp.tapeTime`, `⊤` on a diverging run).
+* The root `Theorem_1_1` states Theorem 1.1 (PDF p. 2, `paper.txt:70-90`) and nothing more. Two
+  stronger facts of the proof are stated after it: `factor_halts` (`Factor(N)` halts on every coin
+  sequence, where clause (1) asks for probability 1) and `factor_halts_within` (Step 1 of the
+  proof, PDF pp. 46–47: one constant `C₁`, depending on the primitives' constant, with
+  `T(Factor(N); ω) ≤ C₁ N (log₂ N)³` for every `N ≥ 2` and every coin sequence `ω`).
 
-**Not formalized:** the effectivity of the constants (Remark 1.2(a), PDF p. 2).
+**Not formalized:** the effectivity of the constants (the end of clause (2) and Remark 1.2(a),
+PDF p. 2).
 
 The proof follows "Proof of Theorem 1.1 … in four steps" (PDF pp. 46–49):
 * Step 1: `factorC_returns_meas_out_eq` (zero error, termination on every coin sequence,
-  measurability) and `exists_factorC_time_le` (the worst-case time `C₁ N (log₂ N)³`);
+  measurability), `halts_factorC` and `exists_factorC_time_le` (the worst-case time
+  `C₁ N (log₂ N)³`; with the output tape, `factor_halts_within`);
 * Step 2: `factorC_worstSpace_leL13` (workspace);
 * Step 3: `phaseC_facBelow_one_third` (one outer phase succeeds with probability `> 1/3`, used
   inside Step 4);
@@ -199,54 +202,17 @@ theorem inout_le (N : ℕ) (hN : 1 ≤ N) :
     ((Sized.bits N + Sized.bits (facList N) : ℕ) : ℝ) ≤ ((3 * (lg N + 1) ^ 2 : ℕ) : ℝ)).trans
     (lg_sq_le_log_sq N hN))
 
-/-- The time and space bounds of Theorem 1.1 with the input and output tapes of Def. 2.1 (PDF
-p. 7): the worst-case `tapeTime` within `C₁ N (log₂ N)³` (Step 1, PDF pp. 46–47), and
-`E[tapeTime] ≤ L_N[1/3, 105]`, `sup tapeSpace ≤ L_N[1/3, 40]` (Steps 4 and 2, PDF pp. 46–49):
-the work tape's bounds (`exists_factorC_time_le`, `factorC_expTime_leL13`,
+/-- The expected-time and workspace bounds of Theorem 1.1 (2) with the input and output tapes of
+Def. 2.1 (PDF p. 7): `E[tapeTime] ≤ L_N[1/3, 105]` and `sup tapeSpace ≤ L_N[1/3, 40]` (Steps 4
+and 2, PDF pp. 46–49): the work tape's bounds (`factorC_expTime_leL13`,
 `factorC_worstSpace_leL13`) plus the input and output, `≤ 3 (lg N + 1)²` bits
 (`inout_bits_le`). -/
 theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalInputs) :
-    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((prim.factorC N).tapeTime ω : ℝ≥0∞) ≤
-      ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
     LeL13Paper (fun N => (prim.factorC N).expTapeTime) 105 ∧
     LeL13Paper (fun N => ((prim.factorC N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 := by
   have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
     (factorC_returns_meas_out_eq prim).2.2
-  refine ⟨?_, ?_, ?_⟩
-  · obtain ⟨C₁, hT⟩ := exists_factorC_time_le prim
-    refine ⟨max C₁ 0 + 18, fun N hN ω => ?_⟩
-    rw [Comp.tapeTime_eq (hout N hN) ω, ENat.toENNReal_add]
-    have hl1 : 1 ≤ logb 2 (N : ℝ) := by
-      rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
-      norm_num; exact_mod_cast hN
-    have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
-    have hx0 : 0 ≤ (N : ℝ) * logb 2 N ^ 3 := by positivity
-    have hlg : (lg N : ℝ) ≤ logb 2 N + 1 := by
-      have := lg_le_log N (by omega); rwa [Real.log_div_log] at this
-    have hb : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 18 * ((N : ℝ) * logb 2 N ^ 3) := by
-      have h := bits_facList_le N (by omega)
-      have h' : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 2 * ((lg N : ℝ) + 1) ^ 2 := by
-        exact_mod_cast h
-      have h3 : (lg N : ℝ) + 1 ≤ 3 * logb 2 N := by linarith
-      have h4 : ((lg N : ℝ) + 1) ^ 2 ≤ 9 * logb 2 N ^ 2 := by
-        nlinarith [pow_le_pow_left₀ (by positivity : (0 : ℝ) ≤ (lg N : ℝ) + 1) h3 2]
-      have h5 : logb 2 (N : ℝ) ^ 2 ≤ (N : ℝ) * logb 2 N ^ 3 := by
-        have : logb 2 (N : ℝ) ^ 2 ≤ logb 2 (N : ℝ) ^ 3 :=
-          pow_le_pow_right₀ hl1 (by norm_num)
-        nlinarith [pow_pos (by linarith : (0 : ℝ) < logb 2 N) 3]
-      linarith
-    calc ((prim.factorC N).time ω : ℝ≥0∞) + ((Sized.bits (facList N) : ℕ∞) : ℝ≥0∞)
-        ≤ ENNReal.ofReal (max C₁ 0 * N * logb 2 N ^ 3) +
-            ENNReal.ofReal (18 * ((N : ℝ) * logb 2 N ^ 3)) := by
-          gcongr
-          · exact (hT N hN ω).trans (ENNReal.ofReal_le_ofReal (by
-              have := le_max_left C₁ 0
-              nlinarith))
-          · rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-            exact ENNReal.ofReal_le_ofReal hb
-      _ = ENNReal.ofReal ((max C₁ 0 + 18) * N * logb 2 N ^ 3) := by
-          rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
-          congr 1; ring
+  refine ⟨?_, ?_⟩
   · refine (leL13_iff_paper (by norm_num)).1 ?_
     refine LeL13.of_eventually_le (g := fun N => (prim.factorC N).expTime +
       ENNReal.ofReal (27 * (log (N : ℝ) + 1) ^ 2))
@@ -274,31 +240,100 @@ theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalI
 
 end Tapes
 
-/-- **Theorem 1.1** (PDF p. 2), in the cost model, about the named algorithm `Factor`. Modulo
-`ClassicalInputs`, the §2.1 primitive costs `Primitives` and the costs `sc` of the steps whose
-cost the paper states (`StatedStepCosts`, each within its stated bound), for every `N ≥ 2`,
-`Factor(N)` (1) terminates on every coin sequence, is measurable (so its expected time is the
-Lebesgue integral of its time, not a lower integral), and, whenever it halts, returns exactly
-the sorted prime factorization of `N`; (2) halts within `C₁ N (log₂ N)³` transitions on every
-coin sequence, for one constant `C₁` and every `N ≥ 2` (Step 1 of the proof, PDF pp. 46–47);
-(3) has expected time `≤ L_N[1/3, 105]` and worst-case space `≤ L_N[1/3, 40]` (Steps 4 and 2,
-PDF pp. 46–49; the `L`-bounds are proved in the form `LeL13` and converted to the paper's
-`limsup` form by `leL13_iff_paper`). Time and space are Def. 2.1's `T_M` and `S_M` with the input
-and output tapes (`Comp.tapeTime`, `Comp.expTapeTime`, `Comp.worstTapeSpace` on the input's
-`Sized.bits N` bits). -/
+/-- **Theorem 1.1** (PDF p. 2, `paper.txt:70-90`), in the cost model, about the named algorithm
+`Factor`. Modulo `ClassicalInputs`, the §2.1 primitive costs `Primitives` and the costs `sc` of
+the steps whose cost the paper states (`StatedStepCosts`, each within its stated bound), for every
+`N ≥ 2`, the conjuncts are the paper's clauses:
+* (1) "`M(N)` halts with probability 1 over its internal fair coin flips `ω`": the coin sequences
+  on which `Factor(N)` halts within finitely many transitions (`Comp.tapeTime` finite) have
+  `coinMeasure` 1. "Every halting execution outputs the exact complete prime factorization":
+  every value `Factor(N)` returns is `sortedFactorization N`.
+* (2) "`E_ω[T_M(N; ω)] ≤ L_N[1/3, 105]`": `Factor(N)` is measurable (`Comp.Meas`). The
+  measurability is what makes the expectation of (2) an expectation: `Comp.expTapeTime` is
+  Lean's `∫⁻` of `T_M(N; ω)` over `coinMeasure`, which is a lower integral for a function that
+  is not measurable. The expectation satisfies the paper's `limsup` bound (`LeL13Paper … 105`).
+* (2) "Moreover, the worst-case deterministic workspace satisfies `S_M(N) ≤ L_N[1/3, 40]`":
+  `Comp.worstTapeSpace` on the input's `Sized.bits N` bits, `LeL13Paper … 40`.
+
+Time and space are Def. 2.1's `T_M` and `S_M` with the input and output tapes (`Comp.tapeTime`,
+`Comp.tapeSpace`). The `L`-bounds are proved in the form `LeL13` and converted to the paper's
+`limsup` form by `leL13_iff_paper` (Steps 4 and 2 of the proof, PDF pp. 46–49).
+
+Not formalized: "All implied constants and finite thresholds in the proof are effectively
+computable" (the end of (2)). -/
 theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) (sc : StatedStepCosts prim.C) :
-    (∀ N ≥ 2, (Factor prim sc N).Halts) ∧
-    (∀ N ≥ 2, (Factor prim sc N).Meas) ∧
+    (∀ N ≥ 2, coinMeasure {ω | (Factor prim sc N).tapeTime ω < ⊤} = 1) ∧
     (∀ N ≥ 2, ∀ ω r, (Factor prim sc N).out ω = some r → r = sortedFactorization N) ∧
-    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim sc N).tapeTime ω : ℝ≥0∞) ≤
-      ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
+    (∀ N ≥ 2, (Factor prim sc N).Meas) ∧
     LeL13Paper (fun N => (Factor prim sc N).expTapeTime) 105 ∧
     LeL13Paper (fun N => ((Factor prim sc N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
-  ⟨fun N _ => halts_factorC prim N,
-    fun N _ => (factorC_returns_meas_out_eq prim).2.1 N,
+  ⟨fun N hN => by
+      have hu : {ω | (Factor prim sc N).tapeTime ω < ⊤} = Set.univ :=
+        Set.eq_univ_of_forall fun ω => by
+          rw [Set.mem_ofPred_eq,
+            Comp.tapeTime_eq ((factorC_returns_meas_out_eq prim).2.2 N hN) ω]
+          exact ENat.add_lt_top.2 ⟨halts_factorC prim N ω, ENat.natCast_lt_top _⟩
+      rw [hu, measure_univ],
     fun N hN ω r hr => by
       rw [(factorC_returns_meas_out_eq prim).2.2 N hN ω] at hr
       exact (Option.some.inj hr).symm,
+    fun N _ => (factorC_returns_meas_out_eq prim).2.1 N,
     tapeBounds prim hC⟩
+
+/-! ### Stronger facts of the proof -/
+
+/-- **`Factor(N)` halts on every coin sequence** (`Comp.Halts`), for every `N ≥ 2`. Clause (1) of
+Theorem 1.1 asks for halting with probability 1; the proof gives it on every coin sequence
+(Step 1, PDF p. 46; Remark 1.2(b), "zero-error termination on every coin tape `ω`"). -/
+theorem factor_halts (prim : Primitives) (sc : StatedStepCosts prim.C) :
+    ∀ N ≥ 2, (Factor prim sc N).Halts :=
+  fun N _ => halts_factorC prim N
+
+open Real in
+/-- **`Factor(N)` halts within `C₁ N (log₂ N)³` transitions on every coin sequence**: one constant
+`C₁`, depending on the primitives' constant, with `T(Factor(N); ω) ≤ C₁ N (log₂ N)³`
+(`Comp.tapeTime`, `⊤` on a diverging run) for every `N ≥ 2` and every coin sequence `ω`. This is
+Step 1 of the proof of Theorem 1.1 (PDF pp. 46–47, `paper.txt:3839`: "`Factor(N)` … halts
+deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"): the work tape's bound
+`exists_factorC_time_le` plus the output, `≤ 2 (lg N + 1)²` bits (`bits_facList_le`). -/
+theorem factor_halts_within (prim : Primitives) (sc : StatedStepCosts prim.C) :
+    ∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim sc N).tapeTime ω : ℝ≥0∞) ≤
+      ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3) := by
+  have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
+    (factorC_returns_meas_out_eq prim).2.2
+  obtain ⟨C₁, hT⟩ := exists_factorC_time_le prim
+  refine ⟨max C₁ 0 + 18, fun N hN ω => ?_⟩
+  rw [Comp.tapeTime_eq (hout N hN) ω, ENat.toENNReal_add]
+  have hl1 : 1 ≤ logb 2 (N : ℝ) := by
+    rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
+    norm_num; exact_mod_cast hN
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
+  have hx0 : 0 ≤ (N : ℝ) * logb 2 N ^ 3 := by positivity
+  have hlg : (lg N : ℝ) ≤ logb 2 N + 1 := by
+    have := lg_le_log N (by omega); rwa [Real.log_div_log] at this
+  have hb : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 18 * ((N : ℝ) * logb 2 N ^ 3) := by
+    have h := bits_facList_le N (by omega)
+    have h' : ((Sized.bits (facList N) : ℕ) : ℝ) ≤ 2 * ((lg N : ℝ) + 1) ^ 2 := by
+      exact_mod_cast h
+    have h3 : (lg N : ℝ) + 1 ≤ 3 * logb 2 N := by linarith
+    have h4 : ((lg N : ℝ) + 1) ^ 2 ≤ 9 * logb 2 N ^ 2 := by
+      nlinarith [pow_le_pow_left₀ (by positivity : (0 : ℝ) ≤ (lg N : ℝ) + 1) h3 2]
+    have h5 : logb 2 (N : ℝ) ^ 2 ≤ (N : ℝ) * logb 2 N ^ 3 := by
+      have : logb 2 (N : ℝ) ^ 2 ≤ logb 2 (N : ℝ) ^ 3 :=
+        pow_le_pow_right₀ hl1 (by norm_num)
+      nlinarith [pow_pos (by linarith : (0 : ℝ) < logb 2 N) 3]
+    linarith
+  calc ((prim.factorC N).time ω : ℝ≥0∞) + ((Sized.bits (facList N) : ℕ∞) : ℝ≥0∞)
+      ≤ ENNReal.ofReal (max C₁ 0 * N * logb 2 N ^ 3) +
+          ENNReal.ofReal (18 * ((N : ℝ) * logb 2 N ^ 3)) := by
+        gcongr
+        · exact (hT N hN ω).trans (ENNReal.ofReal_le_ofReal (by
+            have := le_max_left C₁ 0
+            nlinarith))
+        · rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+          exact ENNReal.ofReal_le_ofReal hb
+    _ = ENNReal.ofReal ((max C₁ 0 + 18) * N * logb 2 N ^ 3) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
 
 end IntegerFactorization

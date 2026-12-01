@@ -1,13 +1,15 @@
 # `Factor` against the paper: Definitions 6.1 and 4.5, line by line
 
-Every anchor (a name followed by its `File.lean:N`) is at commit `7b4bf17` (main). Line
-references inside the Reason column (`:N`, `File.lean:N` without a name) are pinned to commit
-`7345234`. Paths are under `IntegerFactorization/`. The paper is paper.pdf (search: `paper.txt`):
+Every anchor (a name followed by its `File.lean:N`) is at commit `7b4bf17` (main), except the
+anchors into `Statement.lean`, which are at the commit whose title begins "Theorem_1_1 states
+exactly the paper's Theorem 1.1". Line references inside the Reason column (`:N`, `File.lean:N`
+without a name) are pinned to commit `7345234`. Paths are under `IntegerFactorization/`. The paper
+is paper.pdf (search: `paper.txt`):
 
 - Definition 6.1 (`Factor`, `SingleSplit`, Steps 1–5): PDF pp. 44–46, `paper.txt:3676-3824`.
 - Definition 4.5 (`DescentTree`, `AlgNode`): PDF pp. 38–39, `paper.txt:3125-3215`.
 
-The root `Theorem_1_1` `Statement.lean:289` is about `Factor` `Sec6/FactorC.lean:1367`. This
+The root `Theorem_1_1` `Statement.lean:264` is about `Factor` `Sec6/FactorC.lean:1367`. This
 document is the audit its docstring asks the reader for: each clause of the two definitions, the
 Lean that executes it (one level unfolded, to primitives, charges or named sub-procedures), and a
 verdict. Each row was checked for (i) constants and caps, (ii) the order of the checks, (iii) the
@@ -30,7 +32,7 @@ column.
 
 | Id | Paper clause | Lean anchor | Tag | Reason |
 |---|---|---|---|---|
-| F0 | `Factor(N)` takes any `N ≥ 2` and returns its sorted certified prime-power factorization | `Factor` `Sec6/FactorC.lean:1367`; `factorC` `Sec6/FactorC.lean:1078`; `sortedFactorization` `Statement.lean:57`; `Theorem_1_1` `Statement.lean:289` | = | `Factor` is an abbrev for `factorC`; the output is `facList N`, which `Theorem_1_1` states as `sortedFactorization N` (`allOut_factorC`, `factorC_returns_meas_out_eq`). Inputs `0, 1` are outside the paper's domain and outside the theorem's (`N ≥ 2`). |
+| F0 | `Factor(N)` takes any `N ≥ 2` and returns its sorted certified prime-power factorization | `Factor` `Sec6/FactorC.lean:1367`; `factorC` `Sec6/FactorC.lean:1078`; `sortedFactorization` `Statement.lean:60`; `Theorem_1_1` `Statement.lean:264` | = | `Factor` is an abbrev for `factorC`; the output is `facList N`, which `Theorem_1_1` states as `sortedFactorization N` (`allOut_factorC`, `factorC_returns_meas_out_eq`). Inputs `0, 1` are outside the paper's domain and outside the theorem's (`N ≥ 2`). |
 | F1.1 | (1) If `N ≤ N_alg = 2^10000` | `factorC` `Sec6/FactorC.lean:1078`; `Nalg` `Params/Defs.lean:30` | = | `if N ≤ Nalg` (non-strict, as the paper). |
 | F1.2 | … factor `N` completely by deterministic trial division up to `N` | `baseC` `Sec6/FactorC.lean:746`; `basePass` `Sec6/FactorC.lean:598`; `trialDivC` `Sec6/FactorC.lean:347` | =, D(l) | Each pass trial-divides the cofactor `m` by `2, …, m` and strips the first divisor; `lg N` passes suffice (`baseFold_spec`). The loop bound is never reached (`D(l)` draft, N1). |
 | F1.3 | … certify each prime factor by AKS, check that the product equals `N`, and return | `finishC` `Sec6/FactorC.lean:668` | = | Same code as step (3) (row F3). |

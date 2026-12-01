@@ -19,10 +19,15 @@ Theorem 1.1 is proved in the paper's own cost model as the theorem `Theorem_1_1`
 (`IntegerFactorization/Statement.lean`), whose statement is written out in its signature. It is
 about the named algorithm `Factor` of Definition 6.1 (`IntegerFactorization/Sec6/FactorC.lean`), a
 computation in the cost-and-coins monad `Comp` (`IntegerFactorization/CostModel.lean`). For every
-`N ≥ 2`, `Factor(N)` halts on every coin sequence, is measurable, and returns the sorted prime
-factorization of `N`; on every coin sequence its time is `≤ C₁ N (log₂ N)³` for one constant `C₁` (Step 1 of the
-proof, PDF pp. 46–47); its expected time is `≤ L_N[1/3, 105]` and its worst-case workspace is
-`≤ L_N[1/3, 40]`.
+`N ≥ 2`, as the paper's Theorem 1.1 states: (1) `Factor(N)` halts with probability 1 over the
+coin sequences, and every value it returns is the sorted prime factorization of `N`; (2) it is
+measurable, which makes its expected time an expectation; that expected time is
+`≤ L_N[1/3, 105]` in the paper's `limsup` form, and its worst-case workspace is
+`≤ L_N[1/3, 40]`. Time and space count the input and output tapes, as Def. 2.1 does. The
+effectivity of the constants is not formalized. Two stronger facts of the proof are their own
+theorems in the same file: `factor_halts` (`Factor(N)` halts on every coin sequence) and
+`factor_halts_within` (on every coin sequence its time is `≤ C₁ N (log₂ N)³` for one constant
+`C₁`, Step 1 of the proof, PDF pp. 46–47).
 
 The theorem has three hypotheses, all stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field was
@@ -92,9 +97,9 @@ missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a d
 sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,
 `Comp.bind`, `Comp.pure` and `Comp.charge`, or reads the coin sequence directly.
 `scripts/status.sh` runs `lake build`, the two audits and the three checks, then prints the report
-of `scripts/Unused.lean`: the declarations of the project that neither the proof of `Theorem_1_1`,
-the witnesses of its hypotheses, the scripts nor its keep-list (supporting evidence that
-`docs/costs.md` cites) need. The report does not fail the run.
+of `scripts/Unused.lean`: the declarations of the project that neither the proofs of `Theorem_1_1`
+and of the two stronger facts after it, the witnesses of its hypotheses, the scripts nor its
+keep-list (supporting evidence that `docs/costs.md` cites) need. The report does not fail the run.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),

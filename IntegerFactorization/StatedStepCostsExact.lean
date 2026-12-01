@@ -117,12 +117,10 @@ example (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
 /-- `Theorem_1_1` at `StatedStepCosts.exact`: the theorem about the algorithm that charges every
 stated-cost step exactly its bound. -/
 example (hC : ClassicalInputs) :
-    (∀ N ≥ 2, (Factor prim (exact prim.C) N).Halts) ∧
-    (∀ N ≥ 2, (Factor prim (exact prim.C) N).Meas) ∧
+    (∀ N ≥ 2, coinMeasure {ω | (Factor prim (exact prim.C) N).tapeTime ω < ⊤} = 1) ∧
     (∀ N ≥ 2, ∀ ω r, (Factor prim (exact prim.C) N).out ω = some r →
       r = sortedFactorization N) ∧
-    (∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim (exact prim.C) N).tapeTime ω : ENNReal) ≤
-      ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3)) ∧
+    (∀ N ≥ 2, (Factor prim (exact prim.C) N).Meas) ∧
     LeL13Paper (fun N => (Factor prim (exact prim.C) N).expTapeTime) 105 ∧
     LeL13Paper (fun N =>
       ((Factor prim (exact prim.C) N).worstTapeSpace (Sized.bits N) : ENNReal)) 40 :=
