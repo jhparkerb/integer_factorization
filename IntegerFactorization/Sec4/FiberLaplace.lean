@@ -21,7 +21,7 @@ open Real Polynomial
 theorem fiber_setup : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     ∀ V : EvalData C, V.Hyp → ∀ r : ℕ, r ≤ V.R →
       r ≤ C.d ∧ 1 ≤ P.Q0 ∧ C.N ≠ 0 ∧ Nat.Coprime C.g₁ C.N ∧ 0 < P.W := by
-  obtain ⟨N₀, hN₀⟩ := (valid_and_Kch_add_one_le.and d_odd_r0_Q0_bounds).and lemma_2_8_2
+  obtain ⟨N₀, hN₀⟩ := (valid_and_Kch_add_one_le.and lemma_2_8_1.1).and lemma_2_8_2
   refine ⟨N₀, fun P hS hN C hCP hH V hV r hr => ?_⟩
   subst hCP
   obtain ⟨⟨⟨hval, -⟩, -, -, -, -, hQ⟩, -, hWge, -⟩ := hN₀ C.P hS hN

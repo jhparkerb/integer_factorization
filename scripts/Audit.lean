@@ -69,7 +69,8 @@ is mathematical notation (`P₀` written `P0`), a `C` that is not the `Comp` suf
 polynomial `C`, the primitives' constant `prim.C`). -/
 def namingExceptions : List Name := [
   -- paper results stated verbatim
-  `IntegerFactorization.lemma_2_8_2, `IntegerFactorization.lemma_2_8_4,
+  `IntegerFactorization.lemma_2_8_1, `IntegerFactorization.lemma_2_8_2,
+  `IntegerFactorization.lemma_2_8_3, `IntegerFactorization.lemma_2_8_4,
   `IntegerFactorization.lemma_3_1, `IntegerFactorization.lemma_3_2,
   `IntegerFactorization.lemma_3_3_1, `IntegerFactorization.lemma_3_3_2,
   `IntegerFactorization.lemma_3_5_2, `IntegerFactorization.lemma_3_5_4a,
