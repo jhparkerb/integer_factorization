@@ -78,7 +78,7 @@ theorem char_polylog : EvParams fun P =>
     exact ⟨h1, h2, h3, h4⟩)
 
 /-- Term 1 of the timeout bound: `T (2 + T_cz) 2^{−T_el} ≤ e^{−Λ}/6`. -/
-theorem timeout_term1 {T Tcz L Λ : ℝ} (Tel : ℕ) (hT : T ≤ 2 * exp (2 * Λ + 2)) (hT0 : 0 ≤ T)
+theorem timeout_term1 {T Tcz L Λ : ℝ} (Tel : ℕ) (hT : T ≤ 2 * exp (2 * Λ + 2))
     (hTcz : Tcz ≤ 20 * L * (L + 2) ^ 2 + 1) (hTcz0 : 0 ≤ Tcz) (hTel : 10 * L ^ 2 ≤ Tel)
     (hL1 : 1 ≤ L) (hΛL : Λ ≤ L) (hp : 2208 * exp 2 * (L + 1) ^ 3 ≤ exp Λ) :
     T * (2 * (1 / 2 : ℝ) ^ Tel + Tcz * (1 / 2 : ℝ) ^ Tel) ≤ exp (-Λ) / 6 := by
@@ -114,7 +114,7 @@ theorem timeout_term1 {T Tcz L Λ : ℝ} (Tel : ℕ) (hT : T ≤ 2 * exp (2 * Λ
         linarith
 
 /-- Term 2 of the timeout bound: `T 2^d (7/8)^{T_cz} ≤ e^{−Λ}/3`. -/
-theorem timeout_term2 {T L Λ : ℝ} (d Tcz : ℕ) (hT : T ≤ 2 * exp (2 * Λ + 2)) (hT0 : 0 ≤ T)
+theorem timeout_term2 {T L Λ : ℝ} (d Tcz : ℕ) (hT : T ≤ 2 * exp (2 * Λ + 2))
     (hdL : (d : ℝ) ≤ L) (hTcz : 20 * L ^ 2 ≤ Tcz) (hL2 : 2 ≤ L) (hΛL : Λ ≤ L)
     (hp : 6 * exp 2 ≤ exp Λ) :
     T * (2 ^ d * (7 / 8 : ℝ) ^ Tcz) ≤ exp (-Λ) / 3 := by
@@ -266,9 +266,9 @@ theorem chDraw_timeout_le (hC : ClassicalInputs) : EvParams fun P =>
       _ = ((P.xch : ℝ) / (4 * log P.xch)) / (4 * P.xch * L) := by field_simp; norm_num
       _ ≤ ((F.Ich P.N P.xch).card : ℝ) / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d) := by
           gcongr
-  have hA1 := timeout_term1 P.Tel hT_hi (Nat.cast_nonneg _) hTcz_hi (Nat.cast_nonneg _) hTel hL1
+  have hA1 := timeout_term1 P.Tel hT_hi hTcz_hi (Nat.cast_nonneg _) hTel hL1
     hΛL hp1
-  have hA2 := timeout_term2 P.d (Primitives.Tcz P) hT_hi (Nat.cast_nonneg _) hdL hTcz_lo
+  have hA2 := timeout_term2 P.d (Primitives.Tcz P) hT_hi hdL hTcz_lo
     (by linarith) hΛL hp2
   have hA3 := timeout_term3 (Primitives.Tout P) hx1
     (timeout_Tx hT_lo (Nat.cast_nonneg _) hxlo hL1 hΛL hp3)

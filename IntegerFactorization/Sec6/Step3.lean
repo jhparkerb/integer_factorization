@@ -2543,12 +2543,7 @@ theorem parity_fb (σ : Setup P) (ι : Side) (k : ℕ) (hk : k < (factorBase σ 
 
 /-- The parity of the lengths of `Γ_{T_x,ι}` at a maximal ideal, from the descent invariants and
 the factor-base coordinates of the parity vector. -/
-theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N] (hP : P.Spec) (hL : LargeN P.N)
-    (hT : ∀ j q : ℕ, j < P.J → P.InBucket j q → ∀ ab ∈ P.Bq q,
-      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d / q) (min (j + 2) P.J) 0.96 ∧
-      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) (min (j + 2) P.J) 0.96)
-    (hTr : ∀ q : ℕ, P.Q0 < 2 * q → q ≤ P.Q0 → ∀ ab ∈ P.Bq q,
-      P.TunedGood ((P.M : ℚ) * (ab.1 : ℚ) ^ P.d) 2 0.46)
+theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N]
     (σ : Setup P) (L : List (ZMod P.N × PRel))
     (hsel : ∀ z ∈ L, RelTreesPost σ z.2 ∧ ∀ ι, ∀ y ∈ sideList z.2 ι, y.2 = 1 ∨ y.2 = -1)
     (ι : Side) (F : FormField) (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
@@ -2703,7 +2698,7 @@ theorem gamX_mem_VA (hC : ClassicalInputs) : EvParams fun P =>
     intro z hz
     refine ⟨(hacc z hz).2.2, fun ι y hy => ?_⟩
     exact (relInv_units_signs σ hU (hacc z hz).2.1 ι y hy).2
-  exact finish_VA_core hC hP hL halg hroot σ L hsel ι F hF hM x hx
+  exact finish_VA_core hC σ L hsel ι F hF hM x hx
 
 theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     ∃ n : ℕ, n < Drow σ ∧ ∀ r : PRel, (parity σ r).getD n 0 =

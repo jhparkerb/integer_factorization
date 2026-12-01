@@ -330,7 +330,7 @@ theorem bnd_and_allOut {α : Type} {c : Comp α} {t s : ℕ} {Q Q' : α → Prop
 
 /-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the capped §2.1 draw and one addition; `z_m` below
 `2^{C L + 1}`. -/
-theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) (hL1 : 1 ≤ L) :
+theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) :
     (drawZC prim (P := P)).EBnd ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
       (prim.C * L + prim.C * (prim.C * L + 1))
       (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
@@ -769,7 +769,7 @@ theorem tsp_tRel [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} 
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
   have hfa := facList_bits hm₁ hL1
   have hfb := facList_bits hm₂ hL1
-  have hrel := (bnd_and_out (bnd_relCheckC prim σ (v := v) hL1 hfa.2.1 hfb.2.1 hfa.1 hfb.1
+  have hrel := (bnd_and_out (bnd_relCheckC prim σ (v := v) hfa.2.1 hfb.2.1 hfa.1 hfb.1
     h.NL h.g₀ h.g₁ h.cd) (out_relCheckC prim σ v _ _)).mono
     (Nat.mul_le_mul_left _ (U_mono prim.C hEr)) (Nat.mul_le_mul_left _ (W_mono prim.C hEr))
     fun _ h => h
@@ -1017,7 +1017,7 @@ theorem tsp_trialC [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
     (s₂ := (((10 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
       ℕ) : ℕ∞) + T))
-    (tsp_of_ebnd (ebnd_drawZC prim h.lgL hL1) p) (fun oz => ?_) (fun oz hoz => ?_)
+    (tsp_of_ebnd (ebnd_drawZC prim h.lgL) p) (fun oz => ?_) (fun oz hoz => ?_)
     (fun oz hoz => ?_) le_rfl (sT_le (by omega)) sT_step
   · rcases oz with _ | z
     · exact meas_pure _

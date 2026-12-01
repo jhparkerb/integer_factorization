@@ -152,7 +152,7 @@ theorem Yk_ge_B_log (k : ℕ) : 18 * Lambda13 (P.N : ℝ) - 20 ≤ log (P.Y k : 
 
 /-- Upper bound for `ln(M a^d)` with `ln a ≤ ½ ln q + 2Λ_{1/3} + 2`, `ln q ≤ α ln Y_k`. -/
 theorem alg_upper {la lq Lk α : ℝ} (hla0 : 0 ≤ la) (hla : la ≤ lq / 2 + 2 * Lambda13 (P.N : ℝ) + 2)
-    (hlq0 : 0 ≤ lq) (hlq : lq ≤ α * Lk) (hα : α ≤ 16 / 9 + 1 / 1000)
+    (hlq : lq ≤ α * Lk) (hα : α ≤ 16 / 9 + 1 / 1000)
     (hLk : 18 * Lambda13 (P.N : ℝ) - 20 ≤ Lk) :
     log (P.M : ℝ) + P.d * la ≤ (0.945 + 0.0001) * Ups (P.N : ℝ) * Lk := by
   obtain ⟨hm, e2, -, -⟩ := m_facts hP hL
@@ -174,7 +174,7 @@ theorem alg_upper {la lq Lk α : ℝ} (hla0 : 0 ≤ la) (hla : la ≤ lq / 2 + 2
     mul_le_mul_of_nonneg_left (by linarith only [hLk, hl]) hD0
   have h4 : 8 * (U * l3) ≤ 0.4447 * (U * Lk) := by
     have : 8 * l3 ≤ 0.4447 * Lk := by linarith only [hLk, hl]
-    nlinarith only [hlq0, hU, h2, hLk, hl, hla0, hd, hla]
+    nlinarith only [hU, h2, hLk, hl, hla0, hd, hla]
   have hULk : 10 ^ 6 * Lk ≤ U * Lk := by nlinarith only [hU, hLk, hl]
   have hLk1 : 10 ^ 5 ≤ Lk := by linarith only [hLk, hl]
   rw [e2] at hM
@@ -232,7 +232,7 @@ theorem alg_case {j q : ℕ} (hj : j < P.J) (hq : P.InBucket j q) {ab : ℤ × �
     rw [hYk]; exact_mod_cast (ycap_le hP hL hj).trans hq.1.le
   have hlq0 : 0 ≤ lq := by linarith only [hl, hLkB, hlqLk]
   have hla0 : 0 ≤ la := by linarith only [hl, hLkB, hla1, hlqLk]
-  have hup := alg_upper hP hL hla0 hla2 hlq0 hratio le_rfl hLkB
+  have hup := alg_upper hP hL hla0 hla2 hratio le_rfl hLkB
   have hLMpos : 0 ≤ log (P.M : ℝ) := log_nonneg hM1
   -- lower bound `d ln a − ln q ≥ (Υ/7) ln Y_k`
   have hdla : (U / 2 - 2) * (lq / 2) ≤ P.d * la :=

@@ -1050,7 +1050,7 @@ variable (prim : Primitives) {P : Params} (σ : Setup P)
 
 /-- Step 3(b)'s verification (`relCheckC`) on factorizations of length `≤ L` with entries below
 `2^L`, for `N, g₀, g₁, c_{ι,d}` below `2^L`. -/
-theorem bnd_relCheckC {v : ℤ × ℤ} {fa fb : List (ℕ × ℕ)} {L : ℕ} (hL : 1 ≤ L)
+theorem bnd_relCheckC {v : ℤ × ℤ} {fa fb : List (ℕ × ℕ)} {L : ℕ}
     (hfa : ∀ e ∈ fa, e.1 < 2 ^ L) (hfb : ∀ e ∈ fb, e.1 < 2 ^ L) (hla : fa.length ≤ L)
     (hlb : fb.length ≤ L) (hN : P.N < 2 ^ L) (hg₀ : σ.C.g₀ < 2 ^ L) (hg₁ : σ.C.g₁ < 2 ^ L)
     (hcd : ∀ ι, (cdS σ ι).natAbs < 2 ^ L) :

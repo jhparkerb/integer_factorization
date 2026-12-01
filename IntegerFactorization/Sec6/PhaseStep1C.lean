@@ -338,7 +338,7 @@ theorem pairC_ge_real [StatedStepCosts prim.C] (g : ℕ × ℕ) (h : Polynomial 
 /-! ### The `G_box` draw -/
 
 /-- The capped `G_box` draw returns `none` or a point of `G_box` (mass `≥ 1`). -/
-theorem gbox_mass (h1 : 1 ≤ P.Tel) {c : ℝ≥0∞}
+theorem gbox_mass {c : ℝ≥0∞}
     (hc : ∀ g ∈ P.Gbox, (P.gboxDraw prim).outProb (· = some g) = c)
     (h0 : ∀ g ∉ P.Gbox, (P.gboxDraw prim).outProb (· = some g) = 0) :
     1 ≤ (P.gboxDraw prim).outProb (· = none) + P.Gbox.card * c := by
@@ -575,7 +575,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
       _ ≤ _ := tsub_le_tsub_left hth _
   -- the `G_box` draw
   have hstep := step1C_ge_of prim P fac c hc Ggood (Finset.filter_subset _ _) _ hBg
-  have hmass := gbox_mass prim P h1 hc hc0
+  have hmass := gbox_mass prim P hc hc0
   have htG : (P.gboxDraw prim).outProb (· = none) ≤ ENNReal.ofReal (1 / 100) :=
     (hnone prim).trans (gbox_timeout_le P hP hL _
       (prim.uniform (P.G + 1) P.Tel (by omega) h1).2.2.1)

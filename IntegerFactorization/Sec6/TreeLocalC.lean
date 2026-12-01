@@ -161,7 +161,7 @@ open Classical in
 "if `1 < g* < N` output `SPLIT(g*)`; if `g* = N` … output `FAIL`"; the checks ("if any check
 fails, output `FAIL`"); `j(q)`, `E_q`, `T_try(q)`, the sampler's set-up. Its failure is at most
 the indicator of `nodeBad` plus the failure of the trial loop and its continuation. -/
-theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (hP : X.C.P.Spec)
+theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec)
     (hL : LargeN X.C.P.N)
     {j₀ : ℕ} (v : TNode) (hj : j₀ < X.C.P.J) (hjb : X.C.P.InBucket j₀ v.q) (F : ℕ) (σ : ℤ) :
     ((X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) (F + 1) v.ι v.q v.rq v.H σ).outProb
@@ -401,7 +401,7 @@ theorem algNodeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.
     · have : X.nodeBadC prim fac v = 1 := by unfold nodeBadC; rw [if_neg hLG]
       linarith
     push Not at hLG
-    refine (X.algNodeC_succ_fail hfacOk hP hL v hj hjb F σ).trans ?_
+    refine (X.algNodeC_succ_fail hP hL v hj hjb F σ).trans ?_
     -- children budget
     set Ψ : TNode → ℝ := fun k => ∑ r ∈ Finset.range (D - 1), X.badSumC prim fac r k with hΨ
     have hΨ0 : ∀ k, 0 ≤ Ψ k := fun k => Finset.sum_nonneg fun r _ => X.badSumC_nonneg prim fac r k

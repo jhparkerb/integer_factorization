@@ -487,13 +487,13 @@ theorem adj_pt_alg {A s ℓ lN nz ν : ℝ}
   nlinarith
 
 /-- Final bound for adjacent pairs (with room: `20000` instead of the `ln N` of the statement). -/
-theorem adj_up_alg {E Q lN e31 ε x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) (_he310 : 0 ≤ e31)
+theorem adj_up_alg {E Q lN e31 ε x : ℝ} (hx : x ≤ 1 / 100) (_he310 : 0 ≤ e31)
     (he31 : e31 ≤ x / 100) (hQ : 0 ≤ Q) (hε0 : 0 ≤ ε) (hε : ε ≤ x * Q / 5000)
     (hlN : (10 : ℝ) ^ 5 ≤ lN) (hE : E ≤ (1 + 2 * e31) * (9720 * lN ^ 3 * Q + 2 * ε)) :
     E ≤ 20000 * lN ^ 3 * Q := by
   have hlN0 : 0 ≤ lN := by linarith
   have h3 : 1 ≤ lN ^ 3 := one_le_pow₀ (by linarith)
-  have a1 : 2 * ε ≤ Q := by nlinarith [mul_nonneg (sub_nonneg.2 hx) hQ, mul_nonneg hx0 hQ]
+  have a1 : 2 * ε ≤ Q := by nlinarith [mul_nonneg (sub_nonneg.2 hx) hQ]
   have a2 : 9720 * lN ^ 3 * Q + 2 * ε ≤ 9721 * lN ^ 3 * Q := by
     nlinarith [mul_le_mul_of_nonneg_right h3 hQ]
   have hP0 : 0 ≤ 9720 * lN ^ 3 * Q + 2 * ε := by positivity
@@ -3472,9 +3472,9 @@ theorem box_coef_up {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) :
     (1 + 11 / 10 * x) * (1 + x / 100) ≤ 1 + 6 / 5 * x := by
   nlinarith [mul_nonneg hx0 (sub_nonneg.2 hx)]
 
-theorem box_coef_lo {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 100) :
+theorem box_coef_lo {x : ℝ} (hx0 : 0 ≤ x) :
     1 - 6 / 5 * x ≤ (1 - 11 / 10 * x) * (1 - x / 100) := by
-  nlinarith [mul_nonneg hx0 (sub_nonneg.2 hx)]
+  nlinarith [mul_nonneg hx0 hx0]
 
 /-- Relative closeness of the two laws from the transfer bound. -/
 theorem lap_rel_close {EL E0 ε x m : ℝ} (hx0 : 0 ≤ x) (hε1 : ε ≤ x / 10000)
@@ -3795,7 +3795,7 @@ theorem abs_E0_Bt_X0a_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ 
     constructor
     · have h := box_lo_alg hx0 hs1 (le_refl ((1 - 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w))
         (mul_nonneg (by linarith) hν0) hθ' hbl
-      have hc' := mul_le_mul_of_nonneg_right (box_coef_lo hx0 hs1) hν0
+      have hc' := mul_le_mul_of_nonneg_right (box_coef_lo hx0) hν0
       linarith
     · have h := box_up_alg hx0 hs1 (le_refl ((1 + 11 / 10 * exp (-27 * C.P.llN ^ 2)) * C.ν0 w))
         (mul_nonneg (by linarith) hν0) hθ' hbu
@@ -4244,7 +4244,7 @@ theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
         (9720 * log (C.P.N : ℝ) ^ 3 * (C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂)) +
           2 * (L13 C.P.N (-5 / 2) + boxEta (C.d - 1) w₁.1 (-w₁.2) W₀ / 2)) :=
     hU.trans (le_of_eq (by ring))
-  exact adj_up_alg hx0 hs1 he310 he31 hQ (by linarith) hε hlog hU'
+  exact adj_up_alg hs1 he310 he31 hQ (by linarith) hε hlog hU'
 
 /-- **L4.4(2) step (adjacent bins)** (PDF p. 37): for distinct `a₁, a₂` in adjacent
 bins, Lemma 3.5(4)(b) with `u′ = 2` gives `E[X_{a₁}X_{a₂}] ≤ (ln N)^4 ν₂(a₁) E[X_{a₂}]`. -/

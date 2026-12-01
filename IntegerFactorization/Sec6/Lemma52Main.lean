@@ -292,7 +292,7 @@ theorem prod3_le {a b c a' b' c' : ℕ} (h1 : a ≤ a') (h2 : b ≤ b') (h3 : c 
     a * b * c ≤ a' * b' * c' := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
 
 /-- **The time count of Lemma 5.2** (PDF p. 44): the step costs sum to `O(d³ B²)`. -/
-theorem sqrt_time_numeric (C d B K : ℕ) (hC : 1 ≤ C) (hd : 1 ≤ d) (hB : 3 ≤ B)
+theorem sqrt_time_numeric (C d B K : ℕ) (hd : 1 ≤ d) (hB : 3 ≤ B)
     (h2K : 2 ^ K ≤ 2 * B + 4) :
     C * d ^ 3 * B ^ 2 + (60 * (C * (B + 1) ^ 2) + (2 * ((d + 1) * (C * (3 * B + 2) ^ 2)) +
       700 * ((d + 1) ^ 3 * (16 * C ^ 3)) + (8 * (C * (B + 2) ^ 2) +
@@ -461,7 +461,7 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
   have hC1 := prim.one_le_C
   have huT : prim.uT 3 = 16 * prim.C ^ 3 := by unfold uT kap; rw [lg_three]; ring
   have huS : prim.uS 3 = 4 * prim.C ^ 2 := by unfold uS kap; rw [lg_three]; ring
-  have htime := sqrt_time_numeric prim.C d B (Kf B) hC1 (by omega) hB3 (two_pow_Kf_le B)
+  have htime := sqrt_time_numeric prim.C d B (Kf B) (by omega) hB3 (two_pow_Kf_le B)
   set Y := (prim.C + 1) ^ 2 * d ^ 2 * B with hY
   have hC2 : 1 ≤ (prim.C + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
   have hd2 : 1 ≤ d ^ 2 := Nat.one_le_pow _ _ (by omega)
@@ -766,7 +766,7 @@ theorem newton_fold {f Γ : ℤ[X]} (hf : f.Monic) {K : ℕ} (tbl : List (List �
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
     generalize (List.range k).foldl (fun s k => newtonPassV tbl k s) s0 = s at *
     subst htbl
-    obtain ⟨sv, sr1, sr2, sl1, sl2⟩ := newtonPassV_spec (Γ := Γ) (K := K) hf (by omega) r1 r2 l1 l2
+    obtain ⟨sv, sr1, sr2, sl1, sl2⟩ := newtonPassV_spec (Γ := Γ) (K := K) hf (by omega) r1 r2
     refine ⟨sr1, sl1, sr2, sl2, ?_⟩
     rw [sv, hv]; rfl
 

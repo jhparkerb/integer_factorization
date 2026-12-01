@@ -151,7 +151,7 @@ theorem map_red {f : ℤ[X]} {n N : ℕ} (h : n ≤ N) (P : ℤ[X]) :
 whose image in `(ℤ/3ⁿ)[X]` is `P mod f` there reads as `red f n P` (both are the representative
 with coefficients in `[0, 3ⁿ)`, PDF p. 43 "mod `(3^{2^k}, f̃_ι)`"). -/
 theorem toPolyR_eq_red {f : ℤ[X]} (hf : f.Monic) {n : ℕ} {r : List ℤ} (hr : Red3 n r)
-    (hlen : r.length ≤ f.natDegree) {P : ℤ[X]}
+    {P : ℤ[X]}
     (h : zp n r =
       P.map (Int.castRingHom (ZMod (3 ^ n))) %ₘ f.map (Int.castRingHom (ZMod (3 ^ n)))) :
     toPolyR ℤ r = red f n P := by
@@ -209,8 +209,7 @@ theorem fz_tblE {f : ℤ[X]} (hf : f.Monic) {n m : ℕ} (h : n ≤ m) :
 /-- **The Newton pass on stored residues computes `newtonStep`** (PDF p. 43), keeping the
 residues reduced and of `≤ d` entries. -/
 theorem newtonPassV_spec {f Γ : ℤ[X]} (hf : f.Monic) {K k : ℕ} (hk : k < K) {β γ : List ℤ}
-    (hβ : Red3 (2 ^ k) β) (hγ : Red3 (2 ^ k) γ) (hβl : β.length ≤ f.natDegree)
-    (hγl : γ.length ≤ f.natDegree) :
+    (hβ : Red3 (2 ^ k) β) (hγ : Red3 (2 ^ k) γ) :
     let v := newtonPassV (tblV ((List.range f.natDegree).map f.coeff)
       ((List.range f.natDegree).map (Γ %ₘ f).coeff) K) k (β, γ)
     (toPolyR ℤ v.1, toPolyR ℤ v.2) =
@@ -264,7 +263,7 @@ theorem newtonPassV_spec {f Γ : ℤ[X]} (hf : f.Monic) {K k : ℕ} (hk : k < K)
     simp [zp_eq_map]
     rw [show (C (2 : ZMod (3 ^ n))) = 2 from map_ofNat C 2, ← mul_assoc]
   have hγ1v : toPolyR ℤ γ1 = red f n (toPolyR ℤ γ * (2 - 2 * toPolyR ℤ β * toPolyR ℤ γ)) :=
-    toPolyR_eq_red hf hγ1r hγ1l hγ1z
+    toPolyR_eq_red hf hγ1r hγ1z
   -- the `β` half
   obtain ⟨u1z, u1r, u1l⟩ := polyMulV_spec n' β hβ' β
   have u2 := linV_spec n' 1 hΓred u1r
@@ -282,7 +281,7 @@ theorem newtonPassV_spec {f Γ : ℤ[X]} (hf : f.Monic) {K k : ℕ} (hk : k < K)
     rw [← sq]
   have hβ1v : toPolyR ℤ β1 =
       red f n' (toPolyR ℤ β + (red f (2 ^ K) Γ - toPolyR ℤ β ^ 2) * toPolyR ℤ γ1) :=
-    toPolyR_eq_red hf hβ1r hβ1l hβ1z
+    toPolyR_eq_red hf hβ1r hβ1z
   have hv : v = (β1, γ1) := by
     simp only [v, newtonPassV, tblV_getD hk.le, tblV_getD hk, tblE]
     rfl
@@ -740,7 +739,7 @@ theorem detB_newtonC {f Γ : ℤ[X]} (hf : f.Monic) (hd1 : 1 ≤ f.natDegree) (K
     (fun k => 43 * (d ^ 2 * prim.zU (Ek k))) (prim.newtonS d K) K
     (fun k s hk hs => by
       obtain ⟨hr1, hr2, hsl1, hsl2, hv⟩ := hs
-      obtain ⟨sv, sr1, sr2, sl1, sl2⟩ := newtonPassV_spec (Γ := Γ) hf hk hr1 hr2 hsl1 hsl2
+      obtain ⟨sv, sr1, sr2, sl1, sl2⟩ := newtonPassV_spec (Γ := Γ) hf hk hr1 hr2
       refine ⟨⟨sr1, sr2, sl1, sl2, ?_⟩, _, prim.detB_newtonPassC hk hd1 hfl hΓ hr1 hr2 hsl1 hsl2,
         ?_⟩
       · rw [show newtonLoop f (red f (2 ^ K) Γ) (toPolyR ℤ s0.1, toPolyR ℤ s0.2) (k + 1) =

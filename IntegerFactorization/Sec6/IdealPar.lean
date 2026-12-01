@@ -95,7 +95,7 @@ noncomputable def lvF (p t : ℕ) (a b : ℤ) : ℕ :=
     then padicValInt p (F.fab a b) else 0
 
 /-- Distinct `s` give distinct ideals `𝔭₀ = (p, θ − s)`. -/
-theorem pOf_inj (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (a b a' b' : ℤ)
+theorem pOf_inj {p : ℕ} (hp : p.Prime) (a b a' b' : ℤ)
     (hmax : (F.pOf p a b).IsMaximal) (h : F.pOf p a b = F.pOf p a' b') :
     F.sOf p a b = F.sOf p a' b' := by
   haveI := Fact.mk hp
@@ -218,7 +218,7 @@ theorem lenK_parity (hC : ClassicalInputs)
           by_cases hc : (p : ℤ) ∣ F.fab e.1.1 e.1.2 ∧ 𝔭 = F.pOf p e.1.1 e.1.2
           · have hmax : (F.pOf p e.1.1 e.1.2).IsMaximal := hc.2 ▸ h𝔭
             have hs : F.sOf p e.1.1 e.1.2 = F.sOf p e₀.1.1 e₀.1.2 :=
-              F.pOf_inj hF hp _ _ _ _ hmax (hc.2.symm.trans hE₀)
+              F.pOf_inj hp _ _ _ _ hmax (hc.2.symm.trans hE₀)
             have hcond : (p : ℤ) ∣ F.fab e.1.1 e.1.2 ∧
                 ((F.sOf p e₀.1.1 e₀.1.2 : ℕ) : ZMod p) =
                   (F.cd : ZMod p) * (e.1.1 : ZMod p) * (e.1.2 : ZMod p)⁻¹ :=

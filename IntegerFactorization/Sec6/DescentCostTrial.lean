@@ -547,7 +547,6 @@ noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip
 
 theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
@@ -760,7 +759,7 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       exact (Int.cast_le.2 e1).trans (hT.f_le q hq hqQ w hwB ι)
   have hC2 : S₂ = ⊤ ∨ (((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
     hT.imp id fun hT => hT.f_le q hq hqQ w hwB ι.other
-  exact (X.cst_nodeCoinC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hT hfac ι hq hqQ w _ _ _
+  exact (X.cst_nodeCoinC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hfac ι hq hqQ w _ _ _
     ⟨⟨t1, t2, t3, t4⟩, hg1, rfl, rfl, rfl⟩ hr1' hr2' hC1 hC2 t₁ t₂ hy₁ hy₂ hu₁ hu₂ hu₁L
     hu₂L).mono (by omega) (by omega) (by omega) fun _ h => h
 
