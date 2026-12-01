@@ -135,7 +135,7 @@ Definition 6.1 Step 1 (PDF p. 45) sets `f_ι := f_{c̃(ι)}`. The polynomial
 and by Lemma 5.2 (Step 4). In the Lean code no step computes either. `PolyCtx.coeff`,
 `PolyCtx.cd`, `PhaseC.cfN`, `DescCtx.cds`, `DescCtx.cf` and `Phase.cdS` evaluate `c̄_i + 3c̃_i` on
 every read; `PolyCtx.ftil` and `FormField.flist` evaluate the products and powers of `f̃`; and the
-`Sized` instance of `Setup` (Sec6/PhaseSetupC.lean) counts `c̃`, and neither `c` nor `f̃`.
+`Sized` instance of `Setup`, in Sec6/PhaseSetupC.lean, counts `c̃`, and neither `c` nor `f̃`.
 
 Fix: compute both once, charged, and store them.
 - In Step 1 (`step1C`, Sec6/PhaseSetupC.lean), after each `c̃⁽ι⁾` is drawn, compute `c⁽ι⁾` by §2.1

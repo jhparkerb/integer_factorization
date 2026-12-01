@@ -7,8 +7,8 @@ import IntegerFactorization.Sec4.Concentration
 Each trial of `AlgNode` and of the root step of Definition 4.5 is written as a law in the monad
 `Dist` (`Sec6/Dist.lean`): `DescCtx.nodeTrial` and `DescCtx.rootTrial`, with the trial loop
 `trialLoop`, and the types the descent uses (`Side`, `DOut`, `TrialStep`, `NodeRec`, `DescRel`,
-`DescCtx`). The capped trials over `Comp` (Sec6/DescentTreeComp.lean) are compared with these laws
-trial by trial (`nodeTrialC_trialLE`, Sec6/NodeTrialC.lean; `rootTrialC_trialLE`,
+`DescCtx`). The capped trials of Sec6/DescentTreeComp.lean, over `Comp`, are compared with these
+laws trial by trial (`nodeTrialC_trialLE`, Sec6/NodeTrialC.lean; `rootTrialC_trialLE`,
 Sec6/RootTrialC.lean); the proof of Lemma 4.6(2) (`lemma_4_6_2C_palg`, Sec6/Lemma46C.lean) uses
 them through the relaxed tree of `Sec6/Lemma46Tree.lean`.
 

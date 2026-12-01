@@ -35,3 +35,18 @@ paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not 
 storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
 knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import
+Unif -- the paper's notation Unif(S) for the uniform law on S, in formulas
+Vol -- the volume Vol(P_n) of Proposition 2.2(1), in a formula
+Lap -- the subscript of E_Lap and P_Lap (Definition 4.1(3)), in a formula
+Steps -- an English word in a formula (Pr[Steps 3–5 split])
+iLt -- the exponent i·L·t in a formula (Sec3/HybridLargeSieve.lean)
+itX -- the exponent i·t·X(p) in a formula (Sec3/LLTGauss.lean)
+dirF -- the coefficient list of dirF_sum's statement, in a formula (Sec4/BoxWindow.lean)
+dirFᵢ -- the coefficient dirF_i, in a formula (Sec4/BoxWindow.lean)
+Pup -- local product in a proof (Sec4/FiberLaplace.lean)
+Plow -- local product in a proof (Sec4/FiberLaplace.lean)
+BadN -- a set named in a proof comment (Sec4/Lemma43/Main.lean)
+Elow -- a set argument of pair_shift (Sec4/Lemma43/Pairs.lean)
+Ehigh -- a set argument of pair_shift (Sec4/Lemma43/Pairs.lean)
+Kmax -- an argument of the overwrite-loop lemma (Sec6/Lemma52Newton.lean)
+Ggood -- the set argument of step1C_ge_of (Sec6/PhaseStep1C.lean)

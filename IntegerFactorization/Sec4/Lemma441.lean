@@ -8362,9 +8362,9 @@ open Classical in
 /-- **`E_sk`, `E_1 ∨ E_3` part (`S` side, conditioned on `c̃_O`)** (PDF p. 37): for fixed
 `c̃_O ∈ U_O` the product `Y_cross(c̃_O)` of the primes of `(B, y(j)]` dividing `f_{c̃_O}(a₁)` is
 `≤ N²`, so `E_1 ∨ E_3` is, on the support of `g_U`, the event `∃ p ∈ P_bad(a₁, Y_forb Y_cross;
-y_{1,a₁}), p ∣ f_{c̃_S}(a₁)/q`, with `Y_forb Y_cross ≤ N^{J²+2J}`. The one-sided bound `esk_side`
-(Lemma 3.6(3) along the `U_S`-box shift of an AP-admissible partner) holds for each `c̃_O`; the
-average over `c̃_O` against `g_V` gives `E_{U_O}[g_V] ≤ min(1, (1+4x)ν₂(a₁))`. -/
+y_{1,a₁}), p ∣ f_{c̃_S}(a₁)/q`, with `Y_forb Y_cross ≤ N^{J²+2J}`. The one-sided bound
+`E0_sl_badg_le` (Lemma 3.6(3) along the `U_S`-box shift of an AP-admissible partner) holds for
+each `c̃_O`; the average over `c̃_O` against `g_V` gives `E_{U_O}[g_V] ≤ min(1, (1+4x)ν₂(a₁))`. -/
 theorem E2_Xa_Pbad_S_or_common_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P →
     ∀ D A, C.NodeSetting D A → ∀ w ∈ A,

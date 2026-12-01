@@ -90,8 +90,9 @@ anything but its one stated-cost site (`#audit_stated_costs`). `scripts/GlueAudi
 the code of `Factor` and fails on any computation outside a charge that its allowlist does not
 justify by a `docs/costs.md` row, a paper page or a theorem; it lists every allowed finding, and
 lists and counts apart the known defects, v0 defects whose fix is deferred. `scripts/DocRefs.lean`
-fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing (allowlist:
-`scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
+fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing, including
+the names inside a backticked formula, or if a name is said to be in a `.lean` file that does
+not declare it (allowlist: `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of
 `docs/factor-vs-paper.md` names no declaration or the wrong file, or a tag is open or cites a
 missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a definition of the
 sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,

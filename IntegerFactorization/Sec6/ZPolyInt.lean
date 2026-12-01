@@ -11,7 +11,7 @@ paper states no cost for forming `β̂`, `β̂²` or its remainder by `f̃_ι` (
 so they are compositions of the §2.1 integer primitives (PDF p. 7) at their §2.1 cost, over `ℤ`
 (no reduction):
 
-* `balC N l`: the balanced representative (`a ↦ a − 3^N` when `2a > 3^N`; one subtraction, the
+* `balListC N l`: the balanced representative (`a ↦ a − 3^N` when `2a > 3^N`; one subtraction, the
   comparison not charged);
 * `zMulZC a b`: the schoolbook product over `ℤ` (an overwrite loop over `a`, last entry first);
 * `zRemZC fl a`: the remainder by the monic `Xᵈ + fl` over `ℤ` (as `zRemC`, without reduction).
