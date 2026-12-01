@@ -110,7 +110,7 @@ theorem tapeSpace_eq {v : α} (h : ∀ ω, c.out ω = some v) (input : ℕ) (ω 
     subst hω
     simp [tapeSpace, space, hc]
 
-theorem expTapeTime_le {v : α} (hm : c.Meas) (h : ∀ ω, c.out ω = some v) :
+theorem expTapeTime_le {v : α} (h : ∀ ω, c.out ω = some v) :
     c.expTapeTime ≤ c.expTime + Sized.bits v := by
   unfold expTapeTime expTime
   simp_rw [tapeTime_eq h, ENat.toENNReal_add]
@@ -219,7 +219,7 @@ theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalI
       (LeL13.add (by norm_num) (factorC_expTime_leL13 hC prim) (leL13_polylog 27 2 (by norm_num)))
       ?_
     filter_upwards [eventually_ge_atTop 2] with N hN
-    refine (Comp.expTapeTime_le ((factorC_returns_meas_out_eq prim).2.1 N) (hout N hN)).trans ?_
+    refine (Comp.expTapeTime_le (hout N hN)).trans ?_
     gcongr
     refine le_trans ?_ (inout_le N (by omega))
     exact_mod_cast Nat.le_add_left _ _
@@ -246,7 +246,9 @@ the steps whose cost the paper states (`StatedStepCosts`, each within its stated
 `N ≥ 2`, the conjuncts are the paper's clauses:
 * (1) "`M(N)` halts with probability 1 over its internal fair coin flips `ω`": the coin sequences
   on which `Factor(N)` halts within finitely many transitions (`Comp.tapeTime` finite) have
-  `coinMeasure` 1. "Every halting execution outputs the exact complete prime factorization":
+  `coinMeasure` 1. This set is `Factor(N)⁻¹'` of a set of outcomes, which `Comp.Meas` (the
+  third conjunct) makes measurable, so `coinMeasure … = 1` is a probability statement.
+  "Every halting execution outputs the exact complete prime factorization":
   every value `Factor(N)` returns is `sortedFactorization N`.
 * (2) "`E_ω[T_M(N; ω)] ≤ L_N[1/3, 105]`": `Factor(N)` is measurable (`Comp.Meas`). The
   measurability is what makes the expectation of (2) an expectation: `Comp.expTapeTime` is
