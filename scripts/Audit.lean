@@ -78,7 +78,8 @@ def namingExceptions : List Name := [
   `IntegerFactorization.lemma_4_2_3, `IntegerFactorization.lemma_4_2_4,
   `IntegerFactorization.lemma_4_3, `IntegerFactorization.lemma_4_4_1,
   `IntegerFactorization.lemma_4_4_2, `IntegerFactorization.lemma_4_6_2C_palg,
-  `IntegerFactorization.lemma_5_1_1, `IntegerFactorization.prop22_box,
+  `IntegerFactorization.lemma_5_1_1, `IntegerFactorization.lemma_5_3,
+  `IntegerFactorization.prop22_box,
   `IntegerFactorization.prop_2_4,
   -- a digit or `'` that is notation: `Δ'`, `G₀`, `E_sk^{(0)}`, `P₀`, `n′_alg`, the derivative F′
   `IntegerFactorization.AncestorData.Δ', `IntegerFactorization.Params.G0,
