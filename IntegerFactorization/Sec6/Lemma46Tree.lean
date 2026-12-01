@@ -26,8 +26,8 @@ Steps (each with its paper reference; all proved):
   nodes, `≤ log₂ N` candidate children, smoothness-cancelling bound `< 3`): one level of the
   backward telescoping costs a factor `3 log₂ N`.
 
-`E2_nodeStep_le` is in `Sec6/TreeCancel.lean`, `E2_nodeBadC_le` in `Sec6/TreeNode.lean`,
-`E2_rootStep_le` and `E2_rootBadC_le` in `Sec6/TreeRoot.lean`; the assembly for the capped tree is
+`E2_nodeStep_le` is in `Sec6/TreeCancel.lean`, `E2_rootStep_le` in `Sec6/TreeRoot.lean`,
+`E2_nodeBadC_le` and `E2_rootBadC_le` in `Sec6/TreeBadC.lean`; the assembly for the capped tree is
 `E2_treeFailC_le` (`Sec6/TreeBadC.lean`). -/
 
 namespace IntegerFactorization

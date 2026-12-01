@@ -2,31 +2,24 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec4.Concentration
 
 /-!
-# Definition 4.5 — `DescentTree` and `AlgNode`, abstract version (PDF pp. 38–39), item D4.5
+# Definition 4.5, one trial: the exact trial laws (PDF pp. 38–39), item D4.5
 
-The bounded-budget randomized descent tree, written as a probabilistic program in the monad
-`Dist` (`Sec6/Dist.lean`), step by step as in Definition 4.5. It is the object of Lemma 4.6(2)
-and of the abstract outer phase (`Sec6/Phase.lean`); the capped algorithm over `Comp`
-(`DescCtx.descentTreeC`, Sec6/DescentTreeComp.lean) is compared with it trial by trial
-(`nodeTrialC_trialLE`, Sec6/NodeTrialC.lean).
+Each trial of `AlgNode` and of the root step of Definition 4.5 is written as a law in the monad
+`Dist` (`Sec6/Dist.lean`): `DescCtx.nodeTrial` and `DescCtx.rootTrial`, with the trial loop
+`trialLoop`, and the types the descent uses (`Side`, `DOut`, `TrialStep`, `NodeRec`, `DescRel`,
+`DescCtx`). The capped trials over `Comp` (Sec6/DescentTreeComp.lean) are compared with these laws
+trial by trial (`nodeTrialC_trialLE`, Sec6/NodeTrialC.lean; `rootTrialC_trialLE`,
+Sec6/RootTrialC.lean); the proof of Lemma 4.6(2) (`lemma_4_6_2C_palg`, Sec6/Lemma46C.lean) uses
+them through the relaxed tree of `Sec6/Lemma46Tree.lean`.
 
-Modelling choices (deviations from the paper's text):
+Modelling choices:
 * **Exact draws.** `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` is an exact uniform draw (`FAIL` if the set is
-  empty); the paper's cap of `⌈10⁴(L̂₁+1)³⌉` proposals and of `⌈10(L̂₁+1)²⌉` attempts per
-  elementary draw only adds a timeout probability `o(1)` that belongs to the refinement step.
-  `Bernoulli(p_acc)` is exact (`p_acc ∈ [0,1]` by Lemma 3.5(1); the coin clamps `p` to `[0,1]`;
-  for `p ≤ 0` it has the single atom `false`, so that every `true` atom has positive mass: the
-  collector also indexes zero-weight atoms, and `Dist.All` is over all atoms).
-* **`FactorPos`.** `Factor` is zero-error, so its output is the true factorization; the abstract
-  descent reads factorizations directly. Costs are not modelled here (Lemma 4.6(1) is a cost
-  statement about the program).
-* **Signs.** Each visited `AlgNode` records `(ι, a, σ_par)`, where `σ_par` is the sign carried by
-  the parent's side-`ι` factor relative to the root (root sign `+1`); Step 3(c) of
-  Definition 6.1 multiplies by the root's sign `±1` and appends `(a, −σ_par)` to side `ι` and
-  `(a, +σ_par)` to side `ι′`.
-* **Recursion.** `AlgNode` carries a fuel `J` (each level raises the bucket index by `≥ 2`,
-  so the depth is `≤ ⌈J/2⌉` and the fuel never runs out under `ParamsValid`; out of fuel
-  returns `FAIL`). Children are visited side `ι` first, then `ι′`, primes in increasing order.
+  empty); the paper's caps on proposals and attempts are those of the capped trials, and the
+  comparison is `TrialLE` (Sec6/TrialCompare.lean). `Bernoulli(p_acc)` is exact
+  (`p_acc ∈ [0,1]` by Lemma 3.5(1); the coin clamps `p` to `[0,1]`; for `p ≤ 0` it has the single
+  atom `false`, so that every `true` atom has positive mass and `Dist.All` ranges over all atoms).
+* **Signs.** `NodeRec` records `(ι, a, σ_par)`, where `σ_par` is the sign carried by the parent's
+  side-`ι` factor relative to the root (root sign `+1`).
 -/
 
 namespace IntegerFactorization

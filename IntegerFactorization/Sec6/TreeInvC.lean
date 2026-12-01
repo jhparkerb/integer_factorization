@@ -9,13 +9,13 @@ maximal ideal `𝔭 = (p, θ_ι − (c_{ι,d} r_p mod p))` receiving an odd valu
 spawned a child `AlgNode(ι, p, r_p)` whose accepted pair `a ∈ Λ_{p,r_p} ∩ B_p` satisfied
 `f_ι(a) = p C_ι` with `P⁺(C_ι) ≤ y(j) < p`. By Lemma 5.1(1), this child contributes
 `−σ_par l_{𝔭,A_ι}(γ_ι(a)) = −σ_par` at `𝔭` and `0` at every other `𝔭′ ∋ p`, leaving even total
-valuation". For the exact-draw tree this is `DescCtx.TreeInv` (Sec6/Step3.lean) and
-`DescCtx.TreePost` (Sec6/TreeBal.lean). Here the same invariants for the capped tree
+valuation". The predicates are `DescCtx.TreeInv` (Sec6/Step3.lean) and `DescCtx.TreePost`
+(Sec6/TreeBal.lean). Here the invariants for the capped tree
 `descentTreeC` (Definition 4.5 with the caps of p. 45), almost surely (`Comp.AEOut`; the accepted
 coins give `w̃ > 0` only almost surely, Sec6/AEOutC.lean):
 
 * `aeOut_iterate_seqPass`: the parity bookkeeping of a loop over children;
-* `aeOut_algNodeC`: the output of `AlgNode(ι, q, r_q)` satisfies `NodePost ι q r_q` (entries fine,
+* `aeOut_algNodeC`: the output of `AlgNode(ι, q, r_q)` satisfies `NodeOutPost` (entries fine,
   lengths balance to `[s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q]`) and every node has `gcd(a g₁ − b g₀, N)
   = 1` and sign `±1`;
 * `aeOut_descentTreeC`: the output of `DescentTree(q₀)` satisfies `TreeInv q₀` and `TreePost`.
@@ -452,8 +452,8 @@ theorem dvd_of_latBox {q₀ : ℕ} (hq : q₀.Prime) (hg1 : ¬ q₀ ∣ X.C.g₁
 open Classical in
 /-- **The capped `DescentTree(q₀)` satisfies `TreeInv q₀` and `TreePost`, almost surely**
 (Definition 4.5, PDF pp. 38–39; the relation and balance read on PDF p. 48), for
-`q₀ ∈ P₀(g₀, g₁)`, under the tuned-parameter facts of Lemma 2.8 (as for the exact tree:
-`hT` at the nodes, `hTr` for `(M a₀ᵈ, Y₂)`, `hT0` for `(n_rat, B)`). -/
+`q₀ ∈ P₀(g₀, g₁)`, under the tuned-parameter facts of Lemma 2.8 (`hT` at the nodes, `hTr` for
+`(M a₀ᵈ, Y₂)`, `hT0` for `(n_rat, B)`). -/
 theorem aeOut_descentTreeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)

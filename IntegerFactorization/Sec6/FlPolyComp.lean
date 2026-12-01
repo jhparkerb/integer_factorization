@@ -29,11 +29,11 @@ trailing zeros); the paper charges none of them. The routines:
 * `flDerivC`: the formal derivative (`f̃_ι′`);
 * `flProdLinC`, `flEqC`: `∏ (X − s_m)` and the equality test (the check by multiplication).
 
-**Representation.** A polynomial over `𝔽_ℓ` is stored as the list of its coefficients, lowest
-degree first, each an integer in `{0, …, ℓ−1}`, with no trailing zeros (`rep ℓ P`); its length
-(one more than the degree, `0` for the zero polynomial) is stored with it. `toPoly ℓ l` reads a
-list back as an element of `(ZMod ℓ)[X]`. Each routine's value is proved to be `rep` of the
-Mathlib operation on the inputs (`DetVal`: the computation reads no coins and returns that value
+**Representation.** A polynomial over `𝔽_ℓ` is stored as the list of its coefficients, lowest degree
+first, each an integer in `{0, …, ℓ−1}`, with no trailing zeros (`rep ℓ P`); its length (one more
+than the degree, `0` for the zero polynomial) is stored with it. `toPoly ℓ l` reads a list back as
+an element of `(ZMod ℓ)[X]`. The value of each routine other than `flAddC` is proved to be `rep` of
+the Mathlib operation on the inputs (`DetVal`: the computation reads no coins and returns that value
 at one fixed cost on every coin sequence, hence returns a value and is measurable).
 
 Every loop is an overwrite loop (`Comp.iterate`, PDF p. 8 "by overwriting u"): each pass's state

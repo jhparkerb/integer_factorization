@@ -4,7 +4,8 @@ import IntegerFactorization.Sec6.TreeLocalC
 # Lemma 4.6(2) for the capped tree: the bad node, the bad root, the telescoping (PDF p. 40–41)
 
 The proof of Lemma 4.6(2) (PDF pp. 40–41), for the capped `DescentTree` (Definition 4.5 with the
-caps of p. 45), step by step as for the exact tree (`Sec6/TreeNode.lean`, `Sec6/TreeRoot.lean`):
+caps of p. 45), step by step through the relaxed tree with exact trial laws
+(`Sec6/Lemma46Tree.lean`; the pieces in `Sec6/TreeNode.lean`, `Sec6/TreeRoot.lean`):
 
 * `E2_nodeBadC_le`, `E2_rootBadC_le`: the bad node and the bad root, with the pointwise bounds
   `nodeBadC_pt`, `rootBadC_pt`, the capped timeouts `trialOutC_fail_le`, `rootOutC_fail_le`
@@ -12,8 +13,8 @@ caps of p. 45), step by step as for the exact tree (`Sec6/TreeNode.lean`, `Sec6/
   `e^{−4(ln N)²}`", p. 40) and the capped acceptance probabilities at most the exact ones
   (`accC_le`, `accRootC_le`);
 * `E2_treeFailC_le`: the telescoping, with one capped level
-  weighing at most one exact level (`nodeStepC_le`, `rootStepC_le`) and the cancellation steps
-  `E2_nodeStep_le`, `E2_rootStep_le` of the exact tree.
+  weighing at most one level of the relaxed tree (`nodeStepC_le`, `rootStepC_le`) and the
+  cancellation steps `E2_nodeStep_le`, `E2_rootStep_le` of the relaxed tree.
 -/
 
 namespace IntegerFactorization
@@ -279,8 +280,8 @@ end PolyCtx
 
 /-- **L4.6(2) step (path telescoping), capped** (PDF pp. 40–41):
 `E[treeFailC] ≤ ∑_{r=0}^{r_max} (3 log₂N)^r · 2e^{−25(ln ln N)²}`, `r_max = ⌊(J−1)/2⌋ + 1`.
-One capped level weighs at most one exact level (`nodeStepC_le`, `rootStepC_le`), then the
-cancellation steps of the exact tree apply. -/
+One capped level weighs at most one level of the relaxed tree (`nodeStepC_le`, `rootStepC_le`),
+then the cancellation steps of the relaxed tree apply. -/
 theorem E2_treeFailC_le
     (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,

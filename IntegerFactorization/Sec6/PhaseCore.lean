@@ -6,25 +6,20 @@ import IntegerFactorization.Sec6.Dist
 import IntegerFactorization.Sec6.Binomial
 
 /-!
-# §6 Step 3, abstract layer: the outer phase as an experiment
+# §6 Step 3: the blind collector
 
-Step 3 is first proved for an **abstract outer phase**, an ordinary Lean model of Definition 6.1
-Steps 1–5 in which
+Step 3 of Definition 6.1 for a fixed setup, as the collector `Phase.Blind`:
 
-* Steps 1–2 (setup: base pair, `h₀`, `c̃⁽¹⁾, c̃⁽²⁾`, factor bases, characters) are a law `setup` on
-  `early d | restart | ok σ`;
-* Step 3 is the *blind* collection: `M` draws `z_m` uniform in `{1, …, N−1}`; the collector
-  sees only `w_m = z_m² mod N`, its own coins `ω_m ∈ Ω₁`, and the setup `σ`. Each trial on a
-  unit `w_m` returns `split d`, `reject` or `accept rel`. Collection stops after `R` accepts;
+* `M` draws `z_m` uniform in `{1, …, N−1}`; the collector sees only `w_m = z_m² mod N` and its
+  own coins `ω_m ∈ Ω₁`. Each trial on a unit `w_m` returns `split d`, `reject` or `accept rel`.
+  Collection stops after `R` accepts (`scan`, `run`);
 * Steps 4–5 are `finish`, which from the `R` accepted `(w, rel)` pairs computes a nonempty subset
-  `T` of positions and `Y` with `Y² = ∏_{i∈T} w_i`; then `gcd(∏_{T} z − Y, N)` is returned.
+  `T` of positions and `Y` with `Y² = ∏_{i∈T} w_i`; then `gcd(∏_{T} z − Y, N)` is returned
+  (`outcome`).
 
-The Chebyshev + Dixon core of the paper's Step 3 (PDF pp. 47–48) is `step_dixon` (the Dixon
-count) and `hit_mass` (the hit rate); the interface hypotheses (`TrialRate`, `FinishSpec`) are what
-the concrete steps provide.
-
-Deviation from the paper: the abstract phase draws exact uniforms; the capped draws of
-the program and their `o(1)` timeouts are handled by the refinement step, not here.
+The Chebyshev + Dixon core of the paper's Step 3 (PDF pp. 47–48) is `step_dixon` (through
+`lemma_5_3`, Dixon.lean) and `hit_mass` (the hit rate); the interface hypotheses (`TrialRate`,
+`FinishSpec`) are what the trial over `Comp` provides (`Sec6/PhaseBlindC.lean`).
 -/
 
 namespace IntegerFactorization
@@ -895,22 +890,11 @@ theorem informative_le_two_success (hN : Odd N) (h1 : 1 < N) (hk : 2 ≤ N.prime
 
 end Blind
 
-/-! ### The whole phase: setup (Steps 1–2) followed by the blind collector -/
-
 /-- Outcome of Steps 1–2. -/
 inductive SetupOut (S : Type) where
   | early (d : ℕ)
   | restart
   | ok (σ : S)
-
-/-- The abstract outer phase: a setup law (Steps 1–2) and, per setup, a collector with `M σ`
-trials (Steps 3–5). -/
-structure OuterPhase (N : ℕ) where
-  S : Type
-  setup : Dist (SetupOut S)
-  setup_valid : setup.Valid
-  blind : S → Blind N
-  M : S → ℕ
 
 end Phase
 

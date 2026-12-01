@@ -86,8 +86,8 @@ theorem exps_facList {m : ℕ} (hm : m ≠ 0) :
       (Nat.mem_primeFactors.1 hp).1.factorization_pos_of_dvd hm (Nat.mem_primeFactors.1 hp).2.1
     omega
 
-/-- **Step 3(b)'s check on the prime factorizations** holds exactly when the exact-draw trial's
-conditions hold (`x₁, y₁ ≥ 1`). -/
+/-- **Step 3(b)'s check on the prime factorizations** holds exactly when `RelOK` holds
+(`x₁, y₁ ≥ 1`). -/
 theorem relCheckV_facList_iff {x y : ℕ} (hx : x ≠ 0) (hy : y ≠ 0) :
     RelCheckV σ ((x : ℤ), (y : ℤ)) (facList x) (facList y) ↔ RelOK σ x y := by
   unfold RelCheckV RelShape RelOK

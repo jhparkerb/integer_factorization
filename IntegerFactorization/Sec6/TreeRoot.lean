@@ -19,13 +19,13 @@ proved steps:
   (`X_{a₀}^{(0)} > 0` makes `f₁(a₀)` `y_{2,a₀}`-smooth, so `¬E_sk^{(0)}(a₀)` covers every child
   prime).
 
-`E2_rootBadC_le` is proved
+`E2_rootBadC_le` (Sec6/TreeBadC.lean) is proved
 from Lemma 4.4(2) (local goodness, `E_sk^{(0)}` mass, first moments),
 `accRoot_le_two_mul_X0a_div_μroot`, the proved
 helpers `accRoot_eq_zero` (accepted pairs lie in `R_{q₀}`), `crossP_card_le` (`≤ log₂ N`
 cross-divisibility candidates), `E2_X0a_crossInd_le` (independence), `rootBad_pt` (pointwise bound),
-`rootBad_numeric`, and the two steps `rootOutC_fail_le` (`≤ e^{−4(ln N)²}`) and
-`P0_prime_dvd_f_le` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
+`rootBad_numeric`, and the two steps `rootOutC_fail_le` (Sec6/RootTimeoutC.lean,
+`≤ e^{−4(ln N)²}`) and `P0_prime_dvd_f_le` (`P_Lap(p₁ ∣ f(a₀)) ≤ 3L_N(1/3,−5)`).
 -/
 
 namespace IntegerFactorization

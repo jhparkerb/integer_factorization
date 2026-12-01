@@ -6,7 +6,9 @@ import IntegerFactorization.Sec3.Weight
 /-!
 # Tree invariants for the length bookkeeping of Step 4 (Lemma 5.1(1))
 
-Structure of the visited-node list of `DescentTree` (`Sec6/Descent.lean`):
+The per-node facts behind the parity balance of a descent tree, and the postconditions of a
+visited-node list (`TreePost`, `RelTreesPost`); the capped tree satisfies them almost surely
+(`Sec6/TreeInvC.lean`):
 
 * every node pair `a = (a, b)` is primitive, `f_s(a) ≥ 1` on both sides, and the prime factors of
   `f_s(a)` are `≤ Q₀` (`DescCtx.EntryOK`);
@@ -15,9 +17,7 @@ Structure of the visited-node list of `DescentTree` (`Sec6/Descent.lean`):
   degree-1 prime `𝔭₀ = (p, θ_s − t)` of `γ_s(a)`, Lemma 5.1(1)), and `0` otherwise, the output list
   `l` of `AlgNode(ι, q, r_q)` satisfies, for every `p > B` prime with `p ∤ c_{s,d}`,
   `∑_{nd ∈ l} lv_s(p, t, nd.a) ≡ [s = ι ∧ p = q ∧ t ≡ c_{ι,d} r_q] (mod 2)`;
-  the output of `DescentTree` is balanced to `0`.
-
-The invariants hold on every atom of positive mass (`coin` has no `true` atom of mass `0`).
+  the output of `DescentTree` is balanced to `0` (`bal_core`, `bal_root`).
 -/
 
 namespace IntegerFactorization

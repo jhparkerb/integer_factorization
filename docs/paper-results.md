@@ -55,7 +55,7 @@ proof steps.
 | Lemma 2.8, head | Thm 1.1 3827; Step 3 3879 | `valid_and_Kch_add_one_le` (Params.lean). Computability is the cost-model hypothesis `StatedStepCosts`. | ON | |
 | Lemma 2.8(1) | Step 3 3901 | `lemma_2_8_1` (Params.lean), restored: the non-asymptotic clauses and the `o(1)` clauses (`∀ ε > 0`, from some threshold on). | ON | `FiberLaplace.lean` uses `lemma_2_8_1.1`. Step 3 (`L13_le_splitEventBound`, Step3.lean) derives its numerics from `Params` facts under `LargeN` directly. Partly open. |
 | Lemma 2.8(2) | L4.2(2) proof 2435 | `lemma_2_8_2` (Params.lean) | ON | |
-| Lemma 2.8(3) | L3.6 proof 2053; L4.4 proofs 2946, 3056, 3102; L4.6(1) proof 3233 | `lemma_2_8_3` (Params.lean), restored: ladder (`descent_ladder_bounds`) and chain (`descent_chain_bounds`). | ON | DescentTraceBase and DescentCostNum use it. The chain clause at `Lemma441.lean` (two sites) uses `Params.chain` under `Spec` and `LargeN` directly. Partly open. |
+| Lemma 2.8(3) | L3.6 proof 2053; L4.4 proofs 2946, 3056, 3102; L4.6(1) proof 3233 | `lemma_2_8_3` (Params.lean), restored: ladder (`descent_ladder_bounds`) and chain (`descent_chain_bounds`). | ON | DescentNodeBound and DescentCostNum use it. The chain clause at `Lemma441.lean` (two sites) uses `Params.chain` under `Spec` and `LargeN` directly. Partly open. |
 | Lemma 2.8(4) | L3.5 proof 1430; L3.6 proof 2036; L4.3 2663; L4.4 3081 | `lemma_2_8_4` (Params.lean) | ON | |
 
 ## Section 3

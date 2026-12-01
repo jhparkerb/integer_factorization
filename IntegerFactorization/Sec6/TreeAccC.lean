@@ -12,7 +12,7 @@ coin therefore has `p_acc > 0` almost surely (`Primitives.aeOut_drawB`), which w
 (`smooth_of_wt`) gives the smoothness of `C_ι`, `C_{ι′}`, `n_alg`. Here, for the capped trials
 `nodeTrialC`, `rootTrialC` (`Sec6/DescentTreeComp.lean`):
 
-* `aeOut_nodeTrialC_ae`: an accepted payload `a` satisfies `NodeAcc` (the exact-draw acceptance data
+* `aeOut_nodeTrialC_ae`: an accepted payload `a` satisfies `NodeAcc` (the acceptance data
   of `Sec6/TreeBal.lean`: `a ∈ Λ_{q,r_q} ∩ B_q`, `gcd(a, b) = 1`, `q ∣ f_ι(a)`, the ranges, the
   tuned `y ≥ 2¹⁰⁰`, both weights `> 0`), `NodeG` (`gcd(a g₁ − b g₀, N) = 1`, the gate) and
   `NodeAccInv` (the recorded values), almost surely;

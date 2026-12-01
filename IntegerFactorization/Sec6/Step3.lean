@@ -480,7 +480,7 @@ namespace IntegerFactorization
 
 open Real Finset
 
-/-! ### Step 3 for the abstract outer phase (Definition 6.1) -/
+/-! ### Step 4 of Definition 6.1: the facts about `Phase.finish` -/
 
 namespace Phase
 

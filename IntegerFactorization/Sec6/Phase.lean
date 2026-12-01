@@ -3,27 +3,20 @@ import IntegerFactorization.Sec6.PhaseCore
 import IntegerFactorization.Sec5.Certification
 
 /-!
-# Definition 6.1 — one outer phase of `SingleSplit`, abstract version (PDF pp. 44–46),
-item D6.1
+# Definition 6.1: the data of one outer phase and its Step 4 (PDF pp. 44–46), item D6.1
 
-Steps 1–4 of the outer phase written as an instance of `Phase.OuterPhase` (`Sec6/PhaseCore.lean`):
+* `Setup` holds what Steps 1–2 store (the base pair, the two forms, the characters); `gate` reads
+  Step 1's gcd gates.
+* `PRel` holds an accepted relation of Step 3 (the roots `A, B` and the descent trees).
+* **Step 4** (`finish`): sign assembly, the exponents of (6.1), parity vectors (`parity`), three
+  independent null-space vectors, the 3-adic square roots (as the existence of `β ∈ ℤ[X]` with
+  `β² ≡ Γ̃ (mod f̃)`), and `Y` (`Yval`), for a `Finisher` (the two choices the paper leaves open);
+  `Admissible` states what the proof needs of it. Step 5 is `gcd(∏_T z − Y, N)` of `PhaseCore`.
 
-* **Steps 1–2**: `(g₀, g₁) ∼ Unif(G_box)`, `h₀` uniform among the monic irreducible
-  polynomials of degree `d` over `𝔽₃`, `c̃⁽¹⁾, c̃⁽²⁾ ∼ P_alg` (any law `palg`, see below), the gcd
-  gates, and `2 L_ch` characters `(ℓ, s) ∼ Unif(I_ch(ι))`. The factor bases are deterministic and
-  are recomputed in Step 4.
-* **Step 3(b–c)**: Lagrange–Gauss on `L_w`, the factorization check of `x₁, y₁`, and
-  the `2r₀` descent trees (Definition 4.5). Step 3(a) (draws, the unit test,
-  the sealed `z_m`) and the stopping rule are the generic collector of `PhaseCore`.
-* **Step 4** (`finish`): sign assembly, the exponents of (6.1), parity vectors, three independent
-  null-space vectors, the 3-adic square roots (as the existence of `β ∈ ℤ[X]` with
-  `β² ≡ Γ̃ (mod f̃)`), and `Y`. Step 5 is the generic `gcd(∏_T z − Y, N)` of `PhaseCore`.
-
-Modelling choices (deviations from the paper's text):
-* exact uniform draws, no timeouts (the capped draws are the refinement step's `o(1)`);
-* `P_alg` is a parameter `palg` (the output law of the Lemma 4.2(2) sampler);
-* `Factor` (zero-error) and the Lemma 5.2 algorithm are replaced by their outputs: the true
-  factorization, and a chosen `β` (any square root; the paper's `β̂` is one of `±β`);
+The programs over `Comp` are `Sec6/PhaseSetupC.lean`, `Sec6/PhaseTrialC.lean` and
+`Sec6/PhaseC.lean`. Modelling choices:
+* the Lemma 5.2 algorithm is replaced by its output in `Finisher`: a chosen `β` (any square root;
+  the paper's `β̂` is one of `±β`);
 * "deterministic Gaussian elimination" is a fixed choice of three linearly independent
   null-space vectors;
 * the step is stated field-free: `I_ch`, the lengths `l_{p,A}` (Lemma 5.1(1)) and the characters

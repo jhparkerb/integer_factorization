@@ -1,10 +1,13 @@
 import IntegerFactorization.Sec6.TreeRoot
 
 /-!
-# Lemma 4.6(2) — global descent readiness (PDF pp. 39–41), item L4.6(2)
+# Lemma 4.6(2): helper lemmas (PDF pp. 39–41)
 
-Stated for the abstract `DescentTree` of `Sec6/Descent.lean` (Definition 4.5). The cost part
-Lemma 4.6(1) is a statement about the capped tree over `Comp` (`Sec6/DescentCostC.lean`).
+The hypothesis `PolyCtx.SamplerLaw` on the law of `c̃`, the passage from a law obeying it to
+`P_Lap` (`expect_expect_le_E2_of_samplerLaw`), the numerics of the descent-readiness bound
+(`descentReady_numeric`) and the Markov step terms. Lemma 4.6(2) is `lemma_4_6_2C_palg`
+(Sec6/Lemma46C.lean); the cost part Lemma 4.6(1) is a statement about the capped tree over `Comp`
+(`Sec6/DescentCostC.lean`).
 -/
 
 namespace IntegerFactorization

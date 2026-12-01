@@ -16,11 +16,11 @@ import IntegerFactorization.Asymptotics
 /-!
 # Subexponential notation
 
-`Lambda13` (from `CostModel.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`,
-`L_x(2/3, c)` of paper §2.1 (PDF p. 7), and the asymptotic toolkit: polylogarithmic
-factors are `L_N[1/3, o(1)]` (`polylog_le_L13`), closure of `LeL13` under `+`, `·`, `max`,
-and the bridge `Fc = L13`. The paper's own `limsup` definition of
-`f ≤ L_N[1/3, c]` is `LeL13Paper`; `leL13_iff_paper` proves it equivalent to `LeL13` for `c ≥ 0`.
+`Lambda13` (from `CostModel.lean`), `Lambda23`, `Ups` and the scales `L_x(1/3, c)`, `L_x(2/3, c)` of
+paper §2.1 (PDF p. 7), and the asymptotic toolkit: polylogarithmic factors are `L_N[1/3, o(1)]`
+(`polylog_le_L13`), closure of `LeL13` under `LeL13.mono`, `LeL13.add` and `LeL13.max`, the product
+of scales `L13_mul`, and `Lam_eq_Lambda13`. The paper's own `limsup` definition of `f ≤ L_N[1/3, c]`
+is `LeL13Paper`; `leL13_iff_paper` proves it equivalent to `LeL13` for `c ≥ 0`.
 -/
 
 namespace IntegerFactorization

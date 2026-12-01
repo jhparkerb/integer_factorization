@@ -21,12 +21,12 @@ The proof of Lemma 5.1(3) (PDF p. 42) samples `(ℓ, s) ∈ I_ch(ι)` as follows
 This file proves the three algebraic facts that paragraph uses:
 
 * `gcd_X_pow_card_sub_X`: over a finite field with `q`
-  elements, `gcd(X^q − X, f) = ∏_{s : f(s) = 0} (X − s)`, of degree `r ≤ deg f`
+  elements, `gcd(X^q − X, f) = ∏_{s : f(s) = 0} (X − s)`, the product over the distinct roots
   ("`g(X) := gcd(X^ℓ − X, f̃_ι(X))` (`r_ℓ := deg g ≤ d`)", "`g(X) = ∏ (X − s_m)`");
 * `cz_split_count`: for `g₁` a product of `≥ 2` distinct linear
   factors, `gcd((X + u)^{(ℓ−1)/2} − 1, g₁)` is a proper nontrivial factor for at least
-  `(ℓ − 3)/2` of the `u ∈ F_ℓ` ("splits any factor of degree `≥ 2` with probability
-  `≥ (ℓ−3)/(2ℓ) > 1/3`");
+  `(ℓ − 3)/2` of the `u ∈ F_ℓ` (the count behind "splits any factor of degree `≥ 2` with
+  probability `≥ (ℓ−3)/(2ℓ) > 1/3`");
 * `coprime_mod_iff_not_dvd_discr`: for monic `f̃ ∈ ℤ[X]` of positive
   degree, `gcd(f̃ mod ℓ, f̃′ mod ℓ) = 1` in `F_ℓ[X]` iff `ℓ ∤ disc(f̃)` ("`gcd(f̃_ι, f̃′_ι) = 1`
   in `F_ℓ[X]` (equivalently `ℓ ∤ Δ̃_ι`)"), with `Δ̃ = discTilde θ = disc(minpoly_ℤ θ)`.

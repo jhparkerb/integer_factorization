@@ -4,9 +4,9 @@ import IntegerFactorization.Sec6.PhaseC
 # The values of the Comp phase's deterministic steps (Definition 6.1, PDF pp. 45–46)
 
 The deterministic steps of `phaseC` (Sec6/PhaseTrialC.lean, Sec6/PhaseC.lean) are compositions of
-§2.1 primitives. This file proves that they compute the values of Definition 6.1 as the exact-draw
-phase (Sec6/Phase.lean) states them, so that the paper's probability argument (proof of Theorem
-1.1, Step 3, PDF pp. 47–48) applies to them.
+§2.1 primitives. This file proves that they compute the values `Phase.parity`, `Phase.finish` and
+`Phase.Yval` (Sec6/Phase.lean) that Definition 6.1 prescribes, so that the paper's probability
+argument (proof of Theorem 1.1, Step 3, PDF pp. 47–48) applies to them.
 
 * **The parity vector** (Step 3(c), PDF p. 46): "the parity vector `v_m ∈ 𝔽₂^{D_row}` consisting
   of `(e_{m,1}, e_{m,2}, e_{m,g}) mod 2`, `(u_{m,p} mod 2)_{p ≤ B}`,

@@ -52,7 +52,7 @@ theorem mem_ker_polyFormLin (N m : ℤ) (hN : 0 < N) (h : Fin n → ℤ) :
   rw [LinearMap.mem_ker, polyFormLin_apply, InLambda, polyForm, ← Int.cast_sum,
     ZMod.intCast_zmod_eq_zero_iff_dvd, Int.toNat_of_nonneg hN.le]
 
-/-- **P2.2(1), sublattice variant**, determinant part: a `ℤ`-basis of `Λₙ` has `|det| = N`. -/
+/-- **P2.2(1)**, determinant part: a `ℤ`-basis of `Λₙ` has `|det| = N`. -/
 theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n → ℤ)
     (hmem : ∀ i, InLambda N m (B i))
     (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
@@ -131,7 +131,7 @@ theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) 
     _ = n * K * (q1 * G) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
-/-- **P2.2(1), sublattice variant** For a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n`,
+/-- **P2.2(1)**, parallelepiped part: for a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n`,
 `Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
 theorem lambda_lll_det_and_tile_sup_le (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
     (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)

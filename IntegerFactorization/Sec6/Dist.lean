@@ -14,12 +14,12 @@ import Mathlib.Tactic.ReduceModChar
 /-!
 # Finitely supported distributions as weighted lists (abstract algorithms of §§4–6)
 
-The abstract (cost-free) versions of `DescentTree` (Definition 4.5) and of the outer phase of
-`SingleSplit` (Definition 6.1) are written as probabilistic programs in the monad `Dist`: a
-distribution is a finite list of weighted outcomes. Only expectations and probabilities are ever
-used, so no quotient by permutation/merging of atoms is needed, and finiteness of the support is
-built in (Mathlib's `PMF` is being retired in favour of `Measure`, and its supports need not be
-finite).
+The exact trial laws of `DescentTree` (Definition 4.5, `Sec6/Descent.lean`), the law `palgDist` of
+`P_alg` (Sec6/LapSamplerDist.lean) and the sums of the proof of Lemma 4.6(2) are written in the
+monad `Dist`: a distribution is a finite list of weighted outcomes. Only expectations and
+probabilities are ever used, so no quotient by permutation/merging of atoms is needed, and
+finiteness of the support is built in (Mathlib's `PMF` is being retired in favour of `Measure`, and
+its supports need not be finite).
 
 * `Dist.expect d φ = ∑ wᵢ φ(xᵢ)`, `Dist.prob d P = expect d 1_P`;
 * `Dist.Valid d`: nonnegative weights of total mass `1`;

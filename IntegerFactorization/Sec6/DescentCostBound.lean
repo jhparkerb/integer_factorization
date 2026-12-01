@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec6.DescentCostRoot
 import IntegerFactorization.Sec6.DescentCostNum
 import IntegerFactorization.Sec6.CharCostL
-import IntegerFactorization.Sec6.DescentTraceBase
+import IntegerFactorization.Sec6.DescentNodeBound
 
 /-!
 # The numbers of Lemma 4.6(1) and of Steps 2 and 4 for one `DescentTree` (PDF pp. 40, 47, 49)

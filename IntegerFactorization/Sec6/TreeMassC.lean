@@ -12,8 +12,8 @@ capped loops' `FAIL` probabilities.
 * `nodeBadC`, `nodeStepC`, `rootBadC`, `rootStepC`: as in `Sec6/Lemma46Tree.lean`, with the
   capped loops; `badSumC`, `rootSumC`: their iterates down the tree.
 * `nodeStepC_le`, `rootStepC_le`: one level of the capped tree weighs at most as much as one
-  level of the exact tree, for a nonnegative weight (`accC_le`, `accRootC_le`: the capped loops
-  accept each pair at most as often).
+  level of the relaxed tree (`nodeStep`, `rootStep`, Sec6/Lemma46Tree.lean), for a nonnegative
+  weight (`accC_le`, `accRootC_le`: the capped loops accept each pair at most as often).
 -/
 
 namespace IntegerFactorization
@@ -79,7 +79,7 @@ theorem toReal_le_of_le_ofReal {c : ℝ≥0∞} {x : ℝ} (hx : 0 ≤ x) (h : c 
   (ENNReal.toReal_le_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
     ENNReal.ofReal_ne_top |>.2 h).trans (ENNReal.toReal_ofReal hx).le
 
-/-- **One level of the capped tree below a node weighs at most one level of the exact tree**
+/-- **One level of the capped tree below a node weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; at a locally good node `q` is prime and the ancestor values are positive). -/
 theorem nodeStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
@@ -100,7 +100,7 @@ theorem nodeStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk
       · exact le_rfl
   · exact le_rfl
 
-/-- **One level of the capped tree below the root weighs at most one level of the exact tree**
+/-- **One level of the capped tree below the root weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; `q₀` prime, `q₀ ∤ g₁`). -/
 theorem rootStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
@@ -198,7 +198,7 @@ open Classical in
 (2/μ) ∑_{a ∈ A_clean} 1_{E_sk(a)} X_a`, with `T` a bound on the capped loop's `FAIL` ("Exhausting
 `T_try(q)` trials or hitting any internal proposal/coin cap has probability at most
 `e^{−4(ln N)²}`", p. 40) and the capped loop accepting each `a` at most as often as the exact
-one. -/
+trial loop. -/
 theorem nodeBadC_pt [StatedStepCosts prim.C] (v : TNode) {T : ℝ} (hT0 : 0 ≤ T)
     (hμ : 0 < X.C.μnode (X.nd v))
     (hentry : ¬ (Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H))

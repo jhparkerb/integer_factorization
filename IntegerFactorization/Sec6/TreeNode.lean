@@ -1,9 +1,9 @@
 import IntegerFactorization.Sec6.TreeCancel
 
 /-!
-# Lemma 4.6(2), the bad node (PDF p. 40) — `E2_nodeBadC_le`
+# Lemma 4.6(2), the bad node (PDF p. 40): the pieces of `E2_nodeBadC_le`
 
-`E2_nodeBadC_le` is proved
+`E2_nodeBadC_le` (Sec6/TreeBadC.lean) is proved
 from Lemma 4.4(1) (`μ_node ≥ L_N(1/3, 2.04)`, local goodness, `E_sk` mass),
 `cleanSet_acleanOf_of_goodNode`
 (Lemma 3.6(4): `|A_alg \ A_clean| ≤ 5L_N(1/3,1.50)`), `acc_le_two_mul_Xa_div_μnode`,
@@ -15,7 +15,8 @@ helpers
 * `acc_le_inv`: on a locally good node, `Pr[accept a] ≤ 1/Z̃_clean ≤ 2/μ_node` for every `a`;
 * `nodeBad_pt` (pointwise bound), `E2_orient` (the history slices in the order `(S, O)`);
 * `nodeBad_numeric`;
-and the step `trialOutC_fail_le` (`Pr[timeout] ≤ e^{−4(ln N)²}`, from Lemma 3.6(2)).
+and the step `trialOutC_fail_le` (Sec6/NodeTimeoutC.lean; `Pr[timeout] ≤ e^{−4(ln N)²}`, from
+Lemma 3.6(2)).
 -/
 
 namespace IntegerFactorization

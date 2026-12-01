@@ -15,8 +15,9 @@ import IntegerFactorization.Prop22
 /-!
 # Proposition 2.2(1), LLL part
 
-Every `(3/4)`-LLL-reduced basis `(b₁, …, bₙ)` of `Λₙ` satisfies `‖bⱼ‖² ≤ 2^{n+3} G²`, i.e.
-`‖bⱼ‖₂ ≤ 2^{(n+3)/2} G`.
+Every `(3/4)`-LLL-reduced basis `(b₁, …, bₙ)` of a sublattice `S ⊇ q₁Λₙ` of `ℤⁿ` satisfies
+`‖bⱼ‖² ≤ 2^{n-1}(4q₁G)²` (`lll_norm_sq_le_of_scaled_lambda_sub`); for `q₁ = 1` this is the paper's
+`‖bⱼ‖₂ ≤ 2^{(n+3)/2} G` for `Λₙ`.
 
 Proof: `y := bₙ*/‖bₙ*‖²` lies in the dual lattice `Λₙ*` (`⟨y, bᵢ⟩ = δᵢₙ`), so by the dual bound
 `‖y‖ ≥ 1/(4G)`, i.e. `‖bₙ*‖ ≤ 4G`; the Lovász condition gives `‖bₘ*‖² ≤ 2^{n-m}(4G)²` and size
