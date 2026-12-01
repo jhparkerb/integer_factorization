@@ -262,8 +262,8 @@ theorem L13_le_μnode_and_νν_comparable (hC : ClassicalInputs) : EvParams fun 
       ∀ w ∈ P.latBoxPrim D.q D.rq, ∀ w' ∈ P.latBoxPrim D.q D.rq,
         C.νν D w ≤ (log P.N) ^ 10 * C.νν D w' := by
   classical
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
-  obtain ⟨N₂, h2⟩ := nu_tuned_le_log_pow_mul hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
+  obtain ⟨N₂, h2⟩ := nu_tuned_le_log_pow_mul hC.pnt hC.brunTitchmarsh
   obtain ⟨N₄, h4⟩ := Params.latBoxPrim_card_ge
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
@@ -575,7 +575,7 @@ theorem latBoxPrim_card_ν_tn_bounds (hC : ClassicalInputs) : EvParams fun P => 
         |4 * ((C.tn D w s).1 : ℝ) * (log ((C.tn D w s).2 : ℝ) - κ0) - log (C.Xs D w s)| ≤ 1 / 2 ∧
         ((C.tn D w s).2 ≤ P.ycap D.j ∧ 2 ^ 100 ≤ (C.tn D w s).2) := by
   classical
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
   obtain ⟨N₄, h4⟩ := Params.latBoxPrim_card_ge
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
@@ -929,7 +929,8 @@ theorem ev_anc_facts {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C.
 
 /-- `∏_t (2 a*_t) · ∏ (2 e_i) ≤ L_N(2/3, 0.75)` for the evaluation points of a node (Lemma 2.8(3):
 `∑_t ln(2E_{p_t}) ≤ ⅞ ln Q₀ + 0.01Λ_{2/3}` and `ln(2E_q) ≤ ½ℓ̂_Q + 2Λ_{1/3} + 5`). -/
-theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C.NodeHyp D)
+theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hch : C.P.DescentChain) (hD : C.NodeHyp D)
     {e : ℕ} (he : e ≤ 2) (ext : Fin e → ℤ × ℤ)
     (hext : ∀ i, 1 ≤ (ext i).1 ∧ (ext i).1 ≤ C.P.Efun D.q) :
     (((∏ s : Fin (D.r + e), 2 * (Fin.append D.astar ext s).1 : ℤ)) : ℝ) ≤ L23 C.P.N 0.75 := by
@@ -957,7 +958,7 @@ theorem ev_prod_bound {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C
     have ht0 : t < D.r := by omega
     simp only [hj', dite_eq_left ht, dite_eq_left ht0]
     exact hstep ⟨t, ht0⟩ ⟨t + 1, ht⟩ rfl
-  obtain ⟨-, -, -, hsum, hsum2⟩ := Params.chain hP hL D.r p' j' hb hs
+  obtain ⟨-, -, -, hsum, hsum2⟩ := hch D.r p' j' hb hs  -- Lemma 2.8(3), chain clause
   have hA : (∏ i : Fin D.r, (2 * (((D.astar i).1 : ℤ) : ℝ))) ≤
       ∏ i : Fin D.r, (2 * (C.P.Efun (D.p i) : ℝ)) := by
     refine Finset.prod_le_prod₀ (fun i _ => ?_) (fun i _ => ?_)
@@ -1040,7 +1041,8 @@ theorem evAnc_E_anc (D : NodeData) (s : Bool) {e : ℕ} (ext : Fin e → ℤ × 
   simp [EvalData.E, evAnc, Fin.append_left]
 
 /-- **The evaluation data of a node satisfies `V.Hyp` and cuts out the slice `U_s`.** -/
-theorem ev_data {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.NodeHyp D)
+theorem ev_data {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hch : C.P.DescentChain) (hNH : C.NodeHyp D)
     (s : Bool) {e : ℕ} (he : e ≤ 2) (ext : Fin e → ℤ × ℤ)
     (hext : ∀ i, ext i ∈ C.P.latBoxPrim D.q D.rq ∧
       Int.gcd ((ext i).1 * C.g₁ - (ext i).2 * C.g₀) C.N = 1)
@@ -1133,7 +1135,7 @@ theorem ev_data {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.Node
       fun s' => (hv_good s').2.2.2.2, ?_⟩
     · obtain ⟨a1, b1, g1, h3, -⟩ := hv_good s'
       exact ⟨g1, h3, by omega⟩
-    · have h := C.ev_prod_bound hP hL hNH' he ext (fun i => by
+    · have h := C.ev_prod_bound hP hL hch hNH' he ext (fun i => by
         obtain ⟨b1, b2, b3, b4⟩ := hextbox i
         exact ⟨by omega, b2⟩)
       have h0 : 0 ≤ Lambda23 (C.P.N : ℝ) := by
@@ -1221,8 +1223,10 @@ theorem exists_evalData_of_nodeSetting : EvParams fun P => ∀ C : PolyCtx, C.P 
         ∀ c, V.E c i = C.f c w₁.1 w₁.2 ∧ V.E c j = C.f c w₂.1 w₂.2 := by
   classical
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hS w₁ hw₁ w₂ hw₂ s
+  filter_upwards [eventually_LargeN, eventually_descentChain]
+    with N hL hch28 P hPN hP C hCP D A hS w₁ hw₁ w₂ hw₂ s
   subst hPN; subst hCP
+  have hch : C.P.DescentChain := hch28 _ rfl hP
   obtain ⟨hHyp, -, hNH, hneS, hneO, hcl⟩ := hS
   have hmem : ∀ w ∈ A, w ∈ C.P.latBoxPrim D.q D.rq ∧
       Int.gcd (w.1 * C.g₁ - w.2 * C.g₀) C.N = 1 := by
@@ -1239,7 +1243,7 @@ theorem exists_evalData_of_nodeSetting : EvParams fun P => ∀ C : PolyCtx, C.P 
     · rw [PolyCtx.sl_true]; exact hneS
   by_cases h12 : w₁ = w₂
   · subst h12
-    obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hNH s (e := 1) (by norm_num) (fun _ => w₁)
+    obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hch hNH s (e := 1) (by norm_num) (fun _ => w₁)
       (fun _ => hmem w₁ hw₁) (fun a b _ => Subsingleton.elim a b)
     refine ⟨C.evAnc D s (fun _ : Fin 1 => w₁), D.r, w, Fin.natAdd D.r (0 : Fin 1),
       Fin.natAdd D.r (0 : Fin 1), hV, ?_, hsl, ?_, ?_⟩
@@ -1257,7 +1261,7 @@ theorem exists_evalData_of_nodeSetting : EvParams fun P => ∀ C : PolyCtx, C.P 
     have hinj : Function.Injective ![w₁, w₂] := by
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp_all
-    obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hNH s (e := 2) (by norm_num) ![w₁, w₂] hext hinj
+    obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hch hNH s (e := 2) (by norm_num) ![w₁, w₂] hext hinj
     refine ⟨C.evAnc D s ![w₁, w₂], D.r, w, Fin.natAdd D.r (0 : Fin 2),
       Fin.natAdd D.r (1 : Fin 2), hV, ?_, hsl, ?_, ?_⟩
     · show D.r ≤ D.r + 2
@@ -1278,8 +1282,8 @@ theorem Z0_sl_pos_and_tails_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   have hLN : EvParams fun P => LargeN P.N := EvParams.of_eventually (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
-  refine (lemma_4_2_3.and hLN).mono ?_
-  rintro P hP ⟨h423, hL⟩ C hCP D A hS s
+  refine ((lemma_4_2_3.and hLN).and lemma_2_8_3).mono ?_
+  rintro P hP ⟨⟨h423, hL⟩, -, hch⟩ C hCP D A hS s
   subst hCP
   obtain ⟨hHyp, -, hNH, hneS, hneO, hcl⟩ := hS
   have hne : (C.sl D s ∩ C.Bcore).Nonempty := by
@@ -1298,7 +1302,7 @@ theorem Z0_sl_pos_and_tails_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
       _ ≤ C.Z0 (C.sl D s) := by
         unfold PolyCtx.Z0
         exact Finset.single_le_sum (f := C.GLap) (fun c _ => C.GLap_nonneg c) hc0S
-  obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hNH s (e := 0) (by norm_num)
+  obtain ⟨w, hV, hsl⟩ := C.ev_data hP hL hch hNH s (e := 0) (by norm_num)
     (fun i : Fin 0 => i.elim0) (fun i => i.elim0) (fun a _ _ => a.elim0)
   have hsl' : (C.evAnc D s (fun i : Fin 0 => i.elim0)).slice
       (C.evAnc D s (fun i : Fin 0 => i.elim0)).R w = C.sl D s := hsl
@@ -1879,7 +1883,7 @@ theorem abs_avgW_sub_νs_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : P
       |(z0 : ℝ) - C.Xs D w s| ≤ exp (-29 * P.llN ^ 2) * C.Xs D w s →
       |avgW (C.tn D w s).2 (C.tn D w s).1 z0 mAP R - C.νs D w s| ≤
         11 / 10 * exp (-27 * P.llN ^ 2) * C.νs D w s := by
-  refine ((abs_avgW_sub_nu_le hC).and ((abs_nu_sub_nu_le hC.pnt).and
+  refine ((abs_avgW_sub_nu_le hC).and ((abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh).and
     ((latBoxPrim_card_ν_tn_bounds hC).and exp_neg_llN_sq_small))).mono ?_
   rintro P hP ⟨h4a, hcont, hnu, hs1, hs2, -⟩ C hCP D A hset w hw s z0 R mAP hA hz0
   subst hCP
@@ -2461,8 +2465,10 @@ theorem boxW0_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
         (((P.d : ℝ) + 1) * P.Λ0 * (D.GL1 w₂ P.d : ℝ)) ≤ (C.boxW0 D w₂ : ℝ) := by
   classical
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂
+  filter_upwards [eventually_LargeN, eventually_descentChain]
+    with N hL hch28 P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂
   subst hPN; subst hCP
+  have hch : C.P.DescentChain := hch28 _ rfl hP
   obtain ⟨-, -, hNH, -, -, hcl⟩ := hset
   have hNH' := hNH
   obtain ⟨-, hqp, hqb, -, -, -, hr, -⟩ := hNH
@@ -2515,7 +2521,7 @@ theorem boxW0_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
       (by positivity) (Finset.prod_nonneg fun t _ => by obtain ⟨b1, b2, b3, b4⟩ := hbox t; omega)
     rw [abs_of_nonneg (show 0 ≤ w₂.2 by omega), abs_of_nonneg (show 0 ≤ w₂.1 by omega)]
     omega
-  have hprodev := C.ev_prod_bound hP hL hNH' (e := 1) (by norm_num) (fun _ => w₂)
+  have hprodev := C.ev_prod_bound hP hL hch hNH' (e := 1) (by norm_num) (fun _ => w₂)
     (fun _ => ⟨by show 1 ≤ w₂.1; omega, c2⟩)
   have hheq : (∏ s : Fin (D.r + 1), 2 * (Fin.append D.astar (fun _ : Fin 1 => w₂) s).1 : ℤ) =
       (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) := by
@@ -2741,7 +2747,7 @@ theorem wt_zero_of_prime_dvd {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {q
     rw [ite_eq_right h'] at hpos
     exact lt_irrefl _ hpos
   obtain ⟨N, rfl⟩ := Int.eq_ofNat_of_zero_le hn0.le
-  have hs := (wt_support_range y u N hy hu hpos).1
+  have hs := (lemma_3_5_1 y u N hy hu hpos).1
   have hqN : q ∣ N := Int.natCast_dvd_natCast.1 h
   have hN0 : N ≠ 0 := by omega
   have := hs q (Nat.mem_primeFactors.2 ⟨hq, hqN, hN0⟩)
@@ -2991,7 +2997,8 @@ namespace PolyCtx
 variable (C : PolyCtx)
 
 /-- `∏_t(2a*_t) · 2a ≤ L_N(2/3, 0.75)` for `a` the first coordinate of a point of `B_q`. -/
-theorem anc_prod_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.NodeHyp D)
+theorem anc_prod_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hch : C.P.DescentChain) (hNH : C.NodeHyp D)
     {w : ℤ × ℤ} (hw : w ∈ C.P.Bq D.q) :
     ((((∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w.1) : ℤ)) : ℝ) ≤ L23 C.P.N 0.75 := by
   have hNH' := hNH
@@ -2999,7 +3006,7 @@ theorem anc_prod_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hNH : C.
   obtain ⟨hBq1, hqQ⟩ := Params.bucket_range hP hL hqb
   have hEq1 := C.ev_Efun_pos hP hL hBq1 hqQ
   obtain ⟨c1, c2, c3, c4⟩ := C.ev_box_ints hw
-  have hprodev := C.ev_prod_bound hP hL hNH' (e := 1) (by norm_num) (fun _ => w)
+  have hprodev := C.ev_prod_bound hP hL hch hNH' (e := 1) (by norm_num) (fun _ => w)
     (fun _ => ⟨by show 1 ≤ w.1; omega, c2⟩)
   have hheq : (∏ s : Fin (D.r + 1), 2 * (Fin.append D.astar (fun _ : Fin 1 => w) s).1 : ℤ) =
       (∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w.1) := by
@@ -3035,8 +3042,10 @@ theorem lam_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
       (D.q : ℤ) ∣ C.lam D w₁ w₂ := by
   classical
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂ hcross0
+  filter_upwards [eventually_LargeN, eventually_descentChain]
+    with N hL hch28 P hPN hP C hCP D A hset w₁ hw₁ w₂ hw₂ hcross0
   subst hPN; subst hCP
+  have hch : C.P.DescentChain := hch28 _ rfl hP
   obtain ⟨-, -, hNH, -, -, hcl⟩ := hset
   have hNH' := hNH
   obtain ⟨-, hqp, hqb, -, -, -, hr, -⟩ := hNH
@@ -3125,7 +3134,7 @@ theorem lam_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
       have h2r : (1 : ℤ) ≤ 2 ^ D.r := one_le_pow₀ (by norm_num)
       have : 0 ≤ P1 * w₂.1 := mul_nonneg hP1pos (by omega)
       nlinarith
-    have hXr := C.anc_prod_le hP hL hNH' (hBqA w₂ hw₂)
+    have hXr := C.anc_prod_le hP hL hch hNH' (hBqA w₂ hw₂)
     have hXZ : (((P1 * w₂.1 : ℤ)) : ℝ) ≤ exp (0.75 * Lambda23 (C.P.N : ℝ)) := by
       have : (((P1 * w₂.1 : ℤ)) : ℝ) ≤
           ((((∏ t : Fin D.r, 2 * (D.astar t).1) * (2 * w₂.1) : ℤ)) : ℝ) :=
@@ -4694,8 +4703,10 @@ theorem badW0_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
       8 * (D.q * C.badW0 D * D.GL1 (1, 0) C.d) ≤ P.W ∧ (P.Efun D.q : ℤ) < D.q := by
   classical
   refine EvParams.of_eventually ?_
-  filter_upwards [eventually_LargeN] with N hL P hPN hP C hCP D A hset
+  filter_upwards [eventually_LargeN, eventually_descentChain]
+    with N hL hch28 P hPN hP C hCP D A hset
   subst hPN; subst hCP
+  have hch : C.P.DescentChain := hch28 _ rfl hP
   obtain ⟨-, -, hNH, -, -, -⟩ := hset
   have hNH' := hNH
   obtain ⟨-, hqp, hqb, -, -, -, hr, -⟩ := hNH
@@ -4734,7 +4745,7 @@ theorem badW0_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
   have hprodZ : (∏ t : Fin D.r, (|(D.astar t).2| + |(D.astar t).1|)) ≤
       ∏ t : Fin D.r, 2 * (D.astar t).1 :=
     Finset.prod_le_prod₀ (fun t _ => by positivity) (fun t _ => hAt t)
-  have hprodev := C.ev_prod_bound hP hL hNH' (e := 0) (by norm_num) (fun i => i.elim0)
+  have hprodev := C.ev_prod_bound hP hL hch hNH' (e := 0) (by norm_num) (fun i => i.elim0)
     (fun i => i.elim0)
   have hheq : (∏ s : Fin (D.r + 0), 2 * (Fin.append D.astar (fun i : Fin 0 => i.elim0) s).1 : ℤ) =
       ∏ t : Fin D.r, 2 * (D.astar t).1 := by
@@ -6331,7 +6342,8 @@ theorem ev_two_r_le_j {D : NodeData} (hD : C.NodeHyp D) : 2 * D.r ≤ D.j := by
 /-- `∏_t Δ_t(a) ≤ L_N(2/3, 0.51)` for `a` a point of `B_q` (PDF p. 37: `ln m₁ ≤ 0.51Λ_{2/3}`;
 `ln Δ_t ≤ ln(2E_{p_t}) + ln(2E_q)`, `∑_t ln(2E_{p_t}) ≤ ⅞ ln Q₀ + 0.01Λ_{2/3}` and
 `ln(2E_q) ≤ ½ℓ̂_Q (9/16)^r + 2Λ_{1/3} + 5` with `r (9/16)^r ≤ 0.64`). -/
-theorem prodΔ_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C.NodeHyp D)
+theorem prodΔ_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N)
+    (hch : C.P.DescentChain) (hD : C.NodeHyp D)
     {w : ℤ × ℤ} (hw : w ∈ C.P.Bq D.q) :
     ((∏ t : Fin D.r, |(D.astar t).2 * w.1 - (D.astar t).1 * w.2| : ℤ) : ℝ) ≤
       exp (0.51 * Lambda23 (C.P.N : ℝ)) := by
@@ -6357,7 +6369,7 @@ theorem prodΔ_le {D : NodeData} (hP : C.P.Spec) (hL : LargeN C.P.N) (hD : C.Nod
     have ht0 : t < D.r := by omega
     simp only [hj', dite_eq_left ht, dite_eq_left ht0]
     exact hstep ⟨t, ht0⟩ ⟨t + 1, ht⟩ rfl
-  obtain ⟨hrJ, hJll, -, hsum, hsum2⟩ := Params.chain hP hL D.r p' j' hb hs
+  obtain ⟨hrJ, hJll, -, hsum, hsum2⟩ := hch D.r p' j' hb hs  -- Lemma 2.8(3), chain clause
   have hrll : (D.r : ℝ) ≤ 0.65 * log (log (C.P.N : ℝ)) := by
     have : (D.r : ℝ) ≤ (((C.P.J + 1) / 2 : ℕ) : ℝ) := by exact_mod_cast hrJ
     linarith
@@ -6742,14 +6754,14 @@ theorem boxAvg_gs_le_of_classB (hC : ClassicalInputs) : EvParams fun P => ∀ C 
         C.boxAvg (C.boxN D) (C.boxW0 D w₂) (C.boxδ D w₂ (C.boxN D))
             (fun c' => C.gs D w₁ s (C.f c' w₁.1 w₁.2)) c ≤ L13 P.N 0.035 * C.νs D w₁ s := by
   classical
-  refine ((ap_window_hyps_of_mem_sl_Bmid hC).and (M_pow_mul_le_lam_mul_boxRmin.and
+  refine (((ap_window_hyps_of_mem_sl_Bmid hC).and (M_pow_mul_le_lam_mul_boxRmin.and
     (M_pow_le_lam_mul_boxRmin_numeric.and (box_shift_numeric.and (boxW0_bounds.and
     (gU_gV_mem_Icc.and ((latBoxPrim_card_ν_tn_bounds hC).and
-        ((lemma_3_5_4b hC.pnt).and
-    ((abs_nu_sub_nu_le hC.pnt).and (exp_neg_llN_sq_small.and
-    lam_bounds)))))))))).mono ?_
-  rintro P hP ⟨hap, hwl, ⟨-, hnum⟩, ⟨hL, h27, h32, -, -, h7⟩, hbp, hgUV, hnu, h4b, hcont,
-    ⟨-, hs2, -⟩, hlsz⟩ C hCP D A hset w₂ hw₂ w₁ hw₁ s c hc
+        ((lemma_3_5_4b hC.pnt hC.brunTitchmarsh).and
+    ((abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh).and (exp_neg_llN_sq_small.and
+    lam_bounds)))))))))).and lemma_2_8_3).mono ?_
+  rintro P hP ⟨⟨hap, hwl, ⟨-, hnum⟩, ⟨hL, h27, h32, -, -, h7⟩, hbp, hgUV, hnu, h4b, hcont,
+    ⟨-, hs2, -⟩, hlsz⟩, -, hch⟩ C hCP D A hset w₂ hw₂ w₁ hw₁ s c hc
   subst hCP
   have hset' := hset
   -- membership in class B
@@ -6843,7 +6855,7 @@ theorem boxAvg_gs_le_of_classB (hC : ClassicalInputs) : EvParams fun P => ∀ C 
     exact (le_of_lt h).trans this
   have hcr2 : ((w₂.2 * w₁.1 - w₂.1 * w₁.2).natAbs : ℝ) ≤ (D.q : ℝ) * L13 C.P.N 4.1 :=
     hcr1.trans (C.Efun_sq_le hP hL hBq hqQ)
-  have hprod := C.prodΔ_le hP hL hNH' (hBqA w₁ hw₁A)
+  have hprod := C.prodΔ_le hP hL hch hNH' (hBqA w₁ hw₁A)
   have hprod0 : 0 ≤ ((∏ t : Fin D.r, |(D.astar t).2 * w₁.1 - (D.astar t).1 * w₁.2| : ℤ) : ℝ) := by
     exact_mod_cast Finset.prod_nonneg fun t _ => abs_nonneg _
   have hmR : (C.mAPs D w₁ w₂ s : ℝ) ≤ 3 * exp (0.51 * Lambda23 (C.P.N : ℝ)) *
@@ -7696,13 +7708,14 @@ theorem exists_boxAvg_badg_le (hC : ClassicalInputs) : EvParams fun P => ∀ C :
         C.boxAvg (C.boxN D) (C.boxW0 D w₂) (C.boxδ D w₂ (C.boxN D))
             (fun c' => C.badg D w s Yf (C.f c' w.1 w.2)) c ≤ L13 P.N (-0.89) * C.νs D w s := by
   classical
-  refine ((ap_hyps_of_mem_sl_Bmid hC).and <| (gcd_Z0c_mAPs_le hC).and <|
+  refine (((ap_hyps_of_mem_sl_Bmid hC).and <| (gcd_Z0c_mAPs_le hC).and <|
     box_shift_numeric.and <| boxW0_bounds.and <| gU_gV_mem_Icc.and <|
-    (latBoxPrim_card_ν_tn_bounds hC).and <| (abs_nu_sub_nu_le hC.pnt).and <| (lemma_3_6_3 hC).and <|
+    (latBoxPrim_card_ν_tn_bounds hC).and <| (abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh).and <|
+    (lemma_3_6_3 hC).and <|
     exp_neg_llN_sq_small.and <| lam_bounds.and <| esk_numeric.and <|
-    coord_le_N_and_sqrt_y_le).mono ?_
-  rintro P hP ⟨hap, hgcd, ⟨hL, h27, h32, -, -, h7⟩, hbp, hgUV, hnu, hcont, h363, ⟨-, hs2, -⟩,
-    hlsz, ⟨-, n2, n3, -, -⟩, hcoordN⟩ C hCP D A hset w hw
+    coord_le_N_and_sqrt_y_le).and lemma_2_8_3).mono ?_
+  rintro P hP ⟨⟨hap, hgcd, ⟨hL, h27, h32, -, -, h7⟩, hbp, hgUV, hnu, hcont, h363, ⟨-, hs2, -⟩,
+    hlsz, ⟨-, n2, n3, -, -⟩, hcoordN⟩, -, hch⟩ C hCP D A hset w hw
   subst hCP
   have hset' := hset
   obtain ⟨hHyp, hGb, hNH, hneS, hneO, hcl⟩ := hset
@@ -7771,7 +7784,7 @@ theorem exists_boxAvg_badg_le (hC : ClassicalInputs) : EvParams fun P => ∀ C :
     have h5 : ((w₂.2 * w.1 - w₂.1 * w.2).natAbs : ℝ) ≤ (C.P.Efun D.q : ℝ) ^ 2 := by
       exact_mod_cast h4
     exact h5.trans (C.Efun_sq_le hP hL hBq hqQ)
-  have hprod := C.prodΔ_le hP hL hNH' (hBqA w hw)
+  have hprod := C.prodΔ_le hP hL hch hNH' (hBqA w hw)
   have hmR : (C.mAPs D w w₂ s : ℝ) ≤ 3 * exp (0.51 * Lambda23 (C.P.N : ℝ)) *
       ((D.q : ℝ) * L13 C.P.N 4.1) := by
     have h1 : (C.mAPs D w w₂ s : ℝ) ≤ ((C.lam D w w₂).natAbs : ℝ) := by exact_mod_cast hmle

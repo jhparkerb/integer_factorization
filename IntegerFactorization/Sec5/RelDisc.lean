@@ -168,7 +168,7 @@ theorem even_ordO_of_mem_VA_c (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)}
     {x : Kˣ} (hx : x ∈ VA θ hθ c) (v : HeightOneSpectrum (𝓞 K)) (p : ℕ) (hp : p.Prime)
     (hd : ¬ (p : ℤ) ∣ discTilde θ) (hpc : ¬ p ∣ c) (hpv : (p : 𝓞 K) ∈ v.asIdeal) :
     Even (ordO v (x : K)) := by
-  obtain ⟨⟨hmaps, -, -⟩, -⟩ := (lenAt_mul_and_comap_eq θ hθ).2.2 p hp hd
+  obtain ⟨-, ⟨hmaps, -, -⟩, -⟩ := (prop_2_5_1 θ hθ).2.2 p hp hd
   have hmax : (v.asIdeal.comap (monoOrder θ).val).IsMaximal :=
     (hmaps ⟨v.isPrime, v.ne_bot, hpv⟩).1
   have h := hx _ hmax (fun q hq hq𝔭 hqc => by

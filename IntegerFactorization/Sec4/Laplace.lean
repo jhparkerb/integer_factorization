@@ -531,9 +531,8 @@ theorem short_rep (N G g₀ g₁ m : ℤ) {n : ℕ} (hn : 2 ≤ n) (hG : 1 ≤ G
     ∃ v : Fin n → ℤ, N ∣ (∑ s, v s * m ^ (s : ℕ)) - t ∧
       ∀ s, |(v s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_LLL_basis N m n hN hn
-  obtain ⟨hdet, hbound⟩ := lambda_lll_det_and_tile_sup_le N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN
-      B
-    hmem hspan hli hLLL
+  obtain ⟨hdet, -, -, hbound⟩ :=
+    (prop_2_2_1 N G g₀ g₁ m hn hN hG hg₀ hg₁ hcop hm hbig).2.2 B hmem hspan hli hLLL
   have hn0 : 0 < n := by omega
   obtain ⟨z, hzdef⟩ : ∃ z : Fin n → ℤ, z = Pi.single (⟨0, hn0⟩ : Fin n) t := ⟨_, rfl⟩
   have hz : ∑ s, z s * m ^ (s : ℕ) = t := by

@@ -104,41 +104,31 @@ theorem redBasis_lg (q rq : ℕ) (hq : 0 < q) :
     RedBasis q rq (lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)).1
       (lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)).2 := by
   have hdq : det2 ((q : ℤ), 0) ((rq : ℤ), 1) = q := by simp [det2]
-  have hdet : det2 ((q : ℤ), 0) ((rq : ℤ), 1) ≠ 0 := by
-    rw [hdq]; exact_mod_cast hq.ne'
-  have hlam : ∀ w : ℤ × ℤ, Params.InLam q rq w ↔ InSpan ((q : ℤ), 0) ((rq : ℤ), 1) w := by
-    rintro ⟨w1, w2⟩
-    constructor
-    · intro h
-      dsimp only [Params.InLam, InLz] at h
-      obtain ⟨k, hk⟩ := h
-      unfold InSpan
-      refine ⟨k, w2, Prod.ext ?_ ?_⟩ <;> simp <;> linarith
-    · rintro ⟨a, b, h⟩
-      have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      simp at h1 h2
-      dsimp only [Params.InLam, InLz]
-      refine ⟨a, ?_⟩
-      rw [h1, h2]; ring
-  obtain ⟨hred, hspan, hd⟩ := lagrangeGauss_spec ((q : ℤ), 0) ((rq : ℤ), 1) hdet
-  exact ⟨hred, fun w => (hlam w).trans (hspan w).symm, by rw [hd, hdq]⟩
+  obtain ⟨⟨hred, hspan⟩, -, -⟩ :=
+    prop_2_3_1 _ _ (det2_qr_ne q rq hq) _ (le_max_left _ _) (nsq_qr_le q rq)
+  exact ⟨hred, fun w => (inLam_iff_inSpan q rq w).trans (hspan w).symm,
+    by rw [det2_sq_eq_of_span (det2_qr_ne q rq hq) hspan, hdq]⟩
 
-/-- Proposition 2.3(1): `x_i² ‖v_i‖² ≤ 2 ‖x₁v₁ + x₂v₂‖²` for a reduced pair. -/
-theorem coord_sq_le {v₁ v₂ : ℤ × ℤ} (h : LGReduced v₁ v₂) (x₁ x₂ : ℤ) :
+/-- Proposition 2.3(1): `x_i² ‖v_i‖² ≤ 2 ‖x₁v₁ + x₂v₂‖²` for a reduced basis of
+`Λ_{q,r_q}`. -/
+theorem coord_sq_le {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    (x₁ x₂ : ℤ) :
     x₁ ^ 2 * nsq v₁ ≤ 2 * nsq (x₁ • v₁ + x₂ • v₂) ∧
       x₂ ^ 2 * nsq v₂ ≤ 2 * nsq (x₁ • v₁ + x₂ • v₂) := by
-  have hb := lagrangeGauss_form_bound (nsq v₁ : ℝ) (nsq v₂) (ip v₁ v₂) x₁ x₂
-    (by exact_mod_cast nsq_nonneg v₁) (by exact_mod_cast h.le) (by
-      have := h.ip_le
-      have : (2 * |(ip v₁ v₂ : ℝ)| : ℝ) ≤ nsq v₁ := by
-        rw [← Int.cast_abs]; exact_mod_cast this
-      linarith)
+  have hsp : ∀ v, InSpan v₁ v₂ v ↔ InSpan ((q : ℤ), 0) ((rq : ℤ), 1) v := fun v =>
+    (hb.span v).symm.trans (inLam_iff_inSpan q rq v)
+  have hq2 := ((prop_2_3_1 _ _ (det2_qr_ne q rq hq) _ (le_max_left _ _)
+    (nsq_qr_le q rq)).2.2 v₁ v₂ hb.red hsp).1 x₁ x₂
+  have hn : ∀ v : ℤ × ℤ, norm2 v ^ 2 = (nsq v : ℝ) := fun v =>
+    Real.sq_sqrt (by exact_mod_cast nsq_nonneg v)
+  rw [hn, hn] at hq2
   have hb' : x₁ ^ 2 * nsq v₁ + x₂ ^ 2 * nsq v₂ ≤ 2 * nsq (x₁ • v₁ + x₂ • v₂) := by
-    rw [nsq_comb]
     have : ((x₁ ^ 2 * nsq v₁ + x₂ ^ 2 * nsq v₂ : ℤ) : ℝ) ≤
-        ((2 * (x₁ ^ 2 * nsq v₁ + 2 * x₁ * x₂ * ip v₁ v₂ + x₂ ^ 2 * nsq v₂) : ℤ) : ℝ) := by
-      push_cast; linarith
+        ((2 * nsq (x₁ • v₁ + x₂ • v₂) : ℤ) : ℝ) := by
+      simp only [nsq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+        smul_eq_mul] at hq2 ⊢
+      push_cast at hq2 ⊢
+      linarith
     exact_mod_cast this
   have h1 : 0 ≤ x₁ ^ 2 * nsq v₁ := mul_nonneg (sq_nonneg _) (nsq_nonneg _)
   have h2 : 0 ≤ x₂ ^ 2 * nsq v₂ := mul_nonneg (sq_nonneg _) (nsq_nonneg _)
@@ -164,10 +154,11 @@ theorem abs_le_kVal {E x : ℤ} {v : ℤ × ℤ} (hv : v ≠ 0) (h : x ^ 2 * nsq
   exact_mod_cast Nat.le_sqrt.2 this
 
 /-- "Every point of `Λ_{q,r_q} ∩ B_q` has `|x_i| ≤ K_i`" (proof of Lemma 3.6(2), PDF p. 25). -/
-theorem coord_le_K {v₁ v₂ : ℤ × ℤ} (h : LGReduced v₁ v₂) (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0)
+theorem coord_le_K {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0)
     {E x₁ x₂ : ℤ} (hw : boxTest E (x₁ • v₁ + x₂ • v₂)) :
     |x₁| ≤ kVal E v₁ ∧ |x₂| ≤ kVal E v₂ := by
-  obtain ⟨h1, h2⟩ := coord_sq_le h x₁ x₂
+  obtain ⟨h1, h2⟩ := coord_sq_le hq hb x₁ x₂
   set w := x₁ • v₁ + x₂ • v₂
   obtain ⟨ha1, ha2, hb1, hb2⟩ := hw
   have hw16 : 2 * nsq w ≤ 4 * E * E := by
@@ -408,7 +399,7 @@ theorem sum_boxRes_eq {q rq : ℕ} (hq : 0 < q) {E : ℤ} (hE : E = (X.C.P.Efun 
     obtain ⟨x₁, x₂, hx⟩ := (hb.span w).1 hwL
     have htest : boxTest E w := by rw [hE]; exact (mem_Bq_iff _ _ _).1 hwB
     rw [hx] at htest
-    obtain ⟨h1, h2⟩ := coord_le_K hb.red hv₁ hv₂ htest
+    obtain ⟨h1, h2⟩ := coord_le_K hq hb hv₁ hv₂ htest
     have hx1 := abs_le.1 h1
     have hx2 := abs_le.1 h2
     refine sum_ind_unique (a := (x₁ + K₁).toNat) (b := (x₂ + K₂).toNat) (by omega) (by omega)

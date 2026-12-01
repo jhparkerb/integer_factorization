@@ -1167,18 +1167,7 @@ theorem half_rpow_le_nu (hPNT : PNTWithError) : EvParams fun P =>
   exact lower_arith u hu10' (log (y : ℝ)) _ _ hLy hZ hν hfac
 
 
-/-- **L3.5(3)** bounds for the universal density `ν`. -/
-theorem nu_bounds_ZP_pow_and_lower (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
-      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
-      1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
-      nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
-      L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
-      (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
-  (((nu_sandwich_ZP_pow hPNT).and L13_neg097_le_half_rpow).and (half_rpow_le_nu hPNT)).mono
-    fun _P _ h y₁ u₀ hA X₀ hX hs =>
-      ⟨(h.1.1 y₁ u₀ hA X₀ hX hs).1, (h.1.1 y₁ u₀ hA X₀ hX hs).2, h.1.2 y₁ u₀ hA,
-        h.2 y₁ u₀ hA X₀ hX hs⟩
+
 
 /-! ### L3.5(3) continuity: pointwise indicator estimates, window ratios, constants -/
 
@@ -1360,10 +1349,10 @@ theorem cont_sum {ι : Type*} (s : Finset ι) (F : ℝ) (hF : 0 < F) (w' w g₁ 
         mul_le_mul_of_nonneg_left (by linarith) (one_div_pos.2 hF).le
     _ = 2 * c / F := by ring
 
-/-- Constants: `δ = e^{-29(ln ln N)²} ≤ 1/4` and `600 √u₀ ≤ e^{(ln ln N)²}`. -/
+/-- Constants: `δ = e^{-29(ln ln N)²} ≤ 1/4` and `1600 √u₀ ≤ e^{(ln ln N)²}`. -/
 theorem cont_const {P : Params} (hL : LargeN P.N) {u : ℕ} (hu1 : (1 : ℝ) ≤ u)
     (hu : (u : ℝ) ≤ log (P.N : ℝ)) :
-    exp (-29 * P.llN ^ 2) ≤ 1 / 4 ∧ 600 * sqrt (u : ℝ) ≤ exp (P.llN ^ 2) := by
+    exp (-29 * P.llN ^ 2) ≤ 1 / 4 ∧ 1600 * sqrt (u : ℝ) ≤ exp (P.llN ^ 2) := by
   have hll : 105 ≤ P.llN := hL.loglog
   have hlogpos : 0 < log (P.N : ℝ) := by linarith [hL.logN]
   constructor
@@ -1375,15 +1364,15 @@ theorem cont_const {P : Params} (hL : LargeN P.N) {u : ℕ} (hu1 : (1 : ℝ) ≤
   · have hsq : sqrt (u : ℝ) ≤ u :=
       Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
     have hllexp : exp P.llN = log (P.N : ℝ) := Real.exp_log hlogpos
-    have h600 : 600 ≤ exp (P.llN ^ 2 - P.llN) := by
+    have h1600 : 1600 ≤ exp (P.llN ^ 2 - P.llN) := by
       have := Real.add_one_le_exp (P.llN ^ 2 - P.llN)
       nlinarith
     have e : exp (P.llN ^ 2) = exp (P.llN ^ 2 - P.llN) * exp P.llN := by
       rw [← Real.exp_add]; congr 1; ring
     rw [e, hllexp]
-    calc 600 * sqrt (u : ℝ) ≤ 600 * log (P.N : ℝ) := by nlinarith
+    calc 1600 * sqrt (u : ℝ) ≤ 1600 * log (P.N : ℝ) := by nlinarith
       _ ≤ exp (P.llN ^ 2 - P.llN) * log (P.N : ℝ) :=
-          mul_le_mul_of_nonneg_right h600 hlogpos.le
+          mul_le_mul_of_nonneg_right h1600 hlogpos.le
 
 /-! ### `tuple_window_mass` from PNT: short-interval prime counts and tuple decomposition -/
 
@@ -1409,222 +1398,81 @@ theorem eventually_Lambda13_ge_loglog_pow_four (K : ℝ) :
   nlinarith
 
 /-- Prime counts in a short window `[α, α+h]`, `h ≤ 4δy`,
-`δ = exp (-29 * P.llN ^ 2) = e^{-29 (ln ln N)²}` (PNT with the de la Vallée Poussin error term;
-`ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)^4`). -/
-theorem prime_count_short (hPNT : PNTWithError) : EvParams fun P =>
+`δ = exp (-29 * P.llN ^ 2) = e^{-29 (ln ln N)²}`, by the Brun–Titchmarsh inequality
+(Proposition 2.6(1), as the proof of Lemma 3.5(3) uses it, PDF p. 20): the window's dyadic primes
+lie in `(u, u + H]`, `u = max(y/2, α − 1) ≥ 1`, `H = 5δy ≥ h + 1`, so there are fewer than
+`2H/ln H ≤ 12.5 δy/ln y` of them (`H ≥ y^{4/5}` since `ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)²`). -/
+theorem prime_count_short (hBT : BrunTitchmarsh) : EvParams fun P =>
     ∀ y u, P.Admissible y u → ∀ α h : ℝ, 0 ≤ h → h ≤ 4 * exp (-29 * P.llN ^ 2) * y →
       (((dyadicPrimes y).filter (fun a : ℕ => α ≤ a ∧ (a : ℝ) ≤ α + h)).card : ℝ) ≤
-        5 * exp (-29 * P.llN ^ 2) * y / log y := by
-  obtain ⟨c, hc, C, hC1, hpnt⟩ := hPNT
+        13 * exp (-29 * P.llN ^ 2) * y / log y := by
   refine (EvParams.of_eventually
-    (Φ := fun P => LargeN P.N ∧ (15 / c) ^ 2 * (log (log (P.N : ℝ))) ^ 4 ≤ Lambda13 (P.N : ℝ) ∧
-      log (4 * C) ≤ log (log (P.N : ℝ))) (by
-      filter_upwards [eventually_LargeN, eventually_Lambda13_ge_loglog_pow_four ((15 / c) ^ 2),
-        eventually_loglog_ge (log (4 * C))] with N hL hK hC P hPN _
-      subst hPN; exact ⟨hL, hK, hC⟩)).mono ?_
-  rintro P hP ⟨hL, hK, hCll⟩ y u hA α h hh0 hhy
-  obtain ⟨hexp, h2y, hu10, -⟩ := Params.Admissible.facts hP hL hA
+    (Φ := fun P => LargeN P.N ∧ 9 * (log (log (P.N : ℝ))) ^ 4 ≤ Lambda13 (P.N : ℝ)) (by
+      filter_upwards [eventually_LargeN, eventually_Lambda13_ge_loglog_pow_four 9]
+        with N hL hK P hPN _
+      subst hPN; exact ⟨hL, hK⟩)).mono ?_
+  rintro P hP ⟨hL, hK⟩ y u hA α h hh0 hhy
+  obtain ⟨-, h2y, -, -⟩ := Params.Admissible.facts hP hL hA
   have h17 := Params.Admissible.log_ge hP hL hA
-  have h5u := Params.Admissible.five_u_log_le hP hL hA
-  have hl := hL.lam
   have hll : 105 ≤ P.llN := hL.loglog
-  have hy1 : (1 : ℝ) ≤ y := le_trans (by norm_num) h2y
-  have hy0 : (0 : ℝ) < y := by linarith
-  have hLy : 17 * Lambda13 (P.N : ℝ) ≤ log (y : ℝ) := h17
-  have hLypos : 0 < log (y : ℝ) := by linarith
-  have hLyN : log (y : ℝ) ≤ log (P.N : ℝ) := by
-    have hL0 : 0 ≤ log (y : ℝ) := hLypos.le
-    nlinarith [mul_nonneg (sub_nonneg.2 hu10) hL0]
-  have hδpos : 0 < exp (-29 * P.llN ^ 2) := exp_pos _
+  have hy0 : (0 : ℝ) < y := lt_of_lt_of_le (by positivity) h2y
+  have hy2 : (2 : ℝ) ≤ y := le_trans (by norm_num) h2y
+  have hLy : 0 < log (y : ℝ) := by linarith [hL.lam]
+  set δ := exp (-29 * P.llN ^ 2) with hδ
+  have hδ0 : 0 < δ := exp_pos _
+  -- `29 (ln ln N)² ≤ (1/5) ln y`, so `δ y ≥ y^{4/5}`
+  have hK' : 29 * P.llN ^ 2 ≤ (1 / 5) * log (y : ℝ) := by
+    have h1 : (1 : ℝ) ≤ P.llN ^ 2 := by nlinarith
+    have h4 : P.llN ^ 2 ≤ P.llN ^ 4 := by nlinarith
+    have : P.llN = log (log (P.N : ℝ)) := rfl
+    rw [← this] at hK
+    nlinarith
+  have hlogδy : (4 / 5) * log (y : ℝ) ≤ log (δ * y) := by
+    rw [Real.log_mul hδ0.ne' hy0.ne', hδ, Real.log_exp]; linarith
+  have hδy1 : 1 ≤ δ * y := by
+    have : 0 ≤ log (δ * y) := le_trans (by positivity) hlogδy
+    have := Real.add_one_le_exp (log (δ * y))
+    rw [Real.exp_log (by positivity)] at this; linarith
+  set H : ℝ := 5 * δ * y with hH
+  have hH1 : 1 < H := by linarith
+  have hlogH : (4 / 5) * log (y : ℝ) ≤ log H :=
+    hlogδy.trans (Real.log_le_log (by positivity) (by linarith))
+  have hlogH0 : 0 < log H := lt_of_lt_of_le (by positivity) hlogH
+  set v : ℝ := max ((y : ℝ) / 2) (α - 1) with hv
+  have hv1 : 1 ≤ v := le_trans (by linarith) (le_max_left _ _)
   set S := (dyadicPrimes y).filter (fun a : ℕ => α ≤ a ∧ (a : ℝ) ≤ α + h) with hS
-  rcases S.eq_empty_or_nonempty with he | ⟨a0, ha0⟩
-  · rw [he, Finset.card_empty, Nat.cast_zero]
-    positivity
-  -- the clipped interval `(s, r]`
-  have hy2 : (2 : ℕ) ≤ y := by
-    have : (2 : ℝ) ≤ y := by linarith [h2y, (by norm_num : (2 : ℝ) ≤ 2 ^ 100)]
-    exact_mod_cast this
-  obtain ⟨ha0P, ha0a, ha0b⟩ : a0 ∈ dyadicPrimes y ∧ α ≤ a0 ∧ (a0 : ℝ) ≤ α + h := by
-    rw [hS, Finset.mem_filter] at ha0
-    exact ⟨ha0.1, ha0.2.1, ha0.2.2⟩
-  have ha0m := Weight.mem_primes.1 ha0P
-  set r : ℕ := min ⌊α + h⌋₊ y with hr
-  set s : ℕ := max (⌈α⌉₊ - 1) (y / 2) with hs
-  have hSsub : S ⊆ (Finset.Ioc s r).filter Nat.Prime := by
+  have hSsub : S ⊆ (Finset.Ioc ⌊v⌋₊ ⌊v + H⌋₊).filter Nat.Prime := by
     intro a ha
     rw [hS, Finset.mem_filter] at ha
     obtain ⟨haP, haα, hah⟩ := ha
     have hm := Weight.mem_primes.1 haP
+    have hay : (y : ℝ) < 2 * a := by exact_mod_cast hm.2.1
+    have hva : v < a := max_lt (by linarith) (by linarith)
     rw [Finset.mem_filter, Finset.mem_Ioc]
     refine ⟨⟨?_, ?_⟩, hm.1⟩
-    · have h1 : ⌈α⌉₊ ≤ a := Nat.ceil_le.2 haα
-      have h2 := hm.1.pos
-      have h3 := hm.2.1
-      rw [hs]; omega
-    · rw [hr]
-      exact le_min (Nat.le_floor hah) hm.2.2
-  have hsr : s < r := by
-    have := hSsub ha0
-    simp only [Finset.mem_filter, Finset.mem_Ioc] at this
-    exact lt_of_lt_of_le this.1.1 this.1.2
-  have hcard : S.card ≤ Nat.primeCounting r - Nat.primeCounting s :=
-    (Finset.card_le_card hSsub).trans (le_of_eq (card_Ioc_filter_prime hsr.le))
-  have hmono : Nat.primeCounting s ≤ Nat.primeCounting r := Nat.monotone_primeCounting hsr.le
-  have hcardR : (S.card : ℝ) ≤ (Nat.primeCounting r : ℝ) - Nat.primeCounting s := by
+    · have := Nat.floor_le (le_trans zero_le_one hv1)
+      have : (⌊v⌋₊ : ℝ) < a := lt_of_le_of_lt this hva
+      exact_mod_cast this
+    · refine Nat.le_floor ?_
+      have : α ≤ v + 1 := by have := le_max_right ((y : ℝ) / 2) (α - 1); linarith
+      have : h + 1 ≤ H := by
+        have : h + 1 ≤ 4 * δ * y + δ * y := by linarith
+        linarith
+      linarith
+  have hle : ⌊v⌋₊ ≤ ⌊v + H⌋₊ := Nat.floor_le_floor (by linarith)
+  have hcard : S.card ≤ Nat.primeCounting ⌊v + H⌋₊ - Nat.primeCounting ⌊v⌋₊ :=
+    (Finset.card_le_card hSsub).trans (le_of_eq (card_Ioc_filter_prime hle))
+  have hmono : Nat.primeCounting ⌊v⌋₊ ≤ Nat.primeCounting ⌊v + H⌋₊ :=
+    Nat.monotone_primeCounting hle
+  have hcardR : (S.card : ℝ) ≤ (Nat.primeCounting ⌊v + H⌋₊ : ℝ) - Nat.primeCounting ⌊v⌋₊ := by
     have := (Nat.cast_le (α := ℝ)).2 hcard
     rwa [Nat.cast_sub hmono] at this
-  -- sizes
-  have hsy : (y : ℝ) ≤ 3 * s := by
-    have : y ≤ 3 * s := by rw [hs]; have := le_max_right (⌈α⌉₊ - 1) (y / 2); omega
-    exact_mod_cast this
-  have hry : (y : ℝ) ≤ 3 * r := by
-    have : s ≤ r := hsr.le
-    have : (y : ℝ) ≤ 3 * s := hsy
-    have : (s : ℝ) ≤ r := by exact_mod_cast hsr.le
-    linarith
-  have hry' : (r : ℝ) ≤ y := by
-    have : r ≤ y := min_le_right _ _
-    exact_mod_cast this
-  have hsr' : (s : ℝ) ≤ r := by exact_mod_cast hsr.le
-  have hs2 : (2 : ℝ) ≤ s := by
-    have : (2 : ℝ) ≤ y := by linarith [h2y, (by norm_num : (2 : ℝ) ≤ 2 ^ 100)]
-    have h3 : (y : ℝ) ≤ 3 * s := hsy
-    have : (2 ^ 100 : ℝ) ≤ y := h2y
-    linarith [(by norm_num : (6 : ℝ) ≤ 2 ^ 100)]
-  have hr2 : (2 : ℝ) ≤ r := le_trans hs2 hsr'
-  -- `r − s ≤ h + 1`
-  have hrs : (r : ℝ) - s ≤ h + 1 := by
-    have h1 : (r : ℝ) ≤ α + h := by
-      have : r ≤ ⌊α + h⌋₊ := min_le_left _ _
-      have h2 : (⌊α + h⌋₊ : ℝ) ≤ α + h :=
-          Nat.floor_le (by linarith [ha0a, (Nat.cast_nonneg a0 : (0 : ℝ) ≤ a0)])
-      have : (r : ℝ) ≤ ⌊α + h⌋₊ := by exact_mod_cast this
-      linarith
-    have h2 : α - 1 ≤ (s : ℝ) := by
-      have : ⌈α⌉₊ - 1 ≤ s := le_max_left _ _
-      have h3 : α ≤ (⌈α⌉₊ : ℝ) := Nat.le_ceil α
-      by_cases h0 : 1 ≤ ⌈α⌉₊
-      · have : ((⌈α⌉₊ - 1 : ℕ) : ℝ) = (⌈α⌉₊ : ℝ) - 1 := by rw [Nat.cast_sub h0]; simp
-        have h4 : ((⌈α⌉₊ - 1 : ℕ) : ℝ) ≤ s := by exact_mod_cast ‹⌈α⌉₊ - 1 ≤ s›
-        linarith
-      · have : ⌈α⌉₊ = 0 := by omega
-        have h5 : α ≤ 0 := by
-          have := Nat.ceil_eq_zero.1 this
-          exact this
-        have : (0 : ℝ) ≤ s := Nat.cast_nonneg _
-        linarith
-    linarith
-  -- PNT at `r` and `s`
-  have hπr := hpnt (r : ℝ) hr2
-  have hπs := hpnt (s : ℝ) hs2
-  rw [Nat.floor_natCast] at hπr hπs
-  have hLiS := Li_seg_le hs2 hsr'
-  obtain ⟨hπr1, hπr2⟩ := abs_le.1 hπr
-  obtain ⟨hπs1, hπs2⟩ := abs_le.1 hπs
-  -- numerics: `ln y ≥ 17Λ`, `Λ ≥ 10^5 (ll+1)^2`, `Λ ≥ (15/c)² ll⁴`
-  have hlam2 := hL.lamloglog
-  have hδy : 3 ≤ (exp (-29 * P.llN ^ 2)) * y := by
-    have e : (exp (-29 * P.llN ^ 2)) * (y : ℝ) = exp (-29 * P.llN ^ 2 + log (y : ℝ)) := by
-      rw [exp_add, exp_log hy0]
-    rw [e]
-    have h2 : (2 : ℝ) ≤ -29 * P.llN ^ 2 + log (y : ℝ) := by
-      have hlam2' : 10 ^ 5 * (P.llN + 1) ^ 2 ≤ Lambda13 (P.N : ℝ) := hlam2
-      linarith [hlam2', hll]
-    have := add_one_le_exp (2 : ℝ)
-    have h3 : exp 2 ≤ exp (-29 * P.llN ^ 2 + log (y : ℝ)) := exp_le_exp.2 h2
-    linarith
-  have hlog3 : log (3 : ℝ) ≤ 2 := by
-    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num); linarith
-  have hCpos : 0 < C := by linarith
-  have hlogs : log (y : ℝ) - 2 ≤ log (s : ℝ) := by
-    have h1 : log ((y : ℝ) / 3) ≤ log (s : ℝ) :=
-      Real.log_le_log (div_pos hy0 (by norm_num)) (by linarith)
-    rw [Real.log_div hy0.ne' (by norm_num)] at h1
-    linarith
-  have hlogs' : 0.99 * log (y : ℝ) ≤ log (s : ℝ) := by
-    have : (200 : ℝ) ≤ log (y : ℝ) := by linarith
-    linarith
-  -- the error exponent
-  have hsq : 4 * sqrt (Lambda13 (P.N : ℝ)) ≤ sqrt (log (y : ℝ) - log 3) := by
-    have h1 : sqrt (16 * Lambda13 (P.N : ℝ)) ≤ sqrt (log (y : ℝ) - log 3) :=
-      Real.sqrt_le_sqrt (by linarith)
-    have h2 : sqrt (16 * Lambda13 (P.N : ℝ)) = 4 * sqrt (Lambda13 (P.N : ℝ)) := by
-      rw [Real.sqrt_mul (by norm_num)]
-      have : sqrt (16 : ℝ) = 4 := by
-        rw [show (16 : ℝ) = 4 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
-      rw [this]
-    linarith
-  have hsqΛ : (15 / c) * P.llN ^ 2 ≤ sqrt (Lambda13 (P.N : ℝ)) := by
-    have h1 : ((15 / c) * P.llN ^ 2) ^ 2 ≤ Lambda13 (P.N : ℝ) := by
-      have : ((15 / c) * P.llN ^ 2) ^ 2 = (15 / c) ^ 2 * (log (log (P.N : ℝ))) ^ 4 := by
-        unfold Params.llN
-        ring
-      rw [this]; exact hK
-    calc (15 / c) * P.llN ^ 2 = sqrt (((15 / c) * P.llN ^ 2) ^ 2) :=
-          (Real.sqrt_sq (by have := hc; positivity)).symm
-      _ ≤ _ := Real.sqrt_le_sqrt h1
-  have hexpo : 29 * P.llN ^ 2 + log (4 * C) + log (log (y : ℝ)) ≤
-      c * sqrt (log (y : ℝ) - log 3) := by
-    have h1 : c * (4 * ((15 / c) * P.llN ^ 2)) ≤ c * sqrt (log (y : ℝ) - log 3) := by
-      apply mul_le_mul_of_nonneg_left _ hc.le
-      linarith
-    have hcne : c ≠ 0 := hc.ne'
-    have h2 : c * (4 * ((15 / c) * P.llN ^ 2)) = 60 * P.llN ^ 2 := by field_simp; ring
-    have h3 : log (log (y : ℝ)) ≤ P.llN := Real.log_le_log hLypos hLyN
-    have h4 : log (4 * C) ≤ P.llN := hCll
-    have h5 := mul_le_mul_of_nonneg_left hll (by linarith : (0 : ℝ) ≤ P.llN)
-    linarith
-  have hE0 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤ (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
-    have h1 : exp (-c * sqrt (log (y : ℝ) - log 3)) ≤
-        exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) := exp_le_exp.2 (by linarith)
-    have e : exp (-29 * P.llN ^ 2 - log (4 * C) - log (log (y : ℝ))) =
-        (exp (-29 * P.llN ^ 2)) / (4 * C * log y) := by
-      rw [exp_sub, exp_sub, exp_log (mul_pos (by norm_num) hCpos), exp_log hLypos, div_div]
-    linarith
-  obtain ⟨E0, hE0def⟩ : ∃ E0 : ℝ, E0 = exp (-c * sqrt (log (y : ℝ) - log 3)) := ⟨_, rfl⟩
-  rw [← hE0def] at hE0
-  have herr : ∀ x : ℝ, (y : ℝ) / 3 ≤ x → x ≤ y →
-      C * x * exp (-c * sqrt (log x)) ≤ C * y * E0 := by
-    intro x hx1 hx2
-    have h1 : log (y : ℝ) - log 3 ≤ log x := by
-      have := Real.log_le_log (div_pos hy0 (by norm_num)) hx1
-      rwa [Real.log_div hy0.ne' (by norm_num)] at this
-    have h2 : exp (-c * sqrt (log x)) ≤ E0 := by
-      rw [hE0def]
-      apply exp_le_exp.2
-      have := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt h1) hc.le
-      linarith
-    exact mul_le_mul (mul_le_mul_of_nonneg_left hx2 hCpos.le) h2 (exp_pos _).le
-      (mul_nonneg hCpos.le hy0.le)
-  have hr_err := herr (r : ℝ) (by linarith) hry'
-  have hs_err := herr (s : ℝ) (by linarith) (le_trans hsr' hry')
-  have hCr : 0 < log (s : ℝ) := by linarith
-  have hT1 : (r - s : ℝ) / log s ≤ (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log y) := by
-    calc (r - s : ℝ) / log s ≤ (h + 1) / log s :=
-          div_le_div_of_nonneg_right hrs hCr.le
-      _ ≤ (h + 1) / (0.99 * log (y : ℝ)) :=
-          div_le_div_of_nonneg_left (by linarith) (by positivity) hlogs'
-      _ ≤ (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log y) :=
-          div_le_div_of_nonneg_right (by linarith) (by positivity)
-  have hA1 : (4 * (exp (-29 * P.llN ^ 2)) * y + 1) / (0.99 * log (y : ℝ)) ≤
-      4.5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
-    rw [div_le_div_iff₀ (mul_pos (by norm_num) hLypos) hLypos]
-    have hh1 : 4 * (exp (-29 * P.llN ^ 2)) * y + 1 ≤ 4.455 * ((exp (-29 * P.llN ^ 2)) * y) := by
-      linarith
-    linarith [mul_le_mul_of_nonneg_right hh1 hLypos.le]
-  have hA2 : 2 * (C * y * E0) ≤ (exp (-29 * P.llN ^ 2)) * y / (2 * log y) := by
-    calc 2 * (C * y * E0) ≤ 2 * (C * y * ((exp (-29 * P.llN ^ 2)) / (4 * C * log y))) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          exact mul_le_mul_of_nonneg_left hE0 (by positivity)
-      _ = (exp (-29 * P.llN ^ 2)) * y / (2 * log y) := by field_simp; ring
-  have hsum : (4.5 * (exp (-29 * P.llN ^ 2)) * y / log y) + (exp (-29 * P.llN ^ 2)) * y /
-      (2 * log y) = 5 * (exp (-29 * P.llN ^ 2)) * y / log y := by
-    field_simp; ring
-  calc (S.card : ℝ) ≤ (Nat.primeCounting r : ℝ) - Nat.primeCounting s := hcardR
-    _ ≤ (Li r - Li s) + C * r * exp (-c * sqrt (log r)) + C * s * exp (-c * sqrt (log s)) := by
-        linarith
-    _ ≤ (r - s) / log s + C * y * E0 + C * y * E0 := by linarith
-    _ ≤ 5 * (exp (-29 * P.llN ^ 2)) * y / log y := by linarith
+  have hbt := hBT v H hv1 hH1
+  calc (S.card : ℝ) ≤ 2 * H / log H := hcardR.trans hbt.le
+    _ ≤ 2 * H / ((4 / 5) * log (y : ℝ)) :=
+        div_le_div_of_nonneg_left (by positivity) (by positivity) hlogH
+    _ = 12.5 * δ * y / log y := by rw [hH]; field_simp; ring
+    _ ≤ 13 * δ * y / log y := by gcongr; norm_num
 
 theorem sum_piFinset_succ {m : ℕ} (S : Finset ℕ) (F : (Fin (m + 1) → ℕ) → ℝ) :
     ∑ p ∈ Fintype.piFinset (fun _ : Fin (m + 1) => S), F p =
@@ -1709,16 +1557,17 @@ theorem tuple_mass_aux (y : ℕ) (c A B : ℝ) (_hZ : 0 ≤ ZP y)
       _ = c * ZP y ^ (m + 1) := by ring
 
 /-- **L3.5(3) leaf, proved** (PDF pp. 20–21): the `Q`-mass of tuples with
-`y₁ ∏ pᵢ ∈ [A, B]`, `B ≤ A(1 + 4δ)`, is `≤ 30 δ Z_P^{4u₀−1}`. -/
-theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
+`y₁ ∏ pᵢ ∈ [A, B]`, `B ≤ A(1 + 4δ)`, is `≤ 80 δ Z_P^{4u₀−1}` (the paper's `30` uses
+`Z_P ≥ 0.68/ln y₁`; here `Z_P ≥ 1/(3 ln y₁)`, `ZP_lower`). -/
+theorem tuple_window_mass (hPNT : PNTWithError) (hBT : BrunTitchmarsh) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ A B : ℝ, 0 < A → A ≤ B →
       B ≤ A * (1 + 4 * exp (-29 * P.llN ^ 2)) →
       ∑ p ∈ primeTuples y₁ u₀,
           (if A ≤ y₁ * ((∏ i, p i : ℕ) : ℝ) ∧ y₁ * ((∏ i, p i : ℕ) : ℝ) ≤ B then
             1 / ((∏ i, p i : ℕ) : ℝ) else 0) ≤
-        30 * exp (-29 * P.llN ^ 2) * ZP y₁ ^ (4 * u₀ - 1) := by
+        80 * exp (-29 * P.llN ^ 2) * ZP y₁ ^ (4 * u₀ - 1) := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
-  refine ((prime_count_short hPNT).and (EvParams.of_eventually
+  refine ((prime_count_short hBT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _
@@ -1743,7 +1592,7 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
   have hW : ∀ P' : ℕ, 1 ≤ P' →
       ∑ a ∈ dyadicPrimes y,
         (if A ≤ y * ((a * P' : ℕ) : ℝ) ∧ y * ((a * P' : ℕ) : ℝ) ≤ B then 1 / (a : ℝ) else 0) ≤
-        30 * exp (-29 * P.llN ^ 2) * ZP y := by
+        80 * exp (-29 * P.llN ^ 2) * ZP y := by
     intro P' hP'
     have hyne := hy0.ne'
     have hlne := hLypos.ne'
@@ -1795,21 +1644,21 @@ theorem tuple_window_mass (hPNT : PNTWithError) : EvParams fun P =>
       rw [div_le_div_iff₀ ha0' hy0]; linarith
     calc ∑ a ∈ S, 1 / (a : ℝ) ≤ ∑ _a ∈ S, 2 / (y : ℝ) := Finset.sum_le_sum hterm
       _ = (S.card : ℝ) * (2 / y) := by rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (5 * exp (-29 * P.llN ^ 2) * y / log y) * (2 / y) :=
+      _ ≤ (13 * exp (-29 * P.llN ^ 2) * y / log y) * (2 / y) :=
           mul_le_mul_of_nonneg_right hc (by positivity)
-      _ = 10 * exp (-29 * P.llN ^ 2) / log y := by field_simp; ring
-      _ = 30 * exp (-29 * P.llN ^ 2) * (1 / (3 * log y)) := by field_simp; ring
-      _ ≤ 30 * exp (-29 * P.llN ^ 2) * ZP y :=
+      _ = 78 * exp (-29 * P.llN ^ 2) * (1 / (3 * log y)) := by field_simp; ring
+      _ ≤ 80 * exp (-29 * P.llN ^ 2) * (1 / (3 * log y)) := by gcongr; norm_num
+      _ ≤ 80 * exp (-29 * P.llN ^ 2) * ZP y :=
           mul_le_mul_of_nonneg_left hZlow (by positivity)
   have hu10n : 10 ≤ u := by exact_mod_cast hu10
-  have hmain := tuple_mass_aux y (30 * exp (-29 * P.llN ^ 2)) A B hZ0 hW (4 * u - 1) (by omega)
+  have hmain := tuple_mass_aux y (80 * exp (-29 * P.llN ^ 2)) A B hZ0 hW (4 * u - 1) (by omega)
   exact hmain
 
 /-- Common setup for the two continuity statements: the constants and the window bounds. -/
 theorem cont_setup {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
     (hA : P.Admissible y u) :
     (0 : ℝ) < y ∧ (10 : ℝ) ≤ u ∧ exp (-29 * P.llN ^ 2) ≤ 1 / 4 ∧
-      600 * sqrt (u : ℝ) * exp (-29 * P.llN ^ 2) ≤ exp (-28 * P.llN ^ 2) := by
+      1600 * sqrt (u : ℝ) * exp (-29 * P.llN ^ 2) ≤ exp (-28 * P.llN ^ 2) := by
   obtain ⟨-, h2y, hu10, hulog⟩ := Params.Admissible.facts hP hL hA
   obtain ⟨hδ4, hconst⟩ := cont_const hL (u := u) (by linarith) hulog
   refine ⟨lt_of_lt_of_le (by positivity) h2y, hu10, hδ4, ?_⟩
@@ -1820,10 +1669,10 @@ theorem cont_setup {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
 
 /-- The final numerical step: `2 (30 δ Z)/F ≤ e^{-28 ll²} · (Z/(10√u F))`. -/
 theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 ≤ Z) (hF : 0 < F)
-    (hkey : 600 * sqrt (u : ℝ) * δ ≤ E) :
-    2 * (30 * δ * Z) / F ≤ E * (1 / (10 * sqrt (u : ℝ)) * Z / F) := by
+    (hkey : 1600 * sqrt (u : ℝ) * δ ≤ E) :
+    2 * (80 * δ * Z) / F ≤ E * (1 / (10 * sqrt (u : ℝ)) * Z / F) := by
   have hs0 : 0 < sqrt (u : ℝ) := Real.sqrt_pos.2 (by linarith)
-  have e1 : 2 * (30 * δ * Z) / F = (60 * δ) * (Z / F) := by ring
+  have e1 : 2 * (80 * δ * Z) / F = (160 * δ) * (Z / F) := by ring
   have e2 : E * (1 / (10 * sqrt (u : ℝ)) * Z / F) = (E / (10 * sqrt (u : ℝ))) * (Z / F) := by
     ring
   rw [e1, e2]
@@ -1831,57 +1680,15 @@ theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 �
   rw [le_div_iff₀ (mul_pos (by norm_num) hs0)]
   nlinarith [hkey]
 
-/-- **L3.5(3)** continuity of `ν` (PDF pp. 20–21: shifting `X₀` by a factor
-`1 ± e^{-29 (ln ln N)²}` changes the window `[X₀/y₁, 2X₀/y₁]` only on a set of relative `Q`-mass
-`≪ e^{-28.5 (ln ln N)²}` by the local limit bound). Proved from the sandwich bound, the leaf
-`tuple_window_mass`, and the pointwise lemma `pt_nu`. -/
-theorem abs_nu_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
-      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
-      ∀ X₀' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ →
-        |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ := by
-  refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
-    (Φ := fun P => LargeN P.N) (by
-      filter_upwards [eventually_LargeN] with N hL P hPN _
-      subst hPN; exact hL))).mono ?_
-  rintro P hP ⟨⟨hS, hM⟩, hL⟩ y u hA X hX hs X' hX'
-  obtain ⟨hy, hu10, hδ4, hconst⟩ := cont_setup hP hL hA
-  set δ := exp (-29 * P.llN ^ 2) with hδ
-  have hδ0 : 0 < δ := Real.exp_pos _
-  have hF : (0 : ℝ) < ((4 * u).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
-  have hZ0 : 0 ≤ ZP y ^ (4 * u - 1) :=
-    pow_nonneg (ZP_nonneg y) _
-  obtain ⟨hW0, hW1, hW2⟩ := window_ratio hX hδ0 hδ4 hX' (H := 0) le_rfl (by positivity)
-  simp only [add_zero] at hW1 hW2
-  have hbound : |nu X' y u - nu X y u| ≤
-      2 * (30 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := by
-    unfold nu
-    refine cont_sum (primeTuples y u) _ hF _ _
-      (fun p => if min X X' ≤ y * ((∏ i, p i : ℕ) : ℝ) ∧ y * ((∏ i, p i : ℕ) : ℝ) ≤ max X X' then
-        1 / ((∏ i, p i : ℕ) : ℝ) else 0)
-      (fun p => if 2 * min X X' ≤ y * ((∏ i, p i : ℕ) : ℝ) ∧
-        y * ((∏ i, p i : ℕ) : ℝ) ≤ 2 * max X X' then 1 / ((∏ i, p i : ℕ) : ℝ) else 0)
-      ?_ (30 * δ * ZP y ^ (4 * u - 1)) ?_ ?_
-    · intro p _
-      exact pt_nu hy X X' _ (Nat.cast_nonneg _)
-    · exact hM y u hA _ _ hW0 hW1 hW2
-    · exact hM y u hA _ _ (by linarith) (by linarith) (by nlinarith)
-  calc |nu X' y u - nu X y u|
-      ≤ 2 * (30 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := hbound
-    _ ≤ exp (-28 * P.llN ^ 2) * (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) /
-          ((4 * u).factorial : ℝ)) := cont_final hu10 hZ0 hF hconst
-    _ ≤ exp (-28 * P.llN ^ 2) * nu X y u :=
-        mul_le_mul_of_nonneg_left (hS y u hA X hX hs).1 (Real.exp_pos _).le
-
 /-- **L3.5(3)** continuity of `ν̄` against `ν` (same argument; `ν̄` is an average of
 window-overlap fractions of width `H' ≤ X₀ e^{-29 (ln ln N)²}`; pointwise lemma `pt_nubar`). -/
-theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
+theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) (hBT : BrunTitchmarsh) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
       |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
       ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
         H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
         |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ := by
-  refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT)).and (EvParams.of_eventually
+  refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT hBT)).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -1902,7 +1709,7 @@ theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
     push_cast
     ring
   have hbound : |nubar X' H' y u - nu X y u| ≤
-      2 * (30 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := by
+      2 * (80 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := by
     rw [hnubar]
     unfold nu
     refine cont_sum (primeTuples y u) _ hF _ _
@@ -1910,30 +1717,20 @@ theorem abs_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
         y * ((∏ i, p i : ℕ) : ℝ) ≤ max X (X' + H') then 1 / ((∏ i, p i : ℕ) : ℝ) else 0)
       (fun p => if 2 * min X X' ≤ y * ((∏ i, p i : ℕ) : ℝ) ∧
         y * ((∏ i, p i : ℕ) : ℝ) ≤ 2 * max X (X' + H') then 1 / ((∏ i, p i : ℕ) : ℝ) else 0)
-      ?_ (30 * δ * ZP y ^ (4 * u - 1)) ?_ ?_
+      ?_ (80 * δ * ZP y ^ (4 * u - 1)) ?_ ?_
     · intro p _
       exact pt_nubar hy X X' H' _ hH (Nat.cast_nonneg _)
     · exact hM y u hA _ _ hW0 hW1 hW2
     · exact hM y u hA _ _ (by linarith) (by linarith) (by nlinarith)
   calc |nubar X' H' y u - nu X y u|
-      ≤ 2 * (30 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := hbound
+      ≤ 2 * (80 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := hbound
     _ ≤ exp (-28 * P.llN ^ 2) * (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) /
           ((4 * u).factorial : ℝ)) := cont_final hu10 hZ0 hF hconst
     _ ≤ exp (-28 * P.llN ^ 2) * nu X y u :=
         mul_le_mul_of_nonneg_left (hS y u hA X hX hs).1 (Real.exp_pos _).le
 
 
-/-- **L3.5(3)** continuity of `ν` and `ν̄`. -/
-theorem abs_nu_nubar_sub_nu_le (hPNT : PNTWithError) : EvParams fun P =>
-    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
-      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
-      ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
-        H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
-        |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
-        |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
-  ((abs_nu_sub_nu_le hPNT).and (abs_nubar_sub_nu_le hPNT)).mono
-    fun _P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
-      ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩
+
 
 /-! ### `Z_P(y) = ln 2/ln y + O(1/ln² y)` from PNT by Abel summation -/
 
@@ -2725,6 +2522,173 @@ theorem tuned_u0_close : EvParams fun P =>
   rw [hu, hu', e X h0, e X' h0']
   exact haux
 
+
+
+
+/-- **Lemma 3.5(3)** (PDF p. 18), universal main-term density and comparability: for all large `N`
+and every admissible `(y₁, u₀)`, every real `X₀ > 0` with `|4u₀(ln y₁ − κ₀) − ln X₀| ≤ 2` has
+`(1/(10√u₀)) Z_P^{4u₀−1}/(4u₀)! ≤ ν(X₀) ≤ (3/√u₀) Z_P^{4u₀−1}/(4u₀)!` and
+`ν(X₀) ≥ ½(5u₀ ln y₁)^{−4u₀} ≥ L_N(1/3, −0.97)`; for `|X₀′ − X₀| ≤ e^{−29(ln ln N)²} X₀` and
+`0 < H′ ≤ X₀ e^{−29(ln ln N)²}`, both `|ν(X₀′) − ν(X₀)|` and `|ν̄(X₀′, H′) − ν(X₀)|` are
+`≤ e^{−28(ln ln N)²} ν(X₀)`; and for `2 ≤ k ≤ J` and two scales `X*, X*′ ∈ [B⁴⁰, N]` with
+`|ln X*′ − ln X*| ≤ Υ(N)` in the range of Lemma 2.8(4), the tuned parameters of Definition 2.7(3)
+satisfy `ν(X*′; y*′, u₀′) ≤ (ln N)⁵ ν(X*; y*, u₀)`. "In the range of Lemma 2.8(4)" is the
+conclusion of Lemma 2.8(4) (`TunedGood` with `4u₀ ≤ 0.96 Υ(N)`) for a rational `X*` whose
+numerator and denominator are at most `N²`, the domain on which Lemma 2.8's proof evaluates
+Definition 2.7(3) (PDF p. 12, "for any reduced rational `x = u/v ∈ [2, N²]`"). -/
+theorem lemma_3_5_3 (hPNT : PNTWithError) (hBT : BrunTitchmarsh) : EvParams fun P =>
+    (∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+      (1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
+        nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
+        L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
+        (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀) ∧
+      ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
+        H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
+        |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
+        |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀) ∧
+    ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
+      P.TunedGood X k b → P.TunedGood X' k b' →
+      (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
+      |log X' - log X| ≤ Ups P.N →
+      (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
+      nu X' (P.tuned X' k).2 (P.tuned X' k).1 ≤
+        (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 := by
+  have hν : EvParams fun P =>
+      ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+        |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+        ∀ X₀' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ →
+          |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ := by
+    refine (((nu_sandwich_ZP_pow hPNT).and (tuple_window_mass hPNT hBT)).and (EvParams.of_eventually
+      (Φ := fun P => LargeN P.N) (by
+        filter_upwards [eventually_LargeN] with N hL P hPN _
+        subst hPN; exact hL))).mono ?_
+    rintro P hP ⟨⟨hS, hM⟩, hL⟩ y u hA X hX hs X' hX'
+    obtain ⟨hy, hu10, hδ4, hconst⟩ := cont_setup hP hL hA
+    set δ := exp (-29 * P.llN ^ 2) with hδ
+    have hδ0 : 0 < δ := Real.exp_pos _
+    have hF : (0 : ℝ) < ((4 * u).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+    have hZ0 : 0 ≤ ZP y ^ (4 * u - 1) :=
+      pow_nonneg (ZP_nonneg y) _
+    obtain ⟨hW0, hW1, hW2⟩ := window_ratio hX hδ0 hδ4 hX' (H := 0) le_rfl (by positivity)
+    simp only [add_zero] at hW1 hW2
+    have hbound : |nu X' y u - nu X y u| ≤
+        2 * (80 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := by
+      unfold nu
+      refine cont_sum (primeTuples y u) _ hF _ _
+        (fun p => if min X X' ≤ y * ((∏ i, p i : ℕ) : ℝ) ∧ y * ((∏ i, p i : ℕ) : ℝ) ≤ max X X' then
+          1 / ((∏ i, p i : ℕ) : ℝ) else 0)
+        (fun p => if 2 * min X X' ≤ y * ((∏ i, p i : ℕ) : ℝ) ∧
+          y * ((∏ i, p i : ℕ) : ℝ) ≤ 2 * max X X' then 1 / ((∏ i, p i : ℕ) : ℝ) else 0)
+        ?_ (80 * δ * ZP y ^ (4 * u - 1)) ?_ ?_
+      · intro p _
+        exact pt_nu hy X X' _ (Nat.cast_nonneg _)
+      · exact hM y u hA _ _ hW0 hW1 hW2
+      · exact hM y u hA _ _ (by linarith) (by linarith) (by nlinarith)
+    calc |nu X' y u - nu X y u|
+        ≤ 2 * (80 * δ * ZP y ^ (4 * u - 1)) / ((4 * u).factorial : ℝ) := hbound
+      _ ≤ exp (-28 * P.llN ^ 2) * (1 / (10 * sqrt (u : ℝ)) * ZP y ^ (4 * u - 1) /
+            ((4 * u).factorial : ℝ)) := cont_final hu10 hZ0 hF hconst
+      _ ≤ exp (-28 * P.llN ^ 2) * nu X y u :=
+          mul_le_mul_of_nonneg_left (hS y u hA X hX hs).1 (Real.exp_pos _).le
+  have h1 : EvParams fun P =>
+      ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+        |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+        1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
+        nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
+        L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
+        (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
+    (((nu_sandwich_ZP_pow hPNT).and L13_neg097_le_half_rpow).and (half_rpow_le_nu hPNT)).mono
+      fun _P _ h y₁ u₀ hA X₀ hX hs =>
+        ⟨(h.1.1 y₁ u₀ hA X₀ hX hs).1, (h.1.1 y₁ u₀ hA X₀ hX hs).2, h.1.2 y₁ u₀ hA,
+          h.2 y₁ u₀ hA X₀ hX hs⟩
+  have h2 : EvParams fun P =>
+      ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+        |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+        ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
+          H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
+          |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
+          |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
+    (hν.and (abs_nubar_sub_nu_le hPNT hBT)).mono
+      fun _P _ h y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH' =>
+        ⟨h.1 y₁ u₀ hA X₀ hX hs X₀' hX', h.2 y₁ u₀ hA X₀ hX hs X₀' H' hX' hH hH'⟩
+  have h3 : EvParams fun P =>
+      ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
+        P.TunedGood X k b → P.TunedGood X' k b' →
+        (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
+        |log X' - log X| ≤ Ups P.N →
+        (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
+        nu X' (P.tuned X' k).2 (P.tuned X' k).1 ≤
+          (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 := by
+    refine ((((nu_sandwich_ZP_pow hPNT).and (comparability_core hPNT)).and tuned_u0_close).and
+      (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
+        filter_upwards [eventually_LargeN] with N hL P hPN _
+        subst hPN; exact hL))).mono ?_
+    rintro P hP ⟨⟨⟨hS, hC⟩, hClose⟩, hL⟩ k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog
+      hnd hnd'
+    have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith [hL.U]
+    have hu1 := hClose k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog hnd hnd'
+    have hG96 := Params.TunedGood.mono hG hb hU0
+    have hG96' := Params.TunedGood.mono hG' hb' hU0
+    obtain ⟨hu10, hucap, hY1, hY2, hyB, hyQ, h4u, hX, hpow⟩ := hG96
+    obtain ⟨hu10', hucap', hY1', hY2', hyB', hyQ', h4u', hX', hpow'⟩ := hG96'
+    have hA : P.Admissible (P.tuned X k).2 (P.tuned X k).1 := by
+      unfold Params.Admissible; exact ⟨hyB, hyQ, hu10, hucap, h4u, hpow⟩
+    have hA' : P.Admissible (P.tuned X' k).2 (P.tuned X' k).1 := by
+      unfold Params.Admissible; exact ⟨hyB', hyQ', hu10', hucap', h4u', hpow'⟩
+    obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
+    have hXpos : (0 : ℝ) < X := lt_of_lt_of_le (pow_pos hB0 40) hBX
+    have hXpos' : (0 : ℝ) < X' := lt_of_lt_of_le (pow_pos hB0 40) hBX'
+    have hlogN : 0 ≤ log (P.N : ℝ) := by linarith [hL.logN]
+    have hκ := Params.κ0_bounds
+    have hκu : |κ0 * (((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ))| ≤ 1 := by
+      rw [abs_mul, abs_of_pos (by linarith [hκ.1])]
+      nlinarith [hκ.2, abs_nonneg (((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ))]
+    have hdiff : |4 * ((P.tuned X' k).1 : ℝ) * log ((P.tuned X' k).2 : ℝ) -
+        4 * ((P.tuned X k).1 : ℝ) * log ((P.tuned X k).2 : ℝ)| ≤ 2 * Ups (P.N : ℝ) := by
+      obtain ⟨e1, e2⟩ := abs_le.1 hX
+      obtain ⟨e3, e4⟩ := abs_le.1 hX'
+      obtain ⟨e5, e6⟩ := abs_le.1 hlog
+      obtain ⟨e7, e8⟩ := abs_le.1 hκu
+      rw [abs_le]
+      constructor <;> nlinarith [hL.U]
+    have hcore := hC k _ _ _ _ hk2 hkJ hA hA' hY1 (by exact_mod_cast hY2) hY1'
+      (by exact_mod_cast hY2') hu1 hdiff
+    have hs := (hS _ _ hA X hXpos (by have := abs_le.1 hX; rw [abs_le]; constructor <;> linarith)).1
+    have hs' :=
+        (hS _ _ hA' X' hXpos' (by have := abs_le.1 hX'; rw [abs_le]; constructor <;> linarith)).2
+    calc nu X' (P.tuned X' k).2 (P.tuned X' k).1
+        ≤ 3 / sqrt ((P.tuned X' k).1 : ℝ) * ZP (P.tuned X' k).2 ^ (4 * (P.tuned X' k).1 - 1) /
+            ((4 * (P.tuned X' k).1).factorial : ℝ) := hs'
+      _ ≤ _ := hcore
+      _ ≤ (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 :=
+          mul_le_mul_of_nonneg_left hs (pow_nonneg hlogN 5)
+  exact (h1.and (h2.and h3)).mono fun _ _ h =>
+    ⟨fun y₁ u₀ hA X₀ hX hs => ⟨h.1 y₁ u₀ hA X₀ hX hs, h.2.1 y₁ u₀ hA X₀ hX hs⟩, h.2.2⟩
+
+
+/-- **L3.5(3)** bounds for the universal density `ν`. A part of `lemma_3_5_3`. -/
+theorem nu_bounds_ZP_pow_and_lower (hPNT : PNTWithError) (hBT : BrunTitchmarsh) :
+    EvParams fun P =>
+    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+      1 / (10 * sqrt u₀) * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ≤ nu X₀ y₁ u₀ ∧
+      nu X₀ y₁ u₀ ≤ 3 / sqrt u₀ * ZP y₁ ^ (4 * u₀ - 1) / (4 * u₀).factorial ∧
+      L13 P.N (-0.97) ≤ (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ∧
+      (1 / 2) * (5 * u₀ * log y₁) ^ (-(4 * (u₀ : ℝ))) ≤ nu X₀ y₁ u₀ :=
+  (lemma_3_5_3 hPNT hBT).mono fun _ _ h y₁ u₀ hA X₀ hX hs => (h.1 y₁ u₀ hA X₀ hX hs).1
+
+/-- **L3.5(3)** continuity of `ν` and `ν̄`. A part of `lemma_3_5_3`. -/
+theorem abs_nu_nubar_sub_nu_le (hPNT : PNTWithError) (hBT : BrunTitchmarsh) :
+    EvParams fun P =>
+    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+      ∀ X₀' H' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ → 0 < H' →
+        H' ≤ X₀ * exp (-29 * P.llN ^ 2) →
+        |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ ∧
+        |nubar X₀' H' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
+  (lemma_3_5_3 hPNT hBT).mono fun _ _ h y₁ u₀ hA X₀ hX hs => (h.1 y₁ u₀ hA X₀ hX hs).2
+
 /-- **L3.5(3)** comparability of tuned densities: for a fixed cap `Y_k` and two scales
 `X*, X*' ∈ [B^40, N]` with `|ln X*' − ln X*| ≤ Υ(N)`,
 `ν(X*'; y*', u₀')/ν(X*; y*, u₀) ≤ (ln N)^5`.
@@ -2736,59 +2700,29 @@ Definition 2.7(3) applies, which is what gives `|u₀' − u₀| ≤ 1`. In Lean
 rationals `M w^d / q`). So the numerator/denominator hypotheses `X.num ≤ N² ∧ X.den ≤ N²` (for
 both `X`, `X'`) are the explicit form of that tacit restriction; without them `lnh X` is
 unconstrained and the statement is not provable. Proved from the sandwich bounds and the
-leaves `comparability_core` and `tuned_u0_close`. -/
-theorem nu_tuned_le_log_pow_mul (hPNT : PNTWithError) : EvParams fun P =>
+leaves `comparability_core` and `tuned_u0_close`. A part of `lemma_3_5_3`. -/
+theorem nu_tuned_le_log_pow_mul (hPNT : PNTWithError) (hBT : BrunTitchmarsh) :
+    EvParams fun P =>
     ∀ (k : ℕ) (X X' : ℚ) (b b' : ℝ), 2 ≤ k → k ≤ P.J → b ≤ 0.96 → b' ≤ 0.96 →
       P.TunedGood X k b → P.TunedGood X' k b' →
       (P.B : ℝ) ^ 40 ≤ X → (X : ℝ) ≤ P.N → (P.B : ℝ) ^ 40 ≤ X' → (X' : ℝ) ≤ P.N →
       |log X' - log X| ≤ Ups P.N →
       (X.num ≤ (P.N : ℤ) ^ 2 ∧ X.den ≤ P.N ^ 2) → (X'.num ≤ (P.N : ℤ) ^ 2 ∧ X'.den ≤ P.N ^ 2) →
       nu X' (P.tuned X' k).2 (P.tuned X' k).1 ≤
-        (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 := by
-  refine ((((nu_sandwich_ZP_pow hPNT).and (comparability_core hPNT)).and tuned_u0_close).and
-    (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
-      filter_upwards [eventually_LargeN] with N hL P hPN _
-      subst hPN; exact hL))).mono ?_
-  rintro P hP ⟨⟨⟨hS, hC⟩, hClose⟩, hL⟩ k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog
-    hnd hnd'
-  have hU0 : 0 ≤ Ups (P.N : ℝ) := by linarith [hL.U]
-  have hu1 := hClose k X X' b b' hk2 hkJ hb hb' hG hG' hBX hXN hBX' hXN' hlog hnd hnd'
-  have hG96 := Params.TunedGood.mono hG hb hU0
-  have hG96' := Params.TunedGood.mono hG' hb' hU0
-  obtain ⟨hu10, hucap, hY1, hY2, hyB, hyQ, h4u, hX, hpow⟩ := hG96
-  obtain ⟨hu10', hucap', hY1', hY2', hyB', hyQ', h4u', hX', hpow'⟩ := hG96'
-  have hA : P.Admissible (P.tuned X k).2 (P.tuned X k).1 := by
-    unfold Params.Admissible; exact ⟨hyB, hyQ, hu10, hucap, h4u, hpow⟩
-  have hA' : P.Admissible (P.tuned X' k).2 (P.tuned X' k).1 := by
-    unfold Params.Admissible; exact ⟨hyB', hyQ', hu10', hucap', h4u', hpow'⟩
-  obtain ⟨hB1, -, hB0⟩ := Params.B_log hP hL
-  have hXpos : (0 : ℝ) < X := lt_of_lt_of_le (pow_pos hB0 40) hBX
-  have hXpos' : (0 : ℝ) < X' := lt_of_lt_of_le (pow_pos hB0 40) hBX'
-  have hlogN : 0 ≤ log (P.N : ℝ) := by linarith [hL.logN]
-  have hκ := Params.κ0_bounds
-  have hκu : |κ0 * (((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ))| ≤ 1 := by
-    rw [abs_mul, abs_of_pos (by linarith [hκ.1])]
-    nlinarith [hκ.2, abs_nonneg (((P.tuned X' k).1 : ℝ) - ((P.tuned X k).1 : ℝ))]
-  have hdiff : |4 * ((P.tuned X' k).1 : ℝ) * log ((P.tuned X' k).2 : ℝ) -
-      4 * ((P.tuned X k).1 : ℝ) * log ((P.tuned X k).2 : ℝ)| ≤ 2 * Ups (P.N : ℝ) := by
-    obtain ⟨e1, e2⟩ := abs_le.1 hX
-    obtain ⟨e3, e4⟩ := abs_le.1 hX'
-    obtain ⟨e5, e6⟩ := abs_le.1 hlog
-    obtain ⟨e7, e8⟩ := abs_le.1 hκu
-    rw [abs_le]
-    constructor <;> nlinarith [hL.U]
-  have hcore := hC k _ _ _ _ hk2 hkJ hA hA' hY1 (by exact_mod_cast hY2) hY1'
-    (by exact_mod_cast hY2') hu1 hdiff
-  have hs := (hS _ _ hA X hXpos (by have := abs_le.1 hX; rw [abs_le]; constructor <;> linarith)).1
-  have hs' :=
-      (hS _ _ hA' X' hXpos' (by have := abs_le.1 hX'; rw [abs_le]; constructor <;> linarith)).2
-  calc nu X' (P.tuned X' k).2 (P.tuned X' k).1
-      ≤ 3 / sqrt ((P.tuned X' k).1 : ℝ) * ZP (P.tuned X' k).2 ^ (4 * (P.tuned X' k).1 - 1) /
-          ((4 * (P.tuned X' k).1).factorial : ℝ) := hs'
-    _ ≤ _ := hcore
-    _ ≤ (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 :=
-        mul_le_mul_of_nonneg_left hs (pow_nonneg hlogN 5)
+        (log P.N) ^ 5 * nu X (P.tuned X k).2 (P.tuned X k).1 :=
+  (lemma_3_5_3 hPNT hBT).mono fun _ _ h => h.2
 
+/-- **L3.5(3)** continuity of `ν` (PDF pp. 20–21: shifting `X₀` by a factor
+`1 ± e^{-29 (ln ln N)²}` changes the window `[X₀/y₁, 2X₀/y₁]` only on a set of relative `Q`-mass
+`≪ e^{-28.5 (ln ln N)²}` by the local limit bound). Proved from the sandwich bound, the leaf
+`tuple_window_mass`, and the pointwise lemma `pt_nu`. A part of `lemma_3_5_3`. -/
+theorem abs_nu_sub_nu_le (hPNT : PNTWithError) (hBT : BrunTitchmarsh) : EvParams fun P =>
+    ∀ y₁ u₀, P.Admissible y₁ u₀ → ∀ X₀ : ℝ, 0 < X₀ →
+      |4 * u₀ * (log y₁ - κ0) - log X₀| ≤ 2 →
+      ∀ X₀' : ℝ, |X₀' - X₀| ≤ exp (-29 * P.llN ^ 2) * X₀ →
+        |nu X₀' y₁ u₀ - nu X₀ y₁ u₀| ≤ exp (-28 * P.llN ^ 2) * nu X₀ y₁ u₀ :=
+  (lemma_3_5_3 hPNT hBT).mono fun P _ h y₁ u₀ hA X₀ hX hs X₀' hX' =>
+    ((h.1 y₁ u₀ hA X₀ hX hs).2 X₀' (X₀ * exp (-29 * P.llN ^ 2)) hX' (by positivity) le_rfl).1
 
 /-- Common hypotheses of Lemma 3.5(4). -/
 def APHyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
@@ -2870,7 +2804,7 @@ theorem fact_succ_le_pow (u' : ℕ) :
 
 /-- **L3.5(4)(b)** unconditional upper bound, for every modulus (PDF p. 23). The argument needs
 no Brun–Titchmarsh bound (the paper's proof only counts integers in a residue class). -/
-theorem lemma_3_5_4b (hPNT : PNTWithError) : EvParams fun P =>
+theorem lemma_3_5_4b (hPNT : PNTWithError) (hBT : BrunTitchmarsh) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP u' : ℕ, APHyp P y₁ u₀ z₀ mAP →
       1 ≤ u' → u' ≤ 2 * u₀ → 1 ≤ R →
       let H : ℝ := 2 * mAP * R
@@ -2878,7 +2812,7 @@ theorem lemma_3_5_4b (hPNT : PNTWithError) : EvParams fun P =>
       avgW y₁ u₀ z₀ mAP R ≤
         20 * sqrt u₀ * (u' + 1) * (3 * (u' + 1) * log y₁) ^ u' * nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hPNT
-  refine ((nu_sandwich_ZP_pow hPNT).and (EvParams.of_eventually
+  refine ((nu_bounds_ZP_pow_and_lower hPNT hBT).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _

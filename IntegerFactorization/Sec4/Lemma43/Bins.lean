@@ -339,7 +339,7 @@ theorem one_le_Yab {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : �
     unfold wt at hpos; rw [ite_eq_right h] at hpos; exact lt_irrefl _ hpos
   have e : zab g.1 g.2 q w = ((zab g.1 g.2 q w).toNat : ℤ) := (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
-  have h35 := wt_support_range (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
+  have h35 := lemma_3_5_1 (P.tbar q s w).2 (P.tbar q s w).1 _ hy hu hpos
   rw [← e] at h35 hpos
   have hwt : (1 : ℚ) / (4 * (P.tbar q s w).1) ≤ wt (P.tbar q s w).2 (P.tbar q s w).1
       (zab g.1 g.2 q w) := by
@@ -642,7 +642,7 @@ theorem one_le_cand (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
   have e : Params.zab g.1 g.2 q w = ((Params.zab g.1 g.2 q w).toNat : ℤ) :=
     (Int.toNat_of_nonneg hz0.le).symm
   rw [e] at hpos
-  have h35 := wt_support_range c0.2 c0.1 _ hy hu hpos
+  have h35 := lemma_3_5_1 c0.2 c0.1 _ hy hu hpos
   rw [← e] at h35 hpos
   have hwt : (1 : ℚ) / (4 * c0.1) ≤ wt c0.2 c0.1 (Params.zab g.1 g.2 q w) := by
     rcases h35.2.2.2.2.2 hsq with h | h
@@ -843,7 +843,8 @@ the realising point `g'`: PDF p. 34 "all `ν(z̄_a; y, u)` agree within `(ln N)�
 theorem cand_nu_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ c ∈ P.candSet q s w, ∀ w' ∈ P.Bstar q s,
       P.nuCand q s w c ≤ 30 * (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
-  have H := ((nu_tuned_le_log_pow_mul hC.pnt).and (nu_sandwich_ZP_pow hC.pnt)).and
+  have H := ((nu_tuned_le_log_pow_mul hC.pnt hC.brunTitchmarsh).and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     Params.evLargeN
   refine H.mono fun P hP ⟨⟨hcomp, hsand⟩, hL⟩ => ?_
   intro q s hs w hw c hc w' hw'
@@ -893,7 +894,7 @@ theorem cand_nu_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     exact lt_of_lt_of_le hXpos hzl
   obtain ⟨-, -, -, -, -, -, -, hlg, -⟩ := hT
   rw [hcg] at hlg
-  have hs1 := (hsand c.2 c.1 hAdm _ hX0 hwin).2
+  have hs1 := (hsand c.2 c.1 hAdm _ hX0 hwin).2.1
   have hs2 := (hsand c.2 c.1 hAdm _ hXp (by
     obtain ⟨a, b⟩ := abs_le.1 hlg
     rw [abs_le]; constructor <;> linarith)).1

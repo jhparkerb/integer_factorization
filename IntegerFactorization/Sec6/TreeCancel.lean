@@ -966,7 +966,7 @@ theorem PolyCtx.Xa_pos_range {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) {
       by_contra h; unfold wt at hpos'; rw [if_neg h] at hpos'; exact lt_irrefl _ hpos'
     have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
     rw [e] at hpos'
-    have h35 := wt_support_range y u n.toNat hy hu hpos'
+    have h35 := lemma_3_5_1 y u n.toNat hy hu hpos'
     refine ⟨by omega, ?_, h35.1⟩
     rw [e]; exact_mod_cast h35.2.2.1.trans hyu
   exact ⟨⟨hy1, hu1, hrange _ _ _ hy1 hu1 hw1' hp1⟩, ⟨hy2, hu2, hrange _ _ _ hy2 hu2 hw2' hp2⟩⟩
@@ -1272,7 +1272,7 @@ theorem acc_le_two_mul_Xa_div_μnode (hC : ClassicalInputs) : EvParams fun P => 
           2 * C.Xa ((DescCtx.mk C c c').nd v) w ((DescCtx.mk C c c').vec v.ι)
             ((DescCtx.mk C c c').vec v.ι.other) / C.μnode ((DescCtx.mk C c c').nd v) := by
   classical
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN C hCP _ _ v hv c hc c' hc' hLG w hw => ?_⟩
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)

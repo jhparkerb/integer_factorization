@@ -5,6 +5,7 @@ import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.IrredCount
 import IntegerFactorization.Sec6.TreeBal
 import IntegerFactorization.Sec6.IdealPar
+import IntegerFactorization.Sec6.CharCert
 
 /-!
 # §6 Step 3, concrete steps
@@ -95,6 +96,30 @@ theorem div_two_mul_le_sub_div (m k : ℝ) (hk0 : 0 < k) (h : 2 * k ≤ m) : m /
     (m - k) / k := by
   rw [div_le_div_iff₀ (by positivity) hk0]; nlinarith
 
+/-- The logarithmic form of Lemma 2.8(1)'s `Q₀^{r₀} ≤ √N/2` and `Q₀^{2r₀} ≥ N/8`:
+`2r₀ ln Q₀ + ln 4 ≤ ln N ≤ ln 8 + 2r₀ ln Q₀`, and `ln 8 ≤ 3`. -/
+theorem log_Q0_bounds {N : ℝ} {Q : ℝ} {r : ℕ} (hN : 0 < N) (hQ : 0 < Q)
+    (hQr : Q ^ r ≤ sqrt N / 2) (hQ2r : N / 8 ≤ Q ^ (2 * r)) :
+    ((2 * r : ℕ) : ℝ) * log Q + log 4 ≤ log N ∧ log N ≤ log 8 + ((2 * r : ℕ) : ℝ) * log Q ∧
+      log (8 : ℝ) ≤ 3 := by
+  refine ⟨?_, ?_, ?_⟩
+  · have h : 4 * Q ^ (2 * r) ≤ N := by
+      have h2 := pow_le_pow_left₀ (by positivity) hQr 2
+      rw [← pow_mul, div_pow, Real.sq_sqrt hN.le, mul_comm r 2] at h2
+      linarith
+    have := log_le_log (by positivity) h
+    rw [log_mul (by norm_num) (by positivity), log_pow] at this
+    linarith
+  · have h : N ≤ 8 * Q ^ (2 * r) := by linarith
+    have := log_le_log hN h
+    rwa [log_mul (by norm_num) (by positivity), log_pow] at this
+  · have h8e : (8 : ℝ) ≤ exp 3 := by
+      have e : exp 3 = exp 1 * exp 1 * exp 1 := by rw [← exp_add, ← exp_add]; norm_num
+      have he : (2.7 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+      rw [e]; nlinarith
+    calc log (8 : ℝ) ≤ log (exp 3) := log_le_log (by norm_num) h8e
+      _ = 3 := log_exp 3
+
 /-- **Step 3 (P2.3(2) numerics)** (PDF pp. 47–48). For a set `Q` of `m` root primes
 with `(3/4)|P₀(g₀,g₁)| ≤ m ≤ |P₀(g₀,g₁)|`: `m ≥ 16` (PNT, C1), and the lower bound of
 Proposition 2.3(2) with `r = r₀`, `s = 1` is `≥ L_N(1/3, −3.05)`:
@@ -115,9 +140,12 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
       eventually_polylog_mul_L13_le 100 2 (a := 0) (b := 2) (by norm_num)]
       with N hL hll hK P hPN _
     subst hPN; exact ⟨hL, hll, hK⟩)
-  refine ⟨max N₁ N₂, fun P hP hN hodd _ _ hB g hg m hm1 hm2 => ?_⟩
-  obtain ⟨hL, hll, hK⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
-  obtain ⟨hroot, hQL⟩ := h1 P hP (le_trans (le_max_left _ _) hN) g hg
+  -- Lemma 2.8(1): `Q₀^{r₀} ≤ √N/2` and `Q₀^{2r₀} ≥ N/8` (PDF p. 49)
+  obtain ⟨N₃, h3⟩ := lemma_2_8_1.1
+  refine ⟨max (max N₁ N₂) N₃, fun P hP hN hodd _ _ hB g hg m hm1 hm2 => ?_⟩
+  obtain ⟨hL, hll, hK⟩ := h2 P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
+  obtain ⟨hroot, hQL⟩ := h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) g hg
+  obtain ⟨-, -, -, hQr, hQ2r⟩ := h3 P hP (le_trans (le_max_right _ _) hN)
   have hL0 : L13 P.N 0 = 1 := by simp [L13]
   rw [hL0, mul_one] at hK
   have hlogN := hL.logN
@@ -158,28 +186,10 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
   set k := 2 * r with hkdef
   have hk : (k : ℝ) = 2 * r := by simp [hkdef]
   have hk1 : (1 : ℝ) ≤ k := by rw [hk]; linarith
-  -- `k ln Q₀ ≤ ln N − ln 4 < k ln(Q₀ + 1)`
-  have hspec := Params.Q0_spec (P := P) hP.four_le_N
-  have hsucc := Params.Q0_succ (P := P) hrN
-  have hl4 : log (4 : ℝ) ≤ 3 := by
-    have := log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num); linarith
+  -- `k ln Q₀ + ln 4 ≤ ln N ≤ k ln Q₀ + ln 8` (Lemma 2.8(1), `k = 2r₀`)
   have hl4' : 0 < log (4 : ℝ) := log_pos (by norm_num)
-  have hkQ : k * log (P.Q0 : ℝ) + log 4 ≤ lN := by
-    have h : ((4 * P.Q0 ^ k : ℕ) : ℝ) ≤ P.N := by exact_mod_cast hspec
-    push_cast at h
-    have := log_le_log (by positivity) h
-    rw [log_mul (by norm_num) (by positivity), log_pow] at this
-    linarith
-  have hkQ1 : lN < log 4 + k * log ((P.Q0 : ℝ) + 1) := by
-    have h : (P.N : ℝ) < ((4 * (P.Q0 + 1) ^ k : ℕ) : ℝ) := by exact_mod_cast hsucc
-    push_cast at h
-    have := log_lt_log hN0 h
-    rwa [log_mul (by norm_num) (by positivity), log_pow] at this
-  have hQ1 : log ((P.Q0 : ℝ) + 1) ≤ log P.Q0 + 1 := by
-    have : (P.Q0 : ℝ) + 1 ≤ P.Q0 * exp 1 := by
-      have := add_one_le_exp (1 : ℝ); nlinarith
-    have := log_le_log (by positivity) this
-    rwa [log_mul hQ0pos.ne' (exp_pos _).ne', log_exp] at this
+  obtain ⟨hkQ, hkQ8, hl8⟩ := log_Q0_bounds hN0 hQ0pos hQr hQ2r
+  rw [← hkdef] at hkQ hkQ8
   -- `ln ln Q₀ ≤ ln ln N − ln k`
   have hllQ : log (log (P.Q0 : ℝ)) ≤ x - log k := by
     have h1 : log (P.Q0 : ℝ) ≤ lN / k := by rw [le_div_iff₀ (by linarith)]; nlinarith
@@ -197,7 +207,9 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
   have hmpos : (0 : ℝ) < m := lt_of_lt_of_le (by positivity) hm
   have hlm : log (P.Q0 : ℝ) - 2 - x + log k ≤ log m := by
     have := log_le_log (by positivity) hm
-    rw [log_div hQ0pos.ne' (by positivity), log_mul (by norm_num) (by linarith)] at this
+    have hl0 : log (P.Q0 : ℝ) ≠ 0 := by linarith
+    rw [log_div hQ0pos.ne' (mul_pos (by norm_num) (by linarith)).ne',
+      log_mul (by norm_num) hl0] at this
     linarith
   -- sizes
   have hlN1 : 1 ≤ lN := by linarith
@@ -239,10 +251,7 @@ theorem L13_le_splitEventBound (hC : ClassicalInputs) : EvParams fun P =>
   have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)
   have hl2' : log (2 : ℝ) < 0.7 := by have := log_two_lt_d9; linarith
   have hlk : log (k : ℝ) ≤ k := by have := log_le_sub_one_of_pos hk0; linarith
-  have h8 : lN - 3 - k < k * log (P.Q0 : ℝ) := by
-    have := mul_le_mul_of_nonneg_left hQ1 hk0.le
-    have e : (k : ℝ) * (log (P.Q0 : ℝ) + 1) = k * log P.Q0 + k := by ring
-    linarith
+  have h8 : lN - 3 - k < k * log (P.Q0 : ℝ) := by linarith
   have hlNe : lN = Ups (P.N : ℝ) * Ups P.N * Ups P.N * x := by
     rw [hlN, e1, e2, ← hΛ]; ring
   have hlB : (100 : ℝ) ≤ log P.B := by linarith
@@ -1491,7 +1500,9 @@ theorem w_rel {N : ℕ} [NeZero N] (w : ZMod N) (v : ℤ × ℤ) (hv : InLz N (w
 
 theorem lgOut_inLz (N z : ℤ) (hN : 0 < N) : InLz N z (lgOut N z) := by
   have hind : det2 (N, 0) (z, 1) ≠ 0 := by simp [det2]; exact hN.ne'
-  obtain ⟨-, hspan, -⟩ := lagrangeGauss_spec (N, 0) (z, 1) hind
+  have hb := Primitives.nsq_le_lgB0 (N, 0) (z, 1)
+  push_cast at hb
+  obtain ⟨⟨-, hspan⟩, -, -⟩ := prop_2_3_1 (N, 0) (z, 1) hind _ (le_max_left _ _) hb
   have hv₁L : InLz N z (lagrangeGauss (N, 0) (z, 1)).1 := by
     rw [← inSpan_Lz N z hN.ne', ← hspan]; exact ⟨1, 0, by simp⟩
   unfold lgOut
@@ -2813,7 +2824,7 @@ theorem finish_char_core (hC : ClassicalInputs) [NeZero P.N] (σ : Setup P) (hσ
     have : ((P.xch / 2 : ℕ) : ℤ) < ((chars σ ι j).1 : ℤ) := by exact_mod_cast hl1
     linarith [hxch.2]
   obtain ⟨hmul, hpm, hsqc, hprod⟩ :=
-    charVal_hom_eq_prod_jacobiSym hC F hF P.N P.xch P.Q0 (chars σ ι j).1
+    (lemma_5_1_3 hC).1 F hF P.N P.xch P.Q0 (chars σ ι j).1
         (chars σ ι j).2 hlsF hQℓ hcdℓ
   -- the entries
   set ents : List ((ℤ × ℤ) × ℤ) := (rsOf L x).flatMap fun r => sideList r ι with hents

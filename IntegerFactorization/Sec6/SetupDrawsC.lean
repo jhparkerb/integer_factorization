@@ -1,6 +1,6 @@
 import IntegerFactorization.Sec6.CostFrameC
 import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.CharCostL
+import IntegerFactorization.Sec6.CharCert
 import IntegerFactorization.Sec6.PhaseStep1C
 
 /-!
@@ -742,15 +742,15 @@ theorem sb_charsC : EvParams fun P => ∀ (C : PolyCtx) (c : C.Vec), C.P = P →
 the `2L_ch` character draws take `L_N(1/3, 7)` bit operations): under the classical inputs, for
 every large `N` with no prime factor `≤ B`, for a context `C` over `P` satisfying Definition 4.1's
 hypotheses and `c̃ ∈ L̃_N ∩ B̃` with `gcd(c_d, N) = 1`, the `L_ch` draws of one side take expected
-time `≤ L_N(1/3, 7)/2` (`formStmt_of_B_lt`, `chDraw_cost_le`). -/
+time `≤ L_N(1/3, 7)/2` (`formStmt_of_B_lt`, Lemma 5.1(3): `lemma_5_1_3`). -/
 theorem tb_charsC (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (C : PolyCtx) (c : C.Vec), C.P = P → C.Hyp →
     c ∈ C.LNBt → Int.gcd (C.cd c) C.N = 1 →
     (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True) :=
-  ((Phase.formStmt_of_B_lt hC).and (chDraw_cost_le hC prim)).mono
+  ((Phase.formStmt_of_B_lt hC).and ((lemma_5_1_3 hC).2.1 prim)).mono
     fun P _ ⟨hform, hcost⟩ hB C c hCP hH hc hg => by
     obtain ⟨F, hF, hm, hCH, -, -⟩ := hform hB C hCP hH c hc hg
-    obtain ⟨-, -, h2, -⟩ := hcost F hF hCH
+    obtain ⟨h2, -⟩ := hcost F hF hCH
     refine ⟨(ok_charsC prim P _).1, ?_, Comp.aeOut_of_allOut fun _ _ _ => trivial⟩
     unfold charsC
     rw [← hm.ftil_eq]

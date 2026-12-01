@@ -158,7 +158,7 @@ theorem lenK_γ (hC : ClassicalInputs)
       ((lenAt 𝔭 h𝔭.isPrime (F.γ a b)).toNat : ℤ) := lenK_coe F.θ 𝔭 h𝔭.isPrime hγ0
   have h511 := (lemma_5_1_1 hC F hF a b hab).2 p hp hpc
   by_cases hdvd : (p : ℤ) ∣ F.fab a b
-  · obtain ⟨hnb, h₀, hlen, hother⟩ := h511.2 hdvd
+  · obtain ⟨hnb, h₀, -, hlen, hother⟩ := h511.2 hdvd
     by_cases hE : 𝔭 = F.pOf p a b
     · subst hE
       rw [hl, if_pos ⟨hdvd, rfl⟩]

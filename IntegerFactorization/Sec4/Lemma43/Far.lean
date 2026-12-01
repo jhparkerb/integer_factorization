@@ -604,8 +604,8 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
             Real.log ((P.tbar q s w).2 : ℕ)) ^ 2)) *
           ((2 * (P.Tmin q / 2) + 1 : ℕ) : ℝ) * P.nuB q s w := by
   classical
-  obtain ⟨N₁, h1⟩ := lemma_3_5_4b hC.pnt
-  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
+  obtain ⟨N₁, h1⟩ := lemma_3_5_4b hC.pnt hC.brunTitchmarsh
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)

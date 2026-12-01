@@ -356,7 +356,7 @@ B_{q₀}`, `ν_{a,b} ≤ (ln N)^5 ν_{a',b'}`. The proof of `nu_comp` uses only 
 (via `zbar_facts`). -/
 theorem nu_comp_box (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.nuB q s w ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w' := by
-  have H := (nu_tuned_le_log_pow_mul hC.pnt).and Params.evLargeN
+  have H := (nu_tuned_le_log_pow_mul hC.pnt hC.brunTitchmarsh).and Params.evLargeN
   refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
   intro q s hs w' hw' w hw
   obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs hw
@@ -448,7 +448,7 @@ across each `S`"): two points of one cell with the same tuned pair have `z̄` wi
 theorem nuB_cell_cont (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ w' ∈ P.Bq q, P.cellIdx q w = P.cellIdx q w' → P.tbar q s w = P.tbar q s w' →
       P.nuB q s w ≤ (1 + exp (-28 * P.llN ^ 2)) * P.nuB q s w' := by
-  have H := (abs_nu_sub_nu_le hC.pnt).and Params.evLargeN
+  have H := (abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh).and Params.evLargeN
   refine H.mono fun P hP ⟨hcont, hL⟩ => ?_
   intro q s hs w hw w' hw' hc ht
   obtain ⟨hT', -, -, hlow', -, -⟩ := zbar_facts hP hL hs hw'

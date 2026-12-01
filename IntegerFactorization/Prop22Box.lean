@@ -82,10 +82,9 @@ theorem lambda_det (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin n → Fin n �
 /-- **P2.2(1), sublattice variant**, sup-norm bound for a sublattice `S ⊇ q₁ Λₙ` with `(3/4)`-LLL
 basis `B`:
 `sup_{z ∈ P} ‖z‖_∞ ≤ n 2^{(n+1)/2} q₁ G` (PDF p. 31). -/
-theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
+theorem lll_tile_sup_le_of_scaled_lambda_sub (N G m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
     (hG : 1 ≤ G)
-    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
-    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
+    (hdualΛ : ∀ y : Fin n → ℝ, InDual N m y → y ≠ 0 → ∃ s, 1 / (4 * (G : ℝ)) ≤ |y s|)
     (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
     (B : Fin n → Fin n → ℤ)
     (hspan : ∀ h : Fin n → ℤ, S h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
@@ -107,8 +106,7 @@ theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) 
   have hq1r : (0 : ℝ) < q1 := by exact_mod_cast hq1
   have hrow : ∀ j, |(B j s : ℝ)| ≤ 2 * K * (q1 * G) := by
     intro j
-    have h := lll_norm_sq_le_of_scaled_lambda_sub N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN S
-        hsub B hspan hli
+    have h := lll_norm_sq_le_of_scaled_lambda_sub N G m q1 hq1 hn hG hdualΛ S hsub B hspan hli
       hLLL j
     set b : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (fun s => (B j s : ℝ))
     have hbs : |(B j s : ℝ)| ≤ ‖b‖ := by
@@ -130,38 +128,6 @@ theorem lll_tile_sup_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) 
         exact mul_le_mul this (hrow j) (abs_nonneg _) (by norm_num)
     _ = n * K * (q1 * G) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
-
-/-- **P2.2(1)**, parallelepiped part: for a `(3/4)`-LLL-reduced basis `(b_j)` of `Λ_n`,
-`Vol(P_n) = |det B| = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. -/
-theorem lambda_lll_det_and_tile_sup_le (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hG : 1 ≤ G)
-    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
-    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
-    (B : Fin n → Fin n → ℤ)
-    (hmem : ∀ i, InLambda N m (B i))
-    (hspan : ∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
-    (hli : LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
-      EuclideanSpace ℝ (Fin n))))
-    (hLLL : LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
-      EuclideanSpace ℝ (Fin n)))) :
-    |(Matrix.of B).det| = N ∧
-    ∀ θ : Fin n → ℝ, (∀ j, -(1 / 2) ≤ θ j ∧ θ j < 1 / 2) → ∀ s,
-      |∑ j, θ j * (B j s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
-  have hind : LinearIndependent ℤ B := by
-    rw [Fintype.linearIndependent_iff] at hli ⊢
-    intro g hg i
-    have := hli (fun i => (g i : ℝ)) (by
-      ext s
-      have := congrFun hg s
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
-      simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, PiLp.zero_apply]
-      exact_mod_cast this) i
-    exact_mod_cast this
-  refine ⟨lambda_det N m hN (by omega) B hmem hspan hind, ?_⟩
-  have := lll_tile_sup_le_of_scaled_lambda_sub N G g₀ g₁ m 1 one_pos hn hG hg₀ hg₁ hcop hm hbig hN
-      (InLambda N m)
-    (fun h hh => by simpa using hh) B hspan hli hLLL
-  simpa using this
 
 /-! ### Tiling of `ℝⁿ` by translates of the fundamental parallelepiped -/
 
@@ -430,6 +396,85 @@ theorem tile_unique (N m rN : ℤ) (B : Fin n → Fin n → ℤ) (hdet : (tileMa
   omega
 
 end Tiles
+
+/-- `Λₙ = {h ∈ ℤⁿ : ∑ hₛ m^s ≡ 0 (mod N)}` as a subgroup of `ℤⁿ`: the kernel of `polyFormLin`. -/
+noncomputable def lambdaSub (N m : ℤ) : AddSubgroup (Fin n → ℤ) :=
+  (polyFormLin (n := n) N m).toAddMonoidHom.ker
+
+theorem mem_lambdaSub (N m : ℤ) (hN : 0 < N) (h : Fin n → ℤ) :
+    h ∈ lambdaSub N m ↔ InLambda N m h :=
+  mem_ker_polyFormLin N m hN h
+
+/-- `[ℤⁿ : Λₙ] = N`: `Λₙ` is the kernel of the surjection `polyForm` onto `ℤ/Nℤ`. -/
+theorem index_lambdaSub (N m : ℤ) (hn : 0 < n) : (lambdaSub (n := n) N m).index = N.toNat := by
+  rw [lambdaSub, AddSubgroup.index_ker]
+  have hsurj : Function.Surjective (polyFormLin (n := n) N m).toAddMonoidHom :=
+    polyForm_surjective N m hn
+  rw [AddMonoidHom.range_eq_top.2 hsurj, AddSubgroup.card_top, Nat.card_zmod]
+
+/-- **Proposition 2.2(1)** (PDF p. 8), dual-lattice and LLL bound. For `n ≥ 2` with
+`g₁^{n−1} > N/2`: `[ℤⁿ : Λₙ] = N`; every `y ∈ Λₙ* ∖ {0}` has `‖y‖_∞ ≥ 1/(4G)`; and every
+`(3/4)`-LLL-reduced basis `(b₁, …, bₙ)` of `Λₙ` (rows of `B`) has `det = ±N`,
+`max_j ‖b_j‖₂ ≤ 2^{(n+3)/2} G`, and its fundamental parallelepiped `P_n` (`tileAt B 0`) has
+`Vol_n(P_n) = N` and `sup_{z ∈ P_n} ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. The hypotheses are weaker than the
+paper's: `N ≥ 1` and `G ≥ 1` (the paper has `N ≥ 3`, `G ≥ 2`), any `m` with `g₁ m ≡ g₀ (mod N)`,
+and `gcd(g₁, N) = 1` is not needed. -/
+theorem prop_2_2_1 (N G g₀ g₁ m : ℤ) (hn : 2 ≤ n) (hN : 0 < N) (hG : 1 ≤ G)
+    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
+    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) :
+    ((lambdaSub (n := n) N m).index : ℤ) = N ∧
+    (∀ y : Fin n → ℝ, InDual N m y → y ≠ 0 → ∃ s, 1 / (4 * (G : ℝ)) ≤ |y s|) ∧
+    ∀ B : Fin n → Fin n → ℤ, (∀ i, InLambda N m (B i)) →
+      (∀ h : Fin n → ℤ, InLambda N m h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s) →
+      LinearIndependent ℝ (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) →
+      LLLReduced (fun i => (WithLp.toLp 2 (fun s => (B i s : ℝ)) :
+        EuclideanSpace ℝ (Fin n))) →
+      |(Matrix.of B).det| = N ∧
+      (∀ j, ‖(WithLp.toLp 2 (fun s => (B j s : ℝ)) : EuclideanSpace ℝ (Fin n))‖ ≤
+        2 ^ (((n : ℝ) + 3) / 2) * G) ∧
+      MeasureTheory.volume (tileAt B 0) = ENNReal.ofReal N ∧
+      ∀ θ : Fin n → ℝ, (∀ j, -(1 / 2) ≤ θ j ∧ θ j < 1 / 2) → ∀ s,
+        |∑ j, θ j * (B j s : ℝ)| ≤ n * 2 ^ (((n : ℝ) + 1) / 2) * G := by
+  have hdual : ∀ y : Fin n → ℝ, InDual N m y → y ≠ 0 → ∃ s, 1 / (4 * (G : ℝ)) ≤ |y s| :=
+    fun y hy hy0 => dual_sup_norm_ge N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN y hy hy0
+  refine ⟨by rw [index_lambdaSub N m (by omega), Int.toNat_of_nonneg hN.le], hdual,
+    fun B hmem hspan hli hLLL => ?_⟩
+  have hind : LinearIndependent ℤ B := by
+    rw [Fintype.linearIndependent_iff] at hli ⊢
+    intro g hg i
+    have := hli (fun i => (g i : ℝ)) (by
+      ext s
+      have := congrFun hg s
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
+      simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul, PiLp.zero_apply]
+      exact_mod_cast this) i
+    exact_mod_cast this
+  have hdetN := lambda_det N m hN (by omega) B hmem hspan hind
+  have hdet : (tileMat B).det ≠ 0 := by
+    rw [det_tileMat]
+    intro h
+    have : (Matrix.of B).det = 0 := by exact_mod_cast h
+    rw [this, abs_zero] at hdetN; omega
+  refine ⟨hdetN, fun j => ?_, ?_, ?_⟩
+  · have h := lll_norm_sq_le_of_scaled_lambda_sub N G m 1 one_pos hn hG hdual (InLambda N m)
+      (fun h hh => by simpa using hh) B hspan hli hLLL j
+    have hK : (2 ^ (((n : ℝ) + 3) / 2) : ℝ) ^ 2 = 2 ^ (n + 3) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+      rw [show (((n : ℝ) + 3) / 2 * ((2 : ℕ) : ℝ)) = ((n + 3 : ℕ) : ℝ) by push_cast; ring,
+        Real.rpow_natCast]
+    have hGr : (0 : ℝ) ≤ G := by exact_mod_cast (by omega : (0 : ℤ) ≤ G)
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 (h.trans ?_)
+    rw [mul_pow (2 ^ (((n : ℝ) + 3) / 2) : ℝ), hK]
+    have : (2 : ℝ) ^ (n - 1) * 16 = 2 ^ (n + 3) := by
+      rw [show (16 : ℝ) = 2 ^ 4 by norm_num, ← pow_add]; congr 1; omega
+    push_cast
+    nlinarith [sq_nonneg (G : ℝ)]
+  · rw [volume_tileAt B hdet, det_tileMat, ← Int.cast_abs, hdetN]
+  · have := lll_tile_sup_le_of_scaled_lambda_sub N G m 1 one_pos hn hG hdual (InLambda N m)
+      (fun h hh => by simpa using hh) B hspan hli hLLL
+    simpa using this
 
 /-! ### Existence of an LLL-reduced basis of `Λₙ` -/
 
@@ -747,9 +792,8 @@ theorem prop22_box (N G g₀ g₁ m : ℤ) (d₀ : ℕ) (hN : 3 ≤ N) (hd : 2 �
   have hd0 : 0 < d₀ := by omega
   have hN0 : 0 < N := by omega
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_lll_basis (n := d₀) N m hN0 hd0
-  obtain ⟨hdet, hbound⟩ := lambda_lll_det_and_tile_sup_le (n := d₀) N G g₀ g₁ m hd
-      (by omega) hg₀ hg₁
-    hcop hm hbig hN0 B hmem hspan hli hLLL
+  obtain ⟨hdet, -, -, hbound⟩ := (prop_2_2_1 (n := d₀) N G g₀ g₁ m hd hN0 (by omega) hg₀ hg₁
+    hcop hm hbig).2.2 B hmem hspan hli hLLL
   have hd2 : (2 : ℝ) ≤ d₀ := by exact_mod_cast hd
   have hηdef : η = (d₀ : ℝ) * 2 ^ (((d₀ : ℝ) + 1) / 2) * G := rfl
   have hη1 : (1 : ℝ) ≤ η := by

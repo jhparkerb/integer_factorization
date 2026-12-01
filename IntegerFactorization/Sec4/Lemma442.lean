@@ -153,7 +153,7 @@ theorem X0a_le_one_of_mem_Rq0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
       by_contra h; unfold wt at h0; rw [ite_eq_right h] at h0; exact lt_irrefl _ h0
     have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
     rw [e] at h0 ⊢
-    exact (wt_support_range y u n.toNat hy100 hu10 h0).2.2.2.1
+    exact (lemma_3_5_1 y u n.toNat hy100 hu10 h0).2.2.2.1
   exact_mod_cast hq
 
 
@@ -167,8 +167,8 @@ theorem L13_le_μroot_and_ν0_comparable (hC : ClassicalInputs) : EvParams fun P
       L13 P.N 2.80 ≤ C.μroot q₀ ∧
       ∀ w ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w' ∈ P.Rq0 C.g₀ C.g₁ q₀, C.ν0 w ≤ (log P.N) ^ 5 * C.ν0 w' := by
   classical
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
-  obtain ⟨N₂, h2⟩ := nu_tuned_le_log_pow_mul hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
+  obtain ⟨N₂, h2⟩ := nu_tuned_le_log_pow_mul hC.pnt hC.brunTitchmarsh
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -3584,7 +3584,7 @@ theorem L13_le_ν0 (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     refine EvParams.of_eventually ?_
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL
-  refine ((nu_bounds_ZP_pow_and_lower hC.pnt).and hL').mono ?_
+  refine ((nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh).and hL').mono ?_
   rintro P hP ⟨hb, hL⟩ C hCP q₀ hR w hw
   subst hCP
   obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
@@ -3626,7 +3626,7 @@ theorem abs_nu_sub_ν0_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : Pol
     refine EvParams.of_eventually ?_
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL
-  refine ((abs_nu_sub_nu_le hC.pnt).and hL').mono ?_
+  refine ((abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh).and hL').mono ?_
   rintro P hP ⟨hcont, hL⟩ C hCP q₀ hR w hw z0 hz0
   subst hCP
   obtain ⟨hadm, hX0, hz, -, -⟩ := C.root_point hP hL hR.2.2 hw
@@ -4109,7 +4109,7 @@ theorem E0_Bt_X0a_mul_le_of_adjPartners (hC : ClassicalInputs) : EvParams fun P 
       ∀ w₂ ∈ P.Rq0 C.g₀ C.g₁ q₀, ∀ w₁ ∈ P.adjPartners C.g₀ C.g₁ q₀ w₂,
         C.E0 C.Bt (fun c => C.X0a w₁ c * C.X0a w₂ c) ≤
           20000 * (log P.N) ^ 3 * (C.ν0 w₁ * C.E0 C.Bt (C.X0a w₂)) := by
-  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((lemma_3_5_4b hC.pnt).and
+  refine ((abs_E0_Bt_X0a_sub_ν0_le hC).and ((lemma_3_5_4b hC.pnt hC.brunTitchmarsh).and
     ((abs_nu_sub_ν0_le hC).and (exists_pairSh_boxGeom_APHyp.and (E0_Bt_le_of_avgBox_le.and
     (X0a_le_one_of_mem_Rq0.and ((L13_le_ν0 hC).and (root_moment_small_numeric.and
     (root_tail_numeric))))))))).mono ?_

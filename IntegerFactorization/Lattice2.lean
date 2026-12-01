@@ -335,4 +335,10 @@ theorem ratio_injective (N u₁ v₁ u₂ v₂ : ℤ) (h₁ : IsCoprime u₁ v�
   subst hu
   exact ⟨rfl, (mul_left_cancel₀ hu₁.ne' heq).symm⟩
 
+/-- Normalised shortest vector of `L_z` computed by Lagrange–Gauss from the basis
+`(N, 0), (z, 1)`, with sign flipped if the first coordinate is negative. -/
+def lgOut (N z : ℤ) : ℤ × ℤ :=
+  let v := (lagrangeGauss (N, 0) (z, 1)).1
+  if v.1 < 0 then -v else v
+
 end IntegerFactorization

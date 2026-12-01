@@ -296,7 +296,7 @@ theorem ap_window_sharp (hC : ClassicalInputs) : EvParams fun P =>
         4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu zb y u) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -571,7 +571,7 @@ open Classical in
 theorem nu_comp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s,
       P.nuB q s w' ≤ (log (P.N : ℝ)) ^ 5 * P.nuB q s w := by
-  have H := (nu_tuned_le_log_pow_mul hC.pnt).and Params.evLargeN
+  have H := (nu_tuned_le_log_pow_mul hC.pnt hC.brunTitchmarsh).and Params.evLargeN
   refine H.mono fun P hP ⟨hcomp, hL⟩ => ?_
   intro q s hs w hw w' hw'
   obtain ⟨hT, hBX, hXN, hlow, hup, hnd⟩ := zbar_facts hP hL hs (Finset.mem_filter.1 hw).1

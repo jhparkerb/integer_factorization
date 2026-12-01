@@ -1,5 +1,5 @@
 import IntegerFactorization.Sec6.PhaseStep1C
-import IntegerFactorization.Sec6.CharStep2
+import IntegerFactorization.Sec6.CharCert
 
 /-!
 # Step 3 of the proof of Theorem 1.1: Step 2 of the Comp phase finishes well with probability
@@ -12,7 +12,7 @@ condition on this event as well."
 `step2C_ge`: from every tuple in `G₁` (`Good1`), Step 2 returns stored data in `G₂` (`Good2`: the
 tuple's `G₁` facts, characters in `I_ch(ι)`, `dim(E₁ × E₂) ≤ 2` (`CertOK`), the enumerated primes
 and factor bases, `R_tot`, `M_cap`) with probability `≥ 98/100`. The character law is
-`chDraw_jointKernel_card_le_four_ge` (Sec6/CharStep2.lean).
+`chDraw_jointKernel_card_le_four_ge` (Sec6/CharCert.lean).
 -/
 
 namespace IntegerFactorization

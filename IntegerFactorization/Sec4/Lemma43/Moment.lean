@@ -521,7 +521,7 @@ theorem fibre_window_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P
           nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)
@@ -1503,7 +1503,7 @@ theorem mu_step_nu (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSe
     ∀ w ∈ P.Bstar q s,
       L13 P.N (-0.17) ≤
         nu ((P.zbar q s w : ℚ) : ℝ) (P.tbar q s w).2 (P.tbar q s w).1 := by
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)

@@ -160,7 +160,7 @@ C_{a,b}`, `ν(z̄_{a,b}; y, u) ≥ L_N(1/3, −0.17)` (Lemma 2.8(4) gives `4u �
 theorem cand_nu_lower (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bq q, ∀ u y : ℕ, (u, y) ∈ P.candSet q s w →
       L13 P.N (-0.17) ≤ nu ((P.zbar q s w : ℚ) : ℝ) y u := by
-  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt
+  obtain ⟨N₁, h1⟩ := nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh
   obtain ⟨N₂, h2⟩ := Params.evLargeN
   refine ⟨max N₁ N₂, fun P hP hN q s hs w hw u y hc => ?_⟩
   have hL := h2 P hP (le_trans (le_max_right _ _) hN)
@@ -475,7 +475,7 @@ theorem cand_window (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalS
         4 * exp (-27 * P.llN ^ 2) * ((2 * (R : ℝ) + 1) * nu ((P.zbar q s w : ℚ) : ℝ) yb ub) := by
   classical
   obtain ⟨N₁, h1⟩ := lemma_3_5_4a hC
-  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt
+  obtain ⟨N₂, h2⟩ := abs_nu_sub_nu_le hC.pnt hC.brunTitchmarsh
   obtain ⟨N₃, h3⟩ := EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
     filter_upwards [eventually_LargeN] with N hL P hPN _
     subst hPN; exact hL)

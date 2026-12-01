@@ -15,9 +15,10 @@ import IntegerFactorization.Prop22
 /-!
 # Proposition 2.2(1), LLL part
 
-Every `(3/4)`-LLL-reduced basis `(b₁, …, bₙ)` of a sublattice `S ⊇ q₁Λₙ` of `ℤⁿ` satisfies
-`‖bⱼ‖² ≤ 2^{n-1}(4q₁G)²` (`lll_norm_sq_le_of_scaled_lambda_sub`); for `q₁ = 1` this is the paper's
-`‖bⱼ‖₂ ≤ 2^{(n+3)/2} G` for `Λₙ`.
+Given the dual bound of Proposition 2.2(1), every `(3/4)`-LLL-reduced basis `(b₁, …, bₙ)` of a
+sublattice `S ⊇ q₁Λₙ` of `ℤⁿ` satisfies `‖bⱼ‖² ≤ 2^{n-1}(4q₁G)²`
+(`lll_norm_sq_le_of_scaled_lambda_sub`); for `q₁ = 1` this is the paper's `‖bⱼ‖₂ ≤ 2^{(n+3)/2} G`
+for `Λₙ` (`prop_2_2_1`, Prop22Box.lean).
 
 Proof: `y := bₙ*/‖bₙ*‖²` lies in the dual lattice `Λₙ*` (`⟨y, bᵢ⟩ = δᵢₙ`), so by the dual bound
 `‖y‖ ≥ 1/(4G)`, i.e. `‖bₙ*‖ ≤ 4G`; the Lovász condition gives `‖bₘ*‖² ≤ 2^{n-m}(4G)²` and size
@@ -182,13 +183,14 @@ theorem LLLReduced.norm_sq_le {b : Fin n → E} (h : LLLReduced b) (A : ℝ) (hA
 
 /-! ### The dual vector `bₙ*/‖bₙ*‖²` and the final bound -/
 
-/-- **Prop. 2.2(1), LLL bound, for a sublattice.** Let `S` be a sublattice of `ℤⁿ` containing
-`q₁ Λₙ` (`q₁ ≥ 1`), and `B` the rows of a `(3/4)`-LLL-reduced basis of `S`. Then every row has
-`‖bⱼ‖² ≤ 2^{n-1}(4 q₁ G)²` (the dual lattice `S*` satisfies `q₁ S* ⊆ Λₙ*`; PDF p. 31). -/
-theorem lll_norm_sq_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
+/-- The induction of Prop. 2.2(1)'s LLL bound, for a sublattice. Let `S` be a sublattice of `ℤⁿ`
+containing `q₁ Λₙ` (`q₁ ≥ 1`), and `B` the rows of a `(3/4)`-LLL-reduced basis of `S`. Given the
+dual bound of Prop. 2.2(1) (`hdualΛ`: every nonzero `y ∈ Λₙ*` has `‖y‖_∞ ≥ 1/(4G)`), every row
+has `‖bⱼ‖² ≤ 2^{n-1}(4 q₁ G)²`: for `y ∈ S*`, `q₁ y ∈ Λₙ*`, so `‖y‖_∞ ≥ (4q₁G)⁻¹` (PDF p. 31). For
+`q₁ = 1` this is the LLL clause of `prop_2_2_1`. -/
+theorem lll_norm_sq_le_of_scaled_lambda_sub (N G m : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 ≤ n)
     (hG : 1 ≤ G)
-    (hg₀ : 1 ≤ g₀ ∧ g₀ ≤ 2 * G) (hg₁ : 1 ≤ g₁ ∧ g₁ ≤ 2 * G) (hcop : IsCoprime g₀ g₁)
-    (hm : N ∣ g₁ * m - g₀) (hbig : N < 2 * g₁ ^ (n - 1)) (hN : 0 < N)
+    (hdualΛ : ∀ y : Fin n → ℝ, InDual N m y → y ≠ 0 → ∃ s, 1 / (4 * (G : ℝ)) ≤ |y s|)
     (S : (Fin n → ℤ) → Prop) (hsub : ∀ h, InLambda N m h → S fun s => (q1 : ℤ) * h s)
     (B : Fin n → Fin n → ℤ)
     (hspan : ∀ h : Fin n → ℤ, S h → ∃ c : Fin n → ℤ, ∀ s, h s = ∑ i, c i * B i s)
@@ -247,7 +249,7 @@ theorem lll_norm_sq_le_of_scaled_lambda_sub (N G g₀ g₁ m : ℤ) (q1 : ℕ) (
         simpa [hq1r.ne'] using this
       rw [this, inner_zero_left]
     rw [hyb] at this; simp at this
-  obtain ⟨s, hs⟩ := dual_sup_norm_ge N G g₀ g₁ m hn hG hg₀ hg₁ hcop hm hbig hN _ hdual hy0
+  obtain ⟨s, hs⟩ := hdualΛ _ hdual hy0
   -- `‖bs‖ ≤ 4 q₁ G`
   have hGr : (0 : ℝ) < G := by exact_mod_cast (by linarith : (0 : ℤ) < G)
   have hynorm : ‖y‖ = 1 / ‖bs‖ := by

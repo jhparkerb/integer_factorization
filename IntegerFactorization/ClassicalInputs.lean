@@ -156,20 +156,27 @@ def starkBox (E : Type) [Field E] [NumberField E] : Set ℂ :=
   {s | 1 - 1 / (4 * log |(discr E : ℝ)|) ≤ s.re ∧ |s.im| ≤ 1 / (4 * log |(discr E : ℝ)|)}
 
 /-- **C6** — Prop. 2.6(5)(i), Stark's lemma: there is an absolute `c_St > 0` such that for every
-number field `E` of degree `> 1`, if a real zero `β₀ < 1` of `ζ_E` in the box
-`{Re s ≥ 1 − 1/(4 ln d_E), |Im s| ≤ 1/(4 ln d_E)}` satisfies
-`β₀ ≥ 1 − 1/(c_St [E:ℚ]! ln d_E)` then `ζ_F(β₀) = 0` for a quadratic subfield `F ⊆ E`.
-(Stark's Lemma 3, that the box has at most one zero, which is real and simple, is not used by
-the formalization and is not part of this statement.)
+number field `E` of degree `n_E > 1`, `ζ_E` has at most one zero in the box
+`{Re s ≥ 1 − 1/(4 ln d_E), |Im s| ≤ 1/(4 ln d_E)}` (`starkBox`); such a zero `β₀` is real and
+simple; and if `β₀ ≥ 1 − 1/(c_St n_E! ln d_E)` then `ζ_F(β₀) = 0` for a quadratic subfield
+`F ⊆ E`. The pole `s = 1` is not a zero (`dzeta E` is the continuation on `ℂ ∖ {1}`, its value at
+`1` unconstrained), so the first two clauses range over `s ≠ 1`; "simple" is `ζ_E′(β₀) ≠ 0`.
 
 Citation: H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
-(1974), 135–152, Lemma 8, p. 145 (and Lemma 3, p. 139).
-Verdict: IMPLIED (primary). Lemma 8: for `k` of degree `n > 1`, a real zero `β` of `ζ_k` with
-`1 − [c₁(n) log |D_k|]⁻¹ ≤ β < 1`, where `c₁(n) = 4` if `k/ℚ` is normal and `4 n!` otherwise, is
-a zero of `ζ_F` for a quadratic `F ⊆ k`. So `c_St = 4` works (`|d_E| ≥ 3`); this statement
-leaves it existential and adds the box hypothesis (Lemma 3), so it is weaker. -/
+(1974), 135–152, Lemma 3, p. 139 (the first two clauses) and Lemma 8, p. 145 (the third).
+Verdict: IMPLIED (primary). Lemma 3: for `M ≠ ℚ`, `ζ_M(s)` has at most one zero in the region
+`σ ≥ 1 − (4 log |D_M|)⁻¹`, `|t| ≤ (4 log |D_M|)⁻¹`, and such a zero is real and simple. Lemma 8:
+for `k` of degree `n > 1`, a real zero `β` of `ζ_k` with `1 − [c₁(n) log |D_k|]⁻¹ ≤ β < 1`, where
+`c₁(n) = 4` if `k/ℚ` is normal and `4 n!` otherwise, is a zero of `ζ_F` for a quadratic `F ⊆ k`.
+So `c_St = 4` works (`|d_E| ≥ 3`); the third clause leaves it existential and adds the box
+hypothesis, so it is weaker than Lemma 8. -/
 def StarkLemma : Prop :=
   ∃ cSt > (0 : ℝ), ∀ (E : Type) [Field E] [NumberField E], 1 < Module.finrank ℚ E →
+    -- at most one zero in the box
+    (∀ s₁ s₂ : ℂ, s₁ ∈ starkBox E → s₂ ∈ starkBox E → s₁ ≠ 1 → s₂ ≠ 1 →
+      dzeta E s₁ = 0 → dzeta E s₂ = 0 → s₁ = s₂) ∧
+    -- such a zero is real and simple
+    (∀ s : ℂ, s ∈ starkBox E → s ≠ 1 → dzeta E s = 0 → s.im = 0 ∧ deriv (dzeta E) s ≠ 0) ∧
     -- a zero of `ζ_E` in the box very close to `1` comes from a quadratic subfield.
     (∀ β : ℝ, (β : ℂ) ∈ starkBox E → β < 1 → dzeta E β = 0 →
       1 - 1 / (cSt * (Module.finrank ℚ E).factorial * log |(discr E : ℝ)|) ≤ β →
@@ -371,8 +378,8 @@ structure ClassicalInputs : Prop where
   largeSieve : LargeSieve
   /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, p. 77; IMPLIED (primary)). -/
   zetaCont : DedekindZetaContinuation
-  /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), Lemma 8, p. 145;
-  IMPLIED (primary)). -/
+  /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), Lemma 3, p. 139 and
+  Lemma 8, p. 145; IMPLIED (primary)). -/
   stark : StarkLemma
   /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; TAKEN ON
   FAITH). -/

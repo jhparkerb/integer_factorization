@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Sec3.APTailSum
 import IntegerFactorization.Lattice2
+import IntegerFactorization.Sec6.LagrangeGaussComp
 import IntegerFactorization.Prop22Box
 import IntegerFactorization.Sec4.BoxCount
 import Mathlib.NumberTheory.Harmonic.Bounds
@@ -311,28 +312,46 @@ structure RedBasis (q rq : ℕ) (v₁ v₂ : ℤ × ℤ) : Prop where
   span : ∀ w, Params.InLam q rq w ↔ InSpan v₁ v₂ w
   det : det2 v₁ v₂ ^ 2 = (q : ℤ) ^ 2
 
+/-- `Λ_{q,r_q}` is the lattice spanned by `(q, 0), (r_q, 1)`. -/
+theorem inLam_iff_inSpan (q rq : ℕ) (w : ℤ × ℤ) :
+    Params.InLam q rq w ↔ InSpan ((q : ℤ), 0) ((rq : ℤ), 1) w := by
+  obtain ⟨w1, w2⟩ := w
+  constructor
+  · intro h
+    dsimp only [Params.InLam, InLz] at h
+    obtain ⟨k, hk⟩ := h
+    unfold InSpan
+    refine ⟨k, w2, Prod.ext ?_ ?_⟩ <;> simp <;> linarith
+  · rintro ⟨a, b, h⟩
+    have h1 := congrArg Prod.fst h
+    have h2 := congrArg Prod.snd h
+    simp at h1 h2
+    dsimp only [Params.InLam, InLz]
+    refine ⟨a, ?_⟩
+    rw [h1, h2]; ring
+
+/-- The basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` is independent (`q ≥ 1`). -/
+theorem det2_qr_ne (q rq : ℕ) (hq : 0 < q) : det2 ((q : ℤ), 0) ((rq : ℤ), 1) ≠ 0 := by
+  have hdq : det2 ((q : ℤ), 0) ((rq : ℤ), 1) = q := by simp [det2]
+  rw [hdq]; exact_mod_cast hq.ne'
+
+/-- The norms of `(q, 0), (r_q, 1)` are at most the bound `B₀` of the Lagrange–Gauss program. -/
+theorem nsq_qr_le (q rq : ℕ) :
+    nsq ((q : ℤ), 0) ≤ (lgB0 ((q : ℤ), 0) ((rq : ℤ), 1) : ℤ) ^ 2 ∧
+      nsq ((rq : ℤ), 1) ≤ (lgB0 ((q : ℤ), 0) ((rq : ℤ), 1) : ℤ) ^ 2 := by
+  have h := Primitives.nsq_le_lgB0 ((q : ℤ), 0) ((rq : ℤ), 1)
+  push_cast at h
+  exact h
+
 /-- `Λ_{q,r_q}` has a Lagrange–Gauss reduced basis (Prop. 2.3(1) applied to `(q,0), (r_q,1)`). -/
 theorem exists_redBasis (q rq : ℕ) (hq : 0 < q) : ∃ v₁ v₂, RedBasis q rq v₁ v₂ := by
   have hdq : det2 ((q : ℤ), 0) ((rq : ℤ), 1) = q := by simp [det2]
   have hdet : det2 ((q : ℤ), 0) ((rq : ℤ), 1) ≠ 0 := by
     rw [hdq]; exact_mod_cast hq.ne'
-  have hlam : ∀ w : ℤ × ℤ, Params.InLam q rq w ↔ InSpan ((q : ℤ), 0) ((rq : ℤ), 1) w := by
-    rintro ⟨w1, w2⟩
-    constructor
-    · intro h
-      dsimp only [Params.InLam, InLz] at h
-      obtain ⟨k, hk⟩ := h
-      unfold InSpan
-      refine ⟨k, w2, Prod.ext ?_ ?_⟩ <;> simp <;> linarith
-    · rintro ⟨a, b, h⟩
-      have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      simp at h1 h2
-      dsimp only [Params.InLam, InLz]
-      refine ⟨a, ?_⟩
-      rw [h1, h2]; ring
-  obtain ⟨hred, hspan, hd⟩ := lagrangeGauss_spec ((q : ℤ), 0) ((rq : ℤ), 1) hdet
-  exact ⟨_, _, ⟨hred, fun w => (hlam w).trans (hspan w).symm, by rw [hd, hdq]⟩⟩
+  obtain ⟨⟨hred, hspan⟩, -, -⟩ :=
+    prop_2_3_1 _ _ (det2_qr_ne q rq hq) _ (le_max_left _ _) (nsq_qr_le q rq)
+  exact ⟨_, _, ⟨hred, fun w => (inLam_iff_inSpan q rq w).trans (hspan w).symm,
+    by rw [det2_sq_eq_of_span hdet hspan, hdq]⟩⟩
 
 /-- Non-skewness bounds the second reduced vector: `‖v₂‖² ≤ (4/3) q S² ≤ 4 q S²`. -/
 theorem RedBasis.nsq_v₂_le {P : Params} {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ}
@@ -345,9 +364,20 @@ theorem RedBasis.nsq_v₂_le {P : Params} {q rq : ℕ} (hq : 0 < q) {v₁ v₂ :
   have hv1ne : v₁ ≠ 0 := fun h => hdq (by rw [h]; simp [det2])
   have hv1 : Params.InLam q rq v₁ := (hb.span v₁).2 (by unfold InSpan; exact ⟨1, 0, by simp⟩)
   have hn1 : (q : ℝ) / (P.Sskew : ℝ) ^ 2 ≤ nsq v₁ := hns v₁ hv1ne hv1
-  have hdet := hb.red.det_sq_bounds.1
-  rw [hb.det] at hdet
-  have hdet' : (3 : ℝ) * ((nsq v₁ : ℝ) * nsq v₂) ≤ 4 * (q : ℝ) ^ 2 := by exact_mod_cast hdet
+  -- Proposition 2.3(1): `‖v₁‖₂‖v₂‖₂ ≤ (2/√3) det(Λ_{q,r_q}) = (2/√3) q`
+  have hsp : ∀ v, InSpan v₁ v₂ v ↔ InSpan ((q : ℤ), 0) ((rq : ℤ), 1) v := fun v =>
+    (hb.span v).symm.trans (inLam_iff_inSpan q rq v)
+  have hdet := ((prop_2_3_1 _ _ (det2_qr_ne q rq hq) _ (le_max_left _ _)
+    (nsq_qr_le q rq)).2.2 v₁ v₂ hb.red hsp).2.2.2.2
+  have hdet' : (3 : ℝ) * ((nsq v₁ : ℝ) * nsq v₂) ≤ 4 * (q : ℝ) ^ 2 := by
+    have hdq : |((det2 ((q : ℤ), 0) ((rq : ℤ), 1) : ℤ) : ℝ)| = q := by simp [det2]
+    rw [hdq] at hdet
+    have h0 : 0 ≤ norm2 v₁ * norm2 v₂ := by unfold norm2; positivity
+    have h2 := pow_le_pow_left₀ h0 hdet 2
+    rw [mul_pow, mul_pow, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), norm2, norm2,
+      Real.sq_sqrt (by exact_mod_cast nsq_nonneg v₁),
+      Real.sq_sqrt (by exact_mod_cast nsq_nonneg v₂)] at h2
+    nlinarith
   have hn2 : (0 : ℝ) ≤ nsq v₂ := by exact_mod_cast nsq_nonneg v₂
   have hq1 : (q : ℝ) ≤ nsq v₁ * (P.Sskew : ℝ) ^ 2 := (div_le_iff₀ hS2).1 hn1
   have h3 : (nsq v₂ : ℝ) * q ≤ nsq v₂ * (nsq v₁ * (P.Sskew : ℝ) ^ 2) :=
@@ -2015,7 +2045,7 @@ theorem avg_wt_dvd_prime_le_sum_inv (hC : ClassicalInputs) : EvParams fun P =>
         (3 * (u' + 1) * log y₁) ^ u' * (log P.N) ^ 3 * (∑ p ∈ S, (1 : ℝ) / p) *
           nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hC.pnt
-  refine ((nu_bounds_ZP_pow_and_lower hC.pnt).and (EvParams.of_eventually
+  refine ((nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh).and (EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ log (max y₀ 1) ≤ Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_Lambda13_ge (log (max y₀ 1))]
         with N hL hΛ P hPN _

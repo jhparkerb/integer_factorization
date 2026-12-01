@@ -1413,12 +1413,13 @@ theorem latSetupV_good {g₀ g₁ m : ℕ} (hN3 : 3 ≤ P.N) (hG : 2 ≤ P.G) (h
     rw [show blat b = (Matrix.of b).transpose by ext s j; rfl, Matrix.det_transpose, hdet]
   obtain ⟨hL, hR⟩ := aadj_inv P.N b hN0 hdet'
   have hli := real_li_of_lattice_basis (n := P.d + 1) (P.N : ℤ) m hNz (by omega) b hmem hspan hind
-  have hpar := lambda_lll_det_and_tile_sup_le (n := P.d + 1) (P.N : ℤ) (P.G : ℤ) g₀ g₁ m (by omega)
+  -- Proposition 2.2(1) (`g₁^d ≥ G^d > N/2`, PDF p. 30)
+  have hpar := ((prop_2_2_1 (n := P.d + 1) (P.N : ℤ) (P.G : ℤ) g₀ g₁ m (by omega) hNz
     (by exact_mod_cast (show 1 ≤ P.G by omega))
     ⟨by exact_mod_cast (show 1 ≤ g₀ by omega), by exact_mod_cast hg0.2⟩
     ⟨by exact_mod_cast (show 1 ≤ g₁ by omega), by exact_mod_cast hg1.2⟩
     (Nat.isCoprime_iff_coprime.2 hcop) hm
-    (by rw [Nat.add_sub_cancel]; exact_mod_cast hbig) hNz b hmem hspan hli hred
+    (by rw [Nat.add_sub_cancel]; exact_mod_cast hbig)).2.2 b hmem hspan hli hred).2.2
   refine ⟨b, ?_, ⟨hmem, hspan, hL, hR, fun θ hθ s => ?_⟩⟩
   · unfold latSetupV; rw [← he_def, hV]
   · refine (hpar.2 θ hθ s).trans ?_

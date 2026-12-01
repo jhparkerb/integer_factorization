@@ -298,7 +298,7 @@ structure RootAcc2 (q₀ : ℕ) (w : ℤ × ℤ) : Prop where
 theorem smooth_of_wt {y u : ℕ} {n : ℤ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (hn : 0 < n)
     (hw : 0 < wt y u n) : ∀ p ∈ n.natAbs.primeFactors, p ≤ y := by
   have hw' : 0 < wt y u (n.toNat : ℤ) := by rwa [Int.toNat_of_nonneg hn.le]
-  have hsm := (wt_support_range y u n.toNat hy hu hw').1
+  have hsm := (lemma_3_5_1 y u n.toNat hy hu hw').1
   intro p hp
   have : n.natAbs = n.toNat := by omega
   rw [this] at hp

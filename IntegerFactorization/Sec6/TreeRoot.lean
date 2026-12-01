@@ -640,7 +640,7 @@ theorem slice_rootKid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P =
     have e : C.f c w.1 w.2 = (((C.f c w.1 w.2).toNat : ℕ) : ℤ) :=
         (Int.toNat_of_nonneg (by omega)).symm
     rw [e] at hwt
-    have hsm := (wt_support_range _ _ _ hya' hua' hwt).1
+    have hsm := (lemma_3_5_1 _ _ _ hya' hua' hwt).1
     apply hsm p
     rw [Nat.mem_primeFactors]
     refine ⟨hpp, ?_, by omega⟩
@@ -1272,7 +1272,7 @@ theorem P0_prime_dvd_f_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
     have e : ((z.toNat : ℕ) : ℤ) = z := Int.toNat_of_nonneg hz1.le
     have hwt' : 0 < wt (C.P.tuned ((z : ℤ) : ℚ) C.P.J).2 (C.P.tuned ((z : ℤ) : ℚ) C.P.J).1
         ((z.toNat : ℕ) : ℤ) := by rw [e]; exact hwt
-    have hS := (wt_support_range _ _ z.toNat hy100 hu10 hwt').1
+    have hS := (lemma_3_5_1 _ _ z.toNat hy100 hu10 hwt').1
     have hdz : p ∣ z.toNat := by
       have : (p : ℤ) ∣ ((z.toNat : ℕ) : ℤ) := by rw [e]; exact h
       exact Int.natCast_dvd_natCast.1 this

@@ -109,6 +109,17 @@ theorem descent_chain_bounds : EvParams fun P =>
   refine Params.evLargeN.mono fun P hP hL => ?_
   exact fun r p j hb hs => Params.chain hP hL r p j hb hs
 
+/-- The chain clause of Lemma 2.8(3) for one parameter record (the second conjunct of
+`lemma_2_8_3`). -/
+def Params.DescentChain (P : Params) : Prop :=
+  ∀ (r : ℕ) (p j : ℕ → ℕ), (∀ t < r, j t < P.J ∧ P.InBucket (j t) (p t)) →
+    (∀ t, t + 1 < r → j t + 2 ≤ j (t + 1)) →
+    r ≤ (P.J + 1) / 2 ∧ ((P.J + 1) / 2 : ℕ) ≤ 0.65 * log (log P.N) ∧
+    (∀ t, t + 1 < r → 8 * P.Efun (p (t + 1)) < P.Efun (p t)) ∧
+    ∑ t ∈ Finset.range r, log (2 * P.Efun (p t)) ≤
+      8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ∧
+    8 / 7 * log P.Q0 + 0.01 * Lambda23 P.N ≤ 0.40 * Lambda23 P.N
+
 /-- **Lemma 2.8(3)** (PDF p. 12, `paper.txt:824-834`): from some threshold on, the ladder
 clauses (`descent_ladder_bounds`) and the chain clause (`descent_chain_bounds`). -/
 theorem lemma_2_8_3 : EvParams fun P =>
@@ -163,5 +174,11 @@ theorem lemma_2_8_4 : EvParams fun P =>
     fun q h1 h2 ab hab => Params.root_case hP hL h1 h2 hab,
     fun q₀ h1 h2 ab hab g₀ g₁ hg0 hg0' hg1 hg1' =>
       Params.rat_case hP hL h1 h2 hab hg0 hg0' hg1 hg1'⟩
+
+/-- The chain clause of Lemma 2.8(3) holds for every record from `lemma_2_8_3`'s threshold on. -/
+theorem eventually_descentChain :
+    ∀ᶠ N : ℕ in Filter.atTop, ∀ P : Params, P.N = N → P.Spec → P.DescentChain := by
+  obtain ⟨N₀, h⟩ := lemma_2_8_3
+  exact Filter.eventually_atTop.2 ⟨N₀, fun N hN P hPN hP => (h P hP (hPN ▸ hN)).2⟩
 
 end IntegerFactorization

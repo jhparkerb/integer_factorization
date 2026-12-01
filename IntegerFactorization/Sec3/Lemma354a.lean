@@ -2061,7 +2061,8 @@ theorem tuple_err_sum_le (hC : ClassicalInputs) : EvParams fun P =>
       A2 ≤ 12 * zc P * (y₁ : ℝ) ^ ((3 : ℝ) / 5) →
         A2 * ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) ≤
           (1 / 2) * (exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ * D u₀ z₀ R mAP) := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     (EvParams.of_eventually
       (Φ := fun P => LargeN P.N ∧ P.llN ^ 4 ≤ (1 / 30000) * Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_ll4_le (δ := 1 / 30000) (by norm_num)]
@@ -2288,7 +2289,7 @@ theorem abs_Mψ_indicator_sub_nubarRed_le (hC : ClassicalInputs) : EvParams fun 
           (2 * (R : ℝ) / (2 * R + 1)) *
             nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP)| ≤
         exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt hC.brunTitchmarsh)).and
     ((tuple_err_sum_le hC).and
       (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
         filter_upwards [eventually_LargeN] with N hL P hPN _
@@ -2538,7 +2539,8 @@ theorem nubar_sub_nubarRed_le (hC : ClassicalInputs) : EvParams fun P =>
           nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) ≤
         (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   obtain ⟨y₀, hy₀⟩ := ZP_lower hC.pnt
-  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     ((admissible_y_ge y₀).and (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL)))).mono ?_
@@ -2751,7 +2753,7 @@ theorem nubar_div_two_R_add_one_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       1 / (2 * (R : ℝ) + 1) * nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀ ≤
         (1 / 2) * exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt hC.brunTitchmarsh)).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_
@@ -2837,7 +2839,8 @@ theorem abs_Mψ_sub_Mψ_indicator_le (hC : ClassicalInputs) : EvParams fun P =>
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP -
             Mψ y₁ u₀ z₀ R mAP ((Set.Icc 1 (1 + δ1 z₀ R mAP)).indicator 1) / D u₀ z₀ R mAP| ≤
           exp (-29 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     ((tuple_err_sum_le hC).and
       (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
         filter_upwards [eventually_LargeN] with N hL P hPN _
@@ -3228,7 +3231,7 @@ theorem abs_Mψ_div_D_sub_nu_le (hC : ClassicalInputs) : EvParams fun P =>
       CutoffPair (δ1 z₀ R mAP) (η1 P) ψm ψp → ∀ ψ, ψ = ψm ∨ ψ = ψp →
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP - nu z₀ y₁ u₀| ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt hC.brunTitchmarsh)).and
     (((abs_Mψ_indicator_sub_nubarRed_le hC).and (abs_nubarRed_sub_nubar_le hC)).and
       ((abs_Mψ_sub_Mψ_indicator_le hC).and principal_err_numeric))).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
@@ -3568,7 +3571,8 @@ theorem sum_heavyBound_div_D_le (hC : ClassicalInputs) : EvParams fun P =>
         (∑ p ∈ redTuples y₁ u₀ (m' z₀ mAP),
             heavyBound P y₁ z₀ R mAP χ.conductor (∏ i, p i)) / D u₀ z₀ R mAP ≤
           exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
-  refine (((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+  refine (((mAP_X0_pos_and_cutoff_params.and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     (EvParams.of_eventually
       (Φ := fun P => LargeN P.N ∧ P.llN ^ 4 ≤ (1 / 30000) * Lambda13 (P.N : ℝ)) (by
       filter_upwards [eventually_LargeN, eventually_ll4_le (δ := 1 / 30000) (by norm_num)]
@@ -4731,7 +4735,8 @@ theorem rest_mellin_terms_le (hC : ClassicalInputs) : EvParams fun P =>
             (1 / (2 * π)) * ((X2 P.N y₁ z₀ mAP).card : ℝ) * ((y₁ : ℝ) / g z₀ mAP) *
               ((dyadicPrimes y₁).card : ℝ) ^ (4 * u₀ - 1) * mtail (TMel P.N) ψ ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ * D u₀ z₀ R mAP := by
-  refine ((mAP_X0_pos_and_cutoff_params.and (nu_sandwich_ZP_pow hC.pnt)).and
+  refine ((mAP_X0_pos_and_cutoff_params.and
+    (nu_bounds_ZP_pow_and_lower hC.pnt hC.brunTitchmarsh)).and
     (EvParams.of_eventually (Φ := fun P => LargeN P.N) (by
       filter_upwards [eventually_LargeN] with N hL P hPN _
       subst hPN; exact hL))).mono ?_

@@ -1131,7 +1131,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hexc : exceptionalTerm F.K y ≤ ε * Li y := by
       apply exceptionalTerm_le F.K (mul_nonneg hε0.le hLi0)
       intro β hb hb1 hz
-      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => hSt E h) hodd
+      have hβ := stark_odd F.K (cSt := cSt) (fun E _ _ h => (hSt E h).2.2) hodd
         (by rw [hfd]; omega) β hb hb1 hz
       rw [hfd] at hβ
       have hb' : 1 - 1 / (4 * log |(discr F.K : ℝ)|) ≤ β := by
@@ -1348,7 +1348,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     have hUl : Ups (P.N : ℝ) ≤ t := Ups_le_log (by linarith [exp_one_lt_d9, hL.logN])
     have := hL.U
     rw [hd]; linarith
-  obtain ⟨-, -, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
+  obtain ⟨-, -, hrel⟩ := (lemma_5_1_2 hC).1 F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x₀ : F.Kˣ) hx₀ hnsq L hfr hy
   have hΔt : (1 : ℝ) ≤ |(discTilde F.θ : ℝ)| := by
     have : (1 : ℤ) ≤ |discTilde F.θ| := Int.one_le_abs (discTilde_ne_zero F hF)
@@ -1615,7 +1615,7 @@ theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch 
     intro h
     obtain ⟨z, hz⟩ := mem_sqSub.1 h
     exact hnsq (z : F.K) (by rw [← hz]; simp)
-  obtain ⟨-, -, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
+  obtain ⟨-, -, hrel⟩ := (lemma_5_1_2 hC).1 F hF
   obtain ⟨hfrQ, hdiscL⟩ := hrel (x : F.Kˣ) x.2 hnsq' L hfr ⟨y, hy⟩
   set D : ℝ := 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3) with hD
   obtain ⟨hnum1, hnum2⟩ := hnum
@@ -1857,7 +1857,7 @@ theorem exists_injective_char_with_real_zero (hC : ClassicalInputs) : EvParams f
   obtain ⟨cSt, hcSt, hSt3⟩ := hC.stark
   refine (stark_numeric cSt).mono fun P _ hP F hF hH => ?_
   exact stark_alg hC F hF P.N P.xch (exp (log P.N ^ 2)) cSt hcSt
-    (fun E _ _ h => hSt3 E h) (hP F hF hH) rfl
+    (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
 fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
@@ -2042,7 +2042,7 @@ theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P
   obtain ⟨cLP, hcLP, -, hLP⟩ := hC.landauPage
   have HH := (((card_Ich_le hC).and (card_Ich_sdiff_kerSet_ge hC)).and
     ((exists_injective_char_with_real_zero hC).and (landauPage_numeric cLP hcLP))).and
-    ((card_modSquares_VA'_le_two_pow_log_sq).and certFail_numeric)
+    ((lemma_5_1_2 hC).2.and certFail_numeric)
   refine HH.mono fun P _ hP => ?_
   obtain ⟨⟨⟨hup, hin⟩, ⟨hst, hZ3, hLPn⟩⟩, ⟨hsize, hnum⟩⟩ := hP
   intro F₁ F₂ h₁ h₂ hd₁ hd₂ hc hg₁ hg₂ n I₁ I₂
@@ -2062,8 +2062,10 @@ theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P
       ∀ q, q ∉ Eexc F hF P.xch →
         3 * (kerSet F hF (F.Ich P.N P.xch) q).card ≤ 2 * (F.Ich P.N P.xch).card := by
     intro F hF hH
-    have hfin := (card_modSquares_VA'_and_discr_le hC F hF).1
-    refine ⟨hfin, hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi)), ?_, fun q hq =>
+    have hfin := ((lemma_5_1_2 hC).1 F hF).1
+    haveI := hfin
+    refine ⟨hfin, card_le_of_dimF2Sq_le _ (hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi))),
+      ?_, fun q hq =>
       kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩
     obtain ⟨φ, hinj, hφ⟩ := hst F hF hH
     exact card_Eexc_le P.xch (exp (log P.N ^ 2)) cLP (fun r₁ r₂ _ _ χ₁ χ₂ =>

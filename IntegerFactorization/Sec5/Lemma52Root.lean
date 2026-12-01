@@ -66,7 +66,8 @@ theorem exists_small_root (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     exact IsIntegral.of_pow (by norm_num) h
   set z' : 𝓞 F.K := ⟨z, (mem_integralClosure_iff ℤ F.K).2 hzint⟩
   -- `y = f̃′(θ) z ∈ ℤ[θ]` (Proposition 2.5(2))
-  have hmem := deriv_mul_ringOfIntegers_mem_adjoin F.K F.θ hF.1 z'
+  have hmem : aeval F.θ (derivative (minpoly ℤ F.θ)) * z' ∈ Algebra.adjoin ℤ {F.θ} :=
+    (prop_2_5_2 F.θ hF.1).2.2.2 z'
   rw [hmin, Algebra.adjoin_singleton_eq_range_aeval] at hmem
   obtain ⟨q, hq⟩ := hmem
   have hyq : y = ((aeval F.θ q : 𝓞 F.K) : F.K) := by

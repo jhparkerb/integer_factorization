@@ -552,7 +552,11 @@ theorem len_pOf (hC : ClassicalInputs)
 
 end FormField
 
-/-- **L5.1(1)** norm and local lengths of `γ(a, b)` away from `c_d`. -/
+/-- **Lemma 5.1(1)** (PDF p. 40), local length away from `c_d`: for a primitive pair `(a, b)` and a
+prime `p ∤ c_d`, `N_{K/ℚ}(γ(a, b)) = c_d^{d−1} f(a, b)`; if `p ∤ f(a, b)` then
+`l_{𝔭,A}(γ(a, b)) = 0` at every maximal `𝔭 ∋ p` of `A`; if `p ∣ f(a, b)` then `p ∤ b`, the ideal
+`𝔭₀ = (p, θ − (c_d a b⁻¹ mod p))` is maximal of degree 1 (`|A/𝔭₀| = p`),
+`l_{𝔭₀,A}(γ(a, b)) = v_p(f(a, b))`, and `l_{𝔭′,A}(γ(a, b)) = 0` at every other maximal `𝔭′ ∋ p`. -/
 theorem lemma_5_1_1 (hC : ClassicalInputs)
     (F : FormField) (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) :
     Algebra.norm ℤ (F.γ a b : 𝓞 F.K) = F.cd ^ (F.d - 1) * F.fab a b ∧
@@ -563,7 +567,7 @@ theorem lemma_5_1_1 (hC : ClassicalInputs)
         ¬ (p : ℤ) ∣ b ∧
         let s₀ : ℕ := ((F.cd * a : ZMod p) * (b : ZMod p)⁻¹).val
         let 𝔭₀ : Ideal (monoOrder F.θ) := Ideal.span {(p : monoOrder F.θ), F.θA - s₀}
-        ∃ h₀ : 𝔭₀.IsMaximal,
+        ∃ h₀ : 𝔭₀.IsMaximal, Nat.card (monoOrder F.θ ⧸ 𝔭₀) = p ∧
           lenAt 𝔭₀ h₀.isPrime (F.γ a b) = padicValInt p (F.fab a b) ∧
           ∀ (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal), (p : monoOrder F.θ) ∈ 𝔭 → 𝔭 ≠ 𝔭₀ →
             lenAt 𝔭 h𝔭.isPrime (F.γ a b) = 0) := by
@@ -579,7 +583,8 @@ theorem lemma_5_1_1 (hC : ClassicalInputs)
     refine ⟨F.not_dvd_b a b hab hp hpc hpf, ?_⟩
     intro s₀ 𝔭₀
     have h₀ := F.pOf_isMaximal hF a b hab hp hpc hpf
-    exact ⟨h₀, F.len_pOf hC hF a b hab hp hpc hpf h₀,
+    exact ⟨h₀, (F.pOf_card_and_mem hF a b hab hp hpc hpf).1,
+      F.len_pOf hC hF a b hab hp hpc hpf h₀,
       fun 𝔭 h𝔭 hpm hne => lenAt_eq_zero_of_not_mem 𝔭 h𝔭.isPrime
         (F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔭 h𝔭 hpm hne)⟩
 
@@ -597,7 +602,10 @@ theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
   have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
   have hc0 : F.cd.toNat ≠ 0 := by omega
   obtain ⟨hfin, hle⟩ := card_modSquares_VA_le F.θ hF.1 F.cd.toNat hc0
-  obtain ⟨-, -, hb⟩ := sqSub_le_VA_and_card_modSquares_le F.θ hF.1
+  -- Proposition 2.5(2)
+  obtain ⟨-, hfinA, hdimA, -⟩ := prop_2_5_2 F.θ hF.1
+  haveI := hfinA
+  have hb := card_le_of_dimF2Sq_le _ hdimA
   refine ⟨hfin, ?_⟩
   have hd : Module.finrank ℚ F.K = F.d := hF.2.1
   have hb' : (Nat.card (modSquares (VA F.θ hF.1 1)) : ℝ) ≤
@@ -858,6 +866,31 @@ theorem card_modSquares_VA'_le_two_pow_log_sq : EvParams fun P => ∀ F : FormFi
     exact hnum
   exact hcard.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp)
 
+/-- **Lemma 5.1(2)** (PDF p. 41), the enlarged obstruction group: `H′ = V′_A/(K^×)²` is finite with
+`D = dim_{𝔽₂} H′ ≤ 2d log₂(|Δ̃| + 4) + d + d log₂ c_d`, and every non-square `x ∈ V′_A` yields a
+quadratic extension `L = K(√x)` of degree `2d` over `ℚ` with `|Δ_L| ≤ 4^d c_d^d |Δ̃|^{d+3}`; and for
+all large `N`, under the coefficient bounds of Lemma 4.2(1) (here `|c_i| ≤ 2M`, which they imply),
+`D ≤ (ln N)²`. -/
+theorem lemma_5_1_2 (hC : ClassicalInputs) :
+    (∀ (F : FormField) (hF : F.Hyp), Finite (modSquares (F.VA' hF)) ∧
+      (dimF2Sq (F.VA' hF) : ℝ) ≤
+        2 * F.d * logb 2 (|(discTilde F.θ : ℝ)| + 4) + F.d + F.d * logb 2 F.cd ∧
+      ∀ x ∈ F.VA' hF, x ∉ sqSub F.Kˣ →
+        ∀ (L : Type) [Field L] [NumberField L] [Algebra F.K L], Module.finrank F.K L = 2 →
+          (∃ y : L, y ^ 2 = algebraMap F.K L x) →
+          Module.finrank ℚ L = 2 * F.d ∧
+          (|(discr L : ℝ)|) ≤ 4 ^ F.d * (F.cd : ℝ) ^ F.d * |(discTilde F.θ : ℝ)| ^ (F.d + 3)) ∧
+    EvParams fun P => ∀ F : FormField, ∀ hF : F.Hyp, F.d = P.d →
+      (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) → (dimF2Sq (F.VA' hF) : ℝ) ≤ log P.N ^ 2 := by
+  refine ⟨fun F hF => ?_, ?_⟩
+  · obtain ⟨hfin, hcard, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
+    haveI := hfin
+    exact ⟨hfin, dimF2Sq_le_of_card_le _ hcard, hrel⟩
+  · obtain ⟨N₀, h⟩ := card_modSquares_VA'_le_two_pow_log_sq
+    refine ⟨N₀, fun P hP hN F hF hd hc => ?_⟩
+    haveI := (card_modSquares_VA'_and_discr_le hC F hF).1
+    exact dimF2Sq_le_of_card_le _ (h P hP hN F hF hd hc)
+
 /-! ### Adleman quadratic characters -/
 
 namespace FormField
@@ -1020,7 +1053,8 @@ theorem exists_mem_of_sq (hF : F.Hyp) {Mfac : ℕ} (ab : Fin Mfac → ℤ × ℤ
       rw [hz2]
       exact IsIntegral.prod _ fun ν _ => RingOfIntegers.isIntegral_coe _
     let z' : 𝓞 F.K := ⟨z, hint⟩
-    have hmem := deriv_mul_ringOfIntegers_mem_adjoin F.K F.θ hF.1 z'
+    have hmem : aeval F.θ (derivative (minpoly ℤ F.θ)) * z' ∈ Algebra.adjoin ℤ {F.θ} :=
+      (prop_2_5_2 F.θ hF.1).2.2.2 z'
     rw [hF.2.2.2.2.2] at hmem
     refine ⟨⟨D * z', hmem⟩, ?_⟩
     show (((D * z' : 𝓞 F.K)) : F.K) = y

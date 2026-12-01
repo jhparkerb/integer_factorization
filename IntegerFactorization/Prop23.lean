@@ -16,6 +16,7 @@ import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.ReduceModChar
 import IntegerFactorization.Lattice2
+import IntegerFactorization.Sec6.LagrangeGaussComp
 import IntegerFactorization.Prop23Comb
 import IntegerFactorization.Dixon
 
@@ -140,12 +141,6 @@ end Characters
 
 /-! ### The Lagrange–Gauss output on `L_z` -/
 
-/-- Normalised shortest vector of `L_z` computed by Lagrange–Gauss from the basis
-`(N, 0), (z, 1)`, with sign flipped if the first coordinate is negative. -/
-def lgOut (N z : ℤ) : ℤ × ℤ :=
-  let v := (lagrangeGauss (N, 0) (z, 1)).1
-  if v.1 < 0 then -v else v
-
 theorem inSpan_Lz (N z : ℤ) (_hN : N ≠ 0) (w : ℤ × ℤ) :
     InSpan (N, 0) (z, 1) w ↔ InLz N z w := by
   constructor
@@ -158,23 +153,20 @@ theorem inSpan_Lz (N z : ℤ) (_hN : N ≠ 0) (w : ℤ × ℤ) :
 theorem lgOut_eq (N z u v : ℤ) (hN : 0 < N) (hz : InLz N z (u, v)) (hcop : IsCoprime u v)
     (hu : 0 < u) (hsize : 2 * (u ^ 2 + v ^ 2) ≤ N) : lgOut N z = (u, v) := by
   have hind : det2 (N, 0) (z, 1) ≠ 0 := by simp [det2]; exact hN.ne'
-  obtain ⟨hred, hspan, hdet⟩ := lagrangeGauss_spec (N, 0) (z, 1) hind
+  -- Proposition 2.3(1): `v₁` is a shortest nonzero vector of `L_z`
+  have hb := Primitives.nsq_le_lgB0 (N, 0) (z, 1)
+  push_cast at hb
+  obtain ⟨⟨hred, hspan⟩, -, hevery⟩ := prop_2_3_1 (N, 0) (z, 1) hind _ (le_max_left _ _) hb
+  obtain ⟨-, ⟨hv₁Λ, hv₁0, hmin⟩, -⟩ := hevery _ _ hred hspan
   set v₁ := (lagrangeGauss (N, 0) (z, 1)).1
-  set v₂ := (lagrangeGauss (N, 0) (z, 1)).2
-  have hv₁L : InLz N z v₁ := by
-    rw [← inSpan_Lz N z hN.ne', ← hspan]; exact ⟨1, 0, by simp⟩
-  have hv₁0 : v₁ ≠ 0 := by
-    intro h0
-    have : det2 v₁ v₂ = 0 := by rw [h0]; simp [det2]
-    rw [this] at hdet; simp [det2] at hdet; exact hN.ne' (by nlinarith)
+  have hv₁L : InLz N z v₁ := (inSpan_Lz N z hN.ne' v₁).1 hv₁Λ
   -- `v₁` is no longer than `(u, v)`
   have hshort : nsq v₁ ≤ nsq (u, v) := by
-    have : InSpan v₁ v₂ (u, v) := by rw [hspan, inSpan_Lz N z hN.ne']; exact hz
-    obtain ⟨a, b, hab⟩ := this
-    rw [hab]
-    apply hred.norm_ge_v1
-    rintro h; simp only [Prod.mk.injEq] at h
-    rw [h.1, h.2] at hab; simp at hab; exact hu.ne' hab.1
+    have hne : (u, v) ≠ 0 := by
+      intro h; simp only [Prod.mk_eq_zero] at h; exact hu.ne' h.1
+    have h := hmin (u, v) ((inSpan_Lz N z hN.ne' _).2 hz) hne
+    rw [norm2, norm2, Real.sqrt_le_sqrt_iff (by exact_mod_cast nsq_nonneg _)] at h
+    exact_mod_cast h
   unfold lgOut
   simp only
   split_ifs with hneg

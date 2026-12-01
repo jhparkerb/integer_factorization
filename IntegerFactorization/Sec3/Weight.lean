@@ -392,8 +392,15 @@ theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).N
 
 end Weight
 
-/-- **L3.5(1)** support and range of `w̃` (valid for all `y₁ ≥ 2^100`, `u₀ ≥ 10`). -/
-theorem wt_support_range (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u₀)
+/-- **Lemma 3.5(1)** (PDF p. 18), support, range and evaluation of `w̃ = w̃_{y₁,u₀}`, for all
+`y₁ ≥ 2^100` and `u₀ ≥ 10`: every `n` with `w̃(n) > 0` is `y₁`-smooth, lies in
+`((y₁/2)^{4u₀}, y₁^{4u₀}]`, and has `w̃(n) ∈ (0, 1] ∩ ℚ` with denominator dividing `(4u₀)!`; if
+moreover `v_q(n) ≤ 1` for every `q ∈ P(y₁)`, then `w̃(n) ∈ {1/(4u₀), 1}`. The clause "given the
+complete prime factorization of `n ∈ [1, N]`, `w̃(n)` is deterministically computable in
+`(ln N)^{O(1)}` bit operations and space" is the cost-model hypothesis `StatedStepCosts.wTilde`
+(the step `DescCtx.wtC`, which returns `w̃(n)` from the factorization, `out_wtC_facList`), as
+Lemma 2.8's computability is. -/
+theorem lemma_3_5_1 (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u₀)
     (hn : 0 < wt y₁ u₀ n) :
     IsSmooth y₁ n ∧ ((y₁ : ℚ) / 2) ^ (4 * u₀) < n ∧ n ≤ y₁ ^ (4 * u₀) ∧ wt y₁ u₀ n ≤ 1 ∧
       (∃ k : ℕ, wt y₁ u₀ n * (4 * u₀).factorial = k) ∧
@@ -483,7 +490,7 @@ theorem wt_le_one {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) : w
     by_contra h; unfold wt at h0; rw [ite_eq_right h] at h0; exact lt_irrefl _ h0
   have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
   rw [e] at h0 ⊢
-  exact (wt_support_range y u n.toNat hy hu h0).2.2.2.1
+  exact (lemma_3_5_1 y u n.toNat hy hu h0).2.2.2.1
 
 /-- The tuned smoothness bound of a good tuned pair is `≥ 2^100`, its `u₀ ≥ 10`. -/
 theorem Params.TunedGood.bounds {P : Params} (hP : P.Spec) (hL : LargeN P.N) {X : ℚ} {k : ℕ}

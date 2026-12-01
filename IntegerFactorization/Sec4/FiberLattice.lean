@@ -82,7 +82,9 @@ theorem sub_basis (N G g₀ g₁ m ρ : ℤ) (q1 : ℕ) (hq1 : 0 < q1) (hn : 2 �
   obtain ⟨B, hmem, hspan, hli, hLLL⟩ := exists_lll_basis (n := n) (N * q1) μ hNq hn0
   have hind := lattice_basis_ind (N * q1) μ hNq hn0 B hmem hspan
   refine ⟨μ, B, h1, h2, hmem, hspan, lambda_det (N * q1) μ hNq hn0 B hmem hspan hind, ?_⟩
-  refine lll_tile_sup_le_of_scaled_lambda_sub N G g₀ g₁ m q1 hq1 hn hG hg₀ hg₁ hcop hm hbig hN
+  -- the dual bound of Proposition 2.2(1), applied to `q₁ y` (PDF p. 31)
+  refine lll_tile_sup_le_of_scaled_lambda_sub N G m q1 hq1 hn hG
+    (prop_2_2_1 N G g₀ g₁ m hn hN hG hg₀ hg₁ hcop hm hbig).2.1
     (InLambda (N * q1) μ) ?_ B hspan hli hLLL
   intro h hh
   have e := sum_pow_dvd N μ m h1 h

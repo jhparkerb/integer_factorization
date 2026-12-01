@@ -927,26 +927,32 @@ theorem bnd_sqrtHalfC (X : DescCtx) {L E : ℕ} (hN1 : 1 ≤ X.C.N) (hN : X.C.N 
     (by omega) (by omega)
 
 /-- Step 3(b)'s Lagrange–Gauss on `L_w`, `0 ≤ w < N`, `2 ≤ N < 2^L`: time `≤ 32 C L³`, space
-`≤ 2 (2C + 19) L` (Proposition 2.3(1) with the two squared norms of the ordering,
-`time_lgOutC_le`, `space_lgOutC_le`; `B₀ ≤ N + 1 ≤ 2^L`); the output's entries are at most
+`≤ 2 (2C + 19) L` (Proposition 2.3(1), `prop_2_3_1`, through `time_lgOutC_le` and
+`space_lgOutC_le`, with `B₀ = N` and `N + 1 ≤ 2^L`); the output's entries are at most
 `N + 1` in absolute value. -/
 theorem bnd_lgOutC [StatedStepCosts prim.C] {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N)
     (hNL : N < 2 ^ L) :
     (prim.lgOutC N w).Bnd (32 * prim.C * L ^ 3) (2 * (2 * prim.C + 19) * L)
       (fun v => v.1.natAbs ≤ N + 1 ∧ v.2.natAbs ≤ N + 1) := by
-  have hlg := lg_lgB0_basis_le hw le_rfl hN2
   have hL2 : 2 ≤ L := by
     by_contra h
     have : 2 ^ L ≤ 2 ^ 1 := Nat.pow_le_pow_right (by norm_num) (by omega)
     omega
-  have hLN : lg N ≤ L := lg_le_of_lt (by omega) hNL
-  -- `B₀ ≤ N + 1 ≤ 2^L`, so `lg B₀ ≤ L + 1`
-  have hℓ : lg (lgB0 ((N : ℤ), 0) ((w : ℤ), 1)) ≤ L + 1 :=
-    lg_le_of_lt (by omega) (lt_of_le_of_lt ((lgB0_basis_le hw).trans (by omega : N + 1 ≤ 2 ^ L))
+  -- Proposition 2.3(1) with `B₀ = N ≥ ‖(N, 0)‖₂, ‖(w, 1)‖₂`; `N + 1 ≤ 2^L`, so
+  -- `lg(B₀ + 1) ≤ L + 1`
+  have hN0 : (N : ℤ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
+  have hwN : nsq ((N : ℤ), 0) ≤ (N : ℤ) ^ 2 ∧ nsq ((w : ℤ), 1) ≤ (N : ℤ) ^ 2 := by
+    have : (w : ℤ) + 1 ≤ N := by exact_mod_cast hw
+    refine ⟨by simp [nsq], ?_⟩
+    simp only [nsq]
+    nlinarith
+  have hℓ : lg (N + 1) ≤ L + 1 :=
+    lg_le_of_lt (by omega) (lt_of_le_of_lt (by omega : N + 1 ≤ 2 ^ L)
       (Nat.pow_lt_pow_right (by norm_num) (by omega)))
-  refine Bnd.of_le (prim.returns_lgOutC _ _) (fun ω => (prim.time_lgOutC_le _ _ ω).trans ?_)
-    (fun ω => (prim.space_lgOutC_le _ _ ω).trans ?_) ?_
-  · set ℓ := lg (lgB0 ((N : ℤ), 0) ((w : ℤ), 1))
+  refine Bnd.of_le (prim.returns_lgOutC _ _)
+    (fun ω => (prim.time_lgOutC_le hN0 hN2 hwN ω).trans ?_)
+    (fun ω => (prim.space_lgOutC_le hN0 hN2 hwN ω).trans ?_) ?_
+  · set ℓ := lg (N + 1)
     have key : 4 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2 ≤ 32 * L ^ 3 := by
       have b1 : (2 * (L + 1)) ^ 2 ≤ (3 * L) ^ 2 := Nat.pow_le_pow_left (by omega) 2
       have b2 : (2 * (L + 1)) ^ 2 * (4 * (L + 4)) ≤ (3 * L) ^ 2 * (12 * L) :=
@@ -966,9 +972,8 @@ theorem bnd_lgOutC [StatedStepCosts prim.C] {N w L : ℕ} (hw : w < N) (hN2 : 2 
     have e5 : (4 * prim.C) * ℓ ^ 3 = 4 * (prim.C * ℓ ^ 3) := by ring
     exact_mod_cast (show (4 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2) ≤ 32 * prim.C * L ^ 3 by
       omega)
-  · have : (2 * prim.C + 19) * lg (lgB0 ((N : ℤ), 0) ((w : ℤ), 1)) ≤
-        2 * (2 * prim.C + 19) * L := by
-      have := Nat.mul_le_mul_left (2 * prim.C + 19) (hlg.trans (Nat.mul_le_mul_left 2 hLN))
+  · have : (2 * prim.C + 19) * lg (N + 1) ≤ 2 * (2 * prim.C + 19) * L := by
+      have := Nat.mul_le_mul_left (2 * prim.C + 19) hℓ
       nlinarith
     exact_mod_cast this
   · intro ω v hv

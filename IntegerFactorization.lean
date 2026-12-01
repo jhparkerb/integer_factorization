@@ -87,6 +87,7 @@ import IntegerFactorization.Sec6.Lemma52Main
 import IntegerFactorization.Sec6.CharCost
 import IntegerFactorization.Sec6.CharDrawCost
 import IntegerFactorization.Sec6.CharCostL
+import IntegerFactorization.Sec6.CharCert
 import IntegerFactorization.Sec6.DescentTreeComp
 import IntegerFactorization.Sec6.DescentTreeValues
 import IntegerFactorization.Sec6.BoxSampler

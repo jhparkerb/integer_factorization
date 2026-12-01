@@ -37,7 +37,7 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C4 | `landauPage` | none reachable (Davenport Ch. 14; Page 1935) | TAKEN ON FAITH |
 | C5 | `largeSieve` | none reachable for `L − 1 + Q²` (Iwaniec–Kowalski Thm 7.13) | TAKEN ON FAITH |
 | C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
-| C6 | `stark` | Stark 1974, Lemma 8, p. 145 (and Lemma 3, p. 139) | IMPLIED (primary) |
+| C6 | `stark` | Stark 1974, Lemma 3, p. 139 and Lemma 8, p. 145 | IMPLIED (primary) |
 | C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
 | C9 | `quadZeta` | none quoted | TAKEN ON FAITH |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
@@ -254,7 +254,7 @@ section.
 ## C6 `stark` (`StarkLemma`)
 
 - **Locator.** H. M. Stark, "Some effective cases of the Brauer–Siegel theorem", *Invent. Math.* 23
-  (1974), 135–152, Lemma 8, p. 145 (and Lemma 3, p. 139).
+  (1974), 135–152, Lemma 3, p. 139 and Lemma 8, p. 145.
   - The copy read is the GDZ scan PPN356556735_0023, LOG_0016, scan pages 145 and 151.
 - **Source statement** (p. 145): "Lemma 8. Let k be a field of degree n > 1 and let c₁(n) = 4 if
   k/Q is normal, c₁(n) = 4n! otherwise. Suppose there is a real β in the range
@@ -262,21 +262,29 @@ section.
   contained in k such that ζ_F(β) = 0 also." On p. 139, Lemma 3: "Also if M ≠ Q, ζ_M(s) has at
   most one zero in the region S given by all s with σ ≧ 1 − (4 log |D_M|)⁻¹,
   |t| ≦ (4 log |D_M|)⁻¹; if such a zero exists, it is real and simple."
-- **Lean statement.** There is `c > 0` such that the following holds for every number field `E`
-  with `[E:ℚ] > 1`. Suppose `β < 1` is real, `β ∈ starkBox E`, `dzeta E β = 0` and
-  `β ≥ 1 − 1/(c · n_E! · ln |d_E|)`. Then some intermediate field `F` with `[F:ℚ] = 2` has
-  `dzeta F β = 0`.
+- **Lean statement.** There is `c > 0` such that for every number field `E` with `[E:ℚ] > 1`:
+  - (i) any two zeros `s₁, s₂ ≠ 1` of `dzeta E` in `starkBox E` are equal;
+  - (ii) a zero `s ≠ 1` of `dzeta E` in `starkBox E` has `Im s = 0` and `deriv (dzeta E) s ≠ 0`;
+  - (iii) if `β < 1` is real, `β ∈ starkBox E`, `dzeta E β = 0` and
+    `β ≥ 1 − 1/(c · n_E! · ln |d_E|)`, then some intermediate field `F` with `[F:ℚ] = 2` has
+    `dzeta F β = 0`.
 - **Comparison.**
-  - (a) Degree > 1 is present. The box hypothesis is extra, which only weakens Lean.
-  - (b) Take `c = 4`. Then `c₁(n) ≤ 4 n!` in both cases, and `ln |d_E| > 0` because
-    `|d_E| ≥ 3` (Mathlib `abs_discr_gt_two`). So `1 − 1/(4 n! ln d) ≥ 1 − 1/(c₁(n) ln d)`.
+  - (a) Degree > 1 is present (Lemma 3's `M ≠ Q`, Lemma 8's `n > 1`). In (iii) the box hypothesis
+    is extra, which only weakens Lean.
+  - (b) (i) and (ii) are Lemma 3 with its own region: `σ ≥ 1 − (4 log |D_M|)⁻¹` and
+    `|t| ≤ (4 log |D_M|)⁻¹` is `starkBox`. "Real and simple" is `Im s = 0` and a nonzero
+    derivative (a zero of an analytic function is simple exactly when the derivative does not
+    vanish there; `dzeta E` is differentiable off `1`, C0′). For (iii) take `c = 4`. Then
+    `c₁(n) ≤ 4 n!` in both cases, and `ln |d_E| > 0` because `|d_E| ≥ 3` (Mathlib
+    `abs_discr_gt_two`). So `1 − 1/(4 n! ln d) ≥ 1 − 1/(c₁(n) ln d)`.
   - (c) The constant is existential in Lean and absolute in the source.
   - (d) The log is the natural log and `D_k` is used in absolute value. `dzeta` is the
-    continuation (C0′).
+    continuation (C0′). Its value at the pole `s = 1` is unconstrained, so (i) and (ii) range
+    over `s ≠ 1`; Lemma 3 speaks of zeros, and `1` is not one.
   - (e) Both are non-strict (`≦ β`).
 - **Derivation.** As in (b).
-- **Verdict.** IMPLIED (primary). The locators "Lemma 8, p. 145" and "Lemma 3" in the docstring
-  are correct.
+- **Verdict.** IMPLIED (primary). The locators "Lemma 3, p. 139" and "Lemma 8, p. 145" in the
+  docstring are correct.
 
 ## C7 `chebotarev` (`EffectiveChebotarev`)
 

@@ -1,4 +1,5 @@
-import IntegerFactorization.Prop23
+import IntegerFactorization.Lattice2
+import IntegerFactorization.Elementary
 import IntegerFactorization.Capped
 import IntegerFactorization.StatedStepCosts
 
@@ -22,8 +23,9 @@ here `lgB0`, the least such integer of the form `max 2 (⌊√·⌋ + 1)`). The 
 cost); their comparison, the halting test, the swap and the sign normalisation `x₁ > 0` of
 Step 3(b) are not charged separately: the paper charges them nowhere (PDF pp. 45, 50).
 
-The loop's values are the repository's `lagrangeGauss` (`Lattice2.lean`), whose correctness is
-Proposition 2.3(1) (`lagrangeGauss_spec`): `out_lgAuxC`, `out_lgOutC`.
+The loop's values are the repository's `lagrangeGauss` (`Lattice2.lean`, correctness
+`lagrangeGauss_spec`): `out_lgAuxC`, `out_lgOutC`. Proposition 2.3(1) in the paper's form, the
+algorithm with its cost and the properties of every reduced basis, is `prop_2_3_1`.
 
 The loop overwrites its state, as the paper's machine does: it is the overwrite loop
 `Comp.iterate` (`Capped.lean`) over the state `(w₁, w₂, halted)`, each step's pair replacing the
@@ -569,19 +571,6 @@ theorem time_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ 
   · exact_mod_cast (by omega : 6 * (prim.C * ℓ ^ 2) + (6 * (prim.C * ℓ ^ 2) +
       (4 * prim.C) * ℓ ^ 3) ≤ (4 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2))
 
-/-- **Step 3(b)'s Lagrange–Gauss runs in time `O((ln B₀)³)`**, `B₀` the bound on `‖(N, 0)‖`,
-`‖(z, 1)‖` (the sign normalisation is free). -/
-theorem time_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
-    (prim.lgOutC N z).time ω ≤ ((4 * prim.C) * lg (lgB0 (N, 0) (z, 1)) ^ 3 +
-      12 * (prim.C * lg (lgB0 (N, 0) (z, 1)) ^ 2) : ℕ) := by
-  have h := prim.time_lgC_le (N, 0) (z, 1) (evens ω)
-  simp only [lgOutC, Comp.time, Comp.bind_eq, Comp.bindRest] at h ⊢
-  rcases hc : prim.lgC (N, 0) (z, 1) (evens ω) with _ | ⟨x, k⟩
-  · rw [hc] at h
-    simp only [Option.elim_none, top_le_iff] at h
-    exact absurd h (by exact_mod_cast ENat.natCast_ne_top _)
-  · rw [hc] at h; simpa [Comp.pure] using h
-
 end Primitives
 
 /-! ### The derived class `O(ln B₀)` for space (proof of Proposition 2.3(1), PDF p. 50)
@@ -780,27 +769,185 @@ theorem space_lgC_le [StatedStepCosts prim.C] (w₁ w₂ : ℤ × ℤ) (ω : ℕ
         exact_mod_cast (by omega : 2 * ℓ + 1 + (2 * (prim.C * ℓ) + 17 * ℓ - 1) ≤
           (2 * prim.C + 19) * ℓ)
 
-/-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`**: `≤ (2C + 19) lg B₀`, `B₀` the bound
-on `‖(N, 0)‖`, `‖(z, 1)‖` (the sign normalisation is free). -/
-theorem space_lgOutC_le [StatedStepCosts prim.C] (N z : ℤ) (ω : ℕ → Bool) :
-    (prim.lgOutC N z).space ω ≤ ((2 * prim.C + 19) * lg (lgB0 (N, 0) (z, 1)) : ℕ) := by
-  set B₀ := lgB0 (N, 0) (z, 1)
-  have hl : 1 ≤ lg B₀ := le_max_left _ _
-  have hb := nsq_le_lgB0 (N, 0) (z, 1)
-  push_cast at hb
-  refine Comp.space_bind_le (fun ω' => prim.space_lgC_le _ _ ω') (fun ω' x hx ω'' => ?_) ω
-  have hI : nsq x.1 ≤ (B₀ : ℤ) ^ 2 ∧ nsq x.2 ≤ (B₀ : ℤ) ^ 2 :=
-    prim.out_lgC_inv hb.1 hb.2 ω' x hx
+end Primitives
+
+
+/-! ### Proposition 2.3(1) in the paper's form -/
+
+/-- `‖v‖₂` for `v ∈ ℤ²`. -/
+noncomputable def norm2 (v : ℤ × ℤ) : ℝ := Real.sqrt (nsq v)
+
+/-- `B₀` of the Lagrange–Gauss program is at most `B₀ + 1` for any bound `B₀ ≥ 2` on the input
+norms. -/
+theorem lgB0_le {w₁ w₂ : ℤ × ℤ} {B₀ : ℕ} (hB₀ : 2 ≤ B₀) (h₁ : nsq w₁ ≤ (B₀ : ℤ) ^ 2)
+    (h₂ : nsq w₂ ≤ (B₀ : ℤ) ^ 2) : lgB0 w₁ w₂ ≤ B₀ + 1 := by
+  have hm : max (nsq w₁).toNat (nsq w₂).toNat ≤ B₀ ^ 2 := by
+    refine max_le ?_ ?_
+    · have := Int.toNat_le_toNat h₁; simpa using this
+    · have := Int.toNat_le_toNat h₂; simpa using this
+  have hs : Nat.sqrt (max (nsq w₁).toNat (nsq w₂).toNat) ≤ B₀ :=
+    (Nat.sqrt_le_sqrt hm).trans (by rw [Nat.sqrt_eq'])
+  unfold lgB0
+  omega
+
+/-- `det(x a + y b, x' a + y' b) = (x y' − y x') det(a, b)`. -/
+theorem det2_comb (a b : ℤ × ℤ) (x y x' y' : ℤ) :
+    det2 (x • a + y • b) (x' • a + y' • b) = (x * y' - y * x') * det2 a b := by
+  simp only [det2, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+/-- Two bases of the same rank-2 lattice have the same `|det|`. -/
+theorem det2_sq_eq_of_span {v₁ v₂ w₁ w₂ : ℤ × ℤ} (hind : det2 w₁ w₂ ≠ 0)
+    (hspan : ∀ v, InSpan v₁ v₂ v ↔ InSpan w₁ w₂ v) : det2 v₁ v₂ ^ 2 = det2 w₁ w₂ ^ 2 := by
+  obtain ⟨a₁, b₁, h₁⟩ := (hspan w₁).2 ⟨1, 0, by simp⟩
+  obtain ⟨a₂, b₂, h₂⟩ := (hspan w₂).2 ⟨0, 1, by simp⟩
+  obtain ⟨c₁, d₁, h₃⟩ := (hspan v₁).1 ⟨1, 0, by simp⟩
+  obtain ⟨c₂, d₂, h₄⟩ := (hspan v₂).1 ⟨0, 1, by simp⟩
+  have e1 : det2 w₁ w₂ = (a₁ * b₂ - b₁ * a₂) * det2 v₁ v₂ := by rw [h₁, h₂, det2_comb]
+  have e2 : det2 v₁ v₂ = (c₁ * d₂ - d₁ * c₂) * det2 w₁ w₂ := by
+    conv_lhs => rw [h₃, h₄]
+    rw [det2_comb]
+  have hk : (a₁ * b₂ - b₁ * a₂) * (c₁ * d₂ - d₁ * c₂) = 1 := by
+    have : det2 w₁ w₂ * 1 = det2 w₁ w₂ * ((a₁ * b₂ - b₁ * a₂) * (c₁ * d₂ - d₁ * c₂)) := by
+      conv_lhs => rw [e1, e2]
+      ring
+    exact (mul_left_cancel₀ hind this).symm
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one hk with h | h <;> rw [e1, h] <;> ring
+
+/-- **Proposition 2.3(1)** (PDF p. 9). Let `Λ = ℤw₁ + ℤw₂ ⊂ ℤ²` have rank 2 and
+`max(‖w₁‖₂, ‖w₂‖₂) ≤ B₀` (`B₀ ≥ 2`). Lagrange–Gauss reduction (`lagrangeGauss`) computes a basis
+`(v₁, v₂)` of `Λ` with `‖v₁‖₂ ≤ ‖v₂‖₂` and `|⟨v₁, v₂⟩| ≤ ½‖v₁‖₂²` (`LGReduced`), and the program
+`Primitives.lgC` does so deterministically (the same output on every coin sequence) in time
+`≤ 4C lg(B₀+1)³ + 12C lg(B₀+1)² = O((ln B₀)³)` and space `≤ (2C + 19) lg(B₀+1) = O(ln B₀)`, for
+every `Primitives` with constant `C`. Every such basis obeys
+`‖x₁v₁ + x₂v₂‖₂² ≥ ½(x₁²‖v₁‖₂² + x₂²‖v₂‖₂²)` for real `x₁, x₂`; `‖v₁‖₂ = λ₁(Λ)` (`v₁ ≠ 0` lies in
+`Λ`, and no nonzero vector of `Λ` is shorter); `‖v₂‖₂ = λ₂(Λ)` (`v₁, v₂` are independent, and
+every pair of independent vectors of `Λ` has one of norm `≥ ‖v₂‖₂`); and
+`det(Λ) ≤ ‖v₁‖₂‖v₂‖₂ ≤ (2/√3) det(Λ)`, `det(Λ) = |det(w₁, w₂)|`. -/
+theorem prop_2_3_1 (w₁ w₂ : ℤ × ℤ) (hind : det2 w₁ w₂ ≠ 0) (B₀ : ℕ) (hB₀ : 2 ≤ B₀)
+    (hw : nsq w₁ ≤ (B₀ : ℤ) ^ 2 ∧ nsq w₂ ≤ (B₀ : ℤ) ^ 2) :
+    (LGReduced (lagrangeGauss w₁ w₂).1 (lagrangeGauss w₁ w₂).2 ∧
+      ∀ v, InSpan (lagrangeGauss w₁ w₂).1 (lagrangeGauss w₁ w₂).2 v ↔ InSpan w₁ w₂ v) ∧
+    (∀ (prim : Primitives) [StatedStepCosts prim.C] (ω : ℕ → Bool),
+      (prim.lgC w₁ w₂).out ω = some (lagrangeGauss w₁ w₂) ∧
+      (prim.lgC w₁ w₂).time ω ≤
+        ((4 * prim.C) * lg (B₀ + 1) ^ 3 + 12 * (prim.C * lg (B₀ + 1) ^ 2) : ℕ) ∧
+      (prim.lgC w₁ w₂).space ω ≤ ((2 * prim.C + 19) * lg (B₀ + 1) : ℕ)) ∧
+    ∀ v₁ v₂ : ℤ × ℤ, LGReduced v₁ v₂ → (∀ v, InSpan v₁ v₂ v ↔ InSpan w₁ w₂ v) →
+      (∀ x₁ x₂ : ℝ, (x₁ ^ 2 * norm2 v₁ ^ 2 + x₂ ^ 2 * norm2 v₂ ^ 2) / 2 ≤
+        (x₁ * v₁.1 + x₂ * v₂.1) ^ 2 + (x₁ * v₁.2 + x₂ * v₂.2) ^ 2) ∧
+      (InSpan w₁ w₂ v₁ ∧ v₁ ≠ 0 ∧ ∀ v, InSpan w₁ w₂ v → v ≠ 0 → norm2 v₁ ≤ norm2 v) ∧
+      (InSpan w₁ w₂ v₂ ∧ det2 v₁ v₂ ≠ 0 ∧ ∀ u₁ u₂, InSpan w₁ w₂ u₁ → InSpan w₁ w₂ u₂ →
+        det2 u₁ u₂ ≠ 0 → norm2 v₂ ≤ max (norm2 u₁) (norm2 u₂)) ∧
+      |(det2 w₁ w₂ : ℝ)| ≤ norm2 v₁ * norm2 v₂ ∧
+      norm2 v₁ * norm2 v₂ ≤ 2 / Real.sqrt 3 * |(det2 w₁ w₂ : ℝ)| := by
+  obtain ⟨hred, hspan, -⟩ := lagrangeGauss_spec w₁ w₂ hind
+  have hlg : lg (lgB0 w₁ w₂) ≤ lg (B₀ + 1) := lg_mono (lgB0_le hB₀ hw.1 hw.2)
+  refine ⟨⟨hred, hspan⟩, fun prim _ ω => ⟨prim.out_lgC w₁ w₂ ω, ?_, ?_⟩, ?_⟩
+  · refine (prim.time_lgC_le w₁ w₂ ω).trans ?_
+    have h3 := Nat.mul_le_mul_left (4 * prim.C) (Nat.pow_le_pow_left hlg 3)
+    have h2 := Nat.mul_le_mul_left 12 (Nat.mul_le_mul_left prim.C (Nat.pow_le_pow_left hlg 2))
+    exact_mod_cast Nat.add_le_add h3 h2
+  · refine (prim.space_lgC_le w₁ w₂ ω).trans ?_
+    exact_mod_cast Nat.mul_le_mul_left _ hlg
+  intro v₁ v₂ hr hsp
+  have hdet := det2_sq_eq_of_span hind hsp
+  have hdv : det2 v₁ v₂ ≠ 0 := fun h => hind (by
+    have : det2 w₁ w₂ ^ 2 = 0 := by rw [← hdet, h]; ring
+    exact pow_eq_zero_iff (two_ne_zero) |>.1 this)
+  have hn : ∀ v : ℤ × ℤ, norm2 v ^ 2 = (nsq v : ℝ) := fun v =>
+    Real.sq_sqrt (by exact_mod_cast nsq_nonneg v)
+  have hle : ∀ u v : ℤ × ℤ, nsq u ≤ nsq v → norm2 u ≤ norm2 v := fun u v h =>
+    Real.sqrt_le_sqrt (by exact_mod_cast h)
+  have hv₁ : InSpan w₁ w₂ v₁ := (hsp v₁).1 ⟨1, 0, by simp⟩
+  have hv₂ : InSpan w₁ w₂ v₂ := (hsp v₂).1 ⟨0, 1, by simp⟩
+  have hv₁0 : v₁ ≠ 0 := by rintro rfl; exact hdv (by simp [det2])
+  refine ⟨fun x₁ x₂ => ?_, ⟨hv₁, hv₁0, fun v hv hv0 => ?_⟩,
+    ⟨hv₂, hdv, fun u₁ u₂ hu₁ hu₂ hu => ?_⟩, ?_, ?_⟩
+  · have hb := lagrangeGauss_form_bound (nsq v₁ : ℝ) (nsq v₂) (ip v₁ v₂) x₁ x₂
+      (by exact_mod_cast nsq_nonneg v₁) (by exact_mod_cast hr.le)
+      (by
+        have := hr.ip_le
+        rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 2), mul_comm]
+        exact_mod_cast this)
+    rw [hn, hn]
+    refine hb.trans (le_of_eq ?_)
+    simp only [nsq, ip]; push_cast; ring
+  · obtain ⟨a, b, rfl⟩ := (hsp v).2 hv
+    have hab : (a, b) ≠ (0, 0) := by
+      rintro h
+      simp only [Prod.mk.injEq] at h
+      rw [h.1, h.2] at hv0
+      simp at hv0
+    exact hle _ _ (hr.norm_ge_v1 a b hab)
+  · obtain ⟨a₁, b₁, rfl⟩ := (hsp u₁).2 hu₁
+    obtain ⟨a₂, b₂, rfl⟩ := (hsp u₂).2 hu₂
+    by_cases hb₁ : b₁ = 0
+    · have hb₂ : b₂ ≠ 0 := by
+        rintro rfl; apply hu; rw [hb₁, det2_comb]; ring
+      exact (hle _ _ (hr.norm_ge_v2 a₂ b₂ hb₂)).trans (le_max_right _ _)
+    · exact (hle _ _ (hr.norm_ge_v2 a₁ b₁ hb₁)).trans (le_max_left _ _)
+  · obtain ⟨-, h2⟩ := hr.det_sq_bounds
+    rw [norm2, norm2, ← Real.sqrt_mul (by exact_mod_cast nsq_nonneg v₁),
+      ← Real.sqrt_sq_eq_abs]
+    apply Real.sqrt_le_sqrt
+    have : ((det2 w₁ w₂ : ℤ) : ℝ) ^ 2 = ((det2 v₁ v₂ ^ 2 : ℤ) : ℝ) := by rw [hdet]; push_cast; ring
+    rw [this]; exact_mod_cast h2
+  · obtain ⟨h1, -⟩ := hr.det_sq_bounds
+    rw [norm2, norm2, ← Real.sqrt_mul (by exact_mod_cast nsq_nonneg v₁)]
+    rw [Real.sqrt_le_left (by positivity)]
+    have h3 : (Real.sqrt 3) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hs3 : 0 < Real.sqrt 3 := by positivity
+    have hd : ((det2 v₁ v₂ ^ 2 : ℤ) : ℝ) = ((det2 w₁ w₂ : ℤ) : ℝ) ^ 2 := by
+      rw [hdet]; push_cast; ring
+    have h1' : 3 * ((nsq v₁ : ℝ) * nsq v₂) ≤ 4 * ((det2 w₁ w₂ : ℤ) : ℝ) ^ 2 := by
+      rw [← hd]; exact_mod_cast h1
+    rw [mul_pow, div_pow, h3, sq_abs]
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by norm_num : (0 : ℝ) < 3)]
+    nlinarith
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- **Step 3(b)'s Lagrange–Gauss runs in time `O((ln B₀)³)`** (Proposition 2.3(1),
+`prop_2_3_1`), `B₀ ≥ 2` a bound on `‖(N, 0)‖₂`, `‖(z, 1)‖₂`, `N ≠ 0` (the sign normalisation is
+free). -/
+theorem time_lgOutC_le [StatedStepCosts prim.C] {N z : ℤ} (hN : N ≠ 0) {B₀ : ℕ} (hB₀ : 2 ≤ B₀)
+    (hw : nsq (N, 0) ≤ (B₀ : ℤ) ^ 2 ∧ nsq (z, 1) ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) :
+    (prim.lgOutC N z).time ω ≤
+      ((4 * prim.C) * lg (B₀ + 1) ^ 3 + 12 * (prim.C * lg (B₀ + 1) ^ 2) : ℕ) := by
+  have h := ((prop_2_3_1 (N, 0) (z, 1) (by simp [det2, hN]) B₀ hB₀ hw).2.1 prim (evens ω)).2.1
+  simp only [lgOutC, Comp.time, Comp.bind_eq, Comp.bindRest] at h ⊢
+  rcases hc : prim.lgC (N, 0) (z, 1) (evens ω) with _ | ⟨x, k⟩
+  · rw [hc] at h
+    simp only [Option.elim_none, top_le_iff] at h
+    exact absurd h (by exact_mod_cast ENat.natCast_ne_top _)
+  · rw [hc] at h; simpa [Comp.pure] using h
+
+/-- **Step 3(b)'s Lagrange–Gauss runs in space `O(ln B₀)`** (Proposition 2.3(1), `prop_2_3_1`):
+`≤ (2C + 19) lg(B₀ + 1)`, `B₀ ≥ 2` a bound on `‖(N, 0)‖₂`, `‖(z, 1)‖₂`, `N ≠ 0`; the output
+pair, held at the end, has norms `≤ B₀` too (the sign normalisation is free). -/
+theorem space_lgOutC_le [StatedStepCosts prim.C] {N z : ℤ} (hN : N ≠ 0) {B₀ : ℕ} (hB₀ : 2 ≤ B₀)
+    (hw : nsq (N, 0) ≤ (B₀ : ℤ) ^ 2 ∧ nsq (z, 1) ≤ (B₀ : ℤ) ^ 2) (ω : ℕ → Bool) :
+    (prim.lgOutC N z).space ω ≤ ((2 * prim.C + 19) * lg (B₀ + 1) : ℕ) := by
+  set ℓ := lg (B₀ + 1)
+  have hl : 1 ≤ ℓ := le_max_left _ _
+  have hspc := fun ω' =>
+    ((prop_2_3_1 (N, 0) (z, 1) (by simp [det2, hN]) B₀ hB₀ hw).2.1 prim ω').2.2
+  refine Comp.space_bind_le hspc (fun ω' x hx ω'' => ?_) ω
+  have hI : nsq x.1 ≤ ((B₀ + 1 : ℕ) : ℤ) ^ 2 ∧ nsq x.2 ≤ ((B₀ + 1 : ℕ) : ℤ) ^ 2 := by
+    have h1 : (B₀ : ℤ) ^ 2 ≤ ((B₀ + 1 : ℕ) : ℤ) ^ 2 := by push_cast; nlinarith
+    exact prim.out_lgC_inv (hw.1.trans h1) (hw.2.trans h1) ω' x hx
   have hb1 := bits_le_of_nsq_le hI.1
   have hb2 := bits_le_of_nsq_le hI.2
   have hbs : Sized.bits x = Sized.bits x.1 + Sized.bits x.2 := rfl
-  have hsplit : (2 * prim.C + 19) * lg B₀ = 2 * (prim.C * lg B₀) + 19 * lg B₀ := by ring
+  have hsplit : (2 * prim.C + 19) * ℓ = 2 * (prim.C * ℓ) + 19 * ℓ := by ring
   simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
   rw [hbs, hsplit]
-  exact_mod_cast (by omega : Sized.bits x.1 + Sized.bits x.2 ≤ 2 * (prim.C * lg B₀) + 19 * lg B₀)
+  exact_mod_cast (by omega : Sized.bits x.1 + Sized.bits x.2 ≤ 2 * (prim.C * ℓ) + 19 * ℓ)
 
 end Primitives
-
 
 /-! ### The non-skewness reduction of Lemma 3.6(2) (proof, PDF p. 25)
 

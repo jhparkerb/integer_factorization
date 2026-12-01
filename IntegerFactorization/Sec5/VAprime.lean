@@ -90,7 +90,7 @@ theorem card_modSquares_VA_le (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)}
     Nat.card (modSquares (VA θ hθ c)) ≤ Nat.card (modSquares (VA θ hθ 1)) *
       2 ^ (Module.finrank ℚ K * c.primeFactors.card) := by
   classical
-  obtain ⟨hsq, hfin1, -⟩ := sqSub_le_VA_and_card_modSquares_le θ hθ
+  obtain ⟨hsq, hfin1, -⟩ := prop_2_5_2 θ hθ
   obtain ⟨hSfin, hScard⟩ := maxOverDvd_card θ c
   have : Finite (maxOverDvd θ c) := hSfin.to_subtype
   set sq := sqSub Kˣ
