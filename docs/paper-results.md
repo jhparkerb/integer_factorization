@@ -19,12 +19,14 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 23 were in the paper's form and on the path already. 4 deleted by the dead-code removal
-(`e112cbd`, `7b4bf17`) are restored in the paper's form and are on the path: Lemma 5.3 (the
-proof's Step 3 goes through it, with the conditioning of `paper.txt:3893-3898` formalized), Lemma
-2.8(1), Lemma 2.8(3) and Lemma 3.6(4). 2 are restated in the paper's form and the proof
-rerouted: Lemma 4.3 (a probability under `Unif(G_box)`) and Proposition 2.4 (the clause
-`R_n ≤ (n+1)W₀Cⁿ`). 16 are open; they are listed at the end with the work each needs.
+45 rows. 40 are in the paper's form and on the path, the paper's use matched: the 23 that already
+were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
+3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
+pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
+Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
+rerouted. 5 are open: Proposition 2.6(5)(ii), Lemma 3.6(2), 4.2(2), 4.6(1) and 5.2. Each is
+recorded below, with what blocks it ("Open rows"). One defect found on the way is recorded under
+"Queued bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -38,24 +40,24 @@ proof steps.
 
 | Result | Use (`paper.txt`) | Paper form in Lean | Path | Variant used / status |
 |---|---|---|---|---|
-| Prop. 2.2(1) | L4.2(2) proof 2424; L4.2(3)(b) proof 2530-2534 | MISSING as one statement. The clauses are separate theorems: `dual_sup_norm_ge` (Prop22.lean), `lambda_lll_det_and_tile_sup_le` and `volume_tileAt` (Prop22Box.lean), `lll_norm_sq_le_of_scaled_lambda_sub` (Prop22LLL.lean, for sublattices `S ⊇ q₁Λₙ`; `q₁ = 1` is the paper's). The index `[ℤⁿ : Λₙ] = N` is not stated. | pieces ON | The pieces are used directly. Open. |
+| Prop. 2.2(1) | L4.2(2) proof 2424; L4.2(3)(b) proof 2530-2534 | `prop_2_2_1` (Prop22Box.lean): `[ℤⁿ : Λₙ] = N` (the index of `lambdaSub`), the dual bound, and for every `(3/4)`-LLL-reduced basis `|det| = N`, `‖b_j‖₂ ≤ 2^{(n+3)/2} G`, `Vol(P_n) = N`, `sup ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. Hypotheses weaker than the paper's (`N, G ≥ 1`, any `m` with `g₁ m ≡ g₀`, no `gcd(g₁, N) = 1`). | ON | The sampler (`LatticeDraw.lean`), `short_rep` (Sec4/Laplace.lean) and Prop. 2.2(2)'s proof use it. At 2530-2534 the paper applies the dual bound to `q₁ y` and repeats the LLL induction; `sub_basis` (Sec4/FiberLattice.lean) takes the dual bound from `prop_2_2_1` and runs the induction (`lll_tile_sup_le_of_scaled_lambda_sub`). |
 | Prop. 2.2(2) | L4.2(2) proof 2435 | `prop22_box` (Prop22Box.lean) | ON | Used through `Params.boxCoset_card_bounds_of_width_ge` (a corollary with `W_min` replaced by a lower bound). |
-| Prop. 2.3(1) | L3.6 proofs 2041, 2058, 2130; Def. 6.1 Step 3(b) 3732 | MISSING as one statement. Pieces: `lagrangeGauss_spec`, `LGReduced`, `LGReduced.norm_ge_v1`, `LGReduced.norm_ge_v2`, `LGReduced.det_sq_bounds` (Lattice2.lean; `λ₂` only implicitly, the determinant bound squared), `lagrangeGauss_form_bound` (Elementary.lean, on scalars); cost `Primitives.time_lgC_le`, `Primitives.space_lgC_le` given the stated per-step cost. | pieces ON | Open. |
+| Prop. 2.3(1) | L3.6 proofs 2041, 2058, 2130; Def. 6.1 Step 3(b) 3732 | `prop_2_3_1` (Sec6/LagrangeGaussComp.lean): `lagrangeGauss` returns a reduced basis of `Λ`; for every `Primitives`, `Primitives.lgC` returns it on every coin sequence in time `≤ 4C lg(B₀+1)³ + 12C lg(B₀+1)²` and space `≤ (2C+19) lg(B₀+1)`; every reduced basis has the quadratic-form bound, `‖v₁‖₂ = λ₁`, `‖v₂‖₂ = λ₂` and `det ≤ ‖v₁‖₂‖v₂‖₂ ≤ (2/√3) det`. | ON | Prop. 2.3(2)'s proof (`lgOut_eq`, Prop23.lean); Lemma 3.6(2)'s proof (`exists_redBasis`, `RedBasis.nsq_v₂_le`, Sec3/LatticeBox.lean; `redBasis_lg`, `coord_sq_le`, Sec6/BoxSampler.lean); Step 3(b)'s value (`lgOut_inLz`, Sec6/Step3.lean) and cost (`time_lgOutC_le`, `space_lgOutC_le`, then `bnd_lgOutC`). The non-skewness test's cost is a stated charge (row Lemma 3.6(2)). |
 | Prop. 2.3(2) | Thm 1.1 Step 3, 3899-3910 | `splitEvent_prob_ge` (Prop23.lean). Hypotheses weaker than the paper's; the bound is the paper's (`|Q_N| 2^{ω(N)} = φ(N)`). | ON | Used as the paper does (`s = 1`, `Q = Q_good`). |
 | Prop. 2.4 | L4.4 proof 2991; L4.3, L4.4(2) | `prop_2_4` (Prop24.lean); the clause `R_n ≤ (n+1)W₀Cⁿ` is added (`Rn_le_succ_mul_pow`). The expectation over `w ∼ Unif` is written as the average over the box. | ON | Used through `box_window`. |
-| Prop. 2.5(1) | L5.1 proofs 3448-3450; §4.5 3116 | Differs from the paper: `lenAt_mul_and_comap_eq` (Alg/Lengths.lean) in a general setting (any number field, `θ ∈ O_K`); uniqueness of the extension to `K^×`, `A ⊗ ℤ_(p) = O_K ⊗ ℤ_(p)` and `l = ord` on `K^×` are not stated. | ON | Used directly. Open. |
-| Prop. 2.5(2) | L5.1(2) proof 3448; L5.2 proof 3555 | Split over several theorems: `sqSub_le_VA_and_card_modSquares_le` (Lengths.lean; the dimension bound as a cardinality `≤ 2^…`) and `deriv_mul_ringOfIntegers_mem_adjoin` (Prop25.lean). | ON | Used directly. Open. |
+| Prop. 2.5(1) | L5.1 proofs 3448-3450; §4.5 3116 | `prop_2_5_1` (Alg/Lengths.lean), for any `θ ∈ 𝓞_K` generating `K` (the paper's `θ = a_d α_rt` is a case): lengths finite and additive, the unique extension to a homomorphism `K^× → ℤ`, and for `p ∤ Δ̃`: `A ⊗ ℤ_(p) = 𝓞_K ⊗ ℤ_(p)` (every `y ∈ 𝓞_K` has `m y ∈ A` for some `m` prime to `p`), the bijection of primes, `l = ord_𝔓` on `K^×`. | ON | Lemma 5.1's proofs use it (`even_ordO_of_mem_VA_c`, Sec5/RelDisc.lean). |
+| Prop. 2.5(2) | L5.1(2) proof 3448; L5.2 proof 3555 | `prop_2_5_2` (Alg/Lengths.lean): `(K^×)² ⊆ V_A`, `dim_{𝔽₂} V_A/(K^×)² ≤ 2d log₂(|Δ̃|+4) + d` (`dimF2Sq`), `f̃′(θ)𝓞_K ⊆ A`. | ON | Lemma 5.1(2)'s proof (`VA'_card_bound`, Sec5/Certification.lean; `card_modSquares_VA_le`, Sec5/VAprime.lean) and Lemma 5.2's proof (Sec5/Lemma52Root.lean, Sec5/Certification.lean) use it. |
 | Prop. 2.6(1), PNT | L3.5 proofs 1479, 1521; Step 3 3901 | `ClassicalInputs.pnt` (`PNTWithError`) | ON | |
-| Prop. 2.6(1), Brun–Titchmarsh | L3.5(3) proof 1610 | `ClassicalInputs.brunTitchmarsh` (`BrunTitchmarsh`) | off (no proof reads the field) | The Lean proof of the step at 1610 does not use it; how it bounds that prime count was not checked. Open. |
+| Prop. 2.6(1), Brun–Titchmarsh | L3.5(3) proof 1610 | `ClassicalInputs.brunTitchmarsh` (`BrunTitchmarsh`) | ON | `prime_count_short` (Sec3/APAsymptotic.lean) bounds the primes of the short window by Brun–Titchmarsh, as at 1610. The earlier proof bounded the same count by the PNT error term at both ends of the window (`ln y ≥ 17 Λ_{1/3} ≫ (ln ln N)⁴` made it smaller than the window's mass). With Brun–Titchmarsh the window count is `≤ 13 δy/ln y`, so `tuple_window_mass` gives `80 δ Z_P^{4u₀−1}` (the paper's `30` uses `Z_P ≥ 0.68/ln y₁`; here `Z_P ≥ 1/(3 ln y₁)`), absorbed by `cont_const` (`1600 √u₀ ≤ e^{(ln ln N)²}`). |
 | Prop. 2.6(2) | L3.3(2) proof 1324 | `ClassicalInputs.polyaVinogradov` | ON | |
 | Prop. 2.6(3) | L5.1(3) proof 3504 | `ClassicalInputs.landauPage` | ON | |
 | Prop. 2.6(4) | L3.2 proof 1203 | `ClassicalInputs.largeSieve` | ON | |
-| Prop. 2.6(5)(i) | L5.1(3) proof 3492-3499 | Differs from the paper: `ClassicalInputs.stark` states the second sentence only (a real zero `β < 1` in the box); "at most one zero, real and simple" is dropped. | ON | A weaker assumption; the proof takes the sup over real zeros. Open. |
-| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | Differs from the paper: `ClassicalInputs.chebotarev` states two cases (`E = K`; `[E:K] = 2` with the inert class); the paper's statement covers any Galois `E/K` and any class `C`. | ON | The two cases are what the proof uses. Open (large). |
+| Prop. 2.6(5)(i) | L5.1(3) proof 3492-3499 | `ClassicalInputs.stark` (`StarkLemma`): at most one zero in Stark's box, real and simple, and the quadratic-subfield clause. Zeros range over `s ≠ 1` (the continuation's value at the pole is unconstrained). | ON | The proof uses the third clause; the possible exceptional term is the sup over real box zeros (`exceptionalTerm`), which the first clause makes the one `β₀`. |
+| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | Differs from the paper: `ClassicalInputs.chebotarev` states two cases (`E = K`; `[E:K] = 2` with the inert class). | ON | Open (see "Open rows"). |
 | Lemma 2.8, head | Thm 1.1 3827; Step 3 3879 | `valid_and_Kch_add_one_le` (Params.lean). Computability is the cost-model hypothesis `StatedStepCosts`. | ON | |
-| Lemma 2.8(1) | Step 3 3901 | `lemma_2_8_1` (Params.lean), restored: the non-asymptotic clauses and the `o(1)` clauses (`∀ ε > 0`, from some threshold on). | ON | `FiberLaplace.lean` uses `lemma_2_8_1.1`. Step 3 (`L13_le_splitEventBound`, Step3.lean) derives its numerics from `Params` facts under `LargeN` directly. Partly open. |
+| Lemma 2.8(1) | Step 3 3901 | `lemma_2_8_1` (Params.lean): the non-asymptotic clauses and the `o(1)` clauses (`∀ ε > 0`, from some threshold on). | ON | `FiberLaplace.lean` uses `lemma_2_8_1.1`; Step 3's `L13_le_splitEventBound` (Sec6/Step3.lean) takes `Q₀^{r₀} ≤ √N/2` and `Q₀^{2r₀} ≥ N/8` from it, as at 3901. |
 | Lemma 2.8(2) | L4.2(2) proof 2435 | `lemma_2_8_2` (Params.lean) | ON | |
-| Lemma 2.8(3) | L3.6 proof 2053; L4.4 proofs 2946, 3056, 3102; L4.6(1) proof 3233 | `lemma_2_8_3` (Params.lean), restored: ladder (`descent_ladder_bounds`) and chain (`descent_chain_bounds`). | ON | DescentNodeBound and DescentCostNum use it. The chain clause at `Lemma441.lean` (two sites) uses `Params.chain` under `Spec` and `LargeN` directly. Partly open. |
+| Lemma 2.8(3) | L3.6 proof 2053; L4.4 proofs 2946, 3056, 3102; L4.6(1) proof 3233 | `lemma_2_8_3` (Params.lean): ladder (`descent_ladder_bounds`) and chain (`descent_chain_bounds`). | ON | DescentNodeBound and DescentCostNum use it; the two chain uses of Sec4/Lemma441.lean (`ev_prod_bound`, `prodΔ_le`) take its chain clause (`Params.DescentChain`) from `lemma_2_8_3`'s threshold (`eventually_descentChain`). |
 | Lemma 2.8(4) | L3.5 proof 1430; L3.6 proof 2036; L4.3 2663; L4.4 3081 | `lemma_2_8_4` (Params.lean) | ON | |
 
 ## Section 3
@@ -65,49 +67,87 @@ proof steps.
 | Lemma 3.1(1), (2) | L3.5 proofs 1695-1890 | `lemma_3_1` (Sec3/Gevrey.lean) | ON | |
 | Lemma 3.2 | L3.5 proofs 1491, 1505 | `lemma_3_2` (Sec3/HybridLargeSieve.lean) | ON | |
 | Lemma 3.3(1), (2) | L3.5 proofs 1741-1799 | `lemma_3_3_1`, `lemma_3_3_2` (Sec3/Brun.lean) | ON | |
-| Lemma 3.5(1) | L4.4 2821 | A theorem and a charge: `wt_support_range` (Sec3/Weight.lean) states the arithmetic part; computability is the charge `StatedStepCosts.wTilde`. | ON | Open. |
+| Lemma 3.5(1) | L4.4 2821 | `lemma_3_5_1` (Sec3/Weight.lean): support, range, denominators, the values `1/(4u₀)` and `1`. Computability is the cost-model hypothesis `StatedStepCosts.wTilde` (as Lemma 2.8's), charged by the step `DescCtx.wtC`, which returns `w̃(n)` from the factorization. | ON | |
 | Lemma 3.5(2) | L3.6 2037 | `lemma_3_5_2` (Sec3/APAsymptotic.lean) | ON | |
-| Lemma 3.5(3) | L4.3, L4.4 proofs 2663-2824, 2949-3081; 2120 | MISSING as one statement: `nu_bounds_ZP_pow_and_lower`, `abs_nu_nubar_sub_nu_le`, `nu_tuned_le_log_pow_mul`; part (iii) adds hypotheses (`TunedGood`, `num/den ≤ N²`, `b ≤ 0.96`). | pieces ON | Open. |
+| Lemma 3.5(3) | L4.3, L4.4 proofs 2663-2824, 2949-3081; 2120 | `lemma_3_5_3` (Sec3/APAsymptotic.lean). "In the range of Lemma 2.8(4)" is `TunedGood` with `4u₀ ≤ 0.96 Υ(N)` and a rational `X*` with numerator and denominator `≤ N²`, the domain on which Lemma 2.8's proof evaluates Definition 2.7(3) (PDF p. 12). | ON | Uses go through its parts `nu_bounds_ZP_pow_and_lower`, `abs_nu_sub_nu_le`, `abs_nu_nubar_sub_nu_le` and `nu_tuned_le_log_pow_mul`, each proved from `lemma_3_5_3`; Lemma 3.5(4)'s proofs use them too. |
 | Lemma 3.5(4)(a) | L4.3, L4.4 | `lemma_3_5_4a` (Sec3/Lemma354a.lean) | ON | |
 | Lemma 3.5(4)(b) | L4.4 | `lemma_3_5_4b` (Sec3/APAsymptotic.lean) | ON | |
 | Lemma 3.6(1) | L4.4 | `lemma_3_6_1` (Sec3/LatticeBox.lean) | ON | |
-| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | Split over several theorems: the counts are `card_latBox_bounds_of_nonSkewed` (LatticeBox.lean); the non-skewness test cost is the charge `StatedStepCosts.nonSkew`; the sampler facts are proved for Def. 4.5's capped sampler. | ON | Open. |
+| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | Split over several theorems: the counts are `card_latBox_bounds_of_nonSkewed` (LatticeBox.lean); the non-skewness test cost is the charge `StatedStepCosts.nonSkew`; the sampler facts are proved for Def. 4.5's capped sampler (Sec6/BoxSampler.lean, Sec6/BoxCost.lean). | ON | Open (see "Open rows"). |
 | Lemma 3.6(3) | L4.4 | `lemma_3_6_3` (Sec3/LatticeBox.lean) | ON | |
-| Lemma 3.6(4) | L4.4 2887ff; L4.6 3292, 3305 | `lemma_3_6_4` (Sec3/Lemma364.lean), restored: `∃ A_clean`, `CleanSet`. | ON | The descent analysis now uses `Params.acleanOf`, the set `lemma_3_6_4` provides (`cleanSet_acleanOf`), instead of the explicit `AcleanSet`. |
+| Lemma 3.6(4) | L4.4 2887ff; L4.6 3292, 3305 | `lemma_3_6_4` (Sec3/Lemma364.lean), restored: `∃ A_clean`, `CleanSet`. | ON | The descent analysis uses `Params.acleanOf`, the set `lemma_3_6_4` provides (`cleanSet_acleanOf`). |
 
 ## Sections 4 and 5
 
 | Result | Use (`paper.txt`) | Paper form in Lean | Path | Variant used / status |
 |---|---|---|---|---|
 | Lemma 4.2(1) | L5.2, Def. 4.5 | `lemma_4_2_1` (Sec4/Lemma421.lean) | ON | |
-| Lemma 4.2(2) | Step 3 3882; L4.6 3217-3309 | MISSING as one statement. Pieces: `PolyCtx.Palg`, `lapSampler_some_le`, `lapSampler_none_le`, `Palg_tv`, `P0_PLap_tails_le`, `expTime_lapSampler_le`, `space_lapSampler_le`. There is no uncapped sampler; time is bounded in expectation. | pieces ON | The capped pair law is `palgDist_samplerLaw_and_pair_ge`; the paper makes the same step (3882-3885). Open. |
+| Lemma 4.2(2) | Step 3 3882; L4.6 3217-3309 | MISSING as one statement. Pieces: `PolyCtx.Palg`, `lapSampler_some_le`, `lapSampler_none_le`, `Palg_tv`, `P0_PLap_tails_le`, `expTime_lapSampler_le`, `space_lapSampler_le`. There is no uncapped sampler; time is bounded in expectation. | pieces ON | Open (see "Open rows"). |
 | Lemma 4.2(3)(a)-(c) | L4.4 | `lemma_4_2_3` (Sec4/Laplace.lean) | ON | |
 | Lemma 4.2(4) | L4.4 | `lemma_4_2_4` (Sec4/Laplace.lean). It assumes `0 ≤ ε_tail` where the paper's `P₀(·∣U)` presumes `Z₀(U) > 0`; the paper's hypotheses imply `0 ≤ ε_tail`. | ON | |
-| Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), restated as a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
+| Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
 | Lemma 4.4(1) | L4.6 | `lemma_4_4_1` (Sec4/Lemma441.lean) | ON | |
 | Lemma 4.4(2) | L4.6 | `lemma_4_4_2` (Sec4/Lemma442.lean) | ON | |
-| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | MISSING. The node count and the range of the integers passed to `Factor` exist only inside the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). | — | Open (large). |
+| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | MISSING. The node count and the range of the integers passed to `Factor` exist only inside the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). | — | Open (see "Open rows"). |
 | Lemma 4.6(2) | Step 3 3882 | `lemma_4_6_2C_palg` (Sec6/Lemma46C.lean), for Def. 4.5's capped tree (the paper caps it; DEVIATIONS (m)). | ON | |
-| Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean); `𝔭` of degree 1 is not stated. | ON | Open (small). |
-| Lemma 5.1(2) | L5.1(3) proof 3488 | Split over several theorems: `card_modSquares_VA'_and_discr_le` and its `2^{(ln N)²}` form (Certification.lean); cardinality form, `|c_i| ≤ 2M` in place of "4.2(1)". | ON | Open. |
-| Lemma 5.1(3) | Steps 2-4 | MISSING as one statement: `charVal_hom_eq_prod_jacobiSym`, `chDraw_cost_le`, `chDraw_timeout_le`, `jointKernel_card_le_four_frac_ge` (99/100 in counts). | pieces ON | `chDraw_jointKernel_card_le_four_ge` (98/100), as the paper at 3886. Open. |
-| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean) | off (Unused keep-list) | Bypassed: Step 4 uses `FormField.sqrtV_spec`, `Primitives.sqrtCV_eq`, `detB_sqrtC`, `detVal_sqrtC` directly. The cost argument applies the cost on setups where `f̃ mod 3` need not be irreducible, outside the lemma's hypotheses; the value argument (`sqrtCVList_spec`) has no `Primitives` in scope. Open. |
+| Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean), with `𝔭₀` of degree 1 (`|A/𝔭₀| = p`). | ON | |
+| Lemma 5.1(2) | L5.1(3) proof 3488 | `lemma_5_1_2` (Sec5/Certification.lean): `dim_{𝔽₂} H′` (`dimF2Sq`) `≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, the quadratic extensions' degree and discriminant, and `≤ (ln N)²` from some `N` on under `|c_i| ≤ 2M` (implied by Lemma 4.2(1)). | ON | Lemma 5.1(3)'s proof (Sec5/Lemma513.lean) uses it. |
+| Lemma 5.1(3) | Steps 2-4 | `lemma_5_1_3` (Sec6/CharCert.lean): the characters (homomorphisms, Legendre-symbol formula; with `Q₀ < ℓ`, `c_d < ℓ`, which `ℓ > x_ch/2` gives), the sampling cost from some `N` on for every `Primitives`, the timeout `≤ L_N(1/3, −1)`, and `P[|E₁||E₂| ≤ 4] ≥ 99/100` under the uniform law on `I_ch(1)^{L_ch} × I_ch(2)^{L_ch}` (`|E₁||E₂| ≤ 4` is `dim_{𝔽₂}(E₁ × E₂) ≤ 2`). | ON | Step 2's `98/100` (`chDraw_jointKernel_card_le_four_ge`, as at 3886), Step 2's time (`tb_charsC`) and Step 3's character values (Sec6/Step3.lean) use it. The space bound on every coin sequence uses the per-proposal bounds `chDraw_cost_le_of_props_le`, which hold for every input. |
+| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean) | off (Unused keep-list) | Open (see "Open rows" and "Queued bug fixes"). |
 | Lemma 5.3 | Step 3 3952 | `lemma_5_3` (Dixon.lean) restored, in probability form | ON | Step 3's Dixon bound `Phase.Blind.step_dixon` goes through it after the conditioning of 3893-3898 (`Phase.cond_units_prefix`, Sec6/DrawCond.lean). |
 
 ## Open rows
 
-- **Small** (state the paper's form from existing pieces, route the uses through it):
-  Proposition 2.2(1) (needs `[ℤⁿ : Λₙ] = N`), 2.3(1), 2.5(1), 2.5(2); Lemma 3.5(1), 3.5(3),
-  5.1(1), 5.1(2); and the remaining uses of Lemma 2.8(1) (Step 3's numerics in Step3.lean) and of
-  the chain clause of Lemma 2.8(3) (two sites in Sec4/Lemma441.lean, which need the threshold of
-  `lemma_2_8_3` threaded through their callers).
-- **Medium**: Lemma 3.6(2) (the algorithmic half is a charge); Lemma 4.2(2) (one statement; large
-  if the uncapped Las Vegas sampler must be modelled); Lemma 5.1(3) (one statement, in
-  probability form); Lemma 5.2 (route Step 4's cost and values through `lemma_5_2_alg`: the cost
-  bound is applied on setups without `f̃ mod 3` irreducible, and the value lemma
-  `sqrtCVList_spec` has no `Primitives` in scope).
-- **Large**: Lemma 4.6(1) (not stated at all); Proposition 2.6(5)(ii) (general Chebotarev for any
-  Galois `E/K` and class, then the derivation of the two cases used).
-- **Classical inputs**: Proposition 2.6(5)(i) is assumed in a weaker form; Brun–Titchmarsh is
-  assumed and never used, since the Lean proof of the step at `paper.txt:1610` does not use it
-  (how it does without it was not checked).
+- **Proposition 2.6(5)(ii)** (general Chebotarev). Not done. The general form needs, for a
+  Galois `E/K` and a class `C ⊆ Gal(E/K)`, the primes `𝔭` of `𝓞_K` unramified in `E`
+  (Mathlib's `Algebra.IsUnramifiedIn`) whose Frobenius at some `𝔓 ∣ 𝔭` lies in `C`
+  (`σ x ≡ x^{N𝔭} mod 𝔓` on `𝓞_E`, through `galRestrict`). A prototype of these two predicates
+  compiles, and for `E = K` the predicate holds at every nonzero prime (so case (a) follows).
+  Case (b) needs, for `[E:K] = 2`: `𝔭` inert iff unramified with Frobenius `≠ 1`. The route is
+  Mathlib's `ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn` (`g e f = 2`) and the
+  Frobenius in the decomposition group, which require a `MulSemiringAction Gal(E/K) 𝓞_E` and
+  `IsGaloisGroup Gal(E/K) 𝓞_K 𝓞_E` built for rings of integers. That derivation was not
+  written; the field still states the two cases.
+- **Lemma 3.6(2)**. The counts are used by Sec3/Lemma364.lean and Sec4/Lemma43 (proofs of Lemma
+  3.6(4) and 4.3), and the test and sampler are the programs `DescCtx.nonSkewC` and
+  `DescCtx.boxPropC` of Sec6/DescentTreeComp.lean, whose module imports Sec3/Lemma364.lean and
+  Sec4/Lemma43. One statement holding the three parts therefore sits after those proofs, and
+  the count uses cannot go through it without moving the sampler's definition before them. Not
+  done.
+- **Lemma 4.2(2)**. The paper's sampler is an uncapped Las Vegas machine with expected time;
+  the formalization has only Definition 6.1's capped sampler, and the capped deterministic-time
+  claim is not provable, since the §2.1 uniform primitive is given expected time only
+  (docs/costs.md, Lemma 4.2(2) row). One statement needs a modelling decision. Not done.
+- **Lemma 4.6(1)**. Not stated; the node count and the range of the integers passed to `Factor`
+  live in the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). Not done.
+- **Lemma 5.2**. Step 4 reaches setups where `f̃ mod 3` is reducible: the setup's `h₀` comes from
+  the §2.1 primitive `irredF3`, whose specification fixes only its law, so on a null set of coin
+  sequences it may return a reducible polynomial. The time analysis runs on `SetupOK`, which
+  carries `f̃ mod 3` irreducible (`SetupOK.sqrt`); the space analysis runs on every coin
+  sequence (`SetupOKAll`), which does not. Routing Steps 3–4 through `lemma_5_2_alg` waits for
+  the fix queued below.
+
+## Queued bug fixes
+
+Bugs found during this pass, not fixed (owner instruction): each is queued with its location,
+the class it belongs to, and the proposed fix.
+
+- **`Primitives.irredF3` may return a reducible `h₀` (v0).** Location: the field `irredF3` of
+  `Primitives` (CostModel.lean), its uses in Steps 1–2 (`h0C`, Sec6/PhaseSetupC.lean) and the
+  every-coin-sequence space analysis of Steps 4–5 (`Step45HypAll`, Sec6/Step45CostC.lean). What
+  is wrong: the specification fixes only the law of a successful output (uniform on `IrredF3 d`),
+  so on a null set of coin sequences a returned `h₀` may be reducible, `f̃_ι mod 3` is then
+  reducible, and Step 4 runs Lemma 5.2's algorithm outside the lemma's hypothesis. The cost
+  bound it applies (`Primitives.detB_sqrtC`) does not need the hypothesis, so no theorem is
+  false, but `Factor` reaches inputs the paper's argument excludes. Class: a sampler's
+  specification constrains its law and not the support of every output, so an analysis over
+  every coin sequence sees outputs outside the support; `uniform` and `bernoulli` have the same
+  form of specification and are to be audited with it. Proposed fix: state in `irredF3`'s
+  specification that every returned `h` lies in `IrredF3 d` (the witness `Witness.irredC`
+  returns only polynomials that pass its irreducibility test); add `h₀ ∈ IrredF3 P.d` to
+  `SetupOKAll`; add `f̃ mod 3` irreducible to `SqrtCostBound` and prove `exists_sqrtCostBound`
+  from `lemma_5_2_alg`.
+- **Stale names after the naming audit (v1), fixed before the owner's instruction.** balC N l
+  (in Sec6/ZPolyInt.lean) and esk_side (in Sec4/Lemma441.lean) named declarations that 475b94c
+  renamed (now `balListC` and `E0_sl_badg_le`). Found by the extended `scripts/DocRefs.lean` and fixed in the commit that extends it;
+  the checker is the audit of the class.

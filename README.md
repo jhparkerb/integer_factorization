@@ -64,6 +64,9 @@ Documentation:
 - `docs/classical-inputs.md`: each field of `ClassicalInputs` against its source (quote,
   comparison, derivation, verdict). The small-case checks of C2, C3 and C5 are
   `scripts/classical_small_cases.py`, run by hand.
+- `docs/paper-results.md`: every numbered result of the paper that the proof uses, with the Lean
+  declaration stating it in the paper's form and whether the proof of `Theorem_1_1` goes through
+  it; the open rows and the queued bug fixes are listed at its end.
 
 ## Building
 

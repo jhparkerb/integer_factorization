@@ -1,6 +1,6 @@
 # `Factor` against the paper: Definitions 6.1 and 4.5, line by line
 
-Every anchor (a name followed by its `File.lean:N`) is at commit `c37fd09` (main). Line references
+Every anchor (a name followed by its `File.lean:N`) is at commit `7c0e022` (main). Line references
 inside the Reason column (`:N`, `File.lean:N` without a name) are pinned to commit `7345234`.
 Paths are under `IntegerFactorization/`. The paper is paper.pdf (search: `paper.txt`):
 
