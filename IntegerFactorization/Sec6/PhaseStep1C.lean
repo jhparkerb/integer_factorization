@@ -532,7 +532,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
     Params.evLargeN).and (Params.gboxDraw_none_le_ev.and shift_basic))).mono
     fun P hP hall hB prim _ fac hfac hfacOk => ?_
   obtain ⟨⟨h43, h46⟩, ⟨hsamp, hL⟩, hnone, hsh⟩ := hall
-  obtain ⟨-, hcnt⟩ := h43 hB
+  obtain ⟨-, hprob⟩ := h43 hB
   obtain ⟨h1, hnone⟩ := hnone hB
   have hd : 3 ≤ P.d := by
     have := hsh.1; have := (Params.d_odd (P := P)); obtain ⟨k, hk⟩ := this; omega
@@ -584,9 +584,22 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
           rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by norm_num)]; norm_num
       _ ≤ 1 - (P.gboxDraw prim).outProb (· = none) := tsub_le_tsub_left htG _
       _ ≤ _ := tsub_le_iff_left.2 hmass
+  -- Lemma 4.3's probability under `Unif(G_box)`, in counts
   have hcard : ENNReal.ofReal (9 / 10) * P.Gbox.card ≤ Ggood.card := by
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_natCast]
-    exact ENNReal.ofReal_le_ofReal hcnt
+    have hne : (P.Gbox.card : ℝ≥0∞) ≠ 0 := by
+      intro h0
+      rw [Nat.cast_eq_zero, Finset.card_eq_zero] at h0
+      rw [h0, Finset.coe_empty, ProbabilityTheory.uniformOn_empty_meas,
+        MeasureTheory.Measure.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero,
+        ENNReal.ofReal_eq_zero] at hprob
+      norm_num at hprob
+    have hset : (P.Gbox : Set (ℕ × ℕ)) ∩ {g | (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
+        (P.goodRootPrimes g.1 g.2).card} = (Ggood : Set (ℕ × ℕ)) := by
+      ext g; simp [Ggood]
+    rw [← ProbabilityTheory.uniformOn_inter_self (Finset.finite_toSet _), hset,
+      ProbabilityTheory.uniformOn_apply_finset, Finset.inter_eq_right.2 (Finset.filter_subset _ _),
+      ENNReal.le_div_iff_mul_le (Or.inl hne) (Or.inl (by simp))] at hprob
+    exact hprob
   refine le_trans ?_ hstep
   calc (3 / 4 : ℝ≥0∞) ≤ ENNReal.ofReal (9 / 10) * ENNReal.ofReal (99 / 100) *
         (ENNReal.ofReal (99 / 100) * ENNReal.ofReal (9 / 10 - 1 / 100)) := by

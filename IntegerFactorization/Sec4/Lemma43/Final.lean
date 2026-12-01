@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec4.Lemma43.Bins
+import Mathlib.Probability.UniformOn
 
 /-!
 # Lemma 4.3, part 7: slope-bin step, `card_subBlock_fail_le`, `lemma_4_3`.
@@ -350,9 +351,9 @@ theorem card_subBlock_fail_le (hC : ClassicalInputs) : EvParams fun P => ∀ q s
 
 -- The global assembly (sum over sub-blocks and primes, Markov) is one long proof.
 open Classical in
-/-- **L4.3** With probability `≥ 9/10` over `(g₀, g₁) ∼ Unif(G_box)`,
-`|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`; and `|G_box| > |[G,2G]²|/4` (rejection acceptance). -/
-theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
+/-- Lemma 4.3 in counts: at least `9/10` of `G_box` has `|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`;
+and `|G_box| > |[G,2G]²|/4`. -/
+theorem card_Gbox_good_ge (hC : ClassicalInputs) : EvParams fun P =>
     (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card ∧
     (9 / 10 : ℝ) * P.Gbox.card ≤
@@ -449,5 +450,34 @@ theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
       (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card).card : ℝ) +
       Bd.card = P.Gbox.card := by exact_mod_cast hsplit
   linarith
+
+open MeasureTheory ProbabilityTheory in
+/-- **Lemma 4.3** (level-0 rational base-`(g₀, g₁)` smoothing; PDF p. 32, `paper.txt:2591-2617`).
+Let `N ≥ N₀` have no prime factors `≤ B`. For `(g₀, g₁) ∼ Unif(G_box)` (sampled by rejection
+from `(ℤ ∩ [G, 2G])²` with acceptance probability `|G_box|/(G+1)² > 1/4`), with probability at
+least `9/10` the set `Q₀(g₀, g₁)` of rationally good primes (`goodRootPrimes`) satisfies
+`|Q₀(g₀, g₁)| ≥ (4/5)|P₀(g₀, g₁)|`. -/
+theorem lemma_4_3 (hC : ClassicalInputs) : EvParams fun P =>
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) →
+    (1 / 4 : ℝ) < P.Gbox.card / ((P.G + 1) ^ 2 : ℝ) ∧
+    ENNReal.ofReal (9 / 10) ≤ uniformOn (P.Gbox : Set (ℕ × ℕ))
+      {g | (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card} := by
+  refine (card_Gbox_good_ge hC).mono fun P _ h hB => ?_
+  obtain ⟨hbox, hcnt⟩ := h hB
+  have hpos : (0 : ℝ) < P.Gbox.card := by
+    have : (0 : ℝ) < ((P.G + 1) ^ 2 : ℝ) := by positivity
+    linarith
+  refine ⟨?_, ?_⟩
+  · rw [lt_div_iff₀ (by positivity)]; linarith
+  · rw [← uniformOn_inter_self (Finset.finite_toSet _)]
+    have hset : (P.Gbox : Set (ℕ × ℕ)) ∩ {g | (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤
+        (P.goodRootPrimes g.1 g.2).card} = ((P.Gbox.filter fun g =>
+          (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤ (P.goodRootPrimes g.1 g.2).card :
+            Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
+      ext g; simp
+    rw [hset, uniformOn_apply_finset, Finset.inter_eq_right.2 (Finset.filter_subset _ _),
+      ENNReal.le_div_iff_mul_le (Or.inl (by exact_mod_cast hpos.ne')) (Or.inl (by simp)),
+      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal hcnt
 
 end IntegerFactorization
