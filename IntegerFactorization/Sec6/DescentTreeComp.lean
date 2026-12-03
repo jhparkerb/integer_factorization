@@ -18,17 +18,18 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
   signs, negations, loop counters and Boolean connectives are not charged (the paper charges
   none of them), and neither is linear arithmetic done only to feed a comparison (a product
   fed to a comparison is a §2.1 `mul`, charged);
-* steps whose cost the paper states are charged a cost within that bound, given by one field
-  each of the hypothesis `StatedStepCosts`:
+* the steps of Lemma 3.6(2) are computed by §2.1 arithmetic, within the costs the lemma states:
   - the non-skewness test together with the reduced basis it computes, "A deterministic
     algorithm tests non-skewness in `O((ln N)³)` time and `O(ln N)` space" (Lemma 3.6(2), PDF
     p. 24; proof p. 25: "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … to obtain a
     reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space, and test
-    non-skewness"): `nonSkewC` (`Sec3/Lemma362.lean`), one charge returning the bit and
-    `(v₁, v₂)`;
+    non-skewness"): `nonSkewC` (`Sec3/Lemma362.lean`), Lagrange–Gauss `lgC` and the check
+    `‖v₁‖₂² S_skew² ≥ q` (`detB_nonSkewC`);
   - one proposal of the box sampler, "taking `O((ln N)²)` time and deterministic `O(ln N)` space
-    per proposal" (Lemma 3.6(2), PDF p. 24): `boxPtC` (`Sec3/Lemma362.lean`; the proposal's two
-    coordinate draws are the §2.1 capped uniform primitive);
+    per proposal" (Lemma 3.6(2), PDF p. 24): the two coordinate draws (the §2.1 capped uniform
+    primitive), then `boxPtC` (`Sec3/Lemma362.lean`, `detB_boxPtC`);
+* steps whose cost the paper states without deriving it from primitives are charged a cost
+  within that bound, given by one field each of the hypothesis `StatedStepCosts`:
   - "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in
     `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12): the named
     charges `eqTtryC` (`E_q`, with `T_try`), `eH0C` and `tunedC`, each `polyLogC` of its own field

@@ -28,7 +28,7 @@ the maxima over the `N₀ < N₂ ≤ N` on which `Factor` calls `SingleSplit` (`
 The worklist is the recursion `procC` (Sec6/FactorC.lean): the count `2Ω(N₁) − 1` of popped items
 is proved by strong induction (`procC_expTime_le`), and the space by the potential
 `Ω(N₁) · D` of the held lists (`procC_space_le`). The deterministic steps are bounded with
-`Comp.DetB` (Sec6/LapSamplerCost.lean) on operands below `2^E`, `E = lg N + 1`.
+`Comp.DetB` (PrimSteps.lean) on operands below `2^E`, `E = lg N + 1`.
 -/
 
 namespace IntegerFactorization

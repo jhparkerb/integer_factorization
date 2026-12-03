@@ -17,11 +17,6 @@ open StatedStepCosts (exact)
 
 variable (prim : Primitives)
 
-/-- One Lagrange–Gauss step (`lgStep`). -/
-example (B₀ : ℕ) (w₁ w₂ : ℤ × ℤ) :
-    prim.lgStepC (sc := exact prim.C) B₀ w₁ w₂ =
-      Comp.charge (prim.C * lg B₀ ^ 2 : ℕ) (prim.C * lg B₀ : ℕ) (sizeReduce w₁ w₂) := rfl
-
 /-- The binary search for one radius (`radiusSearch`). -/
 example (P : Params) (z : ℤ) :
     P.radiusDraw prim (sc := exact prim.C) z =
@@ -34,24 +29,6 @@ example {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) :
     prim.aadjC (sc := exact prim.C) N d b =
       Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * d ^ 3 * lg N : ℕ) (LatDraw.aadj N b) :=
   rfl
-
-/-- The non-skewness test with its reduced basis (`nonSkew`). -/
-example (X : DescCtx) (q rq : ℕ) :
-    X.nonSkewC prim (sc := exact prim.C) q rq =
-      (haveI := Classical.dec (X.C.P.NonSkewed q rq)
-      Comp.charge (prim.C * lg X.C.N ^ 3 : ℕ) (prim.C * lg X.C.N : ℕ)
-        (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1))) := rfl
-
-/-- The deterministic part of one box proposal (`boxPoint`). -/
-example (X : DescCtx) (E : ℤ) (bd : DescCtx.BoxData) (u₁ u₂ : ℕ) :
-    X.boxPtC prim (sc := exact prim.C) E bd u₁ u₂ =
-      (let x₁ : ℤ := (u₁ : ℤ) - bd.2.1
-      let x₂ : ℤ := (u₂ : ℤ) - bd.2.2
-      let a : ℤ := x₁ * bd.1.1.1 + x₂ * bd.1.2.1
-      let b : ℤ := x₁ * bd.1.1.2 + x₂ * bd.1.2.2
-      Comp.charge (prim.C * lg X.C.N ^ 2 : ℕ) (prim.C * lg X.C.N : ℕ)
-        (if 3 * E ≤ 4 * a ∧ a ≤ E ∧ E ≤ 8 * b ∧ 4 * b ≤ E then some (some (a, b))
-          else some none)) := rfl
 
 open Classical in
 /-- The parameters of Definition 2.7 and `ParamsValid(N)` (`params`). -/

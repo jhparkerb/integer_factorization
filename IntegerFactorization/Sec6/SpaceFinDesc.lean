@@ -28,8 +28,13 @@ theorem finB_factorPosC (hfac : ∀ m, (fac m).FinB) (m : ℤ) : (factorPosC fac
   · exact Comp.finB_pure _
   · exact hfac _
 
-theorem finB_nonSkewC {_sc : StatedStepCosts prim.C}
-    (q rq : ℕ) : (X.nonSkewC prim q rq).FinB := Comp.finB_charge _ _ _
+theorem finB_nonSkewC (q rq : ℕ) : (X.nonSkewC prim q rq).FinB := by
+  unfold nonSkewC
+  refine Comp.finB_bind (prim.finB_lgC _ _) fun _ => Comp.finB_bind ?_ fun _ => Comp.finB_pure _
+  unfold nonSkewTestC
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (prim.finB_nsqC _) fun _ => by finB_tac
 
 theorem finB_fsqrtC (Y : ℤ) : (prim.fsqrtC Y).FinB := by unfold fsqrtC; finB_tac
 

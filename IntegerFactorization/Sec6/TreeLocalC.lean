@@ -186,7 +186,7 @@ theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec)
   by_cases h2 : Nat.gcd v.q X.C.P.N = X.C.P.N
   · rw [if_pos h2, pf_pure_fail, if_pos (Or.inl h2)]; linarith
   rw [if_neg h2]
-  refine (Comp.toReal_det_le (c := X.nonSkewC prim v.q v.rq) (fun _ => rfl) _ _).trans ?_
+  refine (Comp.toReal_det_le (X.out_nonSkewC prim v.q v.rq) _ _).trans ?_
   try dsimp only
   by_cases h3 : X.C.P.NonSkewed v.q v.rq
   swap
@@ -502,8 +502,8 @@ theorem descentTreeC_stage [StatedStepCosts prim.C] {q₀ : ℕ} (hq : q₀.Prim
   refine (Comp.toReal_det_le (prim.out_resC hq _ _ hg') _ _).trans ?_
   try dsimp only
   rw [resC_rrat]
-  refine (Comp.toReal_det_le (c := X.nonSkewC prim q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))
-    (fun _ => rfl) _ _).trans ?_
+  refine (Comp.toReal_det_le (X.out_nonSkewC prim q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) _
+    _).trans ?_
   try dsimp only
   by_cases hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
   · rw [decide_eq_true hns, if_pos rfl, if_pos hns, zero_add]

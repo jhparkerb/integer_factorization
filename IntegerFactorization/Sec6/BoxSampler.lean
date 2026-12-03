@@ -86,7 +86,7 @@ Lemma 3.6(2) with capped coordinate draws): if the paper's proposal accepts with
 `≥ 1/825`, the capped one accepts with probability `≥ 1/825` of the runs that do not time out,
 since a capped draw that does not time out is uniform (§2.1, PDF p. 8; `outProb_boxPropAt_eq`). -/
 theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
-    (hacc : 1 / 825 ≤ (X.boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
+    (hacc : 1 / 825 ≤ (boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
     1 - (X.boxPropAt prim E bd).outProb (· = none) ≤
       825 * (X.boxPropAt prim E bd).outProb (fun o => ∃ w, o = some (some w)) := by
   set f₁ := fU prim bd.2.1.toNat X.C.P.Tel hT
@@ -103,7 +103,7 @@ theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E :
   refine h1.trans ?_
   calc (1 - f₁) * (1 - f₂) = (1 - f₁) * (1 - f₂) * (825 * (1 / 825)) := by
         rw [ENNReal.mul_div_cancel (by norm_num) (by norm_num), mul_one]
-    _ ≤ (1 - f₁) * (1 - f₂) * (825 * (X.boxPropU prim E bd).outProb
+    _ ≤ (1 - f₁) * (1 - f₂) * (825 * (boxPropU prim E bd).outProb
           (fun o => ∃ w, o = some (some w))) := by gcongr
     _ = _ := by ring
 
@@ -112,7 +112,7 @@ theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E :
 `FAIL` if exceeded", Definition 4.5, PDF p. 38; `Comp.capLoop_none_le`), given the per-proposal
 acceptance of Lemma 3.6(2) (`lemma_3_6_2`, part 1, through `boxPropAt_accept_ge`). -/
 theorem boxDrawC_none_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
-    (hacc : 1 / 825 ≤ (X.boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
+    (hacc : 1 / 825 ≤ (boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
     (X.boxDrawC prim E bd).outProb (· = none) ≤
       X.C.P.Tbox * (2 * 2⁻¹ ^ X.C.P.Tel) + (824 / 825) ^ X.C.P.Tbox := by
   rw [outProb_boxDrawC]

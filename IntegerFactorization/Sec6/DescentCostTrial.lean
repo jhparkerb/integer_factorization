@@ -30,22 +30,40 @@ variable (X : DescCtx) (prim : Primitives) {B V : ℕ} {S₂ : ℝ≥0∞} {T : 
 
 /-- The unit `V` and the operand bound `B` for the descent of `X`: one §2.1 step on operands
 below `2^B` (`UnitOK`), `B ≥ 16 (C+3) (lg N)²`, the steps charged by the paper's stated costs
-(`(ln N)^{O(1)}`: `C (lg N)^C`; non-skewness `C (lg N)³`; one box proposal `3 C (lg N)²`), and
-the time of `w̃` from a factorization (`(3 lg N + 3) · C W²`, `W = wtOpBits (lg N)`,
-`detB_wtC`). -/
+(`(ln N)^{O(1)}`: `C (lg N)^C`), and the time of the steps of Lemma 3.6(2) computed by §2.1
+arithmetic (the non-skewness test `≤ 6075 C (lg N)³`, `DescCtx.detB_nonSkewC`; one box proposal
+`≤ 194 C (lg N)²`, `DescCtx.expTime_boxPropC_le`); their space follows (`Sz.nonSkewSpace_le`,
+`Sz.boxSpace_le`), and the time of `w̃` from a factorization
+(`(3 lg N + 3) · C W²`, `W = wtOpBits (lg N)`, `detB_wtC`). -/
 structure Sz (B V : ℕ) : Prop where
   unit : prim.UnitOK B V
   big : (prim.C + 3) * (16 * lg X.C.N ^ 2) ≤ B
   pl : prim.C * lg X.C.N ^ prim.C ≤ V
-  ns : prim.C * lg X.C.N ^ 3 ≤ V
-  bx : 3 * (prim.C * lg X.C.N ^ 2) ≤ V
+  ns : 6075 * (prim.C * lg X.C.N ^ 3) ≤ V
+  bx : 194 * (prim.C * lg X.C.N ^ 2) ≤ V
   wtTime : (3 * lg X.C.N + 3) * (prim.C * wtOpBits (lg X.C.N) ^ 2) ≤ V
 
 variable {X prim}
 
-theorem Sz.three_mul_C_mul_lg_le (h : X.Sz prim B V) : 3 * (prim.C * lg X.C.N) ≤ V :=
-  le_trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
-    (Nat.le_self_pow (by norm_num) _))) h.bx
+/-- The space `(8C + 100) lg N` of the non-skewness test (`DescCtx.detB_nonSkewC`) is one unit. -/
+theorem Sz.nonSkewSpace_le (h : X.Sz prim B V) : (8 * prim.C + 100) * lg X.C.N ≤ V := by
+  have hC := prim.one_le_C
+  have h1 : lg X.C.N ≤ prim.C * lg X.C.N := Nat.le_mul_of_pos_left _ (by omega)
+  have h2 : prim.C * lg X.C.N ≤ prim.C * lg X.C.N ^ 3 :=
+    Nat.mul_le_mul_left _ (Nat.le_self_pow (by norm_num) _)
+  have e : (8 * prim.C + 100) * lg X.C.N = 8 * (prim.C * lg X.C.N) + 100 * lg X.C.N := by ring
+  have := h.ns
+  omega
+
+/-- The space `(4C + 46) lg N` of one box proposal (`DescCtx.space_boxPropC_le`) is one unit. -/
+theorem Sz.boxSpace_le (h : X.Sz prim B V) : (4 * prim.C + 46) * lg X.C.N ≤ V := by
+  have hC := prim.one_le_C
+  have h1 : lg X.C.N ≤ prim.C * lg X.C.N := Nat.le_mul_of_pos_left _ (by omega)
+  have h2 : prim.C * lg X.C.N ≤ prim.C * lg X.C.N ^ 2 :=
+    Nat.mul_le_mul_left _ (Nat.le_self_pow (by norm_num) _)
+  have e : (4 * prim.C + 46) * lg X.C.N = 4 * (prim.C * lg X.C.N) + 46 * lg X.C.N := by ring
+  have := h.bx
+  omega
 
 theorem Sz.one_le_V (h : X.Sz prim B V) : 1 ≤ V := by
   have := h.unit.space; omega
@@ -822,6 +840,7 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
+    (hbd : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (H : List HEntry) (hH : X.HOK H) :
     (X.nodeTrialC prim fac (X.C.P.sqrtHalf : ℤ) ι j q (X.C.P.Efun q) bd H).Cst V S₂ T
@@ -847,8 +866,8 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold nodeTrialC
-  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hN2
-    (hS.nat_lt_B le_rfl) hS.bx hS.three_mul_C_mul_lg_le).bind_sub (m := 1)
+  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos (by simp; omega) hbd hK₁ hK₂
+    hN2 (hS.nat_lt_B le_rfl) hS.bx hS.boxSpace_le).bind_sub (m := 1)
     (fun o ho => ?_) (fun o ho => ?_) (by omega)
         (by simp) (by omega)
     (by omega)
@@ -1157,6 +1176,7 @@ theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
+    (hbd : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
     (X.rootTrialC prim fac (X.C.P.sqrtHalf : ℤ) q (X.C.P.Efun q) bd).Cst V S₂ T
       (X.C.P.Tbox + 9 * X.C.d + 20) 2 35
@@ -1181,8 +1201,8 @@ theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold rootTrialC
-  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hN2
-    (hS.nat_lt_B le_rfl) hS.bx hS.three_mul_C_mul_lg_le).bind_sub (m := 1)
+  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos (by simp; omega) hbd hK₁ hK₂
+    hN2 (hS.nat_lt_B le_rfl) hS.bx hS.boxSpace_le).bind_sub (m := 1)
     (fun o ho => ?_) (fun o ho => ?_) (by omega)
         (by simp) (by omega)
     (by omega)

@@ -32,7 +32,7 @@ namespace Comp
 
 variable {α β : Type}
 
-/-- A `DetB` (Sec6/LapSamplerCost.lean) is a `Bnd`. -/
+/-- A `DetB` (PrimSteps.lean) is a `Bnd`. -/
 theorem Bnd.of_detB {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s) : c.Bnd t s (· = v) :=
   fun ω => by
     obtain ⟨q, hq, ht, hs⟩ := h.eq_some ω
@@ -926,13 +926,13 @@ theorem bnd_sqrtHalfC (X : DescCtx) {L E : ℕ} (hN1 : 1 ≤ X.C.N) (hN : X.C.N 
     (fun qr hqr => ⟨hqr ▸ bits_divmod_le_W _ hs h2, bnd_pure trivial⟩) (by omega)
     (by omega) (by omega)
 
-/-- Step 3(b)'s Lagrange–Gauss on `L_w`, `0 ≤ w < N`, `2 ≤ N < 2^L`: time `≤ 32 C L³`, space
-`≤ 2 (2C + 19) L` (Proposition 2.3(1), `prop_2_3_1`, through `time_lgOutC_le` and
+/-- Step 3(b)'s Lagrange–Gauss on `L_w`, `0 ≤ w < N`, `2 ≤ N < 2^L`: time `≤ 2600 C L³`, space
+`≤ 2 (4C + 50) L` (Proposition 2.3(1), `prop_2_3_1`, through `time_lgOutC_le` and
 `space_lgOutC_le`, with `B₀ = N` and `N + 1 ≤ 2^L`); the output's entries are at most
 `N + 1` in absolute value. -/
-theorem bnd_lgOutC [StatedStepCosts prim.C] {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N)
+theorem bnd_lgOutC {N w L : ℕ} (hw : w < N) (hN2 : 2 ≤ N)
     (hNL : N < 2 ^ L) :
-    (prim.lgOutC N w).Bnd (32 * prim.C * L ^ 3) (2 * (2 * prim.C + 19) * L)
+    (prim.lgOutC N w).Bnd (2600 * prim.C * L ^ 3) (2 * (4 * prim.C + 50) * L)
       (fun v => v.1.natAbs ≤ N + 1 ∧ v.2.natAbs ≤ N + 1) := by
   have hL2 : 2 ≤ L := by
     by_contra h
@@ -953,27 +953,31 @@ theorem bnd_lgOutC [StatedStepCosts prim.C] {N w L : ℕ} (hw : w < N) (hN2 : 2 
     (fun ω => (prim.time_lgOutC_le hN0 hN2 hwN ω).trans ?_)
     (fun ω => (prim.space_lgOutC_le hN0 hN2 hwN ω).trans ?_) ?_
   · set ℓ := lg (N + 1)
-    have key : 4 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2 ≤ 32 * L ^ 3 := by
-      have b1 : (2 * (L + 1)) ^ 2 ≤ (3 * L) ^ 2 := Nat.pow_le_pow_left (by omega) 2
-      have b2 : (2 * (L + 1)) ^ 2 * (4 * (L + 4)) ≤ (3 * L) ^ 2 * (12 * L) :=
-        Nat.mul_le_mul b1 (by omega)
-      have e1 : (2 * (L + 1)) ^ 2 * (4 * (L + 4)) = 4 * (4 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2) := by
-        ring
-      have e2 : (3 * L) ^ 2 * (12 * L) = 108 * L ^ 3 := by ring
+    have key : 752 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2 ≤ 2600 * L ^ 3 := by
+      have b3 : (2 * (L + 1)) ^ 3 ≤ (3 * L) ^ 3 := Nat.pow_le_pow_left (by omega) 3
+      have b2 : (2 * (L + 1)) ^ 2 ≤ (3 * L) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+      have e3 : (2 * (L + 1)) ^ 3 = 8 * (L + 1) ^ 3 := by ring
+      have e3' : (3 * L) ^ 3 = 27 * L ^ 3 := by ring
+      have e2 : (2 * (L + 1)) ^ 2 = 4 * (L + 1) ^ 2 := by ring
+      have e2' : (3 * L) ^ 2 = 9 * L ^ 2 := by ring
+      have hLL : 2 * L ^ 2 ≤ L ^ 3 := by
+        have := Nat.mul_le_mul_right (L ^ 2) hL2
+        have e : L ^ 3 = L * L ^ 2 := by ring
+        omega
       omega
     have c3 : prim.C * ℓ ^ 3 ≤ prim.C * (L + 1) ^ 3 :=
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hℓ 3)
     have c2 : prim.C * ℓ ^ 2 ≤ prim.C * (L + 1) ^ 2 :=
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hℓ 2)
     have ck := Nat.mul_le_mul_left prim.C key
-    have e3 : prim.C * (4 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2) =
-        4 * (prim.C * (L + 1) ^ 3) + 12 * (prim.C * (L + 1) ^ 2) := by ring
-    have e4 : prim.C * (32 * L ^ 3) = 32 * prim.C * L ^ 3 := by ring
-    have e5 : (4 * prim.C) * ℓ ^ 3 = 4 * (prim.C * ℓ ^ 3) := by ring
-    exact_mod_cast (show (4 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2) ≤ 32 * prim.C * L ^ 3 by
+    have e3 : prim.C * (752 * (L + 1) ^ 3 + 12 * (L + 1) ^ 2) =
+        752 * (prim.C * (L + 1) ^ 3) + 12 * (prim.C * (L + 1) ^ 2) := by ring
+    have e4 : prim.C * (2600 * L ^ 3) = 2600 * prim.C * L ^ 3 := by ring
+    have e5 : (752 * prim.C) * ℓ ^ 3 = 752 * (prim.C * ℓ ^ 3) := by ring
+    exact_mod_cast (show (752 * prim.C) * ℓ ^ 3 + 12 * (prim.C * ℓ ^ 2) ≤ 2600 * prim.C * L ^ 3 by
       omega)
-  · have : (2 * prim.C + 19) * lg (N + 1) ≤ 2 * (2 * prim.C + 19) * L := by
-      have := Nat.mul_le_mul_left (2 * prim.C + 19) hℓ
+  · have : (4 * prim.C + 50) * lg (N + 1) ≤ 2 * (4 * prim.C + 50) * L := by
+      have := Nat.mul_le_mul_left (4 * prim.C + 50) hℓ
       nlinarith
     exact_mod_cast this
   · intro ω v hv

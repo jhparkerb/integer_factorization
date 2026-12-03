@@ -127,7 +127,7 @@ theorem DetCost.cst {v : α} [Sized α] {t s : ℕ} (k : DetCost v t s) {a n : �
     (hs : s ≤ n * V) : k.run.Cst V S₂ T a 0 n (· = v) :=
   cst_charge _ _ _ (k.time_le.trans ht) (k.space_le.trans hs)
 
-/-- A deterministic step with every-ω bounds (`DetB`, Sec6/LapSamplerCost.lean). -/
+/-- A deterministic step with every-ω bounds (`DetB`, PrimSteps.lean). -/
 theorem DetB.cst {c : Comp α} {v : α} {t s : ℕ} (hm : c.Meas) (h : DetB c v t s) {a n : ℕ}
     (ht : t ≤ a * V) (hs : s ≤ n * V) : c.Cst V S₂ T a 0 n (· = v) := by
   refine ⟨hm, ?_, fun ω => ?_⟩

@@ -268,12 +268,26 @@ theorem sz_desc {X : DescCtx} {prim : Primitives} :
           Nat.mul_le_mul_right _ (le_trans (by omega) (Nat.le_mul_of_pos_right _
             (pow_pos (by omega) 2)))
       _ = _ := rfl
-  · calc C * n ^ 3 ≤ (C + 7) * (B + 1) ^ 2 := Nat.mul_le_mul (by omega) hn3
+  · -- `B = 16 (C + 3) n²` (`Bop`) and `6075 C ≤ 256 (C + 7)(C + 3)²`
+    have hBe : B = (C + 3) * (16 * n ^ 2) := by rw [hB]; rfl
+    have hn34 : n ^ 3 ≤ n ^ 4 := Nat.pow_le_pow_right hn1 (by norm_num)
+    have h4 : 256 * (C + 3) ^ 2 * n ^ 4 ≤ (B + 1) ^ 2 := by
+      have e : 256 * (C + 3) ^ 2 * n ^ 4 = B ^ 2 := by rw [hBe]; ring
+      rw [e]; exact Nat.pow_le_pow_left (by omega) 2
+    have hc : 6075 * C ≤ 256 * ((C + 7) * (C + 3) ^ 2) := by nlinarith
+    calc 6075 * (C * n ^ 3) ≤ 6075 * C * n ^ 4 := by
+          rw [mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hn34)
+      _ ≤ 256 * ((C + 7) * (C + 3) ^ 2) * n ^ 4 := Nat.mul_le_mul_right _ hc
+      _ = (C + 7) * (256 * (C + 3) ^ 2 * n ^ 4) := by ring
+      _ ≤ (C + 7) * (B + 1) ^ 2 := Nat.mul_le_mul_left _ h4
       _ ≤ _ := hV1
-  · have h3 : 3 * n ^ 2 ≤ (B + 1) ^ 2 := by
-      have : 3 * n ^ 2 ≤ B := by rw [hB]; unfold Bop; nlinarith
-      omega
-    calc 3 * (C * n ^ 2) = C * (3 * n ^ 2) := by ring
+  · have h3 : 194 * n ^ 2 ≤ (B + 1) ^ 2 := by
+      have : 194 * n ^ 2 ≤ B * B := by
+        have hB48 : 48 * n ^ 2 ≤ B := by rw [hB]; unfold Bop; nlinarith
+        have h1 : 48 * n ^ 2 * 48 ≤ B * B := Nat.mul_le_mul hB48 (by omega)
+        omega
+      nlinarith
+    calc 194 * (C * n ^ 2) = C * (194 * n ^ 2) := by ring
       _ ≤ (C + 7) * (B + 1) ^ 2 := Nat.mul_le_mul (by omega) h3
       _ ≤ _ := hV1
   · rcases Nat.eq_zero_or_pos C with hC | hC

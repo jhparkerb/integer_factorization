@@ -5,7 +5,7 @@ import IntegerFactorization.CostModel
 
 Besides the §2.1 primitives (`Primitives`), the paper states the cost of a few larger steps
 without deriving it from primitives: Gaussian elimination, `A_adj`, `Γ̃(X)`, the factor-base
-enumeration, the non-skewness test, the quantities of Lemma 2.8, and so on
+enumeration, the quantities of Lemma 2.8, and so on
 (`docs/costs.md` §B). The algorithm `Factor` charges each such step through one field of the
 class `StatedStepCosts`, which `Theorem_1_1` takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
@@ -61,10 +61,6 @@ end StatedCost
 primitives (`docs/costs.md` §B), each at a cost within the stated bound; `C` is the constant
 `prim.C` of `Primitives`. -/
 class StatedStepCosts (C : ℕ) : Type where
-  /-- One Lagrange–Gauss step on vectors of norm `≤ B₀` (`lgStepC`). PDF p. 50, proof of
-  Prop. 2.3(1): "All vectors remain bounded in norm by `B₀`, so each step takes `O((ln B₀)²)`
-  bit operations and `O(ln B₀)` space". -/
-  lgStep : (B₀ : ℕ) → StatedCost (C * lg B₀ ^ 2) (C * lg B₀)
   /-- The binary search for one radius at precision `P` (`Params.radiusDraw`). PDF p. 30, proof
   of Lemma 4.2(2): "by binary search in `⌈log₂ W⌉` steps (time `(ln N)^{O(1)}`, space
   `O(P)`)". -/
@@ -73,16 +69,6 @@ class StatedStepCosts (C : ℕ) : Type where
   `A_adj := N B_lat⁻¹` … by exact Gaussian elimination in deterministic `(ln N)^{O(1)}` time and
   `O(d³ ln N)` space". -/
   aadj : (N d : ℕ) → StatedCost (C * lg N ^ C) (C * d ^ 3 * lg N)
-  /-- The non-skewness test with the reduced basis it computes (`DescCtx.nonSkewC`). PDF p. 24,
-  Lemma 3.6(2): "A deterministic algorithm tests non-skewness in `O((ln N)³)` time and
-  `O(ln N)` space"; p. 25 (proof): "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` …
-  to obtain a reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space,
-  and test non-skewness". -/
-  nonSkew : (N : ℕ) → StatedCost (C * lg N ^ 3) (C * lg N)
-  /-- The deterministic part of one box proposal (`DescCtx.boxPtC`). PDF p. 24, Lemma 3.6(2):
-  "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` … taking `O((ln N)²)` time and
-  deterministic `O(ln N)` space per proposal". -/
-  boxPoint : (N : ℕ) → StatedCost (C * lg N ^ 2) (C * lg N)
   /-- The parameters of Definition 2.7 and the test `ParamsValid(N)` (`paramsC`). PDF p. 12,
   Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
   deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
@@ -119,11 +105,8 @@ set_option warn.classDefReducibility false in
 /-- Every step at exactly its stated bound: the charges of v0. A `def`, never an `instance`
 (it is passed explicitly, so it stays semireducible). -/
 def exact (C : ℕ) : StatedStepCosts C where
-  lgStep _ := .atBound _ _
   radiusSearch _ _ := .atBound _ _
   aadj _ _ := .atBound _ _
-  nonSkew _ := .atBound _ _
-  boxPoint _ := .atBound _ _
   params _ := .atBound _ _
   smoothnessBound _ := .atBound _ _
   eqTtry _ := .atBound _ _

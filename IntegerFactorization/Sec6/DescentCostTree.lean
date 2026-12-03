@@ -575,8 +575,9 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
         (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOutRangeOK))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
-    (bd : BoxData) (hK1 : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK2 : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
-    (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1) (hσ : σ = 1 ∨ σ = -1) :
+    (bd : BoxData) (hbd : BoxDataBounded X.C.N bd) (hK1 : 2 * bd.2.1.toNat + 1 ≤ X.C.N)
+    (hK2 : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1)
+    (hσ : σ = 1 ∨ σ = -1) :
     (X.nodeTrialsC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι (X.C.P.bucket q) q (X.C.P.Efun q) bd H σ
         (X.C.P.Ttry q 2)).Cst V S₂ T
       (Tm * X.trialA (X.C.P.J + 1) +
@@ -650,7 +651,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     · have := hS.bits_nodeAcc hX hD hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
   have hTL := cst_trialLoopC (V := V) (S₂ := S₂) (T := T) (X.C.P.Ttry q 2) _ trialInv_skip hst
-    (X.cst_nodeTrialC hS hX hD hT hfac ι (X.C.P.bucket q) hq hqQ hK1 hK2 H hH)
+    (X.cst_nodeTrialC hS hX hD hT hfac ι (X.C.P.bucket q) hq hqQ hbd hK1 hK2 H hH)
   have hbo : ∀ o, (∃ s, TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q) s ∧
       o = s.toDOut) → Sized.bits o ≤ 4 * V := by
     rintro o ⟨s, hs, rfl⟩
@@ -765,6 +766,10 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   have hHN : ∀ e ∈ H, e.1.1.natAbs ≤ X.C.N ∧ e.1.2.natAbs ≤ X.C.N := fun e he => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e he; constructor <;> omega
   obtain ⟨v11, v12, v21, v22⟩ := hv
+  have n11 : v.1.1.natAbs ≤ X.C.N := by omega
+  have n12 : v.1.2.natAbs ≤ X.C.N := by omega
+  have n21 : v.2.1.natAbs ≤ X.C.N := by omega
+  have n22 : v.2.2.natAbs ≤ X.C.N := by omega
   have hvb' : Sized.bits v ≤ 4 * (B + 1) := by
     have := bits_int_le (l v.1.1 (by omega))
     have := bits_int_le (l v.1.2 (by omega))
@@ -815,8 +820,12 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       omega) ?_ (by omega) (by omega) (by omega)
   have hK1 : 2 * (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1).toNat + 1 ≤ X.C.N := by omega
   have hK2 : 2 * (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2).toNat + 1 ≤ X.C.N := by omega
+  have hbd : BoxDataBounded X.C.N
+      (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) :=
+    ⟨n11, n12, n21, n22, hk0, hk0'⟩
   have hr := X.cst_nodeTrialsC hS hX hD hT hfac Tm hTm fuel ih ι H hq hqQ ⟨j₀, hj₀, hjb⟩ hrq hH
-    (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) hK1 hK2 hlen hσ
+    (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) hbd hK1 hK2 hlen
+    hσ
   simp only [← hLdef, ← hρ, ← hU, ← hK, ← hFr, ← hNB] at hr
   exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
@@ -914,11 +923,13 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   have hvb : ∀ b : Bool, Sized.bits (b, v) ≤ 1 * V := fun b => by
     show 1 + Sized.bits v ≤ 1 * V
     omega
-  -- the test, at the cost Lemma 3.6(2) states
+  -- the test, at the cost of Lemma 3.6(2)
   obtain ⟨bns, -, hdet⟩ := (lemma_3_6_2.2.1 q rq (by have := hX.B_ge; omega)).2 X prim
+  have hqN : q ≤ X.C.N := by have := hX.Q0_le; omega
   refine (DetB.cst (V := V) (S₂ := S₂) (T := T) (X.ok_nonSkewC prim _ _).1
-    ⟨fun ω => (hdet ω).1, fun ω => (hdet ω).2.1, fun ω => (hdet ω).2.2⟩ (a := 1) (n := 1)
-    (by have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
+    ⟨fun ω => (hdet ω).1, fun ω => ((hdet ω).2 hrq hqN).1, fun ω => ((hdet ω).2 hrq hqN).2⟩
+    (a := 1) (n := 1) (by have := hS.ns; omega) (by have := hS.nonSkewSpace_le; omega)).bind_det_sub
+    (m := 1)
         (hvb _) ?_
     (by omega) (by omega) (by omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any res_fail

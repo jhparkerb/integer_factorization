@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec6.LagrangeGaussComp
+import IntegerFactorization.StatedStepCosts
 import IntegerFactorization.Sec4.FiberParam
 import IntegerFactorization.Params
 

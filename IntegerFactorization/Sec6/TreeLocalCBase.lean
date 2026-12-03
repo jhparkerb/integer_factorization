@@ -360,7 +360,7 @@ theorem allOut_boxDrawC [StatedStepCosts prim.C] {q rq : ℕ} {v₁ v₂ : ℤ �
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   try dsimp only
   intro ω o ho a ha
-  rw [X.out_boxPtC prim] at ho
+  rw [out_boxPtC prim] at ho
   cases ho
   split_ifs at ha with ht
   · cases ha

@@ -237,23 +237,41 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-theorem finB_lgAuxC [StatedStepCosts prim.C] (B₀ fuel : ℕ)
-    (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC B₀ fuel w₁ w₂).FinB := by
+theorem finB_nsqC (w : ℤ × ℤ) : (prim.nsqC w).FinB := by unfold nsqC; finB_tac
+
+theorem finB_ipC (v w : ℤ × ℤ) : (prim.ipC v w).FinB := by unfold ipC; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_nsqC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_ipC _ _ _)
+
+theorem finB_lgAuxC (fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : (prim.lgAuxC fuel w₁ w₂).FinB := by
   unfold lgAuxC
   refine Comp.finB_bind (Comp.finB_iterate (fun _ s => ?_) _ _) fun _ => Comp.finB_pure _
-  unfold lgPassC lgStepC
-  finB_tac
-
-theorem finB_lgOutC {_sc : StatedStepCosts prim.C} (N z : ℤ) : (prim.lgOutC N z).FinB := by
-  unfold lgOutC lgC nsqC
-  refine Comp.finB_bind ?_ fun _ => Comp.finB_pure _
-  refine Comp.finB_bind (Comp.finB_bind (DetCost.finB_run _) fun _ =>
-    Comp.finB_bind (DetCost.finB_run _) fun _ => DetCost.finB_run _) fun _ =>
-    Comp.finB_bind (Comp.finB_bind (DetCost.finB_run _) fun _ =>
-      Comp.finB_bind (DetCost.finB_run _) fun _ => DetCost.finB_run _) fun _ => ?_
+  unfold lgPassC
   split
-  · exact prim.finB_lgAuxC _ _ _ _
-  · exact prim.finB_lgAuxC _ _ _ _
+  · exact Comp.finB_pure _
+  split
+  · exact Comp.finB_pure _
+  refine Comp.finB_bind ?_ fun r => ?_
+  · unfold lgStepC roundDivC subSmulC
+    exact Comp.finB_bind (prim.finB_nsqC _) fun _ => Comp.finB_bind (prim.finB_ipC _ _) fun _ =>
+      Comp.finB_bind (by finB_tac) fun _ => Comp.finB_bind (by finB_tac) fun _ =>
+        Comp.finB_bind (prim.finB_nsqC _) fun _ => Comp.finB_pure _
+  · split
+    · exact Comp.finB_pure _
+    split
+    · exact Comp.finB_pure _
+    · exact Comp.finB_pure _
+
+theorem finB_lgC (w₁ w₂ : ℤ × ℤ) : (prim.lgC w₁ w₂).FinB := by
+  unfold lgC
+  refine Comp.finB_bind (prim.finB_nsqC _) fun _ => Comp.finB_bind (prim.finB_nsqC _) fun _ => ?_
+  split
+  · exact prim.finB_lgAuxC _ _ _
+  · exact prim.finB_lgAuxC _ _ _
+
+theorem finB_lgOutC (N z : ℤ) : (prim.lgOutC N z).FinB :=
+  Comp.finB_bind (prim.finB_lgC _ _) fun _ => Comp.finB_pure _
 
 end Primitives
 

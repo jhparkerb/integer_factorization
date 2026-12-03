@@ -70,7 +70,7 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
-    (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) {bd : BoxData}
+    (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) {bd : BoxData} (hbd : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (Tt : ℕ) :
     (X.rootPostC prim fac (X.C.P.sqrtHalf : ℤ) q₀ (X.C.P.Efun q₀) bd Tt).Cst V S₂ T
       (Tt * (X.C.P.Tbox + 9 * X.C.d + 20) + Nat.log 2 X.C.N *
@@ -103,7 +103,7 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     · have := hS.bits_rootAcc hX hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
   have hTL := cst_trialLoopC (V := V) (S₂ := S₂) (T := T) Tt _ trialInv_skip hst
-    (X.cst_rootTrialC hS hX hD hT hfac hq hqQ hK₁ hK₂)
+    (X.cst_rootTrialC hS hX hD hT hfac hq hqQ hbd hK₁ hK₂)
   have hbo : ∀ o, (∃ s, TrialInv X.C.N (X.RootAccOK (X.C.P.sqrtHalf : ℤ) q₀) s ∧
       o = s.toDOut) → Sized.bits o ≤ 4 * V := by
     rintro o ⟨s, hs, rfl⟩
@@ -270,19 +270,25 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     (by unfold descA; omega) (by simp) (by unfold descN; omega) (by unfold descN; omega)
   obtain ⟨v11, v12, v21, v22⟩ := lg_entries_le prim hrr
   set v := lagrangeGauss ((q₀ : ℤ), 0) ((rr : ℤ), 1) with hv
+  have n11 : v.1.1.natAbs ≤ X.C.N := by omega
+  have n12 : v.1.2.natAbs ≤ X.C.N := by omega
+  have n21 : v.2.1.natAbs ≤ X.C.N := by omega
+  have n22 : v.2.2.natAbs ≤ X.C.N := by omega
   have hvb' : Sized.bits v ≤ 4 * (B + 1) := by
     have l := fun (x : ℤ) (hx : x.natAbs ≤ X.C.N) => hS.int_lt_of_le_N hx
-    have := bits_int_le (l v.1.1 (by omega))
-    have := bits_int_le (l v.1.2 (by omega))
-    have := bits_int_le (l v.2.1 (by omega))
-    have := bits_int_le (l v.2.2 (by omega))
+    have := bits_int_le (l v.1.1 n11)
+    have := bits_int_le (l v.1.2 n12)
+    have := bits_int_le (l v.2.1 n21)
+    have := bits_int_le (l v.2.2 n22)
     show (Sized.bits v.1.1 + Sized.bits v.1.2) + (Sized.bits v.2.1 + Sized.bits v.2.2) ≤ _
     omega
-  -- the test, at the cost Lemma 3.6(2) states
+  -- the test, at the cost of Lemma 3.6(2)
   obtain ⟨bns, -, hdet⟩ := (lemma_3_6_2.2.1 q₀ rr hq0).2 X prim
+  have hrN : q₀ ≤ X.C.N := by omega
   refine (DetB.cst (V := V) (S₂ := S₂) (T := T) (X.ok_nonSkewC prim _ _).1
-    ⟨fun ω => (hdet ω).1, fun ω => (hdet ω).2.1, fun ω => (hdet ω).2.2⟩ (a := 1) (n := 1)
-    (by have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
+    ⟨fun ω => (hdet ω).1, fun ω => ((hdet ω).2 hrr hrN).1, fun ω => ((hdet ω).2 hrr hrN).2⟩
+    (a := 1) (n := 1) (by have := hS.ns; omega) (by have := hS.nonSkewSpace_le; omega)).bind_det_sub
+    (m := 1)
     (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by unfold descA; omega) (by unfold descN; omega)
     (by unfold descN; omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
@@ -318,7 +324,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
   have hK2 : 2 * (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2).toNat + 1 ≤ X.C.N := by omega
   have hr := X.cst_rootPostC hS hX hD hT hfac Tm (fun q h1 h2 => hTm q h1 h2 2 (Or.inl rfl))
     hq hqQ (bd := (v, (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2)))
-    hK1 hK2 (X.C.P.Ttry q₀ 2.75)
+    ⟨n11, n12, n21, n22, hk0, hk0'⟩ hK1 hK2 (X.C.P.Ttry q₀ 2.75)
   have hTA : X.C.P.Ttry q₀ 2.75 * (X.C.P.Tbox + 9 * X.C.d + 20) ≤
       Tm * (X.C.P.Tbox + 9 * X.C.d + 20) := Nat.mul_le_mul_right _ hTt
   exact hr.mono (by unfold descA; omega) (by unfold descK; omega) (by unfold descN; omega)

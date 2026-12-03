@@ -284,7 +284,7 @@ theorem aeOut_algNodeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X
     unfold Comp.gateC
     refine Comp.aeOut_ite (fun _ => Comp.aeOut_pure (by intro l hl; cases hl)) fun _ => ?_
     refine Comp.aeOut_ite (fun _ => Comp.aeOut_pure (by intro l hl; cases hl)) fun _ => ?_
-    refine Comp.aeOut_detOk (X.ok_nonSkewC prim q rq) (fun _ => rfl) ?_
+    refine Comp.aeOut_detOk (X.ok_nonSkewC prim q rq) (X.out_nonSkewC prim q rq) ?_
     refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro l hl; cases hl))
     refine Comp.aeOut_anyOk (by okn_tac) fun b₁ => ?_
     refine Comp.aeOut_ite (fun _ => Comp.aeOut_pure (by intro l hl; cases hl)) fun _ => ?_
@@ -488,7 +488,7 @@ theorem aeOut_descentTreeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : Larg
   refine Comp.aeOut_detOk (X.ok_sqrtHalfC prim) (X.out_sqrtHalfC prim) ?_
   refine Comp.aeOut_detOk (prim.ok_resC _ _ _) (prim.out_resC hq _ _ hg') ?_
   rw [resC_rrat]
-  refine Comp.aeOut_detOk (X.ok_nonSkewC prim _ _) (fun _ => rfl) ?_
+  refine Comp.aeOut_detOk (X.ok_nonSkewC prim _ _) (X.out_nonSkewC prim _ _) ?_
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro t ht; cases ht))
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (fun _ => rfl) ?_
   refine Comp.aeOut_detOk (ok_boxSetupC prim _ _) (X.out_boxSetupC_lg prim q₀ _) ?_

@@ -821,9 +821,6 @@ def rFinal : String :=
   "|b̂_j| ≤ 2^{B_bit} is a bit-length comparison (costs.md §C, balanced representative row)"
 def rK : String :=
   "the comparison with 2^{B+2} forms no 2^{B+2} (costs.md §C, K minimal row)"
-def rLgStep : String :=
-  "the halting test of a Lagrange–Gauss step, inside the step's stated cost (costs.md §B, one \
-  Lagrange–Gauss step; PDF p. 50)"
 def rStored : String :=
   "a quantity stored with the Definition 2.7 record, read (costs.md §A, stored parameters; \
   costs.md §B, parameters row)"
@@ -879,7 +876,6 @@ def allowlist : List Entry := [
       ``Primitives.powSqC]) rHalve,
   .allow (opAt ``HAdd.hAdd ``Int) (.only [``PhaseC.fdPass, ``Primitives.flScalePass]) rIndex,
   .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.kPass]) rK,
-  .allow (op ``IntegerFactorization.nsq) (.only [``Primitives.lgPassC]) rLgStep,
   .allow (opAt ``HAdd.hAdd ``Int) (.only [``Primitives.csqrtPass]) rLin,
   .allow (opAt ``HDiv.hDiv ``Int) (.only [``DescCtx.sqfreeDyC, ``Primitives.wtC,
       ``Primitives.wtPass]) rLin,
@@ -996,12 +992,9 @@ def allowlist : List Entry := [
     Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
     the list Step 1 stored (costs.md §C, Lemma 5.2 input row)",
   -- the charged values (ledger)
-  .ledger ``DescCtx.boxPtC (op ``ite) "field boxPoint (costs.md §B, one box proposal)",
   .ledger ``DescCtx.eH0C (op ``Params.eH0) "field eH0 (costs.md §B, E_q … row)",
   .ledger ``DescCtx.eqTtryC s!"({op ``Params.Efun}, {op ``Params.Ttry})"
     "field eqTtry (costs.md §B, E_q … row)",
-  .ledger ``DescCtx.nonSkewC s!"({opAt ``Decidable.decide ``Bool}, {op ``lagrangeGauss})"
-    "field nonSkew (costs.md §B, non-skewness row)",
   .ledger ``DescCtx.tunedC (op ``Params.tuned) "field tuned (costs.md §B, E_q … row)",
   .ledger ``Params.radiusDraw (op ``bsearch)
     "field radiusSearch (costs.md §B, binary search for one radius)",
@@ -1014,8 +1007,6 @@ def allowlist : List Entry := [
   .ledger ``PhaseC.gaussC (op ``Gauss.gaussKernel)
     "field gauss (costs.md §B, Gaussian elimination)",
   .ledger ``Primitives.aadjC (op ``LatDraw.aadj) "field aadj (costs.md §B, A_adj row)",
-  .ledger ``Primitives.lgStepC (op ``sizeReduce)
-    "field lgStep (costs.md §B, one Lagrange–Gauss step)",
   .ledger ``Primitives.paramBC (op ``Params.B)
     "field smoothnessBound (costs.md §B, parameters row)",
   .ledger ``Primitives.paramsC s!"({op ``Params.ofN}, {opAt ``Decidable.decide ``Bool})"

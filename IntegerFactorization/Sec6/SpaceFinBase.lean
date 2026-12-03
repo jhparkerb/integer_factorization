@@ -48,7 +48,7 @@ theorem finB_pure (a : α) : (Comp.pure a).FinB :=
 theorem finB_charge (t : ℕ∞) (s : ℕ) (a : α) : (Comp.charge t (s : ℕ∞) a).FinB :=
   finB_of_const a t s fun _ => rfl
 
-/-- A deterministic bound (`DetB`, Sec6/LapSamplerCost.lean) gives `FinB`. -/
+/-- A deterministic bound (`DetB`, PrimSteps.lean) gives `FinB`. -/
 theorem DetB.finB {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s) : c.FinB := by
   refine ⟨{v}, Set.finite_singleton v, s, fun ω => ?_⟩
   obtain ⟨q, hq, -, hs⟩ := h.eq_some ω

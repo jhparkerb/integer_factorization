@@ -482,7 +482,7 @@ noncomputable def Htr (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ :=
 
 /-- A bound on the space of every step of a trial, besides `Factor`'s `T`. -/
 noncomputable def Smx (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) : ℕ :=
-  C * L + (C * L + C * (C * L + 1)) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L +
+  C * L + (C * L + C * (C * L + 1)) + 2 * W C (ET C L) + 2 * (4 * C + 50) * L +
     12 * W C (ET C L) +
     (Sd + (2 * P.r0 + 3) * (PhaseC.Kt P + L + 4)) + W C (ET C L) + sPar C P L Kc Dr
 
@@ -491,7 +491,7 @@ two calls `Factor` on `[2, ⌊½√N⌋]` (`S₁` each), the verification, `2r�
 each), and the split check or the parity vector. -/
 noncomputable def eTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) : ℝ≥0∞ :=
   ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2) : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
-    ((32 * C * L ^ 3 : ℕ) + ((uT C L : ℕ) + ((uT C L : ℕ) + (S₁ + (S₁ +
+    ((2600 * C * L ^ 3 : ℕ) + ((uT C L : ℕ) + ((uT C L : ℕ) + (S₁ + (S₁ +
     (((6 * L + 4) * uT C L : ℕ) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
     ((uT C L : ℕ) + (tPar C P L Kc Dr : ℕ)))))))))))
 
@@ -690,7 +690,7 @@ theorem trial_nums (C L Kc Sd : ℕ) (P : Params) (ps : List ℕ) (fb₁ fb₂ :
     2 * P.r0 * (L + 1 + Kt P) + 2 ≤ Htr C P L (Drw P ps fb₁ fb₂) ∧
     C * L + C * (C * L + 1) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     12 * W C (ET C L) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
-    2 * (2 * C + 19) * L ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
+    2 * (4 * C + 50) * L ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     Sd + (2 * P.r0 + 3) * (Kt P + L + 4) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     sPar C P L Kc (Drw P ps fb₁ fb₂) ≤ Smx C P L Kc (Drw P ps fb₁ fb₂) Sd ∧
     C * ET C L ≤ W C (ET C L) ∧ 2 * ET C L + 2 ≤ W C (ET C L) := by
@@ -975,7 +975,7 @@ theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z : ℕ} (hz : z < P.N) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tZ prim σ fac s ps fb₁ fb₂ z).TSP p
-      ((uT prim.C L : ℕ) + ((2 * uT prim.C L : ℕ) + ((32 * prim.C * L ^ 3 : ℕ) +
+      ((uT prim.C L : ℕ) + ((2 * uT prim.C L : ℕ) + ((2600 * prim.C * L ^ 3 : ℕ) +
         ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
         (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ)))))))))))
@@ -1311,7 +1311,7 @@ open PhaseC
 
 /-- The trial's deterministic expected-time part (`eTr` without the `Factor` and descent calls). -/
 noncomputable def natTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
-  (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L +
+  (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L + 2 * uT C L + 2600 * C * L ^ 3 + uT C L +
     uT C L +
     (6 * L + 4) * uT C L + uT C L + tPar C P L Kc Dr
 
@@ -1397,17 +1397,17 @@ theorem arith_uT {C E G : ℕ} (h1 : C ≤ G) (h2 : E ≤ 15 * G ^ 2) : C * E ^ 
     _ = 225 * G ^ 5 := by ring
 
 theorem arith_rest {C L u G : ℕ} (hG1 : 1 ≤ G) (hC : C ≤ G) (hL : L ≤ G) (hu : u ≤ 225 * G ^ 5) :
-    (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + u + 2 * u + 32 * C * L ^ 3 + u + u +
-      (6 * L + 4) * u + u ≤ 5000 * G ^ 6 := by
+    (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + u + 2 * u + 2600 * C * L ^ 3 + u + u +
+      (6 * L + 4) * u + u ≤ 7000 * G ^ 6 := by
   have h0 : C * L ^ 2 ≤ G * G ^ 2 := by gcongr
   have e0 : G * G ^ 2 = G ^ 3 := by ring
   have p3 : G ^ 3 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
   have h1 : C * L + C * (C * L + 1) ^ 2 ≤ G * G + G * (G * G + G * G) ^ 2 := by
     gcongr; nlinarith
-  have h2 : 32 * C * L ^ 3 ≤ 32 * G * G ^ 3 := by gcongr
+  have h2 : 2600 * C * L ^ 3 ≤ 2600 * G * G ^ 3 := by gcongr
   have h3 : (6 * L + 4) * u ≤ (10 * G) * (225 * G ^ 5) := by gcongr; omega
   have e1 : G * G + G * (G * G + G * G) ^ 2 = G ^ 2 + 4 * G ^ 5 := by ring
-  have e2 : 32 * G * G ^ 3 = 32 * G ^ 4 := by ring
+  have e2 : 2600 * G * G ^ 3 = 2600 * G ^ 4 := by ring
   have e3 : (10 * G) * (225 * G ^ 5) = 2250 * G ^ 6 := by ring
   have p2 : G ^ 2 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
   have p4 : G ^ 4 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
@@ -1469,7 +1469,7 @@ theorem atoms_le (C : ℕ) (P : Params) (L Kc : ℕ) (hK : 1 ≤ PhaseC.Kt P) (h
 
 theorem natTr_le (C : ℕ) (P : Params) {L Kc Dr R : ℕ} (hK : 1 ≤ PhaseC.Kt P)
     (hKc : 1 ≤ Kc) (hDr : Dr ≤ R) :
-    natTr C P L Kc Dr ≤ 5000 * Gp C P L ^ 6 + (45968 * (Gp C P L ^ 7 * (R * PhaseC.Kt P ^ 4)) +
+    natTr C P L Kc Dr ≤ 7000 * Gp C P L ^ 6 + (45968 * (Gp C P L ^ 7 * (R * PhaseC.Kt P ^ 4)) +
       7000 * (Gp C P L ^ 6 * (PhaseC.Kt P ^ 4 * Kc ^ 3))) := by
   obtain ⟨hG1, hLG, hCG, hdG, hrG, hlG⟩ := Gp_facts C P L
   obtain ⟨hEh, hnT, h4, hE1, hEc⟩ := atoms_le C P L Kc hK hKc
@@ -1478,7 +1478,7 @@ theorem natTr_le (C : ℕ) (P : Params) {L Kc Dr R : ℕ} (hK : 1 ≤ PhaseC.Kt 
   have hr := arith_rest hG1 hCG hLG hu
   have ht := arith_tPar hDr hnT h4 hCG hE1 hlG hEc
   have e : natTr C P L Kc Dr = ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L +
-      2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
+      2 * uT C L + 2600 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
       (Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
         2 * Lch P * (nT P * (7 * (C * Ec P L Kc ^ 3)))) := rfl
   rw [e]
@@ -1605,8 +1605,8 @@ theorem Smx_le (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) (hK : 1 ≤ PhaseC.Kt P
     omega
   have a1 : C * (C * L + 1) ≤ G * (G ^ 2 + 1) := Nat.mul_le_mul hCG (by omega)
   have e1 : G * (G ^ 2 + 1) = G ^ 3 + G := by ring
-  have a2 : 2 * (2 * C + 19) * L ≤ (42 * G) * G := Nat.mul_le_mul (by omega) hLG
-  have e2 : (42 * G) * G = 42 * G ^ 2 := by ring
+  have a2 : 2 * (4 * C + 50) * L ≤ (108 * G) * G := Nat.mul_le_mul (by omega) hLG
+  have e2 : (108 * G) * G = 108 * G ^ 2 := by ring
   have a3 : (2 * P.r0 + 3) * (K + L + 4) ≤ (5 * G) * (6 * (G * K)) := by
     have hGK1 := Nat.le_mul_of_pos_right G hK
     have hGK2 := Nat.le_mul_of_pos_left K hG1
@@ -1778,7 +1778,7 @@ theorem num_time (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
   obtain ⟨N₁, hat⟩ := atoms_ev C
   set c : ℝ := (C : ℝ) + 70 with hc
   obtain ⟨N₂, hev⟩ := ev_of _ ((((((ev_term (192 * c ^ 4) 8 (show (0 : ℝ) < 40 by norm_num)
-    (show (0 : ℝ) < 5 by norm_num)).and (ev_term (5000 * c ^ 6) 12
+    (show (0 : ℝ) < 5 by norm_num)).and (ev_term (7000 * c ^ 6) 12
       (show (21.15 : ℝ) < 40 by norm_num) (show (0 : ℝ) < 5 by norm_num))).and
     (ev_term (735488 * c ^ 7) 14 (show (39.65 : ℝ) < 40 by norm_num)
       (show (0 : ℝ) < 5 by norm_num))).and
@@ -1801,10 +1801,10 @@ theorem num_time (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
   set g := Gp C P (lg N)
   set K := PhaseC.Kt P
   have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg _
-  have hnat' : (natTr C P (lg N) (P.Kch + 1) Dr : ℝ) ≤ 5000 * gb ^ 6 +
+  have hnat' : (natTr C P (lg N) (P.Kch + 1) Dr : ℝ) ≤ 7000 * gb ^ 6 +
       (45968 * (gb ^ 7 * (L13 N 18.1 * (2 * A) ^ 4)) +
         7000 * (gb ^ 6 * ((2 * A) ^ 4 * L13 N (3 / 5) ^ 3))) := by
-    have h : (natTr C P (lg N) (P.Kch + 1) Dr : ℝ) ≤ 5000 * (g : ℝ) ^ 6 +
+    have h : (natTr C P (lg N) (P.Kch + 1) Dr : ℝ) ≤ 7000 * (g : ℝ) ^ 6 +
         (45968 * ((g : ℝ) ^ 7 * (R * (K : ℝ) ^ 4)) +
           7000 * ((g : ℝ) ^ 6 * ((K : ℝ) ^ 4 * ((P.Kch + 1 : ℕ) : ℝ) ^ 3))) := by
       exact_mod_cast hnat
@@ -1836,15 +1836,15 @@ theorem num_time (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Nalg < N →
     have hMN := mul_le_mul hM hnat' (Nat.cast_nonneg _) (L13_pos _ _).le
     calc (((lg N + 3) * (3 * (C * (2 * lg N + 2) ^ 2)) : ℕ) : ℝ) +
           (M : ℝ) * (natTr C P (lg N) (P.Kch + 1) Dr : ℝ) + 2 * (P.r0 : ℝ) * M * L13 N 2.1
-        ≤ 192 * gb ^ 4 + L13 N 21.15 * (5000 * gb ^ 6 +
+        ≤ 192 * gb ^ 4 + L13 N 21.15 * (7000 * gb ^ 6 +
           (45968 * (gb ^ 7 * (L13 N 18.1 * (2 * A) ^ 4)) +
             7000 * (gb ^ 6 * ((2 * A) ^ 4 * L13 N (3 / 5) ^ 3)))) +
           2 * c * ℓ ^ 2 * L13 N 23.25 := add_le_add (add_le_add hts' hMN) h3
-      _ = 192 * c ^ 4 * ℓ ^ 8 * L13 N 0 + 5000 * c ^ 6 * ℓ ^ 12 * L13 N 21.15 +
+      _ = 192 * c ^ 4 * ℓ ^ 8 * L13 N 0 + 7000 * c ^ 6 * ℓ ^ 12 * L13 N 21.15 +
           735488 * c ^ 7 * ℓ ^ 14 * (L13 N 21.15 * L13 N 18.1 * A ^ 4) +
           112000 * c ^ 6 * ℓ ^ 12 * (L13 N 21.15 * A ^ 4 * L13 N (3 / 5) ^ 3) +
           2 * c * ℓ ^ 2 * L13 N 23.25 := by rw [hL0, hgb]; ring
-      _ = 192 * c ^ 4 * ℓ ^ 8 * L13 N 0 + 5000 * c ^ 6 * ℓ ^ 12 * L13 N 21.15 +
+      _ = 192 * c ^ 4 * ℓ ^ 8 * L13 N 0 + 7000 * c ^ 6 * ℓ ^ 12 * L13 N 21.15 +
           735488 * c ^ 7 * ℓ ^ 14 * L13 N 39.65 + 112000 * c ^ 6 * ℓ ^ 12 * L13 N 23.35 +
           2 * c * ℓ ^ 2 * L13 N 23.25 := by rw [hLa, hLb]
       _ ≤ L13 N 40 / 5 + L13 N 40 / 5 + L13 N 40 / 5 + L13 N 40 / 5 + L13 N 40 / 5 := by

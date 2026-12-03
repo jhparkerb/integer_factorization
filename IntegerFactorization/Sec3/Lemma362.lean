@@ -21,12 +21,12 @@ The statement is `lemma_3_6_2`, at the end of this file. The programs it is abou
 here, before the proofs of Lemma 3.6(4) (`Sec3/Lemma364.lean`) and Lemma 4.3 (`Sec4/Lemma43`),
 which use its counts:
 
-* `DescCtx.nonSkewC`: the test with the reduced basis it computes (one charge within the stated
-  cost, the field `nonSkew` of `StatedStepCosts`);
+* `DescCtx.nonSkewC`: the test with the reduced basis it computes (Lagrange–Gauss,
+  `Primitives.lgC`, then the check `nonSkewTestC`, both by §2.1 arithmetic);
 * the sampler from the reduced basis `(v₁, v₂)`: the setup `boxSetupC` (`K_i = ⌊2E_q/‖v_i‖₂⌋`,
   `kC`) and one proposal: the paper's `boxPropU` (two uncapped §2.1 uniform coordinate draws,
-  `uniformUncapped`, then `boxPtC`, the rest of the proposal, one charge within the stated
-  per-proposal cost, the field `boxPoint`), and the algorithm's `boxPropC`, the same with each
+  `uniformUncapped`, then `boxPtC`, the rest of the proposal by §2.1 arithmetic), and the
+  algorithm's `boxPropC`, the same with each
   coordinate draw capped at `⌈10(L̂₁+1)²⌉` attempts (Definition 6.1). Definition 4.5 runs the
   capped proposals in a capped loop (`DescCtx.boxDrawC`, `Sec6/DescentTreeComp.lean`).
 
@@ -42,7 +42,10 @@ rejection sampler"):
 * `coord_le_K`, `prodK_le`, `prodK_le_825`: `|x_i| ≤ K_i` and `∏(2K_i + 1) ≤ 825|Λ_{q,r_q} ∩ B_q|`;
 * `boxPropU_accept`: the paper's proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with
   probability `1/∏(2K_i + 1)` and nothing else; `boxPropU_accept_ge`: acceptance `≥ 1/825`;
-* `expTime_boxPropC_le`, `space_boxPropC_le`: the per-proposal cost of the capped proposal.
+* `nonSkewed_iff_le_nsq_mul`, `out_nonSkewC`: the check `‖v₁‖₂² S_skew² ≥ q` decides
+  non-skewness; `detB_nonSkewC`: the test's cost;
+* `detB_boxPtC`, `expTime_boxPropC_le`, `space_boxPropC_le`: the per-proposal cost of the capped
+  proposal.
 
 For the capped proposal of the algorithm: `outProb_boxPropAt_eq` (off a timeout its law is the
 paper's, thinned by the probability that neither coordinate draw times out), `boxPropC_timeout`
@@ -62,22 +65,39 @@ variable (X : DescCtx) (prim : Primitives)
 
 open Primitives
 
-/-- The non-skewness test of Lemma 3.6(2) together with the reduced basis it computes, at the
-cost the paper states. Lemma 3.6(2) (PDF p. 24): "A deterministic algorithm tests non-skewness in
-`O((ln N)³)` time and `O(ln N)` space." Its proof (PDF p. 25): "Apply Proposition 2.3(1) to the
-basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis `(v₁, v₂)` in deterministic
-`O((ln N)³)` time and `O(ln N)` space, and test non-skewness by checking
-`‖v₁‖₂² S_skew² ≥ q`." One charge, the field `nonSkew` of `StatedStepCosts` (within
-`C · (lg N)³` time and `C · lg N` space), returns the test's bit and the reduced basis `(v₁, v₂)`
-(reused by the sampler, as in the proof). -/
-noncomputable def nonSkewC [sc : StatedStepCosts prim.C] (q rq : ℕ) :
-    Comp (Bool × ((ℤ × ℤ) × (ℤ × ℤ))) :=
-  haveI := Classical.dec (X.C.P.NonSkewed q rq)
-  Comp.charge (sc.nonSkew X.C.N).time (sc.nonSkew X.C.N).space
-    (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1))
+/-- The non-skewness test on the first vector `v₁` of the reduced basis (proof of Lemma 3.6(2),
+PDF p. 25: "test non-skewness by checking `‖v₁‖₂² S_skew² ≥ q`"): `‖v₁‖₂²` (`nsqC`: two `mul`,
+one `add`), `S_skew²` (`mul`), the product (`mul`), compared with `q`. When `q ≤ S_skew` the check
+holds for every `v₁ ≠ 0` (`‖v₁‖₂² S_skew² ≥ S_skew² ≥ q`), and the comparison `q ≤ S_skew` decides
+it without arithmetic; `S_skew = 0` (never the case, `S_skew ≥ 1`, `Sskew_facts`) is answered as
+`NonSkewed` reads it (`q/0 = 0`). Comparisons are not charged (`docs/costs.md` §A). -/
+noncomputable def nonSkewTestC (q : ℕ) (v₁ : ℤ × ℤ) : Comp Bool :=
+  if X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew then Comp.pure true else
+  prim.nsqC v₁ >>=ᶜ fun n => (prim.mul (X.C.P.Sskew : ℤ) (X.C.P.Sskew : ℤ)).run >>=ᶜ fun s =>
+    (prim.mul n s).run >>=ᶜ fun m => Comp.pure (decide ((q : ℤ) ≤ m))
 
-theorem ok_nonSkewC [StatedStepCosts prim.C]
-    (q rq : ℕ) : (X.nonSkewC prim q rq).Ok := Comp.ok_charge _ _ _
+/-- The non-skewness test of Lemma 3.6(2) together with the reduced basis it computes. Lemma
+3.6(2) (PDF p. 24): "A deterministic algorithm tests non-skewness in `O((ln N)³)` time and
+`O(ln N)` space." Its proof (PDF p. 25): "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)`
+of `Λ_{q,r_q}` to obtain a reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and
+`O(ln N)` space, and test non-skewness by checking `‖v₁‖₂² S_skew² ≥ q`": Lagrange–Gauss
+(`Primitives.lgC`, Proposition 2.3(1)), then `nonSkewTestC`. It returns the test's bit and the
+reduced basis `(v₁, v₂)` (reused by the sampler, as in the proof); its value is
+`out_nonSkewC`, its cost `detB_nonSkewC`. -/
+noncomputable def nonSkewC (q rq : ℕ) : Comp (Bool × ((ℤ × ℤ) × (ℤ × ℤ))) :=
+  prim.lgC ((q : ℤ), 0) ((rq : ℤ), 1) >>=ᶜ fun v =>
+    X.nonSkewTestC prim q v.1 >>=ᶜ fun b => Comp.pure (b, v)
+
+theorem ok_nonSkewTestC (q : ℕ) (v₁ : ℤ × ℤ) : (X.nonSkewTestC prim q v₁).Ok := by
+  unfold nonSkewTestC
+  split_ifs
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (prim.ok_nsqC _) fun _ => Comp.ok_bind (DetCost.ok_run _)
+      fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_nonSkewC (q rq : ℕ) : (X.nonSkewC prim q rq).Ok :=
+  Comp.ok_bind (prim.ok_lgC _ _) fun _ =>
+    Comp.ok_bind (X.ok_nonSkewTestC prim _ _) fun _ => Comp.ok_pure _
 
 /-- The sampler's data: the reduced basis `(v₁, v₂)` and `(K₁, K₂)`. -/
 abbrev BoxData := ((ℤ × ℤ) × (ℤ × ℤ)) × (ℤ × ℤ)
@@ -105,45 +125,47 @@ noncomputable def boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : Comp 
 theorem ok_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : (boxSetupC prim v E).Ok :=
   Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_pure _
 
-/-- The deterministic part of one proposal, within the cost the paper states per proposal. Lemma
-3.6(2) (PDF p. 24): "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` with
-per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and deterministic
-`O(ln N)` space per proposal." From the draws `u₁, u₂`: `x_i = u_i − K_i`, the point
-`(a, b) = x₁v₁ + x₂v₂`, accepted iff `(a, b) ∈ B_q = (ℤ ∩ [¾E_q, E_q]) × (ℤ ∩ [⅛E_q, ¼E_q])`
-(Definition 2.7(4), PDF p. 11). One charge, the field `boxPoint` of `StatedStepCosts` (within
-`C · (lg N)²` time and `C · lg N` space). -/
-noncomputable def boxPtC [sc : StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) :
-    Comp (Option (Option (ℤ × ℤ))) :=
-  let x₁ : ℤ := (u₁ : ℤ) - bd.2.1
-  let x₂ : ℤ := (u₂ : ℤ) - bd.2.2
-  let a : ℤ := x₁ * bd.1.1.1 + x₂ * bd.1.2.1
-  let b : ℤ := x₁ * bd.1.1.2 + x₂ * bd.1.2.2
-  Comp.charge (sc.boxPoint X.C.N).time (sc.boxPoint X.C.N).space
-    (if 3 * E ≤ 4 * a ∧ a ≤ E ∧ E ≤ 8 * b ∧ 4 * b ≤ E then some (some (a, b)) else some none)
+/-- The deterministic part of one proposal. Lemma 3.6(2) (PDF p. 24): "an exact rejection sampler
+draws from `Unif(Λ_{q,r_q} ∩ B_q)` with per-proposal acceptance probability `≥ 1/825`, taking
+`O((ln N)²)` time and deterministic `O(ln N)` space per proposal." From the draws `u₁, u₂`, by
+§2.1 arithmetic: `x_i = u_i − K_i` (`subC`), the point `(a, b) = x₁v₁ + x₂v₂` (two `ipC`: four
+`mul`, two `add`), and `3E_q`, `4a`, `8b`, `4b` (`mul`) for the test
+`(a, b) ∈ B_q = (ℤ ∩ [¾E_q, E_q]) × (ℤ ∩ [⅛E_q, ¼E_q])` (Definition 2.7(4), PDF p. 11), whose
+comparisons are not charged (`docs/costs.md` §A). Its value is `out_boxPtC`, its cost
+`detB_boxPtC`. -/
+noncomputable def boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : Comp (Option (Option (ℤ × ℤ))) :=
+  prim.subC (u₁ : ℤ) bd.2.1 >>=ᶜ fun x₁ => prim.subC (u₂ : ℤ) bd.2.2 >>=ᶜ fun x₂ =>
+  prim.ipC (x₁, x₂) (bd.1.1.1, bd.1.2.1) >>=ᶜ fun a =>
+  prim.ipC (x₁, x₂) (bd.1.1.2, bd.1.2.2) >>=ᶜ fun b =>
+  (prim.mul 3 E).run >>=ᶜ fun e₃ => (prim.mul 4 a).run >>=ᶜ fun a₄ =>
+  (prim.mul 8 b).run >>=ᶜ fun b₈ => (prim.mul 4 b).run >>=ᶜ fun b₄ =>
+  Comp.pure (if e₃ ≤ a₄ ∧ a ≤ E ∧ E ≤ b₈ ∧ b₄ ≤ E then some (some (a, b)) else some none)
 
-theorem ok_boxPtC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
-    (u₁ u₂ : ℕ) : (X.boxPtC prim E bd u₁ u₂).Ok :=
-  Comp.ok_charge _ _ _
+theorem ok_boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : (boxPtC prim E bd u₁ u₂).Ok :=
+  Comp.ok_bind (prim.ok_subC _ _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_ipC _ _) fun _ => Comp.ok_bind (prim.ok_ipC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_pure _
 
 /-- One proposal (proof of Lemma 3.6(2), PDF p. 25: "Drawing `(x₁, x₂) ∼ Unif([−K₁, K₁] ×
 [−K₂, K₂])` and accepting iff `x₁v₁ + x₂v₂ ∈ B_q` yields the exact rejection sampler"): the two
 coordinate draws `u_i` uniform on `{0, …, 2K_i}` are the §2.1 capped uniform primitive (cap
-`⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`, within the stated
-per-proposal cost. -/
-noncomputable def boxPropC [StatedStepCosts prim.C] (E : ℤ)
+`⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`. -/
+noncomputable def boxPropC (E : ℤ)
     (bd : BoxData) (k₁ k₂ : ℕ) : Comp (Option (Option (ℤ × ℤ))) :=
   prim.drawU k₁ X.C.P.Tel >>=ᶜ fun o₁ => match o₁ with
   | none => Comp.pure none
   | some u₁ => prim.drawU k₂ X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
     | none => Comp.pure none
-    | some u₂ => X.boxPtC prim E bd u₁ u₂
+    | some u₂ => boxPtC prim E bd u₁ u₂
 
 /-- The proposal at the draw bounds `2K_i + 1` that `boxDrawC` computes. -/
-noncomputable abbrev boxPropAt [StatedStepCosts prim.C] (E : ℤ)
+noncomputable abbrev boxPropAt (E : ℤ)
     (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
   X.boxPropC prim E bd (2 * bd.2.1.toNat + 1) (2 * bd.2.2.toNat + 1)
 
-theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
+theorem ok_boxPropC (E : ℤ)
     (bd : BoxData) (k₁ k₂ : ℕ) : (X.boxPropC prim E bd k₁ k₂).Ok := by
   unfold boxPropC
   refine Comp.ok_bind (prim.ok_drawU _ _) fun o₁ => ?_
@@ -152,18 +174,18 @@ theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
   · refine Comp.ok_bind (prim.ok_drawU _ _) fun o₂ => ?_
     rcases o₂ with _ | u₂
     · exact Comp.ok_pure _
-    · exact X.ok_boxPtC prim _ _ _ _
+    · exact ok_boxPtC prim _ _ _ _
 
 /-- **One proposal of the paper's sampler** (proof of Lemma 3.6(2), PDF p. 25: "Drawing
 `(x₁, x₂) ∼ Unif([−K₁, K₁] × [−K₂, K₂])` and accepting iff `x₁v₁ + x₂v₂ ∈ B_q`"): the two
 coordinates `u_i = x_i + K_i` are the uncapped §2.1 uniform draw on `{0, …, 2K_i}`
 (`uniformUncapped`, PDF p. 8), then `boxPtC`; `some none` is a rejection. The algorithm of
 Definitions 4.5 and 6.1 runs the capped form `boxPropC`. -/
-noncomputable def boxPropU [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
+noncomputable def boxPropU (E : ℤ) (bd : BoxData) :
     Comp (Option (Option (ℤ × ℤ))) :=
   (prim.uniformUncapped (2 * bd.2.1.toNat + 1) (by omega)).1 >>=ᶜ fun u₁ =>
     (prim.uniformUncapped (2 * bd.2.2.toNat + 1) (by omega)).1 >>=ᶜ fun u₂ =>
-      X.boxPtC prim E bd u₁ u₂
+      boxPtC prim E bd u₁ u₂
 
 end DescCtx
 
@@ -199,9 +221,11 @@ theorem out_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) (ω : ℕ →
   rfl
 
 /-- `boxPtC` returns the point if it passes the test, `some none` otherwise. -/
-theorem out_boxPtC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) (ω : ℕ → Bool) :
-    (X.boxPtC prim E bd u₁ u₂).out ω =
+theorem out_boxPtC (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) (ω : ℕ → Bool) :
+    (boxPtC prim E bd u₁ u₂).out ω =
       some (if boxTest E (boxPt bd u₁ u₂) then some (some (boxPt bd u₁ u₂)) else some none) := by
+  simp only [boxPtC, Comp.out_bind, prim.out_subC, prim.out_ipC, DetCost.out_run, Option.bind_some,
+    Primitives.out_pure]
   rfl
 
 end DescCtx
@@ -245,6 +269,65 @@ theorem redBasis_lg (q rq : ℕ) (hq : 0 < q) :
     prop_2_3_1 _ _ (det2_qr_ne q rq hq) _ (le_max_left _ _) (nsq_qr_le q rq)
   exact ⟨hred, fun w => (inLam_iff_inSpan q rq w).trans (hspan w).symm,
     by rw [det2_sq_eq_of_span (det2_qr_ne q rq hq) hspan, hdq]⟩
+
+/-- **The paper's non-skewness check** (proof of Lemma 3.6(2), PDF p. 25: "test non-skewness by
+checking `‖v₁‖₂² S_skew² ≥ q`"): for a reduced basis `(v₁, v₂)` of `Λ_{q,r_q}` and `S_skew ≥ 1`,
+`(q, r_q)` is non-skewed iff `q ≤ ‖v₁‖₂² S_skew²` (`v₁` is a shortest nonzero vector of
+`Λ_{q,r_q}`, Proposition 2.3(1)). -/
+theorem nonSkewed_iff_le_nsq_mul {P : Params} {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ}
+    (hb : RedBasis q rq v₁ v₂) (hS : 1 ≤ P.Sskew) :
+    P.NonSkewed q rq ↔ (q : ℤ) ≤ nsq v₁ * ((P.Sskew : ℤ) * P.Sskew) := by
+  have hS1 : (1 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
+  have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
+  have hq2 : ((q : ℤ)) ^ 2 ≠ 0 := pow_ne_zero 2 (by exact_mod_cast hq.ne')
+  have hdq : det2 v₁ v₂ ≠ 0 := fun h => hq2 (by rw [← hb.det, h]; norm_num)
+  have hv1ne : v₁ ≠ 0 := fun h => hdq (by rw [h]; simp [det2])
+  have hv1 : Params.InLam q rq v₁ := (hb.span v₁).2 (by unfold InSpan; exact ⟨1, 0, by simp⟩)
+  have hcast : (((nsq v₁ * ((P.Sskew : ℤ) * P.Sskew) : ℤ)) : ℝ) =
+      (nsq v₁ : ℝ) * (P.Sskew : ℝ) ^ 2 := by push_cast; ring
+  constructor
+  · intro hns
+    have h := hns v₁ hv1ne hv1
+    rw [div_le_iff₀ hS2] at h
+    have : ((q : ℤ) : ℝ) ≤ (((nsq v₁ * ((P.Sskew : ℤ) * P.Sskew) : ℤ)) : ℝ) := by
+      rw [hcast]; push_cast; linarith
+    exact_mod_cast this
+  · intro h w hw0 hw
+    obtain ⟨a, b, rfl⟩ := (hb.span w).1 hw
+    have hab : (a, b) ≠ (0, 0) := by
+      intro hab
+      simp only [Prod.mk.injEq] at hab
+      rw [hab.1, hab.2] at hw0
+      simp at hw0
+    have hle : (nsq v₁ : ℝ) ≤ nsq (a • v₁ + b • v₂) := by exact_mod_cast hb.red.norm_ge_v1 a b hab
+    have h' : ((q : ℤ) : ℝ) ≤ (((nsq v₁ * ((P.Sskew : ℤ) * P.Sskew) : ℤ)) : ℝ) := by
+      exact_mod_cast h
+    rw [hcast] at h'
+    rw [div_le_iff₀ hS2]
+    push_cast at h'
+    nlinarith
+
+/-- For `q ≤ S_skew` every `(q, r_q)` is non-skewed (`‖w‖₂² ≥ 1 ≥ q/S_skew²`), and for
+`S_skew = 0` too (`q/0 = 0`). -/
+theorem nonSkewed_of_le_Sskew {P : Params} {q rq : ℕ} (h : P.Sskew = 0 ∨ q ≤ P.Sskew) :
+    P.NonSkewed q rq := by
+  intro w hw _
+  have h0 : (0 : ℝ) ≤ nsq w := by exact_mod_cast nsq_nonneg w
+  rcases h with h | h
+  · rw [h]; simp only [Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      div_zero]
+    exact h0
+  · rcases Nat.eq_zero_or_pos q with rfl | hq
+    · simp only [Nat.cast_zero, zero_div]; exact h0
+    have h1 : (1 : ℤ) ≤ nsq w := by
+      have := nsq_nonneg w
+      have hne : nsq w ≠ 0 := fun h' => hw (nsq_eq_zero.1 h')
+      omega
+    have h1' : (1 : ℝ) ≤ nsq w := by exact_mod_cast h1
+    have hqS : (q : ℝ) ≤ P.Sskew := by exact_mod_cast h
+    have hS1 : (1 : ℝ) ≤ P.Sskew := by exact_mod_cast (le_trans hq h)
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right h1' (sq_nonneg (P.Sskew : ℝ))]
 
 /-- Proposition 2.3(1): `x_i² ‖v_i‖² ≤ 2 ‖x₁v₁ + x₂v₂‖²` for a reduced basis of
 `Λ_{q,r_q}`. -/
@@ -460,6 +543,172 @@ namespace DescCtx
 
 variable (X : DescCtx) (prim : Primitives)
 
+/-! ### The non-skewness test: value and cost -/
+
+/-- The test's bit: `S_skew = 0`, `q ≤ S_skew`, or `q ≤ ‖v₁‖₂² S_skew²`. -/
+theorem out_nonSkewTestC (q : ℕ) (v₁ : ℤ × ℤ) (ω : ℕ → Bool) :
+    (X.nonSkewTestC prim q v₁).out ω = some (decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+      (q : ℤ) ≤ nsq v₁ * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew))) := by
+  unfold nonSkewTestC
+  split_ifs with h
+  · rw [Primitives.out_pure]
+    exact congrArg some (decide_eq_true (by tauto)).symm
+  · push Not at h
+    simp only [Comp.out_bind, prim.out_nsqC, DetCost.out_run, Option.bind_some, Primitives.out_pure]
+    refine congrArg some (decide_eq_decide.2 ⟨fun h' => Or.inr (Or.inr h'), fun h' => ?_⟩)
+    rcases h' with h' | h' | h'
+    · exact absurd h' h.1
+    · omega
+    · exact h'
+
+/-- **The test returns "`(q, r_q)` is non-skewed" and the reduced basis** (Lemma 3.6(2), PDF
+pp. 24–25). -/
+theorem out_nonSkewC (q rq : ℕ) (ω : ℕ → Bool) :
+    (X.nonSkewC prim q rq).out ω =
+      haveI := Classical.dec (X.C.P.NonSkewed q rq)
+      some (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)) := by
+  have key : decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+      (q : ℤ) ≤ nsq (lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)).1 *
+        ((X.C.P.Sskew : ℤ) * X.C.P.Sskew)) =
+      @decide (X.C.P.NonSkewed q rq) (Classical.dec (X.C.P.NonSkewed q rq)) := by
+    rw [Bool.eq_iff_iff]
+    simp only [decide_eq_true_eq]
+    by_cases h : X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew
+    · exact ⟨fun _ => nonSkewed_of_le_Sskew h, fun _ => by tauto⟩
+    · push Not at h
+      have hq : 0 < q := by omega
+      rw [nonSkewed_iff_le_nsq_mul hq (redBasis_lg q rq hq) (by omega)]
+      refine ⟨fun h' => ?_, fun h' => Or.inr (Or.inr h')⟩
+      rcases h' with h' | h' | h'
+      · exact absurd h' h.1
+      · omega
+      · exact h'
+  rw [nonSkewC, Comp.out_bind, prim.out_lgC, Option.bind_some, Comp.out_bind,
+    X.out_nonSkewTestC prim, Option.bind_some, Primitives.out_pure, key]
+
+/-- The check `‖v₁‖₂² S_skew² ≥ q` for `q ≤ N`, `‖v₁‖₂ ≤ N`: time `≤ 11C (lg N)²` (`nsqC`, two
+`mul`), space `≤ (2C + 11) lg N`. -/
+theorem detB_nonSkewTestC {q N : ℕ} {v₁ : ℤ × ℤ} (hq : q ≤ N) (hv : nsq v₁ ≤ (N : ℤ) ^ 2) :
+    Comp.DetB (X.nonSkewTestC prim q v₁) (decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+      (q : ℤ) ≤ nsq v₁ * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew)))
+      (11 * (prim.C * lg N ^ 2)) ((2 * prim.C + 11) * lg N) := by
+  have hl := one_le_lg N
+  unfold nonSkewTestC
+  split_ifs with h
+  · rw [show decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+        (q : ℤ) ≤ nsq v₁ * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew)) = true from
+      decide_eq_true (by tauto)]
+    exact (Comp.detB_pure true).mono (Nat.zero_le _) (Nat.zero_le _)
+  push Not at h
+  obtain ⟨hS0, hSq⟩ := h
+  set S := X.C.P.Sskew with hSdef
+  have hSN : S ≤ N := by omega
+  have h0 := nsq_nonneg v₁
+  have hnN : (nsq v₁).natAbs ≤ N ^ 2 := by
+    have : nsq v₁ ≤ ((N ^ 2 : ℕ) : ℤ) := by push_cast; exact hv
+    omega
+  have hSS : ((S : ℤ) * S).natAbs ≤ N ^ 2 := by
+    rw [Int.natAbs_mul, Int.natAbs_natCast, sq]; exact Nat.mul_le_mul hSN hSN
+  have il2 : ∀ x : ℤ, x.natAbs ≤ N ^ 2 → ilg x ≤ 2 * lg N := fun x hx =>
+    (lg_mono hx).trans (lg_sq_le N)
+  have il1 : ilg (S : ℤ) ≤ lg N := by unfold ilg; rw [Int.natAbs_natCast]; exact lg_mono hSN
+  have bS : Sized.bits ((S : ℤ) * S) ≤ 2 * lg N + 1 := by
+    have h1 : ((S : ℤ) * S).natAbs.size ≤ ilg ((S : ℤ) * S) := le_max_right _ _
+    have h2 := il2 _ hSS
+    show ((S : ℤ) * S).natAbs.size + 1 ≤ _
+    omega
+  have bn := Primitives.bits_nsq_le hv
+  have hm : (nsq v₁ * ((S : ℤ) * S)).natAbs ≤ (N ^ 2) ^ 2 := by
+    rw [Int.natAbs_mul, sq (N ^ 2)]; exact Nat.mul_le_mul hnN hSS
+  have bm : Sized.bits (nsq v₁ * ((S : ℤ) * S)) ≤ 4 * lg N + 1 := by
+    have h1 := (lg_mono hm).trans (lg_sq_le _)
+    have h2 := lg_sq_le N
+    have h3 : (nsq v₁ * ((S : ℤ) * S)).natAbs.size ≤ lg (nsq v₁ * ((S : ℤ) * S)).natAbs :=
+      le_max_right _ _
+    show (nsq v₁ * ((S : ℤ) * S)).natAbs.size + 1 ≤ _
+    omega
+  have dn := prim.detB_nsqC_of_time_space (w := v₁) (fun ω => prim.time_nsqC_le hv ω)
+    (fun ω => prim.space_nsqC_le hv ω)
+  have dS : Comp.DetB (prim.mul (S : ℤ) (S : ℤ)).run ((S : ℤ) * S) (prim.C * lg N ^ 2)
+      (prim.C * lg N) :=
+    (prim.mul _ _).detB.mono (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le il1 il1) 2))
+      (Nat.mul_le_mul_left _ (max_le il1 il1))
+  have dm : Comp.DetB (prim.mul (nsq v₁) ((S : ℤ) * S)).run (nsq v₁ * ((S : ℤ) * S))
+      (4 * (prim.C * lg N ^ 2)) (2 * (prim.C * lg N)) := by
+    have hmx := max_le (il2 _ hnN) (il2 _ hSS)
+    refine (prim.mul _ _).detB.mono ?_ ?_
+    · calc prim.C * max (ilg (nsq v₁)) (ilg ((S : ℤ) * S)) ^ 2 ≤ prim.C * (2 * lg N) ^ 2 :=
+            Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hmx 2)
+        _ = 4 * (prim.C * lg N ^ 2) := by ring
+    · calc prim.C * max (ilg (nsq v₁)) (ilg ((S : ℤ) * S)) ≤ prim.C * (2 * lg N) :=
+            Nat.mul_le_mul_left _ hmx
+        _ = 2 * (prim.C * lg N) := by ring
+  have hval : decide (S = 0 ∨ q ≤ S ∨ (q : ℤ) ≤ nsq v₁ * ((S : ℤ) * S)) =
+      decide ((q : ℤ) ≤ nsq v₁ * ((S : ℤ) * S)) := by
+    refine decide_eq_decide.2 ⟨fun h' => ?_, fun h' => Or.inr (Or.inr h')⟩
+    rcases h' with h' | h' | h'
+    · exact absurd h' hS0
+    · omega
+    · exact h'
+  rw [hval]
+  have e : (2 * prim.C + 11) * lg N = 2 * (prim.C * lg N) + 11 * lg N := by ring
+  have e2 : (2 * prim.C + 4) * lg N + 2 = 2 * (prim.C * lg N) + 4 * lg N + 2 := by ring
+  exact dn.bind_le (t₂ := 5 * (prim.C * lg N ^ 2)) (s₂ := 2 * (prim.C * lg N) + 6 * lg N + 2)
+    (dS.bind_le (t₂ := 4 * (prim.C * lg N ^ 2)) (s₂ := 2 * (prim.C * lg N) + 4 * lg N + 1)
+      (dm.bind_le (t₂ := 0) (s₂ := 0) (Comp.detB_pure _) (by omega) (by omega))
+      (by omega) (by omega)) (by omega) (by omega)
+
+/-- **Non-skewness is tested in deterministic `O((ln N)³)` time and `O(ln N)` space** (Lemma
+3.6(2), PDF p. 24): for `r_q < q ≤ N`, Lagrange–Gauss on `(q, 0), (r_q, 1)` (`time_lgC_basis_le`,
+`space_lgC_basis_le`) and the check: time `≤ 6075C (lg N)³`, space `≤ (8C + 100) lg N`. -/
+theorem detB_nonSkewC {q rq : ℕ} (hr : rq < q) (hq : q ≤ X.C.N) :
+    haveI := Classical.dec (X.C.P.NonSkewed q rq)
+    Comp.DetB (X.nonSkewC prim q rq)
+      (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1))
+      (6075 * (prim.C * lg X.C.N ^ 3)) ((8 * prim.C + 100) * lg X.C.N) := by
+  have hl := one_le_lg X.C.N
+  set v := lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1) with hv
+  have hin1 : nsq ((q : ℤ), 0) ≤ (q : ℤ) ^ 2 := by simp [nsq]
+  have hin2 : nsq ((rq : ℤ), 1) ≤ (q : ℤ) ^ 2 := by
+    have : (rq : ℤ) + 1 ≤ q := by exact_mod_cast hr
+    simp only [nsq]
+    nlinarith
+  have hI := prim.out_lgC_inv hin1 hin2 (fun _ => false) v (prim.out_lgC _ _ _)
+  have hqN : (q : ℤ) ^ 2 ≤ (X.C.N : ℤ) ^ 2 := by
+    have : (q : ℤ) ≤ X.C.N := by exact_mod_cast hq
+    exact pow_le_pow_left₀ (by positivity) this 2
+  have h1 : nsq v.1 ≤ (X.C.N : ℤ) ^ 2 := hI.1.trans hqN
+  have h2 : nsq v.2 ≤ (X.C.N : ℤ) ^ 2 := hI.2.trans hqN
+  have bv : Sized.bits v ≤ 4 * lg X.C.N + 4 := by
+    have := bits_le_of_nsq_le h1
+    have := bits_le_of_nsq_le h2
+    show Sized.bits v.1 + Sized.bits v.2 ≤ _
+    omega
+  have dl : Comp.DetB (prim.lgC ((q : ℤ), 0) ((rq : ℤ), 1)) v ((6064 * prim.C) * lg X.C.N ^ 3)
+      ((2 * (4 * prim.C + 50)) * lg X.C.N) :=
+    ⟨prim.out_lgC _ _, prim.time_lgC_basis_le hr hq, prim.space_lgC_basis_le hr hq⟩
+  have dt := X.detB_nonSkewTestC prim (v₁ := v.1) hq h1
+  have hlg23 : prim.C * lg X.C.N ^ 2 ≤ prim.C * lg X.C.N ^ 3 :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hl (by norm_num))
+  have e1 : (6064 * prim.C) * lg X.C.N ^ 3 = 6064 * (prim.C * lg X.C.N ^ 3) := by ring
+  have e2 : (2 * (4 * prim.C + 50)) * lg X.C.N = 8 * (prim.C * lg X.C.N) + 100 * lg X.C.N := by
+    ring
+  have e3 : (8 * prim.C + 100) * lg X.C.N = 8 * (prim.C * lg X.C.N) + 100 * lg X.C.N := by ring
+  have e4 : (2 * prim.C + 11) * lg X.C.N = 2 * (prim.C * lg X.C.N) + 11 * lg X.C.N := by ring
+  have hb1 : Sized.bits (decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+      (q : ℤ) ≤ nsq v.1 * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew))) = 1 := rfl
+  have dts : Comp.DetB (X.nonSkewTestC prim q v.1 >>=ᶜ fun b => Comp.pure (b, v))
+      (decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+        (q : ℤ) ≤ nsq v.1 * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew)), v)
+      (11 * (prim.C * lg X.C.N ^ 2)) (2 * (prim.C * lg X.C.N) + 11 * lg X.C.N + 1) :=
+    dt.bind_le (Comp.detB_pure _) (by omega) (by rw [hb1]; omega)
+  have dall : Comp.DetB (X.nonSkewC prim q rq)
+      (decide (X.C.P.Sskew = 0 ∨ q ≤ X.C.P.Sskew ∨
+        (q : ℤ) ≤ nsq v.1 * ((X.C.P.Sskew : ℤ) * X.C.P.Sskew)), v)
+      (6075 * (prim.C * lg X.C.N ^ 3)) ((8 * prim.C + 100) * lg X.C.N) :=
+    dl.bind_le dts (by omega) (by omega)
+  exact dall.of_out (X.out_nonSkewC prim q rq)
+
 /-- The proposal's result for the draws `u₁, u₂`. -/
 def boxRes (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : Option (Option (ℤ × ℤ)) :=
   if boxTest E (boxPt bd u₁ u₂) then some (some (boxPt bd u₁ u₂)) else some none
@@ -467,7 +716,7 @@ def boxRes (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) : Option (Option (ℤ × �
 open Classical in
 /-- The law of one proposal: average over the two capped coordinate draws (each `none` with
 probability `f_i`, else uniform on `{0, …, 2K_i}`). -/
-theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
+theorem outProb_boxPropC (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
     (Q : Option (Option (ℤ × ℤ)) → Prop) :
     (X.boxPropAt prim E bd).outProb Q =
       (if Q none then 1 else 0) *
@@ -489,7 +738,7 @@ theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
     · exact Comp.meas_bind (prim.meas_drawU _ _) fun o₂ => by
         rcases o₂ with _ | u₂
         · exact Comp.meas_pure _
-        · exact (X.ok_boxPtC prim _ _ _ _).1) Q]
+        · exact (ok_boxPtC prim _ _ _ _).1) Q]
   simp only [Comp.outProb_pure]
   congr 1
   refine Finset.sum_congr rfl fun u₁ _ => ?_
@@ -497,11 +746,11 @@ theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
   rw [prim.outProb_drawU_bind _ _ (by omega) hT (fun o => by
     rcases o with _ | u₂
     · exact Comp.meas_pure _
-    · exact (X.ok_boxPtC prim _ _ _ _).1) Q]
+    · exact (ok_boxPtC prim _ _ _ _).1) Q]
   simp only [Comp.outProb_pure]
   congr 1
   refine Finset.sum_congr rfl fun u₂ _ => ?_
-  rw [Comp.outProb_of_out (X.out_boxPtC prim E bd u₁ u₂)]
+  rw [Comp.outProb_of_out (out_boxPtC prim E bd u₁ u₂)]
   rfl
 
 /-- `R u₁ u₂`: the proposal from the draws `u₁, u₂` accepts `w`. -/
@@ -621,7 +870,7 @@ theorem fU_le (K T : ℕ) (hT : 1 ≤ T) : fU prim K T hT ≤ 2⁻¹ ^ T :=
 open Classical in
 /-- One proposal times out (an inner coordinate draw timed out) with probability
 `≤ f₁ + f₂ ≤ 2 · 2^{−T_el}`. -/
-theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
+theorem boxPropC_timeout (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
     (X.boxPropAt prim E bd).outProb (· = none) ≤ 2 * 2⁻¹ ^ X.C.P.Tel := by
   rw [X.outProb_boxPropC prim hT]
   have hn : ∀ u₁ u₂, (boxRes E bd u₁ u₂ = none) = False := by
@@ -643,11 +892,105 @@ theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
   calc _ ≤ 2⁻¹ ^ X.C.P.Tel + 2⁻¹ ^ X.C.P.Tel := add_le_add h1 (e.trans h2)
     _ = 2 * 2⁻¹ ^ X.C.P.Tel := (two_mul _).symm
 
-/-- **One box proposal has expected time `O((ln N)²)`** (Lemma 3.6(2), PDF p. 24): `≤ 3C (lg N)²`
-when `2K_i + 1 ≤ N`. -/
-theorem expTime_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
+/-- The sampler's data bounded by `N`: the basis entries at most `N` in absolute value and
+`K₁, K₂ ≥ 0` (with `2K_i + 1 ≤ N`, every operand of a proposal is then below `8N³`). -/
+def BoxDataBounded (N : ℕ) (bd : BoxData) : Prop :=
+  bd.1.1.1.natAbs ≤ N ∧ bd.1.1.2.natAbs ≤ N ∧ bd.1.2.1.natAbs ≤ N ∧ bd.1.2.2.natAbs ≤ N ∧
+    0 ≤ bd.2.1 ∧ 0 ≤ bd.2.2
+
+/-- **The rest of a proposal in `O((ln N)²)` time and `O(ln N)` space** (Lemma 3.6(2), PDF p. 24):
+for draws `u_i ≤ 2K_i`, `2K_i + 1 ≤ N`, `|E| ≤ N`, the data bounded by `N` and `N ≥ 2`, every
+operand is below `8N³`, so each of the twelve §2.1 operations takes time `≤ 16C (lg N)²`
+(`detB_prim_cube`): time `≤ 192C (lg N)²`, space `≤ 4C lg N + 8(4 lg N + 1)`. -/
+theorem detB_boxPtC {N : ℕ} {E : ℤ} {bd : BoxData} {u₁ u₂ : ℕ} (hN : 2 ≤ N)
+    (hE : E.natAbs ≤ N) (hb : BoxDataBounded N bd) (hK₁ : 2 * bd.2.1.toNat + 1 ≤ N)
+    (hK₂ : 2 * bd.2.2.toNat + 1 ≤ N) (hu₁ : u₁ ≤ 2 * bd.2.1.toNat)
+    (hu₂ : u₂ ≤ 2 * bd.2.2.toNat) :
+    Comp.DetB (boxPtC prim E bd u₁ u₂)
+      (if boxTest E (boxPt bd u₁ u₂) then some (some (boxPt bd u₁ u₂)) else some none)
+      (192 * (prim.C * lg N ^ 2)) (4 * (prim.C * lg N) + 8 * (4 * lg N + 1)) := by
+  obtain ⟨c2, c3⟩ := le_sq_le_cube N
+  have h2N : 2 * N ^ 2 ≤ N ^ 3 :=
+    calc 2 * N ^ 2 ≤ N * N ^ 2 := Nat.mul_le_mul_right _ hN
+      _ = N ^ 3 := by ring
+  have hN8 : N ≤ 8 * N ^ 3 := by linarith
+  have nK : ∀ (k : ℤ) (u : ℕ), 0 ≤ k → 2 * k.toNat + 1 ≤ N → u ≤ 2 * k.toNat →
+      ((u : ℤ) - k).natAbs ≤ N ∧ k.natAbs ≤ 8 * N ^ 3 ∧ (u : ℤ).natAbs ≤ 8 * N ^ 3 :=
+    fun k u h0 h1 h2 => by omega
+  have sc : ∀ (m : ℤ) (y : ℤ) (Y : ℕ), 0 ≤ m → y.natAbs ≤ Y →
+      (m * y).natAbs ≤ m.natAbs * Y := fun m y Y _ hy => by
+    rw [Int.natAbs_mul]; exact Nat.mul_le_mul_left _ hy
+  have pm : ∀ y z : ℤ, y.natAbs ≤ N → z.natAbs ≤ N → (y * z).natAbs ≤ N ^ 2 := fun y z hy hz => by
+    rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul hy hz
+  have ipb : ∀ y₁ y₂ z₁ z₂ : ℤ, y₁.natAbs ≤ N → y₂.natAbs ≤ N → z₁.natAbs ≤ N → z₂.natAbs ≤ N →
+      (ip (y₁, y₂) (z₁, z₂)).natAbs ≤ 2 * N ^ 2 := fun y₁ y₂ z₁ z₂ h1 h2 h3 h4 =>
+    (Int.natAbs_add_le _ _).trans (by linarith [pm _ _ h1 h3, pm _ _ h2 h4])
+  obtain ⟨b11, b12, b21, b22, hK0₁, hK0₂⟩ := hb
+  obtain ⟨hx₁, hk₁, hu₁'⟩ := nK _ _ hK0₁ hK₁ hu₁
+  obtain ⟨hx₂, hk₂, hu₂'⟩ := nK _ _ hK0₂ hK₂ hu₂
+  have ha := ipb _ _ _ _ hx₁ hx₂ b11 b21
+  have hb' := ipb _ _ _ _ hx₁ hx₂ b12 b22
+  have c := fun (y : ℤ) (hy : y.natAbs ≤ 8 * N ^ 3) => bits_le_of_le_cube hy
+  have bx₁ := c _ (hx₁.trans hN8)
+  have bx₂ := c _ (hx₂.trans hN8)
+  have ba := c _ (ha.trans (by linarith))
+  have bb := c _ (hb'.trans (by linarith))
+  have b3 := c _ ((sc 3 E N (by norm_num) hE).trans (by norm_num; linarith))
+  have b4a := c _ ((sc 4 _ _ (by norm_num) ha).trans (by norm_num; linarith))
+  have b8 := c _ ((sc 8 _ _ (by norm_num) hb').trans (by norm_num; linarith))
+  have b4b := c _ ((sc 4 _ _ (by norm_num) hb').trans (by norm_num; linarith))
+  have hE8 : E.natAbs ≤ 8 * N ^ 3 := hE.trans hN8
+  have d1 := prim.detB_subC_cube hu₁' hk₁
+  have d2 := prim.detB_subC_cube hu₂' hk₂
+  have d3 := prim.detB_ipC (v := ((u₁ : ℤ) - bd.2.1, (u₂ : ℤ) - bd.2.2))
+    (w := (bd.1.1.1, bd.1.2.1)) ⟨hx₁, hx₂⟩ ⟨b11, b21⟩
+  have d4 := prim.detB_ipC (v := ((u₁ : ℤ) - bd.2.1, (u₂ : ℤ) - bd.2.2))
+    (w := (bd.1.1.2, bd.1.2.2)) ⟨hx₁, hx₂⟩ ⟨b12, b22⟩
+  have three : ((3 : ℤ)).natAbs ≤ 8 * N ^ 3 := by norm_num; linarith
+  have four : ((4 : ℤ)).natAbs ≤ 8 * N ^ 3 := by norm_num; linarith
+  have eight : ((8 : ℤ)).natAbs ≤ 8 * N ^ 3 := by norm_num; linarith
+  have ha8 := ha.trans (by linarith : 2 * N ^ 2 ≤ 8 * N ^ 3)
+  have hb8 := hb'.trans (by linarith : 2 * N ^ 2 ≤ 8 * N ^ 3)
+  have d5 := prim.detB_prim_cube three hE8 (prim.mul 3 E)
+  have d6 := prim.detB_prim_cube four ha8 (prim.mul 4 _)
+  have d7 := prim.detB_prim_cube eight hb8 (prim.mul 8 _)
+  have d8 := prim.detB_prim_cube four hb8 (prim.mul 4 _)
+  clear * - d1 d2 d3 d4 d5 d6 d7 d8 bx₁ bx₂ ba bb b3 b4a b8 b4b
+  have h := d1.bind_le (t₂ := 176 * (prim.C * lg N ^ 2))
+      (s₂ := 4 * (prim.C * lg N) + 7 * (4 * lg N + 1))
+      (f := fun x₁ => prim.subC (u₂ : ℤ) bd.2.2 >>=ᶜ fun x₂ =>
+        prim.ipC (x₁, x₂) (bd.1.1.1, bd.1.2.1) >>=ᶜ fun a =>
+        prim.ipC (x₁, x₂) (bd.1.1.2, bd.1.2.2) >>=ᶜ fun b =>
+        (prim.mul 3 E).run >>=ᶜ fun e₃ => (prim.mul 4 a).run >>=ᶜ fun a₄ =>
+        (prim.mul 8 b).run >>=ᶜ fun b₈ => (prim.mul 4 b).run >>=ᶜ fun b₄ =>
+        Comp.pure (if e₃ ≤ a₄ ∧ a ≤ E ∧ E ≤ b₈ ∧ b₄ ≤ E then some (some (a, b)) else some none))
+      (d2.bind_le (t₂ := 160 * (prim.C * lg N ^ 2))
+        (s₂ := 4 * (prim.C * lg N) + 6 * (4 * lg N + 1))
+        (d3.bind_le (t₂ := 112 * (prim.C * lg N ^ 2))
+          (s₂ := 4 * (prim.C * lg N) + 5 * (4 * lg N + 1))
+          (d4.bind_le (t₂ := 64 * (prim.C * lg N ^ 2))
+            (s₂ := 4 * (prim.C * lg N) + 4 * (4 * lg N + 1))
+            (d5.bind_le (t₂ := 48 * (prim.C * lg N ^ 2))
+              (s₂ := 4 * (prim.C * lg N) + 3 * (4 * lg N + 1))
+              (d6.bind_le (t₂ := 32 * (prim.C * lg N ^ 2))
+                (s₂ := 4 * (prim.C * lg N) + 2 * (4 * lg N + 1))
+                (d7.bind_le (t₂ := 16 * (prim.C * lg N ^ 2))
+                  (s₂ := 4 * (prim.C * lg N) + (4 * lg N + 1))
+                  (d8.bind_le (t₂ := 0) (s₂ := 0) (Comp.detB_pure _) (by omega) (by omega))
+                  (by omega) (by omega)) (by omega) (by omega)) (by omega) (by omega))
+            (by omega) (by omega)) (by omega) (by omega)) (by omega) (by omega))
+      (t := 192 * (prim.C * lg N ^ 2)) (s := 4 * (prim.C * lg N) + 8 * (4 * lg N + 1))
+      (by omega) (by omega)
+  exact (show Comp.DetB (boxPtC prim E bd u₁ u₂) _ _ _ from h).of_out
+    (out_boxPtC prim E bd u₁ u₂)
+
+/-- **One box proposal has expected time `O((ln N)²)`** (Lemma 3.6(2), PDF p. 24):
+`≤ 194C (lg N)²` (the two coordinate draws, `C lg N` each, and `detB_boxPtC`) when `2K_i + 1 ≤ N`,
+`|E| ≤ N`, `N ≥ 2` and the data are bounded by `N`. -/
+theorem expTime_boxPropC_le (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel) (hN : 2 ≤ X.C.N)
+    (hE : E.natAbs ≤ X.C.N) (hb : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
-    (X.boxPropAt prim E bd).expTime ≤ ((3 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) := by
+    (X.boxPropAt prim E bd).expTime ≤ ((194 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) := by
   have hl : lg X.C.N ≤ lg X.C.N ^ 2 := Nat.le_self_pow (by norm_num) _
   have k1 : prim.C * lg (2 * bd.2.1.toNat + 1) ≤ prim.C * lg X.C.N ^ 2 :=
     Nat.mul_le_mul_left _ ((lg_mono hK₁).trans hl)
@@ -655,79 +998,99 @@ theorem expTime_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (h
     Nat.mul_le_mul_left _ ((lg_mono hK₂).trans hl)
   unfold boxPropAt boxPropC
   refine (prim.expTime_drawU_bind_le _ _ (by omega) hT
-      (B := ((prim.C * lg (2 * bd.2.2.toNat + 1) + prim.C * lg X.C.N ^ 2 : ℕ) : ℝ≥0∞))
-      (fun o => ?_) (fun o _ => ?_)).trans ?_
+      (B := ((prim.C * lg (2 * bd.2.2.toNat + 1) + 192 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞))
+      (fun o => ?_) (fun o ho => ?_)).trans ?_
   · rcases o with _ | u₁
     · exact Comp.meas_pure _
     · refine Comp.meas_bind (prim.meas_drawU _ _) fun o₂ => ?_
       rcases o₂ with _ | u₂
       · exact Comp.meas_pure _
-      · exact (X.ok_boxPtC prim _ _ _ _).1
+      · exact (ok_boxPtC prim _ _ _ _).1
   · rcases o with _ | u₁
     · rw [Comp.expTime_pure]; exact zero_le
-    · refine (prim.expTime_drawU_bind_le _ _ (by omega) hT
-        (B := ((prim.C * lg X.C.N ^ 2 : ℕ) : ℝ≥0∞)) (fun o => ?_) (fun o _ => ?_)).trans ?_
+    · have hu₁ : u₁ ≤ 2 * bd.2.1.toNat := by have := ho u₁ rfl; omega
+      refine (prim.expTime_drawU_bind_le _ _ (by omega) hT
+        (B := ((192 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞)) (fun o => ?_)
+        (fun o ho₂ => ?_)).trans ?_
       · rcases o with _ | u₂
         · exact Comp.meas_pure _
-        · exact (X.ok_boxPtC prim _ _ _ _).1
+        · exact (ok_boxPtC prim _ _ _ _).1
       · rcases o with _ | u₂
         · rw [Comp.expTime_pure]; exact zero_le
-        · show (X.boxPtC prim E bd u₁ u₂).expTime ≤ _
-          exact Comp.expTime_le_of_time_le fun ω => StatedCost.time_charge_le _ _ ω
+        · have hu₂ : u₂ ≤ 2 * bd.2.2.toNat := by have := ho₂ u₂ rfl; omega
+          show (boxPtC prim E bd u₁ u₂).expTime ≤ _
+          exact Comp.expTime_le_of_time_le fun ω =>
+            (detB_boxPtC prim hN hE hb hK₁ hK₂ hu₁ hu₂).time ω
       · push_cast; exact le_rfl
   · rw [← Nat.cast_add]
     exact_mod_cast (by omega : prim.C * lg (2 * bd.2.1.toNat + 1) +
-      (prim.C * lg (2 * bd.2.2.toNat + 1) + prim.C * lg X.C.N ^ 2) ≤
-        3 * (prim.C * lg X.C.N ^ 2))
+      (prim.C * lg (2 * bd.2.2.toNat + 1) + 192 * (prim.C * lg X.C.N ^ 2)) ≤
+        194 * (prim.C * lg X.C.N ^ 2))
 
 /-- **One box proposal runs in deterministic space `O(ln N)`** (Lemma 3.6(2), PDF p. 24):
-`≤ 3C lg N` on every coin sequence when `2K_i + 1 ≤ N`. -/
-theorem space_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
+`≤ (4C + 46) lg N` on every coin sequence (the drawn `u₁, u₂` held, and `detB_boxPtC`), under the
+hypotheses of `expTime_boxPropC_le`. -/
+theorem space_boxPropC_le (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel) (hN : 2 ≤ X.C.N)
+    (hE : E.natAbs ≤ X.C.N) (hb : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (ω : ℕ → Bool) :
-    (X.boxPropAt prim E bd).space ω ≤ ((3 * (prim.C * lg X.C.N)) : ℕ) := by
+    (X.boxPropAt prim E bd).space ω ≤ (((4 * prim.C + 46) * lg X.C.N) : ℕ) := by
+  have hl := one_le_lg X.C.N
   have k1 : prim.C * lg (2 * bd.2.1.toNat + 1) ≤ prim.C * lg X.C.N :=
     Nat.mul_le_mul_left _ (lg_mono hK₁)
   have k2 : prim.C * lg (2 * bd.2.2.toNat + 1) ≤ prim.C * lg X.C.N :=
     Nat.mul_le_mul_left _ (lg_mono hK₂)
+  have e : (4 * prim.C + 46) * lg X.C.N = 4 * (prim.C * lg X.C.N) + 46 * lg X.C.N := by ring
+  have bu : ∀ u : ℕ, u ≤ X.C.N → Sized.bits (some u) ≤ lg X.C.N + 2 := fun u hu => by
+    have : u.size ≤ lg X.C.N := (Nat.size_le_size hu).trans (le_max_right _ _)
+    show 1 + (u.size + 1) ≤ _
+    omega
+  have hnone : Sized.bits (none : Option ℕ) = 1 := rfl
   unfold boxPropAt boxPropC
   refine Comp.space_bind_le (fun ω' => ((prim.drawU_space_le (by omega) hT ω').1).trans
     (by exact_mod_cast (by omega : prim.C * lg (2 * bd.2.1.toNat + 1) ≤
-      3 * (prim.C * lg X.C.N)))) (fun ω₁ o₁ ho₁ ω₂ => ?_) ω
-  have hb₁ := (prim.drawU_space_le (by omega) hT ω₁).2 o₁ ho₁
+      (4 * prim.C + 46) * lg X.C.N))) (fun ω₁ o₁ ho₁ ω₂ => ?_) ω
   rcases o₁ with _ | u₁
   · simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
-    exact_mod_cast (by omega : Sized.bits (none : Option ℕ) ≤ 3 * (prim.C * lg X.C.N))
-  · simp only
+    exact_mod_cast (by omega : Sized.bits (none : Option ℕ) ≤ (4 * prim.C + 46) * lg X.C.N)
+  · have hu₁ : u₁ ≤ 2 * bd.2.1.toNat := by have := prim.drawU_lt _ _ ω₁ u₁ ho₁; omega
+    simp only
     have hin : (prim.drawU (2 * bd.2.2.toNat + 1) X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
         | none => Comp.pure none
-        | some u₂ => X.boxPtC prim E bd u₁ u₂).space ω₂ ≤ ((2 * (prim.C * lg X.C.N)) : ℕ) := by
+        | some u₂ => boxPtC prim E bd u₁ u₂).space ω₂ ≤
+          ((4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10 : ℕ) : ℕ∞) := by
       refine Comp.space_bind_le (fun ω' => ((prim.drawU_space_le (by omega) hT ω').1).trans
         (by exact_mod_cast (by omega : prim.C * lg (2 * bd.2.2.toNat + 1) ≤
-          2 * (prim.C * lg X.C.N)))) (fun ω₃ o₂ ho₂ ω₄ => ?_) ω₂
-      have hb₂ := (prim.drawU_space_le (by omega) hT ω₃).2 o₂ ho₂
+          4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10))) (fun ω₃ o₂ ho₂ ω₄ => ?_) ω₂
       rcases o₂ with _ | u₂
       · simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
-        exact_mod_cast (by omega : Sized.bits (none : Option ℕ) ≤ 2 * (prim.C * lg X.C.N))
-      · simp only [boxPtC, Comp.space, Comp.charge, Option.elim_some]
+        exact_mod_cast (by omega : Sized.bits (none : Option ℕ) ≤
+          4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10)
+      · have hu₂ : u₂ ≤ 2 * bd.2.2.toNat := by have := prim.drawU_lt _ _ ω₃ u₂ ho₂; omega
+        have hs := (detB_boxPtC prim hN hE hb hK₁ hK₂ hu₁ hu₂).space ω₄
+        have b2 := bu u₂ (by omega)
+        calc ((Sized.bits (some u₂) : ℕ) : ℕ∞) + (boxPtC prim E bd u₁ u₂).space ω₄
+            ≤ ((Sized.bits (some u₂) : ℕ) : ℕ∞) +
+                ((4 * (prim.C * lg X.C.N) + 8 * (4 * lg X.C.N + 1) : ℕ) : ℕ∞) :=
+              add_le_add le_rfl hs
+          _ ≤ ((4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10 : ℕ) : ℕ∞) := by
+              rw [← Nat.cast_add]
+              exact_mod_cast (by omega : Sized.bits (some u₂) +
+                (4 * (prim.C * lg X.C.N) + 8 * (4 * lg X.C.N + 1)) ≤
+                  4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10)
+    have b1 := bu u₁ (by omega)
+    calc ((Sized.bits (some u₁) : ℕ) : ℕ∞) + _ ≤ ((Sized.bits (some u₁) : ℕ) : ℕ∞) +
+        ((4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10 : ℕ) : ℕ∞) := add_le_add le_rfl hin
+      _ ≤ (((4 * prim.C + 46) * lg X.C.N) : ℕ) := by
         rw [← Nat.cast_add]
-        have := (StatedStepCosts.boxPoint (C := prim.C) X.C.N).space_le
-        exact_mod_cast (by omega : Sized.bits (some u₂) +
-          (StatedStepCosts.boxPoint (C := prim.C) X.C.N).space ≤ 2 * (prim.C * lg X.C.N))
-    calc ((Sized.bits (some u₁) : ℕ) : ℕ∞) + _ ≤
-        ((Sized.bits (some u₁) : ℕ) : ℕ∞) + ((2 * (prim.C * lg X.C.N)) : ℕ) := by
-          exact add_le_add le_rfl hin
-      _ ≤ ((3 * (prim.C * lg X.C.N)) : ℕ) := by
-        rw [← Nat.cast_add]
-        exact_mod_cast (by omega : Sized.bits (some u₁) + 2 * (prim.C * lg X.C.N) ≤
-          3 * (prim.C * lg X.C.N))
-
+        exact_mod_cast (by omega : Sized.bits (some u₁) +
+          (4 * (prim.C * lg X.C.N) + 33 * lg X.C.N + 10) ≤ (4 * prim.C + 46) * lg X.C.N)
 
 open Classical in
 /-- The law of the paper's proposal: the average of `boxPtC`'s result over the `(2K₁+1)(2K₂+1)`
 coordinate pairs. -/
-theorem outProb_boxPropU [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
+theorem outProb_boxPropU (E : ℤ) (bd : BoxData)
     (Q : Option (Option (ℤ × ℤ)) → Prop) :
-    (X.boxPropU prim E bd).outProb Q =
+    (boxPropU prim E bd).outProb Q =
       ∑ u₁ ∈ Finset.range (2 * bd.2.1.toNat + 1),
         (∑ u₂ ∈ Finset.range (2 * bd.2.2.toNat + 1),
           (if Q (boxRes E bd u₁ u₂) then 1 else 0) *
@@ -735,12 +1098,12 @@ theorem outProb_boxPropU [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
           ((2 * bd.2.1.toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
   unfold boxPropU
   rw [prim.outProb_uniformUncapped_bind _ _ (fun _ => Comp.meas_bind
-    (prim.uniformUncapped _ _).2.1 fun _ => (X.ok_boxPtC prim _ _ _ _).1) Q]
+    (prim.uniformUncapped _ _).2.1 fun _ => (ok_boxPtC prim _ _ _ _).1) Q]
   refine Finset.sum_congr rfl fun u₁ _ => ?_
-  rw [prim.outProb_uniformUncapped_bind _ _ (fun _ => (X.ok_boxPtC prim _ _ _ _).1) Q]
+  rw [prim.outProb_uniformUncapped_bind _ _ (fun _ => (ok_boxPtC prim _ _ _ _).1) Q]
   congr 1
   refine Finset.sum_congr rfl fun u₂ _ => ?_
-  rw [Comp.outProb_of_out (X.out_boxPtC prim E bd u₁ u₂)]
+  rw [Comp.outProb_of_out (out_boxPtC prim E bd u₁ u₂)]
   rfl
 
 open Classical in
@@ -748,13 +1111,13 @@ open Classical in
 draws from `Unif(Λ_{q,r_q} ∩ B_q)`"): it accepts every point of `Λ_{q,r_q} ∩ B_q` with
 probability `1/((2K₁+1)(2K₂+1))` and nothing else (exactly one coordinate pair gives each
 point, `sum_boxRes_eq`). -/
-theorem boxPropU_accept [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxPropU_accept {q rq : ℕ} (hq : 0 < q) {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
-    (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
+    (boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
       (if w ∈ X.C.P.latBox q rq then 1 else 0) *
         (((2 * (kVal E v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
           ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹) := by
-  rw [X.outProb_boxPropU prim, ← X.sum_boxRes_eq hq hE hb w, Finset.sum_mul]
+  rw [outProb_boxPropU prim, ← X.sum_boxRes_eq hq hE hb w, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u₁ _ => ?_
   rw [Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u₂ _ => ?_
@@ -764,14 +1127,14 @@ theorem boxPropU_accept [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {E : 
 open Classical in
 /-- The paper's proposal accepts (returns a point) with probability
 `|Λ_{q,r_q} ∩ B_q| / ((2K₁+1)(2K₂+1))`. -/
-theorem boxPropU_acceptProb [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxPropU_acceptProb {q rq : ℕ} (hq : 0 < q) {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
-    (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
+    (boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
         (fun o => ∃ w, o = some (some w)) =
       ((X.C.P.latBox q rq).card : ℝ≥0∞) *
         (((2 * (kVal E v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
           ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹) := by
-  rw [X.outProb_boxPropU prim]
+  rw [outProb_boxPropU prim]
   have hcount := X.card_accept hq hE hb
   have hacc : (∑ u₁ ∈ Finset.range (2 * (kVal E v₁).toNat + 1),
       ∑ u₂ ∈ Finset.range (2 * (kVal E v₂).toNat + 1),
@@ -793,11 +1156,11 @@ theorem boxPropU_acceptProb [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {
 
 /-- **Per-proposal acceptance `≥ 1/825`** (Lemma 3.6(2), PDF p. 24), for the paper's proposal,
 given `∏(2K_i + 1) ≤ 825 |Λ_{q,r_q} ∩ B_q|` (`prodK_le_825`). -/
-theorem boxPropU_accept_ge [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q)
+theorem boxPropU_accept_ge {q rq : ℕ} (hq : 0 < q)
     {E : ℤ} (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
     (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
       825 * (X.C.P.latBox q rq).card) :
-    1 / 825 ≤ (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
+    1 / 825 ≤ (boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
         (fun o => ∃ w, o = some (some w)) := by
   rw [X.boxPropU_acceptProb prim hq hE hb]
   set n₁ : ℝ≥0∞ := ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)
@@ -818,12 +1181,12 @@ open Classical in
 /-- **The capped proposal is the paper's proposal thinned by the timeouts**: off `none`, the law
 of `boxPropC` is `(1 − f₁)(1 − f₂)` times that of `boxPropU` (`f_i` the timeout probability of
 the `i`-th capped coordinate draw; given no timeout the capped draw is uniform, §2.1, PDF p. 8). -/
-theorem outProb_boxPropAt_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
+theorem outProb_boxPropAt_eq (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
     (bd : BoxData) (Q : Option (Option (ℤ × ℤ)) → Prop) (hQ : ¬ Q none) :
     (X.boxPropAt prim E bd).outProb Q =
       (1 - fU prim bd.2.1.toNat X.C.P.Tel hT) * (1 - fU prim bd.2.2.toNat X.C.P.Tel hT) *
-        (X.boxPropU prim E bd).outProb Q := by
-  rw [X.outProb_boxPropC prim hT, X.outProb_boxPropU prim]
+        (boxPropU prim E bd).outProb Q := by
+  rw [X.outProb_boxPropC prim hT, outProb_boxPropU prim]
   simp only [hQ, ite_false, zero_mul, zero_add]
   unfold fU
   rw [Finset.mul_sum]
@@ -835,7 +1198,7 @@ theorem outProb_boxPropAt_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E 
 
 open Classical in
 /-- One capped proposal times out with probability `f₁ + f₂(1 − f₁)`. -/
-theorem boxPropC_timeout_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
+theorem boxPropC_timeout_eq (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
     (bd : BoxData) :
     (X.boxPropAt prim E bd).outProb (· = none) =
       fU prim bd.2.1.toNat X.C.P.Tel hT +
@@ -861,17 +1224,19 @@ end DescCtx
    the primitive count `(6/π²)(E_q²/(32q))(1 + O(L_N(1/3, −1/2)))`, and the per-proposal
    acceptance `≥ 1/825` of the sampler built on any reduced basis `(v₁, v₂)` of `Λ_{q,r_q}`
    (the paper's proposal `boxPropU`);
-2. the test, for every `q ≥ 1`, `r_q`, every `Primitives` and every cost of the stated steps:
-   it returns, on every coin sequence, the bit "`(q, r_q)` is non-skewed" and the reduced basis
-   `lagrangeGauss((q, 0), (r_q, 1))` of `Λ_{q,r_q}`, in time `≤ C (lg N)³` and space
-   `≤ C lg N` (deterministic `O((ln N)³)` time and `O(ln N)` space);
+2. the test, for every `q ≥ 1`, `r_q` and every `Primitives`: it returns, on every coin
+   sequence, the bit "`(q, r_q)` is non-skewed" and the reduced basis
+   `lagrangeGauss((q, 0), (r_q, 1))` of `Λ_{q,r_q}`, and for `r_q < q ≤ N` it runs in time
+   `≤ 6075 C (lg N)³` and space `≤ (8C + 100) lg N` (deterministic `O((ln N)³)` time and
+   `O(ln N)` space);
 3. the sampler is exact: from a reduced basis of `Λ_{q,r_q}` the setup computes
    `K_i = ⌊2E_q/‖v_i‖₂⌋`, and the paper's proposal accepts every point of `Λ_{q,r_q} ∩ B_q`
    with the same
    probability and nothing else, so the accepted point is `Unif(Λ_{q,r_q} ∩ B_q)`;
-4. a proposal (the algorithm's capped `boxPropC`) takes expected time `≤ 3C (lg N)²` and space
-   `≤ 3C lg N` on every coin sequence
-   (`O((ln N)²)` time and deterministic `O(ln N)` space), when `2K_i + 1 ≤ N`.
+4. a proposal (the algorithm's capped `boxPropC`) takes expected time `≤ 194C (lg N)²` and space
+   `≤ (4C + 46) lg N` on every coin sequence (`O((ln N)²)` time and deterministic `O(ln N)`
+   space), when `2K_i + 1 ≤ N`, `|E_q| ≤ N`, `N ≥ 2` and the basis entries are at most `N`
+   (`BoxDataBounded`; all hold for `q ≤ Q₀`, `E_q ≤ Q₀` and the reduced basis of part 2).
 
 Parts 2–4 hold without the hypotheses of part 1 that they do not use. `T_el ≥ 1` (the cap of a
 coordinate draw) holds from some `N₀` on (`Params.one_le_Tel`). -/
@@ -882,52 +1247,55 @@ theorem lemma_3_6_2 :
         ((P.latBox q rq).card : ℝ) ≤ (P.Efun q : ℝ) ^ 2 / (31 * q) ∧
         |((P.latBoxPrim q rq).card : ℝ) / (6 / Real.pi ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q)) - 1| ≤
           C * L13 P.N (-1 / 2) ∧
-        ∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C], X.C.P = P →
+        ∀ (X : DescCtx) (prim : Primitives), X.C.P = P →
           ∀ v₁ v₂ : ℤ × ℤ, RedBasis q rq v₁ v₂ →
-            1 / 825 ≤ (X.boxPropU prim (P.Efun q)
+            1 / 825 ≤ (DescCtx.boxPropU prim (P.Efun q)
                 ((v₁, v₂), (kVal (P.Efun q) v₁, kVal (P.Efun q) v₂))).outProb
                   (fun o => ∃ w, o = some (some w))) ∧
     (∀ q rq : ℕ, 0 < q →
       RedBasis q rq (lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)).1
         (lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)).2 ∧
-      ∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C],
+      ∀ (X : DescCtx) (prim : Primitives),
         ∃ b : Bool, (b = true ↔ X.C.P.NonSkewed q rq) ∧ ∀ ω,
           (X.nonSkewC prim q rq).out ω = some (b, lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1)) ∧
-          (X.nonSkewC prim q rq).time ω ≤ ((prim.C * lg X.C.N ^ 3 : ℕ) : ℕ∞) ∧
-          (X.nonSkewC prim q rq).space ω ≤ ((prim.C * lg X.C.N : ℕ) : ℕ∞)) ∧
-    (∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C] (q rq : ℕ) (v₁ v₂ : ℤ × ℤ),
+          (rq < q → q ≤ X.C.N →
+            (X.nonSkewC prim q rq).time ω ≤ ((6075 * (prim.C * lg X.C.N ^ 3) : ℕ) : ℕ∞) ∧
+            (X.nonSkewC prim q rq).space ω ≤ (((8 * prim.C + 100) * lg X.C.N : ℕ) : ℕ∞))) ∧
+    (∀ (X : DescCtx) (prim : Primitives) (q rq : ℕ) (v₁ v₂ : ℤ × ℤ),
       0 < q → RedBasis q rq v₁ v₂ →
       (∀ ω, (DescCtx.boxSetupC prim (v₁, v₂) (X.C.P.Efun q)).out ω =
         some ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))) ∧
-      ∃ c : ℝ≥0∞, ∀ w, (X.boxPropU prim (X.C.P.Efun q)
+      ∃ c : ℝ≥0∞, ∀ w, (DescCtx.boxPropU prim (X.C.P.Efun q)
           ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).outProb
             (· = some (some w)) = if w ∈ X.C.P.latBox q rq then c else 0) ∧
-    (∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C] (E : ℤ) (bd : DescCtx.BoxData),
-      1 ≤ X.C.P.Tel → 2 * bd.2.1.toNat + 1 ≤ X.C.N → 2 * bd.2.2.toNat + 1 ≤ X.C.N →
-      (X.boxPropAt prim E bd).expTime ≤ ((3 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) ∧
-      ∀ ω, (X.boxPropAt prim E bd).space ω ≤ ((3 * (prim.C * lg X.C.N)) : ℕ)) := by
+    (∀ (X : DescCtx) (prim : Primitives) (E : ℤ) (bd : DescCtx.BoxData),
+      1 ≤ X.C.P.Tel → 2 ≤ X.C.N → E.natAbs ≤ X.C.N → DescCtx.BoxDataBounded X.C.N bd →
+      2 * bd.2.1.toNat + 1 ≤ X.C.N → 2 * bd.2.2.toNat + 1 ≤ X.C.N →
+      (X.boxPropAt prim E bd).expTime ≤ ((194 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) ∧
+      ∀ ω, (X.boxPropAt prim E bd).space ω ≤ (((4 * prim.C + 46) * lg X.C.N) : ℕ)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · obtain ⟨C, hC⟩ := card_latBox_bounds_of_nonSkewed
     refine ⟨C, (hC.and Params.evLargeN).mono fun P hP ⟨hCP, hL⟩ => ?_⟩
     intro q rq hq hBq hqQ hrq hns
     obtain ⟨h1, h2, h3⟩ := hCP q rq hq hBq hqQ hrq hns
-    refine ⟨h1, h2, h3, fun X prim _ hXP v₁ v₂ hb => ?_⟩
+    refine ⟨h1, h2, h3, fun X prim hXP v₁ v₂ hb => ?_⟩
     subst hXP
     exact X.boxPropU_accept_ge prim hq.pos rfl hb (prodK_le_825 hP hL hq hBq hqQ hns hb)
   · intro q rq hq
-    refine ⟨redBasis_lg q rq hq, fun X prim _ => ?_⟩
+    refine ⟨redBasis_lg q rq hq, fun X prim => ?_⟩
     refine ⟨@decide _ (Classical.dec (X.C.P.NonSkewed q rq)),
-      @decide_eq_true_iff _ (Classical.dec _), fun ω => ⟨rfl, ?_, ?_⟩⟩
-    · exact StatedCost.time_charge_le _ _ ω
-    · exact StatedCost.space_charge_le _ _ ω
-  · intro X prim _ q rq v₁ v₂ hq hb
+      @decide_eq_true_iff _ (Classical.dec _), fun ω => ⟨X.out_nonSkewC prim q rq ω,
+        fun hr hqN => ⟨(X.detB_nonSkewC prim hr hqN).time ω,
+          (X.detB_nonSkewC prim hr hqN).space ω⟩⟩⟩
+  · intro X prim q rq v₁ v₂ hq hb
     refine ⟨fun ω => DescCtx.out_boxSetupC prim (v₁, v₂) _ ω,
       ⟨((2 * (kVal (X.C.P.Efun q : ℤ) v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
         ((2 * (kVal (X.C.P.Efun q : ℤ) v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹, fun w => ?_⟩⟩
     rw [X.boxPropU_accept prim hq rfl hb w]
     split_ifs <;> simp
-  · intro X prim _ E bd hT hK₁ hK₂
-    exact ⟨X.expTime_boxPropC_le prim E bd hT hK₁ hK₂, X.space_boxPropC_le prim E bd hT hK₁ hK₂⟩
+  · intro X prim E bd hT hN hE hb hK₁ hK₂
+    exact ⟨X.expTime_boxPropC_le prim E bd hT hN hE hb hK₁ hK₂,
+      X.space_boxPropC_le prim E bd hT hN hE hb hK₁ hK₂⟩
 
 
 end IntegerFactorization

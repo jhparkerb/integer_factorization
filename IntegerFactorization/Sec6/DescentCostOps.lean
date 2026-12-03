@@ -382,7 +382,7 @@ theorem cst_hornerC (h : prim.UnitOK B V) (cf : ℕ → ℤ) (a b : ℤ) (k : �
 variable (X : DescCtx)
 
 /-- The box proposal's outputs pass the box test. -/
-theorem allOut_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
+theorem allOut_boxPropC (E : ℤ) (bd : BoxData) :
     (X.boxPropAt prim E bd).AllOut fun o => ∀ w, o = some (some w) → boxTest E w := by
   unfold boxPropAt boxPropC
   refine Comp.allOut_bind_any fun o₁ => ?_
@@ -394,27 +394,29 @@ theorem allOut_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   dsimp only
   intro ω o ho a ha
-  rw [X.out_boxPtC prim] at ho
+  rw [out_boxPtC prim] at ho
   cases ho
   split_ifs at ha with ht
   · cases ha; exact ht
   · cases ha
 
 /-- **One box proposal** (Lemma 3.6(2), PDF p. 24: "`O((ln N)²)` time and deterministic `O(ln N)`
-space per proposal"): one unit, for `2K_i + 1 ≤ N`. -/
-theorem cst_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
+space per proposal"): one unit, for `2K_i + 1 ≤ N`, `|E| ≤ N`, `N ≥ 2` and the data bounded by
+`N`. -/
+theorem cst_boxPropC (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel) (hN : 2 ≤ X.C.N)
+    (hE : E.natAbs ≤ X.C.N) (hb : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
-    (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
+    (hV : 194 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : (4 * prim.C + 46) * lg X.C.N ≤ V) :
     (X.boxPropAt prim E bd).Cst V S₂ T 1 0 1 fun o => ∀ w, o = some (some w) → boxTest E w := by
   refine ⟨(X.ok_boxPropC prim E bd _ _).1, ?_, fun ω => ?_⟩
-  · refine (lemma_3_6_2.2.2.2 X prim E bd hT hK₁ hK₂).1.trans ?_
+  · refine (lemma_3_6_2.2.2.2 X prim E bd hT hN hE hb hK₁ hK₂).1.trans ?_
     simp only [Nat.cast_zero, zero_mul, add_zero, one_mul]; exact_mod_cast hV
   · obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 ((X.ok_boxPropC prim E bd _ _).2 ω)
     refine ⟨x, q, hx, X.allOut_boxPropC prim E bd ω x (by simp [Comp.out, hx]), ?_⟩
-    have := (lemma_3_6_2.2.2.2 X prim E bd hT hK₁ hK₂).2 ω
+    have := (lemma_3_6_2.2.2.2 X prim E bd hT hN hE hb hK₁ hK₂).2 ω
     simp only [Comp.space, hx, Option.elim_some] at this
-    exact le_add_right (this.trans (by exact_mod_cast (show 3 * (prim.C * lg X.C.N) ≤ 1 * V by
-      omega)))
+    exact le_add_right (this.trans (by
+      exact_mod_cast (show (4 * prim.C + 46) * lg X.C.N ≤ 1 * V by omega)))
 
 /-- The draw bound `2K + 1` (`boxBoundC`): two units (`mul`, `add`), `2K + 1 ≤ N < 2^B`. -/
 theorem cst_boxBoundC (h : prim.UnitOK B V) (K : ℤ) {N : ℕ} (hK : 2 * K.toNat + 1 ≤ N)
@@ -444,10 +446,11 @@ PDF p. 38): the two draw bounds `2K_i + 1` (`boxBoundC`, two units each, held wh
 runs) and `T_box` units for the proposals; its output passes the box test. -/
 theorem cst_boxDrawC [StatedStepCosts prim.C] (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData)
     (hE0 : 0 ≤ E)
-    (hEB : E.natAbs < 2 ^ B) (hT : 1 ≤ X.C.P.Tel)
+    (hEB : E.natAbs < 2 ^ B) (hT : 1 ≤ X.C.P.Tel) (hE : E.natAbs ≤ X.C.N)
+    (hb : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (hN2 : 2 ≤ X.C.N) (hNB : X.C.N < 2 ^ B)
-    (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
+    (hV : 194 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : (4 * prim.C + 46) * lg X.C.N ≤ V) :
     (X.boxDrawC prim E bd).Cst V S₂ T (X.C.P.Tbox + 4) 0 4
       fun o => ∀ w, o = some w → boxTest E w := by
   have hsp := h.space
@@ -457,7 +460,7 @@ theorem cst_boxDrawC [StatedStepCosts prim.C] (h : prim.UnitOK B V) (E : ℤ) (b
       fun o => ∀ w, o = some w → boxTest E w := by
     refine (cst_capLoop X.C.P.Tbox (fun o => ∀ w, o = some (some w) → boxTest E w)
       (by intro w hw; cases hw) (m := 1) (fun s hs => ?_)
-      (X.cst_boxPropC prim E bd hT hK₁ hK₂ hV hV')).mono (by simp) (by simp) le_rfl
+      (X.cst_boxPropC prim E bd hT hN2 hE hb hK₁ hK₂ hV hV')).mono (by simp) (by simp) le_rfl
       fun o ho w hw => ho w hw w rfl
     rcases s with _ | _ | w
     · show 1 + 0 ≤ 1 * V; omega
