@@ -1,5 +1,10 @@
 name = "IntegerFactorization"
 defaultTargets = ["IntegerFactorization"]
+# Lake's local artifact cache (shared by all worktrees of this toolchain): a worktree whose modules
+# were built before replays them instead of recompiling. restoreAllArtifacts copies the .olean files
+# into .lake/build, where `lake env lean scripts/X.lean` finds them.
+enableArtifactCache = true
+restoreAllArtifacts = true
 
 [leanOptions]
 autoImplicit = false
