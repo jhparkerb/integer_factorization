@@ -31,9 +31,9 @@ theorems in the same file: `factor_halts` (`Factor(N)` halts on every coin seque
 
 The theorem has three hypotheses, all stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field was
-checked against its source, except seven taken on faith because no legal copy of the source was
-reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`, C12 `absDiscrPowLe`, C13
-`quadIsoOfDzetaEq` and C16 `absDiscrLeOfSq`, marked TAKEN ON FAITH), `Primitives`
+checked against its source, except six taken on faith because no legal copy of the source was
+reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`, C12 `absDiscrPowLe` and C16
+`absDiscrLeOfSq`, marked TAKEN ON FAITH), `Primitives`
 (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper states for
 them) and `StatedStepCosts` (below). `Primitives` is inhabited: `nonempty_primitives`
 (`IntegerFactorization/PrimitivesInhabited.lean`). Its witness `primitivesWitness` takes the eight

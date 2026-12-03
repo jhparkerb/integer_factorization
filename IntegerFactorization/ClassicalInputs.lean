@@ -22,7 +22,7 @@ hypothesis; **nothing here is an axiom**. Each field is to be discharged separat
 Each field's docstring gives the source it was checked against (`Citation:`) and the result
 (`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or `TAKEN ON FAITH` (no legal copy
 of the source was reached, and the field is kept as the citation states it: C4, C5, C7, C9, C12,
-C13, C16). The quotes, the comparisons and the derivations are in
+C16). The quotes, the comparisons and the derivations are in
 `docs/classical-inputs.md`.
 
 Deviations from the literal text of Prop 2.6:
@@ -300,10 +300,14 @@ function: if `ζ_{F₁} = ζ_{F₂}` (the chosen continuations `dzeta`, away fro
 `F₁, F₂`, then `F₁ ≃ₐ[ℚ] F₂`. (For quadratic fields `ζ_F = ζ · L(·, χ_D)` and the real primitive
 character `χ_D` determines the fundamental discriminant `D`.)
 
-Citation: D. Marcus, *Number Fields*, Theorem 43, Corollary 5 (chapter unconfirmed);
-J. Neukirch, *Algebraic Number Theory*, Ch. VII, §5.
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. -/
+Citation: J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Corollary 8.39 (p. 150),
+with Theorem 8.38 (p. 149), Theorem 3.34 (p. 59) and the definition of "split" (p. 59).
+Verdict: IMPLIED (secondary: Milne ANT). Under C0′ the two Dirichlet series agree on `Re s > 1`,
+so their coefficients agree; the number of ideals of norm `p` is `2` exactly when `p` splits
+(Theorem 3.34 with `m = 2`), so Spl(F₁/ℚ) = Spl(F₂/ℚ); embedding both fields in `ℂ`,
+Corollary 8.39 (with `K = ℚ`; quadratic fields are Galois) makes the images equal. D. Marcus,
+*Number Fields*, Theorem 43, Corollary 5, and J. Neukirch, *Algebraic Number Theory*, Ch. VII,
+§5, were not accessed. -/
 def QuadIsoOfDzetaEq : Prop :=
   DedekindZetaContinuation → ∀ {F₁ F₂ : Type} [Field F₁] [NumberField F₁] [Field F₂]
     [NumberField F₂], Module.finrank ℚ F₁ = 2 → Module.finrank ℚ F₂ = 2 →
@@ -406,8 +410,8 @@ structure ClassicalInputs : Prop where
   riemannZetaNeZero : RiemannZetaNeZeroIoo
   /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); TAKEN ON FAITH). -/
   absDiscrPowLe : AbsDiscrPowLe
-  /-- C13: equal `ζ` implies isomorphic quadratic fields (Marcus, Thm 43, Cor. 5; TAKEN ON
-  FAITH). -/
+  /-- C13: equal `ζ` implies isomorphic quadratic fields (Milne, ANT, Cor. 8.39; IMPLIED
+  (secondary)). -/
   quadIsoOfDzetaEq : QuadIsoOfDzetaEq
   /-- C14: for `u` a non-square in `K`, inert iff `u` non-square mod `𝔭` (Milne, ANT, Thm 3.41;
   IMPLIED (secondary)). -/

@@ -8,8 +8,8 @@ Verdicts:
 - `IMPLIED (primary)`: the original source was read and implies the Lean field.
 - `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
 - `TAKEN ON FAITH`: no legal copy of a suitable source was reached, so the field is kept as
-  its citation states it. This applies to C4, C5, C7, C9, C12,
-  C13 and C16. The list at the end gives, for each, the exact locator to look up.
+  its citation states it. This applies to C4, C5, C7, C9, C12
+  and C16. The list at the end gives, for each, the exact locator to look up.
 - `MISMATCH`: the Lean field says more than the source. No field has this verdict.
 
 Every field had the same five comparison checks:
@@ -43,7 +43,7 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
 | C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
 | C12 | `absDiscrPowLe` | none quoted | TAKEN ON FAITH |
-| C13 | `quadIsoOfDzetaEq` | none quoted | TAKEN ON FAITH |
+| C13 | `quadIsoOfDzetaEq` | Milne, ANT v3.08, Cor. 8.39, Thm 8.38, Thm 3.34 | IMPLIED (secondary: Milne ANT) |
 | C14 | `inertIffNonsquare` | Milne, ANT v3.08, Thm 3.41, Rem. 3.43 | IMPLIED (secondary: Milne ANT) |
 | C15 | `notInertOfOddOrd` | Milne, ANT v3.08, Prop. 3.53 | IMPLIED (secondary: Milne ANT) |
 | C16 | `absDiscrLeOfSq` | none quoted | TAKEN ON FAITH |
@@ -354,6 +354,14 @@ section.
   - Neither was accessed.
   - Milne, *Class Field Theory* v4.03, Example V.3.29 (conductor-discriminant for `Q[√d]`) was
     seen. No source stating `ζ_F = ζ · L(·, χ_D)` with `χ_D` of conductor `|D|` was quoted.
+- **Secondary statement seen.** H. Cohen, "Computational number theory in relation with
+  L-functions", arXiv:1809.10904v1 (2018), §1.3, Example 1, p. 4: "Let D be the discriminant of
+  a quadratic field, and let K = Q(√D). In that case, ζ_K(s) factors as ζ_K(s) = ζ(s)L(χ_D, s),
+  where χ_D = (D/.) is the Legendre–Kronecker symbol, and L(χ_D, s) = ∑_{n≥1} χ_D(n)/n^s."
+  - This gives the factorization on `Re s > 1`. It does not say that `χ_D` is primitive of
+    conductor `|D|`, nor that `χ_D ≠ 1`, which the Lean field states. Cohen's Definition 6.2
+    defines primitivity but is not applied to `χ_D`. So the field is not implied by this
+    source, and the verdict is unchanged.
 - **Source statement.** Not accessed.
 - **Lean statement.** For quadratic `F` there is a primitive `χ` mod `|disc F|` with `χ² = 1`,
   `χ ≠ 1` and `dzeta F s = ζ(s) L(s, χ)` for all `s ≠ 1`.
@@ -432,6 +440,10 @@ section.
   - Neither was accessed. No free source stating the tower formula
     `d_L = d_F^{[L:F]} N_{F/ℚ}(𝔡_{L/F})` was quoted. Conrad's "The different ideal" (Remark 4.26)
     states `N_{E/F}(D_{E/F}) = d_{E/F}` but not the tower formula.
+  - Milne, *Algebraic Number Theory* v3.08, was searched and does not contain the tower formula.
+    It does not define the different. The closest statement is Remark 6.6(c), (19) (p. 101):
+    `disc(KL/ℚ) = disc(K/ℚ)^{[L:ℚ]} · disc(L/ℚ)^{[K:ℚ]}` for a compositum with
+    `[KL : ℚ] = [K : ℚ][L : ℚ]` and `𝓞_{KL} = 𝓞_K 𝓞_L`. That is not the tower `F ⊆ L`.
 - **Source statement.** Not accessed.
 - **Lean statement.** `|Δ_F|^{[L:F]} ≤ |Δ_L|` for an intermediate field `F ⊆ L`.
 - **Comparison (prepared).** This follows from the tower formula, because `N(𝔡_{L/F})` is a
@@ -440,19 +452,51 @@ section.
 
 ## C13 `quadIsoOfDzetaEq` (`QuadIsoOfDzetaEq`)
 
-- **Locator.** D. Marcus, *Number Fields*, Theorem 43, Corollary 5 (chapter unconfirmed); J.
-  Neukirch, *Algebraic Number Theory*, Ch. VII, §5.
-  - Neither was accessed.
-- **Source statement.** Not accessed.
+- **Locator.** J. S. Milne, *Algebraic Number Theory*, v3.08 (2020), Corollary 8.39 (p. 150),
+  with Theorem 8.38 (p. 149), Theorem 3.34 (p. 59) and the definition of "split" (p. 59).
+  - This is a secondary source (secondary sources are accepted for C0′ and C9–C17).
+    The copy read is v3.08 of July 19, 2020.
+  - D. Marcus, *Number Fields*, Theorem 43, Corollary 5, and J. Neukirch, *Algebraic Number
+    Theory*, Ch. VII, §5, were not accessed.
+- **Source statement.**
+  - p. 59: "A prime p is said to split (or split completely) in L if eᵢ = fᵢ = 1 for all i, and
+    it said to be inert in L if pB is a prime ideal (so g = 1 = e)." "THEOREM 3.34 Let m be the
+    degree of L over K, and let P₁, …, P_g be the prime ideals dividing p; then
+    ∑ᵢ₌₁ᵍ eᵢfᵢ = m."
+  - p. 149: "For any extension L/K of number fields, write Spl(L/K) for the set of primes that
+    split completely in L". "THEOREM 8.38 If L and M are Galois over K, then
+    L ⊂ M ⟺ Spl(L/K) ⊃ Spl(M/K)."
+  - p. 150: "COROLLARY 8.39 If L and M are Galois over K, then L = M ⟺ Spl(M/K) = Spl(L/K)."
+    The proof of 8.38 uses the Chebotarev density theorem (8.31, p. 147), which Milne states and
+    refers to his CFT notes for.
 - **Lean statement.** Under C0′, if quadratic `F₁` and `F₂` have `dzeta F₁ = dzeta F₂` on
   `ℂ ∖ {1}`, then `F₁ ≃ₐ[ℚ] F₂`.
-- **Comparison (prepared).**
-  1. Equal `dzeta` on `Re s > 1` gives equal Dirichlet coefficients, and hence equal counts of
-     ideals of norm `p`.
-  2. So the two fields have the same split primes.
-  3. Same split primes give `F₁ = F₂` (Bauer, the cited corollary), or for quadratic fields
-     `χ_{D₁} = χ_{D₂}`, so `D₁ = D₂`.
-- **Verdict.** TAKEN ON FAITH.
+- **Comparison.**
+  - (a) Corollary 8.39 is applied with `K = ℚ`, which is a number field. A quadratic field is
+    Galois over `ℚ`. Milne's `L = M` compares subfields of one field, so both fields are first
+    embedded in `ℂ` (derivation, step 4).
+  - (b) and (c) There are no constants.
+  - (d) `dzeta F` equals Mathlib's `dedekindZeta F` on `Re s > 1` (`IsDedekindZetaCont`), whose
+    `n`-th coefficient is the number of ideals of `𝓞_F` of absolute norm `n`. For `n = p` this
+    is the number of primes over `p` with `f = 1`, because `𝓞_F/I` of prime order is a field.
+    Milne's split is Mathlib-free: `eᵢ = fᵢ = 1` for every prime over `p`.
+  - (e) Not applicable.
+- **Derivation.**
+  1. Under C0′, `dzeta Fᵢ = dedekindZeta Fᵢ` on `Re s > 1`, so the two Dirichlet series agree
+     for all large real `s`. Both converge somewhere: `tendsto_sub_one_mul_dedekindZeta_nhdsGT`
+     gives `(s − 1) ζ_F(s) → dedekindZeta_residue F ≠ 0` (`dedekindZeta_residue_ne_zero`) as
+     `s → 1⁺`, and an `LSeries` that is not summable is `0`, so the series is summable at some
+     real `s > 1`. Mathlib's lemma LSeries.eq_of_LSeries_eventually_eq (file
+     `Mathlib/NumberTheory/LSeries/Injectivity.lean`, read at the pinned Mathlib; the project does
+     not import it) then gives equal coefficients for every `n ≠ 0`.
+  2. For a prime `p`, Theorem 3.34 with `m = 2` leaves three cases: split (`g = 2`,
+     `e = f = 1`) gives two ideals of norm `p`; ramified (`e = 2`, `f = 1`) gives one; inert
+     (`f = 2`) gives none. So `p` splits in `F` exactly when there are two ideals of norm `p`.
+  3. By steps 1 and 2, Spl(F₁/ℚ) = Spl(F₂/ℚ).
+  4. Choose embeddings `σᵢ : Fᵢ → ℂ`. The images are quadratic, so Galois, over `ℚ`, and the
+     split primes are unchanged by `σᵢ`. Corollary 8.39 gives `σ₁(F₁) = σ₂(F₂)`, so
+     `F₁ ≃ₐ[ℚ] F₂`.
+- **Verdict.** IMPLIED (secondary: Milne ANT).
 
 ## C14 `inertIffNonsquare` (`InertIffNonsquare`)
 
@@ -502,6 +546,8 @@ section.
 - **Locator.** J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
   D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
   - None was accessed.
+  - Milne, *Algebraic Number Theory* v3.08, was searched and does not contain the tower formula
+    for bases or for discriminants (see C12).
 - **Source statement.** Not accessed.
 - **Lean statement.** Suppose `h ∈ 𝓞_K`, `h ≠ 0`, `h` is not a square in `K`, `[L:K] = 2` and
   `z² = h`. Then `|Δ_L| ≤ |Δ_K|² · |N_{𝓞K/ℤ}(4h)|`.
@@ -609,7 +655,8 @@ another source, this is what to confirm in a library copy.
    - Washington, *Introduction to Cyclotomic Fields*, Thm 4.3.
 
    The statement to confirm is `ζ_F = ζ · L(·, χ_D)` with `χ_D` primitive of conductor `|D|`.
+   Cohen (see C9) gives the factorization with `χ_D = (D/·)`, so only the primitivity and
+   conductor of `χ_D` remain (e.g. Davenport, *Multiplicative Number Theory*, Ch. 5).
 6. **C12, C16.** Neukirch, *ANT*, Ch. III, (2.9), Cor. (2.10); Marcus, *Number Fields*, Ch. 2,
    Ex. 23. The statements to confirm are the discriminant tower formula and the
-   relative-discriminant formula for bases.
-7. **C13.** Marcus, *Number Fields*, Thm 43 Cor. 5 (confirm the chapter).
+   relative-discriminant formula for bases. Milne ANT does not contain them.
