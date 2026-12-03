@@ -44,8 +44,10 @@ Classification of each constant `c` reached at site `s` (the definition being wa
 A `stored` entry covers the reads of a quantity stored with the Definition 2.7 record; it is
 checked against `Params.storedBits` (`storedOk`). A `setupStored` entry covers the reads of the
 coefficient data Step 1 computes and stores with the setup; it is checked against
-`Setup.storedBits` (`setupStoredOk`, with its self-test). Each `race`'s background thread must
-read no coins (item 3, R1-10): a K-finding otherwise.
+`Setup.storedBits` (`setupStoredOk`, with its self-test). A field read of a record held across a
+bind (`Params`, `Setup`, `PolyCtx`, `NodeOut`, `TreeOut`) whose `Sized` instance does not count
+the field is a finding `uncounted` (`countedMap`, with its self-test plant P10). Each `race`'s
+background thread must read no coins (item 3, R1-10): a K-finding otherwise.
 
 A `knownDefect` entry covers a finding that is a v0 defect, work the paper charges and `Factor` does
 free, whose fix the owner deferred. Its reason names the class (`v0 defect V-B` …) and cites the
@@ -297,8 +299,45 @@ structure St where
   charged : NameMap (Array Role) := {}
   wrappers : NameSet := {}
   loop : Bool := false
+  /-- For each record held across a bind, the projections its `Sized` instance counts
+  (`countedMap`). -/
+  counted : NameMap NameSet := {}
 
 abbrev M := StateRefT St MetaM
+
+/-- The constants the definition `n` uses directly (no unfolding of helpers). -/
+def usedBy (n : Name) : MetaM NameSet := do
+  let some ci := (← getEnv).find? n | throwError "counted check: {n} not found"
+  return ci.value!.getUsedConstantsAsSet
+
+/-- The `Sized` instance of the type `t`, by instance search. -/
+def sizedInst (t : Expr) : MetaM Name := do
+  let i ← synthInstance (mkApp (mkConst ``IntegerFactorization.Sized) t)
+  let some n := i.getAppFn.constName? | throwError "counted check: no named Sized {t}"
+  return n
+
+open IntegerFactorization in
+/-- **The records held across a bind and what their `Sized` instances count.** A value a later
+step reads is held across the bind that passes it, and the bind's space counts it by its `Sized`
+instance; a field of a record whose instance does not count it would be held free. For each record
+type with its own `Sized` instance whose fields `Factor`'s run reads (`Params`, `Setup`,
+`NodeOut`, `TreeOut`), the projections that instance (or the `storedBits` it is) uses directly;
+`PolyCtx`, the context a setup holds, by `Setup.storedBits`, with `PolyCtx.P` the parameter
+record, held and counted as `Params`. A non-class projection of one of these records whose
+field is data (not a proof) and is not counted is a finding (`note`). -/
+def countedMap : MetaM (NameMap NameSet) := do
+  let p ← usedBy ``Params.storedBits
+  let st ← usedBy ``Phase.Setup.storedBits
+  let n ← usedBy (← sizedInst (mkConst ``NodeOut))
+  let t ← usedBy (← sizedInst (mkConst ``TreeOut))
+  return ({} : NameMap NameSet)
+    |>.insert ``Params p |>.insert ``Phase.Setup st |>.insert ``PolyCtx (st.insert ``PolyCtx.P)
+    |>.insert ``NodeOut n |>.insert ``TreeOut t
+
+/-- Whether the projection `c` returns a proof. -/
+def isProofField (c : Name) : MetaM Bool := do
+  let ci ← getConstInfo c
+  forallTelescopeReducing ci.type fun _ b => isProp b
 
 def enqueue (c : Name) : M Unit := do
   unless (← get).seen.contains c do
@@ -401,7 +440,10 @@ def note (site c : Name) (e : Expr) : M Unit := do
   if oracleNames.contains c then addFinding site (op c) .oracle; return
   if let some (.ctorInfo _) := env.find? c then return
   if let some pi ← getProjectionFnInfo? c then
-    unless pi.fromClass do return
+    unless pi.fromClass do
+      if let some cs := (← get).counted.find? pi.ctorName.getPrefix then
+        unless cs.contains c || (← isProofField c) do addFinding site s!"uncounted {c}" .op
+      return
   if (← isMatcher c) || isAuxRecursor env c || isCasesOnRecursor env c then return
   if isProject env c then
     match env.find? c with
@@ -484,7 +526,7 @@ def walkRoot (roots : List Name) : MetaM Result := do
       let c := (← get).todo.back!
       modify fun s => { s with todo := s.todo.pop }
       walkDecl c
-  let ((), st) ← go.run {}
+  let ((), st) ← go.run { counted := ← countedMap }
   let isSite := fun n => st.compSites.contains n
   -- helpers: not free / oracle-tainted, by fixpoint
   let mut notFree : NameSet := {}
@@ -643,6 +685,10 @@ noncomputable def p8 (c : Comp ℕ) : Comp ℕ := Comp.seqWith (fun _ _ _ => ⟨
 /-- P9: a hand-made `DetCost` with time `0`. -/
 noncomputable def p9 (a : ℤ) : Comp ℤ :=
   (⟨0, 0, Nat.zero_le _, Nat.zero_le _, le_rfl⟩ : DetCost (a * a) 0 (Sized.bits (a * a))).run
+/-- P10: a field of the parameter record its `Sized` instance does not count, read. -/
+def p10 (P : Params) : Comp ℕ := Comp.pure (P.Tfun 2 2)
+/-- N7: a field of the parameter record its `Sized` instance counts, read. -/
+def n7 (P : Params) : Comp ℕ := Comp.pure P.B
 /-- N1: a §2.1 primitive. -/
 noncomputable def n1 (a b : ℤ) : Comp ℤ := (prim.add a b).run
 /-- N2: a charged value. -/
@@ -663,11 +709,11 @@ noncomputable def realIn (κ : ℝ) : Comp ℕ := Comp.charge 1 1 ⌈κ⌉₊
 noncomputable def n6 : Comp ℕ := realIn 2.75
 
 /-- The root of the self-test: calls every plant and control. -/
-noncomputable def root (N : ℕ) (c : Comp ℕ) : Comp ℕ :=
+noncomputable def root (N : ℕ) (c : Comp ℕ) (P : Params) : Comp ℕ :=
   p1 N >>=ᶜ fun _ => p2 N >>=ᶜ fun _ => p3 prim N >>=ᶜ fun _ => p4 >>=ᶜ fun _ =>
   p5 N >>=ᶜ fun _ => p6 N >>=ᶜ fun _ => p7 N >>=ᶜ fun _ => p8 c >>=ᶜ fun _ =>
   p9 N >>=ᶜ fun _ => n1 prim N N >>=ᶜ fun _ => n2 N N >>=ᶜ fun _ => n3 N N >>=ᶜ fun _ =>
-  n4 N N >>=ᶜ fun _ => n5 N >>=ᶜ fun _ => n6
+  n4 N N >>=ᶜ fun _ => n5 N >>=ᶜ fun _ => n6 >>=ᶜ fun _ => p10 P >>=ᶜ fun _ => n7 P
 
 end Plant
 
@@ -681,7 +727,8 @@ def plantExpected : List Finding := [
   ⟨``Plant.p6, op ``Nat.factorial, .op⟩,
   ⟨``Plant.p7, op ``Nat.gcd, .op⟩,
   ⟨``Plant.p8, "cost rule", .kernel⟩,
-  ⟨``Plant.p9, op ``IntegerFactorization.DetCost.mk, .kernel⟩]
+  ⟨``Plant.p9, op ``IntegerFactorization.DetCost.mk, .kernel⟩,
+  ⟨``Plant.p10, s!"uncounted {``IntegerFactorization.Params.Tfun}", .op⟩]
 
 /-- The ledger lines the self-test must report: the charged values of `wrap`, `n2`, `step`. -/
 def plantLedger : List Finding := [
@@ -698,7 +745,8 @@ elab "#glue_selftest" : command => liftTermElabM do
   let missing := plantExpected.filter fun f => !got.contains f
   let extra := got.filter fun f => !plantExpected.contains f
   let missingL := plantLedger.filter fun f => !ledger.contains f
-  let controls := [``Plant.n1, ``Plant.n2, ``Plant.n3, ``Plant.n4, ``Plant.n5, ``Plant.n6]
+  let controls := [``Plant.n1, ``Plant.n2, ``Plant.n3, ``Plant.n4, ``Plant.n5, ``Plant.n6,
+    ``Plant.n7]
   let dirty := controls.filter fun c => got.any (·.site == c)
   let v := check ["v-x"] r
     [.allow "Nat.nonexistent" (.only [``Plant.p1]) "costs.md §A (stale test)"]

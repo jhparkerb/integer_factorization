@@ -35,6 +35,7 @@ paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not 
 storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
 setupIndexOps -- a definition of scripts/GlueAudit.lean, which this check does not import
 setupStoredOk -- a definition of scripts/GlueAudit.lean, which this check does not import
+countedMap -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
 knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import
 setupStored -- an entry kind of scripts/GlueAudit.lean, which this check does not import

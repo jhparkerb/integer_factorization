@@ -95,3 +95,27 @@ Fixed: Step 1 computes both once, charged, and the setup stores them.
 - Constants: `gateS` grew from `100(C+1)(E+1)` to `100(C+d+1)(E+1)` (the two lists held during the
   gate); `gateT` has the slack for the `4d + 5` new operations. `poly_sp` keeps `2^22`, and
   Theorem 1.1's bounds are unchanged.
+
+<a id="held-uncounted"></a>
+## Audit: data held across a bind but not counted by its `Sized` instance
+
+A value a later step reads is held across the bind that passes it, and the bind's space counts it
+by the value's `Sized` instance. V-F was one case: the setup's instance did not count `c⁽ι⁾` or
+`f̃_ι`. The same class was audited for every type with its own `Sized` instance that `Factor`'s
+run holds (types built from `×`, `Option`, `List` and `Fin n → α` are counted entry by entry by
+the generic instances of CostModel.lean). Nothing uncounted was found.
+
+| Type held | Instance | Fields read later | Check |
+|---|---|---|---|
+| `Params` (the record, Steps 0–5) | `Params.storedBits` | the stored numbers; the function fields `lnh`, `Yfun`, `ygrid`, `Efun`, `Tfun` only inside charges (§B rows) | glue audit, `uncounted` |
+| `Setup` (Steps 1–5) | `Setup.storedBits` | `C`, `c₁`, `c₂`, `ch₁`, `ch₂`, and through `C` the `PolyCtx` fields `g₀`, `g₁`, `hbar` (`PolyCtx.P` is the record above) | glue audit, `uncounted` |
+| `DescCtx` (`Setup.X`, descent trees) | none of its own: `Setup.X` builds it from the counted `C`, `c₁`, `c₂` | `C`, `c₁`, `c₂` | by hand |
+| `NodeOut`, `TreeOut` (descent outputs) | all fields (the side of a node is the leading `1` bit) | all | glue audit for projections; by hand for reads by `match` |
+| `DOut`, `TrialStep`, `TrOut` (outcomes) | tag bit plus the payload of each constructor | the payloads, by `match` | by hand |
+| `ℤ[X]` (Step 4), `Polynomial (ZMod 3)` (`h₀`), `ZMod 2`, `Bool`, subtypes | coefficients `0, …, natDegree`; `2(deg + 1)`; one bit; one bit; the value | all | by hand |
+
+The glue audit now checks the first rows mechanically: every non-class projection of `Params`,
+`Setup`, `PolyCtx`, `NodeOut` or `TreeOut` read in `Factor`'s code must be used by that type's
+`Sized` instance, unless it returns a proof. Its blind spot: a field read by `match` or `casesOn`
+is not a projection, so the outcome types and the `match` reads of `NodeOut` and `TreeOut` stay a
+manual check (rows above).
