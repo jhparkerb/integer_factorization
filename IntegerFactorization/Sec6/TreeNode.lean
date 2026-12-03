@@ -309,7 +309,7 @@ theorem nodeTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
         (fun o => o = .skip) ≤
         1 - L13 (P.N : ℝ) 2.04 / 2 / (⌈(P.Efun v.q : ℝ) ^ 2 / (31 * v.q)⌉₊ : ℝ) := by
   classical
-  obtain ⟨C0, h362⟩ := card_latBox_bounds_of_nonSkewed
+  obtain ⟨C0, h362⟩ := lemma_3_6_2.1
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   refine (h362.and hLN).mono fun P hP ⟨h36, hL⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ

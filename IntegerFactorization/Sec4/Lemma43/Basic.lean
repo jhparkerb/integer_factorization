@@ -1315,13 +1315,13 @@ open Classical in
 /-- **L4.3 sub-step (`|B*|`, primitive and non-skewed part)**: the primitive `(a, b) ∈ B_{q₀}`
 with `a b⁻¹ mod q₀` non-skewed number at least `E²/55`. Proof: they are the disjoint union over
 the non-skewed residues `r` of the primitive points of `Λ_{q₀,r} ∩ B_{q₀}`, each of size
-`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`card_latBox_bounds_of_nonSkewed`); at most `9q₀/S_skew²`
+`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²`
 residues are
 skewed (`skew_card`); and `6/(32π²) > 1/55`. -/
 theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 55 ≤ (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
       P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) := by
-  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2.1
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ 1 / 100) (by
     filter_upwards [eventually_LargeN,
@@ -1370,7 +1370,7 @@ theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
     intro r hrm
     obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
     have hrq : r < q := Finset.mem_range.1 hrr
-    obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
+    obtain ⟨-, -, h, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
     have hYpos : 0 < Y := by
       rw [hY]
       exact div_pos (mul_pos (div_pos (by norm_num) (by positivity)) (pow_pos hEpos 2))

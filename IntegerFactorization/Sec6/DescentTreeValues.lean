@@ -75,41 +75,6 @@ theorem out_hornerC (cf : ℕ → ℤ) (a b : ℤ) (k : ℕ) (acc bp : ℤ) (ω 
   rw [Comp.out_bind_pure_of (Comp.out_iterate_foldl _ _ (prim.out_hornerPass cf a b) _ _),
     foldl_horner]
 
-/-- `⌊√X⌋` (`0` for `X ≤ 0`). -/
-theorem out_fsqrtC (X : ℤ) (ω : ℕ → Bool) :
-    (prim.fsqrtC X).out ω = some (Nat.sqrt X.toNat : ℤ) := by
-  unfold fsqrtC
-  split_ifs with h0
-  · have : X.toNat = 0 := Int.toNat_eq_zero.2 h0
-    simp [Comp.out, Comp.pure, this]
-  push Not at h0
-  obtain ⟨h1, h2, h3⟩ := LatDraw.csqrtV_spec X X.toNat 0 X le_rfl h0 (by simpa using h0)
-    (by nlinarith) (by omega)
-  set c := LatDraw.csqrtV X X.toNat 0 X with hc
-  simp only [Comp.out_bind, prim.out_csqrtC, ← hc, Option.bind_some, DetCost.out_run]
-  -- the value `r` satisfies `r² ≤ X < (r+1)²`
-  have key : ∀ r : ℤ, 0 ≤ r → r * r ≤ X → X < (r + 1) * (r + 1) →
-      r = (Nat.sqrt X.toNat : ℤ) := by
-    intro r hr0 hr1 hr2
-    have hX : (X.toNat : ℤ) = X := Int.toNat_of_nonneg h0.le
-    have e1 : r.toNat * r.toNat ≤ X.toNat := by
-      have : ((r.toNat * r.toNat : ℕ) : ℤ) ≤ (X.toNat : ℤ) := by
-        push_cast; rw [Int.toNat_of_nonneg hr0, hX]; exact hr1
-      exact_mod_cast this
-    have e2 : X.toNat < (r.toNat + 1) * (r.toNat + 1) := by
-      have : (X.toNat : ℤ) < ((((r.toNat + 1) * (r.toNat + 1)) : ℕ) : ℤ) := by
-        push_cast; rw [Int.toNat_of_nonneg hr0, hX]; exact hr2
-      exact_mod_cast this
-    have := Nat.eq_sqrt.2 ⟨e1, e2⟩
-    rw [← this, Int.toNat_of_nonneg hr0]
-  split_ifs with h4
-  · simp only [Comp.out, Comp.pure, Option.map_some]
-    congr 1
-    exact key c (by omega) h4 (by nlinarith)
-  · simp only [out_subC]
-    congr 1
-    exact key (c - 1) (by nlinarith) (by nlinarith) (by simp; omega)
-
 /-- A product loop over deterministic terms: `acc · ∏_{x ∈ l} g(x)`. -/
 theorem out_prodC {γ : Type} {term : γ → Comp ℤ} {g : γ → ℤ}
     (hg : ∀ x ω, (term x).out ω = some (g x)) :

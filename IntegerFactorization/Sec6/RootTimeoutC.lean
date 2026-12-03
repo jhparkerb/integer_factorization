@@ -30,7 +30,8 @@ theorem rootOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
           ENNReal.ofReal (exp (-4 * log P.N ^ 2)) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((rootTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  obtain ⟨C362, h362⟩ := lemma_3_6_2.1
+  refine (((rootTrial_prob_skip_le).and hLN).and h362).mono fun P hP ⟨⟨hsk, hL⟩, h36⟩ => ?_
   intro C hCP hC q₀ hq c hc c' hc' hLG hμ prim _ fac hfac hfacOk
   obtain ⟨hne, hKpos, -, hs⟩ := hsk C hCP hC q₀ hq c hc c' hc' hLG hμ
   subst hCP
@@ -54,10 +55,13 @@ theorem rootOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
     have : C.P.sqrtHalf < C.P.N :=
       lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sqrt_lt_self hN)
     exact_mod_cast this
-  have hb := redBasis_lg q₀ (Params.rrat C.g₀ C.g₁ q₀) hqp.pos
+  have hb := (lemma_3_6_2.2.1 q₀ (Params.rrat C.g₀ C.g₁ q₀) hqp.pos).1
   have htr := X.rootTrialC_trialLE (prim := prim) hfac hfacOk hT hsN hqp hg1 hb hne
-  have h825 := prodK_le_825 hP hL hqp hBq hq2 hns hb
-  have hbox := X.boxDrawC_none_le prim hT hqp.pos rfl hb h825
+  haveI : NeZero q₀ := ⟨hqp.ne_zero⟩
+  have hrlt : Params.rrat C.g₀ C.g₁ q₀ < q₀ := by
+    unfold Params.rrat; exact ZMod.val_lt _
+  have hacc := (h36 q₀ _ hqp hBq hq2 hrlt hns).2.2.2 X prim rfl _ _ hb
+  have hbox := X.boxDrawC_none_le prim hT _ _ hacc
   have hcap := capTerm_le hP hL hBq hq2 (κ := 2.75) (Or.inr rfl)
   have hTv := X.valid_rootTrial q₀
   have hsd0 := Dist.prob_nonneg hTv.1 (fun o => o = TrialStep.skip)

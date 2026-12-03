@@ -11,8 +11,8 @@ proposal/coin cap has probability at most `e^{−4(ln N)²}`."
 slices and locally good, the capped trial loop of `AlgNode` (Definition 4.5(2), PDF pp. 38–39)
 returns `FAIL` with probability `≤ e^{−4(ln N)²}`. The capped loop's `FAIL` is
 `≤ T_try(q) δ + Pr_C[skip]^{T_try(q)}` (`TrialLE.trialLoopC_fail_le`), with `δ` the caps' share of
-one trial (`nodeTrialC_trialLE`): the draw's timeout (`boxDrawC_none_le`, with
-`(2K₁+1)(2K₂+1) ≤ 825|Λ_{q,r_q} ∩ B_q|`, `prodK_le_825`) and the coin's `2^{−T_el}`; and
+one trial (`nodeTrialC_trialLE`): the draw's timeout (`boxDrawC_none_le`, with the per-proposal
+acceptance `≥ 1/825` of Lemma 3.6(2), `lemma_3_6_2`) and the coin's `2^{−T_el}`; and
 `Pr_C[skip] ≤ Pr[skip]` of the exact trial, which is `≤ 1 − (L_N(1/3,2.04)/2)/⌈E_q²/(31q)⌉`
 (`nodeTrial_prob_skip_le`, "each trial accepts with probability at least
 `μ_node(q)/(2|Λ_{q,r_q} ∩ B_q|)`"). The exhausted trials take `e^{−4(ln N)²}/2`
@@ -91,14 +91,15 @@ theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
           ENNReal.ofReal (exp (-4 * log P.N ^ 2)) := by
   classical
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
-  refine ((nodeTrial_prob_skip_le).and hLN).mono fun P hP ⟨hsk, hL⟩ => ?_
+  obtain ⟨C362, h362⟩ := lemma_3_6_2.1
+  refine (((nodeTrial_prob_skip_le).and hLN).and h362).mono fun P hP ⟨⟨hsk, hL⟩, h36⟩ => ?_
   intro C hCP hHyp hg v hv c hc c' hc' hLG hμ prim _ fac hfac hfacOk
   obtain ⟨hne, hKpos, -, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
   subst hCP
   set X := DescCtx.mk C c c' with hX
   obtain ⟨⟨pp, jj, hD⟩, -, -⟩ := hv
   have hH := TNode.hpos_of_nodeHyp hD
-  obtain ⟨-, hqp, hqb, -, -, hns, -⟩ := hD
+  obtain ⟨-, hqp, hqb, -, hrq, hns, -⟩ := hD
   obtain ⟨hBq, hqQ⟩ := Params.bucket_range hP hL hqb
   have hq : v.q.Prime := hqp
   have hy4 : (10 : ℝ) ^ 4 ≤ log (C.P.N : ℝ) := hL.logN
@@ -112,11 +113,11 @@ theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
     have : C.P.sqrtHalf < C.P.N :=
       lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sqrt_lt_self hN)
     exact_mod_cast this
-  have hb := redBasis_lg v.q v.rq hq.pos
+  have hb := (lemma_3_6_2.2.1 v.q v.rq hq.pos).1
   have htr := X.nodeTrialC_trialLE (prim := prim) hfac hfacOk hT hN hsN v.ι (C.P.bucket v.q) hq
     v.H hH hb hne
-  have h825 := prodK_le_825 hP hL hq hBq hqQ hns hb
-  have hbox := X.boxDrawC_none_le prim hT hq.pos rfl hb h825
+  have hacc := (h36 v.q v.rq hq hBq hqQ hrq hns).2.2.2 X prim rfl _ _ hb
+  have hbox := X.boxDrawC_none_le prim hT _ _ hacc
   have hcap := capTerm_le hP hL hBq hqQ (κ := 2) (Or.inl rfl)
   have hTv := X.valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
   have hsd0 := Dist.prob_nonneg hTv.1 (fun o => o = TrialStep.skip)

@@ -12,8 +12,9 @@ import Mathlib.Analysis.PSeries
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry
 (PDF pp. 24–28) — items L3.6(1)–(4)
 
-The algorithmic half of L3.6(2) (non-skewness test, exact rejection sampler) is over `Comp`:
-`nonSkewC`, `boxDrawC` (Sec6/DescentTreeComp.lean), costs in Sec6/BoxCost.lean.
+The counts of L3.6(2) are proved here (`card_latBox_bounds_of_nonSkewed`); the statement of
+L3.6(2) with the non-skewness test and the exact rejection sampler is `lemma_3_6_2`
+(`Sec3/Lemma362.lean`).
 The steps of L3.6(4) are in `Sec3/Lemma364.lean`; the objects they are stated with are here.
 -/
 
@@ -1450,7 +1451,8 @@ theorem latBoxPrim_rel {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   rw [h2]
   linarith only [h1, h3, h4]
 
-/-- **L3.6(2)**, third claim (primitive count, Möbius inversion; the paper's proof of (2)). -/
+/-- The primitive count of L3.6(2) (Möbius inversion; the paper's proof of (2)), a step of
+`lemma_3_6_2`. -/
 theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       |((P.latBoxPrim q rq).card : ℝ) / (6 / π ^ 2 * (P.Efun q : ℝ) ^ 2 / (32 * q)) - 1| ≤
@@ -1464,7 +1466,8 @@ theorem latBoxPrim_asymp : ∃ C : ℝ, EvParams fun P =>
   rw [one_mul] at hpoly
   exact latBoxPrim_rel hP hL hpoly hq hBq hqQ hns
 
-/-- **L3.6(2)** non-skewed special-q box counts. -/
+/-- The non-skewed special-q box counts of L3.6(2), a step of `lemma_3_6_2`
+(`Sec3/Lemma362.lean`). -/
 theorem card_latBox_bounds_of_nonSkewed : ∃ C : ℝ, EvParams fun P =>
     ∀ q rq : ℕ, q.Prime → P.B < q → q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
       (P.Efun q : ℝ) ^ 2 / (33 * q) ≤ (P.latBox q rq).card ∧

@@ -19,15 +19,16 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 42 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 43 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
 3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
-rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; and Lemma 4.6(1),
+rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; Lemma 4.6(1),
 stated after that pass (its uses go through the more general `descentTreeC_visits_factorRange`, as
-its row records). 3 are open: Lemma 3.6(2), 4.2(2) and 5.2. Each is recorded below, with what
-blocks it ("Open rows"). One defect found on the way is recorded under "Queued bug fixes".
+its row records); and Lemma 3.6(2), closed after that pass (its programs moved before the proofs
+of Lemma 3.6(4) and 4.3, Sec3/Lemma362.lean). 2 are open: Lemma 4.2(2) and 5.2. Each is recorded
+below, with what blocks it ("Open rows"). One defect found on the way is recorded under "Queued bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -43,7 +44,7 @@ proof steps.
 |---|---|---|---|---|
 | Prop. 2.2(1) | L4.2(2) proof 2424; L4.2(3)(b) proof 2530-2534 | `prop_2_2_1` (Prop22Box.lean): `[ℤⁿ : Λₙ] = N` (the index of `lambdaSub`), the dual bound, and for every `(3/4)`-LLL-reduced basis `|det| = N`, `‖b_j‖₂ ≤ 2^{(n+3)/2} G`, `Vol(P_n) = N`, `sup ‖z‖_∞ ≤ n 2^{(n+1)/2} G`. Hypotheses weaker than the paper's (`N, G ≥ 1`, any `m` with `g₁ m ≡ g₀`, no `gcd(g₁, N) = 1`). | ON | The sampler (`LatticeDraw.lean`), `short_rep` (Sec4/Laplace.lean) and Prop. 2.2(2)'s proof use it. At 2530-2534 the paper applies the dual bound to `q₁ y` and repeats the LLL induction; `sub_basis` (Sec4/FiberLattice.lean) takes the dual bound from `prop_2_2_1` and runs the induction (`lll_tile_sup_le_of_scaled_lambda_sub`). |
 | Prop. 2.2(2) | L4.2(2) proof 2435 | `prop22_box` (Prop22Box.lean) | ON | Used through `Params.boxCoset_card_bounds_of_width_ge` (a corollary with `W_min` replaced by a lower bound). |
-| Prop. 2.3(1) | L3.6 proofs 2041, 2058, 2130; Def. 6.1 Step 3(b) 3732 | `prop_2_3_1` (Sec6/LagrangeGaussComp.lean): `lagrangeGauss` returns a reduced basis of `Λ`; for every `Primitives`, `Primitives.lgC` returns it on every coin sequence in time `≤ 4C lg(B₀+1)³ + 12C lg(B₀+1)²` and space `≤ (2C+19) lg(B₀+1)`; every reduced basis has the quadratic-form bound, `‖v₁‖₂ = λ₁`, `‖v₂‖₂ = λ₂` and `det ≤ ‖v₁‖₂‖v₂‖₂ ≤ (2/√3) det`. | ON | Prop. 2.3(2)'s proof (`lgOut_eq`, Prop23.lean); Lemma 3.6(2)'s proof (`exists_redBasis`, `RedBasis.nsq_v₂_le`, Sec3/LatticeBox.lean; `redBasis_lg`, `coord_sq_le`, Sec6/BoxSampler.lean); Step 3(b)'s value (`lgOut_inLz`, Sec6/Step3.lean) and cost (`time_lgOutC_le`, `space_lgOutC_le`, then `bnd_lgOutC`). The non-skewness test's cost is a stated charge (row Lemma 3.6(2)). |
+| Prop. 2.3(1) | L3.6 proofs 2041, 2058, 2130; Def. 6.1 Step 3(b) 3732 | `prop_2_3_1` (Sec6/LagrangeGaussComp.lean): `lagrangeGauss` returns a reduced basis of `Λ`; for every `Primitives`, `Primitives.lgC` returns it on every coin sequence in time `≤ 4C lg(B₀+1)³ + 12C lg(B₀+1)²` and space `≤ (2C+19) lg(B₀+1)`; every reduced basis has the quadratic-form bound, `‖v₁‖₂ = λ₁`, `‖v₂‖₂ = λ₂` and `det ≤ ‖v₁‖₂‖v₂‖₂ ≤ (2/√3) det`. | ON | Prop. 2.3(2)'s proof (`lgOut_eq`, Prop23.lean); Lemma 3.6(2)'s proof (`exists_redBasis`, `RedBasis.nsq_v₂_le`, Sec3/LatticeBox.lean; `redBasis_lg`, `coord_sq_le`, Sec3/Lemma362.lean); Step 3(b)'s value (`lgOut_inLz`, Sec6/Step3.lean) and cost (`time_lgOutC_le`, `space_lgOutC_le`, then `bnd_lgOutC`). The non-skewness test's cost is a stated charge (row Lemma 3.6(2)). |
 | Prop. 2.3(2) | Thm 1.1 Step 3, 3899-3910 | `splitEvent_prob_ge` (Prop23.lean). Hypotheses weaker than the paper's; the bound is the paper's (`|Q_N| 2^{ω(N)} = φ(N)`). | ON | Used as the paper does (`s = 1`, `Q = Q_good`). |
 | Prop. 2.4 | L4.4 proof 2991; L4.3, L4.4(2) | `prop_2_4` (Prop24.lean); the clause `R_n ≤ (n+1)W₀Cⁿ` is added (`Rn_le_succ_mul_pow`). The expectation over `w ∼ Unif` is written as the average over the box. | ON | Used through `box_window`. |
 | Prop. 2.5(1) | L5.1 proofs 3448-3450; §4.5 3116 | `prop_2_5_1` (Alg/Lengths.lean), for any `θ ∈ 𝓞_K` generating `K` (the paper's `θ = a_d α_rt` is a case): lengths finite and additive, the unique extension to a homomorphism `K^× → ℤ`, and for `p ∤ Δ̃`: `A ⊗ ℤ_(p) = 𝓞_K ⊗ ℤ_(p)` (every `y ∈ 𝓞_K` has `m y ∈ A` for some `m` prime to `p`), the bijection of primes, `l = ord_𝔓` on `K^×`. | ON | Lemma 5.1's proofs use it (`even_ordO_of_mem_VA_c`, Sec5/RelDisc.lean). |
@@ -74,7 +75,7 @@ proof steps.
 | Lemma 3.5(4)(a) | L4.3, L4.4 | `lemma_3_5_4a` (Sec3/Lemma354a.lean) | ON | |
 | Lemma 3.5(4)(b) | L4.4 | `lemma_3_5_4b` (Sec3/APAsymptotic.lean) | ON | |
 | Lemma 3.6(1) | L4.4 | `lemma_3_6_1` (Sec3/LatticeBox.lean) | ON | |
-| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | Split over several theorems: the counts are `card_latBox_bounds_of_nonSkewed` (LatticeBox.lean); the non-skewness test cost is the charge `StatedStepCosts.nonSkew`; the sampler facts are proved for Def. 4.5's capped sampler (Sec6/BoxSampler.lean, Sec6/BoxCost.lean). | ON | Open (see "Open rows"). |
+| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | `lemma_3_6_2` (Sec3/Lemma362.lean), four parts: (1) from some `N₀` on, for every prime `q ∈ (B, Q₀]` and `r_q < q` with `(q, r_q)` non-skewed: `E_q²/(33q) ≤ \|Λ_{q,r_q} ∩ B_q\| ≤ E_q²/(31q)`, the primitive count `(6/π²)(E_q²/(32q))(1 + O(L_N(1/3, −1/2)))`, and per-proposal acceptance `≥ 1/825` of the sampler on any reduced basis of `Λ_{q,r_q}`; (2) the test `nonSkewC` returns, on every coin sequence, the bit "`(q, r_q)` non-skewed" and the reduced basis `lagrangeGauss((q, 0), (r_q, 1))`, in time `≤ C (lg N)³` and space `≤ C lg N`; (3) the sampler is exact: the setup computes `K_i = ⌊2E_q/‖v_i‖₂⌋` and a proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with the same probability and nothing else; (4) a proposal takes expected time `≤ 3C (lg N)²` and space `≤ 3C lg N` on every coin sequence (for `2K_i + 1 ≤ N`). Differences: the coordinate draws are the §2.1 uniform primitive capped at `⌈10(L̂₁+1)²⌉` attempts (the algorithm of Definition 6.1), so a proposal can also time out, and the acceptance is stated for the draws that do not time out (`1 − Pr[timeout] ≤ 825 Pr[accept]`); the paper's uncapped loop of proposals appears through its per-proposal facts; parts 2–4 hold without the hypotheses they do not use; the test's cost is the stated charge `StatedStepCosts.nonSkew` (its derivation from Prop. 2.3(1) is `Primitives.time_lgC_basis_le`, `Primitives.space_lgC_basis_le`). | ON | The counts (part 1) at L3.6(4) (`Params.latBoxPrim_card_ge`, `Params.latBoxPrim_card_ge_E`, Sec3/Lemma364.lean), L4.3 (`mu_card_primskew`, `box_skew_prim_card`, Sec4/Lemma43) and L4.4/L4.6 (`nodeTrial_prob_skip_le`, `rootTrial_prob_skip_le`); Def. 4.5's capped draw: its timeout from part 1's acceptance (`boxDrawC_none_le` through `boxPropC_reject_le`, Sec6/BoxSampler.lean; `NodeTimeoutC.lean`, `RootTimeoutC.lean`) and its law from part 3 (`boxDrawC_some`); the descent's cost from parts 2 and 4 (`cst_descentTreeC`, `cst_algNodeC_succ`, `cst_boxPropC`); the reduced basis of part 2 at `TrialLoopC.lean`, `TreeLocalCBase.lean` and the two timeout files. Closed: the test and sampler programs moved to Sec3/Lemma362.lean (with the §2.1 helpers they use, `PrimSteps.lean`), before Lemma 3.6(4) and 4.3. |
 | Lemma 3.6(3) | L4.4 | `lemma_3_6_3` (Sec3/LatticeBox.lean) | ON | |
 | Lemma 3.6(4) | L4.4 2887ff; L4.6 3292, 3305 | `lemma_3_6_4` (Sec3/Lemma364.lean), restored: `∃ A_clean`, `CleanSet`. | ON | The descent analysis uses `Params.acleanOf`, the set `lemma_3_6_4` provides (`cleanSet_acleanOf`). |
 
@@ -99,12 +100,6 @@ proof steps.
 
 ## Open rows
 
-- **Lemma 3.6(2)**. The counts are used by Sec3/Lemma364.lean and Sec4/Lemma43 (proofs of Lemma
-  3.6(4) and 4.3), and the test and sampler are the programs `DescCtx.nonSkewC` and
-  `DescCtx.boxPropC` of Sec6/DescentTreeComp.lean, whose module imports Sec3/Lemma364.lean and
-  Sec4/Lemma43. One statement holding the three parts therefore sits after those proofs, and
-  the count uses cannot go through it without moving the sampler's definition before them. Not
-  done.
 - **Lemma 4.2(2)**. The paper's sampler is an uncapped Las Vegas machine with expected time;
   the formalization has only Definition 6.1's capped sampler, and the capped deterministic-time
   claim is not provable, since the §2.1 uniform primitive is given expected time only

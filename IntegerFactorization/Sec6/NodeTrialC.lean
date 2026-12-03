@@ -158,17 +158,17 @@ theorem nodeTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
           ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).outProb (· = none) +
         2⁻¹ ^ X.C.P.Tel) := by
   have hq0 : 0 < q := hq.pos
+  obtain ⟨cacc, hcacc⟩ := X.boxDrawC_some prim hT hq0 rfl hb
   have hY : ∀ e ∈ H, e.2.1 * e.2.2 ≠ 0 := fun e he => (mul_pos (hH e he).1 (hH e he).2).ne'
   rw [X.nodeTrial_eq, if_neg (not_not.2 hne)]
   unfold nodeTrialC
   dsimp only
   refine TrialLE.box hne (X.ok_boxDrawC prim _ _).1 (X.ok_boxDrawC prim _ _).2
-    (u := (cU prim (kVal (X.C.P.Efun q) v₂).toNat X.C.P.Tel hT *
-        cU prim (kVal (X.C.P.Efun q) v₁).toNat X.C.P.Tel hT) *
+    (u := cacc *
       ∑ k ∈ Finset.range X.C.P.Tbox, (X.boxPropAt prim (X.C.P.Efun q)
         ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).outProb
           (· = some none) ^ k)
-    (fun w => by rw [X.boxDrawC_some prim hT hq0 rfl hb w]; split_ifs <;> simp) le_rfl rfl
+    (fun w => by rw [hcacc w]; split_ifs <;> simp) le_rfl rfl
     (fun o => Comp.Ok.meas (by rcases o with _ | w <;> dsimp only <;> ok_tac))
     (fun w => X.valid_nodeF _ _ _ _ _ w) (fun w hw => ?_)
   dsimp only

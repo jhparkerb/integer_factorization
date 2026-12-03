@@ -2,6 +2,7 @@ import IntegerFactorization.CostModel
 import IntegerFactorization.StatedStepCosts
 import IntegerFactorization.StatedStepCostsExact
 import IntegerFactorization.Capped
+import IntegerFactorization.PrimSteps
 import IntegerFactorization.Statement
 import IntegerFactorization.Elementary
 import IntegerFactorization.Dixon
@@ -36,6 +37,7 @@ import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Sec3.Weight
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Sec3.LatticeBox
+import IntegerFactorization.Sec3.Lemma362
 import IntegerFactorization.Sec3.Lemma364
 import IntegerFactorization.Sec3.Lemma354a
 import IntegerFactorization.Sec4.Laplace
@@ -101,7 +103,6 @@ import IntegerFactorization.Sec6.CapNumeric
 import IntegerFactorization.Sec6.NodeTimeoutC
 import IntegerFactorization.Sec6.RootTimeoutC
 import IntegerFactorization.Sec6.TreeMassC
-import IntegerFactorization.Sec6.BoxCost
 import IntegerFactorization.Sec6.TreeLocalCBase
 import IntegerFactorization.Sec6.TreeLocalC
 import IntegerFactorization.Sec6.TreeBadC

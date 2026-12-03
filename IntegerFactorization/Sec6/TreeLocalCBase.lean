@@ -392,7 +392,7 @@ theorem allOut_nodeTrialC [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) {s
     (X.nodeTrialC prim fac s ι j q (X.C.P.Efun q) (X.lgBD q rq) H).AllOut
       fun o => ∀ a, o = .accept a → X.NodeAccInv s ι q rq a := by
   unfold nodeTrialC
-  refine Comp.allOut_bind (X.allOut_boxDrawC prim (redBasis_lg q rq hq)) fun o ho => ?_
+  refine Comp.allOut_bind (X.allOut_boxDrawC prim (lemma_3_6_2.2.1 q rq hq).1) fun o ho => ?_
   rcases o with _ | w
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   have hw := ho w rfl
@@ -448,7 +448,7 @@ theorem allOut_rootTrialC [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) {s
         (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))).AllOut
       fun o => ∀ a, o = .accept a → X.RootAccInv s q₀ a := by
   unfold rootTrialC
-  refine Comp.allOut_bind (X.allOut_boxDrawC prim (redBasis_lg _ _ hq)) fun o ho => ?_
+  refine Comp.allOut_bind (X.allOut_boxDrawC prim (lemma_3_6_2.2.1 _ _ hq).1) fun o ho => ?_
   rcases o with _ | w
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   have hw := ho w rfl

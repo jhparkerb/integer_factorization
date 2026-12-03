@@ -70,7 +70,7 @@ theorem accC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : �
     (w : ℤ × ℤ) : X.accC prim fac v w ≤ ENNReal.ofReal (X.acc v w) :=
   TrialLE.trialLoopC_ok_le
     (X.nodeTrialC_trialLE (prim := prim) hfac hfacOk hT hN hsN v.ι (X.C.P.bucket v.q) hq v.H hH
-      (redBasis_lg v.q v.rq hq.pos) hne)
+      (lemma_3_6_2.2.1 v.q v.rq hq.pos).1 hne)
     (X.valid_nodeTrial _ _ _ _ _) w _
 
 /-- **The capped root step accepts `a₀` at most as often as the exact one.** -/
@@ -82,7 +82,7 @@ theorem accRootC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk 
   classical
   refine (TrialLE.trialLoopC_ok_le
     (X.rootTrialC_trialLE (prim := prim) hfac hfacOk hT hsN hq hg
-      (redBasis_lg q₀ _ hq.pos) hne)
+      (lemma_3_6_2.2.1 q₀ _ hq.pos).1 hne)
     (X.valid_rootTrial q₀) (w, Params.zab X.C.g₀ X.C.g₁ q₀ w) _).trans
     (ENNReal.ofReal_le_ofReal ?_)
   unfold accRoot rootOut Dist.prob

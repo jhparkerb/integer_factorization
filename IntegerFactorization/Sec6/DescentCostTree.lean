@@ -914,11 +914,11 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   have hvb : ∀ b : Bool, Sized.bits (b, v) ≤ 1 * V := fun b => by
     show 1 + Sized.bits v ≤ 1 * V
     omega
-  unfold nonSkewC
-  have hnt := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).time_le
-  have hns := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).space_le
-  refine (cst_charge (V := V) (S₂ := S₂) (T := T) _ _ _ (a := 1) (n := 1) (by
-    have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
+  -- the test, at the cost Lemma 3.6(2) states
+  obtain ⟨bns, -, hdet⟩ := (lemma_3_6_2.2.1 q rq (by have := hX.B_ge; omega)).2 X prim
+  refine (DetB.cst (V := V) (S₂ := S₂) (T := T) (X.ok_nonSkewC prim _ _).1
+    ⟨fun ω => (hdet ω).1, fun ω => (hdet ω).2.1, fun ω => (hdet ω).2.2⟩ (a := 1) (n := 1)
+    (by have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
         (hvb _) ?_
     (by omega) (by omega) (by omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any res_fail

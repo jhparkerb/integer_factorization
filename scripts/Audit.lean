@@ -76,6 +76,7 @@ def namingExceptions : List Name := [
   `IntegerFactorization.lemma_3_5_1, `IntegerFactorization.lemma_3_5_2,
   `IntegerFactorization.lemma_3_5_3, `IntegerFactorization.lemma_3_5_4a,
   `IntegerFactorization.lemma_3_5_4b, `IntegerFactorization.lemma_3_6_1,
+  `IntegerFactorization.lemma_3_6_2,
   `IntegerFactorization.lemma_3_6_3, `IntegerFactorization.lemma_3_6_4,
   `IntegerFactorization.lemma_4_2_1,
   `IntegerFactorization.lemma_4_2_3, `IntegerFactorization.lemma_4_2_4,
