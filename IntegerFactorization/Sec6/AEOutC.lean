@@ -3,19 +3,20 @@ import IntegerFactorization.Sec6.TreeLocalCBase
 /-!
 # Almost-sure output invariants of `Comp` computations
 
-The §2.1 samplers are specified by their law only (`Primitives.uniform`, `Primitives.bernoulli`,
-CostModel.lean): a capped `Bernoulli(P/Q)` coin with `P = 0` returns `true` with probability `0`,
-which is not "never". So a fact that the algorithm learns from an accepted coin (for instance
+Expected-time bounds (`Comp.TB`) carry facts about the outputs that hold outside a null set of
+coin sequences. A fact the algorithm learns from an accepted coin (for instance
 `w̃_{y,u}(n) > 0` in `DescentTree`'s trials, Definition 4.5, PDF p. 38, hence the smoothness of
-`n`, Lemma 3.5(1)) holds on the outputs **almost surely**. `Comp.AEOut c P` says that the outputs
-of `c` satisfy `P` outside a null set of coin sequences; it composes along `bind` (the coin split
-makes the parts independent, `Comp.outProb_bind_out`) and along the overwrite loop `iterate`. Every
-probability in the proof of Theorem 1.1, Step 3 (PDF pp. 47–48) is unchanged by a null set.
+`n`, Lemma 3.5(1)) holds on every coin sequence (`Primitives.allOut_drawB`, from the support
+clause of `Primitives.bernoulli`) and enters these bounds through `aeOut_of_allOut`.
+`Comp.AEOut c P` says that the outputs of `c` satisfy `P` outside a null set of coin sequences; it
+composes along `bind` (the coin split makes the parts independent, `Comp.outProb_bind_out`) and
+along the overwrite loop `iterate`. Every probability in the proof of Theorem 1.1, Step 3
+(PDF pp. 47–48) is unchanged by a null set.
 
 * `AEOut`, `aeOut_of_allOut`, `AEOut.mono`, `AEOut.and`, `aeOut_bind`, `aeOut_bind_any`,
   `aeOut_det_bind`, `aeOut_ite`, `aeOut_iterate`, `aeOut_trialLoopC`,
   `aeOut_bindDC`;
-* `aeOut_drawB`: an accepted capped `Bernoulli(P/Q)` coin has `P > 0` almost surely.
+* `allOut_drawB`: an accepted capped `Bernoulli(P/Q)` coin has `P > 0`, on every coin sequence.
 -/
 
 namespace IntegerFactorization
@@ -177,29 +178,19 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- §2.1 (PDF p. 8): a capped `Bernoulli(P/Q)` coin is `true` with probability
-`(1 − fail)·P/Q`; so when it returns `true`, `P > 0` almost surely. -/
-theorem aeOut_drawB (P Q T : ℕ) : (prim.drawB P Q T).AEOut fun o => o = some true → 0 < P := by
-  unfold drawB
-  split
-  · next h =>
-    by_cases hP : 0 < P
-    · exact Comp.aeOut_of_allOut fun _ _ _ _ => hP
-    · have hP0 : P = 0 := by omega
-      have hb := (prim.bernoulli P Q T h.1 h.2.1 h.2.2).2.2.2.1
-      unfold Comp.AEOut
-      refine le_antisymm ?_ bot_le
-      calc (prim.bernoulli P Q T h.1 h.2.1 h.2.2).1.outProb
-            (fun v => ¬ (v = some true → 0 < P))
-          ≤ (prim.bernoulli P Q T h.1 h.2.1 h.2.2).1.outProb (· = some true) := by
-            unfold Comp.outProb
-            refine measure_mono fun ω hω => ?_
-            obtain ⟨v, hv, hn⟩ := hω
-            exact ⟨v, hv, not_imp.1 hn |>.1⟩
-        _ = 0 := by
-            rw [Comp.outProb_eq_sampleProb, hb]
-            simp [hP0]
-  · exact Comp.aeOut_pure (by intro h; cases h)
+/-- §2.1 (PDF p. 8): a capped `Bernoulli(P/Q)` coin is one draw `u < Q` read as `u < P`; so when
+it returns `true`, `P > 0`, on every coin sequence (the support clause of
+`Primitives.bernoulli`). -/
+theorem allOut_drawB (P Q T : ℕ) :
+    (prim.drawB P Q T).AllOut fun o => o = some true → 0 < P := by
+  intro ω o ho hb
+  subst hb
+  unfold drawB at ho
+  split_ifs at ho with h
+  · obtain ⟨u, -, hu⟩ := (prim.bernoulli P Q T h.1 h.2.1 h.2.2).2.2.2.2.2 ω true ho
+    have := of_decide_eq_true hu.symm
+    omega
+  · cases ho
 
 end Primitives
 

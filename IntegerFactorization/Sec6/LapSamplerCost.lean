@@ -806,8 +806,8 @@ variable (P : Params) (prim : Primitives)
 
 open _root_.IntegerFactorization.Comp
 
-/-- The bound `max W_cut (W + 1)` on a radius (`radiusDraw_mem`). -/
-abbrev Wm : ℕ := max P.Wcut (P.W + 1)
+/-- The bound `W_max = max W_cut W` on a radius (`radiusDraw_mem`). -/
+abbrev Wm : ℕ := max P.Wcut P.W
 
 /-- **One radius** (PDF p. 30: "Draw `U` … from `4P` fair bits and locate `R_i` … by binary search
 … (time `(ln N)^{O(1)}`, space `O(P)`)"): time `≤ 4P + C (lg N)^C`, space `≤ 4P + 2 + C P`. -/
@@ -2197,7 +2197,7 @@ theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g
   · have : ((C.d + 1 : ℕ) : ℝ) ≤ lg C.P.N := by have := hl.dlog; push_cast; linarith
     have h1 : C.d + 1 ≤ lg C.P.N := by exact_mod_cast this
     have := lg_le_self (show 1 ≤ C.P.N by omega); omega
-  · show max C.P.Wcut (C.P.W + 1) ≤ C.P.N + 1; omega
+  · show max C.P.Wcut C.P.W ≤ C.P.N + 1; omega
   · -- `η_{d+1} ≤ W_cut ≤ W ≤ N`
     have h1 := (Params.eta_le_slack C.d C.P.G).2
     have h2 := hl.slack

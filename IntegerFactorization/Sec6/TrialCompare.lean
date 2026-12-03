@@ -184,7 +184,7 @@ theorem outProb_bernoulli_bind (prim : Primitives) {P Q T : ℕ} (hPQ : P ≤ Q)
        (k (some false)).outProb R *
         ((1 - failProb (prim.bernoulli P Q T hPQ hQ hT).1) * (Q - P : ℕ) / Q)) := by
   classical
-  obtain ⟨⟨hm, -, hv⟩, -, ht, hf⟩ := (prim.bernoulli P Q T hPQ hQ hT).2
+  obtain ⟨⟨hm, -, hv⟩, -, ht, hf, -⟩ := (prim.bernoulli P Q T hPQ hQ hT).2
   set c := (prim.bernoulli P Q T hPQ hQ hT).1
   have hs : coinMeasure {ω | ∀ v ∈ ({none, some true, some false} : Finset (Option Bool)),
       c.out ω ≠ some v} = 0 := by

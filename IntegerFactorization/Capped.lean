@@ -576,7 +576,7 @@ open _root_.IntegerFactorization.Comp
 theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     ∑ v ∈ insert none ((Finset.range K).image some),
       (prim.uniform K T hK hT).1.outProb (· = v) = 1 := by
-  obtain ⟨⟨hm, -, -⟩, hf, hs⟩ := (prim.uniform K T hK hT).2
+  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniform K T hK hT).2
   set U := (prim.uniform K T hK hT).1
   rw [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
@@ -594,7 +594,7 @@ theorem Primitives.lintegral_uniform (prim : Primitives) (K T : ℕ) (hK : 1 ≤
     ∫⁻ ω, ((prim.uniform K T hK hT).1.out ω).elim 0 h ∂coinMeasure =
       h none * failProb (prim.uniform K T hK hT).1 +
         ∑ k ∈ Finset.range K, h (some k) * ((1 - failProb (prim.uniform K T hK hT).1) / K) := by
-  obtain ⟨⟨hm, -, -⟩, hf, hs⟩ := (prim.uniform K T hK hT).2
+  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniform K T hK hT).2
   rw [lintegral_out_eq_sum hm _ (ae_mem_of_sum hm _ (prim.uniform_sum K T hK hT)),
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]

@@ -54,6 +54,15 @@ theorem returns_drawU (K T : ℕ) : (prim.drawU K T).Returns := by
     rw [hp]; rfl
   · intro ω; rfl
 
+/-- **A capped uniform draw on `{0, …, K − 1}` returns only values `< K`**, on every coin
+sequence (§2.1, PDF p. 8: "repeat until `u < K`"; the support clause of `Primitives.uniform`). -/
+theorem drawU_lt (K T : ℕ) : ∀ ω u, (prim.drawU K T).out ω = some (some u) → u < K := by
+  intro ω u ho
+  unfold drawU at ho
+  split_ifs at ho with h
+  · exact (prim.uniform K T h.1 h.2).2.2.2.2 ω u ho
+  · cases ho
+
 /-- Binding the capped uniform draw: average the continuation over `none` (probability `f`) and
 `some k`, `k < K` (probability `(1 − f)/K` each). -/
 theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)

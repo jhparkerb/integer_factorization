@@ -142,6 +142,22 @@ the class it belongs to, and the fix.
   `h₀ ∈ IrredF3 P.d` is a field of `SetupOKAll` (from `PhaseC.allOut_drawH0`); `SideHyp` and
   `SqrtCostBound` carry `f̃ mod 3` irreducible, and `exists_sqrtCostBound` is proved from
   `lemma_5_2_alg`.
+- **Audit of the class (v0), fixed.** The other §2.1 samplers and the Lemma 4.2(2) sampler were
+  checked for outputs that the analysis over every coin sequence leaves outside the paper's range.
+  Found and fixed:
+  `Primitives.uniform` fixed only the law, so the `G_box` draw was bounded on every coin sequence
+  by the bits of `u` (`g_i < G + 2^{C lg(G+1)}`), with a parameter condition
+  `G + 2^{C lg(G+1)} ≤ N` the paper does not have; the field now states `k < K` for every
+  returned `k` (`Witness.uniformC_support`), `Primitives.drawU_lt` carries it, the `G_box`
+  outputs satisfy `G ≤ g_i ≤ 2G` (`Params.allOut_gboxDraw`), and `SetupFacts.GN` is `2G ≤ N`
+  (`two_G_le_N`). `Primitives.bernoulli` fixed only the law, so an accepted `Bernoulli(0/Q)` coin
+  had `P > 0` only almost surely; the field now states that a returned `b` is `u < P` for some
+  `u < Q`, and `Primitives.allOut_drawB` gives `P > 0` on every coin sequence. The radius of
+  Lemma 4.2(2) was bounded by `W + 1` on every coin sequence (`bsearch_mem` allowed the excluded
+  endpoint), so `DescHypAll` put `c̃` in `B_{W+1}`; the search never returns its excluded endpoint,
+  so `R_i ≤ max(W_cut, W)` (`radiusDraw_mem`), `W_max = max(W_cut, W)`, and `DescHypAll` and
+  `SetupOKAll` state `c̃⁽ι⁾ ∈ B̃`. A drawn `z_m` lies in `{1, …, N − 1}` on every coin sequence
+  (`PhaseC.drawZC_mem`).
 - **Stale names after the naming audit (v1), fixed before the owner's instruction.** balC N l
   (in Sec6/ZPolyInt.lean) and esk_side (in Sec4/Lemma441.lean) named declarations that 475b94c
   renamed (now `balListC` and `E0_sl_badg_le`). Found by the extended `scripts/DocRefs.lean` and fixed in the commit that extends it;

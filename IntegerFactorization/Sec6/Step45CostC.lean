@@ -1759,9 +1759,8 @@ each a fact of Steps 1–3's output on every coin sequence:
 * `len`, `rtot`: at most `R_tot ≤ L_N(1/3, 18.1)` accepted records;
 * `trees`: every record has `2 r₀` trees, each with `DescCtx.TreeOKAll` (at most
   `exp((ln ln N)²)` nodes, at most `L_N(1/3, 0.1)` bits) and every pair primitive in `[1, N]²`;
-* `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence Step 3's
-  §2.1 uniform draw of `z_m` is bounded only in bits, `z_m < 2^{C lg N + 1}`; `z_m < N` holds
-  almost surely). -/
+* `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (every `z_m < N` on every coin
+  sequence, `PhaseC.drawZC_mem`; the space bound uses only this size). -/
 structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     Prop where
   g_le : D.1.C.g₀ ≤ P.N ∧ D.1.C.g₁ ≤ P.N

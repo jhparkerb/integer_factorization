@@ -8,7 +8,7 @@ import IntegerFactorization.Sec6.Step3
 Definition 4.5 (PDF pp. 38–39): a trial of `AlgNode(ι, q, r_q; H)` "accept[s] `a` with
 probability `p_acc = w̃_{y_{1,a},u_{1,a}}(C_ι) · w̃_{y_{2,a},u_{2,a}}(C_{ι′})`", and a root trial
 "with probability `w̃_{y_a,u_a}(n_alg)`" after checking `w̃_{y_r,u_r}(n_rat) > 0`. An accepted
-coin therefore has `p_acc > 0` almost surely (`Primitives.aeOut_drawB`), which with Lemma 3.5(1)
+coin therefore has `p_acc > 0` (`Primitives.allOut_drawB`), which with Lemma 3.5(1)
 (`smooth_of_wt`) gives the smoothness of `C_ι`, `C_{ι′}`, `n_alg`. Here, for the capped trials
 `nodeTrialC`, `rootTrialC` (`Sec6/DescentTreeComp.lean`):
 
@@ -133,7 +133,7 @@ theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1
-    (prim.aeOut_drawB _ _ _) fun c hc => ?_
+    (Comp.aeOut_of_allOut (prim.allOut_drawB _ _ _)) fun c hc => ?_
   rcases c with _ | _ | _
   · exact Comp.aeOut_pure (by intro a ha; cases ha)
   · exact Comp.aeOut_pure (by intro a ha; cases ha)
@@ -206,7 +206,8 @@ theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
   refine Comp.aeOut_detOk (Comp.ok_pure _) (fun _ => rfl) ?_
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r2.1) ?_
-  refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1 (prim.aeOut_drawB _ _ _) fun c hc => ?_
+  refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1 (Comp.aeOut_of_allOut (prim.allOut_drawB _ _ _))
+    fun c hc => ?_
   rcases c with _ | _ | _
   · exact Comp.aeOut_pure (by intro a ha; cases ha)
   · exact Comp.aeOut_pure (by intro a ha; cases ha)

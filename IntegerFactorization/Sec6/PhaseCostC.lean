@@ -34,7 +34,7 @@ variable {P : Params}
 theorem X_N (D : SetupData P) : D.1.X.C.N = P.N := by show D.1.C.P.N = P.N; rw [D.1.hP]
 
 /-- The stored data of Steps 1–2 (every coin sequence) gives what Step 3 uses on every coin
-sequence: `G ≤ g₀, g₁ ≤ N`, `h̄ᵢ < 3`, `‖c̃⁽ι⁾‖_∞ ≤ W + 1` (`DescHypAll`); `R_tot = D_row + 3` with
+sequence: `G ≤ g₀, g₁ ≤ N`, `h̄ᵢ < 3`, `c̃⁽ι⁾ ∈ B̃` (`DescHypAll`); `R_tot = D_row + 3` with
 the stored lists (Step 2, PDF p. 45); `R_tot ≤ L_N(1/3, 18.1)`, `M_cap ≤ L_N(1/3, 21.15)`; the
 primes and factor-base primes `≤ B < N`; `|c_{ι,i}| ≤ 2M ≤ N`; the characters' `ℓ, s ≤ x_ch`
 (`I_ch(ι)`). -/
@@ -46,11 +46,11 @@ theorem step3HypAll_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : Se
   have hMN := two_M_le hP hL
   have hlists := h.lists
   have hcaps := h.caps
-  refine ⟨⟨⟨?_, ?_⟩, h.hbar, fun ι i => ?_⟩, ?_, ?_, ?_, ?_, ?_, h.g_range.2.2.1, h.g_range.2.2.2,
+  refine ⟨⟨⟨?_, ?_⟩, h.hbar, fun ι => ?_⟩, ?_, ?_, ?_, ?_, ?_, h.g_range.2.2.1, h.g_range.2.2.2,
     fun ι i => ?_, fun ι j => ?_⟩
   · rw [X_N]; exact h.g_range.2.2.1
   · rw [X_N]; exact h.g_range.2.2.2
-  · have := h.c_le ι i; rw [hXP]; exact this
+  · exact h.c_mem ι
   · rw [hcaps, hlists]; rfl
   · rw [hcaps]; exact h.Rtot_le
   · rw [hcaps]; exact h.Mcap_le

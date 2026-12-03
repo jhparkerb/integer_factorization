@@ -212,11 +212,26 @@ theorem ebnd_uniformProp (K : ℕ) :
   rw [uniformProp, hm]
   exact this.mono (by simp) (by omega) fun _ h => h
 
+/-- One attempt accepts only some `u < K`, on every coin sequence. -/
+theorem uniformProp_support (K : ℕ) :
+    (uniformProp K).AllOut fun o => ∀ a, o = some (some a) → a < K := by
+  refine allOut_bind_any fun u => allOut_pure fun a ha => ?_
+  split_ifs at ha with h
+  · cases ha; exact h
+  · cases ha
+
+/-- **The capped uniform draw returns only values `< K`**, on every coin sequence (the support
+clause of the field `Primitives.uniform`). -/
+theorem uniformC_support (K T : ℕ) :
+    ∀ ω k, (uniformC K T).out ω = some (some k) → k < K :=
+  fun ω k hk => allOut_capLoop (uniformProp_support K) T ω _ hk k rfl
+
 /-- **The capped uniform draw meets the field `Primitives.uniform`** for every `C ≥ 7`. -/
 theorem uniformC_spec (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     SamplerSpec (uniformC K T) ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb (uniformC K T) < 2⁻¹ ^ T ∧
-      ∀ k < K, sampleProb (uniformC K T) k = (1 - failProb (uniformC K T)) / K := by
+      (∀ k < K, sampleProb (uniformC K T) k = (1 - failProb (uniformC K T)) / K) ∧
+      ∀ ω k, (uniformC K T).out ω = some (some k) → k < K := by
   unfold uniformC
   set r := (uniformProp K).outProb (· = some none)
   have hlaw := capLoop_law T (meas_uniformProp K) (Finset.range K) (uniformProp_none K)
@@ -224,7 +239,8 @@ theorem uniformC_spec (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 
     (by rw [Finset.card_range]; exact uniformProp_sum K)
   have hm := clog_le_lg K
   have hL := one_le_lg K
-  refine ⟨?_, ?_, fun k hk => by simpa using hlaw.2 k (Finset.mem_range.2 hk)⟩
+  refine ⟨?_, ?_, fun k hk => by simpa using hlaw.2 k (Finset.mem_range.2 hk),
+    uniformC_support K T⟩
   · have hS : ∑ k ∈ Finset.range T, r ^ k ≤ 2 := by
       have := geom_le_inv (uniformProp_sum K) (half_lt_acc hK).le T
       rwa [inv_inv] at this
@@ -246,21 +262,23 @@ noncomputable def uniformWitness (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 �
     {c : Comp (Option ℕ) //
       SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb c < 2⁻¹ ^ T ∧
-      ∀ k < K, sampleProb c k = (1 - failProb c) / K} :=
+      (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
+      ∀ ω k, c.out ω = some (some k) → k < K} :=
   ⟨uniformC K T, uniformC_spec C hC K T hK hT⟩
 
 /-- The spec of the field `Primitives.uniform` at the constant `C`, for `K` and `T`. -/
 def UniformSpec (C K T : ℕ) (c : Comp (Option ℕ)) : Prop :=
   SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
     failProb c < 2⁻¹ ^ T ∧
-    ∀ k < K, sampleProb c k = (1 - failProb c) / K
+    (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
+    ∀ ω k, c.out ω = some (some k) → k < K
 
 /-- A draw meeting `UniformSpec` returns `none` or some `k < K` almost surely: these
 probabilities sum to `1` (as `Primitives.uniform_sum`). -/
 theorem UniformSpec.sum_eq_one {C K T : ℕ} {c : Comp (Option ℕ)} (hK : 1 ≤ K)
     (h : UniformSpec C K T c) :
     ∑ v ∈ insert none ((Finset.range K).image some), c.outProb (· = v) = 1 := by
-  obtain ⟨-, -, hs⟩ := h
+  obtain ⟨-, -, hs, -⟩ := h
   rw [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
   have : ∀ k ∈ Finset.range K, c.outProb (· = some k) = (1 - failProb c) / K := by
@@ -289,7 +307,7 @@ theorem outProb_bernoulliOf {C Q T P : ℕ} {c : Comp (Option ℕ)} (hQ : 1 ≤ 
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)]
   rw [Finset.sum_congr rfl fun k hk => by
     rw [show c.outProb (· = some k) = (1 - failProb c) / Q from
-      (outProb_eq_sampleProb c k).trans (h.2.2 k (Finset.mem_range.1 hk))]]
+      (outProb_eq_sampleProb c k).trans (h.2.2.1 k (Finset.mem_range.1 hk))]]
   simp only [outProb_pure, Option.map_none, reduceCtorEq, ite_false, zero_mul, zero_add,
     Option.map_some, Option.some.injEq, ite_mul, one_mul]
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
@@ -302,9 +320,10 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
       failProb (bernoulliOf P c) < 2⁻¹ ^ T ∧
       sampleProb (bernoulliOf P c) true = (1 - failProb (bernoulliOf P c)) * P / Q ∧
       sampleProb (bernoulliOf P c) false =
-        (1 - failProb (bernoulliOf P c)) * (Q - P : ℕ) / Q := by
+        (1 - failProb (bernoulliOf P c)) * (Q - P : ℕ) / Q ∧
+      ∀ ω b, (bernoulliOf P c).out ω = some (some b) → ∃ u < Q, b = decide (u < P) := by
   classical
-  obtain ⟨⟨hm, he, hsp⟩, hf, hs0⟩ := h
+  obtain ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp⟩ := h
   have hfail : failProb (bernoulliOf P c) = failProb c := by
     rw [← outProb_eq_failProb, ← outProb_eq_failProb, bernoulliOf,
       outProb_bind_pure hm]
@@ -321,7 +340,8 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
     · have : (Finset.range Q).filter (fun k => decide (k < P) = true) = Finset.range P := by
         ext k; simp only [Finset.mem_filter, Finset.mem_range, decide_eq_true_eq]; omega
       rw [this, Finset.card_range]; rfl
-  refine ⟨⟨meas_bind hm fun _ => meas_pure _, ?_, fun ω => ?_⟩, hfail ▸ hf, ?_, ?_⟩
+  refine ⟨⟨meas_bind hm fun _ => meas_pure _, ?_, fun ω => ?_⟩, hfail ▸ hf, ?_, ?_,
+    fun ω b hb => ?_⟩
   · rw [bernoulliOf, expTime_bind hm fun _ => meas_pure _]
     have h0 : ∀ ω, (c ω).elim 0 (fun _ => (0 : ℝ≥0∞)) = 0 := fun ω => by rcases c ω <;> rfl
     simpa [expTime_pure, h0] using he
@@ -337,10 +357,20 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
         rw [hv'] at hx; cases hx
         have : (Sized.bits x : ℕ∞) ≤ (C * lg Q : ℕ) := by exact_mod_cast hb'
         simpa [space, Comp.pure] using this
-  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0⟩, hcard, hfail]
+  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp⟩, hcard,
+      hfail]
     rw [ite_eq_left rfl, mul_comm (1 - failProb c), mul_div_assoc]
-  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0⟩, hcard, hfail]
+  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp⟩, hcard,
+      hfail]
     rw [ite_eq_right (by simp), mul_comm (1 - failProb c), mul_div_assoc]
+  · obtain ⟨v, hv, -⟩ := hsp (evens ω)
+    have hb' : (bernoulliOf P c).out ω = some (v.map fun k => decide (k < P)) := by
+      rw [bernoulliOf, out_bind, hv]; rfl
+    rw [hb'] at hb
+    rcases v with _ | u
+    · cases hb
+    · cases hb
+      exact ⟨u, hsupp (evens ω) u hv, rfl⟩
 
 /-- The capped Bernoulli(`P/Q`) draw: one capped uniform draw on `{0, …, Q−1}` read as
 `u < P`. -/
@@ -353,7 +383,8 @@ noncomputable def bernoulliWitness (C : ℕ) (hC : 7 ≤ C) (P Q T : ℕ) (hPQ :
       SamplerSpec c ((C * lg Q : ℕ) : ℝ≥0∞) (C * lg Q) ∧
       failProb c < 2⁻¹ ^ T ∧
       sampleProb c true = (1 - failProb c) * P / Q ∧
-      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q} :=
+      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q ∧
+      ∀ ω b, c.out ω = some (some b) → ∃ u < Q, b = decide (u < P)} :=
   ⟨bernoulliC P Q T, bernoulliOf_spec (by omega) hPQ hQ (uniformC_spec C hC Q T hQ hT)⟩
 
 end Witness

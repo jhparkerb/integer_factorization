@@ -660,19 +660,24 @@ given success has the exact law. -/
 structure Primitives extends DetPrimitives where
   /-- Uniform sampling on `{0, …, K-1}` capped at `T ≥ 1` attempts: fails with probability
   `< 2⁻ᵀ`; given success the law is `Unif({0, …, K-1})`; expected time and deterministic space
-  `O(log₂(K+1))`. -/
+  `O(log₂(K+1))`; on every coin sequence a returned `k` is `< K` (the draw accepts only `u < K`,
+  p. 8: "repeat until `u < K`"). -/
   uniform : (K T : ℕ) → 1 ≤ K → 1 ≤ T → {c : Comp (Option ℕ) //
       SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb c < 2⁻¹ ^ T ∧
-      ∀ k < K, sampleProb c k = (1 - failProb c) / K}
+      (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
+      ∀ ω k, c.out ω = some (some k) → k < K}
   /-- Bernoulli(`P/Q`) (`0 ≤ P ≤ Q`, `Q ≥ 1`) by one capped uniform draw on `{0, …, Q-1}`: fails
   with probability `< 2⁻ᵀ`; given success it is `true` with probability `P/Q`; expected time and
-  deterministic space `O(log₂(Q+1))`. -/
+  deterministic space `O(log₂(Q+1))`; on every coin sequence a returned `b` is `u < P` for some
+  `u < Q` (the draw `u` read as `u < P`, p. 8), so `true` needs `P > 0` and `false` needs
+  `P < Q`. -/
   bernoulli : (P Q T : ℕ) → P ≤ Q → 1 ≤ Q → 1 ≤ T → {c : Comp (Option Bool) //
       SamplerSpec c ((C * lg Q : ℕ) : ℝ≥0∞) (C * lg Q) ∧
       failProb c < 2⁻¹ ^ T ∧
       sampleProb c true = (1 - failProb c) * P / Q ∧
-      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q}
+      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q ∧
+      ∀ ω b, c.out ω = some (some b) → ∃ u < Q, b = decide (u < P)}
   /-- Monic irreducible of odd degree `d ≥ 3` over `𝔽₃`, capped at `T` proposals: each proposal
   succeeds with probability `≥ 1/(2d)`, so it fails with probability `≤ (1 − 1/(2d))ᵀ`; given
   success the law is uniform on the monic irreducibles of degree `d`; expected `O(d⁵)` bit

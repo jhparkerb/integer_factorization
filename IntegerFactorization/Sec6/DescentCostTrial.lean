@@ -421,14 +421,14 @@ theorem wt_num_le {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) :
   have : x.num ≤ (x.den : ℤ) := by exact_mod_cast this
   omega
 
-/-- The coefficients of `f_ι` are at most `M + 6W + 4` (`‖c̃‖_∞ ≤ W + 1`, `h̄ᵢ < 3`). -/
-theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1)
+/-- The coefficients of `f_ι` are at most `M + 6W + 4` (`c̃ ∈ B̃`, `h̄ᵢ < 3`). -/
+theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι, X.vec ι ∈ X.C.Bt)
     (hM : 1 ≤ X.C.P.M) (ι : Side) (i : ℕ) :
     (X.cf ι i).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 4 := by
   unfold cf
   split
   · next hi =>
-    have hci := abs_le.1 (hc ι ⟨i, hi⟩)
+    have hci := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 (hc ι) ⟨i, hi⟩)
     unfold PolyCtx.coeff PolyCtx.cbar
     split
     · have := hC ((⟨i, hi⟩ : Fin (X.C.d + 1)) : ℕ); omega
@@ -437,7 +437,7 @@ theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι i, |X.vec ι i| �
 
 /-- `|f_ι(a, b)| ≤ (d + 1) (M + 6W + 4) Q^d` for `|a|, |b| ≤ Q`. -/
 theorem fs_natAbs_le (hC : ∀ i, X.C.hbar i < 3)
-    (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1) (hM : 1 ≤ X.C.P.M)
+    (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
     (ι : Side) {w : ℤ × ℤ} {Q : ℕ}
     (h1 : w.1.natAbs ≤ Q) (h2 : w.2.natAbs ≤ Q) :
     (X.fs ι w).natAbs ≤ (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * Q ^ X.C.d := by
