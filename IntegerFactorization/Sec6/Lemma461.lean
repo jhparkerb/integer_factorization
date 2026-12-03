@@ -1,45 +1,55 @@
 import IntegerFactorization.Sec6.DescentCostBound
+import IntegerFactorization.Sec6.DescentVisits
 
 /-!
 # Lemma 4.6(1): tree size and the range of the `Factor` calls (PDF p. 39 statement, p. 39 proof)
 
-Lemma 4.6(1) (PDF p. 39): "Every execution of `DescentTree(q₀)` visits at most
+Lemma 4.6(1) (PDF p. 39): "Let `N ≥ N₀` have no prime factors `≤ B`, fix `(g₀, g₁) ∈ G_box`
+satisfying `|Q₀(g₀, g₁)| ≥ 4/5 |P₀(g₀, g₁)|` (Lemma 4.3), and draw `c̃⁽¹⁾, c̃⁽²⁾` independently
+from `P_alg` (Lemma 4.2(2)). Then: (1) … Every execution of `DescentTree(q₀)` visits at most
 `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` nodes in total, and every integer `m` passed to `Factor`
 satisfies `2 ≤ m ≤ N^{1/10} ≤ ⌊½√N⌋`." The tree is Definition 4.5's capped `DescentTree`
 over `Comp` (`DescCtx.descentTreeC`), which takes the recursive `Factor` as the parameter `fac`.
-`lemma_4_6_1` states it as follows.
+`lemma_4_6_1` states it in this form; `descentTreeC_visits_factorRange` states it under weaker
+hypotheses, and `lemma_4_6_1` is derived from it.
 
-* **Visited nodes.** A visited node of an execution is the root or a node of `AlgNode` whose
-  trials accepted; the execution records them in the tree it returns (the root pair `a₀` and the
-  list `nodes`). So "visits at most `K` nodes" is `|nodes| + 1 ≤ K` for every tree returned on
-  any coin sequence, with `K = (log₂ N)^{⌈J/2⌉+1}` (`Params.descentNodes`), and
-  `K ≤ exp((ln ln N)²)` (`descentNodes_le_exp`).
+* **Visited nodes.** The nodes an execution visits are the root and every `AlgNode` called,
+  whatever the execution outputs (`FAIL`, `SPLIT` or a tree). `DescCtx.descentVisits q₀ ω` counts
+  them for the execution on the coin sequence `ω`: an instrumented copy of the program
+  (`descentTreeV`, Sec6/DescentVisits.lean) runs the same steps on the same coins and adds the
+  calls, and projects onto `descentTreeC` (`proj_descentTreeV`). "Visits at most `K` nodes" is
+  `descentVisits q₀ ω ≤ K` for every `ω`, with `K = (log₂ N)^{⌈J/2⌉+1}`
+  (`Params.descentNodes`), and `K ≤ exp((ln ln N)²)` (`descentNodes_le_exp`). A returned tree
+  records exactly the visited nodes (its root and `nodes`).
 * **The integers passed to `Factor`.** "Every integer `m` passed to `Factor` satisfies
   `2 ≤ m ≤ N^{1/10}`" is: `DescentTree(q₀)` is the same computation (on every coin sequence, with
   the same value, time and space) for every `Factor` that agrees with the given one on
   `[2, N^{1/10}]`. Taking a `Factor` that diverges off `[2, N^{1/10}]` shows that no execution
   calls it elsewhere. And `N^{1/10} ≤ ⌊½√N⌋` (`rpow_tenth_le_sqrtHalf`).
 
-Hypotheses. The paper's are those of Lemma 4.6: `N ≥ N₀` without prime factors `≤ B`,
-`(g₀, g₁) ∈ G_box`, `c̃⁽¹⁾, c̃⁽²⁾` drawn from `P_alg` (so in `L̃_N ∩ B̃`), `q₀ ∈ P₀(g₀, g₁)`;
-`Factor` is Definition 6.1's procedure, with zero error. Here: `N ≥ N₁`; `q₀` a prime in
-`(Q₀/2, Q₀]`; `Factor` returns a value on every coin sequence and has zero error on `[2, ½√N]`
-(nothing is assumed of it elsewhere). The node count needs of the descent context only
-`DescCtx.DescHypAll` (the sizes that hold on every coin sequence of Steps 1–2); the range of
-the `Factor` calls needs `DescCtx.DescHyp` (`X.C.Hyp`, the paper's hypotheses on `N`, `g₀, g₁`,
-`h₀`, and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`). The hypothesis `|Q₀(g₀, g₁)| ≥ ¾|P₀(g₀, g₁)|` is not needed for
-part (1).
+Hypotheses. `lemma_4_6_1` carries the paper's: `N ≥ N₀` without prime factors `≤ B`,
+`(g₀, g₁) ∈ G_box` with `|Q₀(g₀, g₁)| ≥ 4/5 |P₀(g₀, g₁)|`, Definition 4.1's hypotheses
+(`PolyCtx.Hyp`), `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`, `q₀ ∈ P₀(g₀, g₁)`, and
+`Factor` returning a value with zero error. `descentTreeC_visits_factorRange` shows what part (1)
+uses of them: the visit count needs `N ≥ N₁` and `Factor` with zero error on `[2, ½√N]`
+(nothing is assumed of it elsewhere); the range of the `Factor` calls needs in addition
+`DescCtx.DescHyp` (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`), `q₀` a prime in `(Q₀/2, Q₀]`, and
+`Factor` returning a value on `[2, ½√N]`. No prime factor `≤ B`, `G_box` and
+`|Q₀(g₀, g₁)| ≥ 4/5 |P₀(g₀, g₁)|` are not used by part (1).
 
-The proof is the paper's: the counted recursion of `DescentTree` (`cst_descentTreeC`,
-Sec6/DescentCostRoot.lean) bounds the returned nodes by `⌊log₂ N⌋ · ∑_{r ≤ (J−2)/2} ⌊log₂ N⌋^r`
-(children of `q ∈ I_j` lie in `I_{j'}`, `j' ≥ j + 2`, Lemma 2.8(3); at most `log₂ N` children per
-node), and the size estimates `DescCtx.Tenth` (`f_ι(a) ≤ N^{1/10}`, `n_rat ≤ N^{1/10}`,
-`Δ_t ≤ E²_{Q₀} ≤ N^{1/10}`, PDF p. 39) put every argument of `Factor` in `[2, N^{1/10}]`: run with
-a `Factor` that diverges off that range, the count still returns on every coin sequence, and a
-computation that returns never reached a diverging call (`Comp.LeDef`, `descentTreeC_leDef`).
+The proof is the paper's: children of `q ∈ I_j` lie in `I_{j'}`, `j' ≥ j + 2` (Lemma 2.8(3)), and
+a node has at most `log₂ N` children, so every execution visits at most
+`1 + ⌊log₂ N⌋ · ∑_{r ≤ (J−2)/2} ⌊log₂ N⌋^r` nodes (`allOut_descentTreeV`); the size estimates
+`DescCtx.Tenth` (`f_ι(a) ≤ N^{1/10}`, `n_rat ≤ N^{1/10}`, `Δ_t ≤ E²_{Q₀} ≤ N^{1/10}`, PDF p. 39)
+put every argument of `Factor` in `[2, N^{1/10}]`: run with a `Factor` that diverges off that
+range, the counted recursion (`cst_descentTreeC`, Sec6/DescentCostRoot.lean) still returns on
+every coin sequence, and a computation that returns never reached a diverging call
+(`Comp.LeDef`, `descentTreeC_leDef`).
 
 The cost bounds of `DescentTree` (Sec6/DescentCostC.lean, Steps 2 and 4 of the proof of
-Theorem 1.1) take the node count and the range of the `Factor` calls from `lemma_4_6_1`.
+Theorem 1.1) take the node count of the returned trees (`allOut_nodes_of_visits`) and the range of
+the `Factor` calls from `descentTreeC_visits_factorRange`: their hypotheses are `DescHyp` or
+`DescHypAll` and `q₀` a prime in `(Q₀/2, Q₀]`, which do not give those of `lemma_4_6_1`.
 -/
 
 namespace IntegerFactorization
@@ -303,35 +313,49 @@ namespace DescCtx
 
 open _root_.IntegerFactorization.Comp
 
-/-- **Lemma 4.6(1)** (PDF p. 39): "Every execution of `DescentTree(q₀)` visits at most
-`(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` nodes in total, and every integer `m` passed to `Factor`
-satisfies `2 ≤ m ≤ N^{1/10} ≤ ⌊½√N⌋`", for Definition 4.5's capped `DescentTree`
-(`descentTreeC`). The four conjuncts:
-1. every tree `DescentTree(q₀)` returns, on any coin sequence, has visited (the root and its
-   `nodes`) at most `(log₂ N)^{⌈J/2⌉+1}` nodes (`Params.descentNodes`);
-2. `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`;
-3. under the paper's hypotheses on the descent context (`DescHyp`), `DescentTree(q₀)` is the
-   same computation for every `Factor` that agrees with `fac` on `[2, N^{1/10}]`: it passes
-   `Factor` no integer outside `[2, N^{1/10}]`;
-4. `N^{1/10} ≤ ⌊½√N⌋`.
-`Factor` (`fac`) is assumed to return a value with zero error on `[2, ½√N]` only; the node count
-needs of the descent context only the sizes of `DescHypAll` (see the module docstring). -/
-theorem lemma_4_6_1 (prim : Primitives) [StatedStepCosts prim.C] :
-    ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N → X.DescHypAll →
-    ∀ fac : ℕ → Comp (List (ℕ × ℕ)),
-      (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(X.C.N : ℝ) / 2 →
-        (fac m).Ok ∧ (fac m).AllOut (· = facList m)) →
-    ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
-      ((X.descentTreeC prim fac q₀).AllOut fun o => ∀ t, o = .ok t →
-          ((t.nodes.length + 1 : ℕ) : ℝ) ≤ X.C.P.descentNodes) ∧
-      X.C.P.descentNodes ≤ exp (log (log (X.C.N : ℝ)) ^ 2) ∧
-      (X.DescHyp → ∀ fac' : ℕ → Comp (List (ℕ × ℕ)),
-        (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) → fac' m = fac m) →
-        X.descentTreeC prim fac' q₀ = X.descentTreeC prim fac q₀) ∧
-      (X.C.N : ℝ) ^ ((1 : ℝ) / 10) ≤ X.C.P.sqrtHalf := by
+/-- The node bound of the trees `DescentTree(q₀)` returns, from the visit count: a returned tree
+has visited its root and its `nodes`, so `|nodes| + 1 ≤ K` when every execution visits at most
+`K` nodes. -/
+theorem allOut_nodes_of_visits {X : DescCtx} {prim : Primitives} [StatedStepCosts prim.C]
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {q₀ : ℕ} {K : ℝ}
+    (h1 : ∀ ω n, X.descentVisits prim fac q₀ ω = some n → (n : ℝ) ≤ K)
+    (h2 : ∀ ω t, (X.descentTreeC prim fac q₀).out ω = some (.ok t) →
+      X.descentVisits prim fac q₀ ω = some (t.nodes.length + 1)) :
+    (X.descentTreeC prim fac q₀).AllOut fun o => ∀ t, o = .ok t →
+      ((t.nodes.length + 1 : ℕ) : ℝ) ≤ K :=
+  fun ω _ ho t ht => h1 ω _ (h2 ω t (ht ▸ ho))
+
+/-- **The visit count of `DescentTree(q₀)` and the range of its `Factor` calls**, under weaker
+hypotheses than Lemma 4.6's (`lemma_4_6_1` is derived from it): for `N ≥ N₁` and a `Factor`
+(`fac`) with zero error on `[2, ½√N]` (nothing is assumed of it elsewhere),
+1. every execution of `DescentTree(q₀)`, on any coin sequence and whatever it outputs, visits at
+   most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`, `Params.descentNodes`), for every `q₀`;
+2. an execution that returns a tree has visited exactly its root and its `nodes`;
+3. `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`;
+4. under `DescHyp` (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`), for a prime `q₀ ∈ (Q₀/2, Q₀]` and a
+   `Factor` that returns a value on `[2, ½√N]`, `DescentTree(q₀)` is the same computation for
+   every `Factor` that agrees with `fac` on `[2, N^{1/10}]`: it passes `Factor` no integer outside
+   `[2, N^{1/10}]`;
+5. `N^{1/10} ≤ ⌊½√N⌋`.
+The visit count needs of the descent context only the numbers `DescCtx.Num`. -/
+theorem descentTreeC_visits_factorRange :
+    ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N →
+    X.C.P.descentNodes ≤ exp (log (log (X.C.N : ℝ)) ^ 2) ∧
+    (X.C.N : ℝ) ^ ((1 : ℝ) / 10) ≤ X.C.P.sqrtHalf ∧
+    ∀ (prim : Primitives) [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))),
+      (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(X.C.N : ℝ) / 2 → (fac m).AllOut (· = facList m)) →
+      ∀ q₀ : ℕ,
+        (∀ ω n, X.descentVisits prim fac q₀ ω = some n → (n : ℝ) ≤ X.C.P.descentNodes) ∧
+        (∀ ω t, (X.descentTreeC prim fac q₀).out ω = some (.ok t) →
+          X.descentVisits prim fac q₀ ω = some (t.nodes.length + 1)) ∧
+        (X.DescHyp → q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
+          (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(X.C.N : ℝ) / 2 → (fac m).Ok) →
+          ∀ fac' : ℕ → Comp (List (ℕ × ℕ)),
+          (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) → fac' m = fac m) →
+          X.descentTreeC prim fac' q₀ = X.descentTreeC prim fac q₀) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
   obtain ⟨N₂, hN₂⟩ := descentNodes_le_exp
-  refine ⟨max (max N₀ N₂) (2 ^ 10), fun X hP hN hD fac hfac q₀ hq₀ hq1 hq2 => ?_⟩
+  refine ⟨max (max N₀ N₂) (2 ^ 10), fun X hP hN => ?_⟩
   obtain ⟨hX, hTen⟩ := hN₀ X hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN)
   have hd := hN₂ X.C.P hP (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN)
   have h10 : (X.C.N : ℝ) ^ ((1 : ℝ) / 10) ≤ X.C.P.sqrtHalf :=
@@ -341,32 +365,37 @@ theorem lemma_4_6_1 (prim : Primitives) [StatedStepCosts prim.C] :
     have e2 : ((Nat.sqrt X.C.N / 2 : ℕ) : ℝ) ≤ (Nat.sqrt X.C.N : ℝ) / 2 := Nat.cast_div_le
     have e3 : (Nat.sqrt X.C.N : ℝ) ≤ √(X.C.N : ℝ) := Real.nat_sqrt_le_real_sqrt
     linarith
-  have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
-  have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
-      X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>
-    Nat.le_floor (hX.Ttry_le q h1 h2 κ hκ)
-  -- the count of the recursion, with `Factor` on `[2, ½√N]`
-  have hc := cst_descentTreeC (S₂ := ⊤) (T := ⊤) (sz_desc (X := X) (prim := prim)) hX hD
-    (Rg := fun m => 2 ≤ m ∧ (m : ℝ) ≤ √(X.C.N : ℝ) / 2) (Or.inl fun m h1 h2 => ⟨h1, h2⟩)
-    (fac := fac) ⟨fun m hm => (hfac m hm.1 hm.2).1, fun m hm => (hfac m hm.1 hm.2).2,
-      fun _ _ => le_top, fun _ _ => le_top⟩ (Tmax X.C.N) hTm hB hq2
-  refine ⟨fun ω o ho t ht => ?_, hd, fun hDH fac' hfac' => ?_, h10⟩
-  · -- the visited nodes: `|nodes| + 1 ≤ nodeCnt L (J/2) < L^{J/2+1} ≤ (log₂ N)^{⌈J/2⌉+1}`
-    have hlen := (hc.allOut ω o ho t ht).1
+  refine ⟨hd, h10, fun prim _ fac hfac q₀ => ?_⟩
+  have hfT : FacTo fac (X.C.P.sqrtHalf : ℤ) := fun m h1 h2 =>
+    hfac m h1 ((show (m : ℝ) ≤ X.C.P.sqrtHalf by exact_mod_cast h2).trans hsq)
+  have hV := X.allOut_descentTreeV (prim := prim) hX hfT q₀
+  -- `nodeCnt L ⌊J/2⌋ < L^{⌊J/2⌋+1} ≤ (log₂ N)^{⌈J/2⌉+1}`
+  have hK : ((nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) : ℕ) : ℝ) ≤ X.C.P.descentNodes := by
     have hL := five_le_log hX
-    have hJ := hX.four_le_J
     set L := Nat.log 2 X.C.N with hLd
-    have h1 : t.nodes.length + 1 ≤ nodeCnt L (X.C.P.J / 2) := by
-      rw [show X.C.P.J / 2 = (X.C.P.J - 2) / 2 + 1 by omega]
-      simp only [nodeCnt]; omega
     have h2 := nodeCnt_lt_pow (show 2 ≤ L by omega) (X.C.P.J / 2)
     have h3 : L ^ (X.C.P.J / 2 + 1) ≤ L ^ ((X.C.P.J + 1) / 2 + 1) :=
       Nat.pow_le_pow_right (by omega) (by omega)
-    have h4 : t.nodes.length + 1 ≤ L ^ ((X.C.P.J + 1) / 2 + 1) := by omega
-    have h5 : ((t.nodes.length + 1 : ℕ) : ℝ) ≤ (L : ℝ) ^ ((X.C.P.J + 1) / 2 + 1) := by
+    have h4 : nodeCnt L (X.C.P.J / 2) ≤ L ^ ((X.C.P.J + 1) / 2 + 1) := by omega
+    have h5 : ((nodeCnt L (X.C.P.J / 2) : ℕ) : ℝ) ≤ (L : ℝ) ^ ((X.C.P.J + 1) / 2 + 1) := by
       exact_mod_cast h4
     exact h5.trans (pow_le_pow_left₀ (Nat.cast_nonneg _) (Real.natLog_le_logb _ _) _)
+  refine ⟨fun ω n hn => ?_, fun ω t ht => ?_, fun hDH hq₀ hq1 hq2 hok fac' hfac' => ?_⟩
+  · -- every execution
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 hn
+    exact (Nat.cast_le.2 (hV ω v hv).1).trans hK
+  · -- a returned tree
+    have hp := proj_descentTreeV (X := X) (prim := prim) (fac := fac) q₀ ω
+    rw [ht] at hp
+    obtain ⟨v, hv, hv1⟩ := Option.map_eq_some_iff.1 hp
+    unfold descentVisits
+    rw [hv, Option.map_some, (hV ω v hv).2 t hv1]
   · -- the range of the `Factor` calls: a `Factor` diverging off `[2, N^{1/10}]`
+    have hD := hDH.all hX.G_le
+    have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
+    have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
+        X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>
+      Nat.le_floor (hX.Ttry_le q h1 h2 κ hκ)
     classical
     set R : ℕ → Prop := fun m => 2 ≤ m ∧ (m : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) with hR
     set fac₂ : ℕ → Comp (List (ℕ × ℕ)) := fun m => if R m then fac m else never with hfac₂
@@ -374,9 +403,9 @@ theorem lemma_4_6_1 (prim : Primitives) [StatedStepCosts prim.C] :
     have hc₂ := cst_descentTreeC (S₂ := ⊤) (T := ⊤) (sz_desc (X := X) (prim := prim)) hX hD
       (Rg := R) (Or.inr ⟨hTen hDH, fun m h1 h2 => ⟨h1, h2⟩⟩) (fac := fac₂)
       ⟨fun m hm => by
-          rw [hfac₂]; beta_reduce; rw [ite_eq_left hm]; exact (hfac m hm.1 (hRs m hm)).1,
+          rw [hfac₂]; beta_reduce; rw [ite_eq_left hm]; exact hok m hm.1 (hRs m hm),
         fun m hm => by
-          rw [hfac₂]; beta_reduce; rw [ite_eq_left hm]; exact (hfac m hm.1 (hRs m hm)).2,
+          rw [hfac₂]; beta_reduce; rw [ite_eq_left hm]; exact hfac m hm.1 (hRs m hm),
         fun _ _ => le_top, fun _ _ => le_top⟩ (Tmax X.C.N) hTm hB hq2
     have hret : (X.descentTreeC prim fac₂ q₀).Returns := fun ω => by
       obtain ⟨x, k, h, -⟩ := hc₂.sb ω
@@ -389,6 +418,63 @@ theorem lemma_4_6_1 (prim : Primitives) [StatedStepCosts prim.C] :
         · rw [hfac₂]; beta_reduce; simp only [hm, ↓reduceIte]; exact leDef_never _)
         q₀).eq_of_returns hret
     rw [hle fac' fun m hm => hfac' m hm.1 hm.2, hle fac fun _ _ => rfl]
+
+/-- **Lemma 4.6(1)** (PDF p. 39): "Let `N ≥ N₀` have no prime factors `≤ B`, fix
+`(g₀, g₁) ∈ G_box` satisfying `|Q₀(g₀, g₁)| ≥ 4/5 |P₀(g₀, g₁)|` (Lemma 4.3), and draw
+`c̃⁽¹⁾, c̃⁽²⁾` independently from `P_alg` (Lemma 4.2(2)). Then: (1) … Every execution of
+`DescentTree(q₀)` visits at most `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)` nodes in total, and every
+integer `m` passed to `Factor` satisfies `2 ≤ m ≤ N^{1/10} ≤ ⌊½√N⌋`", for Definition 4.5's
+capped `DescentTree` (`descentTreeC`) at `q₀ ∈ P₀(g₀, g₁)` (`Params.rootPrimes`), with
+Definition 4.1's hypotheses (`C.Hyp`), `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`
+(`PolyCtx.palgDist`), and `Factor` (`fac`) returning a value with zero error. The four
+conjuncts: every execution, on any coin sequence and whatever it outputs, returns and visits at
+most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`); `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`;
+`DescentTree(q₀)` is the same computation for every `Factor` that agrees with `fac` on
+`[2, N^{1/10}]` (it passes `Factor` no integer outside `[2, N^{1/10}]`); `N^{1/10} ≤ ⌊½√N⌋`.
+Derived from `descentTreeC_visits_factorRange`, which shows that part (1) uses of these
+hypotheses only `N ≥ N₀`, `C.Hyp`, `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃` and `q₀` a prime in `(Q₀/2, Q₀]`. -/
+theorem lemma_4_6_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox →
+    4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
+    ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt,
+    ∀ (prim : Primitives) [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))),
+      FacSpec fac P.N → (∀ m, (fac m).Ok) → ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
+      (∀ ω, ∃ n, (⟨C, c₁, c₂⟩ : DescCtx).descentVisits prim fac q₀ ω = some n ∧
+        (n : ℝ) ≤ logb 2 P.N ^ ((P.J + 1) / 2 + 1)) ∧
+      logb 2 P.N ^ ((P.J + 1) / 2 + 1) ≤ exp (log (log (P.N : ℝ)) ^ 2) ∧
+      (∀ fac' : ℕ → Comp (List (ℕ × ℕ)),
+        (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (P.N : ℝ) ^ ((1 : ℝ) / 10) → fac' m = fac m) →
+        (⟨C, c₁, c₂⟩ : DescCtx).descentTreeC prim fac' q₀ =
+          (⟨C, c₁, c₂⟩ : DescCtx).descentTreeC prim fac q₀) ∧
+      (P.N : ℝ) ^ ((1 : ℝ) / 10) ≤ ((Nat.sqrt P.N / 2 : ℕ) : ℝ) := by
+  obtain ⟨N₁, hN₁⟩ := descentTreeC_visits_factorRange
+  refine ⟨N₁, fun P hP hN C hCP _ hH _ _ c₁ hc₁ c₂ hc₂ prim _ fac hfac hok q₀ hq₀ => ?_⟩
+  subst hCP
+  obtain ⟨hd, h10, h⟩ := hN₁ ⟨C, c₁, c₂⟩ hP hN
+  -- `Factor` on `[2, ½√N] ⊆ [2, N)`
+  have hlt : ∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(C.P.N : ℝ) / 2 → m < C.P.N := fun m h1 h2 => by
+    by_contra hge
+    have hm : (C.P.N : ℝ) ≤ m := by exact_mod_cast not_lt.1 hge
+    have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
+    have e1 : √(C.P.N : ℝ) ≤ √(m : ℝ) := Real.sqrt_le_sqrt hm
+    have e2 : √(m : ℝ) ≤ m := by
+      exact Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
+    linarith
+  obtain ⟨hv, -, hr⟩ := h prim fac (fun m h1 h2 => Comp.allOut_of_out (hfac m h1 (hlt m h1 h2)))
+    q₀
+  obtain ⟨⟨hq1, hq2⟩, hqp, -⟩ := (Finset.mem_filter.1 hq₀).imp_left Finset.mem_Ioc.1
+  -- every execution returns (`Factor` returns), so it has a visit count
+  have hall : ∀ ω, ∃ n, (⟨C, c₁, c₂⟩ : DescCtx).descentVisits prim fac q₀ ω = some n :=
+    fun ω => by
+      apply Option.ne_none_iff_exists'.1
+      rw [Ne, descentVisits_eq_none_iff]
+      unfold Comp.out
+      rw [Option.map_eq_none_iff]
+      exact Option.isSome_iff_ne_none.1 ((DescCtx.ok_descentTreeC _ prim hok q₀).2 ω)
+  refine ⟨fun ω => ?_, hd,
+    hr ⟨hH, C.LNBt_subset hc₁, C.LNBt_subset hc₂⟩ hqp hq1 hq2 (fun m _ _ => hok m), h10⟩
+  obtain ⟨n, hn⟩ := hall ω
+  exact ⟨n, hn, hv ω n hn⟩
 
 end DescCtx
 

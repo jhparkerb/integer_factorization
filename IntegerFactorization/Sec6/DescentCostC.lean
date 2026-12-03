@@ -17,8 +17,13 @@ which the bounds hold (`X.C.Hyp` and `c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`, from St
 `TreeOKAll X t` (every coin sequence) and `TreeOK X t` (almost surely; here it also holds on every
 coin sequence): what a returned tree satisfies, used by Steps 2–5 of the phase.
 
-The proof: Lemma 4.6(1) (`lemma_4_6_1`, Sec6/Lemma461.lean) gives the node count of every
-returned tree and the range `[2, N^{1/10}]` of the integers passed to `Factor`. For the expected
+The proof: Lemma 4.6(1), in the form `descentTreeC_visits_factorRange` (Sec6/Lemma461.lean)
+from which `lemma_4_6_1` is derived, gives the visit count of every execution, hence the node
+count of every returned tree (`allOut_nodes_of_visits`), and the range `[2, N^{1/10}]` of the
+integers passed to `Factor`. The uses here take the general form: their hypotheses on the
+descent context are `DescHyp` (`c̃⁽¹⁾, c̃⁽²⁾ ∈ B̃`) or `DescHypAll`, and `q₀` a prime in
+`(Q₀/2, Q₀]`, while `lemma_4_6_1` asks `c̃⁽¹⁾, c̃⁽²⁾ ∈ L̃_N ∩ B̃`, `q₀ ∈ P₀(g₀, g₁)` and the
+hypotheses on `N` and `(g₀, g₁)` of Lemma 4.6. For the expected
 time, `Factor` is replaced by the `Factor` that agrees with it on `[2, N^{1/10}]` and returns at
 no cost elsewhere (the same `DescentTree`, by Lemma 4.6(1)), whose expected time is `≤ S₂` on all
 of `[2, ½√N]`. Then the counted cost `cst_descentTreeC` (Sec6/DescentCostRoot.lean; the node
@@ -121,7 +126,7 @@ theorem treeOKAll_of_root (hX : X.Num) {t : TreeOut} (ht : X.RootTree t)
 `T_try ≤ L_N(1/3, 2.05)` trials per node, at most `r + 3 ≤ ln ln N` calls to `Factor` on
 `[2, N^{1/10}]` per trial (each `≤ S₂`), the rest `(ln N)^{O(1)}` per trial:
 `≤ L_N(1/3, 2.1) · (1 + S₂)`. The range `[2, N^{1/10}]` of the calls and the node count are
-Lemma 4.6(1) (`lemma_4_6_1`). -/
+Lemma 4.6(1) (`descentTreeC_visits_factorRange`). -/
 theorem descentTreeC_tb (prim : Primitives)
     [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
@@ -130,13 +135,14 @@ theorem descentTreeC_tb (prim : Primitives)
       (fun o => ∀ t, o = .ok t → X.TreeOK t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
   obtain ⟨N₂, hN₂⟩ := desc_numeric prim.C
-  obtain ⟨N₃, hN₃⟩ := lemma_4_6_1 prim
+  obtain ⟨N₃, hN₃⟩ := descentTreeC_visits_factorRange
   refine ⟨max (max N₀ N₂) N₃, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
   have hX := (hN₀ X hP (le_of_max_le_left (le_of_max_le_left hN))).1
   obtain ⟨hA, hK, -, hbits⟩ := hN₂ X hP (le_of_max_le_right (le_of_max_le_left hN)) hX
-  -- Lemma 4.6(1)
-  obtain ⟨hnd, hdx, hrng, h10⟩ := hN₃ X hP (le_of_max_le_right hN) (hD.all hX.G_le) fac
-    (fun m h1 h2 => ⟨hfac.ok m, hfac.out m h1 h2⟩) q₀ hq₀ hq1 hq2
+  -- Lemma 4.6(1): the visit count of every execution, the range of the `Factor` calls
+  obtain ⟨hdx, h10, h461⟩ := hN₃ X hP (le_of_max_le_right hN)
+  obtain ⟨hvis, hvt, hrng⟩ := h461 prim fac (fun m h1 h2 => hfac.out m h1 h2) q₀
+  have hnd := allOut_nodes_of_visits hvis hvt
   have hsq : (X.C.N : ℝ) ^ ((1 : ℝ) / 10) ≤ √(X.C.N : ℝ) / 2 := by
     refine h10.trans ?_
     unfold Params.sqrtHalf
@@ -149,7 +155,8 @@ theorem descentTreeC_tb (prim : Primitives)
     if 2 ≤ m ∧ (m : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) then fac m else Comp.pure (facList m)
     with hfac'
   have heq : X.descentTreeC prim fac' q₀ = X.descentTreeC prim fac q₀ :=
-    hrng hD fac' fun m h1 h2 => by rw [hfac']; beta_reduce; rw [ite_eq_left ⟨h1, h2⟩]
+    hrng hD hq₀ hq1 hq2 (fun m _ _ => hfac.ok m) fac' fun m h1 h2 => by
+      rw [hfac']; beta_reduce; rw [ite_eq_left ⟨h1, h2⟩]
   have hF : FacOn fac' (fun m => 2 ≤ m ∧ (m : ℝ) ≤ √(X.C.N : ℝ) / 2) S₂ T := by
     refine ⟨fun m hm => ?_, fun m hm => ?_, fun m hm => ?_, fun m hm => ?_⟩ <;>
       rw [hfac'] <;> beta_reduce <;> split_ifs with h
@@ -188,7 +195,7 @@ sequence (PDF p. 47): "Each `DescentTree` call uses stack depth `≤ ⌈J/2⌉` 
 frame", plus the space `≤ T` of one `Factor` call on `[2, ⌊½√N⌋]` at a time:
 `≤ L_N(1/3, 0.1) + T`. Space needs only sizes (`DescHypAll`), not the `N^{1/10}` estimates. The
 node count of the returned trees (Step 2's factor lists, PDF p. 47) is Lemma 4.6(1)
-(`lemma_4_6_1`). -/
+(`descentTreeC_visits_factorRange`). -/
 theorem descentTreeC_sb_of_descHypAll (prim : Primitives)
     [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHypAll → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
@@ -197,13 +204,14 @@ theorem descentTreeC_sb_of_descHypAll (prim : Primitives)
       (fun o => ∀ t, o = .ok t → X.TreeOKAll t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
   obtain ⟨N₂, hN₂⟩ := desc_numeric prim.C
-  obtain ⟨N₃, hN₃⟩ := lemma_4_6_1 prim
+  obtain ⟨N₃, hN₃⟩ := descentTreeC_visits_factorRange
   refine ⟨max (max N₀ N₂) N₃, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
   have hX := (hN₀ X hP (le_of_max_le_left (le_of_max_le_left hN))).1
   obtain ⟨-, -, hsp, hbits⟩ := hN₂ X hP (le_of_max_le_right (le_of_max_le_left hN)) hX
-  -- Lemma 4.6(1): the node count
-  obtain ⟨hnd, hdx, -, -⟩ := hN₃ X hP (le_of_max_le_right hN) hD fac
-    (fun m h1 h2 => ⟨hfac.ok m, hfac.out m h1 h2⟩) q₀ hq₀ hq1 hq2
+  -- Lemma 4.6(1): the visit count of every execution
+  obtain ⟨hdx, -, h461⟩ := hN₃ X hP (le_of_max_le_right hN)
+  obtain ⟨hvis, hvt, -⟩ := h461 prim fac (fun m h1 h2 => hfac.out m h1 h2) q₀
+  have hnd := allOut_nodes_of_visits hvis hvt
   have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
   have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
       X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>
