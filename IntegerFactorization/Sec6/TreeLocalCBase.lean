@@ -308,14 +308,6 @@ theorem fail_seqC_le [Sized β] {γ : Type} {body : γ → Comp (DOut (List β))
 
 end Comp
 
-/-- A sum over `facList m` is the sum over the prime factors of `m`. -/
-theorem sum_facList {M : Type} [AddCommMonoid M] (m : ℕ) (g : ℕ × ℕ → M) :
-    ((facList m).map g).sum = ∑ p ∈ m.primeFactors, g (p, m.factorization p) := by
-  classical
-  unfold facList
-  rw [List.map_map, ← List.sum_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
-  rfl
-
 namespace DescCtx
 
 variable (X : DescCtx) (prim : Primitives) {fac : ℕ → Comp (List (ℕ × ℕ))}

@@ -51,6 +51,15 @@ theorem finB_boxDrawC {_sc : StatedStepCosts prim.C} (E : ℤ)
 
 theorem finB_bucketC (q k j : ℕ) : (X.bucketC q k j).FinB := by unfold bucketC bucketPass; finB_tac
 
+theorem finB_factC (e : ℕ) : (prim.factC e).FinB := by
+  unfold Primitives.factC Primitives.factPass; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_factC _ _)
+
+theorem finB_wtC (y u : ℕ) (fl : List (ℕ × ℕ)) : (prim.wtC y u fl).FinB := by
+  unfold Primitives.wtC Primitives.wtPass; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_wtC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_fC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_nonSkewC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_boxSetupC _ _ _)
@@ -63,7 +72,7 @@ theorem finB_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s
     (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).FinB := by
   have hfin := finB_factorPosC hfac
-  unfold rootTrialC rangeC sqfreeDyC tunedC wtC
+  unfold rootTrialC rangeC sqfreeDyC tunedC
   finB_tac
 
 theorem finB_crossC (e₁ e₂ : HEntry) : (crossC prim e₁ e₂).FinB := by unfold crossC; finB_tac
@@ -109,7 +118,7 @@ theorem finB_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s
     (bd : BoxData) (H : List HEntry) : (X.nodeTrialC prim fac s ι j q E bd H).FinB := by
   have hfin := finB_factorPosC hfac
   have hfin2 := X.finB_ancCheckC prim hfac s q E H
-  unfold nodeTrialC rangeC tunedC wtC
+  unfold nodeTrialC rangeC tunedC
   finB_tac
 
 theorem finB_kidsC {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ) (fs : List (ℕ × ℕ))

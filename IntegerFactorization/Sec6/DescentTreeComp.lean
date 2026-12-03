@@ -2,6 +2,7 @@ import IntegerFactorization.Sec3.Lemma362
 import IntegerFactorization.Sec6.Descent
 import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec6.LapSampler
+import IntegerFactorization.Sec6.WeightComp
 
 /-!
 # Definition 4.5 — `DescentTree` with the paper's caps, over `Comp` (PDF pp. 38–39)
@@ -29,12 +30,13 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
     per proposal" (Lemma 3.6(2), PDF p. 24): `boxPtC` (`Sec3/Lemma362.lean`; the proposal's two
     coordinate draws are the §2.1 capped uniform primitive);
   - "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in
-    `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12), and "given
-    the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is
-    deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-    (Lemma 3.5(1), PDF p. 18): the named charges `eqTtryC` (`E_q`, with `T_try`), `eH0C`,
-    `tunedC` and `wtC`, each `polyLogC` of its own field (`(ln N)^{O(1)}` read as
-    `≤ C (lg N)^C`, with the one constant `C` of `Primitives`, as in `Sec6/RadiusDraw.lean`);
+    `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12): the named
+    charges `eqTtryC` (`E_q`, with `T_try`), `eH0C` and `tunedC`, each `polyLogC` of its own field
+    (`(ln N)^{O(1)}` read as `≤ C (lg N)^C`, with the one constant `C` of `Primitives`, as in
+    `Sec6/RadiusDraw.lean`);
+* `w̃_{y₁,u₀}(n)` from the prime factorization of `n` (Lemma 3.5(1), PDF pp. 18–19) is computed
+  by the algorithm of the lemma's proof from §2.1 primitives (`Primitives.wtC`,
+  `Sec6/WeightComp.lean`);
   - `T_try(q)` (Definition 4.5, PDF p. 38) is the arithmetic expression
     `⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` in `E_q` and Definition 2.7 quantities; the paper
     states no separate cost for it. It is evaluated on demand together with `E_q` and charged
@@ -334,9 +336,9 @@ variable (prim : Primitives)
 theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-(Lemma 2.8, PDF p. 12; Lemma 3.5(1), PDF p. 18): a step returning its value `v`, charged a cost
-`k` within `C (lg N)^C` time and space. It is used only by the six named charges, each one paper
-quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`: `wtC`,
+(Lemma 2.8, PDF p. 12): a step returning its value `v`, charged a cost
+`k` within `C (lg N)^C` time and space. It is used only by the five named charges, each one paper
+quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`:
 `tunedC`, `eqTtryC`, `eH0C` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
 `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
 noncomputable def polyLogC {α : Type} {N : ℕ}
@@ -585,19 +587,6 @@ theorem ok_sqfreeDyC (y : ℤ) (fac' : List (ℕ × ℕ)) : (sqfreeDyC y fac').O
 /-- The integer `∏ p^e` whose prime factorization is the list `fl` of pairs `(p, e)`. -/
 def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).prod : ℕ)
 
-/-- `w̃_{y,u}(n)` as a reduced fraction `(numerator, denominator)`, computed from the prime
-factorization `fl` of `n` (`n = facVal fl`): "Given the complete prime factorization of
-`n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in
-`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}`
-and `10 ≤ u₀ ≤ u_cap`)" (Lemma 3.5(1), PDF p. 18). The step reads only `y`, `u` and the
-factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of `StatedStepCosts`. For
-`N ≥ N₀` every call gets `y ≥ 2^{100}`, `10 ≤ u ≤ u_cap` (`wtC_range_node`, `wtC_range_root`,
-from Lemma 2.8(4)); below `N₀` that range is not known to hold, and the call is made as the paper
-makes it, with no test (`Sec6/WtCostRange.lean`). -/
-noncomputable def wtC [sc : StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) :
-    Comp (ℕ × ℕ) :=
-  prim.polyLogC (sc.wTilde X.C.N) ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)
-
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
 Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`, the field `tuned` of `StatedStepCosts`;
 returned as `(u₀, y*)`. -/
@@ -660,9 +649,9 @@ noncomputable def rootTrialC [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) (E 
   prim.powC w.1 X.C.d >>=ᶜ fun ad => (prim.mul P.M ad).run >>=ᶜ fun Mad =>
   X.tunedC prim Mad 1 2 >>=ᶜ fun ta =>
   if (2 : ℤ) ^ 100 ≤ (tr.2 : ℤ) ∧ (2 : ℤ) ^ 100 ≤ (ta.2 : ℤ) then
-  X.wtC prim tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
+  prim.wtC tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
   sqfreeDyC tr.2 fr >>=ᶜ fun sq => if sq then
-  X.wtC prim ta.2 ta.1 fa >>=ᶜ fun pa =>
+  prim.wtC ta.2 ta.1 fa >>=ᶜ fun pa =>
   prim.drawB pa.1 pa.2 P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
     | some true => Comp.pure (.accept ((w, qr.1), (na, na'), fr, fa))
@@ -753,7 +742,7 @@ noncomputable def nodeTrialC [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q
   X.tunedC prim Mad 1 (if j + 2 ≤ P.J then j + 2 else P.J) >>=ᶜ fun t₂ =>
   if (2 : ℤ) ^ 100 ≤ (t₁.2 : ℤ) ∧ (2 : ℤ) ^ 100 ≤ (t₂.2 : ℤ) then
   factorPosC fac qr.1 >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
-  X.wtC prim t₁.2 t₁.1 fS >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
+  prim.wtC t₁.2 t₁.1 fS >>=ᶜ fun w₁ => prim.wtC t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
   (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
   prim.drawB pn.toNat pd.toNat P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
@@ -916,13 +905,13 @@ theorem ok_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => ?_
   split
   swap; · exact Comp.ok_pure _
-  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => ?_
+  refine Comp.ok_bind (prim.ok_wtC _ _ _) fun _ => ?_
   split
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_sqfreeDyC _ _) fun sq => ?_
   split
   swap; · exact Comp.ok_pure _
-  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
+  refine Comp.ok_bind (prim.ok_wtC _ _ _) fun _ => Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _
 
 theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
@@ -992,7 +981,7 @@ theorem ok_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_factorPosC fac hfac _) fun _ =>
     Comp.ok_bind (ok_factorPosC fac hfac _) fun _ =>
-    Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_wtC _ _ _) fun _ => Comp.ok_bind (prim.ok_wtC _ _ _) fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _

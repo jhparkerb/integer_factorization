@@ -79,13 +79,13 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.Primitives.det2_sizeReduce_swap,
     "DEVIATIONS D3: the swapped pair is again a basis: lgPassC zero branches never taken"⟩,
   ⟨`IntegerFactorization.DescCtx.wtC_range_node,
-    "costs.md, D1: every wtC call at a node is in Lemma 3.5(1)'s range"⟩,
+    "costs.md §C, w̃ row: every wtC call at a node is in Lemma 3.5(1)'s range"⟩,
   ⟨`IntegerFactorization.DescCtx.wtC_range_root,
-    "costs.md, D1: every wtC call at the root is in Lemma 3.5(1)'s range"⟩,
+    "costs.md §C, w̃ row: every wtC call at the root is in Lemma 3.5(1)'s range"⟩,
   ⟨`IntegerFactorization.Params.WtCostRange,
-    "costs.md, D1: the range of Lemma 3.5(1) that wtC_range_node and wtC_range_root state"⟩,
+    "costs.md §C, w̃ row: the range of Lemma 3.5(1) that wtC_range_node and wtC_range_root state"⟩,
   ⟨`IntegerFactorization.Params.TunedGood.wtCostRange,
-    "costs.md, D1: a good tuned pair is in Lemma 3.5(1)'s range"⟩]
+    "costs.md §C, w̃ row: a good tuned pair is in Lemma 3.5(1)'s range"⟩]
 
 /-- The fixed roots. -/
 def fixedRoots : List Name :=

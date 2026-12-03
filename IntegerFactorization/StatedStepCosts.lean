@@ -5,7 +5,7 @@ import IntegerFactorization.CostModel
 
 Besides the §2.1 primitives (`Primitives`), the paper states the cost of a few larger steps
 without deriving it from primitives: Gaussian elimination, `A_adj`, `Γ̃(X)`, the factor-base
-enumeration, the non-skewness test, the quantities of Lemma 2.8 and Lemma 3.5(1), and so on
+enumeration, the non-skewness test, the quantities of Lemma 2.8, and so on
 (`docs/costs.md` §B). The algorithm `Factor` charges each such step through one field of the
 class `StatedStepCosts`, which `Theorem_1_1` takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
@@ -15,7 +15,7 @@ stated bounds, and the proof uses only the bounds.
 Every `O(·)` is `C · (…)` with the one constant `C = prim.C` of `Primitives` (as `Primitives`
 reads the §2.1 bounds); `(ln N)^{O(1)}` is `C (lg N)^C`.
 
-Several of the quoted statements are made only for `N ≥ N₀` (Lemmas 3.5, 3.6, 4.2, 5.2 and the
+Several of the quoted statements are made only for `N ≥ N₀` (Lemmas 3.6, 4.2, 5.2 and the
 proof of Theorem 1.1), while the fields are costs for every `N`, and `Factor` charges them in every
 `SingleSplit(N₂)` with `N₂ > N_alg`. Below the threshold the paper prices `SingleSplit(N₂)` by a
 constant (`C_time`, PDF p. 48) and so does the proof (`C₀` of
@@ -100,12 +100,6 @@ class StatedStepCosts (C : ℕ) : Type where
   eH0 : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- `w̃_{y,u}(n)` from the factorization of `n` (`DescCtx.wtC`). PDF p. 18, Lemma 3.5(1):
-  "Given the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction
-  `w̃_{y₁,u₀}(n)` is deterministically computable in `(ln N)^{O(1)}` bit operations and
-  `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}` and `10 ≤ u₀ ≤ u_cap`)"; for
-  `N ≥ N₀` every call is in that range (`DescCtx.wtC_range_node`, `DescCtx.wtC_range_root`). -/
-  wTilde : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- The primes `p ≤ B` and the factor bases `F₁(B)`, `F₂(B)` in degree `d` (`PhaseC.enumC`).
   PDF p. 48, proof of Thm 1.1 Step 4: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47:
   "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space" (the `L_N(1/3, 4)` is the character
@@ -135,7 +129,6 @@ def exact (C : ℕ) : StatedStepCosts C where
   eqTtry _ := .atBound _ _
   eH0 _ := .atBound _ _
   tuned _ := .atBound _ _
-  wTilde _ := .atBound _ _
   factorBase _ _ _ := .atBound _ _
   gauss _ := .atBound _ _
   gammaTilde _ _ := .atBound _ _

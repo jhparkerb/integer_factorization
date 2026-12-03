@@ -71,7 +71,7 @@ proof steps.
 | Lemma 3.1(1), (2) | L3.5 proofs 1695-1890 | `lemma_3_1` (Sec3/Gevrey.lean) | ON | |
 | Lemma 3.2 | L3.5 proofs 1491, 1505 | `lemma_3_2` (Sec3/HybridLargeSieve.lean) | ON | |
 | Lemma 3.3(1), (2) | L3.5 proofs 1741-1799 | `lemma_3_3_1`, `lemma_3_3_2` (Sec3/Brun.lean) | ON | |
-| Lemma 3.5(1) | L4.4 2821 | `lemma_3_5_1` (Sec3/Weight.lean): support, range, denominators, the values `1/(4u₀)` and `1`. Computability is the cost-model hypothesis `StatedStepCosts.wTilde` (as Lemma 2.8's), charged by the step `DescCtx.wtC`, which returns `w̃(n)` from the factorization. | ON | |
+| Lemma 3.5(1) | L4.4 2821 | `lemma_3_5_1` (Sec3/Weight.lean): support, range, denominators, the values `1/(4u₀)` and `1`. Computability: the step `Primitives.wtC` (Sec6/WeightComp.lean) computes `w̃(n)` from the factorization by §2.1 arithmetic, following the proof (`wtFrac_facList`, from the closed form `wt_eq_inv_prod_factorial`, `weight_eq_multinomial`), in time `≤ (3E+3) C W²` and space `≤ 7(W+1) + C W`, `W = E² + E + 2`, for `n < 2^E` (`detB_wtC`). | ON | |
 | Lemma 3.5(2) | L3.6 2037 | `lemma_3_5_2` (Sec3/APAsymptotic.lean) | ON | |
 | Lemma 3.5(3) | L4.3, L4.4 proofs 2663-2824, 2949-3081; 2120 | `lemma_3_5_3` (Sec3/APAsymptotic.lean). "In the range of Lemma 2.8(4)" is `TunedGood` with `4u₀ ≤ 0.96 Υ(N)` and a rational `X*` with numerator and denominator `≤ N²`, the domain on which Lemma 2.8's proof evaluates Definition 2.7(3) (PDF p. 12). | ON | Uses go through its parts `nu_bounds_ZP_pow_and_lower`, `abs_nu_sub_nu_le`, `abs_nu_nubar_sub_nu_le` and `nu_tuned_le_log_pow_mul`, each proved from `lemma_3_5_3`; Lemma 3.5(4)'s proofs use them too. |
 | Lemma 3.5(4)(a) | L4.3, L4.4 | `lemma_3_5_4a` (Sec3/Lemma354a.lean) | ON | |

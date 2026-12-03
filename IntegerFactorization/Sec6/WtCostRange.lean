@@ -1,13 +1,15 @@
 import IntegerFactorization.Sec6.TreeInvC
 
 /-!
-# The arguments of `w̃` at its four calls lie in the range where Lemma 3.5(1) states its cost
+# The arguments of `w̃` at its four calls lie in the range of Lemma 3.5(1)'s statement
 
 Lemma 3.5(1) (PDF p. 18) states the cost of `w̃_{y₁,u₀}(n)` from the factorization of `n ∈ [1, N]`:
 "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}`
-and `10 ≤ u₀ ≤ u_cap`)", for `N ≥ N₀`. The step `DescCtx.wtC` charges this cost (the field
-`wTilde` of `StatedStepCosts`). Its four calls (Definition 4.5, PDF pp. 38–39; `rootTrialC`,
-`nodeTrialC`) read `(y*, u₀)` from Definition 2.7(3) at the scales
+and `10 ≤ u₀ ≤ u_cap`)", for `N ≥ N₀`. The step `Primitives.wtC` (Sec6/WeightComp.lean) computes
+`w̃` by §2.1 arithmetic, following the proof of Lemma 3.5(1); its cost is proved for every call
+(`DescCtx.cst_wtC`: `y ≥ 2^{100}`, `10 ≤ u₀ ≤ lg N`, for every `N`).
+Its four calls (Definition 4.5, PDF pp. 38–39; `rootTrialC`, `nodeTrialC`) read
+`(y*, u₀)` from Definition 2.7(3) at the scales
 
 * root: `X* = n_rat = (a₀g₁ − b₀g₀)/q₀` with `Y_J = B`, and `X* = M a₀ᵈ` with `Y₂`;
 * node in bucket `j`: `X* = M aᵈ/q` and `X* = M aᵈ` with `y(j) = Y_{min(j+2, J)}`,
@@ -21,14 +23,9 @@ the range of Lemma 3.5(1): `wtC_range_node`, `wtC_range_root` (the hypotheses `h
 
 **`N_alg < N < N₀`.** Lemma 2.8(4) is not available there, and whether some call receives
 `u₀ > u_cap` is not known. The paper's algorithm has no test of `u₀ ≤ u_cap` before evaluating
-`w̃` (Definition 4.5), and neither has the code. The paper prices these `N` by the constant
-`C_time` (PDF p. 48); the proof does the same with the constant `C₀` of
-`factorC_expTime_le_singleSplitC`, which holds for every threshold and rests on the time bound of
-`SingleSplit(N₂)` raced against the background trial division (`timeBdd_singleSplitC`), whatever
-the charges of the phase steps. The proof of Lemma 3.5(1) (PDF p. 19) is a closed formula in
-the exponents of `n` and `4u₀`, which gives the same polynomial cost for every `u₀ ≥ 10` (and
-`u₀ ≤ ln N + 1` holds for every `u₀` that Definition 2.7(3) produces with `X* ≤ N`, `Y_k ≥ 4`);
-the statement of Lemma 3.5(1) restricts it to `u₀ ≤ u_cap`.
+`w̃` (Definition 4.5), and neither has the code. The cost of `wtC` does not depend on it: the
+closed formula of the proof of Lemma 3.5(1) (PDF p. 19) costs the same for every `u₀ ≥ 10` with
+`u₀ ≤ lg N` (`detB_wtC`), and `u₀ ≤ lg N` holds at every call.
 -/
 
 namespace IntegerFactorization

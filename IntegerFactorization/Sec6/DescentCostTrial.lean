@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.DescentCostNumDef
+import IntegerFactorization.Sec6.WeightCost
 
 /-!
 # The counted cost of one trial of `DescentTree` (Definition 4.5, PDF pp. 38–39; PDF p. 49)
@@ -28,14 +29,17 @@ open _root_.IntegerFactorization.Comp Primitives
 variable (X : DescCtx) (prim : Primitives) {B V : ℕ} {S₂ : ℝ≥0∞} {T : ℕ∞}
 
 /-- The unit `V` and the operand bound `B` for the descent of `X`: one §2.1 step on operands
-below `2^B` (`UnitOK`), `B ≥ 16 (C+3) (lg N)²`, and the steps charged by the paper's stated costs
-(`(ln N)^{O(1)}`: `C (lg N)^C`; non-skewness `C (lg N)³`; one box proposal `3 C (lg N)²`). -/
+below `2^B` (`UnitOK`), `B ≥ 16 (C+3) (lg N)²`, the steps charged by the paper's stated costs
+(`(ln N)^{O(1)}`: `C (lg N)^C`; non-skewness `C (lg N)³`; one box proposal `3 C (lg N)²`), and
+the time of `w̃` from a factorization (`(3 lg N + 3) · C W²`, `W = wtOpBits (lg N)`,
+`detB_wtC`). -/
 structure Sz (B V : ℕ) : Prop where
   unit : prim.UnitOK B V
   big : (prim.C + 3) * (16 * lg X.C.N ^ 2) ≤ B
   pl : prim.C * lg X.C.N ^ prim.C ≤ V
   ns : prim.C * lg X.C.N ^ 3 ≤ V
   bx : 3 * (prim.C * lg X.C.N ^ 2) ≤ V
+  wtTime : (3 * lg X.C.N + 3) * (prim.C * wtOpBits (lg X.C.N) ^ 2) ≤ V
 
 variable {X prim}
 
@@ -506,6 +510,31 @@ theorem wt_parts_lt {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) {L : ℕ} (
   have h4 : 2 ^ (16 * L ^ 2) < 2 ^ (16 * L ^ 2 + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega)
   omega
 
+/-- `w̃_{y,u}(m)` from the factorization `facList m`, `1 ≤ m ≤ N`, `u ≤ lg N` (Lemma 3.5(1)):
+one unit of time and of space (`detB_wtC`, `Sz.wtTime`), returning `w̃_{y,u}(m)`. -/
+theorem cst_wtC (hS : X.Sz prim B V) {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u)
+    (huL : u ≤ lg X.C.N) {fl : List (ℕ × ℕ)} {m : ℕ} (hfl : fl = facList m) (hm1 : 1 ≤ m)
+    (hmN : m ≤ X.C.N) :
+    (prim.wtC y u fl).Cst V S₂ T 1 0 1
+      (· = ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)) := by
+  subst hfl
+  have hN := lt_two_pow_lg X.C.N
+  have hL1 : 1 ≤ lg X.C.N := one_le_lg X.C.N
+  have hR : ((facList m).map fun x => x.1 ^ x.2).prod < 2 ^ lg X.C.N := by
+    have h := facVal_facList hm1
+    unfold facVal at h
+    have h' : ((facList m).map fun x => x.1 ^ x.2).prod = m := by exact_mod_cast h
+    omega
+  have hd := prim.detB_wtC hL1 y huL (fun x hx =>
+    ⟨(mem_facList_le hm1 hx).1.two_le, (mem_facList_le hm1 hx).2.1⟩) hR
+  rw [wtFrac_facList (le_trans (by norm_num) hy) (by omega) hm1] at hd
+  rw [facVal_facList hm1]
+  have hWB : wtOpBits (lg X.C.N) ≤ B := by
+    have := hS.lgN_le; unfold wtOpBits; nlinarith
+  have hsp := hS.unit.space
+  have hCW : prim.C * wtOpBits (lg X.C.N) ≤ prim.C * B := Nat.mul_le_mul_left _ hWB
+  exact DetB.cst (prim.meas_wtC _ _ _) hd (by rw [one_mul]; exact hS.wtTime) (by linarith)
+
 /-- The ancestors' entries: pairs in `[0, Q₀]²`, values `|y*| ≤ N`. -/
 def HOK (H : List HEntry) : Prop :=
   ∀ e ∈ H, (0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0) ∧
@@ -546,7 +575,7 @@ noncomputable def nodeCoinC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
     (fι Co C : ℤ)
     (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccTuple) :=
   factorPosC fac C >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
-  X.wtC prim t₁.2 t₁.1 fS >>=ᶜ fun w₁ => X.wtC prim t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
+  prim.wtC t₁.2 t₁.1 fS >>=ᶜ fun w₁ => prim.wtC t₂.2 t₂.1 fO >>=ᶜ fun w₂ =>
   (prim.mul w₁.1 w₂.1).run >>=ᶜ fun pn => (prim.mul w₁.2 w₂.2).run >>=ᶜ fun pd =>
   prim.drawB pn.toNat pd.toNat X.C.P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
@@ -628,12 +657,9 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     have := bits_nat_le (lt_of_lt_of_le p2 (Nat.pow_le_pow_right (by norm_num) hB16))
     show Sized.bits (wt yu.2 yu.1 n).num.toNat + Sized.bits (wt yu.2 yu.1 n).den ≤ 1 * V
     omega
-  unfold wtC
-  refine (prim.cst_polyLogC X.C.N ((wt t₁.2 t₁.1 (facVal fS)).num.toNat,
-    (wt t₁.2 t₁.1 (facVal fS)).den) hS.pl).bind_det_sub (m := 1)
+  refine (cst_wtC hS hy₁ hu₁ hu₁L hfS' (by omega) (by omega)).bind_det_sub (m := 1)
     (bw t₁ hy₁ hu₁ hu₁L _) ?_ (by omega) (by omega) (by omega)
-  refine (prim.cst_polyLogC X.C.N ((wt t₂.2 t₂.1 (facVal fO)).num.toNat,
-    (wt t₂.2 t₂.1 (facVal fO)).den) hS.pl).bind_det_sub (m := 1)
+  refine (cst_wtC hS hy₂ hu₂ hu₂L hfO' (by omega) (by omega)).bind_det_sub (m := 1)
     (bw t₂ hy₂ hu₂ hu₂L _) ?_ (by omega) (by omega) (by omega)
   obtain ⟨n1, d1⟩ := wt_parts_lt hy₁ hu₁ hu₁L (facVal fS)
   obtain ⟨n2, d2⟩ := wt_parts_lt hy₂ hu₂ hu₂L (facVal fO)
@@ -922,9 +948,9 @@ variable (X prim) in
 noncomputable def rootCoinC [StatedStepCosts prim.C] (w : ℤ × ℤ) (nr na na' : ℤ)
     (fr fa : List (ℕ × ℕ))
     (tr ta : ℕ × ℕ) : Comp (TrialStep RootAccTuple) :=
-  X.wtC prim tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
+  prim.wtC tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
   sqfreeDyC tr.2 fr >>=ᶜ fun sq => if sq then
-  X.wtC prim ta.2 ta.1 fa >>=ᶜ fun pa =>
+  prim.wtC ta.2 ta.1 fa >>=ᶜ fun pa =>
   prim.drawB pa.1 pa.2 X.C.P.Tel >>=ᶜ fun c => match c with
     | none => Comp.pure .fail
     | some true => Comp.pure (.accept ((w, nr), (na, na'), fr, fa))
@@ -961,21 +987,22 @@ theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w
   have h := hS.unit
   have hsp := h.space
   have hV1 := hS.one_le_V
-  unfold rootCoinC wtC
-  refine (prim.cst_polyLogC X.C.N ((wt tr.2 tr.1 (facVal fr)).num.toNat,
-    (wt tr.2 tr.1 (facVal fr)).den)
-    hS.pl).bind_det_sub (m := 1) (hS.bits_wt hyr hur hurL _) ?_ (by omega) (by omega)
-    (by omega)
+  have hp' := hpay
+  obtain ⟨-, -, -, -, -, hr1, hr2, -, hfr, hfa⟩ := hp'
+  dsimp only at hr1 hr2 hfr hfa
+  have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
+    unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
+  unfold rootCoinC
+  refine (cst_wtC hS hyr hur hurL hfr (by omega) (by omega)).bind_det_sub (m := 1)
+    (hS.bits_wt hyr hur hurL _) ?_ (by omega) (by omega) (by omega)
   refine cst_ite_pure (fun _ => ?_) trialInv_skip
   unfold sqfreeDyC
   refine (cst_pure (V := V) (S₂ := S₂) (T := T) (Q := (· = decide (∀ pe ∈ fr,
     ((tr.2 : ℕ) : ℤ) / 2 < (pe.1 : ℤ) → (pe.1 : ℤ) ≤ ((tr.2 : ℕ) : ℤ) → (pe.2 : ℤ) ≤ 1)))
     rfl).bind_det_sub (m := 1) (by show 1 ≤ 1 * V; omega) ?_ (by omega) (by omega) (by omega)
   refine cst_ite_pure (fun _ => ?_) trialInv_skip
-  refine (prim.cst_polyLogC X.C.N ((wt ta.2 ta.1 (facVal fa)).num.toNat,
-    (wt ta.2 ta.1 (facVal fa)).den)
-    hS.pl).bind_det_sub (m := 1) (hS.bits_wt hya hua huaL _) ?_ (by omega) (by omega)
-    (by omega)
+  refine (cst_wtC hS hya hua huaL hfa (by omega) (by omega)).bind_det_sub (m := 1)
+    (hS.bits_wt hya hua huaL _) ?_ (by omega) (by omega) (by omega)
   obtain ⟨-, d1⟩ := wt_parts_lt hya hua huaL (facVal fa)
   have hlg : prim.C * lg (wt ta.2 ta.1 (facVal fa)).den ≤ V := by
     refine le_trans (Nat.mul_le_mul_left _ (max_le h.one_le (Nat.size_le.2

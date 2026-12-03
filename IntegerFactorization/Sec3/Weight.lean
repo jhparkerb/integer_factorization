@@ -4,8 +4,8 @@ import IntegerFactorization.Params
 /-!
 # Definition 3.4 — single-integer hybrid smooth weight; Lemma 3.5(1) (PDF pp. 18–19)
 
-Items D3.4 and L3.5(1). The computability half of L3.5(1) is charged within its stated cost
-(`wtC`, Sec6/DescentTreeComp.lean). -/
+Items D3.4 and L3.5(1). The computability half of L3.5(1) is the computation `Primitives.wtC`
+(Sec6/WeightComp.lean), from the closed form of Sec3/WeightMultinomial.lean. -/
 
 namespace IntegerFactorization
 
@@ -285,10 +285,80 @@ theorem ofFn_getD (l : List ℕ) (hl : l.length = 4 * u₀ - 1) :
   · simp [hl]
   · intro j h1 h2; simp [List.getElem?_eq_getElem h2]
 
+/-- If a representation `x0` has `m₁` prime, the factor lists `m₁ :: (p₁, …)` of the
+representations are exactly the permutations of `lst x0` (proof of L3.5(1), PDF p. 19: "if
+`M_sm = 1`, then `m₁ > y₁/2 > 1` forces `m₁ ∈ P(y₁)`"). -/
+theorem weight_eq_card_perms_of_prime (hy : 4 ≤ y) (hu : 1 ≤ u₀)
+    {x0 : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx0 : x0 ∈ weightReps y u₀ n) (hm : x0.1.Prime) :
+    weight y u₀ n = (lst x0).permutations.toFinset.card := by
+  obtain ⟨h1, h2, -⟩ := mem_reps.1 hx0
+  have hLP : ∀ q ∈ lst x0, q ∈ dyadicPrimes y := by
+    intro q hq; simp only [lst, List.mem_cons, List.mem_ofFn] at hq
+    rcases hq with rfl | ⟨i, rfl⟩
+    · exact mem_primes.2 ⟨hm, (mem_ints.1 h1).1, (mem_ints.1 h1).2⟩
+    · exact h2 i
+  have hsub : (lst x0).permutations.toFinset ⊆ (weightReps y u₀ n).image lst := by
+    intro l hl
+    rw [List.mem_toFinset, List.mem_permutations] at hl
+    have hlen : l.length = 4 * u₀ := hl.length_eq.trans (lst_length x0 hu)
+    set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (l.getD 0 0, fun i => l.getD (i + 1) 0)
+    have hxl : lst x = l := list_eq_lst l hlen hu
+    have hmemL : ∀ q ∈ lst x, q ∈ dyadicPrimes y := by
+      intro q hq; rw [hxl] at hq; exact hLP q (hl.mem_iff.1 hq)
+    refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨?_, fun i => ?_, ?_⟩, hxl⟩
+    · obtain ⟨-, a, b⟩ := mem_primes.1 (hmemL x.1 (by simp [lst]))
+      exact mem_ints.2 ⟨a, b⟩
+    · exact hmemL _ (by simp [lst])
+    · have : (lst x).prod = n := by rw [hxl, hl.prod_eq, lst_prod hx0]
+      rwa [lst, List.prod_cons, List.prod_ofFn] at this
+  have hsup : (weightReps y u₀ n).image lst ⊆ (lst x0).permutations.toFinset := by
+    intro l hl
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
+    rw [List.mem_toFinset, List.mem_permutations]; exact lst_perm hx hx0 hy
+  unfold weight
+  rw [← Finset.card_image_of_injective _ lst_injective, Finset.Subset.antisymm hsup hsub]
+
+/-- If a representation `x0` has `m₁` not prime, every representation has the same `m₁`, and
+their lists `(p₁, …, p_{4u₀−1})` are exactly the permutations of `x0`'s (proof of L3.5(1),
+PDF p. 19: "if `M_sm > 1`, then `m₁ = M_sm` uniquely"). -/
+theorem weight_eq_card_perms_of_not_prime (hy : 4 ≤ y)
+    {x0 : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx0 : x0 ∈ weightReps y u₀ n) (hm : ¬ x0.1.Prime) :
+    weight y u₀ n = (List.ofFn x0.2).permutations.toFinset.card := by
+  obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx0
+  set L := List.ofFn x0.2
+  have hLP : ∀ q ∈ L, q ∈ dyadicPrimes y := by
+    intro q hq; rw [List.mem_ofFn] at hq; obtain ⟨i, rfl⟩ := hq; exact h2 i
+  set g : ℕ × (Fin (4 * u₀ - 1) → ℕ) → List ℕ := fun x => List.ofFn x.2
+  have hinj : Set.InjOn g (weightReps y u₀ n) := by
+    intro a ha b hb hab
+    have e1 := m1_eq_of_not_prime hx0 ha hy hm
+    have e2 := m1_eq_of_not_prime hx0 hb hy hm
+    exact Prod.ext (e1.trans e2.symm) (List.ofFn_injective hab)
+  have hsup : (weightReps y u₀ n).image g ⊆ L.permutations.toFinset := by
+    intro l hl
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
+    rw [List.mem_toFinset, List.mem_permutations]
+    have hp := lst_perm hx hx0 hy
+    have e := m1_eq_of_not_prime hx0 hx hy hm
+    simp only [lst, e] at hp
+    exact hp.cons_inv
+  have hsub : L.permutations.toFinset ⊆ (weightReps y u₀ n).image g := by
+    intro l hl
+    rw [List.mem_toFinset, List.mem_permutations] at hl
+    have hlen : l.length = 4 * u₀ - 1 := by rw [hl.length_eq]; simp [L]
+    set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (x0.1, fun i => l.getD i 0)
+    have hxl : g x = l := ofFn_getD l hlen
+    refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨h1, fun i => ?_, ?_⟩, hxl⟩
+    · apply hLP; rw [← hl.mem_iff, ← hxl]; simp [g]
+    · have : (g x).prod = L.prod := by rw [hxl, hl.prod_eq]
+      simp only [g, List.prod_ofFn] at this
+      simp only [x]; rw [this, ← h3, List.prod_ofFn]
+  unfold weight
+  rw [← Finset.card_image_of_injOn hinj, Finset.Subset.antisymm hsup hsub]
+
 theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).Nonempty)
     (hsq : ∀ q ∈ dyadicPrimes y, n.factorization q ≤ 1) :
     weight y u₀ n = (4 * u₀).factorial ∨ weight y u₀ n = (4 * u₀ - 1).factorial := by
-  classical
   obtain ⟨x0, hx0⟩ := hR
   obtain ⟨h1, h2, h3⟩ := mem_reps.1 hx0
   have hP : ∀ i, x0.2 i ∈ dyadicPrimes y := h2
@@ -299,6 +369,7 @@ theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).N
   by_cases hm : x0.1.Prime
   · -- case A: weight = (4u₀)!
     left
+    rw [weight_eq_card_perms_of_prime hy hu hx0 hm]
     set L := lst x0
     have hLP : ∀ q ∈ L, q ∈ dyadicPrimes y := by
       intro q hq; simp only [L, lst, List.mem_cons, List.mem_ofFn] at hq
@@ -317,30 +388,11 @@ theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).N
           intro hd
           exact hq (hLP q (hLf.mem_iff.2 ((Nat.mem_primeFactorsList hn0).2 ⟨hqp, hd⟩)))
       · rw [Nat.factorization_eq_zero_of_not_prime n hqp]; omega
-    have hsub : L.permutations.toFinset ⊆ (weightReps y u₀ n).image lst := by
-      intro l hl
-      rw [List.mem_toFinset, List.mem_permutations] at hl
-      have hlen : l.length = 4 * u₀ := hl.length_eq.trans (lst_length x0 hu)
-      set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (l.getD 0 0, fun i => l.getD (i + 1) 0)
-      have hxl : lst x = l := list_eq_lst l hlen hu
-      have hmemL : ∀ q ∈ lst x, q ∈ dyadicPrimes y := by
-        intro q hq; rw [hxl] at hq; exact hLP q (hl.mem_iff.1 hq)
-      refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨?_, fun i => ?_, ?_⟩, hxl⟩
-      · obtain ⟨-, a, b⟩ := mem_primes.1 (hmemL x.1 (by simp [lst]))
-        exact mem_ints.2 ⟨a, b⟩
-      · exact hmemL _ (by simp [lst])
-      · have : (lst x).prod = n := by rw [hxl, hl.prod_eq, lst_prod hx0]
-        rwa [lst, List.prod_cons, List.prod_ofFn] at this
-    have hsup : (weightReps y u₀ n).image lst ⊆ L.permutations.toFinset := by
-      intro l hl
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
-      rw [List.mem_toFinset, List.mem_permutations]; exact lst_perm hx hx0 hy
-    unfold weight
-    rw [← Finset.card_image_of_injective _ lst_injective, Finset.Subset.antisymm hsup hsub,
-      List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations,
+    rw [List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations,
       lst_length _ hu]
   · -- case B: weight = (4u₀ − 1)!
     right
+    rw [weight_eq_card_perms_of_not_prime hy hx0 hm]
     set L := List.ofFn x0.2
     have hLP : ∀ q ∈ L, q ∈ dyadicPrimes y := by
       intro q hq; rw [List.mem_ofFn] at hq; obtain ⟨i, rfl⟩ := hq; exact hP i
@@ -360,34 +412,7 @@ theorem wt_values (hy : 4 ≤ y) (hu : 1 ≤ u₀) (hR : (weightReps y u₀ n).N
           intro hd
           exact hq (hLP q (hLf.mem_iff.2 ((Nat.mem_primeFactorsList hQ0).2 ⟨hqp, hd⟩)))
       · rw [Nat.factorization_eq_zero_of_not_prime _ hqp]; omega
-    set g : ℕ × (Fin (4 * u₀ - 1) → ℕ) → List ℕ := fun x => List.ofFn x.2
-    have hinj : Set.InjOn g (weightReps y u₀ n) := by
-      intro a ha b hb hab
-      have e1 := m1_eq_of_not_prime hx0 ha hy hm
-      have e2 := m1_eq_of_not_prime hx0 hb hy hm
-      exact Prod.ext (e1.trans e2.symm) (List.ofFn_injective hab)
-    have hsup : (weightReps y u₀ n).image g ⊆ L.permutations.toFinset := by
-      intro l hl
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hl
-      rw [List.mem_toFinset, List.mem_permutations]
-      have hp := lst_perm hx hx0 hy
-      have e := m1_eq_of_not_prime hx0 hx hy hm
-      simp only [lst, e] at hp
-      exact hp.cons_inv
-    have hsub : L.permutations.toFinset ⊆ (weightReps y u₀ n).image g := by
-      intro l hl
-      rw [List.mem_toFinset, List.mem_permutations] at hl
-      have hlen : l.length = 4 * u₀ - 1 := by rw [hl.length_eq]; simp [L]
-      set x : ℕ × (Fin (4 * u₀ - 1) → ℕ) := (x0.1, fun i => l.getD i 0)
-      have hxl : g x = l := ofFn_getD l hlen
-      refine Finset.mem_image.2 ⟨x, mem_reps.2 ⟨h1, fun i => ?_, ?_⟩, hxl⟩
-      · apply hLP; rw [← hl.mem_iff, ← hxl]; simp [g]
-      · have : (g x).prod = L.prod := by rw [hxl, hl.prod_eq]
-        simp only [g, List.prod_ofFn] at this
-        simp only [x]; rw [this, ← h3, List.prod_ofFn]
-    unfold weight
-    rw [← Finset.card_image_of_injOn hinj, Finset.Subset.antisymm hsup hsub,
-      List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations]
+    rw [List.toFinset_card_of_nodup (List.nodup_permutations _ hnd), List.length_permutations]
     simp [L]
 
 end Weight
@@ -397,9 +422,10 @@ end Weight
 `((y₁/2)^{4u₀}, y₁^{4u₀}]`, and has `w̃(n) ∈ (0, 1] ∩ ℚ` with denominator dividing `(4u₀)!`; if
 moreover `v_q(n) ≤ 1` for every `q ∈ P(y₁)`, then `w̃(n) ∈ {1/(4u₀), 1}`. The clause "given the
 complete prime factorization of `n ∈ [1, N]`, `w̃(n)` is deterministically computable in
-`(ln N)^{O(1)}` bit operations and space" is the cost-model hypothesis `StatedStepCosts.wTilde`
-(the step `DescCtx.wtC`, which returns `w̃(n)` from the factorization, `out_wtC_facList`), as
-Lemma 2.8's computability is. -/
+`(ln N)^{O(1)}` bit operations and space" is the computation `Primitives.wtC` of its proof
+(Sec6/WeightComp.lean): it returns `w̃(n)` from the factorization (`wtFrac_facList`,
+`out_wtC_facList`) in time `≤ (3E+3) C W²` and space `≤ 7(W+1) + C W`, `W = E² + E + 2`, for
+`n < 2^E` (`detB_wtC`). -/
 theorem lemma_3_5_1 (y₁ u₀ n : ℕ) (hy : 2 ^ 100 ≤ y₁) (hu : 10 ≤ u₀)
     (hn : 0 < wt y₁ u₀ n) :
     IsSmooth y₁ n ∧ ((y₁ : ℚ) / 2) ^ (4 * u₀) < n ∧ n ≤ y₁ ^ (4 * u₀) ∧ wt y₁ u₀ n ≤ 1 ∧

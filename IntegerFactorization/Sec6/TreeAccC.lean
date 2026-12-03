@@ -128,8 +128,10 @@ theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
     (out_factorPosC hfac r1.1 (lt_of_le_of_lt r1.2 hs)) ?_
   refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
     (out_factorPosC hfac r2.1 (lt_of_le_of_lt r2.2 hs)) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r1.1) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r2.1) ?_
+  refine Comp.aeOut_detOk (prim.ok_wtC _ _ _) (prim.out_wtC_facList (by exact_mod_cast hy.1)
+    (X.C.P.ten_le_tuned_fst _ _) r1.1) ?_
+  refine Comp.aeOut_detOk (prim.ok_wtC _ _ _) (prim.out_wtC_facList (by exact_mod_cast hy.2)
+    (X.C.P.ten_le_tuned_fst _ _) r2.1) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1
@@ -201,11 +203,13 @@ theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
   refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
   refine Comp.aeOut_ite (fun hy => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r1.1) ?_
+  refine Comp.aeOut_detOk (prim.ok_wtC _ _ _) (prim.out_wtC_facList (by exact_mod_cast hy.1)
+    (X.C.P.ten_le_tuned_fst _ _) r1.1) ?_
   refine Comp.aeOut_ite (fun hwr => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (Comp.ok_pure _) (fun _ => rfl) ?_
   refine Comp.aeOut_ite (fun _ => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_wtC_facList prim _ _ r2.1) ?_
+  refine Comp.aeOut_detOk (prim.ok_wtC _ _ _) (prim.out_wtC_facList (by exact_mod_cast hy.2)
+    (X.C.P.ten_le_tuned_fst _ _) r2.1) ?_
   refine Comp.aeOut_bind (prim.ok_drawB _ _ _).1 (Comp.aeOut_of_allOut (prim.allOut_drawB _ _ _))
     fun c hc => ?_
   rcases c with _ | _ | _

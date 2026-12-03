@@ -127,6 +127,7 @@ macro "ok_tac" : tactic => `(tactic| (try dsimp only) <;> repeat' first
   | exact Primitives.ok_powC _ _ _
   | exact Primitives.ok_drawB _ _ _ _
   | exact Primitives.ok_polyLogC _ _ _
+  | exact Primitives.ok_wtC _ _ _ _
   | exact DescCtx.ok_fC _ _ _ _
   | exact DescCtx.ok_rangeC _ _
   | exact DescCtx.ok_factorPosC _ ‹_› _
@@ -266,15 +267,15 @@ theorem nodeTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
     (out_factorPosC hfac h6.1 (by linarith [h6.2])) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6'.1 (by linarith [h6'.2])) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
-    (X.out_wtC_facList prim _ _ h6.1) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _))
-    (X.out_wtC_facList prim _ _ h6'.1) ?_
+  have hy1 : 2 ^ 100 ≤ (X.tunedNode j q w).1.2 := by exact_mod_cast h7.1
+  have hy2 : 2 ^ 100 ≤ (X.tunedNode j q w).2.2 := by exact_mod_cast h7.2
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_wtC _ _ _))
+    (prim.out_wtC_facList hy1 (X.C.P.ten_le_tuned_fst _ _) h6.1) ?_
+  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_wtC _ _ _))
+    (prim.out_wtC_facList hy2 (X.C.P.ten_le_tuned_fst _ _) h6'.1) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   try dsimp only
-  have hy1 : 2 ^ 100 ≤ (X.tunedNode j q w).1.2 := by exact_mod_cast h7.1
-  have hy2 : 2 ^ 100 ≤ (X.tunedNode j q w).2.2 := by exact_mod_cast h7.2
   obtain ⟨⟨hPQ, hQ⟩, hr⟩ := rat_frac_mul
     (wt_nonneg (X.tunedNode j q w).1.2 (X.tunedNode j q w).1.1 (X.fs ι w / q))
     (wt_le_one hy1 (X.C.P.ten_le_tuned_fst _ _) _)

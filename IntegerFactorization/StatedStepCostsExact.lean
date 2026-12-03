@@ -84,12 +84,6 @@ example (X : DescCtx) (num den : ℤ) (k : ℕ) :
       Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
         (X.C.P.tuned ((num : ℚ) / den) k) := rfl
 
-/-- `w̃_{y,u}(n)` (`wTilde`). -/
-example (X : DescCtx) (y u : ℕ) (fl : List (ℕ × ℕ)) :
-    X.wtC prim (sc := exact prim.C) y u fl =
-      Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
-        ((wt y u (DescCtx.facVal fl)).num.toNat, (wt y u (DescCtx.facVal fl)).den) := rfl
-
 /-- The primes `p ≤ B` and `F₁(B)`, `F₂(B)` (`factorBase`). -/
 example (C : PolyCtx) (c₁ c₂ : C.Vec) :
     PhaseC.enumC prim (sc := exact prim.C) C c₁ c₂ =

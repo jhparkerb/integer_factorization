@@ -256,7 +256,7 @@ theorem sz_desc {X : DescCtx} {prim : Primitives} :
       _ = n ^ 2 * n ^ 2 := by ring
       _ ≤ B * B := Nat.mul_le_mul h1 h1
       _ ≤ (B + 1) ^ 2 := by nlinarith
-  refine ⟨⟨by omega, ?_, ?_⟩, le_rfl, ?_, ?_, ?_⟩
+  refine ⟨⟨by omega, ?_, ?_⟩, le_rfl, ?_, ?_, ?_, ?_⟩
   · calc C * B ^ 2 ≤ (C + 7) * (B + 1) ^ 2 :=
           Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left (by omega) 2)
       _ ≤ _ := hV1
@@ -276,6 +276,19 @@ theorem sz_desc {X : DescCtx} {prim : Primitives} :
     calc 3 * (C * n ^ 2) = C * (3 * n ^ 2) := by ring
       _ ≤ (C + 7) * (B + 1) ^ 2 := Nat.mul_le_mul (by omega) h3
       _ ≤ _ := hV1
+  · rcases Nat.eq_zero_or_pos C with hC | hC
+    · rw [show prim.C = 0 from hC, zero_mul, mul_zero]; exact Nat.zero_le _
+    have hnC : n ≤ n ^ C := Nat.le_self_pow (by omega) n
+    have hW : wtOpBits n ≤ 4 * n ^ 2 := by unfold wtOpBits; nlinarith
+    have hB2 : 48 * n ^ 2 ≤ B := by rw [hB]; unfold Bop; nlinarith
+    have h4 : 96 * n ^ 4 ≤ (B + 1) ^ 2 := by
+      have : (48 * n ^ 2) ^ 2 ≤ (B + 1) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+      nlinarith
+    calc (3 * n + 3) * (C * wtOpBits n ^ 2) ≤ (6 * n) * (C * (4 * n ^ 2) ^ 2) :=
+          Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hW 2))
+      _ = C * (96 * n ^ 4) * n := by ring
+      _ ≤ (C + 7) * (B + 1) ^ 2 * n ^ C := Nat.mul_le_mul (Nat.mul_le_mul (by omega) h4) hnC
+      _ = Vu C n := rfl
 
 end DescCtx
 

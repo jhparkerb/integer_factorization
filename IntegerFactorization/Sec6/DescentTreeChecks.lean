@@ -59,6 +59,14 @@ theorem prod_facList {M : Type} [CommMonoid M] (m : ℕ) (g : ℕ × ℕ → M) 
   rw [List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
   rfl
 
+/-- A sum over `facList m` is the sum over the prime factors of `m`. -/
+theorem sum_facList {M : Type} [AddCommMonoid M] (m : ℕ) (g : ℕ × ℕ → M) :
+    ((facList m).map g).sum = ∑ p ∈ m.primeFactors, g (p, m.factorization p) := by
+  classical
+  unfold facList
+  rw [List.map_map, ← List.sum_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
+  rfl
+
 /-- The factorization `facList m` of `m ≥ 1` multiplies back to `m`. -/
 theorem facVal_facList {m : ℕ} (hm : 1 ≤ m) : DescCtx.facVal (facList m) = m := by
   unfold DescCtx.facVal
@@ -71,6 +79,121 @@ theorem facVal_facList {m : ℕ} (hm : 1 ≤ m) : DescCtx.facVal (facList m) = m
 `2 ≤ m < N` (the recursive calls of `FactorPos`, Definition 4.5, PDF p. 38). -/
 def FacSpec (fac : ℕ → Comp (List (ℕ × ℕ))) (N : ℕ) : Prop :=
   ∀ m, 2 ≤ m → m < N → ∀ ω, (fac m).out ω = some (facList m)
+
+/-! ### `w̃_{y,u}(n)` from the factorization (Lemma 3.5(1)) -/
+
+/-- For `y`-smooth `n`, a product over the primes of `n` above `y/2` is the product over `P(y)`
+(the primes of `P(y)` not dividing `n` have exponent `0`). -/
+@[to_additive /-- For `y`-smooth `n`, a sum over the primes of `n` above `y/2` is the sum over
+`P(y)`. -/]
+theorem prod_primeFactors_dyadic {M : Type} [CommMonoid M] {y n : ℕ} (hs : IsSmooth y n)
+    (g : ℕ → M) (hg : g 0 = 1) :
+    ∏ p ∈ n.primeFactors with ¬ 2 * p ≤ y, g (n.factorization p) =
+      ∏ q ∈ dyadicPrimes y, g (n.factorization q) := by
+  refine Finset.prod_subset (fun p hp => ?_) (fun q hq hq' => ?_)
+  · rw [Finset.mem_filter] at hp
+    exact Weight.mem_primes.2 ⟨Nat.prime_of_mem_primeFactors hp.1, by omega, hs p hp.1⟩
+  · have hq2 := (Weight.mem_primes.1 hq).2.1
+    have : q ∉ n.primeFactors := fun h => hq' (Finset.mem_filter.2 ⟨h, by omega⟩)
+    rw [← Nat.support_factorization, Finsupp.notMem_support_iff] at this
+    rw [this, hg]
+
+/-- **`wtC` computes `w̃`**: on the factorization `facList n` of `n ≥ 1`, the fraction `wtFrac`
+that `Primitives.wtC` returns is `w̃_{y,u}(n)` as a reduced fraction, for `y ≥ 4`, `u ≥ 1` (the
+closed form `wt_eq_inv_prod_factorial`). -/
+theorem wtFrac_facList {y u n : ℕ} (hy : 4 ≤ y) (hu : 1 ≤ u) (hn : 1 ≤ n) :
+    wtFrac y u (facList n) = ((wt y u n).num.toNat, (wt y u n).den) := by
+  have hcond : ∀ p : ℕ, ((p : ℤ) ≤ (y : ℤ) / 2 ↔ 2 * p ≤ y) := fun p => by
+    rw [Int.le_ediv_iff_mul_le (by norm_num)]; omega
+  rw [wt_eq_inv_prod_factorial hy hu (by omega)]
+  unfold wtFrac
+  rw [foldl_wtStep]
+  simp only [one_mul, zero_add, Bool.true_and]
+  by_cases hs : IsSmooth y n
+  · have hall : ((facList n).all fun x => decide (x.1 ≤ y)) = true :=
+      List.all_eq_true.2 fun x hx => decide_eq_true (hs x.1 (mem_facList.1 hx).1)
+    have hlow : ∀ p ∈ n.primeFactors, ¬ (y : ℤ) < p := fun p hp => by
+      have := hs p hp; omega
+    -- `M_sm`
+    have hM : ((facList n).map fun x => if (y : ℤ) < x.1 then 1
+        else if (x.1 : ℤ) ≤ (y : ℤ) / 2 then (x.1 : ℤ) ^ x.2 else 1).prod =
+        (smallPrimePart y n : ℤ) := by
+      rw [prod_facList, smallPrimePart, Finset.prod_filter, Nat.cast_prod]
+      refine Finset.prod_congr rfl fun p hp => ?_
+      rw [ite_eq_right (hlow p hp)]
+      by_cases h : 2 * p ≤ y
+      · rw [ite_eq_left ((hcond p).2 h), ite_eq_left h]; push_cast; rfl
+      · rw [ite_eq_right (fun h' => h ((hcond p).1 h')), ite_eq_right h]; rfl
+    -- `E`
+    have hE : ((facList n).map fun x => if (y : ℤ) < x.1 then 0
+        else if (x.1 : ℤ) ≤ (y : ℤ) / 2 then 0 else (x.2 : ℤ)).sum = (dyadicExpSum y n : ℤ) := by
+      have := sum_primeFactors_dyadic hs (fun e => (e : ℤ)) (by simp)
+      simp only at this
+      rw [sum_facList, dyadicExpSum, Nat.cast_sum, ← this, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rw [ite_eq_right (hlow p hp)]
+      by_cases h : 2 * p ≤ y
+      · rw [ite_eq_left ((hcond p).2 h), ite_eq_right (not_not.2 h)]
+      · rw [ite_eq_right (fun h' => h ((hcond p).1 h')), ite_eq_left h]
+    -- `∏ e_q!`
+    have hF : ((facList n).map fun x => if (y : ℤ) < x.1 then 1
+        else if (x.1 : ℤ) ≤ (y : ℤ) / 2 then 1 else (Nat.factorial x.2 : ℤ)).prod =
+        (dyadicFactProd y n : ℤ) := by
+      have := prod_primeFactors_dyadic hs (fun e => ((Nat.factorial e : ℕ) : ℤ)) (by simp)
+      simp only at this
+      rw [prod_facList, dyadicFactProd, Nat.cast_prod, ← this, Finset.prod_filter]
+      refine Finset.prod_congr rfl fun p hp => ?_
+      rw [ite_eq_right (hlow p hp)]
+      by_cases h : 2 * p ≤ y
+      · rw [ite_eq_left ((hcond p).2 h), ite_eq_right (not_not.2 h)]
+      · rw [ite_eq_right (fun h' => h ((hcond p).1 h')), ite_eq_left h]
+    rw [hall, hM, hE, hF, ite_eq_left rfl, ite_eq_left hs]
+    have hD : 0 < dyadicFactProd y n := Finset.prod_pos fun q _ => Nat.factorial_pos _
+    by_cases h1 : smallPrimePart y n = 1
+    · rw [ite_eq_left (by rw [h1]; rfl), ite_eq_left h1]
+      by_cases h2 : dyadicExpSum y n = 4 * u
+      · rw [ite_eq_left (by rw [h2]; push_cast; rfl), ite_eq_left h2, one_div,
+          Rat.inv_natCast_num_of_pos hD, Rat.inv_natCast_den_of_pos hD]
+        simp
+      · rw [ite_eq_right (fun h => h2 (by exact_mod_cast h)), ite_eq_right h2]
+        simp
+    · rw [ite_eq_right (fun h => h1 (by exact_mod_cast h)), ite_eq_right h1]
+      by_cases h2 : smallPrimePart y n ∈ dyadicInts y ∧ dyadicExpSum y n + 1 = 4 * u
+      · have hI := Weight.mem_ints.1 h2.1
+        have hlt : (y : ℤ) / 2 < smallPrimePart y n := by
+          by_contra h; exact absurd ((hcond _).1 (not_lt.1 h)) (by omega)
+        have hpos : 0 < 4 * u * dyadicFactProd y n := by positivity
+        rw [ite_eq_left ⟨hlt, by exact_mod_cast hI.2⟩, ite_eq_left (by exact_mod_cast h2.2),
+          ite_eq_left h2,
+          show (4 * u * dyadicFactProd y n : ℚ) = ((4 * u * dyadicFactProd y n : ℕ) : ℚ) by
+            push_cast; rfl, one_div, Rat.inv_natCast_num_of_pos hpos,
+          Rat.inv_natCast_den_of_pos hpos]
+        simp only [Int.toNat_one, Prod.mk.injEq, true_and]
+        rfl
+      · rw [ite_eq_right h2]
+        by_cases hlt : (y : ℤ) / 2 < smallPrimePart y n ∧ (smallPrimePart y n : ℤ) ≤ y
+        · rw [ite_eq_left hlt, ite_eq_right]
+          · simp
+          · intro h
+            refine h2 ⟨Weight.mem_ints.2 ⟨?_, by exact_mod_cast hlt.2⟩, by exact_mod_cast h⟩
+            by_contra h'
+            exact absurd ((hcond _).2 (by omega)) (not_le.2 hlt.1)
+        · rw [ite_eq_right hlt]; simp
+  · have hall : ((facList n).all fun x => decide (x.1 ≤ y)) = false := by
+      rw [List.all_eq_false]
+      simp only [IsSmooth, not_forall] at hs
+      obtain ⟨p, hp, hpy⟩ := hs
+      exact ⟨(p, n.factorization p), mem_facList.2 ⟨hp, rfl⟩, by simpa using hpy⟩
+    rw [hall, ite_eq_right (by simp), ite_eq_right hs]
+    simp
+
+/-- `wtC` on the factorization of `n ≥ 1` returns `w̃_{y,u}(n)`, for `y ≥ 2^{100}`, `u ≥ 10`
+(the range of Lemma 3.5(1)). -/
+theorem Primitives.out_wtC_facList (prim : Primitives) {y u : ℕ} (hy : 2 ^ 100 ≤ y)
+    (hu : 10 ≤ u) {n : ℤ} (hn : 1 ≤ n) (ω : ℕ → Bool) :
+    (prim.wtC y u (facList n.toNat)).out ω = some ((wt y u n).num.toNat, (wt y u n).den) := by
+  rw [prim.out_wtC, wtFrac_facList (le_trans (by norm_num) hy) (by omega) (by omega),
+    Int.toNat_of_nonneg (by omega)]
 
 namespace DescCtx
 
@@ -271,13 +394,6 @@ namespace DescCtx
 variable (X : DescCtx) (prim : Primitives)
 
 open Primitives
-
-/-- `wtC` on the factorization of `n ∈ [1, N)` returns `w̃_{y,u}(n)` (Lemma 3.5(1)). -/
-theorem out_wtC_facList [StatedStepCosts prim.C] (y u : ℕ) {n : ℤ} (hn : 1 ≤ n) (ω : ℕ → Bool) :
-    (X.wtC prim y u (facList n.toNat)).out ω = some ((wt y u n).num.toNat, (wt y u n).den) := by
-  have e : facVal (facList n.toNat) = n := by
-    rw [facVal_facList (by omega)]; omega
-  simp only [wtC, Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, e]
 
 theorem out_crossC (e₁ e₂ : HEntry) (ω : ℕ → Bool) :
     (crossC prim e₁ e₂).out ω = some (e₁.1.2 * e₂.1.1 - e₁.1.1 * e₂.1.2) := by

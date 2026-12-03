@@ -881,7 +881,8 @@ def allowlist : List Entry := [
   .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.kPass]) rK,
   .allow (op ``IntegerFactorization.nsq) (.only [``Primitives.lgPassC]) rLgStep,
   .allow (opAt ``HAdd.hAdd ``Int) (.only [``Primitives.csqrtPass]) rLin,
-  .allow (opAt ``HDiv.hDiv ``Int) (.only [``DescCtx.sqfreeDyC]) rLin,
+  .allow (opAt ``HDiv.hDiv ``Int) (.only [``DescCtx.sqfreeDyC, ``Primitives.wtC,
+      ``Primitives.wtPass]) rLin,
   .allow (opAt ``HMul.hMul ``Int) (.only [``Primitives.balStepC]) rLin,
   .allow (opAt ``HSub.hSub ``Nat) (.only [``Primitives.basePass, ``Primitives.bgC,
       ``Primitives.findDivC, ``Primitives.minDivC]) rLin,
@@ -1002,7 +1003,6 @@ def allowlist : List Entry := [
   .ledger ``DescCtx.nonSkewC s!"({opAt ``Decidable.decide ``Bool}, {op ``lagrangeGauss})"
     "field nonSkew (costs.md §B, non-skewness row)",
   .ledger ``DescCtx.tunedC (op ``Params.tuned) "field tuned (costs.md §B, E_q … row)",
-  .ledger ``DescCtx.wtC s!"({op ``Int.toNat}, {op ``Rat.den})" "field wTilde (costs.md §B, w̃ row)",
   .ledger ``Params.radiusDraw (op ``bsearch)
     "field radiusSearch (costs.md §B, binary search for one radius)",
   .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)

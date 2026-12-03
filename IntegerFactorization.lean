@@ -35,6 +35,7 @@ import IntegerFactorization.Sec3.Gevrey
 import IntegerFactorization.Sec3.HybridLargeSieve
 import IntegerFactorization.Sec3.Brun
 import IntegerFactorization.Sec3.Weight
+import IntegerFactorization.Sec3.WeightMultinomial
 import IntegerFactorization.Sec3.APAsymptotic
 import IntegerFactorization.Sec3.LatticeBox
 import IntegerFactorization.Sec3.Lemma362
@@ -95,6 +96,8 @@ import IntegerFactorization.Sec6.CharDrawCost
 import IntegerFactorization.Sec6.CharCostL
 import IntegerFactorization.Sec6.CharCert
 import IntegerFactorization.Sec6.DescentTreeComp
+import IntegerFactorization.Sec6.WeightComp
+import IntegerFactorization.Sec6.WeightCost
 import IntegerFactorization.Sec6.DescentTreeValues
 import IntegerFactorization.Sec6.BoxSampler
 import IntegerFactorization.Sec6.DescentTreeChecks
