@@ -6,6 +6,9 @@ import Mathlib.NumberTheory.NumberField.DedekindZeta
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.ProductMeasure
+import Mathlib.RingTheory.Frobenius
+import Mathlib.RingTheory.Unramified.Locus
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import IntegerFactorization.Sec5.QuadChar
 import IntegerFactorization.Sec5.FormField
 
@@ -25,10 +28,6 @@ C13, C16). The quotes, the comparisons and the derivations are in
 Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical
   input `DedekindZetaContinuation` (Hecke) and use the chosen continuation `dzeta`.
-* Effective Chebotarev (2.6(5)(ii)) is stated only for the two cases used in Lemma 5.1(3):
-  the trivial extension `K/K` (prime ideal theorem) and quadratic extensions `E/K`, for which
-  the non-trivial Artin class consists of the inert primes. This is a special case of the cited
-  theorem.
 * C8 (the AKS primality test of §2.1, PDF pp. 7–8, with cost `O((log n)^11)` time and
   `O((log n)^7)` space) is not a field of `ClassicalInputs`: it is the `aks` field of
   `Primitives` in `CostModel.lean`.
@@ -192,11 +191,27 @@ noncomputable def primeIdealCount (K : Type) [Field K] [NumberField K] (x : ℝ)
     (P : Ideal (𝓞 K) → Prop) : ℕ :=
   Nat.card {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥ ∧ (Ideal.absNorm 𝔭 : ℝ) ≤ x ∧ P 𝔭}
 
-/-- **C7** — Prop. 2.6(5)(ii), effective Chebotarev (Lagarias–Odlyzko), in the two cases used:
-(a) `E = K`, all prime ideals; (b) `[E : K] = 2`, the non-trivial Artin class being the inert
-primes. For `x ≥ exp(10 n_E (ln d_E)²)`, the count differs from `|C|/|G| · Li(x)` by at most
-`|C|/|G| · Li(x^{β₀}) + C_LO x exp(−c_LO n_E^{−1/2} √(ln x))`, where `β₀` is the possible
-Stark-box zero.
+/-- `𝔭` is unramified in `E` and its Artin symbol `Art_{E/K}(𝔭)` is the conjugacy class `C`:
+`𝔭` is unramified in `𝓞_E` (Mathlib's `Algebra.IsUnramifiedIn`), and at some prime `𝔓 ∣ 𝔭` of
+`𝓞_E` some `σ ∈ C` is an arithmetic Frobenius, `σ x ≡ x^{N𝔭} mod 𝔓` for all `x ∈ 𝓞_E`
+(Mathlib's `IsArithFrobAt`, through the action of `Gal(E/K)` on `𝓞_E`). For unramified `𝔭` the
+Frobenius at `𝔓` is unique and the Frobenii at the primes over `𝔭` are conjugate, so this holds
+for exactly one class (`ArtinSymbolEq.unique` and `exists_artinSymbolEq`, Sec5/ChebCases.lean). -/
+def ArtinSymbolEq (K E : Type) [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
+    [IsGalois K E] (𝔭 : Ideal (𝓞 K)) (C : ConjClasses (E ≃ₐ[K] E)) : Prop :=
+  Algebra.IsUnramifiedIn (𝓞 E) 𝔭 ∧
+    ∃ 𝔓 : Ideal (𝓞 E), 𝔓.IsPrime ∧ 𝔓.LiesOver 𝔭 ∧
+      ∃ σ ∈ C.carrier, IsArithFrobAt (𝓞 K) σ 𝔓
+
+/-- **C7** — Prop. 2.6(5)(ii), effective Chebotarev (Lagarias–Odlyzko). For every finite Galois
+extension `E/K` of number fields with `G = Gal(E/K)` and `n_E = [E : ℚ] > 1`, every conjugacy
+class `C ⊆ G` and every real `x ≥ exp(10 n_E (ln d_E)²)`, the count `π_C(x, E/K)` of nonzero
+prime ideals `𝔭` of `𝓞_K` unramified in `E` with `N𝔭 ≤ x` and `Art_{E/K}(𝔭) = C`
+(`ArtinSymbolEq`) obeys
+`|π_C(x, E/K) − |C|/|G| · Li(x)| ≤ |C|/|G| · Li(x^{β₀}) + C_LO x exp(−c_LO n_E^{−1/2} √(ln x))`,
+where `β₀` is the possible real zero of `ζ_E` in Stark's box (`exceptionalTerm`, `0` if there is
+none). The two cases Lemma 5.1(3) uses (`E = K`, and `[E : K] = 2` with the inert primes) are
+derived in Sec5/ChebCases.lean (`EffectiveChebotarev.trivial_and_quadratic`).
 
 Citation: J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotarev density
 theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
@@ -205,21 +220,20 @@ other authors cite it as Corollary 1.3).
 Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
 the citation states it. The explicit threshold
 `exp(10 n_E (ln d_E)²)` is the paper's: J.-P. Serre, Publ. Math. IHÉS 54 (1981), Théorème 2,
-p. 132 (read), restates the result with an unnamed absolute constant `c₃` in its place. -/
+p. 132 (read), restates the result with an unnamed absolute constant `c₃` in its place. The
+field is for a single conjugacy class `C`, as in the paper and in Serre's statement "le cas
+traité dans [23] est celui où C est une classe de conjugaison"; for a union of classes Serre's
+error term carries the number of classes `|C̃|`. -/
 def EffectiveChebotarev : Prop :=
   ∃ cLO > (0 : ℝ), ∃ CLO ≥ (1 : ℝ),
-    (∀ (K : Type) [Field K] [NumberField K], 1 < Module.finrank ℚ K →
-      ∀ x : ℝ, exp (10 * Module.finrank ℚ K * (log |(discr K : ℝ)|) ^ 2) ≤ x →
-        |(primeIdealCount K x (fun _ => True) : ℝ) - Li x| ≤
-          exceptionalTerm K x +
-            CLO * x * exp (-cLO * (Module.finrank ℚ K : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x))) ∧
-    (∀ (K E : Type) [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E],
-      Module.finrank K E = 2 →
-      ∀ x : ℝ, exp (10 * Module.finrank ℚ E * (log |(discr E : ℝ)|) ^ 2) ≤ x →
-        |(primeIdealCount K x (fun 𝔭 => (𝔭.map (algebraMap (𝓞 K) (𝓞 E))).IsPrime) : ℝ) -
-            Li x / 2| ≤
-          exceptionalTerm E x / 2 +
-            CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x)))
+    ∀ (K E : Type) [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
+      [IsGalois K E], 1 < Module.finrank ℚ E →
+      ∀ (C : ConjClasses (E ≃ₐ[K] E)) (x : ℝ),
+        exp (10 * Module.finrank ℚ E * (log |(discr E : ℝ)|) ^ 2) ≤ x →
+        |(primeIdealCount K x (fun 𝔭 => ArtinSymbolEq K E 𝔭 C) : ℝ) -
+            (Nat.card C.carrier : ℝ) / Nat.card (E ≃ₐ[K] E) * Li x| ≤
+          (Nat.card C.carrier : ℝ) / Nat.card (E ≃ₐ[K] E) * exceptionalTerm E x +
+            CLO * x * exp (-cLO * (Module.finrank ℚ E : ℝ) ^ (-(1 : ℝ) / 2) * sqrt (log x))
 
 /-- **C9** — for a quadratic number field `F` of discriminant `D`, `ζ_F(s) = ζ(s) L(s, χ_D)`, where
 `χ_D` is a nontrivial real primitive Dirichlet character of conductor `|D|`. Used implicitly by

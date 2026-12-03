@@ -19,12 +19,13 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 40 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 41 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
 3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
-rerouted. 5 are open: Proposition 2.6(5)(ii), Lemma 3.6(2), 4.2(2), 4.6(1) and 5.2. Each is
+rerouted; and Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass. 4 are open:
+Lemma 3.6(2), 4.2(2), 4.6(1) and 5.2. Each is
 recorded below, with what blocks it ("Open rows"). One defect found on the way is recorded under
 "Queued bug fixes".
 
@@ -53,7 +54,7 @@ proof steps.
 | Prop. 2.6(3) | L5.1(3) proof 3504 | `ClassicalInputs.landauPage` | ON | |
 | Prop. 2.6(4) | L3.2 proof 1203 | `ClassicalInputs.largeSieve` | ON | |
 | Prop. 2.6(5)(i) | L5.1(3) proof 3492-3499 | `ClassicalInputs.stark` (`StarkLemma`): at most one zero in Stark's box, real and simple, and the quadratic-subfield clause. Zeros range over `s ≠ 1` (the continuation's value at the pole is unconstrained). | ON | The proof uses the third clause; the possible exceptional term is the sup over real box zeros (`exceptionalTerm`), which the first clause makes the one `β₀`. |
-| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | Differs from the paper: `ClassicalInputs.chebotarev` states two cases (`E = K`; `[E:K] = 2` with the inert class). | ON | Open (see "Open rows"). |
+| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | `ClassicalInputs.chebotarev` (`EffectiveChebotarev`): every Galois `E/K` with `n_E > 1`, every conjugacy class `C ⊆ Gal(E/K)` and `x ≥ exp(10 n_E (ln d_E)²)`; `π_C(x, E/K)` counts the nonzero primes `𝔭` of `𝓞_K` unramified in `E` (`Algebra.IsUnramifiedIn`) with `N𝔭 ≤ x` and a Frobenius in `C` at some `𝔓 ∣ 𝔭` (`ArtinSymbolEq`, through `IsArithFrobAt`); error `|C|/|G| · Li(x^{β₀}) + C_LO x exp(−c_LO n_E^{−1/2} √(ln x))`, the first term the sup over real Stark-box zeros (`exceptionalTerm`). | ON | The proof applies it to `K_ι/K_ι` and to quadratic `L_{[x]}/K_ι` as at 3492 and 3516, through `EffectiveChebotarev.trivial_and_quadratic` (Sec5/ChebCases.lean): for `E = K` every nonzero prime has the trivial symbol (`artinSymbolEq_of_finrank_eq_one`); for `[E:K] = 2` the inert primes are those with symbol `{σ₀}`, `σ₀ ≠ 1` (`isPrime_map_iff_artinSymbolEq`, from `g e f = 2` and a Frobenius `σ` at an unramified prime has `σ = 1 ⟺ f(𝔓) = 1`). `ArtinSymbolEq.unique` and `exists_artinSymbolEq` check that each unramified prime has exactly one symbol. |
 | Lemma 2.8, head | Thm 1.1 3827; Step 3 3879 | `valid_and_Kch_add_one_le` (Params.lean). Computability is the cost-model hypothesis `StatedStepCosts`. | ON | |
 | Lemma 2.8(1) | Step 3 3901 | `lemma_2_8_1` (Params.lean): the non-asymptotic clauses and the `o(1)` clauses (`∀ ε > 0`, from some threshold on). | ON | `FiberLaplace.lean` uses `lemma_2_8_1.1`; Step 3's `L13_le_splitEventBound` (Sec6/Step3.lean) takes `Q₀^{r₀} ≤ √N/2` and `Q₀^{2r₀} ≥ N/8` from it, as at 3901. |
 | Lemma 2.8(2) | L4.2(2) proof 2435 | `lemma_2_8_2` (Params.lean) | ON | |
@@ -98,16 +99,6 @@ proof steps.
 
 ## Open rows
 
-- **Proposition 2.6(5)(ii)** (general Chebotarev). Not done. The general form needs, for a
-  Galois `E/K` and a class `C ⊆ Gal(E/K)`, the primes `𝔭` of `𝓞_K` unramified in `E`
-  (Mathlib's `Algebra.IsUnramifiedIn`) whose Frobenius at some `𝔓 ∣ 𝔭` lies in `C`
-  (`σ x ≡ x^{N𝔭} mod 𝔓` on `𝓞_E`, through `galRestrict`). A prototype of these two predicates
-  compiles, and for `E = K` the predicate holds at every nonzero prime (so case (a) follows).
-  Case (b) needs, for `[E:K] = 2`: `𝔭` inert iff unramified with Frobenius `≠ 1`. The route is
-  Mathlib's `ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn` (`g e f = 2`) and the
-  Frobenius in the decomposition group, which require a `MulSemiringAction Gal(E/K) 𝓞_E` and
-  `IsGaloisGroup Gal(E/K) 𝓞_K 𝓞_E` built for rings of integers. That derivation was not
-  written; the field still states the two cases.
 - **Lemma 3.6(2)**. The counts are used by Sec3/Lemma364.lean and Sec4/Lemma43 (proofs of Lemma
   3.6(4) and 4.3), and the test and sampler are the programs `DescCtx.nonSkewC` and
   `DescCtx.boxPropC` of Sec6/DescentTreeComp.lean, whose module imports Sec3/Lemma364.lean and

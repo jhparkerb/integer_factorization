@@ -1,6 +1,7 @@
 import IntegerFactorization.Sec5.Certification
 import IntegerFactorization.Sec5.LiFacts
 import IntegerFactorization.Sec5.ChebAnalytic
+import IntegerFactorization.Sec5.ChebCases
 import IntegerFactorization.Sec5.QuadSubfield
 
 /-!
@@ -1015,7 +1016,7 @@ theorem cheb_K_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
       |cntK F.K P.xch - Li P.xch| ≤ δ * Li P.xch ∧
       |cntK F.K ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2)| ≤ δ * Li P.xch := by
-  obtain ⟨cLO, hcLO, CLO, hCLO, hK, -⟩ := hC.chebotarev
+  obtain ⟨cLO, hcLO, CLO, hCLO, hK, -⟩ := hC.chebotarev.trivial_and_quadratic
   obtain ⟨cSt, hcSt, hSt⟩ := hC.stark
   set ε : ℝ := δ / 2 with hε
   have hε0 : 0 < ε := by positivity
@@ -1320,7 +1321,7 @@ theorem cheb_L_close (hC : ClassicalInputs) {δ : ℝ} (hδ : 0 < δ) : EvParams
         |cntInert F.K L P.xch - Li P.xch / 2| ≤ (exp (-20) / 2 + δ) * Li P.xch ∧
         |cntInert F.K L ((P.xch : ℝ) / 2) - Li ((P.xch : ℝ) / 2) / 2| ≤
           (exp (-20) / 2 + δ) * Li P.xch := by
-  obtain ⟨cLO, hcLO, CLO, hCLO, -, hK⟩ := hC.chebotarev
+  obtain ⟨cLO, hcLO, CLO, hCLO, -, hK⟩ := hC.chebotarev.trivial_and_quadratic
   set ε : ℝ := δ / 2 with hε
   have hε0 : 0 < ε := by positivity
   obtain ⟨Y₀, hY⟩ := Li_exp20 hε0

@@ -49,6 +49,7 @@ import IntegerFactorization.Sec4.Lemma441
 import IntegerFactorization.Sec4.BoxWindow
 import IntegerFactorization.Sec4.Lemma442
 import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Sec5.ChebCases
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Sec5.SamplerAlgebra
 import IntegerFactorization.Sec5.IchLower

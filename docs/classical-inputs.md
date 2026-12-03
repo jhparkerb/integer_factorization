@@ -307,24 +307,36 @@ section.
   - Das, Kadiri and Ng, arXiv:2508.09480, p. 2, cite the π_C bound as "[33, Theorem 1.3]".
   - So the theorem number is still unsettled (Theorem 1.3 versus Corollary 1.3), and Serre's
     restatement leaves the threshold constant as an unnamed absolute `c₃`.
-- **Lean statement.** There are `c > 0` and `C ≥ 1` with two properties.
-  - (a) For every `K` with `n_K > 1` and every `x ≥ exp(10 n_K (ln d_K)²)`:
-    `|#{𝔭 ≠ 0 prime : N𝔭 ≤ x} − Li x| ≤ exceptionalTerm K x + C x exp(−c n_K^{−1/2} √(ln x))`.
-  - (b) For every quadratic `E/K` and every `x ≥ exp(10 n_E (ln d_E)²)`:
-    `|#{𝔭 of K : N𝔭 ≤ x, 𝔭𝓞_E prime} − Li x / 2| ≤ exceptionalTerm E x / 2 + C x exp(−c n_E^{−1/2} √(ln x))`.
+- **Lean statement.** There are `c > 0` and `C ≥ 1` such that for every Galois `E/K` of
+  number fields with `n_E > 1`, every conjugacy class `C ⊆ G = Gal(E/K)` and every
+  `x ≥ exp(10 n_E (ln d_E)²)`:
+  `|π_C(x) − (|C|/|G|) Li x| ≤ (|C|/|G|) exceptionalTerm E x + C x exp(−c n_E^{−1/2} √(ln x))`,
+  where `π_C(x)` counts the nonzero primes `𝔭` of `𝓞_K` with `N𝔭 ≤ x` and `ArtinSymbolEq K E 𝔭 C`:
+  `𝔭` unramified in `𝓞_E` (Mathlib's `Algebra.IsUnramifiedIn`) and, at some prime `𝔓 ∣ 𝔭`, some
+  `σ ∈ C` with `σ x ≡ x^{N𝔭} mod 𝔓` on `𝓞_E` (Mathlib's `IsArithFrobAt`).
 - **Comparison** (prepared, and to be finished against LO).
-  - (a) Galois: `E/E` and quadratic `E/K` are Galois. `n > 1` holds. Lean counts all nonzero
-    primes of `K` with `N𝔭 ≤ x`. In (b), `𝔭𝓞_E` prime means inert, which is exactly the
-    unramified primes with Frobenius the non-trivial class.
-  - (b) The coefficient on the exceptional term is `|C|/|G|` (1 in case (a), ½ in case (b)), as
-    in both secondaries. Serre has a `|C̃|` factor, which equals 1 for a single class. Lean
+  - (a) The hypotheses are the paper's: `E/K` finite Galois, `n_E > 1`, `C` a conjugacy class,
+    the threshold `exp(10 n_E (ln d_E)²)`.
+  - (b) The count is the paper's `π_C(x, E/K)`. `ArtinSymbolEq` is the Artin symbol: the
+    Frobenius at a prime over an unramified `𝔭` is unique and the Frobenii over `𝔭` are
+    conjugate, so each unramified prime has exactly one symbol (`exists_artinSymbolEq`,
+    `ArtinSymbolEq.unique`, Sec5/ChebCases.lean). The zero ideal is not counted.
+  - (c) The field is for one conjugacy class, as in the paper and in Serre's "le cas traité
+    dans [23] est celui où C est une classe de conjugaison". A conjugation-stable union of `k`
+    classes would multiply the error term by `k` (Serre's `|C̃|`), so stating it for unions would
+    say more than the source.
+  - (d) The coefficient on the exceptional term is `|C|/|G|`, as in both secondaries. Lean
     requires the explicit threshold constant 10. This must be confirmed in LO. If LO has an
     unnamed `c₃`, Lean (and Prop 2.6(5)(ii)) say more than the source. That would be a finding
     for `DEVIATIONS.md`.
-  - (c) The constants are existential.
-  - (d) `Li = ∫₂ˣ` as in Serre. `exceptionalTerm` is a sup over all real Stark-box zeros, which
+  - (e) The constants are existential.
+  - (f) `Li = ∫₂ˣ` as in Serre. `exceptionalTerm` is a sup over all real Stark-box zeros, which
     is ≥ the single β₀ term, so the Lean bound is no stronger.
-  - (e) The inequality is non-strict.
+  - (g) The inequality is non-strict.
+- **Use.** Lemma 5.1(3) applies it to `K_ι/K_ι` and to quadratic `L_{[x]}/K_ι`. The two cases
+  are derived in `EffectiveChebotarev.trivial_and_quadratic` (Sec5/ChebCases.lean): for `E = K`
+  every nonzero prime has the trivial symbol; for `[E:K] = 2` a prime is inert iff it is
+  unramified with symbol `{σ₀}`, `σ₀ ≠ 1`.
 - **Amendment check (ix), done.** Every `Li(x^β)` inside `exceptionalTerm` has a genuine
   argument, not a junk value.
   1. `n_E > 1` gives `|d_E| ≥ 3` (Mathlib `abs_discr_gt_two`).
