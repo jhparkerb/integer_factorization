@@ -82,21 +82,24 @@ theorem finB_chDraw (P : Params) (f : Polynomial ℤ) : (prim.chDraw P f).FinB :
 number of passes, so it has bounded space and finitely many outputs; `sqrtChargeC` is it
 (`sqrtChargeC_eq`). -/
 
-theorem finB_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C n a).FinB := by unfold mod3C; finB_tac
+theorem finB_mod3C (P a : ℤ) : (prim.mod3C P a).FinB := by
+  unfold mod3C; split
+  · exact Comp.finB_pure _
+  · finB_tac
 
 macro_rules
   | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_mod3C _ _ _)
 
-theorem finB_zRedC (n : ℕ) (l : List ℤ) : (prim.zRedC n l).FinB := by
+theorem finB_zRedC (P : ℤ) (l : List ℤ) : (prim.zRedC P l).FinB := by
   unfold zRedC; finB_fl_tac
 
-theorem finB_zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) : (prim.zLinC n t a b).FinB := by
+theorem finB_zLinC (P t : ℤ) (a b : List ℤ) : (prim.zLinC P t a b).FinB := by
   unfold zLinC subMulMod3C; finB_fl_tac
 
-theorem finB_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC n a b).FinB := by
+theorem finB_zMulC (P : ℤ) (a b : List ℤ) : (prim.zMulC P a b).FinB := by
   unfold zMulC zMulPass mulMod3C addMod3C; finB_fl_tac
 
-theorem finB_zRemC (n : ℕ) (fl a : List ℤ) : (prim.zRemC n fl a).FinB := by
+theorem finB_zRemC (P : ℤ) (fl a : List ℤ) : (prim.zRemC P fl a).FinB := by
   unfold zRemC zRemPass subMulMod3C; finB_fl_tac
 
 theorem finB_zMulZC (a b : List ℤ) : (prim.zMulZC a b).FinB := by
@@ -105,7 +108,7 @@ theorem finB_zMulZC (a b : List ℤ) : (prim.zMulZC a b).FinB := by
 theorem finB_zRemZC (fl a : List ℤ) : (prim.zRemZC fl a).FinB := by
   unfold zRemZC zRemZPass subMulC; finB_fl_tac
 
-theorem finB_balListC (N : ℕ) (l : List ℤ) : (prim.balListC N l).FinB := by
+theorem finB_balListC (P : ℤ) (l : List ℤ) : (prim.balListC P l).FinB := by
   unfold balListC balStepC; finB_fl_tac
 
 theorem finB_powSqC (x : ℤ) (e : ℕ) : (prim.powSqC x e).FinB := by
@@ -154,14 +157,14 @@ theorem finB_initC (fl Γl : List ℤ) (d : ℕ) : (prim.initC fl Γl d).FinB :=
 
 theorem finB_kC (B : ℕ) : (prim.kC B).FinB := by unfold kC kPass; finB_tac
 
-theorem finB_chainC (K : ℕ) (fl Γl : List ℤ) : (prim.chainC K fl Γl).FinB := by
+theorem finB_chainC (pw : List ℤ) (K : ℕ) (fl Γl : List ℤ) : (prim.chainC pw K fl Γl).FinB := by
   unfold chainC chainPass; finB_tac
 
-theorem finB_newtonC (tbl : List (List ℤ × List ℤ)) (K : ℕ) (s0 : List ℤ × List ℤ) :
-    (prim.newtonC tbl K s0).FinB := by
+theorem finB_newtonC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (K : ℕ)
+    (s0 : List ℤ × List ℤ) : (prim.newtonC pw tbl K s0).FinB := by
   unfold newtonC newtonPassC; finB_tac
 
-theorem finB_finalC (N B : ℕ) (fl Γl βK : List ℤ) : (prim.finalC N B fl Γl βK).FinB := by
+theorem finB_finalC (P : ℤ) (B : ℕ) (fl Γl βK : List ℤ) : (prim.finalC P B fl Γl βK).FinB := by
   unfold finalC; finB_tac
 
 /-- **Lemma 5.2's algorithm has bounded space and finitely many outputs** (on every input). -/
@@ -173,8 +176,8 @@ theorem finB_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : 
     Comp.finB_bind (prim.finB_initC _ _ _) fun o => ?_
   rcases o with _ | s0
   · exact Comp.finB_pure _
-  · exact Comp.finB_bind (prim.finB_kC _) fun _ => Comp.finB_bind (prim.finB_chainC _ _ _)
-      fun _ => Comp.finB_bind (prim.finB_newtonC _ _ _) fun _ => prim.finB_finalC _ _ _ _ _
+  · exact Comp.finB_bind (prim.finB_kC _) fun _ => Comp.finB_bind (prim.finB_chainC _ _ _ _)
+      fun _ => Comp.finB_bind (prim.finB_newtonC _ _ _ _) fun _ => prim.finB_finalC _ _ _ _ _
 
 end Primitives
 

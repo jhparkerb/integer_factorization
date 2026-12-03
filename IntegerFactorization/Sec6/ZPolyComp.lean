@@ -16,9 +16,11 @@ or zero test, no loop counter, no data movement).
 **Representation.** A residue mod `(3ⁿ, f)` is a list of integers (lowest degree first) with
 entries in `[0, 3ⁿ)`; `f = Xᵈ + ∑_{j<d} f_j Xʲ` monic is given by the list `fl` of its `d` lower
 coefficients, reduced mod `3ⁿ`. Every entry is reduced mod `3ⁿ` (one §2.1 division) right after
-it is formed, so every integer handled has `O(n)` bits.
+it is formed, so every integer handled has `O(n)` bits. The routines take the modulus `P = 3ⁿ`
+itself, as a value the run has computed (Lemma 5.2's table of the powers `3^{2^k}`, `kC`), and
+compute no power of `3`; their lemmas are stated at `P = 3 ^ n`.
 
-* `mod3C`: `a mod 3ⁿ`; `mulMod3C`, `addMod3C`, `subMulMod3C`: `xy`, `x + y`, `s − tc` mod `3ⁿ`;
+* `mod3C`: `a mod P`; `mulMod3C`, `addMod3C`, `subMulMod3C`: `xy`, `x + y`, `s − tc` mod `3ⁿ`;
 * `zRedC`: coefficientwise reduction mod `3ⁿ`;
 * `zLinC`: `a − t b` mod `3ⁿ`, coefficientwise (`a` padded with zeros to the length of `b`);
 * `zMulC`: schoolbook product mod `3ⁿ` (an overwrite loop over `a`, last entry first);
@@ -143,47 +145,48 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- `a mod 3ⁿ ∈ [0, 3ⁿ)` by the §2.1 division with remainder. -/
-noncomputable def mod3C (n : ℕ) (a : ℤ) : Comp ℤ :=
-  (prim.divmod a (3 ^ n) (three_pow_ne_zero n)).run >>=ᶜ fun qr => Comp.pure qr.2
+/-- `a mod P` by the §2.1 division with remainder, for the modulus `P = 3ⁿ` the run has computed
+(the test `P = 0`, never true there, is a comparison and not charged). -/
+noncomputable def mod3C (P : ℤ) (a : ℤ) : Comp ℤ :=
+  if h : P = 0 then Comp.pure a else (prim.divmod a P h).run >>=ᶜ fun qr => Comp.pure qr.2
 
 /-- `x y mod 3ⁿ` (§2.1 multiplication, then division). -/
-noncomputable def mulMod3C (n : ℕ) (x y : ℤ) : Comp ℤ := (prim.mul x y).run >>=ᶜ prim.mod3C n
+noncomputable def mulMod3C (P : ℤ) (x y : ℤ) : Comp ℤ := (prim.mul x y).run >>=ᶜ prim.mod3C P
 
 /-- `(x + y) mod 3ⁿ` (§2.1 addition, then division). -/
-noncomputable def addMod3C (n : ℕ) (x y : ℤ) : Comp ℤ := (prim.add x y).run >>=ᶜ prim.mod3C n
+noncomputable def addMod3C (P : ℤ) (x y : ℤ) : Comp ℤ := (prim.add x y).run >>=ᶜ prim.mod3C P
 
 /-- `(s − t c) mod 3ⁿ` (§2.1 multiplication, subtraction, division). -/
-noncomputable def subMulMod3C (n : ℕ) (t s c : ℤ) : Comp ℤ :=
-  (prim.mul t c).run >>=ᶜ fun u => prim.subC s u >>=ᶜ prim.mod3C n
+noncomputable def subMulMod3C (P : ℤ) (t s c : ℤ) : Comp ℤ :=
+  (prim.mul t c).run >>=ᶜ fun u => prim.subC s u >>=ᶜ prim.mod3C P
 
-/-- Coefficientwise reduction mod `3ⁿ`. -/
-noncomputable def zRedC (n : ℕ) (l : List ℤ) : Comp (List ℤ) := flMapC (prim.mod3C n) l
+/-- Coefficientwise reduction mod `P`. -/
+noncomputable def zRedC (P : ℤ) (l : List ℤ) : Comp (List ℤ) := flMapC (prim.mod3C P) l
 
-/-- `a − t b` mod `3ⁿ`, coefficientwise (`a` padded with zeros to the length of `b`). -/
-noncomputable def zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) : Comp (List ℤ) :=
-  flZipC (prim.subMulMod3C n t) (pad a b.length) b
+/-- `a − t b` mod `P`, coefficientwise (`a` padded with zeros to the length of `b`). -/
+noncomputable def zLinC (P : ℤ) (t : ℤ) (a b : List ℤ) : Comp (List ℤ) :=
+  flZipC (prim.subMulMod3C P t) (pad a b.length) b
 
-/-- One pass of the schoolbook product mod `3ⁿ`: from the product `r` of the entries after `x`
+/-- One pass of the schoolbook product mod `P`: from the product `r` of the entries after `x`
 (with `b`), `x b + X r`. -/
-noncomputable def zMulPass (n : ℕ) (b : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
-  flMapC (prim.mulMod3C n x) b >>=ᶜ fun xb => flZipC (prim.addMod3C n) xb (0 :: r)
+noncomputable def zMulPass (P : ℤ) (b : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
+  flMapC (prim.mulMod3C P x) b >>=ᶜ fun xb => flZipC (prim.addMod3C P) xb (0 :: r)
 
-/-- **Product mod `3ⁿ`** (schoolbook): an overwrite loop over `a` from its last entry. -/
-noncomputable def zMulC (n : ℕ) (a b : List ℤ) : Comp (List ℤ) :=
-  Comp.iterate (prim.zMulPass n b) a.reverse []
+/-- **Product mod `P`** (schoolbook): an overwrite loop over `a` from its last entry. -/
+noncomputable def zMulC (P : ℤ) (a b : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.zMulPass P b) a.reverse []
 
-/-- One pass of the remainder by the monic `Xᵈ + fl` mod `3ⁿ` on the entry `x`: `s = x + X r`;
+/-- One pass of the remainder by the monic `Xᵈ + fl` mod `P` on the entry `x`: `s = x + X r`;
 if `r` has `d` entries, the top coefficient `t` of `s` is cleared by `s − t (Xᵈ + fl)` (the
 length test is not charged). -/
-noncomputable def zRemPass (n : ℕ) (fl : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
-  if r.length = fl.length then flZipC (prim.subMulMod3C n (r.getLastD 0)) (x :: r).dropLast fl
+noncomputable def zRemPass (P : ℤ) (fl : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
+  if r.length = fl.length then flZipC (prim.subMulMod3C P (r.getLastD 0)) (x :: r).dropLast fl
   else Comp.pure (x :: r)
 
-/-- **Remainder by the monic `Xᵈ + fl` mod `3ⁿ`**: an overwrite loop over `a` from its last
+/-- **Remainder by the monic `Xᵈ + fl` mod `P`**: an overwrite loop over `a` from its last
 entry, the state the remainder of the entries seen so far. -/
-noncomputable def zRemC (n : ℕ) (fl a : List ℤ) : Comp (List ℤ) :=
-  Comp.iterate (prim.zRemPass n fl) a.reverse []
+noncomputable def zRemC (P : ℤ) (fl a : List ℤ) : Comp (List ℤ) :=
+  Comp.iterate (prim.zRemPass P fl) a.reverse []
 
 /-! ### Costs of the elementary steps -/
 
@@ -204,7 +207,7 @@ theorem detB_prim2 {α : Type} [Sized α] {v : α} {a b : ℤ} (hE : 1 ≤ E) (h
     (Nat.mul_le_mul_left _ hm)
 
 theorem detB_mod3C (n : ℕ) {a : ℤ} (hE : 1 ≤ E) (ha : Fits E a) (h3 : Fits E (3 ^ n)) :
-    Comp.DetB (prim.mod3C n a) (a % 3 ^ n) (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1)) := by
+    Comp.DetB (prim.mod3C (3 ^ n) a) (a % 3 ^ n) (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1)) := by
   have hq : Fits E (a / 3 ^ n) := by
     unfold Fits at *
     have := Int.natAbs_ediv_le_natAbs a (3 ^ n)
@@ -214,6 +217,8 @@ theorem detB_mod3C (n : ℕ) {a : ℤ} (hE : 1 ≤ E) (ha : Fits E a) (h3 : Fits
     have h1 := emod_three_pow n a
     have : (a % 3 ^ n).natAbs < ((3 : ℤ) ^ n).natAbs := by omega
     omega
+  unfold mod3C
+  rw [dif_neg (three_pow_ne_zero n)]
   refine ((prim.detB_prim2 hE ha h3 (prim.divmod a (3 ^ n) (three_pow_ne_zero n))).bind
     (f := fun qr : ℤ × ℤ => Comp.pure qr.2) (Comp.detB_pure _)).mono (le_of_eq (add_zero _)) ?_
   have h1 := bits_le_of_fits hq
@@ -228,7 +233,7 @@ theorem fits_mod {n : ℕ} (h3 : Fits E (3 ^ n)) (a : ℤ) : Fits E (a % 3 ^ n) 
 
 theorem detB_mulMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy : Fits E y)
     (hxy : Fits E (x * y)) (h3 : Fits E (3 ^ n)) :
-    Comp.DetB (prim.mulMod3C n x y) (mulV n x y) (prim.zU E) (prim.zW E) := by
+    Comp.DetB (prim.mulMod3C (3 ^ n) x y) (mulV n x y) (prim.zU E) (prim.zW E) := by
   refine ((prim.detB_prim2 hE hx hy (prim.mul x y)).bind
     (prim.detB_mod3C n hE hxy h3)).mono ?_ ?_
   · unfold zU; nlinarith
@@ -239,7 +244,7 @@ theorem detB_mulMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy :
 
 theorem detB_addMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy : Fits E y)
     (hxy : Fits E (x + y)) (h3 : Fits E (3 ^ n)) :
-    Comp.DetB (prim.addMod3C n x y) (addV n x y) (prim.zU E) (prim.zW E) := by
+    Comp.DetB (prim.addMod3C (3 ^ n) x y) (addV n x y) (prim.zU E) (prim.zW E) := by
   refine ((prim.detB_prim2 hE hx hy (prim.add x y)).bind
     (prim.detB_mod3C n hE hxy h3)).mono ?_ ?_
   · unfold zU; nlinarith
@@ -250,7 +255,7 @@ theorem detB_addMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy :
 
 theorem detB_subMulMod3C (n : ℕ) {t s c : ℤ} (hE : 1 ≤ E) (ht : Fits E t) (hs : Fits E s)
     (hc : Fits E c) (htc : Fits E (t * c)) (hd : Fits E (s - t * c)) (h3 : Fits E (3 ^ n)) :
-    Comp.DetB (prim.subMulMod3C n t s c) (subMulV n t s c) (prim.zU E) (prim.zW E) := by
+    Comp.DetB (prim.subMulMod3C (3 ^ n) t s c) (subMulV n t s c) (prim.zU E) (prim.zW E) := by
   have hn : Fits E (-(t * c)) := by unfold Fits at *; rwa [Int.natAbs_neg]
   have hsub : Comp.DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) := by
     exact prim.detB_prim2 hE hs hn (prim.add s (-(t * c)))

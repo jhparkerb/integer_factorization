@@ -17,37 +17,9 @@ docstring of each changed definition and the matching `docs/costs.md` §C row ch
 bit-length and comparison tests stay uncharged (`docs/costs.md` §A). Once a class is fixed, the
 glue audit lists none of its findings and its `knownDefect` entries are removed.
 
-Each class has a short ID (V-E, V-F), which the glue audit's reasons cite. Each table lists a
+Each class has a short ID (V-F), which the glue audit's reasons cite. Each table lists a
 class's findings: the site (the definition of `Factor`'s code) and the op (the constant computed
 free there), as the glue audit prints them.
-
-<a id="v-e"></a>
-## The moduli `3^{2^k}` of Lemma 5.2 computed outside a charge (V-E)
-
-| Sites | Op | Computed free |
-|---|---|---|
-| `Primitives.mod3C` | `HPow.hPow@Int` | the modulus `3^n` of every reduction (Sec6/ZPolyComp.lean) |
-| `Primitives.balStepC` | `HPow.hPow@Int` | the `3^N` of the balanced representative (Sec6/ZPolyInt.lean) |
-| `Primitives.chainC`, `Primitives.chainPass`, `Primitives.newtonPassC`, `Primitives.sqrtC` | `HPow.hPow@Nat` | the moduli of the passes (Sec6/Lemma52Comp.lean) |
-
-The algorithm of Lemma 5.2 (`prim.sqrtC`, PDF pp. 43–44) works modulo `(3^{2^k}, f̃_ι)` for
-`k = K, …, 0`. `kC` computes `3, 3², 3⁴, …, 3^{2^K}` by §2.1 `mul` (charged) but keeps only the
-last power and `K`, and `sqrtC` then drops the power and keeps `K`. Every reduction `mod3C n a`
-then divides by `3 ^ n` (with `n = 2^k`) computed free, and `balStepC` subtracts `3 ^ N` computed
-free: numbers of up to `B_bit` bits, once per coefficient per pass. The exponent `2^k` is index
-arithmetic (it is at most `B_bit + 2`); the free work is the power `3^{2^k}`.
-
-Fix: the run computes each modulus once, charged, and reads it where it is used. For example, `kC`
-keeps the list `[3^{2^0}, …, 3^{2^K}]` (its passes already compute these by `mul`), `sqrtC` holds
-it (its bits are counted by the bind; they sum to `O(B_bit)`, within Lemma 5.2's `O(d² B_bit)`
-space), and `chainC`, `newtonC` and `newtonPassC`, `zRedC`, `zLinC`, `zMulC`, `zRemC`, `mod3C`,
-`finalC`, `balListC` and `balStepC` take the modulus (an entry of the table) instead of recomputing
-`3 ^ n`. The value proofs (the `detVal_*` lemmas, Sec6/Lemma52Main.lean, Sec6/Lemma52Newton.lean)
-get the table's entries from `detB_kC`. The cost proofs (`detB_kC`, `detB_chainC`,
-`detB_newtonPassC`, `detB_newtonC`, `detB_finalC`, `Primitives.detB_sqrtC`, the constants
-`sqrtTimeConst` and `sqrtSpaceConst`) and the `docs/costs.md` §C rows for `kC`, the residues, the
-Newton pass and the balanced representative follow. `sqrtChargeC_eq` and `detVal_sqrtC`
-(Sec6/Finisher.lean) keep working.
 
 <a id="v-f"></a>
 ## The coefficient vectors `c(c̃)` and the coefficients of `f̃_ι` are never computed (V-F)

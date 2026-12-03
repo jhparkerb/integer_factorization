@@ -773,9 +773,6 @@ def rStored : String :=
 
 /-! Known-defect reasons: the class of the v0 defect and its section of `docs/known-defects.md`. -/
 
-def rVE : String :=
-  "v0 defect V-E, deferred: the moduli 3^{2^k} of Lemma 5.2 computed outside a charge; \
-  docs/known-defects.md#v-e"
 def rVF : String :=
   "v0 defect V-F, deferred: the coefficient vectors c(c̃) and the coefficients of f̃_ι are never \
   computed by the run; docs/known-defects.md#v-f"
@@ -840,7 +837,8 @@ def allowlist : List Entry := [
   .allow (opAt ``HAppend.hAppend ``List) (.only [``Comp.iidPass, ``Comp.mapPass, ``Comp.pushPass,
       ``Comp.seqPass, ``DescCtx.algNodeC, ``PhaseC.collectPass, ``PhaseC.listPass,
       ``PhaseC.parityC, ``PhaseC.relCheckC, ``PhaseC.trialC, ``Primitives.factorC,
-      ``Primitives.flScalePass, ``Primitives.flZipC, ``Primitives.initC, ``Primitives.procC]) rMove,
+      ``Primitives.flScalePass, ``Primitives.flZipC, ``Primitives.initC, ``Primitives.kPass,
+      ``Primitives.procC]) rMove,
   .allow (opAt ``HMul.hMul ``Nat) (.only [``Comp.bitPass]) rMove,
   .allow (op ``IntegerFactorization.Comp.listToFin) (.only [``Comp.iidDraw]) rMove,
   .allow (op ``IntegerFactorization.FlPoly.repZ) (.only [``Primitives.chDraw]) rMove,
@@ -862,9 +860,11 @@ def allowlist : List Entry := [
   .allow (op ``List.filter) (.only [``PhaseC.sideYC]) rMove,
   .allow (op ``List.flatMap) (.only [``PhaseC.primeYC, ``PhaseC.sideYC, ``PhaseC.yC]) rMove,
   .allow (op ``List.get) (.only [``Comp.mapC, ``PhaseC.sqrtSideC]) rMove,
-  .allow (op ``List.getD) (.only [``PhaseC.yzComp, ``Primitives.newtonPassC]) rMove,
+  .allow (op ``List.getD) (.only [``PhaseC.yzComp, ``Primitives.chainC, ``Primitives.chainPass,
+      ``Primitives.newtonPassC, ``Primitives.sqrtC]) rMove,
   .allow (op ``List.getLastD) (.only [``Primitives.flDivModC, ``Primitives.flDivPass,
-      ``Primitives.flGcdC, ``Primitives.zRemPass, ``Primitives.zRemZPass]) rMove,
+      ``Primitives.flGcdC, ``Primitives.kPass, ``Primitives.zRemPass, ``Primitives.zRemZPass]
+    ) rMove,
   .allow (op ``List.headD) (.only [``Primitives.chainPass, ``Primitives.czFinishC]) rMove,
   .allow (op ``List.map) (.only [``PhaseC.hornModC, ``PhaseC.primeYC, ``PhaseC.relCheckC,
       ``PhaseC.step45C, ``PhaseC.trialC, ``PhaseC.yzComp, ``Primitives.czFinishC]) rMove,
@@ -926,9 +926,6 @@ def allowlist : List Entry := [
     field exists almost surely on the setups the phase accepts (SetupOK.sqrt), and where none \
     exists sqrtSideC returns none at no cost (PDF p. 43)",
   -- known defects: v0 defects whose fixes the owner deferred until the planned v1 work is done
-  .knownDefect (opAt ``HPow.hPow ``Int) [``Primitives.mod3C, ``Primitives.balStepC] rVE,
-  .knownDefect (opAt ``HPow.hPow ``Nat) [``Primitives.chainC, ``Primitives.chainPass,
-      ``Primitives.newtonPassC, ``Primitives.sqrtC] rVE,
   .knownDefect (op ``IntegerFactorization.DescCtx.cds) [``DescCtx.algNodeC,
       ``DescCtx.descentTreeC] rVF,
   .knownDefect (op ``IntegerFactorization.DescCtx.cf) [``DescCtx.fC] rVF,

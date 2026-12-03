@@ -20,7 +20,9 @@ the §2.1 integer primitives (PDF p. 7) and the one step whose cost the paper st
    `γ₀ := (2β₀)^{3^d−2}`"), with the `𝔽₃[X]` routines of `FlPolyComp` (`flRedC`, `flPowModC`,
    `flMulC`) and `3^d` by `powC`; the test `= 1` is not charged.
 4. **`K`** (`kC`; p. 43: "Let `K ∈ ℕ` be minimal with `3^{2^K} > 2^{B_bit+2}`"): `3, 3², 3⁴, …` by
-   §2.1 squarings until the (uncharged) comparison holds.
+   §2.1 squarings until the (uncharged) comparison holds. The run keeps the table
+   `[3^{2^0}, …, 3^{2^K}]` of these powers (`pow3Table K`) and reads every modulus of steps 5–7
+   from it; no step computes a power of `3` outside a charge.
 5. **The residues of `f̃` and `Γ̃ mod f̃` mod `3^{2^k}`, `k = K, …, 0`** (`chainC`; paper silent
    on how `mod (3^{2^k}, f̃_ι)` is computed): reduced once mod `3^{2^K}`, then each from the next
    (§2.1 divisions).
@@ -89,6 +91,50 @@ theorem DetB.of_eq {α : Type} {c : Comp α} {v w : α} {t s : ℕ} (h : DetB c 
 
 end Comp
 
+namespace HenselSqrt
+
+theorem fits_three_pow (k : ℕ) : Fits (2 ^ (k + 1)) ((3 : ℤ) ^ 2 ^ k) := by
+  unfold Fits
+  rw [Int.natAbs_pow]
+  simp only [Int.reduceAbs]
+  have h1 : (3 : ℕ) ^ 2 ^ k < 4 ^ 2 ^ k :=
+    Nat.pow_lt_pow_left (by norm_num) (pow_ne_zero _ two_ne_zero)
+  have h2 : (4 : ℕ) ^ 2 ^ k = 2 ^ 2 ^ (k + 1) := by
+    rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, pow_succ, mul_comm]
+  omega
+
+/-- The table `[3^{2^0}, …, 3^{2^K}]` of the moduli of Lemma 5.2 (PDF p. 43), the value `kC`
+computes and the run holds. -/
+def pow3Table (K : ℕ) : List ℤ := (List.range (K + 1)).map fun j => (3 : ℤ) ^ 2 ^ j
+
+theorem pow3Table_succ (K : ℕ) : pow3Table (K + 1) = pow3Table K ++ [3 ^ 2 ^ (K + 1)] := by
+  rw [pow3Table, List.range_succ, List.map_append]; rfl
+
+theorem getD_pow3Table {K j : ℕ} (h : j ≤ K) : (pow3Table K).getD j 0 = 3 ^ 2 ^ j := by
+  rw [pow3Table, List.getD_eq_getElem _ _ (by simp; omega)]; simp
+
+theorem getLastD_pow3Table (K : ℕ) : (pow3Table K).getLastD 0 = 3 ^ 2 ^ K := by
+  cases K with
+  | zero => rfl
+  | succ K => rw [pow3Table_succ, List.getLastD_eq_getLast?, List.getLast?_concat]; rfl
+
+/-- The bits of the table: `≤ 2^{K+2} + K`. -/
+theorem bits_pow3Table : ∀ K, Sized.bits (pow3Table K) ≤ 2 ^ (K + 2) + K
+  | 0 => by decide
+  | K + 1 => by
+    have ih := bits_pow3Table K
+    have hb := bits_le_of_fits (fits_three_pow (K + 1))
+    have e : Sized.bits (pow3Table (K + 1)) =
+        Sized.bits (pow3Table K) + Sized.bits ((3 : ℤ) ^ 2 ^ (K + 1)) := by
+      rw [pow3Table_succ]
+      show ((pow3Table K ++ _).map Sized.bits).sum + 1 = ((pow3Table K).map Sized.bits).sum + 1 + _
+      simp; ring
+    have e2 : 2 ^ (K + 1 + 2) = 2 * 2 ^ (K + 2) := by ring
+    have e3 : 2 ^ (K + 1 + 1) = 2 ^ (K + 2) := rfl
+    omega
+
+end HenselSqrt
+
 namespace Primitives
 
 variable (prim : Primitives)
@@ -142,60 +188,67 @@ noncomputable def initC (fl Γl : List ℤ) (d : ℕ) : Comp (Option (List ℤ �
 
 /-! ### `K` -/
 
-/-- One pass of the search for `K`: while `P = 3^{2^k} ≤ 2^{B+2}` (comparison not charged),
-square `P` (§2.1 `mul`) and count (the counter is not charged). -/
-noncomputable def kPass (B : ℕ) (_ : ℕ) (s : ℤ × ℕ) : Comp (ℤ × ℕ) :=
-  if 2 ^ (B + 2) < s.1 then Comp.pure s else
-    (prim.mul s.1 s.1).run >>=ᶜ fun P => Comp.pure (P, s.2 + 1)
+/-- One pass of the search for `K`, on the table `[3^{2^0}, …, 3^{2^k}]` and `k`: while
+`P = 3^{2^k} ≤ 2^{B+2}` (its last entry; comparison not charged), square `P` (§2.1 `mul`), append
+the square to the table and count (the counter is not charged). -/
+noncomputable def kPass (B : ℕ) (_ : ℕ) (s : List ℤ × ℕ) : Comp (List ℤ × ℕ) :=
+  if 2 ^ (B + 2) < s.1.getLastD 0 then Comp.pure s else
+    (prim.mul (s.1.getLastD 0) (s.1.getLastD 0)).run >>=ᶜ fun P => Comp.pure (s.1 ++ [P], s.2 + 1)
 
 /-- **`K`, minimal with `3^{2^K} > 2^{B+2}`** (PDF p. 43): an overwrite loop of `B + 2` passes
-(`K ≤ B + 2`, so the bound is never reached). Returns `(3^{2^K}, K)`. -/
-noncomputable def kC (B : ℕ) : Comp (ℤ × ℕ) :=
-  Comp.iterate (prim.kPass B) (List.range (B + 2)) (3, 0)
+(`K ≤ B + 2`, so the bound is never reached). Returns the table `[3^{2^0}, …, 3^{2^K}]` of the
+moduli of the later steps (`pow3Table K`), and `K`. -/
+noncomputable def kC (B : ℕ) : Comp (List ℤ × ℕ) :=
+  Comp.iterate (prim.kPass B) (List.range (B + 2)) ([3], 0)
 
 /-! ### The residues mod `3^{2^k}` -/
 
 /-- One pass of the chain: from the table whose first entry is `(f̃, Γ̃ mod f̃) mod 3^{2^{k+1}}`,
-prepend the entry mod `3^{2^k}` (coefficientwise §2.1 divisions). -/
-noncomputable def chainPass (k : ℕ) (tbl : List (List ℤ × List ℤ)) :
+prepend the entry mod `3^{2^k}` (coefficientwise §2.1 divisions; the modulus is the entry `k` of
+the table `pw` of `kC`). -/
+noncomputable def chainPass (pw : List ℤ) (k : ℕ) (tbl : List (List ℤ × List ℤ)) :
     Comp (List (List ℤ × List ℤ)) :=
-  prim.zRedC (2 ^ k) (tbl.headD ([], [])).1 >>=ᶜ fun f0 =>
-  prim.zRedC (2 ^ k) (tbl.headD ([], [])).2 >>=ᶜ fun g0 => Comp.pure ((f0, g0) :: tbl)
+  prim.zRedC (pw.getD k 0) (tbl.headD ([], [])).1 >>=ᶜ fun f0 =>
+  prim.zRedC (pw.getD k 0) (tbl.headD ([], [])).2 >>=ᶜ fun g0 => Comp.pure ((f0, g0) :: tbl)
 
 /-- **The table `(f̃ mod 3^{2^k}, (Γ̃ mod f̃) mod 3^{2^k})`, `k = 0, …, K`**: reduce mod
-`3^{2^K}`, then an overwrite loop over `k = K−1, …, 0`. -/
-noncomputable def chainC (K : ℕ) (fl Γl : List ℤ) : Comp (List (List ℤ × List ℤ)) :=
-  prim.zRedC (2 ^ K) fl >>=ᶜ fun fK => prim.zRedC (2 ^ K) Γl >>=ᶜ fun gK =>
-  Comp.iterate prim.chainPass (List.range K).reverse [(fK, gK)]
+`3^{2^K}`, then an overwrite loop over `k = K−1, …, 0` (the moduli read from the table `pw` of
+`kC`). -/
+noncomputable def chainC (pw : List ℤ) (K : ℕ) (fl Γl : List ℤ) : Comp (List (List ℤ × List ℤ)) :=
+  prim.zRedC (pw.getD K 0) fl >>=ᶜ fun fK => prim.zRedC (pw.getD K 0) Γl >>=ᶜ fun gK =>
+  Comp.iterate (prim.chainPass pw) (List.range K).reverse [(fK, gK)]
 
 /-! ### The Newton loop -/
 
 /-- **One Newton pass `k`** (PDF p. 43) on `(β_k, γ_k)`:
 `γ_{k+1} := γ_k(2 − 2β_kγ_k) mod (3^{2^k}, f̃)`,
 `β_{k+1} := (β_k + (Γ_K − β_k²)γ_{k+1}) mod (3^{2^{k+1}}, f̃)`, with the table entries `k`
-and `k + 1` for `f̃` and `Γ_K`. -/
-noncomputable def newtonPassC (tbl : List (List ℤ × List ℤ)) (k : ℕ) (s : List ℤ × List ℤ) :
-    Comp (List ℤ × List ℤ) :=
-  prim.zMulC (2 ^ k) s.1 s.2 >>=ᶜ fun t1 => prim.zLinC (2 ^ k) 2 [2] t1 >>=ᶜ fun t2 =>
-  prim.zMulC (2 ^ k) s.2 t2 >>=ᶜ fun t3 =>
-  prim.zRemC (2 ^ k) (tbl.getD k ([], [])).1 t3 >>=ᶜ fun γ' =>
-  prim.zMulC (2 ^ (k + 1)) s.1 s.1 >>=ᶜ fun u1 =>
-  prim.zLinC (2 ^ (k + 1)) 1 (tbl.getD (k + 1) ([], [])).2 u1 >>=ᶜ fun u2 =>
-  prim.zMulC (2 ^ (k + 1)) u2 γ' >>=ᶜ fun u3 => prim.zLinC (2 ^ (k + 1)) (-1) s.1 u3 >>=ᶜ
-  fun u4 => prim.zRemC (2 ^ (k + 1)) (tbl.getD (k + 1) ([], [])).1 u4 >>=ᶜ fun β' =>
+and `k + 1` for `f̃` and `Γ_K`, and the entries `k` and `k + 1` of the table `pw` of `kC` for the
+moduli `3^{2^k}` and `3^{2^{k+1}}`. -/
+noncomputable def newtonPassC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (k : ℕ)
+    (s : List ℤ × List ℤ) : Comp (List ℤ × List ℤ) :=
+  prim.zMulC (pw.getD k 0) s.1 s.2 >>=ᶜ fun t1 => prim.zLinC (pw.getD k 0) 2 [2] t1 >>=ᶜ fun t2 =>
+  prim.zMulC (pw.getD k 0) s.2 t2 >>=ᶜ fun t3 =>
+  prim.zRemC (pw.getD k 0) (tbl.getD k ([], [])).1 t3 >>=ᶜ fun γ' =>
+  prim.zMulC (pw.getD (k + 1) 0) s.1 s.1 >>=ᶜ fun u1 =>
+  prim.zLinC (pw.getD (k + 1) 0) 1 (tbl.getD (k + 1) ([], [])).2 u1 >>=ᶜ fun u2 =>
+  prim.zMulC (pw.getD (k + 1) 0) u2 γ' >>=ᶜ fun u3 =>
+  prim.zLinC (pw.getD (k + 1) 0) (-1) s.1 u3 >>=ᶜ fun u4 =>
+  prim.zRemC (pw.getD (k + 1) 0) (tbl.getD (k + 1) ([], [])).1 u4 >>=ᶜ fun β' =>
   Comp.pure (β', γ')
 
 /-- **The Newton loop** for `k = 0, …, K−1` (an overwrite loop). -/
-noncomputable def newtonC (tbl : List (List ℤ × List ℤ)) (K : ℕ) (s0 : List ℤ × List ℤ) :
-    Comp (List ℤ × List ℤ) :=
-  Comp.iterate (prim.newtonPassC tbl) (List.range K) s0
+noncomputable def newtonC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (K : ℕ)
+    (s0 : List ℤ × List ℤ) : Comp (List ℤ × List ℤ) :=
+  Comp.iterate (prim.newtonPassC pw tbl) (List.range K) s0
 
 /-! ### The final test -/
 
-/-- **The final test** (PDF p. 44) on `β_K` (residue mod `3^N`, `N = 2^K`): `β̂`, `β̂² mod f̃` over
-`ℤ`, and the (uncharged) tests `β̂² ≡ Γ̃ (mod f̃)` and `|b̂_j| ≤ 2^B`. -/
-noncomputable def finalC (N B : ℕ) (fl Γl βK : List ℤ) : Comp (Option ℤ[X]) :=
-  prim.balListC N βK >>=ᶜ fun βh => prim.zMulZC βh βh >>=ᶜ fun sq =>
+/-- **The final test** (PDF p. 44) on `β_K` (residue mod `P = 3^N`, `N = 2^K`, the last entry of
+the table of `kC`): `β̂`, `β̂² mod f̃` over `ℤ`, and the (uncharged) tests `β̂² ≡ Γ̃ (mod f̃)` and
+`|b̂_j| ≤ 2^B`. -/
+noncomputable def finalC (P : ℤ) (B : ℕ) (fl Γl βK : List ℤ) : Comp (Option ℤ[X]) :=
+  prim.balListC P βK >>=ᶜ fun βh => prim.zMulZC βh βh >>=ᶜ fun sq =>
   prim.zRemZC fl sq >>=ᶜ fun r =>
   Comp.pure (if pad r Γl.length = Γl ∧ ∀ a ∈ βh, |a| ≤ 2 ^ B then some (toPolyR ℤ βh) else none)
 
@@ -233,8 +286,8 @@ noncomputable def sqrtC [sc : StatedStepCosts prim.C] (F : FormField) (N M m : �
   match o with
   | none => Comp.pure none
   | some s0 =>
-    prim.kC B >>=ᶜ fun PK => prim.chainC PK.2 F.flist Γl >>=ᶜ fun tbl =>
-    prim.newtonC tbl PK.2 s0 >>=ᶜ fun s => prim.finalC (2 ^ PK.2) B F.flist Γl s.1
+    prim.kC B >>=ᶜ fun PK => prim.chainC PK.1 PK.2 F.flist Γl >>=ᶜ fun tbl =>
+    prim.newtonC PK.1 tbl PK.2 s0 >>=ᶜ fun s => prim.finalC (PK.1.getD PK.2 0) B F.flist Γl s.1
 
 /-! ### Cost of square-and-multiply -/
 
@@ -847,29 +900,35 @@ theorem sum_range_four_pow (K : ℕ) : ∀ n : ℕ,
       rw [if_neg hn, e1]
       omega
 
-/-- **The search for `K`** (PDF p. 43): returns `(3^{2^K}, K)`, time `≤ 8C(B+2)²`. -/
+/-- **The search for `K`** (PDF p. 43): returns the table `[3^{2^0}, …, 3^{2^K}]` and `K`, time
+`≤ 8C(B+2)²`. -/
 theorem detB_kC (B : ℕ) :
-    DetB (prim.kC B) ((3 : ℤ) ^ 2 ^ HenselSqrt.Kf B, HenselSqrt.Kf B) (8 * (prim.C * (B + 2) ^ 2))
-      (10 * (B + 3) + 2 * (prim.C * (B + 2))) := by
+    DetB (prim.kC B) (HenselSqrt.pow3Table (HenselSqrt.Kf B), HenselSqrt.Kf B)
+      (8 * (prim.C * (B + 2) ^ 2)) (20 * (B + 3) + 2 * (prim.C * (B + 2))) := by
   set K := HenselSqrt.Kf B with hK
   have hKB : K ≤ B + 2 := HenselSqrt.Kf_le B
   have h2K : 2 ^ K ≤ 2 * B + 4 := HenselSqrt.two_pow_Kf_le B
-  have hfit : ∀ j, Fits (2 ^ (j + 1)) ((3 : ℤ) ^ 2 ^ j) := fun j => by
-    unfold Fits
-    rw [Int.natAbs_pow]
-    simp only [Int.reduceAbs]
-    have h1 : (3 : ℕ) ^ 2 ^ j < 4 ^ 2 ^ j := Nat.pow_lt_pow_left (by norm_num)
-        (pow_ne_zero _ two_ne_zero)
-    have h2 : (4 : ℕ) ^ 2 ^ j = 2 ^ 2 ^ (j + 1) := by
-      rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, pow_succ, mul_comm]
+  have hfit := HenselSqrt.fits_three_pow
+  have hbits : ∀ k, k ≤ K → Sized.bits (HenselSqrt.pow3Table k, k) ≤ 9 * B + 18 + (B + 3) := by
+    intro k hk
+    change Sized.bits (HenselSqrt.pow3Table k) + Sized.bits k ≤ _
+    have b1 := HenselSqrt.bits_pow3Table k
+    have b2 : Sized.bits k ≤ k + 1 := by
+      show k.size + 1 ≤ k + 1
+      have := Nat.size_le.2 (Nat.lt_two_pow_self (n := k)); omega
+    have h4 : 2 ^ (k + 2) ≤ 4 * 2 ^ K := by
+      rw [show 2 ^ (k + 2) = 4 * 2 ^ k by ring]
+      exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) hk)
     omega
   have hit := DetB.iterate_range_T (step := prim.kPass B)
-    (fun _ s => if 2 ^ (B + 2) < s.1 then s else (s.1 * s.1, s.2 + 1))
-    (fun y s => s = ((3 : ℤ) ^ 2 ^ min y K, min y K))
+    (fun _ s => if 2 ^ (B + 2) < s.1.getLastD 0 then s else
+      (s.1 ++ [s.1.getLastD 0 * s.1.getLastD 0], s.2 + 1))
+    (fun y s => s = (HenselSqrt.pow3Table (min y K), min y K))
     (fun y => prim.C * if y < K then 4 ^ (y + 1) else 0)
-    (10 * (B + 3) + 2 * (prim.C * (B + 2)))
+    (20 * (B + 3) + 2 * (prim.C * (B + 2)))
     (fun y s hs => by
       subst hs
+      simp only [HenselSqrt.getLastD_pow3Table]
       by_cases hy : y < K
       · have hnd : ¬ (2 : ℤ) ^ (B + 2) < (3 : ℤ) ^ 2 ^ min y K := by
           rw [show min y K = y by omega]
@@ -877,27 +936,27 @@ theorem detB_kC (B : ℕ) :
         simp only [hnd, ↓reduceIte, if_pos hy]
         have hyK : 2 ^ (y + 1) ≤ 2 ^ K := Nat.pow_le_pow_right (by norm_num) hy
         unfold kPass
+        simp only [HenselSqrt.getLastD_pow3Table]
         rw [if_neg hnd]
         refine ⟨?_, prim.C * 2 ^ (y + 1) + (2 ^ (y + 2) + 1), ?_, ?_⟩
-        · rw [show min y K = y by omega, show min (y + 1) K = y + 1 by omega, ← pow_two,
-            ← pow_mul, pow_succ]
-        · have h1 := prim.detB_prim2 (Nat.one_le_two_pow) (hfit y) (hfit y)
-            (prim.mul ((3 : ℤ) ^ 2 ^ y) ((3 : ℤ) ^ 2 ^ y))
-          rw [show min y K = y by omega]
+        · rw [show min y K = y by omega, show min (y + 1) K = y + 1 by omega,
+            HenselSqrt.pow3Table_succ, ← pow_two, ← pow_mul, pow_succ]
+        · rw [show min y K = y by omega]
+          have hl : (HenselSqrt.pow3Table y).getLastD 0 = 3 ^ 2 ^ y :=
+            HenselSqrt.getLastD_pow3Table y
+          have hf : Fits (2 ^ (y + 1)) ((HenselSqrt.pow3Table y).getLastD 0) := hl ▸ hfit y
+          have h1 := prim.detB_prim2 (Nat.one_le_two_pow) hf hf
+            (prim.mul ((HenselSqrt.pow3Table y).getLastD 0) ((HenselSqrt.pow3Table y).getLastD 0))
           have hb : Sized.bits ((3 : ℤ) ^ 2 ^ y * (3 : ℤ) ^ 2 ^ y) ≤ 2 ^ (y + 2) + 1 := by
             have := hfit (y + 1)
             rw [← pow_two, ← pow_mul, show 2 ^ y * 2 = 2 ^ (y + 1) by ring]
             exact bits_le_of_fits this
-          refine (h1.bind (f := fun P => Comp.pure (P, y + 1)) (detB_pure _)).mono ?_ ?_
+          refine ((h1.bind (f := fun P => Comp.pure (HenselSqrt.pow3Table y ++ [P], y + 1))
+            (detB_pure _)).of_eq (by rw [hl])).mono ?_ ?_
           · rw [show (2 : ℕ) ^ (y + 1) = 2 ^ (y + 1) from rfl, ← pow_mul, mul_comm (y + 1) 2,
               pow_mul]; norm_num
-          · simp only [add_zero]; omega
-        · rw [show min y K = y by omega]
-          change Sized.bits ((3 : ℤ) ^ 2 ^ y) + Sized.bits y + _ ≤ _
-          have b1 := bits_le_of_fits (hfit y)
-          have b2 : Sized.bits y ≤ y + 1 := by
-            show y.size + 1 ≤ y + 1
-            have := Nat.size_le.2 (Nat.lt_two_pow_self (n := y)); omega
+          · simp only [add_zero]; rw [hl]; omega
+        · have b := hbits (min y K) (by omega)
           have h4 : 2 ^ (y + 2) = 2 * 2 ^ (y + 1) := by ring
           have h5 := Nat.mul_le_mul_left prim.C (hyK.trans h2K)
           have e : prim.C * (2 * B + 4) = 2 * (prim.C * (B + 2)) := by ring
@@ -907,18 +966,13 @@ theorem detB_kC (B : ℕ) :
           exact_mod_cast HenselSqrt.Kf_spec B
         simp only [hd, ↓reduceIte, if_neg hy]
         unfold kPass
+        simp only [HenselSqrt.getLastD_pow3Table]
         rw [if_pos hd]
         refine ⟨by rw [show min y K = K by omega, show min (y + 1) K = K by omega], 0,
           (detB_pure _).mono le_rfl le_rfl, ?_⟩
-        rw [show min y K = K by omega]
-        change Sized.bits ((3 : ℤ) ^ 2 ^ K) + Sized.bits K + 0 ≤ _
-        have b1 := bits_le_of_fits (hfit K)
-        have b2 : Sized.bits K ≤ K + 1 := by
-          show K.size + 1 ≤ K + 1
-          have := Nat.size_le.2 (Nat.lt_two_pow_self (n := K)); omega
-        have h4 : 2 ^ (K + 1) = 2 * 2 ^ K := by ring
+        have b := hbits (min y K) (by omega)
         omega)
-    (B + 2) 0 (3, 0) (by simp)
+    (B + 2) 0 ([3], 0) (by rfl)
   obtain ⟨hI, hd⟩ := hit
   rw [show min (0 + (B + 2)) K = K by omega] at hI
   rw [hI, ← List.range_eq_range'] at hd

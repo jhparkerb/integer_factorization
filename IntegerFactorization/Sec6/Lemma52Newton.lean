@@ -55,16 +55,6 @@ theorem map_emod_succ (l : List ℤ) (k : ℕ) :
     (l.map (· % 3 ^ 2 ^ (k + 1))).map (· % 3 ^ 2 ^ k) = l.map (· % 3 ^ 2 ^ k) := by
   rw [List.map_map]; congr 1; funext a; exact emod_emod_pow a k
 
-theorem fits_three_pow (k : ℕ) : Fits (2 ^ (k + 1)) ((3 : ℤ) ^ 2 ^ k) := by
-  unfold Fits
-  rw [Int.natAbs_pow]
-  simp only [Int.reduceAbs]
-  have h1 : (3 : ℕ) ^ 2 ^ k < 4 ^ 2 ^ k :=
-    Nat.pow_lt_pow_left (by norm_num) (pow_ne_zero _ two_ne_zero)
-  have h2 : (4 : ℕ) ^ 2 ^ k = 2 ^ 2 ^ (k + 1) := by
-    rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, pow_succ, mul_comm]
-  omega
-
 theorem red3_map_emod (l : List ℤ) (n : ℕ) : Red3 n (l.map (· % 3 ^ n)) := fun a ha => by
   obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha; exact emod_three_pow n x
 
@@ -404,7 +394,7 @@ open _root_.IntegerFactorization.Comp
 
 theorem detB_chainPass {fl Γl : List ℤ} {d K : ℕ} (hfl : fl.length = d) (hΓ : Γl.length = d)
     {j : ℕ} (hj : j < K) :
-    DetB (prim.chainPass j ((List.range' (j + 1) (K - j)).map (tblE fl Γl)))
+    DetB (prim.chainPass (pow3Table K) j ((List.range' (j + 1) (K - j)).map (tblE fl Γl)))
       ((List.range' j (K + 1 - j)).map (tblE fl Γl)) (2 * (d * (prim.C * (2 ^ (j + 2)) ^ 2)))
       ((d + 1) * (2 ^ (j + 2) + 1) + (prim.C * 2 ^ (j + 2) + 2 * (2 ^ (j + 2) + 1)) +
         (d * (2 ^ (j + 1) + 1) + 1)) := by
@@ -426,7 +416,7 @@ theorem detB_chainPass {fl Γl : List ℤ} {d K : ℕ} (hfl : fl.length = d) (h�
   have hb := bits_red3 (fits_three_pow j) (red3_map_emod fl (2 ^ j))
   simp only [List.length_map, hfl] at hb
   unfold chainPass
-  simp only [List.headD_cons]
+  simp only [List.headD_cons, getD_pow3Table (show j ≤ K by omega)]
   refine (r1.bind (r2.bind (detB_pure ((fl.map (· % 3 ^ 2 ^ j), Γl.map (· % 3 ^ 2 ^ j)) ::
     tblE fl Γl (j + 1) :: (List.range' (j + 1 + 1) (K - (j + 1))).map (tblE fl Γl))))).mono
     (by ring_nf; omega) ?_
@@ -447,7 +437,7 @@ def chainS (d K : ℕ) : ℕ :=
   11 * (d * 2 ^ K) + 2 * (d * K) + 2 * K + 2 * d + 6 * 2 ^ K + 2 * (prim.C * 2 ^ K) + 5
 
 theorem detB_chain_loop {fl Γl : List ℤ} {d K : ℕ} (hfl : fl.length = d) (hΓ : Γl.length = d) :
-    ∀ j, j ≤ K → DetB (Comp.iterate prim.chainPass (List.range j).reverse
+    ∀ j, j ≤ K → DetB (Comp.iterate (prim.chainPass (pow3Table K)) (List.range j).reverse
       ((List.range' j (K + 1 - j)).map (tblE fl Γl))) (tblV fl Γl K)
       (((List.range j).reverse.map fun i => 2 * (d * (prim.C * (2 ^ (i + 2)) ^ 2))).sum)
       (prim.chainS d K)
@@ -507,7 +497,7 @@ theorem sum_chainT (d K C : ℕ) :
 theorem detB_chainC {fl Γl : List ℤ} {d K E0 : ℕ} (hfl : fl.length = d) (hΓ : Γl.length = d)
     (hE0 : 1 ≤ E0) (h3 : Fits E0 ((3 : ℤ) ^ 2 ^ K)) (hf : ∀ a ∈ fl, Fits E0 a)
     (hg : ∀ a ∈ Γl, Fits E0 a) :
-    DetB (prim.chainC K fl Γl) (tblV fl Γl K)
+    DetB (prim.chainC (pow3Table K) K fl Γl) (tblV fl Γl K)
       (2 * (d * (prim.C * E0 ^ 2)) + 11 * (d * (prim.C * 4 ^ K)))
       ((d + 1) * (E0 + 1) + prim.C * E0 + 2 * (E0 + 1) + 2 * (d * (E0 + 1) + 1) +
         prim.chainS d K) := by
@@ -522,6 +512,7 @@ theorem detB_chainC {fl Γl : List ℤ} {d K E0 : ℕ} (hfl : fl.length = d) (h�
     obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha; exact fits_mod h3 x
   simp only [List.length_map, hfl, hΓ] at hb1 hb2
   unfold chainC
+  rw [getD_pow3Table le_rfl]
   refine (r1.bind (r2.bind hl)).mono (by
     have := sum_chainT d K prim.C
     omega) ?_
@@ -552,7 +543,8 @@ theorem zok_Ek (k : ℕ) {n : ℕ} (hn : n ≤ 2 ^ (k + 1)) : ZOK n (Ek k) := by
 theorem detB_newtonPassC {fl Γl : List ℤ} {d K k : ℕ} (hk : k < K) (hd1 : 1 ≤ d)
     (hfl : fl.length = d) (hΓ : Γl.length = d) {β γ : List ℤ} (hβ : Red3 (2 ^ k) β)
     (hγ : Red3 (2 ^ k) γ) (hβl : β.length ≤ d) (hγl : γ.length ≤ d) :
-    DetB (prim.newtonPassC (tblV fl Γl K) k (β, γ)) (newtonPassV (tblV fl Γl K) k (β, γ))
+    DetB (prim.newtonPassC (pow3Table K) (tblV fl Γl K) k (β, γ))
+      (newtonPassV (tblV fl Γl K) k (β, γ))
       (43 * (d ^ 2 * prim.zU (Ek k)))
       (40 * (d * (Ek k + 1)) + 4 * (Ek k + 1) + 20 + prim.zW (Ek k)) := by
   set E := Ek k with hEdef
@@ -633,14 +625,14 @@ theorem detB_newtonPassC {fl Γl : List ℤ} {d K k : ℕ} (hk : k < K) (hd1 : 1
     simp only [newtonPassV, tblV_getD hk.le, tblV_getD hk, tblE]
     rfl
   rw [hv]
-  have key : ∃ T S, DetB (prim.newtonPassC (tblV fl Γl K) k (β, γ)) (β1, γ1) T S ∧
+  have key : ∃ T S, DetB (prim.newtonPassC (pow3Table K) (tblV fl Γl K) k (β, γ)) (β1, γ1) T S ∧
       T ≤ 43 * (d ^ 2 * prim.zU E) ∧
       S ≤ 40 * (d * (E + 1)) + 4 * (E + 1) + 20 + prim.zW E := by
     apply Exists.intro; apply Exists.intro
     refine ⟨?hd, ?hT, ?hS⟩
     case hd =>
       unfold newtonPassC
-      simp only [tblV_getD hk.le, tblV_getD hk, tblE]
+      simp only [tblV_getD hk.le, tblV_getD hk, tblE, getD_pow3Table hk.le, getD_pow3Table hk]
       apply s1.bind; apply s2.bind; apply s3.bind; apply s4.bind; apply s5.bind
       apply s6.bind; apply s7.bind; apply s8.bind; apply s9.bind
       exact detB_pure _
@@ -721,7 +713,7 @@ theorem detB_newtonC {f Γ : ℤ[X]} (hf : f.Monic) (hd1 : 1 ≤ f.natDegree) (K
     (hl1 : s0.1.length ≤ f.natDegree) (hl2 : s0.2.length ≤ f.natDegree) :
     let tbl := tblV ((List.range f.natDegree).map f.coeff)
       ((List.range f.natDegree).map (Γ %ₘ f).coeff) K
-    DetB (prim.newtonC tbl K s0) (newtonV tbl K s0)
+    DetB (prim.newtonC (pow3Table K) tbl K s0) (newtonV tbl K s0)
         (11008 * (prim.C * (f.natDegree ^ 2 * 4 ^ K))) (prim.newtonS f.natDegree K) ∧
       (toPolyR ℤ (newtonV tbl K s0).1, toPolyR ℤ (newtonV tbl K s0).2) =
         newtonLoop f (red f (2 ^ K) Γ) (toPolyR ℤ s0.1, toPolyR ℤ s0.2) K ∧
@@ -731,7 +723,7 @@ theorem detB_newtonC {f Γ : ℤ[X]} (hf : f.Monic) (hd1 : 1 ≤ f.natDegree) (K
   set d := f.natDegree with hd
   have hfl : ((List.range d).map f.coeff).length = d := by simp
   have hΓ : ((List.range d).map (Γ %ₘ f).coeff).length = d := by simp
-  have hit := DetB.iterate_range_lt (step := prim.newtonPassC tbl)
+  have hit := DetB.iterate_range_lt (step := prim.newtonPassC (pow3Table K) tbl)
     (fun k s => newtonPassV tbl k s)
     (fun k s => Red3 (2 ^ k) s.1 ∧ Red3 (2 ^ k) s.2 ∧ s.1.length ≤ d ∧ s.2.length ≤ d ∧
       (toPolyR ℤ s.1, toPolyR ℤ s.2) = newtonLoop f (red f (2 ^ K) Γ)
@@ -798,7 +790,7 @@ theorem natAbs_balZ {N : ℕ} {a : ℤ} (ha : 0 ≤ a ∧ a < 3 ^ N) : (balZ N a
 theorem detB_finalC {fl Γl βK : List ℤ} {N B d H : ℕ} (hd1 : 1 ≤ d) (hfl : fl.length = d)
     (hβ : Red3 N βK) (hβl : βK.length ≤ d) (hN : 3 ^ N ≤ 2 ^ (2 * B + 4)) (hdB : d ≤ 2 ^ B)
     (hH1 : 1 ≤ H) (hH : ∀ c ∈ fl, c.natAbs ≤ H) (hHB : (1 + H) ^ (2 * d) ≤ 2 ^ B) :
-    DetB (prim.finalC N B fl Γl βK) (finalV N B fl Γl βK)
+    DetB (prim.finalC (3 ^ N) B fl Γl βK) (finalV N B fl Γl βK)
       (300 * (d ^ 2 * (prim.C * (B + 2) ^ 2)))
       (10 * (d * (6 * B + 10)) + 5 * (6 * B + 10) + 10 + prim.C * (6 * B + 9)) := by
   set E := 6 * B + 9 with hE
@@ -871,7 +863,7 @@ theorem detB_finalC {fl Γl βK : List ℤ} {N B d H : ℕ} (hd1 : 1 ≤ d) (hfl
     fits_of_le (lt_of_le_of_lt ((hsqA a ha).trans hdA)
       (Nat.pow_lt_pow_right (by norm_num) (show 5 * B + 8 < E by omega))) le_rfl
   have b3 := bits_list_fits (E := E) (l := r) fun a ha => fits_of_le h68 (hrA a ha)
-  have key : ∃ T S, DetB (prim.finalC N B fl Γl βK) (finalV N B fl Γl βK) T S ∧
+  have key : ∃ T S, DetB (prim.finalC (3 ^ N) B fl Γl βK) (finalV N B fl Γl βK) T S ∧
       T ≤ 300 * (d ^ 2 * (prim.C * (B + 2) ^ 2)) ∧
       S ≤ 10 * (d * (6 * B + 10)) + 5 * (6 * B + 10) + 10 + prim.C * (6 * B + 9) := by
     apply Exists.intro; apply Exists.intro

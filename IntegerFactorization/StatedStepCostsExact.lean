@@ -111,8 +111,9 @@ example (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
       match o with
       | none => Comp.pure none
       | some s0 =>
-        prim.kC B >>=ᶜ fun PK => prim.chainC PK.2 F.flist Γl >>=ᶜ fun tbl =>
-        prim.newtonC tbl PK.2 s0 >>=ᶜ fun s => prim.finalC (2 ^ PK.2) B F.flist Γl s.1) := rfl
+        prim.kC B >>=ᶜ fun PK => prim.chainC PK.1 PK.2 F.flist Γl >>=ᶜ fun tbl =>
+        prim.newtonC PK.1 tbl PK.2 s0 >>=ᶜ fun s =>
+        prim.finalC (PK.1.getD PK.2 0) B F.flist Γl s.1) := rfl
 
 /-- `Theorem_1_1` at `StatedStepCosts.exact`: the theorem about the algorithm that charges every
 stated-cost step exactly its bound. -/

@@ -87,34 +87,46 @@ theorem detVal_iterate_foldl {γ σ : Type} [Sized σ] {step : γ → σ → Com
   | [], s => Comp.detVal_pure s
   | x :: xs, s => Comp.detVal_iterate_cons (h x s) (detVal_iterate_foldl g h xs (g x s))
 
-theorem detVal_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C n a).DetVal (a % 3 ^ n) :=
-  (DetCost.detVal_run _).bind (Comp.detVal_pure _)
+/-- The overwrite loop folds its passes' values, for passes whose values are known only on the
+entries of the loop. -/
+theorem detVal_iterate_foldl_mem {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ) :
+    ∀ (xs : List γ), (∀ x ∈ xs, ∀ s, (step x s).DetVal (g x s)) →
+      ∀ s : σ, (Comp.iterate step xs s).DetVal (xs.foldl (fun s x => g x s) s)
+  | [], _, s => Comp.detVal_pure s
+  | x :: xs, h, s => Comp.detVal_iterate_cons (h x (by simp) s)
+      (detVal_iterate_foldl_mem g xs (fun y hy => h y (by simp [hy])) (g x s))
 
-theorem detVal_zRedC (n : ℕ) (l : List ℤ) : (prim.zRedC n l).DetVal (l.map (· % 3 ^ n)) :=
+theorem detVal_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C (3 ^ n) a).DetVal (a % 3 ^ n) := by
+  unfold mod3C
+  rw [dif_neg (three_pow_ne_zero n)]
+  exact (DetCost.detVal_run _).bind (Comp.detVal_pure _)
+
+theorem detVal_zRedC (n : ℕ) (l : List ℤ) : (prim.zRedC (3 ^ n) l).DetVal (l.map (· % 3 ^ n)) :=
   detVal_flMapC (prim.detVal_mod3C n) l
 
 theorem detVal_subMulMod3C (n : ℕ) (t a c : ℤ) :
-    (prim.subMulMod3C n t a c).DetVal (subMulV n t a c) := by
+    (prim.subMulMod3C (3 ^ n) t a c).DetVal (subMulV n t a c) := by
   unfold subMulMod3C subMulV
   exact (DetCost.detVal_run _).bind ((prim.detVal_subC _ _).bind (prim.detVal_mod3C n _))
 
-theorem detVal_mulMod3C (n : ℕ) (x y : ℤ) : (prim.mulMod3C n x y).DetVal (mulV n x y) := by
+theorem detVal_mulMod3C (n : ℕ) (x y : ℤ) : (prim.mulMod3C (3 ^ n) x y).DetVal (mulV n x y) := by
   unfold mulMod3C mulV
   exact (DetCost.detVal_run _).bind (prim.detVal_mod3C n _)
 
-theorem detVal_addMod3C (n : ℕ) (x y : ℤ) : (prim.addMod3C n x y).DetVal (addV n x y) := by
+theorem detVal_addMod3C (n : ℕ) (x y : ℤ) : (prim.addMod3C (3 ^ n) x y).DetVal (addV n x y) := by
   unfold addMod3C addV
   exact (DetCost.detVal_run _).bind (prim.detVal_mod3C n _)
 
-theorem detVal_zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) : (prim.zLinC n t a b).DetVal (linV n t a b) :=
+theorem detVal_zLinC (n : ℕ) (t : ℤ) (a b : List ℤ) :
+    (prim.zLinC (3 ^ n) t a b).DetVal (linV n t a b) :=
   detVal_flZipC (prim.detVal_subMulMod3C n t) _ _
 
-theorem detVal_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC n a b).DetVal (polyMulV n a b) :=
+theorem detVal_zMulC (n : ℕ) (a b : List ℤ) : (prim.zMulC (3 ^ n) a b).DetVal (polyMulV n a b) :=
   detVal_iterate_foldl (fun x r => mulPassV n b x r) (fun x r =>
     (detVal_flMapC (prim.detVal_mulMod3C n x) b).bind
       (detVal_flZipC (prim.detVal_addMod3C n) _ _)) _ _
 
-theorem detVal_zRemC (n : ℕ) (fl a : List ℤ) : (prim.zRemC n fl a).DetVal (remV n fl a) :=
+theorem detVal_zRemC (n : ℕ) (fl a : List ℤ) : (prim.zRemC (3 ^ n) fl a).DetVal (remV n fl a) :=
   detVal_iterate_foldl (fun x r => remPassV n fl x r) (fun x r => by
     unfold zRemPass remPassV
     split_ifs
@@ -122,15 +134,18 @@ theorem detVal_zRemC (n : ℕ) (fl a : List ℤ) : (prim.zRemC n fl a).DetVal (r
     · exact Comp.detVal_pure _) _ _
 
 theorem detVal_newtonC (tbl : List (List ℤ × List ℤ)) (K : ℕ) (s0 : List ℤ × List ℤ) :
-    (prim.newtonC tbl K s0).DetVal ((List.range K).foldl (fun s k => newtonPassV tbl k s) s0) :=
-  detVal_iterate_foldl (fun k s => newtonPassV tbl k s) (fun k s => by
+    (prim.newtonC (pow3Table K) tbl K s0).DetVal
+      ((List.range K).foldl (fun s k => newtonPassV tbl k s) s0) :=
+  detVal_iterate_foldl_mem (fun k s => newtonPassV tbl k s) _ (fun k hk s => by
+    have hk : k < K := List.mem_range.1 hk
     unfold newtonPassC
+    rw [getD_pow3Table hk.le, getD_pow3Table hk]
     apply (prim.detVal_zMulC _ _ _).bind; apply (prim.detVal_zLinC _ _ _ _).bind
     apply (prim.detVal_zMulC _ _ _).bind; apply (prim.detVal_zRemC _ _ _).bind
     apply (prim.detVal_zMulC _ _ _).bind; apply (prim.detVal_zLinC _ _ _ _).bind
     apply (prim.detVal_zMulC _ _ _).bind; apply (prim.detVal_zLinC _ _ _ _).bind
     apply (prim.detVal_zRemC _ _ _).bind
-    exact Comp.detVal_pure _) _ _
+    exact Comp.detVal_pure _) _
 
 /-- One pass of the chain, as a value. -/
 def chainPassV (k : ℕ) (tbl : List (List ℤ × List ℤ)) : List (List ℤ × List ℤ) :=
@@ -141,17 +156,21 @@ def chainV (K : ℕ) (fl Γl : List ℤ) : List (List ℤ × List ℤ) :=
   (List.range K).reverse.foldl (fun tbl k => chainPassV k tbl)
     [(fl.map (· % 3 ^ 2 ^ K), Γl.map (· % 3 ^ 2 ^ K))]
 
-theorem detVal_chainC (K : ℕ) (fl Γl : List ℤ) : (prim.chainC K fl Γl).DetVal (chainV K fl Γl) := by
+theorem detVal_chainC (K : ℕ) (fl Γl : List ℤ) :
+    (prim.chainC (pow3Table K) K fl Γl).DetVal (chainV K fl Γl) := by
   unfold chainC chainV
+  rw [getD_pow3Table le_rfl]
   apply (prim.detVal_zRedC _ _).bind; apply (prim.detVal_zRedC _ _).bind
-  exact detVal_iterate_foldl (fun k tbl => chainPassV k tbl) (fun k tbl => by
+  exact detVal_iterate_foldl_mem (fun k tbl => chainPassV k tbl) _ (fun k hk tbl => by
+    have hk : k < K := List.mem_range.1 (List.mem_reverse.1 hk)
     unfold chainPass chainPassV
+    rw [getD_pow3Table hk.le]
     apply (prim.detVal_zRedC _ _).bind; apply (prim.detVal_zRedC _ _).bind
-    exact Comp.detVal_pure _) _ _
+    exact Comp.detVal_pure _) _
 
 theorem detVal_finalC (N B : ℕ) (fl Γl βK : List ℤ) :
-    (prim.finalC N B fl Γl βK).DetVal (finalV N B fl Γl βK) := by
-  have hb : (prim.balListC N βK).DetVal (βK.map (balZ N)) :=
+    (prim.finalC (3 ^ N) B fl Γl βK).DetVal (finalV N B fl Γl βK) := by
+  have hb : (prim.balListC (3 ^ N) βK).DetVal (βK.map (balZ N)) :=
     detVal_flMapC (fun a => by
       unfold balStepC balZ
       split_ifs
@@ -268,10 +287,11 @@ theorem detVal_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab 
   generalize initV F.flist (F.Γlist ab) F.d = o
   rcases o with _ | s0
   · exact Comp.detVal_pure _
-  · have hk : (prim.kC (bbitV F.d M N m)).DetVal ((3 : ℤ) ^ 2 ^ Kf (bbitV F.d M N m),
+  · have hk : (prim.kC (bbitV F.d M N m)).DetVal (pow3Table (Kf (bbitV F.d M N m)),
         Kf (bbitV F.d M N m)) :=
       Comp.DetVal.of_noCoins (prim.noCoins_kC _) (prim.detB_kC _).out
     apply hk.bind; apply (prim.detVal_chainC _ _ _).bind; apply (prim.detVal_newtonC _ _ _).bind
+    simp only [getD_pow3Table le_rfl]
     exact prim.detVal_finalC _ _ _ _ _
 
 /-- The constant of the time bound: `500000 (C+1)³`. -/
@@ -530,6 +550,7 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
     have hHB : (1 + H) ^ (2 * d) ≤ 2 ^ B := (one_add_H_pow_le hN (by omega) hM).trans hQB
     have c7 := prim.detB_finalC (Γl := Γl) (N := 2 ^ K) (B := B) (d := d) (H := H) (by omega)
       hflen hr6 hl6 (three_pow_Kf_le B) hdB hH1 hfH hHB
+    rw [← getD_pow3Table (K := K) le_rfl] at c7
     have hfin := finalV_eq (f := f) (Γ := Γ) hfm (2 ^ K) B sK.1
     simp only [hfd] at hfin
     have hs1 : toPolyR ℤ sK.1 = (newtonLoop f (red f (2 ^ K) Γ) (liftZ β0, liftZ γ0) K).1 := by
@@ -577,16 +598,16 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
           have e : (d + 1) * prim.uS 3 = 4 * (prim.C ^ 2 * d) + 4 * prim.C ^ 2 := by
             rw [huS]; ring
           omega
-        have sp6 : 10 * (B + 3) + 2 * (prim.C * (B + 2)) ≤ 46 * Y := by
+        have sp6 : 20 * (B + 3) + 2 * (prim.C * (B + 2)) ≤ 86 * Y := by
           have e : prim.C * (B + 2) = prim.C * B + 2 * prim.C := by ring
           omega
-        have sp7 : Sized.bits ((3 : ℤ) ^ 2 ^ K, K) ≤ 9 * Y := by
-          change Sized.bits ((3 : ℤ) ^ 2 ^ K) + Sized.bits K ≤ _
-          have h1 := bits_le_of_fits (fits_three_pow K)
+        have sp7 : Sized.bits (pow3Table K, K) ≤ 17 * Y := by
+          change Sized.bits (pow3Table K) + Sized.bits K ≤ _
+          have h1 := bits_pow3Table K
           have h2 : Sized.bits K ≤ K + 1 := by
             show K.size + 1 ≤ K + 1
             have := Nat.size_le.2 (Nat.lt_two_pow_self (n := K)); omega
-          have e : 2 ^ (K + 1) = 2 * 2 ^ K := by ring
+          have e : 2 ^ (K + 2) = 4 * 2 ^ K := by ring
           omega
         have sp8 : (d + 1) * (E0 + 1) + prim.C * E0 + 2 * (E0 + 1) + 2 * (d * (E0 + 1) + 1) +
             prim.chainS d K ≤ 141 * Y + 35 := by
@@ -643,7 +664,7 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
         generalize Sized.bits Γl = g1 at *
         generalize Sized.bits B = g2 at *
         generalize Sized.bits (some (rep 3 β0, rep 3 γ0)) = g3 at *
-        generalize Sized.bits ((3 : ℤ) ^ 2 ^ K, K) = g4 at *
+        generalize Sized.bits (pow3Table K, K) = g4 at *
         generalize Sized.bits (tblV fl Γl K) = g5 at *
         clear * - sp1 sp2 sp3 sp4 sp5 sp6 sp7 sp8 sp9 sp10 sp11 sp12 yCdB hl52S1
         omega

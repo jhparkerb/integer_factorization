@@ -11,8 +11,8 @@ paper states no cost for forming `β̂`, `β̂²` or its remainder by `f̃_ι` (
 so they are compositions of the §2.1 integer primitives (PDF p. 7) at their §2.1 cost, over `ℤ`
 (no reduction):
 
-* `balListC N l`: the balanced representative (`a ↦ a − 3^N` when `2a > 3^N`; one subtraction, the
-  comparison not charged);
+* `balListC P l`: the balanced representative mod `P = 3^N`, the modulus the run has computed
+  (`a ↦ a − P` when `2a > P`; one subtraction, the comparison not charged);
 * `zMulZC a b`: the schoolbook product over `ℤ` (an overwrite loop over `a`, last entry first);
 * `zRemZC fl a`: the remainder by the monic `Xᵈ + fl` over `ℤ` (as `zRemC`, without reduction).
 
@@ -209,13 +209,13 @@ entry. -/
 noncomputable def zRemZC (fl a : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.zRemZPass fl) a.reverse []
 
-/-- One entry of the balanced representative: `a − 3^N` (§2.1 subtraction) when `2a > 3^N` (the
-comparison is not charged). -/
-noncomputable def balStepC (N : ℕ) (a : ℤ) : Comp ℤ :=
-  if 3 ^ N < 2 * a then prim.subC a (3 ^ N) else Comp.pure a
+/-- One entry of the balanced representative mod `P = 3^N` (the modulus the run has computed):
+`a − P` (§2.1 subtraction) when `2a > P` (the comparison is not charged). -/
+noncomputable def balStepC (P : ℤ) (a : ℤ) : Comp ℤ :=
+  if P < 2 * a then prim.subC a P else Comp.pure a
 
-/-- **The balanced representative** of a residue mod `3^N`. -/
-noncomputable def balListC (N : ℕ) (l : List ℤ) : Comp (List ℤ) := flMapC (prim.balStepC N) l
+/-- **The balanced representative** of a residue mod `P = 3^N`. -/
+noncomputable def balListC (P : ℤ) (l : List ℤ) : Comp (List ℤ) := flMapC (prim.balStepC P) l
 
 /-! ### Reading no coins -/
 
@@ -225,7 +225,7 @@ noncomputable def balListC (N : ℕ) (l : List ℤ) : Comp (List ℤ) := flMapC 
 subtraction per entry. -/
 theorem detB_balListC (N : ℕ) {E : ℕ} (hE : 1 ≤ E) (h3 : Fits E (3 ^ N)) {l : List ℤ}
     (hl : Red3 N l) :
-    DetB (prim.balListC N l) (l.map (balZ N)) (l.length * (prim.C * E ^ 2))
+    DetB (prim.balListC (3 ^ N) l) (l.map (balZ N)) (l.length * (prim.C * E ^ 2))
       ((l.length + 1) * (E + 1) + prim.C * E) := by
   refine detB_flMapC l fun a ha => ⟨?_, ?_⟩
   · have hfa : Fits E a := fits_of_le h3 (red3_le hl ha)
