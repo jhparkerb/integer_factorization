@@ -45,29 +45,6 @@ open scoped _root_.IntegerFactorization.Comp
 
 namespace Comp
 
-/-- One pass, then the rest of an overwrite loop. -/
-theorem DetB.iterate_cons' {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} {x : γ} {xs : List γ}
-    {s s' v : σ} {t₁ t₂ sp S : ℕ} (h1 : DetB (step x s) s' t₁ sp)
-    (hS : Sized.bits s + sp ≤ S) (h2 : DetB (Comp.iterate step xs s') v t₂ S) :
-    DetB (Comp.iterate step (x :: xs) s) v (t₁ + t₂) S := by
-  refine ⟨fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
-  · rw [out_iterate_cons, h1.out, Option.bind_some, h2.out]
-  · rw [time_iterate_cons]
-    obtain ⟨q, hq, hqt, -⟩ := h1.eq_some (evens ω)
-    rw [hq]
-    simp only [Option.elim_some]
-    calc q.time + (Comp.iterate step xs s').time (odds ω) ≤ (t₁ : ℕ∞) + (t₂ : ℕ∞) :=
-          add_le_add hqt (h2.time _)
-      _ = ((t₁ + t₂ : ℕ) : ℕ∞) := by push_cast; rfl
-  · rw [space_iterate_cons]
-    obtain ⟨q, hq, -, hqs⟩ := h1.eq_some (evens ω)
-    rw [hq]
-    simp only [Option.elim_some]
-    refine max_le ?_ (h2.space _)
-    calc (Sized.bits s : ℕ∞) + q.space ≤ (Sized.bits s : ℕ∞) + (sp : ℕ∞) := add_le_add le_rfl hqs
-      _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
-      _ ≤ (S : ℕ∞) := by exact_mod_cast hS
-
 /-- The overwrite loop over `x, x+1, …, x+n−1` with deterministic passes, a per-pass time `T y`,
 and an invariant `I y` before the pass on `y`. -/
 theorem DetB.iterate_range_T {σ : Type} [Sized σ]

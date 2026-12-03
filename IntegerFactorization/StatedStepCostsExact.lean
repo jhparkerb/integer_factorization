@@ -17,13 +17,6 @@ open StatedStepCosts (exact)
 
 variable (prim : Primitives)
 
-/-- The binary search for one radius (`radiusSearch`). -/
-example (P : Params) (z : ℤ) :
-    P.radiusDraw prim (sc := exact prim.C) z =
-      (Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u =>
-        Comp.charge (prim.C * lg P.N ^ prim.C : ℕ) (prim.C * P.prec : ℕ)
-          (bsearch (P.sTil z) u P.Wcut (P.W + 1))) := rfl
-
 
 open Classical in
 /-- The parameters of Definition 2.7 and `ParamsValid(N)` (`params`). -/

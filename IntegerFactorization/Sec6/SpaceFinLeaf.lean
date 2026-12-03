@@ -244,8 +244,10 @@ theorem finB_latDraw (m r : ℕ)
 
 theorem finB_zetaComp : (P.zetaComp prim).FinB := by unfold zetaComp zetaPass; finB_tac
 
-theorem finB_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).FinB := by
-  unfold radiusSampler radiiDraw radiusPass radiusDraw Comp.bitsDraw Comp.bitPass
+theorem finB_radiusSampler : (P.radiusSampler prim).FinB := by
+  unfold radiusSampler radiiDraw radiusPass radiusDraw Comp.bitsDraw Comp.bitPass radiusSearchC
+    searchPass sTilC Primitives.scaledShatC Primitives.fxPowC Primitives.fxPowPass Primitives.powC
+    Primitives.powPass Primitives.divC Primitives.subC
   refine Comp.finB_bind (finB_zetaComp prim P) fun z => ?_
   finB_tac
 

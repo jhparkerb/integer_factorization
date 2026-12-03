@@ -91,6 +91,24 @@ theorem natAbs_mul_lt {a b : ℤ} {e₁ e₂ : ℕ} (ha : a.natAbs < 2 ^ e₁) (
 theorem natAbs_natCast_lt {a : ℕ} {e : ℕ} (h : a < 2 ^ e) : ((a : ℤ)).natAbs < 2 ^ e := by
   simpa using h
 
+theorem natAbs_lt_of_abs {a M : ℤ} {E : ℕ} (h : |a| ≤ M) (hM : M < 2 ^ E) : a.natAbs < 2 ^ E := by
+  have : (a.natAbs : ℤ) < 2 ^ E := by rw [Int.natCast_natAbs]; exact lt_of_le_of_lt h hM
+  exact_mod_cast this
+
+/-- The bits of `(p / b, p % b)` for `|p|, |b| < 2^E` (any `b`; `p % 0 = p`). -/
+theorem bits_ediv_emod_le {p b : ℤ} {E : ℕ} (hp : p.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
+    Sized.bits ((p / b, p % b) : ℤ × ℤ) ≤ 2 * (E + 1) := by
+  have h1 := bits_int_le (lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs p b) hp)
+  have h2 : (p % b).natAbs < 2 ^ E := by
+    rcases eq_or_ne b 0 with rfl | hb0
+    · simpa using hp
+    · have := Int.emod_nonneg p hb0
+      have := Int.emod_lt p hb0
+      omega
+  have h3 := bits_int_le h2
+  show Sized.bits (p / b) + Sized.bits (p % b) ≤ 2 * (E + 1)
+  omega
+
 /-- Bits of a vector of entries of at most `b` bits each. -/
 theorem bits_vec_le {n : ℕ} {α : Type} [Sized α] {v : Fin n → α} {b : ℕ}
     (h : ∀ i, Sized.bits (v i) ≤ b) : Sized.bits v ≤ n * b := by
@@ -171,7 +189,52 @@ theorem DetB.mapC [Sized α] {n : ℕ} {f : Fin n → Comp α} {v : Fin n → α
   simp only [add_zero]
   exact max_le le_rfl (by omega)
 
+/-- `DetB.bind` with a bound `b` on the bits of the intermediate value. -/
+theorem DetB.bind_bits [Sized α] {c : Comp α} {f : α → Comp β} {v : α} {w : β}
+    {t₁ s₁ t₂ s₂ b : ℕ} (hc : DetB c v t₁ s₁) (hv : Sized.bits v ≤ b) (hf : DetB (f v) w t₂ s₂) :
+    DetB (c >>=ᶜ f) w (t₁ + t₂) (max s₁ (b + s₂)) :=
+  (hc.bind hf).mono le_rfl (max_le_max le_rfl (by omega))
+
+/-- One pass, then the rest of an overwrite loop. -/
+theorem DetB.iterate_cons' {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} {x : γ} {xs : List γ}
+    {s s' v : σ} {t₁ t₂ sp S : ℕ} (h1 : DetB (step x s) s' t₁ sp)
+    (hS : Sized.bits s + sp ≤ S) (h2 : DetB (Comp.iterate step xs s') v t₂ S) :
+    DetB (Comp.iterate step (x :: xs) s) v (t₁ + t₂) S := by
+  refine ⟨fun ω => ?_, fun ω => ?_, fun ω => ?_⟩
+  · rw [out_iterate_cons, h1.out, Option.bind_some, h2.out]
+  · rw [time_iterate_cons]
+    obtain ⟨q, hq, hqt, -⟩ := h1.eq_some (evens ω)
+    rw [hq]
+    simp only [Option.elim_some]
+    calc q.time + (Comp.iterate step xs s').time (odds ω) ≤ (t₁ : ℕ∞) + (t₂ : ℕ∞) :=
+          add_le_add hqt (h2.time _)
+      _ = ((t₁ + t₂ : ℕ) : ℕ∞) := by push_cast; rfl
+  · rw [space_iterate_cons]
+    obtain ⟨q, hq, -, hqs⟩ := h1.eq_some (evens ω)
+    rw [hq]
+    simp only [Option.elim_some]
+    refine max_le ?_ (h2.space _)
+    calc (Sized.bits s : ℕ∞) + q.space ≤ (Sized.bits s : ℕ∞) + (sp : ℕ∞) := add_le_add le_rfl hqs
+      _ = ((Sized.bits s + sp : ℕ) : ℕ∞) := by push_cast; rfl
+      _ ≤ (S : ℕ∞) := by exact_mod_cast hS
+
+/-- **The overwrite loop with a time per pass** `T x` (state invariant `I`): the loop returns the
+fold, in time `≤ ∑ T x` and space `≤ S`. -/
+theorem DetB.iterate_T {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (g : γ → σ → σ)
+    (I : σ → Prop) (T : γ → ℕ) (S : ℕ)
+    (h : ∀ x s, I s → I (g x s) ∧
+      ∃ sp, DetB (step x s) (g x s) (T x) sp ∧ Sized.bits s + sp ≤ S) :
+    ∀ (xs : List γ) (s : σ), I s →
+      DetB (Comp.iterate step xs s) (xs.foldl (fun s x => g x s) s) (xs.map T).sum S
+  | [], s, _ => (detB_pure s).mono (by simp) (Nat.zero_le _)
+  | x :: xs, s, hs => by
+    obtain ⟨hI, sp, hd, hS⟩ := h x s hs
+    simpa using DetB.iterate_cons' hd hS (DetB.iterate_T g I T S h xs (g x s) hI)
+
 end Comp
+
+/-- An operand bound `|v| ≤ M` from the linear facts in context. -/
+local macro "rad_bnd" : tactic => `(tactic| (rw [abs_le]; constructor <;> linarith))
 
 /-! ### The §2.1 arithmetic on operands below `2^E` -/
 
@@ -344,6 +407,152 @@ theorem detB_powC (a : ℤ) (k : ℕ) {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 
       have := bits_int_le (hpow j hj.le); omega) (List.replicate k ()) 0 1 (by simp) (by simp)
   simp only [List.length_replicate] at hit
   exact hit.of_out (prim.out_powC a k)
+
+/-- `a − b` by the §2.1 addition. -/
+theorem detB_subC {E : ℕ} (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E)
+    (hb : b.natAbs < 2 ^ E) : DetB (prim.subC a b) (a - b) (prim.C * E ^ 2) (prim.C * E) := by
+  have hb' : (-b).natAbs < 2 ^ E := by simpa using hb
+  rw [sub_eq_add_neg]
+  exact prim.detB_add hE ha hb'
+
+/-- `divC a b = (a / b, a % b)`: one §2.1 `divmod` (nothing for `b = 0`). -/
+theorem detB_divC {E : ℕ} (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E)
+    (hb : b.natAbs < 2 ^ E) :
+    DetB (prim.divC a b) (a / b, a % b) (prim.C * E ^ 2) (prim.C * E) := by
+  unfold divC
+  split
+  · rename_i h
+    subst h
+    simpa using (detB_pure ((0 : ℤ), a)).mono (Nat.zero_le (prim.C * E ^ 2))
+      (Nat.zero_le (prim.C * E))
+  · exact prim.detB_divmod _ hE ha hb
+
+/-- Of the prefixes `n / 2^i` (`i < k`) of square-and-multiply at most `size n` are nonzero: a time
+per pass `f` that vanishes on `0` and is `≤ U` sums to `≤ U · size n`. -/
+theorem sum_powExps_map_le (n k U : ℕ) (f : ℕ → ℕ) (hf0 : f 0 = 0) (hf : ∀ m, f m ≤ U) :
+    ((powExps n k).map f).sum ≤ U * Nat.size n := by
+  suffices h : ((powExps n k).map f).sum ≤ U * min k (Nat.size n) from
+    h.trans (Nat.mul_le_mul_left _ (min_le_right _ _))
+  induction k with
+  | zero => simp [powExps]
+  | succ k ih =>
+    rw [powExps_succ, List.map_cons, List.sum_cons]
+    by_cases hk : k < Nat.size n
+    · have e : min (k + 1) n.size = min k n.size + 1 := by omega
+      rw [e, mul_add, mul_one]
+      have := hf (n / 2 ^ k)
+      omega
+    · have h0 : n / 2 ^ k = 0 := Nat.div_eq_of_lt (lt_of_lt_of_le (Nat.lt_size_self n)
+        (Nat.pow_le_pow_right (by norm_num) (by omega)))
+      have e : min (k + 1) n.size = min k n.size := by omega
+      rw [h0, hf0, e]
+      omega
+
+/-- One pass of `fxPowC` on a state `0 ≤ x ≤ t` (`0 ≤ s ≤ t`, `t² < 2^E`): nothing on the prefix
+`0`, else two `mul` and two `divmod`, or one of each. -/
+theorem detB_fxPowPass {t s x : ℤ} {E : ℕ} (hE : 1 ≤ E) (ht : 0 < t) (hs0 : 0 ≤ s) (hst : s ≤ t)
+    (hx0 : 0 ≤ x) (hxt : x ≤ t) (hM : t * t < 2 ^ E) (m : ℕ) :
+    DetB (prim.fxPowPass t s m x) (fxPowStep t s m x)
+      (if m = 0 then 0 else 4 * (prim.C * E ^ 2)) (6 * (E + 1) + prim.C * E) := by
+  have hb : ∀ a : ℤ, 0 ≤ a → a ≤ t * t → a.natAbs < 2 ^ E := fun a h0 h1 =>
+    natAbs_lt_of_abs (by rw [abs_of_nonneg h0]; exact h1) hM
+  have htt : t ≤ t * t := le_mul_of_one_le_left ht.le (by omega)
+  have hx := hb x hx0 (hxt.trans htt)
+  have hT := hb t ht.le htt
+  have hS := hb s hs0 (hst.trans htt)
+  have hxx := hb (x * x) (mul_nonneg hx0 hx0) (mul_le_mul hxt hxt hx0 ht.le)
+  have hq0 : 0 ≤ x * x / t := Int.ediv_nonneg (mul_nonneg hx0 hx0) ht.le
+  have hqt : x * x / t ≤ t :=
+    (Int.ediv_le_ediv ht (mul_le_mul hxt hxt hx0 ht.le)).trans_eq (Int.mul_ediv_cancel _ ht.ne')
+  have hq := hb _ hq0 (hqt.trans htt)
+  have hqs := hb (x * x / t * s) (mul_nonneg hq0 hs0) (mul_le_mul hqt hst hs0 ht.le)
+  unfold fxPowPass fxPowStep
+  by_cases h0 : m = 0
+  · simp only [h0, ↓reduceIte]; exact (detB_pure _).mono le_rfl (Nat.zero_le _)
+  by_cases h2 : m % 2 = 0
+  · simp only [h0, h2, ↓reduceIte]
+    refine DetB.mono (DetB.bind_bits (b := E + 1) (prim.detB_mul hE hx hx) (bits_int_le hxx) <|
+      DetB.bind_bits (b := 2 * (E + 1)) (prim.detB_divC hE hxx hT) (bits_ediv_emod_le hxx hT) <|
+      detB_pure _) ?_ ?_
+    · omega
+    · omega
+  · simp only [h0, h2, ↓reduceIte]
+    refine DetB.mono (DetB.bind_bits (b := E + 1) (prim.detB_mul hE hx hx) (bits_int_le hxx) <|
+      DetB.bind_bits (b := 2 * (E + 1)) (prim.detB_divC hE hxx hT) (bits_ediv_emod_le hxx hT) <|
+      DetB.bind_bits (b := E + 1) (prim.detB_mul hE hq hS) (bits_int_le hqs) <|
+      DetB.bind_bits (b := 2 * (E + 1)) (prim.detB_divC hE hqs hT) (bits_ediv_emod_le hqs hT) <|
+      detB_pure _) ?_ ?_
+    · omega
+    · omega
+
+/-- **`t ζⁿ` in fixed point** (`fxPowC`, `0 ≤ s ≤ t`, `t² < 2^E`): time `≤ 4 C E² · size n` (only
+the nonzero prefixes of `n` cost), space `≤ 7(E+1) + C E`. -/
+theorem detB_fxPowC {t s : ℤ} {E : ℕ} (hE : 1 ≤ E) (ht : 0 < t) (hs0 : 0 ≤ s) (hst : s ≤ t)
+    (hM : t * t < 2 ^ E) (n : ℕ) :
+    DetB (prim.fxPowC t s n) (fxPow t s n) (4 * (prim.C * E ^ 2) * Nat.size n)
+      (7 * (E + 1) + prim.C * E) := by
+  have htt : t ≤ t * t := le_mul_of_one_le_left ht.le (by omega)
+  have h := DetB.iterate_T (step := prim.fxPowPass t s) (fun m x => fxPowStep t s m x)
+    (fun x => 0 ≤ x ∧ x ≤ t) (fun m => if m = 0 then 0 else 4 * (prim.C * E ^ 2))
+    (7 * (E + 1) + prim.C * E) (fun m x hx => ⟨fxPowStep_mem ht hs0 hst m hx.1 hx.2, _,
+      prim.detB_fxPowPass hE ht hs0 hst hx.1 hx.2 hM m, by
+        have := bits_int_le (natAbs_lt_of_abs (by rw [abs_of_nonneg hx.1]; exact hx.2.trans htt)
+          hM)
+        omega⟩)
+    (powExps n (n + 1)) t ⟨ht.le, le_rfl⟩
+  exact h.mono (sum_powExps_map_le n (n + 1) _ _ (by simp) fun m => by split_ifs <;> omega) le_rfl
+
+/-- **`t (1 − ζ̂) Ŝ(a)` in fixed point** (`scaledShatC`, `0 ≤ s, xW ≤ t`, `a + 1 ≤ t`,
+`16 t² < 2^E`, `a + 1 < 2^r`): time `≤ 8 C E² (r + 1)`, space `≤ 16(E+1) + C E`. -/
+theorem detB_scaledShatC {t s xW : ℤ} {E r : ℕ} (hE : 1 ≤ E) (ht : 0 < t) (hs0 : 0 ≤ s)
+    (hst : s ≤ t) (hxW0 : 0 ≤ xW) (hxWt : xW ≤ t) (hM : 16 * (t * t) < 2 ^ E) {a : ℕ}
+    (ha : (a : ℤ) + 1 ≤ t) (hr : a + 1 < 2 ^ r) :
+    DetB (prim.scaledShatC t s xW a) (scaledShatFx t s xW a)
+      (8 * (prim.C * E ^ 2) * r + 8 * (prim.C * E ^ 2)) (16 * (E + 1) + prim.C * E) := by
+  have htt : t ≤ t * t := le_mul_of_one_le_left ht.le (by omega)
+  have ht1 : 1 ≤ t := ht
+  have hM' : t * t < 2 ^ E := by linarith
+  have hn : ∀ v : ℤ, |v| ≤ 16 * (t * t) → v.natAbs < 2 ^ E := fun v h => natAbs_lt_of_abs h hM
+  have hbt : ∀ v : ℤ, |v| ≤ 16 * (t * t) → Sized.bits v ≤ E + 1 := fun v h =>
+    bits_int_le (hn v h)
+  obtain ⟨F1, F2⟩ := fxPow_mem ht hs0 hst a
+  obtain ⟨F3, F4⟩ := fxPow_mem ht hs0 hst (((a : ℤ) + 1).toNat)
+  have ha0 : (0 : ℤ) ≤ a := by positivity
+  have hc0 : (0 : ℤ) ≤ 2 * a + 1 := by positivity
+  have P1 := mul_le_mul_of_nonneg_left
+    (show fxPow t s a - fxPow t s (((a : ℤ) + 1).toNat) ≤ t by linarith) hc0
+  have P2 := mul_le_mul_of_nonneg_left
+    (show -t ≤ fxPow t s a - fxPow t s (((a : ℤ) + 1).toNat) by linarith) hc0
+  have Q : (2 * (a : ℤ) + 1) * t ≤ 2 * (t * t) := by nlinarith
+  have hs1 : Nat.size a ≤ r := Nat.size_le.2 (by omega)
+  have hs2 : Nat.size (((a : ℤ) + 1).toNat) ≤ r := Nat.size_le.2 (by omega)
+  have hf1 := prim.detB_fxPowC hE ht hs0 hst hM' a
+  have hf2 := prim.detB_fxPowC hE ht hs0 hst hM' (((a : ℤ) + 1).toNat)
+  suffices h : ∃ v, DetB (prim.scaledShatC t s xW a) v
+      (8 * (prim.C * E ^ 2) * r + 8 * (prim.C * E ^ 2)) (16 * (E + 1) + prim.C * E) by
+    obtain ⟨v, hv⟩ := h
+    exact hv.of_out (prim.out_scaledShatC t s xW a)
+  refine ⟨_, DetB.mono (DetB.bind_bits (b := E + 1) hf1 (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_add hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hf2 (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_add hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_subC hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_subC hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    prim.detB_add hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd))) ?_ ?_⟩
+  · have := Nat.mul_le_mul_left (4 * (prim.C * E ^ 2)) hs1
+    have := Nat.mul_le_mul_left (4 * (prim.C * E ^ 2)) hs2
+    linarith
+  · omega
 
 end Primitives
 
@@ -677,28 +886,391 @@ open _root_.IntegerFactorization.Comp
 /-- The bound `W_max = max W_cut W` on a radius (`radiusDraw_mem`). -/
 abbrev Wm : ℕ := max P.Wcut P.W
 
+/-- The constants of the binary search (`radiusSearchC`) for `0 ≤ z < 2^P`, `W < 2^P` and
+`W_cut ≤ W`: `t = 2^{6P} > 0`, `0 ≤ s, xW ≤ t`, `|B| ≤ 3t²`, `W + 1 ≤ t` and `2^{4P}(W + 1) ≤ t`. -/
+theorem rad_consts {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) :
+    0 < P.fxScale ∧ 0 ≤ P.fxZeta z ∧ P.fxZeta z ≤ P.fxScale ∧ 0 ≤ P.fxPowW z ∧
+      P.fxPowW z ≤ P.fxScale ∧ |P.fxDen z| ≤ 3 * (P.fxScale * P.fxScale) ∧
+      (P.W : ℤ) + 1 ≤ P.fxScale ∧ (2 : ℤ) ^ (4 * P.prec) * ((P.W : ℤ) + 1) ≤ P.fxScale := by
+  have e6 : (2 : ℤ) ^ (6 * P.prec) = 2 ^ P.prec * 2 ^ (5 * P.prec) := by
+    rw [← pow_add]; ring_nf
+  have e5 : (2 : ℤ) ^ (5 * P.prec) = 2 ^ (4 * P.prec) * 2 ^ P.prec := by
+    rw [← pow_add]; ring_nf
+  have hW1 : (P.W : ℤ) + 1 ≤ 2 ^ P.prec := by
+    have : P.W + 1 ≤ 2 ^ P.prec := hW
+    exact_mod_cast this
+  have h1 : (1 : ℤ) ≤ 2 ^ P.prec := one_le_pow₀ (by norm_num)
+  have h4 : (1 : ℤ) ≤ 2 ^ (4 * P.prec) := one_le_pow₀ (by norm_num)
+  have h5 : (1 : ℤ) ≤ 2 ^ (5 * P.prec) := one_le_pow₀ (by norm_num)
+  have ht : (0 : ℤ) < P.fxScale := by positivity
+  have hs0 : 0 ≤ P.fxZeta z := mul_nonneg hz0 (by positivity)
+  have hst : P.fxZeta z ≤ P.fxScale := by
+    show z * 2 ^ (5 * P.prec) ≤ 2 ^ (6 * P.prec)
+    rw [e6]; exact mul_le_mul_of_nonneg_right hz1.le (by positivity)
+  obtain ⟨hx0, hxt⟩ := fxPow_mem ht hs0 hst (P.W + 1)
+  have hWt : (P.W : ℤ) + 1 ≤ P.fxScale := by
+    show (P.W : ℤ) + 1 ≤ 2 ^ (6 * P.prec)
+    rw [e6]; nlinarith
+  have hB := scaledShatFx_abs ht hs0 hst hx0 hxt P.Wcut
+  have hWc' : (P.Wcut : ℤ) ≤ P.W := by exact_mod_cast hWc
+  refine ⟨ht, hs0, hst, hx0, hxt, hB.trans ?_, hWt, ?_⟩
+  · have : (2 * (P.Wcut : ℤ) + 3) ≤ 3 * P.fxScale := by linarith
+    nlinarith
+  · show (2 : ℤ) ^ (4 * P.prec) * ((P.W : ℤ) + 1) ≤ 2 ^ (6 * P.prec)
+    rw [e6, e5]; nlinarith [mul_le_mul_of_nonneg_left hW1 (show (0 : ℤ) ≤ 2 ^ (4 * P.prec) by
+      positivity)]
+
+/-- `|S̃(a)| ≤ 9 t²` (`t = 2^{6P}`): the rounded quotient is at most its numerator. -/
+theorem sTil_abs_le {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) (a : ℕ) : |P.sTil z a| ≤ 9 * (P.fxScale * P.fxScale) := by
+  obtain ⟨ht, hs0, hst, hx0, hxt, hB, hWt, hK⟩ := P.rad_consts hz0 hz1 hW hWc
+  have htt : P.fxScale ≤ P.fxScale * P.fxScale := le_mul_of_one_le_left ht.le (by omega)
+  unfold sTil
+  split_ifs with h1 h2
+  · rw [abs_of_nonneg (by positivity)]
+    have : (2 : ℤ) ^ (4 * P.prec) ≤ P.fxScale := by nlinarith [abs_nonneg (P.fxDen z)]
+    linarith
+  · simp only [abs_zero]; positivity
+  · have hA := scaledShatFx_abs ht hs0 hst hx0 hxt a
+    have haW : (a : ℤ) ≤ P.W := by exact_mod_cast (show a ≤ P.W by omega)
+    have hK0 : (0 : ℤ) ≤ 2 ^ (4 * P.prec) := by positivity
+    have hnum : |2 * 2 ^ (4 * P.prec) * P.fxNum z a + P.fxDen z| ≤
+        9 * (P.fxScale * P.fxScale) := by
+      have h1 : |2 * 2 ^ (4 * P.prec) * P.fxNum z a| ≤ 6 * (P.fxScale * P.fxScale) := by
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        calc 2 * 2 ^ (4 * P.prec) * |P.fxNum z a|
+            ≤ 2 * 2 ^ (4 * P.prec) * ((2 * (a : ℤ) + 3) * P.fxScale) :=
+              mul_le_mul_of_nonneg_left hA (by positivity)
+          _ ≤ 2 * 2 ^ (4 * P.prec) * (3 * ((P.W : ℤ) + 1) * P.fxScale) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) ht.le)
+                (by positivity)
+          _ = 6 * (2 ^ (4 * P.prec) * ((P.W : ℤ) + 1)) * P.fxScale := by ring
+          _ ≤ 6 * P.fxScale * P.fxScale :=
+              mul_le_mul_of_nonneg_right (by linarith) ht.le
+          _ = 6 * (P.fxScale * P.fxScale) := by ring
+      calc _ ≤ |2 * 2 ^ (4 * P.prec) * P.fxNum z a| + |P.fxDen z| := abs_add_le _ _
+        _ ≤ _ := by linarith
+    have := Int.natAbs_ediv_le_natAbs (2 * 2 ^ (4 * P.prec) * P.fxNum z a + P.fxDen z)
+      (2 * P.fxDen z)
+    have e1 : ((2 * 2 ^ (4 * P.prec) * P.fxNum z a + P.fxDen z) /
+        (2 * P.fxDen z)).natAbs ≤ (2 * 2 ^ (4 * P.prec) * P.fxNum z a + P.fxDen z).natAbs :=
+      this
+    rw [← Int.natCast_natAbs] at hnum ⊢
+    exact le_trans (by exact_mod_cast e1) hnum
+
+/-- **One probe `S̃(a)`** (`sTilC`) with the constants of `radiusSearchC`, for `0 ≤ z < 2^P`,
+`W < 2^P`, `W + 1 < 2^r`, `W_cut ≤ W` and `12P + 5 ≤ E`: time `≤ C E² (8r + 13)`, space
+`≤ 16(E+1) + C E`. -/
+theorem detB_sTilC {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) {E r : ℕ} (hEp : 12 * P.prec + 5 ≤ E) (hr : P.W + 1 < 2 ^ r) (a : ℕ) :
+    DetB (P.sTilC prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec)) (P.fxPowW z) (P.fxDen z) a)
+      (P.sTil z a) (8 * (prim.C * E ^ 2) * r + 13 * (prim.C * E ^ 2))
+      (16 * (E + 1) + prim.C * E) := by
+  obtain ⟨ht, hs0, hst, hx0, hxt, hB, hWt, hK⟩ := P.rad_consts hz0 hz1 hW hWc
+  have hE : 1 ≤ E := by omega
+  have hM : 16 * (P.fxScale * P.fxScale) < 2 ^ E := by
+    show 16 * ((2 : ℤ) ^ (6 * P.prec) * 2 ^ (6 * P.prec)) < 2 ^ E
+    rw [← pow_add, show (16 : ℤ) = 2 ^ 4 by norm_num, ← pow_add]
+    exact pow_lt_pow_right₀ (by norm_num) (by omega)
+  have hn : ∀ v : ℤ, |v| ≤ 16 * (P.fxScale * P.fxScale) → v.natAbs < 2 ^ E := fun v h =>
+    natAbs_lt_of_abs h hM
+  have hbt : ∀ v : ℤ, |v| ≤ 16 * (P.fxScale * P.fxScale) → Sized.bits v ≤ E + 1 := fun v h =>
+    bits_int_le (hn v h)
+  have htt : P.fxScale ≤ P.fxScale * P.fxScale := le_mul_of_one_le_left ht.le (by omega)
+  have hK0 : (0 : ℤ) ≤ 2 ^ (4 * P.prec) := by positivity
+  have hKt : (2 : ℤ) ^ (4 * P.prec) ≤ P.fxScale := by nlinarith
+  have ht1 : 1 ≤ P.fxScale := ht
+  obtain ⟨hB1, hB2⟩ := abs_le.1 hB
+  suffices h : ∃ v, DetB (P.sTilC prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec)) (P.fxPowW z)
+      (P.fxDen z) a) v (8 * (prim.C * E ^ 2) * r + 13 * (prim.C * E ^ 2))
+      (16 * (E + 1) + prim.C * E) by
+    obtain ⟨v, hv⟩ := h
+    exact hv.of_out (P.out_sTilC prim z a)
+  unfold sTilC
+  by_cases h1 : a ≤ P.Wcut
+  · rw [ite_eq_left h1]
+    exact ⟨_, (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)⟩
+  rw [ite_eq_right h1]
+  by_cases h2 : P.W < a
+  · rw [ite_eq_left h2]
+    exact ⟨_, (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)⟩
+  rw [ite_eq_right h2]
+  have haW : (a : ℤ) ≤ P.W := by exact_mod_cast (show a ≤ P.W by omega)
+  have hA := prim.detB_scaledShatC hE ht hs0 hst hx0 hxt hM (a := a) (by linarith)
+    (show a + 1 < 2 ^ r by omega)
+  obtain ⟨hA1, hA2⟩ := abs_le.1 (scaledShatFx_abs ht hs0 hst hx0 hxt a)
+  have hc3 : (2 * (a : ℤ) + 3) * P.fxScale ≤ 3 * (P.fxScale * P.fxScale) := by nlinarith
+  have hKA : |2 * 2 ^ (4 * P.prec) * scaledShatFx P.fxScale (P.fxZeta z) (P.fxPowW z) a| ≤
+      6 * (P.fxScale * P.fxScale) := by
+    rw [abs_mul, abs_of_nonneg (by positivity)]
+    calc 2 * 2 ^ (4 * P.prec) * |scaledShatFx P.fxScale (P.fxZeta z) (P.fxPowW z) a|
+        ≤ 2 * 2 ^ (4 * P.prec) * ((2 * (a : ℤ) + 3) * P.fxScale) :=
+          mul_le_mul_of_nonneg_left (scaledShatFx_abs ht hs0 hst hx0 hxt a) (by positivity)
+      _ ≤ 2 * 2 ^ (4 * P.prec) * (3 * ((P.W : ℤ) + 1) * P.fxScale) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) ht.le)
+            (by positivity)
+      _ = 6 * (2 ^ (4 * P.prec) * ((P.W : ℤ) + 1)) * P.fxScale := by ring
+      _ ≤ 6 * P.fxScale * P.fxScale := mul_le_mul_of_nonneg_right (by linarith) ht.le
+      _ = 6 * (P.fxScale * P.fxScale) := by ring
+  obtain ⟨hKA1, hKA2⟩ := abs_le.1 hKA
+  have hnum := hn (2 * 2 ^ (4 * P.prec) * scaledShatFx P.fxScale (P.fxZeta z) (P.fxPowW z) a +
+    P.fxDen z) (by rad_bnd)
+  have hB2 := hn (2 * P.fxDen z) (by rad_bnd)
+  refine ⟨_, DetB.mono (DetB.bind_bits (b := E + 1) hA (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_add hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (bits_int_le hnum) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_mul hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (bits_int_le hB2) <|
+    DetB.bind_bits (b := 2 * (E + 1)) (prim.detB_divC hE hnum hB2) (bits_ediv_emod_le hnum hB2) <|
+    detB_pure _) ?_ ?_⟩
+  · linarith
+  · omega
+
+/-- **One step of the binary search** (`searchPass`) with the constants of `radiusSearchC`, on
+`[lo, hi)` with `lo, hi ≤ W + 1`: time `≤ C E² (8r + 15)` when `lo + 1 < hi`, else nothing. -/
+theorem detB_searchPass {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) {E r : ℕ} (hEp : 12 * P.prec + 5 ≤ E) (hr : P.W + 1 < 2 ^ r) (u : ℕ)
+    (st : ℕ × ℕ) (h1 : st.1 ≤ P.W + 1) (h2 : st.2 ≤ P.W + 1) :
+    DetB (P.searchPass prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec)) (P.fxPowW z) (P.fxDen z) u
+      () st) (searchStep (P.sTil z) u st)
+      (if st.1 + 1 < st.2 then 8 * (prim.C * E ^ 2) * r + 15 * (prim.C * E ^ 2) else 0)
+      (19 * (E + 1) + prim.C * E) := by
+  obtain ⟨ht, -, -, -, -, -, hWt, -⟩ := P.rad_consts hz0 hz1 hW hWc
+  have hE : 2 ≤ E := by omega
+  have hWE : 2 * (P.W + 1) ≤ 2 ^ E := by
+    have h1 : P.W + 1 ≤ 2 ^ P.prec := hW
+    have h2 : 2 ^ (P.prec + 1) ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) (by omega)
+    rw [pow_succ] at h2
+    omega
+  suffices h : ∃ v, DetB (P.searchPass prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec))
+      (P.fxPowW z) (P.fxDen z) u () st) v
+      (if st.1 + 1 < st.2 then 8 * (prim.C * E ^ 2) * r + 15 * (prim.C * E ^ 2) else 0)
+      (19 * (E + 1) + prim.C * E) by
+    obtain ⟨v, hv⟩ := h
+    exact hv.of_out (P.out_searchPass prim z u () st)
+  unfold searchPass
+  by_cases hp : st.1 + 1 < st.2
+  · rw [ite_eq_left hp, ite_eq_left hp]
+    have hl : ((st.1 : ℤ) + st.2).natAbs < 2 ^ E := by omega
+    have h2E : (2 : ℤ).natAbs < 2 ^ E := by
+      have : 2 < 2 ^ E := by
+        calc 2 < 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) hE
+      exact this
+    have hv := P.sTil_abs_le hz0 hz1 hW hWc ((((st.1 : ℤ) + st.2) / 2).toNat)
+    have hM : 9 * (P.fxScale * P.fxScale) < 2 ^ E := by
+      show 9 * ((2 : ℤ) ^ (6 * P.prec) * 2 ^ (6 * P.prec)) < 2 ^ E
+      rw [← pow_add]
+      calc 9 * (2 : ℤ) ^ (6 * P.prec + 6 * P.prec) < 2 ^ 4 * 2 ^ (6 * P.prec + 6 * P.prec) := by
+            have : (0 : ℤ) < 2 ^ (6 * P.prec + 6 * P.prec) := by positivity
+            linarith
+        _ = 2 ^ (4 + (6 * P.prec + 6 * P.prec)) := by rw [← pow_add]
+        _ ≤ 2 ^ E := pow_le_pow_right₀ (by norm_num) (by omega)
+    refine ⟨_, DetB.mono (DetB.bind_bits (b := E + 1)
+      (prim.detB_add (E := E) (by omega) (natAbs_natCast_lt (show st.1 < 2 ^ E by omega))
+        (natAbs_natCast_lt (show st.2 < 2 ^ E by omega)))
+      (bits_int_le hl) <|
+      DetB.bind_bits (b := 2 * (E + 1)) (prim.detB_divC (E := E) (by omega) hl h2E)
+        (bits_ediv_emod_le hl h2E) <|
+      DetB.bind_bits (b := E + 1) (P.detB_sTilC prim hz0 hz1 hW hWc hEp hr _)
+        (bits_int_le (natAbs_lt_of_abs hv hM)) <|
+      detB_pure _) ?_ ?_⟩
+    · omega
+    · omega
+  · rw [ite_eq_right hp, ite_eq_right hp]
+    exact ⟨_, (detB_pure _).mono le_rfl (Nat.zero_le _)⟩
+
+/-- One search step keeps `lo, hi ≤ W + 1`, and a productive step (`lo + 1 < hi`) at least halves
+`hi − lo − 1`. -/
+theorem searchStep_bounds (s : ℕ → ℤ) (u : ℤ) {M : ℕ} (st : ℕ × ℕ) (h1 : st.1 ≤ M)
+    (h2 : st.2 ≤ M) :
+    (searchStep s u st).1 ≤ M ∧ (searchStep s u st).2 ≤ M ∧
+      (st.1 + 1 < st.2 → (searchStep s u st).2 - (searchStep s u st).1 - 1 ≤
+        (st.2 - st.1 - 1) / 2) ∧
+      (¬ st.1 + 1 < st.2 → searchStep s u st = st) := by
+  unfold searchStep
+  split_ifs with hp hv
+  · simp only; omega
+  · simp only; omega
+  · exact ⟨h1, h2, fun h => absurd h hp, fun _ => rfl⟩
+
+theorem size_le_of_le_half {m k : ℕ} (hm : 1 ≤ m) (hk : k ≤ m / 2) :
+    Nat.size k + 1 ≤ Nat.size m := by
+  have hs : 1 ≤ Nat.size m := Nat.size_pos.2 (by omega)
+  have hlt := Nat.lt_size_self m
+  have : k < 2 ^ (Nat.size m - 1) := by
+    have e : 2 ^ Nat.size m = 2 * 2 ^ (Nat.size m - 1) := by
+      rw [← pow_succ']; congr 1; omega
+    omega
+  have := Nat.size_le.2 this
+  omega
+
+/-- **The search loop** (`Comp.iterate` of `searchPass` with the constants of `radiusSearchC`)
+from `[lo, hi)`, `lo, hi ≤ W + 1`: time `≤ C E² (8r + 15) · size(hi − lo − 1)` (a productive step
+at least halves `hi − lo − 1`, the others are `pure`), space `≤ 21(E+1) + C E`. -/
+theorem detB_searchLoop {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) {E r : ℕ} (hEp : 12 * P.prec + 5 ≤ E) (hr : P.W + 1 < 2 ^ r) (u : ℕ) :
+    ∀ (n : ℕ) (st : ℕ × ℕ), st.1 ≤ P.W + 1 → st.2 ≤ P.W + 1 →
+      DetB (Comp.iterate (P.searchPass prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec))
+        (P.fxPowW z) (P.fxDen z) u) (List.replicate n ()) st)
+        ((List.replicate n ()).foldl (fun st _ => searchStep (P.sTil z) u st) st)
+        ((8 * (prim.C * E ^ 2) * r + 15 * (prim.C * E ^ 2)) * Nat.size (st.2 - st.1 - 1))
+        (21 * (E + 1) + prim.C * E)
+  | 0, st, _, _ => (detB_pure st).mono (Nat.zero_le _) (Nat.zero_le _)
+  | n + 1, st, h1, h2 => by
+    have hWE : P.W + 1 < 2 ^ E := (show P.W + 1 ≤ 2 ^ P.prec from hW).trans_lt
+      (Nat.pow_lt_pow_right (by norm_num) (by omega))
+    obtain ⟨g1, g2, g3, g4⟩ := searchStep_bounds (P.sTil z) u st h1 h2
+    have ih := detB_searchLoop hz0 hz1 hW hWc hEp hr u n _ g1 g2
+    have hp := P.detB_searchPass prim hz0 hz1 hW hWc hEp hr u st h1 h2
+    have hbst : Sized.bits st ≤ 2 * (E + 1) := by
+      show Sized.bits st.1 + Sized.bits st.2 ≤ 2 * (E + 1)
+      have := bits_nat_le (show st.1 < 2 ^ E by omega)
+      have := bits_nat_le (show st.2 < 2 ^ E by omega)
+      omega
+    refine (DetB.iterate_cons' hp (by omega) ih).mono ?_ le_rfl
+    by_cases hpr : st.1 + 1 < st.2
+    · rw [if_pos hpr]
+      have hs := size_le_of_le_half (show 1 ≤ st.2 - st.1 - 1 by omega) (g3 hpr)
+      have := Nat.mul_le_mul_left (8 * (prim.C * E ^ 2) * r + 15 * (prim.C * E ^ 2)) hs
+      linarith
+    · rw [if_neg hpr, g4 hpr, zero_add]
+
+theorem foldl_searchStep_le (s : ℕ → ℤ) (u : ℤ) {M : ℕ} :
+    ∀ (n : ℕ) (st : ℕ × ℕ), st.1 ≤ M → st.2 ≤ M →
+      ((List.replicate n ()).foldl (fun st _ => searchStep s u st) st).1 ≤ M ∧
+      ((List.replicate n ()).foldl (fun st _ => searchStep s u st) st).2 ≤ M
+  | 0, st, h1, h2 => ⟨h1, h2⟩
+  | n + 1, st, h1, h2 => by
+    obtain ⟨g1, g2, -, -⟩ := searchStep_bounds s u st h1 h2
+    exact foldl_searchStep_le s u n _ g1 g2
+
+/-- **The binary search for one radius** (`radiusSearchC`, PDF p. 30: "time `(ln N)^{O(1)}`,
+space `O(P)`"), for `0 ≤ z < 2^P`, `W < 2^P` and `W_cut ≤ W`, with `E = 12P + 8`: time
+`≤ 8 C E² (P + 4)²`, space `≤ 28(E+1) + C E`. -/
+theorem detB_radiusSearchC {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec)
+    (hW : P.W < 2 ^ P.prec) (hWc : P.Wcut ≤ P.W) (u : ℕ) :
+    DetB (P.radiusSearchC prim z u) (bsearch (P.sTil z) u P.Wcut (P.W + 1))
+      (8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2)
+      (28 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8)) := by
+  set E := 12 * P.prec + 8 with hEdef
+  obtain ⟨ht, hs0, hst, hx0, hxt, hB, hWt, hK⟩ := P.rad_consts hz0 hz1 hW hWc
+  obtain ⟨hB1, hB2⟩ := abs_le.1 hB
+  have hE : 1 ≤ E := by omega
+  have hEp : 12 * P.prec + 5 ≤ E := by omega
+  have hr : P.W + 1 < 2 ^ (P.prec + 1) := by
+    have : P.W + 1 ≤ 2 ^ P.prec := hW
+    rw [pow_succ]; omega
+  have hM : 16 * (P.fxScale * P.fxScale) < 2 ^ E := by
+    show 16 * ((2 : ℤ) ^ (6 * P.prec) * 2 ^ (6 * P.prec)) < 2 ^ E
+    rw [← pow_add, show (16 : ℤ) = 2 ^ 4 by norm_num, ← pow_add]
+    exact pow_lt_pow_right₀ (by norm_num) (by omega)
+  have hn : ∀ v : ℤ, |v| ≤ 16 * (P.fxScale * P.fxScale) → v.natAbs < 2 ^ E := fun v h =>
+    natAbs_lt_of_abs h hM
+  have hbt : ∀ v : ℤ, |v| ≤ 16 * (P.fxScale * P.fxScale) → Sized.bits v ≤ E + 1 := fun v h =>
+    bits_int_le (hn v h)
+  have htt : P.fxScale ≤ P.fxScale * P.fxScale := le_mul_of_one_le_left ht.le (by omega)
+  have ht1 : 1 ≤ P.fxScale := ht
+  have hK0 : (0 : ℤ) ≤ 2 ^ (4 * P.prec) := by positivity
+  have hKt : (2 : ℤ) ^ (4 * P.prec) ≤ P.fxScale := by nlinarith
+  have h50 : (0 : ℤ) ≤ 2 ^ (5 * P.prec) := by positivity
+  have h5t : (2 : ℤ) ^ (5 * P.prec) ≤ P.fxScale := by
+    show (2 : ℤ) ^ (5 * P.prec) ≤ 2 ^ (6 * P.prec)
+    exact pow_le_pow_right₀ (by norm_num) (by omega)
+  have hW0 : (0 : ℤ) ≤ P.W := by positivity
+  have hpow : ∀ k ≤ 6 * P.prec, ((2 : ℤ) ^ k).natAbs < 2 ^ E := fun k hk => by
+    rw [Int.natAbs_pow]
+    exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have h2 : (2 : ℤ).natAbs < 2 ^ E := by
+    have : 2 < 2 ^ E := by
+      calc 2 < 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) (by omega)
+    exact this
+  have hzv : z.natAbs < 2 ^ E := natAbs_lt_of_abs (M := 2 ^ P.prec)
+    (by rw [abs_of_nonneg hz0]; exact hz1.le) (pow_lt_pow_right₀ (by norm_num) (by omega))
+  have hP6 : DetB (prim.powC 2 (6 * P.prec)) P.fxScale _ _ :=
+    prim.detB_powC 2 (6 * P.prec) hE h2 hpow
+  have hP5 := prim.detB_powC 2 (5 * P.prec) hE h2 (fun k hk => hpow k (by omega))
+  have hP4 := prim.detB_powC 2 (4 * P.prec) hE h2 (fun k hk => hpow k (by omega))
+  have hMul : DetB (prim.mul z (2 ^ (5 * P.prec))).run (P.fxZeta z) _ _ :=
+    prim.detB_mul hE hzv (hn _ (by rad_bnd))
+  have hM' : P.fxScale * P.fxScale < 2 ^ E := by linarith
+  have hfW : DetB (prim.fxPowC P.fxScale (P.fxZeta z) (((P.W : ℤ) + 1).toNat)) (P.fxPowW z) _ _ :=
+    prim.detB_fxPowC hE ht hs0 hst hM' (((P.W : ℤ) + 1).toNat)
+  have hsW : Nat.size (((P.W : ℤ) + 1).toNat) ≤ P.prec + 1 := Nat.size_le.2 (by omega)
+  have hSB : DetB (prim.scaledShatC P.fxScale (P.fxZeta z) (P.fxPowW z) P.Wcut) (P.fxDen z) _ _ :=
+    prim.detB_scaledShatC (r := P.prec + 1) hE ht hs0 hst hx0 hxt hM (a := P.Wcut)
+      (by have : (P.Wcut : ℤ) ≤ P.W := by exact_mod_cast hWc
+          linarith) (by omega)
+  have hL := P.detB_searchLoop prim hz0 hz1 hW hWc hEp hr u (((P.W : ℤ) + 1).toNat)
+    (P.Wcut, ((P.W : ℤ) + 1).toNat) (by simp only; omega) (by simp only; omega)
+  have hsL : Nat.size ((P.Wcut, ((P.W : ℤ) + 1).toNat).2 - (P.Wcut, ((P.W : ℤ) + 1).toNat).1 - 1)
+      ≤ P.prec + 1 := Nat.size_le.2 (by simp only; omega)
+  obtain ⟨f1, f2⟩ := foldl_searchStep_le (P.sTil z) u (M := P.W + 1) (((P.W : ℤ) + 1).toNat)
+    (P.Wcut, ((P.W : ℤ) + 1).toNat) (by simp only; omega) (by simp only; omega)
+  have hWE : P.W + 1 < 2 ^ E := hr.trans_le (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have hbst : Sized.bits ((List.replicate (((P.W : ℤ) + 1).toNat) ()).foldl
+      (fun st _ => searchStep (P.sTil z) u st) (P.Wcut, ((P.W : ℤ) + 1).toNat)) ≤
+      2 * (E + 1) := by
+    show Sized.bits (_ : ℕ) + Sized.bits (_ : ℕ) ≤ 2 * (E + 1)
+    have := bits_nat_le (show _ < 2 ^ E from lt_of_le_of_lt f1 hWE)
+    have := bits_nat_le (show _ < 2 ^ E from lt_of_le_of_lt f2 hWE)
+    omega
+  suffices h : ∃ v, DetB (P.radiusSearchC prim z u) v
+      (8 * (prim.C * E ^ 2) * (P.prec + 4) ^ 2) (28 * (E + 1) + prim.C * E) by
+    obtain ⟨v, hv⟩ := h
+    exact hv.of_out (P.out_radiusSearchC prim z u)
+  refine ⟨_, DetB.mono (DetB.bind_bits (b := E + 1) hP6 (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hP5 (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hMul (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hP4 (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) (prim.detB_add hE (hn _ (by rad_bnd)) (hn _ (by rad_bnd)))
+      (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hfW (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := E + 1) hSB (hbt _ (by rad_bnd)) <|
+    DetB.bind_bits (b := 2 * (E + 1)) hL hbst <|
+    detB_pure _) ?_ ?_⟩
+  · have := Nat.mul_le_mul_left (4 * (prim.C * E ^ 2)) hsW
+    have := Nat.mul_le_mul_left (8 * (prim.C * E ^ 2) * (P.prec + 1) + 15 * (prim.C * E ^ 2)) hsL
+    have hU : 0 ≤ prim.C * E ^ 2 := Nat.zero_le _
+    nlinarith
+  · omega
+
 /-- **One radius** (PDF p. 30: "Draw `U` … from `4P` fair bits and locate `R_i` … by binary search
-… (time `(ln N)^{O(1)}`, space `O(P)`)"): time `≤ 4P + C (lg N)^C`, space `≤ 4P + 2 + C P`. -/
-theorem time_radiusDraw_le [StatedStepCosts prim.C] (z : ℤ) (ω : ℕ → Bool) :
-    (P.radiusDraw prim z).time ω ≤ ((4 * P.prec + prim.C * lg P.N ^ prim.C : ℕ) : ℕ∞) := by
+… (time `(ln N)^{O(1)}`, space `O(P)`)"), for `0 ≤ z < 2^P`, `W < 2^P`, `W_cut ≤ W`: time
+`≤ 4P + 8 C (12P + 8)² (P + 4)²`. -/
+theorem time_radiusDraw_le {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) (ω : ℕ → Bool) :
+    (P.radiusDraw prim z).time ω ≤
+      ((4 * P.prec + 8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2 : ℕ) : ℕ∞) := by
   unfold radiusDraw
-  refine (time_bind_le (t₁ := (4 * P.prec : ℕ)) (t₂ := (prim.C * lg P.N ^ prim.C : ℕ))
-    (fun ω => time_bitsDraw_le _ ω) (fun _ _ _ ω => StatedCost.time_charge_le _ _ ω) ω).trans ?_
+  refine (time_bind_le (t₁ := (4 * P.prec : ℕ))
+    (t₂ := (8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2 : ℕ))
+    (fun ω => time_bitsDraw_le _ ω)
+    (fun _ u _ ω => (P.detB_radiusSearchC prim hz0 hz1 hW hWc u).time ω) ω).trans ?_
   push_cast; exact le_rfl
 
-theorem space_radiusDraw_le [StatedStepCosts prim.C] (z : ℤ) (ω : ℕ → Bool) :
-    (P.radiusDraw prim z).space ω ≤ ((4 * P.prec + 2 + prim.C * P.prec : ℕ) : ℕ∞) := by
+/-- Space of one radius: `≤ 4P + 2 + 32(12P + 9) + C (12P + 8)` (`O(P)`). -/
+theorem space_radiusDraw_le {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec)
+    (hW : P.W < 2 ^ P.prec) (hWc : P.Wcut ≤ P.W) (ω : ℕ → Bool) :
+    (P.radiusDraw prim z).space ω ≤
+      ((4 * P.prec + 2 + (32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8)) : ℕ) : ℕ∞) := by
   refine space_bind_le (fun ω => (space_bitsDraw_le _ ω).trans (by exact_mod_cast (by omega)))
     (fun ω u hu ω' => ?_) ω
   have h1 := bits_nat_le (bitsDraw_lt _ ω u hu)
-  have h2 := (StatedStepCosts.radiusSearch (C := prim.C) P.N P.prec).space_le
-  simp only [space, charge, Option.elim_some]
-  exact_mod_cast (show Sized.bits u +
-    (StatedStepCosts.radiusSearch (C := prim.C) P.N P.prec).space ≤
-      4 * P.prec + 2 + prim.C * P.prec by omega)
+  have h2 := (P.detB_radiusSearchC prim hz0 hz1 hW hWc u).space ω'
+  calc (Sized.bits u : ℕ∞) + (P.radiusSearchC prim z u).space ω'
+      ≤ ((4 * P.prec + 1 : ℕ) : ℕ∞) + ((28 * (12 * P.prec + 9) +
+          prim.C * (12 * P.prec + 8) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast h1) h2
+    _ ≤ _ := by rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
 /-- **The `d + 1` radii** (`radiiDraw`, an overwrite loop whose state is the vector of radii). -/
-theorem radiiDraw_inv [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) (R : Fin n → ℕ)
+theorem radiiDraw_inv (z : ℤ) (n : ℕ) (ω : ℕ → Bool) (R : Fin n → ℕ)
     (h : (P.radiiDraw prim z n).out ω = some R) : ∀ i, R i ≤ P.Wm := by
   refine out_iterate_inv (P.radiusPass prim z) (fun rs => ∀ i, rs i ≤ P.Wm)
     (fun i rs hrs ω' rs' h' => ?_) (List.finRange n) _ (fun _ => Nat.zero_le _) ω R h
@@ -711,21 +1283,26 @@ theorem radiiDraw_inv [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ →
   · rw [Function.update_self]; exact (Finset.mem_Icc.1 (P.radiusDraw_mem prim z _ r hr)).2
   · rw [Function.update_of_ne hj]; exact hrs j
 
-theorem time_radiiDraw_le [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
-    (P.radiiDraw prim z n).time ω ≤ ((n * (4 * P.prec + prim.C * lg P.N ^ prim.C) : ℕ) : ℕ∞) := by
+theorem time_radiiDraw_le {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) (n : ℕ) (ω : ℕ → Bool) :
+    (P.radiiDraw prim z n).time ω ≤ ((n * (4 * P.prec +
+      8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2) : ℕ) : ℕ∞) := by
   have := time_iterate_le (P.radiusPass prim z) (fun _ => True)
-    (fun _ => ((4 * P.prec + prim.C * lg P.N ^ prim.C : ℕ) : ℕ∞)) (fun _ _ _ _ _ _ => trivial)
+    (fun _ => ((4 * P.prec + 8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2 : ℕ) : ℕ∞))
+    (fun _ _ _ _ _ _ => trivial)
     (fun i rs _ ω => by
       have := time_bind_le (c := P.radiusDraw prim z)
         (f := fun r => Comp.pure (Function.update rs i r))
-        (t₂ := 0) (fun ω => P.time_radiusDraw_le prim z ω)
+        (t₂ := 0) (fun ω => P.time_radiusDraw_le prim hz0 hz1 hW hWc ω)
         (fun _ _ _ _ => by simp [Comp.time, Comp.pure]) ω
       unfold radiusPass; simpa using this) (List.finRange n) (fun _ => 0) trivial ω
   unfold radiiDraw; simpa [mul_add] using this
 
-theorem space_radiiDraw_le [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : ℕ → Bool) :
+theorem space_radiiDraw_le {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec)
+    (hWc : P.Wcut ≤ P.W) (n : ℕ) (ω : ℕ → Bool) :
     (P.radiiDraw prim z n).space ω ≤
-      ((n * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := by
+      ((n * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 +
+        (32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8))) : ℕ) : ℕ∞) := by
   refine space_iterate_le (P.radiusPass prim z) (fun rs => ∀ i, rs i ≤ P.Wm) _
     (fun i rs hrs ω' rs' h' => ?_) (fun i rs hrs ω' => ?_) (List.finRange n) _
     (fun _ => Nat.zero_le _) ω
@@ -741,16 +1318,19 @@ theorem space_radiiDraw_le [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (ω : �
       bits_vec_le fun j => bits_nat_le (lt_of_le_of_lt (hrs j) (lt_two_pow_lg _))
     have hp := space_bind_le (c := P.radiusDraw prim z)
       (f := fun r => Comp.pure (Function.update rs i r))
-      (S := (((lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞))
-      (fun ω => (P.space_radiusDraw_le prim z ω).trans (by exact_mod_cast (by omega)))
+      (S := (((lg P.Wm + 1) + (4 * P.prec + 2 +
+        (32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8))) : ℕ) : ℕ∞))
+      (fun ω => (P.space_radiusDraw_le prim hz0 hz1 hW hWc ω).trans
+        (by exact_mod_cast (by omega)))
       (fun ω r hr ω' => by
         have := bits_nat_le (lt_of_le_of_lt (Finset.mem_Icc.1 (P.radiusDraw_mem prim z _ r hr)).2
           (lt_two_pow_lg P.Wm))
         simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
         exact_mod_cast (by omega)) ω'
     calc (Sized.bits rs : ℕ∞) + (P.radiusPass prim z i rs).space ω'
-        ≤ ((n * (lg P.Wm + 1) : ℕ) : ℕ∞) + (((lg P.Wm + 1) +
-            (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast hb) hp
+        ≤ ((n * (lg P.Wm + 1) : ℕ) : ℕ∞) + (((lg P.Wm + 1) + (4 * P.prec + 2 +
+            (32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8))) : ℕ) : ℕ∞) :=
+          add_le_add (by exact_mod_cast hb) hp
       _ = _ := by push_cast; ring
 
 /-! #### `ζ̂` (PDF p. 30), the composition of §2.1 primitives `zetaComp` -/
@@ -963,36 +1543,55 @@ theorem detB_zetaComp {L E : ℕ} (hΛ : P.Λ0 < 2 ^ L) (hW : P.W < 2 ^ L)
   omega
 
 /-- **The radius sampler** (`radiusSampler`: `ζ̂`, then `d + 1` radii): given time `≤ t_ζ` for
-`ζ̂` (`detB_zetaComp`), time `≤ t_ζ + (d+1)(4P + C (lg N)^C)` on every coin sequence. -/
-theorem time_radiusSampler_le [StatedStepCosts prim.C] {tz : ℕ}
-    (hz : ∀ ω, (P.zetaComp prim).time ω ≤ tz)
-    (ω : ℕ → Bool) :
-    (P.radiusSampler prim).time ω ≤ ((tz +
-      (P.d + 1) * (4 * P.prec + prim.C * lg P.N ^ prim.C) : ℕ) : ℕ∞) := by
-  have := time_bind_le (c := P.zetaComp prim) (t₁ := (tz : ℕ)) hz
-    (fun _ z _ ω' => P.time_radiiDraw_le prim z (P.d + 1) ω') ω
-  exact this.trans (by push_cast; exact le_rfl)
+`ζ̂` (`detB_zetaComp`), `0 ≤ ζ̂ 2^P < 2^P`, `W < 2^P`, `W_cut ≤ W` and a bound `t_r` on the binary
+search, time `≤ t_ζ + (d+1)(4P + t_r)` on every coin sequence. -/
+theorem time_radiusSampler_le {tz tr : ℕ}
+    (hz : ∀ ω, (P.zetaComp prim).time ω ≤ tz) (hz0 : 0 ≤ P.zetaNum)
+    (hzN : P.zetaNum.natAbs < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec) (hWc : P.Wcut ≤ P.W)
+    (htr : 8 * (prim.C * (12 * P.prec + 8) ^ 2) * (P.prec + 4) ^ 2 ≤ tr) (ω : ℕ → Bool) :
+    (P.radiusSampler prim).time ω ≤ ((tz + (P.d + 1) * (4 * P.prec + tr) : ℕ) : ℕ∞) := by
+  have hz1 : P.zetaNum < 2 ^ P.prec := by
+    have : ((P.zetaNum.natAbs : ℕ) : ℤ) < ((2 ^ P.prec : ℕ) : ℤ) := by exact_mod_cast hzN
+    push_cast at this
+    rwa [abs_of_nonneg hz0] at this
+  have := time_bind_le (c := P.zetaComp prim) (f := fun z => P.radiiDraw prim z (P.d + 1))
+    (t₁ := (tz : ℕ)) hz (fun _ z hz' ω' => by
+      have hzv : z = P.zetaNum := by
+        rw [P.out_zetaComp prim] at hz'; exact (Option.some.inj hz').symm
+      subst hzv
+      exact P.time_radiiDraw_le prim hz0 hz1 hW hWc (P.d + 1) ω') ω
+  refine this.trans ?_
+  push_cast
+  gcongr
+  exact_mod_cast htr
 
-/-- Space of the radius sampler, given space `≤ s_ζ` for `ζ̂` (`detB_zetaComp`) and
-`|ζ̂ · 2^P| < 2^P` (true for large `N`). -/
-theorem space_radiusSampler_le [StatedStepCosts prim.C] {sz : ℕ}
-    (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz)
-    (hz : P.zetaNum.natAbs < 2 ^ P.prec) (ω : ℕ → Bool) :
+/-- Space of the radius sampler, given space `≤ s_ζ` for `ζ̂` (`detB_zetaComp`),
+`0 ≤ ζ̂ 2^P < 2^P` (true for large `N`), `W < 2^P`, `W_cut ≤ W` and a bound `s_r` on the binary
+search. -/
+theorem space_radiusSampler_le {sz sr : ℕ}
+    (hzs : ∀ ω, (P.zetaComp prim).space ω ≤ sz) (hz0 : 0 ≤ P.zetaNum)
+    (hz : P.zetaNum.natAbs < 2 ^ P.prec) (hW : P.W < 2 ^ P.prec) (hWc : P.Wcut ≤ P.W)
+    (hsr : 32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8) ≤ sr) (ω : ℕ → Bool) :
     (P.radiusSampler prim).space ω ≤ ((sz + ((P.prec + 1) +
-      ((P.d + 1) * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + prim.C * P.prec))) : ℕ) :
+      ((P.d + 1) * (lg P.Wm + 1) + (lg P.Wm + 1) + (4 * P.prec + 2 + sr))) : ℕ) :
         ℕ∞) := by
+  have hz1 : P.zetaNum < 2 ^ P.prec := by
+    have : ((P.zetaNum.natAbs : ℕ) : ℤ) < ((2 ^ P.prec : ℕ) : ℤ) := by exact_mod_cast hz
+    push_cast at this
+    rwa [abs_of_nonneg hz0] at this
   refine space_bind_le (fun ω => ?_) (fun ω z hz' ω' => ?_) ω
   · exact (hzs ω).trans (by exact_mod_cast (by omega))
   have hzv : z = P.zetaNum := by rw [P.out_zetaComp prim] at hz'; exact (Option.some.inj hz').symm
   subst hzv
   have h1 := bits_int_le hz
-  have h2 := P.space_radiiDraw_le prim P.zetaNum (P.d + 1) ω'
+  have h2 := P.space_radiiDraw_le prim hz0 hz1 hW hWc (P.d + 1) ω'
   calc (Sized.bits P.zetaNum : ℕ∞) + (P.radiiDraw prim P.zetaNum (P.d + 1)).space ω'
       ≤ ((P.prec + 1 : ℕ) : ℕ∞) + (((P.d + 1) * (lg P.Wm + 1) + (lg P.Wm + 1) +
-          (4 * P.prec + 2 + prim.C * P.prec) : ℕ) : ℕ∞) := add_le_add (by exact_mod_cast h1) h2
+          (4 * P.prec + 2 + (32 * (12 * P.prec + 9) + prim.C * (12 * P.prec + 8))) : ℕ) :
+            ℕ∞) := add_le_add (by exact_mod_cast h1) h2
     _ ≤ _ := by exact_mod_cast (by omega)
 
-theorem radiusSampler_inv [StatedStepCosts prim.C] (ω : ℕ → Bool) (R : Fin (P.d + 1) → ℕ)
+theorem radiusSampler_inv (ω : ℕ → Bool) (R : Fin (P.d + 1) → ℕ)
     (h : (P.radiusSampler prim).out ω = some R) : ∀ i, R i ≤ P.Wm := by
   rw [radiusSampler, out_bind] at h
   obtain ⟨z, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -2254,6 +2853,9 @@ structure LapFacts : Prop where
   T : C.P.Tel ≤ 11 * lg C.N ^ 2
   Λ : C.P.Λ0 ≤ C.N
   L10 : 10 ≤ lg C.N
+  zNonneg : 0 ≤ C.P.zetaNum
+  Wp : C.P.W < 2 ^ C.P.prec
+  Wc : C.P.Wcut ≤ C.P.W
 
 theorem lg_le_self {N : ℕ} (hN : 1 ≤ N) : lg N ≤ N :=
   max_le hN (Nat.size_le.2 Nat.lt_two_pow_self)
@@ -2301,7 +2903,7 @@ theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g
   have hlgN1 : (10 : ℝ) ≤ lg C.P.N := by linarith
   refine ⟨by omega
       , ?_, ?_, by omega, by omega, by omega, hhb, hMN, by omega, ?_, Params.etaV_nonneg _ _,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, (hR.zetaNum_pos_lt).1.le, ?_, hR.2.1⟩
   · have := hl.dlog
     have : ((C.d + 1 : ℕ) : ℝ) ≤ lg C.P.N := by push_cast; linarith
     exact_mod_cast this
@@ -2359,6 +2961,11 @@ theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g
     have h2 : C.P.Λ0 ≤ C.P.W := by exact_mod_cast h1
     omega
   · exact_mod_cast hlgN1
+  · -- `W < W⁵ ≤ 2^P` (`RadiusParams`)
+    obtain ⟨hW2, -, -, -, -, h2P, -⟩ := hR
+    have h1 : (C.P.W : ℝ) ^ 1 < (C.P.W : ℝ) ^ 5 := pow_lt_pow_right₀ (by linarith) (by norm_num)
+    have : (C.P.W : ℝ) < 2 ^ C.P.prec := by rw [pow_one] at h1; linarith
+    exact_mod_cast this
 
 /-- `LapFacts` for a context satisfying Definition 4.1's hypotheses (`G ≤ g₀, g₁ ≤ 2G ≤ N`). -/
 theorem lapFacts {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
@@ -2400,7 +3007,8 @@ theorem E_conds (C L d : ℕ) (hL : 1 ≤ L) (hd : d + 1 ≤ L) :
 /-- The expected-time total: radii, `m_N`, `r_N`, the capped lattice draw. -/
 theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d ≤ L)
     (hp : p ≤ 9 * L) (hT : T ≤ 11 * L ^ 2) (hL : 1 ≤ L) (hA : 1 ≤ A) :
-    ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
+    ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * E ^ 2)) +
+      (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
       d * (4 * (C * E ^ 2)) + d * (C * E ^ 2) + (((d + 1) * (C * L ^ 3 + C * E ^ 2) +
       C * (d + 1) ^ 6 * L ^ 3 + (Primitives.Taadj C (d + 1) E + (5 * (C * E ^ 2) +
       (d + 2) * (C * E ^ 2) +
@@ -2414,7 +3022,8 @@ theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d
   have hd1 : d + 1 ≤ L + 1 := by omega
   have hd2 : d + 2 ≤ L + 2 := by omega
   calc _ ≤ ((6 * (9 * L) + 5) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
-      (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
+      (L + 1) * (4 * (9 * L) + C * (16 * (C + 1) * L ^ 5) ^ 2)) +
+      (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (7 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + L * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
       L * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (((L + 1) * (C * L ^ 3 +
       C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 +
@@ -2439,7 +3048,7 @@ theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d
 theorem space_arith (P : Params) (C L A : ℕ) (hd : P.d + 1 ≤ L)
     (hA : 1 ≤ A) :
     (12 * (Ebig C L + 1) + C * Ebig C L) + (9 * L + 1) + (P.d + 1) * (L + 2) + (L + 2) +
-      (36 * L + 2 + C * (9 * L)) +
+      (36 * L + 2 + (32 * (108 * L + 9) + C * (108 * L + 8))) +
       (P.d + 1) * (L + 2) + (5 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) +
       (9 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) + P.Slat C L (Ebig C L) ≤
       2 ^ 20 * (C + 1) ^ 2 * (L ^ 8 * A) := by
@@ -2447,7 +3056,7 @@ theorem space_arith (P : Params) (C L A : ℕ) (hd : P.d + 1 ≤ L)
   generalize P.d = d at *
   let F : ℕ → ℕ := fun d =>
     (12 * (16 * (C + 1) * L ^ 5 + 1) + C * (16 * (C + 1) * L ^ 5)) + (9 * L + 1) +
-      (d + 1) * (L + 2) + (L + 2) + (36 * L + 2 + C * (9 * L)) +
+      (d + 1) * (L + 2) + (L + 2) + (36 * L + 2 + (32 * (108 * L + 9) + C * (108 * L + 8))) +
       (d + 1) * (L + 2) + (5 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) +
       (L + 1) + (9 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) + (L + 1) +
       ((d + 1) * (L + 1) + 1 + (16 * (C + 1) * L ^ 5 + 1 + C * (16 * (C + 1) * L ^ 5)) + (L + 1) +
@@ -2499,6 +3108,28 @@ theorem zeta_cond (c : ℕ) {p L : ℕ} (hp : p ≤ 9 * L) (hL : 10 ≤ L) :
     simp only [Ebig]; gcongr; omega
   omega
 
+/-- `E = Ebig C L` bounds the binary search for one radius (`detB_radiusSearchC`):
+`8 C (12P + 8)² (P + 4)² ≤ C · Ebig(C, L)²` for `P ≤ 9L`, `L ≥ 10`. -/
+theorem search_cond (c : ℕ) {p L : ℕ} (hp : p ≤ 9 * L) (hL : 10 ≤ L) :
+    8 * (c * (12 * p + 8) ^ 2) * (p + 4) ^ 2 ≤ c * Ebig c L ^ 2 := by
+  have h1 : (12 * p + 8) * (p + 4) ≤ 1090 * L ^ 2 := by nlinarith
+  have h2 : ((12 * p + 8) * (p + 4)) ^ 2 ≤ (1090 * L ^ 2) ^ 2 := Nat.pow_le_pow_left h1 2
+  have hL6 : 10 ^ 6 ≤ L ^ 6 := Nat.pow_le_pow_left hL 6
+  have hc : 1 ≤ (c + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+  have h3 : 8 * (1090 * L ^ 2) ^ 2 ≤ Ebig c L ^ 2 := by
+    have e1 : 8 * (1090 * L ^ 2) ^ 2 = 9504800 * L ^ 4 := by ring
+    have e2 : Ebig c L ^ 2 = 256 * (c + 1) ^ 2 * (L ^ 4 * L ^ 6) := by simp only [Ebig]; ring
+    rw [e1, e2]
+    have h4 : 9504800 * L ^ 4 ≤ 256 * (L ^ 4 * L ^ 6) := by
+      have := Nat.mul_le_mul_left (256 * L ^ 4) hL6
+      nlinarith
+    calc 9504800 * L ^ 4 ≤ 256 * (L ^ 4 * L ^ 6) := h4
+      _ = 256 * 1 * (L ^ 4 * L ^ 6) := by ring
+      _ ≤ 256 * (c + 1) ^ 2 * (L ^ 4 * L ^ 6) := by gcongr
+  calc 8 * (c * (12 * p + 8) ^ 2) * (p + 4) ^ 2 = c * (8 * ((12 * p + 8) * (p + 4)) ^ 2) := by
+        ring
+    _ ≤ c * Ebig c L ^ 2 := Nat.mul_le_mul_left _ (le_trans (Nat.mul_le_mul_left 8 h2) h3)
+
 variable {C} in
 include prim in
 theorem lap_conds (hf : C.LapFacts) :
@@ -2534,7 +3165,8 @@ theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : Lar
   refine (Comp.expTime_bind_le (C.P.meas_radiusSampler prim) (fun _ =>
       Comp.meas_bind (C.meas_mNC prim) fun _ => Comp.meas_bind (C.meas_rNC prim) fun _ =>
         Params.meas_latDraw prim C.P _ _ _)
-    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim hz.time))
+    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim hz.time hf.zNonneg hf.z hf.Wp hf.Wc
+      (search_cond prim.C hf.p hf.L10)))
     (B := ((3 * (prim.C * Ebig prim.C (lg C.N) ^ 2) : ℕ) : ℝ≥0∞) +
       ((((7 * (prim.C * Ebig prim.C (lg C.N) ^ 2) +
         C.d * (4 * (prim.C * Ebig prim.C (lg C.N) ^ 2)) +
@@ -2586,22 +3218,27 @@ theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : 
   have hdw : (C.P.d + 1) * (lg C.P.Wm + 1) ≤ (C.P.d + 1) * (L + 2) :=
     Nat.mul_le_mul_left _ (by omega)
   have hp : C.P.prec ≤ 9 * L := hf.p
+  have hsr : 32 * (12 * C.P.prec + 9) + prim.C * (12 * C.P.prec + 8) ≤
+      32 * (108 * L + 9) + prim.C * (108 * L + 8) := by
+    have := Nat.mul_le_mul_left prim.C (show 12 * C.P.prec + 8 ≤ 108 * L + 8 by omega)
+    omega
   set Slat := C.P.Slat prim.C L E
   have key : (12 * (E + 1) + prim.C * E) + (9 * L + 1) + (C.P.d + 1) * (L + 2) + (L + 2) +
-      (36 * L + 2 + prim.C * (9 * L)) + (C.P.d + 1) * (L + 2) +
+      (36 * L + 2 + (32 * (108 * L + 9) + prim.C * (108 * L + 8))) + (C.P.d + 1) * (L + 2) +
       (5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) +
       Slat ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * (L ^ 8 * L ^ prim.C) :=
     space_arith C.P prim.C L (L ^ prim.C) hf.dL (Nat.one_le_pow _ _ hL1)
   obtain ⟨S, hS⟩ : ∃ S, S = (12 * (E + 1) + prim.C * E) + ((C.P.prec + 1) +
       ((C.P.d + 1) * (lg C.P.Wm + 1) + (lg C.P.Wm + 1) + (4 * C.P.prec + 2 +
-        prim.C * C.P.prec))) + (C.P.d + 1) * (L + 2) + (5 * (E + 1) + 2 * (prim.C * E)) +
+        (32 * (108 * L + 9) + prim.C * (108 * L + 8))))) + (C.P.d + 1) * (L + 2) +
+      (5 * (E + 1) + 2 * (prim.C * E)) +
       (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + Slat := ⟨_, rfl⟩
   have htot : S ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) := by
     have hpow : lg C.N ^ (prim.C + 8) = L ^ 8 * L ^ prim.C := by ring
     rw [hpow]
     omega
   refine (space_bind_le (S := (S : ℕ∞))
-    (fun ω => (C.P.space_radiusSampler_le prim hz.space hf.z ω).trans
+    (fun ω => (C.P.space_radiusSampler_le prim hz.space hf.zNonneg hf.z hf.Wp hf.Wc hsr ω).trans
     (by exact_mod_cast (by omega))) (fun ω R hRo ω' => ?_) ω).trans (by exact_mod_cast htot)
   have hR' : ∀ i, R i ≤ C.N + 1 := fun i => (C.P.radiusSampler_inv prim ω R hRo i).trans hf.Wm
   have hbR : Sized.bits R ≤ (C.P.d + 1) * (L + 2) := bits_vec_le fun i =>

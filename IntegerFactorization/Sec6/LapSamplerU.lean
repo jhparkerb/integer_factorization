@@ -980,7 +980,8 @@ theorem expTime_lapSamplerU_le [StatedStepCosts prim.C] :
   refine (Comp.expTime_bind_le_ae (C.P.meas_radiusSampler prim) (fun _ =>
       Comp.meas_bind (C.meas_mNC prim) fun _ => Comp.meas_bind (C.meas_rNC prim) fun _ =>
         Params.meas_latDrawU prim C.P _ _ _)
-    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim hz.time))
+    (Comp.expTime_le_of_time_le (C.P.time_radiusSampler_le prim hz.time hf.zNonneg hf.z hf.Wp hf.Wc
+      (search_cond prim.C hf.p hf.L10)))
     (B := ((3 * (prim.C * Ebig prim.C (lg C.N) ^ 2) : ℕ) : ℝ≥0∞) +
       ((((7 * (prim.C * Ebig prim.C (lg C.N) ^ 2) +
         C.d * (4 * (prim.C * Ebig prim.C (lg C.N) ^ 2)) +
@@ -1035,22 +1036,28 @@ theorem rspace_lapSamplerU_of [StatedStepCosts prim.C] (hf : C.LapFacts) :
   have hdw : (C.P.d + 1) * (lg C.P.Wm + 1) ≤ (C.P.d + 1) * (L + 2) :=
     Nat.mul_le_mul_left _ (by omega)
   have hp : C.P.prec ≤ 9 * L := hf.p
+  have hsr : 32 * (12 * C.P.prec + 9) + prim.C * (12 * C.P.prec + 8) ≤
+      32 * (108 * L + 9) + prim.C * (108 * L + 8) := by
+    have := Nat.mul_le_mul_left prim.C (show 12 * C.P.prec + 8 ≤ 108 * L + 8 by omega)
+    omega
   set Slat := C.P.Slat prim.C L E
   have key : (12 * (E + 1) + prim.C * E) + (9 * L + 1) + (C.P.d + 1) * (L + 2) + (L + 2) +
-      (36 * L + 2 + prim.C * (9 * L)) + (C.P.d + 1) * (L + 2) +
+      (36 * L + 2 + (32 * (108 * L + 9) + prim.C * (108 * L + 8))) + (C.P.d + 1) * (L + 2) +
       (5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) +
       Slat ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * (L ^ 8 * L ^ prim.C) :=
     space_arith C.P prim.C L (L ^ prim.C) hf.dL (Nat.one_le_pow _ _ hL1)
   obtain ⟨S, hS⟩ : ∃ S, S = (12 * (E + 1) + prim.C * E) + ((C.P.prec + 1) +
       ((C.P.d + 1) * (lg C.P.Wm + 1) + (lg C.P.Wm + 1) + (4 * C.P.prec + 2 +
-        prim.C * C.P.prec))) + (C.P.d + 1) * (L + 2) + (5 * (E + 1) + 2 * (prim.C * E)) +
+        (32 * (108 * L + 9) + prim.C * (108 * L + 8))))) + (C.P.d + 1) * (L + 2) +
+      (5 * (E + 1) + 2 * (prim.C * E)) +
       (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + Slat := ⟨_, rfl⟩
   have htot : S ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) := by
     have hpow : lg C.N ^ (prim.C + 8) = L ^ 8 * L ^ prim.C := by ring
     rw [hpow]
     omega
   refine (Comp.rspace_bind (S := (S : ℕ∞))
-    (Comp.rspace_of_space fun ω => (C.P.space_radiusSampler_le prim hz.space hf.z ω).trans
+    (Comp.rspace_of_space fun ω => (C.P.space_radiusSampler_le prim hz.space hf.zNonneg hf.z
+      hf.Wp hf.Wc hsr ω).trans
     (by exact_mod_cast (by omega))) fun ω R hRo ω' y hy => ?_).mono (by exact_mod_cast htot)
   have hR' : ∀ i, R i ≤ C.N + 1 := fun i => (C.P.radiusSampler_inv prim ω R hRo i).trans hf.Wm
   have hbR : Sized.bits R ≤ (C.P.d + 1) * (L + 2) := bits_vec_le fun i =>

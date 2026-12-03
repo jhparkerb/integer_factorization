@@ -151,7 +151,8 @@ namespace LapCost
 per coordinate draw. -/
 theorem time_arith_det (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d ≤ L)
     (hp : p ≤ 9 * L) (hT : T ≤ 11 * L ^ 2) (hL : 1 ≤ L) (hA : 1 ≤ A) :
-    ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
+    ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * E ^ 2)) +
+      (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
       d * (4 * (C * E ^ 2)) + d * (C * E ^ 2) + (((d + 1) * (C * L ^ 3 + C * E ^ 2) +
       C * (d + 1) ^ 6 * L ^ 3 + (Primitives.Taadj C (d + 1) E + (5 * (C * E ^ 2) +
       (d + 2) * (C * E ^ 2) +
@@ -165,7 +166,8 @@ theorem time_arith_det (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd
   have hd1 : d + 1 ≤ L + 1 := by omega
   have hd2 : d + 2 ≤ L + 2 := by omega
   calc _ ≤ ((6 * (9 * L) + 5) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
-      (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
+      (L + 1) * (4 * (9 * L) + C * (16 * (C + 1) * L ^ 5) ^ 2)) +
+      (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (7 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + L * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
       L * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (((L + 1) * (C * L ^ 3 +
       C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 +
@@ -212,7 +214,8 @@ theorem time_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : �
   have hz := C.P.detB_zetaComp prim (L := lg C.N) (E := Ebig prim.C (lg C.N))
     (lt_of_le_of_lt hf.Λ hNL) (lt_of_le_of_lt hf.W hNL) (zeta_cond prim.C hf.p hf.L10)
   unfold lapSampler
-  refine (Comp.time_bind_le (C.P.time_radiusSampler_le prim hz.time)
+  refine (Comp.time_bind_le (C.P.time_radiusSampler_le prim hz.time hf.zNonneg hf.z hf.Wp hf.Wc
+      (search_cond prim.C hf.p hf.L10))
     (t₂ := (((3 * (prim.C * Ebig prim.C (lg C.N) ^ 2) +
       ((7 * (prim.C * Ebig prim.C (lg C.N) ^ 2) +
         C.d * (4 * (prim.C * Ebig prim.C (lg C.N) ^ 2)) +

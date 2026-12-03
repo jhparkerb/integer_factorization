@@ -860,7 +860,7 @@ def allowlist : List Entry := [
       ``Params.radiusSampler, ``PhaseC.fdPass, ``PhaseC.hornModC, ``Primitives.etaC,
       ``Primitives.halvePass, ``Primitives.kPass, ``Primitives.newtonPassC, ``Primitives.vcapPass]
     ) rCount,
-  .allow (opAt ``HMul.hMul ``Nat) (.only [``Params.radiusDraw]) rCount,
+  .allow (opAt ``HMul.hMul ``Nat) (.only [``Params.radiusDraw, ``Params.radiusSearchC]) rCount,
   .allow (opAt ``HSub.hSub ``Nat) (.only [``PhaseC.fdC, ``PhaseC.gateValC,
       ``Primitives.chBoundsC]) rCount,
   .allow (op ``IntegerFactorization.lg) (.only [``PhaseC.vpC, ``Primitives.baseC,
@@ -880,10 +880,11 @@ def allowlist : List Entry := [
   .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.finalC]) rFinal,
   .allow (op ``instDecidableEqList) (.only [``Primitives.flEqC]) rPolyEq,
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Primitives.flGcdC, ``Primitives.flPowModC,
-      ``Primitives.kC, ``Primitives.lgC, ``Primitives.powSqC]) rFuel,
-  .allow (opAt ``HMod.hMod ``Nat) (.only [``Primitives.flPowPass, ``Primitives.powSqPass]) rHalve,
+      ``Primitives.fxPowC, ``Primitives.kC, ``Primitives.lgC, ``Primitives.powSqC]) rFuel,
+  .allow (opAt ``HMod.hMod ``Nat) (.only [``Primitives.flPowPass, ``Primitives.fxPowPass,
+      ``Primitives.powSqPass]) rHalve,
   .allow (op ``IntegerFactorization.Primitives.powExps) (.only [``Primitives.flPowAuxC,
-      ``Primitives.powSqC]) rHalve,
+      ``Primitives.fxPowC, ``Primitives.powSqC]) rHalve,
   .allow (opAt ``HAdd.hAdd ``Int) (.only [``PhaseC.fdPass, ``Primitives.flScalePass]) rIndex,
   .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.kPass]) rK,
   .allow (opAt ``HAdd.hAdd ``Int) (.only [``Primitives.csqrtPass]) rLin,
@@ -892,7 +893,7 @@ def allowlist : List Entry := [
   .allow (opAt ``HMul.hMul ``Int) (.only [``Primitives.balStepC]) rLin,
   .allow (opAt ``HSub.hSub ``Nat) (.only [``Primitives.basePass, ``Primitives.bgC,
       ``Primitives.findDivC, ``Primitives.minDivC]) rLin,
-  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``PhaseC.primesUpToC]) rLin,
+  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``PhaseC.primesUpToC, ``Params.searchPass]) rLin,
   .allow (opAt ``Min.min ``Nat) (.only [``Primitives.findDivC]) rLin,
   .allow (opAt ``DFunLike.coe ``Int) (.only [``PhaseC.hornModC]) rMove,
   .allow (op ``Fin.cast) (.only [``Comp.mapC]) rMove,
@@ -1017,8 +1018,6 @@ def allowlist : List Entry := [
   .ledger ``DescCtx.eqTtryC s!"({op ``Params.Efun}, {op ``Params.Ttry})"
     "field eqTtry (costs.md §B, E_q … row)",
   .ledger ``DescCtx.tunedC (op ``Params.tuned) "field tuned (costs.md §B, E_q … row)",
-  .ledger ``Params.radiusDraw (op ``bsearch)
-    "field radiusSearch (costs.md §B, binary search for one radius)",
   .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)
     "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second \
     root of this audit (costs.md §B, Lemma 5.2 row)",

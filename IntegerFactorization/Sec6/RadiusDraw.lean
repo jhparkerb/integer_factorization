@@ -1,7 +1,7 @@
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec4.FiberNumeric
 import IntegerFactorization.Sec4.Laplace
-import IntegerFactorization.StatedStepCosts
+import IntegerFactorization.Sec6.FlPolyComp
 
 /-!
 # Lemma 4.2(2), the radius draw (PDF p. 30)
@@ -31,16 +31,24 @@ Define nonincreasing `S̃(a) ∈ 2^{−4P}ℤ` by `S̃(W_cut) := 1`, `S̃(W+1) :
   the terms (`zetaPass`, `zetaComp`; value `out_zetaComp`).
 * `piHat`, `Shat`, `Z1hat`, `qHat`: the paper's `π̂`, `Ŝ`, `Ẑ₁`, `q̂` (as functions of the computed
   numerator `z` of `ζ̂`).
-* `sTil`: `2^{4P} S̃`. `Ŝ(a)/Ẑ₁` is evaluated exactly (error `0 ≤ 2^{−5P}`) and rounded to the
-  nearest multiple of `2^{−4P}` (ties up).
+* `sTil`: `2^{4P} S̃`, the value the algorithm computes. `Ŝ(a)/Ẑ₁` is evaluated in fixed point at
+  the scale `t = 2^{6P}` as `A/B`, `A ≈ t (1 − ζ̂) Ŝ(a)` and `B ≈ t (1 − ζ̂) Ẑ₁` (`fxNum`, `fxDen`:
+  the paper's closed form for `Ŝ(a)` with the common factor `1 − ζ̂` cleared, `one_sub_mul_Shat`;
+  the powers `t ζ̂ᵐ` by square-and-multiply truncated at each step, `fxPow`, each within `m` of
+  `t ζ̂ᵐ`, `fxPow_err`), to error `≤ 2^{−5P}` (`RadiusParams.ratio_err`), and rounded to the
+  nearest multiple of `2^{−4P}` (ties up): `|S̃(a) − Ŝ(a)/Ẑ₁| ≤ 2^{−4P−1} + 2^{−5P}`
+  (`RadiusParams.sTil_err`).
 * `bitsDraw n`: `n` fair bits read as an integer `u ∈ [0, 2ⁿ)`; `U = u / 2^{4P}`. An overwrite
   loop (`Comp.iterate`): the integer read so far is the state, each bit overwriting it by `2r + b`.
-* `bsearch`: the binary search for `R` with `S̃(R+1) ≤ U < S̃(R)` on `[W_cut, W + 1)`. Its cost is
-  stated, not derived ("time `(ln N)^{O(1)}`, space `O(P)`"): it is charged
-  `C · (lg N)^C` time and `C · P` space (`radiusDraw`).
+* `bsearch`: the binary search for `R` with `S̃(R+1) ≤ U < S̃(R)` on `[W_cut, W + 1)`, computed by
+  §2.1 primitives (`radiusSearchC`): `t`, `2^{5P}`, `2^{4P}` (`powC`), `t ζ̂` (`mul`), `t ζ̂^{W+1}`
+  (`fxPowC`) and `B` (`scaledShatC`) once, then an overwrite loop of search steps (`searchPass`),
+  each probe `S̃(mid)` by `sTilC`; value `bsearch (P.sTil z) u W_cut (W + 1)`
+  (`out_radiusSearchC`). Its cost, time `≤ 8 C (12P+8)² (P+4)²` and space
+  `≤ 28(12P+9) + C(12P+8)` (the paper's "time `(ln N)^{O(1)}`, space `O(P)`"), is
+  `detB_radiusSearchC` (`LapSamplerCost.lean`).
 * Reading the `4P` bits costs one unit per coin (Def. 2.1, PDF p. 7); no loop counter is
-  charged (the paper charges none). `(ln N)^{O(1)}` is read with the one
-  constant `C` of `Primitives` in both places of the `O`.
+  charged (the paper charges none).
 * `radiusDraw` (one radius), `radiiDraw n` (`n` independent radii: an overwrite loop whose state
   is the vector of radii, pass `i` writing radius `i`), `radiusSampler` (compute `ζ̂`, then draw
   `R₀, …, R_d`).
@@ -53,11 +61,14 @@ Define nonincreasing `S̃(a) ∈ 2^{−4P}ℤ` by `S̃(W_cut) := 1`, `S̃(W+1) :
 * `radiiDraw_law`, `radiusSampler_law`: the radii are independent, each with law `radiusDraw`.
 * `radiusDraw_law`: under `RadiusGood` (`S̃` strictly decreasing on `{W_cut, …, W+1}`), one radius
   takes `R ∈ {W_cut, …, W}` with probability `q̃(R) = S̃(R) − S̃(R+1)` and no other value.
-* `sum_piHat_Icc` (telescoping `∑_{R=m}^{W} π̂(R) = ζ̂^m`).
+* `sum_piHat_Icc` (telescoping `∑_{R=m}^{W} π̂(R) = ζ̂^m`), `Shat_closed_form` (the paper's closed
+  form for `Ŝ(a)`).
 * For every sufficiently large `N`: `ζ̂ ∈ (0, 1)`, `|ζ̂ − e^{−α_Lap}| ≤ 2^{−P} ≤
-  W^{−5}`, `q̂(R) ≥ W^{−2} e^{−2Λ₀}`, `|q̃(R) − q̂(R)| ≤ W^{−2} q̂(R)` for `R ∈ {W_cut, …, W}` (the
-  paper's `q̃ = (1 + O(W^{−2})) q̂`, with constant `1`), and `RadiusGood` (so `radiusDraw_law`
-  applies). These follow from `RadiusParams` (`radius_params`: Lemma 2.8(2), Definition 4.1).
+  W^{−5}`, `q̂(R) ≥ W^{−2} e^{−2Λ₀}`, `|q̃(R) − q̂(R)| ≤ 2^{−4P} + 2 · 2^{−5P}`
+  (`RadiusParams.qTil_sub_qHat`) and so `|q̃(R) − q̂(R)| ≤ W^{−2} q̂(R)` for
+  `R ∈ {W_cut, …, W}` (the paper's `q̃ = (1 + O(W^{−2})) q̂`, with constant `1`), and `RadiusGood`
+  (so `radiusDraw_law` applies). These follow from `RadiusParams` (`radius_params`: Lemma 2.8(2),
+  Definition 4.1).
 * Of the paper's "`ζ̂^W = (1 + O(W^{−4})) e^{−Λ₀}`" only the lower half `ζ̂^W ≥ e^{−Λ₀}/2` is used
   (and proved, `RadiusParams.zetaW_ge`); "`≥ L_N(1/3, −32.1) ≫ 2^{−P}`" and
   "`≫ 2^{1−4P} W²`" enter only through the final bound `|q̃ − q̂| ≤ W^{−2} q̂`.
@@ -104,12 +115,7 @@ theorem lintegral_head (g : Bool → ℝ≥0∞) :
 
 theorem returns_coin : coin.Returns := fun _ => rfl
 
-theorem returns_charge {α : Type} (t s : ℕ∞) (a : α) : (charge t s a).Returns := fun _ => rfl
-
 theorem returns_pure {α : Type} (a : α) : (pure a).Returns := fun _ => rfl
-
-theorem out_charge {α : Type} (t s : ℕ∞) (a : α) (ω : ℕ → Bool) :
-    (charge t s a).out ω = some a := rfl
 
 /-- `∫ x · 1[out = a] = x · Pr[out = a]`. -/
 theorem lintegral_out_ite {α : Type} [DecidableEq α] {c : Comp α} (hc : c.Meas) (a : α)
@@ -327,6 +333,205 @@ theorem bracket_unique {s : ℕ → ℤ} {lo hi : ℕ} (hs : ∀ a, lo ≤ a →
     omega
 
 
+/-- One step of `bsearch` as a state transition on `(lo, hi)`: halve while `lo + 1 < hi`, then keep
+the state. -/
+def searchStep (s : ℕ → ℤ) (u : ℤ) (st : ℕ × ℕ) : ℕ × ℕ :=
+  if st.1 + 1 < st.2 then
+    if s ((st.1 + st.2) / 2) ≤ u then (st.1, (st.1 + st.2) / 2) else ((st.1 + st.2) / 2, st.2)
+  else st
+
+/-- **`n` search steps with `hi − lo ≤ n + 1` end at `bsearch`**: every step that halves shortens
+`[lo, hi)` by at least one, and the steps after the search is down to one point keep it. -/
+theorem searchStep_fold (s : ℕ → ℤ) (u : ℤ) : ∀ (n lo hi : ℕ), hi - lo ≤ n + 1 →
+    ((List.replicate n ()).foldl (fun st _ => searchStep s u st) (lo, hi)).1 =
+      bsearch s u lo hi
+  | 0, lo, hi, h => by
+    rw [List.replicate_zero, List.foldl_nil, bsearch, dite_eq_right (by omega)]
+  | n + 1, lo, hi, h => by
+    rw [List.replicate_succ, List.foldl_cons]
+    by_cases h1 : lo + 1 < hi
+    · rw [bsearch, dite_eq_left h1]
+      simp only [searchStep, h1, ↓reduceIte]
+      split_ifs with h2
+      · exact searchStep_fold s u n lo ((lo + hi) / 2) (by omega)
+      · exact searchStep_fold s u n ((lo + hi) / 2) hi (by omega)
+    · have e : searchStep s u (lo, hi) = (lo, hi) := by simp [searchStep, h1]
+      rw [e]
+      exact searchStep_fold s u n lo hi (by omega)
+
+/-! ### Powers of `ζ̂` in fixed point (PDF p. 30) -/
+
+/-- One pass of the fixed-point power `x ≈ t ζᵐ` (`ζ = s/t`) by square-and-multiply, on the
+exponent prefix `m`: from `x ≈ t ζ^{⌊m/2⌋}`, the square truncated to the scale `t`,
+`⌊x²/t⌋ ≈ t ζ^{2⌊m/2⌋}`, and for odd `m` the product with `s` truncated, `⌊⌊x²/t⌋ s/t⌋`; the pass
+for the empty prefix `m = 0` keeps `x`. -/
+def fxPowStep (t s : ℤ) (m : ℕ) (x : ℤ) : ℤ :=
+  if m = 0 then x else if m % 2 = 0 then x * x / t else x * x / t * s / t
+
+/-- **`t ζⁿ` in fixed point** (`ζ = s/t`, `t = 2^{6P}` for `S̃`): square-and-multiply over the
+prefixes of `n` (`Primitives.powExps`), every product truncated to the scale `t`, from `t ≈ t ζ⁰`.
+A lower approximation, `0 ≤ t ζⁿ − fxPow t s n ≤ n` for `0 ≤ s ≤ t` (`fxPow_err`). -/
+def fxPow (t s : ℤ) (n : ℕ) : ℤ :=
+  (Primitives.powExps n (n + 1)).foldl (fun x m => fxPowStep t s m x) t
+
+/-- **`t (1 − ζ) Ŝ(a)` in fixed point** (PDF p. 30, the closed form
+`Ŝ(a) = (2a+1) ζ̂^a + 2(ζ̂^{a+1} − ζ̂^{W+1})/(1 − ζ̂)` times `1 − ζ̂`): with `x_n = fxPow t s n` and
+`xW ≈ t ζ^{W+1}`, `(2a+1)(x_a − x_{a+1}) + 2(x_{a+1} − xW)` (`one_sub_mul_Shat`,
+`RadiusParams.fxNum_err`). -/
+def scaledShatFx (t s xW : ℤ) (a : ℕ) : ℤ :=
+  (2 * (a : ℤ) + 1) * (fxPow t s a - fxPow t s (a + 1)) + 2 * (fxPow t s (a + 1) - xW)
+
+/-- `x` is the stage `m` of `fxPow t s` as a lower approximation of `t ζᵐ` (`ζ = s/t`):
+`0 ≤ x ≤ t ζᵐ`, `x = t` for `m = 0`, and `t ζᵐ − x ≤ m − 1` for `m ≥ 1`. -/
+def FxPowLower (t : ℕ) (s : ℤ) (m : ℕ) (x : ℤ) : Prop :=
+  0 ≤ x ∧ (x : ℝ) ≤ t * ((s : ℝ) / t) ^ m ∧ (m = 0 → x = t) ∧
+    (1 ≤ m → (t : ℝ) * ((s : ℝ) / t) ^ m - x ≤ m - 1)
+
+/-- One pass keeps the lower approximation: from stage `⌊m/2⌋` to stage `m`. -/
+theorem fxPowStep_lower {t : ℕ} (ht : 0 < t) {s : ℤ} (hs0 : 0 ≤ s) (hst : s ≤ t) (m : ℕ)
+    {x : ℤ} (h : FxPowLower t s (m / 2) x) : FxPowLower t s m (fxPowStep t s m x) := by
+  have htR : (0 : ℝ) < t := by exact_mod_cast ht
+  have ht0 : (t : ℤ) ≠ 0 := by exact_mod_cast ht.ne'
+  have hsR : (0 : ℝ) ≤ s := by exact_mod_cast hs0
+  have hζ0 : (0 : ℝ) ≤ (s : ℝ) / t := div_nonneg hsR htR.le
+  have hζ1 : (s : ℝ) / t ≤ 1 := (div_le_one htR).2 (by exact_mod_cast hst)
+  have hdiv : ∀ y : ℤ, ((y / (t : ℤ) : ℤ) : ℝ) ≤ (y : ℝ) / t ∧
+      (y : ℝ) / t < ((y / (t : ℤ) : ℤ) : ℝ) + 1 := fun y => by
+    have e : ⌊(y : ℝ) / (t : ℝ)⌋ = y / (t : ℤ) := by
+      rw [Int.floor_div_natCast, Int.floor_intCast]
+    rw [← e]
+    exact ⟨Int.floor_le _, Int.lt_floor_add_one _⟩
+  obtain ⟨hx0, hxX, hx00, hxe⟩ := h
+  set ζ : ℝ := (s : ℝ) / t with hζdef
+  unfold fxPowStep
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · rw [ite_eq_left rfl]; exact ⟨hx0, hxX, hx00, hxe⟩
+  have hm0 : m ≠ 0 := by omega
+  rw [ite_eq_right hm0]
+  by_cases hk : m / 2 = 0
+  · have hm1 : m = 1 := by omega
+    subst hm1
+    have hx : x = t := hx00 hk
+    subst hx
+    have e1 : (t : ℤ) * t / t = t := Int.mul_ediv_cancel _ ht0
+    have e2 : (t : ℤ) * s / t = s := Int.mul_ediv_cancel_left _ ht0
+    rw [ite_eq_right (by norm_num), e1, e2]
+    have e3 : (t : ℝ) * ζ ^ 1 = s := by rw [pow_one, hζdef]; field_simp
+    refine ⟨hs0, by rw [e3], fun h => absurd h one_ne_zero, fun _ => by rw [e3]; simp⟩
+  set k := m / 2 with hkdef
+  have hk1 : 1 ≤ k := by omega
+  have hek := hxe hk1
+  have hXk : (t : ℝ) * ζ ^ k ≤ t := mul_le_of_le_one_right htR.le (pow_le_one₀ hζ0 hζ1)
+  have hxR0 : (0 : ℝ) ≤ x := by exact_mod_cast hx0
+  obtain ⟨hq1, hq2⟩ := hdiv (x * x)
+  push_cast at hq1 hq2
+  have hq0 : 0 ≤ x * x / (t : ℤ) := Int.ediv_nonneg (mul_self_nonneg x) (by positivity)
+  set q : ℤ := x * x / (t : ℤ) with hqdef
+  have hX2 : (t : ℝ) * ζ ^ (2 * k) = ((t : ℝ) * ζ ^ k) * ((t : ℝ) * ζ ^ k) / t := by
+    field_simp; ring
+  have hqup : (q : ℝ) ≤ t * ζ ^ (2 * k) := by
+    rw [hX2]
+    refine hq1.trans (div_le_div_of_nonneg_right ?_ htR.le)
+    exact mul_le_mul hxX hxX hxR0 (hxR0.trans hxX)
+  have hqerr : (t : ℝ) * ζ ^ (2 * k) - q ≤ 2 * k - 1 := by
+    have h1 : ((t : ℝ) * ζ ^ k) * ((t : ℝ) * ζ ^ k) / t - (x : ℝ) * x / t ≤
+        2 * ((t : ℝ) * ζ ^ k - x) := by
+      rw [← sub_div, div_le_iff₀ htR]
+      nlinarith
+    rw [hX2]; linarith
+  by_cases hpar : m % 2 = 0
+  · rw [ite_eq_left hpar]
+    have hm2 : m = 2 * k := by omega
+    refine ⟨hq0, by rw [hm2]; exact hqup, fun h => absurd h hm0, fun _ => ?_⟩
+    rw [hm2]; push_cast; linarith
+  · rw [ite_eq_right hpar]
+    have hm2 : m = 2 * k + 1 := by omega
+    obtain ⟨hr1, hr2⟩ := hdiv (q * s)
+    push_cast at hr1 hr2
+    have hr0 : 0 ≤ q * s / (t : ℤ) := Int.ediv_nonneg (mul_nonneg hq0 hs0) (by positivity)
+    have hqζ : (q : ℝ) * s / t = q * ζ := by rw [hζdef, mul_div_assoc]
+    rw [hqζ] at hr1 hr2
+    have hXm : (t : ℝ) * ζ ^ (2 * k + 1) = ((t : ℝ) * ζ ^ (2 * k)) * ζ := by ring
+    have hq0R : (0 : ℝ) ≤ q := by exact_mod_cast hq0
+    refine ⟨hr0, ?_, fun h => absurd h hm0, fun _ => ?_⟩
+    · rw [hm2, hXm]
+      exact hr1.trans (mul_le_mul_of_nonneg_right hqup hζ0)
+    · rw [hm2, hXm]
+      have h1 : ((t : ℝ) * ζ ^ (2 * k) - q) * ζ ≤ (t : ℝ) * ζ ^ (2 * k) - q :=
+        mul_le_of_le_one_right (by linarith) hζ1
+      push_cast
+      nlinarith
+
+/-- **The error of the fixed-point power** (truncation in square-and-multiply, `0 ≤ s ≤ t`):
+`0 ≤ fxPow t s n ≤ t ζⁿ` and `t ζⁿ − fxPow t s n ≤ n`, `ζ = s/t`. -/
+theorem fxPow_err {t : ℕ} (ht : 0 < t) {s : ℤ} (hs0 : 0 ≤ s) (hst : s ≤ t) (n : ℕ) :
+    0 ≤ fxPow t s n ∧ (fxPow t s n : ℝ) ≤ t * ((s : ℝ) / t) ^ n ∧
+      (t : ℝ) * ((s : ℝ) / t) ^ n - fxPow t s n ≤ n := by
+  have hfold : ∀ (k : ℕ) (x : ℤ), FxPowLower t s (n / 2 ^ k) x →
+      FxPowLower t s n ((Primitives.powExps n k).foldl (fun x m => fxPowStep t s m x) x) := by
+    intro k
+    induction k with
+    | zero => intro x h; simpa [Primitives.powExps] using h
+    | succ k ih =>
+      intro x h
+      rw [Primitives.powExps_succ, List.foldl_cons]
+      apply ih
+      have e : n / 2 ^ (k + 1) = n / 2 ^ k / 2 := by rw [Nat.div_div_eq_div_mul, pow_succ]
+      rw [e] at h
+      exact fxPowStep_lower ht hs0 hst _ h
+  have h0 : n / 2 ^ (n + 1) = 0 := Nat.div_eq_of_lt (Nat.lt_two_pow_self.trans
+    (Nat.pow_lt_pow_right (by norm_num) (by omega)))
+  have hstart : FxPowLower t s (n / 2 ^ (n + 1)) t := by
+    rw [h0]
+    exact ⟨by positivity, by simp, fun _ => rfl, fun h => absurd h (by norm_num)⟩
+  obtain ⟨e0, e1, e2, e3⟩ := hfold (n + 1) t hstart
+  unfold fxPow
+  refine ⟨e0, e1, ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have := e2 rfl
+    simp [this]
+  · have := e3 hn; linarith
+
+/-- A fixed-point step keeps its state in `[0, t]` (for `0 ≤ s ≤ t`). -/
+theorem fxPowStep_mem {t s : ℤ} (ht : 0 < t) (hs0 : 0 ≤ s) (hst : s ≤ t) (m : ℕ) {x : ℤ}
+    (hx0 : 0 ≤ x) (hxt : x ≤ t) : 0 ≤ fxPowStep t s m x ∧ fxPowStep t s m x ≤ t := by
+  have hq0 : 0 ≤ x * x / t := Int.ediv_nonneg (mul_nonneg hx0 hx0) ht.le
+  have hqt : x * x / t ≤ t :=
+    (Int.ediv_le_ediv ht (mul_le_mul hxt hxt hx0 ht.le)).trans_eq (Int.mul_ediv_cancel _ ht.ne')
+  unfold fxPowStep
+  split_ifs
+  · exact ⟨hx0, hxt⟩
+  · exact ⟨hq0, hqt⟩
+  · exact ⟨Int.ediv_nonneg (mul_nonneg hq0 hs0) ht.le,
+      (Int.ediv_le_ediv ht (mul_le_mul hqt hst hs0 ht.le)).trans_eq
+        (Int.mul_ediv_cancel _ ht.ne')⟩
+
+/-- `0 ≤ fxPow t s n ≤ t` (for `0 ≤ s ≤ t`). -/
+theorem fxPow_mem {t s : ℤ} (ht : 0 < t) (hs0 : 0 ≤ s) (hst : s ≤ t) (n : ℕ) :
+    0 ≤ fxPow t s n ∧ fxPow t s n ≤ t := by
+  unfold fxPow
+  suffices h : ∀ (l : List ℕ) (x : ℤ), 0 ≤ x → x ≤ t →
+      0 ≤ l.foldl (fun x m => fxPowStep t s m x) x ∧ l.foldl (fun x m => fxPowStep t s m x) x ≤ t
+    from h _ t ht.le le_rfl
+  intro l
+  induction l with
+  | nil => intro x h0 h1; exact ⟨h0, h1⟩
+  | cons m l ih =>
+    intro x h0 h1
+    obtain ⟨a, b⟩ := fxPowStep_mem ht hs0 hst m h0 h1
+    exact ih _ a b
+
+/-- `|scaledShatFx t s xW a| ≤ (2a + 3) t` (for `0 ≤ s ≤ t` and `0 ≤ xW ≤ t`). -/
+theorem scaledShatFx_abs {t s xW : ℤ} (ht : 0 < t) (hs0 : 0 ≤ s) (hst : s ≤ t) (hxW0 : 0 ≤ xW)
+    (hxWt : xW ≤ t) (a : ℕ) : |scaledShatFx t s xW a| ≤ (2 * (a : ℤ) + 3) * t := by
+  obtain ⟨h1, h2⟩ := fxPow_mem ht hs0 hst a
+  obtain ⟨h3, h4⟩ := fxPow_mem ht hs0 hst (a + 1)
+  have hc : (0 : ℤ) ≤ 2 * a + 1 := by positivity
+  have p1 := mul_le_mul_of_nonneg_left (show fxPow t s a - fxPow t s (a + 1) ≤ t by linarith) hc
+  have p2 := mul_le_mul_of_nonneg_left (show -t ≤ fxPow t s a - fxPow t s (a + 1) by linarith) hc
+  unfold scaledShatFx
+  rw [abs_le]; constructor <;> nlinarith
+
 /-! ### Powers by `mul` (§2.1) -/
 
 namespace Primitives
@@ -360,6 +565,83 @@ theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
 
 theorem returns_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Returns :=
   Comp.returns_of_out (prim.out_powC a k)
+
+/-- **One pass of the fixed-point power** (`fxPowStep`) by §2.1 primitives (PDF p. 7): the square
+`x²` (`mul`) truncated to the scale `t` (`divmod`, `divC`), and for odd `m` its product with `s`
+(`mul`) truncated (`divmod`); the empty prefix `m = 0` and the parity of `m` are loop control
+(exponent halving and parity test in square-and-multiply, `docs/costs.md` §A), not charged. -/
+noncomputable def fxPowPass (t s : ℤ) (m : ℕ) (x : ℤ) : Comp ℤ :=
+  if m = 0 then Comp.pure x else
+    (prim.mul x x).run >>=ᶜ fun q => prim.divC q t >>=ᶜ fun qr =>
+    if m % 2 = 0 then Comp.pure qr.1 else
+      (prim.mul qr.1 s).run >>=ᶜ fun q' => prim.divC q' t >>=ᶜ fun qr' => Comp.pure qr'.1
+
+/-- **`t ζⁿ` in fixed point by square-and-multiply** (value `fxPow`): an overwrite loop
+(`Comp.iterate`) over the prefixes of `n` (`Primitives.powExps`; the bound `n + 1` on the number of
+prefixes is termination fuel, the passes on the empty prefix are `pure`). -/
+noncomputable def fxPowC (t s : ℤ) (n : ℕ) : Comp ℤ :=
+  Comp.iterate (prim.fxPowPass t s) (powExps n (n + 1)) t
+
+/-- **`t (1 − ζ̂) Ŝ(a)` in fixed point** (value `scaledShatFx`), by §2.1 primitives: `x_a`, `a + 1`
+(`add`), `x_{a+1}` (`fxPowC`), `2a + 1` (`mul`, `add`), `x_a − x_{a+1}` (`subC`), the product
+(`mul`), `x_{a+1} − xW` (`subC`), its double (`mul`) and the sum (`add`). -/
+noncomputable def scaledShatC (t s xW : ℤ) (a : ℕ) : Comp ℤ :=
+  prim.fxPowC t s a >>=ᶜ fun xa =>
+  (prim.add a 1).run >>=ᶜ fun a1 =>
+  prim.fxPowC t s a1.toNat >>=ᶜ fun xa1 =>
+  (prim.mul 2 a).run >>=ᶜ fun a2 =>
+  (prim.add a2 1).run >>=ᶜ fun c =>
+  prim.subC xa xa1 >>=ᶜ fun d1 =>
+  (prim.mul c d1).run >>=ᶜ fun p1 =>
+  prim.subC xa1 xW >>=ᶜ fun d2 =>
+  (prim.mul 2 d2).run >>=ᶜ fun p2 =>
+  (prim.add p1 p2).run
+
+theorem out_fxPowPass (t s : ℤ) (m : ℕ) (x : ℤ) (ω : ℕ → Bool) :
+    (prim.fxPowPass t s m x).out ω = some (fxPowStep t s m x) := by
+  unfold fxPowPass fxPowStep
+  by_cases h0 : m = 0
+  · simp only [h0, ↓reduceIte]; rfl
+  · by_cases h2 : m % 2 = 0
+    · simp only [h0, h2, ↓reduceIte, Comp.out_bind, DetCost.out_run, Option.bind_some,
+        prim.out_divC]
+      rfl
+    · simp only [h0, h2, ↓reduceIte, Comp.out_bind, DetCost.out_run, Option.bind_some,
+        prim.out_divC]
+      rfl
+
+theorem ok_fxPowPass (t s : ℤ) (m : ℕ) (x : ℤ) : (prim.fxPowPass t s m x).Ok := by
+  unfold fxPowPass
+  split_ifs
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
+      Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
+        Comp.ok_pure _
+
+theorem out_fxPowC (t s : ℤ) (n : ℕ) (ω : ℕ → Bool) :
+    (prim.fxPowC t s n).out ω = some (fxPow t s n) :=
+  Comp.out_iterate_foldl _ (fun m x => fxPowStep t s m x) (prim.out_fxPowPass t s) _ _ _
+
+theorem ok_fxPowC (t s : ℤ) (n : ℕ) : (prim.fxPowC t s n).Ok :=
+  ⟨Comp.meas_iterate _ (fun m x => (prim.ok_fxPowPass t s m x).1) _ _,
+    Comp.returns_iterate _ (fun m x => (prim.ok_fxPowPass t s m x).2) _ _⟩
+
+theorem out_scaledShatC (t s xW : ℤ) (a : ℕ) (ω : ℕ → Bool) :
+    (prim.scaledShatC t s xW a).out ω = some (scaledShatFx t s xW a) := by
+  have e : ((a : ℤ) + 1).toNat = a + 1 := by omega
+  simp only [scaledShatC, Comp.out_bind, prim.out_fxPowC, DetCost.out_run, Option.bind_some,
+    prim.out_subC, e]
+  rfl
+
+theorem ok_scaledShatC (t s xW : ℤ) (a : ℕ) : (prim.scaledShatC t s xW a).Ok := by
+  unfold scaledShatC
+  refine Comp.ok_bind (prim.ok_fxPowC _ _ _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (prim.ok_fxPowC _ _ _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => DetCost.ok_run _
 
 end Primitives
 
@@ -401,12 +683,34 @@ noncomputable def Z1hat (z : ℤ) : ℝ := P.Shat z P.Wcut
 /-- `q̂(R) := Ẑ₁^{−1} (2R+1) π̂(R)` (PDF p. 30). -/
 noncomputable def qHat (z : ℤ) (R : ℕ) : ℝ := (2 * (R : ℝ) + 1) * P.piHat z R / P.Z1hat z
 
-/-- `2^{4P} S̃(a)` (PDF p. 30): `S̃(W_cut) := 1`, `S̃(W+1) := 0`, and for `W_cut < a ≤ W`, `Ŝ(a)/Ẑ₁`
-rounded to the nearest multiple of `2^{−4P}`. -/
+/-- The scale `t = 2^{6P}` of the fixed-point powers of `ζ̂` (PDF p. 30: `S̃` is evaluated to error
+`2^{−5P}`; one more `P` bits absorb the error of the powers, `RadiusParams.ratio_err`). -/
+noncomputable abbrev fxScale : ℤ := 2 ^ (6 * P.prec)
+
+/-- `ζ̂ = z/2^P` at the scale `t = 2^{6P}`: `z 2^{5P}`. -/
+noncomputable abbrev fxZeta (z : ℤ) : ℤ := z * 2 ^ (5 * P.prec)
+
+/-- `t ζ̂^{W+1}` in fixed point. -/
+noncomputable abbrev fxPowW (z : ℤ) : ℤ := fxPow P.fxScale (P.fxZeta z) (P.W + 1)
+
+/-- `A ≈ t (1 − ζ̂) Ŝ(a)`, the fixed-point numerator of `Ŝ(a)/Ẑ₁`. -/
+noncomputable abbrev fxNum (z : ℤ) (a : ℕ) : ℤ := scaledShatFx P.fxScale (P.fxZeta z) (P.fxPowW z) a
+
+/-- `B ≈ t (1 − ζ̂) Ẑ₁`, the fixed-point denominator of `Ŝ(a)/Ẑ₁` (`Ẑ₁ = Ŝ(W_cut)`). -/
+noncomputable abbrev fxDen (z : ℤ) : ℤ := P.fxNum z P.Wcut
+
+/-- `2^{4P} S̃(a)` (PDF p. 30): "`S̃(W_cut) := 1`, `S̃(W+1) := 0`, and rounding `Ŝ(a)/Ẑ₁`
+(evaluated to error `2^{−5P}`) to the nearest multiple of `2^{−4P}` for `W_cut < a ≤ W`". With
+`t = 2^{6P}` and `ζ̂ = z/2^P`, `Ŝ(a)/Ẑ₁` is evaluated as `A/B`, `A = fxNum z a` and `B = fxDen z`
+the fixed-point values of `t (1 − ζ̂) Ŝ(a)` and `t (1 − ζ̂) Ẑ₁` (the paper's closed form with the
+common factor `1 − ζ̂` cleared), to error `≤ 2^{−5P}` (`RadiusParams.ratio_err`); `A/B` is then
+rounded to the nearest multiple of `2^{−4P}` exactly:
+`⌊2^{4P} A/B + 1/2⌋ = ⌊(2 · 2^{4P} A + B)/(2B)⌋`
+(`RadiusParams.sTil_err`). -/
 noncomputable def sTil (z : ℤ) (a : ℕ) : ℤ :=
   if a ≤ P.Wcut then 2 ^ (4 * P.prec)
   else if P.W < a then 0
-  else ⌊P.Shat z a / P.Z1hat z * 2 ^ (4 * P.prec) + 1 / 2⌋
+  else (2 * 2 ^ (4 * P.prec) * P.fxNum z a + P.fxDen z) / (2 * P.fxDen z)
 
 /-- `q̃(R) := S̃(R) − S̃(R+1)` (PDF p. 30). -/
 noncomputable def qTil (z : ℤ) (R : ℕ) : ℝ := ((P.sTil z R - P.sTil z (R + 1) : ℤ) : ℝ) /
@@ -458,19 +762,59 @@ noncomputable def zetaComp : Comp ℤ :=
   (prim.add s2 p).run >>=ᶜ fun r =>
   if h : q = 0 then Comp.pure 0 else (prim.divmod r q h).run >>=ᶜ fun qr => Comp.pure qr.1
 
+/-- **One probe `S̃(a)`** (value `sTil`; PDF p. 30): `2^{4P}` for `a ≤ W_cut`, `0` for `a > W`
+(comparisons, uncharged), and otherwise, from `t = 2^{6P}`, `s = z 2^{5P}`, `K = 2^{4P}`,
+`xW ≈ t ζ̂^{W+1}` and `B = scaledShatFx … W_cut` computed once per radius (`radiusSearchC`):
+`A ≈ t (1 − ζ̂) Ŝ(a)` (`scaledShatC`), `2K` (`mul`), `2K A + B` (`mul`, `add`), `2B` (`mul`) and the
+quotient `⌊(2K A + B)/(2B)⌋ = ⌊K A/B + 1/2⌋` (`divmod`, `divC`; the zero test uncharged). -/
+noncomputable def sTilC (t s K xW B : ℤ) (a : ℕ) : Comp ℤ :=
+  if a ≤ P.Wcut then Comp.pure K else if P.W < a then Comp.pure 0 else
+  prim.scaledShatC t s xW a >>=ᶜ fun A =>
+  (prim.mul 2 K).run >>=ᶜ fun K2 =>
+  (prim.mul K2 A).run >>=ᶜ fun KA =>
+  (prim.add KA B).run >>=ᶜ fun num =>
+  (prim.mul 2 B).run >>=ᶜ fun B2 =>
+  prim.divC num B2 >>=ᶜ fun qr => Comp.pure qr.1
+
+/-- **One step of the binary search** (PDF p. 30): on `[lo, hi)` with `lo + 1 < hi` (a comparison,
+uncharged), the midpoint `⌊(lo + hi)/2⌋` (`add`, `divmod`), the probe `S̃(mid)` (`sTilC`) and the
+comparison with `u` (uncharged) choose the half; a search already down to one point is kept. -/
+noncomputable def searchPass (t s K xW B : ℤ) (u : ℕ) (_ : Unit) (st : ℕ × ℕ) : Comp (ℕ × ℕ) :=
+  if st.1 + 1 < st.2 then
+    (prim.add st.1 st.2).run >>=ᶜ fun l => prim.divC l 2 >>=ᶜ fun qr =>
+    P.sTilC prim t s K xW B qr.1.toNat >>=ᶜ fun v =>
+    Comp.pure (if v ≤ (u : ℤ) then (st.1, qr.1.toNat) else (qr.1.toNat, st.2))
+  else Comp.pure st
+
+/-- **The binary search for one radius** (PDF p. 30: "locate `R_i ∈ {W_cut, …, W}` with
+`S̃(R_i + 1) ≤ U < S̃(R_i)` by binary search in `⌈log₂ W⌉` steps"), with `U = u/2^{4P}`, by §2.1
+primitives: `t = 2^{6P}`, `2^{5P}` and `K = 2^{4P}` (`powC`), `s = z 2^{5P}` (`mul`), `W + 1`
+(`add`), `xW = fxPow t s (W+1)` (`fxPowC`) and `B = scaledShatFx t s xW W_cut` (`scaledShatC`),
+then the overwrite loop (`Comp.iterate`) of search steps (`searchPass`) on `[W_cut, W + 1)`. The
+loop runs `W + 1` passes, a termination fuel: a step on a search already down to one point is
+`pure`, and at most `⌈log₂ W⌉` steps are not. Value `bsearch (P.sTil z) u W_cut (W + 1)`
+(`out_radiusSearchC`). -/
+noncomputable def radiusSearchC (z : ℤ) (u : ℕ) : Comp ℕ :=
+  prim.powC 2 (6 * P.prec) >>=ᶜ fun t =>
+  prim.powC 2 (5 * P.prec) >>=ᶜ fun v =>
+  (prim.mul z v).run >>=ᶜ fun s =>
+  prim.powC 2 (4 * P.prec) >>=ᶜ fun K =>
+  (prim.add P.W 1).run >>=ᶜ fun w1 =>
+  prim.fxPowC t s w1.toNat >>=ᶜ fun xW =>
+  prim.scaledShatC t s xW P.Wcut >>=ᶜ fun B =>
+  Comp.iterate (P.searchPass prim t s K xW B u) (List.replicate w1.toNat ())
+    (P.Wcut, w1.toNat) >>=ᶜ fun st => Comp.pure st.1
+
 /-- **One radius** (PDF p. 30): "Draw `U ∈ 2^{−4P}ℤ ∩ [0,1)` from `4P` fair bits and locate
 `R_i ∈ {W_cut, …, W}` with `S̃(R_i+1) ≤ U < S̃(R_i)` by binary search in `⌈log₂ W⌉` steps (time
-`(ln N)^{O(1)}`, space `O(P)`)." The binary search is charged within its stated cost, the field
-`radiusSearch` of `StatedStepCosts`: within `C · (lg N)^C` time and `C · P` space. `z` is the
-numerator of `ζ̂`. -/
-noncomputable def radiusDraw [sc : StatedStepCosts prim.C] (z : ℤ) : Comp ℕ :=
-  Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u =>
-    Comp.charge (sc.radiusSearch P.N P.prec).time (sc.radiusSearch P.N P.prec).space
-      (bsearch (P.sTil z) u P.Wcut (P.W + 1))
+`(ln N)^{O(1)}`, space `O(P)`)." The `4P` bits (`Comp.bitsDraw`), then the binary search computed
+by §2.1 primitives (`radiusSearchC`). `z` is the numerator of `ζ̂`. -/
+noncomputable def radiusDraw (z : ℤ) : Comp ℕ :=
+  Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u => P.radiusSearchC prim z u
 
 /-- One pass of `radiiDraw`: draw one radius `r` (`radiusDraw`) and overwrite entry `i` of the
 vector of radii by `r`; nothing else is charged. -/
-noncomputable def radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n)
+noncomputable def radiusPass (z : ℤ) {n : ℕ} (i : Fin n)
     (rs : Fin n → ℕ) : Comp (Fin n → ℕ) :=
   P.radiusDraw prim z >>=ᶜ fun r => Comp.pure (Function.update rs i r)
 
@@ -478,11 +822,11 @@ noncomputable def radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : F
 (`Comp.iterate`) over `i = 0, …, n − 1`: the state is the vector of radii, pass `i` overwriting
 it with radius `i` drawn (`radiusPass`; entries not yet drawn are `0`). The loop counter is not
 charged (the paper charges none). -/
-noncomputable def radiiDraw [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
+noncomputable def radiiDraw (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
   Comp.iterate (P.radiusPass prim z) (List.finRange n) fun _ => 0
 
 /-- **The radius sampler** (PDF p. 30): compute `ζ̂`, then draw `R₀, …, R_d`. -/
-noncomputable def radiusSampler [StatedStepCosts prim.C] : Comp (Fin (P.d + 1) → ℕ) :=
+noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
   P.zetaComp prim >>=ᶜ fun z => P.radiiDraw prim z (P.d + 1)
 
 /-! ### Measurability and returning a value -/
@@ -578,43 +922,115 @@ theorem meas_zetaComp : (P.zetaComp prim).Meas := by
 
 theorem returns_zetaComp : (P.zetaComp prim).Returns := Comp.returns_of_out (P.out_zetaComp prim)
 
-theorem meas_radiusDraw [StatedStepCosts prim.C] (z : ℤ) : (P.radiusDraw prim z).Meas :=
-  Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _
+/-- The probe `sTilC` with the constants of `radiusSearchC` returns `S̃(a)`. -/
+theorem out_sTilC (z : ℤ) (a : ℕ) (ω : ℕ → Bool) :
+    (P.sTilC prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec)) (P.fxPowW z) (P.fxDen z) a).out ω =
+      some (P.sTil z a) := by
+  unfold sTilC sTil
+  split_ifs
+  · rfl
+  · rfl
+  · simp only [Comp.out_bind, prim.out_scaledShatC, DetCost.out_run, Option.bind_some,
+      prim.out_divC]
+    rfl
 
-theorem returns_radiusDraw [StatedStepCosts prim.C] (z : ℤ) : (P.radiusDraw prim z).Returns :=
-  Comp.returns_bind (Comp.returns_bitsDraw _) fun _ => Comp.returns_charge _ _ _
+theorem ok_sTilC (t s K xW B : ℤ) (a : ℕ) : (P.sTilC prim t s K xW B a).Ok := by
+  unfold sTilC
+  split_ifs
+  · exact Comp.ok_pure _
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (prim.ok_scaledShatC _ _ _ _) fun _ => Comp.ok_bind (DetCost.ok_run _)
+      fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
+      Comp.ok_pure _
 
-theorem meas_radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
+theorem out_searchPass (z : ℤ) (u : ℕ) (x : Unit) (st : ℕ × ℕ) (ω : ℕ → Bool) :
+    (P.searchPass prim P.fxScale (P.fxZeta z) (2 ^ (4 * P.prec)) (P.fxPowW z) (P.fxDen z) u x
+      st).out ω = some (searchStep (P.sTil z) u st) := by
+  unfold searchPass searchStep
+  by_cases h : st.1 + 1 < st.2
+  · simp only [h, ↓reduceIte]
+    have e : (((st.1 : ℤ) + st.2) / 2).toNat = (st.1 + st.2) / 2 := by omega
+    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_divC, e,
+      P.out_sTilC prim]
+    rfl
+  · simp only [h, ↓reduceIte]; rfl
+
+theorem ok_searchPass (t s K xW B : ℤ) (u : ℕ) (x : Unit) (st : ℕ × ℕ) :
+    (P.searchPass prim t s K xW B u x st).Ok := by
+  unfold searchPass
+  split_ifs
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
+      Comp.ok_bind (P.ok_sTilC prim _ _ _ _ _ _) fun _ => Comp.ok_pure _
+  · exact Comp.ok_pure _
+
+/-- **The binary search computed by §2.1 primitives returns `bsearch` on `S̃`**, on every coin
+sequence. -/
+theorem out_radiusSearchC (z : ℤ) (u : ℕ) (ω : ℕ → Bool) :
+    (P.radiusSearchC prim z u).out ω = some (bsearch (P.sTil z) u P.Wcut (P.W + 1)) := by
+  have e : ((P.W : ℤ) + 1).toNat = P.W + 1 := by omega
+  simp only [radiusSearchC, Comp.out_bind, prim.out_powC, DetCost.out_run, Option.bind_some, e,
+    prim.out_fxPowC, prim.out_scaledShatC]
+  have hit := Comp.out_iterate_foldl _ (fun _ st => searchStep (P.sTil z) u st)
+    (P.out_searchPass prim z u) (List.replicate (P.W + 1) ()) (P.Wcut, P.W + 1)
+  simp only [fxScale, fxZeta, fxPowW, fxDen, fxNum] at hit
+  rw [hit, Option.bind_some]
+  simp only [Comp.out, Comp.pure, Option.map_some]
+  rw [searchStep_fold _ _ (P.W + 1) P.Wcut (P.W + 1) (by omega)]
+
+theorem ok_radiusSearchC (z : ℤ) (u : ℕ) : (P.radiusSearchC prim z u).Ok := by
+  unfold radiusSearchC
+  exact Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
+    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_fxPowC _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_scaledShatC _ _ _ _) fun _ =>
+    Comp.ok_bind ⟨Comp.meas_iterate _ (fun x st => (P.ok_searchPass prim _ _ _ _ _ _ x st).1) _ _,
+      Comp.returns_iterate _ (fun x st => (P.ok_searchPass prim _ _ _ _ _ _ x st).2) _ _⟩
+      fun _ => Comp.ok_pure _
+
+theorem meas_radiusSearchC (z : ℤ) (u : ℕ) : (P.radiusSearchC prim z u).Meas :=
+  (P.ok_radiusSearchC prim z u).1
+
+theorem meas_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Meas :=
+  Comp.meas_bind (Comp.meas_bitsDraw _) fun _ => P.meas_radiusSearchC prim z _
+
+theorem returns_radiusDraw (z : ℤ) : (P.radiusDraw prim z).Returns :=
+  Comp.returns_bind (Comp.returns_bitsDraw _) fun _ =>
+    Comp.returns_of_out (P.out_radiusSearchC prim z _)
+
+theorem meas_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
     (P.radiusPass prim z i rs).Meas :=
   Comp.meas_bind (P.meas_radiusDraw prim z) fun _ => Comp.meas_pure _
 
-theorem returns_radiusPass [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
+theorem returns_radiusPass (z : ℤ) {n : ℕ} (i : Fin n) (rs : Fin n → ℕ) :
     (P.radiusPass prim z i rs).Returns :=
   Comp.returns_bind (P.returns_radiusDraw prim z) fun _ => Comp.returns_pure _
 
-theorem meas_radiiDraw [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas :=
+theorem meas_radiiDraw (z : ℤ) (n : ℕ) : (P.radiiDraw prim z n).Meas :=
   Comp.meas_iterate _ (P.meas_radiusPass prim z) _ _
 
-theorem returns_radiiDraw [StatedStepCosts prim.C] (z : ℤ)
+theorem returns_radiiDraw (z : ℤ)
     (n : ℕ) : (P.radiiDraw prim z n).Returns :=
   Comp.returns_iterate _ (P.returns_radiusPass prim z) _ _
 
-theorem meas_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).Meas :=
+theorem meas_radiusSampler : (P.radiusSampler prim).Meas :=
   Comp.meas_bind (P.meas_zetaComp prim) fun z => P.meas_radiiDraw prim z _
 
 /-- The radius sampler returns a value on every coin sequence. -/
-theorem returns_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).Returns :=
+theorem returns_radiusSampler : (P.radiusSampler prim).Returns :=
   Comp.returns_bind (P.returns_zetaComp prim) fun z => P.returns_radiiDraw prim z _
 
 /-! ### The laws -/
 
 /-- **One radius lies in `[W_cut, max W_cut W]`**, on every coin sequence (PDF p. 30: "locate
 `R_i ∈ {W_cut, …, W}`"; the binary search on `[W_cut, W + 1)` never returns `W + 1`). -/
-theorem radiusDraw_mem [StatedStepCosts prim.C]
+theorem radiusDraw_mem
     (z : ℤ) : ∀ ω v, (P.radiusDraw prim z).out ω = some v →
     v ∈ Finset.Icc P.Wcut (max P.Wcut P.W) := by
   intro ω v h
-  simp only [radiusDraw, Comp.out_bind, Comp.out_charge] at h
+  simp only [radiusDraw, Comp.out_bind, P.out_radiusSearchC prim] at h
   obtain ⟨u, -, h⟩ := Option.bind_eq_some_iff.1 h
   rw [Option.some.injEq] at h
   rw [← h, Finset.mem_Icc]
@@ -624,12 +1040,13 @@ theorem radiusDraw_mem [StatedStepCosts prim.C]
 
 /-- One radius: the probability of `R` is `2^{−4P}` times the number of `u < 2^{4P}` the
 search sends to `R`. -/
-theorem radiusDraw_outProb [StatedStepCosts prim.C] (z : ℤ) (R : ℕ) :
+theorem radiusDraw_outProb (z : ℤ) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       ∑ u ∈ Finset.range (2 ^ (4 * P.prec)),
         (if bsearch (P.sTil z) u P.Wcut (P.W + 1) = R then 1 else 0) * 2⁻¹ ^ (4 * P.prec) := by
-  rw [radiusDraw, Comp.outProb_bind_out (Comp.meas_bitsDraw _) fun _ => Comp.meas_charge _ _ _]
-  simp only [Comp.outProb_of_out (Comp.out_charge _ _ _)]
+  rw [radiusDraw, Comp.outProb_bind_out (Comp.meas_bitsDraw _) fun _ =>
+    P.meas_radiusSearchC prim z _]
+  simp only [Comp.outProb_of_out (P.out_radiusSearchC prim z _)]
   rw [Comp.lintegral_out_returns (Comp.meas_bitsDraw _) (Comp.returns_bitsDraw _) _
     (fun ω v h => Finset.mem_range.2 (Comp.bitsDraw_lt _ ω v h))]
   refine Finset.sum_congr rfl fun u hu => ?_
@@ -637,7 +1054,7 @@ theorem radiusDraw_outProb [StatedStepCosts prim.C] (z : ℤ) (R : ℕ) :
 
 /-- **The passes over distinct indices `l`**, from the vector `rs`: the result is `R` with
 probability `∏_{i ∈ l} Pr[one radius = Rᵢ]` if `rs` agrees with `R` off `l`, else `0`. -/
-theorem iterate_radiusPass_law [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (R : Fin n → ℕ) :
+theorem iterate_radiusPass_law (z : ℤ) {n : ℕ} (R : Fin n → ℕ) :
     ∀ (l : List (Fin n)), l.Nodup → ∀ rs : Fin n → ℕ,
       (Comp.iterate (P.radiusPass prim z) l rs).outProb (· = R) =
         if ∀ j, j ∉ l → rs j = R j then
@@ -683,14 +1100,14 @@ theorem iterate_radiusPass_law [StatedStepCosts prim.C] (z : ℤ) {n : ℕ} (R :
       rw [Comp.outProb_eq_zero_of_never (fun _ _ _ h => h), mul_zero]
 
 /-- **The radii are independent**: `Pr[(R₀, …, R_{n−1}) = R] = ∏ᵢ Pr[one radius = Rᵢ]`. -/
-theorem radiiDraw_law [StatedStepCosts prim.C] (z : ℤ) (n : ℕ) (R : Fin n → ℕ) :
+theorem radiiDraw_law (z : ℤ) (n : ℕ) (R : Fin n → ℕ) :
     (P.radiiDraw prim z n).outProb (· = R) =
       ∏ i, (P.radiusDraw prim z).outProb (· = R i) := by
   rw [radiiDraw, P.iterate_radiusPass_law prim z R _ (List.nodup_finRange n),
     ite_eq_left (fun j hj => absurd (List.mem_finRange j) hj), Fin.prod_univ_def]
 
 /-- **The radius sampler's law**: `Pr[(R₀, …, R_d) = R] = ∏ᵢ Pr[radiusDraw(ζ̂) = Rᵢ]`. -/
-theorem radiusSampler_law [StatedStepCosts prim.C] (R : Fin (P.d + 1) → ℕ) :
+theorem radiusSampler_law (R : Fin (P.d + 1) → ℕ) :
     (P.radiusSampler prim).outProb (· = R) =
       ∏ i, (P.radiusDraw prim P.zetaNum).outProb (· = R i) := by
   refine Comp.outProb_bind_const (P.meas_zetaComp prim) (fun z => P.meas_radiiDraw prim z _) _
@@ -713,7 +1130,7 @@ theorem sTil_W_succ (z : ℤ) (h : P.Wcut ≤ P.W) : P.sTil z (P.W + 1) = 0 := b
 /-- **One radius has law `q̃`** (PDF p. 30: "locate `R_i ∈ {W_cut, …, W}` with
 `S̃(R_i + 1) ≤ U < S̃(R_i)`"; `U` uniform on `2^{−4P}ℤ ∩ [0,1)`): when `S̃` decreases strictly,
 `Pr[R] = q̃(R) = S̃(R) − S̃(R+1)` for `R ∈ {W_cut, …, W}`, and `0` otherwise. -/
-theorem radiusDraw_law [StatedStepCosts prim.C] {z : ℤ} (hg : P.RadiusGood z) (R : ℕ) :
+theorem radiusDraw_law {z : ℤ} (hg : P.RadiusGood z) (R : ℕ) :
     (P.radiusDraw prim z).outProb (· = R) =
       if P.Wcut ≤ R ∧ R ≤ P.W then ENNReal.ofReal (P.qTil z R) else 0 := by
   classical
@@ -854,52 +1271,48 @@ theorem qHat_ge (z : ℤ) (h0 : 0 < P.zq z) (h1 : P.zq z < 1) (hW : P.Wcut ≤ P
         have : 0 ≤ P.piHat z R := hp0.trans hp
         nlinarith [(Nat.cast_nonneg R : (0 : ℝ) ≤ R)]
 
-/-- The rounding error of `S̃`: `|S̃(a) − Ŝ(a)/Ẑ₁| ≤ 2^{−4P−1}` for `a ∈ {W_cut, …, W+1}`. -/
-theorem sTil_err (z : ℤ) (hZ : P.Z1hat z ≠ 0) {a : ℕ} (ha : P.Wcut ≤ a)
-    (ha' : a ≤ P.W + 1) :
-    |(P.sTil z a : ℝ) / 2 ^ (4 * P.prec) - P.Shat z a / P.Z1hat z| ≤
-      1 / (2 * 2 ^ (4 * P.prec)) := by
-  have hK : (0 : ℝ) < 2 ^ (4 * P.prec) := by positivity
-  unfold sTil
-  split_ifs with h1 h2
-  · have : a = P.Wcut := le_antisymm h1 ha
-    subst this
-    rw [show P.Shat z P.Wcut = P.Z1hat z from rfl, div_self hZ]
-    push_cast
-    rw [div_self hK.ne', sub_self, abs_zero]; positivity
-  · rw [show a = P.W + 1 by omega, Shat_W_succ]; simp
-  · set y := P.Shat z a / P.Z1hat z
-    have hf1 := Int.floor_le (y * 2 ^ (4 * P.prec) + 1 / 2)
-    have hf2 := Int.lt_floor_add_one (y * 2 ^ (4 * P.prec) + 1 / 2)
-    rw [abs_le]
-    constructor
-    · rw [le_sub_iff_add_le, ← sub_eq_neg_add, le_div_iff₀ hK]
-      have : 1 / (2 * (2 : ℝ) ^ (4 * P.prec)) * 2 ^ (4 * P.prec) = 1 / 2 := by field_simp
-      nlinarith
-    · rw [sub_le_iff_le_add, div_le_iff₀ hK]
-      have : (1 / (2 * (2 : ℝ) ^ (4 * P.prec)) + y) * 2 ^ (4 * P.prec) =
-          1 / 2 + y * 2 ^ (4 * P.prec) := by field_simp
-      linarith
+/-- **The closed form of `Ŝ`, times `1 − ζ̂`** (PDF p. 30, "By telescoping"):
+`(1 − ζ̂) Ŝ(a) = (2a+1)(ζ̂^a − ζ̂^{a+1}) + 2(ζ̂^{a+1} − ζ̂^{W+1})` for `a ≤ W`. -/
+theorem one_sub_mul_Shat (z : ℤ) {a : ℕ} (ha : a ≤ P.W) :
+    (1 - P.zq z) * P.Shat z a = (2 * (a : ℝ) + 1) * (P.zq z ^ a - P.zq z ^ (a + 1)) +
+      2 * (P.zq z ^ (a + 1) - P.zq z ^ (P.W + 1)) := by
+  obtain ⟨k, rfl⟩ : ∃ k, a = P.W - k := ⟨P.W - a, by omega⟩
+  induction k with
+  | zero =>
+    rw [Nat.sub_zero, Shat_succ P z le_rfl, Shat_W_succ, piHat, ite_eq_right (lt_irrefl _)]
+    ring
+  | succ k ih =>
+    by_cases hk : k < P.W
+    · set b := P.W - (k + 1) with hb
+      have e : P.W - k = b + 1 := by omega
+      rw [e] at ih
+      have ih' := ih (by omega)
+      rw [Shat_succ P z (show b ≤ P.W by omega), piHat, ite_eq_left (show b < P.W by omega),
+        mul_add,
+        ih']
+      push_cast
+      ring
+    · rw [show P.W - (k + 1) = P.W - k by omega]; exact ih (by omega)
 
-/-- `|q̃(R) − q̂(R)| ≤ 2^{−4P}` for `R ∈ {W_cut, …, W}`. -/
-theorem qTil_sub_qHat (z : ℤ) (hZ : P.Z1hat z ≠ 0) {R : ℕ}
-    (hR : P.Wcut ≤ R) (hR' : R ≤ P.W) :
-    |P.qTil z R - P.qHat z R| ≤ 1 / 2 ^ (4 * P.prec) := by
-  have e1 := sTil_err z hZ hR (by omega)
-  have e2 := sTil_err z hZ (a := R + 1) (by omega) (by omega)
-  have hq : P.qHat z R = P.Shat z R / P.Z1hat z - P.Shat z (R + 1) / P.Z1hat z := by
-    rw [Shat_succ P z hR', qHat]; field_simp; ring
-  have ht : P.qTil z R = (P.sTil z R : ℝ) / 2 ^ (4 * P.prec) -
-      (P.sTil z (R + 1) : ℝ) / 2 ^ (4 * P.prec) := by
-    rw [qTil]; push_cast; ring
-  rw [ht, hq]
-  have : (1 : ℝ) / 2 ^ (4 * P.prec) = 1 / (2 * 2 ^ (4 * P.prec)) + 1 / (2 * 2 ^ (4 * P.prec)) := by
-    field_simp; ring
-  rw [this]
-  calc _ = |((P.sTil z R : ℝ) / 2 ^ (4 * P.prec) - P.Shat z R / P.Z1hat z) -
-        ((P.sTil z (R + 1) : ℝ) / 2 ^ (4 * P.prec) - P.Shat z (R + 1) / P.Z1hat z)| := by
-          congr 1; ring
-    _ ≤ _ := (abs_sub _ _).trans (add_le_add e1 e2)
+/-- **The paper's closed form** (PDF p. 30): "By telescoping,
+`Ŝ(a) := ∑_{R=a}^{W} (2R+1) π̂(R) = (2a+1) ζ̂^a + 2(ζ̂^{a+1} − ζ̂^{W+1})/(1 − ζ̂)`
+(`W_cut ≤ a ≤ W`)". -/
+theorem Shat_closed_form (z : ℤ) (hζ : P.zq z ≠ 1) {a : ℕ} (ha : a ≤ P.W) :
+    P.Shat z a = (2 * (a : ℝ) + 1) * P.zq z ^ a +
+      2 * (P.zq z ^ (a + 1) - P.zq z ^ (P.W + 1)) / (1 - P.zq z) := by
+  have h := P.one_sub_mul_Shat z ha
+  have hne : (1 : ℝ) - P.zq z ≠ 0 := sub_ne_zero.2 (Ne.symm hζ)
+  field_simp
+  linear_combination h
+
+/-- `0 ≤ Ŝ(a) ≤ Ẑ₁` for `W_cut ≤ a` when `0 ≤ ζ̂ ≤ 1`. -/
+theorem Shat_nonneg_le_Z1hat (z : ℤ) (h0 : 0 ≤ P.zq z) (h1 : P.zq z ≤ 1) {a : ℕ}
+    (ha : P.Wcut ≤ a) : 0 ≤ P.Shat z a ∧ P.Shat z a ≤ P.Z1hat z := by
+  have hf : ∀ R ∈ Finset.Icc P.Wcut P.W, 0 ≤ (2 * (R : ℝ) + 1) * P.piHat z R := fun R hR =>
+    mul_nonneg (by positivity) (piHat_nonneg z h0 h1 (Finset.mem_Icc.1 hR).2)
+  have hsub : Finset.Icc a P.W ⊆ Finset.Icc P.Wcut P.W := Finset.Icc_subset_Icc ha le_rfl
+  exact ⟨Finset.sum_nonneg fun R hR => hf R (hsub hR),
+    Finset.sum_le_sum_of_subset_of_nonneg hsub fun R hR _ => hf R hR⟩
 
 /-! ### `ζ̂` (PDF p. 30) -/
 
@@ -1210,37 +1623,299 @@ theorem RadiusParams.qHat_ge {R : ℕ} (hR2 : R ≤ P.W) :
     _ ≤ P.zq P.zetaNum ^ P.W * (1 - P.zq P.zetaNum) / (2 * w + 1) :=
         div_le_div₀ (mul_nonneg (pow_nonneg hζ0.le _) (by linarith)) hnum (by positivity) hden
 
+omit hR in
+/-- A quotient of approximations: if `|A − a|, |B − b| ≤ δ`, `0 ≤ a ≤ b` and `2δ ≤ b`, then
+`B > 0` and `|A/B − a/b| ≤ 4δ/b`. -/
+theorem ratio_aux {A B a b δ : ℝ} (hA : |A - a| ≤ δ) (hB : |B - b| ≤ δ) (ha : 0 ≤ a)
+    (hab : a ≤ b) (hδ : 2 * δ ≤ b) (hb : 0 < b) : 0 < B ∧ |A / B - a / b| ≤ 4 * δ / b := by
+  obtain ⟨hA1, hA2⟩ := abs_le.1 hA
+  obtain ⟨hB1, hB2⟩ := abs_le.1 hB
+  have hδ0 : 0 ≤ δ := (abs_nonneg _).trans hA
+  have hBpos : 0 < B := by linarith
+  refine ⟨hBpos, ?_⟩
+  rw [div_sub_div _ _ hBpos.ne' hb.ne', abs_div, abs_of_pos (mul_pos hBpos hb),
+    div_le_div_iff₀ (mul_pos hBpos hb) hb]
+  have q1 := mul_le_mul_of_nonneg_right hA2 hb.le
+  have q2 := mul_le_mul_of_nonneg_right hA1 hb.le
+  have q3 := mul_le_mul_of_nonneg_right hB2 ha
+  have q4 := mul_le_mul_of_nonneg_right hB1 ha
+  have q5 := mul_le_mul_of_nonneg_left hab hδ0
+  have h1 : |A * b - B * a| ≤ 2 * δ * b := by
+    rw [abs_le]; constructor <;> nlinarith
+  calc |A * b - B * a| * b ≤ 2 * δ * b * b := mul_le_mul_of_nonneg_right h1 hb.le
+    _ ≤ 4 * δ * (B * b) := by
+        nlinarith [mul_nonneg (mul_nonneg hδ0 hb.le) (show 0 ≤ 2 * B - b by linarith)]
+
+omit hR in
+/-- Rounding `A/B` to the nearest multiple of `1/K` as `⌊(2KA + B)/(2B)⌋` (`B > 0`) errs by at
+most `1/(2K)`. -/
+theorem round_aux {K A B : ℤ} (hB : 0 < B) (hK : 0 < K) :
+    |(((2 * K * A + B) / (2 * B) : ℤ) : ℝ) / K - (A : ℝ) / B| ≤ 1 / (2 * K) := by
+  have h2B : 0 < 2 * B := by omega
+  have h1 := Int.mul_ediv_add_emod (2 * K * A + B) (2 * B)
+  have h2 := Int.emod_nonneg (2 * K * A + B) h2B.ne'
+  have h3 := Int.emod_lt_of_pos (2 * K * A + B) h2B
+  set q := (2 * K * A + B) / (2 * B)
+  set r := (2 * K * A + B) % (2 * B)
+  have hlo : ((2 * B * q : ℤ) : ℝ) ≤ ((2 * K * A + B : ℤ) : ℝ) := by
+    exact_mod_cast (by linarith : 2 * B * q ≤ 2 * K * A + B)
+  have hhi : ((2 * K * A + B : ℤ) : ℝ) < ((2 * B * q + 2 * B : ℤ) : ℝ) := by
+    exact_mod_cast (by linarith : 2 * K * A + B < 2 * B * q + 2 * B)
+  push_cast at hlo hhi
+  have hBR : (0 : ℝ) < B := by exact_mod_cast hB
+  have hKR : (0 : ℝ) < K := by exact_mod_cast hK
+  have e : (q : ℝ) - K * A / B = (2 * B * q - 2 * K * A - B) / (2 * B) + 1 / 2 := by
+    field_simp; ring
+  have hx1 : (2 * B * q - 2 * K * A - B : ℝ) / (2 * B) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+  have hx2 : -1 ≤ (2 * B * q - 2 * K * A - B : ℝ) / (2 * B) := by
+    rw [le_div_iff₀ (by positivity)]; linarith
+  have key : |(q : ℝ) - K * A / B| ≤ 1 / 2 := by
+    rw [e, abs_le]; constructor <;> linarith
+  have e2 : (q : ℝ) / K - A / B = ((q : ℝ) - K * A / B) / K := by field_simp
+  rw [e2, abs_div, abs_of_pos hKR]
+  calc |(q : ℝ) - K * A / B| / K ≤ (1 / 2) / K := div_le_div_of_nonneg_right key hKR.le
+    _ = 1 / (2 * K) := by ring
+
+/-- `0 < z < 2^P` for the numerator `z` of `ζ̂` (from `0 < ζ̂ < 1`). -/
+theorem RadiusParams.zetaNum_pos_lt : 0 < P.zetaNum ∧ P.zetaNum < 2 ^ P.prec := by
+  obtain ⟨h0, h1, -⟩ := hR.zeta_facts
+  unfold zq at h0 h1
+  have hp : (0 : ℝ) < 2 ^ P.prec := by positivity
+  rw [div_pos_iff_of_pos_right hp] at h0
+  rw [div_lt_one hp] at h1
+  exact ⟨by exact_mod_cast h0, by exact_mod_cast h1⟩
+
+/-- `(1 − ζ̂) Ẑ₁ ≥ 6/W`: `Ẑ₁ ≥ (2W+1) ζ̂^W ≥ (2W+1) e^{−Λ₀}/2 ≥ 24` and
+`1 − ζ̂ ≥ α_Lap/4 ≥ 1/(4W)`. -/
+theorem RadiusParams.one_sub_mul_Z1hat_ge :
+    6 / (P.W : ℝ) ≤ (1 - P.zq P.zetaNum) * P.Z1hat P.zetaNum := by
+  obtain ⟨hW2, hWc, -, -, hexp, -⟩ := id hR
+  obtain ⟨-, -, hα1⟩ := hR.αL_facts
+  obtain ⟨hζ0, hζ1, -, h1ζ⟩ := hR.zeta_facts
+  have hζW := hR.zetaW_ge
+  set w : ℝ := (P.W : ℝ)
+  have hw0 : 0 < w := by linarith
+  have hZ : (2 * w + 1) * P.zq P.zetaNum ^ P.W ≤ P.Z1hat P.zetaNum := by
+    have h := (Shat_nonneg_le_Z1hat P.zetaNum hζ0.le hζ1.le hWc).2
+    rwa [Shat_succ P _ le_rfl, Shat_W_succ, piHat, ite_eq_right (lt_irrefl _), add_zero] at h
+  have he : 24 ≤ w * exp (-(P.Λ0 : ℝ)) := by
+    have hEinv : exp (P.Λ0 : ℝ) * exp (-(P.Λ0 : ℝ)) = 1 := by rw [← exp_add]; simp
+    nlinarith [mul_le_mul_of_nonneg_right hexp (exp_pos (-(P.Λ0 : ℝ))).le]
+  have h2 := mul_le_mul_of_nonneg_left hζW (show (0 : ℝ) ≤ 2 * w by linarith)
+  have hZ24 : 24 ≤ P.Z1hat P.zetaNum := by nlinarith [pow_nonneg hζ0.le P.W]
+  have h1 : 1 / (4 * w) ≤ 1 - P.zq P.zetaNum := by
+    calc 1 / (4 * w) = (1 / w) / 4 := by ring
+      _ ≤ P.αL / 4 := by linarith
+      _ ≤ _ := h1ζ
+  calc 6 / w = 24 * (1 / (4 * w)) := by ring
+    _ ≤ P.Z1hat P.zetaNum * (1 - P.zq P.zetaNum) :=
+        mul_le_mul hZ24 h1 (by positivity) (by linarith)
+    _ = _ := mul_comm _ _
+
+/-- `Ẑ₁ > 0`. -/
+theorem RadiusParams.Z1hat_pos : 0 < P.Z1hat P.zetaNum := by
+  obtain ⟨hW2, -⟩ := id hR
+  obtain ⟨-, hζ1, -, -⟩ := hR.zeta_facts
+  have h := hR.one_sub_mul_Z1hat_ge
+  have h6 : (0 : ℝ) < 6 / (P.W : ℝ) := div_pos (by norm_num) (by linarith)
+  by_contra hc
+  have hc := not_lt.1 hc
+  nlinarith
+
+/-- **The fixed-point numerator** `A = fxNum z a` is within `4W²` of `2^{6P}(1 − ζ̂) Ŝ(a)`, for
+`a ≤ W`: each of the three powers is a lower approximation within `W + 1` (`fxPow_err`). -/
+theorem RadiusParams.fxNum_err {a : ℕ} (ha : a ≤ P.W) :
+    |(P.fxNum P.zetaNum a : ℝ) - 2 ^ (6 * P.prec) * ((1 - P.zq P.zetaNum) * P.Shat P.zetaNum a)| ≤
+      4 * (P.W : ℝ) ^ 2 := by
+  obtain ⟨hW2, -, hΛ4, -, hexp, -⟩ := id hR
+  obtain ⟨hz0, hz1⟩ := hR.zetaNum_pos_lt
+  have ht : 0 < (2 : ℕ) ^ (6 * P.prec) := by positivity
+  have hs0 : 0 ≤ P.zetaNum * 2 ^ (5 * P.prec) := by positivity
+  have hst : P.zetaNum * 2 ^ (5 * P.prec) ≤ ((2 ^ (6 * P.prec) : ℕ) : ℤ) := by
+    push_cast
+    calc P.zetaNum * 2 ^ (5 * P.prec) ≤ 2 ^ P.prec * 2 ^ (5 * P.prec) :=
+          mul_le_mul_of_nonneg_right hz1.le (by positivity)
+      _ = 2 ^ (6 * P.prec) := by rw [← pow_add]; ring_nf
+  have hζ : ((P.zetaNum * 2 ^ (5 * P.prec) : ℤ) : ℝ) / ((2 ^ (6 * P.prec) : ℕ) : ℝ) =
+      P.zq P.zetaNum := by
+    unfold zq; push_cast
+    rw [show 6 * P.prec = P.prec + 5 * P.prec by ring, pow_add]
+    field_simp
+  have key : ∀ n : ℕ, 0 ≤ (2 : ℝ) ^ (6 * P.prec) * P.zq P.zetaNum ^ n -
+        (fxPow (2 ^ (6 * P.prec)) (P.zetaNum * 2 ^ (5 * P.prec)) n : ℝ) ∧
+      (2 : ℝ) ^ (6 * P.prec) * P.zq P.zetaNum ^ n -
+        (fxPow (2 ^ (6 * P.prec)) (P.zetaNum * 2 ^ (5 * P.prec)) n : ℝ) ≤ n := by
+    intro n
+    obtain ⟨-, h1, h2⟩ := fxPow_err ht hs0 hst n
+    rw [hζ] at h1 h2
+    push_cast at h1 h2
+    exact ⟨by linarith, h2⟩
+  set w : ℝ := (P.W : ℝ)
+  have hw24 : (24 : ℝ) ≤ w := by
+    have := one_le_exp (show (0 : ℝ) ≤ P.Λ0 by linarith); linarith
+  simp only [fxNum, scaledShatFx, fxPowW, fxScale, fxZeta]
+  -- the paper's closed form for `Ŝ(a)`, times `1 − ζ̂ ≠ 0`
+  have hne : (1 : ℝ) - P.zq P.zetaNum ≠ 0 := sub_ne_zero.2 (ne_of_gt hR.zeta_facts.2.1)
+  have hS : (1 - P.zq P.zetaNum) * P.Shat P.zetaNum a =
+      (2 * (a : ℝ) + 1) * (P.zq P.zetaNum ^ a - P.zq P.zetaNum ^ (a + 1)) +
+        2 * (P.zq P.zetaNum ^ (a + 1) - P.zq P.zetaNum ^ (P.W + 1)) := by
+    rw [P.Shat_closed_form P.zetaNum (ne_of_lt hR.zeta_facts.2.1) ha]
+    field_simp
+    ring
+  rw [hS]
+  obtain ⟨da0, da1⟩ := key a
+  obtain ⟨db0, db1⟩ := key (a + 1)
+  obtain ⟨dc0, dc1⟩ := key (P.W + 1)
+  push_cast at da0 da1 db0 db1 dc0 dc1 ⊢
+  have haR : (a : ℝ) ≤ w := Nat.cast_le.2 ha
+  have hc : (0 : ℝ) ≤ 2 * a + 1 := by positivity
+  have p1 := mul_le_mul_of_nonneg_left da1 hc
+  have p2 := mul_le_mul_of_nonneg_left db1 hc
+  have p3 := mul_nonneg hc da0
+  have p4 := mul_nonneg hc db0
+  have p5 : (a : ℝ) * a ≤ w * w := mul_self_le_mul_self (by positivity) haR
+  rw [abs_le]; constructor <;> nlinarith
+
+/-- **`Ŝ(a)/Ẑ₁` "evaluated to error `2^{−5P}`"** (PDF p. 30): the fixed-point quotient
+`A/B = fxNum z a / fxDen z` is within `2^{−5P}` of `Ŝ(a)/Ẑ₁` for `W_cut ≤ a ≤ W`, and `B > 0`. -/
+theorem RadiusParams.ratio_err {a : ℕ} (ha1 : P.Wcut ≤ a) (ha2 : a ≤ P.W) :
+    0 < P.fxDen P.zetaNum ∧
+      |(P.fxNum P.zetaNum a : ℝ) / P.fxDen P.zetaNum - P.Shat P.zetaNum a / P.Z1hat P.zetaNum| ≤
+        1 / 2 ^ (5 * P.prec) := by
+  obtain ⟨hW2, hWc, hΛ4, -, hexp, h2P, -⟩ := id hR
+  obtain ⟨hζ0, hζ1, -, -⟩ := hR.zeta_facts
+  set w : ℝ := (P.W : ℝ)
+  have hw0 : 0 < w := by linarith
+  have hw24 : (24 : ℝ) ≤ w := by
+    have := one_le_exp (show (0 : ℝ) ≤ P.Λ0 by linarith); linarith
+  have hK5 : (1 : ℝ) ≤ 2 ^ (5 * P.prec) := one_le_pow₀ (by norm_num)
+  set K5 : ℝ := (2 : ℝ) ^ (5 * P.prec)
+  set T : ℝ := (2 : ℝ) ^ (6 * P.prec)
+  have hT : w ^ 5 * K5 ≤ T := by
+    have e : T = 2 ^ P.prec * K5 := by
+      show (2 : ℝ) ^ (6 * P.prec) = 2 ^ P.prec * 2 ^ (5 * P.prec); rw [← pow_add]; ring_nf
+    rw [e]; exact mul_le_mul_of_nonneg_right h2P (by positivity)
+  have hT0 : 0 < T := by positivity
+  set u : ℝ := 1 - P.zq P.zetaNum
+  have hu : 0 < u := by linarith
+  have hZ : P.Z1hat P.zetaNum = P.Shat P.zetaNum P.Wcut := rfl
+  have h6 : 6 ≤ w * (u * P.Z1hat P.zetaNum) := by
+    have := hR.one_sub_mul_Z1hat_ge
+    rwa [div_le_iff₀' hw0] at this
+  have hS := Shat_nonneg_le_Z1hat P.zetaNum hζ0.le hζ1.le ha1
+  set b : ℝ := T * (u * P.Z1hat P.zetaNum)
+  have hbig : 16 * w ^ 2 * K5 ≤ b := by
+    have hbw : b * w = T * (w * (u * P.Z1hat P.zetaNum)) := by ring
+    have q1 : T * 6 ≤ T * (w * (u * P.Z1hat P.zetaNum)) := mul_le_mul_of_nonneg_left h6 hT0.le
+    have hw2 : (16 : ℝ) ≤ 6 * w ^ 2 := by nlinarith
+    have q2 := mul_le_mul_of_nonneg_left hw2 (show 0 ≤ w ^ 3 * K5 by positivity)
+    have : 16 * w ^ 2 * K5 * w ≤ b * w := by nlinarith
+    exact le_of_mul_le_mul_right this hw0
+  have hb0 : 0 < b := lt_of_lt_of_le (by positivity) hbig
+  have hA := hR.fxNum_err ha2
+  have hB := hR.fxNum_err hWc
+  rw [← hZ] at hB
+  obtain ⟨hBpos, hrat⟩ := ratio_aux hA hB (mul_nonneg hT0.le (mul_nonneg hu.le hS.1))
+    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hS.2 hu.le) hT0.le)
+    (by nlinarith) hb0
+  refine ⟨Int.cast_pos.1 hBpos, ?_⟩
+  rw [mul_div_mul_left _ _ hT0.ne', mul_div_mul_left _ _ hu.ne'] at hrat
+  refine hrat.trans ?_
+  rw [div_le_div_iff₀ hb0 (by positivity)]
+  nlinarith
+
+/-- **The error of `S̃`** (PDF p. 30: `Ŝ(a)/Ẑ₁` evaluated to error `2^{−5P}`, then rounded to the
+nearest multiple of `2^{−4P}`): `|S̃(a) − Ŝ(a)/Ẑ₁| ≤ 2^{−4P−1} + 2^{−5P}` for
+`a ∈ {W_cut, …, W+1}`. -/
+theorem RadiusParams.sTil_err {a : ℕ} (ha1 : P.Wcut ≤ a) (ha2 : a ≤ P.W + 1) :
+    |(P.sTil P.zetaNum a : ℝ) / 2 ^ (4 * P.prec) - P.Shat P.zetaNum a / P.Z1hat P.zetaNum| ≤
+      1 / (2 * 2 ^ (4 * P.prec)) + 1 / 2 ^ (5 * P.prec) := by
+  obtain ⟨hW2, hWc, -⟩ := id hR
+  have hK : (0 : ℝ) < 2 ^ (4 * P.prec) := by positivity
+  have hrhs : 0 ≤ 1 / (2 * (2 : ℝ) ^ (4 * P.prec)) + 1 / 2 ^ (5 * P.prec) := by positivity
+  have hZ := hR.Z1hat_pos
+  rcases eq_or_lt_of_le ha1 with rfl | hlt
+  · rw [sTil_Wcut]
+    push_cast
+    rw [div_self hK.ne', show P.Shat P.zetaNum P.Wcut = P.Z1hat P.zetaNum from rfl,
+      div_self hZ.ne', sub_self, abs_zero]
+    exact hrhs
+  rcases eq_or_lt_of_le ha2 with rfl | hlt2
+  · rw [sTil_W_succ P _ hWc, Shat_W_succ]
+    simpa using hrhs
+  have ha2' : a ≤ P.W := by omega
+  obtain ⟨hB, hrat⟩ := hR.ratio_err ha1 ha2'
+  have hK0 : (0 : ℤ) < 2 ^ (4 * P.prec) := by positivity
+  have hr := round_aux (A := P.fxNum P.zetaNum a) hB hK0
+  have hKc : ((2 ^ (4 * P.prec) : ℤ) : ℝ) = (2 : ℝ) ^ (4 * P.prec) := by push_cast; ring
+  rw [hKc] at hr
+  unfold sTil
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  obtain ⟨r1, r2⟩ := abs_le.1 hr
+  obtain ⟨s1, s2⟩ := abs_le.1 hrat
+  rw [abs_le]; constructor <;> linarith
+
+/-- `|q̃(R) − q̂(R)| ≤ 2^{−4P} + 2 · 2^{−5P}` for `R ∈ {W_cut, …, W}`. -/
+theorem RadiusParams.qTil_sub_qHat {R : ℕ} (hR1 : P.Wcut ≤ R) (hR2 : R ≤ P.W) :
+    |P.qTil P.zetaNum R - P.qHat P.zetaNum R| ≤ 1 / 2 ^ (4 * P.prec) + 2 / 2 ^ (5 * P.prec) := by
+  have h1 := abs_le.1 (hR.sTil_err hR1 (by omega : R ≤ P.W + 1))
+  have h2 := abs_le.1 (hR.sTil_err (by omega : P.Wcut ≤ R + 1) (by omega))
+  have e1 : P.qTil P.zetaNum R = (P.sTil P.zetaNum R : ℝ) / 2 ^ (4 * P.prec) -
+      (P.sTil P.zetaNum (R + 1) : ℝ) / 2 ^ (4 * P.prec) := by
+    unfold qTil; push_cast; ring
+  have e2 : P.qHat P.zetaNum R = P.Shat P.zetaNum R / P.Z1hat P.zetaNum -
+      P.Shat P.zetaNum (R + 1) / P.Z1hat P.zetaNum := by
+    rw [qHat, Shat_succ P _ hR2]; ring
+  have hh : 2 * (1 / (2 * (2 : ℝ) ^ (4 * P.prec)) + 1 / 2 ^ (5 * P.prec)) =
+      1 / 2 ^ (4 * P.prec) + 2 / 2 ^ (5 * P.prec) := by ring
+  rw [e1, e2, abs_le]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+
 /-- **`q̃(R) = (1 + O(W^{−2})) q̂(R)` pointwise** (PDF p. 30), with constant `1`:
 `|q̃(R) − q̂(R)| ≤ W^{−2} q̂(R)` for `R ∈ {W_cut, …, W}`. -/
 theorem RadiusParams.qTil_near {R : ℕ} (hR1 : P.Wcut ≤ R) (hR2 : R ≤ P.W) :
     |P.qTil P.zetaNum R - P.qHat P.zetaNum R| ≤ P.qHat P.zetaNum R / (P.W : ℝ) ^ 2 := by
-  obtain ⟨hW2, hWc, -, -, hexp, -, -⟩ := id hR
+  obtain ⟨hW2, hWc, -, -, hexp, h2P, -⟩ := id hR
   obtain ⟨hρ, -, -⟩ := hR.rho_facts
-  obtain ⟨hζ0, hζ1, -, -⟩ := hR.zeta_facts
   have hq := hR.qHat_ge hR2
   set w : ℝ := (P.W : ℝ)
   have hw0 : 0 < w := by linarith
-  have hZ := (Z1hat_pos_le P.zetaNum hζ0 hζ1 hWc).1.ne'
-  refine (qTil_sub_qHat P.zetaNum hZ hR1 hR2).trans ?_
+  refine (hR.qTil_sub_qHat hR1 hR2).trans ?_
   refine le_trans ?_ (div_le_div_of_nonneg_right hq (by positivity))
-  have h4P : (1 : ℝ) / 2 ^ (4 * P.prec) = (1 / 2 ^ P.prec) ^ 4 := by
-    rw [div_pow, one_pow, ← pow_mul, mul_comm]
-  have hρ4 : (1 / (2 : ℝ) ^ P.prec) ^ 4 ≤ (1 / w ^ 5) ^ 4 :=
-    pow_le_pow_left₀ (by positivity) hρ 4
-  have hEw : exp (2 * (P.Λ0 : ℝ)) ≤ w ^ 16 := by
+  set ρ : ℝ := 1 / 2 ^ P.prec with hρdef
+  have hρ0 : 0 < ρ := by positivity
+  have hρ1 : ρ ≤ 1 / 2 := by
+    have : (2 : ℝ) ≤ 2 ^ P.prec := by
+      have h32 : (2 : ℝ) ^ 5 ≤ w ^ 5 := pow_le_pow_left₀ (by norm_num) hW2 5
+      linarith
+    rw [hρdef, div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
+  have h4 : (1 : ℝ) / 2 ^ (4 * P.prec) = ρ ^ 4 := by
+    rw [hρdef, div_pow, one_pow, ← pow_mul, mul_comm]
+  have h5 : (2 : ℝ) / 2 ^ (5 * P.prec) = 2 * ρ ^ 5 := by
+    rw [hρdef, div_pow, one_pow, ← pow_mul, mul_comm 5]; ring
+  have hρ4 : ρ ^ 4 ≤ (1 / w ^ 5) ^ 4 := pow_le_pow_left₀ hρ0.le hρ 4
+  have hEw : 2 * exp (2 * (P.Λ0 : ℝ)) ≤ w ^ 16 := by
     have h1 : exp (P.Λ0 : ℝ) ≤ w := by linarith [exp_pos (P.Λ0 : ℝ)]
     have h2 : exp (2 * (P.Λ0 : ℝ)) = exp (P.Λ0 : ℝ) ^ 2 := by
       rw [← Real.exp_nat_mul]; norm_num
-    rw [h2]
-    calc exp (P.Λ0 : ℝ) ^ 2 ≤ w ^ 2 := pow_le_pow_left₀ (exp_pos _).le h1 2
-      _ ≤ w ^ 16 := pow_le_pow_right₀ (by linarith) (by norm_num)
-  rw [h4P]
-  refine hρ4.trans ?_
+    have h3 : exp (P.Λ0 : ℝ) ^ 2 ≤ w ^ 2 := pow_le_pow_left₀ (exp_pos _).le h1 2
+    have h4 : 2 * w ^ 2 ≤ w ^ 16 := by
+      have : (2 : ℝ) ≤ w ^ 14 := le_trans hW2 (le_self_pow₀ (by linarith) (by norm_num))
+      calc 2 * w ^ 2 ≤ w ^ 14 * w ^ 2 := by gcongr
+        _ = w ^ 16 := by ring
+    rw [h2]; linarith
   have hE : exp (-(2 * (P.Λ0 : ℝ))) = 1 / exp (2 * (P.Λ0 : ℝ)) := by rw [exp_neg, one_div]
-  rw [hE, div_pow, one_pow, ← pow_mul, div_div, div_div,
-    div_le_div_iff₀ (by positivity) (by positivity), one_mul, one_mul]
-  calc exp (2 * (P.Λ0 : ℝ)) * (w ^ 2 * w ^ 2) ≤ w ^ 16 * (w ^ 2 * w ^ 2) := by gcongr
-    _ = w ^ (5 * 4) := by ring
+  have hEp := exp_pos (2 * (P.Λ0 : ℝ))
+  calc 1 / (2 : ℝ) ^ (4 * P.prec) + 2 / 2 ^ (5 * P.prec) = ρ ^ 4 * (1 + 2 * ρ) := by
+        rw [h4, h5]; ring
+    _ ≤ (1 / w ^ 5) ^ 4 * 2 := by
+        apply mul_le_mul hρ4 (by linarith) (by positivity) (by positivity)
+    _ ≤ exp (-(2 * (P.Λ0 : ℝ))) / w ^ 2 / w ^ 2 := by
+        rw [hE, div_pow, one_pow, ← pow_mul, div_div, div_div,
+          div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+        calc 2 * (exp (2 * (P.Λ0 : ℝ)) * (w ^ 2 * w ^ 2)) ≤ w ^ 16 * (w ^ 2 * w ^ 2) := by
+              rw [← mul_assoc]; gcongr
+          _ = w ^ (5 * 4) := by ring
 
 /-- `S̃` decreases strictly on `{W_cut, …, W + 1}`. -/
 theorem RadiusParams.radiusGood : P.RadiusGood P.zetaNum := by

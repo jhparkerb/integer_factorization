@@ -705,17 +705,10 @@ theorem sb_subC (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E) (hb : b.natAb
   sb_mono (Comp.DetB.sb (prim.detB_add hE ha (show (-b).natAbs < 2 ^ E by simpa using hb))) le_rfl
     fun x hx => by rw [hx, sub_eq_add_neg]
 
-/-- `a − b` by the §2.1 addition, with its deterministic time and space bounds. -/
-theorem detB_subC (hE : 1 ≤ E) {a b : ℤ} (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
-    Comp.DetB (prim.subC a b) (a - b) (prim.C * E ^ 2) (prim.C * E) := by
-  have hb' : (-b).natAbs < 2 ^ E := by simpa using hb
-  rw [sub_eq_add_neg]
-  exact prim.detB_add hE ha hb'
-
 /-- `R − 3` by `subC` (`D_row = R_tot − 3`, Step 4's matrix height), for `lg R ≤ L`. -/
 theorem detB_subC_three {R L : ℕ} (hR : lg R ≤ L) :
     Comp.DetB (prim.subC (R : ℤ) 3) ((R : ℤ) - 3) (prim.C * (L + 2) ^ 2) (prim.C * (L + 2)) := by
-  refine detB_subC prim (by omega) ?_ ?_
+  refine prim.detB_subC (by omega) ?_ ?_
   · rw [Int.natAbs_natCast]
     exact (lt_two_pow_lg R).trans_le (Nat.pow_le_pow_right (by norm_num) (by omega))
   · show (3 : ℕ) < 2 ^ (L + 2)

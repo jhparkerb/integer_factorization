@@ -142,3 +142,20 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   irreducible with probability `≥ 1/(4d)`; three succeed with probability `≥ 1/(2d)`. The law
   given success, the failure bound `(1 − 1/(2d))ᵀ` and the `O(d⁵)` time and `O(d²)` space of the
   field `Primitives.irredF3` hold as stated; the constant is 3 times larger.
+- **(q) The probes `S̃(a)` of the radius search are computed in fixed point (no deviation; a
+  v1 fix).** The proof of Lemma 4.2(2) (PDF p. 30) defines `S̃(a)` by "rounding `Ŝ(a)/Ẑ₁`
+  (evaluated to error `2^{−5P}`) to the nearest multiple of `2^{−4P}`" and states the cost of the
+  binary search: "time `(ln N)^{O(1)}`, space `O(P)`". Through v1 the code defined `sTil` by
+  rounding the exact rational `Ŝ(a)/Ẑ₁`, a value no step computed, and charged the search its
+  stated cost (through a field of `StatedStepCosts`). Now `sTil` is the value the
+  algorithm computes (`radiusSearchC`, `sTilC`): `Ŝ(a)/Ẑ₁` as `A/B` at the scale `t = 2^{6P}`,
+  from the paper's closed form for `Ŝ(a)` with the common factor `1 − ζ̂` cleared
+  (`one_sub_mul_Shat`) and the powers `t ζ̂ᵐ` by square-and-multiply truncated at each step
+  (`fxPow_err`), to error `≤ 2^{−5P}` (`RadiusParams.ratio_err`), rounded to the nearest multiple
+  of `2^{−4P}` (ties up). So `|S̃(a) − Ŝ(a)/Ẑ₁| ≤ 2^{−4P−1} + 2^{−5P}` (`RadiusParams.sTil_err`;
+  before, `2^{−4P−1}`), `|q̃(R) − q̂(R)| ≤ 2^{−4P} + 2 · 2^{−5P}` (`RadiusParams.qTil_sub_qHat`),
+  and the paper's `q̃ = (1 + O(W^{−2})) q̂` (`RadiusParams.qTil_near`) and `RadiusGood`
+  (`S̃` strictly decreasing, from `qTil_near` by `RadiusParams.radiusGood`) hold as before. The
+  search costs time `≤ 8 C (12P+8)² (P+4)²` and space `≤ 28(12P+9) + C(12P+8)`
+  (`Params.detB_radiusSearchC`), and `StatedStepCosts` no longer has a field for it. The paper does not say how
+  `Ŝ(a)/Ẑ₁` is evaluated; the fixed-point method is the code's choice.

@@ -112,7 +112,7 @@ column.
 |---|---|---|---|---|
 | I1 | Lemma 4.3 `G_box` draw | `gboxDraw` `Sec6/GboxDraw.lean:104` | = | `P`; cap `TGbox` proposals, `Tel` per coordinate; timeout `none` → restart; `gboxDraw_some`, `gboxDraw_none_le`. |
 | I2 | §2.1 irreducible `h₀` | `Primitives.irredF3` `CostModel.lean:680` | = | `d`, cap `Th0`; timeout → restart; law and support are the primitive's field (item 1A/1B). |
-| I3 | Lemma 4.2(2) sampler | `lapSampler` `Sec6/LapSampler.lean:231` | = | `ctxOf P g h`; LLL-box loop cap `Tel`; timeout → restart; `lapSampler_outProb`, `lapSampler_none_le`. |
+| I3 | Lemma 4.2(2) sampler | `lapSampler` `Sec6/LapSampler.lean:231` | =, D(q) | `ctxOf P g h`; LLL-box loop cap `Tel`; timeout → restart; `lapSampler_outProb`, `lapSampler_none_le`. The binary search for each radius and its probes `S̃(a)` are computed by §2.1 primitives (`radiusSearchC`), `S̃` in fixed point (D(q)). |
 | I4 | Lemma 5.1(3) character sampler | `chDraw` `Sec6/CharSampler.lean:1074` | =, D(j) | `f̃_ι`; caps `Tout`, `Tcz`, `Tel`; timeout → restart; `chDraw_out`, `chDraw_none_le`. |
 | I5 | Proposition 2.3(1) | `lgOutC` `Sec6/LagrangeGaussComp.lean:94` | = | `N`, `w_m`; no cap needed; `out_lgOutC`. |
 | I6 | Definition 4.5 | `descentTreeC` `Sec6/DescentTreeComp.lean:980` | = | Line by line in §3. |
@@ -172,6 +172,7 @@ column.
 | D(m) | S0.6, T0.1 |
 | D(n) | S1.6 |
 | D(o) | S3.c3, S4.4 |
+| D(q) | I3 |
 
 ## 5. Findings and where they went
 
