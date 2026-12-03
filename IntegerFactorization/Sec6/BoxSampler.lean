@@ -80,25 +80,53 @@ theorem boxPropC_reject_le {β : Type} {c : Comp (Option (Option β))} (hc : c.M
     _ ≤ 824 * 1 := mul_le_mul' le_rfl hs1
     _ = 824 := mul_one _
 
+open Classical in
+/-- **The capped proposal's acceptance, from the paper's** (Definition 4.5 runs the proposal of
+Lemma 3.6(2) with capped coordinate draws): if the paper's proposal accepts with probability
+`≥ 1/825`, the capped one accepts with probability `≥ 1/825` of the runs that do not time out,
+since a capped draw that does not time out is uniform (§2.1, PDF p. 8; `outProb_boxPropAt_eq`). -/
+theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
+    (hacc : 1 / 825 ≤ (X.boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
+    1 - (X.boxPropAt prim E bd).outProb (· = none) ≤
+      825 * (X.boxPropAt prim E bd).outProb (fun o => ∃ w, o = some (some w)) := by
+  set f₁ := fU prim bd.2.1.toNat X.C.P.Tel hT
+  set f₂ := fU prim bd.2.2.toNat X.C.P.Tel hT
+  have hf₁ : f₁ ≤ 1 := (fU_le prim _ _ hT).trans (pow_le_one₀ (by simp) (by simp))
+  have hf₂ : f₂ ≤ 1 := (fU_le prim _ _ hT).trans (pow_le_one₀ (by simp) (by simp))
+  rw [X.boxPropC_timeout_eq prim hT, X.outProb_boxPropAt_eq prim hT E bd _ (by simp)]
+  have h1 : 1 - (f₁ + f₂ * (1 - f₁)) ≤ (1 - f₁) * (1 - f₂) := by
+    rw [tsub_le_iff_right]
+    calc (1 : ℝ≥0∞) = f₁ + (1 - f₁) * (f₂ + (1 - f₂)) := by
+          rw [add_tsub_cancel_of_le hf₂, mul_one, add_tsub_cancel_of_le hf₁]
+      _ = (1 - f₁) * (1 - f₂) + (f₁ + f₂ * (1 - f₁)) := by ring
+      _ ≤ _ := le_rfl
+  refine h1.trans ?_
+  calc (1 - f₁) * (1 - f₂) = (1 - f₁) * (1 - f₂) * (825 * (1 / 825)) := by
+        rw [ENNReal.mul_div_cancel (by norm_num) (by norm_num), mul_one]
+    _ ≤ (1 - f₁) * (1 - f₂) * (825 * (X.boxPropU prim E bd).outProb
+          (fun o => ∃ w, o = some (some w))) := by gcongr
+    _ = _ := by ring
+
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` times out with probability
 `≤ T_box · 2 · 2^{−T_el} + (824/825)^{T_box}`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
 `FAIL` if exceeded", Definition 4.5, PDF p. 38; `Comp.capLoop_none_le`), given the per-proposal
-acceptance of Lemma 3.6(2) (`lemma_3_6_2`, part 1). -/
+acceptance of Lemma 3.6(2) (`lemma_3_6_2`, part 1, through `boxPropAt_accept_ge`). -/
 theorem boxDrawC_none_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
-    (hacc : 1 - (X.boxPropAt prim E bd).outProb (· = none) ≤
-      825 * (X.boxPropAt prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
+    (hacc : 1 / 825 ≤ (X.boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
     (X.boxDrawC prim E bd).outProb (· = none) ≤
       X.C.P.Tbox * (2 * 2⁻¹ ^ X.C.P.Tel) + (824 / 825) ^ X.C.P.Tbox := by
   rw [outProb_boxDrawC]
   refine (Comp.capLoop_none_le _ (X.ok_boxPropC prim _ _ _ _).1).trans (add_le_add ?_ ?_)
   · exact _root_.mul_le_mul_right (X.boxPropC_timeout prim hT _ _) _
   · exact pow_le_pow_left₀ (by simp)
-      (boxPropC_reject_le (X.ok_boxPropC prim _ _ _ _).1 hacc) _
+      (boxPropC_reject_le (X.ok_boxPropC prim _ _ _ _).1
+        (X.boxPropAt_accept_ge prim hT E bd hacc)) _
 
 open Classical in
 /-- **The capped draw is uniform on `Λ_{q,r_q} ∩ B_q` given success** (`Comp.capLoop_some`):
 every point of `Λ_{q,r_q} ∩ B_q` is returned with the same probability, nothing else is, since
-a proposal accepts every point with the same probability (`lemma_3_6_2`, part 3). -/
+the paper's proposal accepts every point with the same probability (`lemma_3_6_2`, part 3) and
+the capped proposal is that law thinned by the timeouts (`outProb_boxPropAt_eq`). -/
 theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
     ∃ c : ℝ≥0∞, ∀ w : ℤ × ℤ,
@@ -108,10 +136,12 @@ theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : �
             (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
               (· = some none) ^ k) := by
   subst hE
-  obtain ⟨-, c, hc⟩ := lemma_3_6_2.2.2.1 X prim q rq v₁ v₂ hq hb hT
-  refine ⟨c, fun w => ?_⟩
-  rw [outProb_boxDrawC, Comp.capLoop_some _ (X.ok_boxPropC prim _ _ _ _).1, hc w]
-  split_ifs <;> simp
+  obtain ⟨-, c, hc⟩ := lemma_3_6_2.2.2.1 X prim q rq v₁ v₂ hq hb
+  refine ⟨(1 - fU prim (kVal (X.C.P.Efun q : ℤ) v₁).toNat X.C.P.Tel hT) *
+    (1 - fU prim (kVal (X.C.P.Efun q : ℤ) v₂).toNat X.C.P.Tel hT) * c, fun w => ?_⟩
+  rw [outProb_boxDrawC, Comp.capLoop_some _ (X.ok_boxPropC prim _ _ _ _).1,
+    X.outProb_boxPropAt_eq prim hT _ _ _ (by simp), hc w]
+  split_ifs <;> simp [mul_assoc]
 
 end DescCtx
 

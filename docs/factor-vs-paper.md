@@ -63,7 +63,7 @@ column.
 | Id | Paper clause | Lean anchor | Tag | Reason |
 |---|---|---|---|---|
 | S1.1 | `(g₀, g₁) ∼ Unif(G_box)` (Lemma 4.3), capped at `⌈10³(L̂₁+1)²⌉` proposals | `step1C` `Sec6/PhaseSetupC.lean:162`; `gboxDraw` `Sec6/GboxDraw.lean:104`; `gboxProp` `Sec6/GboxDraw.lean:96`; `gboxCheck` `Sec6/GboxDraw.lean:83`; `TGbox` `Sec6/Caps.lean:28`; `Gbox` `Sec4/Level0.lean:19` | = | Proposal `G + u`, `u ∈ {0, …, G}` per coordinate, accepted iff `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1`, the set of `paper.txt:2593`. Law: `gboxDraw_some`; timeout bound `gboxDraw_none_le`. |
-| S1.2 | `h₀ ∈ 𝔽₃[X]` monic irreducible of odd degree `d`, capped at `⌈20d(L̂₁+1)²⌉` proposals | `drawH0` `Sec6/PhaseSetupC.lean:96`; `Th0` `Sec6/PhaseSetupC.lean:91`; `Primitives.irredF3` `CostModel.lean:680` | = | The §2.1 primitive with cap `Th0`; its law is the primitive's field (items 1A/1B). The branch `d < 3` (timeout) cannot run under `ParamsValid` (`9 ≤ d`) (C6). |
+| S1.2 | `h₀ ∈ 𝔽₃[X]` monic irreducible of odd degree `d`, capped at `⌈20d(L̂₁+1)²⌉` proposals | `drawH0` `Sec6/PhaseSetupC.lean:96`; `Th0` `Sec6/PhaseSetupC.lean:91`; `Primitives.irredF3` `CostModel.lean:680` | = | The §2.1 primitive with cap `Th0`; its law is the primitive's field (items 1A/1B), and so is its support (every returned `h₀` is a monic irreducible of degree `d`, on every coin sequence). The branch `d < 3` (timeout) cannot run under `ParamsValid` (`9 ≤ d`) (C6). |
 | S1.3 | `c̃⁽¹⁾, c̃⁽²⁾ ∼ P_alg` independently via Lemma 4.2(2), each LLL-box loop capped at `⌈10(L̂₁+1)²⌉` | `lapSampler` `Sec6/LapSampler.lean:231`; `latDraw` `Sec6/LatticeDraw.lean:1168` | = | Two calls in sequence (independent coins by the split). `latDraw` caps the rejection loop at `P.Tel` (`capLoop`). Law: `lapSampler_outProb`, `lapSampler_none_le`. |
 | S1.4 | Restart the phase on any timeout | `step1C` `Sec6/PhaseSetupC.lean:162` | = | Each `none` gives `.fail` (restart). |
 | S1.5 | `f_ι := f_{c̃⁽ι⁾}` | `ctxOf` `Sec6/PhaseSetupC.lean:113`; `PolyCtx.ftil` `Sec6/Descent.lean:30` | = | The context stores `g₀, g₁, h̄`; `f_ι` is read from `c̃⁽ι⁾` through it. |
@@ -111,7 +111,7 @@ column.
 | Id | Sub-procedure | Lean anchor | Tag | Inputs, cap, timeout, law |
 |---|---|---|---|---|
 | I1 | Lemma 4.3 `G_box` draw | `gboxDraw` `Sec6/GboxDraw.lean:104` | = | `P`; cap `TGbox` proposals, `Tel` per coordinate; timeout `none` → restart; `gboxDraw_some`, `gboxDraw_none_le`. |
-| I2 | §2.1 irreducible `h₀` | `Primitives.irredF3` `CostModel.lean:680` | = | `d`, cap `Th0`; timeout → restart; law is the primitive's field (item 1A/1B). |
+| I2 | §2.1 irreducible `h₀` | `Primitives.irredF3` `CostModel.lean:680` | = | `d`, cap `Th0`; timeout → restart; law and support are the primitive's field (item 1A/1B). |
 | I3 | Lemma 4.2(2) sampler | `lapSampler` `Sec6/LapSampler.lean:231` | = | `ctxOf P g h`; LLL-box loop cap `Tel`; timeout → restart; `lapSampler_outProb`, `lapSampler_none_le`. |
 | I4 | Lemma 5.1(3) character sampler | `chDraw` `Sec6/CharSampler.lean:1074` | =, D(j) | `f̃_ι`; caps `Tout`, `Tcz`, `Tel`; timeout → restart; `chDraw_out`, `chDraw_none_le`. |
 | I5 | Proposition 2.3(1) | `lgOutC` `Sec6/LagrangeGaussComp.lean:94` | = | `N`, `w_m`; no cap needed; `out_lgOutC`. |

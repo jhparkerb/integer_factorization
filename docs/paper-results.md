@@ -19,16 +19,17 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 43 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 44 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
-3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
+3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
 rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; Lemma 4.6(1),
 stated after that pass (its uses go through the more general `descentTreeC_visits_factorRange`, as
-its row records); and Lemma 3.6(2), closed after that pass (its programs moved before the proofs
-of Lemma 3.6(4) and 4.3, Sec3/Lemma362.lean). 2 are open: Lemma 4.2(2) and 5.2. Each is recorded
-below, with what blocks it ("Open rows"). One defect found on the way is recorded under "Queued bug fixes".
+its row records); Lemma 5.2, closed by the fix of the defect under "Bug fixes"; and Lemma
+3.6(2), closed after that pass (its programs moved before the proofs of Lemma 3.6(4) and 4.3,
+Sec3/Lemma362.lean). 1 is open: Lemma 4.2(2). It is recorded below, with what blocks it ("Open
+rows"). The defects found on the way are recorded under "Bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -75,7 +76,7 @@ proof steps.
 | Lemma 3.5(4)(a) | L4.3, L4.4 | `lemma_3_5_4a` (Sec3/Lemma354a.lean) | ON | |
 | Lemma 3.5(4)(b) | L4.4 | `lemma_3_5_4b` (Sec3/APAsymptotic.lean) | ON | |
 | Lemma 3.6(1) | L4.4 | `lemma_3_6_1` (Sec3/LatticeBox.lean) | ON | |
-| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | `lemma_3_6_2` (Sec3/Lemma362.lean), four parts: (1) from some `N₀` on, for every prime `q ∈ (B, Q₀]` and `r_q < q` with `(q, r_q)` non-skewed: `E_q²/(33q) ≤ \|Λ_{q,r_q} ∩ B_q\| ≤ E_q²/(31q)`, the primitive count `(6/π²)(E_q²/(32q))(1 + O(L_N(1/3, −1/2)))`, and per-proposal acceptance `≥ 1/825` of the sampler on any reduced basis of `Λ_{q,r_q}`; (2) the test `nonSkewC` returns, on every coin sequence, the bit "`(q, r_q)` non-skewed" and the reduced basis `lagrangeGauss((q, 0), (r_q, 1))`, in time `≤ C (lg N)³` and space `≤ C lg N`; (3) the sampler is exact: the setup computes `K_i = ⌊2E_q/‖v_i‖₂⌋` and a proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with the same probability and nothing else; (4) a proposal takes expected time `≤ 3C (lg N)²` and space `≤ 3C lg N` on every coin sequence (for `2K_i + 1 ≤ N`). Differences: the coordinate draws are the §2.1 uniform primitive capped at `⌈10(L̂₁+1)²⌉` attempts (the algorithm of Definition 6.1), so a proposal can also time out, and the acceptance is stated for the draws that do not time out (`1 − Pr[timeout] ≤ 825 Pr[accept]`); the paper's uncapped loop of proposals appears through its per-proposal facts; parts 2–4 hold without the hypotheses they do not use; the test's cost is the stated charge `StatedStepCosts.nonSkew` (its derivation from Prop. 2.3(1) is `Primitives.time_lgC_basis_le`, `Primitives.space_lgC_basis_le`). | ON | The counts (part 1) at L3.6(4) (`Params.latBoxPrim_card_ge`, `Params.latBoxPrim_card_ge_E`, Sec3/Lemma364.lean), L4.3 (`mu_card_primskew`, `box_skew_prim_card`, Sec4/Lemma43) and L4.4/L4.6 (`nodeTrial_prob_skip_le`, `rootTrial_prob_skip_le`); Def. 4.5's capped draw: its timeout from part 1's acceptance (`boxDrawC_none_le` through `boxPropC_reject_le`, Sec6/BoxSampler.lean; `NodeTimeoutC.lean`, `RootTimeoutC.lean`) and its law from part 3 (`boxDrawC_some`); the descent's cost from parts 2 and 4 (`cst_descentTreeC`, `cst_algNodeC_succ`, `cst_boxPropC`); the reduced basis of part 2 at `TrialLoopC.lean`, `TreeLocalCBase.lean` and the two timeout files. Closed: the test and sampler programs moved to Sec3/Lemma362.lean (with the §2.1 helpers they use, `PrimSteps.lean`), before Lemma 3.6(4) and 4.3. |
+| Lemma 3.6(2) | L4.4 2776, 2950; Def. 4.5 3138; L4.6 3288 | `lemma_3_6_2` (Sec3/Lemma362.lean), four parts: (1) from some `N₀` on, for every prime `q ∈ (B, Q₀]` and `r_q < q` with `(q, r_q)` non-skewed: `E_q²/(33q) ≤ \|Λ_{q,r_q} ∩ B_q\| ≤ E_q²/(31q)`, the primitive count `(6/π²)(E_q²/(32q))(1 + O(L_N(1/3, −1/2)))`, and per-proposal acceptance `≥ 1/825` of the paper's proposal `boxPropU` (coordinates by the uncapped §2.1 draw `uniformUncapped`) on any reduced basis of `Λ_{q,r_q}`; (2) the test `nonSkewC` returns, on every coin sequence, the bit "`(q, r_q)` non-skewed" and the reduced basis `lagrangeGauss((q, 0), (r_q, 1))`, in time `≤ C (lg N)³` and space `≤ C lg N`; (3) the sampler is exact: the setup computes `K_i = ⌊2E_q/‖v_i‖₂⌋` and the paper's proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with the same probability and nothing else; (4) the algorithm's proposal `boxPropC` takes expected time `≤ 3C (lg N)²` and space `≤ 3C lg N` on every coin sequence (for `2K_i + 1 ≤ N`). Differences: part 4 is stated for the algorithm's proposal, whose coordinate draws are capped at `⌈10(L̂₁+1)²⌉` attempts (Definition 6.1); the paper's uncapped loop of proposals appears through its per-proposal facts; parts 2–4 hold without the hypotheses they do not use; the test's cost is the stated charge `StatedStepCosts.nonSkew` (its derivation from Prop. 2.3(1) is `Primitives.time_lgC_basis_le`, `Primitives.space_lgC_basis_le`). | ON | The counts (part 1) at L3.6(4) (`Params.latBoxPrim_card_ge`, `Params.latBoxPrim_card_ge_E`, Sec3/Lemma364.lean), L4.3 (`mu_card_primskew`, `box_skew_prim_card`, Sec4/Lemma43) and L4.4/L4.6 (`nodeTrial_prob_skip_le`, `rootTrial_prob_skip_le`); Def. 4.5's capped draw, derived from the paper's proposal as the paper does (off a timeout the capped proposal is the paper's, thinned: `outProb_boxPropAt_eq`, Sec3/Lemma362.lean): its timeout from part 1's acceptance (`boxDrawC_none_le` through `boxPropAt_accept_ge` and `boxPropC_reject_le`, Sec6/BoxSampler.lean; `NodeTimeoutC.lean`, `RootTimeoutC.lean`) and its law from part 3 (`boxDrawC_some`); the descent's cost from parts 2 and 4 (`cst_descentTreeC`, `cst_algNodeC_succ`, `cst_boxPropC`); the reduced basis of part 2 at `TrialLoopC.lean`, `TreeLocalCBase.lean` and the two timeout files. Closed: the test and sampler programs moved to Sec3/Lemma362.lean (with the §2.1 helpers they use, `PrimSteps.lean`), before Lemma 3.6(4) and 4.3. |
 | Lemma 3.6(3) | L4.4 | `lemma_3_6_3` (Sec3/LatticeBox.lean) | ON | |
 | Lemma 3.6(4) | L4.4 2887ff; L4.6 3292, 3305 | `lemma_3_6_4` (Sec3/Lemma364.lean), restored: `∃ A_clean`, `CleanSet`. | ON | The descent analysis uses `Params.acleanOf`, the set `lemma_3_6_4` provides (`cleanSet_acleanOf`). |
 
@@ -90,33 +91,30 @@ proof steps.
 | Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
 | Lemma 4.4(1) | L4.6 | `lemma_4_4_1` (Sec4/Lemma441.lean) | ON | |
 | Lemma 4.4(2) | L4.6 | `lemma_4_4_2` (Sec4/Lemma442.lean) | ON | |
-| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | `lemma_4_6_1` (Sec6/Lemma461.lean), with the paper's hypotheses (`N ≥ N₀` without prime factors `≤ B`, `(g₀, g₁) ∈ G_box` with `4|P₀| ≤ 5|Q₀|`, `C.Hyp`, `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`, `q₀ ∈ P₀(g₀, g₁)`, `Factor` returning with zero error), for Def. 4.5's capped tree (`descentTreeC`): every execution, on any coin sequence and whatever it outputs (`FAIL`, `SPLIT` or a tree), returns and visits at most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`: the count of the root and the `AlgNode` calls of the run, read off an instrumented copy `descentTreeV` that projects onto `descentTreeC`, `proj_descentTreeV`, Sec6/DescentVisits.lean); `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`; `DescentTree(q₀)` is the same computation for every `Factor` that agrees on `[2, N^{1/10}]`, so it passes `Factor` no other integer (a `Factor` diverging elsewhere still returns on every coin sequence); `N^{1/10} ≤ ⌊½√N⌋`. Derived from the general `descentTreeC_visits_factorRange`, which shows what part (1) uses: the visit count needs `N ≥ N₁` and `Factor` with zero error on `[2, ½√N]`; the range needs `DescHyp` (`C.Hyp`, `c̃⁽ι⁾ ∈ B̃`) and `q₀` a prime in `(Q₀/2, Q₀]`; no prime factor `≤ B`, `G_box` and `4|P₀| ≤ 5|Q₀|` are unused. | ON | The uses go through `descentTreeC_visits_factorRange`, as the hypotheses of `lemma_4_6_1` are not available there: Step 4's expected time (`descentTreeC_tb`) has `DescHyp` (`c̃⁽ι⁾ ∈ B̃`, the predicate of Step 3's count) and `q₀` a prime in `(Q₀/2, Q₀]`; Step 2's space (`descentTreeC_sb_of_descHypAll`) has `DescHypAll` only. `descentTreeC_tb` replaces `Factor` off `[2, N^{1/10}]` by a free return, the same tree by the range clause, and counts on that; both take the node clause of `TreeOKAll`/`TreeOK` from the visit count (`allOut_nodes_of_visits`: a returned tree has visited its root and its `nodes`; `nodes_le_exp`). The time count bounds the work of failing executions by its own potential (`nodeCnt`, `cst_algNodeC`), the sum `∑_{r ≤ r_max} (log₂ N)^r` of the proof, which also bounds the visit count (`allOut_algNodeV`). |
+| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | `lemma_4_6_1` (Sec6/Lemma461.lean), with the paper's hypotheses (`N ≥ N₀` without prime factors `≤ B`, `(g₀, g₁) ∈ G_box` with `4|P₀| ≤ 5|Q₀|`, `C.Hyp`, `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`, `q₀ ∈ P₀(g₀, g₁)`, `Factor` returning with zero error), for Def. 4.5's capped tree (`descentTreeC`): every execution, on any coin sequence and whatever it outputs (`FAIL`, `SPLIT` or a tree), returns and visits at most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`: the count of the root and the `AlgNode` calls of the run, read off an instrumented copy `descentTreeV` that projects onto `descentTreeC`, `proj_descentTreeV`, Sec6/DescentVisits.lean); `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`; `DescentTree(q₀)` is the same computation for every `Factor` that agrees on `[2, N^{1/10}]`, so it passes `Factor` no other integer (a `Factor` diverging elsewhere still returns on every coin sequence); `N^{1/10} ≤ ⌊½√N⌋`. Derived from the general `descentTreeC_visits_factorRange`, which shows what part (1) uses: the visit count needs `N ≥ N₁` and `Factor` with zero error on `[2, ½√N]`; the range needs `DescHyp` (`C.Hyp`, `c̃⁽ι⁾ ∈ B̃`) and `q₀` a prime in `(Q₀/2, Q₀]`; no prime factor `≤ B`, `G_box` and `4|P₀| ≤ 5|Q₀|` are unused. | ON | The uses go through `descentTreeC_visits_factorRange`, as the hypotheses of `lemma_4_6_1` are not available there: Step 4's expected time (`descentTreeC_tb`) has `DescHyp` (`c̃⁽ι⁾ ∈ B̃`, the predicate of Step 3's count) and `q₀` a prime in `(Q₀/2, Q₀]`; Step 2's space (`descentTreeC_sb_of_descHypBox`) has `DescHypBox` only. `descentTreeC_tb` replaces `Factor` off `[2, N^{1/10}]` by a free return, the same tree by the range clause, and counts on that; both take the node clause of `TreeOKAll`/`TreeOK` from the visit count (`allOut_nodes_of_visits`: a returned tree has visited its root and its `nodes`; `nodes_le_exp`). The time count bounds the work of failing executions by its own potential (`nodeCnt`, `cst_algNodeC`), the sum `∑_{r ≤ r_max} (log₂ N)^r` of the proof, which also bounds the visit count (`allOut_algNodeV`). |
 | Lemma 4.6(2) | Step 3 3882 | `lemma_4_6_2C_palg` (Sec6/Lemma46C.lean), for Def. 4.5's capped tree (the paper caps it; DEVIATIONS (m)). | ON | |
 | Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean), with `𝔭₀` of degree 1 (`|A/𝔭₀| = p`). | ON | |
 | Lemma 5.1(2) | L5.1(3) proof 3488 | `lemma_5_1_2` (Sec5/Certification.lean): `dim_{𝔽₂} H′` (`dimF2Sq`) `≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, the quadratic extensions' degree and discriminant, and `≤ (ln N)²` from some `N` on under `|c_i| ≤ 2M` (implied by Lemma 4.2(1)). | ON | Lemma 5.1(3)'s proof (Sec5/Lemma513.lean) uses it. |
 | Lemma 5.1(3) | Steps 2-4 | `lemma_5_1_3` (Sec6/CharCert.lean): the characters (homomorphisms, Legendre-symbol formula; with `Q₀ < ℓ`, `c_d < ℓ`, which `ℓ > x_ch/2` gives), the sampling cost from some `N` on for every `Primitives`, the timeout `≤ L_N(1/3, −1)`, and `P[|E₁||E₂| ≤ 4] ≥ 99/100` under the uniform law on `I_ch(1)^{L_ch} × I_ch(2)^{L_ch}` (`|E₁||E₂| ≤ 4` is `dim_{𝔽₂}(E₁ × E₂) ≤ 2`). | ON | Step 2's `98/100` (`chDraw_jointKernel_card_le_four_ge`, as at 3886), Step 2's time (`tb_charsC`) and Step 3's character values (Sec6/Step3.lean) use it. The space bound on every coin sequence uses the per-proposal bounds `chDraw_cost_le_of_props_le`, which hold for every input. |
-| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean) | off (Unused keep-list) | Open (see "Open rows" and "Queued bug fixes"). |
+| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean): for `F.Hyp`, `M ≥ 1`, `|c_i| ≤ 2M`, `f̃ mod 3` irreducible and primitive pairs in `[1, N]²`, the algorithm `prim.sqrtC` reads no coins, runs in time `≤ K d³ B_bit² + K` and space `≤ K' d² B_bit + K'` on every coin sequence, returns `none` exactly when `Γ̃` is not a square, and otherwise `β̂` with `deg β̂ < d`, `|β̂_j| ≤ 2^{B_bit}`, `β̂(θ)² = Γ̃`. | ON | Step 3 (3948): the finisher's square-root clauses (`paperFinisher_admissible` through `sqrtCVList_spec`, Sec6/Finisher.lean) are its value clauses. Step 4 (4002): `exists_sqrtCostBound` (Sec6/Step45CostC.lean) is its cost and output clauses; the hypothesis `f̃ mod 3` irreducible comes from `h₀ ∈ IrredF3 d` on every coin sequence (`SetupOKAll.h0`, Sec6/SetupCostC.lean). |
 | Lemma 5.3 | Step 3 3952 | `lemma_5_3` (Dixon.lean) restored, in probability form | ON | Step 3's Dixon bound `Phase.Blind.step_dixon` goes through it after the conditioning of 3893-3898 (`Phase.cond_units_prefix`, Sec6/DrawCond.lean). |
 
 ## Open rows
 
 - **Lemma 4.2(2)**. The paper's sampler is an uncapped Las Vegas machine with expected time;
-  the formalization has only Definition 6.1's capped sampler, and the capped deterministic-time
-  claim is not provable, since the §2.1 uniform primitive is given expected time only
-  (docs/costs.md, Lemma 4.2(2) row). One statement needs a modelling decision. Not done.
-- **Lemma 5.2**. Step 4 reaches setups where `f̃ mod 3` is reducible: the setup's `h₀` comes from
-  the §2.1 primitive `irredF3`, whose specification fixes only its law, so on a null set of coin
-  sequences it may return a reducible polynomial. The time analysis runs on `SetupOK`, which
-  carries `f̃ mod 3` irreducible (`SetupOK.sqrt`); the space analysis runs on every coin
-  sequence (`SetupOKAll`), which does not. Routing Steps 3–4 through `lemma_5_2_alg` waits for
-  the fix queued below.
+  the formalization has Definition 6.1's capped sampler. The §2.1 primitives now give what a
+  paper-form statement needs: the uncapped uniform draw (`Primitives.uniformUncapped`: halts with
+  probability 1, exact law, expected time `≤ C lg K`) and a deterministic time bound for the capped
+  draws (`Primitives.uniformCapped`, `Primitives.bernoulli`: `≤ T · C lg K` on every coin
+  sequence). The statement itself and the capped deterministic-time bound are not written
+  (docs/costs.md, Lemma 4.2(2) row). Not done.
 
-## Queued bug fixes
+## Bug fixes
 
-Bugs found during this pass, not fixed (owner instruction): each is queued with its location,
-the class it belongs to, and the proposed fix.
+Bugs found during this pass and queued (owner instruction), then fixed: each with its location,
+the class it belongs to, and the fix.
 
-- **`Primitives.irredF3` may return a reducible `h₀` (v0).** Location: the field `irredF3` of
+- **`Primitives.irredF3` may return a reducible `h₀` (v0), fixed.** Location: the field `irredF3` of
   `Primitives` (CostModel.lean), its uses in Steps 1–2 (`h0C`, Sec6/PhaseSetupC.lean) and the
   every-coin-sequence space analysis of Steps 4–5 (`Step45HypAll`, Sec6/Step45CostC.lean). What
   is wrong: the specification fixes only the law of a successful output (uniform on `IrredF3 d`),
@@ -125,12 +123,41 @@ the class it belongs to, and the proposed fix.
   bound it applies (`Primitives.detB_sqrtC`) does not need the hypothesis, so no theorem is
   false, but `Factor` reaches inputs the paper's argument excludes. Class: a sampler's
   specification constrains its law and not the support of every output, so an analysis over
-  every coin sequence sees outputs outside the support; `uniform` and `bernoulli` have the same
-  form of specification and are to be audited with it. Proposed fix: state in `irredF3`'s
-  specification that every returned `h` lies in `IrredF3 d` (the witness `Witness.irredC`
-  returns only polynomials that pass its irreducibility test); add `h₀ ∈ IrredF3 P.d` to
-  `SetupOKAll`; add `f̃ mod 3` irreducible to `SqrtCostBound` and prove `exists_sqrtCostBound`
-  from `lemma_5_2_alg`.
+  every coin sequence sees outputs outside the support; `uniformCapped` and `bernoulli` have the same
+  form of specification and are to be audited with it. Fix: `irredF3`'s specification states that
+  every returned `h` lies in `IrredF3 d` on every coin sequence, which the witness proves
+  (`Witness.irredC_support`: it returns only polynomials that pass its irreducibility test);
+  `h₀ ∈ IrredF3 P.d` is a field of `SetupOKAll` (from `PhaseC.allOut_drawH0`); `SideHyp` and
+  `SqrtCostBound` carry `f̃ mod 3` irreducible, and `exists_sqrtCostBound` is proved from
+  `lemma_5_2_alg`.
+- **Audit of the class (v0), fixed.** The other §2.1 samplers and the Lemma 4.2(2) sampler were
+  checked for outputs that the analysis over every coin sequence leaves outside the paper's range.
+  Found and fixed:
+  `Primitives.uniformCapped` fixed only the law, so the `G_box` draw was bounded on every coin sequence
+  by the bits of `u` (`g_i < G + 2^{C lg(G+1)}`), with a parameter condition
+  `G + 2^{C lg(G+1)} ≤ N` the paper does not have; the field now states `k < K` for every
+  returned `k` (`Witness.uniformC_support`), `Primitives.drawU_lt` carries it, the `G_box`
+  outputs satisfy `G ≤ g_i ≤ 2G` (`Params.allOut_gboxDraw`), and `SetupFacts.GN` is `2G ≤ N`
+  (`two_G_le_N`). `Primitives.bernoulli` fixed only the law, so an accepted `Bernoulli(0/Q)` coin
+  had `P > 0` only almost surely; the field now states that a returned `b` is `u < P` for some
+  `u < Q`, and `Primitives.allOut_drawB` gives `P > 0` on every coin sequence. The radius of
+  Lemma 4.2(2) was bounded by `W + 1` on every coin sequence (`bsearch_mem` allowed the excluded
+  endpoint), so `DescHypAll` put `c̃` in `B_{W+1}`; the search never returns its excluded endpoint,
+  so `R_i ≤ max(W_cut, W)` (`radiusDraw_mem`), `W_max = max(W_cut, W)`, and `DescHypAll` and
+  `SetupOKAll` state `c̃⁽ι⁾ ∈ B̃`. A drawn `z_m` lies in `{1, …, N − 1}` on every coin sequence
+  (`PhaseC.drawZC_mem`).
+- **`c̃ ∈ L̃_N` only almost surely (v0), fixed.** Same class, in Lemma 4.2(2)'s sampler: the
+  every-coin-sequence analysis (`SetupOKAll`, `DescHypAll`) put `c̃⁽ι⁾` in `B̃` only, and `L̃_N`
+  membership came from the sampler's law (`lapSampler_some_out`). Every proposal is
+  `c̃₀ + B_lat k` with the reduced basis in `Λ_{d+1}` and `c̃₀` in the coset of `r_N` (PDF p. 30),
+  so under Definition 4.1's hypotheses every output lies in `L̃_N` on every coin sequence
+  (`PolyCtx.allOut_lapSampler_InLN`, `allOut_lapSampler_LNBt`). Definition 4.1's hypotheses hold
+  on every coin sequence of Step 1, from the support clauses of the `G_box` and `irredF3` draws
+  (`gbox_of_GQ`, `hyp_ctxOf`). `SetupOKAll.c_mem` and `DescHypAll` state `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`;
+  the almost-sure field `lnbt` of `SetupOK` is removed (it is `SetupOKAll.c_mem`); the descent space bounds read the sizes only
+  (`DescHypBox`, with `DescHypAll.box`). Still stated almost surely: the tree acceptance
+  invariants (Sec6/TreeAccC.lean, Sec6/TreeInvC.lean), which `Primitives.allOut_drawB` makes
+  derivable on every coin sequence; not converted.
 - **Stale names after the naming audit (v1), fixed before the owner's instruction.** balC N l
   (in Sec6/ZPolyInt.lean) and esk_side (in Sec4/Lemma441.lean) named declarations that 475b94c
   renamed (now `balListC` and `E0_sl_badg_le`). Found by the extended `scripts/DocRefs.lean` and fixed in the commit that extends it;

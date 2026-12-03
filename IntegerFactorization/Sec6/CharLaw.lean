@@ -410,31 +410,31 @@ variable (prim : Primitives)
 
 /-- One value's probability `q = (1 − f)/K` of the capped draw of `v`, `K = x_ch − ⌊x_ch/2⌋`. -/
 noncomputable def chQ (P : Params) (hK : 1 ≤ P.xch - P.xch / 2) (h1 : 1 ≤ P.Tel) : ℝ≥0∞ :=
-  (1 - failProb (prim.uniform (P.xch - P.xch / 2) P.Tel hK h1).1) /
+  (1 - failProb (prim.uniformCapped (P.xch - P.xch / 2) P.Tel hK h1).1) /
     ((P.xch - P.xch / 2 : ℕ) : ℝ≥0∞)
 
 /-- One value's probability `q′ = (1 − f′)/d` of the capped draw of `k`. -/
 noncomputable def chQk (P : Params) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel) : ℝ≥0∞ :=
-  (1 - failProb (prim.uniform P.d P.Tel hd h1).1) / (P.d : ℝ≥0∞)
+  (1 - failProb (prim.uniformCapped P.d P.Tel hd h1).1) / (P.d : ℝ≥0∞)
 
 theorem one_sub_fail_ne_zero (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    1 - failProb (prim.uniform K T hK hT).1 ≠ 0 := by
-  have h : failProb (prim.uniform K T hK hT).1 < 1 :=
-    (prim.uniform K T hK hT).2.2.1.trans_le (pow_le_one₀ (by norm_num) (by norm_num))
+    1 - failProb (prim.uniformCapped K T hK hT).1 ≠ 0 := by
+  have h : failProb (prim.uniformCapped K T hK hT).1 < 1 :=
+    (prim.uniformCapped K T hK hT).2.2.1.trans_le (pow_le_one₀ (by norm_num) (by norm_num))
   exact (tsub_pos_iff_lt.2 h).ne'
 
 theorem q_ne_zero (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    (1 - failProb (prim.uniform K T hK hT).1) / (K : ℝ≥0∞) ≠ 0 :=
+    (1 - failProb (prim.uniformCapped K T hK hT).1) / (K : ℝ≥0∞) ≠ 0 :=
   (ENNReal.div_pos_iff.2 ⟨prim.one_sub_fail_ne_zero K T hK hT, ENNReal.natCast_ne_top _⟩).ne'
 
 theorem q_ne_top (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    (1 - failProb (prim.uniform K T hK hT).1) / (K : ℝ≥0∞) ≠ ⊤ :=
+    (1 - failProb (prim.uniformCapped K T hK hT).1) / (K : ℝ≥0∞) ≠ ⊤ :=
   ENNReal.div_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self)
     (by exact_mod_cast (show K ≠ 0 by omega))
 
 theorem K_mul_q (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    (K : ℝ≥0∞) * ((1 - failProb (prim.uniform K T hK hT).1) / (K : ℝ≥0∞)) =
-      1 - failProb (prim.uniform K T hK hT).1 :=
+    (K : ℝ≥0∞) * ((1 - failProb (prim.uniformCapped K T hK hT).1) / (K : ℝ≥0∞)) =
+      1 - failProb (prim.uniformCapped K T hK hT).1 :=
   ENNReal.mul_div_cancel (by exact_mod_cast (show K ≠ 0 by omega)) (ENNReal.natCast_ne_top _)
 
 open Classical in
@@ -443,9 +443,9 @@ open Classical in
 theorem outProb_chProp_le (P : Params) (Tcz : ℕ) (ft : List ℤ) (hK : 1 ≤ P.xch - P.xch / 2)
     (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel) (Q : Option (Option (ℕ × ℕ)) → Prop) :
     (prim.chPropAt P Tcz ft).outProb Q ≤
-      (if Q none then 1 else 0) * failProb (prim.uniform (P.xch - P.xch / 2) P.Tel hK h1).1 +
+      (if Q none then 1 else 0) * failProb (prim.uniformCapped (P.xch - P.xch / 2) P.Tel hK h1).1 +
         ∑ v ∈ Finset.range (P.xch - P.xch / 2),
-          ((if Q none then 1 else 0) * failProb (prim.uniform P.d P.Tel hd h1).1 +
+          ((if Q none then 1 else 0) * failProb (prim.uniformCapped P.d P.Tel hd h1).1 +
             ∑ k ∈ Finset.range P.d, (prim.chBodyAt P Tcz ft v k).outProb Q * prim.chQk P hd h1) *
           prim.chQ P hK h1 := by
   unfold chPropAt chProp
@@ -604,8 +604,8 @@ theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic
       Nat.cast_mul]
     calc ((P.xch - P.xch / 2 : ℕ) : ℝ≥0∞) * (P.d : ℝ≥0∞) * (q * q')
         = (((P.xch - P.xch / 2 : ℕ) : ℝ≥0∞) * q) * ((P.d : ℝ≥0∞) * q') := by ring
-      _ = (1 - failProb (prim.uniform (P.xch - P.xch / 2) P.Tel hK h1).1) *
-          (1 - failProb (prim.uniform P.d P.Tel hd h1).1) := by
+      _ = (1 - failProb (prim.uniformCapped (P.xch - P.xch / 2) P.Tel hK h1).1) *
+          (1 - failProb (prim.uniformCapped P.d P.Tel hd h1).1) := by
         rw [show ((P.xch - P.xch / 2 : ℕ) : ℝ≥0∞) * q = _ from prim.K_mul_q _ _ hK h1,
           show (P.d : ℝ≥0∞) * q' = _ from prim.K_mul_q _ _ hd h1]
       _ ≤ 1 * 1 := mul_le_mul' tsub_le_self tsub_le_self
@@ -825,11 +825,11 @@ theorem chProp_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   classical
   refine (prim.outProb_chProp_le P Tcz (repZ f) hK hd h1 _).trans ?_
   simp only [if_true, one_mul]
-  set fK := failProb (prim.uniform (P.xch - P.xch / 2) P.Tel hK h1).1
-  set fD := failProb (prim.uniform P.d P.Tel hd h1).1
+  set fK := failProb (prim.uniformCapped (P.xch - P.xch / 2) P.Tel hK h1).1
+  set fD := failProb (prim.uniformCapped P.d P.Tel hd h1).1
   set B := czB P.d Tcz P.Tel
-  have hfK : fK ≤ 2⁻¹ ^ P.Tel := (prim.uniform _ _ hK h1).2.2.1.le
-  have hfD : fD ≤ 2⁻¹ ^ P.Tel := (prim.uniform _ _ hd h1).2.2.1.le
+  have hfK : fK ≤ 2⁻¹ ^ P.Tel := (prim.uniformCapped _ _ hK h1).2.2.1.le
+  have hfD : fD ≤ 2⁻¹ ^ P.Tel := (prim.uniformCapped _ _ hd h1).2.2.1.le
   have hin : ∀ v ∈ Finset.range (P.xch - P.xch / 2), ∑ k ∈ Finset.range P.d,
       (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1 ≤ B := by
     intro v hv
@@ -879,9 +879,9 @@ theorem toReal_two_inv_pow (T : ℕ) : ((2⁻¹ : ℝ≥0∞) ^ T).toReal = (1 /
 
 /-- `q ≥ 1/(2K)` in reals (`f < 2^{−T} ≤ 1/2`). -/
 theorem toReal_q_ge (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    1 / (2 * (K : ℝ)) ≤ ((1 - failProb (prim.uniform K T hK hT).1) / (K : ℝ≥0∞)).toReal := by
-  set fl := failProb (prim.uniform K T hK hT).1
-  have hf : fl ≤ 2⁻¹ := (prim.uniform K T hK hT).2.2.1.le.trans
+    1 / (2 * (K : ℝ)) ≤ ((1 - failProb (prim.uniformCapped K T hK hT).1) / (K : ℝ≥0∞)).toReal := by
+  set fl := failProb (prim.uniformCapped K T hK hT).1
+  have hf : fl ≤ 2⁻¹ := (prim.uniformCapped K T hK hT).2.2.1.le.trans
     (pow_le_of_le_one (by norm_num) (by norm_num) (by omega))
   have hft : fl ≠ ⊤ := ne_top_of_le_ne_top (by norm_num) hf
   have hfr : fl.toReal ≤ 1 / 2 := by

@@ -153,7 +153,7 @@ section Law
 variable (h1 : 1 ≤ P.Tel)
 
 /-- The elementary draw's timeout probability `f`. -/
-noncomputable def fG : ℝ≥0∞ := failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1
+noncomputable def fG : ℝ≥0∞ := failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1
 
 /-- One coordinate's probability `(1 − f)/(G + 1)`. -/
 noncomputable def qG : ℝ≥0∞ := (1 - fG prim P h1) / (P.G + 1 : ℕ)
@@ -367,7 +367,7 @@ theorem gboxDraw_some (h1 : 1 ≤ P.Tel) :
 `≤ 3/4`, the draw times out with probability `≤ T_G · 2f + (3/4)^{T_G}`. -/
 theorem gboxDraw_none_le (h1 : 1 ≤ P.Tel) (hbox : ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card) :
     (gboxDraw prim P).outProb (· = none) ≤
-      P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
+      P.TGbox * (2 * failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox := by
   rw [outProb_gboxDraw]
   refine (Comp.capLoop_none_le _ (meas_gboxProp prim P _)).trans ?_
@@ -381,7 +381,7 @@ PDF p. 32: "`|G_box| > |G₀|/4`"): for every sufficiently large `N` with no pri
 out with probability `≤ T_G · 2f + (3/4)^{T_G}`. -/
 theorem gboxDraw_none_le_ev : EvParams fun P => (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∃ h1 : 1 ≤ P.Tel, ∀ prim : Primitives, (gboxDraw prim P).outProb (· = none) ≤
-      P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
+      P.TGbox * (2 * failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox :=
   (card_Gbox_gt_quarter.and Params.evLargeN).mono fun P hP ⟨hbox, hL⟩ hprime =>
     ⟨one_le_Tel hP (by linarith [hL.logN]), fun prim =>

@@ -99,8 +99,10 @@ theorem aeval_ftil (F : FormField) (hF : F.Hyp) : aeval (F.θ : F.K) F.ftil = 0 
   rw [← hF.2.2.2.2.2, Polynomial.aeval_algebraMap_apply F.K F.θ, minpoly.aeval]
   simp
 
-/-- Lemma 5.2's spec, instantiated on a setup side satisfying its hypotheses. -/
-theorem sqrtCVList_spec {P : Params} (σ : Setup P) (ι : Side)
+/-- **Lemma 5.2's output clauses** (`lemma_5_2_alg`, the algorithm `prim.sqrtC` whose value is
+`sqrtCVList`), instantiated on a setup side satisfying its hypotheses. -/
+theorem sqrtCVList_spec (prim : Primitives) [StatedStepCosts prim.C] {P : Params} (σ : Setup P)
+    (ι : Side)
     (hS : σ.SqrtHyp ι) {F : FormField} (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
     (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
     (sqrtCVList F P.N P.M ab = none ↔ ¬ ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν) ∧
@@ -122,8 +124,8 @@ theorem sqrtCVList_spec {P : Params} (σ : Setup P) (ι : Side)
       HenselSqrt.sqrtV F.ftil (F.Γpoly fun ν => ab.get ν) (FormField.Bbit F.d P.M P.N ab.length) :=
     Primitives.sqrtCV_eq F hF P.N P.M hM1 ab.length _ (Primitives.pairs_N fun ν =>
       ⟨(hpairs ν).1, (hpairs ν).2.1, (hpairs ν).2.2.1, (hpairs ν).2.2.2.1⟩)
-  obtain ⟨hnone, hsome⟩ := F.sqrtV_spec hF P.N P.M hM1 hc hirr' ab.length (fun ν => ab.get ν)
-    hpairs
+  obtain ⟨-, -, hnone, hsome⟩ := lemma_5_2_alg prim F hF P.N P.M hM1 hc hirr' ab.length
+    (fun ν => ab.get ν) hpairs
   rw [heq]
   refine ⟨hnone, fun β hβ => ?_⟩
   have hex : ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν := by
@@ -136,10 +138,10 @@ theorem sqrtCVList_spec {P : Params} (σ : Setup P) (ι : Side)
   exact hsq
 
 /-- **The paper's finisher is admissible.** The kernel clauses are `gaussKernel_sound`/
-`gaussKernel_complete`; the square-root clauses are Lemma 5.2 (`FormField.sqrtV_spec` with
-`Primitives.sqrtCV_eq`) on a side
+`gaussKernel_complete`; the square-root clauses are Lemma 5.2 (`lemma_5_2_alg`, through
+`sqrtCVList_spec`) on a side
 satisfying its hypotheses. -/
-theorem paperFinisher_admissible (P : Params) :
+theorem paperFinisher_admissible (prim : Primitives) [StatedStepCosts prim.C] (P : Params) :
     Admissible (paperFinisher P) where
   kernel_sound := by intro σ R V xs h; exact Gauss.gaussKernel_sound V h
   kernel_complete := by intro σ R V hex; exact Gauss.gaussKernel_complete V hex
@@ -154,7 +156,7 @@ theorem paperFinisher_admissible (P : Params) :
       | none => none
       | some F => sqrtCVList F P.N P.M ab) = some β at hβ
     rw [hform] at hβ
-    have hsq := (sqrtCVList_spec σ ι hS hF hM ab hab).2 β hβ
+    have hsq := (sqrtCVList_spec prim σ ι hS hF hM ab hab).2 β hβ
     set F := hex.choose
     rw [← hM.ftil_eq]
     apply F.ftil_dvd_of_ψ hF
@@ -173,7 +175,7 @@ theorem paperFinisher_admissible (P : Params) :
       | some F => sqrtCVList F P.N P.M ab).isSome
     rw [hform]
     set F := hex.choose
-    have hspec := (sqrtCVList_spec σ ι hS hF hM ab hab).1
+    have hspec := (sqrtCVList_spec prim σ ι hS hF hM ab hab).1
     -- `β₀(θ)` is a square root of `Γ̃`
     have hy : ∃ y : F.K, y ^ 2 = F.Γtil fun ν => ab.get ν := by
       refine ⟨aeval (F.θ : F.K) β₀, ?_⟩

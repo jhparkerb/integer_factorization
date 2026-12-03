@@ -275,9 +275,9 @@ def bsearch (s : ℕ → ℤ) (u : ℤ) (lo hi : ℕ) : ℕ :=
 termination_by hi - lo
 decreasing_by all_goals omega
 
-/-- The search stays in `[lo, max lo hi]`. -/
+/-- The search stays in `[lo, max lo (hi − 1)]`: it never returns the excluded endpoint `hi`. -/
 theorem bsearch_mem (s : ℕ → ℤ) (u : ℤ) (lo hi : ℕ) :
-    lo ≤ bsearch s u lo hi ∧ bsearch s u lo hi ≤ max lo hi := by
+    lo ≤ bsearch s u lo hi ∧ bsearch s u lo hi ≤ max lo (hi - 1) := by
   induction h : hi - lo using Nat.strong_induction_on generalizing lo hi with
   | _ k ih =>
     rw [bsearch]
@@ -608,16 +608,19 @@ theorem returns_radiusSampler [StatedStepCosts prim.C] : (P.radiusSampler prim).
 
 /-! ### The laws -/
 
-/-- One radius lies in `[W_cut, max W_cut (W+1)]`. -/
+/-- **One radius lies in `[W_cut, max W_cut W]`**, on every coin sequence (PDF p. 30: "locate
+`R_i ∈ {W_cut, …, W}`"; the binary search on `[W_cut, W + 1)` never returns `W + 1`). -/
 theorem radiusDraw_mem [StatedStepCosts prim.C]
     (z : ℤ) : ∀ ω v, (P.radiusDraw prim z).out ω = some v →
-    v ∈ Finset.Icc P.Wcut (max P.Wcut (P.W + 1)) := by
+    v ∈ Finset.Icc P.Wcut (max P.Wcut P.W) := by
   intro ω v h
   simp only [radiusDraw, Comp.out_bind, Comp.out_charge] at h
   obtain ⟨u, -, h⟩ := Option.bind_eq_some_iff.1 h
   rw [Option.some.injEq] at h
   rw [← h, Finset.mem_Icc]
-  exact bsearch_mem _ _ _ _
+  have := bsearch_mem (P.sTil z) u P.Wcut (P.W + 1)
+  rw [Nat.add_sub_cancel] at this
+  exact this
 
 /-- One radius: the probability of `R` is `2^{−4P}` times the number of `u < 2^{4P}` the
 search sends to `R`. -/

@@ -66,7 +66,7 @@ theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.
     ((Sized.bits a.2.1.1 + Sized.bits a.2.1.2) + (Sized.bits a.2.2.1 + Sized.bits a.2.2.2)) ≤ 3 * V
   omega
 
-theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
@@ -230,7 +230,7 @@ noncomputable def descN : ℕ :=
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
 theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) → X.C.P.Ttry q κ ≤ Tm)

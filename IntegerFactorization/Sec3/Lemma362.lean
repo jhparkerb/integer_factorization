@@ -24,11 +24,11 @@ which use its counts:
 * `DescCtx.nonSkewC`: the test with the reduced basis it computes (one charge within the stated
   cost, the field `nonSkew` of `StatedStepCosts`);
 * the sampler from the reduced basis `(v₁, v₂)`: the setup `boxSetupC` (`K_i = ⌊2E_q/‖v_i‖₂⌋`,
-  `kC`) and one proposal `boxPropC` (two §2.1 uniform coordinate draws, then `boxPtC`, the rest of
-  the proposal, one charge within the stated per-proposal cost, the field `boxPoint`).
-  Definition 4.5 runs the proposals in a capped loop (`DescCtx.boxDrawC`,
-  `Sec6/DescentTreeComp.lean`), and Definition 6.1 caps each coordinate draw at
-  `⌈10(L̂₁+1)²⌉` attempts.
+  `kC`) and one proposal: the paper's `boxPropU` (two uncapped §2.1 uniform coordinate draws,
+  `uniformUncapped`, then `boxPtC`, the rest of the proposal, one charge within the stated
+  per-proposal cost, the field `boxPoint`), and the algorithm's `boxPropC`, the same with each
+  coordinate draw capped at `⌈10(L̂₁+1)²⌉` attempts (Definition 6.1). Definition 4.5 runs the
+  capped proposals in a capped loop (`DescCtx.boxDrawC`, `Sec6/DescentTreeComp.lean`).
 
 Proof steps (PDF p. 25: "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … Finally,
 putting `K_i := ⌊2E_q/‖v_i‖₂⌋ ≥ 1`, every point of `Λ_{q,r_q} ∩ B_q` has `|x_i| ≤ K_i`, and
@@ -40,13 +40,14 @@ rejection sampler"):
 * `redBasis_lg`: `lagrangeGauss((q,0), (r_q,1))` is a reduced basis (Proposition 2.3(1));
 * `out_kC`: `kC` computes `K = ⌊√⌊4E²/‖v‖²⌋⌋ = ⌊2E/‖v‖⌋` (`kVal`);
 * `coord_le_K`, `prodK_le`, `prodK_le_825`: `|x_i| ≤ K_i` and `∏(2K_i + 1) ≤ 825|Λ_{q,r_q} ∩ B_q|`;
-* `boxPropC_accept`: every point of `Λ_{q,r_q} ∩ B_q` is accepted with the same probability;
-  `boxPropC_accept_ge`: acceptance `≥ 1/825` given that the coordinate draws do not time out;
-* `expTime_boxPropC_le`, `space_boxPropC_le`: the per-proposal cost.
+* `boxPropU_accept`: the paper's proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with
+  probability `1/∏(2K_i + 1)` and nothing else; `boxPropU_accept_ge`: acceptance `≥ 1/825`;
+* `expTime_boxPropC_le`, `space_boxPropC_le`: the per-proposal cost of the capped proposal.
 
-The coordinate draws are the §2.1 uniform primitive capped at `⌈10(L̂₁+1)²⌉` attempts (the
-algorithm of Definition 6.1), so a proposal also times out, with probability `≤ 2 · 2^{−T_el}`
-(`boxPropC_timeout`); the acceptance part is stated for the draws that do not time out.
+For the capped proposal of the algorithm: `outProb_boxPropAt_eq` (off a timeout its law is the
+paper's, thinned by the probability that neither coordinate draw times out), `boxPropC_timeout`
+(a timeout has probability `≤ 2 · 2^{−T_el}`). Sec6/BoxSampler.lean derives Definition 4.5's
+facts from these.
 -/
 
 namespace IntegerFactorization
@@ -152,6 +153,17 @@ theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
     rcases o₂ with _ | u₂
     · exact Comp.ok_pure _
     · exact X.ok_boxPtC prim _ _ _ _
+
+/-- **One proposal of the paper's sampler** (proof of Lemma 3.6(2), PDF p. 25: "Drawing
+`(x₁, x₂) ∼ Unif([−K₁, K₁] × [−K₂, K₂])` and accepting iff `x₁v₁ + x₂v₂ ∈ B_q`"): the two
+coordinates `u_i = x_i + K_i` are the uncapped §2.1 uniform draw on `{0, …, 2K_i}`
+(`uniformUncapped`, PDF p. 8), then `boxPtC`; `some none` is a rejection. The algorithm of
+Definitions 4.5 and 6.1 runs the capped form `boxPropC`. -/
+noncomputable def boxPropU [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
+    Comp (Option (Option (ℤ × ℤ))) :=
+  (prim.uniformUncapped (2 * bd.2.1.toNat + 1) (by omega)).1 >>=ᶜ fun u₁ =>
+    (prim.uniformUncapped (2 * bd.2.2.toNat + 1) (by omega)).1 >>=ᶜ fun u₂ =>
+      X.boxPtC prim E bd u₁ u₂
 
 end DescCtx
 
@@ -459,15 +471,16 @@ theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
     (Q : Option (Option (ℤ × ℤ)) → Prop) :
     (X.boxPropAt prim E bd).outProb Q =
       (if Q none then 1 else 0) *
-          failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1 +
+          failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1 +
         ∑ u₁ ∈ Finset.range (2 * bd.2.1.toNat + 1),
           ((if Q none then 1 else 0) *
-              failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 +
+              failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 +
             ∑ u₂ ∈ Finset.range (2 * bd.2.2.toNat + 1),
               (if Q (boxRes E bd u₁ u₂) then 1 else 0) *
-                ((1 - failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+                ((1 - failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega)
+                  hT).1) /
                   (2 * bd.2.2.toNat + 1 : ℕ))) *
-          ((1 - failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+          ((1 - failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
             (2 * bd.2.1.toNat + 1 : ℕ)) := by
   unfold boxPropAt boxPropC
   rw [prim.outProb_drawU_bind _ _ (by omega) hT (fun o => by
@@ -549,32 +562,11 @@ theorem sum_boxRes_eq {q rq : ℕ} (hq : 0 < q) {E : ℤ} (hE : E = (X.C.P.Efun 
 /-- `(1 − f)/(2K + 1)`: the probability that a capped draw on `{0, …, 2K}` returns a given
 value. -/
 noncomputable def cU (K T : ℕ) (hT : 1 ≤ T) : ℝ≥0∞ :=
-  (1 - failProb (prim.uniform (2 * K + 1) T (by omega) hT).1) / (2 * K + 1 : ℕ)
+  (1 - failProb (prim.uniformCapped (2 * K + 1) T (by omega) hT).1) / (2 * K + 1 : ℕ)
 
 /-- The timeout probability `f` of a capped draw on `{0, …, 2K}`. -/
 noncomputable def fU (K T : ℕ) (hT : 1 ≤ T) : ℝ≥0∞ :=
-  failProb (prim.uniform (2 * K + 1) T (by omega) hT).1
-
-open Classical in
-/-- **The proposal is uniform on `Λ_{q,r_q} ∩ B_q`** (Lemma 3.6(2), PDF p. 24: "an exact
-rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)`"): every point of `Λ_{q,r_q} ∩ B_q` is
-accepted with the same probability `c₂ c₁`, `c_i = (1 − f_i)/(2K_i + 1)`, and nothing else is
-accepted. -/
-theorem boxPropC_accept [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
-    {E : ℤ}
-    (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
-    (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
-      (if w ∈ X.C.P.latBox q rq then 1 else 0) *
-        (cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) := by
-  rw [X.outProb_boxPropC prim hT]
-  simp only [reduceCtorEq, ite_false, zero_mul, zero_add]
-  rw [← X.sum_boxRes_eq hq hE hb w, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun u₁ _ => ?_
-  rw [Finset.sum_mul, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun u₂ _ => ?_
-  rw [mul_assoc]
-  congr 1
-  split_ifs <;> rfl
+  failProb (prim.uniformCapped (2 * K + 1) T (by omega) hT).1
 
 /-- The accepting pairs of draws are in bijection with `Λ_{q,r_q} ∩ B_q` (by `x ↦ x₁v₁ + x₂v₂`):
 their number is `|Λ_{q,r_q} ∩ B_q|`. -/
@@ -624,7 +616,7 @@ theorem n_mul_cU (K T : ℕ) (hT : 1 ≤ T) :
     (ENNReal.natCast_ne_top _)]
 
 theorem fU_le (K T : ℕ) (hT : 1 ≤ T) : fU prim K T hT ≤ 2⁻¹ ^ T :=
-  (prim.uniform (2 * K + 1) T (by omega) hT).2.2.1.le
+  (prim.uniformCapped (2 * K + 1) T (by omega) hT).2.2.1.le
 
 open Classical in
 /-- One proposal times out (an inner coordinate draw timed out) with probability
@@ -641,10 +633,10 @@ theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
   have hc := n_mul_cU prim bd.2.1.toNat X.C.P.Tel hT
   unfold fU cU at *
   have e : ((2 * bd.2.1.toNat + 1 : ℕ) : ℝ≥0∞) *
-      (failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 *
-        ((1 - failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+      (failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 *
+        ((1 - failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
           (2 * bd.2.1.toNat + 1 : ℕ))) ≤
-      failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 := by
+      failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 := by
     rw [mul_left_comm, hc]
     exact mul_le_of_le_one_right' tsub_le_self
   push_cast at e ⊢
@@ -731,16 +723,55 @@ theorem space_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT 
 
 
 open Classical in
-/-- One proposal accepts (returns a point) with probability `|Λ_{q,r_q} ∩ B_q| c₂c₁`. -/
-theorem boxPropC_acceptProb [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ}
-    (hq : 0 < q) {E : ℤ} (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ}
-    (hb : RedBasis q rq v₁ v₂) :
-    (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
+/-- The law of the paper's proposal: the average of `boxPtC`'s result over the `(2K₁+1)(2K₂+1)`
+coordinate pairs. -/
+theorem outProb_boxPropU [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
+    (Q : Option (Option (ℤ × ℤ)) → Prop) :
+    (X.boxPropU prim E bd).outProb Q =
+      ∑ u₁ ∈ Finset.range (2 * bd.2.1.toNat + 1),
+        (∑ u₂ ∈ Finset.range (2 * bd.2.2.toNat + 1),
+          (if Q (boxRes E bd u₁ u₂) then 1 else 0) *
+            ((2 * bd.2.2.toNat + 1 : ℕ) : ℝ≥0∞)⁻¹) *
+          ((2 * bd.2.1.toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
+  unfold boxPropU
+  rw [prim.outProb_uniformUncapped_bind _ _ (fun _ => Comp.meas_bind
+    (prim.uniformUncapped _ _).2.1 fun _ => (X.ok_boxPtC prim _ _ _ _).1) Q]
+  refine Finset.sum_congr rfl fun u₁ _ => ?_
+  rw [prim.outProb_uniformUncapped_bind _ _ (fun _ => (X.ok_boxPtC prim _ _ _ _).1) Q]
+  congr 1
+  refine Finset.sum_congr rfl fun u₂ _ => ?_
+  rw [Comp.outProb_of_out (X.out_boxPtC prim E bd u₁ u₂)]
+  rfl
+
+open Classical in
+/-- **The paper's proposal is exact** (Lemma 3.6(2), PDF p. 24: "an exact rejection sampler
+draws from `Unif(Λ_{q,r_q} ∩ B_q)`"): it accepts every point of `Λ_{q,r_q} ∩ B_q` with
+probability `1/((2K₁+1)(2K₂+1))` and nothing else (exactly one coordinate pair gives each
+point, `sum_boxRes_eq`). -/
+theorem boxPropU_accept [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+    (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
+    (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
+      (if w ∈ X.C.P.latBox q rq then 1 else 0) *
+        (((2 * (kVal E v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
+          ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹) := by
+  rw [X.outProb_boxPropU prim, ← X.sum_boxRes_eq hq hE hb w, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun u₁ _ => ?_
+  rw [Finset.sum_mul, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun u₂ _ => ?_
+  rw [mul_assoc]
+  split_ifs <;> rfl
+
+open Classical in
+/-- The paper's proposal accepts (returns a point) with probability
+`|Λ_{q,r_q} ∩ B_q| / ((2K₁+1)(2K₂+1))`. -/
+theorem boxPropU_acceptProb [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+    (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
+    (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
         (fun o => ∃ w, o = some (some w)) =
       ((X.C.P.latBox q rq).card : ℝ≥0∞) *
-        (cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) := by
-  rw [X.outProb_boxPropC prim hT]
-  simp only [reduceCtorEq, exists_false, ite_false, zero_mul, zero_add]
+        (((2 * (kVal E v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
+          ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹) := by
+  rw [X.outProb_boxPropU prim]
   have hcount := X.card_accept hq hE hb
   have hacc : (∑ u₁ ∈ Finset.range (2 * (kVal E v₁).toNat + 1),
       ∑ u₂ ∈ Finset.range (2 * (kVal E v₂).toNat + 1),
@@ -759,11 +790,51 @@ theorem boxPropC_acceptProb [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q r
   rw [Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u₂ _ => ?_
   rw [mul_assoc]
-  congr 1
+
+/-- **Per-proposal acceptance `≥ 1/825`** (Lemma 3.6(2), PDF p. 24), for the paper's proposal,
+given `∏(2K_i + 1) ≤ 825 |Λ_{q,r_q} ∩ B_q|` (`prodK_le_825`). -/
+theorem boxPropU_accept_ge [StatedStepCosts prim.C] {q rq : ℕ} (hq : 0 < q)
+    {E : ℤ} (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
+    (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
+      825 * (X.C.P.latBox q rq).card) :
+    1 / 825 ≤ (X.boxPropU prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
+        (fun o => ∃ w, o = some (some w)) := by
+  rw [X.boxPropU_acceptProb prim hq hE hb]
+  set n₁ : ℝ≥0∞ := ((2 * (kVal E v₁).toNat + 1 : ℕ) : ℝ≥0∞)
+  set n₂ : ℝ≥0∞ := ((2 * (kVal E v₂).toNat + 1 : ℕ) : ℝ≥0∞)
+  have h₁ : n₁ ≠ 0 := by simp [n₁]
+  have h₂ : n₂ ≠ 0 := by simp [n₂]
+  have e : n₁ * n₂ * (n₂⁻¹ * n₁⁻¹) = 1 := by
+    rw [mul_assoc, ← mul_assoc n₂, ENNReal.mul_inv_cancel h₂ (ENNReal.natCast_ne_top _), one_mul,
+      ENNReal.mul_inv_cancel h₁ (ENNReal.natCast_ne_top _)]
+  have hn : n₁ * n₂ ≤ 825 * ((X.C.P.latBox q rq).card : ℝ≥0∞) := by
+    simp only [n₁, n₂]; exact_mod_cast h825
+  rw [ENNReal.div_le_iff_le_mul (Or.inl (by norm_num)) (Or.inl (by norm_num))]
+  calc (1 : ℝ≥0∞) = n₁ * n₂ * (n₂⁻¹ * n₁⁻¹) := e.symm
+    _ ≤ 825 * ((X.C.P.latBox q rq).card : ℝ≥0∞) * (n₂⁻¹ * n₁⁻¹) := mul_le_mul' hn le_rfl
+    _ = ((X.C.P.latBox q rq).card : ℝ≥0∞) * (n₂⁻¹ * n₁⁻¹) * 825 := by ring
 
 open Classical in
-/-- One proposal times out with probability `f₁ + f₂(1 − f₁)` (`f_i` the timeout probability of
-the `i`-th capped coordinate draw). -/
+/-- **The capped proposal is the paper's proposal thinned by the timeouts**: off `none`, the law
+of `boxPropC` is `(1 − f₁)(1 − f₂)` times that of `boxPropU` (`f_i` the timeout probability of
+the `i`-th capped coordinate draw; given no timeout the capped draw is uniform, §2.1, PDF p. 8). -/
+theorem outProb_boxPropAt_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
+    (bd : BoxData) (Q : Option (Option (ℤ × ℤ)) → Prop) (hQ : ¬ Q none) :
+    (X.boxPropAt prim E bd).outProb Q =
+      (1 - fU prim bd.2.1.toNat X.C.P.Tel hT) * (1 - fU prim bd.2.2.toNat X.C.P.Tel hT) *
+        (X.boxPropU prim E bd).outProb Q := by
+  rw [X.outProb_boxPropC prim hT, X.outProb_boxPropU prim]
+  simp only [hQ, ite_false, zero_mul, zero_add]
+  unfold fU
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun u₁ _ => ?_
+  rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun u₂ _ => ?_
+  rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]
+  ring
+
+open Classical in
+/-- One capped proposal times out with probability `f₁ + f₂(1 − f₁)`. -/
 theorem boxPropC_timeout_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ)
     (bd : BoxData) :
     (X.boxPropAt prim E bd).outProb (· = none) =
@@ -779,42 +850,6 @@ theorem boxPropC_timeout_eq [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E :
   congr 1
   rw [mul_left_comm, hc]
 
-/-- **Per-proposal acceptance `≥ 1/825`** (Lemma 3.6(2), PDF p. 24), for the draws that do not
-time out: `1 − Pr[timeout] ≤ 825 Pr[accept]`, given `∏(2K_i + 1) ≤ 825 |Λ_{q,r_q} ∩ B_q|`
-(`prodK_le_825`). Indeed `Pr[accept] = |Λ_{q,r_q} ∩ B_q| c₂c₁` and
-`1 − Pr[timeout] = (1 − f₂)(1 − f₁) = (2K₁ + 1)(2K₂ + 1) c₂c₁`. -/
-theorem boxPropC_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
-    {E : ℤ} (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
-    (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
-      825 * (X.C.P.latBox q rq).card) :
-    1 - (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = none) ≤
-      825 * (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
-        (fun o => ∃ w, o = some (some w)) := by
-  rw [X.boxPropC_acceptProb prim hT hq hE hb, X.boxPropC_timeout_eq prim hT]
-  dsimp only
-  have h1 : ∀ K, fU prim K X.C.P.Tel hT ≤ 1 := fun K =>
-    (fU_le prim K X.C.P.Tel hT).trans (pow_le_one₀ (by simp) (by norm_num))
-  have e1 := n_mul_cU prim (kVal E v₁).toNat X.C.P.Tel hT
-  have e2 := n_mul_cU prim (kVal E v₂).toNat X.C.P.Tel hT
-  set f₁ := fU prim (kVal E v₁).toNat X.C.P.Tel hT
-  set f₂ := fU prim (kVal E v₂).toNat X.C.P.Tel hT
-  set c₁ := cU prim (kVal E v₁).toNat X.C.P.Tel hT
-  set c₂ := cU prim (kVal E v₂).toNat X.C.P.Tel hT
-  have hf₁ : f₁ ≤ 1 := h1 _
-  have hf₂ : f₂ ≤ 1 := h1 _
-  calc 1 - (f₁ + f₂ * (1 - f₁)) ≤ (1 - f₂) * (1 - f₁) := by
-        rw [tsub_le_iff_right]
-        refine le_of_eq ?_
-        calc (1 : ℝ≥0∞) = (1 - f₁) + f₁ := (tsub_add_cancel_of_le hf₁).symm
-          _ = ((1 - f₂) + f₂) * (1 - f₁) + f₁ := by rw [tsub_add_cancel_of_le hf₂, one_mul]
-          _ = (1 - f₂) * (1 - f₁) + (f₁ + f₂ * (1 - f₁)) := by ring
-    _ = (((2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) : ℕ) : ℝ≥0∞) * (c₂ * c₁) := by
-        rw [← e1, ← e2]; push_cast; ring
-    _ ≤ ((825 * (X.C.P.latBox q rq).card : ℕ) : ℝ≥0∞) * (c₂ * c₁) := by
-        exact mul_le_mul' (by exact_mod_cast h825) le_rfl
-    _ = 825 * (((X.C.P.latBox q rq).card : ℝ≥0∞) * (c₂ * c₁)) := by push_cast; ring
-
-
 end DescCtx
 
 /-! ### The statement -/
@@ -825,15 +860,17 @@ end DescCtx
    `r_q < q` with `(q, r_q)` non-skewed: the counts `E_q²/(33q) ≤ |Λ_{q,r_q} ∩ B_q| ≤ E_q²/(31q)`,
    the primitive count `(6/π²)(E_q²/(32q))(1 + O(L_N(1/3, −1/2)))`, and the per-proposal
    acceptance `≥ 1/825` of the sampler built on any reduced basis `(v₁, v₂)` of `Λ_{q,r_q}`
-   (for the coordinate draws that do not time out: `1 − Pr[timeout] ≤ 825 Pr[accept]`);
+   (the paper's proposal `boxPropU`);
 2. the test, for every `q ≥ 1`, `r_q`, every `Primitives` and every cost of the stated steps:
    it returns, on every coin sequence, the bit "`(q, r_q)` is non-skewed" and the reduced basis
    `lagrangeGauss((q, 0), (r_q, 1))` of `Λ_{q,r_q}`, in time `≤ C (lg N)³` and space
    `≤ C lg N` (deterministic `O((ln N)³)` time and `O(ln N)` space);
 3. the sampler is exact: from a reduced basis of `Λ_{q,r_q}` the setup computes
-   `K_i = ⌊2E_q/‖v_i‖₂⌋`, and a proposal accepts every point of `Λ_{q,r_q} ∩ B_q` with the same
+   `K_i = ⌊2E_q/‖v_i‖₂⌋`, and the paper's proposal accepts every point of `Λ_{q,r_q} ∩ B_q`
+   with the same
    probability and nothing else, so the accepted point is `Unif(Λ_{q,r_q} ∩ B_q)`;
-4. a proposal takes expected time `≤ 3C (lg N)²` and space `≤ 3C lg N` on every coin sequence
+4. a proposal (the algorithm's capped `boxPropC`) takes expected time `≤ 3C (lg N)²` and space
+   `≤ 3C lg N` on every coin sequence
    (`O((ln N)²)` time and deterministic `O(ln N)` space), when `2K_i + 1 ≤ N`.
 
 Parts 2–4 hold without the hypotheses of part 1 that they do not use. `T_el ≥ 1` (the cap of a
@@ -847,9 +884,7 @@ theorem lemma_3_6_2 :
           C * L13 P.N (-1 / 2) ∧
         ∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C], X.C.P = P →
           ∀ v₁ v₂ : ℤ × ℤ, RedBasis q rq v₁ v₂ →
-            1 - (X.boxPropAt prim (P.Efun q)
-                ((v₁, v₂), (kVal (P.Efun q) v₁, kVal (P.Efun q) v₂))).outProb (· = none) ≤
-              825 * (X.boxPropAt prim (P.Efun q)
+            1 / 825 ≤ (X.boxPropU prim (P.Efun q)
                 ((v₁, v₂), (kVal (P.Efun q) v₁, kVal (P.Efun q) v₂))).outProb
                   (fun o => ∃ w, o = some (some w))) ∧
     (∀ q rq : ℕ, 0 < q →
@@ -861,10 +896,10 @@ theorem lemma_3_6_2 :
           (X.nonSkewC prim q rq).time ω ≤ ((prim.C * lg X.C.N ^ 3 : ℕ) : ℕ∞) ∧
           (X.nonSkewC prim q rq).space ω ≤ ((prim.C * lg X.C.N : ℕ) : ℕ∞)) ∧
     (∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C] (q rq : ℕ) (v₁ v₂ : ℤ × ℤ),
-      0 < q → RedBasis q rq v₁ v₂ → 1 ≤ X.C.P.Tel →
+      0 < q → RedBasis q rq v₁ v₂ →
       (∀ ω, (DescCtx.boxSetupC prim (v₁, v₂) (X.C.P.Efun q)).out ω =
         some ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))) ∧
-      ∃ c : ℝ≥0∞, ∀ w, (X.boxPropAt prim (X.C.P.Efun q)
+      ∃ c : ℝ≥0∞, ∀ w, (X.boxPropU prim (X.C.P.Efun q)
           ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).outProb
             (· = some (some w)) = if w ∈ X.C.P.latBox q rq then c else 0) ∧
     (∀ (X : DescCtx) (prim : Primitives) [StatedStepCosts prim.C] (E : ℤ) (bd : DescCtx.BoxData),
@@ -878,20 +913,18 @@ theorem lemma_3_6_2 :
     obtain ⟨h1, h2, h3⟩ := hCP q rq hq hBq hqQ hrq hns
     refine ⟨h1, h2, h3, fun X prim _ hXP v₁ v₂ hb => ?_⟩
     subst hXP
-    have hlog : (1 : ℝ) ≤ Real.log X.C.P.N := by have := hL.logN; norm_num at this; linarith
-    exact X.boxPropC_accept_ge prim (Params.one_le_Tel hP hlog) hq.pos rfl hb
-      (prodK_le_825 hP hL hq hBq hqQ hns hb)
+    exact X.boxPropU_accept_ge prim hq.pos rfl hb (prodK_le_825 hP hL hq hBq hqQ hns hb)
   · intro q rq hq
     refine ⟨redBasis_lg q rq hq, fun X prim _ => ?_⟩
     refine ⟨@decide _ (Classical.dec (X.C.P.NonSkewed q rq)),
       @decide_eq_true_iff _ (Classical.dec _), fun ω => ⟨rfl, ?_, ?_⟩⟩
     · exact StatedCost.time_charge_le _ _ ω
     · exact StatedCost.space_charge_le _ _ ω
-  · intro X prim _ q rq v₁ v₂ hq hb hT
+  · intro X prim _ q rq v₁ v₂ hq hb
     refine ⟨fun ω => DescCtx.out_boxSetupC prim (v₁, v₂) _ ω,
-      ⟨DescCtx.cU prim (kVal (X.C.P.Efun q) v₂).toNat X.C.P.Tel hT *
-        DescCtx.cU prim (kVal (X.C.P.Efun q) v₁).toNat X.C.P.Tel hT, fun w => ?_⟩⟩
-    rw [X.boxPropC_accept prim hT hq rfl hb w]
+      ⟨((2 * (kVal (X.C.P.Efun q : ℤ) v₂).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹ *
+        ((2 * (kVal (X.C.P.Efun q : ℤ) v₁).toNat + 1 : ℕ) : ℝ≥0∞)⁻¹, fun w => ?_⟩⟩
+    rw [X.boxPropU_accept prim hq rfl hb w]
     split_ifs <;> simp
   · intro X prim _ E bd hT hK₁ hK₂
     exact ⟨X.expTime_boxPropC_le prim E bd hT hK₁ hK₂, X.space_boxPropC_le prim E bd hT hK₁ hK₂⟩

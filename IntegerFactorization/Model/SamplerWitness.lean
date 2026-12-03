@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.LapSamplerCost
 import IntegerFactorization.Sec6.CharDrawCost
+import IntegerFactorization.Sec6.TreeLocalCBase
 
 /-!
 # Witnesses for the samplers `uniform` and `bernoulli` of `Primitives`
@@ -9,7 +10,7 @@ import IntegerFactorization.Sec6.CharDrawCost
 `T` times (`Comp.capLoop`). `Witness.bernoulliC` is one such draw on `{0, …, Q−1}` read as
 `u < P` (PDF p. 8). Both are built from `coin` (inside `bitsDraw`), `capLoop`, `bind` and `pure`
 only; neither reads the coin sequence directly. `uniformWitness C hC` and
-`bernoulliWitness C hC` meet the fields `Primitives.uniform` and `Primitives.bernoulli` as
+`bernoulliWitness C hC` meet the fields `Primitives.uniformCapped` and `Primitives.bernoulli` as
 declared, for every `C ≥ 7`.
 
 * `Comp.capLoop_law`: a proposal that never times out, accepts each `a ∈ S` with the same
@@ -211,11 +212,42 @@ theorem ebnd_uniformProp (K : ℕ) :
   rw [uniformProp, hm]
   exact this.mono (by simp) (by omega) fun _ h => h
 
-/-- **The capped uniform draw meets the field `Primitives.uniform`** for every `C ≥ 7`. -/
+/-- One attempt accepts only some `u < K`, on every coin sequence. -/
+theorem uniformProp_support (K : ℕ) :
+    (uniformProp K).AllOut fun o => ∀ a, o = some (some a) → a < K := by
+  refine allOut_bind_any fun u => allOut_pure fun a ha => ?_
+  split_ifs at ha with h
+  · cases ha; exact h
+  · cases ha
+
+/-- **The capped uniform draw returns only values `< K`**, on every coin sequence (the support
+clause of the field `Primitives.uniformCapped`). -/
+theorem uniformC_support (K T : ℕ) :
+    ∀ ω k, (uniformC K T).out ω = some (some k) → k < K :=
+  fun ω k hk => allOut_capLoop (uniformProp_support K) T ω _ hk k rfl
+
+/-- One attempt reads `⌈log₂ K⌉` coins and takes time `≤ ⌈log₂ K⌉`. -/
+theorem time_uniformProp_le (K : ℕ) (ω : ℕ → Bool) :
+    (uniformProp K).time ω ≤ (Nat.clog 2 K : ℕ∞) := by
+  have := Comp.time_bind_le (t₂ := 0) (f := fun u => (Comp.pure (if u < K then some (some u)
+    else some none) : Comp (Option (Option ℕ)))) (fun ω => time_bitsDraw_le (Nat.clog 2 K) ω)
+    (fun _ _ _ ω' => by simp [time, Comp.pure]) ω
+  simpa [uniformProp] using this
+
+/-- **The capped uniform draw takes time `≤ T ⌈log₂ K⌉` on every coin sequence** (§2.1, PDF p. 8:
+at most `T` attempts). -/
+theorem time_uniformC_le (K T : ℕ) (ω : ℕ → Bool) :
+    (uniformC K T).time ω ≤ ((T * Nat.clog 2 K : ℕ) : ℕ∞) := by
+  have := time_capLoop_le T (time_uniformProp_le K) ω
+  rw [uniformC]; push_cast; exact this
+
+/-- **The capped uniform draw meets the field `Primitives.uniformCapped`** for every `C ≥ 7`. -/
 theorem uniformC_spec (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     SamplerSpec (uniformC K T) ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb (uniformC K T) < 2⁻¹ ^ T ∧
-      ∀ k < K, sampleProb (uniformC K T) k = (1 - failProb (uniformC K T)) / K := by
+      (∀ k < K, sampleProb (uniformC K T) k = (1 - failProb (uniformC K T)) / K) ∧
+      (∀ ω k, (uniformC K T).out ω = some (some k) → k < K) ∧
+      ∀ ω, (uniformC K T).time ω ≤ ((T * (C * lg K) : ℕ) : ℕ∞) := by
   unfold uniformC
   set r := (uniformProp K).outProb (· = some none)
   have hlaw := capLoop_law T (meas_uniformProp K) (Finset.range K) (uniformProp_none K)
@@ -223,7 +255,9 @@ theorem uniformC_spec (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 
     (by rw [Finset.card_range]; exact uniformProp_sum K)
   have hm := clog_le_lg K
   have hL := one_le_lg K
-  refine ⟨?_, ?_, fun k hk => by simpa using hlaw.2 k (Finset.mem_range.2 hk)⟩
+  refine ⟨?_, ?_, fun k hk => by simpa using hlaw.2 k (Finset.mem_range.2 hk),
+    uniformC_support K T, fun ω => (time_uniformC_le K T ω).trans
+      (Nat.cast_le.2 (Nat.mul_le_mul_left _ (by nlinarith)))⟩
   · have hS : ∑ k ∈ Finset.range T, r ^ k ≤ 2 := by
       have := geom_le_inv (uniformProp_sum K) (half_lt_acc hK).le T
       rwa [inv_inv] at this
@@ -240,26 +274,30 @@ theorem uniformC_spec (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 
   · rw [hlaw.1]
     exact ENNReal.pow_lt_pow_left (by omega) (uniformProp_rej_lt hK)
 
-/-- The field `Primitives.uniform` for the constant `C ≥ 7`. -/
+/-- The field `Primitives.uniformCapped` for the constant `C ≥ 7`. -/
 noncomputable def uniformWitness (C : ℕ) (hC : 7 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     {c : Comp (Option ℕ) //
       SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb c < 2⁻¹ ^ T ∧
-      ∀ k < K, sampleProb c k = (1 - failProb c) / K} :=
+      (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
+      (∀ ω k, c.out ω = some (some k) → k < K) ∧
+      ∀ ω, c.time ω ≤ ((T * (C * lg K) : ℕ) : ℕ∞)} :=
   ⟨uniformC K T, uniformC_spec C hC K T hK hT⟩
 
-/-- The spec of the field `Primitives.uniform` at the constant `C`, for `K` and `T`. -/
+/-- The spec of the field `Primitives.uniformCapped` at the constant `C`, for `K` and `T`. -/
 def UniformSpec (C K T : ℕ) (c : Comp (Option ℕ)) : Prop :=
   SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
     failProb c < 2⁻¹ ^ T ∧
-    ∀ k < K, sampleProb c k = (1 - failProb c) / K
+    (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
+    (∀ ω k, c.out ω = some (some k) → k < K) ∧
+    ∀ ω, c.time ω ≤ ((T * (C * lg K) : ℕ) : ℕ∞)
 
 /-- A draw meeting `UniformSpec` returns `none` or some `k < K` almost surely: these
 probabilities sum to `1` (as `Primitives.uniform_sum`). -/
 theorem UniformSpec.sum_eq_one {C K T : ℕ} {c : Comp (Option ℕ)} (hK : 1 ≤ K)
     (h : UniformSpec C K T c) :
     ∑ v ∈ insert none ((Finset.range K).image some), c.outProb (· = v) = 1 := by
-  obtain ⟨-, -, hs⟩ := h
+  obtain ⟨-, -, hs, -, -⟩ := h
   rw [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
   have : ∀ k ∈ Finset.range K, c.outProb (· = some k) = (1 - failProb c) / K := by
@@ -288,7 +326,7 @@ theorem outProb_bernoulliOf {C Q T P : ℕ} {c : Comp (Option ℕ)} (hQ : 1 ≤ 
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)]
   rw [Finset.sum_congr rfl fun k hk => by
     rw [show c.outProb (· = some k) = (1 - failProb c) / Q from
-      (outProb_eq_sampleProb c k).trans (h.2.2 k (Finset.mem_range.1 hk))]]
+      (outProb_eq_sampleProb c k).trans (h.2.2.1 k (Finset.mem_range.1 hk))]]
   simp only [outProb_pure, Option.map_none, reduceCtorEq, ite_false, zero_mul, zero_add,
     Option.map_some, Option.some.injEq, ite_mul, one_mul]
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
@@ -301,9 +339,11 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
       failProb (bernoulliOf P c) < 2⁻¹ ^ T ∧
       sampleProb (bernoulliOf P c) true = (1 - failProb (bernoulliOf P c)) * P / Q ∧
       sampleProb (bernoulliOf P c) false =
-        (1 - failProb (bernoulliOf P c)) * (Q - P : ℕ) / Q := by
+        (1 - failProb (bernoulliOf P c)) * (Q - P : ℕ) / Q ∧
+      (∀ ω b, (bernoulliOf P c).out ω = some (some b) → ∃ u < Q, b = decide (u < P)) ∧
+      ∀ ω, (bernoulliOf P c).time ω ≤ ((T * (C * lg Q) : ℕ) : ℕ∞) := by
   classical
-  obtain ⟨⟨hm, he, hsp⟩, hf, hs0⟩ := h
+  obtain ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp, htime⟩ := h
   have hfail : failProb (bernoulliOf P c) = failProb c := by
     rw [← outProb_eq_failProb, ← outProb_eq_failProb, bernoulliOf,
       outProb_bind_pure hm]
@@ -320,7 +360,8 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
     · have : (Finset.range Q).filter (fun k => decide (k < P) = true) = Finset.range P := by
         ext k; simp only [Finset.mem_filter, Finset.mem_range, decide_eq_true_eq]; omega
       rw [this, Finset.card_range]; rfl
-  refine ⟨⟨meas_bind hm fun _ => meas_pure _, ?_, fun ω => ?_⟩, hfail ▸ hf, ?_, ?_⟩
+  refine ⟨⟨meas_bind hm fun _ => meas_pure _, ?_, fun ω => ?_⟩, hfail ▸ hf, ?_, ?_,
+    fun ω b hb => ?_, fun ω => ?_⟩
   · rw [bernoulliOf, expTime_bind hm fun _ => meas_pure _]
     have h0 : ∀ ω, (c ω).elim 0 (fun _ => (0 : ℝ≥0∞)) = 0 := fun ω => by rcases c ω <;> rfl
     simpa [expTime_pure, h0] using he
@@ -336,10 +377,24 @@ theorem bernoulliOf_spec {C P Q T : ℕ} (hC : 2 ≤ C) (hPQ : P ≤ Q) (hQ : 1 
         rw [hv'] at hx; cases hx
         have : (Sized.bits x : ℕ∞) ≤ (C * lg Q : ℕ) := by exact_mod_cast hb'
         simpa [space, Comp.pure] using this
-  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0⟩, hcard, hfail]
+  · rw [← outProb_eq_sampleProb,
+      outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp, htime⟩, hcard, hfail]
     rw [ite_eq_left rfl, mul_comm (1 - failProb c), mul_div_assoc]
-  · rw [← outProb_eq_sampleProb, outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0⟩, hcard, hfail]
+  · rw [← outProb_eq_sampleProb,
+      outProb_bernoulliOf hQ ⟨⟨hm, he, hsp⟩, hf, hs0, hsupp, htime⟩, hcard, hfail]
     rw [ite_eq_right (by simp), mul_comm (1 - failProb c), mul_div_assoc]
+  · obtain ⟨v, hv, -⟩ := hsp (evens ω)
+    have hb' : (bernoulliOf P c).out ω = some (v.map fun k => decide (k < P)) := by
+      rw [bernoulliOf, out_bind, hv]; rfl
+    rw [hb'] at hb
+    rcases v with _ | u
+    · cases hb
+    · cases hb
+      exact ⟨u, hsupp (evens ω) u hv, rfl⟩
+  · have := Comp.time_bind_le (t₂ := 0)
+      (f := fun o : Option ℕ => (Comp.pure (o.map fun k => decide (k < P)) : Comp (Option Bool)))
+      htime (fun _ _ _ ω' => by simp [time, Comp.pure]) ω
+    simpa [bernoulliOf] using this
 
 /-- The capped Bernoulli(`P/Q`) draw: one capped uniform draw on `{0, …, Q−1}` read as
 `u < P`. -/
@@ -352,8 +407,93 @@ noncomputable def bernoulliWitness (C : ℕ) (hC : 7 ≤ C) (P Q T : ℕ) (hPQ :
       SamplerSpec c ((C * lg Q : ℕ) : ℝ≥0∞) (C * lg Q) ∧
       failProb c < 2⁻¹ ^ T ∧
       sampleProb c true = (1 - failProb c) * P / Q ∧
-      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q} :=
+      sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q ∧
+      (∀ ω b, c.out ω = some (some b) → ∃ u < Q, b = decide (u < P)) ∧
+      ∀ ω, c.time ω ≤ ((T * (C * lg Q) : ℕ) : ℕ∞)} :=
   ⟨bernoulliC P Q T, bernoulliOf_spec (by omega) hPQ hQ (uniformC_spec C hC Q T hQ hT)⟩
+
+/-! ### The uncapped uniform draw (§2.1, PDF p. 8: "repeat until `u < K`") -/
+
+/-- **The uncapped uniform draw** on `{0, …, K−1}`: attempts of `uniformProp K` until one
+accepts (`Comp.untilLoop`); a run on which no attempt accepts diverges. -/
+noncomputable def uniformUncappedC (K : ℕ) : Comp ℕ := untilLoop (uniformProp K)
+
+/-- **The uncapped uniform draw meets the field `Primitives.uniformUncapped`** for every
+`C ≥ 7`: it halts with probability `1`, its law is `Unif({0, …, K−1})`, its expected time is
+`≤ C lg K` (Fatou over the caps, each `≤ 2⌈log₂ K⌉`), and a run that returns has space
+`≤ C lg K`. -/
+theorem uniformUncappedC_spec (C : ℕ) (hC : 7 ≤ C) (K : ℕ) (hK : 1 ≤ K) :
+    (uniformUncappedC K).Meas ∧ (uniformUncappedC K).expTime ≤ ((C * lg K : ℕ) : ℝ≥0∞) ∧
+      (∀ ω k, (uniformUncappedC K).out ω = some k →
+        k < K ∧ (uniformUncappedC K).space ω ≤ ((C * lg K : ℕ) : ℕ∞)) ∧
+      (uniformUncappedC K).outProb (fun _ => True) = 1 ∧
+      ∀ k < K, (uniformUncappedC K).outProb (· = k) = (K : ℝ≥0∞)⁻¹ := by
+  classical
+  set r := (uniformProp K).outProb (· = some none)
+  have hm := clog_le_lg K
+  have hL := one_le_lg K
+  have hmeas : (uniformUncappedC K).Meas := meas_untilLoop (meas_uniformProp K)
+  have hlawT : ∀ T, ∀ k < K, sampleProb (capLoop T (uniformProp K)) k = (1 - r ^ T) / K := by
+    intro T k hk
+    have hlaw := capLoop_law T (meas_uniformProp K) (Finset.range K) (uniformProp_none K)
+      (fun k hk => uniformProp_acc (Finset.mem_range.1 hk)) rfl
+      (by rw [Finset.card_range]; exact uniformProp_sum K)
+    have := hlaw.2 k (Finset.mem_range.2 hk)
+    rw [Finset.card_range] at this
+    rw [this, hlaw.1]
+  have hr : r < 1 := (uniformProp_rej_lt hK).trans (by norm_num)
+  have hinf : ⨅ T : ℕ, r ^ T = 0 :=
+    le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr)
+      fun T => iInf_le _ T) (zero_le)
+  have hlaw : ∀ k < K, (uniformUncappedC K).outProb (· = k) = (K : ℝ≥0∞)⁻¹ := by
+    intro k hk
+    rw [uniformUncappedC, outProb_untilLoop]
+    calc ⨆ T, sampleProb (capLoop T (uniformProp K)) k = ⨆ T : ℕ, (1 - r ^ T) / K :=
+          iSup_congr fun T => hlawT T k hk
+      _ = (⨆ T : ℕ, (1 - r ^ T)) / K := (ENNReal.iSup_div _ _).symm
+      _ = (K : ℝ≥0∞)⁻¹ := by rw [← ENNReal.sub_iInf, hinf, tsub_zero, one_div]
+  have hhalt : (uniformUncappedC K).outProb (fun _ => True) = 1 := by
+    refine le_antisymm prob_le_one ?_
+    set A : ℕ → Set (ℕ → Bool) := fun k => {ω | ∃ v, (uniformUncappedC K).out ω = some v ∧ v = k}
+    have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
+    calc (1 : ℝ≥0∞) = ∑ k ∈ Finset.range K, (K : ℝ≥0∞)⁻¹ := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+            ENNReal.mul_inv_cancel hK0 (ENNReal.natCast_ne_top K)]
+      _ = ∑ k ∈ Finset.range K, coinMeasure (A k) :=
+          Finset.sum_congr rfl fun k hk => (hlaw k (Finset.mem_range.1 hk)).symm
+      _ = coinMeasure (⋃ k ∈ Finset.range K, A k) := by
+          refine (measure_biUnion_finset (fun i _ j _ hij => ?_)
+            fun k _ => hmeas.measurableSet_out _).symm
+          refine Set.disjoint_left.2 fun ω hi hj => hij ?_
+          obtain ⟨v, hv, rfl⟩ := hi
+          obtain ⟨v', hv', rfl⟩ := hj
+          rw [hv] at hv'
+          exact Option.some.inj hv'
+      _ ≤ (uniformUncappedC K).outProb (fun _ => True) := by
+          refine measure_mono fun ω hω => ?_
+          simp only [Set.mem_iUnion] at hω
+          obtain ⟨k, -, v, hv, -⟩ := hω
+          exact ⟨v, hv, trivial⟩
+  refine ⟨hmeas, ?_, fun ω k hk => ⟨?_, ?_⟩, hhalt, hlaw⟩
+  · refine expTime_untilLoop_le (meas_uniformProp K) hhalt
+      (Filter.eventually_atTop.2 ⟨1, fun T hT => ?_⟩)
+    exact (uniformC_spec C hC K T hK hT).1.2.1
+  · obtain ⟨T, hT⟩ := untilLoop_out_eq_some_iff.1 hk
+    exact uniformC_support K T ω k hT
+  · refine untilLoop_space_le (S := ((C * lg K : ℕ) : ℕ∞)) (fun T ω => ?_) ω hk
+    obtain ⟨x, k, h1, -, h3⟩ :=
+      (ebnd_capLoop T (ebnd_uniformProp K) (by omega : 2 ≤ Nat.clog 2 K + 3)).2.2 ω
+    simp only [space, h1, Option.elim_some]
+    exact h3.trans (Nat.cast_le.2 (by nlinarith))
+
+/-- The field `Primitives.uniformUncapped` for the constant `C ≥ 7`. -/
+noncomputable def uniformUncappedWitness (C : ℕ) (hC : 7 ≤ C) (K : ℕ) (hK : 1 ≤ K) :
+    {c : Comp ℕ //
+      c.Meas ∧ c.expTime ≤ ((C * lg K : ℕ) : ℝ≥0∞) ∧
+      (∀ ω k, c.out ω = some k → k < K ∧ c.space ω ≤ ((C * lg K : ℕ) : ℕ∞)) ∧
+      c.outProb (fun _ => True) = 1 ∧
+      ∀ k < K, c.outProb (· = k) = (K : ℝ≥0∞)⁻¹} :=
+  ⟨uniformUncappedC K, uniformUncappedC_spec C hC K hK⟩
 
 end Witness
 

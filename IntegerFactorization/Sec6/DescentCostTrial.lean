@@ -445,14 +445,14 @@ theorem wt_num_le {y u : ℕ} (hy : 2 ^ 100 ≤ y) (hu : 10 ≤ u) (n : ℤ) :
   have : x.num ≤ (x.den : ℤ) := by exact_mod_cast this
   omega
 
-/-- The coefficients of `f_ι` are at most `M + 6W + 4` (`‖c̃‖_∞ ≤ W + 1`, `h̄ᵢ < 3`). -/
-theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1)
+/-- The coefficients of `f_ι` are at most `M + 6W + 4` (`c̃ ∈ B̃`, `h̄ᵢ < 3`). -/
+theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι, X.vec ι ∈ X.C.Bt)
     (hM : 1 ≤ X.C.P.M) (ι : Side) (i : ℕ) :
     (X.cf ι i).natAbs ≤ X.C.P.M + 6 * X.C.P.W + 4 := by
   unfold cf
   split
   · next hi =>
-    have hci := abs_le.1 (hc ι ⟨i, hi⟩)
+    have hci := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 (hc ι) ⟨i, hi⟩)
     unfold PolyCtx.coeff PolyCtx.cbar
     split
     · have := hC ((⟨i, hi⟩ : Fin (X.C.d + 1)) : ℕ); omega
@@ -461,7 +461,7 @@ theorem cf_natAbs_le (hC : ∀ i, X.C.hbar i < 3) (hc : ∀ ι i, |X.vec ι i| �
 
 /-- `|f_ι(a, b)| ≤ (d + 1) (M + 6W + 4) Q^d` for `|a|, |b| ≤ Q`. -/
 theorem fs_natAbs_le (hC : ∀ i, X.C.hbar i < 3)
-    (hc : ∀ ι i, |X.vec ι i| ≤ (X.C.P.W : ℤ) + 1) (hM : 1 ≤ X.C.P.M)
+    (hc : ∀ ι, X.vec ι ∈ X.C.Bt) (hM : 1 ≤ X.C.P.M)
     (ι : Side) {w : ℤ × ℤ} {Q : ℕ}
     (h1 : w.1.natAbs ≤ Q) (h2 : w.2.natAbs ≤ Q) :
     (X.fs ι w).natAbs ≤ (X.C.d + 1) * (X.C.P.M + 6 * X.C.P.W + 4) * Q ^ X.C.d := by
@@ -570,7 +570,7 @@ noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip else Comp.pure .skip
   else Comp.pure .skip
 
-theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
@@ -667,7 +667,7 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 
 
-theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -792,7 +792,7 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
 theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
@@ -994,7 +994,7 @@ theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w
     cases ha
     exact hpay
 
-theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -1126,7 +1126,7 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
 theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}

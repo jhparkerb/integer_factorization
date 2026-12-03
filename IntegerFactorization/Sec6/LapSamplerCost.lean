@@ -28,8 +28,9 @@ for every context covered by the sampler's law theorems (`P.Spec`, `LargeN N`, `
 "`(ln N)^{O(1)}`" (the binary search, `A_adj`) are charged as `C (lg N)^C`.
 
 The capped deterministic-time claim of Lemma 4.2(2) ("Capping … runs in deterministic
-`(ln N)^{O(1)}` time") is not proved: the §2.1 uniform sampler (`Primitives.uniform`) is given
-with expected time only, so no deterministic time bound for a coordinate draw is available.
+`(ln N)^{O(1)}` time") is not proved here. Its input, a deterministic time bound for one capped
+draw, is available: `Primitives.uniformCapped` and `Primitives.bernoulli` run in time
+`≤ T · C lg K` on every coin sequence.
 
 ## Method
 Every integer the sampler forms is bounded in absolute value by `2^E`, `E = 16 (C+1) (lg N)^5`
@@ -806,8 +807,8 @@ variable (P : Params) (prim : Primitives)
 
 open _root_.IntegerFactorization.Comp
 
-/-- The bound `max W_cut (W + 1)` on a radius (`radiusDraw_mem`). -/
-abbrev Wm : ℕ := max P.Wcut (P.W + 1)
+/-- The bound `W_max = max W_cut W` on a radius (`radiusDraw_mem`). -/
+abbrev Wm : ℕ := max P.Wcut P.W
 
 /-- **One radius** (PDF p. 30: "Draw `U` … from `4P` fair bits and locate `R_i` … by binary search
 … (time `(ln N)^{O(1)}`, space `O(P)`)"): time `≤ 4P + C (lg N)^C`, space `≤ 4P + 2 + C P`. -/
@@ -1759,14 +1760,14 @@ theorem detB_propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h 
 theorem expTime_drawU_le (K T : ℕ) : (prim.drawU K T).expTime ≤ ((prim.C * lg K : ℕ) : ℝ≥0∞) := by
   unfold drawU
   split_ifs with h
-  · exact (prim.uniform K T h.1 h.2).2.1.2.1
+  · exact (prim.uniformCapped K T h.1 h.2).2.1.2.1
   · rw [Comp.expTime_pure]; exact zero_le
 
 theorem drawU_spec (K T : ℕ) (ω : ℕ → Bool) : ∃ o, (prim.drawU K T).out ω = some o ∧
     Sized.bits o ≤ prim.C * lg K + 1 ∧ (prim.drawU K T).space ω ≤ (prim.C * lg K : ℕ) := by
   unfold drawU
   split_ifs with h
-  · obtain ⟨o, ho, hb, hs⟩ := (prim.uniform K T h.1 h.2).2.1.2.2 ω
+  · obtain ⟨o, ho, hb, hs⟩ := (prim.uniformCapped K T h.1 h.2).2.1.2.2 ω
     exact ⟨o, ho, by omega, hs⟩
   · exact ⟨none, rfl, by show 1 + 0 ≤ _; omega, by simp [Comp.space, Comp.pure]⟩
 
@@ -2197,7 +2198,7 @@ theorem lapFacts_of {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hg0 : C.g
   · have : ((C.d + 1 : ℕ) : ℝ) ≤ lg C.P.N := by have := hl.dlog; push_cast; linarith
     have h1 : C.d + 1 ≤ lg C.P.N := by exact_mod_cast this
     have := lg_le_self (show 1 ≤ C.P.N by omega); omega
-  · show max C.P.Wcut (C.P.W + 1) ≤ C.P.N + 1; omega
+  · show max C.P.Wcut C.P.W ≤ C.P.N + 1; omega
   · -- `η_{d+1} ≤ W_cut ≤ W ≤ N`
     have h1 := (Params.eta_le_slack C.d C.P.G).2
     have h2 := hl.slack

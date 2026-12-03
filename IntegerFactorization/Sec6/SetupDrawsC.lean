@@ -80,66 +80,31 @@ namespace PhaseC
 
 variable (prim : Primitives) (P : Params)
 
+/-- **The `h₀` draw returns only monic irreducibles of degree `d`**, on every coin sequence
+(§2.1, PDF p. 8: the sampler returns a proposal only once it passes the irreducibility test; the
+support clause of `Primitives.irredF3`). -/
+theorem allOut_drawH0 :
+    (drawH0 prim P).AllOut (fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d) := by
+  intro ω oh hoh h hh
+  subst hh
+  unfold drawH0 at hoh
+  split at hoh
+  · next h3 => exact (prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))).2.2.2.2 ω h hoh
+  · simp [Comp.out, Comp.pure] at hoh
+
 /-- **The `h₀` draw, time** (Definition 6.1 Step 1, PDF p. 45: "draw a monic irreducible
 `h₀ ∈ 𝔽₃[X]` of odd degree `d` (Section 2.1; capped at `⌈20d(L̂₁+1)²⌉` proposals)"; §2.1, PDF p. 8:
-expected `O(d⁵)` bit operations, and given success the law is uniform on the monic irreducibles of
-degree `d`): expected time `≤ C d⁵`, and an output lies in `IrredF3 d` almost surely. -/
+expected `O(d⁵)` bit operations): expected time `≤ C d⁵`, and an output lies in `IrredF3 d` (on
+every coin sequence, `allOut_drawH0`). -/
 theorem tb_drawH0 (h3 : 3 ≤ P.d) :
     (drawH0 prim P).TB ((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞)
       (fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d) := by
-  classical
   set c := prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))
-  obtain ⟨⟨hm, he, -⟩, -, hunif⟩ := c.2
+  obtain ⟨⟨hm, he, -⟩, -, -, -⟩ := c.2
   have hD : drawH0 prim P = c.1 := by unfold drawH0; rw [dite_eq_left_of_eq_true (eq_true h3)]
-  rw [hD]
-  refine ⟨hm, he, ?_⟩
-  set Q : Option (Polynomial (ZMod 3)) → Prop := fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d
-  have hfin := IrredF3_finite P.d
-  set T := hfin.toFinset
-  have hcard : (T.card : ℝ≥0∞) = Nat.card (IrredF3 P.d) := by
-    rw [Nat.card_eq_card_finite_toFinset hfin]
-  have hpos := IrredF3_card_pos (d := P.d) (by omega)
-  set T' : Finset (Option (Polynomial (ZMod 3))) :=
-    insert none (T.map ⟨some, Option.some_injective _⟩)
-  have hmeas : ∀ o, MeasurableSet {ω | c.1.out ω = some o} := fun o => by
-    have := hm.measurableSet_out (· = o); simpa using this
-  -- the outcomes `none` and `some h`, `h ∈ IrredF3 d`, have total probability `1`
-  have hsumT' : ∑ o ∈ T', coinMeasure {ω | c.1.out ω = some o} = 1 := by
-    rw [Finset.sum_insert (by simp), Finset.sum_map]
-    have hs : ∀ h ∈ T, coinMeasure {ω | c.1.out ω = some (some h)} =
-        (1 - failProb c.1) / Nat.card (IrredF3 P.d) := fun h hh =>
-      hunif h ((Set.Finite.mem_toFinset _).1 hh)
-    simp only [Function.Embedding.coeFn_mk]
-    rw [Finset.sum_congr rfl hs, Finset.sum_const, nsmul_eq_mul, hcard,
-      ENNReal.mul_div_cancel (by exact_mod_cast hpos.ne') (ENNReal.natCast_ne_top _)]
-    change failProb c.1 + (1 - failProb c.1) = 1
-    exact add_tsub_cancel_of_le prob_le_one
-  have hA : 1 ≤ c.1.outProb Q := by
-    refine hsumT'.symm.le.trans ?_
-    rw [← measure_biUnion_finset (fun o _ o' _ hne => Set.disjoint_left.2
-      fun ω h1 h2 => hne (Option.some.inj ((Set.mem_ofPred_eq ▸ h1).symm.trans h2)))
-      fun o _ => hmeas o]
-    refine measure_mono fun ω hω => ?_
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hω
-    obtain ⟨o, ho, hω⟩ := hω
-    refine ⟨o, hω, fun h hh => ?_⟩
-    subst hh
-    simp only [T', Finset.mem_insert, Finset.mem_map, Function.Embedding.coeFn_mk] at ho
-    rcases ho with ho | ⟨h', hh', he⟩
-    · cases ho
-    · cases he; exact (Set.Finite.mem_toFinset _).1 hh'
-  have hU : c.1.outProb Q + c.1.outProb (fun v => ¬ Q v) ≤ 1 := by
-    unfold Comp.outProb
-    rw [← measure_union (Set.disjoint_left.2 fun ω h1 h2 => by
-        obtain ⟨v, hv, hq⟩ := h1
-        obtain ⟨v', hv', hq'⟩ := h2
-        rw [hv] at hv'; cases hv'; exact hq' hq)
-      (hm.measurableSet_out _)]
-    exact prob_le_one
-  have h1 : 1 + c.1.outProb (fun v => ¬ Q v) = 1 :=
-    le_antisymm ((add_le_add_left hA _).trans hU) le_self_add
-  show c.1.outProb (fun v => ¬ Q v) = 0
-  exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 (h1.trans (add_zero 1).symm)
+  have ha := allOut_drawH0 prim P
+  rw [hD] at ha ⊢
+  exact ⟨hm, he, Comp.aeOut_of_allOut ha⟩
 
 end PhaseC
 
@@ -186,17 +151,12 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-/-- A capped uniform draw on `{0, …, K − 1}` returns, on every coin sequence, a value below
-`2^{C lg K}` (§2.1, PDF p. 8: deterministic space `O(log₂(K+1))`, and the result fits in it). -/
-theorem drawU_lt (K T : ℕ) :
-    (prim.drawU K T).AllOut fun o => ∀ u, o = some u → u < 2 ^ (prim.C * lg K) := by
+/-- `drawU_lt` as an output invariant. -/
+theorem allOut_drawU (K T : ℕ) :
+    (prim.drawU K T).AllOut fun o => ∀ u, o = some u → u < K := by
   intro ω o ho u hu
   subst hu
-  obtain ⟨o', ho', hb, -⟩ := prim.drawU_spec K T ω
-  rw [ho] at ho'
-  cases ho'
-  have : 1 + (u.size + 1) ≤ prim.C * lg K + 1 := hb
-  exact lt_of_lt_of_le (Nat.lt_size_self u) (Nat.pow_le_pow_right (by norm_num) (by omega))
+  exact prim.drawU_lt K T ω u ho
 
 end Primitives
 
@@ -286,17 +246,16 @@ theorem space_gboxPair_le {u₀ u₁ L : ℕ} (hL : 1 ≤ L) (h₀ : P.G + u₀ 
   · rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
 /-- The predicate every output of the `G_box` draw satisfies on every coin sequence: the test
-`gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1` passed and `g_i = G + u_i` with `u_i` a capped uniform draw,
-`u_i < 2^{C lg(G+1)}` (§2.1: the draw's result fits in its `O(log₂(K+1))` space). -/
+`gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1` passed and `g_i = G + u_i` with `u_i` a capped uniform draw on
+`{0, …, G}`, so `G ≤ g_i ≤ 2G` (p. 32: "sampled by rejection from `(ℤ ∩ [G, 2G])²`"). -/
 theorem allOut_gboxProp : (gboxProp prim P (P.G + 1)).AllOut fun o => ∀ g, o = some (some g) →
-    P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧
-      g.2 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧ Nat.Coprime g.1 g.2 ∧
+    P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 ≤ 2 * P.G ∧ g.2 ≤ 2 * P.G ∧ Nat.Coprime g.1 g.2 ∧
       Nat.Coprime (g.1 * g.2) (3 * P.N) := by
   unfold gboxProp
-  refine Comp.allOut_bind (prim.drawU_lt _ _) fun o₀ h₀ => ?_
+  refine Comp.allOut_bind (prim.allOut_drawU _ _) fun o₀ h₀ => ?_
   rcases o₀ with _ | u₀
   · exact Comp.allOut_pure fun g h => by cases h
-  refine Comp.allOut_bind (prim.drawU_lt _ _) fun o₁ h₁ => ?_
+  refine Comp.allOut_bind (prim.allOut_drawU _ _) fun o₁ h₁ => ?_
   rcases o₁ with _ | u₁
   · exact Comp.allOut_pure fun g h => by cases h
   have hu₀ := h₀ u₀ rfl
@@ -307,15 +266,15 @@ theorem allOut_gboxProp : (gboxProp prim P (P.G + 1)).AllOut fun o => ∀ g, o =
   have hv' := Option.some.inj hv
   split_ifs at hv' with hc
   · cases hv'
-    exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _, by simpa using hu₀, by simpa using hu₁,
+    exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _, show P.G + u₀ ≤ 2 * P.G by omega,
+      show P.G + u₁ ≤ 2 * P.G by omega,
       hc.1, hc.2⟩
   · cases hv'
 
 /-- **The `G_box` draw on every coin sequence** (Definition 6.1 Step 1, PDF p. 45): an output
-`(g₀, g₁)` has `G ≤ g_i < G + 2^{C lg(G+1)}`, `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1`. -/
+`(g₀, g₁)` has `G ≤ g_i ≤ 2G`, `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1`. -/
 theorem allOut_gboxDraw : (P.gboxDraw prim).AllOut fun og => ∀ g, og = some g →
-    P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧
-      g.2 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧ Nat.Coprime g.1 g.2 ∧
+    P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 ≤ 2 * P.G ∧ g.2 ≤ 2 * P.G ∧ Nat.Coprime g.1 g.2 ∧
       Nat.Coprime (g.1 * g.2) (3 * P.N) := by
   have h : (((P.G : ℤ) + 1).toNat) = P.G + 1 := by omega
   unfold gboxDraw
@@ -324,18 +283,20 @@ theorem allOut_gboxDraw : (P.gboxDraw prim).AllOut fun og => ∀ g, og = some g 
   exact Comp.allOut_capLoop (allOut_gboxProp prim P) _
 
 open LapCost in
-/-- One `G_box` proposal, for `G + 2^{C lg(G+1)} ≤ N`, `L = lg N`: space
+/-- One `G_box` proposal, for `2G ≤ N`, `L = lg N`: space
 `≤ 2(C L + 1) + 3 C E + 2(2L + 3) + 2(L + 1)`, `E = 2L + 2` (two capped uniform draws, §2.1
 space `O(log₂(K+1))`, each value held; the shift and test). -/
-theorem space_gboxProp_le (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) (ω : ℕ → Bool) :
+theorem space_gboxProp_le (hGN : 2 * P.G ≤ P.N) (ω : ℕ → Bool) :
     (gboxProp prim P (P.G + 1)).space ω ≤ ((2 * (prim.C * lg P.N + 1) +
       (3 * (prim.C * (2 * lg P.N + 2)) + 2 * (2 * lg P.N + 3) + 2 * (lg P.N + 1)) : ℕ) : ℕ∞) := by
   set L := lg P.N
   set Sp := 3 * (prim.C * (2 * L + 2)) + 2 * (2 * L + 3) + 2 * (L + 1)
   have hL1 : 1 ≤ L := one_le_lg _
   have hNL : P.N < 2 ^ L := lt_two_pow_lg _
-  have hp1 : 1 ≤ 2 ^ (prim.C * lg (P.G + 1)) := Nat.one_le_two_pow
-  have hK : prim.C * lg (P.G + 1) ≤ prim.C * L := Nat.mul_le_mul_left _ (lg_mono (by omega))
+  have hK : prim.C * lg (P.G + 1) ≤ prim.C * L := Nat.mul_le_mul_left _ (by
+    rcases Nat.eq_zero_or_pos P.G with h0 | h0
+    · rw [h0, show lg (0 + 1) = 1 by simp [lg]]; exact hL1
+    · exact lg_mono (by omega))
   unfold gboxProp
   refine Comp.space_bind_le (fun ω => ?_) (fun ω o₀ ho₀ ω' => ?_) ω
   · obtain ⟨o, -, -, hs⟩ := prim.drawU_spec (P.G + 1) P.Tel ω
@@ -343,7 +304,7 @@ theorem space_gboxProp_le (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) (ω 
   obtain ⟨o, ho, hb, -⟩ := prim.drawU_spec (P.G + 1) P.Tel ω
   rw [ho₀, Option.some.injEq] at ho
   subst ho
-  have hu₀ := prim.drawU_lt (P.G + 1) P.Tel ω o₀ ho₀
+  have hu₀ := prim.allOut_drawU (P.G + 1) P.Tel ω o₀ ho₀
   rcases o₀ with _ | u₀
   · simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
     exact_mod_cast (by omega)
@@ -357,7 +318,7 @@ theorem space_gboxProp_le (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) (ω 
   · obtain ⟨o, ho, hb, -⟩ := prim.drawU_spec (P.G + 1) P.Tel ω
     rw [ho₁, Option.some.injEq] at ho
     subst ho
-    have hu₁ := prim.drawU_lt (P.G + 1) P.Tel ω o₁ ho₁
+    have hu₁ := prim.allOut_drawU (P.G + 1) P.Tel ω o₁ ho₁
     rcases o₁ with _ | u₁
     · simp only [Comp.space, Comp.pure, Option.elim_some, add_zero]
       exact_mod_cast (by omega)
@@ -369,13 +330,12 @@ theorem space_gboxProp_le (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) (ω 
   · rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
 /-- **The `G_box` draw, space** (Definition 6.1 Step 1, PDF p. 45; Step 2 of the proof of
-Theorem 1.1, PDF p. 47: the workspace of Step 1 is `(ln N)^{O(1)}`): for `G + 2^{C lg(G+1)} ≤ N`,
+Theorem 1.1, PDF p. 47: the workspace of Step 1 is `(ln N)^{O(1)}`): for `2G ≤ N`,
 on every coin sequence the capped draw returns a value in space `≤ 20 (C + 1)(lg N + 1)` (the
 overwritten state is the last proposal's result), with an output as in `allOut_gboxDraw`. -/
-theorem sb_gboxDraw (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) :
+theorem sb_gboxDraw (hGN : 2 * P.G ≤ P.N) :
     (P.gboxDraw prim).SB ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) (fun og => ∀ g,
-      og = some g → P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧
-        g.2 < P.G + 2 ^ (prim.C * lg (P.G + 1)) ∧ Nat.Coprime g.1 g.2 ∧
+      og = some g → P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 ≤ 2 * P.G ∧ g.2 ≤ 2 * P.G ∧ Nat.Coprime g.1 g.2 ∧
         Nat.Coprime (g.1 * g.2) (3 * P.N)) := by
   set L := lg P.N
   have hNL : P.N < 2 ^ L := LapCost.lt_two_pow_lg _
@@ -392,10 +352,13 @@ theorem sb_gboxDraw (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) :
       omega
   refine Comp.sb_of_space (returns_gboxDraw prim P) (fun ω => ?_) (allOut_gboxDraw prim P)
   have hL1 : 1 ≤ L := one_le_lg _
-  have hp1 : 1 ≤ 2 ^ (prim.C * lg (P.G + 1)) := Nat.one_le_two_pow
+  have h2L : 2 ≤ 2 ^ L := by
+    calc 2 = 2 ^ 1 := rfl
+      _ ≤ 2 ^ L := Nat.pow_le_pow_right (by norm_num) hL1
   have hlG : ilg (P.G : ℤ) ≤ L := by rw [ilg_natCast]; exact lg_mono (by omega)
   have hl1 : ilg (1 : ℤ) ≤ L := by
-    rw [show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, ilg_natCast]; exact lg_mono (by omega)
+    rw [show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, ilg_natCast, show lg 1 = 1 by simp [lg]]
+    exact hL1
   have hCL : prim.C * max (ilg (P.G : ℤ)) (ilg (1 : ℤ)) ≤ prim.C * L :=
     Nat.mul_le_mul_left _ (max_le hlG hl1)
   have hGb : ((P.G : ℤ) + 1).natAbs < 2 ^ L := by
@@ -417,57 +380,6 @@ theorem sb_gboxDraw (hGN : P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N) :
       ring_nf; omega
     exact_mod_cast this
 
-/-- **The shifted draws stay below `N`** for large `N`: `G + 2^{C lg(G+1)} ≤ N`, since
-`ln G ≤ 3Λ_{2/3} + 5` (`G_log`) and `ln N = Υ Λ_{2/3}` with `Υ → ∞`. -/
-theorem ev_G_add_pow_le (prim : Primitives) :
-    EvParams fun P => P.G + 2 ^ (prim.C * lg (P.G + 1)) ≤ P.N := by
-  have hU : EvParams fun P => 8 * ((prim.C : ℝ) + 1) ≤ Ups (P.N : ℝ) :=
-    EvParams.of_eventually (by
-      filter_upwards [eventually_Ups_ge (8 * ((prim.C : ℝ) + 1))] with N h P hPN _
-      subst hPN; exact h)
-  refine (hU.and Params.evLargeN).mono fun P hP ⟨hU, hL⟩ => ?_
-  obtain ⟨-, hG, hG0⟩ := Params.G_log hP hL
-  obtain ⟨hΛ, -, hlN, -⟩ := Params.m_facts hP hL
-  set k := lg (P.G + 1)
-  have hk : (k : ℝ) ≤ Real.log ((P.G + 1 : ℕ) : ℝ) / Real.log 2 + 1 := lg_le_log _ (by omega)
-  have hG1 : (1 : ℝ) ≤ P.G := by
-    have : 0 < P.G := by exact_mod_cast hG0
-    exact_mod_cast this
-  have hl2 : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
-  have hl2' : Real.log (2 : ℝ) < 1 := by
-    have := Real.log_two_lt_d9; linarith
-  have hlogG1 : Real.log ((P.G + 1 : ℕ) : ℝ) ≤ Real.log 2 + Real.log P.G := by
-    rw [← Real.log_mul two_ne_zero (by positivity)]
-    exact Real.log_le_log (by positivity) (by push_cast; linarith)
-  have hk2 : (k : ℝ) * Real.log 2 ≤ 3 * Lambda23 (P.N : ℝ) + 7 := by
-    have h := mul_le_mul_of_nonneg_right hk hl2.le
-    rw [add_mul, div_mul_cancel₀ _ hl2.ne', one_mul] at h
-    linarith
-  have hC0 : (0 : ℝ) ≤ prim.C := Nat.cast_nonneg _
-  -- `((C + 1) k + 1) ln 2 ≤ ln N`
-  have hm : (((prim.C + 1) * k + 1 : ℕ) : ℝ) * Real.log 2 ≤ Real.log P.N := by
-    push_cast
-    rw [hlN]
-    have h1 : ((prim.C : ℝ) + 1) * (k * Real.log 2) ≤ ((prim.C : ℝ) + 1) * (4 * Lambda23 P.N - 1) :=
-      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    have h2 : 8 * ((prim.C : ℝ) + 1) * Lambda23 P.N ≤ Ups P.N * Lambda23 P.N :=
-      mul_le_mul_of_nonneg_right hU (by linarith)
-    nlinarith
-  have hpow : ((2 ^ ((prim.C + 1) * k + 1) : ℕ) : ℝ) ≤ P.N := by
-    have hN0 : (0 : ℝ) < P.N := by exact_mod_cast (show 0 < P.N by have := hP.four_le_N; omega)
-    rw [← Real.log_le_log_iff (by positivity) hN0]
-    push_cast
-    rw [Real.log_pow]
-    exact_mod_cast hm
-  have hpow' : 2 ^ ((prim.C + 1) * k + 1) ≤ P.N := by exact_mod_cast hpow
-  have hGk : P.G < 2 ^ k := lt_of_lt_of_le (Nat.lt_succ_self _) (LapCost.lt_two_pow_lg _).le
-  have h1 : 2 ^ k ≤ 2 ^ ((prim.C + 1) * k) :=
-    Nat.pow_le_pow_right (by norm_num) (Nat.le_mul_of_pos_left _ (by omega))
-  have h2 : 2 ^ (prim.C * k) ≤ 2 ^ ((prim.C + 1) * k) :=
-    Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_right _ (by omega))
-  rw [pow_succ] at hpow'
-  omega
-
 end Params
 
 namespace PhaseC
@@ -477,10 +389,11 @@ variable (prim : Primitives) (P : Params)
 /-- **The `h₀` draw, space** (Definition 6.1 Step 1, PDF p. 45; §2.1, PDF p. 8: "deterministic
 `O(d²)` space"): on every coin sequence it returns a value in space `≤ C d²` with `none` (timeout)
 or an
-`h₀` of at most `C d²` bits. -/
+`h₀ ∈ IrredF3 d` of at most `C d²` bits. -/
 theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
-    (fun oh => ∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2) := by
-  refine Comp.sb_of_space (ok_drawH0 prim P).2 (fun ω => ?_) (fun ω v hv => ?_)
+    (fun oh => ∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2 ∧ h ∈ IrredF3 P.d) := by
+  refine Comp.sb_of_space (ok_drawH0 prim P).2 (fun ω => ?_) (fun ω v hv h hh => ⟨?_,
+    allOut_drawH0 prim P ω v hv h hh⟩)
   · unfold drawH0
     split
     · next h3 =>
@@ -488,8 +401,7 @@ theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
       obtain ⟨v, -, -, hs⟩ := hv ω
       exact_mod_cast hs
     · simp [Comp.space, Comp.pure]
-  · intro h hh
-    subst hh
+  · subst hh
     unfold drawH0 at hv
     split at hv
     · next h3 =>
@@ -530,11 +442,11 @@ theorem allOut_latDraw [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) �
   · cases hv; exact h
   · cases hv
 
-/-- `W_max = max(W_cut, W + 1) ≤ W + 1` for large `N` (`W_cut ≤ W/8`, `Wcut_bounds`). -/
-theorem ev_Wm_le : EvParams fun P => P.Wm ≤ P.W + 1 :=
+/-- `W_max = max(W_cut, W) = W` for large `N` (`W_cut ≤ W/8`, `Wcut_bounds`). -/
+theorem ev_Wm_le : EvParams fun P => P.Wm ≤ P.W :=
   Params.evLargeN.mono fun P hP hL => by
     have := (Params.Wcut_bounds hP hL).2
-    show max P.Wcut (P.W + 1) ≤ P.W + 1
+    show max P.Wcut P.W ≤ P.W
     omega
 
 /-- `9W + 4 ≤ M` and `W ≥ 1` for large `N` (`M ≥ 6 K_ξ W`, `K_ξ ≥ 2`, as in
@@ -586,6 +498,48 @@ theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
     Comp.allOut_bind_any (c := C.rNC prim) fun r => Params.allOut_latDraw prim C.P m r R)
     _ _ hv c rfl i
   exact h.trans (by exact_mod_cast hRi)
+
+/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N`**, on every coin sequence (PDF p. 30:
+"compute … `c̃ := c̃₀ + B_lat k ∈ L̃_N`"): under Definition 4.1's hypotheses `m_N` and `r_N` are
+computed (`out_mNC`, `out_rNC`), the reduced basis lies in `Λ_{d+1}` (`lat_setup`), and every
+proposal lies in the coset of `c̃₀ = (r_N, 0, …, 0)` (`cv_inCoset`). -/
+theorem allOut_lapSampler_InLN [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hH : C.Hyp) :
+    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → C.InLN c := by
+  obtain ⟨hN, hc1, hc3⟩ := PolyCtx.ctx_facts hP hL hH
+  obtain ⟨b, hs, hg⟩ := Params.lat_setup prim C hP hL hH.1
+  unfold lapSampler
+  refine Comp.allOut_bind_any fun R => ?_
+  refine Comp.allOut_det_bind (C.out_mNC prim hN hc1) ?_
+  refine Comp.allOut_det_bind (C.out_rNC prim hN hc3) ?_
+  unfold Params.latDraw
+  refine Comp.allOut_det_bind (Params.out_latSetup prim C.P _) ?_
+  rw [hs]
+  refine Comp.allOut_bind_any fun hK => Comp.allOut_capLoop ?_ _
+  unfold Params.latProp
+  refine Comp.allOut_bind_any fun o => ?_
+  rcases o with _ | u
+  · exact Comp.allOut_pure fun c h => by cases h
+  intro ω v hv c hc
+  subst hc
+  rw [Primitives.out_propDetC, Option.some.injEq] at hv
+  split_ifs at hv
+  · cases hv
+    exact (C.InLN_iff_dvd _).2
+      (LatDraw.cv_inCoset C.N _ _ b _ _ hg.mem (Params.c0_coset C) _)
+  · cases hv
+
+/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N ∩ B̃`**, on every coin sequence, for
+`W_max ≤ W` (`allOut_lapSampler`, `allOut_lapSampler_InLN`). -/
+theorem allOut_lapSampler_LNBt [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hH : C.Hyp) (hW : C.P.Wm ≤ C.P.W) :
+    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → c ∈ C.LNBt := by
+  intro ω v hv c hc
+  have hb := allOut_lapSampler prim C ω v hv c hc
+  have hW' : (C.P.Wm : ℤ) ≤ C.P.W := by exact_mod_cast hW
+  classical
+  refine Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2
+    (abs_le.1 ((hb i).trans hW')), allOut_lapSampler_InLN prim hP hL hH ω v hv c hc⟩
 
 /-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`"): given the
 parameter facts `LapFacts`, on every coin sequence the sampler returns a value in space

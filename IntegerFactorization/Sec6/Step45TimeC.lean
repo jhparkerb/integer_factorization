@@ -1291,7 +1291,7 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   have hT1 : 1 ≤ T := Nat.one_le_iff_ne_zero.2 fun h => by
     rw [hTdef, Nat.ceil_eq_zero] at h; linarith [L13_pos (N : ℝ) 0.1]
   have hcoef : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * N := fun ι i => by
-    have h := (hS ι).2 i
+    have h := (hS ι).2.1 i
     rw [Int.abs_eq_natAbs] at h
     have : (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * P.M := by exact_mod_cast h
     omega

@@ -57,6 +57,20 @@ theorem lintegral_odds {Φ : (ℕ → Bool) → ℝ≥0∞} (hΦ : Measurable Φ
   rw [measurePreserving_coinSplit.lintegral_comp hF2, lintegral_prod _ hF2.aemeasurable]
   simp only [lintegral_const, measure_univ, mul_one]
 
+/-- **A drawn `z_m` lies in `{1, …, N − 1}`**, on every coin sequence (Definition 6.1 Step 3(a),
+PDF p. 45: "Draw `z_m ∼ Unif({1, …, N − 1})`"; the support clause of `Primitives.uniformCapped`). -/
+theorem drawZC_mem (ω : ℕ → Bool) (z : ℕ) (hz : (drawZC prim (P := P)).out ω = some (some z)) :
+    1 ≤ z ∧ z < P.N := by
+  rw [out_drawZC] at hz
+  rcases ho : (prim.drawU (P.N - 1) P.Tel).out (evens (odds ω)) with _ | _ | u
+  · rw [ho] at hz; cases hz
+  · rw [ho] at hz; cases hz
+  · rw [ho] at hz
+    simp only [Option.map_some, Option.some.injEq] at hz
+    subst hz
+    have := prim.drawU_lt _ _ _ u ho
+    omega
+
 /-- **Integrating against one capped draw `z_m`**: timeout (`none`) with probability
 `fU (N − 1) T_el`, and each `z ∈ {1, …, N − 1}` with probability `qU (N − 1) T_el`. -/
 theorem lintegral_drawZC (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel) (h : Option ℕ → ℝ≥0∞) :

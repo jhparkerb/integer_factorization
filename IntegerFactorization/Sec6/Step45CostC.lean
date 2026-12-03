@@ -16,10 +16,11 @@ space".
 * `step45C_tb` (Sec6/Step45TimeC.lean): expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp`;
 * `step45C_sb`: space `≤ L_N(1/3, 37.3)` on every coin sequence under `Step45HypAll`.
 
-Lemma 5.2's cost enters only through `SqrtCostBound prim K` (from `exists_sqrtCostBound`, via
-`Primitives.detB_sqrtC`), used in `tb_sqrtSideC` and `sb_sqrtSideC`. The space of `yzComp` is
-that of its §2.1 primitives (costs.md §B row `yzComp`): every integer formed is below `2^E`,
-so each primitive call costs `≤ C E`; the held lists of residues add `(length)(lg N + 1)` bits.
+Lemma 5.2's cost enters only through `SqrtCostBound prim K` (from `exists_sqrtCostBound`, which
+is `lemma_5_2_alg`'s cost and output clauses), used in `tb_sqrtSideC` and `sb_sqrtSideC`. The
+space of `yzComp` is that of its §2.1 primitives (costs.md §B row `yzComp`): every integer formed
+is below `2^E`, so each primitive call costs `≤ C E`; the held lists of residues add
+`(length)(lg N + 1)` bits.
 -/
 
 namespace IntegerFactorization
@@ -55,13 +56,15 @@ structure Step45Hyp {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (
 /-! ### Lemma 5.2's cost, from its statement -/
 
 /-- What Steps 4–5 use of **Lemma 5.2** (PDF p. 43: "`O(d³ B_bit²)` bit operations and
-`O(d² B_bit)` space"), for a constant `K ≥ 1`: under its hypotheses, the one cost of
+`O(d² B_bit)` space"), for a constant `K ≥ 1`: under its hypotheses (a form field, `M ≥ 1`,
+`|c_i| ≤ 2M`, `f̃ mod 3` irreducible, primitive pairs in `[1, N]²`), the one cost of
 `sqrtChargeC` has time `≤ K d³ B_bit² + K` and space `≤ K d² B_bit + K`, and a returned `β̂`
 has `deg β̂ < d` and `|β̂_j| ≤ 2^{B_bit}`. This is the one place the cost of Lemma 5.2 enters. -/
 def SqrtCostBound (prim : Primitives) [StatedStepCosts prim.C]
     (K : ℝ) : Prop := 1 ≤ K ∧ ∀ (F : FormField), F.Hyp →
     ∀ (N M : ℕ), 1 ≤ M →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) →
+    Irreducible (F.ftil.map (Int.castRingHom (ZMod 3))) →
     ∀ (m : ℕ) (ab : Fin m → ℤ × ℤ), (∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧
       (ab ν).2 ≤ N ∧ Int.gcd (ab ν).1 (ab ν).2 = 1) →
     ((sqrtCost prim F N M m ab).time : ℝ≥0∞) ≤
@@ -71,25 +74,24 @@ def SqrtCostBound (prim : Primitives) [StatedStepCosts prim.C]
       ∀ β, Primitives.sqrtCV F N M m ab = some β →
         β.degree < F.d ∧ ∀ j, |β.coeff j| ≤ 2 ^ FormField.Bbit F.d M N m
 
-/-- **Lemma 5.2's cost** (`Primitives.detB_sqrtC`, Sec6/Lemma52Main.lean): on every coin sequence
-`prim.sqrtC` (`= sqrtChargeC`, `sqrtChargeC_eq`) runs in time
-`≤ sqrtTimeConst d³ B² + sqrtTimeConst` and space
-`≤ sqrtSpaceConst d² B + sqrtSpaceConst`; `K = sqrtTimeConst + sqrtSpaceConst + 1`. -/
+/-- **Lemma 5.2's cost and output, from its statement** (`lemma_5_2_alg`, Sec6/Lemma52Main.lean):
+on every coin sequence `prim.sqrtC` (`= sqrtChargeC`, `sqrtChargeC_eq`) runs in time
+`≤ sqrtTimeConst d³ B² + sqrtTimeConst` and space `≤ sqrtSpaceConst d² B + sqrtSpaceConst`, and a
+returned `β̂` is the square root of the lemma's last clause (`deg β̂ < d`, `|β̂_j| ≤ 2^{B_bit}`);
+`K = sqrtTimeConst + sqrtSpaceConst + 1`. -/
 theorem exists_sqrtCostBound (prim : Primitives)
     [StatedStepCosts prim.C] : ∃ K : ℝ, SqrtCostBound prim K := by
   refine ⟨((prim.sqrtTimeConst + prim.sqrtSpaceConst + 1 : ℕ) : ℝ),
       by exact_mod_cast Nat.le_add_left 1 _,
-    fun F hF N M hM hc m ab hab => ?_⟩
-  have hab' : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N :=
-    fun ν => ⟨(hab ν).1, (hab ν).2.1, (hab ν).2.2.1, (hab ν).2.2.2.1⟩
-  have hdb := prim.detB_sqrtC F hF N M hM hc m ab hab'
+    fun F hF N M hM hc hirr m ab hab => ?_⟩
+  obtain ⟨hdv, hcost, hnone, hsome⟩ := lemma_5_2_alg prim F hF N M hM hc hirr m ab hab
   set B := FormField.Bbit F.d M N m
   have hcomp := sqrtChargeC_eq prim F N M m ab
   have hc0 : ∀ ω, sqrtChargeC prim F N M m ab ω =
       some (Primitives.sqrtCV F N M m ab, sqrtCost prim F N M m ab) := fun _ => rfl
-  have ht := hdb.time (fun _ => false)
-  have hs := hdb.space (fun _ => false)
-  rw [← hcomp] at ht hs
+  have ht := (hcost (fun _ => false)).1
+  have hs := (hcost (fun _ => false)).2
+  rw [← hcomp] at ht hs hdv
   simp only [Comp.time, Comp.space, hc0, Option.elim_some] at ht hs
   have hK1 : (prim.sqrtTimeConst : ℝ) ≤ ((prim.sqrtTimeConst + prim.sqrtSpaceConst + 1 : ℕ) : ℝ) :=
       by
@@ -110,10 +112,21 @@ theorem exists_sqrtCostBound (prim : Primitives)
     push_cast
     have : (0 : ℝ) ≤ (F.d : ℝ) ^ 2 * (B : ℝ) := by positivity
     nlinarith
-  · -- the value `sqrtV f̃ Γ̃ B` has `deg < d` and `|β̂_j| ≤ 2^B` by its final test (PDF p. 44)
-    rw [Primitives.sqrtCV_eq F hF N M hM m ab (Primitives.pairs_N hab')] at hβ
-    obtain ⟨-, hd, hb⟩ := HenselSqrt.sqrtV_some F.ftil_monic hβ
-    exact ⟨F.natDegree_ftil ▸ hd, hb⟩
+  · -- the run's value is the lemma's `v`; a returned `β̂` makes `Γ̃` a square (third clause), so
+    -- the last clause bounds it
+    obtain ⟨k, hk⟩ := hdv
+    have hv := (Prod.ext_iff.1 (Option.some.inj ((hc0 fun _ => false).symm.trans
+      (hk fun _ => false)))).1
+    simp only at hv
+    rw [hv] at hβ
+    have hex : ∃ y : F.K, y ^ 2 = F.Γtil ab := by
+      by_contra h
+      rw [← hnone] at h
+      rw [h] at hβ; cases hβ
+    obtain ⟨β', hβ', hdeg, hcoef, -⟩ := hsome hex
+    rw [hβ] at hβ'
+    cases hβ'
+    exact ⟨hdeg, hcoef⟩
 
 /-- The form field Lemma 5.2 runs on (`formOf`) satisfies `F.Hyp` and matches `c̃⁽ι⁾`. -/
 theorem formOf_spec {P : Params} {σ : Setup P} {ι : Side} {F : FormField}
@@ -123,9 +136,11 @@ theorem formOf_spec {P : Params} {σ : Setup P} {ι : Side} {F : FormField}
   split_ifs at h with hex
   · cases h; exact hex.choose_spec
 
-/-- Lemma 5.2's hypotheses on side `ι` other than the form field (PDF p. 43). -/
+/-- Lemma 5.2's hypotheses on side `ι` other than the form field (PDF p. 43): `M ≥ 1`,
+`|c_i| ≤ 2M` and `f̃_ι` irreducible mod 3. -/
 def SideHyp {P : Params} (σ : Setup P) (ι : Side) : Prop :=
-  1 ≤ P.M ∧ ∀ i, |σ.C.coeff (σ.X.vec ι) i| ≤ 2 * (P.M : ℤ)
+  1 ≤ P.M ∧ (∀ i, |σ.C.coeff (σ.X.vec ι) i| ≤ 2 * (P.M : ℤ)) ∧
+    Irreducible ((σ.C.ftil (σ.X.vec ι)).map (Int.castRingHom (ZMod 3)))
 
 variable {P : Params} (σ : Setup P)
 
@@ -135,8 +150,8 @@ theorem formOf_d {ι : Side} {F : FormField} (h : formOf σ ι = some F) : F.d =
 /-- **The classical choice of `formOf` does not reach the computation**: Lemma 5.2's algorithm
 `prim.sqrtC` reads only `F.d` and the coefficients `F.c`, which `Matches` pins to the setup's
 coefficient vector, so every matching form field gives the same computation (value and cost).
-With the field `sqrt` of `SetupOKAll` (a matching field exists on the setups the phase accepts),
-the branch of `sqrtSideC` on `formOf` is decided by values the run holds. -/
+A matching field exists almost surely on the setups the phase accepts (the field `sqrt` of
+`SetupOK`); where none exists, `sqrtSideC` returns `none` at no cost. -/
 theorem sqrtChargeC_eq_of_matches (prim : Primitives) [StatedStepCosts prim.C] {C : PolyCtx}
     {c : C.Vec} {F F' : FormField} (h : Matches C c F) (h' : Matches C c F') (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : sqrtChargeC prim F N M m ab = sqrtChargeC prim F' N M m ab := by
@@ -173,8 +188,9 @@ theorem tb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
       have hd' := hM.1
       have := hM.2.1 ⟨i, by omega⟩
       simp only at this
-      rw [this]; exact hS.2 _
-    obtain ⟨ht, -, -⟩ := hK.2 F hFH P.N P.M hS.1 hc ab.length (fun ν => ab.get ν)
+      rw [this]; exact hS.2.1 _
+    obtain ⟨ht, -, -⟩ := hK.2 F hFH P.N P.M hS.1 hc (by rw [hM.ftil_eq]; exact hS.2.2) ab.length
+      (fun ν => ab.get ν)
       (fun ν => hab _ (List.get_mem ab ν))
     rw [hd] at ht
     refine (Comp.tb_charge _ _ _).mono ?_ fun _ _ => trivial
@@ -388,9 +404,11 @@ theorem Bbit_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) {R : ℝ} (hR : 0 �
 theorem sideHyp_of : ∃ N₀ : ℕ, ∀ P : Params, P.Spec → N₀ ≤ P.N → LargeN P.N →
     ∀ σ : Setup P, σ.C.Hyp → σ.c₁ ∈ σ.C.LNBt → σ.c₂ ∈ σ.C.LNBt → ∀ ι, SideHyp σ ι := by
   obtain ⟨N₀, h⟩ := abs_coeff_le_two_M
-  refine ⟨N₀, fun P hP hN hL σ hH h₁ h₂ ι => ⟨(param_sizes hP hL).2.2.1, ?_⟩⟩
-  have hc : σ.X.vec ι ∈ σ.C.LNBt := by cases ι <;> assumption
-  exact h P hP hN σ.C σ.hP hH _ hc
+  refine ⟨N₀, fun P hP hN hL σ hH h₁ h₂ ι => ⟨(param_sizes hP hL).2.2.1, ?_, ?_⟩⟩
+  · have hc : σ.X.vec ι ∈ σ.C.LNBt := by cases ι <;> assumption
+    exact h P hP hN σ.C σ.hP hH _ hc
+  · rw [(PolyCtx.ftil_map_three σ.C (σ.X.vec ι)).trans (σ.C.fX_map_three (σ.X.vec ι))]
+    exact hH.2.2.2
 
 omit σ in
 /-- The pair count: `∑_m (pairs of record m) ≤ R · 2 r₀ (exp((ln ln N)²) + 1)`. -/
@@ -1334,8 +1352,9 @@ theorem sb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
       have hd' := hM.1
       have := hM.2.1 ⟨i, by omega⟩
       simp only at this
-      rw [this]; exact hS.2 _
-    obtain ⟨-, hsp, hval⟩ := hK.2 F hFH P.N P.M hS.1 hc ab.length (fun ν => ab.get ν)
+      rw [this]; exact hS.2.1 _
+    obtain ⟨-, hsp, hval⟩ := hK.2 F hFH P.N P.M hS.1 hc (by rw [hM.ftil_eq]; exact hS.2.2)
+      ab.length (fun ν => ab.get ν)
       (fun ν => hab _ (List.get_mem ab ν))
     rw [hd] at hsp hval
     have hsp' : (sqrtCost prim F P.N P.M ab.length (fun ν => ab.get ν)).space ≤
@@ -1777,17 +1796,19 @@ theorem lg_le_four_log {m : ℕ} (hm : 1 ≤ m) (hl : 1 ≤ log (m : ℝ)) :
 each a fact of Steps 1–3's output on every coin sequence:
 * `g_le`: `g₀, g₁ ≤ N` (`G ≤ g₀, g₁ ≤ 2G`, Step 1);
 * `coeff_le`: the coefficients of `f_ι` satisfy `|c_i| ≤ 2M` (Lemma 4.2(1));
+* `irr`: `f̃_ι mod 3 = h₀` is irreducible (`h₀` from the §2.1 sampler `irredF3`, which returns
+  only irreducibles; Lemma 5.2's hypothesis);
 * `len`, `rtot`: at most `R_tot ≤ L_N(1/3, 18.1)` accepted records;
 * `plist`: the list of primes Step 2 stored is the list of primes `p ≤ B`;
 * `trees`: every record has `2 r₀` trees, each with `DescCtx.TreeOKAll` (at most
   `exp((ln ln N)²)` nodes, at most `L_N(1/3, 0.1)` bits) and every pair primitive in `[1, N]²`;
-* `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence Step 3's
-  §2.1 uniform draw of `z_m` is bounded only in bits, `z_m < 2^{C lg N + 1}`; `z_m < N` holds
-  almost surely). -/
+* `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (every `z_m < N` on every coin
+  sequence, `PhaseC.drawZC_mem`; the space bound uses only this size). -/
 structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     Prop where
   g_le : D.1.C.g₀ ≤ P.N ∧ D.1.C.g₁ ≤ P.N
   coeff_le : ∀ ι i, |D.1.C.coeff (D.1.X.vec ι) i| ≤ 2 * (P.M : ℤ)
+  irr : ∀ ι, Irreducible ((D.1.C.ftil (D.1.X.vec ι)).map (Int.castRingHom (ZMod 3)))
   len : acc.length ≤ D.2.1.1
   rtot : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
   plist : D.2.2.1 = primesB (P := P)
@@ -1906,7 +1927,7 @@ theorem step45C_sb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
       rw [exp_log (by positivity)] at this; linarith
     exact_mod_cast this
   have hCN : D.1.C.P = P := D.1.hP
-  have hS : ∀ ι, SideHyp D.1 ι := fun ι => ⟨hM1, hH.coeff_le ι⟩
+  have hS : ∀ ι, SideHyp D.1 ι := fun ι => ⟨hM1, hH.coeff_le ι, hH.irr ι⟩
   have hcoef : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * P.N := fun ι i => by
     have h := hH.coeff_le ι i
     rw [Int.abs_eq_natAbs] at h

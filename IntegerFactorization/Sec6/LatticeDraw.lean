@@ -203,11 +203,11 @@ noncomputable def fU (K T : ℕ) : ℝ≥0∞ := failProb (prim.drawU K T)
 noncomputable def qU (K T : ℕ) : ℝ≥0∞ := (1 - prim.fU K T) / K
 
 theorem fU_eq (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    prim.fU K T = failProb (prim.uniform K T hK hT).1 := by
+    prim.fU K T = failProb (prim.uniformCapped K T hK hT).1 := by
   rw [fU, prim.drawU_eq K T hK hT]
 
 theorem fU_lt (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) : prim.fU K T < 2⁻¹ ^ T := by
-  rw [prim.fU_eq K T hK hT]; exact (prim.uniform K T hK hT).2.2.1
+  rw [prim.fU_eq K T hK hT]; exact (prim.uniformCapped K T hK hT).2.2.1
 
 theorem fU_le_one (K T : ℕ) : prim.fU K T ≤ 1 := prob_le_one
 

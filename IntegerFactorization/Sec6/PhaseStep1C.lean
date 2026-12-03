@@ -282,7 +282,7 @@ theorem hC_ge [StatedStepCosts prim.C] (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : �
     (1 - (1 - (2 * P.d : ℝ≥0∞)⁻¹) ^ Th0 P) * b ≤ (h0PairC prim P g).outProb (Ev1 prim P fac) := by
   classical
   set c := (prim.irredF3 P.d (Th0 P) hd ((Params.d_odd (P := P))))
-  obtain ⟨⟨hm, -⟩, hfail, hunif⟩ := c.2
+  obtain ⟨⟨hm, -⟩, hfail, hunif, -⟩ := c.2
   have hfin := IrredF3_finite P.d
   set T := hfin.toFinset
   have hcard : (T.card : ℝ≥0∞) = Nat.card (IrredF3 P.d) := by
@@ -578,7 +578,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
   have hmass := gbox_mass prim P hc hc0
   have htG : (P.gboxDraw prim).outProb (· = none) ≤ ENNReal.ofReal (1 / 100) :=
     (hnone prim).trans (gbox_timeout_le P hP hL _
-      (prim.uniform (P.G + 1) P.Tel (by omega) h1).2.2.1)
+      (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).2.2.1)
   have hGc : ENNReal.ofReal (99 / 100) ≤ P.Gbox.card * c := by
     calc ENNReal.ofReal (99 / 100) = 1 - ENNReal.ofReal (1 / 100) := by
           rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by norm_num)]; norm_num

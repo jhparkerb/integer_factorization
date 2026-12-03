@@ -150,7 +150,7 @@ theorem ebnd_drawU (K T : ℕ) :
       (fun o => Sized.bits o ≤ prim.C * lg K) := by
   unfold drawU
   split_ifs with h
-  · obtain ⟨⟨hm, he, hsp⟩, -, -⟩ := (prim.uniform K T h.1 h.2).2
+  · obtain ⟨⟨hm, he, hsp⟩, -, -⟩ := (prim.uniformCapped K T h.1 h.2).2
     refine ⟨hm, he, fun ω => ?_⟩
     obtain ⟨v, hv, hb, hs⟩ := hsp ω
     simp only [Comp.out, Option.map_eq_some_iff] at hv

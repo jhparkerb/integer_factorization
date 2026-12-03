@@ -7,10 +7,10 @@ import IntegerFactorization.Model.IrredF3Witness
 
 `primitivesWitness Ci C hC` is a `Primitives` for every `C ≥ 6 Ci + 12`: the eight
 deterministic fields from `detPrimitives` (`Model/PrimitivesWitness.lean`, any `C ≥ 7`), the
-samplers `uniform` and `bernoulli` from `Model/SamplerWitness.lean` (any `C ≥ 7`), and `irredF3`
-from `Model/IrredF3Witness.lean` (any `C ≥ 6 Ci + 12`, the irreducibility test charged `Ci d⁴`
-time and `Ci d²` space). The samplers are built from `coin`, `bitsDraw`, `capLoop`, `bind`,
-`pure` and the one `charge` of the test.
+samplers `uniformCapped`, `uniformUncapped` and `bernoulli` from `Model/SamplerWitness.lean` (any
+`C ≥ 7`), and `irredF3` from `Model/IrredF3Witness.lean` (any `C ≥ 6 Ci + 12`, the irreducibility
+test charged `Ci d⁴` time and `Ci d²` space). The samplers are built from `coin`, `bitsDraw`,
+`capLoop`, `untilLoop` (the uncapped draw), `bind`, `pure` and the one `charge` of the test.
 
 So the hypotheses `Primitives` and `StatedStepCosts` of `Theorem_1_1` are satisfiable: the
 `example` below applies `Theorem_1_1` to `primitivesWitness 1 18` and `StatedStepCosts.exact`,
@@ -23,7 +23,8 @@ namespace IntegerFactorization
 `irredF3` charged `Ci d⁴` time and `Ci d²` space. -/
 noncomputable def primitivesWitness (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) : Primitives where
   toDetPrimitives := detPrimitives C (by omega)
-  uniform := Witness.uniformWitness C (by omega)
+  uniformCapped := Witness.uniformWitness C (by omega)
+  uniformUncapped := Witness.uniformUncappedWitness C (by omega)
   bernoulli := Witness.bernoulliWitness C (by omega)
   irredF3 := Witness.irredWitness Ci C hC
 

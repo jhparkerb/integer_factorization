@@ -151,7 +151,7 @@ def costCtors : List Name := [``DetCost.mk, ``DetPrim.mk, ``Cost.mk, ``StatedCos
 open IntegerFactorization in
 /-- The steps that read coins: the coin and the §2.1 samplers. -/
 def coinReads : List Name :=
-  [``Comp.coin, ``Primitives.uniform, ``Primitives.bernoulli, ``Primitives.irredF3]
+  [``Comp.coin, ``Primitives.uniformCapped, ``Primitives.bernoulli, ``Primitives.irredF3]
 
 /-- Classical decisions and choices. -/
 def oracleNames : List Name :=
@@ -923,7 +923,8 @@ def allowlist : List Entry := [
   .oracle ``PhaseC.sqrtSideC (op ``Phase.formOf) ``PhaseC.sqrtChargeC_eq_of_matches
     "the form field is a classical choice, but Lemma 5.2's algorithm reads only F.d and F.c, \
     which Matches pins to the setup's coefficients (sqrtChargeC_eq_of_matches); a matching \
-    field exists on every setup the phase accepts (SetupOKAll.sqrt) (PDF p. 43)",
+    field exists almost surely on the setups the phase accepts (SetupOK.sqrt), and where none \
+    exists sqrtSideC returns none at no cost (PDF p. 43)",
   -- known defects: v0 defects whose fixes the owner deferred until the planned v1 work is done
   .knownDefect (opAt ``HPow.hPow ``Int) [``Primitives.mod3C, ``Primitives.balStepC] rVE,
   .knownDefect (opAt ``HPow.hPow ``Nat) [``Primitives.chainC, ``Primitives.chainPass,
