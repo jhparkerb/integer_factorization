@@ -397,7 +397,7 @@ noncomputable def latPropU (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d +
 /-- **The uncapped lattice draw of Lemma 4.2(2)** given the radii `R` (PDF p. 30): the set-up, then
 proposals until one is accepted (`Comp.untilLoop`). The set-up's `none` branch is never reached
 under Definition 4.1's hypotheses (`lat_setup`); there the machine diverges. -/
-noncomputable def latDrawU [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
+noncomputable def latDrawU (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
     Comp (Fin (P.d + 1) → ℤ) :=
   latSetup prim P m >>=ᶜ fun st => match st with
   | none => Comp.diverge
@@ -408,7 +408,7 @@ theorem meas_latPropU (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) �
     (r : ℕ) (R : Fin (P.d + 1) → ℕ) : (latPropU prim P hK b A r R).Meas :=
   Comp.meas_bind (prim.meas_drawVecU _ _) fun _ => prim.meas_propDetC _ _ _ _ _ _ _
 
-theorem meas_latDrawU [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
+theorem meas_latDrawU (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
     (latDrawU prim P m r R).Meas := by
   refine Comp.meas_bind (meas_latSetup prim P m) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
@@ -459,7 +459,7 @@ section Ctx
 variable (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
 
 /-- The uncapped lattice sampler reduces to the uncapped loop on its set-up's values. -/
-theorem latDrawU_outProb [StatedStepCosts prim.C] {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ}
+theorem latDrawU_outProb {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ}
     {η : ℤ} (hs : latSetupV prim C.P C.mN = some (b, A, η)) (R : Fin (C.d + 1) → ℕ)
     (Q : C.Vec → Prop) :
     (latDrawU prim C.P C.mN C.rN R).outProb Q =
@@ -575,7 +575,7 @@ theorem latPropU_reject {b : Fin (C.d + 1) → Fin (C.d + 1) → ℤ}
 include hP hL hH in
 /-- **Given the radii, the uncapped draw is exactly `Unif(L̃_N ∩ B_R)`** (PDF p. 30: "so accepted
 samples follow `Unif(L̃_N ∩ B_R)` exactly"). -/
-theorem latDrawU_law [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) (c : C.Vec) :
+theorem latDrawU_law (R : Fin (C.d + 1) → ℕ) (c : C.Vec) :
     (latDrawU prim C.P C.mN C.rN R).outProb (· = c) =
       if c ∈ C.LNR R then ((C.LNR R).card : ℝ≥0∞)⁻¹ else 0 := by
   obtain ⟨b, hs, hg⟩ := lat_setup prim C hP hL hH.1
@@ -602,7 +602,7 @@ theorem latDrawU_law [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) (c : C
 include hP hL hH in
 /-- **The uncapped loop halts with probability `1`** (for radii `Rᵢ ≥ W_cut`, so that
 `L̃_N ∩ B_R ≠ ∅`). -/
-theorem halt_untilLoop_latPropU [StatedStepCosts prim.C] {b : Fin (C.d + 1) → Fin (C.d + 1) → ℤ}
+theorem halt_untilLoop_latPropU {b : Fin (C.d + 1) → Fin (C.d + 1) → ℤ}
     (hs : latSetupV prim C.P C.mN = some (b, aadj C.N b, etaV C.d C.P.G))
     (R : Fin (C.d + 1) → ℕ) (hR : ∀ i, C.P.Wcut ≤ R i) :
     (Comp.untilLoop (latPropU prim C.P (latBoundsV C.P R (etaV C.d C.P.G)) b (aadj C.N b) C.rN
@@ -705,15 +705,16 @@ theorem latPropU_costs (b A : Fin (P.d + 1) → Fin (P.d + 1) → ℤ) (r : ℕ)
 
 /-- **The uncapped lattice draw's space** on the runs that return: `≤ Slat`, the bound of the
 capped draw (`latDraw_costs`). -/
-theorem rspace_latDrawU [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
+theorem rspace_latDrawU (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
     (hN1 : 1 ≤ P.N)
     (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L) (hd : P.d + 1 ≤ L) (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L)
     (hE10 : 10 * L + 6 ≤ E) (hR : ∀ i, R i ≤ P.N + 1) (hr : r < P.N)
-    (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E) :
+    (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E)
+    (hEa : P.EadjOK prim.C L E) :
     (latDrawU prim P m r R).RSpace (P.Slat prim.C L E : ℕ) := by
   have hlg : lg P.N ≤ L := lg_le_of_lt hNL hL1
   have hηL : (etaV P.d P.G).natAbs < 2 ^ L := by omega
-  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hηL
+  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hEa hηL
   unfold latDrawU
   refine Comp.rspace_bind ((Comp.rspace_of_space hS.space).mono (by exact_mod_cast (by
     simp only [Slat]; omega))) fun ω st hst ω' y hy => ?_
@@ -802,15 +803,16 @@ theorem geom_le_two {r : ℝ≥0∞} (hr : r ≤ 4⁻¹) (T : ℕ) : ∑ k ∈ F
 include hP hL hH in
 /-- **The uncapped lattice draw's expected time** (for radii `W_cut ≤ Rᵢ ≤ N + 1`): the set-up,
 the bounds, and an expected number of proposals `≤ ∑ rᵏ ≤ 2` (`r ≤ 1/4`, `latPropU_reject`). -/
-theorem expTime_latDrawU_le [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ)
+theorem expTime_latDrawU_le (R : Fin (C.d + 1) → ℕ)
     (hRc : ∀ i, C.P.Wcut ≤ R i) {L E : ℕ} (hN1 : 1 ≤ C.P.N) (hNL : C.P.N < 2 ^ L) (hL1 : 1 ≤ L)
     (hd : C.P.d + 1 ≤ L) (hdN : C.P.d ≤ C.P.N) (hG : C.P.G < 2 ^ L) (hE10 : 10 * L + 6 ≤ E)
     (hR : ∀ i, R i ≤ C.P.N + 1) (hr : C.rN < C.P.N) (hη0 : 0 ≤ etaV C.P.d C.P.G)
-    (hηN : etaV C.P.d C.P.G ≤ C.P.N) (hE : C.P.EpropOK prim.C L E) :
+    (hηN : etaV C.P.d C.P.G ≤ C.P.N) (hE : C.P.EpropOK prim.C L E)
+    (hEa : C.P.EadjOK prim.C L E) :
     (latDrawU prim C.P C.mN C.rN R).expTime ≤ (C.P.TlatU prim.C L E : ℝ≥0∞) := by
   have hlg : lg C.P.N ≤ L := lg_le_of_lt hNL hL1
   have hηL : (etaV C.P.d C.P.G).natAbs < 2 ^ L := by omega
-  have hS := C.P.detB_latSetup prim C.mN hN1 hNL hL1 hd hdN hG hE10 hηL
+  have hS := C.P.detB_latSetup prim C.mN hN1 hNL hL1 hd hdN hG hE10 hEa hηL
   obtain ⟨b, hs, hg⟩ := lat_setup prim C hP hL hH.1
   have hb := C.P.latSetupV_b_lt prim hlg hs
   have hA := C.P.latSetupV_A_lt prim hNL hlg hs
@@ -961,7 +963,7 @@ theorem expTime_lapSamplerU_le [StatedStepCosts prim.C] :
   obtain ⟨hN, hc1, hc3⟩ := ctx_facts hP hL hH
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
-  obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
+  obtain ⟨c1, c2, c3, c4, c5⟩ := lap_conds prim hf
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, -⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
@@ -1000,7 +1002,7 @@ theorem expTime_lapSamplerU_le [StatedStepCosts prim.C] :
     rw [hr.out, Option.some.injEq] at hro
     subst hro
     exact Params.expTime_latDrawU_le prim C hP hL hH R hRc hf.N1 hNL hL1 hf.dL hf.dN hGL c3 hR'
-      hrN hf.η0 hf.ηN c4
+      hrN hf.η0 hf.ηN c4 c5
   · have key := time_arith prim.C (lg C.N) (lg C.N ^ prim.C) C.d C.P.prec 2
       (Ebig prim.C (lg C.N)) rfl (by have := hf.dL; omega) hf.p (by nlinarith) hL1
       (Nat.one_le_pow _ _ hL1)
@@ -1017,7 +1019,7 @@ theorem rspace_lapSamplerU_of [StatedStepCosts prim.C] (hf : C.LapFacts) :
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
-  obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
+  obtain ⟨c1, c2, c3, c4, c5⟩ := lap_conds prim hf
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, hmN⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
@@ -1038,7 +1040,7 @@ theorem rspace_lapSamplerU_of [StatedStepCosts prim.C] (hf : C.LapFacts) :
       (36 * L + 2 + prim.C * (9 * L)) + (C.P.d + 1) * (L + 2) +
       (5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) +
       Slat ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * (L ^ 8 * L ^ prim.C) :=
-    space_arith C.P prim.C L (L ^ prim.C) rfl hf.dL (Nat.one_le_pow _ _ hL1)
+    space_arith C.P prim.C L (L ^ prim.C) hf.dL (Nat.one_le_pow _ _ hL1)
   obtain ⟨S, hS⟩ : ∃ S, S = (12 * (E + 1) + prim.C * E) + ((C.P.prec + 1) +
       ((C.P.d + 1) * (lg C.P.Wm + 1) + (lg C.P.Wm + 1) + (4 * C.P.prec + 2 +
         prim.C * C.P.prec))) + (C.P.d + 1) * (L + 2) + (5 * (E + 1) + 2 * (prim.C * E)) +
@@ -1054,7 +1056,7 @@ theorem rspace_lapSamplerU_of [StatedStepCosts prim.C] (hf : C.LapFacts) :
   have hbR : Sized.bits R ≤ (C.P.d + 1) * (L + 2) := bits_vec_le fun i =>
     bits_nat_le (lt_of_le_of_lt (hR' i) (by rw [pow_succ]; omega))
   have hlat := Params.rspace_latDrawU prim C.P m₀ r₀ R hf.N1 hNL hL1 hf.dL hf.dN hGL c3 hR' hrN
-    hf.η0 hf.ηN c4
+    hf.η0 hf.ηN c4 c5
   have hrest : (C.mNC prim >>=ᶜ fun m => C.rNC prim >>=ᶜ fun r =>
       Params.latDrawU prim C.P m r R).RSpace
       (((5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) +

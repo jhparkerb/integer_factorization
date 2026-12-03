@@ -45,7 +45,7 @@ irreducibility test of `irredF3`. The same file applies `Theorem_1_1` to `primit
 `StatedStepCosts.exact`, so the hypotheses `Primitives` and `StatedStepCosts` are satisfiable and
 `ClassicalInputs` is the one hypothesis left. `StatedStepCosts`
 (`IntegerFactorization/StatedStepCosts.lean`) holds the costs of the steps whose cost the paper
-states without deriving it from primitives (`A_adj`, `Γ̃(X)`, the quantities
+states without deriving it from primitives (`Γ̃(X)`, the quantities
 of Lemma 2.8, and the others of `docs/costs.md` §B), each a time and a space within the paper's
 stated bound; the theorem holds for every such choice. A step whose cost the paper states but which
 `Factor` performs by §2.1 primitives is charged those primitives, and its stated bound is a theorem:

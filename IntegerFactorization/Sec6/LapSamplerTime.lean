@@ -111,16 +111,16 @@ noncomputable abbrev TlatDet (C L E : ℕ) : ℕ :=
 
 /-- **The capped lattice draw takes time `≤ TlatDet`** on every coin sequence: the set-up, the
 bounds of `B_R⁺`, and at most `⌈10(L̂₁+1)²⌉` proposals (`Comp.time_capLoop_le`). -/
-theorem time_latDraw_le [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
+theorem time_latDraw_le (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
     (hN1 : 1 ≤ P.N)
     (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L) (hd : P.d + 1 ≤ L) (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L)
     (hE10 : 10 * L + 6 ≤ E) (hR : ∀ i, R i ≤ P.N + 1) (hr : r < P.N)
     (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E)
-    (ω : ℕ → Bool) :
+    (hEa : P.EadjOK prim.C L E) (ω : ℕ → Bool) :
     (latDraw prim P m r R).time ω ≤ (P.TlatDet prim.C L E : ℕ) := by
   have hlg : lg P.N ≤ L := lg_le_of_lt hNL hL1
   have hηL : (etaV P.d P.G).natAbs < 2 ^ L := by omega
-  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hηL
+  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hEa hηL
   unfold latDraw
   refine (Comp.time_bind_le (t₂ := (((P.d + 1) * (3 * (prim.C * E ^ 2)) +
       P.Tel * ((P.d + 1) * (P.Tel * (prim.C * (L + 4))) + Tdet prim.C (P.d + 1) E) : ℕ) : ℕ∞))
@@ -153,20 +153,24 @@ theorem time_arith_det (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd
     (hp : p ≤ 9 * L) (hT : T ≤ 11 * L ^ 2) (hL : 1 ≤ L) (hA : 1 ≤ A) :
     ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
       d * (4 * (C * E ^ 2)) + d * (C * E ^ 2) + (((d + 1) * (C * L ^ 3 + C * E ^ 2) +
-      C * (d + 1) ^ 6 * L ^ 3 + (C * A + (5 * (C * E ^ 2) + (d + 2) * (C * E ^ 2) +
+      C * (d + 1) ^ 6 * L ^ 3 + (Primitives.Taadj C (d + 1) E + (5 * (C * E ^ 2) +
+      (d + 2) * (C * E ^ 2) +
       (5 * L + 2) * (3 * (C * E ^ 2))))) + ((d + 1) * (3 * (C * E ^ 2)) +
       T * ((d + 1) * (T * (C * (L + 4))) + ((d + 1) * (C * E ^ 2) + (d + 1) * (C * E ^ 2) +
         (d + 1) * ((d + 1) * (2 * (C * E ^ 2))) + (d + 1) * (4 * (C * E ^ 2)) +
         (d + 1) * ((d + 1) * (2 * (C * E ^ 2)) + C * E ^ 2)))))))
       ≤ 2 ^ 20 * (C + 1) ^ 3 * (L ^ 16 * A) := by
   subst hE
+  simp only [Primitives.Taadj]
   have hd1 : d + 1 ≤ L + 1 := by omega
   have hd2 : d + 2 ≤ L + 2 := by omega
   calc _ ≤ ((6 * (9 * L) + 5) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (7 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + L * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
       L * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (((L + 1) * (C * L ^ 3 +
-      C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 + (C * A +
+      C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 +
+      ((L + 1) * (2 * ((L + 1) * ((L + 1) * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2))))) +
+        (L + 1) * ((L + 1) * (2 * (C * (16 * (C + 1) * L ^ 5) ^ 2))) +
       (5 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (L + 2) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (5 * L + 2) * (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2))))) +
       ((L + 1) * (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
@@ -201,7 +205,7 @@ theorem time_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : �
       ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 16) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
-  obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
+  obtain ⟨c1, c2, c3, c4, c5⟩ := lap_conds prim hf
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, -⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
@@ -224,7 +228,7 @@ theorem time_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : �
     rw [hr.out, Option.some.injEq] at hro
     subst hro
     exact Params.time_latDraw_le prim C.P _ _ R hf.N1 hNL hL1 hf.dL hf.dN hGL c3 hR' hrN hf.η0
-      hf.ηN c4 ω₂
+      hf.ηN c4 c5 ω₂
   · have key := time_arith_det prim.C (lg C.N) (lg C.N ^ prim.C) C.d C.P.prec C.P.Tel
       (Ebig prim.C (lg C.N)) rfl (by have := hf.dL; omega) hf.p hf.T hL1
       (Nat.one_le_pow _ _ hL1)

@@ -847,7 +847,10 @@ def allowlist : List Entry := [
   .allow (op ``List.decidableBAll) (.only [``DescCtx.sqfreeDyC, ``Primitives.finalC]) rTest,
   .allow (op ``Nat.decidableForallFin) (.only [``Primitives.propDetC]) rTest,
   .allow (op ``forall_prop_decidable) (.only [``DescCtx.sqfreeDyC]) rTest,
-  .allow (op ``instDecidableEqFin) (.only [``Params.radiusPass, ``Primitives.vecPass]) rTest,
+  .allow (op ``instDecidableEqFin) (.only [``Params.radiusPass, ``Primitives.elimRowOpC,
+      ``Primitives.vecPass]) rTest,
+  .allow (op ``IntegerFactorization.AdjElim.pivotRow) (.only [``Primitives.elimPassC]) rTest,
+  .allow (op ``IntegerFactorization.AdjElim.readRow) (.only [``Primitives.adjReadC]) rTest,
   .allow (op ``instDecidableEqList) (.only [``Primitives.chPrime, ``Primitives.finalC,
       ``Primitives.initC]) rTest,
   .allow (op ``instDecidableEqProd) (.only [``Primitives.lgPassC]) rTest,
@@ -907,6 +910,7 @@ def allowlist : List Entry := [
   .allow (op ``IntegerFactorization.Comp.listToFin) (.only [``Comp.iidDraw]) rMove,
   .allow (op ``IntegerFactorization.FlPoly.repZ) (.only [``Primitives.chDraw]) rMove,
   .allow (op ``IntegerFactorization.FlPoly.toPolyR) (.only [``Primitives.finalC]) rMove,
+  .allow (op ``IntegerFactorization.AdjElim.initSt) (.only [``Primitives.aadjC]) rMove,
   .allow (op ``IntegerFactorization.LatDraw.stdBasis) (.only [``Primitives.lllC]) rMove,
   .allow (op ``IntegerFactorization.Phase.pairs) (.only [``PhaseC.lamPass]) rMove,
   .allow (op ``IntegerFactorization.Phase.rsOf) (.only [``PhaseC.lamPass, ``PhaseC.yzComp]) rMove,
@@ -952,7 +956,9 @@ def allowlist : List Entry := [
   .allow (op ``IntegerFactorization.FlPoly.normV) (.only [``Primitives.flNormC]) rNorm,
   .allow (opAt ``HDiv.hDiv ``Nat) (.only [``Primitives.basePass, ``Primitives.procC]) rQuot,
   .allow (opAt ``HMod.hMod ``Nat) (.only [``DescCtx.childOkC]) rSign,
-  .allow (opAt ``HMul.hMul ``Int) (.only [``PhaseC.primeYC, ``PhaseC.uEntryC]) rSign,
+  .allow (opAt ``HMul.hMul ``Int) (.only [``PhaseC.primeYC, ``PhaseC.uEntryC,
+      ``Primitives.adjReadEntryC]) rSign,
+  .allow (op ``IntegerFactorization.AdjElim.pivSign) (.only [``Primitives.adjReadC]) rSign,
   .allow (opAt ``Int.cast ``ZMod) (.only [``PhaseC.fbEntryC, ``PhaseC.sum2C, ``PhaseC.uEntryC]
     ) rSign,
   .allow (op ``IntegerFactorization.Phase.sideList) (.only [``PhaseC.parityC, ``PhaseC.sideYC]
@@ -1016,7 +1022,6 @@ def allowlist : List Entry := [
   .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)
     "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second \
     root of this audit (costs.md §B, Lemma 5.2 row)",
-  .ledger ``Primitives.aadjC (op ``LatDraw.aadj) "field aadj (costs.md §B, A_adj row)",
   .ledger ``Primitives.paramBC (op ``Params.B)
     "field smoothnessBound (costs.md §B, parameters row)",
   .ledger ``Primitives.paramsC s!"({op ``Params.ofN}, {opAt ``Decidable.decide ``Bool})"

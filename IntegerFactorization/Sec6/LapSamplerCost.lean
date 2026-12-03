@@ -24,8 +24,9 @@ This file proves the class from the definition of big O, with explicit constants
 * `PolyCtx.space_lapSampler_le`: space `≤ 2^20 (C+1)^2 (lg N)^(C+8)` on every coin sequence;
 
 for every context covered by the sampler's law theorems (`P.Spec`, `LargeN N`, `C.Hyp`,
-`RadiusParams P`). The exponent contains `C` because the paper's stated costs
-"`(ln N)^{O(1)}`" (the binary search, `A_adj`) are charged as `C (lg N)^C`.
+`RadiusParams P`). The exponent contains `C` because the paper's stated cost
+"`(ln N)^{O(1)}`" of the binary search is charged as `C (lg N)^C`. `A_adj` is computed by
+fraction-free Gaussian elimination from §2.1 primitives (`Primitives.detB_aadjC`).
 
 The capped deterministic-time claim of Lemma 4.2(2) ("Capping … runs in deterministic
 `(ln N)^{O(1)}` time") is not proved here. Its input, a deterministic time bound for one capped
@@ -1358,6 +1359,246 @@ theorem detB_etaC (d G : ℕ) {L E : ℕ} (hd : d + 1 ≤ L) (hG : G < 2 ^ L) (h
     exact (prim.detB_csqrtC X hX (by omega) X.toNat hinv).mono
       (Nat.mul_le_mul_right _ hpot) le_rfl
 
+/-! ### `A_adj` by fraction-free Gaussian elimination (`aadjC`, PDF p. 30)
+
+Every entry the elimination holds is below `2^F`, `F = AdjElim.elimExp n e` (`ElimInv.natAbs_lt`,
+for entries of `B_lat` below `2^e`), so each product, sum and quotient of a pass is below
+`2^{2F+1}`, and each §2.1 operation costs `≤ C E²` for `2F + L + 1 ≤ E`. -/
+
+theorem bits_divmod_le_of_ne {p b : ℤ} {E : ℕ} (hp : p.natAbs < 2 ^ E) (hb0 : b ≠ 0)
+    (hb : b.natAbs < 2 ^ E) : Sized.bits ((p / b, p % b) : ℤ × ℤ) ≤ 2 * (E + 1) := by
+  have h1 := bits_int_le (lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs p b) hp)
+  have h2 : (p % b).natAbs < 2 ^ E := by
+    have := Int.emod_nonneg p hb0
+    have := Int.emod_lt p hb0
+    omega
+  have h3 := bits_int_le h2
+  show Sized.bits (p / b) + Sized.bits (p % b) ≤ 2 * (E + 1)
+  omega
+
+/-- **One entry of a pass** (`elimEntryC`: two `mul`, one `add`, one `divmod`) for operands below
+`2^F`, `2F + 1 ≤ E`: time `≤ 4 C E²`, space `≤ 5(E + 1) + C E`. -/
+theorem detB_elimEntryC {D D' a x y : ℤ} {F E : ℕ} (hE : 2 * F + 1 ≤ E)
+    (hD : D.natAbs < 2 ^ F) (hD' : D'.natAbs < 2 ^ F) (ha : a.natAbs < 2 ^ F)
+    (hx : x.natAbs < 2 ^ F) (hy : y.natAbs < 2 ^ F) :
+    DetB (prim.elimEntryC D D' a x y) ((D' * x + -(a * y)) / D) (4 * (prim.C * E ^ 2))
+      (5 * (E + 1) + prim.C * E) := by
+  have hE1 : 1 ≤ E := by omega
+  have mE : ∀ {z : ℤ} {e : ℕ}, z.natAbs < 2 ^ e → e ≤ E → z.natAbs < 2 ^ E :=
+    fun hz he => natAbs_mono hz he
+  unfold elimEntryC
+  split_ifs with h0
+  · rw [h0, Int.ediv_zero]
+    exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  · have hp : (D' * x).natAbs < 2 ^ (F + F) := natAbs_mul_lt hD' hx
+    have hq : (a * y).natAbs < 2 ^ (F + F) := natAbs_mul_lt ha hy
+    have ht : (D' * x + -(a * y)).natAbs < 2 ^ (F + F + 1) :=
+      natAbs_add_lt hp (by rw [Int.natAbs_neg]; exact hq)
+    have bp := bits_int_le (mE hp (by omega))
+    have bq := bits_int_le (mE hq (by omega))
+    have bt := bits_int_le (mE ht (by omega))
+    have bqr := bits_divmod_le_of_ne (mE ht (by omega)) h0 (mE hD (by omega))
+    refine DetB.bind_le (prim.detB_mul hE1 (mE hD' (by omega)) (mE hx (by omega))) ?_
+      (t₂ := 3 * (prim.C * E ^ 2)) (s₂ := 4 * (E + 1) + prim.C * E) (by omega) (by omega)
+    refine DetB.bind_le (prim.detB_mul hE1 (mE ha (by omega)) (mE hy (by omega))) ?_
+      (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 3 * (E + 1) + prim.C * E) (by omega) (by omega)
+    refine DetB.bind_le (prim.detB_add hE1 (mE hp (by omega))
+      (by rw [Int.natAbs_neg]; exact mE hq (by omega))) ?_
+      (t₂ := prim.C * E ^ 2) (s₂ := 2 * (E + 1) + prim.C * E) (by omega) (by omega)
+    exact DetB.bind_le (prim.detB_divmod h0 hE1 (mE ht (by omega)) (mE hD (by omega)))
+      (detB_pure _) (t₂ := 0) (s₂ := 0) (by omega) (by omega)
+
+/-- The space of the row operation on one half of `[B | I]`. -/
+abbrev Shalf (C n E : ℕ) : ℕ :=
+  n * (n * (E + 1)) + 1 + (n * (E + 1) + 1 + (5 * (E + 1) + C * E))
+
+/-- **The row operation on one half of `[B | I]`** (`elimRowOpC`, `n²` entries by `elimEntryC`),
+for entries below `2^F` before and after: time `≤ n² · 4 C E²`, space `≤ Shalf`. -/
+theorem detB_elimRowOpC {n : ℕ} {D D' : ℤ} {u : Fin n → ℤ} {r : Fin n} {X : Fin n → Fin n → ℤ}
+    {F E : ℕ} (hE : 2 * F + 1 ≤ E) (hD : D.natAbs < 2 ^ F) (hD' : D'.natAbs < 2 ^ F)
+    (hu : ∀ i, (u i).natAbs < 2 ^ F) (hX : ∀ i c, (X i c).natAbs < 2 ^ F)
+    (hY : ∀ i c, (AdjElim.rowOp D D' u r X i c).natAbs < 2 ^ F) :
+    DetB (prim.elimRowOpC D D' u r X) (AdjElim.rowOp D D' u r X)
+      (n * (n * (4 * (prim.C * E ^ 2)))) (Shalf prim.C n E) := by
+  have hbE : ∀ i c, Sized.bits (AdjElim.rowOp D D' u r X i c) ≤ E + 1 := fun i c =>
+    bits_int_le (natAbs_mono (hY i c) (by omega))
+  have hrow : ∀ i, DetB (if i = r then Comp.pure (X r) else
+      Comp.mapC n fun c => prim.elimEntryC D D' (u i) (X i c) (X r c))
+      (AdjElim.rowOp D D' u r X i) (n * (4 * (prim.C * E ^ 2)))
+      (n * (E + 1) + 1 + (5 * (E + 1) + prim.C * E)) := by
+    intro i
+    by_cases hi : i = r
+    · rw [ite_eq_left hi]
+      have : AdjElim.rowOp D D' u r X i = X r := by
+        funext c; simp [AdjElim.rowOp, hi]
+      rw [this]
+      exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+    · rw [ite_eq_right hi]
+      have hm := DetB.mapC (f := fun c => prim.elimEntryC D D' (u i) (X i c) (X r c))
+        (v := fun c => AdjElim.rowOp D D' u r X i c) (b := E + 1)
+        (fun c => (prim.detB_elimEntryC hE hD hD' (hu i) (hX i c) (hX r c)).of_out
+          (fun ω => by rw [prim.out_elimEntryC]; simp [AdjElim.rowOp, hi]))
+        (fun c => hbE i c)
+      exact hm.mono le_rfl (by omega)
+  have hbr : ∀ i, Sized.bits (AdjElim.rowOp D D' u r X i) ≤ n * (E + 1) := fun i =>
+    bits_vec_le (hbE i)
+  exact (DetB.mapC hrow hbr).mono le_rfl (by simp only [Shalf]; omega)
+
+/-- **One pass of the elimination** (`elimPassC`) from a state the passes reach (`AdjElim.Reach`),
+for entries of `B` below `2^e`: time `≤ 2 n² · 4 C E²`, space `≤ n²(E+1) + Shalf`. -/
+theorem detB_elimPassC {n : ℕ} {B : Matrix (Fin n) (Fin n) ℤ} {e E k : ℕ}
+    (hB : ∀ i j, (B i j).natAbs < 2 ^ e) (hE : 2 * AdjElim.elimExp n e + 1 ≤ E) (hk : k < n)
+    {s : Option (AdjElim.ElimSt n)} (hs : AdjElim.Reach B k s) :
+    DetB (prim.elimPassC k s) (AdjElim.passV k s) (2 * (n * (n * (4 * (prim.C * E ^ 2)))))
+      (n * (n * (E + 1)) + Shalf prim.C n E) := by
+  rcases hs with ⟨rfl, -⟩ | ⟨piv, ⟨D, U, V⟩, rfl, hi⟩
+  · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  · obtain ⟨hD, hU, hV⟩ := hi.natAbs_lt hB
+    simp only [elimPassC, AdjElim.passV, hk, ↓reduceDIte]
+    rcases hp : AdjElim.pivotRow U k hk with _ | r
+    · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+    · obtain ⟨h1, h2⟩ := AdjElim.pivotRow_some hp
+      have hr : piv r = none := (hi.free_iff r).1 h1
+      have hn := AdjElim.elimInv_step hi hk hr h2
+      obtain ⟨-, hU', hV'⟩ := hn.natAbs_lt hB
+      have hbU : Sized.bits (AdjElim.rowOp D (U r ⟨k, hk⟩) (fun i => U i ⟨k, hk⟩) r U) ≤
+          n * (n * (E + 1)) :=
+        bits_vec_le fun i => bits_vec_le fun c => bits_int_le (natAbs_mono (hU' i c) (by omega))
+      have hbV : Sized.bits (AdjElim.rowOp D (U r ⟨k, hk⟩) (fun i => U i ⟨k, hk⟩) r V) ≤
+          n * (n * (E + 1)) :=
+        bits_vec_le fun i => bits_vec_le fun c => bits_int_le (natAbs_mono (hV' i c) (by omega))
+      refine DetB.bind_le (prim.detB_elimRowOpC (F := AdjElim.elimExp n e) (by omega) hD
+        (hU r _) (fun i => hU i _) hU hU') ?_
+        (t₂ := n * (n * (4 * (prim.C * E ^ 2)))) (s₂ := Shalf prim.C n E) (by omega) (by omega)
+      exact DetB.bind_le (prim.detB_elimRowOpC (F := AdjElim.elimExp n e) (by omega) hD
+        (hU r _) (fun i => hU i _) hV hV') (detB_pure _) (t₂ := 0) (s₂ := 0) (by omega)
+        (by simp only [Shalf]; omega)
+
+/-- The bits of a state the passes reach. -/
+theorem bits_reach_le {n : ℕ} {B : Matrix (Fin n) (Fin n) ℤ} {e E k : ℕ}
+    (hB : ∀ i j, (B i j).natAbs < 2 ^ e) (hE : AdjElim.elimExp n e ≤ E)
+    {s : Option (AdjElim.ElimSt n)} (hs : AdjElim.Reach B k s) :
+    Sized.bits s ≤ 2 + E + 2 * (n * (n * (E + 1))) := by
+  rcases hs with ⟨rfl, -⟩ | ⟨piv, ⟨D, U, V⟩, rfl, hi⟩
+  · show 1 + 0 ≤ _; omega
+  · obtain ⟨hD, hU, hV⟩ := hi.natAbs_lt hB
+    have h1 : Sized.bits D ≤ E + 1 := bits_int_le (natAbs_mono hD hE)
+    have h2 : Sized.bits U ≤ n * (n * (E + 1)) :=
+      bits_vec_le fun i => bits_vec_le fun c => bits_int_le (natAbs_mono (hU i c) hE)
+    have h3 : Sized.bits V ≤ n * (n * (E + 1)) :=
+      bits_vec_le fun i => bits_vec_le fun c => bits_int_le (natAbs_mono (hV i c) hE)
+    show 1 + (Sized.bits D + (Sized.bits U + Sized.bits V)) ≤ _
+    omega
+
+/-- The space of the `n` passes. -/
+abbrev Sloop (C n E : ℕ) : ℕ := 2 + E + 2 * (n * (n * (E + 1))) + (n * (n * (E + 1)) + Shalf C n E)
+
+/-- **The `n` passes** (an overwrite loop, `Comp.iterate`): time `≤ n · 2n² · 4 C E²`, space
+`≤ Sloop`. -/
+theorem detB_elimLoop {n : ℕ} (B : Matrix (Fin n) (Fin n) ℤ) {e E : ℕ}
+    (hB : ∀ i j, (B i j).natAbs < 2 ^ e) (hE : 2 * AdjElim.elimExp n e + 1 ≤ E) :
+    DetB (Comp.iterate prim.elimPassC (List.range n) (some (AdjElim.initSt B)))
+      (AdjElim.elimV B) (n * (2 * (n * (n * (4 * (prim.C * E ^ 2)))))) (Sloop prim.C n E) := by
+  have hit := DetB.iterate_range' (step := prim.elimPassC) (fun k s => AdjElim.passV k s)
+    (fun k s => AdjElim.Reach B k s) n (2 * (n * (n * (4 * (prim.C * E ^ 2)))))
+    (Sloop prim.C n E)
+    (fun y s hy hs => ⟨AdjElim.reach_passV hy hs, _, prim.detB_elimPassC hB hE hy hs, by
+      have := bits_reach_le (E := E) hB (by omega) hs
+      simp only [Sloop]; omega⟩)
+    n 0 (some (AdjElim.initSt B)) (by omega) (Or.inr ⟨_, _, rfl, AdjElim.elimInv_init B⟩)
+  rw [← List.range_eq_range'] at hit
+  exact hit
+
+/-- **One entry of the readout** (`adjReadEntryC`: one `mul`, one `divmod`), `ε = ±1`, `N < 2^L`,
+`|D|, |v| < 2^F`, `L + F ≤ E`: time `≤ 2 C E²`, space `≤ 3(E+1) + C E`. -/
+theorem detB_adjReadEntryC {N : ℕ} {ε D v : ℤ} {F L E : ℕ} (hε : ε.natAbs = 1)
+    (hNL : N < 2 ^ L) (hD : D.natAbs < 2 ^ F) (hv : v.natAbs < 2 ^ F) (hE : L + F + 1 ≤ E) :
+    DetB (prim.adjReadEntryC N ε D v) (ε * ((N : ℤ) * v) / (ε * D)) (2 * (prim.C * E ^ 2))
+      (3 * (E + 1) + prim.C * E) := by
+  have hE1 : 1 ≤ E := by omega
+  have mE : ∀ {z : ℤ} {e : ℕ}, z.natAbs < 2 ^ e → e ≤ E → z.natAbs < 2 ^ E :=
+    fun hz he => natAbs_mono hz he
+  unfold adjReadEntryC
+  split_ifs with h0
+  · rw [h0, Int.ediv_zero]
+    exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  · have hp : ((N : ℤ) * v).natAbs < 2 ^ (L + F) := natAbs_mul_lt (natAbs_natCast_lt hNL) hv
+    have hεp : (ε * ((N : ℤ) * v)).natAbs < 2 ^ (L + F) := by
+      rw [Int.natAbs_mul, hε, one_mul]; exact hp
+    have hεD : (ε * D).natAbs < 2 ^ F := by rw [Int.natAbs_mul, hε, one_mul]; exact hD
+    have bp := bits_int_le (mE hp (by omega))
+    have bqr := bits_divmod_le_of_ne (mE hεp (by omega)) h0 (mE hεD (by omega))
+    refine DetB.bind_le (prim.detB_mul hE1 (mE (natAbs_natCast_lt hNL) (by omega))
+      (mE hv (by omega))) ?_ (t₂ := prim.C * E ^ 2) (s₂ := 2 * (E + 1) + prim.C * E) (by omega)
+      (by omega)
+    exact DetB.bind_le (prim.detB_divmod h0 hE1 (mE hεp (by omega)) (mE hεD (by omega)))
+      (detB_pure _) (t₂ := 0) (s₂ := 0) (by omega) (by omega)
+
+/-- The space of the readout. -/
+abbrev Sread (C n E : ℕ) : ℕ :=
+  n * (n * (E + 1)) + 1 + (n * (E + 1) + 1 + (3 * (E + 1) + C * E))
+
+/-- **The readout** (`adjReadC`, `n²` entries by `adjReadEntryC`) after the `n` passes: time
+`≤ n² · 2 C E²`, space `≤ Sread`. -/
+theorem detB_adjReadC {n : ℕ} {B : Matrix (Fin n) (Fin n) ℤ} (N : ℕ) {e L E : ℕ}
+    (hB : ∀ i j, (B i j).natAbs < 2 ^ e) (hNL : N < 2 ^ L)
+    (hE : 2 * AdjElim.elimExp n e + L + 1 ≤ E) {s : Option (AdjElim.ElimSt n)}
+    (hs : AdjElim.Reach B n s) :
+    DetB (prim.adjReadC N s) (AdjElim.readV N s) (n * (n * (2 * (prim.C * E ^ 2))))
+      (Sread prim.C n E) := by
+  rcases hs with ⟨rfl, -⟩ | ⟨piv, ⟨D, U, V⟩, rfl, hi⟩
+  · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  · obtain ⟨hD, -, hV⟩ := hi.natAbs_lt hB
+    have hε := AdjElim.natAbs_pivSign U
+    have hent : ∀ j s, (AdjElim.pivSign U * ((N : ℤ) * V j s) /
+        (AdjElim.pivSign U * D)).natAbs < 2 ^ E := fun j s => by
+      refine lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs _ _) ?_
+      rw [Int.natAbs_mul, hε, one_mul]
+      exact natAbs_mono (natAbs_mul_lt (natAbs_natCast_lt hNL) (hV j s)) (by omega)
+    have hbrow : ∀ l, Sized.bits (AdjElim.readV N (some (D, U, V)) l) ≤ n * (E + 1) := by
+      intro l
+      simp only [AdjElim.readV]
+      rcases AdjElim.readRow U l with _ | j
+      · exact bits_vec_le fun _ => bits_int_le (by simp)
+      · exact bits_vec_le fun s => bits_int_le (hent j s)
+    refine (DetB.mapC (f := fun l => (match AdjElim.readRow U l with
+        | none => Comp.pure fun _ : Fin n => (0 : ℤ)
+        | some j => Comp.mapC n fun s => prim.adjReadEntryC N (AdjElim.pivSign U) D (V j s) :
+          Comp (Fin n → ℤ)))
+      (t := n * (2 * (prim.C * E ^ 2))) (s := n * (E + 1) + 1 + (3 * (E + 1) + prim.C * E))
+      (fun l => ?_) hbrow).mono le_rfl (by simp only [Sread]; omega)
+    simp only [AdjElim.readV]
+    rcases AdjElim.readRow U l with _ | j
+    · exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+    · exact (DetB.mapC (fun s => prim.detB_adjReadEntryC (F := AdjElim.elimExp n e) hε hNL hD
+        (hV j s) (by omega)) (fun s => bits_int_le (hent j s))).mono le_rfl (by omega)
+
+/-- The time of `aadjC`: `8 n³ C E² + 2 n² C E²`. -/
+abbrev Taadj (C n E : ℕ) : ℕ :=
+  n * (2 * (n * (n * (4 * (C * E ^ 2))))) + n * (n * (2 * (C * E ^ 2)))
+
+/-- The space of `aadjC`. -/
+abbrev Saadj (C n E : ℕ) : ℕ := Sloop C n E + (2 + E + 2 * (n * (n * (E + 1))) + Sread C n E)
+
+/-- **`A_adj` by exact Gaussian elimination** (`aadjC`, PDF p. 30: "compute
+`A_adj := N B_lat⁻¹ ∈ ℤ^{(d+1)×(d+1)}` by exact Gaussian elimination in deterministic
+`(ln N)^{O(1)}` time"): for the entries of `B_lat` below `2^e`, `N < 2^L` and
+`2 (n² + e n + e + n + 1) + L + 1 ≤ E`, it returns `A_adj` in time `≤ Taadj = 8n³ C E² + 2n² C E²`
+and space `≤ Saadj = O(n² E + C E)`. -/
+theorem detB_aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) {e L E : ℕ}
+    (hb : ∀ j i, (b j i).natAbs < 2 ^ e) (hNL : N < 2 ^ L)
+    (hE : 2 * AdjElim.elimExp n e + L + 1 ≤ E) :
+    DetB (prim.aadjC N b) (aadj N b) (Taadj prim.C n E) (Saadj prim.C n E) := by
+  have hB : ∀ i j, ((blat b) i j).natAbs < 2 ^ e := fun i j => hb j i
+  have hloop := prim.detB_elimLoop (E := E) (blat b) hB (by omega)
+  have hreach := AdjElim.elimV_inv (blat b)
+  have hbits := bits_reach_le (E := E) hB (by omega) hreach
+  unfold aadjC
+  refine (DetB.bind_le hloop (prim.detB_adjReadC N hB hNL hE hreach) le_rfl ?_).of_out
+    (prim.out_aadjC N b)
+  simp only [Saadj]
+  omega
+
 end Primitives
 
 namespace Params
@@ -1369,15 +1610,20 @@ open _root_.IntegerFactorization.Comp Primitives LatDraw
 /-- The bit bound `L + n² + e n` of the `A_adj` entries, `e = C n³ L` (`n = d + 1`). -/
 abbrev Ba (C L : ℕ) : ℕ := L + (P.d + 1) * (P.d + 1) + C * (P.d + 1) ^ 3 * L * (P.d + 1)
 
+/-- The exponent condition on `E` for `A_adj` (`detB_aadjC`, the entries of `B_lat` below
+`2^{C n³ L}`, `n = d + 1`). -/
+abbrev EadjOK (C L E : ℕ) : Prop :=
+  2 * AdjElim.elimExp (P.d + 1) (C * (P.d + 1) ^ 3 * L) + L + 1 ≤ E
+
 /-- The time of the set-up. -/
 abbrev Tset (C L E : ℕ) : ℕ :=
-  (P.d + 1) * (C * L ^ 3 + C * E ^ 2) + C * (P.d + 1) ^ 6 * L ^ 3 + (C * lg P.N ^ C +
+  (P.d + 1) * (C * L ^ 3 + C * E ^ 2) + C * (P.d + 1) ^ 6 * L ^ 3 + (Taadj C (P.d + 1) E +
     (5 * (C * E ^ 2) + (P.d + 2) * (C * E ^ 2) + (5 * L + 2) * (3 * (C * E ^ 2))))
 
 /-- The space of the set-up. -/
 abbrev Sset (C L E : ℕ) : ℕ :=
   (P.d + 1) * (L + 1) + 1 + (E + 1 + C * E) + (L + 1) + (1 + C * (P.d + 1) ^ 3 * L) +
-    C * P.d ^ 3 * lg P.N + (P.d + 1) * ((P.d + 1) * (P.Ba C L + 1)) + (12 * (E + 1) + C * E) +
+    Saadj C (P.d + 1) E + (P.d + 1) * ((P.d + 1) * (P.Ba C L + 1)) + (12 * (E + 1) + C * E) +
     (E + 1) + C * (P.d + 1) ^ 3 * L
 
 theorem latSetupV_some {m : ℕ} {b A : Fin (P.d + 1) → Fin (P.d + 1) → ℤ} {η : ℤ}
@@ -1408,11 +1654,11 @@ theorem latSetupV_A_lt {m L : ℕ} (hNL : P.N < 2 ^ L) (hL : lg P.N ≤ L)
   exact aadj_natAbs_lt P.N b (P.latSetupV_b_lt prim hL h) hNL
 
 /-- **The set-up** (PDF p. 30: the standard basis, "apply deterministic `(3/4)`-LLL reduction",
-"compute `A_adj` … in deterministic `(ln N)^{O(1)}` time and `O(d³ ln N)` space", `η_{d+1}`). -/
-theorem detB_latSetup [StatedStepCosts prim.C] (m : ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N)
+"compute `A_adj` … by exact Gaussian elimination" (`detB_aadjC`), `η_{d+1}`). -/
+theorem detB_latSetup (m : ℕ) {L E : ℕ} (hN1 : 1 ≤ P.N)
     (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L)
     (hd : P.d + 1 ≤ L)
-    (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L) (hE : 10 * L + 6 ≤ E)
+    (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L) (hE : 10 * L + 6 ≤ E) (hEa : P.EadjOK prim.C L E)
     (hη : (etaV P.d P.G).natAbs < 2 ^ L) :
     DetB (latSetup prim P m) (latSetupV prim P m) (P.Tset prim.C L E) (P.Sset prim.C L E) := by
   have hlg : lg P.N ≤ L := lg_le_of_lt hNL hL1
@@ -1426,14 +1672,14 @@ theorem detB_latSetup [StatedStepCosts prim.C] (m : ℕ) {L E : ℕ} (hN1 : 1 �
   have hbe : Sized.bits (entV P.N m : Fin (P.d + 1) → ℤ) ≤ (P.d + 1) * (L + 1) :=
     bits_vec_le hentb
   unfold latSetup
-  refine DetB.bind_le hmap ?_ (t₂ := prim.C * (P.d + 1) ^ 6 * L ^ 3 + (prim.C * lg P.N ^ prim.C +
+  refine DetB.bind_le hmap ?_ (t₂ := prim.C * (P.d + 1) ^ 6 * L ^ 3 + (Taadj prim.C (P.d + 1) E +
     (5 * (prim.C * E ^ 2) + (P.d + 2) * (prim.C * E ^ 2) + (5 * L + 2) * (3 * (prim.C * E ^ 2)))))
     (s₂ := P.Sset prim.C L E - ((P.d + 1) * (L + 1) + 1 + (E + 1 + prim.C * E) + (L + 1)))
     (by simp only [Tset]; omega) (by simp only [Sset]; omega)
   refine DetB.bind_le (prim.detB_lllC P.N _ hlg) ?_
-    (t₂ := prim.C * lg P.N ^ prim.C + (5 * (prim.C * E ^ 2) + (P.d + 2) * (prim.C * E ^ 2) +
+    (t₂ := Taadj prim.C (P.d + 1) E + (5 * (prim.C * E ^ 2) + (P.d + 2) * (prim.C * E ^ 2) +
       (5 * L + 2) * (3 * (prim.C * E ^ 2))))
-    (s₂ := prim.C * P.d ^ 3 * lg P.N + (P.d + 1) * ((P.d + 1) * (P.Ba prim.C L + 1)) +
+    (s₂ := Saadj prim.C (P.d + 1) E + (P.d + 1) * ((P.d + 1) * (P.Ba prim.C L + 1)) +
       (12 * (E + 1) + prim.C * E) + (E + 1)) (by omega) ?_
   · unfold latSetupV
     rcases hb : prim.lllV P.N (fun j : Fin (P.d + 1) => entV P.N m j) with _ | b
@@ -1445,10 +1691,7 @@ theorem detB_latSetup [StatedStepCosts prim.C] (m : ℕ) {L E : ℕ} (hN1 : 1 �
       have hAb : Sized.bits (aadj P.N b) ≤ (P.d + 1) * ((P.d + 1) * (P.Ba prim.C L + 1)) :=
         bits_vec_le fun j => bits_vec_le fun i => bits_int_le (hA j i)
       have hηb := bits_int_le (natAbs_mono hη hLE)
-      simp only [aadjC]
-      have := (StatedStepCosts.aadj (C := prim.C) P.N P.d).time_le
-      have := (StatedStepCosts.aadj (C := prim.C) P.N P.d).space_le
-      refine DetB.bind_le (detB_charge _ _ _) ?_ (t₂ := 5 * (prim.C * E ^ 2) +
+      refine DetB.bind_le (prim.detB_aadjC P.N b hbl hNL hEa) ?_ (t₂ := 5 * (prim.C * E ^ 2) +
         (P.d + 2) * (prim.C * E ^ 2) + (5 * L + 2) * (3 * (prim.C * E ^ 2)))
         (s₂ := 12 * (E + 1) + prim.C * E + (E + 1)) (by omega) (by omega)
       refine DetB.bind_le (prim.detB_etaC P.d P.G hd hG hE) (detB_pure _) (t₂ := 0) (s₂ := 0)
@@ -1877,16 +2120,17 @@ abbrev Slat (C L E : ℕ) : ℕ :=
 /-- **The capped lattice draw of Lemma 4.2(2)** (`latDraw`: the set-up, the bounds of `B_R⁺`, and
 at most `⌈10(L̂₁+1)²⌉` proposals): expected time `≤ Tlat`, space `≤ Slat` on every coin
 sequence. -/
-theorem latDraw_costs [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
+theorem latDraw_costs (m r : ℕ) (R : Fin (P.d + 1) → ℕ) {L E : ℕ}
     (hN1 : 1 ≤ P.N)
     (hNL : P.N < 2 ^ L) (hL1 : 1 ≤ L) (hd : P.d + 1 ≤ L) (hdN : P.d ≤ P.N) (hG : P.G < 2 ^ L)
     (hE10 : 10 * L + 6 ≤ E) (hR : ∀ i, R i ≤ P.N + 1) (hr : r < P.N)
-    (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E) :
+    (hη0 : 0 ≤ etaV P.d P.G) (hηN : etaV P.d P.G ≤ P.N) (hE : P.EpropOK prim.C L E)
+    (hEa : P.EadjOK prim.C L E) :
     (latDraw prim P m r R).expTime ≤ (P.Tlat prim.C L E : ℝ≥0∞) ∧
       ∀ ω, (latDraw prim P m r R).space ω ≤ (P.Slat prim.C L E : ℕ) := by
   have hlg : lg P.N ≤ L := lg_le_of_lt hNL hL1
   have hηL : (etaV P.d P.G).natAbs < 2 ^ L := by omega
-  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hηL
+  have hS := P.detB_latSetup prim m hN1 hNL hL1 hd hdN hG hE10 hEa hηL
   have hcont_meas : ∀ st : Option (LatData P), (match st with
       | none => Comp.pure none
       | some (b, A, η) => latBounds prim P R η >>=ᶜ fun hK =>
@@ -2147,30 +2391,35 @@ theorem E_conds (C L d : ℕ) (hL : 1 ≤ L) (hd : d + 1 ≤ L) :
     C * L + L + 1 ≤ Ebig C L ∧ (C + 1) * (L * (d + 1) + d + 3) ≤ Ebig C L ∧
       10 * L + 6 ≤ Ebig C L ∧
       C * (d + 1) ^ 3 * L + (L + (d + 1) * (d + 1) + C * (d + 1) ^ 3 * L * (d + 1)) +
-        (C * (L + 4) + L + 3) + 2 * (d + 1) + 6 ≤ Ebig C L := by
+        (C * (L + 4) + L + 3) + 2 * (d + 1) + 6 ≤ Ebig C L ∧
+      2 * AdjElim.elimExp (d + 1) (C * (d + 1) ^ 3 * L) + L + 1 ≤ Ebig C L := by
   obtain ⟨j, rfl⟩ : ∃ j, L = d + 1 + j := ⟨L - (d + 1), by omega⟩
-  simp only [Ebig]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ring_nf <;> omega
+  simp only [Ebig, AdjElim.elimExp]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ring_nf <;> omega
 
 /-- The expected-time total: radii, `m_N`, `r_N`, the capped lattice draw. -/
 theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d ≤ L)
     (hp : p ≤ 9 * L) (hT : T ≤ 11 * L ^ 2) (hL : 1 ≤ L) (hA : 1 ≤ A) :
     ((6 * p + 5) * (C * E ^ 2) + (d + 1) * (4 * p + C * A)) + (3 * (C * E ^ 2) + (7 * (C * E ^ 2) +
       d * (4 * (C * E ^ 2)) + d * (C * E ^ 2) + (((d + 1) * (C * L ^ 3 + C * E ^ 2) +
-      C * (d + 1) ^ 6 * L ^ 3 + (C * A + (5 * (C * E ^ 2) + (d + 2) * (C * E ^ 2) +
+      C * (d + 1) ^ 6 * L ^ 3 + (Primitives.Taadj C (d + 1) E + (5 * (C * E ^ 2) +
+      (d + 2) * (C * E ^ 2) +
       (5 * L + 2) * (3 * (C * E ^ 2))))) + ((d + 1) * (3 * (C * E ^ 2)) +
       T * ((d + 1) * (C * (L + 4)) + ((d + 1) * (C * E ^ 2) + (d + 1) * (C * E ^ 2) +
         (d + 1) * ((d + 1) * (2 * (C * E ^ 2))) + (d + 1) * (4 * (C * E ^ 2)) +
         (d + 1) * ((d + 1) * (2 * (C * E ^ 2)) + C * E ^ 2)))))))
       ≤ 2 ^ 20 * (C + 1) ^ 3 * (L ^ 14 * A) := by
   subst hE
+  simp only [Primitives.Taadj]
   have hd1 : d + 1 ≤ L + 1 := by omega
   have hd2 : d + 2 ≤ L + 2 := by omega
   calc _ ≤ ((6 * (9 * L) + 5) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (L + 1) * (4 * (9 * L) + C * A)) + (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (7 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + L * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
       L * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (((L + 1) * (C * L ^ 3 +
-      C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 + (C * A +
+      C * (16 * (C + 1) * L ^ 5) ^ 2) + C * (L + 1) ^ 6 * L ^ 3 +
+      ((L + 1) * (2 * ((L + 1) * ((L + 1) * (4 * (C * (16 * (C + 1) * L ^ 5) ^ 2))))) +
+        (L + 1) * ((L + 1) * (2 * (C * (16 * (C + 1) * L ^ 5) ^ 2))) +
       (5 * (C * (16 * (C + 1) * L ^ 5) ^ 2) + (L + 2) * (C * (16 * (C + 1) * L ^ 5) ^ 2) +
       (5 * L + 2) * (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2))))) +
       ((L + 1) * (3 * (C * (16 * (C + 1) * L ^ 5) ^ 2)) +
@@ -2187,14 +2436,14 @@ theorem time_arith (C L A d p T E : ℕ) (hE : E = 16 * (C + 1) * L ^ 5) (hd : d
       omega
 
 /-- The space total (with `P ≤ 9L`, `lg max(W_cut, W+1) ≤ L + 1` already substituted). -/
-theorem space_arith (P : Params) (C L A : ℕ) (hLN : lg P.N = L) (hd : P.d + 1 ≤ L)
+theorem space_arith (P : Params) (C L A : ℕ) (hd : P.d + 1 ≤ L)
     (hA : 1 ≤ A) :
     (12 * (Ebig C L + 1) + C * Ebig C L) + (9 * L + 1) + (P.d + 1) * (L + 2) + (L + 2) +
       (36 * L + 2 + C * (9 * L)) +
       (P.d + 1) * (L + 2) + (5 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) +
       (9 * (Ebig C L + 1) + 2 * (C * Ebig C L)) + (L + 1) + P.Slat C L (Ebig C L) ≤
       2 ^ 20 * (C + 1) ^ 2 * (L ^ 8 * A) := by
-  simp only [Params.Slat, Params.Sset, Params.Sprop, Params.Ba, Ebig, hLN]
+  simp only [Params.Slat, Params.Sset, Params.Sprop, Params.Ba, Ebig]
   generalize P.d = d at *
   let F : ℕ → ℕ := fun d =>
     (12 * (16 * (C + 1) * L ^ 5 + 1) + C * (16 * (C + 1) * L ^ 5)) + (9 * L + 1) +
@@ -2202,7 +2451,7 @@ theorem space_arith (P : Params) (C L A : ℕ) (hLN : lg P.N = L) (hd : P.d + 1 
       (d + 1) * (L + 2) + (5 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) +
       (L + 1) + (9 * (16 * (C + 1) * L ^ 5 + 1) + 2 * (C * (16 * (C + 1) * L ^ 5))) + (L + 1) +
       ((d + 1) * (L + 1) + 1 + (16 * (C + 1) * L ^ 5 + 1 + C * (16 * (C + 1) * L ^ 5)) + (L + 1) +
-        (1 + C * (d + 1) ^ 3 * L) + C * d ^ 3 * L +
+        (1 + C * (d + 1) ^ 3 * L) + Primitives.Saadj C (d + 1) (16 * (C + 1) * L ^ 5) +
         (d + 1) * ((d + 1) * (L + (d + 1) * (d + 1) + C * (d + 1) ^ 3 * L * (d + 1) + 1)) +
         (12 * (16 * (C + 1) * L ^ 5 + 1) + C * (16 * (C + 1) * L ^ 5)) +
         (16 * (C + 1) * L ^ 5 + 1) + C * (d + 1) ^ 3 * L +
@@ -2218,9 +2467,10 @@ theorem space_arith (P : Params) (C L A : ℕ) (hLN : lg P.N = L) (hd : P.d + 1 
   show F d ≤ _
   have h1 : F d ≤ F L := by
     have : d ≤ L := by omega
-    simp only [F]; gcongr
+    simp only [F, Primitives.Saadj, Primitives.Sloop, Primitives.Shalf, Primitives.Sread]
+    gcongr
   refine h1.trans ?_
-  simp only [F]
+  simp only [F, Primitives.Saadj, Primitives.Sloop, Primitives.Shalf, Primitives.Sread]
   obtain ⟨l, rfl⟩ : ∃ l, L = l + 1 := ⟨L - 1, by omega⟩
   obtain ⟨a, rfl⟩ : ∃ a, A = a + 1 := ⟨A - 1, by omega⟩
   ring_nf
@@ -2255,7 +2505,8 @@ theorem lap_conds (hf : C.LapFacts) :
     prim.C * lg C.N + lg C.N + 1 ≤ Ebig prim.C (lg C.N) ∧
       (prim.C + 1) * C.Hh (lg C.N) ≤ Ebig prim.C (lg C.N) ∧
       10 * lg C.N + 6 ≤ Ebig prim.C (lg C.N) ∧
-      C.P.EpropOK prim.C (lg C.N) (Ebig prim.C (lg C.N)) :=
+      C.P.EpropOK prim.C (lg C.N) (Ebig prim.C (lg C.N)) ∧
+      C.P.EadjOK prim.C (lg C.N) (Ebig prim.C (lg C.N)) :=
   E_conds prim.C (lg C.N) C.d (one_le_lg _) hf.dL
 
 /-- **Lemma 4.2(2), expected time** (PDF p. 29: "There is a uniform zero-error Las Vegas Turing
@@ -2273,7 +2524,7 @@ theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : Lar
   have hf := lapFacts hP hL hH hR
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
-  obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
+  obtain ⟨c1, c2, c3, c4, c5⟩ := lap_conds prim hf
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, -⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
@@ -2301,7 +2552,7 @@ theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : Lar
     rw [hr.out, Option.some.injEq] at hro
     subst hro
     exact (Params.latDraw_costs prim C.P _ _ R hf.N1 hNL hL1 hf.dL hf.dN hGL c3 hR' hrN hf.η0
-      hf.ηN c4).1
+      hf.ηN c4 c5).1
   · have key := time_arith prim.C (lg C.N) (lg C.N ^ prim.C) C.d C.P.prec C.P.Tel
       (Ebig prim.C (lg C.N)) rfl (by have := hf.dL; omega) hf.p hf.T hL1
       (Nat.one_le_pow _ _ hL1)
@@ -2319,7 +2570,7 @@ theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : 
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
   have hL1 : 1 ≤ lg C.N := one_le_lg _
-  obtain ⟨c1, c2, c3, c4⟩ := lap_conds prim hf
+  obtain ⟨c1, c2, c3, c4, c5⟩ := lap_conds prim hf
   have hGL : C.P.G < 2 ^ lg C.N := lt_of_le_of_lt hf.GN hNL
   obtain ⟨m₀, hm, hmN⟩ := C.detB_mNC prim hf.N1 hNL hL1 hf.g0 hf.g1 c1
   obtain ⟨r₀, hr, hrN⟩ := C.detB_rNC prim hf.N1 hNL hf.g0 hf.g1 hf.hb hf.M hf.W c2
@@ -2340,7 +2591,7 @@ theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : 
       (36 * L + 2 + prim.C * (9 * L)) + (C.P.d + 1) * (L + 2) +
       (5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) + (L + 1) +
       Slat ≤ 2 ^ 20 * (prim.C + 1) ^ 2 * (L ^ 8 * L ^ prim.C) :=
-    space_arith C.P prim.C L (L ^ prim.C) rfl hf.dL (Nat.one_le_pow _ _ hL1)
+    space_arith C.P prim.C L (L ^ prim.C) hf.dL (Nat.one_le_pow _ _ hL1)
   obtain ⟨S, hS⟩ : ∃ S, S = (12 * (E + 1) + prim.C * E) + ((C.P.prec + 1) +
       ((C.P.d + 1) * (lg C.P.Wm + 1) + (lg C.P.Wm + 1) + (4 * C.P.prec + 2 +
         prim.C * C.P.prec))) + (C.P.d + 1) * (L + 2) + (5 * (E + 1) + 2 * (prim.C * E)) +
@@ -2356,7 +2607,7 @@ theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : 
   have hbR : Sized.bits R ≤ (C.P.d + 1) * (L + 2) := bits_vec_le fun i =>
     bits_nat_le (lt_of_le_of_lt (hR' i) (by rw [pow_succ]; omega))
   have hlat := (Params.latDraw_costs prim C.P m₀ r₀ R hf.N1 hNL hL1 hf.dL hf.dN hGL c3 hR' hrN
-    hf.η0 hf.ηN c4).2
+    hf.η0 hf.ηN c4 c5).2
   have hrest : ∀ ω'', (C.mNC prim >>=ᶜ fun m => C.rNC prim >>=ᶜ fun r =>
       Params.latDraw prim C.P m r R).space ω'' ≤
       (((5 * (E + 1) + 2 * (prim.C * E)) + (L + 1) + (9 * (E + 1) + 2 * (prim.C * E)) +

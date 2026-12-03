@@ -147,9 +147,51 @@ theorem finB_entC {n : ℕ} (N m : ℕ) (j : Fin n) : (prim.entC N m j).FinB := 
 theorem finB_lllC {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : (prim.lllC N e).FinB := by
   unfold lllC; finB_tac
 
-theorem finB_aadjC {_sc : StatedStepCosts prim.C} {n : ℕ} (N d : ℕ)
-    (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).FinB :=
-  Comp.finB_charge _ _ _
+theorem finB_elimEntryC (D D' a x y : ℤ) : (prim.elimEntryC D D' a x y).FinB := by
+  unfold elimEntryC
+  split_ifs
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+      fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ =>
+        Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n)
+    (X : Fin n → Fin n → ℤ) : (prim.elimRowOpC D D' u r X).FinB :=
+  Comp.finB_mapC _ fun i => by
+    split_ifs
+    · exact Comp.finB_pure _
+    · exact Comp.finB_mapC _ fun _ => prim.finB_elimEntryC _ _ _ _ _
+
+theorem finB_elimPassC {n : ℕ} (k : ℕ) (s : Option (AdjElim.ElimSt n)) :
+    (prim.elimPassC k s).FinB := by
+  rcases s with _ | ⟨D, U, V⟩
+  · exact Comp.finB_pure _
+  · by_cases hk : k < n
+    · simp only [elimPassC, hk, ↓reduceDIte]
+      rcases AdjElim.pivotRow U k hk with _ | r
+      · exact Comp.finB_pure _
+      · exact Comp.finB_bind (prim.finB_elimRowOpC _ _ _ _ _) fun _ =>
+          Comp.finB_bind (prim.finB_elimRowOpC _ _ _ _ _) fun _ => Comp.finB_pure _
+    · simp only [elimPassC, hk, ↓reduceDIte]; exact Comp.finB_pure _
+
+theorem finB_adjReadEntryC (N : ℕ) (ε D v : ℤ) : (prim.adjReadEntryC N ε D v).FinB := by
+  unfold adjReadEntryC
+  split_ifs
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ =>
+      Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_adjReadC {n : ℕ} (N : ℕ) (s : Option (AdjElim.ElimSt n)) :
+    (prim.adjReadC N s).FinB := by
+  rcases s with _ | ⟨D, U, V⟩
+  · exact Comp.finB_pure _
+  · refine Comp.finB_mapC _ fun l => ?_
+    rcases AdjElim.readRow U l with _ | j
+    · exact Comp.finB_pure _
+    · exact Comp.finB_mapC _ fun _ => prim.finB_adjReadEntryC _ _ _ _
+
+theorem finB_aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N b).FinB :=
+  Comp.finB_bind (Comp.finB_iterate (prim.finB_elimPassC) _ _) fun _ => prim.finB_adjReadC _ _
 
 theorem finB_pow2C (k : ℕ) : (prim.pow2C k).FinB := by unfold pow2C pow2Pass; finB_tac
 
@@ -158,7 +200,7 @@ theorem finB_csqrtC (X : ℤ) (f : ℕ) (lo hi : ℤ) : (prim.csqrtC X f lo hi).
 
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_entC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lllC _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_aadjC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_aadjC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_pow2C _ _)
 macro_rules
   | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_csqrtC _ _ _ _ _)
@@ -175,7 +217,7 @@ variable (prim : Primitives) (P : Params)
 
 open Primitives
 
-theorem finB_latSetup [StatedStepCosts prim.C]
+theorem finB_latSetup
     (m : ℕ) : (latSetup prim P m).FinB := by unfold latSetup; finB_tac
 
 theorem finB_latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) : (latBounds prim P R η).FinB := by
@@ -189,7 +231,7 @@ theorem finB_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) �
   · exact Comp.finB_pure _
   · exact prim.finB_propDetC _ _ _ _ _ _ _
 
-theorem finB_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+theorem finB_latDraw (m r : ℕ)
     (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).FinB := by
   unfold latDraw
   refine Comp.finB_bind (finB_latSetup prim P m) fun st => ?_

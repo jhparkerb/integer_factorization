@@ -71,6 +71,7 @@ import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec6.Gauss
 import IntegerFactorization.Sec6.GaussComp
 import IntegerFactorization.Sec6.Caps
+import IntegerFactorization.Sec6.AdjElim
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec6.LagrangeGaussComp
 import IntegerFactorization.Sec6.RadiusDraw

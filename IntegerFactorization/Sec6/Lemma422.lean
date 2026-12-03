@@ -41,7 +41,7 @@ variable (prim : Primitives) (P : Params)
 open LatDraw in
 /-- **A capped lattice draw accepts only points of `B_R`** (PDF p. 30: "accepting iff
 `c̃ ∈ B_R`"): on every coin sequence an output `c̃` has `|c̃ᵢ| ≤ Rᵢ`. -/
-theorem allOut_latDraw [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
+theorem allOut_latDraw (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
     (latDraw prim P m r R).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ R i := by
   unfold latDraw
   refine Comp.allOut_bind_any fun st => ?_

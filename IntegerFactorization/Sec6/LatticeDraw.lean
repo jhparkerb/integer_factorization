@@ -1,4 +1,5 @@
 import IntegerFactorization.Sec6.GboxDraw
+import IntegerFactorization.Sec6.AdjElim
 import IntegerFactorization.Sec6.LagrangeGaussComp
 import IntegerFactorization.StatedStepCosts
 import IntegerFactorization.Sec4.FiberParam
@@ -36,9 +37,11 @@ proof). `m_N` and `r_N` (Definition 4.1(2), PDF p. 28) are inputs too.
 
 ## The computation
 * `Params.latSetup`: the standard basis (its entries `−m_Nⁱ mod N` by the §2.1 primitives
-  `modpow` and `add`), the §2.1 primitive `lll` on it, `A_adj` charged at the cost the paper
-  states, and `η_{d+1}` (computed from `X = (d+1)² 2^{d+2} G²` as `⌈√X⌉` by binary search over the
-  primitives `add`, `divmod`, `mul`; the paper states no cost for it, so its §2.1 arithmetic is
+  `modpow` and `add`), the §2.1 primitive `lll` on it, `A_adj` by exact (fraction-free)
+  Gaussian elimination on `[B_lat | I]` with the primitives `mul`, `add`, `divmod` (`aadjC`; its
+  value `out_aadjC`, from `AdjElim.readV_elimV`), and `η_{d+1}` (computed from
+  `X = (d+1)² 2^{d+2} G²` as `⌈√X⌉` by binary search over the primitives `add`, `divmod`, `mul`;
+  the paper states no cost for it, so its §2.1 arithmetic is
   charged at §2.1 cost and its comparisons are free).
 * `Params.latProp`: one proposal: `d+1` capped uniform draws (`x_i = u_i − (R_i + η)`, `u_i` uniform
   on `{0, …, 2(R_i + η)}`), then `y`, `k`, `c̃` by the arithmetic primitives (the paper derives no
@@ -863,16 +866,166 @@ theorem meas_lllC {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : (prim.lllC N e).Meas
   · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
   · exact Comp.meas_pure _
 
-/-- "compute `A_adj := N B_lat⁻¹ ∈ ℤ^{(d+1)×(d+1)}` by exact Gaussian elimination in deterministic
-`(ln N)^{O(1)}` time and `O(d³ ln N)` space" (PDF p. 30). The paper states this cost without
-deriving it, so `A_adj` is charged at it, the field `aadj` of `StatedStepCosts`: time within
-`C · (lg N)^C`, space within `C · d³ · lg N`. -/
-noncomputable def aadjC [sc : StatedStepCosts prim.C] {n : ℕ} (N d : ℕ)
-    (b : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
-  Comp.charge (sc.aadj N d).time (sc.aadj N d).space (aadj N b)
-theorem meas_aadjC [StatedStepCosts prim.C] {n : ℕ} (N d : ℕ)
-    (b : Fin n → Fin n → ℤ) : (prim.aadjC N d b).Meas :=
-  Comp.meas_charge _ _ _
+/-- One entry of a pass of the elimination (`AdjElim.rowOp`): `(D' x − a y) / D` by `mul`, `mul`,
+`add` and `divmod` (§2.1); the zero test of `D` before `divmod` is not charged (the paper charges no
+test). -/
+noncomputable def elimEntryC (D D' a x y : ℤ) : Comp ℤ :=
+  if h : D = 0 then Comp.pure 0 else
+  (prim.mul D' x).run >>=ᶜ fun p => (prim.mul a y).run >>=ᶜ fun q =>
+  (prim.add p (-q)).run >>=ᶜ fun t => (prim.divmod t D h).run >>=ᶜ fun qr => Comp.pure qr.1
+
+theorem out_elimEntryC (D D' a x y : ℤ) (ω : ℕ → Bool) :
+    (prim.elimEntryC D D' a x y).out ω = some ((D' * x + -(a * y)) / D) := by
+  unfold elimEntryC
+  split_ifs with h
+  · rw [h, Int.ediv_zero]; rfl
+  · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]; rfl
+
+theorem meas_elimEntryC (D D' a x y : ℤ) : (prim.elimEntryC D D' a x y).Meas := by
+  unfold elimEntryC
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
+      fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ =>
+        Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+
+/-- The row operation of one pass on a half `X` of `[B | I]` (`AdjElim.rowOp`): row `r` kept, every
+other row `i` replaced entry by entry (`elimEntryC`). -/
+noncomputable def elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n)
+    (X : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
+  Comp.mapC n fun i => if i = r then Comp.pure (X r) else
+    Comp.mapC n fun c => prim.elimEntryC D D' (u i) (X i c) (X r c)
+
+theorem out_elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n) (X : Fin n → Fin n → ℤ)
+    (ω : ℕ → Bool) : (prim.elimRowOpC D D' u r X).out ω = some (AdjElim.rowOp D D' u r X) := by
+  refine Comp.out_mapC _ (fun i ω => ?_) ω
+  by_cases hi : i = r
+  · rw [ite_eq_left hi]
+    show some (X r) = some fun c => AdjElim.rowOp D D' u r X i c
+    simp [AdjElim.rowOp, hi]
+  · rw [ite_eq_right hi]
+    refine Comp.out_mapC _ (fun c ω => ?_) ω
+    rw [prim.out_elimEntryC]
+    simp [AdjElim.rowOp, hi]
+
+theorem meas_elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n) (X : Fin n → Fin n → ℤ) :
+    (prim.elimRowOpC D D' u r X).Meas :=
+  Comp.meas_mapC _ fun i => by
+    split_ifs
+    · exact Comp.meas_pure _
+    · exact Comp.meas_mapC _ fun _ => prim.meas_elimEntryC _ _ _ _ _
+
+/-- Pass `k` of the elimination (`AdjElim.passV`): the pivot search (comparisons and zero tests,
+not charged), then the row operation on both halves of `[B | I]`; `none` when column `k` has no
+pivot (then `det B_lat = 0`, `AdjElim.det_eq_zero_of_no_pivot`). -/
+noncomputable def elimPassC {n : ℕ} (k : ℕ) :
+    Option (AdjElim.ElimSt n) → Comp (Option (AdjElim.ElimSt n))
+  | none => Comp.pure none
+  | some (D, U, V) =>
+    if hk : k < n then
+      match AdjElim.pivotRow U k hk with
+      | none => Comp.pure none
+      | some r =>
+        prim.elimRowOpC D (U r ⟨k, hk⟩) (fun i => U i ⟨k, hk⟩) r U >>=ᶜ fun U' =>
+        prim.elimRowOpC D (U r ⟨k, hk⟩) (fun i => U i ⟨k, hk⟩) r V >>=ᶜ fun V' =>
+          Comp.pure (some (U r ⟨k, hk⟩, U', V'))
+    else Comp.pure (some (D, U, V))
+
+theorem out_elimPassC {n : ℕ} (k : ℕ) (s : Option (AdjElim.ElimSt n)) (ω : ℕ → Bool) :
+    (prim.elimPassC k s).out ω = some (AdjElim.passV k s) := by
+  rcases s with _ | ⟨D, U, V⟩
+  · rfl
+  · by_cases hk : k < n
+    · simp only [elimPassC, AdjElim.passV, hk, ↓reduceDIte]
+      rcases AdjElim.pivotRow U k hk with _ | r
+      · rfl
+      · simp only [Comp.out_bind, prim.out_elimRowOpC, Option.bind_some]; rfl
+    · simp only [elimPassC, AdjElim.passV, hk, ↓reduceDIte]; rfl
+
+theorem meas_elimPassC {n : ℕ} (k : ℕ) (s : Option (AdjElim.ElimSt n)) :
+    (prim.elimPassC k s).Meas := by
+  rcases s with _ | ⟨D, U, V⟩
+  · exact Comp.meas_pure _
+  · by_cases hk : k < n
+    · simp only [elimPassC, hk, ↓reduceDIte]
+      rcases AdjElim.pivotRow U k hk with _ | r
+      · exact Comp.meas_pure _
+      · exact Comp.meas_bind (prim.meas_elimRowOpC _ _ _ _ _) fun _ =>
+          Comp.meas_bind (prim.meas_elimRowOpC _ _ _ _ _) fun _ => Comp.meas_pure _
+    · simp only [elimPassC, hk, ↓reduceDIte]; exact Comp.meas_pure _
+
+/-- One entry of the readout: `ε N v / (ε D)` by `mul` and `divmod` (§2.1), `ε = ±1` the sign of
+the pivot permutation (multiplications by a sign and the zero test before `divmod` are not
+charged). -/
+noncomputable def adjReadEntryC (N : ℕ) (ε D v : ℤ) : Comp ℤ :=
+  if h : ε * D = 0 then Comp.pure 0 else
+  (prim.mul N v).run >>=ᶜ fun p => (prim.divmod (ε * p) (ε * D) h).run >>=ᶜ fun qr =>
+    Comp.pure qr.1
+
+theorem out_adjReadEntryC (N : ℕ) (ε D v : ℤ) (ω : ℕ → Bool) :
+    (prim.adjReadEntryC N ε D v).out ω = some (ε * ((N : ℤ) * v) / (ε * D)) := by
+  unfold adjReadEntryC
+  split_ifs with h
+  · rw [h, Int.ediv_zero]; rfl
+  · simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]; rfl
+
+theorem meas_adjReadEntryC (N : ℕ) (ε D v : ℤ) : (prim.adjReadEntryC N ε D v).Meas := by
+  unfold adjReadEntryC
+  split_ifs
+  · exact Comp.meas_pure _
+  · exact Comp.meas_bind (DetCost.meas_run _) fun _ =>
+      Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
+
+/-- The readout after the passes (`AdjElim.readV`): row `l` of `A_adj` is `ε N V_j / (ε D)`, `j`
+the pivot row of column `l` (found by zero tests) and `ε` the sign of the pivot permutation
+(comparisons and a product of signs, not charged). -/
+noncomputable def adjReadC {n : ℕ} (N : ℕ) :
+    Option (AdjElim.ElimSt n) → Comp (Fin n → Fin n → ℤ)
+  | none => Comp.pure fun _ _ => 0
+  | some (D, U, V) => Comp.mapC n fun l => match AdjElim.readRow U l with
+    | none => Comp.pure fun _ => 0
+    | some j => Comp.mapC n fun s => prim.adjReadEntryC N (AdjElim.pivSign U) D (V j s)
+
+theorem out_adjReadC {n : ℕ} (N : ℕ) (s : Option (AdjElim.ElimSt n)) (ω : ℕ → Bool) :
+    (prim.adjReadC N s).out ω = some (AdjElim.readV N s) := by
+  rcases s with _ | ⟨D, U, V⟩
+  · rfl
+  · refine Comp.out_mapC _ (fun l ω => ?_) ω
+    simp only [AdjElim.readV]
+    rcases AdjElim.readRow U l with _ | j
+    · rfl
+    · exact Comp.out_mapC _ (fun s ω => prim.out_adjReadEntryC _ _ _ _ ω) ω
+
+theorem meas_adjReadC {n : ℕ} (N : ℕ) (s : Option (AdjElim.ElimSt n)) :
+    (prim.adjReadC N s).Meas := by
+  rcases s with _ | ⟨D, U, V⟩
+  · exact Comp.meas_pure _
+  · refine Comp.meas_mapC _ fun l => ?_
+    rcases AdjElim.readRow U l with _ | j
+    · exact Comp.meas_pure _
+    · exact Comp.meas_mapC _ fun _ => prim.meas_adjReadEntryC _ _ _ _
+
+/-- "compute `A_adj := N B_lat⁻¹ ∈ ℤ^{(d+1)×(d+1)}` by exact Gaussian elimination" (PDF p. 30):
+fraction-free Gauss–Jordan elimination on `[B_lat | I]` (`AdjElim`), `n` passes of §2.1 `mul`,
+`add`, `divmod` in an overwrite loop (`Comp.iterate`, its state `(D, U, V)` overwritten at each
+pass), then the readout `ε N V_j / (ε D)` by `mul` and `divmod`. Its value is `A_adj`
+(`out_aadjC`); its time and space are `Primitives.detB_aadjC` (Sec6/LapSamplerCost.lean). -/
+noncomputable def aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
+  Comp.iterate prim.elimPassC (List.range n) (some (AdjElim.initSt fun s j => b j s)) >>=ᶜ
+    prim.adjReadC N
+
+/-- **The elimination computes `A_adj`**: `aadjC` returns `N adj(B_lat) / det B_lat`
+(`AdjElim.readV_elimV`). -/
+theorem out_aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) (ω : ℕ → Bool) :
+    (prim.aadjC N b).out ω = some (aadj N b) := by
+  unfold aadjC
+  rw [Comp.out_bind, Comp.out_iterate_foldl _ (fun k s => AdjElim.passV k s)
+    (fun k s ω => prim.out_elimPassC k s ω), Option.bind_some, prim.out_adjReadC]
+  have h := AdjElim.readV_elimV N (blat b)
+  exact congrArg some h
+
+theorem meas_aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) : (prim.aadjC N b).Meas :=
+  Comp.meas_bind (Comp.meas_iterate _ (prim.meas_elimPassC) _ _) fun _ => prim.meas_adjReadC _ _
 
 /-- One pass of `pow2C`: `p ↦ 2p` by `mul` (§2.1). -/
 noncomputable def pow2Pass (_ : Unit) (p : ℤ) : Comp ℤ := (prim.mul 2 p).run
@@ -1025,11 +1178,11 @@ abbrev LatData := (Fin (P.d + 1) → Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) �
 
 /-- The deterministic setup (PDF p. 30): the standard basis of `Λ_{d+1}`, `(3/4)`-LLL on it,
 `A_adj`, and `η_{d+1}`. -/
-noncomputable def latSetup [StatedStepCosts prim.C] (m : ℕ) : Comp (Option (LatData P)) :=
+noncomputable def latSetup (m : ℕ) : Comp (Option (LatData P)) :=
   Comp.mapC (P.d + 1) (prim.entC P.N m) >>=ᶜ fun e =>
   prim.lllC P.N e >>=ᶜ fun bo => match bo with
   | none => Comp.pure none
-  | some b => prim.aadjC P.N P.d b >>=ᶜ fun A => prim.etaC P.d P.G >>=ᶜ fun η =>
+  | some b => prim.aadjC P.N b >>=ᶜ fun A => prim.etaC P.d P.G >>=ᶜ fun η =>
       Comp.pure (some (b, A, η))
 
 /-- Its value. -/
@@ -1062,7 +1215,7 @@ noncomputable def latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 
 /-- **The lattice-point sampler of Lemma 4.2(2)** given the radii `R` (PDF p. 30), with its
 rejection loop capped at `⌈10(L̂₁+1)²⌉` proposals and each coordinate draw at `⌈10(L̂₁+1)²⌉`
 attempts (PDF p. 29). Inputs: `m = m_N`, `r = r_N`. -/
-noncomputable def latDraw [StatedStepCosts prim.C] (m r : ℕ)
+noncomputable def latDraw (m r : ℕ)
     (R : Fin (P.d + 1) → ℕ) : Comp (Option (Fin (P.d + 1) → ℤ)) :=
   latSetup prim P m >>=ᶜ fun st => match st with
   | none => Comp.pure none
@@ -1071,7 +1224,7 @@ noncomputable def latDraw [StatedStepCosts prim.C] (m r : ℕ)
 
 /-! #### Values, measurability, returning a value -/
 
-theorem out_latSetup [StatedStepCosts prim.C] (m : ℕ) (ω : ℕ → Bool) :
+theorem out_latSetup (m : ℕ) (ω : ℕ → Bool) :
     (latSetup prim P m).out ω = some (latSetupV prim P m) := by
   simp only [latSetup, Comp.out_bind]
   rw [Comp.out_mapC _ (f := prim.entC P.N m) (v := fun j => entV P.N m j)
@@ -1079,15 +1232,15 @@ theorem out_latSetup [StatedStepCosts prim.C] (m : ℕ) (ω : ℕ → Bool) :
   unfold latSetupV
   rcases prim.lllV P.N (fun j : Fin (P.d + 1) => entV P.N m j) with _ | b
   · rfl
-  · simp only [Comp.out_bind, aadjC, prim.out_etaC, Option.bind_some]
+  · simp only [Comp.out_bind, prim.out_aadjC, prim.out_etaC, Option.bind_some]
     rfl
 
-theorem meas_latSetup [StatedStepCosts prim.C] (m : ℕ) : (latSetup prim P m).Meas := by
+theorem meas_latSetup (m : ℕ) : (latSetup prim P m).Meas := by
   refine Comp.meas_bind (Comp.meas_mapC _ fun _ => prim.meas_entC _ _ _) fun _ =>
     Comp.meas_bind (prim.meas_lllC _ _) fun bo => ?_
   rcases bo with _ | b
   · exact Comp.meas_pure _
-  · exact Comp.meas_bind (prim.meas_aadjC _ _ _) fun _ =>
+  · exact Comp.meas_bind (prim.meas_aadjC _ _) fun _ =>
       Comp.meas_bind (prim.meas_etaC _ _) fun _ => Comp.meas_pure _
 
 theorem out_latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) (ω : ℕ → Bool) :
@@ -1115,7 +1268,7 @@ theorem returns_latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1)
   · exact fun _ => rfl
   · exact Comp.returns_of_out (prim.out_propDetC _ _ _ _ _ _ _)
 
-theorem meas_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+theorem meas_latDraw (m r : ℕ)
     (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Meas := by
   refine Comp.meas_bind (meas_latSetup prim P m) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
@@ -1125,7 +1278,7 @@ theorem meas_latDraw [StatedStepCosts prim.C] (m r : ℕ)
 
 /-- **The sampler returns a value on every coin sequence** (Lemma 4.2(2): "Capping its inner LLL-box
 rejection loop … runs in deterministic `(ln N)^{O(1)}` time", PDF p. 29). -/
-theorem returns_latDraw [StatedStepCosts prim.C] (m r : ℕ)
+theorem returns_latDraw (m r : ℕ)
     (R : Fin (P.d + 1) → ℕ) : (latDraw prim P m r R).Returns := by
   refine Comp.returns_bind (Comp.returns_of_out (out_latSetup prim P m)) fun st => ?_
   rcases st with _ | ⟨b, A, η⟩
@@ -1474,7 +1627,7 @@ theorem c0_coset : InCoset C.N (C.mN : ℤ) (C.rN : ℤ) (c0v C.P C.rN) := by
   simp
 
 /-- The lattice sampler reduces to the capped loop on its setup's values. -/
-theorem latDraw_outProb [StatedStepCosts prim.C] {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : ℤ}
+theorem latDraw_outProb {b A : Fin (C.d + 1) → Fin (C.d + 1) → ℤ} {η : ℤ}
     (hs : latSetupV prim C.P C.mN = some (b, A, η)) (R : Fin (C.d + 1) → ℕ)
     (Q : Option C.Vec → Prop) :
     (latDraw prim C.P C.mN C.rN R).outProb Q =
@@ -1507,7 +1660,7 @@ include hP hL hB in
 /-- **Given acceptance, the output is exactly `Unif(L̃_N ∩ B_R)`** (PDF p. 30: "so accepted
 samples follow `Unif(L̃_N ∩ B_R)` exactly"): every `c̃ ∈ L̃_N ∩ B_R` has the same probability
 `κ`, every other vector probability `0`. -/
-theorem latDraw_some [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) :
+theorem latDraw_some (R : Fin (C.d + 1) → ℕ) :
     ∃ κ : ℝ≥0∞, (∀ c : C.Vec, C.InLN c → (∀ s, |c s| ≤ R s) →
         (latDraw prim C.P C.mN C.rN R).outProb (· = some c) = κ) ∧
       ∀ c : C.Vec, ¬ (C.InLN c ∧ ∀ s, |c s| ≤ R s) →
@@ -1839,7 +1992,7 @@ include hP hL hB in
 /-- **The capped timeout**: with `T = ⌈10(L̂₁+1)²⌉` proposals and coordinate attempts, the
 sampler times out with probability `≤ (1/4)^{10(ln N)²} + 11(ln N)²(d+1) 2^{−10(ln N)²} ≤
 e^{−5(ln N)²}` (PDF p. 30). -/
-theorem latDraw_none_le [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ)
+theorem latDraw_none_le (R : Fin (C.d + 1) → ℕ)
     (hR : ∀ i, C.P.Wcut ≤ R i) :
     (latDraw prim C.P C.mN C.rN R).outProb (· = none) ≤
       ENNReal.ofReal ((1 / 4 : ℝ) ^ (10 * log C.N ^ 2) +

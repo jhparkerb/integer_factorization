@@ -4,14 +4,15 @@ import IntegerFactorization.CostModel
 # The steps whose cost the paper states: a hypothesis of `Theorem_1_1`
 
 Besides the §2.1 primitives (`Primitives`), the paper states the cost of a few larger steps
-without deriving it from primitives: `A_adj`, `Γ̃(X)`, the quantities
+without deriving it from primitives: `Γ̃(X)`, the quantities
 of Lemma 2.8, and so on (`docs/costs.md` §B). A step whose
 cost the paper states but which `Factor` performs as a composition of §2.1 primitives has no
 field: it is charged those primitives, and its stated bound is a theorem (the enumeration of the
 primes `p ≤ B` and of the factor bases, `PhaseC.enumC`, bounded by `PhaseC.detB_enumC`; the
 evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemma 3.6(2), `DescCtx.nonSkewC` and `DescCtx.boxPtC`; `w̃` from a
 factorization, `Primitives.wtC`; Gaussian elimination over `𝔽₂`, `PhaseC.gaussC`, bounded by
-`PhaseC.detB_gaussC_of_le`). The algorithm `Factor` charges each
+`PhaseC.detB_gaussC_of_le`; `A_adj` by fraction-free Gaussian elimination,
+`Primitives.aadjC`, bounded by `Primitives.detB_aadjC`). The algorithm `Factor` charges each
 step of the first kind through one field of the
 class `StatedStepCosts`, which `Theorem_1_1` takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
@@ -76,10 +77,6 @@ class StatedStepCosts (C : ℕ) : Type where
   of Lemma 4.2(2): "by binary search in `⌈log₂ W⌉` steps (time `(ln N)^{O(1)}`, space
   `O(P)`)". -/
   radiusSearch : (N P : ℕ) → StatedCost (C * lg N ^ C) (C * P)
-  /-- `A_adj := N B_lat⁻¹` in dimension `d + 1` (`aadjC`). PDF p. 30: "compute
-  `A_adj := N B_lat⁻¹` … by exact Gaussian elimination in deterministic `(ln N)^{O(1)}` time and
-  `O(d³ ln N)` space". -/
-  aadj : (N d : ℕ) → StatedCost (C * lg N ^ C) (C * d ^ 3 * lg N)
   /-- The parameters of Definition 2.7 and the test `ParamsValid(N)` (`paramsC`). PDF p. 12,
   Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
   deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
@@ -109,7 +106,6 @@ set_option warn.classDefReducibility false in
 (it is passed explicitly, so it stays semireducible). -/
 def exact (C : ℕ) : StatedStepCosts C where
   radiusSearch _ _ := .atBound _ _
-  aadj _ _ := .atBound _ _
   params _ := .atBound _ _
   smoothnessBound _ := .atBound _ _
   eqTtry _ := .atBound _ _

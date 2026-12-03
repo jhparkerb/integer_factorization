@@ -24,11 +24,6 @@ example (P : Params) (z : ℤ) :
         Comp.charge (prim.C * lg P.N ^ prim.C : ℕ) (prim.C * P.prec : ℕ)
           (bsearch (P.sTil z) u P.Wcut (P.W + 1))) := rfl
 
-/-- `A_adj` (`aadj`). -/
-example {n : ℕ} (N d : ℕ) (b : Fin n → Fin n → ℤ) :
-    prim.aadjC (sc := exact prim.C) N d b =
-      Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * d ^ 3 * lg N : ℕ) (LatDraw.aadj N b) :=
-  rfl
 
 open Classical in
 /-- The parameters of Definition 2.7 and `ParamsValid(N)` (`params`). -/

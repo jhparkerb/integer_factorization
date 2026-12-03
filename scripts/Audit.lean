@@ -280,7 +280,7 @@ elab "#audit_polylog" : command => do
 /-- The steps charged a cost the paper states (`docs/costs.md` §B) and the field of
 `StatedStepCosts` that each one reads. -/
 def statedCostSites : List (Name × Name) :=
-  [(`Params.radiusDraw, `radiusSearch), (`Primitives.aadjC, `aadj),
+  [(`Params.radiusDraw, `radiusSearch),
     (`Primitives.paramsC, `params), (`Primitives.paramBC, `smoothnessBound),
     (`DescCtx.eqTtryC, `eqTtry), (`DescCtx.eH0C, `eH0), (`DescCtx.tunedC, `tuned),
     (`Primitives.sqrtC, `gammaTilde)].map fun (s, f) =>
