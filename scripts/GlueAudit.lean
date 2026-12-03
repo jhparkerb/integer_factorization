@@ -171,7 +171,7 @@ def oracleNames : List Name :=
 /-- The base list: ops the paper never charges (`docs/costs.md` §A), each with its class. -/
 def baseFree : List (String × String) :=
   let cmp := "comparison, equality or zero test (costs.md §A)"
-  let bool := "Boolean connective (costs.md §A)"
+  let bool := "Boolean connective on single bits (costs.md §A)"
   let rep := "representation change ℕ ↔ ℤ (costs.md §A)"
   [(op ``ite, cmp), (op ``dite, cmp), (op ``cond, cmp), (opAt ``Decidable.decide ``Bool, cmp),
     (op ``Nat.decLt, cmp), (op ``Nat.decLe, cmp), (op ``Nat.decEq, cmp),
@@ -798,7 +798,15 @@ def rNeg : String := "absolute value or negation: a sign test and a negation (co
 def rSign : String :=
   "parity (the last bit), a multiplication by a sign ±1, a product of signs (costs.md §A, \
   parity and signs; costs.md §C parity vector row: sign assembly uncharged)"
-def rBool : String := "XOR of stored 𝔽₂ vectors, a Boolean connective (costs.md §A)"
+def rBit : String :=
+  "the test of one stored bit (λ_s = 0, v_j = 0 in Gaussian elimination) (costs.md §A, parity \
+  and signs)"
+def rRecord : String :=
+  "the first nonzero bit of a reduced column (tests of single stored bits, costs.md §A parity \
+  and signs) and the recording of the pivot or null vector (costs.md §A, data movement)"
+def rUnit : String :=
+  "writing the unit vector e_i, the initial combination of column i (costs.md §A, data \
+  movement)"
 def rConst : String :=
   "a constant of the algorithm: N_alg = 2^10000 (PDF p. 44), 2^100 (PDF p. 18), the seven λ \
   (PDF p. 46) (costs.md §A, constants)"
@@ -834,7 +842,6 @@ open IntegerFactorization in
 /-- The allowlist of the audit of `Factor`. -/
 def allowlist : List Entry := [
   .allow (op ``Nat.size) (.only [``Primitives.bbitC]) rBbit,
-  .allow (op ``IntegerFactorization.Phase.xvec) (.only [``PhaseC.lamPass, ``PhaseC.yzComp]) rBool,
   .allow (op ``Finset.decidableMem) (.only [``PhaseC.primeYC, ``PhaseC.uEntryC]) rTest,
   .allow (op ``IntegerFactorization.instDecidableEqSide) (.only [``DescCtx.algNodeC]) rTest,
   .allow (op ``List.decidableBAll) (.only [``DescCtx.sqfreeDyC, ``Primitives.finalC]) rTest,
@@ -954,6 +961,11 @@ def allowlist : List Entry := [
     ) rSign,
   .allow (op ``IntegerFactorization.PhaseC.expGTerms) (.only [``PhaseC.parityC, ``PhaseC.yC]) rSign,
   .allow (op ``List.prod) (.only [``PhaseC.chEntryC]) rSign,
+  .allow (op ``ZMod.decidableEq) (.only [``PhaseC.redStepC, ``PhaseC.xvecPass]) rBit,
+  .allow (op ``IntegerFactorization.Gauss.recordCol) (.only [``PhaseC.stepC]) rRecord,
+  .allow (op ``Pi.single) (.only [``PhaseC.stepC]) rUnit,
+  .allow (op ``instDecidableEqFin) (.only [``PhaseC.stepC]) rUnit,
+  .allow (op ``IntegerFactorization.Gauss.firstThree) (.only [``PhaseC.gaussC]) rMove,
   .allow (op ``IntegerFactorization.Primitives.groupL) (.only [``Primitives.finishC]) rSort,
   .allow (op ``List.insertionSort) (.only [``Primitives.czFinishC]) rSort,
   .stored ``Lch rStored,
@@ -1004,8 +1016,6 @@ def allowlist : List Entry := [
   .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)
     "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second \
     root of this audit (costs.md §B, Lemma 5.2 row)",
-  .ledger ``PhaseC.gaussC (op ``Gauss.gaussKernel)
-    "field gauss (costs.md §B, Gaussian elimination)",
   .ledger ``Primitives.aadjC (op ``LatDraw.aadj) "field aadj (costs.md §B, A_adj row)",
   .ledger ``Primitives.paramBC (op ``Params.B)
     "field smoothnessBound (costs.md §B, parameters row)",

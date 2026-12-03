@@ -68,8 +68,6 @@ open Phase
 
 namespace PhaseC
 
-instance : Sized (ZMod 2) := ⟨fun _ => 1⟩
-
 /-- A successful descent's output without the factorizations (the relation data of Step 3(c)). -/
 def treeRel (t : TreeOut) : DescRel := ⟨t.a0, t.nrat, t.nodes.map fun n => ⟨n.side, n.a, n.σ⟩⟩
 

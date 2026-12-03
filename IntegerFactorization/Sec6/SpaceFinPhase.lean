@@ -336,6 +336,13 @@ theorem finB_sqrtSideC {_sc : StatedStepCosts prim.C} (ι : Side)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_sqrtSideC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
+theorem finB_xvecC {R : ℕ} (xs : Fin 3 → Fin R → ZMod 2) (lam : Fin 3 → ZMod 2) :
+    (xvecC prim xs lam).FinB :=
+  (detB_xvecC prim xs lam).finB
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_xvecC _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
 theorem finB_mulModC (N : ℕ) (a b : ℤ) : (mulModC prim N a b).FinB := by
   unfold mulModC; finB_tac
 
@@ -380,9 +387,9 @@ theorem finB_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
 theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).FinB := by
-  unfold step45C gaussC
+  unfold step45C
   refine Comp.finB_bind (prim.finB_subC _ _) fun dr => ?_
-  refine Comp.finB_bind (Comp.finB_charge _ _ _) fun ok => ?_
+  refine Comp.finB_bind (detB_gaussC prim _).finB fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.finB_pure _
   refine Comp.finB_bind (Comp.finB_iterate (fun lam st => ?_) _ _) fun found => ?_

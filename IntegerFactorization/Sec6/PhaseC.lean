@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.PhaseTrialC
 import IntegerFactorization.Sec6.Finisher
+import IntegerFactorization.Sec6.GaussComp
 
 /-!
 # Definition 6.1 — one outer phase of `SingleSplit`, over `Comp` (PDF pp. 45–46)
@@ -28,7 +29,9 @@ restart the outer phase."
 of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` takes
 `≤ L_N(1/3, 19)`." Space (PDF p. 47): "Step 4 performs Gaussian elimination in
 `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`."
-* Gaussian elimination (`Gauss.gaussKernel`, Sec6/Gauss.lean): `C R_tot³` time, `C R_tot²` space;
+* Gaussian elimination (`gaussC`, Sec6/GaussComp.lean): `Gauss.gaussKernel` computed by bitwise
+  XORs of stored `𝔽₂` vectors (`prim.xorVec`), time `≤ 2C R_tot³`, space `≤ (2C + 9) R_tot² + 2`
+  (`detB_gaussC_of_le`);
 * each Lemma 5.2 invocation: `sqrtChargeC` (the algorithm `prim.sqrtC` at the cost of its one run,
   `sqrtChargeC_eq`, Sec6/Finisher.lean), run on the form
   field of `c̃⁽ι⁾` (`formOf`, as `paperFinisher`); 2 invocations per `λ`, at most 14;
@@ -38,8 +41,10 @@ of Lemma 5.2 take `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` tak
   evaluation from the recorded exponents; `yzComp` recomputes the exponents from the stored trees,
   which takes more; the time bound is `tm_yzComp` (`Sec6/Step45TimeC.lean`).
   The paper states no space for it (pp. 46–49 checked).
-* the matrix, `x`, `T_x`, `Γ̃`'s pairs, the exponent sums' arrangement: data movement and
-  `𝔽₂` bookkeeping inside the stated costs (not charged separately).
+* `x = ∑_s λ_s x⁽ˢ⁾`: at most three bitwise XORs (`xvecC`, Sec6/GaussComp.lean), once per `λ`
+  in the `λ` loop and once more in `yzComp`;
+* the matrix, `T_x`, `Γ̃`'s pairs, the exponent sums' arrangement: data movement (not charged,
+  `docs/costs.md` §A).
 -/
 
 namespace IntegerFactorization
@@ -54,13 +59,6 @@ noncomputable instance : Sized ℤ[X] :=
   ⟨fun f => ((List.range (f.natDegree + 1)).map fun i => Sized.bits (f.coeff i)).sum + 1⟩
 
 variable (prim : Primitives) {P : Params} (σ : Setup P)
-
-/-- **Gaussian elimination** (Step 4) within its stated cost, `O(R_tot³)` time (PDF p. 49) and
-`O(R_tot²)` space (PDF p. 47), the field `gauss` of `StatedStepCosts`, returning
-`Gauss.gaussKernel`'s three null vectors. -/
-noncomputable def gaussC [sc : StatedStepCosts prim.C] {R D : ℕ} (V : Fin R → Fin D → ZMod 2) :
-    Comp (Option (Fin 3 → Fin R → ZMod 2)) :=
-  Comp.charge (sc.gauss R).time (sc.gauss R).space (Gauss.gaussKernel V)
 
 /-- One invocation of **Lemma 5.2** on side `ι` with the pairs `ab` of `Γ̃_{x,ι}`: the algorithm of
 Lemma 5.2 at its cost (`sqrtChargeC`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
@@ -86,15 +84,16 @@ def accList (acc : List (ℕ × Acc)) : List (ZMod P.N × PRel) :=
   acc.map fun x => ((x.2.1 : ZMod P.N), accRel x.2)
 
 /-- One pass of the `λ` loop on the state "first successful `λ` so far, with `β̂₁, β̂₂`": unless
-found, set `x = ∑_s λ_s x⁽ˢ⁾` (`xvec`), take the relations of `T_x` (`rsOf`) and invoke Lemma 5.2
-on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
+found, compute `x = ∑_s λ_s x⁽ˢ⁾` by bitwise XORs (`xvecC`), take the relations of `T_x` (`rsOf`)
+and invoke Lemma 5.2 on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
 noncomputable def lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) :
     Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])) → Comp (Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])))
   | some f => Comp.pure (some f)
   | none =>
-    let rs := rsOf L (xvec xs lam)
+    xvecC prim xs lam >>=ᶜ fun x =>
+    let rs := rsOf L x
     sqrtSideC prim σ .one (pairs rs .one) >>=ᶜ fun o₁ =>
       sqrtSideC prim σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
         match o₁, o₂ with
@@ -107,6 +106,7 @@ theorem ok_lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
     (lamPass prim σ L xs lam st).Ok := by
   rcases st with _ | f
   · simp only [lamPass]
+    refine Comp.ok_bind (ok_xvecC prim xs lam) fun x => ?_
     refine Comp.ok_bind (ok_sqrtSideC prim σ _ _) fun o₁ =>
       Comp.ok_bind (ok_sqrtSideC prim σ _ _) fun o₂ => ?_
     rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂ <;> exact Comp.ok_pure _
@@ -222,19 +222,20 @@ def tList {R : ℕ} (x : Fin R → ZMod 2) : List ℕ :=
   ((List.finRange R).filter fun r => x r = 1).map Fin.val
 
 /-- **`Y`, its two checks, `Z`, `d* = gcd(Z − Y, N)`** (Steps 4–5, PDF p. 46) by §2.1
-primitives: `Y` (`yC`); `gcd(Y, N)` (`gcdC`); `Y² mod N` (`mulModC`); `∏_{m ∈ T_x} w_m mod N`
-(`prodModC` on the stored residues); if `gcd(Y, N) = 1` and `Y² ≡ ∏ w_m`, then
-`Z = ∏_{m ∈ T_x} z_m mod N` (`prodModC`), `Z − Y` (`subC`), `d* = gcd(Z − Y, N)` (`gcdC`),
-returned if `1 < d* < N`; otherwise restart. -/
+primitives, for `x = ∑_s λ_s x⁽ˢ⁾` (`xvecC`, bitwise XORs): `Y` (`yC`); `gcd(Y, N)` (`gcdC`);
+`Y² mod N` (`mulModC`); `∏_{m ∈ T_x} w_m mod N` (`prodModC` on the stored residues); if
+`gcd(Y, N) = 1` and `Y² ≡ ∏ w_m`, then `Z = ∏_{m ∈ T_x} z_m mod N` (`prodModC`), `Z − Y`
+(`subC`), `d* = gcd(Z − Y, N)` (`gcdC`), returned if `1 < d* < N`; otherwise restart. -/
 noncomputable def yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     Comp (DOut Bool) :=
-  yC prim σ pl (rsOf L (xvec xs lam)) β₁ β₂ >>=ᶜ fun Y => prim.gcdC Y P.N >>=ᶜ fun gY =>
+  xvecC prim xs lam >>=ᶜ fun x =>
+  yC prim σ pl (rsOf L x) β₁ β₂ >>=ᶜ fun Y => prim.gcdC Y P.N >>=ᶜ fun gY =>
   mulModC prim P.N Y Y >>=ᶜ fun Y2 =>
-  prodModC prim P.N ((tList (xvec xs lam)).map fun i => (((L.map Prod.fst).getD i 1).val : ℤ))
+  prodModC prim P.N ((tList x).map fun i => (((L.map Prod.fst).getD i 1).val : ℤ))
     >>=ᶜ fun W =>
   if gY = 1 ∧ Y2 = W then
-    prodModC prim P.N ((tList (xvec xs lam)).map fun i => ((zs.getD (ms.getD i 0) 0 : ℕ) : ℤ))
+    prodModC prim P.N ((tList x).map fun i => ((zs.getD (ms.getD i 0) 0 : ℕ) : ℤ))
       >>=ᶜ fun Z => prim.subC Z Y >>=ᶜ fun D => prim.gcdC D P.N >>=ᶜ fun d =>
     Comp.pure (if 1 < d ∧ d < P.N then .split d else .fail)
   else Comp.pure .fail
@@ -296,6 +297,7 @@ theorem ok_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     (yzComp prim σ pl zs ms L xs lam β₁ β₂).Ok := by
   unfold yzComp
+  refine Comp.ok_bind (ok_xvecC prim xs lam) fun _ => ?_
   refine Comp.ok_bind (ok_yC prim σ _ _ _ _) fun _ => Comp.ok_bind (prim.ok_gcdC _ _) fun _ =>
     Comp.ok_bind (ok_mulModC prim _ _ _) fun _ => Comp.ok_bind (ok_prodModC prim _ _) fun _ => ?_
   split
@@ -308,6 +310,7 @@ theorem allOut_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     (yzComp prim σ pl zs ms L xs lam β₁ β₂).AllOut (SplitOK P.N) := by
   unfold yzComp
+  refine Comp.allOut_bind_any fun _ => ?_
   refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
     Comp.allOut_bind_any fun _ => Comp.allOut_ite (fun _ => ?_) fun _ =>
       Comp.allOut_pure (splitOK_fail _)
@@ -340,7 +343,7 @@ theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (a
     (step45C prim D zs acc).Ok := by
   unfold step45C
   refine Comp.ok_bind (prim.ok_subC _ _) fun dr => ?_
-  refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
+  refine Comp.ok_bind (ok_gaussC prim _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.ok_pure _
   refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found => ?_

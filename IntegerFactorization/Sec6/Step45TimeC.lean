@@ -14,7 +14,7 @@ of the §2.1 primitives it executes, which is more than the stated `L_N(1/3, 19)
 * `Comp.TimeB c t Q`: on every coin sequence `c` returns a value within time `t` with a result
   satisfying
   `Q` (`Comp.Bnd` without the space); `TimeB.bind`, `timeB_iterate`, `TimeB.tb`;
-* `tm_yzComp`: `yzComp` within `tYZ = 6 d C Eb² + (45 + 20 mm + 10 d + 2 π(B) mm + 6 π(B) + 4 R)
+* `tm_yzComp`: `yzComp` within `tYZ = 6 d C Eb² + (45 + 20 mm + 10 d + 2 π(B) mm + 6 π(B) + 5 R)
   (C + 1)³ (E + 1)³` for operands below `2^E` (`2^{Eb}` in Horner);
 * `yz_total`: `tYZ ≤ L_N(1/3, 37)` under the sizes of Steps 1–3;
 * `tb_step45C_gen`, `time_numeric`, `step45C_tb`: Steps 4–5 in `≤ L_N(1/3, 55.05)`.
@@ -617,7 +617,7 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
     (hlS : ∀ ι, ((rsOf L (xvec xs lam)).flatMap fun r => sideList r ι).length ≤ mm) :
     (yzComp prim σ pl zs ms L xs lam β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
       (45 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
-        6 * (primesB (P := P)).length + 4 * L.length) * uYZ prim.C E) (fun _ => True) := by
+        6 * (primesB (P := P)).length + 5 * L.length) * uYZ prim.C E) (fun _ => True) := by
   subst hpl
   have hU := uT_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
@@ -630,7 +630,19 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
   set tl := (tList (xvec xs lam)).length
   have k1 := Nat.mul_le_mul_right (2 * uYZ prim.C E) htl
   have : NeZero P.N := ⟨by omega⟩
+  have h3C : 3 * prim.C ≤ uYZ prim.C E := by
+    unfold uYZ
+    have h1 : 3 * prim.C ≤ (prim.C + 1) ^ 3 := by
+      have : (prim.C + 1) ^ 3 = prim.C ^ 3 + 3 * prim.C ^ 2 + 3 * prim.C + 1 := by ring
+      omega
+    exact h1.trans (Nat.le_mul_of_pos_right _ (Nat.pow_pos (Nat.succ_pos E)))
+  have h3R := Nat.mul_le_mul_left L.length h3C
   unfold yzComp
+  refine (Comp.TimeB.of_detB (detB_xvecC prim xs lam)).bind_le (fun x hx => ?_)
+    (t₂ := 6 * P.d * (prim.C * Eb ^ 2) +
+      (45 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
+        6 * (primesB (P := P)).length + 4 * L.length) * uYZ prim.C E) (by linarith [h3R])
+  subst hx
   refine hy.bind_le (fun Y hY => ?_) (t₂ := prim.C * E ^ 2 + (2 * uYZ prim.C E +
     (tl * (2 * uYZ prim.C E) + (tl * (2 * uYZ prim.C E) + (prim.C * E ^ 2 + prim.C * E ^ 2)))))
     (by nlinarith [hU.1])
@@ -693,17 +705,24 @@ theorem ok_step45Cont (σ : Setup P) (pl zs : List ℕ) (acc : List (ℕ × Acc)
   · exact Comp.ok_pure _
   · exact ok_yzComp prim σ _ _ _ _ _ _ _ _
 
-/-- One pass of the `λ` loop (PDF p. 46), time: two Lemma 5.2 invocations; the square roots
-it holds are those Lemma 5.2 returns (`Ist`). -/
+/-- One pass of the `λ` loop (PDF p. 46), time: `x = ∑_s λ_s x⁽ˢ⁾` by at most three XORs
+(`xvecC`) and two Lemma 5.2 invocations; the square roots it holds are those Lemma 5.2 returns
+(`Ist`). -/
 theorem tb_lamPass (σ : Setup P) (prim : Primitives) [StatedStepCosts prim.C]
     (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2)
     (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) {e : ℝ≥0∞} {d B : ℕ}
     (h : ∀ ι, (sqrtSideC prim σ ι (pairs (rsOf L (xvec xs lam)) ι)).TB e (Qβ d B))
     (hst : Ist d B st) :
-    (lamPass prim σ L xs lam st).TB (e + e) (Ist d B) := by
+    (lamPass prim σ L xs lam st).TB (((3 * (prim.C * L.length) : ℕ) : ℝ≥0∞) + (e + e))
+      (Ist d B) := by
   rcases st with _ | f
-  · refine (h .one).bind (e₂ := e) (fun o₁ => (ok_lamCont σ prim lam _ o₁).1) fun o₁ h₁ =>
+  · rw [lamPass]
+    refine ((detB_xvecC prim xs lam).tb (meas_xvecC prim xs lam)).bind (fun x => ?_)
+      fun x hx => ?_
+    · exact Comp.meas_bind (ok_sqrtSideC prim σ _ _).1 fun o₁ => (ok_lamCont σ prim lam _ o₁).1
+    subst hx
+    refine (h .one).bind (e₂ := e) (fun o₁ => (ok_lamCont σ prim lam _ o₁).1) fun o₁ h₁ =>
       ((h .two).bind (e₂ := 0) (R := Ist d B) (fun o₂ => ?_)
         fun o₂ h₂ => ?_).mono (by simp) fun _ h => h
     · rcases o₁ with _ | β₁ <;> rcases o₂ with _ | β₂ <;> exact Comp.meas_pure _
@@ -802,10 +821,12 @@ theorem yz_data_time (acc : List (ℕ × Acc)) (x : Fin (accList (P := P) acc).l
 /-- The time of `Y, Z, gcd(Z − Y, N)` by §2.1 primitives (`tm_yzComp`) for `R` accepted
 records, `π(B)` primes nB, `mm` pairs, bit bounds `E` and Eb. -/
 def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
-  6 * d * (C * Eb ^ 2) + (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 4 * R) * uYZ C E
+  6 * d * (C * Eb ^ 2) + (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R) * uYZ C E
 
 /-- **Expected time of Steps 4–5** for given sizes, `yzComp` at its primitives' time:
-`C R³` (Gaussian elimination) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF p. 49). -/
+Gaussian elimination by XORs (`gaussTime`, `detB_gaussC`) `+` the seven `x = ∑_s λ_s x⁽ˢ⁾` of the
+`λ` loop (`3 C R` each, `detB_xvecC`) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF
+p. 49). -/
 theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hK : SqrtCostBound prim K)
     (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P)) {Lr : ℕ} (hLr : lg D.2.1.1 ≤ Lr)
@@ -823,9 +844,10 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hmm : (acc.map recCount).sum ≤ mm) (hzs : ∀ z ∈ zs, z < 2 ^ T) :
     (step45C prim D zs acc).TB
       (((prim.C * (Lr + 2) ^ 2 : ℕ) : ℝ≥0∞) +
-        ((((prim.C * acc.length ^ 3 : ℕ) : ℕ∞) : ℝ≥0∞) +
+        (((gaussTime prim.C acc.length (D.2.1.1 - 3) : ℕ) : ℝ≥0∞) +
+        (((7 * (3 * (prim.C * acc.length)) : ℕ) : ℝ≥0∞) +
         (14 * ENNReal.ofReal (K * P.d ^ 3 * (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K) +
-          ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) : ℝ≥0∞))))
+          ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) : ℝ≥0∞)))))
       (fun _ => True) := by
   set B := FormField.Bbit P.d P.M P.N mm
   set e := ENNReal.ofReal (K * P.d ^ 3 * (B : ℝ) ^ 2 + K)
@@ -858,7 +880,7 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   refine Comp.TB.bind (Q := (· = ((D.2.1.1 : ℕ) : ℤ) - 3))
     ((Comp.DetB.tb (detB_subC_three prim hLr)) (prim.meas_subC _ _)) (fun dr => ?_)
     (fun dr hdr' => ?_)
-  · refine Comp.meas_bind (Comp.ok_charge _ _ _).1 fun ok => ?_
+  · refine Comp.meas_bind (ok_gaussC prim _).1 fun ok => ?_
     rcases ok with _ | xs
     · exact Comp.meas_pure _
     · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
@@ -866,7 +888,8 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   subst hdr'
   rw [hdr]
   refine Comp.TB.bind (Q := (· = Gauss.gaussKernel (storedV acc (D.2.1.1 - 3))))
-    (by unfold gaussC; rw [← hlen]; exact StatedCost.tb_charge _ _) (fun ok => ?_)
+    (((detB_gaussC prim (storedV acc (D.2.1.1 - 3))).tb (ok_gaussC prim _).1).mono
+      (by rw [hlen]) fun _ h => h) (fun ok => ?_)
     (fun ok hok => ?_)
   · rcases ok with _ | xs
     · exact Comp.meas_pure _
@@ -876,7 +899,8 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
   dsimp only
   have hit := Comp.tb_iterate (fun lam st => (ok_lamPass prim D.1 _ xs lam st).1) (Ist P.d B)
-    (fun _ => e + e) (fun lam st hst => tb_lamPass D.1 prim _ xs lam st (hside xs lam) hst)
+    (fun _ => ((3 * (prim.C * (accList (P := P) acc).length) : ℕ) : ℝ≥0∞) + (e + e))
+    (fun lam st hst => tb_lamPass D.1 prim _ xs lam st (hside xs lam) hst)
     lambdas none (fun f hf => by cases hf)
   refine (hit.bind (e₂ := ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) :
       ℝ≥0∞)) (R := fun _ => True)
@@ -897,7 +921,8 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     refine (hyz.tb (ok_yzComp prim D.1 _ _ _ _ _ _ _ _).1).mono ?_ fun _ _ => trivial
     unfold tYZ
     rw [hlen]
-  · simp only [lambdas, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  · simp only [lambdas, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hlen]
+    push_cast
     apply le_of_eq
     ring
 
@@ -912,7 +937,7 @@ theorem yz_real {C ℓ a x l mm nB R n T d lgm Bb E Eb : ℝ} (hC : 0 ≤ C) (h�
     (hlg0 : 0 ≤ lgm) (hlg : lgm ≤ 100 * ℓ) (hBb0 : 0 ≤ Bb) (hBb : Bb ≤ 114 * ℓ ^ 4 * a * x)
     (hE : E = T + n + lgm + 2 * ((n + d + 2) * d) + 3 * (n + d + 2) + d + C * n + 10)
     (hEb : Eb = E + 3 * n + Bb + 4) :
-    6 * d * (C * Eb ^ 2) + (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 4 * R) *
+    6 * d * (C * Eb ^ 2) + (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R) *
       ((C + 1) ^ 3 * (E + 1) ^ 3) ≤
     (6 * C * (283 + 4 * C) ^ 2 + 3 * 10 ^ 10 * (C + 1) ^ 3 * (153 + 4 * C) ^ 3) *
       (ℓ ^ 9 * (a ^ 2 * x ^ 2 * l ^ 3)) := by
@@ -970,7 +995,7 @@ theorem yz_real {C ℓ a x l mm nB R n T d lgm Bb E Eb : ℝ} (hC : 0 ≤ C) (h�
     have : 1 ≤ a ^ 2 := one_le_pow₀ ha
     have := one_le_mul_of_one_le_of_one_le hℓ this
     exact one_le_mul_of_one_le_of_one_le this hx
-  have hc : 45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 4 * R ≤
+  have hc : 45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R ≤
       3 * 10 ^ 10 * (ℓ * a ^ 2 * x) := by
     have h1 : nB * mm ≤ 10 ^ 9 * a * (8 * ℓ * a * x) := mul_le_mul hnB hmm hmm0 (by positivity)
     have h2 : ℓ * a * x ≤ ℓ * a ^ 2 * x := by
@@ -1001,7 +1026,7 @@ theorem yz_real {C ℓ a x l mm nB R n T d lgm Bb E Eb : ℝ} (hC : 0 ≤ C) (h�
     rw [h1, hZ]
     have : a ^ 2 * x * l ^ 3 ≤ a ^ 2 * x ^ 2 * l ^ 3 := by gcongr
     exact mul_le_mul h2 this (by positivity) (by positivity)
-  have t2 : (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 4 * R) *
+  have t2 : (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R) *
       ((C + 1) ^ 3 * (E + 1) ^ 3) ≤ 3 * 10 ^ 10 * (C + 1) ^ 3 * cE ^ 3 * Z := by
     calc _ ≤ 3 * 10 ^ 10 * (ℓ * a ^ 2 * x) * ((C + 1) ^ 3 * (cE ^ 3 * V ^ 3)) :=
           mul_le_mul hc hE3 (by positivity) (by positivity)
@@ -1077,7 +1102,7 @@ theorem yz_total (C : ℕ) {N mm nB R n T d lgm Bb : ℕ}
           rw [← exp_add]; ring_nf
   have hcast : (tYZ C d mm nB R (Eyz C n d T lgm) (Eyz C n d T lgm + 3 * n + Bb + 4) : ℝ) =
       6 * d * (C * ((Eyz C n d T lgm + 3 * n + Bb + 4 : ℕ) : ℝ) ^ 2) +
-        (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 4 * R) *
+        (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R) *
           ((C + 1) ^ 3 * ((Eyz C n d T lgm : ℕ) + 1) ^ 3) := by
     simp only [tYZ, uYZ]; push_cast; ring
   rw [hcast]
@@ -1254,7 +1279,7 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hnum' : ∀ (R Lr : ℝ) (mm : ℕ) (y : ℝ), 0 ≤ R → R ≤ L13 P.N 18.1 → 0 ≤ Lr →
       Lr ≤ L13 P.N 18.1 →
       (mm : ℝ) ≤ R * (2 * P.r0 * (exp (log (log (P.N : ℝ)) ^ 2) + 1)) → y ≤ L13 P.N 37 →
-      prim.C * (Lr + 2) ^ 2 + (prim.C * R ^ 3 + 14 * (K * P.d ^ 3 *
+      23 * prim.C * (Lr + 2) ^ 2 + (23 * prim.C * R ^ 3 + 14 * (K * P.d ^ 3 *
         (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K) + y) ≤ L13 P.N 55.05)
     (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) (hH : Step45Hyp D zs acc)
     (hS : ∀ ι, SideHyp D.1 ι) (hzs : ∀ z ∈ zs, z < 2 ^ ⌈L13 P.N 0.1⌉₊) :
@@ -1379,15 +1404,32 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
       rw [this]; simpa using ha1
     · exact (by exact_mod_cast (PolyCtx.lg_le_self h0) : ((lg D.2.1.1 : ℕ) : ℝ) ≤ D.2.1.1).trans
         hH.rtot
-  have key := hnum' acc.length (lg D.2.1.1) mm _ (Nat.cast_nonneg _) hR (Nat.cast_nonneg _) hLr
-    hcnt hy
+  have hcnt' : (mm : ℝ) ≤ (D.2.1.1 : ℝ) * (2 * P.r0 * (exp (log (log (N : ℝ)) ^ 2) + 1)) :=
+    hcnt.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hH.len) (by positivity))
+  have key := hnum' D.2.1.1 (lg D.2.1.1) mm _ (Nat.cast_nonneg _) hH.rtot (Nat.cast_nonneg _) hLr
+    hcnt' hy
+  have hG : ((gaussTime prim.C acc.length (D.2.1.1 - 3) : ℕ) : ℝ) +
+      7 * (3 * ((prim.C : ℝ) * acc.length)) ≤ 23 * prim.C * (D.2.1.1 : ℝ) ^ 3 := by
+    have h1 := gaussTime_le prim.C hH.len (show D.2.1.1 - 3 ≤ D.2.1.1 by omega)
+    have h2 : acc.length ≤ D.2.1.1 ^ 3 := hH.len.trans (Nat.le_self_pow (by norm_num) _)
+    have h3 := Nat.mul_le_mul_left prim.C h2
+    have : gaussTime prim.C acc.length (D.2.1.1 - 3) + 7 * (3 * (prim.C * acc.length)) ≤
+        23 * prim.C * D.2.1.1 ^ 3 :=
+      calc _ ≤ 2 * prim.C * D.2.1.1 ^ 3 + 21 * (prim.C * D.2.1.1 ^ 3) := by omega
+        _ = 23 * prim.C * D.2.1.1 ^ 3 := by ring
+    exact_mod_cast this
+  have hCL : (prim.C : ℝ) * ((lg D.2.1.1 : ℕ) + 2) ^ 2 ≤
+      23 * prim.C * ((lg D.2.1.1 : ℕ) + 2) ^ 2 := by
+    have : (0 : ℝ) ≤ prim.C * ((lg D.2.1.1 : ℕ) + 2) ^ 2 := by positivity
+    linarith
   set x := K * ((P.d : ℝ)) ^ 3 * (FormField.Bbit P.d P.M N mm : ℝ) ^ 2 + K
   have hx0 : 0 ≤ x := by have := hK.1; positivity
-  simp only [ENat.toENNReal_coe]
   rw [← ENNReal.ofReal_natCast (prim.C * (lg D.2.1.1 + 2) ^ 2),
-    ← ENNReal.ofReal_natCast (prim.C * acc.length ^ 3),
+    ← ENNReal.ofReal_natCast (gaussTime prim.C acc.length (D.2.1.1 - 3)),
+    ← ENNReal.ofReal_natCast (7 * (3 * (prim.C * acc.length))),
     ← ENNReal.ofReal_natCast (tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb),
     show (14 : ℝ≥0∞) = ENNReal.ofReal 14 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -1407,7 +1449,7 @@ theorem step45C_tb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ
   obtain ⟨K, hK⟩ := exists_sqrtCostBound prim
   obtain ⟨N₀, hside⟩ := sideHyp_of
   obtain ⟨N₂, hnum⟩ := Filter.eventually_atTop.1
-    (((time_numeric K prim.C (by linarith [hK.1]) (Nat.cast_nonneg _)).and
+    (((time_numeric K (23 * prim.C) (by linarith [hK.1]) (by positivity)).and
       eventually_LargeN).and
       (polylog_le_L13 (6 * prim.C * (283 + 4 * prim.C) ^ 2 +
         3 * 10 ^ 10 * (prim.C + 1) ^ 3 * (153 + 4 * prim.C) ^ 3) 9

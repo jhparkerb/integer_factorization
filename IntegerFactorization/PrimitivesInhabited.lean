@@ -5,12 +5,13 @@ import IntegerFactorization.Model.IrredF3Witness
 /-!
 # `Primitives` is inhabited, and `Theorem_1_1` instantiates
 
-`primitivesWitness Ci C hC` is a `Primitives` for every `C ≥ 6 Ci + 12`: the eight
-deterministic fields from `detPrimitives` (`Model/PrimitivesWitness.lean`, any `C ≥ 7`), the
-samplers `uniformCapped`, `uniformUncapped` and `bernoulli` from `Model/SamplerWitness.lean` (any
-`C ≥ 7`), and `irredF3` from `Model/IrredF3Witness.lean` (any `C ≥ 6 Ci + 12`, the irreducibility
-test charged `Ci d⁴` time and `Ci d²` space). The samplers are built from `coin`, `bitsDraw`,
-`capLoop`, `untilLoop` (the uncapped draw), `bind`, `pure` and the one `charge` of the test.
+`primitivesWitness Ci C hC` is a `Primitives` for every `C ≥ 6 Ci + 12`: the nine
+deterministic fields (the eight of §2.1 and `xorVec`) from `detPrimitives`
+(`Model/PrimitivesWitness.lean`, any `C ≥ 7`), the samplers `uniformCapped`, `uniformUncapped`
+and `bernoulli` from `Model/SamplerWitness.lean` (any `C ≥ 7`), and `irredF3` from
+`Model/IrredF3Witness.lean` (any `C ≥ 6 Ci + 12`, the irreducibility test charged `Ci d⁴` time
+and `Ci d²` space). The samplers are built from `coin`, `bitsDraw`, `capLoop`, `untilLoop` (the
+uncapped draw), `bind`, `pure` and the one `charge` of the test.
 
 So the hypotheses `Primitives` and `StatedStepCosts` of `Theorem_1_1` are satisfiable: the
 `example` below applies `Theorem_1_1` to `primitivesWitness 1 18` and `StatedStepCosts.exact`,

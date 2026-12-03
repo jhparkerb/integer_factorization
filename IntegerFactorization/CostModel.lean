@@ -116,6 +116,8 @@ instance {n : ℕ} {α : Type} [Sized α] : Sized (Fin n → α) := ⟨fun f => 
 /-- A list is stored as its entries (and one cell for its end). -/
 instance {α : Type} [Sized α] : Sized (List α) := ⟨fun l => (l.map Sized.bits).sum + 1⟩
 noncomputable instance : Sized (Polynomial (ZMod 3)) := ⟨fun h => 2 * (h.natDegree + 1)⟩
+/-- An element of `𝔽₂` is one bit. -/
+instance : Sized (ZMod 2) := ⟨fun _ => 1⟩
 
 /-! ### The cost-and-coins monad (follows Def. 2.1, PDF p. 7) -/
 
@@ -600,8 +602,10 @@ def ReducedBasis {n : ℕ} (b : Fin n → Fin n → ℤ) : Prop :=
 def IrredF3 (d : ℕ) : Set (Polynomial (ZMod 3)) :=
   {h | h.Monic ∧ Irreducible h ∧ h.natDegree = d}
 
-/-- The deterministic primitives of §2.1 (PDF pp. 7–8) and the one constant `C` of every `O(·)`
-there: each returns the correct value within the paper's stated cost; taken as a hypothesis, as
+/-- The deterministic primitives of §2.1 (PDF pp. 7–8), the bitwise XOR of stored `𝔽₂` vectors
+(`xorVec`: not in the §2.1 list, costed by Definition 2.1's transition count, PDF p. 7), and the
+one constant `C` of every `O(·)` there: each returns the correct value within its stated cost
+(for §2.1's primitives, the paper's); taken as a hypothesis, as
 the paper cites them (Harvey–van der Hoeven, LLL [11, Prop. 1.26], AKS [1, Thm 5.1; 2]). Every
 `O(·)` is `C · (…)` with the one constant `C` (the paper's `O(·)` read as "for some constant"; one
 constant for all primitives loses nothing, take the maximum). Logarithms are `lg` (bit lengths).
@@ -651,6 +655,12 @@ structure DetPrimitives where
       DetPrim (α := Option (ℕ × ℕ)) (fun v => (v = none ↔ ¬ ∃ m k, 2 ≤ k ∧ m ^ k = n) ∧
           ∀ m k, v = some (m, k) → 2 ≤ k ∧ m ^ k = n)
       (C * lg n ^ 4) (C * lg n)
+  /-- Bitwise XOR of two stored `n`-bit vectors over `𝔽₂` (their sum in `𝔽₂ⁿ`): `O(n)` transitions
+  and `O(n)` space. It is not in the §2.1 list; its cost is Definition 2.1's count (PDF p. 7:
+  `T_M(N; ω)` is "the total number of transitions before halting", `S_M(N; ω)` "the maximum number
+  of tape cells visited"): a multitape machine XORs two `n`-bit strings in one pass over them,
+  writing the `n` result cells (`docs/costs.md` §B). -/
+  xorVec : {n : ℕ} → (u v : Fin n → ZMod 2) → DetCost (u + v) (C * n) (C * n)
 
 /-- The §2.1 primitives (PDF pp. 7–8): the deterministic ones (`DetPrimitives`) and the three
 samplers, each with the cost the paper states for it, with the same constant `C`. The samplers
@@ -710,8 +720,8 @@ on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` 
 subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`).
 
 The paper charges no comparison, equality or zero test, negation, loop counter, Boolean
-connective or normalisation test (`docs/costs.md` §A), so the algorithm performs those as free
-steps between primitives. -/
+connective on single bits or normalisation test (`docs/costs.md` §A), so the algorithm performs
+those as free steps between primitives. -/
 
 namespace Primitives
 

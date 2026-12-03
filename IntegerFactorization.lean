@@ -69,6 +69,7 @@ import IntegerFactorization.Sec6.TreeRoot
 import IntegerFactorization.Sec6.Lemma46
 import IntegerFactorization.Sec6.Phase
 import IntegerFactorization.Sec6.Gauss
+import IntegerFactorization.Sec6.GaussComp
 import IntegerFactorization.Sec6.Caps
 import IntegerFactorization.Sec6.GboxDraw
 import IntegerFactorization.Sec6.LagrangeGaussComp

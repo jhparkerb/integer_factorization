@@ -407,7 +407,8 @@ theorem out_lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (ω : ℕ → Bool) :
     (lamPass prim σ L xs lam st).out ω = some (firstStep (lamV σ L xs) st lam) := by
   rcases st with _ | f
-  · simp only [lamPass, Comp.out_bind, out_sqrtSideC prim, Option.bind_some, firstStep, lamV]
+  · simp only [lamPass, Comp.out_bind, (detB_xvecC prim xs lam).out, out_sqrtSideC prim,
+      Option.bind_some, firstStep, lamV]
     rcases (paperFinisher P).sqrt σ .one _ with _ | β₁ <;>
       rcases (paperFinisher P).sqrt σ .two _ with _ | β₂ <;> rfl
   · rfl
@@ -657,6 +658,7 @@ theorem out_yzComp (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List �
   have hN := h.two_le
   have : NeZero P.N := ⟨by omega⟩
   unfold yzComp yzVal
+  rw [Comp.out_bind, (detB_xvecC prim xs lam).out, Option.bind_some]
   rw [Comp.out_bind, out_yC prim σ _ hpl _ _ _ h, Option.bind_some, Comp.out_bind, prim.out_gcdC,
     Option.bind_some, Comp.out_bind, out_mulModC prim (by omega), Option.bind_some,
     Comp.out_bind, out_prodModC prim hN, Option.bind_some]
@@ -710,14 +712,11 @@ theorem out_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (
   dsimp only
   rw [hdr]
   simp only [Comp.out_bind]
-  change ((Comp.pure (Gauss.gaussKernel (storedV acc (D.2.1.1 - 3)))).out
-    (evens (odds ω))).bind _ = _
-  rw [hk]
+  rw [(detB_gaussC prim _).out, hk]
   generalize (paperFinisher P).kernel D.1 (Vmat D.1 (accList (P := P) acc)) = k
   rcases k with _ | xs
   · rfl
-  · rw [show (Comp.pure (some xs) : Comp _).out (evens (odds ω)) = some (some xs) from rfl,
-      Option.bind_some]
+  · rw [Option.bind_some]
     dsimp only
     rw [Comp.out_bind, Comp.out_iterate_foldl _ (fun lam st => firstStep (lamV D.1 _ xs) st lam)
       (out_lamPass prim D.1 _ xs), Option.bind_some]

@@ -5,12 +5,12 @@ import IntegerFactorization.Lattice.LLLBound
 /-!
 # A witness for the deterministic primitives
 
-`detPrimitives C hC` is a `DetPrimitives` (the constant `C` and the eight deterministic fields of
-`Primitives`) for every `C ≥ 7`, so that part of the hypothesis of `Theorem_1_1` is satisfiable
-(`nonempty_detPrimitives`). Each field returns a value meeting its spec and is charged exactly
-its stated time and space bound (`DetCost.full`); the only facts to prove are the specs and that
-each result fits in the stated space (`DetCost.fits`). The three samplers of `Primitives` are not
-witnessed here.
+`detPrimitives C hC` is a `DetPrimitives` (the constant `C` and the nine deterministic fields of
+`Primitives`: the eight of §2.1 and the bitwise XOR `xorVec`) for every `C ≥ 7`, so that part
+of the hypothesis of `Theorem_1_1` is satisfiable (`nonempty_detPrimitives`). Each field
+returns a value meeting its spec and is charged exactly its stated time and space bound
+(`DetCost.full`); the only facts to prove are the specs and that each result fits in the stated
+space (`DetCost.fits`). The three samplers of `Primitives` are not witnessed here.
 
 Below, `M = max (ilg a) (ilg b) ≥ 1`. For each field: the stated bound (time; space), the
 paper's page, the standard reference, the bound on the result's bits that `fits` needs, and the
@@ -34,6 +34,9 @@ paper's page, the standard reference, the bound on the result's bits that `fits`
   paper; not checked). Bits `= 1`; `C ≥ 1`.
 * `perfectPower`: `C lg⁴ n`; `C lg n` (§2.1, PDF p. 8). Shoup, Exercise 3.31: `O(ℓ³ len ℓ)` with
   `ℓ = len n`. Bits `≤ 5 lg n`; `C ≥ 5`.
+* `xorVec`: `C n`; `C n` on two `n`-bit `𝔽₂` vectors (not in §2.1; Definition 2.1, PDF p. 7,
+  counts transitions and visited cells: one pass of a multitape machine over the two inputs XORs
+  them, writing the `n` result cells). Bits `= n`; `C ≥ 1`.
 
 The Shoup numbers were checked in version 2 of the book (shoup.net). Shoup's model is a RAM, not
 a multitape Turing machine; his bounds are cited as the standard values, not as proofs about
@@ -396,9 +399,18 @@ noncomputable def lll (C : ℕ) (hC : 3 ≤ C) (n : ℕ) (hn : 1 ≤ n) (w : Fin
           _ ≤ C * n ^ 3 * lg B₀ := by
               apply Nat.mul_le_mul_right; exact Nat.mul_le_mul_right _ hC
 
+/-- The bitwise XOR of two `n`-bit `𝔽₂` vectors, charged its stated bounds (`C ≥ 1`). -/
+def xorVec (C : ℕ) (hC : 1 ≤ C) {n : ℕ} (u v : Fin n → ZMod 2) :
+    DetCost (u + v) (C * n) (C * n) :=
+  DetCost.full _ _ _ (by
+    change ∑ _i : Fin n, (1 : ℕ) ≤ C * n
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
+    exact Nat.le_mul_of_pos_left n hC)
+
 end Witness
 
-/-- The deterministic §2.1 primitives, each charged exactly its stated bounds, for any `C ≥ 7`. -/
+/-- The deterministic primitives (§2.1 and `xorVec`), each charged exactly its stated bounds, for
+any `C ≥ 7`. -/
 noncomputable def detPrimitives (C : ℕ) (hC : 7 ≤ C) : DetPrimitives where
   C := C
   add := Witness.add C (by omega)
@@ -409,6 +421,7 @@ noncomputable def detPrimitives (C : ℕ) (hC : 7 ≤ C) : DetPrimitives where
   lll := Witness.lll C (by omega)
   aks := Witness.aks C (by omega)
   perfectPower := Witness.perfectPower C (by omega)
+  xorVec := Witness.xorVec C (by omega)
 
 /-- The deterministic part of `Primitives` is satisfiable. -/
 theorem nonempty_detPrimitives : Nonempty DetPrimitives := ⟨detPrimitives 7 le_rfl⟩

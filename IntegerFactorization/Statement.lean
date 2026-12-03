@@ -19,7 +19,7 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
   `Comp.Halts` (termination within finite time on every coin sequence, Remark 1.2(b–c)).
 * The §2.1 primitives are the hypothesis `Primitives`, each with its stated cost; the paper's
   cited classical results are the hypothesis `ClassicalInputs`. The larger steps whose cost the
-  paper states without deriving it from primitives (e.g. Gaussian elimination, `A_adj`, `Γ̃`;
+  paper states without deriving it from primitives (e.g. `A_adj`, `Γ̃`;
   `docs/costs.md` §B) are each charged in one step, at a cost within the stated bound given by
   the hypothesis `sc : StatedStepCosts prim.C`; the theorem holds for every such `sc`, and
   `StatedStepCosts.exact` (each step at exactly its bound) shows the hypothesis is satisfiable.

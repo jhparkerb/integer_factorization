@@ -53,23 +53,32 @@ def firstNZ (v : Fin D → ZMod 2) : Option (Fin D) := (List.finRange D).find? f
 that produced it. -/
 abbrev State (R D : ℕ) := List (Piv R D) × List (Fin R × (Fin R → ZMod 2))
 
-/-- Process column `i`. -/
-def step (V : Fin R → Fin D → ZMod 2) (st : State R D) (i : Fin R) : State R D :=
-  let vc := reduce st.1 (V i, Pi.single i 1)
+/-- Record column `i` once reduced to `vc`: a null vector (its combination) if `vc.1 = 0`, else a
+new pivot at the first nonzero coordinate. -/
+def recordCol (st : State R D) (i : Fin R) (vc : (Fin D → ZMod 2) × (Fin R → ZMod 2)) :
+    State R D :=
   match firstNZ vc.1 with
   | none => (st.1, st.2 ++ [(i, vc.2)])
   | some j => (st.1 ++ [⟨j, vc.1, vc.2⟩], st.2)
+
+/-- Process column `i`. -/
+def step (V : Fin R → Fin D → ZMod 2) (st : State R D) (i : Fin R) : State R D :=
+  recordCol st i (reduce st.1 (V i, Pi.single i 1))
 
 /-- Process the columns `0, …, n − 1`. -/
 def run (V : Fin R → Fin D → ZMod 2) : ℕ → State R D
   | 0 => ([], [])
   | n + 1 => if h : n < R then step V (run V n) ⟨n, h⟩ else run V n
 
-/-- **Step 4's Gaussian elimination**: the first three null vectors found, if there are three. -/
-def gaussKernel (V : Fin R → Fin D → ZMod 2) : Option (Fin 3 → Fin R → ZMod 2) :=
-  match (run V R).2 with
+/-- The first three null vectors of a list, if there are three. -/
+def firstThree (l : List (Fin R × (Fin R → ZMod 2))) : Option (Fin 3 → Fin R → ZMod 2) :=
+  match l with
   | a :: b :: c :: _ => some ![a.2, b.2, c.2]
   | _ => none
+
+/-- **Step 4's Gaussian elimination**: the first three null vectors found, if there are three. -/
+def gaussKernel (V : Fin R → Fin D → ZMod 2) : Option (Fin 3 → Fin R → ZMod 2) :=
+  firstThree (run V R).2
 
 /-! ### Correctness -/
 
@@ -156,13 +165,13 @@ theorem firstNZ_some {v : Fin D → ZMod 2} {j : Fin D} (h : firstNZ v = some j)
 theorem step_none (V : Fin R → Fin D → ZMod 2) (st : State R D) (i : Fin R)
     (h : firstNZ (reduce st.1 (V i, Pi.single i 1)).1 = none) :
     step V st i = (st.1, st.2 ++ [(i, (reduce st.1 (V i, Pi.single i 1)).2)]) := by
-  simp only [step, h]
+  simp only [step, recordCol, h]
 
 theorem step_some (V : Fin R → Fin D → ZMod 2) (st : State R D) (i : Fin R) {j : Fin D}
     (h : firstNZ (reduce st.1 (V i, Pi.single i 1)).1 = some j) :
     step V st i = (st.1 ++ [⟨j, (reduce st.1 (V i, Pi.single i 1)).1,
       (reduce st.1 (V i, Pi.single i 1)).2⟩], st.2) := by
-  simp only [step, h]
+  simp only [step, recordCol, h]
 
 theorem inv_step (V : Fin R → Fin D → ZMod 2) {n : ℕ} {st : State R D} (hI : Inv V n st)
     (hn : n < R) : Inv V (n + 1) (step V st ⟨n, hn⟩) := by
@@ -283,7 +292,7 @@ theorem gaussKernel_sound (V : Fin R → Fin D → ZMod 2) {xs : Fin 3 → Fin R
     (h : gaussKernel V = some xs) :
     LinearIndependent (ZMod 2) xs ∧ ∀ s, ∑ r, xs s r • V r = 0 := by
   have hI := inv_run V R le_rfl
-  unfold gaussKernel at h
+  unfold gaussKernel firstThree at h
   split at h
   · rename_i a b c l hl
     cases h
@@ -360,7 +369,7 @@ theorem gaussKernel_complete (V : Fin R → Fin D → ZMod 2)
   rw [Module.finrank_fin_fun] at hrn
   have hcount := hI.count
   have h3 : 3 ≤ st.2.length := by omega
-  unfold gaussKernel
+  unfold gaussKernel firstThree
   match hl : st.2, h3 with
   | a :: b :: c :: l, _ => rfl
 
