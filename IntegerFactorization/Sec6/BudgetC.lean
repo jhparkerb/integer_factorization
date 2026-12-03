@@ -529,17 +529,22 @@ theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :
 
 /-! ### The parameter record is stored in `(ln N)^{O(1)}` bits -/
 
-/-- The numerator and denominator of `dyRound k x = ⌊x 2^k⌋ / 2^k` (`x ≥ 0`) are at most `N` when
-`x 2^k ≤ N` and `2^k ≤ N`. -/
-theorem dyRound_num_den_le {k N : ℕ} {x : ℝ} (hx : 0 ≤ x) (h : x * 2 ^ k ≤ N)
-    (hk : 2 ^ k ≤ N) : (dyRound k x).num.natAbs ≤ N ∧ (dyRound k x).den ≤ N := by
-  set a : ℤ := ⌊x * 2 ^ k⌋ with ha
-  have ha0 : 0 ≤ a := Int.floor_nonneg.2 (by positivity)
+/-- The numerator and denominator of a `2^{−k}`-dyadic rational `q ≥ 0` are at most `N` when
+`q 2^k ≤ N` and `2^k ≤ N`. -/
+theorem dyadic_num_den_le {k N : ℕ} {q : ℚ} (hd : IsDyadic k q) (h0 : 0 ≤ q)
+    (h : (q : ℝ) * 2 ^ k ≤ N) (hk : 2 ^ k ≤ N) : q.num.natAbs ≤ N ∧ q.den ≤ N := by
+  set a : ℤ := (q * 2 ^ k).num with ha
+  have hqa : ((a : ℚ)) = q * 2 ^ k := Rat.coe_int_num_of_den_eq_one hd
+  have ha0 : 0 ≤ a := by
+    have : (0 : ℚ) ≤ a := by rw [hqa]; positivity
+    exact_mod_cast this
   have hb0 : ((2 : ℤ) ^ k) ≠ 0 := by positivity
-  have hq : dyRound k x = Rat.divInt a (2 ^ k) := by
-    rw [Rat.divInt_eq_div]; unfold dyRound; push_cast; rfl
+  have hq : q = Rat.divInt a (2 ^ k) := by
+    rw [Rat.divInt_eq_div]; push_cast; rw [hqa]; field_simp
   have haN : a.natAbs ≤ N := by
-    have h1 : (a : ℝ) ≤ N := (Int.floor_le _).trans h
+    have h1 : (a : ℝ) ≤ N := by
+      have : ((a : ℚ) : ℝ) = (q : ℝ) * 2 ^ k := by rw [hqa]; push_cast; ring
+      push_cast at this; rw [this]; exact h
     have h2 : a ≤ (N : ℤ) := by exact_mod_cast h1
     omega
   constructor
@@ -550,7 +555,7 @@ theorem dyRound_num_den_le {k N : ℕ} {x : ℝ} (hx : 0 ≤ x) (h : x * 2 ^ k �
       exact (Nat.le_of_dvd (Int.natAbs_pos.2 hz) (Int.natAbs_dvd_natAbs.2 hd)).trans haN
   · have hd := Rat.den_dvd a (2 ^ k)
     rw [← hq] at hd
-    have h1 : ((dyRound k x).den : ℤ) ≤ 2 ^ k := Int.le_of_dvd (by positivity) hd
+    have h1 : (q.den : ℤ) ≤ 2 ^ k := Int.le_of_dvd (by positivity) hd
     have h2 : ((2 : ℤ) ^ k) ≤ N := by exact_mod_cast hk
     omega
 
@@ -806,16 +811,23 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     mul_le_mul (by linarith) (by linarith) (by positivity) (by positivity)
   nlinarith only [hb', hm, hℓ]
 
-/-- The seven dyadic approximations of `Params.ofN N` (`dyRound`, Definition 2.7(1)) have
-numerator and denominator at most `N`, for `LargeN N` and `10¹⁰ (ln N + 1)³ ≤ N`. -/
+/-- The seven dyadic approximations of `Params.ofN N` (Definition 2.7(1), computed in
+`Params/Computed.lean`) have numerator and denominator at most `N`, for `LargeN N` and
+`10¹⁰ (ln N + 1)³ ≤ N`. -/
 theorem Params.ofN_rat_le {N : ℕ} (hL : LargeN N) (hNa : Nalg < N)
     (hK : 10 ^ 10 * (log (N : ℝ) + 1) ^ 3 ≤ N) :
     ∀ q ∈ [(Params.ofN N).L1h, (Params.ofN N).L2h, (Params.ofN N).Λ13h, (Params.ofN N).Λ23h,
       (Params.ofN N).Υh, (Params.ofN N).L1qh, (Params.ofN N).κ0h],
       q.num.natAbs ≤ N ∧ q.den ≤ N := by
   have hP : (Params.ofN N).Spec := Params.ofN_spec N hNa
+  clear hNa
   have hL' : LargeN (Params.ofN N).N := hL
   have hℓ : 10 ^ 4 ≤ log (N : ℝ) := hL.logN
+  have eL1 : |((Params.ofN N).L1h : ℝ) - log (N : ℝ)| ≤ 2⁻¹ ^ 25 := hP.L1h_err
+  have eL2 : |((Params.ofN N).L2h : ℝ) - log (log (N : ℝ))| ≤ 2⁻¹ ^ 25 := hP.L2h_err
+  have eΛ13 : |((Params.ofN N).Λ13h : ℝ) - Lambda13 (N : ℝ)| ≤ 2⁻¹ ^ 20 := hP.Λ13h_err
+  have eΛ23 : |((Params.ofN N).Λ23h : ℝ) - Lambda23 (N : ℝ)| ≤ 2⁻¹ ^ 20 := hP.Λ23h_err
+  have eΥ : |((Params.ofN N).Υh : ℝ) - Ups (N : ℝ)| ≤ 2⁻¹ ^ 20 := hP.Υh_err
   have hℓ1 : 1 ≤ (log (N : ℝ) + 1) ^ 3 := one_le_pow₀ (by linarith)
   have hℓ2 : log (N : ℝ) + 1 ≤ (log (N : ℝ) + 1) ^ 3 := by
     calc log (N : ℝ) + 1 = (log (N : ℝ) + 1) ^ 1 := (pow_one _).symm
@@ -825,16 +837,25 @@ theorem Params.ofN_rat_le {N : ℕ} (hL : LargeN N) (hNa : Nalg < N)
       by_contra h; push Not at h
       have := log_nonpos (by positivity) h; linarith
     linarith
-  have hdy : ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ log (N : ℝ) + 1 → 2 ^ k ≤ 2 ^ 30 →
-      (dyRound k x).num.natAbs ≤ N ∧ (dyRound k x).den ≤ N := by
-    intro k x hx0 hx hk
-    have hk' : (2 : ℝ) ^ k ≤ 2 ^ 30 := by exact_mod_cast hk
-    refine dyRound_num_den_le hx0 ?_ ?_
-    · have : x * 2 ^ k ≤ (log (N : ℝ) + 1) * 2 ^ 30 :=
-        mul_le_mul hx hk' (by positivity) (by linarith)
+  have hdy : ∀ q : ℚ, IsDyadic 30 q → 0 ≤ q → (q : ℝ) ≤ log (N : ℝ) + 1 →
+      q.num.natAbs ≤ N ∧ q.den ≤ N := by
+    intro q hd hq0 hq
+    refine dyadic_num_den_le hd hq0 ?_ ?_
+    · have : (q : ℝ) * 2 ^ 30 ≤ (log (N : ℝ) + 1) * 2 ^ 30 :=
+        mul_le_mul_of_nonneg_right hq (by positivity)
       nlinarith
-    · have : ((2 ^ k : ℕ) : ℝ) ≤ N := by push_cast; nlinarith
+    · have : ((2 ^ 30 : ℕ) : ℝ) ≤ N := by push_cast; nlinarith
       exact_mod_cast this
+  have hnear : ∀ (q : ℚ) (x : ℝ), |(q : ℝ) - x| ≤ 2⁻¹ ^ 20 → 1 ≤ x → x ≤ log (N : ℝ) →
+      0 ≤ q ∧ (q : ℝ) ≤ log (N : ℝ) + 1 := by
+    intro q x h h1 h2
+    have := abs_le.1 h
+    have : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 2 := by norm_num
+    refine ⟨?_, by linarith⟩
+    have : (0 : ℝ) ≤ q := by linarith
+    exact_mod_cast this
+  have h25 : (2 : ℝ)⁻¹ ^ 25 ≤ 2⁻¹ ^ 20 := by norm_num
+  obtain ⟨d1, d2, d3, d4, d5⟩ := hP.dyadic
   have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := Lambda13_nonneg_of_one_le_log (by linarith)
   have hΛℓ : Lambda13 (N : ℝ) ≤ log N := Lambda13_le_log (by linarith)
   obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL'
@@ -842,37 +863,68 @@ theorem Params.ofN_rat_le {N : ℕ} (hL : LargeN N) (hNa : Nalg < N)
   have hU := hL.U
   have hUℓ : Ups (N : ℝ) ≤ log N := Ups_le_log hL.e_le_log
   have hll0 := hL.loglog
+  have hllℓ : log (log (N : ℝ)) ≤ log N := by
+    have := log_le_sub_one_of_pos (show 0 < log (N : ℝ) by linarith); linarith
+  have hL1 := hnear _ _ (eL1.trans h25) (by linarith) le_rfl
   intro q hq
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact hdy 30 (log N) (by linarith) (by linarith) le_rfl
-  · exact hdy 30 (log (log N)) (by linarith) (by
-      have := log_le_sub_one_of_pos (show 0 < log (N : ℝ) by linarith); linarith) le_rfl
-  · exact hdy 30 (Lambda13 N) hΛ0 (by linarith) le_rfl
-  · exact hdy 30 (Lambda23 N) (by change (10 : ℝ) ^ 8 ≤ Lambda23 (N : ℝ) at hm8; linarith)
-      (by change Lambda23 (N : ℝ) ≤ log (N : ℝ) / 10 ^ 6 at hΛ23; linarith) le_rfl
-  · exact hdy 30 (Ups N) (by linarith) (by linarith) le_rfl
-  · have hL1n : |((dyRound 30 (log N) : ℚ) : ℝ) - log N| ≤ 1 := hP.L1h_near
-    have hL1h0 : 1 ≤ ((dyRound 30 (log N) : ℚ) : ℝ) := by linarith [abs_le.1 hL1n]
-    refine hdy 30 (((dyRound 30 (log N) : ℚ) : ℝ) ^ ((1 : ℝ) / 4)) (by positivity) ?_ le_rfl
-    have h1 : ((dyRound 30 (log N) : ℚ) : ℝ) ^ ((1 : ℝ) / 4) ≤
-        ((dyRound 30 (log N) : ℚ) : ℝ) ^ (1 : ℝ) :=
+  · exact hdy _ d1 hL1.1 hL1.2
+  · obtain ⟨a, b⟩ := hnear _ _ (eL2.trans h25) (by linarith) hllℓ
+    exact hdy _ d2 a b
+  · have hm : 1 ≤ Lambda13 (N : ℝ) := by
+      have := hL.lamloglog
+      have : (1 : ℝ) ≤ (log (log (N : ℝ)) + 1) ^ 2 := one_le_pow₀ (by linarith)
+      linarith
+    obtain ⟨a, b⟩ := hnear _ _ eΛ13 hm hΛℓ
+    exact hdy _ d3 a b
+  · obtain ⟨a, b⟩ := hnear _ _ eΛ23
+      (by change (10 : ℝ) ^ 8 ≤ Lambda23 (N : ℝ) at hm8; linarith)
+      (by change Lambda23 (N : ℝ) ≤ log (N : ℝ) / 10 ^ 6 at hΛ23; linarith)
+    exact hdy _ d4 a b
+  · obtain ⟨a, b⟩ := hnear _ _ eΥ (by linarith) hUℓ
+    exact hdy _ d5 a b
+  · -- `L̂₁^{1/4}` is `rootDy 4 L̂₁`, dyadic at `30`
+    have hL1h0 : 1 ≤ ((Params.ofN N).L1h : ℝ) := by
+      have := abs_le.1 eL1; linarith [this.1, show (2 : ℝ)⁻¹ ^ 25 ≤ 1 by norm_num]
+    have h1 : ((Params.ofN N).L1h : ℝ) ^ ((1 : ℝ) / 4) ≤ ((Params.ofN N).L1h : ℝ) ^ (1 : ℝ) :=
       Real.rpow_le_rpow_of_exponent_le hL1h0 (by norm_num)
     rw [Real.rpow_one] at h1
-    exact h1.trans (by linarith [abs_le.1 hL1n])
-  · -- `κ̂₀ = dyRound P_log κ₀`, `2^{P_log} ≤ e^{P_log} ≤ N`
+    have hq := abs_le.1 hP.L1qh_err
+    have hq0 : (0 : ℝ) ≤ (Params.ofN N).L1qh := by
+      have : (1 : ℝ) ≤ ((Params.ofN N).L1h : ℝ) ^ ((1 : ℝ) / 4) :=
+        Real.one_le_rpow hL1h0 (by norm_num)
+      linarith [hq.1, show (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 2 by norm_num]
+    refine hdy _ (FixedPoint.rootDy_dyadic _ _) (by exact_mod_cast hq0) ?_
+    have : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 2 := by norm_num
+    have : (2 : ℝ)⁻¹ ^ 25 ≤ 1 / 2 := by norm_num
+    linarith [hq.2, (abs_le.1 eL1).2]
+  · -- `κ̂₀` is `2^{−P_log}`-dyadic, `2^{P_log} ≤ e^{P_log} ≤ N`
     have hPl := Params.Plog_le_lam hP hL'
     change ((Params.ofN N).Plog : ℝ) ≤ Lambda13 (N : ℝ) at hPl
     have h2P : (2 : ℝ) ^ (Params.ofN N).Plog ≤ N := by
       calc (2 : ℝ) ^ (Params.ofN N).Plog ≤ exp (Params.ofN N).Plog := two_pow_le_exp _
         _ ≤ exp (log N) := exp_le_exp.2 (by linarith)
         _ = N := exp_log hN0
-    have hκ0 : 0 ≤ κ0 ∧ κ0 ≤ 1 := by
+    obtain ⟨hd, he⟩ := hP.κ0h_spec
+    have hκ0 : 0.3 ≤ κ0 ∧ κ0 ≤ 0.4 := by
       unfold κ0; constructor
       · have := Real.log_two_gt_d9; linarith
       · have := Real.log_two_lt_d9; linarith
-    refine dyRound_num_den_le (k := (Params.ofN N).Plog) hκ0.1 ?_ ?_
-    · nlinarith [pow_pos (show (0 : ℝ) < 2 by norm_num) (Params.ofN N).Plog]
+    have hε : (2 : ℝ)⁻¹ ^ (Params.ofN N).Plog ≤ 1 / 10 := by
+      have : (2 : ℝ) ^ 4 ≤ 2 ^ (Params.ofN N).Plog := by
+        have : 4 ≤ (Params.ofN N).Plog := by
+          unfold Params.Plog
+          have h4 : ((4 : ℕ) : ℚ) ≤ 60 * (Params.ofN N).L2h ^ 2 + 40 := by
+            have := sq_nonneg ((Params.ofN N).L2h); push_cast; linarith
+          exact_mod_cast h4.trans (Nat.le_ceil _)
+        exact pow_le_pow_right₀ (by norm_num) this
+      rw [inv_pow]; rw [inv_le_comm₀ (by positivity) (by norm_num)]; norm_num at this ⊢
+      linarith
+    have he' := abs_le.1 he
+    have hq0 : (0 : ℝ) ≤ (Params.ofN N).κ0h := by linarith [he'.1]
+    refine dyadic_num_den_le hd (by exact_mod_cast hq0) ?_ ?_
+    · nlinarith [pow_pos (show (0 : ℝ) < 2 by norm_num) (Params.ofN N).Plog, he'.2]
     · have : ((2 ^ (Params.ofN N).Plog : ℕ) : ℝ) ≤ N := by push_cast; exact h2P
       exact_mod_cast this
 

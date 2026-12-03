@@ -32,9 +32,11 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   `16 e^{3.1 Λ̂_{1/3}}` (`Params/Exists.lean`, `Spec.Mcf_win` in `Params/Defs.lean`) and sets
   `M_cap = R_tot · M_cf` (`Sec6/Phase.lean`), so `M_cap ≥ ⌈8 R_tot e^{3.1 Λ̂_{1/3}}⌉` (`Mcap_ge`).
   A larger cap only helps the paper's argument.
-- **(d) `ln̂` rounds down.** Definition 2.7(1) (PDF p. 11) approximates to `2^{−P−2}` and rounds to
-  the nearest multiple; the code takes the floor (`dyRound`, `Params/Exists.lean`). The result
-  stays within the stated tolerance, which is all the proofs use.
+- **(d) `ln̂` approximates to `2^{−P−1}` before rounding.** Definition 2.7(1) (PDF p. 11)
+  approximates to `2^{−P−2}` and rounds to the nearest multiple of `2^{−P}`; the code approximates
+  to `2^{−P−1}` and rounds to the nearest multiple (`FixedPoint.lnDy`, `Params/FixedPoint.lean`).
+  The result stays within the stated tolerance `2^{−P}` (`lnDy_err`), which is all the proofs
+  use.
 - **(e) Free existence test before Lemma 5.2.** `PhaseC.sqrtSideC` looks up the form field of
   `c̃⁽ι⁾` (`Phase.formOf`, `Sec6/Finisher.lean`), in effect a free test that `f̃` gives a form
   field. The sampler's outputs always pass it, so it never changes the run.
@@ -167,3 +169,18 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   operands `≤ N` (`cst_eH0C`), within the stated `(ln N)^{O(1)}`; a binary search over
   `e ≤ log₂ H₀` would recompute powers and cost more. Its value is `Params.eH0` on every coin
   sequence (`out_eH0C`).
+- **(s) The fixed-point routines of Lemma 2.8 differ in their working precisions.** The proof of
+  Lemma 2.8 (PDF pp. 12–13) computes `ln x` at `P_work(P*) = P* + ⌈log₂ b⌉ + 60` from a rounded
+  `ẑ` and a precomputed `ln̂ 2`, and `exp(t)` by range reduction `t = m ln̂ 2 + v̂`, `|v̂| < 0.35`.
+  The code (`Params/FixedPoint.lean`) keeps the paper's reductions for `ln`
+  (`ln(u/v) = m ln 2 + 2 atanh(z)`, `ln 2 = 2 atanh(1/3)`, `lnFix`) but floors each series term
+  of the exact rational `z` at precision `2P + m + 10` (`lnDy`); it evaluates `exp` without range
+  reduction, from `⌈2|t|⌉ + W + 2` terms of the series at `|t|` (`expDy`, its reciprocal for
+  `t < 0`). Every argument the record exponentiates is `O(Λ_{2/3}(N))`, so the number of series
+  terms and their bit lengths stay polynomial in `ln N`, and the error theorems (`lnDy_err`,
+  `expDy_err`) give the tolerances of Definition 2.7 directly. Where Definition 2.7 exponentiates `ln W − Λ̂_{2/3}`,
+  `ln Y_k − ℓ/(10 u_cap)` and `ln 16 + 3.1 Λ̂_{1/3}`, the code multiplies `W`, `Y_k`, `16` by the
+  exponential of the rest (`ceil_mul_expDy_mem`); the window is the same. `κ̂₀` is
+  `lnFix(2, 1)/2^{W+1}` rounded to `2^{−P_log}ℤ` (`halfLn2Dy`). `T_try` is
+  `⌈(8/7) A · expDy 3 (−κ Λ̂_{1/3})⌉`, which lies in the window of (g) (`ttryVal_win`,
+  `Params/Exists.lean`).

@@ -132,9 +132,9 @@ rounding to `2^{−30}ℤ`, exponentials to relative error `2^{−P_log}` follow
 or floor. Definition 2.7 only asks for values in rounding windows (`Params.Spec`: `expWin`,
 dyadic errors `2^{−25}`, `2^{−20}`, `2^{−P_log}`). The code charged these quantities as single
 `(ln N)^{O(1)}` steps (`StatedStepCosts` fields `params`, `smoothnessBound`, `eqTtry`, `tuned`)
-whose values are exact roundings of real numbers: `Params.ofN` (Params/Exists.lean) takes
-`dyRound k x = ⌊x 2^k⌋/2^k` of `ln N`, `ln ln N`, `Λ_{1/3}`, … and `⌈exp x⌉`, `⌊exp x⌋` of real
-arguments, `Efun` (`E_q`) is `8⌈exp(·)⌉`, and `Tfun` is the exact `TtryLo`. An exact floor or
+whose values were exact roundings of real numbers: `Params.ofN` (Params/Exists.lean) took
+the floor-roundings `⌊x 2^k⌋/2^k` of `ln N`, `ln ln N`, `Λ_{1/3}`, … and `⌈exp x⌉`, `⌊exp x⌋` of real
+arguments, `Efun` (`E_q`) was `8⌈exp(·)⌉`, and `Tfun` was the exact `TtryLo`. An exact floor or
 ceiling of a transcendental number is computable, but no polylogarithmic bound on its cost is
 known in general (it depends on how close the number is to an integer), so the charges priced
 values that the paper's algorithm does not compute and that are not known to be computable at
@@ -147,11 +147,15 @@ Fixed so far:
 - `e_{H₀}(p)` (field `eH0`, removed). Its value `Params.eH0` was already exact integer arithmetic;
   the charge is replaced by the computation `DescCtx.eH0C` (§2.1 `mul` in an overwrite loop,
   `out_eH0C`, `cst_eH0C`: `≤ lg N` units; `docs/costs.md` §B, `docs/DEVIATIONS.md` (r)).
+- The values. `Params.ofN N` (Params/Exists.lean) is now the record the paper's fixed-point
+  algorithm returns: `ln N`, `ln ln N` at `P₀ = 2⌈log₂ b⌉ + 80` and the roots on the `2^{−30}`
+  grid (Params/Computed.lean), `ln̂ = FixedPoint.lnDy P_log`, `κ̂₀ = halfLn2Dy P_log`, and every
+  integer rounding of an exponential, `E_q` and `T_try` from `FixedPoint.expDy`
+  (Params/FixedPoint.lean, `docs/DEVIATIONS.md` (d), (s)). `Params.ofN_spec` is proved from
+  their error analysis (`lnDy_err`, `expDy_err`, `rootDy_err`, …).
 
-Open: the fields `params`, `smoothnessBound`, `eqTtry`, `tuned` (and `sTil` within
-`radiusSearch`). The fix is to compute each quantity by the paper's fixed-point algorithm from the
-§2.1 primitives and make `Params.ofN`, `Efun` and `Tfun` the values that algorithm returns,
-proving `Params.ofN_spec` from its error analysis; the proof reads `Params.ofN` through
-`Params.ofN_spec`, `Params.ofN_rat_le` (which unfolds `dyRound`, Sec6/BudgetC.lean) and the
-definitional equation `(Params.ofN N).N = N`.
+Open: the charges `params`, `smoothnessBound`, `eqTtry`, `tuned` (and `sTil` within
+`radiusSearch`). Their values are now computable functions on integers and rationals; what
+remains is to write them as computations from the §2.1 primitives, prove their
+`(ln N)^{O(1)}` cost, and remove the four `StatedStepCosts` fields.
 

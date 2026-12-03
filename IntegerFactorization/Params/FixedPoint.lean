@@ -755,25 +755,6 @@ theorem rootDy_err {k : ℕ} (hk : 1 ≤ k) {A : ℚ} (hA0 : 0 ≤ A) {T δ : �
       constructor <;> linarith
     · constructor <;> linarith
 
-/-- `|ln a − ln b| ≤ |a − b| / m` for `0 < m ≤ a, b`. -/
-theorem abs_log_sub_log_le {a b m : ℝ} (hm : 0 < m) (ha : m ≤ a) (hb : m ≤ b) :
-    |log a - log b| ≤ |a - b| / m := by
-  have ha0 : 0 < a := hm.trans_le ha
-  have hb0 : 0 < b := hm.trans_le hb
-  have key : ∀ {x y : ℝ}, 0 < y → m ≤ y → y ≤ x → log x - log y ≤ (x - y) / m := by
-    intro x y hy hmy hyx
-    rw [← log_div (by linarith) hy.ne']
-    have h1 := log_le_sub_one_of_pos (show 0 < x / y from div_pos (by linarith) hy)
-    have h2 : x / y - 1 = (x - y) / y := by field_simp
-    have h3 : (x - y) / y ≤ (x - y) / m := div_le_div_of_nonneg_left (by linarith) hm hmy
-    linarith
-  rcases le_total b a with hab | hab
-  · rw [abs_of_nonneg (by linarith [log_le_log hb0 hab]), abs_of_nonneg (by linarith)]
-    exact key hb0 hb hab
-  · rw [abs_sub_comm, abs_of_nonneg (by linarith [log_le_log ha0 hab]), abs_sub_comm,
-      abs_of_nonneg (by linarith)]
-    exact key ha0 ha hab
-
 end FixedPoint
 
 end IntegerFactorization

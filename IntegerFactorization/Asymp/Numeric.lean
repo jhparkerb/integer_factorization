@@ -224,4 +224,28 @@ theorem card_primeFactors_mul_log_two_le (N : ℕ) :
   have := log_le_log (by positivity) h3
   rwa [Nat.cast_ofNat, log_pow] at this
 
+/-- `|ln x − ln y| ≤ |x − y| / m` for `x, y ≥ m > 0`. -/
+theorem abs_log_sub_le {x y m : ℝ} (hm : 0 < m) (hx : m ≤ x) (hy : m ≤ y) :
+    |Real.log x - Real.log y| ≤ |x - y| / m := by
+  have hx0 : 0 < x := lt_of_lt_of_le hm hx
+  have hy0 : 0 < y := lt_of_lt_of_le hm hy
+  have key : ∀ a b : ℝ, m ≤ b → 0 < a → Real.log a - Real.log b ≤ |a - b| / m := by
+    intro a b hb ha0
+    have hb0 : 0 < b := lt_of_lt_of_le hm hb
+    have h1 : Real.log (a / b) ≤ a / b - 1 := Real.log_le_sub_one_of_pos (div_pos ha0 hb0)
+    rw [Real.log_div ha0.ne' hb0.ne'] at h1
+    have h2 : a / b - 1 = (a - b) / b := by field_simp
+    rw [h2] at h1
+    refine h1.trans ?_
+    rw [div_le_div_iff₀ hb0 hm]
+    have e1 := mul_le_mul_of_nonneg_left hb (abs_nonneg (a - b))
+    have e2 := mul_le_mul_of_nonneg_right (le_abs_self (a - b)) hm.le
+    linarith
+  rw [abs_le]
+  constructor
+  · have := key y x hx hy0
+    rw [abs_sub_comm] at this
+    linarith
+  · exact key x y hy hx0
+
 end IntegerFactorization

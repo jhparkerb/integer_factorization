@@ -51,7 +51,7 @@ column.
 | Id | Paper clause | Lean anchor | Tag | Reason |
 |---|---|---|---|---|
 | S0 | Input: odd composite, not a prime power, `> N_alg`, no prime factor `≤ B` | `procC` `Sec6/FactorC.lean:944`; `findDivC` `Sec6/FactorC.lean:836` | = | Called only after AKS said composite, `N₂` is not a perfect power (so not a prime power), `N₂ > N_alg`, and trial division up to `min(B, N₂ − 2)` found nothing. |
-| S0.1 | Compute the Definition 2.7 parameters; test `ParamsValid(N)` | `singleSplitC` `Sec6/FactorC.lean:816`; `Params.ofN` `Params/Exists.lean:94`; `Params.Valid` `Params/Defs.lean:161`; `paramsC` `Sec6/FactorC.lean:806`; `Params.storedBits` `Sec6/FactorC.lean:283` | §B, D(d) | One Lemma 2.8 charge for the record and the test (`paramsC`); `SingleSplit` holds the record while its phases run, and its bits (`Params.storedBits`, `≤ 200 (ln N + 1)²`, `storedBits_ofN_le`) are counted in space. The record's rounding is D(d); the record itself (Def. 2.7 against `Params/Exists.lean`) is outside this audit (plan D1 = B). |
+| S0.1 | Compute the Definition 2.7 parameters; test `ParamsValid(N)` | `singleSplitC` `Sec6/FactorC.lean:816`; `Params.ofN` `Params/Exists.lean:187`; `Params.Valid` `Params/Defs.lean:161`; `paramsC` `Sec6/FactorC.lean:806`; `Params.storedBits` `Sec6/FactorC.lean:283` | §B, D(d), D(s) | One Lemma 2.8 charge for the record and the test (`paramsC`); `SingleSplit` holds the record while its phases run, and its bits (`Params.storedBits`, `≤ 200 (ln N + 1)²`, `storedBits_ofN_le`) are counted in space. The record's rounding is D(d) and its fixed-point routines D(s); the record itself (Def. 2.7 against `Params/Exists.lean`) is outside this audit (plan D1 = B). |
 | S0.2 | `ParamsValid(N)` false: return `min{t ≥ 3 : t ∣ N}` | `singleSplitC` `Sec6/FactorC.lean:816`; `minDivC` `Sec6/FactorC.lean:363` | = | As F2.6. |
 | S0.3 | Else run the outer-phase loop interleaved 1:1 with background trial division by `3, 5, …, N − 2` | `race` `Sec6/RaceC.lean:50`; `bgC` `Sec6/FactorC.lean:369`; `RaceAdmissible` `CostModel.lean:749`; `loopOut` `CostModel.lean:728`; `firstSuccess` `CostModel.lean:723` | CM, D(i) | `bgC` divides by `oddList (N − 2)` = `3, 5, …, N − 2` for odd `N`. The race is the documented choice `RaceAdmissible` (time `2 · min`). Its fallback `1` cannot occur (`allOut_bgC`). |
 | S0.4 | Whichever thread first finds `d* ∈ (1, N)`, `d* ∣ N`, halts both and returns it | `raceVal` `Sec6/RaceC.lean:37` | CM | C3 confirmed: the foreground wins a tie (`lt ≤ bt`), which the `RaceC` module docstring states; `RaceAdmissible` allows either thread, and every bound is proved for every admissible race (`raceAdmissible_race`). |
@@ -117,7 +117,7 @@ column.
 | I5 | Proposition 2.3(1) | `lgOutC` `Sec6/LagrangeGaussComp.lean:94` | = | `N`, `w_m`; no cap needed; `out_lgOutC`. |
 | I6 | Definition 4.5 | `descentTreeC` `Sec6/DescentTreeComp.lean:980` | = | Line by line in §3. |
 | I7 | Lemma 5.2 | `sqrtSideC` `Sec6/PhaseC.lean:66` | D(e), §B | Pairs of side `ι`, `N`, `M`; deterministic; `detVal_sqrtC`, `sqrtChargeC_eq`. |
-| I8 | Definition 2.7 parameters | `Params.ofN` `Params/Exists.lean:94` | §B, D(d) | Record `Params.ofN N` with `Params.ofN_spec`; not audited line by line (D1 = B). |
+| I8 | Definition 2.7 parameters | `Params.ofN` `Params/Exists.lean:187` | §B, D(d), D(s) | Record `Params.ofN N` with `Params.ofN_spec`; not audited line by line (D1 = B). |
 
 ## 3. `DescentTree(q₀)` (Definition 4.5, PDF pp. 38–39)
 
@@ -174,6 +174,7 @@ column.
 | D(o) | S3.c3, S4.4 |
 | D(q) | I3 |
 | D(r) | N1.4 |
+| D(s) | S0.1, I8 |
 
 ## 5. Findings and where they went
 
