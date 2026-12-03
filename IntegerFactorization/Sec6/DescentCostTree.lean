@@ -564,8 +564,8 @@ noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
 /-- The trials of a node and its children. -/
 theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
@@ -718,8 +718,8 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
 theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
@@ -823,8 +823,8 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
 theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
@@ -971,8 +971,8 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
 theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :
     ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), X.C.P.B < q →
       q ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) → rq < q → X.HOK H →

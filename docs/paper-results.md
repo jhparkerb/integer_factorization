@@ -19,15 +19,15 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 41 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 42 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
 3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
-rerouted; and Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass. 4 are open:
-Lemma 3.6(2), 4.2(2), 4.6(1) and 5.2. Each is
-recorded below, with what blocks it ("Open rows"). One defect found on the way is recorded under
-"Queued bug fixes".
+rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; and Lemma 4.6(1),
+stated after that pass (its uses go through the more general `descentTreeC_visits_factorRange`, as
+its row records). 3 are open: Lemma 3.6(2), 4.2(2) and 5.2. Each is recorded below, with what
+blocks it ("Open rows"). One defect found on the way is recorded under "Queued bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -89,7 +89,7 @@ proof steps.
 | Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
 | Lemma 4.4(1) | L4.6 | `lemma_4_4_1` (Sec4/Lemma441.lean) | ON | |
 | Lemma 4.4(2) | L4.6 | `lemma_4_4_2` (Sec4/Lemma442.lean) | ON | |
-| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | MISSING. The node count and the range of the integers passed to `Factor` exist only inside the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). | — | Open (see "Open rows"). |
+| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | `lemma_4_6_1` (Sec6/Lemma461.lean), with the paper's hypotheses (`N ≥ N₀` without prime factors `≤ B`, `(g₀, g₁) ∈ G_box` with `4|P₀| ≤ 5|Q₀|`, `C.Hyp`, `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`, `q₀ ∈ P₀(g₀, g₁)`, `Factor` returning with zero error), for Def. 4.5's capped tree (`descentTreeC`): every execution, on any coin sequence and whatever it outputs (`FAIL`, `SPLIT` or a tree), returns and visits at most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`: the count of the root and the `AlgNode` calls of the run, read off an instrumented copy `descentTreeV` that projects onto `descentTreeC`, `proj_descentTreeV`, Sec6/DescentVisits.lean); `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`; `DescentTree(q₀)` is the same computation for every `Factor` that agrees on `[2, N^{1/10}]`, so it passes `Factor` no other integer (a `Factor` diverging elsewhere still returns on every coin sequence); `N^{1/10} ≤ ⌊½√N⌋`. Derived from the general `descentTreeC_visits_factorRange`, which shows what part (1) uses: the visit count needs `N ≥ N₁` and `Factor` with zero error on `[2, ½√N]`; the range needs `DescHyp` (`C.Hyp`, `c̃⁽ι⁾ ∈ B̃`) and `q₀` a prime in `(Q₀/2, Q₀]`; no prime factor `≤ B`, `G_box` and `4|P₀| ≤ 5|Q₀|` are unused. | ON | The uses go through `descentTreeC_visits_factorRange`, as the hypotheses of `lemma_4_6_1` are not available there: Step 4's expected time (`descentTreeC_tb`) has `DescHyp` (`c̃⁽ι⁾ ∈ B̃`, the predicate of Step 3's count) and `q₀` a prime in `(Q₀/2, Q₀]`; Step 2's space (`descentTreeC_sb_of_descHypAll`) has `DescHypAll` only. `descentTreeC_tb` replaces `Factor` off `[2, N^{1/10}]` by a free return, the same tree by the range clause, and counts on that; both take the node clause of `TreeOKAll`/`TreeOK` from the visit count (`allOut_nodes_of_visits`: a returned tree has visited its root and its `nodes`; `nodes_le_exp`). The time count bounds the work of failing executions by its own potential (`nodeCnt`, `cst_algNodeC`), the sum `∑_{r ≤ r_max} (log₂ N)^r` of the proof, which also bounds the visit count (`allOut_algNodeV`). |
 | Lemma 4.6(2) | Step 3 3882 | `lemma_4_6_2C_palg` (Sec6/Lemma46C.lean), for Def. 4.5's capped tree (the paper caps it; DEVIATIONS (m)). | ON | |
 | Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean), with `𝔭₀` of degree 1 (`|A/𝔭₀| = p`). | ON | |
 | Lemma 5.1(2) | L5.1(3) proof 3488 | `lemma_5_1_2` (Sec5/Certification.lean): `dim_{𝔽₂} H′` (`dimF2Sq`) `≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, the quadratic extensions' degree and discriminant, and `≤ (ln N)²` from some `N` on under `|c_i| ≤ 2M` (implied by Lemma 4.2(1)). | ON | Lemma 5.1(3)'s proof (Sec5/Lemma513.lean) uses it. |
@@ -109,8 +109,6 @@ proof steps.
   the formalization has only Definition 6.1's capped sampler, and the capped deterministic-time
   claim is not provable, since the §2.1 uniform primitive is given expected time only
   (docs/costs.md, Lemma 4.2(2) row). One statement needs a modelling decision. Not done.
-- **Lemma 4.6(1)**. Not stated; the node count and the range of the integers passed to `Factor`
-  live in the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). Not done.
 - **Lemma 5.2**. Step 4 reaches setups where `f̃ mod 3` is reducible: the setup's `h₀` comes from
   the §2.1 primitive `irredF3`, whose specification fixes only its law, so on a null set of coin
   sequences it may return a reducible polynomial. The time analysis runs on `SetupOK`, which
