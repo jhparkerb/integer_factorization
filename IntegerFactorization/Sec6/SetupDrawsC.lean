@@ -112,20 +112,13 @@ namespace PolyCtx
 
 variable {C : PolyCtx} (prim : Primitives)
 
-/-- **Lemma 4.2(2), time** (PDF p. 29: "There is a uniform zero-error Las Vegas Turing machine
-outputting `c̃ ∈ L̃_N ∩ B̃` … in expected time … `(ln N)^{O(1)}`"): expected time
-`≤ 2^20 (C+1)³ (lg N)^(C+14)` (`expTime_lapSampler_le`), and an output lies in `L̃_N ∩ B̃` almost
-surely (`lapSampler_some_out`). -/
-theorem tb_lapSampler [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
-    (hR : Params.RadiusParams C.P) :
+/-- **Lemma 4.2(2), time** (PDF p. 29; `lemma_4_2_2`): the capped sampler's expected time
+`≤ 2^20 (C+1)³ (lg N)^(C+14)` (`PalgSamplers.cap_expTime`), and an output lies in `L̃_N ∩ B̃`
+on every coin sequence (`PalgSamplers.cap_out`). -/
+theorem tb_lapSampler [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
     (C.lapSampler prim).TB ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 14) : ℕ) : ℝ≥0∞)
-      (fun o => ∀ c, o = some c → c ∈ C.LNBt) := by
-  refine ⟨C.meas_lapSampler prim, C.expTime_lapSampler_le prim hP hL hH hR,
-    Comp.aeOut_of_countable fun v hv => ?_⟩
-  rcases v with _ | c
-  · exact absurd (fun c h => by cases h) hv
-  · have hc : c ∉ C.LNBt := fun hc => hv fun c' h => by cases h; exact hc
-    exact lapSampler_some_out prim hP hL hH hR hc
+      (fun o => ∀ c, o = some c → c ∈ C.LNBt) :=
+  ⟨h.cap_meas, h.cap_expTime, Comp.aeOut_of_allOut h.cap_out⟩
 
 end PolyCtx
 
@@ -421,34 +414,6 @@ namespace Params
 
 variable (prim : Primitives) (P : Params)
 
-open LatDraw in
-/-- **A capped lattice draw accepts only points of `B_R`** (PDF p. 30: "accepting iff
-`c̃ ∈ B_R`"): on every coin sequence an output `c̃` has `|c̃ᵢ| ≤ Rᵢ`. -/
-theorem allOut_latDraw [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
-    (latDraw prim P m r R).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ R i := by
-  unfold latDraw
-  refine Comp.allOut_bind_any fun st => ?_
-  rcases st with _ | ⟨b, A, η⟩
-  · exact Comp.allOut_pure fun c h => by cases h
-  refine Comp.allOut_bind_any fun hK => Comp.allOut_capLoop ?_ _
-  unfold latProp
-  refine Comp.allOut_bind_any fun o => ?_
-  rcases o with _ | u
-  · exact Comp.allOut_pure fun c h => by cases h
-  intro ω v hv c hc
-  subst hc
-  rw [Primitives.out_propDetC, Option.some.injEq] at hv
-  split_ifs at hv with h
-  · cases hv; exact h
-  · cases hv
-
-/-- `W_max = max(W_cut, W) = W` for large `N` (`W_cut ≤ W/8`, `Wcut_bounds`). -/
-theorem ev_Wm_le : EvParams fun P => P.Wm ≤ P.W :=
-  Params.evLargeN.mono fun P hP hL => by
-    have := (Params.Wcut_bounds hP hL).2
-    show max P.Wcut P.W ≤ P.W
-    omega
-
 /-- `9W + 4 ≤ M` and `W ≥ 1` for large `N` (`M ≥ 6 K_ξ W`, `K_ξ ≥ 2`, as in
 `abs_coeff_le_two_M`; `W ≥ e^{7.995 Λ_{2/3}}`, `W_ge`). -/
 theorem ev_W_M : EvParams fun P => 9 * P.W + 4 ≤ P.M ∧ 1 ≤ P.W :=
@@ -483,73 +448,14 @@ namespace PolyCtx
 
 variable (prim : Primitives)
 
-/-- **Lemma 4.2(2)'s sampler on every coin sequence** (PDF p. 30: radii `Rᵢ ≤ W_max`, and the
-proposal accepts only `c̃ ∈ B_R`): an output `c̃` has `|c̃ᵢ| ≤ W_max`. -/
-theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
-    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ) := by
-  unfold lapSampler
-  intro ω v hv c hc i
-  subst hc
-  rw [Comp.out_bind] at hv
-  obtain ⟨R, hR, hv⟩ := Option.bind_eq_some_iff.1 hv
-  have hRi := C.P.radiusSampler_inv prim _ R hR i
-  have h := Comp.allOut_bind_any (f := fun m => C.rNC prim >>=ᶜ fun r =>
-      Params.latDraw prim C.P m r R) (c := C.mNC prim) (fun m =>
-    Comp.allOut_bind_any (c := C.rNC prim) fun r => Params.allOut_latDraw prim C.P m r R)
-    _ _ hv c rfl i
-  exact h.trans (by exact_mod_cast hRi)
-
-/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N`**, on every coin sequence (PDF p. 30:
-"compute … `c̃ := c̃₀ + B_lat k ∈ L̃_N`"): under Definition 4.1's hypotheses `m_N` and `r_N` are
-computed (`out_mNC`, `out_rNC`), the reduced basis lies in `Λ_{d+1}` (`lat_setup`), and every
-proposal lies in the coset of `c̃₀ = (r_N, 0, …, 0)` (`cv_inCoset`). -/
-theorem allOut_lapSampler_InLN [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
-    (hL : LargeN C.P.N) (hH : C.Hyp) :
-    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → C.InLN c := by
-  obtain ⟨hN, hc1, hc3⟩ := PolyCtx.ctx_facts hP hL hH
-  obtain ⟨b, hs, hg⟩ := Params.lat_setup prim C hP hL hH.1
-  unfold lapSampler
-  refine Comp.allOut_bind_any fun R => ?_
-  refine Comp.allOut_det_bind (C.out_mNC prim hN hc1) ?_
-  refine Comp.allOut_det_bind (C.out_rNC prim hN hc3) ?_
-  unfold Params.latDraw
-  refine Comp.allOut_det_bind (Params.out_latSetup prim C.P _) ?_
-  rw [hs]
-  refine Comp.allOut_bind_any fun hK => Comp.allOut_capLoop ?_ _
-  unfold Params.latProp
-  refine Comp.allOut_bind_any fun o => ?_
-  rcases o with _ | u
-  · exact Comp.allOut_pure fun c h => by cases h
-  intro ω v hv c hc
-  subst hc
-  rw [Primitives.out_propDetC, Option.some.injEq] at hv
-  split_ifs at hv
-  · cases hv
-    exact (C.InLN_iff_dvd _).2
-      (LatDraw.cv_inCoset C.N _ _ b _ _ hg.mem (Params.c0_coset C) _)
-  · cases hv
-
-/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N ∩ B̃`**, on every coin sequence, for
-`W_max ≤ W` (`allOut_lapSampler`, `allOut_lapSampler_InLN`). -/
-theorem allOut_lapSampler_LNBt [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
-    (hL : LargeN C.P.N) (hH : C.Hyp) (hW : C.P.Wm ≤ C.P.W) :
-    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → c ∈ C.LNBt := by
-  intro ω v hv c hc
-  have hb := allOut_lapSampler prim C ω v hv c hc
-  have hW' : (C.P.Wm : ℤ) ≤ C.P.W := by exact_mod_cast hW
-  classical
-  refine Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2
-    (abs_le.1 ((hb i).trans hW')), allOut_lapSampler_InLN prim hP hL hH ω v hv c hc⟩
-
-/-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`"): given the
-parameter facts `LapFacts`, on every coin sequence the sampler returns a value in space
-`≤ 2^20 (C+1)² (lg N)^(C+8)` (`space_lapSampler_le_of`) with an output of entries
-`|c̃ᵢ| ≤ W_max`. -/
-theorem sb_lapSampler [StatedStepCosts prim.C] {C : PolyCtx} (hf : C.LapFacts) :
+/-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`";
+`lemma_4_2_2`): on every coin sequence the capped sampler returns a value in space
+`≤ 2^20 (C+1)² (lg N)^(C+8)` (`PalgSamplers.cap_space`) with an output of entries `|c̃ᵢ| ≤ W_max`
+(`allOut_lapSampler`). -/
+theorem sb_lapSampler [StatedStepCosts prim.C] {C : PolyCtx} (h : C.PalgSamplers prim) :
     (C.lapSampler prim).SB ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞)
       (fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ)) :=
-  Comp.sb_of_space (C.returns_lapSampler prim) (C.space_lapSampler_le_of prim hf)
-    (allOut_lapSampler prim C)
+  Comp.sb_of_space h.cap_returns h.cap_space (allOut_lapSampler prim C)
 
 /-- The coefficients of `f_{c̃}` (`c = c̄ + 3c̃`, `c̄ᵢ = h̄ᵢ < 3` for `i < d`, `c̄_d = M + 3W + 1`)
 are at most `2M` in absolute value when `|c̃ᵢ| ≤ W + 1` and `9W + 4 ≤ M` (as in Lemma 4.2(1),
