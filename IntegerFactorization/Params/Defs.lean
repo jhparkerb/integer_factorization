@@ -78,6 +78,10 @@ structure Params where
   /-- `M_cap / R_tot` window value `≈ 16 exp(3.1 Λ̂_{1/3})` (see `Spec.Mcf_win`); the phase cap is
   `Phase.Mcap σ = R_tot · Mcf`. -/
   Mcf : ℕ
+  /-- The outer-proposal cap `T_out = ⌈exp(2Λ̂_{1/3})⌉` of the character sampler (Lemma 5.1(3),
+  PDF p. 41; Definition 6.1 Step 2, p. 45), rounded as Definition 2.7(2) rounds every integer
+  ceiling of an exponential (see `Spec.Tout_win`). -/
+  Tout : ℕ
   /-- The computed trial-loop length `T_try(q, κ)` for `κ ∈ {2, 2.75}`: any value in the window
   `[TtryLo q κ, 2 · TtryLo q κ]` (see `Spec.Ttry_win`). -/
   Tfun : ℕ → ℝ → ℕ
@@ -201,6 +205,9 @@ structure Spec : Prop where
   /-- `M_cap = R_tot · Mcf` is computed to a window (deviation (c) of `docs/DEVIATIONS.md`).
   -/
   Mcf_win : (P.Mcf : ℝ) ∈ expWin P.Plog (log 16 + 3.1 * P.Λ13h)
+  /-- `T_out = ⌈exp(2Λ̂_{1/3})⌉` "computed via a deterministic rational approximation to `exp(x)`
+  of relative error `≤ 2^{−P_log}`, followed by integer ceiling" (Definition 2.7(2), PDF p. 11). -/
+  Tout_win : (P.Tout : ℝ) ∈ expWin P.Plog (2 * P.Λ13h)
   /-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (deviation (g) of
   `docs/DEVIATIONS.md`). -/
   Ttry_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →

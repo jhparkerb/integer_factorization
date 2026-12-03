@@ -61,7 +61,8 @@ noncomputable def lgStepC [sc : StatedStepCosts prim.C] (B₀ : ℕ) (w₁ w₂ 
 /-- **One pass of the Lagrange–Gauss loop** (PDF p. 50): from `(w₁, w₂)`, one step gives
 `w₂′ = w₂ − k w₁`; "If `‖w₂′‖₂ ≥ ‖w₁‖₂`, halt and return `(w₁, w₂′)`; otherwise swap
 `(w₁, w₂) ← (w₂′, w₁)` and continue" (and halt at `(w₁, w₂′)` when `w₂′ = 0`, a dependent input;
-halt at once when `w₁ = 0`). A halted state is kept. -/
+halt at once when `w₁ = 0`: branches the paper's loop does not have, never taken on a basis,
+`lgPassC_basis`). A halted state is kept. -/
 noncomputable def lgPassC [StatedStepCosts prim.C] (B₀ : ℕ) (_ : Unit)
     (s : LgState) : Comp LgState :=
   if s.2.2 then Comp.pure s else
@@ -318,6 +319,34 @@ theorem out_lgPassC [StatedStepCosts prim.C] (B₀ : ℕ) (s : LgState) (ω : �
     simp only [Bool.not_eq_true] at hs
     obtain ⟨rfl, hw⟩ := hs
     simp [Comp.out, prim.lgPassC_go B₀ hw w₂ ω, lgPassV, hw]
+
+/-- **The two zero branches of `lgPassC` are never taken on a basis** (proof of Proposition
+2.3(1), PDF p. 50, whose loop has no such branch): from an unhalted pair `(w₁, w₂)` with
+`det(w₁, w₂) ≠ 0`, `w₁ ≠ 0` and `w₂′ = w₂ − k w₁ ≠ 0`, so the pass is the paper's step ("If
+`‖w₂′‖₂ ≥ ‖w₁‖₂`, halt and return `(w₁, w₂′)`; otherwise swap `(w₁, w₂) ← (w₂′, w₁)`"). The
+swapped pair has determinant `−det(w₁, w₂) ≠ 0` (`det2_sizeReduce_swap`), so by induction every
+pass of a loop started on a basis is of this form. The loop is started on a basis at both of its
+uses: `(N, 0), (z, 1)` in Step 3(b) (`lgOutC`, determinant `N`, `det2_lgOut_basis`), and the
+reduced basis of `Λ_{q,r_q}` in the non-skewness test is read from `lagrangeGauss` inside the
+stated charge (`nonSkewC`). -/
+theorem lgPassC_basis [StatedStepCosts prim.C] (B₀ : ℕ) {w₁ w₂ : ℤ × ℤ} (hd : det2 w₁ w₂ ≠ 0) :
+    prim.lgPassC B₀ () (w₁, w₂, false) = (prim.lgStepC B₀ w₁ w₂ >>=ᶜ fun w₂' =>
+      if nsq w₁ ≤ nsq w₂' then Comp.pure (w₁, w₂', true) else Comp.pure (w₂', w₁, false)) := by
+  have h1 : w₁ ≠ 0 := by rintro rfl; exact hd (by simp [det2])
+  have h2 : sizeReduce w₁ w₂ ≠ 0 := by
+    intro h; apply hd; rw [← det2_sizeReduce, h]; simp [det2]
+  funext ω
+  simp only [lgPassC, h1, h2, Bool.false_eq_true, ite_false, lgStepC, Comp.bind_eq, Comp.bindRest,
+    Comp.charge, Option.bind_some]
+
+/-- The pair after a swap is again a basis: `det(w₂′, w₁) = −det(w₁, w₂)`. -/
+theorem det2_sizeReduce_swap (w₁ w₂ : ℤ × ℤ) :
+    det2 (sizeReduce w₁ w₂) w₁ = -det2 w₁ w₂ := by
+  rw [det2_swap, det2_sizeReduce]
+
+/-- Step 3(b)'s basis `(N, 0), (z, 1)` (`lgOutC`) has determinant `N`, in either order. -/
+theorem det2_lgOut_basis (N z : ℤ) : det2 (N, 0) (z, 1) = N ∧ det2 (z, 1) (N, 0) = -N := by
+  constructor <;> simp [det2]
 
 /-- From a halted state the remaining passes take no time. -/
 theorem time_iterate_lgPassC_done [StatedStepCosts prim.C] (B₀ : ℕ) {s : LgState}

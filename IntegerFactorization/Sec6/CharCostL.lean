@@ -416,10 +416,10 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
           ENNReal.ofReal (L13 P.N 6) ∧
         ∀ ω, (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
-      (∑ k ∈ Finset.range (Primitives.Tout P),
+      (∑ k ∈ Finset.range (P.Tout),
           (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) →
-        ∑ k ∈ Finset.range (Primitives.Tout P),
+        ∑ k ∈ Finset.range (P.Tout),
           (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
           ENNReal.ofReal (L13 P.N 0.6) ∧
         2 * (Comp.iidDraw (prim.chDraw P f) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7)) ∧
@@ -571,9 +571,9 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     exact mul_le_of_le_one_right (Nat.cast_nonneg _)
       (Real.log_two_lt_d9.le.trans (by norm_num))
   have hlx0 : 0 ≤ log (P.xch : ℝ) := Real.log_natCast_nonneg _
-  have hpr : ∑ k ∈ Finset.range (Primitives.Tout P),
+  have hpr : ∑ k ∈ Finset.range (P.Tout),
       (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
-      ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (Primitives.Tout P),
+      ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (P.Tout),
       (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
       ENNReal.ofReal (L13 P.N 0.6) := fun hnum => by
     refine hnum.trans (ENNReal.ofReal_le_ofReal ?_)
@@ -603,7 +603,9 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
       _ = ENNReal.ofReal (((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 *
             Λn ^ 11) : ℕ) : ℝ)) := (ENNReal.ofReal_natCast _).symm
       _ ≤ _ := ENNReal.ofReal_le_ofReal hEpr
-  have hTout : 0 < Primitives.Tout P := Nat.ceil_pos.2 (exp_pos _)
+  have hTout : 0 < P.Tout := by
+    have := (Params.expWin_log hP.Tout_win (by linarith)).1
+    exact_mod_cast this
   have hiid := Comp.ebnd_iidDraw hdraw (Lch P)
   refine ⟨⟨hpropE.2.1, fun ω => (hpropE.space_le ω).trans ?_⟩, fun hnum => ⟨hpr hnum, ?_⟩,
     fun ω => (hiid.space_le ω).trans ?_⟩
@@ -613,7 +615,7 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     have h06 : L13 P.N 0.6 = exp (3 / 5 * Λ) := by unfold L13; rw [← hΛdef]; norm_num
     have h7 : L13 P.N 7 = exp (7 * Λ) := by unfold L13; rw [← hΛdef]
     rw [h7]
-    have hone : 1 ≤ ∑ k ∈ Finset.range (Primitives.Tout P),
+    have hone : 1 ≤ ∑ k ∈ Finset.range (P.Tout),
         (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k := by
       simpa using Finset.single_le_sum (f := fun k => (prim.chPropAt P (Primitives.Tcz P)
         (FlPoly.repZ f)).outProb (· = some none) ^ k) (fun _ _ => zero_le)
@@ -636,7 +638,7 @@ theorem chDraw_cost_le (hC : ClassicalInputs) (prim : Primitives) : EvParams fun
           ENNReal.ofReal (L13 P.N 6) ∧
         ∀ ω, (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
-      ∑ k ∈ Finset.range (Primitives.Tout P),
+      ∑ k ∈ Finset.range (P.Tout),
           (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (L13 P.N 0.6) ∧
       2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧

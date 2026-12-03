@@ -77,6 +77,9 @@ import IntegerFactorization.Sec6.LapSampler
 import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.LapSamplerDist
 import IntegerFactorization.Sec6.LapSamplerCost
+import IntegerFactorization.Sec6.LapSamplerTime
+import IntegerFactorization.Sec6.LapSamplerU
+import IntegerFactorization.Sec6.Lemma422
 import IntegerFactorization.Sec6.CharTuple
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.CharSampler
@@ -105,6 +108,7 @@ import IntegerFactorization.Sec6.RootTimeoutC
 import IntegerFactorization.Sec6.TreeMassC
 import IntegerFactorization.Sec6.TreeLocalCBase
 import IntegerFactorization.Sec6.TreeLocalC
+import IntegerFactorization.Sec6.FuelValid
 import IntegerFactorization.Sec6.TreeBadC
 import IntegerFactorization.Sec6.Lemma46C
 import IntegerFactorization.Sec6.Finisher
@@ -122,6 +126,7 @@ import IntegerFactorization.Sec6.PhaseTrialValC
 import IntegerFactorization.Sec6.AEOutC
 import IntegerFactorization.Sec6.TreeAccC
 import IntegerFactorization.Sec6.TreeInvC
+import IntegerFactorization.Sec6.WtCostRange
 import IntegerFactorization.Sec6.PhaseAccC
 import IntegerFactorization.Sec6.PassCoinsC
 import IntegerFactorization.Sec6.DescentSplitC

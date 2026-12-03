@@ -75,6 +75,7 @@ noncomputable def Params.scalarRecord (N : ℕ) : Params :=
     Egcd := ⌈exp (dyRound 30 ((L1h : ℝ) ^ ((1 : ℝ) / 4)) : ℝ)⌉₊
     Kch := ⌈exp (8 / 15 * (Λ13h : ℝ))⌉₊
     Mcf := ⌈exp (log 16 + 3.1 * (Λ13h : ℝ))⌉₊
+    Tout := ⌈exp (2 * (Λ13h : ℝ))⌉₊
     Tfun := fun _ _ => 0 }
 
 /-- Stage 2: add `Yfun`, `W_cut`, `E_q`. -/
@@ -123,6 +124,7 @@ theorem Params.ofN_spec (N : ℕ) (hN : Nalg < N) : (Params.ofN N).Spec where
   Egcd_win := ceil_exp_mem _ _
   Kch_win := ceil_exp_mem _ _
   Mcf_win := ceil_exp_mem _ _
+  Tout_win := ceil_exp_mem _ _
   Ttry_win := fun _ _ _ _ _ => ⟨le_rfl, Nat.le_mul_of_pos_left _ (by norm_num)⟩
 
 end IntegerFactorization

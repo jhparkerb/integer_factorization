@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec6.LapSamplerLaw
+import IntegerFactorization.Sec6.Lemma422
 import IntegerFactorization.Sec6.Lemma46
 
 /-!
@@ -35,20 +35,19 @@ theorem palgDist_expect (φ : C.Vec → ℝ) :
   rw [List.map_map]
   exact Finset.sum_map_toList _ _
 
-variable {C} (prim : Primitives) (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp)
-  (hR : Params.RadiusParams C.P)
+variable {C} (prim : Primitives)
 
-include hP hL hH hR in
 /-- **`P_alg` satisfies `SamplerLaw`** (Lemma 4.2(2), PDF p. 29: "outputting `c̃ ∈ L̃_N ∩ B̃` with
 law `P_alg` obeying `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`"). -/
-theorem samplerLaw_palgDist (hN : Params.LawNum C.P) : C.SamplerLaw C.palgDist := by
+theorem samplerLaw_palgDist [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
+    C.SamplerLaw C.palgDist := by
   classical
   refine ⟨⟨fun x hx => ?_, ?_⟩, fun c ⟨w, hw⟩ => ?_, fun S hS => ?_⟩
   · obtain ⟨c, -, rfl⟩ := List.mem_map.1 hx
-    exact C.Palg_nonneg hR c
+    exact h.palg_nonneg c
   · rw [Dist.mass, palgDist_expect]
     simp only [mul_one]
-    exact sum_Palg hP hL hH hR
+    exact h.palg_sum
   · obtain ⟨c', hc', he⟩ := List.mem_map.1 hw
     rw [Prod.mk.injEq] at he
     rw [← he.2]
@@ -62,46 +61,45 @@ theorem samplerLaw_palgDist (hN : Params.LawNum C.P) : C.SamplerLaw C.palgDist :
             (Finset.sum_subset hS fun c _ hc => by simp [hc]).symm
         _ = ∑ c ∈ S, C.Palg c := Finset.sum_congr rfl fun c hc => by simp [hc]
     rw [hprob]
-    exact Palg_tv hP hL hH hR hN S hS
+    exact h.tv S hS
 
 /-- The capped sampler's output probabilities, as reals. -/
 noncomputable def pcap [StatedStepCosts prim.C]
     (c : C.Vec) : ℝ := ((C.lapSampler prim).outProb (· = some c)).toReal
 
-include hP hL hH hR in
 /-- `0 ≤ Pr_cap[c̃] ≤ P_alg(c̃)`, `Pr_cap[timeout] ≤ e^{−5(ln N)²}`, and
 `Pr_cap[timeout] + ∑_{c̃ ∈ L̃_N ∩ B̃} Pr_cap[c̃] = 1`. -/
-theorem pcap_facts [StatedStepCosts prim.C] :
+theorem pcap_facts [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
     (∀ c, 0 ≤ C.pcap prim c ∧ C.pcap prim c ≤ C.Palg c) ∧
       0 ≤ ((C.lapSampler prim).outProb (· = none)).toReal ∧
       ((C.lapSampler prim).outProb (· = none)).toReal ≤ exp (-5 * log C.N ^ 2) ∧
       ((C.lapSampler prim).outProb (· = none)).toReal + ∑ c ∈ C.LNBt, C.pcap prim c = 1 := by
-  have hsome := lapSampler_some_le prim hP hL hH hR
-  have hnone := lapSampler_none_le prim hP hL hH hR
-  have hmass := lapSampler_mass prim hP hL hH hR
+  have hsome := h.cap_le
+  have hnone := h.cap_fail
+  have hmass := h.cap_mass
   have hne : ∀ c, (C.lapSampler prim).outProb (· = some c) ≠ ⊤ := fun c =>
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hsome c)
   have hne0 : (C.lapSampler prim).outProb (· = none) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top hnone
   refine ⟨fun c => ⟨ENNReal.toReal_nonneg,
-    ENNReal.toReal_le_of_le_ofReal (C.Palg_nonneg hR c) (hsome c)⟩, ENNReal.toReal_nonneg,
+    ENNReal.toReal_le_of_le_ofReal (h.palg_nonneg c) (hsome c)⟩, ENNReal.toReal_nonneg,
     ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hnone, ?_⟩
   have := congrArg ENNReal.toReal hmass
   rw [ENNReal.toReal_add hne0 (ENNReal.sum_ne_top.2 fun c _ => hne c),
     ENNReal.toReal_sum fun c _ => hne c, ENNReal.toReal_one] at this
   exact this
 
-include hP hL hH hR in
 /-- **Two independent capped draws** (PDF p. 47, Step 1: `c̃⁽¹⁾, c̃⁽²⁾` drawn independently, the
 `− o(1)` of their timeouts): for every `[0, 1]`-valued `Φ`,
 `∑_{c̃⁽¹⁾, c̃⁽²⁾} Pr_cap[c̃⁽¹⁾] Pr_cap[c̃⁽²⁾] Φ ≥ E_{P_alg ⊗ P_alg}[Φ] − 2 e^{−5(ln N)²}`. -/
-theorem lapSampler_pair_ge [StatedStepCosts prim.C] (Φ : C.Vec → C.Vec → ℝ)
+theorem lapSampler_pair_ge [StatedStepCosts prim.C] (h : C.PalgSamplers prim)
+    (Φ : C.Vec → C.Vec → ℝ)
     (hΦ : ∀ x y, Φ x y ∈ Set.Icc (0 : ℝ) 1) :
     C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) -
         2 * exp (-5 * log C.N ^ 2) ≤
       ∑ c₁ ∈ C.LNBt, ∑ c₂ ∈ C.LNBt, C.pcap prim c₁ * C.pcap prim c₂ * Φ c₁ c₂ := by
-  obtain ⟨hp, hf0, hf, hm⟩ := pcap_facts prim hP hL hH hR
-  have h1 := sum_Palg hP hL hH hR
+  obtain ⟨hp, hf0, hf, hm⟩ := pcap_facts prim h
+  have h1 := h.palg_sum
   set f := ((C.lapSampler prim).outProb (· = none)).toReal
   set p := C.pcap prim
   have hE : C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) =
@@ -109,7 +107,7 @@ theorem lapSampler_pair_ge [StatedStepCosts prim.C] (Φ : C.Vec → C.Vec → �
     simp only [palgDist_expect, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
   have hd : ∀ c₁ c₂, 0 ≤ C.Palg c₁ * C.Palg c₂ - p c₁ * p c₂ := fun c₁ c₂ => by
-    have := mul_le_mul (hp c₁).2 (hp c₂).2 (hp c₂).1 (C.Palg_nonneg hR c₁)
+    have := mul_le_mul (hp c₁).2 (hp c₂).2 (hp c₂).1 (h.palg_nonneg c₁)
     linarith
   have key : ∑ c₁ ∈ C.LNBt, ∑ c₂ ∈ C.LNBt, (C.Palg c₁ * C.Palg c₂ - p c₁ * p c₂) * Φ c₁ c₂ ≤
       ∑ c₁ ∈ C.LNBt, ∑ c₂ ∈ C.LNBt, (C.Palg c₁ * C.Palg c₂ - p c₁ * p c₂) :=
@@ -136,7 +134,7 @@ theorem lapSampler_pair_ge [StatedStepCosts prim.C] (Φ : C.Vec → C.Vec → �
 
 end PolyCtx
 
-/-- **Lemma 4.2(2) as Lemma 4.6(2) and Step 1 of Theorem 1.1 consume it**, for every
+/-- **Lemma 4.2(2) as Lemma 4.6(2) and Step 1 of Theorem 1.1 consume it** (`lemma_4_2_2`), for every
 sufficiently large `N` and every `(g₀, g₁, h₀)` satisfying Definition 4.1: `P_alg` satisfies
 `SamplerLaw` (`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`, PDF p. 29), and two independent capped draws
 lose at most `2 e^{−5(ln N)²}` against `P_alg ⊗ P_alg` (PDF p. 47, Step 1's "`− o(1)`"). -/
@@ -148,10 +146,8 @@ theorem palgDist_samplerLaw_and_pair_ge : EvParams fun P =>
         C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) -
             2 * exp (-5 * log C.N ^ 2) ≤
           ∑ c₁ ∈ C.LNBt, ∑ c₂ ∈ C.LNBt, C.pcap prim c₁ * C.pcap prim c₂ * Φ c₁ c₂ :=
-  ((Params.radius_params.and Params.evLargeN).and Params.lawNum).mono
-    fun P hP ⟨⟨hR, hL⟩, hN⟩ prim _ C hCP hH => by
-      subst hCP
-      exact ⟨PolyCtx.samplerLaw_palgDist hP hL hH hR hN,
-        fun Φ hΦ => PolyCtx.lapSampler_pair_ge prim hP hL hH hR Φ hΦ⟩
+  lemma_4_2_2.mono fun _ _ h prim _ C hCP hH =>
+    ⟨PolyCtx.samplerLaw_palgDist prim (h prim C hCP hH),
+      fun Φ hΦ => PolyCtx.lapSampler_pair_ge prim (h prim C hCP hH) Φ hΦ⟩
 
 end IntegerFactorization

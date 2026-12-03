@@ -19,23 +19,24 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 44 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. All 45 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
 3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
 rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; Lemma 4.6(1),
 stated after that pass (its uses go through the more general `descentTreeC_visits_factorRange`, as
-its row records); Lemma 5.2, closed by the fix of the defect under "Bug fixes"; and Lemma
-3.6(2), closed after that pass (its programs moved before the proofs of Lemma 3.6(4) and 4.3,
-Sec3/Lemma362.lean). 1 is open: Lemma 4.2(2). It is recorded below, with what blocks it ("Open
-rows"). The defects found on the way are recorded under "Bug fixes".
+its row records); Lemma 5.2, closed by the fix of the defect under "Bug fixes"; Lemma 4.2(2),
+closed after that pass; and Lemma 3.6(2), closed after that pass (its programs moved before the
+proofs of Lemma 3.6(4) and 4.3, Sec3/Lemma362.lean). None is open. The defects found on the way
+are recorded under "Bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
 lemma_4_6_2 and its six lemma_4_6_2_* steps were about the deleted exact-draw tree (the proof uses
-Lemma 4.6(2) for Definition 4.5's capped tree, `lemma_4_6_2C_palg`); lemma_4_2_2 stated part of
-Lemma 4.2(2) (law, timeout and total variation, without costs or tails); prop22_LLL was the LLL
+Lemma 4.6(2) for Definition 4.5's capped tree, `lemma_4_6_2C_palg`); the deleted lemma_4_2_2 stated
+part of Lemma 4.2(2) (law, timeout and total variation, without costs or tails), and the name now
+belongs to the full statement (Sec6/Lemma422.lean); prop22_LLL was the LLL
 clause of Proposition 2.2(1) alone; lemma_5_2_bound, lemma_4_4_2_Z0_ne and meas_lemma52Comp were
 proof steps.
 
@@ -85,7 +86,7 @@ proof steps.
 | Result | Use (`paper.txt`) | Paper form in Lean | Path | Variant used / status |
 |---|---|---|---|---|
 | Lemma 4.2(1) | L5.2, Def. 4.5 | `lemma_4_2_1` (Sec4/Lemma421.lean) | ON | |
-| Lemma 4.2(2) | Step 3 3882; L4.6 3217-3309 | MISSING as one statement. Pieces: `PolyCtx.Palg`, `lapSampler_some_le`, `lapSampler_none_le`, `Palg_tv`, `P0_PLap_tails_le`, `expTime_lapSampler_le`, `space_lapSampler_le`. There is no uncapped sampler; time is bounded in expectation. | pieces ON | Open (see "Open rows"). |
+| Lemma 4.2(2) | Step 3 3882; L4.6 3217-3309 | `lemma_4_2_2` (Sec6/Lemma422.lean), for `N ≥ N₀` and every `(g₀, g₁, h₀)` satisfying Definition 4.1 (`C.Hyp`); the conclusion `PolyCtx.PalgSamplers`. (a) The uniform zero-error Las Vegas machine `PolyCtx.lapSamplerU` (Sec6/LapSamplerU.lean: the algorithm of p. 30 with the LLL-box loop uncapped, `Comp.untilLoop`, and each coordinate drawn by §2.1's uncapped uniform draw, `Primitives.drawUU`) halts with probability 1 (`halt_lapSamplerU`), outputs only points of `L̃_N ∩ B̃` (`allOut_lapSamplerU`), has law exactly `P_alg` (`outProb_lapSamplerU`; `PolyCtx.Palg` is this law's closed form), `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)` (`Palg_tv`), expected time `≤ 2^20 (C+1)³ (lg N)^(C+14)` (`expTime_lapSamplerU_le`), space `≤ 2^20 (C+1)² (lg N)^(C+8)` on every run that returns (`rspace_lapSamplerU_of`; a run that never returns is charged `⊤` by the cost model). (b) The capped machine `lapSampler` returns on every coin sequence in time `≤ 2^20 (C+1)³ (lg N)^(C+16)` (`time_lapSampler_le`, Sec6/LapSamplerTime.lean) and space `≤ 2^20 (C+1)² (lg N)^(C+8)`, fails with probability `≤ e^{−5(ln N)²}` (`lapSampler_none_le`), `Pr_cap[c̃] ≤ P_alg(c̃)` with total deficit the timeout mass (`lapSampler_some_le`, `lapSampler_mass`), and outputs only points of `L̃_N ∩ B̃` on every coin sequence. The global tails (`P0_PLap_tails_le`). The capped law given success is not exactly `P_alg` in general: the timeout probability depends on the radii, so success reweights the mixture over `R`. | ON | Lemma 4.6(2) and Step 3 (3882) through `palgDist_samplerLaw_and_pair_ge` (Sec6/LapSamplerDist.lean), which takes `SamplerLaw` from (a) and the capped pair bound from (b). Step 1's costs and outputs (`tb_lap`, `sb_lap`, Sec6/SetupCostC.lean) through `SetupFacts.samplers` (`tb_lapSampler`, `sb_lapSampler`). |
 | Lemma 4.2(3)(a)-(c) | L4.4 | `lemma_4_2_3` (Sec4/Laplace.lean) | ON | |
 | Lemma 4.2(4) | L4.4 | `lemma_4_2_4` (Sec4/Laplace.lean). It assumes `0 ≤ ε_tail` where the paper's `P₀(·∣U)` presumes `Z₀(U) > 0`; the paper's hypotheses imply `0 ≤ ε_tail`. | ON | |
 | Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
@@ -101,13 +102,7 @@ proof steps.
 
 ## Open rows
 
-- **Lemma 4.2(2)**. The paper's sampler is an uncapped Las Vegas machine with expected time;
-  the formalization has Definition 6.1's capped sampler. The §2.1 primitives now give what a
-  paper-form statement needs: the uncapped uniform draw (`Primitives.uniformUncapped`: halts with
-  probability 1, exact law, expected time `≤ C lg K`) and a deterministic time bound for the capped
-  draws (`Primitives.uniformCapped`, `Primitives.bernoulli`: `≤ T · C lg K` on every coin
-  sequence). The statement itself and the capped deterministic-time bound are not written
-  (docs/costs.md, Lemma 4.2(2) row). Not done.
+None.
 
 ## Bug fixes
 
@@ -157,7 +152,11 @@ the class it belongs to, and the fix.
   the almost-sure field `lnbt` of `SetupOK` is removed (it is `SetupOKAll.c_mem`); the descent space bounds read the sizes only
   (`DescHypBox`, with `DescHypAll.box`). Still stated almost surely: the tree acceptance
   invariants (Sec6/TreeAccC.lean, Sec6/TreeInvC.lean), which `Primitives.allOut_drawB` makes
-  derivable on every coin sequence; not converted.
+  derivable on every coin sequence. Audit: no every-coin-sequence analysis uses them. They feed
+  only `PhaseC.aeOut_treesC` (Sec6/PhaseAccC.lean) and from it `tailClean_ae`
+  (Sec6/PhaseCleanC.lean), an almost-sure step of the probability argument; the
+  every-coin-sequence counts of Steps 3–5 (Sec6/Step3CostC.lean, `Step45HypAll.trees`) use
+  `DescCtx.TreeOKAll`, proved on every coin sequence without them. Left almost sure.
 - **Stale names after the naming audit (v1), fixed before the owner's instruction.** balC N l
   (in Sec6/ZPolyInt.lean) and esk_side (in Sec4/Lemma441.lean) named declarations that 475b94c
   renamed (now `balListC` and `E0_sl_badg_le`). Found by the extended `scripts/DocRefs.lean` and fixed in the commit that extends it;
