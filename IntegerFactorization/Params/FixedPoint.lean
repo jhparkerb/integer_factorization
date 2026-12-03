@@ -1,4 +1,4 @@
-import IntegerFactorization.Params.Defs
+import IntegerFactorization.Params.Consts
 
 /-!
 # Fixed-point logarithms and exponentials (proof of Lemma 2.8, PDF pp. 12–13)

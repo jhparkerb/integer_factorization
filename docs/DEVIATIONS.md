@@ -45,9 +45,9 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   the trial-division and minimum-divisor branches.
 - **(g) `T_try` computed to a window.** Definition 4.5 (PDF p. 38) sets
   `T_try(q) := ⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` exactly (`κ = 2.75` at the root, `2.00` at
-  algebraic nodes). The code's `Params.Ttry` may be any value in `[T_try(q), 2 T_try(q)]`
-  (`Spec.Ttry_win`, `TtryLo` in `Params/Defs.lean`), because the exact ceiling of a real involving
-  `exp` of a rational is not computable. More trials only help the success bounds; the cost bound
+  algebraic nodes). The code's `Params.Ttry` is the computed `ttryVal` (`Params.Tfun`), which
+  lies in `[T_try(q), 2 T_try(q)]` (`Spec.Ttry_win`, `TtryLo` in `Params/Defs.lean`), because the
+  exact ceiling of a real involving `exp` of a rational is not computable. More trials only help the success bounds; the cost bound
   `T_try ≤ L_N(1/3, 2.05)` (p. 49) is proved for the whole window (`Params.Ttry_le_L13`,
   `Sec6/CapNumeric.lean`).
 - **(h) The recursive `Factor` inside a phase is cut off at `N₂` (no deviation).** Definition 6.1
@@ -183,4 +183,5 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   exponential of the rest (`ceil_mul_expDy_mem`); the window is the same. `κ̂₀` is
   `lnFix(2, 1)/2^{W+1}` rounded to `2^{−P_log}ℤ` (`halfLn2Dy`). `T_try` is
   `⌈(8/7) A · expDy 3 (−κ Λ̂_{1/3})⌉`, which lies in the window of (g) (`ttryVal_win`,
-  `Params/Exists.lean`).
+  `Params/Values.lean`). `E_q` and `T_try` are derived parameters of the record (`Params.Efun`,
+  `Params.Tfun`), computed from `P_log`, `L̂₁` and `Λ̂_{1/3}` as the algorithm computes them.

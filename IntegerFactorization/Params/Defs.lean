@@ -1,4 +1,4 @@
-import IntegerFactorization.Asymp.Numeric
+import IntegerFactorization.Params.Values
 
 /-!
 # Parameters: Definition 2.7 and Lemma 2.8 (PDF pp. 11–14)
@@ -12,7 +12,9 @@ error `2^{-P_log}`. We therefore do not fix one implementation. A `Params` recor
 * the integer parameters obtained by rounding exponentials (data);
 
 and `Params.Spec` states exactly the tolerances promised by Definition 2.7. All remaining
-parameters are *defined* from these fields, by the formulas of Definition 2.7.
+parameters are *defined* from these fields, by the formulas of Definition 2.7; `E_q` and `T_try`
+(`Efun`, `Tfun`) by the computation of the proof of Lemma 2.8 (`eqEighth`, `ttryVal`,
+`Params/Values.lean`), whose windows `Spec.E_win`, `Spec.Ttry_win` follow from `Spec`.
 Lemma 2.8(1–4) hold for every `P` with `P.Spec`. Lemma 2.8(0) (computability) is charged within
 the bound the paper states, `(ln N)^{O(1)}` (`polyLogC` with a field of `StatedStepCosts`,
 Sec6/DescentTreeComp.lean).
@@ -24,17 +26,6 @@ satisfies `Φ`". It is the form of every "Let `N ≥ N₀`" in the paper.
 namespace IntegerFactorization
 
 open Real Filter
-
-/-- The fixed constants of Definition 2.7. -/
-noncomputable def κ0 : ℝ := log 2 / 2
-def Nalg : ℕ := 2 ^ 10000
-
-/-- `q ∈ 2^{-k} ℤ`. -/
-def IsDyadic (k : ℕ) (q : ℚ) : Prop := (q * 2 ^ k).den = 1
-
-/-- The rounding window `[(1 − 2^{-P}) eˣ − 1, (1 + 2^{-P}) eˣ + 1]` of Definition 2.7(2). -/
-noncomputable def expWin (P : ℕ) (x : ℝ) : Set ℝ :=
-  Set.Icc ((1 - (2 : ℝ)⁻¹ ^ P) * exp x - 1) ((1 + (2 : ℝ)⁻¹ ^ P) * exp x + 1)
 
 /-- A parameter record for one input `N` (Definition 2.7). Fields are the computed data; see
 `Params.Spec` for their specification. -/
@@ -66,8 +57,6 @@ structure Params where
   Yfun : ℕ → ℕ
   /-- The tuned grid `y_{k,ℓ} = ⌊Ê_{k,ℓ}⌋`, `Ê_{k,ℓ} ≈ Y_k exp(−ℓ/(10 u_cap))`. -/
   ygrid : ℕ → ℕ → ℕ
-  /-- `E_q = 8⌈(1/8)√q exp(η₀ Λ̂_{1/3})⌉` (a multiple of `8`; see `Spec.E_win`). -/
-  Efun : ℕ → ℕ
   Sskew : ℕ
   Mbins : ℕ
   Mwed : ℕ
@@ -82,9 +71,6 @@ structure Params where
   PDF p. 41; Definition 6.1 Step 2, p. 45), rounded as Definition 2.7(2) rounds every integer
   ceiling of an exponential (see `Spec.Tout_win`). -/
   Tout : ℕ
-  /-- The computed trial-loop length `T_try(q, κ)` for `κ ∈ {2, 2.75}`: any value in the window
-  `[TtryLo q κ, 2 · TtryLo q κ]` (see `Spec.Ttry_win`). -/
-  Tfun : ℕ → ℝ → ℕ
 
 namespace Params
 
@@ -92,13 +78,23 @@ variable (P : Params)
 
 /-! ### Derived parameters (Definition 2.7) -/
 
+/-- `P_log = ⌈60 L̂₂² + 40⌉`. -/
+def Plog : ℕ := ⌈60 * P.L2h ^ 2 + 40⌉₊
+
+/-- `E_q = 8⌈(1/8)√q exp(2Λ̂_{1/3})⌉` as computed (`eqEighth`: `√q` by `sqrtDy (P_log + 4)`, the
+exponential by `expDy (P_log + 2)`), a multiple of `8` (see `Spec.E_win`). -/
+def Efun (q : ℕ) : ℕ := 8 * eqEighth P.Plog P.Λ13h q
+
+/-- The computed trial-loop length `T_try(q, κ)` for `κ ∈ {2, 2.75}` (`ttryVal`), in the window
+`[TtryLo q κ, 2 · TtryLo q κ]` (see `Spec.Ttry_win`). -/
+noncomputable def Tfun (q : ℕ) (κ : ℝ) : ℕ :=
+  ttryVal P.L1h P.Λ13h (P.Efun q) q (kappaQ κ)
+
 /-- The exact `T_try = ⌈8(L̂₁+1)³ ⌈E_q²/(31q)⌉ / exp(κ Λ̂_{1/3})⌉` (`κ = 2.75` at the root, `2.00`
 at algebraic nodes): the lower end of the window in which `P.Tfun` (= `Params.Ttry`) is computed. -/
 noncomputable def TtryLo (q : ℕ) (κ : ℝ) : ℕ :=
   ⌈8 * ((P.L1h : ℝ) + 1) ^ 3 * (⌈(P.Efun q : ℝ) ^ 2 / (31 * q)⌉₊ : ℝ) / exp (κ * P.Λ13h)⌉₊
 
-/-- `P_log = ⌈60 L̂₂² + 40⌉`. -/
-def Plog : ℕ := ⌈60 * P.L2h ^ 2 + 40⌉₊
 /-- `d = 2⌊(δ/2) Υ̂⌋ + 1`, `δ = 1/2`. -/
 def d : ℕ := 2 * ⌊P.Υh / 4⌋₊ + 1
 /-- `r₀ = ⌈Υ̂/(2τ)⌉ = ⌈3Υ̂/2⌉`. -/
@@ -192,9 +188,6 @@ structure Spec : Prop where
   Y_win : ∀ j, 1 ≤ j → j < P.J → (P.Yfun j : ℝ) ∈ expWin P.Plog ((3 / 4 : ℝ) ^ j * P.ℓQ)
   ygrid_win : ∀ k ℓ, 2 ≤ k → k ≤ P.J → ℓ ≤ P.Lgrid →
     (P.ygrid k ℓ : ℝ) ∈ expWin P.Plog (log (P.Y k) - ℓ / (10 * P.ucap))
-  E_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 →
-    ∃ m : ℕ, P.Efun q = 8 * m ∧
-      (m : ℝ) ∈ expWin P.Plog (log (sqrt q / 8) + 2 * P.Λ13h)
   Sskew_win : (P.Sskew : ℝ) ∈ expWin P.Plog (P.Λ13h / 2)
   Mbins_win : (P.Mbins : ℝ) ∈ expWin P.Plog (19 / 100 * P.Λ13h)
   Mwed_win : (P.Mwed : ℝ) ∈ expWin P.Plog (45 * P.L2h ^ 2)
@@ -208,10 +201,29 @@ structure Spec : Prop where
   /-- `T_out = ⌈exp(2Λ̂_{1/3})⌉` "computed via a deterministic rational approximation to `exp(x)`
   of relative error `≤ 2^{−P_log}`, followed by integer ceiling" (Definition 2.7(2), PDF p. 11). -/
   Tout_win : (P.Tout : ℝ) ∈ expWin P.Plog (2 * P.Λ13h)
-  /-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (deviation (g) of
-  `docs/DEVIATIONS.md`). -/
-  Ttry_win : ∀ q : ℕ, P.B < q → q ≤ P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
-    P.TtryLo q κ ≤ P.Tfun q κ ∧ P.Tfun q κ ≤ 2 * P.TtryLo q κ
+variable {P}
+
+/-- `E_q` lands in its window (Definition 2.7(4)): `E_q = 8m` with `m ∈ expWin(ln(√q/8) + 2Λ̂)`. -/
+theorem Spec.E_win (_ : P.Spec) (q : ℕ) (hB : P.B < q) (_ : q ≤ P.Q0) :
+    ∃ m : ℕ, P.Efun q = 8 * m ∧
+      (m : ℝ) ∈ expWin P.Plog (log (sqrt q / 8) + 2 * P.Λ13h) :=
+  ⟨_, rfl, eqEighth_mem _ _ (by omega)⟩
+
+/-- `T_try(q, κ)` is computed to the window `[⌈x⌉, 2⌈x⌉]` (deviation (g) of
+`docs/DEVIATIONS.md`). -/
+theorem Spec.Ttry_win (hP : P.Spec) (q : ℕ) (_ : P.B < q) (_ : q ≤ P.Q0) (κ : ℝ)
+    (hκ : κ = 2 ∨ κ = 2.75) : P.TtryLo q κ ≤ P.Tfun q κ ∧ P.Tfun q κ ≤ 2 * P.TtryLo q κ := by
+  have hk : ((kappaQ κ : ℚ) : ℝ) = κ := by
+    rcases hκ with rfl | rfl
+    · simp [kappaQ]
+    · rw [kappaQ, if_neg (by norm_num)]; norm_num
+  have hN : (0 : ℝ) ≤ log P.N := Real.log_natCast_nonneg _
+  have h1 := (abs_le.1 hP.L1h_err).1
+  have hL : (0 : ℝ) ≤ P.L1h + 1 := by
+    linarith [show (2 : ℝ)⁻¹ ^ 25 ≤ 1 by norm_num]
+  have h := ttryVal_win P.L1h P.Λ13h (P.Efun q) q (kappaQ κ) (by exact_mod_cast hL)
+  rw [hk] at h
+  exact h
 
 end Params
 

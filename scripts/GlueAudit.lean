@@ -686,7 +686,7 @@ noncomputable def p8 (c : Comp ℕ) : Comp ℕ := Comp.seqWith (fun _ _ _ => ⟨
 noncomputable def p9 (a : ℤ) : Comp ℤ :=
   (⟨0, 0, Nat.zero_le _, Nat.zero_le _, le_rfl⟩ : DetCost (a * a) 0 (Sized.bits (a * a))).run
 /-- P10: a field of the parameter record its `Sized` instance does not count, read. -/
-def p10 (P : Params) : Comp ℕ := Comp.pure (P.Tfun 2 2)
+def p10 (P : Params) : Comp ℕ := Comp.pure (P.ygrid 2 2)
 /-- N7: a field of the parameter record its `Sized` instance counts, read. -/
 def n7 (P : Params) : Comp ℕ := Comp.pure P.B
 /-- N1: a §2.1 primitive. -/
@@ -728,7 +728,7 @@ def plantExpected : List Finding := [
   ⟨``Plant.p7, op ``Nat.gcd, .op⟩,
   ⟨``Plant.p8, "cost rule", .kernel⟩,
   ⟨``Plant.p9, op ``IntegerFactorization.DetCost.mk, .kernel⟩,
-  ⟨``Plant.p10, s!"uncounted {``IntegerFactorization.Params.Tfun}", .op⟩]
+  ⟨``Plant.p10, s!"uncounted {``IntegerFactorization.Params.ygrid}", .op⟩]
 
 /-- The ledger lines the self-test must report: the charged values of `wrap`, `n2`, `step`. -/
 def plantLedger : List Finding := [
