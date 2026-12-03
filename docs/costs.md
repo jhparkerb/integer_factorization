@@ -59,6 +59,25 @@ these steps within the stated bounds. `StatedStepCosts.exact` charges each step 
 (the charges of v0; `StatedStepCostsExact.lean`). `#audit_stated_costs` (`scripts/Audit.lean`)
 checks that each field is read by its one site and that the class has no instance.
 
+**Thresholds: `N_alg` and `N₀`.** The charges of this table apply in every `SingleSplit(N₂)` with
+`N₂ > N_alg` that passes `ParamsValid(N₂)` (`singleSplitC`), and each field of `StatedStepCosts`
+is a cost within its bound for every `N`. Some of the statements quoted are made only for
+`N ≥ N₀`, the paper's effective threshold: Lemma 3.5 ("Let `N ≥ N₀`", p. 18; field `wTilde`),
+Lemma 3.6 ("Let `N ≥ N₀`", p. 24; `nonSkew`, `boxPoint`), Lemma 4.2 ("Assume the notation and
+hypotheses of Definition 4.1 (`N ≥ N₀`)", p. 29; `radiusSearch` and `aadj`, from its proof on
+p. 30), Lemma 5.2 (for `f_ι` satisfying Lemma 4.2(1), p. 43; `gammaTilde`), and the proof of
+Theorem 1.1 (pp. 47–49; `factorBase`, `gauss`). For `N_alg < N₂ ≤ N₀` the paper states no cost
+for these steps and prices the whole call by a constant: "calls to `SingleSplit(N₂)` with
+`N₂ ≤ N₀` cost at most `C_time`" (p. 48). The proof does the same.
+`factorC_expTime_le_singleSplitC` holds for every threshold `N₀`, with a constant `C₀` for the
+items `N₂ ≤ max(N₀, N_alg, N_large)`; `C₀` exists because `SingleSplit(N₂)` races the background
+trial division and so runs in bounded time on every coin sequence (`timeBdd_singleSplitC`,
+`timeBdd_findDivC`), whatever its phase steps are charged, and its space is finite
+(`worstSpace_singleSplitC_lt_top`). So below the threshold the charges are the code's own choice
+(the stated bound, used for every `N₂ > N_alg`), and no bound of `Theorem_1_1` depends on them.
+Above it the bounds are the paper's own; for `wTilde`, whose statement also restricts `u₀`, every
+call is in the stated range (`wtC_range_node`, `wtC_range_root`, `Sec6/WtCostRange.lean`).
+
 | Step | File / def | Paper (page, section, sentence) | Charge (time; space) |
 |---|---|---|---|
 | Fair coin | `CostModel.lean` `Comp.coin` | p. 7, Def. 2.1: "independent fair coin flips … at unit cost per bit read" | `1`; `0` |

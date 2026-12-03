@@ -15,6 +15,13 @@ stated bounds, and the proof uses only the bounds.
 Every `O(·)` is `C · (…)` with the one constant `C = prim.C` of `Primitives` (as `Primitives`
 reads the §2.1 bounds); `(ln N)^{O(1)}` is `C (lg N)^C`.
 
+Several of the quoted statements are made only for `N ≥ N₀` (Lemmas 3.5, 3.6, 4.2, 5.2 and the
+proof of Theorem 1.1), while the fields are costs for every `N`, and `Factor` charges them in every
+`SingleSplit(N₂)` with `N₂ > N_alg`. Below the threshold the paper prices `SingleSplit(N₂)` by a
+constant (`C_time`, PDF p. 48) and so does the proof (`C₀` of
+`factorC_expTime_le_singleSplitC`, from the race with the background trial division), so the
+theorem does not depend on the charges there (`docs/costs.md` §B, "Thresholds").
+
 `StatedStepCosts.exact C` charges every step exactly its stated bound (the charges of v0), so the
 class is inhabited for every `C` (`StatedStepCosts.nonempty`) and the hypothesis is never
 vacuous; `StatedStepCostsExact.lean` checks site by site that `exact` gives the v0 charge. `exact`
