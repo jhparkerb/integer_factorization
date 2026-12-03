@@ -2627,11 +2627,9 @@ theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N]
           have hftil : (p : ℤ) ∣ (σ.C.ftil (σ.X.vec ι)).eval (t : ℤ) := by
             rw [← hM.ftil_eq]; exact htroot
           have hmemfb : (p, t) ∈ factorBase σ ι := by
-            unfold factorBase
-            rw [Finset.mem_toList, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-              Finset.mem_range]
             have hcdι : cdS σ ι = F.cd := hM.cd_eq.symm
-            refine ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, hp, ?_, htp, hftil⟩
+            refine mem_fbList.2 ⟨mem_primesB_iff.2 ⟨hpB', hp⟩, ?_, htp, hftil⟩
+            show ¬ (p : ℤ) ∣ cdS σ ι
             rw [hcdι]; exact hpc
           obtain ⟨k, hk, hkeq⟩ := List.mem_iff_getElem.1 hmemfb
           obtain ⟨n, hn, hcoord⟩ := parity_fb σ ι k hk

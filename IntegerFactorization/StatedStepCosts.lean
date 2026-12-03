@@ -4,9 +4,14 @@ import IntegerFactorization.CostModel
 # The steps whose cost the paper states: a hypothesis of `Theorem_1_1`
 
 Besides the §2.1 primitives (`Primitives`), the paper states the cost of a few larger steps
-without deriving it from primitives: Gaussian elimination, `A_adj`, `Γ̃(X)`, the factor-base
-enumeration, the quantities of Lemma 2.8, and so on
-(`docs/costs.md` §B). The algorithm `Factor` charges each such step through one field of the
+without deriving it from primitives: Gaussian elimination, `A_adj`, `Γ̃(X)`, the quantities
+of Lemma 2.8, and so on (`docs/costs.md` §B). A step whose
+cost the paper states but which `Factor` performs as a composition of §2.1 primitives has no
+field: it is charged those primitives, and its stated bound is a theorem (the enumeration of the
+primes `p ≤ B` and of the factor bases, `PhaseC.enumC`, bounded by `PhaseC.detB_enumC`; the
+evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemma 3.6(2), `DescCtx.nonSkewC` and `DescCtx.boxPtC`; `w̃` from a
+factorization, `Primitives.wtC`). The algorithm `Factor` charges each
+step of the first kind through one field of the
 class `StatedStepCosts`, which `Theorem_1_1` takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
 same value whatever the cost. So the theorem holds for every cost of these steps within the
@@ -86,11 +91,6 @@ class StatedStepCosts (C : ℕ) : Type where
   eH0 : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- The primes `p ≤ B` and the factor bases `F₁(B)`, `F₂(B)` in degree `d` (`PhaseC.enumC`).
-  PDF p. 48, proof of Thm 1.1 Step 4: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47:
-  "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space" (the `L_N(1/3, 4)` is the character
-  sampler's). -/
-  factorBase : (d B N : ℕ) → StatedCost (C * d * B ^ 2 * lg N ^ 2) (C * d * B * lg N)
   /-- Gaussian elimination on `R` rows (`PhaseC.gaussC`). PDF p. 49: "Gaussian elimination takes
   `O(R_tot³)`"; p. 47: "Step 4 performs Gaussian elimination in `O(R_tot²)` … space". -/
   gauss : (R : ℕ) → StatedCost (C * R ^ 3) (C * R ^ 2)
@@ -112,7 +112,6 @@ def exact (C : ℕ) : StatedStepCosts C where
   eqTtry _ := .atBound _ _
   eH0 _ := .atBound _ _
   tuned _ := .atBound _ _
-  factorBase _ _ _ := .atBound _ _
   gauss _ := .atBound _ _
   gammaTilde _ _ := .atBound _ _
 

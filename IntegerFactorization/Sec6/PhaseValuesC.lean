@@ -281,9 +281,8 @@ theorem mem_primesB {p : ℕ} (h : p ∈ primesB (P := P)) : p.Prime := by
 
 theorem mem_factorBase {ι : Side} {ps : ℕ × ℕ} (h : ps ∈ factorBase σ ι) :
     ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ cdS σ ι ∧ ps.2 < ps.1 := by
-  unfold factorBase at h
-  rw [Finset.mem_toList, Finset.mem_filter] at h
-  exact ⟨h.2.1, h.2.2.1, h.2.2.2.1⟩
+  obtain ⟨hp, hcd, hs, -⟩ := mem_fbList.1 h
+  exact ⟨(mem_primesB_iff.1 hp).2, hcd, hs⟩
 
 /-- `fbEntryC` computes the `𝔭`-coordinate `(∑_ν l_{𝔭,A_ι}(γ_ι(a_ν, b_ν))) mod 2`. -/
 theorem out_fbEntryC (r : PRel) (ι : Side) (ps : ℕ × ℕ) (hps : ps ∈ factorBase σ ι)

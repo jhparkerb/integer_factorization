@@ -882,6 +882,7 @@ def allowlist : List Entry := [
   .allow (opAt ``HMul.hMul ``Int) (.only [``Primitives.balStepC]) rLin,
   .allow (opAt ``HSub.hSub ``Nat) (.only [``Primitives.basePass, ``Primitives.bgC,
       ``Primitives.findDivC, ``Primitives.minDivC]) rLin,
+  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``PhaseC.primesUpToC]) rLin,
   .allow (opAt ``Min.min ``Nat) (.only [``Primitives.findDivC]) rLin,
   .allow (opAt ``DFunLike.coe ``Int) (.only [``PhaseC.hornModC]) rMove,
   .allow (op ``Fin.cast) (.only [``Comp.mapC]) rMove,
@@ -890,7 +891,8 @@ def allowlist : List Entry := [
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Comp.bitPass]) rMove,
   .allow (opAt ``HAppend.hAppend ``List) (.only [``Comp.iidPass, ``Comp.mapPass, ``Comp.pushPass,
       ``Comp.seqPass, ``DescCtx.algNodeC, ``PhaseC.coeffPass,
-      ``PhaseC.collectPass, ``PhaseC.listPass,
+      ``PhaseC.collectPass, ``PhaseC.fbRootPass, ``PhaseC.ftilModPass, ``PhaseC.listPass,
+      ``PhaseC.primesUpToPass,
       ``PhaseC.parityC, ``PhaseC.relCheckC, ``PhaseC.trialC, ``Primitives.factorC,
       ``Primitives.flScalePass, ``Primitives.flZipC, ``Primitives.initC, ``Primitives.kPass,
       ``Primitives.procC]) rMove,
@@ -925,7 +927,8 @@ def allowlist : List Entry := [
       ``PhaseC.step45C, ``PhaseC.trialC, ``PhaseC.yzComp, ``Primitives.czFinishC]) rMove,
   .allow (op ``List.ofFn) (.only [``PhaseC.parityC]) rMove,
   .allow (op ``List.replicate) (.only [``Primitives.factorC, ``Primitives.procC]) rMove,
-  .allow (op ``List.reverse) (.only [``PhaseC.fdC, ``PhaseC.ftilC, ``PhaseC.hornModC,
+  .allow (op ``List.reverse) (.only [``PhaseC.fdC, ``PhaseC.ftilC, ``PhaseC.ftilModC,
+      ``PhaseC.hornModC,
       ``PolyCtx.hornC,
       ``Primitives.chainC, ``Primitives.dotC, ``Primitives.flDivAuxC, ``Primitives.flMulRawC,
       ``Primitives.flProdLinC, ``Primitives.hornerC, ``Primitives.zMulC, ``Primitives.zMulZC,
@@ -1001,9 +1004,6 @@ def allowlist : List Entry := [
   .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)
     "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second \
     root of this audit (costs.md §B, Lemma 5.2 row)",
-  .ledger ``PhaseC.enumC
-    s!"({op ``Phase.primesB}, ({op ``PhaseC.fbV}, {op ``PhaseC.fbV}))"
-    "field factorBase (costs.md §B, enumeration row)",
   .ledger ``PhaseC.gaussC (op ``Gauss.gaussKernel)
     "field gauss (costs.md §B, Gaussian elimination)",
   .ledger ``Primitives.aadjC (op ``LatDraw.aadj) "field aadj (costs.md §B, A_adj row)",

@@ -500,9 +500,16 @@ theorem Mcap_tel_le : EvParams fun P => ∀ σ : Setup P,
   have hfb : ∀ ι, ((factorBase σ ι).length : ℝ) ≤ (P.B + 1) ^ 2 := by
     intro ι
     have : (factorBase σ ι).length ≤ (P.B + 1) ^ 2 := by
+      classical
+      have hnd := nodup_fbList (cdS σ ι) (σ.C.ftil (σ.X.vec ι)) (nodup_primesB (P := P))
       unfold factorBase
-      rw [Finset.length_toList]
-      exact (Finset.card_filter_le _ _).trans (by simp [Finset.card_product, sq])
+      rw [← List.toFinset_card_of_nodup hnd]
+      refine (Finset.card_le_card (t := Finset.range (P.B + 1) ×ˢ Finset.range (P.B + 1))
+        fun x hx => ?_).trans (by simp [Finset.card_product, sq])
+      obtain ⟨hp, -, hs, -⟩ := mem_fbList.1 (List.mem_toFinset.1 hx)
+      have := (mem_primesB_iff.1 hp).1
+      simp only [Finset.mem_product, Finset.mem_range]
+      omega
     exact_mod_cast this
   have hLch : (Lch P : ℝ) ≤ 4 * ((L + 2) ^ 2 + 1) + 40 := by
     have hq0 : (0 : ℚ) ≤ (P.L1h + 1) ^ 2 := sq_nonneg _

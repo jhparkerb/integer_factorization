@@ -43,9 +43,13 @@ The phase's intermediate results are `DOut`: `.fail` is "restart the phase", `.s
   coefficient `i c_i c_d^{d−1−i}` two `mul`, the Horner step one `mul` and one `add`, the power
   `c_d^{d−1−i}` carried by one `mul`), `g₁^{d−1}` by `d − 1` `mul` (`powC`), and one `mul`
   (docs/costs.md §C).
-* the enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)`: PDF p. 48, "enumerating `F_ι(B)`
-  uses `O(dB²(ln N)²)`", and p. 47, "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space": one charge
-  `C d B² (lg N)²` time, `C d B lg N` space, returning the three lists.
+* the enumeration of the primes `p ≤ B` and of `F₁(B)`, `F₂(B)` (`enumC`): the paper states its
+  cost (PDF p. 48, "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47, "Step 2 uses
+  `O(dB ln N) + L_N(1/3, 4)` space"); it is the composition of §2.1 primitives that performs it:
+  trial division by `divmod` (`primesUpToC`), the test `p ∤ c_{ι,d}` by `divmod`, `f̃_ι mod p` by
+  `mul`, `divmod` (`ftilModC`), `f̃_ι(s) mod p` by Horner `mul`, `add`, `divmod`
+  (`ftilEvalModC`). Time `≤ 136 C d B² (lg N)²`, space `≤ 100 (C + 1) d B lg N`
+  (`detB_enumC`, Sec6/FactorBaseCost.lean).
 * `D_row`, `R_tot`, `M_cap = R_tot · M_cf`: §2.1 additions and one multiplication.
 -/
 
@@ -212,29 +216,108 @@ noncomputable def step1C [StatedStepCosts prim.C] : Comp (DOut (S1 P)) :=
 
 /-! ### Step 2 -/
 
-open Classical in
 /-- The degree-1 factor base `F_ι(B)` of `c̃⁽ι⁾` as Definition 6.1 Step 2 builds it: `(p, s)`,
-`p ≤ B` prime, `p ∤ c_{ι,d}`, `0 ≤ s < p`, `f̃_ι(s) ≡ 0 (mod p)` (equal to `Phase.factorBase`,
-`fbV_eq`). -/
+`p ≤ B` prime, `p ∤ c_{ι,d}`, `0 ≤ s < p`, `f̃_ι(s) ≡ 0 (mod p)`, in the order of the enumeration
+(`fbC`; equal to `Phase.factorBase`, `fbV_eq`). -/
 noncomputable def fbV (C : PolyCtx) (c : C.Vec) : List (ℕ × ℕ) :=
-  (((Finset.range (C.P.B + 1)) ×ˢ Finset.range (C.P.B + 1)).filter fun ps =>
-    ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ C.cd c ∧ ps.2 < ps.1 ∧
-      (ps.1 : ℤ) ∣ (C.ftil c).eval (ps.2 : ℤ)).toList
+  fbList (C.cd c) (C.ftil c) (primesB (P := C.P))
 
 theorem fbV_eq (σ : Setup P) (ι : Side) : fbV σ.C (σ.X.vec ι) = factorBase σ ι := by
   obtain ⟨C, hP, c₁, c₂, ch₁, ch₂⟩ := σ
   subst hP
   rfl
 
-/-- "Enumerate all primes `p ≤ B` by trial division. For each `ι ∈ {1, 2}` and each prime `p ≤ B`
-with `p ∤ c_{ι,d}`, enumerate all roots … to build the degree-1 factor base `F_ι(B)`" (PDF p. 45),
-within its stated cost: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`" (PDF p. 48) bit operations and
-"Step 2 uses `O(dB ln N) + L_N(1/3, 4)`" space (PDF p. 47; the `L_N(1/3, 4)` is the character
-sampler's); the field `factorBase` of `StatedStepCosts`. Returns `(primes ≤ B, F₁(B), F₂(B))`. -/
-noncomputable def enumC [sc : StatedStepCosts prim.C] (C : PolyCtx) (c₁ c₂ : C.Vec) :
+/-! #### The enumeration of Step 2 by §2.1 primitives
+
+Definition 6.1 Step 2 (PDF p. 45): "Enumerate all primes `p ≤ B` by trial division. For each
+`ι ∈ {1, 2}` and each prime `p ≤ B` with `p ∤ c_{ι,d}`, enumerate all roots `s ∈ {0, …, p − 1}` of
+`f̃_ι(s) ≡ 0 (mod p)` to build the degree-1 factor base `F_ι(B)`". The paper states its cost
+("enumerating `F_ι(B)` uses `O(dB²(ln N)²)`", p. 48; "Step 2 uses `O(dB ln N) + L_N(1/3, 4)`
+space", p. 47) and does not spell out the arithmetic; here it is the composition of §2.1
+primitives that performs it: the trial divisions by `divmod`; for each prime `p` the test
+`p ∤ c_{ι,d}` by `divmod`, the lower coefficients `c_k c_{ι,d}^{d−1−k}` of `f̃_ι` reduced mod `p`
+from the stored `c⁽ι⁾` by `mul` and `divmod`, and for each `s < p` the value `f̃_ι(s) mod p` by
+Horner (`mul`, `add`, `divmod`). Comparisons, zero tests, loop control and the lists built are not
+charged (`docs/costs.md` §A). -/
+
+/-- One trial division of `n` by `m`: for `m ≥ 2`, `n mod m` (§2.1 `divmod`); the state is "no
+divisor found so far" (the comparison `m ≥ 2` and the zero test are not charged). -/
+noncomputable def primeByTrialPass (n m : ℕ) (b : Bool) : Comp Bool :=
+  if 2 ≤ m then prim.divC n m >>=ᶜ fun qr => Comp.pure (b && decide (qr.2 ≠ 0))
+  else Comp.pure b
+
+/-- **`n` is prime, by trial division**: `n ≥ 2` and no `m ∈ {2, …, n − 1}` divides `n`
+(`primeByTrialPass` for `m = 0, …, n − 1`). -/
+noncomputable def primeByTrialC (n : ℕ) : Comp Bool :=
+  Comp.iterate (primeByTrialPass prim n) (List.range n) (decide (2 ≤ n))
+
+/-- One pass of `primesUpToC` on the candidate `n`: `n` is appended when it is prime
+(`primeByTrialC`). -/
+noncomputable def primesUpToPass (n : ℕ) (acc : List ℕ) : Comp (List ℕ) :=
+  primeByTrialC prim n >>=ᶜ fun b => Comp.pure (if b then acc ++ [n] else acc)
+
+/-- **The primes `p ≤ B` by trial division**, increasing (Definition 6.1 Step 2, PDF p. 45:
+"Enumerate all primes `p ≤ B` by trial division"): `primesUpToPass` for `n = 0, …, B`. -/
+noncomputable def primesUpToC (B : ℕ) : Comp (List ℕ) :=
+  Comp.iterate (primesUpToPass prim) (List.range (B + 1)) []
+
+/-- One pass of `ftilModC` for the index `k` (from `d − 1` down) on `(acc, pw)`,
+`pw ≡ c_d^{d−1−k} (mod p)`: the coefficient `c_k pw mod p` of `X^k` in `f̃ mod p` (§2.1 `mul`,
+`divmod`) appended, `pw ← pw c_d mod p` (`mul`, `divmod`). -/
+noncomputable def ftilModPass (C : PolyCtx) (c : C.Vec) (p k : ℕ) (st : List ℤ × ℤ) :
+    Comp (List ℤ × ℤ) :=
+  (prim.mul (cfN C c k) st.2).run >>=ᶜ fun a => prim.modC a p >>=ᶜ fun a' =>
+    (prim.mul st.2 (C.cd c)).run >>=ᶜ fun w => prim.modC w p >>=ᶜ fun pw' =>
+    Comp.pure (st.1 ++ [a'], pw')
+
+/-- **The lower coefficients of `f̃_ι` reduced mod `p`**, from `X^{d−1}` down to `X^0`: the
+residues of `c_k c_d^{d−1−k}` (Section 4), from the stored `c⁽ι⁾` (the overwrite loop
+`ftilModPass` over `k = d − 1, …, 0`; the loop counter is not charged). -/
+noncomputable def ftilModC (C : PolyCtx) (c : C.Vec) (p : ℕ) : Comp (List ℤ) :=
+  Comp.iterate (ftilModPass prim C c p) (List.range C.d).reverse ([], 1) >>=ᶜ fun st =>
+    Comp.pure st.1
+
+/-- One Horner pass mod `N` for the coefficient `c`: `acc ← (acc · t + c) mod N` (§2.1 `mul`,
+`add`, `divmod`); the pass of `ftilEvalModC` and of `hornModC` (Sec6/PhaseC.lean). -/
+noncomputable def hornModPass (N : ℕ) (t c acc : ℤ) : Comp ℤ :=
+  (prim.mul acc t).run >>=ᶜ fun y => (prim.add y c).run >>=ᶜ fun s => prim.modC s N
+
+/-- **`f̃_ι(s) mod p`** from the reduced lower coefficients `a` of `f̃_ι` (from `X^{d−1}` down;
+`ftilModC`): Horner from the leading coefficient `1` of the monic `f̃_ι` (the overwrite loop
+`hornModPass`). -/
+noncomputable def ftilEvalModC (p : ℕ) (a : List ℤ) (s : ℕ) : Comp ℤ :=
+  Comp.iterate (hornModPass prim p s) a 1
+
+/-- One pass of the root search mod `p` on the residue `s`: `f̃_ι(s) mod p` (`ftilEvalModC`), and
+`(p, s)` is appended when it is `0` (the zero test is not charged). -/
+noncomputable def fbRootPass (p : ℕ) (a : List ℤ) (s : ℕ) (acc : List (ℕ × ℕ)) :
+    Comp (List (ℕ × ℕ)) :=
+  ftilEvalModC prim p a s >>=ᶜ fun v => Comp.pure (if v = 0 then acc ++ [(p, s)] else acc)
+
+/-- One prime `p` of the factor base of side `ι`: `c_{ι,d} mod p` (§2.1 `divmod`); if
+`p ∤ c_{ι,d}`, `f̃_ι mod p` (`ftilModC`) and its roots `s ∈ {0, …, p − 1}` (`fbRootPass`), appended
+(the zero test is not charged). -/
+noncomputable def fbPrimePass (C : PolyCtx) (c : C.Vec) (p : ℕ) (acc : List (ℕ × ℕ)) :
+    Comp (List (ℕ × ℕ)) :=
+  prim.divC (C.cd c) p >>=ᶜ fun qr =>
+    if qr.2 = 0 then Comp.pure acc
+    else ftilModC prim C c p >>=ᶜ fun a => Comp.iterate (fbRootPass prim p a) (List.range p) acc
+
+/-- **The degree-1 factor base `F_ι(B)`** over the primes `ps` (Definition 6.1 Step 2, PDF p. 45:
+"For each `ι ∈ {1, 2}` and each prime `p ≤ B` with `p ∤ c_{ι,d}`, enumerate all roots
+`s ∈ {0, …, p − 1}` of `f̃_ι(s) ≡ 0 (mod p)`"): `fbPrimePass` for each `p` of `ps`. -/
+noncomputable def fbC (C : PolyCtx) (c : C.Vec) (ps : List ℕ) : Comp (List (ℕ × ℕ)) :=
+  Comp.iterate (fbPrimePass prim C c) ps []
+
+/-- **The enumeration of Step 2** (PDF p. 45): the primes `p ≤ B` by trial division
+(`primesUpToC`), then `F₁(B)` and `F₂(B)` over them (`fbC`). Returns `(primes ≤ B, F₁(B), F₂(B))`
+(`out_enumC`), within the paper's stated cost (PDF p. 48: "enumerating `F_ι(B)` uses
+`O(dB²(ln N)²)`"; p. 47: "Step 2 uses `O(dB ln N) + L_N(1/3, 4)` space", the `L_N(1/3, 4)` being
+the character sampler's): `detB_enumC` (Sec6/FactorBaseCost.lean). -/
+noncomputable def enumC (C : PolyCtx) (c₁ c₂ : C.Vec) :
     Comp (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) :=
-  Comp.charge (sc.factorBase C.d C.P.B C.N).time (sc.factorBase C.d C.P.B C.N).space
-    (primesB (P := C.P), fbV C c₁, fbV C c₂)
+  primesUpToC prim C.P.B >>=ᶜ fun ps => fbC prim C c₁ ps >>=ᶜ fun f₁ =>
+    fbC prim C c₂ ps >>=ᶜ fun f₂ => Comp.pure (ps, f₁, f₂)
 
 /-- The `L_ch` character pairs of side `ι` (`f = f̃_ι`): `L_ch` i.i.d. capped draws of Lemma
 5.1(3) (`none` on a timeout). -/
@@ -273,7 +356,7 @@ abbrev SetupData (P : Params) :=
   Setup P × ((ℕ × ℕ) × (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)))
 
 /-- **Step 2** of Definition 6.1 (PDF p. 45) on Step 1's data. -/
-noncomputable def step2C [StatedStepCosts prim.C] (s : S1 P) : Comp (DOut (SetupData P)) :=
+noncomputable def step2C (s : S1 P) : Comp (DOut (SetupData P)) :=
   let C := ctxOf P s.1.1 s.1.2
   let c₁ : C.Vec := s.2.1
   let c₂ : C.Vec := s.2.2
@@ -496,9 +579,285 @@ theorem ok_capsC (np n₁ n₂ : ℕ) : (capsC prim P np n₁ n₂).Ok := by
   unfold capsC
   repeat (first | exact Comp.ok_pure _ | refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_)
 
+/-! ### The enumeration of Step 2: measurable, returning a value, and its value -/
+
+theorem ok_primeByTrialC (n : ℕ) : (primeByTrialC prim n).Ok := by
+  refine Comp.ok_iterate (fun m b => ?_) _ _
+  unfold primeByTrialPass
+  split
+  · exact Comp.ok_bind (prim.ok_divC _ _) fun _ => Comp.ok_pure _
+  · exact Comp.ok_pure _
+
+theorem ok_primesUpToC (B : ℕ) : (primesUpToC prim B).Ok :=
+  Comp.ok_iterate (fun n _ => Comp.ok_bind (ok_primeByTrialC prim n) fun _ => Comp.ok_pure _) _ _
+
+theorem ok_hornModPass (N : ℕ) (t c acc : ℤ) : (hornModPass prim N t c acc).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    ⟨prim.meas_modC _ _, prim.returns_modC _ _⟩
+
+theorem ok_ftilModC (C : PolyCtx) (c : C.Vec) (p : ℕ) : (ftilModC prim C c p).Ok :=
+  Comp.ok_bind_pure (Comp.ok_iterate (fun _ _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind ⟨prim.meas_modC _ _, prim.returns_modC _ _⟩ fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind ⟨prim.meas_modC _ _, prim.returns_modC _ _⟩ fun _ => Comp.ok_pure _) _ _) _
+
+theorem ok_fbC (C : PolyCtx) (c : C.Vec) (ps : List ℕ) : (fbC prim C c ps).Ok := by
+  refine Comp.ok_iterate (fun p acc => ?_) _ _
+  refine Comp.ok_bind (prim.ok_divC _ _) fun qr => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (ok_ftilModC prim C c p) fun a => Comp.ok_iterate (fun s acc =>
+      Comp.ok_bind (Comp.ok_iterate (fun _ _ => ok_hornModPass prim _ _ _ _) _ _) fun _ =>
+        Comp.ok_pure _) _ _
+
+theorem ok_enumC (C : PolyCtx) (c₁ c₂ : C.Vec) : (enumC prim C c₁ c₂).Ok :=
+  Comp.ok_bind (ok_primesUpToC prim _) fun _ => Comp.ok_bind (ok_fbC prim C c₁ _) fun _ =>
+    Comp.ok_bind (ok_fbC prim C c₂ _) fun _ => Comp.ok_pure _
+
+/-- A loop that appends `v x` for the `x` with `Q x`, in order. -/
+theorem foldl_append_filter_map {γ α : Type} (Q : γ → Prop) [DecidablePred Q] (v : γ → α) :
+    ∀ (xs : List γ) (acc : List α),
+      xs.foldl (fun acc x => if Q x then acc ++ [v x] else acc) acc =
+        acc ++ (xs.filter fun x => decide (Q x)).map v
+  | [], acc => by simp
+  | x :: xs, acc => by
+    rw [List.foldl_cons, foldl_append_filter_map Q v xs, List.filter_cons]
+    by_cases h : Q x <;> simp [h]
+
+/-- A loop that appends the list `G x` for each `x`, in order. -/
+theorem foldl_append_flatMap {γ α : Type} (G : γ → List α) :
+    ∀ (xs : List γ) (acc : List α), xs.foldl (fun acc x => acc ++ G x) acc = acc ++ xs.flatMap G
+  | [], acc => by simp
+  | x :: xs, acc => by
+    rw [List.foldl_cons, foldl_append_flatMap G xs, List.flatMap_cons, List.append_assoc]
+
+/-- **`primeByTrialC` decides primality**: `n` is prime iff `n ≥ 2` and no `m ∈ {2, …, n − 1}`
+divides it. -/
+theorem out_primeByTrialC (n : ℕ) (ω : ℕ → Bool) :
+    (primeByTrialC prim n).out ω = some (decide n.Prime) := by
+  have hp : ∀ (m : ℕ) (b : Bool) (ω : ℕ → Bool), (primeByTrialPass prim n m b).out ω =
+      some (b && (!decide (2 ≤ m) || decide ((n : ℤ) % (m : ℤ) ≠ 0))) := by
+    intro m b ω
+    unfold primeByTrialPass
+    split_ifs with h
+    · rw [Comp.out_bind, prim.out_divC, Option.bind_some]
+      simp [Comp.out, Comp.pure, h]
+    · simp [Comp.out, Comp.pure, h]
+  rw [primeByTrialC, Comp.out_iterate_foldl _ _ hp]
+  congr 1
+  have hf : ∀ (l : List ℕ) (b : Bool),
+      l.foldl (fun (b : Bool) (m : ℕ) =>
+          b && (!decide (2 ≤ m) || decide ((n : ℤ) % (m : ℤ) ≠ 0))) b =
+        (b && l.all fun (m : ℕ) => !decide (2 ≤ m) || decide ((n : ℤ) % (m : ℤ) ≠ 0)) := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons m l ih => intro b; rw [List.foldl_cons, ih, List.all_cons, Bool.and_assoc]
+  rw [hf, Bool.eq_iff_iff, decide_eq_true_eq, Nat.prime_def_lt']
+  have e : ∀ m : ℕ, ((n : ℤ) % (m : ℤ) = 0) ↔ m ∣ n := fun m => by
+    rw [← Int.natCast_dvd_natCast, Int.dvd_iff_emod_eq_zero]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not, not_le, ne_eq,
+    e]
+  refine and_congr_right fun _ => ⟨fun h m h2 hm hd => ?_, fun h m hm => ?_⟩
+  · rcases h m hm with h' | h'
+    · omega
+    · exact h' hd
+  · by_cases h2 : 2 ≤ m
+    · exact Or.inr (h m h2 hm)
+    · exact Or.inl (by omega)
+
+/-- **`primesUpToC` returns the primes `p ≤ B`, increasing** (`primesB`). -/
+theorem out_primesUpToC (ω : ℕ → Bool) :
+    (primesUpToC prim P.B).out ω = some (primesB (P := P)) := by
+  have hp : ∀ (n : ℕ) (acc : List ℕ) (ω : ℕ → Bool), (primesUpToPass prim n acc).out ω =
+      some (if n.Prime then acc ++ [id n] else acc) := by
+    intro n acc ω
+    rw [primesUpToPass, Comp.out_bind, out_primeByTrialC, Option.bind_some]
+    by_cases h : n.Prime <;> simp [Comp.out, Comp.pure, h]
+  rw [primesUpToC, Comp.out_iterate_foldl _ _ hp, foldl_append_filter_map Nat.Prime id,
+    List.map_id, List.nil_append, primesB_eq_filter]
+
+theorem out_hornModPass {N : ℕ} (hN : N ≠ 0) (t c acc : ℤ) (ω : ℕ → Bool) :
+    (hornModPass prim N t c acc).out ω = some ((acc * t + c) % N) := by
+  rw [hornModPass, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, prim.out_modC, Primitives.modV,
+    if_neg (by exact_mod_cast hN)]
+
+/-- Horner from `u` over the values `h (m − 1), …, h 0`: `u yᵐ + ∑_{k<m} h k yᵏ`. -/
+theorem foldl_horner {R : Type} [CommRing R] (y : R) (h : ℕ → R) : ∀ (m : ℕ) (u : R),
+    ((List.range m).reverse.map h).foldl (fun acc a => acc * y + a) u =
+      u * y ^ m + ∑ k ∈ Finset.range m, h k * y ^ k
+  | 0, u => by simp
+  | m + 1, u => by
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.map_cons, List.foldl_cons, foldl_horner y h m, Finset.sum_range_succ]
+    ring
+
+/-- The value of `f̃_{c̃}` at `x`: `x^d + ∑_{k<d} (f̃_{c̃})_k xᵏ` (`f̃_{c̃}` is monic of degree
+`d`). -/
+theorem eval_ftil_eq (C : PolyCtx) (c : C.Vec) (x : ℤ) :
+    (C.ftil c).eval x = x ^ C.d + ∑ k ∈ Finset.range C.d, (C.ftil c).coeff k * x ^ k := by
+  have hterm : ∀ i : Fin (C.d + 1), Polynomial.eval x
+      (if (i : ℕ) < C.d then Polynomial.C (C.coeff c i * C.coeff c (Fin.last _) ^ (C.d - 1 - i)) *
+        Polynomial.X ^ (i : ℕ) else 0) =
+      (fun j : ℕ => if j < C.d then cfN C c j * C.cd c ^ (C.d - 1 - j) * x ^ j else 0) i := by
+    intro i
+    have hc : C.coeff c i = cfN C c i := by simp [cfN, i.2]
+    by_cases h : (i : ℕ) < C.d
+    · rw [if_pos h, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+        hc]
+      show _ = if (i : ℕ) < C.d then _ else _
+      rw [if_pos h]
+      rfl
+    · rw [if_neg h]
+      show _ = if (i : ℕ) < C.d then _ else _
+      rw [if_neg h, Polynomial.eval_zero]
+  conv_lhs => rw [PolyCtx.ftil]
+  rw [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_finsetSum,
+    Finset.sum_congr rfl fun i _ => hterm i,
+    Fin.sum_univ_eq_sum_range (fun j : ℕ => if j < C.d then
+      cfN C c j * C.cd c ^ (C.d - 1 - j) * x ^ j else 0) (C.d + 1),
+    Finset.sum_range_succ, if_neg (lt_irrefl _), add_zero]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [if_pos (Finset.mem_range.1 hk), ftil_coeff_lt C c (Finset.mem_range.1 hk)]
+
+/-- **`ftilModC` reduces the lower coefficients of `f̃_{c̃}` mod `p`** (`p ≥ 2`): the list of
+`(f̃_{c̃})_k mod p`, `k = d − 1, …, 0`. -/
+theorem out_ftilModC (C : PolyCtx) (c : C.Vec) {p : ℕ} (hp : 2 ≤ p) (ω : ℕ → Bool) :
+    (ftilModC prim C c p).out ω =
+      some ((List.range C.d).reverse.map fun k => (C.ftil c).coeff k % p) := by
+  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast (show p ≠ 0 by omega)
+  have hpass : ∀ (k : ℕ) (st : List ℤ × ℤ) (ω : ℕ → Bool), (ftilModPass prim C c p k st).out ω =
+      some (st.1 ++ [cfN C c k * st.2 % p], st.2 * C.cd c % p) := by
+    intro k st ω
+    simp only [ftilModPass, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_modC,
+      Primitives.modV, if_neg hp0]
+    rfl
+  have hfold : ∀ (m j : ℕ) (acc : List ℤ),
+      (List.range m).reverse.foldl (fun (st : List ℤ × ℤ) k =>
+          (st.1 ++ [cfN C c k * st.2 % p], st.2 * C.cd c % p)) (acc, C.cd c ^ j % p) =
+        (acc ++ (List.range m).reverse.map (fun k => cfN C c k * C.cd c ^ (j + m - 1 - k) % p),
+          C.cd c ^ (j + m) % p) := by
+    intro m
+    induction m with
+    | zero => intro j acc; simp
+    | succ m ih =>
+      intro j acc
+      rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+        List.foldl_cons]
+      have e1 : C.cd c ^ j % p * C.cd c % p = C.cd c ^ (j + 1) % p := by
+        rw [pow_succ, Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
+      have e2 : cfN C c m * (C.cd c ^ j % p) % p =
+          cfN C c m * C.cd c ^ (j + (m + 1) - 1 - m) % p := by
+        rw [Int.mul_emod, Int.emod_emod, ← Int.mul_emod, show j + (m + 1) - 1 - m = j by omega]
+      dsimp only
+      rw [e1, e2, ih (j + 1), List.map_cons, List.append_assoc, List.singleton_append,
+        show j + 1 + m = j + (m + 1) by omega]
+  have h1 : ((([] : List ℤ), (1 : ℤ)) : List ℤ × ℤ) = ([], C.cd c ^ 0 % p) := by
+    rw [pow_zero, Int.emod_eq_of_lt (by norm_num) (by omega)]
+  rw [ftilModC, Comp.out_bind, Comp.out_iterate_foldl _ _ hpass, h1, hfold]
+  simp only [Option.bind_some, Comp.out, Comp.pure, Option.map_some, List.nil_append, zero_add]
+  congr 1
+  refine List.map_congr_left fun k hk => ?_
+  rw [ftil_coeff_lt C c (List.mem_range.1 (List.mem_reverse.1 hk))]
+
+/-- **`ftilEvalModC` evaluates `f̃_{c̃}(s) mod p`** (`p ≥ 2`) from the reduced coefficients. -/
+theorem out_ftilEvalModC (C : PolyCtx) (c : C.Vec) {p : ℕ} (hp : 2 ≤ p) (s : ℕ)
+    (ω : ℕ → Bool) :
+    (ftilEvalModC prim p ((List.range C.d).reverse.map fun k => (C.ftil c).coeff k % p) s).out ω =
+      some ((C.ftil c).eval (s : ℤ) % p) := by
+  have hp0 : p ≠ 0 := by omega
+  have hpz : (0 : ℤ) < p := by exact_mod_cast (show 0 < p by omega)
+  rw [ftilEvalModC, Comp.out_iterate_foldl _ _ fun a acc ω => out_hornModPass prim hp0 s a acc ω]
+  congr 1
+  -- the result lies in `[0, p)` and is congruent to `f̃(s)`
+  have hrange : ∀ (l : List ℤ) (u : ℤ), 0 ≤ u → u < p →
+      0 ≤ l.foldl (fun (acc a : ℤ) => (acc * (s : ℤ) + a) % (p : ℤ)) u ∧
+        l.foldl (fun (acc a : ℤ) => (acc * (s : ℤ) + a) % (p : ℤ)) u < p := by
+    intro l
+    induction l with
+    | nil => intro u h0 h1; exact ⟨h0, h1⟩
+    | cons a l ih =>
+      intro u _ _
+      exact ih _ (Int.emod_nonneg _ hpz.ne') (Int.emod_lt_of_pos _ hpz)
+  have hcast : ∀ (l : List ℤ) (u : ℤ),
+      ((l.foldl (fun (acc a : ℤ) => (acc * (s : ℤ) + a) % (p : ℤ)) u : ℤ) : ZMod p) =
+        (l.map fun (a : ℤ) => (a : ZMod p)).foldl (fun (acc a : ZMod p) => acc * (s : ZMod p) + a)
+          (u : ZMod p) := by
+    intro l
+    induction l with
+    | nil => intro u; rfl
+    | cons a l ih =>
+      intro u
+      rw [List.foldl_cons, ih, List.map_cons, List.foldl_cons, ZMod.intCast_mod]
+      push_cast; rfl
+  obtain ⟨h0, h1⟩ := hrange ((List.range C.d).reverse.map fun k => (C.ftil c).coeff k % p) 1
+    (by norm_num) (by exact_mod_cast hp)
+  rw [← Int.emod_eq_of_lt h0 h1]
+  refine (ZMod.intCast_eq_intCast_iff' _ _ p).1 ?_
+  rw [hcast, List.map_map]
+  have hl : ((fun a : ℤ => (a : ZMod p)) ∘ fun k => (C.ftil c).coeff k % (p : ℤ)) =
+      fun k => (((C.ftil c).coeff k : ℤ) : ZMod p) := by
+    funext k; simp [ZMod.intCast_mod]
+  rw [hl, foldl_horner, eval_ftil_eq]
+  push_cast
+  ring
+
+/-- **One prime of the factor base**: `fbPrimePass` appends the roots `s < p` of `f̃_{c̃}` mod `p`
+when `p ∤ c_d`. -/
+theorem out_fbPrimePass (C : PolyCtx) (c : C.Vec) (p : ℕ) (acc : List (ℕ × ℕ)) (ω : ℕ → Bool) :
+    (fbPrimePass prim C c p acc).out ω = some (acc ++ if (p : ℤ) ∣ C.cd c then [] else
+      ((List.range p).filter fun (s : ℕ) => (p : ℤ) ∣ (C.ftil c).eval (s : ℤ)).map
+        fun s => (p, s)) := by
+  rw [fbPrimePass, Comp.out_bind, prim.out_divC, Option.bind_some]
+  dsimp only
+  by_cases hd : (p : ℤ) ∣ C.cd c
+  · rw [if_pos (Int.emod_eq_zero_of_dvd hd), if_pos hd, List.append_nil]; rfl
+  rw [if_neg (fun h => hd (Int.dvd_of_emod_eq_zero h)), if_neg hd]
+  rcases Nat.lt_or_ge p 2 with hp2 | hp2
+  · -- `p = 0` (`p = 1` divides `c_d`): no residues
+    have hp0 : p = 0 := by
+      by_contra h
+      exact hd (by rw [show p = 1 by omega]; simp)
+    subst hp0
+    obtain ⟨-, hr⟩ := ok_ftilModC prim C c 0
+    rw [Comp.out_bind]
+    rcases h : (ftilModC prim C c 0).out _ with _ | a
+    · exfalso
+      simp only [Comp.out, Option.map_eq_none_iff] at h
+      have := hr (evens (odds ω))
+      rw [h] at this
+      exact absurd this (by simp)
+    · rw [Option.bind_some, List.range_zero]
+      simp only [List.filter_nil, List.map_nil, List.append_nil]
+      rfl
+  rw [Comp.out_bind, out_ftilModC prim C c hp2, Option.bind_some,
+    Comp.out_iterate_foldl _ (fun (s : ℕ) (acc : List (ℕ × ℕ)) =>
+      if (C.ftil c).eval (s : ℤ) % p = 0 then
+      acc ++ [(p, s)] else acc) (fun s acc ω => by
+        rw [fbRootPass, Comp.out_bind, out_ftilEvalModC prim C c hp2, Option.bind_some]; rfl)]
+  congr 1
+  rw [foldl_append_filter_map (fun s : ℕ => (C.ftil c).eval (s : ℤ) % p = 0) (fun s => (p, s))]
+  congr 2
+
+/-- **`fbC` builds the factor base over the primes `ps`** (`fbList`). -/
+theorem out_fbC (C : PolyCtx) (c : C.Vec) (ps : List ℕ) (ω : ℕ → Bool) :
+    (fbC prim C c ps).out ω = some (fbList (C.cd c) (C.ftil c) ps) := by
+  rw [fbC, Comp.out_iterate_foldl _ _ (out_fbPrimePass prim C c), foldl_append_flatMap,
+    List.nil_append]
+  rfl
+
+/-- **`enumC` returns the primes `p ≤ B`, `F₁(B)` and `F₂(B)`.** -/
+theorem out_enumC (C : PolyCtx) (c₁ c₂ : C.Vec) (ω : ℕ → Bool) :
+    (enumC prim C c₁ c₂).out ω = some (primesB (P := C.P), fbV C c₁, fbV C c₂) := by
+  simp only [enumC, Comp.out_bind, out_primesUpToC, Option.bind_some, out_fbC]
+  rfl
+
 theorem ok_step2C [StatedStepCosts prim.C] (s : S1 P) : (step2C prim P s).Ok := by
   unfold step2C
-  refine Comp.ok_bind (Comp.ok_charge _ _ _) fun en => ?_
+  refine Comp.ok_bind (ok_enumC prim _ _ _) fun en => ?_
   refine Comp.ok_bind (ok_charsC prim P _) fun o₁ => ?_
   rcases o₁ with _ | ch₁
   · exact Comp.ok_pure _

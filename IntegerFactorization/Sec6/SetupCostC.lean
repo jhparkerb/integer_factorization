@@ -2,6 +2,7 @@ import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Sec6.SetupNumC
+import IntegerFactorization.Sec6.FactorBaseCost
 
 /-!
 # Steps 1–2 of the outer phase: expected time and worst-case space (PDF pp. 47–48)
@@ -471,38 +472,6 @@ theorem sb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
 
 /-! ### Step 2 on every coin sequence -/
 
-theorem length_primesB_le (P : Params) : (primesB (P := P)).length ≤ P.B + 1 := by
-  unfold primesB
-  rw [Finset.length_sort]
-  exact (Finset.card_filter_le _ _).trans (by simp)
-
-open LapCost in
-theorem bits_primesB_le (P : Params) {L : ℕ} (hBL : P.B < 2 ^ L) :
-    Sized.bits (primesB (P := P)) ≤ (P.B + 1) * (L + 1) + 1 := by
-  refine (bits_list_le (b := L + 1) fun p hp => bits_nat_le ?_).trans ?_
-  · unfold primesB at hp
-    rw [Finset.mem_sort, Finset.mem_filter, Finset.mem_range] at hp
-    omega
-  · have := length_primesB_le P
-    have := Nat.mul_le_mul_right (L + 1) this
-    omega
-
-open LapCost Classical in
-theorem bits_fbV_le (C : PolyCtx) (c : C.Vec) {L : ℕ} (hBL : C.P.B < 2 ^ L) :
-    Sized.bits (fbV C c) ≤ C.d * (C.P.B + 1) * (2 * (L + 1)) + 1 := by
-  refine (bits_list_le (b := 2 * (L + 1)) fun ps hps => ?_).trans ?_
-  · unfold fbV at hps
-    rw [Finset.mem_toList, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-      Finset.mem_range] at hps
-    have h1 := bits_nat_le (a := ps.1) (E := L) (by omega)
-    have h2 := bits_nat_le (a := ps.2) (E := L) (by omega)
-    show Sized.bits ps.1 + Sized.bits ps.2 ≤ _
-    omega
-  · have h1 := length_fbV_le C c (ftil_monic C c) (ftil_natDegree C c)
-    have h2 := Nat.mul_le_mul_left C.d (length_primesB_le C.P)
-    have := Nat.mul_le_mul_right (2 * (L + 1)) (h1.trans h2)
-    omega
-
 /-- The bits of the enumerated lists. -/
 def BE (d B L : ℕ) : ℕ := (B + 1) * (L + 1) + 1 + 2 * (d * (B + 1) * (2 * (L + 1)) + 1)
 
@@ -523,7 +492,8 @@ noncomputable def rmB (P : Params) : ℕ := 2 * (lg (Xu P) + 1)
 
 /-- The space of Step 2 (with the values held). -/
 noncomputable def sp2 (K : ℕ) (P : Params) : ℕ :=
-  K * P.d * P.B * lg P.N + (BE P.d P.B (lg P.N) + (⌊L13 P.N 4⌋₊ + (bch P + (⌊L13 P.N 4⌋₊ +
+  100 * (K + 1) * P.d * P.B * lg P.N + (BE P.d P.B (lg P.N) + (⌊L13 P.N 4⌋₊ + (bch P +
+    (⌊L13 P.N 4⌋₊ +
     (bch P + (capS K P + (rmB P + 0)))))))
 
 /-- The bits of the data Steps 1–2 store (with the coefficient vectors `c⁽ι⁾` and the lower
@@ -570,7 +540,8 @@ structure SetupNums : Prop where
   nsp : sp1 prim.C P.d (lg P.N) + (b1 prim.C P.d (lg P.N) + sp2 prim.C P) ≤ ⌈L13 P.N 19⌉₊
   /-- Steps 1–2 take `≤ L_N(1/3, 37)` expected time (PDF p. 48). -/
   ntime : ((110000 * prim.C * lg P.N ^ 4 + prim.C * P.d ^ 5 + 2 * lapT prim.C (lg P.N) +
-    2 * gateT prim.C P.d (lg P.N) + prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ) +
+    2 * gateT prim.C P.d (lg P.N) + 136 * prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P :
+    ℕ) : ℝ) +
     L13 P.N 7 ≤ L13 P.N 37
 
 theorem coeff_le_Q1 (hF : SetupFacts prim P) {g : ℕ × ℕ} {h : Polynomial (ZMod 3)}
@@ -579,6 +550,19 @@ theorem coeff_le_Q1 (hF : SetupFacts prim P) {g : ℕ × ℕ} {h : Polynomial (Z
   have hW : (P.Wm : ℤ) ≤ P.W + 1 := by exact_mod_cast hF.Wm.trans (Nat.le_succ _)
   exact PolyCtx.coeff_le_of (C := ctxOf P g h) (c := c)
     (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _) (fun i => (hc i).trans hW) hF.WM
+
+open LapCost in
+/-- `|c_i| ≤ 2M ≤ N < 2^{lg N}` for the coefficient vector `c(c̃)` of a vector with
+`|c̃_i| ≤ W_m`. -/
+theorem coeff_lt_two_pow_lg (hF : SetupFacts prim P) {g : ℕ × ℕ} {h : Polynomial (ZMod 3)}
+    {c : Fin (P.d + 1) → ℤ} (hc : ∀ i, |c i| ≤ (P.Wm : ℤ)) :
+    ∀ i, ((ctxOf P g h).coeff c i).natAbs < 2 ^ lg P.N := fun i => by
+  have h1 := coeff_le_Q1 hF hc i
+  have h2 : ((ctxOf P g h).coeff c i).natAbs ≤ 2 * P.M := by
+    rw [Int.abs_eq_natAbs] at h1; exact_mod_cast h1
+  have := hF.MN
+  have := lt_two_pow_lg P.N
+  omega
 
 theorem Ru_ge (P : Params) (C : PolyCtx) (hCP : C.P = P) (c₁ c₂ : C.Vec) :
     (primesB (P := P)).length + (fbV C c₁).length + (fbV C c₂).length + 2 * Lch P + 6 ≤ Ru P := by
@@ -715,7 +699,8 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
 open LapCost in
 /-- **Step 2, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 2 uses
 `O(dB ln N) + L_N(1/3, 4)` space (Lemma 5.1(3))"): on Step 1's outputs, on every coin sequence
-Step 2 returns a value in space `≤ sp2` (the enumeration's `C d B lg N`, the lists held, the
+Step 2 returns a value in space `≤ sp2` (the enumeration's `100 (C + 1) d B lg N`
+(`detB_enumC`), the lists held, the
 character samplers' `L_N(1/3, 4)` and the characters held, `capsC`) and its `ok` outputs satisfy
 `SetupOKAll`. -/
 theorem sb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P)
@@ -739,13 +724,15 @@ theorem sb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupN
     · have := bits_chars_le (P := P) _ _ (ho t rfl) rfl
       show 1 + Sized.bits t ≤ bch P
       unfold bch; omega
-  refine Comp.SB.mono (s := ((prim.C * P.d * P.B * lg P.N : ℕ) : ℕ∞) +
+  refine Comp.SB.mono (s := ((100 * (prim.C + 1) * P.d * P.B * lg P.N : ℕ) : ℕ∞) +
     (((BE P.d P.B (lg P.N) : ℕ) : ℕ∞) + (((⌊L13 P.N 4⌋₊ : ℕ) : ℕ∞) + (((bch P : ℕ) : ℕ∞) +
     (((⌊L13 P.N 4⌋₊ : ℕ) : ℕ∞) + (((bch P : ℕ) : ℕ∞) + (((capS prim.C P : ℕ) : ℕ∞) +
     (((rmB P : ℕ) : ℕ∞) + 0)))))))) ?_
     (le_of_eq (by unfold sp2; push_cast; rfl)) fun _ h => h
   unfold step2C
-  refine sb_bind_add (StatedCost.sb_charge _ _) fun en hen => ⟨?_, ?_⟩
+  refine sb_bind_add (detB_enumC prim (ctxOf P g h) c₁ c₂ (le_trans (by norm_num) hF.d3)
+    (le_trans (by norm_num) (Params.B_ge hF.spec hF.large)) hBL (coeff_lt_two_pow_lg hF hc₁)
+    (coeff_lt_two_pow_lg hF hc₂)).sb fun en hen => ⟨?_, ?_⟩
   · subst hen
     have bp := bits_primesB_le P hBL
     have bf1 : Sized.bits (fbV (ctxOf P g h) c₁) ≤ P.d * (P.B + 1) * (2 * (lg P.N + 1)) + 1 :=
@@ -958,12 +945,13 @@ theorem setupOK_of (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
 
 /-- **Step 2, time** (proof of Theorem 1.1, Step 4, PDF p. 48: "enumerating `F_ι(B)` uses
 `O(dB²(ln N)²)`; character sampling in Step 2 uses `≤ L_N(1/3, 8)` (Lemma 5.1(3))"): on Step 1's
-almost-sure outputs, expected time `≤ C d B² (lg N)² + 2 · L_N(1/3, 7)/2 + capT`, and every
+almost-sure outputs, expected time `≤ 136 C d B² (lg N)² + 2 · L_N(1/3, 7)/2 + capT` (the
+enumeration's by `detB_enumC`), and every
 `ok` output satisfying `SetupOKAll` satisfies `SetupOK`. -/
 theorem tb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {s : S1 P} (hs : A1 P s) :
-    (step2C prim P s).TB ((((prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℕ∞) : ℝ≥0∞) +
+    (step2C prim P s).TB (((136 * prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℝ≥0∞) +
       (ENNReal.ofReal (L13 P.N 7 / 2) + (ENNReal.ofReal (L13 P.N 7 / 2) +
       (((capT prim.C P : ℕ) : ℝ≥0∞) + 0))))
       (fun o => ∀ D, o = .ok D → SetupOKAll P D → SetupOK P D) := by
@@ -972,7 +960,11 @@ theorem tb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
   have hT₁ := hF.chT hB (ctxOf P g h) c₁ rfl hH hs.2.2.1 hs.2.2.2.2.2.2.2.1
   have hT₂ := hF.chT hB (ctxOf P g h) c₂ rfl hH hs.2.2.2.1 hs.2.2.2.2.2.2.2.2
   unfold step2C
-  refine (StatedCost.tb_charge _ _).bind (fun en => ?_) fun en hen => ?_
+  refine ((detB_enumC prim (ctxOf P g h) c₁ c₂ (le_trans (by norm_num) hF.d3)
+    (le_trans (by norm_num) (Params.B_ge hF.spec hF.large))
+    (lt_of_le_of_lt (Params.B_le_N hF.spec hF.large) (LapCost.lt_two_pow_lg P.N))
+    (coeff_lt_two_pow_lg hF hs.2.2.2.2.2.1) (coeff_lt_two_pow_lg hF hs.2.2.2.2.2.2.1)).tb
+    (ok_enumC prim _ _ _).1).bind (fun en => ?_) fun en hen => ?_
   · refine Comp.meas_bind (ok_charsC prim P _).1 fun o₁ => ?_
     rcases o₁ with _ | ch₁
     · exact Comp.meas_pure _
@@ -1030,12 +1022,12 @@ theorem setupC_tb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : Set
       (((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞) + (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) +
       (((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) + (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) +
       (((gateT prim.C P.d (lg P.N) : ℕ) : ℝ≥0∞) + 0)))))) +
-      ((((prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℕ∞) : ℝ≥0∞) +
+      (((136 * prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 : ℕ) : ℝ≥0∞) +
       (ENNReal.ofReal (L13 P.N 7 / 2) + (ENNReal.ofReal (L13 P.N 7 / 2) +
       (((capT prim.C P : ℕ) : ℝ≥0∞) + 0)))) =
       ENNReal.ofReal (((110000 * prim.C * lg P.N ^ 4 + prim.C * P.d ^ 5 +
         2 * lapT prim.C (lg P.N) + 2 * gateT prim.C P.d (lg P.N) +
-        prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ)) +
+        136 * prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ)) +
       (ENNReal.ofReal (L13 P.N 7 / 2) + ENNReal.ofReal (L13 P.N 7 / 2)) := by
     rw [ENNReal.ofReal_natCast]
     simp only [ENat.toENNReal_coe, add_zero]
@@ -1492,7 +1484,7 @@ theorem poly_time (K d L : ℕ) (hd : d ≤ L) :
 is `≤ c (C+1)³ (lg N + 1)^{C+14} L_N(1/3, 18)`. -/
 theorem ev_sp (K : ℕ) : EvParams fun P =>
     sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) ≤ ⌈L13 P.N 19⌉₊ := by
-  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 23 + 12 * exp 20) * ((K : ℝ) + 1) ^ 3)
+  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 23 + 212 * exp 20) * ((K : ℝ) + 1) ^ 3)
     (by positivity) (K + 14) (show (18 : ℝ) < 19 by norm_num))).mono fun P hP ⟨hL, h⟩ => ?_
   have hb := numBase hP hL
   obtain ⟨hBE, hch, hXu, hX, hq, hd, hB⟩ := terms_le hb
@@ -1501,7 +1493,8 @@ theorem ev_sp (K : ℕ) : EvParams fun P =>
   have h4 : (⌊L13 P.N 4⌋₊ : ℝ) ≤ L13 P.N 18 :=
     (Nat.floor_le (exp_pos _).le).trans (exp_le_exp.2 (by nlinarith [hb.lam_nonneg]))
   have e : ((sp1 K P.d (lg P.N) + (b1 K P.d (lg P.N) + sp2 K P) : ℕ) : ℝ) =
-      ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) + (K : ℝ) * P.d * P.B * lg P.N +
+      ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) +
+      100 * ((K : ℝ) + 1) * P.d * P.B * lg P.N +
       BE P.d P.B (lg P.N) + 2 * (⌊L13 P.N 4⌋₊ : ℝ) + 2 * (1 + (Lch P : ℝ) * (2 * P.Kch + 3)) +
       20 * ((lg (Xu P) : ℝ) + 1 + 1) * ((K : ℝ) + 1) + 2 * ((lg (Xu P) : ℝ) + 1) := by
     unfold sp2 bch capS rmB; push_cast; ring
@@ -1534,10 +1527,10 @@ theorem ev_sp (K : ℕ) : EvParams fun P =>
     have hB0 : (0 : ℝ) ≤ P.B := Nat.cast_nonneg _
     have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg _
     have hL0 : (0 : ℝ) ≤ lg P.N := Nat.cast_nonneg _
-    have tKdBL : (K : ℝ) * P.d * P.B * lg P.N ≤ κ * q * (2 * exp 20 * X) * q := by
+    have tKdBL : 100 * κ * P.d * P.B * lg P.N ≤ 100 * κ * q * (2 * exp 20 * X) * q := by
       have hB' : (P.B : ℝ) ≤ 2 * exp 20 * X := by linarith
       gcongr
-    have tK2 : κ * q * (2 * exp 20 * X) * q = 2 * exp 20 * (κ * q ^ 2 * X) := by ring
+    have tK2 : 100 * κ * q * (2 * exp 20 * X) * q = 200 * exp 20 * (κ * q ^ 2 * X) := by ring
     have tcap : 20 * ((lg (Xu P) : ℝ) + 1 + 1) * κ ≤ 20 * (100 * q) * κ := by
       gcongr; linarith
     have tcap' : 20 * (100 * q) * κ = 2000 * (κ * q) := by ring
@@ -1545,8 +1538,8 @@ theorem ev_sp (K : ℕ) : EvParams fun P =>
     have hpoly' : ((sp1 K P.d (lg P.N) + b1 K P.d (lg P.N) : ℕ) : ℝ) ≤
         2 ^ 22 * (κ ^ 3 * q ^ (K + 14)) := by
       have := hpoly; simp only [κ, q] at this ⊢; linarith
-    have hYe : (2 ^ 23 + 12 * exp 20) * κ ^ 3 * q ^ (K + 14) * X =
-        (2 ^ 23 + 12 * exp 20) * Y := by unfold Y; ring
+    have hYe : (2 ^ 23 + 212 * exp 20) * κ ^ 3 * q ^ (K + 14) * X =
+        (2 ^ 23 + 212 * exp 20) * Y := by unfold Y; ring
     rw [hYe]
     have hY1 : 1 ≤ Y := le_trans hX y4
     have p1 := mul_le_mul_of_nonneg_left y2 he
@@ -1561,9 +1554,9 @@ theorem ev_sp (K : ℕ) : EvParams fun P =>
 `≤ L_N(1/3, 8)` (Lemma 5.1(3)); total `≤ L_N(1/3, 37)`"). -/
 theorem ev_time (K : ℕ) : EvParams fun P =>
     ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
-    2 * gateT K P.d (lg P.N) + K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) +
+    2 * gateT K P.d (lg P.N) + 136 * K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) +
     L13 P.N 7 ≤ L13 P.N 37 := by
-  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 24 + 4 * exp 20 ^ 2) * ((K : ℝ) + 1) ^ 3)
+  refine (Params.evLargeN.and (ev_poly (c := (2 ^ 24 + 544 * exp 20 ^ 2) * ((K : ℝ) + 1) ^ 3)
     (by positivity) (K + 14) (show (36 : ℝ) < 37 by norm_num))).mono fun P hP ⟨hL, h⟩ => ?_
   have hb := numBase hP hL
   obtain ⟨-, -, hXu, hX, hq, hd, hB⟩ := terms_le hb
@@ -1572,9 +1565,10 @@ theorem ev_time (K : ℕ) : EvParams fun P =>
   have h7 : L13 P.N 7 ≤ L13 P.N 36 := exp_le_exp.2 (by nlinarith [hb.lam_nonneg])
   have hX2 : L13 P.N 18 * L13 P.N 18 = L13 P.N 36 := by rw [L13_mul]; norm_num
   have e : ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
-      2 * gateT K P.d (lg P.N) + K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) =
+      2 * gateT K P.d (lg P.N) + 136 * K * P.d * P.B ^ 2 * lg P.N ^ 2 + capT K P : ℕ) : ℝ) =
       ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
-        2 * gateT K P.d (lg P.N) : ℕ) : ℝ) + (K : ℝ) * P.d * (P.B : ℝ) ^ 2 * (lg P.N : ℝ) ^ 2 +
+        2 * gateT K P.d (lg P.N) : ℕ) : ℝ) +
+      136 * ((K : ℝ) * P.d * (P.B : ℝ) ^ 2 * (lg P.N : ℝ) ^ 2) +
       7 * ((K : ℝ) * ((lg (Xu P) : ℝ) + 1) ^ 2) := by
     unfold capT; push_cast; ring
   rw [e]
@@ -1618,8 +1612,8 @@ theorem ev_time (K : ℕ) : EvParams fun P =>
   have hpoly' : ((110000 * K * lg P.N ^ 4 + K * P.d ^ 5 + 2 * lapT K (lg P.N) +
       2 * gateT K P.d (lg P.N) : ℕ) : ℝ) ≤ 2 ^ 23 * (κ ^ 3 * q ^ (K + 14)) := by
     have := hpoly; simp only [κ, q] at this ⊢; linarith
-  have hYe : (2 ^ 24 + 4 * exp 20 ^ 2) * κ ^ 3 * q ^ (K + 14) * L13 P.N 36 =
-      (2 ^ 24 + 4 * exp 20 ^ 2) * Y := by unfold Y; ring
+  have hYe : (2 ^ 24 + 544 * exp 20 ^ 2) * κ ^ 3 * q ^ (K + 14) * L13 P.N 36 =
+      (2 ^ 24 + 544 * exp 20 ^ 2) * Y := by unfold Y; ring
   rw [hYe]
   have p1 := mul_le_mul_of_nonneg_left y1 (sq_nonneg (exp 20))
   linarith

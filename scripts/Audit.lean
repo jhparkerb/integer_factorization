@@ -283,7 +283,7 @@ def statedCostSites : List (Name × Name) :=
   [(`Params.radiusDraw, `radiusSearch), (`Primitives.aadjC, `aadj),
     (`Primitives.paramsC, `params), (`Primitives.paramBC, `smoothnessBound),
     (`DescCtx.eqTtryC, `eqTtry), (`DescCtx.eH0C, `eH0), (`DescCtx.tunedC, `tuned),
-    (`PhaseC.enumC, `factorBase), (`PhaseC.gaussC, `gauss),
+    (`PhaseC.gaussC, `gauss),
     (`Primitives.sqrtC, `gammaTilde)].map fun (s, f) =>
     (`IntegerFactorization ++ s, `IntegerFactorization.StatedStepCosts ++ f)
 

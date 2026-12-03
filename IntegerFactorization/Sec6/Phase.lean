@@ -103,13 +103,70 @@ open Classical in
 noncomputable def primesB : List ℕ :=
   ((Finset.range (P.B + 1)).filter Nat.Prime).sort (· ≤ ·)
 
-open Classical in
+theorem mem_primesB_iff {p : ℕ} : p ∈ primesB (P := P) ↔ p ≤ P.B ∧ p.Prime := by
+  classical
+  unfold primesB
+  rw [Finset.mem_sort, Finset.mem_filter, Finset.mem_range, Nat.lt_succ_iff]
+
+theorem nodup_primesB : (primesB (P := P)).Nodup := Finset.sort_nodup _ _
+
+/-- `primesB` is the list of the primes `p ≤ B` in increasing order, as trial division of
+`0, 1, …, B` finds them. -/
+theorem primesB_eq_filter :
+    primesB (P := P) = (List.range (P.B + 1)).filter fun p => decide p.Prime := by
+  classical
+  refine List.Perm.eq_of_pairwise' (r := (· ≤ ·)) (Finset.pairwise_sort _ _)
+    (((List.pairwise_lt_range).filter _).imp le_of_lt) ?_
+  refine (List.perm_ext_iff_of_nodup nodup_primesB ((List.nodup_range).filter _)).2 fun p => ?_
+  rw [mem_primesB_iff, List.mem_filter, List.mem_range, Nat.lt_succ_iff, decide_eq_true_eq]
+
+/-- The degree-1 prime ideals `(p, s)` over the primes `ps` for the polynomial `f` with leading
+coefficient datum `c_d` (Definition 6.1 Step 2, PDF p. 45): for each `p` of `ps` in order with
+`p ∤ c_d`, the residues `s ∈ {0, …, p − 1}` with `f(s) ≡ 0 (mod p)`, increasing. -/
+noncomputable def fbList (cd : ℤ) (f : ℤ[X]) (ps : List ℕ) : List (ℕ × ℕ) :=
+  ps.flatMap fun (p : ℕ) => if (p : ℤ) ∣ cd then [] else
+    ((List.range p).filter fun (s : ℕ) => (p : ℤ) ∣ f.eval (s : ℤ)).map fun s => (p, s)
+
+theorem mem_fbList {cd : ℤ} {f : ℤ[X]} {ps : List ℕ} {x : ℕ × ℕ} :
+    x ∈ fbList cd f ps ↔
+      x.1 ∈ ps ∧ ¬ (x.1 : ℤ) ∣ cd ∧ x.2 < x.1 ∧ (x.1 : ℤ) ∣ f.eval (x.2 : ℤ) := by
+  obtain ⟨a, b⟩ := x
+  simp only [fbList, List.mem_flatMap]
+  constructor
+  · rintro ⟨p, hp, hx⟩
+    split_ifs at hx with hcd
+    · simp at hx
+    · obtain ⟨s, hs, hsx⟩ := List.mem_map.1 hx
+      simp only [Prod.mk.injEq] at hsx
+      obtain ⟨rfl, rfl⟩ := hsx
+      simp only [List.mem_filter, List.mem_range, decide_eq_true_eq] at hs
+      exact ⟨hp, hcd, hs.1, hs.2⟩
+  · rintro ⟨hp, hcd, hb, hdvd⟩
+    refine ⟨a, hp, ?_⟩
+    rw [if_neg hcd]
+    exact List.mem_map.2 ⟨b, by simpa using ⟨hb, hdvd⟩, rfl⟩
+
+theorem nodup_fbList (cd : ℤ) (f : ℤ[X]) {ps : List ℕ} (hps : ps.Nodup) :
+    (fbList cd f ps).Nodup := by
+  unfold fbList
+  refine List.nodup_flatMap.2 ⟨fun p _ => ?_, ?_⟩
+  · split_ifs
+    · exact List.nodup_nil
+    · exact ((List.nodup_range).filter _).map fun s t h => (Prod.mk.inj h).2
+  · refine hps.imp fun {p q} hpq => ?_
+    intro x hx hy
+    simp only at hx hy
+    split_ifs at hx hy
+    all_goals try simp only [List.not_mem_nil] at hx hy
+    obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
+    obtain ⟨b, -, hb⟩ := List.mem_map.1 hy
+    exact hpq (Prod.mk.inj hb).1.symm
+
 /-- The degree-1 factor base `F_ι(B)`: `(p, s)`, `p ≤ B` prime, `p ∤ c_{ι,d}`,
-`f̃_ι(s) ≡ 0 (mod p)`. -/
+`f̃_ι(s) ≡ 0 (mod p)`, ordered by `p`, then by `s` (the order of its enumeration in
+Definition 6.1 Step 2, PDF p. 45). -/
 noncomputable def factorBase (ι : Side) : List (ℕ × ℕ) :=
-  (((Finset.range (P.B + 1)) ×ˢ Finset.range (P.B + 1)).filter fun ps =>
-    ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ cdS σ ι ∧ ps.2 < ps.1 ∧
-      (ps.1 : ℤ) ∣ (σ.C.ftil (σ.X.vec ι)).eval (ps.2 : ℤ)).toList
+  fbList (cdS σ ι) (σ.C.ftil (σ.X.vec ι)) (primesB (P := P))
 
 open Classical in
 /-- `l_{p,A_ι}(γ_ι(a, b))` read via Lemma 5.1(1): `v_p(f_ι(a, b))` at the prime `(p, θ − s)` with

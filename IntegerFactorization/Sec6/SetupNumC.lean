@@ -42,30 +42,37 @@ theorem card_roots_mod_le (f : ℤ[X]) (hf : f.Monic) (p : ℕ) (hp : p.Prime) :
     _ ≤ g.natDegree := card_roots' g
     _ = f.natDegree := hgd
 
-open Classical in
+/-- At most `deg f` entries `(p, s)` per prime `p` in the degree-1 factor-base list of a monic `f`
+over primes. -/
+theorem length_fbList_le (cd : ℤ) (f : ℤ[X]) (hf : f.Monic) :
+    ∀ (ps : List ℕ), (∀ p ∈ ps, p.Prime) → (fbList cd f ps).length ≤ f.natDegree * ps.length
+  | [], _ => by simp [fbList]
+  | p :: ps, hps => by
+    have ih := length_fbList_le cd f hf ps fun q hq => hps q (List.mem_cons_of_mem _ hq)
+    have hhead : (if (p : ℤ) ∣ cd then [] else
+        ((List.range p).filter fun (s : ℕ) => (p : ℤ) ∣ f.eval (s : ℤ)).map
+          fun s => (p, s)).length ≤
+        f.natDegree := by
+      split_ifs
+      · simp
+      · classical
+        rw [List.length_map, ← List.toFinset_card_of_nodup (List.nodup_range.filter _),
+          List.toFinset_filter, List.toFinset_range]
+        refine le_trans (le_of_eq ?_) (card_roots_mod_le f hf p (hps p (by simp)))
+        congr 1
+    have e : fbList cd f (p :: ps) = (if (p : ℤ) ∣ cd then [] else
+        ((List.range p).filter fun (s : ℕ) => (p : ℤ) ∣ f.eval (s : ℤ)).map fun s => (p, s)) ++
+        fbList cd f ps := by
+      simp only [fbList, List.flatMap_cons]
+    rw [e, List.length_append, List.length_cons, Nat.mul_succ]
+    omega
+
 /-- **`|F_ι(B)| ≤ d π(B)`** (Definition 6.1 Step 2, PDF p. 45). -/
 theorem length_fbV_le (C : PolyCtx) (c : C.Vec) (hm : (C.ftil c).Monic)
     (hd : (C.ftil c).natDegree = C.d) :
     (fbV C c).length ≤ C.d * (primesB (P := C.P)).length := by
-  unfold fbV primesB
-  rw [Finset.length_toList, Finset.length_sort]
-  set S := (Finset.range (C.P.B + 1)).filter Nat.Prime
-  have hsub : (((Finset.range (C.P.B + 1)) ×ˢ Finset.range (C.P.B + 1)).filter fun ps =>
-      ps.1.Prime ∧ ¬ (ps.1 : ℤ) ∣ C.cd c ∧ ps.2 < ps.1 ∧
-        (ps.1 : ℤ) ∣ (C.ftil c).eval (ps.2 : ℤ)) ⊆
-      (S.sigma (fun p =>
-        (Finset.range p).filter fun s : ℕ => (p : ℤ) ∣ (C.ftil c).eval (s : ℤ))).map
-        (Equiv.sigmaEquivProd ℕ ℕ).toEmbedding := by
-    intro ps hps
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hps
-    simp only [Finset.mem_map, Finset.mem_sigma, Finset.mem_filter, Finset.mem_range, S]
-    exact ⟨⟨ps.1, ps.2⟩, ⟨⟨hps.1.1, hps.2.1⟩, hps.2.2.2.1, hps.2.2.2.2⟩, rfl⟩
-  refine (Finset.card_le_card hsub).trans ?_
-  rw [Finset.card_map, Finset.card_sigma]
-  calc ∑ p ∈ S, ((Finset.range p).filter fun s : ℕ => (p : ℤ) ∣ (C.ftil c).eval (s : ℤ)).card
-      ≤ ∑ _p ∈ S, C.d := Finset.sum_le_sum fun p hp => by
-        rw [← hd]; exact card_roots_mod_le _ hm p (Finset.mem_filter.1 hp).2
-    _ = C.d * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [← hd]
+  exact length_fbList_le _ _ hm _ fun p hp => (mem_primesB_iff.1 hp).2
 
 end PhaseC
 

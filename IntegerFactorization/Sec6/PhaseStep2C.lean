@@ -33,12 +33,13 @@ theorem out_capsC (np n₁ n₂ : ℕ) (ω : ℕ → Bool) :
   show some (_, _) = _
   congr 2 <;> omega
 
-/-- A deterministic first step: `(charge t s v >>= f)` satisfies `Q` as `f v` does. -/
-theorem outProb_charge_bind {α β : Type} [Sized α] (t s : ℕ∞) (v : α) {f : α → Comp β}
-    (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
-    (Comp.charge t s v >>=ᶜ f).outProb Q = (f v).outProb Q := by
-  rw [Comp.outProb_bind_out (Comp.meas_charge _ _ _) hf]
-  simp [Comp.out, Comp.charge, lintegral_const]
+/-- A deterministic first step: if `c` returns `v` on every coin sequence, `(c >>= f)` satisfies
+`Q` as `f v` does. -/
+theorem outProb_det_bind {α β : Type} [Sized α] {c : Comp α} {v : α} (hc : c.Meas)
+    (hv : ∀ ω, c.out ω = some v) {f : α → Comp β} (hf : ∀ x, (f x).Meas) (Q : β → Prop) :
+    (c >>=ᶜ f).outProb Q = (f v).outProb Q := by
+  rw [Comp.outProb_bind_out hc hf]
+  simp [hv, lintegral_const]
 
 /-- The good event of Step 2 (`G₂`) on the stored data. -/
 def Good2 [StatedStepCosts prim.C] (D : SetupData P) : Prop :=
@@ -70,9 +71,9 @@ theorem step2C_ge_sum [StatedStepCosts prim.C] (s : S1 P) (hs : Good1 prim P fac
   set C := ctxOf P g h
   obtain ⟨hg, hH, hc₁, hc₂, hr⟩ := hs
   set en₀ : List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ) := (primesB (P := C.P), fbV C c₁, fbV C c₂)
-  unfold step2C enumC
+  unfold step2C
   dsimp only
-  rw [outProb_charge_bind]
+  rw [outProb_det_bind (ok_enumC prim C c₁ c₂).1 (out_enumC prim C c₁ c₂)]
   swap
   · intro en
     refine Comp.meas_bind (ok_charsC prim P _).1 fun o₁ => ?_

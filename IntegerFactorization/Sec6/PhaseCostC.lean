@@ -63,9 +63,7 @@ theorem step3HypAll_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : Se
   · intro e he
     rw [hlists] at he
     have hfb : ∀ ι, e ∈ factorBase D.1 ι → e.1 ≤ P.N := fun ι hι => by
-      unfold factorBase at hι
-      have := Finset.mem_range.1 (Finset.mem_product.1
-        (Finset.mem_filter.1 (Finset.mem_toList.1 hι)).1).1
+      have := (mem_primesB_iff.1 (mem_fbList.1 hι).1).1
       omega
     rcases List.mem_append.1 he with he | he
     · exact hfb .one he

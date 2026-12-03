@@ -169,6 +169,7 @@ import IntegerFactorization.Sec6.Step45TimeC
 import IntegerFactorization.Sec6.FactorCostC
 import IntegerFactorization.Sec6.SetupDrawsC
 import IntegerFactorization.Sec6.SetupGateC
+import IntegerFactorization.Sec6.FactorBaseCost
 import IntegerFactorization.Sec6.SetupCostC
 import IntegerFactorization.Sec6.Step3
 import IntegerFactorization.Lattice.GSProj

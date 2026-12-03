@@ -223,8 +223,19 @@ theorem finB_charsC (f : Polynomial ℤ) : (charsC prim P f).FinB :=
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_charsC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
+theorem finB_primesUpToC (B : ℕ) : (primesUpToC prim B).FinB := by
+  unfold primesUpToC primesUpToPass primeByTrialC primeByTrialPass; finB_tac
+
+theorem finB_fbC (C : PolyCtx) (c : C.Vec) (ps : List ℕ) : (fbC prim C c ps).FinB := by
+  unfold fbC fbPrimePass ftilModC ftilModPass fbRootPass ftilEvalModC hornModPass; finB_tac
+
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_primesUpToC _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_fbC _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
+
 theorem finB_step2C [StatedStepCosts prim.C] (s : S1 P) : (step2C prim P s).FinB := by
   unfold step2C enumC capsC; finB_tac
+  all_goals exact PhaseC.finB_fbC _ _ _ _
 
 /-- **Steps 1–2 of the outer phase** have bounded space and finitely many outputs. -/
 theorem finB_setupC [StatedStepCosts prim.C] : (setupC prim P).FinB :=

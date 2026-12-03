@@ -173,12 +173,8 @@ noncomputable def prodModPass (x acc : ℤ) : Comp ℤ := mulModC prim N acc x
 /-- `∏ l mod N` (an overwrite loop of `mulModC`). -/
 noncomputable def prodModC (l : List ℤ) : Comp ℤ := Comp.iterate (prodModPass prim N) l 1
 
-/-- One Horner pass of `hornModC` for the coefficient `c`: `acc ← (acc · t + c) mod N` (§2.1
-`mul`, `add`, `divmod`). -/
-noncomputable def hornModPass (t c acc : ℤ) : Comp ℤ :=
-  (prim.mul acc t).run >>=ᶜ fun y => (prim.add y c).run >>=ᶜ fun s => prim.modC s N
-
-/-- `β(t) mod N` by Horner from the top coefficient (an overwrite loop of `hornModPass`). -/
+/-- `β(t) mod N` by Horner from the top coefficient (an overwrite loop of `hornModPass`,
+`Sec6/PhaseSetupC.lean`). -/
 noncomputable def hornModC (β : ℤ[X]) (t : ℤ) : Comp ℤ :=
   Comp.iterate (hornModPass prim N t) ((List.range (β.natDegree + 1)).reverse.map β.coeff) 0
 

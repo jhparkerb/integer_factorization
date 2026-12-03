@@ -61,11 +61,6 @@ example (X : DescCtx) (num den : ℤ) (k : ℕ) :
       Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
         (X.C.P.tuned ((num : ℚ) / den) k) := rfl
 
-/-- The primes `p ≤ B` and `F₁(B)`, `F₂(B)` (`factorBase`). -/
-example (C : PolyCtx) (c₁ c₂ : C.Vec) :
-    PhaseC.enumC prim (sc := exact prim.C) C c₁ c₂ =
-      Comp.charge (prim.C * C.d * C.P.B ^ 2 * lg C.N ^ 2 : ℕ) (prim.C * C.d * C.P.B * lg C.N : ℕ)
-        (Phase.primesB (P := C.P), PhaseC.fbV C c₁, PhaseC.fbV C c₂) := rfl
 
 /-- Gaussian elimination (`gauss`). -/
 example {R D : ℕ} (V : Fin R → Fin D → ZMod 2) :
