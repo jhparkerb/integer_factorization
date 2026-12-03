@@ -2096,18 +2096,18 @@ theorem step3OutAll_of_S3I (prim : Primitives) {N : ℕ} (D : SetupData (Params.
     exact le_trans (by exact_mod_cast h2) h6
 
 /-- The trial's hypotheses for `P = Params.ofN N` from `Step3HypAll` and the descent trees'
-bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb_of_descHypAll` under `DescHypAll`,
+bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb_of_descHypBox` under `DescHypAll`,
 `allOut_descentTreeC_split`). -/
 theorem trialHyp_ofN (prim : Primitives) [StatedStepCosts prim.C] {N : ℕ}
     (hNt : Classical.choose (DescCtx.descentTreeC_tb prim) ≤ N)
-    (hNs : Classical.choose (DescCtx.descentTreeC_sb_of_descHypAll prim) ≤ N) (hSS : SSIn N)
+    (hNs : Classical.choose (DescCtx.descentTreeC_sb_of_descHypBox prim) ≤ N) (hSS : SSIn N)
     (D : SetupData (Params.ofN N)) (hD : Step3HypAll D) (fac : ℕ → Comp (List (ℕ × ℕ)))
     {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} (hfac : FacB fac N S₁ S₂ T) :
     TrialHyp prim D.1 fac S₁ S₂ T (lg N) ((Params.ofN N).Kch + 1) ⌈L13 N 0.1⌉₊
       (ENNReal.ofReal (L13 N 2.1) * (1 + S₂)) ((Params.ofN N).sqrtHalf : ℤ) D.2.2.1
       D.2.2.2.1 D.2.2.2.2 := by
   have htb := Classical.choose_spec (DescCtx.descentTreeC_tb prim)
-  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb_of_descHypAll prim)
+  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb_of_descHypBox prim)
   have hP : (Params.ofN N).Spec := Params.ofN_spec N hSS.1
   have hXP : D.1.X.C.P = Params.ofN N := D.1.hP
   have hXN : D.1.X.C.N = N := by show D.1.C.P.N = N; rw [D.1.hP]; rfl
@@ -2122,7 +2122,7 @@ theorem trialHyp_ofN (prim : Primitives) [StatedStepCosts prim.C] {N : ℕ}
     intro q hq hq1 hq2
     have hq1' : D.1.X.C.P.Q0 / 2 < q := by rw [hXP]; exact hq1
     have hq2' : q ≤ D.1.X.C.P.Q0 := by rw [hXP]; exact hq2
-    have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
+    have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc.box fac S₁ S₂ T hfacX q hq hq1' hq2'
     have hsp : (D.1.X.descentTreeC prim fac q).AllOut (DSplitP (Params.ofN N).N) := by
       have := D.1.X.allOut_descentTreeC_split prim fac q
       rw [hXP] at this; exact this
@@ -2184,7 +2184,7 @@ theorem step3C_tsp (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ
   obtain ⟨N₀, hnum⟩ := collect_cost_numeric prim
   obtain ⟨N₇, hz7⟩ := ev_zbits prim.C
   refine ⟨max (max (max (Classical.choose (DescCtx.descentTreeC_tb prim))
-    (Classical.choose (DescCtx.descentTreeC_sb_of_descHypAll prim))) N₀) N₇,
+    (Classical.choose (DescCtx.descentTreeC_sb_of_descHypBox prim))) N₀) N₇,
     fun N hN' hSS D hD fac S₁ S₂ T hfac => ?_⟩
   have h7 := hz7 N (le_of_max_le_right hN')
   have hN := le_of_max_le_left hN'

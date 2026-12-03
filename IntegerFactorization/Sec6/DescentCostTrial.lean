@@ -570,7 +570,7 @@ noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip else Comp.pure .skip
   else Comp.pure .skip
 
-theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
@@ -667,7 +667,7 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 
 
-theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -792,7 +792,7 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
 theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
@@ -994,7 +994,7 @@ theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w
     cases ha
     exact hpay
 
-theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -1126,7 +1126,7 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
 theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}

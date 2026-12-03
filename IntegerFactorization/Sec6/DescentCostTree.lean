@@ -303,7 +303,7 @@ theorem sqrtHalf_sq_le (P : Params) : P.sqrtHalf * P.sqrtHalf ≤ P.N := by
   unfold Params.sqrtHalf
   exact (Nat.mul_le_mul (Nat.div_le_self _ _) (Nat.div_le_self _ _)).trans (Nat.sqrt_le _)
 
-theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHypAll) (ι : Side) :
+theorem cds_natAbs_le (hX : X.Num) (hD : X.DescHypBox) (ι : Side) :
     (X.cds ι).natAbs ≤ X.C.N := by
   obtain ⟨-, hC, hc⟩ := hD
   have h1 := X.cf_natAbs_le hC hc hX.M_pos ι X.C.d
@@ -348,7 +348,7 @@ theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C
   refine ⟨hσ, ⟨by omega, by omega, by omega, by omega⟩, hg, ⟨_, by omega, by omega, hfS⟩,
     ⟨_, by omega, by omega, hfO⟩⟩
 
-theorem cst_kidsPartC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_kidsPartC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
     (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccTuple}
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
@@ -455,7 +455,7 @@ variable (X) in
 /-- The space of one frame (in units). -/
 noncomputable def nodeFr : ℕ := 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
 
-theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll) {ι : Side}
+theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox) {ι : Side}
     {q : ℕ}
     (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {a : NodeAccTuple}
     (h : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q a) : Sized.bits a ≤ 3 * V := by
@@ -563,7 +563,7 @@ noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
 
 /-- The trials of a node and its children. -/
 theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -717,7 +717,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       simp only [List.mem_singleton] at hx; subst hx; exact nodeOK_of_acc hX hq hqQ hacc'' hσ⟩
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
-theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -822,7 +822,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
 theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
+    (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -970,7 +970,7 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
-theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
+theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :

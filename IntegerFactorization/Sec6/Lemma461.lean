@@ -49,7 +49,7 @@ every coin sequence, and a computation that returns never reached a diverging ca
 The cost bounds of `DescentTree` (Sec6/DescentCostC.lean, Steps 2 and 4 of the proof of
 Theorem 1.1) take the node count of the returned trees (`allOut_nodes_of_visits`) and the range of
 the `Factor` calls from `descentTreeC_visits_factorRange`: their hypotheses are `DescHyp` or
-`DescHypAll` and `q₀` a prime in `(Q₀/2, Q₀]`, which do not give those of `lemma_4_6_1`.
+`DescHypBox` and `q₀` a prime in `(Q₀/2, Q₀]`, which do not give those of `lemma_4_6_1`.
 -/
 
 namespace IntegerFactorization
@@ -391,7 +391,7 @@ theorem descentTreeC_visits_factorRange :
     unfold descentVisits
     rw [hv, Option.map_some, (hV ω v hv).2 t hv1]
   · -- the range of the `Factor` calls: a `Factor` diverging off `[2, N^{1/10}]`
-    have hD := hDH.all hX.G_le
+    have hD := hDH.box hX.G_le
     have hB : X.C.P.B < q₀ := by have := hX.two_B_le; omega
     have hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) →
         X.C.P.Ttry q κ ≤ Tmax X.C.N := fun q h1 h2 κ hκ =>

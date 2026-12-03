@@ -33,17 +33,28 @@ hold. Each is established by Steps 1–2 of the outer phase for `X = σ.X`:
   `L̃_N ∩ B̃`, PDF pp. 29–30, 45). -/
 def DescHyp (X : DescCtx) : Prop := X.C.Hyp ∧ X.c₁ ∈ X.C.Bt ∧ X.c₂ ∈ X.C.Bt
 
-/-- **The hypotheses on the descent context that hold on every coin sequence** (enough for the
-worst-case space, Step 2, PDF p. 47): `g₀, g₁ ≤ N` (the `G_box` draw, PDF p. 32), `h̄ᵢ < 3` (the
-`irredF3` draw), `c̃⁽ι⁾ ∈ B̃` (the accepted lattice points of the Lemma 4.2(2) draws lie in
-the box `B_R`, every radius `R_i ≤ W`, PDF p. 30). Steps 1–2 give these on every coin sequence
-(`SetupOKAll`, Sec6/SetupCostC.lean). -/
-def DescHypAll (X : DescCtx) : Prop :=
+/-- **The size hypotheses on the descent context** (enough for the worst-case space, Step 2,
+PDF p. 47): `g₀, g₁ ≤ N` (the `G_box` draw, PDF p. 32), `h̄ᵢ < 3` (the `irredF3` draw),
+`c̃⁽ι⁾ ∈ B̃` (the accepted lattice points of the Lemma 4.2(2) draws lie in the box `B_R`, every
+radius `R_i ≤ W`, PDF p. 30). The space bounds of `DescentTree` read only these. -/
+def DescHypBox (X : DescCtx) : Prop :=
   (X.C.g₀ ≤ X.C.N ∧ X.C.g₁ ≤ X.C.N) ∧ (∀ i, X.C.hbar i < 3) ∧
     ∀ ι, X.vec ι ∈ X.C.Bt
 
-/-- The almost-sure hypotheses imply those that hold on every coin sequence (with `2G ≤ N`). -/
-theorem DescHyp.all {X : DescCtx} (h : X.DescHyp) (hG : 2 * X.C.P.G ≤ X.C.N) : X.DescHypAll := by
+/-- **The hypotheses on the descent context that hold on every coin sequence**: those of
+`DescHypBox` with `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` (the Lemma 4.2(2) draws return points of `L̃_N ∩ B_R`, every
+radius `R_i ≤ W`, PDF p. 30: "`c̃ := c̃₀ + B_lat k ∈ L̃_N`"). Steps 1–2 give these on every coin
+sequence (`SetupOKAll`, Sec6/SetupCostC.lean). -/
+def DescHypAll (X : DescCtx) : Prop :=
+  (X.C.g₀ ≤ X.C.N ∧ X.C.g₁ ≤ X.C.N) ∧ (∀ i, X.C.hbar i < 3) ∧
+    ∀ ι, X.vec ι ∈ X.C.LNBt
+
+/-- The every-coin-sequence hypotheses give the size hypotheses (`L̃_N ∩ B̃ ⊆ B̃`). -/
+theorem DescHypAll.box {X : DescCtx} (h : X.DescHypAll) : X.DescHypBox :=
+  ⟨h.1, h.2.1, fun ι => X.C.LNBt_subset (h.2.2 ι)⟩
+
+/-- The almost-sure hypotheses imply the size hypotheses (with `2G ≤ N`). -/
+theorem DescHyp.box {X : DescCtx} (h : X.DescHyp) (hG : 2 * X.C.P.G ≤ X.C.N) : X.DescHypBox := by
   obtain ⟨hC, hc₁, hc₂⟩ := h
   refine ⟨⟨by have := hC.1.2.2.1; omega, by have := hC.1.2.2.2.2.1; omega⟩, hC.2.2.1,
     fun ι => ?_⟩

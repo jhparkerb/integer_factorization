@@ -499,6 +499,48 @@ theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
     _ _ hv c rfl i
   exact h.trans (by exact_mod_cast hRi)
 
+/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N`**, on every coin sequence (PDF p. 30:
+"compute … `c̃ := c̃₀ + B_lat k ∈ L̃_N`"): under Definition 4.1's hypotheses `m_N` and `r_N` are
+computed (`out_mNC`, `out_rNC`), the reduced basis lies in `Λ_{d+1}` (`lat_setup`), and every
+proposal lies in the coset of `c̃₀ = (r_N, 0, …, 0)` (`cv_inCoset`). -/
+theorem allOut_lapSampler_InLN [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hH : C.Hyp) :
+    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → C.InLN c := by
+  obtain ⟨hN, hc1, hc3⟩ := PolyCtx.ctx_facts hP hL hH
+  obtain ⟨b, hs, hg⟩ := Params.lat_setup prim C hP hL hH.1
+  unfold lapSampler
+  refine Comp.allOut_bind_any fun R => ?_
+  refine Comp.allOut_det_bind (C.out_mNC prim hN hc1) ?_
+  refine Comp.allOut_det_bind (C.out_rNC prim hN hc3) ?_
+  unfold Params.latDraw
+  refine Comp.allOut_det_bind (Params.out_latSetup prim C.P _) ?_
+  rw [hs]
+  refine Comp.allOut_bind_any fun hK => Comp.allOut_capLoop ?_ _
+  unfold Params.latProp
+  refine Comp.allOut_bind_any fun o => ?_
+  rcases o with _ | u
+  · exact Comp.allOut_pure fun c h => by cases h
+  intro ω v hv c hc
+  subst hc
+  rw [Primitives.out_propDetC, Option.some.injEq] at hv
+  split_ifs at hv
+  · cases hv
+    exact (C.InLN_iff_dvd _).2
+      (LatDraw.cv_inCoset C.N _ _ b _ _ hg.mem (Params.c0_coset C) _)
+  · cases hv
+
+/-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N ∩ B̃`**, on every coin sequence, for
+`W_max ≤ W` (`allOut_lapSampler`, `allOut_lapSampler_InLN`). -/
+theorem allOut_lapSampler_LNBt [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+    (hL : LargeN C.P.N) (hH : C.Hyp) (hW : C.P.Wm ≤ C.P.W) :
+    (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → c ∈ C.LNBt := by
+  intro ω v hv c hc
+  have hb := allOut_lapSampler prim C ω v hv c hc
+  have hW' : (C.P.Wm : ℤ) ≤ C.P.W := by exact_mod_cast hW
+  classical
+  refine Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2
+    (abs_le.1 ((hb i).trans hW')), allOut_lapSampler_InLN prim hP hL hH ω v hv c hc⟩
+
 /-- **Lemma 4.2(2), space** (PDF p. 29: "… and deterministic space `(ln N)^{O(1)}`"): given the
 parameter facts `LapFacts`, on every coin sequence the sampler returns a value in space
 `≤ 2^20 (C+1)² (lg N)^(C+8)` (`space_lapSampler_le_of`) with an output of entries

@@ -47,9 +47,9 @@ structure SetupOKAll (P : Params) (D : SetupData P) : Prop where
   /-- `h₀` is a monic irreducible of degree `d` (§2.1: the sampler `irredF3` returns only such
   polynomials, on every coin sequence). -/
   h0 : D.1.C.h0 ∈ IrredF3 P.d
-  /-- `c̃⁽ι⁾ ∈ B̃`, `‖c̃⁽ι⁾‖_∞ ≤ W` (the accepted lattice points lie in the box `B_R`, every
-  radius `R_i ≤ W`, PDF p. 30). -/
-  c_mem : ∀ ι, D.1.X.vec ι ∈ D.1.C.Bt
+  /-- `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` (Lemma 4.2(2), PDF pp. 29–30: every proposal `c̃ = c̃₀ + B_lat k` lies in
+  `L̃_N`, and the accepted ones lie in the box `B_R`, every radius `R_i ≤ W`). -/
+  c_mem : ∀ ι, D.1.X.vec ι ∈ D.1.C.LNBt
   /-- `|c_{ι,i}| ≤ 2M`. -/
   coeff_le : ∀ ι i, |D.1.C.coeff (D.1.X.vec ι) i| ≤ 2 * (P.M : ℤ)
   /-- the gates of Step 1 passed: `gcd(c_{ι,d}, N) = gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1`. -/
@@ -73,8 +73,6 @@ structure SetupOK (P : Params) (D : SetupData P) : Prop where
   gbox : (D.1.C.g₀, D.1.C.g₁) ∈ P.Gbox
   /-- Definition 4.1's hypotheses. -/
   hyp : D.1.C.Hyp
-  /-- `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` (Lemma 4.2(2)). -/
-  lnbt : ∀ ι, D.1.X.vec ι ∈ D.1.C.LNBt
   /-- the form field of `c̃⁽ι⁾` with the hypotheses of Lemma 5.1(3), whose `I_ch` is `IchV`. -/
   form : ∀ ι, ∃ (F : FormField) (_ : F.Hyp), Matches D.1.C (D.1.X.vec ι) F ∧ CertHyp P F ∧
     IchV D.1.C (D.1.X.vec ι) = F.Ich P.N P.xch ∧ (IchV D.1.C (D.1.X.vec ι)).Nonempty
@@ -271,7 +269,7 @@ variable (prim P)
 
 /-- The every-coin-sequence facts of a Step 1 output `((g₀, g₁), h₀, c̃⁽¹⁾, c̃⁽²⁾)`: the `G_box`
 draw's range and coprimality, the size of `h₀` and `h₀ ∈ IrredF3 d` (the support clause of
-`irredF3`), `‖c̃⁽ι⁾‖_∞ ≤ W_max`, and the passed gates. -/
+`irredF3`), `‖c̃⁽ι⁾‖_∞ ≤ W_max`, the passed gates, and `c̃⁽ι⁾ ∈ L̃_N ∩ B̃`. -/
 def Q1 (s : S1 P) : Prop :=
   GQ P s.1.1 ∧ (Sized.bits s.1.2 ≤ prim.C * P.d ^ 2 ∧ s.1.2 ∈ IrredF3 P.d) ∧
     (∀ i, |s.2.1 i| ≤ (P.Wm : ℤ)) ∧
@@ -279,7 +277,8 @@ def Q1 (s : S1 P) : Prop :=
     Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.1) P.N = 1 ∧
     Int.gcd (gateVal (ctxOf P s.1.1 s.1.2) s.2.1) P.N = 1 ∧
     Int.gcd ((ctxOf P s.1.1 s.1.2).cd s.2.2) P.N = 1 ∧
-    Int.gcd (gateVal (ctxOf P s.1.1 s.1.2) s.2.2) P.N = 1
+    Int.gcd (gateVal (ctxOf P s.1.1 s.1.2) s.2.2) P.N = 1 ∧
+    s.2.1 ∈ (ctxOf P s.1.1 s.1.2).LNBt ∧ s.2.2 ∈ (ctxOf P s.1.1 s.1.2).LNBt
 
 /-- The bits of a Step 1 outcome. -/
 def b1 (K d L : ℕ) : ℕ := 1 + ((2 * L + 2) + K * d ^ 2) + 2 * ((d + 1) * (L + 1)) + (L + 2)
@@ -313,7 +312,8 @@ open LapCost in
 theorem sb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
     {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2 ∧ h ∈ IrredF3 P.d)
     {c₁ c₂ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ))
-    (hc₂ : ∀ i, |c₂ i| ≤ (P.Wm : ℤ)) :
+    (hc₂ : ∀ i, |c₂ i| ≤ (P.Wm : ℤ)) (hl₁ : c₁ ∈ (ctxOf P g h).LNBt)
+    (hl₂ : c₂ ∈ (ctxOf P g h).LNBt) :
     (gatesC prim P g h c₁ c₂).SB ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
       ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))) (R1 prim P) := by
   have hN1 : 1 ≤ P.N := by have := (sizes_of hF).2; omega
@@ -338,7 +338,7 @@ theorem sb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
   refine sb_dc_add r1_fail (hgate c₂ hc₂) fun _ hr₂ => ?_
   refine Comp.sb_pure ⟨fun a ha => ?_, ?_⟩
   · cases ha
-    exact ⟨hg, hh, hc₁, hc₂, hr₁.1, hr₁.2, hr₂.1, hr₂.2⟩
+    exact ⟨hg, hh, hc₁, hc₂, hr₁.1, hr₁.2, hr₂.1, hr₂.2, hl₁, hl₂⟩
   · have hb1 := bits_vec_le (natAbs_lt_of_Wm hF hc₁)
     have hb2 := bits_vec_le (natAbs_lt_of_Wm hF hc₂)
     have hN := lt_two_pow_lg P.N
@@ -361,45 +361,60 @@ def lapS (K L : ℕ) : ℕ := 2 ^ 20 * (K + 1) ^ 2 * L ^ (K + 8)
 /-- The bits of a Lemma 4.2(2) draw's outcome. -/
 def lapB (d L : ℕ) : ℕ := 1 + (d + 1) * (L + 1)
 
-/-- One Lemma 4.2(2) draw on every coin sequence: space, the bound `‖c̃‖_∞ ≤ W_max`, and the bits
-of the outcome. -/
-theorem sb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
-    (h : Polynomial (ZMod 3)) :
+/-- The every-coin-sequence outputs of the `G_box` draw lie in `G_box`. -/
+theorem gbox_of_GQ {g : ℕ × ℕ} (hg : GQ P g) : g ∈ P.Gbox := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hg
+  unfold Params.Gbox
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+  exact ⟨⟨⟨h1, h3⟩, h2, h4⟩, h5, h6⟩
+
+/-- One Lemma 4.2(2) draw on every coin sequence: space, the bound `‖c̃‖_∞ ≤ W_max`, the bits
+of the outcome, and `c̃ ∈ L̃_N ∩ B̃` (`allOut_lapSampler_LNBt`; Definition 4.1's hypotheses from
+the `G_box` and `irredF3` draws, `hyp_ctxOf`). -/
+theorem sb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {g : ℕ × ℕ} (hg : GQ P g)
+    {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) :
     ((ctxOf P g h).lapSampler prim).SB (lapS prim.C (lg P.N) : ℕ) fun o =>
       (∀ c, o = some c → ∀ i, |c i| ≤ (P.Wm : ℤ)) ∧
-        (Sized.bits o : ℕ∞) ≤ (lapB P.d (lg P.N) : ℕ) := by
-  refine (PolyCtx.sb_lapSampler prim (lapFacts_ctx hF hg h)).mono le_rfl fun o ho => ⟨ho, ?_⟩
+        (Sized.bits o : ℕ∞) ≤ (lapB P.d (lg P.N) : ℕ) ∧
+        ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt := by
+  have hl := PolyCtx.allOut_lapSampler_LNBt prim (C := ctxOf P g h) hF.spec hF.large
+    (hyp_ctxOf P hB (gbox_of_GQ hg) hh) hF.Wm
+  refine ((PolyCtx.sb_lapSampler prim (lapFacts_ctx hF hg h)).and_allOut hl).mono le_rfl
+    fun o ho => ⟨ho.1, ?_, ho.2⟩
   norm_cast
   rcases o with _ | c
   · show 1 ≤ lapB _ _; unfold lapB; omega
   · show 1 + Sized.bits c ≤ 1 + (P.d + 1) * (lg P.N + 1)
-    exact Nat.add_le_add_left (bits_vec_le (natAbs_lt_of_Wm hF (ho c rfl))) 1
+    exact Nat.add_le_add_left (bits_vec_le (natAbs_lt_of_Wm hF (ho.1 c rfl))) 1
 
 /-- The second draw and the gates, space. -/
-theorem sb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
+theorem sb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {g : ℕ × ℕ} (hg : GQ P g)
     {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2 ∧ h ∈ IrredF3 P.d)
-    {c₁ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) :
+    {c₁ : Fin (P.d + 1) → ℤ} (hc₁ : ∀ i, |c₁ i| ≤ (P.Wm : ℤ)) (hl₁ : c₁ ∈ (ctxOf P g h).LNBt) :
     (lap2C prim P g h c₁).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
       ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
       ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))))) (R1 prim P) := by
   unfold lap2C
-  refine sb_bind_add (sb_lap hF hg h) fun o ho => ⟨ho.2, ?_⟩
+  refine sb_bind_add (sb_lap hF hB hg hh.2) fun o ho => ⟨ho.2.1, ?_⟩
   rcases o with _ | c₂
   · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
-  · exact sb_gatesC hF hg hh hc₁ (ho.1 c₂ rfl)
+  · exact sb_gatesC hF hg hh hc₁ (ho.1 c₂ rfl) hl₁ (ho.2.2 c₂ rfl)
 
 /-- The two draws and the gates, space. -/
-theorem sb_pairC [StatedStepCosts prim.C] (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
+theorem sb_pairC [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {g : ℕ × ℕ} (hg : GQ P g)
     {h : Polynomial (ZMod 3)} (hh : Sized.bits h ≤ prim.C * P.d ^ 2 ∧ h ∈ IrredF3 P.d) :
     (pairC prim P g h).SB ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
       ((lapS prim.C (lg P.N) : ℕ) + ((lapB P.d (lg P.N) : ℕ) +
       ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) +
       ((gateS prim.C P.d (lg P.N) : ℕ) + ((lg P.N + 2 : ℕ) + 0)))))))) (R1 prim P) := by
   rw [pairC_eq]
-  refine sb_bind_add (sb_lap hF hg h) fun o ho => ⟨ho.2, ?_⟩
+  refine sb_bind_add (sb_lap hF hB hg hh.2) fun o ho => ⟨ho.2.1, ?_⟩
   rcases o with _ | c₁
   · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
-  · exact sb_lap2C hF hg hh (ho.1 c₁ rfl)
+  · exact sb_lap2C hF hB hg hh (ho.1 c₁ rfl) (ho.2.2 c₁ rfl)
 
 /-- The space of Step 1 (with the values held). -/
 def sp1 (K d L : ℕ) : ℕ :=
@@ -410,7 +425,8 @@ open LapCost in
 /-- **Step 1, space** (Step 2 of the proof of Theorem 1.1, PDF p. 47: "Step 1 uses
 `(ln N)^{O(1)}` space"): on every coin sequence Step 1 returns a value in space `≤ sp1` with an
 outcome of `≤ b1` bits whose `ok` values satisfy `Q1`. -/
-theorem sb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P) :
+theorem sb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
     (step1C prim P).SB (sp1 prim.C P.d (lg P.N) : ℕ) (R1 prim P) := by
   have hL := lt_two_pow_lg P.N
   have hgb : (P.gboxDraw prim).SB ((20 * (prim.C + 1) * (lg P.N + 1) : ℕ) : ℕ∞) fun og =>
@@ -451,7 +467,7 @@ theorem sb_step1C [StatedStepCosts prim.C] (hF : SetupFacts prim P) :
   refine sb_bind_add hh0 fun oh hoh => ⟨hoh.2, ?_⟩
   rcases oh with _ | h
   · exact (Comp.sb_pure r1_fail).mono zero_le fun _ h => h
-  exact sb_pairC hF hg (hoh.1 h rfl)
+  exact sb_pairC hF hB hg (hoh.1 h rfl)
 
 /-! ### Step 2 on every coin sequence -/
 
@@ -592,7 +608,7 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
         (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
           (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) * P.Mcf),
        (primesB (P := P), fbV (ctxOf P g h) c₁, fbV (ctxOf P g h) c₂))) := by
-  obtain ⟨hg, hhb, hc₁, hc₂, e1, e2, e3, e4⟩ := hs
+  obtain ⟨hg, hhb, hc₁, hc₂, e1, e2, e3, e4, hl₁, hl₂⟩ := hs
   obtain ⟨hG1, hG2, hg1, hg2, hcop, hcop3⟩ := hg
   dsimp only at hG1 hG2 hg1 hg2 hcop hcop3 hhb hc₁ hc₂ e1 e2 e3 e4
   have hGN := hF.GN
@@ -609,13 +625,10 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
     fun i => show (h.coeff i).val < 3 from ZMod.val_lt _,
     show (ctxOf P g h).h0 ∈ IrredF3 P.d by rw [h0_ctxOf P g hhb.2.1 hhb.2.2.2]; exact hhb.2,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hW' : (P.Wm : ℤ) ≤ P.W := by exact_mod_cast hF.Wm
-    have hbt : ∀ c : Fin (P.d + 1) → ℤ, (∀ i, |c i| ≤ (P.Wm : ℤ)) → c ∈ (ctxOf P g h).Bt :=
-      fun c hc => Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2 (abs_le.1 ((hc i).trans hW'))
-    intro ι
+  · intro ι
     cases ι
-    · exact hbt c₁ hc₁
-    · exact hbt c₂ hc₂
+    · exact hl₁
+    · exact hl₂
   · intro ι i
     cases ι
     · exact coeff_le_Q1 hF hc₁ i
@@ -763,11 +776,12 @@ theorem sb_step2C [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupN
 `(ln N)^{O(1)}` space; Step 2 uses `O(dB ln N) + L_N(1/3, 4) ≤ L_N(1/3, 19)` space (Lemma
 5.1(3))"), given the parameter facts: on every coin sequence, space `≤ L_N(1/3, 19)` and every
 `ok` output satisfies `SetupOKAll`. -/
-theorem setupC_sb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P) :
+theorem setupC_sb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : SetupNums prim P)
+    (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) :
     (setupC prim P).SB (⌈L13 P.N 19⌉₊ : ℕ∞) (fun o => ∀ D, o = .ok D → SetupOKAll P D) := by
   unfold setupC
   refine (sb_dc_add (b := (b1 prim.C P.d (lg P.N) : ℕ)) (fun D hD => by cases hD)
-    ((sb_step1C hF).mono le_rfl fun o ho =>
+    ((sb_step1C hF hB).mono le_rfl fun o ho =>
       ⟨ho.1, fun g _ D hD => (by cases hD), Nat.cast_le.2 ho.2⟩)
     fun s hs => sb_step2C hF hN hs).mono ?_ fun _ h => h
   exact_mod_cast hN.nsp
@@ -810,16 +824,18 @@ theorem tb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g) (hgb :
   cases ha
   exact ⟨hgb, hh, hl₁, hl₂, hg, hc₁, hc₂, e₁, e₂⟩
 
-/-- One Lemma 4.2(2) draw, time, with `c̃ ∈ L̃_N ∩ B̃` almost surely and `‖c̃‖_∞ ≤ W_max` on every
-coin sequence. -/
+/-- One Lemma 4.2(2) draw, time, with `c̃ ∈ L̃_N ∩ B̃` and `‖c̃‖_∞ ≤ W_max` on every coin
+sequence (`allOut_lapSampler_LNBt`, `allOut_lapSampler`). -/
 theorem tb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) :
     ((ctxOf P g h).lapSampler prim).TB ((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) fun o =>
       ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt ∧ ∀ i, |c i| ≤ (P.Wm : ℤ) :=
   ((PolyCtx.tb_lapSampler prim (C := ctxOf P g h) hF.spec hF.large (hyp_ctxOf P hB hgb hh)
-    hF.rad).and_aeOut (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler prim _))).mono le_rfl
-    fun _ ho c hc => ⟨ho.1 c hc, ho.2 c hc⟩
+    hF.rad).and_aeOut (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler_LNBt prim
+      (C := ctxOf P g h) hF.spec hF.large (hyp_ctxOf P hB hgb hh) hF.Wm))).and_aeOut
+    (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler prim _)) |>.mono le_rfl
+    fun _ ho c hc => ⟨ho.1.2 c hc, ho.2 c hc⟩
 
 theorem tb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
@@ -905,7 +921,7 @@ theorem setupOK_of (hF : SetupFacts prim P) (hB : ∀ p, p.Prime → p ∣ P.N �
     intro ι; cases ι
     · exact ⟨hl₁, e₁⟩
     · exact ⟨hl₂, e₂⟩
-  refine ⟨hall, hgb, hH, fun ι => (hl ι).1, fun ι => hform _ rfl hH _ (hl ι).1 (hl ι).2,
+  refine ⟨hall, hgb, hH, fun ι => hform _ rfl hH _ (hl ι).1 (hl ι).2,
     fun ι => ?_⟩
   · obtain ⟨F, hFh, hM, -⟩ := hform _ rfl hH _ (hl ι).1 (hl ι).2
     refine ⟨⟨F, hFh, hM⟩, ?_, hF.bnd _ rfl hH _ (hl ι).1, ?_⟩
@@ -984,7 +1000,7 @@ theorem setupC_tb_of [StatedStepCosts prim.C] (hF : SetupFacts prim P) (hN : Set
     (setupC prim P).TB (ENNReal.ofReal (L13 P.N 37)) (fun o => ∀ D, o = .ok D → SetupOK P D) := by
   have h := (Comp.TB.bindDC (fun D hD => by cases hD) (fun g D hD => by cases hD)
     (tb_step1C hF hB) (fun s => (ok_step2C prim P s).1) fun s hs => tb_step2C hF hB hs).and_aeOut
-    (Comp.aeOut_of_allOut (setupC_sb_of hF hN).allOut)
+    (Comp.aeOut_of_allOut (setupC_sb_of hF hN hB).allOut)
   refine h.mono ?_ fun o ho D hD => ho.1 D hD (ho.2 D hD)
   have hx : 0 ≤ L13 P.N 7 / 2 := div_nonneg (exp_pos _).le (by norm_num)
   have e : (((110000 * prim.C * lg P.N ^ 4 : ℕ) : ℝ≥0∞) +
@@ -1595,7 +1611,7 @@ theorem setupC_sb (hC : ClassicalInputs) (prim : Primitives)
   refine ⟨max N₁ N₂, fun N hN hS => ?_⟩
   have hP := Params.ofN_spec N hS.1
   have hPN : (Params.ofN N).N = N := rfl
-  exact setupC_sb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega))
+  exact setupC_sb_of (h1 _ hP (by rw [hPN]; omega)) (h2 _ hP (by rw [hPN]; omega)) hS.2.2.2.2
 
 end PhaseC
 
