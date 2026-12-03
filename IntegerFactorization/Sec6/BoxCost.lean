@@ -48,13 +48,13 @@ variable (X : DescCtx) (prim : Primitives)
 when `2K_i + 1 ≤ N`. -/
 theorem expTime_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
-    (X.boxPropC prim E bd).expTime ≤ ((3 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) := by
+    (X.boxPropAt prim E bd).expTime ≤ ((3 * (prim.C * lg X.C.N ^ 2) : ℕ) : ℝ≥0∞) := by
   have hl : lg X.C.N ≤ lg X.C.N ^ 2 := Nat.le_self_pow (by norm_num) _
   have k1 : prim.C * lg (2 * bd.2.1.toNat + 1) ≤ prim.C * lg X.C.N ^ 2 :=
     Nat.mul_le_mul_left _ ((lg_mono hK₁).trans hl)
   have k2 : prim.C * lg (2 * bd.2.2.toNat + 1) ≤ prim.C * lg X.C.N ^ 2 :=
     Nat.mul_le_mul_left _ ((lg_mono hK₂).trans hl)
-  unfold boxPropC
+  unfold boxPropAt boxPropC
   refine (prim.expTime_drawU_bind_le _ _ (by omega) hT
       (B := ((prim.C * lg (2 * bd.2.2.toNat + 1) + prim.C * lg X.C.N ^ 2 : ℕ) : ℝ≥0∞))
       (fun o => ?_) (fun o _ => ?_)).trans ?_
@@ -85,12 +85,12 @@ theorem expTime_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (h
 `≤ 3C lg N` on every coin sequence when `2K_i + 1 ≤ N`. -/
 theorem space_boxPropC_le [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (ω : ℕ → Bool) :
-    (X.boxPropC prim E bd).space ω ≤ ((3 * (prim.C * lg X.C.N)) : ℕ) := by
+    (X.boxPropAt prim E bd).space ω ≤ ((3 * (prim.C * lg X.C.N)) : ℕ) := by
   have k1 : prim.C * lg (2 * bd.2.1.toNat + 1) ≤ prim.C * lg X.C.N :=
     Nat.mul_le_mul_left _ (lg_mono hK₁)
   have k2 : prim.C * lg (2 * bd.2.2.toNat + 1) ≤ prim.C * lg X.C.N :=
     Nat.mul_le_mul_left _ (lg_mono hK₂)
-  unfold boxPropC
+  unfold boxPropAt boxPropC
   refine Comp.space_bind_le (fun ω' => ((prim.drawU_space_le (by omega) hT ω').1).trans
     (by exact_mod_cast (by omega : prim.C * lg (2 * bd.2.1.toNat + 1) ≤
       3 * (prim.C * lg X.C.N)))) (fun ω₁ o₁ ho₁ ω₂ => ?_) ω

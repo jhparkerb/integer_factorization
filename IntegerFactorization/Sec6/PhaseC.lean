@@ -328,12 +328,13 @@ def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
 
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
-of length `D_row = R_tot − 3`. -/
+of length `D_row = R_tot − 3`, computed once by the §2.1 subtraction (`prim.subC`). -/
 noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=
   let L := accList (P := P) acc
-  gaussC prim (storedV acc (D.2.1.1 - 3)) >>=ᶜ fun ok => match ok with
+  prim.subC (D.2.1.1 : ℤ) 3 >>=ᶜ fun dr =>
+  gaussC prim (storedV acc dr.toNat) >>=ᶜ fun ok => match ok with
   | none => Comp.pure .fail
   | some xs => Comp.iterate (lamPass prim D.1 L xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
@@ -342,6 +343,7 @@ noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List 
 theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
   unfold step45C
+  refine Comp.ok_bind (prim.ok_subC _ _) fun dr => ?_
   refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.ok_pure _
@@ -354,6 +356,7 @@ theorem allOut_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
   unfold step45C
+  refine Comp.allOut_bind_any fun dr => ?_
   refine Comp.allOut_bind_any fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.allOut_pure (splitOK_fail _)

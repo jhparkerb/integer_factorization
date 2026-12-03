@@ -710,15 +710,20 @@ theorem out_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (
       (paperFinisher P).kernel D.1 (Vmat D.1 (accList (P := P) acc)) := by
     rw [storedV_eq D.1 acc hD hpv]
     exact gaussKernel_castD hD _
+  have hdr : (((D.2.1.1 : ℕ) : ℤ) - 3).toNat = D.2.1.1 - 3 := by omega
   unfold step45C step45V
   rw [finish_eq]
+  rw [Comp.out_bind, prim.out_subC, Option.bind_some]
+  dsimp only
+  rw [hdr]
   simp only [Comp.out_bind]
-  change ((Comp.pure (Gauss.gaussKernel (storedV acc (D.2.1.1 - 3)))).out (evens ω)).bind _ = _
+  change ((Comp.pure (Gauss.gaussKernel (storedV acc (D.2.1.1 - 3)))).out
+    (evens (odds ω))).bind _ = _
   rw [hk]
   generalize (paperFinisher P).kernel D.1 (Vmat D.1 (accList (P := P) acc)) = k
   rcases k with _ | xs
   · rfl
-  · rw [show (Comp.pure (some xs) : Comp _).out (evens ω) = some (some xs) from rfl,
+  · rw [show (Comp.pure (some xs) : Comp _).out (evens (odds ω)) = some (some xs) from rfl,
       Option.bind_some]
     dsimp only
     rw [Comp.out_bind, Comp.out_iterate_foldl _ (fun lam st => firstStep (lamV D.1 _ xs) st lam)

@@ -49,7 +49,8 @@ theorem finB_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact 
   unfold chPrime
   finB_fl_tac
 
-theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).FinB := by
+theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    (prim.chProp P Tcz ft h hp).FinB := by
   unfold chProp
   refine Comp.finB_bind (prim.finB_drawU _ _) fun ov => Comp.finB_bind (prim.finB_drawU _ _)
     fun ok => ?_
@@ -57,7 +58,7 @@ theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tc
   · exact Comp.finB_pure _
   · exact Comp.finB_pure _
   · exact Comp.finB_pure _
-  · show (prim.chBody P Tcz ft v k).FinB
+  · show (prim.chBody P Tcz ft h hp v k).FinB
     unfold chBody
     split_ifs
     · refine Comp.finB_bind (DetCost.finB_run _) fun lz => ?_
@@ -69,8 +70,11 @@ theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tc
       · exact Comp.finB_pure _
     · exact Comp.finB_pure _
 
+theorem finB_chBoundsC (P : Params) : (prim.chBoundsC P).FinB := by
+  unfold chBoundsC; finB_tac
+
 theorem finB_chDraw (P : Params) (f : Polynomial ℤ) : (prim.chDraw P f).FinB :=
-  Comp.finB_capLoop (prim.finB_chProp P _ _) _
+  Comp.finB_bind (prim.finB_chBoundsC P) fun _ => Comp.finB_capLoop (prim.finB_chProp P _ _ _ _) _
 
 /-! ### Lemma 5.2's algorithm (proof of Lemma 5.2, PDF pp. 43–44)
 
@@ -250,7 +254,7 @@ theorem finB_parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (r : PRel
   unfold parityC sum2C uEntryC fbEntryC chEntryC lvalC chiC
   finB_tac
 
-theorem finB_drawZC : (drawZC prim (P := P)).FinB := by unfold drawZC; finB_tac
+theorem finB_drawZC : (drawZC prim (P := P)).FinB := by unfold drawZC drawZTail; finB_tac
 
 theorem finB_sqModC (z : ℕ) : (sqModC prim (P := P) z).FinB := by unfold sqModC; finB_tac
 
@@ -363,6 +367,7 @@ theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).FinB := by
   unfold step45C gaussC
+  refine Comp.finB_bind (prim.finB_subC _ _) fun dr => ?_
   refine Comp.finB_bind (Comp.finB_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.finB_pure _

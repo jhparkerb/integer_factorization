@@ -724,7 +724,7 @@ theorem uS_le {ℓ Λ : ℕ} (h : lg ℓ ≤ Λ) : prim.uS ℓ ≤ prim.C * (2 *
 theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : ℕ) {n Λ : ℕ}
     (hdn : f.natDegree + 2 ≤ n) (hnx : n ≤ P.xch / 2) (hΛN : lg P.N + 1 ≤ Λ)
     (hΛx : lg P.xch ≤ Λ) (hΛf : ∀ a ∈ repZ f, ilg a ≤ Λ) :
-    (prim.chBody P Tcz (repZ f) v k).EBnd
+    (prim.chBodyAt P Tcz (repZ f) v k).EBnd
       ((prim.C * Λ ^ 11 + ((n + 5) * (prim.C * Λ ^ 2) + (Tcz + 1) * (prim.C * Λ +
         330 * n ^ 3 * Λ * (prim.C * (2 * prim.C * Λ) ^ 2))) : ℕ) : ℝ≥0∞)
       (prim.C * Λ ^ 7 + 12 * (prim.C * Λ) + 160 * n * (prim.C * (2 * prim.C * Λ)))
@@ -732,7 +732,7 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
   have hC := prim.one_le_C
   have hΛ1 : 1 ≤ Λ := by have := one_le_lg P.N; omega
   have hcΛ : 1 ≤ prim.C * Λ := Nat.one_le_iff_ne_zero.2 (by positivity)
-  unfold chBody
+  unfold chBodyAt chBody
   split_ifs with hvk
   swap
   · exact (Comp.ebnd_pure (Q := fun _ => True) trivial).mono zero_le (Nat.zero_le _)
@@ -812,14 +812,14 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
 
 theorem meas_chPropCont (P : Params) (Tcz : ℕ) (ft : List ℤ) (ov : Option ℕ) :
     (prim.drawU P.d P.Tel >>=ᶜ fun ok => match ov, ok with
-      | some v, some k => prim.chBody P Tcz ft v k
+      | some v, some k => prim.chBodyAt P Tcz ft v k
       | _, _ => Comp.pure none).Meas := by
   refine Comp.meas_bind (prim.meas_drawU _ _) fun ok => ?_
   rcases ov with _ | v <;> rcases ok with _ | k
   · exact Comp.meas_pure _
   · exact Comp.meas_pure _
   · exact Comp.meas_pure _
-  · exact (prim.mh_chBody P Tcz ft v k).1
+  · exact (prim.mh_chBody P Tcz ft _ _ v k).1
 
 /-- **One proposal** of the `I_ch` sampler (PDF p. 42): two capped uniform draws (`v`, `k`), then
 `chBody`; expected time `≤ C Λ¹¹ + (n + 7) C Λ² + (T_cz + 1)(C Λ + 330 n³ Λ U_Λ)`, space
@@ -827,7 +827,7 @@ theorem meas_chPropCont (P : Params) (Tcz : ℕ) (ft : List ℤ) (ov : Option �
 theorem ebnd_chProp (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) {n Λ : ℕ}
     (hdn : f.natDegree + 2 ≤ n) (hnx : n ≤ P.xch / 2) (hΛN : lg P.N + 1 ≤ Λ)
     (hΛx : lg P.xch ≤ Λ) (hΛd : lg P.d ≤ Λ) (hΛf : ∀ a ∈ repZ f, ilg a ≤ Λ) :
-    (prim.chProp P Tcz (repZ f)).EBnd
+    (prim.chPropAt P Tcz (repZ f)).EBnd
       ((prim.C * Λ ^ 11 + ((n + 7) * (prim.C * Λ ^ 2) + (Tcz + 1) * (prim.C * Λ +
         330 * n ^ 3 * Λ * (prim.C * (2 * prim.C * Λ) ^ 2))) : ℕ) : ℝ≥0∞)
       (prim.C * Λ ^ 7 + 14 * (prim.C * Λ) + 160 * n * (prim.C * (2 * prim.C * Λ)))
@@ -845,7 +845,7 @@ theorem ebnd_chProp (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) {n Λ :
   have hb := fun v k => prim.ebnd_chBody P Tcz f hf v k hdn hnx hΛN hΛx hΛf
   have hΛ2 : prim.C * Λ ≤ prim.C * Λ ^ 2 :=
     Nat.mul_le_mul_left _ (Nat.le_self_pow (by norm_num) Λ)
-  unfold chProp
+  unfold chPropAt chProp
   refine (hd1.bind (prim.meas_chPropCont P Tcz (repZ f)) (b := prim.C * Λ)
     (e₂ := ((prim.C * Λ + (prim.C * Λ ^ 11 + ((n + 5) * (prim.C * Λ ^ 2) + (Tcz + 1) *
       (prim.C * Λ + 330 * n ^ 3 * Λ * (prim.C * (2 * prim.C * Λ) ^ 2)))) : ℕ) : ℝ≥0∞))
@@ -857,7 +857,7 @@ theorem ebnd_chProp (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) {n Λ :
       · exact Comp.meas_pure _
       · exact Comp.meas_pure _
       · exact Comp.meas_pure _
-      · exact (prim.mh_chBody P Tcz _ v k).1
+      · exact (prim.mh_chBody P Tcz _ _ _ v k).1
     · rcases ov with _ | v <;> rcases ok with _ | k
       · exact (Comp.ebnd_pure trivial).mono zero_le (Nat.zero_le _) fun _ h => h
       · exact (Comp.ebnd_pure trivial).mono zero_le (Nat.zero_le _) fun _ h => h

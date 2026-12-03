@@ -383,8 +383,8 @@ variable (X : DescCtx)
 
 /-- The box proposal's outputs pass the box test. -/
 theorem allOut_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) :
-    (X.boxPropC prim E bd).AllOut fun o => ∀ w, o = some (some w) → boxTest E w := by
-  unfold boxPropC
+    (X.boxPropAt prim E bd).AllOut fun o => ∀ w, o = some (some w) → boxTest E w := by
+  unfold boxPropAt boxPropC
   refine Comp.allOut_bind_any fun o₁ => ?_
   rcases o₁ with _ | u₁
   · exact Comp.allOut_pure (by intro a ha; cases ha)
@@ -405,41 +405,77 @@ space per proposal"): one unit, for `2K_i + 1 ≤ N`. -/
 theorem cst_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
-    (X.boxPropC prim E bd).Cst V S₂ T 1 0 1 fun o => ∀ w, o = some (some w) → boxTest E w := by
-  refine ⟨(X.ok_boxPropC prim E bd).1, ?_, fun ω => ?_⟩
+    (X.boxPropAt prim E bd).Cst V S₂ T 1 0 1 fun o => ∀ w, o = some (some w) → boxTest E w := by
+  refine ⟨(X.ok_boxPropC prim E bd _ _).1, ?_, fun ω => ?_⟩
   · refine (X.expTime_boxPropC_le prim E bd hT hK₁ hK₂).trans ?_
     simp only [Nat.cast_zero, zero_mul, add_zero, one_mul]; exact_mod_cast hV
-  · obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 ((X.ok_boxPropC prim E bd).2 ω)
+  · obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 ((X.ok_boxPropC prim E bd _ _).2 ω)
     refine ⟨x, q, hx, X.allOut_boxPropC prim E bd ω x (by simp [Comp.out, hx]), ?_⟩
     have := X.space_boxPropC_le prim E bd hT hK₁ hK₂ ω
     simp only [Comp.space, hx, Option.elim_some] at this
     exact le_add_right (this.trans (by exact_mod_cast (show 3 * (prim.C * lg X.C.N) ≤ 1 * V by
       omega)))
 
+/-- The draw bound `2K + 1` (`boxBoundC`): two units (`mul`, `add`), `2K + 1 ≤ N < 2^B`. -/
+theorem cst_boxBoundC (h : prim.UnitOK B V) (K : ℤ) {N : ℕ} (hK : 2 * K.toNat + 1 ≤ N)
+    (hN2 : 2 ≤ N) (hNB : N < 2 ^ B) :
+    (boxBoundC prim K).Cst V S₂ T 2 0 2 (· = 2 * K.toNat + 1) := by
+  have hKN : K.toNat < 2 ^ B := lt_of_le_of_lt (by omega : K.toNat ≤ N) hNB
+  have h1 : ((K.toNat : ℤ)).natAbs < 2 ^ B := by rw [Int.natAbs_natCast]; exact hKN
+  have h2 : ((2 : ℤ)).natAbs < 2 ^ B := lt_of_le_of_lt (by omega : 2 ≤ N) hNB
+  have h3 : (2 * (K.toNat : ℤ)).natAbs < 2 ^ B := by
+    have e : (2 * (K.toNat : ℤ)).natAbs = 2 * K.toNat := by omega
+    rw [e]; exact lt_of_le_of_lt (by omega : 2 * K.toNat ≤ N) hNB
+  have h4 : ((1 : ℤ)).natAbs < 2 ^ B := lt_of_le_of_lt (by omega : 1 ≤ N) hNB
+  have hv : (2 * (K.toNat : ℤ) + 1).natAbs < 2 ^ B := by
+    have e : (2 * (K.toNat : ℤ) + 1).natAbs = 2 * K.toNat + 1 := by omega
+    rw [e]; exact lt_of_le_of_lt hK hNB
+  unfold boxBoundC
+  have hend : (Comp.pure ((2 * (K.toNat : ℤ) + 1).toNat) : Comp ℕ).Cst V S₂ T 0 0 0
+      (· = 2 * K.toNat + 1) := cst_pure_any (by omega)
+  have hadd := (prim.cst_add (S₂ := S₂) (T := T) h h3 h4).bind_det (m := 1) (h.bits_int hv)
+    (f := fun k : ℤ => (Comp.pure k.toNat : Comp ℕ)) hend
+  exact ((prim.cst_mul (S₂ := S₂) (T := T) h h2 h1).bind_det (m := 1) (h.bits_int h3)
+    (f := fun t : ℤ => (prim.add t 1).run >>=ᶜ fun k => (Comp.pure k.toNat : Comp ℕ)) hadd).mono
+    (by omega) le_rfl (by omega) fun _ hx => hx
+
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals",
-PDF p. 38): `T_box` units; its output passes the box test. -/
+PDF p. 38): the two draw bounds `2K_i + 1` (`boxBoundC`, two units each, held while the loop
+runs) and `T_box` units for the proposals; its output passes the box test. -/
 theorem cst_boxDrawC [StatedStepCosts prim.C] (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData)
     (hE0 : 0 ≤ E)
     (hEB : E.natAbs < 2 ^ B) (hT : 1 ≤ X.C.P.Tel)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
+    (hN2 : 2 ≤ X.C.N) (hNB : X.C.N < 2 ^ B)
     (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
-    (X.boxDrawC prim E bd).Cst V S₂ T X.C.P.Tbox 0 2 fun o => ∀ w, o = some w → boxTest E w := by
+    (X.boxDrawC prim E bd).Cst V S₂ T (X.C.P.Tbox + 4) 0 4
+      fun o => ∀ w, o = some w → boxTest E w := by
   have hsp := h.space
   unfold boxDrawC
-  refine (cst_capLoop X.C.P.Tbox (fun o => ∀ w, o = some (some w) → boxTest E w)
-    (by intro w hw; cases hw) (m := 1) (fun s hs => ?_)
-    (X.cst_boxPropC prim E bd hT hK₁ hK₂ hV hV')).mono (by simp) (by simp) le_rfl
-    fun o ho w hw => ho w hw w rfl
-  rcases s with _ | _ | w
-  · show 1 + 0 ≤ 1 * V; omega
-  · show 1 + (1 + 0) ≤ 1 * V; omega
-  · obtain ⟨t1, t2, t3, t4⟩ := hs w rfl
-    have h1 : w.1.natAbs < 2 ^ B := by omega
-    have h2 : w.2.natAbs < 2 ^ B := by omega
-    have := bits_int_le h1
-    have := bits_int_le h2
-    show 1 + (1 + (Sized.bits w.1 + Sized.bits w.2)) ≤ 1 * V
-    omega
+  have hloop : (Comp.capLoop X.C.P.Tbox (X.boxPropC prim E bd (2 * bd.2.1.toNat + 1)
+      (2 * bd.2.2.toNat + 1))).Cst V S₂ T X.C.P.Tbox 0 2
+      fun o => ∀ w, o = some w → boxTest E w := by
+    refine (cst_capLoop X.C.P.Tbox (fun o => ∀ w, o = some (some w) → boxTest E w)
+      (by intro w hw; cases hw) (m := 1) (fun s hs => ?_)
+      (X.cst_boxPropC prim E bd hT hK₁ hK₂ hV hV')).mono (by simp) (by simp) le_rfl
+      fun o ho w hw => ho w hw w rfl
+    rcases s with _ | _ | w
+    · show 1 + 0 ≤ 1 * V; omega
+    · show 1 + (1 + 0) ≤ 1 * V; omega
+    · obtain ⟨t1, t2, t3, t4⟩ := hs w rfl
+      have h1 : w.1.natAbs < 2 ^ B := by omega
+      have h2 : w.2.natAbs < 2 ^ B := by omega
+      have := bits_int_le h1
+      have := bits_int_le h2
+      show 1 + (1 + (Sized.bits w.1 + Sized.bits w.2)) ≤ 1 * V
+      omega
+  have hb1 : Sized.bits (2 * bd.2.1.toNat + 1) ≤ 1 * V := by
+    have := bits_nat_le (show 2 * bd.2.1.toNat + 1 < 2 ^ B by omega); omega
+  have hb2 : Sized.bits (2 * bd.2.2.toNat + 1) ≤ 1 * V := by
+    have := bits_nat_le (show 2 * bd.2.2.toNat + 1 < 2 ^ B by omega); omega
+  refine ((cst_boxBoundC prim h bd.2.1 hK₁ hN2 hNB).bind_det hb1
+    (((cst_boxBoundC prim h bd.2.2 hK₂ hN2 hNB).bind_det hb2 hloop))).mono (by omega) (by simp)
+    (by omega) fun o ho => ho
 
 /-! ### `Δ / q^{v_q(Δ)}`, `min(e, v_p(Y))`, products, cross terms -/
 

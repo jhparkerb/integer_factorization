@@ -797,8 +797,9 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold nodeTrialC
-  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hS.bx
-    hS.three_mul_C_mul_lg_le).bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega)
+  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hN2
+    (hS.nat_lt_B le_rfl) hS.bx hS.three_mul_C_mul_lg_le).bind_sub (m := 1)
+    (fun o ho => ?_) (fun o ho => ?_) (by omega)
         (by simp) (by omega)
     (by omega)
   · rcases o with _ | w
@@ -1129,8 +1130,9 @@ theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hs0 : (X.C.P.sqrtHalf : ℤ) ≤ X.C.N := by
     unfold Params.sqrtHalf; exact_mod_cast (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
   unfold rootTrialC
-  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hS.bx
-    hS.three_mul_C_mul_lg_le).bind_sub (m := 1) (fun o ho => ?_) (fun o ho => ?_) (by omega)
+  refine (X.cst_boxDrawC prim h _ bd (by positivity) hEB hX.Tel_pos hK₁ hK₂ hN2
+    (hS.nat_lt_B le_rfl) hS.bx hS.three_mul_C_mul_lg_le).bind_sub (m := 1)
+    (fun o ho => ?_) (fun o ho => ?_) (by omega)
         (by simp) (by omega)
     (by omega)
   · rcases o with _ | w

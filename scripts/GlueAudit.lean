@@ -773,9 +773,6 @@ def rStored : String :=
 
 /-! Known-defect reasons: the class of the v0 defect and its section of `docs/known-defects.md`. -/
 
-def rVB : String :=
-  "v0 defect V-B, deferred: operands of primitives (draw bounds 2K_i + 1, G + 1, N − 1; x_ch \
-  arithmetic; D_row) computed outside a charge; docs/known-defects.md#v-b"
 def rVE : String :=
   "v0 defect V-E, deferred: the moduli 3^{2^k} of Lemma 5.2 computed outside a charge; \
   docs/known-defects.md#v-e"
@@ -803,7 +800,8 @@ def allowlist : List Entry := [
       ``Primitives.halvePass, ``Primitives.kPass, ``Primitives.newtonPassC, ``Primitives.vcapPass]
     ) rCount,
   .allow (opAt ``HMul.hMul ``Nat) (.only [``Params.radiusDraw]) rCount,
-  .allow (opAt ``HSub.hSub ``Nat) (.only [``PhaseC.fdC, ``PhaseC.gateValC]) rCount,
+  .allow (opAt ``HSub.hSub ``Nat) (.only [``PhaseC.fdC, ``PhaseC.gateValC,
+      ``Primitives.chBoundsC]) rCount,
   .allow (op ``IntegerFactorization.lg) (.only [``PhaseC.vpC, ``Primitives.baseC,
       ``Primitives.ppExtC, ``Primitives.strip2C]) rCount,
   .allow (op ``IntegerFactorization.oddList) (.only [``Primitives.bgC, ``Primitives.findDivC]
@@ -927,14 +925,6 @@ def allowlist : List Entry := [
     which Matches pins to the setup's coefficients (sqrtChargeC_eq_of_matches); a matching \
     field exists on every setup the phase accepts (SetupOKAll.sqrt) (PDF p. 43)",
   -- known defects: v0 defects whose fixes the owner deferred until the planned v1 work is done
-  .knownDefect (opAt ``HAdd.hAdd ``Nat) [``Params.gboxProp, ``DescCtx.boxPropC,
-      ``Primitives.chBody] rVB,
-  .knownDefect (opAt ``HMul.hMul ``Nat) [``DescCtx.boxPropC] rVB,
-  .knownDefect (opAt ``HSub.hSub ``Nat) [``PhaseC.drawZC, ``Primitives.chProp,
-      ``Primitives.chBody, ``PhaseC.step45C] rVB,
-  .knownDefect (opAt ``HDiv.hDiv ``Nat) [``Primitives.chProp, ``Primitives.chBody] rVB,
-  .knownDefect (op ``IntegerFactorization.Params.xch) [``Primitives.chProp, ``Primitives.chBody]
-    rVB,
   .knownDefect (opAt ``HPow.hPow ``Int) [``Primitives.mod3C, ``Primitives.balStepC] rVE,
   .knownDefect (opAt ``HPow.hPow ``Nat) [``Primitives.chainC, ``Primitives.chainPass,
       ``Primitives.newtonPassC, ``Primitives.sqrtC] rVE,

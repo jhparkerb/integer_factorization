@@ -17,41 +17,9 @@ docstring of each changed definition and the matching `docs/costs.md` §C row ch
 bit-length and comparison tests stay uncharged (`docs/costs.md` §A). Once a class is fixed, the
 glue audit lists none of its findings and its `knownDefect` entries are removed.
 
-Each class has a short ID (V-B … V-F), which the glue audit's reasons cite. Each table lists a
+Each class has a short ID (V-E, V-F), which the glue audit's reasons cite. Each table lists a
 class's findings: the site (the definition of `Factor`'s code) and the op (the constant computed
 free there), as the glue audit prints them.
-
-<a id="v-b"></a>
-## Operands of primitives computed outside a charge (V-B)
-
-The bounds of several draws and one matrix height are computed by free arithmetic before they are
-passed to a primitive.
-
-| Site | Ops | Computed free |
-|---|---|---|
-| `Params.gboxProp` | `HAdd.hAdd@Nat` | the bound `G + 1` of `u ∼ Unif({0,…,G})` (Sec6/GboxDraw.lean; PDF p. 32) |
-| `PhaseC.drawZC` | `HSub.hSub@Nat` | the bound `N − 1` of `z_m ∼ Unif({1,…,N−1})` (Sec6/PhaseTrialC.lean; PDF p. 45) |
-| `DescCtx.boxPropC` | `HAdd.hAdd@Nat`, `HMul.hMul@Nat` | the bounds `2 K_i + 1` (Sec6/DescentTreeComp.lean; PDF p. 24) |
-| `Primitives.chProp` | `HDiv.hDiv@Nat`, `HSub.hSub@Nat`, `Params.xch` | `x_ch` and `x_ch − ⌊x_ch/2⌋`, on every proposal (Sec6/CharSampler.lean) |
-| `Primitives.chBody` | `HAdd.hAdd@Nat`, `HDiv.hDiv@Nat`, `HSub.hSub@Nat`, `Params.xch` | `x_ch`, `x_ch − ⌊x_ch/2⌋` and `⌊x_ch/2⌋ + 1`, on every proposal (Sec6/CharSampler.lean) |
-| `PhaseC.step45C` | `HSub.hSub@Nat` | the matrix height `D_row = R_tot − 3` (Sec6/PhaseC.lean) |
-
-`Params.latBounds`, by contrast, charges its `2h + 1`. The record stores `K_ch`, and
-`x_ch = 2^{K_ch}` is not stored (PDF p. 12: "representing `x_ch = 2^{K_ch}` by `K_ch`"). `capsC`
-computes `D_row` by `add` and drops it, and `step45C` recomputes it from `R_tot`.
-
-Fix:
-- `G + 1`: compute it once by `(prim.add P.G 1).run` before the two draws.
-- `N − 1`: `prim.subC`.
-- `2 K_i + 1`: `mul` and `add`, as `Params.latBounds` does.
-- `x_ch`: compute `h = 2^{K_ch − 1}` (which equals `x_ch − ⌊x_ch/2⌋ = ⌊x_ch/2⌋` for `K_ch ≥ 1`;
-  `Params.Spec` must give that bound) with `prim.pow2C` (Sec6/LatticeDraw.lean, `k` doublings by
-  `mul`), once per character draw in `chDraw` outside the `capLoop`, and pass it down; `h + 1` by
-  `add`. The proposal's bound `≤ L_N(1/3, 6)` has slack, since the AKS term `Λ¹¹` dominates. The
-  cost proofs are in Sec6/CharCost.lean (`ebnd_chProp`, `ebnd_chPrime`), Sec6/CharCostL.lean and
-  Sec6/CharDrawCost.lean; the law in Sec6/CharLaw.lean and Sec6/CharStep2.lean; the space in
-  Sec6/SpaceFinPhase.lean.
-- `D_row`: charge `prim.subC`, or keep the value `capsC` computed.
 
 <a id="v-e"></a>
 ## The moduli `3^{2^k}` of Lemma 5.2 computed outside a charge (V-E)
