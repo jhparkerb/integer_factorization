@@ -481,7 +481,7 @@ theorem tm_yC {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 
     (hEfd : 2 * ((n + P.d + 2) * P.d) + 3 * (n + P.d + 2) + P.d + 4 ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb) (hEb3 : 3 * n + nb + 3 ≤ Eb)
     (hBN : P.B < P.N) (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
-    (rs : List PRel) (β₁ β₂ : ℤ[X])
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (rs : List PRel) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
     (hβ : ∀ j, (β₁.coeff j).natAbs < 2 ^ nb ∧ (β₂.coeff j).natAbs < 2 ^ nb)
@@ -496,9 +496,10 @@ theorem tm_yC {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 
     (hlG : (rs.flatMap expGTerms).length ≤ mm)
     (hlT : (rs.flatMap fun r => r.trees.map fun x => (r, x)).length ≤ mm)
     (hlS : ∀ ι, (rs.flatMap fun r => sideList r ι).length ≤ mm) :
-    (yC prim σ rs β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
+    (yC prim σ pl rs β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
       (40 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
         6 * (primesB (P := P)).length) * uYZ prim.C E) (InR P.N) := by
+  subst hpl
   have hU := uT_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hn : 1 ≤ n := by
@@ -595,7 +596,8 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb) (hEb3 : 3 * n + nb + 3 ≤ Eb)
     (hBN : P.B < P.N) (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
     (hTnE : T + n ≤ E)
-    (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T) (L : List (ZMod P.N × PRel))
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T)
+    (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
@@ -613,16 +615,17 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
     (hlG : ((rsOf L (xvec xs lam)).flatMap expGTerms).length ≤ mm)
     (hlT : ((rsOf L (xvec xs lam)).flatMap fun r => r.trees.map fun x => (r, x)).length ≤ mm)
     (hlS : ∀ ι, ((rsOf L (xvec xs lam)).flatMap fun r => sideList r ι).length ≤ mm) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
       (45 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
         6 * (primesB (P := P)).length + 4 * L.length) * uYZ prim.C E) (fun _ => True) := by
+  subst hpl
   have hU := uT_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hnE : n ≤ E := by omega
   have hNE : P.N < 2 ^ E := lt_of_lt_of_le hNn (Nat.pow_le_pow_right (by norm_num) hnE)
   have hNE' : ((P.N : ℤ)).natAbs < 2 ^ E := natAbs_natCast_lt hNE
   have hy := tm_yC prim σ hN hNn hE hE3 hEfd hEm hEb hEb3 hBN hg₀ hg₁ hT hTE
-    (rsOf L (xvec xs lam)) β₁ β₂ hcd hcf hβ hβd hpr hnr hcnt hsC hsG hlC hlG hlT hlS
+    _ rfl (rsOf L (xvec xs lam)) β₁ β₂ hcd hcf hβ hβd hpr hnr hcnt hsC hsG hlC hlG hlT hlS
   have htl := tList_length_le (xvec xs lam)
   set tl := (tList (xvec xs lam)).length
   have k1 := Nat.mul_le_mul_right (2 * uYZ prim.C E) htl
@@ -679,16 +682,16 @@ section Gen
 
 variable {P : Params}
 
-theorem ok_step45Cont (σ : Setup P) (zs : List ℕ) (acc : List (ℕ × Acc))
+theorem ok_step45Cont (σ : Setup P) (pl zs : List ℕ) (acc : List (ℕ × Acc))
     (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (found : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (prim : Primitives) :
     (match found with
       | none => Comp.pure .fail
-      | some (lam, (β₁, β₂)) => yzComp prim σ zs (acc.map Prod.fst) L xs lam β₁ β₂ :
+      | some (lam, (β₁, β₂)) => yzComp prim σ pl zs (acc.map Prod.fst) L xs lam β₁ β₂ :
         Comp (DOut Bool)).Ok := by
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
-  · exact ok_yzComp prim σ _ _ _ _ _ _ _
+  · exact ok_yzComp prim σ _ _ _ _ _ _ _ _
 
 /-- One pass of the `λ` loop (PDF p. 46), time: two Lemma 5.2 invocations; the square roots
 it holds are those Lemma 5.2 returns (`Ist`). -/
@@ -805,7 +808,8 @@ def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
 `C R³` (Gaussian elimination) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF p. 49). -/
 theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hK : SqrtCostBound prim K)
-    (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
+    (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P)) (zs : List ℕ) (acc : List (ℕ × Acc))
+    {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
     (hNn : P.N < 2 ^ n) (hE : 2 ≤ E) (hd1 : 1 ≤ P.d) (hE3 : 3 * n + 2 ≤ E)
     (hEfd : 2 * ((n + P.d + 2) * P.d) + 3 * (n + P.d + 2) + P.d + 4 ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb)
@@ -855,7 +859,7 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   · rcases ok with _ | xs
     · exact Comp.meas_pure _
     · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
-        ok_step45Cont D.1 zs acc _ xs found prim).1
+        ok_step45Cont D.1 D.2.2.1 zs acc _ xs found prim).1
   rcases ok with _ | xs
   · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
   dsimp only
@@ -864,7 +868,7 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     lambdas none (fun f hf => by cases hf)
   refine (hit.bind (e₂ := ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) :
       ℝ≥0∞)) (R := fun _ => True)
-    (fun found => (ok_step45Cont D.1 zs acc _ xs found prim).1)
+    (fun found => (ok_step45Cont D.1 D.2.2.1 zs acc _ xs found prim).1)
     (fun found hfound => ?_)).mono ?_ fun _ _ => trivial
   · rcases found with _ | ⟨lam, β₁, β₂⟩
     · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
@@ -874,11 +878,11 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     obtain ⟨d1, d2, d3, d4, d5, l1, l2, l3, l4⟩ :=
       yz_data_time (P := P) acc (xvec xs lam) hpair hbits hmm hmT
     have hyz := tm_yzComp prim D.1 (nb := B + 1) hN hNn hE hE3 hEfd hEm hEb hEb3 hBN hg₀ hg₁
-      hT hTE hTnE zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
+      hT hTE hTnE _ hpl zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
       (fun j => ⟨natAbs_coeff_lt hc₁ j, natAbs_coeff_lt hc₂ j⟩)
       ⟨natDegree_lt_of_degree_lt hd1 hdeg₁, natDegree_lt_of_degree_lt hd1 hdeg₂⟩
       d1 d2 d3 d4 d5 l1 l2 l3 l4
-    refine (hyz.tb (ok_yzComp prim D.1 _ _ _ _ _ _ _).1).mono ?_ fun _ _ => trivial
+    refine (hyz.tb (ok_yzComp prim D.1 _ _ _ _ _ _ _ _).1).mono ?_ fun _ _ => trivial
     unfold tYZ
     rw [hlen]
   · simp only [lambdas, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
@@ -1277,7 +1281,7 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     calc mm * 2 ^ T < 2 ^ lg mm * 2 ^ T := Nat.mul_lt_mul_of_pos_right h1 (Nat.two_pow_pos _)
       _ = 2 ^ (lg mm + T) := (pow_add _ _ _).symm
       _ ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hgen := tb_step45C_gen prim ⟨hK.1, hK.2⟩ D zs acc (n := n) (T := T) (mm := mm)
+  have hgen := tb_step45C_gen prim ⟨hK.1, hK.2⟩ D hH.plist zs acc (n := n) (T := T) (mm := mm)
     (E := E) (Eb := Eb) (by omega) hNn (by omega) hd1 (by omega) (by omega) (by omega)
     (by omega) (show 3 * n + (Bb + 1) + 3 ≤ Eb by omega) hBN hg.1 hg.2 hT1 (by omega) (by omega)
     hmT hS hcd hcf hpair hbits

@@ -39,6 +39,7 @@ reached (for the expected time):
   box) and `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` (Lemma 4.2(2)'s output), from which Lemma 5.2's hypotheses follow
   (`sideHyp_of`);
 * `len`, `rtot`: at most `R_tot` accepted records, `R_tot ≤ L_N(1/3, 18.1)` (PDF p. 49);
+* `plist`: the list of primes Step 2 stored is the list of primes `p ≤ B`;
 * `trees`: every accepted record has `2 r₀` trees, each satisfying `DescCtx.TreeOK` (at most
   `exp((ln ln N)²)` nodes, at most `L_N(1/3, 0.1)` bits, every pair primitive in `[1, N]²`). -/
 structure Step45Hyp {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
@@ -48,6 +49,7 @@ structure Step45Hyp {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (
   lnb₂ : D.1.c₂ ∈ D.1.C.LNBt
   len : acc.length ≤ D.2.1.1
   rtot : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
+  plist : D.2.2.1 = primesB (P := P)
   trees : ∀ x ∈ acc, x.2.2.1.2.length = 2 * P.r0 ∧ ∀ y ∈ x.2.2.1.2, D.1.X.TreeOK y.2
 
 /-! ### Lemma 5.2's cost, from its statement -/
@@ -1006,7 +1008,7 @@ theorem sb_yC {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     (hE3 : 3 * n + nb + 3 ≤ E) (hEfd : (2 * P.d + 3) * (2 * n + 2) ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hdN : P.d ≤ P.N) (hBN : P.B < P.N)
     (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
-    (rs : List PRel) (β₁ β₂ : ℤ[X])
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (rs : List PRel) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
     (hβ : ∀ j, (β₁.coeff j).natAbs < 2 ^ nb ∧ (β₂.coeff j).natAbs < 2 ^ nb)
@@ -1016,11 +1018,12 @@ theorem sb_yC {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     (hcnt : (rs.flatMap fun r => r.trees.map fun x => (r, x)).length * T < 2 ^ E)
     (hsC : ∀ ι, ((rs.flatMap (cdExponentTerms · ι)).map Int.natAbs).sum < 2 ^ E)
     (hsG : ((rs.flatMap expGTerms).map Int.natAbs).sum < 2 ^ E) :
-    (yC prim σ rs β₁ β₂).SB (210 * UE prim.C E +
+    (yC prim σ pl rs β₁ β₂).SB (210 * UE prim.C E +
       2 * ((primesB (P := P)).length * (n + 1) + 1) +
       2 * ((rs.flatMap fun r => r.trees.map fun x => (r, x)).length * (T + 1) + 1) +
       2 * ((rs.flatMap fun r => sideList r .one).length * (n + 1) + 1) +
       2 * ((rs.flatMap fun r => sideList r .two).length * (n + 1) + 1) : ℕ) (InR P.N) := by
+  subst hpl
   have hU := UE_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hn : 1 ≤ n := by
@@ -1108,7 +1111,8 @@ theorem sb_yzComp {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 �
     (hE3 : 3 * n + nb + 3 ≤ E) (hEfd : (2 * P.d + 3) * (2 * n + 2) ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hdN : P.d ≤ P.N) (hBN : P.B < P.N)
     (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E) (hTnE : T + n ≤ E)
-    (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T) (L : List (ZMod P.N × PRel))
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T)
+    (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
@@ -1120,19 +1124,20 @@ theorem sb_yzComp {n nb T : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 �
       2 ^ E)
     (hsC : ∀ ι, (((rsOf L (xvec xs lam)).flatMap (cdExponentTerms · ι)).map Int.natAbs).sum < 2 ^ E)
     (hsG : (((rsOf L (xvec xs lam)).flatMap expGTerms).map Int.natAbs).sum < 2 ^ E) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).SB (240 * UE prim.C E +
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).SB (240 * UE prim.C E +
       2 * ((primesB (P := P)).length * (n + 1) + 1) +
       2 * (((rsOf L (xvec xs lam)).flatMap fun r => r.trees.map fun x => (r, x)).length *
         (T + 1) + 1) +
       2 * (((rsOf L (xvec xs lam)).flatMap fun r => sideList r .one).length * (n + 1) + 1) +
       2 * (((rsOf L (xvec xs lam)).flatMap fun r => sideList r .two).length * (n + 1) + 1) : ℕ)
       (fun _ => True) := by
+  subst hpl
   have hU := UE_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hnE : n ≤ E := by omega
   have hNE : P.N < 2 ^ E := lt_of_lt_of_le hNn (Nat.pow_le_pow_right (by norm_num) hnE)
   have hNE' : ((P.N : ℤ)).natAbs < 2 ^ E := natAbs_natCast_lt hNE
-  have hy := sb_yC prim σ hN hNn hE hE3 hEfd hEm hdN hBN hg₀ hg₁ hT hTE (rsOf L (xvec xs lam))
+  have hy := sb_yC prim σ hN hNn hE hE3 hEfd hEm hdN hBN hg₀ hg₁ hT hTE _ rfl (rsOf L (xvec xs lam))
     β₁ β₂ hcd hcf hβ hpr hnr hcnt hsC hsG
   have hprod : ∀ l : List ℤ, (∀ y ∈ l, InR P.N y) →
       (prodModC prim P.N l).SB (6 * UE prim.C E : ℕ) (InR P.N) := by
@@ -1477,7 +1482,7 @@ theorem sb_lamPass (prim : Primitives) [StatedStepCosts prim.C] (L : List (ZMod 
 `1 + 3R`, the `λ` loop (state and two Lemma 5.2 invocations), the found square roots and
 `yzComp`. -/
 theorem sb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
-    (hK : SqrtCostBound prim K) (D : SetupData P)
+    (hK : SqrtCostBound prim K) (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P))
     (zs : List ℕ)
     (acc : List (ℕ × Acc)) {n T mm E : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 ≤ E)
     (hd1 : 1 ≤ P.d)
@@ -1542,7 +1547,7 @@ theorem sb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   obtain ⟨-, hc₂⟩ := hq₂ β₂ rfl
   obtain ⟨d1, d2, d3, d4, d5⟩ := yz_data (P := P) acc (xvec xs lam) hpair hbits hmm hTm hTmE
   have hyz := sb_yzComp prim D.1 (nb := B + 1) hN hNn hE hE3 hEfd hEm hdN hBN hg₀ hg₁ hT hTE
-    hTnE zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
+    hTnE _ hpl zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
     (fun j => ⟨natAbs_coeff_lt hc₁ j, natAbs_coeff_lt hc₂ j⟩) d1 d2 d3 d4 d5
   have l1 := trees_length_le (P := P) acc (xvec xs lam)
   have l2 := sideList_flat_length_le (P := P) acc .one (xvec xs lam)
@@ -1736,6 +1741,7 @@ each a fact of Steps 1–3's output on every coin sequence:
 * `g_le`: `g₀, g₁ ≤ N` (`G ≤ g₀, g₁ ≤ 2G`, Step 1);
 * `coeff_le`: the coefficients of `f_ι` satisfy `|c_i| ≤ 2M` (Lemma 4.2(1));
 * `len`, `rtot`: at most `R_tot ≤ L_N(1/3, 18.1)` accepted records;
+* `plist`: the list of primes Step 2 stored is the list of primes `p ≤ B`;
 * `trees`: every record has `2 r₀` trees, each with `DescCtx.TreeOKAll` (at most
   `exp((ln ln N)²)` nodes, at most `L_N(1/3, 0.1)` bits) and every pair primitive in `[1, N]²`;
 * `zs_lt`: the sealed array holds `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence Step 3's
@@ -1747,6 +1753,7 @@ structure Step45HypAll {P : Params} (D : SetupData P) (zs : List ℕ) (acc : Lis
   coeff_le : ∀ ι i, |D.1.C.coeff (D.1.X.vec ι) i| ≤ 2 * (P.M : ℤ)
   len : acc.length ≤ D.2.1.1
   rtot : (D.2.1.1 : ℝ) ≤ L13 P.N 18.1
+  plist : D.2.2.1 = primesB (P := P)
   trees : ∀ x ∈ acc, x.2.2.1.2.length = 2 * P.r0 ∧ ∀ y ∈ x.2.2.1.2,
     D.1.X.TreeOKAll y.2 ∧ ∀ w ∈ DescCtx.treePairs y.2, PairOK P.N w
   zs_lt : ∀ z ∈ zs, z < 2 ^ ⌈L13 P.N 0.1⌉₊
@@ -1876,7 +1883,8 @@ theorem step45C_sb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   have hEle : mm * T ≤ E := by omega
   have hTm : mm * T < 2 ^ E := lt_of_le_of_lt hEle Nat.lt_two_pow_self
   have hg := hH.g_le
-  have hgen := sb_step45C_gen (P := P) prim hK D zs acc (n := n) (T := T) (mm := mm) (E := E)
+  have hgen := sb_step45C_gen (P := P) prim hK D hH.plist zs acc (n := n) (T := T) (mm := mm)
+    (E := E)
     (by omega) hNn (by omega) hd1 (by omega) (by omega) (by omega) hdN hBN (by omega)
     (by omega) hT1 (by omega) hTm (by omega) hS hcd hcf hpair hbits le_rfl (by omega) hH.zs_lt
   refine sb_mono hgen ?_ fun _ h => h

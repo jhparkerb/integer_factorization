@@ -343,17 +343,18 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_hornModC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_yC (rs : List PRel) (β₁ β₂ : Polynomial ℤ) : (yC prim σ rs β₁ β₂).FinB := by
+theorem finB_yC (pl : List ℕ) (rs : List PRel) (β₁ β₂ : Polynomial ℤ) :
+    (yC prim σ pl rs β₁ β₂).FinB := by
   have hfin : ∀ ι x, (fdC prim σ.C (σ.X.vec ι) x).FinB := fun ι x => finB_fdC prim _ _ x
   unfold yC sideYC primeYC gamInvC
   finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_yC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_yC _ _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+theorem finB_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : Polynomial ℤ) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).FinB := by
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).FinB := by
   unfold yzComp; finB_tac
 
 /-- **Steps 4–5 of the outer phase** have bounded space and finitely many outputs. -/
@@ -371,7 +372,7 @@ theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     · exact Comp.finB_pure _
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.finB_pure _
-  · exact finB_yzComp prim D.1 _ _ _ _ _ _ _
+  · exact finB_yzComp prim D.1 _ _ _ _ _ _ _ _
 
 /-! ### The outer phase -/
 

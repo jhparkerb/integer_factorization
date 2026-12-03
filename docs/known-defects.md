@@ -70,24 +70,6 @@ specification: `DetCost`'s value is fixed by its type, so
 bits; then `if hb : b.1 then haveI := Fact.mk (…) …`. Any construction does if the glue audit
 shows no free primality decision and the charge is exactly the AKS primitive's.
 
-<a id="v-d"></a>
-## Step 4 reads the global list of primes (V-D)
-
-| Site | Op | Read without being computed |
-|---|---|---|
-| `PhaseC.yC` | `Phase.primesB` | the primes `p ≤ B` (Sec6/PhaseC.lean) |
-
-`yC` iterates over `Phase.primesB`, the primes `p ≤ B` as a mathematical list (a sorted
-`Finset.filter Nat.Prime`), instead of the list Step 2 enumerated and stored. `enumC`
-(Sec6/PhaseSetupC.lean, the `StatedStepCosts.factorBase` charge) returns the list as the first
-component of its result, and the phase holds it in its setup data `D` (as D.2.2.1).
-
-Fix: pass the stored list into `yC`, through `yzComp` and `step45C` (which already has `D`), so the
-run reads the list it computed. The value proofs then need that list to equal `primesB`, which
-`SetupOKAll` (Sec6/SetupCostC.lean) and `Good2` (Sec6/PhaseStep2C.lean) give. The time and space
-proofs of Steps 4–5 (Sec6/Step45TimeC.lean, Sec6/Step45CostC.lean, Sec6/SpaceFin*.lean) use its
-length `π(B)`.
-
 <a id="v-e"></a>
 ## The moduli `3^{2^k}` of Lemma 5.2 computed outside a charge (V-E)
 

@@ -603,9 +603,11 @@ structure YOK (rs : List PRel) : Prop where
     (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N)
   gam : ∀ r ∈ rs, ∀ ι, ∀ y ∈ sideList r ι, IsUnit (γv σ ι y.1)
 
-theorem out_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) (h : YOK σ rs) (ω : ℕ → Bool) :
-    (yC prim σ rs β₁ β₂).out ω =
+theorem out_yC (pl : List ℕ) (hpl : pl = primesB (P := P)) (rs : List PRel) (β₁ β₂ : ℤ[X])
+    (h : YOK σ rs) (ω : ℕ → Bool) :
+    (yC prim σ pl rs β₁ β₂).out ω =
       some ((Yval σ rs fun ι => match ι with | .one => β₁ | .two => β₂).val : ℤ) := by
+  subst hpl
   have hN := h.two_le
   have : NeZero P.N := ⟨by omega⟩
   have hNC : σ.C.N = P.N := by rw [PolyCtx.N, σ.hP]
@@ -654,14 +656,15 @@ theorem mem_rsOf {L : List (ZMod P.N × PRel)} {x : Fin L.length → ZMod 2} {r 
 
 /-- **The value of `yzComp`** is `yzVal` (Steps 4–5's `Y`, checks, `Z`, `d*`), under `YOK` for
 the relations of `T_x`. -/
-theorem out_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+theorem out_yzComp (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List ℕ)
+    (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
     (h : YOK σ (rsOf L (xvec xs lam))) (ω : ℕ → Bool) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).out ω = some (yzVal σ zs ms L xs lam β₁ β₂) := by
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).out ω = some (yzVal σ zs ms L xs lam β₁ β₂) := by
   have hN := h.two_le
   have : NeZero P.N := ⟨by omega⟩
   unfold yzComp yzVal
-  rw [Comp.out_bind, out_yC prim σ _ _ _ h, Option.bind_some, Comp.out_bind, prim.out_gcdC,
+  rw [Comp.out_bind, out_yC prim σ _ hpl _ _ _ h, Option.bind_some, Comp.out_bind, prim.out_gcdC,
     Option.bind_some, Comp.out_bind, out_mulModC prim (by omega), Option.bind_some,
     Comp.out_bind, out_prodModC prim hN, Option.bind_some]
   dsimp only
@@ -698,7 +701,8 @@ theorem out_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
 `step45C` is Step 4 with the paper's finisher (`Phase.finish (paperFinisher P)`) followed by
 Step 5 (`YOK` for the accepted relations: `Y` is computed in `G_N`). -/
 theorem out_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc))
-    (hD : D.2.1.1 - 3 = Drow D.1) (hpv : ∀ x ∈ acc, x.2.2.2 = parity D.1 (accRel x.2))
+    (hD : D.2.1.1 - 3 = Drow D.1) (hpl : D.2.2.1 = primesB (P := P))
+    (hpv : ∀ x ∈ acc, x.2.2.2 = parity D.1 (accRel x.2))
     (hY : YOK D.1 ((accList (P := P) acc).map Prod.snd)) (ω : ℕ → Bool) :
     (step45C prim D zs acc).out ω =
       some (step45V D.1 zs (acc.map Prod.fst) (accList (P := P) acc)) := by
@@ -727,7 +731,7 @@ theorem out_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (
     rcases o with _ | ⟨lam, β₁, β₂⟩
     · rfl
     · simp only [Option.map_some]
-      rw [out_yzComp prim D.1 _ _ _ xs lam β₁ β₂ ⟨hY.two_le, hY.units, hY.deriv,
+      rw [out_yzComp prim D.1 _ hpl _ _ _ xs lam β₁ β₂ ⟨hY.two_le, hY.units, hY.deriv,
         fun r hr => hY.gam r (mem_rsOf hr)⟩]
       unfold yzVal
       dsimp only

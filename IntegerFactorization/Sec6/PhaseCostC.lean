@@ -98,7 +98,8 @@ theorem step3Hyp_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : Setup
 theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3OutAll D (.ok (zs, acc))) : Step45HypAll D zs acc := by
   obtain ⟨ha, -, hrec, -, -, hz⟩ := h3.2 zs acc rfl
-  refine ⟨⟨h.g_range.2.2.1, h.g_range.2.2.2⟩, h.coeff_le, ha.le, ?_, fun x hx => ?_, hz⟩
+  refine ⟨⟨h.g_range.2.2.1, h.g_range.2.2.2⟩, h.coeff_le, ha.le, ?_, congrArg Prod.fst h.lists,
+    fun x hx => ?_, hz⟩
   · rw [h.caps]; exact h.Rtot_le
   · obtain ⟨-, -, -, -, -, hlen, hy, -⟩ := hrec x hx
     refine ⟨hlen, fun y hy' => ⟨(hy y hy').2, fun w hw => ?_⟩⟩
@@ -110,7 +111,8 @@ theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
 theorem step45Hyp_of {D : SetupData P} (h : SetupOK P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3Out D (.ok (zs, acc))) : Step45Hyp D zs acc := by
   obtain ⟨ha, -, hrec, -, -, -⟩ := h3.1.2 zs acc rfl
-  refine ⟨h.hyp, h.lnbt .one, h.lnbt .two, ha.le, ?_, fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
+  refine ⟨h.hyp, h.lnbt .one, h.lnbt .two, ha.le, ?_, congrArg Prod.fst h.all.lists,
+    fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
     fun y hy => h3.2 zs acc rfl x hx y hy⟩⟩
   rw [h.all.caps]; exact h.all.Rtot_le
 

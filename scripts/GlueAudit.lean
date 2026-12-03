@@ -778,9 +778,6 @@ def rVB : String :=
 def rVC : String :=
   "v0 defect V-C, deferred: chBody decides ℓ prime again, free, after the AKS primitive; \
   docs/known-defects.md#v-c"
-def rVD : String :=
-  "v0 defect V-D, deferred: Step 4 reads the list of primes p ≤ B instead of the stored one; \
-  docs/known-defects.md#v-d"
 def rVE : String :=
   "v0 defect V-E, deferred: the moduli 3^{2^k} of Lemma 5.2 computed outside a charge; \
   docs/known-defects.md#v-e"
@@ -941,7 +938,6 @@ def allowlist : List Entry := [
   .knownDefect (op ``IntegerFactorization.Params.xch) [``Primitives.chProp, ``Primitives.chBody]
     rVB,
   .knownDefect (op ``Nat.decidablePrime) [``Primitives.chBody] rVC,
-  .knownDefect (op ``IntegerFactorization.Phase.primesB) [``PhaseC.yC] rVD,
   .knownDefect (opAt ``HPow.hPow ``Int) [``Primitives.mod3C, ``Primitives.balStepC] rVE,
   .knownDefect (opAt ``HPow.hPow ``Nat) [``Primitives.chainC, ``Primitives.chainPass,
       ``Primitives.newtonPassC, ``Primitives.sqrtC] rVE,
