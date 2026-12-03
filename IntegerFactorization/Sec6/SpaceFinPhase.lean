@@ -41,12 +41,16 @@ theorem finB_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz 
 macro_rules
   | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_czRootsC _ _ _ _ _ _)
 
+theorem DetCost.finB_runSpec {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
+    k.runSpec.FinB := Comp.finB_charge _ _ _
+
 theorem finB_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
     (prim.chPrime P Tcz ft ℓ k).FinB := by
   unfold chPrime
   finB_fl_tac
 
-theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).FinB := by
+theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    (prim.chProp P Tcz ft h hp).FinB := by
   unfold chProp
   refine Comp.finB_bind (prim.finB_drawU _ _) fun ov => Comp.finB_bind (prim.finB_drawU _ _)
     fun ok => ?_
@@ -54,22 +58,23 @@ theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tc
   · exact Comp.finB_pure _
   · exact Comp.finB_pure _
   · exact Comp.finB_pure _
-  · show (prim.chBody P Tcz ft v k).FinB
+  · show (prim.chBody P Tcz ft h hp v k).FinB
     unfold chBody
     split_ifs
     · refine Comp.finB_bind (DetCost.finB_run _) fun lz => ?_
       split
-      · refine Comp.finB_bind (DetCost.finB_run _) fun b => ?_
+      · refine Comp.finB_bind (DetCost.finB_runSpec _) fun b => ?_
         split
-        · split
-          · next hpr => exact @Primitives.finB_chPrime prim P Tcz ft _ ⟨hpr⟩ k
-          · exact Comp.finB_pure _
+        · next hb => exact @Primitives.finB_chPrime prim P Tcz ft _ ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k
         · exact Comp.finB_pure _
       · exact Comp.finB_pure _
     · exact Comp.finB_pure _
 
+theorem finB_chBoundsC (P : Params) : (prim.chBoundsC P).FinB := by
+  unfold chBoundsC; finB_tac
+
 theorem finB_chDraw (P : Params) (f : Polynomial ℤ) : (prim.chDraw P f).FinB :=
-  Comp.finB_capLoop (prim.finB_chProp P _ _) _
+  Comp.finB_bind (prim.finB_chBoundsC P) fun _ => Comp.finB_capLoop (prim.finB_chProp P _ _ _ _) _
 
 /-! ### Lemma 5.2's algorithm (proof of Lemma 5.2, PDF pp. 43–44)
 
@@ -249,7 +254,7 @@ theorem finB_parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (r : PRel
   unfold parityC sum2C uEntryC fbEntryC chEntryC lvalC chiC
   finB_tac
 
-theorem finB_drawZC : (drawZC prim (P := P)).FinB := by unfold drawZC; finB_tac
+theorem finB_drawZC : (drawZC prim (P := P)).FinB := by unfold drawZC drawZTail; finB_tac
 
 theorem finB_sqModC (z : ℕ) : (sqModC prim (P := P) z).FinB := by unfold sqModC; finB_tac
 
@@ -343,17 +348,18 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_hornModC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_yC (rs : List PRel) (β₁ β₂ : Polynomial ℤ) : (yC prim σ rs β₁ β₂).FinB := by
+theorem finB_yC (pl : List ℕ) (rs : List PRel) (β₁ β₂ : Polynomial ℤ) :
+    (yC prim σ pl rs β₁ β₂).FinB := by
   have hfin : ∀ ι x, (fdC prim σ.C (σ.X.vec ι) x).FinB := fun ι x => finB_fdC prim _ _ x
   unfold yC sideYC primeYC gamInvC
   finB_tac
 
-macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_yC _ _ _ _ _)
+macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_yC _ _ _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+theorem finB_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : Polynomial ℤ) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).FinB := by
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).FinB := by
   unfold yzComp; finB_tac
 
 /-- **Steps 4–5 of the outer phase** have bounded space and finitely many outputs. -/
@@ -361,6 +367,7 @@ theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).FinB := by
   unfold step45C gaussC
+  refine Comp.finB_bind (prim.finB_subC _ _) fun dr => ?_
   refine Comp.finB_bind (Comp.finB_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.finB_pure _
@@ -371,7 +378,7 @@ theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     · exact Comp.finB_pure _
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.finB_pure _
-  · exact finB_yzComp prim D.1 _ _ _ _ _ _ _
+  · exact finB_yzComp prim D.1 _ _ _ _ _ _ _ _
 
 /-! ### The outer phase -/
 

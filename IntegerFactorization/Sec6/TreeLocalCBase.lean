@@ -356,6 +356,7 @@ theorem allOut_boxDrawC [StatedStepCosts prim.C] {q rq : ℕ} {v₁ v₂ : ℤ �
         ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂))).AllOut
       fun o => ∀ w, o = some w → w ∈ X.C.P.latBox q rq := by
   unfold boxDrawC
+  refine Comp.allOut_bind_any fun k₁ => Comp.allOut_bind_any fun k₂ => ?_
   refine Comp.allOut_capLoop ?_ _
   unfold boxPropC
   refine Comp.allOut_bind_any fun o₁ => ?_

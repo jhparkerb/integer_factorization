@@ -209,7 +209,7 @@ noncomputable def primeYC (rs : List PRel) (p : ℕ) : Comp ℤ :=
 /-- `Y mod N` (Step 4, PDF p. 46) for the relations `rs` of `T_x` and `β̂₁, β̂₂`, by §2.1
 primitives: `m_N` (`mNC`); `c_{1,d}^{Ẽ₁/2}`, `c_{2,d}^{Ẽ₂/2}`, `g₁^{Ẽ_g/2}`, `p^{U_p/2}`
 (`halfSumC`, `zpowC`, `primeYC`); the two side factors (`sideYC`); their product (`prodModC`). -/
-noncomputable def yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
+noncomputable def yC (pl : List ℕ) (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
   σ.C.mNC prim >>=ᶜ fun m =>
   halfSumC prim (rs.flatMap (cdExponentTerms · .one)) >>=ᶜ fun e₁ =>
   zpowC prim P.N (cdS σ .one) e₁ >>=ᶜ fun y₁ =>
@@ -217,7 +217,7 @@ noncomputable def yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
   zpowC prim P.N (cdS σ .two) e₂ >>=ᶜ fun y₂ =>
   halfSumC prim (rs.flatMap expGTerms) >>=ᶜ fun eg =>
   zpowC prim P.N σ.C.g₁ eg >>=ᶜ fun yg =>
-  listC (primeYC prim (P := P) rs) (primesB (P := P)) >>=ᶜ fun yp =>
+  listC (primeYC prim (P := P) rs) pl >>=ᶜ fun yp =>
   sideYC prim σ m rs .one β₁ >>=ᶜ fun s₁ => sideYC prim σ m rs .two β₂ >>=ᶜ fun s₂ =>
   prodModC prim P.N (y₁ :: y₂ :: yg :: s₁ :: s₂ :: yp)
 
@@ -230,10 +230,10 @@ primitives: `Y` (`yC`); `gcd(Y, N)` (`gcdC`); `Y² mod N` (`mulModC`); `∏_{m �
 (`prodModC` on the stored residues); if `gcd(Y, N) = 1` and `Y² ≡ ∏ w_m`, then
 `Z = ∏_{m ∈ T_x} z_m mod N` (`prodModC`), `Z − Y` (`subC`), `d* = gcd(Z − Y, N)` (`gcdC`),
 returned if `1 < d* < N`; otherwise restart. -/
-noncomputable def yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+noncomputable def yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     Comp (DOut Bool) :=
-  yC prim σ (rsOf L (xvec xs lam)) β₁ β₂ >>=ᶜ fun Y => prim.gcdC Y P.N >>=ᶜ fun gY =>
+  yC prim σ pl (rsOf L (xvec xs lam)) β₁ β₂ >>=ᶜ fun Y => prim.gcdC Y P.N >>=ᶜ fun gY =>
   mulModC prim P.N Y Y >>=ᶜ fun Y2 =>
   prodModC prim P.N ((tList (xvec xs lam)).map fun i => (((L.map Prod.fst).getD i 1).val : ℤ))
     >>=ᶜ fun W =>
@@ -287,7 +287,7 @@ theorem ok_primeYC (rs : List PRel) (p : ℕ) : (primeYC prim (P := P) rs p).Ok 
   Comp.ok_bind (ok_listC (fun _ => Comp.ok_bind (ok_vpC prim _ _) fun _ => Comp.ok_pure _) _)
     fun _ => Comp.ok_bind (ok_halfSumC prim _) fun _ => ok_zpowC prim _ _ _
 
-theorem ok_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : (yC prim σ rs β₁ β₂).Ok :=
+theorem ok_yC (pl : List ℕ) (rs : List PRel) (β₁ β₂ : ℤ[X]) : (yC prim σ pl rs β₁ β₂).Ok :=
   Comp.ok_bind ⟨σ.C.meas_mNC prim, σ.C.returns_mNC prim⟩ fun _ =>
     Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
     Comp.ok_bind (ok_halfSumC prim _) fun _ => Comp.ok_bind (ok_zpowC prim _ _ _) fun _ =>
@@ -296,11 +296,11 @@ theorem ok_yC (rs : List PRel) (β₁ β₂ : ℤ[X]) : (yC prim σ rs β₁ β�
     Comp.ok_bind (ok_sideYC prim σ _ _ _ _) fun _ => Comp.ok_bind (ok_sideYC prim σ _ _ _ _)
       fun _ => ok_prodModC prim _ _
 
-theorem ok_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+theorem ok_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).Ok := by
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).Ok := by
   unfold yzComp
-  refine Comp.ok_bind (ok_yC prim σ _ _ _) fun _ => Comp.ok_bind (prim.ok_gcdC _ _) fun _ =>
+  refine Comp.ok_bind (ok_yC prim σ _ _ _ _) fun _ => Comp.ok_bind (prim.ok_gcdC _ _) fun _ =>
     Comp.ok_bind (ok_mulModC prim _ _ _) fun _ => Comp.ok_bind (ok_prodModC prim _ _) fun _ => ?_
   split
   · exact Comp.ok_bind (ok_prodModC prim _ _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
@@ -308,9 +308,9 @@ theorem ok_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
   · exact Comp.ok_pure _
 
 /-- Zero error of `yzComp`: a returned `d*` is a proper divisor of `N`. -/
-theorem allOut_yzComp (zs ms : List ℕ) (L : List (ZMod P.N × PRel))
+theorem allOut_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).AllOut (SplitOK P.N) := by
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).AllOut (SplitOK P.N) := by
   unfold yzComp
   refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
     Comp.allOut_bind_any fun _ => Comp.allOut_ite (fun _ => ?_) fun _ =>
@@ -328,39 +328,42 @@ def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
 
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
-of length `D_row = R_tot − 3`. -/
+of length `D_row = R_tot − 3`, computed once by the §2.1 subtraction (`prim.subC`). -/
 noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=
   let L := accList (P := P) acc
-  gaussC prim (storedV acc (D.2.1.1 - 3)) >>=ᶜ fun ok => match ok with
+  prim.subC (D.2.1.1 : ℤ) 3 >>=ᶜ fun dr =>
+  gaussC prim (storedV acc dr.toNat) >>=ᶜ fun ok => match ok with
   | none => Comp.pure .fail
   | some xs => Comp.iterate (lamPass prim D.1 L xs) lambdas none >>=ᶜ fun found => match found with
     | none => Comp.pure .fail
-    | some (lam, (β₁, β₂)) => yzComp prim D.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
+    | some (lam, (β₁, β₂)) => yzComp prim D.1 D.2.2.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
 theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
   unfold step45C
+  refine Comp.ok_bind (prim.ok_subC _ _) fun dr => ?_
   refine Comp.ok_bind (Comp.ok_charge _ _ _) fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.ok_pure _
   refine Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
-  · exact ok_yzComp prim D.1 _ _ _ _ _ _ _
+  · exact ok_yzComp prim D.1 _ _ _ _ _ _ _ _
 
 theorem allOut_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
   unfold step45C
+  refine Comp.allOut_bind_any fun dr => ?_
   refine Comp.allOut_bind_any fun ok => ?_
   rcases ok with _ | xs
   · exact Comp.allOut_pure (splitOK_fail _)
   refine Comp.allOut_bind_any fun found => ?_
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.allOut_pure (splitOK_fail _)
-  · exact allOut_yzComp prim D.1 _ _ _ _ _ _ _
+  · exact allOut_yzComp prim D.1 _ _ _ _ _ _ _ _
 
 /-! ### The outer phase -/
 

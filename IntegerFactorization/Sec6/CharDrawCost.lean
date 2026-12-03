@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.CharCost
 import IntegerFactorization.Sec6.CharStep2
+import IntegerFactorization.Sec6.LapSamplerCost
 
 /-!
 # Expected time and space of the capped `I_ch` sampler and of the `L_ch` draws (Lemma 5.1(3))
@@ -24,6 +25,9 @@ namespace IntegerFactorization
 open Polynomial MeasureTheory Real
 open scoped ENNReal _root_.IntegerFactorization.Comp
 open FlPoly
+
+theorem lg_two_pow (k : ℕ) : lg (2 ^ k) = k + 1 := by
+  unfold lg; rw [Nat.size_pow]; omega
 
 namespace Comp
 
@@ -166,6 +170,13 @@ theorem ebnd_iidDraw {s : Comp (Option α)} [Sized α] {e : ℝ≥0∞} {sp B : 
     fun _ h => h
   simp
 
+/-- A deterministic bound is an expected-cost bound. -/
+theorem DetB.ebnd {α : Type} [Sized α] {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s)
+    (hm : c.Meas) : c.EBnd (t : ℝ≥0∞) s (· = v) :=
+  ⟨hm, (expTime_le_of_time_le h.time).trans (by simp), fun ω => by
+    obtain ⟨q, hq, -, hqs⟩ := h.eq_some ω
+    exact ⟨v, q, hq, rfl, hqs⟩⟩
+
 end Comp
 
 namespace Primitives
@@ -182,14 +193,66 @@ theorem bits_IchF_le {N xch : ℕ} {f : ℤ[X]} {x : ℕ × ℕ} (hx : x ∈ Ich
   show (x.1.size + 1) + (x.2.size + 1) ≤ _
   omega
 
-/-- **The capped `I_ch` sampler** (Lemma 5.1(3), PDF pp. 41–42): expected time `≤ E[proposal] ·
-∑_{k<T_out} rᵏ` (the expected number of proposals), space `≤ 2 lg x_ch + 4 + S` (one result and
-one proposal), samples of `≤ 2 lg x_ch + 2` bits; for a proposal of expected time `≤ e` and
-space `≤ S` (`ebnd_chProp`). -/
-theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
-    {e : ℝ≥0∞} {S : ℕ} (hp : (prim.chProp P (Tcz P) (repZ f)).EBnd e S (fun _ => True)) :
-    (prim.chDraw P f).EBnd (e * ∑ k ∈ Finset.range (Tout P),
-        (prim.chProp P (Tcz P) (repZ f)).outProb (· = some none) ^ k)
+/-- **The bounds of the character draw** (`chBoundsC`): `2^{K_ch − 1}` by `pow2C` and its
+successor by `add`, on `E = K_ch + 2` bits: time `≤ E · C E²`, space `≤ 2E + 2 + C E`. -/
+theorem detB_chBoundsC (P : Params) :
+    Comp.DetB (prim.chBoundsC P)
+      (2 ^ (P.Kch - 1), (if P.Kch = 0 then 0 else 2 ^ (P.Kch - 1)) + 1)
+      ((P.Kch + 2) * (prim.C * (P.Kch + 2) ^ 2)) (2 * (P.Kch + 2) + 2 + prim.C * (P.Kch + 2)) := by
+  set E := P.Kch + 2 with hE
+  have hk : P.Kch - 1 + 2 ≤ E := by omega
+  have hpow : ((2 : ℤ) ^ (P.Kch - 1)).natAbs < 2 ^ E := by
+    rw [Int.natAbs_pow]
+    exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have h0 : ((if P.Kch = 0 then 0 else (2 : ℤ) ^ (P.Kch - 1))).natAbs < 2 ^ E := by
+    split_ifs
+    · simp
+    · exact hpow
+  have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by
+    simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega)
+  have hsum : ((if P.Kch = 0 then 0 else (2 : ℤ) ^ (P.Kch - 1)) + 1).natAbs < 2 ^ E := by
+    split_ifs
+    · simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega)
+    · have h2 : (2 : ℕ) ^ (P.Kch - 1) + 1 < 2 ^ E := by
+        have : 2 ^ E = 4 * 2 ^ P.Kch := by rw [hE]; ring
+        have h3 : 2 ^ (P.Kch - 1) ≤ 2 ^ P.Kch := Nat.pow_le_pow_right (by norm_num) (by omega)
+        have h4 : 1 ≤ 2 ^ P.Kch := Nat.one_le_two_pow
+        omega
+      have : ((2 : ℤ) ^ (P.Kch - 1) + 1).natAbs = 2 ^ (P.Kch - 1) + 1 := by
+        have : ((2 : ℤ) ^ (P.Kch - 1) + 1) = (((2 ^ (P.Kch - 1) + 1 : ℕ)) : ℤ) := by push_cast; ring
+        rw [this, Int.natAbs_natCast]
+      rw [this]; exact h2
+  have hpw := prim.detB_pow2C (P.Kch - 1) hk
+  have hadd := prim.detB_add (a := if P.Kch = 0 then 0 else 2 ^ (P.Kch - 1)) (b := 1)
+    (by omega) h0 h1
+  have hb := LapCost.bits_int_le hpow
+  have hb2 := LapCost.bits_int_le hsum
+  have hinner := hadd.bind
+    (f := fun hp : ℤ => (Comp.pure ((2 : ℤ) ^ (P.Kch - 1), hp) : Comp (ℤ × ℤ)))
+    (w := (2 ^ (P.Kch - 1), (if P.Kch = 0 then 0 else 2 ^ (P.Kch - 1)) + 1)) (Comp.detB_pure _)
+  have hall := hpw.bind
+    (f := fun h : ℤ => (prim.add (if P.Kch = 0 then 0 else h) 1).run >>=ᶜ fun hp =>
+      (Comp.pure (h, hp) : Comp (ℤ × ℤ))) hinner
+  unfold chBoundsC
+  refine hall.mono ?_ ?_
+  · have : (P.Kch - 1) * (prim.C * E ^ 2) + (prim.C * E ^ 2 + 0) ≤ E * (prim.C * E ^ 2) := by
+      have : (P.Kch - 1 + 1) * (prim.C * E ^ 2) ≤ E * (prim.C * E ^ 2) :=
+        Nat.mul_le_mul_right _ (by omega)
+      nlinarith
+    exact this
+  · have e1 : Sized.bits (hpw.out |> fun _ => (2 : ℤ) ^ (P.Kch - 1)) ≤ E + 1 := hb
+    have e2 : Sized.bits (((if P.Kch = 0 then 0 else (2 : ℤ) ^ (P.Kch - 1)) + 1 : ℤ)) ≤ E + 1 := hb2
+    show max _ (Sized.bits ((2 : ℤ) ^ (P.Kch - 1)) + max _ _) ≤ _
+    omega
+
+/-- **The capped `I_ch` sampler at the bounds** (Lemma 5.1(3), PDF pp. 41–42): expected time
+`≤ E[proposal] · ∑_{k<T_out} rᵏ` (the expected number of proposals), space `≤ 2 lg x_ch + 4 + S`
+(one result and one proposal), samples of `≤ 2 lg x_ch + 2` bits; for a proposal of expected time
+`≤ e` and space `≤ S` (`ebnd_chProp`). -/
+theorem ebnd_chDrawAt (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    {e : ℝ≥0∞} {S : ℕ} (hp : (prim.chPropAt P (Tcz P) (repZ f)).EBnd e S (fun _ => True)) :
+    (prim.chDrawAt P f).EBnd (e * ∑ k ∈ Finset.range (Tout P),
+        (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none) ^ k)
       (2 * lg P.xch + 4 + S) (fun o => ∀ x, o = some x → Sized.bits x ≤ 2 * lg P.xch + 2) := by
   have hp' := (hp.and_out (fun ω o h => prim.chProp_out P (Tcz P) f hf hdeg ω o h)).mono le_rfl
     le_rfl (Q' := fun o => Sized.bits o ≤ 2 * lg P.xch + 4) fun o h => by
@@ -197,13 +260,62 @@ theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
       · show 1 + 0 ≤ _; omega
       · show 1 + (1 + 0) ≤ _; omega
       · show 1 + (1 + Sized.bits x) ≤ _; have := bits_IchF_le hx; omega
-  unfold chDraw
+  unfold chDrawAt
   exact ((Comp.ebnd_capLoop (Tout P) hp' (by omega)).and_out fun ω o h =>
-    prim.chDraw_out P f hf hdeg ω o (by unfold chDraw; exact h)).mono le_rfl le_rfl
+    prim.chDrawAt_out P f hf hdeg ω o h).mono le_rfl le_rfl
     fun o h x hx => by
       rcases h.2 with rfl | ⟨y, hy, rfl⟩
       · cases hx
       · cases hx; exact bits_IchF_le hy
+
+/-- **The capped `I_ch` sampler** (Lemma 5.1(3), PDF pp. 41–42): the bounds (`chBoundsC`, time
+`≤ (lg x_ch + 1) · C (lg x_ch + 1)²`) and then the loop of `ebnd_chDrawAt`; space `≤ 2(lg x_ch + 1)
++ 2 + C (lg x_ch + 1)` for the bounds plus the loop's `2 lg x_ch + 4 + S`. -/
+theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    {e : ℝ≥0∞} {S : ℕ} (hp : (prim.chPropAt P (Tcz P) (repZ f)).EBnd e S (fun _ => True)) :
+    (prim.chDraw P f).EBnd (((lg P.xch + 1) * (prim.C * (lg P.xch + 1) ^ 2) : ℕ) +
+        e * ∑ k ∈ Finset.range (Tout P),
+          (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none) ^ k)
+      (2 * (lg P.xch + 1) + 2 + prim.C * (lg P.xch + 1) + (2 * lg P.xch + 4 + S))
+      (fun o => ∀ x, o = some x → Sized.bits x ≤ 2 * lg P.xch + 2) := by
+  have hlg : lg P.xch = P.Kch + 1 := lg_two_pow _
+  have hB := detB_chBoundsC prim P
+  have hE := hB.ebnd (prim.mh_chBoundsC P).1
+  have hD := prim.ebnd_chDrawAt P f hf hdeg hp
+  obtain ⟨h1, h2⟩ := chBounds_toNat P
+  have hbits : Sized.bits ((2 : ℤ) ^ (P.Kch - 1),
+      (if P.Kch = 0 then (0 : ℤ) else 2 ^ (P.Kch - 1)) + 1) ≤ 2 * (P.Kch + 2) + 2 := by
+    have hpow : ((2 : ℤ) ^ (P.Kch - 1)).natAbs < 2 ^ (P.Kch + 2) := by
+      rw [Int.natAbs_pow]
+      exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+    have hsum : ((if P.Kch = 0 then (0 : ℤ) else 2 ^ (P.Kch - 1)) + 1).natAbs <
+        2 ^ (P.Kch + 2) := by
+      split_ifs
+      · simpa using Nat.one_lt_two_pow (show P.Kch + 2 ≠ 0 by omega)
+      · have h3 : 2 ^ (P.Kch - 1) ≤ 2 ^ P.Kch := Nat.pow_le_pow_right (by norm_num) (by omega)
+        have h4 : 1 ≤ 2 ^ P.Kch := Nat.one_le_two_pow
+        have h5 : ((2 : ℤ) ^ (P.Kch - 1) + 1) = (((2 ^ (P.Kch - 1) + 1 : ℕ)) : ℤ) := by
+          push_cast; ring
+        rw [h5, Int.natAbs_natCast]
+        have : 2 ^ (P.Kch + 2) = 4 * 2 ^ P.Kch := by ring
+        omega
+    have e1 := LapCost.bits_int_le hpow
+    have e2 := LapCost.bits_int_le hsum
+    show Sized.bits ((2 : ℤ) ^ (P.Kch - 1)) +
+      Sized.bits ((if P.Kch = 0 then (0 : ℤ) else 2 ^ (P.Kch - 1)) + 1) ≤ _
+    omega
+  unfold chDraw
+  have := hE.bind (f := fun b : ℤ × ℤ => Comp.capLoop (Tout P)
+      (prim.chProp P (Tcz P) (repZ f) b.1.toNat b.2.toNat))
+    (fun _ => Comp.meas_capLoop (prim.meas_chProp P _ _ _ _) _) (b := 2 * (P.Kch + 2) + 2)
+    (fun x hx => by
+      subst hx
+      refine ⟨hbits, ?_⟩
+      simp only [h1, h2]
+      exact hD)
+  refine this.mono ?_ ?_ fun o h => h
+  · rw [hlg]
+  · rw [hlg, show P.Kch + 1 + 1 = P.Kch + 2 from rfl]; omega
 
 /-- **The expected number of proposals of the `I_ch` sampler is `≤ 16 d ln x_ch`** (PDF p. 42:
 "Each sample therefore needs expected `O(d ln x_ch)` […] proposals"): `∑_{k<T_out} rᵏ ≤
@@ -212,7 +324,7 @@ x_ch/(4 ln x_ch)`). -/
 theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → ∀ prim : Primitives,
       ∑ k ∈ Finset.range (Tout P),
-          (prim.chProp P (Tcz P) (repZ F.ftil)).outProb (· = some none) ^ k ≤
+          (prim.chPropAt P (Tcz P) (repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) := by
   refine ((xch_div_four_log_le_card_Ich hC).and char_field_facts).mono
     fun P _ hall F hF hH prim => ?_
@@ -221,7 +333,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
   have hIge := hI F hF hH
   rw [Ich_eq_IchF F hF] at hIge
   set I := IchF P.N P.xch F.ftil
-  set r := (prim.chProp P (Tcz P) (repZ F.ftil)).outProb (· = some none)
+  set r := (prim.chPropAt P (Tcz P) (repZ F.ftil)).outProb (· = some none)
   set q := prim.chQ P hK h1
   set q' := prim.chQk P hd h1
   have hrc := prim.chProp_reject_add_le P (Tcz P) F.ftil hf hdeg hdd hK hd h1

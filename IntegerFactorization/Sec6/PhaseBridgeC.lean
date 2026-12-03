@@ -430,7 +430,7 @@ theorem restC_of_bridgeOK [StatedStepCosts prim.C] (hN2 : 2 ≤ P.N) (hUo : Unit
     unfold finRest
     dsimp only
     rw [if_neg (by omega), out_step45C prim (σ, (Rtot σ, M), (primesB (P := P),
-      factorBase σ .one, factorBase σ .two)) zs accC (by simp [Rtot])
+      factorBase σ .one, factorBase σ .two)) zs accC (by simp [Rtot]) rfl
       (fun x hx => (hA x hx).2) (yok_of_accInv σ hN2 hUo hdU accC fun x hx => (hA x hx).1)]
     dsimp only
     rw [h45, hdd, if_pos ⟨hp.1, hp.2.1⟩]
