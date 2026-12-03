@@ -159,6 +159,9 @@ Fixed so far:
   compute `FixedPoint.expSum` and `FixedPoint.atanhSum` by §2.1 `pow2C`, `mul`, `divmod`, `add`
   (`detB_expSumC`, `detB_atanhSumC`: time `O((W + n) E²)`, space `O(E)` for operands below
   `2^E`). Nothing consumes them yet.
+- `E_q` and `T_try` are no longer record fields that may hold any function in their windows:
+  `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and
+  `ttryVal` (Params/Values.lean), and `Spec.E_win`, `Spec.Ttry_win` are theorems.
 
 Open: the charges `params`, `smoothnessBound`, `eqTtry`, `tuned`. Their values are now
 computable functions on integers and rationals; what remains is to write the rest of the
