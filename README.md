@@ -103,10 +103,22 @@ not declare it (allowlist: `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean
 missing `docs/DEVIATIONS.md` entry. `scripts/WitnessCoinCheck.lean` fails if a definition of the
 sampler witnesses uses a `Comp` combinator other than `Comp.coin`, `Comp.bitsDraw`, `Comp.capLoop`,
 `Comp.bind`, `Comp.pure` and `Comp.charge`, or reads the coin sequence directly.
-`scripts/status.sh` runs `lake build`, the two audits and the three checks, then prints the report
+`scripts/status.sh` runs `lake build`, then the two audits and the three checks concurrently
+(their outputs are printed in a fixed order; every checker runs to completion), then prints the report
 of `scripts/Unused.lean`: the declarations of the project that neither the proofs of `Theorem_1_1`
 and of the two stronger facts after it, the witnesses of its hypotheses, the scripts nor its
 keep-list (supporting evidence that `docs/costs.md` cites) need. The report does not fail the run.
+
+`lakefile.toml` enables Lake's local artifact cache (the two lakefile options enableArtifactCache and
+restoreAllArtifacts, the second so the `.olean` files are also under `.lake/build`). The cache lives in
+`~/.cache/lake` (or `$LAKE_CACHE_DIR`), is shared by every worktree on the machine, and is emptied
+only by `lake cache clean`: a fresh worktree of an already built revision replays its modules
+instead of recompiling them. `scripts/build-times.sh LOG` runs `lake build` with its whole output
+in `LOG`, then prints the 15 slowest modules and the critical path (the import chain with the
+largest sum of module times).
+
+`IntegerFactorization.lean` has `merge=union` in `.gitattributes`: two branches that each append an
+import merge without a conflict.
 
 Optional local shortcut: if you already have a built Mathlib checkout at the pinned revision, with
 its dependencies in its own `.lake/packages` (as `lake build` there leaves them),
