@@ -187,7 +187,7 @@ theorem allOut_drawB (P Q T : ℕ) :
   subst hb
   unfold drawB at ho
   split_ifs at ho with h
-  · obtain ⟨u, -, hu⟩ := (prim.bernoulli P Q T h.1 h.2.1 h.2.2).2.2.2.2.2 ω true ho
+  · obtain ⟨u, -, hu⟩ := (prim.bernoulli P Q T h.1 h.2.1 h.2.2).2.2.2.2.2.1 ω true ho
     have := of_decide_eq_true hu.symm
     omega
   · cases ho

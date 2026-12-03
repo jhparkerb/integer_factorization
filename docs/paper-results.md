@@ -115,9 +115,12 @@ proof steps.
   the count uses cannot go through it without moving the sampler's definition before them. Not
   done.
 - **Lemma 4.2(2)**. The paper's sampler is an uncapped Las Vegas machine with expected time;
-  the formalization has only Definition 6.1's capped sampler, and the capped deterministic-time
-  claim is not provable, since the §2.1 uniform primitive is given expected time only
-  (docs/costs.md, Lemma 4.2(2) row). One statement needs a modelling decision. Not done.
+  the formalization has Definition 6.1's capped sampler. The §2.1 primitives now give what a
+  paper-form statement needs: the uncapped uniform draw (`Primitives.uniformUncapped`: halts with
+  probability 1, exact law, expected time `≤ C lg K`) and a deterministic time bound for the capped
+  draws (`Primitives.uniformCapped`, `Primitives.bernoulli`: `≤ T · C lg K` on every coin
+  sequence). The statement itself and the capped deterministic-time bound are not written
+  (docs/costs.md, Lemma 4.2(2) row). Not done.
 - **Lemma 4.6(1)**. Not stated; the node count and the range of the integers passed to `Factor`
   live in the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). Not done.
 
@@ -145,7 +148,7 @@ the class it belongs to, and the fix.
 - **Audit of the class (v0), fixed.** The other §2.1 samplers and the Lemma 4.2(2) sampler were
   checked for outputs that the analysis over every coin sequence leaves outside the paper's range.
   Found and fixed:
-  `Primitives.uniform` fixed only the law, so the `G_box` draw was bounded on every coin sequence
+  `Primitives.uniformCapped` fixed only the law, so the `G_box` draw was bounded on every coin sequence
   by the bits of `u` (`g_i < G + 2^{C lg(G+1)}`), with a parameter condition
   `G + 2^{C lg(G+1)} ≤ N` the paper does not have; the field now states `k < K` for every
   returned `k` (`Witness.uniformC_support`), `Primitives.drawU_lt` carries it, the `G_box`

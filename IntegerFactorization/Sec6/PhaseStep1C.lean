@@ -578,7 +578,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
   have hmass := gbox_mass prim P hc hc0
   have htG : (P.gboxDraw prim).outProb (· = none) ≤ ENNReal.ofReal (1 / 100) :=
     (hnone prim).trans (gbox_timeout_le P hP hL _
-      (prim.uniform (P.G + 1) P.Tel (by omega) h1).2.2.1)
+      (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).2.2.1)
   have hGc : ENNReal.ofReal (99 / 100) ≤ P.Gbox.card * c := by
     calc ENNReal.ofReal (99 / 100) = 1 - ENNReal.ofReal (1 / 100) := by
           rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by norm_num)]; norm_num

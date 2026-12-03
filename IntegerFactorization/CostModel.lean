@@ -656,28 +656,42 @@ structure DetPrimitives where
 samplers, each with the cost the paper states for it, with the same constant `C`. The samplers
 are the **capped** forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every
 draw): each takes a cap `T`, returns a value on every coin sequence, returns `none` on timeout, and
-given success has the exact law. -/
+given success has the exact law. The uncapped uniform draw of §2.1 itself (`uniformUncapped`: halts
+with probability `1`, exact law, expected time `O(log₂(K+1))`) is a field as well. -/
 structure Primitives extends DetPrimitives where
   /-- Uniform sampling on `{0, …, K-1}` capped at `T ≥ 1` attempts: fails with probability
   `< 2⁻ᵀ`; given success the law is `Unif({0, …, K-1})`; expected time and deterministic space
   `O(log₂(K+1))`; on every coin sequence a returned `k` is `< K` (the draw accepts only `u < K`,
-  p. 8: "repeat until `u < K`"). -/
-  uniform : (K T : ℕ) → 1 ≤ K → 1 ≤ T → {c : Comp (Option ℕ) //
+  p. 8: "repeat until `u < K`"), and the run takes time `≤ T · C lg K` (at most `T` attempts, each
+  of `O(log₂(K+1))` bit operations). -/
+  uniformCapped : (K T : ℕ) → 1 ≤ K → 1 ≤ T → {c : Comp (Option ℕ) //
       SamplerSpec c ((C * lg K : ℕ) : ℝ≥0∞) (C * lg K) ∧
       failProb c < 2⁻¹ ^ T ∧
       (∀ k < K, sampleProb c k = (1 - failProb c) / K) ∧
-      ∀ ω k, c.out ω = some (some k) → k < K}
+      (∀ ω k, c.out ω = some (some k) → k < K) ∧
+      ∀ ω, c.time ω ≤ ((T * (C * lg K) : ℕ) : ℕ∞)}
+  /-- **The uniform draw of §2.1** on `{0, …, K-1}` (PDF p. 8: "set `m := ⌈log₂ K⌉`, draw `m` fair
+  bits as `u ∈ {0, …, 2ᵐ − 1}`, and repeat until `u < K`"), uncapped: it halts with probability `1`
+  (a run on which no attempt accepts diverges, `none`), its law is `Unif({0, …, K-1})`, its expected
+  time is `O(log₂(K+1))`, and a run that returns has returned some `k < K` in space
+  `O(log₂(K+1))` (the cost model gives a diverging run space `⊤`). -/
+  uniformUncapped : (K : ℕ) → 1 ≤ K → {c : Comp ℕ //
+      c.Meas ∧ c.expTime ≤ ((C * lg K : ℕ) : ℝ≥0∞) ∧
+      (∀ ω k, c.out ω = some k → k < K ∧ c.space ω ≤ ((C * lg K : ℕ) : ℕ∞)) ∧
+      c.outProb (fun _ => True) = 1 ∧
+      ∀ k < K, c.outProb (· = k) = (K : ℝ≥0∞)⁻¹}
   /-- Bernoulli(`P/Q`) (`0 ≤ P ≤ Q`, `Q ≥ 1`) by one capped uniform draw on `{0, …, Q-1}`: fails
   with probability `< 2⁻ᵀ`; given success it is `true` with probability `P/Q`; expected time and
   deterministic space `O(log₂(Q+1))`; on every coin sequence a returned `b` is `u < P` for some
   `u < Q` (the draw `u` read as `u < P`, p. 8), so `true` needs `P > 0` and `false` needs
-  `P < Q`. -/
+  `P < Q`; the run takes time `≤ T · C lg Q` (one capped draw on `{0, …, Q−1}`). -/
   bernoulli : (P Q T : ℕ) → P ≤ Q → 1 ≤ Q → 1 ≤ T → {c : Comp (Option Bool) //
       SamplerSpec c ((C * lg Q : ℕ) : ℝ≥0∞) (C * lg Q) ∧
       failProb c < 2⁻¹ ^ T ∧
       sampleProb c true = (1 - failProb c) * P / Q ∧
       sampleProb c false = (1 - failProb c) * (Q - P : ℕ) / Q ∧
-      ∀ ω b, c.out ω = some (some b) → ∃ u < Q, b = decide (u < P)}
+      (∀ ω b, c.out ω = some (some b) → ∃ u < Q, b = decide (u < P)) ∧
+      ∀ ω, c.time ω ≤ ((T * (C * lg Q) : ℕ) : ℕ∞)}
   /-- Monic irreducible of odd degree `d ≥ 3` over `𝔽₃`, capped at `T` proposals: each proposal
   succeeds with probability `≥ 1/(2d)`, so it fails with probability `≤ (1 − 1/(2d))ᵀ`; given
   success the law is uniform on the monic irreducibles of degree `d`; expected `O(d⁵)` bit

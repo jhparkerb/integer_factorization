@@ -28,8 +28,9 @@ for every context covered by the sampler's law theorems (`P.Spec`, `LargeN N`, `
 "`(ln N)^{O(1)}`" (the binary search, `A_adj`) are charged as `C (lg N)^C`.
 
 The capped deterministic-time claim of Lemma 4.2(2) ("Capping … runs in deterministic
-`(ln N)^{O(1)}` time") is not proved: the §2.1 uniform sampler (`Primitives.uniform`) is given
-with expected time only, so no deterministic time bound for a coordinate draw is available.
+`(ln N)^{O(1)}` time") is not proved here. Its input, a deterministic time bound for one capped
+draw, is available: `Primitives.uniformCapped` and `Primitives.bernoulli` run in time
+`≤ T · C lg K` on every coin sequence.
 
 ## Method
 Every integer the sampler forms is bounded in absolute value by `2^E`, `E = 16 (C+1) (lg N)^5`
@@ -1759,14 +1760,14 @@ theorem detB_propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h 
 theorem expTime_drawU_le (K T : ℕ) : (prim.drawU K T).expTime ≤ ((prim.C * lg K : ℕ) : ℝ≥0∞) := by
   unfold drawU
   split_ifs with h
-  · exact (prim.uniform K T h.1 h.2).2.1.2.1
+  · exact (prim.uniformCapped K T h.1 h.2).2.1.2.1
   · rw [Comp.expTime_pure]; exact zero_le
 
 theorem drawU_spec (K T : ℕ) (ω : ℕ → Bool) : ∃ o, (prim.drawU K T).out ω = some o ∧
     Sized.bits o ≤ prim.C * lg K + 1 ∧ (prim.drawU K T).space ω ≤ (prim.C * lg K : ℕ) := by
   unfold drawU
   split_ifs with h
-  · obtain ⟨o, ho, hb, hs⟩ := (prim.uniform K T h.1 h.2).2.1.2.2 ω
+  · obtain ⟨o, ho, hb, hs⟩ := (prim.uniformCapped K T h.1 h.2).2.1.2.2 ω
     exact ⟨o, ho, by omega, hs⟩
   · exact ⟨none, rfl, by show 1 + 0 ≤ _; omega, by simp [Comp.space, Comp.pure]⟩
 

@@ -35,7 +35,7 @@ theorem drawU_space_le {K T : ℕ} (hK : 1 ≤ K) (hT : 1 ≤ T) (ω : ℕ → B
     (prim.drawU K T).space ω ≤ ((prim.C * lg K : ℕ) : ℕ∞) ∧
       ∀ v, (prim.drawU K T).out ω = some v → Sized.bits v ≤ prim.C * lg K := by
   rw [prim.drawU_eq K T hK hT]
-  obtain ⟨v, hv, hb, hs⟩ := (prim.uniform K T hK hT).2.1.2.2 ω
+  obtain ⟨v, hv, hb, hs⟩ := (prim.uniformCapped K T hK hT).2.1.2.2 ω
   exact ⟨hs, fun v' hv' => by rw [hv] at hv'; cases hv'; exact hb⟩
 
 end Primitives

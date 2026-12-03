@@ -3,17 +3,18 @@ import IntegerFactorization.PrimitivesInhabited
 /-!
 Coin check of the sampler witnesses (`Model/SamplerWitness.lean`, `Model/IrredF3Witness.lean`).
 
-The witnesses of `Primitives.uniform`, `Primitives.bernoulli` and `Primitives.irredF3` must draw
-their randomness through the coin combinators of the cost model, so that every coin they read is
-counted. For each definition in `witnessDefs` this check fails (an error, so `lean` exits with a
-nonzero status) if
+The witnesses of `Primitives.uniformCapped`, `Primitives.uniformUncapped`, `Primitives.bernoulli`
+and `Primitives.irredF3` must draw their randomness through the coin combinators of the cost model,
+so that every coin they read is counted. For each definition in `witnessDefs` this check fails (an
+error, so `lean` exits with a nonzero status) if
 
 * its value uses a `Comp`-valued constant other than `Comp.coin`, `Comp.bitsDraw`,
-  `Comp.capLoop`, `Comp.bind`, `Comp.pure`, `Comp.charge` and the other witness definitions;
+  `Comp.capLoop`, `Comp.untilLoop`, `Comp.bind`, `Comp.pure`, `Comp.charge` and the other witness
+  definitions (`Comp.untilLoop` runs the attempts of `Comp.capLoop` and reads no coin of its own);
 * its value binds a coin sequence `ℕ → Bool` (a raw `fun ω => …` that reads the coins directly).
 
 A self-test runs first: two planted definitions, a raw coin-reading lambda and a use of
-`Comp.iterate`, must both be flagged. The `example`s at the end check that the three sampler fields
+`Comp.iterate`, must both be flagged. The `example`s at the end check that the four sampler fields
 of `primitivesWitness` are the checked definitions (`rfl`). Run with `scripts/status.sh` (or
 `lake env lean scripts/WitnessCoinCheck.lean`).
 -/
@@ -27,12 +28,13 @@ open IntegerFactorization
 use. -/
 def witnessDefs : List Name :=
   [``Witness.uniformProp, ``Witness.uniformC, ``Witness.bernoulliOf, ``Witness.bernoulliC,
-   ``Witness.decode, ``Witness.encode, ``Witness.rawBits, ``Witness.rawOut, ``Witness.irredRaw,
-   ``Witness.irredProp, ``Witness.irredC, ``Witness.irredSet]
+   ``Witness.uniformUncappedC, ``Witness.decode, ``Witness.encode, ``Witness.rawBits,
+   ``Witness.rawOut, ``Witness.irredRaw, ``Witness.irredProp, ``Witness.irredC, ``Witness.irredSet]
 
 /-- The `Comp` combinators a witness may use. -/
 def allowedComp : List Name :=
-  [``Comp.coin, ``Comp.bitsDraw, ``Comp.capLoop, ``Comp.bind, ``Comp.pure, ``Comp.charge]
+  [``Comp.coin, ``Comp.bitsDraw, ``Comp.capLoop, ``Comp.untilLoop, ``Comp.bind, ``Comp.pure,
+   ``Comp.charge]
 
 /-- Whether `ty` (after its binders) is `Comp _`. -/
 def returnsComp (ty : Expr) : Bool :=
@@ -114,7 +116,10 @@ end WitnessCoinCheck
 open IntegerFactorization in
 /-- The fields of `primitivesWitness` are the checked definitions. -/
 example (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    ((primitivesWitness Ci C hC).uniform K T hK hT).1 = Witness.uniformC K T := rfl
+    ((primitivesWitness Ci C hC).uniformCapped K T hK hT).1 = Witness.uniformC K T := rfl
+open IntegerFactorization in
+example (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (K : ℕ) (hK : 1 ≤ K) :
+    ((primitivesWitness Ci C hC).uniformUncapped K hK).1 = Witness.uniformUncappedC K := rfl
 open IntegerFactorization in
 example (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (P Q T : ℕ) (h1 : P ≤ Q) (hQ : 1 ≤ Q) (hT : 1 ≤ T) :
     ((primitivesWitness Ci C hC).bernoulli P Q T h1 hQ hT).1 = Witness.bernoulliC P Q T := rfl

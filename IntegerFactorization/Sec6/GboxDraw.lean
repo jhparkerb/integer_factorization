@@ -32,35 +32,36 @@ variable (prim : Primitives)
 
 /-- A capped uniform draw on `{0, …, K − 1}` (`T ≥ 1` attempts; a `T = 0` cap times out). -/
 noncomputable def drawU (K T : ℕ) : Comp (Option ℕ) :=
-  if h : 1 ≤ K ∧ 1 ≤ T then (prim.uniform K T h.1 h.2).1 else Comp.pure none
+  if h : 1 ≤ K ∧ 1 ≤ T then (prim.uniformCapped K T h.1 h.2).1 else Comp.pure none
 
 theorem meas_drawU (K T : ℕ) : (prim.drawU K T).Meas := by
   unfold drawU
   split_ifs with h
-  · exact (prim.uniform K T h.1 h.2).2.1.1
+  · exact (prim.uniformCapped K T h.1 h.2).2.1.1
   · exact Comp.meas_pure _
 
 theorem drawU_eq (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    prim.drawU K T = (prim.uniform K T hK hT).1 := by
+    prim.drawU K T = (prim.uniformCapped K T hK hT).1 := by
   unfold drawU; rw [dite_eq_left_of_eq_true (eq_true ⟨hK, hT⟩)]
 
 theorem returns_drawU (K T : ℕ) : (prim.drawU K T).Returns := by
   unfold drawU
   split_ifs with h
   · intro ω
-    obtain ⟨v, hv, -⟩ := (prim.uniform K T h.1 h.2).2.1.2.2 ω
+    obtain ⟨v, hv, -⟩ := (prim.uniformCapped K T h.1 h.2).2.1.2.2 ω
     simp only [Comp.out, Option.map_eq_some_iff] at hv
     obtain ⟨p, hp, -⟩ := hv
     rw [hp]; rfl
   · intro ω; rfl
 
 /-- **A capped uniform draw on `{0, …, K − 1}` returns only values `< K`**, on every coin
-sequence (§2.1, PDF p. 8: "repeat until `u < K`"; the support clause of `Primitives.uniform`). -/
+sequence (§2.1, PDF p. 8: "repeat until `u < K`"; the support clause of
+`Primitives.uniformCapped`). -/
 theorem drawU_lt (K T : ℕ) : ∀ ω u, (prim.drawU K T).out ω = some (some u) → u < K := by
   intro ω u ho
   unfold drawU at ho
   split_ifs at ho with h
-  · exact (prim.uniform K T h.1 h.2).2.2.2.2 ω u ho
+  · exact (prim.uniformCapped K T h.1 h.2).2.2.2.2.1 ω u ho
   · cases ho
 
 /-- Binding the capped uniform draw: average the continuation over `none` (probability `f`) and
@@ -68,10 +69,10 @@ theorem drawU_lt (K T : ℕ) : ∀ ω u, (prim.drawU K T).out ω = some (some u)
 theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
     {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) (Q : β → Prop) :
     (prim.drawU K T >>=ᶜ g).outProb Q =
-      (g none).outProb Q * failProb (prim.uniform K T hK hT).1 +
+      (g none).outProb Q * failProb (prim.uniformCapped K T hK hT).1 +
         ∑ k ∈ Finset.range K, (g (some k)).outProb Q *
-          ((1 - failProb (prim.uniform K T hK hT).1) / K) := by
-  rw [drawU_eq prim K T hK hT, Comp.outProb_bind_out (prim.uniform K T hK hT).2.1.1 hg,
+          ((1 - failProb (prim.uniformCapped K T hK hT).1) / K) := by
+  rw [drawU_eq prim K T hK hT, Comp.outProb_bind_out (prim.uniformCapped K T hK hT).2.1.1 hg,
     prim.lintegral_uniform K T hK hT]
 
 end Primitives
@@ -188,7 +189,7 @@ section Law
 variable (h1 : 1 ≤ P.Tel)
 
 /-- The elementary draw's timeout probability `f`. -/
-noncomputable def fG : ℝ≥0∞ := failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1
+noncomputable def fG : ℝ≥0∞ := failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1
 
 /-- One coordinate's probability `(1 − f)/(G + 1)`. -/
 noncomputable def qG : ℝ≥0∞ := (1 - fG prim P h1) / (P.G + 1 : ℕ)
@@ -402,7 +403,7 @@ theorem gboxDraw_some (h1 : 1 ≤ P.Tel) :
 `≤ 3/4`, the draw times out with probability `≤ T_G · 2f + (3/4)^{T_G}`. -/
 theorem gboxDraw_none_le (h1 : 1 ≤ P.Tel) (hbox : ((P.G + 1) ^ 2 : ℝ) < 4 * P.Gbox.card) :
     (gboxDraw prim P).outProb (· = none) ≤
-      P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
+      P.TGbox * (2 * failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox := by
   refine (Comp.capLoop_none_le _ (meas_gboxProp prim P)).trans ?_
   gcongr
@@ -415,7 +416,7 @@ PDF p. 32: "`|G_box| > |G₀|/4`"): for every sufficiently large `N` with no pri
 out with probability `≤ T_G · 2f + (3/4)^{T_G}`. -/
 theorem gboxDraw_none_le_ev : EvParams fun P => (∀ p, p.Prime → p ∣ P.N → P.B < p) →
     ∃ h1 : 1 ≤ P.Tel, ∀ prim : Primitives, (gboxDraw prim P).outProb (· = none) ≤
-      P.TGbox * (2 * failProb (prim.uniform (P.G + 1) P.Tel (by omega) h1).1) +
+      P.TGbox * (2 * failProb (prim.uniformCapped (P.G + 1) P.Tel (by omega) h1).1) +
         (3 / 4) ^ P.TGbox :=
   (card_Gbox_gt_quarter.and Params.evLargeN).mono fun P hP ⟨hbox, hL⟩ hprime =>
     ⟨one_le_Tel hP (by linarith [hL.logN]), fun prim =>
@@ -442,11 +443,11 @@ theorem expTime_drawU_bind_le {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤
     {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) {B : ℝ≥0∞}
     (hB : ∀ o, (∀ k, o = some k → k < K) → (g o).expTime ≤ B) :
     (prim.drawU K T >>=ᶜ g).expTime ≤ ((prim.C * lg K : ℕ) : ℝ≥0∞) + B := by
-  obtain ⟨⟨hm, he, -⟩, -, -⟩ := (prim.uniform K T hK hT).2
+  obtain ⟨⟨hm, he, -⟩, -, -⟩ := (prim.uniformCapped K T hK hT).2
   rw [drawU_eq prim K T hK hT, Comp.expTime_bind hm hg]
   refine add_le_add he ?_
   rw [Comp.lintegral_elim_fst _ (fun o => (g o).expTime), prim.lintegral_uniform K T hK hT]
-  set f := failProb (prim.uniform K T hK hT).1
+  set f := failProb (prim.uniformCapped K T hK hT).1
   have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
   calc (g none).expTime * f + ∑ k ∈ Finset.range K, (g (some k)).expTime * ((1 - f) / K)
       ≤ B * f + ∑ _k ∈ Finset.range K, B * ((1 - f) / K) := by

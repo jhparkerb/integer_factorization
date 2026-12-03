@@ -40,7 +40,7 @@ theorem out_drawZC (ω : ℕ → Bool) :
     congr 2
 
 /-- **A drawn `z_m` lies in `{1, …, N − 1}`**, on every coin sequence (Definition 6.1 Step 3(a),
-PDF p. 45: "Draw `z_m ∼ Unif({1, …, N − 1})`"; the support clause of `Primitives.uniform`). -/
+PDF p. 45: "Draw `z_m ∼ Unif({1, …, N − 1})`"; the support clause of `Primitives.uniformCapped`). -/
 theorem drawZC_mem (ω : ℕ → Bool) (z : ℕ) (hz : (drawZC prim (P := P)).out ω = some (some z)) :
     1 ≤ z ∧ z < P.N := by
   rw [out_drawZC] at hz

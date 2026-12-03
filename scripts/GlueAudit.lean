@@ -150,7 +150,7 @@ def costCtors : List Name := [``DetCost.mk, ``DetPrim.mk, ``Cost.mk, ``StatedCos
 open IntegerFactorization in
 /-- The steps that read coins: the coin and the §2.1 samplers. -/
 def coinReads : List Name :=
-  [``Comp.coin, ``Primitives.uniform, ``Primitives.bernoulli, ``Primitives.irredF3]
+  [``Comp.coin, ``Primitives.uniformCapped, ``Primitives.bernoulli, ``Primitives.irredF3]
 
 /-- Classical decisions and choices. -/
 def oracleNames : List Name :=

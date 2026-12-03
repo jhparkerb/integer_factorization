@@ -26,7 +26,7 @@ elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts (PDF p. 45).
   check, are a timeout (`none`).
 
 The drawn `u` is used only when it lies in `{0, …, ℓ−1}` (the draw's range; the test is not
-charged and fails with probability `0`, `Primitives.uniform`).
+charged and fails with probability `0`, `Primitives.uniformCapped`).
 
 Main facts: `detVal_czSplitC` (a split's value), `czRootsC_out` (on every coin sequence the
 result is a timeout or the sorted roots of `g`), `returns_czRootsC`, `meas_czRootsC`.
@@ -761,7 +761,7 @@ theorem czPass_none_le (T m : ℕ) (hT : 1 ≤ T) (st : CZState) :
         simp
       rw [Finset.sum_congr rfl fun u hu => by rw [h0 u hu, zero_mul], Finset.sum_const_zero,
         add_zero, Comp.outProb_pure, if_pos rfl, one_mul]
-      exact ((prim.uniform p T hp1 hT).2.2.1).le
+      exact ((prim.uniformCapped p T hp1 hT).2.2.1).le
     · rcases o with _ | u
       · exact Comp.meas_pure _
       · simp only
@@ -785,9 +785,9 @@ theorem czPass_low_ge (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R S : Finset (ZMod 
   set good := (Finset.range p).filter fun u : ℕ =>
     0 < (czSet m (u : ZMod p) S).card ∧ (czSet m (u : ZMod p) S).card < S.card
   have hgood : p - 3 ≤ 2 * good.card := czGood_card S hS (by omega : p ≠ 2)
-  set f := failProb (prim.uniform p T hp1 hT1).1
+  set f := failProb (prim.uniformCapped p T hp1 hT1).1
   have hf : f ≤ 4⁻¹ := by
-    refine ((prim.uniform p T hp1 hT1).2.2.1).le.trans ?_
+    refine ((prim.uniformCapped p T hp1 hT1).2.2.1).le.trans ?_
     calc (2⁻¹ : ℝ≥0∞) ^ T ≤ 2⁻¹ ^ 2 := pow_le_pow_of_le_one (by norm_num) (by norm_num) hT
       _ = 4⁻¹ := by rw [← ENNReal.inv_pow]; norm_num
   simp only [List.map_cons, czPass]

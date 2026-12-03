@@ -441,6 +441,24 @@ theorem returns_capLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop
     ∀ T, (capLoop T prop).Returns := fun _ =>
   returns_bind (returns_iterate _ (returns_capPass hp) _ _) fun _ => fun _ => rfl
 
+/-- **Time of the capped loop on every coin sequence** (§2.1, PDF p. 8: "Capping at `T`
+attempts"): at most `T` attempts, each in time `≤ t`. -/
+theorem time_capLoop_le [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} {t : ℕ∞}
+    (ht : ∀ ω, prop.time ω ≤ t) (ω : ℕ → Bool) : (capLoop T prop).time ω ≤ T * t := by
+  have hit : ∀ ω, (iterate (capPass prop) (List.replicate T ()) (some none)).time ω ≤ T * t := by
+    intro ω
+    have := time_iterate_le (capPass prop) (fun _ => True) (fun _ => t)
+      (fun _ _ _ _ _ _ => trivial) (fun x s _ ω => by
+        rcases s with _ | _ | a
+        · simp [capPass, time, pure]
+        · exact ht ω
+        · simp [capPass, time, pure]) (List.replicate T ()) (some none) trivial ω
+    simpa using this
+  have := Comp.time_bind_le (f := fun s : Option (Option α) => (pure s.join : Comp (Option α)))
+    hit (t₂ := 0) (fun _ _ _ ω' => by simp [time, pure]) ω
+  unfold capLoop
+  simpa using this
+
 /-- A finished state is kept by the remaining attempts. -/
 theorem out_iterate_capPass_done [Sized α] (prop : Comp (Option (Option α)))
     {s : Option (Option α)} (hs : s ≠ some none) :
@@ -566,6 +584,297 @@ theorem capLoop_none_le [Sized α] (T : ℕ) {prop : Comp (Option (Option α))} 
         gcongr with k _; exact pow_le_one₀ (zero_le) hr
     _ = T * prop.outProb (· = none) := by simp [mul_comm]
 
+/-! ### One more attempt after the loop has finished
+
+A finished state is kept at no cost, so once `T` attempts end in a finished state, every later
+cap gives the same value at the same time. -/
+
+/-- From a finished state, the remaining attempts take no time. -/
+theorem time_iterate_capPass_done [Sized α] (prop : Comp (Option (Option α)))
+    {s : Option (Option α)} (hs : s ≠ some none) :
+    ∀ (T : ℕ) (ω : ℕ → Bool), (iterate (capPass prop) (List.replicate T ()) s).time ω = 0
+  | 0, _ => rfl
+  | T + 1, ω => by
+    have hp : capPass prop () s = pure s := by
+      rcases s with _ | _ | a
+      · rfl
+      · exact absurd rfl hs
+      · rfl
+    rw [List.replicate_succ, time_iterate_cons, hp]
+    simp only [pure, Option.elim_some, zero_add]
+    exact time_iterate_capPass_done prop hs T (odds ω)
+
+/-- One more attempt: if `T` attempts from `s` end in a finished state `s'`, so do `T + 1`
+attempts, at the same time. -/
+theorem iterate_capPass_succ [Sized α] (prop : Comp (Option (Option α))) :
+    ∀ (T : ℕ) (s : Option (Option α)) (ω : ℕ → Bool) (s' : Option (Option α)),
+      (iterate (capPass prop) (List.replicate T ()) s).out ω = some s' → s' ≠ some none →
+      (iterate (capPass prop) (List.replicate (T + 1) ()) s).out ω = some s' ∧
+      (iterate (capPass prop) (List.replicate (T + 1) ()) s).time ω =
+        (iterate (capPass prop) (List.replicate T ()) s).time ω
+  | 0, s, ω, s', h, hs' => by
+    have hs : s = s' := by simpa [iterate_nil, out, pure] using h
+    subst hs
+    refine ⟨out_iterate_capPass_done prop hs' 1 ω, ?_⟩
+    rw [time_iterate_capPass_done prop hs' 1 ω, time_iterate_capPass_done prop hs' 0 ω]
+  | T + 1, s, ω, s', h, hs' => by
+    have hc : ∀ n, List.replicate (n + 1) () = () :: List.replicate n () := fun _ => rfl
+    rw [hc, out_iterate_cons] at h
+    obtain ⟨s₁, h₁, h₂⟩ := Option.bind_eq_some_iff.1 h
+    obtain ⟨ih1, ih2⟩ := iterate_capPass_succ prop T s₁ (odds ω) s' h₂ hs'
+    obtain ⟨⟨y, k⟩, hy, hy1⟩ := Option.map_eq_some_iff.1 h₁
+    simp only at hy1
+    subst hy1
+    refine ⟨?_, ?_⟩
+    · rw [hc, out_iterate_cons, h₁]
+      exact ih1
+    · conv_rhs => rw [hc T, time_iterate_cons, hy]
+      conv_lhs => rw [hc (T + 1), time_iterate_cons, hy]
+      simp only [Option.elim_some]
+      rw [ih2]
+
+/-- **Once the capped loop has accepted, more attempts change nothing**: if `capLoop T prop`
+returns `some a` on `ω`, so does `capLoop (T + n) prop`, at the same time. -/
+theorem capLoop_add_of_some [Sized α] {prop : Comp (Option (Option α))} {T : ℕ}
+    {ω : ℕ → Bool} {a : α} (h : (capLoop T prop).out ω = some (some a)) (n : ℕ) :
+    (capLoop (T + n) prop).out ω = some (some a) ∧
+      (capLoop (T + n) prop).time ω = (capLoop T prop).time ω := by
+  induction n with
+  | zero => exact ⟨h, rfl⟩
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := ih
+    rw [← h2]
+    unfold capLoop at h1 ⊢
+    rw [out_bind] at h1
+    obtain ⟨s, hs, hj⟩ := Option.bind_eq_some_iff.1 h1
+    have hsj : s = some (some a) := by
+      simp only [out, pure, Option.map_some, Option.some.injEq] at hj
+      rcases s with _ | _ | b
+      · cases hj
+      · cases hj
+      · cases hj; rfl
+    subst hsj
+    obtain ⟨e1, e2⟩ := iterate_capPass_succ prop (T + n) (some none) (evens ω) _ hs (by simp)
+    refine ⟨?_, ?_⟩
+    · rw [show T + (n + 1) = T + n + 1 by omega, out_bind, e1]; rfl
+    · rw [show T + (n + 1) = T + n + 1 by omega, time_bind_eq, time_bind_eq]
+      obtain ⟨⟨y, k⟩, hy, hy1⟩ : ∃ p, iterate (capPass prop) (List.replicate (T + n) ()) (some none)
+          (evens ω) = some p ∧ p.1 = some (some a) := by
+        simp only [out, Option.map_eq_some_iff] at hs
+        exact hs
+      obtain ⟨⟨y', k'⟩, hy', hy1'⟩ : ∃ p, iterate (capPass prop) (List.replicate (T + n + 1) ())
+          (some none) (evens ω) = some p ∧ p.1 = some (some a) := by
+        simp only [out, Option.map_eq_some_iff] at e1
+        exact e1
+      simp only at hy1 hy1'
+      subst hy1 hy1'
+      have := e2
+      simp only [time, hy, hy', Option.elim_some] at this
+      simp only [hy, hy', Option.elim_some, this]
+
+/-! ### The uncapped loop -/
+
+open Classical in
+/-- **The uncapped loop** (§2.1, PDF p. 8: "repeat until `u < K`"): run `prop` until an attempt
+accepts, attempt `j` reading the same coins as in `capLoop`. On a coin sequence on which some
+attempt accepts, the run is that of `capLoop T prop` for the least `T` that returns a value (its
+value and its cost: the attempts up to the accepting one). When no attempt accepts the run
+diverges (`none`): the cost model's divergence. An attempt that times out (`none`, not a
+rejection) ends every capped loop without a value, so the uncapped loop then diverges. -/
+noncomputable def untilLoop [Sized α] (prop : Comp (Option (Option α))) : Comp α := fun ω =>
+  if h : ∃ T a, (capLoop T prop).out ω = some (some a) then
+    (capLoop (Nat.find h) prop ω).bind fun p => p.1.map fun a => (a, p.2)
+  else none
+
+/-- **The run of the uncapped loop is that of the least accepting cap**: if some cap accepts on
+`ω`, there is a least `T₀` that does, and the uncapped loop returns its value at its cost. -/
+theorem untilLoop_eq_of_accept [Sized α] {prop : Comp (Option (Option α))} {ω : ℕ → Bool}
+    (h : ∃ T a, (capLoop T prop).out ω = some (some a)) :
+    ∃ T₀ a k, (∀ T < T₀, ∀ b, (capLoop T prop).out ω ≠ some (some b)) ∧
+      capLoop T₀ prop ω = some (some a, k) ∧ untilLoop prop ω = some (a, k) := by
+  classical
+  obtain ⟨a, ha⟩ := Nat.find_spec h
+  obtain ⟨⟨x, k⟩, hx, hx1⟩ := Option.map_eq_some_iff.1 ha
+  simp only at hx1
+  subst hx1
+  refine ⟨Nat.find h, a, k, fun T hT b hb => Nat.find_min h hT ⟨b, hb⟩, hx, ?_⟩
+  unfold untilLoop
+  rw [dite_eq_left_of_eq_true (eq_true h)]
+  simp only [hx]
+  rfl
+
+/-- **The uncapped loop accepts `a` when some cap does**, and then its time is that cap's
+time. -/
+theorem untilLoop_of_capLoop [Sized α] {prop : Comp (Option (Option α))} {ω : ℕ → Bool} {T : ℕ}
+    {a : α} (hT : (capLoop T prop).out ω = some (some a)) :
+    (untilLoop prop).out ω = some a ∧ (untilLoop prop).time ω = (capLoop T prop).time ω := by
+  obtain ⟨T₀, b, k, hmin, hb, hu⟩ := untilLoop_eq_of_accept ⟨T, a, hT⟩
+  have hle : T₀ ≤ T := by
+    by_contra hlt
+    exact hmin T (by omega) a hT
+  have hb' : (capLoop T₀ prop).out ω = some (some b) := by simp [out, hb]
+  obtain ⟨e1, e2⟩ := capLoop_add_of_some hb' (T - T₀)
+  rw [Nat.add_sub_cancel' hle] at e1 e2
+  rw [hT] at e1
+  cases e1
+  refine ⟨by simp [out, hu], ?_⟩
+  rw [e2]
+  simp [time, hu, hb]
+
+theorem untilLoop_out_eq_some_iff [Sized α] {prop : Comp (Option (Option α))} {ω : ℕ → Bool}
+    {a : α} : (untilLoop prop).out ω = some a ↔ ∃ T, (capLoop T prop).out ω = some (some a) := by
+  constructor
+  · intro hu
+    by_cases h : ∃ T a, (capLoop T prop).out ω = some (some a)
+    · obtain ⟨T₀, b, k, -, hb, hu'⟩ := untilLoop_eq_of_accept h
+      rw [show (untilLoop prop).out ω = some b by simp [out, hu']] at hu
+      cases hu
+      exact ⟨T₀, by simp [out, hb]⟩
+    · have : untilLoop prop ω = none := by
+        classical
+        unfold untilLoop; rw [dite_eq_right_of_eq_false (eq_false h)]
+      simp [out, this] at hu
+  · rintro ⟨T, hT⟩
+    exact (untilLoop_of_capLoop hT).1
+
+/-- No cap accepts: the uncapped loop diverges. -/
+theorem untilLoop_eq_none [Sized α] {prop : Comp (Option (Option α))} {ω : ℕ → Bool}
+    (h : ∀ T a, (capLoop T prop).out ω ≠ some (some a)) : untilLoop prop ω = none := by
+  classical
+  unfold untilLoop
+  rw [dite_eq_right_of_eq_false (eq_false (by push Not; exact h))]
+
+/-- **Space of the uncapped loop**: a run that returns has the space of a capped loop. -/
+theorem untilLoop_space_le [Sized α] {prop : Comp (Option (Option α))} {S : ℕ∞}
+    (hS : ∀ T ω, (capLoop T prop).space ω ≤ S) (ω : ℕ → Bool) {a : α}
+    (h : (untilLoop prop).out ω = some a) : (untilLoop prop).space ω ≤ S := by
+  obtain ⟨T, hT⟩ := untilLoop_out_eq_some_iff.1 h
+  obtain ⟨T₀, b, k, -, hb, hu⟩ := untilLoop_eq_of_accept ⟨T, a, hT⟩
+  have := hS T₀ ω
+  simp only [space, hb, Option.elim_some] at this
+  simpa [space, hu] using this
+
+theorem meas_untilLoop [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Meas) :
+    (untilLoop prop).Meas := by
+  have hm := meas_capLoop hp
+  set F : Option (Option α × Cost) → Option (α × Cost) := fun o =>
+    o.bind fun p => p.1.map fun a => (a, p.2) with hF
+  set Acc : ℕ → Set (ℕ → Bool) := fun T => {ω | ∃ a, (capLoop T prop).out ω = some (some a)}
+  have hAcc : ∀ T, MeasurableSet (Acc T) := fun T => by
+    have := (hm T).measurableSet_out (fun o => ∃ a, o = some a)
+    convert this using 1
+    ext ω
+    simp only [Acc, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨a, ha⟩; exact ⟨some a, ha, a, rfl⟩
+    · rintro ⟨v, hv, a, rfl⟩; exact ⟨a, hv⟩
+  have hval : ∀ ω T, ω ∈ Acc T → (∀ T' < T, ω ∉ Acc T') →
+      untilLoop prop ω = F (capLoop T prop ω) := by
+    intro ω T h1 h2
+    obtain ⟨a, ha⟩ := h1
+    obtain ⟨T₀, b, k, hmin, hb, hu⟩ := untilLoop_eq_of_accept ⟨T, a, ha⟩
+    have hT : T₀ = T := by
+      rcases lt_trichotomy T₀ T with hl | he | hl
+      · exact absurd ⟨b, by simp [out, hb]⟩ (h2 T₀ hl)
+      · exact he
+      · exact absurd ha (hmin T hl a)
+    subst hT
+    rw [hu, hb]
+    rfl
+  have hnone : ∀ ω, (∀ T, ω ∉ Acc T) → untilLoop prop ω = none := fun ω h =>
+    untilLoop_eq_none fun T a ha => h T ⟨a, ha⟩
+  have hfirst : ∀ ω, (∃ T, ω ∈ Acc T) → ∃ T, ω ∈ Acc T ∧ ∀ T' < T, ω ∉ Acc T' := by
+    classical
+    intro ω h
+    exact ⟨Nat.find h, Nat.find_spec h, fun T' hT' => Nat.find_min h hT'⟩
+  refine ⟨?_, fun s => ?_⟩
+  · refine ((Set.countable_iUnion fun T => (hm T).1.image F).insert none).mono ?_
+    rintro _ ⟨ω, rfl⟩
+    by_cases h : ∃ T, ω ∈ Acc T
+    · obtain ⟨T, h1, h2⟩ := hfirst ω h
+      refine Set.mem_insert_of_mem _ (Set.mem_iUnion.2 ⟨T, ⟨capLoop T prop ω, ⟨ω, rfl⟩, ?_⟩⟩)
+      exact (hval ω T h1 h2).symm
+    · exact Set.mem_insert_iff.2 (Or.inl (hnone ω (not_exists.1 h)))
+  · have hset : {ω | untilLoop prop ω ∈ s} =
+        (⋃ T, ((Acc T ∩ ⋂ T' ∈ Finset.range T, (Acc T')ᶜ) ∩
+          {ω | capLoop T prop ω ∈ F ⁻¹' s})) ∪ ((⋃ T, Acc T)ᶜ ∩ {_ω | none ∈ s}) := by
+      ext ω
+      simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_iUnion, Set.mem_inter_iff,
+        Set.mem_iInter, Set.mem_compl_iff, Finset.mem_range, Set.mem_preimage]
+      constructor
+      · intro hω
+        by_cases h : ∃ T, ω ∈ Acc T
+        · obtain ⟨T, h1, h2⟩ := hfirst ω h
+          exact Or.inl ⟨T, ⟨h1, h2⟩, by rw [← hval ω T h1 h2]; exact hω⟩
+        · refine Or.inr ⟨h, ?_⟩
+          rw [hnone ω (not_exists.1 h)] at hω
+          exact hω
+      · rintro (⟨T, ⟨h1, h2⟩, h3⟩ | ⟨h1, h2⟩)
+        · rw [hval ω T h1 h2]; exact h3
+        · rw [hnone ω (not_exists.1 h1)]; exact h2
+    show MeasurableSet {ω | untilLoop prop ω ∈ s}
+    rw [hset]
+    refine MeasurableSet.union (MeasurableSet.iUnion fun T => ?_) ?_
+    · refine MeasurableSet.inter (MeasurableSet.inter (hAcc T) ?_) ((hm T).2 (F ⁻¹' s))
+      exact MeasurableSet.biInter (Set.to_countable _) fun T' _ => (hAcc T').compl
+    · exact (MeasurableSet.iUnion hAcc).compl.inter (MeasurableSet.const _)
+
+/-! ### The law, the halting probability and the expected time of the uncapped loop -/
+
+theorem untilLoop_setOf_eq [Sized α] (prop : Comp (Option (Option α))) (a : α) :
+    {ω | (untilLoop prop).out ω = some a} =
+      ⋃ T, {ω | (capLoop T prop).out ω = some (some a)} := by
+  ext ω
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+  exact untilLoop_out_eq_some_iff
+
+theorem capLoop_setOf_mono [Sized α] (prop : Comp (Option (Option α))) (a : α) :
+    Monotone fun T => {ω | (capLoop T prop).out ω = some (some a)} :=
+  monotone_nat_of_le_succ fun _ _ hω => (capLoop_add_of_some hω 1).1
+
+/-- **The law of the uncapped loop is the limit of the capped laws.** -/
+theorem outProb_untilLoop [Sized α] (prop : Comp (Option (Option α))) (a : α) :
+    (untilLoop prop).outProb (· = a) = ⨆ T, sampleProb (capLoop T prop) a := by
+  have h : {ω | ∃ v, (untilLoop prop).out ω = some v ∧ v = a} =
+      {ω | (untilLoop prop).out ω = some a} := by
+    ext ω; simp
+  rw [Comp.outProb, h, untilLoop_setOf_eq, (capLoop_setOf_mono prop a).measure_iUnion]
+  rfl
+
+/-- On a run that returns, the time of the uncapped loop is that of every large cap. -/
+theorem untilLoop_time_le_liminf [Sized α] {prop : Comp (Option (Option α))} {ω : ℕ → Bool}
+    {a : α} (h : (untilLoop prop).out ω = some a) :
+    ((untilLoop prop).time ω : ℝ≥0∞) ≤
+      Filter.liminf (fun T => ((capLoop T prop).time ω : ℝ≥0∞)) Filter.atTop := by
+  obtain ⟨T, hT⟩ := untilLoop_out_eq_some_iff.1 h
+  have hu := (untilLoop_of_capLoop hT).2
+  refine Filter.le_liminf_of_le (by isBoundedDefault)
+    (Filter.eventually_atTop.2 ⟨T, fun T' hT' => ?_⟩)
+  obtain ⟨-, e⟩ := capLoop_add_of_some hT (T' - T)
+  rw [Nat.add_sub_cancel' hT'] at e
+  rw [hu, e]
+
+/-- **Expected time of the uncapped loop** (Fatou): if it halts with probability `1` and every
+large cap has expected time `≤ e`, so has the uncapped loop. -/
+theorem expTime_untilLoop_le [Sized α] {prop : Comp (Option (Option α))} (hp : prop.Meas)
+    {e : ℝ≥0∞} (hhalt : (untilLoop prop).outProb (fun _ => True) = 1)
+    (he : ∀ᶠ T in Filter.atTop, (capLoop T prop).expTime ≤ e) :
+    (untilLoop prop).expTime ≤ e := by
+  have hs := (meas_untilLoop hp).measurableSet_out (fun _ : α => True)
+  have hae : ∀ᵐ ω ∂coinMeasure, ∃ a, (untilLoop prop).out ω = some a := by
+    have h0 := (prob_compl_eq_zero_iff hs).2 hhalt
+    refine measure_mono_null (fun ω hω => ?_) h0
+    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, and_true, not_exists] at hω ⊢
+    exact hω
+  calc (untilLoop prop).expTime
+      = ∫⁻ ω, ((untilLoop prop).time ω : ℝ≥0∞) ∂coinMeasure := rfl
+    _ ≤ ∫⁻ ω, Filter.liminf (fun T => ((capLoop T prop).time ω : ℝ≥0∞)) Filter.atTop
+          ∂coinMeasure :=
+        lintegral_mono_ae (hae.mono fun ω ⟨_, ha⟩ => untilLoop_time_le_liminf ha)
+    _ ≤ Filter.liminf (fun T => (capLoop T prop).expTime) Filter.atTop :=
+        lintegral_liminf_le fun T => (meas_capLoop hp T).measurable_time
+    _ ≤ e := Filter.liminf_le_of_frequently_le' he.frequently
+
 end Comp
 
 
@@ -575,9 +884,9 @@ open _root_.IntegerFactorization.Comp
 `k < K`, almost surely, with `Pr[none] = f` and `Pr[some k] = (1 − f)/K`. -/
 theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     ∑ v ∈ insert none ((Finset.range K).image some),
-      (prim.uniform K T hK hT).1.outProb (· = v) = 1 := by
-  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniform K T hK hT).2
-  set U := (prim.uniform K T hK hT).1
+      (prim.uniformCapped K T hK hT).1.outProb (· = v) = 1 := by
+  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniformCapped K T hK hT).2
+  set U := (prim.uniformCapped K T hK hT).1
   rw [Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
   have : ∀ k ∈ Finset.range K, U.outProb (· = some k) = (1 - failProb U) / K := by
@@ -591,10 +900,11 @@ theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (h
 /-- Integrating against the capped uniform sampler's output. -/
 theorem Primitives.lintegral_uniform (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
     (h : Option ℕ → ℝ≥0∞) :
-    ∫⁻ ω, ((prim.uniform K T hK hT).1.out ω).elim 0 h ∂coinMeasure =
-      h none * failProb (prim.uniform K T hK hT).1 +
-        ∑ k ∈ Finset.range K, h (some k) * ((1 - failProb (prim.uniform K T hK hT).1) / K) := by
-  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniform K T hK hT).2
+    ∫⁻ ω, ((prim.uniformCapped K T hK hT).1.out ω).elim 0 h ∂coinMeasure =
+      h none * failProb (prim.uniformCapped K T hK hT).1 +
+        ∑ k ∈ Finset.range K,
+          h (some k) * ((1 - failProb (prim.uniformCapped K T hK hT).1) / K) := by
+  obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniformCapped K T hK hT).2
   rw [lintegral_out_eq_sum hm _ (ae_mem_of_sum hm _ (prim.uniform_sum K T hK hT)),
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
