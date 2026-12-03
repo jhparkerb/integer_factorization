@@ -332,19 +332,20 @@ open Classical in
 probability `f_i`, else uniform on `{0, …, 2K_i}`). -/
 theorem outProb_boxPropC [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
     (Q : Option (Option (ℤ × ℤ)) → Prop) :
-    (X.boxPropC prim E bd).outProb Q =
+    (X.boxPropAt prim E bd).outProb Q =
       (if Q none then 1 else 0) *
-          failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1 +
+          failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1 +
         ∑ u₁ ∈ Finset.range (2 * bd.2.1.toNat + 1),
           ((if Q none then 1 else 0) *
-              failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 +
+              failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 +
             ∑ u₂ ∈ Finset.range (2 * bd.2.2.toNat + 1),
               (if Q (boxRes E bd u₁ u₂) then 1 else 0) *
-                ((1 - failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+                ((1 - failProb
+                    (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1) /
                   (2 * bd.2.2.toNat + 1 : ℕ))) *
-          ((1 - failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+          ((1 - failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
             (2 * bd.2.1.toNat + 1 : ℕ)) := by
-  unfold boxPropC
+  unfold boxPropAt boxPropC
   rw [prim.outProb_drawU_bind _ _ (by omega) hT (fun o => by
     rcases o with _ | u₁
     · exact Comp.meas_pure _
@@ -424,11 +425,11 @@ theorem sum_boxRes_eq {q rq : ℕ} (hq : 0 < q) {E : ℤ} (hE : E = (X.C.P.Efun 
 /-- `(1 − f)/(2K + 1)`: the probability that a capped draw on `{0, …, 2K}` returns a given
 value. -/
 noncomputable def cU (K T : ℕ) (hT : 1 ≤ T) : ℝ≥0∞ :=
-  (1 - failProb (prim.uniform (2 * K + 1) T (by omega) hT).1) / (2 * K + 1 : ℕ)
+  (1 - failProb (prim.uniformCapped (2 * K + 1) T (by omega) hT).1) / (2 * K + 1 : ℕ)
 
 /-- The timeout probability `f` of a capped draw on `{0, …, 2K}`. -/
 noncomputable def fU (K T : ℕ) (hT : 1 ≤ T) : ℝ≥0∞ :=
-  failProb (prim.uniform (2 * K + 1) T (by omega) hT).1
+  failProb (prim.uniformCapped (2 * K + 1) T (by omega) hT).1
 
 open Classical in
 /-- **The proposal is uniform on `Λ_{q,r_q} ∩ B_q`** (Lemma 3.6(2), PDF p. 24: "an exact
@@ -438,7 +439,7 @@ accepted. -/
 theorem boxPropC_accept [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
     {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (w : ℤ × ℤ) :
-    (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
+    (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some (some w)) =
       (if w ∈ X.C.P.latBox q rq then 1 else 0) *
         (cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) := by
   rw [X.outProb_boxPropC prim hT]
@@ -499,7 +500,7 @@ theorem n_mul_cU (K T : ℕ) (hT : 1 ≤ T) :
     (ENNReal.natCast_ne_top _)]
 
 theorem fU_le (K T : ℕ) (hT : 1 ≤ T) : fU prim K T hT ≤ 2⁻¹ ^ T :=
-  (prim.uniform (2 * K + 1) T (by omega) hT).2.2.1.le
+  (prim.uniformCapped (2 * K + 1) T (by omega) hT).2.2.1.le
 
 /-- `n₁ n₂ c₂ c₁ = (1 − f₂)(1 − f₁) ≤ 1`. -/
 theorem nn_mul_cc_le (K₁ K₂ T : ℕ) (hT : 1 ≤ T) :
@@ -516,7 +517,7 @@ open Classical in
 /-- One proposal times out (an inner coordinate draw timed out) with probability
 `≤ f₁ + f₂ ≤ 2 · 2^{−T_el}`. -/
 theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData) :
-    (X.boxPropC prim E bd).outProb (· = none) ≤ 2 * 2⁻¹ ^ X.C.P.Tel := by
+    (X.boxPropAt prim E bd).outProb (· = none) ≤ 2 * 2⁻¹ ^ X.C.P.Tel := by
   rw [X.outProb_boxPropC prim hT]
   have hn : ∀ u₁ u₂, (boxRes E bd u₁ u₂ = none) = False := by
     intro u₁ u₂; unfold boxRes; split_ifs <;> simp
@@ -527,10 +528,10 @@ theorem boxPropC_timeout [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : �
   have hc := n_mul_cU prim bd.2.1.toNat X.C.P.Tel hT
   unfold fU cU at *
   have e : ((2 * bd.2.1.toNat + 1 : ℕ) : ℝ≥0∞) *
-      (failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 *
-        ((1 - failProb (prim.uniform (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
+      (failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 *
+        ((1 - failProb (prim.uniformCapped (2 * bd.2.1.toNat + 1) X.C.P.Tel (by omega) hT).1) /
           (2 * bd.2.1.toNat + 1 : ℕ))) ≤
-      failProb (prim.uniform (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 := by
+      failProb (prim.uniformCapped (2 * bd.2.2.toNat + 1) X.C.P.Tel (by omega) hT).1 := by
     rw [mul_left_comm, hc]
     exact mul_le_of_le_one_right' tsub_le_self
   push_cast at e ⊢
@@ -542,7 +543,7 @@ open Classical in
 theorem boxPropC_reject [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q)
     {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
-    (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) =
+    (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) =
       (((2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) -
           (X.C.P.latBox q rq).card : ℕ) : ℝ≥0∞) *
         (cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) := by
@@ -585,7 +586,7 @@ theorem boxPropC_reject_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂)
     (h825 : (2 * (kVal E v₁).toNat + 1) * (2 * (kVal E v₂).toNat + 1) ≤
       825 * (X.C.P.latBox q rq).card) :
-    (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) ≤
+    (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some none) ≤
       824 / 825 := by
   rw [X.boxPropC_reject prim hT hq hE hb]
   have hnc := nn_mul_cc_le prim (kVal E v₁).toNat (kVal E v₂).toNat X.C.P.Tel hT
@@ -612,7 +613,8 @@ theorem boxDrawC_none_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq :
       825 * (X.C.P.latBox q rq).card) :
     (X.boxDrawC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = none) ≤
       X.C.P.Tbox * (2 * 2⁻¹ ^ X.C.P.Tel) + (824 / 825) ^ X.C.P.Tbox := by
-  refine (Comp.capLoop_none_le _ (X.ok_boxPropC prim _ _).1).trans (add_le_add ?_ ?_)
+  rw [outProb_boxDrawC]
+  refine (Comp.capLoop_none_le _ (X.ok_boxPropC prim _ _ _ _).1).trans (add_le_add ?_ ?_)
   · exact _root_.mul_le_mul_right (X.boxPropC_timeout prim hT _ _) _
   · exact pow_le_pow_left₀ (by simp) (X.boxPropC_reject_le prim hT hq hE hb h825) _
 
@@ -625,11 +627,10 @@ theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : �
       (if w ∈ X.C.P.latBox q rq then 1 else 0) *
         ((cU prim (kVal E v₂).toNat X.C.P.Tel hT * cU prim (kVal E v₁).toNat X.C.P.Tel hT) *
           ∑ k ∈ Finset.range X.C.P.Tbox,
-            (X.boxPropC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
+            (X.boxPropAt prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb
               (· = some none) ^ k) := by
-  unfold boxDrawC
-  rw [Comp.capLoop_some _ (X.ok_boxPropC prim _ _).1, X.boxPropC_accept prim hT hq hE hb,
-    mul_assoc]
+  rw [outProb_boxDrawC, Comp.capLoop_some _ (X.ok_boxPropC prim _ _ _ _).1,
+    X.boxPropC_accept prim hT hq hE hb, mul_assoc]
 
 end DescCtx
 

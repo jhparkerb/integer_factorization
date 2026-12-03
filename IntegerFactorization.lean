@@ -151,6 +151,8 @@ import IntegerFactorization.Sec6.DescentCostTrial
 import IntegerFactorization.Sec6.DescentCostTree
 import IntegerFactorization.Sec6.DescentCostRoot
 import IntegerFactorization.Sec6.DescentCostBound
+import IntegerFactorization.Sec6.DescentVisits
+import IntegerFactorization.Sec6.Lemma461
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec6.Step3DetC

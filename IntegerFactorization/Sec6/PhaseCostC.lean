@@ -34,7 +34,7 @@ variable {P : Params}
 theorem X_N (D : SetupData P) : D.1.X.C.N = P.N := by show D.1.C.P.N = P.N; rw [D.1.hP]
 
 /-- The stored data of Steps 1–2 (every coin sequence) gives what Step 3 uses on every coin
-sequence: `G ≤ g₀, g₁ ≤ N`, `h̄ᵢ < 3`, `‖c̃⁽ι⁾‖_∞ ≤ W + 1` (`DescHypAll`); `R_tot = D_row + 3` with
+sequence: `G ≤ g₀, g₁ ≤ N`, `h̄ᵢ < 3`, `c̃⁽ι⁾ ∈ L̃_N ∩ B̃` (`DescHypAll`); `R_tot = D_row + 3` with
 the stored lists (Step 2, PDF p. 45); `R_tot ≤ L_N(1/3, 18.1)`, `M_cap ≤ L_N(1/3, 21.15)`; the
 primes and factor-base primes `≤ B < N`; `|c_{ι,i}| ≤ 2M ≤ N`; the characters' `ℓ, s ≤ x_ch`
 (`I_ch(ι)`). -/
@@ -46,11 +46,11 @@ theorem step3HypAll_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : Se
   have hMN := two_M_le hP hL
   have hlists := h.lists
   have hcaps := h.caps
-  refine ⟨⟨⟨?_, ?_⟩, h.hbar, fun ι i => ?_⟩, ?_, ?_, ?_, ?_, ?_, h.g_range.2.2.1, h.g_range.2.2.2,
+  refine ⟨⟨⟨?_, ?_⟩, h.hbar, fun ι => ?_⟩, ?_, ?_, ?_, ?_, ?_, h.g_range.2.2.1, h.g_range.2.2.2,
     fun ι i => ?_, fun ι j => ?_⟩
   · rw [X_N]; exact h.g_range.2.2.1
   · rw [X_N]; exact h.g_range.2.2.2
-  · have := h.c_le ι i; rw [hXP]; exact this
+  · exact h.c_mem ι
   · rw [hcaps, hlists]; rfl
   · rw [hcaps]; exact h.Rtot_le
   · rw [hcaps]; exact h.Mcap_le
@@ -91,14 +91,17 @@ theorem step3HypAll_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : Se
 Lemma 4.2(2)). -/
 theorem step3Hyp_of (hP : P.Spec) (hL : LargeN P.N) {D : SetupData P} (h : SetupOK P D) :
     Step3Hyp D :=
-  ⟨step3HypAll_of hP hL h.all, h.hyp, D.1.C.LNBt_subset (h.lnbt .one),
-    D.1.C.LNBt_subset (h.lnbt .two)⟩
+  ⟨step3HypAll_of hP hL h.all, h.hyp, D.1.C.LNBt_subset (h.all.c_mem .one),
+    D.1.C.LNBt_subset (h.all.c_mem .two)⟩
 
 /-- The every-coin-sequence data of Steps 1–3 gives Steps 4–5's space hypotheses. -/
 theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3OutAll D (.ok (zs, acc))) : Step45HypAll D zs acc := by
   obtain ⟨ha, -, hrec, -, -, hz⟩ := h3.2 zs acc rfl
-  refine ⟨⟨h.g_range.2.2.1, h.g_range.2.2.2⟩, h.coeff_le, ha.le, ?_, fun x hx => ?_, hz⟩
+  refine ⟨⟨h.g_range.2.2.1, h.g_range.2.2.2⟩, h.coeff_le, fun ι => ?_, ha.le, ?_,
+    congrArg Prod.fst h.lists, fun x hx => ?_, hz⟩
+  · rw [(PolyCtx.ftil_map_three D.1.C (D.1.X.vec ι)).trans (D.1.C.fX_map_three (D.1.X.vec ι))]
+    exact h.h0.2.1
   · rw [h.caps]; exact h.Rtot_le
   · obtain ⟨-, -, -, -, -, hlen, hy, -⟩ := hrec x hx
     refine ⟨hlen, fun y hy' => ⟨(hy y hy').2, fun w hw => ?_⟩⟩
@@ -110,7 +113,8 @@ theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
 theorem step45Hyp_of {D : SetupData P} (h : SetupOK P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3Out D (.ok (zs, acc))) : Step45Hyp D zs acc := by
   obtain ⟨ha, -, hrec, -, -, -⟩ := h3.1.2 zs acc rfl
-  refine ⟨h.hyp, h.lnbt .one, h.lnbt .two, ha.le, ?_, fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
+  refine ⟨h.hyp, h.all.c_mem .one, h.all.c_mem .two, ha.le, ?_, congrArg Prod.fst h.all.lists,
+    fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
     fun y hy => h3.2 zs acc rfl x hx y hy⟩⟩
   rw [h.all.caps]; exact h.all.Rtot_le
 

@@ -57,8 +57,6 @@ structure Keep where
 
 /-- The keep-list: declarations `docs/costs.md` cites as supporting evidence. -/
 def keep : List Keep := [
-  ⟨`IntegerFactorization.lemma_5_2_alg,
-    "costs.md §B, Lemma 5.2 row: Lemma 5.2 as the paper states it (value and cost of prim.sqrtC)"⟩,
   ⟨`IntegerFactorization.nonempty_detPrimitives,
     "costs.md §B: each deterministic primitive charged exactly its stated bound is satisfiable"⟩,
   ⟨`IntegerFactorization.PolyCtx.space_lapSampler_le,

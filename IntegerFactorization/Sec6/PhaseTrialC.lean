@@ -263,19 +263,28 @@ instance : Sized TrOut :=
     | .reject z => 1 + Sized.bits z
     | .accept z a => 1 + Sized.bits z + Sized.bits a⟩
 
-/-- `z_m ∼ Unif({1, …, N − 1})`: `u ∼ Unif({0, …, N − 2})` by the §2.1 uniform primitive capped
-at `⌈10(L̂₁+1)²⌉` attempts (`none` on timeout), and `z_m = u + 1` (§2.1 `add`). -/
-noncomputable def drawZC : Comp (Option ℕ) :=
-  prim.drawU (P.N - 1) P.Tel >>=ᶜ fun o => match o with
+/-- The draw of `z_m ∼ Unif({1, …, N − 1})` from the bound `K = N − 1`: `u ∼ Unif({0, …, K − 1})`
+by the §2.1 uniform primitive capped at `⌈10(L̂₁+1)²⌉` attempts (`none` on timeout), and
+`z_m = u + 1` (§2.1 `add`). -/
+noncomputable def drawZTail (K : ℕ) : Comp (Option ℕ) :=
+  prim.drawU K P.Tel >>=ᶜ fun o => match o with
   | none => Comp.pure none
   | some u => (prim.add u 1).run >>=ᶜ fun z => Comp.pure (some z.toNat)
 
-theorem ok_drawZC : (drawZC prim (P := P)).Ok := by
-  unfold drawZC
+/-- `z_m ∼ Unif({1, …, N − 1})`: the bound `N − 1` by the §2.1 subtraction (`prim.subC`), then
+`drawZTail`. -/
+noncomputable def drawZC : Comp (Option ℕ) :=
+  prim.subC (P.N : ℤ) 1 >>=ᶜ fun nm => drawZTail prim (P := P) nm.toNat
+
+theorem ok_drawZTail (K : ℕ) : (drawZTail prim (P := P) K).Ok := by
+  unfold drawZTail
   refine Comp.ok_bind (prim.ok_drawU _ _) fun o => ?_
   rcases o with _ | u
   · exact Comp.ok_pure _
   · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_drawZC : (drawZC prim (P := P)).Ok :=
+  Comp.ok_bind (prim.ok_subC _ _) fun _ => ok_drawZTail prim _
 
 /-- `w_m = z_m² mod N` (§2.1 `mul`, `divmod`). -/
 noncomputable def sqModC (z : ℕ) : Comp ℕ :=

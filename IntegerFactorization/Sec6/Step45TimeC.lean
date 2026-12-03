@@ -481,7 +481,7 @@ theorem tm_yC {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 
     (hEfd : 2 * ((n + P.d + 2) * P.d) + 3 * (n + P.d + 2) + P.d + 4 ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb) (hEb3 : 3 * n + nb + 3 ≤ Eb)
     (hBN : P.B < P.N) (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
-    (rs : List PRel) (β₁ β₂ : ℤ[X])
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (rs : List PRel) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
     (hβ : ∀ j, (β₁.coeff j).natAbs < 2 ^ nb ∧ (β₂.coeff j).natAbs < 2 ^ nb)
@@ -496,9 +496,10 @@ theorem tm_yC {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE : 2 
     (hlG : (rs.flatMap expGTerms).length ≤ mm)
     (hlT : (rs.flatMap fun r => r.trees.map fun x => (r, x)).length ≤ mm)
     (hlS : ∀ ι, (rs.flatMap fun r => sideList r ι).length ≤ mm) :
-    (yC prim σ rs β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
+    (yC prim σ pl rs β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
       (40 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
         6 * (primesB (P := P)).length) * uYZ prim.C E) (InR P.N) := by
+  subst hpl
   have hU := uT_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hn : 1 ≤ n := by
@@ -595,7 +596,8 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb) (hEb3 : 3 * n + nb + 3 ≤ Eb)
     (hBN : P.B < P.N) (hg₀ : σ.C.g₀ ≤ P.N) (hg₁ : σ.C.g₁ ≤ P.N) (hT : 1 ≤ T) (hTE : T ≤ E)
     (hTnE : T + n ≤ E)
-    (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T) (L : List (ZMod P.N × PRel))
+    (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List ℕ) (hzs : ∀ z ∈ zs, z < 2 ^ T)
+    (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X])
     (hcd : ∀ ι, (cdS σ ι).natAbs ≤ 2 * P.N)
     (hcf : ∀ ι i, (cfN σ.C (σ.X.vec ι) i).natAbs ≤ 2 * P.N)
@@ -613,16 +615,17 @@ theorem tm_yzComp {n nb T Eb mm : ℕ} (hN : 2 ≤ P.N) (hNn : P.N < 2 ^ n) (hE 
     (hlG : ((rsOf L (xvec xs lam)).flatMap expGTerms).length ≤ mm)
     (hlT : ((rsOf L (xvec xs lam)).flatMap fun r => r.trees.map fun x => (r, x)).length ≤ mm)
     (hlS : ∀ ι, ((rsOf L (xvec xs lam)).flatMap fun r => sideList r ι).length ≤ mm) :
-    (yzComp prim σ zs ms L xs lam β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
+    (yzComp prim σ pl zs ms L xs lam β₁ β₂).TimeB (6 * P.d * (prim.C * Eb ^ 2) +
       (45 + 20 * mm + 10 * P.d + 2 * (primesB (P := P)).length * mm +
         6 * (primesB (P := P)).length + 4 * L.length) * uYZ prim.C E) (fun _ => True) := by
+  subst hpl
   have hU := uT_facts prim.C E
   obtain ⟨p1, p2, p3⟩ := pow_facts hNn
   have hnE : n ≤ E := by omega
   have hNE : P.N < 2 ^ E := lt_of_lt_of_le hNn (Nat.pow_le_pow_right (by norm_num) hnE)
   have hNE' : ((P.N : ℤ)).natAbs < 2 ^ E := natAbs_natCast_lt hNE
   have hy := tm_yC prim σ hN hNn hE hE3 hEfd hEm hEb hEb3 hBN hg₀ hg₁ hT hTE
-    (rsOf L (xvec xs lam)) β₁ β₂ hcd hcf hβ hβd hpr hnr hcnt hsC hsG hlC hlG hlT hlS
+    _ rfl (rsOf L (xvec xs lam)) β₁ β₂ hcd hcf hβ hβd hpr hnr hcnt hsC hsG hlC hlG hlT hlS
   have htl := tList_length_le (xvec xs lam)
   set tl := (tList (xvec xs lam)).length
   have k1 := Nat.mul_le_mul_right (2 * uYZ prim.C E) htl
@@ -679,16 +682,16 @@ section Gen
 
 variable {P : Params}
 
-theorem ok_step45Cont (σ : Setup P) (zs : List ℕ) (acc : List (ℕ × Acc))
+theorem ok_step45Cont (σ : Setup P) (pl zs : List ℕ) (acc : List (ℕ × Acc))
     (L : List (ZMod P.N × PRel)) (xs : Fin 3 → Fin L.length → ZMod 2)
     (found : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) (prim : Primitives) :
     (match found with
       | none => Comp.pure .fail
-      | some (lam, (β₁, β₂)) => yzComp prim σ zs (acc.map Prod.fst) L xs lam β₁ β₂ :
+      | some (lam, (β₁, β₂)) => yzComp prim σ pl zs (acc.map Prod.fst) L xs lam β₁ β₂ :
         Comp (DOut Bool)).Ok := by
   rcases found with _ | ⟨lam, β₁, β₂⟩
   · exact Comp.ok_pure _
-  · exact ok_yzComp prim σ _ _ _ _ _ _ _
+  · exact ok_yzComp prim σ _ _ _ _ _ _ _ _
 
 /-- One pass of the `λ` loop (PDF p. 46), time: two Lemma 5.2 invocations; the square roots
 it holds are those Lemma 5.2 returns (`Ist`). -/
@@ -805,7 +808,8 @@ def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
 `C R³` (Gaussian elimination) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF p. 49). -/
 theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hK : SqrtCostBound prim K)
-    (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
+    (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P)) {Lr : ℕ} (hLr : lg D.2.1.1 ≤ Lr)
+    (zs : List ℕ) (acc : List (ℕ × Acc)) {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
     (hNn : P.N < 2 ^ n) (hE : 2 ≤ E) (hd1 : 1 ≤ P.d) (hE3 : 3 * n + 2 ≤ E)
     (hEfd : 2 * ((n + P.d + 2) * P.d) + 3 * (n + P.d + 2) + P.d + 4 ≤ E)
     (hEm : prim.C * n + n + 1 ≤ E) (hEb : E ≤ Eb)
@@ -818,9 +822,10 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hbits : ∀ y ∈ acc, ∀ t ∈ y.2.2.1.2, Sized.bits t.2 ≤ T)
     (hmm : (acc.map recCount).sum ≤ mm) (hzs : ∀ z ∈ zs, z < 2 ^ T) :
     (step45C prim D zs acc).TB
-      ((((prim.C * acc.length ^ 3 : ℕ) : ℕ∞) : ℝ≥0∞) +
+      (((prim.C * (Lr + 2) ^ 2 : ℕ) : ℝ≥0∞) +
+        ((((prim.C * acc.length ^ 3 : ℕ) : ℕ∞) : ℝ≥0∞) +
         (14 * ENNReal.ofReal (K * P.d ^ 3 * (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K) +
-          ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) : ℝ≥0∞)))
+          ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) : ℝ≥0∞))))
       (fun _ => True) := by
   set B := FormField.Bbit P.d P.M P.N mm
   set e := ENNReal.ofReal (K * P.d ^ 3 * (B : ℝ) ^ 2 + K)
@@ -848,14 +853,25 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     have hK0 : (0 : ℝ) ≤ K * P.d ^ 3 := by have := hK.1; positivity
     have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h0 hB' 2) hK0
     linarith
+  have hdr : (((D.2.1.1 : ℕ) : ℤ) - 3).toNat = D.2.1.1 - 3 := by omega
   unfold step45C
+  refine Comp.TB.bind (Q := (· = ((D.2.1.1 : ℕ) : ℤ) - 3))
+    ((Comp.DetB.tb (detB_subC_three prim hLr)) (prim.meas_subC _ _)) (fun dr => ?_)
+    (fun dr hdr' => ?_)
+  · refine Comp.meas_bind (Comp.ok_charge _ _ _).1 fun ok => ?_
+    rcases ok with _ | xs
+    · exact Comp.meas_pure _
+    · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
+        ok_step45Cont D.1 D.2.2.1 zs acc _ xs found prim).1
+  subst hdr'
+  rw [hdr]
   refine Comp.TB.bind (Q := (· = Gauss.gaussKernel (storedV acc (D.2.1.1 - 3))))
     (by unfold gaussC; rw [← hlen]; exact StatedCost.tb_charge _ _) (fun ok => ?_)
     (fun ok hok => ?_)
   · rcases ok with _ | xs
     · exact Comp.meas_pure _
     · exact (Comp.ok_bind (Comp.ok_iterate (ok_lamPass prim D.1 _ xs) _ _) fun found =>
-        ok_step45Cont D.1 zs acc _ xs found prim).1
+        ok_step45Cont D.1 D.2.2.1 zs acc _ xs found prim).1
   rcases ok with _ | xs
   · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
   dsimp only
@@ -864,7 +880,7 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     lambdas none (fun f hf => by cases hf)
   refine (hit.bind (e₂ := ((tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℕ) :
       ℝ≥0∞)) (R := fun _ => True)
-    (fun found => (ok_step45Cont D.1 zs acc _ xs found prim).1)
+    (fun found => (ok_step45Cont D.1 D.2.2.1 zs acc _ xs found prim).1)
     (fun found hfound => ?_)).mono ?_ fun _ _ => trivial
   · rcases found with _ | ⟨lam, β₁, β₂⟩
     · exact (Comp.tb_pure (Q := fun _ => True) trivial).mono zero_le fun _ _ => trivial
@@ -874,11 +890,11 @@ theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     obtain ⟨d1, d2, d3, d4, d5, l1, l2, l3, l4⟩ :=
       yz_data_time (P := P) acc (xvec xs lam) hpair hbits hmm hmT
     have hyz := tm_yzComp prim D.1 (nb := B + 1) hN hNn hE hE3 hEfd hEm hEb hEb3 hBN hg₀ hg₁
-      hT hTE hTnE zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
+      hT hTE hTnE _ hpl zs (acc.map Prod.fst) hzs (accList (P := P) acc) xs lam β₁ β₂ hcd hcf
       (fun j => ⟨natAbs_coeff_lt hc₁ j, natAbs_coeff_lt hc₂ j⟩)
       ⟨natDegree_lt_of_degree_lt hd1 hdeg₁, natDegree_lt_of_degree_lt hd1 hdeg₂⟩
       d1 d2 d3 d4 d5 l1 l2 l3 l4
-    refine (hyz.tb (ok_yzComp prim D.1 _ _ _ _ _ _ _).1).mono ?_ fun _ _ => trivial
+    refine (hyz.tb (ok_yzComp prim D.1 _ _ _ _ _ _ _ _).1).mono ?_ fun _ _ => trivial
     unfold tYZ
     rw [hlen]
   · simp only [lambdas, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
@@ -1116,15 +1132,15 @@ theorem lg_mm_le {N mm : ℕ} (hℓ : 1 ≤ log (N : ℝ)) (hΛ : 0 ≤ Lambda13
 (Lemma 5.2) and `y ≤ L_N(1/3, 37)` (`yz_total`) add up to `≤ L_N(1/3, 55.05)` for
 `R ≤ L_N(1/3, 18.1)`. -/
 theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ in Filter.atTop,
-    ∀ (R : ℝ) (mm : ℕ) (y : ℝ), 0 ≤ R → R ≤ L13 N 18.1 →
+    ∀ (R Lr : ℝ) (mm : ℕ) (y : ℝ), 0 ≤ R → R ≤ L13 N 18.1 → 0 ≤ Lr → Lr ≤ L13 N 18.1 →
     (mm : ℝ) ≤ R * (2 * (Params.ofN N).r0 * (exp (log (log (N : ℝ)) ^ 2) + 1)) →
     y ≤ L13 N 37 →
-    C * R ^ 3 + 14 * (K * (Params.ofN N).d ^ 3 *
+    C * (Lr + 2) ^ 2 + (C * R ^ 3 + 14 * (K * (Params.ofN N).d ^ 3 *
         (FormField.Bbit (Params.ofN N).d (Params.ofN N).M N mm : ℝ) ^ 2 + K) +
-      y ≤ L13 N 55.05 := by
+      y) ≤ L13 N 55.05 := by
   filter_upwards [eventually_LargeN, Filter.eventually_gt_atTop Nalg,
-    polylog_le_L13 (C + 14 * 13000 * K + 2) 11 (show (0 : ℝ) < 0.74 by norm_num)]
-    with N hL hN hpoly R mm y hR0 hR hmm hy
+    polylog_le_L13 (10 * C + 14 * 13000 * K + 2) 11 (show (0 : ℝ) < 0.74 by norm_num)]
+    with N hL hN hpoly R Lr mm y hR0 hR hLr0 hLr hmm hy
   set P := Params.ofN N
   have hP : P.Spec := Params.ofN_spec N hN
   have hPN : P.N = N := rfl
@@ -1176,34 +1192,52 @@ theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ 
           mul_le_mul_of_nonneg_left hXL (L13_pos _ _).le
       _ = L13 N 36.21 := by rw [L13_mul]; norm_num
       _ ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
-  have hR3 : R ^ 3 ≤ L5 := by
-    calc R ^ 3 ≤ A ^ 3 := pow_le_pow_left₀ hR0 hR 3
-      _ = L13 N 54.3 := by
-        rw [pow_succ, sq, L13_mul, L13_mul]; norm_num
+  have hA3 : A ^ 3 ≤ L5 := by
+    calc A ^ 3 = L13 N 54.3 := by rw [pow_succ, sq, L13_mul, L13_mul]; norm_num
       _ ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
+  have hR3 : R ^ 3 ≤ L5 := (pow_le_pow_left₀ hR0 hR 3).trans hA3
+  have hLr3 : (Lr + 2) ^ 2 ≤ 9 * L5 := by
+    have h1 : Lr + 2 ≤ 3 * A := by linarith
+    have h2 : (Lr + 2) ^ 2 ≤ (3 * A) ^ 2 := pow_le_pow_left₀ (by linarith) h1 2
+    have h3 : A ^ 2 ≤ A ^ 3 := pow_le_pow_right₀ hL1 (by norm_num)
+    nlinarith
   have h37 : y ≤ 2 * L5 := by
     have : L13 N 37 ≤ L5 := L13_mono_of_nonneg hΛ (by norm_num)
     have : 0 ≤ L5 := (L13_pos _ _).le
     linarith
   have hℓ11 : 1 ≤ ℓ ^ 11 := one_le_pow₀ hℓ
   have hL50 : 0 ≤ L5 := (L13_pos _ _).le
-  have hsum : C * R ^ 3 + 14 * (K * P.d ^ 3 * (FormField.Bbit P.d P.M N mm : ℝ) ^ 2 + K) +
-      y ≤ (C + 14 * 13000 * K + 2) * ℓ ^ 11 * L5 := by
+  have hsum : C * (Lr + 2) ^ 2 + (C * R ^ 3 + 14 * (K * P.d ^ 3 *
+      (FormField.Bbit P.d P.M N mm : ℝ) ^ 2 + K) + y) ≤
+      (10 * C + 14 * 13000 * K + 2) * ℓ ^ 11 * L5 := by
+    have e0 : C * (Lr + 2) ^ 2 ≤ 9 * C * ℓ ^ 11 * L5 := by
+      have hl5 : L5 ≤ ℓ ^ 11 * L5 := le_mul_of_one_le_left hL50 hℓ11
+      have : (Lr + 2) ^ 2 ≤ 9 * (ℓ ^ 11 * L5) := by linarith only [hLr3, hl5]
+      calc C * (Lr + 2) ^ 2 ≤ C * (9 * (ℓ ^ 11 * L5)) := mul_le_mul_of_nonneg_left this hC
+        _ = _ := by ring
     have e1 : C * R ^ 3 ≤ C * ℓ ^ 11 * L5 := by
-      have : R ^ 3 ≤ ℓ ^ 11 * L5 := by nlinarith
+      have : R ^ 3 ≤ ℓ ^ 11 * L5 := hR3.trans (le_mul_of_one_le_left hL50 hℓ11)
       calc C * R ^ 3 ≤ C * (ℓ ^ 11 * L5) := mul_le_mul_of_nonneg_left this hC
         _ = _ := by ring
     have e2 : 13000 * K * ℓ ^ 11 * (A ^ 2 * X ^ 2) ≤ 13000 * K * ℓ ^ 11 * L5 :=
       mul_le_mul_of_nonneg_left hA2 (by positivity)
-    have e3 : 2 * L5 ≤ 2 * ℓ ^ 11 * L5 := by nlinarith
-    nlinarith
-  have hpoly' : (C + 14 * 13000 * K + 2) * ℓ ^ 11 ≤ exp (0.74 * Λ) := by
+    have e3 : 2 * L5 ≤ 2 * ℓ ^ 11 * L5 := by
+      have := le_mul_of_one_le_left hL50 hℓ11
+      linarith only [this, show 2 * ℓ ^ 11 * L5 = 2 * (ℓ ^ 11 * L5) by ring]
+    have e4 : 14 * (K * P.d ^ 3 * (FormField.Bbit P.d P.M N mm : ℝ) ^ 2 + K) ≤
+        14 * (13000 * K * ℓ ^ 11 * (A ^ 2 * X ^ 2)) := by linarith only [h52]
+    have e5 : y ≤ 2 * ℓ ^ 11 * L5 := h37.trans e3
+    have : (10 * C + 14 * 13000 * K + 2) * ℓ ^ 11 * L5 =
+        9 * C * ℓ ^ 11 * L5 + C * ℓ ^ 11 * L5 + 14 * (13000 * K * ℓ ^ 11 * L5) +
+          2 * ℓ ^ 11 * L5 := by ring
+    linarith only [e0, e1, e2, e4, e5, this]
+  have hpoly' : (10 * C + 14 * 13000 * K + 2) * ℓ ^ 11 ≤ exp (0.74 * Λ) := by
     have h1 : ℓ ^ 11 ≤ (ℓ + 1) ^ 11 := pow_le_pow_left₀ (by linarith) (by linarith) 11
-    have : 0 ≤ C + 14 * 13000 * K + 2 := by positivity
-    calc (C + 14 * 13000 * K + 2) * ℓ ^ 11 ≤ (C + 14 * 13000 * K + 2) * (ℓ + 1) ^ 11 :=
-          mul_le_mul_of_nonneg_left h1 this
+    have : 0 ≤ 10 * C + 14 * 13000 * K + 2 := by positivity
+    calc (10 * C + 14 * 13000 * K + 2) * ℓ ^ 11
+        ≤ (10 * C + 14 * 13000 * K + 2) * (ℓ + 1) ^ 11 := mul_le_mul_of_nonneg_left h1 this
       _ ≤ _ := hpoly
-  calc _ ≤ (C + 14 * 13000 * K + 2) * ℓ ^ 11 * L5 := hsum
+  calc _ ≤ (10 * C + 14 * 13000 * K + 2) * ℓ ^ 11 * L5 := hsum
     _ ≤ exp (0.74 * Λ) * L5 := mul_le_mul_of_nonneg_right hpoly' hL50
     _ = L13 N 55.05 := by
       show exp (0.74 * Λ) * exp (54.31 * Λ) = exp (55.05 * Λ)
@@ -1217,10 +1251,11 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     (hpoly : (6 * prim.C * (283 + 4 * prim.C) ^ 2 +
       3 * 10 ^ 10 * (prim.C + 1) ^ 3 * (153 + 4 * prim.C) ^ 3) *
         (log (P.N : ℝ) + 1) ^ 9 ≤ exp (0.49 * Lambda13 (P.N : ℝ)))
-    (hnum' : ∀ (R : ℝ) (mm : ℕ) (y : ℝ), 0 ≤ R → R ≤ L13 P.N 18.1 →
+    (hnum' : ∀ (R Lr : ℝ) (mm : ℕ) (y : ℝ), 0 ≤ R → R ≤ L13 P.N 18.1 → 0 ≤ Lr →
+      Lr ≤ L13 P.N 18.1 →
       (mm : ℝ) ≤ R * (2 * P.r0 * (exp (log (log (P.N : ℝ)) ^ 2) + 1)) → y ≤ L13 P.N 37 →
-      prim.C * R ^ 3 + 14 * (K * P.d ^ 3 *
-        (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K) + y ≤ L13 P.N 55.05)
+      prim.C * (Lr + 2) ^ 2 + (prim.C * R ^ 3 + 14 * (K * P.d ^ 3 *
+        (FormField.Bbit P.d P.M P.N mm : ℝ) ^ 2 + K) + y) ≤ L13 P.N 55.05)
     (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) (hH : Step45Hyp D zs acc)
     (hS : ∀ ι, SideHyp D.1 ι) (hzs : ∀ z ∈ zs, z < 2 ^ ⌈L13 P.N 0.1⌉₊) :
     (step45C prim D zs acc).TB (ENNReal.ofReal (L13 P.N 55.05)) (fun _ => True) := by
@@ -1256,7 +1291,7 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   have hT1 : 1 ≤ T := Nat.one_le_iff_ne_zero.2 fun h => by
     rw [hTdef, Nat.ceil_eq_zero] at h; linarith [L13_pos (N : ℝ) 0.1]
   have hcoef : ∀ ι i, (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * N := fun ι i => by
-    have h := (hS ι).2 i
+    have h := (hS ι).2.1 i
     rw [Int.abs_eq_natAbs] at h
     have : (D.1.C.coeff (D.1.X.vec ι) i).natAbs ≤ 2 * P.M := by exact_mod_cast h
     omega
@@ -1277,7 +1312,8 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
     calc mm * 2 ^ T < 2 ^ lg mm * 2 ^ T := Nat.mul_lt_mul_of_pos_right h1 (Nat.two_pow_pos _)
       _ = 2 ^ (lg mm + T) := (pow_add _ _ _).symm
       _ ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hgen := tb_step45C_gen prim ⟨hK.1, hK.2⟩ D zs acc (n := n) (T := T) (mm := mm)
+  have hgen := tb_step45C_gen prim ⟨hK.1, hK.2⟩ D hH.plist (Lr := lg D.2.1.1) le_rfl zs acc
+    (n := n) (T := T) (mm := mm)
     (E := E) (Eb := Eb) (by omega) hNn (by omega) hd1 (by omega) (by omega) (by omega)
     (by omega) (show 3 * n + (Bb + 1) + 3 ≤ Eb by omega) hBN hg.1 hg.2 hT1 (by omega) (by omega)
     hmT hS hcd hcf hpair hbits
@@ -1336,13 +1372,23 @@ theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   have hlg := lg_mm_le hℓ hΛ hX hmm'
   have hy : (tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb : ℝ) ≤ L13 N 37 :=
     yz_total prim.C hℓ hΛ hpoly hx1 hX hmm' hnB hR hn' hT' hd' hlg hBb
-  have key := hnum' acc.length mm _ (Nat.cast_nonneg _) hR hcnt hy
+  have hLr : ((lg D.2.1.1 : ℕ) : ℝ) ≤ L13 N 18.1 := by
+    have ha1 : (1 : ℝ) ≤ L13 N 18.1 := one_le_exp (by positivity)
+    rcases Nat.eq_zero_or_pos D.2.1.1 with h0 | h0
+    · rw [h0]; have : lg 0 = 1 := by simp [lg]
+      rw [this]; simpa using ha1
+    · exact (by exact_mod_cast (PolyCtx.lg_le_self h0) : ((lg D.2.1.1 : ℕ) : ℝ) ≤ D.2.1.1).trans
+        hH.rtot
+  have key := hnum' acc.length (lg D.2.1.1) mm _ (Nat.cast_nonneg _) hR (Nat.cast_nonneg _) hLr
+    hcnt hy
   set x := K * ((P.d : ℝ)) ^ 3 * (FormField.Bbit P.d P.M N mm : ℝ) ^ 2 + K
   have hx0 : 0 ≤ x := by have := hK.1; positivity
   simp only [ENat.toENNReal_coe]
-  rw [← ENNReal.ofReal_natCast,
+  rw [← ENNReal.ofReal_natCast (prim.C * (lg D.2.1.1 + 2) ^ 2),
+    ← ENNReal.ofReal_natCast (prim.C * acc.length ^ 3),
     ← ENNReal.ofReal_natCast (tYZ prim.C P.d mm (primesB (P := P)).length acc.length E Eb),
     show (14 : ℝ≥0∞) = ENNReal.ofReal 14 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   apply ENNReal.ofReal_le_ofReal

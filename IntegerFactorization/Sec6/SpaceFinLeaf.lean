@@ -23,7 +23,7 @@ theorem finB_drawU (K T : ℕ) : (prim.drawU K T).FinB := by
   unfold drawU
   split
   · next h =>
-    exact Comp.finB_of_samplerSpec (prim.uniform K T h.1 h.2).2.1
+    exact Comp.finB_of_samplerSpec (prim.uniformCapped K T h.1 h.2).2.1
       (Comp.finite_bits_option (Comp.finite_bits_nat _))
   · exact Comp.finB_pure _
 

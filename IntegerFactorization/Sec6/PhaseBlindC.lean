@@ -149,8 +149,8 @@ theorem frozenBlind_finishSpec (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₀, h⟩ := finish_spec_of_accInv hC
   refine ⟨N₀, fun P hP hN hB prim _ fac D hD s M b L hlen hacc => ?_⟩
   have : NeZero P.N := ⟨by have := hP.four_le_N; omega⟩
-  refine h P hP hN hB (paperFinisher P) (paperFinisher_admissible P) D.1 (good2_goodF prim fac hD)
-    L hlen fun x hx => ?_
+  refine h P hP hN hB (paperFinisher P) (paperFinisher_admissible prim P) D.1
+    (good2_goodF prim fac hD) L hlen fun x hx => ?_
   obtain ⟨hu, o, ho⟩ := hacc x hx
   rcases o with _ | i
   · cases ho

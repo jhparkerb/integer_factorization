@@ -328,17 +328,18 @@ theorem bnd_and_allOut {α : Type} {c : Comp α} {t s : ℕ} {Q Q' : α → Prop
     obtain ⟨x, k, h1, h2, h3, h4⟩ := h ω
     exact ⟨x, k, h1, ⟨h2, h' ω x (by simp [Comp.out, h1])⟩, h3, h4⟩
 
-/-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the capped §2.1 draw and one addition; `z_m` below
-`2^{C L + 1}`. -/
-theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) :
-    (drawZC prim (P := P)).EBnd ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
+/-- The draw `z_m` from the bound `N − 1` (`drawZTail`): the capped §2.1 draw and one addition;
+`z_m` below `2^{C L + 1}`. -/
+theorem ebnd_drawZTail {L : ℕ} (hL : lg P.N ≤ L) :
+    (drawZTail prim (P := P) (P.N - 1)).EBnd
+      ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
       (prim.C * L + prim.C * (prim.C * L + 1))
       (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
   have hlg : lg (P.N - 1) ≤ L := le_trans (lg_mono (Nat.sub_le _ _)) hL
   have hCL : prim.C * lg (P.N - 1) ≤ prim.C * L := Nat.mul_le_mul_left _ hlg
   set E := prim.C * L + 1
   have hE1 : 1 ≤ E := by omega
-  unfold drawZC
+  unfold drawZTail
   refine (EBnd.bind (b := prim.C * lg (P.N - 1)) (e₂ := ((prim.C * E ^ 2 : ℕ) : ℝ≥0∞))
     (s₂ := prim.C * E) (prim.ebnd_drawU _ _) (fun o => ?_) (fun o ho => ⟨ho, ?_⟩)).mono ?_ ?_
     fun _ h => h
@@ -365,6 +366,39 @@ theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) :
   · push_cast
     gcongr
   · exact max_le (by omega) (by omega)
+
+/-- The cost of `drawZC`, with the bound from the bits of the draw: the bound `N − 1` by one
+§2.1 subtraction (time `C L²`, space `C L`, held while the draw runs), the capped draw and one
+addition; `z_m` below `2^{C L + 1}`. -/
+theorem ebnd_drawZC_bits {L : ℕ} (hL : lg P.N ≤ L) :
+    (drawZC prim (P := P)).EBnd
+      ((prim.C * L ^ 2 + (prim.C * L + prim.C * (prim.C * L + 1) ^ 2) : ℕ) : ℝ≥0∞)
+      (prim.C * L + (prim.C * L + prim.C * (prim.C * L + 1)))
+      (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) hL
+  have hN : ((P.N : ℕ) : ℤ).natAbs < 2 ^ L := by
+    simpa using (LapCost.lt_two_pow_lg P.N).trans_le (Nat.pow_le_pow_right (by norm_num) hL)
+  have h1 : ((1 : ℤ)).natAbs < 2 ^ L := by simpa using Nat.one_lt_two_pow (by omega)
+  have hnm := (prim.bnd_subC hL1 hN h1).ebnd (prim.meas_subC _ _)
+  have hdr : (((P.N : ℕ) : ℤ) - 1).toNat = P.N - 1 := by omega
+  unfold drawZC
+  refine (EBnd.bind (b := prim.C * L) (e₂ := ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) :
+    ℝ≥0∞)) (s₂ := prim.C * L + prim.C * (prim.C * L + 1)) hnm
+    (fun nm => (ok_drawZTail prim _).1) (fun nm hnm' => ⟨hnm'.2, ?_⟩)).mono ?_ ?_ fun _ h => h
+  · rw [hnm'.1, hdr]
+    exact ebnd_drawZTail prim hL
+  · push_cast; exact le_rfl
+  · exact max_le (by omega) (by omega)
+
+/-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the bound `N − 1` by one §2.1 subtraction, the capped
+draw and one addition; `z_m < N` (`drawZC_mem`). -/
+theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) :
+    (drawZC prim (P := P)).EBnd
+      ((prim.C * L ^ 2 + (prim.C * L + prim.C * (prim.C * L + 1) ^ 2) : ℕ) : ℝ≥0∞)
+      (prim.C * L + (prim.C * L + prim.C * (prim.C * L + 1)))
+      (fun o => ∀ z, o = some z → z < P.N) :=
+  (ebnd_drawZC_bits prim hL |>.and_out fun ω o ho z hz =>
+    (drawZC_mem prim ω z (hz ▸ ho)).2).mono le_rfl le_rfl fun _ h => h.2
 
 /-- `w_m = z_m² mod N` (`sqModC`), `z_m² < 2^E`, `N < 2^E`. -/
 theorem bnd_sqModC {z E : ℕ} (hE1 : 1 ≤ E) (hz : z < 2 ^ E) (hzz : z * z < 2 ^ E)
@@ -448,14 +482,15 @@ noncomputable def Htr (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ :=
 
 /-- A bound on the space of every step of a trial, besides `Factor`'s `T`. -/
 noncomputable def Smx (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) : ℕ :=
-  C * L + C * (C * L + 1) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L + 12 * W C (ET C L) +
+  C * L + (C * L + C * (C * L + 1)) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L +
+    12 * W C (ET C L) +
     (Sd + (2 * P.r0 + 3) * (PhaseC.Kt P + L + 4)) + W C (ET C L) + sPar C P L Kc Dr
 
 /-- **The expected time of one trial** (PDF p. 49): the draw, the gcds, `w_m`, Lagrange–Gauss,
 two calls `Factor` on `[2, ⌊½√N⌋]` (`S₁` each), the verification, `2r₀` descent trees (`e_d`
 each), and the split check or the parity vector. -/
 noncomputable def eTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) : ℝ≥0∞ :=
-  ((C * L + C * (C * L + 1) ^ 2 : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
+  ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2) : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
     ((32 * C * L ^ 3 : ℕ) + ((uT C L : ℕ) + ((uT C L : ℕ) + (S₁ + (S₁ +
     (((6 * L + 4) * uT C L : ℕ) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
     ((uT C L : ℕ) + (tPar C P L Kc Dr : ℕ)))))))))))
@@ -489,22 +524,22 @@ def RecI (Dr : ℕ) (a : Acc) : Prop :=
     (∀ q ∈ a.2.1.1.1 ++ a.2.1.1.2, q ≤ P.Q0) ∧ a.2.1.2.length = 2 * P.r0 ∧
     (∀ y ∈ a.2.1.2, y.1 ≤ P.Q0 ∧ σ.X.TreeOKAll y.2) ∧ a.2.2.length = Dr
 
-/-- A trial's outcome on every coin sequence: splits are proper divisors; `z_m < 2^{Ez}`; an
+/-- A trial's outcome on every coin sequence: splits are proper divisors; `z_m < N`; an
 accepted record satisfies `RecI`. -/
-def TrI (Ez Dr : ℕ) (o : TrOut) : Prop :=
-  TrSplitOK P.N o ∧ (∀ z, o = .reject z → z < 2 ^ Ez) ∧
-    ∀ z a, o = .accept z a → z < 2 ^ Ez ∧ RecI σ Dr a
+def TrI (Dr : ℕ) (o : TrOut) : Prop :=
+  TrSplitOK P.N o ∧ (∀ z, o = .reject z → z < P.N) ∧
+    ∀ z a, o = .accept z a → z < P.N ∧ RecI σ Dr a
 
 /-- A trial's outcome almost surely: an accepted record's trees are `TreeOK`. -/
 def TrA (o : TrOut) : Prop := ∀ z a, o = .accept z a → ∀ y ∈ a.2.1.2, σ.X.TreeOK y.2
 
-theorem trI_restart (Ez Dr : ℕ) : TrI σ Ez Dr .restart :=
+theorem trI_restart (Dr : ℕ) : TrI σ Dr .restart :=
   ⟨fun _ h => (by cases h), fun _ h => (by cases h), fun _ _ h => by cases h⟩
 
-theorem trI_split {Ez Dr g : ℕ} (h : Proper P.N g) : TrI σ Ez Dr (.split g) :=
+theorem trI_split {Dr g : ℕ} (h : Proper P.N g) : TrI σ Dr (.split g) :=
   ⟨fun _ h' => (by cases h'; exact h), fun _ h => (by cases h), fun _ _ h => by cases h⟩
 
-theorem trI_reject {Ez Dr z : ℕ} (h : z < 2 ^ Ez) : TrI σ Ez Dr (.reject z) :=
+theorem trI_reject {Dr z : ℕ} (h : z < P.N) : TrI σ Dr (.reject z) :=
   ⟨fun _ h' => (by cases h'), fun _ h' => (by cases h'; exact h), fun _ _ h => by cases h⟩
 
 theorem trA_ne {o : TrOut} (h : ∀ z a, o ≠ .accept z a) : TrA σ o := fun z a h' => absurd h' (h z a)
@@ -669,7 +704,7 @@ theorem trial_nums (C L Kc Sd : ℕ) (P : Params) (ps : List ℕ) (fb₁ fb₂ :
 theorem tsp_tTrees [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ}
     {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z w m₁ m₂ : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N)
+    {z w m₁ m₂ : ℕ} (hz : z < P.N) (hw : w < P.N)
     (hshape : RelShape P (facList m₁) (facList m₂)) {o : DOut (List (ℕ × TreeOut))}
     (ho : TreesI σ ((facList m₁).map Prod.fst ++ (facList m₂).map Prod.fst).length o)
     {p : Prop} (hp : p → TreesA σ o) :
@@ -677,7 +712,7 @@ theorem tsp_tTrees [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
       ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))
       (((1 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ (le_trans (le_max_left _ _) h.lgL)
   have hNE : P.N < 2 ^ ET prim.C L := lt_pow_mono h.NL (by omega)
@@ -756,14 +791,14 @@ theorem tsp_tTrees [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
 theorem tsp_tRel [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z w m₁ m₂ : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) (hm₁ : m₁ < 2 ^ L)
+    {z w m₁ m₂ : ℕ} (hz : z < P.N) (hw : w < P.N) (hm₁ : m₁ < 2 ^ L)
     (hm₂ : m₂ < 2 ^ L) (v : ℤ × ℤ) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tRel prim σ fac ps fb₁ fb₂ z w v (facList m₁) (facList m₂)).TSP p
       ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))
       (((3 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
@@ -827,14 +862,14 @@ theorem tsp_tRel [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} 
 theorem tsp_tFac [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
+    {z w : ℕ} (hz : z < P.N) (hw : w < P.N) {v : ℤ × ℤ}
     (hv : 2 ≤ v.1 ∧ v.1 ≤ s ∧ 2 ≤ v.2 ∧ v.2 ≤ s) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tFac prim σ fac ps fb₁ fb₂ z w v).TSP p
       (S₁ + (S₁ + ((((6 * L + 4) * uT prim.C L : ℕ) : ℝ≥0∞) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))))
       (((5 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
@@ -873,7 +908,7 @@ theorem tsp_tFac [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} 
 theorem tsp_tV [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
     {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z w : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (hw : w < P.N) {v : ℤ × ℤ}
+    {z w : ℕ} (hz : z < P.N) (hw : w < P.N) {v : ℤ × ℤ}
     (hv : v.1.natAbs ≤ P.N + 1 ∧ v.2.natAbs ≤ P.N + 1) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tV prim σ fac s ps fb₁ fb₂ z w v).TSP p
       ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
@@ -881,7 +916,7 @@ theorem tsp_tV [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ))))))))
       (((7 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
@@ -938,7 +973,7 @@ theorem tsp_tV [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
 theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
     {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
-    {z : ℕ} (hz : z < 2 ^ (prim.C * L + 1)) (p : Prop) (hpd : p → σ.X.DescHyp) :
+    {z : ℕ} (hz : z < P.N) (p : Prop) (hpd : p → σ.X.DescHyp) :
     (tZ prim σ fac s ps fb₁ fb₂ z).TSP p
       ((uT prim.C L : ℕ) + ((2 * uT prim.C L : ℕ) + ((32 * prim.C * L ^ 3 : ℕ) +
         ((uT prim.C L : ℕ) + ((uT prim.C L : ℕ) +
@@ -946,13 +981,15 @@ theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
         ((uT prim.C L : ℕ) + (tPar prim.C P L Kc (Drw P ps fb₁ fb₂) : ℕ)))))))))))
       (((10 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
   have hNE : P.N < 2 ^ ET prim.C L := lt_pow_mono h.NL (by omega)
   have hN' : ((P.N : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using hNE
-  have hz' : ((z : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using lt_pow_mono hz (by omega)
+  have hzE : z < 2 ^ (prim.C * L + 1) :=
+    lt_pow_mono (hz.trans h.NL) (Nat.le_succ_of_le (Nat.le_mul_of_pos_left L prim.one_le_C))
+  have hz' : ((z : ℕ) : ℤ).natAbs < 2 ^ ET prim.C L := by simpa using lt_pow_mono hzE (by omega)
   have hN2 := h.N2
   unfold tZ
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
@@ -972,16 +1009,16 @@ theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
   · have := LapCost.bits_nat_le (lt_of_le_of_lt (Nat.le_of_dvd (by omega) hg.2) hNE); omega
   refine TSP.ite (fun hh => tsp_pure_any (trI_split σ (proper_of_gcd hh hg.2))
     fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
-  refine TSP.ite (fun _ => tsp_pure_any (trI_restart σ _ _)
+  refine TSP.ite (fun _ => tsp_pure_any (trI_restart σ _)
     fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
   have hzz : z * z < 2 ^ ET prim.C L := by
-    have := Nat.mul_lt_mul'' hz hz
+    have := Nat.mul_lt_mul'' hzE hzE
     rw [← pow_add] at this
     exact lt_pow_mono this (by omega)
   refine TSP.bind_le (b := Htr prim.C P L (Drw P ps fb₁ fb₂))
     (s₂ := (((8 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd :
       ℕ) : ℕ∞) + T))
-    (tsp_of_bnd (bnd_sqModC prim hE1 (lt_pow_mono hz (by omega)) hzz hNE (by omega))
+    (tsp_of_bnd (bnd_sqModC prim hE1 (lt_pow_mono hzE (by omega)) hzz hNE (by omega))
       (ok_sqModC prim z).1 _)
     (fun w => (Comp.ok_bind ⟨prim.meas_lgOutC _ _, prim.returns_lgOutC _ _⟩ fun _ =>
           ok_tV prim σ fac h.facB.ok _ _ _ _ _ _ _).1) (fun w hw => ?_)
@@ -1008,7 +1045,7 @@ theorem tsp_trialC [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
     (trialC prim σ fac s ps fb₁ fb₂).TSP p (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d)
       (((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd : ℕ) :
         ℕ∞) + T)
-      (TrA σ) (TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂)) := by
+      (TrA σ) (TrI σ (Drw P ps fb₁ fb₂)) := by
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h.lgL
   obtain ⟨hE1, hLE, hCLE, hEr, hWH, hDH, hFH, hTH, hAd, hAW, hAlg, hAt, hAp, hCW, hW2⟩ :=
     trial_nums prim.C L Kc Sd P ps fb₁ fb₂ hL1
@@ -1024,11 +1061,11 @@ theorem tsp_trialC [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
     · exact (ok_tZ prim σ fac h.facB.ok _ _ _ _ _).1
   · rcases oz with _ | z
     · show 1 + 0 ≤ _; omega
-    · have := LapCost.bits_nat_le (lt_pow_mono (hoz z rfl)
-        (show prim.C * L + 1 ≤ ET prim.C L by omega))
+    · have := LapCost.bits_nat_le (lt_pow_mono ((hoz z rfl).trans h.NL)
+        (show L ≤ ET prim.C L by omega))
       show 1 + Sized.bits z ≤ _; omega
   rcases oz with _ | z
-  · exact tsp_pure_any (trI_restart σ _ _) fun _ => trA_ne σ fun _ _ h => by cases h
+  · exact tsp_pure_any (trI_restart σ _) fun _ => trA_ne σ fun _ _ h => by cases h
   · exact tsp_tZ prim σ fac h (hoz z rfl) _ fun hh => hpd hh.1
 
 end PhaseC
@@ -1077,8 +1114,8 @@ theorem bits_rec_le {L Dr : ℕ} (hNL : P.N < 2 ^ L) {a : Acc} (h : RecI σ Dr a
   rw [this]; unfold BrecA; nlinarith
 
 /-- The loop's invariant on every coin sequence after `n` passes. -/
-def LoopI (Ez M R Dr n : ℕ) (st : LSt) : Prop :=
-  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ n ∧ acc.length ≤ R ∧ (∀ z ∈ zs, z < 2 ^ Ez) ∧
+def LoopI (M R Dr n : ℕ) (st : LSt) : Prop :=
+  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ n ∧ acc.length ≤ R ∧ (∀ z ∈ zs, z < P.N) ∧
     ∀ x ∈ acc, x.1 < M ∧ RecI σ Dr x.2) ∧ SplitOK P.N st
 
 /-- The loop's almost-sure invariant: every stored tree is `TreeOK`. -/
@@ -1086,7 +1123,7 @@ def LoopA (st : LSt) : Prop :=
   ∀ zs acc, st = .ok (zs, acc) → ∀ x ∈ acc, ∀ y ∈ x.2.2.1.2, σ.X.TreeOK y.2
 
 theorem bits_loop_le {L M R Dr n : ℕ} (hNL : P.N < 2 ^ L) (hn : n ≤ M) {st : LSt}
-    (h : LoopI σ (prim.C * L + 1) M R Dr n st) :
+    (h : LoopI σ M R Dr n st) :
     Sized.bits st ≤ Bst prim.C P L M R Dr := by
   rcases st with _ | g | ⟨zs, acc⟩
   · show 1 ≤ _; unfold Bst; omega
@@ -1095,8 +1132,9 @@ theorem bits_loop_le {L M R Dr n : ℕ} (hNL : P.N < 2 ^ L) (hn : n ≤ M) {st :
     show 1 + Sized.bits g ≤ _
     unfold Bst; omega
   · obtain ⟨hz, ha, hzs, hacc⟩ := h.1 zs acc rfl
+    have hCL : L ≤ prim.C * L := Nat.le_mul_of_pos_left L prim.one_le_C
     have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * L + 2) fun z hz' => by
-      have := LapCost.bits_nat_le (hzs z hz'); omega
+      have := LapCost.bits_nat_le (lt_trans (hzs z hz') hNL); omega
     have h2 := LapCost.bits_list_le (l := acc) (b := Brec P L M Dr) fun x hx => by
       have hm := LapCost.bits_nat_le (lt_of_lt_of_le (hacc x hx).1 (LapCost.lt_two_pow_lg M).le)
       have := bits_rec_le σ hNL (hacc x hx).2
@@ -1114,13 +1152,13 @@ theorem tsp_collectPass [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : �
     {ps : List ℕ} {fb₁ fb₂ : List (ℕ × ℕ)}
     (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂) {M R : ℕ} (n m : ℕ)
     (hm : m < M) (hn : n < M) (st : LSt)
-    (hst : LoopI σ (prim.C * L + 1) M R (Drw P ps fb₁ fb₂) n st) :
+    (hst : LoopI σ M R (Drw P ps fb₁ fb₂) n st) :
     ∃ sp : ℕ∞, (Sized.bits st : ℕ∞) + sp ≤ ((Bst prim.C P L M R (Drw P ps fb₁ fb₂) +
         (11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
           Hto prim.C P L (Drw P ps fb₁ fb₂)) : ℕ) : ℕ∞) + T ∧
       (collectPass prim σ fac s ps fb₁ fb₂ R m st).TSP (σ.X.DescHyp ∧ LoopA σ st)
         (eTr prim.C P L Kc (Drw P ps fb₁ fb₂) S₁ e_d) sp (fun st' => σ.X.DescHyp ∧ LoopA σ st')
-        (LoopI σ (prim.C * L + 1) M R (Drw P ps fb₁ fb₂) (n + 1)) := by
+        (LoopI σ M R (Drw P ps fb₁ fb₂) (n + 1)) := by
   have hNL := h.NL
   refine ⟨((11 * Htr prim.C P L (Drw P ps fb₁ fb₂) + Smx prim.C P L Kc (Drw P ps fb₁ fb₂) Sd +
     Hto prim.C P L (Drw P ps fb₁ fb₂) : ℕ) : ℕ∞) + T, ?_, ?_⟩
@@ -1136,17 +1174,19 @@ theorem tsp_collectPass [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : �
     exact tsp_pure_any ⟨fun zs' acc' h' => (by
       cases h'; exact ⟨by omega, ha, hzs, hacc⟩), splitOK_ok _ _⟩ fun hp => hp
   simp only [collectPass, hR, ↓reduceIte]
-  have hHto : ∀ t : TrOut, TrI σ (prim.C * L + 1) (Drw P ps fb₁ fb₂) t →
+  have hHto : ∀ t : TrOut, TrI σ (Drw P ps fb₁ fb₂) t →
       Sized.bits t ≤ Hto prim.C P L (Drw P ps fb₁ fb₂) := by
     intro t ht
     rcases t with _ | g | z | ⟨z, a⟩
     · show 1 ≤ _; unfold Hto; omega
     · have := LapCost.bits_nat_le (lt_trans (ht.1 g rfl).2.1 hNL)
       show 1 + Sized.bits g ≤ _; unfold Hto BrecA; omega
-    · have := LapCost.bits_nat_le (ht.2.1 z rfl)
+    · have := LapCost.bits_nat_le (lt_trans (ht.2.1 z rfl) hNL)
+      have hCL : L ≤ prim.C * L := Nat.le_mul_of_pos_left L prim.one_le_C
       show 1 + Sized.bits z ≤ _; unfold Hto; omega
     · obtain ⟨hz', ha'⟩ := ht.2.2 z a rfl
-      have h1 := LapCost.bits_nat_le hz'
+      have hCL : L ≤ prim.C * L := Nat.le_mul_of_pos_left L prim.one_le_C
+      have h1 := LapCost.bits_nat_le (lt_trans hz' hNL)
       have h2 := bits_rec_le σ hNL ha'
       show 1 + Sized.bits z + Sized.bits a ≤ _; unfold Hto; omega
   refine TSP.bind_le (b := Hto prim.C P L (Drw P ps fb₁ fb₂)) (e₂ := 0) (s₂ := 0)
@@ -1183,11 +1223,11 @@ theorem tsp_collectPass [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : �
       · exact hp.1.2 zs acc rfl x hx
       · rw [List.mem_singleton.1 hx]; exact hp.2 z a rfl
 
-/-- What Step 3 returns on every coin sequence (with `Ez = C L + 1`): on `ok (zs, acc)`,
-`|zs| ≤ M_cap`, `|acc| = R_tot`, `z_m < 2^{Ez}`, every record indexed below `M_cap` and
-satisfying `RecI`; every split a proper divisor. -/
-def S3I (Ez M R Dr : ℕ) (st : LSt) : Prop :=
-  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ M ∧ acc.length = R ∧ (∀ z ∈ zs, z < 2 ^ Ez) ∧
+/-- What Step 3 returns on every coin sequence: on `ok (zs, acc)`, `|zs| ≤ M_cap`,
+`|acc| = R_tot`, `z_m < N`, every record indexed below `M_cap` and satisfying `RecI`; every split
+a proper divisor. -/
+def S3I (M R Dr : ℕ) (st : LSt) : Prop :=
+  (∀ zs acc, st = .ok (zs, acc) → zs.length ≤ M ∧ acc.length = R ∧ (∀ z ∈ zs, z < P.N) ∧
     ∀ x ∈ acc, x.1 < M ∧ RecI σ Dr x.2) ∧ SplitOK P.N st
 
 /-- **Step 3** (`step3C`, PDF pp. 45–46): `⌊½√N⌋`, then `M_cap` passes. -/
@@ -1203,7 +1243,7 @@ theorem tsp_step3C [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
         (11 * Htr prim.C P L (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) +
           Smx prim.C P L Kc (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2) Sd +
           Hto prim.C P L (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2))) : ℕ) : ℕ∞) + T)
-      (LoopA D.1) (S3I D.1 (prim.C * L + 1) D.2.1.2 D.2.1.1 (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2))
+      (LoopA D.1) (S3I D.1 D.2.1.2 D.2.1.1 (Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2))
     := by
   set Dr := Drw P D.2.2.1 D.2.2.2.1 D.2.2.2.2
   set M := D.2.1.2
@@ -1235,7 +1275,7 @@ theorem tsp_step3C [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
   subst hs'
   have hit := tsp_iterate (fun m st => (ok_collectPass prim D.1 fac h.facB.ok _ _ _ _ R m st).1)
     (fun m => m < M) (fun _ st => D.1.X.DescHyp ∧ LoopA D.1 st)
-    (LoopI D.1 (prim.C * L + 1) M R Dr)
+    (LoopI D.1 M R Dr)
     (eTr prim.C P L Kc Dr S₁ e_d) (((Bst prim.C P L M R Dr + X : ℕ) : ℕ∞) + T) M
     (fun n m st hm hn hst => tsp_collectPass prim D.1 fac h n m hm hn st hst)
     (List.range M) 0 (.ok ([], [])) (fun m hm => List.mem_range.1 hm) (by simp)
@@ -1271,7 +1311,8 @@ open PhaseC
 
 /-- The trial's deterministic expected-time part (`eTr` without the `Factor` and descent calls). -/
 noncomputable def natTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
-  (C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L +
+  (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L +
+    uT C L +
     (6 * L + 4) * uT C L + uT C L + tPar C P L Kc Dr
 
 theorem eTr_eq (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) :
@@ -1317,8 +1358,7 @@ def Step3Hyp {P : Params} (D : SetupData P) : Prop := Step3HypAll D ∧ D.1.X.De
 (A_m, B_m), trees, v_m)` has `m < M_cap`, `w_m < N`, `|A_m| = |B_m| = r₀` with roots `≤ Q₀`,
 `2r₀` trees with roots `≤ Q₀`, each `TreeOKAll`, and a parity vector of length `D_row = R_tot − 3`;
 `zs` has `≤ L_N(1/3, 21.2)` bits and `acc` `≤ L_N(1/3, 37)` bits; every sealed `z_m` is
-`< 2^{⌈L_N(1/3, 0.1)⌉}` (on every coin sequence the §2.1 uniform draw of `z_m` is bounded only in
-bits, `z_m < 2^{C lg N + 1}`; `z_m < N` holds almost surely). -/
+`< 2^{⌈L_N(1/3, 0.1)⌉}` (every sealed `z_m < N`, `S3I`, from `PhaseC.drawZC_mem`). -/
 def Step3OutAll {P : Params} (D : SetupData P) (st : LSt) : Prop :=
   PhaseC.SplitOK P.N st ∧ ∀ zs acc, st = .ok (zs, acc) →
     acc.length = D.2.1.1 ∧ zs.length ≤ D.2.1.2 ∧
@@ -1357,8 +1397,11 @@ theorem arith_uT {C E G : ℕ} (h1 : C ≤ G) (h2 : E ≤ 15 * G ^ 2) : C * E ^ 
     _ = 225 * G ^ 5 := by ring
 
 theorem arith_rest {C L u G : ℕ} (hG1 : 1 ≤ G) (hC : C ≤ G) (hL : L ≤ G) (hu : u ≤ 225 * G ^ 5) :
-    (C * L + C * (C * L + 1) ^ 2) + u + 2 * u + 32 * C * L ^ 3 + u + u + (6 * L + 4) * u + u ≤
-      5000 * G ^ 6 := by
+    (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + u + 2 * u + 32 * C * L ^ 3 + u + u +
+      (6 * L + 4) * u + u ≤ 5000 * G ^ 6 := by
+  have h0 : C * L ^ 2 ≤ G * G ^ 2 := by gcongr
+  have e0 : G * G ^ 2 = G ^ 3 := by ring
+  have p3 : G ^ 3 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
   have h1 : C * L + C * (C * L + 1) ^ 2 ≤ G * G + G * (G * G + G * G) ^ 2 := by
     gcongr; nlinarith
   have h2 : 32 * C * L ^ 3 ≤ 32 * G * G ^ 3 := by gcongr
@@ -1434,8 +1477,8 @@ theorem natTr_le (C : ℕ) (P : Params) {L Kc Dr R : ℕ} (hK : 1 ≤ PhaseC.Kt 
   have hu := arith_uT hCG hET
   have hr := arith_rest hG1 hCG hLG hu
   have ht := arith_tPar hDr hnT h4 hCG hE1 hlG hEc
-  have e : natTr C P L Kc Dr = ((C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L +
-      32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
+  have e : natTr C P L Kc Dr = ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L +
+      2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
       (Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
         2 * Lch P * (nT P * (7 * (C * Ec P L Kc ^ 3)))) := rfl
   rw [e]
@@ -2019,7 +2062,7 @@ theorem ennreal_time_bound {ts M natp r0 : ℕ} {a A40 A21 A23 : ℝ} (ha : 0 �
 /-- From the loop's output invariant to `Step3OutAll`. -/
 theorem step3OutAll_of_S3I (prim : Primitives) {N : ℕ} (D : SetupData (Params.ofN N))
     (hD : Step3HypAll D) {st : LSt}
-    (hst : S3I D.1 (prim.C * lg N + 1) D.2.1.2 D.2.1.1
+    (hst : S3I D.1 D.2.1.2 D.2.1.1
       (Drw (Params.ofN N) D.2.2.1 D.2.2.2.1 D.2.2.2.2) st)
     (h5 : ((D.2.1.2 * (prim.C * lg N + 2) + 1 : ℕ) : ℝ) ≤ L13 N 21.2)
     (h6 : ((D.2.1.1 * Brec (Params.ofN N) (lg N) D.2.1.2
@@ -2031,12 +2074,14 @@ theorem step3OutAll_of_S3I (prim : Primitives) {N : ℕ} (D : SetupData (Params.
     rw [hD.rtot]; unfold Drw; omega
   refine ⟨hst.2, fun zs acc h => ?_⟩
   obtain ⟨hz, ha, hzs, hacc⟩ := hst.1 zs acc h
+  have hCL : lg N ≤ prim.C * lg N := Nat.le_mul_of_pos_left _ prim.one_le_C
   refine ⟨ha, hz, fun x hx => ?_, ?_, ?_, fun z hz' =>
-    lt_of_lt_of_le (hzs z hz') (Nat.pow_le_pow_right (by norm_num) h7)⟩
+    lt_of_lt_of_le ((hzs z hz').trans hNL)
+      (Nat.pow_le_pow_right (by norm_num) ((hCL.trans (Nat.le_succ _)).trans h7))⟩
   · obtain ⟨hm, hw, hA, hB, hq, hts, hy, hpv⟩ := hacc x hx
     exact ⟨hm, hw, hA, hB, hq, hts, hy, hpv.trans hDr⟩
   · have h1 := LapCost.bits_list_le (l := zs) (b := prim.C * lg N + 2) fun z hz' => by
-      have := LapCost.bits_nat_le (hzs z hz'); omega
+      have := LapCost.bits_nat_le ((hzs z hz').trans hNL); omega
     have h3 : zs.length * (prim.C * lg N + 2) ≤ D.2.1.2 * (prim.C * lg N + 2) :=
       Nat.mul_le_mul_right _ hz
     exact le_trans (by exact_mod_cast (show Sized.bits zs ≤ D.2.1.2 * (prim.C * lg N + 2) + 1
@@ -2051,18 +2096,18 @@ theorem step3OutAll_of_S3I (prim : Primitives) {N : ℕ} (D : SetupData (Params.
     exact le_trans (by exact_mod_cast h2) h6
 
 /-- The trial's hypotheses for `P = Params.ofN N` from `Step3HypAll` and the descent trees'
-bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb_of_descHypAll` under `DescHypAll`,
+bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb_of_descHypBox` under `DescHypAll`,
 `allOut_descentTreeC_split`). -/
 theorem trialHyp_ofN (prim : Primitives) [StatedStepCosts prim.C] {N : ℕ}
     (hNt : Classical.choose (DescCtx.descentTreeC_tb prim) ≤ N)
-    (hNs : Classical.choose (DescCtx.descentTreeC_sb_of_descHypAll prim) ≤ N) (hSS : SSIn N)
+    (hNs : Classical.choose (DescCtx.descentTreeC_sb_of_descHypBox prim) ≤ N) (hSS : SSIn N)
     (D : SetupData (Params.ofN N)) (hD : Step3HypAll D) (fac : ℕ → Comp (List (ℕ × ℕ)))
     {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} (hfac : FacB fac N S₁ S₂ T) :
     TrialHyp prim D.1 fac S₁ S₂ T (lg N) ((Params.ofN N).Kch + 1) ⌈L13 N 0.1⌉₊
       (ENNReal.ofReal (L13 N 2.1) * (1 + S₂)) ((Params.ofN N).sqrtHalf : ℤ) D.2.2.1
       D.2.2.2.1 D.2.2.2.2 := by
   have htb := Classical.choose_spec (DescCtx.descentTreeC_tb prim)
-  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb_of_descHypAll prim)
+  have hsb := Classical.choose_spec (DescCtx.descentTreeC_sb_of_descHypBox prim)
   have hP : (Params.ofN N).Spec := Params.ofN_spec N hSS.1
   have hXP : D.1.X.C.P = Params.ofN N := D.1.hP
   have hXN : D.1.X.C.N = N := by show D.1.C.P.N = N; rw [D.1.hP]; rfl
@@ -2077,7 +2122,7 @@ theorem trialHyp_ofN (prim : Primitives) [StatedStepCosts prim.C] {N : ℕ}
     intro q hq hq1 hq2
     have hq1' : D.1.X.C.P.Q0 / 2 < q := by rw [hXP]; exact hq1
     have hq2' : q ≤ D.1.X.C.P.Q0 := by rw [hXP]; exact hq2
-    have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc fac S₁ S₂ T hfacX q hq hq1' hq2'
+    have hs := hsb D.1.X hXS (by rw [hXN]; exact hNs) hD.desc.box fac S₁ S₂ T hfacX q hq hq1' hq2'
     have hsp : (D.1.X.descentTreeC prim fac q).AllOut (DSplitP (Params.ofN N).N) := by
       have := D.1.X.allOut_descentTreeC_split prim fac q
       rw [hXP] at this; exact this
@@ -2139,7 +2184,7 @@ theorem step3C_tsp (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ
   obtain ⟨N₀, hnum⟩ := collect_cost_numeric prim
   obtain ⟨N₇, hz7⟩ := ev_zbits prim.C
   refine ⟨max (max (max (Classical.choose (DescCtx.descentTreeC_tb prim))
-    (Classical.choose (DescCtx.descentTreeC_sb_of_descHypAll prim))) N₀) N₇,
+    (Classical.choose (DescCtx.descentTreeC_sb_of_descHypBox prim))) N₀) N₇,
     fun N hN' hSS D hD fac S₁ S₂ T hfac => ?_⟩
   have h7 := hz7 N (le_of_max_le_right hN')
   have hN := le_of_max_le_left hN'

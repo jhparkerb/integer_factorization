@@ -43,6 +43,8 @@ theorem finB_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : (boxSetupC
 theorem finB_boxDrawC {_sc : StatedStepCosts prim.C} (E : ℤ)
     (bd : BoxData) : (X.boxDrawC prim E bd).FinB := by
   unfold boxDrawC
+  refine Comp.finB_bind (by unfold boxBoundC; finB_tac) fun k₁ =>
+    Comp.finB_bind (by unfold boxBoundC; finB_tac) fun k₂ => ?_
   refine Comp.finB_capLoop ?_ _
   unfold boxPropC boxPtC
   finB_tac

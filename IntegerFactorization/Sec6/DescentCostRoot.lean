@@ -66,9 +66,9 @@ theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.
     ((Sized.bits a.2.1.1 + Sized.bits a.2.1.2) + (Sized.bits a.2.2.1 + Sized.bits a.2.2.2)) ≤ 3 * V
   omega
 
-theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
     (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) {bd : BoxData}
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (Tt : ℕ) :
@@ -129,8 +129,8 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   obtain ⟨⟨t1, t2, t3, t4⟩, hg, -, hna, hna', ⟨c1, c2⟩, ⟨o1, o2⟩, ⟨p1, p2⟩, hfr, hfa⟩ := hacc2
   have hwB : acc.1.1 ∈ X.C.P.Bq q₀ := (mem_Bq_iff X.C.P q₀ _).2 ⟨t1, t2, t3, t4⟩
   -- `FactorPos(n′_alg)`
-  have hna'10 : S₂ = ⊤ ∨ ((acc.2.1.2 : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hT.imp id fun hT => by rw [hna']; exact hT.f_le q₀ hq hqQ acc.1.1 hwB .two
+  have hna'10 : RgOK X.C.N Rg (((acc.2.1.2 : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)) :=
+    hT.mono fun hT => by rw [hna']; exact hT.f_le q₀ hq hqQ acc.1.1 hwB .two
   have hfp := cst_factorPosC (V := V) hfac p1 hna'10 (by unfold Params.sqrtHalf at p2; exact p2)
   refine hfp.bind_sub (m := 1)
     (fun fd hfd => by rw [hfd]; exact hS.bits_facList (by omega) (by omega))
@@ -230,9 +230,9 @@ noncomputable def descN : ℕ :=
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
 theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
-    (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (Tm : ℕ)
+    (hD : X.DescHypBox)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) → X.C.P.Ttry q κ ≤ Tm)
     {q₀ : ℕ} (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) :
     (X.descentTreeC prim fac q₀).Cst V S₂ T (X.descA Tm) (X.descK Tm) X.descN

@@ -26,18 +26,50 @@ namespace PhaseC
 
 variable (prim : Primitives) {P : Params}
 
-/-- The value of `drawZC`: the capped draw `u` (on the even coins), read as `u + 1`. -/
-theorem out_drawZC (ω : ℕ → Bool) :
-    (drawZC prim (P := P)).out ω =
-      ((prim.drawU (P.N - 1) P.Tel).out (evens ω)).map fun o => o.map (· + 1) := by
-  unfold drawZC
+/-- The value of `drawZTail K`: the capped draw `u` (on the even coins), read as `u + 1`. -/
+theorem out_drawZTail (K : ℕ) (ω : ℕ → Bool) :
+    (drawZTail prim (P := P) K).out ω =
+      ((prim.drawU K P.Tel).out (evens ω)).map fun o => o.map (· + 1) := by
+  unfold drawZTail
   rw [Comp.out_bind]
-  rcases (prim.drawU (P.N - 1) P.Tel).out (evens ω) with _ | _ | u
+  rcases (prim.drawU K P.Tel).out (evens ω) with _ | _ | u
   · rfl
   · rfl
   · rw [Option.bind_some, Comp.out_bind_pure_of (DetCost.out_run _)]
     simp only [Option.map_some]
     congr 2
+
+/-- The value of `drawZC`: the subtraction `N − 1` is deterministic, then the capped draw `u` (on
+the even coins of the odd coins), read as `u + 1`. -/
+theorem out_drawZC (ω : ℕ → Bool) :
+    (drawZC prim (P := P)).out ω =
+      ((prim.drawU (P.N - 1) P.Tel).out (evens (odds ω))).map fun o => o.map (· + 1) := by
+  unfold drawZC
+  rw [Comp.out_bind, prim.out_subC, Option.bind_some]
+  have : (((P.N : ℕ) : ℤ) - 1).toNat = P.N - 1 := by omega
+  rw [this, out_drawZTail]
+
+/-- Reading the odd coins of a fair coin sequence preserves the integral. -/
+theorem lintegral_odds {Φ : (ℕ → Bool) → ℝ≥0∞} (hΦ : Measurable Φ) :
+    ∫⁻ ω, Φ (odds ω) ∂coinMeasure = ∫⁻ ω, Φ ω ∂coinMeasure := by
+  have hF2 : Measurable fun p : (ℕ → Bool) × (ℕ → Bool) => Φ p.2 := hΦ.comp measurable_snd
+  change ∫⁻ ω, (fun p : (ℕ → Bool) × (ℕ → Bool) => Φ p.2) (coinSplit ω) ∂coinMeasure = _
+  rw [measurePreserving_coinSplit.lintegral_comp hF2, lintegral_prod _ hF2.aemeasurable]
+  simp only [lintegral_const, measure_univ, mul_one]
+
+/-- **A drawn `z_m` lies in `{1, …, N − 1}`**, on every coin sequence (Definition 6.1 Step 3(a),
+PDF p. 45: "Draw `z_m ∼ Unif({1, …, N − 1})`"; the support clause of `Primitives.uniformCapped`). -/
+theorem drawZC_mem (ω : ℕ → Bool) (z : ℕ) (hz : (drawZC prim (P := P)).out ω = some (some z)) :
+    1 ≤ z ∧ z < P.N := by
+  rw [out_drawZC] at hz
+  rcases ho : (prim.drawU (P.N - 1) P.Tel).out (evens (odds ω)) with _ | _ | u
+  · rw [ho] at hz; cases hz
+  · rw [ho] at hz; cases hz
+  · rw [ho] at hz
+    simp only [Option.map_some, Option.some.injEq] at hz
+    subst hz
+    have := prim.drawU_lt _ _ _ u ho
+    omega
 
 /-- **Integrating against one capped draw `z_m`**: timeout (`none`) with probability
 `fU (N − 1) T_el`, and each `z ∈ {1, …, N − 1}` with probability `qU (N − 1) T_el`. -/
@@ -46,11 +78,18 @@ theorem lintegral_drawZC (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel) (h : Option ℕ →
       h none * prim.fU (P.N - 1) P.Tel +
         ∑ k ∈ Finset.range (P.N - 1), h (some (k + 1)) * prim.qU (P.N - 1) P.Tel := by
   have hpt : ∀ ω, ((drawZC prim (P := P)).out ω).elim 0 h =
-      ((prim.drawU (P.N - 1) P.Tel >>=ᶜ fun o => Comp.pure (o.map (· + 1))).out ω).elim 0 h := by
+      (fun q => ((prim.drawU (P.N - 1) P.Tel >>=ᶜ fun o => Comp.pure (o.map (· + 1))).out q).elim
+        0 h) (odds ω) := by
     intro ω
+    show _ = ((prim.drawU (P.N - 1) P.Tel >>=ᶜ fun o => Comp.pure (o.map (· + 1))).out
+      (odds ω)).elim 0 h
     rw [out_drawZC, Comp.out_bind]
-    rcases (prim.drawU (P.N - 1) P.Tel).out (evens ω) with _ | o <;> rfl
-  rw [lintegral_congr hpt, Comp.lintegral_bind_pure (prim.meas_drawU _ _),
+    rcases (prim.drawU (P.N - 1) P.Tel).out (evens (odds ω)) with _ | o <;> rfl
+  have hmeas : Measurable fun q => ((prim.drawU (P.N - 1) P.Tel >>=ᶜ
+      fun o => Comp.pure (o.map (· + 1))).out q).elim 0 h :=
+    ((Comp.meas_bind (prim.meas_drawU _ _) fun _ => Comp.meas_pure _).measurable_comp
+      (fun o : Option (Option ℕ × Cost) => (o.map Prod.fst).elim 0 h))
+  rw [lintegral_congr hpt, lintegral_odds hmeas, Comp.lintegral_bind_pure (prim.meas_drawU _ _),
     prim.lintegral_drawU _ _ (by omega) hT]
   rfl
 
